@@ -4,6 +4,8 @@ What to know before drawing anything new, changing how something looks, or addin
 
 The graphics were reworked in #37 (the people) and #39 (everything else). The rules below come from what went wrong along the way.
 
+The [graphics plan](graphics-plan.md) connects the original visual study to the winter models, the proposed work for each location and the checks for each change. Start with the [Floe Sushi visibility review](graphics-plan.md#one-walk-past-the-conveyor).
+
 ## The Graphics setting
 
 The player picks **Auto**, **🥔 Potato**, **Low** or **High** in the ✨ row of the settings.
@@ -52,6 +54,39 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 - **The wiring in settings.ts:** a click handler calling your module, and a `show` function that runs on your listener.
 - **Device only:** keep it on the device, out of the save (save.ts), like the Graphics choice.
 - **A test** for the choice being kept and for what it turns on and off.
+
+## Editing the dock in Blender
+
+`art/dock.blend` is the editable source for the winter hood and parka, whole fish, workbench, ice tray and market counters. Export it from the repository root with Blender 5.2, then include both the source and `src/models/dock.glb` in the change.
+
+```sh
+blender --background art/dock.blend --python-exit-code 1 --python scripts/export-dock.py
+```
+
+Each top-level collection becomes one rigid part in the GLB. Keep its name and its `origin` custom property. That point is the model origin in Blender coordinates. The exporter evaluates the modifiers and joins the objects in memory. The source file keeps the separate shapes. Use solid material colours and keep the named dye slots on the clothing and counter.
+
+- The figure faces Blender −Y and stands on Z = 0. Keep both arms and both boots in the standing pose. `Person.fitParka` in `src/characters.ts` moves the pieces onto the existing animation joints. The hood looks up towards the camera. A custom face uses the wardrobe features in place of the default expression.
+- The fish points along +X. Keep its tail separate so it can flap around x = −0.6 m. The fins and eyes on the body disappear with the slice being cut.
+- The bench sits under the existing end-grain board. The counters share a 2.2 × 0.9 m footprint and a colour slot called `enamel`. Keep the surface heights aligned with the item slots in `src/stations.ts` and `src/counters.ts`.
+
+### Clothing and market packs
+
+Keep `art/wardrobe.blend` and `art/market.blend` editable. From the root, run the exporter in a separate Blender process for each source. Include the matching GLB in the same change.
+
+```sh
+blender --background --disable-autoexec art/wardrobe.blend --python-exit-code 1 -P scripts/export-pack.py
+blender --background --disable-autoexec art/market.blend --python-exit-code 1 -P scripts/export-pack.py
+```
+
+Each nonempty top-level collection becomes one named rigid part. Put the pivot in the collection's `origin` vector, in metres. Set the material's Principled BSDF Base Color as well as its viewport colour. The game reads the exported sRGB colour and uses the material name for dyes. Reopen the saved source and check the export at playing distance. A grey default paint can be easy to miss in Blender.
+
+- The shared hooded winter figure uses a 0.90 standing scale on the player, runners and customers. Keep the driver's seated fit. Fit sleeves and cuffs to the moving joints and check contact at zero, half and full capacity.
+- Keep the pail's foot on the deck and the board surface 0.78 m above it. The fish's game position lands on `chopTop`. Its visible parts account for the belly height and the landing squash.
+- Repeated fittings, animated water, live signage and feedback use the game's existing geometry, shaders and UI. Check the whole queue in motion before adding small details.
+
+`src/boot.ts` starts the artwork and fonts together. `src/visualPacks.ts` fetches self-contained GLBs concurrently and stops waiting for each download after five seconds. Three assigns random IDs while parsing. The loader gives that step a private random stream and restores the game stream before `main.ts` runs. Keep model parsing in boot and avoid linked textures or buffers. Missing or malformed packs fall back independently. Low loads the packs for a later change to High. A fresh Potato launch skips all model downloads.
+
+Run `npx --no-install vitest run test/visualPacks.test.ts test/castArt.test.ts test/worldArt.test.ts` to check the shipped geometry and paint. Review both desktop sizes at normal zoom, including a saved look, a full stack past the flags, the first cut and a sale. Check the High and Low layouts, a fresh Potato load and Auto under load.
 
 ## Building something with a High and a Low version
 

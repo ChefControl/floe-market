@@ -35,6 +35,7 @@ import { isHigh } from './graphics';
 import { apart, dice, quietly } from './kit';
 import { camera, ctx2d, FONT, rr, scene } from './render';
 import { crowd, react } from './ringSound';
+import { shot } from './swarm';
 import { CHAMP, CHAMP_BELT, LOCAL_BELTS, mixPose, type Pose, pose, RikishiModel } from './rikishi';
 import { BRACE, CHARGE, CROUCH, CROUCH1, DRIVE, GRIP, RISE, SHIKO_LOW, SQUAT, STAND, STANDOFF, shikoUp, sideways, slap, steps, walk } from './poses';
 
@@ -268,8 +269,8 @@ const words = quietly(() => Array.from({ length: 6 }, () => {
   return { s, c, tex, t: 0, life: 0, size: 1, bubble: false };
 }));
 let wordAt = 0;
-function word(text: string, p: Vector3, o: { fill?: string; size?: number; bubble?: boolean; life?: number; always?: boolean } = {}) {
-  if (!o.bubble && !o.always && !isHigh()) return;
+function word(text: string, p: Vector3, o: { fill?: string; size?: number; bubble?: boolean; life?: number } = {}) {
+  if (!o.bubble && !isHigh()) return;
   const w = words[wordAt++ % words.length], c = ctx2d(w.c), W = w.c.width, H = w.c.height;
   c.clearRect(0, 0, W, H);
   c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -360,11 +361,13 @@ function finishFx(dt: number) {
   const want = !f ? 0 : pushing || onHim || !ringCam.take ? 1 : 0;
   finishCam.k = Math.max(0, Math.min(1, finishCam.k + (finishCam.k < want ? dt * 4 : -dt * 1.5)));
   mark.visible = false;
+  if (finishCam.k < 0.5 || pushing) shot.landing = null;
   if (!f) { nWas = 0; landWas = false; return; }
   if (!pushing) {
     // his finisher: the camera stays in close and goes with him as he's thrown, both of them in it, his side nearer the
     // middle; in the slow motion it comes round onto him alone, and creeps in
     const c = where(champ.chestAt), b = where(rival.chestAt), m = onHim ? b.clone() : c.clone().lerp(b, 0.65);
+    if (onHim) shot.landing = b;
     const slow = slamOn(f) ? 1 - Math.max(0, f.holdAt - F.bout.t) / FINISH.slowFor : onHim ? 1 : 0;
     const base = camera.aspect < 1 ? 6.2 : 4.6;
     const far = (onHim ? base * (1 - 0.2 * slow) : Math.max(base, c.distanceTo(b) * (camera.aspect < 1 ? 1.5 : 1.1) + 2));
@@ -399,13 +402,12 @@ function finishFx(dt: number) {
     mark.scale.setScalar(1 + 1.6 * left);
     mark.material.color.setHex(left <= 0 ? 0xFFFFFF : GOLD);
   }
-  // the slam, as he hits: the boom, the dust, the shake, the word
+  // The finish bar already calls the slam. Keep the close-up clear of a second oversized caption.
   const land = slamLanded(f);
   if (land && !landWas) {
     const p = where(rival.chestAt);
-    burst(p, f.slam > 1 ? 2.2 : 1.6); dust(p.clone().setY(CY + RING_TOP), 24, 1.8);
-    hit(f.slam > 1 ? 0.7 : 0.45, f.slam > 1 ? 0.9 : 0.5, 1.3); react('edge');
-    word(f.slam > 1 ? 'SLAM!!' : 'SLAM!', p.setY(p.y + 0.6), { size: f.slam > 1 ? 1.7 : 1.3, fill: '#FFD34A', life: 1.1, always: true });
+    burst(p, f.slam > 1 ? 1.4 : 1.1); dust(p.clone().setY(CY + RING_TOP), 24, 1.8);
+    hit(f.slam > 1 ? 0.7 : 0.45, f.slam > 1 ? 0.3 : 0.2, 1.3); react('edge');
   }
   landWas = land;
 }

@@ -51,7 +51,7 @@ const BOOTH_SIGN = canvasTex(256, 64, (c, w, h) => {
 });
 
 // ---------- the quay ----------
-const LAMPS_X = [-10.6, -16.4, -22.2];
+const LAMPS_X = [-10.35, -16.4, -22.2];
 /** The ticket booth and the pile of crates on the quay, which the player walks round. */
 /** The bollards along the kerb, every 2.8 m, leaving the gangway's foot clear. */
 const BOLLARDS_X = Array.from({ length: 6 }, (_, i) => QUAY.x0 + 1.0 + i * 2.8)
@@ -80,10 +80,11 @@ function buildQuay() {
     bollards.push({ geo: G.cyl, at: [x - cx, FY + 0.45, z0 + 0.17 - cz], scale: [0.18, 0.06, 0.18] });
   }
   g.add(mesh(bake(bollards), IRON, 0, 0, 0, true));
-  // lamp posts along the landward side, their lanterns lit
+  // The first lamp sits on the waterside kerb so its post clears the player
+  // approaching the gangway. The other two light the landward side.
   const posts: Part[] = [], lights: Part[] = [];
   for (const x of LAMPS_X) {
-    const lz = z1 - 0.25 - cz;
+    const lz = (x === LAMPS_X[0] ? z0 + 0.17 : z1 - 0.25) - cz;
     posts.push({ geo: G.cyl, at: [x - cx, FY + 1.3, lz], scale: [0.06, 2.6, 0.06] });
     posts.push({ geo: G.cyl, at: [x - cx, FY + 0.12, lz], scale: [0.14, 0.24, 0.14] });
     posts.push({ geo: G.cone, at: [x - cx, FY + 2.95, lz], scale: [0.26, 0.2, 0.26] });

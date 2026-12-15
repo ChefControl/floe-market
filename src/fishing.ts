@@ -4,10 +4,12 @@ import { boost } from './economy';
 import { bodyMat, newFish } from './fishModel';
 import { newFillet } from './items';
 import { chipsFx, dripFx, pourFx, splashFx } from './fx';
+import { isHigh } from './graphics';
 import { apart, dice } from './kit';
 import { PIER } from './layout';
 import { G, mat, mesh, scene } from './render';
 import { lay, ropeGeometry } from './rope';
+import { foamRing } from './sea';
 import { cast, chop, flop, splash } from './sfx';
 import { BLADE_HOME, BLADE_Y, blade, CHOP, chopTop, pile } from './stations';
 import { d2xz, FY, rand, V, type XZ } from './util';
@@ -16,6 +18,8 @@ export interface Fish {
   g: Group;
   body: Mesh;
   tail: Group;
+  wake: ReturnType<typeof foamRing>;
+  cutAt: (x: number) => void;
   h: number;
   sp: number;
   state: 'swim' | 'hooked' | 'gone';
@@ -42,18 +46,25 @@ function placeFish(f: Fish, far = false) {
   f.g.position.set(rand(FISH_BOX.x0, FISH_BOX.x1), SWIM_Y, far ? rand(-16, -12) : rand(FISH_BOX.z0, FISH_BOX.z1));
   f.dive = underDeck(f.g.position) ? 1 : 0;
   f.h = rand(0, Math.PI * 2); f.state = 'swim'; f.g.visible = true; f.g.scale.setScalar(1); f.g.rotation.set(0, 0, 0);
+  liftModel(f, 0);
   // whole again, after being chopped
   f.body.material = bodyMat;
-  f.g.children.forEach(c => { c.visible = true; });
+  f.cutAt(-Infinity);
 }
 
+const rippleDice = dice(0xF157);
 for (let i = 0; i < 16; i++) {
-  const f: Fish = { ...newFish(), h: 0, sp: rand(.7, 1.3), state: 'swim', re: 0, dive: 0 };
+  const wake = apart(() => foamRing(0.52), rippleDice);
+  wake.scale.set(1.22, 1, 0.78);
+  wake.visible = false;
+  const f: Fish = { ...newFish(), wake, h: 0, sp: rand(.7, 1.3), state: 'swim', re: 0, dive: 0 };
+  f.g.add(wake);
   scene.add(f.g); placeFish(f); fish.push(f);
 }
 
 export function updFish(dt: number, time: number) {
   for (const f of fish) {
+    f.wake.visible = isHigh() && f.state === 'swim' && f.dive < 0.2;
     if (f.state === 'swim') {
       f.h += Math.sin(time * 0.7 + f.sp * 10) * dt * 0.9;
       const p = f.g.position, b = FISH_BOX;
@@ -65,6 +76,8 @@ export function updFish(dt: number, time: number) {
       p.x += Math.cos(f.h) * f.sp * dt; p.z += Math.sin(f.h) * f.sp * dt;
       f.dive += ((underDeck(p) ? 1 : 0) - f.dive) * Math.min(1, dt * 5);
       p.y = SWIM_Y + (DIP_Y - SWIM_Y) * f.dive + Math.sin(time * 3 + f.sp * 7) * SWIM_BOB;
+      // Just the crests break through the moving surface, trailing the tail.
+      f.wake.position.set(-0.17, 0.061 - p.y, 0);
       f.g.rotation.y = -f.h;
       f.tail.rotation.y = Math.sin(time * 12 + f.sp * 5) * 0.45;
     } else if (f.state === 'gone') {
@@ -195,6 +208,16 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
 /** The angle `a` as one between -π and π. */
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 
+// chopTop is the middle of a 0.08 m slice. Rest the whole fish's belly
+// on the same board, including while it squashes on landing.
+const bellyLift = (f: Fish) => isHigh() ? 0.2 * f.g.scale.y - 0.04 : 0;
+
+// Keep the catch anchored at chopTop. Only the painted parts need the extra height,
+// in local coordinates because the landing squash scales their parent.
+function liftModel(f: Fish, height: number) {
+  for (const part of f.g.children) if (part !== f.wake) part.position.y = height / f.g.scale.y;
+}
+
 export function updHooks(dt: number) {
   for (let i = hooks.length - 1; i >= 0; i--) {
     const k = hooks[i]; k.t += dt;
@@ -207,7 +230,7 @@ export function updHooks(dt: number) {
     }
     if (!k.start) { k.start = fp.clone(); k.yaw = wrap(k.f.g.rotation.y); splash(fp); splashFx(fp); }
     const q = Math.min(1, (k.t - reach) / FLIGHT);
-    fp.lerpVectors(k.start, chopTop, q); fp.y += 2.4 * 4 * q * (1 - q);
+    fp.lerpVectors(k.start, chopTop, q); fp.y += 2.4 * 4 * q * (1 - q) + q * bellyLift(k.f);
     // Through the air it turns once, head over tail: slowly off the water, fast over the top and slowly onto the block,
     // where it comes down lying flat, its nose the way the block wants it. Its tail flaps, and it drips on the way up.
     const turn = q * q * (3 - 2 * q);
@@ -232,6 +255,8 @@ export function updHooks(dt: number) {
     const l = landed[i]; l.t += dt;
     const u = Math.min(1, l.t / 0.26), squash = 1 - 0.3 * (1 - u) ** 2 * Math.cos(u * Math.PI * 2.5);
     l.f.g.scale.set(1, squash, 1 + (1 - squash) * 0.6);
+    l.f.g.position.y = chopTop.y;
+    liftModel(l.f, bellyLift(l.f));
     if (u >= 1) { l.f.g.scale.setScalar(1); landed.splice(i, 1); }
   }
 }
@@ -252,7 +277,7 @@ export function updChopper(dt: number) {
   if (!chopper.cur && chopper.queue.length) {
     const f = chopper.cur = chopper.queue.shift()!;
     chopper.t = 0; chopper.cuts = 0;
-    f.g.position.copy(chopTop); f.g.rotation.set(0, 0, 0);
+    f.g.rotation.set(0, 0, 0);
     cut.constant = Infinity;
     f.body.material = choppedMat;
   }
@@ -264,12 +289,13 @@ export function updChopper(dt: number) {
   // the cleaver moves over the next cut and comes down through it
   blade.position.set(x, BLADE_Y - Math.sin(k * Math.PI) * 0.36, CHOP.z);
   c.g.position.copy(chopTop);
+  liftModel(c, bellyLift(c));
   if (chopper.cuts <= i && k >= 0.5) {
     chopper.cuts++;
     chop(CHOP, i);
     chipsFx(V(x, chopTop.y + 0.05, CHOP.z));
     cut.constant = -x;
-    c.g.children.forEach(m => { if (m !== c.body) m.visible = m.position.x > CUTS[i]; });
+    c.cutAt(CUTS[i]);
     const m = newFillet(); m.position.set(x - 0.15, chopTop.y, CHOP.z);
     pile.receive(m, 0.32, 1.1);
   }

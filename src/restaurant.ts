@@ -17,10 +17,10 @@ import { boost, PREMIUM, priced, SUSHI_PRICE } from './economy';
 import { isHigh } from './graphics';
 import { fly, Holder } from './holder';
 import { addBillValue, billValue, newBill, newBox, newPlate, newRice } from './items';
-import { detail, pack, quietly, rbox } from './kit';
+import { at, detail, pack, quietly, rbox } from './kit';
 import { steamer } from './fx';
 import { inHall, pushOutOfBox, stage } from './layout';
-import { beltSlat, chefBoard, kitchenLine, pleatToque, registerDesk, stool as roundStool, sushiBar } from './propsKitchen';
+import { beltSlat, chefBoard, kitchenLine, placeSetting, pleatToque, registerDesk, stool as roundStool, sushiBar } from './propsKitchen';
 import { demand, starsFor } from './rating';
 import { frontReview, toTill } from './front';
 import { clink, review, till } from './sfx';
@@ -340,14 +340,18 @@ const desk = group(DESK.x, DESK.z);
 }
 
 /** High's stool and chef's board, shared by them all. */
-const ROUND = quietly(() => ({ stool: pack(roundStool().pieces), board: pack(chefBoard().pieces) }));
+const ROUND = quietly(() => ({
+  board: pack(chefBoard().pieces),
+  setting: pack(roundStool().addAll(placeSetting(), at(0, BAR_H, LEDGE_R - SEAT_R)).pieces),
+}));
 
 function stool(x: number, z: number) {
   const g = new Group(); g.position.set(x, FY, z);
   const leg = mesh(G.cyl, 0x2C3A47, 0, 0.23, 0, true); leg.scale.set(0.06, 0.46, 0.06); g.add(leg);
   const top = mesh(G.cyl, 0xC0392B, 0, 0.49, 0, true); top.scale.set(0.22, 0.07, 0.22); g.add(top);
   quietly(() => {
-    const low = new Group(), high = mesh(ROUND.stool, painted, 0, 0, 0, true);
+    const low = new Group(), high = mesh(ROUND.setting, painted, 0, 0, 0, true);
+    if (z < BAR.z) high.rotation.y = Math.PI;
     low.add(leg, top);
     g.add(low, high);
     detail(low, high);

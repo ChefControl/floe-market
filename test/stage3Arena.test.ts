@@ -1,5 +1,6 @@
 // Stage 3: the arena's bouts and the fans who pay for bowls, the crowd's bubbles, the swarm on the floor and the watch
 // spot, the wrestlers, the buyout and the restaurant upstairs as the front, Mr. Fugu's office, and saving it all.
+import { Color, type InstancedMesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadGame, overHall, RING_DONE } from './helpers';
 import { $, ring } from './stage3Ring';
@@ -166,6 +167,33 @@ describe('the swarm and the watch spot', () => {
     expect(barShows().waiting).toBeLessThan(was);
   });
 
+  it('one bowl turns a supporter from purple to orange in the same crowd batches as the score changes', async () => {
+    const { g, fight, swarm } = await ring();
+    const { scene } = await import('../src/render');
+    const batches = () => scene.children.filter((o): o is InstancedMesh => o.userData.below && (o as InstancedMesh).isInstancedMesh);
+    const colours = () => {
+      const seen = new Set<number>(), c = new Color();
+      for (const m of batches()) if (m.instanceColor) for (let i = 0; i < m.count; i++) {
+        m.getColorAt(i, c);
+        seen.add(c.getHex());
+      }
+      return seen;
+    };
+    expect(fight.ringGong()).toBe(true);
+    g.run(fight.WALK_IN);
+    const before = batches();
+    expect(colours()).toEqual(new Set([swarm.BOSS_COLOR.getHex()]));
+    fight.toStall(false);
+    g.runUntil(() => swarm.turnedAt().length > 0, 4);
+    g.ui.hud(0);
+    expect($('rushYou').textContent).toBe('Chunkos 1');
+    expect($('rushThem').textContent).toBe('99 Hakkaku');
+    expect(swarm.swarm()).toMatchObject({ ours: 1, n: 100 });
+    expect(colours()).toEqual(new Set([swarm.BOSS_COLOR.getHex(), swarm.OURS.getHex()]));
+    const after = batches();
+    expect(after.length === before.length && after.every((m, i) => m === before[i])).toBe(true);
+  });
+
   it('each fan served steps up to a free spot of their own round the soup square, walking round it, never through it', async () => {
     const { g, swarm, plan, fight, F } = await ring();
     for (let i = 0; i < fight.STALL_CAP; i++) fight.toStall(false);
@@ -322,6 +350,48 @@ describe('the swarm and the watch spot', () => {
     expect(gong.watching()).toBe(false);
     expect($('rush').hidden).toBe(true);
   });
+
+  it('clears the close-up of a fall into the stands, then draws the same supporters again', async () => {
+    const { g, fight, F, swarm, plan, at, dohyo } = await ring();
+    const { scene } = await import('../src/render');
+    at(plan.WATCH);
+    expect(fight.ringGong()).toBe(true);
+    g.runUntil(() => {
+      while (F().rush!.turned + F().stall.length < 70 && fight.toStall(false));
+      return !!fight.finish();
+    }, 65, 0.05);
+    const batches = scene.children.filter((o): o is InstancedMesh => o.userData.below && (o as InstancedMesh).isInstancedMesh);
+    const visible = () => batches.reduce((n, o) => n + o.count, 0);
+    const filter = () => false;
+    expect(visible()).toBeGreaterThan(0);
+    expect(swarm.shot.landing).toBeNull();
+    swarm.shot.hide = filter;
+    try {
+      g.runUntil(() => fight.slamOn() && fight.ringRate() === 0, 10, 0.05);
+      fight.slamDown();
+      g.runUntil(() => fight.slamLanded(), 1);
+      g.run(0.2);
+      // The next crowd starts walking in at pay. Compare this very frame with the
+      // landing filter off and back on, so the figures on their way home are the same.
+      const landing = swarm.shot.landing, close = visible();
+      expect(landing).not.toBeNull();
+      swarm.shot.landing = null;
+      swarm.updSwarm(0);
+      expect(visible()).toBeGreaterThan(close);
+      swarm.shot.landing = landing;
+      swarm.updSwarm(0);
+      expect(visible()).toBe(close);
+      expect(swarm.swarm()).toMatchObject({ n: 100, ours: 70 });
+      expect(fight.sides()).toEqual({ yours: 70, theirs: 30 });
+      g.run(1.5);
+      expect(dohyo.finishCam.k).toBe(0);
+      expect(swarm.shot.landing).toBeNull();
+      expect(swarm.shot.hide).toBe(filter);
+      expect(visible()).toBeGreaterThan(0);
+    } finally {
+      swarm.shot.hide = null;
+    }
+  }, 30_000);
 
   it('bouts go on between boss nights: the fans buy soup, sit, the fight, and the result', async () => {
     const { g, fight, F } = await ring();

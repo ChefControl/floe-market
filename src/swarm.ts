@@ -104,7 +104,13 @@ function makeLooks() {
   fanPaint ??= quietly(() => ({ plain: painted.clone(), shirts: painted.clone() }), dice(0xFA45));
   looks = Array.from({ length: LOOKS }, (_, k) => {
     const p = crowdModel(crowdStyle(100_000 + k), k % 2 ? 'hooligan' : 'yakuza'), b = p.baked();
-    const halves = (g: BufferGeometry) => split(g).map((x, i) => [x, i === 0] as const).filter((x): x is [BufferGeometry, boolean] => !!x[0]);
+    const halves = (g: BufferGeometry) => {
+      const pair = split(g);
+      // Fuller sleeves and raised fists read above the crowd. Resize only the fans' copies,
+      // around the shoulder, before making their shadow shapes. Person caches the originals.
+      if (g === b.arm) for (const piece of pair) piece?.scale(1.35, 1.14, 1.35);
+      return pair.map((x, i) => [x, i === 0] as const).filter((x): x is [BufferGeometry, boolean] => !!x[0]);
+    };
     const pieces = (geos: BufferGeometry[], per: number) => geos.flatMap(g => halves(g).map(h => [...h, !b.body.includes(g) || g === b.casts] as const)).map(([g, shirt, casts]) => {
       const im = new InstancedMesh(casts ? withShadow(g) : g, shirt ? fanPaint!.shirts : fanPaint!.plain, PER * per);
       // (on Low, none of them casts a shadow: hundreds of fans drawn again, for a few pixels each)
@@ -454,7 +460,11 @@ export const fanAt = (key: number): XZ | undefined => fans.get(key);
 export const heading = () => { let n = 0; for (const f of fans.values()) if (f.via && !f.out) n++; return n; };
 /** A scene's own shot (southDoor.ts): the fans standing where it's filmed kept out of it (they're still there, just not
  *  drawn), and the crowd's shouting hushed, while it plays. */
-export const shot = { hide: null as ((x: number, z: number) => boolean) | null, quiet: false };
+export const shot = {
+  hide: null as ((x: number, z: number) => boolean) | null, quiet: false,
+  // The close-up of a fall into the stands. Keep the doorway's own filter independent.
+  landing: null as XZ | null,
+};
 
 export function updSwarm(dt: number) {
   turned.length = 0;
@@ -514,6 +524,10 @@ export function updSwarm(dt: number) {
       turn = Math.atan2(at.x - f.x, at.z - f.z) + (look > 0.6 ? (look - 0.6) * 2.2 : 0) * (f.ph > 3.14 ? 1 : -1);
     }
     if (!looks || shot.hide?.(f.x, f.z)) continue;
+    // Skip only the figures over the fallen wrestler and immediately in front of him.
+    // They're still seated and counted, and return as the camera pulls back.
+    const landing = shot.landing;
+    if (landing && (f.x - landing.x) ** 2 + (f.z - landing.z - 0.3) ** 2 < 1.25 ** 2) continue;
     const arms = cheer || (!f.seat && R && Math.sin(F.t * 0.8 + f.ph * 4) > 0.3);
     // a look with room for them (a crowd's looks are uneven, so one can fill up)
     let k = f.look;

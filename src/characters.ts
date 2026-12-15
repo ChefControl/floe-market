@@ -2,6 +2,8 @@ import {
   type Bone, Box3, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DetachedBindMode, Group, Matrix3, Matrix4, Mesh,
   MeshDepthMaterial, MeshLambertMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SphereGeometry, TorusGeometry, Vector3, type Vector4,
 } from 'three';
+import { visualPart } from './visualPacks';
+import { dockModels } from './dockModels';
 import { highBuilt, isHigh, onQuality } from './graphics';
 import { pack, type Piece as KitPiece } from './kit';
 import { detailMarked, sledParts, sledQuietly } from './propsMachines';
@@ -339,6 +341,18 @@ export class Person extends Group {
   season: Season | null = null;
   /** Everything on the body, and on each limb (arms, then legs). */
   private pieces: Piece[] = [];
+  private parka?: Piece[];
+  private wardrobeHead?: Piece[];
+  private outfit?: Piece[];
+  private fitted?: Season;
+  /** An indoor uniform stays as it was, even if it uses the spring season for its colours. */
+  uniform = false;
+  get inOutfit() { return !!this.outfit && !this.disguised && !this.uniform; }
+  /** The Blender parka has longer sleeves and a lower hem. */
+  get inParka() { return !!this.parka && !this.disguised && (this.season ?? current()) === 'winter'; }
+  /** Everyone in the Blender parka stands at the same size, regardless of wardrobe height. */
+  get standingScale() { return this.inParka ? 0.9 : this.style.height; }
+  private seatScale = 1;
   private limbPieces: Piece[][] = [[], [], [], []];
   /** What their pieces hang from (Piece.bone): the body, the arms, the legs, the toque's band and puff, the headband. */
   private readonly bones: (Object3D | undefined)[] = [];
@@ -455,22 +469,39 @@ export class Person extends Group {
       for (const a of this.arms) this.piece(G.arm, color, 0, -0.15, 0, true, a);
       for (const l of this.legs) this.piece(G.leg, look === 'yakuza' ? SUIT_LEGS : st.legs, 0, -0.15, 0, true, l);
     }
+    const eyes = this.pieces.length;
     this.face(st);
+    const faceEnd = this.pieces.length;
     if (look === 'fancy') this.dressUp(st, color, this.mixed);
     if (look === 'waiter') this.serverClothes();
     if (look === 'chef') this.chefWhites();
-    if (look === 'farmer') { this.piece(G.cone, 0xE3C26B, 0, 1.27, 0.03, true).scale.set(0.36, 0.17, 0.36); if (high) this.overalls(); }
-    if (look === 'parka') this.everyday(st, color);
+    if (look === 'farmer') {
+      if (!this.uniformDetail('farmHat', shade(color, 0.78))) {
+        this.piece(G.cone, 0xE3C26B, 0, 1.27, 0.03, true).scale.set(0.36, 0.17, 0.36);
+      }
+      if (high) this.overalls();
+    }
+    const hair = look === 'parka' ? this.everyday(st, color) : [];
     if (look === 'yakuza') this.yakuza(st);
     if (look === 'hooligan') this.hooligan(st, color);
+    const details = this.pieces.length;
     if (this.mixed) this.features(st, look === 'parka' && st.summer === 'shades', look === 'yakuza' && st.summer !== 'sunhat');
+    this.fitted = undefined;
+    this.wardrobeHead = high && !coarsening && look === 'parka'
+      ? [...this.pieces.slice(0, faceEnd).filter(p => p.geo !== G.body && p.geo !== shoulderGeo),
+          ...hair, ...this.pieces.slice(details)]
+      : undefined;
+    this.parka = high && !coarsening && look === 'parka' && st.winter === 'hood' && dockModels
+      ? this.fitParka(dockModels, [...this.pieces.slice(eyes, faceEnd), ...this.pieces.slice(details)])
+      : undefined;
     // a scarf for the cold, over the suit or the farmer's shirt
     if (look === 'fancy' || look === 'farmer') this.scarf(['winter', 'fall'], look === 'fancy' ? 0xF4EBDD : KNITS[n % KNITS.length]);
     if (this.bandColor !== null) this.tied(this.bandColor);
     for (const m of this.extras) {
-      this.pieces.push({ geo: m.geometry, c: (m.material as MeshLambertMaterial).color.getHex(), o: m, bone: BODY });
+      const extra = { geo: m.geometry, c: (m.material as MeshLambertMaterial).color.getHex(), o: m, bone: BODY };
+      this.pieces.push(extra);
+      this.parka?.push(extra);
     }
-    this.scale.setScalar(st.height);
     this.wear();
   }
 
@@ -548,6 +579,25 @@ export class Person extends Group {
         if (!farmer) this.piece(bootCuffGeo, st.fur, 0, -0.18, 0.004, true, l, boots).rotation.x = Math.PI / 2;
       }
     }
+  }
+
+  /** Each role's finishing detail is baked with the body. Keep the moving toque and working hands independent. */
+  private uniformDetail(name: string, trim: number) {
+    const parts = this.high && !coarsening && visualPart('wardrobe', name);
+    if (!parts) return false;
+    // Cut the three uniforms on the same rounded shoulders. The player's longer
+    // sleeves would move the harvest and serving hands, so keep their own reach.
+    const cuff = this.look === 'farmer' ? DENIM : this.look === 'waiter' ? 0xF4F1EA : 0xE5484D;
+    for (const [i, arm] of this.arms.entries()) {
+      for (const { o, geo } of this.limbPieces[i]) {
+        if (geo === ballGeo) o.scale.multiplyScalar(o.position.y < -0.2 ? 1.2 : 1.45);
+        if (geo === sleeveGeo) o.scale.set(1.45, 1, 1.45);
+      }
+      this.piece(ballGeo, this.color, i ? 0.22 : -0.22, 0.8, 0, true).scale.set(0.104, 0.11, 0.113);
+      this.piece(ringGeo, cuff, 0, -0.248, 0, true, arm).scale.set(0.083, 0.031, 0.083);
+    }
+    for (const { geo, slot, c } of parts) this.piece(geo, slot === 'trim' ? trim : c, 0, 0, 0, true);
+    return true;
   }
 
   /** A farmer's denim overalls: a bib on the front of the shirt, and its straps up over the shoulders. */
@@ -685,12 +735,17 @@ export class Person extends Group {
     }
     const bareHead = w === 'earmuffs' ? ['winter'] as Season[] : [];
     const out = w === 'hood' ? [] : ['winter'] as Season[];
+    const start = this.pieces.length;
     this.hairdo(st, ['spring', 'summer', ...bareHead], ['spring', 'summer', 'fall', ...out]);
+    const hair = this.pieces.slice(start);
     if (st.spring === 'cap') {
       this.part(['spring'], capGeo, st.springC, 0, 1.045, 0.04).rotation.x = -0.15;
       this.part(['spring'], brimGeo, st.springC, 0, 1.14, 0.265).rotation.x = -0.4;
     }
-    if (st.spring === 'band') this.part(['spring'], aliceGeo, st.springC, 0, 1.035, 0.07).rotation.x = -0.35;
+    if (st.spring === 'band') {
+      this.part(['spring'], aliceGeo, st.springC, 0, 1.035, 0.07).rotation.x = -0.35;
+      hair.push(this.pieces[this.pieces.length - 1]);
+    }
     if (st.summer === 'shades') {
       for (const s of [-1, 1]) this.part(['summer'], lensGeo, 0x1B2430, s * 0.07, 1.075, 0.262).rotation.y = s * 0.3;
       this.part(['summer'], G.box, 0x1B2430, 0, 1.085, 0.272).scale.set(0.05, 0.014, 0.014);
@@ -715,6 +770,7 @@ export class Person extends Group {
     const knit = st.fallC;
     if (w === 'bobble') this.bobble(['winter'], st.winterC);
     if (st.fall === 'bobble') this.bobble(['fall'], knit);
+    const fallHat = this.pieces.length;
     if (st.fall === 'beret') {
       const b = this.part(['fall'], G.sphere, knit, 0.03, 1.19, 0.02); b.scale.set(0.245, 0.075, 0.245); b.rotation.z = 0.2;
       this.part(['fall'], G.sphere, knit, 0.06, 1.27, 0.02).scale.setScalar(0.025);
@@ -723,7 +779,9 @@ export class Person extends Group {
       const c = this.part(['fall'], domeGeo, knit, 0, 1.1, 0.04); c.scale.set(1.08, 0.55, 1.12); c.rotation.x = 0.12;
       this.part(['fall'], brimGeo, knit, 0, 1.13, 0.255).rotation.x = -0.15;
     }
+    hair.push(...this.pieces.slice(fallHat));
     this.scarf(['fall', ...out], st.scarfC);
+    return hair;
   }
 
   /**
@@ -766,10 +824,11 @@ export class Person extends Group {
       this.piece(G.hood, color, 0, 1.03, 0.1);
     } else if (w === 'bobble') {
       this.piece(beanieGeo, 0x23262B, 0, 1.05, 0.04, true).rotation.x = -0.2;
-      this.piece(cuffGeo, 0x23262B, 0, 1.1, 0.05, true).rotation.x = Math.PI / 2 - 0.2;
+      this.piece(cuffGeo, color, 0, 1.1, 0.05, true).rotation.x = Math.PI / 2 - 0.2;
     } else if (w === 'trapper') {
       this.piece(capGeo, 0x1E2A3A, 0, 1.045, 0.04, true).rotation.x = -0.15;
-      this.piece(brimGeo, 0x1E2A3A, 0, 1.14, 0.265, true).rotation.x = -0.4;
+      const peak = this.piece(brimGeo, color, 0, 1.14, 0.265, true);
+      peak.rotation.x = -0.4; peak.scale.set(1.26, 1.6, 1.25);
     } else if (st.cut !== 'bald') this.hairdo(st, ALL, ALL);
   }
 
@@ -793,7 +852,25 @@ export class Person extends Group {
   }
 
   /** Puts on the clothes for the season (none of them while disguised), and bakes what's worn. */
-  wear() { quietly(() => this.bake()); }
+  wear() {
+    this.scale.setScalar(this.standingScale * this.seatScale);
+    quietly(() => {
+      // Only fit the current season. Offstage outfits need no cloned face or attachments.
+      const season = this.season ?? current();
+      if (season !== this.fitted) {
+        this.fitted = season;
+        this.outfit = this.wardrobeHead && !this.uniform && (season !== 'winter' || this.style.winter !== 'hood')
+          ? this.fitOutfit(this.wardrobeHead, season) : undefined;
+      }
+      this.bake();
+    });
+  }
+
+  /** A driver sits smaller to fit the sled, even when the season changes mid-ride. */
+  riseFromSeat(k: number) {
+    this.seatScale = 0.85 + 0.15 * k;
+    this.scale.setScalar(this.standingScale * this.seatScale);
+  }
 
   private bake() {
     const worn = this.worn(), still = this.still;
@@ -821,9 +898,142 @@ export class Person extends Group {
     };
   }
 
+  /** The cap, hair, ears and glasses tip up together. The exported sleeves have
+   *  their origins at the shoulders, so changing build moves the whole arm. */
+  private fitOutfit(head: Piece[], season: Season) {
+    const part = (name: string) => visualPart('wardrobe', name);
+    const winter = season === 'winter', summer = season === 'summer', prefix = summer ? 'summer' : 'spring';
+    const torso = part(summer ? 'summerShirt' : 'springJacket');
+    const left = part(prefix + 'SleeveL'), right = part(prefix + 'SleeveR');
+    const shorts = summer ? part('summerShorts') : undefined;
+    if (!torso || !left || !right || (summer && !shorts)) return;
+    const st = this.style, width = st.woman ? 0.93 : 1;
+    const knit = winter ? st.winterC : st.fallC;
+    const dyes: Record<string, number> = {
+      fur: st.fur,
+      knit, rib: shade(knit, 0.78), scarf: st.scarfC, scarfLight: mix(st.scarfC, 0xFFF6DB, 0.21),
+      trousers: st.legs, denim: mix(st.legs, 0xFFFFFF, 0.22), ribbon: st.summerC,
+      coat: this.color, trim: shade(this.color, 0.73), cap: st.springC, peak: shade(st.springC, 0.74), skin: winter ? st.scarfC : st.skin,
+    };
+    const outfit: Piece[] = [];
+    const up = new Matrix4().makeTranslation(0, 1.055, 0.035)
+      .multiply(new Matrix4().makeRotationX(-0.36)).multiply(new Matrix4().makeTranslation(0, -1.05, -0.033));
+    const attach = (parts: NonNullable<typeof torso>, bone: number, onHead = false) => {
+      const o = new Object3D();
+      if (parts === torso) o.scale.x = width;
+      if (onHead) o.applyMatrix4(up);
+      o.castShadow = true;
+      for (const { geo, slot, c } of parts) outfit.push({ geo, c: dyes[slot] ?? c, o, bone });
+    };
+    attach(torso, BODY); attach(left, 1); attach(right, 2);
+    const hat = winter ? st.winter !== 'earmuffs' : summer ? st.summer !== 'shades' : season === 'fall' || st.spring === 'cap';
+    const accessories: string[] = [];
+    if (season === 'fall' || winter) {
+      const scarf = part('scarf');
+      if (!scarf) return;
+      attach(scarf, BODY);
+      if (winter) accessories.push(st.winter === 'earmuffs' ? 'earmuffs' : st.winter === 'trapper' ? 'trapperHat' : 'knitHat');
+      else if (st.fall === 'bobble') accessories.push('knitHat');
+    } else if (summer) {
+      accessories.push(hat ? 'summerHat' : 'summerShades');
+      if (st.summer === 'sunhat') accessories.push('sunBrim');
+    } else if (hat) accessories.push('springCap');
+    for (const name of accessories) {
+      const accessory = part(name);
+      if (!accessory) return;
+      attach(accessory, BODY, true);
+    }
+    for (const p of head) {
+      if (p.o.userData.disguise || (p.seasons && !p.seasons.includes(season))) continue;
+      const o = p.o.clone();
+      // Pin the quiff or bun under a cap rather than letting it poke through the crown.
+      const tucked = hat && o.position.y > 1.18 && !p.seasons?.includes('fall');
+      const scale = tucked ? 1.1 : 1.44;
+      o.position.sub(new Vector3(0, 1.03, 0.05)).multiplyScalar(scale).add(new Vector3(0, 1.05, 0.033));
+      o.scale.multiplyScalar(scale);
+      // The shallow tweed crown needs to clear the top of the enlarged head.
+      if (season === 'fall' && p.geo === domeGeo) o.scale.y *= 1.45;
+      o.applyMatrix4(up);
+      outfit.push({ ...p, o });
+    }
+    if (shorts) { attach(shorts, 3); attach(shorts, 4); }
+    for (const leg of this.limbPieces.slice(2)) for (const p of leg) {
+      if ((!p.seasons || (winter && p.seasons.includes('winter'))) && (!summer || p.geo === shoeGeo)) outfit.push(p);
+    }
+    const skirt = this.pieces.find(p => p.geo === skirtGeo);
+    if (skirt && !winter && season !== 'fall') {
+      // Start the flare below the pockets, keeping the original hem height.
+      const o = skirt.o.clone();
+      o.position.y = summer ? 0.301 : 0.27;
+      o.scale.y = summer ? 0.79 : 0.57;
+      outfit.push({ ...skirt, o });
+    }
+    for (const m of this.extras) outfit.push({ geo: m.geometry, c: (m.material as MeshLambertMaterial).color.getHex(), o: m, bone: BODY });
+    return outfit;
+  }
+
+  /** The artist works on the whole figure. Rebase the sleeves and boots onto
+   *  the existing joints so walking, carrying and posing keep the same pivots. */
+  private fitParka(model: NonNullable<typeof dockModels>, face: Piece[]) {
+    const st = this.style, width = st.woman ? 0.93 : 1;
+    const fur = mix(st.fur, 0xFFE1A5, 0.3);
+    const dyes: Record<string, number> = {
+      coat: this.color, trim: shade(this.color, 0.73), fur, fleece: mix(fur, 0xFFF6DB, 0.32),
+      boots: st.shoes, trousers: st.legs, skin: st.skin,
+    };
+    const winter: Piece[] = [];
+    // Look up a little towards the overhead camera, with the same tilt for glasses and eyes.
+    const up = new Matrix4().makeTranslation(0, 1.075, 0)
+      .multiply(new Matrix4().makeRotationX(-0.34)).multiply(new Matrix4().makeTranslation(0, -1.03, 0));
+    const attach = (parts: typeof model.parka, bone: number, cast: boolean) => {
+      const o = new Object3D();
+      o.scale.x = width;
+      if (bone !== BODY) o.position.copy(this.bones[bone]!.position).negate();
+      // A little more reach at the cuffs while keeping the shoulder in place.
+      if (bone === 1 || bone === 2) { o.scale.y = 1.12; o.position.y -= 0.68 * 0.12; }
+      if (parts === model.hood || parts === model.expression) o.applyMatrix4(up);
+      o.castShadow = cast;
+      for (const { geo, slot, c } of parts) winter.push({ geo, c: dyes[slot] ?? c, o, bone });
+    };
+    [model.parka, model.armL, model.armR, model.legL, model.legR].forEach((parts, i) => attach(parts, i, true));
+    attach(model.hood, BODY, true);
+    if (!this.mixed) {
+      attach(model.expression, BODY, false);
+    } else {
+      // Map the wardrobe's 20 cm sphere to the oval face inside the fleece.
+      const scale = new Vector3(1.485 * width, 1.34, 1.015);
+      for (const p of face) {
+        if (p.o.userData.disguise || (p.seasons && !p.seasons.includes('winter'))) continue;
+        const o = p.o.clone();
+        o.position.sub(new Vector3(0, 1.03, 0.05)).multiply(scale).add(new Vector3(0, 1.03, 0.211));
+        o.scale.multiply(scale);
+        o.applyMatrix4(up);
+        winter.push({ ...p, o });
+      }
+    }
+    return winter;
+  }
+
   /** The pieces being worn now, on the body and the limbs (a disguise has its own arms). */
   worn() {
     const s = this.season ?? current();
+    const outfit = this.inParka ? this.parka : this.inOutfit ? this.outfit : undefined;
+    if (outfit) {
+      if (!this.band?.visible) return outfit;
+      const ties = this.pieces.filter(p => p.bone === TIED).map(p => {
+        const o = p.o.clone();
+        // Rest the training band on the tilted forehead. Leave its pop pivot
+        // untouched so the redrawn band still grows with the upgrade.
+        const hood = this.inParka, scale = hood ? 1.57 : 1.31;
+        o.scale.multiplyScalar(scale);
+        o.position.multiplyScalar(scale);
+        o.applyMatrix4(new Matrix4().makeRotationX(-0.36));
+        o.position.y += hood ? 0.19 : 0.097;
+        o.position.z -= hood ? 0.042 : 0.005;
+        return { ...p, o };
+      });
+      return [...outfit, ...ties];
+    }
     return [...this.pieces, ...(this.disguised ? this.limbPieces.slice(2) : this.limbPieces).flat()].filter(p => p.o.userData.disguise
       ? this.disguised
       : !(this.disguised && (p.o.userData.own || p.seasons)) && (!p.seasons || p.seasons.includes(s)));
@@ -892,6 +1102,7 @@ export class Person extends Group {
    * headband over dark hair.
    */
   private serverClothes() {
+    this.uniformDetail('serverKnot', 0xD9473D);
     const part = (geo: BufferGeometry, c: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
       const m = this.piece(geo, c, x, y, z, true); m.scale.set(sx, sy, sz); return m;
     };
@@ -921,6 +1132,7 @@ export class Person extends Group {
     // matrix as it is, which would lean a squashed ball's sideways; the band's straight sides and flat ends don't mind)
     this.piece(ball, 0xFFFFFF, 0, 0, 0, true, this.bones[PUFF]).scale.set(0.25, 0.16, 0.25);
     const scarf = this.piece(G.hood, 0xE5484D, 0, 0.88, 0.02); scarf.rotation.x = Math.PI / 2; scarf.scale.setScalar(1.15);
+    this.uniformDetail('chefKnot', 0xC0392B);
     // double-breasted: two rows of cloth buttons (on High)
     if (this.high) for (const x of [-0.06, 0.06]) for (const y of [0.76, 0.66, 0.56]) {
       this.piece(dotGeo, 0xB8C0C8, x, y, bodyZ(x, y) + 0.004, true).scale.set(0.017, 0.017, 0.01);
@@ -1014,6 +1226,7 @@ onQuality(() => {
 /** Dresses someone for good where the seasons don't reach: down in the cellar, or aboard the casino yacht (indoors, or
  *  in its hot tub), where nobody wears a scarf. */
 export function allYear<T extends Person>(p: T) {
+  p.uniform = true;
   p.season = 'spring';
   p.wear();
   return p;
@@ -1067,13 +1280,15 @@ export function animPerson(p: Person, moving: boolean, dt: number, carrying: boo
   if (!p.upToDate) p.redress(); // back on the scene after the graphics changed
   if (moving) p.phase += dt * 11; else p.phase = 0;
   p.breath += dt;
-  const s = Math.sin(p.phase), swing = s * 0.7;
+  const parka = p.inParka, s = Math.sin(p.phase), swing = s * (parka ? 0.6 : 0.7);
   p.legs[0].rotation.x = swing; p.legs[1].rotation.x = -swing;
-  if (carrying) { p.arms[0].rotation.x = p.arms[1].rotation.x = -1.25; }
-  else { p.arms[0].rotation.x = -s * 0.5; p.arms[1].rotation.x = s * 0.5; }
-  p.arms[0].rotation.z = -0.08; p.arms[1].rotation.z = 0.08;
+  const reach = parka ? -0.86 : p.inOutfit ? -0.74 : -1.25, stride = s * (parka ? 0.38 : 0.5);
+  const spread = parka ? (carrying ? -0.39 : 0.025) : p.inOutfit && carrying ? -0.42 : 0.08;
+  p.arms[0].rotation.set(carrying ? reach : -stride, 0, -spread);
+  p.arms[1].rotation.set(carrying ? reach : stride, 0, spread);
   const b = p.body;
   b.position.y = -0.3 * (1 - Math.cos(swing));
+  if (parka && moving) b.position.y += 0.026 * (1 - s * s);
   b.rotation.x += ((moving ? LEAN : 0) - b.rotation.x) * Math.min(1, dt * 8);
   b.rotation.z = moving ? s * ROCK : 0;
   b.scale.y = moving || p.still ? 1 : 1 + Math.sin(p.breath * 2.4) * BREATH;
@@ -1173,7 +1388,7 @@ export function makeSled(color: number, driverColor: number, style?: Style) {
     g.add(high);
     detailMarked(low, high);
   });
-  const d = new Person(driverColor, 'parka', style); d.scale.setScalar(0.85 * d.style.height); d.position.set(0, 0.28, 0.1);
+  const d = new Person(driverColor, 'parka', style); d.riseFromSeat(0); d.position.set(0, 0.28, 0.1);
   d.arms.forEach(a => a.rotation.x = -1.1);
   g.add(d);
   return g;

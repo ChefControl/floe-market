@@ -410,7 +410,7 @@ function buildStreet() {
     b.add(new CylinderGeometry(TOP * Math.SQRT2, FOOT * Math.SQRT2, R + 0.004, 4, 1), CLAY, RING.x, CY + (R + 0.004) / 2, RING.z, [0, Math.PI / 4, 0]);
     const top = canvasTex(512, 512, (c, w, h) => {
       const px = w / (TOP * 2), cx = w / 2, r = RING_R * px;
-      c.fillStyle = '#D29A5C'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#C3834B'; c.fillRect(0, 0, w, h);
       const shine = c.createRadialGradient(cx, cx, r * 0.2, cx, cx, r);
       shine.addColorStop(0, 'rgba(240,190,120,.35)'); shine.addColorStop(1, 'rgba(240,190,120,0)');
       c.fillStyle = shine; c.fillRect(0, 0, w, h);
@@ -418,11 +418,23 @@ function buildStreet() {
       c.fillStyle = '#E6CFA2'; c.beginPath(); c.arc(cx, cx, r + 0.6 * px, 0, Math.PI * 2); c.arc(cx, cx, r + 0.12 * px, 0, Math.PI * 2, true); c.fill();
       c.strokeStyle = 'rgba(150,110,60,.35)'; c.lineWidth = 1.5;
       for (let k = 0.18; k < 0.6; k += 0.07) { c.beginPath(); c.arc(cx, cx, r + k * px, 0, Math.PI * 2); c.stroke(); }
+      // Shade the clay under the bales, including where the overhead lamp washes out the straw.
+      const foot = c.createRadialGradient(cx, cx, r - 0.25 * px, cx, cx, r + 0.25 * px);
+      foot.addColorStop(0, 'rgba(99,50,19,0)'); foot.addColorStop(0.5, 'rgba(99,50,19,.78)'); foot.addColorStop(1, 'rgba(99,50,19,0)');
+      c.fillStyle = foot; c.fillRect(0, 0, w, h);
     });
     const face = add(g, new Mesh(new PlaneGeometry(TOP * 2, TOP * 2), new MeshLambertMaterial({ map: top.tex })));
     face.rotation.x = -Math.PI / 2; face.position.set(RING.x, CY + R + 0.006, RING.z); face.receiveShadow = true;
-    // the ring of bales over the hawser, and the four bulges just out from it
-    b.add(new TorusGeometry(RING_R, 0.15, 6, 64), STRAW, RING.x, CY + R + 0.07, RING.z, [Math.PI / 2, 0, 0]);
+    // Sixteen bound straw bales over the hawser. Build the bindings right into the arc
+    // so they sit flush at all zooms. Each quarter has a separate bale just outside it.
+    const arc = Math.PI / 8, tie = 0.036;
+    const bale = new TorusGeometry(RING_R, 0.15, 6, 4, arc - tie);
+    const binding = new TorusGeometry(RING_R, 0.15, 6, 1, tie);
+    for (let i = 0; i < 16; i++) {
+      const a = (i - 0.5) * arc;
+      b.add(binding, 0x94522E, RING.x, CY + R + 0.07, RING.z, [Math.PI / 2, 0, a - tie / 2]);
+      b.add(bale, i % 2 ? 0xD49D42 : 0xE3B459, RING.x, CY + R + 0.07, RING.z, [Math.PI / 2, 0, a + tie / 2]);
+    }
     for (let k = 0; k < 4; k++) {
       const a = (k * Math.PI) / 2;
       b.add(new TorusGeometry(RING_R + 0.3, 0.12, 6, 10, 0.24), STRAW, RING.x, CY + R + 0.07, RING.z, [Math.PI / 2, 0, a - 0.12]);

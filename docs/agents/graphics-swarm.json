@@ -1,0 +1,819 @@
+{
+  "version": 1,
+  "phase": "active",
+  "source_branch": "feature/game-graphics-look-uplift",
+  "observed_head": "ccb0dc8dedaea67fa635e5dfea381af7f5ef1967",
+  "baseline_review_paths": [
+    "docs/graphics.md",
+    "docs/graphics-plan.md",
+    "docs/agents/graphics-swarm.md",
+    "docs/agents/graphics-swarm.json",
+    "art/dock.blend",
+    "scripts/export-dock.py",
+    "src/models/dock.glb",
+    "vite.config.ts",
+    "src/boot.ts",
+    "src/characters.ts",
+    "src/counters.ts",
+    "src/dockModels.ts",
+    "src/fishModel.ts",
+    "src/fishing.ts",
+    "src/holder.ts",
+    "src/props.ts",
+    "src/render.ts",
+    "src/sea.ts",
+    "src/stage.ts",
+    "src/world.ts",
+    "docs/images/winter-cast.jpg",
+    "docs/images/winter-materials.jpg"
+  ],
+  "run": "winter01",
+  "max_live_agents": 4,
+  "agents": {
+    "I": {
+      "agent": "integrate",
+      "title": "Coordinator",
+      "port": 5180,
+      "branch": "gfx/{run}/integrate",
+      "worktree": "$HOME/.codex/worktrees/floe-{run}-integrate/floe-market",
+      "responsibility": "Own the common base, asset loading, integration, independent visual checks and release decision.",
+      "write_allowlist": [
+        "src/boot.ts",
+        "src/dockModels.ts",
+        "src/visualPacks.ts",
+        "src/main.ts",
+        "src/render.ts",
+        "src/graphics.ts",
+        "src/batch.ts",
+        "src/levelCull.ts",
+        "src/stage.ts",
+        "src/cellar.ts",
+        "src/palette.ts",
+        "src/season.ts",
+        "src/ui.ts",
+        "src/uiKit.ts",
+        "src/uiKit.css",
+        "scripts/export-pack.py",
+        "scripts/graphics-review.mjs",
+        "test/visualPacks.test.ts",
+        "test/graphics.test.ts",
+        "test/eyecandy.test.ts",
+        "docs/graphics.md",
+        "docs/graphics-plan.md"
+      ],
+      "private_artifacts": "work/{run}/integrate/"
+    },
+    "A": {
+      "agent": "service",
+      "title": "Service and visibility",
+      "port": 5181,
+      "branch": "gfx/{run}/service",
+      "worktree": "$HOME/.codex/worktrees/floe-{run}-service/floe-market",
+      "responsibility": "Own the flag crossing, conveyor, kitchen, interaction cues and soup presentation.",
+      "write_allowlist": [
+        "src/ads.ts",
+        "src/propsAds.ts",
+        "src/flagVisibility.ts",
+        "src/hall.ts",
+        "src/propsKitchen.ts",
+        "src/propsHall.ts",
+        "src/restaurant.ts",
+        "src/garden.ts",
+        "src/items.ts",
+        "src/decals.ts",
+        "src/bubble.ts",
+        "src/pop.ts",
+        "src/spotlight.ts",
+        "src/ringKitchen.ts",
+        "src/chanko.ts",
+        "src/bowlLine.ts",
+        "src/serviceArt.ts",
+        "test/flagVisibility.test.ts",
+        "test/serviceArt.test.ts",
+        "test/sushi.test.ts",
+        "test/garden.test.ts",
+        "test/chanko.test.ts",
+        "art/service.blend",
+        "src/models/service.glb",
+        "art/soup.blend",
+        "src/models/soup.glb"
+      ],
+      "private_artifacts": "work/{run}/service/",
+      "spawn": {
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "high",
+        "fork_turns": "none"
+      }
+    },
+    "B": {
+      "agent": "cast",
+      "title": "Characters and arena",
+      "port": 5182,
+      "branch": "gfx/{run}/cast",
+      "worktree": "$HOME/.codex/worktrees/floe-{run}-cast/floe-market",
+      "responsibility": "Own the shared body, outfits, uniforms, poses, arena and instanced supporters.",
+      "write_allowlist": [
+        "src/characters.ts",
+        "src/wardrobe.ts",
+        "src/customize.ts",
+        "src/holder.ts",
+        "src/runner.ts",
+        "src/looks.ts",
+        "src/poses.ts",
+        "src/castArt.ts",
+        "src/dohyo.ts",
+        "src/swarm.ts",
+        "src/cellarLooks.ts",
+        "src/epicFx.ts",
+        "src/finishRig.ts",
+        "src/rikishi.ts",
+        "test/castArt.test.ts",
+        "test/people.test.ts",
+        "test/customize.test.ts",
+        "test/looks.test.ts",
+        "test/stage3Arena.test.ts",
+        "test/cellarLooks.test.ts",
+        "art/wardrobe.blend",
+        "src/models/wardrobe.glb",
+        "art/arena.blend",
+        "src/models/arena.glb"
+      ],
+      "private_artifacts": "work/{run}/cast/",
+      "spawn": {
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "high",
+        "fork_turns": "none"
+      }
+    },
+    "C": {
+      "agent": "world",
+      "title": "Market and environments",
+      "port": 5183,
+      "branch": "gfx/{run}/world",
+      "worktree": "$HOME/.codex/worktrees/floe-{run}-world/floe-market",
+      "responsibility": "Own work surfaces, equipment, coast, seasonal terrain, farm, band and club setting.",
+      "write_allowlist": [
+        "src/props.ts",
+        "src/propsMachines.ts",
+        "src/propsWorld.ts",
+        "src/stations.ts",
+        "src/counters.ts",
+        "src/fishModel.ts",
+        "src/fishing.ts",
+        "src/world.ts",
+        "src/sea.ts",
+        "src/farm.ts",
+        "src/propsFarm.ts",
+        "src/propsSpring.ts",
+        "src/shed.ts",
+        "src/beachEdge.ts",
+        "src/casinoSalon.ts",
+        "src/clubArt.ts",
+        "src/band.ts",
+        "src/clubFog.ts",
+        "src/crowd.ts",
+        "src/regulars.ts",
+        "src/worldArt.ts",
+        "test/worldArt.test.ts",
+        "test/season.test.ts",
+        "test/spring.test.ts",
+        "test/shed.test.ts",
+        "test/crowd.test.ts",
+        "test/undertow.test.ts",
+        "art/market.blend",
+        "src/models/market.glb",
+        "art/farm.blend",
+        "src/models/farm.glb",
+        "art/club.blend",
+        "src/models/club.glb"
+      ],
+      "private_artifacts": "work/{run}/world/",
+      "spawn": {
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "high",
+        "fork_turns": "none"
+      }
+    }
+  },
+  "gates": [
+    {
+      "id": "G0",
+      "after": [],
+      "review": "Verify the snapshot, private checkouts, pack import contract, evidence and baseline tests."
+    },
+    {
+      "id": "G1",
+      "after": [
+        "A1",
+        "B1",
+        "C1"
+      ],
+      "review": "The lead reviews the flag crossing first, then spring proportions, then the pail. A result can be keep, revise or retain the original with evidence."
+    },
+    {
+      "id": "G2",
+      "after": [
+        "A2",
+        "B2",
+        "C2"
+      ],
+      "review": "The lead checks the combined wardrobe, carried stack, station and sale. Only an accepted station can be repeated."
+    },
+    {
+      "id": "G3",
+      "after": [
+        "A3",
+        "B3",
+        "C3"
+      ],
+      "review": "The lead checks role identity through a full service and watches every season boundary. Record the finished hall as the comparison for later work."
+    },
+    {
+      "id": "G4",
+      "after": [
+        "A4",
+        "B4",
+        "C4"
+      ],
+      "review": "The lead checks that cues still work in daytime and evening, then profiles the ring and checks the farm route. The ring review precedes the two cellar rooms."
+    },
+    {
+      "id": "G5",
+      "after": [
+        "A5",
+        "B5",
+        "C5"
+      ],
+      "review": "The lead reviews cooking, the fight finish and the club separately, then tests both hatch directions and the combined cost."
+    },
+    {
+      "id": "G6",
+      "after": [
+        "A6",
+        "B6",
+        "C6"
+      ],
+      "review": "All three workers inspect the same unchanged candidate. The lead runs the release checks alone and records remaining owner decisions."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "A1",
+      "agent": "A",
+      "wave": 1,
+      "requires": [],
+      "base": "G0",
+      "title": "Keep the player visible",
+      "plan_section": "One walk past the conveyor",
+      "action": "Repeat the eight hall walks. Hide only the cloth in a diagnostic run. If that restores visibility, test a local High fade on the foreground cloth using projected player and stack bounds. Preserve the shared atlas, batch and Low material. Send any camera hook request to the lead.",
+      "accept": "All eight clips keep the player, stack and plates legible in both directions. No flicker, lingering fade, dimmed neighbours or new Auto drop. If cloth is innocent, identify the real obstruction and test one reversible fix. Leave the camera framing intact.",
+      "tests": [
+        "test/graphics.test.ts",
+        "test/eyecandy.test.ts",
+        "test/sushi.test.ts"
+      ],
+      "primary_files": [
+        "src/ads.ts",
+        "src/propsAds.ts",
+        "src/flagVisibility.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "B1",
+      "agent": "B",
+      "wave": 1,
+      "requires": [],
+      "base": "G0",
+      "title": "Fit one spring jacket",
+      "plan_section": "One cast across four seasons",
+      "action": "Fit one jacket, cuff and cap to the existing pivots. Compare headwear and a bare head against the approved winter silhouette with a runner and customer beside the player.",
+      "accept": "Walk, turn, breathe and unload. Verify both builds, hair, face accessories, feet and mitten contact. Standing wearers of the shared hooded parka stay at 90%. Seated drivers still fit. Other outfits retain their own sizing.",
+      "tests": [
+        "test/people.test.ts",
+        "test/customize.test.ts",
+        "test/looks.test.ts"
+      ],
+      "primary_files": [
+        "src/characters.ts",
+        "src/holder.ts",
+        "src/wardrobe.ts",
+        "src/castArt.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "C1",
+      "agent": "C",
+      "wave": 1,
+      "requires": [],
+      "base": "G0",
+      "title": "Test one market pail",
+      "plan_section": "Follow the catch to the till",
+      "action": "Compare the existing High headBucket with a rolled rim, enamel and readable handle at the same location. Check the 0.78 m cutting surface and sharpen contact shadows only where needed.",
+      "accept": "The handle reads from the gameplay camera, no item floats and the first arrow stays clear. Retain the current pail if the new detail disappears at normal zoom. Keep Low intact.",
+      "tests": [
+        "test/stage.test.ts",
+        "test/graphics.test.ts",
+        "test/eyecandy.test.ts"
+      ],
+      "primary_files": [
+        "src/stations.ts",
+        "src/propsMachines.ts",
+        "src/props.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "A2",
+      "agent": "A",
+      "wave": 2,
+      "requires": [
+        "A1",
+        "B1",
+        "C1"
+      ],
+      "base": "G1",
+      "title": "Prototype one sushi station",
+      "plan_section": "Keep the oval easy to read",
+      "action": "Trial one existing-height stool, serving section and plate rim. Use a matte top and restrained lacquer. Track a chef handoff, both belt bends and a diner at dusk.",
+      "accept": "Repeat the crossing and check a nearly expired order with a passing full stack. Keep belt timing, seats and plate pooling intact. If the first trial fails, change one material at a time.",
+      "tests": [
+        "test/sushi.test.ts",
+        "test/underBelt.test.ts",
+        "test/pooled.test.ts"
+      ],
+      "primary_files": [
+        "src/propsKitchen.ts",
+        "src/restaurant.ts",
+        "src/items.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "B2",
+      "agent": "B",
+      "wave": 2,
+      "requires": [
+        "A1",
+        "B1",
+        "C1"
+      ],
+      "base": "G1",
+      "title": "Fit summer and autumn",
+      "plan_section": "One cast across four seasons",
+      "action": "Extend the accepted spring rig to sleeves, shorts, shades, knit cap and scarf. Compare each in a separate commit. Never bake the animated stack into the figure.",
+      "accept": "Check wrists, knees, saved custom faces, handoff and autumn flag crossing. Preserve item spacing and capacity. Reload a saved outfit after a seasonal change.",
+      "tests": [
+        "test/people.test.ts",
+        "test/customize.test.ts",
+        "test/season.test.ts",
+        "test/persist.test.ts"
+      ],
+      "primary_files": [
+        "src/characters.ts",
+        "src/customize.ts",
+        "src/wardrobe.ts",
+        "src/castArt.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "C2",
+      "agent": "C",
+      "wave": 2,
+      "requires": [
+        "A1",
+        "B1",
+        "C1"
+      ],
+      "base": "G1",
+      "title": "Complete catch to sale",
+      "plan_section": "Follow the catch to the till",
+      "action": "Inspect the fishing pad, post caps, rope, bench, tray, cash and price board on fresh and upgraded docks. Improve visible weak points only. Check both walk-up and sled counters and the boat route.",
+      "accept": "Track a swim, 0.60 s flip, 0.26 s landing, three cuts, one, half and full loads, then a sale. Check both carriers. Keep item slots, footprints, upgrade effects and swim wakes intact.",
+      "tests": [
+        "test/stage.test.ts",
+        "test/harpoon.test.ts",
+        "test/player.test.ts",
+        "test/pooled.test.ts"
+      ],
+      "primary_files": [
+        "src/props.ts",
+        "src/propsWorld.ts",
+        "src/stations.ts",
+        "src/counters.ts",
+        "src/fishModel.ts",
+        "src/fishing.ts",
+        "src/world.ts",
+        "src/sea.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "A3",
+      "agent": "A",
+      "wave": 3,
+      "requires": [
+        "A2",
+        "B2",
+        "C2"
+      ],
+      "base": "G2",
+      "title": "Extend dinner service",
+      "plan_section": "Keep the oval easy to read",
+      "action": "Repeat accepted station details with shared geometry. Cover kitchen, ledge, takeout, garden tables and order contrast. Coordinate toque contact with B through a reference image.",
+      "accept": "Follow the full delivery in a rush, rerun eight walks, read every plate, menu tag and patience ring. If the pilot retained existing furniture, carry that result forward.",
+      "tests": [
+        "test/sushi.test.ts",
+        "test/garden.test.ts",
+        "test/underBelt.test.ts",
+        "test/stage2.sim.test.ts"
+      ],
+      "primary_files": [
+        "src/propsKitchen.ts",
+        "src/propsHall.ts",
+        "src/garden.ts",
+        "src/restaurant.ts",
+        "src/hall.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "B3",
+      "agent": "B",
+      "wave": 3,
+      "requires": [
+        "A2",
+        "B2",
+        "C2"
+      ],
+      "base": "G2",
+      "title": "Finish hats and staff",
+      "plan_section": "One cast across four seasons",
+      "action": "Fit bobble, ear muffs and trapper variants. Refine chef, server and farm clothing. Give A the hat attachment dimensions for propsKitchen. Keep seasonal pieces swappable.",
+      "accept": "Verify four transitions, farmer tools, chef hat growth, training bands and saved looks in a line-up of workers, customers and player. Recheck the 90% shared winter scale.",
+      "tests": [
+        "test/people.test.ts",
+        "test/looks.test.ts",
+        "test/customize.test.ts",
+        "test/season.test.ts"
+      ],
+      "primary_files": [
+        "src/characters.ts",
+        "src/runner.ts",
+        "src/looks.ts",
+        "src/wardrobe.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "C3",
+      "agent": "C",
+      "wave": 3,
+      "requires": [
+        "A2",
+        "B2",
+        "C2"
+      ],
+      "base": "G2",
+      "title": "Prototype one channel",
+      "plan_section": "Keep the hillside recognisable",
+      "action": "Compare one spring channel and the winter equivalent from the mint pool to the first field. Try a rounded lip, wet edge and lantern. Preserve flow, the source and every path.",
+      "accept": "The direction of flow and walkable bank stay clear in both views. Confirm the rice delivery still reaches the correct location and a season blend leaves no floating stone.",
+      "tests": [
+        "test/rice.test.ts",
+        "test/spring.test.ts",
+        "test/season.test.ts"
+      ],
+      "primary_files": [
+        "src/propsSpring.ts",
+        "src/propsFarm.ts",
+        "src/farm.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "A4",
+      "agent": "A",
+      "wave": 4,
+      "requires": [
+        "A3",
+        "B3",
+        "C3"
+      ],
+      "base": "G3",
+      "title": "Check feedback in motion",
+      "plan_section": "What players should see change",
+      "action": "Review action circles, purchase squares, hold progress, order rings, stack handoffs, specials and 0.45 s purchase pops. Fix only documented visibility defects. Report shared HTML and token requests to the lead.",
+      "accept": "Use keyboard and mouse, reduced motion, full queues, all four UI skins and a first tutorial. Cover the money display and identify the upgrade. Check controls never cover primary targets.",
+      "tests": [
+        "test/ui.test.ts",
+        "test/uiKit.test.ts",
+        "test/tutorial.test.ts",
+        "test/looks.test.ts"
+      ],
+      "primary_files": [
+        "src/decals.ts",
+        "src/bubble.ts",
+        "src/pop.ts",
+        "src/spotlight.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "B4",
+      "agent": "B",
+      "wave": 4,
+      "requires": [
+        "A3",
+        "B3",
+        "C3"
+      ],
+      "base": "G3",
+      "title": "Frame the arena and supporters",
+      "plan_section": "The crowd shows the score",
+      "action": "Compare an empty ring, gong and largest rush. Refine the boundary and fan silhouettes. Preserve instancing, team colours and all upgrade levels. Request shared cellar geometry from the lead.",
+      "accept": "Follow one bowl to its supporter and confirm the score strip agrees. Verify fighter visibility through the rush. Retain crowd batch counts unless measured gains justify a change.",
+      "tests": [
+        "test/stage3Arena.test.ts",
+        "test/stage3Graphics.test.ts",
+        "test/cellarLooks.test.ts",
+        "test/stage3Gong.test.ts"
+      ],
+      "primary_files": [
+        "src/cellarLooks.ts",
+        "src/swarm.ts",
+        "src/dohyo.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "C4",
+      "agent": "C",
+      "wave": 4,
+      "requires": [
+        "A3",
+        "B3",
+        "C3"
+      ],
+      "base": "G3",
+      "title": "Finish farm and coastal review",
+      "plan_section": "Keep the hillside recognisable",
+      "action": "Repeat the accepted channel where useful. Review wheel, shed, sacks, quay, yacht salon and beach. Capture secondary locations first. Defer work without a visible defect and record why.",
+      "accept": "Check rice delivery, boat arrival, a salon game and a rally. Film all four six-second season blends and check snow, moss, crops, pier, pads and foliage at normal zoom.",
+      "tests": [
+        "test/spring.test.ts",
+        "test/shed.test.ts",
+        "test/rice.test.ts",
+        "test/beach.test.ts",
+        "test/casino.test.ts",
+        "test/season.test.ts"
+      ],
+      "primary_files": [
+        "src/propsSpring.ts",
+        "src/propsFarm.ts",
+        "src/farm.ts",
+        "src/shed.ts",
+        "src/world.ts",
+        "src/beachEdge.ts",
+        "src/casinoSalon.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "A5",
+      "agent": "A",
+      "wave": 5,
+      "requires": [
+        "A4",
+        "B4",
+        "C4"
+      ],
+      "base": "G4",
+      "title": "Follow soup service",
+      "plan_section": "The crowd shows the score",
+      "action": "Keep the stew matte and input cues readable at the pot. Track an ingredient, seasoning, foam and heat through cooking into the bowl line. Leave timing, scoring and recipes intact.",
+      "accept": "In the close camera the pour line and targets stay visible. Match bowl handoff to the fan change in B’s integrated review. No new opacity sorting issues.",
+      "tests": [
+        "test/chanko.test.ts",
+        "test/stage3.test.ts",
+        "test/stage3Graphics.test.ts"
+      ],
+      "primary_files": [
+        "src/chanko.ts",
+        "src/ringKitchen.ts",
+        "src/bowlLine.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "B5",
+      "agent": "B",
+      "wave": 5,
+      "requires": [
+        "A4",
+        "B4",
+        "C4"
+      ],
+      "base": "G4",
+      "title": "Check the finish and recovery",
+      "plan_section": "The crowd shows the score",
+      "action": "Review a low-angle finish, impact frame, special effects and return to the stands. Adjust only effects that hide a fighter. Verify the crowd remains batched and score feedback stays legible.",
+      "accept": "Show a standard and special finish with reduced motion on and off. Check the hidden level and away earnings on return. Escalate culling changes to the lead.",
+      "tests": [
+        "test/finish.test.ts",
+        "test/finishers.test.ts",
+        "test/stage3Away.test.ts",
+        "test/stage3Graphics.test.ts"
+      ],
+      "primary_files": [
+        "src/dohyo.ts",
+        "src/epicFx.ts",
+        "src/finishRig.ts",
+        "src/swarm.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "C5",
+      "agent": "C",
+      "wave": 5,
+      "requires": [
+        "A4",
+        "B4",
+        "C4"
+      ],
+      "base": "G4",
+      "title": "Stage the Undertow",
+      "plan_section": "The crowd shows the score",
+      "action": "Check entrance, door, booths and bar. Keep Velvet in pink against burgundy with small highlights separating the instruments. Preserve seating, interactions and band timing. Send room attachment requests to the lead.",
+      "accept": "Watch a complete phrase, visit the bar and return through the hatch. Show that the singer remains the focus and the ring and club lights stay local.",
+      "tests": [
+        "test/undertow.test.ts",
+        "test/singer.test.ts",
+        "test/crowd.test.ts",
+        "test/cellarFrame.test.ts"
+      ],
+      "primary_files": [
+        "src/band.ts",
+        "src/regulars.ts",
+        "src/crowd.ts",
+        "src/clubFog.ts",
+        "src/clubArt.ts"
+      ],
+      "mode": "visual changes only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "A6",
+      "agent": "A",
+      "wave": 6,
+      "requires": [
+        "A5",
+        "B5",
+        "C5"
+      ],
+      "base": "G5",
+      "title": "Audit the final cast",
+      "plan_section": "One cast across four seasons",
+      "action": "Independently review B’s four seasons, winter scale and wardrobe saves on the combined build. Include handoffs during the eight hall walks.",
+      "accept": "Report every combination checked, the worst frame for each problem and an exact route to reproduce it. Return findings to B and the lead.",
+      "tests": [
+        "test/people.test.ts",
+        "test/customize.test.ts",
+        "test/looks.test.ts",
+        "test/season.test.ts"
+      ],
+      "primary_files": [],
+      "mode": "read-only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "B6",
+      "agent": "B",
+      "wave": 6,
+      "requires": [
+        "A5",
+        "B5",
+        "C5"
+      ],
+      "base": "G5",
+      "title": "Audit the final world",
+      "plan_section": "Keep the hillside recognisable",
+      "action": "Independently review C’s catch-to-sale route, secondary locations, season boundaries and club. Include one wide desktop farming run.",
+      "accept": "Deliver paired footage and a list of any floating geometry, hidden targets or lighting leaks. Return findings to C and the lead.",
+      "tests": [
+        "test/stage.test.ts",
+        "test/rice.test.ts",
+        "test/shed.test.ts",
+        "test/undertow.test.ts"
+      ],
+      "primary_files": [],
+      "mode": "read-only",
+      "policy": "visual_policy"
+    },
+    {
+      "id": "C6",
+      "agent": "C",
+      "wave": 6,
+      "requires": [
+        "A5",
+        "B5",
+        "C5"
+      ],
+      "base": "G5",
+      "title": "Audit the final service",
+      "plan_section": "Keep the oval easy to read",
+      "action": "Independently review A’s eight crossings, orders, purchase feedback and soup service. Check autumn and winter with keyboard and mouse.",
+      "accept": "Report each crossing individually with the exact obstruction or pass. Include one cooking close-up and a purchase. Return findings to A and the lead.",
+      "tests": [
+        "test/sushi.test.ts",
+        "test/ui.test.ts",
+        "test/chanko.test.ts",
+        "test/graphics.test.ts"
+      ],
+      "primary_files": [],
+      "mode": "read-only",
+      "policy": "visual_policy"
+    }
+  ],
+  "handoff_fields": [
+    "run",
+    "task",
+    "role",
+    "absolute_worktree",
+    "branch",
+    "base_sha",
+    "tip_sha",
+    "changed_paths",
+    "asset_hashes",
+    "tests_and_results",
+    "evidence_paths",
+    "quality",
+    "device",
+    "risks",
+    "shared_requests",
+    "outcome",
+    "spawn_record",
+    "reference_hashes",
+    "style_comparison"
+  ],
+  "worker_prompt": "Work only in the assigned worktree, on your assigned branch and task. Verify your checkout against the dispatch before editing. Read the matching section of docs/graphics-plan.md and the worker instructions in docs/agents/graphics-swarm.md. Treat the JSON allowlist as an upper bound. Test the result and send the handoff fields to the lead. Stop before the next task. This assignment requires GPT-6.3 Astra with High reasoning. Inspect both winter images from visual_policy.references and the relevant dock source first. Return a comparison against the first winter pass and your matched baseline. Flag missing references or dispatch mismatches before editing.",
+  "coordinator_prompt": "Run the local graphics plan under docs/agents/graphics-swarm.md. You are the coordinator (I). Keep the original checkout untouched, verify G0, assign A, B and C their own linked worktrees and issue one task per worker at a time. Preserve the integration record and advance through G6 by evidence. Stop at a local candidate, recording all unresolved reviews. Never publish or deploy. For every visual or modelling subagent, including A, B, C and all reviewers and replacements, explicitly use GPT-6.3 Astra with High reasoning. Apply visual_policy.spawn, with no fallback. Supply a complete standalone dispatch, both winter references and the task. Record the selected configuration and verify the visual comparison before every merge.",
+  "visual_policy": {
+    "scope": "Every visual, model, material, animation and visual review subagent, including replacements and revisions.",
+    "spawn": {
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "high",
+      "fork_turns": "none"
+    },
+    "allow_fallback": false,
+    "unavailable": "Hold the affected work and report the model requirement. Continue independent nonvisual checks.",
+    "references": [
+      {
+        "path": "docs/images/winter-cast.jpg",
+        "sha256": "173360a5e685dadbb50a8d39f28427b3581ef307015b6487b7daee6cb2c602ab",
+        "use": "Authoritative standing size, silhouette and carried stacks at gameplay zoom."
+      },
+      {
+        "path": "docs/images/winter-materials.jpg",
+        "sha256": "62f190071e37bef7e3a5bc3afb8700df3041dc0184f689c9fe5806406dc0f035",
+        "use": "Cedar, snow, enamel, painted fish and soft edges. This close-up predates the size adjustment. Use it for materials only."
+      }
+    ],
+    "source": "art/dock.blend",
+    "approval": "Compare the new scene with the original winter references at every gate and with the preceding build at matched views. Return style drift to the owner before merging."
+  },
+  "platform": {
+    "target": "desktop",
+    "viewports": [
+      [
+        1280,
+        720
+      ],
+      [
+        1920,
+        1080
+      ]
+    ],
+    "controls": [
+      "keyboard",
+      "mouse"
+    ]
+  }
+}

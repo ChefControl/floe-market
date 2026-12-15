@@ -9,6 +9,7 @@ import { stowCarried } from './cellarHands';
 import { C1, closeMarket, marketLeftovers, shutSledWindow, SLED } from './counters';
 import { farmPieces, showFarm, springLamp } from './farm';
 import { front } from './front';
+import { isHigh, onQuality } from './graphics';
 import { glowMats, hallPieces, lamps, showHall } from './hall';
 import { nightSky } from './horizon';
 import { kindOf } from './items';
@@ -39,6 +40,14 @@ const DAY = {
   grd: [0xA9BCCB, 0xA8C49C, 0xA2BE8A, 0xB8A585] as Swatch, sun: [0xFFFFFF, 0xFFFDF2, 0xFFF6DE, 0xFFEACB] as Swatch,
   hemi: 0.78, sunI: 0.62, off: V(-5, 14, 7), glow: 0.12,
 };
+// Side light across the planks, with blue skylight in the shadow of the snowbanks.
+const MARKET_DAY = {
+  ...DAY,
+  sky: [0xCCD9FF, 0xDFEBFF, 0xE8EFFF, 0xFFEAE5] as Swatch,
+  grd: [0xC7ADC3, 0xBACAAC, 0xB8BD95, 0xB8A585] as Swatch,
+  sun: [0xFFD6AC, 0xFFE9C9, 0xFFF1CF, 0xFFD3AD] as Swatch,
+  hemi: 0.8, sunI: 0.77, off: V(-13.5, 10.8, 1.6),
+};
 const DUSK = {
   bg: [0xE6C3C6, 0xEBC5D2, 0xF0C8A6, 0xE2B6A2] as Swatch, sky: [0xFFE4CC, 0xFFE6DC, 0xFFE2BC, 0xFFDABE] as Swatch,
   grd: [0x9C9FCB, 0xA0A8BC, 0xA49E9C, 0xA2929C] as Swatch, sun: [0xFFBE86, 0xFFC69C, 0xFFB46E, 0xFFA864] as Swatch,
@@ -61,16 +70,17 @@ function setMood(k: number) {
   if (level.down) { cellarSky(); return; }
   // the clear-weather sky the rain at her house greys out from
   tone(DAY.bg, DUSK.bg, k, sky.bg);
-  sky.hemi = lerp(DAY.hemi, DUSK.hemi, k) * Math.PI;
-  sky.sun = lerp(DAY.sunI, DUSK.sunI, k) * Math.PI;
+  const day = isHigh() ? MARKET_DAY : DAY;
+  sky.hemi = lerp(day.hemi, DUSK.hemi, k) * Math.PI;
+  sky.sun = lerp(day.sunI, DUSK.sunI, k) * Math.PI;
   (scene.background as Color).copy(sky.bg);
   fog.color.copy(sky.bg);
-  tone(DAY.sky, DUSK.sky, k, hemi.color);
-  tone(DAY.grd, DUSK.grd, k, hemi.groundColor);
+  tone(day.sky, DUSK.sky, k, hemi.color);
+  tone(day.grd, DUSK.grd, k, hemi.groundColor);
   hemi.intensity = sky.hemi;
-  tone(DAY.sun, DUSK.sun, k, sun.color);
+  tone(day.sun, DUSK.sun, k, sun.color);
   sun.intensity = sky.sun;
-  sunOff.lerpVectors(DAY.off, DUSK.off, k);
+  sunOff.lerpVectors(day.off, DUSK.off, k);
   if (night > 0) {
     const n = night;
     for (const [c, hex] of [[sky.bg, NIGHT.bg], [hemi.color, NIGHT.sky], [hemi.groundColor, NIGHT.grd], [sun.color, NIGHT.sun]] as const) c.lerp(nightC.setHex(hex), n);
@@ -95,6 +105,7 @@ export function setNight(k: number) {
 }
 export const nightK = () => night;
 onBlend(() => setMood(mood));
+onQuality(() => setMood(mood));
 
 /** The cellar's light: near-black, the lanterns' warm glow, and no sky. */
 function cellarSky() {

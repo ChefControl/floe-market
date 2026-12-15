@@ -5,7 +5,7 @@
 // the module that owns it puts it in place beside its Low version. Call these inside `quietly` (kit.ts), so building
 // them never touches the game's luck.
 import {
-  type BufferGeometry, CylinderGeometry, MeshPhongMaterial, type MeshPhongMaterialParameters, PlaneGeometry, TorusGeometry,
+  type BufferGeometry, CylinderGeometry, MeshPhongMaterial, type MeshPhongMaterialParameters, PlaneGeometry, TorusGeometry, Vector2,
 } from 'three';
 import { at, Build, jitter, K, pack, quietly, rbox, shade, tube } from './kit';
 
@@ -25,16 +25,17 @@ float ripple(vec2 p, float t) {
 /**
  * Water that ripples gently, in the low-poly style of the sea: the material `p` describes (the pond's colours and how
  * see-through it is), drawn facet by facet, its surface rising and falling `amp` either side of its level. For a flat
- * sheet turned -90° about x, so its own z is up.
+ * sheet turned -90° about x, so its own z is up. Flow is in world metres per second.
  */
-export function rippleMaterial(p: MeshPhongMaterialParameters, amp = 0.012) {
+export function rippleMaterial(p: MeshPhongMaterialParameters, amp = 0.012, flowX = 0, flowZ = 0) {
   const m = new MeshPhongMaterial({ ...p, flatShading: true });
   const a = { value: amp };
   m.onBeforeCompile = s => {
     s.uniforms.uTime = time;
     s.uniforms.uAmp = a;
-    s.vertexShader = `uniform float uTime;\nuniform float uAmp;\n${RIPPLE}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      transformed.z += ripple((modelMatrix * vec4(position, 1.0)).xz, uTime) * uAmp;`);
+    s.uniforms.uFlow = { value: new Vector2(flowX, flowZ) };
+    s.vertexShader = `uniform float uTime;\nuniform float uAmp;\nuniform vec2 uFlow;\n${RIPPLE}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      transformed.z += ripple((modelMatrix * vec4(position, 1.0)).xz - uFlow * uTime, uTime) * uAmp;`);
     s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `
       // as on the sea, how far a facet tilts off level shades it, and the ones tilted toward the light glint
       vec3 tilt = normal - normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);

@@ -2,6 +2,7 @@
 // them and not a stand-in, then starts the game (main.ts).
 import { showErr } from './errors';
 import { loadFonts } from './fonts';
+import { loadVisualPacks } from './visualPacks';
 
-export const started = loadFonts().then(() => import('./main'))
+export const started = Promise.all([loadFonts(), loadVisualPacks()]).then(() => import('./main'))
   .catch((e: Error) => showErr('Something broke: ' + e.message));

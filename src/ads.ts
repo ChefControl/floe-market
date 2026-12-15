@@ -14,6 +14,7 @@ import {
 } from 'three';
 import { Person, SUITS } from './characters';
 import { C1 } from './counters';
+import { flagCloth } from './flagVisibility';
 import { glowMats } from './hall';
 import { at, Build, detail, quietly, seasonLayer } from './kit';
 import { HALL_BOX } from './layout';
@@ -606,7 +607,7 @@ function worldFlags(): Ad {
   // High: the same flags rippling, pegged to the string, which is tied off on a bracket at each wall
   highIn(g, strung, () => {
     const waving = flags.map((_, k) => rippled(cell(new PlaneGeometry(0.32, 0.21, 8, 2), k), 0.32));
-    const m = new Mesh(bake(parts.map((p, k) => ({ ...p, geo: waving[order[k]] }))), strung.material);
+    const m = new Mesh(bake(parts.map((p, k) => ({ ...p, geo: waving[order[k]] }))), flagCloth(strung.material));
     m.add(flagPegs(parts.map(p => [p.at[0], p.at[1] + 0.105]), X, y(X), HALL_BOX.x1).mesh(false));
     return m;
   });

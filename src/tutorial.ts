@@ -502,6 +502,7 @@ const dir = bubble.querySelector<HTMLElement>('.dir')!, stars = document.getElem
 let k = 0, t = 0, drawn: Step | null = null, said = '';
 const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+const tileTip = document.getElementById('tip')!;
 const goalEl = document.getElementById('goal')!, goalIc = document.getElementById('goalIc')!;
 const goalName = document.getElementById('goalName')!, goalN = document.getElementById('goalN')!;
 const goalBar = document.getElementById('goalBar')!;
@@ -564,9 +565,16 @@ export function drawTutorial(dt: number) {
   const bw = bubble.offsetWidth / 2, bh = bubble.offsetHeight / 2, m = o.inView ? 8 : 22;
   const x = Math.min(Math.max(o.x, bw + m), viewSize.w - bw - m);
   let y = o.y;
+  // The first fish is still being cut next to the pile. Leave the board clear without moving the arrow.
+  if (o.inView && s.id === 'pick') y -= 32;
   if (o.inView) y = Math.max(y, bh * 2 + m); // over the arrow, it sits above the point
   else {
     y = Math.min(Math.max(y, bh + m), viewSize.h - bh - m);
+    // Holding buy can point to the next lesson while this tile's description is still up.
+    if (player.onTile && y > viewSize.h / 2) {
+      const rect = tileTip.getBoundingClientRect();
+      if (x + bw > rect.left && x - bw < rect.right) y = Math.min(y, rect.top - bh - 32);
+    }
     // the badge goes where the way out of the bubble meets its rim
     const c = Math.cos(o.angle), sn = Math.sin(o.angle);
     const r = Math.min(bw / Math.max(Math.abs(c), 1e-6), bh / Math.max(Math.abs(sn), 1e-6));

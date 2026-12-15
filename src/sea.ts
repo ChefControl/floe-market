@@ -43,15 +43,19 @@ export function seaGeometry(w: number, d: number) {
  * the facets that catch the light. The plane lies flat (turned -90° about x), so its own z is up.
  */
 export function seaMaterial(map: Texture) {
-  const m = new MeshPhongMaterial({ map, flatShading: true, shininess: 30, specular: 0x203038 });
+  const m = new MeshPhongMaterial({ map, flatShading: true, shininess: 42, specular: 0x182A33 });
   m.onBeforeCompile = s => {
     s.uniforms.uTime = time;
     s.vertexShader = `uniform float uTime;\n${SWELL}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       transformed.z += swell((modelMatrix * vec4(position, 1.0)).xz, uTime) * ${WAVE.toFixed(3)};`);
-    s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      // The same distance from shore on each piece of the bay.
+      float deep = smoothstep(0.0, 0.29, vMapUv.y);
+      diffuseColor.rgb *= mix(vec3(0.64, 1.05, 0.88), vec3(0.27, 0.7, 0.86), deep);
+    `).replace('#include <fog_fragment>', `
       // how far this facet tilts off level shades it, and the ones tilted toward the light glint
       vec3 tilt = normal - normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-      gl_FragColor.rgb *= 1.0 + dot(tilt, vec3(1.1, 1.4, 0.7)) * 1.5;
+      gl_FragColor.rgb *= 1.0 + dot(tilt, vec3(1.1, 1.4, 0.7)) * 2.1;
       gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), smoothstep(0.055, 0.08, dot(tilt, normalize(vec3(-0.5, 0.8, 0.4)))) * 0.6);
       #include <fog_fragment>`);
   };

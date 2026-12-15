@@ -8,14 +8,14 @@ import {
   Matrix4, Mesh, MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, PointLight, Sprite, SpriteMaterial, TorusGeometry,
   TubeGeometry, type Object3D,
 } from 'three';
-import { apart, at, Build, detail, dice, mix, quietly, seasonLayer, shade, tube } from './kit';
+import { apart, at, Build, detail, dice, mix, quietly, seasonLayer, shade } from './kit';
 import { C } from './palette';
 import { casinoBoat, CHANNEL_X, FARM_DOOR, HALL_BOX, PATH_X, QUAY, TERRACE_Z, TERRACES } from './layout';
 import {
   bambooPipe, bridge, dryingRack, farmhouse, farmhouseSnow, kerb, pebbles, rippleMaterial, rippleSheet, steppingStone, terraceStep,
   updRipples, waterWheel, wheelStand,
 } from './propsFarm';
-import { dryWall, foam, hillHeight, hillside, poolDamp, poolRocks, poolWater, rocks, shore, stoneLantern, tuft, wallSlab } from './propsSpring';
+import { dryWall, foam, hillHeight, hillside, poolDamp, poolRocks, poolWater, rocks, shore, springChannel, stoneLantern, tuft, wallSlab } from './propsSpring';
 import { bake, canvasTex, G, mesh, scene, sky, type Part } from './render';
 import { amount, PAL, seasonal, shelter, type Swatch } from './season';
 import { FY, rand, V } from './util';
@@ -54,10 +54,9 @@ const pondMat = new MeshPhongMaterial({ color: 0x5FB1B4, specular: 0xFFFFFF, shi
 const fallMat = new MeshLambertMaterial({ color: 0xBFEFFF, transparent: true, opacity: .7, emissive: 0x204050 });
 const streamMat = new MeshLambertMaterial({ color: 0x8FD3E8, emissive: 0x204050 });
 // High: the same water, rippling (propsFarm.ts)
-const [pondRipple, streamRipple] = quietly(() => [
-  rippleMaterial({ color: 0x5FB1B4, specular: 0xFFFFFF, shininess: 80, transparent: true, opacity: .92 }),
-  rippleMaterial({ color: 0x8FD3E8, emissive: 0x204050, specular: 0x203038, shininess: 30 }, 0.008),
-]);
+const pondRipple = quietly(() => rippleMaterial({ color: 0x5FB1B4, specular: 0xFFFFFF, shininess: 80, transparent: true, opacity: .92 }));
+const runningWater = (x: number, z: number) =>
+  rippleMaterial({ color: mix(0x5FB1B4, C.sea, 0.4), specular: 0x203038, shininess: 24 }, 0.018, x, z);
 /** A rippling sheet of water `w` by `d` lying flat in `m`. */
 function sheet(w: number, d: number, m: MeshPhongMaterial, cell = 0.4) {
   const o = new Mesh(rippleSheet(w, d, cell), m);
@@ -196,13 +195,22 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
     // the water rippling
     const rippling = new Mesh(water, rippleMaterial({ vertexColors: true, specular: mix(0x203038, 0xFFFFFF, 0.24), shininess: 24 }, 0.008));
     rippling.rotation.x = -Math.PI / 2; rippling.position.set(sx, WY, sz); rippling.receiveShadow = true;
-    // the pipe jointed, on crossed stakes at the wall; foam where its water lands
-    b.addAll(bambooPipe(len, PIPE.r, 0.32), new Matrix4().makeRotationZ(-tilt).setPosition((PIPE.x0 + PIPE.x1) / 2 - cx, PIPE.y, sz));
-    for (const s of [-1, 1]) b.add(tube(0.025, 0.03, 0.5, 6), 0x8A6A3A, H.x1 - 0.45 - cx, H.y + 0.13, sz + s * 0.06, [s * 0.35, 0, 0]);
+    // A short raised run between the pool intake and the bamboo outlet. The
+    // outlet still meets the same arc of falling water on both settings.
+    const intake = 0.45, outlet = 0.66, run = len - intake - outlet;
+    const slope = new Matrix4().makeRotationZ(-tilt).setPosition((PIPE.x0 + PIPE.x1) / 2 - cx, PIPE.y, sz);
+    const along = (x: number) => slope.clone().multiply(at(x - len / 2, 0, 0));
+    b.addAll(bambooPipe(outlet, PIPE.r, 0.27), along(len - outlet / 2));
+    const bed = along(intake + run / 2);
+    springChannel(b, snow, bed, run, intake, PIPE.r);
+    // Draw the ripples downstream. The shallow bed keeps the pool's mint colour.
+    const current = sheet(run, 0.36, runningWater(1.3, 0), 0.12);
+    current.applyMatrix4(bed);
+    hi.add(current);
     const fm = new Build(); foam(fm, d, 0.2);
     b.addAll(fm, at(mouth.x + 0.36, paddy, sz));
     // the lantern, its paper panes lit by the glow
-    stoneLantern(b, glow, lamp, snow);
+    stoneLantern(b, glow, lamp.multiply(new Matrix4().makeScale(1.35, 1.35, 1.35)), snow);
     // (the grass is the lawn's colour through the year, a little darker out of winter)
     const grass = seasonal([PAL.lawn[0], shade(PAL.lawn[1], 0.9), shade(PAL.lawn[2], 0.9), shade(PAL.lawn[3], 0.9)]);
     hi.add(wet, rippling, b.mesh(), glow.mesh(false, lanternGlow), seasonLayer(snow.mesh(false), SNOWY), green.mesh(false, grass));
@@ -355,10 +363,19 @@ function mouth() {
   // same places, and a bridge of boards with rounded rails and capped posts
   high(ways, () => {
     const hi = new Group(), b = new Build(), small = new Build();
-    const channel = sheet(0.6, len, streamRipple, 0.3); channel.position.set(0, 0.055, zc - DOOR_Z);
-    const stream = sheet(sx1 - sx0, 0.5, streamRipple, 0.3); stream.position.set((sx0 + sx1) / 2 - CHANNEL_X, 0.055, STREAM_Z - DOOR_Z);
-    for (const s of [-1, 1]) b.addAll(kerb(len, 0.14, KERB_H, 0x9AA4AC), at(s * 0.37, 0, zc - DOOR_Z));
-    small.addAll(pebbles(sx1 - sx0 - 0.4, 0.5), at((sx0 + sx1) / 2 - CHANNEL_X, 0, STREAM_Z - DOOR_Z));
+    // The wheel sends water east into a break in the west kerb. It turns north here toward the quay.
+    const channel = sheet(0.6, len, runningWater(0, -1), 0.3);
+    channel.position.set(0, 0.055, zc - DOOR_Z);
+    const run = sx1 - sx0, x = (sx0 + sx1) / 2 - CHANNEL_X, z = STREAM_Z - DOOR_Z;
+    const stream = sheet(run, 0.5, runningWater(1.3, 0), 0.3);
+    stream.position.set(x, 0.055, z);
+    const west = STREAM_Z - 0.25 - z0;
+    b.addAll(kerb(west, 0.14, KERB_H, 0x9AA4AC), at(-0.37, 0, z0 + west / 2 - DOOR_Z));
+    b.addAll(kerb(len, 0.14, KERB_H, 0x9AA4AC), at(0.37, 0, zc - DOOR_Z));
+    // Dark wet stone below the pebbles, with a submerged sill where the two sheets meet.
+    for (const s of [-1, 1]) small.add(G.box, 0x486877, x, 0.035, z + s * 0.26, null, [run, 0.07, 0.065]);
+    small.add(G.box, 0x486877, -0.3, 0.015, z, null, [0.15, 0.03, 0.5]);
+    small.addAll(pebbles(run - 0.4, 0.5), at(x, 0.02, z));
     for (const p of stones) {
       const [sx, , sz] = p.scale!;
       b.addAll(steppingStone(sx, sz), at(p.at[0], 0, p.at[2], p.rot![1]));

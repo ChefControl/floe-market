@@ -5,6 +5,9 @@ import {
   BufferAttribute, type BufferGeometry, Color, DoubleSide, Group, LatheGeometry, MathUtils, Mesh, MeshLambertMaterial,
   Shape, ShapeGeometry, SphereGeometry, Vector2,
 } from 'three';
+import { dockModels } from './dockModels';
+import { isHigh, onQuality } from './graphics';
+import { Build, dice, pack, quietly } from './kit';
 import { pooled } from './pooled';
 import { bake, bakePainted, painted } from './render';
 
@@ -71,14 +74,42 @@ const EYES = bakePainted([-1, 1].flatMap(s => [
   { geo: eyeGeo, c: 0xF4F6F8, at: [0, 0.05, s * 0.1] }, { geo: pupilGeo, c: 0x111820, at: [0.015, 0.05, s * 0.125] },
 ]));
 
+// The Blender fish has its eyes and fins on the same mesh as its body, so
+// the clipping plane can cut them too. Keep the original tail pivot.
+const blueback = quietly(() => {
+  if (!dockModels) return;
+  const build = new Build();
+  for (const { geo, c } of dockModels.fish) build.add(geo, c, 0, 0, 0);
+  return { body: pack(build.pieces), tail: dockModels.tail[0].geo.clone().translate(0.6, 0, 0) };
+}, dice(0xB1E));
+
 /** A new whole fish: the group, its body (for clipping when it's chopped) and its tail (to wiggle as it swims). Drawn
  *  pooled (pooled.ts), a call for each part of every fish. */
 export function newFish() {
   const g = new Group();
-  const b = new Mesh(body, bodyMat); g.add(b);
+  const b = new Mesh<BufferGeometry, MeshLambertMaterial>(body, bodyMat); g.add(b);
   const tail = new Group(); tail.position.x = -0.6; g.add(tail);
-  tail.add(new Mesh(tailGeo, finMat));
+  const fin = new Mesh<BufferGeometry, MeshLambertMaterial>(tailGeo, finMat);
+  tail.add(fin);
   const parts = [[BACK_FINLETS, goldMat, -0.4], [FRONT_FINS, finsMat, -0.3], [PECTORALS, finMat, 0.28], [EYES, painted, 0.47]] as const;
-  for (const [geo, m, x] of parts) { const part = new Mesh(geo, m); part.position.x = x; g.add(part); }
-  return { g: pooled(g), body: b, tail };
+  const details = parts.map(([geo, m, x]) => {
+    const part = new Mesh(geo, m); part.position.x = x; g.add(part); return part;
+  });
+  let cut = -Infinity;
+  const cutAt = (x: number) => {
+    cut = x;
+    tail.visible = tail.position.x > x;
+    for (const part of details) part.visible = b.geometry === body && part.position.x > x;
+  };
+  if (blueback) {
+    const choose = () => {
+      b.geometry = isHigh() ? blueback.body : body;
+      fin.geometry = isHigh() ? blueback.tail : tailGeo;
+      fin.material = isHigh() ? goldMat : finMat;
+      cutAt(cut);
+    };
+    choose();
+    onQuality(choose);
+  }
+  return { g: pooled(g), body: b, tail, cutAt };
 }

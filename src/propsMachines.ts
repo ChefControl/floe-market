@@ -10,6 +10,7 @@ import {
 import { isHigh, onQuality } from './graphics';
 import { baked, Build, dice, K, letGo, type Piece, quietly, rbox, shade, tube } from './kit';
 import { painted, scene } from './render';
+import { visualPart } from './visualPacks';
 
 const ROPE = 0xE3C26B, SNOW = 0xFFFFFF, BRASS = 0xC9A04A;
 
@@ -243,8 +244,7 @@ export function rouletteTurret() {
 
 // ---------- the chopping block's bucket and cleaver ----------
 const TIN = 0x7F98A8, TIN_DARK = 0x5B6B78;
-/** A tin bucket for the fish heads (its foot at 0): ribbed, a rolled rim, a wire handle, and a head poking out of the water. */
-export function headBucket() {
+function tinBucket() {
   const b = new Build(), r = (y: number) => 0.2 + 0.04 * y / 0.42, wall = tube(0.24, 0.2, 0.42, 14, true);
   b.add(wall, TIN, 0, 0.21, 0);
   b.add(inside(wall), shade(TIN, 0.78), 0, 0.21, 0, null, [0.97, 1, 0.97]);
@@ -254,7 +254,18 @@ export function headBucket() {
   // the handle lies tipped back over one side, on two lugs
   for (const s of [-1, 1]) b.add(K.dot, TIN_DARK, s * 0.235, 0.36, 0, null, [0.02, 0.03, 0.03]);
   b.add(new TorusGeometry(0.235, 0.007, 4, 14, Math.PI), 0x9AA9B4, 0, 0.36, 0, [-1.1, 0, 0]);
-  // water inside, and a fish head in it
+  return b;
+}
+
+/** The enamel pail and its tin fallback share a waterline and fish head. */
+export function headBucket() {
+  const shell = visualPart('market', 'headBucket');
+  const b = shell ? new Build() : tinBucket();
+  if (shell) {
+    // Keep the scenery dice in step with tinBucket's seven shapes and their seven shadow copies.
+    for (let i = 0; i < 14 * 4; i++) Math.random();
+    for (const { geo, c } of shell) b.add(geo, c, 0, 0, 0);
+  }
   b.add(tube(0.22, 0.22, 0.01, 14), 0x4F7286, 0, 0.32, 0);
   b.add(K.ball, 0x355C9E, 0.04, 0.36, -0.03, [0.2, 0.5, -0.9], [0.09, 0.07, 0.065]);
   b.add(K.ball, 0xE3EAF0, 0.06, 0.34, 0.0, [0.2, 0.5, -0.9], [0.07, 0.04, 0.05]);
