@@ -1,3 +1,6 @@
+import {casinoSession} from './casinoSession';
+import { gameWorld } from './ecs/session';
+import { trait } from './vendor/koota/index';
 // Three-Card Tommy's table in the Undertow (stage 3): his monte (monte.ts) played with three real cards on his half-moon
 // card table. Standing on his pad brings the camera in over the table and opens the controls: pick a stake and deal. He
 // gathers the cards, shows the queen, turns her down and swaps them about, quicker the more is staked, then waits for
@@ -13,14 +16,14 @@ import { QUEEN } from './family';
 import { CHIP, F } from './fight';
 import { found, level } from './layout';
 import { met } from './meet';
-import { type MonteRound, placesAfter, ROUNDS, START, startRound, SWAPS, WIN } from './monte';
+import { type MonteRound, placesAfter, ROUNDS, START, startRound, MONTE_TIME as T, advanceMonte, montePlay, WIN } from './monte';
 import { canvasTex, FONT } from './render';
 import { deal as dealSound, lose, win } from './sfx';
 import { heldStake } from './stake';
 import { popText } from './ui';
 import { state } from './uiKit';
 import { chips, V } from './util';
-import { addMoney, wallet } from './wallet';
+import { debit, addMoney, wallet } from './wallet';
 
 const C = DESKS.tommy, FACE = BOOTHS.tommy.face;
 /** The middle of his table's top, and how far apart the cards lie on it. */
@@ -28,7 +31,7 @@ const TOP = { x: C.x, y: CY + C.h + 0.02, z: C.z }, GAP = 0.2;
 const CARD = { w: 0.13, d: 0.19, h: 0.004 };
 /** Seconds: gathering the cards up, showing the queen (turning her up, holding her, turning her down), turning one
  *  over, and a swap at the slowest and quickest. */
-const T = { gather: 0.4, show: 1.6, flip: 0.25, swapSlow: 0.55, swapFast: 0.16, reveal: 1.4 };
+
 
 // ---------- the cards ----------
 const back = canvasTex(64, 96, (c, w, h) => {
@@ -71,7 +74,9 @@ function lay(c: number, at: number, lift = 0, up = 0, dz = 0) {
 // ---------- a round in play ----------
 type Phase = 'gather' | 'show' | 'shuffle' | 'pick' | 'reveal';
 interface Play { round: MonteRound; phase: Phase; t: number; dur: number; from: number[]; up: number[] }
-let play: Play | null = null;
+export const MonteState = trait(() => ({ play: null as Play | null }));
+gameWorld().add(MonteState);
+const tableState = gameWorld().get(MonteState)!;
 /** Where each card lies now, and how far turned up (for gathering them from wherever the last round left them). */
 let lie = [0, 1, 2], upNow = [0, 0, 0];
 
@@ -80,8 +85,8 @@ const clamp01 = (k: number) => Math.max(0, Math.min(1, k));
 
 /** Draws the cards for the round in play (or as the last one left them). */
 function drawCards() {
-  if (!play) { for (let c = 0; c < 3; c++) lay(c, lie[c], 0, upNow[c]); return; }
-  const P = play, r = P.round;
+  if (!tableState.play) { for (let c = 0; c < 3; c++) lay(c, lie[c], 0, upNow[c]); return; }
+  const P = tableState.play, r = P.round;
   if (P.phase === 'gather') {
     const k = ease(clamp01(P.t / T.gather));
     for (let c = 0; c < 3; c++) lay(c, P.from[c] + (c - P.from[c]) * k, 0, P.up[c] * (1 - k));
@@ -120,7 +125,7 @@ const RULES: StakeRules = {
   label: v => `🐡 ${(v / CHIP).toLocaleString('en-US')}`,
   hideOver: true,
 };
-const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!play, () => refresh(), RULES);
+const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!tableState.play, () => refresh(), RULES);
 
 /** His table's limit now, in dollars. */
 const limit = () => heldStake() * CHIP;
@@ -128,11 +133,11 @@ const limit = () => heldStake() * CHIP;
 export const roundsLeft = () => ROUNDS - (F.den.monte.bout === F.bout.n ? F.den.monte.played : 0);
 
 function refresh() {
-  stakes.refresh(!!play);
+  stakes.refresh(!!tableState.play);
   const left = roundsLeft();
-  state(dealBtn, play || left <= 0 ? 'busy' : stakes.play(false));
-  dealBtn.textContent = play ? 'Watch the lady…' : left <= 0 ? 'Three rounds a fight' : `Deal · ${stakes.label}`;
-  picks.hidden = play?.phase !== 'pick';
+  state(dealBtn, tableState.play || left <= 0 ? 'busy' : stakes.play(false));
+  dealBtn.textContent = tableState.play ? 'Watch the lady…' : left <= 0 ? 'Three rounds a fight' : `Deal · ${stakes.label}`;
+  picks.hidden = tableState.play?.phase !== 'pick';
 }
 /** What he says between rounds: the game, or that he's done for the bout. */
 function idleLine() {
@@ -143,18 +148,16 @@ function idleLine() {
 }
 
 /** Deals a round of the stake down: takes it, counts the round, and starts him gathering the cards. */
-export function dealMonte(rng: () => number = Math.random) {
-  if (play || roundsLeft() <= 0 || !stakes.ok) return false;
+export function dealMonte(rng: () => number = casinoSession.random) {
+  if (tableState.play || roundsLeft() <= 0 || !stakes.ok) return false;
   const started = startRound(stakes.value, wallet.money, limit(), rng);
   if (!started) return false;
-  wallet.money -= started.moves.take!;
+  debit(started.moves.take!);
   const m = F.den.monte;
   if (m.bout !== F.bout.n) { m.bout = F.bout.n; m.played = 0; }
   m.played++;
   const r = started.round;
-  play = { round: r, phase: 'gather', t: 0, dur: T.swapSlow, from: [...lie], up: [...upNow] };
-  // quicker the more swaps he makes: 4 slow ones, 10 in a blur
-  play.dur = T.swapSlow + (T.swapFast - T.swapSlow) * (r.swaps.length - SWAPS.min) / (SWAPS.max - SWAPS.min);
+  tableState.play={...montePlay(r),from:[...lie],up:[...upNow]};
   dealSound();
   msg.textContent = "Here's the lady…";
   refresh();
@@ -164,10 +167,10 @@ dealBtn.addEventListener('click', () => dealMonte());
 
 /** Picks place `i` for the round waiting on it: settles it at once, then turns the cards over. */
 export function pickMonte(i: number) {
-  if (play?.phase !== 'pick') return false;
-  const paid = play.round.pick(i).pay ?? 0;
+  if (tableState.play?.phase !== 'pick') return false;
+  const paid = tableState.play.round.pick(i).pay ?? 0;
   if (paid > 0) addMoney(paid);
-  play.phase = 'reveal'; play.t = 0;
+  tableState.play.phase = 'reveal'; tableState.play.t = 0;
   refresh();
   return true;
 }
@@ -179,9 +182,9 @@ picks.addEventListener('click', e => {
 const PLACE = ['left', 'middle', 'right'];
 /** The round's over: says how it went and leaves the cards as they lie. */
 function done(walked = false) {
-  const r = play!.round, at = placesAfter(r.swaps, r.swaps.length);
+  const r = tableState.play!.round, at = placesAfter(r.swaps, r.swaps.length);
   lie = at; upNow = walked ? at.map((_, c) => (c === QUEEN_CARD ? 1 : 0)) : [1, 1, 1];
-  play = null;
+  tableState.play = null;
   if (walked) msg.textContent = idleLine();
   else if (r.won) {
     msg.textContent = `Sharp eyes! You win ${chips(r.stake * WIN)}.`;
@@ -214,10 +217,10 @@ const pad = gamePad(BOOTH_PADS.tommy, '🃏', panel, {
   opened() { msg.textContent = idleLine(); drawCards(); refresh(); },
   closed() {
     // walked off before picking: the stake stays on his table, and the queen's turned up for them to see
-    if (play) { play.round.pick(-1); done(true); }
+    if (tableState.play) { tableState.play.round.pick(-1); done(true); }
   },
   greet() {},
-  live: () => !!play,
+  live: () => !!tableState.play,
   say: text => say(text),
   away: "Hey! The lady's still on the table.",
   ask: $('monteAsk'),
@@ -233,22 +236,18 @@ pad.mark.removeFromParent();
 /** Tommy's table, every frame (once the Undertow's found): his pad, and the round in play. */
 export function updMonte(dt: number) {
   const open = pad.upd(dt);
-  if (play) {
-    const P = play;
-    P.t += dt;
-    if (P.phase === 'gather' && P.t >= T.gather) { P.phase = 'show'; P.t = 0; }
-    else if (P.phase === 'show' && P.t >= T.show) { P.phase = 'shuffle'; P.t = 0; msg.textContent = 'Watch her now…'; }
-    else if (P.phase === 'shuffle' && P.t >= P.dur * P.round.swaps.length) {
-      P.phase = 'pick'; P.t = 0;
-      msg.textContent = "Where'd she go? Pick a card.";
-      refresh();
-    } else if (P.phase === 'reveal' && P.t >= T.reveal) done();
+  if (tableState.play) {
+    const P = tableState.play;
+    const phase=advanceMonte(P,dt);
+    if(phase==='shuffle')msg.textContent='Watch her now…';
+    if(phase==='pick'){msg.textContent="Where'd she go? Pick a card.";refresh();}
+    if(phase==='done')done();
   }
-  if (open || play) drawCards();
+  if (open || tableState.play) drawCards();
 }
 
 /** The round in play, for tests: its phase and the round, or null. */
-export const monteNow = () => (play ? { phase: play.phase, round: play.round } : null);
+export const monteNow = () => (tableState.play ? { phase: tableState.play.phase, round: tableState.play.round } : null);
 /** What his table's controls say, for tests. */
 export const monteMsg = () => msg.textContent ?? '';
 /** Puts down `chipsWanted` chips as the stake, for tests: the pile made up from the chips there are. */

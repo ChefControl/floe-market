@@ -36,7 +36,7 @@ import { apart, dice } from './kit';
 import { lineShows, lineToMama, mamaLeg } from './bowlLine';
 import { contactShadows, type Smudge } from './contact';
 import { ARENA, CRAFT, DOORS, level, LOO, RESTO, stage, WING } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { popIn } from './pop';
 import { updRestoSound } from './restoSound';
 import { spotBusy, spotlight } from './spotlight';
@@ -723,7 +723,7 @@ export function updResto(dt: number) {
     d.p.body.scale.y = 1 + Math.sin(d.t * 2.4) * 0.012;
   });
   // Mama: breathing, an eye on whoever's at her counter
-  const pp = player.g.position;
+  const pp = playerPosition;
   b.mama.watch = level.down && Math.abs(pp.x - MAMA.x) < 3 && pp.z > RESTO.z0 && pp.z < RESTO.z1 + 0.5 ? pp : null;
   b.mama.update(dt);
   b.says.upd(dt);

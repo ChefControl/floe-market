@@ -1,16 +1,27 @@
+import {trip as waiterTrip,returnTrip} from './ecs/service';
+import {Stack} from './ecs/inventory';
+import {loadTray,tableStops,reassign,deliverTray,Dining} from './ecs/service';
+import {model,showFlight} from './holder';
+import {dinerView} from './restaurant';
+import { Waiting } from './ecs/service';
+import { gameWorld } from './ecs/session';
+import { project } from './ecs/project';
+import { equip } from './ecs/inventory';
+import { bindWalker } from './actorView';
+import { registerSeat } from './restaurant';
 // Tea tables in the restaurant's front garden (the 'tables' and 'tables2' unlocks): a row of four low tables under
 // red parasols either side of the stepping-stone path, two seats each. Diners there don't reach the belt: the chefs
 // put their plates on a serving counter against the front wall, and each row comes with a waiter who carries them
 // over on a tray, a few at a time. The waiters are only for show: a diner stops waiting once their plate is made.
-import { BoxGeometry, CylinderGeometry, Group, type Mesh, type Object3D, type Vector3 } from 'three';
+import { BoxGeometry, CylinderGeometry, Group, type Object3D, type Vector3 } from 'three';
 import { animPerson, moveEnt, Person, type Walker } from './characters';
 import { boost } from './economy';
-import { fly, Holder } from './holder';
+import { Holder } from './holder';
 import { at, Build, detail, quietly, seasonLayer } from './kit';
 import { servingCounter, stool, teaTable, tray, wagasa } from './propsHall';
 import { groundY, pushOutOfBox } from './layout';
 import { G, mesh, scene } from './render';
-import { owed, PASS, servingPass, sushi, take, type Diner } from './restaurant';
+import { PASS, servingPass, sushi, type Diner } from './restaurant';
 import { clink } from './sfx';
 import { fwd, V } from './util';
 
@@ -124,8 +135,8 @@ const trayGeo = new CylinderGeometry(0.32, 0.3, 0.03, 20);
 /** Where plate `i` of `n` sits on a waiter's tray, held in front of them at chest height. */
 function trayPos(w: Waiter, i: number, n: number) {
   const f = fwd(w.h), [sx, sz] = TRAY_SPOTS[Math.min(TRAY, Math.max(1, n))][Math.min(i, TRAY - 1)] ?? [0, 0];
-  const cx = w.g.position.x + f.x * (0.55 + sz), cz = w.g.position.z + f.z * (0.55 + sz);
-  return V(cx + f.z * sx, w.g.position.y + 0.84, cz - f.x * sx);
+  const cx = w.position!.x + f.x * (0.55 + sz), cz = w.position!.z + f.z * (0.55 + sz);
+  return V(cx + f.z * sx, w.position!.y + 0.84, cz - f.x * sx);
 }
 
 function hireWaiter(row: number) {
@@ -141,50 +152,26 @@ function hireWaiter(row: number) {
     g, row, h: Math.PI, speed: SPEED, moving: false, home, board,
     tray: new Holder(i => trayPos(w, i, w.tray.n), TRAY), state: 'home', path: [], waited: 0,
   };
+  const actor = gameWorld().spawn(Waiting);
+  project(w, actor.get(Waiting)!);
+  bindWalker(w, actor);
+  equip(gameWorld(), actor, w.tray.entity);
   waiters.push(w);
   return g;
 }
 
 /** Which row a garden diner sits in. */
 const rowOf = (d: Diner) => (rows[0].xs.includes(d.seat.pos.x) ? 0 : 1);
-const seated = (d: Diner) => d.state === 'wait' || d.state === 'eat';
+
 /**
  * The way from the serving counter to each row, round the stone lanterns (the west row's crosses the path above the
  * menu board). The last point is where the row's lanes start.
  */
-const ROW_WAY = [[V(4.2, 0, 18.45), V(TURN_X, 0, 18.75)], [V(2.4, 0, PASS.z + 1.0), V(-TURN_X, 0, 18.7)]];
-
-/** Row by row (theirs first), lane by lane, table by table out from the path, setting each diner's plates down. */
-function trip(w: Waiter, stops: Diner[]): Waiter['path'] {
-  const key = (d: Diner) => (rowOf(d) === w.row ? 0 : 1) * 1e4 + d.seat.via[1].z * 10 + Math.abs(d.seat.via[1].x);
-  const out: Waiter['path'] = [];
-  let row = -1, lane: number | null = null;
-  for (const d of [...stops].sort((a, b) => key(a) - key(b))) {
-    const [turn, at] = d.seat.via, r = rowOf(d);
-    if (r !== row) {
-      // from the counter the whole way round; from the other row, out of its lane and straight across the path
-      if (lane === null) out.push(...ROW_WAY[r].map(at => ({ at: at.clone() })));
-      else out.push({ at: V(-turn.x, 0, lane) }, { at: ROW_WAY[r][ROW_WAY[r].length - 1].clone() });
-      row = r; lane = null;
-    }
-    if (lane !== at.z) { if (lane !== null) out.push({ at: V(turn.x, 0, lane) }); out.push({ at: turn.clone() }); lane = at.z; }
-    out.push({ at: at.clone(), d });
-  }
-  return out;
+function trip(w:Waiter,stops:Diner[]):Waiter['path']{
+ return waiterTrip(w,stops,d=>({row:rowOf(d),via:d.seat.via})).map(({at,d})=>({at:V(at.x,0,at.z),d}));
 }
-/** Back to the serving counter from the last table. */
-function home(w: Waiter, from: Vector3): Waiter['path'] {
-  const r = from.x > 0 ? 0 : 1, turn = V(Math.sign(from.x) * TURN_X, 0, from.z);
-  return [turn, ...[...ROW_WAY[r]].reverse(), w.home].map(at => ({ at: at.clone() }));
-}
-
-/** Plates on the serving counter this waiter should take: their row's first, then any the other waiter isn't there for. */
-function forMe(w: Waiter) {
-  const other = waiters.find(o => o !== w);
-  return servingPass.items.filter(p => {
-    const d = p.userData.diner as Diner;
-    return seated(d) && (rowOf(d) === w.row || !other || other.state !== 'home');
-  });
+function home(w:Waiter,from:Vector3):Waiter['path']{
+ return returnTrip(w,from).map(({at})=>({at:V(at.x,0,at.z)}));
 }
 
 function updWaiter(w: Waiter, dt: number) {
@@ -193,17 +180,19 @@ function updWaiter(w: Waiter, dt: number) {
     moveEnt(w, w.home, dt);
     if (!w.moving) w.h = Math.PI; // facing the counter
     // picks up what's come out for them once they're standing at the counter
-    for (const p of w.moving ? [] : forMe(w)) {
-      if (!w.tray.hasRoom()) break;
-      servingPass.items.splice(servingPass.items.indexOf(p), 1);
-      p.scale.setScalar(ON_TRAY);
-      w.tray.receive(p, 0.3, 0.4);
+    if(!w.moving){
+      const other=waiters.some(o=>o!==w&&o.state==='home');
+      for(const e of loadTray(gameWorld(),servingPass.entity,w.tray.entity,w.row,other)){
+        model(e)?.scale.setScalar(ON_TRAY);
+        w.tray.drawArrival(e);
+      }
     }
     servingPass.layout();
     if (w.tray.n) w.waited += dt;
     // off as soon as the tray's full, or once nothing more for them has come out for a moment
-    if (w.tray.items.length && !w.tray.incoming && (!w.tray.hasRoom() || w.waited > LINGER)) {
-      const stops = [...new Set(w.tray.items.map(p => p.userData.diner as Diner))].filter(seated);
+    if (w.tray.landed && !w.tray.incoming && (!w.tray.hasRoom() || w.waited > LINGER)) {
+      const stops=tableStops(gameWorld(),w.tray.entity).map(dinerView);
+      if(!stops.length)return;
       w.state = 'out'; w.path = trip(w, stops); w.waited = 0;
     }
   } else {
@@ -212,21 +201,21 @@ function updWaiter(w: Waiter, dt: number) {
       w.path.shift();
       const d = stop.d;
       if (d) {
-        const mine = seated(d) ? w.tray.items.filter(p => p.userData.diner === d) : [];
-        mine.forEach((p, i) => {
-          w.tray.items.splice(w.tray.items.indexOf(p), 1);
-          p.scale.setScalar(1); delete p.userData.diner;
-          d.coming--;
-          // straight to a diner who's waiting; next to one who's still eating
-          if (d.state === 'wait' && !d.served.length) take(d, p);
-          else { d.served.push(p); fly(p, () => d.seat.ledge, 0.3 + i * 0.08, 0.5, () => clink(d.seat.ledge)); }
-        });
+        for(const e of deliverTray(gameWorld(),w.tray.entity,d.entity!)){
+          const p=model(e);
+          if(!p)continue;
+          const eating=d.entity!.get(Dining)!.meal===e;
+          p.scale.setScalar(1);delete p.userData.diner;
+          const at=d.seat.ledge.clone();
+          if(eating)at.y+=d.stack.length*0.04;
+          showFlight(e,()=>at,eating?undefined:()=>clink(at));
+        }
         if (!w.path.some(x => x.d)) w.path = home(w, stop.at); // last table: head back
       }
       if (!w.path.length) w.state = 'home';
     }
   }
-  w.g.position.y = groundY(w.g.position);
+  w.position!.y = groundY(w.position!);
   w.g.rotation.y = w.h;
   const carrying = w.tray.n > 0;
   animPerson(w.g, w.moving, dt, carrying);
@@ -237,16 +226,13 @@ function updWaiter(w: Waiter, dt: number) {
 }
 
 /** A plate whose diner has gone (it shouldn't happen: their wait stops once it's made) goes to the next one owed. */
-function rehome(p: Mesh) {
-  const d = p.userData.diner as Diner | undefined;
-  if (d && seated(d)) return;
-  const next = sushi.diners.find(x => x.seat.garden && seated(x) && owed(x) > 0);
-  if (next) { next.coming++; p.userData.diner = next; }
-}
-
-export function updGarden(dt: number) {
-  servingPass.items.forEach(rehome);
-  for (const w of waiters) { w.tray.items.forEach(rehome); updWaiter(w, dt); }
+export function updGarden(dt:number){
+ const list=sushi.diners.map(d=>d.entity!);
+ function repair(h:Holder){
+   for(const p of h.entity.get(Stack)!.landed)reassign(gameWorld(),p,list);
+ }
+ repair(servingPass);
+ for(const w of waiters){repair(w.tray);updWaiter(w,dt);}
 }
 
 // ---------- the unlocks ----------
@@ -258,7 +244,7 @@ export function addTables(i: number): Object3D[] {
   for (const x of r.xs) {
     for (const s of [-1, 1] as const) {
       const lane = r.z + s * LANE_D;
-      sushi.seats.push({
+      registerSeat({
         pos: V(x, GY + 0.25, r.z + s * SEAT_D), h: s < 0 ? 0 : Math.PI, q: -1,
         ledge: V(x, GY + TABLE_H + 0.05, r.z + s * 0.14),
         via: [V(turn, 0, lane), V(x, 0, lane)], diner: null, garden: true,
@@ -271,7 +257,7 @@ export function addTables(i: number): Object3D[] {
 
 /** Keeps the player out of the tables and the serving counter. */
 export function collideGarden(p: Vector3) {
-  if (pass.visible) pushOutOfBox(p, PASS.x, PASS.z, PASS.w / 2 + 0.3, PASS.d / 2 + 0.3);
+  if (rows[0].built) pushOutOfBox(p, PASS.x, PASS.z, PASS.w / 2 + 0.3, PASS.d / 2 + 0.3);
   for (const r of rows) {
     if (!r.built) continue;
     for (const x of r.xs) pushOutOfBox(p, x, r.z, 0.45, SEAT_D + 0.3);

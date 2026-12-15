@@ -1,3 +1,4 @@
+import {gameSession} from './ecs/session';
 // The way in (stage 3). Mama Moray's restroom, out front, has two stalls; the far one's out of order, taped across, its
 // toilet taped up, and its back is a door: the doorman's, tiled over on this side as the stall's own back. Try the stall
 // and it's out of order. Really.
@@ -31,7 +32,7 @@ import { apart, dice } from './kit';
 import { DEN, level } from './layout';
 import { club } from './noir';
 import { DESK_PAD } from './office';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { pointAt } from './pointers';
 import { camera, camK, canvasTex, EMOJI, G, mesh } from './render';
 import { save } from './save';
@@ -411,7 +412,7 @@ function doorScene() {
   // (the fans and diners standing where it's filmed kept out of the shot, and the crowd hushed)
   shot.hide = (x, z) => x > DX - 0.5 && x < DX + 4 && z > MID.z - 2.6 && z < MID.z + 2.8;
   shot.quiet = true;
-  at(0.4, () => { stallDoor.torn = true; sfx.tear(); });
+  at(0.4, () => { gameSession().layout.gates.torn=stallDoor.torn = true; sfx.tear(); });
   at(0.8, () => { walkTo = INSIDE; });
   at(1.6, () => { stallDoor.flicker = 1.1; sfx.buzz(true, 1.1); });
   at(2.0, () => sfx.knock(true));
@@ -444,7 +445,7 @@ const near = V(0, 0, 0), slotAt = V(0, 0, 0);
 /** The door, every frame (stage 3, from ring.ts): knocking at it, the scenes, and the camera's view of them. */
 export function updSouthDoor(dt: number) {
   if (!built) return;
-  const b = built, p = player.g.position, down = level.down, { says, cover, eyes } = doorman;
+  const b = built, p = playerPosition, down = level.down, { says, cover, eyes } = doorman;
   const d = Math.sqrt(d2xz(p, FRONT)), dDoor = Math.sqrt(d2xz(p, MID)), free = down && !player.held && !staging() && !F.rush && !cardUp();
   if (d > AWAY) armed = true;
   if (!scene && free) {
@@ -488,7 +489,7 @@ export function updSouthDoor(dt: number) {
   if (down && F.den.book && !F.den.way && !scene && dDoor < 4) { club.k = Math.max(club.k, 0.2 * (1 - dDoor / 4)); club.muffle = 1; club.vol = 1; }
   // the door and its slot
   open += (want - open) * Math.min(1, dt * (want ? 4 : 2.5));
-  southDoor.shut = open < 0.6; stallDoor.open = open;
+  gameSession().layout.gates.doorOpen=open>=.6; southDoor.shut = open < 0.6; stallDoor.open = open;
   b.leaf.rotation.y = -open * Math.PI * 0.47;
   slotK += (slotTo - slotK) * Math.min(1, dt * 14);
   cover.position.z = -slotK * 0.42; eyes.visible = slotK > 0.3;

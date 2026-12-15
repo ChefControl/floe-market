@@ -36,7 +36,7 @@ async function cellar(q: 'potato' | 'low' | 'high', save: SaveFixture = {}) {
   /** Draws a frame as main.ts does: the camera and the sun over the player, what's up top hidden and the cellar's own
    *  work done (levelCull.ts), then shown again. */
   const draw = () => {
-    const p = g.player.g.position, { camera, sun, OFF } = render;
+    const p = g.player.position!, { camera, sun, OFF } = render;
     camera.position.copy(p).add(OFF); camera.lookAt(p); camera.updateMatrixWorld();
     sun.target.position.copy(p);
     render.scene.updateMatrixWorld();
@@ -245,7 +245,7 @@ describe('stage 3, Low and High', () => {
   it("fits the sun's shadows to the floor on screen down here, and puts its box back up top", async () => {
     const { levelCull, draw, g, plan, cellar: C } = await cellar('high');
     const up = levelCull.shadowBox();
-    g.player.g.position.set(plan.BAR_PAD.x, C.CY, plan.BAR_PAD.z);
+    g.player.teleport(plan.BAR_PAD.x, C.CY, plan.BAR_PAD.z);
     g.run(1);
     draw();
     const down = levelCull.shadowBox();
@@ -255,7 +255,7 @@ describe('stage 3, Low and High', () => {
     // the Undertow's figures, off screen from the bar, cast no shadow; in the club, the ones in sight do
     const casting = levelCull.figuresCasting();
     const { DEN } = await import('../src/layout');
-    g.player.g.position.set((DEN.x0 + DEN.x1) / 2, C.CY, (DEN.z0 + DEN.z1) / 2 + 2);
+    g.player.teleport((DEN.x0 + DEN.x1) / 2, C.CY, (DEN.z0 + DEN.z1) / 2 + 2);
     g.run(2);
     draw();
     expect(levelCull.figuresCasting()).toBeGreaterThan(casting);

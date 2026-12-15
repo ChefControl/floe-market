@@ -1,3 +1,4 @@
+import {beach as beachLayout, BEACH as beachBounds} from './layout';
 // Static scenery: ground, water, the dock, fences, roads, trees. Some of it belongs to one stage only: stage 2
 // shrinks the dock to its north half, takes down the south fence and moves the road east of the restaurant.
 import {
@@ -494,6 +495,7 @@ for (let i = 0, placed = 0; i < 900 && placed < 96; i++) {
   if (!a && !b) continue;
   addTree(a && b ? both : a ? only1 : only2, x, z, rand(.8, 1.3));
   treeSpots.push({ x, z, one: a, two: b });
+  if(b&&x>beachBounds.x0&&z<beachBounds.z1)beachLayout.trees.push({x,z});
   placed++;
 }
 for (let i = 0; i < 40; i++) {

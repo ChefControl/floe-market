@@ -13,7 +13,7 @@ export async function ring(save: SaveFixture = {}) {
     import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/dohyo'), import('../src/gong'),
     import('../src/swarm'), import('../src/front'), import('../src/stage'), import('../src/ringSound'),
   ]);
-  const at = (p: { x: number; z: number }) => g.player.g.position.set(p.x, cellar.CY, p.z);
+  const at = (p: { x: number; z: number }) => g.player.teleport(p.x, cellar.CY, p.z);
   /** The cellar now (fight.ts swaps its state object, so always read it fresh). */
   const F = () => fight.F;
   /** Stands on a tile with the money for it until it's bought (or, for a room's upgrade, at the crafting bench, and

@@ -1,3 +1,6 @@
+import {personal,ladderTurn} from './ecs/personal';
+import {Cargo,deposit} from './ecs/inventory';
+import {gameWorld} from './ecs/session';
 // The stage-ups. Stage 2: the moment the fish market becomes Floe Sushi. A banner and confetti, the camera pulls back
 // over the whole map, the stage 1 counters and fences come down, the restaurant and the farm pop up piece by piece,
 // and day turns to dusk with the lanterns lit. Stage 3: the player follows Mr. Fugu down the hatch, the screen goes
@@ -11,11 +14,10 @@ import { farmPieces, showFarm, springLamp } from './farm';
 import { front } from './front';
 import { glowMats, hallPieces, lamps, showHall } from './hall';
 import { nightSky } from './horizon';
-import { kindOf } from './items';
 import { korkiStatue, moveKorki } from './korki';
 import { HATCH_AT, level, stage } from './layout';
 import { marketLooks } from './looks';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { fitRenderer, fog, hemi, scene, shadowSize, sky, sun, sunOff } from './render';
 import { buyOut } from './fight';
 import { openCellar } from './ring';
@@ -29,7 +31,7 @@ import { pile } from './stations';
 import { cellarKnown } from './tutorial';
 import { banner, confetti, fade, toast } from './ui';
 import { d2xz, FY, money, V } from './util';
-import { addMoney, wallet } from './wallet';
+import { restoreBalance, addMoney, wallet } from './wallet';
 import { closeGap, stage1Only, stage2Only, swapDecks } from './world';
 
 // ---------- light ----------
@@ -130,45 +132,25 @@ export function setLevel(down: boolean) {
 /** Where the player comes out: at the foot of the ladder, or beside the hatch on the dock. */
 const FOOT = LADDER_FOOT, DOCK = V(HATCH_AT.x, FY, HATCH_AT.z + 1.2);
 /** Puts the player straight down in the cellar, at the foot of the ladder (a save made down there). */
+const ladder=personal(gameWorld()).ladder;
 export function goBelow() {
-  player.g.position.copy(FOOT);
+  player.teleportTo(FOOT);
   setLevel(true);
-  armed = false;
+  ladder.armed = false;
 }
 /** How close to stand to the hatch to go down, and seconds of standing there (or at the ladder) before going. */
-const HATCH_R = 0.55, LINGER = 0.4;
-let hop: { t: number; down: boolean; moved: boolean } | null = null, linger = 0, armed = true;
-/** Climbs the ladder: dark, across, and light again. */
-function climb(down: boolean) {
-  hop = { t: 0, down, moved: false };
-  player.held = true; player.moving = false;
-  fade(true);
-}
-/** The ladder between the dock and the cellar (stage 3): stand at the foot of it, or on the open hatch, to climb. */
-export function updLadder(dt: number) {
-  if (hop) {
-    hop.t += dt;
-    // across while the screen's dark
-    if (hop.t >= 0.35 && !hop.moved) {
-      hop.moved = true;
-      // what's in their arms stays on the level they're leaving
-      if (hop.down) emptyArms(); else stowCarried();
-      player.g.position.copy(hop.down ? FOOT : DOCK);
-      player.h = hop.down ? 0 : Math.PI; player.g.rotation.y = player.h;
-      setLevel(hop.down);
-      fade(false);
-    }
-    if (hop.t >= 0.6) { hop = null; player.held = false; armed = false; }
-    return;
-  }
-  if (stage.n !== 3 || staging() || player.held) return;
-  const p = player.g.position;
-  const on = level.down ? d2xz(p, LADDER_PAD) < LADDER_PAD.r ** 2 : d2xz(p, HATCH_AT) < HATCH_R ** 2;
-  // once off the ladder (or out from under the hatch), stepping back on climbs again
-  if (!on) { armed = true; linger = 0; return; }
-  if (!armed) return;
-  linger += dt;
-  if (linger >= LINGER) { linger = 0; climb(!level.down); }
+export function updLadder(dt:number){
+ const p=playerPosition;
+ const on=level.down?d2xz(p,LADDER_PAD)<LADDER_PAD.r**2:d2xz(p,HATCH_AT)<0.55**2;
+ ladderTurn(gameWorld(),dt,on,level.down,stage.n===3&&!staging()&&!player.held,
+  ()=>{player.held=true;player.moving=false;fade(true);},
+  down=>{
+    if(down)emptyArms();else stowCarried();
+    player.teleportTo(down?FOOT:DOCK);
+    player.h=down?0:Math.PI;player.g.rotation.y=player.h;
+    setLevel(down);fade(false);
+  },
+  ()=>{player.held=false;});
 }
 // ---------- camera ----------
 /**
@@ -318,7 +300,7 @@ export function enterStage3(silent: boolean) {
   if (silent) return;
   // what stage 2 made stays upstairs, in the till: the ring is played from no chips (it comes back at the buyout)
   front.till += wallet.money;
-  wallet.money = 0;
+  restoreBalance(0);
   openCellar();
   player.held = true; player.moving = false;
   fx = {
@@ -330,9 +312,9 @@ export function enterStage3(silent: boolean) {
         t: 1.7, run: () => {
           banner(null);
           emptyArms();
-          player.g.position.copy(FOOT); player.h = 0; player.g.rotation.y = 0;
+          player.teleportTo(FOOT); player.h = 0; player.g.rotation.y = 0;
           setLevel(true);
-          armed = false;
+          ladder.armed=false;
         },
       },
       { t: 2.0, run: () => fade(false, true) },
@@ -352,9 +334,9 @@ export function enterStage3(silent: boolean) {
 /** What the player had in their arms upstairs goes back where it came from (fish to the pile, rice to the terraces'
  *  stack): going down, they start the cellar with empty hands. */
 function emptyArms() {
-  for (const m of player.back.items.splice(0)) {
-    const to = kindOf(m) === 'rice' ? fieldStack : pile;
-    if (to.hasRoom()) to.put(m); else scene.remove(m);
+  for (const m of player.back.drainEntities()) {
+    const to = m.get(Cargo)!.kind === 'rice' ? fieldStack : pile;
+    if(deposit(gameWorld(),m,to.entity))to.drawArrival(m);else m.destroy();
   }
 }
 

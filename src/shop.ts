@@ -14,7 +14,7 @@ import { decal, drawMenu } from './decals';
 import { boost, MOD, modCost, MODS, mods, type ModId } from './economy';
 import { buyHeld } from './input';
 import { CELLAR_Y, level, SHED_YARD, shedYard, stage, type StageN } from './layout';
-import { player } from './player';
+import { playerPosition } from './player';
 import { demand } from './rating';
 import { repriceSushi, sushiBoost } from './restaurant';
 import { save } from './save';
@@ -28,7 +28,7 @@ import { MAX_MACHINES } from './cellarPlan';
 import { toast } from './ui';
 import { chips, FY, price } from './util';
 import { viewSize } from './viewSize';
-import { wallet } from './wallet';
+import { debit, wallet } from './wallet';
 
 /** The rooms whose upgrades the shop sells (all of them, in its tree). */
 const MENU_ROOMS: MenuRoom[] = ['prep', 'grow', 'hearth', 'venue'];
@@ -96,7 +96,7 @@ function levelName(id: ModId, n: number) {
 export function buyMod(id: ModId) {
   const cost = modCost(id);
   if (cost === null || wallet.money < cost || !modOffered(id) || !modOpen(id)) return false;
-  wallet.money -= cost;
+  debit(cost);
   mods[id]++;
   repriceFish(); repriceSushi();
   toast(`${MOD[id].name}: ${levelName(id, mods[id])}`, 'shop');
@@ -522,7 +522,7 @@ let held = false;
  * square that sells just one upgrade (the shed), pressing buy buys its next level too.
  */
 export function updShop() {
-  const p = player.g.position;
+  const p = playerPosition;
   let here: Square | null = null;
   SQUARES.forEach((q, i) => {
     const live = active(q);

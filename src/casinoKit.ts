@@ -1,3 +1,6 @@
+import {Casino,CHIPS,GRACE} from './ecs/casino';
+import { Visits, Losses, Tipsy } from './ecs/progress';
+import { gameWorld } from './ecs/session';
 // What the casino boat's games share: a pad that opens the game's controls while you stand on it and brings the
 // camera in close over the table, the stake chips (buttons, and stacks of them on the felt), little moves for the
 // cards, chips and ball, total badges, and the speech bubbles the croupier, the dealer and the slot machine's sign say
@@ -7,8 +10,8 @@ import {
 } from 'three';
 import { decal, drawPad } from './decals';
 import { quietly } from './kit';
-import { level, stage, type StageN } from './layout';
-import { player } from './player';
+import { level, stage } from './layout';
+import { playerPosition } from './player';
 import { camera, canvasTex, FONT, mesh, rr } from './render';
 import type { Moves } from './round';
 import { clack } from './sfx';
@@ -19,14 +22,14 @@ import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 
 /** How far from a pad's centre the player can stand and still be playing. */
-const REACH = 0.95;
+import { TABLE_REACH as REACH } from './ecs/reach';
 
 /** Visits to the boat: it goes up each time the player steps off it, so each game greets them once a visit. */
-export const visits = { n: 0 };
+export const visits = gameWorld().get(Visits)!;
 
 /** What the player is down at the games since they last had a cry in the restroom (casinoRestroom.ts): each round's
  *  stake adds to it and what it pays back takes off it, never below nothing. */
-export const losses = { down: 0 };
+export const losses = gameWorld().get(Losses)!;
 /** Counts a round's money into `losses`: each game's table calls it as it applies the round's moves to the wallet. */
 export function tally(m: Moves) { losses.down = Math.max(0, losses.down + (m.take ?? 0) - (m.pay ?? 0)); }
 
@@ -37,7 +40,7 @@ export function tally(m: Moves) { losses.down = Math.max(0, losses.down + (m.tak
 export interface Seat { at: Vector3; from: Vector3; wide: number; tall: number }
 
 /** Seconds a round waits for a player who stepped off its pad mid-play, before it's played out without them. */
-export const GRACE = 10;
+export {GRACE};
 
 /**
  * A game's pad on the boat's deck. Once `enable`d, `upd` opens the panel when the player steps on the pad and closes
@@ -87,7 +90,7 @@ export function gamePad(
     enable() { enabled = true; d.mesh.visible = true; },
     upd(dt: number) {
       if (!enabled) return false;
-      const on = here() && d2xz(player.g.position, at) < reach * reach;
+      const on = here() && d2xz(playerPosition, at) < reach * reach;
       if (ask) {
         if (!on) playing = false;
         else if (wait > 0) playing = true;
@@ -99,8 +102,8 @@ export function gamePad(
         open = near;
         panel.hidden = !open;
         if (!open) about?.show(false);
-        if (open) seated = { ...view, panel };
-        else if (seated?.panel === panel) seated = null;
+        if (open) takeSeat(view,panel);
+        else leaveSeat(panel);
         if (open) {
           const back = wait > 0;
           wait = 0;
@@ -116,7 +119,7 @@ export function gamePad(
 }
 
 /** The chips for each stage: each earns about ten times as much as the one before, so its chips are ten times bigger. */
-export const CHIPS: Record<StageN, number[]> = { 1: [5, 25, 100, 500], 2: [50, 250, 1000, 5000], 3: [500, 2500, 10_000, 50_000] };
+export {CHIPS};
 const chipLabel = (v: number) => v >= 1000 ? `$${v / 1000}k` : `$${v}`;
 
 /** What's different about a table's stake (Tommy's, down in the cellar): its chips, a limit on the stake besides the
@@ -360,16 +363,16 @@ let seated: Seated | null = null, lastSeat: Seated | null = null, seatK = 0, sea
 let room = 0, roomFor = '';
 const out = { k: 0, eye: new Vector3(), at: new Vector3() };
 /** Seconds the player has left feeling the champagne (they zigzag as they walk, the camera sways), and a clock for it. */
-export const tipsy = { t: 0, clock: 0 };
+export const tipsy = gameWorld().get(Tipsy)!;
 /** How tipsy, 0 to 1: full until the last second, then wearing off. */
 export const tipsyK = () => Math.min(1, tipsy.t);
 
 /** Brings the camera in to `view`, with `panel` as the controls, for something besides a game's pad (the champagne). */
-export function takeSeat(view: Seat, panel: HTMLElement) { seated = { ...view, panel }; }
+export function takeSeat(view: Seat, panel: HTMLElement) { gameWorld().get(Casino)!.seat=panel.id||"table"; seated = { ...view, panel }; }
 /** Gives the camera back, if `panel`'s still got it. */
-export function leaveSeat(panel: HTMLElement) { if (seated?.panel === panel) seated = null; }
+export function leaveSeat(panel: HTMLElement) { if (seated?.panel === panel){gameWorld().get(Casino)!.seat=""; seated = null;} }
 /** Whether a game has the camera. */
-export const atTable = () => seated !== null;
+export const atTable = () => !!gameWorld().get(Casino)!.seat;
 /**
  * The camera's place at the table, eased in and out: `k` (0 to 1) is how far to move it from where it would be to
  * `eye`, looking at `at`. It sits back as far as it needs to fit the seat's view into the screen above the controls

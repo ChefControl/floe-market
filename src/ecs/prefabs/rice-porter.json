@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "worker.rice-porter",
+  "root": "actor",
+  "entities": {
+    "actor": {
+      "tags": [
+        "RicePorter"
+      ],
+      "traits": {
+        "PorterTrip": {
+          "activity": "load"
+        },
+        "TransferTimer": {
+          "cooldown": 0,
+          "wait": 0
+        }
+      },
+      "visual": "character.rice-porter"
+    },
+    "pack": {
+      "traits": {
+        "StockCapacity": {
+          "limit": 18
+        }
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "CarriesPack",
+      "from": "actor",
+      "to": "pack"
+    }
+  ]
+}

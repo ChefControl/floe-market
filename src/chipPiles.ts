@@ -6,16 +6,17 @@
 import { Group } from 'three';
 import { cellar, CY } from './cellar';
 import { CHIP_SPOT, MAMA_CHIPS } from './cellarPlan';
-import { CHIP, F, type Pile } from './fight';
+import { system, F, type Pile } from './fight';
 import { fly } from './holder';
 import { headless } from './headless';
 import { CHIP_H, newChip } from './items';
 import { quietly } from './kit';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { scene } from './render';
 import { coin } from './sfx';
 import { d2xz, V, type XZ } from './util';
-import { addMoney } from './wallet';
+import {gameWorld} from './ecs/session';
+import {revenue,Activity} from './ecs/activity';
 
 /** Where each pile is (`y`, the floor it lies on), and from how far it's scooped up. */
 export const PILE_AT: Record<Pile, XZ & { y: number }> = {
@@ -51,7 +52,8 @@ const piles = quietly(() => Object.fromEntries((Object.keys(PILE_AT) as Pile[]).
 /** Tokens a pile of `chips` is drawn with. */
 const tokensFor = (chips: number) => (chips > 0 ? Math.min(TOWERS.length * STACK, Math.ceil(chips / TOKEN)) : 0);
 /** Chips scooped up from each pile since the page opened (the tutorial's lessons in collecting them). */
-export const scooped: Record<Pile, number> = { bar: 0, mama: 0 };
+export const scooped: Record<Pile, number>  = gameWorld().get(Activity)!.scooped;
+const accounts=revenue(gameWorld(),system);
 /** Adds `chips` to a pile (the fans' at the soup square, or Mama Moray's cut). */
 export function pileUp(k: Pile, chips: number) { if (chips > 0) F.piles[k] += chips; }
 
@@ -60,22 +62,15 @@ export function scoop(p: XZ, dt: number) {
   for (const k of Object.keys(PILE_AT) as Pile[]) {
     const at = PILE_AT[k];
     if (F.piles[k] <= 0 || d2xz(p, at) >= PILE_REACH * PILE_REACH) continue;
-    player.tCash -= dt;
-    while (player.tCash <= 0 && F.piles[k] > 0) {
-      player.tCash += 0.025;
-      const take = Math.min(F.piles[k], Math.max(TOKEN, F.piles[k] / tokensFor(F.piles[k])));
-      F.piles[k] = F.piles[k] - take < 1e-6 ? 0 : F.piles[k] - take;
-      scooped[k] += take;
-      addMoney(Math.round(take * CHIP));
-      if (headless.on) continue;
+    accounts.scoop(k,dt,player,(take)=>{
+      if(headless.on)return;
       // (a chip off the top, up into their hands)
       const i = Math.max(0, tokensFor(F.piles[k] + take) - 1), m = quietly(() => newChip(gold(Math.floor(i / STACK))));
       piles[k].tokens[i].getWorldPosition(m.position);
       scene.add(m);
-      const pos = player.g.position;
+      const pos = playerPosition;
       fly(m, () => V(pos.x, pos.y + 0.75, pos.z), 0.22, 0.6, () => { scene.remove(m); coin(); });
-    }
-    if (player.tCash < 0) player.tCash = 0;
+    });
   }
 }
 

@@ -1,3 +1,4 @@
+import {scoring} from './ecs/show';
 // Cooking at the pot (stage 3): standing at the pot, the player presses Cook; the game holds still (game.ts) and the
 // camera comes in close on the real pot, framed by a hinoki cutting board (the scoreboard of the four steps along its top,
 // what to do along its foot). The four steps are played on a little set built at the hearth from the game's own things,
@@ -29,7 +30,7 @@ import { keyHeld } from './input';
 import { newMushroom } from './items';
 import { apart, dice, rbox } from './kit';
 import { level, stage } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { potMusic } from './potMusic';
 import { camera, canvasTex, G, mesh } from './render';
 import { V } from './util';
@@ -639,12 +640,7 @@ interface Step {
 }
 /** Each step's stars, from what it's scored (ShowRun's got): the cuts' and the throws' scores averaged (three stars for
  *  all of them in the middle), the pours' added up, and the stir's share of its seconds in the band. */
-const STARS = [
-  (got: number[]) => Math.round(got.slice(0, LINES.length).reduce((a, x) => a + Math.max(0, x), 0) / LINES.length * 3),
-  (got: number[]) => (got.length ? Math.round(got.reduce((a, x) => a + x, 0) / got.length * 3) : 0),
-  (got: number[]) => Math.round(got.reduce((a, x) => a + x, 0)),
-  (got: number[]) => { const f = (got[1] ?? 0) / STIR_S; return f >= 0.75 ? 3 : f >= 0.5 ? 2 : f >= 0.25 ? 1 : 0; },
-];
+const STARS=scoring(LINES.length,STIR_S);
 /** A word from the show at `at` in the world (Clean! Bullseye! Too much!): gold for a hit, red for a miss. */
 function callout(text: string, at: Vector3, score: number, big = false) {
   const el = document.createElement('div');
@@ -1195,7 +1191,7 @@ export const showShake = () => (shake.t > 0 ? shake.t * 0.08 : 0);
 
 // ---------- the Cook button, and the bonus on the HUD ----------
 let eWas = false;
-const atPot = () => stage.n === 3 && level.down && Math.hypot(player.g.position.x - POT_PAD.x, player.g.position.z - POT_PAD.z) < POT_PAD.r;
+const atPot = () => stage.n === 3 && level.down && Math.hypot(playerPosition.x - POT_PAD.x, playerPosition.z - POT_PAD.z) < POT_PAD.r;
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 /** Shows the Cook button while the player's at the pot (pressing E there works too), and the bonus while it lasts. */
 export function updCookButton() {

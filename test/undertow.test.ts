@@ -14,7 +14,7 @@ async function ring(save: SaveFixture = {}) {
   const [cellar, plan, fight, undertow, office] = await Promise.all([
     import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/undertow'), import('../src/office'),
   ]);
-  const at = (p: { x: number; z: number }) => g.player.g.position.set(p.x, cellar.CY, p.z);
+  const at = (p: { x: number; z: number }) => g.player.teleport(p.x, cellar.CY, p.z);
   return { g, cellar, plan, fight, undertow, office, at, F: () => fight.F };
 }
 /** Whether a walker can stand at `p` (the floor's there and nothing's in the way). */

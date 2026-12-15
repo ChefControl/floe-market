@@ -1,0 +1,28 @@
+{
+  "character.market-runner": {
+    "rig": "person",
+    "shirts": [
+      16763196,
+      5223359,
+      15231634
+    ]
+  },
+  "character.rice-porter": {
+    "rig": "person",
+    "shirts": [
+      5144511
+    ]
+  },
+  "character.player": {
+    "rig": "person",
+    "shirts": [
+      16739146
+    ]
+  },
+  "character.blue-runner": {
+    "rig": "person",
+    "shirts": [
+      5223359
+    ]
+  }
+}

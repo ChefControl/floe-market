@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "worker.market-runner",
+  "root": "actor",
+  "entities": {
+    "actor": {
+      "tags": [
+        "Runner"
+      ],
+      "traits": {
+        "RunnerTrip": {
+          "activity": "toPile"
+        },
+        "RiceCommitment": {
+          "planned": 0,
+          "returning": false
+        },
+        "TransferTimer": {
+          "cooldown": 0,
+          "wait": 0
+        }
+      },
+      "visual": "character.market-runner"
+    },
+    "pack": {
+      "traits": {
+        "StockCapacity": {
+          "limit": 8
+        }
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "CarriesPack",
+      "from": "actor",
+      "to": "pack"
+    }
+  ]
+}

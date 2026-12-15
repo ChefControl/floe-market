@@ -120,7 +120,7 @@ describe.runIf(process.env.SIM)('capacity', () => {
       // (ready for him: everything full, every machine's ready ones waiting)
       if (s.empty !== 'front') { F.pot = Array(fight.POT_CAP).fill(mush); F.counter = Array(fight.COUNTER_CAP).fill(mush); F.stall = Array(fight.STALL_CAP).fill(mush); }
       if (s.empty !== 'ledge') for (const k of fight.ING) for (const mc of F.lines[k].m) { if (k === 'mush') mc.ready = fight.mach(k).cap; else mc.items = Array(fight.mach(k).cap).fill(1); }
-      g.player.g.position.x = plan.GONG_PAD.x; g.player.g.position.z = plan.GONG_PAD.z;
+      g.player.position!.x = plan.GONG_PAD.x; g.player.position!.z = plan.GONG_PAD.z;
       const boss = fight.BOSSES[s.beaten], was = { crowd: boss.crowd, bell: boss.bell };
       const cells: string[] = [];
       if (bosses && (fac ? s.head : s.crew === 0)) {

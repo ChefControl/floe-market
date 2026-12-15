@@ -1,3 +1,5 @@
+import {personal} from './ecs/personal';
+import {gameWorld} from './ecs/session';
 // Her house, far out past the road, at the end of a path from the market's east fence (in stage 2, from the
 // restaurant's east door). Standing in the circle out
 // front makes it rain: the sky goes grey, the player turns into a heartbroken chef and cries facing her window,
@@ -9,7 +11,7 @@ import {
 import { decal, drawPad } from './decals';
 import { chimney } from './fx';
 import { at, Build, detail, pack, quietly, seasonLayer } from './kit';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { HALL_BOX, HOUSE_PATH_Z, YARD } from './layout';
 import { bake, G, hemi, mat, mesh, type Part, scene, sky, sun } from './render';
 import { PAL, seasonal, shelter } from './season';
@@ -213,7 +215,7 @@ function updRain(dt: number, on: boolean) {
   rain.visible = rainK > 0;
   if (!rain.visible) return;
   rainMat.opacity = 0.75 * rainK;
-  const p = player.g.position;
+  const p = playerPosition;
   for (let i = 0; i < DROPS; i++) {
     let y = drops[i * 3 + 1] - FALL * dt;
     if (y < 0) y += TOP;
@@ -252,7 +254,7 @@ function updCrying(dt: number) {
     const f = (cryT / TEAR + t.ph) % 1;
     t.m.position.set(t.side * (0.075 + f * 0.02), 1.03 - f * 0.2, 0.23 - f * 0.03);
   }
-  const p = player.g.position;
+  const p = playerPosition;
   if (!player.moving) {
     // Turn to face her window, and wipe the tears with one hand, shoulders shaking.
     let dh = Math.atan2(HOUSE.x - p.x, HOUSE.z - p.z) - player.h;
@@ -277,9 +279,9 @@ const panel = document.getElementById('rain')!;
 
 /** Rain, tears and the song while the player stands in the circle in front of her house. */
 export function updHouse(dt: number) {
-  const on = d2xz(player.g.position, RAIN_PAD) < RAIN_PAD.r * RAIN_PAD.r;
+  const on = d2xz(playerPosition, RAIN_PAD) < RAIN_PAD.r * RAIN_PAD.r;
   if (on !== crying) {
-    crying = on;
+    crying = personal(gameWorld()).house.crying = on;
     panel.hidden = !on;
     dressAsSinger(on);
     cryT = 0; sobT = 0.6;

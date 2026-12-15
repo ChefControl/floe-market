@@ -6,8 +6,9 @@ import {
 } from 'three';
 import { decal, drawPad } from './decals';
 import { detail, quietly } from './kit';
+import { GARDEN_SPOT } from './ecs/layout';
 import { level } from './layout';
-import { player } from './player';
+import { playerPosition } from './player';
 import { bakeByMaterial } from './propsMachines';
 import { CAM_YAW, canvasTex, FONT, mat, mesh, rr, scene } from './render';
 import { d2xz, FY } from './util';
@@ -23,7 +24,7 @@ export const STATUE = { x: -3.7, y: FY, z: 10.3, h: CAM_YAW - 0.35 };
  */
 export const KORKI = { x: -3.7, y: FY, z: 6.75 };
 /** The statue's and pad's spots in the restaurant's front garden (stage 2). */
-export const GARDEN_SPOT = { statue: { x: -6.6, z: 18.7 }, pad: { x: -5.0, z: 17.3 } };
+export { GARDEN_SPOT };
 
 // ---------- materials ----------
 const gold = new MeshPhongMaterial({ color: 0xC99A22, specular: 0xFFE8A0, shininess: 90, emissive: 0x140C00 });
@@ -270,7 +271,7 @@ export const korkiK = () => tuneK;
 /** Shows the memoir while the player stands on the pad, and plays his tune if they stay. */
 export function updKorki(dt: number) {
   if (!statue) return;
-  const near = !level.down && d2xz(player.g.position, KORKI) < 0.95 * 0.95;
+  const near = !level.down && d2xz(playerPosition, KORKI) < 0.95 * 0.95;
   if (!near) shut = false;
   // on a phone the memoir covers much of the view, so its ✕ lets the player stay on the pad (and hear the tune) without it
   const show = near && !shut;

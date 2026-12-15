@@ -19,7 +19,7 @@ import { bossOf, F, finish, REACH } from './fight';
 import { isHigh, onQuality } from './graphics';
 import { dice, quietly } from './kit';
 import { ARENA, inUndertow, level, pushOutOfBox } from './layout';
-import { player } from './player';
+import { playerPosition } from './player';
 import { camera, ctx2d, FONT, painted, rr, scene } from './render';
 import { CHAMP } from './rikishi';
 import { LEAST_WORDS } from './speech';
@@ -628,7 +628,7 @@ function draw(sp: Speech, text: string) {
 function talk(dt: number) {
   // (none heard in the Undertow: its walls are between, though a bubble's drawn over everything; and none in a grand
   // win's finish, its scene: they'd be over the pair)
-  const on = level.down && fans.size > 0 && !inUndertow(player.g.position) && !shot.quiet && !finish();
+  const on = level.down && fans.size > 0 && !inUndertow(playerPosition) && !shot.quiet && !finish();
   nextSay -= dt;
   if (on && nextSay <= 0) {
     // busier when the crowd's bigger, and in the fight

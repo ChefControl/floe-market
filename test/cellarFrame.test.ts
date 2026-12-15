@@ -29,7 +29,7 @@ describe('a frame in the cellar', () => {
     frames(0.5);
     expect(g.layout.level.down).toBe(true);
     // a boss's crowd on the floor, the strip up, and fans talking over their heads
-    g.player.g.position.set(plan.GONG_PAD.x, g.player.g.position.y, plan.GONG_PAD.z);
+    g.player.teleport(plan.GONG_PAD.x, g.player.position!.y, plan.GONG_PAD.z);
     frames(0.2);
     expect(fight.ringGong()).toBe(true);
     const w = countReads(window, 'innerWidth'), h = countReads(window, 'innerHeight');

@@ -11,7 +11,7 @@ import { F } from './fight';
 import { family } from './family';
 import { cardUp } from './gong';
 import { found, level } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { camera, camK } from './render';
 import { save } from './save';
 import { staging } from './stage';
@@ -97,7 +97,7 @@ function begin(k: Booth) {
   shotOf = k; creep = 0;
   player.held = true; player.moving = false;
   // (facing him)
-  const b = BOOTHS[k], p = player.g.position;
+  const b = BOOTHS[k], p = playerPosition;
   player.h = Math.atan2(b.x - p.x, b.z - p.z); player.g.rotation.y = player.h;
   whoEl.textContent = NAME[k];
   root.hidden = false;
@@ -140,7 +140,7 @@ export function updMeet(dt: number) {
   if (!scene) {
     meetCam.k = Math.max(0, meetCam.k - dt / 0.8);
     if (!free()) return;
-    const p = player.g.position;
+    const p = playerPosition;
     for (const k of Object.keys(BOOTHS) as Booth[]) {
       const pad = BOOTH_PADS[k];
       if (!met(k) && d2xz(p, pad) < pad.r * pad.r) { begin(k); break; }

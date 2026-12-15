@@ -1,3 +1,10 @@
+import {automaticLessons} from './ecs/lessons';
+import {gameSession} from './ecs/session';
+import {system as fightRules} from './fight';
+import {contents} from './ecs/inventory';
+import {personal,LESSONS,type Lesson} from './ecs/personal';
+import {gameWorld} from './ecs/session';
+export type {Lesson} from './ecs/personal';
 // The tutorial for stage 1: the market's ideas one at a time, each the first time it matters. A gold arrow bobs over
 // where to go, with a ring on the ground under it and a bubble saying what to do there; while that's off-screen, the
 // bubble waits at the edge of the screen and points the way. First the market's loop, in order: fish on the 🎣 pad,
@@ -29,12 +36,12 @@ import { PILE_REACH, scooped } from './chipPiles';
 import { C1 } from './counters';
 import { modCost, MODS, mods } from './economy';
 import {
-  BONUS_S, bossOf, BOSSES, canCook, canShow, doneCount, F, forecast, growOpen, lineRoom, mach, nextBoss, PER_BATCH, showsDone, sold, toBeat,
+  BONUS_S, bossOf, BOSSES, canCook, canShow, doneCount, F, forecast, growOpen, lineRoom, mach, nextBoss, PER_BATCH, sold, toBeat,
 } from './fight';
-import { filletsInProgress } from './fishing';
+import './fishing';
 import { detail, quietly } from './kit';
 import { CELLAR_Y, level, stage } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { onScreen } from './pointers';
 import { guideArrow, softRing } from './propsWorld';
 import { bakePainted, G, painted, scene } from './render';
@@ -48,14 +55,6 @@ import { chips, d2xz, FY, price, type XZ } from './util';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 
-export type Lesson = 'fish' | 'pick' | 'sell' | 'cash' | 'buy' | 'shop' | 'harpoon' | 'stars'
-  | 'arrive' | 'bins' | 'prep' | 'pot' | 'bowls' | 'fed' | 'cook' | 'gong' | 'bench' | 'chips' | 'power' | 'grow'
-  | 'scoop' | 'mamaChips';
-// ('power' was a tip for later, before the fans card said it: kept, so a save's copy of it isn't dropped)
-const LESSONS: Lesson[] = [
-  'fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon', 'stars',
-  'arrive', 'bins', 'prep', 'pot', 'bowls', 'fed', 'cook', 'gong', 'bench', 'chips', 'power', 'grow', 'scoop', 'mamaChips',
-];
 /** Device storage for what's been learnt (the save keeps a copy too). */
 const KEY = 'floe-market-tutorial';
 /** Forgets what this device has learnt (the demo build, which keeps nothing, so every visit starts over). */
@@ -117,13 +116,13 @@ const firstLocked = () => onOffer().find(locked) ?? null;
 /** How to buy, on this device: the Buy button (🛒 Hold) on a touch screen, or E. */
 const hold = () => touchBuy() ? 'Stand on it and hold 🛒' : buyButtonShown() ? 'Stand on it and hold E or 🛒' : 'Stand on it and hold E';
 /** Cash at the start of the cash lesson, to see it go up; and where the player stood as the lesson showing came up. */
-let cash0 = 0;
+
 const from = { x: 0, z: 0 };
 
 // ---------- stage 3: the cellar ----------
 const down = (p: Pad, r = p.r): Spot => ({ x: p.x, y: CELLAR_Y, z: p.z, r });
 /** How many of a kind the player has in their arms, counting what's still flying into them. */
-const carried = (kind: string) => player.back.all().filter(m => m.userData.kind === kind).length;
+const carried = (kind: string) => contents(player.back.entity).filter(m => m.kind === kind).length;
 const holding = (...kinds: string[]) => kinds.some(k => carried(k) > 0);
 /** Something bought down here: a level at the shop counter, a machine, a hire, a bigger venue. */
 const boughtBelow = () => MODS.some(m => m.stage === 3 && mods[m.id] > 0) || F.lines.rice.n > 1 || F.lines.fish.n > 1
@@ -200,7 +199,7 @@ const cardUp = () => document.getElementById('fightCard')?.hidden === false;
 /** The cellar's lessons that came later than the rest, which a save from before them counts on their own (loadLessons). */
 const NEWER: Lesson[] = ['arrive', 'fed'];
 /** Standing at the pot. */
-const atPot = () => d2xz(player.g.position, POT_PAD) < POT_PAD.r * POT_PAD.r;
+const atPot = () => d2xz(playerPosition, POT_PAD) < POT_PAD.r * POT_PAD.r;
 /** How to start the cooking game, on this device. */
 const cookKey = () => (touchBuy() ? 'Tap Cook' : 'Press E or Cook');
 /** The bowls in the kitchen, on their way to the stall: in the player's arms, on the counter, or still in the pot. */
@@ -220,28 +219,32 @@ let inFight = false, lost = false;
 /** The fight on now: its target, as the strip shows it. */
 const target = () => (F.rush ? toBeat(bossOf(F.rush.boss), F.rush.n) : 0);
 
+// Stage initialization imports the tutorial. Read its state only during a lesson tick.
+const achievements = automaticLessons(
+  gameSession(), player.entity!, pile.entity, C1.stock.entity, C1.cash.entity, fightRules, () => staging(),
+);
 const STEPS: Step[] = [
   {
     id: 'fish', at: () => at(PAD, PAD.r), say: () => ['Stand here to fish', 'They get chopped into slices'],
-    done: () => filletsInProgress() > 0 || pile.n > 0, known: played,
+    done: () => achievements.achieved('fish'), known: played,
   },
   {
     id: 'pick', after: 'fish', at: () => at(PILE, 1.45), say: () => ['Pick up the fish slices'],
-    done: () => player.back.n > 0, known: played,
+    done: () => achievements.achieved('pick'), known: played,
   },
   {
     id: 'sell', after: 'pick', at: () => at(C1.dropPos!, 1), say: () => ['Drop them on the counter', 'Customers buy fish here'],
-    done: () => C1.stock.n > 0 || C1.queue.some(c => c.hands.n > 0), known: played,
+    done: () => achievements.achieved('sell'), known: played,
   },
   {
     id: 'cash', after: 'sell', at: () => (C1.cash.n ? at(C1.cashPos, 1.5) : null), say: () => ['Collect the cash', 'Walk over it'],
-    done: () => wallet.money + wallet.inFlight > cash0, known: played,
+    done: () => achievements.achieved('cash'), known: played,
   },
   {
     // the first upgrade: Bigger arms, the cheapest
     id: 'buy', after: 'cash', stay: true, goal: () => tileGoal(cheapest()), at: () => reached(tileGoal(cheapest())),
     say: () => [`Buy ${cheapest()?.name ?? 'an upgrade'} here`, hold()],
-    done: () => tiles.some(t => t.paid > 0), known: played,
+    done: () => achievements.achieved('buy'), known: played,
   },
   {
     // a level at the square: learnt by buying it, not just by looking; on the square, the bubble says how
@@ -254,13 +257,13 @@ const STEPS: Step[] = [
     say: () => atSquare()
       ? ['Pick an upgrade', touchBuy() ? 'Tap one in the list to buy it' : 'Click one in the list to buy it']
       : ['Upgrade square', 'Better fish, more customers, a faster crew'],
-    done: () => MODS.some(m => mods[m.id] > 0), known: () => stage.n > 1 || MODS.some(m => mods[m.id] > 0),
+    done: () => achievements.achieved('shop'), known: () => stage.n > 1 || MODS.some(m => mods[m.id] > 0),
   },
   {
     // a machine that works for the player: the last of the basics
     id: 'harpoon', after: 'shop', stay: true, goal: () => tileGoal(harpoon()), at: () => reached(tileGoal(harpoon())),
     say: () => ['Buy the auto harpoon here', hold()],
-    done: () => harpoon().done, known: () => played() || harpoon().done,
+    done: () => achievements.achieved('harpoon'), known: () => played() || harpoon().done,
   },
   {
     id: 'stars', after: 'buy', read: READ, later: true,
@@ -273,27 +276,27 @@ const STEPS: Step[] = [
     // (no arrow: read where they stand, as they come down)
     // (up till they first move, then a few seconds more)
     id: 'arrive', stage: 3, read: SETTLE, moved: true, plain: true, stay: true,
-    at: () => ({ x: player.g.position.x, y: CELLAR_Y, z: player.g.position.z, r: 0 }),
+    at: () => ({ x: playerPosition.x, y: CELLAR_Y, z: playerPosition.z, r: 0 }),
     say: () => ['Cook soup, feed fans, win fights', 'Follow the gold arrow'], known: served,
   },
   {
     id: 'bins', stage: 3, after: 'arrive', at: () => down(BIN_PADS.rice), say: () => ['Grab rice from this tray', 'Soup needs rice and fish'],
-    done: () => holding('rice', 'fish'), known: served,
+    done: () => achievements.achieved('bins'), known: served,
   },
   {
     // both lines, until there's a batch's worth of each ready: the pot takes rice and fish
     id: 'prep', stage: 3, after: 'bins', stay: true, at: () => prepping()?.at ?? null, say: () => prepping()?.say ?? [''],
-    done: () => PREP.every(k => readyOf(k) >= PER_BATCH) || F.cooked.length > 0, known: served,
+    done: () => achievements.achieved('prep'), known: served,
   },
   {
     id: 'pot', stage: 3, after: 'prep', stay: true, at: () => down(POT_PAD),
     say: () => ['Bring it all to the pot', 'Stay here while it cooks'],
-    done: () => F.cooked.length > 0 || F.pot.length + F.counter.length + F.stall.length > 0, known: served,
+    done: () => achievements.achieved('pot'), known: served,
   },
   {
     // the bowls out of the pot, off the counter, out on the stall (whose first bowl opens the doors)
     id: 'bowls', stage: 3, after: 'pot', at: () => bowling()?.at ?? null, say: () => bowling()?.say ?? [''],
-    done: () => F.stall.length > 0 || sold.n > 0, known: served,
+    done: () => achievements.achieved('bowls'), known: served,
   },
   {
     // the first fan fed: what fans and 💪 are (and the 💪 by the cash glows)
@@ -327,7 +330,7 @@ const STEPS: Step[] = [
     say: () => (!atPot() ? ['Cook a bonus pot first', `Bigger pots for ${BONUS_S} seconds`]
       : F.show ? ['Carry on your cooking game', cookKey()]
       : [touchBuy() ? 'Tap Cook to start' : 'Press E to start', 'Good cooking makes bigger pots']),
-    done: () => showsDone.n > 0, known: () => F.bonus.t > 0 || !!F.show,
+    done: () => achievements.achieved('cook'), known: () => F.bonus.t > 0 || !!F.show,
   },
   {
     // the first fight (the practice one, or for a game from before it the first boss): the loop's next job till the
@@ -363,7 +366,7 @@ const STEPS: Step[] = [
   },
 ];
 
-const learnt = new Set<Lesson>();
+const learnt=personal(gameWorld()).learnt;
 /** The lesson showing and how long it's been in view, and what's being saved up for. */
 export const lesson = { now: null as Step | null, viewed: 0, goal: null as Goal | null };
 /** The buying lesson whose goal it is, to say so when a new one starts. */
@@ -458,8 +461,8 @@ export function updTutorial(dt: number) {
   const n = next();
   if (n !== lesson.now) {
     lesson.now = n; lesson.viewed = 0;
-    from.x = player.g.position.x; from.z = player.g.position.z;
-    if (n?.id === 'cash') cash0 = wallet.money + wallet.inFlight;
+    from.x = playerPosition.x; from.z = playerPosition.z;
+    achievements.select(n?.id);
   }
 }
 
@@ -534,7 +537,7 @@ export function drawTutorial(dt: number) {
   const s = lesson.now, spot = s?.at();
   if (s !== drawn) { drawn = s; k = 0; }
   // standing there doing it, the arrow and the bubble step aside, unless what to do there needs saying
-  const there = !!s && !!spot && !s.stay && d2xz(player.g.position, spot) < spot.r * spot.r;
+  const there = !!s && !!spot && !s.stay && d2xz(playerPosition, spot) < spot.r * spot.r;
   const on = !!s && !!spot && !there && !panelUp();
   k = on ? Math.min(1, k + dt * 4) : 0;
   t += dt;
@@ -558,7 +561,7 @@ export function drawTutorial(dt: number) {
   const [title, line = ''] = s.say();
   if (title + line !== said) { said = title + line; head.textContent = title; more.textContent = line; more.hidden = !line; }
   const o = onScreen({ x: spot.x, y: spot.y + tip + 1.1, z: spot.z });
-  if (o.inView && (!s.moved || d2xz(player.g.position, from) > 0.3 * 0.3)) lesson.viewed += dt;
+  if (o.inView && (!s.moved || d2xz(playerPosition, from) > 0.3 * 0.3)) lesson.viewed += dt;
   bubble.classList.toggle('edge', !o.inView);
   // the whole bubble stays on the screen (at the edge, with room for its badge)
   const bw = bubble.offsetWidth / 2, bh = bubble.offsetHeight / 2, m = o.inView ? 8 : 22;

@@ -1,11 +1,12 @@
 import './errors'; // must stay first: catches errors thrown while the other modules build the scene
+import { gameSession } from './ecs/session';
 import './noMenus';
 import { batchStill } from './batch';
 import { tableView, tipsy, tipsyK } from './casinoKit';
 import { initCloud } from './cloud';
 import { CLOSE, CLOSE_AIM, closeUp } from './customize';
 import { DEMO, startDemo } from './fuguDemo';
-import { tick } from './game';
+import { tick } from './browserGame';
 import { frameDrawn, isPotato } from './graphics';
 import { initHint, updHint } from './hint';
 import { inputVec } from './input';
@@ -14,7 +15,7 @@ import { showCam, showShake } from './chanko';
 import { drawOffer, offerCam } from './offer';
 import { finishCam } from './dohyo';
 import { updKofi } from './kofi';
-import { player } from './player';
+import { playerPosition } from './player';
 import { updPointers } from './pointers';
 import { drawPooled } from './pooled';
 import { initReports, updReports } from './report';
@@ -73,7 +74,7 @@ restartBtn.addEventListener('click', () => {
 });
 
 // ---------- loop ----------
-const camTarget = player.g.position.clone(), look = camTarget.clone(), camOff = OFF.clone(), aim = look.clone();
+const camTarget = playerPosition.clone(), look = camTarget.clone(), camOff = OFF.clone(), aim = look.clone();
 const smooth = (k: number) => k * k * (3 - 2 * k);
 let last = performance.now();
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
@@ -82,7 +83,19 @@ const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? 
  *  comes a little early now and then, so it allows a couple of milliseconds. */
 const POTATO_MS = 1000 / 30 - 2;
 
+const session = gameSession();
+function leaving(event: PageTransitionEvent) {
+  // A page in the back-forward cache will be resumed in place.
+  if (event.persisted === false) session.stop();
+}
+window.addEventListener('pagehide', leaving);
+session.onStop(() => {
+  window.removeEventListener('pagehide', leaving);
+  renderer.dispose?.();
+  scene.clear();
+});
 function frame(now: number) {
+  if (!session.active) return;
   if (isPotato() && now - last < POTATO_MS) { requestAnimationFrame(frame); return; }
   frameDrawn((now - last) / 1000);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // a first frame can be stamped before boot
@@ -94,8 +107,8 @@ function frame(now: number) {
   // come in close on it for a couple of seconds, picking a look comes in close, and so does playing a game on the
   // casino boat, over its table. Up or down the ladder, the camera goes straight there (behind the fade) rather than
   // gliding through the floor.
-  if (view.snap) { camTarget.copy(player.g.position); view.snap = false; }
-  camTarget.lerp(player.g.position, Math.min(1, dt * 6));
+  if (view.snap) { camTarget.copy(playerPosition); view.snap = false; }
+  camTarget.lerp(playerPosition, Math.min(1, dt * 6));
   look.copy(camTarget).lerp(view.focus, view.k);
   const k = camK * view.zoom * view.close, near = closeUp(dt);
   camOff.copy(OFF).multiplyScalar(k).lerp(CLOSE, near);

@@ -1,3 +1,5 @@
+import {gameWorld} from './ecs/session';
+import {Activity} from './ecs/activity';
 // The gong, and what's shown about the fight night (stage 3), as a TV sumo broadcast with an arcade's punch. Standing
 // at the gong opens its panel: the champion against the next boss, their faces (portraits.ts), the crowd he brings,
 // his bell and his prize, and your chances in a word (Win to Lose), worked out by running the rush ahead in a copy of
@@ -18,14 +20,14 @@ import { decal, drawPad } from './decals';
 import { dustFx } from './fx';
 import { ringCam } from './dohyo';
 import {
-  type Boss, bossOf, BOSSES, BUYOUT, canRing, canShow, type Carry, F, type Forecast, fixOn, forecast, ICON, type Ing, keptHome, NAME, nextBoss, practiceDue, PRACTICE, ringGong,
-  finish, FINISH, push, ringRate, type Rush, sides, SLAM, slamDown, slamLanded, slamOn, strength, toBeat, worstShort, you,
+  type Boss, bossOf, BOSSES, BUYOUT, canRing, canShow, F, type Forecast, fixOn, forecast, ICON, keptHome, NAME, nextBoss, practiceDue, PRACTICE, ringGong,
+  finish, FINISH, push, ringRate, type Rush, sides, SLAM, slamDown, slamLanded, slamOn, strength, toBeat, worstShort,
 } from './fight';
 import { isTouch } from './hint';
-import { kindOf } from './items';
+
 import { buyHeld, keyHeld } from './input';
 import { level, stage } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { landsOf, moveOf } from './finishers';
 import { epicFx } from './epicFx';
 import { showFace } from './portraits';
@@ -61,28 +63,7 @@ const pads = [
   { at: WATCH, d: decal(WATCH.r * 2, (c, w, h) => drawPad(c, w, h, '👁️')) },
 ];
 for (const p of pads) { p.d.mesh.position.set(p.at.x, CY + 0.012, p.at.z); cellar.add(p.d.mesh); }
-const on = (p: { x: number; z: number; r: number }) => level.down && d2xz(player.g.position, p) < p.r * p.r;
-
-// ---------- the player, as the forecast sees them ----------
-/** What's most of what the player's carrying: bowls first, then ready ingredients, then raw ones. */
-function carried(): Carry | null {
-  const all = player.back.all(), of = (k: string) => all.filter(m => kindOf(m) === k);
-  const bowls = of('bowl');
-  if (bowls.length) return { k: 'bowl', bowls: bowls.map(b => !!b.userData.mush) };
-  const ready: [Ing, number][] = [['rice', of('rrice').length], ['fish', of('cfish').length], ['mush', of('mush').length]];
-  const [k, n] = ready.sort((a, b) => b[1] - a[1])[0];
-  return n ? { k, ready: true, n } : null;
-}
-/** How much the player's arms can take: what's in them that isn't their load (raw rice and fish, mostly) takes room. */
-function room(c: Carry | null) {
-  const n = player.back.all().length, load = !c ? 0 : c.k === 'bowl' ? c.bowls.length : c.n;
-  return Math.max(1, player.back.cap - (n - load));
-}
-you.now = () => {
-  if (!level.down) return null;
-  const c = carried();
-  return { x: player.g.position.x, z: player.g.position.z, speed: player.speed, cap: room(c), carry: c };
-};
+const on = (p: { x: number; z: number; r: number }) => level.down && d2xz(playerPosition, p) < p.r * p.r;
 
 // ---------- your chances ----------
 export type Verdict = 'win' | 'likelywin' | 'maybe' | 'likelylose' | 'lose';
@@ -210,10 +191,10 @@ function banner(R: Rush) {
 // stylesheet's (index.html, #coin).
 const coinEl = $('coin'), coinHead = $('coinHead'), coinSub = $('coinSub');
 /** Seconds since the toss (-1: no coin up); when it comes down on its edge, drops flat, and says what it means. */
-let coinT = -1;
+const activity=gameWorld().get(Activity)!;
 const EDGE = 1.4, DROP = 3.71, SAYS = 4.95, READY = 5.3;
 /** Whether Eddie's coin is up: the world waits for it. */
-export const coinUp = () => coinT >= 0;
+export const coinUp = () => activity.coinT >= 0;
 function toss(boss: Boss, caught: boolean, n: number) {
   coinEl.className = caught ? 'caught' : 'hold';
   coinHead.textContent = caught ? '🗞️ CAUGHT!' : 'THE FIX HOLDS';
@@ -221,34 +202,34 @@ function toss(boss: Boss, caught: boolean, n: number) {
   coinEl.hidden = false;
   panel.hidden = true;
   player.held = true; player.moving = false;
-  coinT = 0;
-  if (lessMotion.matches) { coinT = SAYS; sting(caught); }
+  activity.coinT = 0;
+  if (lessMotion.matches) { activity.coinT = SAYS; sting(caught); }
   else coinPing();
 }
 const sting = (caught: boolean) => { if (caught) lose(); else { win(); chime(); } };
 function endCoin() {
   coinEl.hidden = true; coinEl.classList.remove('ready');
-  coinT = -1;
+  activity.coinT = -1;
   player.held = false;
   said = '';
   // (or, with a local fight being seen out, when he walks in after it)
   if (F.rush) banner(F.rush);
 }
-coinEl.addEventListener('click', () => { if (coinT >= READY) endCoin(); });
+coinEl.addEventListener('click', () => { if (activity.coinT >= READY) endCoin(); });
 /** The coin, while the world waits on it (game.ts): its sounds as it goes, and a tap (or E) once it's said its piece.
  *  (And the gong's stroke, still ringing.) */
 export function updCoin(dt: number) {
-  if (coinT < 0) return;
-  const was = coinT;
-  coinT += dt;
-  const passed = (t: number) => was < t && coinT >= t;
+  if (activity.coinT < 0) return;
+  const was = activity.coinT;
+  activity.coinT += dt;
+  const passed = (t: number) => was < t && activity.coinT >= t;
   if (passed(EDGE)) coinEdge();
   if (passed(DROP)) coinDrop();
   if (passed(SAYS)) sting(coinEl.classList.contains('caught'));
-  if (coinT >= READY) coinEl.classList.add('ready');
+  if (activity.coinT >= READY) coinEl.classList.add('ready');
   const press = buyHeld() && !held;
   held = buyHeld();
-  if (press && coinT >= READY) endCoin();
+  if (press && activity.coinT >= READY) endCoin();
   updStroke(dt);
 }
 
@@ -499,7 +480,7 @@ function struck() {
   feet.set(GONG.x, CY + 0.05, GONG.z);
   for (const s of [-1, 1]) dustFx(feet.setX(GONG.x + s * 0.85), 5, 0.8);
   if (!on(GONG_PAD)) return;
-  const p = player.g.position, d = Math.hypot(p.x - GONG.x, p.z - GONG.z) || 1;
+  const p = playerPosition, d = Math.hypot(p.x - GONG.x, p.z - GONG.z) || 1;
   recoil = { x: (p.x - GONG.x) / d, z: (p.z - GONG.z) / d, gone: 0 };
   player.h = Math.atan2(-recoil.x, -recoil.z);
 }
@@ -521,7 +502,7 @@ function updStroke(dt: number) {
   if (t > 6) { since = Infinity; gongDisc.rotation.x = 0; if (gongBronze) gongBronze.emissiveIntensity = 1; }
   // the player: knocked back (easing out), leaning away and squashed by the blow, their striking arm flung up
   if (!recoil) return;
-  const p = player.g.position, to = KNOCK * ease(Math.min(1, t / 0.3)), step = to - recoil.gone;
+  const p = playerPosition, to = KNOCK * ease(Math.min(1, t / 0.3)), step = to - recoil.gone;
   p.x += recoil.x * step; p.z += recoil.z * step; recoil.gone = to;
   const b = player.g.body, w = Math.max(0, 1 - t / POSE) ** 2;
   b.rotation.x = -0.3 * Math.exp(-t * 5) * Math.cos(t * 9) * (t < 0.08 ? t / 0.08 : 1);

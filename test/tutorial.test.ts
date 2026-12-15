@@ -18,7 +18,7 @@ async function setup(save?: Parameters<typeof loadGame>[0]) {
   };
   const now = () => tut.lesson.now?.id ?? null;
   /** Looks at the player and draws a frame of the tutorial. */
-  const draw = (dt = 0.1) => { const p = g.player.g.position; look(p.x, p.z); tut.drawTutorial(dt); };
+  const draw = (dt = 0.1) => { const p = g.player.position!; look(p.x, p.z); tut.drawTutorial(dt); };
   const said = () => $('coach').querySelector('b')!.textContent + ' / ' + $('coach').querySelector('small')!.textContent;
   return { g, tut, look, now, draw, said };
 }

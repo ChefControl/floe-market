@@ -11,7 +11,7 @@ async function ring() {
   const [cellar, plan, fight, gong, stage] = await Promise.all([
     import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/stage'),
   ]);
-  const at = (p: { x: number; z: number }) => g.player.g.position.set(p.x, cellar.CY, p.z);
+  const at = (p: { x: number; z: number }) => g.player.teleport(p.x, cellar.CY, p.z);
   const F = () => fight.F;
   at(plan.BAR_PAD);
   return { g, plan, fight, gong, stage, at, F };

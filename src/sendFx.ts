@@ -3,7 +3,7 @@
 // splat. Each says so underneath ("Bright idea!", "Bug squashed!") long enough to read, then fades. The drawings are
 // SVG, in the game's colours, so they look the same on every phone; the moves are CSS (index.html), and for players
 // who'd rather less motion they just fade in and out.
-import { player } from './player';
+import { playerPosition } from './player';
 import { chime, chop, swish } from './sfx';
 
 const BULB = `<svg viewBox="0 0 160 170" aria-hidden="true">
@@ -47,7 +47,7 @@ export function celebrate(kind: 'bug' | 'idea') {
   void box.offsetWidth; // start the animation over, if one was still playing
   box.className = kind;
   box.hidden = false;
-  const at = player.g.position;
+  const at = playerPosition;
   if (kind === 'idea') setTimeout(chime, 520);
   else { setTimeout(() => swish(at), 620); setTimeout(() => chop(at, 2), 900); }
   done = setTimeout(() => { box.hidden = true; box.className = ''; box.innerHTML = ''; }, FX_MS);

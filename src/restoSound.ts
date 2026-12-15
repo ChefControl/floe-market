@@ -5,7 +5,7 @@
 import { ac, buses, noise, prefs, rnd, tone } from './audio';
 import { CY } from './cellar';
 import { level, LOO, RESTO, WING } from './layout';
-import { player } from './player';
+import { playerPosition } from './player';
 import { loopable } from './roomTone';
 import diningUrl from './sounds/dining.mp3';
 
@@ -32,7 +32,7 @@ function load() {
 /** Every frame, from resto.ts: `open`, whether Mama Moray's is, and `busy`, how busy it's been (0 to 1). */
 export function updRestoSound(dt: number, open: boolean, busy: number) {
   if (!ac || prefs.mute.amb) return;
-  const here = level.down && inside(player.g.position);
+  const here = level.down && inside(playerPosition);
   if (here && !loading) load();
   diners?.g.gain.setTargetAtTime(here && open ? DINERS * (0.35 + 0.65 * busy) : 0, ac.currentTime, 0.6);
   if (!here || open) return;

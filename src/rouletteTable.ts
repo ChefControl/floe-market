@@ -1,3 +1,6 @@
+import {moveMoney,finishSpin,SPIN_SECONDS} from './ecs/casino';
+import { casinoSession as owner } from './casinoSession';
+import { trait } from './vendor/koota/index';
 // The casino boat's roulette table: bet on red, black or green, and watch the ball. Standing on its pad brings the
 // camera in over the table and opens the controls. The chips go down on the felt, the wheel spins one way and the
 // ball runs round its rim the other, slows, drops in, rattles about and settles in a pocket as the wheel comes to a
@@ -8,7 +11,7 @@ import {
   MeshLambertMaterial, Object3D, PlaneGeometry, TorusGeometry, Vector2,
 } from 'three';
 import { every } from './audio';
-import { cheer, chipStack, gamePad, greeting, settleTweens, slide, speaker, Stakes, tally, tween } from './casinoKit';
+import { cheer, chipStack, gamePad, greeting, settleTweens, slide, speaker, Stakes, tween } from './casinoKit';
 import { allYear, Person, SUITS } from './characters';
 import { GAMES, pushOutOfBox } from './layout';
 import { bake, canvasTex, FONT, G, mat, mesh, rr, scene, type Part } from './render';
@@ -18,7 +21,7 @@ import { lose, tick, win } from './sfx';
 import { popText } from './ui';
 import { state } from './uiKit';
 import { money, V, type XZ } from './util';
-import { addMoney, wallet } from './wallet';
+import { wallet } from './wallet';
 import { scoreBet } from './worstBet';
 
 const AT = GAMES.roulette;
@@ -26,7 +29,7 @@ const TABLE = { x: AT.x, y: AT.y + 0.5, z: AT.z - 1.65 };
 /** The felt's height, how far it runs each way, and the wheel's middle (towards the croupier). */
 const TOP = 0.68, HALF = { x: 0.78, z: 0.82 }, WHEEL_AT = { z: -0.3 };
 /** Seconds: the whole spin, and when the ball has dropped into its pocket (it rides there while the wheel stops). */
-const SPIN_TIME = 5.6, LAND = 4.3;
+const SPIN_TIME = SPIN_SECONDS.roulette, LAND = 4.3;
 const TAU = Math.PI * 2;
 const SEG = TAU / WHEEL.length;
 const mod = (x: number, m: number) => ((x % m) + m) % m;
@@ -164,17 +167,20 @@ function buildTable() {
 }
 
 // ---------- state ----------
+let activeChips: Group | null = null;
 let table: ReturnType<typeof buildTable> | null = null;
 let bet: Bet = 'red';
 /** Current wheel rotation (radians). */
 let angle = 0;
-interface Spin { t: number; from: number; to: number; round: RouletteRound; chips: Group }
-let spin: Spin | null = null;
+interface Spin { t: number; from: number; to: number; round: RouletteRound }
+export const RouletteState = trait(() => ({ spin: null as Spin | null, owed: 0, lastPocket: 0 }));
+owner.world.add(RouletteState);
+const tableState = owner.world.get(RouletteState)!;
 /** The pocket the ball was last over, for its clicks. */
-let lastPocket = 0;
+
 const history: number[] = [];
 /** What the round in play owes, as counted in the wallet's in-flight cash. */
-let owed = 0;
+
 /** The stacks of chips on the felt. */
 const stacks = new Set<Group>();
 
@@ -184,22 +190,22 @@ const panel = $('roulette'), msg = $('rouletteMsg'), historyEl = $('history');
 const spinBtn = $('spin') as HTMLButtonElement;
 
 const LABELS: Record<Bet, string> = { red: 'Red', black: 'Black', green: 'Green' };
-const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!spin, () => refresh());
+const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!tableState.spin, () => refresh());
 
 /** Syncs buttons and labels with the current bet, stake and cash. */
 function refresh() {
   panel.querySelectorAll<HTMLButtonElement>('[data-bet]').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.bet === bet));
-    b.disabled = !!spin;
+    b.disabled = !!tableState.spin;
   });
-  stakes.refresh(!!spin);
-  state(spinBtn, stakes.play(!!spin));
-  spinBtn.textContent = spin ? 'Spinning…' : `Spin · ${stakes.label} on ${LABELS[bet]}`;
+  stakes.refresh(!!tableState.spin);
+  state(spinBtn, stakes.play(!!tableState.spin));
+  spinBtn.textContent = tableState.spin ? 'Spinning…' : `Spin · ${stakes.label} on ${LABELS[bet]}`;
 }
 
 $('betKinds').addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-bet]');
-  if (!b || spin) return;
+  if (!b || tableState.spin) return;
   bet = b.dataset.bet as Bet;
   refresh();
 });
@@ -208,16 +214,12 @@ spinBtn.addEventListener('click', startSpin);
 const boxAt = (b: Bet) => V(BETS.find(x => x.bet === b)!.x, TOP, BOX.z);
 
 /** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win. */
-function apply(m: Moves) {
-  tally(m);
-  if (m.take) wallet.money -= m.take;
-  if (m.owed !== undefined) { wallet.inFlight += m.owed - owed; owed = m.owed; }
-  if (m.pay) addMoney(m.pay);
-}
+function apply(m: Moves) {if(owner.active)moveMoney(owner.world,tableState,m);}
 
 function startSpin() {
-  if (spin || !table) return;
-  const started = startRound(bet, stakes.value, wallet.money, Math.random);
+  if(!owner.active)return;
+  if (tableState.spin || !table) return;
+  const started = startRound(bet, stakes.value, wallet.money, owner.random);
   if (!started) return;
   const { round } = started;
   apply(started.moves);
@@ -227,7 +229,8 @@ function startSpin() {
   chips.position.copy(boxAt(bet)).setZ(HALF.z + 0.3);
   table.g.add(chips); stacks.add(chips);
   slide(chips, boxAt(bet), 0.35, 0.05);
-  spin = { t: 0, from: angle, to: angle + 5 * TAU + mod(-k * SEG - angle, TAU), round, chips };
+  tableState.spin = { t: 0, from: angle, to: angle + 5 * TAU + mod(-k * SEG - angle, TAU), round };
+  activeChips = chips;
   table.ball.visible = true;
   msg.textContent = 'No more bets…';
   refresh();
@@ -251,13 +254,14 @@ function placeBall(s: Spin, t: number) {
   return behind;
 }
 
-function settle() {
-  const s = spin!;
-  spin = null;
+function settle(dt=Infinity) {
+  if(!owner.active)return;
+  const s=finishSpin(owner.world,tableState,'roulette',dt);
+  if(!s||!table)return;
   angle = mod(s.to, TAU);
   if (table) { table.face.rotation.y = -angle; placeBall(s, SPIN_TIME); }
   const { pocket, win: won, bet: on } = s.round;
-  apply(s.round.settle());
+
   scoreBet('roulette', s.round.stake, won, on);
   if (won > 0) { popText('+' + money(won), TABLE); win(); cheer(); } else lose();
   if (won > 0 && on === 'green') table!.voice.say('Green!');
@@ -277,7 +281,7 @@ function settle() {
 
 /** Lost chips go to the croupier; winnings come out beside them and both slide back to the player. */
 function payChips(s: Spin) {
-  const g = table!.g, chips = s.chips, { win: won, stake } = s.round;
+  const g = table!.g, chips = activeChips!, { win: won, stake } = s.round;
   const away = (c: Group, z: number) => slide(c, c.position.clone().setZ(z), 0.45, 0.05, () => { g.remove(c); stacks.delete(c); });
   stacks.add(chips);
   if (!won) { away(chips, -0.75); return; }
@@ -292,9 +296,9 @@ const pad = gamePad(AT, '🎡', panel, {
     if (!history.length) msg.textContent = greeting('Pick a colour and spin');
     refresh();
   },
-  closed() { if (spin) { settle(); settleTweens(); } }, // still spinning when the wait for the player ran out: pay out now
+  closed() { if (tableState.spin) { settle(); settleTweens(); } }, // still spinning when the wait for the player ran out: pay out now
   greet() { table!.voice.say('Welcome aboard!'); },
-  live: () => !!spin,
+  live: () => !!tableState.spin,
   say: text => table!.voice.say(text),
   away: 'Still rolling!',
   ask: $('rouletteAsk'),
@@ -316,19 +320,20 @@ export function collideRoulette(p: XZ) {
 }
 
 export function updRoulette(dt: number) {
-  if (!table) return;
+  if(!owner.active)return;
+  if(!table){settle(dt);return;}
   pad.upd(dt);
-  if (spin) {
-    spin.t += dt;
-    const k = Math.min(1, spin.t / SPIN_TIME);
-    angle = spin.from + (spin.to - spin.from) * (1 - Math.pow(1 - k, 3));
+  if (tableState.spin) {
+    const elapsed=tableState.spin.t+dt;
+    const k = Math.min(1, elapsed / SPIN_TIME);
+    angle = tableState.spin.from + (tableState.spin.to - tableState.spin.from) * (1 - Math.pow(1 - k, 3));
     table.face.rotation.y = -angle;
     // the ball clatters past the pockets, slower and slower, until it's in
-    const behind = placeBall(spin, spin.t);
+    const behind = placeBall(tableState.spin, elapsed);
     const pocket = Math.floor(behind / SEG);
-    if (spin.t < LAND && pocket !== lastPocket && every('pocket', 0.035)) tick();
-    lastPocket = pocket;
-    if (k >= 1) settle();
+    if (elapsed < LAND && pocket !== tableState.lastPocket && every('pocket', 0.035)) tick();
+    tableState.lastPocket = pocket;
+    settle(dt);
   }
   table.voice.upd(dt);
 }

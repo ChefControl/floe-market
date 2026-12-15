@@ -561,7 +561,7 @@ describe('music', () => {
     });
     const m = await import('../src/music'), { CY } = await import('../src/cellar'), plan = await import('../src/cellarPlan');
     const { club } = await import('../src/noir'), { DEN, LOO } = s.g.layout;
-    const at = (x: number, z: number) => s.g.player.g.position.set(x, CY, z), mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
+    const at = (x: number, z: number) => s.g.player.teleport(x, CY, z), mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
     at(plan.GONG_PAD.x, plan.GONG_PAD.z);
     s.play(2);
     expect(m.musicMix().noir).toBe(0);
@@ -598,7 +598,7 @@ describe('music', () => {
     });
     const m = await import('../src/music'), { CY } = await import('../src/cellar'), plan = await import('../src/cellarPlan');
     const { club, eighth, NOIR_STEPS } = await import('../src/noir'), { DEN, LOO } = s.g.layout;
-    const at = (x: number, z: number) => s.g.player.g.position.set(x, CY, z), mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
+    const at = (x: number, z: number) => s.g.player.teleport(x, CY, z), mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
     /** How far the band's got from `from`, against how far it should have by the clock since `t` (in eighths, round its
      *  sixteen bars): 0 when it's played on without a break. */
     const drift = (from: number, t: number) => {
@@ -640,7 +640,7 @@ describe('music', () => {
       const [plan, cellar, fight, show, m, pot] = await Promise.all([
         import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
       ]);
-      s.g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
+      s.g.player.teleport(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
       fight.F.pantry = { rice: 8, fish: 8, mush: 8 }; fight.F.cookT = 1e9;
       s.play(2);
       const amb = s.audio.buses.amb.gain.value;

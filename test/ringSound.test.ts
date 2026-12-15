@@ -129,7 +129,7 @@ describe('the crowd', () => {
   it('roars down in the cellar, and is only a murmur through the floor from the dock', async () => {
     const s = await ringWithSound();
     const [cellar, fight] = await Promise.all([import('../src/cellar'), import('../src/fight')]);
-    s.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
+    s.g.player.teleport(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
     while (fight.toStall(false)); // (soup on the bar for the fans, so they stay to watch)
     s.play(27); // (into the first fight: the fans buy soup for 20 s, sit down for 5, then the charge)
     const ring = fake.played.find(p => p.loop && p.f === 520)!;
@@ -162,7 +162,7 @@ describe('the crowd', () => {
     const s = await ringWithSound();
     const LEN = { murmur: 20, chant: 11, roar: 10, applause: 10, cheer1: 8, cheer2: 11.5, swell: 7 } as const;
     for (const [k, duration] of Object.entries(LEN)) s.audio.setClip(k as keyof typeof LEN, { duration, name: k } as unknown as AudioBuffer);
-    s.g.player.g.position.set(-3.4, -30, 3.6); // by the ring
+    s.g.player.teleport(-3.4, -30, 3.6); // by the ring
     s.play(0.5);
     const named = (p: Played) => (p.src as unknown as { buffer?: { name?: string } }).buffer?.name;
     const loop = (k: string) => fake.played.find(p => p.loop && named(p) === k)!;
@@ -206,7 +206,7 @@ describe('the crowd', () => {
     const s = await ringWithSound();
     const [cellar, swarm, fight] = await Promise.all([import('../src/cellar'), import('../src/swarm'), import('../src/fight')]);
     for (const k of ['murmur', 'chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const) s.audio.setClip(k, { duration: 10, name: k } as unknown as AudioBuffer);
-    s.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
+    s.g.player.teleport(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
     const named = (p: Played) => (p.src as unknown as { buffer?: { name?: string } }).buffer?.name;
     const murmur = () => level(fake.played.find(p => p.loop && named(p) === 'murmur')!);
     // the cellar just opened: nobody's in yet, and there's no murmur
@@ -262,19 +262,19 @@ describe('the crowd', () => {
     for (const k of ['murmur', 'chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const) s.audio.setClip(k, { duration: 10, name: k } as unknown as AudioBuffer);
     const roar = () => level(fake.played.find(p => p.loop && (p.src as unknown as { buffer?: { name?: string } }).buffer?.name === 'roar')!);
     const run = (secs: number) => { for (let t = 0; t < secs; t += 1 / 60) { fake.now += 1 / 60; s.ringSound.updRingSound(1 / 60); } };
-    s.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5);
+    s.g.player.teleport(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5);
     // (a full hall: the room's the only thing that changes)
     const full = () => { s.ringSound.crowd.size = 1; };
     s.play(0.2); full(); run(4); s.ringSound.react('charge'); run(1);
     const ringside = roar();
     // into the kitchen: it eases down, rather than dropping at once
-    s.g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
+    s.g.player.teleport(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
     s.play(1 / 60); full(); s.ringSound.react('charge'); run(0.05);
     expect(roar()).toBeGreaterThan(ringside * 0.4);
     run(2); s.ringSound.react('charge'); run(0.2);
     expect(roar()).toBeLessThan(ringside * 0.3); // (the hearth room hears about a quarter)
     // the office: next to nothing
-    s.g.player.g.position.set(cellar.OFFICE.x, cellar.CY, cellar.OFFICE.z + 1.5);
+    s.g.player.teleport(cellar.OFFICE.x, cellar.CY, cellar.OFFICE.z + 1.5);
     s.play(2); full(); s.ringSound.react('charge'); run(0.2);
     expect(roar()).toBeLessThan(ringside * 0.1);
   });
@@ -282,7 +282,7 @@ describe('the crowd', () => {
   it('moves no filter as it works up (one moved every frame can blow up): its voices fade from a hubbub over to shouts', async () => {
     const s = await ringWithSound();
     const cellar = await import('../src/cellar');
-    s.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
+    s.g.player.teleport(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
     s.play(0.1);
     // every filter an endless sound goes through, watched from here on
     const moved: string[] = [];
@@ -315,7 +315,7 @@ describe('the crowd', () => {
     const s = await ringWithSound();
     const LEN = { murmur: 20, chant: 11, roar: 10, applause: 10, cheer1: 8, cheer2: 11.5, swell: 7 } as const;
     for (const [k, duration] of Object.entries(LEN)) s.audio.setClip(k as keyof typeof LEN, { duration, name: k } as unknown as AudioBuffer);
-    s.g.player.g.position.set(-3.4, -30, 3.6); // by the ring
+    s.g.player.teleport(-3.4, -30, 3.6); // by the ring
     s.play(0.5);
     const named = (p: Played) => (p.src as unknown as { buffer?: { name?: string } }).buffer?.name;
     for (const k of ['murmur', 'chant', 'roar'] as const) {

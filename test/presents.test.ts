@@ -48,7 +48,7 @@ describe('presents for her', () => {
       const { g } = await atHerDoor({ presents: n });
       g.placePlayer(23.5, 7.5);
       g.run(0.05);
-      return g.player.g.position;
+      return g.player.position!;
     };
     expect(await inPile(0)).toMatchObject({ x: 23.5, z: 7.5 }); // nothing there yet
     const p = await inPile(40);

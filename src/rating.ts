@@ -1,11 +1,14 @@
+import {WINDOW} from './ecs/personal';
+import { Reviews } from './ecs/progress';
+import { gameWorld } from './ecs/session';
 // Market rating: every customer leaves a 1–5★ review, and the rating is the average of the latest ones.
 
 /** How many recent reviews the rating averages. */
-export const WINDOW = 20;
+export {WINDOW};
 /** Missing reviews count as 3★, so a new market starts at ★3.0 and one happy customer can't max it out. */
 const NEUTRAL = 3;
 /** Latest reviews, oldest first. */
-export const reviews: number[] = [];
+export const reviews: number[] = gameWorld().get(Reviews)!;
 
 export function addReview(stars: number) {
   reviews.push(stars);
@@ -22,6 +25,5 @@ export function rating() {
 export const demand = () => 0.6 + 0.2 * (rating() - 1);
 
 /** Review from a served customer, by the share of their patience they had left. */
-export function starsFor(left: number) {
-  return left >= 0.6 ? 5 : left >= 0.35 ? 4 : left > 0.1 ? 3 : 2;
-}
+export {starsFor} from './ecs/service';
+export { Reviews };

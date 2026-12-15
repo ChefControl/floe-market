@@ -163,6 +163,10 @@ export function licences({ extra = [] as Notice[], approved = APPROVED } = {}): 
       }
       if (strays.length) this.error(`can't tell which package this code comes from, to credit it:\n  ${strays.join('\n  ')}`);
       const notices = [...[...dirs].map(readPackage), ...extra];
+      if (Object.values(bundle).some(c => c.type === 'chunk' &&
+        Object.keys(c.modules).some(id => id.split('\\').join('/').includes('/src/vendor/koota/')))) {
+        notices.push(readPackage('src/vendor/koota'));
+      }
       const refused = refusals(notices, approved);
       if (refused.length) this.error(`these can't ship until the owner approves them (APPROVED in scripts/licences.ts):\n  ${refused.join('\n  ')}`);
       this.emitFile({ type: 'asset', fileName: 'licences.txt', source: licencesText(notices) });

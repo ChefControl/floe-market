@@ -6,7 +6,7 @@ import { bought, loadGame } from './helpers';
 describe('movement', () => {
   it('walks away from the camera on W and stops on release', async () => {
     const g = await loadGame();
-    const p = g.player.g.position;
+    const p = g.player.position!;
     const start = p.clone();
     g.press('w');
     g.run(0.5);
@@ -99,7 +99,7 @@ describe('stations', () => {
 
   it('is kept out of the bar, the kitchen line and the register desk', async () => {
     const g = await loadGame({ tiles: bought('sushi') });
-    const p = g.player.g.position;
+    const p = g.player.position!;
     const at = (x: number, z: number) => { g.placePlayer(x, z); g.run(0.02); return [p.x, p.z]; };
     expect(at(0, 9.0)[1]).toBeCloseTo(11.25); // dead centre of the bar: out the front
     expect(at(-5.0, 9.0)[0]).toBeCloseTo(-6.45); // round its end
@@ -110,7 +110,7 @@ describe('stations', () => {
 
   it('walks out through the gate to the garden, but not through the walls', async () => {
     const g = await loadGame({ tiles: bought('sushi') });
-    const p = g.player.g.position;
+    const p = g.player.position!;
     g.placePlayer(0, 14.5);
     g.press('s');
     g.run(2);
@@ -126,13 +126,13 @@ describe('stations', () => {
   it('walks into the takeout kiosk\'s booth once it\'s built, up to the counter, but not out of it', async () => {
     const { HALL_BOX, KIOSK_BOOTH } = await import('../src/layout');
     const shut = await loadGame({ tiles: bought('sushi') });
-    const q = shut.player.g.position;
+    const q = shut.player.position!;
     shut.placePlayer(9.0, 3.2);
     shut.press('d');
     shut.run(1);
     expect(q.x).toBeCloseTo(HALL_BOX.x1 - 0.4); // no booth yet: the east wall
     const g = await loadGame({ tiles: bought('sushi', 'kiosk') });
-    const p = g.player.g.position;
+    const p = g.player.position!;
     g.placePlayer(9.0, 3.2);
     g.press('d');
     g.run(2);
@@ -147,7 +147,7 @@ describe('stations', () => {
 
   it('steps up the terraces, and over the bridge through the farm door', async () => {
     const g = await loadGame({ tiles: bought('sushi') });
-    const p = g.player.g.position;
+    const p = g.player.position!;
     const { TERRACES } = g.layout;
     g.placePlayer(-9.0, 3.2);
     g.press('a');
@@ -194,7 +194,7 @@ describe('stations', () => {
 
   it("doesn't take money from someone just walking across a tile", async () => {
     const g = await loadGame({ money: 35 });
-    const p = g.player.g.position;
+    const p = g.player.position!;
     g.placePlayer(-2.4, 6.0);
     g.press('d');
     g.runUntil(() => p.x > -0.2, 2); // across the 2m tile at walking speed
@@ -370,7 +370,7 @@ describe('buying', () => {
     g.placePlayer(0, -3);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ש', code: 'KeyA' })); // A, on a Hebrew keyboard
     g.run(0.2);
-    const x = g.player.g.position.x;
+    const x = g.player.position!.x;
     expect(x).toBeLessThan(0);
     document.dispatchEvent(new Event('visibilitychange')); // jsdom's page counts as shown: try a blur too
     window.dispatchEvent(new Event('blur'));

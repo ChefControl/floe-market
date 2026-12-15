@@ -98,7 +98,7 @@ describe('her house', () => {
     const rain = g.render.scene.children.find(o => o instanceof LineSegments)!;
     const xs = () => Array.from((rain.geometry.attributes.position.array as Float32Array).filter((_, i) => i % 6 === 0));
     const before = xs();
-    g.placePlayer(g.player.g.position.x - 0.5, g.player.g.position.z);
+    g.placePlayer(g.player.position!.x - 0.5, g.player.position!.z);
     g.run(1 / 60);
     const after = xs(), moved = after.filter((x, i) => Math.abs(x - before[i]) > 1e-4).length;
     expect(rain.position.x).toBe(0);

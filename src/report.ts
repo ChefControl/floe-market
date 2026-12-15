@@ -12,7 +12,7 @@ import { cloud, cloudEnabled, onCloud, sendReport, type Report, type Sent } from
 import { recentErrors, view3d } from './errors';
 import { frameRate, gfx } from './graphics';
 import { level, stage } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { camera, gpu, renderer, scene } from './render';
 import { deviceStore, save, SAVE_KEY } from './save';
 import { current } from './season';
@@ -179,7 +179,7 @@ function repaint() {
 /** What the save doesn't hold: where the player is (in stage 3, up in the world or down in the cellar) and what's open
  *  on screen. */
 function live() {
-  const p = player.g.position;
+  const p = playerPosition;
   return JSON.stringify({
     x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10,
     facing: Math.round(player.g.rotation.y * 180 / Math.PI),

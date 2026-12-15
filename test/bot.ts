@@ -62,7 +62,7 @@ export interface Books { bowls: number; prize: number; resto: number; spent: Rec
  *  given, is called after every tick with the game time, to measure what's going on (a sim's bottlenecks). */
 export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: Style = STYLE, onTick?: (t: number) => void) {
   const { player, wallet } = g;
-  const p = player.g.position;
+  const p = player.position!;
   const bought: Purchase[] = [], samples: Sample[] = [], fights: Fought[] = [];
   const logged = new WeakSet<object>();
   let rangFc = -1, wasCalled = false, waited = false;

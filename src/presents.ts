@@ -1,3 +1,6 @@
+import {personal} from './ecs/personal';
+import {GIFT_COST} from './ecs/personal';
+import {gameWorld} from './ecs/session';
 // Presents for her: a $100 tile in her front yard, bought again and again just by standing on it (no holding E).
 // Each one is left by her door, and she never takes them in, so they pile up against the front wall and spill out
 // into the yard.
@@ -14,7 +17,7 @@ import { FY, type XZ } from './util';
 
 /** The tile, on her lawn on the gate side of the circle. */
 export const PRESENT = {
-  x: 20.3, z: 7.6, half: 0.7, cost: 100, paid: 0, icon: '🎁',
+  x: 20.3, z: 7.6, half: 0.7, cost:GIFT_COST,get paid(){return personal(gameWorld()).gifts.paid;},set paid(n:number){personal(gameWorld()).gifts.paid=n;}, icon: '🎁',
   tip: { name: 'A present for her', desc: "Maybe she will take me back (she won't)" } as TipContent,
 };
 const tile = decal(PRESENT.half * 2, (c, w, h) => drawTile(c, w, h, PRESENT));
@@ -47,7 +50,7 @@ const RIBBONS = [0xF2C14E, 0xFFFFFF, 0xD8394B];
 
 interface Gift { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number; wrap: number; ribbon: number }
 /** Presents left so far (once the pile's up to the eaves, more are counted but not drawn). */
-export const presents = { n: 0 };
+export const presents=personal(gameWorld()).gifts;
 const gifts: Gift[] = [];
 const heights = COLS.map(() => ROWS.map(() => 0));
 /** The ground the pile covers, for keeping the player out of it. */

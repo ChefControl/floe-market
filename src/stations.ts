@@ -14,7 +14,8 @@ decal(2.3, (c, w, h) => drawPad(c, w, h, '🎣')).mesh.position.set(PAD.x, FY + 
 // ---------- the chopping block ----------
 // A wooden workbench with a thick end-grain board on it, a cleaver that chops the fish across into slices
 // (fishing.ts), and a bucket beside it for the heads.
-export const CHOP = { x: 0.5, z: -5.6 };
+import { block as CHOP } from './ecs/motion';
+export { CHOP };
 /** Where a fish lies on the board. */
 export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
 {

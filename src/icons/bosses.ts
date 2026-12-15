@@ -12,9 +12,8 @@ import {
 } from './kit';
 
 /** The fight-night characters, by kind (`practice`: the sparring partner). */
-export const FACE = {
-  octopus: '', crab: '', catfish: '', shark: '', puffer: '', practice: '',
-} as const;
+import {FACE} from '../ecs/faces';
+export {FACE};
 
 /** An old scar: pale, healed, stitched across. */
 const SCAR = '#F3D3CB';

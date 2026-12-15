@@ -18,7 +18,7 @@ import { found, inUndertow, level, VIP } from './layout';
 import { harrySays, updLoans } from './loanDesk';
 import { meetTalking, met, updMeet } from './meet';
 import { tommySays, updMonte } from './monteTable';
-import { player } from './player';
+import { playerPosition } from './player';
 import { bubble, onlyVendor } from './speech';
 import { d2xz } from './util';
 
@@ -101,7 +101,7 @@ export function updUndertow(dt: number, held = false) {
   updMeet(dt);
   updBand(dt);
   updCrowd(dt);
-  const p = player.g.position, here = level.down && inDen(p);
+  const p = playerPosition, here = level.down && inDen(p);
   // (sat at a host's table, his controls open, his bubble's the only one up: speech.ts)
   onlyVendor('family', booths.find(b => !PANELS[b.k].hidden)?.talk ?? null);
   for (const b of booths) {

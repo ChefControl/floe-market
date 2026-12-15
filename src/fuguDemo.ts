@@ -13,7 +13,7 @@
 import { forgetHold } from './casinoKit';
 import { GONG_PAD, machinePad, MAX_MACHINES, POT_PAD } from './cellarPlan';
 import { F, LEDGE_CAP } from './fight';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { REGISTER } from './restaurant';
 import { deviceStore, load } from './save';
 import { forgetLessons } from './tutorial';
@@ -87,10 +87,10 @@ export function startDemo() {
     ...(cellar ? { v: 6, ring: full ? FULL(beaten) : stuck ? STUCK : beaten ? { beaten, lines: { mush: { n: 1 } }, den: { book: south, way: south } } : { practice: true, quiet: true } } : {}),
   }));
   load();
-  if (!cellar) player.g.position.set(REGISTER.x - 1.6, FY, REGISTER.z - 1.4);
+  if (!cellar) player.teleport(REGISTER.x - 1.6, FY, REGISTER.z - 1.4);
   // (with a full ledge, so the show can be played again and again)
   // (on the gong's pad, to ring the next boss in)
-  else if (stuck) player.g.position.set(machinePad('fish', 0, 2).x, player.g.position.y, machinePad('fish', 0, 2).z);
-  else if (q.has('gong')) player.g.position.set(GONG_PAD.x, player.g.position.y, GONG_PAD.z);
-  else if (q.has('pot')) { player.g.position.set(POT_PAD.x, player.g.position.y, POT_PAD.z); F.pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP }; }
+  else if (stuck) player.teleport(machinePad('fish', 0, 2).x, playerPosition.y, machinePad('fish', 0, 2).z);
+  else if (q.has('gong')) player.teleport(GONG_PAD.x, playerPosition.y, GONG_PAD.z);
+  else if (q.has('pot')) { player.teleport(POT_PAD.x, playerPosition.y, POT_PAD.z); F.pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP }; }
 }

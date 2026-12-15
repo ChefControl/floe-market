@@ -1,3 +1,6 @@
+import {moveMoney,Casino,dealerDelay,advanceDealer,advanceDeal,dealDelay} from './ecs/casino';
+import { casinoSession as owner } from './casinoSession';
+import { trait } from './vendor/koota/index';
 // The casino boat's blackjack table: a dealer behind a half-moon of green felt. Standing on its pad brings the camera
 // in over the felt and opens the controls: put a stake down and deal, then hit, stand, double or split. Everything
 // happens on the table, as in a casino, and takes its time: each card is drawn out of the shoe's mouth, slid across
@@ -20,7 +23,7 @@ import {
 import {
   BlackjackRound, CUT_CARD, DECKS, handValue, isBust, isRed, PLAYER_CUT, rankName, resultLine, Shoe, type Card,
 } from './blackjack';
-import { badge, cheer, chipStack, easeInOut, easeOut, gamePad, greeting, settleTweens, slide, speaker, Stakes, tally, tween } from './casinoKit';
+import { badge, cheer, chipStack, easeInOut, easeOut, gamePad, greeting, settleTweens, slide, speaker, Stakes, tween } from './casinoKit';
 import { allYear, Person, SUITS } from './characters';
 import { GAMES, pushOutOfBox } from './layout';
 import { canvasTex, FONT, mesh, rr, scene } from './render';
@@ -29,7 +32,7 @@ import type { Moves } from './round';
 import { popText } from './ui';
 import { state } from './uiKit';
 import { money, V, type XZ } from './util';
-import { addMoney, wallet } from './wallet';
+import { wallet } from './wallet';
 import { scoreBet } from './worstBet';
 
 const AT = GAMES.blackjack;
@@ -223,8 +226,10 @@ function activeRing(on: Object3D) {
 // ---------- state ----------
 let table: ReturnType<typeof buildTable> | null = null;
 /** The game's luck, read at each draw (so the shoe shuffles with whatever Math.random is then). */
-const luck = () => Math.random();
-let shoe = new Shoe(luck);
+const luck = owner.random;
+const casinoState=owner.world.get(Casino)!;
+casinoState.shoe=new Shoe(luck);
+
 /** Seconds until the dealer starts shuffling, once it's due and the player's at the table with cash to play. */
 let shuffleIn = 0;
 /** The dealer is sliding the cut card across to the player: the shuffle waits till it's there. */
@@ -234,7 +239,9 @@ let presenting = false;
  * above the cut card, held up off the rest so the player can see where they're cutting.
  */
 let prep: { phase: 'shuffle' | 'cut' | 'load'; pack: Stack; over?: Stack } | null = null;
-let round: BlackjackRound | null = null;
+export const BlackjackState = trait(() => ({ round: null as BlackjackRound | null, owed: 0,dealerIn:0,dealIn:0 }));
+owner.world.add(BlackjackState);
+const tableState = owner.world.get(BlackjackState)!;
 /**
  * How much of the round is face up on the felt: the dealer's cards and each hand's that have come out and turned over
  * (the dealer's second counts once it's down, face down), whether that second card has been turned, and the hands whose
@@ -248,14 +255,9 @@ let ending = false;
 /** Things to happen in turn, each after its wait: the cards coming out, the dealer's draws. */
 let queue: { wait: number; run: () => void }[] = [];
 /** What the round in play owes, as counted in the wallet's in-flight cash (what standing now would win). */
-let owed = 0;
+
 /** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-hand keeps it. */
-function apply(m: Moves) {
-  tally(m);
-  if (m.take) wallet.money -= m.take;
-  if (m.owed !== undefined) { wallet.inFlight += m.owed - owed; owed = m.owed; }
-  if (m.pay) addMoney(m.pay);
-}
+function apply(m: Moves) {if(owner.active)moveMoney(owner.world,tableState,m);}
 
 /** What's on the felt: the cards (the dealer's, and each hand's), the chips on each hand and insurance, and how many
  *  cards are in the discard tray. */
@@ -270,9 +272,9 @@ const hitBtn = btn('hit'), standBtn = btn('stand'), dblBtn = btn('double'), spli
 const cutEl = $('bjCut'), cutIn = $('cutAt') as HTMLInputElement;
 cutIn.min = String(PLAYER_CUT.min); cutIn.max = String(PLAYER_CUT.max);
 
-const live = () => !!round && round.phase !== 'done';
+const live = () => !!tableState.round && tableState.round.phase !== 'done';
 /** The dealer is shuffling, or about to: no dealing till it's done. */
-const busy = () => !!prep || (!!shoe.due && wallet.money > 0);
+const busy = () => !!prep || (!!casinoState.shoe!.due && wallet.money > 0);
 const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, live, () => refresh());
 
 const label = (cards: Card[]) => {
@@ -280,9 +282,9 @@ const label = (cards: Card[]) => {
   return v.soft && v.total < 21 && cards.length > 1 ? `soft ${v.total}` : String(v.total);
 };
 /** It's the player's turn, and their cards are down. */
-const turn = () => round?.phase === 'player' && !waiting;
+const turn = () => tableState.round?.phase === 'player' && !waiting;
 /** The hand being played, while it's the player's turn. */
-const playing = () => turn() ? round!.hands[round!.active] : null;
+const playing = () => turn() ? tableState.round!.hands[tableState.round!.active] : null;
 
 // ---------- where things go on the felt ----------
 const STEP = 0.11;
@@ -294,7 +296,7 @@ const betAt = (i: number, n: number) => n > 1 ? V(i ? 0.3 : -0.32, TOP, 0.42) : 
 
 /** Updates the totals over the hands and the outline round the hand being played. */
 function refresh() {
-  const r = round;
+  const r = tableState.round;
   if (table) {
     const t = table;
     if (r) {
@@ -392,7 +394,7 @@ function turnOver(m: CardMesh, dur: number, done?: () => void) {
 const showPile = () => setCount(table!.pile, felt.discards);
 /** The top card off the shoe and into the tray face down, unseen: the burn after a shuffle. */
 function burn() {
-  const card = shoe.draw();
+  const card = casinoState.shoe!.draw();
   felt.discards++;
   const m = fromShoe(card, TRAY.clone().setY(TOP + 0.05 + felt.discards * CARD_T), () => { table!.g.remove(m); showPile(); });
 }
@@ -402,7 +404,7 @@ function burn() {
  * face down for a double on 10 or 11.
  */
 const show = (i: number | 'dealer', sideways = false, down = false) => () => {
-  const r = round!, dealer = i === 'dealer', row = dealer ? felt.dealer : felt.hands[i];
+  const r = tableState.round!, dealer = i === 'dealer', row = dealer ? felt.dealer : felt.hands[i];
   const j = row.length;
   const card = dealer ? r.dealer[j] : r.hands[i].cards[j];
   const at = dealer ? cardAt(DEALER_ROW, j) : cardAt(handRow(i, r.hands.length), j);
@@ -415,7 +417,7 @@ const show = (i: number | 'dealer', sideways = false, down = false) => () => {
 };
 /** The dealer's second card: face down, until they play. */
 function holeCard() {
-  felt.dealer.push(fromShoe(round!.dealer[1], cardAt(DEALER_ROW, 1), () => { seen.dealer++; refresh(); }));
+  felt.dealer.push(fromShoe(tableState.round!.dealer[1], cardAt(DEALER_ROW, 1), () => { seen.dealer++; refresh(); }));
 }
 
 /** Last round's cards into the tray. Returns how long they take to get there. */
@@ -438,12 +440,13 @@ function putDown(amount: number, at: Vector3) {
 }
 
 function deal() {
+  if(!owner.active)return;
   if (live() || busy()) return;
-  const started = BlackjackRound.deal(shoe, stakes.value, wallet.money);
+  const started = BlackjackRound.deal(casinoState.shoe!, stakes.value, wallet.money);
   if (!started) return;
   const r = started.round;
   apply(started.moves);
-  round = r;
+  tableState.round = r;
   queue = [];
   const tidy = felt.dealer.length > 0;
   sweep();
@@ -454,14 +457,14 @@ function deal() {
   msg.textContent = 'Dealing…';
   later(tidy ? 0.8 : 0.35, show(0));
   later(CARD_GAP, show('dealer'), show(0), holeCard);
-  later(CARD_GAP, afterDeal);
+  tableState.dealIn=dealDelay(tidy);
   refresh();
 }
 
 /** The cards are down: with an ace showing, the dealer offers insurance (even money on a blackjack) first. */
 function afterDeal() {
-  const r = round!;
-  apply(r.afterDeal(wallet.money));
+  const r = tableState.round!;
+
   if (r.phase !== 'ask') { carryOn(); return; }
   waiting = false;
   const natural = r.natural, cost = money(r.insuranceCost);
@@ -474,11 +477,11 @@ function afterDeal() {
 /** Once the cards are down: the player's turn, or the dealer's once the player's done. */
 function carryOn() {
   waiting = false;
-  if (round!.phase === 'dealer' && !ending) finish(); else refresh();
+  if (tableState.round!.phase === 'dealer' && !ending) finish(); else refresh();
 }
 
 function answer(yes: boolean) {
-  const r = round;
+  const r = tableState.round;
   if (r?.phase !== 'ask') return;
   const insure = yes && !r.natural;
   apply(r.answer(yes));
@@ -488,7 +491,7 @@ function answer(yes: boolean) {
 
 function hit() {
   if (!playing()) return;
-  const r = round!, i = r.active;
+  const r = tableState.round!, i = r.active;
   apply(r.hit());
   waiting = true;
   later(0, show(i));
@@ -498,12 +501,12 @@ function hit() {
 
 function stand() {
   if (!playing()) return;
-  apply(round!.stand());
+  apply(tableState.round!.stand());
   carryOn();
 }
 
 function double() {
-  const h = playing(), r = round!;
+  const h = playing(), r = tableState.round!;
   if (!h || !r.canDouble(wallet.money)) return;
   const i = r.active;
   apply(r.double(wallet.money));
@@ -519,7 +522,7 @@ function double() {
 
 /** The pair moves apart into two hands, the stake matched on the second, and each gets its second card. */
 function split() {
-  const r = round!;
+  const r = tableState.round!;
   if (!playing() || !r.canSplit(wallet.money)) return;
   const stake = r.hands[0].stake;
   apply(r.split(wallet.money));
@@ -541,7 +544,7 @@ function split() {
  * shoe one at a time, then any double that went down face down is turned over. Then it's settled.
  */
 function finish() {
-  const r = round!;
+  const r = tableState.round!;
   ending = true;
   msg.textContent = 'Dealer plays…';
   if (r.results.some(x => x.outcome === 'blackjack' || x.outcome === 'even')) table!.voice.say('Blackjack!');
@@ -566,7 +569,7 @@ function finish() {
     });
     wait = SLOW_FLIP + 0.45;
   }
-  later(wait, payOut);
+  tableState.dealerIn=dealerDelay(r);
   refresh();
 }
 
@@ -594,8 +597,8 @@ function payChips(r: BlackjackRound) {
 }
 
 function payOut() {
-  const r = round!, back = r.paid, staked = r.staked;
-  apply(r.settle());
+  const r = tableState.round!, back = r.paid, staked = r.staked;
+
   scoreBet('blackjack', staked, back);
   payChips(r);
   if (back > staked) { popText('+' + money(back), { x: TABLE.x, y: AT.y + 1.2, z: TABLE.z }); win(); cheer(); }
@@ -604,7 +607,7 @@ function payOut() {
   if (back >= 5 * staked) table!.voice.say('Big win!');
   else if (isBust(r.dealer)) table!.voice.say('I bust!');
   msg.textContent = resultLine(r);
-  if (shoe.due) cutCardOut();
+  if (casinoState.shoe!.due) cutCardOut();
   refresh();
 }
 
@@ -627,7 +630,7 @@ function cutCardOut() {
   });
 }
 
-const dueMsg = () => shoe.due === 'out' ? "The cut card's out: the dealer shuffles…" : 'A fresh shoe: the dealer shuffles…';
+const dueMsg = () => casinoState.shoe!.due === 'out' ? "The cut card's out: the dealer shuffles…" : 'A fresh shoe: the dealer shuffles…';
 
 /** A new stack of `n` cards on the table at `at`. */
 function stackOf(n: number, at: Vector3) {
@@ -640,8 +643,8 @@ function stackOf(n: number, at: Vector3) {
 /** The dealer sweeps up the last hand, and gathers the tray and what's left in the shoe into one stack. */
 function startShuffle() {
   msg.textContent = dueMsg();
-  round = null;
-  shoe.shuffle(); // what comes out of the riffles below
+  tableState.round = null;
+  casinoState.shoe!.shuffle(); // what comes out of the riffles below
   prep = { phase: 'shuffle', pack: stackOf(0, PACK) };
   const c = table!.cutCard;
   if (c.visible) slide(c, PACK, 0.4, 0.06, () => { c.visible = false; });
@@ -725,7 +728,7 @@ function placeCutCard() {
 function cutAt(k: number) {
   const pr = prep;
   if (pr?.phase !== 'cut') return;
-  k = shoe.cut(k);
+  k = casinoState.shoe!.cut(k);
   cutIn.value = String(k);
   placeCutCard();
   pr.phase = 'load';
@@ -766,12 +769,15 @@ function cutAt(k: number) {
  * is finished too, with the dealer cutting; one that's only due waits for them to come back and cut it themselves.
  */
 function finishNow() {
+  if(!owner.active)return;
   while (live() || prep) {
-    if (!waiting && (round?.phase === 'ask' || round?.phase === 'player')) { apply(round.walkAway()); carryOn(); }
-    if (prep?.phase === 'cut') cutAt(shoe.dealerCut());
+    if (!waiting && (tableState.round?.phase === 'ask' || tableState.round?.phase === 'player')) { apply(tableState.round.walkAway()); carryOn(); }
+    if (prep?.phase === 'cut') cutAt(casinoState.shoe!.dealerCut());
     const q = queue; queue = [];
     q.forEach(s => s.run());
+    if(advanceDeal(owner.world,tableState,Infinity))afterDeal();
     settleTweens();
+    if(advanceDealer(owner.world,tableState,tableState.round,Infinity))payOut();
   }
 }
 
@@ -787,8 +793,8 @@ btn('cutBtn').addEventListener('click', () => cutAt(Number(cutIn.value)));
 
 const pad = gamePad(AT, '🃏', panel, {
   opened() {
-    if (shoe.due && wallet.money > 0) { shuffleIn = 0.4; msg.textContent = dueMsg(); }
-    else if (!round) msg.textContent = greeting('Put a stake down and deal');
+    if (casinoState.shoe!.due && wallet.money > 0) { shuffleIn = 0.4; msg.textContent = dueMsg(); }
+    else if (!tableState.round) msg.textContent = greeting('Put a stake down and deal');
     refresh();
   },
   closed: finishNow,
@@ -815,10 +821,16 @@ export function collideBlackjack(p: XZ) {
 }
 
 export function updBlackjack(dt: number) {
+  if(!owner.active)return;
+  if(advanceDealer(owner.world,tableState,tableState.round,dt)&&table)payOut();
+  if(advanceDeal(owner.world,tableState,dt)){
+    if(table)afterDeal();
+    else if(tableState.round?.phase==='dealer')tableState.dealerIn=dealerDelay(tableState.round);
+  }
   if (!table) return;
   const open = pad.upd(dt);
   table.voice.upd(dt);
-  if (open && shoe.due && !prep && !presenting && !live() && wallet.money > 0) {
+  if (open && casinoState.shoe!.due && !prep && !presenting && !live() && wallet.money > 0) {
     shuffleIn -= dt;
     if (shuffleIn <= 0) startShuffle();
   }
@@ -844,21 +856,21 @@ export function onFelt() {
   return {
     dealer: felt.dealer.map(name), hands: felt.hands.map(h => h.map(name)),
     dealerTotal: table?.dealerTotal.text ?? '', totals: table?.totals.map(b => b.text).filter(Boolean) ?? [],
-    active: turn() ? round!.active : -1, discards: felt.discards,
+    active: turn() ? tableState.round!.active : -1, discards: felt.discards,
     chips: felt.bets.length, insurance: !!felt.insurance,
-    shuffle: prep?.phase ?? (shoe.due ? 'due' : ''), stack: (prep?.pack.userData.n ?? 0) + (prep?.over?.userData.n ?? 0), cutCard: !!table?.cutCard.visible,
+    shuffle: prep?.phase ?? (casinoState.shoe!.due ? 'due' : ''), stack: (prep?.pack.userData.n ?? 0) + (prep?.over?.userData.n ?? 0), cutCard: !!table?.cutCard.visible,
     presenting,
   };
 }
 
 /** For tests: the cards in the shoe, the next one out last. */
-export const inShoe = () => shoe.left;
+export const inShoe = () => casinoState.shoe!.left;
 /**
  * For tests: the cards to deal next, in order, on top of `under` shuffled ones (a full shoe's worth by default), as if
  * the shoe had been shuffled and cut.
  */
 export function stackShoe(cards: Card[], under = DECKS * 52) {
-  shoe = Shoe.of([...cards, ...new Shoe(luck).left.slice(0, under).reverse()], luck);
+  casinoState.shoe = Shoe.of([...cards, ...new Shoe(luck).left.slice(0, under).reverse()], luck);
   msg.textContent = greeting('Put a stake down and deal');
   refresh();
 }

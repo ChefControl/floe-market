@@ -13,7 +13,7 @@ async function wonBy(n: number) {
   const [cellar, plan, fight, gong, dohyo] = await Promise.all([
     import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/dohyo'),
   ]);
-  g.player.g.position.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
+  g.player.teleport(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
   const F = () => fight.F;
   expect(fight.ringGong()).toBe(true);
   g.runUntil(() => { while (F().rush!.turned + F().stall.length < n && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
@@ -29,7 +29,7 @@ async function wonBy(n: number) {
 async function lostBy(n: number) {
   const g = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
   const [cellar, plan, fight] = await Promise.all([import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight')]);
-  g.player.g.position.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
+  g.player.teleport(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
   const F = () => fight.F;
   expect(fight.ringGong()).toBe(true);
   g.runUntil(() => { while (F().rush!.turned + F().stall.length < n && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);

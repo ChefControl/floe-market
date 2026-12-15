@@ -17,7 +17,7 @@ import { save } from './save';
 import { coin } from './sfx';
 import { state } from './uiKit';
 import { V } from './util';
-import { wallet } from './wallet';
+import { debit, wallet } from './wallet';
 
 const $ = (id: string) => document.getElementById(id)!;
 const panel = $('eddie'), msg = $('eddieMsg'), odds = $('eddieOdds'), shake = $('eddieFix') as HTMLButtonElement;
@@ -76,7 +76,7 @@ export function payEddie(c = cut, rng: () => number = Math.random) {
   const b = nextBoss();
   if (!b || F.rush || fixOn() || !afford(c)) return false;
   if (!setFix(c, rng() < FIX.caught[c - 1])) return false;
-  wallet.money -= fixFee(b, c) * CHIP;
+  debit(fixFee(b, c) * CHIP);
   coin();
   say('Done. We never talked.');
   refresh();

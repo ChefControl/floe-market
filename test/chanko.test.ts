@@ -15,7 +15,7 @@ async function atPot() {
   const [plan, cellar, fight, show, render] = await Promise.all([
     import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/render'),
   ]);
-  g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
+  g.player.teleport(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
   // (eight of each on the ledge: the show's batch takes four; and the player's own turn at the pot put off, or a game
   // left running would cook from it too)
   fight.F.pantry = { rice: 8, fish: 8, mush: 8 }; fight.F.cookT = 1e9;

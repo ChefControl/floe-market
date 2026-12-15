@@ -36,7 +36,7 @@ describe('the bins', () => {
     const farm = BINS.find(b => b.stage === 2)!;
     g.run(0.1);
     expect(farm.g.visible).toBe(true);
-    g.player.g.position.set(farm.at.x, farm.at.y, farm.at.z + 0.95);
+    g.player.teleport(farm.at.x, farm.at.y, farm.at.z + 0.95);
     g.run(0.1);
     g.press('e'); g.run(0.1); g.press('e', 'keyup');
     expect(g.player.back.n).toBe(0);
@@ -49,7 +49,7 @@ describe('the bins', () => {
     expect(bins.binAt(below.at)).toBe(null);
     ring.layout.level.down = true;
     expect(bins.binAt(below.at)).toBe(below);
-    ring.player.g.position.set(below.at.x + 0.95, below.at.y, below.at.z);
+    ring.player.teleport(below.at.x + 0.95, below.at.y, below.at.z);
     ring.run(0.1);
     expect(ring.player.back.n).toBe(3);
     ring.press('e'); ring.run(0.1); ring.press('e', 'keyup');

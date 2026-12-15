@@ -122,7 +122,7 @@ describe('garden tables', () => {
     const { g } = await setup('tables');
     g.placePlayer(4.5, 19.9);
     g.run(0.05);
-    const p = g.player.g.position;
+    const p = g.player.position!;
     expect(Math.abs(p.x - 4.5) > 0.44 || Math.abs(p.z - 19.9) > 0.87).toBe(true);
     const { PASS } = g.restaurant;
     g.placePlayer(PASS.x, PASS.z + PASS.d / 2 + 0.1);

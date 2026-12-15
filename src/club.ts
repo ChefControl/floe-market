@@ -1,3 +1,5 @@
+import {gameWorld} from './ecs/session';
+import {Activity} from './ecs/activity';
 // The Undertow's club (stage 3), round the Family's booths: its barman and regulars (regulars.ts) talking, and the two
 // things to do with them. Walk up to the trench coat, Velvet or Inky (Harry's bookkeeper, in his office) and they have a
 // word for you, a new one each time; Doc Murk and Gus keep to themselves till you speak to them (E, or Talk). Velvet
@@ -13,13 +15,13 @@ import { BAR_STOOLS, BARMAN, DEN_BAR, DRINK_PAD } from './cellarPlan';
 import { BOSSES, CHIP, F } from './fight';
 import { buyHeld } from './input';
 import { found, inUndertow, level } from './layout';
-import { player } from './player';
+import { playerPosition } from './player';
 import { BUBBLE_Y, glass, type Regular, regularParts, regulars, updRegulars, velvetAt, where } from './regulars';
 import { coin } from './sfx';
 import { bubble, onlyVendor } from './speech';
 import { panel as kitPanel, state } from './uiKit';
 import { d2xz, V } from './util';
-import { wallet } from './wallet';
+import { debit, wallet } from './wallet';
 
 for (const o of regularParts) parts.den.add(o);
 
@@ -55,9 +57,9 @@ export const GUS_DRINK = 5, TIPSY = 12;
  *  panel closes (barely at all: it closes the moment you move off). */
 const NEAR = 1.9, WATCH = 4.5, SING_EVERY = 7, GUS_OFF = 0.05;
 /** How near Doc or Gus you have to be to speak to them (closer than the others come up to you: they keep to themselves). */
-const QUIET_NEAR = 1.1;
+import { BAR_REACH, QUIET_NEAR } from './ecs/reach';
 /** The bar's marking, small (its size against a game's pad), and how near it you have to be to order. */
-const BAR_MARK = 0.42, BAR_REACH = 0.6;
+const BAR_MARK = 0.42;
 
 // ---------- who's talking ----------
 const ALL: Regular[] = ['al', 'gus', 'coat', 'doc', 'velvet', 'inky'];
@@ -77,7 +79,7 @@ const $ = (id: string) => document.getElementById(id)!;
 const barPanel = $('denBar'), barMsg = $('denBarMsg'), gusPanel = $('denGus'), gusMsg = $('denGusMsg'), gusBtn = $('buyGus') as HTMLButtonElement;
 const drinkBtns = [...barPanel.querySelectorAll<HTMLButtonElement>('[data-drink]')];
 /** A drink on its way: which, and how long since Al poured it. */
-let pour: { kind: Drink; t: number } | null = null;
+const activity=gameWorld().get(Activity)!;
 const POUR = { slide: 0.6, drink: 1.6 };
 const afford = (cost: number) => wallet.money >= cost * CHIP;
 
@@ -85,7 +87,7 @@ function refreshBar() {
   for (const b of drinkBtns) {
     const d = DRINKS[b.dataset.drink as Drink];
     b.textContent = `${d.name} · 🐡 ${d.cost}`;
-    state(b, pour ? 'busy' : afford(d.cost) ? 'ok' : 'broke');
+    state(b, activity.pour ? 'busy' : afford(d.cost) ? 'ok' : 'broke');
   }
   gusBtn.textContent = `Buy Gus a drink · 🐡 ${GUS_DRINK}`;
   state(gusBtn, afford(GUS_DRINK) ? 'ok' : 'broke');
@@ -94,10 +96,10 @@ function refreshBar() {
 /** Orders `kind` at the bar: paid at once, and Al slides it over. */
 export function buyDrink(kind: Drink) {
   const d = DRINKS[kind];
-  if (pour || !afford(d.cost)) return false;
-  wallet.money -= d.cost * CHIP;
+  if (activity.pour || !afford(d.cost)) return false;
+  debit(d.cost * CHIP);
   coin();
-  pour = { kind, t: 0 };
+  activity.pour = { kind, t: 0 };
   glass.visible = true;
   say('al', d.says);
   barMsg.textContent = d.says;
@@ -107,8 +109,8 @@ export function buyDrink(kind: Drink) {
 drinkBtns.forEach(b => b.addEventListener('click', () => buyDrink(b.dataset.drink as Drink)));
 /** The drink's drunk: its glass goes, and it does what it does. */
 function drunk() {
-  const kind = pour!.kind;
-  pour = null;
+  const kind = activity.pour!.kind;
+  activity.pour = null;
   glass.visible = false;
   if (kind === 'house') { tipsy.t = TIPSY; barMsg.textContent = 'Whoa. The floor\'s moving. Or is it you?'; }
   else { tipsy.t = 0; barMsg.textContent = 'Clear as the deep.'; }
@@ -120,7 +122,7 @@ export const rumour = () => (F.beaten < BOSSES.length ? `${BOSSES[F.beaten].face
 /** Buys Gus a drink: paid at once, and he tells you what he's heard. */
 export function buyGus() {
   if (!afford(GUS_DRINK)) return false;
-  wallet.money -= GUS_DRINK * CHIP;
+  debit(GUS_DRINK * CHIP);
   coin();
   const r = rumour();
   say('gus', r);
@@ -133,9 +135,9 @@ gusBtn.addEventListener('click', () => buyGus());
 const here = () => level.down && found.den;
 const barPad = gamePad(DRINK_PAD, '🍸', barPanel, {
   opened() { barMsg.textContent = 'Angler Al wipes the counter. "What\'ll it be?"'; refreshBar(); say('al', nextLine('al')); },
-  closed() { if (pour) drunk(); },
+  closed() { if (activity.pour) drunk(); },
   greet() {},
-  live: () => !!pour,
+  live: () => !!activity.pour,
   say: text => say('al', text),
   away: 'Hey, your drink!',
 }, { at: V(BARMAN.x, CY + 1.55, DEN_BAR.front - 0.35), from: V(0, 0.5, 1).normalize(), wide: 2.4, tall: 1.9 }, here, BAR_REACH);
@@ -150,7 +152,7 @@ function openGus(open: boolean) {
   if (open === gusOpen) return;
   gusOpen = open;
   gusPanel.hidden = !open;
-  if (open) { gusFrom.copy(player.g.position); gusMsg.textContent = 'Gus stares into his mug.'; refreshBar(); takeSeat(gusView, gusPanel); }
+  if (open) { gusFrom.copy(playerPosition); gusMsg.textContent = 'Gus stares into his mug.'; refreshBar(); takeSeat(gusView, gusPanel); }
   else leaveSeat(gusPanel);
 }
 // (the bar's marking is the club's own: club.ts's)
@@ -172,12 +174,12 @@ export function updClub(dt: number) {
   // (at Al's pad, or talking to Gus, theirs is the only bubble up: speech.ts)
   onlyVendor('club', atBar ? talk.al.b : gusOpen ? talk.gus.b : null);
   if (!found.den) return;
-  const p = player.g.position, inRoom = level.down && inDen(p);
-  if (pour) {
-    pour.t += dt;
-    const k = Math.min(1, pour.t / POUR.slide), e = 1 - (1 - k) ** 3;
+  const p = playerPosition, inRoom = level.down && inDen(p);
+  if (activity.pour) {
+    activity.pour.t += dt;
+    const k = Math.min(1, activity.pour.t / POUR.slide), e = 1 - (1 - k) ** 3;
     glass.position.set(BARMAN.x + (DRINK_PAD.x - BARMAN.x) * e, CY + DEN_BAR.h + 0.06, DEN_BAR.front - 0.2 + 0.08 * e);
-    if (pour.t >= POUR.drink) drunk();
+    if (activity.pour.t >= POUR.drink) drunk();
   }
   // the trench coat, Velvet and Inky, as you come up to them; Doc and Gus only when spoken to (E, or Talk)
   for (const k of ['coat', 'velvet', 'inky'] as const) {

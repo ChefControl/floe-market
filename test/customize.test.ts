@@ -140,7 +140,7 @@ describe('your look', () => {
     for (let i = 0; i < 120; i++) closeUp(1 / 60);
     // a wall between the player and the camera, from the floor to well over their head
     const wall = new Mesh(new BoxGeometry(6, 2.6, 0.2), new MeshBasicMaterial());
-    const p = g.player.g.position;
+    const p = g.player.position!;
     wall.position.set(p.x + 0.6, p.y + 1.3, p.z + 1.6);
     g.render.scene.add(wall); wall.updateMatrixWorld();
     openLook(true);

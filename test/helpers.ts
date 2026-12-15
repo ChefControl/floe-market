@@ -86,7 +86,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
   }
   // One at a time, in this order: some modules draw from the luck (Math.random) as they load, so loading them side by
   // side would let timing decide who draws first, and give a different scene and luck from one run to the next.
-  const game = await import('../src/game');
+  const game = await import('../src/browserGame');
   const saveMod = await import('../src/save');
   const playerMod = await import('../src/player');
   const stations = await import('../src/stations');
@@ -117,7 +117,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
   if (!opts.main) saveMod.load();
 
   const { player } = playerMod;
-  const { wallet } = walletMod;
+
 
   /** Advances the simulation by `seconds` at 60 fps. */
   const run = (seconds: number, dt = 1 / 60) => {
@@ -131,7 +131,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     }
     throw new Error(`condition not met within ${maxSeconds}s`);
   };
-  const placePlayer = (x: number, z: number) => player.g.position.set(x, util.FY, z);
+  const placePlayer = (x: number, z: number) => playerMod.placePlayer(x, z);
   /** Presses Play on the card a game's pad shows first (casinoKit.ts gamePad), if one's asking, and runs a moment. */
   const play = () => {
     document.querySelector<HTMLButtonElement>('[id$="Ask"]:not([hidden]) .k-main')?.click();
@@ -151,7 +151,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
   return {
     game, saveMod, stations, counters, fishing, runner, unlocks, ui, input, render, items, util,
     rating, rice, restaurant, world, layout, stage, hall, farm, korki, casino, shop, economy, looks, shed,
-    player, wallet, frame: () => frame,
+    player, get wallet() { return walletMod.wallet; }, frame: () => frame,
     run, runUntil, placePlayer, play, cashAt, press, rate,
   };
 }

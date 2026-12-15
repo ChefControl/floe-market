@@ -1,3 +1,5 @@
+import {gameWorld} from './ecs/session';
+import {Casino} from './ecs/casino';
 // The corner of tears: a restroom stall in the salon's corner by the door, for a player who's lost money at the games
 // to go and have a good cry in. Its partitions come up to a little over head height, so the camera sees in over them;
 // inside, on a tiled floor, there's a toilet facing the door, a little potted palm beside it (casinoSalon.ts), a sink
@@ -16,7 +18,7 @@ import { drawIcon } from './icons';
 import { inputVec } from './input';
 import { dice, quietly } from './kit';
 import { inSalon, pushOutOfBox, SALON, SHIP, UPPER } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { bake, canvasTex, G, mesh, scene, type Part } from './render';
 import { lose } from './sfx';
 import { panel as kitPanel } from './uiKit';
@@ -133,7 +135,7 @@ interface Drop { at: Vector3; v: Vector3 }
 let room: ReturnType<typeof build> | null = null;
 /** The cry under way: seconds in, where the player was when it started, what they lost, the lines said, the next
  *  tear, which eye and how many, and the tears in flight. `dry` counts the puddle drying after. */
-const cry = { on: false, t: 0, from: V(0, 0, 0), lost: 0, said: 0, tear: 0, eye: 0, n: 0, drops: [] as Drop[], dry: 0 };
+const cry = Object.assign(gameWorld().get(Casino)!.cry,{from: V(0, 0, 0), said: 0, tear: 0, eye: 0, n: 0, drops: [] as Drop[], dry: 0 });
 
 const panel = document.getElementById('tears')!, msg = document.getElementById('tearsMsg')!;
 const cryBtn = document.getElementById('cry') as HTMLButtonElement;
@@ -148,7 +150,7 @@ const world = (x: number, y: number, z: number) => V(SHIP.x + x, y, SHIP.z + z);
 
 /** Whether the player's on the pad in front of the door. */
 export function byTheStall() {
-  const p = player.g.position;
+  const p = playerPosition;
   return !!room && inSalon(p) && d2xz(p, { x: SHIP.x + PAD.x, z: SHIP.z + PAD.z }) < REACH * REACH;
 }
 
@@ -157,7 +159,7 @@ function startCry() {
   if (!room || cry.on || panel.hidden || losses.down <= 0) return;
   Object.assign(cry, { on: true, t: 0, lost: losses.down, said: 0, tear: 0, dry: 0 });
   Object.assign(pose, { lift: 0, tuck: 0, lean: 0, drop: 0, rock: 0 });
-  cry.from.copy(player.g.position);
+  cry.from.copy(playerPosition);
   losses.down = 0;
   player.held = true;
   lose();
@@ -198,7 +200,7 @@ function walk(path: XZ[], k: number, dt: number) {
   let d = k * legs.reduce((a, b) => a + b, 0), i = 0;
   while (i < legs.length - 1 && d > legs[i]) d -= legs[i++];
   const a = path[i], b = path[i + 1], f = Math.min(1, d / (legs[i] || 1));
-  player.g.position.set(SHIP.x + lerp(a.x, b.x, f), UPPER, SHIP.z + lerp(a.z, b.z, f));
+  player.teleport(SHIP.x + lerp(a.x, b.x, f), UPPER, SHIP.z + lerp(a.z, b.z, f));
   if (legs[i] > 0.01) turn(Math.atan2(b.x - a.x, b.z - a.z), dt, 14);
 }
 
@@ -285,7 +287,7 @@ function sob(s: number, dt: number) {
 /** Sitting `k` of the way down onto the lid (0 standing): lowers them, and their legs come up. */
 function sit(k: number) {
   const p = player.g;
-  p.position.y = UPPER + SIT.y * easeInOut(k);
+  player.teleport(player.position!.x, UPPER + SIT.y * easeInOut(k), player.position!.z);
   for (const l of p.legs) l.rotation.x = -1.45 * easeInOut(k);
 }
 
@@ -305,7 +307,7 @@ function updCry(dt: number) {
   } else if (t < T.sobbed) {
     // turned round to face the door, sitting down on the lid, and sobbing once it's shut
     const k = within(t, T.inside, T.sat);
-    p.position.set(SHIP.x + lerp(front.x, seat.x, easeOut(k)), UPPER, SHIP.z + seat.z);
+    player.teleport(SHIP.x + lerp(front.x, seat.x, easeOut(k)), UPPER, SHIP.z + seat.z);
     turn(-Math.PI / 2, dt, 12);
     sit(k);
     if (t > T.shut) sob(t - T.shut, dt);
@@ -313,13 +315,13 @@ function updCry(dt: number) {
   } else if (t < T.up) {
     // up off the lid, the door opening
     const k = within(t, T.sobbed, T.up);
-    p.position.set(SHIP.x + lerp(seat.x, front.x, easeOut(k)), UPPER, SHIP.z + seat.z);
+    player.teleport(SHIP.x + lerp(seat.x, front.x, easeOut(k)), UPPER, SHIP.z + seat.z);
     sit(1 - k);
     hold(REST, 0, 0, dt * 1.3);
   } else if (t < T.out) {
     walk([front, doorway, { x: STALL.x0 - 0.3, z: DOOR_Z }, out], easeInOut(within(t, T.up, T.out)), dt);
     player.moving = true;
-  } else p.position.set(SHIP.x + out.x, UPPER, SHIP.z + out.z);
+  } else player.teleport(SHIP.x + out.x, UPPER, SHIP.z + out.z);
   p.rotation.y = player.h;
   // the door: open to let them in, shut while they cry, open to let them out, shut behind them
   const open = t < T.shut ? within(t, 0, T.open) * (1 - within(t, T.sat - 0.2, T.shut))

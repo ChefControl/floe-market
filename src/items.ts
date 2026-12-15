@@ -1,3 +1,4 @@
+import { describe } from './goods';
 import {
   BoxGeometry, type BufferGeometry, CylinderGeometry, type Material, MathUtils, type Mesh, MeshLambertMaterial, Object3D,
 } from 'three';
@@ -167,7 +168,7 @@ export const kindOf = (m: Object3D): Kind | undefined => m.userData.kind;
 export function newFillet() {
   const m = looks(mesh(fillet.geo, fillet.mat), fillet, { geo: ROUND.fillet, mat: fillet.mat });
   m.userData.kind = 'fish';
-  return pooled(m);
+  return describe(pooled(m), 'fish');
 }
 
 const sack = oneSkin(new BoxGeometry(0.3, 0.08, 0.24), [2], '#E6DBC0', 64, 64, c => {
@@ -182,7 +183,7 @@ const roundSack = quietly(() => sack.fit(rbox(0.3, 0.08, 0.24, 0.032)));
 export function newRice() {
   const m = looks(mesh(sack.geo, sack.mat, 0, 0, 0, true), sack, { geo: roundSack, mat: sack.mat });
   m.userData.kind = 'rice';
-  return pooled(m);
+  return describe(pooled(m), 'rice');
 }
 
 const boxGeo = new BoxGeometry(0.34, 0.08, 0.26), lidGeo = new BoxGeometry(0.35, 0.025, 0.27);
@@ -200,7 +201,7 @@ export function newBox(value: number, premium: boolean) {
   m.add(looks(lid, { geo: lidGeo, mat: lid.material as Material }, premium ? BOX.gold : BOX.lid));
   m.userData.kind = 'box';
   m.userData.value = value;
-  return pooled(m);
+  return describe(pooled(m), 'box', value);
 }
 
 const bowlGeo = new CylinderGeometry(0.17, 0.11, 0.1, 14), stewGeo = new CylinderGeometry(0.155, 0.155, 0.01, 14);
@@ -215,7 +216,7 @@ export function newBowl(mush = false) {
   if (mush) m.add(mesh(capGeo, 0x7A5236, 0.04, 0.075, 0.06));
   m.userData.kind = 'bowl';
   m.userData.mush = mush;
-  return pooled(m);
+  return describe(pooled(m), 'bowl', undefined, mush);
 }
 
 // The cellar's ingredients once a line has done its work: a ball of washed, dried rice; a salted fish, gone brown; a
@@ -231,32 +232,32 @@ export function newReadyRice() {
   MathUtils.generateUUID();
   m.add(mesh(noriGeo, 0x2E3A2E, 0, 0, 0.11));
   m.userData.kind = 'rrice';
-  return pooled(m);
+  return describe(pooled(m), 'rrice');
 }
 /** Fish out of the salt barrels: the market's fillet, cured brown. */
 export function newCuredFish() {
   const m = looks(mesh(cured.geo, cured.mat, 0, 0, 0, true), cured, { geo: ROUND.cured, mat: cured.mat });
   m.userData.kind = 'cfish';
-  return pooled(m);
+  return describe(pooled(m), 'cfish');
 }
 /** A mushroom, picked. */
 export function newMushroom() {
   const m = mesh(stemGeo, 0xEDE2CC, 0, 0, 0, true);
   m.add(mesh(bigCapGeo, 0x8C6542, 0, 0.06, 0));
   m.userData.kind = 'mush';
-  return pooled(m);
+  return describe(pooled(m), 'mush');
 }
 
 export function newBill(v: number) {
   const m = looks(mesh(bill.geo, bill.mat), bill, { geo: ROUND.bill, mat: bill.mat });
   m.userData.value = v;
   m.rotation.y = rand(-.15, .15);
-  return pooled(m);
+  return describe(pooled(m), 'bill', v);
 }
 
 /** Cash value carried by a bill mesh. */
 export const billValue = (b: Object3D): number => b.userData.value;
-export const addBillValue = (b: Object3D, v: number) => { b.userData.value += v; };
+
 
 const plateGeo = new CylinderGeometry(0.2, 0.16, 0.035, 16);
 const riceGeo = new BoxGeometry(0.09, 0.055, 0.15), fishGeo = new BoxGeometry(0.1, 0.025, 0.17);
@@ -280,5 +281,6 @@ export function newPlate(value: number, premium: boolean) {
   const n = mesh(premium ? NIGIRI.premium : NIGIRI.plain, painted);
   p.add(looks(n, { geo: n.geometry, mat: painted }, premium ? PLATE.premiumNigiri : PLATE.nigiri));
   p.userData.value = value;
-  return pooled(p);
+  p.userData.plate = true;
+  return describe(pooled(p), 'plate', value);
 }

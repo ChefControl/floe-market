@@ -5,7 +5,7 @@
 // close-up once the player's done, on all of them if they're close together, or else on the last.
 import { Box3, type Object3D, type Vector3 } from 'three';
 import { level } from './layout';
-import { player } from './player';
+import { playerPosition } from './player';
 import { view } from './stage';
 import { V } from './util';
 
@@ -90,7 +90,7 @@ function start(d: Due) {
   mid.set(0, 0, 0);
   for (const { o, up } of lits) mid.add(o.getWorldPosition(tmp)).add(up);
   mid.divideScalar(lits.length);
-  if (mid.distanceTo(player.g.position) > STRAY) { d.cue?.run(); return; }
+  if (mid.distanceTo(playerPosition) > STRAY) { d.cue?.run(); return; }
   // a second upgrade while one's still showing: the camera stays in close and goes straight on over to the new one
   shot?.cue?.run();
   const { hold, leave } = d;

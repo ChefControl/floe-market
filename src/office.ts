@@ -4,7 +4,7 @@ import { boss, cellar, CY, OFFICE, swimTank } from './cellar';
 import { decal, drawPad } from './decals';
 import { F, nextBoss } from './fight';
 import { level } from './layout';
-import { player } from './player';
+import { playerPosition } from './player';
 import { bubble } from './speech';
 import { d2xz } from './util';
 
@@ -53,7 +53,7 @@ export const fuguSays = () => shown;
 
 export function updOffice(dt: number) {
   swimTank(dt);
-  const here = level.down && d2xz(player.g.position, DESK_PAD) < DESK_PAD.r * DESK_PAD.r;
+  const here = level.down && d2xz(playerPosition, DESK_PAD) < DESK_PAD.r * DESK_PAD.r;
   // (Mr. Fugu with his matchbook for the doorman has more to say than a line: southDoor.ts)
   if (here && !near && !(F.beaten >= 2 && !F.den.book)) {
     const all = fuguLines();

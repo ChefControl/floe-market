@@ -31,9 +31,9 @@ interface Need {
 
 /** The cooks' asks, in the order the cooks stand: the fish cook, then the rice cook (restaurant.ts). */
 export const asks: Need[] = [
-  { sprite: needSprite('fish', '?'), t: 0, short: () => !fishTray.items.length },
+  { sprite: needSprite('fish', '?'), t: 0, short: () => !fishTray.landed },
   // a bag of rice makes two plates, so an open bag still has one in it
-  { sprite: needSprite('rice', '?'), t: 0, short: () => !sushi.portions && !ricePot.items.length },
+  { sprite: needSprite('rice', '?'), t: 0, short: () => !sushi.portions && !ricePot.landed },
 ];
 
 /** Shows a bubble once its need has lasted NEED_AFTER, growing it in; hides it as soon as it's met. */

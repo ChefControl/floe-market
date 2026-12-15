@@ -6,67 +6,18 @@
 import { isHigh, onQuality } from './graphics';
 import { openSettings } from './settings';
 import { level } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { Mesh, type Object3D, Raycaster, type Vector3 } from 'three';
 import { CAM_YAW, camera, OFF, scene } from './render';
 import { V } from './util';
-import { FRAMES, GREY, HAIR, LEGS, rng, SHOES, SKINS, SKIRTS, type Cheeks, type Cut, type Eyes, type Face, type Mouth } from './wardrobe';
-
-export interface Choice {
-  woman: boolean;
-  skin: number;
-  hair: number;
-  cut: Cut;
-  eyes: Eyes;
-  mouth: Mouth;
-  cheeks: Cheeks;
-  face: Face;
-  /** Frame colour, or null for none. */
-  glasses: number | null;
-  /** The parka in winter, a jacket in spring and autumn, a T-shirt in summer. */
-  top: number;
-  legs: number;
-  /** Worn in spring and summer, or null for trousers all year. */
-  skirt: number | null;
-  /** Shoes, and snow boots in winter. */
-  shoes: number;
-}
-type Key = keyof Choice;
-
-/** Everything there is to pick from, in the order it's shown: up to 8 colours, a row of them. Anyone can wear anything. */
-export const OPTIONS: { [K in Key]: readonly Choice[K][] } = {
-  woman: [false, true],
-  skin: SKINS,
-  hair: [...HAIR, GREY],
-  cut: ['short', 'quiff', 'curly', 'bald', 'long', 'ponytail', 'bun', 'bob'],
-  eyes: ['dot', 'round', 'sparkle', 'happy', 'sleepy', 'lashes', 'angry', 'wink'],
-  mouth: ['none', 'smile', 'grin', 'tongue', 'o', 'flat', 'smirk', 'frown'],
-  face: ['bare', 'mustache', 'beard', 'goatee', 'earrings'],
-  glasses: [null, ...FRAMES],
-  top: [0xFF6B4A, 0xF2B33D, 0x3FA37C, 0x2EC4B6, 0x5B8DEF, 0x7A6FF0, 0xE85D75, 0x2C3A47],
-  legs: LEGS,
-  skirt: [null, ...SKIRTS],
-  shoes: SHOES,
-  cheeks: ['plain', 'rosy', 'freckles'],
-};
-
-/** The plain look the player always had: what everything not picked yet falls back to. */
-const BASE = { ...player.g.style };
-export const DEFAULT: Choice = {
-  woman: false, skin: BASE.skin, hair: BASE.hair, cut: BASE.cut, eyes: BASE.eyes, mouth: BASE.mouth, cheeks: BASE.cheeks, face: BASE.face,
-  glasses: BASE.glasses, top: player.g.color, legs: BASE.legs, skirt: BASE.skirt, shoes: BASE.shoes,
-};
-/** What the player is wearing. */
-export const choice: Choice = { ...DEFAULT };
-
-/** A saved look, with anything unknown (a colour from an older game, a typo) back to the default. Null if it isn't one. */
-export function readLook(raw: unknown): Choice | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const r = raw as Record<string, unknown>, c = { ...DEFAULT } as Record<Key, unknown>;
-  for (const k of Object.keys(OPTIONS) as Key[]) if ((OPTIONS[k] as readonly unknown[]).includes(r[k])) c[k] = r[k];
-  return c as unknown as Choice;
-}
-
+import {FRAMES, HAIR, rng, SKIRTS, type Cut, type Eyes, type Face, type Mouth} from './wardrobe';
+import {OPTIONS,readLook,type Choice} from './ecs/look';
+import {personal} from './ecs/personal';
+import {gameWorld} from './ecs/session';
+export {OPTIONS,DEFAULT,readLook,type Choice} from './ecs/look';
+type Key=keyof Choice;
+const BASE={...player.g.style};
+export const choice=personal(gameWorld()).look;
 /** The device's copy, which outlives a Restart. */
 const KEY = 'floe-market-look';
 
@@ -238,7 +189,7 @@ function inTheWay(o: Object3D | null) {
 }
 /** The lowest of a few angles, from face on up to the game's own, with nothing between the camera and their face. */
 function clearView(into: Vector3) {
-  face.copy(player.g.position); face.y += 1.05;
+  face.copy(playerPosition); face.y += 1.05;
   for (const t of [0, 0.3, 0.6, 0.85]) {
     tryAt.lerpVectors(CLOSE_LOW, CLOSE_HIGH, t);
     // starting a little way out, past what they're carrying

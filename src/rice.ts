@@ -1,7 +1,16 @@
+import {farmerTurn, harvest as harvestCrop,PlotKey} from './ecs/farm';
+import {itemHandle} from './holder';
+import {locate} from './ecs/market';
+import { bindWalker } from './actorView';
+import { gameWorld } from './ecs/session';
+import { project } from './ecs/project';
+import { Farm, Crop, ClaimedBy, Farmer as FarmerState, PorterTrip, growCrop, porterTurn } from './ecs/farm';
+import { TransferTimer, spawnActor, actorShirt, backpack } from './ecs/crew';
+import type { Entity } from './vendor/koota/index';
 // Rice for the sushi (stage 2). The restaurant opens with a small patch of it on the bottom terrace, west of the
 // restaurant, which the player harvests by wading through and carries to the kitchen line. Later the whole terrace
 // is planted, then the ones above it, a farmer harvests them, and a rice porter carries it in through the farm door.
-import { BoxGeometry, Group, Mesh, type Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh } from 'three';
 import { animPerson, moveEnt, Person, type Walker } from './characters';
 import { carrySlot, Holder } from './holder';
 import { newRice } from './items';
@@ -46,6 +55,8 @@ const STACK = { x: PX, z: -0.6, y: 0.06 };
 export const STACK_AT = { x: STACK.x, z: STACK.z };
 
 interface Cell {
+  y: number;
+  entity: Entity;
   x: number;
   z: number;
   /** 0 = just planted, 1 = ripe. */
@@ -60,7 +71,8 @@ interface Cell {
 }
 
 /** Planted terraces (by index) and their rice. */
-export const field = { built: false, planted: [] as number[], cells: [] as Cell[] };
+const farm = gameWorld().get(Farm)!;
+export const field = project({ cells: [] as Cell[] }, farm);
 /** Harvested bags waiting on the path for the rice porter. */
 export const fieldStack = new Holder(i => {
   const j = i % 4;
@@ -109,9 +121,12 @@ function plant({ x, z, y }: { x: number; z: number; y: number }, grow: number, f
   const stalks = mesh(stalksGeo, green, 0, 0, 0, true), heads = mesh(headsGeo, grain);
   g.add(stalks, heads);
   scene.add(g);
-  const c: Cell = { x, z, grow: 0, g, stalks, heads, taken: false, fixed };
+  const entity = gameWorld().spawn(Crop);
+  const crop = Object.assign(entity.get(Crop)!, { x, y, z, fixed });
+  const c: Cell = project({ entity, g, stalks, heads, get taken() { return entity.targetFor(ClaimedBy) !== undefined; } }, crop);
   shape(c);
   setGrowth(c, grow);
+  c.entity.add(PlotKey({id:'plot.'+c.x+'.'+c.z}));
   field.cells.push(c);
   return g;
 }
@@ -143,31 +158,36 @@ export function plantTerrace(i: number) {
 const reachable = (p: XZ, c: Cell) => ripe(c) && !c.taken && d2xz(p, c) <= 0.9 * 0.9;
 export const ripeNear = (p: XZ) => field.cells.some(c => reachable(p, c));
 
-let harvestT = 0;
+
 /** The player harvests ripe rice within reach into their arms (if they may `take` any now: bin.ts mayPick). */
 export function harvestNear(p: XZ, arms: Holder, dt: number, take = true) {
-  harvestT -= dt;
+  farm.harvestT -= dt;
   for (const c of field.cells) {
-    if (!take || harvestT > 0 || !arms.hasRoom()) break;
+    if (!take || farm.harvestT > 0 || !arms.hasRoom()) break;
     if (!reachable(p, c)) continue;
     harvest(c, arms);
-    harvestT = 0.12;
+    farm.harvestT = 0.12;
   }
-  if (harvestT < 0) harvestT = 0;
+  if (farm.harvestT < 0) farm.harvestT = 0;
 }
 
-function harvest(c: Cell, to: Holder) {
+function harvest(c: Cell, to: Holder, by?: Entity) {
+  const item=harvestCrop(gameWorld(),c.entity,to.entity,by);
+  if(item!==undefined) showHarvest(c,to,item);
+}
+function showHarvest(c:Cell,to:Holder,item:Entity) {
   setGrowth(c, 0);
   swish(c);
-  const s = newRice(); s.position.set(c.x, c.g.position.y + 0.4, c.z);
-  to.receive(s, 0.3, 0.8);
+  const s = newRice(); s.position.set(c.x, c.y + 0.4, c.z);
+  itemHandle(s,item); to.drawArrival(item);
 }
 
 /** Stands a walker on the ground (or terrace) under them. */
-function ground(w: Walker) { w.g.position.y = groundY(w.g.position); }
+function ground(w: Walker) { w.position!.y = groundY(w.position!); }
 
 // ---------- farmer ----------
 interface Farmer extends Walker {
+  entity: Entity;
   g: Person;
   state: 'seek' | 'go' | 'cut';
   t: number;
@@ -178,13 +198,15 @@ export let farmer: Farmer | null = null;
 export const FARM_HOME = V(PX, 0, TERRACE_Z.z1 + 0.8);
 
 /** How far the farmer's sickle reaches from where they stand: the clump they came for and its neighbours. */
-const SWEEP = 1.5;
+
 
 export function hireFarmer() {
   const g = new Person(0x7A9E3B, 'farmer');
   g.position.copy(FARM_HOME); scene.add(g);
   pallet.visible = true; // the farmer stacks what they harvest on it
-  farmer = { g, h: 0, speed: 2.6, moving: false, state: 'seek', t: 0, cell: null };
+  const entity = gameWorld().spawn(FarmerState);
+  farmer = project({ entity, g, h: 0, speed: 2.6, moving: false, cell: null as Cell | null }, entity.get(FarmerState)!);
+  bindWalker(farmer, entity);
   ground(farmer);
   return g;
 }
@@ -193,28 +215,10 @@ export function hireFarmer() {
 const pace = (base: number) => base * Math.min(2, boost('crew'));
 
 function updFarmer(f: Farmer, dt: number) {
-  f.speed = pace(2.6);
-  if (f.state === 'seek') {
-    let best: Cell | null = null, bd = Infinity;
-    for (const c of field.cells) {
-      if (!ripe(c) || c.taken) continue;
-      const d = d2xz(f.g.position, c);
-      if (d < bd) { bd = d; best = c; }
-    }
-    if (best) { best.taken = true; f.cell = best; f.state = 'go'; }
-    else moveEnt(f, FARM_HOME, dt);
-  } else if (f.state === 'go') {
-    if (moveEnt(f, { x: f.cell!.x, z: f.cell!.z + 0.55 }, dt)) { f.state = 'cut'; f.t = 0.5 / boost('crew'); f.h = Math.PI; }
-  } else {
-    f.t -= dt;
-    if (f.t <= 0 && fieldStack.hasRoom()) {
-      f.cell!.taken = false;
-      harvest(f.cell!, fieldStack);
-      // one sweep of the sickle takes the ripe clumps round them too, so fertilized terraces don't outgrow the farmer
-      for (const c of field.cells) if (fieldStack.hasRoom() && ripe(c) && !c.taken && d2xz(f.g.position, c) <= SWEEP * SWEEP) harvest(c, fieldStack);
-      f.cell = null; f.state = 'seek';
-    }
-  }
+  farmerTurn(gameWorld(),f.entity,dt,boost('crew'),field.cells.map(c=>c.entity),fieldStack.entity,FARM_HOME,
+    (e,item)=>showHarvest(field.cells.find(c=>c.entity===e)!,fieldStack,item));
+  const target=f.entity.get(FarmerState)!.target;
+  f.cell=target===null?null:field.cells.find(c=>c.entity===target)!;
   ground(f);
   f.g.rotation.y = f.h;
   animPerson(f.g, f.moving, dt, false);
@@ -223,31 +227,34 @@ function updFarmer(f: Farmer, dt: number) {
 
 // ---------- rice porter ----------
 interface Porter extends Walker {
+  entity: Entity;
   g: Person;
   back: Holder;
   state: 'toStack' | 'load' | 'toPot' | 'unload';
   t: number;
   /** Time spent at the stack without picking anything up. */
   wait: number;
-  path: Vector3[];
+  path: XZ[];
 }
 export let porter: Porter | null = null;
 /** Where someone stands to load at the stack (the porter there, the runners lending a hand a step north of them). */
 export const stackStand = (i = 0) => V(STACK_STAND.x, 0, STACK_STAND.z - 0.6 * i);
-/** Bags the porter carries a trip. */
-const PORTER_LOAD = 18;
+
+
 const STACK_STAND = V(STACK.x, 0, STACK.z - 0.85);
 const DOOR_Z = (FARM_DOOR.z0 + FARM_DOOR.z1) / 2;
 /** From the stack, over the bridge and in through the farm door, then round the kitchen line to the rice. */
 export const TO_POT = [V(PX, 0, DOOR_Z), V(HALL_BOX.x0 + 0.6, 0, DOOR_Z), V(-6.8, 0, 1.45), V(RICE_DROP.x, 0, RICE_DROP.z - 0.1)];
 
 export function hireRicePorter() {
-  const g = new Person(0x4E7FBF);
-  g.position.copy(STACK_STAND); scene.add(g);
-  const p: Porter = {
-    g, h: 0, speed: 3.3, moving: false, state: 'load', t: 0, wait: 0, path: [],
-    back: new Holder(i => carrySlot(p, i), PORTER_LOAD),
-  };
+  const entity = spawnActor(gameWorld(), 'worker.rice-porter');
+  const g = new Person(actorShirt(entity));
+  locate(entity,STACK_STAND,3.3); scene.add(g);
+  const p: Porter = project(project({
+    entity, g, h: 0, speed: 3.3, moving: false,
+    back: new Holder(i => carrySlot(p, i), 0, backpack(entity)),
+  }, entity.get(PorterTrip)!), entity.get(TransferTimer)!);
+  bindWalker(p, entity);
   porter = p;
   ground(p);
   return g;
@@ -255,24 +262,24 @@ export function hireRicePorter() {
 
 function updPorter(p: Porter, dt: number) {
   p.speed = pace(3.3);
-  if (p.state === 'toStack' || p.state === 'toPot') {
-    if (moveEnt(p, p.path[0], dt)) p.path.shift();
-    if (!p.path.length) { p.state = p.state === 'toStack' ? 'load' : 'unload'; p.wait = 0; }
-  } else if (p.state === 'load') {
-    p.h = 0; p.t -= dt; p.wait += dt;
-    if (p.t <= 0 && p.back.hasRoom() && fieldStack.items.length) {
-      p.t = 0.08 / boost('crew'); p.back.receive(fieldStack.take()!, 0.25, 0.7); p.wait = 0;
-    }
-    if (!p.back.hasRoom() || (p.back.n > 0 && p.wait > 1.2 && !fieldStack.items.length)) {
-      p.state = 'toPot'; p.path = TO_POT.map(v => v.clone());
-    }
-  } else {
-    p.h = 0; p.t -= dt;
-    if (p.t <= 0 && p.back.items.length && ricePot.hasRoom()) {
-      p.t = 0.08 / boost('crew'); ricePot.receive(p.back.take()!, 0.25, 0.8);
-    }
-    if (p.back.n === 0) { p.state = 'toStack'; p.path = [...TO_POT].reverse().slice(1).concat([STACK_STAND]).map(v => v.clone()); }
-  }
+  porterTurn(p.entity, p.entity.get(TransferTimer)!, dt, boost('crew'), {
+    move: point => moveEnt(p, point, dt),
+    face: () => { p.h = 0; },
+    path: outbound => (outbound ? TO_POT : [...TO_POT].reverse().slice(1).concat(STACK_STAND)).map(({ x, z }) => ({ x, z })),
+    landed: () => fieldStack.landed,
+    full: () => !p.back.hasRoom(),
+    carried: () => p.back.n,
+    pick() {
+      if (!p.back.hasRoom() || !fieldStack.landed) return false;
+      fieldStack.transfer(p.back, 0.25, 0.7);
+      return true;
+    },
+    drop() {
+      if (!p.back.landed || !ricePot.hasRoom()) return false;
+      p.back.transfer(ricePot, 0.25, 0.8);
+      return true;
+    },
+  });
   ground(p);
   p.g.rotation.y = p.h;
   animPerson(p.g, p.moving, dt, p.back.n > 0);
@@ -283,7 +290,7 @@ export function updRice(dt: number) {
   // Each terrace grows a set amount: planting more of them is how the restaurant gets more rice, until they're all
   // planted and fertilizer is the way to more.
   const fed = boost('fertilizer');
-  for (const c of field.cells) if (!ripe(c)) setGrowth(c, c.grow + dt * (c.fixed ? 1 / PATCH_GROW : fed / GROW));
+  for (const c of field.cells) if (growCrop(c.entity, dt, 1 / PATCH_GROW, fed / GROW)) setGrowth(c, c.grow);
   if (farmer) updFarmer(farmer, dt);
   if (porter) updPorter(porter, dt);
 }

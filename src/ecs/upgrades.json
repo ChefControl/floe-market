@@ -1,0 +1,275 @@
+[
+  {
+    "id": "pack",
+    "cost": 30,
+    "stage": 1
+  },
+  {
+    "id": "turret",
+    "cost": 90,
+    "stage": 1
+  },
+  {
+    "id": "roulette",
+    "cost": 150,
+    "stage": 1
+  },
+  {
+    "id": "runner",
+    "cost": 300,
+    "stage": 1,
+    "stars": 3.5
+  },
+  {
+    "id": "boots",
+    "cost": 500,
+    "stage": 1
+  },
+  {
+    "id": "sled",
+    "cost": 900,
+    "stage": 1,
+    "stars": 3.8
+  },
+  {
+    "id": "runner2",
+    "cost": 1200,
+    "stage": 1,
+    "needs": "runner",
+    "stars": 3.9
+  },
+  {
+    "id": "net",
+    "cost": 1600,
+    "stage": 1,
+    "stars": 4
+  },
+  {
+    "id": "sushi",
+    "cost": 12000,
+    "stage": 1,
+    "gold": true
+  },
+  {
+    "id": "paddy",
+    "cost": 5000,
+    "stage": 2
+  },
+  {
+    "id": "farmer",
+    "cost": 8000,
+    "stage": 2,
+    "needs": "paddy"
+  },
+  {
+    "id": "seats",
+    "cost": 15000,
+    "stage": 2,
+    "stars": 3.6
+  },
+  {
+    "id": "chef",
+    "cost": 30000,
+    "stage": 2,
+    "stars": 3.6,
+    "shown": true
+  },
+  {
+    "id": "tables",
+    "cost": 80000,
+    "stage": 2,
+    "stars": 4.2
+  },
+  {
+    "id": "plot2",
+    "cost": 120000,
+    "stage": 2,
+    "needs": "paddy",
+    "stars": 4.1
+  },
+  {
+    "id": "runner3",
+    "cost": 180000,
+    "stage": 2,
+    "needs": "runner2"
+  },
+  {
+    "id": "chef3",
+    "cost": 250000,
+    "stage": 2,
+    "needs": "chef",
+    "stars": 4.3,
+    "shown": true
+  },
+  {
+    "id": "tables2",
+    "cost": 320000,
+    "stage": 2,
+    "needs": "tables",
+    "stars": 4.3
+  },
+  {
+    "id": "plot3",
+    "cost": 400000,
+    "stage": 2,
+    "needs": "plot2",
+    "stars": 4.4
+  },
+  {
+    "id": "kiosk",
+    "cost": 500000,
+    "stage": 2,
+    "stars": 4.4
+  },
+  {
+    "id": "porter",
+    "cost": 300000,
+    "stage": 2,
+    "needs": "kiosk",
+    "stars": 4.1
+  },
+  {
+    "id": "premium",
+    "cost": 600000,
+    "stage": 2,
+    "stars": 4.5
+  },
+  {
+    "id": "dohyo",
+    "cost": 1000000,
+    "stage": 2,
+    "gold": true
+  },
+  {
+    "id": "rack",
+    "cost": 10000,
+    "stage": 3,
+    "line": "rice"
+  },
+  {
+    "id": "washer",
+    "cost": 15000,
+    "stage": 3
+  },
+  {
+    "id": "steam",
+    "cost": 350000,
+    "stage": 3,
+    "needs": "washer"
+  },
+  {
+    "id": "barrel",
+    "cost": 12000,
+    "stage": 3,
+    "line": "fish"
+  },
+  {
+    "id": "salter",
+    "cost": 20000,
+    "stage": 3
+  },
+  {
+    "id": "smoke",
+    "cost": 400000,
+    "stage": 3,
+    "needs": "salter"
+  },
+  {
+    "id": "bed",
+    "cost": 15000,
+    "stage": 3,
+    "line": "mush"
+  },
+  {
+    "id": "picker",
+    "cost": 100000,
+    "stage": 3
+  },
+  {
+    "id": "shelves",
+    "cost": 4000000,
+    "stage": 3,
+    "needs": "picker"
+  },
+  {
+    "id": "attendant",
+    "cost": 190000,
+    "stage": 3
+  },
+  {
+    "id": "slide",
+    "cost": 150000,
+    "stage": 3,
+    "needs": "attendant"
+  },
+  {
+    "id": "cook",
+    "cost": 340000,
+    "stage": 3,
+    "needs": "attendant"
+  },
+  {
+    "id": "fastslide",
+    "cost": 1700000,
+    "stage": 3,
+    "needs": "slide"
+  },
+  {
+    "id": "mama",
+    "cost": 200000,
+    "stage": 3,
+    "needs": "slide"
+  },
+  {
+    "id": "hall",
+    "cost": 1000000,
+    "stage": 3,
+    "needs": "mama"
+  },
+  {
+    "id": "tier1",
+    "cost": 120000,
+    "stage": 3
+  },
+  {
+    "id": "tier2",
+    "cost": 900000,
+    "stage": 3,
+    "needs": "tier1"
+  },
+  {
+    "id": "tier3",
+    "cost": 2500000,
+    "stage": 3,
+    "needs": "tier2"
+  },
+  {
+    "id": "buyout",
+    "cost": 7000000,
+    "stage": 3,
+    "gold": true
+  },
+  {
+    "id": "korki",
+    "cost": 10,
+    "stage": 1,
+    "everywhere": true,
+    "always": true
+  },
+  {
+    "id": "slots",
+    "cost": 250,
+    "stage": 1,
+    "needs": "roulette",
+    "everywhere": true,
+    "always": true
+  },
+  {
+    "id": "blackjack",
+    "cost": 400,
+    "stage": 1,
+    "needs": "roulette",
+    "everywhere": true,
+    "always": true
+  }
+]

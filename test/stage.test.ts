@@ -120,7 +120,7 @@ describe('a stage 2 save', () => {
   it("leads out to her house through a door in the east wall, and rains over the dusk, then clears back to it", async () => {
     const g = await loadGame({ tiles: bought('sushi') });
     const { RAIN_PAD } = await import('../src/rain');
-    const p = g.player.g.position, bg = g.render.scene.background as Color, dusk = bg.clone();
+    const p = g.player.position!, bg = g.render.scene.background as Color, dusk = bg.clone();
     expect(dusk.equals(new Color(0xCFEAF5))).toBe(false);
     g.placePlayer(10.0, RAIN_PAD.z);
     g.run(0.05);

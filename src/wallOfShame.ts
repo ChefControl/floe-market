@@ -10,7 +10,7 @@ import { byTheStall } from './casinoRestroom';
 import { cloud, onCloud, postShame, publicName, topShame, type Shame } from './cloud';
 import { decal, drawPad } from './decals';
 import { inSalon, SALON, SHIP, UPPER } from './layout';
-import { player } from './player';
+import { playerPosition } from './player';
 import { canvasTex, FONT, G, mesh } from './render';
 import { panel as kitPanel } from './uiKit';
 import { d2xz, money } from './util';
@@ -187,7 +187,7 @@ join.addEventListener('click', () => { closeWall(); $('cloud').click(); });
 
 /** Whether the player's on the 💔 pad. */
 export function atTheWall() {
-  const p = player.g.position;
+  const p = playerPosition;
   return !!board && inSalon(p) && d2xz(p, { x: SHIP.x + SHAME_PAD.x, z: SHIP.z + SHAME_PAD.z }) < REACH * REACH;
 }
 
@@ -202,7 +202,7 @@ function refresh() {
 let fetchT = 0;
 export function updShame(dt: number) {
   if (!board) return;
-  const p = player.g.position;
+  const p = playerPosition;
   if (inSalon(p)) { if ((fetchT -= dt) <= 0) { fetchT = FETCH_EVERY; void fetchWall(); } }
   else fetchT = 0;
   const near = card.near(atTheWall() && !atTable() && !byTheStall());

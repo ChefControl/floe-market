@@ -162,7 +162,7 @@ describe("the cellar's tiles", () => {
     for (const id of ['washer', 'salter', 'attendant', 'cook']) buy(id);
     expect(F().crew.map(w => w.role).sort()).toEqual(['attendant', 'cook', 'picker', 'salter', 'washer']);
     g.placePlayer(0, 0);
-    g.player.g.position.y = (await import('../src/cellar')).CY;
+    g.player.position!.y = (await import('../src/cellar')).CY;
     const money = g.wallet.money;
     g.run(120, 1 / 30);
     expect(F().stall.length + F().fed.length).toBeGreaterThan(0);
@@ -457,7 +457,7 @@ describe("the workshop's crafting bench", () => {
     // walking straight in from the hearth room: through the doorway and onto the square, which opens the bench's menu
     const x = (d.x0 + d.x1) / 2;
     at({ x, z: d.z0 - 1 });
-    for (let i = 0; i < 60; i++) { g.player.g.position.z += 0.05; g.run(1 / 60); }
+    for (let i = 0; i < 60; i++) { g.player.position!.z += 0.05; g.run(1 / 60); }
     expect(g.player.g.position.z).toBeCloseTo(d.z0 + 2, 5);
     expect(g.player.g.position.x).toBeCloseTo(x, 5);
     expect($('shop').hidden).toBe(false);
@@ -573,7 +573,7 @@ describe("the workshop's crafting bench", () => {
     const sp = await import('../src/spotlight');
     const { view } = g.stage;
     g.run(0.5);
-    const near = g.player.g.position.clone();
+    const near = g.player.position!.clone();
     // laid out from the world's middle (its foot's 30 m over the cellar), and only just starting to pop in
     const group = new Group(), m = new Mesh(new BoxGeometry(0.5, 0.5, 0.5), new MeshBasicMaterial());
     m.position.set(near.x + 1.5, near.y, near.z); group.add(m); group.scale.setScalar(0.001);

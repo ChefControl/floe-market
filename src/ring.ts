@@ -1,20 +1,22 @@
+import { RingIncome } from './ecs/progress';
+import { gameWorld } from './ecs/session';
 // Fight night in the game (stage 3): runs fight.ts's cellar every frame, draws it (the kitchen, the bouts, the swarm,
 // the gong), and answers what happens down there: chips into the wallet, the gong's crash and the crowd flooding in,
 // the card after a rush, the grow room coming to light, Mr. Fugu's word about the way south to the Undertow, his
 // office lighting up for the buyout.
 import { CY, parts, showDen, showGrowRoom, showVenue, updBarFlap } from './cellar';
-import { pileUp, updPiles } from './chipPiles';
+import { updPiles } from './chipPiles';
 import { BAR, GONG } from './cellarPlan';
 import { openRing, updDohyo } from './dohyo';
-import { CHIP, F, fightFrom, idleRate, on, resetFight, step } from './fight';
+import { system, F, fightFrom, on, resetFight, step } from './fight';
 import { front } from './front';
 import { cardUp, showCard, updGong, walkIn } from './gong';
 import { DOORS, HATCH_AT, level, PREP, stage } from './layout';
 import { cellarAway } from './levelCull';
-import { collect } from './loan';
+import { revenue } from './ecs/activity';
 import { updOffice } from './office';
 import { updUndertow } from './undertow';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { pointAt } from './pointers';
 import { popIn } from './pop';
 import { built, slideParts, updRingKitchen } from './ringKitchen';
@@ -31,19 +33,16 @@ import { inHall, updSwarm } from './swarm';
 import { popText } from './ui';
 import { showProgress, visibleTiles } from './unlocks';
 import { FY } from './util';
-import { addMoney } from './wallet';
+
 
 /** Chips taken at the soup bar since the last "+🐡" over it (one a second, not one a bowl). */
-let takings = 0, takingsT = 0;
 
-on.earn = (chips, why) => {
-  // (while there's a loan of Harry's to pay off, he takes his share of the stall's sales: loan.ts)
-  if (why === 'bowls') chips -= collect(chips);
-  // the fans' chips pile up on the hearth room's floor and Mama Moray's cut on her hall's, to be scooped up
-  // (chipPiles.ts; hers pops up over her till: resto.ts); a prize goes straight to the wallet
-  if (why === 'bowls') { pileUp('bar', chips); takings += chips; return; }
-  if (why === 'resto') { pileUp('mama', chips); return; }
-  addMoney(Math.round(chips * CHIP));
+
+const income = gameWorld().get(RingIncome)!;
+const accounts=revenue(gameWorld(),system);
+on.earn=(chips,why)=>{
+ accounts.earn(chips,why);
+ if(why!=='prize')return;
   if (level.down) popText(`+🐡 ${Math.round(chips).toLocaleString('en-US')}`, { x: GONG.x, y: CY + 2.6, z: GONG.z });
 };
 /** Seconds till the crowd roars for a boss walking in: after the gong's second of silence (sfx.ts). And when the gong
@@ -123,31 +122,25 @@ export function loadCellar(raw: unknown) {
 // every few seconds. Back down, it's all as it was left.
 /** Chips a second the cellar makes on its own (-1 till it's worked out), what's come in since it was last paid, what's
  *  been paid since the last "+🐡", and when that's next. */
-let idle = -1, owed = 0, paid = 0, popT = 0;
+
 const POP_EVERY = 3, POP_NEAR = 10;
 // (and isn't drawn, a boss in or not, unless the stage-up's show is taking the player down)
 cellarAway.now = () => stage.n === 3 && !level.down && !staging();
 /** Whether the cellar's holding still for the player being upstairs. */
 export const restingUp = () => !level.down && !staging() && !F.rush && !F.called;
 function upstairs(dt: number) {
-  if (idle < 0) { idle = idleRate(); popT = POP_EVERY; }
-  owed += idle * dt;
-  if (owed >= 1) {
-    const got = owed - collect(owed);
-    addMoney(Math.round(got * CHIP));
-    paid += got; owed = 0;
-  }
-  if ((popT -= dt) > 0) return;
-  popT = POP_EVERY;
-  const p = player.g.position;
-  if (paid >= 1 && Math.hypot(p.x - HATCH_AT.x, p.z - HATCH_AT.z) < POP_NEAR) popText(`+🐡 ${Math.round(paid).toLocaleString('en-US')}`, { x: HATCH_AT.x, y: FY + 1.4, z: HATCH_AT.z });
-  paid = 0;
+  accounts.upstairs(dt);
+  if ((income.popT -= dt) > 0) return;
+  income.popT = POP_EVERY;
+  const p = playerPosition;
+  if (income.paid >= 1 && Math.hypot(p.x - HATCH_AT.x, p.z - HATCH_AT.z) < POP_NEAR) popText(`+🐡 ${Math.round(income.paid).toLocaleString('en-US')}`, { x: HATCH_AT.x, y: FY + 1.4, z: HATCH_AT.z });
+  income.paid = 0;
 }
 
 export function updRing(dt: number) {
   // (the gong's side of the HUD goes on up top: the 💪 chip giving way to the season's, a card or banner timing out)
   if (restingUp()) { upstairs(dt); updGong(dt); return; }
-  idle = -1; owed = 0;
+  income.idle = -1; income.owed = 0;
   // While a scene on the way south has the player (southDoor.ts), the cellar winds down and holds still: nothing goes on
   // in the fight, and so nobody new comes or goes and nobody's turn comes; but whoever's walking somewhere gets there,
   // the soup square's flap settles, and the wrestlers ease into where they were going.
@@ -166,16 +159,16 @@ export function updRing(dt: number) {
   step(dt);
   // the crowd's as loud as there are fans in the hall to make it: 60 or more is all of it, none is silence
   crowd.size = Math.min(1, inHall() / 60);
-  takingsT -= dt;
-  if (takingsT <= 0) {
-    takingsT = 1;
-    if (takings > 0 && level.down) popText(`+🐡 ${takings < 10 ? takings.toFixed(1).replace(/\.0$/, '') : Math.round(takings)}`, { x: BAR.x, y: CY + 2.9, z: BAR.z });
-    takings = 0;
+  income.takingsT -= dt;
+  if (income.takingsT <= 0) {
+    income.takingsT = 1;
+    if (income.takings > 0 && level.down) popText(`+🐡 ${income.takings < 10 ? income.takings.toFixed(1).replace(/\.0$/, '') : Math.round(income.takings)}`, { x: BAR.x, y: CY + 2.9, z: BAR.z });
+    income.takings = 0;
   }
   if (roarT > 0 && (roarT -= dt) <= 0) react('charge');
   // (the balance sims leave out the kitchen, the wrestlers and the crowd as drawn: headless.ts)
   if (!headless.on) updRingKitchen(dt);
-  updBarFlap(dt, level.down ? player.g.position : null);
+  updBarFlap(dt, level.down ? playerPosition : null);
   if (!headless.on) updDohyo(dt);
   updOffice(dt);
   if (denDue && !F.rush && !cardUp() && level.down && !player.held && !staging()) { denDue = false; callFugu(); }

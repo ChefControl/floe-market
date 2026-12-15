@@ -28,7 +28,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () => {
       for (const x of picked) T.splice(T.indexOf(x), 1);
       T.splice(T.findIndex(x => x.id === 'sushi') + 1, 0, ...picked);
     }
-    const r = g.restaurant, { runners } = g.runner, p = g.player.g.position, per = new Map<number, Minute>();
+    const r = g.restaurant, { runners } = g.runner, p = g.player.position!, per = new Map<number, Minute>();
     const onTick = (t: number) => {
       if (!r.sushi.built) return;
       const m = Math.floor(t / 60), x = per.get(m) ?? { n: 0, rice: 0, seats: 0, chef: 0, hands: 0, runN: 0, runIdle: 0, waiting: 0 };

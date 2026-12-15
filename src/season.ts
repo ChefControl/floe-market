@@ -1,3 +1,7 @@
+import {SEASON_LEN} from './ecs/personal';
+export {SEASON_LEN};
+import { SeasonState } from './ecs/progress';
+import { gameWorld } from './ecs/session';
 // The seasons: winter, spring, summer and autumn, five minutes of play each, round and round. A new season blends
 // the scenery's colours over a few seconds (snow melts into grass, the pines' snow turns to blossom, leaves or gold,
 // the ice floes melt and come back), changes what falls from the sky (snow, petals, leaves), and changes what
@@ -11,10 +15,10 @@ import { FY, type XZ } from './util';
 export type Season = 'winter' | 'spring' | 'summer' | 'fall';
 export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'fall'];
 /** Seconds of play a season lasts, and how long the scenery takes to change into the next one. */
-export const SEASON_LEN = 300, BLEND = 6;
+export const BLEND=6;
 
 /** Which season it is (an index into SEASONS), how far into it, and how far the scenery has blended into it. */
-export const season = { i: 0, t: 0, k: 1, from: 0 };
+export const season = gameWorld().get(SeasonState)!;
 export const current = () => SEASONS[season.i];
 
 /** What each season is called, its icon, and the message when it comes round. */
@@ -205,3 +209,5 @@ export function updSeason(dt: number, at: XZ, clear: number) {
 }
 
 showChip();
+
+export { SeasonState };

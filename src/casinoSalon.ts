@@ -1,3 +1,7 @@
+import {gameSession} from './ecs/session';
+const owner=gameSession();
+import {Tipsy} from './ecs/progress';
+import {Casino,glass,drinkTurn,waiterTurn} from './ecs/casino';
 // The casino salon on the yacht's upper deck: walls of tall windows between slim gold mullions (white outside,
 // burgundy inside) round a red carpet, under a hardtop with an LED line under its edge. On top, behind a glass
 // windbreak: a sky lounge wrapped in dark glass with a radar turning and a flag flying from its mast, and aft of it a
@@ -15,19 +19,19 @@ import {
   MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Quaternion, Shape, ShapeGeometry, Vector3,
   RepeatWrapping, type Material,
 } from 'three';
-import { atTable, CHIPS, easeInOut, leaveSeat, onCheer, speaker, takeSeat, tipsy } from './casinoKit';
+import { atTable, CHIPS, easeInOut, leaveSeat, onCheer, speaker, takeSeat } from './casinoKit';
 import { clink } from './sfx';
 import { allYear, animPerson, Person, SUITS } from './characters';
 import { byTheStall, STALL } from './casinoRestroom';
 import { atTheWall } from './wallOfShame';
 import { K } from './kit';
 import { DECKS, inSalon, pushOutOfBox, SALON, SHIP, stage, UPPER } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { bake, bakePainted, canvasTex, FONT, G, mesh, scene, type Part } from './render';
 import { drawReels, REELS_PX, slotRow } from './slotMachine';
 import { panel as kitPanel, state } from './uiKit';
 import { FY, money, V, type XZ } from './util';
-import { wallet } from './wallet';
+import {wallet} from './wallet';
 import { crowd, DRESSES, rng } from './wardrobe';
 import { planks } from './world';
 
@@ -429,8 +433,8 @@ function buildCrowd(g: Group) {
   const fanSay = speaker(fan, 2.1);
   const crowdState = {
     machines, gamblers, bartenders, drinkers, waiter, tray, trayGlasses, glass, his, fan, fanSay, clap: 0,
-    walk: { dir: 1, pause: 0 }, waiterSay: speaker(waiter, 1.75), hic: speaker(player.g, 1.75), hicT: 0,
-    pour: null as Pour | null, buzz: 0,
+    walk: Object.assign(activity.waiter,{x:WAITER.x0,z:WAITER.z,dir:1,pause:0}), waiterSay: speaker(waiter, 1.75), hic: speaker(player.g, 1.75), hicT: 0,
+    pour: null as Pour | null,
   };
   onCheer(() => {
     crowdState.clap = 1.4;
@@ -483,7 +487,8 @@ const WAITER_KEYS: [number, Spot][] = [
 const DRINK = { clink: 1.3, sips: [[2.0, 2.9, 0.5], [3.45, 4.35, 0.47]], done: 5.1 };
 /** Glasses in a row that make the player tipsy (within half a minute or so: each wears off over a minute), and how
  *  long they stagger. */
-const TOO_MANY = 3, SOBER_RATE = 1 / 60, TIPSY_SECS = 5;
+const TOO_MANY = 3;
+const activity=owner.world.get(Casino)!;
 /** A glass being served: how long it's been, and what the camera looks at. */
 interface Pour { t: number; at: Vector3; clinked: boolean }
 const bubbly = document.getElementById('bubbly')!, bubblyMsg = document.getElementById('bubblyMsg')!;
@@ -491,14 +496,15 @@ const sipBtn = document.getElementById('sip') as HTMLButtonElement;
 const tmpA = new Vector3(), tmpB = new Vector3(), tmpC = new Vector3(), UP = new Vector3(0, 1, 0);
 
 /** Where the waiter is, in the world. */
-const waiterAt = (c: ReturnType<typeof buildCrowd>) => tmpB.set(SHIP.x + c.waiter.position.x, UPPER, SHIP.z + c.waiter.position.z);
+const waiterAt = (c: ReturnType<typeof buildCrowd>) => tmpB.set(SHIP.x + c.walk.x, UPPER, SHIP.z + c.walk.z);
 
 /** Buys the player a glass from the waiter, if they're by him and can pay: the camera comes in close while they drink. */
 function buyChampagne() {
+  if(!owner.active)return;
   const c = salon?.crowd;
   if (!c || c.pour || bubbly.hidden || wallet.money < price()) return;
-  wallet.money -= price();
-  const pp = player.g.position, w = waiterAt(c);
+  if(!glass(owner.world))return;
+  const pp = playerPosition, w = waiterAt(c);
   c.pour = { t: 0, at: V((pp.x + w.x) / 2, UPPER + 1.05, (pp.z + w.z) / 2), clinked: false };
   // the camera looks in from the side (the windows' side) and a little in front of the player, to see them drink
   const d = V(w.x - pp.x, 0, w.z - pp.z).normalize(), side = V(-d.z, 0, d.x);
@@ -515,7 +521,7 @@ let shown = '';
 function refreshBubbly() {
   const c = salon!.crowd, text = c.pour ? 'Cheers! 🥂' : `Champagne · ${money(price())}`;
   const say = c.pour ? 'Bottoms up!' : wallet.money < price() ? `A glass is ${money(price())}`
-    : c.buzz >= TOO_MANY - 1.5 ? 'Steady now… 🥂' : 'Champagne? 🥂';
+    : activity.buzz >= TOO_MANY - 1.5 ? 'Steady now… 🥂' : 'Champagne? 🥂';
   state(sipBtn, c.pour ? 'busy' : wallet.money < price() ? 'broke' : 'ok');
   if (shown === text + say) return;
   shown = text + say;
@@ -568,10 +574,10 @@ const left = (t: number, sips: number) =>
 
 /** The toast: the waiter hands the player a glass and takes one, they clink, both drink, and the empties go back. */
 function updPour(c: ReturnType<typeof buildCrowd>, dt: number) {
-  const P = c.pour!, w = waiterAt(c), pp = player.g.position, me = player.g as Person;
-  P.t += dt;
+  const P = c.pour!, w = waiterAt(c), pp = playerPosition, me = player.g as Person;
+  P.t = activity.drinkTime + dt;
   // walking off leaves the glasses with the waiter
-  if (P.t > DRINK.done || Math.hypot(pp.x - w.x, pp.z - w.z) > AWAY) {
+  if (drinkTurn(owner.world,dt,Math.hypot(pp.x - w.x, pp.z - w.z)>AWAY)) {
     for (const g of [c.glass, c.his]) { g.g.visible = false; g.wine.scale.y = 1; }
     c.trayGlasses.forEach(g => { g.visible = true; });
     c.pour = null; leaveSeat(bubbly);
@@ -602,8 +608,8 @@ function updPour(c: ReturnType<typeof buildCrowd>, dt: number) {
 
 /** A glass drunk: one more makes the player tipsy for a few seconds, zigzagging with the camera swaying; else a hic. */
 function drank(c: ReturnType<typeof buildCrowd>) {
-  c.buzz += 1;
-  if (c.buzz >= TOO_MANY - 0.5) { c.buzz = 1; tipsy.t = TIPSY_SECS; c.hic.say('Hic!'); c.hicT = 2.2; }
+
+  if (activity.buzz===1&&owner.world.get(Tipsy)!.t===5){ c.hic.say('Hic!'); c.hicT = 2.2; }
   else c.hicT = 1.2;
 }
 
@@ -635,6 +641,7 @@ function fade(mats: Material[], base: number[], k: number) {
  * for the stage-up), and runs the guests: the marquee chases, the machines spin, the bar and the waiter carry on.
  */
 export function updSalon(dt: number, p: XZ & { y: number }, all: boolean) {
+  if(!owner.active)return;
   if (!salon) return;
   const s = salon, inside = !all && inSalon(p);
   s.clock += dt;
@@ -720,26 +727,18 @@ function updCrowd(c: ReturnType<typeof buildCrowd>, dt: number, clock: number) {
     d.p.arms[1].rotation.x = -0.7;
   }
   // the waiter walks up and down with the tray, pausing at each end, and stops for the player to offer a glass
-  const w = c.waiter, walk = c.walk, pp = player.g.position, wAt = waiterAt(c);
+  const w = c.waiter, walk = c.walk, pp = playerPosition, wAt = waiterAt(c);
   const near = !!c.pour || card.near(inSalon(pp) && !atTable() && !byTheStall() && !atTheWall() && Math.hypot(pp.x - wAt.x, pp.z - wAt.z) < NEAR);
   if (near !== !bubbly.hidden) { bubbly.hidden = !near; if (near) shown = ''; }
   if (near) refreshBubbly();
   c.waiterSay.upd(dt); c.hic.upd(dt);
   if (c.hicT > 0 && (c.hicT -= dt) <= 0) c.hic.say('Hic!');
-  c.buzz = Math.max(0, c.buzz - dt * SOBER_RATE);
+  const walking=waiterTurn(owner.world,dt,near,WAITER.x0,WAITER.x1);
   let face = walk.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
   if (near) {
     animPerson(w, false, dt, true);
     face = Math.atan2(pp.x - wAt.x, pp.z - wAt.z);
-  } else if (walk.pause > 0) { walk.pause -= dt; animPerson(w, false, dt, true); }
-  else {
-    w.position.x += walk.dir * 1.1 * dt;
-    if (w.position.x > WAITER.x1 || w.position.x < WAITER.x0) {
-      w.position.x = Math.max(WAITER.x0, Math.min(WAITER.x1, w.position.x));
-      walk.dir *= -1; walk.pause = 2.5;
-    }
-    animPerson(w, true, dt, true);
-  }
+  }else{w.position.x=walk.x;animPerson(w,walking,dt,true);}
   const turn = ((face - w.rotation.y) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
   w.rotation.y += turn * Math.min(1, dt * 6);
   w.arms[0].rotation.x = -TRAY_ARM; w.arms[0].rotation.z = 0; w.arms[1].rotation.x = -0.4;
@@ -770,7 +769,7 @@ export function collideSalon(p: XZ) {
 }
 
 /** For tests: jumps the glass being served to `t` seconds in. */
-export const pourTo = (t: number) => { if (salon?.crowd.pour) salon.crowd.pour.t = t; };
+export const pourTo = (t: number) => { if (salon?.crowd.pour) activity.drinkTime = salon.crowd.pour.t = t; };
 
 /** For tests: how far the roof is up (1) or lifted away (0), what the fan by the tables is saying, how many guests
  *  there are, how far the radar has turned, and where the fan and the waiter are (in the ship's own space). */

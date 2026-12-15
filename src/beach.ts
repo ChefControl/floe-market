@@ -1,3 +1,5 @@
+import {gameWorld} from './ecs/session';
+import {personal,hitWindow,returnBall} from './ecs/personal';
 // The paddle beach, from stage 2 (layout.ts BEACH: in stage 1 the road runs a step from the water): a strip of sand
 // between the sea and the road, along the water north of the dock and east of its fence, through the old drive-up
 // window's gap in it, with a lifeguard's tower at the north end; snow lies on it in winter. In spring and summer
@@ -16,7 +18,7 @@ import { decal, drawPad } from './decals';
 import { apart, Build, detail, dice, jitter, K, rbox, seasonLayer } from './kit';
 import { BEACH, beach, level, pushOutOfBox, stage } from './layout';
 import { C } from './palette';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { bakePainted, camK, canvasTex, mesh, painted, scene } from './render';
 import { save } from './save';
 import { current, type Swatch } from './season';
@@ -49,17 +51,17 @@ export const beachSeason = () => current() === 'spring' || current() === 'summer
 // ---------- the rally ----------
 /** Seconds the ball takes from paddle to paddle at the first serve, at its fastest, and how much quicker each hit of
  *  the player's sends it back. */
-const T0 = 1.15, T_MIN = 0.5, FASTER = 0.94;
+const T0=1.15,T_MIN=0.5;
 /** How early before the ball reaches the player a hit counts (from slow to fast), and how late after. */
-const EARLY = [0.28, 0.12], LATE = 0.07;
+const LATE=0.07;
 /** Seconds: his serve after Play, a swing, the ball dropping in the sand after a miss and lying there. */
 const SERVE = 0.8, SWING = 0.25, DROP = 0.6, OVER = 1.4;
 
-type Rally = 'idle' | 'serve' | 'toYou' | 'toHim' | 'missed';
+
 /** The rally, for tests too: what's happening, the hits so far, how long the ball's flight is and how far into it. */
-export const rally = { state: 'idle' as Rally, n: 0, T: T0, t: 0, over: 0 };
+export const rally=personal(gameWorld()).rally;
 /** How early a hit counts, at the ball's speed now. */
-export const early = (T = rally.T) => EARLY[1] + (EARLY[0] - EARLY[1]) * (T - T_MIN) / (T0 - T_MIN);
+export const early = (T = rally.T) => hitWindow(T);
 
 // ---------- the beach ----------
 interface Built {
@@ -294,7 +296,7 @@ function start() {
   if (!sands || rally.state !== 'idle' || !beachSeason()) return;
   Object.assign(rally, { state: 'serve', n: 0, T: T0, t: 0, over: 0 });
   player.held = true; player.moving = false;
-  player.g.position.set(PAD.x, player.g.position.y, PAD.z);
+  player.teleport(PAD.x, playerPosition.y, PAD.z);
   player.h = Math.atan2(HIM.x - PAD.x, HIM.z - PAD.z); player.g.rotation.y = player.h;
   sands.yours.visible = true;
   sands.says.say('Here it comes!');
@@ -305,11 +307,8 @@ function swing() {
   if (!sands || rally.state === 'idle' || rally.state === 'missed') return;
   mine = 0;
   if (rally.state !== 'toYou') return;
-  const left = rally.T - rally.t;
-  if (left > early()) { miss(); return; }
-  rally.n++;
-  tock(PAD, true);
-  rally.T = Math.max(T_MIN, rally.T * FASTER);
+  if(!returnBall(gameWorld())){miss();return;}
+  tock(PAD,true);
   send(false);
 }
 
@@ -344,11 +343,11 @@ export function updBeach(dt: number) {
   b.g.visible = up;
   // the regular's out in spring and summer: a rally under way, and his word on it, play out before he goes
   const fair = up && (beachSeason() || rally.state !== 'idle' || b.says.text !== '');
-  b.fair.visible = fair; b.ball.visible = fair; b.shadow.visible = fair;
+  beach.fair = fair; b.fair.visible = fair; b.ball.visible = fair; b.shadow.visible = fair;
   if (!fair) { court.el.hidden = !court.kit.near(false); return; }
   b.says.upd(dt);
   b.says.sprite.position.set(HIM.x, 2.45, HIM.z);
-  const p = player.g.position, near = d2xz(p, PAD) < REACH * REACH;
+  const p = playerPosition, near = d2xz(p, PAD) < REACH * REACH;
   // the card: Play, or Hit while the ball's in play
   const open = court.kit.near(near || rally.state !== 'idle');
   court.el.hidden = !open;
@@ -416,7 +415,7 @@ export function drawBeach() {
  *  regular, the umbrellas' poles, the cool box and the beachgoers. */
 export function collideBeach(p: XZ) {
   if (!sands || stage.n < 2 || level.down || p.x < BEACH.x0) return;
-  if (sands.fair.visible) {
+  if (beach.fair) {
     pushOutOfBox(p, HIM.x, HIM.z, 0.45, 0.45);
     for (const u of UMBRELLAS) { pushOutOfBox(p, u.x, u.z, 0.3, 0.3); pushOutOfBox(p, u.x + 0.75, u.z, 0.6, 0.85); }
     pushOutOfBox(p, COOL.x, COOL.z, 0.5, 0.42);

@@ -1,3 +1,5 @@
+import {Casino} from './ecs/casino';
+import {gameWorld} from './ecs/session';
 // The casino harbor: the dock carries on west as a stone-walled quay with bollards, lamp posts and a ticket booth,
 // and a casino yacht is moored along it, bow towards the dock: a navy hull with a raked bow, bulwarks that sweep up
 // towards it and its name in gold, a lower deck banded in dark glass, and the salon on top (casinoSalon.ts: walled in
@@ -20,7 +22,7 @@ import { course } from './course';
 import { buildSalon, carpet, collideSalon, JACK, oblong, slab, strut, updSalon } from './casinoSalon';
 import { aboard, casinoBoat, DECKS, hullHalf, pushOutOfBox, QUAY, SHIP, UPPER } from './layout';
 import { headless } from './headless';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
 import { collideRoulette, enableRoulette, updRoulette } from './rouletteTable';
 import { shipHorn } from './sfx';
@@ -307,7 +309,7 @@ const smooth = (k: number) => k * k * (3 - 2 * k);
 /** The ship coming in, once, right after the ticket's bought: seconds since it set off, or null once it's moored (and
  *  straight away when loading a save, so a game saved or left mid-arrival comes back with it moored). What else is
  *  aboard but built in the world's space (the roulette table and its pad) rides along in the ship's group meanwhile. */
-let sailing: { t: number; riders: Object3D[] } | null = null;
+let sailing: { riders: Object3D[] } | null = null;
 
 /** Puts the ship where it is `t` seconds into sailing in, and the gangway as far out as it's got. */
 function place(t: number) {
@@ -336,12 +338,12 @@ function moor() {
 }
 
 function sail(dt: number) {
-  const s = sailing!, t0 = s.t;
-  s.t += dt;
-  const past = (t: number) => t0 < t && s.t >= t;
+  const s = passage, t0 = s.sailing;
+  s.sailing+=dt;
+  const past = (t: number) => t0 < t && s.sailing >= t;
   // (the stage-up's show finds it moored)
-  if (staging() || s.t >= ARRIVE + EDGE_T + PLANK_T) { moor(); return; }
-  place(s.t);
+  if (staging() || s.sailing >= ARRIVE + EDGE_T + PLANK_T) { moor(); return; }
+  place(s.sailing);
   if (past(HORN_IN * ARRIVE)) shipHorn(ship!.g.position, true);
   if (past(ARRIVE + EDGE_T)) shipHorn(ship!.g.position, false);
 }
@@ -365,17 +367,17 @@ export function enableCasino(silent = false): Object3D[] {
   });
   if (!show) { moor(); return [...pieces, ...roulette]; }
   roulette.forEach(o => ship!.g.attach(o));
-  sailing = { t: 0, riders: roulette };
+  passage.sailing=0;sailing = { riders: roulette };
   place(0);
   return [quay];
 }
 
 /** Whether the player was aboard last frame: stepping off starts a new visit, so the games greet them again next time. */
-let wasAboard = false;
+const passage=gameWorld().get(Casino)!;
 function updVisit() {
-  const on = aboard(player.g.position);
-  if (wasAboard && !on) visits.n++;
-  wasAboard = on;
+  const on = aboard(playerPosition);
+  if (passage.aboard && !on) visits.n++;
+  passage.aboard = on;
 }
 
 /** Keeps the player out of the games' tables and machines, and the quay's booth and crates. */
@@ -386,10 +388,10 @@ export function collideCasino(p: XZ) {
 }
 
 export function updCasino(dt: number) {
-  if (!ship) return;
+  if(!ship){updRoulette(dt);updBlackjack(dt);updSlots(dt);return;}
   if (sailing) sail(dt);
   updVisit();
-  updSalon(dt, player.g.position, staging());
+  updSalon(dt, playerPosition, staging());
   updRestroom(dt);
   updShame(dt);
   updTweens(dt);

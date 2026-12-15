@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "worker.blue-runner",
+  "root": "actor",
+  "entities": {
+    "actor": {
+      "tags": [
+        "Runner"
+      ],
+      "traits": {
+        "RunnerTrip": {
+          "activity": "toPile"
+        },
+        "RiceCommitment": {
+          "planned": 0,
+          "returning": false
+        },
+        "TransferTimer": {
+          "cooldown": 0.04,
+          "wait": 0
+        }
+      },
+      "visual": "character.blue-runner"
+    },
+    "pack": {
+      "traits": {
+        "StockCapacity": {
+          "limit": 5
+        }
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "CarriesPack",
+      "from": "actor",
+      "to": "pack"
+    }
+  ]
+}

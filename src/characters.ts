@@ -1,3 +1,4 @@
+import { approach } from './ecs/motion';
 import {
   type Bone, Box3, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DetachedBindMode, Group, Matrix3, Matrix4, Mesh,
   MeshDepthMaterial, MeshLambertMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, SphereGeometry, TorusGeometry, Vector3, type Vector4,
@@ -1181,6 +1182,8 @@ export function makeSled(color: number, driverColor: number, style?: Style) {
 
 /** Anything that walks around on the ground plane. */
 export interface Walker {
+  readonly position?: import('three').Vector3;
+  readonly entity?: import('./vendor/koota/index').Entity;
   g: Object3D;
   h: number;
   speed: number;
@@ -1189,12 +1192,5 @@ export interface Walker {
 
 /** Steps toward `tgt`; returns true once arrived. */
 export function moveEnt(e: Walker, tgt: XZ, dt: number) {
-  const p = e.g.position;
-  const dx = tgt.x - p.x, dz = tgt.z - p.z;
-  const d = Math.hypot(dx, dz);
-  if (d < 0.06) { e.moving = false; return true; }
-  const st = Math.min(d, e.speed * dt);
-  p.x += dx / d * st; p.z += dz / d * st;
-  e.h = Math.atan2(dx, dz); e.moving = true;
-  return false;
+  return approach(e.position ?? e.g.position, e, tgt, dt);
 }

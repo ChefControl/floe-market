@@ -1,0 +1,217 @@
+{
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "root",
+    "entities",
+    "relations"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9.-]+$"
+    },
+    "root": {
+      "const": "actor"
+    },
+    "entities": {
+      "type": "object",
+      "required": [
+        "actor",
+        "pack"
+      ],
+      "properties": {
+        "actor": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "tags",
+                "traits",
+                "visual"
+              ],
+              "properties": {
+                "tags": {
+                  "const": [
+                    "Runner"
+                  ]
+                },
+                "traits": {
+                  "type": "object",
+                  "required": [
+                    "RunnerTrip",
+                    "RiceCommitment",
+                    "TransferTimer"
+                  ],
+                  "properties": {
+                    "RunnerTrip": {
+                      "const": {
+                        "activity": "toPile"
+                      }
+                    },
+                    "RiceCommitment": {
+                      "const": {
+                        "planned": 0,
+                        "returning": false
+                      }
+                    },
+                    "TransferTimer": {
+                      "type": "object",
+                      "required": [
+                        "cooldown",
+                        "wait"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "cooldown": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "wait": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "visual": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "tags",
+                "traits",
+                "visual"
+              ],
+              "properties": {
+                "tags": {
+                  "const": [
+                    "PlayerControlled"
+                  ]
+                },
+                "traits": {
+                  "type": "object",
+                  "required": [],
+                  "properties": {},
+                  "additionalProperties": false
+                },
+                "visual": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "tags",
+                "traits",
+                "visual"
+              ],
+              "properties": {
+                "tags": {
+                  "const": [
+                    "RicePorter"
+                  ]
+                },
+                "traits": {
+                  "type": "object",
+                  "required": [
+                    "PorterTrip",
+                    "TransferTimer"
+                  ],
+                  "properties": {
+                    "PorterTrip": {
+                      "const": {
+                        "activity": "load"
+                      }
+                    },
+                    "TransferTimer": {
+                      "type": "object",
+                      "required": [
+                        "cooldown",
+                        "wait"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "cooldown": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "wait": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "visual": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "pack": {
+          "type": "object",
+          "required": [
+            "traits"
+          ],
+          "properties": {
+            "traits": {
+              "type": "object",
+              "required": [
+                "StockCapacity"
+              ],
+              "properties": {
+                "StockCapacity": {
+                  "type": "object",
+                  "required": [
+                    "limit"
+                  ],
+                  "properties": {
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "relations": {
+      "const": [
+        {
+          "type": "CarriesPack",
+          "from": "actor",
+          "to": "pack"
+        }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

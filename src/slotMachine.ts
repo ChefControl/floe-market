@@ -1,10 +1,13 @@
+import {moveMoney,finishSpin,SPIN_SECONDS,dueAt} from './ecs/casino';
+import { casinoSession as owner } from './casinoSession';
+import { trait } from './vendor/koota/index';
 // The casino boat's slot machines: a bank of three along the back of the deck, the middle one yours to play. Standing
 // on its pad brings the camera in on its front and opens the controls: pick a stake and pull. The lever goes down,
 // and the reels on the machine's screen spin and stop left to right; what pays is printed on the cabinet under them.
 // Walking off mid-spin, the reels spin on and pay as usual.
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { every } from './audio';
-import { cheer, gamePad, greeting, speaker, Stakes, tally } from './casinoKit';
+import { cheer, gamePad, greeting, speaker, Stakes } from './casinoKit';
 import { GAMES, pushOutOfBox } from './layout';
 import { bake, bakePainted, canvasTex, EMOJI, FONT, G, mesh, painted, rr, scene, type Part } from './render';
 import { clack, jackpot, lose, reelStop, win } from './sfx';
@@ -13,14 +16,14 @@ import { lineMultiplier, REEL, resultLine, startRound, THREE, TWO_CHERRIES, type
 import { popText } from './ui';
 import { state } from './uiKit';
 import { money, V, type XZ } from './util';
-import { addMoney, wallet } from './wallet';
+import { wallet } from './wallet';
 import { scoreBet } from './worstBet';
 
 const AT = GAMES.slots;
 /** The middle machine; the other two stand either side of it. */
 export const BANK = { x: AT.x, z: AT.z - 2.25, gap: 0.85 };
 /** Seconds until each reel stops. */
-const STOP = [1.0, 1.4, 1.8];
+const STOP = [1.0, 1.4, SPIN_SECONDS.slots];
 const N = REEL.length;
 const mod = (x: number, m: number) => ((x % m) + m) % m;
 
@@ -144,9 +147,11 @@ function buildBank() {
 let bank: ReturnType<typeof buildBank> | null = null;
 let pos = [0, 7, 13];
 interface Spin { t: number; from: number[]; to: number[]; round: SlotsRound; stopped: number }
-let spin: Spin | null = null;
+export const SlotsState = trait(() => ({ spin: null as Spin | null, owed: 0, played: false }));
+owner.world.add(SlotsState);
+const tableState = owner.world.get(SlotsState)!;
 /** What the round in play owes, as counted in the wallet's in-flight cash. */
-let owed = 0;
+
 /** The symbols last under the middle of each reel, for the clacks as they go round. */
 let lastSym = [0, 0, 0];
 
@@ -155,7 +160,7 @@ const $ = (id: string) => document.getElementById(id)!;
 const panel = $('slots'), msg = $('slotsMsg');
 const pullBtn = $('pull') as HTMLButtonElement;
 const reels = canvasTex(W, H, () => {});
-const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!spin, () => refresh());
+const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!tableState.spin, () => refresh());
 
 // what pays, for screen readers (it's on the machine's glass)
 $('pays').replaceChildren(...PAYTABLE
@@ -171,42 +176,39 @@ function redraw(lit = false) {
 }
 
 function refresh() {
-  stakes.refresh(!!spin);
-  state(pullBtn, stakes.play(!!spin));
-  pullBtn.textContent = spin ? 'Spinning…' : `Pull · ${stakes.label}`;
+  stakes.refresh(!!tableState.spin);
+  state(pullBtn, stakes.play(!!tableState.spin));
+  pullBtn.textContent = tableState.spin ? 'Spinning…' : `Pull · ${stakes.label}`;
 }
 
 /** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win. */
-function apply(m: Moves) {
-  tally(m);
-  if (m.take) wallet.money -= m.take;
-  if (m.owed !== undefined) { wallet.inFlight += m.owed - owed; owed = m.owed; }
-  if (m.pay) addMoney(m.pay);
-}
+function apply(m: Moves) {if(owner.active)moveMoney(owner.world,tableState,m);}
 
 function startSpin() {
-  if (spin) return;
-  const started = startRound(stakes.value, wallet.money, Math.random);
+  if(!owner.active)return;
+  if (tableState.spin) return;
+  const started = startRound(stakes.value, wallet.money, owner.random);
   if (!started) return;
   const { round } = started;
   apply(started.moves);
   const from = pos.map(Math.round);
-  spin = { t: 0, from, to: from.map((f, i) => f + (3 + i) * N + mod(round.stops[i] - f, N)), round, stopped: 0 };
-  played = true;
+  tableState.spin = { t: 0, from, to: from.map((f, i) => f + (3 + i) * N + mod(round.stops[i] - f, N)), round, stopped: 0 };
+  tableState.played = true;
   msg.textContent = 'Round and round…';
   refresh();
 }
 pullBtn.addEventListener('click', startSpin);
 
 /** Whether the player has pulled yet: until then the panel greets them. */
-let played = false;
 
-function settle() {
-  const s = spin!;
-  spin = null;
+
+function settle(dt=Infinity) {
+  if(!owner.active)return;
+  const s=finishSpin(owner.world,tableState,'slots',dt);
+  if(!s||!bank)return;
   pos = [...s.to];
   const { line: syms, win: won } = s.round;
-  apply(s.round.settle());
+
   scoreBet('slots', s.round.stake, won);
   if (won > 0) {
     popText('+' + money(won), { x: BANK.x, y: AT.y + 1.9, z: BANK.z });
@@ -221,13 +223,13 @@ function settle() {
 
 const pad = gamePad(AT, '🎰', panel, {
   opened() {
-    if (!played) msg.textContent = greeting('Pick a stake and pull');
+    if (!tableState.played) msg.textContent = greeting('Pick a stake and pull');
     redraw();
     refresh();
   },
-  closed() { if (spin) settle(); },
+  closed() { if (tableState.spin) settle(); },
   greet() {},
-  live: () => !!spin,
+  live: () => !!tableState.spin,
   say: text => bank!.sign.say(text),
   away: 'Still spinning!',
   ask: $('slotsAsk'),
@@ -253,21 +255,22 @@ export function collideSlots(p: XZ) {
 }
 
 export function updSlots(dt: number) {
-  if (!bank) return;
+  if(!owner.active)return;
+  if(!bank){settle(dt);return;}
   pad.upd(dt);
   bank.sign.upd(dt);
-  const s = spin;
+  const s = tableState.spin;
   if (!s) return;
-  s.t += dt;
+  const elapsed=s.t+dt;
   // the lever goes down and comes back up
-  bank.lever.rotation.x = Math.sin(Math.min(1, s.t / 0.4) * Math.PI) * 1.1;
+  bank.lever.rotation.x = Math.sin(Math.min(1, elapsed / 0.4) * Math.PI) * 1.1;
   pos = s.from.map((f, i) => {
-    const k = Math.min(1, s.t / STOP[i]);
+    const k = Math.min(1, elapsed / STOP[i]);
     return f + (s.to[i] - f) * (1 - Math.pow(1 - k, 3));
   });
   const syms = pos.map(Math.floor);
   if (syms.some((v, i) => v !== lastSym[i]) && every('reel', 0.05)) clack();
   lastSym = syms;
-  while (s.stopped < 3 && s.t >= STOP[s.stopped]) { s.stopped++; reelStop(); }
-  if (s.stopped === 3) settle(); else redraw();
+  while (s.stopped < 3 && dueAt(elapsed, STOP[s.stopped])) { s.stopped++; reelStop(); }
+  settle(dt); if(tableState.spin) redraw();
 }

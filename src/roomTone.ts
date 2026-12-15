@@ -12,7 +12,7 @@
 import { ac, buses, onBroken, panOf, prefs, rnd } from './audio';
 import { BAR, onGuestPull, ROW, SPINS } from './casinoSalon';
 import { harborK } from './music';
-import { player } from './player';
+import { playerPosition } from './player';
 import { aboard, casinoBoat, SHIP } from './layout';
 import { FY, type XZ } from './util';
 import diningUrl from './sounds/dining.mp3';
@@ -109,7 +109,7 @@ function set(name: Room, k: number, from?: XZ) {
 export function updRoomTone() {
   if (!ac || !casinoBoat.open || prefs.mute.amb) return;
   if (!loading && harborK() > 0) load();
-  const p = player.g.position;
+  const p = playerPosition;
   set('dining', aboard(p) ? 1 : 0);
   const bar = nearest(p, ...COUNTER);
   set('bar', upstairs(p) ? closeness(dist(p, bar)) : 0, bar);
@@ -119,7 +119,7 @@ export function updRoomTone() {
  *  the player's close to it, for as long as its reels go round. */
 function spin(machine: number, k: number) {
   if (!ac || !slots || prefs.mute.amb) return;
-  const p = player.g.position, at = { x: SHIP.x + ROW.x, z: SHIP.z + ROW.zs[machine] };
+  const p = playerPosition, at = { x: SHIP.x + ROW.x, z: SHIP.z + ROW.zs[machine] };
   const v = upstairs(p) ? SLOTS_V * closeness(dist(p, at)) : 0;
   if (v <= 0) return;
   const c = ac, { at: from, len } = SPINS[k], t = c.currentTime;

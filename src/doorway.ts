@@ -9,7 +9,7 @@ import { CLUB_DOOR, CLUB_WAY, STALL } from './cellarPlan';
 import { updFog } from './clubFog';
 import { CARDS, DEN, found, level, LOANS, LOO, VIP } from './layout';
 import { club } from './noir';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { G, mesh } from './render';
 import { bubble } from './speech';
 import { staging, view } from './stage';
@@ -57,7 +57,7 @@ export const stallDoor = { open: 0, torn: false, flicker: 0 };
 
 /** The way in, every frame (stage 3): the dark in the stall, the camera in the restroom and the club, and the band. */
 export function updDoorway(dt: number) {
-  const p = player.g.position, down = level.down;
+  const p = playerPosition, down = level.down;
   updFog(dt);
   // the dark closing in in the out-of-order stall, once there's something behind it (not while it's open on the club)
   const inStall = down && found.den && inside(p, STALL, 0);

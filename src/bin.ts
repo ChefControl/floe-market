@@ -1,13 +1,13 @@
+import {Control} from './ecs/motion';
 // The bins, beside the places things are picked up: walk up to one with your arms full and press E (or tap Toss, on a
 // touch screen) to throw away everything you're carrying. Up in the world, steel kitchen bins that flip their lids open
 // to take it all, with a clunk; down in the cellar's kitchen, old oil drums, open at the top.
 import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, TorusGeometry, type Vector3 } from 'three';
 import { cellar, KITCHEN_BINS } from './cellar';
 import { isTouch } from './hint';
-import { fly } from './holder';
 import { keyHeld } from './input';
 import { level, pushOutOfBox, stage, type StageN, TERRACES } from './layout';
-import { player } from './player';
+import { playerPosition, player } from './player';
 import { G, mesh, scene } from './render';
 import { toss as clunk } from './sfx';
 import type { TipContent } from './ui';
@@ -97,24 +97,20 @@ export const binAt = (p: XZ) => BINS.find(b => b.down === level.down && stage.n 
 // Each bin stands by a place things are picked up (the dock's right by the fish pile), so what's thrown away would come
 // straight back into the player's arms: after a toss, nothing's picked up till the player's stepped out of the place's
 // reach, and back in.
-let tossed = false, inReach = false;
+const pickup=()=>player.entity!.get(Control)!;
 /** Whether the player, `inside` the reach of a place things are picked up, may pick up there: not since a toss, till
  *  they've been out of every such place's reach. */
 export function mayPick(inside: boolean) {
-  if (inside) inReach = true;
-  return inside && !tossed;
+  if (inside) pickup().inReach = true;
+  return inside && !pickup().tossed;
 }
 
 /** Throws everything the player's carrying into `b`. */
 export function toss(b: Bin) {
   let i = 0;
-  while (player.back.items.length) {
-    const m = player.back.take()!;
-    fly(m, () => V(b.at.x, b.at.y + 0.8, b.at.z), 0.28 + i * 0.015, 0.5, () => scene.remove(m));
-    i++;
-  }
+  while (player.back.throwAway(() => V(b.at.x, b.at.y + 0.8, b.at.z), 0.28 + i * 0.015, 0.5)) i++;
   if (!i) return;
-  tossed = true;
+  pickup().tossed = true;
   player.back.layout(player.h);
   b.hold = 0.7;
   clunk(b.at);
@@ -134,7 +130,7 @@ const btn = document.getElementById('toss')!;
 const touch = isTouch();
 btn.addEventListener('pointerdown', e => {
   e.preventDefault();
-  const b = binAt(player.g.position);
+  const b = binAt(playerPosition);
   if (b) toss(b);
 });
 btn.addEventListener('contextmenu', e => e.preventDefault());
@@ -142,15 +138,15 @@ let wasE = false;
 
 export function updBins(dt: number) {
   // (out of every place's reach since the last frame: free to pick up again)
-  if (!inReach) tossed = false;
-  inReach = false;
+  if (!pickup().inReach) pickup().tossed = false;
+  pickup().inReach = false;
   for (const b of BINS) {
     b.g.visible = stage.n >= b.stage;
     b.hold = Math.max(0, b.hold - dt);
     b.open += ((b.hold > 0 ? 1 : 0) - b.open) * Math.min(1, dt * (b.hold > 0 ? 16 : 6));
     b.lid.rotation.x = -b.open * 1.7;
   }
-  const at = player.held ? null : binAt(player.g.position), full = player.back.n > 0;
+  const at = player.held ? null : binAt(playerPosition), full = player.back.n > 0;
   btn.hidden = !(touch && at && full);
   // E pressed (not held: a held E is for buying, on a tile)
   const e = keyHeld('e');

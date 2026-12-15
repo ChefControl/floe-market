@@ -22,12 +22,12 @@ async function cellar(save: SaveFixture = {}) {
     import('../src/tutorial'), import('../src/cellarPlan'), import('../src/fight'), import('../src/layout'), import('../src/stage'),
   ]);
   const CY = layout.CELLAR_Y;
-  const at = (p: { x: number; z: number }) => g.player.g.position.set(p.x, CY, p.z);
+  const at = (p: { x: number; z: number }) => g.player.teleport(p.x, CY, p.z);
   const F = () => fight.F;
   const { camera, OFF } = g.render;
   /** Looks at the player and draws a frame of the tutorial. */
   const draw = (dt = 0.1) => {
-    const p = g.player.g.position;
+    const p = g.player.position!;
     camera.position.set(p.x + OFF.x, p.y + OFF.y, p.z + OFF.z);
     camera.lookAt(p.x, p.y, p.z);
     camera.updateMatrixWorld();

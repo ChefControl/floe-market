@@ -12,12 +12,12 @@ import { CHIP } from './fight';
 import { found, inUndertow, level, stage } from './layout';
 import { met } from './meet';
 import { borrow, canBorrow, freezeLimit, INTEREST, LOAN_FLOOR, LOAN_STEP, maxLoan, owed, owedAtFirst, payBack, repay, SHARE } from './loan';
-import { player } from './player';
+import { playerPosition } from './player';
 import { coin } from './sfx';
 import { popText } from './ui';
 import { state } from './uiKit';
 import { V } from './util';
-import { addMoney, wallet } from './wallet';
+import { debit, addMoney, wallet } from './wallet';
 
 const $ = (id: string) => document.getElementById(id)!;
 const panel = $('loans'), msg = $('loansMsg'), pick = $('loansPick'), amount = $('loansAmount') as HTMLInputElement;
@@ -60,7 +60,7 @@ export function takeLoan(n = wanted()) {
 export function payLoan() {
   const paid = repay(wallet.money / CHIP);
   if (!paid) return false;
-  wallet.money -= paid * CHIP;
+  debit(paid * CHIP);
   coin();
   say('Paid in full. Always a pleasure.');
   refresh();
@@ -107,7 +107,7 @@ let shown = '', shownPanel = '', inside = false, wasOwed = 0;
 /** Harry's desk, every frame (stage 3): his limit worked out as you walk in, his pad, the IOU chip, and a word when
  *  it's paid off. */
 export function updLoans(dt: number) {
-  const inNow = level.down && found.den && inUndertow(player.g.position);
+  const inNow = level.down && found.den && inUndertow(playerPosition);
   if (inNow && !inside) freezeLimit();
   inside = inNow;
   if (pad.upd(dt) && !panel.hidden) {
@@ -127,7 +127,7 @@ export function updLoans(dt: number) {
     }
   }
   if (wasOwed > 0 && owed() <= 0 && stage.n === 3) {
-    const at = player.g.position;
+    const at = playerPosition;
     popText("🦈 Harry's paid off", { x: at.x, y: at.y + 2.4, z: at.z });
   }
   wasOwed = owed();

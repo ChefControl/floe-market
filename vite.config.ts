@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { definitionsFor } from './src/ecs/content.ts';
 import type { Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { ShardSequencer } from './test/shards.ts';
@@ -58,12 +60,21 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,
     rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } } },
   },
-  plugins: [kofiToggle(), licences(), preloadManifest()],
+  plugins: [kofiToggle(), licences(), preloadManifest(), {
+    name: 'floe-prefabs',
+    buildStart() {
+      const dir = 'src/ecs/prefabs';
+      definitionsFor(readdirSync(dir).filter(name => name.endsWith('.json'))
+        .map(name => JSON.parse(readFileSync(dir + '/' + name, 'utf8'))), true);
+    },
+  }],
   // the commit the game was built from (GitHub Actions sets it), which bug reports carry (report.ts)
   define: { __BUILD__: JSON.stringify(process.env.GITHUB_SHA ?? 'dev') },
   test: {
     environment: 'jsdom',
-    setupFiles: ['test/setup.ts'],
+    // The restricted worker builds two quality levels per load. Serialize files in the 8 GiB pod.
+    fileParallelism: !process.env.REPORT_DIR,
+    setupFiles: ['test/environment.ts'],
     // firestore.rules' tests need the Firestore emulator: npm run test:rules
     exclude: [...configDefaults.exclude, 'test/rules/**', 'intake/**'],
     restoreMocks: true,
@@ -75,6 +86,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**'],
+      exclude: ['src/vendor/**'],
       reporter: ['text', 'text-summary'],
       // CI fails below these. Set a little under current coverage so new code needs tests, without busywork. (CI runs
       // the tests in shards, each covering only part of the game: they're checked once the shards' reports are merged,

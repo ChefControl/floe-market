@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "player.market",
+  "root": "actor",
+  "entities": {
+    "actor": {
+      "tags": [
+        "PlayerControlled"
+      ],
+      "traits": {},
+      "visual": "character.player"
+    },
+    "pack": {
+      "traits": {
+        "StockCapacity": {
+          "limit": 6
+        }
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "CarriesPack",
+      "from": "actor",
+      "to": "pack"
+    }
+  ]
+}

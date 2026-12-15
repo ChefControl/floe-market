@@ -210,16 +210,16 @@ describe('the swarm and the watch spot', () => {
     // the pad's inside it; walking out west or north stops at the counters, and south at the arena's wall
     expect(plan.inSquare(BAR_PAD)).toBe(true);
     for (const [dx, dz] of [[-1, 0], [0, -1], [0, 1]]) {
-      g.player.g.position.set(BAR_PAD.x, cellar.CY, BAR_PAD.z);
-      for (let i = 0; i < 90; i++) { g.player.g.position.x += dx * 0.05; g.player.g.position.z += dz * 0.05; g.run(1 / 60); }
-      const p = g.player.g.position;
+      g.player.teleport(BAR_PAD.x, cellar.CY, BAR_PAD.z);
+      for (let i = 0; i < 90; i++) { g.player.position!.x += dx * 0.05; g.player.position!.z += dz * 0.05; g.run(1 / 60); }
+      const p = g.player.position!;
       expect(p.x).toBeGreaterThan(BAR.x0 + BAR.d);
       expect(p.z).toBeGreaterThan(BAR.z0 + BAR.d);
       expect(p.z).toBeLessThanOrEqual(g.layout.ARENA.z1 + 1e-6);
     }
     // and in from the hearth room through its doorway
-    g.player.g.position.set(g.layout.KITCHEN.x0 + 0.6, cellar.CY, 5.5);
-    for (let i = 0; i < 120 && !plan.inSquare({ x: g.player.g.position.x, z: g.player.g.position.z }); i++) { g.player.g.position.x -= 0.05; g.run(1 / 60); }
+    g.player.teleport(g.layout.KITCHEN.x0 + 0.6, cellar.CY, 5.5);
+    for (let i = 0; i < 120 && !plan.inSquare({ x: g.player.position!.x, z: g.player.position!.z }); i++) { g.player.position!.x -= 0.05; g.run(1 / 60); }
     expect(plan.inSquare({ x: g.player.g.position.x, z: g.player.g.position.z })).toBe(true);
     // the crew's way from it to the ring's gong goes back through the hearth room and round by the landing
     const way = cellar.cellarWay(BAR_PAD, plan.GONG_PAD).map(w => cellar.roomAt(w));
@@ -232,7 +232,7 @@ describe('the swarm and the watch spot', () => {
 
   it('the flap at the west counter\'s south end lifts for the player, right up at it, lets them through, and shuts after them', async () => {
     const { g, cellar, plan } = await ring();
-    const { BAR, FLAP } = plan, p = g.player.g.position, z = (FLAP.z0 + FLAP.z1) / 2 + 0.1, edge = BAR.x0 - 0.22;
+    const { BAR, FLAP } = plan, p = g.player.position!, z = (FLAP.z0 + FLAP.z1) / 2 + 0.1, edge = BAR.x0 - 0.22;
     // nothing's set out on it, and no fan steps up to buy at it
     for (const h of plan.BAR_PLACES) expect(h.x > BAR.x0 + BAR.d || h.z < FLAP.z0).toBe(true);
     for (const s of plan.BAR_SPOTS) expect(s.z).toBeLessThan(FLAP.z0);
@@ -311,7 +311,7 @@ describe('the swarm and the watch spot', () => {
     expect(gong.watching()).toBe(true);
     expect(stage.view.zoom).toBeLessThan(stage.CELLAR_ZOOM);
     // aimed as ever, 0.4 m up: main.ts aims a little over the player's feet, and at the middle of anything else
-    const { k, focus } = stage.view, feet = g.player.g.position.y;
+    const { k, focus } = stage.view, feet = g.player.position!.y;
     expect(feet + (focus.y - feet) * k + 0.4 * (1 - k)).toBeCloseTo(cellar.CY + 0.4, 5);
     // (and the strip along the top, the champion against tonight's local)
     expect($('rush').hidden).toBe(false);
