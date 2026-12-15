@@ -51,20 +51,12 @@
     "no-empty-function": "off",
     "complexity": [
       "error",
-      30
+      15
     ],
     "max-lines": [
       "error",
       {
         "max": 700
-      }
-    ],
-    "max-lines-per-function": [
-      "error",
-      {
-        "max": 80,
-        "skipBlankLines": true,
-        "skipComments": true
       }
     ],
     "max-params": [
@@ -128,7 +120,36 @@
     "import/no-mutable-exports": "error",
     "typescript/no-unnecessary-type-assertion": "error",
     "floe/no-frame-allocation": "error",
-    "floe/shader-cache-key": "error"
+    "floe/shader-cache-key": "error",
+    "max-statements": [
+      "error",
+      20
+    ],
+    "no-nested-ternary": "error",
+    "no-else-return": "error",
+    "id-length": [
+      "error",
+      {
+        "min": 2,
+        "properties": "never",
+        "exceptions": [
+          "x",
+          "y",
+          "z",
+          "i",
+          "j",
+          "_"
+        ]
+      }
+    ],
+    "taste/few-parameters": "error",
+    "taste/named-limits": "error",
+    "taste/no-and-in-name": "error",
+    "taste/no-flag-switch": "error",
+    "taste/no-mystery-boolean": "error",
+    "taste/plain-loops": "error",
+    "taste/questions-only-answer": "error",
+    "taste/short-comments": "error"
   },
   "overrides": [
     {
@@ -267,7 +288,6 @@
       ],
       "rules": {
         "max-lines": "off",
-        "max-lines-per-function": "off",
         "typescript/no-unsafe-member-access": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",
@@ -290,11 +310,18 @@
               }
             ]
           }
-        ]
+        ],
+        "max-statements": "off",
+        "complexity": [
+          "error",
+          30
+        ],
+        "taste/named-limits": "off"
       }
     }
   ],
   "jsPlugins": [
-    "./scripts/lintRules.mjs"
+    "./scripts/lintRules.mjs",
+    "./scripts/tasteRules.mjs"
   ]
 }
