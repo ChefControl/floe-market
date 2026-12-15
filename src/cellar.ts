@@ -996,7 +996,7 @@ later(() => quietly(() => {
       const a = (i / 480) * Math.PI * 2, tw = a * 90 + ph;
       return V(Math.cos(a) * (RING_R + 0.055 * Math.cos(tw)), R + 0.07 + 0.055 * Math.sin(tw), Math.sin(a) * (RING_R + 0.055 * Math.cos(tw)));
     });
-    b.add(new TubeGeometry(new CatmullRomCurve3(pts, true), 720, 0.07, 6, true), ph ? 0x9C8050 : 0xB79A62, 0, 0, 0);
+    b.add(new TubeGeometry(new CatmullRomCurve3(pts, true), 720, 0.07, 6, true), ph ? 0x946036 : 0xE2B976, 0, 0, 0);
   }
   // the chalk lines they crouch behind
   for (const s of [-1, 1]) thin.add(rbox(0.08, 0.012, 0.7, 0.004), 0xEDE6D8, s * 0.42, R + 0.008, 0);

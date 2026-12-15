@@ -198,6 +198,7 @@ export function fitRenderer() {
   const high = isHigh(), potato = isPotato(), px = high ? shadowSize.px : shadowSize.px / 2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 2 : potato ? 1 : 1.5));
   sun.shadow.radius = high ? 3 : 1;
+  sun.shadow.normalBias = high ? 0.018 : 0;
   sun.castShadow = !potato;
   if (sun.shadow.mapSize.x !== px || potato) {
     sun.shadow.mapSize.set(px, px);

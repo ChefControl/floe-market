@@ -98,7 +98,9 @@ export class Holder {
 }
 
 /** Stack slot in front of a walking character's chest. */
-export function carrySlot(ent: { g: Object3D; h: number }, i: number) {
-  const f = fwd(ent.h);
-  return V(ent.g.position.x + f.x * 0.42, ent.g.position.y + 0.5 + i * 0.085, ent.g.position.z + f.z * 0.42);
+export function carrySlot(ent: { g: Object3D & { inParka?: boolean }; h: number }, i: number) {
+  // The hands move with the carrier. The fillet radius and spacing stay fixed.
+  const f = fwd(ent.h), scale = ent.g.inParka ? ent.g.scale.x : 1;
+  const reach = ent.g.inParka ? 0.39 * scale + 0.19 : 0.42;
+  return V(ent.g.position.x + f.x * reach, ent.g.position.y + 0.5 * scale + i * 0.085, ent.g.position.z + f.z * reach);
 }

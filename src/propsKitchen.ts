@@ -118,9 +118,9 @@ export function kitchenLine(w: number, d: number, h: number, fy: number) {
     else for (const k of [-1, 0, 1]) {
       fine.add(rbox(0.01, 0.004, 0.2, 0.002), mix(c, 0xFFFFFF, 0.45), x + k * 0.085, y + 0.03, 0, [0, 0.4, 0]);
     }
-    // a little price tag in front of each
-    fine.add(rbox(0.1, 0.05, 0.008, 0.004), 0xFFFDF5, x, y + 0.0, 0.19, [-0.3, 0, 0]);
-    fine.add(K.dot, 0xC0392B, x - 0.025, y + 0.005, 0.195, null, 0.01);
+    // a tilted paper ticket facing the aisle, clear of the ice
+    fine.add(rbox(0.16, 0.08, 0.012, 0.005), 0xFFFDF5, x, y + 0.036, 0.205, [-0.65, 0, 0]);
+    fine.add(K.dot, 0x8E2B2B, x - 0.038, y + 0.042, 0.213, [-0.65, 0, 0], [0.02, 0.02, 0.004]);
   });
 
   // the rice cookers, their fronts to the cooks
@@ -188,18 +188,30 @@ export function registerDesk(w: number, d: number, fy: number, tx: number) {
 }
 
 // ---------- seats and boards ----------
+// A thin cedar mat under the stack of used plates. At 2.5 mm it just touches
+// the foot of the first plate on the ledge (centre 20 mm up, foot 17.5 mm down).
+export function placeSetting() {
+  const b = new Build();
+  b.add(rbox(0.86, 0.0125, 0.39, 0.005), 0xC78754, 0, -0.00375, 0);
+  for (const edge of [-1, 1]) {
+    b.add(rbox(0.035, 0.0125, 0.39, 0.005), 0x824932, edge * 0.4475, -0.00375, 0);
+  }
+  b.add(rbox(0.93, 0.055, 0.022, 0.009), 0x762933, 0, -0.035, 0.281);
+  return b;
+}
+
 /** A bar stool, standing on the floor at its middle: a round foot, a steel post with a footrest ring, a padded red seat. */
 export function stool() {
-  const b = new Build(), leg = 0x2C3A47, red = 0xC0392B;
+  const b = new Build(), leg = 0x2C3A47, red = 0xAA3039;
   b.add(tube(0.15, 0.18, 0.03, 14), leg, 0, 0.015, 0);
   b.add(K.dome, shade(leg, 1.2), 0, 0.03, 0, null, [0.07, 0.025, 0.07]);
   b.add(tube(0.042, 0.05, 0.42, 8), leg, 0, 0.24, 0);
-  b.add(K.ring, shade(leg, 1.9), 0, 0.2, 0, [Math.PI / 2, 0, 0], [0.16, 0.16, 0.14]);
+  b.add(K.ring, 0xC69454, 0, 0.2, 0, [Math.PI / 2, 0, 0], [0.16, 0.16, 0.14]);
   for (const r of [0, Math.PI / 2]) b.add(tube(0.01, 0.01, 0.3, 6), shade(leg, 1.9), 0, 0.2, 0, [0, r, Math.PI / 2]);
   b.add(tube(0.2, 0.16, 0.035, 14), shade(leg, 1.3), 0, 0.47, 0);
-  b.add(tube(0.22, 0.22, 0.05, 16), red, 0, 0.5, 0);
+  b.add(tube(0.22, 0.22, 0.05, 16), 0x61232B, 0, 0.5, 0);
   b.add(K.dome, shade(red, 1.08), 0, 0.523, 0, null, [0.205, 0.022, 0.205]);
-  b.add(K.ring, shade(red, 0.8), 0, 0.522, 0, [Math.PI / 2, 0, 0], [0.214, 0.214, 0.12]);
+  b.add(K.ring, 0x61232B, 0, 0.522, 0, [Math.PI / 2, 0, 0], [0.214, 0.214, 0.12]);
   return b;
 }
 
@@ -303,13 +315,13 @@ const lathe = (pts: number[][], seg = 16) => new LatheGeometry(pts.map(([r, y]) 
  * A sushi plate in `c`, 0.4 across and 0.035 thick around its middle like the Low one: a foot ring underneath, a
  * shallow well, and a rim with a coloured line round it (`line`), the way a sushi bar marks its plates.
  */
-export function plate(c: number, line: number) {
-  const b = new Build(), y0 = -0.0175, y1 = 0.0175;
+export function plate(c: number, line: number, rim = c) {
+  const b = new Build(), y0 = -0.0175, y1 = 0.0175, edge = rim === c ? 0.19 : 0.176;
   b.add(lathe([[0, y0 + 0.006], [0.118, y0 + 0.006], [0.12, y0], [0.14, y0], [0.15, y0 + 0.008]]), shade(c, 0.9), 0, 0, 0);
   b.add(lathe([[0.15, y0 + 0.008], [0.198, y1 - 0.007], [0.2, y1 - 0.002]]), c, 0, 0, 0);
-  b.add(lathe([[0.2, y1 - 0.002], [0.196, y1], [0.19, y1]]), c, 0, 0, 0);
-  b.add(lathe([[0.19, y1], [0.18, y1]], 16), line, 0, 0, 0);
-  b.add(lathe([[0.18, y1], [0.16, y1 - 0.004], [0.14, y1 - 0.007], [0, y1 - 0.007]]), c, 0, 0, 0);
+  b.add(lathe([[0.2, y1 - 0.002], [0.196, y1], [edge, y1]]), rim, 0, 0, 0);
+  b.add(lathe([[edge, y1], [edge - 0.01, y1]], 16), line, 0, 0, 0);
+  b.add(lathe([[edge - 0.01, y1], [0.16, y1 - 0.004], [0.14, y1 - 0.007], [0, y1 - 0.007]]), c, 0, 0, 0);
   return b;
 }
 /** A slice of fish for nigiri: a ball flattened to a slice, with enough sides to keep its outline smooth. */
@@ -336,6 +348,6 @@ export function boxLid(c: number, band: number, seal: number) {
   b.add(rbox(0.35, 0.025, 0.27, 0.009), c, 0, 0, 0);
   b.add(rbox(0.07, 0.004, 0.274, 0.0015), band, 0.06, 0.012, 0);
   for (const s of [-1, 1]) b.add(rbox(0.07, 0.085, 0.004, 0.0015), band, 0.06, -0.045, s * 0.135);
-  b.add(K.dot, seal, 0.06, 0.014, 0, null, [0.018, 0.004, 0.018]);
+  b.add(K.dot, seal, 0.06, 0.014, 0, null, [0.025, 0.004, 0.025]);
   return b;
 }

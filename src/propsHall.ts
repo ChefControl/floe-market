@@ -288,8 +288,8 @@ const TABLE_WOOD = 0x6B4A2E, LEG = 0x4A3220, STOOL = 0xC0392B;
 /** A tea table, top `top` up, in the Low one's footprint (0.8 by 0.62): an oval top with a rim, a pedestal and a round foot. */
 export function teaTable(top: number) {
   const b = new Build();
-  b.add(tube(1, 1, 1, 18), TABLE_WOOD, 0, top, 0, null, [0.4, 0.06, 0.31]);
-  b.add(tube(1, 1, 1, 18), shade(TABLE_WOOD, 0.8), 0, top - 0.035, 0, null, [0.39, 0.03, 0.3]);
+  b.add(tube(1, 1, 1, 18), 0xC78754, 0, top, 0, null, [0.4, 0.06, 0.31]);
+  b.add(tube(1, 1, 1, 18), 0x762933, 0, top - 0.035, 0, null, [0.39, 0.03, 0.3]);
   b.add(tube(0.05, 0.065, top - 0.06, 8), LEG, 0, (top - 0.06) / 2, 0);
   b.add(rbox(0.22, 0.05, 0.22, 0.02), LEG, 0, top - 0.08, 0);
   b.add(tube(0.2, 0.24, 0.05, 12), LEG, 0, 0.025, 0);
@@ -298,9 +298,9 @@ export function teaTable(top: number) {
 /** A round stool 0.48 tall, 0.22 round, like a little barrel: a red body with dark hoops, and a cushioned top. */
 export function stool() {
   const b = new Build();
-  b.add(tube(0.21, 0.22, 0.44, 12), STOOL, 0, 0.22, 0);
+  b.add(tube(0.21, 0.22, 0.44, 12), 0xAA3039, 0, 0.22, 0);
   for (const y of [0.07, 0.38]) b.add(K.ring, LEG, 0, y, 0, [Math.PI / 2, 0, 0], [0.218, 0.218, 0.3]);
-  b.add(K.dome, shade(STOOL, 1.12), 0, 0.44, 0, null, [0.2, 0.05, 0.2]);
+  b.add(K.dome, 0xB83441, 0, 0.44, 0, null, [0.2, 0.05, 0.2]);
   return b;
 }
 /**
@@ -337,12 +337,12 @@ export function wagasa(h: number, top: number, r: number, rise: number, snow: Bu
  * a rounded top with a lip, a red cloth hung from a rod in three panels with a darker hem, and a brass bell at `bell`.
  */
 export function servingCounter(w: number, d: number, h: number, bell: [number, number]) {
-  const b = new Build(), wood = 0x6B4A2E, top = 0x8A5A3B, red = 0xC0392B, bh = h - 0.05;
+  const b = new Build(), wood = 0x6B4A2E, top = 0xC78754, red = 0xAA3039, bh = h - 0.05;
   b.add(rbox(w - 0.04, 0.08, d - 0.04, 0.02), shade(wood, 0.7), 0, 0.04, 0);
   b.add(rbox(w, bh - 0.08, d, 0.035), wood, 0, 0.08 + (bh - 0.08) / 2, 0);
   for (const s of [-1, 1]) b.add(rbox(0.05, bh - 0.12, 0.03, 0.012), shade(wood, 1.15), s * (w / 2 - 0.03), 0.08 + (bh - 0.08) / 2, d / 2 + 0.005);
   b.add(rbox(w + 0.1, 0.05, d + 0.08, 0.02), top, 0, h - 0.025, 0);
-  b.add(rbox(w + 0.12, 0.02, 0.03, 0.008), shade(top, 1.15), 0, h - 0.04, d / 2 + 0.045);
+  b.add(rbox(w + 0.12, 0.02, 0.03, 0.008), 0x762933, 0, h - 0.04, d / 2 + 0.045);
   // the cloth, in three panels hung from a rod under the top
   const cw = (w - 0.1) / 3;
   b.add(tube(0.015, 0.015, w - 0.06, 6), 0x4A3220, 0, h - 0.075, d / 2 + 0.02, [0, 0, Math.PI / 2]);

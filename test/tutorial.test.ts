@@ -197,6 +197,36 @@ describe('the tutorial', () => {
     expect($('banner').classList.contains('on')).toBe(false);
   });
 
+  it('leaves the first catch visible under the pickup prompt', async () => {
+    const { g, now, draw } = await setup();
+    const { PAD, BLADE_HOME } = g.stations;
+    const { onScreen } = await import('../src/pointers');
+    g.placePlayer(PAD.x, PAD.z);
+    g.runUntil(() => now() === 'pick');
+    draw(0.3);
+    const [, bottom] = $('coach').style.transform.match(/-?[\d.]+/g)!.map(Number);
+    expect($('coach').classList.contains('edge')).toBe(false);
+    expect(bottom + 8).toBeLessThan(onScreen(BLADE_HOME).y);
+  });
+
+  it('keeps the next lesson above the current purchase description at the bottom edge', async () => {
+    const { g, tut, look, now } = await setup({ money: 200, learnt: ['fish', 'pick', 'sell', 'cash', 'buy'] });
+    const tile = g.unlocks.tiles.find(t => t.id === 'turret')!;
+    g.placePlayer(tile.x, tile.z);
+    g.run(0.1);
+    expect(now()).toBe('shop');
+    expect($('tip').classList.contains('on')).toBe(true);
+    const { OFF } = g.render, square = g.shop.SHOPS[0];
+    look(square.x - OFF.x, square.z - OFF.z);
+    const rect = { left: 340, right: 684, top: 680 } as DOMRect;
+    vi.spyOn($('tip'), 'getBoundingClientRect').mockReturnValue(rect);
+    Object.defineProperty($('coach'), 'offsetHeight', { value: 68 });
+    tut.drawTutorial(0.3);
+    const [, y] = $('coach').style.transform.match(/-?[\d.]+/g)!.map(Number);
+    expect($('coach').classList.contains('edge')).toBe(true);
+    expect(y + 34 + 22).toBeLessThan(rect.top); // bubble and direction badge
+  });
+
   it('waits at the edge of the screen, pointing the way, while the spot is off it', async () => {
     const { g, tut, look } = await setup();
     g.run(0.1);

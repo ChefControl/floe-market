@@ -251,6 +251,29 @@ export function dryWall(b: Build, green: Build, z0: number, z1: number, h: (z: n
 }
 
 // ---------- by the water ----------
+// The stone bed follows the fall of the two bamboo ends. All heights are
+// relative to its waterline. A strip of dark stone shows below the dry lip.
+export function springChannel(b: Build, snow: Build, m: Matrix4, len: number, intake: number, r: number) {
+  const bed = new Build(), caps = new Build(), wet = 0x486877;
+  const n = Math.ceil(len / 0.55), w = len / n;
+  bed.add(slab(), wet, 0, -0.225, 0, null, [len, 0.39, 0.56]);
+  for (const s of [-1, 1]) {
+    bed.add(slab(), wet, 0, -0.015, s * 0.235, null, [len, 0.12, 0.15]);
+    for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * w, z = s * 0.255;
+      bed.add(slab(), i % 2 ? STONE : STONE2, x, 0.05, z, null, [w - 0.012, 0.105, 0.145]);
+      if (i % 2 === (s + 1) / 2) caps.add(K.ball, SNOW, x, 0.103, z, null, [w * 0.47, 0.045, 0.074]);
+    }
+  }
+  // The intake dips below the pool surface. Keep the cut end clear of the ripples.
+  const x = -len / 2 - intake;
+  bed.add(tube(r, r, 0.48), 0x7FA650, x, -0.19, 0);
+  bed.add(tube(r, r, intake + 0.08), 0x7FA650, x + intake / 2, 0, 0, [0, 0, Math.PI / 2]);
+  bed.add(K.ring, 0xC9D98A, x + intake * 0.8, 0, 0, [0, Math.PI / 2, 0], [r, r, 0.3]);
+  b.addAll(bed, m);
+  snow.addAll(caps, m);
+}
+
 /** Foam where falling water lands, about the origin on the water: a few soft white lumps. */
 export function foam(b: Build, d: () => number, r = 0.3) {
   for (let i = 0; i < 6; i++) {

@@ -267,9 +267,9 @@ const nigiri = (tops: number[]) => bakePainted(tops.flatMap((c, i) => {
   return [{ geo: riceGeo, c: 0xFFFDF5, at: [x, 0.045, 0] }, { geo: fishGeo, c, at: [x, 0.085, 0] }];
 }));
 const NIGIRI = { plain: nigiri([SALMON, SALMON]), premium: nigiri([TUNA, SALMON, TUNA]) };
-/** High: plates with a foot, a well and a line round the rim (navy on white, darker gold on gold), and rounder nigiri. */
+/** High: plates with a foot, a well and a line round the rim (navy on white, dark gold inside a porcelain lip), and rounder nigiri. */
 const PLATE = quietly(() => ({
-  plain: baked(roundPlate(0xF4F7FA, 0x2C4A6B)), premium: baked(roundPlate(0xF2C14E, 0xB8862A)),
+  plain: baked(roundPlate(0xF4F7FA, 0x2C4A6B)), premium: baked(roundPlate(0xF2C14E, 0xB8862A, 0xFFF6DB)),
   nigiri: baked(roundNigiri([SALMON, SALMON])), premiumNigiri: baked(roundNigiri([TUNA, SALMON, TUNA])),
 }));
 

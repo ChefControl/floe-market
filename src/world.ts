@@ -5,7 +5,7 @@ import {
   RepeatWrapping, type Vector3,
 } from 'three';
 import { roadOn } from './backdrop';
-import { apart, at as atXZ, Build, detail, dice, jitter, quietly, seasonLayer } from './kit';
+import { apart, at as atXZ, Build, detail, dice, jitter, K, quietly, seasonLayer } from './kit';
 import { BAY, HOUSE_PATH_Z, PIER, QUAY } from './layout';
 import {
   bollard, deckBoards, fenceLog, FLOES, lifeRing, logSnow, piling, pilingSnow, ropeCoil, scatter,
@@ -201,7 +201,7 @@ function deck(w: number, d: number, z: number, rx: number, ry: number) {
   m.receiveShadow = true; g.add(m);
   high(g, () => {
     const hi = new Group();
-    hi.add(deckBoards(w, d, FY, rx, ry).mesh(false));
+    hi.add(deckBoards(w, d, FY, rx, ry));
     hi.add(seasonLayer(scatter(w - 0.5, d - 0.5, FY + 0.004, Math.round(w * d / 1.1), [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C]).mesh(false), FALLEN));
     hi.add(seasonLayer(scatter(w - 0.5, d - 0.5, FY + 0.004, Math.round(w * d / 1.6), [0xFF9EC4, 0xFFB7D3, 0xF78FB3]).mesh(false), PETALS));
     return hi;
@@ -225,6 +225,13 @@ high(scene, () => {
     snow.addAll(pilingSnow(PH), atXZ(x, -0.3, -6.65));
     const ring = foamRing(0.32); ring.position.set(x, SEA_Y + 0.05, -6.65); g.add(ring);
   }
+  // A soft edge at the waterline. Keep the pier ramp and bollards clear.
+  apart(() => {
+    for (let x = -7.7; x < 7.9; x += 0.42) {
+      if (x > PIER.x0 - 0.32 && x < PIER.x1 + 0.32) continue;
+      snow.add(K.ball, 0xEBF1FF, x, FY - 0.015, -6.48, null, [0.43, jitter(0.082, 0.138), jitter(0.115, 0.17)]);
+    }
+  }, dice(0xF105));
   g.add(wood.mesh(), seasonLayer(snow.mesh(false), SNOWY));
   const deco = new Build();
   for (const x of [-2.6, 5.3, 6.9]) deco.addAll(bollard(), atXZ(x, FY, -6.38));
@@ -253,7 +260,7 @@ high(scene, () => {
     high(g, () => {
       const hi = new Group();
       // the clouds' shadows pass over it as over the dock (their sheet over the dock lies under its boards)
-      hi.add(deckBoards(w, d, 0, rx, ry).mesh(false), cloudShadows(0.013, { w, d }));
+      hi.add(deckBoards(w, d, 0, rx, ry), cloudShadows(0.013, { w, d }));
       if (leaves) {
         hi.add(seasonLayer(scatter(w - 0.3, d - 0.3, 0.004, Math.round(w * d / 1.1), [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C]).mesh(false), FALLEN));
         hi.add(seasonLayer(scatter(w - 0.3, d - 0.3, 0.004, Math.round(w * d / 1.6), [0xFF9EC4, 0xFFB7D3, 0xF78FB3]).mesh(false), PETALS));
@@ -344,6 +351,16 @@ fence1.add(lowFence1);
     });
   });
   const lowOf = (into: Part[] | Object3D) => into === logs ? lowFence : into === logs1 ? lowFence1 : (into as Object3D).children[0];
+  // The drifts melt with the post caps, and go away with the market fence
+  // when the restaurant opens. Leave the quay to the north unobstructed.
+  apart(() => {
+    const banks = snow.get(logs1)!;
+    for (let z = QUAY.z1 + 1.65; z < 8; z += 1.35) {
+      banks.add(K.ball, 0xDFE7FF, -10.28, -0.07, z, null, [2.15, jitter(0.72, 1.28), jitter(1.2, 1.6)]);
+      banks.add(K.ball, 0xF0F3FF, -8.89, 0, z + 0.4, null, [0.97, jitter(0.39, 0.81), 1.05]);
+      banks.add(K.ball, 0xE6ECFF, -8.41, 0, z - 0.4, null, [0.51, jitter(0.24, 0.52), 0.78]);
+    }
+  }, dice(0x1CE));
   const parentOf = (into: Part[] | Object3D) => into === logs ? scene : into === logs1 ? fence1 : into as Object3D;
   for (const [into, b] of wood) {
     high(parentOf(into), () => {

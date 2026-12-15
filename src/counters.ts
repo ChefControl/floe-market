@@ -415,14 +415,14 @@ function standAt(c: Customer, o: Out, y = groundY(o.w.g.position) - c.g.position
   const p = c.g.position, at = o.w.g.position, dx = at.x - p.x, dz = at.z - p.z, cs = Math.cos(c.h), sn = Math.sin(c.h);
   o.d.position.set(dx * cs - dz * sn, y, dx * sn + dz * cs);
   o.d.rotation.y = o.w.h - c.h;
-  c.mood.position.set(o.d.position.x, o.d.position.y + 1.55 * o.d.style.height, o.d.position.z);
+  c.mood.position.set(o.d.position.x, o.d.position.y + 1.55 * o.d.standingScale, o.d.position.z);
   c.mood.visible = true; c.mood.material = moodMat('angry');
 }
 
 /** A hop between the seat and the spot beside the sled, `k` 0 to 1 of the way out. */
 function hopOut(c: Customer, o: Out, k: number) {
   o.w.g.position.lerpVectors(onSled(c, 0, SEAT_Z), o.door, k);
-  o.d.scale.setScalar((0.85 + 0.15 * k) * o.d.style.height);
+  o.d.riseFromSeat(k);
   const ground = groundY(o.door) - c.g.position.y;
   standAt(c, o, SEAT_Y + (ground - SEAT_Y) * k + Math.sin(Math.PI * k) * 0.25);
 }

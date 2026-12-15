@@ -2,14 +2,66 @@
 // boards and posts, little details (rope lashings, end grain, crushed ice, a bell), painted and baked. Each one
 // builds a `Build` around its own middle; the module that owns the prop puts it in place beside its Low version.
 // Call these inside `quietly` (kit.ts), so building them never touches the game's luck.
-import { ExtrudeGeometry, Shape, TorusGeometry } from 'three';
-import { Build, jitter, K, quietly, rbox, shade, tube } from './kit';
+import { ExtrudeGeometry, Float32BufferAttribute, MeshLambertMaterial, RepeatWrapping, Shape, TorusGeometry } from 'three';
+import { dockModels, type Paint } from './dockModels';
+import { highBuilt } from './graphics';
+import { apart, Build, dice, jitter, K, quietly, rbox, shade, tube } from './kit';
 import { C } from './palette';
+import { canvasTex } from './render';
 
 export const WOOD = { deck: C.deck, deck2: C.deck2, dark: C.timber, log: C.log, post: C.post, end: C.endGrain };
 const ROPE = C.rope, IRON = C.iron, SNOW = C.snow;
 
+/** Bake a Blender prop exactly like the kit pieces, with the counter's colour per queue. */
+function dockProp(parts: Paint[], enamel?: number) {
+  const b = new Build();
+  for (const { geo, c, slot } of parts) b.add(geo, slot === 'enamel' ? enamel ?? c : c, 0, 0, 0);
+  return b;
+}
+
 // ---------- the dock ----------
+const seam = (row: number) => (row % 8 * 97 + 40) % 256 / 256;
+
+// One repeating tile for the wharf and pier. Grain bends around knots, and
+// each pair of pegs straddles an actual board end, even on the short ramp.
+const cedar = highBuilt ? apart(() => {
+  const { tex } = canvasTex(768, 768, (c, w, h) => {
+    const row = h / 16, span = w / 2;
+    for (let i = 0; i < 16; i++) {
+      const top = i * row;
+      c.fillStyle = i % 2 ? '#D08A5F' : '#DA9868';
+      c.fillRect(0, top, w, row);
+      c.fillStyle = '#FFDBA338'; c.fillRect(0, top + 1, w, 2);
+      const knot = jitter(w * 0.12, w * 0.88), cy = top + jitter(17, 31);
+      for (let strand = 0; strand < 26; strand++) {
+        const y = top + jitter(4, row - 4), wave = jitter(0, 6);
+        c.strokeStyle = strand % 3 ? '#8032231A' : '#FFE7B733';
+        c.lineWidth = jitter(0.5, 1.4);
+        c.beginPath();
+        for (let x = 0; x <= w; x += 6) {
+          const d = (x - knot) / 35, a = (y - cy) / 9;
+          const bow = 13 * a * Math.exp(-d * d - a * a);
+          c.lineTo(x, y + bow + 1.7 * Math.sin(x * Math.PI * 6 / w + wave) + jitter(-0.4, 0.4));
+        }
+        c.stroke();
+      }
+      for (const size of [1, 2, 4]) {
+        c.strokeStyle = '#71302042';
+        c.beginPath(); c.ellipse(knot, cy, size * 4.2, size, -0.05, 0, Math.PI * 2); c.stroke();
+      }
+      for (const x of [0, span]) for (const side of [-1, 1]) for (const y of [top + 12, top + 36]) {
+        const cx = x + span * seam(i) + side * 8;
+        const peg = c.createRadialGradient(cx - 1, y - 1, 0, cx, y, 3.8);
+        peg.addColorStop(0, '#FFF2BC'); peg.addColorStop(0.57, '#F7BF73');
+        peg.addColorStop(0.76, '#8C4928'); peg.addColorStop(1, '#87402100');
+        c.fillStyle = peg; c.fillRect(cx - 4, y - 4, 8, 8);
+      }
+    }
+  });
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  return new MeshLambertMaterial({ map: tex, vertexColors: true });
+}, dice(0xCEDA)) : undefined;
+
 /**
  * A deck of boards `w` wide (along x) and `d` deep, its top at `top`, laid out exactly like the painted deck on Low
  * (world.ts planks): rows of boards in two alternating shades, one joint per row in each 4 m stretch, in the same
@@ -20,16 +72,23 @@ export function deckBoards(w: number, d: number, top: number, rx: number, ry: nu
   b.add(rbox(w, 0.2, d, 0.02), WOOD.dark, 0, top - h - 0.08, 0);
   for (let r = 0; r < rows; r++) {
     // the painted texture's rows run from the far (-z) edge, and its joint in row i sits (i * 97 + 40) / 256 of the way along
-    const z = -d / 2 + rw * (r + 0.5), i = r % 8, joint = (i * 97 + 40) % 256 / 256 * span;
+    const z = -d / 2 + rw * (r + 0.5), joint = seam(r) * span;
     const cuts = [-w / 2];
     for (let x = -w / 2 + joint; x < w / 2 - 0.05; x += span) if (x > -w / 2 + 0.05) cuts.push(x);
     cuts.push(w / 2);
     for (let k = 0; k + 1 < cuts.length; k++) {
-      const len = +(cuts[k + 1] - cuts[k] - 0.03).toFixed(3);
-      b.add(rbox(len, h, +(rw - 0.03).toFixed(3), 0.02), i % 2 ? WOOD.deck : WOOD.deck2, (cuts[k] + cuts[k + 1]) / 2, top - h / 2, z);
+      const len = +(cuts[k + 1] - cuts[k] - 0.015).toFixed(3);
+      b.add(rbox(len, h, +(rw - 0.015).toFixed(3), 0.014), 0xFFFFFF, (cuts[k] + cuts[k + 1]) / 2, top - h / 2, z);
     }
   }
-  return b;
+  const m = b.mesh(false, cedar);
+  const p = m.geometry.attributes.position, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    uv[2 * i] = (p.getX(i) / w + 0.5) * rx / 2;
+    uv[2 * i + 1] = 1 - (p.getZ(i) / d + 0.5) * ry / 2;
+  }
+  m.geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  return m;
 }
 
 /** A piling standing in the water, `h` above it: a rounded log, its end grain on top, lashed with rope. */
@@ -41,7 +100,7 @@ export function piling(h: number) {
   return b;
 }
 /** Snow on top of a piling, for winter. */
-export const pilingSnow = (h: number) => new Build().add(K.dome, SNOW, 0, h + 0.02, 0, null, [0.2, 0.09, 0.2]);
+export const pilingSnow = (h: number) => new Build().add(K.ball, 0xF3F8FF, 0, h + 0.037, 0, null, [0.207, 0.102, 0.207]);
 
 /** An iron mooring bollard: a short post with a mushroom top. */
 export function bollard() {
@@ -73,7 +132,7 @@ export function fenceLog(h: number, toNext: number, along: 'x' | 'z') {
   b.add(tube(r * 0.93, r * 1.08, h, 8, true), shade(WOOD.log, jitter(0.92, 1.06)), 0, h / 2, 0);
   b.add(K.dome, WOOD.end, 0, h, 0, null, [r * 0.93, 0.07, r * 0.93]);
   for (const y of [0.32, 0.62]) {
-    b.add(K.ring, ROPE, 0, y, 0, [Math.PI / 2, 0, 0], [r * 1.02, r * 1.02, 0.25]);
+    b.add(K.ring, ROPE, 0, y, 0, [Math.PI / 2, 0, 0], [r * 1.04, r * 1.04, 0.32]);
     if (toNext) {
       const rot: [number, number, number] = along === 'x' ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0];
       const off = toNext / 2;
@@ -83,7 +142,7 @@ export function fenceLog(h: number, toNext: number, along: 'x' | 'z') {
   return b;
 }
 /** Snow on a fence log's top. */
-export const logSnow = (h: number) => new Build().add(K.dome, SNOW, 0, h + 0.02, 0, null, [0.16, 0.08, 0.16]);
+export const logSnow = (h: number) => new Build().add(K.ball, 0xF3F8FF, 0, h + 0.041, 0, null, [0.182, 0.104, 0.182]);
 
 // ---------- ice ----------
 /** Three shapes of ice floe, each about 1 across: a slab with rounded edges, and a cushion of snow on top. */
@@ -107,6 +166,7 @@ export const FLOES = quietly(() => [0, 1, 2].map(() => {
  * crushed ice at the ends and a brass bell.
  */
 export function stall(len: number, depth: number, topC: number) {
+  if (dockModels && len === 2.2 && depth === 0.9) return dockProp(dockModels.counter, topC);
   const b = new Build(), body = C.enamel, y0 = 0.04;
   b.add(rbox(len - 0.06, 0.1, depth - 0.06, 0.03), 0xB8C6CF, 0, y0 + 0.05, 0);
   b.add(rbox(len, 0.76, depth, 0.05), body, 0, y0 + 0.1 + 0.38, 0);
@@ -159,6 +219,7 @@ export function signSnow(w: number, h: number, y: number) {
 
 /** The chopping bench (its top `y` up): rounded legs on little feet, rails, a towel over the side, and a rope bucket handle. */
 export function bench(y: number) {
+  if (dockModels && y === 0.57) return dockProp(dockModels.bench);
   const b = new Build(), wood = C.post, dark = C.bark;
   b.add(rbox(1.4, 0.1, 1.0, 0.035), wood, 0, y, 0);
   for (const [dx, dz] of [[-0.6, -0.42], [0.6, -0.42], [-0.6, 0.42], [0.6, 0.42]]) {
@@ -176,6 +237,7 @@ export function bench(y: number) {
 
 /** The ice tray the fish slices are piled on: a steel tray with a lip, crushed ice round the edges. */
 export function iceTray(w: number) {
+  if (dockModels && w === 1.5) return dockProp(dockModels.tray);
   const b = new Build(), steel = C.steel;
   b.add(rbox(w, 0.04, w, 0.015), steel, 0, 0.02, 0);
   for (const s of [-1, 1]) {

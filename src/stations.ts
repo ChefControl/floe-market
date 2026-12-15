@@ -50,7 +50,7 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
     high.add(b, mesh(rbox(1.3, 0.16, 0.9, 0.035), faces, CHOP.x, FY + 0.7, CHOP.z, true));
   });
   detail(low, high);
-  // the bucket the heads go in. Low: a plain tin. High: ribbed, with a handle and a head in it (propsMachines.ts).
+  // the bucket the heads go in. Low: a plain tin. High: enamel, with a handle and a head in it (propsMachines.ts).
   const bucket = quietly(() => new Group());
   const tin = new MeshLambertMaterial({ color: 0x7F98A8, side: DoubleSide });
   bucket.add(mesh(new CylinderGeometry(0.24, 0.2, 0.42, 14, 1, true), tin, CHOP.x - 0.98, FY + 0.21, CHOP.z + 0.25, true));
