@@ -86,7 +86,14 @@ on.den = () => { denDue = true; };
 
 
 on.built = what => {
-  const os = 'tier' in what ? [what.tier === 1 ? parts.bleachers : what.tier === 2 ? parts.tier : parts.vip] : 'slide' in what ? [slideParts] : built(what);
+  const affectedParts = () => {
+ if ('slide' in what) return [slideParts];
+ if (!('tier' in what)) return built(what);
+ if (what.tier === 1) return [parts.bleachers];
+ if (what.tier === 2) return [parts.tier];
+ return [parts.vip];
+};
+const os = affectedParts();
   os.forEach(popIn);
   // (asked again as the close-up starts: it waits till the player's stopped buying, spotlight.ts)
   const free = () => !currentFight().rush && !player.held && !staging();

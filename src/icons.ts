@@ -139,7 +139,12 @@ function roulette(context: Ctx) {
   solid(context, '#6B3E26', () => dot({ context, x: 0, y: 0, radius: 44 }));
   const count = 14, seg = TAU / count;
   for (let i = 0; i < count; i++) {
-    flat(context, i === 0 ? '#2E9E49' : i % 2 ? '#D8394B' : '#22303C', () => {
+    const chooseFlat = (): string => {
+if (i === 0) { return '#2E9E49'; }
+if (i % 2) { return '#D8394B'; }
+return '#22303C';
+};
+flat(context, chooseFlat(), () => {
       context.moveTo(0, 0); context.arc(0, 0, 38, i * seg - Math.PI / 2 - seg / 2, i * seg - Math.PI / 2 + seg / 2); context.closePath();
     });
   }

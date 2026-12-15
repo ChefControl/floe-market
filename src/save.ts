@@ -137,10 +137,15 @@ export function migrate(raw: unknown): SaveData {
   const tileLevel = (id: string) => num(records.find(record2 => record2.id === id)?.level);
   saved.fillets ??= tileLevel('steak'); saved.specials ??= tileLevel('menu');
   for (const mod of MODS) if (num(saved[mod.id])) modLevels[mod.id] = Math.min(num(saved[mod.id]), mod.max ?? Infinity);
-  const base = {
+  const collectFilter = () => {
+const result = [];
+for (const radius of (Array.isArray(record.reviews) ? record.reviews : []).map(Number)) { if (radius >= 1 && radius <= BASE_RADIUS_LIMIT) { result.push(radius); } }
+return result;
+};
+const base = {
     v: VERSION,
     savedAt: num(record.savedAt),
-    reviews: (Array.isArray(record.reviews) ? record.reviews : []).map(Number).filter(radius => radius >= 1 && radius <= BASE_RADIUS_LIMIT).map(Math.round).slice(-WINDOW),
+    reviews: collectFilter().map(Math.round).slice(-WINDOW),
     pile: num(record.pile), back: num(record.back), mods: modLevels,
     // saves from before the seasons start in winter, the way the game always looked
     season: num(record.season) % SEASONS.length, seasonT: Math.min(num(record.seasonT), SEASON_LEN - 1),
@@ -171,14 +176,22 @@ export function migrate(raw: unknown): SaveData {
   const factor2 = num(record.k), kp = num(record.kp), rc = num(record.rc);
   const empty = { backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0, fish: 0, rice: 0, plates: 0, cash: 0, boxes: 0, tcash: 0, field: 0 };
   if (done('sushi') && MARKET.every(done)) {
-    const money = num(record.money) + tileList.filter(time => oldSushi(time) && !time.done).reduce((total, time) => total + time.paid, 0);
+    const collectReduce = () => {
+const selected = tileList.filter(time => oldSushi(time) && !time.done);
+return selected.reduce((total, time) => total + time.paid, 0);
+};
+const money = num(record.money) + collectReduce();
     return {
       ...base, ...empty, money, best: money,
       tiles: tileList.filter(time => !oldSushi(time) || time.done),
       fish: factor2 + num(record.c1) + num(record.c2), rice: STARTER_RICE, plates: kp, cash: rc + num(record.c1c) + num(record.c2c),
     };
   }
-  const money = num(record.money) + tileList.filter(oldSushi).reduce((total, time) => total + time.paid, 0) + rc + kp * OLD_PLATE;
+  const collectReduce2 = () => {
+const selected = tileList.filter(oldSushi);
+return selected.reduce((total, time) => total + time.paid, 0);
+};
+const money = num(record.money) + collectReduce2() + rc + kp * OLD_PLATE;
   return {
     ...base, ...empty, money, best: money,
     tiles: tileList.filter(time => !oldSushi(time)),

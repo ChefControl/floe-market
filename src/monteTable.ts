@@ -134,7 +134,12 @@ function refresh() {
   stakes.refresh(!!play);
   const left = roundsLeft();
   state(dealBtn, play || left <= 0 ? 'busy' : stakes.play({ busy: false }));
-  dealBtn.textContent = play ? 'Watch the lady…' : left <= 0 ? 'Three rounds a fight' : `Deal · ${stakes.label}`;
+  const chooseTextContent = (): string | null => {
+if (play) { return 'Watch the lady…'; }
+if (left <= 0) { return 'Three rounds a fight'; }
+return `Deal · ${stakes.label}`;
+};
+dealBtn.textContent = chooseTextContent();
   picks.hidden = play?.phase !== 'pick';
 }
 

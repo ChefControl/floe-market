@@ -252,7 +252,12 @@ describe("Mr. Fugu's offer", () => {
     play(3); hearHimOut(); answer('Wait for nightfall');
     heard = since(() => { hearHimOut(); play(3); });
     // (the band's last notes play into its fade, which is down to nothing: see the music's bus below)
-    expect(heard.filter(point => point.f >= 20 && !['cue', 'scene', 'music'].includes(point.bus)).map(point => [point.kind, point.bus, Math.round(point.f)])).toEqual([]);
+    const collectMap = (): (string | number)[][] => {
+const result = [];
+for (const point of heard.filter(point => point.f >= 20 && !['cue', 'scene', 'music'].includes(point.bus))) { result.push([point.kind, point.bus, Math.round(point.f)]); }
+return result;
+};
+expect(collectMap()).toEqual([]);
     expect(heard.some(point => point.type === 'triangle' && point.f >= 105 && point.f <= 140)).toBe(true);
     expect(audio.buses.cue.gain.value).toBeCloseTo(0.24); // at the effects' volume
     expect(heard.filter(point => point.bus === 'scene').length).toBeGreaterThan(5);
@@ -260,7 +265,12 @@ describe("Mr. Fugu's offer", () => {
     expect(audio.buses.scene.gain.value).toBe(1);
     expect((audio.buses.scene as unknown as { outs: unknown[] }).outs).toEqual((audio.buses.music as unknown as { outs: unknown[] }).outs);
     expect(audio.buses.music.gain.value).toBe(0);
-    expect(heard.filter(point => point.f >= 20 && !(point.from === 0 && (point.kind === 'noise' || point.f < 4000))).map(point => [point.kind, point.bus, point.type, Math.round(point.f), point.from])).toEqual([]);
+    const collectMap2 = (): (string | number | undefined)[][] => {
+const result = [];
+for (const point of heard.filter(point => point.f >= 20 && !(point.from === 0 && (point.kind === 'noise' || point.f < 4000)))) { result.push([point.kind, point.bus, point.type, Math.round(point.f), point.from]); }
+return result;
+};
+expect(collectMap2()).toEqual([]);
 
     // turned down, the band comes back
     answer('Not today');

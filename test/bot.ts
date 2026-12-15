@@ -91,7 +91,13 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     for (const x of game2.unlocks.tiles) {
       if (x.done && !seen.get(x.id) && !(ring && x.line)) {
         seen.set(x.id, 1); bought.push({ t: time, id: x.id, cost: x.cost, money: wallet.money, rating: game2.rating.rating() });
-        if (ring && x.stage === 3) spend(x.id === 'buyout' ? 'buyout' : x.id.startsWith('tier') ? 'venue' : ['steam', 'smoke', 'shelves'].includes(x.id) ? 'line upgrades' : 'hires', x.cost / 1000);
+        const chooseSpend = (): string => {
+if (x.id === 'buyout') { return 'buyout'; }
+if (x.id.startsWith('tier')) { return 'venue'; }
+if (['steam', 'smoke', 'shelves'].includes(x.id)) { return 'line upgrades'; }
+return 'hires';
+};
+if (ring && x.stage === 3) spend(chooseSpend(), x.cost / 1000);
       }
     }
     if (ring && machines) for (const factor of ['rice', 'fish', 'mush'] as const) {
@@ -242,7 +248,12 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     if (game2.layout.level.down) {
       if (!ring || ring.fight.currentFight().rush || ring.fight.currentFight().called) return [];
       const fight2 = ring.fight.currentFight();
-      return (['bar', 'mama'] as const).filter(factor => fight2.piles[factor] > 0).map(factor => ({ pos: PILE_STAND[factor], v: fight2.piles[factor] * 1000 })).sort((first, second) => second.v - first.v);
+      const collectMap = () => {
+const result = [];
+for (const factor of (['bar', 'mama'] as const).filter(factor => fight2.piles[factor] > 0)) { result.push(({ pos: PILE_STAND[factor], v: fight2.piles[factor] * 1000 })); }
+return result;
+};
+return collectMap().sort((first, second) => second.v - first.v);
     }
     if (game2.restaurant.sushi.built) add(game2.restaurant.REGISTER, game2.restaurant.register.items);
     return out.sort((first, second) => second.v - first.v);
@@ -360,7 +371,12 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     
     
     const left = way.cost + item.BUYOUT, soon = (color: number, more: number) => (color > model ? (color - model) / rate : 0) + (left - Math.max(0, model - color)) / (rate + more);
-    const chips = rate > 0 ? forChips(item).map(up2 => ({ u: up2, at: soon(up2.cost, up2.gain!) })).filter(x => x.at < (left - model) / rate).sort((first, second) => first.u.cost / first.u.gain! - second.u.cost / second.u.gain!)[0] : undefined;
+    const collectFilter = () => {
+const result = [];
+for (const x of forChips(item).map(up2 => ({ u: up2, at: soon(up2.cost, up2.gain!) }))) { if (x.at < (left - model) / rate) { result.push(x); } }
+return result;
+};
+const chips = rate > 0 ? collectFilter().sort((first, second) => first.u.cost / first.u.gain! - second.u.cost / second.u.gain!)[0] : undefined;
     if (process.env.SIM_DEBUG && time >= dbgAt) { dbgAt = time + 30; process.stdout.write(`\n${mmss(time)} m ${model.toFixed(0)} rate ${rate.toFixed(0)} left ${left.toFixed(0)} A ${((left - model) / rate).toFixed(1)} | ${forChips(item).map(up2 => `${up2.id} ${up2.cost.toFixed(0)}/${up2.gain!.toFixed(0)} → ${soon(up2.cost, up2.gain!).toFixed(1)}`).join(' ')} | way ${way.ups.map(up2 => up2.id).join(',')} → ${(chips?.u ?? way.ups[0])?.id}`); }
     return chips?.u ?? way.ups[0] ?? null;
   }
@@ -391,7 +407,12 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     if (ring && style.tryhard && game2.layout.level.down) {
       const want = tryWant(ring.fight), tile = nextTile(), cash = cashSpots(), held = cash.reduce((total, color) => total + color.v, 0);
       // (its chips in a pile, when they'd buy what it wants, or there are a lot of them: scooped first)
-      const short = want ? want.cost * 1000 - wallet.money : tile ? tile.cost - tile.paid - wallet.money : Infinity;
+      const chooseShort = () => {
+if (want) { return want.cost * 1000 - wallet.money; }
+if (tile) { return tile.cost - tile.paid - wallet.money; }
+return Infinity;
+};
+const short = chooseShort();
       if (cash.length && ((short > 0 && held >= short) || held > 150_000)) {
         const color = cash[0];
         go({ to: color.pos, until: () => near(color.pos, 1.2) && cashSpots().every(x => x.pos !== color.pos), maxT: 30 });
@@ -521,14 +542,31 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     
     const help = style.help && !back.count('bowl') && !fight3.rush;
     for (const ing of [...fight2.inPot()].sort((first, second) => fight3.pantry[first] - fight3.pantry[second]).flatMap(ing2 => (help ? [[ing2, 0], [ing2, 1]] : [[ing2, 0]]) as [typeof ing2, number][])
-      .sort((first, second) => first[1] - second[1]).map(([ing2, pass]) => (pass && fight3.hires[HIRE[ing2]] && fight3.pantry[ing2] < fight2.LEDGE_CAP - 8 ? ing2 : !pass && !fight3.hires[HIRE[ing2]] ? ing2 : null))) {
+      .sort((first, second) => first[1] - second[1]).map(([ing2, pass]) => { const chooseMap = () => {
+if (pass && fight3.hires[HIRE[ing2]] && fight3.pantry[ing2] < fight2.LEDGE_CAP - 8) { return ing2; }
+if (!pass && !fight3.hires[HIRE[ing2]]) { return ing2; }
+return null;
+};
+return (chooseMap()); })) {
       if (!ing) continue;
       const ms = fight3.lines[ing].m;
-      const ready = ms.map((machine, i) => [i, fight2.doneCount(ing, machine)]).filter(([, distance]) => distance > 0).sort((first, second) => second[1] - first[1]);
+      const collectFilter2 = () => {
+const result = [];
+for (const candidate of ms.map((machine, i) => [i, fight2.doneCount(ing, machine)])) { const [, distance] = candidate;
+if (distance > 0) { result.push(candidate); } }
+return result;
+};
+const ready = collectFilter2().sort((first, second) => second[1] - first[1]);
       const raw = ing === 'mush' ? 0 : back.count(ing);
       if (ready.length && (room() || raw)) { const i = ready[0][0]; go({ to: plan2.machinePad(ing, i, ms.length), until: () => fight2.doneCount(ing, ms[i]) === 0 || (!back.hasRoom() && !back.count(ing)), maxT: 15 }); return; }
       if (ing === 'mush') continue;
-      const free = ms.map((machine, i) => [i, fight2.freeCount(ing, machine)]).filter(([, count2]) => count2 > 0);
+      const collectFilter3 = () => {
+const result = [];
+for (const candidate of ms.map((machine, i) => [i, fight2.freeCount(ing, machine)])) { const [, count2] = candidate;
+if (count2 > 0) { result.push(candidate); } }
+return result;
+};
+const free = collectFilter3();
       if (raw && free.length) { const i = free[0][0]; go({ to: plan2.machinePad(ing, i, ms.length), until: () => !back.count(ing) || fight2.freeCount(ing, ms[i]) === 0, maxT: 15 }); return; }
       const open = free.reduce((sum, [, count2]) => sum + count2, 0);
       if (open > raw && room()) { go({ to: plan2.BIN_PADS[ing], until: () => back.count(ing) >= open || !back.hasRoom(), maxT: 10 }); return; }
@@ -631,7 +669,12 @@ export function cellarRoute({ boxes, first, second, walls }: { boxes: [number, n
   });
   if (!blocked(first, second)) return [second];
   const inRoom = (other: position2) => !walls || (other.x >= walls.x0 && other.x <= walls.x1 && other.z >= walls.z0 && other.z <= walls.z1);
-  const nodes: position2[] = [first, second, ...out.flatMap(([x0, x1, z0, z1]) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x0, z: z1 }, { x: x1, z: z1 }]).filter(other => !inside(other) && inRoom(other))];
+  const collectFilter4 = () => {
+const result = [];
+for (const other of out.flatMap(([x0, x1, z0, z1]) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x0, z: z1 }, { x: x1, z: z1 }])) { if (!inside(other) && inRoom(other)) { result.push(other); } }
+return result;
+};
+const nodes: position2[] = [first, second, ...collectFilter4()];
   const dist = nodes.map(() => Infinity), prev = nodes.map(() => -1), done = nodes.map(() => false);
   dist[0] = 0;
   for (;;) {

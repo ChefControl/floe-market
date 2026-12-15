@@ -231,7 +231,12 @@ function dishBar() {
     const id = run2.loadout.dishes[i];
     if (!id) return `<div class="hz-slot locked"><span>🔒</span>Slot ${i + 1}</div>`;
     const dish2 = DISHES[id], tasteInfo = TASTES[dish2.taste], count = run2.servings[i];
-    const cls = count <= 0 ? ' empty' : run2.serving?.slot === i ? ' on' : '';
+    const chooseCls = () => {
+if (count <= 0) { return ' empty'; }
+if (run2.serving?.slot === i) { return ' on'; }
+return '';
+};
+const cls = chooseCls();
     const ink = dish2.taste === 'spicy' || dish2.taste === 'bitter' || dish2.taste === 'umami' ? '#fff' : 'var(--ink)';
     return `<div class="hz-slot${cls}" style="--c:${tasteInfo.color};--c-ink:${ink}"><span>${dish2.emoji}</span>${dish2.name.split(' ')[0]}<b>${count}</b></div>`;
   }).join('');
@@ -270,7 +275,13 @@ function draw(run2: Run) {
   for (let x = 20; x < W; x += 120) ctx.fillRect(x, H / 2 - 4, 70, 8);
 
   for (const z of run2.zones) {
-    const color2 = z.kind === 'smoke' ? 'rgba(106,63,160,.35)' : z.kind === 'caramel' ? 'rgba(224,57,43,.3)' : z.kind === 'battery' ? 'rgba(127,196,224,.3)' : 'rgba(240,139,176,.35)';
+    const chooseColor2 = () => {
+if (z.kind === 'smoke') { return 'rgba(106,63,160,.35)'; }
+if (z.kind === 'caramel') { return 'rgba(224,57,43,.3)'; }
+if (z.kind === 'battery') { return 'rgba(127,196,224,.3)'; }
+return 'rgba(240,139,176,.35)';
+};
+const color2 = chooseColor2();
     disc({ x: z.x, y: z.y, radius: z.r, fill: color2 });
   }
   for (const garnishe of run2.garnishes) emoji({ label: '🌿', x: garnishe.x, y: garnishe.y, size: 26 });
@@ -286,7 +297,12 @@ function draw(run2: Run) {
       emoji({ label: tasteInfo.icon, x: z.x, y: z.y - z.r - 14, size: 16 });
       ctx.globalAlpha = 1;
     }
-    const body = z.freezeT > 0 ? '#f08bb0' : z.ticket ? '#7a8a6a' : '#8a9a7a';
+    const chooseBody = () => {
+if (z.freezeT > 0) { return '#f08bb0'; }
+if (z.ticket) { return '#7a8a6a'; }
+return '#8a9a7a';
+};
+const body = chooseBody();
     disc({ x: z.x, y: z.y, radius: z.r, fill: body });
     if (z.burnT > 0) ring({ x: z.x, y: z.y, radius: z.r - 2, stroke: '#e0702a', width: 3 });
     if (z.poison > 0) ring({ x: z.x, y: z.y, radius: z.r - 5, stroke: '#6a3fa0', width: 2 });

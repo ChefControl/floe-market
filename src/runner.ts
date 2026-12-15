@@ -77,7 +77,12 @@ export const runnersRice = () => runners.reduce((total, runner) => total + runne
 const pace = () => Math.min(2, boost(sushi.built ? 'crew' : 'training'));
 
 
-const riceRoom = () => ricePot.cap - ricePot.count2 - runners.reduce((total, runner) => total + (runner.bags <= 0 ? 0 : runner.state === 'toRice' || runner.state === 'unloadRice' ? runner.back.count2 : runner.bags), 0);
+const riceRoom = () => ricePot.cap - ricePot.count2 - runners.reduce((total, runner) => { const chooseReduce = () => {
+if (runner.bags <= 0) { return 0; }
+if (runner.state === 'toRice' || runner.state === 'unloadRice') { return runner.back.count2; }
+return runner.bags;
+};
+return total + (chooseReduce()); }, 0);
 
 const fishRoom = (me: Runner) => fishTray.cap - fishTray.count2 - runners.reduce((total, runner) => total + (runner !== me && (runner.state === 'toTarget' || runner.state === 'unload') ? runner.back.count2 : 0), 0);
 

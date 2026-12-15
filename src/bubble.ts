@@ -11,7 +11,9 @@ const MOOD_COLOR_LEFT_THRESHOLD_2 = 0.35;
 export type OrderIcon = 'fish' | 'sushi' | 'box' | 'rice';
 
 
-export const moodColor = (left: number) => left > MOOD_COLOR_LEFT_THRESHOLD ? '#49C25B' : left > MOOD_COLOR_LEFT_THRESHOLD_2 ? '#F2B33D' : '#E5484D';
+export const moodColor = (left: number) => { if (left > MOOD_COLOR_LEFT_THRESHOLD) { return '#49C25B'; }
+if (left > MOOD_COLOR_LEFT_THRESHOLD_2) { return '#F2B33D'; }
+return '#E5484D'; };
 
 // Patience in 5% steps, so a bubble is only redrawn when its ring visibly changes.
 export const patienceStep = (left: number) => Math.ceil(Math.max(0, left) * 20);

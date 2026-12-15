@@ -131,7 +131,12 @@ export function setLevel(down: boolean) {
   // the lamps above are off down here (every light costs every material in the scene)
   [...lamps, springLamp].forEach(pointLight => { pointLight.visible = !down; });
   setMood(mood);
-  view.zoom = down ? CELLAR_ZOOM : stage.n >= 2 ? STAGE2_ZOOM : 1;
+  const chooseZoom = (): number => {
+if (down) { return CELLAR_ZOOM; }
+if (stage.n >= 2) { return STAGE2_ZOOM; }
+return 1;
+};
+view.zoom = chooseZoom();
   view.snap = true;
 }
 
@@ -243,8 +248,13 @@ export function enterStage2({ silent, onMove = () => {} }: { silent: boolean; on
   
   
   const sign = shutSledWindow();
-  const outs: [Object3D, Axis][] = [
-    ...[...C1.meshes, ...SLED.meshes].filter(object => object.visible && object !== SLED.meshes[0]).map((object): [Object3D, Axis] => [object, 'all']),
+  const collectMap = () => {
+const result = [];
+for (const object of [...C1.meshes, ...SLED.meshes].filter(object => object.visible && object !== SLED.meshes[0])) { result.push([object, 'all'] as [Object3D, Axis]); }
+return result;
+};
+const outs: [Object3D, Axis][] = [
+    ...collectMap(),
     [marketLooks, 'y'], [stage1Only.fence, 'y'], [stage1Only.road, 'x'], [stage1Only.trees, 'y'],
     ...movers.map((group): [Object3D, Axis] => [group, 'all']),
   ];

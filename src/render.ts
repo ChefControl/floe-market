@@ -198,7 +198,12 @@ export const shadowSize = { px: 1024 };
 
 export function fitRenderer() {
   const high = isHigh(), potato = isPotato(), px = high ? shadowSize.px : shadowSize.px / 2;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 2 : potato ? 1 : 1.5));
+  const chooseMin = (): number => {
+if (high) { return 2; }
+if (potato) { return 1; }
+return 1.5;
+};
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, chooseMin()));
   sun.shadow.radius = high ? 3 : 1;
   sun.castShadow = !potato;
   if (sun.shadow.mapSize.x !== px || potato) {

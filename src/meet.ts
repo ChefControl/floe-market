@@ -159,7 +159,13 @@ export function updMeet(dt: number) {
       const ch = scale.text[scale.n++], next = scale.text[scale.n];
       // (the end of a sentence, the last of a "?!": a lower note, and a beat before the next)
       const stop = '.?!'.includes(ch) && !'.?!'.includes(next ?? 'x');
-      scale.wait += stop ? (next === undefined ? 0 : 0.45) : ch === ',' ? 0.12 : value.letter;
+      const chooseUpdMeet = () => {
+if (stop) { if (next === undefined) { return 0; }
+return 0.45; }
+if (ch === ',') { return 0.12; }
+return value.letter;
+};
+scale.wait += chooseUpdMeet();
       if (stop) value.stop();
       else if (/[a-z0-9]/i.test(ch) && scale.n % 2) { value.syl(); host.syllable(); }
     }

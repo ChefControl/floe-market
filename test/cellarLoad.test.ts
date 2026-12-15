@@ -72,7 +72,11 @@ describe('the cellar, built when stage 3 is reached', () => {
       const { cellar, parts, buildCellar } = await import('../src/cellar');
       const theirs = new Set([cellar, ...Object.values(parts)].flatMap(group => group.children));
       buildCellar();
-      return [cellar, ...Object.values(parts)].flatMap(group => group.children.filter(object => !theirs.has(object))).flatMap(drawn).sort();
+      const collectFlatMap = () => {
+const mapped = [cellar, ...Object.values(parts)].flatMap(group => group.children.filter(object => !theirs.has(object)));
+return mapped.flatMap(drawn);
+};
+return collectFlatMap().sort();
     };
     await loadGame();
     const atOnce = await build();

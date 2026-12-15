@@ -82,7 +82,12 @@ const KEY = 'floe-market-look';
 function dressPlayer() {
   // (and done picking, back in summer clothes if they're down in the cellar, where it's hot: stage.ts's setLevel)
   const { top, ...st } = choice, trying = !panel.hidden;
-  player.g.season = trying ? 'spring' : level.down ? 'summer' : null;
+  const chooseSeason = () => {
+if (trying) { return 'spring'; }
+if (level.down) { return 'summer'; }
+return null;
+};
+player.g.season = chooseSeason();
   player.g.restyle(top, { ...BASE, ...st, spring: trying ? 'bare' : BASE.spring });
 }
 
@@ -156,7 +161,9 @@ function render() {
     button.setAttribute('aria-selected', String(i === tab));
     button.tabIndex = i === tab ? 0 : -1;
   });
-  rowsEl.replaceChildren(...TABS[tab].rows.filter(row2 => isHigh() || !HIGH_ONLY.includes(row2)).map(factor => {
+  const collectMap = () => {
+const selected = TABS[tab].rows.filter(row2 => isHigh() || !HIGH_ONLY.includes(row2));
+return selected.map(factor => {
     const row = document.createElement('div');
     row.className = 'lrow';
     const label = document.createElement('span');
@@ -179,7 +186,9 @@ function render() {
     });
     row.append(label, opts);
     return row;
-  }));
+  });
+};
+rowsEl.replaceChildren(...collectMap());
 }
 
 
@@ -194,7 +203,12 @@ elementById('lookDone').addEventListener('click', () => openLook({ open: false }
 tabsEl.querySelectorAll('button').forEach((button, i) => button.addEventListener('click', () => { tab = i; render(); }));
 // arrow keys move along the tabs, as in any tab list
 tabsEl.addEventListener('keydown', event => {
-  const distance = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+  const chooseDistance = () => {
+if (event.key === 'ArrowRight') { return 1; }
+if (event.key === 'ArrowLeft') { return -1; }
+return 0;
+};
+const distance = chooseDistance();
   if (!distance) return;
   tab = (tab + distance + TABS.length) % TABS.length;
   render();

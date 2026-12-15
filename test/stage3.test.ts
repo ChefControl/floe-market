@@ -468,7 +468,12 @@ describe('the rooms', () => {
       [layout2.LIFT_ROOM.x1 + 0.1, 4.9], [13, layout2.PREP.z0 - 0.3], [layout2.OFFICE_ROOM.x1 + 0.3, -6]].map(([x, z]) => down(x, z)!);
     const tall = [[-5, layout2.ARENA.z0 - 0.75], [layout2.ARENA.x0 - 0.75, 0], [7, layout2.OFFICE_ROOM.z0 - 0.25]].map(([x, z]) => down(x, z)!);
     const secret = (distance2: (typeof layout2.DOORS)[number]) => distance2.b === 'grow' || distance2.b === 'den' || distance2.b === 'loans' || distance2.b === 'vip' || distance2.b === 'cards';
-    const lintels = [...layout2.DOORS.filter(distance2 => !secret(distance2) && !(distance2.a === 'resto' && distance2.b === 'wing')).map(distance2 => down((distance2.x0 + distance2.x1) / 2, (distance2.z0 + distance2.z1) / 2)!), ...plan.TUNNELS.map(time2 =>
+    const collectMap = () => {
+const result = [];
+for (const distance2 of layout2.DOORS.filter(distance2 => !secret(distance2) && !(distance2.a === 'resto' && distance2.b === 'wing'))) { result.push(down((distance2.x0 + distance2.x1) / 2, (distance2.z0 + distance2.z1) / 2)!); }
+return result;
+};
+const lintels = [...collectMap(), ...plan.TUNNELS.map(time2 =>
       time2.side === 'w' ? down(layout2.ARENA.x0 - 0.08, time2.at + 0.5)! : down(time2.at + 0.5, layout2.ARENA.z0 - 0.08)!)];
     for (const height of low) expect(height).toBeCloseTo(low[0], 5);
     for (const height2 of tall) expect(height2).toBeCloseTo(tall[0], 5);
@@ -488,14 +493,24 @@ describe('the rooms', () => {
       for (let x = radius.x0 + 0.05; x < radius.x1; x += 0.5) for (let z = radius.z0 + 0.05; z < radius.z1; z += 0.5) out.push([x, z]);
       return out;
     };
-    const floors = [...Object.values(layout2.ROOMS).filter(radius => radius !== layout2.GROW), layout2.LIFT_ROOM].flatMap(open)
-      .concat(layout2.DOORS.filter(distance2 => distance2.b !== 'grow').map(distance2 => [(distance2.x0 + distance2.x1) / 2, (distance2.z0 + distance2.z1) / 2]));
+    const collectMap2 = (): ConcatArray<[number, number]> => {
+const result = [];
+for (const distance2 of layout2.DOORS.filter(distance2 => distance2.b !== 'grow')) { result.push([(distance2.x0 + distance2.x1) / 2, (distance2.z0 + distance2.z1) / 2] as [number, number]); }
+return result;
+};
+const floors = [...Object.values(layout2.ROOMS).filter(radius => radius !== layout2.GROW), layout2.LIFT_ROOM].flatMap(open)
+      .concat(collectMap2());
     for (const [x, z] of floors) {
       expect(earthAt(x, z), `${x}, ${z}`).toBeNull();
       expect(down(x, z, ground.hidden), `${x}, ${z}`).toBeNull();
     }
     // (broken ground like the rest, level with the walls round it at its edges)
-    for (const [x, z, mesh] of [...open(layout2.GROW).map(([x, z]) => [x, z, ground.hidden] as const), ...[layout2.DEN].flatMap(open).map(([x, z]) => [x, z, ground.denHidden] as const)]) {
+    const collectMap3 = () => {
+const result = [];
+for (const [x, z] of [layout2.DEN].flatMap(open)) { result.push([x, z, ground.denHidden] as const); }
+return result;
+};
+for (const [x, z, mesh] of [...open(layout2.GROW).map(([x, z]) => [x, z, ground.hidden] as const), ...collectMap3()]) {
       const height3 = down(x, z, mesh)!;
       expect(height3, `${x}, ${z}`).toBeGreaterThan(GROUND.cut - 0.45);
       expect(height3, `${x}, ${z}`).toBeLessThan(GROUND.cut + 0.85);

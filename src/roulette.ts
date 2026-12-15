@@ -13,7 +13,9 @@ export const WHEEL = [
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
 export type PocketColor = 'red' | 'black' | 'green';
-export const colorOf = (count: number): PocketColor => count === 0 ? 'green' : RED.has(count) ? 'red' : 'black';
+export const colorOf = (count: number): PocketColor => { if (count === 0) { return 'green'; }
+if (RED.has(count)) { return 'red'; }
+return 'black'; };
 
 
 export type Bet = PocketColor;

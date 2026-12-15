@@ -11,7 +11,12 @@ describe('the bins', () => {
     const { BINS } = await import('../src/bin');
     const market = BINS[0];
     game.run(0.1);
-    expect(BINS.filter(second => second.g.visible).map(second => second.stage)).toEqual([1]); 
+    const collectMap = () => {
+const result = [];
+for (const second of BINS.filter(second => second.g.visible)) { result.push(second.stage); }
+return result;
+};
+expect(collectMap()).toEqual([1]); 
     
     expect(game.player.back.count2).toBe(6);
     game.press('e'); game.run(0.2); game.press('e', 'keyup');

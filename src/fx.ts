@@ -167,8 +167,13 @@ export function chipsFx(at: Vector3) {
   if (!on()) return;
   for (let i = 0; i < CHIPS_FX_CHIPS_COUNT; i++) {
     const angle = jitter(0, Math.PI * 2), out = jitter(0.4, 1.0);
-    position2.chips.emit({ at, vx: Math.cos(angle) * out, vy: jitter(1.2, 2.2), vz: Math.sin(angle) * out, life: jitter(0.35, 0.55), size: jitter(0.02, 0.035),
-      color: i % 3 === 0 ? 0xE8CFA6 : i % 3 === 1 ? 0xFF8A80 : 0xFFFFFF, spin: 12 });
+    const chooseColor = (): number => {
+if (i % 3 === 0) { return 0xE8CFA6; }
+if (i % 3 === 1) { return 0xFF8A80; }
+return 0xFFFFFF;
+};
+position2.chips.emit({ at, vx: Math.cos(angle) * out, vy: jitter(1.2, 2.2), vz: Math.sin(angle) * out, life: jitter(0.35, 0.55), size: jitter(0.02, 0.035),
+      color: chooseColor(), spin: 12 });
   }
 }
 

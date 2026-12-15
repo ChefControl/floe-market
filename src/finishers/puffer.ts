@@ -146,8 +146,13 @@ function lastPuff(context: Ctx): Frame {
   // (the straw under his heels; how far apart they are, locked on with him gone soft)
   const environment = scale * (context.ring.r + 0.02), dLow = gap(context, 0.2) * IN, d32 = gap(context, 0.32) * IN, B0 = environment - scale * dLow;
   const at2 = at({ who: width, x: context.W0.x, pose: GRIP, partial: { z: context.W0.z * zk } }), at3 = at({ who: left, x: context.L0.x, pose: DRIVE, partial: { z: context.L0.z * zk } });
-  const puff = time < PUFF_TIME_THRESHOLD ? lerp(puff0(context), 0.2, ease(seg(time, 0, 0.45))) : time < LP.breath - 0.16 ? 0.2
-    : time < LP.breath ? lerp(0.2, 0.32, ease(seg(time, LP.breath - 0.16, LP.breath))) : lerp(0.32, 1, easeIn(seg(time, LP.breath, LP.puff)));
+  const choosePuff = () => {
+if (time < PUFF_TIME_THRESHOLD) { return lerp(puff0(context), 0.2, ease(seg(time, 0, 0.45))); }
+if (time < LP.breath - 0.16) { return 0.2; }
+if (time < LP.breath) { return lerp(0.2, 0.32, ease(seg(time, LP.breath - 0.16, LP.breath))); }
+return lerp(0.32, 1, easeIn(seg(time, LP.breath, LP.puff)));
+};
+const puff = choosePuff();
   const frame2: Frame = { W: at2, L: at3, grip: 0, hold: ease(seg(context.t, 0, 0.18)), puff, agitate: 1 };
   // (the champion launched: where from, and where he comes down)
   const Dc = gap(context, 1) - d32 + 0.04 - LP.recoil;
@@ -351,7 +356,12 @@ function pop(context: Ctx): Frame {
   const frame2: Frame = { W: at2, L: at3, grip: ease(seg(context.t, 0.05, 0.32)), hold: 0, agitate: 1 };
   // the drive, and the squeeze
   const sqz = ease(seg(time, PO.drive, PO.pop - 0.1)), shake = sqz * Math.sin(time * 47) * 0.025;
-  const puff = time < PO.drive ? lerp(puff0(context), pk, ease(seg(time, 0, 0.45))) : time < PO.pop ? pk + shake : pk * (1 - easeOut(seg(time, PO.pop, PO.pop + 0.3)));
+  const choosePuff2 = () => {
+if (time < PO.drive) { return lerp(puff0(context), pk, ease(seg(time, 0, 0.45))); }
+if (time < PO.pop) { return pk + shake; }
+return pk * (1 - easeOut(seg(time, PO.pop, PO.pop + 0.3)));
+};
+const puff = choosePuff2();
   frame2.puff = puff;
   const wx = (time2: number) => lerp(context.W0.x, environment, ease(seg(time2, 0, PO.drive)));
   const relAt = (time2: number): At => {
@@ -423,7 +433,12 @@ function bigSqueeze(context: Ctx): Frame {
   const time = bsT(context.t), lSide2 = context.lSide, width = context.w, left = context.l, ring = context.ring;
   const zk = 1 - ease(seg(context.t, 0, 0.5)), press = ease(seg(context.t, 0, 0.3));
   const environment = lSide2 * (context.ring.r + 0.02);
-  const puff = time < BS.close ? puff0(context) : time < BS.swell ? lerp(puff0(context), 1, easeOut(seg(time, BS.close, BS.swell - 0.05))) : 1 - ease(seg(time, BS.swell + 0.05, BS.squeeze - 0.05));
+  const choosePuff3 = () => {
+if (time < BS.close) { return puff0(context); }
+if (time < BS.swell) { return lerp(puff0(context), 1, easeOut(seg(time, BS.close, BS.swell - 0.05))); }
+return 1 - ease(seg(time, BS.swell + 0.05, BS.squeeze - 0.05));
+};
+const puff = choosePuff3();
   const at2 = at({ who: width, x: context.W0.x, pose: DRIVE, partial: { z: context.W0.z * zk } }), at3 = at({ who: left, x: context.L0.x, pose: BRACE, partial: { z: context.L0.z * zk } });
   const frame2: Frame = { W: at2, L: at3, grip: ease(seg(context.t, 0.04, 0.3)), hold: 0, puff, agitate: time < BS.squeeze ? 1 : 0 };
   const lx = lerp(context.L0.x, environment, ease(seg(time, 0, BS.close)));
@@ -526,7 +541,12 @@ function epicMove(context: Ctx): Frame {
   const zk = 1 - ease(seg(context.t, 0, 0.4)), press = ease(seg(context.t, 0, 0.25));
   const environment = lSide2 * (context.ring.r + 0.02);
   const strain = ease(seg(time, EP.swell, EP.pop)), quiver = Math.sin(time * 53) * 0.03 * strain;
-  const puff = time < EP.close ? puff0(context) : time < EP.pop ? lerp(puff0(context), 1, easeOut(seg(time, EP.close, EP.swell))) : 1 - easeOut(seg(time, EP.pop, EP.pop + EP.te * 0.8));
+  const choosePuff4 = () => {
+if (time < EP.close) { return puff0(context); }
+if (time < EP.pop) { return lerp(puff0(context), 1, easeOut(seg(time, EP.close, EP.swell))); }
+return 1 - easeOut(seg(time, EP.pop, EP.pop + EP.te * 0.8));
+};
+const puff = choosePuff4();
   const at2 = at({ who: width, x: context.W0.x, pose: DRIVE, partial: { z: context.W0.z * zk } }), at3 = at({ who: left, x: context.L0.x, pose: BRACE, partial: { z: context.L0.z * zk } });
   const frame2: Frame = { W: at2, L: at3, grip: ease(seg(context.t, 0.03, 0.26)), hold: 0, puff, agitate: 1, cam: { take: true, y: 0.3 * strain, wide: 0.1 * strain } };
   const lx = lerp(context.L0.x, environment, ease(seg(time, 0, EP.close)));

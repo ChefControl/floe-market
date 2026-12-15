@@ -77,7 +77,11 @@ function factors(): Step[] {
 
 
 function windows(): Step[] {
-  const extra = new Map((process.env.SIM_BELLS2 ?? '').split(';').filter(Boolean).map(text => { const [key, second] = text.split(':'); return [Number(key), second.split(',').map(Number)] as const; }));
+  const collectMap = (): Iterable<readonly [number, number[]]> | null | undefined => {
+const selected = (process.env.SIM_BELLS2 ?? '').split(';').filter(Boolean);
+return selected.map(text => { const [key, second] = text.split(':'); return [Number(key), second.split(',').map(Number)] as const; });
+};
+const extra = new Map(collectMap());
   return OPEN.slice(1).flatMap((omit, i) => {
     const factor = i + 1;
     return (extra.get(factor) ?? [0]).flatMap(bell => [
@@ -96,7 +100,14 @@ describe.runIf(process.env.SIM)('capacity', () => {
         : `EACH BOSS, everything before him bought: fans turned at best in his bell, with the cooking show's bonus at ${BONUS.join(' / ')}%`, '']
       : [`THE GONG'S CEILINGS: fans turned at best in a bell of ${BELLS.join(' / ')} s, with the cooking show's bonus at ${BONUS.join(' / ')}%`, ''];
     if (!bosses) out.push('step'.padEnd(28) + BONUS.map(second => `+${second}%`.padStart(4 + 6 * BELLS.length)).join(''));
-    for (const step of win ? windows() : fac ? factors() : bosses ? BOSS_STEPS : process.env.SIM_STEPS === 'crew' ? CREW : STEPS) {
+    const chooseIt = () => {
+if (win) { return windows(); }
+if (fac) { return factors(); }
+if (bosses) { return BOSS_STEPS; }
+if (process.env.SIM_STEPS === 'crew') { return CREW; }
+return STEPS;
+};
+for (const step of chooseIt()) {
       const [radius, item, model, ru, fu, mu] = step.lines;
       const game2 = await loadGame({
         tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, mods: { cellarcrew: step.crew },

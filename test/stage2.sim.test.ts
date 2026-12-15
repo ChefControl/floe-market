@@ -53,7 +53,12 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () => {
     let last = 0;
     for (const sample of samples.filter((_, i) => i % 6 === 5)) {
       const model = Math.floor(sample.t / 60), x = per.get(model), pc = (value: number, count2 = x?.n ?? 1) => `${String(Math.round(100 * value / Math.max(1, count2))).padStart(3)}%`;
-      const buys = bought.filter(second => Math.floor(second.t / 60) === model).map(second => second.id).join(' ');
+      const collectMap = () => {
+const result = [];
+for (const second of bought.filter(second => Math.floor(second.t / 60) === model)) { result.push(second.id); }
+return result;
+};
+const buys = collectMap().join(' ');
       out.push(`${mmss(sample.t).padStart(6)}  +$${String(Math.round(sample.earned - last)).padStart(8)}  ★${sample.rating.toFixed(1)}` +
         (x ? `  no rice ${pc(x.rice)}  seats full ${pc(x.seats)}  chef idle ${pc(x.chef)}  hands on rice ${pc(x.hands)}  runners idle ${pc(x.runIdle, x.runN)}  waiting ${(x.waiting / x.n).toFixed(1)}` : '') +
         `  ${buys}`);

@@ -150,7 +150,9 @@ describe('loading', () => {
   it('gives the market\'s later runners to saves that had finished the market before', async () => {
     const { saveMod } = await loadGame();
     const OLD_MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 'net'];
-    const ids = (tiles: { id: string }[]) => saveMod.migrate({ v: 4, tiles }).tiles.filter(tile => tile.done).map(time => time.id);
+    const ids = (tiles: { id: string }[]) => { const result = [];
+for (const time of saveMod.migrate({ v: 4, tiles }).tiles.filter(tile => tile.done)) { result.push(time.id); }
+return result; };
     expect(ids(bought(...OLD_MARKET, 'sushi', 'paddy'))).toEqual([...OLD_MARKET, 'sushi', 'paddy', 'runner2']);
     // (the third runner's a stage 2 upgrade now: it's bought there, not given)
     expect(ids([...bought(...OLD_MARKET, 'runner2', 'sushi'), { id: 'runner3', paid: 900, done: false }]))

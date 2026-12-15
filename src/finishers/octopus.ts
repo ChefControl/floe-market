@@ -534,7 +534,12 @@ function epicFrame(context: Ctx): Frame {
     const second = progress2 - EP.FLY;
     L.x = state.land.x; L.z = state.land.z; L.yaw = state.land.yaw;
     L.p = second < EPIC_FRAME_SECOND_THRESHOLD ? { ...DOWN, sq: 1 - 0.38 * Math.sin((second / 0.16) * Math.PI) } : DOWN;
-    L.air = second < EPIC_FRAME_SECOND_THRESHOLD ? -0.05 * Math.sin((second / 0.16) * Math.PI) : second < EPIC_FRAME_SECOND_THRESHOLD_2 ? 0.2 * Math.sin(((second - 0.16) / 0.34) * Math.PI) : 0;
+    const chooseAir = (): number => {
+if (second < EPIC_FRAME_SECOND_THRESHOLD) { return -0.05 * Math.sin((second / 0.16) * Math.PI); }
+if (second < EPIC_FRAME_SECOND_THRESHOLD_2) { return 0.2 * Math.sin(((second - 0.16) / 0.34) * Math.PI); }
+return 0;
+};
+L.air = chooseAir();
     f.sink = second < EPIC_FRAME_SECOND_THRESHOLD;
     f.agitate = lerp(1, 0.2, seg(second, 0.3, 0.8));
     f.cam = { wide: 0.45 * (1 - seg(second, 0.3, 0.9)), take: true };

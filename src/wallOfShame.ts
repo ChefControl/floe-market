@@ -43,8 +43,12 @@ export function fakeWall(shame: Shame[] | null) {
 
 export function entries(): Entry[] {
   const uid = cloud.user?.uid, mine = worstBet();
-  const list: Entry[] = (top ?? []).filter(shame => shame.uid !== uid || !mine || shame.lost >= mine.lost)
-    .map(({ uid: who, ...scale2 }) => ({ ...scale2, mine: who === uid }));
+  const collectMap = (): Entry[] => {
+const result = [];
+for (const { uid: who, ...scale2 } of (top ?? []).filter(shame => shame.uid !== uid || !mine || shame.lost >= mine.lost)) { result.push(({ ...scale2, mine: who === uid })); }
+return result;
+};
+const list: Entry[] = collectMap();
   if (mine && !list.some(entry => entry.mine)) list.push({ ...mine, name: cloud.user ? publicName(cloud.user.name) : 'You', mine: true });
   return list.sort((entry, second) => second.lost - entry.lost).slice(0, TOP);
 }
@@ -160,10 +164,14 @@ async function fill() {
   const all = entries(), mine = worstBet();
   list.replaceChildren(...all.map((entry, i) => row(entry, i + 1)));
   list.removeAttribute('aria-busy');
-  me.textContent = !ok ? "Can't reach the wall right now."
-    : !all.length ? 'Nobody on the wall yet.'
-    : mine && !all.some(entry => entry.mine) ? `Your worst: ${money(mine.lost)} ${betOn(mine)}`
-    : !mine ? 'Nothing lost yet. Give it time.' : '';
+  const chooseTextContent = (): string | null => {
+if (!ok) { return "Can't reach the wall right now."; }
+if (!all.length) { return 'Nobody on the wall yet.'; }
+if (mine && !all.some(entry => entry.mine)) { return `Your worst: ${money(mine.lost)} ${betOn(mine)}`; }
+if (!mine) { return 'Nothing lost yet. Give it time.'; }
+return '';
+};
+me.textContent = chooseTextContent();
   // (a made-up wall is the demo's, which never goes online)
   join.hidden = !!cloud.user || !ok || !!standIn;
 }

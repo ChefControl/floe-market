@@ -90,7 +90,12 @@ function carried(): Carry | null {
 }
 
 function room(carry2: Carry | null) {
-  const count = player.back.all().length, load = !carry2 ? 0 : carry2.k === 'bowl' ? carry2.bowls.length : carry2.n;
+  const chooseLoad = () => {
+if (!carry2) { return 0; }
+if (carry2.k === 'bowl') { return carry2.bowls.length; }
+return carry2.n;
+};
+const count = player.back.all().length, load = chooseLoad();
   return Math.max(1, player.back.cap - (count - load));
 }
 you.now = () => {
@@ -106,8 +111,12 @@ export const VERDICT: Record<Verdict, string> = { win: 'Win', likelywin: 'Likely
 export function verdict({ boss, forecast2, crowd2 = boss.crowd, cooked }: { boss: Boss; forecast2: Forecast; crowd2?: number; cooked?: { at35: Forecast; at50: Forecast } }): Verdict {
   const need = toBeat(boss, crowd2), radius = forecast2.turned / need;
   if (radius >= 1) return radius >= VERDICT_RADIUS_THRESHOLD || forecast2.turned >= crowd2 ? 'win' : 'likelywin';
-  if (cooked) return cooked.at35.turned >= need ? 'maybe' : cooked.at50.turned >= need ? 'likelylose' : 'lose';
-  return radius >= VERDICT_RADIUS_THRESHOLD_2 ? 'maybe' : radius >= VERDICT_RADIUS_THRESHOLD_3 ? 'likelylose' : 'lose';
+  if (cooked) { if (cooked.at35.turned >= need) { return 'maybe'; }
+if (cooked.at50.turned >= need) { return 'likelylose'; }
+return 'lose'; }
+  { if (radius >= VERDICT_RADIUS_THRESHOLD_2) { return 'maybe'; }
+if (radius >= VERDICT_RADIUS_THRESHOLD_3) { return 'likelylose'; }
+return 'lose'; }
 }
 
 function cookedAt(kept = 0) {
@@ -370,7 +379,12 @@ window.addEventListener('pointerup', () => { down = null; }, { capture: true });
 
 window.addEventListener('keydown', event => {
   if (!finish()) return;
-  const factor = event.code === 'Space' || event.key === ' ' ? 'push' : event.code === 'ArrowDown' || event.key === 'ArrowDown' || event.code === 'KeyS' || event.key === 's' ? 'slam' : '';
+  const chooseFactor = () => {
+if (event.code === 'Space' || event.key === ' ') { return 'push'; }
+if (event.code === 'ArrowDown' || event.key === 'ArrowDown' || event.code === 'KeyS' || event.key === 's') { return 'slam'; }
+return '';
+};
+const factor = chooseFactor();
   if (!factor) return;
   event.preventDefault();
   if (!event.repeat) (factor === 'push' ? goPush : goSlam)();
@@ -386,12 +400,29 @@ function updFinish() {
   if (land && !landWas) throwSound(fin!.slam);
   stepWas = step; slowWas = slow; landWas = land;
   // what to do, in a picture and a few words: the push, then the slam (and how it went)
-  const what = fin?.step === 'push' ? 'push' : slow ? 'slam' : '';
-  const say = what === 'push' ? 'Push him out!' : what === 'slam' ? 'Slam him down!' : land ? (fin!.slam > 1 ? 'PERFECT SLAM!' : 'SLAM!') : '';
+  const chooseWhat = () => {
+if (fin?.step === 'push') { return 'push'; }
+if (slow) { return 'slam'; }
+return '';
+};
+const what = chooseWhat();
+  const chooseSay = () => {
+if (what === 'push') { return 'Push him out!'; }
+if (what === 'slam') { return 'Slam him down!'; }
+if (land) { if (fin!.slam > 1) { return 'PERFECT SLAM!'; }
+return 'SLAM!'; }
+return '';
+};
+const say = chooseSay();
   if (say !== sayWas) {
     sayWas = say; finSay.textContent = say;
     finIcon.className = what ? `${what} ${touch ? 'finger' : 'key'}` : '';
-    finIcon.innerHTML = !what ? '' : touch ? '<i>👆</i>' : `<kbd>${what === 'push' ? 'SPACE' : '↓'}</kbd>`;
+    const chooseInnerHTML = (): string => {
+if (!what) { return ''; }
+if (touch) { return '<i>👆</i>'; }
+return `<kbd>${what === 'push' ? 'SPACE' : '↓'}</kbd>`;
+};
+finIcon.innerHTML = chooseInnerHTML();
   }
   finMeter.hidden = what !== 'push';
   if (fin) { finFill.style.width = `${(fin.n / FINISH.need * 100).toFixed(1)}%`; finMeter.classList.toggle('half', fin.n >= FINISH.half); }

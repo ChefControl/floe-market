@@ -99,7 +99,12 @@ function drawBoard(context: CanvasRenderingContext2D, width: number, height: num
   context.strokeStyle = '#E3B23C'; context.lineWidth = 6; context.strokeRect(3, 3, width - 6, height - 6);
   context.textBaseline = 'middle';
   history.slice(0, 7).forEach((count, i) => {
-    const col = colorOf(count), y = 26 + i * 33, x = col === 'red' ? 40 : col === 'black' ? 88 : 64;
+    const chooseX = () => {
+if (col === 'red') { return 40; }
+if (col === 'black') { return 88; }
+return 64;
+};
+const col = colorOf(count), y = 26 + i * 33, x = chooseX();
     context.font = `800 ${i ? 26 : 34}px ${FONT}`; context.textAlign = 'center';
     context.fillStyle = col === 'black' ? '#D8DEE3' : POCKET[col];
     context.fillText(String(count), x, y);

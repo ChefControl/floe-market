@@ -174,7 +174,12 @@ let shown = '';
 // The panel's message and button, set only when they change.
 function refresh() {
   const down = losses.down;
-  const say = cry.on ? 'Let it all out… 😢' : down > 0 ? `Down ${money(down)} 😢` : 'Nothing to cry about… yet';
+  const chooseSay = () => {
+if (cry.on) { return 'Let it all out… 😢'; }
+if (down > 0) { return `Down ${money(down)} 😢`; }
+return 'Nothing to cry about… yet';
+};
+const say = chooseSay();
   const text = cry.on ? 'Sniff…' : 'Cry it out 😢';
   cryBtn.disabled = cry.on || down <= 0;
   if (shown === say + text + cryBtn.disabled) return;

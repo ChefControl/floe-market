@@ -107,7 +107,13 @@ function hop({ mush, from, to, dur, done, arc = 0.3 }: { mush: boolean; from: Ve
 
 export const hopperAt = () => V(HOPPER.x, HOPPER.y + 0.08, HOPPER.z);
 
-const NEAR = BAR_PLACES.map((point, j) => ({ q: point, j })).filter(({ q }) => q.z < BAR.z0 + BAR.d)
+const collectFilter = () => {
+const result = [];
+for (const candidate of BAR_PLACES.map((point, j) => ({ q: point, j }))) { const { q } = candidate;
+if (q.z < BAR.z0 + BAR.d) { result.push(candidate); } }
+return result;
+};
+const NEAR = collectFilter()
   .sort((first, second) => Math.abs(first.q.x - RAMP.x) - Math.abs(second.q.x - RAMP.x)).slice(0, 4);
 let nearI = 0;
 

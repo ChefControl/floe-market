@@ -50,9 +50,12 @@ const CHEF_DROPS: Drop[] = [
   { pos: RICE_DROP, r: DROP_R, stock: ricePot, kind: 'rice' },
 ];
 // (down in the cellar, the player's work is cellarHands.ts's)
-const drops = (): Drop[] => level.down ? [] : sushi.built
-  ? CHEF_DROPS
-  : COUNTERS.filter(counter => counter.enabled && counter.dropPos).map(counter => ({ pos: counter.dropPos!, r: 1.0, stock: counter.stock, kind: 'fish' }));
+const drops = (): Drop[] => { const collectMap = (): Drop[] => {
+const result = [];
+for (const counter of COUNTERS.filter(counter => counter.enabled && counter.dropPos)) { result.push(({ pos: counter.dropPos!, r: 1.0, stock: counter.stock, kind: 'fish' as const })); }
+return result;
+};
+if (level.down) return []; return sushi.built ? CHEF_DROPS : collectMap(); };
 
 const STATION_TIPS: { pos: XZ; r: number; tip: TipContent }[] = [
   { pos: PATCH_AT, r: 1.6, tip: { name: 'Rice', desc: 'Wade through gold, ripe rice to harvest it, then carry it to the 🍚 pad at the kitchen line' } },
@@ -69,7 +72,12 @@ function stationTip(point: XZ): TipContent | null {
 function cashSpots() {
   // (down in the cellar, chips pile up apart: chipPiles.ts)
   if (level.down) return [];
-  const scale = COUNTERS.filter(counter => counter.enabled || counter.cash.count2).map(counter => ({ pos: counter.cashPos as XZ, cash: counter.cash }));
+  const collectMap2 = () => {
+const result = [];
+for (const counter of COUNTERS.filter(counter => counter.enabled || counter.cash.count2)) { result.push(({ pos: counter.cashPos as XZ, cash: counter.cash })); }
+return result;
+};
+const scale = collectMap2();
   if (sushi.built) scale.push({ pos: REGISTER, cash: register });
   return scale;
 }
@@ -158,7 +166,12 @@ export function updPlayer(dt: number) {
   
   
   const gift = !on && !level.down && onPresentTile(point);
-  setTip(on ? on.tip : gift ? PRESENT.tip : binTip(point) ?? stationTip(point));
+  const chooseSetTip = (): TipContent | null => {
+if (on) { return on.tip; }
+if (gift) { return PRESENT.tip; }
+return binTip(point) ?? stationTip(point);
+};
+setTip(chooseSetTip());
   const forSale = !!on && !locked(on) && !on.done;
   updBuy({ onTile: forSale, dt, paid: forSale ? on!.paid / on!.cost : 0 });
   updBins(dt);

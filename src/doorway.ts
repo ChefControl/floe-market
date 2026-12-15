@@ -65,7 +65,12 @@ export function updDoorway(dt: number) {
   const inStall = down && found.den && inside(point, STALL, 0);
   shade.style.opacity = String(inStall ? 0.55 * (1 - stallDoor.open * 0.6) : 0);
   // the view coming in closer in the restroom, closer still in the club (not while an upgrade has the camera)
-  const close = down && inside(point, LOO, 0) ? CLOSE.loo : down && found.den && inClub(point) ? CLOSE.club : 0;
+  const chooseClose = () => {
+if (down && inside(point, LOO, 0)) { return CLOSE.loo; }
+if (down && found.den && inClub(point)) { return CLOSE.club; }
+return 0;
+};
+const close = chooseClose();
   // (only ever pulling it back out from where it pulled it in: an upgrade's spotlight has it otherwise)
   if (close && !staging()) { closer = true; view.close += (close - view.close) * Math.min(1, dt * 2.5); }
   else if (closer) { view.close += (1 - view.close) * Math.min(1, dt * 2.5); if (view.close > UPD_DOORWAY_VIEW_CLOSE_THRESHOLD) { view.close = 1; closer = false; } }

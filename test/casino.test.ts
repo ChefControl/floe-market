@@ -69,7 +69,9 @@ describe('the casino boat', () => {
 
   it('puts its other games up for sale on its deck', async () => {
     const game2 = await loadGame({ tiles: bought('pack', 'turret') });
-    const extras = () => game2.unlocks.visibleTiles().map(tile2 => tile2.id).filter(id => id === 'slots' || id === 'blackjack');
+    const extras = () => { const result = [];
+for (const id of game2.unlocks.visibleTiles().map(tile2 => tile2.id)) { if (id === 'slots' || id === 'blackjack') { result.push(id); } }
+return result; };
     expect(extras()).toEqual([]);
     game2.unlocks.applyUnlock({ id: 'roulette' });
     expect(extras()).toEqual([]); // not while it's sailing in: their tiles are on its deck

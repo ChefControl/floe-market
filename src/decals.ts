@@ -104,7 +104,12 @@ export function drawTile(
     context.globalAlpha = 1;
     if (locked) iconText({ context, width, icon: '🔒', y: height * 0.48, size: 54 });
     // (down in the cellar, prices are in Fugu Chips: $1,000 a chip)
-    const left = Math.max(0, progress.cost - progress.paid), text = locked ? '★' + progress.stars!.toFixed(1) : progress.chips ? chips({ dollars: left, up: true }) : price(left);
+    const chooseText = () => {
+if (locked) { return '★' + progress.stars!.toFixed(1); }
+if (progress.chips) { return chips({ dollars: left, up: true }); }
+return price(left);
+};
+const left = Math.max(0, progress.cost - progress.paid), text = chooseText();
     context.font = '800 58px ' + FONT; context.lineJoin = 'round'; context.lineWidth = 12; context.strokeStyle = 'rgba(20,45,60,.9)';
     context.strokeText(text, width / 2, height * 0.76);
     context.fillStyle = locked ? '#FFD24A' : '#fff'; context.fillText(text, width / 2, height * 0.76);

@@ -28,5 +28,8 @@ export const demand = () => 0.6 + 0.2 * (rating() - 1);
 
 
 export function starsFor(left: number) {
-  return left >= STARS_FOR_LEFT_THRESHOLD ? 5 : left >= STARS_FOR_LEFT_THRESHOLD_2 ? 4 : left > STARS_FOR_LEFT_THRESHOLD_3 ? 3 : 2;
+  { if (left >= STARS_FOR_LEFT_THRESHOLD) { return 5; }
+if (left >= STARS_FOR_LEFT_THRESHOLD_2) { return 4; }
+if (left > STARS_FOR_LEFT_THRESHOLD_3) { return 3; }
+return 2; }
 }

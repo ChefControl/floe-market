@@ -79,7 +79,9 @@ describe('graphics', () => {
     chef.toque({ level: 2 });
     const offstage = new Person(0x5B8DEF, 'fancy');
     
-    const toque = () => chef.body.children.filter(object => object.position.y > 1.2).map(object => object.position.y);
+    const toque = () => { const result = [];
+for (const object of chef.body.children.filter(object => object.position.y > 1.2)) { result.push(object.position.y); }
+return result; };
     const before = vertices(chef), tall = toque();
     expect(tall).toHaveLength(2);
     choose('low');

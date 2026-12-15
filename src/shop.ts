@@ -56,7 +56,12 @@ const SQUARES: Square[] = [
 ];
 const pads = SQUARES.map(square => {
   const decal2 = decal(HALF * 2, (context, width2, height2) => square.shed ? drawMenu({ context, width: width2, height: height2, icon: '🌿', label: 'Fertilizer' }) : drawMenu({ context, width: width2, height: height2, icon: square.bench ? '🍳' : '📈', label: square.label ?? 'Upgrade' }));
-  decal2.mesh.position.set(square.x, (square.shed ? SHED_YARD.y : square.stage === PADS_SQUARE_STAGE_VALUE ? CELLAR_Y : FY) + 0.01, square.z);
+  const chooseSet = () => {
+if (square.shed) { return SHED_YARD.y; }
+if (square.stage === PADS_SQUARE_STAGE_VALUE) { return CELLAR_Y; }
+return FY;
+};
+decal2.mesh.position.set(square.x, (chooseSet()) + 0.01, square.z);
   return decal2;
 });
 
@@ -123,24 +128,53 @@ function modItem(mod2: (typeof MODS)[number]): Item {
   // (its next level behind a boss not beaten yet: locked, saying who)
   const shut = cost !== null && !modOpen(mod2.id), gate = levelGate(lv + 1);
   const next = `${mod2.levels ? levelName(mod2.id, lv + 1) + ': ' : ''}${what} ${pct(now)} → ${pct(then)}`;
-  return {
+  const chooseState = (): NodeState => {
+if (cost === null) { return 'done'; }
+if (shut) { return 'boss'; }
+return 'open';
+};
+const chooseTag = (): string => {
+if (cost === null) { return 'Max'; }
+if (shut) { return gateWhy(gate).tag; }
+return chips({ dollars: cost, up: true });
+};
+return {
     key: 'mod:' + mod2.id, icon: mod2.icon, name: cost === null ? `${mod2.name} · ${levelName(mod2.id, lv)}` : `${mod2.name} ${lv + 1}`, label: what, level: lv,
     desc: cost === null ? `${what} ${pct(now)} · fully upgraded` : next,
-    tag: cost === null ? 'Max' : shut ? gateWhy(gate).tag : chips({ dollars: cost, up: true }), lock: shut ? gateWhy(gate).lock : undefined,
+    tag: chooseTag(), lock: shut ? gateWhy(gate).lock : undefined,
     sale: cost !== null && !shut, done: cost === null, cost, buy: () => buyMod(mod2.id),
-    state: cost === null ? 'done' : shut ? 'boss' : 'open',
+    state: chooseState(),
   };
 }
 function tileItem(tile2: Tile): Item {
   const place = PLACES[tile2.id] ?? {}, gate = gateOf(tile2), count = tile2.line ? currentFight().lines[tile2.line].n : 0, label = place.label ?? tile2.name;
-  const state: NodeState = tile2.done ? 'done' : !gateOpen(gate) ? 'boss' : tile2.needs && !isDone(tile2.needs) ? 'needs' : offered(tile2) ? 'open' : 'boss';
+  const chooseState2 = (): NodeState => {
+if (tile2.done) { return 'done'; }
+if (!gateOpen(gate)) { return 'boss'; }
+if (tile2.needs && !isDone(tile2.needs)) { return 'needs'; }
+if (offered(tile2)) { return 'open'; }
+return 'boss';
+};
+const state: NodeState = chooseState2();
   const need = tile2.needs ? tiles.find(x => x.id === tile2.needs) : undefined, needName = need ? PLACES[need.id]?.label ?? need.name : '';
   const lower = (text2: string) => text2.charAt(0).toLowerCase() + text2.slice(1);
-  return {
+  const chooseTag2 = (): string => {
+if (state === 'done') { if (tile2.line) { return 'Max'; }
+return '✓'; }
+if (state === 'boss') { return gateWhy(gate).tag; }
+return chips({ dollars: tile2.cost, up: true });
+};
+const chooseDesc = (): string => {
+if (state === 'done') { if (tile2.line) { return `The ${NAME[tile2.line]} line is full`; }
+return tile2.desc; }
+if (state === 'needs') { return `Buy the ${lower(needName)} first`; }
+if (state === 'open' && tile2.gold) { return "At Mr. Fugu's office"; }
+return tile2.desc;
+};
+return {
     key: 'tile:' + tile2.id, icon: tile2.icon, name: tile2.line ? `${label} ${count}/${MAX_MACHINES}` : label, label, tile: tile2, place, gate, state,
-    desc: state === 'done' ? (tile2.line ? `The ${NAME[tile2.line]} line is full` : tile2.desc) : state === 'needs' ? `Buy the ${lower(needName)} first`
-      : state === 'open' && tile2.gold ? "At Mr. Fugu's office" : tile2.desc,
-    tag: state === 'done' ? (tile2.line ? 'Max' : '✓') : state === 'boss' ? gateWhy(gate).tag : chips({ dollars: tile2.cost, up: true }),
+    desc: chooseDesc(),
+    tag: chooseTag2(),
     lock: state === 'boss' ? gateWhy(gate).lock : undefined,
     sale: state === 'open' && !tile2.gold, done: state === 'done', cost: tile2.cost,
     buy: () => { if (tile2.gold) return false; const ok = buyFromMenu(tile2); if (ok) requestSave(); return ok; },
@@ -166,7 +200,12 @@ let picked = '';
 const canBuy = (it: Item) => it.sale && it.cost !== null && wallet.money >= it.cost;
 const purseEl = elementById('shopPurse'), keysEl = elementById('shopKeys'), pickEl = elementById('shopPick');
 
-const gateLook = (group: number) => (gateOpen(group) ? 'won' : group === nextGate() ? 'next' : 'later');
+const gateLook = (group: number) => { const chooseGateLook = () => {
+if (gateOpen(group)) { return 'won'; }
+if (group === nextGate()) { return 'next'; }
+return 'later';
+};
+return (chooseGateLook()); };
 const div = (cls: string, css: Partial<CSSStyleDeclaration> = {}) => { const element = document.createElement('div'); element.className = cls; Object.assign(element.style, css); return element; };
 
 function nodeEl({ it, board }: { it: Item; board: boolean }) {
@@ -200,7 +239,12 @@ function nodeEl({ it, board }: { it: Item; board: boolean }) {
 }
 
 function edgeEl(it: Item, css: Partial<CSSStyleDeclaration>) {
-  return div(`edge ${it.state === 'done' ? 'gold' : it.state === 'open' ? 'lit' : 'dim'}`, css);
+  const chooseDiv = () => {
+if (it.state === 'done') { return 'gold'; }
+if (it.state === 'open') { return 'lit'; }
+return 'dim';
+};
+return div(`edge ${chooseDiv()}`, css);
 }
 
 function levelStrip(levels: Item[], board: boolean) {
@@ -210,7 +254,12 @@ function levelStrip(levels: Item[], board: boolean) {
 }
 
 function boardEl(nodes: Item[]) {
-  const end = BOARD, rowsOf = LANES.map(left2 => 1 + Math.max(0, ...nodes.filter(i => i.place?.lane === left2.id).map(i => i.place?.sub ?? 0)));
+  const end = BOARD, rowsOf = LANES.map(left2 => { const collectMap = () => {
+const result = [];
+for (const i of nodes.filter(i => i.place?.lane === left2.id)) { result.push(i.place?.sub ?? 0); }
+return result;
+};
+return 1 + Math.max(0, ...collectMap()); });
   const top: number[] = [];
   let y = 6;
   rowsOf.forEach((count, i) => { top[i] = y; y += count * (end.h + end.gap) + 6; });
@@ -221,7 +270,12 @@ function boardEl(nodes: Item[]) {
     element.dataset.gate = String(i);
     element.innerHTML = '<span class="face" aria-hidden="true"></span><span class="nm"></span>';
     element.children[0].textContent = gate2.face;
-    element.children[1].textContent = look === 'next' ? `Next: ${gate2.name}` : look === 'later' ? `🔒 ${gate2.name}` : gate2.name;
+    const chooseTextContent = (): string | null => {
+if (look === 'next') { return `Next: ${gate2.name}`; }
+if (look === 'later') { return `🔒 ${gate2.name}`; }
+return gate2.name;
+};
+element.children[1].textContent = chooseTextContent();
     if (look === 'won') { const hTMLSpanElement = document.createElement('span'); hTMLSpanElement.className = 'hanko'; hTMLSpanElement.textContent = '勝'; hTMLSpanElement.setAttribute('aria-label', 'beaten'); element.children[0].append(hTMLSpanElement); }
     head.append(element);
     if (look === 'next' || look === 'later') body.append(div('shade', { left: x + 3 + 'px', width: end.col - 6 + 'px', top: '2px', height: height2 - 4 + 'px' }));
@@ -270,7 +324,13 @@ function ladderEl(nodes: Item[]) {
     if (i > 0) {
       const look = gateLook(i), bar = div(`bar ${look}`, { top: y + 'px', height: loser.bar - 6 + 'px' });
       bar.dataset.gate = String(i);
-      bar.textContent = look === 'won' ? `${gate2.face} ${gate2.name}` : look === 'next' ? (i === 1 ? `🔒 Win the practice fight ${gate2.face}` : `🔒 Beat ${gate2.name} ${gate2.face}`) : `🔒 ${gate2.name} ${gate2.face}`;
+      const chooseTextContent2 = (): string | null => {
+if (look === 'won') { return `${gate2.face} ${gate2.name}`; }
+if (look === 'next') { if (i === 1) { return `🔒 Win the practice fight ${gate2.face}`; }
+return `🔒 Beat ${gate2.name} ${gate2.face}`; }
+return `🔒 ${gate2.name} ${gate2.face}`;
+};
+bar.textContent = chooseTextContent2();
       if (look === 'won') { const hTMLSpanElement = document.createElement('span'); hTMLSpanElement.className = 'hanko'; hTMLSpanElement.textContent = '勝'; hTMLSpanElement.setAttribute('aria-label', 'beaten'); bar.append(hTMLSpanElement); }
       body.append(bar);
       y += loser.bar;
@@ -360,7 +420,16 @@ function syncBench(square: Square) {
     shownPick = key;
     const what = pickEl.querySelector('.what')!;
     what.children[0].textContent = it?.name ?? ''; what.children[1].textContent = it?.desc ?? '';
-    buy.textContent = !it ? '' : it.state === 'done' ? (it.pips || it.level !== undefined ? 'Max' : 'Done ✓') : it.tile?.gold && it.state === 'open' ? 'At his office' : it.sale ? `Buy · ${it.tag}` : it.state === 'needs' ? '🔒' : it.lock ?? it.tag;
+    const chooseTextContent3 = (): string | null => {
+if (!it) { return ''; }
+if (it.state === 'done') { if (it.pips || it.level !== undefined) { return 'Max'; }
+return 'Done ✓'; }
+if (it.tile?.gold && it.state === 'open') { return 'At his office'; }
+if (it.sale) { return `Buy · ${it.tag}`; }
+if (it.state === 'needs') { return '🔒'; }
+return it.lock ?? it.tag;
+};
+buy.textContent = chooseTextContent3();
     buy.hidden = !it;
   }
   if (buy) { const off = !it || !canBuy(it); if (buy.disabled !== off) buy.disabled = off; }
@@ -404,7 +473,12 @@ craftEl.addEventListener('click', () => fold(true));
 shutEl.addEventListener('click', () => fold(false));
 window.addEventListener('keydown', event => { if (event.key === 'Escape' && shop.current?.bench && unfolded) fold(false); });
 
-const treeKey = () => treeTiles().map(tile2 => `${tile2.id}${tile2.done ? '+' : offered(tile2) ? '' : '-'}${tile2.cost}`).join() + currentFight().beaten + practiceDue() + MACH.rice[0].cap;
+const treeKey = () => treeTiles().map(tile2 => { const chooseMap = () => {
+if (tile2.done) { return '+'; }
+if (offered(tile2)) { return ''; }
+return '-';
+};
+return `${tile2.id}${chooseMap()}${tile2.cost}`; }).join() + currentFight().beaten + practiceDue() + MACH.rice[0].cap;
 
 
 
@@ -424,7 +498,12 @@ function modRow(mod2: (typeof MODS)[number], stageN: StageN) {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'mod'; button.dataset.mod = mod2.id;
     button.disabled = cost === null || wallet.money < cost;
-    const what = mod2.kind === 'speed' ? ['Fish, chop, runners', 'Kitchen', 'Training'][stageN - 1] : stageN === WHAT_STAGE_N_VALUE ? RING_EFFECT[mod2.kind] : EFFECT[mod2.kind];
+    const chooseWhat = () => {
+if (mod2.kind === 'speed') { return ['Fish, chop, runners', 'Kitchen', 'Training'][stageN - 1]; }
+if (stageN === WHAT_STAGE_N_VALUE) { return RING_EFFECT[mod2.kind]; }
+return EFFECT[mod2.kind];
+};
+const what = chooseWhat();
     const then = mod2.add ? now + mod2.per - 1 : now * mod2.per;
     const next = cost === null ? `${what} ${pct(now)} · fully upgraded` : `${what} ${pct(now)} → ${pct(then)}`;
     const head = cost === null ? `${mod2.name} · ${levelName(mod2.id, lv)}` : `${mod2.name} · ${mod2.levels ? 'next: ' + levelName(mod2.id, lv + 1) : 'level ' + (lv + 1)}`;
@@ -432,7 +511,12 @@ function modRow(mod2: (typeof MODS)[number], stageN: StageN) {
     button.children[0].textContent = mod2.icon;
     button.children[1].children[0].textContent = head;
     button.children[1].children[1].textContent = next;
-    button.children[2].textContent = cost === null ? 'Max' : stageN === MOD_ROW_STAGE_N_VALUE ? chips({ dollars: cost, up: true }) : price(cost);
+    const chooseTextContent4 = (): string | null => {
+if (cost === null) { return 'Max'; }
+if (stageN === MOD_ROW_STAGE_N_VALUE) { return chips({ dollars: cost, up: true }); }
+return price(cost);
+};
+button.children[2].textContent = chooseTextContent4();
     return button;
   }
 }
@@ -482,7 +566,12 @@ function renderOverview() {
     row.children[0].textContent = icon;
     row.children[1].textContent = label;
     row.children[2].textContent = pct(factor);
-    row.children[2].className = factor > RENDER_OVERVIEW_FACTOR_THRESHOLD ? 'up' : factor < RENDER_OVERVIEW_FACTOR_THRESHOLD_2 ? 'down' : '';
+    const chooseClassName = (): string => {
+if (factor > RENDER_OVERVIEW_FACTOR_THRESHOLD) { return 'up'; }
+if (factor < RENDER_OVERVIEW_FACTOR_THRESHOLD_2) { return 'down'; }
+return '';
+};
+row.children[2].className = chooseClassName();
     return row;
   }));
 }

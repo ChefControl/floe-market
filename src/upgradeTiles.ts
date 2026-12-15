@@ -278,7 +278,12 @@ function announce({ fresh, quiet = false }: { fresh: Tile[]; quiet?: boolean }) 
     } else pointAt({ x: tile.x, y: tile.y ?? FY, z: tile.z }, tile.icon, () => tile.d.mesh.visible);
   }
   // the gold tile has its own message ("Floe Sushi is ready to open")
-  const named = fresh.filter(tile2 => !tile2.gold).map(tile2 => tile2.name);
+  const collectMap = () => {
+const result = [];
+for (const tile2 of fresh.filter(tile2 => !tile2.gold)) { result.push(tile2.name); }
+return result;
+};
+const named = collectMap();
   if (named.length && !quiet) { toast(named.length === 1 ? `New upgrade: ${named[0]}` : `New upgrades: ${named.join(', ')}`); chime(); }
 }
 

@@ -567,7 +567,13 @@ function epAngle(time: number) {
   const br = (EP_THROW - EP_BRAKE) * EP_W * (factor - factor * factor * factor + 0.5 * factor * factor * factor * factor) ;
   return up + EP_W * second + br;
 }
-const epSpeed = (time: number) => (time < EP_SPIN ? 0 : time < EP_FULL ? EP_W * seg(time, EP_SPIN, EP_FULL) : time < EP_BRAKE ? EP_W : EP_W * (1 - 3 * seg(time, EP_BRAKE, EP_THROW) ** 2 + 2 * seg(time, EP_BRAKE, EP_THROW) ** 3));
+const epSpeed = (time: number) => { const chooseEpSpeed = () => {
+if (time < EP_SPIN) { return 0; }
+if (time < EP_FULL) { return EP_W * seg(time, EP_SPIN, EP_FULL); }
+if (time < EP_BRAKE) { return EP_W; }
+return EP_W * (1 - 3 * seg(time, EP_BRAKE, EP_THROW) ** 2 + 2 * seg(time, EP_BRAKE, EP_THROW) ** 3);
+};
+return (chooseEpSpeed()); };
 
 function epicFrame(context: Ctx): Frame {
   const time = epTau(context.t), dir = context.lSide, zk = 1 - ease(seg(context.t, 0, 0.5)), take = ease(seg(context.t, 0, 0.15));

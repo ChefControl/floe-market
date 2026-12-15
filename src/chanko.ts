@@ -645,12 +645,20 @@ const STARS = [
   (got: number[]) => Math.round(got.slice(0, LINES.length).reduce((total2, x) => total2 + Math.max(0, x), 0) / LINES.length * 3),
   (got: number[]) => (got.length ? Math.round(got.reduce((total2, x) => total2 + x, 0) / got.length * 3) : 0),
   (got: number[]) => Math.round(got.reduce((total2, x) => total2 + x, 0)),
-  (got: number[]) => { const item2 = (got[1] ?? 0) / STIR_S; return item2 >= STARS_ITEM_THRESHOLD ? 3 : item2 >= STARS_ITEM_THRESHOLD_2 ? 2 : item2 >= STARS_ITEM_THRESHOLD_3 ? 1 : 0; },
+  (got: number[]) => { const item2 = (got[1] ?? 0) / STIR_S; { if (item2 >= STARS_ITEM_THRESHOLD) { return 3; }
+if (item2 >= STARS_ITEM_THRESHOLD_2) { return 2; }
+if (item2 >= STARS_ITEM_THRESHOLD_3) { return 1; }
+return 0; } },
 ];
 
 function callout({ text, at, score, big = false }: { text: string; at: Vector3; score: number; big?: boolean }) {
   const el = document.createElement('div');
-  el.className = `shPop${score >= 1 ? ' top' : score > 0 ? '' : ' miss'}${big ? ' big' : ''}`;
+  const chooseClassName = () => {
+if (score >= 1) { return ' top'; }
+if (score > 0) { return ''; }
+return ' miss';
+};
+el.className = `shPop${chooseClassName()}${big ? ' big' : ''}`;
   el.textContent = text;
   const vector = at.clone().project(camera);
   el.style.left = `${(vector.x + 1) / 2 * 100}%`; el.style.top = `${(1 - vector.y) / 2 * 100}%`;
@@ -675,15 +683,30 @@ function cutStep(values: Set, got: number[]): Step {
   function tap() {
     if (chop > TAP_CHOP_THRESHOLD) return;
     chop = 1;
-    const open = cuts.map((cut2, j) => ({ c: cut2, j })).filter(x => !x.c.done);
+    const collectFilter = () => {
+const result = [];
+for (const x of cuts.map((cut2, j) => ({ c: cut2, j }))) { if (!x.c.done) { result.push(x); } }
+return result;
+};
+const open = collectFilter();
     if (!open.length) return;
     let best = open[0], err = Infinity;
     for (const object of open) { const entry = Math.abs(lineX(object.j) - knifeX); if (entry < err) { err = entry; best = object; } }
     const at = V(knifeX, BOARD.y + 0.12, BOARD.z);
     if (err >= RAGGED) { callout({ text: 'Miss', at: SAY, score: 0 }); return; }
     const color2 = best.c;
-    mark(best.j, err < CLEAN ? 1 : err < GOOD ? 0.6 : 0.2);
-    callout({ text: color2.score === 1 ? 'Clean!' : color2.score > TAP_COLOR2_SCORE_THRESHOLD ? 'Good' : 'Ragged', at: SAY, score: color2.score, big: color2.score === 1 });
+    const chooseMark = (): number => {
+if (err < CLEAN) { return 1; }
+if (err < GOOD) { return 0.6; }
+return 0.2;
+};
+mark(best.j, chooseMark());
+    const chooseText = (): string => {
+if (color2.score === 1) { return 'Clean!'; }
+if (color2.score > TAP_COLOR2_SCORE_THRESHOLD) { return 'Good'; }
+return 'Ragged';
+};
+callout({ text: chooseText(), at: SAY, score: color2.score, big: color2.score === 1 });
     chipsFx(at);
     shake.t = 0.12;
     values.guides[best.j].visible = false;
@@ -802,9 +825,19 @@ function throwStep(values: Set, cut: number[], got: number[]): Step {
   function land() {
     if (!fly) return;
     const hand2 = hands[i], distance = Math.hypot(fly.b.x - POT.x, fly.b.z - POT.z) / STEW_R, inPot = distance < 1;
-    const sc = !inPot ? 0 : distance < SC_DISTANCE_THRESHOLD ? 1 : 0.6;
+    const chooseSc = () => {
+if (!inPot) { return 0; }
+if (distance < SC_DISTANCE_THRESHOLD) { return 1; }
+return 0.6;
+};
+const sc = chooseSc();
     got.push(sc);
-    callout({ text: sc === 1 ? 'Bullseye!' : sc ? 'In!' : 'Splash!', at: fly.b.clone().setY(STEW_Y + 0.25), score: sc, big: sc === 1 });
+    const chooseText2 = (): string => {
+if (sc === 1) { return 'Bullseye!'; }
+if (sc) { return 'In!'; }
+return 'Splash!';
+};
+callout({ text: chooseText2(), at: fly.b.clone().setY(STEW_Y + 0.25), score: sc, big: sc === 1 });
     if (inPot) {
       // (on High the splash draws its own ring: fx.ts)
       splashFx({ x: fly.b.x, z: fly.b.z }, STEW_Y);
@@ -878,10 +911,23 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step {
   function stop() {
     if (st !== 'pour') return;
     const season2 = kinds[i], distance = Math.abs(season2.level - season2.c);
-    season2.score = distance < STOP_DISTANCE_THRESHOLD ? 1 : distance < STOP_DISTANCE_THRESHOLD_2 ? 0.6 : distance < STOP_DISTANCE_THRESHOLD_3 ? 0.2 : 0;
-    got.push(season2.score);
-    callout({ text: season2.score === 1 ? 'Perfect!' : season2.score > STOP_SEASON2_SCORE_THRESHOLD ? 'Good' : season2.score > 0 ? 'A bit off' : season2.level > season2.c ? 'Too much!' : 'Too little',
-      at: V(POT.x, STEW_Y + 0.35, POT.z), score: season2.score, big: season2.score === 1 });
+    const chooseScore = (): number => {
+if (distance < STOP_DISTANCE_THRESHOLD) { return 1; }
+if (distance < STOP_DISTANCE_THRESHOLD_2) { return 0.6; }
+if (distance < STOP_DISTANCE_THRESHOLD_3) { return 0.2; }
+return 0;
+};
+const scoreNow = chooseScore(); season2.score = scoreNow;
+    got.push(scoreNow);
+    const chooseText3 = (): string => {
+if (scoreNow === 1) { return 'Perfect!'; }
+if (scoreNow > STOP_SEASON2_SCORE_THRESHOLD) { return 'Good'; }
+if (scoreNow > 0) { return 'A bit off'; }
+if (season2.level > season2.c) { return 'Too much!'; }
+return 'Too little';
+};
+callout({ text: chooseText3(),
+      at: V(POT.x, STEW_Y + 0.35, POT.z), score: scoreNow, big: scoreNow === 1 });
     st = 'wait'; wait = 0.6;
   }
   return {
@@ -946,7 +992,12 @@ function stirStep(values: Set, got: number[]): Step {
       // (full boil at 1.6 turns a second: the band's middle, under one, is a pace a mouse keeps up too)
       const lv = clamp(speed / (Math.PI * 2 * 1.6), 0, 1.15), color2 = band(), ok = Math.abs(lv - color2) < STIR_BAND;
       if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok) got[1] += dt;
-      boil(lv, color2, !on ? '' : time > STIR_GRACE ? (ok ? 'Nice simmer' : lv < color2 ? 'Faster!' : 'Boiling over!') : '');
+      const chooseBoil = (): string | undefined => {
+if (ok) { return 'Nice simmer'; }
+if (lv < color2) { return 'Faster!'; }
+return 'Boiling over!';
+};
+boil(lv, color2, on && time > STIR_GRACE ? chooseBoil() : '');
       
       
       end2.whirl = lv; end2.boil = 0.15 + lv * 0.85; end2.swirl += speed * dt * 0.35;
@@ -1123,7 +1174,13 @@ function finish() {
   ui.card.querySelector('.bonus')!.textContent = tier.pct ? `+${tier.pct}% bowls · ${BONUS_S} s` : 'No bonus this time';
   ui.card.querySelector('.sub')!.textContent = tier.pct ? `🍲 ${batchBowls()} a batch` : 'Cook again any time';
   const hanko = ui.card.querySelector('.hanko')!;
-  hanko.textContent = tier.pct >= FINISH_TIER_PCT_LIMIT ? '極' : tier.pct >= FINISH_TIER_PCT_LIMIT_2 ? '旨' : tier.pct ? '良' : '薄';
+  const chooseTextContent = (): string | null => {
+if (tier.pct >= FINISH_TIER_PCT_LIMIT) { return '極'; }
+if (tier.pct >= FINISH_TIER_PCT_LIMIT_2) { return '旨'; }
+if (tier.pct) { return '良'; }
+return '薄';
+};
+hanko.textContent = chooseTextContent();
   hanko.classList.remove('show'); void (hanko as HTMLElement).offsetWidth; hanko.classList.add('show');
   scoreboard();
 }

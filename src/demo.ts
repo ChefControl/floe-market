@@ -31,7 +31,12 @@ const css = `
 
 
 const uRLSearchParams = new URLSearchParams(location.search);
-const now = { stage: uRLSearchParams.has('cellar') ? 3 : uRLSearchParams.get('stage') === '1' ? 1 : 2, beaten: Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0)), full: uRLSearchParams.has('full') };
+const chooseStage = () => {
+if (uRLSearchParams.has('cellar')) { return 3; }
+if (uRLSearchParams.get('stage') === '1') { return 1; }
+return 2;
+};
+const now = { stage: chooseStage(), beaten: Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0)), full: uRLSearchParams.has('full') };
 
 const GIFTS = [100_000, 1_000_000];
 
@@ -61,7 +66,12 @@ function marks() {
   on('#demoGfx', 'q', gfx.quality);
   on('#demoGame', 'g', String(now.stage));
   on('#demoBeaten', 'b', now.stage === MARKS_NOW_STAGE_VALUE ? String(now.beaten) : '');
-  on('#demoKit', 'f', now.stage === MARKS_NOW_STAGE_VALUE ? (now.full ? '1' : '0') : '');
+  const chooseOn = (): string => {
+if (now.stage === MARKS_NOW_STAGE_VALUE) { if (now.full) { return '1'; }
+return '0'; }
+return '';
+};
+on('#demoKit', 'f', chooseOn());
   for (const button of el.querySelectorAll<HTMLButtonElement>('#demoMoney button')) {
     const model = Number(button.dataset.m);
     button.textContent = level.down ? `+${(model / CHIP).toLocaleString('en-US')} chips` : `+$${model >= MARKS_MODEL_LIMIT ? model / 1e6 + 'M' : model / 1e3 + 'k'}`;

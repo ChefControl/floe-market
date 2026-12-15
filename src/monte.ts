@@ -42,7 +42,12 @@ export function startRound({ stake, cash, limit, rng = Math.random }: { stake: n
   if (!(stake > 0 && stake <= cash && stake <= limit)) return null;
   const swaps = Array.from({ length: swapsFor(stake, limit) }, () => PAIRS[Math.min(2, Math.floor(rng() * 3))]);
   let queen = START;
-  for (const [first, second] of swaps) queen = queen === first ? second : queen === second ? first : queen;
+  const chooseQueen = (first: number, second: number): number => {
+if (queen === first) { return second; }
+if (queen === second) { return first; }
+return queen;
+};
+for (const [first, second] of swaps) queen = chooseQueen(first, second);
   let picked = -1;
   const round: MonteRound = {
     stake, swaps, queen,

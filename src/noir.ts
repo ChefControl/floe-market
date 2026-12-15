@@ -107,9 +107,12 @@ const VOICINGS: Record<Chord, number[]> = {
 const TUNE = FORM.map(bar => bar.map(([at, model, len]) => [at, model % 12 === TUNE_THRESHOLD_VALUE ? model - 1 : model, len] as [number, number, number]));
 const BRIDGE: Chord[] = ['Bbmaj7', 'Bbmaj7', 'Gm9', 'A7'];
 
-const bassLine = (bar: number, bridge: boolean) => bridge
-  ? (bar < BASS_LINE_BAR_LIMIT ? [34, 41, 38, 34, 41] : bar === BASS_LINE_BAR_VALUE ? [43, 50, 46, 43, 50] : [33, 40, 37, 33, 40])
-  : bar === BASS_LINE_BAR_VALUE_2 ? [38, 45, 41, 38, 37] : [38, 45, 41, 40, 46];
+const bassLine = ({bar, bridge}: {bar: number; bridge: boolean}) => { const chooseBassLine = () => {
+if (bar < BASS_LINE_BAR_LIMIT) { return [34, 41, 38, 34, 41]; }
+if (bar === BASS_LINE_BAR_VALUE) { return [43, 50, 46, 43, 50]; }
+return [33, 40, 37, 33, 40];
+};
+if (bridge) return chooseBassLine(); return bar === BASS_LINE_BAR_VALUE_2 ? [38, 45, 41, 38, 37] : [38, 45, 41, 40, 46]; };
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const thirdUnder = (model: number) => model - (MINOR.includes((model - 4 - NOIR.key + 120) % 12) ? 4 : 3);
 
@@ -119,7 +122,7 @@ export function playNoir(i: number, time: number) {
   const bar = Math.floor(i / 10) % TUNE.length, scale = i % 10, st = eighth(), bridge = bar >= BRIDGE_BAR_LIMIT && bar < BRIDGE_BAR_LIMIT_2;
   const at = scale % 2 ? time + (NOIR.swing - 0.5) * 2 * st : time;
   const beat = scale % 2 ? -1 : scale / 2;
-  if (beat >= 0) upright({ model: bassLine(bar, bridge)[beat], time: at, distance: st * 1.7, value2: 0.19 });
+  if (beat >= 0) upright({ model: bassLine({bar, bridge})[beat], time: at, distance: st * 1.7, value2: 0.19 });
   if (!bridge) {
     if (scale === 0) keys({ name: 'Dmadd9', time: at, value2: 0.03, distance: st * 2.6 });
     if (scale === PLAY_NOIR_SCALE_VALUE && bar === PLAY_NOIR_BAR_VALUE) keys({ name: 'DmMaj9', time: at, value2: 0.026, distance: st * 4, roll: 0.035 });

@@ -54,7 +54,12 @@ export function showStage(stageN: StageN, done: number, total: number) {
   stageNum.textContent = String(stageN);
   stageName.textContent = STAGE_NAMES[stageN];
   stageBar.style.width = Math.round(done / total * 100) + '%';
-  const finished = stageN === 1 ? 'Floe Sushi ready' : stageN === FINISHED_STAGE_N_VALUE && !front.boughtOut ? 'Buyout ready' : 'Complete';
+  const chooseFinished = () => {
+if (stageN === 1) { return 'Floe Sushi ready'; }
+if (stageN === FINISHED_STAGE_N_VALUE && !front.boughtOut) { return 'Buyout ready'; }
+return 'Complete';
+};
+const finished = chooseFinished();
   stageCount.textContent = done < total ? `${done}/${total}` : finished;
   stageEl.classList.toggle('ready', done >= total);
 }

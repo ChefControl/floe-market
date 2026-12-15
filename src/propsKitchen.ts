@@ -166,7 +166,12 @@ export function registerDesk({ width, distance, fy, tx }: { width: number; dista
   build.add({ geo: rbox({ width: 0.08, height: 0.016, depth: 0.014, radius: 0.006 }), color: CHROME, x: tx, y: y + 0.075, z: 0.156 });
   build.add({ geo: rbox({ width: 0.34, height: 0.05, depth: 0.15, radius: 0.015 }), color: shade(till, 1.25), x: tx, y: y + 0.15, z: 0.05, rot: [0.35, 0, 0] });
   for (let i = 0; i < REGISTER_DESK_BUILD_COUNT; i++) for (let j = 0; j < REGISTER_DESK_BUILD_COUNT_2; j++) {
-    const color = i === COLOR_BUILD_COUNT && j === 2 ? 0x5BC26B : i === COLOR_BUILD_COUNT && j === 0 ? 0xE0392B : 0xE8EEF2;
+    const chooseColor = () => {
+if (i === COLOR_BUILD_COUNT && j === 2) { return 0x5BC26B; }
+if (i === COLOR_BUILD_COUNT && j === 0) { return 0xE0392B; }
+return 0xE8EEF2;
+};
+const color = chooseColor();
     // laid on the keypad's slope: its top is 0.025 over its middle, and falls 0.365 for each step toward the front
     const kz = -0.045 + j * 0.045;
     build.add({ geo: rbox({ width: 0.045, height: 0.012, depth: 0.03, radius: 0.004 }), color, x: tx - 0.07 + i * 0.047, y: y + 0.15 + 0.029 - kz * 0.365, z: 0.05 + kz, rot: [0.35, 0, 0] });
@@ -243,7 +248,12 @@ export function roundSlice({ radius, height, second, seg = 14 }: { radius: numbe
     for (let j = 0; j <= seg; j++) {
       const angle = j / seg * Math.PI * 2, cosine = Math.cos(angle), sine = Math.sin(angle), out = Math.abs(ny) < 1 ? 1 : 0;
       const ur = side ? 0 : cap;
-      ids.push(vert({ x: rad * sine, y, z: rad * cosine, nx: sine * out, ny, nz: cosine * out, progress: side ? j / seg : 0.5 + cosine * ur, value: side ? (y > 0 ? 1 : 0) : 0.5 + sine * ur * Math.sign(y) }));
+      const chooseValue = (): number => {
+if (side) { if (y > 0) { return 1; }
+return 0; }
+return 0.5 + sine * ur * Math.sign(y);
+};
+ids.push(vert({ x: rad * sine, y, z: rad * cosine, nx: sine * out, ny, nz: cosine * out, progress: side ? j / seg : 0.5 + cosine * ur, value: chooseValue() }));
     }
     return ids;
   };

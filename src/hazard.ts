@@ -159,8 +159,18 @@ const spawnGap = (time: number) => Math.max(0.35, 1.6 - 0.008 * time);
 function spawn({ run, special }: { run: Run; special: boolean }) {
   // from one end of the street or the other, or a side alley
   const side = Math.floor(run.rng() * 4), along = run.rng();
-  const x = side === 0 ? -20 : side === 1 ? fieldWidth + 20 : along * fieldWidth;
-  const y = side === 0 || side === 1 ? along * height : side === 2 ? -20 : height + 20;
+  const chooseX = () => {
+if (side === 0) { return -20; }
+if (side === 1) { return fieldWidth + 20; }
+return along * fieldWidth;
+};
+const x = chooseX();
+  const chooseY = () => {
+if (side === 0 || side === 1) { return along * height; }
+if (side === 2) { return -20; }
+return height + 20;
+};
+const y = chooseY();
   const hp = special ? hordeHp(run.t) * 4 : hordeHp(run.t);
   let ticket: Taste[] | null = null;
   if (special) {

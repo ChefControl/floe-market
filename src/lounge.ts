@@ -111,8 +111,10 @@ const bar3: Bar[] = [
 export const FORM: Bar[] = [...bar2, ...bar2.slice(0, 3), TURN, ...bar3, ...bar2];
 const BRIDGE: Chord[] = ['Bbmaj7', 'Bbmaj7', 'Gm9', 'A7'];
 
-const bassLine = (bar: number, bridge: boolean) => !bridge ? [38, 45, 41, 40, 47]
-  : bar < BASS_LINE_BAR_LIMIT ? [34, 41, 38, 34, 41] : bar === BASS_LINE_BAR_VALUE ? [43, 50, 46, 43, 50] : [33, 40, 37, 33, 40];
+const bassLine = ({bar, bridge}: {bar: number; bridge: boolean}) => { if (!bridge) { return [38, 45, 41, 40, 47]; }
+if (bar < BASS_LINE_BAR_LIMIT) { return [34, 41, 38, 34, 41]; }
+if (bar === BASS_LINE_BAR_VALUE) { return [43, 50, 46, 43, 50]; }
+return [33, 40, 37, 33, 40]; };
 
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const thirdUnder = (model: number) => model - (MINOR.includes((model - 4 - LOUNGE.key + 120) % 12) ? 4 : 3);
@@ -124,7 +126,7 @@ export function playLounge(i: number, time: number, parts: number) {
   // swing: the off-beats come late
   const at = scale % 2 ? time + (LOUNGE.swing - 0.5) * 2 * st : time;
   const beat = scale % 2 ? -1 : scale / 2;
-  if (beat >= 0) upright({ model: bassLine(bar, bridge)[beat], time: at, distance: st * 1.7, value2: 0.19 });
+  if (beat >= 0) upright({ model: bassLine({bar, bridge})[beat], time: at, distance: st * 1.7, value2: 0.19 });
   if (!bridge) {
     if (scale === 0) keys({ name: 'Dm9', time: at, value2: 0.03, distance: st * 2.6 });
     if (scale === PLAY_LOUNGE_SCALE_VALUE) keys({ name: 'Em7', time: at, value2: 0.028, distance: st * 2.6 });

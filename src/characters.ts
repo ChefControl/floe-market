@@ -484,7 +484,13 @@ export class Person extends Group {
   
   private limbsFor(st: Style, color: number) {
     const everyday = this.look === 'parka', farmer = this.look === 'farmer';
-    const shoes = farmer ? 0x3F6B3A : this.look === 'chef' ? 0x2E3338 : this.look === 'waiter' ? 0x1F1F1F : st.shoes;
+    const chooseShoes = () => {
+if (farmer) { return 0x3F6B3A; }
+if (this.look === 'chef') { return 0x2E3338; }
+if (this.look === 'waiter') { return 0x1F1F1F; }
+return st.shoes;
+};
+const shoes = chooseShoes();
     const hand = ({ group, color: color2, factor, seasons }: { group: Group; color: number; factor: number; seasons?: Season[] }) =>
       this.piece({ geo: ballGeo, color: color2, x: 0, y: -0.315, z: 0.004, cast: true, on: group, seasons }).scale.set(0.05 * factor, 0.056 * factor, 0.05 * factor);
     for (const first of this.arms) {
@@ -502,7 +508,12 @@ export class Person extends Group {
       }
     }
     for (const left of this.legs) {
-      this.piece({ geo: trouserGeo, color: farmer ? DENIM : this.look === 'yakuza' ? SUIT_LEGS : st.legs, x: 0, y: -0.135, z: 0, cast: true, on: left });
+      const chooseColor = (): number => {
+if (farmer) { return DENIM; }
+if (this.look === 'yakuza') { return SUIT_LEGS; }
+return st.legs;
+};
+this.piece({ geo: trouserGeo, color: chooseColor(), x: 0, y: -0.135, z: 0, cast: true, on: left });
       this.piece({ geo: shoeGeo, color: shoes, x: 0, y: -0.3, z: 0.025, cast: true, on: left }).scale.set(0.068, 0.072, 0.1);
       if (everyday) this.piece({ geo: shinGeo, color: st.skin, x: 0, y: -0.19, z: 0, cast: true, on: left, seasons: ['summer'] });
       if (everyday || farmer) {

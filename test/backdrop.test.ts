@@ -43,7 +43,12 @@ describe('the backdrop', () => {
     expect(named(game, 'backdrop').parent).toBe(game.render.scene);
     // the hills and the mountains: a ring round the land side, nowhere nearer than 40 m to the market
     for (const part of [backdrop.hills, backdrop.peaks, backdrop.pines]) {
-      const near = Math.min(...corners(part).filter(vector => vector.y > 0.3).map(vector => Math.hypot(vector.x, vector.z - 8)));
+      const collectMap = () => {
+const result = [];
+for (const vector of corners(part).filter(vector => vector.y > 0.3)) { result.push(Math.hypot(vector.x, vector.z - 8)); }
+return result;
+};
+const near = Math.min(...collectMap());
       expect(near).toBeGreaterThan(part === backdrop.pines ? 34 : 40);
     }
     // the village: east of her house and its trees

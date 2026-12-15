@@ -222,7 +222,12 @@ function showNotice() {
   elementById('whatShot').hidden = !pic;
   elementById('whatState').hidden = !state;
   elementById('whatKept').hidden = !pic && !state;
-  elementById('whatKeptText').textContent = pic && state ? 'the picture and game state are' : pic ? 'the picture is' : 'the game state is';
+  const chooseTextContent = (): string | null => {
+if (pic && state) { return 'the picture and game state are'; }
+if (pic) { return 'the picture is'; }
+return 'the game state is';
+};
+elementById('whatKeptText').textContent = chooseTextContent();
   const lost = [
     ...(shotOn.checked ? [] : ['Without the picture, it may be hard to see what went wrong.']),
     ...(stateOn.checked ? [] : ['Without your game state, the developer may not be able to make it happen again to fix it.']),

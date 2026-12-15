@@ -159,7 +159,12 @@ function fishSlice() {
 }
 
 function itemMesh(ing: Ing): Object3D {
-  const group = ing === 'rice' ? mesh({ geo: K.dome, material: new MeshLambertMaterial({ color: RAW.rice }) }) : ing === 'fish' ? fishSlice() : mesh({ geo: G.cone, material: new MeshLambertMaterial({ color: RAW.mush }) });
+  const chooseGroup = () => {
+if (ing === 'rice') { return mesh({ geo: K.dome, material: new MeshLambertMaterial({ color: RAW.rice }) }); }
+if (ing === 'fish') { return fishSlice(); }
+return mesh({ geo: G.cone, material: new MeshLambertMaterial({ color: RAW.mush }) });
+};
+const group = chooseGroup();
   return group;
 }
 
@@ -212,7 +217,12 @@ function drawSlot(slot2: Slot, dt: number) {
   const spots = slot2.spots[up], cap = mach(slot2.k).cap;
   slot2.items.forEach((it, j) => {
     let point = -1;
-    if (slot2.k === 'mush') point = j < machine.ready ? 1 : j === machine.ready && j < cap ? machine.p : -1;
+    const choosePoint = (): number => {
+if (j < machine.ready) { return 1; }
+if (j === machine.ready && j < cap) { return machine.p; }
+return -1;
+};
+if (slot2.k === 'mush') point = choosePoint();
     else if (j < machine.items.length) point = machine.items[j];
     it.visible = point >= 0 && j < spots.length;
     if (!it.visible) return;
@@ -220,7 +230,12 @@ function drawSlot(slot2: Slot, dt: number) {
     if (slot2.k === 'fish') { it.children[0].visible = point < 1; it.children[1].visible = point >= 1; }
     else ((it as Mesh).material as MeshLambertMaterial).color.lerpColors(RAW[slot2.k], DONE[slot2.k], Math.min(1, point));
     // (a ready one sits up a little bigger, to be seen from across the room)
-    const factor3 = slot2.k === 'mush' ? 0.3 + 0.7 * point : point >= 1 ? 1.25 : 1;
+    const chooseFactor3 = () => {
+if (slot2.k === 'mush') { return 0.3 + 0.7 * point; }
+if (point >= 1) { return 1.25; }
+return 1;
+};
+const factor3 = chooseFactor3();
     if (slot2.k === 'rice') it.scale.set(0.1 * factor3, (slot2.looks[1].visible ? 0.08 : 0.06) * factor3, 0.1 * factor3);
     else if (slot2.k === 'fish') {
       // laid flat round the salt, lengthways, leaning down its slope; hung face on along the smokehouse's front
@@ -557,7 +572,12 @@ function loadFor(worker: Worker): [string, () => Mesh, number] {
   const carry2 = worker.carry;
   if (!carry2) return ['', newRice, 0];
   if (carry2.k === 'bowl') return ['bowl' + carry2.bowls.length, () => newBowl({ mush: carry2.bowls[0] }), Math.min(8, carry2.bowls.length)];
-  const make = carry2.ready ? MAKE[carry2.k] : carry2.k === 'rice' ? newRice : newFillet;
+  const chooseMake = () => {
+if (carry2.ready) { return MAKE[carry2.k]; }
+if (carry2.k === 'rice') { return newRice; }
+return newFillet;
+};
+const make = chooseMake();
   return [`${carry2.k}${carry2.ready}${carry2.n}`, make, Math.min(8, carry2.n)];
 }
 
@@ -605,7 +625,9 @@ export function built(what: { line: Ing; all?: boolean } | { role: Role }): Obje
     return fight ? [handOf(fight).p] : [];
   }
   const fight2 = currentFight().lines[what.line].n;
-  return slots.filter(slot2 => slot2.k === what.line && (what.all ? slot2.i < fight2 : slot2.i === fight2 - 1)).map(slot2 => slot2.g);
+  { const result = [];
+for (const slot2 of slots.filter(slot2 => slot2.k === what.line && (what.all ? slot2.i < fight2 : slot2.i === fight2 - 1))) { result.push(slot2.g); }
+return result; }
 }
 
 

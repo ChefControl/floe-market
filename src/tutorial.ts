@@ -124,7 +124,9 @@ const harpoon = () => tiles.find(tile => tile.id === 'turret')!;
 const reached = (goal2: Goal | null) => (goal2 && wallet.money >= goal2.need ? goal2.spot : null);
 const firstLocked = () => onOffer().find(locked) ?? null;
 
-const hold = () => touchBuy() ? 'Stand on it and hold 🛒' : buyButtonShown() ? 'Stand on it and hold E or 🛒' : 'Stand on it and hold E';
+const hold = () => { if (touchBuy()) { return 'Stand on it and hold 🛒'; }
+if (buyButtonShown()) { return 'Stand on it and hold E or 🛒'; }
+return 'Stand on it and hold E'; };
 
 let cash0 = 0;
 const from = { x: 0, z: 0 };
@@ -173,8 +175,12 @@ function prepping(): { at: Spot; say: [string, string?] } | null {
     const left = inLine(factor2);
     if (readyOf(factor2) + left.going + left.ready + carried(RAW[factor2]) < PER_BATCH) {
       const has = (object: PrepLine) => readyOf(object) + inLine(object).going + inLine(object).ready + carried(RAW[object]) > 0;
-      const say: [string, string?] = has(factor2) ? [`Grab more ${factor2}`, `The pot needs ${PER_BATCH}`]
-        : has(PREP.find(object => object !== factor2)!) ? [`Now grab ${factor2} too`, 'Soup needs both'] : [`Grab ${factor2} from this tray`, 'Soup needs rice and fish'];
+      const chooseSay = (): [string, (string | undefined)?] => {
+if (has(factor2)) { return [`Grab more ${factor2}`, `The pot needs ${PER_BATCH}`]; }
+if (has(PREP.find(object => object !== factor2)!)) { return [`Now grab ${factor2} too`, 'Soup needs both']; }
+return [`Grab ${factor2} from this tray`, 'Soup needs rice and fish'];
+};
+const say: [string, string?] = chooseSay();
       return { at: down(BIN_PADS[factor2]), say };
     }
   }
@@ -253,7 +259,12 @@ const STEPS: Step[] = [
     // a level at the square: learnt by buying it, not just by looking; on the square, the bubble says how
     id: 'shop', after: 'buy', stay: true,
     goal: () => {
-      const need = Math.min(...MODS.filter(mod => mod.stage === 1 && modOffered(mod.id)).map(mod => modCost(mod.id) ?? Infinity));
+      const collectMap = () => {
+const result = [];
+for (const mod of MODS.filter(mod => mod.stage === 1 && modOffered(mod.id))) { result.push(modCost(mod.id) ?? Infinity); }
+return result;
+};
+const need = Math.min(...collectMap());
       return { icon: '📈', name: 'Market upgrade', need, spot: at(SHOPS[0], 0.95) };
     },
     at: () => reached(STEPS.find(step => step.id === 'shop')!.goal!()),
@@ -330,9 +341,12 @@ const STEPS: Step[] = [
     
     id: 'cook', stage: 3, after: 'fed', stay: true, later: true,
     at: () => (canShow() && !currentFight().rush && (gongReady() || !!currentFight().show) ? down(POT_PAD) : null),
-    say: () => (!atPot() ? ['Cook a bonus pot first', `Bigger pots for ${BONUS_S} seconds`]
-      : currentFight().show ? ['Carry on your cooking game', cookKey()]
-      : [touchBuy() ? 'Tap Cook to start' : 'Press E to start', 'Good cooking makes bigger pots']),
+    say: () => { const chooseSay2 = (): [string, (string | undefined)?] => {
+if (!atPot()) { return ['Cook a bonus pot first', `Bigger pots for ${BONUS_S} seconds`]; }
+if (currentFight().show) { return ['Carry on your cooking game', cookKey()]; }
+return [touchBuy() ? 'Tap Cook to start' : 'Press E to start', 'Good cooking makes bigger pots'];
+};
+return (chooseSay2()); },
     done: () => showsDone.n > 0, known: () => currentFight().bonus.t > 0 || !!currentFight().show,
   },
   {
@@ -341,7 +355,12 @@ const STEPS: Step[] = [
     
     id: 'gong', stage: 3, after: 'fed',
     at: () => { const rushNow = currentFight().rush;
-return (rushNow?.done ? down(WATCH) : !rushNow && gongReady() ? down(GONG_PAD) : loop()?.at ?? (rushNow ? down(BAR_PAD) : null)); },
+const chooseAt = (): Spot | null => {
+if (rushNow?.done) { return down(WATCH); }
+if (!rushNow && gongReady()) { return down(GONG_PAD); }
+return loop()?.at ?? (rushNow ? down(BAR_PAD) : null);
+};
+return (chooseAt()); },
     say: () => {
       const rushNow = currentFight().rush;
 if (rushNow?.done) return ['Go watch the fight', 'Stand on the 👁️ spot'];
@@ -379,15 +398,30 @@ let saving: Step | null = null;
 
 let fromDevice = false;
 
-export function olderGame() { learn(STEPS.filter(step => step.known()).map(step => step.id)); }
+export function olderGame() { const collectMap2 = () => {
+const result = [];
+for (const step of STEPS.filter(step => step.known())) { result.push(step.id); }
+return result;
+};
+learn(collectMap2()); }
 
 export function loadLessons(ids: readonly unknown[] | null) {
   if (!ids) { olderGame(); return; }
   learn(ids);
   const below = STEPS.filter(step => step.stage === BELOW_STEP_STAGE_VALUE);
-  if (!below.some(step => ids.includes(step.id))) learn(below.filter(step => step.known()).map(step => step.id));
+  const collectMap4 = () => {
+const result = [];
+for (const step of STEPS.filter(step => NEWER.includes(step.id) && step.known())) { result.push(step.id); }
+return result;
+};
+const collectMap3 = () => {
+const result = [];
+for (const step of below.filter(step => step.known())) { result.push(step.id); }
+return result;
+};
+if (!below.some(step => ids.includes(step.id))) learn(collectMap3());
   // (and one from before the arriving and fans cards, which came later, skips them if it's served soup)
-  else if (!NEWER.some(id => ids.includes(id))) learn(STEPS.filter(step => NEWER.includes(step.id) && step.known()).map(step => step.id));
+  else if (!NEWER.some(id => ids.includes(id))) learn(collectMap4());
 }
 
 function store() {

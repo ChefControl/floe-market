@@ -513,9 +513,19 @@ let shown = '';
 // The panel's message and button, set only when they change.
 function refreshBubbly() {
   const crowd2 = salon!.crowd, text = crowd2.pour ? 'Cheers! 🥂' : `Champagne · ${money(price())}`;
-  const say = crowd2.pour ? 'Bottoms up!' : wallet.money < price() ? `A glass is ${money(price())}`
-    : crowd2.buzz >= TOO_MANY - 1.5 ? 'Steady now… 🥂' : 'Champagne? 🥂';
-  state(sipBtn, crowd2.pour ? 'busy' : wallet.money < price() ? 'broke' : 'ok');
+  const chooseSay = () => {
+if (crowd2.pour) { return 'Bottoms up!'; }
+if (wallet.money < price()) { return `A glass is ${money(price())}`; }
+if (crowd2.buzz >= TOO_MANY - 1.5) { return 'Steady now… 🥂'; }
+return 'Champagne? 🥂';
+};
+const say = chooseSay();
+  const chooseState = () => {
+if (crowd2.pour) { return 'busy'; }
+if (wallet.money < price()) { return 'broke'; }
+return 'ok';
+};
+state(sipBtn, chooseState());
   if (shown === text + say) return;
   shown = text + say;
   sipBtn.textContent = text; bubblyMsg.textContent = say;

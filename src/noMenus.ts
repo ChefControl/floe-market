@@ -11,7 +11,12 @@ const SURFACES = '#game, #wayLook, #showPlay, #drawCanvas';
 
 const CONTROLS = 'button, a, input, textarea, select, label';
 
-const el = (eventTarget: EventTarget | null) => (eventTarget instanceof Element ? eventTarget : eventTarget instanceof Node ? eventTarget.parentElement : null);
+const el = (eventTarget: EventTarget | null) => { const chooseEl = () => {
+if (eventTarget instanceof Element) { return eventTarget; }
+if (eventTarget instanceof Node) { return eventTarget.parentElement; }
+return null;
+};
+return (chooseEl()); };
 const free = (eventTarget: EventTarget | null) => !!el(eventTarget)?.closest(FREE);
 
 document.addEventListener('contextmenu', event => { if (!free(event.target)) event.preventDefault(); });

@@ -267,10 +267,14 @@ function buildStreet() {
       ['w', -8.5, 1.8, 1.4, 1.9], ['w', -6.4, 3.2, 1.2, 1.4], ['w', -4.0, 1.5, 1.6, 1.6], ['w', -1.4, 2.6, 1.3, 2.1], ['w', 1.3, 1.6, 1.5, 1.5],
       ['w', 3.6, 2.9, 1.2, 1.6],
     ];
-    TIN.forEach((tex, index) => sheets(group, new MeshLambertMaterial({ map: tex(0.7, 0.7) }), patches.filter((_, i) => i % 2 === index).map(([side, first2, y, width, height], i) => {
+    TIN.forEach((tex, index) => { const collectMap = (): [number, number, number, number, number, (number | undefined)?, (number | undefined)?][] => {
+const selected = patches.filter((_, i) => i % 2 === index);
+return selected.map(([side, first2, y, width, height], i) => {
       const [x, yy, z, ry] = onBack({ side, first2, y, out: 0.01 + (i % 2) * 0.004 });
       return [x, yy, z, width, height, ry, (hash(i + index * 20) - 0.5) * 0.08];
-    })));
+    });
+};
+return sheets(group, new MeshLambertMaterial({ map: tex(0.7, 0.7) }), collectMap()); });
     // the board, hand-painted, nailed up over the RING sign, above the lanterns
     const sign = board(256, 80, (context, width, height) => {
       context.fillStyle = '#7A5A3C'; context.fillRect(0, 0, width, height);
@@ -377,10 +381,14 @@ function buildStreet() {
   
   const banners = (from: number, to: number, mats: MeshLambertMaterial[]) => {
     const group6 = look({ track: street2, from, to, x: NX, y: CY + 3, z: NZ }), build3 = new Build();
-    mats.forEach((material, index) => sheets(group6, material, BANNERS.filter((_, i) => i % 2 === index).map(({ side, a }) => {
+    mats.forEach((material, index) => { const collectMap2 = (): [number, number, number, number, number, (number | undefined)?, (number | undefined)?][] => {
+const selected = BANNERS.filter((_, i) => i % 2 === index);
+return selected.map(({ side, a }) => {
       const [x, y, z, ry] = onBack({ side, first2: a, y: 3.05, out: 0.05 });
       return [x, y, z, 0.55, 2.3, ry];
-    })));
+    });
+};
+return sheets(group6, material, collectMap2()); });
     for (const { side, a } of BANNERS) for (const y of [4.22, 1.88]) {
       const [x, yy, z] = onBack({ side, first2: a, y, out: 0.07 });
       build3.add({ geo: G.cyl, color: 0x2A1810, x, y: yy, z, rot: side === 'n' ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0], scale: [0.025, 0.66, 0.025] });
@@ -731,7 +739,14 @@ function uniform(count: number): ((role: Role) => Person) | null {
   };
 }
 
-const dressedAt = (count: number) => (count <= 0 ? 0 : count === 1 ? 1 : count < DRESSED_AT_COUNT ? 2 : count < DRESSED_AT_COUNT_2 ? 6 : 8);
+const dressedAt = (count: number) => { const chooseDressedAt = () => {
+if (count <= 0) { return 0; }
+if (count === 1) { return 1; }
+if (count < DRESSED_AT_COUNT) { return 2; }
+if (count < DRESSED_AT_COUNT_2) { return 6; }
+return 8;
+};
+return (chooseDressedAt()); };
 let dressed = -1;
 
 // ---------- keeping them in step ----------

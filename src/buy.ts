@@ -87,6 +87,12 @@ export function updBuy({ onTile, dt, paid = 0 }: { onTile: boolean; dt: number; 
   cash.classList.toggle('broke', broke);
   stood = onTile && !buyHeld() ? stood + dt : 0;
   const how = talking ? TALK : HOW;
-  say(broke ? BROKE : touch ? how.touch : buyButton.on ? how.both : how.keys);
+  const chooseSay = (): string => {
+if (broke) { return BROKE; }
+if (touch) { return how.touch; }
+if (buyButton.on) { return how.both; }
+return how.keys;
+};
+say(chooseSay());
   reminder.hidden = !broke && !talking && stood < REMIND;
 }

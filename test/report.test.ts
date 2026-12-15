@@ -128,7 +128,9 @@ describe('reporting a bug or an idea', () => {
     expect(elementById('reportShot').hidden).toBe(false);
     expect(box('reportShotOn').checked && box('reportStateOn').checked).toBe(true);
     expect(elementById('reportWhat').querySelector('summary')!.textContent).toBe("What's sent: your note, this picture and your game state");
-    const what = () => [...elementById('reportWhat').querySelectorAll('li')].filter(hTMLLIElement => !hTMLLIElement.hidden).map(hTMLLIElement => hTMLLIElement.textContent);
+    const what = () => { const result = [];
+for (const hTMLLIElement of [...elementById('reportWhat').querySelectorAll('li')].filter(hTMLLIElement => !hTMLLIElement.hidden)) { result.push(hTMLLIElement.textContent); }
+return result; };
     expect(what()).toEqual([
       "Your note, and whether it's a bug or an idea.",
       'This picture: the game as it was when you opened this, and anything you drew on it. It goes twice: as you saw it, and once more without the panels and buttons over the game.',

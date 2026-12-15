@@ -146,7 +146,13 @@ function build() {
     const gate = [HOUSE_PATH_Z - 0.55, HOUSE_PATH_Z + 0.55], posts: [number, number][] = [[fx, fz0], [fx, fz1], [fx, gate[0]], [fx, gate[1]]];
     const free = ([px, pz]: [number, number]) => posts.every(([qx, qz]) => Math.hypot(px - qx, pz - qz) > FREE_THRESHOLD);
     const along = (pts: [number, number][]) => pts.filter(free);
-    const west = pickets.map(part => [part.at[0], part.at[2]] as [number, number]).filter(([px]) => px === fx);
+    const collectFilter = () => {
+const result = [];
+for (const candidate of pickets.map(part => [part.at[0], part.at[2]] as [number, number])) { const [px] = candidate;
+if (px === fx) { result.push(candidate); } }
+return result;
+};
+const west = collectFilter();
     const xs: number[] = [];
     for (let px = fx + 0.35; px < FRONT; px += 0.35) xs.push(px);
     const { fence, snow } = picketFence([

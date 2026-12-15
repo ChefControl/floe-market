@@ -323,12 +323,23 @@ export function aftermath({ context, progress, len, We, Le, front = false }: { c
   // the loser: down a moment, then sits up, gets his feet under him and pushes himself up
   at3.air = Le.air * (1 - ease(seg(progress, 0.6, 1.0)));
   // (face down, he pushes himself up straight onto his feet; on his back, he sits up first)
-  at3.p = progress < AFTERMATH_PROGRESS_THRESHOLD ? down
-    : front ? (progress < AFTERMATH_PROGRESS_THRESHOLD_2 ? mixPose(down, GETUP, ease(seg(progress, 0.6, 1.25))) : mixPose(GETUP, STAND, ease(seg(progress, 1.25, UP))))
-    : progress < 1.0 ? mixPose(down, SIT, ease(seg(progress, 0.6, 1.0))) : progress < AFTERMATH_PROGRESS_THRESHOLD_2 ? mixPose(SIT, GETUP, ease(seg(progress, 1.0, 1.25))) : mixPose(GETUP, STAND, ease(seg(progress, 1.25, UP)));
+  const chooseP = (): Pose => {
+if (progress < AFTERMATH_PROGRESS_THRESHOLD) { return down; }
+if (front) { if (progress < AFTERMATH_PROGRESS_THRESHOLD_2) { return mixPose(down, GETUP, ease(seg(progress, 0.6, 1.25))); }
+return mixPose(GETUP, STAND, ease(seg(progress, 1.25, UP))); }
+if (progress < 1.0) { return mixPose(down, SIT, ease(seg(progress, 0.6, 1.0))); }
+if (progress < AFTERMATH_PROGRESS_THRESHOLD_2) { return mixPose(SIT, GETUP, ease(seg(progress, 1.0, 1.25))); }
+return mixPose(GETUP, STAND, ease(seg(progress, 1.25, UP)));
+};
+at3.p = chooseP();
   // the winner: finds his feet, and raises a fist
   at2.air = We.air * (1 - ease(seg(progress, 0, 0.3)));
-  at2.p = progress < AFTERMATH_PROGRESS_THRESHOLD_3 ? mixPose(We.p, STAND, ease(seg(progress, 0, 0.4))) : progress < AFTERMATH_PROGRESS_THRESHOLD_4 ? mixPose(STAND, FIST, ease(seg(progress, 0.45, 0.7))) : mixPose(FIST, STAND, ease(seg(progress, 1.2, UP)));
+  const chooseP2 = (): Pose => {
+if (progress < AFTERMATH_PROGRESS_THRESHOLD_3) { return mixPose(We.p, STAND, ease(seg(progress, 0, 0.4))); }
+if (progress < AFTERMATH_PROGRESS_THRESHOLD_4) { return mixPose(STAND, FIST, ease(seg(progress, 0.45, 0.7))); }
+return mixPose(FIST, STAND, ease(seg(progress, 1.2, UP)));
+};
+at2.p = chooseP2();
   if (progress <= UP) return [at2, at3];
   // then back to their marks, the bow, the prize, the corners
   const value = 1.7 + (progress - UP) * (5.3 / Math.max(0.6, len - UP));

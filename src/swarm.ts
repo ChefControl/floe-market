@@ -64,7 +64,9 @@ interface Piece { im: InstancedMesh; shirt: boolean }
 interface Look { parts: Record<Part, Piece[]>; armAt: Vector3[]; legAt: Vector3[]; height: number }
 let looks: Look[] | null = null;
 
-const allMeshes = () => (looks ?? []).flatMap(left => [...left.parts.body, ...left.parts.arm, ...left.parts.leg]).map(piece => piece.im);
+const allMeshes = () => { const result = [];
+for (const piece of (looks ?? []).flatMap(left => [...left.parts.body, ...left.parts.arm, ...left.parts.leg])) { result.push(piece.im); }
+return result; };
 
 function split(geometry2: BufferGeometry): [BufferGeometry | null, BufferGeometry | null] {
   const flat = geometry2.index ? geometry2.toNonIndexed() : geometry2, pos = flat.attributes.position, col = flat.attributes.color;
@@ -115,8 +117,11 @@ function makeLooks() {
   fanPaint ??= quietly(() => ({ plain: painted.clone(), shirts: painted.clone() }), dice(0xFA45));
   looks = Array.from({ length: LOOKS }, (_, factor) => {
     const person = crowdModel(crowdStyle(100_000 + factor), factor % 2 ? 'hooligan' : 'yakuza'), second = person.baked();
-    const halves = (geometry2: BufferGeometry) => split(geometry2).map((x, i) => [x, i === 0] as const).filter((x): x is [BufferGeometry, boolean] => !!x[0]);
-    const pieces = (geos: BufferGeometry[], per: number) => geos.flatMap(geometry2 => halves(geometry2).map(height2 => [...height2, !second.body.includes(geometry2) || geometry2 === second.casts] as const)).map(([geometry2, shirt, casts]) => {
+    const halves = (geometry2: BufferGeometry) => { const result = [];
+for (const x of split(geometry2).map((x, i) => [x, i === 0] as const)) { if (x[0]) { result.push([x[0], x[1]] as const); } }
+return result; };
+    const pieces = (geos: BufferGeometry[], per: number) => { const mapped = geos.flatMap(geometry2 => halves(geometry2).map(height2 => [...height2, !second.body.includes(geometry2) || geometry2 === second.casts] as const));
+return mapped.map(([geometry2, shirt, casts]) => {
       const im = new InstancedMesh(casts ? withShadow(geometry2) : geometry2, shirt ? fanPaint!.shirts : fanPaint!.plain, PER * per);
       // (on Low, none of them casts a shadow: hundreds of fans drawn again, for a few pixels each)
       im.count = 0; im.castShadow = casts && shadows && isHigh(); im.receiveShadow = false; im.frustumCulled = false;
@@ -131,7 +136,7 @@ function makeLooks() {
       if (shirt) im.setColorAt(0, OURS);
       scene.add(im);
       return { im, shirt };
-    });
+    }); };
     return {
       parts: { body: pieces(second.body, 1), arm: pieces([second.arm], 2), leg: pieces([second.leg], 2) },
       armAt: person.arms.map(group => group.position.clone()), legAt: person.legs.map(group => group.position.clone()), height: person.style.height,
@@ -157,7 +162,12 @@ const STAND_GAP = 0.55, SEAT_GAP = 0.6;
 
 const spotCache = new Map<string, { x: number; z: number }[]>();
 function spots(count2: number) {
-  const size = count2 <= SIZE_COUNT ? 60 : count2 <= SIZE_COUNT_2 ? 150 : MAX_FANS;
+  const chooseSize = () => {
+if (count2 <= SIZE_COUNT) { return 60; }
+if (count2 <= SIZE_COUNT_2) { return 150; }
+return MAX_FANS;
+};
+const size = chooseSize();
   const key = `${size}|${+lineRamp.up}`;
   let out = spotCache.get(key);
   if (out) return out;
@@ -272,7 +282,9 @@ function seatsFor(count2: number) {
   if (out) return out;
   const { boxes } = navMap(), pads = [BAR_PAD, GONG_PAD, WATCH];
   const facing = (x: number, z: number) => Math.atan2(RING.x - x, RING.z - z);
-  const benches: Seat[] = places.filter(placeBuilt).map(pl => {
+  const collectMap = (): Seat[] => {
+const selected = places.filter(placeBuilt);
+return selected.map(pl => {
     // step out from the stand, the way the seat faces, to the floor in front of it (or from behind a chair by the ring)
     const step = (dir: number) => {
       const at = { x: pl.pos.x, z: pl.pos.z };
@@ -282,6 +294,8 @@ function seatsFor(count2: number) {
     const ahead = step(1), from = inBox(ahead, boxes, CLEAR) || !inArena(ahead) ? step(-1) : ahead;
     return { x: pl.pos.x, z: pl.pos.z, y: pl.pos.y - CY, face: pl.h, from };
   });
+};
+const benches: Seat[] = collectMap();
   const free = (x: number, z: number) => !inBox({ x, z }, boxes, CLEAR + 0.05)
     && !(x > FLOOR.x0 - 0.3 && x < FLOOR.x1 + 0.3 && z > FLOOR.z0 - 0.3) && fromBar({ x, z }) > CROWD.r1 + 0.45
     && !pads.some(pad => Math.hypot(x - pad.x, z - pad.z) < pad.r + 0.35);
@@ -337,11 +351,16 @@ function sync() {
   const crowdOf = (count2: number) => { seats = seatsFor(count2); floor = spots(count2); };
   const place = ({ key, index: i, mine, theirsAt, color: color2, at = theirsAt, due = -1 }: { key: number; index: number; mine: boolean; theirsAt: number; color: Color; at?: number; due?: number }) => {
     let seat: Seat | null;
-    if (right) {
+    const chooseSeat = (): Seat | null => {
+if (mine) { return seats[Math.min(i, seats.length - 1)]; }
+if (prep) { return null; }
+return seats[Math.max(0, seats.length - 1 - theirsAt)];
+};
+if (right) {
       
       
       seat = !mine && prep && at < floor.length ? null : seats[Math.min(i, seats.length - 1)];
-    } else seat = mine ? seats[Math.min(i, seats.length - 1)] : prep ? null : seats[Math.max(0, seats.length - 1 - theirsAt)];
+    } else seat = chooseSeat();
     want.set(key, { c: color2, seat, spot: seat ?? floor[Math.min(at, floor.length - 1)], due });
   };
   if (right) {
@@ -456,7 +475,12 @@ export function updSwarm(dt: number) {
   if (on && fans.size && !looks) makeLooks();
   const right = currentFight().rush, bout2 = currentFight().bout, counts = Array<number>(LOOKS).fill(0);
   // (a boss's crowd floods in, and everyone hurries to their seats when the bout's about to start)
-  const pace = bout2.phase === 'sit' ? 5 : right || bout2.phase !== 'prep' ? 4.2 : 2.6;
+  const choosePace = () => {
+if (bout2.phase === 'sit') { return 5; }
+if (right || bout2.phase !== 'prep') { return 4.2; }
+return 2.6;
+};
+const pace = choosePace();
   // who's on their feet: everyone for the charge, then the side that's ahead the most (and the winners after)
   const charge = bout2.phase === 'fight' && bout2.t < CHARGE_BOUT2_T_THRESHOLD, ahead = bout2.phase === 'fight' ? bout2.tug >= 0 : bout2.win;
   let routes = 0;
@@ -524,7 +548,12 @@ export function updSwarm(dt: number) {
     for (let side = 0; side < 2; side++) {
       const scale2 = side ? 1 : -1;
       // arms: swinging with the stride, up in the air cheering (waving), or on the knees sat down
-      const first2 = arms ? -2.7 + Math.sin(currentFight().t * fan2.beat * 0.9 + fan2.ph + side * 1.3) * 0.25 : moving ? -scale2 * swing * 0.5 : -0.35 * fan2.sit;
+      const chooseFirst2 = () => {
+if (arms) { return -2.7 + Math.sin(currentFight().t * fan2.beat * 0.9 + fan2.ph + side * 1.3) * 0.25; }
+if (moving) { return -scale2 * swing * 0.5; }
+return -0.35 * fan2.sit;
+};
+const first2 = chooseFirst2();
       out.multiplyMatrices(m4, limb.makeRotationX(first2).setPosition(look3.armAt[side]));
       for (const piece2 of look3.parts.arm) { piece2.im.setMatrixAt(j * 2 + side, out); if (piece2.shirt) piece2.im.setColorAt(j * 2 + side, fan2.c); }
       const left = moving ? scale2 * swing * 0.7 : SIT_LEGS * fan2.sit;
@@ -576,7 +605,9 @@ function lineFor(fan2: Fan): string {
   if (bout2.phase === 'prep') {
     if (fan2.seat && !fan2.via && mine) return right ? 'turned' : 'fed';
     if (right && right.walk > 0) return 'boss';
-    return !currentFight().stall.length ? 'hungry' : right && rnd() < LINE_FOR_RND_THRESHOLD ? 'boss' : 'queue';
+    { if (!currentFight().stall.length) { return 'hungry'; }
+if (right && rnd() < LINE_FOR_RND_THRESHOLD) { return 'boss'; }
+return 'queue'; }
   }
   if (bout2.phase === 'sit') return 'sit';
   if (bout2.phase === 'fight') return mine ? 'ours' : 'theirs';
@@ -632,7 +663,12 @@ if (on && nextSay <= 0) {
     if (free && all.length) {
       const fan2 = all[Math.floor(rnd() * all.length)], boss = rushNow ? bossOf(rushNow.boss).name : 'the local';
       // (never the same thing twice on screen at once)
-      const lines = LINES[lineFor(fan2)].map(label => label.split('{boss}').join(boss)).filter(label => !speech.some(sp => sp.fan && sp.text === label));
+      const collectFilter = () => {
+const result = [];
+for (const label of LINES[lineFor(fan2)].map(label => label.split('{boss}').join(boss))) { if (!speech.some(sp => sp.fan && sp.text === label)) { result.push(label); } }
+return result;
+};
+const lines = collectFilter();
       if (lines.length) { draw(free, lines[Math.floor(rnd() * lines.length)]); free.fan = fan2; free.t = 0; }
     }
   }
@@ -669,7 +705,9 @@ if (on && nextSay <= 0) {
   }
 }
 
-export const said = () => speech.filter(sp => sp.fan).map(sp => sp.text);
+export const said = () => { const result = [];
+for (const sp of speech.filter(sp => sp.fan)) { result.push(sp.text); }
+return result; };
 
 
 export const swarm = () => {

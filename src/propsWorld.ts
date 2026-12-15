@@ -394,7 +394,12 @@ export function softRing() {
   for (let i = 0; i < position2.count; i++) {
     const distance = Math.hypot(position2.getX(i), position2.getY(i));
     // solid across the Low ring's band (1 to 1.14), fading to nothing either side
-    const factor = distance < 1 ? (distance - 0.94) / 0.06 : distance > FACTOR_DISTANCE_THRESHOLD ? 1 - (distance - 1.14) / 0.1 : 1;
+    const chooseFactor = () => {
+if (distance < 1) { return (distance - 0.94) / 0.06; }
+if (distance > FACTOR_DISTANCE_THRESHOLD) { return 1 - (distance - 1.14) / 0.1; }
+return 1;
+};
+const factor = chooseFactor();
     values.set([1, 1, 1, Math.max(0, Math.min(1, factor))], i * 4);
   }
   geometry.setAttribute('color', new BufferAttribute(values, 4));

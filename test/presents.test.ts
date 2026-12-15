@@ -75,7 +75,8 @@ describe('presents for her', () => {
 
   it("doesn't rebuild a full pile for presents that only get counted", async () => {
     const { g, presents } = await atHerDoor({ presents: 2000 });
-    const geos = () => g.render.scene.children.filter(object => object.type === 'Group').flatMap(object => object.children.map(object2 => (object2 as Mesh).geometry));
+    const geos = () => { const selected = g.render.scene.children.filter(object => object.type === 'Group');
+return selected.flatMap(object => object.children.map(object2 => (object2 as Mesh).geometry)); };
     const before = geos();
     presents.givePresents({ count: 3 });
     expect(presents.presents.n).toBe(2003);

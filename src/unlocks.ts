@@ -175,9 +175,19 @@ function syncRingTile(tile: Tile) {
     if (tile.done || tile.paid >= tile.cost) tile.paid = 0;
   } else if (!tile.gold) {
     const id = tile.id;
-    tile.done = id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant' ? !!currentFight().hires[id]
-      : id === 'steam' ? currentFight().lines.rice.up === 1 : id === 'smoke' ? currentFight().lines.fish.up === 1 : id === 'shelves' ? currentFight().lines.mush.up === 1
-      : id === 'slide' ? currentFight().slide : id === 'fastslide' ? currentFight().fast : id === 'mama' ? currentFight().mama : id === 'hall' ? currentFight().hall : id.startsWith('tier') ? currentFight().tier >= Number(id.slice(4)) : tile.done;
+    const chooseDone = (): boolean => {
+if (id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant') { return !!currentFight().hires[id]; }
+if (id === 'steam') { return currentFight().lines.rice.up === 1; }
+if (id === 'smoke') { return currentFight().lines.fish.up === 1; }
+if (id === 'shelves') { return currentFight().lines.mush.up === 1; }
+if (id === 'slide') { return currentFight().slide; }
+if (id === 'fastslide') { return currentFight().fast; }
+if (id === 'mama') { return currentFight().mama; }
+if (id === 'hall') { return currentFight().hall; }
+if (id.startsWith('tier')) { return currentFight().tier >= Number(id.slice(4)); }
+return tile.done;
+};
+tile.done = chooseDone();
   }
   tile.tip = tipOf(tile);
   if (tile.done) tile.d.mesh.visible = false;

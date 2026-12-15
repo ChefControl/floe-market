@@ -146,8 +146,18 @@ describe('people', () => {
     for (let i = 0; i < bone.count; i++) used.add(bone.getX(i));
     expect([...used].sort()).toEqual([0, 1, 2, 3, 4]);
     // the hands hang from the arms and the shoes from the legs, each kept in its own pivot's space
-    expect(new Set(person.worn().filter(piece => piece.geo === LIMBS.hand).map(piece => piece.bone))).toEqual(new Set([1, 2]));
-    expect(person.worn().filter(piece => piece.geo === LIMBS.shoe).map(piece => piece.bone).sort()).toEqual([3, 4]);
+    const collectMap = (): Iterable<number> | null | undefined => {
+const result = [];
+for (const piece of person.worn().filter(piece => piece.geo === LIMBS.hand)) { result.push(piece.bone); }
+return result;
+};
+expect(new Set(collectMap())).toEqual(new Set([1, 2]));
+    const collectMap2 = () => {
+const result = [];
+for (const piece of person.worn().filter(piece => piece.geo === LIMBS.shoe)) { result.push(piece.bone); }
+return result;
+};
+expect(collectMap2().sort()).toEqual([3, 4]);
     // walking: a corner of the left arm is where its pivot puts it now
     animPerson({ person, moving: true, dt: 0.1, carrying: false });
     game.render.scene.updateMatrixWorld();
@@ -191,7 +201,8 @@ describe('people', () => {
     const { Person } = await characters();
     const person = new Person(0x5B8DEF, 'hooligan');
     const j = jointOf(person), geo = j.geometry;
-    const count = (callback: (piece: ReturnType<Person['worn']>[number]) => boolean) => person.worn().filter(callback).reduce((total, piece) => total + piece.geo.index!.count, 0);
+    const count = (callback: (piece: ReturnType<Person['worn']>[number]) => boolean) => { const selected = person.worn().filter(callback);
+return selected.reduce((total, piece) => total + piece.geo.index!.count, 0); };
     const shadow = () => {
       j.onBeforeShadow(null!, null!, null!, null!, geo, null!, null!);
       const radius = [geo.drawRange.start, geo.drawRange.count];
@@ -225,16 +236,29 @@ describe('people', () => {
     expect(top() - low).toBeCloseTo(2 * 0.06 * chef.style.height, 3);
     // (the puff squashed as a piece, so its normals turn as they should; only moved by what it hangs from)
     expect(chef.worn().find(piece => piece.bone === 6)!.o.scale.toArray()).toEqual([0.25, 0.16, 0.25]);
-    expect(chef.body.children.filter(object => object.position.y > 1.2).map(object => object.scale.x)).toEqual([0.19, 1]);
+    const collectMap3 = (): number[] => {
+const result = [];
+for (const object of chef.body.children.filter(object => object.position.y > 1.2)) { result.push(object.scale.x); }
+return result;
+};
+expect(collectMap3()).toEqual([0.19, 1]);
     // on Low in the cellar, the toque's band casts no shadow, as the slight mesh of its own it was; the puff does
-    const geo = j.geometry, band = chef.worn().filter(piece => piece.bone === 5).reduce((total, piece) => total + piece.geo.index!.count, 0);
+    const collectReduce = () => {
+const selected = chef.worn().filter(piece => piece.bone === 5);
+return selected.reduce((total, piece) => total + piece.geo.index!.count, 0);
+};
+const geo = j.geometry, band = collectReduce();
     chef.limbShadows = false;
     j.onBeforeShadow(null!, null!, null!, null!, geo, null!, null!);
     const from = geo.drawRange.start;
     chef.limbShadows = true;
     j.onBeforeShadow(null!, null!, null!, null!, geo, null!, null!);
     j.onAfterShadow(null!, null!, null!, null!, geo, null!, null!);
-    expect(from - geo.userData.casts).toBe(band + chef.worn().filter(piece => piece.bone >= 1 && piece.bone <= 4).reduce((total, piece) => total + piece.geo.index!.count, 0));
+    const collectReduce2 = () => {
+const selected = chef.worn().filter(piece => piece.bone >= 1 && piece.bone <= 4);
+return selected.reduce((total, piece) => total + piece.geo.index!.count, 0);
+};
+expect(from - geo.userData.casts).toBe(band + collectReduce2());
     // and its shadow drawn with a depth material of its own (none shared with what isn't skinned)
     expect(j.customDepthMaterial).toBeDefined();
     chef.headband(0xC0392B);

@@ -16,7 +16,12 @@ async function cellar(save: SaveFixture = {}) {
   const { SPOT, SPOT_WAIT } = await import('../src/spotlight');
   game.run(0.1);
   
-  const shown = (id: 'street' | 'bowls' | 'cellarcrew') => looks.looksOf(id).filter(left => left.o.visible).map(left => left.from).sort((first, second) => first - second);
+  const shown = (id: 'street' | 'bowls' | 'cellarcrew') => { const collectMap = () => {
+const result = [];
+for (const left of looks.looksOf(id).filter(left => left.o.visible)) { result.push(left.from); }
+return result;
+};
+return collectMap().sort((first, second) => first - second); };
   const buy = (id: 'street' | 'bowls' | 'cellarcrew', count2 = 1) => { for (let i = 0; i < count2; i++) expect(game.shop.buyMod(id)).toBe(true); game.run(0.05); };
   return { g: game, looks, cellar: cellarMod, plan, kitchen, shown, buy, SPOT, SPOT_WAIT };
 }
@@ -87,7 +92,9 @@ describe('the cellar upgrades\' looks', () => {
   it('puts each level in the spotlight: the new dohyo, the noren stall, the crest hangings', async () => {
     const { g, looks, buy, SPOT, SPOT_WAIT } = await cellar();
     const { view } = g.stage;
-    const level = (id: 'street' | 'bowls' | 'cellarcrew', count2: number) => looks.looksOf(id).filter(left => left.from === count2).map(left => left.o);
+    const level = (id: 'street' | 'bowls' | 'cellarcrew', count2: number) => { const result = [];
+for (const left of looks.looksOf(id).filter(left => left.from === count2)) { result.push(left.o); }
+return result; };
     for (const [id, count2] of [['street', 8], ['bowls', 3], ['cellarcrew', 4]] as const) {
       // (the levels before it bought first, and their close-up let play out)
       buy(id, count2 - 1);
@@ -123,7 +130,9 @@ describe('the cellar upgrades\' looks', () => {
     const { BAR, FLAP, BAR_PLACES, machineAt, MAX_MACHINES } = plan;
     const { CY } = await import('../src/cellar');
     const { DOORS, PREP } = await import('../src/layout');
-    const all = (id: 'street' | 'bowls' | 'cellarcrew') => looks.looksOf(id).filter(left => left.o.visible).map(left => left.o);
+    const all = (id: 'street' | 'bowls' | 'cellarcrew') => { const result = [];
+for (const left of looks.looksOf(id).filter(left => left.o.visible)) { result.push(left.o); }
+return result; };
     
     
     const flap = new Box3(new Vector3(BAR.x0 - 0.05, CY + 0.05, FLAP.z0), new Vector3(BAR.x0 + BAR.d + 0.05, CY + BAR.top + 1.1, FLAP.z1 - 0.2));

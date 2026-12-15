@@ -79,8 +79,12 @@ describe('your look', () => {
     const { OPTIONS, setLook } = await customize();
     const geometries = await shapes();
     const person = game.player.g;
-    const face = () => JSON.stringify(person.worn().filter(piece => piece.o.position.y > 0.93 && piece.o.position.y < 1.12 && piece.o.position.z > 0.22)
-      .map(piece => [piece.geo.id, piece.c, piece.o.position.toArray(), piece.o.scale.toArray()]));
+    const face = () => { const collectMap = () => {
+const result = [];
+for (const piece of person.worn().filter(piece => piece.o.position.y > 0.93 && piece.o.position.y < 1.12 && piece.o.position.z > 0.22)) { result.push([piece.geo.id, piece.c, piece.o.position.toArray(), piece.o.scale.toArray()]); }
+return result;
+};
+return JSON.stringify(collectMap()); };
     const dots = () => person.worn().filter(piece => piece.geo === geometries.eye).length;
     expect(dots()).toBe(2);
     const seen = new Set<string>();

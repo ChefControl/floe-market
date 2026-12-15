@@ -16,7 +16,12 @@ const PLAIN = ['#reportText', '#errReport', '#err'];
 
 function fontRules() {
   const page = readFileSync('index.html', 'utf8').split('<style>')[1].split('</style>')[0];
-  const css = [page, ...readdirSync('src').filter(label => label.endsWith('.css')).map(label => readFileSync(`src/${label}`, 'utf8'))]
+  const collectMap = () => {
+const result = [];
+for (const label of readdirSync('src').filter(label => label.endsWith('.css'))) { result.push(readFileSync(`src/${label}`, 'utf8')); }
+return result;
+};
+const css = [page, ...collectMap()]
     .join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   const vars = new Map([...css.matchAll(/(--[\w-]+):([^;}]+)/g)].map(([, name, value]) => [name, value.trim()]));
   const fill = (value2: string): string => value2.replace(/var\((--[\w-]+)\)/g, (_, name: string) => fill(vars.get(name) ?? ''));

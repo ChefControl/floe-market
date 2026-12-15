@@ -118,7 +118,9 @@ export function drawPooled(scene: Scene) {
 function inView(object: Object3D) {
   let point = object, seen = object.visible;
   for (; point.parent; point = point.parent) seen &&= point.parent.visible;
-  return point !== root ? -1 : seen ? 1 : 0;
+  { if (point !== root) { return -1; }
+if (seen) { return 1; }
+return 0; }
 }
 
 function showing(object: Object3D, object2: Object3D) {

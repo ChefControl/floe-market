@@ -250,7 +250,13 @@ this.el = el;
       const value2 = second.dataset.stake!;
       if (value2 === 'all') {
         second.setAttribute('aria-pressed', String(this.all));
-        state(second, busy ? 'busy' : wallet.money <= 0 ? 'broke' : this.most <= 0 ? 'busy' : 'ok');
+        const chooseState = (): State => {
+if (busy) { return 'busy'; }
+if (wallet.money <= 0) { return 'broke'; }
+if (this.most <= 0) { return 'busy'; }
+return 'ok';
+};
+state(second, chooseState());
       } else if (value2 === 'undo') {
         const state2: State = busy || !this.past.length ? 'busy' : 'ok';
         state(second, state2);
@@ -264,7 +270,13 @@ this.el = el;
         else { delete second.dataset.n; second.removeAttribute('aria-label'); }
         second.setAttribute('aria-pressed', String(count > 0));
         const after = (this.all ? 0 : this.value) + amount;
-        state(second, busy ? 'busy' : after > wallet.money ? 'broke' : after > this.rules.limit() ? 'busy' : 'ok');
+        const chooseState2 = (): State => {
+if (busy) { return 'busy'; }
+if (after > wallet.money) { return 'broke'; }
+if (after > this.rules.limit()) { return 'busy'; }
+return 'ok';
+};
+state(second, chooseState2());
         second.hidden = !!this.rules.hideOver && amount > this.rules.limit();
       }
     });

@@ -156,7 +156,12 @@ export function crowdStyle(count: number): Style {
   let cut = one(winner.cuts);
   const winter = one(winner.winter);
   if (old && !woman && callback() < CROWD_STYLE_CALLBACK_THRESHOLD) cut = 'bald';
-  return {
+  const chooseWinterC = (): number => {
+if (winter === 'trapper') { return one(MEN.trappers); }
+if (winter === 'earmuffs') { return one(CAPS); }
+return one(KNITS);
+};
+return {
     woman,
     skin: SKINS[skin],
     hair: old ? GREY : one(skin >= CROWD_STYLE_SKIN_LIMIT ? DARK_HAIR : HAIR),
@@ -171,7 +176,7 @@ export function crowdStyle(count: number): Style {
     summer: one(winner.summer),
     fall: one(winner.fall),
     fur: one(FURS),
-    winterC: winter === 'trapper' ? one(MEN.trappers) : winter === 'earmuffs' ? one(CAPS) : one(KNITS),
+    winterC: chooseWinterC(),
     springC: one(CAPS),
     summerC: one(KNITS),
     fallC: woman ? one(KNITS) : one([...KNITS, ...MEN.caps]),

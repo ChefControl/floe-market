@@ -108,8 +108,13 @@ function facts(raw: string): Facts {
 // unreadable: nothing worth keeping
  }
   const tiles = partial.tiles ?? [], money = partial.money ?? 0;
-  return {
-    stage: tiles.some(tile => tile.id === 'dohyo' && tile.done) ? 3 : tiles.some(tile => tile.id === 'sushi' && tile.done) ? 2 : 1,
+  const chooseStage = (): StageN => {
+if (tiles.some(tile => tile.id === 'dohyo' && tile.done)) { return 3; }
+if (tiles.some(tile => tile.id === 'sushi' && tile.done)) { return 2; }
+return 1;
+};
+return {
+    stage: chooseStage(),
     money,
     best: Math.max(partial.best ?? 0, money),
     upgrades: tiles.filter(tile => tile.done).length + Object.values(partial.mods ?? {}).reduce((total, count) => total + (count ?? 0), 0),
@@ -293,21 +298,35 @@ function render() {
   const user2 = cloud.user;
   // signed in on this device, but Firebase couldn't be reached to pick the sign-in back up
   const away = !user2 && cloud.state === 'offline' && !!readLink()?.on;
-  elementById('cloudName').textContent = user2 ? user2.name.split(' ')[0] : away ? 'Offline' : 'Sign in';
+  const chooseTextContent = (): string | null => {
+if (user2) { return user2.name.split(' ')[0]; }
+if (away) { return 'Offline'; }
+return 'Sign in';
+};
+elementById('cloudName').textContent = chooseTextContent();
   btn.dataset.state = user2 || away ? cloud.state : 'out';
   // the cloud's state shows on the settings gear too, while its menu is closed
   elementById('gear').dataset.cloud = btn.dataset.state;
   btn.setAttribute('aria-label', user2 ? `Cloud saves: signed in as ${user2.name}` : 'Sign in with Google to save to the cloud');
   elementById('cloudWho').textContent = user2 ? `Signed in as ${user2.name}` : '';
-  elementById('cloudStatus').textContent = cloud.state === 'offline' ? "Can't reach the cloud right now. Your game is still saved on this device."
-    : cloud.syncedAt ? `Saved to the cloud ${ago(cloud.syncedAt)}` : 'Syncing with the cloud…';
+  const chooseTextContent2 = (): string | null => {
+if (cloud.state === 'offline') { return "Can't reach the cloud right now. Your game is still saved on this device."; }
+if (cloud.syncedAt) { return `Saved to the cloud ${ago(cloud.syncedAt)}`; }
+return 'Syncing with the cloud…';
+};
+elementById('cloudStatus').textContent = chooseTextContent2();
   // under Privacy in the settings, for a signed-in player
   elementById('boards').hidden = !user2;
   const boards = elementById('boardsToggle') as HTMLButtonElement, shown = cloud.hidden === false;
   boards.setAttribute('aria-checked', String(shown));
   // not known until the account's been read
   boards.disabled = cloud.hidden === null;
-  elementById('boardsNote').textContent = !user2 || cloud.hidden === null ? '' : shown ? `As ${publicName(user2.name)}` : 'Hidden from other players';
+  const chooseTextContent3 = (): string | null => {
+if (!user2 || cloud.hidden === null) { return ''; }
+if (shown) { return `As ${publicName(user2.name)}`; }
+return 'Hidden from other players';
+};
+elementById('boardsNote').textContent = chooseTextContent3();
   if (!user2) menu.hidden = true;
   watchers.forEach(callback => callback());
 }

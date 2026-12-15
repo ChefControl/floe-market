@@ -128,7 +128,7 @@ export class Hood extends Group {
   }
   
   private dressLeg({ group, leg, shoe, standing }: { group: Group; leg: Mesh; shoe: Mesh; standing: boolean }) {
-    group.children.filter(object => object.userData.fine).forEach(object => object.removeFromParent());
+    { for (const object of group.children.filter(object => object.userData.fine)) { object.removeFromParent(); } }
     const lf = fine(group);
     leg.updateMatrix(); shoe.updateMatrix();
     const on = (object: Object3D, at: Object3D) => { object.updateMatrix(); object.applyMatrix4(at.matrix); };
@@ -362,7 +362,13 @@ const BALL: Record<Detail, [number, number][]> = {
   low: [[10, 7], [9, 6], [7, 5], [5, 3]],
   shadow: [[6, 4], [6, 4], [5, 3], [4, 3]],
 };
-const tier = (distance: number) => (distance >= TIER_DISTANCE_THRESHOLD ? 0 : distance >= TIER_DISTANCE_THRESHOLD_2 ? 1 : distance >= TIER_DISTANCE_THRESHOLD_3 ? 2 : 3);
+const tier = (distance: number) => { const chooseTier = () => {
+if (distance >= TIER_DISTANCE_THRESHOLD) { return 0; }
+if (distance >= TIER_DISTANCE_THRESHOLD_2) { return 1; }
+if (distance >= TIER_DISTANCE_THRESHOLD_3) { return 2; }
+return 3;
+};
+return (chooseTier()); };
 const shapes = new WeakMap<BufferGeometry, Map<string, BufferGeometry>>();
 
 function shapeFor(geo: BufferGeometry, detail: Detail, across: number) {
@@ -476,12 +482,22 @@ export function flatten(root: Object3D, keep: Set<Object3D> = new Set()) {
     const low = put(root, mesh({ geo: mergeGeometries(geos), material: painted, x: 0, y: 0, z: 0, cast: true }));
     geos.forEach(geometry2 => geometry2.dispose());
     quietly(() => {
-      castAs(low, flat.filter(mesh2 => mesh2.castShadow).map(mesh2 => placed(mesh2, ['position', 'normal'], 'shadow')).filter(big));
+      const collectMap = () => {
+const result = [];
+for (const mesh2 of flat.filter(mesh2 => mesh2.castShadow)) { result.push(placed(mesh2, ['position', 'normal'], 'shadow')); }
+return result;
+};
+castAs(low, collectMap().filter(big));
       // High's, and its finer pieces
       const all = [...flat.filter(mesh2 => !mesh2.userData.lowOnly), ...finer], hg = all.map(mesh2 => paint(placed(mesh2, ['position', 'normal'], 'high'), colour(mesh2)));
       const high = put(root, mesh({ geo: mergeGeometries(hg), material: painted, x: 0, y: 0, z: 0, cast: true }));
       hg.forEach(geometry2 => geometry2.dispose());
-      castAs(high, all.filter(mesh2 => mesh2.castShadow).map(mesh2 => placed(mesh2, ['position', 'normal'], 'shadow')));
+      const collectMap2 = () => {
+const result = [];
+for (const mesh2 of all.filter(mesh2 => mesh2.castShadow)) { result.push(placed(mesh2, ['position', 'normal'], 'shadow')); }
+return result;
+};
+castAs(high, collectMap2());
       // (both with their normals and colours in bytes, as the kit's are; and High's let go of on Potato, kit.ts)
       low.userData.baked = high.userData.baked = true;
       detail(low, high);

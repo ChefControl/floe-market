@@ -647,8 +647,19 @@ on.resto = (bowls, got) => {
   busy += bowls;
 };
 
-const stageOf = (count: number) => (count >= STAGE_OF_COUNT ? 3 : count >= STAGE_OF_COUNT_2 ? 2 : count >= 2 ? 1 : 0);
-const lookOf = (count: number) => (count >= LOOK_OF_COUNT ? 2 : count >= LOOK_OF_COUNT_2 ? 1 : 0);
+const stageOf = (count: number) => { const chooseStageOf = () => {
+if (count >= STAGE_OF_COUNT) { return 3; }
+if (count >= STAGE_OF_COUNT_2) { return 2; }
+if (count >= 2) { return 1; }
+return 0;
+};
+return (chooseStageOf()); };
+const lookOf = (count: number) => { const chooseLookOf = () => {
+if (count >= LOOK_OF_COUNT) { return 2; }
+if (count >= LOOK_OF_COUNT_2) { return 1; }
+return 0;
+};
+return (chooseLookOf()); };
 // Her light's brightness, as made (none while it's a wreck, a little as it's cleared).
 let LIGHT = -1;
 const tmp = compute(0, 0, 0);
@@ -664,19 +675,34 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
   const lit: Object3D[] = [];
   const show = ({ object, on }: { object: Object3D; on: boolean }) => { if (on && !object.visible && up) lit.push(object); object.visible = on; };
   // (being cleared, a step a level: the rubble stacked; then the floor patched and the tables up; then the stools)
-  const cleared = st === 1 ? count - 1 : st > 1 ? 3 : 0;
+  const chooseCleared = () => {
+if (st === 1) { return count - 1; }
+if (st > 1) { return 3; }
+return 0;
+};
+const cleared = chooseCleared();
   show({ object: ruin2.wreck, on: st === 0 }); show({ object: ruin2.clearing, on: st === 1 }); show({ object: ruin2.patched, on: st === 2 }); show({ object: ruin2.mended, on: cleared >= 2 && st <= 2 }); ruin2.closed.visible = st < 2;
   second.tables.forEach((table, i) => { show({ object: table.g, on: cleared >= 2 && !(st === 2 && ruin2.crates.includes(i)) }); table.set.visible = st >= DRESS_ST_LIMIT; });
   show({ object: second.stools, on: cleared >= DRESS_CLEARED_LIMIT });
   second.mama.visible = st >= 2;
-  second.noren.material = second.norens[st < 2 ? 0 : st === 2 ? 1 : 2];
+  const chooseMaterial = () => {
+if (st < 2) { return 0; }
+if (st === 2) { return 1; }
+return 2;
+};
+second.noren.material = second.norens[chooseMaterial()];
   second.shopNoren.material = second.shopNorens[st < 2 ? 0 : 1];
   second.board.rotation.z = st < 2 ? 0.1 : 0;
   // (the lanterns dark till it opens; her light out while it's a wreck, a little more light in each step it's cleared)
   matrix.paper.emissiveIntensity = st < 2 ? 0 : 0.9; matrix.red.emissiveIntensity = st < 2 ? 0 : 1;
   matrix.paper.color.setHex(st < 2 ? 0x6E675A : 0xFFF1D6); matrix.red.color.setHex(st < 2 ? 0x5A2620 : 0xE0392B);
   if (LIGHT < 0) LIGHT = lights[13].intensity;
-  lights[13].intensity = st === 0 ? 0 : st === 1 ? LIGHT * (0.15 + 0.15 * cleared) : LIGHT;
+  const chooseIntensity = (): number => {
+if (st === 0) { return 0; }
+if (st === 1) { return LIGHT * (0.15 + 0.15 * cleared); }
+return LIGHT;
+};
+lights[13].intensity = chooseIntensity();
   second.looks.forEach((group, i) => { show({ object: group, on: st >= DRESS_ST_LIMIT && i <= look }); });
   second.board.material = second.boards[st >= DRESS_ST_LIMIT && look >= 2 ? 1 : 0];
   second.counter.material = second.counters[st >= DRESS_ST_LIMIT && look >= 2 ? 1 : 0];
@@ -706,7 +732,12 @@ export function updResto(dt: number) {
   if (sending >= 1 && sendT <= 0) { sending -= 1; sendT = 0.35; lineToMama(() => { due += 1; }); }
   // the bowls up out of the slot and round the counter: one in as there's room behind the last
   busy *= Math.exp(-dt / 90);
-  const last = Math.min(...second.bowls.filter(bowl2 => bowl2.d >= 0).map(width => width.d), Infinity);
+  const collectMap = () => {
+const result = [];
+for (const width of second.bowls.filter(bowl2 => bowl2.d >= 0)) { result.push(width.d); }
+return result;
+};
+const last = Math.min(...collectMap(), Infinity);
   if (due >= 1 && last > GAP) { const free = second.bowls.find(bowl2 => bowl2.d < 0); if (free) { free.d = 0; free.o.visible = true; } due -= 1; }
   due = Math.min(due, 8);
   for (const bowl2 of second.bowls) {

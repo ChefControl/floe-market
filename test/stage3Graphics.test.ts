@@ -181,7 +181,12 @@ describe('stage 3, Low and High', () => {
     expect(fans().filter(instancedMesh => !instancedMesh.userData.casts).every(instancedMesh => !instancedMesh.castShadow)).toBe(true);
     
     
-    const mats = (shirts: boolean) => new Set(fans().filter(instancedMesh => !!instancedMesh.instanceColor === shirts).map(instancedMesh => instancedMesh.material));
+    const mats = (shirts: boolean) => { const collectMap = () => {
+const result = [];
+for (const instancedMesh of fans().filter(instancedMesh => !!instancedMesh.instanceColor === shirts)) { result.push(instancedMesh.material); }
+return result;
+};
+return new Set(collectMap()); };
     expect([mats(true).size, mats(false).size]).toEqual([1, 1]);
     expect([...mats(true), ...mats(false)]).not.toContain(render.painted);
     expect([...mats(true)][0]).not.toBe([...mats(false)][0]);

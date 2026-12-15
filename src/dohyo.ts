@@ -160,15 +160,36 @@ function ritual(time: number, who: number): At {
   if (tt < RITUAL_TT_THRESHOLD) {
     // salt: reach back, throw it over the ring, and back
     const factor = (tt - 4) / 2.5;
-    const first = factor < FIRST_FACTOR_THRESHOLD ? lerp(0, -0.9, ease(factor / 0.3)) : factor < FIRST_FACTOR_THRESHOLD_2 ? lerp(-0.9, 2.1, ease((factor - 0.3) / 0.12)) : lerp(2.1, 0, ease(clamp01((factor - 0.42) / 0.4)));
-    const tw = factor < TW_FACTOR_THRESHOLD ? 0.35 * ease(factor / 0.3) : factor < TW_FACTOR_THRESHOLD_2 ? -0.25 : -0.25 * (1 - ease(clamp01((factor - 0.42) / 0.4)));
+    const chooseFirst = () => {
+if (factor < FIRST_FACTOR_THRESHOLD) { return lerp(0, -0.9, ease(factor / 0.3)); }
+if (factor < FIRST_FACTOR_THRESHOLD_2) { return lerp(-0.9, 2.1, ease((factor - 0.3) / 0.12)); }
+return lerp(2.1, 0, ease(clamp01((factor - 0.42) / 0.4)));
+};
+const first = chooseFirst();
+    const chooseTw = () => {
+if (factor < TW_FACTOR_THRESHOLD) { return 0.35 * ease(factor / 0.3); }
+if (factor < TW_FACTOR_THRESHOLD_2) { return -0.25; }
+return -0.25 * (1 - ease(clamp01((factor - 0.42) / 0.4)));
+};
+const tw = chooseTw();
     return at({ who, x: mark, point: pose({ a0x: first, a0e: 0.25, a0z: 0.15, bend: factor < RITUAL_FACTOR_THRESHOLD ? 0.12 : 0, twist: tw }), partial: crab(who) ? { yaw: lerp(0, face(who), ease(clamp01((tt - 4) / 0.5))) } : {} });
   }
   const count = Math.floor((tt - 6.5) / BLOCK), second = (tt - 6.5) % BLOCK;
   if (second < RITUAL_SECOND_THRESHOLD) {
     // stamping, facing the crowd (and the camera), and turning back to each other after
-    const color2 = second % SHIKO, leg = Math.floor(second / SHIKO) % 2, from = second < SHIKO ? (count ? SQUAT : STAND) : RISE;
-    let point = color2 < POINT_COLOR_THRESHOLD ? mixPose(from, shikoUp(leg), ease(color2 / 0.8)) : color2 < POINT_COLOR_THRESHOLD_2 ? shikoUp(leg) : color2 < POINT_COLOR_THRESHOLD_3 ? mixPose(shikoUp(leg), SHIKO_LOW, (color2 - 1.08) / 0.14) : mixPose(SHIKO_LOW, RISE, ease(clamp01((color2 - 1.5) / 0.65)));
+    const chooseFrom = () => {
+if (second < SHIKO) { if (count) { return SQUAT; }
+return STAND; }
+return RISE;
+};
+const color2 = second % SHIKO, leg = Math.floor(second / SHIKO) % 2, from = chooseFrom();
+    const choosePoint = () => {
+if (color2 < POINT_COLOR_THRESHOLD) { return mixPose(from, shikoUp(leg), ease(color2 / 0.8)); }
+if (color2 < POINT_COLOR_THRESHOLD_2) { return shikoUp(leg); }
+if (color2 < POINT_COLOR_THRESHOLD_3) { return mixPose(shikoUp(leg), SHIKO_LOW, (color2 - 1.08) / 0.14); }
+return mixPose(SHIKO_LOW, RISE, ease(clamp01((color2 - 1.5) / 0.65)));
+};
+let point = choosePoint();
     if (second > RITUAL_SECOND_LIMIT) point = mixPose(point, STAND, ease((second - 6.0) / 0.5));
     const turn = ease(clamp01(second / 0.5)) * (1 - ease(clamp01((second - 6.0) / 0.5)));
     return at({ who, x: mark, point, partial: { yaw: lerp(face(who), 0, turn) } });
@@ -206,7 +227,13 @@ function crouchAt(time: number, who: number): At {
 
 
 
-const gripped = (progress: number) => progress < GRIPPED_PROGRESS_THRESHOLD ? 0 : progress < GRIPPED_PROGRESS_THRESHOLD_2 ? ease((progress - 3.2) / 0.6) : progress < GRIPPED_PROGRESS_THRESHOLD_3 ? 1 : progress < GRIPPED_PROGRESS_LIMIT ? 1 - ease((progress - 8.6) / 0.4) : progress < GRIPPED_PROGRESS_THRESHOLD_4 ? 0 : progress < GRIPPED_PROGRESS_THRESHOLD_5 ? ease((progress - 10.1) / 0.5) : 1;
+const gripped = (progress: number) => { if (progress < GRIPPED_PROGRESS_THRESHOLD) { return 0; }
+if (progress < GRIPPED_PROGRESS_THRESHOLD_2) { return ease((progress - 3.2) / 0.6); }
+if (progress < GRIPPED_PROGRESS_THRESHOLD_3) { return 1; }
+if (progress < GRIPPED_PROGRESS_LIMIT) { return 1 - ease((progress - 8.6) / 0.4); }
+if (progress < GRIPPED_PROGRESS_THRESHOLD_4) { return 0; }
+if (progress < GRIPPED_PROGRESS_THRESHOLD_5) { return ease((progress - 10.1) / 0.5); }
+return 1; };
 const bump = (progress: number) => (progress > BUMP_PROGRESS_THRESHOLD && progress < BUMP_PROGRESS_THRESHOLD_2 ? Math.sin(((progress - 9.35) / 0.5) * Math.PI) : 0);
 // Each side's slapping: how far through a slap, how many so far, the knock back from the other's, his head snapping.
 const sl = [0, 1].map(() => ({ arm: 0, n: 0, recoil: 0, snap: 0 }));
@@ -417,7 +444,12 @@ function finishFx(dt: number) {
   // (the slow motion, the hold and the slam's fall: on him alone)
   const onHim = !!fin && (slamOn(fin) || fin.step === 'slammed');
   // (an epic's own camera, looking up after him, has his flight till then)
-  const want = !fin ? 0 : pushing || onHim || !ringCam.take ? 1 : 0;
+  const chooseWant = () => {
+if (!fin) { return 0; }
+if (pushing || onHim || !ringCam.take) { return 1; }
+return 0;
+};
+const want = chooseWant();
   finishCam.k = Math.max(0, Math.min(1, finishCam.k + (finishCam.k < want ? dt * 4 : -dt * 1.5)));
   mark.visible = false;
   if (!fin) { nWas = 0; landWas = false; return; }
@@ -425,7 +457,12 @@ function finishFx(dt: number) {
     
     
     const vector = where(champ.chestAt), second = where(rival.chestAt), vector2 = onHim ? second.clone() : vector.clone().lerp(second, 0.65);
-    const slow = slamOn(fin) ? 1 - Math.max(0, fin.holdAt - currentFight().bout.t) / FINISH.slowFor : onHim ? 1 : 0;
+    const chooseSlow = () => {
+if (slamOn(fin)) { return 1 - Math.max(0, fin.holdAt - currentFight().bout.t) / FINISH.slowFor; }
+if (onHim) { return 1; }
+return 0;
+};
+const slow = chooseSlow();
     const base = camera.aspect < 1 ? 6.2 : 4.6;
     const far = (onHim ? base * (1 - 0.2 * slow) : Math.max(base, vector.distanceTo(second) * (camera.aspect < 1 ? 1.5 : 1.1) + 2));
     // (on him, from higher up and looking down on him: thrown out among the crowd, the front rows aren't in the way)
@@ -521,7 +558,12 @@ function moments(ph: string, time: number) {
     if (ph === 'prep') dressRival();
     if (ph === 'sit') react('crouch');
     if (ph === 'fight') { react('charge'); edged = false; dressRival(); sl.forEach(scale2 => { scale2.arm = 0; scale2.n = 0; scale2.recoil = 0; scale2.snap = 0; }); }
-    if (ph === 'pay') { react(currentFight().rush ? (bout2.win ? 'upset' : 'win') : 'win'); startResult(); }
+    if (ph === 'pay') { const chooseReact = () => {
+if (currentFight().rush) { if (bout2.win) { return 'upset'; }
+return 'win'; }
+return 'win';
+};
+react(chooseReact()); startResult(); }
     else { res = null; epicOff(); }
   }
   if (ph === 'prep') {
@@ -577,7 +619,12 @@ function moments(ph: string, time: number) {
 
 const toW = (point: V3) => new Vector3(RING.x + point[0], CY + point[1], RING.z + point[2]);
 const PART = { hips: (rikishiModel2: RikishiModel) => rikishiModel2.hips, belly: (rikishiModel2: RikishiModel) => rikishiModel2.bellyAt, chest: (rikishiModel2: RikishiModel) => rikishiModel2.chestAt, head: (rikishiModel2: RikishiModel) => rikishiModel2.neck, hand0: (rikishiModel2: RikishiModel) => rikishiModel2.arms[0].hand, hand1: (rikishiModel2: RikishiModel) => rikishiModel2.arms[1].hand, foot0: (rikishiModel2: RikishiModel) => rikishiModel2.legs[0].foot, foot1: (rikishiModel2: RikishiModel) => rikishiModel2.legs[1].foot };
-const who = (width2: 'W' | 'L') => (res ? (width2 === 'W' ? res.c.W : res.c.L) : champ);
+const who = (width2: 'W' | 'L') => { const chooseWho = () => {
+if (res) { if (width2 === 'W') { return res.c.W; }
+return res.c.L; }
+return champ;
+};
+return (chooseWho()); };
 const FX: Fx = {
   word: (text, point, object) => word(text, toW(point), object),
   dust: (point, count = 8, big = 1) => dust(toW(point), count, big),
@@ -629,7 +676,10 @@ function temper(ph: string, time: number) {
   if (ph === 'prep') { const second = (time - 0.4 - 6.5) % BLOCK; return time > TEMPER_TIME_THRESHOLD && second > TEMPER_SECOND_THRESHOLD && second < TEMPER_SECOND_THRESHOLD_2 ? 1 : 0; }
   if (ph === 'sit') return time > TEMPER_TIME_THRESHOLD_2 ? 0.7 : 0;
   if (ph === 'fight') return time < TEMPER_TIME_THRESHOLD_3 || currentFight().bout.tug < -0.25 ? 1 : 0.3;
-  return !currentFight().bout.win ? (time < TEMPER_TIME_LIMIT ? 1 : 0) : time < TEMPER_TIME_THRESHOLD_4 ? 0.8 : 0;
+  { if (!currentFight().bout.win) { if (time < TEMPER_TIME_LIMIT) { return 1; }
+return 0; }
+if (time < TEMPER_TIME_THRESHOLD_4) { return 0.8; }
+return 0; }
 }
 let puffed = false;
 
@@ -637,8 +687,13 @@ const WARM_UP = { x: TEPPO.x - 1.95 - RING.x, z: TEPPO.z + 0.25 - RING.z };
 // The champion's stamps, over and over, while he waits for the doors to open.
 function warmUp(time: number): At {
   const color2 = time % SHIKO, leg = Math.floor(time / SHIKO) % 2;
-  const point = color2 < POINT_COLOR_THRESHOLD ? mixPose(RISE, shikoUp(leg), ease(color2 / 0.8)) : color2 < POINT_COLOR_THRESHOLD_2 ? shikoUp(leg)
-    : color2 < POINT_COLOR_THRESHOLD_3 ? mixPose(shikoUp(leg), SHIKO_LOW, (color2 - 1.08) / 0.14) : mixPose(SHIKO_LOW, RISE, ease(clamp01((color2 - 1.5) / 0.65)));
+  const choosePoint2 = () => {
+if (color2 < POINT_COLOR_THRESHOLD) { return mixPose(RISE, shikoUp(leg), ease(color2 / 0.8)); }
+if (color2 < POINT_COLOR_THRESHOLD_2) { return shikoUp(leg); }
+if (color2 < POINT_COLOR_THRESHOLD_3) { return mixPose(shikoUp(leg), SHIKO_LOW, (color2 - 1.08) / 0.14); }
+return mixPose(SHIKO_LOW, RISE, ease(clamp01((color2 - 1.5) / 0.65)));
+};
+const point = choosePoint2();
   return { ...WARM_UP, yaw: 0, p: point, air: 0 };
 }
 function pose2(dt: number) {
@@ -679,14 +734,36 @@ function pose2(dt: number) {
 
   // the referee follows the pair from behind, crouches with them, and points his fan at the winner
   const ph = bout2.phase, middle = (pair[0].x + pair[1].x) / 2;
-  const want = ph === 'fight' ? middle * 0.7 : ph === 'pay' && time < 2 ? middle * 0.4 : 0;
+  const chooseWant2 = () => {
+if (ph === 'fight') { return middle * 0.7; }
+if (ph === 'pay' && time < 2) { return middle * 0.4; }
+return 0;
+};
+const want = chooseWant2();
   gyoji.x += (want - gyoji.x) * Math.min(1, dt * 3);
   gyoji.root.position.set(RING.x + gyoji.x, CY + ground(gyoji.x, -1.75), RING.z - 1.75);
   const crouching = (ph === 'sit' && time > CROUCHING_TIME_THRESHOLD) || (ph === 'fight' && time < CROUCHING_TIME_THRESHOLD_2) ? 1 : 0, pointing = ph === 'pay' && time > POINTING_TIME_THRESHOLD && time < POINTING_TIME_THRESHOLD_2;
   gyoji.body.position.y = -0.18 * crouching; gyoji.body.rotation.x = 0.25 * crouching;
   gyoji.hakama.scale.set(1 + 0.12 * crouching, 1 - 0.3 * crouching, 1 + 0.12 * crouching);
-  gyoji.root.rotation.y = pointing ? (bout2.win ? 0.9 : -0.9) : ph === 'fight' ? Math.sin(currentFight().t * 0.8) * 0.2 : 0;
-  gyoji.arms[1].rotation.set(pointing ? -1.4 : crouching ? -1.5 : ph === 'fight' ? -1.2 + Math.sin(currentFight().t * 4) * 0.25 : -0.9, 0, pointing ? (bout2.win ? -0.6 : 0.6) : 0);
+  const chooseY = (): number => {
+if (pointing) { if (bout2.win) { return 0.9; }
+return -0.9; }
+if (ph === 'fight') { return Math.sin(currentFight().t * 0.8) * 0.2; }
+return 0;
+};
+gyoji.root.rotation.y = chooseY();
+  const chooseSet2 = (): number => {
+if (pointing) { if (bout2.win) { return -0.6; }
+return 0.6; }
+return 0;
+};
+const chooseSet = (): number => {
+if (pointing) { return -1.4; }
+if (crouching) { return -1.5; }
+if (ph === 'fight') { return -1.2 + Math.sin(currentFight().t * 4) * 0.25; }
+return -0.9;
+};
+gyoji.arms[1].rotation.set(chooseSet(), 0, chooseSet2());
   gyoji.arms[0].rotation.x = crouching ? -0.6 : -0.15;
   if (ph === 'fight') gyoji.root.position.y += Math.abs(Math.sin(currentFight().t * 6)) * 0.03;
 }

@@ -548,7 +548,13 @@ export function updSouthDoor(dt: number) {
       const ch = sayLine.text[sayLine.n++], next = sayLine.text[sayLine.n];
       // (the end of a sentence, the last of a "?!": a lower "hm", and a beat before the next)
       const stop = '.?!'.includes(ch) && !'.?!'.includes(next ?? 'x');
-      sayLine.wait += stop ? (next === undefined ? 0 : 0.5) : ch === ',' ? 0.12 : 0.045;
+      const chooseUpdSouthDoor = () => {
+if (stop) { if (next === undefined) { return 0; }
+return 0.5; }
+if (ch === ',') { return 0.12; }
+return 0.045;
+};
+sayLine.wait += chooseUpdSouthDoor();
       if (stop) { boss.point(); sfx.stop({ deep: false, cue: true }); }
       else if (ch.trim()) { boss.syllable(); if (/[a-z]/i.test(ch) && sayLine.n % 2) sfx.voice({ deep: false, cue: true }); }
       else boss.word();
@@ -561,8 +567,13 @@ export function updSouthDoor(dt: number) {
 
 
 export function drawWay() {
-  const target = !level.down || scene ? null : calling ? V(boss.position.x, boss.position.y + 2.9, boss.position.z)
-    : currentFight().den.book && !currentFight().den.way && built ? V(MID.x, CY + height + 0.75, MID.z) : null;
+  const chooseTarget = () => {
+if (!level.down || scene) { return null; }
+if (calling) { return V(boss.position.x, boss.position.y + 2.9, boss.position.z); }
+if (currentFight().den.book && !currentFight().den.way && built) { return V(MID.x, CY + height + 0.75, MID.z); }
+return null;
+};
+const target = chooseTarget();
   if (alertEl.classList.contains('on') !== !!target) alertEl.classList.toggle('on', !!target);
   if (target) {
     const vector = target.project(camera);

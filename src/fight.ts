@@ -126,7 +126,12 @@ export const HURRY = 1.6;
 export const FINISHER_PAY = 8.5, EPIC_PAY = 11;
 
 export const epic = (bout2: Bout = fight2.bout, right: Rush | null = fight2.rush) => !!right && bout2.finish === 'grand' && (right.fin ? right.fin.pushed === 2 : right.slam === 2);
-export const payLen = (bout2: Bout = fight2.bout, right: Rush | null = fight2.rush) => (epic(bout2, right) ? EPIC_PAY : right && bout2.finish !== 'push' ? FINISHER_PAY : BOUT.pay);
+export const payLen = (bout2: Bout = fight2.bout, right: Rush | null = fight2.rush) => { const choosePayLen = () => {
+if (epic(bout2, right)) { return EPIC_PAY; }
+if (right && bout2.finish !== 'push') { return FINISHER_PAY; }
+return BOUT.pay;
+};
+return (choosePayLen()); };
 
 export const SLAM = { bonus: [0, 0.03, 0.06] };
 
@@ -568,7 +573,9 @@ export const TIGHT = 0.1;
 
 export function finishOf(right: Rush): Finish {
   const need = toBeat(bossOf(right.boss), right.n);
-  if (right.win) return grand(right) ? 'grand' : right.turned >= need + Math.ceil((right.n - need + 1) / 3) ? 'push' : 'tight';
+  if (right.win) { if (grand(right)) { return 'grand'; }
+if (right.turned >= need + Math.ceil((right.n - need + 1) / 3)) { return 'push'; }
+return 'tight'; }
   if (right.turned * 2 < need) return 'heavy';
   if (need - right.turned <= Math.round(need * TIGHT)) return 'tight';
   return 'push';
@@ -609,7 +616,12 @@ export const finishers = { hitsOf: (_R: Rush, _f: Finish) => LANDS };
 
 function toMove(fin2: Fin) {
   fin2.step = 'move';
-  fin2.pushed = fin2.n >= FINISH.need ? 2 : fin2.n >= FINISH.half ? 1 : 0;
+  const choosePushed = (): number => {
+if (fin2.n >= FINISH.need) { return 2; }
+if (fin2.n >= FINISH.half) { return 1; }
+return 0;
+};
+fin2.pushed = choosePushed();
   if (fin2.pushed > 0) fight2.bout.finish = 'grand';
   fight2.bout.t = BOUT.fight; fightOver();
   fin2.holdAt = Math.max(FINISH.slowFor + 0.3, finishers.hitsOf(fight2.rush!, fight2.bout.finish) - FINISH.before);
@@ -618,7 +630,12 @@ function toMove(fin2: Fin) {
 function slamWith(fin2: Fin, other: number) {
   fin2.step = 'slammed'; fin2.slam = other;
   const right = fight2.rush!;
-  right.slam = fin2.pushed === 2 && other === 2 ? 2 : fin2.pushed >= 1 && other >= 1 ? 1 : 0;
+  const chooseSlam = (): number => {
+if (fin2.pushed === 2 && other === 2) { return 2; }
+if (fin2.pushed >= 1 && other >= 1) { return 1; }
+return 0;
+};
+right.slam = chooseSlam();
   if (real && right.slam > 0) on.earn(bossOf(right.boss).prize * SLAM.bonus[right.slam], 'prize');
 }
 
@@ -627,7 +644,9 @@ export function ringRate() {
   if (!fin2) return 1;
   if (bout2.phase === 'fight') return 0;
   if (bout2.phase !== 'pay' || fin2.holdAt < 0) return 1;
-  if (fin2.step === 'move') return bout2.t >= fin2.holdAt ? 0 : bout2.t >= fin2.holdAt - FINISH.slowFor ? FINISH.slow : 1;
+  if (fin2.step === 'move') { if (bout2.t >= fin2.holdAt) { return 0; }
+if (bout2.t >= fin2.holdAt - FINISH.slowFor) { return FINISH.slow; }
+return 1; }
   return fin2.step === 'slammed' && bout2.t < fin2.holdAt + FINISH.before ? FINISH.fast : 1;
 }
 
@@ -764,7 +783,13 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null {
   
   
   if (fight2.pantry[ing] < LEDGE_CAP * SET_OFF) {
-    const order = ms.map((machine, i) => [i, doneCount(ing, machine)]).filter(([, distance]) => distance > 0).sort((first, second) => second[1] - first[1]);
+    const collectFilter = () => {
+const result = [];
+for (const candidate of ms.map((machine, i) => [i, doneCount(ing, machine)])) { const [, distance] = candidate;
+if (distance > 0) { result.push(candidate); } }
+return result;
+};
+const order = collectFilter().sort((first, second) => second[1] - first[1]);
     const total = order.reduce((total2, [, distance]) => total2 + distance, 0);
     if (total && (total >= Math.min(cap, ing === 'mush' ? 2 : 3) || fight2.pantry[ing] < PER_BATCH)) {
       const steps: Step[] = [];
@@ -780,7 +805,13 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null {
   }
   if (ing === 'mush') return null;
   // fetch raw ones from the bin, and fill as many machines as one armful covers
-  const order = ms.map((machine, i) => [i, freeCount(ing, machine) - machine.coming]).filter(([, item]) => item > 0).sort((first, second) => second[1] - first[1]);
+  const collectFilter2 = () => {
+const result = [];
+for (const candidate of ms.map((machine, i) => [i, freeCount(ing, machine) - machine.coming])) { const [, item] = candidate;
+if (item > 0) { result.push(candidate); } }
+return result;
+};
+const order = collectFilter2().sort((first, second) => second[1] - first[1]);
   if (!order.length) return null;
   const plan: [number, number][] = [];
   let left = cap;
@@ -802,8 +833,18 @@ function thinkYou(worker2: Worker): Step[] | null {
   if (!fight2.hires.attendant && !fight2.slide && fight2.counter.length && fight2.stall.length < STALL_CAP) opts.push([3 + (stallLow ? 4 : 0) + (rush ? 4 : 0) + fight2.counter.length * 0.2, planBowls]);
   if (!fight2.hires.cook && canCook() && !potFull()) opts.push([3 + (fight2.counter.length < BATCH ? 3 : 0), () => [{ to: POT_PAD, act: 'cook' }]]);
   for (const ing of inPot()) {
-    if (fight2.hires[ing === 'rice' ? 'washer' : ing === 'fish' ? 'salter' : 'picker']) continue;
-    opts.push([2 + (fight2.pantry[ing] < 2 ? 3 : 0) + (ing === 'rice' ? 0.2 : ing === 'fish' ? 0.1 : 0), () => planLine(worker2, ing)]);
+    const chooseThinkYou = () => {
+if (ing === 'rice') { return 'washer'; }
+if (ing === 'fish') { return 'salter'; }
+return 'picker';
+};
+if (fight2.hires[chooseThinkYou()]) continue;
+    const choosePush = () => {
+if (ing === 'rice') { return 0.2; }
+if (ing === 'fish') { return 0.1; }
+return 0;
+};
+opts.push([2 + (fight2.pantry[ing] < 2 ? 3 : 0) + (choosePush()), () => planLine(worker2, ing)]);
   }
   opts.sort((first, second) => second[0] - first[0]);
   for (const [, callback] of opts) { const point = callback(); if (point) return point; }
@@ -873,7 +914,12 @@ function doAct(worker2: Worker, st: Step): boolean {
   }
 }
 
-const load = (worker2: Worker) => (!worker2.carry ? 0 : worker2.carry.k === 'bowl' ? worker2.carry.bowls.length : worker2.carry.n);
+const load = (worker2: Worker) => { const chooseLoad = () => {
+if (!worker2.carry) { return 0; }
+if (worker2.carry.k === 'bowl') { return worker2.carry.bowls.length; }
+return worker2.carry.n;
+};
+return (chooseLoad()); };
 
 function updWorker(worker2: Worker, dt: number) {
   worker2.moving = false;
@@ -1079,12 +1125,17 @@ export function fightFrom(raw: unknown): Fight {
     const partial = structuredClone(raw) as Partial<Fight>;
     const num = (value: unknown, distance = 0) => (isNum(value) ? value : distance);
     const list = <Item>(value: unknown, ok: (x: unknown) => boolean): Item[] => (Array.isArray(value) ? value.filter(ok) as Item[] : []);
-    const fight3: Fight = {
+    const collectMap = (): Iterable<readonly [PropertyKey, true]> => {
+const result = [];
+for (const role2 of (Object.keys(HIRES) as Role[]).filter(role2 => partial.hires?.[role2])) { result.push([role2, true] as const); }
+return result;
+};
+const fight3: Fight = {
       ...second,
       t: Math.max(0, num(partial.t)),
       beaten: clamp(Math.floor(num(partial.beaten)), 0, BOSSES.length), tier: clamp(Math.floor(num(partial.tier)), 0, TIERS.length - 1),
       boughtOut: !!partial.boughtOut, practice: partial.practice === true, sparred: partial.sparred === true, quiet: partial.quiet === true,
-      hires: Object.fromEntries((Object.keys(HIRES) as Role[]).filter(role2 => partial.hires?.[role2]).map(role2 => [role2, true])),
+      hires: Object.fromEntries(collectMap()),
       pantry: Object.fromEntries(ING.map(ing => [ing, clamp(Math.floor(num(partial.pantry?.[ing])), 0, LEDGE_CAP)])) as Record<Ing, number>,
       pot: list<boolean>(partial.pot, x => typeof x === 'boolean').slice(0, POT_CAP),
       counter: list<boolean>(partial.counter, x => typeof x === 'boolean').slice(0, COUNTER_CAP),

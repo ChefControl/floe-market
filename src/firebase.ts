@@ -27,7 +27,12 @@ export function createBackend(): CloudBackend {
   const scoreRef = (uid: string) => doc(db, 'scores', uid);
   const shameRef = (uid: string) => doc(db, 'shame', uid);
   return {
-    onUser: cb => { onAuthStateChanged(auth, user => cb(user && { uid: user.uid, name: user.displayName?.trim() ? user.displayName : user.email?.trim() ? user.email : 'you' })); },
+    onUser: cb => { onAuthStateChanged(auth, user => { const chooseName = (): string => {
+if (user?.displayName) { return user.displayName; }
+if (user?.email) { return user.email; }
+return 'you';
+};
+return cb(user && { uid: user.uid, name: chooseName() }); }); },
     signIn: async () => { await signInWithPopup(auth, new GoogleAuthProvider()); },
     signOut: () => signOut(auth),
     async read(uid) {
@@ -59,7 +64,12 @@ export function createBackend(): CloudBackend {
       const querySnapshot = await getDocs(query(collection(db, 'scores'), orderBy('best', 'desc'), limit(count)));
       return querySnapshot.docs.map(queryDocumentSnapshot => {
         const documentData = queryDocumentSnapshot.data();
-        return { uid: queryDocumentSnapshot.id, name: String(documentData.name), best: Number(documentData.best) || 0, stage: documentData.stage === TOP_SCORES_DOCUMENT_DATA_STAGE_VALUE ? 3 : documentData.stage === 2 ? 2 : 1 };
+        const chooseStage = (): 1 | 2 | 3 => {
+if (documentData.stage === TOP_SCORES_DOCUMENT_DATA_STAGE_VALUE) { return 3; }
+if (documentData.stage === 2) { return 2; }
+return 1;
+};
+return { uid: queryDocumentSnapshot.id, name: String(documentData.name), best: Number(documentData.best) || 0, stage: chooseStage() };
       });
     },
     async postShame({ uid, ...scale }) {

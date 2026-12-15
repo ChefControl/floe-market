@@ -279,7 +279,12 @@ function doorsBetween(from: CellarRoom, to: CellarRoom) {
     if (cellarRoom2 === to) break;
     for (const distance of DOORS) {
       if (distance === SQUARE_DOOR) continue;
-      const other = distance.a === cellarRoom2 ? distance.b : distance.b === cellarRoom2 ? distance.a : null;
+      const chooseOther = () => {
+if (distance.a === cellarRoom2) { return distance.b; }
+if (distance.b === cellarRoom2) { return distance.a; }
+return null;
+};
+const other = chooseOther();
       if (other && !prev.has(other)) { prev.set(other, [cellarRoom2, distance]); cellarRoom.push(other); }
     }
   }

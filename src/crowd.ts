@@ -224,7 +224,12 @@ waiter.g.arms[0].rotation.set(-1.45, 0, 0.2);
 let leg = 0, next = 1, pause = 0;
 
 
-export const crowd = { audience: audience.map(sitter2 => sitter2.g), booths: sitters.filter(sitter2 => !sitter2.claps && !bar.includes(sitter2)).map(sitter2 => sitter2.g), bar: bar.map(sitter2 => sitter2.g), talkers, dancers, waiter: waiter.g };
+const collectMap = () => {
+const result = [];
+for (const sitter2 of sitters.filter(sitter2 => !sitter2.claps && !bar.includes(sitter2))) { result.push(sitter2.g); }
+return result;
+};
+export const crowd = { audience: audience.map(sitter2 => sitter2.g), booths: collectMap(), bar: bar.map(sitter2 => sitter2.g), talkers, dancers, waiter: waiter.g };
 
 let time = 0, clap = 0, lastBar = 0, turn = 0;
 

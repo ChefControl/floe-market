@@ -176,7 +176,17 @@ export function iceTray(width: number) {
   }
   for (let i = 0; i < ICE_TRAY_BUILD_COUNT; i++) {
     const side = i % 4, time = jitter(-width / 2 + 0.1, width / 2 - 0.1), entry = width / 2 - jitter(0.07, 0.13);
-    const x = side < 2 ? time : (side === 2 ? entry : -entry), z = side < 2 ? (side ? entry : -entry) : time;
+    const chooseZ = () => {
+if (side < 2) { if (side) { return entry; }
+return -entry; }
+return time;
+};
+const chooseX = () => {
+if (side < 2) { return time; }
+if (side === 2) { return entry; }
+return -entry;
+};
+const x = chooseX(), z = chooseZ();
     build.add({ geo: K.dot, color: i % 3 ? 0xF4FAFD : 0xD5ECF5, x, y: 0.045, z, rot: [jitter(0, 3), jitter(0, 3), 0], scale: [jitter(0.04, 0.07), 0.03, jitter(0.04, 0.07)] });
   }
   return build;

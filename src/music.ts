@@ -388,7 +388,12 @@ const market = () => stage.n === 1;
 
 const cellar = () => stage.n === CELLAR_STAGE_N_VALUE && level.down;
 
-const which = () => (market() ? 1 : cellar() ? 3 : 2);
+const which = () => { const chooseWhich = () => {
+if (market()) { return 1; }
+if (cellar()) { return 3; }
+return 2;
+};
+return (chooseWhich()); };
 
 const stepLen = () => (cellar() ? 60 / GLOOP.bpm / 4 : 60 / (market() ? MARKET.bpm : band.bpm) / 2);
 const verseLen = () => (cellar() ? GLOOP.steps * BARS : STEPS * BARS);
@@ -407,7 +412,12 @@ function newVerse() {
 function play(i: number, time: number) {
   const parts = 1 + Math.floor(stageProgress() * 3);
   // swing: the off-beats come late
-  const swing = market() ? MARKET.swing : cellar() ? GLOOP.swing : band.swing;
+  const chooseSwing = () => {
+if (market()) { return MARKET.swing; }
+if (cellar()) { return GLOOP.swing; }
+return band.swing;
+};
+const swing = chooseSwing();
   const at = i % 2 ? time + (swing - 0.5) * 2 * stepLen() : time;
   if (market()) playMarket(i, at, parts); else if (cellar()) playGloop(i, at, parts); else playCafe(i, at, parts);
 }
@@ -528,7 +538,16 @@ export function updMusic(dt: number) {
   hushed = hush ? hushed + dt : 0;
   // the game's sounds in the key of whichever music is on top (schedule crossfades them)
   const harbor = harborK(), den = club.k, korki = korkiK(), rain = rainSongK();
-  key.root = harbor > UPD_MUSIC_HARBOR_THRESHOLD ? LOUNGE.sounds : korki > UPD_MUSIC_KORKI_THRESHOLD ? KORKI_TUNE.sounds : rain > UPD_MUSIC_RAIN_THRESHOLD ? RAIN_TUNE.sounds : den > UPD_MUSIC_DEN_THRESHOLD ? NOIR.sounds : market() ? MARKET.sounds : cellar() ? GLOOP.sounds : band.key;
+  const chooseRoot = (): number => {
+if (harbor > UPD_MUSIC_HARBOR_THRESHOLD) { return LOUNGE.sounds; }
+if (korki > UPD_MUSIC_KORKI_THRESHOLD) { return KORKI_TUNE.sounds; }
+if (rain > UPD_MUSIC_RAIN_THRESHOLD) { return RAIN_TUNE.sounds; }
+if (den > UPD_MUSIC_DEN_THRESHOLD) { return NOIR.sounds; }
+if (market()) { return MARKET.sounds; }
+if (cellar()) { return GLOOP.sounds; }
+return band.key;
+};
+key.root = chooseRoot();
   schedule();
 }
 

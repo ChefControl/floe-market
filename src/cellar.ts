@@ -265,7 +265,12 @@ const looTiles = tiling(256, 256, (context, width2, height) => {
   const count2 = 8, time = width2 / count2, hash = (i: number) => { const x = Math.sin(i * 51.37) * 43758.5453; return x - Math.floor(x); };
   for (let y = 0; y < count2; y++) for (let x = 0; x < count2; x++) {
     const i = y * count2 + x, gone = hash(i) > GONE_THRESHOLD;
-    context.fillStyle = gone ? '#6A5A48' : (x + y) % 2 ? '#2E8A7E' : '#EDEBE2';
+    const chooseFillStyle = (): string | CanvasGradient | CanvasPattern => {
+if (gone) { return '#6A5A48'; }
+if ((x + y) % 2) { return '#2E8A7E'; }
+return '#EDEBE2';
+};
+context.fillStyle = chooseFillStyle();
     context.fillRect(x * time, y * time, time, time);
     if (!gone) { context.fillStyle = 'rgba(70,60,40,.10)'; context.fillRect(x * time + time * hash(i + 9) * 0.5, y * time + time * hash(i + 3) * 0.5, time * 0.5, time * 0.4); }
     // (a crack across it, now and then)
@@ -292,10 +297,21 @@ function gaps(radius: Rect, side: Side): [number, number][] {
   const on = (first2: number, second: number) => Math.abs(first2 - second) < ON_THRESHOLD;
   // (only along this room's own side: the arena's west wall is in line with the club's, south of it)
   const alongside = (time: (typeof DOORS)[number]) => side === 'n' || side === 's' ? time.x1 > radius.x0 && time.x0 < radius.x1 : time.z1 > radius.z0 && time.z0 < radius.z1;
-  return DOORS.filter(time => alongside(time) && (side === 'n' ? on(time.z1, radius.z0) : side === 's' ? on(time.z0, radius.z1) : side === 'w' ? on(time.x1, radius.x0) : on(time.x0, radius.x1)))
-    .map((time): [number, number] => (side === 'n' || side === 's' ? [time.x0 - 0.3, time.x1 + 0.3] : [time.z0 - 0.3, time.z1 + 0.3]))
+  const collectMap = (): ConcatArray<[number, number]> => {
+const result = [];
+for (const time of TUNNELS.filter(time => time.side === side)) { result.push([time.at - TUNNEL_W / 2, time.at + TUNNEL_W / 2] as [number, number]); }
+return result;
+};
+const doors = DOORS.filter(time => { const chooseFilter = () => {
+if (side === 'n') { return on(time.z1, radius.z0); }
+if (side === 's') { return on(time.z0, radius.z1); }
+if (side === 'w') { return on(time.x1, radius.x0); }
+return on(time.x0, radius.x1);
+};
+return alongside(time) && chooseFilter(); });
+return doors.map((time): [number, number] => (side === 'n' || side === 's' ? [time.x0 - 0.3, time.x1 + 0.3] : [time.z0 - 0.3, time.z1 + 0.3]))
     // (and the fans' tunnels, through the arena's back walls, and the lift room's trays, through the prep hall's east wall)
-    .concat(radius === ARENA ? TUNNELS.filter(time => time.side === side).map(time => [time.at - TUNNEL_W / 2, time.at + TUNNEL_W / 2] as [number, number]) : [])
+    .concat(radius === ARENA ? collectMap() : [])
     .concat(radius === PREP && side === 'e' ? Object.values(LIFTS).map(point => [point.z - 0.4, point.z + 0.4] as [number, number]) : []);
 }
 
@@ -310,7 +326,10 @@ function spans(radius: Rect, side: Side): [number, number][] {
 }
 
 const line = (radius: Rect, side: Side, off: number) =>
-  side === 'n' ? radius.z0 - off : side === 's' ? radius.z1 + off : side === 'w' ? radius.x0 - off : radius.x1 + off;
+  { if (side === 'n') { return radius.z0 - off; }
+if (side === 's') { return radius.z1 + off; }
+if (side === 'w') { return radius.x0 - off; }
+return radius.x1 + off; };
 
 
 
@@ -685,8 +704,9 @@ later(() => {
     { x0: box4.x0, x1: box4.x1, z0: -Infinity, z1: box4.z0 },
   ];
   
-  const top = (x: number, z: number, shut = false) => holes.some(second => !(shut && den.includes(second)) && within(second, x, z)) ? null
-    : banks.some(second => within(second, x, z)) ? GROUND.bank : GROUND.cut;
+  const top = (x: number, z: number, shut = false) => { if (holes.some(second => !(shut && den.includes(second)) && within(second, x, z))) { return null; }
+if (banks.some(second => within(second, x, z))) { return GROUND.bank; }
+return GROUND.cut; };
   
   const secretAt = (x: number, z: number) =>
     secrets.find(secret2 => secret2.holes.some(second => within(second, x, z)) && !holes.some(second => !secret2.holes.includes(second) && within(second, x, z))) ?? null;
@@ -720,7 +740,12 @@ later(() => {
   const lumps = (x: number, z: number) => noise(x / 1.6, z / 1.6) * 0.7 + noise(x / 0.55 + 40, z / 0.55) * 0.3;
   
   const rough = once((x, z) => ease(0.35, 2.5, fromRoom(x, z)) * ease(0.3, 1.2, fromBank(x, z)));
-  const roughHidden = (x: number, z: number) => ease(0.35, 2.5, Math.max(0, ...holes.filter(second => within(second, x, z)).map(second => Math.min(x - second.x0, second.x1 - x, z - second.z0, second.z1 - z))));
+  const roughHidden = (x: number, z: number) => { const collectMap2 = () => {
+const result = [];
+for (const second of holes.filter(second => within(second, x, z))) { result.push(Math.min(x - second.x0, second.x1 - x, z - second.z0, second.z1 - z)); }
+return result;
+};
+return ease(0.35, 2.5, Math.max(0, ...collectMap2())); };
   
   
   
@@ -778,7 +803,12 @@ later(() => {
   
   const STEP = 0.5, NEAR = DARK + 1, RINGS = [12, 18, 25, 33, 42];
   const every = (a0: number, a1: number) => Array.from({ length: Math.floor((a1 - a0 + NEAR + FRONT) / STEP) + 1 }, (_, i) => Math.round((a0 - NEAR) / STEP) * STEP + i * STEP);
-  const edges = (first2: number[]) => [...new Set(first2.filter(Number.isFinite).map(value => Math.round(value * 1000) / 1000))].sort((point, other) => point - other);
+  const edges = (first2: number[]) => { const collectMap3 = (): Iterable<number> | null | undefined => {
+const result = [];
+for (const value of first2.filter(Number.isFinite)) { result.push(Math.round(value * 1000) / 1000); }
+return result;
+};
+return [...new Set(collectMap3())].sort((point, other) => point - other); };
   const xs = edges([...holes, ...bores, ...banks].flatMap(second => [second.x0, second.x1]).concat(RINGS.flatMap(distance2 => [bb.x0 - distance2, bb.x1 + distance2]), every(bb.x0, bb.x1)));
   const zs = edges([...holes, ...bores, ...banks].flatMap(second => [second.z0, second.z1]).concat(RINGS.flatMap(distance2 => [bb.z0 - distance2, bb.z1 + distance2]), every(bb.z0, bb.z1)));
   
@@ -896,10 +926,21 @@ later(() => {
   
   const kerbs = new Map<Object3D, BufferGeometry[]>([[cellar, []], [parts.grow, []], [parts.den, []], [parts.denHidden, []]]);
   for (const hole of holes) {
-    const own = hole === grow ? parts.grow : den.includes(hole) ? parts.den : cellar;
+    const chooseOwn = () => {
+if (hole === grow) { return parts.grow; }
+if (den.includes(hole)) { return parts.den; }
+return cellar;
+};
+const own = chooseOwn();
     for (const side of ['n', 's', 'w', 'e'] as const) {
       const alongX = side === 'n' || side === 's', scale3 = side === 'n' || side === 'w' ? -1 : 1;
-      const edge = side === 'n' ? hole.z0 : side === 's' ? hole.z1 : side === 'w' ? hole.x0 : hole.x1;
+      const chooseEdge = () => {
+if (side === 'n') { return hole.z0; }
+if (side === 's') { return hole.z1; }
+if (side === 'w') { return hole.x0; }
+return hole.x1;
+};
+const edge = chooseEdge();
       // (the courses along x run on past the corners, to close them)
       const [a0, a1] = alongX ? [hole.x0 - 0.46, hole.x1 + 0.46] : [hole.z0, hole.z1];
       const o0 = edge + scale3 * 0.1, o1 = edge + scale3 * 0.46;
@@ -908,7 +949,12 @@ later(() => {
         angle += len;
         const at = (progress: number, value: number) => alongX ? [progress, value] : [value, progress];
         const clear = (shut: boolean) => [at(b0, o0), at(b1, o0), at(b0, o1), at(b1, o1)].every(([x, z]) => top(x, z, shut) === GROUND.cut && !bored(x, z) && fromBank(x, z) >= CLEAR_THRESHOLD);
-        const into = clear(false) ? kerbs.get(own)! : own === cellar && clear(true) ? kerbs.get(parts.denHidden)! : null;
+        const chooseInto = () => {
+if (clear(false)) { return kerbs.get(own)!; }
+if (own === cellar && clear(true)) { return kerbs.get(parts.denHidden)!; }
+return null;
+};
+const into = chooseInto();
         if (!into) continue;
         const ht = 0.16 + radius3 * 0.06, [cx, cz] = at((b0 + b1) / 2, (o0 + o1) / 2);
         const boxGeometry = alongX ? new BoxGeometry(b1 - b0, ht, o1 - o0 - scale3 * 0.03 * radius3) : new BoxGeometry(o1 - o0, ht, b1 - b0);
@@ -939,7 +985,12 @@ later(() => {
     
     if (time.b === 'den' || (time.a === 'resto' && time.b === 'wing')) continue;
     const ax = acrossX(time), cx = (time.x0 + time.x1) / 2, cz = (time.z0 + time.z1) / 2, width2 = (ax ? time.x1 - time.x0 : time.z1 - time.z0) + 0.6;
-    const group = time.b === 'grow' ? parts.grow : time.b === 'loans' || time.b === 'vip' || time.b === 'cards' ? parts.den : cellar;
+    const chooseGroup = () => {
+if (time.b === 'grow') { return parts.grow; }
+if (time.b === 'loans' || time.b === 'vip' || time.b === 'cards') { return parts.den; }
+return cellar;
+};
+const group = chooseGroup();
     for (const scale2 of [-1, 1]) {
       ax ? box({ parent: group, color: WOOD_DARK, x: cx + scale2 * width2 / 2, y: CY + FRAME_H / 2, z: cz, sx: 0.2, sy: FRAME_H, sz: 0.22 }) : box({ parent: group, color: WOOD_DARK, x: cx, y: CY + FRAME_H / 2, z: cz + scale2 * width2 / 2, sx: 0.22, sy: FRAME_H, sz: 0.2 });
     }
@@ -1145,7 +1196,13 @@ function stand({ group, part, along, a0, a1, wall, out, from, tiers, gap }: { gr
         box({ parent: group, color: WOOD_DARK, x: bx, y: CY + height / 2, z: bz, sx: along === 'x' ? 0.6 : 0.02, sy: height - 0.02, sz: along === 'x' ? 0.02 : 0.6, cast: false });
       }
     }
-    const face = along === 'x' ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2);
+    const chooseFace = () => {
+if (along === 'x') { if (out > 0) { return 0; }
+return Math.PI; }
+if (out > 0) { return Math.PI / 2; }
+return -Math.PI / 2;
+};
+const face = chooseFace();
     for (let index3 = -len / 2 + 0.4, index4 = 0; index3 < len / 2 - 0.2; index3 += gap, index4++) {
       const [px, pz] = along === 'x' ? [cx + index3, cz] : [cx, cz + index3];
       if (!group) places.push({ pos: compute(px, CY + height, pz), h: face, part });
@@ -1688,7 +1745,13 @@ later(() => {
       box({ parent: st, color: ICE, x: 0, y: 0.06, z: 0, sx: 0.92, sy: 0.12, sz: 0.92, cast: false });
       for (let j = 0; j < CELLAR_SCALE_COUNT_4; j++) {
         const side = j % 4, progress3 = -0.3 + Math.floor(j / 4) * 0.2, object = 0.42;
-        const [x, zz] = side === 0 ? [progress3, object] : side === 1 ? [object, -progress3] : side === 2 ? [-progress3, -object] : [-object, progress3];
+        const chooseXzz = () => {
+if (side === 0) { return [progress3, object]; }
+if (side === 1) { return [object, -progress3]; }
+if (side === 2) { return [-progress3, -object]; }
+return [-object, progress3];
+};
+const [x, zz] = chooseXzz();
         add(st, mesh({ geo: G.sphere, material: j % 3 ? ICE : SALT, x, y: 0.12, z: zz })).scale.set(0.06 - (j % 2) * 0.015, 0.035, 0.05);
       }
       
@@ -3020,7 +3083,12 @@ export function updLamps(at: XZ, dt: number) {
     const distance2 = Math.hypot(pointLight.position.x - at.x, pointLight.position.z - at.z), factor = Math.max(0, 1 - distance2 / (pointLight.distance || 20));
     return (pointLight.intensity * factor * factor + 0.01 / (1 + distance2)) * (held.has(i) ? 1.2 : 1);
   });
-  const want = lit_.map((_, i) => i).filter(i => lit_[i] >= 0).sort((first2, second) => lit_[second] - lit_[first2]).slice(0, standing());
+  const collectFilter = () => {
+const result = [];
+for (const i of lit_.map((_, i) => i)) { if (lit_[i] >= 0) { result.push(i); } }
+return result;
+};
+const want = collectFilter().sort((first2, second) => lit_[second] - lit_[first2]).slice(0, standing());
   // (all of them at once the first time: just come down, or just switched to Low)
   const first = holds.every(hold => hold.i < 0);
   for (const [count2, height] of holds.entries()) {

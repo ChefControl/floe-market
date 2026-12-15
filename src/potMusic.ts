@@ -96,13 +96,18 @@ const rush: PotStyle = {
   play(i, time) {
     const bar = Math.floor(i / 16) % 16, second = bar % 4, scale = i % 16, root = GLOOP_ROOTS[second], low = 36 + ((root + 4) % 12) - 4;
     // the bass, bouncing: C2, A♭1, B♭1, with the cellar's slides into the next chord
-    if (scale === 0) gloop({ model: low, time, distance: 0.3 });
+    const chooseSlide = (): number | undefined => {
+if (second === 1) { return -5; }
+if (second === PLAY_SECOND_VALUE) { return 2; }
+return -0.7;
+};
+if (scale === 0) gloop({ model: low, time, distance: 0.3 });
     else if (scale === PLAY_SCALE_VALUE) gloop({ model: low + 12, time, distance: 0.12, value2: 0.1 });
     else if (scale === PLAY_SCALE_VALUE_2) gloop({ model: low, time, distance: 0.15, value2: 0.13 });
     else if (scale === PLAY_SCALE_VALUE_3) gloop({ model: low, time, distance: 0.25, value2: 0.15 });
     else if (scale === PLAY_SCALE_VALUE_4) gloop({ model: low + 12, time, distance: 0.1, value2: 0.09 });
     else if (scale === PLAY_SCALE_VALUE_5) gloop({ model: low + 7, time, distance: 0.12, value2: 0.11 });
-    else if (scale === PLAY_SCALE_VALUE_6) gloop({ model: low, time, distance: 0.2, value2: 0.13, slide: second === 1 ? -5 : second === PLAY_SECOND_VALUE ? 2 : -0.7 });
+    else if (scale === PLAY_SCALE_VALUE_6) gloop({ model: low, time, distance: 0.2, value2: 0.13, slide: chooseSlide() });
     // the taiko on the one and the three, the wet slap on every backbeat, grit between
     if (scale === 0) taiko(time, 0.2); else if (scale === PLAY_SCALE_VALUE_3) taiko(time, 0.15); else if (scale === PLAY_SCALE_VALUE_7 && bar % 2) taiko(time, 0.1);
     if (scale === PLAY_SCALE_VALUE || scale === PLAY_SCALE_VALUE_5) splat(time);

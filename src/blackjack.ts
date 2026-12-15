@@ -305,7 +305,12 @@ const VERB = { win: 'wins', push: 'pushes', bust: 'busts', lose: 'loses', blackj
 
 export function resultLine(blackjackRound: BlackjackRound) {
   const dealer2 = blackjackRound.dealer, back = blackjackRound.paid;
-  const lead = isBust(dealer2) ? `Dealer busts with ${total(dealer2)}` : isBlackjack(dealer2) ? 'Dealer has blackjack' : `Dealer has ${total(dealer2)}`;
+  const chooseLead = () => {
+if (isBust(dealer2)) { return `Dealer busts with ${total(dealer2)}`; }
+if (isBlackjack(dealer2)) { return 'Dealer has blackjack'; }
+return `Dealer has ${total(dealer2)}`;
+};
+const lead = chooseLead();
   if (blackjackRound.hands.length > 1) {
     const each = blackjackRound.results.map((x, i) => `hand ${i + 1} ${VERB[x.outcome]}`).join(', ');
     return `${lead}: ${each}. ${back > 0 ? `${money(back)} back.` : 'The house wins.'}`;

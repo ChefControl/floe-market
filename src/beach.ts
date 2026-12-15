@@ -325,7 +325,13 @@ function miss() {
   from.copy(sands!.ball.position);
   const best = beach.best;
   if (rally.n > best) { beach.best = rally.n; save(); }
-  sands!.says.say(rally.n > best && best > 0 ? 'New best!' : rally.n >= MISS_RALLY_N_LIMIT ? 'What a rally!' : rally.n >= MISS_RALLY_N_LIMIT_2 ? 'Nice rally!' : 'Again! Watch the ball.');
+  const chooseSay = (): string => {
+if (rally.n > best && best > 0) { return 'New best!'; }
+if (rally.n >= MISS_RALLY_N_LIMIT) { return 'What a rally!'; }
+if (rally.n >= MISS_RALLY_N_LIMIT_2) { return 'Nice rally!'; }
+return 'Again! Watch the ball.';
+};
+sands!.says.say(chooseSay());
 }
 
 
@@ -360,8 +366,12 @@ export function updBeach(dt: number) {
   const playing = rally.state !== 'idle';
   court.play.hidden = playing; court.hit.hidden = !playing;
   state(court.hit, rally.state === 'missed' ? 'busy' : 'ok');
-  court.msg.textContent = playing ? `Rally ${rally.n}${rally.state === 'missed' ? ` · Best ${beach.best}` : ''}`
-    : beach.best ? `Best rally ${beach.best}` : 'Keep the ball in the air';
+  const chooseTextContent = (): string | null => {
+if (playing) { return `Rally ${rally.n}${rally.state === 'missed' ? ` · Best ${beach.best}` : ''}`; }
+if (beach.best) { return `Best rally ${beach.best}`; }
+return 'Keep the ball in the air';
+};
+court.msg.textContent = chooseTextContent();
   // their arms: his up with the paddle flat while he bounces it, upright in play; a swing on each hit
   const swingOf = (time: number) => time < SWING ? -0.6 * Math.sin(Math.PI * time / SWING) : 0;
   const bouncing = rally.state === 'idle';

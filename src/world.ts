@@ -364,7 +364,12 @@ for (let x = -7.35; x <= WORLD_X_THRESHOLD_2; x += 0.5) {
 for (let z = -6.2; z < WORLD_Z_THRESHOLD_2; z += 0.5) {
   if (Math.abs(z - HOUSE_PATH_Z) < WORLD_THRESHOLD) continue; // the gap for the path to her house
   const gap = z > -2.3 && z < GAP_Z_THRESHOLD;
-  const group = log({ x: 7.85, z, into: gap ? null : z > GROUP_Z_THRESHOLD ? logs1 : logs, along: 'z' });
+  const chooseInto = (): Part[] | null => {
+if (gap) { return null; }
+if (z > GROUP_Z_THRESHOLD) { return logs1; }
+return logs;
+};
+const group = log({ x: 7.85, z, into: chooseInto(), along: 'z' });
   if (group) gapLogs.push(group);
 }
 const lowFence = mesh({ geo: bake(logs), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true }), lowFence1 = mesh({ geo: bake(logs1), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true });
@@ -382,8 +387,12 @@ fence1.add(lowFence1);
       snow.get(hiLog.into)!.addAll(logSnow(hiLog.h), matrix);
     });
   });
-  const lowOf = (into: Part[] | Object3D) => into === logs ? lowFence : into === logs1 ? lowFence1 : (into as Object3D).children[0];
-  const parentOf = (into: Part[] | Object3D) => into === logs ? scene : into === logs1 ? fence1 : into as Object3D;
+  const lowOf = (into: Part[] | Object3D) => { if (into === logs) { return lowFence; }
+if (into === logs1) { return lowFence1; }
+return (into as Object3D).children[0]; };
+  const parentOf = (into: Part[] | Object3D) => { if (into === logs) { return scene; }
+if (into === logs1) { return fence1; }
+return into as Object3D; };
   for (const [into, second] of wood) {
     high(parentOf(into), () => {
       const group2 = new Group();
@@ -521,14 +530,24 @@ for (let i = 0, placed = 0; i < WORLD_TREE_SPOTS_COUNT && placed < WORLD_PLACED_
   const x = rand(-44, 34), z = rand(-8, 40);
   const enabled = treeOK1(x, z), enabled2 = treeOK2(x, z);
   if (!enabled && !enabled2) continue;
-  addTree({ batch: enabled && enabled2 ? both : enabled ? only1 : only2, x, z, scale: rand(.8, 1.3) });
+  const chooseBatch = (): Batch => {
+if (enabled && enabled2) { return both; }
+if (enabled) { return only1; }
+return only2;
+};
+addTree({ batch: chooseBatch(), x, z, scale: rand(.8, 1.3) });
   treeSpots.push({ x, z, one: enabled, two: enabled2 });
   placed++;
 }
 for (let i = 0; i < WORLD_STEP_COUNT; i++) {
   const x = rand(-36, 30), z = rand(-6, 34);
   const first = treeOK1(x, z), enabled3 = treeOK2(x, z);
-  if (first || enabled3) addMound(first && enabled3 ? both : first ? only1 : only2, x, z);
+  const chooseAddMound = (): Batch => {
+if (first && enabled3) { return both; }
+if (first) { return only1; }
+return only2;
+};
+if (first || enabled3) addMound(chooseAddMound(), x, z);
 }
 const trees1 = batchGroup(only1), trees2 = batchGroup(only2);
 scene.add(batchGroup(both), trees1, trees2);

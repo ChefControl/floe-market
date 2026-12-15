@@ -156,7 +156,12 @@ export function playRain(i: number, time: number) {
   const band = point >= 1 && point <= BAND_POINT_LIMIT, big = point === BIG_POINT_VALUE || point === BIG_POINT_VALUE_2, song = point === 2 || big;
   // the strings, held: alone at first, under the song, swelling in the choruses (in the theme and the break they're busy)
   if (scale === 0 && point !== 1 && point !== PLAY_RAIN_POINT_VALUE) {
-    for (const tone2 of chord.tones) strings({ model: tone2, time, hold: 8 * entry - 0.4, value2: (point === 0 || point === PLAY_RAIN_POINT_VALUE_2 ? 0.018 : big ? 0.016 : 0.011) * factor, first: point === 0 ? 1.2 : 0.4 });
+    const chooseValue2 = () => {
+if (point === 0 || point === PLAY_RAIN_POINT_VALUE_2) { return 0.018; }
+if (big) { return 0.016; }
+return 0.011;
+};
+for (const tone2 of chord.tones) strings({ model: tone2, time, hold: 8 * entry - 0.4, value2: (chooseValue2()) * factor, first: point === 0 ? 1.2 : 0.4 });
   }
   if (scale === 0 && big) for (const tone3 of chord.tones) strings({ model: tone3 + 12, time, hold: 8 * entry - 0.4, value2: 0.007 * factor });
   if (song) piano({ model: [chord.root + 12, ...chord.tones, chord.tones[0] + 12][BROKEN[scale]], time, value2: (scale === 0 ? 0.03 : 0.022) * factor, distance: 1.1 });
@@ -174,7 +179,13 @@ export function playRain(i: number, time: number) {
     if (scale === 2 || scale === PLAY_RAIN_SCALE_VALUE_4 || scale === PLAY_RAIN_SCALE_VALUE_5) tek(time, 0.009 * factor);
     if (scale === PLAY_RAIN_SCALE_VALUE_3) snare(time, 0.03 * factor);
     // the tambourine in sixteenths, pushing into the bar; the riq in the choruses
-    for (let j = 0; j < 2; j++) tambourine(time + j * entry / 2, (scale === PLAY_RAIN_SCALE_VALUE_5 ? (j ? 0.02 : 0.014) : j ? 0.005 : 0.008) * factor);
+    const chooseTambourine = (j: number) => {
+if (scale === PLAY_RAIN_SCALE_VALUE_5) { if (j) { return 0.02; }
+return 0.014; }
+if (j) { return 0.005; }
+return 0.008;
+};
+for (let j = 0; j < 2; j++) tambourine(time + j * entry / 2, (chooseTambourine(j)) * factor);
     if (big && (scale === 2 || scale === PLAY_RAIN_SCALE_VALUE_3)) riq(time, 0.016 * factor);
     // the oud strumming the offbeats
     if (scale % 2) { pluck({ model: chord.root + 12, time, value2: 0.018 * factor, distance: 0.35, bright: 3 }); pluck({ model: chord.root + 19, time: time + 0.012, value2: 0.013 * factor, distance: 0.35, bright: 3 }); }

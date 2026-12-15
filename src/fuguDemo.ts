@@ -74,13 +74,28 @@ export function startDemo() {
   const character = uRLSearchParams.get('chips'), chips = Math.max(0, character !== null && character !== '' && Number.isFinite(Number(character)) ? Number(character) : 2_000), beaten = Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0));
   const south = uRLSearchParams.has('south'), full = cellar && uRLSearchParams.has('full'), stuck = cellar && uRLSearchParams.has('stuck');
   // (?upto=ID: Floe Sushi's upgrades after ID still to buy)
-  const sushi: string[] = tiles.filter(tile => tile.stage === 2).map(tile => tile.id), upto = cellar ? -1 : sushi.indexOf(uRLSearchParams.get('upto') ?? '');
+  const collectMap = (): string[] => {
+const result = [];
+for (const tile of tiles.filter(tile => tile.stage === 2)) { result.push(tile.id); }
+return result;
+};
+const sushi: string[] = collectMap(), upto = cellar ? -1 : sushi.indexOf(uRLSearchParams.get('upto') ?? '');
   const toBuy = (time: { id: string; stage: number }) => upto >= 0 && time.stage === 2 && sushi.indexOf(time.id) > upto;
-  deviceStore.write(JSON.stringify({
+  const chooseRing = () => {
+if (full) { return FULL(beaten); }
+if (stuck) { return STUCK; }
+if (beaten) { return { beaten, lines: { mush: { n: 1 } }, den: { book: south, way: south } }; }
+return { practice: true, quiet: true };
+};
+const collectMap2 = () => {
+const result = [];
+for (const tile of tiles.filter(tile => (tile.stage < START_DEMO_TILE_STAGE_LIMIT && tile.id !== 'dohyo' && !toBuy(tile)) || (cellar && tile.id === 'dohyo') || (full && tile.stage === START_DEMO_TILE_STAGE_VALUE && !tile.gold))) { result.push(({ id: tile.id, paid: tile.cost, done: true, open: true })); }
+return result;
+};
+deviceStore.write(JSON.stringify({
     v: 4, savedAt: Date.now(), money: cellar ? chips * 1_000 : 999_900,
     // (stages 1 and 2 built; the ring's own tiles, its $1M buy-in included, wait for his offer)
-    tiles: tiles.filter(tile => (tile.stage < START_DEMO_TILE_STAGE_LIMIT && tile.id !== 'dohyo' && !toBuy(tile)) || (cellar && tile.id === 'dohyo') || (full && tile.stage === START_DEMO_TILE_STAGE_VALUE && !tile.gold))
-      .map(tile => ({ id: tile.id, paid: tile.cost, done: true, open: true })),
+    tiles: collectMap2(),
     mods: { fillets: 6, marketing: 8, training: 8, specials: 8, promo: 8, crew: 8, ...(full ? { bowls: 8, street: 8, cellarcrew: 8 } : {}) },
     reviews: Array(20).fill(5), pile: 20, back: 0, backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0,
     fish: 12, rice: 12, plates: 8, cash: 240, boxes: 3, tcash: 0, field: 10, season: 3, seasonT: 60, fugu: cellar ? 2 : 0, till: 0,
@@ -88,7 +103,7 @@ export function startDemo() {
     ...(stuck ? { hands: { rrice: 99 } } : {}),
     
     
-    ...(cellar ? { v: 6, ring: full ? FULL(beaten) : stuck ? STUCK : beaten ? { beaten, lines: { mush: { n: 1 } }, den: { book: south, way: south } } : { practice: true, quiet: true } } : {}),
+    ...(cellar ? { v: 6, ring: chooseRing() } : {}),
   }));
   load();
   if (!cellar) player.g.position.set(REGISTER.x - 1.6, FY, REGISTER.z - 1.4);

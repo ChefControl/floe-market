@@ -318,7 +318,12 @@ function refresh() {
   state(dealBtn, stakes.play({ busy: false }));
   dealBtn.textContent = `Deal · ${stakes.label}`;
   if (hand) {
-    state(dblBtn, blackjackRound!.canDouble(wallet.money) ? 'ok' : blackjackRound!.canDouble(Infinity) ? 'broke' : 'busy');
+    const chooseState = () => {
+if (blackjackRound!.canDouble(wallet.money)) { return 'ok'; }
+if (blackjackRound!.canDouble(Infinity)) { return 'broke'; }
+return 'busy';
+};
+state(dblBtn, chooseState());
     splitBtn.hidden = !blackjackRound!.canSplit(wallet.money);
     msg.textContent = `${blackjackRound!.hands.length > 1 ? `Hand ${blackjackRound!.active + 1}: ` : 'You have '}${label(hand.cards)}. Hit or stand?`;
   }
@@ -809,9 +814,13 @@ export const dealerSays = () => table?.voice.text ?? '';
 
 export function onFelt() {
   const name = (cardMesh2: CardMesh) => cardMesh2.userData.up ? rankName(cardMesh2.userData.card) + cardMesh2.userData.card.suit : '?';
-  return {
+  const collectFilter = () => {
+const mapped = table?.totals.map(second => second.text);
+return mapped?.filter(Boolean);
+};
+return {
     dealer: felt.dealer.map(name), hands: felt.hands.map(cardMesh2 => cardMesh2.map(name)),
-    dealerTotal: table?.dealerTotal.text ?? '', totals: table?.totals.map(second => second.text).filter(Boolean) ?? [],
+    dealerTotal: table?.dealerTotal.text ?? '', totals: collectFilter() ?? [],
     active: turn() ? round!.active : -1, discards: felt.discards,
     chips: felt.bets.length, insurance: !!felt.insurance,
     shuffle: prep?.phase ?? (shoe.due ? 'due' : ''), stack: (prep?.pack.userData.n ?? 0) + (prep?.over?.userData.n ?? 0), cutCard: !!table?.cutCard.visible,

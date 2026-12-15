@@ -40,7 +40,12 @@ export function tillShare() {
 export const toTill = (values: number[]) => {
   for (const value of values) taken += value;
   const factor = tillShare();
-  return factor === 1 ? values : values.map(value2 => Math.round(value2 * factor)).filter(value2 => value2 > 0);
+  const collectFilter = () => {
+const result = [];
+for (const value2 of values.map(value2 => Math.round(value2 * factor))) { if (value2 > 0) { result.push(value2); } }
+return result;
+};
+return factor === 1 ? values : collectFilter();
 };
 
 

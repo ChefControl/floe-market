@@ -176,7 +176,12 @@ describe('characters', () => {
       expect(ofSled(one)).toHaveLength(2);
       expect(ofSled(two).map(mesh => mesh.geometry)).toEqual(ofSled(one).map(mesh => mesh.geometry));
       // (another colour's body is its own; the windscreen's shared by all)
-      expect(ofSled(other).map(mesh => mesh.geometry).filter(geometry2 => ofSled(one).some(mesh => mesh.geometry === geometry2))).toHaveLength(1);
+      const collectFilter = () => {
+const result = [];
+for (const geometry2 of ofSled(other).map(mesh => mesh.geometry)) { if (ofSled(one).some(mesh => mesh.geometry === geometry2)) { result.push(geometry2); } }
+return result;
+};
+expect(collectFilter()).toHaveLength(1);
     }
     choose('high');
   });

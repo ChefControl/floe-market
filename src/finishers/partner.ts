@@ -373,7 +373,12 @@ const xTau = (time: number) => warp(time, [[offsetX.SWING + 0.55, 0.3], [offsetX
 const X_LANDS = realAt(xTau, X_LAND);
 
 const X_FREEZE = 0.4;
-const xClock = (time: number) => (time < X_LANDS ? xTau(time) : time < X_LANDS + X_FREEZE ? X_LAND : X_LAND + (time - X_LANDS - X_FREEZE));
+const xClock = (time: number) => { const chooseXClock = () => {
+if (time < X_LANDS) { return xTau(time); }
+if (time < X_LANDS + X_FREEZE) { return X_LAND; }
+return X_LAND + (time - X_LANDS - X_FREEZE);
+};
+return (chooseXClock()); };
 
 const xSpun = (time: number) => {
   const factor = seg(time, offsetX.PRESS, offsetX.SWING);
@@ -457,7 +462,12 @@ function giantSwing(context: Ctx): Frame {
     // the champion: follows his throw up, watches him go, and as he comes down stamps the clay, as at the shiko
     if (time > X_LAND - 0.6) {
       const st = seg(time, X_LAND - 0.6, X_LAND);
-      at2.p = time < X_LAND ? (st < GIANT_SWING_ST_THRESHOLD ? mixPose(at2.p, shikoUp(0), ease(st / 0.7)) : mixPose(shikoUp(0), SHIKO_LOW, easeIn(seg(st, 0.7, 1)))) : SHIKO_LOW;
+      const chooseP = (): Pose => {
+if (time < X_LAND) { if (st < GIANT_SWING_ST_THRESHOLD) { return mixPose(at2.p, shikoUp(0), ease(st / 0.7)); }
+return mixPose(shikoUp(0), SHIKO_LOW, easeIn(seg(st, 0.7, 1))); }
+return SHIKO_LOW;
+};
+at2.p = chooseP();
     }
   }
   return frame2;

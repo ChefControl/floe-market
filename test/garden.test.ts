@@ -11,7 +11,7 @@ async function setup(...ids: string[]) {
   return { g: game, garden };
 }
 // Fills the bar's seats, so the next diners go to the garden.
-const fillBar = (game: Game) => game.restaurant.sushi.seats.filter(seat2 => !seat2.garden).forEach(seat2 => { seat2.diner = {} as never; });
+const fillBar = (game: Game) => { for (const seat2 of game.restaurant.sushi.seats.filter(seat2 => !seat2.garden)) { { seat2.diner = {} as never; }; } };
 
 
 function spawn(game: Game, count = 1) {

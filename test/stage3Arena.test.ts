@@ -120,7 +120,12 @@ describe('the swarm and the watch spot', () => {
     expect(F().queue.length).toBeGreaterThan(3);
     expect(swarm.swarm().n).toBe(F().queue.length);
     expect(swarm.swarm().shadows).toBe(true);
-    const stood = swarm.ways().filter(point => point.length === 1).map(([point]) => point);
+    const collectMap = () => {
+const result = [];
+for (const [point] of swarm.ways().filter(point => point.length === 1)) { result.push(point); }
+return result;
+};
+const stood = collectMap();
     expect(stood.length).toBeGreaterThan(3);
     for (const point of stood) {
       expect(plan.fromBar(point)).toBeGreaterThan(0.8);
@@ -194,7 +199,12 @@ describe('the swarm and the watch spot', () => {
     expect(F().bout.fed).toBeGreaterThan(8);
     // (a good few different spots, on both its open sides, each a step out from its counters)
     expect(at.size).toBeGreaterThanOrEqual(5);
-    const sides = new Set([...at].map(factor2 => BAR_SPOTS[factor2]).map(point2 => point2.z < BAR.z0 ? 'n' : 'w'));
+    const collectMap2 = () => {
+const result: ("n" | "w")[] = [];
+for (const point2 of [...at].map(factor2 => BAR_SPOTS[factor2])) { result.push(point2.z < BAR.z0 ? 'n' : 'w'); }
+return result;
+};
+const sides = new Set(collectMap2());
     expect(sides.size).toBeGreaterThanOrEqual(2);
     for (const point2 of BAR_SPOTS) expect(plan.fromBar(point2)).toBeCloseTo(0.35, 5);
   });

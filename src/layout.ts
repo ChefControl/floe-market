@@ -79,14 +79,23 @@ export const found = { grow: false, den: false };
 const shown = (cellarRoom: CellarRoom) => (cellarRoom !== 'grow' || found.grow) && ((cellarRoom !== 'den' && cellarRoom !== 'loans' && cellarRoom !== 'vip' && cellarRoom !== 'cards') || found.den);
 // How far a walker's middle keeps from a cellar wall: about their width, so they stop at its face, not halfway in.
 const BODY = 0.2;
-const cellarFloors = () => [
-  ...(Object.entries(ROOMS) as [CellarRoom, typeof ARENA][]).filter(([cellarRoom]) => shown(cellarRoom))
-    .map(([, radius]) => ({ x0: radius.x0 + BODY, x1: radius.x1 - BODY, z0: radius.z0 + BODY, z1: radius.z1 - BODY })),
-  // a doorway reaches that far into the rooms either side (across the wall it's in: its narrow way), to meet them
-  ...DOORS.filter(distance => shown(distance.a) && shown(distance.b)).map(distance => distance.x1 - distance.x0 < distance.z1 - distance.z0
+const cellarFloors = () => { const doorwayFloors = () => {
+const result = [];
+for (const distance of DOORS.filter(distance => shown(distance.a) && shown(distance.b))) { result.push(distance.x1 - distance.x0 < distance.z1 - distance.z0
     ? { x0: distance.x0 - BODY, x1: distance.x1 + BODY, z0: distance.z0, z1: distance.z1 }
-    : { x0: distance.x0, x1: distance.x1, z0: distance.z0 - BODY, z1: distance.z1 + BODY }),
-].map(radius => ({ ...radius, y: CELLAR_Y }));
+    : { x0: distance.x0, x1: distance.x1, z0: distance.z0 - BODY, z1: distance.z1 + BODY }); }
+return result;
+};
+const roomFloors = () => {
+const result = [];
+for (const [, radius] of (Object.entries(ROOMS) as [CellarRoom, typeof ARENA][]).filter(([cellarRoom]) => shown(cellarRoom))) { result.push(({ x0: radius.x0 + BODY, x1: radius.x1 - BODY, z0: radius.z0 + BODY, z1: radius.z1 - BODY })); }
+return result;
+};
+return [
+  ...roomFloors(),
+  // a doorway reaches that far into the rooms either side (across the wall it's in: its narrow way), to meet them
+  ...doorwayFloors(),
+].map(radius => ({ ...radius, y: CELLAR_Y })); };
 
 export interface Area { x0: number; x1: number; z0: number; z1: number; y: number }
 const area = ({ x0, x1, z0, z1, y = FY }: { x0: number; x1: number; z0: number; z1: number; y?: number }): Area => ({ x0, x1, z0, z1, y });
@@ -176,7 +185,9 @@ const GANGWAY = area({ x0: along(DECKS.gangway) - 0.35, x1: along(DECKS.gangway)
 const FOREDECK = area({ x0: along(DECKS.stairs.x1 - 0.2), x1: along(DECKS.gangway + 0.4), z0: across(-0.7), z1: across(FOREDECK_EDGE) });
 const STAIRS = area({ x0: along(DECKS.stairs.x0), x1: along(DECKS.stairs.x1), z0: across(-DECKS.stairs.half), z1: across(DECKS.stairs.half), y: UPPER });
 const UPPER_DECK = area({ x0: along(DECKS.stern), x1: along(DECKS.front), z0: across(-SHIP.beam + 0.5), z1: across(SHIP.beam - 0.5), y: UPPER });
-const casinoAreas = () => !casinoBoat.open ? [] : casinoBoat.docked ? [QUAY_FLOOR, GANGWAY, FOREDECK, STAIRS, UPPER_DECK] : [QUAY_FLOOR];
+const casinoAreas = () => { if (!casinoBoat.open) { return []; }
+if (casinoBoat.docked) { return [QUAY_FLOOR, GANGWAY, FOREDECK, STAIRS, UPPER_DECK]; }
+return [QUAY_FLOOR]; };
 
 function casinoY(point: XZ) {
   if (!casinoBoat.open) return null;
@@ -228,10 +239,10 @@ const housePath = () => area({ x0: stage.n === 1 ? 7.3 : HALL.x1 - 0.2, x1: YARD
 
 
 export const walkable = (): Area[] =>
-  level.down ? cellarFloors()
-  : stage.n === 1 ? [DECK, ...PIER_AREAS, ...casinoAreas(), housePath(), YARD]
-  : [DOCK2, ...PIER_AREAS, ...casinoAreas(), HALL, GATEWAY, GARDEN, BRIDGE, PATH, ...FIELDS, ...(shedYard.open ? [SHED_YARD] : []),
-    ...(kioskBooth.open ? [BOOTH] : []), housePath(), YARD, ...beachAreas()];
+  { if (level.down) { return cellarFloors(); }
+if (stage.n === 1) { return [DECK, ...PIER_AREAS, ...casinoAreas(), housePath(), YARD]; }
+return [DOCK2, ...PIER_AREAS, ...casinoAreas(), HALL, GATEWAY, GARDEN, BRIDGE, PATH, ...FIELDS, ...(shedYard.open ? [SHED_YARD] : []),
+    ...(kioskBooth.open ? [BOOTH] : []), housePath(), YARD, ...beachAreas()]; };
 
 const inside = (first: Area, point: XZ) => point.x >= first.x0 && point.x <= first.x1 && point.z >= first.z0 && point.z <= first.z1;
 

@@ -141,17 +141,32 @@ describe('sound', () => {
     expect(fishing.some(point => point.kind === 'noise' && point.f === 700)).toBe(true); // the line whipping out
     expect(fishing.some(point => point.kind === 'noise' && point.f === 2400)).toBe(true); 
     expect(fishing.some(point => point.type === 'sine' && point.f === 240)).toBe(true); // onto the board
-    expect(tones(fishing).filter(point => point.type === 'triangle' && [190, 215, 240].includes(point.f)).map(point => point.f).slice(0, 3)).toEqual([190, 215, 240]);
+    const collectMap = () => {
+const result = [];
+for (const point of tones(fishing).filter(point => point.type === 'triangle' && [190, 215, 240].includes(point.f))) { result.push(point.f); }
+return result;
+};
+expect(collectMap().slice(0, 3)).toEqual([190, 215, 240]);
     // picking slices up climbs the scale
     g.placePlayer(PILE.x, PILE.z);
     const picks = since(() => g.runUntil(() => g.player.back.count2 >= 3));
-    const up = tones(picks).filter(point => point.f > 500 && point.f < 900).map(point => Math.round(point.f));
+    const collectMap2 = () => {
+const result = [];
+for (const point of tones(picks).filter(point => point.f > 500 && point.f < 900)) { result.push(Math.round(point.f)); }
+return result;
+};
+const up = collectMap2();
     expect(up.slice(0, 3)).toEqual([698, 784, 880]); 
     
     const { C1 } = g.counters;
     g.placePlayer(C1.dropPos!.x, C1.dropPos!.z);
     const puts = since(() => g.runUntil(() => g.player.back.count2 === 0));
-    expect(tones(puts).filter(point => point.f > 600 && point.f < 900).map(point => Math.round(point.f)).slice(0, 2)).toEqual([880, 784]);
+    const collectMap3 = () => {
+const result = [];
+for (const point of tones(puts).filter(point => point.f > 600 && point.f < 900)) { result.push(Math.round(point.f)); }
+return result;
+};
+expect(collectMap3().slice(0, 2)).toEqual([880, 784]);
     // cash: a coin and its fifth
     for (let i = 0; i < 3; i++) C1.cash.put(g.items.newBill(4));
     g.placePlayer(C1.cashPos.x, C1.cashPos.z);
@@ -220,10 +235,20 @@ describe('sound', () => {
     const { sfx, since, audio } = await withSound();
     const wait = () => audio.updAudio(0.05, { x: 0, z: 0 }); // the sound clock only: nothing else in the game plays
     const coins = since(() => { for (let i = 0; i < 30; i++) { wait(); sfx.coin(); } });
-    expect(Math.max(...coins.filter(point => point.type === 'triangle').map(point => point.f))).toBeLessThan(1600);
+    const collectMap4 = () => {
+const result = [];
+for (const point of coins.filter(point => point.type === 'triangle')) { result.push(point.f); }
+return result;
+};
+expect(Math.max(...collectMap4())).toBeLessThan(1600);
     const picks = since(() => { for (let i = 0; i < 30; i++) { wait(); sfx.pick(); } });
     // each pick-up is a note and a soft octave over it
-    expect(Math.max(...picks.filter((_, i) => i % 2 === 0).map(point => point.f))).toBeLessThan(1600);
+    const collectMap5 = () => {
+const result = [];
+for (const point of picks.filter((_, i) => i % 2 === 0)) { result.push(point.f); }
+return result;
+};
+expect(Math.max(...collectMap5())).toBeLessThan(1600);
     expect(audio.forEar(3200)).toBeCloseTo(0.5);
     expect(audio.forEar(1600)).toBeGreaterThan(0.6);
     expect(audio.forEar(200)).toBeCloseTo(1, 2);
@@ -236,7 +261,12 @@ describe('sound', () => {
       scale.sfx.step('winter'); scale.sfx.splash({ x: 0, z: -3 }); scale.sfx.tick(); scale.sfx.unlock();
     }).filter(point => !point.loop && point.f >= 20); // not the vibrato and tremolo, which shape sounds rather than play
     expect(all.length).toBeGreaterThan(50);
-    expect(all.filter(point => point.from !== 0).map(point => point.kind + ' ' + Math.round(point.f))).toEqual([]);
+    const collectMap6 = (): string[] => {
+const result = [];
+for (const point of all.filter(point => point.from !== 0)) { result.push(point.kind + ' ' + Math.round(point.f)); }
+return result;
+};
+expect(collectMap6()).toEqual([]);
   });
 
   it("can't pile up more than 64 voices at once (a crowd's shout's worth, over everything else)", async () => {

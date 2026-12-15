@@ -140,9 +140,10 @@ function escape(context: Ctx): Frame {
   const frame2: Frame = { W: at4, L: at5, grip: 1, hold: 1, agitate: 0.4 };
   // the champion's path: driving, the lurch into nothing (accelerating), the stumble to the straw
   const xA = context.W0.x + object * 0.04, xB = xA - object * distance + object * 0.32, xS = object * (context.ring.r - 0.42);
-  const lx = (time2: number) => time2 < SLIP0 ? xA - object * distance + object * 0.02 * ease(time2 / SLIP0)
-    : time2 < SLIP1 ? xA - object * distance + object * 0.02 + object * 0.3 * easeIn(seg(time2, SLIP0, SLIP1))
-    : time2 < AT_STRAW ? herm({ p0: xB, p1: xS, v0: object * 2.0, v1: 0, dur: AT_STRAW - SLIP1, factor: seg(time2, SLIP1, AT_STRAW) }) : xS;
+  const lx = (time2: number) => { if (time2 < SLIP0) { return xA - object * distance + object * 0.02 * ease(time2 / SLIP0); }
+if (time2 < SLIP1) { return xA - object * distance + object * 0.02 + object * 0.3 * easeIn(seg(time2, SLIP0, SLIP1)); }
+if (time2 < AT_STRAW) { return herm({ p0: xB, p1: xS, v0: object * 2.0, v1: 0, dur: AT_STRAW - SLIP1, factor: seg(time2, SLIP1, AT_STRAW) }); }
+return xS; };
   // the catfish's: his heels to the straw, the slip aside, round behind the champion and in
   const xCon = xS - object * 1.0, xSet = xCon - object * 0.22;
   const path: [number, number][] = [[xA - object * 0.04, 0.95], [xA - object * 0.4, 1.25], [xSet - object * 0.1, 1.0], [xSet, 0.18]];
@@ -467,7 +468,12 @@ function bomb(context: Ctx): Frame {
     if (time < DOWN_B) {
       const factor5 = seg(time, HIT_B, DOWN_B);
       at4.x = lerp(from.x, to.x, factor5);
-      at4.p = factor5 < BOMB_FACTOR_THRESHOLD_3 ? mixPose(at4.p, BOMBED, factor5 / 0.12) : factor5 < BOMB_FACTOR_THRESHOLD_4 ? mixPose(BOMBED, FOLDED, ease((factor5 - 0.12) / 0.43)) : mixPose(FOLDED, LIE, ease((factor5 - 0.55) / 0.45));
+      const chooseP = (): Pose => {
+if (factor5 < BOMB_FACTOR_THRESHOLD_3) { return mixPose(at4.p, BOMBED, factor5 / 0.12); }
+if (factor5 < BOMB_FACTOR_THRESHOLD_4) { return mixPose(BOMBED, FOLDED, ease((factor5 - 0.12) / 0.43)); }
+return mixPose(FOLDED, LIE, ease((factor5 - 0.55) / 0.45));
+};
+at4.p = chooseP();
       at4.p = { ...at4.p, sq: factor5 < BOMB_FACTOR_THRESHOLD_5 ? 1 - 0.1 * Math.sin((factor5 / 0.08) * Math.PI) : 1 };
       frame2.lHips = fly({ p0, p1, time: DOWN_B - HIT_B, tau: time - HIT_B });
     } else {
@@ -566,7 +572,12 @@ function epicFrame(context: Ctx): Frame {
       const progress = time - HIT_X, factor6 = progress / T1;
       hp = fly({ p0: h0, p1: h1, time: T1, tau: progress });
       // (folded by the bomb, then laid out flat on his back by the top, spinning faster as he opens out)
-      point = factor6 < EPIC_FRAME_FACTOR_THRESHOLD_3 ? mixPose(at4.p, BOMBED, factor6 / 0.06) : factor6 < EPIC_FRAME_FACTOR_THRESHOLD_4 ? mixPose(BOMBED, FOLDED, ease((factor6 - 0.06) / 0.24)) : mixPose(FOLDED, FLAT, ease(seg(factor6, 0.3, 0.6)));
+      const choosePoint = (): Pose => {
+if (factor6 < EPIC_FRAME_FACTOR_THRESHOLD_3) { return mixPose(at4.p, BOMBED, factor6 / 0.06); }
+if (factor6 < EPIC_FRAME_FACTOR_THRESHOLD_4) { return mixPose(BOMBED, FOLDED, ease((factor6 - 0.06) / 0.24)); }
+return mixPose(FOLDED, FLAT, ease(seg(factor6, 0.3, 0.6)));
+};
+point = choosePoint();
       yaw = spin(9 * easeIn(seg(factor6, 0.15, 1)) * 1.0);
     } else if (time < SKIP2) {
       const progress2 = time - QUAKE, factor7 = progress2 / (SKIP2 - QUAKE);

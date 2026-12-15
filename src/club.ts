@@ -84,7 +84,12 @@ function refreshBar() {
   for (const drinkBtn of drinkBtns) {
     const distance = DRINKS[drinkBtn.dataset.drink as Drink];
     drinkBtn.textContent = `${distance.name} · 🐡 ${distance.cost}`;
-    state(drinkBtn, pour ? 'busy' : afford(distance.cost) ? 'ok' : 'broke');
+    const chooseState = () => {
+if (pour) { return 'busy'; }
+if (afford(distance.cost)) { return 'ok'; }
+return 'broke';
+};
+state(drinkBtn, chooseState());
   }
   gusBtn.textContent = `Buy Gus a drink · 🐡 ${GUS_DRINK}`;
   state(gusBtn, afford(GUS_DRINK) ? 'ok' : 'broke');
@@ -168,7 +173,12 @@ const tmp = V(0, 0, 0);
 export function updClub(dt: number) {
   const atBar = barPad.upd(dt);
   // (at Al's pad, or talking to Gus, theirs is the only bubble up: speech.ts)
-  onlyVendor('club', atBar ? talk.al.b : gusOpen ? talk.gus.b : null);
+  const chooseOnlyVendor = () => {
+if (atBar) { return talk.al.b; }
+if (gusOpen) { return talk.gus.b; }
+return null;
+};
+onlyVendor('club', chooseOnlyVendor());
   if (!found.den) return;
   const point = player.g.position, inRoom = level.down && inDen(point);
   if (pour) {
@@ -184,7 +194,13 @@ export function updClub(dt: number) {
     talk[factor2].near = near;
   }
   // (whichever's nearest, if either's near enough)
-  const by = inRoom ? QUIET.map(factor3 => [factor3, d2xz(point, where(factor3))] as const).filter(([, distance]) => distance < QUIET_NEAR * QUIET_NEAR).sort((first, second) => first[1] - second[1]) : [];
+  const collectFilter = () => {
+const result = [];
+for (const candidate of QUIET.map(factor3 => [factor3, d2xz(point, where(factor3))] as const)) { const [, distance] = candidate;
+if (distance < QUIET_NEAR * QUIET_NEAR) { result.push(candidate); } }
+return result;
+};
+const by = inRoom ? collectFilter().sort((first, second) => first[1] - second[1]) : [];
   const quiet = by[0]?.[0] ?? null, press = buyHeld() && !pressed;
   pressed = buyHeld();
   const free = !!quiet && !talk[quiet].b.text && !(quiet === 'gus' && gusOpen);
