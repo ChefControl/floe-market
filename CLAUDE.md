@@ -1,5 +1,7 @@
 # Floe Market
 
+@AGENTS.md
+
 ## Agent skills
 
 ### Issue tracker

@@ -1,0 +1,300 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "import",
+    "unicorn",
+    "oxc",
+    "vitest"
+  ],
+  "options": {
+    "typeAware": true
+  },
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "src/vendor/**"
+  ],
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-deprecated": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": true,
+        "ts-ignore": true,
+        "ts-nocheck": true
+      }
+    ],
+    "no-unused-vars": "error",
+    "import/no-cycle": "error",
+    "eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "no-console": "error",
+    "no-debugger": "error",
+    "no-empty": "error",
+    "no-empty-function": "off",
+    "complexity": [
+      "error",
+      30
+    ],
+    "max-lines": [
+      "error",
+      {
+        "max": 700
+      }
+    ],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 80,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-params": [
+      "error",
+      7
+    ],
+    "max-depth": [
+      "error",
+      4
+    ],
+    "unicorn/no-thenable": "off",
+    "typescript/no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "**/test/**"
+            ],
+            "message": "Game code must not import test code."
+          },
+          {
+            "group": [
+              "**/vendor/koota/*",
+              "!**/vendor/koota/index"
+            ],
+            "message": "Import Koota through src/vendor/koota/index."
+          },
+          {
+            "message": "Only src/firebase.ts loads Firebase.",
+            "regex": "^firebase(/|$)"
+          }
+        ]
+      }
+    ],
+    "unicorn/no-new-array": "off",
+    "no-unused-expressions": "off",
+    "typescript/unbound-method": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/require-array-sort-compare": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/no-implied-eval": "off",
+    "vitest/valid-expect": "off",
+    "vitest/require-to-throw-message": "off",
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/no-conditional-expect": "off",
+    "no-self-compare": "error",
+    "no-unreachable-loop": "error",
+    "array-callback-return": "error",
+    "default-param-last": "error",
+    "no-constructor-return": "error",
+    "radix": "error",
+    "preserve-caught-error": "error",
+    "no-alert": "error",
+    "no-eval": "error",
+    "unicorn/no-array-fill-with-reference-type": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/return-await": "error",
+    "typescript/prefer-nullish-coalescing": "error",
+    "import/no-mutable-exports": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "floe/no-frame-allocation": "error",
+    "floe/shader-cache-key": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/firebase.ts"
+      ],
+      "rules": {
+        "typescript/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/test/**"
+                ],
+                "message": "Game code must not import test code."
+              },
+              {
+                "group": [
+                  "**/vendor/koota/*",
+                  "!**/vendor/koota/index"
+                ],
+                "message": "Import Koota through src/vendor/koota/index."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/ecs/**",
+        "src/runnerEcs/**"
+      ],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "window",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "document",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "localStorage",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "navigator",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "requestAnimationFrame",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "setTimeout",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "setInterval",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "performance",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "fetch",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "Audio",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "location",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          },
+          {
+            "name": "Date",
+            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "Use the session's seeded stream."
+          }
+        ],
+        "import/no-mutable-exports": "error",
+        "typescript/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "three",
+                  "three/**",
+                  "../*",
+                  "!../ecs",
+                  "!../ecs/**",
+                  "!../runnerEcs",
+                  "!../vendor",
+                  "!../vendor/koota/index"
+                ],
+                "allowTypeImports": true,
+                "message": "Simulation code must not load view or browser modules. Use `import type`, or move the rule into src/ecs."
+              },
+              {
+                "group": [
+                  "**/test/**"
+                ],
+                "message": "Game code must not import test code."
+              },
+              {
+                "message": "Only src/firebase.ts loads Firebase.",
+                "regex": "^firebase(/|$)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "test/**"
+      ],
+      "rules": {
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/no-unsafe-argument": "off",
+        "vitest/no-focused-tests": "error",
+        "vitest/no-disabled-tests": "error",
+        "vitest/expect-expect": "error",
+        "floe/no-frame-allocation": "off",
+        "typescript/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/vendor/koota/*",
+                  "!**/vendor/koota/index"
+                ],
+                "message": "Import Koota through src/vendor/koota/index."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "jsPlugins": [
+    "./scripts/lintRules.mjs"
+  ]
+}
