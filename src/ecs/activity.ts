@@ -17,7 +17,6 @@ type Drink = 'house' | 'tonic' | 'gus';
 export const Activity = trait(() => ({
   access: accessState(),
   inside: false,
-  card: 0,
   tommy: seatState(),
   coinT: -1,
   show: null as ReturnType<typeof cookState> | null,
@@ -108,6 +107,7 @@ export function revenue(w: World, f: Fight) {
   function advance(dt: number, idle: boolean, held: boolean, display?: (amount: number) => void) {
     if (idle) {
       upstairs(dt);
+      f.resultCard.tick(dt);
       if ((income.popT -= dt) <= 0) {
         income.popT = 3;
         const amount = income.paid;
@@ -120,6 +120,7 @@ export function revenue(w: World, f: Fight) {
     income.owed = 0;
     if (held) return;
     f.step(dt);
+    f.resultCard.tick(dt);
     if ((income.takingsT -= dt) <= 0) {
       income.takingsT = 1;
       const amount = income.takings;
@@ -146,9 +147,6 @@ export function activities(session: Session, player: Entity, f: Fight, staging: 
   f.on.grow = () => {
     layout.found.grow = true;
   };
-  f.on.rushEnd = () => {
-    state.card = 10;
-  };
   f.on.earn = finance.earn;
   f.you.now = kitchen.forecast;
   const down = () => session.active && w.get(Stage)!.n === 3 && layout.level.down && !staging();
@@ -169,17 +167,16 @@ export function activities(session: Session, player: Entity, f: Fight, staging: 
   const access = clubAccess(session, player, f, state.access);
   const { pocket, advanceMeet } = access;
   function enterClub() {
-    return free() && state.card <= 0 && access.enterClub();
+    return free() && !f.resultCard.open && access.enterClub();
   }
   function cellar(dt: number) {
     const held = state.access.scene || state.access.meeting;
-    access.meetTurn(dt, free() && state.card <= 0);
-    access.doorTurn(dt, free() && state.card <= 0);
+    access.meetTurn(dt, free() && !f.resultCard.open);
+    access.doorTurn(dt, free() && !f.resultCard.open);
     if (held || state.access.meeting || state.access.scene) {
       finance.advance(dt, false, true);
       return;
     }
-    state.card = Math.max(0, state.card - dt);
     if (state.monte) {
       stepSeat(state.tommy, booth('tommy'), true, dt, false);
       stepMonte(w, dt, !layout.level.down);
@@ -299,6 +296,7 @@ export function activities(session: Session, player: Entity, f: Fight, staging: 
       show,
     },
     controls: {
+      dismissResult: () => f.resultCard.dismiss(),
       borrow,
       repay,
       fix,

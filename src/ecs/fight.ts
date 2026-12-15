@@ -1,3 +1,4 @@
+import finishTiming from './finishTiming.json' with { type: 'json' };
 import { fightSnapshot } from './cellar';
 import { bowlQueues, ServingPrice } from './bowls';
 import { ingredients, readyKind } from './ingredients';
@@ -957,6 +958,8 @@ export function fightSystem(session: Session, copy?: Fight, changed?: (next: Fig
       if (F.beaten === 1) revealGrowRoom();
       if (F.beaten === 2) on.den();
     }
+    resultCard.wait = resultTiming(R, F.bout.finish).lands + 0.35;
+    resultCard.remaining = 10;
     on.rushEnd(R);
   }
   /** How close a vote is tight: within this share of the fans needed, either way. */
@@ -1016,9 +1019,27 @@ export function fightSystem(session: Session, copy?: Fight, changed?: (next: Fig
     slamWith(f, d <= FINISH.perfect ? 2 : 1);
     return f.slam;
   }
-  /** Seconds into a fight's result of the loser's big impact, where the slam lands (finishers.ts fills it in: its moves
-   *  are drawn things this module has no need of). */
-  const finishers = { hitsOf: (_R: Rush, _f: Finish) => LANDS };
+  // Keep result timing independent of loading a renderer. The authored timings are
+  // checked against each move's actual landing and impact in ecsFinishTiming.
+  function resultTiming(r: Rush, finish: Finish) {
+    if (finish === 'push') return { hits: LANDS, lands: LANDS };
+    const moves = finishTiming[bossOf(r.boss).kind ?? 'partner'];
+    if (finish === 'heavy') return moves.heavy;
+    if (finish === 'tight') return r.win ? moves.champTight : moves.tight;
+    return (r.fin ? r.fin.pushed === 2 : r.slam === 2) ? moves.epic : moves.champGrand;
+  }
+  const resultCard = {
+    wait: 0,
+    remaining: 0,
+    get open() { return this.remaining > 0; },
+    dismiss() {
+      this.wait = this.remaining = 0;
+    },
+    tick(dt: number) {
+      if (this.wait > 0) this.wait = Math.max(0, this.wait - dt * ringRate());
+      else if (this.open) this.remaining = Math.max(0, this.remaining - dt);
+    },
+  };
   /** The push is over (all the way, or out of time): the fight's over, and a finisher plays, holding for the slam just
    *  before he lands. The push picks it: all the way, the epic; half way, the champion's grand move; short of that, the
    *  one the fans gave (a push-out, or the reversal of a tight one). */
@@ -1028,7 +1049,7 @@ export function fightSystem(session: Session, copy?: Fight, changed?: (next: Fig
     if (f.pushed > 0) F.bout.finish = 'grand';
     F.bout.t = BOUT.fight;
     fightOver();
-    f.holdAt = Math.max(FINISH.slowFor + 0.3, finishers.hitsOf(F.rush!, F.bout.finish) - FINISH.before);
+    f.holdAt = Math.max(FINISH.slowFor + 0.3, resultTiming(F.rush!, F.bout.finish).hits - FINISH.before);
   }
   /** The slam goes `q`: the slam the prize pays on, and its bonus on top of the prize (paid as he won). */
   function slamWith(f: Fin, q: number) {
@@ -1918,7 +1939,7 @@ export function fightSystem(session: Session, copy?: Fight, changed?: (next: Fig
     slamOn,
     slamLanded,
     slamDown,
-    finishers,
+    resultCard,
     ringRate,
     worstShort,
     toBeat,

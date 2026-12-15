@@ -71,7 +71,7 @@ export function automaticLessons(
       case 'cook':
         return f.showsDone.n > 0;
       case 'gong':
-        return (F.beaten > 0 || (practised && !F.practice)) && a.card <= 0;
+        return (F.beaten > 0 || (practised && !F.practice)) && !f.resultCard.open;
       case 'bench':
         return (
           MODS.some((m) => m.stage === 3 && mods[m.id] > 0) ||

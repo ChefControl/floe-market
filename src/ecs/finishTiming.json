@@ -1,0 +1,134 @@
+{
+  "octopus": {
+    "tight": {
+      "lands": 2.5128000000000004,
+      "hits": 2.5128000000000004
+    },
+    "heavy": {
+      "lands": 3.0098000000000003,
+      "hits": 3.0098000000000003
+    },
+    "champTight": {
+      "lands": 1.892,
+      "hits": 1.892
+    },
+    "champGrand": {
+      "lands": 2.085,
+      "hits": 2.085
+    },
+    "epic": {
+      "lands": 5.504999999999999,
+      "hits": 5.504999999999999
+    }
+  },
+  "crab": {
+    "tight": {
+      "lands": 2.51,
+      "hits": 2.51
+    },
+    "heavy": {
+      "lands": 3.05,
+      "hits": 3.05
+    },
+    "champTight": {
+      "lands": 1.8299999999999998,
+      "hits": 1.8299999999999998
+    },
+    "champGrand": {
+      "lands": 2.73,
+      "hits": 2.73
+    },
+    "epic": {
+      "lands": 5.3966666666666665,
+      "hits": 5.3966666666666665
+    }
+  },
+  "catfish": {
+    "tight": {
+      "lands": 2.4,
+      "hits": 2.4
+    },
+    "heavy": {
+      "lands": 2.92,
+      "hits": 2.92
+    },
+    "champTight": {
+      "lands": 1.7333333333333334,
+      "hits": 1.7333333333333334
+    },
+    "champGrand": {
+      "lands": 1.96,
+      "hits": 1.96
+    },
+    "epic": {
+      "lands": 5.595000000000001,
+      "hits": 4.23
+    }
+  },
+  "shark": {
+    "tight": {
+      "lands": 1.826,
+      "hits": 1.826
+    },
+    "heavy": {
+      "lands": 2.34,
+      "hits": 2.34
+    },
+    "champTight": {
+      "lands": 2.91,
+      "hits": 2.91
+    },
+    "champGrand": {
+      "lands": 2.95,
+      "hits": 2.95
+    },
+    "epic": {
+      "lands": 5.433,
+      "hits": 5.433
+    }
+  },
+  "puffer": {
+    "tight": {
+      "lands": 2.416,
+      "hits": 2.416
+    },
+    "heavy": {
+      "lands": 2.35,
+      "hits": 2.35
+    },
+    "champTight": {
+      "lands": 2.07,
+      "hits": 2.07
+    },
+    "champGrand": {
+      "lands": 3.0925,
+      "hits": 3.0925
+    },
+    "epic": {
+      "lands": 4.117452211195307,
+      "hits": 4.117452211195307
+    }
+  },
+  "partner": {
+    "tight": {
+      "lands": 2.688,
+      "hits": 2.688
+    },
+    "heavy": {
+      "lands": 2.533,
+      "hits": 2.533
+    },
+    "champTight": {
+      "lands": 2.688,
+      "hits": 2.688
+    },
+    "champGrand": {
+      "lands": 2.379,
+      "hits": 2.379
+    },
+    "epic": {
+      "lands": 5.463,
+      "hits": 5.463
+    }
+  }
+}

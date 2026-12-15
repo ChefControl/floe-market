@@ -21,7 +21,7 @@ import { dustFx } from './fx';
 import { ringCam } from './dohyo';
 import {
   type Boss, bossOf, BOSSES, BUYOUT, canRing, canShow, F, type Forecast, fixOn, forecast, ICON, keptHome, NAME, nextBoss, practiceDue, PRACTICE, ringGong,
-  finish, FINISH, push, ringRate, type Rush, sides, SLAM, slamDown, slamLanded, slamOn, strength, toBeat, worstShort,
+  finish, FINISH, push, resultCard, type Rush, sides, SLAM, slamDown, slamLanded, slamOn, strength, toBeat, worstShort,
 } from './fight';
 import { isTouch } from './hint';
 
@@ -240,12 +240,13 @@ fitted.push(rushYou, rushThem);
 // (the strip's small already: two lines sooner)
 rushYou.dataset.least = rushThem.dataset.least = '0.85';
 const card = $('fightCard');
-/** Seconds the card stays up; seconds till it shows (it's up, but waits unseen, `wait`, for the loser to land:
- *  finishers.ts's landsOf), and what plays as it does. */
-let cardT = 0, cardIn = 0, cardSting: (() => void) | null = null;
-/** Whether a boss's card is up after his fight (or waiting to show). */
-export const cardUp = () => !card.hidden;
-card.addEventListener('click', () => { card.hidden = true; cardIn = 0; cardSting = null; });
+let cardSting: (() => void) | null = null;
+export const cardUp = () => resultCard.open;
+card.addEventListener('click', () => {
+  resultCard.dismiss();
+  card.hidden = true;
+  cardSting = null;
+});
 /** What cost a lost fight, in one chip: the pot waiting on an ingredient, the soup bar standing empty, or neither (the
  *  kitchen just too slow for him). */
 export function lossReason(R: Rush) {
@@ -268,7 +269,7 @@ export function showCard(R: Rush, sting?: () => void) {
   card.className = `${R.win ? 'win' : 'lose'} wait`;
   card.replaceChildren(...kids);
   card.hidden = false;
-  cardIn = landsOf(R, F.bout.finish) + 0.35; cardSting = sting ?? null; cardR = R;
+  cardSting = sting ?? null; cardR = R;
 }
 /** The rush the card's for, and its slam's bonus under the prize, as it comes up (a win's is known by then). */
 let cardR: Rush | null = null;
@@ -531,7 +532,12 @@ export function updGong(dt: number) {
   updWatch(dt);
   // the stroke's jolt (on top of the ring's, if the camera's on it)
   if (since < 0.6) view.shake = Math.max(view.shake, 0.45 * (1 - since / 0.6) ** 2);
-  if (cardIn > 0 && (cardIn -= dt * ringRate()) <= 0) { cardIn = 0; slamChip(); card.classList.remove('wait'); cardT = 10; cardSting?.(); cardSting = null; }
-  else if (cardT > 0) { cardT -= dt; if (cardT <= 0) card.hidden = true; }
+  if (!resultCard.open) card.hidden = true;
+  else if (!resultCard.wait && card.classList.contains('wait')) {
+    slamChip();
+    card.classList.remove('wait');
+    cardSting?.();
+    cardSting = null;
+  }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) { bannerEl.hidden = true; bannerEl.classList.remove('on'); } }
 }

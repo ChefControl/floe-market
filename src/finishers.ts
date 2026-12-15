@@ -5,7 +5,7 @@
 // champion's grand move gone wild. Who wins never changes: the bigger side does. Each boss's moves are in his own file
 // (finishers/), made with finishRig.ts; dohyo.ts plays them, and the strip (gong.ts) names them.
 import type { Kind } from './creatures';
-import { bossOf, type Finish, finishers, type Rush } from './fight';
+import { bossOf, type Finish, type Rush } from './fight';
 import type { FinishMove } from './finishRig';
 import * as catfish from './finishers/catfish';
 import * as crab from './finishers/crab';
@@ -56,4 +56,3 @@ export const animOf = (R: Rush | null, finish: Finish) => moveOf(R, finish)?.ani
 export const landsOf = (R: Rush | null, finish: Finish) => animOf(R, finish).lands;
 /** Seconds into the result of his big impact (where a win's slam lands, fight.ts's FINISH). */
 export const hitsOf = (R: Rush | null, finish: Finish) => { const a = animOf(R, finish); return a.hits ?? a.lands; };
-finishers.hitsOf = hitsOf;
