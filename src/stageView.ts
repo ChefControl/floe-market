@@ -1,7 +1,7 @@
 import type { Object3D } from 'three';
 import { V } from './util';
-export const CELLAR_ZOOM = 1.1;
 
+export const CELLAR_ZOOM = 1.1;
 
 export const view = { zoom: 1, k: 0, focus: V(-5, 0, 6), close: 1, snap: false, shake: 0 };
 export type Axis = 'all' | 'y' | 'x';

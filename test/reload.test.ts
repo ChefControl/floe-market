@@ -1,88 +1,107 @@
-
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import indexHtml from '../index.html?raw';
 
 const elementById = (id: string) => document.getElementById(id)!;
 
-beforeEach(() => { 
-sessionStorage.clear(); 
-vi.resetModules(); 
+beforeEach(() =>
+{
+    sessionStorage.clear();
+    vi.resetModules();
 });
-afterEach(() => { 
-elementById('err').style.display = ''; 
-elementById('err').textContent = ''; 
-});
-
-describe("index.html, when the game's script is missing", () => {
-  const src = /<script>([\s\S]*?)<\/script>/.exec(indexHtml)![1];
-  
-  function boot() {
-    let onError: (event: Event) => void = () => {};
-    const reload = vi.fn();
-    new Function('addEventListener', 'location', src)(
-      (type: string, cb: (event: Event) => void, capture: boolean) => { 
-expect([type, capture]).toEqual(['error', true]); 
-onError = cb; 
-},
-      { reload },
-    );
-    const fail = (target: unknown) => onError({ target } as unknown as Event);
-    return { reload, fail };
-  }
-
-  it('reloads once, then says so instead of reloading again', () => {
-    const { reload, fail } = boot();
-    fail(document.createElement('script'));
-    expect(reload).toHaveBeenCalledTimes(1);
-    fail(document.createElement('script')); // the reloaded page still can't get it: the site is down
-    expect(reload).toHaveBeenCalledTimes(1);
-    expect(elementById('err').textContent).toContain("didn't load");
-  });
-
-  it('reloads again a minute later, for the next deploy', () => {
-    const { reload, fail } = boot();
-    sessionStorage.setItem('floe-market-reload', String(Date.now() - 61_000));
-    fail(document.createElement('script'));
-    expect(reload).toHaveBeenCalledTimes(1);
-  });
-
-  it("leaves other errors (a broken image, the game's own) alone", () => {
-    const { reload, fail } = boot();
-    fail(document.createElement('img'));
-    fail(window);
-    fail(null);
-    expect(reload).not.toHaveBeenCalled();
-    expect(elementById('err').textContent).toBe('');
-  });
+afterEach(() =>
+{
+    elementById('err').style.display = '';
+    elementById('err').textContent = '';
 });
 
-describe("errors.ts, when Firebase's file is missing", () => {
-  async function boot() {
-    const errors = await import('../src/errors');
-    const reload = vi.spyOn(errors.page, 'reload').mockImplementation(() => {});
-    const fail = () => {
-      const event = new Event('vite:preloadError', { cancelable: true });
-      window.dispatchEvent(event);
-      return event.defaultPrevented; // Vite throws the import's error unless the page handles it
-    };
-    return { reload, fail };
-  }
+describe("index.html, when the game's script is missing", () =>
+{
+    const src = /<script>([\s\S]*?)<\/script>/.exec(indexHtml)![1];
 
-  it('reloads once a minute at most, and lets the import fail otherwise', async () => {
-    const { reload, fail } = await boot();
-    expect(fail()).toBe(true);
-    expect(reload).toHaveBeenCalledTimes(1);
-    expect(fail()).toBe(false);
-    expect(reload).toHaveBeenCalledTimes(1);
-  });
+    function boot()
+    {
+        let onError: (event: Event) => void = () =>
+        {};
 
-  it("doesn't reload when it can't remember having done so", async () => {
-    const { reload, fail } = await boot();
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { 
-throw new Error('blocked'); 
+        const reload = vi.fn();
+        new Function('addEventListener', 'location', src)(
+            (type: string, cb: (event: Event) => void, capture: boolean) =>
+            {
+                expect([type, capture]).toEqual(['error', true]);
+                onError = cb;
+            },
+            { reload },
+        );
+        const fail = (target: unknown) => onError({ target } as unknown as Event);
+
+        return { reload, fail };
+    }
+
+    it('reloads once, then says so instead of reloading again', () =>
+    {
+        const { reload, fail } = boot();
+        fail(document.createElement('script'));
+        expect(reload).toHaveBeenCalledTimes(1);
+        fail(document.createElement('script')); // the reloaded page still can't get it: the site is down
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(elementById('err').textContent).toContain("didn't load");
+    });
+
+    it('reloads again a minute later, for the next deploy', () =>
+    {
+        const { reload, fail } = boot();
+        sessionStorage.setItem('floe-market-reload', String(Date.now() - 61_000));
+        fail(document.createElement('script'));
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves other errors (a broken image, the game's own) alone", () =>
+    {
+        const { reload, fail } = boot();
+        fail(document.createElement('img'));
+        fail(window);
+        fail(null);
+        expect(reload).not.toHaveBeenCalled();
+        expect(elementById('err').textContent).toBe('');
+    });
 });
-    expect(fail()).toBe(false);
-    expect(reload).not.toHaveBeenCalled();
-  });
+
+describe("errors.ts, when Firebase's file is missing", () =>
+{
+    async function boot()
+    {
+        const errors = await import('../src/errors');
+        const reload = vi.spyOn(errors.page, 'reload').mockImplementation(() =>
+        {});
+
+        const fail = () =>
+        {
+            const event = new Event('vite:preloadError', { cancelable: true });
+            window.dispatchEvent(event);
+
+            return event.defaultPrevented; // Vite throws the import's error unless the page handles it
+        };
+
+        return { reload, fail };
+    }
+
+    it('reloads once a minute at most, and lets the import fail otherwise', async () =>
+    {
+        const { reload, fail } = await boot();
+        expect(fail()).toBe(true);
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(fail()).toBe(false);
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("doesn't reload when it can't remember having done so", async () =>
+    {
+        const { reload, fail } = await boot();
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() =>
+        {
+            throw new Error('blocked');
+        });
+        expect(fail()).toBe(false);
+        expect(reload).not.toHaveBeenCalled();
+    });
 });

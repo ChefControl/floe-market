@@ -1,8 +1,3 @@
-
-
-
-
-
 import { player } from './player';
 import { chime, chop, swish } from './sfx';
 
@@ -39,25 +34,30 @@ let done: ReturnType<typeof setTimeout> | undefined;
 
 export const FX_MS = 3000;
 
+export function celebrate(kind: 'bug' | 'idea')
+{
+    clearTimeout(done);
+    box.className = '';
+    box.innerHTML = (kind === 'idea' ? BULB : BUG) + `<b>${kind === 'idea' ? 'Bright idea!' : 'Bug squashed!'}</b>`;
+    void box.offsetWidth; // start the animation over, if one was still playing
+    box.className = kind;
+    box.hidden = false;
+    const at = player.g.position;
 
-export function celebrate(kind: 'bug' | 'idea') {
-  clearTimeout(done);
-  box.className = '';
-  box.innerHTML = (kind === 'idea' ? BULB : BUG) + `<b>${kind === 'idea' ? 'Bright idea!' : 'Bug squashed!'}</b>`;
-  void box.offsetWidth; // start the animation over, if one was still playing
-  box.className = kind;
-  box.hidden = false;
-  const at = player.g.position;
-  if (kind === 'idea') {
-setTimeout(chime, 520);
-}
-  else { 
-setTimeout(() => swish(at), 620); 
-setTimeout(() => chop(at, 2), 900); 
-}
-  done = setTimeout(() => { 
-box.hidden = true; 
-box.className = ''; 
-box.innerHTML = ''; 
-}, FX_MS);
+    if (kind === 'idea')
+    {
+        setTimeout(chime, 520);
+    }
+    else
+    {
+        setTimeout(() => swish(at), 620);
+        setTimeout(() => chop(at, 2), 900);
+    }
+
+    done = setTimeout(() =>
+    {
+        box.hidden = true;
+        box.className = '';
+        box.innerHTML = '';
+    }, FX_MS);
 }

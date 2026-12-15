@@ -1,168 +1,190 @@
 import { vi } from 'vitest';
 import { resetDom } from './dom';
 
-
 export interface SaveFixture {
-  money?: number;
-  tiles?: { id: string; paid: number; done: boolean }[];
-  reviews?: unknown[];
-  pile?: number;
-  back?: number;
-  backRice?: number;
-  c1?: number;
-  c1c?: number;
-  c2?: number;
-  c2c?: number;
-  fish?: number;
-  rice?: number;
-  plates?: number;
-  cash?: number;
-  boxes?: number;
-  tcash?: number;
-  field?: number;
-  mods?: Record<string, number>;
-  season?: number;
-  seasonT?: number;
-  fugu?: number;
-  
-  level?: number;
-  hands?: Record<string, number>;
-  ring?: Record<string, unknown>;
-  presents?: number;
-  presentPaid?: number;
-  learnt?: string[];
-  
-  till?: number | null;
+    money?:    number;
+    tiles?:    { id: string; paid: number; done: boolean }[];
+    reviews?:  unknown[];
+    pile?:     number;
+    back?:     number;
+    backRice?: number;
+    c1?:       number;
+    c1c?:      number;
+    c2?:       number;
+    c2c?:      number;
+    fish?:     number;
+    rice?:     number;
+    plates?:   number;
+    cash?:     number;
+    boxes?:    number;
+    tcash?:    number;
+    field?:    number;
+    mods?:     Record<string, number>;
+    season?:   number;
+    seasonT?:  number;
+    fugu?:     number;
+
+    level?:       number;
+    hands?:       Record<string, number>;
+    ring?:        Record<string, unknown>;
+    presents?:    number;
+    presentPaid?: number;
+    learnt?:      string[];
+
+    till?: number | null;
 }
 
 export const FLOE_SUSHI = ['paddy', 'farmer', 'seats', 'chef', 'tables', 'plot2', 'runner3', 'chef3', 'tables2', 'plot3', 'kiosk', 'porter', 'premium'];
 
 export const RING_DONE = { beaten: 5, tier: 3, slide: true, fast: true, hires: { washer: true, salter: true, picker: true, cook: true, attendant: true } };
 
-
 export const bought = (...ids: string[]) => ids.map(id => ({ id, paid: 999, done: true }));
 
-export async function overHall() {
-  const { camera } = await import('../src/render');
-const  { RING } = await import('../src/cellar');
-  camera.position.set(RING.x, RING.y + 70, RING.z + 45);
-  camera.lookAt(RING);
-  camera.updateMatrixWorld();
+export async function overHall()
+{
+    const { camera } = await import('../src/render');
+    const  { RING }  = await import('../src/cellar');
+    camera.position.set(RING.x, RING.y + 70, RING.z + 45);
+    camera.lookAt(RING);
+    camera.updateMatrixWorld();
 }
 
-export async function resizeTo(width: number, height: number) {
-  vi.stubGlobal('innerWidth', width); 
-vi.stubGlobal('innerHeight', height);
-  Object.assign((await import('../src/viewSize')).viewSize, { w: width, h: height });
+export async function resizeTo(width: number, height: number)
+{
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('innerHeight', height);
+    Object.assign((await import('../src/viewSize')).viewSize, { w: width, h: height });
 }
 
 export const MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 'runner2', 'net'];
 
+export async function loadGame(save?: SaveFixture | string, opts: { main?: boolean } = {})
+{
+    vi.resetModules();
+    resetDom();
+    localStorage.clear();
 
-export async function loadGame(save?: SaveFixture | string, opts: { main?: boolean } = {}) {
-  vi.resetModules();
-  resetDom();
-  localStorage.clear();
-  if (typeof save === 'string') {
-localStorage.setItem('floe-market-v1', save);
-}
-  else if (save) {
-    const empty = {
-      v: 7, money: 0, tiles: [], reviews: [], pile: 0, back: 0, backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0, fish: 0, rice: 0,
-      plates: 0, cash: 0, boxes: 0, tcash: 0, field: 0, till: 0,
-    };
-    
-    
-    const ring: Record<string, unknown> = { sparred: true, ...save?.ring };
-    ring.den = { met: { eddie: true, harry: true, tommy: true }, ...(ring.den as object | undefined) };
-    localStorage.setItem('floe-market-v1', JSON.stringify({ ...empty, ...save, ring }));
-  }
-  let frame: FrameRequestCallback | undefined;
-  if (opts.main) {
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { 
-frame = cb; 
-return 1; 
-});
-    await import('../src/main');
-  }
-  
-  
-  const game = await import('../src/game');
-  const saveMod = await import('../src/save');
-  const playerMod = await import('../src/player');
-  const stations = await import('../src/stations');
-  const counters = await import('../src/counters');
-  const fishing = await import('../src/fishing');
-  const runner = await import('../src/runner');
-  const unlocks = await import('../src/unlocks');
-  const walletMod = await import('../src/wallet');
-  const ui = await import('../src/ui');
-  const input = await import('../src/input');
-  const render = await import('../src/render');
-  const items = await import('../src/items');
-  const util = await import('../src/util');
-  const rating = await import('../src/rating');
-  const rice = await import('../src/rice');
-  const restaurant = await import('../src/restaurant');
-  const world = await import('../src/world');
-  const layout = await import('../src/layout');
-  const stage = await import('../src/stage');
-  const hall = await import('../src/hall');
-  const farm = await import('../src/farm');
-  const korki = await import('../src/korki');
-  const casino = await import('../src/casino');
-  const shop = await import('../src/shop');
-  const economy = await import('../src/economy');
-  const looks = await import('../src/looks');
-  const shed = await import('../src/shed');
-  if (!opts.main) {
-saveMod.load();
-}
-
-  const { player } = playerMod;
-  const { wallet } = walletMod;
-
-  
-  const run = (seconds: number, dt = 1 / 60) => {
-    for (let time = 0; time < seconds; time += dt) {
-game.tick(dt);
-}
-  };
-  // Advances until `cond` holds; fails the test if it doesn't within `maxSeconds`.
-  const runUntil = (cond: () => boolean, maxSeconds = 30, dt = 1 / 60) => {
-    for (let time = 0; time < maxSeconds; time += dt) {
-      if (cond()) {
-return time;
-}
-      game.tick(dt);
+    if (typeof save === 'string')
+    {
+        localStorage.setItem('floe-market-v1', save);
     }
-    throw new Error(`condition not met within ${maxSeconds}s`);
-  };
-  const placePlayer = (x: number, z: number) => player.g.position.set(x, util.FY, z);
-  
-  const play = () => {
-    document.querySelector<HTMLButtonElement>('[id$="Ask"]:not([hidden]) .k-main')?.click();
-    run(0.05);
-  };
-  const cashAt = (colors: { cash: { items: import('three').Object3D[] } }) =>
-    colors.cash.items.reduce((total, object) => total + items.billValue(object), 0);
-  const press = (key: string, type: 'keydown' | 'keyup' = 'keydown') => {
-    const event = new KeyboardEvent(type, { key, cancelable: true });
-    window.dispatchEvent(event);
-    return event;
-  };
+    else if (save)
+    {
+        const empty = {
+            v:        7, money:    0, tiles:    [], reviews:  [], pile:     0, back:     0, backRice: 0, c1:       0, c1c:      0, c2:       0, c2c:      0, fish:     0, rice:     0,
+            plates:   0, cash:     0, boxes:    0, tcash:    0, field:    0, till:     0,
+        };
 
-  
-  const rate = (stars: number) => { 
-for (let i = 0; i < rating.WINDOW; i++) {
-rating.addReview(stars);
-} 
-};
+        const ring: Record<string, unknown> = { sparred: true, ...save?.ring };
+        ring.den = { met: { eddie: true, harry: true, tommy: true }, ...(ring.den as object | undefined) };
+        localStorage.setItem('floe-market-v1', JSON.stringify({ ...empty, ...save, ring }));
+    }
 
-  return {
-    game, saveMod, stations, counters, fishing, runner, unlocks, ui, input, render, items, util,
-    rating, rice, restaurant, world, layout, stage, hall, farm, korki, casino, shop, economy, looks, shed,
-    player, wallet, frame: () => frame,
-    run, runUntil, placePlayer, play, cashAt, press, rate,
-  };
+    let frame: FrameRequestCallback | undefined;
+
+    if (opts.main)
+    {
+        vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) =>
+        {
+            frame = cb;
+
+            return 1;
+        });
+        await import('../src/main');
+    }
+
+    const game       = await import('../src/game');
+    const saveMod    = await import('../src/save');
+    const playerMod  = await import('../src/player');
+    const stations   = await import('../src/stations');
+    const counters   = await import('../src/counters');
+    const fishing    = await import('../src/fishing');
+    const runner     = await import('../src/runner');
+    const unlocks    = await import('../src/unlocks');
+    const walletMod  = await import('../src/wallet');
+    const ui         = await import('../src/ui');
+    const input      = await import('../src/input');
+    const render     = await import('../src/render');
+    const items      = await import('../src/items');
+    const util       = await import('../src/util');
+    const rating     = await import('../src/rating');
+    const rice       = await import('../src/rice');
+    const restaurant = await import('../src/restaurant');
+    const world      = await import('../src/world');
+    const layout     = await import('../src/layout');
+    const stage      = await import('../src/stage');
+    const hall       = await import('../src/hall');
+    const farm       = await import('../src/farm');
+    const korki      = await import('../src/korki');
+    const casino     = await import('../src/casino');
+    const shop       = await import('../src/shop');
+    const economy    = await import('../src/economy');
+    const looks      = await import('../src/looks');
+    const shed       = await import('../src/shed');
+
+    if (!opts.main)
+    {
+        saveMod.load();
+    }
+
+    const { player } = playerMod;
+    const { wallet } = walletMod;
+
+    const run = (seconds: number, dt = 1 / 60) =>
+    {
+        for (let time = 0; time < seconds; time += dt)
+        {
+            game.tick(dt);
+        }
+    };
+
+    // Advances until `cond` holds; fails the test if it doesn't within `maxSeconds`.
+    const runUntil = (cond: () => boolean, maxSeconds = 30, dt = 1 / 60) =>
+    {
+        for (let time = 0; time < maxSeconds; time += dt)
+        {
+            if (cond())
+            {
+                return time;
+            }
+
+            game.tick(dt);
+        }
+
+        throw new Error(`condition not met within ${maxSeconds}s`);
+    };
+
+    const placePlayer = (x: number, z: number) => player.g.position.set(x, util.FY, z);
+
+    const play = () =>
+    {
+        document.querySelector<HTMLButtonElement>('[id$="Ask"]:not([hidden]) .k-main')?.click();
+        run(0.05);
+    };
+
+    const cashAt = (colors: { cash: { items: import('three').Object3D[] } }) =>
+        colors.cash.items.reduce((total, object) => total + items.billValue(object), 0);
+
+    const press = (key: string, type: 'keydown' | 'keyup' = 'keydown') =>
+    {
+        const event = new KeyboardEvent(type, { key, cancelable: true });
+        window.dispatchEvent(event);
+
+        return event;
+    };
+
+    const rate = (stars: number) =>
+    {
+        for (let i = 0; i < rating.WINDOW; i++)
+        {
+            rating.addReview(stars);
+        }
+    };
+
+    return {
+        game, saveMod, stations, counters, fishing, runner, unlocks, ui, input, render, items, util,
+        rating, rice, restaurant, world, layout, stage, hall, farm, korki, casino, shop, economy, looks, shed,
+        player, wallet, frame: () => frame,
+        run, runUntil, placePlayer, play, cashAt, press, rate,
+    };
 }

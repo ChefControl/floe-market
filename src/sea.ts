@@ -1,25 +1,18 @@
-
-
-
 import {
-  Color, CustomBlending, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D,
-  PlaneGeometry, RepeatWrapping, RingGeometry, ShaderMaterial, SrcColorFactor, type Texture, Vector3, ZeroFactor,
+    Color, CustomBlending, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D,
+    PlaneGeometry, RepeatWrapping, RingGeometry, ShaderMaterial, SrcColorFactor, type Texture, Vector3, ZeroFactor,
 } from 'three';
 import { dice, jitter, quietly } from './kit';
 import { canvasTex, scene } from './render';
 
-const EDGE_X_THRESHOLD = 1e-3;
-const EDGE_Y_THRESHOLD = 1e-3;
+const EDGE_X_THRESHOLD     = 1e-3;
+const EDGE_Y_THRESHOLD     = 1e-3;
 const FOAM_RING_STEP_COUNT = 4;
 const CLOUD_TEX_STEP_COUNT = 9;
-
-
 
 const time = { value: 0 };
 
 export const WAVE = 0.06;
-
-
 
 const SWELL = `
 float swell(vec2 p, float t) {
@@ -27,152 +20,189 @@ float swell(vec2 p, float t) {
     + sin((p.x - p.y) * 2.6 + t * 1.9) * 0.2;
 }`;
 
+export function seaGeometry(width2: number, distance: number)
+{
+    const geometry = new PlaneGeometry(width2, distance, Math.round(width2 / 0.9), Math.round(distance / 0.9));
+    const point    = geometry.attributes.position;
+    const  sx      = width2 / Math.round(width2 / 0.9);
+    const  sy      = distance / Math.round(distance / 0.9);
 
-export function seaGeometry(width2: number, distance: number) {
-  const geometry = new PlaneGeometry(width2, distance, Math.round(width2 / 0.9), Math.round(distance / 0.9));
-  const point = geometry.attributes.position;
-const  sx = width2 / Math.round(width2 / 0.9);
-const  sy = distance / Math.round(distance / 0.9);
-  for (let i = 0; i < point.count; i++) {
-    const x = point.getX(i);
-const  y = point.getY(i);
-const  edgeX = Math.abs(Math.abs(x) - width2 / 2) <= EDGE_X_THRESHOLD;
-const  edgeY = Math.abs(Math.abs(y) - distance / 2) <= EDGE_Y_THRESHOLD;
-    // (the dice are thrown for a point on an edge all the same, so the scenery after it comes out as it always has)
-    if (!edgeX) { 
-const count2 = jitter(-0.3, 0.3) * sx; 
-if (!edgeY) {
-point.setX(i, x + count2);
-} 
-}
-    if (!edgeY) { 
-const count3 = jitter(-0.3, 0.3) * sy; 
-if (!edgeX) {
-point.setY(i, y + count3);
-} 
-}
-  }
-  return geometry;
+    for (let i = 0; i < point.count; i++)
+    {
+        const x      = point.getX(i);
+        const  y     = point.getY(i);
+        const  edgeX = Math.abs(Math.abs(x) - width2 / 2) <= EDGE_X_THRESHOLD;
+        const  edgeY = Math.abs(Math.abs(y) - distance / 2) <= EDGE_Y_THRESHOLD;
+
+        // (the dice are thrown for a point on an edge all the same, so the scenery after it comes out as it always has)
+        if (!edgeX)
+        {
+            const count2 = jitter(-0.3, 0.3) * sx;
+
+            if (!edgeY)
+            {
+                point.setX(i, x + count2);
+            }
+        }
+
+        if (!edgeY)
+        {
+            const count3 = jitter(-0.3, 0.3) * sy;
+
+            if (!edgeX)
+            {
+                point.setY(i, y + count3);
+            }
+        }
+    }
+
+    return geometry;
 }
 
+export function seaMaterial(map: Texture)
+{
+    const material = new MeshPhongMaterial({ map, flatShading: true, shininess: 30, specular: 0x203038 });
 
-export function seaMaterial(map: Texture) {
-  const material = new MeshPhongMaterial({ map, flatShading: true, shininess: 30, specular: 0x203038 });
-  material.onBeforeCompile = scale2 => {
-    scale2.uniforms.uTime = time;
-    scale2.vertexShader = `uniform float uTime;\n${SWELL}\n` + scale2.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    material.onBeforeCompile = scale2 =>
+    {
+        scale2.uniforms.uTime = time;
+        scale2.vertexShader = `uniform float uTime;\n${SWELL}\n` + scale2.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       transformed.z += swell((modelMatrix * vec4(position, 1.0)).xz, uTime) * ${WAVE.toFixed(3)};`);
-    scale2.fragmentShader = scale2.fragmentShader.replace('#include <fog_fragment>', `
+        scale2.fragmentShader = scale2.fragmentShader.replace('#include <fog_fragment>', `
       // how far this facet tilts off level shades it, and the ones tilted toward the light glint
       vec3 tilt = normal - normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
       gl_FragColor.rgb *= 1.0 + dot(tilt, vec3(1.1, 1.4, 0.7)) * 1.5;
       gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), smoothstep(0.055, 0.08, dot(tilt, normalize(vec3(-0.5, 0.8, 0.4)))) * 0.6);
       #include <fog_fragment>`);
-  };
-  material.customProgramCacheKey = () => 'sea';
-  return material;
+    };
+
+    material.customProgramCacheKey = () => 'sea';
+
+    return material;
 }
 
+export function foamStrip(len: number, width: number, lap = 0)
+{
+    const material = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: lap ? 0.5 : 0.85, depthWrite: false });
 
-export function foamStrip(len: number, width: number, lap = 0) {
-  const material = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: lap ? 0.5 : 0.85, depthWrite: false });
-  material.onBeforeCompile = scale2 => {
-    scale2.uniforms.uTime = time;
-    scale2.vertexShader = 'uniform float uTime;\nvarying float vLap;\n' + scale2.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    material.onBeforeCompile = scale2 =>
+    {
+        scale2.uniforms.uTime = time;
+        scale2.vertexShader = 'uniform float uTime;\nvarying float vLap;\n' + scale2.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float edge = step(0.0, position.y);
       float wash = ${lap.toFixed(2)} * (0.5 + 0.5 * sin(uTime * 0.9 + position.x * 0.15));
       transformed.y += edge * (sin(position.x * 1.7 + uTime * 1.3) * 0.07 + sin(position.x * 0.55 - uTime * 0.6) * 0.06) + wash;
       vLap = 1.0 - ${lap ? '0.85 * (wash / ' + lap.toFixed(2) + ')' : '0.0'};`);
-    scale2.fragmentShader = 'varying float vLap;\n' + scale2.fragmentShader.replace('#include <opacity_fragment>',
-      '#include <opacity_fragment>\n      diffuseColor.a *= vLap;');
-  };
-  material.customProgramCacheKey = () => 'foam' + lap;
-  const strip = new Mesh(new PlaneGeometry(len, width, Math.round(len / 0.35), 1), material);
-  strip.rotation.x = -Math.PI / 2;
-  return strip;
+        scale2.fragmentShader = 'varying float vLap;\n' + scale2.fragmentShader.replace('#include <opacity_fragment>',
+            '#include <opacity_fragment>\n      diffuseColor.a *= vLap;');
+    };
+
+    material.customProgramCacheKey = () => 'foam' + lap;
+    const strip = new Mesh(new PlaneGeometry(len, width, Math.round(len / 0.35), 1), material);
+    strip.rotation.x = -Math.PI / 2;
+
+    return strip;
 }
 
-
-
-
-const RINGS = 64;
+const RINGS                                            = 64;
 const rings: { at: Object3D; r: number; ph: number }[] = [];
-const ringGeo = quietly(() => new RingGeometry(0.86, 1, 22, 1));
+const ringGeo                                          = quietly(() => new RingGeometry(0.86, 1, 22, 1));
 // (with dice of its own, so the scenery's are left as they were)
-const ringMesh = quietly(() => {
-  const mat = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, depthWrite: false, side: DoubleSide });
-  mat.onBeforeCompile = scale2 => {
-    scale2.fragmentShader = scale2.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.a *= vColor.r;');
-  };
-  mat.customProgramCacheKey = () => 'foam ring';
-  const instancedMesh = new InstancedMesh(ringGeo, mat, RINGS);
-  instancedMesh.setColorAt(0, new Color(1, 1, 1));
-  instancedMesh.count = 0;
-  instancedMesh.renderOrder = 1;
-  instancedMesh.frustumCulled = false; // its rings are all over the map
-  scene.add(instancedMesh);
-  return instancedMesh;
+const ringMesh = quietly(() =>
+{
+    const mat = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, depthWrite: false, side: DoubleSide });
+
+    mat.onBeforeCompile = scale2 =>
+    {
+        scale2.fragmentShader = scale2.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.a *= vColor.r;');
+    };
+
+    mat.customProgramCacheKey = () => 'foam ring';
+    const instancedMesh = new InstancedMesh(ringGeo, mat, RINGS);
+    instancedMesh.setColorAt(0, new Color(1, 1, 1));
+    instancedMesh.count = 0;
+    instancedMesh.renderOrder = 1;
+    instancedMesh.frustumCulled = false; // its rings are all over the map
+    scene.add(instancedMesh);
+
+    return instancedMesh;
 }, dice(0xF0A3));
 
-export function foamRing(radius: number) {
-  const at = new Object3D();
-  // the scenery's dice, as many as the ring's own mesh and material once took, so what's built after looks the same
-  for (let i = 0; i < FOAM_RING_STEP_COUNT; i++) {
-Math.random();
+export function foamRing(radius: number)
+{
+    const at = new Object3D();
+
+    // the scenery's dice, as many as the ring's own mesh and material once took, so what's built after looks the same
+    for (let i = 0; i < FOAM_RING_STEP_COUNT; i++)
+    {
+        Math.random();
+    }
+
+    rings.push({ at, r: radius, ph: jitter(0, 6) });
+
+    return at;
 }
-  rings.push({ at, r: radius, ph: jitter(0, 6) });
-  return at;
-}
-const flat = new Matrix4().makeRotationX(-Math.PI / 2);
-const  m4 = new Matrix4();
+
+const flat  = new Matrix4().makeRotationX(-Math.PI / 2);
+const  m4   = new Matrix4();
 const  size = new Vector3();
 const  fade = new Color();
-const showing = (object: Object3D) => { 
-for (let index: Object3D | null = object; index; index = index.parent) {
-if (!index.visible) {
-return false;
-}
-} 
-return object.parent !== null; 
+
+const showing = (object: Object3D) =>
+{
+    for (let index: Object3D | null = object; index; index = index.parent)
+    {
+        if (!index.visible)
+        {
+            return false;
+        }
+    }
+
+    return object.parent !== null;
 };
 
+const cloudTex = quietly(() => canvasTex(256, 256, (context, width2, height) =>
+{
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, width2, height);
 
+    for (let i = 0; i < CLOUD_TEX_STEP_COUNT; i++)
+    {
+        const x       = jitter(0, width2);
+        const  y      = jitter(0, height);
+        const  radius = jitter(34, 70);
 
-const cloudTex = quietly(() => canvasTex(256, 256, (context, width2, height) => {
-  context.fillStyle = '#fff'; 
-context.fillRect(0, 0, width2, height);
-  for (let i = 0; i < CLOUD_TEX_STEP_COUNT; i++) {
-    const x = jitter(0, width2);
-const  y = jitter(0, height);
-const  radius = jitter(34, 70);
-    for (const dx of [-width2, 0, width2]) {
-for (const dy of [-height, 0, height]) {
-      const canvasGradient = context.createRadialGradient(x + dx, y + dy, radius * 0.2, x + dx, y + dy, radius);
-      canvasGradient.addColorStop(0, 'rgba(0,0,0,.55)'); 
-canvasGradient.addColorStop(0.6, 'rgba(0,0,0,.35)'); 
-canvasGradient.addColorStop(1, 'rgba(0,0,0,0)');
-      context.fillStyle = canvasGradient; 
-context.beginPath(); 
-context.ellipse(x + dx, y + dy, radius * 1.4, radius, 0.4, 0, 7); 
-context.fill();
+        for (const dx of [-width2, 0, width2])
+        {
+            for (const dy of [-height, 0, height])
+            {
+                const canvasGradient = context.createRadialGradient(x + dx, y + dy, radius * 0.2, x + dx, y + dy, radius);
+                canvasGradient.addColorStop(0, 'rgba(0,0,0,.55)');
+                canvasGradient.addColorStop(0.6, 'rgba(0,0,0,.35)');
+                canvasGradient.addColorStop(1, 'rgba(0,0,0,0)');
+                context.fillStyle = canvasGradient;
+                context.beginPath();
+                context.ellipse(x + dx, y + dy, radius * 1.4, radius, 0.4, 0, 7);
+                context.fill();
+            }
+        }
     }
-}
-  }
 }));
 cloudTex.tex.wrapS = cloudTex.tex.wrapT = RepeatWrapping;
 
-const focus = { value: new Vector3() };
-const drift = { value: new Vector3() };
-const strength = { value: 0.3 };
+const focus          = { value: new Vector3() };
+const drift          = { value: new Vector3() };
+const strength       = { value: 0.3 };
 const sheets: Mesh[] = [];
 
-export function cloudShadows(y: number, size?: { w: number; d: number }) {
-  const material = new ShaderMaterial({
-    uniforms: { map: { value: cloudTex.tex }, focus, drift, strength },
-    vertexShader: `
+export function cloudShadows(y: number, size?: { w: number; d: number })
+{
+    const material = new ShaderMaterial({
+        uniforms:     { map: { value: cloudTex.tex }, focus, drift, strength },
+        vertexShader: `
       varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `
+        fragmentShader: `
       uniform sampler2D map; uniform vec3 focus; uniform vec3 drift; uniform float strength;
       varying vec3 vW;
       void main() {
@@ -180,43 +210,52 @@ export function cloudShadows(y: number, size?: { w: number; d: number }) {
         float near = 1.0 - smoothstep(16.0, 30.0, distance(vW.xz, focus.xz));
         gl_FragColor = vec4(vec3(1.0 - shade * strength * near), 1.0);
       }`,
-    transparent: true, depthWrite: false,
-    blending: CustomBlending, blendSrc: ZeroFactor, blendDst: SrcColorFactor,
-  });
-  const sheet = new Mesh(new PlaneGeometry(size?.w ?? 70, size?.d ?? 70), material);
-  sheet.rotation.x = -Math.PI / 2;
-  sheet.position.y = y;
-  sheet.renderOrder = 5;
-  sheet.frustumCulled = false;
-  if (!size) {
-sheets.push(sheet);
-} // the big one follows the camera; one `size` across stays over what it's laid on
-  return sheet;
+        transparent: true, depthWrite:  false,
+        blending:    CustomBlending, blendSrc:    ZeroFactor, blendDst:    SrcColorFactor,
+    });
+    const sheet = new Mesh(new PlaneGeometry(size?.w ?? 70, size?.d ?? 70), material);
+    sheet.rotation.x = -Math.PI / 2;
+    sheet.position.y = y;
+    sheet.renderOrder = 5;
+    sheet.frustumCulled = false;
+
+    if (!size)
+    {
+        sheets.push(sheet);
+    } // the big one follows the camera; one `size` across stays over what it's laid on
+
+    return sheet;
 }
 
+export function updSea(time2: number, at: Vector3)
+{
+    time.value = time2;
+    let count2 = 0;
 
-export function updSea(time2: number, at: Vector3) {
-  time.value = time2;
-  let count2 = 0;
-  for (const ring of rings) {
-    if (count2 === RINGS || !showing(ring.at)) {
-continue;
-}
-    const sine = Math.sin(time2 * 1.4 + ring.ph);
-const  scale2 = ring.r * (1.06 + 0.07 * sine);
-    ring.at.updateWorldMatrix(true, false);
-    ringMesh.setMatrixAt(count2, m4.copy(ring.at.matrixWorld).multiply(flat).scale(size.setScalar(scale2)));
-    ringMesh.setColorAt(count2++, fade.setScalar(0.45 + 0.25 * sine));
-  }
-  ringMesh.count = count2;
-  ringMesh.visible = count2 > 0;
-  ringMesh.instanceMatrix.needsUpdate = true;
-  ringMesh.instanceColor!.needsUpdate = true;
-  focus.value.copy(at);
-  drift.value.set(time2 * 0.006, time2 * 0.0035, 0);
-  for (const sheet2 of sheets) { 
-sheet2.position.x = at.x; 
-sheet2.position.z = at.z; 
-}
-}
+    for (const ring of rings)
+    {
+        if (count2 === RINGS || !showing(ring.at))
+        {
+            continue;
+        }
 
+        const sine    = Math.sin(time2 * 1.4 + ring.ph);
+        const  scale2 = ring.r * (1.06 + 0.07 * sine);
+        ring.at.updateWorldMatrix(true, false);
+        ringMesh.setMatrixAt(count2, m4.copy(ring.at.matrixWorld).multiply(flat).scale(size.setScalar(scale2)));
+        ringMesh.setColorAt(count2++, fade.setScalar(0.45 + 0.25 * sine));
+    }
+
+    ringMesh.count = count2;
+    ringMesh.visible = count2 > 0;
+    ringMesh.instanceMatrix.needsUpdate = true;
+    ringMesh.instanceColor!.needsUpdate = true;
+    focus.value.copy(at);
+    drift.value.set(time2 * 0.006, time2 * 0.0035, 0);
+
+    for (const sheet2 of sheets)
+    {
+        sheet2.position.x = at.x;
+        sheet2.position.z = at.z;
+    }
+}
