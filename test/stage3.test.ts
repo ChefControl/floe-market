@@ -5,6 +5,9 @@ import { BufferGeometry, ExtrudeGeometry, ShapeGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, RING_DONE } from './helpers';
 import { $, offered, ring, SUSHI } from './stage3Ring';
+const INCLUDE_CHILDREN = true;
+const WITH_MUSHROOMS = true;
+
 
 describe('buying into the ring', () => {
   it('the gold tile by the hatch takes the player down to the cellar, with a show', async () => {
@@ -108,7 +111,7 @@ describe('the ladder', () => {
   it("down in the cellar, the player's under the road: the drivers up top wait where they are, and don't stop for them", async () => {
     const { g, cellar } = await ring({ level: 0 });
     const { TAKEOUT } = g.counters, { HOUSE_PATH_Z } = await import('../src/layout'), { setLevel } = await import('../src/stage');
-    for (let i = 0; i < 12; i++) TAKEOUT.stock.put(g.items.newBox(30, false));
+    for (let i = 0; i < 12; i++) TAKEOUT.stock.put(g.items.newBox({ value: 30, premium: false }));
     g.runUntil(() => TAKEOUT.queue[0]?.got > 0, 40);
     // (right under the road on a takeout driver's way home, where they'd be held up and get out to boop them; but up
     // top holds still while the player's down: game.ts)
@@ -194,7 +197,7 @@ describe('the ladder', () => {
     // a season's turn doesn't bring the sky into the cellar, or change anyone's clothes down there
     g.saveMod.save();
     const wearing = g.player.g.worn();
-    setSeason((['winter', 'spring', 'summer', 'fall'].indexOf(current()) + 2) % 4);
+    setSeason({ index: (['winter', 'spring', 'summer', 'fall'].indexOf(current()) + 2) % 4 });
     g.run(7);
     expect(g.render.scene.background).toMatchObject({ r: cellar.CELLAR_SKY.bg.r });
     expect(g.player.g.worn()).toEqual(wearing);
@@ -227,8 +230,8 @@ describe('the ladder', () => {
   it("leaves the restaurant's staff up in the world, and brings no news of the seasons down", async () => {
     const { g, cellar } = await ring();
     // the farm's and the garden's people stand on the ground up there, wherever the player is
-    expect(g.layout.groundY({ x: -14, z: 0 })).toBe(g.layout.TERRACES[0].top);
-    expect(g.layout.groundY({ x: 0, z: 18 })).toBeGreaterThan(cellar.CY + 20);
+    expect(g.layout.groundY({ point: { x: -14, z: 0 } })).toBe(g.layout.TERRACES[0].top);
+    expect(g.layout.groundY({ point: { x: 0, z: 18 } })).toBeGreaterThan(cellar.CY + 20);
     const season = await import('../src/season');
     g.run(season.SEASON_LEN + 0.1, 0.25);
     expect(season.current()).toBe('spring');
@@ -304,7 +307,7 @@ describe('the rooms', () => {
       const was = g.player.g.position.clone();
       g.run(0.3);
       expect(g.player.g.position.distanceTo(was), `from ${at.x}, ${at.z}`).toBeLessThan(1e-6);
-      const boxes = cellar.cellarBoxes({ rice: 1, fish: 1, mush: 0 }), { x, z } = was;
+      const boxes = cellar.cellarBoxes({ machines: { rice: 1, fish: 1, mush: 0 } }), { x, z } = was;
       expect(boxes.some(([cx, cz, hx, hz]) => Math.abs(x - cx) < hx - 1e-6 && Math.abs(z - cz) < hz - 1e-6)).toBe(false);
       expect(cellar.roomAt({ x, z })).toBe('prep');
     }
@@ -321,7 +324,7 @@ describe('the rooms', () => {
       if (end === second) continue;
       let here = { x: end.x, z: end.z };
       for (const point2 of cellar.cellarWay(here, second)) {
-        for (const point3 of cellarRoute(boxes, here, point2, g.layout.ROOMS[cellar.roomAt(point2)])) {
+        for (const point3 of cellarRoute({ boxes, first: here, second: point2, walls: g.layout.ROOMS[cellar.roomAt(point2)] })) {
           for (let index2 = 0; index2 <= 40; index2++) {
             const x = here.x + (point3.x - here.x) * index2 / 40, z = here.z + (point3.z - here.z) * index2 / 40;
             expect(Math.hypot(x - cOUNTER_PAD.x, z - cOUNTER_PAD.z), `from ${end.x}, ${end.z} to ${second.x}, ${second.z}, at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThan(cOUNTER_PAD.r + 0.3);
@@ -395,7 +398,7 @@ describe('the rooms', () => {
       return grid;
     };
     /** The nearest of a plain mesh's triangles along a ray (`dir` of length 1) closer than `far`, as three.js finds it. */
-    const cast = (mesh: Mesh, from: P3, dir: P3, far: number) => {
+    const cast = ({ mesh, from, dir, far }: { mesh: Mesh; from: P3; dir: P3; far: number }) => {
       const { tri, cells, lo, hi, cull } = gridOf(mesh);
       // (only where the ray's inside the mesh's box)
       let t0 = 0, t1 = far;
@@ -439,22 +442,22 @@ describe('the rooms', () => {
     };
     const plain = (object2: SceneObject): object2 is Mesh => object2.type === 'Mesh' && !Array.isArray((object2 as Mesh).material);
     /** What's first in the way of a ray, of the meshes shown in `o`. */
-    const first = (from: P3, dir: P3, object2: SceneObject, far = Infinity) => {
+    const first = ({ from, dir, object: object2, far = Infinity }: { from: P3; dir: P3; object: SceneObject; far?: number }) => {
       const vector = new Vector3(dir.x, dir.y, dir.z).normalize(), meshes: SceneObject[] = [];
       const hits: { distance: number; point: V3 }[] = [];
       object2.traverse(object3 => {
         if (!(object3 as Mesh).isMesh || !shown(object3)) return;
         if (!plain(object3)) { meshes.push(object3); return; }
-        const hit = cast(object3, from, vector, far);
+        const hit = cast({ mesh: object3, from, dir: vector, far });
         if (hit) hits.push(hit);
       });
       const best = hits.sort((first2, second) => first2.distance - second.distance)[0] ?? null;
-      const other = meshes.length ? new Raycaster(new Vector3(from.x, from.y, from.z), vector, 0, far).intersectObjects(meshes, false)[0] : undefined;
+      const other = meshes.length ? new Raycaster(new Vector3(from.x, from.y, from.z), vector, 0, far).intersectObjects(meshes, !INCLUDE_CHILDREN)[0] : undefined;
       return other && (!best || other.distance < best.distance) ? other : best;
     };
     /** How high over the floor the first thing straight down at (x, z) is (null: nothing). */
     const down = (x: number, z: number, cellar2: SceneObject = cellar.cellar) => {
-      const hit = first({ x, y: CY + 20, z }, { x: 0, y: -1, z: 0 }, cellar2);
+      const hit = first({ from: { x, y: CY + 20, z }, dir: { x: 0, y: -1, z: 0 }, object: cellar2 });
       return hit ? hit.point.y - CY : null;
     };
     // the walls' tops: every low one's rail at one height, just over the earth's cut (between rooms and round the
@@ -514,7 +517,7 @@ describe('the rooms', () => {
     // the fans' tunnels run under the bank, and nothing of it is in their way from the arena to their far ends
     for (const time2 of plan.TUNNELS) {
       const from = { x: time2.mouth.x, y: CY + 1, z: time2.mouth.z }, to = { x: time2.deep.x - from.x, y: 0, z: time2.deep.z - from.z };
-      expect(first(from, to, ground.open)?.distance ?? Infinity).toBeGreaterThan(Math.hypot(to.x, to.z) + 0.5);
+      expect(first({ from, dir: to, object: ground.open })?.distance ?? Infinity).toBeGreaterThan(Math.hypot(to.x, to.z) + 0.5);
       // (the west one's far end is near enough Harry's office for its earth to be drawn with the Undertow's)
       expect(earthAt(time2.deep.x, time2.deep.z)).toBeCloseTo(GROUND.bank, 5);
     }
@@ -548,7 +551,7 @@ describe('the rooms', () => {
             if (!sees.containsPoint(spot)) continue;
             const to = spot.clone().sub(cam.position), far = to.length();
             for (const mesh3 of [ground.open, ground.nearDen, ground.rocks]) {
-              const hit = plain(mesh3) ? cast(mesh3, cam.position, to.normalize(), far - 0.05) : new Raycaster(cam.position, to.normalize(), 0, far - 0.05).intersectObject(mesh3, false)[0];
+              const hit = plain(mesh3) ? cast({ mesh: mesh3, from: cam.position, dir: to.normalize(), far: far - 0.05 }) : new Raycaster(cam.position, to.normalize(), 0, far - 0.05).intersectObject(mesh3, !INCLUDE_CHILDREN)[0];
               expect(hit ?? undefined, `from ${px}, ${pz} (${aspect.toFixed(2)}), to ${x}, ${z}: ${mesh3 === ground.rocks ? 'a crag' : 'the rise'}`).toBeUndefined();
             }
           }
@@ -616,7 +619,7 @@ describe('the rooms', () => {
     const { g, cellar, plan } = await ring({ ring: RING_DONE });
     const { cellarRoute } = await import('./bot');
     const six = { rice: 6, fish: 6, mush: 6 };
-    const boxes = cellar.cellarBoxes(six);
+    const boxes = cellar.cellarBoxes({ machines: six });
     const inside = (x: number, z: number) => boxes.some(([cx, cz, hx, hz]) => Math.abs(x - cx) < hx - 0.01 && Math.abs(z - cz) < hz - 0.01);
     const stops = [cellar.LADDER_FOOT, plan.BIN_PADS.rice, plan.machinePad('rice', 5), plan.BIN_PADS.fish, plan.machinePad('fish', 5),
       plan.machinePad('mush', 5), plan.POT_PAD, plan.COUNTER_PAD, plan.BAR_PAD, plan.GONG_PAD, plan.WATCH, plan.BENCH_PAD, plan.BIN_PADS.rice];
@@ -624,7 +627,7 @@ describe('the rooms', () => {
     for (let i = 1; i < stops.length; i++) {
       let here = { x: stops[i - 1].x, z: stops[i - 1].z };
       for (const point2 of cellar.cellarWay(here, stops[i])) {
-        for (const point3 of cellarRoute(boxes, here, point2, g.layout.ROOMS[cellar.roomAt(point2)])) {
+        for (const point3 of cellarRoute({ boxes, first: here, second: point2, walls: g.layout.ROOMS[cellar.roomAt(point2)] })) {
           for (let index2 = 0; index2 <= 40; index2++) {
             const x = here.x + (point3.x - here.x) * index2 / 40, z = here.z + (point3.z - here.z) * index2 / 40;
             expect(inside(x, z), `from stop ${i - 1} to ${i}, at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
@@ -747,7 +750,7 @@ describe('the kitchen, by hand', () => {
     expect(back.count('rice')).toBe(cap);
     // arms full (with bowls besides)
     const { newBowl } = await import('../src/items');
-    while (back.hasRoom()) back.put(newBowl(false));
+    while (back.hasRoom()) back.put(newBowl({ mush: false }));
     at(plan.machinePad('rice', 0));
     g.run(1);
     expect(back.count('rrice')).toBe(cap);
@@ -815,7 +818,7 @@ describe('the kitchen, by hand', () => {
     expect(potShows()).toEqual({ stew: 0, tag: 0, landed: fight.BATCH - 3 });
     // and a full counter stops the ladle: what's left waits in the pot
     while (F().counter.length < fight.COUNTER_CAP) F().counter.push(false);
-    F().pot.push(true, true);
+    F().pot.push(WITH_MUSHROOMS, WITH_MUSHROOMS);
     g.run(1);
     expect(F().pot).toHaveLength(2);
     F().counter.splice(0, 5);

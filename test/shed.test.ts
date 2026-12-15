@@ -25,7 +25,7 @@ describe('the fertilizer shed', () => {
     const game = await loadGame({ tiles: bought('sushi', 'paddy'), money: 1e9 });
     vi.useFakeTimers();
     const { SHED_AT, shed } = game.shed;
-    game.unlocks.applyUnlock('kiosk');
+    game.unlocks.applyUnlock({ id: 'kiosk' });
     expect(shed.visible).toBe(true);
     expect(elementById('toast').textContent).toBe('Takeout kiosk unlocked');
     vi.advanceTimersByTime(2000);

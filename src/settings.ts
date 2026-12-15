@@ -17,21 +17,21 @@ import { panel as kitPanel } from './uiKit';
 const elementById = (id: string) => document.getElementById(id)!;
 const gear = elementById('gear'), menu = elementById('settings'), notice = elementById('privacyDialog');
 
-export function openSettings(open: boolean) {
+export function openSettings({ open }: { open: boolean }) {
   menu.hidden = !open;
   gear.setAttribute('aria-expanded', String(open));
   if (open) showBuyToggle();
 }
-gear.addEventListener('click', () => openSettings(gear.getAttribute('aria-expanded') !== 'true'));
+gear.addEventListener('click', () => openSettings({ open: gear.getAttribute('aria-expanded') !== 'true' }));
 // A tap anywhere else closes it, and so does Escape; drawing on a report's picture (sketch.ts) isn't anywhere else.
 window.addEventListener('pointerdown', event => {
   const element = event.target as Element;
-  if (!menu.hidden && !menu.contains(element) && !gear.contains(element) && !element.closest?.('#draw, #privacyDialog')) openSettings(false);
+  if (!menu.hidden && !menu.contains(element) && !gear.contains(element) && !element.closest?.('#draw, #privacyDialog')) openSettings({ open: false });
 }, true);
 window.addEventListener('keydown', event => {
   // (Escape over the privacy notice closes just the notice)
   if (event.key !== 'Escape' || menu.hidden || event.defaultPrevented || !notice.hidden) return;
-  openSettings(false);
+  openSettings({ open: false });
   gear.focus();
 });
 
@@ -93,11 +93,11 @@ function soundRow(bus: Bus, id: string) {
   input.addEventListener('input', () => {
     const value2 = Number(input.value);
     if (value2 > 0) setLevel(bus, value2);
-    if (prefs.mute[bus] !== (value2 === 0)) setMute(bus, value2 === 0);
+    if (prefs.mute[bus] !== (value2 === 0)) setMute({ bus2: bus, on: value2 === 0 });
     show();
     if (bus === 'sfx' && value2 > 0 && every('sample', 0.15)) coin();
   });
-  mute.addEventListener('click', () => { setMute(bus, !prefs.mute[bus]); show(); });
+  mute.addEventListener('click', () => { setMute({ bus2: bus, on: !prefs.mute[bus] }); show(); });
   show();
 }
 soundRow('sfx', 'Sfx');
@@ -137,6 +137,6 @@ buyToggle.addEventListener('click', () => { setBuyButton(!buyButton.on); showBuy
 showBuyToggle();
 
 elementById('controls').addEventListener('click', () => {
-  openSettings(false);
-  showHint(true);
+  openSettings({ open: false });
+  showHint({ fromGear: true });
 });

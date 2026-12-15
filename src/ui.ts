@@ -26,7 +26,7 @@ export function hud(dt: number) {
   }
   if (shownMoney !== wallet.money) {
     shownMoney = wallet.money;
-    cashN.textContent = level.down ? amount(Math.floor(wallet.money / 1000)) : amount(wallet.money);
+    cashN.textContent = level.down ? amount({ value: Math.floor(wallet.money / 1000) }) : amount({ value: wallet.money });
   }
   const st = rating().toFixed(1);
   if (st !== shownStars) {
@@ -106,7 +106,7 @@ export function keepInSight(dt: number, away = 0) {
 
 const fadeEl = elementById('fade');
 /** Darkens the screen (going up or down the ladder), or lets it come back, `slow`ly for the stage-up. */
-export function fade(on: boolean, slow = false) {
+export function fade({ on, slow = false }: { on: boolean; slow?: boolean }) {
   fadeEl.classList.toggle('slow', slow);
   fadeEl.classList.toggle('on', on);
 }

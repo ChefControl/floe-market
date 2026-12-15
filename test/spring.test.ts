@@ -32,7 +32,7 @@ describe('the terrace spring', () => {
     expect(Math.abs(halfway(0) - halfway(4))).toBeGreaterThan(0.2);
 
     // the ground: level round the pool, never quite flat elsewhere, just under the ground at its feet, and in patches
-    const geometry = hillside(HILL, 0, 0, { x: SPRING.x, z: SPRING.z, r: 2.6 }), point = geometry.attributes.position, color2 = geometry.attributes.color;
+    const geometry = hillside({ hill: HILL, cx: 0, cz: 0, flat: { x: SPRING.x, z: SPRING.z, r: 2.6 } }), point = geometry.attributes.position, color2 = geometry.attributes.color;
     expect(color2.count).toBe(point.count);
     const shades = new Set<string>();
     let lowest = Infinity, bumps = 0;
@@ -49,7 +49,7 @@ describe('the terrace spring', () => {
     expect(shades.size).toBeGreaterThan(5);
 
     // Low's wall: one plain piece as high as the hill, running down with its banks at both ends
-    const slab = wallSlab(HILL.z0 - 0.4, HILL.z1 + 0.95, 0, 0.25, z => hillHeight(HILL, HILL.x1, z)), position2 = slab.attributes.position;
+    const slab = wallSlab({ z0: HILL.z0 - 0.4, z1: HILL.z1 + 0.95, zc: 0, thick: 0.25, callback: z => hillHeight(HILL, HILL.x1, z) }), position2 = slab.attributes.position;
     expect(slab.index).toBeNull();
     let top = 0, north = 0, south = 0;
     for (let i = 0; i < position2.count; i++) {
@@ -72,7 +72,7 @@ describe('the terrace spring', () => {
     expect(Math.max(...rs)).toBeLessThan(1.2);
     expect(Math.max(...rs) - Math.min(...rs)).toBeGreaterThan(0.15);
     // the water: deep in the middle, pale at its rim, which is the shore
-    const geometry = poolWater(RX, RZ, 0x102030, 0x405060, 0xF0E0D0, dice(1)), wp = geometry.attributes.position, wc = geometry.attributes.color, end = wp.count - 1;
+    const geometry = poolWater({ rx: RX, rz: RZ, deep: 0x102030, mid: 0x405060, rim: 0xF0E0D0, callback: dice(1) }), wp = geometry.attributes.position, wc = geometry.attributes.color, end = wp.count - 1;
     expect([wc.getX(0), wc.getY(0), wc.getZ(0)].map(value => Math.round(value * 255))).toEqual([0x10, 0x20, 0x30]);
     expect([wc.getX(end), wc.getY(end), wc.getZ(end)].map(value => Math.round(value * 255))).toEqual([0xF0, 0xE0, 0xD0]);
     const x = wp.getX(end) / RX, z = -wp.getY(end) / RZ;
@@ -80,8 +80,8 @@ describe('the terrace spring', () => {
 
     // the boulders: the same ones on the same dice, big and small, and none where the pipe leaves the pool (east)
     const first = rocks(), second = rocks(), gap = { a: 0, w: 0.16 };
-    poolRocks(first, RX, RZ, HILL.y, dice(0x5915), gap);
-    poolRocks(second, RX, RZ, HILL.y, dice(0x5915), gap);
+    poolRocks({ into: first, rx: RX, rz: RZ, y: HILL.y, callback: dice(0x5915), gap });
+    poolRocks({ into: second, rx: RX, rz: RZ, y: HILL.y, callback: dice(0x5915), gap });
     expect(second.rock.pieces.map(key)).toEqual(first.rock.pieces.map(key));
     // (a boulder has one cap of snow, over its middle)
     expect(first.snow.pieces.length).toBeGreaterThan(20);
@@ -97,8 +97,8 @@ describe('the terrace spring', () => {
     // without moving the rest
     const heightAt = (zz: number) => hillHeight(HILL, HILL.x1, zz), behind = (zz: number) => zz > -3.15 && zz < 4.75 ? 1.0 : 0;
     const all = new Build(), cut = new Build(), grass = new Build();
-    dryWall(all, grass, HILL.z0 - 0.4, HILL.z1 + 0.95, heightAt, dice(0x5916));
-    dryWall(cut, new Build(), HILL.z0 - 0.4, HILL.z1 + 0.95, heightAt, dice(0x5916), behind);
+    dryWall({ build: all, green: grass, z0: HILL.z0 - 0.4, z1: HILL.z1 + 0.95, callback: heightAt, callback2: dice(0x5916) });
+    dryWall({ build: cut, green: new Build(), z0: HILL.z0 - 0.4, z1: HILL.z1 + 0.95, callback: heightAt, callback2: dice(0x5916), hidden: behind });
     expect(all.pieces.length).toBeGreaterThan(200);
     expect(grass.empty).toBe(false);
     for (const point of all.pieces) { const vector2 = where(point); expect(vector2.y).toBeLessThanOrEqual(heightAt(vector2.z) + 0.12); }
@@ -114,7 +114,7 @@ describe('the terrace spring', () => {
 
     // the lantern: stone, with a box of paper panes for its light and a cap of snow for winter
     const stone = new Build(), panes = new Build(), snow = new Build();
-    stoneLantern(stone, panes, at(0, 0, 0), snow);
+    stoneLantern({ build: stone, glow: panes, matrix: at({ x: 0, y: 0, z: 0 }), snow });
     expect(stone.pieces.length).toBeGreaterThan(6);
     expect(panes.pieces.length).toBe(1);
     expect(snow.pieces.length).toBe(1);

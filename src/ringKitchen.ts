@@ -20,8 +20,8 @@ import { fanAt, heading, turnedAt } from './swarm';
 import { V, type XZ } from './util';
 
 const add = <Item extends Object3D>(object: Object3D, object2: Item) => { object.add(object2); return object2; };
-const box = (object: Object3D, color2: number | MeshLambertMaterial, x: number, y: number, z: number, sx: number, sy: number, sz: number, cast = true) => {
-  const mesh2 = add(object, mesh(G.box, color2, x, y, z, cast)); mesh2.scale.set(sx, sy, sz); return mesh2;
+const box = ({ object, color: color2, x, y, z, sx, sy, sz, cast = true }: { object: Object3D; color: number | MeshLambertMaterial; x: number; y: number; z: number; sx: number; sy: number; sz: number; cast?: boolean }) => {
+  const mesh2 = add(object, mesh({ geo: G.box, material: color2, x, y, z, cast })); mesh2.scale.set(sx, sy, sz); return mesh2;
 };
 const WOOD = 0x8A5A3B, WOOD_DARK = 0x5B3424, BAMBOO = 0xC9A86A, IRON = 0x2E2E33;
 const glow = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1 });
@@ -31,14 +31,14 @@ const glow = (color: number, emissive: number) => new MeshLambertMaterial({ colo
 interface Slot { k: Ing; i: number; g: Group; looks: [Group, Group]; items: Object3D[]; spots: [Vector3[], Vector3[]]; steam: Mesh[] }
 /** Where in a machine its items sit, and how many (as many as it holds): the first look's, then the upgraded one's. */
 function spotsFor(ing: Ing): [Vector3[], Vector3[]] {
-  const ring = (count: number, radius: number, y: number, a0 = 0) => Array.from({ length: count }, (_, j) => V(Math.sin(a0 + j / count * Math.PI * 2) * radius, y, Math.cos(a0 + j / count * Math.PI * 2) * radius));
+  const ring = ({ count, radius, y, a0 = 0 }: { count: number; radius: number; y: number; a0?: number }) => Array.from({ length: count }, (_, j) => V(Math.sin(a0 + j / count * Math.PI * 2) * radius, y, Math.cos(a0 + j / count * Math.PI * 2) * radius));
   if (ing === 'rice') {
     // two rows of three mounds in the rack's top zaru; ten rice balls on the top steamer, seven round, three in the middle
-    return [[0, 1, 2, 3, 4, 5].map(j => V(-0.24 + (j % 3) * 0.24, 1.36, -0.09 + Math.floor(j / 3) * 0.18)), [...ring(7, 0.24, 1.17), ...ring(3, 0.09, 1.17, 0.5)]];
+    return [[0, 1, 2, 3, 4, 5].map(j => V(-0.24 + (j % 3) * 0.24, 1.36, -0.09 + Math.floor(j / 3) * 0.18)), [...ring({ count: 7, radius: 0.24, y: 1.17 }), ...ring({ count: 3, radius: 0.09, y: 1.17, a0: 0.5 })]];
   }
   if (ing === 'fish') {
     // six slices laid in the salt, round the barrel's dome; ten hanging in the smokehouse's front, two staggered rows
-    return [ring(6, 0.22, 1.11, 0.3), Array.from({ length: 10 }, (_, j) => j < 5 ? V(-0.38 + j * 0.19, 1.0, 0.52) : V(-0.29 + (j - 5) * 0.19, 0.74, 0.54))];
+    return [ring({ count: 6, radius: 0.22, y: 1.11, a0: 0.3 }), Array.from({ length: 10 }, (_, j) => j < 5 ? V(-0.38 + j * 0.19, 1.0, 0.52) : V(-0.29 + (j - 5) * 0.19, 0.74, 0.54))];
   }
   return [[0, 1, 2, 3, 4, 5].map(j => V(-0.8 + j * 0.32, 0.36, j % 2 ? -0.18 : 0.18)),
     [...[0, 1, 2, 3, 4].map(j => V(-0.8 + j * 0.4, 0.42, 0.05)), ...[0, 1, 2, 3].map(j => V(-0.6 + j * 0.4, 1.02, 0))]];
@@ -46,7 +46,7 @@ function spotsFor(ing: Ing): [Vector3[], Vector3[]] {
 /** One look of a machine, baked into a single mesh (shared by every slot of the line). */
 const shape = (draw: (build: Build) => void) => { const build = new Build(); draw(build); return build; };
 const looksOnce = new Map<string, Build>();
-const look = (key: string, draw: (build: Build) => void) => { let build = looksOnce.get(key); if (!build) looksOnce.set(key, build = shape(draw)); return build.mesh(true); };
+const look = (key: string, draw: (build: Build) => void) => { let build = looksOnce.get(key); if (!build) looksOnce.set(key, build = shape(draw)); return build.mesh({ cast: true }); };
 const BAMBOO_DARK = 0xA88850, HOOP = 0x3A3A40, SALT = 0xF4F4EE, WATER = 0x5E9EC0;
 /** A drying rack (where the washed rice drains and dries): an open timber shelf, three tiers of zaru (the shallow bamboo
  *  baskets a kitchen drains and dries food in) heaped with washed rice, a fourth open to the air on top, and a drip
@@ -54,46 +54,46 @@ const BAMBOO_DARK = 0xA88850, HOOP = 0x3A3A40, SALT = 0xF4F4EE, WATER = 0x5E9EC0
 function riceLooks(group: Group): [Group, Group] {
   const first = add(group, new Group()), second = add(group, new Group());
   /** A zaru, oval to fit the shelf, its woven floor (two tones, ringed), its rim bound in darker cane. */
-  const zaru = (build: Build, y: number, width2: number, distance: number) => {
-    build.add(tube(width2, width2 * 0.9, 0.05, 18), BAMBOO, 0, y + 0.025, 0, null, [1, 1, distance / width2]);
-    for (const factor of [0.75, 0.45]) build.add(K.ring, BAMBOO_DARK, 0, y + 0.052, 0, [Math.PI / 2, 0, 0], [width2 * factor, distance * factor, 0.05]);
-    build.add(K.ring, BAMBOO_DARK, 0, y + 0.05, 0, [Math.PI / 2, 0, 0], [width2, distance, 0.35]);
+  const zaru = ({ build, y, width: width2, distance }: { build: Build; y: number; width: number; distance: number }) => {
+    build.add({ geo: tube({ top: width2, bottom: width2 * 0.9, height: 0.05, sides: 18 }), color: BAMBOO, x: 0, y: y + 0.025, z: 0, rot: null, scale: [1, 1, distance / width2] });
+    for (const factor of [0.75, 0.45]) build.add({ geo: K.ring, color: BAMBOO_DARK, x: 0, y: y + 0.052, z: 0, rot: [Math.PI / 2, 0, 0], scale: [width2 * factor, distance * factor, 0.05] });
+    build.add({ geo: K.ring, color: BAMBOO_DARK, x: 0, y: y + 0.05, z: 0, rot: [Math.PI / 2, 0, 0], scale: [width2, distance, 0.35] });
   };
   // (built off the game's luck, kit.ts' quietly, as new scenery is)
   add(first, look('rack', build => quietly(() => {
     // the frame: four square posts, rails front and back and across the ends at each tier, the top rails a little
     // proud, and slats across each tier for the basket to sit on
-    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) build.add(rbox(0.06, 1.3, 0.06, 0.012), WOOD_DARK, x * 0.41, 0.65, z * 0.25);
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) build.add({ geo: rbox({ width: 0.06, height: 1.3, depth: 0.06, radius: 0.012 }), color: WOOD_DARK, x: x * 0.41, y: 0.65, z: z * 0.25 });
     for (const y of [0.32, 0.68, 1.04, 1.28]) {
-      for (const z of [-0.25, 0.25]) build.add(rbox(0.88, 0.045, 0.04, 0.01), WOOD_DARK, 0, y, z);
-      for (const x of [-0.41, 0.41]) build.add(rbox(0.04, 0.045, 0.54, 0.01), WOOD_DARK, x, y, 0);
-      for (let j = 0; j < 4; j++) build.add(rbox(0.03, 0.02, 0.5, 0.006), BAMBOO_DARK, -0.27 + j * 0.18, y + 0.03, 0);
+      for (const z of [-0.25, 0.25]) build.add({ geo: rbox({ width: 0.88, height: 0.045, depth: 0.04, radius: 0.01 }), color: WOOD_DARK, x: 0, y, z });
+      for (const x of [-0.41, 0.41]) build.add({ geo: rbox({ width: 0.04, height: 0.045, depth: 0.54, radius: 0.01 }), color: WOOD_DARK, x, y, z: 0 });
+      for (let j = 0; j < 4; j++) build.add({ geo: rbox({ width: 0.03, height: 0.02, depth: 0.5, radius: 0.006 }), color: BAMBOO_DARK, x: -0.27 + j * 0.18, y: y + 0.03, z: 0 });
     }
     // three tiers of zaru, each heaped with washed rice
     for (const y of [0.34, 0.7, 1.06]) {
-      zaru(build, y, 0.37, 0.235);
-      build.add(K.dome, 0xF2EEE2, 0, y + 0.05, 0, null, [0.3, 0.06, 0.19]);
+      zaru({ build, y, width: 0.37, distance: 0.235 });
+      build.add({ geo: K.dome, color: 0xF2EEE2, x: 0, y: y + 0.05, z: 0, rot: null, scale: [0.3, 0.06, 0.19] });
     }
     // on top, one more, open to the air: the rice in it is what's drying now (the machine's own mounds)
-    zaru(build, 1.3, 0.42, 0.27);
+    zaru({ build, y: 1.3, width: 0.42, distance: 0.27 });
     // the drip trough at its foot, with the water that's run off
-    build.add(rbox(0.8, 0.1, 0.46, 0.02), WOOD, 0, 0.05, 0);
-    build.add(rbox(0.72, 0.01, 0.38, 0.003), WATER, 0, 0.1, 0);
+    build.add({ geo: rbox({ width: 0.8, height: 0.1, depth: 0.46, radius: 0.02 }), color: WOOD, x: 0, y: 0.05, z: 0 });
+    build.add({ geo: rbox({ width: 0.72, height: 0.01, depth: 0.38, radius: 0.003 }), color: WATER, x: 0, y: 0.1, z: 0 });
     // a cloth hung over the top rail at the end, for wiping down
-    build.add(rbox(0.02, 0.32, 0.22, 0.005), 0xE8E2D4, 0.435, 1.13, 0.02);
+    build.add({ geo: rbox({ width: 0.02, height: 0.32, depth: 0.22, radius: 0.005 }), color: 0xE8E2D4, x: 0.435, y: 1.13, z: 0.02 });
   })));
   add(second, look('steam', build => {
-    build.add(rbox(0.8, 0.5, 0.6, 0.05), IRON, 0, 0.25, 0);
-    for (const x of [-0.3, 0.3]) for (const z of [-0.22, 0.22]) build.add(K.post, IRON, x, 0.02, z, null, [0.05, 0.04, 0.05]);
+    build.add({ geo: rbox({ width: 0.8, height: 0.5, depth: 0.6, radius: 0.05 }), color: IRON, x: 0, y: 0.25, z: 0 });
+    for (const x of [-0.3, 0.3]) for (const z of [-0.22, 0.22]) build.add({ geo: K.post, color: IRON, x, y: 0.02, z, rot: null, scale: [0.05, 0.04, 0.05] });
     for (let y = 0; y < 3; y++) {
-      build.add(tube(0.36, 0.36, 0.17, 14), y % 2 ? 0xB8955A : BAMBOO, 0, 0.6 + y * 0.18, 0);
-      build.add(K.ring, BAMBOO_DARK, 0, 0.6 + y * 0.18 + 0.07, 0, [Math.PI / 2, 0, 0], [0.365, 0.365, 0.2]);
+      build.add({ geo: tube({ top: 0.36, bottom: 0.36, height: 0.17, sides: 14 }), color: y % 2 ? 0xB8955A : BAMBOO, x: 0, y: 0.6 + y * 0.18, z: 0 });
+      build.add({ geo: K.ring, color: BAMBOO_DARK, x: 0, y: 0.6 + y * 0.18 + 0.07, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.365, 0.365, 0.2] });
     }
-    build.add(tube(0.35, 0.35, 0.01, 14), 0xD9BE84, 0, 1.11, 0);
+    build.add({ geo: tube({ top: 0.35, bottom: 0.35, height: 0.01, sides: 14 }), color: 0xD9BE84, x: 0, y: 1.11, z: 0 });
     // the lid, set down on its edge against the brazier
-    build.add(tube(0.37, 0.37, 0.05, 14), BAMBOO_DARK, 0.48, 0.42, 0.05, [0, 0, 1.35]);
+    build.add({ geo: tube({ top: 0.37, bottom: 0.37, height: 0.05, sides: 14 }), color: BAMBOO_DARK, x: 0.48, y: 0.42, z: 0.05, rot: [0, 0, 1.35] });
   }));
-  box(second, glow(0xFF7A2A, 0xFF5A10), 0, 0.22, 0.31, 0.4, 0.12, 0.02, false);
+  box({ object: second, color: glow(0xFF7A2A, 0xFF5A10), x: 0, y: 0.22, z: 0.31, sx: 0.4, sy: 0.12, sz: 0.02, cast: false });
   return [first, second];
 }
 /** A salt barrel: banded staves, a heap of salt to the brim with the fish tails-up in it, the lid leaning against it
@@ -101,44 +101,44 @@ function riceLooks(group: Group): [Group, Group] {
 function fishLooks(group: Group): [Group, Group] {
   const first = add(group, new Group()), second = add(group, new Group());
   add(first, look('barrel', build => {
-    build.add(tube(0.42, 0.38, 0.96, 16), WOOD, 0, 0.48, 0);
+    build.add({ geo: tube({ top: 0.42, bottom: 0.38, height: 0.96, sides: 16 }), color: WOOD, x: 0, y: 0.48, z: 0 });
     // the staves' joints, round it
     for (let j = 0; j < 12; j++) {
       const angle = j / 12 * Math.PI * 2;
-      build.add(rbox(0.012, 0.94, 0.02, 0.004), WOOD_DARK, Math.sin(angle) * 0.405, 0.48, Math.cos(angle) * 0.405, [0, angle, 0]);
+      build.add({ geo: rbox({ width: 0.012, height: 0.94, depth: 0.02, radius: 0.004 }), color: WOOD_DARK, x: Math.sin(angle) * 0.405, y: 0.48, z: Math.cos(angle) * 0.405, rot: [0, angle, 0] });
     }
-    for (const y of [0.14, 0.48, 0.82]) build.add(K.ring, HOOP, 0, y, 0, [Math.PI / 2, 0, 0], [0.42 - (0.82 - y) * 0.04, 0.42 - (0.82 - y) * 0.04, 0.3]);
+    for (const y of [0.14, 0.48, 0.82]) build.add({ geo: K.ring, color: HOOP, x: 0, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.42 - (0.82 - y) * 0.04, 0.42 - (0.82 - y) * 0.04, 0.3] });
     // salt heaped over the brim
-    build.add(tube(0.39, 0.39, 0.03, 16), SALT, 0, 0.96, 0);
-    build.add(K.dome, SALT, 0, 0.96, 0, null, [0.37, 0.16, 0.37]);
+    build.add({ geo: tube({ top: 0.39, bottom: 0.39, height: 0.03, sides: 16 }), color: SALT, x: 0, y: 0.96, z: 0 });
+    build.add({ geo: K.dome, color: SALT, x: 0, y: 0.96, z: 0, rot: null, scale: [0.37, 0.16, 0.37] });
     // the lid, leaning against its side (towards the wall), and a wooden scoop stuck in the salt
-    build.add(tube(0.4, 0.4, 0.04, 16), WOOD_DARK, 0.02, 0.42, -0.52, [1.35, 0, 0]);
-    build.add(rbox(0.05, 0.3, 0.02, 0.008), WOOD_DARK, 0.06, 1.18, -0.06, [0.35, 0, 0.2]);
-    build.add(K.dome, WOOD, 0.02, 1.03, -0.1, [Math.PI, 0, 0], [0.07, 0.05, 0.07]);
+    build.add({ geo: tube({ top: 0.4, bottom: 0.4, height: 0.04, sides: 16 }), color: WOOD_DARK, x: 0.02, y: 0.42, z: -0.52, rot: [1.35, 0, 0] });
+    build.add({ geo: rbox({ width: 0.05, height: 0.3, depth: 0.02, radius: 0.008 }), color: WOOD_DARK, x: 0.06, y: 1.18, z: -0.06, rot: [0.35, 0, 0.2] });
+    build.add({ geo: K.dome, color: WOOD, x: 0.02, y: 1.03, z: -0.1, rot: [Math.PI, 0, 0], scale: [0.07, 0.05, 0.07] });
   }));
   add(second, look('smoke', build => {
-    build.add(rbox(0.86, 1.2, 0.7, 0.03), 0x6B4130, 0, 0.6, -0.05);
-    for (let j = 0; j < 5; j++) build.add(rbox(0.87, 0.012, 0.71, 0.004), 0x4E2F22, 0, 0.18 + j * 0.24, -0.05);
-    build.add(rbox(1.0, 0.08, 0.95, 0.02), WOOD_DARK, 0, 1.25, 0.05);
-    build.add(rbox(0.5, 0.7, 0.02, 0.005), 0x3A2A20, 0, 0.6, 0.31);
-    build.add(rbox(0.18, 0.6, 0.18, 0.02), 0x4E4A46, 0.3, 1.55, -0.2);
-    build.add(rbox(0.95, 0.04, 0.04, 0.01), WOOD_DARK, 0, 1.08, 0.5);
+    build.add({ geo: rbox({ width: 0.86, height: 1.2, depth: 0.7, radius: 0.03 }), color: 0x6B4130, x: 0, y: 0.6, z: -0.05 });
+    for (let j = 0; j < 5; j++) build.add({ geo: rbox({ width: 0.87, height: 0.012, depth: 0.71, radius: 0.004 }), color: 0x4E2F22, x: 0, y: 0.18 + j * 0.24, z: -0.05 });
+    build.add({ geo: rbox({ width: 1.0, height: 0.08, depth: 0.95, radius: 0.02 }), color: WOOD_DARK, x: 0, y: 1.25, z: 0.05 });
+    build.add({ geo: rbox({ width: 0.5, height: 0.7, depth: 0.02, radius: 0.005 }), color: 0x3A2A20, x: 0, y: 0.6, z: 0.31 });
+    build.add({ geo: rbox({ width: 0.18, height: 0.6, depth: 0.18, radius: 0.02 }), color: 0x4E4A46, x: 0.3, y: 1.55, z: -0.2 });
+    build.add({ geo: rbox({ width: 0.95, height: 0.04, depth: 0.04, radius: 0.01 }), color: WOOD_DARK, x: 0, y: 1.08, z: 0.5 });
   }));
   return [first, second];
 }
 /** A mushroom bed: a raised box of dark soil with logs in it. Glowing shelves: two shelves of soil under a soft glow. */
 function mushLooks(group: Group): [Group, Group] {
   const first = add(group, new Group()), second = add(group, new Group());
-  box(first, WOOD_DARK, 0, 0.15, 0, 2.2, 0.3, 1.0);
-  box(first, 0x2A1E16, 0, 0.31, 0, 2.05, 0.02, 0.86, false);
-  for (const x of [-0.6, 0.2]) { const left = add(first, mesh(G.log, 0x6B4A2E, x, 0.38, 0, true)); left.scale.set(0.8, 0.9, 0.8); left.rotation.z = Math.PI / 2; }
+  box({ object: first, color: WOOD_DARK, x: 0, y: 0.15, z: 0, sx: 2.2, sy: 0.3, sz: 1.0 });
+  box({ object: first, color: 0x2A1E16, x: 0, y: 0.31, z: 0, sx: 2.05, sy: 0.02, sz: 0.86, cast: false });
+  for (const x of [-0.6, 0.2]) { const left = add(first, mesh({ geo: G.log, material: 0x6B4A2E, x, y: 0.38, z: 0, cast: true })); left.scale.set(0.8, 0.9, 0.8); left.rotation.z = Math.PI / 2; }
   const GLOW = glow(0x8FE0C0, 0x2E9C7A);
   for (const y of [0.35, 0.95]) {
-    box(second, WOOD_DARK, 0, y - 0.03, 0, 2.2, 0.06, 0.8);
-    box(second, 0x2A1E16, 0, y + 0.01, 0, 2.1, 0.02, 0.7, false);
+    box({ object: second, color: WOOD_DARK, x: 0, y: y - 0.03, z: 0, sx: 2.2, sy: 0.06, sz: 0.8 });
+    box({ object: second, color: 0x2A1E16, x: 0, y: y + 0.01, z: 0, sx: 2.1, sy: 0.02, sz: 0.7, cast: false });
   }
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(second, WOOD_DARK, x * 1.05, 0.65, z * 0.35, 0.06, 1.3, 0.06);
-  box(second, GLOW, 0, 1.32, 0, 2.0, 0.04, 0.1, false);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box({ object: second, color: WOOD_DARK, x: x * 1.05, y: 0.65, z: z * 0.35, sx: 0.06, sy: 1.3, sz: 0.06 });
+  box({ object: second, color: GLOW, x: 0, y: 1.32, z: 0, sx: 2.0, sy: 0.04, sz: 0.1, cast: false });
   return [first, second];
 }
 const LOOKS = { rice: riceLooks, fish: fishLooks, mush: mushLooks };
@@ -153,7 +153,7 @@ function fishSlice() {
 }
 /** An item in a machine: a mound of rice, a slice of fish, a mushroom cap; each with its own material, to colour as it goes. */
 function itemMesh(ing: Ing): Object3D {
-  const group = ing === 'rice' ? mesh(K.dome, new MeshLambertMaterial({ color: RAW.rice })) : ing === 'fish' ? fishSlice() : mesh(G.cone, new MeshLambertMaterial({ color: RAW.mush }));
+  const group = ing === 'rice' ? mesh({ geo: K.dome, material: new MeshLambertMaterial({ color: RAW.rice }) }) : ing === 'fish' ? fishSlice() : mesh({ geo: G.cone, material: new MeshLambertMaterial({ color: RAW.mush }) });
   return group;
 }
 /** Steam and smoke: soft white puffs. */
@@ -167,7 +167,7 @@ for (const factor of ['rice', 'fish', 'mush'] as const) {
     if (factor === 'fish') group.rotation.y = Math.PI;
     const looks = LOOKS[factor](group), spots = spotsFor(factor);
     const items = Array.from({ length: 10 }, () => add(group, itemMesh(factor)));
-    const steam = factor === 'mush' ? [] : Array.from({ length: 3 }, (_, j) => { const mesh2 = add(group, mesh(G.sphere, smoke, 0, 1.3, 0)); mesh2.userData.t = j / 3; return mesh2; });
+    const steam = factor === 'mush' ? [] : Array.from({ length: 3 }, (_, j) => { const mesh2 = add(group, mesh({ geo: G.sphere, material: smoke, x: 0, y: 1.3, z: 0 })); mesh2.userData.t = j / 3; return mesh2; });
     group.visible = false;
     slots.push({ k: factor, i, g: group, looks, items, spots, steam });
   }
@@ -179,7 +179,7 @@ for (const factor of ['rice', 'fish', 'mush'] as const) {
 // smaller than the ground that counts as standing there, so the markers along a line don't run into each other.
 const MARK = 0.9;
 function marker(at: XZ, icon: string, parent: Object3D = cellar) {
-  const decal2 = decal(MARK, (context, width2, height2) => drawPad(context, width2, height2, icon));
+  const decal2 = decal(MARK, (context, width2, height2) => drawPad({ context, width: width2, height: height2, icon }));
   decal2.mesh.position.set(at.x, CY + 0.012, at.z);
   parent.add(decal2.mesh);
   return decal2.mesh;
@@ -279,7 +279,7 @@ const ledge = Object.fromEntries((['rice', 'fish', 'mush'] as const).map(factor3
  *  says. */
 function bowlRows(cap: number, at: (j: number) => Vector3, scale = 1) {
   return [false, true].map(mush => Array.from({ length: cap }, (_, j) => {
-    const second = add(cellar, newBowl(mush)); second.position.copy(at(j)); second.scale.setScalar(scale); second.visible = false; return second;
+    const second = add(cellar, newBowl({ mush })); second.position.copy(at(j)); second.scale.setScalar(scale); second.visible = false; return second;
   }));
 }
 const counterBowls = bowlRows(COUNTER_CAP, j => V(COUNTER.x - 0.25 + (j % 3) * 0.3, CY + 0.85 + Math.floor(j / 12) * 0.11, COUNTER.z - 0.55 + (Math.floor(j / 3) % 4) * 0.33));
@@ -288,7 +288,7 @@ const counterBowls = bowlRows(COUNTER_CAP, j => V(COUNTER.x - 0.25 + (j % 3) * 0
 const ON_TOP = 0.045;
 const barBowls = bowlRows(STALL_CAP, j => V(BAR_PLACES[j].x, CY + BAR.top + ON_TOP, BAR_PLACES[j].z), 0.78);
 /** Steam off the bowls out on the square: a wisp over each of a few of them, spread along the line. */
-const barSteam = Array.from({ length: 3 }, (_, j) => { const mesh2 = add(cellar, mesh(G.sphere, smoke, BAR.x, CY + BAR.top, BAR.z)); mesh2.userData.t = j / 3; return mesh2; });
+const barSteam = Array.from({ length: 3 }, (_, j) => { const mesh2 = add(cellar, mesh({ geo: G.sphere, material: smoke, x: BAR.x, y: CY + BAR.top, z: BAR.z })); mesh2.userData.t = j / 3; return mesh2; });
 function drawBarSteam(dt: number) {
   const count = currentFight().stall.length;
   barSteam.forEach((mesh2, j) => {
@@ -312,12 +312,12 @@ function serveBowls() {
   for (let time = 0; time < fresh; time++) {
     const j = count - fresh + time, fight = currentFight().counter[j], slot = counterBowls[fight ? 1 : 0][j];
     if (!slot) continue;
-    const second = add(cellar, newBowl(fight));
+    const second = add(cellar, newBowl({ mush: fight }));
     second.position.set(POT.x + (j % 3 - 1) * 0.2, CY + POT_TOP + 0.1, POT.z);
     second.name = 'potFlight';
     inAir++;
     // (into the bowl line's hopper, once it's in: bowlLine.ts)
-    fly(second, currentFight().slide ? hopperAt : () => slot.position, 0.5, 1.1, () => { cellar.remove(second); inAir = Math.max(0, inAir - 1); });
+    fly({ object: second, toFn: currentFight().slide ? hopperAt : () => slot.position, dur: 0.5, arc: 1.1, done: () => { cellar.remove(second); inAir = Math.max(0, inAir - 1); } });
   }
   seen = poured.n;
   inAir = Math.min(inAir, count);
@@ -376,7 +376,7 @@ function drawBar() {
       let best = -1, bd = Infinity;
       onBar.forEach((second2, j) => { if (second2?.sold) { const distance = Math.hypot(BAR_PLACES[j].x - point.x, BAR_PLACES[j].z - point.z); if (distance < bd) { bd = distance; best = j; } } });
       if (best < 0) break;
-      hop(onBar[best]!.mush, best, point.key, step * 0.07);
+      hop({ mush: onBar[best]!.mush, offset: best, key: point.key, wait: step * 0.07 });
       onBar[best] = null;
     }
   }
@@ -386,12 +386,12 @@ function drawBar() {
   onBar.forEach((second2, j) => { if (second2) barBowls[second2.mush ? 1 : 0][j].visible = true; });
 }
 /** A bowl hopping from its place on the counter into fan `key`'s hands, `wait` seconds from now. */
-function hop(mush: boolean, j: number, key: number, wait: number) {
-  const second = add(cellar, newBowl(mush)), to = V(0, 0, 0);
+function hop({ mush, offset: j, key, wait }: { mush: boolean; offset: number; key: number; wait: number }) {
+  const second = add(cellar, newBowl({ mush })), to = V(0, 0, 0);
   second.position.copy(barBowls[0][j].position); second.scale.setScalar(0.78);
   const hands = () => { const point = fanAt(key); if (point) to.set(point.x, CY + 0.85, point.z); return to; };
   hands();
-  fly(second, hands, 0.32 + wait, 0.45, () => cellar.remove(second));
+  fly({ object: second, toFn: hands, dur: 0.32 + wait, arc: 0.45, done: () => cellar.remove(second) });
 }
 function showBowls(rows: Mesh[][], line: boolean[]) {
   rows.forEach(mesh2 => mesh2.forEach(second => { second.visible = false; }));
@@ -400,7 +400,7 @@ function showBowls(rows: Mesh[][], line: boolean[]) {
 
 // ---------- the pot ----------
 const SOUP: Record<Ing, [number, number, number]> = { rice: [239, 230, 207], fish: [233, 138, 107], mush: [140, 101, 66] };
-const steam = Array.from({ length: 6 }, (_, j) => { const mesh2 = add(cellar, mesh(G.sphere, smoke, POT.x, CY + POT_TOP, POT.z)); mesh2.userData.t = j / 6; mesh2.name = 'potSteam'; return mesh2; });
+const steam = Array.from({ length: 6 }, (_, j) => { const mesh2 = add(cellar, mesh({ geo: G.sphere, material: smoke, x: POT.x, y: CY + POT_TOP, z: POT.z })); mesh2.userData.t = j / 6; mesh2.name = 'potSteam'; return mesh2; });
 /** The stew: the bowls in the pot, cooked and not yet ladled out; empty once they're all out, brimming when it's full. */
 const potFill = potMesh.getObjectByName('potFill')!;
 /** Where the stew stands with none left: on the pot's floor, so the last bowl's worth sinks away rather than vanishing. */
@@ -413,7 +413,7 @@ const tallyCv = document.createElement('canvas'); tallyCv.width = 192; tallyCv.h
 const tallyTex = new CanvasTexture(tallyCv);
 const tally = add(potMesh, new Mesh(new PlaneGeometry(0.62, 0.31), new MeshBasicMaterial({ map: tallyTex, transparent: true })));
 tally.position.set(0, HEARTH.h + 0.48, 0.93); tally.rotation.x = -0.25; tally.name = 'potTally';
-const cord = add(potMesh, mesh(G.box, 0x3E3E44, 0, HEARTH.h + 0.67, 0.89)); cord.scale.set(0.02, 0.1, 0.02); cord.name = 'potCord';
+const cord = add(potMesh, mesh({ geo: G.box, material: 0x3E3E44, x: 0, y: HEARTH.h + 0.67, z: 0.89 })); cord.scale.set(0.02, 0.1, 0.02); cord.name = 'potCord';
 let tallyN = -1;
 function drawTally(count: number) {
   tally.visible = cord.visible = count > 0;
@@ -473,8 +473,8 @@ const trays = (['rice', 'fish'] as const).flatMap(factor3 => Array.from({ length
   const group2 = add(cellar, new Group());
   // (a plank tray with a lip at the back, pivoting on its front edge, the hall's side)
   const pan = add(group2, new Group());
-  add(pan, mesh(G.box, 0xD9B98A, 0.2, 0, 0, true)).scale.set(0.4, 0.05, 0.62);
-  add(pan, mesh(G.box, 0xB8955A, 0.39, 0.04, 0, false)).scale.set(0.03, 0.06, 0.62);
+  add(pan, mesh({ geo: G.box, material: 0xD9B98A, x: 0.2, y: 0, z: 0, cast: true })).scale.set(0.4, 0.05, 0.62);
+  add(pan, mesh({ geo: G.box, material: 0xB8955A, x: 0.39, y: 0.04, z: 0, cast: false })).scale.set(0.03, 0.06, 0.62);
   const load = add(pan, MAKE_RAW[factor3]()); load.position.set(0.2, 0.07, 0);
   return { k: factor3, g: group2, pan, s: (i * LOOP) / TRAYS, load, dropped: false };
 }));
@@ -510,7 +510,7 @@ function drawLift(dt: number) {
       tray2.load.getWorldPosition(mesh3.position); mesh3.rotation.set(0, 0, SLOPE);
       const x = CHUTE.from - 0.15, onto = V(x, CY + chuteY(x) + LIE, LIFTS[tray2.k].z);
       const factor4 = tray2.k;
-      fly(mesh3, () => onto, 0.2, 0.06, () => sliding.push({ m: mesh3, k: factor4, v: 0.25 }));
+      fly({ object: mesh3, toFn: () => onto, dur: 0.2, arc: 0.06, done: () => sliding.push({ m: mesh3, k: factor4, v: 0.25 }) });
     }
   }
   // the chutes: what's on them slides down, picking up speed, and drops off the lip into the store
@@ -522,7 +522,7 @@ function drawLift(dt: number) {
     if (object.position.x <= CHUTE.to) {
       sliding.splice(i, 1);
       const into = V(STORES[it.k].x, CY + 0.76, object.position.z);
-      fly(object, () => into, 0.22, 0.04, () => cellar.remove(object));
+      fly({ object, toFn: () => into, dur: 0.22, arc: 0.04, done: () => cellar.remove(object) });
     }
   }
 }
@@ -563,7 +563,7 @@ export function dressCrew(make: ((role: Role) => Person) | null): Object3D[] {
 function loadFor(worker: Worker): [string, () => Mesh, number] {
   const carry2 = worker.carry;
   if (!carry2) return ['', newRice, 0];
-  if (carry2.k === 'bowl') return ['bowl' + carry2.bowls.length, () => newBowl(carry2.bowls[0]), Math.min(8, carry2.bowls.length)];
+  if (carry2.k === 'bowl') return ['bowl' + carry2.bowls.length, () => newBowl({ mush: carry2.bowls[0] }), Math.min(8, carry2.bowls.length)];
   const make = carry2.ready ? MAKE[carry2.k] : carry2.k === 'rice' ? newRice : newFillet;
   return [`${carry2.k}${carry2.ready}${carry2.n}`, make, Math.min(8, carry2.n)];
 }
@@ -592,7 +592,7 @@ function drawCrew(dt: number) {
       hand.load.forEach(mesh3 => person.remove(mesh3));
       hand.load = Array.from({ length: count }, (_, j) => { const mesh3 = add(person, make()); mesh3.position.set(0, 0.5 + j * 0.085, 0.42); return mesh3; });
     }
-    animPerson(person, worker.moving, dt, count > 0);
+    animPerson({ person, moving: worker.moving, dt, carrying: count > 0 });
     if (worker.cooking > 0) person.arms[1].rotation.x = -1.4 + Math.sin(currentFight().t * 8) * 0.4;
     // (the attendant at the bowl line's motor: facing its flywheel, a hand on its rim, the other now and then on the
     // box, easing it along)

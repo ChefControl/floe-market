@@ -40,7 +40,7 @@ export interface RouletteRound {
  * Starts a round of `stake` on `bet` for a player holding `cash`, with the wheel spun by `rng`. Returns the round and
  * the money starting it moves, or null if the stake is nothing or more than the player has.
  */
-export function startRound(bet: Bet, stake: number, cash: number, rng: () => number = Math.random): { round: RouletteRound; moves: Moves } | null {
+export function startRound({ bet, stake, cash, rng = Math.random }: { bet: Bet; stake: number; cash: number; rng?: () => number }): { round: RouletteRound; moves: Moves } | null {
   if (!(stake > 0 && stake <= cash)) return null;
   const pocket = WHEEL[Math.floor(rng() * WHEEL.length)];
   const win = colorOf(pocket) === bet ? stake * multiplier(bet) : 0;

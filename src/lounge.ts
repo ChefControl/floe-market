@@ -44,14 +44,14 @@ function impulse(secs: number, decay: number) {
 const wet = (): Partial<ToneVoice> => ({ bus: 'music', out: room });
 const dry = (): Partial<ToneVoice> => ({ bus: 'music', out: plain });
 /** A soft acoustic piano: a round tone, a little body a few cents off, and a quick octave on the strike. */
-function piano(model: number, time: number, value2: number, distance: number) {
+function piano({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) {
   const item = hz(model), partial = wet();
   tone({ ...partial, t: time, f: item, a: 0.008, d: distance, v: value2 });
   tone({ ...partial, t: time, f: item, type: 'triangle', detune: 5, a: 0.008, d: distance * 0.6, v: value2 * 0.4, lp: 2200 });
   tone({ ...partial, t: time, f: item * 2, a: 0.008, d: distance * 0.25, v: value2 * 0.15 });
 }
 /** The piano's left hand: a chord without its root, the notes rolled a hair apart (no strike octave, to spare voices). */
-function keys(name: Chord, time: number, value2: number, distance: number) {
+function keys({ name, time, value2, distance }: { name: Chord; time: number; value2: number; distance: number }) {
   VOICINGS[name].forEach((model, j) => {
     const item = hz(model), partial = wet();
     tone({ ...partial, t: time + j * 0.007, f: item, a: 0.008, d: distance, v: value2 });
@@ -59,7 +59,7 @@ function keys(name: Chord, time: number, value2: number, distance: number) {
   });
 }
 /** An upright bass: round, with a little thump, plucked. */
-function upright(model: number, time: number, distance: number, value2: number) {
+function upright({ model, time, distance, value2 }: { model: number; time: number; distance: number; value2: number }) {
   const item = hz(model), partial = dry();
   tone({ ...partial, t: time, f: item, a: 0.012, d: distance, v: value2 });
   tone({ ...partial, t: time, f: item, type: 'triangle', a: 0.012, d: distance * 0.6, v: value2 * 0.45, lp: 520 });
@@ -69,12 +69,12 @@ function upright(model: number, time: number, distance: number, value2: number) 
  * the tune an octave down, in the alto's own warm middle: up where the piano has it, past the top of a real alto's
  * range, the reed came across as a sharp squeal. Each note eases in, so a short one is a soft blow, not a blip.
  */
-function sax(model: number, time: number, hold: number, value2: number) {
+function sax({ model, time, hold, value2 }: { model: number; time: number; hold: number; value2: number }) {
   const item = hz(model - 12), partial = wet();
   tone({ ...partial, t: time, f: item, wave: reed, scoop: 0.985, a: 0.07, hold, d: 0.2, v: value2, vib: [5.2, item * 0.002], lp: Math.min(2400, item * 4), lp2: Math.min(1400, item * 2.2) });
   noise({ ...partial, t: time, f: Math.min(1800, item * 2), q: 1.1, a: 0.06, hold: hold * 0.7, d: 0.14, v: value2 * 0.3 });
 }
-const vibes = (model: number, time: number, value2: number, distance: number) => tone({ ...wet(), t: time, f: hz(model), a: 0.01, d: distance, v: value2, trem: [5.5, 0.7] });
+const vibes = ({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) => tone({ ...wet(), t: time, f: hz(model), a: 0.01, d: distance, v: value2, trem: [5.5, 0.7] });
 /** A brush swirled round the snare, a brush tap, and the hi-hat's foot: all kept under about 4 kHz. */
 const swirl = (time: number, len: number, value2 = 0.016) => noise({ ...dry(), t: time, f: 2300, f2: 2900, q: 0.6, a: len * 0.45, d: len * 0.55, v: value2 });
 const brush = (time: number, value2: number) => noise({ ...dry(), t: time, f: 3200, q: 0.6, a: 0.03, d: 0.14, v: value2 });
@@ -119,13 +119,13 @@ export function playLounge(i: number, time: number, parts: number) {
   // swing: the off-beats come late
   const at = scale % 2 ? time + (LOUNGE.swing - 0.5) * 2 * st : time;
   const beat = scale % 2 ? -1 : scale / 2;
-  if (beat >= 0) upright(bassLine(bar, bridge)[beat], at, st * 1.7, 0.19);
+  if (beat >= 0) upright({ model: bassLine(bar, bridge)[beat], time: at, distance: st * 1.7, value2: 0.19 });
   if (!bridge) {
-    if (scale === 0) keys('Dm9', at, 0.03, st * 2.6);
-    if (scale === 7) keys('Em7', at, 0.028, st * 2.6);
+    if (scale === 0) keys({ name: 'Dm9', time: at, value2: 0.03, distance: st * 2.6 });
+    if (scale === 7) keys({ name: 'Em7', time: at, value2: 0.028, distance: st * 2.6 });
   } else {
-    if (scale === 0) keys(BRIDGE[bar - 8], at, 0.03, st * 5);
-    if (scale === 6) keys(BRIDGE[bar - 8], at, 0.024, st * 3);
+    if (scale === 0) keys({ name: BRIDGE[bar - 8], time: at, value2: 0.03, distance: st * 5 });
+    if (scale === 6) keys({ name: BRIDGE[bar - 8], time: at, value2: 0.024, distance: st * 3 });
   }
   if (scale === 0) swirl(at, st * 5.5);
   if (scale === 6) { swirl(at, st * 3.5, 0.013); brush(at, 0.026); }
@@ -133,9 +133,9 @@ export function playLounge(i: number, time: number, parts: number) {
   for (const [on, model, len] of FORM[bar]) {
     if (on !== scale) continue;
     const distance = Math.max(0.5, len * st * 1.3);
-    piano(model, at, 0.05, distance); piano(model - 12, at + 0.004, 0.032, distance);
-    if (parts >= 4 && bar >= 12) sax(model, at + 0.01, len * st * 0.85, 0.029);
-    if (parts >= 4 && bridge) vibes(thirdUnder(model), at, 0.03, Math.max(0.6, len * st));
+    piano({ model, time: at, value2: 0.05, distance }); piano({ model: model - 12, time: at + 0.004, value2: 0.032, distance });
+    if (parts >= 4 && bar >= 12) sax({ model, time: at + 0.01, hold: len * st * 0.85, value2: 0.029 });
+    if (parts >= 4 && bridge) vibes({ model: thirdUnder(model), time: at, value2: 0.03, distance: Math.max(0.6, len * st) });
   }
 }
 /** An eighth note, in seconds. */

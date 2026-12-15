@@ -195,26 +195,26 @@ describe('eye candy', () => {
     const { choose } = await import('../src/graphics');
     const { setSeason, season } = await import('../src/season');
     const build = new kit.Build()
-      .add(kit.rbox(1, 0.2, 0.5), 0xC3875D, 0, 0, 0)
-      .add(new SphereGeometry(1, 4, 3).toNonIndexed(), 0xFFFFFF, 1, 0, 0, [0, 1, 0], 0.5)
-      .add(kit.K.ball, 0xFFFFFF, 0, 0.2, 0, null, 0.01);
+      .add({ geo: kit.rbox({ width: 1, height: 0.2, depth: 0.5 }), color: 0xC3875D, x: 0, y: 0, z: 0 })
+      .add({ geo: new SphereGeometry(1, 4, 3).toNonIndexed(), color: 0xFFFFFF, x: 1, y: 0, z: 0, rot: [0, 1, 0], scale: 0.5 })
+      .add({ geo: kit.K.ball, color: 0xFFFFFF, x: 0, y: 0.2, z: 0, rot: null, scale: 0.01 });
     const mesh2 = build.mesh();
     const geo = mesh2.geometry;
     expect(packed(geo)).toBe(true);
     expect(geo.attributes.color.array).toBeInstanceOf(Uint8Array);
     expect(geo.attributes.uv).toBeUndefined();
     // the bevelled box: 6 faces, 12 edge strips and 8 corners, 44 triangles; the unindexed ball gets an index of its own
-    expect(kit.rbox(1, 0.2, 0.5).index!.count).toBe(44 * 3);
+    expect(kit.rbox({ width: 1, height: 0.2, depth: 0.5 }).index!.count).toBe(44 * 3);
     const ball = new SphereGeometry(1, 4, 3).toNonIndexed().attributes.position.count;
-    const own = kit.rbox(1, 0.2, 0.5).index!.count + ball + kit.K.ball.index!.count;
+    const own = kit.rbox({ width: 1, height: 0.2, depth: 0.5 }).index!.count + ball + kit.K.ball.index!.count;
     // its shadow comes after it, drawn only in the shadow pass: the box plain, the ball as it was, the speck left out
     expect([geo.drawRange.start, geo.drawRange.count, geo.index!.count]).toEqual([0, own, own + 36 + ball]);
     (mesh2.onBeforeShadow as () => void)();
     expect(geo.drawRange.start).toBe(own);
     (mesh2.onAfterShadow as () => void)();
     expect([geo.drawRange.start, geo.drawRange.count]).toEqual([0, own]);
-    expect(build.mesh(false).geometry.index!.count).toBe(own);
-    expect(kit.rbox(1, 0.2, 0.5)).toBe(kit.rbox(1, 0.2, 0.5)); // shared by size
+    expect(build.mesh({ cast: false }).geometry.index!.count).toBe(own);
+    expect(kit.rbox({ width: 1, height: 0.2, depth: 0.5 })).toBe(kit.rbox({ width: 1, height: 0.2, depth: 0.5 })); // shared by size
     expect(kit.shade(0x808080, 0.5)).toBe(0x404040);
     expect(kit.mix(0x000000, 0xFFFFFF, 0.5)).toBe(0x808080);
     const luck = Math.random;
@@ -227,11 +227,11 @@ describe('eye candy', () => {
     expect([low.visible, high.visible]).toEqual([true, false]);
     choose('high');
     const snow = kit.seasonLayer(new Mesh(new SphereGeometry(), new MeshLambertMaterial()), [1, 0, 0, 0]);
-    setSeason(0, 0, true);
+    setSeason({ index: 0, time: 0, silent: true });
     expect(snow.visible).toBe(true);
-    setSeason(1); // spring comes: the snow thaws over a few seconds
+    setSeason({ index: 1 }); // spring comes: the snow thaws over a few seconds
     expect([snow.visible, season.k]).toEqual([true, 0]);
-    setSeason(1, 0, true);
+    setSeason({ index: 1, time: 0, silent: true });
     expect(snow.visible).toBe(false);
   });
 

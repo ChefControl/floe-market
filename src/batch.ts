@@ -201,7 +201,7 @@ function placed(member: Member): Placed {
  * The parts in one geometry: all their own shapes, then (if it casts) all their shadows, each part's plainer copy or,
  * without one, its shape again; drawn up to `own`, and only the shadows in the shadow pass (as kit.ts baked).
  */
-function merge(parts: Placed[], cast: boolean) {
+function merge({ parts, cast }: { parts: Placed[]; cast: boolean }) {
   let verts = 0, own = 0, shadow = 0;
   for (const part of parts) { verts += part.g.attributes.position.count; own += part.own; if (cast) shadow += part.copy ? part.g.index!.count - part.own : part.own; }
   const geometry2 = new BufferGeometry();
@@ -229,7 +229,7 @@ function rebuild(second: Batch) {
   if (second.mesh) { drawn.remove(second.mesh); second.mesh.geometry.dispose(); second.mesh = null; }
   if (!second.members.size) { batches.delete(second.key); return 0; }
   const parts = [...second.members].map(placed);
-  const { g: geo, own, shadow } = merge(parts, second.cast);
+  const { g: geo, own, shadow } = merge({ parts, cast: second.cast });
   parts.forEach(point => point.g.dispose());
   const mesh = second.mesh = new Mesh(geo, second.mat);
   mesh.castShadow = shadow > 0; mesh.receiveShadow = second.recv; mesh.matrixAutoUpdate = false;

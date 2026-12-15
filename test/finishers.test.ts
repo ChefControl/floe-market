@@ -16,7 +16,7 @@ import { RikishiModel } from '../src/rikishi';
 
 /** The ring's numbers (cellar.ts's: stage3Gong.test.ts checks they're the same). */
 export const DOHYO = { top: 0.6, half: 3.3, r: 2.6, steps: [{ out: 0.28, top: 0.42 }, { out: 0.74, top: 0.22 }] };
-const rig = makeRing(DOHYO.top, DOHYO.half, DOHYO.r, DOHYO.steps);
+const rig = makeRing({ top: DOHYO.top, half: DOHYO.half, radius: DOHYO.r, steps: DOHYO.steps });
 const ORIGIN = new Vector3();
 const DT = 1 / 60;
 /** How far the fight drives them from the middle (dohyo.ts's PUSH). */
@@ -54,7 +54,7 @@ function play(who: Who, mv: FinishMove, cs: Case) {
   const width = cs.w, left2: 0 | 1 = width ? 0 : 1, distance = 0.5 * (champ.girth + rival.girth) * 1.08 * SIZE;
   // where the fight leaves them: a tight one with the winner back at his own straw, otherwise the loser at his
   const tug = (width ? -1 : 1) * (cs.tight ? -0.85 : 1), cx = -tug * PUSHED;
-  const C0 = at(0, cx + distance / 2, GRIP), O0 = at(1, cx - distance / 2, GRIP);
+  const C0 = at({ who: 0, x: cx + distance / 2, pose: GRIP }), O0 = at({ who: 1, x: cx - distance / 2, pose: GRIP });
   const rikishiModel = width ? rival : champ, rikishiModel2 = width ? champ : rival;
   const context: Ctx = { t: 0, w: width, l: left2, lSide: left2 ? -1 : 1, W0: width ? O0 : C0, L0: width ? C0 : O0, D: distance, kind: who === 'partner' || who === 'local' ? undefined : who, slam: cs.slam ?? 0, ring: rig, W: rikishiModel, L: rikishiModel2, keep: new Map() };
   const bad: string[] = [], into = { o: 0, t: 0 };
@@ -83,15 +83,15 @@ function play(who: Who, mv: FinishMove, cs: Case) {
     let frame2: Frame;
     if (time < mv.done) {
       frame2 = mv.frame({ ...context, t: time });
-      mv.beats?.({ ...context, t: time }, fx, t0, time);
+      mv.beats?.({ context: { ...context, t: time }, fx, t0, t1: time });
     } else {
       left ??= got;
-      const [We, Le] = aftermath(context, time - mv.done, cs.len - mv.done, left[0], left[1], mv.front);
+      const [We, Le] = aftermath({ context, progress: time - mv.done, len: cs.len - mv.done, We: left[0], Le: left[1], front: mv.front });
       frame2 = { W: We, L: Le };
     }
     t0 = time;
     if (who === 'puffer' && frame2.puff !== undefined) rival.puff = rival.puffTo = frame2.puff;
-    const distance2 = drive(frame2, rikishiModel, rikishiModel2, ORIGIN, rig, DT);
+    const distance2 = drive({ frame2, rikishiModel, rikishiModel2, origin: ORIGIN, ring: rig, dt: DT });
     if (time < mv.done) got = distance2;
     const now = ([rikishiModel, rikishiModel2] as const).map(rikishiModel3 => ({ root: rikishiModel3.position.clone(), hips: world(rikishiModel3.hips) })) as [At2, At2];
     now.forEach((at2, i) => {

@@ -61,14 +61,12 @@ export const GRACE = 10;
  * few short lines (uiKit.ts `info`), shut again as the panel closes.
  */
 export function gamePad(
-  at: XZ & { y?: number }, icon: string, panel: HTMLElement,
-  height: {
+  { at, icon, panel, height, view, here = () => !level.down, reach = REACH }: { at: XZ & { y?: number }; icon: string; panel: HTMLElement; height: {
     opened(): void; closed(): void; greet(): void; live(): boolean; say(text: string): void; away: string; ask?: HTMLElement;
     info?: { who: string; lines: readonly string[] };
-  },
-  view: Seat, here: () => boolean = () => !level.down, reach = REACH,
+  }; view: Seat; here?: () => boolean; reach?: number },
 ) {
-  const decal2 = decal(1.9, (context, width2, ht) => drawPad(context, width2, ht, icon));
+  const decal2 = decal(1.9, (context, width2, ht) => drawPad({ context, width: width2, height: ht, icon }));
   decal2.mesh.position.set(at.x, (at.y ?? FY) + 0.01, at.z);
   decal2.mesh.visible = false;
   const card = kitPanel(panel, { place: 'card', skin: 'casino' });
@@ -168,7 +166,15 @@ export class Stakes {
   /** The chip (or Undo) the pointer last pressed, whose click is still to come: it went down on the press already. */
   private owed: HTMLButtonElement | null = null;
 
-  constructor(readonly el: HTMLElement, private busy: () => boolean, private picked: () => void, private rules: StakeRules = BOAT) {
+  private rules: StakeRules;
+private picked: () => void;
+private busy: () => boolean;
+readonly el: HTMLElement;
+constructor({ el, busy, picked, rules = BOAT }: { el: HTMLElement; busy: () => boolean; picked: () => void; rules?: StakeRules }) {this.rules = rules;
+this.picked = picked;
+this.busy = busy;
+this.el = el;
+
     el.addEventListener('pointerdown', event => {
       const second = this.button(event);
       this.owed = null;
@@ -253,7 +259,7 @@ export class Stakes {
   get label() { return this.rules.label(this.value); }
   /** What the button that puts the stake down can do (uiKit.ts's states): nothing while `busy` or with nothing down,
    *  greyed if it's more than the player has, and nothing if it's over the table's limit. */
-  play(busy: boolean): State {
+  play({ busy }: { busy: boolean }): State {
     if (busy || this.value <= 0) return 'busy';
     if (this.value > wallet.money) return 'broke';
     return this.value > this.rules.limit() ? 'busy' : 'ok';
@@ -296,7 +302,7 @@ const winner = 256, height = 128, SAY_SECS = 2.2, FADE = 0.25;
 function drawSay(context: CanvasRenderingContext2D, text: string) {
   context.clearRect(0, 0, winner, height);
   context.fillStyle = '#fff';
-  rr(context, 6, 6, winner - 12, height - 34, 34); context.fill();
+  rr({ context, x: 6, y: 6, width: winner - 12, height: height - 34, radius: 34 }); context.fill();
   context.beginPath(); context.moveTo(winner / 2 - 14, height - 30); context.lineTo(winner / 2, height - 6); context.lineTo(winner / 2 + 14, height - 30); context.fill();
   context.font = `800 44px ${FONT}`;
   const factor = Math.min(1, (winner - 44) / Math.max(1, context.measureText(text).width));
@@ -412,7 +418,7 @@ export function tween(dur: number, step: (factor: number) => void, done?: () => 
 export const easeOut = (factor: number) => 1 - Math.pow(1 - factor, 3);
 export const easeInOut = (factor: number) => factor < 0.5 ? 4 * factor * factor * factor : 1 - Math.pow(-2 * factor + 2, 3) / 2;
 /** Glides `o` to `to` (in its parent's space) with a little hop of `lift` on the way. */
-export function slide(object: Object3D, to: Vector3, dur: number, lift = 0.05, done?: () => void) {
+export function slide({ object, to, dur, lift = 0.05, done }: { object: Object3D; to: Vector3; dur: number; lift?: number; done?: () => void }) {
   const from = object.position.clone();
   tween(dur, factor => {
     const entry = easeOut(factor);
@@ -473,7 +479,7 @@ export function chipStack(amount: number) {
   return quietly(() => {
     const group = new Group();
     kinds.forEach((i, j) => {
-      const mesh2 = mesh(chipGeo, chipMat(CHIP_COLORS[i]), (j % 2) * 0.004, CHIP_H / 2 + j * CHIP_H, 0, true);
+      const mesh2 = mesh({ geo: chipGeo, material: chipMat(CHIP_COLORS[i]), x: (j % 2) * 0.004, y: CHIP_H / 2 + j * CHIP_H, z: 0, cast: true });
       mesh2.rotation.y = j * 0.7;
       group.add(mesh2);
     });
@@ -502,7 +508,7 @@ export function badge(on: Object3D) {
       ctx2.font = `800 40px ${FONT}`;
       const width2 = Math.min(120, Math.max(56, ctx2.measureText(text).width + 30));
       ctx2.fillStyle = gold ? '#F2C14E' : 'rgba(20,12,16,.82)';
-      rr(ctx2, 64 - width2 / 2, 6, width2, 52, 26); ctx2.fill();
+      rr({ context: ctx2, x: 64 - width2 / 2, y: 6, width: width2, height: 52, radius: 26 }); ctx2.fill();
       ctx2.fillStyle = gold ? '#2A0F16' : '#FFF8EC';
       ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
       ctx2.fillText(text, 64, 34, 112);

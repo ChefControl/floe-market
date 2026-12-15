@@ -51,14 +51,14 @@ describe('seasons', () => {
     const scale = await seasonMod();
     game2.run(0.1);
     expect(scale.weather.visible).toBe(true); // petals
-    scale.setSeason(2);
+    scale.setSeason({ index: 2 });
     game2.run(scale.BLEND);
     expect(scale.weather.visible).toBe(false);
     expect(game2.world.FLOE_SIZE[2]).toBe(0);
     const floes = game2.render.scene.children.filter(object => object instanceof Mesh && object.geometry === game2.render.G.cyl && object.position.z < -15);
     expect(floes.length).toBeGreaterThan(0);
     expect(floes.every(object => !object.visible)).toBe(true);
-    scale.setSeason(3);
+    scale.setSeason({ index: 3 });
     game2.run(scale.BLEND);
     expect(scale.weather.visible).toBe(true); // leaves
     expect(floes.every(object => object.visible)).toBe(true); // forming again
@@ -84,15 +84,15 @@ describe('seasons', () => {
     expect([on(person, G.hood), on(person, LIMBS.sleeve), on(person, LIMBS.boot)]).toEqual([1, 2, 2]);
     expect(hands().every(piece => piece.c !== person.style.skin)).toBe(true);
     expect(worn(diner)).toHaveLength(2); // a scarf, in winter
-    scale.setSeason(1);
+    scale.setSeason({ index: 1 });
     // spring: hair and a cap, a jacket, bare hands, shoes
     expect([on(person, G.hood), on(person, LIMBS.sleeve), on(person, LIMBS.boot), on(person, LIMBS.shin)]).toEqual([0, 2, 0, 0]);
     expect(hands().every(piece => piece.c === person.style.skin)).toBe(true);
     expect(worn(diner)).toHaveLength(0);
-    scale.setSeason(2);
+    scale.setSeason({ index: 2 });
     // summer: short sleeves over bare arms, shorts, sunglasses
     expect([on(person, LIMBS.sleeve), on(person, LIMBS.shortSleeve), on(person, LIMBS.bareArm), on(person, LIMBS.shin)]).toEqual([0, 2, 2, 2]);
-    scale.setSeason(3);
+    scale.setSeason({ index: 3 });
     expect([on(person, LIMBS.sleeve), on(person, LIMBS.shin)]).toEqual([2, 0]);
     expect(worn(diner)).toHaveLength(2);
     expect(worn(chef)).toHaveLength(0); // chefs wear whites all year
@@ -158,7 +158,7 @@ describe('seasons', () => {
     const game2 = await loadGame();
     const scale = await seasonMod();
     const winter = game2.render.sky.bg.getHex();
-    scale.setSeason(2, 0, true);
+    scale.setSeason({ index: 2, time: 0, silent: true });
     const summer = game2.render.sky.bg.getHex();
     expect(summer).not.toBe(winter);
     expect(game2.render.fog.color.getHex()).toBe(summer);

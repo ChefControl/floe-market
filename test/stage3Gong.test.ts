@@ -15,7 +15,7 @@ describe('the gong', () => {
     // Chunkos against him, what he brings (his crowd, his bell, his prize), and your chances in a word
     expect($('gongBoss').textContent).toBe('Hakkaku');
     expect([...$('gongCrowd').children].map(element => element.textContent)).toEqual(['👥 100', '💪 51', '🔔 30 s', '🐡 100']);
-    const said = gong.VERDICT[gong.verdict(fight.BOSSES[0], fight.forecast()!)];
+    const said = gong.VERDICT[gong.verdict({ boss: fight.BOSSES[0], forecast2: fight.forecast()! })];
     expect($('gongCast').textContent).toBe(`Your chances${said}`);
     expect($('gongCast').querySelector('.seal')!.className).toMatch(/^seal v-/);
     expect($('gongGo').textContent).toBe('Ring the gong');
@@ -89,7 +89,7 @@ describe('the gong', () => {
     const shots: number[] = [];
     Object.assign(renderer, {
       getRenderTarget: () => null, getClearAlpha: () => 1, setRenderTarget() {}, setClearAlpha() {}, clear() {},
-      readRenderTargetPixels: (_t: unknown, _x: number, _y: number, width: number, _h: number, px: Uint8Array) => { shots.push(width); px.fill(200); },
+      readRenderTargetPixels: (...[, , , width, , px]: [unknown, number, number, number, number, Uint8Array]) => { shots.push(width); px.fill(200); },
     });
     const ctx = document.createElement('canvas').getContext('2d') as unknown as Record<string, unknown>;
     ctx.createImageData = (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) });
@@ -115,7 +115,7 @@ describe('the gong', () => {
 
   it("your chances are a word, by how many the forecast turns of the more than half that beats him", async () => {
     const { fight, gong } = await ring({ level: 0 });
-    const boss = fight.BOSSES[0], at = (turned: number, count?: number) => gong.verdict(boss, { boss, turned, worst: null, at: 0 }, count);
+    const boss = fight.BOSSES[0], at = (turned: number, count?: number) => gong.verdict({ boss, forecast2: { boss, turned, worst: null, at: 0 }, crowd2: count });
     // a crowd of 220: 111 beat him
     expect([134, 133, 111, 110, 95, 94, 67, 66, 0].map(time => at(time, 220))).toEqual(
       ['win', 'likelywin', 'likelywin', 'maybe', 'maybe', 'likelylose', 'likelylose', 'lose', 'lose']);
@@ -250,7 +250,7 @@ describe('the finishers', () => {
 
   /** Whether he's down: his middle low over the ground under him (lying, or sat). */
   const down = (rikishiModel: import('../src/rikishi').RikishiModel, color: typeof import('../src/cellar')) => {
-    const vector = rikishiModel.hips.getWorldPosition(new Vector3()), rg = makeRing(color.RING_TOP, color.RING_HALF, color.RING_R, color.PIT_STEPS);
+    const vector = rikishiModel.hips.getWorldPosition(new Vector3()), rg = makeRing({ top: color.RING_TOP, half: color.RING_HALF, radius: color.RING_R, steps: color.PIT_STEPS });
     return vector.y - color.CY - rg.ground(vector.x - color.RING.x, vector.z - color.RING.z) < 0.45;
   };
   it('a tight win goes the wrong way first, then the champion turns it at his own straw', async () => {

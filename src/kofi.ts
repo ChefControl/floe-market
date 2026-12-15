@@ -31,7 +31,7 @@ function done() { played = -1; store(); }
 const link = document.getElementById('kofi') as HTMLAnchorElement | null;
 link?.addEventListener('click', event => {
   done();
-  openSettings(false);
+  openSettings({ open: false });
   const left = window.screenX + (window.outerWidth - WIN_W) / 2, top = window.screenY + (window.outerHeight - WIN_H) / 2;
   const win = window.open(link.href, 'kofi', `popup=yes,width=${WIN_W},height=${WIN_H},left=${Math.round(left)},top=${Math.round(top)}`);
   if (win) {

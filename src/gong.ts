@@ -57,8 +57,8 @@ window.addEventListener('resize', refit);
 
 // ---------- the pads ----------
 const pads = [
-  { at: GONG_PAD, d: decal(GONG_PAD.r * 2, (context, width2, height) => drawPad(context, width2, height, '🔔')) },
-  { at: WATCH, d: decal(WATCH.r * 2, (context, width2, height) => drawPad(context, width2, height, '👁️')) },
+  { at: GONG_PAD, d: decal(GONG_PAD.r * 2, (context, width2, height) => drawPad({ context, width: width2, height, icon: '🔔' })) },
+  { at: WATCH, d: decal(WATCH.r * 2, (context, width2, height) => drawPad({ context, width: width2, height, icon: '👁️' })) },
 ];
 for (const pad of pads) { pad.d.mesh.position.set(pad.at.x, CY + 0.012, pad.at.z); cellar.add(pad.d.mesh); }
 const on = (point: { x: number; z: number; r: number }) => level.down && d2xz(player.g.position, point) < point.r * point.r;
@@ -93,7 +93,7 @@ export const VERDICT: Record<Verdict, string> = { win: 'Win', likelywin: 'Likely
  * the pot (chanko.ts) could do, when `cooked` has the forecasts with one bought at the gong: maybe if +35% would win,
  * likely lost if only +50% would, lost if not even that. (Without them: from 85% maybe, from 60% likely lost.)
  */
-export function verdict(boss: Boss, forecast2: Forecast, crowd2 = boss.crowd, cooked?: { at35: Forecast; at50: Forecast }): Verdict {
+export function verdict({ boss, forecast2, crowd2 = boss.crowd, cooked }: { boss: Boss; forecast2: Forecast; crowd2?: number; cooked?: { at35: Forecast; at50: Forecast } }): Verdict {
   const need = toBeat(boss, crowd2), radius = forecast2.turned / need;
   if (radius >= 1) return radius >= 1.2 || forecast2.turned >= crowd2 ? 'win' : 'likelywin';
   if (cooked) return cooked.at35.turned >= need ? 'maybe' : cooked.at50.turned >= need ? 'likelylose' : 'lose';
@@ -143,8 +143,8 @@ function render() {
     if (forecast2 && fix) {
       // one for each way his coin could land: the fix holding, his boys keeping some home; or caught, all of them
       const kept = keptHome(second, fix.cut);
-      rows = [{ face: 'Grin', say: 'Fix holds', v: verdict(second, forecast(kept)!, second.crowd - kept, cookedAt(kept)) }, { face: 'Grimace', say: 'Caught', v: verdict(second, forecast2, second.crowd, cookedAt()) }];
-    } else if (forecast2) rows = [{ say: 'Your chances', v: verdict(second, forecast2, second.crowd, cookedAt()) }];
+      rows = [{ face: 'Grin', say: 'Fix holds', v: verdict({ boss: second, forecast2: forecast(kept)!, crowd2: second.crowd - kept, cooked: cookedAt(kept) }) }, { face: 'Grimace', say: 'Caught', v: verdict({ boss: second, forecast2, crowd2: second.crowd, cooked: cookedAt() }) }];
+    } else if (forecast2) rows = [{ say: 'Your chances', v: verdict({ boss: second, forecast2, crowd2: second.crowd, cooked: cookedAt() }) }];
     if (rush2) button = 'Wait for the ring to clear';
   }
   const key = JSON.stringify([on?.name, chips, rows, button]);
@@ -222,10 +222,10 @@ function toss(boss: Boss, caught: boolean, count: number) {
   panel.hidden = true;
   player.held = true; player.moving = false;
   coinT = 0;
-  if (lessMotion.matches) { coinT = SAYS; sting(caught); }
+  if (lessMotion.matches) { coinT = SAYS; sting({ caught }); }
   else coinPing();
 }
-const sting = (caught: boolean) => { if (caught) lose(); else { win(); chime(); } };
+const sting = ({ caught }: { caught: boolean }) => { if (caught) lose(); else { win(); chime(); } };
 function endCoin() {
   coinEl.hidden = true; coinEl.classList.remove('ready');
   coinT = -1;
@@ -245,7 +245,7 @@ export function updCoin(dt: number) {
   const passed = (time: number) => was < time && coinT >= time;
   if (passed(EDGE)) coinEdge();
   if (passed(DROP)) coinDrop();
-  if (passed(SAYS)) sting(coinEl.classList.contains('caught'));
+  if (passed(SAYS)) sting({ caught: coinEl.classList.contains('caught') });
   if (coinT >= READY) coinEl.classList.add('ready');
   const press = buyHeld() && !held;
   held = buyHeld();
@@ -480,13 +480,13 @@ const KNOCK = 0.3, POSE = 0.9;
 /** The disc's middle (cellar.ts hangs it 0.95 under its ropes, 2.38 up). */
 const DISC_Y = 1.43;
 /** The shock waves: [ring, seconds after the stroke it starts, seconds it lasts, how far it spreads]. */
-const waveMat = (color: number, add: boolean) => new MeshBasicMaterial({
+const waveMat = ({ color, add }: { color: number; add: boolean }) => new MeshBasicMaterial({
   color, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, blending: add ? AdditiveBlending : NormalBlending,
 });
 const waves: [Mesh, number, number, number][] = [
-  [new Mesh(new RingGeometry(0.92, 1, 48), waveMat(0xFFE2A0, true)), 0, 0.45, 1.2],
-  [new Mesh(new RingGeometry(0.94, 1, 48), waveMat(0xFFE2A0, true)), 0.13, 0.5, 1.6],
-  [new Mesh(new RingGeometry(0.85, 1, 48), waveMat(0xC9B48C, false)), 0.03, 0.6, 2.3],
+  [new Mesh(new RingGeometry(0.92, 1, 48), waveMat({ color: 0xFFE2A0, add: true })), 0, 0.45, 1.2],
+  [new Mesh(new RingGeometry(0.94, 1, 48), waveMat({ color: 0xFFE2A0, add: true })), 0.13, 0.5, 1.6],
+  [new Mesh(new RingGeometry(0.85, 1, 48), waveMat({ color: 0xC9B48C, add: false })), 0.03, 0.6, 2.3],
 ];
 waves.forEach(([mesh2], i) => {
   mesh2.visible = false;
@@ -498,7 +498,7 @@ const feet = new Vector3();
 function struck() {
   since = 0;
   feet.set(GONG.x, CY + 0.05, GONG.z);
-  for (const scale2 of [-1, 1]) dustFx(feet.setX(GONG.x + scale2 * 0.85), 5, 0.8);
+  for (const scale2 of [-1, 1]) dustFx({ at: feet.setX(GONG.x + scale2 * 0.85), count: 5, big: 0.8 });
   if (!on(GONG_PAD)) return;
   const point = player.g.position, distance = Math.hypot(point.x - GONG.x, point.z - GONG.z) || 1;
   recoil = { x: (point.x - GONG.x) / distance, z: (point.z - GONG.z) / distance, gone: 0 };

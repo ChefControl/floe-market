@@ -39,9 +39,9 @@ const hash = (i: number) => { let x = Math.imul(i ^ 0x5BD1E995, 0x2C1B3C6D); x ^
 /** A taiko: low, barely bending, eased in, with a dull skin. */
 const taiko = (time: number, value2 = 0.2) => { tone({ ...compute2(), f: 66, f2: 50, t: time, a: 0.015, d: 0.45, v: value2 }); noise({ ...compute2(), t: time, f: 320, kind: 'lowpass', a: 0.012, d: 0.08, v: value2 * 0.3 }); };
 /** A shamisen: a twangy pluck, filtered dark. */
-const shami = (model: number, time: number, value2 = 0.05, distance = 0.3) => tone({ ...compute2(), f: hz(model), t: time, wave: saw(6), a: 0.01, d: distance, v: value2, lp: hz(model) * 4, lp2: hz(model) * 1.2, q: 3 });
+const shami = ({ model, time, value2 = 0.05, distance = 0.3 }: { model: number; time: number; value2?: number; distance?: number }) => tone({ ...compute2(), f: hz(model), t: time, wave: saw(6), a: 0.01, d: distance, v: value2, lp: hz(model) * 4, lp2: hz(model) * 1.2, q: 3 });
 /** The gloop ring's bass: a soft sawtooth through a resonant low-pass that snaps shut, over a sine; sagging as it dies. */
-function gloop(model: number, time: number, distance: number, value2 = 0.16, slide = -0.7) {
+function gloop({ model, time, distance, value2 = 0.16, slide = -0.7 }: { model: number; time: number; distance: number; value2?: number; slide?: number }) {
   const item = hz(model), f2 = item * 2 ** (slide / 12);
   tone({ ...compute(), f: item, f2, t: time, wave: saw(24), a: 0.012, d: distance, v: value2 * 0.45, lp: 1100, lp2: 170, q: 6 });
   tone({ ...compute(), f: item, f2, t: time, a: 0.012, d: distance, v: value2 });
@@ -84,20 +84,20 @@ const rush: PotStyle = {
   play(i, time) {
     const bar = Math.floor(i / 16) % 16, second = bar % 4, scale = i % 16, root = GLOOP_ROOTS[second], low = 36 + ((root + 4) % 12) - 4;
     // the bass, bouncing: C2, A♭1, B♭1, with the cellar's slides into the next chord
-    if (scale === 0) gloop(low, time, 0.3);
-    else if (scale === 4) gloop(low + 12, time, 0.12, 0.1);
-    else if (scale === 6) gloop(low, time, 0.15, 0.13);
-    else if (scale === 8) gloop(low, time, 0.25, 0.15);
-    else if (scale === 11) gloop(low + 12, time, 0.1, 0.09);
-    else if (scale === 12) gloop(low + 7, time, 0.12, 0.11);
-    else if (scale === 14) gloop(low, time, 0.2, 0.13, second === 1 ? -5 : second === 3 ? 2 : -0.7);
+    if (scale === 0) gloop({ model: low, time, distance: 0.3 });
+    else if (scale === 4) gloop({ model: low + 12, time, distance: 0.12, value2: 0.1 });
+    else if (scale === 6) gloop({ model: low, time, distance: 0.15, value2: 0.13 });
+    else if (scale === 8) gloop({ model: low, time, distance: 0.25, value2: 0.15 });
+    else if (scale === 11) gloop({ model: low + 12, time, distance: 0.1, value2: 0.09 });
+    else if (scale === 12) gloop({ model: low + 7, time, distance: 0.12, value2: 0.11 });
+    else if (scale === 14) gloop({ model: low, time, distance: 0.2, value2: 0.13, slide: second === 1 ? -5 : second === 3 ? 2 : -0.7 });
     // the taiko on the one and the three, the wet slap on every backbeat, grit between
     if (scale === 0) taiko(time, 0.2); else if (scale === 8) taiko(time, 0.15); else if (scale === 10 && bar % 2) taiko(time, 0.1);
     if (scale === 4 || scale === 12) splat(time);
     if (scale % 2 === 1) grit(time, 0.009); else if (scale % 4 === 2) grit(time, 0.015);
     if (second === 3 && (scale === 12 || scale === 14)) clapper(time);
     for (const [, model] of on(RUSH[bar % 8], scale)) {
-      shami(model, time, 0.055, 0.3);
+      shami({ model, time, value2: 0.055, distance: 0.3 });
       // the second half: a bubble shadowing it an octave up
       if (bar >= 8) blub(model + 12, time + 60 / 132 / 4, 0.022);
     }
@@ -142,7 +142,7 @@ function mix() {
 /** Where the cue is: playing (or fading out, till `until`), the step it's on and when the next is due. */
 const cue = { on: false, step: 0, next: 0, until: Infinity };
 /** Starts the cue from the top, fading in (the show's begun), or fades it out (it's over). */
-export function potMusic(play: boolean) {
+export function potMusic({ play }: { play: boolean }) {
   const context = audioContext();
 if (!context) return;
   if (!level) mix();

@@ -84,7 +84,7 @@ const crab = (who: number) => who === 1 && rival.kind === 'crab';
 interface At { x: number; z: number; yaw: number; p: Pose; air: number }
 /** Facing the other man: the champion (0) west, his opponent (1) east. */
 const face = (who: number) => (who ? Math.PI / 2 : -Math.PI / 2);
-const at = (who: number, x: number, point: Pose = STAND, partial: Partial<At> = {}): At => ({ x, z: 0, yaw: face(who), p: point, air: 0, ...partial });
+const at = ({ who, x, point = STAND, partial = {} }: { who: number; x: number; point?: Pose; partial?: Partial<At> }): At => ({ x, z: 0, yaw: face(who), p: point, air: 0, ...partial });
 /** How far apart they stand locked chest to chest (a puffer blown up stands further off). */
 const contact = () => 0.5 * (champ.girth + rival.girth) * 1.08 * SIZE;
 
@@ -92,17 +92,17 @@ const contact = () => 0.5 * (champ.girth + rival.girth) * 1.08 * SIZE;
 const BLOCK = 13.5, SHIKO = 2.15;
 function ritual(time: number, who: number): At {
   const scale2 = who ? -1 : 1, mark = scale2 * MARK, tt = time - who * 0.4;
-  if (tt < 1) return at(who, scale2 * CORNER);
+  if (tt < 1) return at({ who, x: scale2 * CORNER });
   if (tt < 4) {
     const x = lerp(scale2 * CORNER, mark, ease((tt - 1) / 3));
-    return crab(who) ? at(who, x, sideways(tt * 9), { yaw: 0 }) : at(who, x, walk(tt * 7.5));
+    return crab(who) ? at({ who, x, point: sideways(tt * 9), partial: { yaw: 0 } }) : at({ who, x, point: walk(tt * 7.5) });
   }
   if (tt < 6.5) {
     // salt: reach back, throw it over the ring, and back
     const factor = (tt - 4) / 2.5;
     const first = factor < 0.3 ? lerp(0, -0.9, ease(factor / 0.3)) : factor < 0.42 ? lerp(-0.9, 2.1, ease((factor - 0.3) / 0.12)) : lerp(2.1, 0, ease(clamp01((factor - 0.42) / 0.4)));
     const tw = factor < 0.3 ? 0.35 * ease(factor / 0.3) : factor < 0.42 ? -0.25 : -0.25 * (1 - ease(clamp01((factor - 0.42) / 0.4)));
-    return at(who, mark, pose({ a0x: first, a0e: 0.25, a0z: 0.15, bend: factor < 0.3 ? 0.12 : 0, twist: tw }), crab(who) ? { yaw: lerp(0, face(who), ease(clamp01((tt - 4) / 0.5))) } : {});
+    return at({ who, x: mark, point: pose({ a0x: first, a0e: 0.25, a0z: 0.15, bend: factor < 0.3 ? 0.12 : 0, twist: tw }), partial: crab(who) ? { yaw: lerp(0, face(who), ease(clamp01((tt - 4) / 0.5))) } : {} });
   }
   const count = Math.floor((tt - 6.5) / BLOCK), second = (tt - 6.5) % BLOCK;
   if (second < 6.5) {
@@ -111,21 +111,21 @@ function ritual(time: number, who: number): At {
     let point = color2 < 0.8 ? mixPose(from, shikoUp(leg), ease(color2 / 0.8)) : color2 < 1.08 ? shikoUp(leg) : color2 < 1.22 ? mixPose(shikoUp(leg), SHIKO_LOW, (color2 - 1.08) / 0.14) : mixPose(SHIKO_LOW, RISE, ease(clamp01((color2 - 1.5) / 0.65)));
     if (second > 6.0) point = mixPose(point, STAND, ease((second - 6.0) / 0.5));
     const turn = ease(clamp01(second / 0.5)) * (1 - ease(clamp01((second - 6.0) / 0.5)));
-    return at(who, mark, point, { yaw: lerp(face(who), 0, turn) });
+    return at({ who, x: mark, point, partial: { yaw: lerp(face(who), 0, turn) } });
   }
   if (second < 9.5) {
     // slapping the belly, then glaring
     const progress = second - 6.5, sl = progress < 1.6 ? Math.max(0, Math.sin(progress * 7)) : 0;
     let pose3 = pose({ bend: 0.22, head: -0.25, a0x: 0.55, a0z: -0.4 + sl * 0.2, a0e: 1.15 - sl * 0.5, a1x: 0.55, a1z: -0.4 + sl * 0.2, a1e: 1.15 - sl * 0.5 });
     if (progress > 1.6) pose3 = mixPose(pose3, pose({ bend: 0.3, head: -0.4, a0z: 0.35, a1z: 0.35, a0e: 0.3, a1e: 0.3 }), ease(clamp01((progress - 1.6) / 0.5)));
-    return at(who, mark, pose3);
+    return at({ who, x: mark, point: pose3 });
   }
   // squat on the toes, clap, arms out wide: the clean-hands greeting
   const progress2 = second - 9.5;
   let pose4 = mixPose(STAND, SQUAT, ease(clamp01(progress2 / 0.8)));
   if (progress2 > 1.1 && progress2 < 1.6) pose4 = mixPose(pose4, { ...SQUAT, a0x: 1.25, a1x: 1.25, a0z: -0.55, a1z: -0.55, a0e: 0.25, a1e: 0.25 }, Math.sin(((progress2 - 1.1) / 0.5) * Math.PI));
   if (progress2 > 1.7 && progress2 < 3.0) pose4 = mixPose(pose4, { ...SQUAT, a0x: 0.25, a1x: 0.25, a0z: 1.45, a1z: 1.45, a0e: 0.05, a1e: 0.05 }, Math.sin(((progress2 - 1.7) / 1.3) * Math.PI));
-  return at(who, mark, pose4);
+  return at({ who, x: mark, point: pose4 });
 }
 /** The ritual's stamps: when each wrestler's foot comes down, from the start of the bout. */
 function stamped(t0: number, t1: number, who: number) {
@@ -141,7 +141,7 @@ function crouchAt(time: number, who: number): At {
   const scale2 = who ? -1 : 1, factor = ease(clamp01(time / 1.2));
   let point = mixPose(SQUAT, CROUCH1, factor);
   if (time > 3.4) point = mixPose(CROUCH1, CROUCH, ease(clamp01((time - 3.4 - who * 0.25) / 0.35)));
-  return at(who, lerp(scale2 * MARK, scale2 * CROUCH_AT, factor), { ...point, up: Math.sin(time * 2.4) * 0.008 });
+  return at({ who, x: lerp(scale2 * MARK, scale2 * CROUCH_AT, factor), point: { ...point, up: Math.sin(time * 2.4) * 0.008 } });
 }
 
 // the fight
@@ -156,8 +156,8 @@ let lastTug = 0, drive = 0;
 function locked(progress: number, cx: number, distance: number): [At, At] {
   // circling as they push: the pair turns about the middle between them
   const sine = Math.sin(progress * 0.75) * 0.32 + Math.sin(progress * 1.9) * 0.08, tug = currentFight().bout.tug;
-  const at2 = at(0, cx + Math.cos(sine) * distance / 2, GRIP, { z: Math.sin(sine) * distance / 2, yaw: -Math.PI / 2 - sine });
-  const at3 = at(1, cx - Math.cos(sine) * distance / 2, GRIP, { z: -Math.sin(sine) * distance / 2, yaw: Math.PI / 2 - sine });
+  const at2 = at({ who: 0, x: cx + Math.cos(sine) * distance / 2, point: GRIP, partial: { z: Math.sin(sine) * distance / 2, yaw: -Math.PI / 2 - sine } });
+  const at3 = at({ who: 1, x: cx - Math.cos(sine) * distance / 2, point: GRIP, partial: { z: -Math.sin(sine) * distance / 2, yaw: Math.PI / 2 - sine } });
   const hard = Math.min(1, Math.abs(drive) * 1.6), mine = drive > 0;
   const dr = mixPose(GRIP, DRIVE, hard * 0.7), bk = mixPose(GRIP, BRACE, hard * 0.8), settle = ease(clamp01((progress - 0.36) / 0.5));
   at2.p = steps(mixPose(CHARGE, mine ? dr : bk, settle), footPh, 0.2 * (0.3 + hard));
@@ -171,7 +171,7 @@ function locked(progress: number, cx: number, distance: number): [At, At] {
 function standOff(progress: number, cx: number, distance: number): [At, At] {
   const second = bump(progress), gap = lerp(distance - 0.05, distance + 0.45 * SIZE, ease(clamp01((progress - 0.36) / 0.35))) - second * 0.55 * SIZE;
   const mine = drive > 0, tug = currentFight().bout.tug, hard = Math.min(1, Math.abs(drive) * 1.6);
-  const pair = [at(0, cx + gap / 2 + sl[0].recoil), at(1, cx - gap / 2 - sl[1].recoil)] as [At, At];
+  const pair = [at({ who: 0, x: cx + gap / 2 + sl[0].recoil }), at({ who: 1, x: cx - gap / 2 - sl[1].recoil })] as [At, At];
   pair.forEach((at2, i) => {
     const ours = (i === 0) === mine, ext = Math.max(0, Math.sin(sl[i].arm * Math.PI));
     at2.p = second > 0 ? { ...STANDOFF, bend: -0.2 * second, a0x: -0.4, a1x: -0.4, a0z: 0.6, a1z: 0.6, sq: 1 + 0.08 * second } : slap(sl[i].n % 2, ext, STANDOFF);
@@ -189,7 +189,7 @@ function fightAt(progress: number): [At, At] {
   if (progress < 0.36) {
     // the charge, out of the crouch and into each other
     const factor = ease(progress / 0.36), point = mixPose(CROUCH, CHARGE, Math.min(1, factor * 1.6));
-    return [at(0, lerp(CROUCH_AT, cx + distance / 2, factor), point), at(1, lerp(-CROUCH_AT, cx - distance / 2, factor), point)];
+    return [at({ who: 0, x: lerp(CROUCH_AT, cx + distance / 2, factor), point }), at({ who: 1, x: lerp(-CROUCH_AT, cx - distance / 2, factor), point })];
   }
   const group = gripped(progress), start = standOff(progress, cx, distance), end2 = locked(progress, cx, distance);
   return [0, 1].map(i => ({
@@ -200,7 +200,7 @@ function fightAt(progress: number): [At, At] {
 
 // the result: the finisher (finishers.ts; a push-out most nights), played on the pair by the rig (finishRig.ts), then
 // the same aftermath for all: up, the fist, the bow, the prize, the corners
-const rig = makeRing(RING_TOP, RING_HALF, RING_R, PIT_STEPS);
+const rig = makeRing({ top: RING_TOP, half: RING_HALF, radius: RING_R, steps: PIT_STEPS });
 /** Where the fight left them. */
 let end: [At, At] | null = null;
 /** The result on: its move, what the move knows, and where the move left the winner and the loser (once it's done). */
@@ -223,7 +223,7 @@ function resultAt(time: number, dt: number): [At, At] {
   if (time < mv.done) frame2 = mv.frame({ ...c, t: time });
   else {
     right.left ??= right.last;
-    const [at2, at3] = aftermath(c, time - mv.done, payLen() - mv.done, right.left[0], right.left[1], mv.front);
+    const [at2, at3] = aftermath({ context: c, progress: time - mv.done, len: payLen() - mv.done, We: right.left[0], Le: right.left[1], front: mv.front });
     frame2 = { W: at2, L: at3 };
   }
   // (a result that started from somewhere else, a bout cut short, blends on from where they were)
@@ -235,7 +235,7 @@ function resultAt(time: number, dt: number): [At, At] {
   if (frame2.agitate !== undefined) rival.agitate = frame2.agitate;
   const cam = frame2.cam ?? {}, ease2 = Math.min(1, dt * 3);
   ringCam.y += ((cam.y ?? 0) - ringCam.y) * ease2; ringCam.wide += ((cam.wide ?? 0) - ringCam.wide) * ease2; ringCam.take = !!cam.take;
-  const got = driveRig(frame2, c.W, c.L, ORIGIN, rig, dt);
+  const got = driveRig({ frame2, rikishiModel: c.W, rikishiModel2: c.L, origin: ORIGIN, ring: rig, dt });
   if (time < mv.done) right.last = got;
   return c.w ? [got[1], got[0]] : [got[0], got[1]];
 }
@@ -278,7 +278,7 @@ function word(text: string, vector: Vector3, object: { fill?: string; size?: num
     // the referee's call, in a speech bubble like the crowd's (swarm.ts)
     context.font = `800 38px ${FONT}`;
     const bw = Math.min(width3 - 8, context.measureText(text).width + 40), x = (width3 - bw) / 2;
-    context.fillStyle = '#fff'; rr(context, x, 8, bw, 84, 30); context.fill();
+    context.fillStyle = '#fff'; rr({ context, x, y: 8, width: bw, height: 84, radius: 30 }); context.fill();
     context.beginPath(); context.moveTo(width3 / 2 - 12, 90); context.lineTo(width3 / 2, 116); context.lineTo(width3 / 2 + 12, 90); context.fill();
     context.fillStyle = '#173042'; context.fillText(text, width3 / 2, 52, width3 - 30);
   } else {
@@ -330,7 +330,7 @@ const v3 = new Vector3();
 /** Where a wrestler's `o` is in the world. */
 const where = (object: Object3D) => object.getWorldPosition(new Vector3());
 const mid = () => where(champ).lerp(where(rival), 0.5);
-const dust = (vector: Vector3, count: number, big = 1) => dustFx(v3.set(vector.x, vector.y + 0.05, vector.z), count, big);
+const dust = (vector: Vector3, count: number, big = 1) => dustFx({ at: v3.set(vector.x, vector.y + 0.05, vector.z), count, big });
 
 
 // ---------- a win's finish (fight.ts's FINISH) ----------
@@ -451,7 +451,7 @@ if (second?.kind) rival.dressAs(LOOKS[second.kind], rushNow!.boss >= 2 ? 200 : 1
 /** What was happening last frame, to catch the moments as the clock passes them; and where each wrestler was shown
  *  as the phase changed (they go on from there, so a bout cut short never jumps). */
 let was = { phase: '', t: 0 }, since = 0, edged = false, from: [At, At] | null = null, blend = 0.5;
-const shown: [At, At] = [at(0, CORNER), at(1, -CORNER)];
+const shown: [At, At] = [at({ who: 0, x: CORNER }), at({ who: 1, x: -CORNER })];
 const BLEND = 0.5;
 /** The referee's calls, over his head. */
 const call = (text: string, life = 1.1) => word(text, v3.set(gyoji.root.position.x, CY + RING_TOP + 1.9, gyoji.root.position.z).clone(), { bubble: true, life, size: 1.05 });
@@ -508,7 +508,7 @@ function moments(ph: string, time: number) {
       else word(right.name, v3.set(RING.x, CY + RING_TOP + 3.2, RING.z).clone(), { size: 1.4, fill: '#FFD34A', life: 1.6 });
     }
     // its moments, and the thud as he lands
-    if (ph === was.phase && was.t < mv.done) mv.beats?.({ ...right.c, t: time }, FX, was.t, Math.min(time, mv.done));
+    if (ph === was.phase && was.t < mv.done) mv.beats?.({ context: { ...right.c, t: time }, fx: FX, t0: was.t, t1: Math.min(time, mv.done) });
     if (crossed(mv.lands)) { dust(where(rikishiModel3), 24, 1.8); rikishiModel3.kick(9); rikishiModel4.kick(2); hit(0.55, 0.3, 1.2); if (rikishiModel3.kind === 'octopus') inkFx(where(rikishiModel3.bellyAt), 34); }
     // the puffer, pushed out, goes down like a balloon
     if (rikishiModel3.kind === 'puffer' && !right.name && crossed(1.4)) word('PFFFT', where(rikishiModel3.neck).setY(CY + 2.4), { size: 1.0, fill: '#F7EFD6', life: 1.0 });

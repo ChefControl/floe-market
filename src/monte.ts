@@ -42,7 +42,7 @@ export interface MonteRound {
  * `rng`. Returns the round and the money starting it moves, or null if the stake is nothing, more than the player has,
  * or over the limit.
  */
-export function startRound(stake: number, cash: number, limit: number, rng: () => number = Math.random): { round: MonteRound; moves: Moves } | null {
+export function startRound({ stake, cash, limit, rng = Math.random }: { stake: number; cash: number; limit: number; rng?: () => number }): { round: MonteRound; moves: Moves } | null {
   if (!(stake > 0 && stake <= cash && stake <= limit)) return null;
   const swaps = Array.from({ length: swapsFor(stake, limit) }, () => PAIRS[Math.min(2, Math.floor(rng() * 3))]);
   let queen = START;

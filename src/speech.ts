@@ -65,7 +65,7 @@ export function bubble(parent: Object3D, width = 2.6) {
   let left = 0, total = 0;
   /** Where its tail's drawn: across the bottom (or the top, `tailUp`), -1 to 1, as last drawn. */
   let tail = 0, tailUp = false;
-  const redraw = (text: string) => { draw(said.ctx, text, tail, tailUp); said.tex.needsUpdate = true; };
+  const redraw = (text: string) => { draw({ context: said.ctx, text, tail, tailUp }); said.tex.needsUpdate = true; };
   const self = {
     sprite,
     /** What it's saying now, or '' while it's quiet. */
@@ -91,7 +91,7 @@ export function bubble(parent: Object3D, width = 2.6) {
      * speaker's face, that high over (x, z) in `parent`), its tail's turned to his face instead: for a bubble that's
      * put lower, on his chest, out of the way of his face.
      */
-    place(x: number, y: number, z: number, faceY?: number) {
+    place({ x, y, z, faceY }: { x: number; y: number; z: number; faceY?: number }) {
       sprite.position.set(x, y, z);
       sprite.getWorldPosition(at);
       camera.getWorldDirection(fwd);
@@ -134,11 +134,11 @@ export function bubble(parent: Object3D, width = 2.6) {
 }
 
 /** Draws `text` in a white bubble, its tail down (or up) at `tail` along it (-1 to 1), wrapped onto up to three lines. */
-function draw(context: CanvasRenderingContext2D, text: string, tail = 0, tailUp = false) {
+function draw({ context, text, tail = 0, tailUp = false }: { context: CanvasRenderingContext2D; text: string; tail?: number; tailUp?: boolean }) {
   context.clearRect(0, 0, winner, height2);
   context.fillStyle = '#fff';
   const top = tailUp ? 34 : 6;
-  rr(context, 6, top, winner - 12, height2 - 40, 36); context.fill();
+  rr({ context, x: 6, y: top, width: winner - 12, height: height2 - 40, radius: 36 }); context.fill();
   const x = winner / 2 + tail * (winner / 2 - 60);
   context.beginPath();
   if (tailUp) { context.moveTo(x - 18, 36); context.lineTo(x, 6); context.lineTo(x + 18, 36); }

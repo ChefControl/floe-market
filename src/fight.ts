@@ -354,7 +354,7 @@ export const inPot = () => ING.filter(ing => ing !== 'mush' || growOpen());
 export const nextBoss = (): Boss | undefined => (practiceDue() ? PRACTICE : BOSSES[fight2.beaten]);
 /** A loaded game (save.ts) that's beaten no boss and never won the practice fight has it to come, a game from before
  *  it too. `won`: it was won before this was kept (the save's tutorial learnt the gong on it). */
-export function owedPractice(won: boolean) {
+export function owedPractice({ won }: { won: boolean }) {
   if (won) fight2.sparred = true;
   if (!fight2.sparred && fight2.beaten === 0) fight2.practice = true;
 }
@@ -538,7 +538,7 @@ export const fixOn = () => {
   return nextBoss() && !practiceDue() && eddie2.boss === fight2.beaten && eddie2.cut > 0 ? eddie2 : null;
 };
 /** Pays for a fix on the next boss, `cut` tenths of his crowd, Eddie caught or not (rolled by the caller, eddie.ts). */
-export function setFix(cut: number, caught: boolean) {
+export function setFix({ cut, caught }: { cut: number; caught: boolean }) {
   if (!nextBoss() || practiceDue() || fight2.rush || fight2.called || fixOn()) return false;
   fight2.den.eddie = { boss: fight2.beaten, cut: clamp(Math.round(cut), 1, 5), caught };
   return true;
@@ -768,8 +768,8 @@ export function forecast(kept = 0, { bonus = 0, need }: { bonus?: number; need?:
   // staying there, as for the cooking show; the kitchen goes a little differently each way, and the gong promises the
   // worse; asked whether it turns `need`, it doesn't go again once the first is short of it)
   const me = you.now();
-  const runs = [rehearse(boss, kept, bonus, me, false)];
-  if (me && handsFree() && !(need !== undefined && runs[0].turned < need)) runs.push(rehearse(boss, kept, bonus, me, true));
+  const runs = [rehearse({ boss, kept, bonus, me, atPot: false })];
+  if (me && handsFree() && !(need !== undefined && runs[0].turned < need)) runs.push(rehearse({ boss, kept, bonus, me, atPot: true }));
   const forecast2 = runs.reduce((first, second) => (second.turned < first.turned ? second : first));
   fc.set(key, { t: fight2.t, i: fight2.beaten, v: forecast2 });
   return forecast2;
@@ -803,7 +803,7 @@ export function idleRate() {
 const handsFree = () => !!(fight2.hires.washer && fight2.hires.salter && (!!fight2.hires.attendant || fight2.slide) && (!growOpen() || fight2.hires.picker));
 /** One go at the rush in a copy of the cellar: `me`, the player (or nobody), working where they're needed, or (`atPot`)
  *  gone to the pot to stay. */
-function rehearse(boss: Boss, kept: number, bonus: number, me: You | null, atPot: boolean): Forecast {
+function rehearse({ boss, kept, bonus, me, atPot }: { boss: Boss; kept: number; bonus: number; me: You | null; atPot: boolean }): Forecast {
   const was = fight2;
   fight2 = structuredClone(was);
   real = false;
@@ -1162,11 +1162,11 @@ const isNum = (value: unknown): value is number => typeof value === 'number' && 
 function showFrom(value: unknown): ShowRun | null {
   const partial = value as Partial<ShowRun> | null;
   if (!partial || typeof partial !== 'object' || !isNum(partial.step) || !Array.isArray(partial.got) || !Array.isArray(partial.lines)) return null;
-  const nums = (first: unknown, count: number, lo: number, hi: number) => (Array.isArray(first) ? first.filter(isNum).slice(0, count).map(x => clamp(x, lo, hi)) : []);
+  const nums = ({ first, count, lo, hi }: { first: unknown; count: number; lo: number; hi: number }) => (Array.isArray(first) ? first.filter(isNum).slice(0, count).map(x => clamp(x, lo, hi)) : []);
   return {
     step: clamp(Math.floor(partial.step), 0, 4),
-    got: [0, 1, 2, 3].map(j => nums(partial.got![j], 16, -1, 60)),
-    lines: nums(partial.lines, 3, 0, 1),
+    got: [0, 1, 2, 3].map(j => nums({ first: partial.got![j], count: 16, lo: -1, hi: 60 })),
+    lines: nums({ first: partial.lines, count: 3, lo: 0, hi: 1 }),
   };
 }
 /** A saved cellar, whatever came out of storage: what reads back is kept, anything else starts fresh. */

@@ -22,27 +22,27 @@ describe('sound while testing (flags.ts)', () => {
   it('is silent under automation and in a demo build at localhost, and playing anywhere else', async () => {
     const { testSilent } = await import('../src/flags');
     // the dev server and the live game: sound, unless an automation drives them
-    expect(testSilent(at('http://localhost:5175/'), false)).toBe(false);
-    expect(testSilent(at('https://chefcontrol.github.io/floe-market/'), false)).toBe(false);
-    expect(testSilent(at('http://localhost:5175/'), true)).toBe(true);
-    expect(testSilent(at('https://chefcontrol.github.io/floe-market/'), true)).toBe(true);
+    expect(testSilent({ at: at('http://localhost:5175/'), driven: false })).toBe(false);
+    expect(testSilent({ at: at('https://chefcontrol.github.io/floe-market/'), driven: false })).toBe(false);
+    expect(testSilent({ at: at('http://localhost:5175/'), driven: true })).toBe(true);
+    expect(testSilent({ at: at('https://chefcontrol.github.io/floe-market/'), driven: true })).toBe(true);
     // the demo build: silent at localhost (the agents' previews, the emulators), playing at the Wi-Fi address (a phone)
     vi.stubEnv('VITE_FUGU_DEMO', '1');
-    for (const host of ['localhost:5177', '127.0.0.1:5177', '[::1]:5177']) expect(testSilent(at(`http://${host}/`), false)).toBe(true);
-    expect(testSilent(at('http://192.168.1.20:5190/'), false)).toBe(false);
+    for (const host of ['localhost:5177', '127.0.0.1:5177', '[::1]:5177']) expect(testSilent({ at: at(`http://${host}/`), driven: false })).toBe(true);
+    expect(testSilent({ at: at('http://192.168.1.20:5190/'), driven: false })).toBe(false);
     vi.unstubAllEnvs();
     vi.stubEnv('MODE', 'demo');
-    expect(testSilent(at('http://localhost:4173/'), false)).toBe(true);
-    expect(testSilent(at('http://192.168.1.20:4173/'), false)).toBe(false);
+    expect(testSilent({ at: at('http://localhost:4173/'), driven: false })).toBe(true);
+    expect(testSilent({ at: at('http://192.168.1.20:4173/'), driven: false })).toBe(false);
   });
 
   it('?sound=on plays it anyway, and ?sound=off silences any game', async () => {
     const { testSilent } = await import('../src/flags');
     vi.stubEnv('VITE_FUGU_DEMO', '1');
-    expect(testSilent(at('http://localhost:5177/?sound=on'), true)).toBe(false);
-    expect(testSilent(at('http://localhost:5175/?stage3=on&sound=on'), false)).toBe(false);
+    expect(testSilent({ at: at('http://localhost:5177/?sound=on'), driven: true })).toBe(false);
+    expect(testSilent({ at: at('http://localhost:5175/?stage3=on&sound=on'), driven: false })).toBe(false);
     vi.unstubAllEnvs();
-    expect(testSilent(at('http://192.168.1.20:5175/?sound=off'), false)).toBe(true);
+    expect(testSilent({ at: at('http://192.168.1.20:5175/?sound=off'), driven: false })).toBe(true);
   });
 
   /** A game whose sound is started by a key press: its mix's level (what reaches the speakers) and what it played. */

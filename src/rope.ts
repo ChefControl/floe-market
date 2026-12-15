@@ -55,7 +55,7 @@ export function ropeGeometry(radius: number, strands?: number) {
 }
 
 /** Lays the rope `g` (a `ropeGeometry`) from `from` to `to`, hanging as `h` says. */
-export function lay(geometry: BufferGeometry, from: Vector3, to: Vector3, hang: Hang = {}) {
+export function lay({ geometry, from, to, hang = {} }: { geometry: BufferGeometry; from: Vector3; to: Vector3; hang?: Hang }) {
   const pos = geometry.attributes.position as BufferAttribute, nor = geometry.attributes.normal as BufferAttribute;
   const values = pos.array as Float32Array, values2 = nor.array as Float32Array, radius = Number(geometry.userData.r);
   vector.subVectors(to, from);

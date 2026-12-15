@@ -240,13 +240,13 @@ function fit() {
   return { s: scale, ox: (cw - W * scale) / 2, oy: (ch - H * scale) / 2, cw, ch };
 }
 
-const emoji = (label: string, x: number, y: number, size: number) => {
+const emoji = ({ label, x, y, size }: { label: string; x: number; y: number; size: number }) => {
   ctx.font = `${size}px "Floe Emoji", system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(label, x, y);
 };
-const disc = (x: number, y: number, radius: number, fill: string) => { ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
-const ring = (x: number, y: number, radius: number, stroke: string, width2: number, from = 0, to = Math.PI * 2) => {
+const disc = ({ x, y, radius, fill }: { x: number; y: number; radius: number; fill: string }) => { ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
+const ring = ({ x, y, radius, stroke, width: width2, from = 0, to = Math.PI * 2 }: { x: number; y: number; radius: number; stroke: string; width: number; from?: number; to?: number }) => {
   ctx.beginPath(); ctx.arc(x, y, radius, from, to); ctx.strokeStyle = stroke; ctx.lineWidth = width2; ctx.stroke();
 };
 
@@ -267,9 +267,9 @@ function draw(run2: Run) {
 
   for (const z of run2.zones) {
     const color2 = z.kind === 'smoke' ? 'rgba(106,63,160,.35)' : z.kind === 'caramel' ? 'rgba(224,57,43,.3)' : z.kind === 'battery' ? 'rgba(127,196,224,.3)' : 'rgba(240,139,176,.35)';
-    disc(z.x, z.y, z.r, color2);
+    disc({ x: z.x, y: z.y, radius: z.r, fill: color2 });
   }
-  for (const garnishe of run2.garnishes) emoji('🌿', garnishe.x, garnishe.y, 26);
+  for (const garnishe of run2.garnishes) emoji({ label: '🌿', x: garnishe.x, y: garnishe.y, size: 26 });
 
   for (const z of run2.zombies) {
     // shadow, then the coat's ring at the feet (and how full a building taste's ring is)
@@ -277,17 +277,17 @@ function draw(run2: Run) {
     if (z.coat) {
       const tasteInfo = TASTES[z.coat], fade = Math.min(1, z.coatT);
       ctx.globalAlpha = 0.35 + 0.65 * fade;
-      ring(z.x, z.y, z.r + 6, tasteInfo.color, 3);
-      if (tasteInfo.builds) ring(z.x, z.y, z.r + 11, tasteInfo.color, 4, -Math.PI / 2, -Math.PI / 2 + z.meter * Math.PI * 2);
-      emoji(tasteInfo.icon, z.x, z.y - z.r - 14, 16);
+      ring({ x: z.x, y: z.y, radius: z.r + 6, stroke: tasteInfo.color, width: 3 });
+      if (tasteInfo.builds) ring({ x: z.x, y: z.y, radius: z.r + 11, stroke: tasteInfo.color, width: 4, from: -Math.PI / 2, to: -Math.PI / 2 + z.meter * Math.PI * 2 });
+      emoji({ label: tasteInfo.icon, x: z.x, y: z.y - z.r - 14, size: 16 });
       ctx.globalAlpha = 1;
     }
     const body = z.freezeT > 0 ? '#f08bb0' : z.ticket ? '#7a8a6a' : '#8a9a7a';
-    disc(z.x, z.y, z.r, body);
-    if (z.burnT > 0) ring(z.x, z.y, z.r - 2, '#e0702a', 3);
-    if (z.poison > 0) ring(z.x, z.y, z.r - 5, '#6a3fa0', 2);
-    if (z.meltT > 0) ring(z.x, z.y, z.r - 8 > 2 ? z.r - 8 : 2, '#6fa83a', 2);
-    emoji('🧟', z.x, z.y, z.r * 1.5);
+    disc({ x: z.x, y: z.y, radius: z.r, fill: body });
+    if (z.burnT > 0) ring({ x: z.x, y: z.y, radius: z.r - 2, stroke: '#e0702a', width: 3 });
+    if (z.poison > 0) ring({ x: z.x, y: z.y, radius: z.r - 5, stroke: '#6a3fa0', width: 2 });
+    if (z.meltT > 0) ring({ x: z.x, y: z.y, radius: z.r - 8 > 2 ? z.r - 8 : 2, stroke: '#6fa83a', width: 2 });
+    emoji({ label: '🧟', x: z.x, y: z.y, size: z.r * 1.5 });
     if (z.ticket) {
       // its order ticket: done tastes ticked
       const width2 = 74;
@@ -295,7 +295,7 @@ function draw(run2: Run) {
       ctx.fillStyle = '#c93f25'; ctx.fillRect(z.x - width2 / 2, z.y - z.r - 44, width2, 4);
       z.ticket.forEach((taste2, i) => {
         ctx.globalAlpha = i < z.step ? 0.35 : 1;
-        emoji(TASTES[taste2].icon, z.x - 16 + i * 32, z.y - z.r - 28, 18);
+        emoji({ label: TASTES[taste2].icon, x: z.x - 16 + i * 32, y: z.y - z.r - 28, size: 18 });
         ctx.globalAlpha = 1;
       });
     }
@@ -305,21 +305,21 @@ function draw(run2: Run) {
     }
   }
 
-  for (const sh of run2.shots) disc(sh.x, sh.y, 4, sh.taste ? TASTES[sh.taste].color : '#f6ebd3');
+  for (const sh of run2.shots) disc({ x: sh.x, y: sh.y, radius: 4, fill: sh.taste ? TASTES[sh.taste].color : '#f6ebd3' });
   for (const th of run2.thrown) {
     // in the air: from the chef to where it lands, up in an arc
     const factor = 1 - th.t / 0.5, x = th.fromX + (th.x - th.fromX) * factor, y = th.fromY + (th.y - th.fromY) * factor - Math.sin(factor * Math.PI) * 60;
-    ring(th.x, th.y, DISHES[th.dish].r, 'rgba(255,195,74,.6)', 2);
-    emoji(DISHES[th.dish].emoji, x, y, 28);
+    ring({ x: th.x, y: th.y, radius: DISHES[th.dish].r, stroke: 'rgba(255,195,74,.6)', width: 2 });
+    emoji({ label: DISHES[th.dish].emoji, x, y, size: 28 });
   }
 
   const point = run2.player;
-  disc(point.x, point.y, 20, '#ffffff');
-  emoji('🧑‍🍳', point.x, point.y, 26);
+  disc({ x: point.x, y: point.y, radius: 20, fill: '#ffffff' });
+  emoji({ label: '🧑‍🍳', x: point.x, y: point.y, size: 26 });
   if (run2.serving) serveTicket(run2);
   if (run2.serving?.ready) {
-    ring(aim.x, aim.y, DISHES[run2.loadout.dishes[run2.serving.slot]].r, '#ffc34a', 3);
-    disc(aim.x, aim.y, 4, '#ffc34a');
+    ring({ x: aim.x, y: aim.y, radius: DISHES[run2.loadout.dishes[run2.serving.slot]].r, stroke: '#ffc34a', width: 3 });
+    disc({ x: aim.x, y: aim.y, radius: 4, fill: '#ffc34a' });
   }
 
   for (const st of run2.stamps) {
@@ -346,6 +346,6 @@ function serveTicket(run2: Run) {
     const x = x0 + 6 + i * 34;
     ctx.fillStyle = serving2.ready || i < serving2.typed ? '#c93f25' : 'rgba(23,48,66,.09)';
     ctx.fillRect(x, y0 + 9, 30, 30);
-    emoji(MOVES[dir2], x + 15, y0 + 24, 18);
+    emoji({ label: MOVES[dir2], x: x + 15, y: y0 + 24, size: 18 });
   });
 }

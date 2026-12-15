@@ -10,7 +10,7 @@ const FAR = 900;
 
 /** A game loaded, with what's pooled drawn each frame (and before that, if `merging`, what stands still merged, as
  *  main.ts has it). */
-async function setUp(merging = false) {
+async function setUp({ merging = false }: { merging?: boolean } = {}) {
   const game = await loadGame();
   const { drawPooled, poolsNow } = await import('../src/pooled');
   const { scene, camera, renderer } = game.render;
@@ -38,7 +38,7 @@ describe('pooled drawing', () => {
   it('draws every item of a kind in one call, where each one is, and none of them by itself', async () => {
     const { g, scene, frame, placesOf, poolsNow } = await setUp();
     const { newPlate, newBox, newBowl, newFillet, newBill } = g.items;
-    const things = [newPlate(10, false), newPlate(10, false), newPlate(20, true), newBox(30, false), newBowl(true), newFillet(), newBill(5)];
+    const things = [newPlate({ value: 10, premium: false }), newPlate({ value: 10, premium: false }), newPlate({ value: 20, premium: true }), newBox({ value: 30, premium: false }), newBowl({ mush: true }), newFillet(), newBill(5)];
     things.forEach((mesh2, i) => { mesh2.position.set(FAR + i, 1, 0); mesh2.rotation.y = i * 0.3; scene.add(mesh2); });
     frame();
     for (const thing of things) {
@@ -74,7 +74,7 @@ describe('pooled drawing', () => {
     const { g, scene, frame, placesOf } = await setUp();
     const { Holder, updFlights } = await import('../src/holder');
     const { choose } = await import('../src/graphics');
-    const plate = g.items.newPlate(10, false) as Mesh, nigiri = plate.children[0] as Mesh;
+    const plate = g.items.newPlate({ value: 10, premium: false }) as Mesh, nigiri = plate.children[0] as Mesh;
     plate.position.set(FAR, 1, 0);
     scene.add(plate);
     frame();
@@ -100,7 +100,7 @@ describe('pooled drawing', () => {
     const stack = new Holder(i => new Vector3(FAR + 10, 1 + i * 0.05, 0), 5);
     loose.remove(plate);
     plate.position.set(FAR, 1, 0);
-    stack.receive(plate, 1, 2);
+    stack.receive({ mesh: plate, dur: 1, arc: 2 });
     updFlights(0.5);
     frame();
     expect(placesOf(plate)[0].x).toBeCloseTo(at(plate).x);
@@ -121,8 +121,8 @@ describe('pooled drawing', () => {
   it("lets go of a piece taken out (a plate's sushi, eaten), and pools one put in", async () => {
     const { g, scene, frame, placesOf } = await setUp();
     const { renderer, camera } = g.render;
-    const plate = g.items.newPlate(10, false) as Mesh, nigiri = plate.children[0] as Mesh;
-    const other = g.items.newPlate(10, false) as Mesh;
+    const plate = g.items.newPlate({ value: 10, premium: false }) as Mesh, nigiri = plate.children[0] as Mesh;
+    const other = g.items.newPlate({ value: 10, premium: false }) as Mesh;
     plate.position.set(FAR, 1, 0); other.position.set(FAR + 2, 1, 0);
     scene.add(plate, other);
     frame();
@@ -166,7 +166,7 @@ describe('pooled drawing', () => {
 
   it('draws a piece moved from one to another once, whichever was changed first, on the layers it had', async () => {
     const { g, scene, frame, placesOf } = await setUp();
-    const first = g.items.newPlate(10, false) as Mesh, second = g.items.newPlate(10, false) as Mesh, nigiri = first.children[0] as Mesh;
+    const first = g.items.newPlate({ value: 10, premium: false }) as Mesh, second = g.items.newPlate({ value: 10, premium: false }) as Mesh, nigiri = first.children[0] as Mesh;
     first.position.set(FAR, 1, 0); second.position.set(FAR + 2, 1, 0);
     scene.add(first, second);
     frame();
@@ -186,7 +186,7 @@ describe('pooled drawing', () => {
     for (let i = 0; i < 600; i++) frame();
     scene.add(carrier); frame();
     expect(second.layers.mask).toBe(1);
-    const back = g.items.newPlate(10, false).children[0] as Mesh;
+    const back = g.items.newPlate({ value: 10, premium: false }).children[0] as Mesh;
     first.add(back); frame();
     expect(back.layers.mask).toBe(0);
     back.position.x = -0.3; second.add(extra); second.add(back); frame();
@@ -214,7 +214,7 @@ describe('pooled drawing', () => {
     fish.body.material = was; frame();
     expect(fish.body.layers.mask).toBe(0);
     // see-through, or turned inside out
-    const bowl = g.items.newBowl(false) as Mesh;
+    const bowl = g.items.newBowl({ mush: false }) as Mesh;
     bowl.position.set(FAR + 2, 1, 0);
     scene.add(bowl);
     const clear = (bowl.material as MeshLambertMaterial).clone(); clear.transparent = true; clear.opacity = 0.5;
@@ -229,7 +229,7 @@ describe('pooled drawing', () => {
 
   it('sends up only the places that changed, and nothing when nothing moved', async () => {
     const { g, scene, frame, placesOf, poolsNow } = await setUp();
-    const bowls = [0, 1, 2].map(i => { const second = g.items.newBowl(false) as Mesh; second.position.set(FAR + i, 1, 0); scene.add(second); return second; });
+    const bowls = [0, 1, 2].map(i => { const second = g.items.newBowl({ mush: false }) as Mesh; second.position.set(FAR + i, 1, 0); scene.add(second); return second; });
     frame(); frame();
     const pool = poolsNow().find(point => point.geo === bowls[0].geometry && point.mat === bowls[0].material)!.mesh, first = pool.instanceMatrix;
     /** As three.js does once it's sent them. */
@@ -284,7 +284,7 @@ describe('pooled drawing', () => {
     const chips = Array.from({ length: 20 }, (_, i) => {
       const mesh2 = g.items.newChip(false); mesh2.position.set(FAR + i * 0.3, 1, 0); scene.add(mesh2); return mesh2;
     });
-    const plates = [0, 1].map(i => { const point = g.items.newPlate(10, i > 0); point.position.set(FAR + i, 2, 0); scene.add(point); return point; });
+    const plates = [0, 1].map(i => { const point = g.items.newPlate({ value: 10, premium: i > 0 }); point.position.set(FAR + i, 2, 0); scene.add(point); return point; });
     frame(); frame(); right([...chips, ...plates]);
     choose('low'); frame(); right(plates);
     choose('high'); frame(); right(plates);
@@ -304,7 +304,7 @@ describe('pooled drawing', () => {
   it("looks up a piece's pool again only when what it's drawn with changes", async () => {
     const { g, scene, frame } = await setUp();
     const { lookups } = await import('../src/pooled');
-    const plate = g.items.newPlate(10, false) as Mesh;
+    const plate = g.items.newPlate({ value: 10, premium: false }) as Mesh;
     plate.position.set(FAR, 1, 0); scene.add(plate);
     frame();
     const count2 = lookups.n;
@@ -339,7 +339,7 @@ describe('pooled drawing', () => {
   it('lets go of what was in a group thrown away, and it draws itself if that group comes back', async () => {
     const { g, scene, frame, placesOf } = await setUp();
     const carrier = new Group(); scene.add(carrier);
-    const bowl = g.items.newBowl(false) as Mesh;
+    const bowl = g.items.newBowl({ mush: false }) as Mesh;
     bowl.position.set(FAR, 1, 0);
     carrier.add(bowl);
     frame();
@@ -374,7 +374,7 @@ describe('pooled drawing', () => {
 
   it("takes nothing from the game's luck, and nothing new goes into the scene while playing", async () => {
     const { g, scene, frame } = await setUp();
-    const things = [g.items.newPlate(10, true), g.items.newBox(5, true), g.items.newRice(), g.items.newMushroom(), g.items.newReadyRice(), g.items.newCuredFish()];
+    const things = [g.items.newPlate({ value: 10, premium: true }), g.items.newBox({ value: 5, premium: true }), g.items.newRice(), g.items.newMushroom(), g.items.newReadyRice(), g.items.newCuredFish()];
     things.forEach((mesh2, i) => { mesh2.position.set(FAR + i, 1, 0); scene.add(mesh2); });
     const kids = scene.children.length;
     let draws = 0;
@@ -389,8 +389,8 @@ describe('pooled drawing', () => {
   it('leaves what it draws out of the merging, standing still or not', async () => {
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const { g, scene, frame } = await setUp(true);
-    const bowls = [g.items.newBowl(false), g.items.newBowl(true)];
+    const { g, scene, frame } = await setUp({ merging: true });
+    const bowls = [g.items.newBowl({ mush: false }), g.items.newBowl({ mush: true })];
     bowls.forEach((second, i) => { second.position.set(FAR + i, 1, 0); scene.add(second); });
     for (let i = 0; i < 60; i++) { now += 50; frame(); }
     const merged = (scene.getObjectByName('batches')!.children as Mesh[]).filter(mesh2 => {

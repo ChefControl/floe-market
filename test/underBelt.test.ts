@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { InstancedMesh, Matrix4, type MeshLambertMaterial, Vector3 } from 'three';
 import { belts } from '../src/bowlLine';
 import { type UnderBelt, underBelt } from '../src/underBelt';
+const WITH_MUSHROOMS = true;
+
 
 /** How the rubber on stretch `i` moves (metres a second, in the world), and how a bowl riding the middle of it does. */
 function motion(second: UnderBelt, i: number, dt = 0.02) {
@@ -17,7 +19,7 @@ function motion(second: UnderBelt, i: number, dt = 0.02) {
   const perV = world(hi).sub(world(lo)).divideScalar(uv.getY(hi) - uv.getY(lo));
   // a bowl sent along (once the last one's off), to the middle of the stretch, the only one on show
   second.update(second.length / second.speed + 1);
-  second.send(false, undefined, () => {});
+  second.send(!WITH_MUSHROOMS, undefined, () => {});
   second.update((s.from + s.to) / 2 / second.speed);
   const bowl = () => {
     second.group.updateWorldMatrix(true, true);

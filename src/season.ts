@@ -176,7 +176,7 @@ function showChip() {
 
 // ---------- the clock ----------
 /** Starts season `i`, `t` seconds in. `silent` (loading a save) skips the blend. */
-export function setSeason(i: number, time2 = 0, silent = false) {
+export function setSeason({ index: i, time: time2 = 0, silent = false }: { index: number; time?: number; silent?: boolean }) {
   season.from = silent ? i : season.i;
   season.i = i;
   season.t = time2;
@@ -193,7 +193,7 @@ export function setSeason(i: number, time2 = 0, silent = false) {
 export function updSeason(dt: number, at: XZ, clear: number) {
   season.t += dt;
   const turn = season.t >= SEASON_LEN;
-  if (turn) setSeason((season.i + 1) % SEASONS.length, season.t - SEASON_LEN);
+  if (turn) setSeason({ index: (season.i + 1) % SEASONS.length, time: season.t - SEASON_LEN });
   if (season.k < 1) {
     season.k = Math.min(1, season.k + dt / BLEND);
     paint();

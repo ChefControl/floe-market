@@ -83,7 +83,7 @@ export const ABOUT = [
 
 const harry2 = DESKS.harry;
 // (built with dice of its own, so the game's luck, which three.js draws on to name what it makes, is where it was)
-const pad = apart(() => gamePad(BOOTH_PADS.harry, '💰', panel, {
+const pad = apart(() => gamePad({ at: BOOTH_PADS.harry, icon: '💰', panel, height: {
   opened() { refresh(); },
   closed() {},
   greet() {},
@@ -91,9 +91,9 @@ const pad = apart(() => gamePad(BOOTH_PADS.harry, '💰', panel, {
   say: text => say(text),
   away: '',
   info: { who: 'Hammerhead Harry', lines: ABOUT },
-}, {
+}, view: {
   at: V(harry2.x - 0.35, CY + 1.05, harry2.z), from: V(0.75, 0.6, 0).normalize(), wide: 1.7, tall: 1.2,
-}, () => level.down && found.den && met('harry')), dice(0x4A221));
+}, here: () => level.down && found.den && met('harry') }), dice(0x4A221));
 // (its marking's the Undertow's own, undertow.ts's: this one's taken back out of the scene, or it'd lie on the deck up
 // top, on every stage)
 pad.enable();

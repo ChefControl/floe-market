@@ -102,33 +102,33 @@ export class Fugu extends Group {
     super();
     for (const scale2 of [-1, 1]) {
       const group = new Group(); group.position.set(scale2 * 0.1, 0.3, 0);
-      group.add(mesh(G.leg, TROUSERS, 0, -0.15, 0, true)); this.add(group); this.legs.push(group);
+      group.add(mesh({ geo: G.leg, material: TROUSERS, x: 0, y: -0.15, z: 0, cast: true })); this.add(group); this.legs.push(group);
       // hands in his coat pockets (a fist on the end of each sleeve, its turned-back cuff over the wrist)
       const first = new Group(); first.position.set(scale2 * 0.3, 0.82, 0.02); first.rotation.set(0.25, 0, scale2 * 0.12);
-      first.add(mesh(armGeo, painted, 0, 0, 0, true)); this.add(first); this.arms.push(first);
+      first.add(mesh({ geo: armGeo, material: painted, x: 0, y: 0, z: 0, cast: true })); this.add(first); this.arms.push(first);
     }
     // the trench coat: down to the knees, belted, collar up, lapels and a gold chain
-    this.add(mesh(G.body, COAT, 0, 0.6, 0, true));
-    this.add(mesh(skirtGeo, COAT, 0, 0.32, 0, true));
-    this.add(mesh(beltGeo, 0x5B4636, 0, 0.5, 0));
-    put(this, mesh(G.box, GOLD, 0, 0.5, 0.285)).scale.set(0.07, 0.06, 0.02);
+    this.add(mesh({ geo: G.body, material: COAT, x: 0, y: 0.6, z: 0, cast: true }));
+    this.add(mesh({ geo: skirtGeo, material: COAT, x: 0, y: 0.32, z: 0, cast: true }));
+    this.add(mesh({ geo: beltGeo, material: 0x5B4636, x: 0, y: 0.5, z: 0 }));
+    put(this, mesh({ geo: G.box, material: GOLD, x: 0, y: 0.5, z: 0.285 })).scale.set(0.07, 0.06, 0.02);
     for (const scale3 of [-1, 1]) {
-      const lapel = mesh(G.box, COAT_DARK, scale3 * 0.07, 0.76, 0.235); lapel.scale.set(0.06, 0.24, 0.02); lapel.rotation.set(-0.3, 0, -scale3 * 0.35);
-      const collar = mesh(G.box, COAT, scale3 * 0.17, 0.97, -0.02, true); collar.scale.set(0.05, 0.2, 0.22); collar.rotation.z = scale3 * 0.25;
+      const lapel = mesh({ geo: G.box, material: COAT_DARK, x: scale3 * 0.07, y: 0.76, z: 0.235 }); lapel.scale.set(0.06, 0.24, 0.02); lapel.rotation.set(-0.3, 0, -scale3 * 0.35);
+      const collar = mesh({ geo: G.box, material: COAT, x: scale3 * 0.17, y: 0.97, z: -0.02, cast: true }); collar.scale.set(0.05, 0.2, 0.22); collar.rotation.z = scale3 * 0.25;
       this.add(lapel, collar);
     }
-    const chain = mesh(chainGeo, GOLD, 0, 0.74, 0.255); chain.rotation.set(-0.3, 0, Math.PI); this.add(chain);
+    const chain = mesh({ geo: chainGeo, material: GOLD, x: 0, y: 0.74, z: 0.255 }); chain.rotation.set(-0.3, 0, Math.PI); this.add(chain);
 
     // the pufferfish
     this.head.position.set(0, 1.13, 0);
     this.add(this.head);
-    const ball = mesh(G.sphere, FISH, 0, 0, 0, true); ball.scale.setScalar(HEAD_R); this.head.add(ball);
-    this.head.add(mesh(bellyGeo, BELLY));
+    const ball = mesh({ geo: G.sphere, material: FISH, x: 0, y: 0, z: 0, cast: true }); ball.scale.setScalar(HEAD_R); this.head.add(ball);
+    this.head.add(mesh({ geo: bellyGeo, material: BELLY }));
     const onHead = (lat: number, lon: number, radius = HEAD_R) =>
       new Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)).multiplyScalar(radius);
     for (const [lat, lon] of [[0.5, 1.4], [0.3, 2.2], [0.6, 2.8], [0.2, -1.5], [0.55, -2.3], [0.15, 3.1], [0.4, -0.9], [0.45, 0.95]]) {
       const vector = onHead(lat, lon);
-      const spot = mesh(G.sphere, SPOT, vector.x, vector.y, vector.z); spot.scale.set(0.035, 0.035, 0.012); spot.lookAt(vector.clone().multiplyScalar(2));
+      const spot = mesh({ geo: G.sphere, material: SPOT, x: vector.x, y: vector.y, z: vector.z }); spot.scale.set(0.035, 0.035, 0.012); spot.lookAt(vector.clone().multiplyScalar(2));
       this.head.add(spot);
     }
     // spines all over, except his face and under the hat
@@ -136,25 +136,25 @@ export class Fugu extends Group {
       const lat = -0.75 + (i % 6) * 0.25, lon = (i * 2.399) % (Math.PI * 2) - Math.PI;
       if (Math.abs(lon) < 0.75 && lat > -0.45) continue;
       const vector2 = onHead(lat, lon, 1);
-      const sp = mesh(spineGeo, SPINE, vector2.x * HEAD_R, vector2.y * HEAD_R, vector2.z * HEAD_R);
+      const sp = mesh({ geo: spineGeo, material: SPINE, x: vector2.x * HEAD_R, y: vector2.y * HEAD_R, z: vector2.z * HEAD_R });
       sp.quaternion.copy(new Quaternion().setFromUnitVectors(UP, vector2));
       sp.userData.n = vector2;
       this.head.add(sp); this.spines.push(sp);
     }
     for (const scale4 of [-1, 1]) {
-      const fin = mesh(G.cone, FIN, scale4 * (HEAD_R + 0.03), -0.06, 0.02); fin.scale.set(0.06, 0.12, 0.02); fin.rotation.z = -scale4 * Math.PI / 2;
+      const fin = mesh({ geo: G.cone, material: FIN, x: scale4 * (HEAD_R + 0.03), y: -0.06, z: 0.02 }); fin.scale.set(0.06, 0.12, 0.02); fin.rotation.z = -scale4 * Math.PI / 2;
       this.head.add(fin); this.fins.push(fin);
-      const lens = mesh(lensGeo, this.lens, scale4 * 0.09, 0.05, HEAD_R - 0.02); lens.rotation.y = scale4 * 0.28;
+      const lens = mesh({ geo: lensGeo, material: this.lens, x: scale4 * 0.09, y: 0.05, z: HEAD_R - 0.02 }); lens.rotation.y = scale4 * 0.28;
       this.head.add(lens);
-      put(this.head, mesh(G.box, SHADES, scale4 * 0.22, 0.06, 0.16)).scale.set(0.012, 0.012, 0.18);
+      put(this.head, mesh({ geo: G.box, material: SHADES, x: scale4 * 0.22, y: 0.06, z: 0.16 })).scale.set(0.012, 0.012, 0.18);
     }
-    put(this.head, mesh(G.box, SHADES, 0, 0.07, HEAD_R + 0.005)).scale.set(0.06, 0.014, 0.014);
-    this.lips = mesh(lipsGeo, LIPS, 0, -0.1, HEAD_R - 0.01); this.head.add(this.lips);
-    this.gape = mesh(G.sphere, 0x3A1518, 0, -0.1, HEAD_R - 0.02); this.gape.scale.set(0.035, 0.02, 0.01); this.head.add(this.gape);
-    this.pick = mesh(pickGeo, 0xE3C26B, 0.1, -0.12, HEAD_R + 0.01); this.pick.rotation.set(0.3, 0, 1.25); this.head.add(this.pick);
+    put(this.head, mesh({ geo: G.box, material: SHADES, x: 0, y: 0.07, z: HEAD_R + 0.005 })).scale.set(0.06, 0.014, 0.014);
+    this.lips = mesh({ geo: lipsGeo, material: LIPS, x: 0, y: -0.1, z: HEAD_R - 0.01 }); this.head.add(this.lips);
+    this.gape = mesh({ geo: G.sphere, material: 0x3A1518, x: 0, y: -0.1, z: HEAD_R - 0.02 }); this.gape.scale.set(0.035, 0.02, 0.01); this.head.add(this.gape);
+    this.pick = mesh({ geo: pickGeo, material: 0xE3C26B, x: 0.1, y: -0.12, z: HEAD_R + 0.01 }); this.pick.rotation.set(0.3, 0, 1.25); this.head.add(this.pick);
 
     // the fedora, worn at an angle; it rides up when he puffs
-    this.hat.add(mesh(brimGeo, HAT, 0, 0, 0, true), mesh(crownGeo, HAT, 0, 0.11, 0, true), mesh(bandGeo, BAND, 0, 0.04, 0));
+    this.hat.add(mesh({ geo: brimGeo, material: HAT, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: crownGeo, material: HAT, x: 0, y: 0.11, z: 0, cast: true }), mesh({ geo: bandGeo, material: BAND, x: 0, y: 0.04, z: 0 }));
     this.hat.rotation.set(-0.06, 0, 0.14);
     this.add(this.hat);
     this.update(0);
@@ -318,29 +318,29 @@ export class Hatch extends Group {
     }
     const floor = new Mesh(new PlaneGeometry(OPEN, OPEN), this.pit); floor.rotation.x = -Math.PI / 2; floor.position.y = -DEEP;
     shaft.add(floor);
-    for (const sx of [-0.3, 0.3]) put(shaft, mesh(new BoxGeometry(0.045, DEEP, 0.045), this.rail, sx, -DEEP / 2, -OPEN / 2 + 0.07));
-    for (let y = -0.35; y > -DEEP; y -= 0.3) put(shaft, mesh(new BoxGeometry(0.6, 0.035, 0.035), this.rail, 0, y, -OPEN / 2 + 0.07));
+    for (const sx of [-0.3, 0.3]) put(shaft, mesh({ geo: new BoxGeometry(0.045, DEEP, 0.045), material: this.rail, x: sx, y: -DEEP / 2, z: -OPEN / 2 + 0.07 }));
+    for (let y = -0.35; y > -DEEP; y -= 0.3) put(shaft, mesh({ geo: new BoxGeometry(0.6, 0.035, 0.035), material: this.rail, x: 0, y, z: -OPEN / 2 + 0.07 }));
     this.add(shaft);
     for (const [x, z, sx, sz] of [[0, -winner / 2, winner + 0.16, 0.08], [0, winner / 2, winner + 0.16, 0.08], [-winner / 2, 0, 0.08, winner], [winner / 2, 0, 0.08, winner]])
-      put(this, mesh(G.box, 0x4A3220, x, 0.02, z)).scale.set(sx, 0.05, sz);
+      put(this, mesh({ geo: G.box, material: 0x4A3220, x, y: 0.02, z })).scale.set(sx, 0.05, sz);
     // the top of a ladder, sticking up out of the hole
-    for (const scale2 of [-1, 1]) put(this, mesh(G.box, 0x6E4B2E, scale2 * 0.3, -0.05, -winner / 2 + 0.12)).scale.set(0.045, 0.4, 0.045);
-    put(this, mesh(G.box, 0x6E4B2E, 0, 0.0, -winner / 2 + 0.12)).scale.set(0.6, 0.035, 0.035);
+    for (const scale2 of [-1, 1]) put(this, mesh({ geo: G.box, material: 0x6E4B2E, x: scale2 * 0.3, y: -0.05, z: -winner / 2 + 0.12 })).scale.set(0.045, 0.4, 0.045);
+    put(this, mesh({ geo: G.box, material: 0x6E4B2E, x: 0, y: 0.0, z: -winner / 2 + 0.12 })).scale.set(0.6, 0.035, 0.035);
     this.lid.position.set(0, 0.03, winner / 2);
-    const plank = mesh(G.box, 0x8A5A36, 0, 0.03, -winner / 2, true); plank.scale.set(winner - 0.04, 0.06, winner - 0.04);
+    const plank = mesh({ geo: G.box, material: 0x8A5A36, x: 0, y: 0.03, z: -winner / 2, cast: true }); plank.scale.set(winner - 0.04, 0.06, winner - 0.04);
     this.lid.add(plank);
-    for (const x of [-0.18, 0.18]) put(this.lid, mesh(G.box, 0x6E4B2E, x, 0.062, -winner / 2)).scale.set(0.025, 0.01, winner - 0.1);
-    const ring = mesh(new TorusGeometry(0.08, 0.016, 6, 14), 0x3A3F45, 0, 0.07, 0.2 - winner); ring.rotation.x = Math.PI / 2;
+    for (const x of [-0.18, 0.18]) put(this.lid, mesh({ geo: G.box, material: 0x6E4B2E, x, y: 0.062, z: -winner / 2 })).scale.set(0.025, 0.01, winner - 0.1);
+    const ring = mesh({ geo: new TorusGeometry(0.08, 0.016, 6, 14), material: 0x3A3F45, x: 0, y: 0.07, z: 0.2 - winner }); ring.rotation.x = Math.PI / 2;
     this.lid.add(ring);
     this.add(this.lid);
     // (its plank clear of the ladder's top, at the hole's far edge)
     const LW = winner - 0.12, LD = winner - 0.38, LZ = 0.12;
-    put(this.lift, mesh(G.box, 0x8A5A36, 0, -0.03, LZ, true)).scale.set(LW, 0.06, LD);
-    for (const x of [-0.25, 0, 0.25]) put(this.lift, mesh(G.box, 0x6E4B2E, x, 0.002, LZ)).scale.set(0.02, 0.005, LD - 0.06);
-    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(this.lift, mesh(G.box, 0x4A3220, x * (LW / 2 - 0.05), -0.45, LZ + z * (LD / 2 - 0.05))).scale.set(0.06, 0.8, 0.06);
+    put(this.lift, mesh({ geo: G.box, material: 0x8A5A36, x: 0, y: -0.03, z: LZ, cast: true })).scale.set(LW, 0.06, LD);
+    for (const x of [-0.25, 0, 0.25]) put(this.lift, mesh({ geo: G.box, material: 0x6E4B2E, x, y: 0.002, z: LZ })).scale.set(0.02, 0.005, LD - 0.06);
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(this.lift, mesh({ geo: G.box, material: 0x4A3220, x: x * (LW / 2 - 0.05), y: -0.45, z: LZ + z * (LD / 2 - 0.05) })).scale.set(0.06, 0.8, 0.06);
     for (const y of [-0.3, -0.75]) {
-      put(this.lift, mesh(G.box, 0x4A3220, 0, y, LZ + LD / 2 - 0.05)).scale.set(LW - 0.06, 0.05, 0.04);
-      put(this.lift, mesh(G.box, 0x4A3220, 0, y, LZ - LD / 2 + 0.05)).scale.set(LW - 0.06, 0.05, 0.04);
+      put(this.lift, mesh({ geo: G.box, material: 0x4A3220, x: 0, y, z: LZ + LD / 2 - 0.05 })).scale.set(LW - 0.06, 0.05, 0.04);
+      put(this.lift, mesh({ geo: G.box, material: 0x4A3220, x: 0, y, z: LZ - LD / 2 + 0.05 })).scale.set(LW - 0.06, 0.05, 0.04);
     }
     this.lift.visible = false;
     this.add(this.lift);
@@ -354,7 +354,7 @@ export class Hatch extends Group {
     this.spot.visible = false;
     this.add(this.spot, this.spot.target);
     for (let i = 0; i < 7; i++) {
-      const mesh4 = mesh(G.sphere, this.puffMat.clone(), 0, 0, 0); mesh4.visible = false;
+      const mesh4 = mesh({ geo: G.sphere, material: this.puffMat.clone(), x: 0, y: 0, z: 0 }); mesh4.visible = false;
       this.add(mesh4); this.steam.push({ m: mesh4, t: i / 7 * 1.6 });
     }
     this.through();

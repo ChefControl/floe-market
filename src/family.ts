@@ -84,68 +84,68 @@ export class Hood extends Group {
     for (const scale2 of [-1, 1]) {
       const group = put(this, new Group()); group.position.set(scale2 * 0.1, 0.3, 0);
       this.legs.push(group);
-      const leg = put(group, mesh(G.leg, TROUSERS, 0, -0.15, 0, true));
-      const shoe = put(group, mesh(G.box, SHOES, 0, -0.28, 0.04, true)); shoe.scale.set(0.13, 0.06, 0.22);
+      const leg = put(group, mesh({ geo: G.leg, material: TROUSERS, x: 0, y: -0.15, z: 0, cast: true }));
+      const shoe = put(group, mesh({ geo: G.box, material: SHOES, x: 0, y: -0.28, z: 0.04, cast: true })); shoe.scale.set(0.13, 0.06, 0.22);
       // (Low's block of a trouser leg and shoe: High's are round, dressLeg)
       leg.userData.lowOnly = shoe.userData.lowOnly = true;
-      this.dressLeg(group, leg, shoe, true);
+      this.dressLeg({ group, leg, shoe, standing: true });
     }
     this.add(this.body);
-    const coat = put(this.body, mesh(G.body, dress.coat, 0, 0.6, 0, true)); coat.scale.set(1.12, 1, 1.05);
-    put(this.body, mesh(G.sphere, dress.coat, 0, 0.895, 0, true)).scale.set(0.252, 0.085, 0.235);
-    put(this.body, mesh(G.sphere, dress.shirt, 0, 0.77, 0.205)).scale.set(0.07, 0.15, 0.035);
+    const coat = put(this.body, mesh({ geo: G.body, material: dress.coat, x: 0, y: 0.6, z: 0, cast: true })); coat.scale.set(1.12, 1, 1.05);
+    put(this.body, mesh({ geo: G.sphere, material: dress.coat, x: 0, y: 0.895, z: 0, cast: true })).scale.set(0.252, 0.085, 0.235);
+    put(this.body, mesh({ geo: G.sphere, material: dress.shirt, x: 0, y: 0.77, z: 0.205 })).scale.set(0.07, 0.15, 0.035);
     for (const scale3 of [-1, 1]) {
-      const lapel = put(this.body, mesh(G.sphere, dress.lapel, scale3 * 0.085, 0.76, 0.232)); lapel.scale.set(0.045, 0.15, 0.014); lapel.rotation.set(-0.3, 0, -scale3 * 0.38);
-      const collar = put(this.body, mesh(G.sphere, dress.lapel, scale3 * 0.165, 0.95, 0)); collar.scale.set(0.04, 0.09, 0.115); collar.rotation.z = scale3 * 0.25;
+      const lapel = put(this.body, mesh({ geo: G.sphere, material: dress.lapel, x: scale3 * 0.085, y: 0.76, z: 0.232 })); lapel.scale.set(0.045, 0.15, 0.014); lapel.rotation.set(-0.3, 0, -scale3 * 0.38);
+      const collar = put(this.body, mesh({ geo: G.sphere, material: dress.lapel, x: scale3 * 0.165, y: 0.95, z: 0 })); collar.scale.set(0.04, 0.09, 0.115); collar.rotation.z = scale3 * 0.25;
       // arms hanging, a little forward, the hands at the coat's hem
       const first = put(this.body, new Group()); first.position.set(scale3 * 0.29, 0.86, 0.02); first.rotation.set(-0.12, 0, scale3 * 0.1);
-      put(first, mesh(G.sphere, dress.coat, 0, 0, 0, true)).scale.setScalar(0.075);
-      put(first, mesh(G.cyl, dress.coat, 0, -0.16, 0, true)).scale.set(0.06, 0.32, 0.06);
-      put(first, mesh(G.sphere, dress.coat, 0, -0.32, 0)).scale.set(0.066, 0.03, 0.066);
-      put(first, mesh(G.sphere, dress.hand, 0, -0.36, 0.01, true)).scale.setScalar(0.05);
+      put(first, mesh({ geo: G.sphere, material: dress.coat, x: 0, y: 0, z: 0, cast: true })).scale.setScalar(0.075);
+      put(first, mesh({ geo: G.cyl, material: dress.coat, x: 0, y: -0.16, z: 0, cast: true })).scale.set(0.06, 0.32, 0.06);
+      put(first, mesh({ geo: G.sphere, material: dress.coat, x: 0, y: -0.32, z: 0 })).scale.set(0.066, 0.03, 0.066);
+      put(first, mesh({ geo: G.sphere, material: dress.hand, x: 0, y: -0.36, z: 0.01, cast: true })).scale.setScalar(0.05);
       this.arms.push(first);
       // High's: the shirt's cuff showing at the sleeve's end, and a thumb
       const af = fine(first);
-      finePiece(af, cuffGeo, dress.shirt, 0, -0.335, 0).rotation.x = Math.PI / 2;
-      finePiece(af, G.sphere, dress.hand, -scale3 * 0.026, -0.352, 0.04).scale.set(0.02, 0.026, 0.02);
+      finePiece({ to: af, geo: cuffGeo, color: dress.shirt, x: 0, y: -0.335, z: 0 }).rotation.x = Math.PI / 2;
+      finePiece({ to: af, geo: G.sphere, color: dress.hand, x: -scale3 * 0.026, y: -0.352, z: 0.04 }).scale.set(0.02, 0.026, 0.02);
     }
     this.head.position.set(0, 0.92, 0);
     this.body.add(this.head);
     // High's: the coat's buttons, its front edge and hem, flaps over its pockets and a square in the breast pocket
     const bf = fine(this.body), trim = dress.lapel;
-    for (const y of [0.52, 0.62]) finePiece(bf, G.sphere, trim, 0, y, coatAt(y) + 0.004).scale.set(0.017, 0.017, 0.008);
-    finePiece(bf, G.box, trim, 0, 0.47, coatAt(0.47) - 0.002).scale.set(0.007, 0.34, 0.006);
-    const hem = finePiece(bf, hemGeo, trim, 0, 0.315, 0, true); hem.rotation.x = Math.PI / 2; hem.scale.set(1.12, 1.05, 1);
+    for (const y of [0.52, 0.62]) finePiece({ to: bf, geo: G.sphere, color: trim, x: 0, y, z: coatAt(y) + 0.004 }).scale.set(0.017, 0.017, 0.008);
+    finePiece({ to: bf, geo: G.box, color: trim, x: 0, y: 0.47, z: coatAt(0.47) - 0.002 }).scale.set(0.007, 0.34, 0.006);
+    const hem = finePiece({ to: bf, geo: hemGeo, color: trim, x: 0, y: 0.315, z: 0, cast: true }); hem.rotation.x = Math.PI / 2; hem.scale.set(1.12, 1.05, 1);
     for (const scale4 of [-1, 1]) {
-      const flap = finePiece(bf, G.box, trim, scale4 * 0.17, 0.5, coatAt(0.5) * 0.84); flap.scale.set(0.1, 0.022, 0.012); flap.rotation.y = scale4 * 0.6;
+      const flap = finePiece({ to: bf, geo: G.box, color: trim, x: scale4 * 0.17, y: 0.5, z: coatAt(0.5) * 0.84 }); flap.scale.set(0.1, 0.022, 0.012); flap.rotation.y = scale4 * 0.6;
     }
-    const sq = finePiece(bf, G.box, POCKET, 0.17, 0.81, coatAt(0.81) * 0.79); sq.scale.set(0.045, 0.022, 0.01); sq.rotation.set(-0.1, 0.62, 0.1);
+    const sq = finePiece({ to: bf, geo: G.box, color: POCKET, x: 0.17, y: 0.81, z: coatAt(0.81) * 0.79 }); sq.scale.set(0.045, 0.022, 0.01); sq.rotation.set(-0.1, 0.62, 0.1);
   }
   /** High's leg (`l`, in place of Low's trouser `leg` and `shoe`, blocks): a trouser leg tapering to its cuff, with a
    *  crease down the front (`standing`), and a rounded shoe on a sole; each placed on Low's as they are, so they move
    *  with them when he sits. */
-  private dressLeg(group: Group, leg: Mesh, shoe: Mesh, standing: boolean) {
+  private dressLeg({ group, leg, shoe, standing }: { group: Group; leg: Mesh; shoe: Mesh; standing: boolean }) {
     group.children.filter(object => object.userData.fine).forEach(object => object.removeFromParent());
     const lf = fine(group);
     leg.updateMatrix(); shoe.updateMatrix();
     const on = (object: Object3D, at: Object3D) => { object.updateMatrix(); object.applyMatrix4(at.matrix); };
     // (in the trouser's own size: a box 0.13 by 0.3 by 0.15)
-    if (standing) { const crease = finePiece(lf, G.box, CREASE, 0, 0.02, 0.068); crease.scale.set(0.006, 0.22, 0.004); on(crease, leg); }
-    on(finePiece(lf, trouserGeo, TROUSERS, 0, 0, 0, true), leg);
-    const cuff = finePiece(lf, cuffRingGeo, CUFF, 0, -0.128, 0); cuff.rotation.x = Math.PI / 2; on(cuff, leg);
+    if (standing) { const crease = finePiece({ to: lf, geo: G.box, color: CREASE, x: 0, y: 0.02, z: 0.068 }); crease.scale.set(0.006, 0.22, 0.004); on(crease, leg); }
+    on(finePiece({ to: lf, geo: trouserGeo, color: TROUSERS, x: 0, y: 0, z: 0, cast: true }), leg);
+    const cuff = finePiece({ to: lf, geo: cuffRingGeo, color: CUFF, x: 0, y: -0.128, z: 0 }); cuff.rotation.x = Math.PI / 2; on(cuff, leg);
     // (in the shoe's: a box a unit each way)
-    const toe = finePiece(lf, G.sphere, SHOES, 0, 0.05, 0.04, true); toe.scale.set(0.5, 0.62, 0.52); on(toe, shoe);
-    const sole = finePiece(lf, G.box, SOLE, 0, -0.42, 0.02, true); sole.scale.set(1.0, 0.24, 1.04); on(sole, shoe);
+    const toe = finePiece({ to: lf, geo: G.sphere, color: SHOES, x: 0, y: 0.05, z: 0.04, cast: true }); toe.scale.set(0.5, 0.62, 0.52); on(toe, shoe);
+    const sole = finePiece({ to: lf, geo: G.box, color: SOLE, x: 0, y: -0.42, z: 0.02, cast: true }); sole.scale.set(1.0, 0.24, 1.04); on(sole, shoe);
   }
   /** Sits him down on a seat `h` up (where he's put is where his seat is): his thighs out in front of him, a shin
    *  hanging from each knee, his shoes at their feet. */
   sit(height2: number) {
     for (const left of this.legs) {
       left.rotation.x = -Math.PI / 2; left.position.y = height2; left.position.z = 0.02;
-      const shin = put(left, mesh(G.leg, TROUSERS, 0, -0.28, -0.15, true)); shin.rotation.x = Math.PI / 2;
+      const shin = put(left, mesh({ geo: G.leg, material: TROUSERS, x: 0, y: -0.28, z: -0.15, cast: true })); shin.rotation.x = Math.PI / 2;
       shin.userData.lowOnly = true;
       const shoe = left.children[1] as Mesh; shoe.position.set(0, -0.33, -0.31); shoe.rotation.x = Math.PI / 2;
-      this.dressLeg(left, shin, shoe, false);
+      this.dressLeg({ group: left, leg: shin, shoe, standing: false });
     }
     this.body.position.y = height2 - 0.3;
     return this;
@@ -182,35 +182,35 @@ const tmp = new Vector3();
 function eddie() {
   const hood = new Hood({ coat: 0x5E3A7E, lapel: 0x3C2456, shirt: 0x1A1A20, hand: 0x6E7B2C });
   const EEL = 0x6E7B2C, THROAT = 0x8E9940, SPOT = 0xD8CF6A, HAT = 0x18161C, BROW = 0x3B4614;
-  const chain = put(hood.body, mesh(chainGeo, GOLD, 0, 0.78, 0.24)); chain.rotation.set(-0.3, 0, Math.PI); chain.scale.set(0.9, 1.1, 1);
-  put(hood.body, mesh(G.sphere, 0xC8323A, -0.11, 0.835, 0.255)).scale.setScalar(0.026);
+  const chain = put(hood.body, mesh({ geo: chainGeo, material: GOLD, x: 0, y: 0.78, z: 0.24 })); chain.rotation.set(-0.3, 0, Math.PI); chain.scale.set(0.9, 1.1, 1);
+  put(hood.body, mesh({ geo: G.sphere, material: 0xC8323A, x: -0.11, y: 0.835, z: 0.255 })).scale.setScalar(0.026);
   const group = put(hood.head, new Group()); group.rotation.z = -0.07;
-  put(group, mesh(G.cyl, EEL, 0, 0.17, 0, true)).scale.set(0.14, 0.36, 0.13);
-  put(group, mesh(G.cyl, THROAT, 0, 0.15, 0.045)).scale.set(0.1, 0.3, 0.1);
-  put(group, mesh(G.sphere, EEL, 0, 0.39, 0.08, true)).scale.set(0.15, 0.135, 0.3);
-  const jaw = put(group, mesh(G.sphere, THROAT, 0, 0.315, 0.1)); jaw.scale.set(0.12, 0.046, 0.255); jaw.rotation.x = 0.04;
+  put(group, mesh({ geo: G.cyl, material: EEL, x: 0, y: 0.17, z: 0, cast: true })).scale.set(0.14, 0.36, 0.13);
+  put(group, mesh({ geo: G.cyl, material: THROAT, x: 0, y: 0.15, z: 0.045 })).scale.set(0.1, 0.3, 0.1);
+  put(group, mesh({ geo: G.sphere, material: EEL, x: 0, y: 0.39, z: 0.08, cast: true })).scale.set(0.15, 0.135, 0.3);
+  const jaw = put(group, mesh({ geo: G.sphere, material: THROAT, x: 0, y: 0.315, z: 0.1 })); jaw.scale.set(0.12, 0.046, 0.255); jaw.rotation.x = 0.04;
   for (const [angle, y] of [[0.4, 0.05], [-0.6, 0.12], [1.2, 0.2], [-1.3, 0.02], [2.2, 0.1], [-2.1, 0.18]]) {
-    const sp = put(group, mesh(G.sphere, SPOT, Math.sin(angle) * 0.14, y, Math.cos(angle) * 0.13)); sp.scale.set(0.02, 0.02, 0.006);
+    const sp = put(group, mesh({ geo: G.sphere, material: SPOT, x: Math.sin(angle) * 0.14, y, z: Math.cos(angle) * 0.13 })); sp.scale.set(0.02, 0.02, 0.006);
     // (facing straight out from his head: lookAt would take its aim in the world's coordinates, not his head's)
     sp.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(Math.sin(angle) * 0.14, 0, Math.cos(angle) * 0.13).normalize());
   }
-  const smirk = put(group, mesh(G.sphere, 0x2A1414, 0, 0.337, 0.112)); smirk.scale.set(0.127, 0.009, 0.26); smirk.rotation.z = -0.1;
-  put(group, mesh(G.sphere, new MeshLambertMaterial({ color: 0xE0AA30, emissive: 0x5A3A00 }), 0.045, 0.3305, 0.341)).scale.set(0.008, 0.0034, 0.004);
+  const smirk = put(group, mesh({ geo: G.sphere, material: 0x2A1414, x: 0, y: 0.337, z: 0.112 })); smirk.scale.set(0.127, 0.009, 0.26); smirk.rotation.z = -0.1;
+  put(group, mesh({ geo: G.sphere, material: new MeshLambertMaterial({ color: 0xE0AA30, emissive: 0x5A3A00 }), x: 0.045, y: 0.3305, z: 0.341 })).scale.set(0.008, 0.0034, 0.004);
   const glint = new MeshBasicMaterial({ color: 0xFFFFFF });
   for (const scale2 of [-1, 1]) {
     const x = scale2 * 0.075;
-    put(group, mesh(G.sphere, 0xF0DC6A, x, 0.455, 0.29)).scale.setScalar(0.033);
-    put(group, mesh(G.sphere, 0x111111, x + 0.005, 0.452, 0.319)).scale.set(0.012, 0.015, 0.006);
-    put(group, mesh(G.sphere, glint, x + 0.01, 0.449, 0.323)).scale.setScalar(0.004);
-    const lid = put(group, mesh(lidGeo, EEL, x, 0.455, 0.29)); lid.scale.setScalar(0.041); lid.rotation.x = scale2 < 0 ? -0.42 : -0.32;
-    const brow = put(group, mesh(browGeo, BROW, x, scale2 < 0 ? 0.478 : 0.47, 0.305)); brow.rotation.set(-0.35, 0, Math.PI * 0.15 + (scale2 < 0 ? 0 : -0.22));
+    put(group, mesh({ geo: G.sphere, material: 0xF0DC6A, x, y: 0.455, z: 0.29 })).scale.setScalar(0.033);
+    put(group, mesh({ geo: G.sphere, material: 0x111111, x: x + 0.005, y: 0.452, z: 0.319 })).scale.set(0.012, 0.015, 0.006);
+    put(group, mesh({ geo: G.sphere, material: glint, x: x + 0.01, y: 0.449, z: 0.323 })).scale.setScalar(0.004);
+    const lid = put(group, mesh({ geo: lidGeo, material: EEL, x, y: 0.455, z: 0.29 })); lid.scale.setScalar(0.041); lid.rotation.x = scale2 < 0 ? -0.42 : -0.32;
+    const brow = put(group, mesh({ geo: browGeo, material: BROW, x, y: scale2 < 0 ? 0.478 : 0.47, z: 0.305 })); brow.rotation.set(-0.35, 0, Math.PI * 0.15 + (scale2 < 0 ? 0 : -0.22));
   }
   const hat = put(group, new Group()); hat.position.set(0, 0.513, 0.06); hat.rotation.set(-0.08, 0, 0.1);
-  hat.add(mesh(new CylinderGeometry(0.155, 0.155, 0.012, 24), HAT, 0, 0, 0, true));
-  const rim = put(hat, mesh(new TorusGeometry(0.152, 0.009, 6, 24), HAT, 0, 0.006, 0)); rim.rotation.x = Math.PI / 2;
-  hat.add(mesh(new CylinderGeometry(0.096, 0.104, 0.085, 20), HAT, 0, 0.048, 0, true));
-  hat.add(mesh(new CylinderGeometry(0.106, 0.106, 0.024, 20), 0x7A4AA0, 0, 0.02, 0));
-  const pinch = put(hat, mesh(new TorusGeometry(0.068, 0.011, 6, 20), 0x2A2730, 0, 0.09, 0)); pinch.rotation.x = Math.PI / 2;
+  hat.add(mesh({ geo: new CylinderGeometry(0.155, 0.155, 0.012, 24), material: HAT, x: 0, y: 0, z: 0, cast: true }));
+  const rim = put(hat, mesh({ geo: new TorusGeometry(0.152, 0.009, 6, 24), material: HAT, x: 0, y: 0.006, z: 0 })); rim.rotation.x = Math.PI / 2;
+  hat.add(mesh({ geo: new CylinderGeometry(0.096, 0.104, 0.085, 20), material: HAT, x: 0, y: 0.048, z: 0, cast: true }));
+  hat.add(mesh({ geo: new CylinderGeometry(0.106, 0.106, 0.024, 20), material: 0x7A4AA0, x: 0, y: 0.02, z: 0 }));
+  const pinch = put(hat, mesh({ geo: new TorusGeometry(0.068, 0.011, 6, 20), material: 0x2A2730, x: 0, y: 0.09, z: 0 })); pinch.rotation.x = Math.PI / 2;
   return hood;
 }
 
@@ -219,42 +219,42 @@ function eddie() {
 function harry() {
   const hood = new Hood({ coat: PINSTRIPE, lapel: 0x1F2533, shirt: 0xEDE7D6, hand: 0x8A97A2 });
   const SKIN = 0x8A97A2, BELLY = 0xD5DBDF, DARK = 0x5A6670;
-  put(hood.body, mesh(G.sphere, 0x9B2F2A, 0, 0.73, 0.238)).scale.set(0.03, 0.12, 0.01);
-  put(hood.body, mesh(G.box, GOLD, 0, 0.74, 0.245)).scale.set(0.06, 0.012, 0.01);
+  put(hood.body, mesh({ geo: G.sphere, material: 0x9B2F2A, x: 0, y: 0.73, z: 0.238 })).scale.set(0.03, 0.12, 0.01);
+  put(hood.body, mesh({ geo: G.box, material: GOLD, x: 0, y: 0.74, z: 0.245 })).scale.set(0.06, 0.012, 0.01);
   const head2 = hood.head;
-  put(head2, mesh(G.sphere, SKIN, 0, 0.17, 0, true)).scale.set(0.17, 0.27, 0.16);
-  put(head2, mesh(G.sphere, 0x939FA9, 0, 0.06, 0.06)).scale.set(0.13, 0.14, 0.1);
-  put(head2, mesh(G.sphere, SKIN, 0, 0.37, 0.02, true)).scale.set(0.4, 0.075, 0.15);
-  put(head2, mesh(G.sphere, BELLY, 0, 0.335, 0.05)).scale.set(0.34, 0.04, 0.12);
+  put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.17, z: 0, cast: true })).scale.set(0.17, 0.27, 0.16);
+  put(head2, mesh({ geo: G.sphere, material: 0x939FA9, x: 0, y: 0.06, z: 0.06 })).scale.set(0.13, 0.14, 0.1);
+  put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.37, z: 0.02, cast: true })).scale.set(0.4, 0.075, 0.15);
+  put(head2, mesh({ geo: G.sphere, material: BELLY, x: 0, y: 0.335, z: 0.05 })).scale.set(0.34, 0.04, 0.12);
   for (const scale2 of [-1, 1]) {
-    const lens = put(head2, mesh(G.box, SHADES, scale2 * 0.355, 0.375, 0.1)); lens.scale.set(0.1, 0.07, 0.03); lens.rotation.y = scale2 * 0.45;
+    const lens = put(head2, mesh({ geo: G.box, material: SHADES, x: scale2 * 0.355, y: 0.375, z: 0.1 })); lens.scale.set(0.1, 0.07, 0.03); lens.rotation.y = scale2 * 0.45;
     // (its frame, just proud of the lens all round, a shade lighter than it; on dice of its own, so the game's luck,
     // which three.js names what it makes from, is where it was)
     apart(() => {
-      const rim = put(head2, mesh(G.box, 0x4A535C, scale2 * 0.355, 0.375, 0.096)); rim.scale.set(0.112, 0.082, 0.026); rim.rotation.y = scale2 * 0.45;
+      const rim = put(head2, mesh({ geo: G.box, material: 0x4A535C, x: scale2 * 0.355, y: 0.375, z: 0.096 })); rim.scale.set(0.112, 0.082, 0.026); rim.rotation.y = scale2 * 0.45;
     }, dice(0x4A55 + scale2));
-    const brow = put(head2, mesh(G.box, DARK, scale2 * 0.33, 0.43, 0.1)); brow.scale.set(0.12, 0.026, 0.05); brow.rotation.z = scale2 * 0.12;
-    for (const y of [0.06, 0.12, 0.18]) { const gill = put(head2, mesh(G.box, DARK, scale2 * 0.158, y, 0.02)); gill.scale.set(0.012, 0.05, 0.05); gill.rotation.y = scale2 * 0.3; }
+    const brow = put(head2, mesh({ geo: G.box, material: DARK, x: scale2 * 0.33, y: 0.43, z: 0.1 })); brow.scale.set(0.12, 0.026, 0.05); brow.rotation.z = scale2 * 0.12;
+    for (const y of [0.06, 0.12, 0.18]) { const gill = put(head2, mesh({ geo: G.box, material: DARK, x: scale2 * 0.158, y, z: 0.02 })); gill.scale.set(0.012, 0.05, 0.05); gill.rotation.y = scale2 * 0.3; }
   }
-  put(head2, mesh(G.box, SHADES, 0, 0.39, 0.165)).scale.set(0.58, 0.012, 0.012);
-  const frown = put(head2, mesh(frownGeo, 0x24282E, 0, 0.215, 0.168)); frown.scale.set(0.85, 0.32, 1); frown.rotation.x = -0.3;
+  put(head2, mesh({ geo: G.box, material: SHADES, x: 0, y: 0.39, z: 0.165 })).scale.set(0.58, 0.012, 0.012);
+  const frown = put(head2, mesh({ geo: frownGeo, material: 0x24282E, x: 0, y: 0.215, z: 0.168 })); frown.scale.set(0.85, 0.32, 1); frown.rotation.x = -0.3;
   const hat = put(head2, new Group()); hat.position.set(0.01, 0.45, -0.01); hat.rotation.set(-0.06, 0, 0.12); hat.scale.setScalar(0.62);
-  hat.add(mesh(brimGeo, 0x2E2B33, 0, 0, 0, true), mesh(crownGeo, 0x2E2B33, 0, 0.11, 0, true), mesh(bandGeo, 0x6B6F76, 0, 0.04, 0));
+  hat.add(mesh({ geo: brimGeo, material: 0x2E2B33, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: crownGeo, material: 0x2E2B33, x: 0, y: 0.11, z: 0, cast: true }), mesh({ geo: bandGeo, material: 0x6B6F76, x: 0, y: 0.04, z: 0 }));
   return hood;
 }
 
 /** A whisker's tube through `pts`, tapering to its tip. */
-function whisker(parent: Object3D, material2: MeshLambertMaterial, pts: Vector3[], radius2: number) {
+function whisker({ parent, material: material2, pts, radius: radius2 }: { parent: Object3D; material: MeshLambertMaterial; pts: Vector3[]; radius: number }) {
   for (let i = 0; i < pts.length - 1; i++) {
     const vector = pts[i], second = pts[i + 1], width = radius2 * (1 - 0.65 * i / (pts.length - 1));
-    const seg = put(parent, mesh(G.cyl, material2, (vector.x + second.x) / 2, (vector.y + second.y) / 2, (vector.z + second.z) / 2));
+    const seg = put(parent, mesh({ geo: G.cyl, material: material2, x: (vector.x + second.x) / 2, y: (vector.y + second.y) / 2, z: (vector.z + second.z) / 2 }));
     seg.scale.set(width, vector.distanceTo(second), width);
     seg.quaternion.setFromUnitVectors(UP, second.clone().sub(vector).normalize());
   }
 }
 const UP = new Vector3(0, 1, 0);
 /** A catfish whisker's points: out from the corner of the mouth, a springy wave down, a flick up at the tip. */
-const curl = (scale2: number, x0: number, y0: number, z0: number, len: number, drop: number, waves: number) =>
+const curl = ({ scale: scale2, x0, y0, z0, len, drop, waves }: { scale: number; x0: number; y0: number; z0: number; len: number; drop: number; waves: number }) =>
   Array.from({ length: 9 }, (_, i) => {
     const time2 = i / 8;
     return new Vector3(scale2 * (x0 + len * time2), y0 - drop * (1.4 * time2 - time2 * time2) + 0.014 * Math.sin(time2 * Math.PI * waves) * time2, z0 + 0.03 * Math.sin(time2 * Math.PI) - 0.04 * time2);
@@ -266,26 +266,26 @@ function tommy() {
   const hood = new Hood({ coat: TWEED, lapel: 0x57422B, shirt: 0xA8402F, hand: 0x6F6A52 });
   const SKIN = 0x6F6A52, BELLY = 0xC9BE98, LIP = 0x57523F, LID = 0x5C5744;
   const WHISKER = new MeshLambertMaterial({ color: 0xB3AC90, transparent: true, opacity: 0.75 });
-  const scarf = put(hood.body, mesh(new TorusGeometry(0.13, 0.04, 6, 14), 0xA8402F, 0, 0.9, 0.02)); scarf.rotation.x = Math.PI / 2;
+  const scarf = put(hood.body, mesh({ geo: new TorusGeometry(0.13, 0.04, 6, 14), material: 0xA8402F, x: 0, y: 0.9, z: 0.02 })); scarf.rotation.x = Math.PI / 2;
   const head2 = hood.head;
-  put(head2, mesh(G.cyl, SKIN, 0, 0.05, 0.02, true)).scale.set(0.15, 0.22, 0.14);
-  put(head2, mesh(G.sphere, SKIN, 0, 0.26, 0.03, true)).scale.set(0.27, 0.2, 0.25);
-  put(head2, mesh(G.sphere, BELLY, 0, 0.17, 0.07)).scale.set(0.21, 0.11, 0.2);
-  put(head2, mesh(G.sphere, 0x2A1E18, 0, 0.215, 0.235)).scale.set(0.16, 0.02, 0.05);
-  put(head2, mesh(G.sphere, LIP, 0, 0.233, 0.24)).scale.set(0.175, 0.026, 0.05);
+  put(head2, mesh({ geo: G.cyl, material: SKIN, x: 0, y: 0.05, z: 0.02, cast: true })).scale.set(0.15, 0.22, 0.14);
+  put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.26, z: 0.03, cast: true })).scale.set(0.27, 0.2, 0.25);
+  put(head2, mesh({ geo: G.sphere, material: BELLY, x: 0, y: 0.17, z: 0.07 })).scale.set(0.21, 0.11, 0.2);
+  put(head2, mesh({ geo: G.sphere, material: 0x2A1E18, x: 0, y: 0.215, z: 0.235 })).scale.set(0.16, 0.02, 0.05);
+  put(head2, mesh({ geo: G.sphere, material: LIP, x: 0, y: 0.233, z: 0.24 })).scale.set(0.175, 0.026, 0.05);
   for (const scale2 of [-1, 1]) {
-    put(head2, mesh(G.sphere, 0xD9C35A, scale2 * 0.15, 0.35, 0.2)).scale.setScalar(0.04);
-    put(head2, mesh(G.sphere, 0x111111, scale2 * 0.153, 0.348, 0.236)).scale.set(0.016, 0.022, 0.008);
-    const lid = put(head2, mesh(lidGeo, LID, scale2 * 0.15, 0.35, 0.2)); lid.scale.setScalar(0.046); lid.rotation.set(0.35, 0, scale2 * 0.55);
-    whisker(head2, WHISKER, curl(scale2, 0.15, 0.23, 0.245, 0.2, 0.17, 3), 0.008);
-    whisker(head2, WHISKER, curl(scale2, 0.05, 0.17, 0.235, 0.07, 0.1, 2), 0.006);
-    const fin = put(head2, mesh(G.cone, 0x5C5744, scale2 * 0.29, 0.22, 0)); fin.scale.set(0.05, 0.12, 0.02); fin.rotation.z = -scale2 * 1.25;
+    put(head2, mesh({ geo: G.sphere, material: 0xD9C35A, x: scale2 * 0.15, y: 0.35, z: 0.2 })).scale.setScalar(0.04);
+    put(head2, mesh({ geo: G.sphere, material: 0x111111, x: scale2 * 0.153, y: 0.348, z: 0.236 })).scale.set(0.016, 0.022, 0.008);
+    const lid = put(head2, mesh({ geo: lidGeo, material: LID, x: scale2 * 0.15, y: 0.35, z: 0.2 })); lid.scale.setScalar(0.046); lid.rotation.set(0.35, 0, scale2 * 0.55);
+    whisker({ parent: head2, material: WHISKER, pts: curl({ scale: scale2, x0: 0.15, y0: 0.23, z0: 0.245, len: 0.2, drop: 0.17, waves: 3 }), radius: 0.008 });
+    whisker({ parent: head2, material: WHISKER, pts: curl({ scale: scale2, x0: 0.05, y0: 0.17, z0: 0.235, len: 0.07, drop: 0.1, waves: 2 }), radius: 0.006 });
+    const fin = put(head2, mesh({ geo: G.cone, material: 0x5C5744, x: scale2 * 0.29, y: 0.22, z: 0 })); fin.scale.set(0.05, 0.12, 0.02); fin.rotation.z = -scale2 * 1.25;
   }
-  for (const radius2 of [0.6, -0.4]) { const plaster = put(head2, mesh(G.box, 0xE9D3A8, -0.15, 0.39, 0.19)); plaster.scale.set(0.08, 0.022, 0.01); plaster.rotation.set(-0.5, -0.6, radius2); }
-  const cap = put(head2, mesh(G.sphere, 0x4D533E, 0, 0.44, 0, true)); cap.scale.set(0.28, 0.1, 0.27); cap.rotation.x = -0.1;
-  const peak = put(head2, mesh(G.sphere, 0x3E4232, 0, 0.41, 0.2)); peak.scale.set(0.21, 0.02, 0.12); peak.rotation.x = 0.18;
-  const band = put(head2, mesh(new TorusGeometry(1, 0.06, 6, 24), 0x2E3226, 0, 0.47, 0)); band.rotation.x = Math.PI / 2; band.scale.set(0.272, 0.262, 0.2);
-  const card = put(head2, mesh(new PlaneGeometry(0.1, 0.14), new MeshLambertMaterial({ map: QUEEN, side: DoubleSide }), 0.15, 0.53, 0.19));
+  for (const radius2 of [0.6, -0.4]) { const plaster = put(head2, mesh({ geo: G.box, material: 0xE9D3A8, x: -0.15, y: 0.39, z: 0.19 })); plaster.scale.set(0.08, 0.022, 0.01); plaster.rotation.set(-0.5, -0.6, radius2); }
+  const cap = put(head2, mesh({ geo: G.sphere, material: 0x4D533E, x: 0, y: 0.44, z: 0, cast: true })); cap.scale.set(0.28, 0.1, 0.27); cap.rotation.x = -0.1;
+  const peak = put(head2, mesh({ geo: G.sphere, material: 0x3E4232, x: 0, y: 0.41, z: 0.2 })); peak.scale.set(0.21, 0.02, 0.12); peak.rotation.x = 0.18;
+  const band = put(head2, mesh({ geo: new TorusGeometry(1, 0.06, 6, 24), material: 0x2E3226, x: 0, y: 0.47, z: 0 })); band.rotation.x = Math.PI / 2; band.scale.set(0.272, 0.262, 0.2);
+  const card = put(head2, mesh({ geo: new PlaneGeometry(0.1, 0.14), material: new MeshLambertMaterial({ map: QUEEN, side: DoubleSide }), x: 0.15, y: 0.53, z: 0.19 }));
   card.rotation.set(-0.15, 0.45, -0.16);
   return hood;
 }
@@ -299,37 +299,37 @@ export function mama() {
   // (a little rounder than the men: the coat's her dress, let out)
   hood.body.children[0].scale.set(1.3, 1, 1.22);
   // the apron, its bib and its strings
-  const apron = put(hood.body, mesh(G.sphere, APRON, 0, 0.5, 0.215)); apron.scale.set(0.24, 0.3, 0.06);
-  put(hood.body, mesh(G.sphere, APRON, 0, 0.78, 0.235)).scale.set(0.13, 0.12, 0.03);
-  for (const scale2 of [-1, 1]) { const strap = put(hood.body, mesh(G.box, APRON, scale2 * 0.1, 0.87, 0.2)); strap.scale.set(0.03, 0.12, 0.1); strap.rotation.x = -0.5; }
-  put(hood.body, mesh(G.box, APRON, 0, 0.62, 0)).scale.set(0.6, 0.03, 0.5);
+  const apron = put(hood.body, mesh({ geo: G.sphere, material: APRON, x: 0, y: 0.5, z: 0.215 })); apron.scale.set(0.24, 0.3, 0.06);
+  put(hood.body, mesh({ geo: G.sphere, material: APRON, x: 0, y: 0.78, z: 0.235 })).scale.set(0.13, 0.12, 0.03);
+  for (const scale2 of [-1, 1]) { const strap = put(hood.body, mesh({ geo: G.box, material: APRON, x: scale2 * 0.1, y: 0.87, z: 0.2 })); strap.scale.set(0.03, 0.12, 0.1); strap.rotation.x = -0.5; }
+  put(hood.body, mesh({ geo: G.box, material: APRON, x: 0, y: 0.62, z: 0 })).scale.set(0.6, 0.03, 0.5);
   // the pearls, round her neck
   const PEARL = new MeshLambertMaterial({ color: 0xF6EEE2, emissive: 0x2A2620 });
   for (let i = 0; i < 11; i++) {
     const angle = -1.2 + (2.4 * i) / 10;
-    put(hood.body, mesh(G.sphere, PEARL, Math.sin(angle) * 0.15, 0.9 - Math.cos(angle) * 0.035, Math.cos(angle) * 0.15 + 0.03)).scale.setScalar(0.022);
+    put(hood.body, mesh({ geo: G.sphere, material: PEARL, x: Math.sin(angle) * 0.15, y: 0.9 - Math.cos(angle) * 0.035, z: Math.cos(angle) * 0.15 + 0.03 })).scale.setScalar(0.022);
   }
   const group = put(hood.head, new Group());
-  put(group, mesh(G.cyl, EEL, 0, 0.15, 0, true)).scale.set(0.17, 0.32, 0.16);
-  put(group, mesh(G.cyl, THROAT, 0, 0.13, 0.05)).scale.set(0.13, 0.27, 0.12);
-  put(group, mesh(G.sphere, EEL, 0, 0.37, 0.07, true)).scale.set(0.19, 0.16, 0.28);
-  const jaw = put(group, mesh(G.sphere, THROAT, 0, 0.3, 0.1)); jaw.scale.set(0.15, 0.06, 0.24);
+  put(group, mesh({ geo: G.cyl, material: EEL, x: 0, y: 0.15, z: 0, cast: true })).scale.set(0.17, 0.32, 0.16);
+  put(group, mesh({ geo: G.cyl, material: THROAT, x: 0, y: 0.13, z: 0.05 })).scale.set(0.13, 0.27, 0.12);
+  put(group, mesh({ geo: G.sphere, material: EEL, x: 0, y: 0.37, z: 0.07, cast: true })).scale.set(0.19, 0.16, 0.28);
+  const jaw = put(group, mesh({ geo: G.sphere, material: THROAT, x: 0, y: 0.3, z: 0.1 })); jaw.scale.set(0.15, 0.06, 0.24);
   for (const [first, y] of [[0.5, 0.06], [-0.7, 0.13], [1.3, 0.21], [-1.4, 0.03]]) {
-    const sp = put(group, mesh(G.sphere, SPOT, Math.sin(first) * 0.17, y, Math.cos(first) * 0.16)); sp.scale.set(0.022, 0.022, 0.006);
+    const sp = put(group, mesh({ geo: G.sphere, material: SPOT, x: Math.sin(first) * 0.17, y, z: Math.cos(first) * 0.16 })); sp.scale.set(0.022, 0.022, 0.006);
     sp.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(Math.sin(first), 0, Math.cos(first)).normalize());
   }
   // a wide smile (a frown's arc the other way up), and rosy cheeks
-  const smile = put(group, mesh(frownGeo, 0x3A1A1A, 0, 0.33, 0.33)); smile.scale.set(1.15, 0.55, 1); smile.rotation.set(-0.25, 0, Math.PI);
-  for (const scale3 of [-1, 1]) put(group, mesh(G.sphere, CHEEK, scale3 * 0.12, 0.35, 0.27)).scale.set(0.04, 0.025, 0.02);
+  const smile = put(group, mesh({ geo: frownGeo, material: 0x3A1A1A, x: 0, y: 0.33, z: 0.33 })); smile.scale.set(1.15, 0.55, 1); smile.rotation.set(-0.25, 0, Math.PI);
+  for (const scale3 of [-1, 1]) put(group, mesh({ geo: G.sphere, material: CHEEK, x: scale3 * 0.12, y: 0.35, z: 0.27 })).scale.set(0.04, 0.025, 0.02);
   const glint = new MeshBasicMaterial({ color: 0xFFFFFF });
   for (const scale4 of [-1, 1]) {
     const x = scale4 * 0.085;
-    put(group, mesh(G.sphere, 0xF4E27A, x, 0.44, 0.28)).scale.setScalar(0.04);
-    put(group, mesh(G.sphere, 0x111111, x, 0.44, 0.316)).scale.set(0.016, 0.02, 0.006);
-    put(group, mesh(G.sphere, glint, x + 0.008, 0.447, 0.321)).scale.setScalar(0.005);
-    const lid = put(group, mesh(lidGeo, EEL, x, 0.44, 0.28)); lid.scale.setScalar(0.046); lid.rotation.x = -0.75;
+    put(group, mesh({ geo: G.sphere, material: 0xF4E27A, x, y: 0.44, z: 0.28 })).scale.setScalar(0.04);
+    put(group, mesh({ geo: G.sphere, material: 0x111111, x, y: 0.44, z: 0.316 })).scale.set(0.016, 0.02, 0.006);
+    put(group, mesh({ geo: G.sphere, material: glint, x: x + 0.008, y: 0.447, z: 0.321 })).scale.setScalar(0.005);
+    const lid = put(group, mesh({ geo: lidGeo, material: EEL, x, y: 0.44, z: 0.28 })); lid.scale.setScalar(0.046); lid.rotation.x = -0.75;
     // (three lashes off each lid's edge)
-    for (const factor of [-1, 0, 1]) { const lash = put(group, mesh(G.box, 0x1A1A1A, x + scale4 * 0.02 + factor * 0.014, 0.478, 0.3)); lash.scale.set(0.004, 0.022, 0.004); lash.rotation.z = -scale4 * 0.4 - factor * 0.3; }
+    for (const factor of [-1, 0, 1]) { const lash = put(group, mesh({ geo: G.box, material: 0x1A1A1A, x: x + scale4 * 0.02 + factor * 0.014, y: 0.478, z: 0.3 })); lash.scale.set(0.004, 0.022, 0.004); lash.rotation.z = -scale4 * 0.4 - factor * 0.3; }
   }
   // the headscarf: a flowered cloth over the top of her head and down to her neck behind, knotted on top
   const FLOWERS = cloth((context, width, hh) => {
@@ -340,10 +340,10 @@ export function mama() {
       context.fillStyle = '#E8902A'; context.beginPath(); context.arc(fx, fy, 2, 0, Math.PI * 2); context.fill();
     }
   }, 3, 2);
-  const scarf = put(group, mesh(lidGeo, FLOWERS, 0, 0.42, 0.02, true)); scarf.scale.set(0.205, 0.17, 0.27); scarf.rotation.x = -0.3;
-  put(group, mesh(G.sphere, FLOWERS, 0, 0.3, -0.12)).scale.set(0.17, 0.16, 0.12);
-  for (const scale5 of [-1, 1]) { const knot = put(group, mesh(G.sphere, FLOWERS, scale5 * 0.06, 0.6, -0.02)); knot.scale.set(0.08, 0.05, 0.05); knot.rotation.z = scale5 * 0.6; }
-  put(group, mesh(G.sphere, FLOWERS, 0, 0.6, -0.02)).scale.setScalar(0.04);
+  const scarf = put(group, mesh({ geo: lidGeo, material: FLOWERS, x: 0, y: 0.42, z: 0.02, cast: true })); scarf.scale.set(0.205, 0.17, 0.27); scarf.rotation.x = -0.3;
+  put(group, mesh({ geo: G.sphere, material: FLOWERS, x: 0, y: 0.3, z: -0.12 })).scale.set(0.17, 0.16, 0.12);
+  for (const scale5 of [-1, 1]) { const knot = put(group, mesh({ geo: G.sphere, material: FLOWERS, x: scale5 * 0.06, y: 0.6, z: -0.02 })); knot.scale.set(0.08, 0.05, 0.05); knot.rotation.z = scale5 * 0.6; }
+  put(group, mesh({ geo: G.sphere, material: FLOWERS, x: 0, y: 0.6, z: -0.02 })).scale.setScalar(0.04);
   return hood;
 }
 
@@ -428,7 +428,7 @@ export function fine(parent: Object3D) {
 }
 /** Adds a piece to High's finer ones: `geo` in colour `c` at (x, y, z), off the game's luck (made on dice of their own,
  *  in materials of their own, so render.ts' shared ones are made when they always were). */
-export function finePiece(to: Object3D, geo: BufferGeometry, color2: number, x: number, y: number, z: number, cast = false) {
+export function finePiece({ to, geo, color: color2, x, y, z, cast = false }: { to: Object3D; geo: BufferGeometry; color: number; x: number; y: number; z: number; cast?: boolean }) {
   return quietly(() => {
     let material2 = fineMats.get(color2);
     if (!material2) fineMats.set(color2, material2 = new MeshLambertMaterial({ color: color2 }));
@@ -467,28 +467,28 @@ export function flatten(root: Object3D, keep: Set<Object3D> = new Set()) {
   // (the plain ones painted into one; the others, glowing or see-through, merged with any that share their material;
   // the finer ones High's alone)
   const flat: Mesh[] = [], finer: Mesh[] = [], alike = new Map<Material, Mesh[]>();
-  const walk = (object: Object3D, isFine: boolean) => {
+  const walk = ({ object, isFine }: { object: Object3D; isFine: boolean }) => {
     for (const object2 of object.children) {
       if (keep.has(object2)) continue;
       const mesh2 = object2 as Mesh, enabled = isFine || !!object2.userData.fine;
-      if (!mesh2.isMesh || object2.children.length) { walk(object2, enabled); continue; }
+      if (!mesh2.isMesh || object2.children.length) { walk({ object: object2, isFine: enabled }); continue; }
       if (enabled) { if (plain(mesh2.material)) finer.push(mesh2); }
       else if (plain(mesh2.material)) flat.push(mesh2);
       else if (!Array.isArray(mesh2.material) && !(mesh2.material as MeshLambertMaterial).vertexColors) (alike.get(mesh2.material) ?? alike.set(mesh2.material, []).get(mesh2.material)!).push(mesh2);
     }
   };
-  walk(root, false);
+  walk({ object: root, isFine: false });
   if (flat.length) {
     const colour = (mesh2: Mesh) => (mesh2.material as MeshLambertMaterial).color.getHex();
     // Low's: made just as the one mesh was, on the game's luck
     const geos = flat.map(mesh2 => paint(placed(mesh2, ['position', 'normal'], 'low'), colour(mesh2)));
-    const low = put(root, mesh(mergeGeometries(geos)!, painted, 0, 0, 0, true));
+    const low = put(root, mesh({ geo: mergeGeometries(geos)!, material: painted, x: 0, y: 0, z: 0, cast: true }));
     geos.forEach(geometry2 => geometry2.dispose());
     quietly(() => {
       castAs(low, flat.filter(mesh2 => mesh2.castShadow).map(mesh2 => placed(mesh2, ['position', 'normal'], 'shadow')).filter(big));
       // High's, and its finer pieces
       const all = [...flat.filter(mesh2 => !mesh2.userData.lowOnly), ...finer], hg = all.map(mesh2 => paint(placed(mesh2, ['position', 'normal'], 'high'), colour(mesh2)));
-      const high = put(root, mesh(mergeGeometries(hg)!, painted, 0, 0, 0, true));
+      const high = put(root, mesh({ geo: mergeGeometries(hg)!, material: painted, x: 0, y: 0, z: 0, cast: true }));
       hg.forEach(geometry2 => geometry2.dispose());
       castAs(high, all.filter(mesh2 => mesh2.castShadow).map(mesh2 => placed(mesh2, ['position', 'normal'], 'shadow')));
       // (both with their normals and colours in bytes, as the kit's are; and High's let go of on Potato, kit.ts)
@@ -505,7 +505,7 @@ export function flatten(root: Object3D, keep: Set<Object3D> = new Set()) {
     const merged = mergeGeometries(geos);
     geos.forEach(geometry2 => geometry2.dispose());
     if (!merged) continue;
-    const mesh4 = mesh(merged, mat, 0, 0, 0, ms[0].castShadow);
+    const mesh4 = mesh({ geo: merged, material: mat, x: 0, y: 0, z: 0, cast: ms[0].castShadow });
     mesh4.renderOrder = ms[0].renderOrder;
     for (const mesh5 of ms) mesh5.removeFromParent();
     put(root, mesh4);
@@ -514,7 +514,7 @@ export function flatten(root: Object3D, keep: Set<Object3D> = new Set()) {
 /** Merges each moving part of a figure on its own (so it's drawn in a few meshes, not dozens): its head, each arm, its
  *  body round them, and its legs (each on its own if it walks); never into anything in `keep` (what moves on its own:
  *  a horn, a bass). */
-export function settle(hood: Hood, walks = false, keep: Object3D[] = []) {
+export function settle({ hood, walks = false, keep = [] }: { hood: Hood; walks?: boolean; keep?: Object3D[] }) {
   const values = new Set(keep);
   flatten(hood.head, values);
   for (const arm of hood.arms) flatten(arm, values);

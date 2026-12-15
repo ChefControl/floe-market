@@ -51,7 +51,7 @@ function machinesNear(point: XZ, here: { k: Ing; i: number }) {
 /** Hands something from the player's arms to `to`, where it's gone (into a machine, onto the ledge or the soup bar). */
 function handIn(kind: Kind, to: () => ReturnType<typeof V>) {
   const mesh = player.back.takeKind(kind)!;
-  fly(mesh, to, 0.25, 0.6, () => scene.remove(mesh));
+  fly({ object: mesh, toFn: to, dur: 0.25, arc: 0.6, done: () => scene.remove(mesh) });
   put();
 }
 
@@ -63,7 +63,7 @@ function binSpare() {
   const ing2 = (Object.keys(READY) as Ing[]).find(i => currentFight().pantry[i] >= LEDGE_CAP && player.back.count(READY[i]));
   if (!ing2) return false;
   const mesh = player.back.takeKind(READY[ing2])!, vector = KITCHEN_BINS[0];
-  fly(mesh, () => V(vector.x, vector.y + 0.8, vector.z), 0.28, 0.6, () => scene.remove(mesh));
+  fly({ object: mesh, toFn: () => V(vector.x, vector.y + 0.8, vector.z), dur: 0.28, arc: 0.6, done: () => scene.remove(mesh) });
   if (clunk <= 0) toss(vector);
   clunk = 0.4;
   return true;
@@ -75,13 +75,13 @@ export function cellarWork(point: XZ, dt: number) {
   const back = player.back;
   // the dumbwaiter's plates: rice or fish, only as much as the racks (or the barrels) have room for
   for (const factor of ['rice', 'fish'] as const) {
-    if (!mayPick(at(point, BIN_PADS[factor]))) continue;
+    if (!mayPick({ inside: at(point, BIN_PADS[factor]) })) continue;
     // (counting what's still flying into their arms)
     while (player.tPick <= 0 && back.hasRoom() && back.all().filter(mesh => mesh.userData.kind === RAW[factor]).length < lineRoom(factor)) {
       player.tPick += STEP;
       const mesh = factor === 'rice' ? newRice() : newFillet();
       mesh.position.set(BINS[factor].x, CY + 0.7, BINS[factor].z);
-      back.receive(mesh, 0.22, 0.7);
+      back.receive({ mesh, dur: 0.22, arc: 0.7 });
       pick();
     }
   }
@@ -90,7 +90,7 @@ export function cellarWork(point: XZ, dt: number) {
   const here = machineHere(point);
   if (here) {
     const { k } = here;
-    const take = mayPick(true);
+    const take = mayPick({ inside: true });
     for (const i of machinesNear(point, here)) {
       const fight = currentFight().lines[k].m[i];
       while (take && player.tPick <= 0 && fight && doneCount(k, fight) > 0) {
@@ -100,7 +100,7 @@ export function cellarWork(point: XZ, dt: number) {
         if (swap && fillMachine(k, i)) handIn(RAW[k as 'rice' | 'fish'], () => machineSpot(k, i));
         player.tPick += STEP;
         const mesh2 = MAKE_READY[k](); mesh2.position.copy(machineSpot(k, i));
-        back.receive(mesh2, 0.22, 0.7);
+        back.receive({ mesh: mesh2, dur: 0.22, arc: 0.7 });
         pick();
       }
     }
@@ -119,11 +119,11 @@ export function cellarWork(point: XZ, dt: number) {
   }
   // the counter: bowls (till the bowl line's in, in its place); with full arms, what the ledge has no room for goes
   // in the hearth room's bin, one for each bowl, so a full ledge and a full counter never leave them stuck
-  if (!currentFight().slide && mayPick(at(point, COUNTER_PAD))) {
+  if (!currentFight().slide && mayPick({ inside: at(point, COUNTER_PAD) })) {
     while (player.tPick <= 0 && currentFight().counter.length && (back.hasRoom() || binSpare())) {
       player.tPick += STEP;
-      const mesh3 = newBowl(takeBowl()!); mesh3.position.copy(counterAt());
-      back.receive(mesh3, 0.22, 0.7);
+      const mesh3 = newBowl({ mush: takeBowl()! }); mesh3.position.copy(counterAt());
+      back.receive({ mesh: mesh3, dur: 0.22, arc: 0.7 });
       pick();
     }
   }

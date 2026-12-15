@@ -100,7 +100,7 @@ describe('the bins', () => {
       const other = { x: second.at.x, z: second.at.z };
       layout2.keepOnFloor(other, layout2.walkable());
       expect([other.x, other.z]).toEqual([second.at.x, second.at.z]);
-      expect(layout2.groundY(second.at, second.down)).toBeCloseTo(second.at.y, 1);
+      expect(layout2.groundY({ point: second.at, down: second.down })).toBeCloseTo(second.at.y, 1);
       if (!second.down) expect(Math.hypot(second.at.x - layout2.HATCH_AT.x, second.at.z - layout2.HATCH_AT.z)).toBeGreaterThanOrEqual(3);
     }
     // and none where a tile is bought (up top): standing on one never also offers a bin's E

@@ -17,7 +17,7 @@ describe('a rope', () => {
     await loadGame();
     const { lay, ropeGeometry, sagOf } = await import('../src/rope');
     const geometry2 = ropeGeometry(0.02);
-    lay(geometry2, new Vector3(0, 1, 0), new Vector3(4, 1, 2), { sag: 0.5 });
+    lay({ geometry: geometry2, from: new Vector3(0, 1, 0), to: new Vector3(4, 1, 2), hang: { sag: 0.5 } });
     expect(ring(geometry2, 0).distanceTo(new Vector3(0, 1, 0))).toBeLessThan(1e-6);
     expect(ring(geometry2, 14).distanceTo(new Vector3(4, 1, 2))).toBeLessThan(1e-6);
     expect(ring(geometry2, 7).y).toBeCloseTo(0.5, 5);
@@ -33,9 +33,9 @@ describe('a rope', () => {
     await loadGame();
     const { lay, ropeGeometry } = await import('../src/rope');
     const geometry2 = ropeGeometry(0.02, 0xE3C26B);
-    lay(geometry2, new Vector3(0, 1, 0), new Vector3(6, 1, 0), { sag: 3, floor: () => 0.3 });
+    lay({ geometry: geometry2, from: new Vector3(0, 1, 0), to: new Vector3(6, 1, 0), hang: { sag: 3, floor: () => 0.3 } });
     for (let i = 1; i < 14; i++) expect(ring(geometry2, i).y).toBeGreaterThanOrEqual(0.3 - 1e-6);
-    lay(geometry2, new Vector3(0, 1, 0), new Vector3(6, 1, 0), { wave: 0.2, phase: -Math.PI / 2 });
+    lay({ geometry: geometry2, from: new Vector3(0, 1, 0), to: new Vector3(6, 1, 0), hang: { wave: 0.2, phase: -Math.PI / 2 } });
     expect(Math.abs(ring(geometry2, 7).z)).toBeCloseTo(0.2, 5);
     // painted in two shades for its strands
     expect(geometry2.attributes.color.count).toBe(75);

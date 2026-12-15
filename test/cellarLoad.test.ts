@@ -46,7 +46,7 @@ describe('the cellar, built when stage 3 is reached', () => {
     expect(cellar.ground.open).toBeUndefined();
     const seats = cellar.places.length;
     expect(seats).toBeGreaterThan(50); // (the fans' seats are there from the start: swarm.ts)
-    game.stage.enterStage3(true);
+    game.stage.enterStage3({ silent: true });
     expect(cellar.cellar.visible).toBe(true);
     expect(cellar.ground.open).toBeDefined();
     expect(cellar.places).toHaveLength(seats);

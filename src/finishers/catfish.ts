@@ -14,7 +14,7 @@ import { mixPose, type Pose, pose } from '../rikishi';
 
 // ---------- small helpers ----------
 /** A cubic from `p0` to `p1` over `dur` seconds, leaving at speed `v0` and arriving at `v1`, `k` of the way. */
-function herm(p0: number, p1: number, v0: number, v1: number, dur: number, factor: number) {
+function herm({ p0, p1, v0, v1, dur, factor }: { p0: number; p1: number; v0: number; v1: number; dur: number; factor: number }) {
   const k2 = factor * factor, k3 = k2 * factor;
   return (2 * k3 - 3 * k2 + 1) * p0 + (k3 - 2 * k2 + factor) * v0 * dur + (-2 * k3 + 3 * k2) * p1 + (k3 - k2) * v1 * dur;
 }
@@ -108,13 +108,13 @@ const SLIP0 = 0.45, SLIP1 = 0.75, AT_STRAW = 1.1, SET = 1.42, BUMPED = 1.54, DOW
 function escape(context: Ctx): Frame {
   const time = tauE(context.t), object = -context.lSide, distance = context.D * 0.8, width = context.w, left = context.l;
   const zk = 1 - ease(seg(context.t, 0, 0.5));
-  const at4 = at(width, context.W0.x, BRACE, { z: context.W0.z * zk }), at5 = at(left, context.L0.x, DRIVE, { z: context.L0.z * zk });
+  const at4 = at({ who: width, x: context.W0.x, pose: BRACE, partial: { z: context.W0.z * zk } }), at5 = at({ who: left, x: context.L0.x, pose: DRIVE, partial: { z: context.L0.z * zk } });
   const frame2: Frame = { W: at4, L: at5, grip: 1, hold: 1, agitate: 0.4 };
   // the champion's path: driving, the lurch into nothing (accelerating), the stumble to the straw
   const xA = context.W0.x + object * 0.04, xB = xA - object * distance + object * 0.32, xS = object * (context.ring.r - 0.42);
   const lx = (time2: number) => time2 < SLIP0 ? xA - object * distance + object * 0.02 * ease(time2 / SLIP0)
     : time2 < SLIP1 ? xA - object * distance + object * 0.02 + object * 0.3 * easeIn(seg(time2, SLIP0, SLIP1))
-    : time2 < AT_STRAW ? herm(xB, xS, object * 2.0, 0, AT_STRAW - SLIP1, seg(time2, SLIP1, AT_STRAW)) : xS;
+    : time2 < AT_STRAW ? herm({ p0: xB, p1: xS, v0: object * 2.0, v1: 0, dur: AT_STRAW - SLIP1, factor: seg(time2, SLIP1, AT_STRAW) }) : xS;
   // the catfish's: his heels to the straw, the slip aside, round behind the champion and in
   const xCon = xS - object * 1.0, xSet = xCon - object * 0.22;
   const path: [number, number][] = [[xA - object * 0.04, 0.95], [xA - object * 0.4, 1.25], [xSet - object * 0.1, 1.0], [xSet, 0.18]];
@@ -168,7 +168,7 @@ function escape(context: Ctx): Frame {
         const factor7 = seg(time, BUMPED, DOWN_E);
         at5.x = lerp(xS, to.x, factor7);
         at5.p = factor7 < 0.6 ? mixPose(from.p, DIVE, ease(factor7 / 0.6)) : mixPose(DIVE, PRONE, ease((factor7 - 0.6) / 0.4));
-        frame2.lHips = fly(p0, p1, DOWN_E - BUMPED, time - BUMPED);
+        frame2.lHips = fly({ p0, p1, time: DOWN_E - BUMPED, tau: time - BUMPED });
       } else {
         // down on his face; then, sliding on the slime, he rolls over onto his back (over his left side, towards the
         // camera), groaning. (Flat on his face his yaw and roll are one turn, so the roll goes on about his length.)
@@ -189,7 +189,7 @@ function escape(context: Ctx): Frame {
 
 export const tight: FinishMove = {
   lands: realAt(EE, DOWN_E), done: realAt(EE, DOWN_E) + ROLL_OVER + 0.85, frame: escape,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = tauE(t0), second = tauE(t1);
     // his slime on the champion's hands, slipping, and off them as they go
     for (const scale of [0.12, 0.26, 0.4]) if (crossed(first, second, scale)) { fx.slime(fx.at('L', scale < 0.3 ? 'hand0' : 'hand1')); fx.kick('W', 0.6); }
@@ -225,13 +225,13 @@ const HOPS = [0.32, 0.27, 0.22, 0.19, 0.17];
 function quake(context: Ctx): Frame {
   const time = tauQ(context.t), dir = context.lSide, distance = context.D * 0.85, width = context.w, left = context.l;
   const zk = 1 - ease(seg(context.t, 0, 0.5));
-  const at4 = at(left, context.L0.x, BRACE, { z: context.L0.z * zk }), at5 = at(width, context.L0.x - dir * distance, DRIVE, { z: context.W0.z * zk });
+  const at4 = at({ who: left, x: context.L0.x, pose: BRACE, partial: { z: context.L0.z * zk } }), at5 = at({ who: width, x: context.L0.x - dir * distance, pose: DRIVE, partial: { z: context.W0.z * zk } });
   const frame2: Frame = { W: at5, L: at4, grip: 0, hold: 0, agitate: 0.3 };
   const xL1 = context.L0.x - dir * 0.22, xW1 = context.L0.x - dir * (distance + 0.62), xL2 = dir * 4.6;
   // the catfish: lets go and steps back, the leg up, the stamp, low as it shakes, then up to watch
   if (time < OFF) {
     const factor = seg(time, 0, OFF);
-    at5.x = herm(context.L0.x - dir * distance, xW1, 0, 0, OFF, factor); at5.p = mixPose(DRIVE, { ...walk(-factor * Math.PI * 2, 0.35), bend: 0.3 }, ease(seg(factor, 0, 0.3)));
+    at5.x = herm({ p0: context.L0.x - dir * distance, p1: xW1, v0: 0, v1: 0, dur: OFF, factor }); at5.p = mixPose(DRIVE, { ...walk(-factor * Math.PI * 2, 0.35), bend: 0.3 }, ease(seg(factor, 0, 0.3)));
     if (factor > 0.7) at5.p = mixPose(at5.p, STAND, ease(seg(factor, 0.7, 1)));
     frame2.grip = 1 - ease(seg(factor, 0, 0.3)); frame2.hold = 0.7 * (1 - ease(seg(factor, 0, 0.3)));
   } else if (time < STAMP0) {
@@ -258,7 +258,7 @@ function quake(context: Ctx): Frame {
     at4.x = xL1; at4.p = mixPose(at4.p, { ...STANDOFF, head: -0.05 }, ease(seg(time, OFF, OFF + 0.3)));
   } else if (time < TOPPLE) {
     const factor4 = seg(time, STAMP, TOPPLE);
-    at4.x = herm(xL1, xL2, 0, dir * 1.4, TOPPLE - STAMP, factor4);
+    at4.x = herm({ p0: xL1, p1: xL2, v0: 0, v1: dir * 1.4, dur: TOPPLE - STAMP, factor: factor4 });
     let progress = time - STAMP, count = 0;
     while (count < HOPS.length - 1 && progress > HOPS[count]) { progress -= HOPS[count]; count++; }
     at4.air = hop(progress, HOPS[count]) * (count === 0 ? 1 : 0.85);
@@ -270,7 +270,7 @@ function quake(context: Ctx): Frame {
       const factor5 = seg(time, TOPPLE, DOWN_Q);
       at4.x = lerp(from.x, to.x, factor5);
       at4.p = factor5 < 0.55 ? mixPose(from.p, FALLB, ease(factor5 / 0.55)) : mixPose(FALLB, LIE, ease((factor5 - 0.55) / 0.45));
-      frame2.lHips = fly(p0, p1, DOWN_Q - TOPPLE, time - TOPPLE);
+      frame2.lHips = fly({ p0, p1, time: DOWN_Q - TOPPLE, tau: time - TOPPLE });
     } else {
       const second2 = time - DOWN_Q;
       at4.x = to.x; at4.p = { ...LIE, sq: squash(second2) }; at4.air = rebound(second2);
@@ -281,7 +281,7 @@ function quake(context: Ctx): Frame {
 
 export const heavy: FinishMove = {
   lands: realAt(EQ, DOWN_Q), done: realAt(EQ, DOWN_Q) + 0.55, frame: quake,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = tauQ(t0), second = tauQ(t1);
     if (crossed(first, second, 0.05)) { fx.kick('W', 2); fx.kick('L', 2); }
     if (crossed(first, second, OFF + 0.1)) fx.react('charge');
@@ -321,7 +321,7 @@ function roll(context: Ctx): Frame {
   const time = tauR(context.t), entry = -context.lSide, distance = context.D * 0.8, width = context.w, left = context.l;
   const zk = 1 - ease(seg(context.t, 0, 0.5));
   const xW = context.W0.x + entry * 0.05, xL = xW - entry * distance;
-  const at4 = at(width, context.W0.x, BRACE, { z: context.W0.z * zk }), at5 = at(left, xL, DRIVE, { z: context.L0.z * zk });
+  const at4 = at({ who: width, x: context.W0.x, pose: BRACE, partial: { z: context.W0.z * zk } }), at5 = at({ who: left, x: xL, pose: DRIVE, partial: { z: context.L0.z * zk } });
   const frame2: Frame = { W: at4, L: at5, grip: 1, hold: 1, agitate: 0.5 };
   // (which way each topples: towards the camera, the catfish over his right side, the champion over his left)
   const sL = entry, sW = -entry;
@@ -376,7 +376,7 @@ function roll(context: Ctx): Frame {
 
 export const champTight: FinishMove = {
   lands: realAt(ER, ROLLED), done: realAt(ER, UP_R) + 0.25, frame: roll,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = tauR(t0), second = tauR(t1);
     // his feet slithering as he drives
     for (let step = 0.08; step < SINK; step += 0.1) if (crossed(first, second, step)) fx.slime(fx.at('L', step % 0.2 < 0.1 ? 'foot0' : 'foot1'));
@@ -405,7 +405,7 @@ const BACK = 0.5, HIT_B = 0.84, DOWN_B = 1.66;
 function bomb(context: Ctx): Frame {
   const time = tauB(context.t), dir = context.lSide, distance = context.D * 0.85, width = context.w, left = context.l;
   const zk = 1 - ease(seg(context.t, 0, 0.5));
-  const at4 = at(left, context.L0.x, BRACE, { z: context.L0.z * zk }), at5 = at(width, context.L0.x - dir * distance, DRIVE, { z: context.W0.z * zk });
+  const at4 = at({ who: left, x: context.L0.x, pose: BRACE, partial: { z: context.L0.z * zk } }), at5 = at({ who: width, x: context.L0.x - dir * distance, pose: DRIVE, partial: { z: context.W0.z * zk } });
   const frame2: Frame = { W: at5, L: at4, grip: 0, hold: 0, agitate: 0.4 };
   const xL1 = context.L0.x - dir * 0.18, xHit = xL1 - dir * context.D * 0.92, xBack = xHit - dir * 0.62;
   // the catfish: let go at his straw, he sags a step forward off it; bombed, launched; down, sliding
@@ -418,12 +418,12 @@ function bomb(context: Ctx): Frame {
   // the champion: let go, a step back and rear back, the run and the bomb, then the follow-through
   if (time < BACK) {
     const factor2 = seg(time, 0, BACK);
-    at5.x = herm(context.L0.x - dir * distance, xBack, 0, 0, BACK, factor2);
+    at5.x = herm({ p0: context.L0.x - dir * distance, p1: xBack, v0: 0, v1: 0, dur: BACK, factor: factor2 });
     at5.p = mixPose(mixPose(DRIVE, backstep(factor2 * Math.PI * 2), ease(seg(factor2, 0, 0.25))), WINDUP, ease(seg(factor2, 0.7, 1)));
     frame2.grip = 1 - ease(seg(factor2, 0, 0.3));
   } else if (time < HIT_B) {
     const factor3 = seg(time, BACK, HIT_B);
-    at5.x = herm(xBack, xHit, 0, -dir * 3.2, HIT_B - BACK, factor3);
+    at5.x = herm({ p0: xBack, p1: xHit, v0: 0, v1: -dir * 3.2, dur: HIT_B - BACK, factor: factor3 });
     at5.p = factor3 < 0.7 ? mixPose(WINDUP, run(factor3 * 9), ease(seg(factor3, 0, 0.3))) : mixPose(run(0.7 * 9), BOMB, ease(seg(factor3, 0.7, 1)));
     at5.air = hop(time - (HIT_B - 0.14), 0.14) * 0.6;
   } else {
@@ -441,11 +441,11 @@ function bomb(context: Ctx): Frame {
       at4.x = lerp(from.x, to.x, factor5);
       at4.p = factor5 < 0.12 ? mixPose(at4.p, BOMBED, factor5 / 0.12) : factor5 < 0.55 ? mixPose(BOMBED, FOLDED, ease((factor5 - 0.12) / 0.43)) : mixPose(FOLDED, LIE, ease((factor5 - 0.55) / 0.45));
       at4.p = { ...at4.p, sq: factor5 < 0.08 ? 1 - 0.1 * Math.sin((factor5 / 0.08) * Math.PI) : 1 };
-      frame2.lHips = fly(p0, p1, DOWN_B - HIT_B, time - HIT_B);
+      frame2.lHips = fly({ p0, p1, time: DOWN_B - HIT_B, tau: time - HIT_B });
     } else {
       // sliding on his slime, slowing, a bounce as he comes down
       // (his speed off the flight, run down over 0.22 m of slime)
-      const second = time - DOWN_B, value = flyV(p0, p1, DOWN_B - HIT_B, DOWN_B - HIT_B)[0], state = (2 * 0.22) / Math.abs(value), slide = Math.min(second, state);
+      const second = time - DOWN_B, value = flyV({ p0, p1, time: DOWN_B - HIT_B, tau: DOWN_B - HIT_B })[0], state = (2 * 0.22) / Math.abs(value), slide = Math.min(second, state);
       at4.x = to.x + value * (slide - (slide * slide) / (2 * state));
       at4.p = { ...LIE, sq: squash(second) }; at4.air = rebound(second, 0.06);
     }
@@ -455,7 +455,7 @@ function bomb(context: Ctx): Frame {
 
 export const champGrand: FinishMove = {
   lands: realAt(EB, DOWN_B), done: realAt(EB, DOWN_B) + 0.65, nameAt: 0.86, frame: bomb,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = tauB(t0), second = tauB(t1);
     if (crossed(first, second, 0.1)) fx.kick('L', 2);
     // the run's steps, and the bomb
@@ -491,7 +491,7 @@ const BACKED = 0.9, CHARGE_X = 1.1, HIT_X = tauX(HIT_REAL), QUAKE = tauX(QUAKE_R
 function epicFrame(context: Ctx): Frame {
   const time = tauX(context.t), dir = context.lSide, distance = context.D * 0.85, width = context.w, left = context.l;
   const zk = 1 - ease(seg(context.t, 0, 0.5));
-  const at4 = at(left, context.L0.x, BRACE, { z: context.L0.z * zk }), at5 = at(width, context.L0.x - dir * distance, DRIVE, { z: context.W0.z * zk });
+  const at4 = at({ who: left, x: context.L0.x, pose: BRACE, partial: { z: context.L0.z * zk } }), at5 = at({ who: width, x: context.L0.x - dir * distance, pose: DRIVE, partial: { z: context.W0.z * zk } });
   const frame2: Frame = { W: at5, L: at4, grip: 0, hold: 0, agitate: 0.5 };
   const xL1 = context.L0.x - dir * 0.3, xHit = xL1 - dir * context.D * 0.92, xBack = xHit - dir * 1.3;
   // where he comes down each time, flat on his back
@@ -503,7 +503,7 @@ function epicFrame(context: Ctx): Frame {
   // ---- the champion ----
   if (time < BACKED) {
     const factor = seg(time, 0, BACKED);
-    at5.x = herm(context.L0.x - dir * distance, xBack, 0, 0, BACKED, factor); at5.p = mixPose(DRIVE, backstep(factor * Math.PI * 3), ease(seg(factor, 0, 0.2)));
+    at5.x = herm({ p0: context.L0.x - dir * distance, p1: xBack, v0: 0, v1: 0, dur: BACKED, factor }); at5.p = mixPose(DRIVE, backstep(factor * Math.PI * 3), ease(seg(factor, 0, 0.2)));
     frame2.grip = 1 - ease(seg(factor, 0, 0.2));
   } else if (time < CHARGE_X) {
     // set, low, glaring: a beat before he goes
@@ -511,7 +511,7 @@ function epicFrame(context: Ctx): Frame {
     at5.x = xBack; at5.p = mixPose(backstep(Math.PI * 3), { ...WINDUP, l0k: 1.3, l1k: 1.3, bend: -0.1 }, ease(clamp01(factor2 * 2)));
   } else if (time < HIT_X) {
     const factor3 = seg(time, CHARGE_X, HIT_X);
-    at5.x = herm(xBack, xHit, 0, -dir * 5.5, HIT_X - CHARGE_X, factor3);
+    at5.x = herm({ p0: xBack, p1: xHit, v0: 0, v1: -dir * 5.5, dur: HIT_X - CHARGE_X, factor: factor3 });
     at5.p = factor3 < 0.72 ? mixPose(WINDUP, run(factor3 * 13), ease(seg(factor3, 0, 0.2))) : mixPose(run(0.72 * 13), BOMB, ease(seg(factor3, 0.72, 1)));
     at5.air = hop(time - (HIT_X - 0.16), 0.16) * 0.8;
   } else {
@@ -537,23 +537,23 @@ function epicFrame(context: Ctx): Frame {
     const spin = (progress: number) => face(left) + progress;
     if (time < QUAKE) {
       const progress = time - HIT_X, factor6 = progress / T1;
-      hp = fly(h0, h1, T1, progress);
+      hp = fly({ p0: h0, p1: h1, time: T1, tau: progress });
       // (folded by the bomb, then laid out flat on his back by the top, spinning faster as he opens out)
       point = factor6 < 0.06 ? mixPose(at4.p, BOMBED, factor6 / 0.06) : factor6 < 0.3 ? mixPose(BOMBED, FOLDED, ease((factor6 - 0.06) / 0.24)) : mixPose(FOLDED, FLAT, ease(seg(factor6, 0.3, 0.6)));
       yaw = spin(9 * easeIn(seg(factor6, 0.15, 1)) * 1.0);
     } else if (time < SKIP2) {
       const progress2 = time - QUAKE, factor7 = progress2 / (SKIP2 - QUAKE);
-      hp = fly(h1, h2, SKIP2 - QUAKE, progress2);
+      hp = fly({ p0: h1, p1: h2, time: SKIP2 - QUAKE, tau: progress2 });
       point = { ...FLAT, sq: squash(progress2, 0.12, 0.25) };
       yaw = spin(9 + 4 * factor7);
     } else if (time < SKIP3) {
       const progress3 = time - SKIP2, factor8 = progress3 / (SKIP3 - SKIP2);
-      hp = fly(h2, h3, SKIP3 - SKIP2, progress3);
+      hp = fly({ p0: h2, p1: h3, time: SKIP3 - SKIP2, tau: progress3 });
       point = { ...FLAT, sq: squash(progress3, 0.1, 0.18) };
       yaw = spin(13 + 2 * factor8);
     } else {
       // sliding to a stop on his slime, the spin running down
-      const progress4 = time - SKIP3, value = flyV(h2, h3, SKIP3 - SKIP2, SKIP3 - SKIP2)[0], scale = Math.min(progress4, 0.5);
+      const progress4 = time - SKIP3, value = flyV({ p0: h2, p1: h3, time: SKIP3 - SKIP2, tau: SKIP3 - SKIP2 })[0], scale = Math.min(progress4, 0.5);
       hp = [h3[0] + value * (scale - (scale * scale) / (2 * 0.5)), h3[1], h3[2]];
       point = { ...mixPose(FLAT, { ...FLAT, l0x: 0.9, l1x: 1.1, l0k: 0.5, l1k: 0.7, a0x: 2.2, a1x: 1.9 }, ease(seg(progress4, 0.2, 0.7))), sq: squash(progress4, 0.12, 0.14) };
       yaw = spin(15 + 1.6 * (scale - (scale * scale) / (2 * 0.5)) / 0.25);
@@ -570,7 +570,7 @@ function epicFrame(context: Ctx): Frame {
 
 export const epic: FinishMove = {
   lands: realAt(EK, SKIP3), done: realAt(EK, SKIP3) + 0.65, nameAt: 1.12, hits: QUAKE_REAL, frame: epicFrame,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = tauX(t0), second = tauX(t1);
     if (crossed(first, second, 0.1)) fx.kick('L', 2);
     // the run-up: set, then the charge, the screen streaking

@@ -4,9 +4,11 @@ import {
   type Ctx, type Drawing, CREAM, DARK_WOOD, DEEP_GOLD, DEEP_GREEN, DEEP_RED, GOLD, INK, NIGHT, RED, TAU,
   bar, box, dot, drum, flat, heartPath, inside, line, oval, poly, solid,
 } from './kit';
+const COUNTERCLOCKWISE = true;
+
 
 /** A five-pointed star, `r` out to its points. */
-function star(context: Ctx, x: number, y: number, radius: number) {
+function star({ context, x, y, radius }: { context: Ctx; x: number; y: number; radius: number }) {
   for (let i = 0; i < 10; i++) {
     const angle = -Math.PI / 2 + (i * Math.PI) / 5, factor = i % 2 ? radius * 0.45 : radius;
     if (i) context.lineTo(x + Math.cos(angle) * factor, y + Math.sin(angle) * factor); else context.moveTo(x + Math.cos(angle) * factor, y + Math.sin(angle) * factor);
@@ -17,25 +19,25 @@ function star(context: Ctx, x: number, y: number, radius: number) {
 /** 🃏 The blackjack table: two cards fanned, a red back behind the ace of spades. */
 function cards(context: Ctx) {
   context.save(); context.translate(-12, -3); context.rotate(-0.24);
-  solid(context, RED, () => box(context, -24, -34, 48, 68, 6));
-  line(context, '#F7A3A6', 3, () => box(context, -16, -26, 32, 52, 3));
+  solid(context, RED, () => box({ context, x: -24, y: -34, width: 48, height: 68, radius: 6 }));
+  line({ context, color: '#F7A3A6', width: 3, path: () => box({ context, x: -16, y: -26, width: 32, height: 52, radius: 3 }) });
   context.restore();
   context.save(); context.translate(11, 4); context.rotate(0.16);
-  solid(context, CREAM, () => box(context, -24, -34, 48, 68, 6));
+  solid(context, CREAM, () => box({ context, x: -24, y: -34, width: 48, height: 68, radius: 6 }));
   // the spade: a heart upside down, on a little stem
   flat(context, NIGHT, () => {
     context.save(); context.translate(1, 0); context.scale(0.38, -0.38); heartPath(context); context.restore();
     poly(context, 1, 4, -7, 20, 9, 20);
   });
   // the A in the corner, as strokes
-  line(context, RED, 3.5, () => { context.moveTo(-18, -16); context.lineTo(-13, -28); context.lineTo(-8, -16); context.moveTo(-16, -20); context.lineTo(-10, -20); });
+  line({ context, color: RED, width: 3.5, path: () => { context.moveTo(-18, -16); context.lineTo(-13, -28); context.lineTo(-8, -16); context.moveTo(-16, -20); context.lineTo(-10, -20); } });
   context.restore();
 }
 
 /** 🎡 The roulette table: the wheel seen from the side, its pockets round a gold spindle, the ball in a pocket. */
 function rouletteWheel(context: Ctx) {
   const y = 0, rx = 46, ry = 30;
-  drum(context, 0, y, rx, ry, 10, DARK_WOOD, '#8A5A3B');
+  drum({ context, x: 0, top: y, rx, ry, height: 10, side: DARK_WOOD, lid: '#8A5A3B' });
   context.save(); context.translate(0, y); context.scale(1, ry / rx);
   const count = 12, seg = TAU / count;
   for (let i = 0; i < count; i++) {
@@ -44,11 +46,11 @@ function rouletteWheel(context: Ctx) {
     });
   }
   context.restore();
-  solid(context, '#C3875D', () => oval(context, 0, y, 19, 12.5));
+  solid(context, '#C3875D', () => oval({ context, x: 0, y, rx: 19, ry: 12.5 }));
   solid(context, GOLD, () => { context.moveTo(-8, y + 2); context.lineTo(-3, y - 24); context.lineTo(3, y - 24); context.lineTo(8, y + 2); context.quadraticCurveTo(0, y + 6, -8, y + 2); });
-  solid(context, GOLD, () => dot(context, 0, y - 28, 7));
-  flat(context, 'rgba(255,255,255,.5)', () => dot(context, -2.5, y - 30.5, 2.5));
-  solid(context, '#fff', () => dot(context, 27, y + 16, 6));
+  solid(context, GOLD, () => dot({ context, x: 0, y: y - 28, radius: 7 }));
+  flat(context, 'rgba(255,255,255,.5)', () => dot({ context, x: -2.5, y: y - 30.5, radius: 2.5 }));
+  solid(context, '#fff', () => dot({ context, x: 27, y: y + 16, radius: 6 }));
 }
 
 /** 🎟 The casino boat's ticket: red, a notch each side, a gold star and the tear-off stub. */
@@ -56,17 +58,17 @@ function ticket(context: Ctx) {
   context.save(); context.rotate(-0.32);
   const body = () => {
     context.moveTo(-41, -23); context.lineTo(41, -23); context.lineTo(41, -8);
-    context.arc(41, 0, 8, -Math.PI / 2, Math.PI / 2, true);
+    context.arc(41, 0, 8, -Math.PI / 2, Math.PI / 2, COUNTERCLOCKWISE);
     context.lineTo(41, 23); context.lineTo(-41, 23); context.lineTo(-41, 8);
-    context.arc(-41, 0, 8, Math.PI / 2, -Math.PI / 2, true);
+    context.arc(-41, 0, 8, Math.PI / 2, -Math.PI / 2, COUNTERCLOCKWISE);
     context.closePath();
   };
   solid(context, RED, body);
   inside(context, body, () => flat(context, DEEP_RED, () => context.rect(18, -30, 30, 60)));
-  flat(context, CREAM, () => { for (let y = -17; y <= 17; y += 8.5) dot(context, 18, y, 2.5); });
+  flat(context, CREAM, () => { for (let y = -17; y <= 17; y += 8.5) dot({ context, x: 18, y, radius: 2.5 }); });
   context.beginPath(); body(); context.stroke();
-  solid(context, GOLD, () => star(context, -10, 1, 16));
-  flat(context, 'rgba(255,255,255,.35)', () => box(context, -34, -17, 16, 5, 2.5));
+  solid(context, GOLD, () => star({ context, x: -10, y: 1, radius: 16 }));
+  flat(context, 'rgba(255,255,255,.35)', () => box({ context, x: -34, y: -17, width: 16, height: 5, radius: 2.5 }));
   context.restore();
 }
 
@@ -79,7 +81,7 @@ function gem(context: Ctx) {
     flat(context, loser, () => { poly(context, -22, -32, 22, -32, 13, -10, -13, -10); });
     flat(context, distance, () => { poly(context, 13, -10, 44, -10, 0, 38); poly(context, 22, -32, 44, -10, 13, -10); });
   });
-  line(context, distance, 2.5, () => { context.moveTo(-44, -10); context.lineTo(44, -10); context.moveTo(-13, -10); context.lineTo(0, 38); });
+  line({ context, color: distance, width: 2.5, path: () => { context.moveTo(-44, -10); context.lineTo(44, -10); context.moveTo(-13, -10); context.lineTo(0, 38); } });
   context.beginPath(); shape(); context.stroke();
   flat(context, 'rgba(255,255,255,.6)', () => poly(context, -24, -24, -16, -24, -26, -14, -34, -14));
 }
@@ -92,15 +94,15 @@ function moneyBag(context: Ctx) {
     context.moveTo(-12, -24); context.bezierCurveTo(-52, -4, -50, 44, 0, 44); context.bezierCurveTo(50, 44, 52, -4, 12, -24); context.closePath();
   };
   solid(context, BAG, body);
-  inside(context, body, () => flat(context, BAG_DEEP, () => oval(context, 18, 40, 34, 14)));
+  inside(context, body, () => flat(context, BAG_DEEP, () => oval({ context, x: 18, y: 40, rx: 34, ry: 14 })));
   context.beginPath(); body(); context.stroke();
-  solid(context, DARK_WOOD, () => box(context, -17, -28, 34, 9, 4));
-  line(context, DEEP_GREEN, 6, () => {
+  solid(context, DARK_WOOD, () => box({ context, x: -17, y: -28, width: 34, height: 9, radius: 4 }));
+  line({ context, color: DEEP_GREEN, width: 6, path: () => {
     context.moveTo(11, 2); context.bezierCurveTo(6, -6, -12, -4, -11, 6); context.bezierCurveTo(-10, 14, 11, 12, 11, 22);
     context.bezierCurveTo(11, 32, -8, 33, -12, 24);
     context.moveTo(0, -6); context.lineTo(0, 34);
-  });
-  flat(context, 'rgba(255,255,255,.35)', () => oval(context, -24, 0, 6, 12, 0.3));
+  } });
+  flat(context, 'rgba(255,255,255,.35)', () => oval({ context, x: -24, y: 0, rx: 6, ry: 12, rot: 0.3 }));
 }
 
 /** 🦈 Samehada, and Harry the loan shark: a mean grey shark, thick fins, a heavy brow over one narrowed eye, a wide grin of teeth. */
@@ -115,50 +117,50 @@ function shark(context: Ctx) {
     context.quadraticCurveTo(-6, 27, 22, 24); context.quadraticCurveTo(42, 19, 45, -2); context.closePath();
   };
   solid(context, state, body);
-  inside(context, body, () => flat(context, CREAM, () => oval(context, 8, 30, 36, 11)));
+  inside(context, body, () => flat(context, CREAM, () => oval({ context, x: 8, y: 30, rx: 36, ry: 11 })));
   context.beginPath(); body(); context.stroke();
   // the pectoral fin, broad
   solid(context, S_DEEP, () => { context.moveTo(-6, 13); context.quadraticCurveTo(-14, 30, -20, 40); context.quadraticCurveTo(2, 34, 16, 19); context.closePath(); });
   // the grin: a wide white band, one bold zigzag of teeth through it
   solid(context, '#fff', () => { context.moveTo(44, 3); context.quadraticCurveTo(30, 9, 10, 7); context.quadraticCurveTo(28, 34, 44, 3); context.closePath(); });
-  line(context, INK, 3.5, () => {
+  line({ context, color: INK, width: 3.5, path: () => {
     context.moveTo(12, 9);
     for (let i = 1; i <= 5; i++) { const x = 12 + i * 6.2; context.lineTo(x, (i % 2 ? 18 : 9) - i * 0.9); }
-  });
+  } });
   // one eye, narrowed under a heavy brow slanting down to the snout
   solid(context, '#fff', () => { context.moveTo(11, -15); context.lineTo(35, -7); context.quadraticCurveTo(22, 12, 11, -15); context.closePath(); });
-  flat(context, INK, () => dot(context, 26, -3, 4));
-  line(context, INK, 6.5, () => { context.moveTo(8, -22); context.lineTo(38, -11); });
+  flat(context, INK, () => dot({ context, x: 26, y: -3, radius: 4 }));
+  line({ context, color: INK, width: 6.5, path: () => { context.moveTo(8, -22); context.lineTo(38, -11); } });
   context.restore();
 }
 
 /** 🔔 The gong's bell: a gold bell with its clapper, hung from a red cord. */
 function bell(context: Ctx) {
-  bar(context, DEEP_RED, 5, () => { context.moveTo(0, -46); context.lineTo(0, -34); });
+  bar({ context, color: DEEP_RED, width: 5, path: () => { context.moveTo(0, -46); context.lineTo(0, -34); } });
   solid(context, GOLD, () => { context.moveTo(-34, 24); context.quadraticCurveTo(-30, -36, 0, -36); context.quadraticCurveTo(30, -36, 34, 24); context.closePath(); });
-  solid(context, DEEP_GOLD, () => box(context, -40, 20, 80, 10, 5));
-  solid(context, NIGHT, () => dot(context, 0, 36, 7));
-  flat(context, 'rgba(255,255,255,.4)', () => oval(context, -14, -12, 6, 14, 0.2));
+  solid(context, DEEP_GOLD, () => box({ context, x: -40, y: 20, width: 80, height: 10, radius: 5 }));
+  solid(context, NIGHT, () => dot({ context, x: 0, y: 36, radius: 7 }));
+  flat(context, 'rgba(255,255,255,.4)', () => oval({ context, x: -14, y: -12, rx: 6, ry: 14, rot: 0.2 }));
 }
 
 /** 🥁 The ring's second tier: a red taiko drum with its tacks, two sticks crossed on its head. */
 function taiko(context: Ctx) {
   const body = () => {
-    context.moveTo(-34, -14); context.quadraticCurveTo(-50, 8, -34, 30); context.ellipse(0, 30, 34, 10, 0, Math.PI, 0, true);
+    context.moveTo(-34, -14); context.quadraticCurveTo(-50, 8, -34, 30); context.ellipse(0, 30, 34, 10, 0, Math.PI, 0, COUNTERCLOCKWISE);
     context.quadraticCurveTo(50, 8, 34, -14); context.closePath();
   };
   solid(context, RED, body);
-  inside(context, body, () => flat(context, DEEP_RED, () => oval(context, 26, 8, 14, 40)));
+  inside(context, body, () => flat(context, DEEP_RED, () => oval({ context, x: 26, y: 8, rx: 14, ry: 40 })));
   context.beginPath(); body(); context.stroke();
   flat(context, NIGHT, () => {
     for (let i = 0; i <= 8; i++) {
       const angle = (i / 8) * Math.PI;
-      dot(context, Math.cos(angle) * 36, -6 + Math.sin(angle) * 9, 2.5);
-      dot(context, Math.cos(angle) * 36, 22 + Math.sin(angle) * 9, 2.5);
+      dot({ context, x: Math.cos(angle) * 36, y: -6 + Math.sin(angle) * 9, radius: 2.5 });
+      dot({ context, x: Math.cos(angle) * 36, y: 22 + Math.sin(angle) * 9, radius: 2.5 });
     }
   });
-  solid(context, CREAM, () => oval(context, 0, -14, 34, 10));
-  bar(context, '#C3875D', 6, () => { context.moveTo(-38, -42); context.lineTo(18, -12); context.moveTo(38, -42); context.lineTo(-18, -12); });
+  solid(context, CREAM, () => oval({ context, x: 0, y: -14, rx: 34, ry: 10 }));
+  bar({ context, color: '#C3875D', width: 6, path: () => { context.moveTo(-38, -42); context.lineTo(18, -12); context.moveTo(38, -42); context.lineTo(-18, -12); } });
 }
 
 /** ⛩ The ring's third tier: a grand stone shrine gate, its posts leaning in, a dark cap on its swept-up top beam, a gold plaque. */
@@ -166,10 +168,10 @@ function shrineGate(context: Ctx) {
   const STONE = '#A9B4BC', STONE_DEEP = '#8996A0';
   for (const scale2 of [-1, 1]) {
     solid(context, STONE, () => poly(context, scale2 * 19, -30, scale2 * 29, -30, scale2 * 34, 38, scale2 * 21, 38));
-    solid(context, NIGHT, () => box(context, scale2 * 27.5 - 9, 36, 18, 7, 2));
+    solid(context, NIGHT, () => box({ context, x: scale2 * 27.5 - 9, y: 36, width: 18, height: 7, radius: 2 }));
   }
-  solid(context, GOLD, () => box(context, -9, -32, 18, 22, 3));
-  flat(context, DEEP_GOLD, () => box(context, -4, -27, 8, 12, 1.5));
+  solid(context, GOLD, () => box({ context, x: -9, y: -32, width: 18, height: 22, radius: 3 }));
+  flat(context, DEEP_GOLD, () => box({ context, x: -4, y: -27, width: 8, height: 12, radius: 1.5 }));
   solid(context, STONE, () => context.rect(-42, -14, 84, 9));
   solid(context, STONE_DEEP, () => { context.moveTo(-42, -36); context.quadraticCurveTo(0, -30, 42, -36); context.lineTo(42, -28); context.quadraticCurveTo(0, -22, -42, -28); context.closePath(); });
   solid(context, NIGHT, () => {
@@ -189,7 +191,7 @@ function chequered(context: Ctx) {
     for (let i = 24; i >= 0; i--) { const x = x0 + ((x1 - x0) * i) / 24; context.lineTo(x, at(x, 1)); }
     context.closePath();
   };
-  bar(context, DARK_WOOD, 6, () => { context.moveTo(-36, -42); context.lineTo(-36, 44); });
+  bar({ context, color: DARK_WOOD, width: 6, path: () => { context.moveTo(-36, -42); context.lineTo(-36, 44); } });
   solid(context, CREAM, flag);
   inside(context, flag, () => flat(context, NIGHT, () => {
     const width = (x1 - x0) / cols;
@@ -200,15 +202,15 @@ function chequered(context: Ctx) {
     }
   }));
   context.beginPath(); flag(); context.stroke();
-  solid(context, GOLD, () => dot(context, -36, -44, 5));
+  solid(context, GOLD, () => dot({ context, x: -36, y: -44, radius: 5 }));
 }
 
 /** 🔓 What a beaten boss opens: the padlock again (🔒's), its shackle up and swung open. */
 function unlocked(context: Ctx) {
   context.save(); context.translate(0, 4);
-  bar(context, '#9AA7B0', 7, () => { context.moveTo(-14, -2); context.lineTo(-14, -30); context.arc(0, -30, 14, Math.PI, TAU); context.lineTo(14, -20); });
-  solid(context, GOLD, () => box(context, -25, -6, 50, 42, 8));
-  flat(context, '#7A5A14', () => { dot(context, 0, 10, 5.5); context.rect(-2.5, 10, 5, 14); });
+  bar({ context, color: '#9AA7B0', width: 7, path: () => { context.moveTo(-14, -2); context.lineTo(-14, -30); context.arc(0, -30, 14, Math.PI, TAU); context.lineTo(14, -20); } });
+  solid(context, GOLD, () => box({ context, x: -25, y: -6, width: 50, height: 42, radius: 8 }));
+  flat(context, '#7A5A14', () => { dot({ context, x: 0, y: 10, radius: 5.5 }); context.rect(-2.5, 10, 5, 14); });
   context.restore();
 }
 

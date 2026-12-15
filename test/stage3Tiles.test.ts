@@ -450,10 +450,10 @@ describe("the workshop's crafting bench", () => {
     expect(bENCH_PAD.x + HALF).toBeGreaterThan(distance.x0 + 0.3);
     expect(bENCH_PAD.x - HALF).toBeLessThan(distance.x1 - 0.3);
     // nothing in the doorway, or within a metre of it either side, or on the square
-    const boxes = cellar.cellarBoxes({ rice: 6, fish: 6, mush: 6 });
-    const hits = (x0: number, x1: number, z0: number, z1: number) => boxes.filter(([cx, cz, hx, hz]) => cx + hx > x0 && cx - hx < x1 && cz + hz > z0 && cz - hz < z1);
-    expect(hits(distance.x0, distance.x1, distance.z0 - 1, distance.z1 + 1)).toEqual([]);
-    expect(hits(bENCH_PAD.x - HALF, bENCH_PAD.x + HALF, bENCH_PAD.z - HALF, bENCH_PAD.z + HALF)).toEqual([]);
+    const boxes = cellar.cellarBoxes({ machines: { rice: 6, fish: 6, mush: 6 } });
+    const hits = ({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) => boxes.filter(([cx, cz, hx, hz]) => cx + hx > x0 && cx - hx < x1 && cz + hz > z0 && cz - hz < z1);
+    expect(hits({ x0: distance.x0, x1: distance.x1, z0: distance.z0 - 1, z1: distance.z1 + 1 })).toEqual([]);
+    expect(hits({ x0: bENCH_PAD.x - HALF, x1: bENCH_PAD.x + HALF, z0: bENCH_PAD.z - HALF, z1: bENCH_PAD.z + HALF })).toEqual([]);
     // walking straight in from the hearth room: through the doorway and onto the square, which opens the bench's menu
     const x = (distance.x0 + distance.x1) / 2;
     at({ x, z: distance.z0 - 1 });

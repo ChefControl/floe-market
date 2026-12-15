@@ -65,7 +65,7 @@ describe('graphics', () => {
     expect(vertices(low)).toBeLessThan(vertices(high) * 0.75);
     // a parka in summer: bare forearms and shins as blocks, and no zip
     const { setSeason } = await import('../src/season');
-    setSeason(2);
+    setSeason({ index: 2 });
     const parka = new Person(0x5B8DEF);
     expect(parka.worn().filter(piece => piece.c === parka.style.skin).length).toBeGreaterThanOrEqual(5); // head, 2 forearms, 2 shins
   });
@@ -76,7 +76,7 @@ describe('graphics', () => {
     const { choose } = await graphics();
     const chef = new Person(0xF4F6F8, 'chef');
     game.render.scene.add(chef);
-    chef.toque(2);
+    chef.toque({ level: 2 });
     const offstage = new Person(0x5B8DEF, 'fancy');
     /** Where the toque's band and puff are. */
     const toque = () => chef.body.children.filter(object => object.position.y > 1.2).map(object => object.position.y);
@@ -87,7 +87,7 @@ describe('graphics', () => {
     expect(chef.upToDate).toBe(true);
     expect(toque()).toEqual(tall); // the same toque, as tall
     expect(offstage.upToDate).toBe(false);
-    animPerson(offstage, false, 1 / 60, false); // walked on: drawn in Low then
+    animPerson({ person: offstage, moving: false, dt: 1 / 60, carrying: false }); // walked on: drawn in Low then
     expect(offstage.upToDate).toBe(true);
     choose('high');
     expect(vertices(chef)).toBe(before);
@@ -297,8 +297,8 @@ describe('Potato', () => {
         return count2;
       };
       const before = shapes(), baking = vi.spyOn(Build.prototype, 'mesh');
-      givePresents(3, true);
-      givePresents(1);
+      givePresents({ count: 3, silent: true });
+      givePresents({ count: 1 });
       const baked = baking.mock.calls.length;
       baking.mockRestore();
       return { kept: shapes() - before, baked };

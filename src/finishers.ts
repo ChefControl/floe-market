@@ -23,18 +23,18 @@ export interface Move {
 /** A boss's finishers (his tight win, his heavy one) and the champion's against him (a tight win, a grand one). */
 export interface Moves { tight: Move; heavy: Move; champTight: Move; champGrand: Move }
 type Anims = Record<keyof Moves | 'epic', FinishMove>;
-const named = (anims: Anims, tight: string, heavy: string, champTight: string, champGrand: string): Moves => ({
+const named = ({ anims, tight, heavy, champTight, champGrand }: { anims: Anims; tight: string; heavy: string; champTight: string; champGrand: string }): Moves => ({
   tight: { name: tight, anim: anims.tight }, heavy: { name: heavy, anim: anims.heavy },
   champTight: { name: champTight, anim: anims.champTight }, champGrand: { name: champGrand, anim: anims.champGrand },
 });
 export const MOVES: Record<Kind | 'partner', Moves> = {
-  octopus: named(octopus, 'INK ESCAPE', 'EIGHT-ARM WRAP', 'TENTACLE TWIST', 'BELT THROW'),
-  crab: named(crab, 'SIDE STEP', 'CRAB SHUFFLE', 'SHELL FLIP', 'LIFT-OUT'),
-  catfish: named(catfish, 'SLIPPERY ESCAPE', 'EARTHQUAKE', 'MUD ROLL', 'BELLY BOMB'),
-  shark: named(shark, 'DEATH ROLL', 'SHARK RUSH', 'FIN GRAB', 'SPIN THROW'),
-  puffer: named(puffer, 'LAST PUFF', 'PUFF BOUNCE', 'POP!', 'BIG SQUEEZE'),
+  octopus: named({ anims: octopus, tight: 'INK ESCAPE', heavy: 'EIGHT-ARM WRAP', champTight: 'TENTACLE TWIST', champGrand: 'BELT THROW' }),
+  crab: named({ anims: crab, tight: 'SIDE STEP', heavy: 'CRAB SHUFFLE', champTight: 'SHELL FLIP', champGrand: 'LIFT-OUT' }),
+  catfish: named({ anims: catfish, tight: 'SLIPPERY ESCAPE', heavy: 'EARTHQUAKE', champTight: 'MUD ROLL', champGrand: 'BELLY BOMB' }),
+  shark: named({ anims: shark, tight: 'DEATH ROLL', heavy: 'SHARK RUSH', champTight: 'FIN GRAB', champGrand: 'SPIN THROW' }),
+  puffer: named({ anims: puffer, tight: 'LAST PUFF', heavy: 'PUFF BOUNCE', champTight: 'POP!', champGrand: 'BIG SQUEEZE' }),
   // (the practice fight: the champion's own sparring partner, a wrestler like him)
-  partner: named(partner, 'UTCHARI', 'OSHIDASHI', 'UTCHARI', 'BELT THROW'),
+  partner: named({ anims: partner, tight: 'UTCHARI', heavy: 'OSHIDASHI', champTight: 'UTCHARI', champGrand: 'BELT THROW' }),
 };
 /** The epic: the champion's grand move against each, after a perfect slam (it goes by the grand move's name). */
 export const EPIC: Record<Kind | 'partner', FinishMove> = { octopus: octopus.epic, crab: crab.epic, catfish: catfish.epic, shark: shark.epic, puffer: puffer.epic, partner: partner.epic };

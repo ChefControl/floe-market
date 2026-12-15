@@ -5,6 +5,8 @@ import type { PointLight } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { fake, installFakeAudio, nameBuses } from './fakeAudio';
 import { bought, loadGame, MARKET } from './helpers';
+const DEVELOPMENT = true;
+
 
 const FLOE_SUSHI = ['sushi', 'paddy', 'farmer', 'seats', 'chef', 'tables', 'plot2', 'runner3', 'chef3', 'tables2', 'plot3', 'kiosk', 'porter', 'premium'];
 
@@ -55,7 +57,7 @@ describe("Mr. Fugu's offer", () => {
     const { scene } = await import('../src/render');
     const lit = () => { let count = 0; scene.traverseVisible(object => { if ((object as PointLight).isPointLight) count++; }); return count; };
     const lights = lit();
-    g.unlocks.applyUnlock('premium');
+    g.unlocks.applyUnlock({ id: 'premium' });
     g.run(0.1);
     // the hatch turns up with a "!" over it, and an arrow points the way; nothing happens until the player gets there
     expect($('offerAlert').classList.contains('on')).toBe(true);
@@ -199,7 +201,7 @@ describe("Mr. Fugu's offer", () => {
     expect(counters.calm.on).toBe(true);
     // a fillet thrown just as he came up lands instead of hanging in the air
     const mesh = items.newFillet(); scene.add(mesh); mesh.position.set(0, 3, 0);
-    fly(mesh, () => mesh.position.clone().set(2, 1, 0), 0.5, 1);
+    fly({ object: mesh, toFn: () => mesh.position.clone().set(2, 1, 0), dur: 0.5, arc: 1 });
     g.run(0.6);
     expect(mesh.position.distanceTo(mesh.position.clone().set(2, 1, 0))).toBeLessThan(1e-6);
     // the cars already there drive on to where they were going; nobody new pulls in or passes, and nobody waiting sulks
@@ -271,7 +273,7 @@ describe("Mr. Fugu's offer", () => {
     expect(since(() => play(4)).some(point => point.bus === 'scene')).toBe(false);
 
     // the settings' mutes reach him: no bass with the music muted, no mumble with the effects muted
-    audio.setMute('music', true); audio.setMute('sfx', true);
+    audio.setMute({ bus2: 'music', on: true }); audio.setMute({ bus2: 'sfx', on: true });
     g.placePlayer(offer.HATCH.x - 4, offer.HATCH.z + 2); play(0.3);
     g.placePlayer(offer.HATCH.x, offer.HATCH.z);
     heard = since(() => { play(5); hearHimOut(); });
@@ -293,7 +295,7 @@ describe("Mr. Fugu's offer", () => {
 
 describe('stage 3 behind its flag (flags.ts)', () => {
   it("is shut in the live game: no hatch, nobody knocks, till a device is switched on or its save has met him", async () => {
-    vi.stubEnv('DEV', false);
+    vi.stubEnv('DEV', !DEVELOPMENT);
     try {
       const hatchesIn = async () => {
         const { Hatch } = await import('../src/fugu');

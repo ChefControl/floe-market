@@ -141,7 +141,7 @@ function frame(now: number) {
   sun.target.position.copy(look);
 
   keepInSight(dt, view.k);
-  updHint(dt, !!inputVec());
+  updHint({ dt, walking: !!inputVec() });
   updPointers(dt);
   drawTutorial(dt);
   hud(dt);

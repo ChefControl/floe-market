@@ -21,8 +21,7 @@ export function setBuyButton(on: boolean) {
  * anything whose main pointer is a finger (`coarse`): a Windows tablet or a Chromebook without its keyboard.
  */
 export function isTouch(
-  ua = navigator.userAgent, touchPoints = navigator.maxTouchPoints ?? 0,
-  coarse = typeof matchMedia === 'function' && !!matchMedia('(pointer: coarse)')?.matches,
+  { ua = navigator.userAgent, touchPoints = navigator.maxTouchPoints ?? 0, coarse = typeof matchMedia === 'function' && !!matchMedia('(pointer: coarse)')?.matches }: { ua?: string; touchPoints?: number; coarse?: boolean } = {},
 ) {
   return /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1) || coarse;
 }
@@ -45,7 +44,7 @@ function overGear() {
 }
 
 /** Shows the hint: at the start of a first game on this device, or `fromGear` when asked for in the settings. */
-export function showHint(fromGear = false) {
+export function showHint({ fromGear = false }: { fromGear?: boolean } = {}) {
   if (isTouch()) {
     art.innerHTML = '<span class="ring"></span><span class="stick"></span>';
     text.innerHTML = '<b>Drag anywhere to walk</b><small class="buyline">On a tile, hold 🛒 to buy</small>' +
@@ -87,7 +86,7 @@ function putAway() {
 const READ = 5;
 
 /** Call every frame with whether the player is walking: once they've walked a little (and had time to read), it's done. */
-export function updHint(dt: number, walking: boolean) {
+export function updHint({ dt, walking }: { dt: number; walking: boolean }) {
   if (state !== 'on') return;
   upFor += dt;
   if (walking) walked += dt;

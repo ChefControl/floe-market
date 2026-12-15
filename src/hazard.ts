@@ -150,7 +150,7 @@ export const hordeHp = (time: number) => Math.round(30 * (1 + 0.6 * time / LEVEL
 const hordeSpeed = (time: number) => Math.min(120, 55 + 0.25 * time);
 const spawnGap = (time: number) => Math.max(0.35, 1.6 - 0.008 * time);
 
-function spawn(run: Run, special: boolean) {
+function spawn({ run, special }: { run: Run; special: boolean }) {
   // from one end of the street or the other, or a side alley
   const side = Math.floor(run.rng() * 4), along = run.rng();
   const x = side === 0 ? -20 : side === 1 ? fieldWidth + 20 : along * fieldWidth;
@@ -177,16 +177,16 @@ function spawn(run: Run, special: boolean) {
 // ---------- hits ----------
 const dist = (first: { x: number; y: number }, second: { x: number; y: number }) => Math.hypot(first.x - second.x, first.y - second.y);
 /** How far `p` is from the segment (x0, y0)–(x1, y1). */
-function toSegment(point: { x: number; y: number }, x0: number, y0: number, x1: number, y1: number) {
+function toSegment({ point, x0, y0, x1, y1 }: { point: { x: number; y: number }; x0: number; y0: number; x1: number; y1: number }) {
   const dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy;
   const factor = len2 ? Math.max(0, Math.min(1, ((point.x - x0) * dx + (point.y - y0) * dy) / len2)) : 0;
   return Math.hypot(point.x - (x0 + dx * factor), point.y - (y0 + dy * factor));
 }
-const near = (run: Run, at: { x: number; y: number }, radius: number, but?: Zombie) =>
+const near = ({ run, at, radius, but }: { run: Run; at: { x: number; y: number }; radius: number; but?: Zombie }) =>
   run.zombies.filter(z => !z.dead && z !== but && dist(z, at) <= radius + z.r);
 /** The `n` nearest living zombies to `z`, within `r`. */
-const nearest = (run: Run, z: Zombie, count: number, radius: number) =>
-  near(run, z, radius, z).sort((zombie, second) => dist(zombie, z) - dist(second, z)).slice(0, count);
+const nearest = ({ run, z, count, radius }: { run: Run; z: Zombie; count: number; radius: number }) =>
+  near({ run, at: z, radius, but: z }).sort((zombie, second) => dist(zombie, z) - dist(second, z)).slice(0, count);
 
 /** Takes `dmg` off `z`: half again with its armour melted (Acid). Down at 0. */
 function hurt(run: Run, z: Zombie, dmg: number) {
@@ -203,16 +203,16 @@ export const ringNeed = (z: Zombie) => 12 + 0.25 * z.maxHp;
  * A hit on `z` for `dmg`, in `taste` (none for a plain shot). `fill` is how much of a building taste's ring it fills
  * (a dish fills it at once; a shot by its damage). Returns the technique it popped, if any.
  */
-export function hit(run: Run, z: Zombie, dmg: number, taste: Taste | null, fill = dmg / ringNeed(z)): string | null {
+export function hit({ run, z, dmg, taste, fill = dmg / ringNeed(z) }: { run: Run; z: Zombie; dmg: number; taste: Taste | null; fill?: number }): string | null {
   if (z.dead) return null;
-  if (z.ticket) return ticketHit(run, z, dmg, taste);
+  if (z.ticket) return ticketHit({ run, z, dmg, taste });
   // a big hit on a candied zombie shatters it
   if (z.freezeT > 0 && dmg >= 15) { z.freezeT = 0; hurt(run, z, dmg * 1.5); }
   else hurt(run, z, dmg);
   if (!taste || z.dead) return null;
   if (z.coat && z.coat !== taste) {
     if (z.immuneT > 0) return null;
-    return cook(run, z, z.coat, taste, true);
+    return cook({ run, z, first: z.coat, second: taste, spreads: true });
   }
   z.coat = taste; z.coatT = COAT_TIME;
   switch (taste) {
@@ -231,7 +231,7 @@ function goOff(run: Run, z: Zombie, taste: Taste) {
   if (taste === 'sweet') z.freezeT = 2.5;
   else if (taste === 'salty') {
     z.twitchT = 0.6;
-    for (const zombie of nearest(run, z, 2, 120)) { zombie.twitchT = Math.max(zombie.twitchT, 0.3); hurt(run, zombie, 5); }
+    for (const zombie of nearest({ run, z, count: 2, radius: 120 })) { zombie.twitchT = Math.max(zombie.twitchT, 0.3); hurt(run, zombie, 5); }
   } else z.lureT = 3;
 }
 
@@ -239,14 +239,14 @@ function goOff(run: Run, z: Zombie, taste: Taste) {
  * A hit on a special zombie: it hurts as on any zombie (it just has a lot more to get through), and the next taste on
  * its ticket ticks that off: the whole ticket cooks it on the spot. A taste that isn't next makes it hurry.
  */
-function ticketHit(run: Run, z: Zombie, dmg: number, taste: Taste | null) {
+function ticketHit({ run, z, dmg, taste }: { run: Run; z: Zombie; dmg: number; taste: Taste | null }) {
   const ticket = z.ticket!;
   hurt(run, z, dmg);
   if (z.dead || !taste) return null;
   if (taste !== ticket[z.step]) { z.hasteT = 2; return null; }
   z.step++;
   if (z.step < ticket.length) return null;
-  const name = cook(run, z, ticket[0], ticket[1], true);
+  const name = cook({ run, z, first: ticket[0], second: ticket[1], spreads: true });
   if (!z.dead) { z.dead = true; run.kills++; }
   return name;
 }
@@ -254,30 +254,30 @@ function ticketHit(run: Run, z: Zombie, dmg: number, taste: Taste | null) {
 // ---------- techniques ----------
 interface Technique { name: string; does: (run: Run, z: Zombie) => void }
 
-const blast = (run: Run, z: Zombie, radius: number, dmg: number, then?: (zombie: Zombie) => void) => {
-  for (const zombie of near(run, z, radius)) { hurt(run, zombie, dmg); then?.(zombie); }
+const blast = ({ run, z, radius, dmg, then }: { run: Run; z: Zombie; radius: number; dmg: number; then?: (zombie: Zombie) => void }) => {
+  for (const zombie of near({ run, at: z, radius })) { hurt(run, zombie, dmg); then?.(zombie); }
 };
-const zone = (run: Run, z: Zombie, kind: Zone['kind'], radius: number, time: number) =>
+const zone = ({ run, z, kind, radius, time }: { run: Run; z: Zombie; kind: Zone['kind']; radius: number; time: number }) =>
   run.zones.push({ x: z.x, y: z.y, r: radius, t: time, kind, acc: 0 });
 
 /** The 15 techniques, one for each pair of tastes, either way round, keyed by the pair in TASTE_LIST's order. */
 export const TECHNIQUES: Record<string, Technique> = {
-  'spicy+bitter': { name: 'SMOKED!', does: (run, z) => zone(run, z, 'smoke', 110, 3) },
-  'spicy+sour': { name: 'FLAMBÉED!', does: (run, z) => blast(run, z, 120, 25, zombie => { zombie.burnT = Math.max(zombie.burnT, 2); }) },
-  'spicy+salty': { name: 'CRACKLED!', does: (run, z) => { for (const zombie of nearest(run, z, 6, 160)) hurt(run, zombie, 10); } },
-  'spicy+sweet': { name: 'BRÛLÉED!', does: (run, z) => { hurt(run, z, 50); zone(run, z, 'caramel', 80, 3); } },
-  'spicy+umami': { name: 'BARBECUED!', does: (run, z) => { for (const zombie of near(run, z, LURE_R)) zombie.burnT = Math.max(zombie.burnT, 3); } },
+  'spicy+bitter': { name: 'SMOKED!', does: (run, z) => zone({ run, z, kind: 'smoke', radius: 110, time: 3 }) },
+  'spicy+sour': { name: 'FLAMBÉED!', does: (run, z) => blast({ run, z, radius: 120, dmg: 25, then: zombie => { zombie.burnT = Math.max(zombie.burnT, 2); } }) },
+  'spicy+salty': { name: 'CRACKLED!', does: (run, z) => { for (const zombie of nearest({ run, z, count: 6, radius: 160 })) hurt(run, zombie, 10); } },
+  'spicy+sweet': { name: 'BRÛLÉED!', does: (run, z) => { hurt(run, z, 50); zone({ run, z, kind: 'caramel', radius: 80, time: 3 }); } },
+  'spicy+umami': { name: 'BARBECUED!', does: (run, z) => { for (const zombie of near({ run, at: z, radius: LURE_R })) zombie.burnT = Math.max(zombie.burnT, 3); } },
   'bitter+sour': { name: 'FERMENTED!', does: (_, z) => { z.poison = Math.min(8, z.poison * 2 + 2); z.poisonT = 5; z.poisonFast = 4; } },
-  'bitter+salty': { name: 'CURED!', does: (run, z) => { for (const zombie of nearest(run, z, 2, 160)) { zombie.poison = Math.min(8, zombie.poison + 3); zombie.poisonT = 5; } } },
-  'bitter+sweet': { name: 'TEMPERED!', does: (run, z) => { hurt(run, z, 20); for (const zombie of near(run, z, 100)) { zombie.poison = Math.min(8, zombie.poison + 3); zombie.poisonT = 5; } } },
-  'bitter+umami': { name: 'STEWED!', does: (run, z) => { for (const zombie of near(run, z, 160)) { zombie.poison = Math.min(8, zombie.poison + 2); zombie.poisonT = 5; } z.lureT = Math.max(z.lureT, 2); } },
-  'sour+salty': { name: 'PICKLED!', does: (run, z) => zone(run, z, 'battery', 150, 3) },
-  'sour+sweet': { name: 'CRYSTALLIZED!', does: (run, z) => blast(run, z, 140, 8, zombie => { zombie.meltT = Math.max(zombie.meltT, 4); }) },
+  'bitter+salty': { name: 'CURED!', does: (run, z) => { for (const zombie of nearest({ run, z, count: 2, radius: 160 })) { zombie.poison = Math.min(8, zombie.poison + 3); zombie.poisonT = 5; } } },
+  'bitter+sweet': { name: 'TEMPERED!', does: (run, z) => { hurt(run, z, 20); for (const zombie of near({ run, at: z, radius: 100 })) { zombie.poison = Math.min(8, zombie.poison + 3); zombie.poisonT = 5; } } },
+  'bitter+umami': { name: 'STEWED!', does: (run, z) => { for (const zombie of near({ run, at: z, radius: 160 })) { zombie.poison = Math.min(8, zombie.poison + 2); zombie.poisonT = 5; } z.lureT = Math.max(z.lureT, 2); } },
+  'sour+salty': { name: 'PICKLED!', does: (run, z) => zone({ run, z, kind: 'battery', radius: 150, time: 3 }) },
+  'sour+sweet': { name: 'CRYSTALLIZED!', does: (run, z) => blast({ run, z, radius: 140, dmg: 8, then: zombie => { zombie.meltT = Math.max(zombie.meltT, 4); } }) },
   'sour+umami': { name: 'MARINATED!', does: (_, z) => { z.meltT = Math.max(z.meltT, 4); z.lureT = 3; z.marinateT = 3; } },
-  'salty+sweet': { name: 'CHURNED!', does: (run, z) => { z.freezeT = 2; for (const zombie of nearest(run, z, 2, 160)) zombie.freezeT = Math.max(zombie.freezeT, 2); } },
-  'salty+umami': { name: 'BRINED!', does: (run, z) => { for (const zombie of near(run, z, 200)) zombie.twitchT = Math.max(zombie.twitchT, 1); } },
+  'salty+sweet': { name: 'CHURNED!', does: (run, z) => { z.freezeT = 2; for (const zombie of nearest({ run, z, count: 2, radius: 160 })) zombie.freezeT = Math.max(zombie.freezeT, 2); } },
+  'salty+umami': { name: 'BRINED!', does: (run, z) => { for (const zombie of near({ run, at: z, radius: 200 })) zombie.twitchT = Math.max(zombie.twitchT, 1); } },
   'sweet+umami': { name: 'GLAZED!', does: (run, z) => {
-    for (const zombie of near(run, z, 160, z)) {
+    for (const zombie of near({ run, at: z, radius: 160, but: z })) {
       // pulled in against it, stuck there
       const distance = dist(zombie, z) || 1, factor = Math.max(0, distance - z.r - zombie.r) / distance;
       zombie.x -= (zombie.x - z.x) * factor; zombie.y -= (zombie.y - z.y) * factor; zombie.freezeT = Math.max(zombie.freezeT, 2);
@@ -295,7 +295,7 @@ export const technique = (first: Taste, second: Taste) => TECHNIQUES[pair(first,
  * `b` lands on `z` wearing `a`: the technique pops. It hurts the zombie, does its thing, spends the coat, stamps its
  * name, drops a garnish and (if `spreads`) jumps once to the zombies nearby wearing `a` too.
  */
-function cook(run: Run, z: Zombie, first: Taste, second: Taste, spreads: boolean): string {
+function cook({ run, z, first, second, spreads }: { run: Run; z: Zombie; first: Taste; second: Taste; spreads: boolean }): string {
   const tech = technique(first, second);
   hurt(run, z, POP_DMG);
   tech.does(run, z);
@@ -304,7 +304,7 @@ function cook(run: Run, z: Zombie, first: Taste, second: Taste, spreads: boolean
   if (spreads) {
     run.stamps.push({ text: tech.name, x: z.x, y: z.y - 40, t: 1.2, color: TASTES[second].color });
     run.garnishes.push({ x: z.x, y: z.y, t: 8 });
-    for (const zombie of near(run, z, SPREAD_R, z)) if (zombie.coat === first && zombie.immuneT <= 0 && !zombie.ticket) cook(run, zombie, first, second, false);
+    for (const zombie of near({ run, at: z, radius: SPREAD_R, but: z })) if (zombie.coat === first && zombie.immuneT <= 0 && !zombie.ticket) cook({ run, z: zombie, first, second, spreads: false });
   }
   return tech.name;
 }
@@ -349,14 +349,14 @@ export function throwDish(run: Run, at: { x: number; y: number }) {
 function land(run: Run, th: Thrown) {
   const dish = DISHES[th.dish];
   if (dish.kind === 'zone') { run.zones.push({ x: th.x, y: th.y, r: dish.r, t: 5, kind: 'syrup', acc: 0 }); return; }
-  for (const z of near(run, th, dish.r)) hit(run, z, dish.dmg, dish.taste, 1);
+  for (const z of near({ run, at: th, radius: dish.r })) hit({ run, z, dmg: dish.dmg, taste: dish.taste, fill: 1 });
 }
 
 // ---------- a step of the run ----------
 /** The chef's melee (F): zombies close by are shoved off and hurt a little. */
 export function shove(run: Run) {
   const point = run.player;
-  for (const z of near(run, point, 60)) {
+  for (const z of near({ run, at: point, radius: 60 })) {
     const distance = dist(z, point) || 1;
     z.x += (z.x - point.x) / distance * 80; z.y += (z.y - point.y) / distance * 80;
     hurt(run, z, 5);
@@ -406,17 +406,17 @@ export function step(run: Run, dt: number, input: Input) {
 
   // the horde keeps coming, faster and tougher; now and then a special with a ticket
   run.spawnT -= dt;
-  if (run.spawnT <= 0) { spawn(run, false); run.spawnT = spawnGap(run.t); }
+  if (run.spawnT <= 0) { spawn({ run, special: false }); run.spawnT = spawnGap(run.t); }
   run.specialT -= dt;
-  if (run.specialT <= 0) { spawn(run, true); run.specialT = 40; }
+  if (run.specialT <= 0) { spawn({ run, special: true }); run.specialT = 40; }
 
   // shots fly till they hit something or run out of range (checked along the whole way they went this step, so a fast
   // one can't skip over a zombie between frames)
   for (const shot of run.shots) {
     const x0 = shot.x, y0 = shot.y;
     shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt;
-    const z = run.zombies.find(zombie => !zombie.dead && toSegment(zombie, x0, y0, shot.x, shot.y) <= zombie.r + 4);
-    if (z) { shot.life = 0; hit(run, z, shot.dmg, shot.taste); }
+    const z = run.zombies.find(zombie => !zombie.dead && toSegment({ point: zombie, x0, y0, x1: shot.x, y1: shot.y }) <= zombie.r + 4);
+    if (z) { shot.life = 0; hit({ run, z, dmg: shot.dmg, taste: shot.taste }); }
   }
   run.shots = run.shots.filter(shot2 => shot2.life > 0);
 
@@ -429,11 +429,11 @@ export function step(run: Run, dt: number, input: Input) {
     zn.t -= dt; zn.acc += dt;
     if (zn.acc < 0.5) continue;
     zn.acc -= 0.5;
-    const inside = near(run, zn, zn.r);
+    const inside = near({ run, at: zn, radius: zn.r });
     if (zn.kind === 'smoke') for (const zombie of inside) { zombie.poison = Math.min(8, zombie.poison + 1); zombie.poisonT = 5; }
     if (zn.kind === 'caramel') for (const zombie2 of inside) zombie2.burnT = Math.max(zombie2.burnT, 1);
     if (zn.kind === 'battery') for (const zombie3 of inside.sort((first, second) => dist(first, zn) - dist(second, zn)).slice(0, 2)) { hurt(run, zombie3, 6); zombie3.twitchT = Math.max(zombie3.twitchT, 0.3); }
-    if (zn.kind === 'syrup') for (const zombie4 of inside) hit(run, zombie4, 0, 'sweet', 0.4);
+    if (zn.kind === 'syrup') for (const zombie4 of inside) hit({ run, z: zombie4, dmg: 0, taste: 'sweet', fill: 0.4 });
   }
   run.zones = run.zones.filter(zn => zn.t > 0);
 
@@ -447,7 +447,7 @@ export function step(run: Run, dt: number, input: Input) {
     if (z.burnT > 0) {
       z.burnT -= dt; hurt(run, z, 4 * dt);
       // a burn from a hit catches on whoever it touches (theirs doesn't spread further)
-      if (z.burnSpreads) for (const zombie5 of near(run, z, z.r + 2, z)) if (zombie5.burnT <= 0) { zombie5.burnT = 1; zombie5.burnSpreads = false; }
+      if (z.burnSpreads) for (const zombie5 of near({ run, at: z, radius: z.r + 2, but: z })) if (zombie5.burnT <= 0) { zombie5.burnT = 1; zombie5.burnSpreads = false; }
     }
     if (z.poisonT > 0) { z.poisonT -= dt; hurt(run, z, 2 * z.poison * (z.poisonFast > 0 ? 2 : 1) * dt); if (z.poisonT <= 0) z.poison = 0; }
     if (z.dead) continue;

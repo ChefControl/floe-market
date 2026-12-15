@@ -434,7 +434,7 @@ function finish(step: Step) {
   if (!step.later && STEPS.every(step2 => (step2.stage ?? 1) !== count || !!step2.later || learnt.has(step2.id))) complete(count);
 }
 /** A price, in the goal's money (rounded up; what's saved so far, `held`, rounded down). */
-const cost = (goal2: Goal, value: number, held = false) => (goal2.inChips ? chips(value, !held) : price(value));
+const cost = ({ goal2, value, held = false }: { goal2: Goal; value: number; held?: boolean }) => (goal2.inChips ? chips({ dollars: value, up: !held }) : price(value));
 
 /** Each tick: learns what's been done, and picks the lesson to show. */
 export function updTutorial(dt: number) {
@@ -455,7 +455,7 @@ export function updTutorial(dt: number) {
   if (step2 !== saving) {
     saving = step2;
     if (step2 && lesson.goal && wallet.money < lesson.goal.need) {
-      toast(`Next goal: ${lesson.goal.name}, ${cost(lesson.goal, lesson.goal.need)}`, 'goal', 3000);
+      toast(`Next goal: ${lesson.goal.name}, ${cost({ goal2: lesson.goal, value: lesson.goal.need })}`, 'goal', 3000);
     }
   }
   const step3 = next();
@@ -484,7 +484,7 @@ export const guide = new Group();
  */
 const [arrow, ring, ringHiMat] = quietly(() => {
   const group = new Group(), group2 = new Group(), material = new MeshBasicMaterial({ color: GOLD, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false });
-  const ah = guideArrow(GOLD).mesh(false), rh = new Mesh(softRing(), material);
+  const ah = guideArrow(GOLD).mesh({ cast: false }), rh = new Mesh(softRing(), material);
   group.add(arrowLo, ah);
   group2.add(ringLo, rh);
   detail(arrowLo, ah);
@@ -520,10 +520,10 @@ function drawGoal() {
   const ready = have >= goal2.need;
   goalIc.textContent = goal2.icon;
   goalName.textContent = goal2.name;
-  goalN.textContent = ready ? `${cost(goal2, goal2.need)} ✓` : `${cost(goal2, have, true)} / ${cost(goal2, goal2.need)}`;
+  goalN.textContent = ready ? `${cost({ goal2, value: goal2.need })} ✓` : `${cost({ goal2, value: have, held: true })} / ${cost({ goal2, value: goal2.need })}`;
   goalBar.style.width = Math.round(Math.min(1, have / Math.max(1, goal2.need)) * 100) + '%';
   goalEl.classList.toggle('ready', ready);
-  goalEl.setAttribute('aria-label', ready ? `${goal2.name}: you can buy it now` : `Saving up for ${goal2.name}: ${cost(goal2, have, true)} of ${cost(goal2, goal2.need)}`);
+  goalEl.setAttribute('aria-label', ready ? `${goal2.name}: you can buy it now` : `Saving up for ${goal2.name}: ${cost({ goal2, value: have, held: true })} of ${cost({ goal2, value: goal2.need })}`);
 }
 
 /** A stage 3 panel's open (the gong's, Eddie's, Tommy's, Harry's), Eddie's coin's up, a fight's card, the cooking game,

@@ -96,7 +96,7 @@ const onTerrace = (i: number) => ({ x: (TERRACES[i].x0 + TERRACES[i].x1) / 2, z:
 /** Down in the cellar (stage 3's upgrades are on its floor). */
 const below = (x: number, z: number) => ({ x, z, y: CY + 0.02 });
 /** A tile in the cellar: priced in chips (a machine's, as its line has it now), found once `beat` bosses are beaten. */
-function ring(id: UnlockId, x: number, z: number, icon: string, name: string, desc: string, beat: number, chipCost: number, line?: Ing, needs?: UnlockId): Unlock[] {
+function ring({ id, x, z, icon, name, desc, beat, chipCost, line, needs }: { id: UnlockId; x: number; z: number; icon: string; name: string; desc: string; beat: number; chipCost: number; line?: Ing; needs?: UnlockId }): Unlock[] {
   return [{ id, cost: chipCost * CHIP, ...below(x, z), icon, name, desc, stage: 3, beat, line, needs, size: 1.6 }];
 }
 
@@ -145,23 +145,23 @@ export const UNLOCKS: Unlock[] = [
   // down in the cellar, priced in chips (all but the buyout sold at the cookware shop: these spots are only where their
   // tiles were), and the buyout in Mr. Fugu's office; what each does in 8 words or fewer, so the line under the shop's
   // tree never runs out of room on a phone (report 30)
-  ...ring('rack', 13.2, 3.9, '🌾', 'Another drying rack', 'More room on the rice line', 0, MACH_COST.rice, 'rice'),
-  ...ring('washer', 14.8, 3.9, '🧺', HIRES.washer.name, 'Fills the racks, carries rice to the pot', HIRES.washer.beat, HIRES.washer.cost),
-  ...ring('steam', 16.4, 3.9, '♨️', MACH.rice[1].name, `Racks steam: ${MACH.rice[1].cap} rice every ${MACH.rice[1].time} s`, UPS.rice.beat, UPS.rice.cost),
-  ...ring('barrel', 13.2, 5.9, '🛢️', 'Another salt barrel', 'More room on the fish line', 0, MACH_COST.fish, 'fish'),
-  ...ring('salter', 14.8, 5.9, '🧂', HIRES.salter.name, 'Fills the barrels, carries fish to the pot', HIRES.salter.beat, HIRES.salter.cost),
-  ...ring('smoke', 16.4, 5.9, '🏚️', MACH.fish[1].name, `Barrels smoke: ${MACH.fish[1].cap} fish every ${MACH.fish[1].time} s`, UPS.fish.beat, UPS.fish.cost),
-  ...ring('bed', 13.3, -3.95, '🍄', 'Another mushroom bed', 'More room on the mushroom line', 1, MACH_COST.mush, 'mush'),
-  ...ring('picker', 14.7, -3.95, '🧑‍🌾', HIRES.picker.name, 'Picks the beds, carries mushrooms to the pot', HIRES.picker.beat, HIRES.picker.cost),
-  ...ring('shelves', 16.1, -3.95, '✨', 'Glowing grow shelves', `Beds glow: ${MACH.mush[1].cap} mushrooms, one every ${MACH.mush[1].time} s`, UPS.mush.beat, UPS.mush.cost),
-  ...ring('attendant', 9.6, 5.9, '🍲', HIRES.attendant.name, 'Carries counter bowls to the soup bar', HIRES.attendant.beat, HIRES.attendant.cost),
-  ...ring('slide', 8.6, 5.9, '🛝', 'Bowl slide', `${SLIDE} bowls a second to the soup bar`, SLIDE_BEAT, SLIDE_COST),
-  ...ring('cook', 7.6, 5.9, '👨‍🍳', HIRES.cook.name, "Cooks while you're away, ladles twice as fast", HIRES.cook.beat, HIRES.cook.cost),
-  ...ring('fastslide', 6.6, 5.9, '⏩', 'Faster belt', `Slide runs ${FAST_SLIDE} bowls a second, not ${SLIDE}`, FAST_BEAT, FAST_COST),
-  ...ring('mama', 5.6, 5.9, '🍜', "Mama Moray's", `Sells spare bowls out front, ${RESTO_SHARE * 100}% to you`, MAMA_BEAT, MAMA_COST),
-  ...ring('hall', 4.6, 5.9, '🍽️', "Mama's dining hall", `Mama pays ${HALL_SHARE * 100}% a bowl, not ${RESTO_SHARE * 100}%`, BOSSES.length, HALL_COST),
-  ...[1, 2, 3].flatMap(i => ring(`tier${i}` as UnlockId, 1.6, 1.9, ['', '🏮', '🥁', '⛩️'][i], TIERS[i].name,
-    `The venue seats ${TIERS[i].seats}${i === 2 ? ', with taiko drummers' : ''}`, TIER_BEAT[i], TIER_COST[i], undefined, i > 1 ? `tier${i - 1}` as UnlockId : undefined)),
+  ...ring({ id: 'rack', x: 13.2, z: 3.9, icon: '🌾', name: 'Another drying rack', desc: 'More room on the rice line', beat: 0, chipCost: MACH_COST.rice, line: 'rice' }),
+  ...ring({ id: 'washer', x: 14.8, z: 3.9, icon: '🧺', name: HIRES.washer.name, desc: 'Fills the racks, carries rice to the pot', beat: HIRES.washer.beat, chipCost: HIRES.washer.cost }),
+  ...ring({ id: 'steam', x: 16.4, z: 3.9, icon: '♨️', name: MACH.rice[1].name, desc: `Racks steam: ${MACH.rice[1].cap} rice every ${MACH.rice[1].time} s`, beat: UPS.rice.beat, chipCost: UPS.rice.cost }),
+  ...ring({ id: 'barrel', x: 13.2, z: 5.9, icon: '🛢️', name: 'Another salt barrel', desc: 'More room on the fish line', beat: 0, chipCost: MACH_COST.fish, line: 'fish' }),
+  ...ring({ id: 'salter', x: 14.8, z: 5.9, icon: '🧂', name: HIRES.salter.name, desc: 'Fills the barrels, carries fish to the pot', beat: HIRES.salter.beat, chipCost: HIRES.salter.cost }),
+  ...ring({ id: 'smoke', x: 16.4, z: 5.9, icon: '🏚️', name: MACH.fish[1].name, desc: `Barrels smoke: ${MACH.fish[1].cap} fish every ${MACH.fish[1].time} s`, beat: UPS.fish.beat, chipCost: UPS.fish.cost }),
+  ...ring({ id: 'bed', x: 13.3, z: -3.95, icon: '🍄', name: 'Another mushroom bed', desc: 'More room on the mushroom line', beat: 1, chipCost: MACH_COST.mush, line: 'mush' }),
+  ...ring({ id: 'picker', x: 14.7, z: -3.95, icon: '🧑‍🌾', name: HIRES.picker.name, desc: 'Picks the beds, carries mushrooms to the pot', beat: HIRES.picker.beat, chipCost: HIRES.picker.cost }),
+  ...ring({ id: 'shelves', x: 16.1, z: -3.95, icon: '✨', name: 'Glowing grow shelves', desc: `Beds glow: ${MACH.mush[1].cap} mushrooms, one every ${MACH.mush[1].time} s`, beat: UPS.mush.beat, chipCost: UPS.mush.cost }),
+  ...ring({ id: 'attendant', x: 9.6, z: 5.9, icon: '🍲', name: HIRES.attendant.name, desc: 'Carries counter bowls to the soup bar', beat: HIRES.attendant.beat, chipCost: HIRES.attendant.cost }),
+  ...ring({ id: 'slide', x: 8.6, z: 5.9, icon: '🛝', name: 'Bowl slide', desc: `${SLIDE} bowls a second to the soup bar`, beat: SLIDE_BEAT, chipCost: SLIDE_COST }),
+  ...ring({ id: 'cook', x: 7.6, z: 5.9, icon: '👨‍🍳', name: HIRES.cook.name, desc: "Cooks while you're away, ladles twice as fast", beat: HIRES.cook.beat, chipCost: HIRES.cook.cost }),
+  ...ring({ id: 'fastslide', x: 6.6, z: 5.9, icon: '⏩', name: 'Faster belt', desc: `Slide runs ${FAST_SLIDE} bowls a second, not ${SLIDE}`, beat: FAST_BEAT, chipCost: FAST_COST }),
+  ...ring({ id: 'mama', x: 5.6, z: 5.9, icon: '🍜', name: "Mama Moray's", desc: `Sells spare bowls out front, ${RESTO_SHARE * 100}% to you`, beat: MAMA_BEAT, chipCost: MAMA_COST }),
+  ...ring({ id: 'hall', x: 4.6, z: 5.9, icon: '🍽️', name: "Mama's dining hall", desc: `Mama pays ${HALL_SHARE * 100}% a bowl, not ${RESTO_SHARE * 100}%`, beat: BOSSES.length, chipCost: HALL_COST }),
+  ...[1, 2, 3].flatMap(i => ring({ id: `tier${i}` as UnlockId, x: 1.6, z: 1.9, icon: ['', '🏮', '🥁', '⛩️'][i], name: TIERS[i].name,
+    desc: `The venue seats ${TIERS[i].seats}${i === 2 ? ', with taiko drummers' : ''}`, beat: TIER_BEAT[i], chipCost: TIER_COST[i], line: undefined, needs: i > 1 ? `tier${i - 1}` as UnlockId : undefined })),
   { id: 'buyout', cost: BUYOUT * CHIP, ...below(7.55, -5.25), icon: '🐡', name: 'Buy back all his chips', desc: 'His 30% ends, and the till comes back', stage: 3, gold: true, beat: BOSSES.length },
   { id: 'korki', cost: 10, x: KORKI.x, z: KORKI.z, icon: '🛴', name: "Korki's golden statue", desc: 'In memory of a good scooter', stage: 1, always: true, everywhere: true },
   // the casino boat's other games, on its deck: fun extras, for sale from when the boat's moored; passes, as the boat
@@ -191,14 +191,14 @@ for (const unlock of UNLOCKS) {
 export const locked = (tile: Tile) => !!tile.stars && !tile.open;
 export function tipOf(tile: Tile): TipContent {
   if (locked(tile)) return { name: tile.name, desc: `Needs a ★${tile.stars!.toFixed(1)} rating (now ★${rating().toFixed(1)}) · ${price(tile.cost)}` };
-  if (tile.line) return { name: tile.name, desc: `${tile.desc} (${currentFight().lines[tile.line].n} of ${MAX_MACHINES}) · ${chips(tile.cost, true)}` };
-  return tile.stage === 3 ? { name: tile.name, desc: `${tile.desc} · ${chips(tile.cost, true)}` } : tile;
+  if (tile.line) return { name: tile.name, desc: `${tile.desc} (${currentFight().lines[tile.line].n} of ${MAX_MACHINES}) · ${chips({ dollars: tile.cost, up: true })}` };
+  return tile.stage === 3 ? { name: tile.name, desc: `${tile.desc} · ${chips({ dollars: tile.cost, up: true })}` } : tile;
 }
 
 export const tiles: Tile[] = UNLOCKS.map(unlock2 => {
   const size = unlock2.size ?? (unlock2.gold ? 2.6 : 2.0);
   const state = { ...unlock2, paid: 0, done: false, open: false };
-  const tile: Tile = Object.assign(state, { d: decal(size, (context, width, height) => drawTile(context, width, height, state)), tip: unlock2, half: size / 2 });
+  const tile: Tile = Object.assign(state, { d: decal(size, (context, width, height) => drawTile({ context, width, height, progress: state })), tip: unlock2, half: size / 2 });
   tile.tip = tipOf(tile);
   tile.d.mesh.position.set(tile.x, (tile.y ?? FY) + 0.012, tile.z);
   tile.d.mesh.visible = false;
@@ -206,7 +206,7 @@ export const tiles: Tile[] = UNLOCKS.map(unlock2 => {
 });
 
 export function redrawTile(tile: Tile) {
-  drawTile(tile.d.ctx, 256, 256, { ...tile, chips: tile.stage === 3 });
+  drawTile({ context: tile.d.ctx, width: 256, height: 256, progress: { ...tile, chips: tile.stage === 3 } });
   tile.d.tex.needsUpdate = true;
 }
 // Tiles drawn before the web font loaded fall back to a system font; redraw once it's ready.
@@ -252,7 +252,7 @@ export function visibleTiles(quiet = false) {
   tiles.forEach(tile2 => { tile2.d.mesh.visible = tile.includes(tile2); });
   // (and what's on the rooms' menus, for saying what's new)
   const all = [...tile, ...menuOffer()];
-  if (before) announce(all.filter(tile2 => !before!.has(tile2)), quiet);
+  if (before) announce({ fresh: all.filter(tile2 => !before!.has(tile2)), quiet });
   before = new Set(all);
   return tile;
 }
@@ -264,7 +264,7 @@ export const menuTiles = (room: MenuRoom) => tiles.filter(tile => tile.menu === 
 export const menuSeen = new Set<MenuRoom>();
 /** Says what's newly on offer, and points the way to it until the player has seen it (a room's menu: until they've
  *  looked at it). */
-function announce(fresh: Tile[], quiet = false) {
+function announce({ fresh, quiet = false }: { fresh: Tile[]; quiet?: boolean }) {
   for (const tile of fresh) {
     if (tile.menu) {
       const room = tile.menu;

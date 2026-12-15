@@ -105,7 +105,7 @@ export function updPlayer(dt: number) {
     collideBeach(point);
     collideBins(point);
     collideCasino(point);
-    if (stage.n >= 2 && korkiStatue()) pushOutOfBox(point, STATUE.x, STATUE.z, 1.25, 0.8);
+    if (stage.n >= 2 && korkiStatue()) pushOutOfBox({ point, cx: STATUE.x, cz: STATUE.z, hx: 1.25, hz: 0.8 });
     // chopper block collision (to the dock's edge behind it: not out on the pier)
     if (point.x > CHOP.x - 1.0 && point.x < CHOP.x + 1.0 && point.z < CHOP.z + 0.8 && point.z > CHOP.z - 0.8) {
       const ex = point.x < CHOP.x ? CHOP.x - 1.0 : CHOP.x + 1.0;
@@ -113,7 +113,7 @@ export function updPlayer(dt: number) {
     }
   }
   // step smoothly up and down terraces, bridges and the gate (and straight down or up the ladder)
-  const gy = groundY(point, level.down);
+  const gy = groundY({ point, down: level.down });
   point.y = Math.abs(gy - point.y) > 5 ? gy : point.y + (gy - point.y) * Math.min(1, dt * 14);
   if (player.booped) point.y = gy + Math.sin(Math.PI * player.booped.t) * 0.45;
   if (level.down) cellarWork(point, dt);
@@ -126,7 +126,7 @@ export function updPlayer(dt: number) {
     if (d2xz(point, drop.pos) >= drop.r * drop.r) continue;
     while (player.tDrop <= 0 && drop.stock.hasRoom() && player.back.count(drop.kind)) {
       player.tDrop += 0.06;
-      drop.stock.receive(player.back.takeKind(drop.kind)!, 0.25, 0.8);
+      drop.stock.receive({ mesh: player.back.takeKind(drop.kind)!, dur: 0.25, arc: 0.8 });
       put();
     }
   }
@@ -141,7 +141,7 @@ export function updPlayer(dt: number) {
       player.tCash += 0.025;
       const mesh = scale.cash.take()!, value2 = billValue(mesh);
       wallet.inFlight += value2;
-      fly(mesh, () => V(point.x, point.y + 0.75, point.z), 0.22, 0.6, () => { scene.remove(mesh); wallet.inFlight -= value2; addMoney(value2); coin(); coinsFx(V(point.x, point.y + 1.1, point.z)); });
+      fly({ object: mesh, toFn: () => V(point.x, point.y + 0.75, point.z), dur: 0.22, arc: 0.6, done: () => { scene.remove(mesh); wallet.inFlight -= value2; addMoney(value2); coin(); coinsFx(V(point.x, point.y + 1.1, point.z)); } });
     }
     if (player.tCash < 0) player.tCash = 0;
   }
@@ -158,17 +158,17 @@ export function updPlayer(dt: number) {
   const gift = !on && !level.down && onPresentTile(point);
   setTip(on ? on.tip : gift ? PRESENT.tip : binTip(point) ?? stationTip(point));
   const forSale = !!on && !locked(on) && !on.done;
-  updBuy(forSale, dt, forSale ? on!.paid / on!.cost : 0);
+  updBuy({ onTile: forSale, dt, paid: forSale ? on!.paid / on!.cost : 0 });
   updBins(dt);
-  if (gift) payInto(PRESENT, dt, redrawPresentTile, () => { PRESENT.paid = 0; givePresents(); save(); });
+  if (gift) payInto({ on: PRESENT, dt, redraw: redrawPresentTile, paidOff: () => { PRESENT.paid = 0; givePresents(); save(); } });
   else if (forSale && buyHeld()) {
     const tile2 = on!;
-    payInto(tile2, dt, () => redrawTile(tile2), () => { applyUnlock(tile2.id); player.onTile = null; setTip(null); save(); });
+    payInto({ on: tile2, dt, redraw: () => redrawTile(tile2), paidOff: () => { applyUnlock({ id: tile2.id }); player.onTile = null; setTip(null); save(); } });
   }
 
   updLook(dt);
   player.g.rotation.y = player.h;
-  animPerson(player.g, player.moving, dt, player.back.count2 > 0);
+  animPerson({ person: player.g, moving: player.moving, dt, carrying: player.back.count2 > 0 });
   footsteps();
   player.back.layout(player.h);
 }
@@ -185,18 +185,18 @@ function upstairsWork(vector: Vector3, dt: number) {
 
   // pick up fish slices
   player.tPick -= dt;
-  if (mayPick(d2xz(vector, PILE) < 1.45 * 1.45)) {
+  if (mayPick({ inside: d2xz(vector, PILE) < 1.45 * 1.45 })) {
     while (player.tPick <= 0 && player.back.hasRoom() && pile.items.length) {
       player.tPick += 0.06;
-      player.back.receive(pile.take()!, 0.22, 0.7);
+      player.back.receive({ mesh: pile.take()!, dur: 0.22, arc: 0.7 });
       pick();
     }
   }
   // take bags off the farmer's stack on the path
-  if (mayPick(field.built && d2xz(vector, STACK_AT) < 0.9 * 0.9)) {
+  if (mayPick({ inside: field.built && d2xz(vector, STACK_AT) < 0.9 * 0.9 })) {
     while (player.tPick <= 0 && player.back.hasRoom() && fieldStack.items.length) {
       player.tPick += 0.06;
-      player.back.receive(fieldStack.take()!, 0.22, 0.7);
+      player.back.receive({ mesh: fieldStack.take()!, dur: 0.22, arc: 0.7 });
       pick();
     }
   }
@@ -206,10 +206,10 @@ function upstairsWork(vector: Vector3, dt: number) {
   if (field.built) {
     if (!fishTray.hasRoom() && player.back.count('fish') && ripeNear(vector)) {
       const mesh = player.back.takeKind('fish')!;
-      if (pile.hasRoom()) pile.receive(mesh, 0.6, 3);
+      if (pile.hasRoom()) pile.receive({ mesh, dur: 0.6, arc: 3 });
       else scene.remove(mesh);
     }
-    harvestNear(vector, player.back, dt, mayPick(ripeNear(vector)));
+    harvestNear({ point: vector, arms: player.back, dt, take: mayPick({ inside: ripeNear(vector) }) });
   }
 }
 
@@ -223,7 +223,7 @@ function footsteps() {
 }
 
 /** Drains money into a tile while the player holds buy on it; `paidOff` runs when it's paid off. */
-function payInto(on: Payable, dt: number, redraw: () => void, paidOff: () => void) {
+function payInto({ on, dt, redraw, paidOff }: { on: Payable; dt: number; redraw: () => void; paidOff: () => void }) {
   const point = player.g.position;
   player.tPay -= dt;
   let paidNow = false;
@@ -234,7 +234,7 @@ function payInto(on: Payable, dt: number, redraw: () => void, paidOff: () => voi
     pay(on.paid / on.cost);
     if (Math.random() < 0.5) {
       const mesh = newBill(0); mesh.position.set(point.x, point.y + 0.75, point.z); scene.add(mesh);
-      fly(mesh, () => V(on.x, (on.y ?? FY) + 0.05, on.z), 0.22, 0.6, () => scene.remove(mesh));
+      fly({ object: mesh, toFn: () => V(on.x, (on.y ?? FY) + 0.05, on.z), dur: 0.22, arc: 0.6, done: () => scene.remove(mesh) });
     }
     if (on.paid >= on.cost) paidOff();
   }

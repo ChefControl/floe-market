@@ -26,10 +26,10 @@ describe('garden tables', () => {
     const { g, garden } = await setup();
     const seats = g.restaurant.sushi.seats;
     expect(seats).toHaveLength(10);
-    g.unlocks.applyUnlock('tables');
+    g.unlocks.applyUnlock({ id: 'tables' });
     expect(seats.filter(seat2 => seat2.garden)).toHaveLength(8);
     expect(garden.waiters).toHaveLength(1);
-    g.unlocks.applyUnlock('tables2');
+    g.unlocks.applyUnlock({ id: 'tables2' });
     expect(seats.filter(seat2 => seat2.garden)).toHaveLength(16);
     expect(garden.waiters).toHaveLength(2);
     const { PASS } = g.restaurant;

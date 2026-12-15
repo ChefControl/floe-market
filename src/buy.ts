@@ -24,10 +24,10 @@ const HOW = { keys: 'Hold <kbd>E</kbd> to buy this', both: 'Hold <kbd>E</kbd> or
 const TALK = { keys: 'Press <kbd>E</kbd> to talk', both: 'Press <kbd>E</kbd> or <b>Talk</b> to talk', touch: 'Tap <b>Talk</b> to talk' };
 /** Whether there's someone beside the player waiting to be spoken to, by where (club.ts says, every frame). */
 const talk = new Map<string, boolean>();
-export const offerTalk = (on: boolean, where = 'club') => { talk.set(where, on); };
+export const offerTalk = ({ on, where = 'club' }: { on: boolean; where?: string }) => { talk.set(where, on); };
 /** What the button says: Hold (to buy), or Talk (with no ring). */
 let label = '';
-function labelled(talking: boolean) {
+function labelled({ talking }: { talking: boolean }) {
   const want = talking ? '<span aria-hidden="true">💬</span>Talk' : '<span aria-hidden="true">🛒</span>Hold';
   if (want === label) return;
   btn.innerHTML = label = want;
@@ -69,9 +69,9 @@ const REMIND = 2;
 
 /** Call every frame with whether the player is standing on a tile that's for sale, and how much of it is paid (0 to
  *  1). */
-export function updBuy(onTile: boolean, dt: number, paid = 0) {
+export function updBuy({ onTile, dt, paid = 0 }: { onTile: boolean; dt: number; paid?: number }) {
   const talking = [...talk.values()].some(Boolean) && !onTile;
-  labelled(talking);
+  labelled({ talking });
   filled(onTile ? paid : 0);
   btn.hidden = !(buyButtonShown() && (onTile || talking));
   if (!btn.hidden) {

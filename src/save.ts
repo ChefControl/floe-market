@@ -288,8 +288,8 @@ export function load() {
   wallet.money = saveData.money;
   wallet.best = saveData.best;
   if (saveData.look) setLook(saveData.look);
-  setSeason(saveData.season, saveData.seasonT, true);
-  givePresents(saveData.presents, true);
+  setSeason({ index: saveData.season, time: saveData.seasonT, silent: true });
+  givePresents({ count: saveData.presents, silent: true });
   PRESENT.paid = saveData.presentPaid;
   redrawPresentTile();
   saveData.reviews.forEach(addReview);
@@ -299,11 +299,11 @@ export function load() {
     if (!object) continue;
     tile.paid = object.paid;
     tile.open = object.open;
-    if (object.done) applyUnlock(tile.id, true);
+    if (object.done) applyUnlock({ id: tile.id, silent: true });
   }
   Object.assign(mods, saveData.mods);
   repriceFish(); repriceSushi();
-  updStars(true);
+  updStars({ silent: true });
   tiles.forEach(redrawTile);
   fill(player.back, saveData.back, newFillet);
   fill(player.back, saveData.backRice, newRice);
@@ -315,7 +315,7 @@ export function load() {
     fill(pile, fill(fishTray, saveData.fish + extraPlates, newFillet) + saveData.pile, newFillet);
     riceLeft = fill(ricePot, saveData.rice + extraPlates, newRice);
     fillCash(register, platePrice(), saveData.cash);
-    fill(TAKEOUT.stock, saveData.boxes, () => newBox(TAKEOUT.price, sushi.premium));
+    fill(TAKEOUT.stock, saveData.boxes, () => newBox({ value: TAKEOUT.price, premium: sushi.premium }));
     fillCash(TAKEOUT.cash, TAKEOUT.price, saveData.tcash);
   } else {
     fill(pile, saveData.pile + (SLED.enabled ? 0 : saveData.c2), newFillet);
@@ -357,12 +357,12 @@ function loadRing(saveData: SaveData) {
   loadCellar(saveData.ring);
   // (a game that's beaten no boss and never won the practice fight has it to come, one from before it too; one whose
   // tutorial learnt the gong on it won it before that was kept)
-  owedPractice(!!saveData.learnt?.includes('gong'));
+  owedPractice({ won: !!saveData.learnt?.includes('gong') });
   syncRingTiles();
   const hands2 = saveData.hands;
   const makers: [keyof Hands, () => import('three').Mesh][] = [
     ['rice', newRice], ['fish', newFillet], ['rrice', newReadyRice], ['cfish', newCuredFish], ['mush', newMushroom],
-    ['bowl', () => newBowl(false)], ['mbowl', () => newBowl(true)],
+    ['bowl', () => newBowl({ mush: false })], ['mbowl', () => newBowl({ mush: true })],
   ];
   for (const [factor, make] of makers) fill(player.back, hands2[factor], make);
   if (saveData.level) goBelow();

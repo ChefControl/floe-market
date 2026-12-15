@@ -47,7 +47,7 @@ describe('people', () => {
     const foot = new Vector3();
     let lowest = Infinity, dipped = 0;
     for (let i = 0; i < 60; i++) {
-      animPerson(person, true, 1 / 60, false);
+      animPerson({ person, moving: true, dt: 1 / 60, carrying: false });
       person.updateMatrixWorld(true);
       const ys = person.legs.map(group => group.localToWorld(foot.set(0, -0.3, 0)).y);
       lowest = Math.min(lowest, ...ys);
@@ -57,7 +57,7 @@ describe('people', () => {
     expect(lowest).toBeGreaterThan(-0.02);
     expect(dipped).toBeLessThan(-0.04);
     expect(person.body.rotation.x).toBeGreaterThan(0.04);
-    animPerson(person, false, 1, false);
+    animPerson({ person, moving: false, dt: 1, carrying: false });
     expect(person.body.position.y).toBeCloseTo(0);
   });
 
@@ -67,7 +67,7 @@ describe('people', () => {
     const person = new Person(0x5B8DEF), second = new Person(0x5B8DEF);
     const seen = new Set<string>();
     for (let i = 0; i < 90; i++) {
-      animPerson(person, false, 1 / 60, false); animPerson(second, false, 1 / 60, false);
+      animPerson({ person, moving: false, dt: 1 / 60, carrying: false }); animPerson({ person: second, moving: false, dt: 1 / 60, carrying: false });
       seen.add(person.body.scale.y.toFixed(3));
       if (i === 45) expect(person.body.scale.y).not.toBeCloseTo(second.body.scale.y, 4);
     }
@@ -90,11 +90,11 @@ describe('people', () => {
     person.restyle(0xFF6B4A, crowd());
     person.headband(0xF7D038);
     const chef = new Person(0xF4F6F8, 'chef');
-    chef.toque(3);
-    chef.standStill(); chef.toque(1);
+    chef.toque({ level: 3 });
+    chef.standStill(); chef.toque({ level: 1 });
     person.sew(patch);
     person.baked();
-    setSeason(2);
+    setSeason({ index: 2 });
     expect(random).not.toHaveBeenCalled();
     expect(Math.random).toBe(random); // and puts the game's own back
   });
@@ -149,7 +149,7 @@ describe('people', () => {
     expect(new Set(person.worn().filter(piece => piece.geo === LIMBS.hand).map(piece => piece.bone))).toEqual(new Set([1, 2]));
     expect(person.worn().filter(piece => piece.geo === LIMBS.shoe).map(piece => piece.bone).sort()).toEqual([3, 4]);
     // walking: a corner of the left arm is where its pivot puts it now
-    animPerson(person, true, 0.1, false);
+    animPerson({ person, moving: true, dt: 0.1, carrying: false });
     game.render.scene.updateMatrixWorld();
     j.skeleton.update();
     const i = Array.from({ length: bone.count }, (_, factor) => factor).find(factor => bone.getX(factor) === 1)!;
@@ -166,7 +166,7 @@ describe('people', () => {
     const person = new Person(0x5B8DEF);
     game.render.scene.add(person);
     const j = jointOf(person), tex = j.skeleton.boneTexture!, frame = (moving: boolean) => {
-      animPerson(person, moving, 1 / 60, false);
+      animPerson({ person, moving, dt: 1 / 60, carrying: false });
       game.render.scene.updateMatrixWorld();
       j.skeleton.update();
     };
@@ -219,7 +219,7 @@ describe('people', () => {
     const j = jointOf(chef), was = j.geometry, top = () => new Box3().setFromObject(chef).max.y;
     expect(chef.body.children.filter(object => object instanceof Mesh && object.visible)).toEqual([j]);
     const low = top();
-    chef.toque(2);
+    chef.toque({ level: 2 });
     expect(j.geometry).toBe(was); // nothing baked again
     chef.updateMatrixWorld(true);
     expect(top() - low).toBeCloseTo(2 * 0.06 * chef.style.height, 3);

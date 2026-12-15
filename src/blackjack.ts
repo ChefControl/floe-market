@@ -58,7 +58,7 @@ export interface Result { outcome: Outcome; payout: number }
  * How a finished hand came out against the dealer's, and what it returns for `stake` (stake included). A hand from a
  * split (`split`) can make 21 but never blackjack.
  */
-function score(player: Card[], dealer: Card[], stake: number, split: boolean): Result {
+function score({ player, dealer, stake, split }: { player: Card[]; dealer: Card[]; stake: number; split: boolean }): Result {
   const point = total(player), distance = total(dealer), natural = isBlackjack(player) && !split;
   if (natural && !isBlackjack(dealer)) return { outcome: 'blackjack', payout: stake + Math.floor(stake * 1.5) };
   if (point > 21) return { outcome: 'bust', payout: 0 };
@@ -195,7 +195,7 @@ export class BlackjackRound {
   }
 
   /** The player's answer to insurance, or to even money on a blackjack. */
-  answer(yes: boolean): Moves {
+  answer({ yes }: { yes: boolean }): Moves {
     if (this.phase !== 'ask') return {};
     if (this.natural) { this.even = yes; return this.finish(); }
     if (!yes) return this.peek();
@@ -252,7 +252,7 @@ export class BlackjackRound {
   /** The player walks off: insurance and even money are turned down, every hand stands, and the dealer plays. */
   walkAway(): Moves {
     if (this.phase === 'deal') this.peek();
-    if (this.phase === 'ask') this.answer(false);
+    if (this.phase === 'ask') this.answer({ yes: false });
     while (this.phase === 'player') this.next();
     return { owed: this.owed() };
   }
@@ -311,7 +311,7 @@ export class BlackjackRound {
     if (!dealerBJ && !this.even && inIt) while (total([...this.dealer, ...draws]) < 17) draws.push(draw());
     const dealer = [...this.dealer, ...draws];
     const results: Result[] = this.even ? [{ outcome: 'even', payout: this.hands[0].stake * 2 }]
-      : this.hands.map(hand => score(hand.cards, dealer, hand.stake, hand.split));
+      : this.hands.map(hand => score({ player: hand.cards, dealer, stake: hand.stake, split: hand.split }));
     return { draws, results, insured: dealerBJ ? this.insurance * 3 : 0 };
   }
 }

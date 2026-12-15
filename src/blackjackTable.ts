@@ -72,7 +72,7 @@ const RACK = V(0, TOP, -0.36);
 
 const drawCardFace = (card: Card) => (context: CanvasRenderingContext2D, width2: number, height: number) => {
   context.clearRect(0, 0, width2, height);
-  context.fillStyle = '#FFFDF8'; rr(context, 2, 2, width2 - 4, height - 4, 14); context.fill();
+  context.fillStyle = '#FFFDF8'; rr({ context, x: 2, y: 2, width: width2 - 4, height: height - 4, radius: 14 }); context.fill();
   context.strokeStyle = 'rgba(0,0,0,.18)'; context.lineWidth = 2; context.stroke();
   const ink = isRed(card) ? '#C8323F' : '#1F2A33';
   context.fillStyle = ink; context.textAlign = 'center'; context.textBaseline = 'middle';
@@ -96,8 +96,8 @@ function drawBack(context: CanvasRenderingContext2D, width2: number, height: num
 const backMat = new MeshLambertMaterial({
   alphaTest: 0.5,
   map: canvasTex(128, 180, (context, width2, height) => {
-    context.fillStyle = '#FFFDF8'; rr(context, 2, 2, width2 - 4, height - 4, 14); context.fill();
-    context.save(); rr(context, 10, 10, width2 - 20, height - 20, 8); context.clip();
+    context.fillStyle = '#FFFDF8'; rr({ context, x: 2, y: 2, width: width2 - 4, height: height - 4, radius: 14 }); context.fill();
+    context.save(); rr({ context, x: 10, y: 10, width: width2 - 20, height: height - 20, radius: 8 }); context.clip();
     drawBack(context, width2, height);
     context.restore();
   }).tex,
@@ -164,11 +164,11 @@ function drawFelt(context: CanvasRenderingContext2D, width2: number, height: num
 /** A half-moon of felt on a wooden base, its curve towards the player, with the dealer behind, a shoe and a tray. */
 function buildTable() {
   const group = new Group(); group.position.set(TABLE.x, AT.y, TABLE.z);
-  const half = (radius: number, height: number, color2: number, y: number) =>
-    mesh(new CylinderGeometry(radius, radius, height, 36, 1, false, -Math.PI / 2, Math.PI), color2, 0, y, EDGE, true);
-  group.add(half(0.95, 0.58, 0x6B3E26, 0.29));
-  group.add(half(right + 0.1, 0.08, 0x8A5A3B, 0.62));
-  group.add(half(right, 0.09, 0x2E7D4F, 0.63));
+  const half = ({ radius, height, color: color2, y }: { radius: number; height: number; color: number; y: number }) =>
+    mesh({ geo: new CylinderGeometry(radius, radius, height, 36, 1, false, -Math.PI / 2, Math.PI), material: color2, x: 0, y, z: EDGE, cast: true });
+  group.add(half({ radius: 0.95, height: 0.58, color: 0x6B3E26, y: 0.29 }));
+  group.add(half({ radius: right + 0.1, height: 0.08, color: 0x8A5A3B, y: 0.62 }));
+  group.add(half({ radius: right, height: 0.09, color: 0x2E7D4F, y: 0.63 }));
   const print = new Mesh(new PlaneGeometry(2 * right, right).rotateX(-Math.PI / 2),
     new MeshLambertMaterial({ map: canvasTex(FELT_PX, FELT_PX / 2, drawFelt).tex, transparent: true, depthWrite: false }));
   print.position.set(0, TOP + 0.001, EDGE + right / 2); print.receiveShadow = true;
@@ -177,29 +177,29 @@ function buildTable() {
   const shoe = new Group();
   shoe.position.copy(SHOE_AT); shoe.rotation.y = SHOE_YAW;
   const side = new Shape(SHOE_SIDE.map(([z, y]) => new Vector2(z, y)));
-  shoe.add(mesh(new ExtrudeGeometry(side, { depth: 0.24, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.12, 0, 0), 0x8E1F2F, 0, 0, 0, true));
+  shoe.add(mesh({ geo: new ExtrudeGeometry(side, { depth: 0.24, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.12, 0, 0), material: 0x8E1F2F, x: 0, y: 0, z: 0, cast: true }));
   // the next card on the slope, between two rails, its lower end tucked behind the lip at the mouth
   const along = (object: Object3D, at: Vector3) => { object.position.copy(at); object.rotation.x = SLOPE; shoe.add(object); };
   const next = new Mesh(cardGeo, backMat); next.receiveShadow = true;
   along(next, NEXT);
   const mid = V(0, 0.0975, 0.0175);
-  for (const x of [-1, 1]) along(mesh(new BoxGeometry(0.024, 0.03, 0.26), 0x6E1824, 0, 0, 0, true), mid.clone().setX(x * 0.108).addScaledVector(OFF_SLOPE, 0.012));
-  shoe.add(mesh(new BoxGeometry(0.24, 0.02, 0.03), 0x6E1824, 0, 0.047, 0.147, true));
-  shoe.add(mesh(new BoxGeometry(0.17, 0.006, 0.004), 0x1F1012, 0, 0.03, 0.161));
+  for (const x of [-1, 1]) along(mesh({ geo: new BoxGeometry(0.024, 0.03, 0.26), material: 0x6E1824, x: 0, y: 0, z: 0, cast: true }), mid.clone().setX(x * 0.108).addScaledVector(OFF_SLOPE, 0.012));
+  shoe.add(mesh({ geo: new BoxGeometry(0.24, 0.02, 0.03), material: 0x6E1824, x: 0, y: 0.047, z: 0.147, cast: true }));
+  shoe.add(mesh({ geo: new BoxGeometry(0.17, 0.006, 0.004), material: 0x1F1012, x: 0, y: 0.03, z: 0.161 }));
   // the weight behind the cards, that keeps the next one up at the mouth, with a brass knob to lift it by
-  shoe.add(mesh(new BoxGeometry(0.17, 0.03, 0.05), 0x2A1A1C, 0, 0.165, -0.13, true));
-  shoe.add(mesh(new CylinderGeometry(0.014, 0.014, 0.022, 10), 0xD4A548, 0, 0.19, -0.13, true));
+  shoe.add(mesh({ geo: new BoxGeometry(0.17, 0.03, 0.05), material: 0x2A1A1C, x: 0, y: 0.165, z: -0.13, cast: true }));
+  shoe.add(mesh({ geo: new CylinderGeometry(0.014, 0.014, 0.022, 10), material: 0xD4A548, x: 0, y: 0.19, z: -0.13, cast: true }));
   group.add(shoe);
-  group.add(mesh(new BoxGeometry(0.24, 0.03, 0.32), 0x5A1420, TRAY.x, TOP + 0.015, TRAY.z, true));
-  const pile = mesh(stackGeo, stackMats, TRAY.x, TOP + 0.03, TRAY.z) as Stack;
+  group.add(mesh({ geo: new BoxGeometry(0.24, 0.03, 0.32), material: 0x5A1420, x: TRAY.x, y: TOP + 0.015, z: TRAY.z, cast: true }));
+  const pile = mesh({ geo: stackGeo, material: stackMats, x: TRAY.x, y: TOP + 0.03, z: TRAY.z }) as Stack;
   setCount(pile, 0); group.add(pile);
   // the yellow plastic cut card: in the shoe until it comes out, or in the stack for the cut
-  const cutCard = mesh(new BoxGeometry(CARD.w + 0.004, 0.003, CARD.h), 0xF5D03A, 0, 0, 0, true);
+  const cutCard = mesh({ geo: new BoxGeometry(CARD.w + 0.004, 0.003, CARD.h), material: 0xF5D03A, x: 0, y: 0, z: 0, cast: true });
   cutCard.visible = false; group.add(cutCard);
   // the dealer's chip rack
   const chip = new CylinderGeometry(0.05, 0.05, 1, 14);
   [[-0.24, 0xC8323F, 6], [-0.12, 0x22874A, 4], [0, 0x1F2A33, 7], [0.12, 0x6A3FA0, 3], [0.24, 0xC8323F, 5]].forEach(([x, color2, count]) => {
-    const mesh2 = mesh(chip, color2, x, TOP + count * 0.0065, RACK.z - 0.04, true); mesh2.scale.y = count * 0.013; group.add(mesh2);
+    const mesh2 = mesh({ geo: chip, material: color2, x, y: TOP + count * 0.0065, z: RACK.z - 0.04, cast: true }); mesh2.scale.y = count * 0.013; group.add(mesh2);
   });
   const dealer = allYear(new Person(SUITS[0], 'fancy')).standStill();
   dealer.position.set(0, 0, -0.95);
@@ -212,7 +212,7 @@ function buildTable() {
 /** The gold outline round the hand being played, after a split. */
 function activeRing(on: Object3D) {
   const canvasTex2 = canvasTex(128, 64, (context, width2, height) => {
-    context.strokeStyle = '#F2C14E'; context.lineWidth = 6; rr(context, 4, 4, width2 - 8, height - 8, 12); context.stroke();
+    context.strokeStyle = '#F2C14E'; context.lineWidth = 6; rr({ context, x: 4, y: 4, width: width2 - 8, height: height - 8, radius: 12 }); context.stroke();
   });
   const mesh2 = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshLambertMaterial({ map: canvasTex2.tex, transparent: true, depthWrite: false }));
   mesh2.visible = false;
@@ -273,7 +273,7 @@ cutIn.min = String(PLAYER_CUT.min); cutIn.max = String(PLAYER_CUT.max);
 const live = () => !!round && round.phase !== 'done';
 /** The dealer is shuffling, or about to: no dealing till it's done. */
 const busy = () => !!prep || (!!shoe.due && wallet.money > 0);
-const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, live, () => refresh());
+const stakes = new Stakes({ el: panel.querySelector<HTMLElement>('.stakes')!, busy: live, picked: () => refresh() });
 
 const label = (cards: Card[]) => {
   const value2 = handValue(cards);
@@ -323,7 +323,7 @@ function refresh() {
   stakes.el.hidden = live() || busy();
   cutEl.hidden = prep?.phase !== 'cut';
   stakes.refresh(live());
-  state(dealBtn, stakes.play(false));
+  state(dealBtn, stakes.play({ busy: false }));
   dealBtn.textContent = `Deal · ${stakes.label}`;
   if (hand) {
     state(dblBtn, blackjackRound!.canDouble(wallet.money) ? 'ok' : blackjackRound!.canDouble(Infinity) ? 'broke' : 'busy');
@@ -345,7 +345,7 @@ const PATH = [NEXT, NEXT.clone().addScaledVector(DOWNHILL, 0.2), DOWN].map(shoeA
  * out of the mouth, quicker as it comes, tipping flat onto the felt; then it's slid across to its place, turning square
  * to the table as it goes, a touch past and back. Behind it, the next card slides down to the mouth.
  */
-function drawOut(object: Object3D, to: Vector3, yaw = 0, done?: () => void) {
+function drawOut({ object, to, yaw = 0, done }: { object: Object3D; to: Vector3; yaw?: number; done?: () => void }) {
   const time = table!, [from, lip, down] = PATH;
   object.rotation.order = 'YXZ';
   object.position.copy(from); object.rotation.x = SLOPE; object.rotation.y = SHOE_YAW;
@@ -372,10 +372,10 @@ function drawOut(object: Object3D, to: Vector3, yaw = 0, done?: () => void) {
   });
 }
 /** A card out of the shoe to `to`, face down, turned `yaw` (a double goes sideways). */
-function fromShoe(card: Card, to: Vector3, done?: () => void, yaw = 0) {
+function fromShoe({ card, to, done, yaw = 0 }: { card: Card; to: Vector3; done?: () => void; yaw?: number }) {
   const cardMesh2 = cardMesh(card);
   table!.g.add(cardMesh2);
-  drawOut(cardMesh2, to, yaw, done);
+  drawOut({ object: cardMesh2, to, yaw, done });
   return cardMesh2;
 }
 /** Turns a card face up, slowly or not, with a little lift, and a snap as it goes over. */
@@ -394,34 +394,34 @@ const showPile = () => setCount(table!.pile, felt.discards);
 function burn() {
   const card = shoe.draw();
   felt.discards++;
-  const cardMesh2 = fromShoe(card, TRAY.clone().setY(TOP + 0.05 + felt.discards * CARD_T), () => { table!.g.remove(cardMesh2); showPile(); });
+  const cardMesh2 = fromShoe({ card, to: TRAY.clone().setY(TOP + 0.05 + felt.discards * CARD_T), done: () => { table!.g.remove(cardMesh2); showPile(); } });
 }
 
 /**
  * The next of a hand's cards (or the dealer's) out on the table and turned over; `sideways` for a double, and left
  * face down for a double on 10 or 11.
  */
-const show = (i: number | 'dealer', sideways = false, down = false) => () => {
+const show = ({ index: i, sideways = false, down = false }: { index: number | 'dealer'; sideways?: boolean; down?: boolean }) => () => {
   const blackjackRound = round!, dealer = i === 'dealer', row = dealer ? felt.dealer : felt.hands[i];
   const j = row.length;
   const card = dealer ? blackjackRound.dealer[j] : blackjackRound.hands[i].cards[j];
   const at = dealer ? cardAt(DEALER_ROW, j) : cardAt(handRow(i, blackjackRound.hands.length), j);
   if (sideways) at.x += 0.03;
-  const cardMesh2 = fromShoe(card, at, down ? refresh : () => turnOver(cardMesh2, dealer && j > 1 ? SLOW_FLIP : FLIP, () => {
+  const cardMesh2 = fromShoe({ card, to: at, done: down ? refresh : () => turnOver(cardMesh2, dealer && j > 1 ? SLOW_FLIP : FLIP, () => {
     if (dealer) seen.dealer++; else seen.hands[i]++;
     refresh();
-  }), sideways ? Math.PI / 2 : 0);
+  }), yaw: sideways ? Math.PI / 2 : 0 });
   row.push(cardMesh2);
 };
 /** The dealer's second card: face down, until they play. */
 function holeCard() {
-  felt.dealer.push(fromShoe(round!.dealer[1], cardAt(DEALER_ROW, 1), () => { seen.dealer++; refresh(); }));
+  felt.dealer.push(fromShoe({ card: round!.dealer[1], to: cardAt(DEALER_ROW, 1), done: () => { seen.dealer++; refresh(); } }));
 }
 
 /** Last round's cards into the tray. Returns how long they take to get there. */
 function sweep() {
   const ms = [...felt.dealer, ...felt.hands.flat()];
-  ms.forEach((cardMesh2, i) => slide(cardMesh2, TRAY.clone().setY(TOP + 0.05 + i * 0.002), 0.35 + i * 0.03, 0.06, () => table!.g.remove(cardMesh2)));
+  ms.forEach((cardMesh2, i) => slide({ object: cardMesh2, to: TRAY.clone().setY(TOP + 0.05 + i * 0.002), dur: 0.35 + i * 0.03, lift: 0.06, done: () => table!.g.remove(cardMesh2) }));
   felt.discards += ms.length;
   tween(0.35 + ms.length * 0.03, () => {}, showPile);
   felt.dealer = []; felt.hands = [[]];
@@ -433,7 +433,7 @@ function putDown(amount: number, at: Vector3) {
   const group = chipStack(amount);
   group.position.set(at.x, at.y, 0.75);
   table!.g.add(group);
-  slide(group, at, 0.3, 0.05);
+  slide({ object: group, to: at, dur: 0.3, lift: 0.05 });
   return group;
 }
 
@@ -452,8 +452,8 @@ function deal() {
   seen = { dealer: 0, hole: false, hands: [0], down: new Set() };
   waiting = true; ending = false;
   msg.textContent = 'Dealing…';
-  later(tidy ? 0.8 : 0.35, show(0));
-  later(CARD_GAP, show('dealer'), show(0), holeCard);
+  later(tidy ? 0.8 : 0.35, show({ index: 0 }));
+  later(CARD_GAP, show({ index: 'dealer' }), show({ index: 0 }), holeCard);
   later(CARD_GAP, afterDeal);
   refresh();
 }
@@ -481,7 +481,7 @@ function answer(yes: boolean) {
   const blackjackRound = round;
   if (blackjackRound?.phase !== 'ask') return;
   const insure = yes && !blackjackRound.natural;
-  apply(blackjackRound.answer(yes));
+  apply(blackjackRound.answer({ yes }));
   if (insure) felt.insurance = putDown(blackjackRound.insurance, V(0.3, TOP, 0.0));
   carryOn();
 }
@@ -491,7 +491,7 @@ function hit() {
   const blackjackRound = round!, i = blackjackRound.active;
   apply(blackjackRound.hit());
   waiting = true;
-  later(0, show(i));
+  later(0, show({ index: i }));
   later(CARD_GAP, carryOn);
   refresh();
 }
@@ -512,7 +512,7 @@ function double() {
   // on 10 or 11 the card comes face down, as some casinos deal it, and waits for the dealer
   if (hand.down) seen.down.add(i);
   waiting = true;
-  later(0, show(i, true, hand.down));
+  later(0, show({ index: i, sideways: true, down: hand.down }));
   later(CARD_GAP, carryOn);
   refresh();
 }
@@ -527,12 +527,12 @@ function split() {
   seen.hands = [1, 1];
   const [ma, mb] = felt.hands[0];
   felt.hands = [[ma], [mb]];
-  slide(ma, cardAt(handRow(0, 2), 0), 0.35, 0.03);
-  slide(mb, cardAt(handRow(1, 2), 0), 0.35, 0.03);
-  slide(felt.bets[0], betAt(0, 2), 0.35, 0.03);
+  slide({ object: ma, to: cardAt(handRow(0, 2), 0), dur: 0.35, lift: 0.03 });
+  slide({ object: mb, to: cardAt(handRow(1, 2), 0), dur: 0.35, lift: 0.03 });
+  slide({ object: felt.bets[0], to: betAt(0, 2), dur: 0.35, lift: 0.03 });
   felt.bets.push(putDown(stake, betAt(1, 2)));
-  later(0.5, show(0));
-  later(CARD_GAP, show(1), carryOn);
+  later(0.5, show({ index: 0 }));
+  later(CARD_GAP, show({ index: 1 }), carryOn);
   refresh();
 }
 
@@ -552,7 +552,7 @@ function finish() {
   });
   let wait = SLOW_FLIP + 0.5;
   blackjackRound.draws.forEach(() => {
-    later(wait, () => { msg.textContent = 'Dealer draws…'; show('dealer')(); });
+    later(wait, () => { msg.textContent = 'Dealer draws…'; show({ index: 'dealer' })(); });
     wait = SLIDE + SLOW_FLIP + 0.35;
   });
   // then any double that went down face down is turned over
@@ -573,8 +573,8 @@ function finish() {
 /** The chips on the felt settle up: lost ones go to the rack, winnings come out beside the stake, and what's the
  *  player's slides back to them. */
 function payChips(blackjackRound: BlackjackRound) {
-  const group = table!.g, toPlayer = (group2: Group) => slide(group2, group2.position.clone().setZ(0.9), 0.45, 0.05, () => group.remove(group2));
-  const toRack = (group2: Group) => slide(group2, RACK, 0.45, 0.05, () => group.remove(group2));
+  const group = table!.g, toPlayer = (group2: Group) => slide({ object: group2, to: group2.position.clone().setZ(0.9), dur: 0.45, lift: 0.05, done: () => group.remove(group2) });
+  const toRack = (group2: Group) => slide({ object: group2, to: RACK, dur: 0.45, lift: 0.05, done: () => group.remove(group2) });
   const stacks = (group2: Group) => [group2, ...(group2.userData.more ? [group2.userData.more as Group] : [])];
   felt.bets.forEach((bet, i) => {
     const x = blackjackRound.results[i];
@@ -582,7 +582,7 @@ function payChips(blackjackRound: BlackjackRound) {
     if (x.payout > blackjackRound.hands[i].stake) {
       const won = chipStack(x.payout - blackjackRound.hands[i].stake);
       won.position.copy(RACK); group.add(won);
-      slide(won, bet.position.clone().setX(bet.position.x - 0.12), 0.4, 0.05, () => tween(0.4, () => {}, () => toPlayer(won)));
+      slide({ object: won, to: bet.position.clone().setX(bet.position.x - 0.12), dur: 0.4, lift: 0.05, done: () => tween(0.4, () => {}, () => toPlayer(won)) });
     }
     tween(0.4, () => {}, () => stacks(bet).forEach(toPlayer));
   });
@@ -596,7 +596,7 @@ function payChips(blackjackRound: BlackjackRound) {
 function payOut() {
   const blackjackRound = round!, back = blackjackRound.paid, staked = blackjackRound.staked;
   apply(blackjackRound.settle());
-  scoreBet('blackjack', staked, back);
+  scoreBet({ game: 'blackjack', staked, paid: back });
   payChips(blackjackRound);
   if (back > staked) { popText('+' + money(back), { x: TABLE.x, y: AT.y + 1.2, z: TABLE.z }); win(); cheer(); }
   else if (back === staked) pushSound();
@@ -619,19 +619,19 @@ function cutCardOut() {
   const cutCard2 = table!.cutCard;
   presenting = true;
   cutCard2.visible = true;
-  drawOut(cutCard2, CUT_OUT, 0, () => {
+  drawOut({ object: cutCard2, to: CUT_OUT, yaw: 0, done: () => {
     tween(ACROSS, factor => cutCard2.position.lerpVectors(CUT_OUT, TO_PLAYER, easeInOut(factor)), () => {
       table!.voice.say('Cut card!');
       tween(SHOWN, () => {}, () => { presenting = false; shuffleIn = 0.4; });
     });
-  });
+  } });
 }
 
 const dueMsg = () => shoe.due === 'out' ? "The cut card's out: the dealer shuffles…" : 'A fresh shoe: the dealer shuffles…';
 
 /** A new stack of `n` cards on the table at `at`. */
 function stackOf(count: number, at: Vector3) {
-  const stack2 = mesh(stackGeo, stackMats, at.x, at.y, at.z, true) as Stack;
+  const stack2 = mesh({ geo: stackGeo, material: stackMats, x: at.x, y: at.y, z: at.z, cast: true }) as Stack;
   setCount(stack2, count);
   table!.g.add(stack2);
   return stack2;
@@ -644,7 +644,7 @@ function startShuffle() {
   shoe.shuffle(); // what comes out of the riffles below
   prep = { phase: 'shuffle', pack: stackOf(0, PACK) };
   const cutCard2 = table!.cutCard;
-  if (cutCard2.visible) slide(cutCard2, PACK, 0.4, 0.06, () => { cutCard2.visible = false; });
+  if (cutCard2.visible) slide({ object: cutCard2, to: PACK, dur: 0.4, lift: 0.06, done: () => { cutCard2.visible = false; } });
   later(sweep() + 0.15, gather);
   refresh();
 }
@@ -654,12 +654,12 @@ function gather() {
   felt.discards = 0; showPile();
   table!.next.visible = false; // the shoe's emptied out with the rest
   const fromTray = stackOf(used, TRAY.clone().setY(TOP + 0.03)), fromShoe = stackOf(all - used, SHOE.clone());
-  slide(fromTray, PACK, 0.5, 0.08, () => group.remove(fromTray));
-  slide(fromShoe, PACK.clone().setY(TOP + used * CARD_T), 0.55, 0.12, () => {
+  slide({ object: fromTray, to: PACK, dur: 0.5, lift: 0.08, done: () => group.remove(fromTray) });
+  slide({ object: fromShoe, to: PACK.clone().setY(TOP + used * CARD_T), dur: 0.55, lift: 0.12, done: () => {
     group.remove(fromShoe);
     setCount(pack, all);
     later(0.25, () => riffle(3));
-  });
+  } });
 }
 
 /** Seconds a riffle takes once the stack's in two halves, and how many cards are seen flicking in. */
@@ -670,8 +670,8 @@ function riffle(left: number) {
   const stack2 = stackOf(height, PACK), stack3 = stackOf(count - height, PACK.clone().setY(TOP + height * CARD_T));
   setCount(pack, 0);
   msg.textContent = `The dealer riffles the cards… (${4 - left} of 3)`;
-  slide(stack2, PACK.clone().setX(PACK.x - 0.2), 0.3, 0.03);
-  slide(stack3, PACK.clone().setX(PACK.x + 0.2), 0.3, 0.07);
+  slide({ object: stack2, to: PACK.clone().setX(PACK.x - 0.2), dur: 0.3, lift: 0.03 });
+  slide({ object: stack3, to: PACK.clone().setX(PACK.x + 0.2), dur: 0.3, lift: 0.07 });
   later(0.35, () => {
     tween(RIFFLE, factor => { setCount(stack2, height * (1 - factor)); setCount(stack3, (count - height) * (1 - factor)); setCount(pack, count * factor); }, () => {
       group.remove(stack2); group.remove(stack3); setCount(pack, count);
@@ -686,7 +686,7 @@ function flick(from: Stack) {
   mesh2.position.copy(topOf(from)).setY(mesh2.position.y + 0.003);
   group.add(mesh2);
   clack();
-  slide(mesh2, topOf(pack).setY(topOf(pack).y + 0.004), 0.12, 0.03, () => group.remove(mesh2));
+  slide({ object: mesh2, to: topOf(pack).setY(topOf(pack).y + 0.004), dur: 0.12, lift: 0.03, done: () => group.remove(mesh2) });
 }
 
 /** The stack goes down in front of the player, for them to cut. */
@@ -694,14 +694,14 @@ function offerCut() {
   const pack = prep!.pack;
   cutIn.value = String(Math.round((PLAYER_CUT.min + PLAYER_CUT.max) / 2));
   msg.textContent = 'The dealer squares the cards up…';
-  slide(pack, CUT_SPOT, 0.45, 0.05, () => {
+  slide({ object: pack, to: CUT_SPOT, dur: 0.45, lift: 0.05, done: () => {
     prep!.phase = 'cut';
     table!.voice.say('Your cut!');
     msg.textContent = 'Your cut: slide the yellow card into the stack, then cut.';
     table!.cutCard.visible = true;
     placeCutCard();
     refresh();
-  });
+  } });
 }
 /** How far the cards above the cut card are held up off the rest. */
 const GAP = 0.016;
@@ -734,22 +734,22 @@ function cutAt(factor: number) {
   pr.over = undefined;
   msg.textContent = 'Cut! The top goes to the bottom…';
   dealSound();
-  slide(top, aside, 0.4, 0.08); // the cards above the cut card, off to one side
+  slide({ object: top, to: aside, dur: 0.4, lift: 0.08 }); // the cards above the cut card, off to one side
   later(0.5, () => {
     // ...and the rest goes on top of them, the cut card riding along
-    slide(pack, aside.clone().setY(aside.y + factor * CARD_T), 0.5, 0.1, () => {
+    slide({ object: pack, to: aside.clone().setY(aside.y + factor * CARD_T), dur: 0.5, lift: 0.1, done: () => {
       group.remove(top);
       pack.position.copy(aside); setCount(pack, count);
-    });
-    slide(cutCard2, inStack(aside, aside.y + count * CARD_T), 0.5, 0.1);
+    } });
+    slide({ object: cutCard2, to: inStack(aside, aside.y + count * CARD_T), dur: 0.5, lift: 0.1 });
   }, () => {
     msg.textContent = 'The cut card goes in a deck from the back…';
-    slide(cutCard2, inStack(aside, aside.y + CUT_CARD * CARD_T), 0.6, 0.03);
+    slide({ object: cutCard2, to: inStack(aside, aside.y + CUT_CARD * CARD_T), dur: 0.6, lift: 0.03 });
   });
   later(0.8, () => {
     msg.textContent = 'Into the shoe…';
-    slide(pack, IN_SHOE, 0.5, 0.12, () => { group.remove(pack); table!.next.visible = true; });
-    slide(cutCard2, IN_SHOE.clone().setY(IN_SHOE.y + CUT_CARD * CARD_T), 0.5, 0.12, () => { cutCard2.visible = false; });
+    slide({ object: pack, to: IN_SHOE, dur: 0.5, lift: 0.12, done: () => { group.remove(pack); table!.next.visible = true; } });
+    slide({ object: cutCard2, to: IN_SHOE.clone().setY(IN_SHOE.y + CUT_CARD * CARD_T), dur: 0.5, lift: 0.12, done: () => { cutCard2.visible = false; } });
   }, () => {
     msg.textContent = 'The dealer burns the top card…';
     burn();
@@ -785,7 +785,7 @@ btn('insureNo').addEventListener('click', () => answer(false));
 cutIn.addEventListener('input', placeCutCard);
 btn('cutBtn').addEventListener('click', () => cutAt(Number(cutIn.value)));
 
-const pad = gamePad(AT, '🃏', panel, {
+const pad = gamePad({ at: AT, icon: '🃏', panel, height: {
   opened() {
     if (shoe.due && wallet.money > 0) { shuffleIn = 0.4; msg.textContent = dueMsg(); }
     else if (!round) msg.textContent = greeting('Put a stake down and deal');
@@ -797,9 +797,9 @@ const pad = gamePad(AT, '🃏', panel, {
   say: text => table!.voice.say(text),
   away: "I'll wait!",
   ask: elementById('blackjackAsk'),
-}, {
+}, view: {
   at: V(TABLE.x, AT.y + TOP + 0.3, TABLE.z - 0.12), from: V(0, 1.05, 1).normalize(), wide: 1.45, tall: 1.2,
-});
+} });
 
 /** The 'blackjack' unlock: puts the table on the boat. Returns it for the pop-in. */
 export function enableBlackjack() {
@@ -811,7 +811,7 @@ export function enableBlackjack() {
 
 /** Keeps the player out of the table. */
 export function collideBlackjack(point: XZ) {
-  if (table) pushOutOfBox(point, TABLE.x, TABLE.z - 0.2, 1.08 + 0.3, 0.6 + 0.3);
+  if (table) pushOutOfBox({ point, cx: TABLE.x, cz: TABLE.z - 0.2, hx: 1.08 + 0.3, hz: 0.6 + 0.3 });
 }
 
 export function updBlackjack(dt: number) {

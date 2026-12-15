@@ -20,7 +20,7 @@ function services(reports: StoredReport[], old: { id: string; issue?: number; ke
   const store: Store = {
     async pending() { return [...db.values()].filter(radius => radius.status !== 'filed'); },
     async filing(id) { db.get(id)!.status = 'filing'; },
-    async filed(id, issue, at, until) { Object.assign(db.get(id)!, { status: 'filed', issue, save: undefined, shot: undefined, ui: undefined }); filed.set(id, { issue, at, until }); },
+    async filed(...[id, issue, at, until]) { Object.assign(db.get(id)!, { status: 'filed', issue, save: undefined, shot: undefined, ui: undefined }); filed.set(id, { issue, at, until }); },
     async expired() { return old; },
     async remove(id) { db.delete(id); removed.push(id); },
   };
@@ -34,7 +34,7 @@ function services(reports: StoredReport[], old: { id: string; issue?: number; ke
   };
   const put: string[] = [], log: string[] = [];
   const files: Files = {
-    put(id, name, data, until) { put.push(`${id}/${name}:${typeof data === 'string' ? data : data.length + ' bytes'}`); log.push('put ' + until); },
+    put(...[id, name, data, until]) { put.push(`${id}/${name}:${typeof data === 'string' ? data : data.length + ' bytes'}`); log.push('put ' + until); },
     prune(now) { log.push('prune ' + now); },
     url: (id, name) => `https://github.com/o/r/blob/files/${id}/${name}?raw=true`,
     async save() { log.push('save'); },

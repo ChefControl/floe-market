@@ -10,11 +10,11 @@ describe('terraces', () => {
     const { field } = game.rice;
     expect(field.cells).toHaveLength(6);
     expect(field.cells.every(cell => cell.x > -15 && cell.z > 1)).toBe(true); // the bottom terrace's corner nearest the door
-    game.unlocks.applyUnlock('paddy'); // the rest of the bottom terrace, round the patch
+    game.unlocks.applyUnlock({ id: 'paddy' }); // the rest of the bottom terrace, round the patch
     expect(field.cells).toHaveLength(18);
     expect(field.cells.every(cell => cell.g.position.y === game.layout.TERRACES[0].top)).toBe(true);
-    game.unlocks.applyUnlock('plot2');
-    game.unlocks.applyUnlock('plot3');
+    game.unlocks.applyUnlock({ id: 'plot2' });
+    game.unlocks.applyUnlock({ id: 'plot3' });
     expect(field.cells).toHaveLength(54);
     expect(field.planted).toEqual([0, 1, 2]);
   });
@@ -44,7 +44,7 @@ describe('the starting patch', () => {
     cell.grow = 0;
     game.run(1);
     expect(cell.grow).toBeCloseTo(1 / grow, 2); // even with the kitchen crew fully upgraded
-    game.unlocks.applyUnlock('paddy');
+    game.unlocks.applyUnlock({ id: 'paddy' });
     cell.grow = 0;
     game.run(1);
     expect(cell.grow).toBeCloseTo(1 / 30, 2); // planted with the rest of the terrace, it grows with it

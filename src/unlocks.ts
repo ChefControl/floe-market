@@ -43,13 +43,13 @@ import { wallet } from './wallet';
 export function buyFromMenu(tile: Tile) {
   if (!tile.menu || tile.done || !offered(tile) || wallet.money < tile.cost) return false;
   wallet.money -= tile.cost;
-  applyUnlock(tile.id);
+  applyUnlock({ id: tile.id });
   return true;
 }
 
 let shownRating = -1;
 /** Opens star-locked tiles once the rating reaches them, and keeps locked tiles' tips current. */
-export function updStars(silent = false) {
+export function updStars({ silent = false }: { silent?: boolean } = {}) {
   const radius = rating();
   if (radius === shownRating) return;
   shownRating = radius;
@@ -78,7 +78,7 @@ function moveKorkiTile() {
 }
 
 /** Applies an upgrade's effect. `silent` skips animations and toasts (used when loading a save). */
-export function applyUnlock(id: UnlockId, silent = false) {
+export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boolean }) {
   const tile = tiles.find(x => x.id === id)!;
   tile.done = true; tile.d.mesh.visible = false;
   // what it builds first is what the spotlight goes to (the kiosk, not the shed that opens with it)
@@ -86,14 +86,14 @@ export function applyUnlock(id: UnlockId, silent = false) {
   const pop = (...os: Object3D[]) => { if (silent) return; os.forEach(popIn); if (!shown.length) shown.push(...os); };
   if (id === 'pack') player.back.cap = 14;
   if (id === 'turret') { turret = { ...buildTurret(), t: 1 }; pop(turret.g); }
-  if (id === 'roulette') pop(...enableCasino(silent));
+  if (id === 'roulette') pop(...enableCasino({ silent }));
   if (id === 'blackjack') pop(enableBlackjack());
   if (id === 'slots') pop(enableSlots());
   if (id === 'runner' || id === 'runner2' || id === 'runner3') pop(hireRunner().g);
   if (id === 'boots') player.speed = 5.8;
   if (id === 'sled') pop(...openSled());
   if (id === 'net') { net = { ...buildNet(), t: 0.5 }; pop(net.g); }
-  if (id === 'sushi') enterStage2(silent, moveKorkiTile);
+  if (id === 'sushi') enterStage2({ silent, onMove: moveKorkiTile });
   if (id === 'paddy') pop(...plantTerrace(0));
   if (id === 'plot2') pop(...plantTerrace(1));
   if (id === 'plot3') pop(...plantTerrace(2));
@@ -102,19 +102,19 @@ export function applyUnlock(id: UnlockId, silent = false) {
   if (id === 'seats') pop(...addSeats());
   if (id === 'chef' || id === 'chef3') pop(hireChef());
   // the kiosk eats into the rice, so the fertilizer shed opens with it
-  if (id === 'kiosk') { pop(...showKiosk(), ...openTakeout()); pop(...openShed(silent)); }
+  if (id === 'kiosk') { pop(...showKiosk(), ...openTakeout()); pop(...openShed({ silent })); }
   if (id === 'tables') pop(...addTables(0));
   if (id === 'tables2') pop(...addTables(1));
   if (id === 'premium') setPremium();
   if (id === 'korki') pop(enableKorki());
-  if (id === 'dohyo') enterStage3(silent);
+  if (id === 'dohyo') enterStage3({ silent });
   // (the cellar's own: loading a save, the cellar's state comes back by itself, ring.ts's loadCellar)
   if (tile.stage === 3 && !tile.gold) {
     if (silent) return;
     ringUnlock(tile);
     if (!tile.done) return;
   }
-  if (id === 'buyout') finishStage3(silent);
+  if (id === 'buyout') finishStage3({ silent });
   showProgress();
   if (silent || tile.gold) return;
   toast(id === 'roulette' ? 'Ticket bought: Lady Luck sails in' : tile.name + ' unlocked');

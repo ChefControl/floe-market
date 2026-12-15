@@ -72,7 +72,7 @@ onAudio(() => {
   partial.out = stageMix;
 });
 /** Electric piano: a sine with a shimmer, a soft overtone an octave up, and a second voice a hair out of tune. */
-function ep(model: number, time: number, value2: number, distance: number) {
+function ep({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) {
   const item = hz(model);
   tone({ ...partial, t: time, f: item, a: 0.01, d: distance, v: value2, trem: [4.5, 0.4] });
   tone({ ...partial, t: time, f: item * 2, a: 0.012, d: distance * 0.25, v: value2 * 0.25 });
@@ -308,13 +308,13 @@ const wet = (rev: number, dly = 0): Partial<Voice> => {
   return { sends };
 };
 /** The gloopy bass: a soft sawtooth through a resonant low-pass that snaps shut, over a sine; it sags as it dies, or slides. */
-const gloop = (model: number, time: number, distance: number, value2 = 0.18, slide = -0.7) => {
+const gloop = ({ model, time, distance, value2 = 0.18, slide = -0.7 }: { model: number; time: number; distance: number; value2?: number; slide?: number }) => {
   const item = hz(model), f2 = item * 2 ** (slide / 12);
   tone({ ...partial, f: item, f2, t: time, wave: saw24, a: 0.012, d: distance, v: value2 * 0.45, lp: 1100, lp2: 170, q: 6 });
   tone({ ...partial, f: item, f2, t: time, a: 0.012, d: distance, v: value2 });
 };
 /** A mud bubble: a sine rising quickly as it fades. */
-const blub = (model: number, time: number, value2: number, x: Partial<Voice>) => tone({ ...partial, ...x, f: hz(model), f2: hz(model) * 1.7, t: time, a: 0.01, d: 0.09, v: value2 });
+const blub = ({ model, time, value2, x }: { model: number; time: number; value2: number; x: Partial<Voice> }) => tone({ ...partial, ...x, f: hz(model), f2: hz(model) * 1.7, t: time, a: 0.01, d: 0.09, v: value2 });
 /** A taiko: the game's soft kick, a little lower and longer, with a dull skin. */
 const taiko = (time: number, value2 = 0.2) => { tone({ ...partial, ...wet(0.15), f: 66, f2: 50, t: time, a: 0.015, d: 0.45, v: value2 }); noise({ ...partial, ...wet(0.15), t: time, f: 320, kind: 'lowpass', a: 0.012, d: 0.08, v: value2 * 0.3 }); };
 /** The half-time backbeat: a wet slap, noise falling in pitch over a dull thud, in a damp room. */
@@ -330,15 +330,15 @@ function playGloop(i: number, at: number, layer: number) {
   const bar = Math.floor(i / GLOOP.steps), second = bar % 4, scale = i % GLOOP.steps, [root, iv] = GLOOP_CHORDS[second];
   // the bass, down round C2: C2, A♭1, B♭1
   const low = 36 + ((root + 4) % 12) - 4;
-  if (scale === 0) gloop(low, at, 0.55);
-  if (scale === 6) gloop(low, at, 0.22, 0.15);
-  if (scale === 10) gloop(low + 12, at, 0.18, 0.11);
-  if (second === 1 && scale === 13) gloop(low, at, 0.45, 0.15, -5); // C sliding down to G, into A♭
-  if (second === 3 && scale === 14) gloop(low, at, 0.3, 0.13, 2); // B♭ sliding up to C, home
-  if (layer >= 3 && scale === 3) gloop(low + 7, at, 0.12, 0.09);
+  if (scale === 0) gloop({ model: low, time: at, distance: 0.55 });
+  if (scale === 6) gloop({ model: low, time: at, distance: 0.22, value2: 0.15 });
+  if (scale === 10) gloop({ model: low + 12, time: at, distance: 0.18, value2: 0.11 });
+  if (second === 1 && scale === 13) gloop({ model: low, time: at, distance: 0.45, value2: 0.15, slide: -5 }); // C sliding down to G, into A♭
+  if (second === 3 && scale === 14) gloop({ model: low, time: at, distance: 0.3, value2: 0.13, slide: 2 }); // B♭ sliding up to C, home
+  if (layer >= 3 && scale === 3) gloop({ model: low + 7, time: at, distance: 0.12, value2: 0.09 });
   // bubbles rising out of the mud, on the chord's notes, here and there round the room
   if ((layer >= 3 || scale % 2 === 0) && rnd() < [0, 0.12, 0.14, 0.16, 0.18][layer]) {
-    blub(72 + root % 12 + iv[Math.floor(rnd() * 3)] - (root >= 8 ? 12 : 0), at, 0.03, { pan: rnd() * 1.2 - 0.6, ...wet(0, 0.3) });
+    blub({ model: 72 + root % 12 + iv[Math.floor(rnd() * 3)] - (root >= 8 ? 12 : 0), time: at, value2: 0.03, x: { pan: rnd() * 1.2 - 0.6, ...wet(0, 0.3) } });
   }
   if (layer >= 2) {
     if (scale === 0 || scale === 10) taiko(at, scale ? 0.14 : 0.2);
@@ -349,7 +349,7 @@ function playGloop(i: number, at: number, layer: number) {
   if (layer >= 3 && (Math.floor(bar / 2) % 2 === 1 || layer >= 4)) for (const note of GLOOP_TUNE[bar % 8]) if (note.s === scale) shami(note.m, at);
   if (layer >= 4) {
     if (scale === 0 && bar % 2 === 0) for (const x of [0, 7]) tone({ ...partial, ...wet(0.4), f: hz(43 + (root + x + 5) % 12), t: at, type: 'triangle', a: 0.5, hold: 0.8, d: 2.2, v: 0.03, lp: 700, vib: [0.3, 1.2] });
-    if (bar % 8 >= 4) for (const note2 of GLOOP_TUNE[bar % 8]) if (note2.s === scale) blub(note2.m + 12, at + 60 / GLOOP.bpm / 4, 0.025, wet(0, 0.2));
+    if (bar % 8 >= 4) for (const note2 of GLOOP_TUNE[bar % 8]) if (note2.s === scale) blub({ model: note2.m + 12, time: at + 60 / GLOOP.bpm / 4, value2: 0.025, x: wet(0, 0.2) });
   }
 }
 
@@ -397,8 +397,8 @@ function playCafe(i: number, at: number, parts: number) {
   else if (parts < 2 && scale % 4 === 0) bassAt(root + (scale ? 7 : 0), 0.6);
   // the piano: the chord on the one, then the Charleston as the restaurant grows
   const value2 = voicing(band.key, chord);
-  if (scale === 0) value2.forEach(model => ep(model, at, 0.04, parts >= 3 ? 0.7 : 1.6));
-  if (parts >= 3 && scale === 3) value2.forEach(model => ep(model, at, 0.035, 0.4));
+  if (scale === 0) value2.forEach(model => ep({ model, time: at, value2: 0.04, distance: parts >= 3 ? 0.7 : 1.6 }));
+  if (parts >= 3 && scale === 3) value2.forEach(model => ep({ model, time: at, value2: 0.035, distance: 0.4 }));
   // the tune: phrases in the first four bars to start, answered in the last four as the stage grows
   if (!resting && (second < 4 || parts >= 3)) for (const note of tune[second]) if (note.s === scale) band.lead(note.m, at, 0.07);
   // a second voice in the answer, a third below the tune (major or minor, whichever is in the key)

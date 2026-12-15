@@ -34,25 +34,25 @@ const restaurantLooks = new Group();
 scene.add(marketLooks, restaurantLooks);
 
 /** A board with `draw` on its front face and wood round the edges. */
-function board(width2: number, height2: number, distance: number, px: number, draw: (context: CanvasRenderingContext2D, width3: number, height3: number) => void) {
+function board({ width: width2, height: height2, depth: distance, px, draw }: { width: number; height: number; depth: number; px: number; draw: (context: CanvasRenderingContext2D, width3: number, height3: number) => void }) {
   const canvasTex2 = canvasTex(px, Math.round(px * height2 / width2), draw);
   const wood = mat(0x6B4A35);
-  return { mesh: mesh(new BoxGeometry(width2, height2, distance), [wood, wood, wood, wood, new MeshLambertMaterial({ map: canvasTex2.tex }), wood], 0, 0, 0, true), t: canvasTex2 };
+  return { mesh: mesh({ geo: new BoxGeometry(width2, height2, distance), material: [wood, wood, wood, wood, new MeshLambertMaterial({ map: canvasTex2.tex }), wood], x: 0, y: 0, z: 0, cast: true }), t: canvasTex2 };
 }
 
 // ---------- Fine fillets: the price board ----------
-export const priceBoard = board(2.3, 0.58, 0.06, 512, () => {});
+export const priceBoard = board({ width: 2.3, height: 0.58, depth: 0.06, px: 512, draw: () => {} });
 {
   const group = new Group(); group.position.set(3, 0, 8.4); marketLooks.add(group);
   priceBoard.mesh.position.y = FY + 2.05; group.add(priceBoard.mesh);
   // Low: two posts. High: a framed sign on rounded posts under a little red roof, with snow on it in winter.
   const posts = quietly(() => new Group()); group.add(posts);
   for (const scale2 of [-1, 1]) {
-    const post = mesh(G.cyl, 0x6B4A35, scale2 * 1.12, FY + 1.1, 0, true); post.scale.set(0.05, 2.2, 0.05); posts.add(post);
+    const post = mesh({ geo: G.cyl, material: 0x6B4A35, x: scale2 * 1.12, y: FY + 1.1, z: 0, cast: true }); post.scale.set(0.05, 2.2, 0.05); posts.add(post);
   }
   const sign = quietly(() => {
     const hi = new Group();
-    hi.add(signFrame(2.3, 0.58, FY + 2.05, 2.24).mesh(), seasonLayer(signSnow(2.3, 0.58, FY + 2.05).mesh(false), [1, 0, 0, 0]));
+    hi.add(signFrame({ width: 2.3, height: 0.58, y: FY + 2.05, post: 2.24 }).mesh(), seasonLayer(signSnow(2.3, 0.58, FY + 2.05).mesh({ cast: false }), [1, 0, 0, 0]));
     return hi;
   });
   group.add(sign);
@@ -63,10 +63,10 @@ function drawPrice(price: number, level: number) {
   const { ctx: ctx2, canvas, tex } = priceBoard.t, width2 = canvas.width, height2 = canvas.height;
   ctx2.clearRect(0, 0, width2, height2);
   ctx2.fillStyle = '#23384A'; ctx2.fillRect(0, 0, width2, height2);
-  ctx2.strokeStyle = level >= 5 ? '#F2C14E' : '#8FB3C9'; ctx2.lineWidth = 8; rr(ctx2, 10, 10, width2 - 20, height2 - 20, 12); ctx2.stroke();
+  ctx2.strokeStyle = level >= 5 ? '#F2C14E' : '#8FB3C9'; ctx2.lineWidth = 8; rr({ context: ctx2, x: 10, y: 10, width: width2 - 20, height: height2 - 20, radius: 12 }); ctx2.stroke();
   // the fish on a cream badge, as it would be lost on the dark board
   ctx2.fillStyle = '#FFF4E6'; ctx2.beginPath(); ctx2.arc(70, height2 / 2, 42, 0, 7); ctx2.fill();
-  drawIcon(ctx2, '🐟', 70, height2 / 2, 70);
+  drawIcon({ context: ctx2, icon: '🐟', x: 70, y: height2 / 2, size: 70 });
   ctx2.fillStyle = '#FFF4E6'; ctx2.font = `800 70px ${FONT}`; ctx2.textAlign = 'left'; ctx2.textBaseline = 'middle'; ctx2.fillText('$' + price, 122, height2 / 2 + 6);
   ctx2.fillStyle = '#F2C14E'; ctx2.font = `800 46px ${FONT}`; ctx2.textAlign = 'right';
   ctx2.fillText('★'.repeat(Math.min(level, 5)) + (level > 5 ? '+' : ''), width2 - 34, height2 / 2 + 4);
@@ -88,17 +88,17 @@ const tagX = (i: number) => (i % 2 ? 1 : -1) * (0.21 + Math.floor(i / 2) * 0.42)
   // Low: a square bar on two cords. High: a round pole with knobs on its ends, the cords wrapped round it, and a
   // brass pin for each tag.
   const low = quietly(() => new Group()); rail.add(low);
-  const bar = mesh(G.box, 0x4A2418, 0, TAG_Y, 0, true); bar.scale.set(5.4, 0.06, 0.06); low.add(bar);
-  for (const scale3 of [-1, 1]) { const cord = mesh(G.box, 0x2B1A14, scale3 * 2.5, TAG_Y + 0.3, 0); cord.scale.set(0.02, 0.6, 0.02); low.add(cord); }
+  const bar = mesh({ geo: G.box, material: 0x4A2418, x: 0, y: TAG_Y, z: 0, cast: true }); bar.scale.set(5.4, 0.06, 0.06); low.add(bar);
+  for (const scale3 of [-1, 1]) { const cord = mesh({ geo: G.box, material: 0x2B1A14, x: scale3 * 2.5, y: TAG_Y + 0.3, z: 0 }); cord.scale.set(0.02, 0.6, 0.02); low.add(cord); }
   const high = quietly(() => {
     const build = new Build(), wood = 0x4A2418, cord = 0x2B1A14;
-    build.add(tube(0.034, 0.034, 5.4, 8), wood, 0, TAG_Y, 0, [0, 0, Math.PI / 2]);
+    build.add({ geo: tube({ top: 0.034, bottom: 0.034, height: 5.4, sides: 8 }), color: wood, x: 0, y: TAG_Y, z: 0, rot: [0, 0, Math.PI / 2] });
     for (const scale4 of [-1, 1]) {
-      build.add(K.ball, shade(wood, 0.85), scale4 * 2.72, TAG_Y, 0, null, 0.05);
-      build.add(tube(0.01, 0.01, 0.6, 6), cord, scale4 * 2.5, TAG_Y + 0.3, 0);
-      for (const dx of [-0.025, 0.025]) build.add(K.ring, cord, scale4 * 2.5 + dx, TAG_Y, 0, [0, Math.PI / 2, 0], [0.042, 0.042, 0.3]);
+      build.add({ geo: K.ball, color: shade(wood, 0.85), x: scale4 * 2.72, y: TAG_Y, z: 0, rot: null, scale: 0.05 });
+      build.add({ geo: tube({ top: 0.01, bottom: 0.01, height: 0.6, sides: 6 }), color: cord, x: scale4 * 2.5, y: TAG_Y + 0.3, z: 0 });
+      for (const dx of [-0.025, 0.025]) build.add({ geo: K.ring, color: cord, x: scale4 * 2.5 + dx, y: TAG_Y, z: 0, rot: [0, Math.PI / 2, 0], scale: [0.042, 0.042, 0.3] });
     }
-    DISHES.forEach((_, i) => build.add(K.dot, 0xC9A04A, tagX(i), TAG_Y - 0.01, 0.036, null, [0.016, 0.016, 0.012]));
+    DISHES.forEach((_, i) => build.add({ geo: K.dot, color: 0xC9A04A, x: tagX(i), y: TAG_Y - 0.01, z: 0.036, rot: null, scale: [0.016, 0.016, 0.012] }));
     return build.mesh();
   });
   rail.add(high);
@@ -108,13 +108,13 @@ const tagX = (i: number) => (i % 2 ? 1 : -1) * (0.21 + Math.floor(i / 2) * 0.42)
 }
 /** The tags, one for each level: Low a plain board, High the same board with its edges rounded. */
 export const tags = DISHES.map((dish, i) => {
-  const { mesh: mesh2 } = board(0.34, 0.62, 0.03, 96, (context, width2, height2) => {
+  const { mesh: mesh2 } = board({ width: 0.34, height: 0.62, depth: 0.03, px: 96, draw: (context, width2, height2) => {
     context.fillStyle = '#EAD3A6'; context.fillRect(0, 0, width2, height2);
     context.strokeStyle = '#5B3424'; context.lineWidth = 5; context.strokeRect(4, 4, width2 - 8, height2 - 8);
-    drawIcon(context, dish, width2 / 2, height2 * 0.38, 62);
+    drawIcon({ context, icon: dish, x: width2 / 2, y: height2 * 0.38, size: 62 });
     context.fillStyle = '#B83227'; context.beginPath(); context.arc(width2 / 2, height2 * 0.8, 12, 0, 7); context.fill();
-  });
-  const [group2, round] = quietly(() => [new Group(), new Mesh(rbox(0.34, 0.62, 0.03, 0.012), mesh2.material)] as const);
+  } });
+  const [group2, round] = quietly(() => [new Group(), new Mesh(rbox({ width: 0.34, height: 0.62, depth: 0.03, radius: 0.012 }), mesh2.material)] as const);
   round.castShadow = true; round.receiveShadow = true;
   group2.position.set(tagX(i), TAG_Y - 0.36, 0.02);
   group2.add(mesh2, round);
@@ -166,7 +166,7 @@ export function updLooks(dt: number) {
   }
   // toques grow up to their new height rather than jumping
   hat = quiet ? mods.crew : Math.min(mods.crew, hat + dt * 2);
-  for (const cook of [...sushi.chefs, ...sushi.cooks]) cook.g.toque(hat);
+  for (const cook of [...sushi.chefs, ...sushi.cooks]) cook.g.toque({ level: hat });
   if (mods.crew > crew && !quiet) fresh.push(...[...sushi.chefs, ...sushi.cooks].map(point => point.g));
   crew = mods.crew;
   if (fresh.length) spotlight(fresh.splice(0));

@@ -29,7 +29,7 @@ describe('new upgrades', () => {
     expect(elementById('toast').textContent).toBe('');
     expect(arrows()).toHaveLength(0);
 
-    g.unlocks.applyUnlock('pack');
+    g.unlocks.applyUnlock({ id: 'pack' });
     g.unlocks.visibleTiles();
     expect(elementById('toast').textContent).toBe('Bigger arms unlocked');
     vi.advanceTimersByTime(2000); // its turn
@@ -56,7 +56,7 @@ describe('new upgrades', () => {
   it('points the other way to something behind the camera, and keeps clear of the HUD', async () => {
     const { g, upd, look } = await setup({ tiles: bought('korki') });
     g.unlocks.visibleTiles();
-    g.unlocks.applyUnlock('pack');
+    g.unlocks.applyUnlock({ id: 'pack' });
     g.unlocks.visibleTiles();
     const roulette = tile(g, 'roulette');
     vi.spyOn(elementById('hud'), 'getBoundingClientRect').mockReturnValue({ left: 0, right: 1024, bottom: 120 } as DOMRect);
@@ -76,12 +76,12 @@ describe('new upgrades', () => {
   it('stop pointing once the tile has been bought', async () => {
     const { g, upd, look } = await setup({ tiles: bought('korki') });
     g.unlocks.visibleTiles();
-    g.unlocks.applyUnlock('pack');
+    g.unlocks.applyUnlock({ id: 'pack' });
     g.unlocks.visibleTiles();
     look(100, 100);
     upd(0.1);
     expect(arrows()).toHaveLength(1);
-    g.unlocks.applyUnlock('roulette', true); // (moored at once: its games are on its deck)
+    g.unlocks.applyUnlock({ id: 'roulette', silent: true }); // (moored at once: its games are on its deck)
     g.unlocks.visibleTiles();
     upd(0.1);
     expect(arrows().map(element => element.textContent)).toEqual(['🏃', '🎰', '🃏']); // the next one's, and the boat's games
@@ -90,7 +90,7 @@ describe('new upgrades', () => {
   it('come out together with one message; the gold tile has its own', async () => {
     const { g } = await setup({ tiles: bought(...MARKET.filter(id => id !== 'net'), 'korki') });
     g.unlocks.visibleTiles();
-    g.unlocks.applyUnlock('net');
+    g.unlocks.applyUnlock({ id: 'net' });
     g.unlocks.visibleTiles();
     expect(elementById('toast').textContent).toBe('Ice net unlocked');
     vi.advanceTimersByTime(2000);
@@ -99,7 +99,7 @@ describe('new upgrades', () => {
     expect(elementById('toast').classList.contains('on')).toBe(false); // nothing more: the gold tile isn't "new upgrade" news
     expect(arrows().map(element => element.textContent)).toEqual(['🏯']); // but it's pointed to
 
-    g.unlocks.applyUnlock('sushi', true);
+    g.unlocks.applyUnlock({ id: 'sushi', silent: true });
     g.run(0.1);
     g.unlocks.visibleTiles();
     expect(elementById('toast').textContent).toBe('New upgrades: Rice terrace, More seats, Second chef');

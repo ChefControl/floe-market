@@ -92,11 +92,11 @@ export const inSquare = (point: XZ) => point.x > BAR.x0 + BAR.d - 0.1 && point.x
 export const BAR_PLACES: XZ[] = (() => {
   const { x0, x1, z0, d } = BAR, ROWS = 0.17, GAP = 0.4, WEST = 7, from = FLAP.z0 - 0.15;
   /** `n` places a row, `gap` apart, from `a` on, the second row half a gap on. */
-  const rows = (count: number, first2: number, dir: number, gap: number, at: (time: number, side: number) => XZ) =>
+  const rows = ({ count, first2, dir, gap, at }: { count: number; first2: number; dir: number; gap: number; at: (time: number, side: number) => XZ }) =>
     Array.from({ length: count * 2 }, (_, i) => at(first2 + dir * (Math.floor(i / 2) * gap + (i % 2) * gap / 2), i % 2 ? 1 : -1));
   return [
-    ...rows(WEST, from, -1, (from - (z0 + d + 0.1)) / (WEST - 0.5), (z, scale) => ({ x: x0 + d / 2 + scale * ROWS, z })),
-    ...rows(8, x0 + 0.15, 1, GAP, (x, scale) => ({ x, z: z0 + d / 2 + scale * ROWS })),
+    ...rows({ count: WEST, first2: from, dir: -1, gap: (from - (z0 + d + 0.1)) / (WEST - 0.5), at: (z, scale) => ({ x: x0 + d / 2 + scale * ROWS, z }) }),
+    ...rows({ count: 8, first2: x0 + 0.15, dir: 1, gap: GAP, at: (x, scale) => ({ x, z: z0 + d / 2 + scale * ROWS }) }),
   ].filter(point => point.x < x1 - 0.1);
 })();
 /** Where round the square the fans step up to buy their bowl: a little out from its counters, along its north and west

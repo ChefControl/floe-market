@@ -5,7 +5,7 @@ import { colorOf, resultLine, startRound, WHEEL, type Bet } from '../src/roulett
 /** A random number that spins the wheel to pocket `n`. */
 const landOn = (count: number) => () => (WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / WHEEL.length;
 /** Plays a round of `stake` on `bet` that lands on pocket `n`, for a player with plenty of cash. */
-const play = (bet: Bet, stake: number, count: number) => startRound(bet, stake, 1000, landOn(count))!;
+const play = (bet: Bet, stake: number, count: number) => startRound({ bet, stake, cash: 1000, rng: landOn(count) })!;
 
 describe('the wheel', () => {
   it('has 37 distinct pockets: 18 red, 18 black, one green zero', () => {
@@ -18,8 +18,8 @@ describe('the wheel', () => {
   });
 
   it('lands on the pocket the random number picks', () => {
-    expect(startRound('red', 10, 100, () => 0)!.round.pocket).toBe(0);
-    expect(startRound('red', 10, 100, () => 0.999)!.round.pocket).toBe(26);
+    expect(startRound({ bet: 'red', stake: 10, cash: 100, rng: () => 0 })!.round.pocket).toBe(0);
+    expect(startRound({ bet: 'red', stake: 10, cash: 100, rng: () => 0.999 })!.round.pocket).toBe(26);
   });
 });
 
@@ -56,14 +56,14 @@ describe('a roulette round', () => {
   });
 
   it("won't start for nothing, or for more than the player has; all in is fine", () => {
-    expect(startRound('red', 0, 100, landOn(32))).toBeNull();
-    expect(startRound('red', 101, 100, landOn(32))).toBeNull();
-    expect(startRound('red', 100, 100, landOn(32))!.moves.take).toBe(100);
+    expect(startRound({ bet: 'red', stake: 0, cash: 100, rng: landOn(32) })).toBeNull();
+    expect(startRound({ bet: 'red', stake: 101, cash: 100, rng: landOn(32) })).toBeNull();
+    expect(startRound({ bet: 'red', stake: 100, cash: 100, rng: landOn(32) })!.moves.take).toBe(100);
   });
 
   it("doesn't spin the wheel for a stake it won't take", () => {
     let spun = 0;
-    startRound('red', 101, 100, () => { spun++; return 0; });
+    startRound({ bet: 'red', stake: 101, cash: 100, rng: () => { spun++; return 0; } });
     expect(spun).toBe(0);
   });
 });

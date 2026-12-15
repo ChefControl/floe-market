@@ -9,7 +9,7 @@ const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const near = (item: number, want: number) => Math.abs(item - want) < 1;
 
 /** A stage 3 game with sound on: down in the cellar (`down`), the cellar as `ring` has it. */
-async function ringWithSound(down = true, ring: Record<string, unknown> = {}) {
+async function ringWithSound({ down = true, ring = {} }: { down?: boolean; ring?: Record<string, unknown> } = {}) {
   installFakeAudio();
   const game2 = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: down ? 1 : 0, reviews: Array(20).fill(5), ring });
   const [audio, dohyo, music, ringSound] = await Promise.all([import('../src/audio'), import('../src/dohyo'), import('../src/music'), import('../src/ringSound')]);
@@ -30,13 +30,13 @@ describe('the gloop ring', () => {
     expect(start.some(point => point.f === 66)).toBe(false); // the drums come with the bosses
     expect(start.some(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76))).toBe(false); // and so does the tune
 
-    const half = await ringWithSound(true, { beaten: 2 });
+    const half = await ringWithSound({ down: true, ring: { beaten: 2 } });
     const mid = tunes(half.since(() => half.play(24)));
     expect(mid.some(point => point.f === 66)).toBe(true); // taiko
     expect(mid.some(point => point.kind === 'noise' && point.f === 1500)).toBe(true); // the wet slap
     expect(mid.some(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76))).toBe(false); // not the tune yet
 
-    const built = await ringWithSound(true, RING_DONE);
+    const built = await ringWithSound({ down: true, ring: RING_DONE });
     const full = tunes(built.since(() => built.play(24)));
     expect(full.some(point => point.f === 66)).toBe(true); // taiko
     expect(full.some(point => point.f === 784)).toBe(true); // the clappers
@@ -46,7 +46,7 @@ describe('the gloop ring', () => {
   }, 60_000);
 
   it("plays in the cellar's damp room: a reverb and an echo on the drums, the tune and the bubbles, but not on the bass", async () => {
-    const scale = await ringWithSound(true, RING_DONE);
+    const scale = await ringWithSound({ down: true, ring: RING_DONE });
     // (the voices kept wired up after they end, to follow where each one goes)
     fake.hold = true;
     const played2 = tunes(scale.since(() => scale.play(12)));
@@ -70,7 +70,7 @@ describe('the gloop ring', () => {
   }, 60_000);
 
   it('gives way to the café band up on the dock, and comes back down the ladder', async () => {
-    const scale = await ringWithSound(false);
+    const scale = await ringWithSound({ down: false });
     const up = tunes(scale.since(() => scale.play(8)));
     expect(up.some(point => point.type === 'custom')).toBe(false);
     expect(up.some(point => point.type === 'sine' && point.f > 180 && point.f < 380)).toBe(true); // the electric piano
@@ -80,7 +80,7 @@ describe('the gloop ring', () => {
   });
 
   it('has no pops: every note starts from silence, and nothing is high-pitched', async () => {
-    const scale = await ringWithSound(true, RING_DONE);
+    const scale = await ringWithSound({ down: true, ring: RING_DONE });
     const played2 = tunes(scale.since(() => scale.play(30))).filter(point => !point.loop && point.f >= 20);
     expect(played2.length).toBeGreaterThan(100);
     expect(played2.filter(point => point.from !== 0)).toEqual([]);
@@ -234,16 +234,16 @@ describe('the crowd', () => {
   it('carries the crowd by room: all of it at the ringside, half across the arena, low in the kitchen, lower in the prep hall, very low in the office', async () => {
     const scale = await ringWithSound();
     const [cellar, layout, plan] = await Promise.all([import('../src/cellar'), import('../src/layout'), import('../src/cellarPlan')]);
-    const hears = (x: number, z: number, down = true) => scale.ringSound.hearsAt({ x, z }, down);
-    const ringside = hears(cellar.RING.x + 1, cellar.RING.z + 5);
-    const stands = hears(cellar.RING.x, layout.ARENA.z0 + 1.5); // the back stands
-    const farArena = hears(layout.ARENA.x0 + 0.5, layout.ARENA.z1 - 0.5); // the back door's corner
-    const landing = hears(cellar.LADDER_FOOT.x, cellar.LADDER_FOOT.z);
-    const kitchen = hears(plan.POT_PAD.x, plan.POT_PAD.z);
-    const prep = hears(plan.BIN_PADS.rice.x, plan.BIN_PADS.rice.z);
-    const office = hears(cellar.OFFICE.x, cellar.OFFICE.z + 1.5);
-    const dock = hears(cellar.RING.x, cellar.RING.z, false);
-    const loser = layout, undertow = [loser.DEN, loser.LOANS, loser.VIP, loser.CARDS].map(radius => hears((radius.x0 + radius.x1) / 2, (radius.z0 + radius.z1) / 2));
+    const hears = ({ x, z, down = true }: { x: number; z: number; down?: boolean }) => scale.ringSound.hearsAt({ point: { x, z }, down });
+    const ringside = hears({ x: cellar.RING.x + 1, z: cellar.RING.z + 5 });
+    const stands = hears({ x: cellar.RING.x, z: layout.ARENA.z0 + 1.5 }); // the back stands
+    const farArena = hears({ x: layout.ARENA.x0 + 0.5, z: layout.ARENA.z1 - 0.5 }); // the back door's corner
+    const landing = hears({ x: cellar.LADDER_FOOT.x, z: cellar.LADDER_FOOT.z });
+    const kitchen = hears({ x: plan.POT_PAD.x, z: plan.POT_PAD.z });
+    const prep = hears({ x: plan.BIN_PADS.rice.x, z: plan.BIN_PADS.rice.z });
+    const office = hears({ x: cellar.OFFICE.x, z: cellar.OFFICE.z + 1.5 });
+    const dock = hears({ x: cellar.RING.x, z: cellar.RING.z, down: false });
+    const loser = layout, undertow = [loser.DEN, loser.LOANS, loser.VIP, loser.CARDS].map(radius => hears({ x: (radius.x0 + radius.x1) / 2, z: (radius.z0 + radius.z1) / 2 }));
     expect(ringside).toBe(1);
     expect(undertow).toEqual([0, 0, 0, 0]); // none of it behind the Undertow's doors
     expect(stands).toBeGreaterThan(0.95); // among the crowd

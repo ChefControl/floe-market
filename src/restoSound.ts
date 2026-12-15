@@ -30,7 +30,7 @@ function load() {
 }
 
 /** Every frame, from resto.ts: `open`, whether Mama Moray's is, and `busy`, how busy it's been (0 to 1). */
-export function updRestoSound(dt: number, open: boolean, busy: number) {
+export function updRestoSound({ dt, open, busy }: { dt: number; open: boolean; busy: number }) {
   const context = audioContext();
 if (!context || prefs.mute.amb) return;
   const here = level.down && inside(player.g.position);

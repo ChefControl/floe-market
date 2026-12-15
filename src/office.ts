@@ -10,7 +10,7 @@ import { d2xz } from './util';
 
 /** Where to stand to talk to him: on the rug in front of the visitors' chairs, inside the door. */
 export const DESK_PAD = { x: OFFICE.x, z: OFFICE.z + 2.35, r: 0.8 };
-const mark = decal(1.3, (context, width, height) => drawPad(context, width, height, '💬'));
+const mark = decal(1.3, (context, width, height) => drawPad({ context, width, height, icon: '💬' }));
 mark.mesh.position.set(DESK_PAD.x, CY + 0.035, DESK_PAD.z);
 cellar.add(mark.mesh);
 
@@ -63,7 +63,7 @@ export function updOffice(dt: number) {
   }
   near = here;
   if (talk.upd(dt)) {
-    talk.place(boss.position.x, boss.position.y + 2.75, boss.position.z);
+    talk.place({ x: boss.position.x, y: boss.position.y + 2.75, z: boss.position.z });
     mouth(dt);
   } else shown = '';
   boss.talking = talk.sprite.visible && upTo < shown.length;

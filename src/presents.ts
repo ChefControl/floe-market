@@ -17,11 +17,11 @@ export const PRESENT = {
   x: 20.3, z: 7.6, half: 0.7, cost: 100, paid: 0, icon: '🎁',
   tip: { name: 'A present for her', desc: "Maybe she will take me back (she won't)" } as TipContent,
 };
-const tile = decal(PRESENT.half * 2, (context, width, height) => drawTile(context, width, height, PRESENT));
+const tile = decal(PRESENT.half * 2, (context, width, height) => drawTile({ context, width, height, progress: PRESENT }));
 tile.mesh.position.set(PRESENT.x, FY + 0.012, PRESENT.z);
 
 export function redrawPresentTile() {
-  drawTile(tile.ctx, 256, 256, PRESENT);
+  drawTile({ context: tile.ctx, width: 256, height: 256, progress: PRESENT });
   tile.tex.needsUpdate = true;
 }
 document.fonts?.ready?.then(redrawPresentTile).catch(() => {});
@@ -115,7 +115,7 @@ onQuality(showPile);
 /** The presents `gs` as one High mesh, each at its spot less `o`. */
 function bakeHigh(gs: Gift[], object: [number, number, number]) {
   const build = new Build();
-  for (const gift of gs) present(build, gift.w, gift.h, gift.d, gift.wrap, gift.ribbon, at(gift.x - object[0], gift.y - object[1], gift.z - object[2], gift.yaw));
+  for (const gift of gs) present({ build, width: gift.w, height: gift.h, depth: gift.d, wrap: gift.wrap, ribbon: gift.ribbon, matrix: at({ x: gift.x - object[0], y: gift.y - object[1], z: gift.z - object[2], ry: gift.yaw }) });
   return build.mesh();
 }
 
@@ -129,7 +129,7 @@ function rebuild(upTo: number) {
       byColour.get(colour)!.push(part);
     }
   }
-  for (const [colour, ps] of byColour) pile.add(mesh(bake(ps), colour, 0, 0, 0, true));
+  for (const [colour, ps] of byColour) pile.add(mesh({ geo: bake(ps), material: colour, x: 0, y: 0, z: 0, cast: true }));
   pileHi.children.forEach(object => (object as Mesh).geometry.dispose());
   pileHi.clear();
   if (!upTo) return;
@@ -147,7 +147,7 @@ const SNUBS = [
 ];
 
 /** Leaves `n` more presents at her door. `silent` (loading a save) skips the pop-in and the toast. */
-export function givePresents(count = 1, silent = false) {
+export function givePresents({ count = 1, silent = false }: { count?: number; silent?: boolean } = {}) {
   let added = false;
   for (let index = 0; index < count; index++) {
     presents.n++;
@@ -172,7 +172,7 @@ export function givePresents(count = 1, silent = false) {
     newest = new Group();
     newest.position.set(gift2.x, gift2.y, gift2.z);
     const lo: Mesh[] = [];
-    for (const [colour, part] of parts(gift2, [0, 0, 0])) lo.push(mesh(bake([part]), colour, 0, 0, 0, true));
+    for (const [colour, part] of parts(gift2, [0, 0, 0])) lo.push(mesh({ geo: bake([part]), material: colour, x: 0, y: 0, z: 0, cast: true }));
     [newestLo, newestHi] = quietly(() => [new Group(), bakeHigh([gift2], [gift2.x, gift2.y, gift2.z])]);
     if (!highBuilt) newestHi = null;
     newestLo.add(...lo);
@@ -189,5 +189,5 @@ export function givePresents(count = 1, silent = false) {
 export function collidePresents(point: XZ) {
   if (!gifts.length) return;
   const { x0, z0, z1 } = covers;
-  pushOutOfBox(point, (x0 + WALL) / 2, (z0 + z1) / 2, (WALL - x0) / 2 + 0.25, (z1 - z0) / 2 + 0.25);
+  pushOutOfBox({ point, cx: (x0 + WALL) / 2, cz: (z0 + z1) / 2, hx: (WALL - x0) / 2 + 0.25, hz: (z1 - z0) / 2 + 0.25 });
 }

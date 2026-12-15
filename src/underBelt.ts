@@ -100,20 +100,20 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
    *  (`back` 1, going down) or before (-1, coming up). */
   const hood = (point: Group, hz: number, back: 1 | -1) => {
     const group2 = new Group(); point.add(group2);
-    const box = (color2: number, x: number, height: number, z: number, sx: number, sy: number, sz: number, shadow = true) => {
-      const mesh2 = mesh(G.box, color2, x, height, z, shadow); mesh2.scale.set(sx, sy, sz); group2.add(mesh2); return mesh2;
+    const box = ({ color: color2, x, height, z, sx, sy, sz, shadow = true }: { color: number; x: number; height: number; z: number; sx: number; sy: number; sz: number; shadow?: boolean }) => {
+      const mesh2 = mesh({ geo: G.box, material: color2, x, y: height, z, cast: shadow }); mesh2.scale.set(sx, sy, sz); group2.add(mesh2); return mesh2;
     };
     // (each cheek a wedge, as built facing +z from its mouth: turned about for one behind)
     for (const scale2 of [-1, 1]) {
       const mesh2 = new Mesh(cheek(), steelMat); mesh2.castShadow = true;
       mesh2.position.set(scale2 * (HOOD.w / 2 - 0.025), 0, hz); mesh2.rotation.y = back > 0 ? 0 : Math.PI; group2.add(mesh2);
     }
-    const top = box(STEEL, 0, HOOD.h / 2 + 0.012, hz + back * HOOD.d / 2, HOOD.w, 0.03, Math.hypot(HOOD.d, HOOD.h) + 0.02);
+    const top = box({ color: STEEL, x: 0, height: HOOD.h / 2 + 0.012, z: hz + back * HOOD.d / 2, sx: HOOD.w, sy: 0.03, sz: Math.hypot(HOOD.d, HOOD.h) + 0.02 });
     top.rotation.x = back * Math.atan2(HOOD.h, HOOD.d);
-    box(STEEL_DARK, 0, HOOD.h, hz + back * 0.015, HOOD.w + 0.03, 0.05, 0.07);
-    box(BRASS, 0, HOOD.h + 0.027, hz + back * 0.015, HOOD.w + 0.035, 0.012, 0.075, false);
-    box(HOLE, 0, (HOOD.h - 0.04) / 2, hz + back * 0.04, HOOD.w - 0.1, HOOD.h - 0.05, 0.03, false);
-    box(STEEL_DARK, 0, 0.015, hz + back * (HOOD.d + 0.02), HOOD.w + 0.03, 0.03, 0.06);
+    box({ color: STEEL_DARK, x: 0, height: HOOD.h, z: hz + back * 0.015, sx: HOOD.w + 0.03, sy: 0.05, sz: 0.07 });
+    box({ color: BRASS, x: 0, height: HOOD.h + 0.027, z: hz + back * 0.015, sx: HOOD.w + 0.035, sy: 0.012, sz: 0.075, shadow: false });
+    box({ color: HOLE, x: 0, height: (HOOD.h - 0.04) / 2, z: hz + back * 0.04, sx: HOOD.w - 0.1, sy: HOOD.h - 0.05, sz: 0.03, shadow: false });
+    box({ color: STEEL_DARK, x: 0, height: 0.015, z: hz + back * (HOOD.d + 0.02), sx: HOOD.w + 0.03, sy: 0.03, sz: 0.06 });
     return group2;
   };
   /** The climbing stretches' cleats, how long each stretch's belt is and how far it runs along the floor. */
@@ -137,16 +137,16 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
     // (a climbing stretch's belt tilted up along it, its hoods and legs standing level)
     const tilt = new Group(), len = Math.hypot(run, rise);
     tilt.rotation.x = -Math.atan2(rise, run); group2.add(tilt);
-    const box = (group3: Group, color2: number, x: number, height: number, z: number, sx: number, sy: number, sz: number) => {
-      const mesh2 = mesh(G.box, color2, x, height, z, true); mesh2.scale.set(sx, sy, sz); group3.add(mesh2); return mesh2;
+    const box = ({ group: group3, color: color2, x, height, z, sx, sy, sz }: { group: Group; color: number; x: number; height: number; z: number; sx: number; sy: number; sz: number }) => {
+      const mesh2 = mesh({ geo: G.box, material: color2, x, y: height, z, cast: true }); mesh2.scale.set(sx, sy, sz); group3.add(mesh2); return mesh2;
     };
     // the frame either side, the rubber between, and a roller at each end (under a hood, where there's one)
-    for (const factor of [-1, 1]) box(tilt, STEEL_DARK, factor * (BELT.w / 2 + 0.03), BELT.top / 2 + 0.005, len / 2, 0.06, BELT.top + 0.01, len);
+    for (const factor of [-1, 1]) box({ group: tilt, color: STEEL_DARK, x: factor * (BELT.w / 2 + 0.03), height: BELT.top / 2 + 0.005, z: len / 2, sx: 0.06, sy: BELT.top + 0.01, sz: len });
     const belt = new Mesh(rubberTop(run), rubberMat);
     belt.position.set(0, BELT.top - 0.01, len / 2); belt.scale.set(BELT.w, 0.02, len);
     tilt.add(belt);
     for (const z of [0.02, len - 0.02]) {
-      const mesh2 = mesh(G.cyl, ROLLER, 0, BELT.top - 0.03, z, false); mesh2.scale.set(0.05, BELT.w + 0.04, 0.05); mesh2.rotation.z = Math.PI / 2; tilt.add(mesh2);
+      const mesh2 = mesh({ geo: G.cyl, material: ROLLER, x: 0, y: BELT.top - 0.03, z, cast: false }); mesh2.scale.set(0.05, BELT.w + 0.04, 0.05); mesh2.rotation.z = Math.PI / 2; tilt.add(mesh2);
     }
     if (rise) {
       // cleats across it to hold the bowls, going round with the rubber (in one draw: they never stand still to be
@@ -154,10 +154,10 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
       const cl = new InstancedMesh(G.box, mat(STEEL_DARK), Math.max(1, Math.floor((len - 0.2) / CLEAT)));
       cl.castShadow = cl.receiveShadow = true; cl.frustumCulled = false; tilt.add(cl);
       cleats.push({ cl, len, run });
-      for (const factor2 of [-1, 1]) box(tilt, STEEL, factor2 * (BELT.w / 2 + 0.05), BELT.top + 0.07, len / 2 + 0.05, 0.025, 0.05, len - 0.1);
+      for (const factor2 of [-1, 1]) box({ group: tilt, color: STEEL, x: factor2 * (BELT.w / 2 + 0.05), height: BELT.top + 0.07, z: len / 2 + 0.05, sx: 0.025, sy: 0.05, sz: len - 0.1 });
       for (const item of [0.4, 0.75]) for (const factor3 of [-1, 1]) {
         const height = rise * item;
-        box(group2, STEEL_DARK, factor3 * (BELT.w / 2 + 0.03), height / 2, run * item, 0.04, height, 0.04);
+        box({ group: group2, color: STEEL_DARK, x: factor3 * (BELT.w / 2 + 0.03), height: height / 2, z: run * item, sx: 0.04, sy: height, sz: 0.04 });
       }
     }
     return { s: stretch, g: group2, belt, up: stretch.up ? hood(group2, 0, -1) : null, down: stretch.down ? hood(group2, run, 1) : null };
@@ -167,7 +167,7 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
   const ride = BELT.top + 0.035;
   const room = Math.ceil(stretches.reduce((total, stretch) => total + stretch.to - stretch.from, 0) / gap) + 1;
   const shown = [false, true].flatMap(mush => Array.from({ length: room }, () => {
-    const mesh2 = newBowl(mush); mesh2.scale.setScalar(0.78); mesh2.visible = false; group.add(mesh2); return { o: mesh2, mush };
+    const mesh2 = newBowl({ mush }); mesh2.scale.setScalar(0.78); mesh2.visible = false; group.add(mesh2); return { o: mesh2, mush };
   }));
   type Rider = { d: number; mush: boolean; leave: number; off: (mush: boolean) => void };
   const riders: Rider[] = [], waiting: Rider[] = [];

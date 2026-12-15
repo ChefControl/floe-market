@@ -46,7 +46,7 @@ describe('the upgrade square', () => {
     game.run(0.05);
     expect(rowsText()).toHaveLength(2);
     vi.useFakeTimers();
-    game.unlocks.applyUnlock('runner');
+    game.unlocks.applyUnlock({ id: 'runner' });
     vi.advanceTimersByTime(2000);
     expect(elementById('toast').textContent).toBe('New at the Upgrade square: Crew training');
     game.run(0.05);
@@ -126,7 +126,7 @@ describe('the upgrade square', () => {
     for (let i = 0; i < 8; i++) game.shop.buyMod('crew');
     game.run(0.05);
     expect(game.runner.runners[0].speed).toBe(3.3); // not in the market: crew training is the market's
-    game.unlocks.applyUnlock('sushi', true);
+    game.unlocks.applyUnlock({ id: 'sushi', silent: true });
     game.run(0.05);
     expect(game.runner.runners[0].speed).toBeCloseTo(6.6); // twice as fast, at most
   });

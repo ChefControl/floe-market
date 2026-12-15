@@ -118,7 +118,7 @@ export function drawPooled(scene: Scene) {
   drawn.matrixAutoUpdate = false;
   scene.add(drawn);
   const before = scene.onBeforeRender;
-  scene.onBeforeRender = function (renderer, scene2, camera, ...rest) {
+  scene.onBeforeRender = function (...[renderer, scene2, camera, ...rest]) {
     before.call(this, renderer, scene2, camera, ...rest);
     fill(renderer, scene2, camera);
   };
@@ -144,7 +144,7 @@ export const lookups = { n: 0 };
 /** The pool piece `c` is drawn in as it is now, or null if it has to draw itself. `still`: its world matrix hasn't been
  *  worked out since it was last looked at. (A shape's morphs, and a material's being a shader or changing its own, are
  *  looked at only when its shape or material changes: they're set as it's made.) */
-function poolFor(piece: Piece, still: boolean) {
+function poolFor({ piece, still }: { piece: Piece; still: boolean }) {
   const mesh2 = piece.m, mat = mesh2.material as Material, geometry2 = mesh2.geometry, drawRange2 = geometry2.drawRange;
   if (geometry2 !== piece.geo || mesh2.material !== piece.mat || mesh2.castShadow !== piece.cast || mesh2.receiveShadow !== piece.recv || mesh2.renderOrder !== piece.order
     || mat.transparent !== piece.clear || mat.visible !== piece.seen || (mat.clippingPlanes?.length ?? 0) !== piece.cuts
@@ -178,10 +178,10 @@ function poolOf(mesh2: Mesh) {
   let four = byMat.get(mat);
   if (!four) byMat.set(mat, four = []);
   const factor = (mesh2.castShadow ? 2 : 0) + (mesh2.receiveShadow ? 1 : 0);
-  return four[factor] ??= newPool(geometry2, mat, mesh2.castShadow, mesh2.receiveShadow, ROOM);
+  return four[factor] ??= newPool({ geometry: geometry2, mat, cast: mesh2.castShadow, recv: mesh2.receiveShadow, room: ROOM });
 }
 
-function newPool(geometry2: BufferGeometry, mat: Material, cast: boolean, recv: boolean, room: number): Pool {
+function newPool({ geometry: geometry2, mat, cast, recv, room }: { geometry: BufferGeometry; mat: Material; cast: boolean; recv: boolean; room: number }): Pool {
   const mesh = quietly(() => {
     let copy = copies.get(mat);
     if (!copy) copies.set(mat, copy = mat.clone());
@@ -207,7 +207,7 @@ function newPool(geometry2: BufferGeometry, mat: Material, cast: boolean, recv: 
 
 /** Makes `p` twice the room, keeping what's in it (sent up whole, as a new mesh is). */
 function grow(point: Pool) {
-  const old = point.mesh, { mesh } = newPool(old.geometry, point.src, old.castShadow, old.receiveShadow, old.instanceMatrix.count * 2);
+  const old = point.mesh, { mesh } = newPool({ geometry: old.geometry, mat: point.src, cast: old.castShadow, recv: old.receiveShadow, room: old.instanceMatrix.count * 2 });
   mesh.instanceMatrix.array.set(old.instanceMatrix.array);
   drawn.remove(old);
   old.dispose();
@@ -256,7 +256,7 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
       // (what it does as it's drawn: its look for the graphics, items.ts, and anything put on top of that)
       if (mesh3.onBeforeRender !== plain.onBeforeRender) mesh3.onBeforeRender(renderer, scene, camera, mesh3.geometry, mesh3.material as Material, null!);
       // (its world matrix not worked out since it was last looked at: `place`'s marks hold only for what it walked)
-      const pool2 = poolFor(piece2, marked && placed3.movedAt === piece2.moved);
+      const pool2 = poolFor({ piece: piece2, still: marked && placed3.movedAt === piece2.moved });
       piece2.moved = marked ? placed3.movedAt : NaN;
       if (!pool2) { letGo(mesh3); continue; }
       mesh3.layers.mask = 0;

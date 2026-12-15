@@ -44,7 +44,7 @@ const SQUARES: Square[] = [
   { ...SHOPS[2], stage: 3, title: 'Cookware shop', shed: false, bench: true, label: 'Shop' },
 ];
 const pads = SQUARES.map(square => {
-  const decal2 = decal(HALF * 2, (context, width2, height2) => square.shed ? drawMenu(context, width2, height2, '🌿', 'Fertilizer') : drawMenu(context, width2, height2, square.bench ? '🍳' : '📈', square.label ?? 'Upgrade'));
+  const decal2 = decal(HALF * 2, (context, width2, height2) => square.shed ? drawMenu({ context, width: width2, height: height2, icon: '🌿', label: 'Fertilizer' }) : drawMenu({ context, width: width2, height: height2, icon: square.bench ? '🍳' : '📈', label: square.label ?? 'Upgrade' }));
   decal2.mesh.position.set(square.x, (square.shed ? SHED_YARD.y : square.stage === 3 ? CELLAR_Y : FY) + 0.01, square.z);
   return decal2;
 });
@@ -120,7 +120,7 @@ function modItem(mod2: (typeof MODS)[number]): Item {
   return {
     key: 'mod:' + mod2.id, icon: mod2.icon, name: cost === null ? `${mod2.name} · ${levelName(mod2.id, lv)}` : `${mod2.name} ${lv + 1}`, label: what, level: lv,
     desc: cost === null ? `${what} ${pct(now)} · fully upgraded` : next,
-    tag: cost === null ? 'Max' : shut ? gateWhy(gate).tag : chips(cost, true), lock: shut ? gateWhy(gate).lock : undefined,
+    tag: cost === null ? 'Max' : shut ? gateWhy(gate).tag : chips({ dollars: cost, up: true }), lock: shut ? gateWhy(gate).lock : undefined,
     sale: cost !== null && !shut, done: cost === null, cost, buy: () => buyMod(mod2.id),
     state: cost === null ? 'done' : shut ? 'boss' : 'open',
   };
@@ -134,7 +134,7 @@ function tileItem(tile2: Tile): Item {
     key: 'tile:' + tile2.id, icon: tile2.icon, name: tile2.line ? `${label} ${count}/${MAX_MACHINES}` : label, label, tile: tile2, place, gate, state,
     desc: state === 'done' ? (tile2.line ? `The ${NAME[tile2.line]} line is full` : tile2.desc) : state === 'needs' ? `Buy the ${lower(needName)} first`
       : state === 'open' && tile2.gold ? "At Mr. Fugu's office" : tile2.desc,
-    tag: state === 'done' ? (tile2.line ? 'Max' : '✓') : state === 'boss' ? gateWhy(gate).tag : chips(tile2.cost, true),
+    tag: state === 'done' ? (tile2.line ? 'Max' : '✓') : state === 'boss' ? gateWhy(gate).tag : chips({ dollars: tile2.cost, up: true }),
     lock: state === 'boss' ? gateWhy(gate).lock : undefined,
     sale: state === 'open' && !tile2.gold, done: state === 'done', cost: tile2.cost,
     buy: () => { if (tile2.gold) return false; const ok = buyFromMenu(tile2); if (ok) requestSave(); return ok; },
@@ -166,7 +166,7 @@ const purseEl = elementById('shopPurse'), keysEl = elementById('shopKeys'), pick
 const gateLook = (group: number) => (gateOpen(group) ? 'won' : group === nextGate() ? 'next' : 'later');
 const div = (cls: string, css: Partial<CSSStyleDeclaration> = {}) => { const element = document.createElement('div'); element.className = cls; Object.assign(element.style, css); return element; };
 /** A node: its icon, its name (a line's machines as dots under it) and its price, which a mouse clicks to buy it. */
-function nodeEl(it: Item, board: boolean) {
+function nodeEl({ it, board }: { it: Item; board: boolean }) {
   const button = document.createElement(board ? 'div' : 'button');
   if (!board) { (button as HTMLButtonElement).type = 'button'; button.setAttribute('aria-pressed', String(it.key === picked)); }
   button.className = `node ${it.state}${it.state === 'boss' || it.state === 'needs' ? ' locked' : ''}${it.tile?.gold ? ' gold' : ''}${it.level !== undefined ? ' lv' : ''}`;
@@ -202,7 +202,7 @@ function edgeEl(it: Item, css: Partial<CSSStyleDeclaration>) {
 /** The ring's three levels, a strip above the tree. */
 function levelStrip(levels: Item[], board: boolean) {
   const element = div('levels');
-  element.append(...levels.map(it => nodeEl(it, board)));
+  element.append(...levels.map(it => nodeEl({ it, board })));
   return element;
 }
 /** The board: the gates' heads along the top (stuck there as it scrolls), a row a room, and the buyout at the end. */
@@ -245,7 +245,7 @@ function boardEl(nodes: Item[]) {
       : edgeEl(it, { left: from.x + end.w + 'px', top: to.y + end.h / 2 - 1.5 + 'px', width: to.x - from.x - end.w + 'px', height: '3px' }));
   }
   for (const it of nodes) {
-    const point = at.get(it.tile!.id)!, button = nodeEl(it, true);
+    const point = at.get(it.tile!.id)!, button = nodeEl({ it, board: true });
     Object.assign(button.style, { left: point.x + 'px', top: point.y + 'px', width: end.w + 'px', height: end.h + 'px' });
     body.append(button);
   }
@@ -283,7 +283,7 @@ function ladderEl(nodes: Item[]) {
     if (from) body.append(edgeEl(it, { left: `calc(${to.col * 20 + 10}% - 1.5px)`, top: from.y + loser.h + 'px', width: '3px', height: to.y - from.y - loser.h + 'px' }));
   }
   for (const it of nodes) {
-    const point = at.get(it.tile!.id)!, button = nodeEl(it, false);
+    const point = at.get(it.tile!.id)!, button = nodeEl({ it, board: false });
     Object.assign(button.style, point.col < 0 ? { left: 'calc(30% + 3px)', width: 'calc(40% - 6px)' } : { left: `calc(${point.col * 20}% + 3px)`, width: 'calc(20% - 6px)' }, { top: point.y + 'px', height: loser.h + 'px' });
     body.append(button);
   }
@@ -352,7 +352,7 @@ function syncBench(square: Square) {
     const button = element.querySelector<HTMLButtonElement>('button.cost');
     if (button && button.disabled === can) button.disabled = !can;
   }
-  const purse = chips(wallet.money);
+  const purse = chips({ dollars: wallet.money });
   if (purseEl.textContent !== purse) purseEl.textContent = purse;
   const it = pickedItem(items), buy = pickEl.querySelector<HTMLButtonElement>('.buy');
   const key = it ? `${it.key}|${it.name}|${it.desc}|${it.tag}|${it.lock}|${it.state}` : '';
@@ -434,7 +434,7 @@ function modRow(mod2: (typeof MODS)[number], stageN: StageN) {
     button.children[0].textContent = mod2.icon;
     button.children[1].children[0].textContent = head;
     button.children[1].children[1].textContent = next;
-    button.children[2].textContent = cost === null ? 'Max' : stageN === 3 ? chips(cost, true) : price(cost);
+    button.children[2].textContent = cost === null ? 'Max' : stageN === 3 ? chips({ dollars: cost, up: true }) : price(cost);
     return button;
   }
 }

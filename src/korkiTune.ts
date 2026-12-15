@@ -83,34 +83,34 @@ const into = (room = true): Partial<ToneVoice> => ({ bus: 'music', out: room ? w
 
 // ---------- the band ----------
 /** A felt piano: the hammer muffled, round and soft. */
-function felt(model: number, time: number, value2: number, distance: number) {
+function felt({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) {
   const item = hz(model);
   tone({ ...into(), t: time, f: item, a: 0.012, d: distance, v: value2, lp: Math.min(1600, item * 3), lp2: item * 1.2 });
   tone({ ...into(), t: time, f: item, type: 'triangle', detune: 4, a: 0.012, d: distance * 0.6, v: value2 * 0.35, lp: 1200 });
 }
 /** A soft pad, slow in. */
-const pad = (model: number, time: number, hold: number, value2: number) =>
+const pad = ({ model, time, hold, value2 }: { model: number; time: number; hold: number; value2: number }) =>
   tone({ ...into(), t: time, f: hz(model), type: 'triangle', a: 0.5, hold, d: 1.2, v: value2, lp: 1200, vib: [0.3, 1] });
 /** Strings: two soft sawtooths a few cents apart. */
-function strings(model: number, time: number, hold: number, value2: number, first = 0.4) {
+function strings({ model, time, hold, value2, first = 0.4 }: { model: number; time: number; hold: number; value2: number; first?: number }) {
   const item = hz(model);
   for (const detune of [-7, 7]) tone({ ...into(), t: time, f: item, wave: saw, detune, a: first, hold, d: 0.9, v: value2 / 2, lp: Math.min(1800, item * 4), vib: [5, item * 0.003] });
 }
 /** A soft acoustic piano. */
-function piano(model: number, time: number, value2: number, distance: number) {
+function piano({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) {
   const item = hz(model);
   tone({ ...into(), t: time, f: item, a: 0.008, d: distance, v: value2 });
   tone({ ...into(), t: time, f: item, type: 'triangle', detune: 5, a: 0.008, d: distance * 0.6, v: value2 * 0.4, lp: 2200 });
   if (item < 1000) tone({ ...into(), t: time, f: item * 2, a: 0.008, d: distance * 0.25, v: value2 * 0.15 });
 }
 /** A round bass. */
-function bass(model: number, time: number, value2: number, distance: number) {
+function bass({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) {
   const item = hz(model);
   tone({ ...into(false), t: time, f: item, a: 0.015, d: distance, v: value2 });
   tone({ ...into(false), t: time, f: item, type: 'triangle', a: 0.015, d: distance * 0.6, v: value2 * 0.4, lp: 500 });
 }
 /** A French horn: warm, slow in, round. */
-function horn(model: number, time: number, hold: number, value2: number) {
+function horn({ model, time, hold, value2 }: { model: number; time: number; hold: number; value2: number }) {
   const item = hz(model);
   tone({ ...into(), t: time, f: item, wave: reed, a: 0.12, hold, d: 0.5, v: value2, lp: Math.min(1400, item * 3), vib: [4.5, item * 0.002] });
   tone({ ...into(), t: time, f: item, a: 0.12, hold, d: 0.5, v: value2 * 0.6 });
@@ -133,16 +133,16 @@ export function playKorki(i: number, time: number) {
   const factor = bar >= 24 ? 1.15 : 1;
   if (!hero) {
     // the felt piano alone: the bass note, the two rocking notes, a soft pad from the second half
-    if (scale === 0) felt(chord.root, time, 0.06, 2.4);
-    felt(rock(chord, scale), time, scale % 2 ? 0.016 : 0.022, 0.7);
-    if (scale === 0 && bar >= 8) for (const tone2 of chord.tones) pad(tone2, time, 8 * entry - 0.5, 0.008);
+    if (scale === 0) felt({ model: chord.root, time, value2: 0.06, distance: 2.4 });
+    felt({ model: rock(chord, scale), time, value2: scale % 2 ? 0.016 : 0.022, distance: 0.7 });
+    if (scale === 0 && bar >= 8) for (const tone2 of chord.tones) pad({ model: tone2, time, hold: 8 * entry - 0.5, value2: 0.008 });
     // into the good times: the timpani swelling through the last bar
     if (bar === 15 && scale >= 4) timp(time, 0.03 + (scale - 4) * 0.015);
   } else {
-    if (scale === 0) for (const tone3 of chord.tones) strings(tone3, time, 8 * entry - 0.4, 0.012 * factor);
-    if (scale % 2 === 0) for (const tone4 of chord.tones) piano(tone4, time, (scale ? 0.014 : 0.02) * factor, 0.8);
-    if (scale % 2 === 0) bass(chord.root + (scale === 4 ? 7 : 0), time, (scale % 4 ? 0.07 : 0.11) * factor, 0.6);
-    if (scale === 0) horn(chord.tones[1] - 12, time, 8 * entry - 0.6, 0.03 * factor);
+    if (scale === 0) for (const tone3 of chord.tones) strings({ model: tone3, time, hold: 8 * entry - 0.4, value2: 0.012 * factor });
+    if (scale % 2 === 0) for (const tone4 of chord.tones) piano({ model: tone4, time, value2: (scale ? 0.014 : 0.02) * factor, distance: 0.8 });
+    if (scale % 2 === 0) bass({ model: chord.root + (scale === 4 ? 7 : 0), time, value2: (scale % 4 ? 0.07 : 0.11) * factor, distance: 0.6 });
+    if (scale === 0) horn({ model: chord.tones[1] - 12, time, hold: 8 * entry - 0.6, value2: 0.03 * factor });
     if (scale === 0 || scale === 4) timp(time, (scale ? 0.05 : 0.08) * factor);
     if (scale === 2 || scale === 6) snare(time, 0.022 * factor);
     // a little ruff into the next bar
@@ -151,12 +151,12 @@ export function playKorki(i: number, time: number) {
   for (const [on, model, len] of TUNE[bar]) {
     if (on !== scale) continue;
     const hold = len * entry - 0.08;
-    if (!hero) felt(model, time, 0.07, Math.min(2.6, len * entry + 0.8));
+    if (!hero) felt({ model, time, value2: 0.07, distance: Math.min(2.6, len * entry + 0.8) });
     else {
       // the strings take the tune in octaves; the second time a horn sings under it
-      strings(model, time, hold, 0.028 * factor, 0.06);
-      strings(model - 12, time, hold, 0.022 * factor, 0.06);
-      if (bar >= 24) horn(under(chord, model), time, hold, 0.018);
+      strings({ model, time, hold, value2: 0.028 * factor, first: 0.06 });
+      strings({ model: model - 12, time, hold, value2: 0.022 * factor, first: 0.06 });
+      if (bar >= 24) horn({ model: under(chord, model), time, hold, value2: 0.018 });
     }
   }
 }

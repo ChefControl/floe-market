@@ -53,14 +53,14 @@ describe('the wall of shame', () => {
     expect(elementById('shame').hidden).toBe(true);
     // $5k lost on red: not bad enough
     const { scoreBet } = await import('../src/worstBet');
-    scoreBet('roulette', 5_000, 0, 'red');
+    scoreBet({ game: 'roulette', staked: 5_000, paid: 0, on: 'red' });
     toPad();
     elementById('shameOpen').click();
     await vi.waitFor(() => expect(elementById('shameMe').textContent).toBe('Your worst: $5,000 on Red'));
     expect(rows().some(label => label!.startsWith('10You'))).toBe(false);
     elementById('shameClose').click();
     // $55k at the slots: sixth
-    scoreBet('slots', 55_000, 0);
+    scoreBet({ game: 'slots', staked: 55_000, paid: 0 });
     elementById('shameOpen').click();
     await vi.waitFor(() => expect(rows()[5]).toMatch(/^6You\$55k\s*at the slots/));
     expect(rows()).toHaveLength(10);
@@ -74,7 +74,7 @@ describe('the wall of shame', () => {
     cloud.user = { uid: 'p4', name: 'Pat Smith' };
     wall.fakeWall(others);
     const { scoreBet } = await import('../src/worstBet');
-    scoreBet('blackjack', 95_000, 0);
+    scoreBet({ game: 'blackjack', staked: 95_000, paid: 0 });
     const entry = wall.entries();
     expect(entry.filter(x => x.mine)).toEqual([expect.objectContaining({ name: 'Pat S.', lost: 95_000, game: 'blackjack' })]);
     expect(entry.map(x => x.lost)).toEqual([100_000, 95_000, 90_000, 80_000, 70_000, 50_000, 40_000, 30_000, 20_000, 10_000]);

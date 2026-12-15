@@ -32,21 +32,21 @@ export interface Ad {
 }
 
 // ---------- helpers ----------
-function part(object: Object3D, geo: BufferGeometry, color2: number | Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) {
-  const mesh2 = mesh(geo, color2, x, y, z, true); mesh2.scale.set(sx, sy, sz); object.add(mesh2);
+function part({ object, geo, color: color2, x, y, z, sx = 1, sy = 1, sz = 1 }: { object: Object3D; geo: BufferGeometry; color: number | Material; x: number; y: number; z: number; sx?: number; sy?: number; sz?: number }) {
+  const mesh2 = mesh({ geo, material: color2, x, y, z, cast: true }); mesh2.scale.set(sx, sy, sz); object.add(mesh2);
   return mesh2;
 }
 /** A picture drawn on a canvas `px` wide; a screen (`lit`) glows instead of taking the light. */
-function picture(width2: number, height2: number, px: number, draw: Draw, lit = false) {
+function picture({ width: width2, height: height2, px, draw, lit = false }: { width: number; height: number; px: number; draw: Draw; lit?: boolean }) {
   const canvasTex2 = canvasTex(px, Math.round(px * height2 / width2), draw);
   const mesh2 = new Mesh(new PlaneGeometry(width2, height2), lit ? new MeshBasicMaterial({ map: canvasTex2.tex }) : new MeshLambertMaterial({ map: canvasTex2.tex }));
   return { m: mesh2, t: canvasTex2 };
 }
-function write(context: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string, font = FONT) {
+function write({ context, text, x, y, size, color, font = FONT }: { context: CanvasRenderingContext2D; text: string; x: number; y: number; size: number; color: string; font?: string }) {
   context.fillStyle = color; context.font = `800 ${size}px ${font}`; context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillText(text, x, y);
 }
 /** A group standing at (x, y, z), turned to the camera unless it's given a heading. Hidden until bought. */
-function spot(x: number, y: number, z: number, height2 = CAM_YAW) {
+function spot({ x, y, z, height: height2 = CAM_YAW }: { x: number; y: number; z: number; height?: number }) {
   const group = new Group(); group.position.set(x, y, z); group.rotation.y = height2; group.visible = false;
   return group;
 }
@@ -67,7 +67,7 @@ function highIn(to: Object3D, low: Object3D | null, build: () => Object3D) {
 const SNOWY: [number, number, number, number] = [1, 0, 0, 0];
 /** A High prop with snow on it in winter. */
 function snowy(object: Object3D, snow: Build) {
-  object.add(seasonLayer(snow.mesh(false), SNOWY));
+  object.add(seasonLayer(snow.mesh({ cast: false }), SNOWY));
   return object;
 }
 const glowTex = canvasTex(64, 64, (context, width2) => {
@@ -80,8 +80,16 @@ const glowTex = canvasTex(64, 64, (context, width2) => {
 class Floaters {
   private readonly ps: { s: Sprite; age: number }[] = [];
   private time2 = 0;
-  constructor(group: Group, private readonly x: number, private readonly y: number, private readonly z: number, icon: string, private readonly every: number) {
-    const tex = canvasTex(64, 64, context => adIcon(context, icon, 32, 34, 50)).tex;
+  private readonly every: number;
+private readonly z: number;
+private readonly y: number;
+private readonly x: number;
+constructor({ group, x, y, z, icon, every }: { group: Group; x: number; y: number; z: number; icon: string; every: number }) {this.every = every;
+this.z = z;
+this.y = y;
+this.x = x;
+
+    const tex = canvasTex(64, 64, context => adIcon({ context, icon, x: 32, y: 34, size: 50 })).tex;
     for (let i = 0; i < 4; i++) {
       const sprite = new Sprite(new SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
       sprite.scale.setScalar(0.3); sprite.visible = false; group.add(sprite);
@@ -107,65 +115,65 @@ class Floaters {
 
 /** Posters pasted on the fence west of the walk-up counter, facing the street. High: taped and tacked up. */
 function posters(): Ad {
-  const group = spot(0.4, 0, 8.07, 0);
+  const group = spot({ x: 0.4, y: 0, z: 8.07, height: 0 });
   const designs: Draw[] = [
-    (context, width2, height2) => { context.fillStyle = '#5BC0EB'; context.fillRect(0, 0, width2, height2); write(context, 'FRESH', width2 / 2, height2 * 0.15, 30, '#C0392B'); adIcon(context, '🐟', width2 / 2, height2 * 0.5, 64); write(context, 'FISH', width2 / 2, height2 * 0.85, 30, '#FFFFFF'); },
-    (context, width2, height2) => { context.fillStyle = '#FFD24A'; context.fillRect(0, 0, width2, height2); write(context, 'OPEN', width2 / 2, height2 * 0.15, 28, '#23384A'); write(context, 'DAILY', width2 / 2, height2 * 0.33, 28, '#23384A'); adIcon(context, '🎣', width2 / 2, height2 * 0.68, 58); },
-    (context, width2, height2) => { context.fillStyle = '#E85D75'; context.fillRect(0, 0, width2, height2); write(context, 'FLOE', width2 / 2, height2 * 0.17, 32, '#FFF4E6'); write(context, 'MARKET', width2 / 2, height2 * 0.35, 25, '#FFF4E6'); adIcon(context, '🐠', width2 / 2, height2 * 0.7, 58); },
+    (context, width2, height2) => { context.fillStyle = '#5BC0EB'; context.fillRect(0, 0, width2, height2); write({ context, text: 'FRESH', x: width2 / 2, y: height2 * 0.15, size: 30, color: '#C0392B' }); adIcon({ context, icon: '🐟', x: width2 / 2, y: height2 * 0.5, size: 64 }); write({ context, text: 'FISH', x: width2 / 2, y: height2 * 0.85, size: 30, color: '#FFFFFF' }); },
+    (context, width2, height2) => { context.fillStyle = '#FFD24A'; context.fillRect(0, 0, width2, height2); write({ context, text: 'OPEN', x: width2 / 2, y: height2 * 0.15, size: 28, color: '#23384A' }); write({ context, text: 'DAILY', x: width2 / 2, y: height2 * 0.33, size: 28, color: '#23384A' }); adIcon({ context, icon: '🎣', x: width2 / 2, y: height2 * 0.68, size: 58 }); },
+    (context, width2, height2) => { context.fillStyle = '#E85D75'; context.fillRect(0, 0, width2, height2); write({ context, text: 'FLOE', x: width2 / 2, y: height2 * 0.17, size: 32, color: '#FFF4E6' }); write({ context, text: 'MARKET', x: width2 / 2, y: height2 * 0.35, size: 25, color: '#FFF4E6' }); adIcon({ context, icon: '🐠', x: width2 / 2, y: height2 * 0.7, size: 58 }); },
   ];
   const tilt = [0.05, -0.04, 0.07];
   designs.forEach((draw2, i) => {
-    const { m } = picture(0.46, 0.6, 128, (context, width2, height2) => { draw2(context, width2, height2); context.strokeStyle = '#FFFFFF'; context.lineWidth = 6; context.strokeRect(3, 3, width2 - 6, height2 - 6); });
+    const { m } = picture({ width: 0.46, height: 0.6, px: 128, draw: (context, width2, height2) => { draw2(context, width2, height2); context.strokeStyle = '#FFFFFF'; context.lineWidth = 6; context.strokeRect(3, 3, width2 - 6, height2 - 6); } });
     m.position.set((i - 1) * 0.6, FY + 0.47, 0); m.rotation.z = tilt[i];
     group.add(m);
   });
-  highIn(group, null, () => posterTape(tilt.map((rz, i) => [(i - 1) * 0.6, FY + 0.47, rz]), 0.46, 0.6).mesh(false));
+  highIn(group, null, () => posterTape(tilt.map((rz, i) => [(i - 1) * 0.6, FY + 0.47, rz]), 0.46, 0.6).mesh({ cast: false }));
   return { g: group };
 }
 
 /** A promoter in a bright parka down the customers' path, waving a flyer at everyone coming up it. High: printed flyers. */
 function flyers(): Ad {
-  const group = spot(3.6, 0, 15.4, Math.atan2(2.9, 2.6));
+  const group = spot({ x: 3.6, y: 0, z: 15.4, height: Math.atan2(2.9, 2.6) });
   const person = new Person(0x2EC4B6); group.add(person);
   const waved = lowIn(person.arms[1]), held = lowIn(person.arms[0]), dropped = lowIn(group);
-  part(waved, G.box, 0xFFFFFF, 0, -0.36, 0.05, 0.2, 0.02, 0.28);
-  part(held, G.box, 0xF4F1E8, 0, -0.36, 0.05, 0.2, 0.08, 0.28);
+  part({ object: waved, geo: G.box, color: 0xFFFFFF, x: 0, y: -0.36, z: 0.05, sx: 0.2, sy: 0.02, sz: 0.28 });
+  part({ object: held, geo: G.box, color: 0xF4F1E8, x: 0, y: -0.36, z: 0.05, sx: 0.2, sy: 0.08, sz: 0.28 });
   person.arms[0].rotation.x = -0.5;
   // a few dropped on the snow
   const lying = [[0.6, 0.3, 0.4], [-0.5, 0.5, 1.2], [0.2, -0.6, 2.3], [-0.7, -0.3, 0.9]];
   for (const [x, z, radius] of lying) {
-    part(dropped, G.box, 0xFFFFFF, x, 0.01, z, 0.2, 0.01, 0.28).rotation.y = radius;
+    part({ object: dropped, geo: G.box, color: 0xFFFFFF, x, y: 0.01, z, sx: 0.2, sy: 0.01, sz: 0.28 }).rotation.y = radius;
   }
-  highIn(person.arms[1], waved, () => { const mesh2 = flyerSheet(0.2, 0.28, 0.02).mesh(false); mesh2.position.set(0, -0.36, 0.05); return mesh2; });
-  highIn(person.arms[0], held, () => flyerStack().mesh(false));
+  highIn(person.arms[1], waved, () => { const mesh2 = flyerSheet({ width: 0.2, distance: 0.28, time: 0.02 }).mesh({ cast: false }); mesh2.position.set(0, -0.36, 0.05); return mesh2; });
+  highIn(person.arms[0], held, () => flyerStack().mesh({ cast: false }));
   highIn(group, dropped, () => {
     const second = new Build();
-    for (const [x, z, radius2] of lying) second.addAll(flyerSheet(), at(x, 0.01, z, radius2));
-    return second.mesh(false);
+    for (const [x, z, radius2] of lying) second.addAll(flyerSheet(), at({ x, y: 0.01, z, ry: radius2 }));
+    return second.mesh({ cast: false });
   });
   return { g: group, upd: (_dt, time3) => { person.arms[1].rotation.x = -1.5 + Math.sin(time3 * 6) * 0.35; } };
 }
 
 /** A big retro radio on a crate in the dock's far corner, playing the market's jingle. */
 function radio(): Ad {
-  const group = spot(6.4, FY, -5.4);
+  const group = spot({ x: 6.4, y: FY, z: -5.4 });
   const crate = lowIn(group);
-  part(crate, G.box, 0x9C6644, 0, 0.2, 0, 0.55, 0.4, 0.45);
+  part({ object: crate, geo: G.box, color: 0x9C6644, x: 0, y: 0.2, z: 0, sx: 0.55, sy: 0.4, sz: 0.45 });
   const set = new Group(); set.position.y = 0.4; group.add(set);
   const box = lowIn(set);
-  part(box, G.box, 0xC0392B, 0, 0.18, 0, 0.62, 0.36, 0.26);
-  const { m: front } = picture(0.56, 0.3, 128, (context, width2, height2) => {
+  part({ object: box, geo: G.box, color: 0xC0392B, x: 0, y: 0.18, z: 0, sx: 0.62, sy: 0.36, sz: 0.26 });
+  const { m: front } = picture({ width: 0.56, height: 0.3, px: 128, draw: (context, width2, height2) => {
     context.fillStyle = '#E9D9C0'; context.fillRect(0, 0, width2, height2);
     context.fillStyle = '#5B3424'; context.beginPath(); context.arc(height2 / 2, height2 / 2, height2 * 0.38, 0, 7); context.fill();
     context.fillStyle = '#8A5A3B'; for (let i = 0; i < 5; i++) context.fillRect(height2 * 0.2, height2 * 0.28 + i * height2 * 0.1, height2 * 0.6, 2);
-    context.fillStyle = '#23384A'; rr(context, width2 * 0.52, height2 * 0.25, width2 * 0.4, height2 * 0.22, 4); context.fill();
+    context.fillStyle = '#23384A'; rr({ context, x: width2 * 0.52, y: height2 * 0.25, width: width2 * 0.4, height: height2 * 0.22, radius: 4 }); context.fill();
     context.fillStyle = '#FFD24A'; context.fillRect(width2 * 0.62, height2 * 0.27, 3, height2 * 0.18);
     context.fillStyle = '#5B3424'; for (const x of [0.6, 0.82]) { context.beginPath(); context.arc(width2 * x, height2 * 0.72, height2 * 0.12, 0, 7); context.fill(); }
-  });
+  } });
   front.position.set(0, 0.18, 0.131); set.add(front);
-  part(box, G.box, 0x2B1A14, 0, 0.4, 0, 0.36, 0.04, 0.04);
-  part(box, G.cyl, 0xB8C4CC, 0.24, 0.6, 0, 0.012, 0.5, 0.012).rotation.z = -0.4;
-  const notes = new Floaters(group, 0, 1.0, 0.1, '🎵', 0.6);
+  part({ object: box, geo: G.box, color: 0x2B1A14, x: 0, y: 0.4, z: 0, sx: 0.36, sy: 0.04, sz: 0.04 });
+  part({ object: box, geo: G.cyl, color: 0xB8C4CC, x: 0.24, y: 0.6, z: 0, sx: 0.012, sy: 0.5, sz: 0.012 }).rotation.z = -0.4;
+  const notes = new Floaters({ group, x: 0, y: 1.0, z: 0.1, icon: '🎵', every: 0.6 });
   // High: a slatted crate, and a rounded radio with chrome trim, knobs, a handle and a telescopic antenna that bounce with it
   highIn(group, crate, () => twoMeshes(radioCrate()));
   highIn(set, box, () => twoMeshes(radioSet()));
@@ -174,13 +182,13 @@ function radio(): Ad {
 
 /** A giant phone on a stand on the west side of the dock, showing the market's post, which keeps getting likes. */
 function socialPhone(): Ad {
-  const group = spot(-6.9, FY, -1.5);
+  const group = spot({ x: -6.9, y: FY, z: -1.5 });
   const stand = lowIn(group);
-  part(stand, G.box, 0x23384A, 0, 0.03, 0, 0.5, 0.06, 0.32);
-  part(stand, G.cyl, 0x23384A, 0, 0.3, 0, 0.04, 0.55, 0.04);
-  part(stand, G.box, 0x1B2430, 0, 1.12, 0, 0.64, 1.12, 0.06);
+  part({ object: stand, geo: G.box, color: 0x23384A, x: 0, y: 0.03, z: 0, sx: 0.5, sy: 0.06, sz: 0.32 });
+  part({ object: stand, geo: G.cyl, color: 0x23384A, x: 0, y: 0.3, z: 0, sx: 0.04, sy: 0.55, sz: 0.04 });
+  part({ object: stand, geo: G.box, color: 0x1B2430, x: 0, y: 1.12, z: 0, sx: 0.64, sy: 1.12, sz: 0.06 });
   let likes = 128;
-  const { m: screen, t: post } = picture(0.56, 1.0, 128, () => {}, true);
+  const { m: screen, t: post } = picture({ width: 0.56, height: 1.0, px: 128, draw: () => {}, lit: true });
   const draw = () => {
     const { ctx: ctx2, canvas: { width: width2, height: height2 } } = post;
     ctx2.fillStyle = '#FFFFFF'; ctx2.fillRect(0, 0, width2, height2);
@@ -188,15 +196,15 @@ function socialPhone(): Ad {
     ctx2.fillStyle = '#23384A'; ctx2.font = `800 14px ${FONT}`; ctx2.textAlign = 'left'; ctx2.textBaseline = 'middle'; ctx2.fillText('floe.market', 34, 20);
     const sky = ctx2.createLinearGradient(0, 38, 0, 160); sky.addColorStop(0, '#9ED8F0'); sky.addColorStop(1, '#3A9BC8');
     ctx2.fillStyle = sky; ctx2.fillRect(0, 38, width2, 122);
-    adIcon(ctx2, '🐟', width2 / 2, 100, 66);
-    adIcon(ctx2, '💗', 18, 178, 18);
+    adIcon({ context: ctx2, icon: '🐟', x: width2 / 2, y: 100, size: 66 });
+    adIcon({ context: ctx2, icon: '💗', x: 18, y: 178, size: 18 });
     ctx2.fillStyle = '#23384A'; ctx2.font = `800 14px ${FONT}`; ctx2.textAlign = 'left'; ctx2.fillText(likes.toLocaleString('en-US') + ' likes', 32, 178);
     ctx2.fillStyle = '#C9D3DA'; ctx2.fillRect(10, 198, width2 - 30, 6); ctx2.fillRect(10, 211, width2 - 56, 6);
     post.tex.needsUpdate = true;
   };
   draw();
   screen.position.set(0, 1.12, 0.031); group.add(screen);
-  const hearts = new Floaters(group, 0.15, 1.6, 0.1, '💗', 0.5);
+  const hearts = new Floaters({ group, x: 0.15, y: 1.6, z: 0.1, icon: '💗', every: 0.5 });
   highIn(group, stand, () => snowy(twoMeshes(bigPhone()), phoneSnow()));
   let t0 = 0;
   return {
@@ -209,23 +217,23 @@ function socialPhone(): Ad {
 
 /** The billboard: the market's ad on a big board across the road. */
 function billboard(): Ad {
-  const group = spot(13.4, 0, 8.8);
-  const { m: art } = picture(2.7, 1.35, 512, (context, width2, height2) => {
+  const group = spot({ x: 13.4, y: 0, z: 8.8 });
+  const { m: art } = picture({ width: 2.7, height: 1.35, px: 512, draw: (context, width2, height2) => {
     const sky = context.createLinearGradient(0, 0, 0, height2); sky.addColorStop(0, '#8FD3F4'); sky.addColorStop(1, '#3A9BC8');
     context.fillStyle = sky; context.fillRect(0, 0, width2, height2);
     context.fillStyle = '#1E6F9F'; context.fillRect(0, height2 * 0.78, width2, height2 * 0.22);
     context.fillStyle = '#FFFFFF'; context.beginPath(); context.ellipse(width2 * 0.22, height2 * 0.8, width2 * 0.16, height2 * 0.06, 0, 0, 7); context.fill();
-    context.save(); context.translate(width2 * 0.22, height2 * 0.48); context.rotate(-0.35); adIcon(context, '🐟', 0, 0, 140); context.restore();
+    context.save(); context.translate(width2 * 0.22, height2 * 0.48); context.rotate(-0.35); adIcon({ context, icon: '🐟', x: 0, y: 0, size: 140 }); context.restore();
     context.lineJoin = 'round'; context.lineWidth = 10; context.strokeStyle = '#23384A'; context.font = `800 66px ${FONT}`; context.textAlign = 'center';
-    context.strokeText('Floe Market', width2 * 0.66, height2 * 0.36); write(context, 'Floe Market', width2 * 0.66, height2 * 0.36, 66, '#FFFFFF');
-    write(context, 'Fresh off the ice!', width2 * 0.66, height2 * 0.62, 34, '#FFD24A');
-  });
+    context.strokeText('Floe Market', width2 * 0.66, height2 * 0.36); write({ context, text: 'Floe Market', x: width2 * 0.66, y: height2 * 0.36, size: 66, color: '#FFFFFF' });
+    write({ context, text: 'Fresh off the ice!', x: width2 * 0.66, y: height2 * 0.62, size: 34, color: '#FFD24A' });
+  } });
   art.position.set(0, 2.05, 0.04); group.add(art);
   const board = lowIn(group);
-  part(board, G.box, 0xF4F1E8, 0, 2.05, 0, 2.85, 1.5, 0.06);
+  part({ object: board, geo: G.box, color: 0xF4F1E8, x: 0, y: 2.05, z: 0, sx: 2.85, sy: 1.5, sz: 0.06 });
   for (const scale2 of [-1, 1]) {
-    part(board, G.cyl, 0x6B4A35, scale2 * 1.15, 0.7, -0.08, 0.06, 1.4, 0.06);
-    const lamp = part(board, G.box, 0x23384A, scale2 * 0.7, 2.85, 0.22, 0.2, 0.06, 0.12); lamp.rotation.x = 0.5;
+    part({ object: board, geo: G.cyl, color: 0x6B4A35, x: scale2 * 1.15, y: 0.7, z: -0.08, sx: 0.06, sy: 1.4, sz: 0.06 });
+    const lamp = part({ object: board, geo: G.box, color: 0x23384A, x: scale2 * 0.7, y: 2.85, z: 0.22, sx: 0.2, sy: 0.06, sz: 0.12 }); lamp.rotation.x = 0.5;
   }
   highIn(group, board, () => snowy(twoMeshes(billboardFrame()), billboardSnow()));
   return { g: group };
@@ -233,12 +241,12 @@ function billboard(): Ad {
 
 /** A food blogger photographing the counter from out in the snow, flash and all. */
 function blogger(): Ad {
-  const group = spot(-0.9, 0, 11.2, Math.atan2(3.9, -3.25));
+  const group = spot({ x: -0.9, y: 0, z: 11.2, height: Math.atan2(3.9, -3.25) });
   const person = new Person(0x9B5DE5); group.add(person);
   person.arms.forEach(first => { first.rotation.x = -1.55; });
   const camera = lowIn(person);
-  part(camera, G.box, 0x1B2430, 0, 1.06, 0.36, 0.28, 0.18, 0.12);
-  part(camera, G.cyl, 0x2C3A47, 0.04, 1.05, 0.45, 0.06, 0.1, 0.06).rotation.x = Math.PI / 2;
+  part({ object: camera, geo: G.box, color: 0x1B2430, x: 0, y: 1.06, z: 0.36, sx: 0.28, sy: 0.18, sz: 0.12 });
+  part({ object: camera, geo: G.cyl, color: 0x2C3A47, x: 0.04, y: 1.05, z: 0.45, sx: 0.06, sy: 0.1, sz: 0.06 }).rotation.x = Math.PI / 2;
   const flash = new Sprite(new SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false }));
   flash.position.set(0.04, 1.08, 0.55); flash.scale.setScalar(0.9); flash.visible = false; group.add(flash);
   highIn(person, camera, () => twoMeshes(bloggerCamera()));
@@ -247,64 +255,64 @@ function blogger(): Ad {
 
 /** A newspaper box by the crossing to her house, with the market on the front page. */
 function newspaper(): Ad {
-  const group = spot(11.5, 0, 4.6);
+  const group = spot({ x: 11.5, y: 0, z: 4.6 });
   const box = lowIn(group);
-  for (const x of [-0.2, 0.2]) for (const z of [-0.15, 0.15]) part(box, G.box, 0x2C3A47, x, 0.08, z, 0.05, 0.16, 0.05);
-  part(box, G.box, 0x2F6FD0, 0, 0.58, 0, 0.56, 0.84, 0.46);
-  part(box, G.box, 0xF4F1E8, 0, 1.03, 0.02, 0.42, 0.06, 0.32);
-  const { m: page } = picture(0.42, 0.5, 128, (context, width2, height2) => {
+  for (const x of [-0.2, 0.2]) for (const z of [-0.15, 0.15]) part({ object: box, geo: G.box, color: 0x2C3A47, x, y: 0.08, z, sx: 0.05, sy: 0.16, sz: 0.05 });
+  part({ object: box, geo: G.box, color: 0x2F6FD0, x: 0, y: 0.58, z: 0, sx: 0.56, sy: 0.84, sz: 0.46 });
+  part({ object: box, geo: G.box, color: 0xF4F1E8, x: 0, y: 1.03, z: 0.02, sx: 0.42, sy: 0.06, sz: 0.32 });
+  const { m: page } = picture({ width: 0.42, height: 0.5, px: 128, draw: (context, width2, height2) => {
     context.fillStyle = '#F4F1E8'; context.fillRect(0, 0, width2, height2);
-    write(context, 'The Floe Times', width2 / 2, 14, 15, '#1B2430', 'Georgia,serif');
+    write({ context, text: 'The Floe Times', x: width2 / 2, y: 14, size: 15, color: '#1B2430', font: 'Georgia,serif' });
     context.fillStyle = '#1B2430'; context.fillRect(6, 26, width2 - 12, 2);
-    write(context, 'BEST FISH', width2 / 2, 44, 20, '#1B2430'); write(context, 'IN TOWN!', width2 / 2, 64, 20, '#1B2430');
-    context.fillStyle = '#7FB8D6'; context.fillRect(8, 78, width2 * 0.55, 56); adIcon(context, '🐟', 8 + width2 * 0.275, 106, 38);
+    write({ context, text: 'BEST FISH', x: width2 / 2, y: 44, size: 20, color: '#1B2430' }); write({ context, text: 'IN TOWN!', x: width2 / 2, y: 64, size: 20, color: '#1B2430' });
+    context.fillStyle = '#7FB8D6'; context.fillRect(8, 78, width2 * 0.55, 56); adIcon({ context, icon: '🐟', x: 8 + width2 * 0.275, y: 106, size: 38 });
     context.fillStyle = '#B8BEC4'; for (let i = 0; i < 6; i++) context.fillRect(width2 * 0.62, 80 + i * 9, width2 * 0.32, 4);
     for (let i = 0; i < 2; i++) context.fillRect(8, 140 + i * 8, width2 - 16, 4);
-  });
+  } });
   page.position.set(0, 0.66, 0.231); group.add(page);
-  part(box, G.box, 0x23384A, 0, 0.3, 0.232, 0.3, 0.05, 0.01);
+  part({ object: box, geo: G.box, color: 0x23384A, x: 0, y: 0.3, z: 0.232, sx: 0.3, sy: 0.05, sz: 0.01 });
   highIn(group, box, () => snowy(twoMeshes(newsBox()), newsSnow()));
   return { g: group };
 }
 
 /** A big TV out in the snow playing the market's commercial: a slideshow of fish, prices and happy customers. */
 function tvAd(): Ad {
-  const group = spot(-3.8, 0, 14.6);
+  const group = spot({ x: -3.8, y: 0, z: 14.6 });
   const set = lowIn(group);
   for (const scale2 of [-1, 1]) {
-    part(set, G.box, 0x2C3A47, scale2 * 0.7, 0.55, 0, 0.08, 1.1, 0.08);
-    part(set, G.box, 0x2C3A47, scale2 * 0.7, 0.03, 0, 0.12, 0.06, 0.5);
+    part({ object: set, geo: G.box, color: 0x2C3A47, x: scale2 * 0.7, y: 0.55, z: 0, sx: 0.08, sy: 1.1, sz: 0.08 });
+    part({ object: set, geo: G.box, color: 0x2C3A47, x: scale2 * 0.7, y: 0.03, z: 0, sx: 0.12, sy: 0.06, sz: 0.5 });
   }
-  part(set, G.box, 0x1B2430, 0, 1.6, 0, 2.0, 1.18, 0.1);
-  const { m: screen, t: tv } = picture(1.86, 1.04, 320, () => {}, true);
+  part({ object: set, geo: G.box, color: 0x1B2430, x: 0, y: 1.6, z: 0, sx: 2.0, sy: 1.18, sz: 0.1 });
+  const { m: screen, t: tv } = picture({ width: 1.86, height: 1.04, px: 320, draw: () => {}, lit: true });
   screen.position.set(0, 1.6, 0.051); group.add(screen);
   highIn(group, set, () => snowy(twoMeshes(bigTV()), tvSnow()));
   const SLIDE = 2.4;
-  const slides: ((context: CanvasRenderingContext2D, width2: number, height2: number, factor: number) => void)[] = [
-    (context, width2, height2, factor) => {
+  const slides: ((options: { context: CanvasRenderingContext2D; width: number; height: number; factor: number }) => void)[] = [
+    ({ context, width: width2, height: height2, factor }) => {
       const sky = context.createLinearGradient(0, 0, 0, height2); sky.addColorStop(0, '#8FD3F4'); sky.addColorStop(1, '#2E86C1');
       context.fillStyle = sky; context.fillRect(0, 0, width2, height2);
       context.fillStyle = '#1E6F9F'; context.fillRect(0, height2 * 0.72, width2, height2 * 0.28);
-      adIcon(context, '🐟', width2 * (0.15 + 0.7 * factor), height2 * 0.62 - Math.sin(factor * Math.PI) * height2 * 0.4, 64);
-      write(context, 'FRESH FISH!', width2 / 2, height2 * 0.86, 30, '#FFFFFF');
+      adIcon({ context, icon: '🐟', x: width2 * (0.15 + 0.7 * factor), y: height2 * 0.62 - Math.sin(factor * Math.PI) * height2 * 0.4, size: 64 });
+      write({ context, text: 'FRESH FISH!', x: width2 / 2, y: height2 * 0.86, size: 30, color: '#FFFFFF' });
     },
-    (context, width2, height2, factor) => {
+    ({ context, width: width2, height: height2, factor }) => {
       context.fillStyle = '#FFD24A'; context.fillRect(0, 0, width2, height2);
-      write(context, 'ONLY', width2 * 0.36, height2 * 0.3, 30, '#23384A');
-      write(context, '$' + C1.price, width2 * 0.36, height2 * 0.6, 70 + Math.sin(factor * 12) * 4, '#C0392B');
-      adIcon(context, '🐟', width2 * 0.74, height2 * 0.5, 80);
+      write({ context, text: 'ONLY', x: width2 * 0.36, y: height2 * 0.3, size: 30, color: '#23384A' });
+      write({ context, text: '$' + C1.price, x: width2 * 0.36, y: height2 * 0.6, size: 70 + Math.sin(factor * 12) * 4, color: '#C0392B' });
+      adIcon({ context, icon: '🐟', x: width2 * 0.74, y: height2 * 0.5, size: 80 });
     },
-    (context, width2, height2, factor) => {
+    ({ context, width: width2, height: height2, factor }) => {
       context.fillStyle = '#FFB3C1'; context.fillRect(0, 0, width2, height2);
-      adIcon(context, '😋', width2 * 0.3, height2 * 0.5, 80 + Math.sin(factor * 10) * 6);
-      write(context, 'So good!', width2 * 0.68, height2 * 0.38, 32, '#8E2B2B');
-      starRow(context, width2 * 0.68, height2 * 0.62, 24);
+      adIcon({ context, icon: '😋', x: width2 * 0.3, y: height2 * 0.5, size: 80 + Math.sin(factor * 10) * 6 });
+      write({ context, text: 'So good!', x: width2 * 0.68, y: height2 * 0.38, size: 32, color: '#8E2B2B' });
+      starRow({ context, x: width2 * 0.68, y: height2 * 0.62, size: 24 });
     },
-    (context, width2, height2) => {
+    ({ context, width: width2, height: height2 }) => {
       context.fillStyle = '#23384A'; context.fillRect(0, 0, width2, height2);
-      adIcon(context, '🐟', width2 / 2, height2 * 0.3, 44);
-      write(context, 'Floe Market', width2 / 2, height2 * 0.58, 40, '#FFFFFF');
-      write(context, 'On the dock, open now', width2 / 2, height2 * 0.8, 18, '#8FB3C9');
+      adIcon({ context, icon: '🐟', x: width2 / 2, y: height2 * 0.3, size: 44 });
+      write({ context, text: 'Floe Market', x: width2 / 2, y: height2 * 0.58, size: 40, color: '#FFFFFF' });
+      write({ context, text: 'On the dock, open now', x: width2 / 2, y: height2 * 0.8, size: 18, color: '#8FB3C9' });
     },
   ];
   let next = 0;
@@ -314,8 +322,8 @@ function tvAd(): Ad {
       next = time3 + 1 / 8;
       const { ctx: ctx2, canvas: { width: width2, height: height2 } } = tv;
       const count2 = Math.floor(time3 / SLIDE), factor = (time3 % SLIDE) / SLIDE;
-      slides[count2 % slides.length](ctx2, width2, height2, factor);
-      ctx2.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx2, 8, 8, 34, 20, 5); ctx2.fill(); write(ctx2, 'AD', 25, 19, 13, '#FFFFFF');
+      slides[count2 % slides.length]({ context: ctx2, width: width2, height: height2, factor });
+      ctx2.fillStyle = 'rgba(0,0,0,.45)'; rr({ context: ctx2, x: 8, y: 8, width: 34, height: 20, radius: 5 }); ctx2.fill(); write({ context: ctx2, text: 'AD', x: 25, y: 19, size: 13, color: '#FFFFFF' });
       ctx2.fillStyle = 'rgba(0,0,0,.35)'; ctx2.fillRect(0, height2 - 5, width2, 5);
       ctx2.fillStyle = '#FFD24A'; ctx2.fillRect(0, height2 - 5, width2 * factor, 5);
       tv.tex.needsUpdate = true;
@@ -334,20 +342,20 @@ const filming = (x: number, z: number) => Math.atan2(2.4 - x, 9.0 - z);
 
 /** A chalk A-frame menu board out in the front garden, by the path to the gate. */
 function menuBoard(): Ad {
-  const group = spot(-1.7, 0.02, 17.2);
+  const group = spot({ x: -1.7, y: 0.02, z: 17.2 });
   const boards = lowIn(group);
   for (const scale2 of [-1, 1]) {
-    const second = part(boards, G.box, 0x8A5A3B, 0, 0.52, scale2 * 0.14, 0.72, 1.04, 0.04); second.rotation.x = -scale2 * 0.2;
+    const second = part({ object: boards, geo: G.box, color: 0x8A5A3B, x: 0, y: 0.52, z: scale2 * 0.14, sx: 0.72, sy: 1.04, sz: 0.04 }); second.rotation.x = -scale2 * 0.2;
   }
-  const { m: chalk } = picture(0.6, 0.86, 128, (context, width2, height2) => {
+  const { m: chalk } = picture({ width: 0.6, height: 0.86, px: 128, draw: (context, width2, height2) => {
     context.fillStyle = '#2D3B36'; context.fillRect(0, 0, width2, height2);
-    write(context, 'MENU', width2 / 2, 20, 22, '#F4F1E8');
+    write({ context, text: 'MENU', x: width2 / 2, y: 20, size: 22, color: '#F4F1E8' });
     context.fillStyle = '#F4F1E8'; context.fillRect(width2 * 0.25, 34, width2 * 0.5, 2);
     [['🍣', 'Nigiri'], ['🍙', 'Onigiri'], ['🍤', 'Tempura'], ['🍵', 'Green tea']].forEach(([icon, name], i) => {
-      adIcon(context, icon, 20, 56 + i * 32, 22);
+      adIcon({ context, icon, x: 20, y: 56 + i * 32, size: 22 });
       context.fillStyle = '#F4F1E8'; context.font = `700 15px ${FONT}`; context.textAlign = 'left'; context.fillText(name, 36, 57 + i * 32);
     });
-  });
+  } });
   chalk.position.set(0, 0.54, 0.185); chalk.rotation.x = -0.2; group.add(chalk);
   highIn(group, boards, () => snowy(twoMeshes(aFrame()), aFrameSnow()));
   return { g: group };
@@ -355,11 +363,11 @@ function menuBoard(): Ad {
 
 /** Big red paper lanterns with the restaurant's name, hung from the front eaves either side of the gate; they glow at dusk. */
 function lanternSigns(): Ad {
-  const group = spot(0, 0, HALL_BOX.z1 + 1.0, 0);
+  const group = spot({ x: 0, y: 0, z: HALL_BOX.z1 + 1.0, height: 0 });
   const tex = canvasTex(256, 128, (context, width2, height2) => {
     context.fillStyle = '#D63A2A'; context.fillRect(0, 0, width2, height2);
     context.fillStyle = '#1B2430'; context.fillRect(0, 0, width2, 12); context.fillRect(0, height2 - 12, width2, 12);
-    for (const x of [width2 * 0.25, width2 * 0.75]) write(context, '鮨', x, height2 / 2 + 4, 70, '#1B2430', 'serif');
+    for (const x of [width2 * 0.25, width2 * 0.75]) write({ context, text: '鮨', x, y: height2 / 2 + 4, size: 70, color: '#1B2430', font: 'serif' });
   }).tex;
   const paper = new MeshLambertMaterial({ map: tex, emissive: 0xFFFFFF, emissiveMap: tex, emissiveIntensity: 0.12 });
   glowMats.push(paper);
@@ -368,10 +376,10 @@ function lanternSigns(): Ad {
   let trim: Mesh | null = null;
   for (const x of [-8.0, -5.4, 5.4, 8.0]) {
     const left = new Group(); left.position.set(x, 2.75, 0); left.rotation.y = CAM_YAW; group.add(left);
-    part(left, G.sphere, paper, 0, 0, 0, 0.3, 0.42, 0.3).castShadow = false;
+    part({ object: left, geo: G.sphere, color: paper, x: 0, y: 0, z: 0, sx: 0.3, sy: 0.42, sz: 0.3 }).castShadow = false;
     const plain = lowIn(left);
-    for (const scale2 of [-1, 1]) part(plain, G.cyl, 0x1B2430, 0, scale2 * 0.4, 0, 0.17, 0.06, 0.17);
-    part(plain, G.box, 0x1B2430, 0, 0.75, 0, 0.015, 0.7, 0.015);
+    for (const scale2 of [-1, 1]) part({ object: plain, geo: G.cyl, color: 0x1B2430, x: 0, y: scale2 * 0.4, z: 0, sx: 0.17, sy: 0.06, sz: 0.17 });
+    part({ object: plain, geo: G.box, color: 0x1B2430, x: 0, y: 0.75, z: 0, sx: 0.015, sy: 0.7, sz: 0.015 });
     highIn(left, plain, () => {
       if (!trim) return (trim = lanternTrim().mesh());
       const mesh2 = new Mesh(trim.geometry, trim.material); mesh2.castShadow = mesh2.receiveShadow = true;
@@ -384,35 +392,35 @@ function lanternSigns(): Ad {
 
 /** A phone on a ring light in the east aisle, filming the chefs for the restaurant's feed. */
 function ringLight(): Ad {
-  const group = spot(8.9, FY, 10.4, filming(8.9, 10.4));
+  const group = spot({ x: 8.9, y: FY, z: 10.4, height: filming(8.9, 10.4) });
   const stand = lowIn(group), legs: Mesh[] = [];
   for (let i = 0; i < 3; i++) {
     const angle = i * Math.PI * 2 / 3;
-    const leg = part(stand, G.cyl, 0x2C3A47, Math.sin(angle) * 0.18, 0.3, Math.cos(angle) * 0.18, 0.015, 0.64, 0.015);
+    const leg = part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: Math.sin(angle) * 0.18, y: 0.3, z: Math.cos(angle) * 0.18, sx: 0.015, sy: 0.64, sz: 0.015 });
     leg.rotation.set(-Math.cos(angle) * 0.5, 0, Math.sin(angle) * 0.5);
     legs.push(leg);
   }
-  part(stand, G.cyl, 0x2C3A47, 0, 0.95, 0, 0.02, 1.0, 0.02);
+  part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: 0, y: 0.95, z: 0, sx: 0.02, sy: 1.0, sz: 0.02 });
   const ring = new Mesh(new TorusGeometry(0.26, 0.035, 8, 28), new MeshBasicMaterial({ color: 0xFFF8EC }));
   ring.position.y = 1.5; group.add(ring);
-  part(stand, G.box, 0x1B2430, 0, 1.5, 0, 0.13, 0.24, 0.015);
-  const hearts = new Floaters(group, 0, 1.85, 0, '💗', 0.45);
+  part({ object: stand, geo: G.box, color: 0x1B2430, x: 0, y: 1.5, z: 0, sx: 0.13, sy: 0.24, sz: 0.015 });
+  const hearts = new Floaters({ group, x: 0, y: 1.85, z: 0, icon: '💗', every: 0.45 });
   highIn(group, stand, () => twoMeshes(ringStand(legs.map(left => ({ at: left.position.toArray(), rot: [left.rotation.x, left.rotation.y, left.rotation.z] })))));
   return { g: group, upd: dt => hearts.update(dt) };
 }
 
 /** A food critic at a table of their own in the west aisle: scribbling notes, and now and then holding up five stars. */
 function critic(): Ad {
-  const group = spot(WEST, FY, 11.2, 0);
+  const group = spot({ x: WEST, y: FY, z: 11.2, height: 0 });
   const table = lowIn(group);
-  part(table, G.cyl, 0x5B3424, 0.15, 0.36, 0, 0.05, 0.72, 0.05);
-  part(table, G.cyl, 0x7A4A30, 0.15, 0.74, 0, 0.38, 0.05, 0.38);
-  part(table, G.cyl, 0xFFFFFF, 0.25, 0.78, 0.12, 0.13, 0.02, 0.13);
-  part(table, G.box, 0xFF8A5C, 0.22, 0.81, 0.12, 0.08, 0.03, 0.05);
-  part(table, G.box, 0xD8394B, 0.3, 0.81, 0.13, 0.08, 0.03, 0.05);
-  part(table, G.box, 0xF4F1E8, 0.12, 0.78, -0.16, 0.16, 0.02, 0.22);
-  part(table, G.box, 0x5B3424, -0.5, 0.25, 0, 0.36, 0.5, 0.36);
-  part(table, G.box, 0x5B3424, -0.7, 0.75, 0, 0.06, 0.6, 0.36);
+  part({ object: table, geo: G.cyl, color: 0x5B3424, x: 0.15, y: 0.36, z: 0, sx: 0.05, sy: 0.72, sz: 0.05 });
+  part({ object: table, geo: G.cyl, color: 0x7A4A30, x: 0.15, y: 0.74, z: 0, sx: 0.38, sy: 0.05, sz: 0.38 });
+  part({ object: table, geo: G.cyl, color: 0xFFFFFF, x: 0.25, y: 0.78, z: 0.12, sx: 0.13, sy: 0.02, sz: 0.13 });
+  part({ object: table, geo: G.box, color: 0xFF8A5C, x: 0.22, y: 0.81, z: 0.12, sx: 0.08, sy: 0.03, sz: 0.05 });
+  part({ object: table, geo: G.box, color: 0xD8394B, x: 0.3, y: 0.81, z: 0.13, sx: 0.08, sy: 0.03, sz: 0.05 });
+  part({ object: table, geo: G.box, color: 0xF4F1E8, x: 0.12, y: 0.78, z: -0.16, sx: 0.16, sy: 0.02, sz: 0.22 });
+  part({ object: table, geo: G.box, color: 0x5B3424, x: -0.5, y: 0.25, z: 0, sx: 0.36, sy: 0.5, sz: 0.36 });
+  part({ object: table, geo: G.box, color: 0x5B3424, x: -0.7, y: 0.75, z: 0, sx: 0.06, sy: 0.6, sz: 0.36 });
   const person = new Person(SUITS[1], 'fancy');
   person.position.set(-0.52, 0.25, 0); person.rotation.y = Math.PI / 2; group.add(person);
   person.legs.forEach(left => { left.rotation.x = -1.45; });
@@ -420,7 +428,7 @@ function critic(): Ad {
   monocle.position.set(0.07, 1.06, 0.255); person.body.add(monocle);
   // the score card, held up over their head
   const card = new Sprite(new SpriteMaterial({ map: canvasTex(96, 54, (context, width2, height2) => {
-    context.fillStyle = '#FFFFFF'; rr(context, 2, 2, width2 - 4, height2 - 4, 8); context.fill(); starRow(context, width2 / 2, height2 / 2 + 1, 16);
+    context.fillStyle = '#FFFFFF'; rr({ context, x: 2, y: 2, width: width2 - 4, height: height2 - 4, radius: 8 }); context.fill(); starRow({ context, x: width2 / 2, y: height2 / 2 + 1, size: 16 });
   }).tex }));
   card.scale.set(0.4, 0.22, 1); card.position.set(-0.32, 1.42, 0.12); card.visible = false; person.add(card);
   // High: a round table on a pedestal with a plate of nigiri, chopsticks, the notebook and a pen, and a proper chair
@@ -441,22 +449,22 @@ function critic(): Ad {
 
 /** A magazine rack by the entrance, with the restaurant on the covers. */
 function magazines(): Ad {
-  const group = spot(-4.9, FY, 14.9);
+  const group = spot({ x: -4.9, y: FY, z: 14.9 });
   const shelves = lowIn(group);
-  for (const scale2 of [-1, 1]) part(shelves, G.box, 0x7A4A30, scale2 * 0.46, 0.62, 0, 0.04, 1.24, 0.34);
-  for (const y of [0.32, 0.8]) { const second = part(shelves, G.box, 0x7A4A30, 0, y, 0.02, 0.9, 0.03, 0.3); second.rotation.x = 0.25; }
+  for (const scale2 of [-1, 1]) part({ object: shelves, geo: G.box, color: 0x7A4A30, x: scale2 * 0.46, y: 0.62, z: 0, sx: 0.04, sy: 1.24, sz: 0.34 });
+  for (const y of [0.32, 0.8]) { const second = part({ object: shelves, geo: G.box, color: 0x7A4A30, x: 0, y, z: 0.02, sx: 0.9, sy: 0.03, sz: 0.3 }); second.rotation.x = 0.25; }
   const covers: [string, string, string, string][] = [
     ['SUSHI', '#FFFFFF', '#C0392B', '🍣'], ['GOURMET', '#F2C14E', '#23384A', '🍱'],
     ['TRAVEL', '#2EC4B6', '#FFFFFF', '🏯'], ['CHEFS', '#1B2430', '#F2C14E', '🔪'],
   ];
   const where = covers.map((_, i): [number, number, number] => [(i % 2 ? 1 : -1) * 0.21, i < 2 ? 1.08 : 0.6, 0.06]);
   covers.forEach(([title, bg, ink, icon], i) => {
-    const { m } = picture(0.36, 0.46, 96, (context, width2, height2) => {
+    const { m } = picture({ width: 0.36, height: 0.46, px: 96, draw: (context, width2, height2) => {
       context.fillStyle = bg; context.fillRect(0, 0, width2, height2);
-      write(context, title, width2 / 2, 16, 18, ink);
-      adIcon(context, icon, width2 / 2, height2 * 0.56, 52);
+      write({ context, text: title, x: width2 / 2, y: 16, size: 18, color: ink });
+      adIcon({ context, icon, x: width2 / 2, y: height2 * 0.56, size: 52 });
       context.fillStyle = ink; context.fillRect(10, height2 - 16, width2 - 20, 4);
-    });
+    } });
     m.position.set(...where[i]); m.rotation.x = -0.25;
     group.add(m);
   });
@@ -466,28 +474,28 @@ function magazines(): Ad {
 
 /** A TV camera on a tripod by the kitchen line, filming the chefs for a cooking show, with a studio light and an ON AIR sign. */
 function cookingShow(): Ad {
-  const group = spot(6.7, FY, 4.3, filming(6.7, 4.3));
+  const group = spot({ x: 6.7, y: FY, z: 4.3, height: filming(6.7, 4.3) });
   const stand = lowIn(group), legs: Mesh[] = [];
   for (let i = 0; i < 3; i++) {
     const angle = i * Math.PI * 2 / 3;
-    const leg = part(stand, G.cyl, 0x2C3A47, Math.sin(angle) * 0.22, 0.55, Math.cos(angle) * 0.22, 0.02, 1.15, 0.02);
+    const leg = part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: Math.sin(angle) * 0.22, y: 0.55, z: Math.cos(angle) * 0.22, sx: 0.02, sy: 1.15, sz: 0.02 });
     leg.rotation.set(-Math.cos(angle) * 0.38, 0, Math.sin(angle) * 0.38);
     legs.push(leg);
   }
   const head = new Group(); head.position.y = 1.2; group.add(head);
   const body = lowIn(head);
-  part(body, G.box, 0x3C4C58, 0, 0.12, 0, 0.3, 0.3, 0.55);
-  part(body, G.cyl, 0x1B2430, 0, 0.12, 0.36, 0.11, 0.2, 0.11).rotation.x = Math.PI / 2;
-  part(body, G.box, 0x1B2430, -0.2, 0.22, -0.1, 0.1, 0.14, 0.18);
+  part({ object: body, geo: G.box, color: 0x3C4C58, x: 0, y: 0.12, z: 0, sx: 0.3, sy: 0.3, sz: 0.55 });
+  part({ object: body, geo: G.cyl, color: 0x1B2430, x: 0, y: 0.12, z: 0.36, sx: 0.11, sy: 0.2, sz: 0.11 }).rotation.x = Math.PI / 2;
+  part({ object: body, geo: G.box, color: 0x1B2430, x: -0.2, y: 0.22, z: -0.1, sx: 0.1, sy: 0.14, sz: 0.18 });
   const on = new MeshBasicMaterial({ color: 0xFF3B30 }), off = new MeshBasicMaterial({ color: 0x5A1A16 });
-  const tally = part(head, G.sphere, on, 0.1, 0.3, 0.2, 0.035, 0.035, 0.035);
-  part(stand, G.cyl, 0x2C3A47, -0.75, 0.8, -0.5, 0.02, 1.6, 0.02);
-  part(group, G.box, 0xFFF8EC, -0.75, 1.65, -0.42, 0.5, 0.42, 0.06).material = new MeshBasicMaterial({ color: 0xFFF8EC });
-  const { m: sign, t: signTex } = picture(0.5, 0.18, 128, () => {}, true);
+  const tally = part({ object: head, geo: G.sphere, color: on, x: 0.1, y: 0.3, z: 0.2, sx: 0.035, sy: 0.035, sz: 0.035 });
+  part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: -0.75, y: 0.8, z: -0.5, sx: 0.02, sy: 1.6, sz: 0.02 });
+  part({ object: group, geo: G.box, color: 0xFFF8EC, x: -0.75, y: 1.65, z: -0.42, sx: 0.5, sy: 0.42, sz: 0.06 }).material = new MeshBasicMaterial({ color: 0xFFF8EC });
+  const { m: sign, t: signTex } = picture({ width: 0.5, height: 0.18, px: 128, draw: () => {}, lit: true });
   const drawSign = (lit: boolean) => {
     const { ctx: ctx2, canvas: { width: width2, height: height2 } } = signTex;
     ctx2.fillStyle = lit ? '#E0392B' : '#4A1A16'; ctx2.fillRect(0, 0, width2, height2);
-    write(ctx2, 'ON AIR', width2 / 2, height2 / 2 + 2, 30, lit ? '#FFFFFF' : '#8A5A50');
+    write({ context: ctx2, text: 'ON AIR', x: width2 / 2, y: height2 / 2 + 2, size: 30, color: lit ? '#FFFFFF' : '#8A5A50' });
     signTex.tex.needsUpdate = true;
   };
   drawSign(true);
@@ -496,7 +504,7 @@ function cookingShow(): Ad {
   // barn doors and stand, and a box behind the sign
   highIn(group, stand, () => {
     const mesh2 = twoMeshes(tripod(legs.map(left => ({ at: left.position.toArray(), rot: [left.rotation.x, left.rotation.y, left.rotation.z] })), 1.15, 1.17));
-    mesh2.add(twoMeshes(studioLight(-0.75, -0.42, sign.position.toArray(), sign.rotation.y)));
+    mesh2.add(twoMeshes(studioLight({ x: -0.75, z: -0.42, signAt: sign.position.toArray(), signY: sign.rotation.y })));
     return mesh2;
   });
   highIn(head, body, () => twoMeshes(tvCamera()));
@@ -512,11 +520,11 @@ function cookingShow(): Ad {
 
 /** The gourmet guide: its red book on a pedestal by the register, and its gold stars turning above. */
 function gourmetGuide(): Ad {
-  const group = spot(9.2, FY, 14.6);
+  const group = spot({ x: 9.2, y: FY, z: 14.6 });
   const plain = lowIn(group);
-  part(plain, G.box, 0xF4F1E8, 0, 0.47, 0, 0.46, 0.94, 0.46);
-  part(plain, G.box, 0xF2C14E, 0, 0.96, 0, 0.5, 0.04, 0.5);
-  const book = part(plain, G.box, 0xC0392B, 0, 1.03, 0, 0.32, 0.07, 0.42); book.rotation.x = -0.2;
+  part({ object: plain, geo: G.box, color: 0xF4F1E8, x: 0, y: 0.47, z: 0, sx: 0.46, sy: 0.94, sz: 0.46 });
+  part({ object: plain, geo: G.box, color: 0xF2C14E, x: 0, y: 0.96, z: 0, sx: 0.5, sy: 0.04, sz: 0.5 });
+  const book = part({ object: plain, geo: G.box, color: 0xC0392B, x: 0, y: 1.03, z: 0, sx: 0.32, sy: 0.07, sz: 0.42 }); book.rotation.x = -0.2;
   const gold = new MeshLambertMaterial({ color: 0xF2C14E, emissive: 0x6A4A00, emissiveIntensity: 0.6 });
   const shape = new Shape();
   for (let i = 0; i < 10; i++) {
@@ -524,7 +532,7 @@ function gourmetGuide(): Ad {
     if (i) shape.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius); else shape.moveTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
   }
   const geo = new ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: false }); geo.center();
-  const stars = [-0.3, 0, 0.3].map(x => part(plain, geo, gold, x, 1.5, 0));
+  const stars = [-0.3, 0, 0.3].map(x => part({ object: plain, geo, color: gold, x, y: 1.5, z: 0 }));
   // High: a fluted pedestal with a moulding and the book with its pages and emblem; the stars bevelled, turning the same
   const round: Mesh[] = [];
   highIn(group, plain, () => {
@@ -547,7 +555,7 @@ function gourmetGuide(): Ad {
 
 /** Flags from all over the world, strung across the dining room, eight round and round, and Israel's in the middle. */
 function worldFlags(): Ad {
-  const group = spot(0, FY, 13.0, 0);
+  const group = spot({ x: 0, y: FY, z: 13.0, height: 0 });
   const winner = 64, height2 = 42;
   const flags: Draw[] = [
     context => { context.fillStyle = '#FFFFFF'; context.fillRect(0, 0, winner, height2); context.fillStyle = '#C0392B'; context.beginPath(); context.arc(winner / 2, height2 / 2, 11, 0, 7); context.fill(); },
@@ -602,12 +610,12 @@ function worldFlags(): Ad {
   const strung = new Mesh(bake(parts), new MeshLambertMaterial({ map: atlas, side: DoubleSide }));
   group.add(strung);
   const string = new CatmullRomCurve3([-offsetX, -offsetX / 2, 0, offsetX / 2, offsetX].map(x => V(x, y(x), 0)));
-  group.add(mesh(new TubeGeometry(string, 40, 0.012, 4), 0xF4F1E8));
+  group.add(mesh({ geo: new TubeGeometry(string, 40, 0.012, 4), material: 0xF4F1E8 }));
   // High: the same flags rippling, pegged to the string, which is tied off on a bracket at each wall
   highIn(group, strung, () => {
     const waving = flags.map((_, index) => rippled(cell(new PlaneGeometry(0.32, 0.21, 8, 2), index), 0.32));
     const mesh2 = new Mesh(bake(parts.map((point, index) => ({ ...point, geo: waving[order[index]] }))), strung.material);
-    mesh2.add(flagPegs(parts.map(point => [point.at[0], point.at[1] + 0.105]), offsetX, y(offsetX), HALL_BOX.x1).mesh(false));
+    mesh2.add(flagPegs({ at: parts.map(point => [point.at[0], point.at[1] + 0.105]), offsetX, y: y(offsetX), wall: HALL_BOX.x1 }).mesh({ cast: false }));
     return mesh2;
   });
   return { g: group };

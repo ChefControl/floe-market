@@ -187,7 +187,7 @@ describe('the tutorial', () => {
     expect(elementById('banner').classList.contains('on')).toBe(false);
 
     // the rating's tip, later, doesn't bring it back
-    g.unlocks.applyUnlock('turret', true); g.unlocks.applyUnlock('roulette', true);
+    g.unlocks.applyUnlock({ id: 'turret', silent: true }); g.unlocks.applyUnlock({ id: 'roulette', silent: true });
     g.placePlayer(0, 0);
     g.run(0.1);
     expect(now()).toBe('stars');

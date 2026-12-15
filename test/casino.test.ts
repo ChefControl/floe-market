@@ -6,6 +6,8 @@ import { rankName, Shoe, type Card, type Suit } from '../src/blackjack';
 import { GRACE } from '../src/casinoKit';
 import { WHEEL } from '../src/roulette';
 import { bought, loadGame, resizeTo } from './helpers';
+const UPDATE_ALL = true;
+
 
 const elementById = (id: string) => document.getElementById(id)!;
 const click = (sel: string) => document.querySelector<HTMLButtonElement>(sel)!.click();
@@ -36,7 +38,7 @@ describe('the casino boat', () => {
     game2.run(0.05);
     expect(point.x).toBeCloseTo(-7.4); // the fence
     expect(game2.world.quayLogs.every(object => object.visible)).toBe(true);
-    game2.unlocks.applyUnlock('roulette');
+    game2.unlocks.applyUnlock({ id: 'roulette' });
     expect(game2.world.quayLogs.some(object => object.visible)).toBe(false);
     game2.run(13); // (sailing in)
     const stairs = DECKS.stairs, mid = SHIP.x + (stairs.x0 + stairs.x1) / 2;
@@ -69,14 +71,14 @@ describe('the casino boat', () => {
     const game2 = await loadGame({ tiles: bought('pack', 'turret') });
     const extras = () => game2.unlocks.visibleTiles().map(tile2 => tile2.id).filter(id => id === 'slots' || id === 'blackjack');
     expect(extras()).toEqual([]);
-    game2.unlocks.applyUnlock('roulette');
+    game2.unlocks.applyUnlock({ id: 'roulette' });
     expect(extras()).toEqual([]); // not while it's sailing in: their tiles are on its deck
     game2.run(13);
     expect(extras()).toEqual(['slots', 'blackjack']);
     const tile = game2.unlocks.tiles.find(tile2 => tile2.id === 'blackjack')!;
     expect([tile.x, tile.z]).toEqual([game2.layout.GAMES.blackjack.x, game2.layout.GAMES.blackjack.z]);
-    game2.unlocks.applyUnlock('blackjack');
-    game2.unlocks.applyUnlock('slots');
+    game2.unlocks.applyUnlock({ id: 'blackjack' });
+    game2.unlocks.applyUnlock({ id: 'slots' });
     expect(extras()).toEqual([]);
   });
 
@@ -98,7 +100,7 @@ describe('the casino boat', () => {
     expect(tile.x).toBeLessThan(-6);
     const { view } = game2.stage, { SHIP, casinoBoat, onHarbor } = game2.layout, focus = view.focus.clone();
     game2.placePlayer(tile.x, tile.z);
-    game2.unlocks.applyUnlock('roulette');
+    game2.unlocks.applyUnlock({ id: 'roulette' });
     const [quay, gangway, boat] = game2.casino.casinoPieces();
     // the quay's there at once, the ship out at sea to the north-west, and no way aboard yet
     expect(quay.visible && boat.visible).toBe(true);
@@ -131,7 +133,7 @@ describe('the casino boat', () => {
   it('hands the camera back when the player walks, and sails in all the same', async () => {
     const game2 = await loadGame({ tiles: bought('pack', 'turret') });
     const { view } = game2.stage, { SHIP, casinoBoat } = game2.layout;
-    game2.unlocks.applyUnlock('roulette');
+    game2.unlocks.applyUnlock({ id: 'roulette' });
     game2.run(2);
     expect(view.k).toBe(1);
     game2.press('d'); game2.run(1); game2.press('d', 'keyup');
@@ -144,7 +146,7 @@ describe('the casino boat', () => {
 
   it('is moored when a game saved mid-arrival is loaded, and through the stage-up', async () => {
     const game2 = await loadGame({ tiles: bought('pack', 'turret') });
-    game2.unlocks.applyUnlock('roulette');
+    game2.unlocks.applyUnlock({ id: 'roulette' });
     game2.run(3);
     game2.saveMod.save();
     const back = await loadGame(localStorage.getItem('floe-market-v1')!);
@@ -155,9 +157,9 @@ describe('the casino boat', () => {
     expect(back.stage.view.k).toBe(0); // no show
     // bought just before the stage-up: the stage-up's show finds it moored
     const up = await loadGame({ tiles: bought('pack', 'turret', 'runner', 'boots', 'sled', 'runner2', 'net') });
-    up.unlocks.applyUnlock('roulette');
+    up.unlocks.applyUnlock({ id: 'roulette' });
     up.run(2);
-    up.unlocks.applyUnlock('sushi');
+    up.unlocks.applyUnlock({ id: 'sushi' });
     up.run(0.1);
     expect(up.layout.casinoBoat.docked).toBe(true);
     expect(up.casino.casinoPieces()[2].position.x).toBe(up.layout.SHIP.x);
@@ -166,7 +168,7 @@ describe('the casino boat', () => {
   it('comes in at once for players who prefer less motion', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const game2 = await loadGame();
-    game2.unlocks.applyUnlock('roulette');
+    game2.unlocks.applyUnlock({ id: 'roulette' });
     expect(game2.casino.casinoPieces().every(object => object.visible)).toBe(true);
     expect(game2.stage.view.k).toBe(0);
   });
@@ -207,7 +209,7 @@ describe('the casino boat', () => {
     expect(salon.salonView().roof).toBe(1);
     // and everything stays up for the stage-up's show
     game2.placePlayer(game2.layout.GAMES.roulette.x, game2.layout.GAMES.roulette.z); game2.run(0.05);
-    salon.updSalon(1, game2.player.g.position, true);
+    salon.updSalon(1, game2.player.g.position, UPDATE_ALL);
     expect(salon.salonView().roof).toBe(1);
   });
 
@@ -659,7 +661,7 @@ describe('the roulette table', () => {
     click('#roulette [data-stake="0"]'); click('#roulette [data-stake="3"]'); click('#roulette [data-stake="3"]');
     expect(elementById('spin').textContent).toBe('Spin · $1,005 on Red');
     walkAway(game2);
-    game2.unlocks.applyUnlock('sushi', true);
+    game2.unlocks.applyUnlock({ id: 'sushi', silent: true });
     game2.placePlayer(game2.layout.GAMES.roulette.x, game2.layout.GAMES.roulette.z); game2.run(0.05); game2.play();
     expect([...document.querySelectorAll('#roulette [data-stake]')].map(element => element.textContent)).toEqual(['$50', '$250', '$1k', '$5k', 'All in', 'Undo']);
     expect(elementById('spin').textContent).toBe('Spin · $10,050 on Red');
@@ -702,7 +704,7 @@ describe('the roulette table', () => {
 
 describe('the blackjack table', () => {
   /** At the table with the next cards stacked: the player's two, then the dealer's two, then any to draw. */
-  async function table(money: number, player: Card[], dealer: Card[], ...rest: Card[]) {
+  async function table({ money, player, dealer, rest = [] }: { money: number; player: Card[]; dealer: Card[]; rest?: Card[] }) {
     const game2 = await at('blackjack', money, 'blackjack');
     const { stackShoe } = await import('../src/blackjackTable');
     stackShoe([player[0], dealer[0], player[1], dealer[1], ...rest]);
@@ -766,7 +768,7 @@ describe('the blackjack table', () => {
   });
 
   it('deals a card at a time out of the shoe, turning each over, the dealer\'s second face down', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(7, '♥')], [makeColor(9), makeColor(8)]);
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(7, '♥')], dealer: [makeColor(9), makeColor(8)] });
     expect(elementById('blackjack').hidden).toBe(false);
     expect(elementById('bjMsg').textContent).toBe('Put a stake down and deal');
     expect(elementById('deal').textContent).toBe('Deal · $25');
@@ -792,7 +794,7 @@ describe('the blackjack table', () => {
   });
 
   it('pays a win when the player stands on the better hand, turning the hidden card over slowly', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(9)], [makeColor(10), makeColor(7)]);
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(9)], dealer: [makeColor(10), makeColor(7)] });
     click('#deal');
     dealt(game2);
     click('#stand');
@@ -811,7 +813,7 @@ describe('the blackjack table', () => {
   });
 
   it('the dealer draws straight off the shoe, burning nothing, and can bust', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(8)], [makeColor(10), makeColor(6)], makeColor(9));
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(8)], dealer: [makeColor(10), makeColor(6)], rest: [makeColor(9)] });
     click('#deal');
     dealt(game2);
     click('#stand');
@@ -829,7 +831,7 @@ describe('the blackjack table', () => {
   });
 
   it('sweeps the last hand into the tray at the next deal', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(9)], [makeColor(10), makeColor(7)], makeColor(5), makeColor(6), makeColor(5), makeColor(6));
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(9)], dealer: [makeColor(10), makeColor(7)], rest: [makeColor(5), makeColor(6), makeColor(5), makeColor(6)] });
     click('#deal');
     dealt(game2);
     click('#stand');
@@ -966,7 +968,7 @@ describe('the blackjack table', () => {
     expect(elementById('deal').hidden).toBe(false);
   });
   it('doubles on 10 or 11 with the card face down, turned over once the dealer is done', async () => {
-    const game2 = await table(100, [makeColor(5), makeColor(6)], [makeColor(10), makeColor(6)], makeColor(10), makeColor(2));
+    const game2 = await table({ money: 100, player: [makeColor(5), makeColor(6)], dealer: [makeColor(10), makeColor(6)], rest: [makeColor(10), makeColor(2)] });
     click('#deal');
     dealt(game2);
     click('#double');
@@ -985,7 +987,7 @@ describe('the blackjack table', () => {
     expect(game2.wallet.money).toBe(150);
   });
   it('hits, stands by itself on 21, and shows soft totals', async () => {
-    const game2 = await table(100, [makeColor(1), makeColor(6)], [makeColor(10), makeColor(8)], makeColor(4));
+    const game2 = await table({ money: 100, player: [makeColor(1), makeColor(6)], dealer: [makeColor(10), makeColor(8)], rest: [makeColor(4)] });
     click('#deal');
     dealt(game2);
     expect(elementById('bjMsg').textContent).toBe('You have soft 17. Hit or stand?');
@@ -996,7 +998,7 @@ describe('the blackjack table', () => {
     expect(elementById('bjMsg').textContent).toBe('21 beats 18: you win $50!');
   });
   it('holds the hand for a player who walks away mid-hand, then stands and settles if they stay away', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(9)], [makeColor(10), makeColor(7)]);
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(9)], dealer: [makeColor(10), makeColor(7)] });
     click('#deal');
     game2.run(0.5);
     walkAway(game2);
@@ -1011,7 +1013,7 @@ describe('the blackjack table', () => {
   });
 
   it('lets a player who stepped off by mistake come back and play on', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(6)], [makeColor(10), makeColor(7)], makeColor(4));
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(6)], dealer: [makeColor(10), makeColor(7)], rest: [makeColor(4)] });
     click('#deal');
     dealt(game2);
     const pad = game2.layout.GAMES.blackjack;
@@ -1030,7 +1032,7 @@ describe('the blackjack table', () => {
   });
 
   it('saves what standing would win, mid-hand', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(9)], [makeColor(10), makeColor(7)]);
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(9)], dealer: [makeColor(10), makeColor(7)] });
     click('#deal');
     game2.saveMod.save();
     expect(saved()).toBe(125);
@@ -1041,7 +1043,7 @@ describe('the blackjack table', () => {
   });
 
   it('splits a pair into two hands, played in turn, with doubling after the split', async () => {
-    const game2 = await table(100, [makeColor(8), makeColor(8, '♥')], [makeColor(10), makeColor(7)], makeColor(3), makeColor(10), makeColor(10));
+    const game2 = await table({ money: 100, player: [makeColor(8), makeColor(8, '♥')], dealer: [makeColor(10), makeColor(7)], rest: [makeColor(3), makeColor(10), makeColor(10)] });
     click('#deal');
     dealt(game2);
     expect(button('#split').hidden).toBe(false);
@@ -1070,7 +1072,7 @@ describe('the blackjack table', () => {
     expect(game2.wallet.money).toBe(175);
   });
   it("won't double or split what the player can't cover", async () => {
-    const game2 = await table(40, [makeColor(8), makeColor(8)], [makeColor(10), makeColor(7)]);
+    const game2 = await table({ money: 40, player: [makeColor(8), makeColor(8)], dealer: [makeColor(10), makeColor(7)] });
     click('#deal');
     dealt(game2);
     expect(button('#split').hidden).toBe(true);
@@ -1080,7 +1082,7 @@ describe('the blackjack table', () => {
   });
 
   it('offers insurance on an ace, which pays 2 to 1 when the dealer has blackjack', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(9)], [makeColor(1), makeColor(13)]);
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(9)], dealer: [makeColor(1), makeColor(13)] });
     click('#deal');
     dealt(game2);
     expect(elementById('bjMsg').textContent).toBe('Dealer shows an ace. Insurance for $12?');
@@ -1096,7 +1098,7 @@ describe('the blackjack table', () => {
     expect(game2.wallet.money).toBe(99);
   });
   it('offers even money on a blackjack against an ace', async () => {
-    const game2 = await table(100, [makeColor(1), makeColor(13)], [makeColor(1), makeColor(9)]);
+    const game2 = await table({ money: 100, player: [makeColor(1), makeColor(13)], dealer: [makeColor(1), makeColor(9)] });
     click('#deal');
     dealt(game2);
     expect(elementById('bjMsg').textContent).toBe('Blackjack! Take even money?');
@@ -1109,7 +1111,7 @@ describe('the blackjack table', () => {
     expect(game2.wallet.money).toBe(125);
   });
   it('walking off at the insurance offer turns it down and stands', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(9)], [makeColor(1), makeColor(7)]);
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(9)], dealer: [makeColor(1), makeColor(7)] });
     click('#deal');
     dealt(game2);
     walkAway(game2);
@@ -1118,7 +1120,7 @@ describe('the blackjack table', () => {
   });
 
   it('the dealer greets the player once a visit, and calls a bust', async () => {
-    const game2 = await table(100, [makeColor(10), makeColor(6)], [makeColor(10), makeColor(5)], makeColor(13));
+    const game2 = await table({ money: 100, player: [makeColor(10), makeColor(6)], dealer: [makeColor(10), makeColor(5)], rest: [makeColor(13)] });
     expect(await says()).toBe('Good luck!');
     game2.run(3);
     expect(await says()).toBe('');

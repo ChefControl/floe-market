@@ -46,18 +46,18 @@ export const face = (who: number) => (who ? Math.PI / 2 : -Math.PI / 2);
 /** The yaw that faces from `a` towards `b`. */
 export const yawTo = (first: { x: number; z: number }, second: { x: number; z: number }) => Math.atan2(second.x - first.x, second.z - first.z);
 /** A wrestler at `x`, facing the other man, standing as `p`. */
-export const at = (who: number, x: number, pose: Pose = STAND, partial: Partial<At> = {}): At => ({ x, z: 0, yaw: face(who), p: pose, air: 0, ...partial });
+export const at = ({ who, x, pose = STAND, partial = {} }: { who: number; x: number; pose?: Pose; partial?: Partial<At> }): At => ({ x, z: 0, yaw: face(who), p: pose, air: 0, ...partial });
 /** A flight under gravity from `p0` that comes down on `p1` after `T` seconds: where it is `tau` seconds in. */
-export function fly(p0: V3, p1: V3, time: number, tau: number, group = gravity): V3 {
+export function fly({ p0, p1, time, tau, group = gravity }: { p0: V3; p1: V3; time: number; tau: number; group?: number }): V3 {
   const factor = tau / time;
   return [lerp(p0[0], p1[0], factor), lerp(p0[1], p1[1], factor) + 0.5 * group * tau * (time - tau), lerp(p0[2], p1[2], factor)];
 }
 /** The same flight's velocity at `tau` (for following through, or a bounce). */
-export function flyV(p0: V3, p1: V3, time: number, tau: number, group = gravity): V3 {
+export function flyV({ p0, p1, time, tau, group = gravity }: { p0: V3; p1: V3; time: number; tau: number; group?: number }): V3 {
   return [(p1[0] - p0[0]) / time, (p1[1] - p0[1]) / time + 0.5 * group * (time - 2 * tau), (p1[2] - p0[2]) / time];
 }
 /** A thrown body's flight from `p0` with velocity `v`: where it is `tau` seconds in. */
-export const toss = (p0: V3, v32: V3, tau: number, group = gravity): V3 => [p0[0] + v32[0] * tau, p0[1] + v32[1] * tau - 0.5 * group * tau * tau, p0[2] + v32[2] * tau];
+export const toss = ({ p0, v32, tau, group = gravity }: { p0: V3; v32: V3; tau: number; group?: number }): V3 => [p0[0] + v32[0] * tau, p0[1] + v32[1] * tau - 0.5 * group * tau * tau, p0[2] + v32[2] * tau];
 /**
  * Time bent: slow motion and hit-stop. `keys` are [time, rate] from when the clock runs at that rate (1 normal, 0.3
  * slow, 0 frozen); before the first key it runs at 1. Returns the move's own clock at real time `t`.
@@ -75,7 +75,7 @@ export function warp(time: number, keys: [number, number][]) {
 /** The ring: its top's height, half its width (the square mound), the straw's radius, and the ground anywhere: the
  *  top, down the pallets east and west, or the floor. */
 export interface Ring { top: number; half: number; r: number; corner: number; ground: (x: number, z?: number) => number }
-export function makeRing(top: number, half: number, radius: number, steps: { out: number; top: number }[]): Ring {
+export function makeRing({ top, half, radius, steps }: { top: number; half: number; radius: number; steps: { out: number; top: number }[] }): Ring {
   const SLOPE = [[0.05, top], ...steps.map(step => [step.out, step.top]), [steps[steps.length - 1].out + 0.3, 0]];
   const ground = (x: number, z = 0) => {
     const out = Math.max(Math.abs(x), Math.abs(z)) - half;
@@ -171,7 +171,7 @@ export interface FinishMove {
   /** Its moments, every frame, from the last frame's time `t0` to this one's `t1` (real time). Beside them dohyo.ts
    *  plays the same for every move: the referee's call, the name, and at `lands` the thud (dust, a knock, the camera's
    *  hit). */
-  beats?(context: Ctx, fx: Fx, t0: number, t1: number): void;
+  beats?(interval: {context: Ctx; fx: Fx; t0: number; t1: number}): void;
 }
 
 // ---------- where his parts are ----------
@@ -195,7 +195,7 @@ const beltRound = (rikishiModel: RikishiModel) => Array.from({ length: BELT_N },
 // ---------- putting them there ----------
 const v3 = (vector: Vector3, point: V3) => new Vector3(vector.x + point[0], vector.y + point[1], vector.z + point[2]);
 /** Stands a wrestler where `s` says, on the ground there (or `air` over it). */
-export function place(rikishiModel: RikishiModel, at2: At, origin: Vector3, ring: Ring, dt: number) {
+export function place({ rikishiModel, at2, origin, ring, dt }: { rikishiModel: RikishiModel; at2: At; origin: Vector3; ring: Ring; dt: number }) {
   rikishiModel.position.set(origin.x + at2.x, origin.y + ring.ground(at2.x, at2.z) + at2.air, origin.z + at2.z);
   rikishiModel.rotation.set(0, at2.yaw, 0);
   rikishiModel.apply(at2.p, dt);
@@ -217,7 +217,7 @@ const UPPER = 0.27, FORE = Math.hypot(0.25, 0.01), FORE_D = Math.atan2(0.01, 0.2
  * Reaches his arm `i` for `target` (a world point), `k` of the way from where his pose put it: the elbow bends to
  * the distance, the shoulder turns the arm to it (out of reach, the arm points at it, straight).
  */
-export function reach(rikishiModel: RikishiModel, i: number, target: Vector3, factor: number) {
+export function reach({ rikishiModel, index: i, target, factor }: { rikishiModel: RikishiModel; index: number; target: Vector3; factor: number }) {
   if (factor <= 0) return;
   const start = rikishiModel.arms[i];
   rikishiModel.updateMatrixWorld(true);
@@ -293,19 +293,19 @@ export function grip(by: RikishiModel, of: RikishiModel, factor: number | [numbe
   const lean = by.spine.rotation.x - base, was = leanWas.get(by) ?? 0;
   if (lean < was - 0.06) { by.spine.rotation.x = base + was - 0.06; height = holds(); }
   leanWas.set(by, by.spine.rotation.x - base);
-  by.arms.forEach((_, i) => reach(by, i, height[i].at, ks[i]));
+  by.arms.forEach((_, i) => reach({ rikishiModel: by, index: i, target: height[i].at, factor: ks[i] }));
 }
 /** How far each man was leaning in last frame (to come up from it smoothly). */
 const leanWas = new WeakMap<RikishiModel, number>();
 /** The two men as a frame has them: placed, pinned, their hands reaching. Returns where each actually stands. */
-export function drive(frame2: Frame, rikishiModel: RikishiModel, rikishiModel2: RikishiModel, origin: Vector3, ring: Ring, dt: number): [At, At] {
-  place(rikishiModel, frame2.W, origin, ring, dt);
+export function drive({ frame2, rikishiModel, rikishiModel2, origin, ring, dt }: { frame2: Frame; rikishiModel: RikishiModel; rikishiModel2: RikishiModel; origin: Vector3; ring: Ring; dt: number }): [At, At] {
+  place({ rikishiModel, at2: frame2.W, origin, ring, dt });
   if (frame2.wHips) pin(rikishiModel, rikishiModel.hips, v3(origin, frame2.wHips));
-  place(rikishiModel2, frame2.L, origin, ring, dt);
+  place({ rikishiModel: rikishiModel2, at2: frame2.L, origin, ring, dt });
   if (frame2.lHips) pin(rikishiModel2, rikishiModel2.hips, v3(origin, frame2.lHips));
   if (frame2.grip) grip(rikishiModel, rikishiModel2, frame2.grip); else leanWas.delete(rikishiModel);
   if (frame2.hold) grip(rikishiModel2, rikishiModel, frame2.hold); else leanWas.delete(rikishiModel2);
-  for (const [who, i, point, factor] of frame2.reach ?? []) reach(who === 'W' ? rikishiModel : rikishiModel2, i, v3(origin, point), factor);
+  for (const [who, i, point, factor] of frame2.reach ?? []) reach({ rikishiModel: who === 'W' ? rikishiModel : rikishiModel2, index: i, target: v3(origin, point), factor });
   const actual = (rikishiModel3: RikishiModel, at2: At): At => {
     const x = rikishiModel3.position.x - origin.x, z = rikishiModel3.position.z - origin.z;
     return { ...at2, x, z, air: rikishiModel3.position.y - origin.y - ring.ground(x, z) };
@@ -319,7 +319,7 @@ export const DOWN = LIE, DOWN_FRONT = { ...LIE, pitch: 1.35, seat: 0, l0x: -0.05
 /** How long the aftermath's getting up takes (then the walk to the marks, the bow, the prize, the corners). */
 export const UP = 1.5;
 /** Walks him from where he is to (x, z), `k` of the way (the crab sideways). */
-function walkTo(at2: At, from: At, x: number, z: number, factor: number, crab: boolean) {
+function walkTo({ at2, from, x, z, factor, crab }: { at2: At; from: At; x: number; z: number; factor: number; crab: boolean }) {
   at2.x = lerp(from.x, x, ease(factor)); at2.z = lerp(from.z, z, ease(factor));
   at2.p = factor > 0 && factor < 1 ? walk(factor * 18) : STAND;
   if (factor > 0 && factor < 1) at2.yaw = yawTo(from, { x, z });
@@ -331,7 +331,7 @@ function walkTo(at2: At, from: At, x: number, z: number, factor: number, crab: b
  * then back to their marks, the bow, the winner squatting for his prize (three chops of the hand), and back to the
  * corners. Returns [winner, loser].
  */
-export function aftermath(context: Ctx, progress: number, len: number, We: At, Le: At, front = false): [At, At] {
+export function aftermath({ context, progress, len, We, Le, front = false }: { context: Ctx; progress: number; len: number; We: At; Le: At; front?: boolean }): [At, At] {
   const at2: At = { ...We }, at3: At = { ...Le };
   // (down as the move left him: on his back, his front, or a crab on his shell, at his own height off the clay)
   const down = Le.p, crabW = context.kind === 'crab' && context.w === 1, crabL = context.kind === 'crab' && context.l === 1;
@@ -351,8 +351,8 @@ export function aftermath(context: Ctx, progress: number, len: number, We: At, L
   const wm = (context.w ? -1 : 1) * MARK, lm = (context.l ? -1 : 1) * MARK, wc = (context.w ? -1 : 1) * context.ring.corner, lc = (context.l ? -1 : 1) * context.ring.corner;
   at2.p = STAND; at3.p = STAND;
   if (value < 3.2) {
-    walkTo(at2, W1, wm, 0, seg(value, 1.7, 2.9), crabW);
-    walkTo(at3, L1, lm, 0, seg(value, 2.0, 3.2), crabL);
+    walkTo({ at2, from: W1, x: wm, z: 0, factor: seg(value, 1.7, 2.9), crab: crabW });
+    walkTo({ at2: at3, from: L1, x: lm, z: 0, factor: seg(value, 2.0, 3.2), crab: crabL });
     if (value > 2.9) at2.yaw = face(context.w);
     if (value >= 3.2) at3.yaw = face(context.l);
   } else if (value < 4.1) {
@@ -362,8 +362,8 @@ export function aftermath(context: Ctx, progress: number, len: number, We: At, L
     at2.x = wm; at2.z = at3.z = 0; at2.yaw = face(context.w);
     const u2 = value - 4.1, count = Math.min(2, Math.max(0, Math.floor((u2 - 0.6) / 0.4))), chop = Math.max(0, Math.sin(((u2 - 0.6 - count * 0.4) / 0.35) * Math.PI));
     at2.p = u2 < 1.9 ? { ...mixPose(STAND, SQUAT, ease(clamp01(u2 / 0.5))), ...(u2 > 0.6 && u2 < 1.8 ? { a0x: 1.25 + chop * 0.2, a0z: [0.45, 0, -0.45][count], a0e: 0.1 } : {}) } : mixPose(SQUAT, STAND, ease(clamp01((u2 - 1.9) / 0.4)));
-    if (u2 > 2.3) walkTo(at2, { ...at2, x: wm, z: 0 }, wc, 0, clamp01((u2 - 2.3) / 0.6), crabW);
-    walkTo(at3, { ...at3, x: lm, z: 0 }, lc, 0, clamp01(u2 / 1.4), crabL);
+    if (u2 > 2.3) walkTo({ at2, from: { ...at2, x: wm, z: 0 }, x: wc, z: 0, factor: clamp01((u2 - 2.3) / 0.6), crab: crabW });
+    walkTo({ at2: at3, from: { ...at3, x: lm, z: 0 }, x: lc, z: 0, factor: clamp01(u2 / 1.4), crab: crabL });
   }
   return [at2, at3];
 }

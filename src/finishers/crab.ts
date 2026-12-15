@@ -47,7 +47,7 @@ const stumble = (ph: number, factor: number, time: number): Pose => ({
   a0x: 1.7 + 0.5 * Math.sin(time * 17), a0z: 0.5, a0e: 0.3, a1x: 1.7 + 0.5 * Math.sin(time * 17 + 2.5), a1z: 0.5, a1e: 0.3,
 });
 /** Turns `v` (offsets from a man's hips, as he stands) as his body's turned: rolled, tipped, then faced. */
-function turn(v3: V3, yaw: number, pitch = 0, roll = 0): V3 {
+function turn({ v3, yaw, pitch = 0, roll = 0 }: { v3: V3; yaw: number; pitch?: number; roll?: number }): V3 {
   // (rikishi.ts: the body's rotation is Rx(pitch)·Rz(roll), under the root's Ry(yaw))
   let [x, y, z] = v3;
   [x, y] = [x * Math.cos(roll) - y * Math.sin(roll), x * Math.sin(roll) + y * Math.cos(roll)];
@@ -59,7 +59,7 @@ const add = (v3: V3, second: V3): V3 => [v3[0] + second[0], v3[1] + second[1], v
 const sub = (v3: V3, second: V3): V3 => [v3[0] - second[0], v3[1] - second[1], v3[2] - second[2]];
 const mul = (v3: V3, factor: number): V3 => [v3[0] * factor, v3[1] * factor, v3[2] * factor];
 /** A cubic from p0 (velocity v0) to p1 (velocity v1) over `T` seconds: where it is at `u`. */
-function hermite(p0: V3, v0: V3, p1: V3, v1: V3, time: number, progress: number): V3 {
+function hermite({ p0, v0, p1, v1, time, progress }: { p0: V3; v0: V3; p1: V3; v1: V3; time: number; progress: number }): V3 {
   const scale = clamp01(progress / time), s2 = scale * scale, s3 = s2 * scale;
   const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + scale, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
   return [0, 1, 2].map(i => h00 * p0[i] + h10 * time * v0[i] + h01 * p1[i] + h11 * time * v1[i]) as V3;
@@ -89,7 +89,7 @@ const SS_SKID = 0.3;
 function sideStep(context: Ctx): Frame {
   const time = ssTau(context.t), scale = -context.lSide, zk = 1 - ease(seg(context.t, 0, 0.5));
   // the crab (W) at his own straw (west of the champion when s is -1); the champion (L) driving him there
-  const at2 = at(context.w, context.W0.x, CRAB_LOW, { z: context.W0.z * zk }), at3 = at(context.l, context.L0.x, DRIVE, { z: context.L0.z * zk });
+  const at2 = at({ who: context.w, x: context.W0.x, pose: CRAB_LOW, partial: { z: context.W0.z * zk } }), at3 = at({ who: context.l, x: context.L0.x, pose: DRIVE, partial: { z: context.L0.z * zk } });
   const frame2: Frame = { W: at2, L: at3, grip: 1, hold: 1 };
   const close = context.D * CLOSE, take = ease(seg(context.t, 0, 0.15));
   // the crab's heels give an inch to the straw, then hold
@@ -117,7 +117,7 @@ function sideStep(context: Ctx): Frame {
       const progress2 = time - SS_EDGE, factor2 = progress2 / SS_FLY;
       at3.x = lerp(from.x, to.x, factor2);
       at3.p = { ...mixPose(from.p, to.p, ease(factor2)), l0x: lerp(from.p.l0x, -0.2, factor2), l1x: lerp(from.p.l1x, 0.1, factor2) };
-      frame2.lHips = fly(p0, p1, SS_FLY, progress2);
+      frame2.lHips = fly({ p0, p1, time: SS_FLY, tau: progress2 });
     } else {
       // down on his belly with a bounce, skidding on
       const second = time - SS_LAND;
@@ -140,7 +140,7 @@ function sideStep(context: Ctx): Frame {
     if (nip > 0) {
       // (the back of his belt on the crab's side, and the big claw's pincers closing on it: the hand short of it)
       const hips = hipsAt(at3, context.ring), back = add(hips, [-scale * beltBack(context.L.girth) * 0.7, -0.02, -0.36]);
-      const sh = add(hipsAt(at2, context.ring), turn([-0.57, 0.5, 0], at2.yaw));
+      const sh = add(hipsAt(at2, context.ring), turn({ v3: [-0.57, 0.5, 0], yaw: at2.yaw }));
       const to = sub(back, sh), distance2 = Math.hypot(...to), hand = add(sh, mul(to, Math.max(0.3, distance2 - 0.3) / distance2));
       at2.p = { ...at2.p, side: -0.3 * nip, a1e: 1.5 };
       frame2.reach = [['W', 1, hand, Math.min(1, nip * 1.6)]];
@@ -157,7 +157,7 @@ function sideStep(context: Ctx): Frame {
 
 export const tight: FinishMove = {
   lands: SS_EDGE + SS_FLY / 0.5 + 0.01, done: 3.05, front: true, frame: sideStep,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = ssTau(t0), second = ssTau(t1);
     // his heels scraping at the straw; then gone, two quick scuttles, and the champion's feet running on
     for (const scale of [0.12, 0.3, 0.45]) if (crossed(first, second, scale)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
@@ -195,9 +195,9 @@ const hoisted = (time: number): Pose => pose({
   a0x: 2.3 + 0.5 * Math.sin(time * 11), a0z: 1.0, a0e: 0.4, a1x: 2.1 + 0.5 * Math.sin(time * 11 + 2), a1z: 1.0, a1e: 0.4,
 });
 /** The crab's right shoulder (the big claw's), from where he stands. */
-const rightShoulder = (at2: At, ring: Ctx['ring']) => add(hipsAt(at2, ring), turn([-0.57, 0.55, 0.03], at2.yaw));
+const rightShoulder = (at2: At, ring: Ctx['ring']) => add(hipsAt(at2, ring), turn({ v3: [-0.57, 0.55, 0.03], yaw: at2.yaw }));
 /** The back of a man's belt (its bottom, as he lies on his back), from his hips as he's turned. */
-const beltBottom = (context: Ctx, hips: V3, at2: At) => add(hips, turn([0, -0.02, -beltBack(context.L.girth)], at2.yaw, at2.p.pitch, at2.p.roll));
+const beltBottom = (context: Ctx, hips: V3, at2: At) => add(hips, turn({ v3: [0, -0.02, -beltBack(context.L.girth)], yaw: at2.yaw, pitch: at2.p.pitch, roll: at2.p.roll }));
 /** How far the big claw's pincers reach past its hand (the hand's held that far short of what it holds). */
 const PINCER = 0.36;
 /** The big claw's hand on its way to `to`: pincers on it, the hand short of it. */
@@ -206,12 +206,12 @@ function bigClaw(sh: V3, to: V3): V3 {
   return add(sh, mul(v3, Math.min(0.43, Math.max(0.2, distance - PINCER)) / distance));
 }
 /** The arm up off his right shoulder: tipped out to the side `out`, and forward `fwd` (radians). */
-const armUp = (at2: At, out: number, fwd: number): V3 => turn([-Math.sin(out), Math.cos(out) * Math.cos(fwd), Math.cos(out) * Math.sin(fwd)], at2.yaw);
+const armUp = (at2: At, out: number, fwd: number): V3 => turn({ v3: [-Math.sin(out), Math.cos(out) * Math.cos(fwd), Math.cos(out) * Math.sin(fwd)], yaw: at2.yaw });
 
 function crabShuffle(context: Ctx): Frame {
   const time = csTau(context.t), dir = context.lSide, zk = 1 - ease(seg(context.t, 0, 0.5)), take = ease(seg(context.t, 0, 0.15));
   // the champion (L) at his straw; the crab (W) driving him there, then under him
-  const at2 = at(context.l, context.L0.x, BRACE, { z: context.L0.z * zk }), at3 = at(context.w, context.L0.x - dir * context.D * CLOSE, CRAB_LOW, { z: context.L0.z * zk });
+  const at2 = at({ who: context.l, x: context.L0.x, pose: BRACE, partial: { z: context.L0.z * zk } }), at3 = at({ who: context.w, x: context.L0.x - dir * context.D * CLOSE, pose: CRAB_LOW, partial: { z: context.L0.z * zk } });
   const frame2: Frame = { W: at3, L: at2, grip: take, hold: take * 0.8 };
   const x0 = at3.x;
   // the crab's legs: in, down, up; then the scuttle
@@ -234,7 +234,7 @@ function crabShuffle(context: Ctx): Frame {
   // the champion: braced, then hoisted to the crab's chest by the belt, then up onto the big claw
   const H0 = hipsAt(at2, context.ring), crab = hipsAt(at3, context.ring), chest = add(crab, [dir * 0.62, 0.62, 0]);
   const kick = hoisted(time), flight = time >= CS_LET;
-  const lifted = (W2: At, out: number, fwd: number, point: Pose): V3 => {
+  const lifted = ({ W2, out, fwd, point }: { W2: At; out: number; fwd: number; point: Pose }): V3 => {
     // (his hips: the back of his belt the claw's length up the arm from the shoulder)
     const tip = add(rightShoulder(W2, context.ring), mul(armUp(W2, out, fwd), 0.42 + PINCER));
     return sub(tip, sub(beltBottom(context, [0, 0, 0], { ...at2, p: point }), [0, 0, 0]));
@@ -253,13 +253,13 @@ function crabShuffle(context: Ctx): Frame {
     // the press: up onto the big claw over his right shoulder; then carried, and wound up, and heaved
     const factor2 = ease(seg(time, CS_PRESS, CS_UP));
     at2.p = mixPose({ ...kick, pitch: -0.55, l0x: 0.4, l1x: 0.2, l0k: 0.6, l1k: 0.9 }, kick, factor2);
-    frame2.lHips = lerpV(add(chest, [0, -0.06 * dip, 0]), lifted(at3, out, fwd, at2.p), factor2);
+    frame2.lHips = lerpV(add(chest, [0, -0.06 * dip, 0]), lifted({ W2: at3, out, fwd, point: at2.p }), factor2);
     frame2.hold = 0;
     if (time > CS_HEAVE) {
       // the heave: from the bottom of the wind-up over and up, as fast as he'll fly when he's let go
       const Wf = { ...at3, x: x0 + dir * CS_IN, z: context.L0.z * zk + CS_ALONG, p: { ...at3.p } };
-      const from = lifted(Wf, out, -0.35, at2.p);
-      frame2.lHips = hermite(from, [0, 0, 0], csRelease(context), csV0(context), CS_LET - CS_HEAVE, time - CS_HEAVE);
+      const from = lifted({ W2: Wf, out, fwd: -0.35, point: at2.p });
+      frame2.lHips = hermite({ p0: from, v0: [0, 0, 0], p1: csRelease(context), v1: csV0(context), time: CS_LET - CS_HEAVE, progress: time - CS_HEAVE });
     }
   }
   // the claws: both on his belt for the clean; then the big one's pincers on the back of his belt till he's let go,
@@ -280,7 +280,7 @@ function crabShuffle(context: Ctx): Frame {
       const factor3 = progress / CS_FLY;
       at2.x = lerp(p0[0], land.x, factor3); at2.z = lerp(p0[2], land.z, factor3);
       at2.p = mixPose(kick, { ...LIE, a0x: 2.6, a1x: 2.4 }, ease(factor3));
-      frame2.lHips = fly(p0, p1, CS_FLY, progress);
+      frame2.lHips = fly({ p0, p1, time: CS_FLY, tau: progress });
     } else {
       const second = progress - CS_FLY;
       at2.x = land.x + dir * 0.18 * easeOut(seg(second, 0, 0.3)); at2.z = land.z;
@@ -294,18 +294,18 @@ function crabShuffle(context: Ctx): Frame {
 const csLand = (context: Ctx): At => ({ x: context.lSide * (context.ring.half + 1.65), z: CS_ALONG + 0.3, yaw: face(context.l), p: LIE, air: 0 });
 /** Where he's let go (the claw over forward, the crab lunged), and how fast he's going then. */
 function csRelease(context: Ctx): V3 {
-  const at2: At = { ...at(context.w, context.L0.x - context.lSide * context.D * CLOSE + context.lSide * (CS_IN + 0.3), STAND, { z: CS_ALONG }), p: { ...STAND, l0k: 0.45, l1k: 0.45 } };
+  const at2: At = { ...at({ who: context.w, x: context.L0.x - context.lSide * context.D * CLOSE + context.lSide * (CS_IN + 0.3), pose: STAND, partial: { z: CS_ALONG } }), p: { ...STAND, l0k: 0.45, l1k: 0.45 } };
   const tip = add(rightShoulder(at2, context.ring), mul(armUp(at2, 0.32, 0.9), 0.42 + PINCER));
   return sub(tip, beltBottom(context, [0, 0, 0], { ...at2, yaw: face(context.l), p: hoisted(CS_LET) }));
 }
-const csV0 = (context: Ctx) => flyV(csRelease(context), hipsAt(csLand(context), context.ring), CS_FLY, 0);
+const csV0 = (context: Ctx) => flyV({ p0: csRelease(context), p1: hipsAt(csLand(context), context.ring), time: CS_FLY, tau: 0 });
 /** The legs' part of a pose. */
 const LEGS = ['l0x', 'l0z', 'l0k', 'l1x', 'l1z', 'l1k'] as const;
 const pick = (point: Pose, keys: readonly (keyof Pose)[]) => Object.fromEntries(keys.map(key => [key, point[key]])) as Partial<Pose>;
 
 export const heavy: FinishMove = {
   lands: CS_LET + 0.24 / 0.5 + (CS_FLY - 0.24) + 0.01, done: 3.75, frame: crabShuffle,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = csTau(t0), second = csTau(t1);
     if (crossed(first, second, CS_CLEAN + 0.05)) { fx.kick('W', 2); fx.kick('L', 2.5); fx.react('charge'); }
     if (crossed(first, second, CS_UP)) { fx.hit(0.15, 0, 1.1); fx.word('SNIP!', fx.at('W', 'hand1'), { size: 1.1 }); }
@@ -331,11 +331,11 @@ const SHELL_AT: V3 = [0, 0.543, -0.157], SHELL_R = 0.31;
 /** How he lies on it: tipped back, his head up off the clay (his hips low). */
 const SHELL_P = -1.2;
 /** His hips, rocking on his shell (its middle C when he's at pitch P0, roll R0) at pitch P and roll R. */
-function onShellHips(v3: V3, yaw: number, position: number, right: number, P0: number, R0: number): V3 {
-  const ap = turn([1, 0, 0], yaw), ar = turn([0, 0, 1], yaw, position, 0);
+function onShellHips({ v3, yaw, position, right, P0, R0 }: { v3: V3; yaw: number; position: number; right: number; P0: number; R0: number }): V3 {
+  const ap = turn({ v3: [1, 0, 0], yaw }), ar = turn({ v3: [0, 0, 1], yaw, pitch: position, roll: 0 });
   const cross = (first: V3): V3 => [-first[2], 0, first[0]]; // a × up
   const Cn = add(v3, add(mul(cross(ap), SHELL_R * (position - P0)), mul(cross(ar), SHELL_R * (right - R0))));
-  return sub(Cn, turn(SHELL_AT, yaw, position, right));
+  return sub(Cn, turn({ v3: SHELL_AT, yaw, pitch: position, roll: right }));
 }
 /** The champion low under him: knees deep, head down under the crab's chest. */
 const UNDER = pose({ l0x: 1.15, l0z: 0.65, l0k: 1.85, l1x: 1.05, l1z: 0.6, l1k: 1.75, bend: 0.75, head: -0.45, a0x: 1.0, a1x: 1.0, a0e: 1.0, a1e: 1.0 });
@@ -346,8 +346,8 @@ function shellFlip(context: Ctx): Frame {
   const time = sfTau(context.t), dir = context.lSide, zk = 1 - ease(seg(context.t, 0, 0.5)), take = ease(seg(context.t, 0, 0.15));
   // the champion (W) at his straw, heels on it; the crab (L) driving him there
   const heel = -dir * (context.ring.r - 0.2);
-  const at2 = at(context.w, lerp(context.W0.x, heel, ease(seg(time, 0, SF_DROP))), BRACE, { z: context.W0.z * zk });
-  const at3 = at(context.l, 0, CRAB_LOW, { z: context.L0.z * zk });
+  const at2 = at({ who: context.w, x: lerp(context.W0.x, heel, ease(seg(time, 0, SF_DROP))), pose: BRACE, partial: { z: context.W0.z * zk } });
+  const at3 = at({ who: context.l, x: 0, pose: CRAB_LOW, partial: { z: context.L0.z * zk } });
   const frame2: Frame = { W: at2, L: at3, grip: take, hold: ease(seg(context.t, 0.05, 0.3)) };
   const drop = ease(seg(time, SF_DROP, SF_UNDER)), rise = ease(seg(time, SF_UNDER, SF_LET));
   // the crab: drives; then, with nothing to push, lurches over him as he drops
@@ -365,10 +365,10 @@ function shellFlip(context: Ctx): Frame {
   const top: V3 = add(p1, [dir * 0.3, 0.42, 0]);
   const land: At = { ...L1, x: L1.x + dir * 0.95, p: { ...onShell(0, 0), pitch: SHELL_P }, air: 0 };
   const C0: V3 = [land.x + dir * 0.56, context.ring.ground(land.x, land.z) + SHELL_R, land.z];
-  const pl = onShellHips(C0, land.yaw, SHELL_P, 0, SHELL_P, 0);
-  const vTop = flyV(top, pl, SF_FLY, 0);
+  const pl = onShellHips({ v3: C0, yaw: land.yaw, position: SHELL_P, right: 0, P0: SHELL_P, R0: 0 });
+  const vTop = flyV({ p0: top, p1: pl, time: SF_FLY, tau: 0 });
   if (time >= SF_UNDER && time < SF_LET) {
-    frame2.lHips = hermite(p1, [0, 0, 0], top, vTop, SF_LET - SF_UNDER, time - SF_UNDER);
+    frame2.lHips = hermite({ p0: p1, v0: [0, 0, 0], p1: top, v1: vTop, time: SF_LET - SF_UNDER, progress: time - SF_UNDER });
     at3.p = { ...mixPose(at3.p, onShell(time, 0.6), rise * 0.5), pitch: lerp(0.18, -0.55, rise) };
     frame2.hold = (frame2.hold as number) * (1 - rise);
   }
@@ -381,14 +381,14 @@ function shellFlip(context: Ctx): Frame {
       const progress = time - SF_LET, factor = progress / SF_FLY;
       at3.x = lerp(L1.x, land.x, factor);
       at3.p = { ...onShell(time, 0.6 + 0.4 * factor), pitch: lerp(-0.55, SHELL_P, ease(factor)) };
-      frame2.lHips = fly(top, pl, SF_FLY, progress);
+      frame2.lHips = fly({ p0: top, p1: pl, time: SF_FLY, tau: progress });
     } else {
       // down on his shell: a bonk, a bounce, and rocking on it, his legs and claws going
       const second = time - SF_LAND, decay = Math.exp(-second * 2.2);
       at3.x = land.x;
       const position = SHELL_P + 0.2 * Math.sin(second * 9) * decay, right = 0.2 * Math.sin(second * 6.5) * decay;
       at3.p = { ...onShell(time, 0.6 + 0.4 * decay), pitch: position, roll: right, sq: second < 0.12 ? 1 - 0.14 * Math.sin((second / 0.12) * Math.PI) : 1 };
-      frame2.lHips = add(onShellHips(C0, land.yaw, position, right, SHELL_P, 0), [0, second < 0.2 ? 0.05 * Math.sin((second / 0.2) * Math.PI) : 0, 0]);
+      frame2.lHips = add(onShellHips({ v3: C0, yaw: land.yaw, position, right, P0: SHELL_P, R0: 0 }), [0, second < 0.2 ? 0.05 * Math.sin((second / 0.2) * Math.PI) : 0, 0]);
     }
   }
   return frame2;
@@ -396,7 +396,7 @@ function shellFlip(context: Ctx): Frame {
 
 export const champTight: FinishMove = {
   lands: SF_LET + SF_FLY / 0.5 + 0.01, done: 3.1, frame: shellFlip,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = sfTau(t0), second = sfTau(t1);
     for (const scale of [0.1, 0.25, 0.38]) if (crossed(first, second, scale)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
     if (crossed(first, second, SF_DROP + 0.1)) { fx.react('edge'); fx.kick('L', 2); }
@@ -438,7 +438,7 @@ function loPath(context: Ctx, factor: number) {
 function liftOut(context: Ctx): Frame {
   const time = context.t, dir = context.lSide, zk = 1 - ease(seg(context.t, 0, 0.5)), take = ease(seg(context.t, 0, 0.15));
   // the crab (L) at his straw, the champion (W) driving him there
-  const at2 = at(context.l, context.L0.x, CRAB_LOW, { z: context.L0.z * zk }), at3 = at(context.w, context.L0.x - dir * context.D * CLOSE, DRIVE, { z: context.L0.z * zk });
+  const at2 = at({ who: context.l, x: context.L0.x, pose: CRAB_LOW, partial: { z: context.L0.z * zk } }), at3 = at({ who: context.w, x: context.L0.x - dir * context.D * CLOSE, pose: DRIVE, partial: { z: context.L0.z * zk } });
   const frame2: Frame = { W: at3, L: at2, grip: take, hold: take * (1 - ease(seg(time, LO_LIFT, LO_LIFT + 0.15))) };
   const sink = Math.sin(Math.PI * seg(time, LO_SINK, LO_LIFT + 0.08));
   const lift = ease(seg(time, LO_LIFT, LO_UP));
@@ -488,14 +488,14 @@ function liftOut(context: Ctx): Frame {
   const stand = hipsAt(feet, context.ring), back: V3 = [fw[0], 0, fw[2]];
   const land: At = { ...feet, x: position.x + fw[0] * 0.35, z: position.z + fw[2] * 0.35, p: { ...onShell(0, 0), pitch: SHELL_P } };
   const C0: V3 = [land.x + back[0] * 0.56, context.ring.ground(land.x, land.z) + SHELL_R, land.z + back[2] * 0.56];
-  const pl = onShellHips(C0, crabYaw, SHELL_P, 0, SHELL_P, 0);
+  const pl = onShellHips({ v3: C0, yaw: crabYaw, position: SHELL_P, right: 0, P0: SHELL_P, R0: 0 });
   if (time >= LO_BUMP && time < LO_DOWN) {
     // (tipping over about his heels, faster and faster; the last of it brought onto where his shell lands)
     const factor = easeIn(seg(time, LO_BUMP + 0.05, LO_DOWN)), pitch = lerp(0, SHELL_P, factor);
     const off = sub(stand, [feet.x, context.ring.ground(feet.x, feet.z), feet.z]);
-    const rot = turn(turn(off, -crabYaw), crabYaw, pitch, 0);
+    const rot = turn({ v3: turn({ v3: off, yaw: -crabYaw }), yaw: crabYaw, pitch, roll: 0 });
     const free = add([feet.x, context.ring.ground(feet.x, feet.z), feet.z], rot);
-    const endFree = add([feet.x, context.ring.ground(feet.x, feet.z), feet.z], turn(turn(off, -crabYaw), crabYaw, SHELL_P, 0));
+    const endFree = add([feet.x, context.ring.ground(feet.x, feet.z), feet.z], turn({ v3: turn({ v3: off, yaw: -crabYaw }), yaw: crabYaw, pitch: SHELL_P, roll: 0 }));
     frame2.lHips = add(free, mul(sub(pl, endFree), factor * factor));
     at2.p = { ...CRAB_LOW, ...pedal(time * 20), pitch, a0x: 2.0 + 0.4 * Math.sin(time * 17), a1x: 2.0 + 0.4 * Math.sin(time * 17 + 2), a0z: 0.8, a1z: 0.8, a0e: 0.9, a1e: 0.9 };
     at2.p = mixPose(at2.p, { ...onShell(time, 1), pitch }, factor);
@@ -504,14 +504,14 @@ function liftOut(context: Ctx): Frame {
     const second = time - LO_DOWN, decay = Math.exp(-second * 3);
     const Pp = SHELL_P + 0.14 * Math.sin(second * 10) * decay;
     at2.p = { ...onShell(time, 0.7 + 0.3 * decay), ...pedal(time * 14), l0x: 1.5, l1x: 1.5, pitch: Pp, sq: second < 0.12 ? 1 - 0.14 * Math.sin((second / 0.12) * Math.PI) : 1 };
-    frame2.lHips = add(onShellHips(C0, crabYaw, Pp, 0, SHELL_P, 0), [0, second < 0.2 ? 0.05 * Math.sin((second / 0.2) * Math.PI) : 0, 0]);
+    frame2.lHips = add(onShellHips({ v3: C0, yaw: crabYaw, position: Pp, right: 0, P0: SHELL_P, R0: 0 }), [0, second < 0.2 ? 0.05 * Math.sin((second / 0.2) * Math.PI) : 0, 0]);
   }
   return frame2;
 }
 
 export const champGrand: FinishMove = {
   lands: LO_DOWN + 0.01, done: 3.45, frame: liftOut,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = t0, second = t1;
     if (crossed(first, second, LO_LIFT + 0.05)) { fx.kick('W', 2.5); fx.kick('L', 2); fx.react('charge'); fx.hit(0, 0, 1.1); }
     if (crossed(first, second, LO_UP)) fx.word('SNIP!', fx.at('L', 'hand1'));
@@ -559,7 +559,7 @@ const epSpeed = (time: number) => (time < EP_SPIN ? 0 : time < EP_FULL ? EP_W * 
 
 function epicFrame(context: Ctx): Frame {
   const time = epTau(context.t), dir = context.lSide, zk = 1 - ease(seg(context.t, 0, 0.5)), take = ease(seg(context.t, 0, 0.15));
-  const at2 = at(context.l, context.L0.x, CRAB_LOW, { z: context.L0.z * zk }), at3 = at(context.w, context.L0.x - dir * context.D * CLOSE, DRIVE, { z: context.L0.z * zk });
+  const at2 = at({ who: context.l, x: context.L0.x, pose: CRAB_LOW, partial: { z: context.L0.z * zk } }), at3 = at({ who: context.w, x: context.L0.x - dir * context.D * CLOSE, pose: DRIVE, partial: { z: context.L0.z * zk } });
   const frame2: Frame = { W: at3, L: at2, grip: take, hold: take * (1 - ease(seg(time, LO_LIFT, LO_LIFT + 0.15))) };
   // the lift, as the lift-out's: he sinks, pulls him in, drives up
   const sink = Math.sin(Math.PI * seg(time, LO_SINK, LO_LIFT + 0.08)), lift = ease(seg(time, LO_LIFT, LO_UP));
@@ -607,9 +607,9 @@ function epicFrame(context: Ctx): Frame {
     at2.p = mixPose(at2.p, { ...flung, pitch: 0.1 + 0.32 * width * width }, lift);
   }
   // the throw, from the bottom of the dip, up over the champion's head as fast as he'll fly
-  const rel = epRelease(context), vRel = flyV(add(rel, turn(EP_MID, epYawRel(context), 0.1)), epMidLand(context), EP_FLY, 0, EP_G);
+  const rel = epRelease(context), vRel = flyV({ p0: add(rel, turn({ v3: EP_MID, yaw: epYawRel(context), pitch: 0.1 })), p1: epMidLand(context), time: EP_FLY, tau: 0, group: EP_G });
   if (time >= EP_THROW && time < EP_LET) {
-    frame2.lHips = hermite(held(EP_THROW), [0, 0, 0], rel, vRel, EP_LET - EP_THROW, time - EP_THROW);
+    frame2.lHips = hermite({ p0: held(EP_THROW), v0: [0, 0, 0], p1: rel, v1: vRel, time: EP_LET - EP_THROW, progress: time - EP_THROW });
     at2.yaw = epYawRel(context); at2.p = { ...flung, pitch: 0.1 };
     frame2.grip = take * (1 - ease(seg(time, EP_LET - 0.06, EP_LET)));
   }
@@ -624,8 +624,8 @@ function epicFrame(context: Ctx): Frame {
     at2.p = progress < EP_APEX ? { ...flung, pitch: wrap(pitch), l0z: 0.9, l1z: 0.9 } : mixPose({ ...flung, pitch: SHELL_P }, air, ease(seg(ud, 0, 0.3)));
     if (time < EP_LAND) {
       at2.yaw = yaw;
-      const v3 = fly(add(rel, turn(EP_MID, yr, pr)), epMidLand(context), EP_FLY, progress, EP_G);
-      frame2.lHips = sub(v3, turn(EP_MID, yaw, at2.p.pitch));
+      const v3 = fly({ p0: add(rel, turn({ v3: EP_MID, yaw: yr, pitch: pr })), p1: epMidLand(context), time: EP_FLY, tau: progress, group: EP_G });
+      frame2.lHips = sub(v3, turn({ v3: EP_MID, yaw, pitch: at2.p.pitch }));
     } else {
       // in the crater: spinning on his shell like a top, wobbling faster as it dies, till he stops
       const second = time - EP_LAND, yl = epYawLand(context);
@@ -634,7 +634,7 @@ function epicFrame(context: Ctx): Frame {
       const position = SHELL_P + 0.6 * start * Math.cos(ph), right = start * Math.sin(ph);
       at2.yaw = yaw;
       at2.p = { ...onShell(time, 0.5 + 0.5 * Math.exp(-second * 2)), pitch: position, roll: right, sq: second < 0.12 ? 1 - 0.2 * Math.sin((second / 0.12) * Math.PI) : 1 };
-      frame2.lHips = add(onShellHips(epShellLand(context), yaw, position, right, SHELL_P, 0), [0, second < 0.22 ? 0.07 * Math.sin((second / 0.22) * Math.PI) : 0, 0]);
+      frame2.lHips = add(onShellHips({ v3: epShellLand(context), yaw, position, right, P0: SHELL_P, R0: 0 }), [0, second < 0.22 ? 0.07 * Math.sin((second / 0.22) * Math.PI) : 0, 0]);
     }
   }
   // the camera: back and up with him, and down for the crash
@@ -652,11 +652,11 @@ function epRelease(context: Ctx): V3 {
 }
 /** Where his shell comes down: out in the ring, towards its middle from where they were. */
 const epShellLand = (context: Ctx): V3 => [context.L0.x - context.lSide * context.D * EP_NEAR - context.lSide * 1.5, context.ring.top + SHELL_R, 0.35];
-const epMidLand = (context: Ctx): V3 => add(sub(epShellLand(context), turn(SHELL_AT, epYawLand(context), SHELL_P)), turn(EP_MID, epYawLand(context), SHELL_P));
+const epMidLand = (context: Ctx): V3 => add(sub(epShellLand(context), turn({ v3: SHELL_AT, yaw: epYawLand(context), pitch: SHELL_P })), turn({ v3: EP_MID, yaw: epYawLand(context), pitch: SHELL_P }));
 
 export const epic: FinishMove = {
   lands: EP_LAND_REAL + 0.01, done: 6.4, nameAt: EP_LET, frame: epicFrame,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = epTau(t0), second = epTau(t1);
     if (crossed(first, second, LO_LIFT + 0.05)) { fx.kick('W', 2.5); fx.kick('L', 2); fx.react('charge'); }
     if (crossed(first, second, EP_SPIN + 0.2)) { fx.screen({ lines: 0.6, for: 1.4 }); fx.react('upset'); }

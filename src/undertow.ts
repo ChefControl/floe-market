@@ -49,7 +49,7 @@ const ICONS: Record<Booth, string> = { eddie: '🤝', harry: '💰', tommy: '�
 const WATCH = 4.5;
 
 const booths = (Object.keys(BOOTHS) as Booth[]).map(booth => {
-  const pad = BOOTH_PADS[booth], mark = decal(1.2, (context, width, height) => drawPad(context, width, height, ICONS[booth]));
+  const pad = BOOTH_PADS[booth], mark = decal(1.2, (context, width, height) => drawPad({ context, width, height, icon: ICONS[booth] }));
   mark.mesh.position.set(pad.x, CY + 0.035, pad.z);
   parts.den.add(mark.mesh);
   // (each at his place, popped in when the club's found: Eddie sat in his booth, Tommy at his card table, Harry behind
@@ -58,7 +58,7 @@ const booths = (Object.keys(BOOTHS) as Booth[]).map(booth => {
   host.position.set(point.x, CY, point.z); host.rotation.y = point.face;
   if (booth === 'eddie') host.sit(0.51);
   if (booth === 'tommy') host.sit(0.5);
-  settle(host);
+  settle({ hood: host });
   parts.den.add(host);
   const voice = chatter();
   return { k: booth, pad, host, talk, voice, near: false, next: 0, say(text: string) { talk.say(text); voice.say(text); } };
@@ -66,7 +66,7 @@ const booths = (Object.keys(BOOTHS) as Booth[]).map(booth => {
 
 // Eddie's two bodyguards, either side of him in his room (popped in when the club's found), the one with the earpiece
 // with a word for you as you come in
-guards.forEach((hood, i) => { hood.position.set(GUARDS[i].x, CY, GUARDS[i].z); hood.rotation.y = GUARDS[i].face; settle(hood); parts.den.add(hood); });
+guards.forEach((hood, i) => { hood.position.set(GUARDS[i].x, CY, GUARDS[i].z); hood.rotation.y = GUARDS[i].face; settle({ hood }); parts.den.add(hood); });
 const guardTalk = bubble(parts.den, 2.3), guardVoice = chatter();
 let inVip = false, guardNext = 0;
 
@@ -89,7 +89,7 @@ const PANELS: Record<Booth, HTMLElement> = { eddie: document.getElementById('edd
 /** The Undertow, every frame (stage 3): the Family talking to whoever steps up, and watching them. While one of them
  *  introduces himself (`held`: the cellar holds still, ring.ts), the room carries on round him, but nobody's table opens
  *  and nobody else has a word. */
-export function updUndertow(dt: number, held = false) {
+export function updUndertow({ dt, held = false }: { dt: number; held?: boolean }) {
   updDoorway(dt);
   if (!held) {
     updMonte(dt);
@@ -111,7 +111,7 @@ export function updUndertow(dt: number, held = false) {
     if (booth.talk.upd(dt)) {
       const { x, y, z } = booth.host.position;
       const face = FACE[booth.k];
-      booth.talk.place(x, y + TALK_Y[booth.k], z, face === undefined ? undefined : y + face);
+      booth.talk.place({ x, y: y + TALK_Y[booth.k], z, faceY: face === undefined ? undefined : y + face });
     }
     if (booth.voice.upd(dt)) booth.host.syllable();
     booth.host.talking = booth.voice.talking || meetTalking(booth.k);
@@ -121,7 +121,7 @@ export function updUndertow(dt: number, held = false) {
   const vip = level.down && point.x > VIP.x0 && point.x < VIP.x1 && point.z > VIP.z0 && point.z < VIP.z1;
   if (vip && !inVip) { const line = GUARD_LINES[guardNext++ % GUARD_LINES.length]; guardTalk.say(line); guardVoice.say(line); }
   inVip = vip;
-  if (guardTalk.upd(dt)) guardTalk.place(guards[0].position.x, guards[0].position.y + 2.2, guards[0].position.z);
+  if (guardTalk.upd(dt)) guardTalk.place({ x: guards[0].position.x, y: guards[0].position.y + 2.2, z: guards[0].position.z });
   if (guardVoice.upd(dt)) guards[0].syllable();
   guards[0].talking = guardVoice.talking;
   for (const guard of guards) {

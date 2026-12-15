@@ -12,7 +12,7 @@ async function run(headless: boolean) {
   });
   (await import('../src/headless')).headless.on = headless;
   try {
-    const { bought, fights } = play(game, 6 * 60, 0.05, await ringModules(), STYLE);
+    const { bought, fights } = play({ game2: game, seconds: 6 * 60, dt: 0.05, ring: await ringModules(), style: STYLE });
     return { bought: bought.map(purchase => `${purchase.t.toFixed(2)} ${purchase.id}`), fights: fights.map(fought => `${fought.t.toFixed(2)} ${fought.boss} ${fought.turned}/${fought.n} ${fought.win}`) };
   } finally {
     (await import('../src/headless')).headless.on = false;

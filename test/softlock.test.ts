@@ -66,7 +66,7 @@ describe('no way to get stuck', () => {
   it('a player who has lost everything in stage 2 earns their way back', async () => {
     // stage 2 always has the market's fishing machines and runner; no money, no rice, nothing in stock
     const game = await loadGame({ tiles: bought('pack', 'turret', 'runner', 'net', 'sushi') });
-    const { earned } = play(game, 4 * 60);
+    const { earned } = play({ game2: game, seconds: 4 * 60 });
     expect(earned).toBeGreaterThan(500);
   });
 
@@ -79,7 +79,7 @@ describe('no way to get stuck', () => {
     const ring = await ringModules();
     headless.on = true;
     let earned = 0;
-    try { earned = play(game, 4 * 60, 0.05, ring).earned; } finally { headless.on = false; }
+    try { earned = play({ game2: game, seconds: 4 * 60, dt: 0.05, ring }).earned; } finally { headless.on = false; }
     expect(earned).toBeGreaterThanOrEqual(10_000); // the first rack's price, ten chips
   });
 
@@ -116,7 +116,7 @@ describe('no way to get stuck', () => {
 
   it('a whole game never stalls: something new is bought at least every six minutes', async () => {
     const game = await loadGame();
-    const { bought: got } = play(game, 45 * 60);
+    const { bought: got } = play({ game2: game, seconds: 45 * 60 });
     expect(got.some(purchase => purchase.id === 'sushi')).toBe(true);
     const gaps = got.map((purchase, i) => purchase.t - (i ? got[i - 1].t : 0));
     expect(Math.max(...gaps)).toBeLessThan(6 * 60);

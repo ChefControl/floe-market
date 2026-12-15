@@ -9,7 +9,7 @@ import { canvasTex, G, mat, mesh, scene } from './render';
 import { FY, V } from './util';
 
 export const PAD = { x: -4.5, z: -5.2, r: 1.05 };
-decal(2.3, (context, width, height) => drawPad(context, width, height, '🎣')).mesh.position.set(PAD.x, FY + 0.01, PAD.z);
+decal(2.3, (context, width, height) => drawPad({ context, width, height, icon: '🎣' })).mesh.position.set(PAD.x, FY + 0.01, PAD.z);
 
 // ---------- the chopping block ----------
 // A wooden workbench with a thick end-grain board on it, a cleaver that chops the fish across into slices
@@ -22,12 +22,12 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
   const [low, high] = quietly(() => [new Group(), new Group()]);
   scene.add(low, high);
   const wood = 0x8A5A3B, dark = 0x5E3B24;
-  low.add(mesh(new BoxGeometry(1.4, 0.1, 1.0), wood, CHOP.x, FY + 0.57, CHOP.z, true));
+  low.add(mesh({ geo: new BoxGeometry(1.4, 0.1, 1.0), material: wood, x: CHOP.x, y: FY + 0.57, z: CHOP.z, cast: true }));
   for (const [dx, dz] of [[-0.6, -0.42], [0.6, -0.42], [-0.6, 0.42], [0.6, 0.42]]) {
-    low.add(mesh(new BoxGeometry(0.1, 0.52, 0.1), dark, CHOP.x + dx, FY + 0.26, CHOP.z + dz, true));
+    low.add(mesh({ geo: new BoxGeometry(0.1, 0.52, 0.1), material: dark, x: CHOP.x + dx, y: FY + 0.26, z: CHOP.z + dz, cast: true }));
   }
-  low.add(mesh(new BoxGeometry(1.2, 0.05, 0.05), dark, CHOP.x, FY + 0.16, CHOP.z - 0.42));
-  low.add(mesh(new BoxGeometry(1.2, 0.05, 0.05), dark, CHOP.x, FY + 0.16, CHOP.z + 0.42));
+  low.add(mesh({ geo: new BoxGeometry(1.2, 0.05, 0.05), material: dark, x: CHOP.x, y: FY + 0.16, z: CHOP.z - 0.42 }));
+  low.add(mesh({ geo: new BoxGeometry(1.2, 0.05, 0.05), material: dark, x: CHOP.x, y: FY + 0.16, z: CHOP.z + 0.42 }));
   // the board: blocks of end grain, light and honey-coloured, with their growth rings showing
   const grain = canvasTex(256, 192, (context, width, height) => {
     const count = 8, model = 6, cw = width / count, ch = height / model;
@@ -43,19 +43,19 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
   });
   const side = mat(0xB98A5A);
   const faces = [side, side, new MeshLambertMaterial({ map: grain.tex }), side, side, side];
-  const board = mesh(new BoxGeometry(1.3, 0.16, 0.9), faces, CHOP.x, FY + 0.7, CHOP.z, true);
+  const board = mesh({ geo: new BoxGeometry(1.3, 0.16, 0.9), material: faces, x: CHOP.x, y: FY + 0.7, z: CHOP.z, cast: true });
   low.add(board);
   quietly(() => {
     const second = bench(0.57).mesh(); second.position.set(CHOP.x, FY, CHOP.z);
-    high.add(second, mesh(rbox(1.3, 0.16, 0.9, 0.035), faces, CHOP.x, FY + 0.7, CHOP.z, true));
+    high.add(second, mesh({ geo: rbox({ width: 1.3, height: 0.16, depth: 0.9, radius: 0.035 }), material: faces, x: CHOP.x, y: FY + 0.7, z: CHOP.z, cast: true }));
   });
   detail(low, high);
   // the bucket the heads go in. Low: a plain tin. High: ribbed, with a handle and a head in it (propsMachines.ts).
   const bucket = quietly(() => new Group());
   const tin = new MeshLambertMaterial({ color: 0x7F98A8, side: DoubleSide });
-  bucket.add(mesh(new CylinderGeometry(0.24, 0.2, 0.42, 14, 1, true), tin, CHOP.x - 0.98, FY + 0.21, CHOP.z + 0.25, true));
-  bucket.add(mesh(new CylinderGeometry(0.2, 0.2, 0.02, 14), 0x5B6B78, CHOP.x - 0.98, FY + 0.01, CHOP.z + 0.25));
-  const rim = mesh(new TorusGeometry(0.24, 0.02, 6, 18), 0x5B6B78, CHOP.x - 0.98, FY + 0.42, CHOP.z + 0.25); rim.rotation.x = Math.PI / 2; bucket.add(rim);
+  bucket.add(mesh({ geo: new CylinderGeometry(0.24, 0.2, 0.42, 14, 1, true), material: tin, x: CHOP.x - 0.98, y: FY + 0.21, z: CHOP.z + 0.25, cast: true }));
+  bucket.add(mesh({ geo: new CylinderGeometry(0.2, 0.2, 0.02, 14), material: 0x5B6B78, x: CHOP.x - 0.98, y: FY + 0.01, z: CHOP.z + 0.25 }));
+  const rim = mesh({ geo: new TorusGeometry(0.24, 0.02, 6, 18), material: 0x5B6B78, x: CHOP.x - 0.98, y: FY + 0.42, z: CHOP.z + 0.25 }); rim.rotation.x = Math.PI / 2; bucket.add(rim);
   const tinHigh = quietly(() => headBucket().mesh());
   tinHigh.position.set(CHOP.x - 0.98, FY, CHOP.z + 0.25);
   scene.add(bucket, tinHigh);
@@ -69,9 +69,9 @@ export const blade = new Group();
   // Low: a plain blade and handle. High: honed, with a bolster and a riveted handle (propsMachines.ts). Both ride the
   // cleaver's group, which fishing.ts moves to chop.
   const low = quietly(() => new Group());
-  low.add(mesh(new BoxGeometry(0.025, 0.24, 0.4), 0xD9E2E8, 0, 0, 0, true));
-  low.add(mesh(new BoxGeometry(0.035, 0.03, 0.4), 0x9AA9B4, 0, 0.12, 0));
-  const handle = mesh(G.cyl, 0x5E3B24, 0, 0.07, 0.33, true); handle.scale.set(0.035, 0.26, 0.035); handle.rotation.x = Math.PI / 2;
+  low.add(mesh({ geo: new BoxGeometry(0.025, 0.24, 0.4), material: 0xD9E2E8, x: 0, y: 0, z: 0, cast: true }));
+  low.add(mesh({ geo: new BoxGeometry(0.035, 0.03, 0.4), material: 0x9AA9B4, x: 0, y: 0.12, z: 0 }));
+  const handle = mesh({ geo: G.cyl, material: 0x5E3B24, x: 0, y: 0.07, z: 0.33, cast: true }); handle.scale.set(0.035, 0.26, 0.035); handle.rotation.x = Math.PI / 2;
   low.add(handle);
   const high = quietly(() => cleaver().mesh());
   blade.add(low, high);
@@ -87,8 +87,8 @@ export const pile = new Holder(i => {
 }, 54);
 {
   // Low: a steel sheet. High: a tray with a lip, crushed ice round its edges.
-  const low = mesh(new BoxGeometry(1.5, 0.04, 1.5), 0x7F98A8, PILE.x, FY + 0.01, PILE.z);
-  const high = quietly(() => iceTray(1.5).mesh(false));
+  const low = mesh({ geo: new BoxGeometry(1.5, 0.04, 1.5), material: 0x7F98A8, x: PILE.x, y: FY + 0.01, z: PILE.z });
+  const high = quietly(() => iceTray(1.5).mesh({ cast: false }));
   high.position.set(PILE.x, FY - 0.01, PILE.z);
   scene.add(low, high);
   detail(low, high);

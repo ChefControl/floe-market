@@ -42,7 +42,7 @@ const { fake } = height2;
 const elementById = (id: string) => document.getElementById(id)!;
 const SHOT = 'data:image/jpeg;base64,/9j/AAAA';
 const box = (id: string) => elementById(id) as HTMLInputElement;
-const tick = (id: string, on: boolean) => { box(id).checked = on; box(id).dispatchEvent(new Event('change')); };
+const tick = (id: string, { checked }: {checked: boolean}) => { box(id).checked = checked; box(id).dispatchEvent(new Event('change')); };
 const write = (text2: string) => {
   const ta = elementById('reportText') as HTMLTextAreaElement;
   ta.value = text2;
@@ -50,7 +50,7 @@ const write = (text2: string) => {
 };
 
 /** The game (`save`'s), with cloud saves and reports started, signed in unless `out`. */
-async function start(out = false, save: SaveFixture = { money: 50, tiles: bought('pack') }) {
+async function start({ out = false, save = { money: 50, tiles: bought('pack') } }: { out?: boolean; save?: SaveFixture } = {}) {
   fake.signedIn = false;
   const game = await loadGame(save);
   const cloud2 = await import('../src/cloud'), report = await import('../src/report');
@@ -76,13 +76,13 @@ beforeEach(() => {
 describe('reporting a bug or an idea', () => {
   it("stays out of sight until there's a Firebase project to send to", async () => {
     height2.config.apiKey = '';
-    await start(true);
+    await start({ out: true });
     expect(elementById('reportCat').hidden).toBe(true);
     expect(elementById('errReport').hidden).toBe(true);
   });
 
   it('tells a player who played before, once, that they can report from the menu', async () => {
-    const { r } = await start(true);
+    const { r } = await start({ out: true });
     elementById('gear').click(); // closes the menu start() opened
     r.updReports(1);
     expect(localStorage.getItem(r.NEWS_KEY)).toBe('new'); // not straight away
@@ -107,7 +107,7 @@ describe('reporting a bug or an idea', () => {
   });
 
   it('asks a player who is signed out to sign in first', async () => {
-    const { c } = await start(true);
+    const { c } = await start({ out: true });
     expect(elementById('reportCat').hidden).toBe(false);
     expect(elementById('reportName').textContent).toBe('Sign in to send a report');
     expect(elementById('reportCat').hasAttribute('aria-haspopup')).toBe(false);
@@ -160,18 +160,18 @@ describe('reporting a bug or an idea', () => {
   it('says what leaving the picture or the game state out costs, and leaves it out of the notice', async () => {
     await start();
     elementById('reportCat').click();
-    tick('reportShotOn', false);
+    tick('reportShotOn', { checked: false });
     expect(elementById('reportShot').classList.contains('off')).toBe(true);
     expect(elementById('reportWarn').textContent).toBe('Without the picture, it may be hard to see what went wrong.');
     expect(elementById('reportNotice').textContent).toBe('your note and your game state');
     expect(elementById('whatShot').hidden).toBe(true);
     expect(elementById('whatKept').textContent).toMatch(/^Kept 30 days: the game state is deleted/);
-    tick('reportStateOn', false);
+    tick('reportStateOn', { checked: false });
     expect(elementById('reportWarn').textContent).toBe('Without the picture, it may be hard to see what went wrong. Without your '
       + 'game state, the developer may not be able to make it happen again to fix it.');
     expect(elementById('reportNotice').textContent).toBe('your note');
     expect(elementById('whatKept').hidden && elementById('whatState').hidden).toBe(true);
-    tick('reportShotOn', true);
+    tick('reportShotOn', { checked: true });
     expect(elementById('whatKept').textContent).toMatch(/^Kept 30 days: the picture is deleted/);
     expect(elementById('reportWarn').textContent).not.toContain('picture');
     // both start ticked again the next time it opens
@@ -196,7 +196,7 @@ describe('reporting a bug or an idea', () => {
   });
 
   it("says when it's stage 3 and the player's down in the cellar, with the gong, a fight card or Mr. Fugu's offer open", async () => {
-    await start(false, { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1 });
+    await start({ out: false, save: { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1 } });
     const panels = ['gong', 'fightCard', 'offer'];
     panels.forEach(id => { elementById(id).hidden = false; });
     elementById('reportCat').click();
@@ -302,8 +302,8 @@ describe('reporting a bug or an idea', () => {
   it('leaves out what the player unticked', async () => {
     await start();
     elementById('reportCat').click();
-    tick('reportShotOn', false);
-    tick('reportStateOn', false);
+    tick('reportShotOn', { checked: false });
+    tick('reportStateOn', { checked: false });
     write('The sled got stuck');
     elementById('reportSend').click();
     await vi.waitFor(() => expect(fake.reports).toHaveLength(1));
@@ -497,7 +497,7 @@ describe('Draw-a-Bug', () => {
     btn('reportDraw').click();
     expect(elementById('drawTitle').textContent).toBe('Doodle It: sketch your idea on the game');
     btn('drawDone').click();
-    tick('reportShotOn', false);
+    tick('reportShotOn', { checked: false });
     expect(btn('reportDraw').disabled).toBe(true);
     (elementById('reportShot') as HTMLElement).click();
     expect(elementById('draw').hidden).toBe(true);
@@ -514,10 +514,10 @@ describe('Draw-a-Bug', () => {
     const out = document.createElement('canvas');
     out.getContext = (() => ctx) as unknown as typeof out.getContext;
     const base = Object.assign(document.createElement('canvas'), { width: 640, height: 360 });
-    paint(out, base, [[{ x: 1, y: 2 }]], '#FFD23F');
+    paint({ out, base, strokes: [[{ x: 1, y: 2 }]], ink: '#FFD23F' });
     expect(ctx.strokeStyle).toBe('#FFD23F'); // an idea's ink
     calls.length = 0;
-    paint(out, base, [[{ x: 1, y: 2 }], [{ x: 10, y: 10 }, { x: 20, y: 30 }]]);
+    paint({ out, base, strokes: [[{ x: 1, y: 2 }], [{ x: 10, y: 10 }, { x: 20, y: 30 }]] });
     expect([out.width, out.height]).toEqual([640, 360]);
     expect(ctx.strokeStyle).toBe('#FF2D2D');
     expect(ctx.lineWidth).toBeCloseTo(640 / 110);

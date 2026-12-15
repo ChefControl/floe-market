@@ -56,7 +56,7 @@ describe('saving progress', () => {
     const { C1 } = game.counters;
     game.runUntil(() => (C1.queue[0]?.hands.count2 ?? 0) > 0);
     const got = C1.queue[0].got;
-    game.unlocks.applyUnlock('sushi');
+    game.unlocks.applyUnlock({ id: 'sushi' });
     game.saveMod.save();
     expect(stored()).toMatchObject({ c1: 0, c1c: 0, fish: 2 - got, cash: got * 4 });
   });

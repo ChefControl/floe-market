@@ -75,7 +75,7 @@ export function eddieSays(callback: (text: string) => void) { say = callback; }
 export function payEddie(color = cut, rng: () => number = Math.random) {
   const boss = nextBoss();
   if (!boss || currentFight().rush || fixOn() || !afford(color)) return false;
-  if (!setFix(color, rng() < FIX.caught[color - 1])) return false;
+  if (!setFix({ cut: color, caught: rng() < FIX.caught[color - 1] })) return false;
   wallet.money -= fixFee(boss, color) * CHIP;
   coin();
   say('Done. We never talked.');
@@ -98,7 +98,7 @@ export const ABOUT = [
 
 // (on dice of its own: three.js names what it makes from Math.random, and made at load off the game's luck, it would
 // change every throw after it)
-const pad = apart(() => gamePad(BOOTH_PADS.eddie, '🤝', panel, {
+const pad = apart(() => gamePad({ at: BOOTH_PADS.eddie, icon: '🤝', panel, height: {
   opened() { refresh(); },
   closed() {},
   greet() {},
@@ -106,9 +106,9 @@ const pad = apart(() => gamePad(BOOTH_PADS.eddie, '🤝', panel, {
   say: text => say(text),
   away: '',
   info: { who: 'Slick Eddie', lines: ABOUT },
-}, {
+}, view: {
   at: V(BOOTHS.eddie.x + 0.45, CY + 0.95, BOOTHS.eddie.z), from: V(0.8, 0.75, 0.25).normalize(), wide: 1.5, tall: 1.2,
-}, () => level.down && found.den && met('eddie')), dice(0xED1E));
+}, here: () => level.down && found.den && met('eddie') }), dice(0xED1E));
 // (its marking's the Undertow's own, undertow.ts's: this one's taken back out of the scene, or it'd lie on the deck up
 // top, on every stage)
 pad.enable();

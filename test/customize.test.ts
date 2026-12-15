@@ -53,11 +53,11 @@ describe('your look', () => {
     setLook({ glasses: 0x1F1F1F, cut: 'bun' });
     const hood = () => person.worn().some(piece => piece.geo === geometries.hood);
     expect(hood()).toBe(true); // winter: the hood's up
-    openLook(true);
+    openLook({ open: true });
     expect(hood()).toBe(false);
     expect(person.worn().filter(piece => piece.c === 0x1F1F1F).length).toBeGreaterThan(0); // glasses on show
     expect(person.worn().some(piece => piece.geo === geometries.sphere && piece.o.position.z < -0.1)).toBe(true); // the bun
-    openLook(false);
+    openLook({ open: false });
     expect(hood()).toBe(true);
   });
 
@@ -65,7 +65,7 @@ describe('your look', () => {
     const game = await loadGame();
     const { openLook } = await customize();
     game.player.h = 2;
-    openLook(true);
+    openLook({ open: true });
     game.run(1);
     expect(game.player.h).toBeCloseTo(game.render.CAM_YAW, 2);
     expect(elementById('look').hidden).toBe(false);
@@ -103,7 +103,7 @@ describe('your look', () => {
     const { OPTIONS, openLook } = await customize();
     const { LIMBS } = await import('../src/characters');
     const person = game.player.g;
-    openLook(true);
+    openLook({ open: true });
     tab('Face');
     const face = () => person.worn().filter(piece => piece.seasons && piece.o.position.y > 0.95 && piece.o.position.y < 1.02 && piece.o.position.z > 0.18).length;
     expect(face()).toBe(0);
@@ -114,7 +114,7 @@ describe('your look', () => {
     tab('Clothes');
     row('Shoes')[3].click();
     expect(person.worn().filter(piece => piece.geo === LIMBS.shoe).every(piece => piece.c === OPTIONS.shoes[3])).toBe(true);
-    openLook(false);
+    openLook({ open: false });
     expect(person.worn().filter(piece => piece.geo === LIMBS.boot).every(piece => piece.c === OPTIONS.shoes[3])).toBe(true);
   });
 
@@ -133,17 +133,17 @@ describe('your look', () => {
     const { openLook, closeUp, CLOSE } = await customize();
     const { BoxGeometry, Mesh, MeshBasicMaterial } = await import('three');
     game.placePlayer(-1.5, -2);
-    openLook(true);
+    openLook({ open: true });
     closeUp(1 / 60);
     const low = CLOSE.y;
-    openLook(false);
+    openLook({ open: false });
     for (let i = 0; i < 120; i++) closeUp(1 / 60);
     // a wall between the player and the camera, from the floor to well over their head
     const wall = new Mesh(new BoxGeometry(6, 2.6, 0.2), new MeshBasicMaterial());
     const point = game.player.g.position;
     wall.position.set(point.x + 0.6, point.y + 1.3, point.z + 1.6);
     game.render.scene.add(wall); wall.updateMatrixWorld();
-    openLook(true);
+    openLook({ open: true });
     closeUp(1 / 60);
     expect(CLOSE.y).toBeGreaterThan(low + 0.5);
   });
@@ -152,11 +152,11 @@ describe('your look', () => {
     await loadGame();
     const { openLook, closeUp } = await customize();
     expect(closeUp(1 / 60)).toBe(0);
-    openLook(true);
+    openLook({ open: true });
     let near = 0;
     for (let i = 0; i < 60; i++) near = closeUp(1 / 60);
     expect(near).toBeGreaterThan(0.99);
-    openLook(false);
+    openLook({ open: false });
     for (let i = 0; i < 60; i++) near = closeUp(1 / 60);
     expect(near).toBeLessThan(0.01);
   });
@@ -164,7 +164,7 @@ describe('your look', () => {
   it("doesn't walk the player with the arrow keys on its tabs", async () => {
     const game = await loadGame();
     const { openLook } = await customize();
-    openLook(true);
+    openLook({ open: true });
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('#lookTabs button')];
     tabs[0].focus();
     tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));

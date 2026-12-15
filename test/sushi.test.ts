@@ -19,7 +19,7 @@ describe('opening the restaurant', () => {
     const customer = C1.queue[0];
     expect(sushi.built).toBe(false);
     expect(game.rice.field.cells).toHaveLength(0);
-    game.unlocks.applyUnlock('sushi');
+    game.unlocks.applyUnlock({ id: 'sushi' });
     expect([C1.enabled, SLED.enabled]).toEqual([false, false]);
     expect(C1.queue).toHaveLength(0);
     expect(sushi.built).toBe(true);
@@ -107,13 +107,13 @@ describe('restaurant upgrades', () => {
     const { sushi } = game.restaurant, { TAKEOUT } = game.counters;
     sushi.spawnT = Infinity;
     TAKEOUT.maxQ = 0;
-    game.unlocks.applyUnlock('seats');
+    game.unlocks.applyUnlock({ id: 'seats' });
     expect(sushi.seats).toHaveLength(18);
-    game.unlocks.applyUnlock('chef');
-    game.unlocks.applyUnlock('chef3');
+    game.unlocks.applyUnlock({ id: 'chef' });
+    game.unlocks.applyUnlock({ id: 'chef3' });
     expect(sushi.chefs).toHaveLength(3);
     expect(new Set(sushi.chefs.map(chef => chef.q)).size).toBe(3); // each puts plates on its own stretch of belt
-    game.unlocks.applyUnlock('premium');
+    game.unlocks.applyUnlock({ id: 'premium' });
     expect(TAKEOUT.price).toBe(560);
     game.runUntil(() => sushi.slots.some(Boolean) && TAKEOUT.stock.items.length > 0, 15);
     expect(sushi.slots.find(Boolean)!.userData.value).toBe(480);

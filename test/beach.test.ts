@@ -91,7 +91,7 @@ describe('the paddle beach', () => {
     compute();
     g.run(1.0);
     expect(rally.state).toBe('toYou');
-    setSeason(AUTUMN);
+    setSeason({ index: AUTUMN });
     g.run(0.1);
     expect([beach.beachScene()!.fair.visible, elementById('matkot').hidden]).toEqual([true, false]);
     // let it go by: the rally's over, he has his word on it, and then he's gone and the player's free

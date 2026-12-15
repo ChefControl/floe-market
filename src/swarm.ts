@@ -191,7 +191,7 @@ function inBox(point: XZ, boxes: Box[], model: number) {
   return boxes.some(([cx, cz, hx, hz]) => Math.abs(point.x - cx) < hx + model && Math.abs(point.z - cz) < hz + model);
 }
 /** Whether the straight way from p to q passes clear of every box, `m` out from it (Liang–Barsky clipping). */
-function clear(point: XZ, point2: XZ, boxes: Box[], model = CLEAR) {
+function clear({ point, point2, boxes, model = CLEAR }: { point: XZ; point2: XZ; boxes: Box[]; model?: number }) {
   return !boxes.some(([cx, cz, hx, hz]) => {
     const x0 = cx - hx - model, x1 = cx + hx + model, z0 = cz - hz - model, z1 = cz + hz + model;
     let t0 = 0, t1 = 1;
@@ -217,30 +217,30 @@ function navMap() {
       if (inArena(other) && !inBox(other, boxes, CLEAR)) nodes.push(other);
     }
   }
-  const sees = nodes.map(point => nodes.map(second => point !== second && clear(point, second, boxes)));
+  const sees = nodes.map(point => nodes.map(second => point !== second && clear({ point, point2: second, boxes })));
   nav = { key, boxes, nodes, sees };
   return nav;
 }
 /** The way from `a` to `b` round the furniture: the corners to pass, and `b`. */
-function wayAround(point: XZ, second: XZ, first = true): XZ[] {
+function wayAround({ point, second, first = true }: { point: XZ; second: XZ; first?: boolean }): XZ[] {
   const { boxes, nodes, sees } = navMap();
   // (caught in something's footprint: out of it first, the shortest way)
   if (first && inBox(point, boxes, NEAR)) {
     const out = { ...point };
-    for (const [cx, cz, hx, hz] of boxes) pushOutOfBox(out, cx, cz, hx + NEAR * 2, hz + NEAR * 2);
-    return [out, ...wayAround(out, second, false)];
+    for (const [cx, cz, hx, hz] of boxes) pushOutOfBox({ point: out, cx, cz, hx: hx + NEAR * 2, hz: hz + NEAR * 2 });
+    return [out, ...wayAround({ point: out, second, first: false })];
   }
-  if (clear(point, second, boxes)) return [second];
+  if (clear({ point, point2: second, boxes })) return [second];
   const count2 = nodes.length, dist = new Array<number>(count2).fill(Infinity), prev = new Array<number>(count2).fill(-1), done = new Array<boolean>(count2).fill(false);
   // (the first and last legs can run closer to things: a fan may be standing nearer one than the map's corners are)
-  for (let i = 0; i < count2; i++) if (clear(point, nodes[i], boxes, NEAR)) dist[i] = Math.hypot(nodes[i].x - point.x, nodes[i].z - point.z);
+  for (let i = 0; i < count2; i++) if (clear({ point, point2: nodes[i], boxes, model: NEAR })) dist[i] = Math.hypot(nodes[i].x - point.x, nodes[i].z - point.z);
   let best = -1, bestD = Infinity;
   for (;;) {
     let progress = -1;
     for (let i = 0; i < count2; i++) if (!done[i] && dist[i] < Infinity && (progress < 0 || dist[i] < dist[progress])) progress = i;
     if (progress < 0 || dist[progress] >= bestD) break;
     done[progress] = true;
-    if (clear(nodes[progress], second, boxes, NEAR)) { const distance = dist[progress] + Math.hypot(second.x - nodes[progress].x, second.z - nodes[progress].z); if (distance < bestD) { bestD = distance; best = progress; } }
+    if (clear({ point: nodes[progress], point2: second, boxes, model: NEAR })) { const distance = dist[progress] + Math.hypot(second.x - nodes[progress].x, second.z - nodes[progress].z); if (distance < bestD) { bestD = distance; best = progress; } }
     for (let index2 = 0; index2 < count2; index2++) {
       if (done[index2] || !sees[progress][index2]) continue;
       const distance2 = dist[progress] + Math.hypot(nodes[index2].x - nodes[progress].x, nodes[index2].z - nodes[progress].z);
@@ -337,7 +337,7 @@ function sync() {
   // (the seats and spots for a crowd of `n`, looked up once for them all: each lookup builds its key)
   let seats: Seat[] = [], floor: XZ[] = [];
   const crowdOf = (count2: number) => { seats = seatsFor(count2); floor = spots(count2); };
-  const place = (key: number, i: number, mine: boolean, theirsAt: number, color2: Color, at = theirsAt, due = -1) => {
+  const place = ({ key, index: i, mine, theirsAt, color: color2, at = theirsAt, due = -1 }: { key: number; index: number; mine: boolean; theirsAt: number; color: Color; at?: number; due?: number }) => {
     let seat: Seat | null;
     if (right) {
       // (a boss's crowd: each fan has a seat of their own, the champion's from the front and his from the back; in the
@@ -349,21 +349,21 @@ function sync() {
   if (right) {
     const count2 = Math.min(figures(right.n), room()), ours = Math.min(count2, Math.round(right.turned * count2 / right.n));
     if (count2 > 0) crowdOf(count2);
-    for (let i = 0; i < count2; i++) place(-1 - (bout2.n * 10000 + i), i, i < ours, i - ours, i < ours ? OURS : BOSS_COLOR, i);
+    for (let i = 0; i < count2; i++) place({ key: -1 - (bout2.n * 10000 + i), index: i, mine: i < ours, theirsAt: i - ours, color: i < ours ? OURS : BOSS_COLOR, at: i });
   } else {
     const count3 = Math.max(bout2.crowd, bout2.came), out = prep ? bout2.came : bout2.fed;
     if (out > 0) crowdOf(count3);
     for (let i = 0; i < out; i++) {
       const mine = i < bout2.fed;
       const due = mine ? -1 : (currentFight().queue[i - bout2.fed] ?? -1) + REACH;
-      place(bout2.n * 10000 + i, i, mine, i - bout2.fed, mine ? OURS : PALETTE[(i * 7) % PALETTE.length], i - bout2.fed, due);
+      place({ key: bout2.n * 10000 + i, index: i, mine, theirsAt: i - bout2.fed, color: mine ? OURS : PALETTE[(i * 7) % PALETTE.length], at: i - bout2.fed, due });
     }
   }
   // the last bout's fans go home
   for (const [factor, fan2] of fans) {
     if (want.has(factor)) continue;
     // (at a walk: no longer due anywhere, so nothing hurries them)
-    if (!fan2.out) { fan2.out = true; fan2.due = -1; fan2.via = null; go(fan2, null, tunnelOf(factor).deep, hash(factor, 1) * 1.2); }
+    if (!fan2.out) { fan2.out = true; fan2.due = -1; fan2.via = null; go({ fan2, seat: null, spot: tunnelOf(factor).deep, delay: hash(factor, 1) * 1.2 }); }
     else if (fan2.routed && !fan2.way.length) fans.delete(factor);
   }
   for (const [factor2, width2] of want) {
@@ -375,14 +375,14 @@ function sync() {
         look: Math.floor(hash(factor2, 9) * LOOKS), step: 0, sit: 0,
       };
       fans.set(factor2, fan3);
-      go(fan3, width2.seat, width2.spot, right ? (Math.abs(factor2) % 60) * 0.03 + hash(factor2, 7) * 0.4 : hash(factor2, 7) * 0.3);
+      go({ fan2: fan3, seat: width2.seat, spot: width2.spot, delay: right ? (Math.abs(factor2) % 60) * 0.03 + hash(factor2, 7) * 0.4 : hash(factor2, 7) * 0.3 });
     }
     fan3.due = width2.due;
     // (fed while the bar's open: up to a spot at it for their bowl, still in their own colour; then to their seat)
     const served = width2.c === OURS && fan3.c !== OURS;
     if (served && prep && !fan3.via) fan3.via = spotAtBar(fan3);
     if (!served || !prep) { fan3.c = width2.c; fan3.via = null; }
-    if (width2.seat !== fan3.seat || width2.spot !== fan3.spot) go(fan3, width2.seat, width2.spot, width2.seat && !fan3.seat ? hash(factor2, 8) * 0.5 : 0);
+    if (width2.seat !== fan3.seat || width2.spot !== fan3.spot) go({ fan2: fan3, seat: width2.seat, spot: width2.spot, delay: width2.seat && !fan3.seat ? hash(factor2, 8) * 0.5 : 0 });
   }
 }
 /** Where round the bar a fan just served steps up for their bowl: the spot they make for (each fan has their own), or
@@ -407,7 +407,7 @@ function from(factor: number) {
     : { x: time.deep.x + across, z: time.deep.z - back, h: 0 };
 }
 /** Sends a fan off to a seat (or a spot on the floor), after `delay` seconds; the way's worked out when they set off. */
-function go(fan2: Fan, seat: Seat | null, spot: XZ, delay: number) {
+function go({ fan2, seat, spot, delay }: { fan2: Fan; seat: Seat | null; spot: XZ; delay: number }) {
   fan2.seat = seat; fan2.spot = spot; fan2.routed = false; fan2.way = [];
   fan2.t = Math.min(fan2.t, -delay);
 }
@@ -427,9 +427,9 @@ function route(fan2: Fan) {
   const time = tunnelOf(fan2.key), to = fan2.seat ? fan2.seat.from : fan2.spot, across = (hash(fan2.key, 12) - 0.5) * 0.9, inward = hash(fan2.key, 13) * 0.8;
   const mouth = time.side === 'w' ? { x: time.mouth.x + inward, z: time.mouth.z + across } : { x: time.mouth.x + across, z: time.mouth.z + inward };
   if (!inArena(start)) { way.push(mouth); start.x = mouth.x; start.z = mouth.z; }
-  if (fan2.via) { way.push(...wayAround(start, fan2.via)); start.x = fan2.via.x; start.z = fan2.via.z; }
-  if (inArena(to)) way.push(...wayAround(start, to));
-  else way.push(...wayAround(start, mouth), { ...to });
+  if (fan2.via) { way.push(...wayAround({ point: start, second: fan2.via })); start.x = fan2.via.x; start.z = fan2.via.z; }
+  if (inArena(to)) way.push(...wayAround({ point: start, second: to }));
+  else way.push(...wayAround({ point: start, second: mouth }), { ...to });
   if (fan2.seat && (fan2.seat.from.x !== fan2.seat.x || fan2.seat.from.z !== fan2.seat.z)) way.push({ x: fan2.seat.x, z: fan2.seat.z });
   fan2.way = way; fan2.routed = true;
 }
@@ -618,7 +618,7 @@ function draw(sp: Speech, text: string) {
   context.font = `800 44px ${FONT}`;
   const bw = Math.min(width2 - 8, context.measureText(text).width + 52), x = (width2 - bw) / 2;
   context.fillStyle = '#fff';
-  rr(context, x, 6, bw, 112, 40); context.fill();
+  rr({ context, x, y: 6, width: bw, height: 112, radius: 40 }); context.fill();
   context.beginPath(); context.moveTo(width2 / 2 - 16, 116); context.lineTo(width2 / 2, 148); context.lineTo(width2 / 2 + 16, 116); context.fill();
   context.fillStyle = '#173042'; context.textAlign = 'center'; context.textBaseline = 'middle';
   context.fillText(text, width2 / 2, 64, width2 - 40);

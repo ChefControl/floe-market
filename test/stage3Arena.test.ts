@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadGame, overHall, RING_DONE } from './helpers';
 import { $, ring } from './stage3Ring';
+const WITH_MUSHROOMS = true;
+
 
 describe('a bout', () => {
   it('the fans buy soup and sit down round the ring, the hungry go home, and the champion wins the local', async () => {
@@ -417,7 +419,7 @@ describe('saving the cellar', () => {
     buy('rack');
     buy('washer');
     F().pantry.fish = 7;
-    F().counter.push(false, false, true);
+    F().counter.push(!WITH_MUSHROOMS, !WITH_MUSHROOMS, WITH_MUSHROOMS);
     F().stall.push(false);
     F().beaten = 2;
     at(plan.BIN_PADS.fish);
@@ -425,7 +427,7 @@ describe('saving the cellar', () => {
     at(plan.BAR_PAD);
     g.run(0.1);
     g.render.scene.remove(g.player.back.takeKind('fish')!);
-    g.player.back.put(g.items.newBowl(true));
+    g.player.back.put(g.items.newBowl({ mush: true }));
     const carried = g.player.back.count('fish');
     g.saveMod.save();
     const raw = JSON.parse(localStorage.getItem('floe-market-v1')!);

@@ -54,7 +54,7 @@ export function entries(): Entry[] {
 
 // ---------- the board ----------
 /** Writes `text` centred at `y`, `size` px, shrunk to fit the card's width less `pad` either side. */
-function line(context: CanvasRenderingContext2D, text: string, y: number, size: number, colour: string, weight = 800, pad = 40) {
+function line({ context, text, y, size, colour, weight = 800, pad = 40 }: { context: CanvasRenderingContext2D; text: string; y: number; size: number; colour: string; weight?: number; pad?: number }) {
   context.font = `${weight} ${size}px ${FONT}`;
   const factor = Math.min(1, (CARD.w - pad * 2) / Math.max(1, context.measureText(text).width));
   context.save(); context.translate(CARD.w / 2, y); context.scale(factor, factor);
@@ -66,9 +66,9 @@ function drawBoard(context: CanvasRenderingContext2D, width2: number, height: nu
   const worst = entries()[0], INK = '#2A0F16', RED = '#8E1F2F';
   context.fillStyle = '#F4EFE6'; context.fillRect(0, 0, width2, height);
   context.strokeStyle = '#E3B23C'; context.lineWidth = 6; context.strokeRect(12, 12, width2 - 24, height - 24);
-  line(context, 'WALL OF SHAME', 50, 46, RED, 800, 30);
-  line(context, worst ? money(worst.lost) : '$0', 128, 96, INK);
-  line(context, worst ? worst.name : 'Nobody yet', 202, 44, INK, 700);
+  line({ context, text: 'WALL OF SHAME', y: 50, size: 46, colour: RED, weight: 800, pad: 30 });
+  line({ context, text: worst ? money(worst.lost) : '$0', y: 128, size: 96, colour: INK });
+  line({ context, text: worst ? worst.name : 'Nobody yet', y: 202, size: 44, colour: INK, weight: 700 });
 }
 
 /** The board, its card and what's on it now. */
@@ -79,17 +79,17 @@ export function buildShame(group: Group) {
   const { x, z, w, h, y } = SHAME_WALL, top = y + h / 2;
   const card = canvasTex(CARD.w, CARD.h, drawBoard);
   // a dark wooden board in a gold frame, the card on its window side, hung on two short rods from a gold bracket
-  const back = mesh(G.box, WOOD, x, UPPER + y, z, true); back.scale.set(w + 0.12, h + 0.12, 0.05);
-  const frame = mesh(G.box, GOLD, x, UPPER + y, z + 0.02); frame.scale.set(w + 0.04, h + 0.04, 0.03);
+  const back = mesh({ geo: G.box, material: WOOD, x, y: UPPER + y, z, cast: true }); back.scale.set(w + 0.12, h + 0.12, 0.05);
+  const frame = mesh({ geo: G.box, material: GOLD, x, y: UPPER + y, z: z + 0.02 }); frame.scale.set(w + 0.04, h + 0.04, 0.03);
   const face = new Mesh(new PlaneGeometry(w, h), new MeshLambertMaterial({ map: card.tex }));
   face.position.set(x, UPPER + y, z + 0.037);
-  const arm = mesh(G.box, GOLD, (SALON.x0 + x + w / 2 + 0.1) / 2, UPPER + top + 0.2, z); arm.scale.set(x + w / 2 + 0.1 - SALON.x0, 0.04, 0.04);
+  const arm = mesh({ geo: G.box, material: GOLD, x: (SALON.x0 + x + w / 2 + 0.1) / 2, y: UPPER + top + 0.2, z }); arm.scale.set(x + w / 2 + 0.1 - SALON.x0, 0.04, 0.04);
   group.add(back, frame, face, arm);
   for (const dx of [-0.5, 0.5]) {
-    const rod = mesh(G.cyl, GOLD, x + dx, UPPER + top + 0.11, z); rod.scale.set(0.012, 0.18, 0.012);
+    const rod = mesh({ geo: G.cyl, material: GOLD, x: x + dx, y: UPPER + top + 0.11, z }); rod.scale.set(0.012, 0.18, 0.012);
     group.add(rod);
   }
-  const pad = decal(1.15, (context, cw, ch) => drawPad(context, cw, ch, '💔'));
+  const pad = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '💔' }));
   pad.mesh.position.set(SHAME_PAD.x, UPPER + 0.01, SHAME_PAD.z); group.add(pad.mesh);
   board = { card, says: '' };
   // a worse bet goes up on the board at once, and online for a signed-in player; signing in or out changes whose is

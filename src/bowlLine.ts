@@ -18,6 +18,8 @@ import { KITCHEN, RESTO } from './layout';
 import { G, mesh } from './render';
 import { underBelt } from './underBelt';
 import { V, type XZ } from './util';
+const WITH_MUSHROOMS = true;
+
 
 const STEEL = 0x5E676E, STEEL_DARK = 0x33393D, HOLE = 0x0B0C0D, BRASS = 0xB8923A, HOUSING = 0x7E8890, PAINT = 0x8E2B2B;
 /** Where the line starts (under the hopper, by the hearth's east end), and how it gets to the soup square: south under
@@ -57,51 +59,51 @@ export const lineParts = apart(() => {
   cellar.add(group2); group2.add(inner);
   group2.position.set(COUNTER.x, CY, COUNTER.z); inner.position.set(-COUNTER.x, -CY, -COUNTER.z);
   inner.add(line.group);
-  const box = (object: Object3D, color: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, shadow = true) => {
-    const mesh2 = mesh(G.box, color, x, y, z, shadow); mesh2.scale.set(sx, sy, sz); object.add(mesh2); return mesh2;
+  const box = ({ object, color, x, y, z, sx, sy, sz, shadow = true }: { object: Object3D; color: number; x: number; y: number; z: number; sx: number; sy: number; sz: number; shadow?: boolean }) => {
+    const mesh2 = mesh({ geo: G.box, material: color, x, y, z, cast: shadow }); mesh2.scale.set(sx, sy, sz); object.add(mesh2); return mesh2;
   };
   // the hopper: an open steel funnel on two legs over the belt, its sides leaning out to a brass rim, dark inside
   const group3 = new Group(); group3.position.copy(HOPPER); inner.add(group3);
   const LEAN = 0.35, winner = 0.56;
   for (const scale2 of [-1, 1]) {
-    const first = box(group3, STEEL, scale2 * (winner / 2 - 0.04), HOPPER_TOP / 2, 0, 0.03, HOPPER_TOP + 0.04, winner); first.rotation.z = -scale2 * LEAN;
-    const second = box(group3, STEEL, 0, HOPPER_TOP / 2, scale2 * (winner / 2 - 0.04), winner, HOPPER_TOP + 0.04, 0.03); second.rotation.x = scale2 * LEAN;
-    box(group3, BRASS, scale2 * (winner / 2 + 0.005), HOPPER_TOP + 0.01, 0, 0.03, 0.02, winner + 0.04, false);
-    box(group3, BRASS, 0, HOPPER_TOP + 0.01, scale2 * (winner / 2 + 0.005), winner + 0.04, 0.02, 0.03, false);
-    box(group3, STEEL_DARK, scale2 * 0.2, -0.29, 0, 0.04, 0.6, 0.04);
+    const first = box({ object: group3, color: STEEL, x: scale2 * (winner / 2 - 0.04), y: HOPPER_TOP / 2, z: 0, sx: 0.03, sy: HOPPER_TOP + 0.04, sz: winner }); first.rotation.z = -scale2 * LEAN;
+    const second = box({ object: group3, color: STEEL, x: 0, y: HOPPER_TOP / 2, z: scale2 * (winner / 2 - 0.04), sx: winner, sy: HOPPER_TOP + 0.04, sz: 0.03 }); second.rotation.x = scale2 * LEAN;
+    box({ object: group3, color: BRASS, x: scale2 * (winner / 2 + 0.005), y: HOPPER_TOP + 0.01, z: 0, sx: 0.03, sy: 0.02, sz: winner + 0.04, shadow: false });
+    box({ object: group3, color: BRASS, x: 0, y: HOPPER_TOP + 0.01, z: scale2 * (winner / 2 + 0.005), sx: winner + 0.04, sy: 0.02, sz: 0.03, shadow: false });
+    box({ object: group3, color: STEEL_DARK, x: scale2 * 0.2, y: -0.29, z: 0, sx: 0.04, sy: 0.6, sz: 0.04 });
   }
-  box(group3, HOLE, 0, 0.01, 0, winner - 0.22, 0.01, winner - 0.22, false);
-  waitBowls = [0, 1, 2].map(i => { const mesh2 = newBowl(false); mesh2.scale.setScalar(0.78); mesh2.position.set((i - 1) * 0.15, 0.05 + (i % 2) * 0.04, (i % 2) * 0.1 - 0.05); mesh2.visible = false; group3.add(mesh2); return mesh2; });
+  box({ object: group3, color: HOLE, x: 0, y: 0.01, z: 0, sx: winner - 0.22, sy: 0.01, sz: winner - 0.22, shadow: false });
+  waitBowls = [0, 1, 2].map(i => { const mesh2 = newBowl({ mush: false }); mesh2.scale.setScalar(0.78); mesh2.position.set((i - 1) * 0.15, 0.05 + (i % 2) * 0.04, (i % 2) * 0.1 - 0.05); mesh2.visible = false; group3.add(mesh2); return mesh2; });
   // the motor, where the counter was: on a plinth, a steel drive box, a vent along it and a brass maker's plate, a
   // lamp on top; a flywheel on its west side, its drive belt down through a slot into the floor to the line
   const group4 = new Group(); group2.add(group4);
-  box(group4, STEEL_DARK, 0, 0.04, 0, 0.85, 0.08, 1.05);
-  box(group4, HOUSING, 0.15, 0.37, 0, 0.5, 0.58, 0.8);
-  box(group4, STEEL_DARK, 0.15, 0.67, 0, 0.54, 0.04, 0.84);
-  for (let i = 0; i < 4; i++) box(group4, STEEL_DARK, -0.105, 0.3 + i * 0.07, 0.15, 0.01, 0.025, 0.36, false);
-  box(group4, BRASS, -0.105, 0.42, -0.22, 0.012, 0.12, 0.2, false);
-  const lamp = mesh(G.sphere, 0x7CFF8A, 0.3, 0.73, 0.28, false); lamp.scale.setScalar(0.05); group4.add(lamp);
+  box({ object: group4, color: STEEL_DARK, x: 0, y: 0.04, z: 0, sx: 0.85, sy: 0.08, sz: 1.05 });
+  box({ object: group4, color: HOUSING, x: 0.15, y: 0.37, z: 0, sx: 0.5, sy: 0.58, sz: 0.8 });
+  box({ object: group4, color: STEEL_DARK, x: 0.15, y: 0.67, z: 0, sx: 0.54, sy: 0.04, sz: 0.84 });
+  for (let i = 0; i < 4; i++) box({ object: group4, color: STEEL_DARK, x: -0.105, y: 0.3 + i * 0.07, z: 0.15, sx: 0.01, sy: 0.025, sz: 0.36, shadow: false });
+  box({ object: group4, color: BRASS, x: -0.105, y: 0.42, z: -0.22, sx: 0.012, sy: 0.12, sz: 0.2, shadow: false });
+  const lamp = mesh({ geo: G.sphere, material: 0x7CFF8A, x: 0.3, y: 0.73, z: 0.28, cast: false }); lamp.scale.setScalar(0.05); group4.add(lamp);
   // (the flywheel painted red, a brass rim and hub, so it reads turning)
   wheel = new Group(); wheel.position.set(-0.19, 0.42, -0.1); group4.add(wheel);
-  const rim = mesh(G.cyl, BRASS, 0, 0, 0, true) as Mesh; rim.scale.set(0.36, 0.07, 0.36); rim.rotation.z = Math.PI / 2; wheel.add(rim);
-  const face = mesh(G.cyl, PAINT, -0.01, 0, 0, false); face.scale.set(0.31, 0.06, 0.31); face.rotation.z = Math.PI / 2; wheel.add(face);
-  const hub = mesh(G.cyl, BRASS, -0.045, 0, 0, false); hub.scale.set(0.08, 0.04, 0.08); hub.rotation.z = Math.PI / 2; wheel.add(hub);
-  for (let i = 0; i < 3; i++) { const sp = box(wheel, STEEL_DARK, -0.045, 0, 0, 0.015, 0.56, 0.06, false); sp.rotation.x = (i * Math.PI) / 3; }
-  box(group4, 0x1E2022, -0.17, 0.2, -0.12, 0.05, 0.42, 0.07);
-  box(group4, HOLE, -0.17, 0.085, -0.12, 0.09, 0.01, 0.16, false);
+  const rim = mesh({ geo: G.cyl, material: BRASS, x: 0, y: 0, z: 0, cast: true }) as Mesh; rim.scale.set(0.36, 0.07, 0.36); rim.rotation.z = Math.PI / 2; wheel.add(rim);
+  const face = mesh({ geo: G.cyl, material: PAINT, x: -0.01, y: 0, z: 0, cast: false }); face.scale.set(0.31, 0.06, 0.31); face.rotation.z = Math.PI / 2; wheel.add(face);
+  const hub = mesh({ geo: G.cyl, material: BRASS, x: -0.045, y: 0, z: 0, cast: false }); hub.scale.set(0.08, 0.04, 0.08); hub.rotation.z = Math.PI / 2; wheel.add(hub);
+  for (let i = 0; i < 3; i++) { const sp = box({ object: wheel, color: STEEL_DARK, x: -0.045, y: 0, z: 0, sx: 0.015, sy: 0.56, sz: 0.06, shadow: false }); sp.rotation.x = (i * Math.PI) / 3; }
+  box({ object: group4, color: 0x1E2022, x: -0.17, y: 0.2, z: -0.12, sx: 0.05, sy: 0.42, sz: 0.07 });
+  box({ object: group4, color: HOLE, x: -0.17, y: 0.085, z: -0.12, sx: 0.09, sy: 0.01, sz: 0.16, shadow: false });
   // the bowls in the air
   flights = [false, true].flatMap(mush => Array.from({ length: 6 }, () => {
-    const mesh2 = newBowl(mush); mesh2.scale.setScalar(0.78); mesh2.visible = false; cellar.add(mesh2); return { b: mesh2, mush, busy: false };
+    const mesh2 = newBowl({ mush }); mesh2.scale.setScalar(0.78); mesh2.visible = false; cellar.add(mesh2); return { b: mesh2, mush, busy: false };
   }));
   group2.visible = false;
   return group2;
 }, dice(0xB0371F));
 
-function hop(mush: boolean, from: Vector3, to: () => Vector3, dur: number, done?: () => void, arc = 0.3) {
+function hop({ mush, from, to, dur, done, arc = 0.3 }: { mush: boolean; from: Vector3; to: () => Vector3; dur: number; done?: () => void; arc?: number }) {
   const item = flights.find(flight => !flight.busy && flight.mush === mush);
   if (!item) { done?.(); return; }
   item.busy = true; item.b.position.copy(from); item.b.visible = true;
-  fly(item.b, to, dur, arc, () => { item.busy = false; item.b.visible = false; done?.(); });
+  fly({ object: item.b, toFn: to, dur, arc, done: () => { item.busy = false; item.b.visible = false; done?.(); } });
 }
 /** Where a bowl ladled out of the pot lands: in the hopper. */
 export const hopperAt = () => V(HOPPER.x, HOPPER.y + 0.08, HOPPER.z);
@@ -113,13 +115,13 @@ let nearI = 0;
 export function lineToStall(mush: boolean) {
   line.send(mush, undefined, enabled => {
     const point = NEAR[nearI++ % NEAR.length].q;
-    hop(enabled, V(RAMP.x, CY + BAR.top + 0.045, RAMP.z1), () => V(point.x, CY + BAR.top + 0.045, point.z), 0.25, undefined, 0.04);
+    hop({ mush: enabled, from: V(RAMP.x, CY + BAR.top + 0.045, RAMP.z1), to: () => V(point.x, CY + BAR.top + 0.045, point.z), dur: 0.25, done: undefined, arc: 0.04 });
   });
 }
 /** A bowl for Mama Moray's: ladled across from the pot into the hopper, along the line to where hers turn off, then
  *  on under the floor, `done` as it comes up under her counter's slot. */
 export function lineToMama(done: () => void) {
-  hop(false, V(POT.x + 0.4, CY + POT_TOP, POT.z), hopperAt, 0.5, () => line.send(false, FORK, () => toMama.send(false, undefined, done)));
+  hop({ mush: false, from: V(POT.x + 0.4, CY + POT_TOP, POT.z), to: hopperAt, dur: 0.5, done: () => line.send(!WITH_MUSHROOMS, FORK, () => toMama.send(!WITH_MUSHROOMS, undefined, done)) });
 }
 /** The bowls on the line (for tests): all of them, or those going on to Mama's. */
 export const lineShows = (mama = false) => (mama ? line.riding() - line.riding(line.length) + toMama.riding() : line.riding() + toMama.riding());

@@ -15,7 +15,7 @@ interface Flight {
 }
 const flights: Flight[] = [];
 
-export function fly(object: Object3D, toFn: () => Vector3, dur: number, arc: number, done?: () => void) {
+export function fly({ object, toFn, dur, arc, done }: { object: Object3D; toFn: () => Vector3; dur: number; arc: number; done?: () => void }) {
   flights.push({ m: object, from: object.position.clone(), toFn, t: 0, dur, arc, done });
 }
 
@@ -52,14 +52,14 @@ export class Holder {
   /** Everything held, including items still flying in. */
   all() { return this.items.concat(this.inbound); }
 
-  receive(mesh: Mesh, dur = 0.3, arc = 0.9, cb?: (mesh2: Mesh) => void) {
+  receive({ mesh, dur = 0.3, arc = 0.9, cb }: { mesh: Mesh; dur?: number; arc?: number; cb?: (mesh2: Mesh) => void }) {
     const idx = this.count2; this.inbound.push(mesh);
     if (!mesh.parent) scene.add(mesh);
-    fly(mesh, () => this.slot(idx), dur, arc, () => {
+    fly({ object: mesh, toFn: () => this.slot(idx), dur, arc, done: () => {
       this.inbound.splice(this.inbound.indexOf(mesh), 1); this.items.push(mesh);
       mesh.position.copy(this.slot(this.items.length - 1));
       if (cb) cb(mesh);
-    });
+    } });
   }
 
   put(mesh: Mesh) {

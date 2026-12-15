@@ -8,8 +8,8 @@ import { bought, loadGame } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const button = (sel: string) => document.querySelector<HTMLButtonElement>(sel)!;
-const key = (code: string, key2 = code, repeat = false) => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: key2, repeat, cancelable: true }));
-const esc = () => key('Escape');
+const key = ({ code, key2 = code, repeat = false }: { code: string; key2?: string; repeat?: boolean }) => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: key2, repeat, cancelable: true }));
+const esc = () => key({ code: 'Escape' });
 /** Makes the next spin land on pocket `n`. */
 const rig = (count: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
 
@@ -33,7 +33,7 @@ describe('the UI kit at a casino table', () => {
     expect(kit.atTable()).toBe(false);
     g.run(1);
     expect(elementById('roulette').hidden).toBe(true); // still on the pad, but it stays shut
-    key('KeyE', 'e'); g.run(0.05);
+    key({ code: 'KeyE', key2: 'e' }); g.run(0.05);
     expect(elementById('roulette').hidden).toBe(false);
     esc(); g.run(0.05);
     g.placePlayer(-15.7, -4.4); g.run(0.05);
@@ -60,9 +60,9 @@ describe('the UI kit at a casino table', () => {
     expect(elementById('rouletteAsk').hidden).toBe(true);
     game.run(1);
     expect(elementById('rouletteAsk').hidden).toBe(true);
-    key('KeyE', 'e'); game.run(0.05);
+    key({ code: 'KeyE', key2: 'e' }); game.run(0.05);
     expect(elementById('rouletteAsk').hidden).toBe(false);
-    key('KeyE', 'e'); game.run(0.05);
+    key({ code: 'KeyE', key2: 'e' }); game.run(0.05);
     expect(elementById('rouletteAsk').hidden).toBe(true);
     expect(elementById('roulette').hidden).toBe(false);
     expect(kit.atTable()).toBe(true);
@@ -86,19 +86,19 @@ describe('the UI kit at a casino table', () => {
     // red, black, green; the four chips, All in and Undo
     expect(ui.numbered(elementById('roulette')).map(second => second.dataset.bet ?? second.dataset.stake)).toEqual(['red', 'black', 'green', '0', '1', '2', '3', 'all', 'undo']);
     expect(ui.mainOf(elementById('roulette'))).toBe(elementById('spin'));
-    key('Digit2', '2'); // black
-    key('Digit6', '6'); key('Digit6', '6', true); // a $100 chip, held: another
+    key({ code: 'Digit2', key2: '2' }); // black
+    key({ code: 'Digit6', key2: '6' }); key({ code: 'Digit6', key2: '6', repeat: true }); // a $100 chip, held: another
     expect(elementById('spin').textContent).toBe('Spin · $225 on Black');
-    key('Digit9', '9'); // Undo
+    key({ code: 'Digit9', key2: '9' }); // Undo
     expect(elementById('spin').textContent).toBe('Spin · $125 on Black');
-    key('Digit9', '9', true); // Undo held: the whole stake back (reports#19)
+    key({ code: 'Digit9', key2: '9', repeat: true }); // Undo held: the whole stake back (reports#19)
     expect(button('#spin').disabled).toBe(true);
-    key('Digit5', '5'); // a $25 chip
+    key({ code: 'Digit5', key2: '5' }); // a $25 chip
     expect(elementById('spin').textContent).toBe('Spin · $25 on Black');
     rig(15); // black
-    key('KeyE', 'e');
+    key({ code: 'KeyE', key2: 'e' });
     expect(elementById('spin').textContent).toBe('Spinning…');
-    key('Digit1', '1'); // no changing the bet mid-spin
+    key({ code: 'Digit1', key2: '1' }); // no changing the bet mid-spin
     expect(button('[data-bet="black"]').getAttribute('aria-pressed')).toBe('true');
     g.run(6);
     expect(g.wallet.money).toBe(1025);
@@ -108,11 +108,11 @@ describe('the UI kit at a casino table', () => {
     await atRoulette(100);
     const on = () => document.documentElement.classList.contains('k-keys-on');
     expect(on()).toBe(false);
-    key('ShiftLeft', 'Shift');
+    key({ code: 'ShiftLeft', key2: 'Shift' });
     expect(on()).toBe(true);
     window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft', key: 'Shift' }));
     expect(on()).toBe(false);
-    key('ShiftLeft', 'Shift');
+    key({ code: 'ShiftLeft', key2: 'Shift' });
     window.dispatchEvent(new Event('blur')); // let go in another window
     expect(on()).toBe(false);
   });

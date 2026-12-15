@@ -27,15 +27,15 @@ quietly(() => {
   const sea = new MeshLambertMaterial({ color: DEEP });
   // (faint ripples on it, backdrop.ts, so it isn't one flat colour out to the haze)
   sea.map = seaRipples;
-  const sheet = (x0: number, x1: number, z0: number, z1: number) => {
+  const sheet = ({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) => {
     const mesh = new Mesh(flatPlane(x1 - x0, z1 - z0), sea);
     mesh.position.set((x0 + x1) / 2, 0.006, (z0 + z1) / 2);
     mesh.receiveShadow = true;
     group.add(mesh);
   };
-  sheet(BAY.x0, BAY.x1, BAY.z0 - OUT, BAY.z0);
+  sheet({ x0: BAY.x0, x1: BAY.x1, z0: BAY.z0 - OUT, z1: BAY.z0 });
   // (the bay's own sea, world.ts, runs to layout.ts' BAY: west of it, and north of it, the open sea takes over)
-  sheet(BAY.x0 - OUT, BAY.x0, BAY.z0 - OUT, BAY.shore - 0.12);
+  sheet({ x0: BAY.x0 - OUT, x1: BAY.x0, z0: BAY.z0 - OUT, z1: BAY.shore - 0.12 });
 
   // ---------- islands, far out ----------
   // low hills of rock and pine, hazy blue-green with the distance (the fog does the rest)

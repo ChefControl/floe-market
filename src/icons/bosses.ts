@@ -10,6 +10,8 @@ import {
   type Ctx, type Drawing, BLUE, CREAM, DEEP_RED, GOLD, INK, NIGHT, SKIN, TAU,
   bar, blob, box, dot, flat, inside, line, oval, poly, solid,
 } from './kit';
+const COUNTERCLOCKWISE = true;
+
 
 /** The fight-night characters, by kind (`practice`: the sparring partner). */
 export const FACE = {
@@ -23,7 +25,7 @@ const SCAR = '#F3D3CB';
 
 /** The brow over an eye at (x, y): ink, thick at the middle, thinning out to the side, cutting the eye's top on the
  *  slant (`s` is the side: -1 left, 1 right). */
-function brow(context: Ctx, scale: number, x: number, y: number, rx: number, ry: number) {
+function brow({ context, scale, x, y, rx, ry }: { context: Ctx; scale: number; x: number; y: number; rx: number; ry: number }) {
   solid(context, INK, () => poly(context,
     scale * (x + rx * 1.25), y - ry * 1.15,
     scale * (x - rx * 1.2), y - ry * 0.35,
@@ -32,46 +34,46 @@ function brow(context: Ctx, scale: number, x: number, y: number, rx: number, ry:
 }
 
 /** A narrowed eye at (x, y): its white (or `iris`), the pupil turned in at you, and the brow over it. */
-function glare(context: Ctx, scale: number, x: number, y: number, rx: number, ry: number, iris = '#fff') {
-  solid(context, iris, () => oval(context, scale * x, y, rx, ry));
-  flat(context, INK, () => dot(context, scale * (x - rx * 0.25), y + ry * 0.2, Math.min(rx, ry) * 0.5));
-  brow(context, scale, x, y, rx, ry);
+function glare({ context, scale, x, y, rx, ry, iris = '#fff' }: { context: Ctx; scale: number; x: number; y: number; rx: number; ry: number; iris?: string }) {
+  solid(context, iris, () => oval({ context, x: scale * x, y, rx, ry }));
+  flat(context, INK, () => dot({ context, x: scale * (x - rx * 0.25), y: y + ry * 0.2, radius: Math.min(rx, ry) * 0.5 }));
+  brow({ context, scale, x, y, rx, ry });
 }
 
 /** Gritted teeth in a frown: a cream band from x0 to x1, its corners pulled down, ink gaps between `n` teeth. */
-function grit(context: Ctx, x0: number, x1: number, y: number, height: number, count: number, bow = 6) {
+function grit({ context, x0, x1, y, height, count, bow = 6 }: { context: Ctx; x0: number; x1: number; y: number; height: number; count: number; bow?: number }) {
   const mid = (x0 + x1) / 2;
   const shape = () => {
     context.moveTo(x0, y + bow); context.quadraticCurveTo(mid, y - bow, x1, y + bow);
     context.lineTo(x1, y + bow + height * 0.6); context.quadraticCurveTo(mid, y - bow + height * 1.1, x0, y + bow + height * 0.6); context.closePath();
   };
   solid(context, CREAM, shape);
-  line(context, INK, 2.5, () => {
+  line({ context, color: INK, width: 2.5, path: () => {
     context.moveTo(x0 + 2, y + bow + height * 0.3); context.quadraticCurveTo(mid, y - bow + height * 0.55, x1 - 2, y + bow + height * 0.3);
     for (let i = 1; i < count; i++) {
       const x = x0 + ((x1 - x0) * i) / count, time = (x - mid) / ((x1 - x0) / 2), top = y - bow + bow * 2 * time * time;
       context.moveTo(x, top + 1); context.lineTo(x, top + height * 0.85);
     }
-  });
+  } });
 }
 
 /** A healed scar: one pale curve from (x0, y0) bowed through (cx, cy) to (x1, y1), a neat stitch across it at each
  *  of `ts` (0 to 1 along it). */
 function scar(context: Ctx, [x0, y0, cx, cy, x1, y1]: number[], ts: number[]) {
-  line(context, SCAR, 4.5, () => { context.moveTo(x0, y0); context.quadraticCurveTo(cx, cy, x1, y1); });
-  line(context, SCAR, 3, () => {
+  line({ context, color: SCAR, width: 4.5, path: () => { context.moveTo(x0, y0); context.quadraticCurveTo(cx, cy, x1, y1); } });
+  line({ context, color: SCAR, width: 3, path: () => {
     for (const time of ts) {
       const progress = 1 - time, x = progress * progress * x0 + 2 * progress * time * cx + time * time * x1, y = progress * progress * y0 + 2 * progress * time * cy + time * time * y1;
       const dx = 2 * progress * (cx - x0) + 2 * time * (x1 - cx), dy = 2 * progress * (cy - y0) + 2 * time * (y1 - cy), distance = Math.hypot(dx, dy);
       const nx = (-dy / distance) * 4.5, ny = (dx / distance) * 4.5;
       context.moveTo(x - nx, y - ny); context.lineTo(x + nx, y + ny);
     }
-  });
+  } });
 }
 
 /** A whisker: a tapering shape along a curve from (x0, y0) by (ax, ay) and (bx, by) to (x1, y1), `w0` wide at the root
  *  and `w1` at the tip. */
-function whisker(context: Ctx, color: string, [x0, y0, ax, ay, bx, by, x1, y1]: number[], w0: number, w1: number, paint = solid) {
+function whisker({ context, color, coordinates: [x0, y0, ax, ay, bx, by, x1, y1], w0, w1, paint = solid }: { context: Ctx; color: string; coordinates: number[]; w0: number; w1: number; paint?: (context: Ctx, color: string, path: () => void) => void }) {
   const count = 16, left: number[] = [], radius: number[] = [];
   for (let i = 0; i <= count; i++) {
     const time = i / count, progress = 1 - time;
@@ -92,18 +94,18 @@ function whisker(context: Ctx, color: string, [x0, y0, ax, ay, bx, by, x1, y1]: 
 function hakkaku(context: Ctx) {
   const SK = '#C9739F', DK = '#9E5079';
   for (const [x0, cx, x1, factor] of [[-22, -38, -30, -1], [-8, -16, -16, -1], [8, 16, 16, 1], [22, 38, 30, 1]]) {
-    bar(context, SK, 12, () => { context.moveTo(x0, 6); context.quadraticCurveTo(cx, 24, x1, 33); context.quadraticCurveTo(x1 + factor * 4, 38, x1 + factor * 7, 32); });
+    bar({ context, color: SK, width: 12, path: () => { context.moveTo(x0, 6); context.quadraticCurveTo(cx, 24, x1, 33); context.quadraticCurveTo(x1 + factor * 4, 38, x1 + factor * 7, 32); } });
   }
   solid(context, SK, () => { context.moveTo(-32, 16); context.bezierCurveTo(-42, -10, -35, -42, 0, -42); context.bezierCurveTo(35, -42, 42, -10, 32, 16); context.quadraticCurveTo(0, 30, -34, 16); context.closePath(); });
-  flat(context, DK, () => { dot(context, -18, -34, 4.5); dot(context, -4, -39, 3.5); dot(context, -27, -22, 3.5); dot(context, 16, -33, 3.5); });
+  flat(context, DK, () => { dot({ context, x: -18, y: -34, radius: 4.5 }); dot({ context, x: -4, y: -39, radius: 3.5 }); dot({ context, x: -27, y: -22, radius: 3.5 }); dot({ context, x: 16, y: -33, radius: 3.5 }); });
   // the eyes: gold, a thick bar of a pupil across the middle, the brow pressing down on them
   for (const scale of [-1, 1]) {
-    const x = 15, y = -3, rx = 10.5, ry = 11, ball = () => oval(context, scale * x, y, rx, ry);
+    const x = 15, y = -3, rx = 10.5, ry = 11, ball = () => oval({ context, x: scale * x, y, rx, ry });
     solid(context, GOLD, ball);
-    flat(context, INK, () => box(context, scale * x - rx * 0.62, y + ry * 0.22, rx * 1.24, ry * 0.4, ry * 0.2));
-    brow(context, scale, x, y, rx, ry);
+    flat(context, INK, () => box({ context, x: scale * x - rx * 0.62, y: y + ry * 0.22, width: rx * 1.24, height: ry * 0.4, radius: ry * 0.2 }));
+    brow({ context, scale, x, y, rx, ry });
   }
-  grit(context, -15, 15, 12, 10, 4, 3);
+  grit({ context, x0: -15, x1: 15, y: 12, height: 10, count: 4, bow: 3 });
 }
 
 /** Yokobashiri, the crab: a dark red shell spiked round its rim, eyes on stalks glaring under their brows, gritted
@@ -112,19 +114,19 @@ function hakkaku(context: Ctx) {
 function yokobashiri(context: Ctx) {
   const SH = DEEP_RED, TIP = '#F4E2C8';
   for (const scale of [-1, 1]) {
-    bar(context, SH, 6, () => { context.moveTo(scale * 26, 14); context.lineTo(scale * 39, 17); context.lineTo(scale * 43, 31); });
-    bar(context, SH, 6, () => { context.moveTo(scale * 20, 26); context.lineTo(scale * 31, 33); context.lineTo(scale * 33, 44); });
+    bar({ context, color: SH, width: 6, path: () => { context.moveTo(scale * 26, 14); context.lineTo(scale * 39, 17); context.lineTo(scale * 43, 31); } });
+    bar({ context, color: SH, width: 6, path: () => { context.moveTo(scale * 20, 26); context.lineTo(scale * 31, 33); context.lineTo(scale * 33, 44); } });
   }
   // the arms up to the claws: the right one heavier
-  bar(context, SH, 8, () => { context.moveTo(-22, 6); context.lineTo(-31, -16); });
-  bar(context, SH, 10, () => { context.moveTo(22, 6); context.lineTo(30, -14); });
+  bar({ context, color: SH, width: 8, path: () => { context.moveTo(-22, 6); context.lineTo(-31, -16); } });
+  bar({ context, color: SH, width: 10, path: () => { context.moveTo(22, 6); context.lineTo(30, -14); } });
   // a claw: a round palm with its two fingers open at the top, the gap turned in towards the face
-  const claw = (x: number, y: number, radius: number, a0: number, a1: number) => solid(context, SH, () => {
+  const claw = ({ x, y, radius, a0, a1 }: { x: number; y: number; radius: number; a0: number; a1: number }) => solid(context, SH, () => {
     context.moveTo(x, y - radius * 0.1); context.arc(x, y, radius, a1, a0 + TAU); context.closePath();
   });
-  claw(-33, -29, 12, -Math.PI / 2 - 0.05, -Math.PI / 2 + 0.45);
-  claw(31, -28, 16, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.05);
-  flat(context, TIP, () => { dot(context, 24, -41, 3); dot(context, 33, -42, 3); dot(context, -36, -39, 2.5); dot(context, -28, -39, 2.5); });
+  claw({ x: -33, y: -29, radius: 12, a0: -Math.PI / 2 - 0.05, a1: -Math.PI / 2 + 0.45 });
+  claw({ x: 31, y: -28, radius: 16, a0: -Math.PI / 2 - 0.5, a1: -Math.PI / 2 + 0.05 });
+  flat(context, TIP, () => { dot({ context, x: 24, y: -41, radius: 3 }); dot({ context, x: 33, y: -42, radius: 3 }); dot({ context, x: -36, y: -39, radius: 2.5 }); dot({ context, x: -28, y: -39, radius: 2.5 }); });
   // the shell, spiked round its rim, and the eye stalks standing up out of it: one shape traced round in a single
   // line, so no seam of an inner oval shows through the red
   const RX = 34, RY = 22, CY = 14, at = (angle: number) => [Math.cos(angle) * RX, CY + Math.sin(angle) * RY];
@@ -152,8 +154,8 @@ function yokobashiri(context: Ctx) {
     context.ellipse(0, CY, RX, RY, 0, first, Math.PI / 2 + TAU);
     context.closePath();
   });
-  for (const scale4 of [-1, 1]) glare(context, scale4, 8.5, -15, 7, 6.5);
-  grit(context, -14, 14, 16, 10, 4, 3);
+  for (const scale4 of [-1, 1]) glare({ context, scale: scale4, x: 8.5, y: -15, rx: 7, ry: 6.5 });
+  grit({ context, x0: -14, x1: 14, y: 16, height: 10, count: 4, bow: 3 });
 }
 
 /** Dobu, the catfish: a wide, flat, murky olive head, thick pale lips from ear to ear drawn back off small teeth,
@@ -168,8 +170,8 @@ function dobu(context: Ctx) {
   const head = () => { context.moveTo(-38, -4); context.bezierCurveTo(-38, -24, -30, -30, 0, -30); context.bezierCurveTo(30, -30, 38, -24, 38, -4); context.bezierCurveTo(38, 12, 24, 20, 0, 20); context.bezierCurveTo(-24, 20, -38, 12, -38, -4); context.closePath(); };
   solid(context, SK, head);
   inside(context, head, () => {
-    flat(context, UNDER, () => oval(context, 0, 22, 32, 10));
-    flat(context, DK, () => { dot(context, -8, -23, 3.5); dot(context, 8, -25, 3); dot(context, 0, -16, 2.5); });
+    flat(context, UNDER, () => oval({ context, x: 0, y: 22, rx: 32, ry: 10 }));
+    flat(context, DK, () => { dot({ context, x: -8, y: -23, radius: 3.5 }); dot({ context, x: 8, y: -25, radius: 3 }); dot({ context, x: 0, y: -16, radius: 2.5 }); });
   });
   context.beginPath(); head(); context.stroke();
   // the mouth from ear to ear, down at the corners, pale lips drawn back off a row of small teeth
@@ -182,8 +184,8 @@ function dobu(context: Ctx) {
     }
   });
   // the long whiskers from the corners of his lips, out over his cheeks and drooping
-  for (const scale2 of [-1, 1]) whisker(context, UNDER, [scale2 * 29, 3, scale2 * 50, -6, scale2 * 36, 30, scale2 * 48, 42], 10, 4.5);
-  for (const scale3 of [-1, 1]) glare(context, scale3, 21, -15, 6.5, 6, GOLD);
+  for (const scale2 of [-1, 1]) whisker({ context, color: UNDER, coordinates: [scale2 * 29, 3, scale2 * 50, -6, scale2 * 36, 30, scale2 * 48, 42], w0: 10, w1: 4.5 });
+  for (const scale3 of [-1, 1]) glare({ context, scale: scale3, x: 21, y: -15, rx: 6.5, ry: 6, iris: GOLD });
 }
 
 /** Samehada, the shark: a blue-grey head coming straight at you, jaws wide on two rows of teeth, eyes narrowed under a
@@ -196,9 +198,9 @@ function samehada(context: Ctx) {
   for (const scale of [-1, 1]) solid(context, DK, () => poly(context, scale * 30, 14, scale * 48, 32, scale * 26, 28));
   const head = () => { context.moveTo(0, -36); context.bezierCurveTo(30, -36, 42, -12, 40, 10); context.bezierCurveTo(38, 34, 20, 42, 0, 42); context.bezierCurveTo(-20, 42, -38, 34, -40, 10); context.bezierCurveTo(-42, -12, -30, -36, 0, -36); context.closePath(); };
   solid(context, SK, head);
-  inside(context, head, () => flat(context, UNDER, () => oval(context, 0, 32, 38, 20)));
+  inside(context, head, () => flat(context, UNDER, () => oval({ context, x: 0, y: 32, rx: 38, ry: 20 })));
   context.beginPath(); head(); context.stroke();
-  for (const scale2 of [-1, 1]) line(context, DK, 2.5, () => { for (const x of [33, 37]) { context.moveTo(scale2 * x, -4); context.lineTo(scale2 * (x - 1), 10); } });
+  for (const scale2 of [-1, 1]) line({ context, color: DK, width: 2.5, path: () => { for (const x of [33, 37]) { context.moveTo(scale2 * x, -4); context.lineTo(scale2 * (x - 1), 10); } } });
   // the jaws, gaping, a row of teeth top and bottom
   const mouth = () => { context.moveTo(-28, 6); context.quadraticCurveTo(0, -4, 28, 6); context.quadraticCurveTo(26, 38, 0, 38); context.quadraticCurveTo(-26, 38, -28, 6); context.closePath(); };
   solid(context, '#5A1E26', mouth);
@@ -209,12 +211,12 @@ function samehada(context: Ctx) {
     });
   });
   context.beginPath(); mouth(); context.stroke();
-  for (const scale3 of [-1, 1]) glare(context, scale3, 20, -14, 8, 6.5);
+  for (const scale3 of [-1, 1]) glare({ context, scale: scale3, x: 20, y: -14, rx: 8, ry: 6.5 });
   // the old scar down through his left brow, cutting a notch in it, over the eye's rim but not the eye itself, and on
   // down his cheek
   inside(context, () => {
     context.rect(-50, -50, 100, 100);
-    context.moveTo(28, -14); context.ellipse(20, -14, 8, 6.5, 0, 0, TAU, true); // the eye's white, left out…
+    context.moveTo(28, -14); context.ellipse(20, -14, 8, 6.5, 0, 0, TAU, COUNTERCLOCKWISE); // the eye's white, left out…
     poly(context, 29.2, -15.6, 10.4, -10.7, 10.4, -16.3, 30, -21.5); // …but not where the brow lies over it
   }, () => scar(context, [13, -31, 25, -19, 27, -1], [0.16, 0.87]));
 }
@@ -224,7 +226,7 @@ function samehada(context: Ctx) {
 function fukure(context: Ctx) {
   const SK = '#8E8358', UNDER = '#F2EEE2', IRIS = '#E8C640', cy = 2, right = 32, count = 12;
   const ball = () => {
-    dot(context, 0, cy, right);
+    dot({ context, x: 0, y: cy, radius: right });
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * TAU - Math.PI / 2, second = 0.2, at = (time: number, radius: number) => [Math.cos(angle + time) * radius, cy + Math.sin(angle + time) * radius];
       poly(context, ...at(-second, right - 3), ...at(0, 46), ...at(second, right - 3));
@@ -232,24 +234,24 @@ function fukure(context: Ctx) {
   };
   blob(context, SK, ball);
   inside(context, ball, () => {
-    flat(context, UNDER, () => oval(context, 0, cy + 30, 27, 13));
-    flat(context, '#2A2116', () => { dot(context, -16, -20, 2.8); dot(context, 0, -24, 2.8); dot(context, 16, -20, 2.8); });
+    flat(context, UNDER, () => oval({ context, x: 0, y: cy + 30, rx: 27, ry: 13 }));
+    flat(context, '#2A2116', () => { dot({ context, x: -16, y: -20, radius: 2.8 }); dot({ context, x: 0, y: -24, radius: 2.8 }); dot({ context, x: 16, y: -20, radius: 2.8 }); });
   });
   // the eyes, and thin brows slanting down to the middle just over them, clear of the pupils
   for (const scale of [-1, 1]) {
     const x = 14, y = -3, rx = 10.5, ry = 9.5;
-    solid(context, IRIS, () => oval(context, scale * x, y, rx, ry));
-    flat(context, INK, () => dot(context, scale * (x - rx * 0.25), y + ry * 0.2, ry * 0.5));
+    solid(context, IRIS, () => oval({ context, x: scale * x, y, rx, ry }));
+    flat(context, INK, () => dot({ context, x: scale * (x - rx * 0.25), y: y + ry * 0.2, radius: ry * 0.5 }));
     solid(context, INK, () => poly(context, scale * 1.5, -10, scale * 27.5, -17.5, scale * 26.5, -14, scale * 2, -7));
   }
-  grit(context, -17, 17, 17, 12, 4, 4);
+  grit({ context, x0: -17, x1: 17, y: 17, height: 12, count: 4, bow: 4 });
 }
 
 /** The sparring partner: a round, friendly sumo trainee in a blue padded head guard over his black hair and topknot,
  *  brows set and grinning, ready for the warm-up. */
 function sparring(context: Ctx) {
   const PAD = BLUE, SEAM = '#24447A', MOUTH = '#5A1E26', cy = 8;
-  const face = () => oval(context, 0, cy, 37, 36);
+  const face = () => oval({ context, x: 0, y: cy, rx: 37, ry: 36 });
   solid(context, SKIN, face);
   inside(context, face, () => {
     // his hair, slicked back, its line low on his brow and down his cheeks
@@ -258,25 +260,25 @@ function sparring(context: Ctx) {
       context.quadraticCurveTo(30, cy - 11, 20, cy - 12); context.quadraticCurveTo(0, cy - 8, -20, cy - 12);
       context.quadraticCurveTo(-30, cy - 11, -31, cy + 4); context.lineTo(-44, cy + 4); context.closePath();
     });
-    flat(context, 'rgba(255,255,255,.3)', () => oval(context, -16, cy - 31, 7, 2.6, -0.35));
+    flat(context, 'rgba(255,255,255,.3)', () => oval({ context, x: -16, y: cy - 31, rx: 7, ry: 2.6, rot: -0.35 }));
   });
   context.beginPath(); face(); context.stroke();
   // his topknot, folded forward on the crown
-  solid(context, NIGHT, () => oval(context, 0, cy - 39, 11, 6.5));
-  flat(context, 'rgba(255,255,255,.3)', () => oval(context, -4, cy - 41, 4, 1.8, -0.2));
+  solid(context, NIGHT, () => oval({ context, x: 0, y: cy - 39, rx: 11, ry: 6.5 }));
+  flat(context, 'rgba(255,255,255,.3)', () => oval({ context, x: -4, y: cy - 41, rx: 4, ry: 1.8, rot: -0.2 }));
   // the head guard: a padded band round his forehead and pads over his ears
-  solid(context, PAD, () => box(context, -33, cy - 26, 66, 9, 4.5));
-  for (const scale of [-1, 1]) solid(context, PAD, () => oval(context, scale * 38, cy + 2, 8, 11));
-  line(context, SEAM, 2.5, () => { for (const x of [-13, 13]) { context.moveTo(x, cy - 23.5); context.lineTo(x, cy - 19.5); } });
+  solid(context, PAD, () => box({ context, x: -33, y: cy - 26, width: 66, height: 9, radius: 4.5 }));
+  for (const scale of [-1, 1]) solid(context, PAD, () => oval({ context, x: scale * 38, y: cy + 2, rx: 8, ry: 11 }));
+  line({ context, color: SEAM, width: 2.5, path: () => { for (const x of [-13, 13]) { context.moveTo(x, cy - 23.5); context.lineTo(x, cy - 19.5); } } });
   // set brows, eyes, a grin and rosy cheeks
   for (const scale2 of [-1, 1]) {
-    line(context, INK, 5, () => { context.moveTo(scale2 * 21, cy - 5); context.lineTo(scale2 * 8, cy - 2); });
-    flat(context, INK, () => dot(context, scale2 * 13, cy + 5, 4.5));
-    flat(context, 'rgba(229,72,77,.35)', () => dot(context, scale2 * 24, cy + 16, 6));
+    line({ context, color: INK, width: 5, path: () => { context.moveTo(scale2 * 21, cy - 5); context.lineTo(scale2 * 8, cy - 2); } });
+    flat(context, INK, () => dot({ context, x: scale2 * 13, y: cy + 5, radius: 4.5 }));
+    flat(context, 'rgba(229,72,77,.35)', () => dot({ context, x: scale2 * 24, y: cy + 16, radius: 6 }));
   }
   const grin = () => { context.moveTo(-14, cy + 15); context.quadraticCurveTo(0, cy + 18, 14, cy + 15); context.quadraticCurveTo(12, cy + 30, 0, cy + 30); context.quadraticCurveTo(-12, cy + 30, -14, cy + 15); context.closePath(); };
   solid(context, MOUTH, grin);
-  inside(context, grin, () => flat(context, CREAM, () => box(context, -16, cy + 12, 32, 8.5, 2)));
+  inside(context, grin, () => flat(context, CREAM, () => box({ context, x: -16, y: cy + 12, width: 32, height: 8.5, radius: 2 })));
   context.beginPath(); grin(); context.stroke();
 }
 

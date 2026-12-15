@@ -84,7 +84,7 @@ describe('the stage-up', () => {
     expect(stall.visible && stall.scale.x === 1).toBe(true);
     expect(stall.children).toHaveLength(parts + 1); // the sign
     expect(stall.children[stall.children.length - 1].scale.x).toBe(1);
-    game.unlocks.applyUnlock('kiosk');
+    game.unlocks.applyUnlock({ id: 'kiosk' });
     expect(stall.visible).toBe(false);
   });
 
@@ -99,7 +99,7 @@ describe('the stage-up', () => {
   it('moves fast for players who prefer less motion', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const game = await loadGame({ tiles: bought(...MARKET) });
-    game.unlocks.applyUnlock('sushi');
+    game.unlocks.applyUnlock({ id: 'sushi' });
     game.run(2.5);
     expect(game.stage.staging()).toBe(false);
   });

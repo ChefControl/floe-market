@@ -54,7 +54,7 @@ const seconds: number[] = [], WINDOW = 180;
 export const tillRate = () => (seconds.length ? seconds.reduce((total, second) => total + second, 0) / seconds.length : 0);
 /** Each frame, `away` while the world up top's holding still: counts what its tills take while it runs, or pays the
  *  player their share of that rate while it doesn't. */
-export function updTills(dt: number, away: boolean) {
+export function updTills({ dt, away }: { dt: number; away: boolean }) {
   if (!away) {
     owed = 0;
     if ((takenT += dt) < 1) return;

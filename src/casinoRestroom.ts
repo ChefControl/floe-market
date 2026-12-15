@@ -60,15 +60,15 @@ function build(group: Group) {
   const { x0, x1, z0, z1, h } = STALL;
   // the partitions: cream panels capped in gold, the west one with a gap for the door and a header over it
   const panels: Part[] = [], trim: Part[] = [];
-  const along = (xa: number, xb: number, z: number, y0: number, y1: number) =>
+  const along = ({ xa, xb, z, y0, y1 }: { xa: number; xb: number; z: number; y0: number; y1: number }) =>
     panels.push({ geo: G.box, at: [(xa + xb) / 2, UPPER + (y0 + y1) / 2, z], scale: [xb - xa, y1 - y0, 0.06] });
-  const across = (za: number, zb: number, x: number, y0: number, y1: number) =>
+  const across = ({ za, zb, x, y0, y1 }: { za: number; zb: number; x: number; y0: number; y1: number }) =>
     panels.push({ geo: G.box, at: [x, UPPER + (y0 + y1) / 2, (za + zb) / 2], scale: [0.06, y1 - y0, zb - za] });
-  along(x0 - 0.03, x1, z0, 0, h);
-  across(z0, DOOR.z0, x0, 0, h); across(DOOR.z1, z1, x0, 0, h); across(DOOR.z0, DOOR.z1, x0, DOOR.h + 0.03, h);
+  along({ xa: x0 - 0.03, xb: x1, z: z0, y0: 0, y1: h });
+  across({ za: z0, zb: DOOR.z0, x: x0, y0: 0, y1: h }); across({ za: DOOR.z1, zb: z1, x: x0, y0: 0, y1: h }); across({ za: DOOR.z0, zb: DOOR.z1, x: x0, y0: DOOR.h + 0.03, y1: h });
   trim.push({ geo: G.box, at: [(x0 + x1) / 2 - 0.02, UPPER + h + 0.02, z0], scale: [x1 - x0 + 0.05, 0.04, 0.09] });
   trim.push({ geo: G.box, at: [x0, UPPER + h + 0.02, (z0 + z1) / 2], scale: [0.09, 0.04, z1 - z0 + 0.05] });
-  group.add(mesh(bake(panels), PANEL, 0, 0, 0, true), mesh(bake(trim), GOLD));
+  group.add(mesh({ geo: bake(panels), material: PANEL, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(trim), material: GOLD }));
   // the tiled floor inside
   const { tex: tex2 } = canvasTex(64, 64, (context, scale2) => {
     context.fillStyle = '#F4F7F8'; context.fillRect(0, 0, scale2, scale2);
@@ -96,22 +96,22 @@ function build(group: Group) {
     { geo: G.cyl, at: [SINK.x, UPPER + 1.3, z0 + 0.035], rot: [Math.PI / 2, 0, 0], scale: [0.21, 0.01, 0.21] },
     { geo: G.box, at: [x1 - 0.03, UPPER + 0.7, TOILET.z - 0.5], scale: [0.04, 0.03, 0.16] },
   ];
-  group.add(mesh(bake(white), PORCELAIN, 0, 0, 0, true), mesh(bake(gold), GOLD));
-  group.add(mesh(bake([{ geo: G.cyl, at: [SINK.x, UPPER + 1.3, z0 + 0.042], rot: [Math.PI / 2, 0, 0], scale: [0.18, 0.01, 0.18] }]), 0xBFD4DC));
+  group.add(mesh({ geo: bake(white), material: PORCELAIN, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(gold), material: GOLD }));
+  group.add(mesh({ geo: bake([{ geo: G.cyl, at: [SINK.x, UPPER + 1.3, z0 + 0.042], rot: [Math.PI / 2, 0, 0], scale: [0.18, 0.01, 0.18] }]), material: 0xBFD4DC }));
   // the door, on its hinge, with a gold knob each side and the 😢 on the outside
   const door = new Group(); door.position.set(x0, UPPER, DOOR.z1); group.add(door);
   const width = DOOR.z1 - DOOR.z0 - 0.02;
-  door.add(mesh(bake([{ geo: G.box, at: [0, 0.04 + DOOR.h / 2, -width / 2 - 0.01], scale: [0.04, DOOR.h - 0.04, width] }]), PANEL, 0, 0, 0, true));
-  door.add(mesh(bake([-1, 1].map(scale2 => ({ geo: G.sphere, at: [scale2 * 0.04, 0.85, -width + 0.08] as Part['at'], scale: [0.03, 0.03, 0.03] as Part['scale'] }))), GOLD));
+  door.add(mesh({ geo: bake([{ geo: G.box, at: [0, 0.04 + DOOR.h / 2, -width / 2 - 0.01], scale: [0.04, DOOR.h - 0.04, width] }]), material: PANEL, x: 0, y: 0, z: 0, cast: true }));
+  door.add(mesh({ geo: bake([-1, 1].map(scale2 => ({ geo: G.sphere, at: [scale2 * 0.04, 0.85, -width + 0.08] as Part['at'], scale: [0.03, 0.03, 0.03] as Part['scale'] }))), material: GOLD }));
   const sign = new Mesh(new PlaneGeometry(0.22, 0.22), new MeshBasicMaterial({ map: badge(), transparent: true }));
   sign.position.set(-0.025, 1.25, -width / 2 - 0.01); sign.rotation.y = -Math.PI / 2; door.add(sign);
   // the pad in front of the door
-  const pad = decal(1.15, (context, cw, ch) => drawPad(context, cw, ch, '😢'));
+  const pad = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '😢' }));
   pad.mesh.position.set(PAD.x, UPPER + 0.01, PAD.z); group.add(pad.mesh);
   // the puddle: on the floor in front of the toilet, and the bit that seeps out under the door
   const wet = new MeshLambertMaterial({ color: 0x8FD6F5, transparent: true, opacity: 0, depthWrite: false });
   const disc = new CircleGeometry(1, 20);
-  const pool = mesh(disc, wet, SIT.x - 0.35, UPPER + 0.012, TOILET.z), seep = mesh(disc, wet, x0 - 0.12, UPPER + 0.012, DOOR_Z);
+  const pool = mesh({ geo: disc, material: wet, x: SIT.x - 0.35, y: UPPER + 0.012, z: TOILET.z }), seep = mesh({ geo: disc, material: wet, x: x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });
   for (const mesh2 of [pool, seep]) { mesh2.rotation.x = -Math.PI / 2; mesh2.visible = false; mesh2.receiveShadow = false; group.add(mesh2); }
   // the tears: one mesh for them all, drawn where each is
   const tears = new InstancedMesh(new SphereGeometry(0.038, 6, 4), new MeshBasicMaterial({ color: 0x6FD0FF }), DROPS);
@@ -124,7 +124,7 @@ function build(group: Group) {
 function badge(): CanvasTexture {
   const { tex } = canvasTex(64, 64, (context, width) => {
     context.fillStyle = '#E3B23C'; context.beginPath(); context.arc(width / 2, width / 2, width / 2 - 1, 0, Math.PI * 2); context.fill();
-    drawIcon(context, '😢', width / 2, width / 2, 50);
+    drawIcon({ context, icon: '😢', x: width / 2, y: width / 2, size: 50 });
   });
   return tex;
 }
@@ -253,7 +253,7 @@ const HIDE = { lift: 2.2, tuck: 0.62, lean: 0.22 }, WAIL = { lift: 0.75, tuck: -
 const EASE = 7;
 
 /** Eases the pose towards `to` (with the body's drop and rock), and puts the player in it. */
-function hold(to: { lift: number; tuck: number; lean: number }, drop: number, rock: number, dt: number) {
+function hold({ to, drop, rock, dt }: { to: { lift: number; tuck: number; lean: number }; drop: number; rock: number; dt: number }) {
   const factor = 1 - Math.exp(-EASE * dt), person = player.g, second = person.body;
   pose.lift += (to.lift - pose.lift) * factor; pose.tuck += (to.tuck - pose.tuck) * factor; pose.lean += (to.lean - pose.lean) * factor;
   pose.drop += (drop - pose.drop) * factor; pose.rock += (rock - pose.rock) * factor;
@@ -272,7 +272,7 @@ function sob(scale2: number, dt: number) {
   const to = { lift: HIDE.lift + (WAIL.lift - HIDE.lift) * width, tuck: HIDE.tuck + (WAIL.tuck - HIDE.tuck) * width, lean: HIDE.lean + (WAIL.lean - HIDE.lean) * width };
   // three heaves while the hands are over the face, the shoulders shaking a little; lifted up in the wail
   const heave = Math.sin(Math.PI * 3 * factor / SOB.hide) ** 2 * (1 - width);
-  hold(to, -0.02 + 0.03 * heave + 0.03 * width, Math.sin(scale2 * 11) * 0.02 * (1 - width), dt);
+  hold({ to, drop: -0.02 + 0.03 * heave + 0.03 * width, rock: Math.sin(scale2 * 11) * 0.02 * (1 - width), dt });
   cry.tear -= dt;
   while (cry.tear <= 0) { const wailing = width > 0.5; cry.tear += wailing ? WAIL_EVERY : DRIP_EVERY; tear(wailing); }
   if (scale2 >= cry.said * SAY_EVERY + 0.2) {
@@ -309,13 +309,13 @@ function updCry(dt: number) {
     turn(-Math.PI / 2, dt, 12);
     sit(factor);
     if (time2 > time.shut) sob(time2 - time.shut, dt);
-    else hold(REST, 0, 0, dt);
+    else hold({ to: REST, drop: 0, rock: 0, dt });
   } else if (time2 < time.up) {
     // up off the lid, the door opening
     const factor2 = within(time2, time.sobbed, time.up);
     person.position.set(SHIP.x + lerp(seat.x, front.x, easeOut(factor2)), UPPER, SHIP.z + seat.z);
     sit(1 - factor2);
-    hold(REST, 0, 0, dt * 1.3);
+    hold({ to: REST, drop: 0, rock: 0, dt: dt * 1.3 });
   } else if (time2 < time.out) {
     walk([front, doorway, { x: STALL.x0 - 0.3, z: DOOR_Z }, out], easeInOut(within(time2, time.up, time.out)), dt);
     player.moving = true;
@@ -357,7 +357,7 @@ export function updRestroom(dt: number) {
 export function collideRestroom(point: XZ) {
   if (!room || cry.on) return;
   const { x0, x1, z0, z1 } = STALL;
-  pushOutOfBox(point, SHIP.x + (x0 + x1) / 2, SHIP.z + (z0 + z1) / 2, (x1 - x0) / 2 + 0.3, (z1 - z0) / 2 + 0.3);
+  pushOutOfBox({ point, cx: SHIP.x + (x0 + x1) / 2, cz: SHIP.z + (z0 + z1) / 2, hx: (x1 - x0) / 2 + 0.3, hz: (z1 - z0) / 2 + 0.3 });
 }
 
 /** For tests: whether a cry's under way and how far in, what the player's saying, how big the puddle is, how far the

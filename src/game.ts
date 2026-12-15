@@ -65,7 +65,7 @@ export function tick(dt: number) {
   // customers, crew, counters and farm wait where they are, and what its tills would take comes in at a steady rate
   // instead (front.ts). As the cellar does while the player's up there (ring.ts).
   const away = stage.n === 3 && level.down && !staging(), world = live && !away;
-  updTills(dt, away);
+  updTills({ dt, away });
   if (coin) updCoin(dt);
   updPlayer(dt);
   if (world) updFish(dt, time);

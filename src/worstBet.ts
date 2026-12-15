@@ -35,7 +35,7 @@ export const onWorse = (callback: (worstBet2: WorstBet) => void) => { watchers.p
 
 /** A round at one of the boat's games is over: what it staked in all and what it paid back. Keeps it if it's the most
  *  ever lost in one round. True if it is. */
-export function scoreBet(game: Game, staked: number, paid: number, on?: string) {
+export function scoreBet({ game, staked, paid, on }: { game: Game; staked: number; paid: number; on?: string }) {
   const lost = staked - paid;
   if (lost <= 0 || (worst && worst.lost >= lost)) return false;
   worst = { lost, game, ...(on ? { on } : {}), broke: wallet.money <= 0, at: Date.now() };

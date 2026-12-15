@@ -50,27 +50,27 @@ function hiLo(group: Group, build: () => Object3D) {
 const rows = ROWS.map(radius => {
   const group = new Group(); group.visible = false; scene.add(group);
   for (const x of radius.xs) {
-    group.add(mesh(new BoxGeometry(0.8, 0.06, 0.62), 0x6B4A2E, x, GY + TABLE_H, radius.z, true));
-    const leg = mesh(G.cyl, 0x4A3220, x, GY + TABLE_H / 2, radius.z, true); leg.scale.set(0.08, TABLE_H, 0.08); group.add(leg);
+    group.add(mesh({ geo: new BoxGeometry(0.8, 0.06, 0.62), material: 0x6B4A2E, x, y: GY + TABLE_H, z: radius.z, cast: true }));
+    const leg = mesh({ geo: G.cyl, material: 0x4A3220, x, y: GY + TABLE_H / 2, z: radius.z, cast: true }); leg.scale.set(0.08, TABLE_H, 0.08); group.add(leg);
     for (const scale2 of [-1, 1]) {
-      const stool = mesh(G.cyl, 0xC0392B, x, GY + 0.24, radius.z + scale2 * SEAT_D, true); stool.scale.set(0.22, 0.48, 0.22); group.add(stool);
+      const stool = mesh({ geo: G.cyl, material: 0xC0392B, x, y: GY + 0.24, z: radius.z + scale2 * SEAT_D, cast: true }); stool.scale.set(0.22, 0.48, 0.22); group.add(stool);
     }
     // a red parasol over each table, as at a tea house
-    const pole = mesh(G.cyl, 0x6B4A2E, x + 0.3, GY + 1.05, radius.z, true); pole.scale.set(0.035, 2.1, 0.035); group.add(pole);
-    const shade = mesh(G.cone, 0xC0392B, x + 0.3, GY + 2.15, radius.z, true); shade.scale.set(0.8, 0.32, 0.8); group.add(shade);
+    const pole = mesh({ geo: G.cyl, material: 0x6B4A2E, x: x + 0.3, y: GY + 1.05, z: radius.z, cast: true }); pole.scale.set(0.035, 2.1, 0.035); group.add(pole);
+    const shade = mesh({ geo: G.cone, material: 0xC0392B, x: x + 0.3, y: GY + 2.15, z: radius.z, cast: true }); shade.scale.set(0.8, 0.32, 0.8); group.add(shade);
   }
   // High: oval tables on pedestals, round stools like little barrels, and paper parasols with their ribs showing
   // (snow on them in winter), the row baked into one mesh
   hiLo(group, () => {
     const hi = new Group(), second = new Build(), snow = new Build(), table = teaTable(TABLE_H), seat = stool();
-    const sh = new Build(), parasol = wagasa(2.1, 2.15, 0.8, 0.32, sh);
+    const sh = new Build(), parasol = wagasa({ height: 2.1, top: 2.15, radius: 0.8, rise: 0.32, snow: sh });
     for (const x of radius.xs) {
-      second.addAll(table, at(x, GY, radius.z));
-      for (const scale3 of [-1, 1]) second.addAll(seat, at(x, GY, radius.z + scale3 * SEAT_D));
-      second.addAll(parasol, at(x + 0.3, GY, radius.z));
-      snow.addAll(sh, at(x + 0.3, GY, radius.z));
+      second.addAll(table, at({ x, y: GY, z: radius.z }));
+      for (const scale3 of [-1, 1]) second.addAll(seat, at({ x, y: GY, z: radius.z + scale3 * SEAT_D }));
+      second.addAll(parasol, at({ x: x + 0.3, y: GY, z: radius.z }));
+      snow.addAll(sh, at({ x: x + 0.3, y: GY, z: radius.z }));
     }
-    hi.add(second.mesh(), seasonLayer(snow.mesh(false), SNOWY));
+    hi.add(second.mesh(), seasonLayer(snow.mesh({ cast: false }), SNOWY));
     return hi;
   });
   return { ...radius, g: group, built: false };
@@ -79,15 +79,15 @@ const rows = ROWS.map(radius => {
 // ---------- the serving counter ----------
 const pass = new Group(); pass.visible = false; scene.add(pass);
 {
-  pass.add(mesh(new BoxGeometry(PASS.w, PASS.h - 0.05, PASS.d), 0x6B4A2E, PASS.x, GY + (PASS.h - 0.05) / 2, PASS.z, true));
-  pass.add(mesh(new BoxGeometry(PASS.w + 0.1, 0.05, PASS.d + 0.08), 0x8A5A3B, PASS.x, GY + PASS.h - 0.025, PASS.z, true));
+  pass.add(mesh({ geo: new BoxGeometry(PASS.w, PASS.h - 0.05, PASS.d), material: 0x6B4A2E, x: PASS.x, y: GY + (PASS.h - 0.05) / 2, z: PASS.z, cast: true }));
+  pass.add(mesh({ geo: new BoxGeometry(PASS.w + 0.1, 0.05, PASS.d + 0.08), material: 0x8A5A3B, x: PASS.x, y: GY + PASS.h - 0.025, z: PASS.z, cast: true }));
   // a red cloth along the front, and a bell to ring when an order's up
-  pass.add(mesh(new BoxGeometry(PASS.w - 0.1, 0.3, 0.02), 0xC0392B, PASS.x, GY + PASS.h - 0.22, PASS.z + PASS.d / 2 + 0.011));
-  const bell = mesh(G.sphere, 0xF2C14E, PASS.x + PASS.w / 2 - 0.12, GY + PASS.h, PASS.z - 0.12, true);
+  pass.add(mesh({ geo: new BoxGeometry(PASS.w - 0.1, 0.3, 0.02), material: 0xC0392B, x: PASS.x, y: GY + PASS.h - 0.22, z: PASS.z + PASS.d / 2 + 0.011 }));
+  const bell = mesh({ geo: G.sphere, material: 0xF2C14E, x: PASS.x + PASS.w / 2 - 0.12, y: GY + PASS.h, z: PASS.z - 0.12, cast: true });
   bell.scale.set(0.07, 0.06, 0.07); pass.add(bell);
   // High: framed panels on a plinth, a top with a lip, the cloth in three panels on a rod, and a desk bell
   hiLo(pass, () => {
-    const mesh2 = servingCounter(PASS.w, PASS.d, PASS.h, [PASS.w / 2 - 0.12, -0.12]).mesh();
+    const mesh2 = servingCounter({ width: PASS.w, depth: PASS.d, height: PASS.h, bell: [PASS.w / 2 - 0.12, -0.12] }).mesh();
     mesh2.position.set(PASS.x, GY, PASS.z);
     return mesh2;
   });
@@ -131,9 +131,9 @@ function trayPos(waiter: Waiter, i: number, count: number) {
 function hireWaiter(row: number) {
   const home = V(PASS.x + (row ? 0.5 : -0.5), 0, PASS.z + PASS.d / 2 + 0.55);
   const person = new Person(0x24476B, 'waiter');
-  person.position.set(home.x, groundY(home), home.z); scene.add(person);
+  person.position.set(home.x, groundY({ point: home }), home.z); scene.add(person);
   // Low: a plain disc. High: a lacquered tray with a rim (propsHall.ts). Both in the group the waiter moves about.
-  const plain = mesh(trayGeo, 0x8E2B2B, 0, 0, 0, true);
+  const plain = mesh({ geo: trayGeo, material: 0x8E2B2B, x: 0, y: 0, z: 0, cast: true });
   const [board, rimmed] = quietly(() => [new Group(), tray().mesh()]);
   board.add(plain, rimmed); person.add(board);
   detail(plain, rimmed);
@@ -197,7 +197,7 @@ function updWaiter(waiter: Waiter, dt: number) {
       if (!waiter.tray.hasRoom()) break;
       servingPass.items.splice(servingPass.items.indexOf(point), 1);
       point.scale.setScalar(ON_TRAY);
-      waiter.tray.receive(point, 0.3, 0.4);
+      waiter.tray.receive({ mesh: point, dur: 0.3, arc: 0.4 });
     }
     servingPass.layout();
     if (waiter.tray.count2) waiter.waited += dt;
@@ -219,17 +219,17 @@ function updWaiter(waiter: Waiter, dt: number) {
           diner2.coming--;
           // straight to a diner who's waiting; next to one who's still eating
           if (diner2.state === 'wait' && !diner2.served.length) take(diner2, mesh2);
-          else { diner2.served.push(mesh2); fly(mesh2, () => diner2.seat.ledge, 0.3 + i * 0.08, 0.5, () => clink(diner2.seat.ledge)); }
+          else { diner2.served.push(mesh2); fly({ object: mesh2, toFn: () => diner2.seat.ledge, dur: 0.3 + i * 0.08, arc: 0.5, done: () => clink(diner2.seat.ledge) }); }
         });
         if (!waiter.path.some(x => x.d)) waiter.path = home(waiter, stop.at); // last table: head back
       }
       if (!waiter.path.length) waiter.state = 'home';
     }
   }
-  waiter.g.position.y = groundY(waiter.g.position);
+  waiter.g.position.y = groundY({ point: waiter.g.position });
   waiter.g.rotation.y = waiter.h;
   const carrying = waiter.tray.count2 > 0;
-  animPerson(waiter.g, waiter.moving, dt, carrying);
+  animPerson({ person: waiter.g, moving: waiter.moving, dt, carrying });
   // the tray in both hands while it has plates on it, otherwise flat against their side
   if (carrying) { waiter.board.position.set(0, 0.82, 0.55); waiter.board.rotation.set(0, 0, 0); }
   else { waiter.board.position.set(-0.4, 0.55, 0); waiter.board.rotation.set(0, 0, Math.PI / 2); waiter.g.arms[0].rotation.x = 0; }
@@ -271,10 +271,10 @@ export function addTables(i: number): Object3D[] {
 
 /** Keeps the player out of the tables and the serving counter. */
 export function collideGarden(vector: Vector3) {
-  if (pass.visible) pushOutOfBox(vector, PASS.x, PASS.z, PASS.w / 2 + 0.3, PASS.d / 2 + 0.3);
+  if (pass.visible) pushOutOfBox({ point: vector, cx: PASS.x, cz: PASS.z, hx: PASS.w / 2 + 0.3, hz: PASS.d / 2 + 0.3 });
   for (const row2 of rows) {
     if (!row2.built) continue;
-    for (const x of row2.xs) pushOutOfBox(vector, x, row2.z, 0.45, SEAT_D + 0.3);
+    for (const x of row2.xs) pushOutOfBox({ point: vector, cx: x, cz: row2.z, hx: 0.45, hz: SEAT_D + 0.3 });
   }
 }
 

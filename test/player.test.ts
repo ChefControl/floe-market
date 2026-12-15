@@ -292,7 +292,7 @@ describe('buying', () => {
     game.press('e');
     game.run(0.1); // (a little paid in, so there's a ring to hide)
     game.press('e', 'keyup');
-    (await import('../src/buy')).offerTalk(true, 'test');
+    (await import('../src/buy')).offerTalk({ on: true, where: 'test' });
     game.placePlayer(0, -3);
     game.run(0.1);
     expect(buy.hidden).toBe(false);

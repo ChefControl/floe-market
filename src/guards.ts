@@ -23,8 +23,8 @@ export function brute(count: 0 | 1) {
   hood.head.scale.set(1 / 1.16, 1 / 1.03, 1 / 1.1);
   for (const [i, group] of hood.legs.entries()) group.position.x = (i ? 1 : -1) * 0.12;
   // the narrow black tie, its knot up at the collar
-  put(hood.body, mesh(G.sphere, TIE, 0, 0.74, 0.236)).scale.set(0.026, 0.13, 0.01);
-  put(hood.body, mesh(G.sphere, TIE, 0, 0.865, 0.222)).scale.set(0.03, 0.025, 0.02);
+  put(hood.body, mesh({ geo: G.sphere, material: TIE, x: 0, y: 0.74, z: 0.236 })).scale.set(0.026, 0.13, 0.01);
+  put(hood.body, mesh({ geo: G.sphere, material: TIE, x: 0, y: 0.865, z: 0.222 })).scale.set(0.03, 0.025, 0.02);
   // hands clasped in front of him, as a doorman stands
   for (const [i, first] of hood.arms.entries()) {
     const scale2 = i ? 1 : -1;
@@ -33,11 +33,11 @@ export function brute(count: 0 | 1) {
 
   const head2 = hood.head;
   // the head: long, the snout forward over a wide flat mouth, pale underneath
-  put(head2, mesh(G.sphere, SKIN, 0, 0.2, -0.02, true)).scale.set(0.19, 0.21, 0.21);
-  put(head2, mesh(G.sphere, SKIN, 0, 0.245, 0.15, true)).scale.set(0.125, 0.1, 0.19);
-  put(head2, mesh(G.sphere, BELLY, 0, 0.125, 0.1)).scale.set(0.135, 0.06, 0.15);
+  put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.2, z: -0.02, cast: true })).scale.set(0.19, 0.21, 0.21);
+  put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.245, z: 0.15, cast: true })).scale.set(0.125, 0.1, 0.19);
+  put(head2, mesh({ geo: G.sphere, material: BELLY, x: 0, y: 0.125, z: 0.1 })).scale.set(0.135, 0.06, 0.15);
   // the mouth: a wide dark line under the snout, its corners turned down a touch, a row of small teeth along its top
-  const mouth = put(head2, mesh(new TorusGeometry(0.15, 0.012, 5, 18, Math.PI * 0.7), 0x1A1418, 0, 0.165, 0.11));
+  const mouth = put(head2, mesh({ geo: new TorusGeometry(0.15, 0.012, 5, 18, Math.PI * 0.7), material: 0x1A1418, x: 0, y: 0.165, z: 0.11 }));
   mouth.rotation.set(Math.PI / 2 - 0.25, 0, Math.PI * 0.15);
   mouth.scale.set(1, 0.95, 1);
   const teeth: Part[] = [];
@@ -45,31 +45,31 @@ export function brute(count: 0 | 1) {
     const angle = -0.95 + 1.9 * index / 8, x = Math.sin(angle) * 0.148, z = 0.11 + Math.cos(angle) * 0.142;
     teeth.push({ geo: G.cone, at: [x, 0.16, z], rot: [Math.PI, 0, 0], scale: [0.011, 0.026, 0.011] });
   }
-  put(head2, mesh(bake(teeth), 0xF4F1E6));
+  put(head2, mesh({ geo: bake(teeth), material: 0xF4F1E6 }));
   // two nostrils on top of the snout
-  for (const scale3 of [-1, 1]) put(head2, mesh(G.sphere, DARK, scale3 * 0.04, 0.28, 0.32)).scale.set(0.013, 0.008, 0.012);
+  for (const scale3 of [-1, 1]) put(head2, mesh({ geo: G.sphere, material: DARK, x: scale3 * 0.04, y: 0.28, z: 0.32 })).scale.set(0.013, 0.008, 0.012);
   // the sunglasses, wrapped round from cheek to cheek, a glint along each side
-  const wrap = put(head2, mesh(wrapGeo, GLASS, 0, 0.285, 0.02));
+  const wrap = put(head2, mesh({ geo: wrapGeo, material: GLASS, x: 0, y: 0.285, z: 0.02 }));
   wrap.rotation.set(Math.PI / 2, 0, Math.PI * 0.19);
   wrap.scale.set(1, 1.07, 1.5);
   for (const scale4 of [-1, 1]) {
-    const glint = put(head2, mesh(G.box, GLINT, scale4 * 0.1, 0.3, 0.205));
+    const glint = put(head2, mesh({ geo: G.box, material: GLINT, x: scale4 * 0.1, y: 0.3, z: 0.205 }));
     glint.scale.set(0.05, 0.007, 0.004); glint.rotation.set(0, scale4 * 0.5, scale4 * 0.2);
   }
   // gill slits down each side of the neck
   for (const scale5 of [-1, 1]) for (const z of [-0.07, -0.02, 0.03]) {
-    const gill = put(head2, mesh(G.box, DARK, scale5 * 0.19, 0.1, z)); gill.scale.set(0.01, 0.075, 0.016); gill.rotation.z = scale5 * 0.15;
+    const gill = put(head2, mesh({ geo: G.box, material: DARK, x: scale5 * 0.19, y: 0.1, z })); gill.scale.set(0.01, 0.075, 0.016); gill.rotation.z = scale5 * 0.15;
   }
   // the dorsal fin, up off the back of the head and swept back
-  const fin = put(head2, mesh(G.cone, SKIN, 0, 0.44, -0.1, true)); fin.scale.set(0.022, 0.2, 0.14); fin.rotation.x = -0.55;
+  const fin = put(head2, mesh({ geo: G.cone, material: SKIN, x: 0, y: 0.44, z: -0.1, cast: true })); fin.scale.set(0.022, 0.2, 0.14); fin.rotation.x = -0.55;
   if (count === 1) {
     // a scar across the snout
-    const scar = put(head2, mesh(G.box, 0xE8D8D2, 0.035, 0.335, 0.2)); scar.scale.set(0.014, 0.13, 0.01); scar.rotation.set(-0.95, 0, 0.75);
+    const scar = put(head2, mesh({ geo: G.box, material: 0xE8D8D2, x: 0.035, y: 0.335, z: 0.2 })); scar.scale.set(0.014, 0.13, 0.01); scar.rotation.set(-0.95, 0, 0.75);
   } else {
     // the earpiece, its wire curling down behind his jaw into his collar
-    put(head2, mesh(G.sphere, 0x1B1D21, 0.198, 0.24, 0.02)).scale.set(0.022, 0.03, 0.022);
+    put(head2, mesh({ geo: G.sphere, material: 0x1B1D21, x: 0.198, y: 0.24, z: 0.02 })).scale.set(0.022, 0.03, 0.022);
     const wire = new CatmullRomCurve3([new Vector3(0.205, 0.22, 0.01), new Vector3(0.22, 0.13, -0.03), new Vector3(0.2, 0.05, -0.06), new Vector3(0.17, -0.02, -0.08)]);
-    put(head2, mesh(new TubeGeometry(wire, 12, 0.005, 5, false), 0xD8DCE0, 0, 0, 0));
+    put(head2, mesh({ geo: new TubeGeometry(wire, 12, 0.005, 5, false), material: 0xD8DCE0, x: 0, y: 0, z: 0 }));
   }
   return hood;
 }

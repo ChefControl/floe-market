@@ -63,7 +63,7 @@ export function setLevel(bus2: Bus, count: number) {
   prefs.level[bus2] = step(count);
   keep();
 }
-export function setMute(bus2: Bus, on: boolean) {
+export function setMute({ bus2, on }: { bus2: Bus; on: boolean }) {
   prefs.mute[bus2] = on;
   keep();
 }
@@ -289,7 +289,7 @@ const RIGHT = { x: Math.cos(CAM_YAW), z: -Math.sin(CAM_YAW) };
 const NEAR = 7, FAR = 26;
 /** How far left or right on screen `at` is from the player, as a pan (-0.8 to 0.8). */
 export const panOf = (at: XZ) => Math.max(-0.8, Math.min(0.8, ((at.x - ear.x) * RIGHT.x + (at.z - ear.z) * RIGHT.z) / 10));
-function place(at?: XZ, through = false, flat = false) {
+function place({ at, through = false, flat = false }: { at?: XZ; through?: boolean; flat?: boolean } = {}) {
   if (!at) return { v: 1, pan: 0 };
   // the world above and the cellar don't hear each other
   if (!through && below(at) !== ear.down) return null;
@@ -370,7 +370,7 @@ function envelope(voice: Voice, item: number) {
   if (!ac || ac.state !== 'running' || voices >= MAX_VOICES || prefs.mute[SETTING[bus]]) return null;
   // nobody hears the world while a scene is on: no need to play it, or to spend voices the scene needs
   if (hushed && (bus === 'sfx' || bus === 'amb')) return null;
-  const point = place(voice.at, voice.through, voice.flat);
+  const point = place({ at: voice.at, through: voice.through, flat: voice.flat });
   if (!point) return null;
   const t0 = ac.currentTime + 0.01 + (voice.t ?? 0), first = voice.a ?? 0.004, top = t0 + first + (voice.hold ?? 0), t1 = top + voice.d;
   const gain2 = ac.createGain(), value3 = (voice.v ?? 0.3) * point.v * forEar(item);

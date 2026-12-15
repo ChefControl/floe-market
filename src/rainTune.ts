@@ -89,27 +89,27 @@ const into = (room = true): Partial<ToneVoice> => ({ bus: 'music', out: room ? w
 
 // ---------- the band ----------
 /** The violin: plain, no slide and no turn, a natural vibrato. */
-function violin(model: number, time: number, hold: number, value2: number) {
+function violin({ model, time, hold, value2 }: { model: number; time: number; hold: number; value2: number }) {
   const item = hz(model);
   for (const detune of [-3, 3]) tone({ ...into(), t: time, f: item, wave: saw, detune, a: 0.07, hold, d: 0.3, v: value2 / 2, lp: Math.min(2600, item * 3), vib: [5.2, item * 0.004] });
 }
 /** Strings: two soft sawtooths a few cents apart. */
-function strings(model: number, time: number, hold: number, value2: number, first = 0.4) {
+function strings({ model, time, hold, value2, first = 0.4 }: { model: number; time: number; hold: number; value2: number; first?: number }) {
   const item = hz(model);
   for (const detune of [-7, 7]) tone({ ...into(), t: time, f: item, wave: saw, detune, a: first, hold, d: 0.9, v: value2 / 2, lp: Math.min(1800, item * 4), vib: [5, item * 0.003] });
 }
 /** A plucked string, bright then mellow: the oud (round and low) and the qanun's runs. */
-const pluck = (model: number, time: number, value2: number, distance: number, bright: number) =>
+const pluck = ({ model, time, value2, distance, bright }: { model: number; time: number; value2: number; distance: number; bright: number }) =>
   tone({ ...into(), t: time, f: hz(model), wave: saw, a: 0.008, d: distance, v: value2, lp: Math.min(3500, hz(model) * bright), lp2: hz(model) * 1.4 });
 /** A soft acoustic piano. */
-function piano(model: number, time: number, value2: number, distance: number) {
+function piano({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) {
   const item = hz(model);
   tone({ ...into(), t: time, f: item, a: 0.008, d: distance, v: value2 });
   tone({ ...into(), t: time, f: item, type: 'triangle', detune: 5, a: 0.008, d: distance * 0.6, v: value2 * 0.4, lp: 2200 });
   if (item < 1000) tone({ ...into(), t: time, f: item * 2, a: 0.008, d: distance * 0.25, v: value2 * 0.15 });
 }
 /** A round bass. */
-function bass(model: number, time: number, value2: number, distance: number) {
+function bass({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) {
   const item = hz(model);
   tone({ ...into(false), t: time, f: item, a: 0.015, d: distance, v: value2 });
   tone({ ...into(false), t: time, f: item, type: 'triangle', a: 0.015, d: distance * 0.6, v: value2 * 0.4, lp: 500 });
@@ -143,16 +143,16 @@ export function playRain(i: number, time: number) {
   const band = point >= 1 && point <= 5, big = point === 3 || point === 5, song = point === 2 || big;
   // the strings, held: alone at first, under the song, swelling in the choruses (in the theme and the break they're busy)
   if (scale === 0 && point !== 1 && point !== 4) {
-    for (const tone2 of chord.tones) strings(tone2, time, 8 * entry - 0.4, (point === 0 || point === 6 ? 0.018 : big ? 0.016 : 0.011) * factor, point === 0 ? 1.2 : 0.4);
+    for (const tone2 of chord.tones) strings({ model: tone2, time, hold: 8 * entry - 0.4, value2: (point === 0 || point === 6 ? 0.018 : big ? 0.016 : 0.011) * factor, first: point === 0 ? 1.2 : 0.4 });
   }
-  if (scale === 0 && big) for (const tone3 of chord.tones) strings(tone3 + 12, time, 8 * entry - 0.4, 0.007 * factor);
-  if (song) piano([chord.root + 12, ...chord.tones, chord.tones[0] + 12][BROKEN[scale]], time, (scale === 0 ? 0.03 : 0.022) * factor, 1.1);
+  if (scale === 0 && big) for (const tone3 of chord.tones) strings({ model: tone3 + 12, time, hold: 8 * entry - 0.4, value2: 0.007 * factor });
+  if (song) piano({ model: [chord.root + 12, ...chord.tones, chord.tones[0] + 12][BROKEN[scale]], time, value2: (scale === 0 ? 0.03 : 0.022) * factor, distance: 1.1 });
   if (band) {
     // the bass bouncing with the drum: the root on one, the fifth before three, the root on three, the octave
-    if (scale === 0) bass(chord.root, time, 0.12 * factor, 0.5);
-    if (scale === 3) bass(chord.root + 7, time, 0.07 * factor, 0.3);
-    if (scale === 4) bass(chord.root, time, 0.1 * factor, 0.45);
-    if (scale === 6) bass(chord.root + 12, time, 0.06 * factor, 0.25);
+    if (scale === 0) bass({ model: chord.root, time, value2: 0.12 * factor, distance: 0.5 });
+    if (scale === 3) bass({ model: chord.root + 7, time, value2: 0.07 * factor, distance: 0.3 });
+    if (scale === 4) bass({ model: chord.root, time, value2: 0.1 * factor, distance: 0.45 });
+    if (scale === 6) bass({ model: chord.root + 12, time, value2: 0.06 * factor, distance: 0.25 });
     // the deep kick on the beats, under the darbuka in maqsum: doum on one and three, tek on the and of one, the and of
     // two and four, soft ka between; the snare's weight on four
     if (scale % 2 === 0) kick(time, (scale % 4 ? 0.05 : 0.08) * factor);
@@ -164,23 +164,23 @@ export function playRain(i: number, time: number) {
     for (let j = 0; j < 2; j++) tambourine(time + j * entry / 2, (scale === 7 ? (j ? 0.02 : 0.014) : j ? 0.005 : 0.008) * factor);
     if (big && (scale === 2 || scale === 6)) riq(time, 0.016 * factor);
     // the oud strumming the offbeats
-    if (scale % 2) { pluck(chord.root + 12, time, 0.018 * factor, 0.35, 3); pluck(chord.root + 19, time + 0.012, 0.013 * factor, 0.35, 3); }
+    if (scale % 2) { pluck({ model: chord.root + 12, time, value2: 0.018 * factor, distance: 0.35, bright: 3 }); pluck({ model: chord.root + 19, time: time + 0.012, value2: 0.013 * factor, distance: 0.35, bright: 3 }); }
   }
   const run = RUNS[bar];
-  if (run && scale >= 6) for (let j = 0; j < 2; j++) pluck(run[(scale - 6) * 2 + j], time + j * entry / 2, 0.022 * factor, 0.35, 3.5);
+  if (run && scale >= 6) for (let j = 0; j < 2; j++) pluck({ model: run[(scale - 6) * 2 + j], time: time + j * entry / 2, value2: 0.022 * factor, distance: 0.35, bright: 3.5 });
   for (const [on, model, len] of UNISON[bar]) {
     if (Math.floor(on) !== scale) continue;
     // the theme: the strings in unison and an octave down, the oud with them
     const at = time + (on - scale) * entry, hold = len * entry - 0.04;
-    strings(model + 12, at, hold, 0.022 * factor, 0.03);
-    strings(model, at, hold, 0.018 * factor, 0.03);
-    pluck(model, at, 0.03 * factor, Math.max(0.2, len * entry), 3);
+    strings({ model: model + 12, time: at, hold, value2: 0.022 * factor, first: 0.03 });
+    strings({ model, time: at, hold, value2: 0.018 * factor, first: 0.03 });
+    pluck({ model, time: at, value2: 0.03 * factor, distance: Math.max(0.2, len * entry), bright: 3 });
   }
   for (const [on, model2, len] of LEAD[bar]) {
     if (on !== scale) continue;
     const hold = len * entry - 0.08;
-    violin(model2, time, hold, 0.05 * factor);
-    if (big) strings(model2 - 12, time, hold, 0.02 * factor, 0.08);
+    violin({ model: model2, time, hold, value2: 0.05 * factor });
+    if (big) strings({ model: model2 - 12, time, hold, value2: 0.02 * factor, first: 0.08 });
   }
 }
 /** An eighth note, in seconds. */

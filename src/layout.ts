@@ -104,10 +104,10 @@ const cellarFloors = () => [
 ].map(radius => ({ ...radius, y: CELLAR_Y }));
 
 export interface Area { x0: number; x1: number; z0: number; z1: number; y: number }
-const area = (x0: number, x1: number, z0: number, z1: number, y = FY): Area => ({ x0, x1, z0, z1, y });
+const area = ({ x0, x1, z0, z1, y = FY }: { x0: number; x1: number; z0: number; z1: number; y?: number }): Area => ({ x0, x1, z0, z1, y });
 
 /** Stage 1: the whole dock, inside its fences. */
-const DECK = area(-7.4, 7.4, -6.25, 7.3);
+const DECK = area({ x0: -7.4, x1: 7.4, z0: -6.25, z1: 7.3 });
 
 /**
  * The pier (world.ts), in every stage: an upside-down L of the dock's own boards, out north from the dock's water edge
@@ -121,8 +121,8 @@ export const PIER = {
 };
 /** Where the player can walk on the pier: up its stem (overlapping the dock's edge) and along its arm. */
 const PIER_AREAS = [
-  area(PIER.x0 + 0.25, PIER.x1 - 0.25, PIER.arm.z0 + 0.25, DECK.z0 + 0.25),
-  area(PIER.arm.x0 + 0.25, PIER.x1 - 0.25, PIER.arm.z0 + 0.25, PIER.arm.z1 - 0.25),
+  area({ x0: PIER.x0 + 0.25, x1: PIER.x1 - 0.25, z0: PIER.arm.z0 + 0.25, z1: DECK.z0 + 0.25 }),
+  area({ x0: PIER.arm.x0 + 0.25, x1: PIER.x1 - 0.25, z0: PIER.arm.z0 + 0.25, z1: PIER.arm.z1 - 0.25 }),
 ];
 /** The pier's ground: up its ramp from the dock's level, then its own. */
 const pierY = (point: XZ) => FY + (PIER.y - FY) * Math.max(0, Math.min(1, (PIER.edge - point.z) / PIER.ramp));
@@ -157,7 +157,7 @@ export const shedYard = { open: false };
 /** The path to her house runs east along this line, from the market, across the road, to her front yard. */
 export const HOUSE_PATH_Z = 6.05;
 /** Her front yard, inside its picket fence. */
-export const YARD = area(19.2, 23.7, HOUSE_PATH_Z - 2.3, HOUSE_PATH_Z + 2.3);
+export const YARD = area({ x0: 19.2, x1: 23.7, z0: HOUSE_PATH_Z - 2.3, z1: HOUSE_PATH_Z + 2.3 });
 /** The door in the restaurant's east wall that the path leaves by in stage 2. */
 export const EAST_DOOR = { z0: HOUSE_PATH_Z - 0.6, z1: HOUSE_PATH_Z + 0.6 };
 
@@ -207,13 +207,13 @@ export const GAMES = {
   blackjack: { x: along(-2.2), y: UPPER, z: across(0) },
   slots: { x: along(0.4), y: UPPER, z: across(0) },
 };
-const QUAY_FLOOR = area(QUAY.x0 + 0.3, QUAY.x1 + 0.6, QUAY.z0 + 0.3, QUAY.z1 - 0.2);
+const QUAY_FLOOR = area({ x0: QUAY.x0 + 0.3, x1: QUAY.x1 + 0.6, z0: QUAY.z0 + 0.3, z1: QUAY.z1 - 0.2 });
 /** How far out the foredeck goes at the gangway: inside the hull's sides where they draw in towards the bow. */
 const FOREDECK_EDGE = hullHalf(DECKS.gangway + 0.4) - 0.35;
-const GANGWAY = area(along(DECKS.gangway) - 0.35, along(DECKS.gangway) + 0.35, across(FOREDECK_EDGE), QUAY.z0 + 0.4);
-const FOREDECK = area(along(DECKS.stairs.x1 - 0.2), along(DECKS.gangway + 0.4), across(-0.7), across(FOREDECK_EDGE));
-const STAIRS = area(along(DECKS.stairs.x0), along(DECKS.stairs.x1), across(-DECKS.stairs.half), across(DECKS.stairs.half), UPPER);
-const UPPER_DECK = area(along(DECKS.stern), along(DECKS.front), across(-SHIP.beam + 0.5), across(SHIP.beam - 0.5), UPPER);
+const GANGWAY = area({ x0: along(DECKS.gangway) - 0.35, x1: along(DECKS.gangway) + 0.35, z0: across(FOREDECK_EDGE), z1: QUAY.z0 + 0.4 });
+const FOREDECK = area({ x0: along(DECKS.stairs.x1 - 0.2), x1: along(DECKS.gangway + 0.4), z0: across(-0.7), z1: across(FOREDECK_EDGE) });
+const STAIRS = area({ x0: along(DECKS.stairs.x0), x1: along(DECKS.stairs.x1), z0: across(-DECKS.stairs.half), z1: across(DECKS.stairs.half), y: UPPER });
+const UPPER_DECK = area({ x0: along(DECKS.stern), x1: along(DECKS.front), z0: across(-SHIP.beam + 0.5), z1: across(SHIP.beam - 0.5), y: UPPER });
 const casinoAreas = () => !casinoBoat.open ? [] : casinoBoat.docked ? [QUAY_FLOOR, GANGWAY, FOREDECK, STAIRS, UPPER_DECK] : [QUAY_FLOOR];
 /** Height of the harbor's floor at `p`: the quay and the main deck, the stairs climbing, or the upper deck; null off it. */
 function casinoY(point: XZ) {
@@ -244,31 +244,31 @@ export const BEACH = { x0: 7.45, x1: 12.6, z0: -19, z1: 1.3, fence: 7.85, shore:
 export const beach = { open: false, best: 0 };
 const BEACH_AREAS = [
   // along the water, north of the dock
-  area(BEACH.x0 + 0.3, BEACH.x1 - 0.3, BEACH.z0 + 0.3, BEACH.shore - 0.2, 0),
+  area({ x0: BEACH.x0 + 0.3, x1: BEACH.x1 - 0.3, z0: BEACH.z0 + 0.3, z1: BEACH.shore - 0.2, y: 0 }),
   // east of the dock's fence
-  area(BEACH.fence + 0.3, BEACH.x1 - 0.3, BEACH.shore - 0.2, BEACH.z1 - 0.3, 0),
+  area({ x0: BEACH.fence + 0.3, x1: BEACH.x1 - 0.3, z0: BEACH.shore - 0.2, z1: BEACH.z1 - 0.3, y: 0 }),
   // through the gap in the fence, off the dock
-  area(7.3, BEACH.fence + 0.35, BEACH.gap.z0 + 0.35, BEACH.gap.z1 - 0.35, 0),
+  area({ x0: 7.3, x1: BEACH.fence + 0.35, z0: BEACH.gap.z0 + 0.35, z1: BEACH.gap.z1 - 0.35, y: 0 }),
 ];
 const beachAreas = () => beach.open && stage.n >= 2 ? BEACH_AREAS : [];
 /** On the beach's sand (or in the gap in the fence onto it). */
 export const onBeach = (point: XZ) => beach.open && stage.n >= 2 && !level.down && BEACH_AREAS.some(first => inside(first, point));
 
-const DOCK2 = area(-7.4, 7.4, -6.25, 1.9);
-const HALL = area(HALL_BOX.x0 + 0.4, HALL_BOX.x1 - 0.4, 1.8, HALL_BOX.z1 - 0.4);
+const DOCK2 = area({ x0: -7.4, x1: 7.4, z0: -6.25, z1: 1.9 });
+const HALL = area({ x0: HALL_BOX.x0 + 0.4, x1: HALL_BOX.x1 - 0.4, z0: 1.8, z1: HALL_BOX.z1 - 0.4 });
 /** Inside the booth, up to the back of the counter. */
-const BOOTH = area(HALL.x1 - 0.2, 11.5, KIOSK_BOOTH.z0 + 0.45, KIOSK_BOOTH.z1 - 0.45);
-const GATEWAY = area(-GATE_W + 0.4, GATE_W - 0.4, 14.8, 16.6);
-const GARDEN = area(-8.6, 8.6, 16.2, 22.6, 0.02);
-const BRIDGE = area(PATH_X.x0, HALL.x0 + 0.2, FARM_DOOR.z0 + 0.3, FARM_DOOR.z1 - 0.3);
-const PATH = area(PATH_X.x0, PATH_X.x1, TERRACE_Z.z0 - 0.4, TERRACE_Z.z1 + 1.2, 0.06);
+const BOOTH = area({ x0: HALL.x1 - 0.2, x1: 11.5, z0: KIOSK_BOOTH.z0 + 0.45, z1: KIOSK_BOOTH.z1 - 0.45 });
+const GATEWAY = area({ x0: -GATE_W + 0.4, x1: GATE_W - 0.4, z0: 14.8, z1: 16.6 });
+const GARDEN = area({ x0: -8.6, x1: 8.6, z0: 16.2, z1: 22.6, y: 0.02 });
+const BRIDGE = area({ x0: PATH_X.x0, x1: HALL.x0 + 0.2, z0: FARM_DOOR.z0 + 0.3, z1: FARM_DOOR.z1 - 0.3 });
+const PATH = area({ x0: PATH_X.x0, x1: PATH_X.x1, z0: TERRACE_Z.z0 - 0.4, z1: TERRACE_Z.z1 + 1.2, y: 0.06 });
 // Each terrace's walkable area runs right up to the next one's, so you can step from one to the other; only the
 // top one stops short of the hillside.
 const FIELDS = TERRACES.map((time, i) =>
-  area(time.x0 + (i === TERRACES.length - 1 ? 0.2 : 0), time.x1, TERRACE_Z.z0 + 0.2, TERRACE_Z.z1 - 0.2, time.top));
+  area({ x0: time.x0 + (i === TERRACES.length - 1 ? 0.2 : 0), x1: time.x1, z0: TERRACE_Z.z0 + 0.2, z1: TERRACE_Z.z1 - 0.2, y: time.top }));
 
 /** The path to her house: from a gap in the deck's east fence, or (stage 2) the restaurant's east door. */
-const housePath = () => area(stage.n === 1 ? 7.3 : HALL.x1 - 0.2, YARD.x0 + 0.3, HOUSE_PATH_Z - 0.25, HOUSE_PATH_Z + 0.25);
+const housePath = () => area({ x0: stage.n === 1 ? 7.3 : HALL.x1 - 0.2, x1: YARD.x0 + 0.3, z0: HOUSE_PATH_Z - 0.25, z1: HOUSE_PATH_Z + 0.25 });
 
 /** Where the player can walk in the current stage. Earlier areas win where they overlap. */
 export const walkable = (): Area[] =>
@@ -281,7 +281,7 @@ const inside = (first: Area, point: XZ) => point.x >= first.x0 && point.x <= fir
 
 /** Height of the ground people stand on at `p`: the deck and restaurant floor, terraces, or the snow; or the cellar's
  *  floor, for someone `down` there (the player, on its level: everyone else in the world stays up in it). */
-export function groundY(point: XZ, down = false) {
+export function groundY({ point, down = false }: { point: XZ; down?: boolean }) {
   if (down) return CELLAR_Y;
   const casino = casinoY(point);
   if (casino !== null) return casino;
@@ -310,7 +310,7 @@ export function keepOnFloor(point: XZ, areas: Area[]) {
 }
 
 /** Pushes `p` out of a box (half-sizes already include the walker's radius) along its shallowest side. */
-export function pushOutOfBox(point: XZ, cx: number, cz: number, hx: number, hz: number) {
+export function pushOutOfBox({ point, cx, cz, hx, hz }: { point: XZ; cx: number; cz: number; hx: number; hz: number }) {
   const px = hx - Math.abs(point.x - cx), pz = hz - Math.abs(point.z - cz);
   if (px <= 0 || pz <= 0) return;
   if (px < pz) point.x = cx + Math.sign(point.x - cx || 1) * hx;

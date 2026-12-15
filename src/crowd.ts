@@ -29,68 +29,68 @@ interface Fish {
 /** A stripe round a fish's head (`r` round `at`, its radii), `d` from its middle along its length and `w` wide, tipped
  *  forward `tilt`: a slice of the head's own shape, a shade bigger, so it hugs the head instead of standing out of it
  *  like a card; with `arch`, only over the top (a stripe across the back). */
-function band(object: Object3D, color2: number, at: readonly number[], radius: readonly number[], distance: number, width: number, tilt = 0, arch = false) {
+function band({ object, color: color2, at, radius, distance, width, tilt = 0, arch = false }: { object: Object3D; color: number; at: readonly number[]; radius: readonly number[]; distance: number; width: number; tilt?: number; arch?: boolean }) {
   const slice = (z: number) => Math.sqrt(Math.max(0.04, 1 - (z / radius[2]) ** 2)) * 1.03;
   const geo = new CylinderGeometry(slice(distance + width / 2), slice(distance - width / 2), 1, 16, 1, false, arch ? Math.PI / 2 : 0, arch ? Math.PI : Math.PI * 2);
-  const second = put(object, mesh(geo, color2, at[0], at[1] - distance * Math.sin(tilt), at[2] + distance * Math.cos(tilt)));
+  const second = put(object, mesh({ geo, material: color2, x: at[0], y: at[1] - distance * Math.sin(tilt), z: at[2] + distance * Math.cos(tilt) }));
   second.scale.set(radius[0], width, radius[1]); second.rotation.x = Math.PI / 2 + tilt;
   return second;
 }
 /** One of the locals: a Hood in its coat, and a fish's head on it, `f`'s shape and colours, its hat and its trimmings. */
 function local(fish2: Fish) {
   const hood = new Hood({ coat: fish2.coat, lapel: fish2.lapel, shirt: fish2.shirt, hand: fish2.skin }), head2 = hood.head;
-  const eyes = (x: number, y: number, z: number, radius: number) => { for (const sx of [-1, 1]) eye(head2, sx * x, y, z, radius, { skin: fish2.skin, white: 0xF2EEE2, iris: fish2.iris ?? 0x2A2A2E, lid: fish2.lid ?? -0.1 }); };
-  const fin = (x: number, y: number, z: number, sx: number, sy: number, sz: number, rx = 0) => { const mesh2 = put(head2, mesh(G.cone, fish2.fin, x, y, z)); mesh2.scale.set(sx, sy, sz); mesh2.rotation.x = rx; return mesh2; };
+  const eyes = ({ x, y, z, radius }: { x: number; y: number; z: number; radius: number }) => { for (const sx of [-1, 1]) eye({ object: head2, x: sx * x, y, z, radius, object2: { skin: fish2.skin, white: 0xF2EEE2, iris: fish2.iris ?? 0x2A2A2E, lid: fish2.lid ?? -0.1 } }); };
+  const fin = ({ x, y, z, sx, sy, sz, rx = 0 }: { x: number; y: number; z: number; sx: number; sy: number; sz: number; rx?: number }) => { const mesh2 = put(head2, mesh({ geo: G.cone, material: fish2.fin, x, y, z })); mesh2.scale.set(sx, sy, sz); mesh2.rotation.x = rx; return mesh2; };
   let top = 0.38;
   if (fish2.shape === 'round' || fish2.shape === 'clown') {
-    put(head2, mesh(G.sphere, fish2.skin, 0, 0.2, 0.02, true)).scale.set(0.2, 0.2, 0.21);
-    put(head2, mesh(G.sphere, fish2.belly, 0, 0.12, 0.08)).scale.set(0.15, 0.1, 0.15);
-    eyes(0.1, 0.25, 0.15, 0.05);
-    const lip = put(head2, mesh(new TorusGeometry(0.04, 0.018, 6, 12), fish2.lips ?? fish2.fin, 0, 0.14, 0.215)); lip.scale.set(1, 0.8, 1);
-    fin(0, 0.42, -0.05, 0.02, 0.1, 0.12, -0.5);
-    if (fish2.shape === 'clown') for (const distance of [0.1, -0.1]) band(head2, 0xF6F2EA, [0, 0.2, 0.02], [0.2, 0.2, 0.21], distance, 0.06, 0.15);
+    put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.2, z: 0.02, cast: true })).scale.set(0.2, 0.2, 0.21);
+    put(head2, mesh({ geo: G.sphere, material: fish2.belly, x: 0, y: 0.12, z: 0.08 })).scale.set(0.15, 0.1, 0.15);
+    eyes({ x: 0.1, y: 0.25, z: 0.15, radius: 0.05 });
+    const lip = put(head2, mesh({ geo: new TorusGeometry(0.04, 0.018, 6, 12), material: fish2.lips ?? fish2.fin, x: 0, y: 0.14, z: 0.215 })); lip.scale.set(1, 0.8, 1);
+    fin({ x: 0, y: 0.42, z: -0.05, sx: 0.02, sy: 0.1, sz: 0.12, rx: -0.5 });
+    if (fish2.shape === 'clown') for (const distance of [0.1, -0.1]) band({ object: head2, color: 0xF6F2EA, at: [0, 0.2, 0.02], radius: [0.2, 0.2, 0.21], distance, width: 0.06, tilt: 0.15 });
   } else if (fish2.shape === 'long') {
-    put(head2, mesh(G.sphere, fish2.skin, 0, 0.2, 0.06, true)).scale.set(0.15, 0.16, 0.27);
-    put(head2, mesh(G.sphere, fish2.belly, 0, 0.12, 0.1)).scale.set(0.12, 0.07, 0.22);
-    const snout = put(head2, mesh(G.cone, fish2.skin, 0, 0.18, 0.36)); snout.scale.set(0.07, 0.14, 0.06); snout.rotation.x = Math.PI / 2;
-    put(head2, mesh(G.box, 0x2A2A30, 0, 0.13, 0.3)).scale.set(0.08, 0.008, 0.09);
-    for (let i = 0; i < (fish2.stripes ?? 0); i++) band(head2, fish2.fin, [0, 0.2, 0.06], [0.15, 0.16, 0.27], -0.2 + i * 0.075, 0.025, 0, true);
-    eyes(0.1, 0.24, 0.2, 0.04);
-    fin(0, 0.38, -0.05, 0.02, 0.12, 0.16, -0.6);
+    put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.2, z: 0.06, cast: true })).scale.set(0.15, 0.16, 0.27);
+    put(head2, mesh({ geo: G.sphere, material: fish2.belly, x: 0, y: 0.12, z: 0.1 })).scale.set(0.12, 0.07, 0.22);
+    const snout = put(head2, mesh({ geo: G.cone, material: fish2.skin, x: 0, y: 0.18, z: 0.36 })); snout.scale.set(0.07, 0.14, 0.06); snout.rotation.x = Math.PI / 2;
+    put(head2, mesh({ geo: G.box, material: 0x2A2A30, x: 0, y: 0.13, z: 0.3 })).scale.set(0.08, 0.008, 0.09);
+    for (let i = 0; i < (fish2.stripes ?? 0); i++) band({ object: head2, color: fish2.fin, at: [0, 0.2, 0.06], radius: [0.15, 0.16, 0.27], distance: -0.2 + i * 0.075, width: 0.025, tilt: 0, arch: true });
+    eyes({ x: 0.1, y: 0.24, z: 0.2, radius: 0.04 });
+    fin({ x: 0, y: 0.38, z: -0.05, sx: 0.02, sy: 0.12, sz: 0.16, rx: -0.6 });
     top = 0.33;
   } else if (fish2.shape === 'tall' || fish2.shape === 'spiky') {
-    put(head2, mesh(G.sphere, fish2.skin, 0, 0.22, 0.03, true)).scale.set(0.13, 0.24, 0.2);
-    for (let i = 0; i < (fish2.stripes ?? 0); i++) band(head2, fish2.fin, [0, 0.22, 0.03], [0.13, 0.24, 0.2], -0.15 + i * 0.09, 0.03);
-    eyes(0.08, 0.27, 0.15, 0.045);
-    put(head2, mesh(G.sphere, fish2.lips ?? 0x2A2A30, 0, 0.12, 0.21)).scale.set(0.035, 0.02, 0.015);
-    if (fish2.shape === 'spiky') for (let i = 0; i < 5; i++) fin(0, 0.44 + (i % 2) * 0.03, -0.12 + i * 0.06, 0.012, 0.2, 0.012, -0.35 + i * 0.12);
-    else { fin(0, 0.52, -0.06, 0.018, 0.22, 0.1, -0.5); fin(0, -0.02, -0.06, 0.018, 0.18, 0.08, Math.PI + 0.5); }
+    put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.22, z: 0.03, cast: true })).scale.set(0.13, 0.24, 0.2);
+    for (let i = 0; i < (fish2.stripes ?? 0); i++) band({ object: head2, color: fish2.fin, at: [0, 0.22, 0.03], radius: [0.13, 0.24, 0.2], distance: -0.15 + i * 0.09, width: 0.03 });
+    eyes({ x: 0.08, y: 0.27, z: 0.15, radius: 0.045 });
+    put(head2, mesh({ geo: G.sphere, material: fish2.lips ?? 0x2A2A30, x: 0, y: 0.12, z: 0.21 })).scale.set(0.035, 0.02, 0.015);
+    if (fish2.shape === 'spiky') for (let i = 0; i < 5; i++) fin({ x: 0, y: 0.44 + (i % 2) * 0.03, z: -0.12 + i * 0.06, sx: 0.012, sy: 0.2, sz: 0.012, rx: -0.35 + i * 0.12 });
+    else { fin({ x: 0, y: 0.52, z: -0.06, sx: 0.018, sy: 0.22, sz: 0.1, rx: -0.5 }); fin({ x: 0, y: -0.02, z: -0.06, sx: 0.018, sy: 0.18, sz: 0.08, rx: Math.PI + 0.5 }); }
     top = 0.44;
   } else {
     // a flatfish: wide and low, both eyes up on top on one side, a crooked mouth
-    put(head2, mesh(G.sphere, fish2.skin, 0, 0.16, 0.03, true)).scale.set(0.27, 0.11, 0.22);
-    for (const [x, z] of [[-0.15, 0.06], [0.12, -0.08], [0.02, 0.1], [0.18, 0.08]]) put(head2, mesh(G.sphere, fish2.fin, x, 0.255, z)).scale.set(0.03, 0.01, 0.03);
-    for (const [x, z] of [[-0.03, 0.12], [0.09, 0.08]]) eye(head2, x, 0.26, z, 0.04, { skin: fish2.skin, white: 0xF2EEE2, iris: fish2.iris ?? 0x6A5A2A, lid: -0.4 });
-    const mesh2 = put(head2, mesh(G.box, 0x3A2E24, -0.08, 0.12, 0.23)); mesh2.scale.set(0.1, 0.01, 0.01); mesh2.rotation.z = 0.25;
+    put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.16, z: 0.03, cast: true })).scale.set(0.27, 0.11, 0.22);
+    for (const [x, z] of [[-0.15, 0.06], [0.12, -0.08], [0.02, 0.1], [0.18, 0.08]]) put(head2, mesh({ geo: G.sphere, material: fish2.fin, x, y: 0.255, z })).scale.set(0.03, 0.01, 0.03);
+    for (const [x, z] of [[-0.03, 0.12], [0.09, 0.08]]) eye({ object: head2, x, y: 0.26, z, radius: 0.04, object2: { skin: fish2.skin, white: 0xF2EEE2, iris: fish2.iris ?? 0x6A5A2A, lid: -0.4 } });
+    const mesh2 = put(head2, mesh({ geo: G.box, material: 0x3A2E24, x: -0.08, y: 0.12, z: 0.23 })); mesh2.scale.set(0.1, 0.01, 0.01); mesh2.rotation.z = 0.25;
     top = 0.27;
   }
   if (fish2.hat === 'fedora') {
     const hat = put(head2, new Group()); hat.position.set(0, top, -0.01); hat.rotation.set(-0.08, 0, 0.06);
-    put(hat, mesh(new CylinderGeometry(0.13, 0.15, 0.12, 16), fish2.hatColor ?? 0x2A2A30, 0, 0.06, 0));
-    put(hat, mesh(new CylinderGeometry(0.25, 0.25, 0.014, 20), fish2.hatColor ?? 0x2A2A30, 0, 0, 0));
-    put(hat, mesh(new CylinderGeometry(0.152, 0.152, 0.025, 16), fish2.band ?? 0x8E1E2E, 0, 0.018, 0));
+    put(hat, mesh({ geo: new CylinderGeometry(0.13, 0.15, 0.12, 16), material: fish2.hatColor ?? 0x2A2A30, x: 0, y: 0.06, z: 0 }));
+    put(hat, mesh({ geo: new CylinderGeometry(0.25, 0.25, 0.014, 20), material: fish2.hatColor ?? 0x2A2A30, x: 0, y: 0, z: 0 }));
+    put(hat, mesh({ geo: new CylinderGeometry(0.152, 0.152, 0.025, 16), material: fish2.band ?? 0x8E1E2E, x: 0, y: 0.018, z: 0 }));
   } else if (fish2.hat === 'cloche') {
     const hat = put(head2, new Group()); hat.position.set(0, top - 0.06, -0.01); hat.rotation.set(-0.15, 0, 0);
-    put(hat, mesh(G.sphere, fish2.hatColor ?? 0x6A1E3A, 0, 0.02, 0)).scale.set(0.19, 0.12, 0.2);
-    put(hat, mesh(new CylinderGeometry(0.21, 0.23, 0.02, 18), fish2.hatColor ?? 0x6A1E3A, 0, -0.04, 0.01));
-    put(hat, mesh(G.sphere, fish2.band ?? 0xF2E2B0, 0.13, 0.04, 0.08)).scale.set(0.03, 0.03, 0.02);
+    put(hat, mesh({ geo: G.sphere, material: fish2.hatColor ?? 0x6A1E3A, x: 0, y: 0.02, z: 0 })).scale.set(0.19, 0.12, 0.2);
+    put(hat, mesh({ geo: new CylinderGeometry(0.21, 0.23, 0.02, 18), material: fish2.hatColor ?? 0x6A1E3A, x: 0, y: -0.04, z: 0.01 }));
+    put(hat, mesh({ geo: G.sphere, material: fish2.band ?? 0xF2E2B0, x: 0.13, y: 0.04, z: 0.08 })).scale.set(0.03, 0.03, 0.02);
   } else if (fish2.hat === 'cap') {
     const hat = put(head2, new Group()); hat.position.set(0, top - 0.02, 0.02); hat.rotation.set(-0.12, 0, 0);
-    put(hat, mesh(G.sphere, fish2.hatColor ?? 0x5A4E3A, 0, 0.02, -0.02)).scale.set(0.18, 0.06, 0.2);
-    put(hat, mesh(G.box, fish2.hatColor ?? 0x5A4E3A, 0, 0.0, 0.17)).scale.set(0.2, 0.015, 0.12);
+    put(hat, mesh({ geo: G.sphere, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.02, z: -0.02 })).scale.set(0.18, 0.06, 0.2);
+    put(hat, mesh({ geo: G.box, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.0, z: 0.17 })).scale.set(0.2, 0.015, 0.12);
   }
-  if (fish2.pearls) for (let i = 0; i < 9; i++) { const angle = -1.2 + 2.4 * i / 8; put(hood.body, mesh(G.sphere, 0xF4F0E4, Math.sin(angle) * 0.17, 0.9 - Math.cos(angle) * 0.05, 0.12 + Math.cos(angle) * 0.1)).scale.setScalar(0.022); }
-  if (fish2.monocle) { const mesh3 = put(head2, mesh(new TorusGeometry(0.05, 0.007, 5, 16), 0xC9A23A, 0.1, fish2.shape === 'long' ? 0.24 : 0.25, 0.2)); mesh3.rotation.y = 0.3; }
+  if (fish2.pearls) for (let i = 0; i < 9; i++) { const angle = -1.2 + 2.4 * i / 8; put(hood.body, mesh({ geo: G.sphere, material: 0xF4F0E4, x: Math.sin(angle) * 0.17, y: 0.9 - Math.cos(angle) * 0.05, z: 0.12 + Math.cos(angle) * 0.1 })).scale.setScalar(0.022); }
+  if (fish2.monocle) { const mesh3 = put(head2, mesh({ geo: new TorusGeometry(0.05, 0.007, 5, 16), material: 0xC9A23A, x: 0.1, y: fish2.shape === 'long' ? 0.24 : 0.25, z: 0.2 })); mesh3.rotation.y = 0.3; }
   return hood;
 }
 
@@ -98,24 +98,24 @@ function local(fish2: Fish) {
  *  swept back; a short white jacket and a black bow tie, a tray of drinks held up on one hand. */
 function shrimp() {
   const PINK = 0xF08A6A, PALE = 0xF8C8B0, hood = new Hood({ coat: 0xF2EEE6, lapel: 0xDCD6CA, shirt: 0xF2EEE6, hand: PINK }), head2 = hood.head;
-  put(hood.body, mesh(G.sphere, 0x111114, -0.04, 0.88, 0.235)).scale.set(0.04, 0.025, 0.02);
-  put(hood.body, mesh(G.sphere, 0x111114, 0.04, 0.88, 0.235)).scale.set(0.04, 0.025, 0.02);
-  for (let i = 0; i < 4; i++) put(head2, mesh(G.sphere, i % 2 ? PINK : PALE, 0, 0.12 + i * 0.07, 0.04 - i * 0.03, true)).scale.set(0.16 - i * 0.015, 0.06, 0.18 - i * 0.02);
-  const spike = put(head2, mesh(G.cone, PINK, 0, 0.36, 0.2)); spike.scale.set(0.02, 0.2, 0.02); spike.rotation.x = 1.3;
+  put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: -0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
+  put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
+  for (let i = 0; i < 4; i++) put(head2, mesh({ geo: G.sphere, material: i % 2 ? PINK : PALE, x: 0, y: 0.12 + i * 0.07, z: 0.04 - i * 0.03, cast: true })).scale.set(0.16 - i * 0.015, 0.06, 0.18 - i * 0.02);
+  const spike = put(head2, mesh({ geo: G.cone, material: PINK, x: 0, y: 0.36, z: 0.2 })); spike.scale.set(0.02, 0.2, 0.02); spike.rotation.x = 1.3;
   for (const sx of [-1, 1]) {
-    const stalk = put(head2, mesh(G.cyl, PINK, sx * 0.07, 0.36, 0.1)); stalk.scale.set(0.012, 0.08, 0.012);
-    put(head2, mesh(G.sphere, 0x111114, sx * 0.07, 0.41, 0.11)).scale.setScalar(0.028);
-    const feeler = put(head2, mesh(G.cyl, PINK, sx * 0.06, 0.55, -0.15)); feeler.scale.set(0.005, 0.5, 0.005); feeler.rotation.set(-0.9, 0, -sx * 0.25);
+    const stalk = put(head2, mesh({ geo: G.cyl, material: PINK, x: sx * 0.07, y: 0.36, z: 0.1 })); stalk.scale.set(0.012, 0.08, 0.012);
+    put(head2, mesh({ geo: G.sphere, material: 0x111114, x: sx * 0.07, y: 0.41, z: 0.11 })).scale.setScalar(0.028);
+    const feeler = put(head2, mesh({ geo: G.cyl, material: PINK, x: sx * 0.06, y: 0.55, z: -0.15 })); feeler.scale.set(0.005, 0.5, 0.005); feeler.rotation.set(-0.9, 0, -sx * 0.25);
   }
   const tray = put(hood.arms[0], new Group()); tray.position.set(0, -0.4, 0.02);
-  put(tray, mesh(new CylinderGeometry(0.17, 0.17, 0.015, 20), 0xC9CDD2, 0, 0, 0));
-  put(tray, mesh(new CylinderGeometry(0.03, 0.025, 0.09, 10), DRINK, 0.06, 0.05, 0.03));
-  put(tray, mesh(new CylinderGeometry(0.03, 0.025, 0.09, 10), WINE, -0.05, 0.05, -0.04));
+  put(tray, mesh({ geo: new CylinderGeometry(0.17, 0.17, 0.015, 20), material: 0xC9CDD2, x: 0, y: 0, z: 0 }));
+  put(tray, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: DRINK, x: 0.06, y: 0.05, z: 0.03 }));
+  put(tray, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: WINE, x: -0.05, y: 0.05, z: -0.04 }));
   return { g: hood, tray };
 }
 
 /** A drink in a hand: on the hand at the end of arm `a`. */
-const holding = (group: Group, mat: MeshLambertMaterial) => put(group, mesh(new CylinderGeometry(0.03, 0.025, 0.09, 10), mat, 0, -0.42, 0.04));
+const holding = (group: Group, mat: MeshLambertMaterial) => put(group, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: mat, x: 0, y: -0.42, z: 0.04 }));
 
 // ---------- who's in ----------
 /** Their colours: a fish's skin, belly and fins. */
@@ -133,7 +133,7 @@ const DRESS = {
   black: [0x1A1A20, 0x0E0E12, 0xF2EEE2], violet: [0x2A1A3A, 0x1E1028, 0xE8D8E8], camel: [0x8A6A44, 0x6A5034, 0xF2E8D8],
   wine: [0x5A1A24, 0x401018, 0xF2E2D0], cream: [0xE8E0CC, 0xCFC6B0, 0x3A2A2A],
 } as const;
-const fish = (shape: Shape, kind: keyof typeof KIND, dress: keyof typeof DRESS, more: Partial<Fish> = {}): Fish => {
+const fish = ({ shape, kind, dress, more = {} }: { shape: Shape; kind: keyof typeof KIND; dress: keyof typeof DRESS; more?: Partial<Fish> }): Fish => {
   const [skin, belly, fin] = KIND[kind], [coat, lapel, shirt] = DRESS[dress];
   return { shape, skin, belly, fin, coat, lapel, shirt, ...more };
 };
@@ -142,11 +142,11 @@ const fish = (shape: Shape, kind: keyof typeof KIND, dress: keyof typeof DRESS, 
 interface Sitter { g: Hood; sip: number; every: number; nod: number; claps: boolean; watch: { x: number; z: number } | null; mate?: Hood; turn: number }
 const sitters: Sitter[] = [];
 const watchStage = { x: STAGE.x, z: STAGE.z + 0.3 };
-const seat = (fish2: Fish, at: { x: number; z: number; face: number }, height: number, drink: MeshLambertMaterial, partial: Partial<Sitter> = {}) => {
+const seat = ({ fish2, at, height, drink, partial = {} }: { fish2: Fish; at: { x: number; z: number; face: number }; height: number; drink: MeshLambertMaterial; partial?: Partial<Sitter> }) => {
   const hood = local(fish2).sit(height);
   hood.position.set(at.x, CY, at.z); hood.rotation.y = at.face;
   holding(hood.arms[1], drink);
-  settle(hood); parts.den.add(hood);
+  settle({ hood }); parts.den.add(hood);
   const count = sitters.length;
   const sitter: Sitter = { g: hood, sip: 2 + (count * 2.9) % 9, every: 8 + (count * 2.3) % 7, nod: [0.08, 0.05, 0.1, 0.03, 0.09, 0.06, 0.07, 0.04][count % 8], claps: true, watch: null, turn: (count * 3.7) % 11, ...partial };
   sitters.push(sitter);
@@ -154,16 +154,16 @@ const seat = (fish2: Fish, at: { x: number; z: number; face: number }, height: n
 };
 // (the audience, at the tables fanned round the stage: who sits where, chair by chair; the rest of the chairs empty)
 const AUDIENCE_FISH: (Fish | null)[] = [
-  fish('round', 'goldfish', 'plum', { hat: 'cloche', hatColor: 0x8E1E2E, pearls: true, lips: 0xD8402A }), fish('long', 'mackerel', 'charcoal', { stripes: 4, hat: 'fedora', hatColor: 0x3A3E46 }),
-  null, fish('tall', 'angel', 'teal', { stripes: 3, pearls: true, lips: 0xC8324A }),
-  fish('round', 'carp', 'tweed', { hat: 'cap', monocle: true }), fish('clown', 'clown', 'navy', { lips: 0xD85A1A }),
-  fish('tall', 'betta', 'violet', { hat: 'cloche', hatColor: 0x1E1028, band: 0xE8C43A, lips: 0xE8486A }), fish('long', 'tuna', 'black', { stripes: 2, hat: 'fedora', hatColor: 0x6A6E74, band: 0x1A1A20 }),
-  fish('flat', 'flounder', 'moss', { iris: 0x2A6A3A }), null, fish('round', 'snapper', 'charcoal', { hat: 'fedora' }),
-  null, fish('round', 'yellow', 'camel', { hat: 'cloche', hatColor: 0x3A6A8A, pearls: true }), null,
-  fish('long', 'tang', 'wine', { stripes: 0, hat: 'fedora', hatColor: 0x2A2A30, band: 0xC9A23A }), fish('tall', 'wrasse', 'cream', { stripes: 2, lips: 0xC8324A }), fish('round', 'cod', 'tweed', { hat: 'cap', hatColor: 0x5A4E3A }),
+  fish({ shape: 'round', kind: 'goldfish', dress: 'plum', more: { hat: 'cloche', hatColor: 0x8E1E2E, pearls: true, lips: 0xD8402A } }), fish({ shape: 'long', kind: 'mackerel', dress: 'charcoal', more: { stripes: 4, hat: 'fedora', hatColor: 0x3A3E46 } }),
+  null, fish({ shape: 'tall', kind: 'angel', dress: 'teal', more: { stripes: 3, pearls: true, lips: 0xC8324A } }),
+  fish({ shape: 'round', kind: 'carp', dress: 'tweed', more: { hat: 'cap', monocle: true } }), fish({ shape: 'clown', kind: 'clown', dress: 'navy', more: { lips: 0xD85A1A } }),
+  fish({ shape: 'tall', kind: 'betta', dress: 'violet', more: { hat: 'cloche', hatColor: 0x1E1028, band: 0xE8C43A, lips: 0xE8486A } }), fish({ shape: 'long', kind: 'tuna', dress: 'black', more: { stripes: 2, hat: 'fedora', hatColor: 0x6A6E74, band: 0x1A1A20 } }),
+  fish({ shape: 'flat', kind: 'flounder', dress: 'moss', more: { iris: 0x2A6A3A } }), null, fish({ shape: 'round', kind: 'snapper', dress: 'charcoal', more: { hat: 'fedora' } }),
+  null, fish({ shape: 'round', kind: 'yellow', dress: 'camel', more: { hat: 'cloche', hatColor: 0x3A6A8A, pearls: true } }), null,
+  fish({ shape: 'long', kind: 'tang', dress: 'wine', more: { stripes: 0, hat: 'fedora', hatColor: 0x2A2A30, band: 0xC9A23A } }), fish({ shape: 'tall', kind: 'wrasse', dress: 'cream', more: { stripes: 2, lips: 0xC8324A } }), fish({ shape: 'round', kind: 'cod', dress: 'tweed', more: { hat: 'cap', hatColor: 0x5A4E3A } }),
 ];
 const audience: Sitter[] = [];
-AUDIENCE_FISH.forEach((fish2, i) => { if (fish2) audience.push(seat(fish2, AUDIENCE_CHAIRS[i], 0.47, i % 3 === 1 ? WINE : DRINK, { watch: watchStage })); });
+AUDIENCE_FISH.forEach((fish2, i) => { if (fish2) audience.push(seat({ fish2, at: AUDIENCE_CHAIRS[i], height: 0.47, drink: i % 3 === 1 ? WINE : DRINK, partial: { watch: watchStage } })); });
 // (those sat at the same table are together: now and then one turns to the other for a word)
 for (const sitter of audience) {
   const mate = audience.filter(second => second !== sitter).sort((x, y) => x.g.position.distanceTo(sitter.g.position) - y.g.position.distanceTo(sitter.g.position))[0];
@@ -172,33 +172,33 @@ for (const sitter of audience) {
 // (in the booths round the walls, facing each other across their tables, talking; the first booth's Doc Murk's)
 const BOOTH_FISH: [Fish | null, Fish | null][] = [
   [null, null],
-  [fish('long', 'herring', 'camel', { hat: 'cap', hatColor: 0x3A3430 }), fish('round', 'parrot', 'wine', { hat: 'cloche', hatColor: 0x2A5A6A, pearls: true, lips: 0xE87A9A })],
-  [fish('tall', 'angel', 'black', { stripes: 3, hat: 'fedora', hatColor: 0x1A1A20 }), fish('round', 'goldfish', 'teal', { pearls: true, lips: 0xD8402A })],
-  [fish('flat', 'flounder', 'charcoal', {}), null],
-  [fish('long', 'mackerel', 'navy', { stripes: 3, monocle: true }), fish('tall', 'betta', 'plum', { hat: 'cloche', hatColor: 0x5A1A8A, lips: 0xE8486A })],
+  [fish({ shape: 'long', kind: 'herring', dress: 'camel', more: { hat: 'cap', hatColor: 0x3A3430 } }), fish({ shape: 'round', kind: 'parrot', dress: 'wine', more: { hat: 'cloche', hatColor: 0x2A5A6A, pearls: true, lips: 0xE87A9A } })],
+  [fish({ shape: 'tall', kind: 'angel', dress: 'black', more: { stripes: 3, hat: 'fedora', hatColor: 0x1A1A20 } }), fish({ shape: 'round', kind: 'goldfish', dress: 'teal', more: { pearls: true, lips: 0xD8402A } })],
+  [fish({ shape: 'flat', kind: 'flounder', dress: 'charcoal', more: {} }), null],
+  [fish({ shape: 'long', kind: 'mackerel', dress: 'navy', more: { stripes: 3, monocle: true } }), fish({ shape: 'tall', kind: 'betta', dress: 'plum', more: { hat: 'cloche', hatColor: 0x5A1A8A, lips: 0xE8486A } })],
 ];
 BOOTH_FISH.forEach((pair, index) => {
-  const placed = pair.map((fish2, index2) => (fish2 ? seat(fish2, BOOTH_SEATS[index][index2], 0.51, index2 ? WINE : DRINK, { claps: false }) : null));
+  const placed = pair.map((fish2, index2) => (fish2 ? seat({ fish2, at: BOOTH_SEATS[index][index2], height: 0.51, drink: index2 ? WINE : DRINK, partial: { claps: false } }) : null));
   if (placed[0] && placed[1]) { placed[0].mate = placed[1].g; placed[1].mate = placed[0].g; placed[1].turn = placed[0].turn + 4; }
 });
 // (three at the bar, sat on the stools either side of where you order, their backs to the room)
 const BAR_FISH: [number, Fish][] = [
-  [0, fish('long', 'herring', 'tweed', { stripes: 0, hat: 'cap', hatColor: 0x3A3430 })],
-  [1, fish('round', 'cod', 'violet', { hat: 'fedora', hatColor: 0x4A3A2A })],
-  [4, fish('round', 'snapper', 'moss', { hat: 'cap', hatColor: 0x2A3A2A })],
+  [0, fish({ shape: 'long', kind: 'herring', dress: 'tweed', more: { stripes: 0, hat: 'cap', hatColor: 0x3A3430 } })],
+  [1, fish({ shape: 'round', kind: 'cod', dress: 'violet', more: { hat: 'fedora', hatColor: 0x4A3A2A } })],
+  [4, fish({ shape: 'round', kind: 'snapper', dress: 'moss', more: { hat: 'cap', hatColor: 0x2A3A2A } })],
 ];
-const bar = BAR_FISH.map(([i, fish2]) => seat(fish2, { ...BAR_STOOLS[i], face: Math.PI }, 0.85, DRINK, { claps: false, nod: 0.05 }));
+const bar = BAR_FISH.map(([i, fish2]) => seat({ fish2, at: { ...BAR_STOOLS[i], face: Math.PI }, height: 0.85, drink: DRINK, partial: { claps: false, nod: 0.05 } }));
 
 // (the two at the high table by the bar: a barracuda and a parrotfish, taking turns)
 const talkers = [
-  local(fish('long', 'herring', 'tweed', { stripes: 3, hat: 'fedora', hatColor: 0x22262C, band: 0xC9A23A })),
-  local(fish('round', 'parrot', 'plum', { hat: 'cloche', hatColor: 0x2A5A6A, pearls: true, lips: 0xE87A9A })),
+  local(fish({ shape: 'long', kind: 'herring', dress: 'tweed', more: { stripes: 3, hat: 'fedora', hatColor: 0x22262C, band: 0xC9A23A } })),
+  local(fish({ shape: 'round', kind: 'parrot', dress: 'plum', more: { hat: 'cloche', hatColor: 0x2A5A6A, pearls: true, lips: 0xE87A9A } })),
 ];
 talkers.forEach((hood, index) => {
   const at = index ? CHAT.b : CHAT.a;
   hood.position.set(at.x, CY, at.z); hood.rotation.y = at.face;
   holding(hood.arms[0], index ? WINE : DRINK);
-  settle(hood); parts.den.add(hood);
+  settle({ hood }); parts.den.add(hood);
 });
 
 // (two couples on the dance floor in front of the band: a lionfish in red with a sailfish in a white dinner jacket, and
@@ -206,14 +206,14 @@ talkers.forEach((hood, index) => {
 const dancers = [
   local({ shape: 'spiky', skin: 0xF2E2D0, belly: 0xF8F0E4, fin: 0xC83A2A, stripes: 4, coat: 0xA81E2E, lapel: 0x7A1020, shirt: 0xF2E2D0, lips: 0xC8243A, pearls: true }),
   local({ shape: 'long', skin: 0x2A4A8A, belly: 0xD0D8E8, fin: 0x1A2A5A, stripes: 0, coat: 0xF2EEE6, lapel: 0xDCD6CA, shirt: 0x1A1A20 }),
-  local(fish('round', 'goldfish', 'moss', { hat: 'cloche', hatColor: 0x1E3A2E, band: 0xE8C43A, lips: 0xD8402A })),
-  local(fish('long', 'tuna', 'charcoal', { stripes: 2, hat: 'fedora', hatColor: 0x22262C })),
+  local(fish({ shape: 'round', kind: 'goldfish', dress: 'moss', more: { hat: 'cloche', hatColor: 0x1E3A2E, band: 0xE8C43A, lips: 0xD8402A } })),
+  local(fish({ shape: 'long', kind: 'tuna', dress: 'charcoal', more: { stripes: 2, hat: 'fedora', hatColor: 0x22262C } })),
 ];
-for (const dancer of dancers) { settle(dancer); parts.den.add(dancer); }
+for (const dancer of dancers) { settle({ hood: dancer }); parts.den.add(dancer); }
 
 // (the waiter)
 const waiter = shrimp();
-settle(waiter.g, true);
+settle({ hood: waiter.g, walks: true });
 waiter.g.position.set(WAITER_ROUND[0].x, CY, WAITER_ROUND[0].z);
 parts.den.add(waiter.g);
 waiter.g.arms[0].rotation.set(-1.45, 0, 0.2);

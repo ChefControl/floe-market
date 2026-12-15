@@ -52,7 +52,7 @@ const NIGHT = { bg: 0x0B1426, sky: 0x4A5A86, grd: 0x14161F, sun: 0xA8BCFF, hemi:
 const lerp = (first: number, second: number, factor: number) => first + (second - first) * factor;
 const dayC = new Color(), duskC = new Color(), nightC = new Color();
 /** Mixes a sky colour for the season and the time of day `k` into `out`. */
-const tone = (day: Swatch, dusk: Swatch, factor: number, out: Color) => out.lerpColors(mix(day, dayC), mix(dusk, duskC), factor);
+const tone = ({ day, dusk, factor, out }: { day: Swatch; dusk: Swatch; factor: number; out: Color }) => out.lerpColors(mix(day, dayC), mix(dusk, duskC), factor);
 /** How far it is from day to dusk, and how far night has fallen over that (0 none, 1 full night). */
 let mood = 0, night = 0;
 
@@ -62,15 +62,15 @@ function setMood(factor: number) {
   mood = factor;
   if (level.down) { cellarSky(); return; }
   // the clear-weather sky the rain at her house greys out from
-  tone(DAY.bg, DUSK.bg, factor, sky.bg);
+  tone({ day: DAY.bg, dusk: DUSK.bg, factor, out: sky.bg });
   sky.hemi = lerp(DAY.hemi, DUSK.hemi, factor) * Math.PI;
   sky.sun = lerp(DAY.sunI, DUSK.sunI, factor) * Math.PI;
   (scene.background as Color).copy(sky.bg);
   fog.color.copy(sky.bg);
-  tone(DAY.sky, DUSK.sky, factor, hemi.color);
-  tone(DAY.grd, DUSK.grd, factor, hemi.groundColor);
+  tone({ day: DAY.sky, dusk: DUSK.sky, factor, out: hemi.color });
+  tone({ day: DAY.grd, dusk: DUSK.grd, factor, out: hemi.groundColor });
   hemi.intensity = sky.hemi;
-  tone(DAY.sun, DUSK.sun, factor, sun.color);
+  tone({ day: DAY.sun, dusk: DUSK.sun, factor, out: sun.color });
   sun.intensity = sky.sun;
   sunOff.lerpVectors(DAY.off, DUSK.off, factor);
   if (night > 0) {
@@ -143,7 +143,7 @@ let hop: { t: number; down: boolean; moved: boolean } | null = null, linger = 0,
 function climb(down: boolean) {
   hop = { t: 0, down, moved: false };
   player.held = true; player.moving = false;
-  fade(true);
+  fade({ on: true });
 }
 /** The ladder between the dock and the cellar (stage 3): stand at the foot of it, or on the open hatch, to climb. */
 export function updLadder(dt: number) {
@@ -157,7 +157,7 @@ export function updLadder(dt: number) {
       player.g.position.copy(hop.down ? FOOT : DOCK);
       player.h = hop.down ? 0 : Math.PI; player.g.rotation.y = player.h;
       setLevel(hop.down);
-      fade(false);
+      fade({ on: false });
     }
     if (hop.t >= 0.6) { hop = null; player.held = false; armed = false; }
     return;
@@ -227,12 +227,12 @@ function widenShadows() {
  * restaurant and farm open, with a patch of rice planted. `silent` (loading a save) skips the show. `onMove` runs
  * when Korki's statue moves to its new spot.
  */
-export function enterStage2(silent: boolean, onMove = () => {}) {
+export function enterStage2({ silent, onMove = () => {} }: { silent: boolean; onMove?: () => void }) {
   stage.n = 2;
   closeMarket();
   showHall(); showFarm();
   widenShadows();
-  const staff = openRestaurant(silent);
+  const staff = openRestaurant({ silent });
   const patch = plantPatch();
   // Korki's statue goes out with the old stage and comes back in its new spot.
   const movers = [korkiStatue()].filter((group): group is Group => group !== null);
@@ -300,7 +300,7 @@ export function enterStage2(silent: boolean, onMove = () => {}) {
  * its champion and its crowd, the hearth room, and the prep hall with a rack and a barrel. The player goes down the
  * hatch with the show; `silent` (loading a save) leaves them where they are, and the save puts the cellar back as it was.
  */
-export function enterStage3(silent: boolean) {
+export function enterStage3({ silent }: { silent: boolean }) {
   stage.n = 3;
   showCellar();
   if (silent) return;
@@ -313,7 +313,7 @@ export function enterStage3(silent: boolean) {
     t: 0, anims: [], kind: 3,
     cues: [
       { t: 0, run: () => { banner('Stage 2 complete', 'Floe Sushi'); confetti(); fanfare(2); } },
-      { t: 1.2, run: () => fade(true) },
+      { t: 1.2, run: () => fade({ on: true }) },
       {
         t: 1.7, run: () => {
           banner(null);
@@ -323,7 +323,7 @@ export function enterStage3(silent: boolean) {
           armed = false;
         },
       },
-      { t: 2.0, run: () => fade(false, true) },
+      { t: 2.0, run: () => fade({ on: false, slow: true }) },
       { t: 2.6, run: () => { banner('Stage 3', 'The Dohyo Below'); confetti(); fanfare(3); react('upset'); } },
       {
         t: 5.6, run: () => {
@@ -350,7 +350,7 @@ function emptyArms() {
  * The gold 'buyout' tile: Mr. Fugu takes his chips and goes, up the ladder and away, and the ring is the player's: his
  * 30% of every bowl ends and the restaurant's till comes back. He leaves something behind that points to the next job.
  */
-export function finishStage3(silent: boolean) {
+export function finishStage3({ silent }: { silent: boolean }) {
   buyOut();
   front.boughtOut = true;
   boss.visible = false;

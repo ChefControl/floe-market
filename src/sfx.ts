@@ -263,7 +263,7 @@ export function swish(at: XZ) {
 }
 
 /** A beach paddle hitting the ball (beach.ts): a hollow wooden tock, the player's a little higher than his. */
-export function tock(at: XZ, yours: boolean) {
+export function tock({ at, yours }: { at: XZ; yours: boolean }) {
   tone({ at, f: yours ? 540 : 450, f2: yours ? 380 : 320, type: 'triangle', a: 0.003, d: 0.07, v: 0.2 });
   noise({ at, f: 1500, q: 2, a: 0.002, d: 0.03, v: 0.07 });
 }
@@ -273,7 +273,7 @@ export function thud(at: XZ) {
 }
 
 /** A driver's horn: two short beeps, or one long one when they're cross. */
-export function honk(at: XZ, cross = false) {
+export function honk({ at, cross = false }: { at: XZ; cross?: boolean }) {
   const beep = (time: number, hold: number) => {
     tone({ at, t: time, f: 392, type: 'square', lp: 1400, a: 0.01, hold, d: 0.05, v: 0.05 });
     tone({ at, t: time, f: 494, type: 'square', lp: 1400, a: 0.01, hold, d: 0.05, v: 0.045 });
@@ -285,7 +285,7 @@ export function honk(at: XZ, cross = false) {
 /** A ship's horn (the casino yacht's, casino.ts), like a harbour ferry's: two notes a minor third apart in a brassy
  *  buzz (a soft sawtooth's first 14 harmonics) that scoops up onto its pitch, swells, holds and dies away, echoing off
  *  the water; a prolonged blast, or a short one. */
-export function shipHorn(at: XZ, long = true) {
+export function shipHorn({ at, long = true }: { at: XZ; long?: boolean }) {
   if (!audioContext() || !brass) return;
   const sends: [AudioNode, number][] = [[waterEcho(), 0.35]], hold = long ? 1.4 : 0.35;
   for (const [item, value] of [[110, 0.08], [130.8, 0.065]]) for (const detune of [-7, 7]) {

@@ -16,12 +16,12 @@ describe('the worst bet', () => {
     onWorse(worstBet2 => seen.push(worstBet2.lost));
     wallet.money = 500;
     expect(worstBet()).toBeNull();
-    expect(scoreBet('blackjack', 100, 200)).toBe(false); // a win
-    expect(scoreBet('blackjack', 100, 100)).toBe(false); // a push
+    expect(scoreBet({ game: 'blackjack', staked: 100, paid: 200 })).toBe(false); // a win
+    expect(scoreBet({ game: 'blackjack', staked: 100, paid: 100 })).toBe(false); // a push
     expect(worstBet()).toBeNull();
-    expect(scoreBet('roulette', 300, 0, 'red')).toBe(true);
-    expect(scoreBet('slots', 50, 0)).toBe(false); // less than that
-    expect(scoreBet('blackjack', 400, 50)).toBe(true); // lost 350
+    expect(scoreBet({ game: 'roulette', staked: 300, paid: 0, on: 'red' })).toBe(true);
+    expect(scoreBet({ game: 'slots', staked: 50, paid: 0 })).toBe(false); // less than that
+    expect(scoreBet({ game: 'blackjack', staked: 400, paid: 50 })).toBe(true); // lost 350
     expect(worstBet()).toMatchObject({ lost: 350, game: 'blackjack', broke: false });
     expect(worstBet()!.on).toBeUndefined();
     expect(seen).toEqual([300, 350]);
@@ -30,7 +30,7 @@ describe('the worst bet', () => {
   it('says so when it left the player with nothing, and what it was on', async () => {
     const { scoreBet, worstBet, betOn, wallet } = await load();
     wallet.money = 0;
-    scoreBet('roulette', 9_900_000, 0, 'black');
+    scoreBet({ game: 'roulette', staked: 9_900_000, paid: 0, on: 'black' });
     expect(worstBet()).toMatchObject({ lost: 9_900_000, on: 'black', broke: true });
     expect(betOn(worstBet()!)).toBe('on Black');
     expect(betOn({ game: 'slots' })).toBe('at the slots');
@@ -40,9 +40,9 @@ describe('the worst bet', () => {
   it('is kept on the device through a reload', async () => {
     const first = await load();
     first.wallet.money = 10;
-    first.scoreBet('slots', 1_000, 0);
+    first.scoreBet({ game: 'slots', staked: 1_000, paid: 0 });
     const again = await load(); // a reload
     expect(again.worstBet()).toMatchObject({ lost: 1_000, game: 'slots' });
-    expect(again.scoreBet('slots', 900, 0)).toBe(false);
+    expect(again.scoreBet({ game: 'slots', staked: 900, paid: 0 })).toBe(false);
   });
 });

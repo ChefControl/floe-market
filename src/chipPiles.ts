@@ -73,7 +73,7 @@ export function scoop(point: XZ, dt: number) {
       piles[pile].tokens[i].getWorldPosition(mesh.position);
       scene.add(mesh);
       const pos = player.g.position;
-      fly(mesh, () => V(pos.x, pos.y + 0.75, pos.z), 0.22, 0.6, () => { scene.remove(mesh); coin(); });
+      fly({ object: mesh, toFn: () => V(pos.x, pos.y + 0.75, pos.z), dur: 0.22, arc: 0.6, done: () => { scene.remove(mesh); coin(); } });
     }
     if (player.tCash < 0) player.tCash = 0;
   }

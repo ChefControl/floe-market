@@ -158,7 +158,7 @@ export function updRing(dt: number) {
     updBarFlap(dt, null);
     updDohyo(dt);
     updSwarm(dt);
-    if (meeting) updUndertow(dt, true);
+    if (meeting) updUndertow({ dt, held: true });
     updSouthDoor(dt);
     updResto(dt);
     return;
@@ -179,7 +179,7 @@ export function updRing(dt: number) {
   if (!headless.on) updDohyo(dt);
   updOffice(dt);
   if (denDue && !currentFight().rush && !cardUp() && level.down && !player.held && !staging()) { denDue = false; callFugu(); }
-  updUndertow(dt);
+  updUndertow({ dt });
   updSouthDoor(dt);
   updResto(dt);
   if (!headless.on) { updSwarm(dt); updPiles(); }

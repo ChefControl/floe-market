@@ -64,12 +64,12 @@ describe('the crowd', () => {
     expect(person.worn().some(piece => piece.geo === game.render.G.hood)).toBe(false);
     expect(hair()).toHaveLength(1);
     expect(skirt()).toHaveLength(0);
-    setSeason(1);
+    setSeason({ index: 1 });
     expect(skirt()).toHaveLength(1);
     expect(hair()).toHaveLength(2); // all of it showing
-    setSeason(2);
+    setSeason({ index: 2 });
     expect(skirt()).toHaveLength(1);
-    setSeason(3);
+    setSeason({ index: 3 });
     expect(skirt()).toHaveLength(0);
     expect(hair()).toHaveLength(1);
   });
@@ -87,11 +87,11 @@ describe('the crowd', () => {
     const beard = () => worn(person).filter(piece => hex(piece) === st.hair
       && (piece.geo === game.render.G.box || (piece.geo as SphereGeometry).parameters.phiLength === 2.6));
     for (const season of [0, 1, 3]) {
-      setSeason(season);
+      setSeason({ index: season });
       expect(frames()).toHaveLength(3);
       expect(beard()).toHaveLength(2); // the beard and the moustache
     }
-    setSeason(2);
+    setSeason({ index: 2 });
     expect(frames()).toHaveLength(0);
     expect(beard()).toHaveLength(2);
   });

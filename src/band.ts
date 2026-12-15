@@ -26,29 +26,29 @@ const place = (group: Group, at: { x: number; z: number; face: number }) => { gr
 /** A trumpet, along +z from its mouthpiece at (0, 0, 0): the lead pipe, three valves, the bell, and a harmon mute in it. */
 function trumpet() {
   const group = new Group();
-  const pipe = put(group, mesh(G.cyl, BRASS, 0, 0, 0.22)); pipe.scale.set(0.012, 0.44, 0.012); pipe.rotation.x = Math.PI / 2;
-  const back = put(group, mesh(G.cyl, BRASS, 0, -0.06, 0.2)); back.scale.set(0.012, 0.3, 0.012); back.rotation.x = Math.PI / 2;
-  for (const z of [0.16, 0.2, 0.24]) put(group, mesh(G.cyl, BRASS, 0, -0.03, z)).scale.set(0.014, 0.1, 0.014);
-  const bell = put(group, mesh(new CylinderGeometry(0.075, 0.015, 0.2, 16, 1, true), BRASS, 0, 0, 0.53)); bell.rotation.x = Math.PI / 2;
+  const pipe = put(group, mesh({ geo: G.cyl, material: BRASS, x: 0, y: 0, z: 0.22 })); pipe.scale.set(0.012, 0.44, 0.012); pipe.rotation.x = Math.PI / 2;
+  const back = put(group, mesh({ geo: G.cyl, material: BRASS, x: 0, y: -0.06, z: 0.2 })); back.scale.set(0.012, 0.3, 0.012); back.rotation.x = Math.PI / 2;
+  for (const z of [0.16, 0.2, 0.24]) put(group, mesh({ geo: G.cyl, material: BRASS, x: 0, y: -0.03, z })).scale.set(0.014, 0.1, 0.014);
+  const bell = put(group, mesh({ geo: new CylinderGeometry(0.075, 0.015, 0.2, 16, 1, true), material: BRASS, x: 0, y: 0, z: 0.53 })); bell.rotation.x = Math.PI / 2;
   // (the harmon mute: a dark cup stopping the bell, its stem out the front)
-  put(group, mesh(G.sphere, 0x6A6E74, 0, 0, 0.6)).scale.set(0.06, 0.06, 0.035);
-  const stem = put(group, mesh(G.cyl, 0x8A8E94, 0, 0, 0.64)); stem.scale.set(0.012, 0.05, 0.012); stem.rotation.x = Math.PI / 2;
-  put(group, mesh(G.sphere, 0xC9CDD2, 0, 0, 0.003)).scale.set(0.016, 0.016, 0.012);
+  put(group, mesh({ geo: G.sphere, material: 0x6A6E74, x: 0, y: 0, z: 0.6 })).scale.set(0.06, 0.06, 0.035);
+  const stem = put(group, mesh({ geo: G.cyl, material: 0x8A8E94, x: 0, y: 0, z: 0.64 })); stem.scale.set(0.012, 0.05, 0.012); stem.rotation.x = Math.PI / 2;
+  put(group, mesh({ geo: G.sphere, material: 0xC9CDD2, x: 0, y: 0, z: 0.003 })).scale.set(0.016, 0.016, 0.012);
   return group;
 }
 function seahorse() {
   const SKIN = 0xE8A03A, DEEP = 0xC97E24, hood = new Hood({ coat: 0x5A1E2E, lapel: 0x3E1420, shirt: 0xF2EEE2, hand: SKIN });
-  put(hood.body, mesh(G.sphere, 0x111114, 0, 0.86, 0.225)).scale.set(0.045, 0.02, 0.02);
+  put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0, y: 0.86, z: 0.225 })).scale.set(0.045, 0.02, 0.02);
   const head2 = hood.head;
   // the head: tall, bent forward over a long tube of a snout, a coronet of knobs on top, ridges down the back of his neck
-  put(head2, mesh(G.sphere, SKIN, 0, 0.2, -0.02, true)).scale.set(0.15, 0.2, 0.17);
-  const snout = put(head2, mesh(G.cyl, SKIN, 0, 0.18, 0.2, true)); snout.scale.set(0.045, 0.24, 0.045); snout.rotation.x = Math.PI / 2 - 0.15;
-  put(head2, mesh(G.sphere, DEEP, 0, 0.162, 0.32)).scale.set(0.05, 0.045, 0.02);
-  for (const [x, y, z] of [[0, 0.42, -0.02], [-0.05, 0.39, -0.06], [0.05, 0.39, -0.06], [0, 0.37, -0.11]]) put(head2, mesh(G.cone, DEEP, x, y, z)).scale.set(0.025, 0.07, 0.025);
-  for (let i = 0; i < 4; i++) put(head2, mesh(G.sphere, DEEP, 0, 0.3 - i * 0.08, -0.17 + i * 0.01)).scale.set(0.03, 0.025, 0.025);
-  for (const sx of [-1, 1]) eye(head2, sx * 0.1, 0.26, 0.1, 0.045, { skin: SKIN, white: 0xF4EEDC, iris: 0x2E5A3A, lid: 0.1, tilt: 0.2 });
+  put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.2, z: -0.02, cast: true })).scale.set(0.15, 0.2, 0.17);
+  const snout = put(head2, mesh({ geo: G.cyl, material: SKIN, x: 0, y: 0.18, z: 0.2, cast: true })); snout.scale.set(0.045, 0.24, 0.045); snout.rotation.x = Math.PI / 2 - 0.15;
+  put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.162, z: 0.32 })).scale.set(0.05, 0.045, 0.02);
+  for (const [x, y, z] of [[0, 0.42, -0.02], [-0.05, 0.39, -0.06], [0.05, 0.39, -0.06], [0, 0.37, -0.11]]) put(head2, mesh({ geo: G.cone, material: DEEP, x, y, z })).scale.set(0.025, 0.07, 0.025);
+  for (let i = 0; i < 4; i++) put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.3 - i * 0.08, z: -0.17 + i * 0.01 })).scale.set(0.03, 0.025, 0.025);
+  for (const sx of [-1, 1]) eye({ object: head2, x: sx * 0.1, y: 0.26, z: 0.1, radius: 0.045, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x2E5A3A, lid: 0.1, tilt: 0.2 } });
   // (his cheeks, puffed out as he blows)
-  const cheeks = [-1, 1].map(sx => { const mesh2 = put(head2, mesh(G.sphere, SKIN, sx * 0.09, 0.14, 0.1)); mesh2.scale.setScalar(0.05); return mesh2; });
+  const cheeks = [-1, 1].map(sx => { const mesh2 = put(head2, mesh({ geo: G.sphere, material: SKIN, x: sx * 0.09, y: 0.14, z: 0.1 })); mesh2.scale.setScalar(0.05); return mesh2; });
   const horn = put(head2, trumpet()); horn.position.set(0, 0.16, 0.33); horn.rotation.x = 0.3;
   for (const [i, group] of hood.arms.entries()) { const scale2 = i ? 1 : -1; group.rotation.set(-1.45, 0, -scale2 * 0.5); }
   return { g: hood, horn, cheeks };
@@ -59,60 +59,60 @@ function seahorse() {
  *  bell up out of it at the front; its keys down the body. */
 function sax() {
   const group = new Group();
-  put(group, mesh(G.sphere, 0x1A1A1E, 0, 0, 0)).scale.set(0.015, 0.02, 0.03);
-  const neck = put(group, mesh(G.cyl, BRASS, 0, -0.04, 0.06)); neck.scale.set(0.012, 0.15, 0.012); neck.rotation.x = 1.1;
-  put(group, mesh(new CylinderGeometry(0.03, 0.05, 0.5, 14), BRASS, 0, -0.33, 0.12));
-  const bend = put(group, mesh(new TorusGeometry(0.075, 0.05, 8, 14, Math.PI), BRASS, 0, -0.58, 0.195)); bend.rotation.set(0, Math.PI / 2, Math.PI);
-  put(group, mesh(new CylinderGeometry(0.075, 0.055, 0.24, 14), BRASS, 0, -0.46, 0.27));
-  put(group, mesh(new CylinderGeometry(0.11, 0.075, 0.06, 16, 1, true), BRASS, 0, -0.32, 0.27));
-  for (let i = 0; i < 5; i++) put(group, mesh(G.sphere, 0xF2E2B0, 0, -0.18 - i * 0.07, 0.17)).scale.set(0.018, 0.018, 0.01);
+  put(group, mesh({ geo: G.sphere, material: 0x1A1A1E, x: 0, y: 0, z: 0 })).scale.set(0.015, 0.02, 0.03);
+  const neck = put(group, mesh({ geo: G.cyl, material: BRASS, x: 0, y: -0.04, z: 0.06 })); neck.scale.set(0.012, 0.15, 0.012); neck.rotation.x = 1.1;
+  put(group, mesh({ geo: new CylinderGeometry(0.03, 0.05, 0.5, 14), material: BRASS, x: 0, y: -0.33, z: 0.12 }));
+  const bend = put(group, mesh({ geo: new TorusGeometry(0.075, 0.05, 8, 14, Math.PI), material: BRASS, x: 0, y: -0.58, z: 0.195 })); bend.rotation.set(0, Math.PI / 2, Math.PI);
+  put(group, mesh({ geo: new CylinderGeometry(0.075, 0.055, 0.24, 14), material: BRASS, x: 0, y: -0.46, z: 0.27 }));
+  put(group, mesh({ geo: new CylinderGeometry(0.11, 0.075, 0.06, 16, 1, true), material: BRASS, x: 0, y: -0.32, z: 0.27 }));
+  for (let i = 0; i < 5; i++) put(group, mesh({ geo: G.sphere, material: 0xF2E2B0, x: 0, y: -0.18 - i * 0.07, z: 0.17 })).scale.set(0.018, 0.018, 0.01);
   return group;
 }
 function grouper() {
   const SKIN = 0x7A6E44, SPOT = 0x4E4628, BELLY = 0xC9BE8A, hood = new Hood({ coat: 0x2E3440, lapel: 0x22272F, shirt: 0xE8E2D4, hand: SKIN });
   // the pinstripes, and a red pocket square
-  for (const x of [-0.17, -0.09, 0.09, 0.17]) put(hood.body, mesh(G.box, 0x4A5260, x, 0.6, 0.27)).scale.set(0.006, 0.5, 0.01);
-  put(hood.body, mesh(G.box, 0xB8323A, 0.15, 0.78, 0.24)).scale.set(0.06, 0.03, 0.012);
+  for (const x of [-0.17, -0.09, 0.09, 0.17]) put(hood.body, mesh({ geo: G.box, material: 0x4A5260, x, y: 0.6, z: 0.27 })).scale.set(0.006, 0.5, 0.01);
+  put(hood.body, mesh({ geo: G.box, material: 0xB8323A, x: 0.15, y: 0.78, z: 0.24 })).scale.set(0.06, 0.03, 0.012);
   const head2 = hood.head;
   // a big heavy head, wider than it's tall, the mouth wide with thick lips that jut out
-  put(head2, mesh(G.sphere, SKIN, 0, 0.2, 0.02, true)).scale.set(0.24, 0.2, 0.24);
-  put(head2, mesh(G.sphere, BELLY, 0, 0.1, 0.1)).scale.set(0.18, 0.08, 0.17);
-  const lips = put(head2, mesh(new TorusGeometry(0.11, 0.035, 6, 16), 0x9A7E58, 0, 0.12, 0.23)); lips.scale.set(1.15, 0.55, 1);
-  put(head2, mesh(G.sphere, 0x2A1E1A, 0, 0.12, 0.235)).scale.set(0.11, 0.035, 0.02);
+  put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.2, z: 0.02, cast: true })).scale.set(0.24, 0.2, 0.24);
+  put(head2, mesh({ geo: G.sphere, material: BELLY, x: 0, y: 0.1, z: 0.1 })).scale.set(0.18, 0.08, 0.17);
+  const lips = put(head2, mesh({ geo: new TorusGeometry(0.11, 0.035, 6, 16), material: 0x9A7E58, x: 0, y: 0.12, z: 0.23 })); lips.scale.set(1.15, 0.55, 1);
+  put(head2, mesh({ geo: G.sphere, material: 0x2A1E1A, x: 0, y: 0.12, z: 0.235 })).scale.set(0.11, 0.035, 0.02);
   for (const [angle, y] of [[0.6, 0.3], [-0.7, 0.28], [1.2, 0.2], [-1.25, 0.18], [0.2, 0.36], [-0.3, 0.34], [1.5, 0.28], [-1.5, 0.26]]) {
-    put(head2, mesh(G.sphere, SPOT, Math.sin(angle) * 0.235, y, 0.02 + Math.cos(angle) * 0.22)).scale.set(0.025, 0.025, 0.02);
+    put(head2, mesh({ geo: G.sphere, material: SPOT, x: Math.sin(angle) * 0.235, y, z: 0.02 + Math.cos(angle) * 0.22 })).scale.set(0.025, 0.025, 0.02);
   }
-  for (const sx of [-1, 1]) eye(head2, sx * 0.14, 0.27, 0.15, 0.045, { skin: SKIN, white: 0xEDE3C0, iris: 0xB8862E, lid: 0.15, tilt: -0.2 });
+  for (const sx of [-1, 1]) eye({ object: head2, x: sx * 0.14, y: 0.27, z: 0.15, radius: 0.045, object2: { skin: SKIN, white: 0xEDE3C0, iris: 0xB8862E, lid: 0.15, tilt: -0.2 } });
   // his fedora
   const hat = put(head2, new Group()); hat.position.set(0, 0.37, -0.01); hat.rotation.set(-0.1, 0, -0.08);
-  put(hat, mesh(new CylinderGeometry(0.15, 0.17, 0.14, 18), 0x1E1E22, 0, 0.07, 0));
-  put(hat, mesh(new CylinderGeometry(0.28, 0.28, 0.015, 22), 0x1E1E22, 0, 0, 0));
-  put(hat, mesh(new CylinderGeometry(0.172, 0.172, 0.03, 18), 0x8E1E2E, 0, 0.02, 0));
+  put(hat, mesh({ geo: new CylinderGeometry(0.15, 0.17, 0.14, 18), material: 0x1E1E22, x: 0, y: 0.07, z: 0 }));
+  put(hat, mesh({ geo: new CylinderGeometry(0.28, 0.28, 0.015, 22), material: 0x1E1E22, x: 0, y: 0, z: 0 }));
+  put(hat, mesh({ geo: new CylinderGeometry(0.172, 0.172, 0.03, 18), material: 0x8E1E2E, x: 0, y: 0.02, z: 0 }));
   const horn = put(hood.body, sax()); horn.position.set(0.02, 1.04, 0.3); horn.rotation.z = 0.3;
   // (the strap, round his neck)
-  put(hood.body, mesh(G.cyl, 0x111114, 0.0, 0.94, 0.24)).scale.set(0.006, 0.12, 0.006);
+  put(hood.body, mesh({ geo: G.cyl, material: 0x111114, x: 0.0, y: 0.94, z: 0.24 })).scale.set(0.006, 0.12, 0.006);
   return { g: hood, horn };
 }
 
 // ---------- the piano: a sea turtle ----------
 function turtle() {
   const SKIN = 0x7A9A4A, DEEP = 0x5A7A34, SHELL = 0x5A4A2A, hood = new Hood({ coat: 0x16161A, lapel: 0x0C0C0E, shirt: 0xF4F1EA, hand: SKIN });
-  put(hood.body, mesh(G.sphere, 0x111114, 0, 0.86, 0.225)).scale.set(0.05, 0.022, 0.02);
+  put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0, y: 0.86, z: 0.225 })).scale.set(0.05, 0.022, 0.02);
   // his shell, on his back under the tux
-  const shell = put(hood.body, mesh(halfBall, SHELL, 0, 0.6, -0.17, true)); shell.scale.set(0.32, 0.36, 0.2); shell.rotation.x = -Math.PI / 2;
+  const shell = put(hood.body, mesh({ geo: halfBall, material: SHELL, x: 0, y: 0.6, z: -0.17, cast: true })); shell.scale.set(0.32, 0.36, 0.2); shell.rotation.x = -Math.PI / 2;
   for (const [x, y] of [[0, 0.62], [-0.15, 0.68], [0.15, 0.68], [-0.15, 0.48], [0.15, 0.48], [0, 0.82], [0, 0.42]]) {
-    put(hood.body, mesh(G.sphere, 0x7A6438, x, y, -0.36 + Math.abs(x) * 0.25 + Math.abs(y - 0.62) * 0.25)).scale.set(0.07, 0.06, 0.02);
+    put(hood.body, mesh({ geo: G.sphere, material: 0x7A6438, x, y, z: -0.36 + Math.abs(x) * 0.25 + Math.abs(y - 0.62) * 0.25 })).scale.set(0.07, 0.06, 0.02);
   }
   const head2 = hood.head;
-  put(head2, mesh(G.sphere, SKIN, 0, 0.17, 0.06, true)).scale.set(0.15, 0.15, 0.19);
-  put(head2, mesh(G.sphere, DEEP, 0, 0.12, 0.2)).scale.set(0.08, 0.05, 0.07);
-  put(head2, mesh(G.sphere, 0x2E3A1E, 0, 0.1, 0.235)).scale.set(0.07, 0.008, 0.02);
-  for (const [x, y] of [[-0.06, 0.28], [0.07, 0.29], [0, 0.31], [-0.1, 0.22], [0.1, 0.22]]) put(head2, mesh(G.sphere, DEEP, x, y, 0.15)).scale.set(0.03, 0.025, 0.015);
+  put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.17, z: 0.06, cast: true })).scale.set(0.15, 0.15, 0.19);
+  put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.12, z: 0.2 })).scale.set(0.08, 0.05, 0.07);
+  put(head2, mesh({ geo: G.sphere, material: 0x2E3A1E, x: 0, y: 0.1, z: 0.235 })).scale.set(0.07, 0.008, 0.02);
+  for (const [x, y] of [[-0.06, 0.28], [0.07, 0.29], [0, 0.31], [-0.1, 0.22], [0.1, 0.22]]) put(head2, mesh({ geo: G.sphere, material: DEEP, x, y, z: 0.15 })).scale.set(0.03, 0.025, 0.015);
   for (const sx of [-1, 1]) {
-    eye(head2, sx * 0.075, 0.2, 0.2, 0.03, { skin: SKIN, white: 0xF4EEDC, iris: 0x5A3A1A, lid: 0.25, look: -0.4 });
-    const lens = put(head2, mesh(new TorusGeometry(0.045, 0.006, 5, 16), 0xC9A23A, sx * 0.075, 0.2, 0.235)); lens.rotation.y = sx * 0.1;
+    eye({ object: head2, x: sx * 0.075, y: 0.2, z: 0.2, radius: 0.03, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x5A3A1A, lid: 0.25, look: -0.4 } });
+    const lens = put(head2, mesh({ geo: new TorusGeometry(0.045, 0.006, 5, 16), material: 0xC9A23A, x: sx * 0.075, y: 0.2, z: 0.235 })); lens.rotation.y = sx * 0.1;
   }
-  const bridge = put(head2, mesh(G.cyl, 0xC9A23A, 0, 0.2, 0.24)); bridge.scale.set(0.004, 0.06, 0.004); bridge.rotation.z = Math.PI / 2;
+  const bridge = put(head2, mesh({ geo: G.cyl, material: 0xC9A23A, x: 0, y: 0.2, z: 0.24 })); bridge.scale.set(0.004, 0.06, 0.004); bridge.rotation.z = Math.PI / 2;
   for (const [i, group] of hood.arms.entries()) { const scale2 = i ? 1 : -1; group.rotation.set(-0.8, 0, -scale2 * 0.22); }
   hood.sit(0.47);
   return hood;
@@ -123,38 +123,38 @@ function turtle() {
  *  fingerboard up to the scroll, the strings, the bridge and the tailpiece. */
 function upright() {
   const group = new Group(), WOOD = 0x8A3E1A, DARK = 0x4A1E0C;
-  put(group, mesh(G.cyl, 0x9A9EA4, 0, 0.1, 0)).scale.set(0.01, 0.2, 0.01);
-  put(group, mesh(G.sphere, WOOD, 0, 0.48, 0, true)).scale.set(0.27, 0.28, 0.12);
-  put(group, mesh(G.sphere, WOOD, 0, 0.84, 0, true)).scale.set(0.2, 0.2, 0.11);
-  put(group, mesh(G.sphere, WOOD, 0, 0.66, 0)).scale.set(0.17, 0.12, 0.1);
-  for (const sx of [-1, 1]) { const mesh2 = put(group, mesh(G.box, DARK, sx * 0.09, 0.6, 0.115)); mesh2.scale.set(0.012, 0.13, 0.01); mesh2.rotation.z = -sx * 0.15; }
-  put(group, mesh(G.box, WOOD, 0, 1.25, -0.02)).scale.set(0.05, 0.62, 0.05);
-  put(group, mesh(G.box, 0x111114, 0, 1.18, 0.02)).scale.set(0.05, 0.62, 0.012);
-  put(group, mesh(G.sphere, WOOD, 0, 1.6, -0.02)).scale.set(0.035, 0.06, 0.045);
-  put(group, mesh(G.box, 0xE8D8B0, 0, 0.62, 0.135)).scale.set(0.1, 0.06, 0.01);
-  put(group, mesh(G.box, 0x111114, 0, 0.38, 0.125)).scale.set(0.06, 0.16, 0.012);
-  for (const x of [-0.021, -0.007, 0.007, 0.021]) put(group, mesh(G.box, 0xD8D0C0, x, 1.0, 0.035)).scale.set(0.003, 1.1, 0.003);
+  put(group, mesh({ geo: G.cyl, material: 0x9A9EA4, x: 0, y: 0.1, z: 0 })).scale.set(0.01, 0.2, 0.01);
+  put(group, mesh({ geo: G.sphere, material: WOOD, x: 0, y: 0.48, z: 0, cast: true })).scale.set(0.27, 0.28, 0.12);
+  put(group, mesh({ geo: G.sphere, material: WOOD, x: 0, y: 0.84, z: 0, cast: true })).scale.set(0.2, 0.2, 0.11);
+  put(group, mesh({ geo: G.sphere, material: WOOD, x: 0, y: 0.66, z: 0 })).scale.set(0.17, 0.12, 0.1);
+  for (const sx of [-1, 1]) { const mesh2 = put(group, mesh({ geo: G.box, material: DARK, x: sx * 0.09, y: 0.6, z: 0.115 })); mesh2.scale.set(0.012, 0.13, 0.01); mesh2.rotation.z = -sx * 0.15; }
+  put(group, mesh({ geo: G.box, material: WOOD, x: 0, y: 1.25, z: -0.02 })).scale.set(0.05, 0.62, 0.05);
+  put(group, mesh({ geo: G.box, material: 0x111114, x: 0, y: 1.18, z: 0.02 })).scale.set(0.05, 0.62, 0.012);
+  put(group, mesh({ geo: G.sphere, material: WOOD, x: 0, y: 1.6, z: -0.02 })).scale.set(0.035, 0.06, 0.045);
+  put(group, mesh({ geo: G.box, material: 0xE8D8B0, x: 0, y: 0.62, z: 0.135 })).scale.set(0.1, 0.06, 0.01);
+  put(group, mesh({ geo: G.box, material: 0x111114, x: 0, y: 0.38, z: 0.125 })).scale.set(0.06, 0.16, 0.012);
+  for (const x of [-0.021, -0.007, 0.007, 0.021]) put(group, mesh({ geo: G.box, material: 0xD8D0C0, x, y: 1.0, z: 0.035 })).scale.set(0.003, 1.1, 0.003);
   return group;
 }
 function crab() {
   const SHELL = 0xD8542E, DEEP = 0xA83A1E, hood = new Hood({ coat: 0x2A3A5A, lapel: 0x1E2A44, shirt: 0x1A1A20, hand: SHELL });
   const head2 = hood.head;
   // a wide flat shell for a head, bumps along its front edge, eyes up on stalks, little mouthparts working under it
-  put(head2, mesh(G.sphere, SHELL, 0, 0.16, 0, true)).scale.set(0.3, 0.13, 0.22);
-  for (let i = 0; i < 5; i++) put(head2, mesh(G.sphere, DEEP, -0.2 + i * 0.1, 0.17, 0.2 - Math.abs(i - 2) * 0.03)).scale.set(0.03, 0.025, 0.025);
-  put(head2, mesh(G.sphere, 0x8A2A14, 0, 0.08, 0.17)).scale.set(0.07, 0.03, 0.04);
+  put(head2, mesh({ geo: G.sphere, material: SHELL, x: 0, y: 0.16, z: 0, cast: true })).scale.set(0.3, 0.13, 0.22);
+  for (let i = 0; i < 5; i++) put(head2, mesh({ geo: G.sphere, material: DEEP, x: -0.2 + i * 0.1, y: 0.17, z: 0.2 - Math.abs(i - 2) * 0.03 })).scale.set(0.03, 0.025, 0.025);
+  put(head2, mesh({ geo: G.sphere, material: 0x8A2A14, x: 0, y: 0.08, z: 0.17 })).scale.set(0.07, 0.03, 0.04);
   for (const sx of [-1, 1]) {
-    const stalk = put(head2, mesh(G.cyl, SHELL, sx * 0.07, 0.31, 0.1)); stalk.scale.set(0.018, 0.14, 0.018); stalk.rotation.z = -sx * 0.2;
-    eye(head2, sx * 0.085, 0.39, 0.1, 0.035, { skin: SHELL, white: 0x16161A, lid: -0.2 });
+    const stalk = put(head2, mesh({ geo: G.cyl, material: SHELL, x: sx * 0.07, y: 0.31, z: 0.1 })); stalk.scale.set(0.018, 0.14, 0.018); stalk.rotation.z = -sx * 0.2;
+    eye({ object: head2, x: sx * 0.085, y: 0.39, z: 0.1, radius: 0.035, object2: { skin: SHELL, white: 0x16161A, lid: -0.2 } });
   }
   // a black beret, at an angle
-  const beret = put(head2, mesh(G.sphere, 0x16161A, 0.04, 0.27, -0.06)); beret.scale.set(0.17, 0.05, 0.15); beret.rotation.z = -0.25;
+  const beret = put(head2, mesh({ geo: G.sphere, material: 0x16161A, x: 0.04, y: 0.27, z: -0.06 })); beret.scale.set(0.17, 0.05, 0.15); beret.rotation.z = -0.25;
   // a claw for each hand
   for (const first of hood.arms) {
     const group = put(first, new Group()); group.position.set(0, -0.38, 0.02);
-    put(group, mesh(G.sphere, SHELL, 0, 0, 0, true)).scale.set(0.06, 0.07, 0.05);
-    const top = put(group, mesh(G.cone, SHELL, 0.02, -0.08, 0.02)); top.scale.set(0.025, 0.09, 0.02); top.rotation.set(Math.PI, 0, 0.2);
-    const low = put(group, mesh(G.cone, DEEP, -0.02, -0.07, 0.02)); low.scale.set(0.02, 0.07, 0.018); low.rotation.set(Math.PI, 0, -0.3);
+    put(group, mesh({ geo: G.sphere, material: SHELL, x: 0, y: 0, z: 0, cast: true })).scale.set(0.06, 0.07, 0.05);
+    const top = put(group, mesh({ geo: G.cone, material: SHELL, x: 0.02, y: -0.08, z: 0.02 })); top.scale.set(0.025, 0.09, 0.02); top.rotation.set(Math.PI, 0, 0.2);
+    const low = put(group, mesh({ geo: G.cone, material: DEEP, x: -0.02, y: -0.07, z: 0.02 })); low.scale.set(0.02, 0.07, 0.018); low.rotation.set(Math.PI, 0, -0.3);
   }
   const bass = put(hood, upright()); bass.position.set(-0.08, 0, 0.32); bass.rotation.set(-0.16, 0.35, 0.1);
   hood.arms[0].rotation.set(-2.4, 0, 0.55);
@@ -168,30 +168,30 @@ function tentacle(skin: number, len: number, count = 10) {
   const group = new Group();
   for (let j = 0; j < count; j++) {
     const factor = j / (count - 1), radius = 0.045 * (1 - 0.65 * factor);
-    put(group, mesh(G.sphere, skin, factor * len, 0, 0)).scale.set(radius * 1.4, radius, radius);
-    if (j % 2) put(group, mesh(G.sphere, 0xF2C8D8, factor * len, -radius * 0.8, 0)).scale.set(radius * 0.4, radius * 0.25, radius * 0.4);
+    put(group, mesh({ geo: G.sphere, material: skin, x: factor * len, y: 0, z: 0 })).scale.set(radius * 1.4, radius, radius);
+    if (j % 2) put(group, mesh({ geo: G.sphere, material: 0xF2C8D8, x: factor * len, y: -radius * 0.8, z: 0 })).scale.set(radius * 0.4, radius * 0.25, radius * 0.4);
   }
   return group;
 }
 function mallet(parent: Object3D, x: number) {
-  put(parent, mesh(G.cyl, 0xD8C8A0, x, -0.06, 0)).scale.set(0.006, 0.14, 0.006);
-  put(parent, mesh(G.sphere, 0x3A2A5A, x, -0.13, 0)).scale.setScalar(0.022);
+  put(parent, mesh({ geo: G.cyl, material: 0xD8C8A0, x, y: -0.06, z: 0 })).scale.set(0.006, 0.14, 0.006);
+  put(parent, mesh({ geo: G.sphere, material: 0x3A2A5A, x, y: -0.13, z: 0 })).scale.setScalar(0.022);
 }
 function octopus() {
   const SKIN = 0x9A4AA0, DEEP = 0x7A3480, hood = new Hood({ coat: 0xE8E2D4, lapel: 0xC9C2B4, shirt: 0x1A1A20, hand: SKIN });
   // a striped shirt: navy hoops round the coat
-  for (const y of [0.42, 0.56, 0.7]) put(hood.body, mesh(new TorusGeometry(0.27 - (y - 0.42) * 0.12, 0.025, 4, 22), 0x2A3A6A, 0, y, 0)).rotation.x = Math.PI / 2;
+  for (const y of [0.42, 0.56, 0.7]) put(hood.body, mesh({ geo: new TorusGeometry(0.27 - (y - 0.42) * 0.12, 0.025, 4, 22), material: 0x2A3A6A, x: 0, y, z: 0 })).rotation.x = Math.PI / 2;
   const head2 = hood.head;
   // the mantle, big and round, leaning back; big eyes with bar pupils; spots
-  const mantle = put(head2, mesh(G.sphere, SKIN, 0, 0.32, -0.08, true)); mantle.scale.set(0.24, 0.3, 0.26); mantle.rotation.x = -0.35;
-  put(head2, mesh(G.sphere, SKIN, 0, 0.12, 0.04)).scale.set(0.2, 0.13, 0.18);
-  for (const [x, y, z] of [[0.12, 0.42, 0.1], [-0.1, 0.48, 0.02], [0.05, 0.55, -0.08], [-0.14, 0.32, 0.12]]) put(head2, mesh(G.sphere, DEEP, x, y, z)).scale.set(0.03, 0.03, 0.015);
-  for (const sx of [-1, 1]) eye(head2, sx * 0.1, 0.17, 0.15, 0.05, { skin: SKIN, white: 0xF2E8C8, iris: 0xC9A23A, lid: -0.1, bar: true });
-  put(head2, mesh(G.sphere, DEEP, 0, 0.08, 0.2)).scale.set(0.03, 0.02, 0.02);
+  const mantle = put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.32, z: -0.08, cast: true })); mantle.scale.set(0.24, 0.3, 0.26); mantle.rotation.x = -0.35;
+  put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.12, z: 0.04 })).scale.set(0.2, 0.13, 0.18);
+  for (const [x, y, z] of [[0.12, 0.42, 0.1], [-0.1, 0.48, 0.02], [0.05, 0.55, -0.08], [-0.14, 0.32, 0.12]]) put(head2, mesh({ geo: G.sphere, material: DEEP, x, y, z })).scale.set(0.03, 0.03, 0.015);
+  for (const sx of [-1, 1]) eye({ object: head2, x: sx * 0.1, y: 0.17, z: 0.15, radius: 0.05, object2: { skin: SKIN, white: 0xF2E8C8, iris: 0xC9A23A, lid: -0.1, bar: true } });
+  put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.08, z: 0.2 })).scale.set(0.03, 0.02, 0.02);
   // a brush in each hand, on the snare
   for (const first of hood.arms) {
-    put(first, mesh(G.cyl, 0x2A2A2E, 0, -0.44, 0.02)).scale.set(0.008, 0.18, 0.008);
-    put(first, mesh(G.cone, 0xB9C2C9, 0, -0.57, 0.02)).scale.set(0.035, 0.1, 0.012);
+    put(first, mesh({ geo: G.cyl, material: 0x2A2A2E, x: 0, y: -0.44, z: 0.02 })).scale.set(0.008, 0.18, 0.008);
+    put(first, mesh({ geo: G.cone, material: 0xB9C2C9, x: 0, y: -0.57, z: 0.02 })).scale.set(0.035, 0.1, 0.012);
   }
   hood.arms[0].rotation.set(-0.85, 0, 0.1);
   hood.arms[1].rotation.set(-0.85, 0, -0.75);
@@ -219,13 +219,13 @@ function octopus() {
 // ---------- on the stand ----------
 const horn = seahorse(), tenor = grouper(), keys = turtle(), bassist = crab(), drummer = octopus();
 // (each drawn in a few meshes: whatever moves on its own kept apart)
-settle(horn.g, false, [horn.horn, ...horn.cheeks]); flatten(horn.horn);
-settle(tenor.g, false, [tenor.horn]); flatten(tenor.horn);
-settle(keys);
-settle(bassist.g, false, [bassist.bass]); flatten(bassist.bass);
+settle({ hood: horn.g, walks: false, keep: [horn.horn, ...horn.cheeks] }); flatten(horn.horn);
+settle({ hood: tenor.g, walks: false, keep: [tenor.horn] }); flatten(tenor.horn);
+settle({ hood: keys });
+settle({ hood: bassist.g, walks: false, keep: [bassist.bass] }); flatten(bassist.bass);
 for (const radius of drummer.reach) flatten(radius.t);
 for (const group of drummer.hang) flatten(group);
-settle(drummer.g, false, [...drummer.reach.map(radius2 => radius2.arm), ...drummer.hang]);
+settle({ hood: drummer.g, walks: false, keep: [...drummer.reach.map(radius2 => radius2.arm), ...drummer.hang] });
 place(horn.g, BAND.trumpet); place(tenor.g, BAND.sax); place(keys, BAND.piano); place(bassist.g, BAND.bass); place(drummer.g, BAND.drums);
 /** Everyone in the band, for the tests. */
 export const band = { trumpet: horn.g, sax: tenor.g, piano: keys, bass: bassist.g, drums: drummer.g };

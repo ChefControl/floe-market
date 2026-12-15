@@ -29,14 +29,14 @@ it('stays put when placed again, frame after frame, high in the view', () => {
   const second = bubble(room);
   second.say('His lot eat fast. Keep that pot going.');
   // (up near the top of the view, with no room for it above its own spot)
-  second.place(0, 3.4, 0);
+  second.place({ x: 0, y: 3.4, z: 0 });
   const first = onScreen(second);
   for (let i = 0; i < 5; i++) {
-    second.place(0, 3.4, 0);
+    second.place({ x: 0, y: 3.4, z: 0 });
     expect(onScreen(second).y).toBeCloseTo(first.y, 5);
   }
   newBubbleFrame();
-  second.place(0, 3.4, 0);
+  second.place({ x: 0, y: 3.4, z: 0 });
   expect(onScreen(second).y).toBeCloseTo(first.y, 5);
 });
 
@@ -44,14 +44,14 @@ it('still keeps clear of another bubble up in the same frame', () => {
   const room = new Group();
   const first2 = bubble(room), second = bubble(room);
   first2.say('First.'); second.say('Second.');
-  first2.place(0, 0, 0);
-  second.place(0, 0, 0);
+  first2.place({ x: 0, y: 0, z: 0 });
+  second.place({ x: 0, y: 0, z: 0 });
   const pa = onScreen(first2), pb = onScreen(second);
   expect(Math.abs(pa.y - pb.y)).toBeGreaterThan(0.05);
   // and the next frame, they sit where they did
   newBubbleFrame();
-  first2.place(0, 0, 0);
-  second.place(0, 0, 0);
+  first2.place({ x: 0, y: 0, z: 0 });
+  second.place({ x: 0, y: 0, z: 0 });
   expect(onScreen(first2).y).toBeCloseTo(pa.y, 5);
   expect(onScreen(second).y).toBeCloseTo(pb.y, 5);
 });

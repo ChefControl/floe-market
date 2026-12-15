@@ -28,7 +28,7 @@ class Paint {
   private matrix = new Matrix4(); private rotation = new Quaternion(); private angles = new Euler(); private vector = new Vector3(); private color2 = new Color();
   constructor(public at = new Matrix4()) {}
   /** A box `w` × `h` × `d` with its middle at (x, y, z) in the house's space, turned `rz` about its length. */
-  box(width: number, height: number, distance: number, colour: number, x: number, y: number, z: number, rz = 0) {
+  box({ width, height, depth: distance, colour, x, y, z, rz = 0 }: { width: number; height: number; depth: number; colour: number; x: number; y: number; z: number; rz?: number }) {
     this.matrix.compose(this.vector.set(x, y, z), this.rotation.setFromEuler(this.angles.set(0, 0, rz)), new Vector3(width, height, distance)).premultiply(this.at);
     const point = this.unit.attributes.position;
     this.color2.setHex(colour);
@@ -64,55 +64,55 @@ const LOOKS: Look[] = [
  * A house like hers, `w` across its front (which faces -x in its own space), `d` along it and its walls `h` tall, put
  * in place by `at`, into the houses, the lit windows, the snow and the fences.
  */
-function house(at: Matrix4, width: number, distance: number, height: number, look: Look, into: { body: Paint; glow: Paint; snow: Paint; fence: Paint }) {
+function house({ at, width, depth: distance, height, look, into }: { at: Matrix4; width: number; depth: number; height: number; look: Look; into: { body: Paint; glow: Paint; snow: Paint; fence: Paint } }) {
   const { body, glow, snow, fence } = into;
   for (const paint of [body, glow, snow, fence]) paint.at = at;
   const x0 = -width / 2;
-  body.box(width, height, distance, look.wall, 0, height / 2, 0);
-  body.box(width + 0.08, 0.22, distance + 0.08, shade(look.wall, 0.78), 0, 0.11, 0);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) body.box(0.1, height - 0.2, 0.1, TRIM, sx * width / 2, height / 2 + 0.1, sz * distance / 2);
+  body.box({ width, height, depth: distance, colour: look.wall, x: 0, y: height / 2, z: 0 });
+  body.box({ width: width + 0.08, height: 0.22, depth: distance + 0.08, colour: shade(look.wall, 0.78), x: 0, y: 0.11, z: 0 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) body.box({ width: 0.1, height: height - 0.2, depth: 0.1, colour: TRIM, x: sx * width / 2, y: height / 2 + 0.1, z: sz * distance / 2 });
   // the roof: gable ends in the walls' colour, the eaves' fascia, two slopes overhanging, a ridge
   const span = width / 2 + 0.35, rise = 0.42 * width + 0.2, angle = Math.atan2(rise, span), slope = Math.hypot(span, rise), deep = distance + 0.5;
   const peak = rise * (width / 2) / span;
   for (const scale of [-1, 1]) body.tri(look.wall, [-width / 2, height, scale * distance / 2], [scale > 0 ? width / 2 : 0, scale > 0 ? height : height + peak, scale * distance / 2], [scale > 0 ? 0 : width / 2, scale > 0 ? height + peak : height, scale * distance / 2]);
-  body.box(width + 0.75, 0.12, distance + 0.55, FASCIA, 0, height + 0.02, 0);
+  body.box({ width: width + 0.75, height: 0.12, depth: distance + 0.55, colour: FASCIA, x: 0, y: height + 0.02, z: 0 });
   for (const scale2 of [-1, 1]) {
     const nx = scale2 * Math.sin(angle), ny = Math.cos(angle), mx = scale2 * span / 2, my = height + rise / 2;
-    body.box(slope + 0.14, 0.12, deep + 0.1, look.roof, mx + nx * 0.06, my + ny * 0.06, 0, -scale2 * angle);
+    body.box({ width: slope + 0.14, height: 0.12, depth: deep + 0.1, colour: look.roof, x: mx + nx * 0.06, y: my + ny * 0.06, z: 0, rz: -scale2 * angle });
     // the tiles' rows, as lines across the slope
     for (let row = 1; row < 5; row++) {
       const along = -slope / 2 + row * slope / 5;
-      body.box(0.05, 0.03, deep + 0.1, shade(look.roof, 0.82), mx + scale2 * Math.cos(angle) * along + nx * 0.13, my - Math.sin(angle) * along + ny * 0.13, 0, -scale2 * angle);
+      body.box({ width: 0.05, height: 0.03, depth: deep + 0.1, colour: shade(look.roof, 0.82), x: mx + scale2 * Math.cos(angle) * along + nx * 0.13, y: my - Math.sin(angle) * along + ny * 0.13, z: 0, rz: -scale2 * angle });
     }
-    snow.box(slope - 0.1, 0.08, deep - 0.05, C.snow, mx + nx * 0.17, my + ny * 0.17, 0, -scale2 * angle);
+    snow.box({ width: slope - 0.1, height: 0.08, depth: deep - 0.05, colour: C.snow, x: mx + nx * 0.17, y: my + ny * 0.17, z: 0, rz: -scale2 * angle });
   }
-  body.box(0.16, 0.16, deep + 0.16, shade(look.roof, 0.75), 0, height + rise + 0.1, 0);
+  body.box({ width: 0.16, height: 0.16, depth: deep + 0.16, colour: shade(look.roof, 0.75), x: 0, y: height + rise + 0.1, z: 0 });
   // the chimney: brick, its cap
   const cx = width * 0.18, cz = -distance * 0.25;
-  body.box(0.48, 1.5, 0.48, SHUTTER, cx, height + rise * (1 - cx / span) + 0.2, cz);
-  body.box(0.62, 0.08, 0.62, shade(SHUTTER, 0.68), cx, height + rise * (1 - cx / span) + 0.98, cz);
-  snow.box(0.58, 0.05, 0.58, C.snow, cx, height + rise * (1 - cx / span) + 1.04, cz);
+  body.box({ width: 0.48, height: 1.5, depth: 0.48, colour: SHUTTER, x: cx, y: height + rise * (1 - cx / span) + 0.2, z: cz });
+  body.box({ width: 0.62, height: 0.08, depth: 0.62, colour: shade(SHUTTER, 0.68), x: cx, y: height + rise * (1 - cx / span) + 0.98, z: cz });
+  snow.box({ width: 0.58, height: 0.05, depth: 0.58, colour: C.snow, x: cx, y: height + rise * (1 - cx / span) + 1.04, z: cz });
   // the door, its frame and hood, and the step
-  body.box(0.08, 1.75, 0.95, look.door, x0 - 0.03, 0.88, 0);
-  for (const scale3 of [-1, 1]) body.box(0.09, 1.86, 0.09, TRIM, x0 - 0.04, 0.93, scale3 * 0.52);
-  body.box(0.22, 0.06, 1.25, FASCIA, x0 - 0.09, 1.94, 0);
-  body.box(0.34, 0.12, 1.2, 0xB4ADA6, x0 - 0.17, 0.06, 0);
+  body.box({ width: 0.08, height: 1.75, depth: 0.95, colour: look.door, x: x0 - 0.03, y: 0.88, z: 0 });
+  for (const scale3 of [-1, 1]) body.box({ width: 0.09, height: 1.86, depth: 0.09, colour: TRIM, x: x0 - 0.04, y: 0.93, z: scale3 * 0.52 });
+  body.box({ width: 0.22, height: 0.06, depth: 1.25, colour: FASCIA, x: x0 - 0.09, y: 1.94, z: 0 });
+  body.box({ width: 0.34, height: 0.12, depth: 1.2, colour: 0xB4ADA6, x: x0 - 0.17, y: 0.06, z: 0 });
   // the windows: either side of the door, and one in each gable end, lit, in white frames with a glazing bar
-  const pane = (x: number, z: number, across: boolean) => {
+  const pane = ({ x, z, across }: { x: number; z: number; across: boolean }) => {
     const [fx, fz] = across ? [1.05, 0.06] : [0.06, 1.05], [gx, gz] = across ? [0.9, 0.07] : [0.07, 0.9];
-    body.box(fx, 0.95, fz, TRIM, x, 1.35, z);
-    glow.box(gx, 0.8, gz, 0xFFD98A, across ? x : x - 0.01, 1.35, across ? z + Math.sign(z) * 0.01 : z);
-    body.box(across ? 0.05 : 0.08, 0.82, across ? 0.08 : 0.05, TRIM, across ? x : x - 0.02, 1.35, across ? z + Math.sign(z) * 0.02 : z);
+    body.box({ width: fx, height: 0.95, depth: fz, colour: TRIM, x, y: 1.35, z });
+    glow.box({ width: gx, height: 0.8, depth: gz, colour: 0xFFD98A, x: across ? x : x - 0.01, y: 1.35, z: across ? z + Math.sign(z) * 0.01 : z });
+    body.box({ width: across ? 0.05 : 0.08, height: 0.82, depth: across ? 0.08 : 0.05, colour: TRIM, x: across ? x : x - 0.02, y: 1.35, z: across ? z + Math.sign(z) * 0.02 : z });
   };
-  for (const scale4 of [-1, 1]) if (distance > 3.2) pane(x0 - 0.03, scale4 * (distance / 2 - 0.9), false);
-  for (const scale5 of [-1, 1]) pane(0, scale5 * (distance / 2 + 0.03), true);
+  for (const scale4 of [-1, 1]) if (distance > 3.2) pane({ x: x0 - 0.03, z: scale4 * (distance / 2 - 0.9), across: false });
+  for (const scale5 of [-1, 1]) pane({ x: 0, z: scale5 * (distance / 2 + 0.03), across: true });
   // a white picket fence along the front garden, like her yard's, open at the gate
   const fx = x0 - 1.7;
   for (const sgn of [-1, 1]) {
     const z0 = sgn * 0.55, z1 = sgn * (distance / 2 + 0.3), len = Math.abs(z1 - z0), mid = (z0 + z1) / 2;
-    fence.box(0.05, 0.06, len, TRIM, fx, 0.42, mid);
-    fence.box(0.05, 0.06, len, TRIM, fx, 0.2, mid);
-    for (let index = 0; index <= Math.round(len / 0.35); index++) fence.box(0.08, 0.6, 0.08, TRIM, fx, 0.3, z0 + sgn * index * len / Math.round(len / 0.35));
+    fence.box({ width: 0.05, height: 0.06, depth: len, colour: TRIM, x: fx, y: 0.42, z: mid });
+    fence.box({ width: 0.05, height: 0.06, depth: len, colour: TRIM, x: fx, y: 0.2, z: mid });
+    for (let index = 0; index <= Math.round(len / 0.35); index++) fence.box({ width: 0.08, height: 0.6, depth: 0.08, colour: TRIM, x: fx, y: 0.3, z: z0 + sgn * index * len / Math.round(len / 0.35) });
   }
 }
 
@@ -129,7 +129,7 @@ export function village(pine: (x: number, z: number, size: number) => void) {
   for (const [z, side, width, distance, height, look] of HOUSES) {
     const x = laneX(z) + side * (LANE.w / 2 + 2.0 + width / 2);
     // its front (its own -x) to the lane
-    house(new Matrix4().compose(new Vector3(x, 0, z), turn.setFromAxisAngle(up, side < 0 ? Math.PI : 0), one), width, distance, height, LOOKS[look], into);
+    house({ at: new Matrix4().compose(new Vector3(x, 0, z), turn.setFromAxisAngle(up, side < 0 ? Math.PI : 0), one), width, depth: distance, height, look: LOOKS[look], into });
     // a pine or two behind it
     pine(x + side * (width / 2 + 1.6), z - distance * 0.3, 0.9);
     if (look % 2) pine(x + side * (width / 2 + 2.4), z + distance * 0.35, 1.1);
@@ -141,8 +141,8 @@ export function village(pine: (x: number, z: number, size: number) => void) {
     for (const paint of [body, glow, snow, into.fence]) paint.at = at;
     const width2 = 6.2, distance2 = 3.8, height2 = 3.4, rise = 2.4, span = distance2 / 2 + 0.35, angle = Math.atan2(rise, span), slope = Math.hypot(span, rise);
     // (the chapel's ridge runs east and west: along its own x)
-    body.box(width2, height2, distance2, C.paper, 0, height2 / 2, 0);
-    body.box(width2 + 0.08, 0.24, distance2 + 0.08, shade(C.paper, 0.78), 0, 0.12, 0);
+    body.box({ width: width2, height: height2, depth: distance2, colour: C.paper, x: 0, y: height2 / 2, z: 0 });
+    body.box({ width: width2 + 0.08, height: 0.24, depth: distance2 + 0.08, colour: shade(C.paper, 0.78), x: 0, y: 0.12, z: 0 });
     for (const scale of [-1, 1]) body.tri(C.paper, [scale * width2 / 2, height2, -distance2 / 2], [scale * width2 / 2, height2, distance2 / 2], [scale * width2 / 2, height2 + rise * (distance2 / 2) / span, 0]);
     for (const scale2 of [-1, 1]) {
       const nz = scale2 * Math.sin(angle), ny = Math.cos(angle);
@@ -151,24 +151,24 @@ export function village(pine: (x: number, z: number, size: number) => void) {
       for (const [point, colour, lift] of [[body, C.slate, 0], [snow, C.snow, 0.11]] as const) {
         const save = point.at;
         point.at = new Matrix4().multiplyMatrices(at, matrix2).multiply(new Matrix4().makeTranslation(0, lift / 0.12, 0));
-        point.box(1, 1, 1, colour, 0, 0, 0);
+        point.box({ width: 1, height: 1, depth: 1, colour, x: 0, y: 0, z: 0 });
         point.at = save;
       }
     }
-    body.box(width2 + 0.4, 0.14, distance2 + 0.4, FASCIA, 0, height2 + 0.03, 0);
+    body.box({ width: width2 + 0.4, height: 0.14, depth: distance2 + 0.4, colour: FASCIA, x: 0, y: height2 + 0.03, z: 0 });
     // tall windows down its sides, lit
     for (const scale3 of [-1, 1]) for (const x of [-1.6, 0, 1.6]) {
-      body.box(0.7, 1.7, 0.06, TRIM, x, 1.75, scale3 * (distance2 / 2 + 0.03));
-      glow.box(0.56, 1.5, 0.07, 0xFFD98A, x, 1.75, scale3 * (distance2 / 2 + 0.035));
+      body.box({ width: 0.7, height: 1.7, depth: 0.06, colour: TRIM, x, y: 1.75, z: scale3 * (distance2 / 2 + 0.03) });
+      glow.box({ width: 0.56, height: 1.5, depth: 0.07, colour: 0xFFD98A, x, y: 1.75, z: scale3 * (distance2 / 2 + 0.035) });
     }
     // the tower at its west end (towards her path), the door in its foot, a spire
     const tx = -width2 / 2 - 0.9, tw = 1.8, th = 6.6;
-    body.box(tw, th, tw, C.paper, tx, th / 2, 0);
-    body.box(tw + 0.3, 0.16, tw + 0.3, FASCIA, tx, th, 0);
-    body.box(0.08, 2.0, 1.0, C.timber, tx - tw / 2 - 0.03, 1.0, 0);
-    for (const scale4 of [-1, 1]) body.box(0.09, 2.1, 0.09, TRIM, tx - tw / 2 - 0.04, 1.05, scale4 * 0.55);
-    body.box(0.06, 0.8, 0.5, TRIM, tx - tw / 2 - 0.03, 4.9, 0);
-    glow.box(0.07, 0.65, 0.36, 0xFFD98A, tx - tw / 2 - 0.04, 4.9, 0);
+    body.box({ width: tw, height: th, depth: tw, colour: C.paper, x: tx, y: th / 2, z: 0 });
+    body.box({ width: tw + 0.3, height: 0.16, depth: tw + 0.3, colour: FASCIA, x: tx, y: th, z: 0 });
+    body.box({ width: 0.08, height: 2.0, depth: 1.0, colour: C.timber, x: tx - tw / 2 - 0.03, y: 1.0, z: 0 });
+    for (const scale4 of [-1, 1]) body.box({ width: 0.09, height: 2.1, depth: 0.09, colour: TRIM, x: tx - tw / 2 - 0.04, y: 1.05, z: scale4 * 0.55 });
+    body.box({ width: 0.06, height: 0.8, depth: 0.5, colour: TRIM, x: tx - tw / 2 - 0.03, y: 4.9, z: 0 });
+    glow.box({ width: 0.07, height: 0.65, depth: 0.36, colour: 0xFFD98A, x: tx - tw / 2 - 0.04, y: 4.9, z: 0 });
     // the spire: four faces up to a point
     const sy = th + 0.08, sh = 3.2, radius = tw / 2 + 0.12;
     const c4: [number, number][] = [[-radius, -radius], [radius, -radius], [radius, radius], [-radius, radius]];

@@ -45,7 +45,7 @@ function impulse(secs: number, decay: number) {
 const wet = (): Partial<ToneVoice> => ({ bus: 'music', out: room });
 const dry = (): Partial<ToneVoice> => ({ bus: 'music', out: plain });
 /** A soft piano's chord without its root, a hair apart (or, `roll`, rolled slowly up from the bottom). */
-function keys(name: Chord, time: number, value2: number, distance: number, roll = 0.007) {
+function keys({ name, time, value2, distance, roll = 0.007 }: { name: Chord; time: number; value2: number; distance: number; roll?: number }) {
   VOICINGS[name].forEach((model, j) => {
     const item = hz(model), partial = wet();
     tone({ ...partial, t: time + j * roll, f: item, a: 0.008, d: distance, v: value2 });
@@ -53,7 +53,7 @@ function keys(name: Chord, time: number, value2: number, distance: number, roll 
   });
 }
 /** An upright bass: round, with a little thump, plucked. */
-function upright(model: number, time: number, distance: number, value2: number) {
+function upright({ model, time, distance, value2 }: { model: number; time: number; distance: number; value2: number }) {
   const item = hz(model), partial = dry();
   tone({ ...partial, t: time, f: item, a: 0.012, d: distance, v: value2 });
   tone({ ...partial, t: time, f: item, type: 'triangle', a: 0.012, d: distance * 0.6, v: value2 * 0.45, lp: 520 });
@@ -62,7 +62,7 @@ function upright(model: number, time: number, distance: number, value2: number) 
  * A trumpet in a harmon mute, the noir sound: thin and nasal, scooping up into each note, a quick vibrato, a little
  * breath, darkening as it goes. Its wave stops below 3.5 kHz whatever the note, so nothing shrill gets through.
  */
-function muted(model: number, time: number, hold: number, value2: number) {
+function muted({ model, time, hold, value2 }: { model: number; time: number; hold: number; value2: number }) {
   const item = hz(model), count = Math.max(2, Math.min(12, Math.floor(3500 / item)));
   if (!harmon[count]) {
     const re = new Float32Array(count + 1), im = new Float32Array(count + 1);
@@ -74,12 +74,12 @@ function muted(model: number, time: number, hold: number, value2: number) {
   noise({ ...partial, t: time, f: 1500, q: 2, a: 0.03, hold: hold * 0.5, d: 0.08, v: value2 * 0.12 });
 }
 /** A tenor sax: breathy and warm, an octave under the tune, more vibrato than the yacht's alto. */
-function tenor(model: number, time: number, hold: number, value2: number) {
+function tenor({ model, time, hold, value2 }: { model: number; time: number; hold: number; value2: number }) {
   const item = hz(model - 24), partial = wet();
   tone({ ...partial, t: time, f: item, wave: reed, scoop: 0.985, a: 0.07, hold, d: 0.22, v: value2, vib: [5, item * 0.004], lp: Math.min(2000, item * 5), lp2: Math.min(1200, item * 2.6) });
   noise({ ...partial, t: time, f: Math.min(1500, item * 3), q: 1, a: 0.06, hold: hold * 0.7, d: 0.14, v: value2 * 0.45 });
 }
-const vibes = (model: number, time: number, value2: number, distance: number) => tone({ ...wet(), t: time, f: hz(model), a: 0.01, d: distance, v: value2, trem: [5.5, 0.7] });
+const vibes = ({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) => tone({ ...wet(), t: time, f: hz(model), a: 0.01, d: distance, v: value2, trem: [5.5, 0.7] });
 /** A brush swirled round the snare, a brush tap, and the hi-hat's foot: all kept under about 4 kHz. */
 const swirl = (time: number, len: number, value2 = 0.016) => noise({ ...dry(), t: time, f: 2300, f2: 2900, q: 0.6, a: len * 0.45, d: len * 0.55, v: value2 });
 const brush = (time: number, value2: number) => noise({ ...dry(), t: time, f: 3200, q: 0.6, a: 0.03, d: 0.14, v: value2 });
@@ -110,23 +110,23 @@ export function playNoir(i: number, time: number) {
   const bar = Math.floor(i / 10) % TUNE.length, scale = i % 10, st = eighth(), bridge = bar >= 8 && bar < 12;
   const at = scale % 2 ? time + (NOIR.swing - 0.5) * 2 * st : time;
   const beat = scale % 2 ? -1 : scale / 2;
-  if (beat >= 0) upright(bassLine(bar, bridge)[beat], at, st * 1.7, 0.19);
+  if (beat >= 0) upright({ model: bassLine(bar, bridge)[beat], time: at, distance: st * 1.7, value2: 0.19 });
   if (!bridge) {
-    if (scale === 0) keys('Dmadd9', at, 0.03, st * 2.6);
-    if (scale === 6 && bar === 15) keys('DmMaj9', at, 0.026, st * 4, 0.035);
-    else if (scale === 7) keys('Em7b5', at, 0.026, st * 2.6);
+    if (scale === 0) keys({ name: 'Dmadd9', time: at, value2: 0.03, distance: st * 2.6 });
+    if (scale === 6 && bar === 15) keys({ name: 'DmMaj9', time: at, value2: 0.026, distance: st * 4, roll: 0.035 });
+    else if (scale === 7) keys({ name: 'Em7b5', time: at, value2: 0.026, distance: st * 2.6 });
   } else {
-    if (scale === 0) keys(BRIDGE[bar - 8], at, 0.03, st * 5);
-    if (scale === 6) keys(BRIDGE[bar - 8], at, 0.022, st * 3);
+    if (scale === 0) keys({ name: BRIDGE[bar - 8], time: at, value2: 0.03, distance: st * 5 });
+    if (scale === 6) keys({ name: BRIDGE[bar - 8], time: at, value2: 0.022, distance: st * 3 });
   }
   if (scale === 0) swirl(at, st * 5.5);
   if (scale === 6) { swirl(at, st * 3.5, 0.013); brush(at, 0.024); }
   if (scale === 2 || scale === 6) chick(at, 0.011);
   for (const [on, model, len] of TUNE[bar]) {
     if (on !== scale) continue;
-    muted(model, at, len * st * 0.85, 0.05);
-    if (bar >= 12) tenor(model, at + 0.012, len * st * 0.85, 0.034);
-    if (bridge) vibes(thirdUnder(model), at, 0.026, Math.max(0.6, len * st));
+    muted({ model, time: at, hold: len * st * 0.85, value2: 0.05 });
+    if (bar >= 12) tenor({ model, time: at + 0.012, hold: len * st * 0.85, value2: 0.034 });
+    if (bridge) vibes({ model: thirdUnder(model), time: at, value2: 0.026, distance: Math.max(0.6, len * st) });
   }
 }
 /** What the band plays on eighth `i`, as playNoir has it, for the band on the stand to play along (band.ts): which bar,

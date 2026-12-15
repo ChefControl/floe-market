@@ -92,7 +92,7 @@ describe('runner', () => {
     const game = await loadGame({ tiles: bought(...MARKET), pile: 8 });
     const runner2 = game.runner.runners[0];
     game.runUntil(() => runner2.state === 'unload', 20);
-    game.unlocks.applyUnlock('sushi');
+    game.unlocks.applyUnlock({ id: 'sushi' });
     game.run(0.05);
     expect(runner2.state).toBe('toTarget');
     game.runUntil(() => game.restaurant.fishTray.count2 > 0, 20);

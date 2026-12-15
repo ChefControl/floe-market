@@ -37,7 +37,7 @@ const sub = (first: V3, second: V3): V3 => [first[0] - second[0], first[1] - sec
 const v3 = (vector: Vector3): V3 => [vector.x, vector.y, vector.z];
 /** His whole turn: the yaw, then the pitch and the roll (as the rig sets them: the root's yaw, the body's x and z). */
 const qYXZ = (yaw: number, pitch: number, roll = 0) => new Quaternion().setFromEuler(new Euler(pitch, yaw, roll, 'YXZ'));
-const qAx = (x: number, y: number, z: number, first: number) => new Quaternion().setFromAxisAngle(new Vector3(x, y, z).normalize(), first);
+const qAx = ({ x, y, z, first }: { x: number; y: number; z: number; first: number }) => new Quaternion().setFromAxisAngle(new Vector3(x, y, z).normalize(), first);
 const qOf = (at2: At) => qYXZ(at2.yaw, at2.p.pitch, at2.p.roll);
 const rot = (rotation: Quaternion, v32: V3): V3 => v3(new Vector3(v32[0], v32[1], v32[2]).applyQuaternion(rotation));
 /** `s` turned to `q` (his yaw, pitch and roll from it), stood (for the pin) under `hips`. */
@@ -109,14 +109,14 @@ function deathRoll(context: Ctx): Frame {
   // stays as they go over)
   const compute = (time2: number): At => {
     const factor = ease(seg(time2, 0.22, DR.tip)), second = ease(seg(time2, 0, 0.22));
-    return at(width, context.W0.x - lSide2 * 0.06 * ease(seg(time2, 0, DR.tip)), {
+    return at({ who: width, x: context.W0.x - lSide2 * 0.06 * ease(seg(time2, 0, DR.tip)), pose: {
       ...GRIP, pitch: -0.05, bend: lerp(GRIP.bend, BENT, second), twist: 0, side: 0, head: -0.1,
       l0x: GRIP.l0x + 0.25 * factor, l1x: GRIP.l1x + 0.25 * factor, l0k: GRIP.l0k + 0.5 * factor, l1k: GRIP.l1k + 0.5 * factor,
-    }, { z: context.W0.z * zk(time2) });
+    }, partial: { z: context.W0.z * zk(time2) } });
   };
   const compute2 = (time2: number): At => {
     const xs = context.W0.x - lSide2 * 0.06 * ease(seg(time2, 0, DR.tip));
-    return at(left, lerp(context.L0.x, xs + lSide2 * group, ease(seg(time2, 0, 0.25))), steps({ ...DRIVE, twist: 0, side: 0, bend: lerp(DRIVE.bend, BENT, ease(seg(time2, 0, 0.22))) }, time2 * 14, 0.1), { z: context.L0.z * zk(time2) });
+    return at({ who: left, x: lerp(context.L0.x, xs + lSide2 * group, ease(seg(time2, 0, 0.25))), pose: steps({ ...DRIVE, twist: 0, side: 0, bend: lerp(DRIVE.bend, BENT, ease(seg(time2, 0, 0.22))) }, time2 * 14, 0.1), partial: { z: context.L0.z * zk(time2) } });
   };
   const frame2: Frame = { W: compute(time), L: compute2(time), grip: ease(seg(time, 0, 0.2)), hold: ease(seg(time, 0.05, 0.25)), agitate: 0.4 * ease(seg(time, 0.3, DR.tip)) };
   if (time < DR.tip) return frame2;
@@ -126,7 +126,7 @@ function deathRoll(context: Ctx): Frame {
   const S1 = compute(DR.tip), C1 = compute2(DR.tip), hS = hipsAt(S1, ring), hC = hipsAt(C1, ring);
   const v32: V3 = [0, top + 0.25, -0.2];
   const tipAt = (time2: number) => -PI / 2 * tipK(seg(time2, DR.tip, DR.side));
-  const Q1 = (time2: number) => qAx(1, 0, 0, tipAt(time2));
+  const Q1 = (time2: number) => qAx({ x: 1, y: 0, z: 0, first: tipAt(time2) });
   const tipped = (v33: V3, time2: number) => add(v32, rot(Q1(time2), sub(v33, v32)));
   const ub = seg(time, DR.roll, DR.down);
   const beta = -lSide2 * PI / 2 * rollK(ub);
@@ -136,9 +136,9 @@ function deathRoll(context: Ctx): Frame {
   const wDown = (PI / 2) * 1.6 / (DR.down - DR.roll), more = PI / 2, dMore = (2 * more) / wDown;
   const sBeta = time < DR.down ? beta : -lSide2 * (PI / 2 + more * (1 - (1 - seg(time, DR.down, DR.down + dMore)) ** 2));
   const sPiv = time < DR.down ? piv : pivDown, sDrift = time < DR.down ? drift : driftDown;
-  const qS = qAx(0, 0, 1, sBeta).multiply(Q1(time)).multiply(qOf(S1));
-  const sHips = add(add(sPiv, rot(qAx(0, 0, 1, sBeta), sub(tipped(hS, time), sPiv))), sDrift);
-  const qC = qAx(0, 0, 1, time < DR.down ? beta : -lSide2 * PI / 2).multiply(Q1(time)).multiply(qOf(C1));
+  const qS = qAx({ x: 0, y: 0, z: 1, first: sBeta }).multiply(Q1(time)).multiply(qOf(S1));
+  const sHips = add(add(sPiv, rot(qAx({ x: 0, y: 0, z: 1, first: sBeta }), sub(tipped(hS, time), sPiv))), sDrift);
+  const qC = qAx({ x: 0, y: 0, z: 1, first: time < DR.down ? beta : -lSide2 * PI / 2 }).multiply(Q1(time)).multiply(qOf(C1));
   const cHips = add(time < DR.down ? piv : pivDown, time < DR.down ? drift : driftDown);
   // (as they go: his legs kick up and over, the champion's legs close up)
   const kick = ease(seg(time, DR.tip, DR.side + 0.2));
@@ -146,9 +146,9 @@ function deathRoll(context: Ctx): Frame {
   const cP: Pose = { ...C1.p, l0z: lerp(C1.p.l0z, 0.2, kick), l1z: lerp(C1.p.l1z, 0.2, kick), l1x: lerp(C1.p.l1x, 0.3, kick), l1k: lerp(C1.p.l1k, 0.6, kick) };
 
   // the champion: slammed onto his back, his hands torn off the belt, flat out; then he settles as he lies
-  const cDown = qAx(0, 0, 1, -lSide2 * PI / 2).multiply(qAx(1, 0, 0, -PI / 2)).multiply(qOf(C1));
+  const cDown = qAx({ x: 0, y: 0, z: 1, first: -lSide2 * PI / 2 }).multiply(qAx({ x: 1, y: 0, z: 0, first: -PI / 2 })).multiply(qOf(C1));
   const head = rot(cDown, [0, 1, 0]), yawEnd = Math.atan2(-head[0], -head[2]);
-  const Lend = at(left, 0, LIE, { yaw: yawEnd });
+  const Lend = at({ who: left, x: 0, pose: LIE, partial: { yaw: yawEnd } });
   if (time < DR.down) {
     frame2.L = turned({ ...C1, p: cP }, qC, cHips); frame2.lHips = cHips;
   } else {
@@ -164,9 +164,9 @@ function deathRoll(context: Ctx): Frame {
     frame2.W = turned({ ...S1, p: sP }, qS, sHips); frame2.wHips = sHips;
     frame2.grip = 1 - ease(seg(time, DR.down, DR.down + 0.12));
   } else {
-    const qO = qAx(0, 0, 1, -lSide2 * PI).multiply(Q1(DR.side)).multiply(qOf(S1));
-    const hO = add(add(pivDown, rot(qAx(0, 0, 1, -lSide2 * PI), sub(tipped(hS, DR.side), pivDown))), driftDown);
-    const Sk = at(width, hO[0] + lSide2 * 0.25, GETUP, { yaw: Math.atan2(-lSide2, 0), z: hO[2] + 0.1 });
+    const qO = qAx({ x: 0, y: 0, z: 1, first: -lSide2 * PI }).multiply(Q1(DR.side)).multiply(qOf(S1));
+    const hO = add(add(pivDown, rot(qAx({ x: 0, y: 0, z: 1, first: -lSide2 * PI }), sub(tipped(hS, DR.side), pivDown))), driftDown);
+    const Sk = at({ who: width, x: hO[0] + lSide2 * 0.25, pose: GETUP, partial: { yaw: Math.atan2(-lSide2, 0), z: hO[2] + 0.1 } });
     frame2.grip = 0;
     if (time < DR.knee) {
       const factor2 = ease(seg(time, sOver, DR.knee)), hips = add(lerpV(hO, hipsAt(Sk, ring), factor2), [0, 0.2 * Math.sin(PI * factor2), 0]);
@@ -182,7 +182,7 @@ function deathRoll(context: Ctx): Frame {
 
 export const tight: FinishMove = {
   lands: realOf(drT, DR.down), done: realOf(drT, DR.end + 0.02), frame: deathRoll,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = drT(t0), second = drT(t1);
     if (crossed(first, second, 0.12)) { fx.kick('W', 2); fx.kick('L', 2); }
     if (crossed(first, second, 0.32)) fx.dust(fx.at('W', 'foot0'), 4, 0.6);
@@ -201,13 +201,13 @@ function sharkRush(context: Ctx): Frame {
   const time = ruT(context.t), lSide2 = context.lSide, distance = context.D, ring = context.ring, width = context.w, left = context.l;
   const zk = 1 - ease(seg(time, 0, 0.4));
   const xs0 = context.W0.x, xc0 = context.L0.x, xb = xs0 - lSide2 * 0.7, xc1 = xc0 - lSide2 * 0.18, xi = xc1 - lSide2 * 0.86 * distance;
-  const frame2: Frame = { W: at(width, xs0, GRIP), L: at(left, xc0, GRIP), grip: 0, hold: 0 };
+  const frame2: Frame = { W: at({ who: width, x: xs0, pose: GRIP }), L: at({ who: left, x: xc0, pose: GRIP }), grip: 0, hold: 0 };
   // the champion: leaning on him, he stumbles a half step after him as he lets go, and finds his feet at the straw
   const guard: Pose = { ...STANDOFF, bend: 0.4, a0x: 0.95, a1x: 0.95, a0z: 0.1, a1z: 0.1, a0e: 1.25, a1e: 1.25 };
   const cPre = (time2: number): At => {
     const factor = ease(seg(time2, 0.12, 0.45));
     const point = time2 < 0.5 ? steps(mixPose(GRIP, { ...STANDOFF, bend: 0.6, a0x: 1.2, a1x: 1.2 }, factor), seg(time2, 0.12, 0.45) * PI, 0.18) : mixPose({ ...STANDOFF, bend: 0.6, a0x: 1.2, a1x: 1.2 }, guard, ease(seg(time2, 0.5, 0.85)));
-    return at(left, lerp(xc0, xc1, factor), point, { z: context.L0.z * zk });
+    return at({ who: left, x: lerp(xc0, xc1, factor), pose: point, partial: { z: context.L0.z * zk } });
   };
   // the shark: off a step, down to his knuckles, and the charge, head down
   if (time < RU.hit) {
@@ -215,22 +215,22 @@ function sharkRush(context: Ctx): Frame {
     if (time < RU.back1) {
       const factor = ease(seg(time, RU.back0, RU.back1)), shove = Math.sin(PI * seg(time, 0, 0.3));
       const point = steps(mixPose(GRIP, STANDOFF, factor), -seg(time, RU.back0, RU.back1) * 2 * PI, 0.16);
-      frame2.W = at(width, lerp(xs0, xb, factor), { ...point, a0x: point.a0x + 0.5 * shove, a1x: point.a1x + 0.5 * shove, a0e: point.a0e * (1 - shove), a1e: point.a1e * (1 - shove) }, { z: context.W0.z * zk });
+      frame2.W = at({ who: width, x: lerp(xs0, xb, factor), pose: { ...point, a0x: point.a0x + 0.5 * shove, a1x: point.a1x + 0.5 * shove, a0e: point.a0e * (1 - shove), a1e: point.a1e * (1 - shove) }, partial: { z: context.W0.z * zk } });
     } else if (time < RU.low1) {
       const factor2 = ease(seg(time, RU.back1, RU.low1)), scrape = Math.max(0, Math.sin(seg(time, 0.6, 0.78) * PI * 2)) * 0.25;
-      frame2.W = at(width, xb, { ...mixPose(STANDOFF, CROUCH, factor2), l1x: CROUCH.l1x * factor2 + STANDOFF.l1x * (1 - factor2) - scrape }, { z: context.W0.z * zk });
+      frame2.W = at({ who: width, x: xb, pose: { ...mixPose(STANDOFF, CROUCH, factor2), l1x: CROUCH.l1x * factor2 + STANDOFF.l1x * (1 - factor2) - scrape }, partial: { z: context.W0.z * zk } });
     } else {
       const progress = seg(time, RU.low1, RU.hit);
-      frame2.W = at(width, lerp(xb, xi, 0.25 * progress + 0.75 * progress * progress), steps(mixPose(CROUCH, CHARGE, ease(seg(time, RU.low1, RU.low1 + 0.1))), progress * 4 * PI, 0.3), { z: 0 });
+      frame2.W = at({ who: width, x: lerp(xb, xi, 0.25 * progress + 0.75 * progress * progress), pose: steps(mixPose(CROUCH, CHARGE, ease(seg(time, RU.low1, RU.low1 + 0.1))), progress * 4 * PI, 0.3), partial: { z: 0 } });
     }
     frame2.agitate = ease(seg(time, RU.back1, RU.low1));
     return frame2;
   }
   // bowled over: off his feet backwards, out over the straw and off the mound, turning onto his back as he goes
-  const Chit = cPre(RU.hit), land = at(left, lSide2 * 4.95, LIE, { yaw: face(left) }), p0 = hipsAt(Chit, ring), p1 = hipsAt(land, ring);
+  const Chit = cPre(RU.hit), land = at({ who: left, x: lSide2 * 4.95, pose: LIE, partial: { yaw: face(left) } }), p0 = hipsAt(Chit, ring), p1 = hipsAt(land, ring);
   const scale = time - RU.hit;
   if (scale < RU.fly) {
-    const factor3 = scale / RU.fly, hips = fly(p0, p1, RU.fly, scale);
+    const factor3 = scale / RU.fly, hips = fly({ p0, p1, time: RU.fly, tau: scale });
     frame2.L = { ...Chit, x: hips[0], p: mixPose(Chit.p, AIRBACK, ease(clamp01(factor3 * 1.25))) }; frame2.lHips = hips;
   } else {
     const second = scale - RU.fly, hips = add(p1, [0, hop(second), 0]);
@@ -239,14 +239,14 @@ function sharkRush(context: Ctx): Frame {
   // and the shark's run carries him on to the straw: he teeters there, and grins
   const factor4 = easeOut(seg(scale, 0, 0.45)), x = xi + lSide2 * 0.5 * factor4;
   const pose2 = scale < 0.45 ? mixPose(CHARGE, teeter(time), ease(seg(scale, 0.05, 0.4))) : mixPose(teeter(time), { ...STANDOFF, bend: 0.05, head: 0.3 }, ease(seg(scale, 0.7, 1.15)));
-  frame2.W = at(width, x, scale < 0.45 ? steps(pose2, scale * 14, 0.15) : pose2);
+  frame2.W = at({ who: width, x, pose: scale < 0.45 ? steps(pose2, scale * 14, 0.15) : pose2 });
   frame2.agitate = 1 - 0.7 * ease(seg(scale, 0.4, 1.2));
   return frame2;
 }
 
 export const heavy: FinishMove = {
   lands: realOf(ruT, RU.hit + RU.fly), done: realOf(ruT, RU.end), frame: sharkRush,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = ruT(t0), second = ruT(t1);
     if (crossed(first, second, 0.12)) fx.kick('L', 3);
     if (crossed(first, second, 0.65) || crossed(first, second, 0.75)) fx.dust(fx.at('W', 'foot1'), 4, 0.7);
@@ -279,8 +279,8 @@ function finGrab(context: Ctx): Frame {
   };
   const sP: Pose = { ...DRIVE, twist: 0, side: 0.3 * lSide2, bend: 1.1, head: -0.7, a0x: 1.0, a0z: 0.1, a0e: 0.9 };
   const into = (time2: number) => ease(seg(time2, 0, 0.3));
-  const Cst = (time2: number) => at(width, xc(time2), mixPose(GRIP, cP(time2), into(time2)), { z: context.W0.z * zk });
-  const Sst = (time2: number) => at(left, lerp(context.L0.x, xc(time2) + lSide2 * group, into(time2)), steps(mixPose(GRIP, sP, into(time2)), time2 * 14, 0.1), { z: context.L0.z * zk });
+  const Cst = (time2: number) => at({ who: width, x: xc(time2), pose: mixPose(GRIP, cP(time2), into(time2)), partial: { z: context.W0.z * zk } });
+  const Sst = (time2: number) => at({ who: left, x: lerp(context.L0.x, xc(time2) + lSide2 * group, into(time2)), pose: steps(mixPose(GRIP, sP, into(time2)), time2 * 14, 0.1), partial: { z: context.L0.z * zk } });
   const reachK = ease(seg(time, FG.reach0, FG.reach1));
   /** The champion's hands: his left flat on the shark's back, his right on it and then on the fin. */
   const hands = (at2: At, factor: number): NonNullable<Frame['reach']> => {
@@ -310,9 +310,9 @@ function finGrab(context: Ctx): Frame {
   const v32 = sub(p0, pb).map(x => x / 0.01) as V3, wRel = lSide2 * FG_TURN * 1.7 / dur;
   let dy = wrap(Math.atan2(lSide2, 0) - Srel.yaw);
   if (Math.sign(dy) !== Math.sign(wRel)) dy += Math.sign(wRel) * 2 * PI;
-  const land = at(left, -lSide2 * 4.93, LIE, { yaw: Srel.yaw + dy, z: Math.max(-1.2, Math.min(1.2, p0[2] + v32[2] * FG.fly)) }), p1 = hipsAt(land, ring);
+  const land = at({ who: left, x: -lSide2 * 4.93, pose: LIE, partial: { yaw: Srel.yaw + dy, z: Math.max(-1.2, Math.min(1.2, p0[2] + v32[2] * FG.fly)) } }), p1 = hipsAt(land, ring);
   if (scale < FG.fly) {
-    const factor = scale / FG.fly, hips = fly(p0, p1, FG.fly, scale);
+    const factor = scale / FG.fly, hips = fly({ p0, p1, time: FG.fly, tau: scale });
     frame2.L = { ...Srel, yaw: Srel.yaw + dy * (1.6 * factor - 0.6 * factor * factor), p: { ...mixPose(Srel.p, AIRBACK, ease(clamp01(factor * 1.2))), pitch: lerp(Srel.p.pitch, LIE.pitch, ease(factor)) } };
     frame2.lHips = hips;
   } else {
@@ -331,7 +331,7 @@ function finGrab(context: Ctx): Frame {
 
 export const champTight: FinishMove = {
   lands: realOf(fgT, FG.rel + FG.fly), done: realOf(fgT, FG.end), frame: finGrab,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = fgT(t0), second = fgT(t1);
     if (crossed(first, second, 0.2)) fx.dust(fx.at('W', 'foot0'), 4, 0.6);
     if (crossed(first, second, FG.reach1)) { fx.kick('L', 3); fx.react('edge'); }
@@ -363,14 +363,14 @@ function spinAt(context: Ctx, time: number, spin2: Spin) {
   const sink = Math.sin(PI * seg(time, spin2.lock, spin2.lock + 0.16)) * (time < spin2.lock + 0.16 ? 1 : 0), up = ease(seg(time, spin2.lock + 0.12, spin2.lift));
   const base = mixPose(GRIP, LIFT, up);
   const cp: Pose = { ...base, l0k: base.l0k + 0.4 * sink, l1k: base.l1k + 0.4 * sink, pitch: -spin2.lean * sp, bend: base.bend + 0.1 * sp };
-  const C0 = at(width, cx, time < spin2.lift ? cp : steps(cp, th * 4.5, 0.12), { z: context.W0.z * zk });
+  const C0 = at({ who: width, x: cx, pose: time < spin2.lift ? cp : steps(cp, th * 4.5, 0.12), partial: { z: context.W0.z * zk } });
   const piv = hipsAt(C0, ring), at2 = spun(C0, piv, th);
   // the shark: braced at his straw, then off his feet, swung round with the champion, swinging out flatter the faster
-  const S0 = (time2: number) => at(left, context.L0.x, { ...BRACE, pitch: -0.12, bend: 0.25 }, { z: context.L0.z * (1 - ease(seg(time2, 0, 0.4))) });
+  const S0 = (time2: number) => at({ who: left, x: context.L0.x, pose: { ...BRACE, pitch: -0.12, bend: 0.25 }, partial: { z: context.L0.z * (1 - ease(seg(time2, 0, 0.4))) } });
   if (time < spin2.lock) return { C: at2, C0, piv, S: S0(time), sH: undefined as V3 | undefined, th, om, sp, wEnd };
-  const Sl = S0(spin2.lock), C0l = at(width, lerp(context.W0.x, context.L0.x - lSide2 * group, 1), GRIP, { z: context.W0.z * (1 - ease(seg(spin2.lock, 0, 0.4))) });
+  const Sl = S0(spin2.lock), C0l = at({ who: width, x: lerp(context.W0.x, context.L0.x - lSide2 * group, 1), pose: GRIP, partial: { z: context.W0.z * (1 - ease(seg(spin2.lock, 0, 0.4))) } });
   const rel0 = sub(hipsAt(Sl, ring), hipsAt(C0l, ring)), lift = spin2.rise * ease(seg(time, spin2.lock + 0.12, spin2.lift + 0.05));
-  const flat = Math.sin(spin2.tilt * sp * sp), v32 = rot(qAx(0, 1, 0, th), rel0), hL = hipsAt(Sl, ring), inK = 1 - 0.1 * flat;
+  const flat = Math.sin(spin2.tilt * sp * sp), v32 = rot(qAx({ x: 0, y: 1, z: 0, first: th }), rel0), hL = hipsAt(Sl, ring), inK = 1 - 0.1 * flat;
   // (never over the champion's shoulders: he holds him at his own chest's height, below his shoulders)
   const sH: V3 = [piv[0] + v32[0] * inK, Math.min(hL[1] + lift + 0.33 * flat, piv[1] + 0.3), piv[2] + v32[2] * inK];
   const hang = ease(seg(time, spin2.lock + 0.1, spin2.lift + 0.1));
@@ -394,12 +394,12 @@ function spinThrow(context: Ctx): Frame {
   const radius = spinAt(context, SPIN.rel, SPIN), rb = spinAt(context, SPIN.rel - 0.01, SPIN), scale2 = time - SPIN.rel;
   const p0 = radius.sH!, value = sub(p0, rb.sH!).map(x => x / 0.01);
   const spin = Math.sign(radius.om) * PI, yaw0 = radius.S.yaw;
-  const land = standAt(at(left, 0, DOWN_FRONT, { yaw: yaw0 + spin }), [lSide2 * 5.05, 0, p0[2] + value[2] * ST.fly], ring);
+  const land = standAt(at({ who: left, x: 0, pose: DOWN_FRONT, partial: { yaw: yaw0 + spin } }), [lSide2 * 5.05, 0, p0[2] + value[2] * ST.fly], ring);
   const p1 = hipsAt({ ...land, air: 0 }, ring);
   const frame2: Frame = { W: radius.C, L: radius.S, grip: 1 - ease(seg(scale2, 0, 0.06)), hold: 0, agitate: 1 };
   const Srel = spinAt(context, SPIN.rel, SPIN).S;
   if (scale2 < ST.fly) {
-    const factor = scale2 / ST.fly, hips = fly(p0, p1, ST.fly, scale2);
+    const factor = scale2 / ST.fly, hips = fly({ p0, p1, time: ST.fly, tau: scale2 });
     const rotation = qYXZ(yaw0 + spin * factor, lerp(SPIN.tilt * radius.sp * radius.sp, DOWN_FRONT.pitch, ease(factor)), 0);
     frame2.L = turned({ ...Srel, p: mixPose(Srel.p, STAR, ease(clamp01(factor * 1.3))) }, rotation, hips); frame2.lHips = hips;
   } else {
@@ -416,7 +416,7 @@ function spinThrow(context: Ctx): Frame {
 
 export const champGrand: FinishMove = {
   lands: realOf(stT, SPIN.rel + ST.fly), done: realOf(stT, ST.end), front: true, frame: spinThrow,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = stT(t0), second = stT(t1);
     if (crossed(first, second, SPIN.lock + 0.12)) { fx.kick('W', 3); fx.kick('L', 3); }
     if (crossed(first, second, SPIN.lift)) fx.react('edge');
@@ -453,11 +453,11 @@ function sharknado(context: Ctx): Frame {
   const radius = spinAt(context, NADO.rel, NADO), scale2 = time - NADO.rel, p0 = radius.sH!;
   const spot: V3 = [-lSide2 * 0.55, 0, 0.35];
   const yaw0 = radius.S.yaw, w0 = radius.om, w1 = Math.sign(w0) * 1.2, dyaw = (tau: number) => w0 * tau - (w0 - w1) * tau * tau / (2 * EP.fly);
-  const land = standAt(at(left, spot[0], DOWN_FRONT, { yaw: yaw0 + dyaw(EP.fly) }), [spot[0], top, spot[2]], ring);
+  const land = standAt(at({ who: left, x: spot[0], pose: DOWN_FRONT, partial: { yaw: yaw0 + dyaw(EP.fly) } }), [spot[0], top, spot[2]], ring);
   const p1 = hipsAt({ ...land, air: 0 }, ring);
   const frame2: Frame = { W: radius.C, L: radius.S, grip: 0, hold: 0, agitate: 1 };
   if (scale2 < EP.fly) {
-    const factor = scale2 / EP.fly, hips = fly(p0, p1, EP.fly, scale2, EP.g);
+    const factor = scale2 / EP.fly, hips = fly({ p0, p1, time: EP.fly, tau: scale2, group: EP.g });
     const rotation = qYXZ(yaw0 + dyaw(scale2), lerp(NADO.tilt, DOWN_FRONT.pitch, ease(seg(factor, 0.6, 1))), 0.25 * Math.sin(factor * PI));
     frame2.L = turned({ ...radius.S, p: mixPose(radius.S.p, STAR, ease(clamp01(factor * 3))) }, rotation, hips); frame2.lHips = hips;
     frame2.cam = { y: Math.max(0.4, (hips[1] - top) * 0.7), wide: 0.45 + 0.5 * Math.sin(Math.min(1, factor * 1.4) * PI / 2), take: true };
@@ -483,7 +483,7 @@ function sharknado(context: Ctx): Frame {
 const EP_REL_REAL = NADO.rel;
 export const epic: FinishMove = {
   lands: realOf(epT, EP_HIT), done: realOf(epT, EP_HIT + EP.end - EP.fly), nameAt: EP_REL_REAL + 0.2, front: true, frame: sharknado,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = epT(t0), second = epT(t1), hitAt = realOf(epT, EP_HIT);
     if (crossed(first, second, NADO.lock + 0.12)) { fx.kick('W', 3); fx.kick('L', 3); }
     if (crossed(first, second, NADO.lift)) fx.react('edge');

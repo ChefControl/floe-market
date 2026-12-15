@@ -164,7 +164,7 @@ async function draw() {
 /** `pic` with the lines on it, in the ink of a bug or an idea, as it will be sent ('' if it can't be). */
 function withLines(pic: HTMLCanvasElement) {
   const out = document.createElement('canvas');
-  paint(out, pic, strokes, INK[kind]);
+  paint({ out, base: pic, strokes, ink: INK[kind] });
   return jpeg(out);
 }
 /** Both pictures with the lines on, and the window showing the one as the player saw it, once it's there. */
@@ -276,7 +276,7 @@ function showRow() {
 export function openReport(note = '') {
   if (news) newsSeen(); // found it already
   if (!cloud.user) { elementById('cloud').click(); return; }
-  openSettings(false);
+  openSettings({ open: false });
   world = takeShot();
   screen = null;
   strokes = [];

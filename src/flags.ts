@@ -45,8 +45,7 @@ export const kofiOn = () => kofi;
 const HERE = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 /** Whether the game's sound starts silent, for testing (see above), at the address `at`, `driven` by an automation. */
-export function testSilent(at: Pick<Location, 'search' | 'hostname'> | undefined = globalThis.location,
-  driven = !!globalThis.navigator?.webdriver) {
+export function testSilent({ at = globalThis.location, driven = !!globalThis.navigator?.webdriver }: { at?: Pick<Location, 'search' | 'hostname'> | undefined; driven?: boolean } = {}) {
   const asked = at ? new URLSearchParams(at.search).get('sound') : null;
   if (asked === 'on') return false;
   if (asked === 'off' || driven) return true;

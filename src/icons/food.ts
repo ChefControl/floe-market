@@ -19,17 +19,17 @@ const NOODLE = '#FBE7A1';
 
 /** ☕ A cup of coffee on its saucer, steam rising (the bitter taste; Ko-fi's "buy me a coffee"). */
 function coffee(context: Ctx) {
-  line(context, STEEL, 5, () => {
+  line({ context, color: STEEL, width: 5, path: () => {
     context.moveTo(-10, -24); context.bezierCurveTo(-18, -32, -2, -38, -10, -46);
     context.moveTo(8, -24); context.bezierCurveTo(0, -32, 16, -36, 8, -44);
-  });
-  solid(context, CREAM, () => oval(context, -4, 34, 42, 9));
-  bar(context, CREAM, 6, () => { context.moveTo(18, -6); context.bezierCurveTo(42, -10, 42, 18, 16, 18); });
+  } });
+  solid(context, CREAM, () => oval({ context, x: -4, y: 34, rx: 42, ry: 9 }));
+  bar({ context, color: CREAM, width: 6, path: () => { context.moveTo(18, -6); context.bezierCurveTo(42, -10, 42, 18, 16, 18); } });
   const cup = () => { context.moveTo(-34, -12); context.lineTo(26, -12); context.bezierCurveTo(26, 14, 16, 32, -4, 32); context.bezierCurveTo(-24, 32, -34, 14, -34, -12); context.closePath(); };
   solid(context, CREAM, cup);
-  solid(context, CREAM, () => oval(context, -4, -12, 30, 8));
-  flat(context, '#6B3E26', () => oval(context, -4, -11, 24, 5));
-  flat(context, SHINE, () => oval(context, -24, 6, 4, 10, 0.15));
+  solid(context, CREAM, () => oval({ context, x: -4, y: -12, rx: 30, ry: 8 }));
+  flat(context, '#6B3E26', () => oval({ context, x: -4, y: -11, rx: 24, ry: 5 }));
+  flat(context, SHINE, () => oval({ context, x: -24, y: 6, rx: 4, ry: 10, rot: 0.15 }));
 }
 
 /** 🌶️ A red chili, its tip curling, under a green cap and stalk (the spicy taste; the Chili Sprayer). */
@@ -56,14 +56,14 @@ function chili(context: Ctx) {
     for (let i = left.length - 2; i >= 0; i -= 2) context.lineTo(left[i], left[i + 1]);
     context.closePath();
   });
-  line(context, 'rgba(255,255,255,.4)', 5, () => {
+  line({ context, color: 'rgba(255,255,255,.4)', width: 5, path: () => {
     const [ax, ay] = at(0.12), [bx, by] = at(0.3), [ex, ey] = at(0.48);
     const factor = 8;
     context.moveTo(ax - factor, ay - 1); context.quadraticCurveTo(bx - factor - 3, by + 2, ex - 2, ey + factor - 1);
-  });
+  } });
   // the cap and stalk, turned to sit square on the shoulder
   context.save(); context.translate(position[0], position[1]); context.rotate(tilt);
-  bar(context, DEEP_GREEN, 5, () => { context.moveTo(0, -6); context.bezierCurveTo(0, -16, 4, -21, 14, -22); });
+  bar({ context, color: DEEP_GREEN, width: 5, path: () => { context.moveTo(0, -6); context.bezierCurveTo(0, -16, 4, -21, 14, -22); } });
   solid(context, GREEN, () => {
     context.moveTo(-19, 4); context.quadraticCurveTo(-16, -10, -1, -9); context.quadraticCurveTo(15, -10, 19, 2);
     context.quadraticCurveTo(13, -1, 9, 6); context.quadraticCurveTo(4, -1, -2, 5);
@@ -83,61 +83,61 @@ function lemon(context: Ctx) {
     context.quadraticCurveTo(-38, 8, -43, 3); context.closePath();
   };
   solid(context, LEMON, fruit);
-  inside(context, fruit, () => flat(context, DEEP_LEMON, () => oval(context, 4, 26, 40, 13)));
+  inside(context, fruit, () => flat(context, DEEP_LEMON, () => oval({ context, x: 4, y: 26, rx: 40, ry: 13 })));
   context.beginPath(); fruit(); context.stroke();
-  flat(context, SHINE, () => oval(context, -14, -14, 11, 5, -0.12));
-  bar(context, DARK_WOOD, 4, () => { context.moveTo(37, -3); context.lineTo(44, -4); });
+  flat(context, SHINE, () => oval({ context, x: -14, y: -14, rx: 11, ry: 5, rot: -0.12 }));
+  bar({ context, color: DARK_WOOD, width: 4, path: () => { context.moveTo(37, -3); context.lineTo(44, -4); } });
   context.restore();
-  leaf(context, GREEN, 36, -19, -2.45, 30, 12);
+  leaf({ context, color: GREEN, x: 36, y: -19, first: -2.45, len: 30, width: 12 });
 }
 
 /** 🍒 Two cherries on their stalks, joined at the top where a leaf sprouts (a slot reel's symbol). */
 function cherries(context: Ctx) {
-  bar(context, DEEP_GREEN, 4, () => {
+  bar({ context, color: DEEP_GREEN, width: 4, path: () => {
     context.moveTo(-21, 10); context.quadraticCurveTo(-14, -20, 12, -32);
     context.moveTo(20, 12); context.quadraticCurveTo(22, -12, 12, -32);
-  });
-  leaf(context, GREEN, 12, -32, -2.55, 32, 13);
-  solid(context, RED, () => dot(context, -22, 24, 19));
-  solid(context, RED, () => dot(context, 20, 27, 18));
-  flat(context, SHINE, () => { oval(context, -29, 17, 5, 7, 0.5); oval(context, 13, 20, 5, 7, 0.5); });
+  } });
+  leaf({ context, color: GREEN, x: 12, y: -32, first: -2.55, len: 32, width: 13 });
+  solid(context, RED, () => dot({ context, x: -22, y: 24, radius: 19 }));
+  solid(context, RED, () => dot({ context, x: 20, y: 27, radius: 18 }));
+  flat(context, SHINE, () => { oval({ context, x: -29, y: 17, rx: 5, ry: 7, rot: 0.5 }); oval({ context, x: 13, y: 20, rx: 5, ry: 7, rot: 0.5 }); });
 }
 
 /** 🍜 Mama Moray's: a red bowl of ramen with an egg and a naruto slice, chopsticks lifting wavy noodles. */
 function noodles(context: Ctx) {
   // the bowl: its foot, its red side, then the rim with the broth sitting just below it
-  solid(context, DEEP_RED, () => box(context, -16, 30, 32, 9, 3));
+  solid(context, DEEP_RED, () => box({ context, x: -16, y: 30, width: 32, height: 9, radius: 3 }));
   solid(context, RED, () => { context.moveTo(-45, -6); context.bezierCurveTo(-43, 24, -20, 34, 0, 34); context.bezierCurveTo(20, 34, 43, 24, 45, -6); context.closePath(); });
-  flat(context, SHINE, () => oval(context, -29, 10, 4, 9, -0.5));
-  solid(context, DEEP_RED, () => oval(context, 0, -6, 45, 12));
-  const broth = () => oval(context, 0, -4, 40, 9);
+  flat(context, SHINE, () => oval({ context, x: -29, y: 10, rx: 4, ry: 9, rot: -0.5 }));
+  solid(context, DEEP_RED, () => oval({ context, x: 0, y: -6, rx: 45, ry: 12 }));
+  const broth = () => oval({ context, x: 0, y: -4, rx: 40, ry: 9 });
   flat(context, '#E8B45A', broth);
-  inside(context, broth, () => line(context, NOODLE, 3.5, () => {
+  inside(context, broth, () => line({ context, color: NOODLE, width: 3.5, path: () => {
     for (const y of [-6, 1]) { context.moveTo(-40, y); for (let x = -40; x < 40; x += 10) context.quadraticCurveTo(x + 5, y - 4, x + 10, y); }
-  }));
-  solid(context, CREAM, () => oval(context, -24, -4, 9, 5));
-  flat(context, GOLD, () => oval(context, -23, -4, 4, 3));
-  solid(context, CREAM, () => oval(context, 24, -3, 8, 4.5));
-  flat(context, PINK, () => oval(context, 24, -3, 3.5, 2));
+  } }));
+  solid(context, CREAM, () => oval({ context, x: -24, y: -4, rx: 9, ry: 5 }));
+  flat(context, GOLD, () => oval({ context, x: -23, y: -4, rx: 4, ry: 3 }));
+  solid(context, CREAM, () => oval({ context, x: 24, y: -3, rx: 8, ry: 4.5 }));
+  flat(context, PINK, () => oval({ context, x: 24, y: -3, rx: 3.5, ry: 2 }));
   // chopsticks lifting a short bit of noodle just clear of the rim
-  bar(context, NOODLE, 4, () => {
+  bar({ context, color: NOODLE, width: 4, path: () => {
     for (const x of [-5, 3]) { context.moveTo(x, -20); context.bezierCurveTo(x - 5, -15, x + 5, -11, x, -5); }
-  });
-  bar(context, WOOD, 4, () => { context.moveTo(-7, -21); context.lineTo(20, -39); context.moveTo(-1, -19); context.lineTo(38, -32); });
+  } });
+  bar({ context, color: WOOD, width: 4, path: () => { context.moveTo(-7, -21); context.lineTo(20, -39); context.moveTo(-1, -19); context.lineTo(38, -32); } });
 }
 
 /** 🍣 Nigiri: a slice of salmon draped over a block of rice, like the restaurant's. */
 function nigiri(context: Ctx) {
   context.save(); context.translate(0, -2);
-  solid(context, CREAM, () => box(context, -36, -2, 72, 30, 13));
+  solid(context, CREAM, () => box({ context, x: -36, y: -2, width: 72, height: 30, radius: 13 }));
   solid(context, '#FF8A5C', () => {
     context.moveTo(-44, 6); context.quadraticCurveTo(-46, -20, -20, -22); context.lineTo(22, -24);
     context.quadraticCurveTo(46, -24, 44, 2); context.quadraticCurveTo(0, 14, -44, 6); context.closePath();
   });
-  line(context, '#FFD2BC', 4, () => {
+  line({ context, color: '#FFD2BC', width: 4, path: () => {
     context.moveTo(-22, -17); context.lineTo(-30, 2); context.moveTo(-2, -18); context.lineTo(-10, 4); context.moveTo(18, -19); context.lineTo(10, 4);
-  });
-  flat(context, SHINE, () => oval(context, -30, -12, 6, 3, -0.3));
+  } });
+  flat(context, SHINE, () => oval({ context, x: -30, y: -12, rx: 6, ry: 3, rot: -0.3 }));
   context.restore();
 }
 
@@ -146,11 +146,11 @@ function candy(context: Ctx) {
   context.save(); context.rotate(-0.35);
   solid(context, '#F59AB0', () => poly(context, -18, 0, -46, -20, -38, -7, -44, 0, -38, 7, -46, 20));
   solid(context, '#F59AB0', () => poly(context, 18, 0, 46, -20, 38, -7, 44, 0, 38, 7, 46, 20));
-  const sweet = () => oval(context, 0, 0, 24, 20);
+  const sweet = () => oval({ context, x: 0, y: 0, rx: 24, ry: 20 });
   solid(context, PINK, sweet);
-  inside(context, sweet, () => line(context, CREAM, 5, () => {
+  inside(context, sweet, () => line({ context, color: CREAM, width: 5, path: () => {
     context.moveTo(-14, -24); context.lineTo(-24, 24); context.moveTo(4, -24); context.lineTo(-6, 24); context.moveTo(22, -24); context.lineTo(12, 24);
-  }));
+  } }));
   context.beginPath(); sweet(); context.stroke();
   context.restore();
 }
@@ -162,8 +162,8 @@ function honey(context: Ctx) {
     context.quadraticCurveTo(40, 44, 30, 44); context.lineTo(-30, 44); context.quadraticCurveTo(-40, 44, -40, 34); context.lineTo(-40, 2);
     context.quadraticCurveTo(-40, -16, -24, -20); context.closePath();
   });
-  flat(context, DEEP_GOLD, () => box(context, -36, 30, 72, 10, 5));
-  flat(context, 'rgba(255,255,255,.45)', () => { box(context, -32, -4, 7, 28, 3.5); dot(context, -28, 30, 2.5); });
+  flat(context, DEEP_GOLD, () => box({ context, x: -36, y: 30, width: 72, height: 10, radius: 5 }));
+  flat(context, 'rgba(255,255,255,.45)', () => { box({ context, x: -32, y: -4, width: 7, height: 28, radius: 3.5 }); dot({ context, x: -28, y: 30, radius: 2.5 }); });
   solid(context, HONEY, () => {
     context.moveTo(-26, -22); context.lineTo(26, -22); context.lineTo(26, -14); context.lineTo(19, -14); context.lineTo(19, 4);
     context.bezierCurveTo(22, 10, 22, 19, 14.5, 19); context.bezierCurveTo(7, 19, 7, 10, 10, 4); context.lineTo(10, -14);
@@ -174,32 +174,32 @@ function honey(context: Ctx) {
     context.lineTo(32, -16); context.quadraticCurveTo(24, -12, 18, -16); context.quadraticCurveTo(9, -11, 0, -16);
     context.quadraticCurveTo(-9, -11, -18, -16); context.quadraticCurveTo(-24, -12, -32, -16); context.closePath();
   });
-  bar(context, CREAM, 3, () => { context.moveTo(-26, -28); context.quadraticCurveTo(0, -24, 26, -28); });
-  flat(context, CREAM, () => { dot(context, -12, -35, 2.5); dot(context, 6, -36, 2.5); dot(context, 16, -21, 2.5); dot(context, -14, -19, 2.5); });
+  bar({ context, color: CREAM, width: 3, path: () => { context.moveTo(-26, -28); context.quadraticCurveTo(0, -24, 26, -28); } });
+  flat(context, CREAM, () => { dot({ context, x: -12, y: -35, radius: 2.5 }); dot({ context, x: 6, y: -36, radius: 2.5 }); dot({ context, x: 16, y: -21, radius: 2.5 }); dot({ context, x: -14, y: -19, radius: 2.5 }); });
 }
 
 /** 🍸 The Undertow's bar: a cocktail glass, an olive on a pick. */
 function cocktail(context: Ctx) {
-  bar(context, GLASS, 5, () => { context.moveTo(0, 6); context.lineTo(0, 38); });
-  solid(context, GLASS, () => oval(context, 0, 40, 22, 5));
+  bar({ context, color: GLASS, width: 5, path: () => { context.moveTo(0, 6); context.lineTo(0, 38); } });
+  solid(context, GLASS, () => oval({ context, x: 0, y: 40, rx: 22, ry: 5 }));
   solid(context, GLASS, () => poly(context, -44, -34, 44, -34, 0, 10));
   flat(context, SKY, () => poly(context, -36, -28, 36, -28, 0, 5));
-  bar(context, WOOD, 3, () => { context.moveTo(-6, -12); context.lineTo(22, -46); });
-  solid(context, GREEN, () => dot(context, -4, -14, 9));
-  flat(context, RED, () => dot(context, -1, -16, 3.5));
+  bar({ context, color: WOOD, width: 3, path: () => { context.moveTo(-6, -12); context.lineTo(22, -46); } });
+  solid(context, GREEN, () => dot({ context, x: -4, y: -14, radius: 9 }));
+  flat(context, RED, () => dot({ context, x: -1, y: -16, radius: 3.5 }));
   flat(context, SHINE, () => poly(context, -30, -27, -20, -27, -8, -6));
 }
 
 /** One champagne flute, standing at (x, 42) and leaning `a`. */
 function flute(context: Ctx, x: number, first: number) {
   context.save(); context.translate(x, 42); context.rotate(first);
-  bar(context, GLASS, 4, () => { context.moveTo(0, -2); context.lineTo(0, -30); });
-  solid(context, GLASS, () => oval(context, 0, 0, 14, 4));
+  bar({ context, color: GLASS, width: 4, path: () => { context.moveTo(0, -2); context.lineTo(0, -30); } });
+  solid(context, GLASS, () => oval({ context, x: 0, y: 0, rx: 14, ry: 4 }));
   const bowl = () => { context.moveTo(-14, -86); context.lineTo(14, -86); context.lineTo(12, -42); context.quadraticCurveTo(0, -28, -12, -42); context.closePath(); };
   solid(context, GLASS, bowl);
   inside(context, bowl, () => {
     flat(context, GOLD, () => context.rect(-20, -72, 40, 50));
-    flat(context, CREAM, () => { dot(context, -3, -48, 2.5); dot(context, 3, -58, 2.5); });
+    flat(context, CREAM, () => { dot({ context, x: -3, y: -48, radius: 2.5 }); dot({ context, x: 3, y: -58, radius: 2.5 }); });
   });
   context.beginPath(); bowl(); context.stroke();
   context.restore();
@@ -214,9 +214,9 @@ function cheers(context: Ctx) {
 /** 🥔 The Spud Rifle's ammo: a lumpy brown potato with its eyes. */
 function potato(context: Ctx) {
   context.save(); context.rotate(-0.3);
-  blob(context, SPUD, () => { oval(context, -8, -2, 36, 28); oval(context, 18, 4, 26, 24); });
-  flat(context, DEEP_SPUD, () => { oval(context, -20, 6, 4, 2.5); oval(context, 4, -12, 4, 2.5); oval(context, 24, 12, 4, 2.5); oval(context, -4, 16, 3, 2); });
-  flat(context, SHINE, () => oval(context, -22, -14, 10, 5, -0.2));
+  blob(context, SPUD, () => { oval({ context, x: -8, y: -2, rx: 36, ry: 28 }); oval({ context, x: 18, y: 4, rx: 26, ry: 24 }); });
+  flat(context, DEEP_SPUD, () => { oval({ context, x: -20, y: 6, rx: 4, ry: 2.5 }); oval({ context, x: 4, y: -12, rx: 4, ry: 2.5 }); oval({ context, x: 24, y: 12, rx: 4, ry: 2.5 }); oval({ context, x: -4, y: 16, rx: 3, ry: 2 }); });
+  flat(context, SHINE, () => oval({ context, x: -22, y: -14, rx: 10, ry: 5, rot: -0.2 }));
   context.restore();
 }
 
@@ -226,18 +226,18 @@ function salt(context: Ctx) {
   solid(context, GLASS, body);
   inside(context, body, () => flat(context, CREAM, () => context.rect(-40, 4, 80, 50)));
   context.beginPath(); body(); context.stroke();
-  flat(context, SHINE, () => box(context, -20, -12, 6, 50, 3));
+  flat(context, SHINE, () => box({ context, x: -20, y: -12, width: 6, height: 50, radius: 3 }));
   solid(context, STEEL, () => { context.moveTo(-22, -18); context.quadraticCurveTo(-22, -46, 0, -46); context.quadraticCurveTo(22, -46, 22, -18); context.closePath(); });
-  flat(context, INK, () => { dot(context, -8, -32, 2.8); dot(context, 6, -36, 2.8); dot(context, 6, -26, 2.8); });
+  flat(context, INK, () => { dot({ context, x: -8, y: -32, radius: 2.8 }); dot({ context, x: 6, y: -36, radius: 2.8 }); dot({ context, x: 6, y: -26, radius: 2.8 }); });
 }
 
 /** 🥄 The pot's Stir move: a steel spoon at a slant. */
 function spoon(context: Ctx) {
   context.save(); context.rotate(-Math.PI / 4);
   solid(context, STEEL, () => { context.moveTo(-14, -3); context.lineTo(48, -6); context.quadraticCurveTo(58, -6, 58, 0); context.quadraticCurveTo(58, 6, 48, 6); context.lineTo(-14, 3); context.closePath(); });
-  solid(context, STEEL, () => oval(context, -34, 0, 24, 17));
-  flat(context, '#9AAAB5', () => oval(context, -32, 2, 17, 11));
-  flat(context, SHINE, () => oval(context, -40, -6, 7, 3.5, -0.2));
+  solid(context, STEEL, () => oval({ context, x: -34, y: 0, rx: 24, ry: 17 }));
+  flat(context, '#9AAAB5', () => oval({ context, x: -32, y: 2, rx: 17, ry: 11 }));
+  flat(context, SHINE, () => oval({ context, x: -40, y: -6, rx: 7, ry: 3.5, rot: -0.2 }));
   context.restore();
 }
 

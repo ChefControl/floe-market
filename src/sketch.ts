@@ -11,7 +11,7 @@ export type Stroke = Point[];
 export const INK = { bug: '#FF2D2D', idea: '#FFD23F' };
 
 /** The picture with the lines painted over it in `ink`, onto `out` (which takes the picture's size). */
-export function paint(out: HTMLCanvasElement, base: HTMLCanvasElement, strokes: Stroke[], ink = INK.bug) {
+export function paint({ out, base, strokes, ink = INK.bug }: { out: HTMLCanvasElement; base: HTMLCanvasElement; strokes: Stroke[]; ink?: string }) {
   if (out.width !== base.width || out.height !== base.height) { out.width = base.width; out.height = base.height; }
   const context = out.getContext('2d');
   if (!context) return;
@@ -36,7 +36,7 @@ let base: HTMLCanvasElement | null = null, lines: Stroke[] = [], line: Stroke | 
 let finish: ((stroke2: Stroke[] | null) => void) | null = null;
 
 function redraw() {
-  if (base) paint(cv, base, lines, ink);
+  if (base) paint({ out: cv, base, strokes: lines, ink });
   undo.disabled = clear.disabled = !lines.length;
 }
 /** Where a pointer is, in the picture's pixels (the canvas is shown smaller or bigger than it is). */

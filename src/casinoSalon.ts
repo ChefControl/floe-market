@@ -82,35 +82,35 @@ function minus([first, second]: Span, holes: Span[]): Span[] {
 }
 /** A wall `along` x or z from `a` to `b` at `at` (the other way), its outside towards `out` (+1 or -1), with windows
  *  and `doors`. Its parts go into the white, burgundy, gold and glass lists. */
-function wall(along: 'x' | 'z', first: number, second: number, at: number, out: number, doors: Span[], point: { out: Part[]; in: Part[]; trim: Part[]; glass: Part[] }) {
+function wall({ along, first, second, at, out, doors, point }: { along: 'x' | 'z'; first: number; second: number; at: number; out: number; doors: Span[]; point: { out: Part[]; in: Part[]; trim: Part[]; glass: Part[] } }) {
   const count = Math.floor((second - first) / WIN.pitch), off = (second - first - count * WIN.pitch) / 2;
   const wins: Span[] = [];
   for (let i = 0; i < count; i++) {
     const color2 = first + off + WIN.pitch * (i + 0.5);
     if (!doors.some(([d0, d1]) => color2 + WIN.w / 2 > d0 - 0.15 && color2 - WIN.w / 2 < d1 + 0.15)) wins.push([color2 - WIN.w / 2, color2 + WIN.w / 2]);
   }
-  const box = (into: Part[], s0: number, s1: number, y0: number, y1: number, depth: number, shift: number) => {
+  const box = ({ into, s0, s1, y0, y1, depth, shift }: { into: Part[]; s0: number; s1: number; y0: number; y1: number; depth: number; shift: number }) => {
     const model = (s0 + s1) / 2, width = s1 - s0, color3 = at + shift * out;
     into.push(along === 'x'
       ? { geo: G.box, at: [model, UPPER + (y0 + y1) / 2, color3], scale: [width, y1 - y0, depth] }
       : { geo: G.box, at: [color3, UPPER + (y0 + y1) / 2, model], scale: [depth, y1 - y0, width] });
   };
   const solid = (span: Span, y0: number, y1: number) => {
-    box(point.out, span[0], span[1], y0, y1, 0.1, 0.02);
-    box(point.in, span[0], span[1], y0, y1, 0.02, -0.05);
+    box({ into: point.out, s0: span[0], s1: span[1], y0, y1, depth: 0.1, shift: 0.02 });
+    box({ into: point.in, s0: span[0], s1: span[1], y0, y1, depth: 0.02, shift: -0.05 });
   };
   const doorTop = WIN.head;
   minus([first, second], doors).forEach(span => solid(span, 0, WIN.sill));
   // slim gold mullions between the windows, so the glass reads as one band
   minus([first, second], [...doors, ...wins]).forEach(span => {
-    if (span[1] - span[0] < 0.3) { box(point.trim, span[0], span[1], WIN.sill, WIN.head, 0.1, 0.02); box(point.in, span[0], span[1], WIN.sill, WIN.head, 0.02, -0.05); }
+    if (span[1] - span[0] < 0.3) { box({ into: point.trim, s0: span[0], s1: span[1], y0: WIN.sill, y1: WIN.head, depth: 0.1, shift: 0.02 }); box({ into: point.in, s0: span[0], s1: span[1], y0: WIN.sill, y1: WIN.head, depth: 0.02, shift: -0.05 }); }
     else solid(span, WIN.sill, WIN.head);
   });
   solid([first, second], doorTop, SALON.h);
-  for (const win2 of wins) box(point.glass, win2[0], win2[1], WIN.sill, WIN.head, 0.02, 0);
+  for (const win2 of wins) box({ into: point.glass, s0: win2[0], s1: win2[1], y0: WIN.sill, y1: WIN.head, depth: 0.02, shift: 0 });
   // gold bands along the outside at the sills and the heads, and round the top
-  for (const y of [WIN.sill, WIN.head]) minus([first, second], y === WIN.sill ? doors : []).forEach(span => box(point.trim, span[0], span[1], y - 0.03, y + 0.03, 0.04, 0.09));
-  box(point.trim, first, second, SALON.h - 0.08, SALON.h, 0.05, 0.09);
+  for (const y of [WIN.sill, WIN.head]) minus([first, second], y === WIN.sill ? doors : []).forEach(span => box({ into: point.trim, s0: span[0], s1: span[1], y0: y - 0.03, y1: y + 0.03, depth: 0.04, shift: 0.09 }));
+  box({ into: point.trim, s0: first, s1: second, y0: SALON.h - 0.08, y1: SALON.h, depth: 0.05, shift: 0.09 });
 }
 
 /** The salon's walls, each with its own materials so the near ones can fade, and the ground where standing puts each
@@ -118,19 +118,19 @@ function wall(along: 'x' | 'z', first: number, second: number, at: number, out: 
 interface Fader { meshes: Mesh[]; mats: Material[]; near: boolean; base: number[] }
 function buildWalls(group: Group) {
   const faders: Fader[] = [];
-  const add = (fades: boolean, build: (point: { out: Part[]; in: Part[]; trim: Part[]; glass: Part[] }) => void) => {
+  const add = ({ fades, build }: { fades: boolean; build: (point: { out: Part[]; in: Part[]; trim: Part[]; glass: Part[] }) => void }) => {
     const point = { out: [] as Part[], in: [] as Part[], trim: [] as Part[], glass: [] as Part[] };
     build(point);
     const model = wallMats(fades);
-    const meshes = [mesh(bake(point.out), model.out, 0, 0, 0, true), mesh(bake(point.in), model.in), mesh(bake(point.trim), model.trim), mesh(bake(point.glass), model.glass)];
+    const meshes = [mesh({ geo: bake(point.out), material: model.out, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(point.in), material: model.in }), mesh({ geo: bake(point.trim), material: model.trim }), mesh({ geo: bake(point.glass), material: model.glass })];
     meshes[3].castShadow = false;
     group.add(...meshes);
     if (fades) faders.push({ meshes, mats: [model.out, model.in, model.trim, model.glass], near: false, base: [1, 1, 1, model.glass.opacity] });
   };
   const { x0, x1, side } = SALON;
-  add(false, point => { wall('x', x0, x1, -side, -1, [], point); wall('z', -side, side, x0, -1, [], point); });
-  add(true, point => wall('x', x0, x1, side, 1, [], point));
-  add(true, point => wall('z', -side, side, x1, 1, [[-DOOR, DOOR]], point));
+  add({ fades: false, build: point => { wall({ along: 'x', first: x0, second: x1, at: -side, out: -1, doors: [], point }); wall({ along: 'z', first: -side, second: side, at: x0, out: -1, doors: [], point }); } });
+  add({ fades: true, build: point => wall({ along: 'x', first: x0, second: x1, at: side, out: 1, doors: [], point }) });
+  add({ fades: true, build: point => wall({ along: 'z', first: -side, second: side, at: x1, out: 1, doors: [[-DOOR, DOOR]], point }) });
   return faders;
 }
 
@@ -144,7 +144,7 @@ export function strut(vector: Vector3, second: Vector3, radius: number): Part {
 }
 /** An oblong from above, `x0` to `x1` along the ship and `half` either side, its back corners rounded by `rb` and its
  *  front ones by `rf`. */
-export function oblong(x0: number, x1: number, half: number, rb: number, rf: number) {
+export function oblong({ x0, x1, half, rb, rf }: { x0: number; x1: number; half: number; rb: number; rf: number }) {
   const shape2 = new Shape();
   shape2.moveTo(x0 + rb, -half);
   shape2.lineTo(x1 - rf, -half);
@@ -158,8 +158,8 @@ export function oblong(x0: number, x1: number, half: number, rb: number, rf: num
   return shape2;
 }
 /** A shape lying flat, extruded `h` up from `y`. */
-export function slab(shape: Shape, height: number, y: number, model: number | Material) {
-  const mesh2 = mesh(new ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 8 }), model, 0, y, 0, true);
+export function slab({ shape, height, y, material: model }: { shape: Shape; height: number; y: number; material: number | Material }) {
+  const mesh2 = mesh({ geo: new ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 8 }), material: model, x: 0, y, z: 0, cast: true });
   mesh2.rotation.x = -Math.PI / 2;
   return mesh2;
 }
@@ -195,14 +195,14 @@ function buildRoof() {
   const glass = own(new MeshPhongMaterial({ color: 0x1C2B38, specular: 0x9FB4C4, shininess: 70 }));
   const glow = own(new MeshBasicMaterial({ color: 0xFFD98A }));
   // the hardtop, sweeping forward over the top of the stairs, an LED line glowing under its edge; a teak sundeck aft
-  group.add(slab(oblong(x0 - 0.3, x1 + 0.9, side + 0.16, 0.3, 1.1), 0.16, top, white));
-  group.add(slab(oblong(x0 - 0.26, x1 + 0.86, side + 0.12, 0.28, 1.06), 0.03, top - 0.025, glow));
-  const teak = own(new MeshLambertMaterial({ map: planks('#B07A52', '#BC8660', 0.35, 0.35) }));
-  const deck = new Mesh(new ShapeGeometry(oblong(x0 - 0.15, SUNDECK.x1, side - 0.02, 0.2, 0.05), 8), teak);
+  group.add(slab({ shape: oblong({ x0: x0 - 0.3, x1: x1 + 0.9, half: side + 0.16, rb: 0.3, rf: 1.1 }), height: 0.16, y: top, material: white }));
+  group.add(slab({ shape: oblong({ x0: x0 - 0.26, x1: x1 + 0.86, half: side + 0.12, rb: 0.28, rf: 1.06 }), height: 0.03, y: top - 0.025, material: glow }));
+  const teak = own(new MeshLambertMaterial({ map: planks({ first: '#B07A52', second: '#BC8660', rx: 0.35, ry: 0.35 }) }));
+  const deck = new Mesh(new ShapeGeometry(oblong({ x0: x0 - 0.15, x1: SUNDECK.x1, half: side - 0.02, rb: 0.2, rf: 0.05 }), 8), teak);
   deck.rotation.x = -Math.PI / 2; deck.position.y = deckY + 0.005; deck.receiveShadow = true; group.add(deck);
   // a glass windbreak round the sides and the stern, a gold rail along its top
   const panes: Part[] = [], rail: Part[] = [];
-  const run = (ax: number, az: number, bx: number, bz: number) => {
+  const run = ({ ax, az, bx, bz }: { ax: number; az: number; bx: number; bz: number }) => {
     const count = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 1.2));
     for (let i = 0; i < count; i++) {
       const cx = ax + (bx - ax) * (i + 0.5) / count, cz = az + (bz - az) * (i + 0.5) / count, distance = Math.hypot(bx - ax, bz - az) / count - 0.06;
@@ -211,41 +211,41 @@ function buildRoof() {
     rail.push({ geo: G.box, at: [(ax + bx) / 2, deckY + 0.57, (az + bz) / 2], scale: ax === bx ? [0.05, 0.05, Math.abs(bz - az) + 0.05] : [Math.abs(bx - ax) + 0.05, 0.05, 0.05] });
   };
   const rx0 = x0 - 0.1, rx1 = x1 + 0.2, rz = side + 0.02;
-  run(rx0, -rz, rx1, -rz); run(rx0, rz, rx1, rz); run(rx0, -rz, rx0, rz);
-  group.add(mesh(bake(panes), own(new MeshLambertMaterial({ color: 0xCDEBF5, depthWrite: false }), 0.3)), mesh(bake(rail), gold));
+  run({ ax: rx0, az: -rz, bx: rx1, bz: -rz }); run({ ax: rx0, az: rz, bx: rx1, bz: rz }); run({ ax: rx0, az: -rz, bx: rx0, bz: rz });
+  group.add(mesh({ geo: bake(panes), material: own(new MeshLambertMaterial({ color: 0xCDEBF5, depthWrite: false }), 0.3) }), mesh({ geo: bake(rail), material: gold }));
   // the sky lounge: rounded at the front, wrapped in dark glass under a white roof that reaches out over it, with the
   // mast and a turning radar on top
   const { x0: b0, x1: b1, half: bh } = BRIDGE;
-  group.add(slab(oblong(b0, b1, bh, 0.4, 1.6), 0.2, deckY, white));
-  group.add(slab(oblong(b0 + 0.05, b1 - 0.05, bh - 0.05, 0.36, 1.55), 0.62, deckY + 0.2, glass));
-  group.add(slab(oblong(b0 - 0.2, b1 + 0.2, bh + 0.12, 0.5, 1.75), 0.1, deckY + 0.82, white));
-  group.add(slab(oblong(b0 - 0.16, b1 + 0.16, bh + 0.08, 0.48, 1.71), 0.03, deckY + 0.8, glow));
+  group.add(slab({ shape: oblong({ x0: b0, x1: b1, half: bh, rb: 0.4, rf: 1.6 }), height: 0.2, y: deckY, material: white }));
+  group.add(slab({ shape: oblong({ x0: b0 + 0.05, x1: b1 - 0.05, half: bh - 0.05, rb: 0.36, rf: 1.55 }), height: 0.62, y: deckY + 0.2, material: glass }));
+  group.add(slab({ shape: oblong({ x0: b0 - 0.2, x1: b1 + 0.2, half: bh + 0.12, rb: 0.5, rf: 1.75 }), height: 0.1, y: deckY + 0.82, material: white }));
+  group.add(slab({ shape: oblong({ x0: b0 - 0.16, x1: b1 + 0.16, half: bh + 0.08, rb: 0.48, rf: 1.71 }), height: 0.03, y: deckY + 0.8, material: glow }));
   const bridgeTop = deckY + 0.92, mastTop = bridgeTop + 1.9;
   const mast: Part[] = [
     strut(V(MAST.x + 0.35, bridgeTop, 0), V(MAST.x, mastTop, 0), 0.07),
     { geo: G.box, at: [MAST.x + 0.07, mastTop - 0.4, 0], scale: [0.08, 0.06, MAST.spread * 2] },
     { geo: G.cyl, at: [-0.2, bridgeTop + 0.1, 0], scale: [0.08, 0.2, 0.08] },
   ];
-  group.add(mesh(bake(mast), white));
+  group.add(mesh({ geo: bake(mast), material: white }));
   const tips: Part[] = [-1, 1].map(scale2 => ({ geo: G.sphere, at: [MAST.x + 0.07, mastTop - 0.4, scale2 * MAST.spread], scale: [0.05, 0.05, 0.05] }));
-  group.add(mesh(bake(tips), gold));
+  group.add(mesh({ geo: bake(tips), material: gold }));
   const radar = new Group(); radar.position.set(-0.2, bridgeTop + 0.24, 0); group.add(radar);
-  radar.add(mesh(new BoxGeometry(0.1, 0.07, 0.9), white));
+  radar.add(mesh({ geo: new BoxGeometry(0.1, 0.07, 0.9), material: white }));
   const flag = new Group(); flag.position.set(MAST.x, mastTop - 0.05, 0); group.add(flag);
-  flag.add(mesh(new BoxGeometry(0.6, 0.36, 0.02), lam(0xB0283A), -0.32, -0.15, 0));
+  flag.add(mesh({ geo: new BoxGeometry(0.6, 0.36, 0.02), material: lam(0xB0283A), x: -0.32, y: -0.15, z: 0 }));
   // the jacuzzi: a rounded square of bubbling water set in a raised teak surround under a white rim, with a step up
   // to it; two guests sit in it against opposite sides, hatless, their shoulders just out of the water
   const right = TUB.r, lip = deckY + 0.5, water = lip + 0.03;
-  group.add(slab(oblong(TUB.x - right - 0.12, TUB.x + right + 0.12, right + 0.12, 0.4, 0.4), 0.5, deckY, own(new MeshLambertMaterial({ color: 0x8A5A3B }))));
-  const ring = oblong(TUB.x - right - 0.16, TUB.x + right + 0.16, right + 0.16, 0.42, 0.42);
-  ring.holes.push(oblong(TUB.x - right + 0.06, TUB.x + right - 0.06, right - 0.06, 0.3, 0.3));
-  group.add(slab(ring, 0.07, lip, white));
-  const pool = new Mesh(new ShapeGeometry(oblong(TUB.x - right + 0.06, TUB.x + right - 0.06, right - 0.06, 0.3, 0.3), 6), own(new MeshBasicMaterial({ color: 0x5ED8E0 })));
+  group.add(slab({ shape: oblong({ x0: TUB.x - right - 0.12, x1: TUB.x + right + 0.12, half: right + 0.12, rb: 0.4, rf: 0.4 }), height: 0.5, y: deckY, material: own(new MeshLambertMaterial({ color: 0x8A5A3B })) }));
+  const ring = oblong({ x0: TUB.x - right - 0.16, x1: TUB.x + right + 0.16, half: right + 0.16, rb: 0.42, rf: 0.42 });
+  ring.holes.push(oblong({ x0: TUB.x - right + 0.06, x1: TUB.x + right - 0.06, half: right - 0.06, rb: 0.3, rf: 0.3 }));
+  group.add(slab({ shape: ring, height: 0.07, y: lip, material: white }));
+  const pool = new Mesh(new ShapeGeometry(oblong({ x0: TUB.x - right + 0.06, x1: TUB.x + right - 0.06, half: right - 0.06, rb: 0.3, rf: 0.3 }), 6), own(new MeshBasicMaterial({ color: 0x5ED8E0 })));
   pool.rotation.x = -Math.PI / 2; pool.position.y = water; group.add(pool);
-  group.add(mesh(new BoxGeometry(0.7, 0.22, 0.32), white, TUB.x, deckY + 0.11, TUB.z + right + 0.28, true));
+  group.add(mesh({ geo: new BoxGeometry(0.7, 0.22, 0.32), material: white, x: TUB.x, y: deckY + 0.11, z: TUB.z + right + 0.28, cast: true }));
   const soakers = new Group(); group.add(soakers);
   [[-1, 0.15], [1, -0.15]].forEach(([side, dz], i) => {
-    const person = guest(i + 2, true);
+    const person = guest({ index: i + 2, hatless: true });
     // sitting on the bench, legs out under the water: hips well down, so the shoulders just clear it
     person.position.set(TUB.x + side * (right - 0.36), water - 0.77, TUB.z + dz); person.rotation.y = -side * Math.PI / 2;
     for (const leg of person.legs) leg.rotation.x = -1.45;
@@ -253,14 +253,14 @@ function buildRoof() {
   });
   // foam bubbling up at the jets
   const foam = Array.from({ length: 8 }, (_, i) => {
-    const angle = i / 8 * Math.PI * 2, mesh2 = mesh(G.sphere, own(new MeshBasicMaterial({ color: 0xF2FCFF })), TUB.x + Math.cos(angle) * (right - 0.2), water, TUB.z + Math.sin(angle) * (right - 0.2));
+    const angle = i / 8 * Math.PI * 2, mesh2 = mesh({ geo: G.sphere, material: own(new MeshBasicMaterial({ color: 0xF2FCFF })), x: TUB.x + Math.cos(angle) * (right - 0.2), y: water, z: TUB.z + Math.sin(angle) * (right - 0.2) });
     soakers.add(mesh2);
     return { f: mesh2, t: i * 0.37 };
   });
   // steam rising off it, each wisp swelling and fading as it goes
   const steam = Array.from({ length: 6 }, (_, i) => {
     const material2 = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0, depthWrite: false });
-    const mesh2 = mesh(G.sphere, material2, TUB.x, water, TUB.z);
+    const mesh2 = mesh({ geo: G.sphere, material: material2, x: TUB.x, y: water, z: TUB.z });
     soakers.add(mesh2);
     return { w: mesh2, m: material2, a: i / 6 * Math.PI * 2, t: i / 6, y: water };
   });
@@ -274,7 +274,7 @@ function buildRoof() {
     lounge.push({ geo: G.box, at: [x, deckY + 0.28, z + 0.55], scale: [0.5, 0.03, 0.34], c: 0xB0283A });
   }
   const lounger = new MeshLambertMaterial({ vertexColors: true });
-  group.add(mesh(bakePainted(lounge), own(lounger), 0, 0, 0, true));
+  group.add(mesh({ geo: bakePainted(lounge), material: own(lounger), x: 0, y: 0, z: 0, cast: true }));
   // the strings of lights from the bow up to the mast's spreader
   const strings: Part[] = [];
   for (const scale2 of [-1, 1]) {
@@ -283,7 +283,7 @@ function buildRoof() {
       strings.push({ geo: K.ball, at: [JACK.x + (tx - JACK.x) * time, JACK.y + (ty - JACK.y) * time - Math.sin(Math.PI * time) * 0.1, scale2 * MAST.spread * time], scale: [0.06, 0.06, 0.06] });
     }
   }
-  const lights = mesh(bake(strings), bulbsOn);
+  const lights = mesh({ geo: bake(strings), material: bulbsOn });
   group.add(lights);
   return { g: group, mats, base, lights, soakers, steam, foam, radar, flag };
 }
@@ -304,8 +304,8 @@ function buildSigns(group: Group) {
     for (let x = -SIGN.w / 2; x <= SIGN.w / 2 + 0.01; x += SIGN.w / 14) { bulb(SIGN.x + x, SIGN.y + SIGN.h / 2 + 0.06); bulb(SIGN.x + x, SIGN.y - SIGN.h / 2 - 0.06); }
     for (const entry of [-1, 1]) for (let y = -SIGN.h / 2 + 0.14; y < SIGN.h / 2 - 0.08; y += 0.2) bulb(SIGN.x + entry * (SIGN.w / 2 + 0.06), SIGN.y + y);
   }
-  group.add(mesh(bake(frames), 0x5A1420, 0, 0, 0, true));
-  const chase = sets.map(part => mesh(bake(part), bulbsOn));
+  group.add(mesh({ geo: bake(frames), material: 0x5A1420, x: 0, y: 0, z: 0, cast: true }));
+  const chase = sets.map(part => mesh({ geo: bake(part), material: bulbsOn }));
   group.add(...chase);
   return chase;
 }
@@ -313,33 +313,33 @@ function buildSigns(group: Group) {
 // ---------- the bar ----------
 function buildBar(group: Group) {
   const { x, z0, z1 } = BAR, wood = 0x5A2E1F, len = z1 - z0, mid = (z0 + z1) / 2;
-  group.add(mesh(new BoxGeometry(0.5, 1.05, len), wood, x, UPPER + 0.525, mid, true));
-  group.add(mesh(new BoxGeometry(0.62, 0.06, len + 0.1), 0x2A1410, x, UPPER + 1.08, mid, true));
+  group.add(mesh({ geo: new BoxGeometry(0.5, 1.05, len), material: wood, x, y: UPPER + 0.525, z: mid, cast: true }));
+  group.add(mesh({ geo: new BoxGeometry(0.62, 0.06, len + 0.1), material: 0x2A1410, x, y: UPPER + 1.08, z: mid, cast: true }));
   const brass: Part[] = [
     { geo: G.box, at: [x + 0.27, UPPER + 0.3, mid], scale: [0.04, 0.06, len] },
     { geo: G.cyl, at: [x + 0.4, UPPER + 0.18, mid], rot: [Math.PI / 2, 0, 0], scale: [0.025, len, 0.025] },
   ];
-  group.add(mesh(bake(brass), GOLD));
+  group.add(mesh({ geo: bake(brass), material: GOLD }));
   // the back bar against the stern wall: shelves of bottles under a long mirror, lit from above
   const bx = SALON.x0 + 0.22, wide = len - 0.2;
-  group.add(mesh(new BoxGeometry(0.3, 0.9, wide), wood, bx, UPPER + 0.45, mid, true));
-  group.add(mesh(new BoxGeometry(0.02, 0.9, wide - 0.6), 0xBFD4DC, bx - 0.05, UPPER + 1.6, mid));
-  group.add(mesh(new BoxGeometry(0.05, 0.04, wide - 0.4), new MeshBasicMaterial({ color: 0xFFD98A }), bx + 0.05, UPPER + 2.12, mid));
+  group.add(mesh({ geo: new BoxGeometry(0.3, 0.9, wide), material: wood, x: bx, y: UPPER + 0.45, z: mid, cast: true }));
+  group.add(mesh({ geo: new BoxGeometry(0.02, 0.9, wide - 0.6), material: 0xBFD4DC, x: bx - 0.05, y: UPPER + 1.6, z: mid }));
+  group.add(mesh({ geo: new BoxGeometry(0.05, 0.04, wide - 0.4), material: new MeshBasicMaterial({ color: 0xFFD98A }), x: bx + 0.05, y: UPPER + 2.12, z: mid }));
   const shelf: Part[] = [], bottles: Part[][] = [[], [], []];
   for (const y of [1.25, 1.75]) shelf.push({ geo: G.box, at: [bx + 0.02, UPPER + y, mid], scale: [0.26, 0.04, wide] });
   let count = 0;
   for (const y of [0.9, 1.27, 1.77]) for (let z = z0 + 0.2; z <= z1 - 0.2; z += 0.22) {
     bottles[count++ % 3].push({ geo: G.cyl, at: [bx + 0.02, UPPER + y + 0.13, z], scale: [0.045, 0.24, 0.045] });
   }
-  group.add(mesh(bake(shelf), wood));
-  [0x2E7D4F, 0x8E1F2F, 0xC9A24A].forEach((color2, i) => group.add(mesh(bake(bottles[i]), color2)));
+  group.add(mesh({ geo: bake(shelf), material: wood }));
+  [0x2E7D4F, 0x8E1F2F, 0xC9A24A].forEach((color2, i) => group.add(mesh({ geo: bake(bottles[i]), material: color2 })));
   // stools in front of the bar
   const stools: Part[] = [];
   for (const z of BAR.stools) {
     stools.push({ geo: G.cyl, at: [STOOL_X, UPPER + 0.35, z], scale: [0.05, 0.7, 0.05] });
     stools.push({ geo: G.cyl, at: [STOOL_X, UPPER + 0.72, z], scale: [0.2, 0.07, 0.2] });
   }
-  group.add(mesh(bake(stools), GOLD, 0, 0, 0, true));
+  group.add(mesh({ geo: bake(stools), material: GOLD, x: 0, y: 0, z: 0, cast: true }));
   // and a potted palm by the door
   const palms: (Part & { c: number })[] = [];
   for (const [px, pz] of PALMS) {
@@ -350,12 +350,12 @@ function buildBar(group: Group) {
       palms.push({ geo: G.box, at: [px + Math.cos(angle) * 0.13, UPPER + 0.52, pz + Math.sin(angle) * 0.13], rot: [0, -angle, 0.5], scale: [0.26, 0.02, 0.07], c: 0x2F7D3E });
     }
   }
-  group.add(mesh(bakePainted(palms), new MeshLambertMaterial({ vertexColors: true }), 0, 0, 0, true));
+  group.add(mesh({ geo: bakePainted(palms), material: new MeshLambertMaterial({ vertexColors: true }), x: 0, y: 0, z: 0, cast: true }));
 }
 
 // ---------- the guests ----------
 /** A well-dressed guest, a man in a suit or a woman in an evening dress. */
-function guest(i: number, hatless = false) {
+function guest({ index: i, hatless = false }: { index: number; hatless?: boolean }) {
   const who = crowd();
   if (hatless) who.hat = 'bare';
   // (they all stay where they're put: the gamblers at the machines, the drinkers on their stools, the fan by the tables)
@@ -390,7 +390,7 @@ function buildCrowd(group: Group) {
   group.add(row.g);
   const machines: Machine[] = screens.map((screen, i) => ({ i, lever: row.levers[i], ctx: screen.ctx, tex: screen.tex, from: screen.pos, to: screen.pos, spin: 0, len: SPINS[0].len, next: i % SPINS.length }));
   const gamblers: Gambler[] = [0, 1].map((model, i) => {
-    const person = guest(i);
+    const person = guest({ index: i });
     person.position.set(ROW.x - 0.75, UPPER, ROW.zs[model]); person.rotation.y = Math.PI / 2;
     group.add(person);
     return { p: person, m: machines[model], wait: 1 + i * 1.7, t: 0, joy: 0, say: speaker(person, 2.1) };
@@ -403,7 +403,7 @@ function buildCrowd(group: Group) {
     return person;
   });
   const drinkers = [0, 2, 3].map((factor, i) => {
-    const person = guest(i + 4), z = BAR.stools[factor];
+    const person = guest({ index: i + 4 }), z = BAR.stools[factor];
     person.position.set(STOOL_X, UPPER + 0.42, z); person.rotation.y = -Math.PI / 2;
     group.add(person);
     return { p: person, t: 2 + i * 2.5 };
@@ -413,7 +413,7 @@ function buildCrowd(group: Group) {
   waiter.position.set(WAITER.x0, UPPER, WAITER.z);
   // the tray sits flat on the palm of the hand held out in front (the arm's turned to level, so the tray's turned back)
   const tray = new Group(); tray.position.set(0, -0.33, 0.07); tray.rotation.x = TRAY_ARM; waiter.arms[0].add(tray);
-  tray.add(mesh(new CylinderGeometry(0.18, 0.18, 0.03, 16), 0xC0C6CC));
+  tray.add(mesh({ geo: new CylinderGeometry(0.18, 0.18, 0.03, 16), material: 0xC0C6CC }));
   const trayGlasses = [[-0.07, 0], [0.07, 0.04], [0, -0.08]].map(([dx, dz]) => {
     const item = flute(); item.g.position.set(dx, 0.015, dz); item.g.scale.setScalar(0.8); tray.add(item.g);
     return item.g;
@@ -423,7 +423,7 @@ function buildCrowd(group: Group) {
   const glass = flute(), his = flute();
   for (const item of [glass, his]) { item.g.visible = false; item.g.scale.setScalar(0.8 * 1.4); scene.add(item.g); }
   // a guest at the end of the roulette table, watching the wheel, who cheers when the player wins
-  const fan = guest(7);
+  const fan = guest({ index: 7 });
   fan.position.set(FAN.x, UPPER, FAN.z); fan.rotation.y = Math.PI / 2;
   group.add(fan);
   const fanSay = speaker(fan, 2.1);
@@ -450,12 +450,12 @@ const glassMat = new MeshLambertMaterial({ color: 0xE8F4F8, transparent: true, o
 /** A champagne flute: its bowl, the champagne in it (which goes down as it's drunk, from the top), its stem and foot. */
 function flute() {
   const group = new Group();
-  const wine = mesh(new CylinderGeometry(0.03, 0.013, 0.1, 10).translate(0, 0.05, 0), 0xF2D27A);
+  const wine = mesh({ geo: new CylinderGeometry(0.03, 0.013, 0.1, 10).translate(0, 0.05, 0), material: 0xF2D27A });
   wine.position.y = 0.08;
   group.add(
-    mesh(new CylinderGeometry(0.036, 0.015, 0.13, 10), glassMat, 0, 0.145, 0), wine,
-    mesh(new CylinderGeometry(0.006, 0.006, 0.08, 6), glassMat, 0, 0.04, 0),
-    mesh(new CylinderGeometry(0.028, 0.028, 0.008, 10), glassMat, 0, 0.004, 0),
+    mesh({ geo: new CylinderGeometry(0.036, 0.015, 0.13, 10), material: glassMat, x: 0, y: 0.145, z: 0 }), wine,
+    mesh({ geo: new CylinderGeometry(0.006, 0.006, 0.08, 6), material: glassMat, x: 0, y: 0.04, z: 0 }),
+    mesh({ geo: new CylinderGeometry(0.028, 0.028, 0.008, 10), material: glassMat, x: 0, y: 0.004, z: 0 }),
   );
   group.scale.setScalar(1.4);
   return { g: group, wine };
@@ -523,7 +523,7 @@ function refreshBubbly() {
 }
 
 /** Where someone's glass is at a keyframe: its foot, and how far it's tipped towards their face (back, if less than 0). */
-function spot(color2: ReturnType<typeof buildCrowd>, who: Person, arm: Group, spot2: Spot, other: Person, level: number) {
+function spot({ color: color2, who, arm, spot2, other, level }: { color: ReturnType<typeof buildCrowd>; who: Person; arm: Group; spot2: Spot; other: Person; level: number }) {
   const vector = who.getWorldDirection(tmpA).setY(0).normalize();
   if (spot2 === 'tray') return { foot: color2.tray.getWorldPosition(V(0, 0, 0)).add(V(0, 0.03, 0)), tip: 0 };
   if (spot2 === 'held') return { foot: who.body.localToWorld(V(arm.position.x * 0.6, 0.66, 0.3)), tip: 0 };
@@ -543,7 +543,7 @@ function spot(color2: ReturnType<typeof buildCrowd>, who: Person, arm: Group, sp
  * Puts `glass` at `foot`, tipped by `tip` towards `who`'s face, and points their `arm` at its stem, so the hand's on it.
  * Leans them back a little as they drink.
  */
-function holdGlass(who: Person, arm: Group, glass: Group, foot: Vector3, tip: number) {
+function holdGlass({ who, arm, glass, foot, tip }: { who: Person; arm: Group; glass: Group; foot: Vector3; tip: number }) {
   const vector = who.getWorldDirection(tmpA).setY(0).normalize(), axis = tmpC.crossVectors(vector, UP).normalize();
   glass.position.copy(foot);
   glass.quaternion.setFromAxisAngle(axis, tip);
@@ -554,11 +554,11 @@ function holdGlass(who: Person, arm: Group, glass: Group, foot: Vector3, tip: nu
 }
 
 /** Where a glass is at `t`, eased between keyframes. */
-function along(color2: ReturnType<typeof buildCrowd>, keys: [number, Spot][], time: number, who: Person, arm: Group, other: Person, level: number) {
+function along({ color: color2, keys, time, who, arm, other, level }: { color: ReturnType<typeof buildCrowd>; keys: [number, Spot][]; time: number; who: Person; arm: Group; other: Person; level: number }) {
   let i = 0;
   while (i < keys.length - 2 && time >= keys[i + 1][0]) i++;
   const [t0, first] = keys[i], [t1, second] = keys[i + 1], factor = easeInOut(Math.max(0, Math.min(1, (time - t0) / (t1 - t0))));
-  const start = spot(color2, who, arm, first, other, level), end = spot(color2, who, arm, second, other, level);
+  const start = spot({ color: color2, who, arm, spot2: first, other, level }), end = spot({ color: color2, who, arm, spot2: second, other, level });
   return { foot: start.foot.lerp(end.foot, factor), tip: start.tip + (end.tip - start.tip) * factor };
 }
 
@@ -590,9 +590,9 @@ function updPour(color2: ReturnType<typeof buildCrowd>, dt: number) {
   me.updateMatrixWorld(true); color2.waiter.updateMatrixWorld(true);
   const mine = left(pour2.t, 2), his = left(pour2.t, 1);
   color2.glass.wine.scale.y = Math.max(0.05, mine); color2.his.wine.scale.y = Math.max(0.05, his);
-  const first = along(color2, PLAYER_KEYS, pour2.t, me, me.arms[0], color2.waiter, mine), second = along(color2, WAITER_KEYS, pour2.t, color2.waiter, color2.waiter.arms[1], me, his);
-  holdGlass(me, me.arms[0], color2.glass.g, first.foot, first.tip);
-  holdGlass(color2.waiter, color2.waiter.arms[1], color2.his.g, second.foot, second.tip);
+  const first = along({ color: color2, keys: PLAYER_KEYS, time: pour2.t, who: me, arm: me.arms[0], other: color2.waiter, level: mine }), second = along({ color: color2, keys: WAITER_KEYS, time: pour2.t, who: color2.waiter, arm: color2.waiter.arms[1], other: me, level: his });
+  holdGlass({ who: me, arm: me.arms[0], glass: color2.glass.g, foot: first.foot, tip: first.tip });
+  holdGlass({ who: color2.waiter, arm: color2.waiter.arms[1], glass: color2.his.g, foot: second.foot, tip: second.tip });
   if (!pour2.clinked && pour2.t >= DRINK.clink) {
     pour2.clinked = true;
     clink(color2.glass.g.position);
@@ -674,7 +674,7 @@ export function updSalon(dt: number, point: XZ & { y: number }, all: boolean) {
 function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: number) {
   for (const gm of color2.gamblers) {
     const person = gm.p, machine2 = gm.m;
-    animPerson(person, false, dt, false);
+    animPerson({ person, moving: false, dt, carrying: false });
     gm.say.upd(dt);
     gm.wait -= dt;
     if (gm.wait <= 0 && machine2.spin <= 0) {
@@ -706,13 +706,13 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
   }
   // one bartender polishes a glass, the other shakes cocktails now and then; the guests at the bar sip now and then
   const [polish, shake] = color2.bartenders;
-  animPerson(polish, false, dt, false); animPerson(shake, false, dt, false);
+  animPerson({ person: polish, moving: false, dt, carrying: false }); animPerson({ person: shake, moving: false, dt, carrying: false });
   polish.arms[0].rotation.x = -1.2 + Math.sin(clock * 5) * 0.25;
   polish.arms[0].rotation.z = Math.cos(clock * 5) * 0.25;
   polish.arms[1].rotation.x = -1.1;
   shake.arms[0].rotation.x = shake.arms[1].rotation.x = -2.0 + Math.sin(clock * 16) * 0.25 * (Math.sin(clock * 0.9) > 0 ? 1 : 0);
   for (const drinker of color2.drinkers) {
-    animPerson(drinker.p, false, dt, false);
+    animPerson({ person: drinker.p, moving: false, dt, carrying: false });
     for (const leg of drinker.p.legs) leg.rotation.x = -1.45;
     drinker.t -= dt;
     if (drinker.t < -1.2) drinker.t = 4 + dice() * 4;
@@ -729,23 +729,23 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
   color2.buzz = Math.max(0, color2.buzz - dt * SOBER_RATE);
   let face = walk.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
   if (near) {
-    animPerson(waiter2, false, dt, true);
+    animPerson({ person: waiter2, moving: false, dt, carrying: true });
     face = Math.atan2(pp.x - wAt.x, pp.z - wAt.z);
-  } else if (walk.pause > 0) { walk.pause -= dt; animPerson(waiter2, false, dt, true); }
+  } else if (walk.pause > 0) { walk.pause -= dt; animPerson({ person: waiter2, moving: false, dt, carrying: true }); }
   else {
     waiter2.position.x += walk.dir * 1.1 * dt;
     if (waiter2.position.x > WAITER.x1 || waiter2.position.x < WAITER.x0) {
       waiter2.position.x = Math.max(WAITER.x0, Math.min(WAITER.x1, waiter2.position.x));
       walk.dir *= -1; walk.pause = 2.5;
     }
-    animPerson(waiter2, true, dt, true);
+    animPerson({ person: waiter2, moving: true, dt, carrying: true });
   }
   const turn = ((face - waiter2.rotation.y) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
   waiter2.rotation.y += turn * Math.min(1, dt * 6);
   waiter2.arms[0].rotation.x = -TRAY_ARM; waiter2.arms[0].rotation.z = 0; waiter2.arms[1].rotation.x = -0.4;
   if (color2.pour) updPour(color2, dt);
   // the fan by the tables claps along with a win
-  animPerson(color2.fan, false, dt, false);
+  animPerson({ person: color2.fan, moving: false, dt, carrying: false });
   color2.fanSay.upd(dt);
   if (color2.clap > 0) {
     color2.clap -= dt;
@@ -761,12 +761,12 @@ export function collideSalon(point: XZ) {
   if (!salon) return;
   const x = (value: number) => SHIP.x + value, z = (value: number) => SHIP.z + value;
   const bar1 = STOOL_X + 0.25, row0 = ROW.x - 1.0, rowZ = [ROW.zs[0] - 0.37, ROW.zs[ROW.zs.length - 1] + 0.37];
-  pushOutOfBox(point, x((SALON.x0 + bar1) / 2), z((BAR.z0 + BAR.z1) / 2), (bar1 - SALON.x0) / 2 + 0.3, (BAR.z1 - BAR.z0) / 2 + 0.3);
-  pushOutOfBox(point, x((row0 + SALON.x1) / 2), z((rowZ[0] + rowZ[1]) / 2), (SALON.x1 - row0) / 2 + 0.3, (rowZ[1] - rowZ[0]) / 2 + 0.3);
-  for (const [px, pz] of PALMS) pushOutOfBox(point, x(px), z(pz), 0.15 + 0.3, 0.15 + 0.3);
-  pushOutOfBox(point, x(FAN.x), z(FAN.z), 0.25 + 0.3, 0.25 + 0.3);
+  pushOutOfBox({ point, cx: x((SALON.x0 + bar1) / 2), cz: z((BAR.z0 + BAR.z1) / 2), hx: (bar1 - SALON.x0) / 2 + 0.3, hz: (BAR.z1 - BAR.z0) / 2 + 0.3 });
+  pushOutOfBox({ point, cx: x((row0 + SALON.x1) / 2), cz: z((rowZ[0] + rowZ[1]) / 2), hx: (SALON.x1 - row0) / 2 + 0.3, hz: (rowZ[1] - rowZ[0]) / 2 + 0.3 });
+  for (const [px, pz] of PALMS) pushOutOfBox({ point, cx: x(px), cz: z(pz), hx: 0.15 + 0.3, hz: 0.15 + 0.3 });
+  pushOutOfBox({ point, cx: x(FAN.x), cz: z(FAN.z), hx: 0.25 + 0.3, hz: 0.25 + 0.3 });
   // the east wall either side of the door
-  for (const scale2 of [-1, 1]) pushOutOfBox(point, x(SALON.x1), z(scale2 * (DOOR + SALON.side) / 2), 0.08 + 0.3, (SALON.side - DOOR) / 2);
+  for (const scale2 of [-1, 1]) pushOutOfBox({ point, cx: x(SALON.x1), cz: z(scale2 * (DOOR + SALON.side) / 2), hx: 0.08 + 0.3, hz: (SALON.side - DOOR) / 2 });
 }
 
 /** For tests: jumps the glass being served to `t` seconds in. */

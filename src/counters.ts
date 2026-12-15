@@ -115,9 +115,9 @@ function place(counter: Counter, ...ms: Object3D[]) {
  * A counter `len` long and `depth` deep, its top in `top`'s colour, standing at (x, z) and turned `ry` (its customers on
  * its +z side before the turn). Low: two boxes. High: a fish stall (props.ts).
  */
-function counterModel(len: number, depth: number, top: number, x: number, z: number, ry: number) {
-  const body = mesh(new BoxGeometry(len, 0.9, depth), 0xE8F1F6, 0, 0.45, 0, true);
-  const lid = mesh(new BoxGeometry(len + 0.1, 0.08, depth + 0.1), top, 0, 0.9, 0, true);
+function counterModel({ len, depth, top, x, z, ry }: { len: number; depth: number; top: number; x: number; z: number; ry: number }) {
+  const body = mesh({ geo: new BoxGeometry(len, 0.9, depth), material: 0xE8F1F6, x: 0, y: 0.45, z: 0, cast: true });
+  const lid = mesh({ geo: new BoxGeometry(len + 0.1, 0.08, depth + 0.1), material: top, x: 0, y: 0.9, z: 0, cast: true });
   const [group, low, high] = quietly(() => [new Group(), new Group(), stall(len, depth, top).mesh()]);
   group.position.set(x, FY, z); group.rotation.y = ry;
   low.add(body, lid);
@@ -126,7 +126,7 @@ function counterModel(len: number, depth: number, top: number, x: number, z: num
   return group;
 }
 function dropPad(at: Vector3, icon: string) {
-  const decal2 = decal(1.9, (context, width2, height2) => drawPad(context, width2, height2, icon));
+  const decal2 = decal(1.9, (context, width2, height2) => drawPad({ context, width: width2, height: height2, icon }));
   decal2.mesh.position.set(at.x, FY + 0.01, at.z);
   return decal2.mesh;
 }
@@ -145,7 +145,7 @@ export const C1 = makeCounter({
   spawn: () => V(6.5, 0, 18),
   exit: () => [V(2.2, 0, 10.8), V(-3, 0, 19)],
 }, 48);
-place(C1, counterModel(2.2, 0.9, 0x5FA8C8, 3, 7.95, 0), dropPad(C1.dropPos!, '🐟'));
+place(C1, counterModel({ len: 2.2, depth: 0.9, top: 0x5FA8C8, x: 3, z: 7.95, ry: 0 }), dropPad(C1.dropPos!, '🐟'));
 
 /** The middle of a road's west lane (-1), by the counters, or its east lane (1). */
 const lane = (roadX: number, side: -1 | 1) => roadX + side * ROAD_HALF / 2;
@@ -168,7 +168,7 @@ export const SLED = makeCounter({
   exit: () => [V(lane(ROAD1_X, -1), 0, -40)],
   oncoming: [V(lane(ROAD1_X, 1), 0, -40), V(lane(ROAD1_X, 1), 0, 32)],
 }, 48);
-place(SLED, counterModel(2.2, 0.9, 0xF2B33D, WIN1.x, WIN1.z, Math.PI / 2), dropPad(SLED.dropPos!, '🚗'));
+place(SLED, counterModel({ len: 2.2, depth: 0.9, top: 0xF2B33D, x: WIN1.x, z: WIN1.z, ry: Math.PI / 2 }), dropPad(SLED.dropPos!, '🚗'));
 
 /**
  * Stage 2's takeout kiosk, out by the road east of the restaurant; its cash lands just inside the east wall.
@@ -188,7 +188,7 @@ export const TAKEOUT = makeCounter({
   exit: () => [V(lane(ROAD2_X, -1), 0, 48)],
   oncoming: [V(lane(ROAD2_X, 1), 0, 48), V(lane(ROAD2_X, 1), 0, -48)],
 }, 24);
-place(TAKEOUT, counterModel(KIOSK.len, 0.8, 0xF2B33D, KIOSK.x, KIOSK.z, Math.PI / 2));
+place(TAKEOUT, counterModel({ len: KIOSK.len, depth: 0.8, top: 0xF2B33D, x: KIOSK.x, z: KIOSK.z, ry: Math.PI / 2 }));
 
 export const COUNTERS = [C1, SLED, TAKEOUT];
 
@@ -228,20 +228,20 @@ export function shutSledWindow() {
   const stall = SLED.meshes[0];
   if (!stall.visible || shut) return null;
   const { tex } = canvasTex(320, 150, (context, width2, height2) => {
-    context.fillStyle = '#C0392B'; rr(context, 4, 4, width2 - 8, height2 - 8, 18); context.fill();
-    context.strokeStyle = '#F2C14E'; context.lineWidth = 6; rr(context, 12, 12, width2 - 24, height2 - 24, 12); context.stroke();
+    context.fillStyle = '#C0392B'; rr({ context, x: 4, y: 4, width: width2 - 8, height: height2 - 8, radius: 18 }); context.fill();
+    context.strokeStyle = '#F2C14E'; context.lineWidth = 6; rr({ context, x: 12, y: 12, width: width2 - 24, height: height2 - 24, radius: 12 }); context.stroke();
     context.fillStyle = '#FFF4E6'; context.beginPath(); context.arc(62, height2 / 2, 38, 0, Math.PI * 2); context.fill();
-    drawIcon(context, '🥡', 62, height2 / 2, 54);
+    drawIcon({ context, icon: '🥡', x: 62, y: height2 / 2, size: 54 });
     // the two lines, each shrunk to fit beside the badge
-    const line = (text: string, y: number, size: number, colour: string) => {
+    const line = ({ text, y, size, colour }: { text: string; y: number; size: number; colour: string }) => {
       context.font = `800 ${size}px ${FONT}`;
       const factor = Math.min(1, 186 / context.measureText(text).width);
       context.save(); context.translate(206, y); context.scale(factor, factor);
       context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillStyle = colour; context.fillText(text, 0, 0);
       context.restore();
     };
-    line('Sushi takeout', 58, 40, '#FFF4E6');
-    line('Coming soon', 102, 36, '#F2C14E');
+    line({ text: 'Sushi takeout', y: 58, size: 40, colour: '#FFF4E6' });
+    line({ text: 'Coming soon', y: 102, size: 36, colour: '#F2C14E' });
   });
   // a board on two legs, stood on the counter and turned to the camera (the window's turned a quarter, to the road)
   const sign = new Group();
@@ -249,9 +249,9 @@ export function shutSledWindow() {
   // (lit by itself, as the restaurant's signs are, so it reads in the restaurant's shade)
   const board = new Mesh(new PlaneGeometry(1.6, 0.75), new MeshBasicMaterial({ map: tex }));
   board.position.y = 0.6;
-  const back = mesh(new BoxGeometry(1.66, 0.81, 0.04), 0x7A1F17, 0, 0.6, -0.025, true);
+  const back = mesh({ geo: new BoxGeometry(1.66, 0.81, 0.04), material: 0x7A1F17, x: 0, y: 0.6, z: -0.025, cast: true });
   sign.add(board, back);
-  for (const x of [-0.5, 0.5]) sign.add(mesh(new BoxGeometry(0.05, 0.25, 0.05), 0x5A3A22, x, 0.12, -0.03, true));
+  for (const x of [-0.5, 0.5]) sign.add(mesh({ geo: new BoxGeometry(0.05, 0.25, 0.05), material: 0x5A3A22, x, y: 0.12, z: -0.03, cast: true }));
   stall.add(sign);
   shut = stall;
   return sign;
@@ -268,7 +268,7 @@ function newCustomer(counter: Counter, at: Vector3, want: number) {
   const isSled = counter.isSled;
   const group = isSled ? makeSled(pick(PARKAS), pick(PARKAS), crowd()) : new Person(pick(PARKAS), 'parka', crowd());
   group.position.copy(at); scene.add(group);
-  const bt = canvasTex(128, 128, (context, width2, height2) => drawBubble(context, width2, height2, want, 1, counter.icon));
+  const bt = canvasTex(128, 128, (context, width2, height2) => drawBubble({ context, width: width2, height: height2, count: want, left: 1, icon: counter.icon }));
   const sp = new Sprite(new SpriteMaterial({ map: bt.tex, depthTest: false }));
   sp.scale.set(0.8, 0.8, 1); sp.position.set(0, isSled ? 2.0 : 1.75, 0); sp.renderOrder = 5; sp.visible = false;
   group.add(sp);
@@ -304,7 +304,7 @@ function showOrder(counter: Counter, customer: Customer, left: number) {
   const key = (customer.want - customer.got) * 100 + patienceStep(left);
   if (key === customer.drawn) return;
   customer.drawn = key;
-  drawBubble(customer.bt.ctx, 128, 128, customer.want - customer.got, left, counter.icon);
+  drawBubble({ context: customer.bt.ctx, width: 128, height: 128, count: customer.want - customer.got, left, icon: counter.icon });
   customer.bt.tex.needsUpdate = true;
 }
 
@@ -315,11 +315,11 @@ function pay(counter: Counter, customer: Customer) {
   const values = toTill(customer.hands.all().map(mesh2 => (mesh2.userData.value as number | undefined) ?? counter.price));
   values.forEach((value2, i) => {
     const second = newBill(value2); second.position.copy(from);
-    if (counter.cash.hasRoom()) counter.cash.receive(second, 0.35 + i * 0.04, 1.0);
+    if (counter.cash.hasRoom()) counter.cash.receive({ mesh: second, dur: 0.35 + i * 0.04, arc: 1.0 });
     else {
       // Cash stack is full: fold the value into the top bill instead.
       const top = counter.cash.items[counter.cash.items.length - 1];
-      if (top) addBillValue(top, value2); else counter.cash.receive(second, 0.35, 1.0);
+      if (top) addBillValue(top, value2); else counter.cash.receive({ mesh: second, dur: 0.35, arc: 1.0 });
     }
   });
   if (values.length) { popText('+' + money(values.reduce((total, value2) => total + value2, 0)), counter.cashPos); till(counter.cashPos); glint(V(counter.cashPos.x, FY + 0.5, counter.cashPos.z)); }
@@ -338,7 +338,7 @@ function depart(counter: Counter, customer: Customer, stars?: number) {
  */
 const AHEAD = 4.2, LANE = 0.85;
 /** Whether `o` is in the road ahead of `c`, driving towards `tgt`, within `reach`. */
-function ahead(customer: Customer, tgt: XZ, point: XZ, reach: number) {
+function ahead({ customer, tgt, point, reach }: { customer: Customer; tgt: XZ; point: XZ; reach: number }) {
   const position2 = customer.g.position, dx = tgt.x - position2.x, dz = tgt.z - position2.z, distance = Math.hypot(dx, dz);
   const ox = point.x - position2.x, oz = point.z - position2.z, along = (ox * dx + oz * dz) / distance;
   return along > 0.3 && along < reach && Math.abs(ox * dz - oz * dx) / distance < LANE;
@@ -356,18 +356,18 @@ function drive(customer: Customer, tgt: XZ, dt: number) {
   if (customer.out) { getOut(customer, customer.out, dt); customer.stopped = true; customer.moving = false; return false; }
   const going = customer.isSled && Math.hypot(tgt.x - customer.g.position.x, tgt.z - customer.g.position.z) > 0.06;
   // (not the player down in the cellar, under the road)
-  const byPlayer = going && !level.down && ahead(customer, tgt, player.g.position, AHEAD);
-  customer.stopped = byPlayer || (going && drivers().some(customer2 => customer2 !== customer && customer2.stopped && ahead(customer, tgt, customer2.g.position, 2.8)));
+  const byPlayer = going && !level.down && ahead({ customer, tgt, point: player.g.position, reach: AHEAD });
+  customer.stopped = byPlayer || (going && drivers().some(customer2 => customer2 !== customer && customer2.stopped && ahead({ customer, tgt, point: customer2.g.position, reach: 2.8 })));
   if (!byPlayer) {
     if (customer.held) customer.mood.visible = false;
     customer.held = 0;
   } else {
     const was = customer.held;
     customer.held += dt;
-    if (was < 0.6 && customer.held >= 0.6) honk(customer.g.position);
+    if (was < 0.6 && customer.held >= 0.6) honk({ at: customer.g.position });
     // past 2.5 seconds, a long angry blast every 2.2
     const blasts = (time: number) => (time < 2.5 ? 0 : 1 + Math.floor((time - 2.5) / 2.2));
-    if (blasts(customer.held) > blasts(was)) honk(customer.g.position, true);
+    if (blasts(customer.held) > blasts(was)) honk({ at: customer.g.position, cross: true });
     customer.mood.visible = customer.held > 1.2;
     if (customer.mood.visible) customer.mood.material = moodMat(customer.held > 2.5 ? 'angry' : 'meh');
     if (customer.held >= BOOP_AT && !booping) customer.out = outOfSeat(customer);
@@ -411,7 +411,7 @@ function outOfSeat(customer: Customer): Out {
 }
 
 /** Puts the driver where their walker is, on the ground (or at `y` on the sled), with their angry face over them. */
-function standAt(customer: Customer, out2: Out, y = groundY(out2.w.g.position) - customer.g.position.y) {
+function standAt(customer: Customer, out2: Out, y = groundY({ point: out2.w.g.position }) - customer.g.position.y) {
   const point = customer.g.position, at = out2.w.g.position, dx = at.x - point.x, dz = at.z - point.z, cs = Math.cos(customer.h), sn = Math.sin(customer.h);
   out2.d.position.set(dx * cs - dz * sn, y, dx * sn + dz * cs);
   out2.d.rotation.y = out2.w.h - customer.h;
@@ -423,7 +423,7 @@ function standAt(customer: Customer, out2: Out, y = groundY(out2.w.g.position) -
 function hopOut(customer: Customer, out2: Out, factor: number) {
   out2.w.g.position.lerpVectors(onSled(customer, 0, SEAT_Z), out2.door, factor);
   out2.d.scale.setScalar((0.85 + 0.15 * factor) * out2.d.style.height);
-  const ground = groundY(out2.door) - customer.g.position.y;
+  const ground = groundY({ point: out2.door }) - customer.g.position.y;
   standAt(customer, out2, SEAT_Y + (ground - SEAT_Y) * factor + Math.sin(Math.PI * factor) * 0.25);
 }
 
@@ -441,7 +441,7 @@ function getOut(customer: Customer, out2: Out, dt: number) {
     if (Math.abs(position2.x - out2.roadX) > ROAD_HALF + 0.2 || player.booped) { out2.step = 'back'; return; }
     const at = out2.w.g.position, distance = Math.max(0.01, Math.hypot(position2.x - at.x, position2.z - at.z));
     const near = moveEnt(out2.w, { x: position2.x + (at.x - position2.x) / distance * 0.55, z: position2.z + (at.z - position2.z) / distance * 0.55 }, dt);
-    animPerson(out2.d, out2.w.moving, dt, false);
+    animPerson({ person: out2.d, moving: out2.w.moving, dt, carrying: false });
     standAt(customer, out2);
     if (near) { out2.step = 'shove'; out2.t = 0; out2.w.h = Math.atan2(position2.x - at.x, position2.z - at.z); standAt(customer, out2); }
   } else if (out2.step === 'shove') {
@@ -458,7 +458,7 @@ function getOut(customer: Customer, out2: Out, dt: number) {
     if (out2.t >= 0.55) { out2.step = 'back'; out2.t = 0; }
   } else if (out2.step === 'back') {
     const there = moveEnt(out2.w, out2.door, dt);
-    animPerson(out2.d, out2.w.moving, dt, false);
+    animPerson({ person: out2.d, moving: out2.w.moving, dt, carrying: false });
     standAt(customer, out2);
     if (there) { out2.step = 'in'; out2.t = 0; }
   } else {
@@ -514,7 +514,7 @@ export function updCounter(counter: Counter, dt: number) {
     counter.serveT -= dt;
     if (counter.serveT <= 0 && counter.stock.items.length) {
       counter.serveT = 0.16;
-      customer2.hands.receive(counter.stock.take()!, 0.3, 0.6);
+      customer2.hands.receive({ mesh: counter.stock.take()!, dur: 0.3, arc: 0.6 });
       customer2.got++;
     }
   }
@@ -562,7 +562,7 @@ export function updLeaving(dt: number) {
 export function postCustomers(dt: number) {
   for (const customer of leaving.concat(...COUNTERS.map(counter => counter.queue))) {
     customer.g.rotation.y = customer.h;
-    if (customer.g instanceof Person) { animPerson(customer.g, customer.moving, dt, customer.hands.count2 > 0); customer.hands.layout(customer.h); }
+    if (customer.g instanceof Person) { animPerson({ person: customer.g, moving: customer.moving, dt, carrying: customer.hands.count2 > 0 }); customer.hands.layout(customer.h); }
     else customer.hands.layout(0);
   }
 }

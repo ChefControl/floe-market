@@ -93,7 +93,7 @@ function onHills(first: number, time2: number): [number, number, number] {
  * its crest, two shoulders, the crest at `r(a)` and `h(a)` high, and a back slope; `seg` steps along, each corner
  * pushed about a little so no two facets match. `tint` colours a facet by how high it is (its snow).
  */
-function ridge(pos: number[], col: number[], seg: number, callback: (first: number) => number, callback2: (first: number) => number, depth: number, tint: (factor: number, count2: number) => Color) {
+function ridge({ pos, col, seg, callback, callback2, depth, tint }: { pos: number[]; col: number[]; seg: number; callback: (first: number) => number; callback2: (first: number) => number; depth: number; tint: (factor: number, count2: number) => Color }) {
   const rows = (first: number, i: number) => {
     const right = callback(first), cos = Math.cos(rad(first)), sin = Math.sin(rad(first)), height = callback2(first) * ends(first);
     // (foot, lower and upper shoulder, crest, back), each [distance out, height], the shoulders in and out by turns
@@ -167,7 +167,7 @@ const DASH = 2.2 / 3;
  * hangs on a road's own group). `startDir` and `endDir`: which way the road runs at its two ends, where it meets
  * another piece, so the two pieces' ends are cut along the same line.
  */
-function pave(pos: number[], col: number[], line: [number, number][], dx = 0, startDir?: [number, number], endDir?: [number, number]) {
+function pave({ pos, col, line, dx = 0, startDir, endDir }: { pos: number[]; col: number[]; line: [number, number][]; dx?: number; startDir?: [number, number]; endDir?: [number, number] }) {
   const tar = new Color(0x6B7785), kerb = new Color(0xB4BEC8), white = new Color(0xE8EEF2), last = line.length - 1;
   // each point's left-hand side, across the road
   const side = line.map((_, i) => {
@@ -179,7 +179,7 @@ function pave(pos: number[], col: number[], line: [number, number][], dx = 0, st
     return [tz / distance, -tx / distance];
   });
   /** A strip from `a` to `b` across the road (metres from its middle), `y` up, between points `i` and `j`. */
-  const strip = (i: number, j: number, first: number, second: number, y: number, color2: Color) => {
+  const strip = ({ index: i, offset: j, first, second, y, color: color2 }: { index: number; offset: number; first: number; second: number; y: number; color: Color }) => {
     const at = (factor: number, object: number) => [line[factor][0] + side[factor][0] * object - dx, y, line[factor][1] + side[factor][1] * object];
     const p0 = at(i, first), p1 = at(i, second), p2 = at(j, first), p3 = at(j, second);
     // (each triangle wound to face up, whichever way the line runs or bends)
@@ -189,12 +189,12 @@ function pave(pos: number[], col: number[], line: [number, number][], dx = 0, st
     }
   };
   for (let i = 0; i < last; i++) {
-    strip(i, i + 1, -ROAD_HALF, ROAD_HALF, 0, tar);
+    strip({ index: i, offset: i + 1, first: -ROAD_HALF, second: ROAD_HALF, y: 0, color: tar });
     for (const sd of [-1, 1]) {
-      strip(i, i + 1, sd * (ROAD_HALF - 0.14), sd * ROAD_HALF, 0.006, kerb);
-      strip(i, i + 1, sd * (ROAD_HALF - 0.29), sd * (ROAD_HALF - 0.23), 0.006, white);
+      strip({ index: i, offset: i + 1, first: sd * (ROAD_HALF - 0.14), second: sd * ROAD_HALF, y: 0.006, color: kerb });
+      strip({ index: i, offset: i + 1, first: sd * (ROAD_HALF - 0.29), second: sd * (ROAD_HALF - 0.23), y: 0.006, color: white });
     }
-    if (i % 3 === 1) strip(i, i + 1, -0.06, 0.06, 0.01, white);
+    if (i % 3 === 1) strip({ index: i, offset: i + 1, first: -0.06, second: 0.06, y: 0.01, color: white });
   }
 }
 /** Which way the road behind the hills runs at the angle `a`, towards greater angles. */
@@ -227,7 +227,7 @@ function roadOnLine(x: number, scale: -1 | 1) {
  */
 function wear(pos: number[], col: number[], roll: () => number) {
   const tar = 0x6B7785, y = 0.0075, color2 = new Color();
-  const quad = (x0: number, z0: number, x1: number, z1: number, x2: number, z2: number, x3: number, z3: number, colour: number) => {
+  const quad = ({ x0, z0, x1, z1, x2, z2, x3, z3, colour }: { x0: number; z0: number; x1: number; z1: number; x2: number; z2: number; x3: number; z3: number; colour: number }) => {
     color2.setHex(colour);
     // (corners round the patch; wound to face up)
     for (const [px, pz] of [[x0, z0], [x3, z3], [x1, z1], [x1, z1], [x3, z3], [x2, z2]]) { pos.push(px, y, pz); col.push(color2.r, color2.g, color2.b); }
@@ -238,13 +238,13 @@ function wear(pos: number[], col: number[], roll: () => number) {
     if (kind < 0.55) {
       // a mended patch: a rectangle in one lane, not quite square to the road
       const x0 = lane * (0.2 + roll() * 0.15), x1 = lane * (0.78 + roll() * 0.17), len = 1.2 + roll() * 1.8, skew = (roll() - 0.5) * 0.25;
-      quad(x0, from, x1, from + skew, x1, from + len + skew, x0, from + len, shade(tar, roll() < 0.6 ? 0.83 : 1.1));
+      quad({ x0, z0: from, x1, z1: from + skew, x2: x1, z2: from + len + skew, x3: x0, z3: from + len, colour: shade(tar, roll() < 0.6 ? 0.83 : 1.1) });
     } else {
       // a crack: a thin dark line wandering across the lane
       let px = lane * 0.16, pz = from;
       for (let index2 = 0; index2 < 4; index2++) {
         const nx = lane * (0.16 + (index2 + 1) * 0.2), nz = pz + (roll() - 0.5) * 0.7;
-        quad(px, pz - 0.018, nx, nz - 0.018, nx, nz + 0.018, px, pz + 0.018, shade(tar, 0.6));
+        quad({ x0: px, z0: pz - 0.018, x1: nx, z1: nz - 0.018, x2: nx, z2: nz + 0.018, x3: px, z3: pz + 0.018, colour: shade(tar, 0.6) });
         px = nx; pz = nz;
       }
     }
@@ -261,7 +261,7 @@ export function roadOn(x: number) {
       // (it leaves its road heading straight on, and meets the road behind the hills running the way that does there:
       // the north one towards greater angles, the south one towards lesser)
       const [dx, dz] = ringDir(scale * JOIN);
-      pave(pos, col, roadOnLine(x, scale), x, [0, scale], [-scale * dx, -scale * dz]);
+      pave({ pos, col, line: roadOnLine(x, scale), dx: x, startDir: [0, scale], endDir: [-scale * dx, -scale * dz] });
     }
     wear(pos, col, dice(0x3EA20 + Math.round(x * 100)));
     // (a hair nearer the eye than it lies, so the wear shows on the road's own surface, a few millimetres under it)
@@ -329,7 +329,7 @@ apart(() => {
   const tiers = [0, 1].map(() => new ConeGeometry(1, 1, 5, 1, true).toNonIndexed());
   const parts: BufferGeometry[][] = [[], []];
   /** A pine at (x, y, z), `size` its scale; `turn` (0 to 1) which way it's turned, `shadeOf` which shade leads. */
-  const pine = (x: number, y: number, z: number, size: number, turn: number, shadeOf: number) => {
+  const pine = ({ x, y, z, size, turn, shadeOf }: { x: number; y: number; z: number; size: number; turn: number; shadeOf: number }) => {
     // (none on a load that starts on Potato, which leaves the far pines out: below)
     if (!highBuilt) return;
     for (let time2 = 0; time2 < 2; time2++) {
@@ -345,14 +345,14 @@ apart(() => {
     // somewhere up the slopes, more of them low down; none where the land's flat (the roads' dips, the foot)
     const time2 = 0.1 + Math.pow(roll(), 1.3) * 0.82, aa = angle + (roll() - 0.5) * 0.6, [x, y, z] = onHills(aa, time2), size = 0.5 + roll() * roll() * 0.9;
     if (y < 0.5) continue;
-    pine(x, y - 0.1, z, size, roll(), index2);
+    pine({ x, y: y - 0.1, z, size, turn: roll(), shadeOf: index2 });
     // (and often a smaller one beside it)
-    if (index2 % 3 === 0) { const [x2, y2, z2] = onHills(aa + 0.5, time2 + 0.03); if (y2 > 0.5) pine(x2, y2 - 0.1, z2, size * 0.7, (index2 * 0.37) % 1, index2 + 1); }
+    if (index2 % 3 === 0) { const [x2, y2, z2] = onHills(aa + 0.5, time2 + 0.03); if (y2 > 0.5) pine({ x: x2, y: y2 - 0.1, z: z2, size: size * 0.7, turn: (index2 * 0.37) % 1, shadeOf: index2 + 1 }); }
   }
 
   // ---------- the village, east past her house (village.ts) ----------
   let nth = 0;
-  backdrop.town.add(village((x, z, size) => pine(x, 0, z, size, (nth * 0.37) % 1, nth++)));
+  backdrop.town.add(village((x, z, size) => pine({ x, y: 0, z, size, turn: (nth * 0.37) % 1, shadeOf: nth++ })));
   // (the pines' own seasonal colours, as world.ts' trees: their needles turn red and orange in autumn)
   [PAL.pine, PAL.pine2].forEach((color3, i) => { if (parts[i].length) backdrop.pines.add(new Mesh(merge(parts[i]), seasonal(color3))); });
 
@@ -363,14 +363,14 @@ apart(() => {
     const pos: number[] = [], col: number[] = [];
     const snow = new Color(C.ice), near = new Color(C.steel), far = new Color(C.steel).lerp(snow, 0.45);
     const tintOf = (rock: Color) => (factor: number, count2: number) => tmp.copy(rock).lerp(snow, smooth(0.58, 0.74, factor + 0.07 * Math.sin(count2 * 0.011)));
-    ridge(pos, col, 150, first2 => 127 + waves(first2, [[5, 3, 0.4]]), first2 => 30 + waves(first2, [[8, 4, 2.6], [5, 9, 0.2], [3, 21, 4.0], [2, 37, 1.1]]), 24, tintOf(far));
+    ridge({ pos, col, seg: 150, callback: first2 => 127 + waves(first2, [[5, 3, 0.4]]), callback2: first2 => 30 + waves(first2, [[8, 4, 2.6], [5, 9, 0.2], [3, 21, 4.0], [2, 37, 1.1]]), depth: 24, tint: tintOf(far) });
     // (the near row stands back from the hills by the width of the valley the road runs in)
-    ridge(pos, col, 170, first2 => footR(first2) + HILL_DEPTH + 4.8 + 20, first2 => 18 + waves(first2, [[6, 6, 0.9], [3.5, 13, 3.3], [2.5, 27, 1.7], [1.5, 43, 0.3]]), 20, tintOf(near));
+    ridge({ pos, col, seg: 170, callback: first2 => footR(first2) + HILL_DEPTH + 4.8 + 20, callback2: first2 => 18 + waves(first2, [[6, 6, 0.9], [3.5, 13, 3.3], [2.5, 27, 1.7], [1.5, 43, 0.3]]), depth: 20, tint: tintOf(near) });
     // the road behind the hills, from where the roads' north ends join it round to where their south ends do
     const ring: [number, number][] = [];
     for (let angle2 = -JOIN; angle2 < JOIN; angle2 += 0.5) ring.push(ringAt(angle2));
     ring.push(ringAt(JOIN));
-    pave(pos, col, evenly(ring, DASH), 0, ringDir(-JOIN), ringDir(JOIN));
+    pave({ pos, col, line: evenly(ring, DASH), dx: 0, startDir: ringDir(-JOIN), endDir: ringDir(JOIN) });
     backdrop.peaks.add(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })));
   }
 
@@ -378,34 +378,34 @@ apart(() => {
   // out on the bay in summer only (when the icebergs have melted): a mesh of their own, there for the season
   {
     const pos: number[] = [], col: number[] = [];
-    const tri = (first2: number[], second2: number[], color3: number[], cc: Color) => { pos.push(...first2, ...second2, ...color3); for (let i = 0; i < 3; i++) col.push(cc.r, cc.g, cc.b); };
+    const tri = ({ first2, second2, color: color3, cc }: { first2: number[]; second2: number[]; color: number[]; cc: Color }) => { pos.push(...first2, ...second2, ...color3); for (let i = 0; i < 3; i++) col.push(cc.r, cc.g, cc.b); };
     const paper = new Color(C.paper), wood = new Color(C.timber);
     /** A sailboat at (x, z), its bow turned `turn`, `k` its size, `hc` its hull's colour; `gaff` a second, smaller mast. */
-    const boat = (x: number, z: number, turn: number, factor: number, hc: Color, gaff = false) => {
+    const boat = ({ x, z, turn, factor, hc, gaff = false }: { x: number; z: number; turn: number; factor: number; hc: Color; gaff?: boolean }) => {
       const cs = Math.cos(turn), sn = Math.sin(turn);
       const compute = (progress: number, y: number, width: number) => [x + (progress * cs - width * sn) * factor, y * factor, z + (progress * sn + width * cs) * factor];
       // a hull drawn in to its bow (+u), a strake in white along it
       const loser = 1.7, winner = 0.55, hull = [[-loser, -winner], [0.5, -winner], [loser, 0], [0.5, winner], [-loser, winner]];
       for (let i = 0; i < hull.length; i++) {
         const [u0, w0] = hull[i], [u1, w1] = hull[(i + 1) % hull.length];
-        tri(compute(u0, 0.45, w0), compute(u0 * 0.9, 0, w0 * 0.6), compute(u1, 0.45, w1), hc);
-        tri(compute(u1, 0.45, w1), compute(u0 * 0.9, 0, w0 * 0.6), compute(u1 * 0.9, 0, w1 * 0.6), hc);
-        tri(compute(0, 0.45, 0), compute(u0, 0.45, w0), compute(u1, 0.45, w1), wood);
+        tri({ first2: compute(u0, 0.45, w0), second2: compute(u0 * 0.9, 0, w0 * 0.6), color: compute(u1, 0.45, w1), cc: hc });
+        tri({ first2: compute(u1, 0.45, w1), second2: compute(u0 * 0.9, 0, w0 * 0.6), color: compute(u1 * 0.9, 0, w1 * 0.6), cc: hc });
+        tri({ first2: compute(0, 0.45, 0), second2: compute(u0, 0.45, w0), color: compute(u1, 0.45, w1), cc: wood });
       }
       // the mainsail and the jib, both sides
-      const sails = (at: number, height: number, back: number, fore: number) => {
+      const sails = ({ at, height, back, fore }: { at: number; height: number; back: number; fore: number }) => {
         for (const side of [1, -1]) {
-          tri(compute(at - 0.05, 0.6, 0), side > 0 ? compute(at - back, 0.7, 0) : compute(at - 0.05, height, 0), side > 0 ? compute(at - 0.05, height, 0) : compute(at - back, 0.7, 0), paper);
-          tri(compute(at + 0.08, 0.6, 0), side > 0 ? compute(at + 0.08, height * 0.86, 0) : compute(at + fore, 0.6, 0), side > 0 ? compute(at + fore, 0.6, 0) : compute(at + 0.08, height * 0.86, 0), paper);
+          tri({ first2: compute(at - 0.05, 0.6, 0), second2: side > 0 ? compute(at - back, 0.7, 0) : compute(at - 0.05, height, 0), color: side > 0 ? compute(at - 0.05, height, 0) : compute(at - back, 0.7, 0), cc: paper });
+          tri({ first2: compute(at + 0.08, 0.6, 0), second2: side > 0 ? compute(at + 0.08, height * 0.86, 0) : compute(at + fore, 0.6, 0), color: side > 0 ? compute(at + fore, 0.6, 0) : compute(at + 0.08, height * 0.86, 0), cc: paper });
         }
       };
-      sails(0.1, 3.3, 1.35, 1.4);
-      if (gaff) sails(-1.0, 2.3, 0.7, 0.01);
+      sails({ at: 0.1, height: 3.3, back: 1.35, fore: 1.4 });
+      if (gaff) sails({ at: -1.0, height: 2.3, back: 0.7, fore: 0.01 });
     };
     // (clear of the casino yacht's way in from the north-west, casino.ts, and of the islands and the icebergs)
     const hulls = [new Color(C.navy), new Color(C.red), new Color(C.paper), new Color(C.slate)];
-    boat(-27, -44, 0.4, 1.0, hulls[0]); boat(-62, -24, 2.6, 1.15, hulls[1], true); boat(-6, -58, -0.3, 1.0, hulls[2]);
-    boat(-46, -56, 3.4, 0.9, hulls[3]); boat(-80, -44, 0.9, 1.2, hulls[0], true); boat(-12, -34, 2.2, 0.7, hulls[1]);
+    boat({ x: -27, z: -44, turn: 0.4, factor: 1.0, hc: hulls[0] }); boat({ x: -62, z: -24, turn: 2.6, factor: 1.15, hc: hulls[1], gaff: true }); boat({ x: -6, z: -58, turn: -0.3, factor: 1.0, hc: hulls[2] });
+    boat({ x: -46, z: -56, turn: 3.4, factor: 0.9, hc: hulls[3] }); boat({ x: -80, z: -44, turn: 0.9, factor: 1.2, hc: hulls[0], gaff: true }); boat({ x: -12, z: -34, turn: 2.2, factor: 0.7, hc: hulls[1] });
     backdrop.boats.add(seasonLayer(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })), SUMMER));
   }
 
@@ -442,7 +442,7 @@ apart(() => {
   if (highBuilt) {
     const roll4 = dice(0xC10D5);
     const list: BufferGeometry[] = [];
-    const puff = (x: number, y: number, z: number, width: number, height: number, distance2: number, yaw: number) => {
+    const puff = ({ x, y, z, width, height, distance2, yaw }: { x: number; y: number; z: number; width: number; height: number; distance2: number; yaw: number }) => {
       const geometry2 = new IcosahedronGeometry(1, 1), at = geometry2.attributes.position;
       // (flat underneath)
       for (let i = 0; i < at.count; i++) if (at.getY(i) < -0.3) at.setY(i, -0.3);
@@ -455,7 +455,7 @@ apart(() => {
       for (let j = 0; j < count2; j++) {
         const along = (j - (count2 - 1) / 2) * size * 1.25, factor = 1 - Math.abs(j - (count2 - 1) / 2) / count2 * 0.9;
         // along the bank, across the line of sight
-        puff(cx - Math.sin(angle3) * along, y + size * 0.3 * factor, cz + Math.cos(angle3) * along, size * 1.5 * factor, size * 0.62 * factor, size * factor, -angle3);
+        puff({ x: cx - Math.sin(angle3) * along, y: y + size * 0.3 * factor, z: cz + Math.cos(angle3) * along, width: size * 1.5 * factor, height: size * 0.62 * factor, distance2: size * factor, yaw: -angle3 });
       }
     }
     const cloudMat = new MeshLambertMaterial({ color: 0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity: 0.5, fog: false, transparent: true, opacity: 0.9, depthWrite: false });

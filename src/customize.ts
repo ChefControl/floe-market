@@ -11,6 +11,8 @@ import { Mesh, type Object3D, Raycaster, type Vector3 } from 'three';
 import { CAM_YAW, camera, OFF, scene } from './render';
 import { V } from './util';
 import { FRAMES, GREY, HAIR, LEGS, rng, SHOES, SKINS, SKIRTS, type Cheeks, type Cut, type Eyes, type Face, type Mouth } from './wardrobe';
+const INCLUDE_CHILDREN = true;
+
 
 export interface Choice {
   woman: boolean;
@@ -114,7 +116,7 @@ const WORDS: Partial<Record<string, string>> = {
 };
 /** Little drawings of the eyes and mouths (32 across, in the text colour), and what each is called. */
 const svg = (inner: string) => `<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
-const dots = (active = true, active2 = true) => (active ? '<circle cx="10" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '') + (active2 ? '<circle cx="22" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '');
+const dots = ({ active = true, active2 = true }: { active?: boolean; active2?: boolean } = {}) => (active ? '<circle cx="10" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '') + (active2 ? '<circle cx="22" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '');
 const big = (shine: boolean) => [10, 22].map(x => `<circle cx="${x}" cy="16" r="5.4" stroke-width="2"/><circle cx="${x}" cy="16.6" r="2.8" fill="currentColor" stroke="none"/>`
   + (shine ? `<circle cx="${x + 1.2}" cy="15.2" r="1" fill="var(--pill)" stroke="none"/>` : '')).join('');
 const smile = '<path d="M9 14 Q16 22 23 14"/>';
@@ -127,7 +129,7 @@ const ICONS: { eyes: Record<Eyes, [string, string]>; mouth: Record<Mouth, [strin
     sleepy: ['Sleepy', '<path d="M5.5 14.5H14.5M17.5 14.5H26.5"/><path d="M7 14.5A3 3 0 0 0 13 14.5ZM19 14.5A3 3 0 0 0 25 14.5Z" fill="currentColor" stroke-width="1"/>'],
     lashes: ['Lashes', dots() + '<path d="M8 13.4L5.6 10.8M10 13L9.4 10.2M24 13.4L26.4 10.8M22 13L22.6 10.2" stroke-width="1.8"/>'],
     angry: ['Angry', dots() + '<path d="M5.5 10L14 13M26.5 10L18 13"/>'],
-    wink: ['Wink', dots(true, false) + '<path d="M18 18 Q22 11 26 18"/>'],
+    wink: ['Wink', dots({ active: true, active2: false }) + '<path d="M18 18 Q22 11 26 18"/>'],
   },
   mouth: {
     none: ['None', ''],
@@ -176,14 +178,14 @@ function render() {
 }
 
 /** Opens or closes the panel (the settings menu closes as it opens). */
-export function openLook(open: boolean) {
+export function openLook({ open }: { open: boolean }) {
   panel.hidden = !open;
   dressPlayer();
-  if (open) { openSettings(false); render(); lookAgain = 0; }
+  if (open) { openSettings({ open: false }); render(); lookAgain = 0; }
 }
 
-elementById('lookOpen').addEventListener('click', () => openLook(true));
-elementById('lookDone').addEventListener('click', () => openLook(false));
+elementById('lookOpen').addEventListener('click', () => openLook({ open: true }));
+elementById('lookDone').addEventListener('click', () => openLook({ open: false }));
 tabsEl.querySelectorAll('button').forEach((button, i) => button.addEventListener('click', () => { tab = i; render(); }));
 // arrow keys move along the tabs, as in any tab list
 tabsEl.addEventListener('keydown', event => {
@@ -193,7 +195,7 @@ tabsEl.addEventListener('keydown', event => {
   render();
   tabsEl.querySelectorAll('button')[tab].focus();
 });
-window.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) openLook(false); });
+window.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) openLook({ open: false }); });
 onQuality(() => { if (!panel.hidden) render(); });
 
 /** Its own dice, seeded like the crowd's (wardrobe.ts). */
@@ -216,7 +218,7 @@ elementById('lookDice').addEventListener('click', () => {
 /** Each frame, with the panel open: the player turns round to face the camera, and walking off closes it. */
 export function updLook(dt: number) {
   if (panel.hidden) return;
-  if (player.moving) { openLook(false); return; }
+  if (player.moving) { openLook({ open: false }); return; }
   let distance = CAM_YAW - player.h;
   distance = Math.atan2(Math.sin(distance), Math.cos(distance));
   player.h += distance * Math.min(1, dt * 8);
@@ -243,7 +245,7 @@ function clearView(into: Vector3) {
     tryAt.lerpVectors(CLOSE_LOW, CLOSE_HIGH, time);
     // starting a little way out, past what they're carrying
     ray.set(face, tryAt.clone().normalize()); ray.near = 0.7; ray.far = tryAt.length();
-    if (!ray.intersectObject(scene, true).some(intersection => inTheWay(intersection.object))) return into.copy(tryAt);
+    if (!ray.intersectObject(scene, INCLUDE_CHILDREN).some(intersection => inTheWay(intersection.object))) return into.copy(tryAt);
   }
   return into.copy(CLOSE_HIGH);
 }

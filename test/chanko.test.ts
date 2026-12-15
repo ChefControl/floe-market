@@ -27,7 +27,7 @@ async function atPot() {
   };
   const run = (scale2: number) => { for (let time = 0; time < scale2 - 1e-9; time += 1 / 60) { game2.game.tick(1 / 60); film(); } };
   const key = (type: 'keydown' | 'keyup') => window.dispatchEvent(new KeyboardEvent(type, { code: 'Space', cancelable: true }));
-  const ptr = (type: string, x: number, y: number, on = 'showPlay') => elementById(on).dispatchEvent(new PointerEvent(type, { pointerId: 5, clientX: x, clientY: y, bubbles: true }));
+  const ptr = ({ type, x, y, on = 'showPlay' }: { type: string; x: number; y: number; on?: string }) => elementById(on).dispatchEvent(new PointerEvent(type, { pointerId: 5, clientX: x, clientY: y, bubbles: true }));
   /** Where a point in the world is on the screen. */
   const onScreen = (x: number, y: number, z: number) => {
     const vector = new Vector3(x, y, z).project(render.camera);
@@ -49,9 +49,9 @@ async function atPot() {
     // (the next piece hops up onto the board first)
     run(0.45);
     const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38), to = onScreen(pOT.x, CY + 1.37, pOT.z);
-    ptr('pointerdown', from.x, from.y);
-    ptr('pointermove', from.x + (to.x - from.x) / 2.7, from.y + (to.y - from.y) / 2.7);
-    ptr('pointerup', from.x + (to.x - from.x) / 2.7, from.y + (to.y - from.y) / 2.7);
+    ptr({ type: 'pointerdown', x: from.x, y: from.y });
+    ptr({ type: 'pointermove', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
+    ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
     run(1.1);
   };
   /** Throws until the throw's done (and the basket's tipped in); how many throws it took. */
@@ -67,10 +67,10 @@ async function atPot() {
   const stir = (scale2 = 6, at?: { x: number; y: number }) => {
     until('Stir');
     const color2 = onScreen(pOT.x, CY + 1.37, pOT.z), point = at ?? { x: color2.x + 120, y: color2.y };
-    ptr('pointerdown', point.x, point.y); ptr('pointerup', point.x, point.y);
+    ptr({ type: 'pointerdown', x: point.x, y: point.y }); ptr({ type: 'pointerup', x: point.x, y: point.y });
     let angle = 0;
-    for (let i = 0; i < 60 * scale2; i++) { angle += Math.PI * 2 * 0.8 / 60; ptr('pointermove', color2.x + Math.cos(angle) * 120, color2.y + Math.sin(angle) * 120, i >= 60 ? 'showSteps' : 'showPlay'); run(1 / 60); }
-    ptr('pointerup', color2.x, color2.y);
+    for (let i = 0; i < 60 * scale2; i++) { angle += Math.PI * 2 * 0.8 / 60; ptr({ type: 'pointermove', x: color2.x + Math.cos(angle) * 120, y: color2.y + Math.sin(angle) * 120, on: i >= 60 ? 'showSteps' : 'showPlay' }); run(1 / 60); }
+    ptr({ type: 'pointerup', x: color2.x, y: color2.y });
   };
   return { g: game2, plan, cellar, fight, show, run, key, ptr, onScreen, until, open, cut, throwOne, throwAll, season, stir, F: () => fight.currentFight() };
 }
@@ -112,7 +112,7 @@ describe('the cooking show at the pot', () => {
     const [fight, gong] = await Promise.all([import('../src/fight'), import('../src/gong')]);
     // a crowd of 220: 111 beat him (Hakkaku: more than half)
     const boss = fight.BOSSES[0], apply = (turned: number) => ({ boss, turned, worst: null, at: 0 });
-    const vector = (base: number, at35: number, at50: number) => gong.verdict(boss, apply(base), 220, { at35: apply(at35), at50: apply(at50) });
+    const vector = (base: number, at35: number, at50: number) => gong.verdict({ boss, forecast2: apply(base), crowd2: 220, cooked: { at35: apply(at35), at50: apply(at50) } });
     expect(vector(134, 140, 150)).toBe('win');
     expect(vector(111, 130, 140)).toBe('likelywin');
     expect(vector(100, 111, 125)).toBe('maybe');
@@ -178,18 +178,18 @@ describe('the cooking show at the pot', () => {
     until('Throw');
     run(0.45);
     const pOT = plan.POT, CY = cellar.CY, from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38), mid = onScreen(pOT.x, CY + 1.37, pOT.z);
-    ptr('pointerdown', from.x, from.y);
+    ptr({ type: 'pointerdown', x: from.x, y: from.y });
     expect(show.showState()!.aim.dots).toBe(0);
     // aimed at the pot's middle
-    ptr('pointermove', from.x + (mid.x - from.x) / 2.7, from.y + (mid.y - from.y) / 2.7);
+    ptr({ type: 'pointermove', x: from.x + (mid.x - from.x) / 2.7, y: from.y + (mid.y - from.y) / 2.7 });
     run(1 / 60);
     expect(show.showState()!.aim).toEqual({ dots: 22, red: 0 });
     // aimed well past the pot
     const far = onScreen(pOT.x + 2.5, CY + 1.37, pOT.z - 1.5);
-    ptr('pointermove', from.x + (far.x - from.x) / 2.7, from.y + (far.y - from.y) / 2.7);
+    ptr({ type: 'pointermove', x: from.x + (far.x - from.x) / 2.7, y: from.y + (far.y - from.y) / 2.7 });
     run(1 / 60);
     expect(show.showState()!.aim).toEqual({ dots: 22, red: 22 });
-    ptr('pointerup', from.x + (far.x - from.x) / 2.7, from.y + (far.y - from.y) / 2.7);
+    ptr({ type: 'pointerup', x: from.x + (far.x - from.x) / 2.7, y: from.y + (far.y - from.y) / 2.7 });
     run(1 / 60);
     expect(show.showState()!.aim.dots).toBe(0);
   }, 60_000);
@@ -271,9 +271,9 @@ describe('the cooking show at the pot', () => {
     const toss = (scale2: number) => {
       run(0.45);
       const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38), to = onScreen(pOT.x, CY + 1.37, pOT.z);
-      ptr('pointerdown', from.x, from.y);
-      ptr('pointermove', from.x + (to.x - from.x) / 2.7, from.y + (to.y - from.y) / 2.7);
-      ptr('pointerup', from.x + (to.x - from.x) / 2.7, from.y + (to.y - from.y) / 2.7);
+      ptr({ type: 'pointerdown', x: from.x, y: from.y });
+      ptr({ type: 'pointermove', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
+      ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
       run(scale2);
     };
     const rings = () => state.rings.filter(mesh2 => mesh2.visible);
@@ -381,8 +381,8 @@ describe('the cooking show at the pot', () => {
     until('Throw');
     run(0.1);
     const from = onScreen(plan.POT.x, cellar.CY + 0.99, plan.POT.z + 1.38), to = onScreen(plan.POT.x, cellar.CY + 1.37, plan.POT.z);
-    ptr('pointerdown', from.x, from.y);
-    ptr('pointerup', from.x + (to.x - from.x) / 2.7, from.y + (to.y - from.y) / 2.7);
+    ptr({ type: 'pointerdown', x: from.x, y: from.y });
+    ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
     run(0.1);
     expect(show.showState()!.run.got[1]).toHaveLength(0);
     elementById('showShut').click();
@@ -465,7 +465,7 @@ describe('the cooking show at the pot', () => {
     // (twelve bowls in the player's arms, as with the bigger pack)
     const back = g.player.back;
     back.cap = 14;
-    for (let i = 0; i < 12; i++) back.put(g.items.newBowl(true));
+    for (let i = 0; i < 12; i++) back.put(g.items.newBowl({ mush: true }));
     const held = back.all();
     expect(held).toHaveLength(12);
     elementById('cook').click();

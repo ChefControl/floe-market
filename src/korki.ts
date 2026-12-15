@@ -30,7 +30,7 @@ const gold = new MeshPhongMaterial({ color: 0xC99A22, specular: 0xFFE8A0, shinin
 /** Darker gold for the "rubber" parts (tires, grips) so the shape still reads in one metal. */
 const deepGold = new MeshPhongMaterial({ color: 0x8E6414, specular: 0xC9A04A, shininess: 40, emissive: 0x0A0600 });
 
-function part(geo: BufferGeometry, material: Material | Material[] = gold, x = 0, y = 0, z = 0) {
+function part({ geo, material = gold, x = 0, y = 0, z = 0 }: { geo: BufferGeometry; material?: Material | Material[]; x?: number; y?: number; z?: number }) {
   const mesh2 = new Mesh(geo, material);
   mesh2.position.set(x, y, z);
   mesh2.castShadow = true;
@@ -40,16 +40,16 @@ function part(geo: BufferGeometry, material: Material | Material[] = gold, x = 0
 
 type position2 = [x: number, y: number];
 /** Flat bar between two side-view points. */
-function strut(first: position2, second: position2, time: number, width: number, z = 0) {
+function strut({ first, second, time, width, z = 0 }: { first: position2; second: position2; time: number; width: number; z?: number }) {
   const dx = second[0] - first[0], dy = second[1] - first[1];
-  const mesh2 = part(new BoxGeometry(Math.hypot(dx, dy), time, width), gold, (first[0] + second[0]) / 2, (first[1] + second[1]) / 2, z);
+  const mesh2 = part({ geo: new BoxGeometry(Math.hypot(dx, dy), time, width), material: gold, x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2, z });
   mesh2.rotation.z = Math.atan2(dy, dx);
   return mesh2;
 }
 /** Round tube between two side-view points. */
-function rod(first: position2, second: position2, radius: number, z = 0, meshPhongMaterial = gold) {
+function rod({ first, second, radius, z = 0, meshPhongMaterial = gold }: { first: position2; second: position2; radius: number; z?: number; meshPhongMaterial?: MeshPhongMaterial }) {
   const dx = second[0] - first[0], dy = second[1] - first[1];
-  const mesh2 = part(new CylinderGeometry(radius, radius, Math.hypot(dx, dy), 12), meshPhongMaterial, (first[0] + second[0]) / 2, (first[1] + second[1]) / 2, z);
+  const mesh2 = part({ geo: new CylinderGeometry(radius, radius, Math.hypot(dx, dy), 12), material: meshPhongMaterial, x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2, z });
   mesh2.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
   return mesh2;
 }
@@ -59,11 +59,11 @@ function shock(first: position2, second: position2, z = 0) {
   const group = new Group();
   group.position.set(first[0], first[1], z);
   group.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
-  group.add(part(new CylinderGeometry(0.012, 0.012, len, 8), gold, 0, len / 2, 0));
-  group.add(part(new CylinderGeometry(0.024, 0.024, 0.03, 12), gold, 0, len * 0.1, 0));
+  group.add(part({ geo: new CylinderGeometry(0.012, 0.012, len, 8), material: gold, x: 0, y: len / 2, z: 0 }));
+  group.add(part({ geo: new CylinderGeometry(0.024, 0.024, 0.03, 12), material: gold, x: 0, y: len * 0.1, z: 0 }));
   const coil = new TorusGeometry(0.022, 0.006, 6, 14);
   for (let i = 0; i < 7; i++) {
-    const mesh2 = part(coil, gold, 0, len * (0.22 + i * 0.1), 0);
+    const mesh2 = part({ geo: coil, material: gold, x: 0, y: len * (0.22 + i * 0.1), z: 0 });
     mesh2.rotation.x = Math.PI / 2;
     group.add(mesh2);
   }
@@ -72,21 +72,21 @@ function shock(first: position2, second: position2, z = 0) {
 
 /** 10-inch wheel: fat tire, split five-spoke rim, disc brake; the rear has the hub motor. */
 const right = 0.132;
-function wheel(x: number, rear: boolean) {
+function wheel({ x, rear }: { x: number; rear: boolean }) {
   const group = new Group();
   group.position.set(x, right, 0);
-  group.add(part(new TorusGeometry(0.095, 0.037, 10, 28), deepGold));
-  group.add(part(new TorusGeometry(0.07, 0.012, 6, 24)));
+  group.add(part({ geo: new TorusGeometry(0.095, 0.037, 10, 28), material: deepGold }));
+  group.add(part({ geo: new TorusGeometry(0.07, 0.012, 6, 24) }));
   for (let i = 0; i < 5; i++) {
     const angle = i * Math.PI * 2 / 5;
-    const mesh2 = part(new BoxGeometry(0.07, 0.014, 0.05), gold, Math.cos(angle) * 0.04, Math.sin(angle) * 0.04, 0);
+    const mesh2 = part({ geo: new BoxGeometry(0.07, 0.014, 0.05), material: gold, x: Math.cos(angle) * 0.04, y: Math.sin(angle) * 0.04, z: 0 });
     mesh2.rotation.z = angle;
     group.add(mesh2);
   }
-  const hub = part(new CylinderGeometry(rear ? 0.05 : 0.025, rear ? 0.05 : 0.025, 0.07, 16));
+  const hub = part({ geo: new CylinderGeometry(rear ? 0.05 : 0.025, rear ? 0.05 : 0.025, 0.07, 16) });
   hub.rotation.x = Math.PI / 2;
   group.add(hub);
-  const disc = part(new CylinderGeometry(0.066, 0.066, 0.004, 24), gold, 0, 0, -0.042);
+  const disc = part({ geo: new CylinderGeometry(0.066, 0.066, 0.004, 24), material: gold, x: 0, y: 0, z: -0.042 });
   disc.rotation.x = Math.PI / 2;
   group.add(disc);
   return group;
@@ -94,7 +94,7 @@ function wheel(x: number, rear: boolean) {
 
 /** Fender: a flattened ring arc over a wheel, from angle `a0` sweeping `arc` (radians, 0 = forward). */
 function fender(x: number, a0: number, arc: number) {
-  const mesh2 = part(new TorusGeometry(0.15, 0.018, 6, 20, arc), gold, x, right, 0);
+  const mesh2 = part({ geo: new TorusGeometry(0.15, 0.018, 6, 20, arc), material: gold, x, y: right, z: 0 });
   mesh2.rotation.z = a0;
   mesh2.scale.z = 2.6;
   return mesh2;
@@ -134,62 +134,62 @@ function buildScooter() {
   shape.closePath();
   const chassis = new ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2, curveSegments: 12 });
   chassis.translate(0, 0, -0.1);
-  group.add(part(chassis));
-  group.add(part(new BoxGeometry(0.46, 0.004, 0.17), [gold, gold, logoMat, gold, gold, gold], -0.04, 0.3155, 0));
+  group.add(part({ geo: chassis }));
+  group.add(part({ geo: new BoxGeometry(0.46, 0.004, 0.17), material: [gold, gold, logoMat, gold, gold, gold], x: -0.04, y: 0.3155, z: 0 }));
 
   // Steering head and the raked stem (it leans back ~7.5°), with the folding clamp near the bottom.
   const rake = 0.13, up: position2 = [-Math.sin(rake), Math.cos(rake)];
   const at = (from: position2, distance: number): position2 => [from[0] + up[0] * distance, from[1] + up[1] * distance];
   const headBase: position2 = [0.43, 0.42];
-  group.add(rod(headBase, at(headBase, 0.2), 0.045));
+  group.add(rod({ first: headBase, second: at(headBase, 0.2), radius: 0.045 }));
   const stemBase = at(headBase, 0.2), top = at(stemBase, 0.75);
-  group.add(rod(stemBase, top, 0.021));
-  group.add(rod(at(stemBase, 0.06), at(stemBase, 0.13), 0.032));
+  group.add(rod({ first: stemBase, second: top, radius: 0.021 }));
+  group.add(rod({ first: at(stemBase, 0.06), second: at(stemBase, 0.13), radius: 0.032 }));
 
   // Handlebar: T-bar with grips, brake levers, the round display in the middle.
-  const bar = part(new CylinderGeometry(0.016, 0.016, 0.62, 10), gold, top[0], top[1], 0);
+  const bar = part({ geo: new CylinderGeometry(0.016, 0.016, 0.62, 10), material: gold, x: top[0], y: top[1], z: 0 });
   bar.rotation.x = Math.PI / 2;
   group.add(bar);
   for (const z of [-1, 1]) {
-    const grip = part(new CylinderGeometry(0.023, 0.023, 0.12, 10), deepGold, top[0], top[1], z * 0.25);
+    const grip = part({ geo: new CylinderGeometry(0.023, 0.023, 0.12, 10), material: deepGold, x: top[0], y: top[1], z: z * 0.25 });
     grip.rotation.x = Math.PI / 2;
     group.add(grip);
-    const lever = part(new BoxGeometry(0.1, 0.008, 0.012), gold, top[0] + 0.05, top[1] - 0.01, z * 0.21);
+    const lever = part({ geo: new BoxGeometry(0.1, 0.008, 0.012), material: gold, x: top[0] + 0.05, y: top[1] - 0.01, z: z * 0.21 });
     lever.rotation.y = z * 0.25;
     group.add(lever);
   }
-  const display = part(new CylinderGeometry(0.042, 0.042, 0.022, 20), gold, top[0] - 0.01, top[1] + 0.035, 0);
+  const display = part({ geo: new CylinderGeometry(0.042, 0.042, 0.022, 20), material: gold, x: top[0] - 0.01, y: top[1] + 0.035, z: 0 });
   display.rotation.z = 0.9;
   group.add(display);
 
   // Front suspension: twin arms from under the head to the axle, a shock on each side.
   const frontAxle: position2 = [0.5, right];
   for (const z of [-0.055, 0.055]) {
-    group.add(strut([0.41, 0.39], frontAxle, 0.03, 0.016, z));
+    group.add(strut({ first: [0.41, 0.39], second: frontAxle, time: 0.03, width: 0.016, z }));
     group.add(shock([0.47, 0.44], [0.49, 0.2], z));
   }
 
   // Rear: swingarms pivoting at the deck's end, the coil-over standing under the kick-tail,
   // the folding hook sticking out back.
   const rearAxle: position2 = [-0.47, right];
-  for (const z of [-0.055, 0.055]) group.add(strut([-0.27, 0.25], rearAxle, 0.045, 0.016, z));
+  for (const z of [-0.055, 0.055]) group.add(strut({ first: [-0.27, 0.25], second: rearAxle, time: 0.045, width: 0.016, z }));
   group.add(shock([-0.36, 0.2], [-0.35, 0.39]));
-  group.add(strut([-0.42, 0.42], [-0.52, 0.43], 0.02, 0.07));
+  group.add(strut({ first: [-0.42, 0.42], second: [-0.52, 0.43], time: 0.02, width: 0.07 }));
 
-  group.add(wheel(frontAxle[0], false), wheel(rearAxle[0], true));
+  group.add(wheel({ x: frontAxle[0], rear: false }), wheel({ x: rearAxle[0], rear: true }));
   group.add(fender(frontAxle[0], 0.35, 1.65), fender(rearAxle[0], Math.PI / 2 - 0.2, Math.PI / 2 + 0.6));
-  group.add(part(new BoxGeometry(0.04, 0.03, 0.08), gold, rearAxle[0] - 0.1, right + 0.15, 0));
+  group.add(part({ geo: new BoxGeometry(0.04, 0.03, 0.08), material: gold, x: rearAxle[0] - 0.1, y: right + 0.15, z: 0 }));
 
   // Kickstand, down from the deck on the left side.
-  const stand = strut([0.0, 0.215], [-0.05, 0.0], 0.015, 0.015, 0.12);
+  const stand = strut({ first: [0.0, 0.215], second: [-0.05, 0.0], time: 0.015, width: 0.015, z: 0.12 });
   group.add(stand);
   return group;
 }
 
 /** Plaque on the pedestal's front. */
 const plaque = canvasTex(512, 128, (context, width, height) => {
-  context.fillStyle = '#2B3A46'; rr(context, 0, 0, width, height, 18); context.fill();
-  context.strokeStyle = '#E3A92B'; context.lineWidth = 6; rr(context, 8, 8, width - 16, height - 16, 12); context.stroke();
+  context.fillStyle = '#2B3A46'; rr({ context, x: 0, y: 0, width, height, radius: 18 }); context.fill();
+  context.strokeStyle = '#E3A92B'; context.lineWidth = 6; rr({ context, x: 8, y: 8, width: width - 16, height: height - 16, radius: 12 }); context.stroke();
   context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillStyle = '#F2C14E';
   context.font = `800 62px ${FONT}`; context.fillText('KORKI', width / 2, 52);
   context.font = `600 24px ${FONT}`; context.fillText('NAMI Klima One · 5,000 km · Tel Aviv', width / 2, 98);
@@ -206,9 +206,9 @@ function buildStatue() {
   group.rotation.y = STATUE.h;
   const low = quietly(() => new Group());
   group.add(low);
-  low.add(mesh(new BoxGeometry(1.9, 0.18, 0.95), 0xD3DCE2, 0, 0.09, 0, true));
-  low.add(mesh(new BoxGeometry(1.7, 0.32, 0.8), 0xEEF2F5, 0, 0.34, 0, true));
-  const point = mesh(new BoxGeometry(1.1, 0.26, 0.01), [mat(0x2B3A46), mat(0x2B3A46), mat(0x2B3A46), mat(0x2B3A46), new MeshPhongMaterial({ map: plaque.tex }), mat(0x2B3A46)], 0, 0.34, 0.402);
+  low.add(mesh({ geo: new BoxGeometry(1.9, 0.18, 0.95), material: 0xD3DCE2, x: 0, y: 0.09, z: 0, cast: true }));
+  low.add(mesh({ geo: new BoxGeometry(1.7, 0.32, 0.8), material: 0xEEF2F5, x: 0, y: 0.34, z: 0, cast: true }));
+  const point = mesh({ geo: new BoxGeometry(1.1, 0.26, 0.01), material: [mat(0x2B3A46), mat(0x2B3A46), mat(0x2B3A46), mat(0x2B3A46), new MeshPhongMaterial({ map: plaque.tex }), mat(0x2B3A46)], x: 0, y: 0.34, z: 0.402 });
   low.add(point);
   const scooter = buildScooter();
   scooter.scale.setScalar(1.25);
@@ -222,7 +222,7 @@ function buildStatue() {
 }
 
 // ---------- state ----------
-const pad = decal(1.9, (context, width, height) => drawPad(context, width, height, '🛴'));
+const pad = decal(1.9, (context, width, height) => drawPad({ context, width, height, icon: '🛴' }));
 pad.mesh.position.set(KORKI.x, KORKI.y + 0.01, KORKI.z);
 pad.mesh.visible = false;
 

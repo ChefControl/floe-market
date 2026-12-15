@@ -108,7 +108,7 @@ function updRunner(runner: Runner, dt: number) {
     runner.h = Math.PI; runner.t -= dt;
     if (runner.t <= 0 && runner.back.items.length) {
       runner.t = 0.08 / factor;
-      if (pile.hasRoom()) pile.receive(runner.back.take()!, 0.25, 0.7);
+      if (pile.hasRoom()) pile.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.7 });
       else scene.remove(runner.back.take()!);
     }
     if (!runner.back.count2) runner.bags = 0;
@@ -123,16 +123,16 @@ function updRunner(runner: Runner, dt: number) {
     // (bags it couldn't get into the rice pot go back on the stack first; with the stack full, into the bin by it)
     if (runner.t <= 0 && runner.bags < 0 && runner.back.items.length) {
       runner.t = 0.08 / factor;
-      if (fieldStack.hasRoom()) fieldStack.receive(runner.back.take()!, 0.25, 0.7);
+      if (fieldStack.hasRoom()) fieldStack.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.7 });
       else scene.remove(runner.back.take()!);
-    } else if (runner.t <= 0 && runner.bags > runner.back.count2 && fieldStack.items.length) { runner.t = 0.08 / factor; runner.back.receive(fieldStack.take()!, 0.25, 0.7); runner.wait = 0; }
+    } else if (runner.t <= 0 && runner.bags > runner.back.count2 && fieldStack.items.length) { runner.t = 0.08 / factor; runner.back.receive({ mesh: fieldStack.take()!, dur: 0.25, arc: 0.7 }); runner.wait = 0; }
     if (runner.bags < 0 ? !runner.back.count2 : runner.back.count2 >= runner.bags || (runner.wait > 1.2 && !fieldStack.items.length)) {
       if (runner.back.count2 && runner.bags > 0) { runner.state = 'toRice'; runner.path = TO_POT.map(vector => ({ x: vector.x + SIDE[runner.i] * 0.5, z: vector.z })); }
       else { runner.bags = 0; runner.state = 'toPile'; }
     }
   } else if (runner.state === 'unloadRice') {
     runner.h = 0; runner.t -= dt; runner.wait += dt;
-    if (runner.t <= 0 && runner.back.items.length && ricePot.hasRoom()) { runner.t = 0.08 / factor; ricePot.receive(runner.back.take()!, 0.25, 0.8); runner.wait = 0; }
+    if (runner.t <= 0 && runner.back.items.length && ricePot.hasRoom()) { runner.t = 0.08 / factor; ricePot.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.8 }); runner.wait = 0; }
     if (runner.back.count2 === 0) { runner.bags = 0; runner.state = 'toPile'; }
     // (someone else filled the pot meanwhile: the rest goes back on the stack, so the fish isn't held up)
     else if (runner.wait > 3) { runner.bags = -1; runner.state = 'toStack'; runner.path = toStack(runner); }
@@ -142,7 +142,7 @@ function updRunner(runner: Runner, dt: number) {
     // (and not for a slice or two: a trip's worth)
     const want = !sushi.built || (fishRoom(runner) > runner.back.count2 && (runner.back.count2 > 0 || fishRoom(runner) >= 4));
     if (runner.t <= 0 && runner.back.hasRoom() && pile.items.length && want) {
-      runner.t = 0.08 / factor; runner.back.receive(pile.take()!, 0.25, 0.7); runner.wait = 0;
+      runner.t = 0.08 / factor; runner.back.receive({ mesh: pile.take()!, dur: 0.25, arc: 0.7 }); runner.wait = 0;
     }
     if (!runner.back.hasRoom() || (runner.back.count2 > 0 && runner.wait > 1.2 && (!pile.items.length || !want))) {
       runner.target = pickTarget(runner); runner.state = 'toTarget';
@@ -154,14 +154,14 @@ function updRunner(runner: Runner, dt: number) {
     runner.h = tg.h; runner.t -= dt;
     runner.wait += dt;
     if (runner.t <= 0 && runner.back.items.length && tg.stock.hasRoom()) {
-      runner.t = 0.08 / factor; tg.stock.receive(runner.back.take()!, 0.25, 0.8); runner.wait = 0;
+      runner.t = 0.08 / factor; tg.stock.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.8 }); runner.wait = 0;
     }
     if (runner.back.count2 === 0) runner.state = 'toPile';
     // (stage 2: with the tray full and rice waiting on the stack, the rest of the fish goes back on the pile)
     else if (sushi.built && runner.wait > 2 && !tg.stock.hasRoom() && riceWanted(runner)) { runner.bags = -1; runner.state = 'toPile'; }
   }
-  runner.g.position.y = sushi.built ? groundY(runner.g.position) : FY;
+  runner.g.position.y = sushi.built ? groundY({ point: runner.g.position }) : FY;
   runner.g.rotation.y = runner.h;
-  animPerson(runner.g, runner.moving, dt, runner.back.count2 > 0);
+  animPerson({ person: runner.g, moving: runner.moving, dt, carrying: runner.back.count2 > 0 });
   runner.back.layout(runner.h);
 }

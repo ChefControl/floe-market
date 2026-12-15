@@ -31,14 +31,14 @@ const FISH_BOX = { x0: -15, x1: 6, z0: -16, z1: -7.6 };
 const SWIM_Y = 0.04, SWIM_BOB = 0.03, DIP_Y = -0.16, DIP_NEAR = 1.0;
 /** Whether `p` is under (or near) the pier. */
 function underDeck(vector: Vector3) {
-  const near = (x0: number, x1: number, z0: number, z1: number) =>
+  const near = ({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) =>
     vector.x > x0 - DIP_NEAR && vector.x < x1 + DIP_NEAR && vector.z > z0 - DIP_NEAR && vector.z < z1 + DIP_NEAR;
   const { x0, x1, edge, arm } = PIER;
-  return near(x0, x1, arm.z0, edge) || near(arm.x0, x1, arm.z0, arm.z1);
+  return near({ x0, x1, z0: arm.z0, z1: edge }) || near({ x0: arm.x0, x1, z0: arm.z0, z1: arm.z1 });
 }
 const fish: Fish[] = [];
 
-function placeFish(fish2: Fish, far = false) {
+function placeFish({ fish2, far = false }: { fish2: Fish; far?: boolean }) {
   fish2.g.position.set(rand(FISH_BOX.x0, FISH_BOX.x1), SWIM_Y, far ? rand(-16, -12) : rand(FISH_BOX.z0, FISH_BOX.z1));
   fish2.dive = underDeck(fish2.g.position) ? 1 : 0;
   fish2.h = rand(0, Math.PI * 2); fish2.state = 'swim'; fish2.g.visible = true; fish2.g.scale.setScalar(1); fish2.g.rotation.set(0, 0, 0);
@@ -49,7 +49,7 @@ function placeFish(fish2: Fish, far = false) {
 
 for (let i = 0; i < 16; i++) {
   const fish2: Fish = { ...newFish(), h: 0, sp: rand(.7, 1.3), state: 'swim', re: 0, dive: 0 };
-  scene.add(fish2.g); placeFish(fish2); fish.push(fish2);
+  scene.add(fish2.g); placeFish({ fish2 }); fish.push(fish2);
 }
 
 export function updFish(dt: number, time: number) {
@@ -69,7 +69,7 @@ export function updFish(dt: number, time: number) {
       fish3.tail.rotation.y = Math.sin(time * 12 + fish3.sp * 5) * 0.45;
     } else if (fish3.state === 'gone') {
       fish3.re -= dt;
-      if (fish3.re <= 0) placeFish(fish3, true);
+      if (fish3.re <= 0) placeFish({ fish2: fish3, far: true });
     }
   }
 }
@@ -89,7 +89,7 @@ export interface Line {
    * (`q` null) until it reaches it at REACH, then with the fish `q` of the way through the air to the block (0 to 1).
    * Says whether the rope still shows.
    */
-  draw(time2: number, from: Vector3, fish: Vector3, other: number | null): boolean;
+  draw(options: { time: number; from: Vector3; fish: Vector3; other: number | null }): boolean;
   /** The catch has landed (or another has taken the line). */
   done(): void;
 }
@@ -143,16 +143,16 @@ function rodLine(count: number): Line & { busy: boolean } {
   const geo = apart(() => ropeGeometry(0.025), dice(0x20D + count));
   return {
     geo, material: mat(GOLD), busy: false,
-    draw(time2, from, fp, other) {
+    draw({ time: time2, from, fish: fp, other }) {
       if (other === null) {
         const scale2 = time2 / REACH;
         tip.lerpVectors(from, fp, scale2);
-        lay(geo, from, tip, { sag: -0.35 * scale2 * (1 - scale2), wave: 0.12 * (1 - scale2), waves: 1.5, phase: time2 * 46, floor: lineFloor });
+        lay({ geometry: geo, from, to: tip, hang: { sag: -0.35 * scale2 * (1 - scale2), wave: 0.12 * (1 - scale2), waves: 1.5, phase: time2 * 46, floor: lineFloor } });
         return true;
       }
       if (other >= 0.7) return false;
       const slack = Math.max(0, (other - 0.3) / 0.4), since = other * FLIGHT;
-      lay(geo, from, fp, { sag: 0.5 * slack * slack, wave: 0.05 * Math.exp(-since / 0.07) * Math.cos(since * 70), phase: -Math.PI / 2, floor: lineFloor });
+      lay({ geometry: geo, from, to: fp, hang: { sag: 0.5 * slack * slack, wave: 0.05 * Math.exp(-since / 0.07) * Math.cos(since * 70), phase: -Math.PI / 2, floor: lineFloor } });
       return true;
     },
     done() { this.busy = false; },
@@ -178,7 +178,7 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
   best.state = 'hooked'; incomingFish++;
   // (a rope's made for each catch, as one always was: three.js names what it makes from the game's luck, so a catch
   // still takes just as much of it, and the same game plays out the same)
-  const rope = src === 'net' ? null : mesh(G.rope, GOLD);
+  const rope = src === 'net' ? null : mesh({ geo: G.rope, material: GOLD });
   const drawn = rope ? line ?? freeRod() : null;
   if (rope && drawn) {
     // a line that's still out on an earlier catch lets go of it
@@ -203,7 +203,7 @@ export function updHooks(dt: number) {
     const fp = hook.f.g.position;
     const reach = hook.src === 'net' ? 0 : REACH;
     if (hook.t < reach) {
-      if (hook.rope && hook.line) hook.rope.visible = hook.line.draw(hook.t, from, fp, null);
+      if (hook.rope && hook.line) hook.rope.visible = hook.line.draw({ time: hook.t, from, fish: fp, other: null });
       continue;
     }
     if (!hook.airborne) { hook.airborne = true; hook.start.copy(fp); hook.yaw = wrap(hook.f.g.rotation.y); splash(fp); splashFx(fp); }
@@ -215,8 +215,8 @@ export function updHooks(dt: number) {
     hook.f.g.rotation.set(0, hook.yaw * (1 - turn), turn * Math.PI * 2);
     hook.f.tail.rotation.y = Math.sin(hook.t * 38) * 0.6 * (1 - other * 0.6);
     hook.drip -= dt;
-    if (other < 0.55 && hook.drip <= 0) { hook.drip = 0.045; pourFx(fp, 0xBDEFF8, 1, 0.03); }
-    if (hook.rope && hook.line) hook.rope.visible = hook.line.draw(hook.t, from, fp, other);
+    if (other < 0.55 && hook.drip <= 0) { hook.drip = 0.045; pourFx({ at: fp, color: 0xBDEFF8, count: 1, size: 0.03 }); }
+    if (hook.rope && hook.line) hook.rope.visible = hook.line.draw({ time: hook.t, from, fish: fp, other });
     if (other >= 1) {
       if (hook.rope) scene.remove(hook.rope);
       hook.line?.done();
@@ -272,7 +272,7 @@ export function updChopper(dt: number) {
     cut.constant = -x;
     cur2.g.children.forEach(object => { if (object !== cur2.body) object.visible = object.position.x > CUTS[i]; });
     const mesh2 = newFillet(); mesh2.position.set(x - 0.15, chopTop.y, CHOP.z);
-    pile.receive(mesh2, 0.32, 1.1);
+    pile.receive({ mesh: mesh2, dur: 0.32, arc: 1.1 });
   }
   if (chopper.cuts === CUTS.length && chopper.t >= each * CUTS.length) {
     incomingFish--; cur2.state = 'gone'; cur2.re = rand(1, 3); cur2.g.visible = false; chopper.cur = null;

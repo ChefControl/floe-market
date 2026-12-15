@@ -28,7 +28,7 @@ const ROOMS_HEAR = { landing: 0.3, kitchen: 0.24, craft: 0.12, prep: 0.13, grow:
 /** In the arena, all of it at the ringside and in the front of the stands, half of it by the far walls. */
 const RINGSIDE = 6.5, ARENA_FAR = 12.5, ARENA_LOW = 0.45;
 /** How much of the crowd the player hears where they are now, before smoothing. */
-export function hearsAt(point: { x: number; z: number }, down: boolean) {
+export function hearsAt({ point, down }: { point: { x: number; z: number }; down: boolean }) {
   const distance = Math.hypot(point.x - RING.x, point.z - RING.z);
   if (!down) return MUFFLED / (1 + (distance / 7) ** 2);
   const room = roomAt(point);
@@ -51,11 +51,11 @@ const RECORDED = 0.3;
 const rec = (clipVoice: ClipVoice) => clip(near({ ...clipVoice, v: (clipVoice.v ?? 0.3) * RECORDED }));
 /** A stretch `len` seconds long of a recording, from somewhere different in it each time, faded in over `fade` and
  *  out over `release`. */
-function slice(color: Clip, len: number, value2: number, dt = 0, fade = 0.06, rate = between(0.95, 1.05), release = 0.3) {
+function slice({ color, len, value2, dt = 0, fade = 0.06, rate = between(0.95, 1.05), release = 0.3 }: { color: Clip; len: number; value2: number; dt?: number; fade?: number; rate?: number; release?: number }) {
   rec({ clip: color, t: dt, from: between(0, Math.max(0, clipLength(color) - len * rate)), a: fade, hold: Math.max(0, len - fade - release), d: release, v: value2, rate });
 }
 /** A whole cheer, the crowd erupting and dying away (eased in, so it grows out of the roar under it). */
-const cheer = (color: 'cheer1' | 'cheer2', value2: number, dt = 0, rate = between(0.96, 1.04)) =>
+const cheer = ({ color, value2, dt = 0, rate = between(0.96, 1.04) }: { color: 'cheer1' | 'cheer2'; value2: number; dt?: number; rate?: number }) =>
   rec({ clip: color, t: dt, from: 0, a: 0.15, hold: clipLength(color) / rate - 0.6, d: 0.45, v: value2, rate });
 /** The recordings are in, to play instead of the synthesised crowd. */
 const recorded = () => (['chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const).every(hasClip);
@@ -79,7 +79,7 @@ function person() {
  * `count` people shouting at once, one of `vowels` each, starting within a moment of `dt`, about `d` long, their
  * pitch going `rise` times up (or down, under 1) as they shout: "hey!", "ooh", "ohhh".
  */
-function shout(vowels: Vowel[], count: number, distance: number, value2: number, rise = 1, dt = 0) {
+function shout({ vowels, count, distance, value2, rise = 1, dt = 0 }: { vowels: Vowel[]; count: number; distance: number; value2: number; rise?: number; dt?: number }) {
   for (let i = 0; i < count; i++) {
     const point = person(), f2 = point.f * rise * between(0.92, 1.08);
     say({
@@ -93,7 +93,7 @@ let chatter = 0;
 const SYLLABLES: Vowel[] = ['a', 'o', 'e', 'u', 'i'];
 export function updRingSound(dt: number) {
   loadClips();
-  hears += (hearsAt(ear, ear.down) - hears) * Math.min(1, dt * 3);
+  hears += (hearsAt({ point: ear, down: ear.down }) - hears) * Math.min(1, dt * 3);
   // (a small crowd is quieter, and none silent: `size` is how full the hall is, 0 to 1, from the fans in it)
   loud += (Math.sqrt(Math.min(1, Math.max(0, crowd.size))) - loud) * Math.min(1, dt * 1.5);
   crowd.excite += (crowd.settle - crowd.excite) * Math.min(1, dt * 0.6);
@@ -133,7 +133,7 @@ function layers() {
 }
 
 /** Clapping: `per` hands a second for `secs`, each a short crack of filtered noise, thinning out as it goes. */
-function applause(secs: number, per: number, value2: number, dt = 0) {
+function applause({ secs, per, value2, dt = 0 }: { secs: number; per: number; value2: number; dt?: number }) {
   const count = Math.round(secs * per);
   for (let i = 0; i < count; i++) {
     const when = dt + between(0, secs), fade = 1 - (when - dt) / secs * 0.7;
@@ -141,7 +141,7 @@ function applause(secs: number, per: number, value2: number, dt = 0) {
   }
 }
 /** A low thud: a foot coming down, two wrestlers meeting (the ring's own, heard full or empty), a cushion landing. */
-function thud(value2 = 0.3, dt = 0, item = 70, ring = false) {
+function thud({ value2 = 0.3, dt = 0, item = 70, ring = false }: { value2?: number; dt?: number; item?: number; ring?: boolean } = {}) {
   const factor = ring ? hears : hears * loud, object = { at, through: true, flat: true };
   tone({ ...object, t: dt, f: item, f2: item * 0.7, a: 0.008, d: 0.22, v: value2 * factor });
   noise({ ...object, t: dt, f: 260, kind: 'lowpass', a: 0.006, d: 0.08, v: value2 * 0.4 * factor });
@@ -152,34 +152,34 @@ export type Moment = 'billing' | 'stomp' | 'crouch' | 'charge' | 'edge' | 'win' 
  *  the wrestlers' own thuds. */
 export function react(moment: Moment) {
   if (!someone()) {
-    if (moment === 'stomp') thud(0.35, 0, 62, true);
-    if (moment === 'charge') thud(0.5, 0, 82, true);
+    if (moment === 'stomp') thud({ value2: 0.35, dt: 0, item: 62, ring: true });
+    if (moment === 'charge') thud({ value2: 0.5, dt: 0, item: 82, ring: true });
     return;
   }
   if (recorded()) { live(moment); return; }
   switch (moment) {
     case 'billing': excited(0.5); break;
     case 'stomp': // a foot comes down: "yoisho!" and a few claps
-      thud(0.35, 0, 62, true);
-      shout(['o', 'e'], 8, 0.28, 0.1, 1.2, 0.02);
-      applause(0.35, 40, 0.05, 0.02);
+      thud({ value2: 0.35, dt: 0, item: 62, ring: true });
+      shout({ vowels: ['o', 'e'], count: 8, distance: 0.28, value2: 0.1, rise: 1.2, dt: 0.02 });
+      applause({ secs: 0.35, per: 40, value2: 0.05, dt: 0.02 });
       excited(Math.max(crowd.excite, 0.55)); break;
     case 'crouch': excited(0.06, 0.06); break; // hush
     case 'charge': // they hit, and the room erupts
-      thud(0.5, 0, 82, true);
-      shout(['a', 'o'], 12, 0.9, 0.16, 1.1);
+      thud({ value2: 0.5, dt: 0, item: 82, ring: true });
+      shout({ vowels: ['a', 'o'], count: 12, distance: 0.9, value2: 0.16, rise: 1.1 });
       excited(1, 0.75); break;
-    case 'edge': shout(['u', 'o'], 10, 0.8, 0.13, 1.35); excited(1, 0.8); break; // a heel on the straw: "ooh"
+    case 'edge': shout({ vowels: ['u', 'o'], count: 10, distance: 0.8, value2: 0.13, rise: 1.35 }); excited(1, 0.8); break; // a heel on the straw: "ooh"
     case 'win':
-      shout(['a', 'e'], 14, 1.1, 0.16, 0.9);
-      applause(3, 70, 0.06, 0.1);
+      shout({ vowels: ['a', 'e'], count: 14, distance: 1.1, value2: 0.16, rise: 0.9 });
+      applause({ secs: 3, per: 70, value2: 0.06, dt: 0.1 });
       excited(1.1, 0.35); break;
     case 'upset': // the lighter man won: louder, a long "ohhh", and cushions thrown into the ring
-      shout(['o', 'a'], 14, 1.6, 0.18, 0.72);
-      applause(3.6, 90, 0.07, 0.2);
-      for (let i = 0; i < 6; i++) thud(0.08, between(0.4, 2.2), between(90, 140));
+      shout({ vowels: ['o', 'a'], count: 14, distance: 1.6, value2: 0.18, rise: 0.72 });
+      applause({ secs: 3.6, per: 90, value2: 0.07, dt: 0.2 });
+      for (let i = 0; i < 6; i++) thud({ value2: 0.08, dt: between(0.4, 2.2), item: between(90, 140) });
       excited(1.25, 0.4); break;
-    case 'bow': applause(1.6, 45, 0.04); break;
+    case 'bow': applause({ secs: 1.6, per: 45, value2: 0.04 }); break;
   }
 }
 
@@ -191,28 +191,28 @@ function live(moment: Moment) {
       crowd.chantRest = 0.5; crowd.chant = Math.max(crowd.chant, 0.5);
       excited(0.5); break;
     case 'stomp': // a foot comes down: the chant lifts with it, and a few claps
-      thud(0.35, 0, 62, true);
+      thud({ value2: 0.35, dt: 0, item: 62, ring: true });
       crowd.chant = 1;
-      slice('applause', 0.6, 0.1, 0.05, 0.08);
+      slice({ color: 'applause', len: 0.6, value2: 0.1, dt: 0.05, fade: 0.08 });
       excited(Math.max(crowd.excite, 0.55)); break;
     case 'crouch': // the hush: the chant and the chatter fall away
       crowd.chant = crowd.chantRest = 0;
       excited(0.06, 0.06); break;
     case 'charge': // they hit: the roar surges, and rumbles on through the push
-      thud(0.5, 0, 82, true);
+      thud({ value2: 0.5, dt: 0, item: 82, ring: true });
       excited(1, 0.75); break;
     case 'edge': // a heel on the straw: the "ooh" rising over the roar
       rec({ clip: 'swell', from: between(2.2, 2.8), a: 0.25, hold: 0.9, d: 0.6, v: 0.45 });
       excited(1, 0.8); break;
     case 'win': // the winner's known: a cheer grows out of the roar, and applause after, as the roar drains away
-      cheer(rnd() < 0.5 ? 'cheer1' : 'cheer2', 0.6);
-      slice('applause', 3.2, 0.3, 0.8, 0.6, undefined, 1.0);
+      cheer({ color: rnd() < 0.5 ? 'cheer1' : 'cheer2', value2: 0.6 });
+      slice({ color: 'applause', len: 3.2, value2: 0.3, dt: 0.8, fade: 0.6, rate: undefined, release: 1.0 });
       excited(1.1, 0.3); break;
     case 'upset': // the lighter man won: the biggest cheer, held longer, and cushions thrown into the ring
-      cheer('cheer2', 0.7);
-      slice('applause', 3.8, 0.38, 0.9, 0.6, undefined, 1.2);
-      for (let i = 0; i < 6; i++) thud(0.08, between(0.4, 2.2), between(90, 140));
+      cheer({ color: 'cheer2', value2: 0.7 });
+      slice({ color: 'applause', len: 3.8, value2: 0.38, dt: 0.9, fade: 0.6, rate: undefined, release: 1.2 });
+      for (let i = 0; i < 6; i++) thud({ value2: 0.08, dt: between(0.4, 2.2), item: between(90, 140) });
       excited(1.25, 0.35); break;
-    case 'bow': slice('applause', 2.4, 0.3, 0, 0.4, undefined, 0.9); break;
+    case 'bow': slice({ color: 'applause', len: 2.4, value2: 0.3, dt: 0, fade: 0.4, rate: undefined, release: 0.9 }); break;
   }
 }

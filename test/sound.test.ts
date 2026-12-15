@@ -10,7 +10,7 @@ const near = (item: number, want: number) => Math.abs(item - want) < 1;
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 /** A game with the Web Audio stand-in, started by a key press unless `start` is false. */
-async function withSound(save?: SaveFixture, start = true) {
+async function withSound({ save, start = true }: { save?: SaveFixture; start?: boolean } = {}) {
   installFakeAudio();
   const game2 = await loadGame(save);
   const [audio, sfx, ambience, season, rain] = await Promise.all([
@@ -37,7 +37,7 @@ const tones = (ps: Played[]) => ps.filter(point => point.kind === 'tone' && poin
 
 describe('sound', () => {
   it('is silent until a tap or a key press, then starts the world sounding under the game', async () => {
-    const scale = await withSound(undefined, false);
+    const scale = await withSound({ save: undefined, start: false });
     scale.play(2);
     expect(fake.made).toBe(0);
     expect(scale.audio.audioContext()).toBeNull();
@@ -167,7 +167,7 @@ describe('sound', () => {
   });
 
   it('sounds money draining into an upgrade, then a run up the marimba when it is bought', async () => {
-    const { g, since } = await withSound({ money: 1000 });
+    const { g, since } = await withSound({ save: { money: 1000 } });
     const tile = g.unlocks.tiles.find(x => x.id === 'pack')!;
     g.placePlayer(tile.x, tile.z);
     g.press('e');
@@ -201,8 +201,8 @@ describe('sound', () => {
       ['unlock', sfx.unlock], ['pop', sfx.pop], ['chime', sfx.chime], ['level', sfx.levelUp], ['fanfare 1', () => sfx.fanfare(1)],
       ['fanfare 2', () => sfx.fanfare(2)], ['winter', () => sfx.seasonSting('winter')], ['spring', () => sfx.seasonSting('spring')],
       ['summer', () => sfx.seasonSting('summer')], ['autumn', () => sfx.seasonSting('fall')], ['tick', sfx.tick], ['win', sfx.win],
-      ['lose', sfx.lose], ['clink', () => sfx.clink(at)], ['swish', () => sfx.swish(at)], ['honk', () => sfx.honk(at)],
-      ['cross honk', () => sfx.honk(at, true)], ['boop', () => sfx.boop(at)], ['click', sfx.click],
+      ['lose', sfx.lose], ['clink', () => sfx.clink(at)], ['swish', () => sfx.swish(at)], ['honk', () => sfx.honk({ at })],
+      ['cross honk', () => sfx.honk({ at, cross: true })], ['boop', () => sfx.boop(at)], ['click', sfx.click],
     ];
     for (const [name, fn] of all) {
       play(0.6);
@@ -230,7 +230,7 @@ describe('sound', () => {
   });
 
   it('starts every sound from silence, so none clicks on its first sample', async () => {
-    const scale = await withSound({ tiles: bought(...MARKET), season: 1 }); // spring: a hi-hat on every eighth
+    const scale = await withSound({ save: { tiles: bought(...MARKET), season: 1 } }); // spring: a hi-hat on every eighth
     const all = scale.since(() => {
       scale.play(10);
       scale.sfx.step('winter'); scale.sfx.splash({ x: 0, z: -3 }); scale.sfx.tick(); scale.sfx.unlock();
@@ -325,8 +325,8 @@ describe('sound', () => {
   });
 
   it('changes the settings before sound has started without trouble', async () => {
-    const scale = await withSound(undefined, false);
-    scale.audio.setMute('music', true);
+    const scale = await withSound({ save: undefined, start: false });
+    scale.audio.setMute({ bus2: 'music', on: true });
     scale.audio.setLevel('sfx', 3);
     scale.audio.duck(0, 1);
     scale.g.press('x');
@@ -350,7 +350,7 @@ describe('music', () => {
     expect(start.some(point => point.kind === 'noise' || point.f === 95)).toBe(false); // no drum or shaker yet
     expect(start.some(point => point.type === 'sawtooth' || bass(point))).toBe(false); // nothing of the café
 
-    const built = await withSound({ tiles: bought(...MARKET) });
+    const built = await withSound({ save: { tiles: bought(...MARKET) } });
     const full = music(built.since(() => built.play(8)));
     expect(full.some(point => point.f === 95)).toBe(true); // the frame drum
     expect(full.some(point => point.kind === 'noise' && point.f === 7000)).toBe(true); // the shaker
@@ -359,7 +359,7 @@ describe('music', () => {
   });
 
   it('plays the café band in the restaurant: piano, bass and the tune, then drums and a walking bass as it is built', async () => {
-    const early = await withSound({ tiles: bought('sushi') });
+    const early = await withSound({ save: { tiles: bought('sushi') } });
     const start = music(early.since(() => early.play(8)));
     expect(early.audio.key.root).toBe(62); // winter's D major
     expect(start.filter(bass).length).toBeGreaterThan(3);
@@ -367,7 +367,7 @@ describe('music', () => {
     expect(lead(start).length).toBeGreaterThan(3);
     expect(start.some(point => point.kind === 'noise')).toBe(false); // no drums yet
 
-    const built = await withSound({ tiles: bought('sushi', ...CAFE) });
+    const built = await withSound({ save: { tiles: bought('sushi', ...CAFE) } });
     const full = music(built.since(() => built.play(8)));
     expect(full.some(point => point.kind === 'noise' && point.f === 3200)).toBe(true); // brushes
     expect(full.filter(bass).length).toBeGreaterThan(start.filter(bass).length * 1.5); // walking
@@ -381,7 +381,7 @@ describe('music', () => {
       [63, ps => ps.some(point => point.type === 'square')], // the reed
     ];
     for (const [i, [root, heard]] of want.entries()) {
-      const scale = await withSound({ tiles: bought('sushi', ...CAFE), season: i });
+      const scale = await withSound({ save: { tiles: bought('sushi', ...CAFE), season: i } });
       const played2 = music(scale.since(() => scale.play(8)));
       expect(scale.audio.key.root).toBe(root);
       expect(heard(played2)).toBe(true);
@@ -389,7 +389,7 @@ describe('music', () => {
   }, 30_000);
 
   it('plays each tune twice, and rests the tune every fifth verse', async () => {
-    const scale = await withSound({ tiles: bought('sushi') });
+    const scale = await withSound({ save: { tiles: bought('sushi') } });
     const verse = 8 * 8 * 60 / 84 / 2;
     const verses = [0, 1, 2, 3, 4].map(() => lead(scale.since(() => scale.play(verse))).length);
     // (high notes of the tune: a lower tune has fewer of them over 1500 Hz)
@@ -400,7 +400,7 @@ describe('music', () => {
   it('has no pops: no thump that starts high and drops fast, and nothing high-pitched', async () => {
     const saves = [{ tiles: bought(...MARKET) }, ...[0, 1, 2, 3].map(season => ({ tiles: bought('sushi', ...CAFE), season }))];
     for (const save of saves) {
-      const scale = await withSound(save);
+      const scale = await withSound({ save });
       const played2 = music(scale.since(() => scale.play(20)));
       expect(played2.filter(point => point.kind === 'tone' && point.type !== 'triangle').every(point => point.f < 4000)).toBe(true);
       expect(played2.some(point => point.kind === 'tone' && point.f > 100 && point.f < 130 && point.type === 'sine')).toBe(false); // the old kick's 110 Hz start
@@ -442,7 +442,7 @@ describe('music', () => {
   });
 
   it('keeps its beat when the game is held up (a window in the background gets few frames): no notes late, none off the beat', async () => {
-    const scale = await withSound({ tiles: bought('sushi', ...CAFE) });
+    const scale = await withSound({ save: { tiles: bought('sushi', ...CAFE) } });
     const eighth = 60 / 84 / 2;
     /** Where in its eighth a note falls: on it, or late by the swing. */
     const phase = (point: Played) => (((point.at % eighth) + eighth) % eighth).toFixed(4);
@@ -494,7 +494,7 @@ describe('music', () => {
   }, 30_000);
 
   it('brings the lounge band in up the quay to the casino yacht, in a key of its own, and gives it the music aboard', async () => {
-    const scale = await withSound({ tiles: bought(...MARKET) });
+    const scale = await withSound({ save: { tiles: bought(...MARKET) } });
     const music2 = await import('../src/music'), { GAMES, SHIP } = scale.g.layout;
     scale.g.placePlayer(0, -3);
     scale.play(2);
@@ -524,7 +524,7 @@ describe('music', () => {
   }, 30_000);
 
   it("plays Korki's tune once the player lingers on his statue's pad, from the top, the stage's music going out under it", async () => {
-    const scale = await withSound({ tiles: bought('korki') });
+    const scale = await withSound({ save: { tiles: bought('korki') } });
     const music2 = await import('../src/music'), kt = await import('../src/korkiTune'), { KORKI } = await import('../src/korki');
     scale.g.placePlayer(KORKI.x, KORKI.z);
     scale.play(2.5);
@@ -555,10 +555,10 @@ describe('music', () => {
   }, 30_000);
 
   it("the Undertow's band, down in the stage 3 cellar: through the out-of-order stall in Mama Moray's restroom, and the music in the club", async () => {
-    const scale = await withSound({
+    const scale = await withSound({ save: {
       tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5),
       ring: { beaten: 2, lines: { mush: { n: 1 } }, den: { door: true } },
-    });
+    } });
     const music2 = await import('../src/music'), { CY } = await import('../src/cellar'), plan = await import('../src/cellarPlan');
     const { club } = await import('../src/noir'), { DEN, LOO } = scale.g.layout;
     const at = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z), mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
@@ -592,10 +592,10 @@ describe('music', () => {
   }, 30_000);
 
   it("the Undertow's band plays on as you walk in through the out-of-order stall and out again: one tune going on, never started over", async () => {
-    const scale = await withSound({
+    const scale = await withSound({ save: {
       tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5),
       ring: { beaten: 2, lines: { mush: { n: 1 } }, den: { door: true } },
-    });
+    } });
     const music2 = await import('../src/music'), { CY } = await import('../src/cellar'), plan = await import('../src/cellarPlan');
     const { club, eighth, NOIR_STEPS } = await import('../src/noir'), { DEN, LOO } = scale.g.layout;
     const at = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z), mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
@@ -636,7 +636,7 @@ describe('music', () => {
     const url = URL.createObjectURL;
     URL.createObjectURL = () => 'blob:tick';
     try {
-      const scale = await withSound({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } });
+      const scale = await withSound({ save: { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } } });
       const [plan, cellar, fight, show, model, pot] = await Promise.all([
         import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
       ]);
@@ -680,7 +680,7 @@ describe('music', () => {
   it('the casino yacht\'s room: the dining room faint below anywhere aboard, the bar up close, and each guest\'s spin from their machine', async () => {
     const fetch = vi.fn(() => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }));
     vi.stubGlobal('fetch', fetch);
-    const scale = await withSound({ tiles: bought('roulette') });
+    const scale = await withSound({ save: { tiles: bought('roulette') } });
     const { roomTones } = await import('../src/roomTone'), { BAR, ROW, SPINS } = await import('../src/casinoSalon');
     const { GAMES, SHIP } = scale.g.layout, settle = () => new Promise(callback => setTimeout(callback, 0));
     scale.g.placePlayer(0, -3);
@@ -764,14 +764,14 @@ describe('ambience', () => {
     expect(scale.bed(420)).toBe(0);
     const winter = scale.wind();
     expect(winter).toBeGreaterThan(0.27 * 0.3 - 1e-9); // a winter wind, between gusts at least
-    scale.season.setSeason(2, 0, true);
+    scale.season.setSeason({ index: 2, time: 0, silent: true });
     at(0, 0);
     const summer = scale.wind();
     expect(summer).toBeLessThan(winter);
     expect(summer).toBeLessThanOrEqual(0.04);
     expect(scale.bed(4200)).toBeCloseTo(0.03); // cicadas
-    scale.audio.setMute('amb', true);
-    scale.season.setSeason(0, 0, true);
+    scale.audio.setMute({ bus2: 'amb', on: true });
+    scale.season.setSeason({ index: 0, time: 0, silent: true });
     at(0, 0);
     expect(scale.wind()).toBe(summer); // left alone while sound's off
   });
@@ -816,7 +816,7 @@ describe('ambience', () => {
   });
 
   it('murmurs with diners in the restaurant, under crickets at dusk', async () => {
-    const scale = await withSound({ tiles: bought('sushi'), plates: 12, season: 2 });
+    const scale = await withSound({ save: { tiles: bought('sushi'), plates: 12, season: 2 } });
     scale.g.placePlayer(0, 12);
     const evening = scale.since(() => scale.play(25));
     expect(scale.g.restaurant.sushi.diners.length).toBeGreaterThan(0);
@@ -825,7 +825,7 @@ describe('ambience', () => {
   });
 
   it('calls now and then: gulls over the sea, birds by day in spring', async () => {
-    const scale = await withSound({ season: 1 });
+    const scale = await withSound({ save: { season: 1 } });
     scale.g.placePlayer(0, -4);
     const day = scale.since(() => scale.play(40));
     expect(day.some(point => point.bus === 'amb' && point.type === 'triangle' && point.f >= 1500 && point.f <= 1800)).toBe(true);
@@ -836,7 +836,7 @@ describe('ambience', () => {
 it("leaves the game's own random numbers alone", async () => {
   const run = async (sound: boolean) => {
     vi.spyOn(Math, 'random').mockImplementation(seeded(9));
-    const scale = await withSound(undefined, sound);
+    const scale = await withSound({ save: undefined, start: sound });
     scale.g.placePlayer(scale.g.stations.PAD.x, scale.g.stations.PAD.z);
     scale.play(20);
     return [scale.g.stations.pile.count2, scale.g.counters.C1.queue.length, Math.random()];

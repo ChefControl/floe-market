@@ -131,22 +131,22 @@ export function buyGus() {
 gusBtn.addEventListener('click', () => buyGus());
 
 const here = () => level.down && found.den;
-const barPad = gamePad(DRINK_PAD, '🍸', barPanel, {
+const barPad = gamePad({ at: DRINK_PAD, icon: '🍸', panel: barPanel, height: {
   opened() { barMsg.textContent = 'Angler Al wipes the counter. "What\'ll it be?"'; refreshBar(); say('al', nextLine('al')); },
   closed() { if (pour) drunk(); },
   greet() {},
   live: () => !!pour,
   say: text => say('al', text),
   away: 'Hey, your drink!',
-}, { at: V(BARMAN.x, CY + 1.55, DEN_BAR.front - 0.35), from: V(0, 0.5, 1).normalize(), wide: 2.4, tall: 1.9 }, here, BAR_REACH);
+}, view: { at: V(BARMAN.x, CY + 1.55, DEN_BAR.front - 0.35), from: V(0, 0.5, 1).normalize(), wide: 2.4, tall: 1.9 }, here, reach: BAR_REACH });
 // Gus has no pad: speak to him (E, or Talk) and his panel opens, the camera coming in on him from the side, till you
 // move (from `gusFrom`, where you stood to speak to him)
 const gus = BAR_STOOLS[3], gusView = { at: V(gus.x, CY + 1.2, gus.z + 0.1), from: V(0.7, 0.55, 0.75).normalize(), wide: 1.8, tall: 1.6 };
 let gusOpen = false;
 // (Esc, as moving off: he turns back to his mug)
-kitPanel(gusPanel, { place: 'card', skin: 'casino', close: () => openGus(false) });
+kitPanel(gusPanel, { place: 'card', skin: 'casino', close: () => openGus({ open: false }) });
 const gusFrom = V(0, 0, 0);
-function openGus(open: boolean) {
+function openGus({ open }: { open: boolean }) {
   if (open === gusOpen) return;
   gusOpen = open;
   gusPanel.hidden = !open;
@@ -190,9 +190,9 @@ export function updClub(dt: number) {
   const quiet = by[0]?.[0] ?? null, press = buyHeld() && !pressed;
   pressed = buyHeld();
   const free = !!quiet && !talk[quiet].b.text && !(quiet === 'gus' && gusOpen);
-  offerTalk(free);
-  if (free && press) { say(quiet!, nextLine(quiet!)); if (quiet === 'gus') openGus(true); }
-  if (gusOpen && !(inRoom && d2xz(point, gusFrom) < GUS_OFF * GUS_OFF)) openGus(false);
+  offerTalk({ on: free });
+  if (free && press) { say(quiet!, nextLine(quiet!)); if (quiet === 'gus') openGus({ open: true }); }
+  if (gusOpen && !(inRoom && d2xz(point, gusFrom) < GUS_OFF * GUS_OFF)) openGus({ open: false });
   // Velvet's song, a line now and then, while you're in the room
   if (inRoom && !talk.velvet.b.text && (singT -= dt) <= 0) { singT = SING_EVERY; say('velvet', SONG[verse++ % SONG.length]); }
   // (each over its speaker, kept in sight: speech.ts)
@@ -200,7 +200,7 @@ export function updClub(dt: number) {
     const time = talk[regular];
     if (!time.b.upd(dt)) continue;
     const at = regular === 'velvet' ? velvetAt.getWorldPosition(tmp) : where(regular), y = BUBBLE_Y[regular];
-    time.b.place(at.x, at.y + y, at.z);
+    time.b.place({ x: at.x, y: at.y + y, z: at.z });
   }
   for (const [factor3, hood] of Object.entries(regulars) as [Exclude<Regular, 'velvet'>, (typeof regulars)['al']][]) {
     if (voices[factor3].upd(dt)) hood.syllable();

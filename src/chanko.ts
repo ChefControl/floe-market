@@ -127,7 +127,7 @@ function sakuFace(context: CanvasRenderingContext2D, width: number, height: numb
 const unlit = (color2: number) => new MeshBasicMaterial({ color: color2 });
 const STEEL = new MeshLambertMaterial({ color: 0xD6DCE1 });
 /** Scales `o` to `w` × `h` × `d` (its own size measured once), lying along x. */
-function fit(object: Object3D, width: number, height: number, distance: number) {
+function fit({ object, width, height, depth: distance }: { object: Object3D; width: number; height: number; depth: number }) {
   const vector = new Box3().setFromObject(object).getSize(V(0, 0, 0));
   if (vector.z > vector.x) { object.rotation.y = Math.PI / 2; [vector.x, vector.z] = [vector.z, vector.x]; }
   object.scale.set(width / vector.x, height / vector.y, distance / vector.z);
@@ -138,12 +138,12 @@ const heap = new SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), grain
  *  in two creams, laid round in a spiral (the same every time). */
 function driedRice() {
   const group = new Group();
-  add(group, mesh(heap, 0xEFE5CC, 0, 0, 0, true)).scale.set(0.09, 0.05, 0.08);
+  add(group, mesh({ geo: heap, material: 0xEFE5CC, x: 0, y: 0, z: 0, cast: true })).scale.set(0.09, 0.05, 0.08);
   const count = 34;
   for (let i = 0; i < count; i++) {
     const root2 = Math.sqrt((i + 0.5) / count) * 0.92, angle = i * 2.39996;
     const x = Math.cos(angle) * root2 * 0.09, z = Math.sin(angle) * root2 * 0.08, y = 0.05 * Math.sqrt(1 - root2 * root2);
-    const mesh2 = add(group, mesh(grain, i % 3 ? 0xFFFBEF : 0xF3EAD6, x, y, z));
+    const mesh2 = add(group, mesh({ geo: grain, material: i % 3 ? 0xFFFBEF : 0xF3EAD6, x, y, z }));
     mesh2.scale.set(0.014, 0.0055, 0.0065);
     mesh2.rotation.set(0, angle * 1.7, -x / 0.09 * 0.6);
   }
@@ -226,7 +226,7 @@ function seasoned(levels: number[], out = new Color()) {
   return out;
 }
 /** Rings out from `x, z` on the stew, `a` high (and a ring drawn on it, for a big one, unless `ring` says not). */
-const wave = (x: number, z: number, first2: number, ring = true) => {
+const wave = ({ x, z, first2, ring = true }: { x: number; z: number; first2: number; ring?: boolean }) => {
   waves.push({ x, z, t: end2.t, a: first2 }); if (waves.length > 24) waves.shift();
   if (ring && first2 >= RING_MIN) ringAt(x, z, first2);
 };
@@ -269,16 +269,16 @@ function cutTop(): TopCut {
   const tri: number[] = [];
   for (let index4 = 0; index4 < 6; index4++) tri.push(0, 1 + (index4 + 1) % 6, 1 + index4);
   // (between two rings of different counts: round both together, a triangle for each step along either)
-  const join = (a0: number, model: number, b0: number, count: number) => {
+  const join = ({ a0, model, b0, count }: { a0: number; model: number; b0: number; count: number }) => {
     for (let i = 0, j = 0; i < model || j < count;) {
       if (j < count && (i >= model || (j + 0.5) / count <= (i + 0.5) / model)) { tri.push(a0 + i % model, b0 + (j + 1) % count, b0 + j % count); j++; }
       else { tri.push(a0 + i % model, a0 + (i + 1) % model, b0 + j % count); i++; }
     }
   };
-  for (let row3 = 1; row3 < CUT_RINGS; row3++) join(first[row3], row3 * 6, first[row3 + 1], row3 * 6 + 6);
-  join(first[CUT_RINGS], CUT_RINGS * 6, first[CUT_RINGS + 1], FOAM_N);
+  for (let row3 = 1; row3 < CUT_RINGS; row3++) join({ a0: first[row3], model: row3 * 6, b0: first[row3 + 1], count: row3 * 6 + 6 });
+  join({ a0: first[CUT_RINGS], model: CUT_RINGS * 6, b0: first[CUT_RINGS + 1], count: FOAM_N });
   const foamFrom = tri.length / 3;
-  join(first[CUT_RINGS + 1], FOAM_N, first[CUT_RINGS + 2], FOAM_N);
+  join({ a0: first[CUT_RINGS + 1], model: FOAM_N, b0: first[CUT_RINGS + 2], count: FOAM_N });
   const mid = new Float32Array(tri.length / 3 * 2);
   for (let time = 0; time < tri.length / 3; time++) {
     const [first2, second, color2] = [tri[time * 3], tri[time * 3 + 1], tri[time * 3 + 2]];
@@ -308,7 +308,7 @@ const drawn = { rings: [] as Mesh[], next: 0, streaks: null as Mesh | null };
 /** A flat band between two circles, `r0` and `r1` out, from angle `a0` round to `a1` in `n` pieces: its edges wander
  *  by `wob` (on `d`), and `taper` thins it to nothing at both ends. `dip`: how far each point is sunk, by how far out
  *  it is. */
-function band(callback: () => number, r0: number, r1: number, wob: number, count: number, a0 = 0, a1 = Math.PI * 2, taper = false, dip = (_r: number) => 0) {
+function band({ callback, r0, r1, wob, count, a0 = 0, a1 = Math.PI * 2, taper = false, dip = (_r: number) => 0 }: { callback: () => number; r0: number; r1: number; wob: number; count: number; a0?: number; a1?: number; taper?: boolean; dip?: (_r: number) => number }) {
   const pos: number[] = [], idx: number[] = [], whole = a1 - a0 >= Math.PI * 2 - 1e-6, model = whole ? count : count + 1;
   for (let index = 0; index < model; index++) {
     const angle = a0 + (a1 - a0) * index / count, entry = taper ? Math.sin(Math.PI * index / count) : 1, width = (callback() * 2 - 1) * wob;
@@ -328,12 +328,12 @@ const shape = (pos: number[], idx: number[]) => {
 function drawnParts(group: Group) {
   apart(() => {
     const callback = dice(0xF0A3), pale = () => new MeshBasicMaterial({ color: CREAM, transparent: true, opacity: 0, depthWrite: false });
-    const radius = band(callback, 0.86, 1, 0.03, 11), ring = shape(radius.pos, radius.idx);
+    const radius = band({ callback, r0: 0.86, r1: 1, wob: 0.03, count: 11 }), ring = shape(radius.pos, radius.idx);
     drawn.rings = Array.from({ length: RING_N }, () => { const mesh2 = add(group, new Mesh(ring, pale())); mesh2.visible = false; mesh2.renderOrder = 1; return mesh2; });
     // (the streaks lie in the dip the whirl makes: sunk by how near the middle they are, the more the harder it whirls)
     const pos: number[] = [], idx: number[] = [];
     for (const [rad, first2, len] of [[0.24, 0.3, 2.0], [0.42, 2.5, 1.7], [0.6, 4.6, 1.5]]) {
-      const scale2 = band(callback, rad - 0.016, rad + 0.016, 0.006, 9, first2, first2 + len, true, x => -WHIRL_DIP * (1 - (x / BROTH_R) ** 2));
+      const scale2 = band({ callback, r0: rad - 0.016, r1: rad + 0.016, wob: 0.006, count: 9, a0: first2, a1: first2 + len, taper: true, dip: x => -WHIRL_DIP * (1 - (x / BROTH_R) ** 2) });
       idx.push(...scale2.idx.map(i => i + pos.length / 3)); pos.push(...scale2.pos);
     }
     drawn.streaks = add(group, new Mesh(shape(pos, idx), pale()));
@@ -368,7 +368,7 @@ function updDrawn(dt: number) {
   (streaks2.material as MeshBasicMaterial).opacity = Math.min(0.55, end2.whirl * 0.9);
 }
 /** Into the stew at `x, z` goes `o` (already sunk, `under`): it sinks, then goes round with it. */
-function drown(object: Object3D, x: number, z: number, up = true, under = false) {
+function drown({ object, x, z, up = true, under = false }: { object: Object3D; x: number; z: number; up?: boolean; under?: boolean }) {
   const dx = x - POT.x, dz = z - POT.z;
   set!.g.add(object); object.visible = true;
   bits.push({ o: object, a: Math.atan2(dz, dx), r: Math.min(0.6, Math.hypot(dx, dz)), t: under ? -99 : end2.t, tip: rnd(-1, 1), up, gloop: under });
@@ -407,7 +407,7 @@ function updStew(dt: number) {
     const age = end2.t - bit.t, factor2 = ease(clamp(age / 1.3, 0, 1));
     // (out of sight at the bottom, it's moved round to a place of its own, so what comes back up is spread over the pot)
     if (factor2 >= 1 && !bit.placed && end2.rise < 0.05) { bit.placed = true; bit.a = j * 2.4 + 0.5; bit.r = 0.14 + ((j * 0.37) % 0.46); }
-    if (!bit.gloop && age > 0.55) { bit.gloop = true; wave(POT.x + Math.cos(bit.a) * bit.r, POT.z + Math.sin(bit.a) * bit.r, 0.012); }
+    if (!bit.gloop && age > 0.55) { bit.gloop = true; wave({ x: POT.x + Math.cos(bit.a) * bit.r, z: POT.z + Math.sin(bit.a) * bit.r, first2: 0.012 }); }
     bit.a += end2.whirl * dt * 1.7 * (1.3 - bit.r / BROTH_R);
     const x = POT.x + Math.cos(bit.a) * bit.r, z = POT.z + Math.sin(bit.a) * bit.r;
     const y = lerp(lerp(0.015, -0.13, factor2), -0.012, bit.up ? end2.rise : 0);
@@ -433,7 +433,7 @@ function updStew(dt: number) {
     const width = (0.028 + (j * 0.61 % 1) * 0.026) * Math.sin(factor2 * Math.PI);
     second.scale.set(width, width * 0.7, width);
     // (and each one that bursts sends out a little ring)
-    if (second.visible && factor2 < (second.userData.k ?? 1)) wave(x, z, 0.003 + lv * 0.004);
+    if (second.visible && factor2 < (second.userData.k ?? 1)) wave({ x, z, first2: 0.003 + lv * 0.004 });
     second.userData.k = factor2;
   });
   if ((end2.puff -= dt) <= 0) { end2.puff = 0.45 - lv * 0.3; steamFx(effectOrigin.set(POT.x, STEW_Y + 0.1, POT.z), lv > 0.85 ? 3 : 1); }
@@ -463,15 +463,15 @@ const MUSH_AT = V(BOARD.x + 0.8, BOARD.y + 0.07, BOARD.z - 0.05), RICE_AT = V(BO
 /** How many dots the aimed throw's arc is drawn with, and how high a throw flies (metres over the straight line). */
 const AIM_DOTS = 22, ARC = 0.55;
 /** Where along a throw from `a` to `b` it is `k` of the way (0 to 1): up in an arc between them. */
-const arcAt = (vector: Vector3, second: Vector3, factor: number, out = V(0, 0, 0)) => { out.lerpVectors(vector, second, factor); out.y += Math.sin(factor * Math.PI) * ARC; return out; };
+const arcAt = ({ vector, second, factor, out = V(0, 0, 0) }: { vector: Vector3; second: Vector3; factor: number; out?: Vector3 }) => { out.lerpVectors(vector, second, factor); out.y += Math.sin(factor * Math.PI) * ARC; return out; };
 /** Draws the dotted arc a throw from `a` would fly to `b`, the dots marching along it (`t`: seconds), in its colour
  *  for landing in the pot or not; none for `b` null. */
-function aimArc(vector: Vector3 | null, second: Vector3 | null, time = 0, inPot = true) {
+function aimArc({ vector, second, time = 0, inPot = true }: { vector: Vector3 | null; second: Vector3 | null; time?: number; inPot?: boolean }) {
   set!.dots.forEach((mesh2, j) => {
     mesh2.visible = !!vector && !!second;
     if (!vector || !second) return;
     const factor = (j + (time * 1.6) % 1) / AIM_DOTS;
-    arcAt(vector, second, factor, mesh2.position);
+    arcAt({ vector, second, factor, out: mesh2.position });
     mesh2.material = (inPot ? mesh2.userData.in : mesh2.userData.out) as MeshBasicMaterial;
     // (smaller at the hand, bigger coming down onto the stew)
     mesh2.scale.setScalar(0.015 + 0.01 * factor);
@@ -480,7 +480,7 @@ function aimArc(vector: Vector3 | null, second: Vector3 | null, time = 0, inPot 
 const hops: { o: Object3D; a: Vector3; b: Vector3; t: number; up: number; dur: number; then?: () => void }[] = [];
 /** `o` hops off to `to` (in the world) in an arc `up` high, over `dur` seconds (a third of one), after `wait`; `then`
  *  when it's there. */
-function hop(object: Object3D, to: Vector3, up = 0.16, { dur = 0.34, wait = 0, then }: { dur?: number; wait?: number; then?: () => void } = {}) {
+function hop({ object, to, up = 0.16, options: { dur = 0.34, wait = 0, then } = {} }: { object: Object3D; to: Vector3; up?: number; options?: { dur?: number; wait?: number; then?: () => void } }) {
   const vector = object.getWorldPosition(V(0, 0, 0));
   set!.g.add(object); object.position.copy(vector); object.visible = true;
   hops.push({ o: object, a: vector, b: to.clone(), t: -wait / dur, up, dur, then });
@@ -499,22 +499,22 @@ const CARROT = new MeshLambertMaterial({ color: 0xE8833A }), TOFU = new MeshLamb
 /** Piece `i` of a thing on the board, `len` long and `d` across, in the stew's own colours: a napa cabbage's pale ribs
  *  under its leaves, a carrot tapering to its tip (its leaves at the far end), tofu, and the tuna's (from `fish`, `at`
  *  along the block). Its middle's `y` above the board (whose top is 0.031 up), its top `top`. */
-function piece(cut2: Cut, i: number, len: number, distance: number, fish: (at: number, len: number) => Material[], at: number) {
+function piece({ cut2, index: i, len, distance, fish, at }: { cut2: Cut; index: number; len: number; distance: number; fish: (at: number, len: number) => Material[]; at: number }) {
   const group = new Group();
   let y = 0.066, top = 0.104;
   if (cut2 === 'cabbage') {
-    add(group, mesh(rbox(len - 0.004, 0.06, distance, 0.02), cabbageRib, 0, -0.019, 0, true));
-    add(group, mesh(rbox(len - 0.002, 0.034, distance * 0.94, 0.015), cabbageLeaf, 0, 0.026, -0.004, true));
+    add(group, mesh({ geo: rbox({ width: len - 0.004, height: 0.06, depth: distance, radius: 0.02 }), material: cabbageRib, x: 0, y: -0.019, z: 0, cast: true }));
+    add(group, mesh({ geo: rbox({ width: len - 0.002, height: 0.034, depth: distance * 0.94, radius: 0.015 }), material: cabbageLeaf, x: 0, y: 0.026, z: -0.004, cast: true }));
     y = 0.08; top = 0.126;
   } else if (cut2 === 'carrot') {
     const [first2, second] = i ? [0.034, 0.043] : [0.022, 0.034];
-    const mesh2 = add(group, mesh(new CylinderGeometry(first2, second, len - 0.004, 12), CARROT, 0, 0, 0, true)); mesh2.rotation.z = Math.PI / 2;
-    if (i) add(group, mesh(new CylinderGeometry(0.012, 0.02, 0.05, 6), 0x5E9E3E, len / 2 + 0.02, 0.004, 0)).rotation.z = Math.PI / 2;
+    const mesh2 = add(group, mesh({ geo: new CylinderGeometry(first2, second, len - 0.004, 12), material: CARROT, x: 0, y: 0, z: 0, cast: true })); mesh2.rotation.z = Math.PI / 2;
+    if (i) add(group, mesh({ geo: new CylinderGeometry(0.012, 0.02, 0.05, 6), material: 0x5E9E3E, x: len / 2 + 0.02, y: 0.004, z: 0 })).rotation.z = Math.PI / 2;
     y = 0.031 + 0.04; top = 0.031 + 0.083;
   } else if (cut2 === 'tofu') {
-    add(group, mesh(rbox(len - 0.006, 0.08, distance, 0.012), TOFU, 0, 0, 0, true));
+    add(group, mesh({ geo: rbox({ width: len - 0.006, height: 0.08, depth: distance, radius: 0.012 }), material: TOFU, x: 0, y: 0, z: 0, cast: true }));
     y = 0.071; top = 0.111;
-  } else add(group, mesh(rbox(len, 0.07, distance, 0.012), fish(at, len), 0, 0, 0, true));
+  } else add(group, mesh({ geo: rbox({ width: len, height: 0.07, depth: distance, radius: 0.012 }), material: fish(at, len), x: 0, y: 0, z: 0, cast: true }));
   group.userData = { k: cut2, y, top };
   return group;
 }
@@ -524,17 +524,17 @@ function build(): Set {
   const group = add(cellar, new Group());
   // the prep stand and its long hinoki board, in front of the ledge
   const mid = BOARD.x + (BOARD_L + BOARD_R) / 2, len = BOARD_R - BOARD_L;
-  add(group, mesh(rbox(len - 0.3, 0.86, 0.38, 0.04), 0x5E3B2C, mid, BOARD.y - 0.46, BOARD.z, true));
-  add(group, mesh(rbox(len, 0.06, 0.46, 0.025), 0xBF9A64, mid, BOARD.y - 0.0, BOARD.z, true));
-  add(group, mesh(rbox(len - 0.16, 0.012, 0.03, 0.005), 0xC9AE7A, mid, BOARD.y + 0.031, BOARD.z + 0.19));
+  add(group, mesh({ geo: rbox({ width: len - 0.3, height: 0.86, depth: 0.38, radius: 0.04 }), material: 0x5E3B2C, x: mid, y: BOARD.y - 0.46, z: BOARD.z, cast: true }));
+  add(group, mesh({ geo: rbox({ width: len, height: 0.06, depth: 0.46, radius: 0.025 }), material: 0xBF9A64, x: mid, y: BOARD.y - 0.0, z: BOARD.z, cast: true }));
+  add(group, mesh({ geo: rbox({ width: len - 0.16, height: 0.012, depth: 0.03, radius: 0.005 }), material: 0xC9AE7A, x: mid, y: BOARD.y + 0.031, z: BOARD.z + 0.19 }));
   // a red line across the board under the knife: where a gold line wants to be when you tap
-  const mark = add(group, mesh(G.box, unlit(0xD9342B), BOARD.x, BOARD.y + 0.032, BOARD.z)); mark.scale.set(0.01, 0.002, 0.44);
+  const mark = add(group, mesh({ geo: G.box, material: unlit(0xD9342B), x: BOARD.x, y: BOARD.y + 0.032, z: BOARD.z })); mark.scale.set(0.01, 0.002, 0.44);
   // the knife: a long steel blade along the board's depth, its wooden handle towards the camera
   const knife = add(group, new Group());
-  add(knife, mesh(rbox(0.022, 0.13, 0.34, 0.008), STEEL, 0, 0.065, -0.04, true));
-  add(knife, mesh(rbox(0.024, 0.014, 0.34, 0.004), 0x9AA4AC, 0, 0.13, -0.04));
-  add(knife, mesh(rbox(0.03, 0.04, 0.03, 0.008), 0x3E3E44, 0, 0.075, 0.145));
-  add(knife, mesh(rbox(0.034, 0.046, 0.17, 0.016), 0x5B3424, 0, 0.075, 0.245, true));
+  add(knife, mesh({ geo: rbox({ width: 0.022, height: 0.13, depth: 0.34, radius: 0.008 }), material: STEEL, x: 0, y: 0.065, z: -0.04, cast: true }));
+  add(knife, mesh({ geo: rbox({ width: 0.024, height: 0.014, depth: 0.34, radius: 0.004 }), material: 0x9AA4AC, x: 0, y: 0.13, z: -0.04 }));
+  add(knife, mesh({ geo: rbox({ width: 0.03, height: 0.04, depth: 0.03, radius: 0.008 }), material: 0x3E3E44, x: 0, y: 0.075, z: 0.145 }));
+  add(knife, mesh({ geo: rbox({ width: 0.034, height: 0.046, depth: 0.17, radius: 0.016 }), material: 0x5B3424, x: 0, y: 0.075, z: 0.245, cast: true }));
   // the row: the cabbage, the carrot and the tofu, then the block of tuna, end to end, a gold line over each cut
   const row = add(group, new Group());
   // (the tuna off the loin, cured, in the cured fillet's colours: a slice and the rest, the top picture running on from
@@ -546,7 +546,7 @@ function build(): Set {
     return [side, side, new MeshLambertMaterial({ map: canvasTexture }), side, front, side];
   };
   const pieces = PIECES.map(point => {
-    const radius = ROW[point.item], group2 = add(row, piece(radius.k, point.n, point.len, radius.d, fish, radius.lens.slice(0, point.n).reduce((total2, left2) => total2 + left2, 0)));
+    const radius = ROW[point.item], group2 = add(row, piece({ cut2: radius.k, index: point.n, len: point.len, distance: radius.d, fish, at: radius.lens.slice(0, point.n).reduce((total2, left2) => total2 + left2, 0) }));
     group2.position.set(point.x, Number(group2.userData.y), 0);
     return group2 as Object3D;
   });
@@ -555,42 +555,42 @@ function build(): Set {
     gl.position.set(left2.x, Number(pieces[left2.i].userData.top) + 0.003, 0);
     // (each line its own paint: it lights up while it's under the knife)
     const paint = unlit(0xE8B84A);
-    for (const z of [-radius.d / 3, 0, radius.d / 3]) add(gl, mesh(G.box, paint, 0, 0, z)).scale.set(0.012, 0.004, radius.d / 4);
+    for (const z of [-radius.d / 3, 0, radius.d / 3]) add(gl, mesh({ geo: G.box, material: paint, x: 0, y: 0, z })).scale.set(0.012, 0.004, radius.d / 4);
     gl.userData.paint = paint;
     return gl;
   });
   // the bamboo basket at the board's left end
   const zaru = add(group, new Group()); zaru.position.copy(ZARU);
-  add(zaru, mesh(new CylinderGeometry(0.26, 0.2, 0.07, 24, 1, true), new MeshLambertMaterial({ color: 0xC9A86A, side: DoubleSide }), 0, 0.035, 0, true));
-  add(zaru, mesh(new CylinderGeometry(0.2, 0.2, 0.008, 24), 0xB8955A, 0, 0.004, 0));
-  add(zaru, mesh(new TorusGeometry(0.26, 0.013, 5, 28), 0xA27B45, 0, 0.07, 0)).rotation.x = Math.PI / 2;
-  for (let index = 0; index < 6; index++) add(zaru, mesh(new TorusGeometry(0.205 + index * 0.009, 0.003, 3, 28), 0xA9874F, 0, 0.012 + index * 0.01, 0)).rotation.x = Math.PI / 2;
+  add(zaru, mesh({ geo: new CylinderGeometry(0.26, 0.2, 0.07, 24, 1, true), material: new MeshLambertMaterial({ color: 0xC9A86A, side: DoubleSide }), x: 0, y: 0.035, z: 0, cast: true }));
+  add(zaru, mesh({ geo: new CylinderGeometry(0.2, 0.2, 0.008, 24), material: 0xB8955A, x: 0, y: 0.004, z: 0 }));
+  add(zaru, mesh({ geo: new TorusGeometry(0.26, 0.013, 5, 28), material: 0xA27B45, x: 0, y: 0.07, z: 0 })).rotation.x = Math.PI / 2;
+  for (let index = 0; index < 6; index++) add(zaru, mesh({ geo: new TorusGeometry(0.205 + index * 0.009, 0.003, 3, 28), material: 0xA9874F, x: 0, y: 0.012 + index * 0.01, z: 0 })).rotation.x = Math.PI / 2;
   // where a throw's going to land, while it's aimed: a shadow on the stew
   const target = add(group, new Group());
-  add(target, mesh(new CylinderGeometry(0.11, 0.11, 0.004, 20), new MeshBasicMaterial({ color: 0x2A1810, transparent: true, opacity: 0.45, depthWrite: false })));
+  add(target, mesh({ geo: new CylinderGeometry(0.11, 0.11, 0.004, 20), material: new MeshBasicMaterial({ color: 0x2A1810, transparent: true, opacity: 0.45, depthWrite: false }) }));
   // the seasonings: a salt shaker, a bottle of soy, a tub of miso with its paddle
   const salt = new Group();
-  add(salt, mesh(new CylinderGeometry(0.055, 0.06, 0.17, 12), 0xF4F1EA, 0, 0, 0, true));
-  add(salt, mesh(new CylinderGeometry(0.058, 0.058, 0.04, 12), 0x8A99A6, 0, 0.1, 0));
+  add(salt, mesh({ geo: new CylinderGeometry(0.055, 0.06, 0.17, 12), material: 0xF4F1EA, x: 0, y: 0, z: 0, cast: true }));
+  add(salt, mesh({ geo: new CylinderGeometry(0.058, 0.058, 0.04, 12), material: 0x8A99A6, x: 0, y: 0.1, z: 0 }));
   const soy = new Group();
-  add(soy, mesh(new CylinderGeometry(0.055, 0.06, 0.2, 12), 0x3A1E14, 0, 0, 0, true));
-  add(soy, mesh(new CylinderGeometry(0.025, 0.045, 0.06, 10), 0x3A1E14, 0, 0.13, 0));
-  add(soy, mesh(new CylinderGeometry(0.03, 0.03, 0.04, 10), 0xC0392B, 0, 0.18, 0));
-  add(soy, mesh(new CylinderGeometry(0.0565, 0.0605, 0.08, 12), 0xF4EEDF, 0, 0.0, 0));
+  add(soy, mesh({ geo: new CylinderGeometry(0.055, 0.06, 0.2, 12), material: 0x3A1E14, x: 0, y: 0, z: 0, cast: true }));
+  add(soy, mesh({ geo: new CylinderGeometry(0.025, 0.045, 0.06, 10), material: 0x3A1E14, x: 0, y: 0.13, z: 0 }));
+  add(soy, mesh({ geo: new CylinderGeometry(0.03, 0.03, 0.04, 10), material: 0xC0392B, x: 0, y: 0.18, z: 0 }));
+  add(soy, mesh({ geo: new CylinderGeometry(0.0565, 0.0605, 0.08, 12), material: 0xF4EEDF, x: 0, y: 0.0, z: 0 }));
   const miso = new Group();
-  add(miso, mesh(new CylinderGeometry(0.1, 0.09, 0.09, 14), 0xB5844A, 0, 0, 0, true));
-  add(miso, mesh(new CylinderGeometry(0.092, 0.092, 0.01, 14), 0xC98A3C, 0, 0.04, 0));
-  add(miso, mesh(rbox(0.03, 0.2, 0.012, 0.005), 0x8A5A3B, 0.03, 0.1, 0)).rotation.z = -0.3;
+  add(miso, mesh({ geo: new CylinderGeometry(0.1, 0.09, 0.09, 14), material: 0xB5844A, x: 0, y: 0, z: 0, cast: true }));
+  add(miso, mesh({ geo: new CylinderGeometry(0.092, 0.092, 0.01, 14), material: 0xC98A3C, x: 0, y: 0.04, z: 0 }));
+  add(miso, mesh({ geo: rbox({ width: 0.03, height: 0.2, depth: 0.012, radius: 0.005 }), material: 0x8A5A3B, x: 0.03, y: 0.1, z: 0 })).rotation.z = -0.3;
   const shakers = [salt, soy, miso].map(group2 => add(group, group2));
   // a ladle of its own, to stir with (the pot's own one is put away while the show's on)
   const ladle = add(group, new Group());
-  add(ladle, mesh(G.sphere, 0x9AA4AC, 0, 0, 0)).scale.set(0.13, 0.06, 0.13);
-  const handle = add(ladle, mesh(G.rope, 0x8A5A3B, 0, 0.45, 0)); handle.scale.set(1.3, 0.95, 1.3);
+  add(ladle, mesh({ geo: G.sphere, material: 0x9AA4AC, x: 0, y: 0, z: 0 })).scale.set(0.13, 0.06, 0.13);
+  const handle = add(ladle, mesh({ geo: G.rope, material: 0x8A5A3B, x: 0, y: 0.45, z: 0 })); handle.scale.set(1.3, 0.95, 1.3);
   // the stew's top and what's drawn on it, and bubbles: chunky ones, of twenty flat faces
   const broth = add(group, brothMesh());
   drawnParts(group);
   const bubble = apart(() => new IcosahedronGeometry(1, 0), dice(0xB0B));
-  const bubbles = Array.from({ length: 12 }, (_, j) => { const second = add(group, mesh(bubble, 0xF6E2BE, 0, 0, 0)); second.visible = false; second.rotation.y = j * 1.3; second.userData.t = Math.random(); return second; });
+  const bubbles = Array.from({ length: 12 }, (_, j) => { const second = add(group, mesh({ geo: bubble, material: 0xF6E2BE, x: 0, y: 0, z: 0 })); second.visible = false; second.rotation.y = j * 1.3; second.userData.t = Math.random(); return second; });
   // (and patches of golden fat floating on it, the same scatter every time: one flat, uneven six-sided shape, each
   // turned and stretched its own way)
   const fatMat = new MeshLambertMaterial({ color: 0xF5C858 });
@@ -601,13 +601,13 @@ function build(): Set {
   }
   const disc = shape(patch, fan);
   const fat = Array.from({ length: 16 }, (_, j) => {
-    const mesh2 = add(group, mesh(disc, fatMat, 0, 0, 0)), width = 0.016 + ((j * 0.37) % 1) * 0.03;
+    const mesh2 = add(group, mesh({ geo: disc, material: fatMat, x: 0, y: 0, z: 0 })), width = 0.016 + ((j * 0.37) % 1) * 0.03;
     mesh2.scale.set(width, 1, width * 0.85); mesh2.rotation.y = j * 1.9; mesh2.receiveShadow = false;
     mesh2.userData = { a: j * 2.4, r: 0.1 + ((j * 0.61) % 1) * 0.6, v: (j % 2 ? 1 : -1) * (0.02 + (j % 5) * 0.01) };
     return mesh2;
   });
   // the mushroom and the handful of dried rice that are thrown in after the rest
-  const mush = add(group, fit(newMushroom(), 0.2, 0.17, 0.2)), rice = add(group, driedRice());
+  const mush = add(group, fit({ object: newMushroom(), width: 0.2, height: 0.17, depth: 0.2 })), rice = add(group, driedRice());
   for (const object of [mush, rice]) { object.visible = false; object.userData.sc = object.scale.clone(); object.userData.ry = object.rotation.y; }
   const hand = add(group, new Group());
   // (the arc's dots: cream while it'd land in the pot, red while it'd miss)
@@ -647,7 +647,7 @@ const STARS = [
   (got: number[]) => { const item2 = (got[1] ?? 0) / STIR_S; return item2 >= 0.75 ? 3 : item2 >= 0.5 ? 2 : item2 >= 0.25 ? 1 : 0; },
 ];
 /** A word from the show at `at` in the world (Clean! Bullseye! Too much!): gold for a hit, red for a miss. */
-function callout(text: string, at: Vector3, score: number, big = false) {
+function callout({ text, at, score, big = false }: { text: string; at: Vector3; score: number; big?: boolean }) {
   const el = document.createElement('div');
   el.className = `shPop${score >= 1 ? ' top' : score > 0 ? '' : ' miss'}${big ? ' big' : ''}`;
   el.textContent = text;
@@ -671,7 +671,7 @@ function cutStep(values: Set, got: number[]): Step {
   const knifeX = BOARD.x;
   const rowX = () => BOARD.x + ROW_FROM - CUT_V * time;
   const lineX = (j: number) => rowX() + LINES[j].x;
-  const toBasket = (i: number) => { if (!off[i]) { off[i] = true; hop(values.pieces[i], slot(i)); } };
+  const toBasket = (i: number) => { if (!off[i]) { off[i] = true; hop({ object: values.pieces[i], to: slot(i) }); } };
   /** Where the cut's words go up: left of the knife, over what's been cut and going away, so they never cover the next
    *  line coming in from the right. */
   const SAY = V(knifeX - 0.24, BOARD.y + 0.2, BOARD.z - 0.04);
@@ -683,10 +683,10 @@ function cutStep(values: Set, got: number[]): Step {
     let best = open[0], err = Infinity;
     for (const object of open) { const entry = Math.abs(lineX(object.j) - knifeX); if (entry < err) { err = entry; best = object; } }
     const at = V(knifeX, BOARD.y + 0.12, BOARD.z);
-    if (err >= RAGGED) { callout('Miss', SAY, 0); return; }
+    if (err >= RAGGED) { callout({ text: 'Miss', at: SAY, score: 0 }); return; }
     const color2 = best.c;
     mark(best.j, err < CLEAN ? 1 : err < GOOD ? 0.6 : 0.2);
-    callout(color2.score === 1 ? 'Clean!' : color2.score > 0.5 ? 'Good' : 'Ragged', SAY, color2.score, color2.score === 1);
+    callout({ text: color2.score === 1 ? 'Clean!' : color2.score > 0.5 ? 'Good' : 'Ragged', at: SAY, score: color2.score, big: color2.score === 1 });
     chipsFx(at);
     shake.t = 0.12;
     values.guides[best.j].visible = false;
@@ -712,7 +712,7 @@ function cutStep(values: Set, got: number[]): Step {
       });
       // the knife comes down and goes back up
       values.knife.position.y = BOARD.y + 0.035 + 0.17 * (1 - Math.sin((1 - chop) * Math.PI) * (chop > 0 ? 1 : 0));
-      cuts.forEach((cut2, j) => { if (!cut2.done && lineX(j) < knifeX - RAGGED) { mark(j, 0); callout('Missed', SAY, 0); } });
+      cuts.forEach((cut2, j) => { if (!cut2.done && lineX(j) < knifeX - RAGGED) { mark(j, 0); callout({ text: 'Missed', at: SAY, score: 0 }); } });
       // a line under the knife, near enough for a good cut, lights up and stands out: tap now
       values.guides.forEach((group, j) => {
         const lit = !cuts[j].done && Math.abs(lineX(j) - knifeX) < GOOD;
@@ -772,12 +772,12 @@ function throwStep(values: Set, cut: number[], got: number[]): Step {
     hands.slice(0, count).forEach((hand2, j) => {
       if (!(got[j] > 0)) { hand2.parts.forEach(object => { object.visible = false; }); return; }
       const angle = rnd(0, 6), radius = rnd(0, 0.4);
-      hand2.parts.forEach(object => drown(object, POT.x + Math.cos(angle) * radius + rnd(-0.1, 0.1), POT.z + Math.sin(angle) * radius + rnd(-0.1, 0.1), hand2.up, true));
+      hand2.parts.forEach(object => drown({ object, x: POT.x + Math.cos(angle) * radius + rnd(-0.1, 0.1), z: POT.z + Math.sin(angle) * radius + rnd(-0.1, 0.1), up: hand2.up, under: true }));
     });
     const thrown = hands.flatMap(hand2 => hand2.parts);
     rest = values.pieces.filter(object => !thrown.includes(object));
     // (every throw made: what was left in the basket went in after them)
-    if (count >= hands.length) rest.forEach((object, index) => { const [x, z] = tipAt(index); drown(object, x, z, true, true); });
+    if (count >= hands.length) rest.forEach((object, index) => { const [x, z] = tipAt(index); drown({ object, x, z, up: true, under: true }); });
   }
   /** Where in the stew the basket's `k`th leftover goes. */
   const tipAt = (factor: number) => { const angle = factor * 2.1 + 0.4, radius = 0.22 + (factor % 3) * 0.13; return [POT.x + Math.cos(angle) * radius, POT.z + Math.sin(angle) * radius]; };
@@ -787,17 +787,17 @@ function throwStep(values: Set, cut: number[], got: number[]): Step {
     st = 'tip';
     rest.forEach((object, index) => {
       const [x, z] = tipAt(index);
-      hop(object, V(x, STEW_Y + 0.02, z), 0.55, {
+      hop({ object, to: V(x, STEW_Y + 0.02, z), up: 0.55, options: {
         dur: 0.5, wait: index * 0.14,
-        then: () => { wave(x, z, 0.03, !isHigh()); splashFx({ x, z }, STEW_Y); drown(object, x, z); },
-      });
+        then: () => { wave({ x, z, first2: 0.03, ring: !isHigh() }); splashFx({ x, z }, STEW_Y); drown({ object, x, z }); },
+      } });
     });
   }
   const finish = () => { this_.stars = STARS[1](got); this_.done = true; };
   function next() {
     if (i >= hands.length) { if (rest.length) tip(); else finish(); return; }
     const hand2 = hands[i];
-    hand2.parts.forEach((object, index) => { object.rotation.set(0, 0, 0); hop(object, REST.clone().add(hand2.offs[index]), 0.22); });
+    hand2.parts.forEach((object, index) => { object.rotation.set(0, 0, 0); hop({ object, to: REST.clone().add(hand2.offs[index]), up: 0.22 }); });
     st = 'hop';
   }
   /** The next one's on the board: held (a joined run together), to drag and throw. */
@@ -813,20 +813,20 @@ function throwStep(values: Set, cut: number[], got: number[]): Step {
     const hand2 = hands[i], distance = Math.hypot(fly.b.x - POT.x, fly.b.z - POT.z) / STEW_R, inPot = distance < 1;
     const sc = !inPot ? 0 : distance < 0.35 ? 1 : 0.6;
     got.push(sc);
-    callout(sc === 1 ? 'Bullseye!' : sc ? 'In!' : 'Splash!', fly.b.clone().setY(STEW_Y + 0.25), sc, sc === 1);
+    callout({ text: sc === 1 ? 'Bullseye!' : sc ? 'In!' : 'Splash!', at: fly.b.clone().setY(STEW_Y + 0.25), score: sc, big: sc === 1 });
     if (inPot) {
       // (on High the splash draws its own ring: fx.ts)
       splashFx({ x: fly.b.x, z: fly.b.z }, STEW_Y);
-      wave(fly.b.x, fly.b.z, 0.045, !isHigh());
+      wave({ x: fly.b.x, z: fly.b.z, first2: 0.045, ring: !isHigh() });
       // (a joined run lands a little apart)
-      hand2.parts.forEach((object, index) => drown(object, fly!.b.x + hand2.offs[index].x * 0.7 + rnd(-0.05, 0.05), fly!.b.z + rnd(-0.08, 0.08), hand2.up));
+      hand2.parts.forEach((object, index) => drown({ object, x: fly!.b.x + hand2.offs[index].x * 0.7 + rnd(-0.05, 0.05), z: fly!.b.z + rnd(-0.08, 0.08), up: hand2.up }));
     } else hand2.parts.forEach(object => { values.g.add(object); object.visible = false; });
     fly = null;
     st = 'wait'; wait = 0.3;
   }
   const this_: Step = {
     name: 'Throw', kanji: '投', cap: 'Drag up to aim, let go', shot: 'throw', stars: 0, done: false,
-    start() { values.target.visible = false; aimArc(null, null); lay(i); next(); },
+    start() { values.target.visible = false; aimArc({ vector: null, second: null }); lay(i); next(); },
     settle() { lay(Infinity); },
     update(dt) {
       time += dt;
@@ -835,13 +835,13 @@ function throwStep(values: Set, cut: number[], got: number[]): Step {
       else if (st === 'fly' && fly) {
         fly.t = Math.min(1, fly.t + dt / 0.55);
         const factor = fly.t;
-        arcAt(fly.a, fly.b, factor, values.hand.position);
+        arcAt({ vector: fly.a, second: fly.b, factor, out: values.hand.position });
         values.hand.rotation.x += dt * 9; values.hand.rotation.z += dt * 5;
         if (factor >= 1) land();
       } else if (st === 'wait' && (wait -= dt) <= 0) { i++; next(); }
       else if (st === 'ready' && !drag) values.hand.position.y = REST.y + Math.abs(Math.sin(time * 5)) * 0.03;
       // while it's aimed, the dotted arc it'll fly along, from where it's held to where it'll land
-      aimArc(drag && aimAt ? values.hand.position : null, drag ? aimAt : null, time, !!aimAt && Math.hypot(aimAt.x - POT.x, aimAt.z - POT.z) < STEW_R);
+      aimArc({ vector: drag && aimAt ? values.hand.position : null, second: drag ? aimAt : null, time, inPot: !!aimAt && Math.hypot(aimAt.x - POT.x, aimAt.z - POT.z) < STEW_R });
     },
     down(x, y) { if (st === 'ready') drag = { x, y }; },
     move(x, y) {
@@ -857,9 +857,9 @@ function throwStep(values: Set, cut: number[], got: number[]): Step {
     up(x, y) {
       if (!drag || st !== 'ready') { drag = null; return; }
       const dx = x - drag.x, dy = y - drag.y, from = drag;
-      drag = null; values.target.visible = false; aimAt = null; aimArc(null, null);
+      drag = null; values.target.visible = false; aimAt = null; aimArc({ vector: null, second: null });
       // where the drag points, carried on 2.7 times as far
-      if (dy > -14) { values.hand.position.copy(REST); callout('Drag it up', REST.clone().setY(REST.y + 0.25), 0.5); return; }
+      if (dy > -14) { values.hand.position.copy(REST); callout({ text: 'Drag it up', at: REST.clone().setY(REST.y + 0.25), score: 0.5 }); return; }
       const vector = onStew(from.x + dx * 2.7, from.y + dy * 2.7);
       if (!vector) return;
       fly = { a: values.hand.position.clone(), b: vector, t: 0 };
@@ -890,8 +890,8 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step {
     const season2 = kinds[i], distance = Math.abs(season2.level - season2.c);
     season2.score = distance < 0.025 ? 1 : distance < 0.07 ? 0.6 : distance < 0.13 ? 0.2 : 0;
     got.push(season2.score);
-    callout(season2.score === 1 ? 'Perfect!' : season2.score > 0.5 ? 'Good' : season2.score > 0 ? 'A bit off' : season2.level > season2.c ? 'Too much!' : 'Too little',
-      V(POT.x, STEW_Y + 0.35, POT.z), season2.score, season2.score === 1);
+    callout({ text: season2.score === 1 ? 'Perfect!' : season2.score > 0.5 ? 'Good' : season2.score > 0 ? 'A bit off' : season2.level > season2.c ? 'Too much!' : 'Too little',
+      at: V(POT.x, STEW_Y + 0.35, POT.z), score: season2.score, big: season2.score === 1 });
     st = 'wait'; wait = 0.6;
   }
   return {
@@ -905,10 +905,10 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step {
         held += dt;
         season2.level = Math.min(1, season2.level + (0.16 + 0.6 * held) * dt);
         const mouth = effectOrigin.set(0, 0.13, 0).applyEuler(group.rotation).add(group.position);
-        pourFx(mouth, season2.color, season2.name === 'Salt' ? 3 : 2, season2.size);
+        pourFx({ at: mouth, color: season2.color, count: season2.name === 'Salt' ? 3 : 2, size: season2.size });
         // (where it goes in, the stew rings and takes its colour, the more the more's poured)
         seasoned(kinds.map(season3 => season3.level), end2.now);
-        if ((drip -= dt) <= 0) { drip = 0.08; wave(mouth.x - 0.05, mouth.z, 0.007); }
+        if ((drip -= dt) <= 0) { drip = 0.08; wave({ x: mouth.x - 0.05, z: mouth.z, first2: 0.007 }); }
         if (season2.level >= 1) stop();
       } else if (st === 'wait' && (wait -= dt) <= 0) {
         i++; held = 0; tilt = 0;
@@ -968,10 +968,10 @@ function stirStep(values: Set, got: number[]): Step {
       const lx = POT.x + Math.cos(ang) * 0.42, lz = POT.z + Math.sin(ang) * 0.42;
       values.ladle.position.set(lx, STEW_Y + stewH(lx, lz) + 0.02 + (on ? 0 : Math.abs(Math.sin(idle * 4)) * 0.05), lz);
       values.ladle.rotation.set(Math.sin(ang) * 0.5, 0, -Math.cos(ang) * 0.5);
-      if (lv > 0.05 && (wake -= dt) <= 0) { wake = 0.12; wave(lx, lz, 0.004 + lv * 0.008); }
+      if (lv > 0.05 && (wake -= dt) <= 0) { wake = 0.12; wave({ x: lx, z: lz, first2: 0.004 + lv * 0.008 }); }
       if (time >= STIR_GRACE + STIR_S) {
         this_.stars = STARS[3](got);
-        callout(`${Math.round(got[1] / STIR_S * 100)}% in the band`, effectOrigin.set(POT.x, STEW_Y + 0.4, POT.z), this_.stars / 3, this_.stars === 3);
+        callout({ text: `${Math.round(got[1] / STIR_S * 100)}% in the band`, at: effectOrigin.set(POT.x, STEW_Y + 0.4, POT.z), score: this_.stars / 3, big: this_.stars === 3 });
         this_.done = true; boil(null); stirring = false; end2.rise = 1;
       }
     },
@@ -979,9 +979,9 @@ function stirStep(values: Set, got: number[]): Step {
       // (the first press has to be on the soup: that's where the ladle is)
       if (!on) {
         const vector = onStew(x, y);
-        if (!vector || Math.hypot(vector.x - POT.x, vector.z - POT.z) > STEW_R) { callout('On the soup!', V(POT.x, STEW_Y + 0.3, POT.z), 0.5); return; }
+        if (!vector || Math.hypot(vector.x - POT.x, vector.z - POT.z) > STEW_R) { callout({ text: 'On the soup!', at: V(POT.x, STEW_Y + 0.3, POT.z), score: 0.5 }); return; }
         on = true;
-        wave(vector.x, vector.z, 0.02);
+        wave({ x: vector.x, z: vector.z, first2: 0.02 });
       }
       const color2 = centre();
       last = Math.hypot(x - color2.x, y - color2.y) > 4 ? Math.atan2(y - color2.y, x - color2.x) : null;
@@ -1107,7 +1107,7 @@ export function startShow() {
   elementById('showGo').textContent = was ? 'Carry on' : 'Start';
   meter(null); boil(null);
   scoreboard();
-  potMusic(true);
+  potMusic({ play: true });
   return true;
 }
 function begin() {
@@ -1151,7 +1151,7 @@ export function stopShow() {
   ui.root.hidden = true;
   document.body.classList.remove('show');
   meter(null); boil(null);
-  potMusic(false);
+  potMusic({ play: false });
 }
 function gone() {
   const values = set!;

@@ -668,7 +668,7 @@ describe('the Undertow', () => {
     g.run(0.7);
     // (each as the forecasts have it, a cooking bonus bought at the gong included)
     const gong = await import('../src/gong'), dobu = fight.BOSSES[2];
-    const says = (kept: number) => gong.VERDICT[gong.verdict(dobu, fight.forecast(kept)!, dobu.crowd - kept, { at35: fight.forecast(kept, { bonus: 35 })!, at50: fight.forecast(kept, { bonus: 50 })! })];
+    const says = (kept: number) => gong.VERDICT[gong.verdict({ boss: dobu, forecast2: fight.forecast(kept)!, crowd2: dobu.crowd - kept, cooked: { at35: fight.forecast(kept, { bonus: 35 })!, at50: fight.forecast(kept, { bonus: 50 })! } })];
     expect([...elementById('gongCast').children].map(element => element.textContent)).toEqual([`Fix holds${says(149)}`, `Caught${says(0)}`]);
     expect(elementById('gongCast').querySelectorAll('svg.mini use[href="#coinGrin"], svg.mini use[href="#coinGrimace"]')).toHaveLength(2);
     // rung: it held, and he walks in with 149 fewer; the fix is spent
@@ -756,7 +756,7 @@ describe('the Undertow', () => {
     for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const) fight2.hire(radius);
     for (let time = 0; time < 90; time += 0.05) fight2.step(0.05);
     const boss = fight2.BOSSES[0], kept = fight2.keptHome(boss, 5);
-    expect(fight2.setFix(5, false)).toBe(true);
+    expect(fight2.setFix({ cut: 5, caught: false })).toBe(true);
     const fc = fight2.forecast(kept)!, all = fight2.forecast()!;
     expect(fc.turned).toBeGreaterThan(0);
     expect(fight2.ringGong()).toBe(true);

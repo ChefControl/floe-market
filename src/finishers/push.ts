@@ -19,7 +19,7 @@ function frame(context: Ctx): Frame {
   const time = tau(context.t), dir = context.lSide, distance = context.D * 0.85, width = context.w, left = context.l;
   const straw = dir * (context.ring.r + 0.05), land = dir * (context.ring.half + OUT), over = straw + dir * 0.38;
   const zk = 1 - ease(seg(context.t, 0, 0.5));
-  const at2 = at(width, context.W0.x, DRIVE, { z: context.W0.z * zk }), at3 = at(left, context.L0.x, BRACE, { z: context.L0.z * zk });
+  const at2 = at({ who: width, x: context.W0.x, pose: DRIVE, partial: { z: context.W0.z * zk } }), at3 = at({ who: left, x: context.L0.x, pose: BRACE, partial: { z: context.L0.z * zk } });
   // (a puffer, blown up and winning, can't get his arms round anyone: he pushes him out with his belly and his hands)
   const belly = context.kind === 'puffer' && width === 1;
   const frame2: Frame = { W: at2, L: at3, grip: belly ? 0 : ease(seg(context.t, 0, 0.15)), hold: belly ? 0 : 0.7 };
@@ -50,7 +50,7 @@ function frame(context: Ctx): Frame {
     if (time < DOWN) {
       const factor3 = (time - FALL) / (DOWN - FALL);
       at3.x = lerp(over, land, factor3); at3.p = mixPose(from.p, LIE, ease(factor3));
-      frame2.lHips = fly(p0, p1, DOWN - FALL, time - FALL) as V3;
+      frame2.lHips = fly({ p0, p1, time: DOWN - FALL, tau: time - FALL }) as V3;
       at2.x += dir * 0.12 * ease(factor3); at2.p = mixPose(SHOVE, teeter(time), ease(clamp01(factor3 * 2)));
     } else {
       const second = time - DOWN;
@@ -65,7 +65,7 @@ function frame(context: Ctx): Frame {
 
 export const push: FinishMove = {
   lands: 2.3, done: 2.55, frame,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = tau(t0), second = tau(t1);
     // his heels scraping at the straw, the lift's grunt, and the camera in for the heave
     for (let step = 0.1; step < 0.7; step += 0.15) if (crossed(first, second, step)) { fx.dust(fx.at('L', 'foot0'), 3, 0.6); fx.kick('L', 0.8); }

@@ -28,7 +28,7 @@ function piece(x: number, z: number) {
   return group;
 }
 /** Puts `o` at world (x, y, z) in piece `g` (or in `into`, a group of `g`'s at its origin). */
-function put<Item extends Object3D>(group: Group, object: Item, x: number, y: number, z: number, into: Object3D = group) {
+function put<Item extends Object3D>({ group, object, x, y, z, into = group }: { group: Group; object: Item; x: number; y: number; z: number; into?: Object3D }) {
   object.position.set(x - group.position.x, y, z - group.position.z); into.add(object);
   return object;
 }
@@ -59,7 +59,7 @@ const [pondRipple, streamRipple] = quietly(() => [
   rippleMaterial({ color: 0x8FD3E8, emissive: 0x204050, specular: 0x203038, shininess: 30 }, 0.008),
 ]);
 /** A rippling sheet of water `w` by `d` lying flat in `m`. */
-function sheet(width: number, distance: number, meshPhongMaterial: MeshPhongMaterial, cell = 0.4) {
+function sheet({ width, distance, meshPhongMaterial, cell = 0.4 }: { width: number; distance: number; meshPhongMaterial: MeshPhongMaterial; cell?: number }) {
   const mesh2 = new Mesh(rippleSheet(width, distance, cell), meshPhongMaterial);
   mesh2.rotation.x = -Math.PI / 2; mesh2.receiveShadow = true;
   return mesh2;
@@ -70,22 +70,22 @@ function sheet(width: number, distance: number, meshPhongMaterial: MeshPhongMate
 const terracePieces = TERRACES.map((time, i) => {
   const width = time.x1 - time.x0, cx = (time.x0 + time.x1) / 2, below = i ? TERRACES[i - 1].top : 0;
   const group = piece(cx, ZC), lo = lowOf(group);
-  put(group, mesh(new BoxGeometry(width, time.top, DEPTH), 0x8B6B47, 0, 0, 0, true), cx, time.top / 2, ZC, lo);
-  put(group, mesh(new BoxGeometry(0.22, time.top + 0.14, DEPTH + 0.2), 0x8E979E, 0, 0, 0, true), time.x1, (time.top + 0.14) / 2, ZC, lo);
+  put({ group, object: mesh({ geo: new BoxGeometry(width, time.top, DEPTH), material: 0x8B6B47, x: 0, y: 0, z: 0, cast: true }), x: cx, y: time.top / 2, z: ZC, into: lo });
+  put({ group, object: mesh({ geo: new BoxGeometry(0.22, time.top + 0.14, DEPTH + 0.2), material: 0x8E979E, x: 0, y: 0, z: 0, cast: true }), x: time.x1, y: (time.top + 0.14) / 2, z: ZC, into: lo });
   const ridges: Part[] = [
     { geo: G.box, at: [0, time.top + 0.08, -DEPTH / 2], scale: [width, 0.16, 0.24] },
     { geo: G.box, at: [0, time.top + 0.08, DEPTH / 2], scale: [width, 0.16, 0.24] },
     { geo: G.box, at: [-width / 2 + 0.12, time.top + 0.08, 0], scale: [0.24, 0.16, DEPTH] },
   ];
-  lo.add(mesh(bake(ridges), 0x7A5A3A, 0, 0, 0, true));
+  lo.add(mesh({ geo: bake(ridges), material: 0x7A5A3A, x: 0, y: 0, z: 0, cast: true }));
   const pond = new Mesh(new PlaneGeometry(width - 0.5, DEPTH - 0.5), pondMat);
   pond.rotation.x = -Math.PI / 2; pond.receiveShadow = true;
-  put(group, pond, cx - 0.05, time.top + 0.07, ZC, lo);
+  put({ group, object: pond, x: cx - 0.05, y: time.top + 0.07, z: ZC, into: lo });
   // water spilling over the stone face to the terrace below (the bottom one drains under the path)
-  if (i) put(group, mesh(new BoxGeometry(0.08, time.top - below + 0.1, 0.9), fallMat), time.x1 + 0.15, (time.top + below) / 2 + 0.05, ZC);
+  if (i) put({ group, object: mesh({ geo: new BoxGeometry(0.08, time.top - below + 0.1, 0.9), material: fallMat }), x: time.x1 + 0.15, y: (time.top + below) / 2 + 0.05, z: ZC });
   // High: the step rounded, walled with rounded stones, its ridges like packed mud, and its water rippling
   high(group, () => {
-    const hi = new Group(), water = sheet(width - 0.5, DEPTH - 0.5, pondRipple);
+    const hi = new Group(), water = sheet({ width: width - 0.5, distance: DEPTH - 0.5, meshPhongMaterial: pondRipple });
     water.position.set(-0.05, time.top + 0.07, 0);
     hi.add(terraceStep(width, time.top, DEPTH).mesh(), water);
     return hi;
@@ -121,29 +121,29 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
   // the hillside itself: banks that slope and wander, a top that's never quite flat or one colour
   const lawn = seasonal(PAL.lawn);
   lawn.vertexColors = true;
-  hill.add(mesh(hillside(height, cx, cz, { x: SPRING.x, z: SPRING.z, r: 2.6 }), lawn));
+  hill.add(mesh({ geo: hillside({ hill: height, cx, cz, flat: { x: SPRING.x, z: SPRING.z, r: 2.6 } }), material: lawn }));
   // Low: a plain wall as high as the hill, running down with its banks at both ends
-  hillLo.add(mesh(wallSlab(ZA, ZB, cz, 0.25, wallH), 0xA9B3BA, height.x1 - cx, 0, 0, true));
+  hillLo.add(mesh({ geo: wallSlab({ z0: ZA, z1: ZB, zc: cz, thick: 0.25, callback: wallH }), material: 0xA9B3BA, x: height.x1 - cx, y: 0, z: 0, cast: true }));
   // Low: fourteen plain rocks along the pool's shore, big and small
   const plain: Part[] = [], rock = new DodecahedronGeometry(0.42), ld = dice(0x5913);
   for (let i = 0; i < 14; i++) {
     const angle = 0.32 + (i + ld() * 0.5) / 14 * (Math.PI * 2 - 0.6), factor = 0.65 + ld() * 0.85, radius = shore(angle) + 0.07 * factor;
     plain.push({ geo: rock, at: [sx + Math.cos(angle) * RX * radius, height.y + 0.1 * factor, sz + Math.sin(angle) * RZ * radius], rot: [0, ld() * 6, 0], scale: [factor, 0.6 * factor, factor * (0.8 + ld() * 0.3)] });
   }
-  hillLo.add(mesh(bake(plain), 0x8A949C, 0, 0, 0, true));
+  hillLo.add(mesh({ geo: bake(plain), material: 0x8A949C, x: 0, y: 0, z: 0, cast: true }));
   // the pool: an uneven shore, deep in the middle and pale in the shallows
-  const WY = height.y + 0.04, water = poolWater(RX, RZ, mix(0x5FB1B4, C.sea, 0.4), 0x5FB1B4, mix(0x7FD6D2, 0xFFFFFF, 0.3), dice(0x591B));
-  const still = mesh(water, new MeshPhongMaterial({ vertexColors: true, specular: mix(0x203038, 0xFFFFFF, 0.24), shininess: 24 }));
+  const WY = height.y + 0.04, water = poolWater({ rx: RX, rz: RZ, deep: mix(0x5FB1B4, C.sea, 0.4), mid: 0x5FB1B4, rim: mix(0x7FD6D2, 0xFFFFFF, 0.3), callback: dice(0x591B) });
+  const still = mesh({ geo: water, material: new MeshPhongMaterial({ vertexColors: true, specular: mix(0x203038, 0xFFFFFF, 0.24), shininess: 24 }) });
   still.rotation.x = -Math.PI / 2; still.position.set(sx, WY, sz);
   hillLo.add(still);
   // a bamboo pipe from the pool's edge out over the wall, tipped down a little toward the top terrace
   const PIPE = { x0: SPRING.x + RX * 0.9, x1: height.x1 + 0.5, y: height.y + 0.3, r: 0.085 }, len = PIPE.x1 - PIPE.x0, tilt = Math.atan2(0.14, len);
-  const pipe = mesh(G.cyl, 0x7FA650, 0, 0, 0, true); pipe.scale.set(PIPE.r, len, PIPE.r); pipe.rotation.z = Math.PI / 2 - tilt;
-  put(hill, pipe, (PIPE.x0 + PIPE.x1) / 2, PIPE.y, SPRING.z, hillLo);
+  const pipe = mesh({ geo: G.cyl, material: 0x7FA650, x: 0, y: 0, z: 0, cast: true }); pipe.scale.set(PIPE.r, len, PIPE.r); pipe.rotation.z = Math.PI / 2 - tilt;
+  put({ group: hill, object: pipe, x: (PIPE.x0 + PIPE.x1) / 2, y: PIPE.y, z: SPRING.z, into: hillLo });
   // and a thread of water falling from its mouth to the paddy
   const paddy = TERRACES[2].top + 0.07, mouth = V(PIPE.x1 - cx, PIPE.y - 0.08, sz);
   const drop = Array.from({ length: 7 }, (_, i) => V(mouth.x + 0.34 * i / 6, mouth.y - (mouth.y - paddy) * (i / 6) ** 2, sz));
-  hill.add(mesh(new TubeGeometry(new CatmullRomCurve3(drop), 10, 0.035, 5), fallMat));
+  hill.add(mesh({ geo: new TubeGeometry(new CatmullRomCurve3(drop), 10, 0.035, 5), material: fallMat }));
   // the pines, at the back of the hill and by the shore
   const sp: [number, number, number][] = [];
   for (let i = 0; i < 9; i++) sp.push([rand(HILL.x0 + 1, HILL.x0 + 4.5) - cx, rand(HILL.z0 + 1, HILL.z1 - 1) - cz, rand(.8, 1.2)]);
@@ -157,17 +157,17 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
   });
   for (let i = 0; i < 14; i++) {
     const sprite = new Sprite(new SpriteMaterial({ map: puff.tex, transparent: true, depthWrite: false, opacity: 0 }));
-    put(hill, sprite, SPRING.x, HILL.y, SPRING.z);
+    put({ group: hill, object: sprite, x: SPRING.x, y: HILL.y, z: SPRING.z });
     steam.push({ s: sprite, t: i / 14 * STEAM_LIFE, a: callback() * Math.PI * 2, r: Math.sqrt(callback()) * 0.8 });
   }
   // (the scenery's dice, as many as the old hill's High took, so what's built after looks the same)
   quietly(() => { for (let i = 0; i < 76; i++) Math.random(); });
 
   apart(() => {
-    const lamp = at(LANTERN.x - cx, height.y - 0.02, LANTERN.z - cz, 0.5);
+    const lamp = at({ x: LANTERN.x - cx, y: height.y - 0.02, z: LANTERN.z - cz, ry: 0.5 });
     // Low: the lantern in one piece, its panes painted on
     const lowLamp = new Build();
-    stoneLantern(lowLamp, lowLamp, lamp, new Build());
+    stoneLantern({ build: lowLamp, glow: lowLamp, matrix: lamp, snow: new Build() });
     hillLo.add(lowLamp.mesh());
 
     // High: damp ground round the pool
@@ -175,37 +175,37 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
     const wet = new Mesh(poolDamp(RX, RZ), new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
     wet.position.set(sx, height.y + 0.014, sz); wet.receiveShadow = true;
     // boulders of all sizes along its shore, mossy (snow on them in winter), but for where the pipe leaves it
-    poolRocks(pool, RX, RZ, height.y, dice(0x5915), { a: 0, w: 0.16 });
-    second.addAll(pool.rock, at(sx, 0, sz)); snow.addAll(pool.snow, at(sx, 0, sz));
+    poolRocks({ into: pool, rx: RX, rz: RZ, y: height.y, callback: dice(0x5915), gap: { a: 0, w: 0.16 } });
+    second.addAll(pool.rock, at({ x: sx, y: 0, z: sz })); snow.addAll(pool.snow, at({ x: sx, y: 0, z: sz }));
     // a dry-stone wall holding the hill up over the top terrace, long grass on its cap and in its joints
-    const face = at(height.x1 + 0.055 - cx, 0, -cz), wall = new Build(), wallGreen = new Build();
+    const face = at({ x: height.x1 + 0.055 - cx, y: 0, z: -cz }), wall = new Build(), wallGreen = new Build();
     /** How much of the wall's foot the top terrace stands in front of, at `z`. */
     const behind = (z: number) => z > TERRACE_Z.z0 + 0.25 && z < TERRACE_Z.z1 - 0.25 ? TERRACES[2].top - 0.05 : 0;
-    dryWall(wall, wallGreen, ZA, ZB, wallH, dice(0x5916), behind);
+    dryWall({ build: wall, green: wallGreen, z0: ZA, z1: ZB, callback: wallH, callback2: dice(0x5916), hidden: behind });
     second.addAll(wall, face); green.addAll(wallGreen, face);
     // tufts of long grass here and there on top, and round the pool
     for (let i = 0; i < 26; i++) {
       const x = height.x0 + 0.6 + callback() * (height.x1 - height.x0 - 1.2), z = height.z0 + 0.8 + callback() * (height.z1 - height.z0 - 1.4);
       if (Math.hypot(x - SPRING.x, z - SPRING.z) < 2.6) continue;
-      tuft(green, x - cx, hillHeight(height, x, z) - 0.02, z - cz, 0.24 + callback() * 0.2, callback);
+      tuft({ build: green, x: x - cx, y: hillHeight(height, x, z) - 0.02, z: z - cz, height: 0.24 + callback() * 0.2, callback });
     }
     for (let i = 0; i < 9; i++) {
       const first = 0.5 + callback() * 5.3, factor2 = shore(first) + 0.32 + callback() * 0.35;
-      tuft(green, sx + Math.cos(first) * RX * factor2, height.y - 0.02, sz + Math.sin(first) * RZ * factor2, 0.3 + callback() * 0.3, callback);
+      tuft({ build: green, x: sx + Math.cos(first) * RX * factor2, y: height.y - 0.02, z: sz + Math.sin(first) * RZ * factor2, height: 0.3 + callback() * 0.3, callback });
     }
     // the water rippling
     const rippling = new Mesh(water, rippleMaterial({ vertexColors: true, specular: mix(0x203038, 0xFFFFFF, 0.24), shininess: 24 }, 0.008));
     rippling.rotation.x = -Math.PI / 2; rippling.position.set(sx, WY, sz); rippling.receiveShadow = true;
     // the pipe jointed, on crossed stakes at the wall; foam where its water lands
     second.addAll(bambooPipe(len, PIPE.r, 0.32), new Matrix4().makeRotationZ(-tilt).setPosition((PIPE.x0 + PIPE.x1) / 2 - cx, PIPE.y, sz));
-    for (const scale2 of [-1, 1]) second.add(tube(0.025, 0.03, 0.5, 6), 0x8A6A3A, height.x1 - 0.45 - cx, height.y + 0.13, sz + scale2 * 0.06, [scale2 * 0.35, 0, 0]);
+    for (const scale2 of [-1, 1]) second.add({ geo: tube({ top: 0.025, bottom: 0.03, height: 0.5, sides: 6 }), color: 0x8A6A3A, x: height.x1 - 0.45 - cx, y: height.y + 0.13, z: sz + scale2 * 0.06, rot: [scale2 * 0.35, 0, 0] });
     const fm = new Build(); foam(fm, callback, 0.2);
-    second.addAll(fm, at(mouth.x + 0.36, paddy, sz));
+    second.addAll(fm, at({ x: mouth.x + 0.36, y: paddy, z: sz }));
     // the lantern, its paper panes lit by the glow
-    stoneLantern(second, glow, lamp, snow);
+    stoneLantern({ build: second, glow, matrix: lamp, snow });
     // (the grass is the lawn's colour through the year, a little darker out of winter)
     const grass = seasonal([PAL.lawn[0], shade(PAL.lawn[1], 0.9), shade(PAL.lawn[2], 0.9), shade(PAL.lawn[3], 0.9)]);
-    hi.add(wet, rippling, second.mesh(), glow.mesh(false, lanternGlow), seasonLayer(snow.mesh(false), SNOWY), green.mesh(false, grass));
+    hi.add(wet, rippling, second.mesh(), glow.mesh({ cast: false, material: lanternGlow }), seasonLayer(snow.mesh({ cast: false }), SNOWY), green.mesh({ cast: false, material: grass }));
     hill.add(hi);
     detail(hillLo, hi);
   }, dice(0x5911));
@@ -218,32 +218,32 @@ const house = piece(HOUSE.x, HOUSE.z), houseLo = lowOf(house);
 let wheel: Group;
 {
   const at = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
-  houseLo.add(mesh(new BoxGeometry(4.2, 1.9, 3.0), 0xEDE2CB, 0, 0.95, 0, true));
+  houseLo.add(mesh({ geo: new BoxGeometry(4.2, 1.9, 3.0), material: 0xEDE2CB, x: 0, y: 0.95, z: 0, cast: true }));
   const posts: Part[] = [];
   for (const [x, z] of [[-2.1, -1.5], [2.1, -1.5], [-2.1, 1.5], [2.1, 1.5]]) posts.push({ geo: G.box, at: at(x, 0.95, z), scale: [0.18, 1.9, 0.18] });
   posts.push({ geo: G.box, at: at(0.8, 0.65, -1.52), scale: [0.9, 1.3, 0.06] });
-  houseLo.add(mesh(bake(posts), 0x5B3A26, 0, 0, 0, true));
+  houseLo.add(mesh({ geo: bake(posts), material: 0x5B3A26, x: 0, y: 0, z: 0, cast: true }));
   // a steep thatched roof, just wider than the house, with snow on its peak in winter
-  const thatch = mesh(new CylinderGeometry(0, 3.0, 1.9, 4), 0xB8894A, 0, 2.85, 0, true);
+  const thatch = mesh({ geo: new CylinderGeometry(0, 3.0, 1.9, 4), material: 0xB8894A, x: 0, y: 2.85, z: 0, cast: true });
   thatch.rotation.y = Math.PI / 4; thatch.scale.set(1.05, 1, 0.8); houseLo.add(thatch);
-  const cap = mesh(new CylinderGeometry(0, 1.5, 0.95, 4), seasonal([0xFFFFFF, 0xB8894A, 0xB8894A, 0xB8894A]), 0, 3.33, 0);
+  const cap = mesh({ geo: new CylinderGeometry(0, 1.5, 0.95, 4), material: seasonal([0xFFFFFF, 0xB8894A, 0xB8894A, 0xB8894A]), x: 0, y: 3.33, z: 0 });
   cap.rotation.y = Math.PI / 4; cap.scale.set(1.05, 1, 0.8); houseLo.add(cap);
   // The water wheel stands in the stream where it leaves the house (the stream runs east from under it, to the
   // channel), its axle on a post either side, and turns with the water: paddles standing out from the rim, spokes
   // and a hub.
   wheel = new Group(); wheel.position.set(3.3, 1.05, -0.4); house.add(wheel);
   const wheelLo = lowOf(wheel);
-  wheelLo.add(mesh(new TorusGeometry(1.0, 0.07, 6, 20), 0x6B4A2E, 0, 0, 0, true));
+  wheelLo.add(mesh({ geo: new TorusGeometry(1.0, 0.07, 6, 20), material: 0x6B4A2E, x: 0, y: 0, z: 0, cast: true }));
   for (let i = 0; i < 8; i++) {
     const first = i / 8 * Math.PI * 2;
-    const point = mesh(new BoxGeometry(0.5, 0.08, 0.42), 0x7A5A3A, Math.cos(first) * 1.02, Math.sin(first) * 1.02, 0, true);
+    const point = mesh({ geo: new BoxGeometry(0.5, 0.08, 0.42), material: 0x7A5A3A, x: Math.cos(first) * 1.02, y: Math.sin(first) * 1.02, z: 0, cast: true });
     point.rotation.z = first; wheelLo.add(point);
-    if (i < 4) { const mesh2 = mesh(G.box, 0x6B4A2E, 0, 0, 0, true); mesh2.scale.set(2, 0.07, 0.07); mesh2.rotation.z = first; wheelLo.add(mesh2); }
+    if (i < 4) { const mesh2 = mesh({ geo: G.box, material: 0x6B4A2E, x: 0, y: 0, z: 0, cast: true }); mesh2.scale.set(2, 0.07, 0.07); mesh2.rotation.z = first; wheelLo.add(mesh2); }
   }
-  const hub = mesh(new CylinderGeometry(0.16, 0.16, 0.5, 10), 0x5B3A26, 0, 0, 0, true); hub.rotation.x = Math.PI / 2; wheelLo.add(hub);
-  const axle = mesh(new CylinderGeometry(0.06, 0.06, 1.0, 8), 0x3C2A1C, 3.3, 1.05, -0.4); axle.rotation.x = Math.PI / 2; houseLo.add(axle);
+  const hub = mesh({ geo: new CylinderGeometry(0.16, 0.16, 0.5, 10), material: 0x5B3A26, x: 0, y: 0, z: 0, cast: true }); hub.rotation.x = Math.PI / 2; wheelLo.add(hub);
+  const axle = mesh({ geo: new CylinderGeometry(0.06, 0.06, 1.0, 8), material: 0x3C2A1C, x: 3.3, y: 1.05, z: -0.4 }); axle.rotation.x = Math.PI / 2; houseLo.add(axle);
   for (const scale2 of [-1, 1]) {
-    const post = mesh(G.box, 0x5B3A26, 3.3, 0.55, -0.4 + scale2 * 0.45, true);
+    const post = mesh({ geo: G.box, material: 0x5B3A26, x: 3.3, y: 0.55, z: -0.4 + scale2 * 0.45, cast: true });
     post.scale.set(0.12, 1.1, 0.12); houseLo.add(post);
   }
   // High: board walls in a timber frame, a door and paper windows, a thick thatch laid in tiers (snow on its top in
@@ -251,7 +251,7 @@ let wheel: Group;
   high(house, () => {
     const hi = new Group();
     const stand = wheelStand(1.05).mesh(); stand.position.set(3.3, 0, -0.4);
-    hi.add(farmhouse().mesh(), seasonLayer(farmhouseSnow().mesh(false), SNOWY), stand);
+    hi.add(farmhouse().mesh(), seasonLayer(farmhouseSnow().mesh({ cast: false }), SNOWY), stand);
     return hi;
   }, houseLo);
   high(wheel, () => waterWheel().mesh(), wheelLo);
@@ -266,12 +266,12 @@ const racks = piece(-14.5, 12.4), racksLo = lowOf(racks);
     wood.push({ geo: G.cyl, at: [0, 1.4, z], rot: [0, 0, Math.PI / 2], scale: [0.05, 2.4, 0.05] });
     for (let i = 0; i < 6; i++) sheaves.push({ geo: new CylinderGeometry(0.12, 0.2, 0.9, 7), at: [-0.9 + i * 0.36, 1.0, z] });
   }
-  racksLo.add(mesh(bake(wood), 0x6B4A2E, 0, 0, 0, true));
-  racksLo.add(mesh(bake(sheaves), 0xE0B84A, 0, 0, 0, true));
+  racksLo.add(mesh({ geo: bake(wood), material: 0x6B4A2E, x: 0, y: 0, z: 0, cast: true }));
+  racksLo.add(mesh({ geo: bake(sheaves), material: 0xE0B84A, x: 0, y: 0, z: 0, cast: true }));
   // High: tapered posts braced with struts and lashed to the rails, and sheaves hung over them, bound round the middle
   high(racks, () => {
     const second = new Build(), xs = [0, 1, 2, 3, 4, 5].map(i => -0.9 + i * 0.36);
-    for (const z of [-1.4, 0, 1.4]) second.addAll(dryingRack(1.1, 1.4, xs), at(0, 0, z));
+    for (const z of [-1.4, 0, 1.4]) second.addAll(dryingRack(1.1, 1.4, xs), at({ x: 0, y: 0, z }));
     return second.mesh();
   }, racksLo);
 }
@@ -328,43 +328,43 @@ function mouth() {
   const z0 = SHORE_Z, z1 = STREAM_Z + 0.3, len = z1 - z0, zc = (z0 + z1) / 2;
   // the channel along the restaurant's west wall, out to the sea, with stone edges (under the casino's quay, when
   // it's there: the quay's planks hide it, and it comes out through the quay's wall into the sea)
-  put(ways, mesh(new BoxGeometry(0.6, 0.06, len), streamMat), CHANNEL_X, 0.03, zc, waysLo);
+  put({ group: ways, object: mesh({ geo: new BoxGeometry(0.6, 0.06, len), material: streamMat }), x: CHANNEL_X, y: 0.03, z: zc, into: waysLo });
   const edges: Part[] = [];
   for (const scale3 of [-1, 1]) edges.push({ geo: G.box, at: [scale3 * 0.37, KERB_H / 2, zc - DOOR_Z], scale: [0.14, KERB_H, len] });
-  waysLo.add(mesh(bake(edges), 0x9AA4AC, 0, 0, 0, true));
+  waysLo.add(mesh({ geo: bake(edges), material: 0x9AA4AC, x: 0, y: 0, z: 0, cast: true }));
   // the stream from the water wheel to the channel
   const sx0 = HOUSE.x + 2.6, sx1 = CHANNEL_X - 0.3;
-  put(ways, mesh(new BoxGeometry(sx1 - sx0, 0.06, 0.5), streamMat), (sx0 + sx1) / 2, 0.03, STREAM_Z, waysLo);
+  put({ group: ways, object: mesh({ geo: new BoxGeometry(sx1 - sx0, 0.06, 0.5), material: streamMat }), x: (sx0 + sx1) / 2, y: 0.03, z: STREAM_Z, into: waysLo });
   // stepping stones along the bottom terrace, raised a little off the snow
   const stones: Part[] = [];
   const px = (PATH_X.x0 + PATH_X.x1) / 2;
   for (let z = TERRACE_Z.z0 - 0.3; z < TERRACE_Z.z1 + 1.2; z += 1.0) {
     stones.push({ geo: G.cyl, at: [px + rand(-.08, .08) - CHANNEL_X, 0.05, z - DOOR_Z], rot: [0, rand(0, 3), 0], scale: [0.42, 0.1, 0.36] });
   }
-  waysLo.add(mesh(bake(stones), 0xB9C2C9, 0, 0, 0, true));
+  waysLo.add(mesh({ geo: bake(stones), material: 0xB9C2C9, x: 0, y: 0, z: 0, cast: true }));
   // the bridge over the channel to the farm door, level with the restaurant's floor
   const bx0 = PATH_X.x1 - 0.2, bx1 = HALL_BOX.x0, bw = bx1 - bx0, bd = FARM_DOOR.z1 - FARM_DOOR.z0;
-  put(ways, mesh(new BoxGeometry(bw, 0.14, bd), 0xB0724A, 0, 0, 0, true), (bx0 + bx1) / 2, FY - 0.07, DOOR_Z, waysLo);
+  put({ group: ways, object: mesh({ geo: new BoxGeometry(bw, 0.14, bd), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true }), x: (bx0 + bx1) / 2, y: FY - 0.07, z: DOOR_Z, into: waysLo });
   const rails: Part[] = [];
   for (const scale4 of [-1, 1]) rails.push({ geo: G.box, at: [(bx0 + bx1) / 2 - CHANNEL_X, FY + 0.45, scale4 * (bd / 2 - 0.04)], scale: [bw, 0.08, 0.08] });
   for (const scale5 of [-1, 1]) for (const x of [bx0 + 0.1, bx1 - 0.1]) rails.push({ geo: G.box, at: [x - CHANNEL_X, FY + 0.22, scale5 * (bd / 2 - 0.04)], scale: [0.08, 0.45, 0.08] });
-  waysLo.add(mesh(bake(rails), 0x8A5A3B, 0, 0, 0, true));
+  waysLo.add(mesh({ geo: bake(rails), material: 0x8A5A3B, x: 0, y: 0, z: 0, cast: true }));
   // where it runs out into the sea: a faint fan of its paler water on the flat sea (on High, over the swell)
-  put(ways, mouth(), CHANNEL_X, 0.016, SHORE_Z, waysLo);
+  put({ group: ways, object: mouth(), x: CHANNEL_X, y: 0.016, z: SHORE_Z, into: waysLo });
   // High: the water rippling, kerbs of rounded stone blocks, pebbles along the stream, rounded stepping stones in the
   // same places, and a bridge of boards with rounded rails and capped posts
   high(ways, () => {
     const hi = new Group(), second = new Build(), small = new Build();
-    const channel = sheet(0.6, len, streamRipple, 0.3); channel.position.set(0, 0.055, zc - DOOR_Z);
-    const stream = sheet(sx1 - sx0, 0.5, streamRipple, 0.3); stream.position.set((sx0 + sx1) / 2 - CHANNEL_X, 0.055, STREAM_Z - DOOR_Z);
-    for (const scale6 of [-1, 1]) second.addAll(kerb(len, 0.14, KERB_H, 0x9AA4AC), at(scale6 * 0.37, 0, zc - DOOR_Z));
-    small.addAll(pebbles(sx1 - sx0 - 0.4, 0.5), at((sx0 + sx1) / 2 - CHANNEL_X, 0, STREAM_Z - DOOR_Z));
+    const channel = sheet({ width: 0.6, distance: len, meshPhongMaterial: streamRipple, cell: 0.3 }); channel.position.set(0, 0.055, zc - DOOR_Z);
+    const stream = sheet({ width: sx1 - sx0, distance: 0.5, meshPhongMaterial: streamRipple, cell: 0.3 }); stream.position.set((sx0 + sx1) / 2 - CHANNEL_X, 0.055, STREAM_Z - DOOR_Z);
+    for (const scale6 of [-1, 1]) second.addAll(kerb({ len, width: 0.14, height: KERB_H, color: 0x9AA4AC }), at({ x: scale6 * 0.37, y: 0, z: zc - DOOR_Z }));
+    small.addAll(pebbles(sx1 - sx0 - 0.4, 0.5), at({ x: (sx0 + sx1) / 2 - CHANNEL_X, y: 0, z: STREAM_Z - DOOR_Z }));
     for (const stone of stones) {
       const [sx, , sz] = stone.scale!;
-      second.addAll(steppingStone(sx, sz), at(stone.at[0], 0, stone.at[2], stone.rot![1]));
+      second.addAll(steppingStone(sx, sz), at({ x: stone.at[0], y: 0, z: stone.at[2], ry: stone.rot![1] }));
     }
-    second.addAll(bridge(bw, bd, FY, [-bw / 2 + 0.1, bw / 2 - 0.1], FY + 0.45), at((bx0 + bx1) / 2 - CHANNEL_X, 0, 0));
-    hi.add(second.mesh(), small.mesh(false), channel, stream, put(ways, mouth(), CHANNEL_X, 0.112, SHORE_Z, hi));
+    second.addAll(bridge({ width: bw, distance: bd, top: FY, posts: [-bw / 2 + 0.1, bw / 2 - 0.1], railY: FY + 0.45 }), at({ x: (bx0 + bx1) / 2 - CHANNEL_X, y: 0, z: 0 }));
+    hi.add(second.mesh(), small.mesh({ cast: false }), channel, stream, put({ group: ways, object: mouth(), x: CHANNEL_X, y: 0.112, z: SHORE_Z, into: hi }));
     return hi;
   }, waysLo);
   // with the casino's quay over it: dark openings in the quay where the water goes under, from the land and out to the

@@ -21,7 +21,7 @@ const UNITS = [[1e3, 'k'], [1e6, 'M'], [1e9, 'B']] as const;
  * so it never shows more than there is (19,990 is 19.9k, not 20k); a price rounds `up`, so it never looks
  * affordable when it isn't (12,350 is 12.4k, beside 12.3k in hand).
  */
-export function amount(value: number, up = false) {
+export function amount({ value, up = false }: { value: number; up?: boolean }) {
   if (value < 10_000) return value.toLocaleString('en-US');
   for (let i = 0; i < UNITS.length; i++) {
     const [unit, sym] = UNITS[i], step = value < 100 * unit ? unit / 10 : unit;
@@ -33,11 +33,11 @@ export function amount(value: number, up = false) {
   return '';
 }
 /** A dollar amount you have, short once it's big: $9,999, $12.3k, $1.5M (rounded down). */
-export const money = (value: number) => '$' + amount(value);
+export const money = (value: number) => '$' + amount({ value });
 /** A price, short once it's big, rounded up: $12,350 is $12.4k. */
-export const price = (value: number) => '$' + amount(value, true);
+export const price = (value: number) => '$' + amount({ value, up: true });
 /** Dollars as Fugu Chips 🐡, the cellar's money (stage 3): $1,000 a chip, short once it's big. A price rounds `up`. */
-export const chips = (dollars: number, up = false) => '🐡 ' + amount((up ? Math.ceil : Math.floor)(dollars / 1000 - 1e-9 * (up ? 1 : -1)), up);
+export const chips = ({ dollars, up = false }: { dollars: number; up?: boolean }) => '🐡 ' + amount({ value: (up ? Math.ceil : Math.floor)(dollars / 1000 - 1e-9 * (up ? 1 : -1)), up });
 /** Squared distance on the ground plane. */
 export const d2xz = (point: XZ, second: XZ) => {
   const dx = point.x - second.x, dz = point.z - second.z;

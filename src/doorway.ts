@@ -27,9 +27,9 @@ const cover = new Mesh(new BoxGeometry(0.02, 0.16, 0.42), new MeshBasicMaterial(
 cover.position.x = 0.012; slot.add(cover);
 const eyes = new Group(); eyes.position.x = 0.01; slot.add(eyes);
 for (const scale2 of [-1, 1]) {
-  const mesh2 = mesh(G.sphere, new MeshBasicMaterial({ color: 0xF2D27A }), 0, 0, scale2 * 0.085); mesh2.scale.set(0.012, 0.03, 0.042); eyes.add(mesh2);
-  const pupil = mesh(G.sphere, new MeshBasicMaterial({ color: 0x0A0A0A }), 0.008, 0, scale2 * 0.085); pupil.scale.set(0.008, 0.022, 0.016); eyes.add(pupil);
-  const brow = mesh(G.box, 0x1A1416, 0.006, 0.042, scale2 * 0.085); brow.scale.set(0.01, 0.014, 0.08); brow.rotation.x = scale2 * 0.35; eyes.add(brow);
+  const mesh2 = mesh({ geo: G.sphere, material: new MeshBasicMaterial({ color: 0xF2D27A }), x: 0, y: 0, z: scale2 * 0.085 }); mesh2.scale.set(0.012, 0.03, 0.042); eyes.add(mesh2);
+  const pupil = mesh({ geo: G.sphere, material: new MeshBasicMaterial({ color: 0x0A0A0A }), x: 0.008, y: 0, z: scale2 * 0.085 }); pupil.scale.set(0.008, 0.022, 0.016); eyes.add(pupil);
+  const brow = mesh({ geo: G.box, material: 0x1A1416, x: 0.006, y: 0.042, z: scale2 * 0.085 }); brow.scale.set(0.01, 0.014, 0.08); brow.rotation.x = scale2 * 0.35; eyes.add(brow);
 }
 eyes.visible = false;
 /** What the doorman says, over his door. */

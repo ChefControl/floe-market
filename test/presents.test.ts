@@ -77,7 +77,7 @@ describe('presents for her', () => {
     const { g, presents } = await atHerDoor({ presents: 2000 });
     const geos = () => g.render.scene.children.filter(object => object.type === 'Group').flatMap(object => object.children.map(object2 => (object2 as Mesh).geometry));
     const before = geos();
-    presents.givePresents(3);
+    presents.givePresents({ count: 3 });
     expect(presents.presents.n).toBe(2003);
     const after = geos();
     expect(after.length).toBe(before.length);

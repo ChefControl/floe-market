@@ -29,7 +29,7 @@ function balloon(context: CanvasRenderingContext2D, width: number, height: numbe
   context.beginPath(); context.moveTo(52, 104); context.lineTo(64, 124); context.lineTo(76, 104); context.fill();
 }
 
-export function drawBubble(context: CanvasRenderingContext2D, width: number, height: number, count: number, left: number, icon: OrderIcon) {
+export function drawBubble({ context, width, height, count, left, icon }: { context: CanvasRenderingContext2D; width: number; height: number; count: number; left: number; icon: OrderIcon }) {
   balloon(context, width, height);
   context.lineWidth = 7; context.lineCap = 'round';
   context.strokeStyle = 'rgba(23,48,66,.12)'; context.beginPath(); context.arc(64, 58, 46, 0, 7); context.stroke();
@@ -41,7 +41,7 @@ export function drawBubble(context: CanvasRenderingContext2D, width: number, hei
 }
 
 /** A bubble asking for something (`?`): no patience ring. */
-export function drawNeed(context: CanvasRenderingContext2D, width: number, height: number, icon: OrderIcon, label: string) {
+export function drawNeed({ context, width, height, icon, label }: { context: CanvasRenderingContext2D; width: number; height: number; icon: OrderIcon; label: string }) {
   balloon(context, width, height);
   pair(context, icon, label);
 }
@@ -71,7 +71,7 @@ const moodMats = new Map<Mood, SpriteMaterial>();
 export function moodMat(mood: Mood) {
   let mat = moodMats.get(mood);
   if (!mat) {
-    const canvasTex2 = canvasTex(64, 64, (context, width, height) => drawIcon(context, mood === 'angry' ? '😠' : '😐', width / 2, height / 2, 60));
+    const canvasTex2 = canvasTex(64, 64, (context, width, height) => drawIcon({ context, icon: mood === 'angry' ? '😠' : '😐', x: width / 2, y: height / 2, size: 60 }));
     mat = new SpriteMaterial({ map: canvasTex2.tex, depthTest: false });
     moodMats.set(mood, mat);
   }

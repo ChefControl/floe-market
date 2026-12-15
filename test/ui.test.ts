@@ -179,13 +179,13 @@ describe('how to walk', () => {
   it('tells touch screens from computers by the user agent', async () => {
     await loadGame();
     const { isTouch } = await import('../src/hint');
-    expect(isTouch(IPHONE, 5)).toBe(true);
-    expect(isTouch('Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari', 5)).toBe(true);
-    expect(isTouch(MAC, 5)).toBe(true); // an iPad, which says it's a Mac
-    expect(isTouch(MAC, 0)).toBe(false);
-    expect(isTouch('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 0)).toBe(false);
+    expect(isTouch({ ua: IPHONE, touchPoints: 5 })).toBe(true);
+    expect(isTouch({ ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari', touchPoints: 5 })).toBe(true);
+    expect(isTouch({ ua: MAC, touchPoints: 5 })).toBe(true); // an iPad, which says it's a Mac
+    expect(isTouch({ ua: MAC, touchPoints: 0 })).toBe(false);
+    expect(isTouch({ ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', touchPoints: 0 })).toBe(false);
     expect(isTouch()).toBe(false); // jsdom
-    expect(isTouch('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 10, true)).toBe(true); // a Windows tablet, finger first
+    expect(isTouch({ ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', touchPoints: 10, coarse: true })).toBe(true); // a Windows tablet, finger first
   });
 
   it('shows once on a first game, then shrinks away into the settings gear once the player has walked a little', async () => {
@@ -196,12 +196,12 @@ describe('how to walk', () => {
     expect(elementById('hint').hidden).toBe(false);
     expect(elementById('hint').textContent).toContain('WASD');
     expect(elementById('hint').textContent).toContain('To throw away what you carry, stand at a bin and press E');
-    hint.updHint(5, false);
+    hint.updHint({ dt: 5, walking: false });
     expect(elementById('hint').hidden).toBe(false); // waits for the player to walk
-    hint.updHint(0.7, true); hint.updHint(0.7, true);
+    hint.updHint({ dt: 0.7, walking: true }); hint.updHint({ dt: 0.7, walking: true });
     expect(elementById('hint').style.opacity).toBe('0');
     expect(elementById('hint').style.transform).toContain('scale(0.1)');
-    hint.updHint(1, true); // already going
+    hint.updHint({ dt: 1, walking: true }); // already going
     vi.advanceTimersByTime(650);
     expect(elementById('hint').hidden).toBe(true);
     expect(elementById('gear').classList.contains('ping')).toBe(true);
@@ -232,7 +232,7 @@ describe('how to walk', () => {
     elementById('controls').click();
     expect(elementById('settings').hidden).toBe(true);
     expect(elementById('hint').hidden).toBe(false);
-    hint.updHint(8.5, false);
+    hint.updHint({ dt: 8.5, walking: false });
     vi.advanceTimersByTime(650);
     expect(elementById('hint').hidden).toBe(true);
   });
@@ -242,9 +242,9 @@ describe('how to walk', () => {
     await loadGame();
     const hint = await import('../src/hint');
     vi.useFakeTimers();
-    hint.showHint(true);
+    hint.showHint({ fromGear: true });
     expect(elementById('hint').style.transform).toBe('');
-    hint.updHint(6, true);
+    hint.updHint({ dt: 6, walking: true });
     expect(elementById('hint').style.transform).toBe('');
     expect(elementById('hint').style.opacity).toBe('0');
   });
@@ -257,7 +257,7 @@ describe('how to walk', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
     hint.initHint();
     expect(elementById('hint').hidden).toBe(false);
-    hint.updHint(6, true);
+    hint.updHint({ dt: 6, walking: true });
     vi.advanceTimersByTime(650);
     expect(elementById('hint').hidden).toBe(true);
   });

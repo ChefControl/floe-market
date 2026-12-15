@@ -69,7 +69,7 @@ export const fieldStack = new Holder(i => {
 /** The pallet under the stack, hidden until there's a farmer: a plain board on Low, slats on bearers on High. */
 const pallet = quietly(() => new Group());
 {
-  const low = mesh(new BoxGeometry(0.8, 0.06, 0.7), 0x8A5A3B, STACK.x, STACK.y + 0.03, STACK.z, true);
+  const low = mesh({ geo: new BoxGeometry(0.8, 0.06, 0.7), material: 0x8A5A3B, x: STACK.x, y: STACK.y + 0.03, z: STACK.z, cast: true });
   const high = quietly(() => palletHigh(0.8, 0.7).mesh());
   high.position.set(STACK.x, STACK.y, STACK.z);
   pallet.add(low, high);
@@ -104,9 +104,9 @@ function setGrowth(cell2: Cell, grow: number) {
   cell2.heads.visible = ripe(cell2);
 }
 
-function plant({ x, z, y }: { x: number; z: number; y: number }, grow: number, fixed = false) {
+function plant({ options: { x, z, y }, grow, fixed = false }: { options: { x: number; z: number; y: number }; grow: number; fixed?: boolean }) {
   const group = new Group(); group.position.set(x, y, z); group.rotation.y = rand(0, 6);
-  const stalks = mesh(stalksGeo, green, 0, 0, 0, true), heads = mesh(headsGeo, grain);
+  const stalks = mesh({ geo: stalksGeo, material: green, x: 0, y: 0, z: 0, cast: true }), heads = mesh({ geo: headsGeo, material: grain });
   group.add(stalks, heads);
   scene.add(group);
   const cell2: Cell = { x, z, grow: 0, g: group, stalks, heads, taken: false, fixed };
@@ -119,7 +119,7 @@ function plant({ x, z, y }: { x: number; z: number; y: number }, grow: number, f
 /** Plants the starting patch (with the restaurant). Returns the clumps for the pop-in. */
 export function plantPatch() {
   field.built = true;
-  return PATCH.map((at, i) => plant(at, (i % 4) / 4, true));
+  return PATCH.map((at, i) => plant({ options: at, grow: (i % 4) / 4, fixed: true }));
 }
 
 /**
@@ -134,7 +134,7 @@ export function plantTerrace(i: number) {
   for (let row = 0; row < ROWS; row++) for (let index = 0; index < COLS; index++) {
     const at = spot(i, row, index), had = field.cells.find(cell2 => cell2.x === at.x && cell2.z === at.z);
     if (had) had.fixed = false;
-    else out.push(plant(at, ((row * COLS + index) % 4) / 4));
+    else out.push(plant({ options: at, grow: ((row * COLS + index) % 4) / 4 }));
   }
   return out;
 }
@@ -145,7 +145,7 @@ export const ripeNear = (point: XZ) => field.cells.some(cell2 => reachable(point
 
 let harvestT = 0;
 /** The player harvests ripe rice within reach into their arms (if they may `take` any now: bin.ts mayPick). */
-export function harvestNear(point: XZ, arms: Holder, dt: number, take = true) {
+export function harvestNear({ point, arms, dt, take = true }: { point: XZ; arms: Holder; dt: number; take?: boolean }) {
   harvestT -= dt;
   for (const cell2 of field.cells) {
     if (!take || harvestT > 0 || !arms.hasRoom()) break;
@@ -160,11 +160,11 @@ function harvest(cell2: Cell, to: Holder) {
   setGrowth(cell2, 0);
   swish(cell2);
   const mesh2 = newRice(); mesh2.position.set(cell2.x, cell2.g.position.y + 0.4, cell2.z);
-  to.receive(mesh2, 0.3, 0.8);
+  to.receive({ mesh: mesh2, dur: 0.3, arc: 0.8 });
 }
 
 /** Stands a walker on the ground (or terrace) under them. */
-function ground(walker: Walker) { walker.g.position.y = groundY(walker.g.position); }
+function ground(walker: Walker) { walker.g.position.y = groundY({ point: walker.g.position }); }
 
 // ---------- farmer ----------
 interface Farmer extends Walker {
@@ -218,7 +218,7 @@ function updFarmer(farmer2: Farmer, dt: number) {
   }
   ground(farmer2);
   farmer2.g.rotation.y = farmer2.h;
-  animPerson(farmer2.g, farmer2.moving, dt, false);
+  animPerson({ person: farmer2.g, moving: farmer2.moving, dt, carrying: false });
   if (farmer2.state === 'cut') farmer2.g.arms[1].rotation.x = -0.6 - Math.abs(Math.sin(farmer2.t * 16)) * 0.9;
 }
 
@@ -264,7 +264,7 @@ function updPorter(point: Porter, dt: number) {
   } else if (point.state === 'load') {
     point.h = 0; point.t -= dt; point.wait += dt;
     if (point.t <= 0 && point.back.hasRoom() && fieldStack.items.length) {
-      point.t = 0.08 / boost('crew'); point.back.receive(fieldStack.take()!, 0.25, 0.7); point.wait = 0;
+      point.t = 0.08 / boost('crew'); point.back.receive({ mesh: fieldStack.take()!, dur: 0.25, arc: 0.7 }); point.wait = 0;
     }
     if (!point.back.hasRoom() || (point.back.count2 > 0 && point.wait > 1.2 && !fieldStack.items.length)) {
       point.state = 'toPot'; point.path = TO_POT.slice();
@@ -272,13 +272,13 @@ function updPorter(point: Porter, dt: number) {
   } else {
     point.h = 0; point.t -= dt;
     if (point.t <= 0 && point.back.items.length && ricePot.hasRoom()) {
-      point.t = 0.08 / boost('crew'); ricePot.receive(point.back.take()!, 0.25, 0.8);
+      point.t = 0.08 / boost('crew'); ricePot.receive({ mesh: point.back.take()!, dur: 0.25, arc: 0.8 });
     }
     if (point.back.count2 === 0) { point.state = 'toStack'; point.path = TO_STACK.slice(); }
   }
   ground(point);
   point.g.rotation.y = point.h;
-  animPerson(point.g, point.moving, dt, point.back.count2 > 0);
+  animPerson({ person: point.g, moving: point.moving, dt, carrying: point.back.count2 > 0 });
   point.back.layout(point.h);
 }
 

@@ -16,7 +16,7 @@ export const NEED_AFTER = 1.5;
 const SIZE = 0.8, GROW = 0.2;
 
 function needSprite(icon: OrderIcon, label: string) {
-  const canvasTex2 = canvasTex(128, 128, (context, width, height) => drawNeed(context, width, height, icon, label));
+  const canvasTex2 = canvasTex(128, 128, (context, width, height) => drawNeed({ context, width, height, icon, label }));
   const sprite2 = new Sprite(new SpriteMaterial({ map: canvasTex2.tex, depthTest: false }));
   sprite2.renderOrder = 5; sprite2.visible = false;
   return sprite2;

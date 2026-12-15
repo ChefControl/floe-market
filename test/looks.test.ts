@@ -140,7 +140,7 @@ describe('upgrade looks', () => {
     };
     looked('fillets', () => [game.looks.priceBoard.mesh]);
     looked('training', () => [game.player.g]);
-    game.unlocks.applyUnlock('sushi', true);
+    game.unlocks.applyUnlock({ id: 'sushi', silent: true });
     looked('specials', () => [game.looks.tags[0]]);
     looked('promo', () => [game.looks.restaurantAds[0].g]);
     const { chefs, cooks } = game.restaurant.sushi;
@@ -167,7 +167,7 @@ describe('upgrade looks', () => {
     const game = await loadGame({ tiles: bought(...MARKET), money: 1e9, mods: { marketing: 3, fillets: 2 } });
     game.run(0.05);
     expect(game.looks.marketLooks.visible).toBe(true);
-    game.unlocks.applyUnlock('sushi');
+    game.unlocks.applyUnlock({ id: 'sushi' });
     game.runUntil(() => !game.looks.marketLooks.visible, 3);
   });
 });

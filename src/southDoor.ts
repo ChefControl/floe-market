@@ -48,7 +48,7 @@ import { viewSize } from './viewSize';
 const DX = CLUB_DOOR.x, Z0 = CLUB_DOOR.z0, winner = CLUB_DOOR.z1 - CLUB_DOOR.z0, height = 1.8;
 const MID = { x: DX, z: Z0 + winner / 2 };
 /** A place `along` the door from its middle (south), `out` in front of it (east, into the restroom), at height `y`. */
-const by = (vector: Vector3, along: number, y: number, out: number) => vector.set(DX + out, y, MID.z + along);
+const by = ({ vector, along, y, out }: { vector: Vector3; along: number; y: number; out: number }) => vector.set(DX + out, y, MID.z + along);
 /** Where the player comes to try the stall (just outside its front, while it's taped across), how near, and how far
  *  off to walk before trying it again; and where they step to inside it, in the scene. */
 const FRONT = { x: STALL.x1 + 0.25, z: MID.z }, INSIDE = { x: DX + 0.95, z: MID.z };
@@ -72,42 +72,42 @@ let built: Built | null = null;
 function build(): Built {
   return built ??= apart(() => {
     const root = new Group(); root.position.set(DX, 0, Z0); root.rotation.y = -Math.PI / 2; cellar.add(root);
-    const box = (parent: Object3D, color2: number | MeshLambertMaterial, x: number, y: number, z: number, sx: number, sy: number, sz: number, cast = true) => {
-      const mesh2 = mesh(G.box, color2, x, y, z, cast); mesh2.scale.set(sx, sy, sz); parent.add(mesh2); return mesh2;
+    const box = ({ parent, color: color2, x, y, z, sx, sy, sz, cast = true }: { parent: Object3D; color: number | MeshLambertMaterial; x: number; y: number; z: number; sx: number; sy: number; sz: number; cast?: boolean }) => {
+      const mesh2 = mesh({ geo: G.box, material: color2, x, y, z, cast }); mesh2.scale.set(sx, sy, sz); parent.add(mesh2); return mesh2;
     };
     // its frame, slim posts and a lintel just over it, painted as the stall's partitions, and deep enough to meet the
     // restroom's wall in front and the way through the rock behind
     const PAINT = new MeshLambertMaterial({ color: STALL_PAINT });
-    for (const x of [-0.04, winner + 0.04]) box(root, PAINT, x, CY + (height + 0.08) / 2, -0.06, 0.08, height + 0.08, 0.2);
-    box(root, PAINT, winner / 2, CY + height + 0.04, -0.06, winner + 0.16, 0.08, 0.2);
+    for (const x of [-0.04, winner + 0.04]) box({ parent: root, color: PAINT, x, y: CY + (height + 0.08) / 2, z: -0.06, sx: 0.08, sy: height + 0.08, sz: 0.2 });
+    box({ parent: root, color: PAINT, x: winner / 2, y: CY + height + 0.04, z: -0.06, sx: winner + 0.16, sy: 0.08, sz: 0.2 });
     // the door, hung on its north side and swinging in, west, into the club: on the restroom's side, the stall's back,
     // painted, a hairline round where it opens and a slit at eye height (his slot); on the club's, planks, the planks'
     // seams, three ledges and two braces between them, the hinges' straps along the ledges, and a bolt shot into a keeper
     // on the far post
     const leaf = new Group(); leaf.position.set(0, CY, 0); root.add(leaf);
     const DOOR = new MeshLambertMaterial({ color: 0x3A2418 });
-    box(leaf, DOOR, winner / 2, height / 2, 0.01, winner - 0.02, height, 0.07);
-    box(leaf, PAINT, winner / 2, height / 2, -0.03, winner - 0.02, height, 0.012);
+    box({ parent: leaf, color: DOOR, x: winner / 2, y: height / 2, z: 0.01, sx: winner - 0.02, sy: height, sz: 0.07 });
+    box({ parent: leaf, color: PAINT, x: winner / 2, y: height / 2, z: -0.03, sx: winner - 0.02, sy: height, sz: 0.012 });
     // (the hairline, darker paint just inside its edge, so it reads as a panel that's not quite flush)
-    for (const y of [0.03, height - 0.03]) box(leaf, 0x1F524C, winner / 2, y, -0.037, winner - 0.06, 0.012, 0.004, false);
-    for (const x of [0.03, winner - 0.03]) box(leaf, 0x1F524C, x, height / 2, -0.037, 0.012, height - 0.06, 0.004, false);
+    for (const y of [0.03, height - 0.03]) box({ parent: leaf, color: 0x1F524C, x: winner / 2, y, z: -0.037, sx: winner - 0.06, sy: 0.012, sz: 0.004, cast: false });
+    for (const x of [0.03, winner - 0.03]) box({ parent: leaf, color: 0x1F524C, x, y: height / 2, z: -0.037, sx: 0.012, sy: height - 0.06, sz: 0.004, cast: false });
     const LEDGE = 0x6A4630;
-    for (let index = 1; index < 6; index++) box(leaf, 0x2A1A12, (winner * index) / 6, height / 2, 0.046, 0.012, height - 0.04, 0.004, false);
+    for (let index = 1; index < 6; index++) box({ parent: leaf, color: 0x2A1A12, x: (winner * index) / 6, y: height / 2, z: 0.046, sx: 0.012, sy: height - 0.04, sz: 0.004, cast: false });
     const ledges = [0.3, 0.9, 1.5];
     // (shallow, and clear of the hinge side, so the door opens flat against the club's wall)
-    for (const y of ledges) box(leaf, LEDGE, (0.24 + winner - 0.08) / 2, y, 0.057, winner - 0.32, 0.13, 0.025);
+    for (const y of ledges) box({ parent: leaf, color: LEDGE, x: (0.24 + winner - 0.08) / 2, y, z: 0.057, sx: winner - 0.32, sy: 0.13, sz: 0.025 });
     for (let index2 = 0; index2 < 2; index2++) {
       // (each brace from the hinge side low to the far side high, as a ledged door's are)
       const y0 = ledges[index2] + 0.08, y1 = ledges[index2 + 1] - 0.08, x0 = 0.3, x1 = winner - 0.14, len = Math.hypot(x1 - x0, y1 - y0);
-      box(leaf, LEDGE, (x0 + x1) / 2, (y0 + y1) / 2, 0.055, len, 0.11, 0.022).rotation.z = Math.atan2(y1 - y0, x1 - x0);
+      box({ parent: leaf, color: LEDGE, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: 0.055, sx: len, sy: 0.11, sz: 0.022 }).rotation.z = Math.atan2(y1 - y0, x1 - x0);
     }
     for (const y of [ledges[0], ledges[2]]) {
-      box(leaf, IRON, 0.55, y, 0.075, 0.5, 0.05, 0.012);
-      const pin = mesh(G.cyl, IRON, -0.01, y, 0.06); pin.scale.set(0.025, 0.14, 0.025); leaf.add(pin);
+      box({ parent: leaf, color: IRON, x: 0.55, y, z: 0.075, sx: 0.5, sy: 0.05, sz: 0.012 });
+      const pin = mesh({ geo: G.cyl, material: IRON, x: -0.01, y, z: 0.06 }); pin.scale.set(0.025, 0.14, 0.025); leaf.add(pin);
     }
-    box(leaf, IRON, winner - 0.2, ledges[1] + 0.18, 0.06, 0.34, 0.035, 0.03);
-    for (const x of [winner - 0.3, winner - 0.12]) box(leaf, IRON, x, ledges[1] + 0.18, 0.07, 0.03, 0.07, 0.04);
-    box(root, IRON, winner + 0.03, CY + ledges[1] + 0.18, 0.08, 0.05, 0.09, 0.05);
+    box({ parent: leaf, color: IRON, x: winner - 0.2, y: ledges[1] + 0.18, z: 0.06, sx: 0.34, sy: 0.035, sz: 0.03 });
+    for (const x of [winner - 0.3, winner - 0.12]) box({ parent: leaf, color: IRON, x, y: ledges[1] + 0.18, z: 0.07, sx: 0.03, sy: 0.07, sz: 0.04 });
+    box({ parent: root, color: IRON, x: winner + 0.03, y: CY + ledges[1] + 0.18, z: 0.08, sx: 0.05, sy: 0.09, sz: 0.05 });
     // the doorman's slot, at his eye height, looking out east, into the stall
     const { slot, says } = doorman;
     slot.position.set(winner * 0.6, 1.5, -0.05); slot.rotation.y = Math.PI / 2; leaf.add(slot);
@@ -182,16 +182,16 @@ const sfx = {
   slide: (cue: boolean) => noise({ f: 700, f2: 500, q: 2, a: 0.03, d: 0.22, v: 0.05, ...on(cue) }),
   /** The slot slammed shut. */
   slam: () => { noise({ f: 600, f2: 400, q: 1.5, a: 0.012, d: 0.14, v: 0.1, at: AT }); tone({ f: 120, f2: 90, a: 0.008, d: 0.12, v: 0.1, at: AT }); },
-  bolt: (cue: boolean, time = 0) => { noise({ t: time, f: 900, q: 3, a: 0.008, d: 0.08, v: 0.08, ...on(cue) }); tone({ t: time, f: 160, f2: 120, a: 0.008, d: 0.1, v: 0.08, ...on(cue) }); },
+  bolt: ({ cue, time = 0 }: { cue: boolean; time?: number }) => { noise({ t: time, f: 900, q: 3, a: 0.008, d: 0.08, v: 0.08, ...on(cue) }); tone({ t: time, f: 160, f2: 120, a: 0.008, d: 0.1, v: 0.08, ...on(cue) }); },
   creak: (cue: boolean) => tone({ f: 130, f2: 92, type: 'triangle', lp: 700, a: 0.12, d: 0.6, v: 0.05, ...on(cue) }),
   /** The caution tape torn off the stall's front. */
   tear: () => noise({ f: 2600, f2: 1400, q: 0.9, a: 0.01, d: 0.28, v: 0.05, bus: 'cue' }),
   /** The stall's bulb buzzing as it flickers. */
-  buzz: (cue: boolean, distance = 0.5) => tone({ f: 100, type: 'sawtooth', lp: 600, a: 0.04, d: distance, v: 0.018, ...on(cue) }),
+  buzz: ({ cue, distance = 0.5 }: { cue: boolean; distance?: number }) => tone({ f: 100, type: 'sawtooth', lp: 600, a: 0.04, d: distance, v: 0.018, ...on(cue) }),
   /** A syllable of a line, and the lower, longer "hm" at the end of a sentence: Mr. Fugu's mumble from the dock
    *  (offer.ts), and (`deep`) the doorman's, lower still, from behind his door. */
-  voice: (deep: boolean, cue: boolean, time = 0) => tone({ t: time, f: deep ? between(78, 100) : between(105, 140), d: 0.08, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
-  stop: (deep: boolean, cue: boolean, time = 0) => tone({ t: time, f: deep ? between(66, 72) : between(88, 98), d: 0.16, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
+  voice: ({ deep, cue, time = 0 }: { deep: boolean; cue: boolean; time?: number }) => tone({ t: time, f: deep ? between(78, 100) : between(105, 140), d: 0.08, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
+  stop: ({ deep, cue, time = 0 }: { deep: boolean; cue: boolean; time?: number }) => tone({ t: time, f: deep ? between(66, 72) : between(88, 98), d: 0.16, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
   /** The matchbook across the desk. */
   /** Into the pocket. */
   pocket: () => noise({ f: 500, f2: 260, kind: 'lowpass', q: 0.7, a: 0.03, d: 0.22, v: 0.06, bus: 'cue' }),
@@ -391,14 +391,14 @@ function updLook(dt: number, second: Built) {
 
 /** The doorman says `text` over his door, in blips, his voice low behind it (on the scene's bus, `cue`, or heard from the
  *  door). */
-function doormanSays(text: string, cue: boolean) {
+function doormanSays({ text, cue }: { text: string; cue: boolean }) {
   doorman.says.say(text);
   let time = 0.1, count = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i], end = '.!?'.includes(ch) && !'.!?'.includes(text[i + 1] ?? 'x');
-    if (end) { sfx.stop(true, cue, time); time += 0.3; continue; }
+    if (end) { sfx.stop({ deep: true, cue, time }); time += 0.3; continue; }
     time += ch === ',' ? 0.09 : 0.045;
-    if (/[a-z]/i.test(ch) && ++count % 2) sfx.voice(true, cue, time);
+    if (/[a-z]/i.test(ch) && ++count % 2) sfx.voice({ deep: true, cue, time });
   }
 }
 
@@ -413,18 +413,18 @@ function doorScene() {
   shot.quiet = true;
   at(0.4, () => { stallDoor.torn = true; sfx.tear(); });
   at(0.8, () => { walkTo = INSIDE; });
-  at(1.6, () => { stallDoor.flicker = 1.1; sfx.buzz(true, 1.1); });
+  at(1.6, () => { stallDoor.flicker = 1.1; sfx.buzz({ cue: true, distance: 1.1 }); });
   at(2.0, () => sfx.knock(true));
   at(2.7, () => { slotTo = 1; sfx.slide(true); closeIn = 1; });
-  at(2.95, () => doormanSays(LINES.ask, true));
+  at(2.95, () => doormanSays({ text: LINES.ask, cue: true }));
   at(4.0, () => { showing = true; built!.book.visible = true; bookT = 0; sfx.pocket(); });
-  at(4.8, () => doormanSays(LINES.ok, true));
+  at(4.8, () => doormanSays({ text: LINES.ok, cue: true }));
   at(5.9, () => { showing = false; built!.book.visible = false; built!.book.scale.setScalar(1); slotTo = 0; sfx.slide(true); closeIn = 0; });
-  at(6.3, () => { sfx.bolt(true); sfx.bolt(true, 0.18); });
+  at(6.3, () => { sfx.bolt({ cue: true }); sfx.bolt({ cue: true, time: 0.18 }); });
   at(6.7, () => {
     want = 1; sfx.creak(true);
     if (!reduce()) { flash.style.transition = 'none'; flash.style.opacity = '0.75'; void flash.offsetWidth; flash.style.transition = 'opacity 1.1s ease-out'; flash.style.opacity = '0'; }
-    dustFx(V(DX - 0.4, CY + 0.9, MID.z), 14, 1.4, [0x8A7A90, 0xC8A0B8]);
+    dustFx({ at: V(DX - 0.4, CY + 0.9, MID.z), count: 14, big: 1.4, tints: [0x8A7A90, 0xC8A0B8] });
     showDen(true);
     currentFight().den.way = currentFight().den.door = true;
     liftFog();
@@ -463,8 +463,8 @@ export function updSouthDoor(dt: number) {
     const past = (x: number) => was < x && factor.t >= x;
     if (!factor.ask && past(1.5)) says.say(LINES.nobody);
     if (factor.ask && past(0.8)) { slotTo = 1; sfx.slide(false); }
-    if (factor.ask && past(1.05)) doormanSays(LINES.ask, false);
-    if (factor.ask && past(2.6)) doormanSays(LINES.no, false);
+    if (factor.ask && past(1.05)) doormanSays({ text: LINES.ask, cue: false });
+    if (factor.ask && past(2.6)) doormanSays({ text: LINES.no, cue: false });
     if (factor.ask && past(3.3)) { slotTo = 0; sfx.slam(); }
     if (factor.t > 3.6) knock = null;
   }
@@ -473,11 +473,11 @@ export function updSouthDoor(dt: number) {
   if (currentFight().den.way && !scene && down) {
     if (dDoor < 1.5 && want === 0 && evening <= 0) {
       const front = position2.x > DX;
-      if (front) { stallDoor.flicker = 0.4; sfx.buzz(false, 0.4); }
-      if (front && !greeted) { greeted = true; evening = 0.9; slotTo = 1; doormanSays(LINES.evening, false); sfx.slide(false); }
-      else { want = 1; sfx.bolt(false); sfx.creak(false); }
+      if (front) { stallDoor.flicker = 0.4; sfx.buzz({ cue: false, distance: 0.4 }); }
+      if (front && !greeted) { greeted = true; evening = 0.9; slotTo = 1; doormanSays({ text: LINES.evening, cue: false }); sfx.slide(false); }
+      else { want = 1; sfx.bolt({ cue: false }); sfx.creak(false); }
     }
-    if (evening > 0 && (evening -= dt) <= 0) { slotTo = 0; if (want === 0) { want = 1; sfx.bolt(false); sfx.creak(false); } }
+    if (evening > 0 && (evening -= dt) <= 0) { slotTo = 0; if (want === 0) { want = 1; sfx.bolt({ cue: false }); sfx.creak(false); } }
     // (a game let in before the club's smoke rolled back off it the first time: it does now)
     if (want === 1 && !currentFight().den.door) { currentFight().den.door = true; liftFog(); }
     if (dDoor > 2.2) { if (want === 1) sfx.creak(false); want = 0; }
@@ -493,7 +493,7 @@ export function updSouthDoor(dt: number) {
   slotK += (slotTo - slotK) * Math.min(1, dt * 14);
   cover.position.z = -slotK * 0.42; eyes.visible = slotK > 0.3;
   // (just over the slot, his mouth behind it)
-  if (says.upd(dt)) says.place(DX + 0.1, CY + 1.85, MID.z);
+  if (says.upd(dt)) says.place({ x: DX + 0.1, y: CY + 1.85, z: MID.z });
   // the matchbook: slid across the desk, in the office; held up to the slot, at the door, out of the pocket with its
   // front to you and then turned round to him (so it's his note on the back you see)
   bookT += dt;
@@ -533,13 +533,13 @@ export function updSouthDoor(dt: number) {
     out += (openOut - out) * Math.min(1, dt * 1.2);
     // (from the restroom, off to the south-east as the game's own camera is; in on the slot; then up over the stall,
     // looking through into the club)
-    by(wayCam.pos, 1.6 * back, CY + 2.6 * back, 3.6 * back);
-    by(wayCam.look, 0, CY + 1.1, 0);
+    by({ vector: wayCam.pos, along: 1.6 * back, y: CY + 2.6 * back, out: 3.6 * back });
+    by({ vector: wayCam.look, along: 0, y: CY + 1.1, out: 0 });
     second.root.updateMatrixWorld(); doorman.slot.getWorldPosition(slotAt);
     wayCam.pos.lerp(near.set(DX + 2.9 * back, CY + 2.1, slotAt.z + 0.9), ease(close));
     wayCam.look.lerp(slotAt, ease(close));
-    wayCam.pos.lerp(by(near, -0.4 * back, CY + 5.0 * back, 3.6 * back), ease(out));
-    wayCam.look.lerp(by(near, 0.4, CY + 0.2, -1.8), ease(out));
+    wayCam.pos.lerp(by({ vector: near, along: -0.4 * back, y: CY + 5.0 * back, out: 3.6 * back }), ease(out));
+    wayCam.look.lerp(by({ vector: near, along: 0.4, y: CY + 0.2, out: -1.8 }), ease(out));
   }
   // the line being said, a letter at a time, his mouth going with it
   if (sayLine && sayLine.n < sayLine.text.length) {
@@ -549,8 +549,8 @@ export function updSouthDoor(dt: number) {
       // (the end of a sentence, the last of a "?!": a lower "hm", and a beat before the next)
       const stop = '.?!'.includes(ch) && !'.?!'.includes(next ?? 'x');
       sayLine.wait += stop ? (next === undefined ? 0 : 0.5) : ch === ',' ? 0.12 : 0.045;
-      if (stop) { boss.point(); sfx.stop(false, true); }
-      else if (ch.trim()) { boss.syllable(); if (/[a-z]/i.test(ch) && sayLine.n % 2) sfx.voice(false, true); }
+      if (stop) { boss.point(); sfx.stop({ deep: false, cue: true }); }
+      else if (ch.trim()) { boss.syllable(); if (/[a-z]/i.test(ch) && sayLine.n % 2) sfx.voice({ deep: false, cue: true }); }
       else boss.word();
     }
     lineEl.textContent = sayLine.text.slice(0, sayLine.n);

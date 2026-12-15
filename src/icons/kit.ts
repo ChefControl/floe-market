@@ -1,3 +1,5 @@
+
+const COUNTERCLOCKWISE = true;
 // The icons' drawing kit (icons.ts and its batches in this folder draw with it): the box, the outline, the colours
 // and the shapes. Every drawing is a few bold, flat shapes in the game's colours, outlined in INK (the Icons section
 // of the design book).
@@ -22,13 +24,13 @@ export const boxed = (draw: Drawing, [x, y, width, height]: [number, number, num
 // ---------- drawing helpers ----------
 
 /** Adds a circle to the path, as its own shape. */
-export function dot(context: Ctx, x: number, y: number, radius: number) { context.moveTo(x + radius, y); context.arc(x, y, radius, 0, TAU); }
+export function dot({ context, x, y, radius }: { context: Ctx; x: number; y: number; radius: number }) { context.moveTo(x + radius, y); context.arc(x, y, radius, 0, TAU); }
 /** Adds an ellipse to the path, as its own shape. */
-export function oval(context: Ctx, x: number, y: number, rx: number, ry: number, rot = 0) {
+export function oval({ context, x, y, rx, ry, rot = 0 }: { context: Ctx; x: number; y: number; rx: number; ry: number; rot?: number }) {
   context.moveTo(x + Math.cos(rot) * rx, y + Math.sin(rot) * rx); context.ellipse(x, y, rx, ry, rot, 0, TAU);
 }
 /** Adds a rounded rectangle to the path, as its own shape (unlike render.ts' rr, which starts a new path). */
-export function box(context: Ctx, x: number, y: number, width: number, height: number, radius: number) {
+export function box({ context, x, y, width, height, radius }: { context: Ctx; x: number; y: number; width: number; height: number; radius: number }) {
   context.moveTo(x + radius, y);
   context.arcTo(x + width, y, x + width, y + height, radius); context.arcTo(x + width, y + height, x, y + height, radius);
   context.arcTo(x, y + height, x, y, radius); context.arcTo(x, y, x + width, y, radius);
@@ -59,14 +61,14 @@ export function blob(context: Ctx, color: string, path: () => void) {
   context.fillStyle = color; context.fill();
 }
 /** A thick line (a rod, a leg, a stalk) `w` wide in `color`, outlined. */
-export function bar(context: Ctx, color: string, width: number, path: () => void) {
+export function bar({ context, color, width, path }: { context: Ctx; color: string; width: number; path: () => void }) {
   context.beginPath(); path();
   context.lineWidth = width + OUT * 2; context.stroke();
   context.lineWidth = width; context.strokeStyle = color; context.stroke();
   context.lineWidth = OUT; context.strokeStyle = INK;
 }
 /** A plain line, no outline. */
-export function line(context: Ctx, color: string, width: number, path: () => void) {
+export function line({ context, color, width, path }: { context: Ctx; color: string; width: number; path: () => void }) {
   context.beginPath(); path();
   context.lineWidth = width; context.strokeStyle = color; context.stroke();
   context.lineWidth = OUT; context.strokeStyle = INK;
@@ -76,20 +78,20 @@ export function inside(context: Ctx, path: () => void, callback: () => void) {
   context.save(); context.beginPath(); path(); context.clip(); callback(); context.restore();
 }
 /** A leaf `len` long and `w` wide, from (x, y) pointing at `a`. */
-export function leaf(context: Ctx, color: string, x: number, y: number, first: number, len: number, width: number) {
+export function leaf({ context, color, x, y, first, len, width }: { context: Ctx; color: string; x: number; y: number; first: number; len: number; width: number }) {
   context.save(); context.translate(x, y); context.rotate(first);
   solid(context, color, () => { context.moveTo(0, 0); context.quadraticCurveTo(len / 2, -width, len, 0); context.quadraticCurveTo(len / 2, width, 0, 0); });
-  line(context, 'rgba(255,255,255,.35)', 2.5, () => { context.moveTo(len * 0.15, 0); context.lineTo(len * 0.75, 0); });
+  line({ context, color: 'rgba(255,255,255,.35)', width: 2.5, path: () => { context.moveTo(len * 0.15, 0); context.lineTo(len * 0.75, 0); } });
   context.restore();
 }
 /** An upright cylinder: its side, then its top, `h` tall from `top` down. */
-export function drum(context: Ctx, x: number, top: number, rx: number, ry: number, height: number, side: string, lid: string) {
+export function drum({ context, x, top, rx, ry, height, side, lid }: { context: Ctx; x: number; top: number; rx: number; ry: number; height: number; side: string; lid: string }) {
   solid(context, side, () => {
     context.moveTo(x - rx, top); context.lineTo(x - rx, top + height);
-    context.ellipse(x, top + height, rx, ry, 0, Math.PI, 0, true);
+    context.ellipse(x, top + height, rx, ry, 0, Math.PI, 0, COUNTERCLOCKWISE);
     context.lineTo(x + rx, top);
   });
-  solid(context, lid, () => oval(context, x, top, rx, ry));
+  solid(context, lid, () => oval({ context, x, y: top, rx, ry }));
 }
 /** A heart, its point at the bottom. */
 export function heartPath(context: Ctx) {
@@ -103,7 +105,7 @@ export function heartPath(context: Ctx) {
   context.closePath();
 }
 /** An eye: white with a dark pupil looking `dx` sideways. */
-export function eye(context: Ctx, x: number, y: number, radius: number, dx = 0) {
-  solid(context, '#fff', () => dot(context, x, y, radius));
-  flat(context, INK, () => dot(context, x + dx, y, radius * 0.5));
+export function eye({ context, x, y, radius, dx = 0 }: { context: Ctx; x: number; y: number; radius: number; dx?: number }) {
+  solid(context, '#fff', () => dot({ context, x, y, radius }));
+  flat(context, INK, () => dot({ context, x: x + dx, y, radius: radius * 0.5 }));
 }

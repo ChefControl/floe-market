@@ -30,7 +30,7 @@ const height = vi.hoisted(() => {
       if (fake.offline) throw new Error('offline');
       fake.writes++; fake.store.set(uid, { ...fake.store.get(uid), ...scale });
     },
-    async hide(uid: string, hidden: boolean) {
+    async hide({ uid, hidden }: { uid: string; hidden: boolean }) {
       if (fake.offline) throw new Error('offline');
       fake.store.set(uid, { ...fake.store.get(uid)!, hidden });
       if (hidden) { fake.scores.delete(uid); fake.shame.delete(uid); }
@@ -66,7 +66,7 @@ const link = () => JSON.parse(localStorage.getItem(LINK_KEY)!) as { uid: string;
  * Loads a game (saved once, as the autosave would), and the cloud module with page reloads caught. `again` is a
  * reload: the game from storage, and the cloud's own notes kept (loadGame clears storage otherwise).
  */
-async function start(save?: SaveFixture, again = false) {
+async function start({ save, again = false }: { save?: SaveFixture; again?: boolean } = {}) {
   const kept = again ? [LINK_KEY, NOTE_KEY].map(key2 => [key2, localStorage.getItem(key2)] as const) : [];
   const game = await loadGame(again ? local() : save);
   for (const [key2, value] of kept) if (value !== null) localStorage.setItem(key2, value);
@@ -106,7 +106,7 @@ describe('cloud saves', () => {
   });
 
   it("signing in puts this device's game in the cloud when the account has none", async () => {
-    const { c } = await start({ money: 120, tiles: bought('pack') });
+    const { c } = await start({ save: { money: 120, tiles: bought('pack') } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.store.get('u1')?.data).toBe(local()));
     await vi.waitFor(() => expect(elementById('cloud').dataset.state).toBe('saved'));
@@ -127,7 +127,7 @@ describe('cloud saves', () => {
     expect(local()).toBe(theirs);
     expect(elementById('cloudPick').hidden).toBe(true); // nothing here worth asking about
     // after the reload: the cloud's game, and a note about it
-    const next = await start(undefined, true);
+    const next = await start({ save: undefined, again: true });
     expect(next.g.wallet.money).toBe(9000);
     next.c.initCloud();
     expect(elementById('toast').textContent).toBe('Loaded your game from the cloud');
@@ -136,7 +136,7 @@ describe('cloud saves', () => {
   it('asks which game to keep when both have progress, and keeps the one picked', async () => {
     const theirs = await otherGame(9000);
     fake.store.set('u1', { data: theirs, savedAt: 1000 });
-    const { c, reload } = await start({ money: 250, tiles: bought('pack') });
+    const { c, reload } = await start({ save: { money: 250, tiles: bought('pack') } });
     await signIn(c);
     await vi.waitFor(() => expect(elementById('cloudPick').hidden).toBe(false));
     expect(document.activeElement).toBe(elementById('cloudPick').querySelector('button')); // a dialog: focus goes there
@@ -151,7 +151,7 @@ describe('cloud saves', () => {
   it("can keep the cloud's game instead", async () => {
     const theirs = await otherGame(9000);
     fake.store.set('u1', { data: theirs, savedAt: 1000 });
-    const { c, reload } = await start({ money: 250, tiles: bought('pack') });
+    const { c, reload } = await start({ save: { money: 250, tiles: bought('pack') } });
     await signIn(c);
     await vi.waitFor(() => expect(elementById('cloudPick').hidden).toBe(false));
     elementById('cloudPick').click(); // not on a button: still asking
@@ -163,7 +163,7 @@ describe('cloud saves', () => {
 
   it('once linked, whichever side moved on wins without asking', async () => {
     const theirs = await otherGame(9000);
-    const { g, c, reload } = await start({ money: 120, tiles: bought('pack') });
+    const { g, c, reload } = await start({ save: { money: 120, tiles: bought('pack') } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     // played on here: the cloud catches up
@@ -182,12 +182,12 @@ describe('cloud saves', () => {
   });
 
   it('a device signed in before picks up where it was: signed in, and syncing every half minute', async () => {
-    const { c } = await start({ money: 120 });
+    const { c } = await start({ save: { money: 120 } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     // a reload later: Firebase remembers the sign-in
     vi.useFakeTimers();
-    const next = await start(undefined, true);
+    const next = await start({ save: undefined, again: true });
     next.c.initCloud();
     await vi.waitFor(() => expect(next.c.cloud.user?.uid).toBe('u1'));
     await vi.waitFor(() => expect(next.c.cloud.state).toBe('saved'));
@@ -198,11 +198,11 @@ describe('cloud saves', () => {
   });
 
   it('Restart, signed in, starts the cloud save over too', async () => {
-    const { g, c } = await start({ money: 5000, tiles: bought('pack', 'turret') });
+    const { g, c } = await start({ save: { money: 5000, tiles: bought('pack', 'turret') } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     g.saveMod.wipeSave();
-    const next = await start(undefined, true); // the reload: a new game, still signed in
+    const next = await start({ save: undefined, again: true }); // the reload: a new game, still signed in
     next.c.initCloud();
     await vi.waitFor(() => expect(fake.writes).toBe(2));
     expect(JSON.parse(fake.store.get('u1')!.data)).toMatchObject({ money: 0 });
@@ -211,7 +211,7 @@ describe('cloud saves', () => {
 
   it("can't reach the cloud: says so, and the game carries on saving here", async () => {
     fake.offline = true;
-    const { c } = await start({ money: 120 });
+    const { c } = await start({ save: { money: 120 } });
     await signIn(c);
     await vi.waitFor(() => expect(elementById('cloud').dataset.state).toBe('offline'));
     expect(elementById('cloudStatus').textContent).toBe("Can't reach the cloud right now. Your game is still saved on this device.");
@@ -219,7 +219,7 @@ describe('cloud saves', () => {
   });
 
   it('signing out keeps the game here; signing back in carries on without asking', async () => {
-    const { g, c } = await start({ money: 120 });
+    const { g, c } = await start({ save: { money: 120 } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     elementById('cloud').click();
@@ -238,7 +238,7 @@ describe('cloud saves', () => {
   it("someone else signing in on this device is asked, since it's not their game", async () => {
     const theirs = await otherGame(9000);
     fake.store.set('u2', { data: theirs, savedAt: 1000 });
-    const { c } = await start({ money: 120 });
+    const { c } = await start({ save: { money: 120 } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     elementById('cloud').click(); elementById('cloudOut').click();
@@ -264,7 +264,7 @@ describe('cloud saves', () => {
 
   it('when the page is hidden, syncs without stopping to ask', async () => {
     const theirs = await otherGame(9000);
-    const { g, c } = await start({ money: 120 });
+    const { g, c } = await start({ save: { money: 120 } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     // both sides have moved on since
@@ -279,7 +279,7 @@ describe('cloud saves', () => {
 
   it('leaves the cloud alone while the page stays hidden, and syncs again once it is back', async () => {
     vi.useFakeTimers();
-    const { c } = await start({ money: 120 });
+    const { c } = await start({ save: { money: 120 } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
@@ -292,7 +292,7 @@ describe('cloud saves', () => {
   });
 
   it("a tab that's handed the game to another tab leaves the cloud alone", async () => {
-    const { g, c } = await start({ money: 120 });
+    const { g, c } = await start({ save: { money: 120 } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     g.saveMod.replaceSave(local());
@@ -304,7 +304,7 @@ describe('cloud saves', () => {
   it("a signed-in device that couldn't reach Firebase at the start connects later", async () => {
     vi.useFakeTimers();
     fake.signedIn = true; fake.brokenStart = true;
-    const { c } = await start({ money: 120 });
+    const { c } = await start({ save: { money: 120 } });
     localStorage.setItem(LINK_KEY, JSON.stringify({ uid: 'u1', on: true, base: 0, sum: '' }));
     c.initCloud();
     await vi.waitFor(() => expect(elementById('cloud').dataset.state).toBe('offline'));
@@ -315,7 +315,7 @@ describe('cloud saves', () => {
 
   it('shows a signed-in device as offline until it reaches Firebase, and a tap tries again', async () => {
     fake.signedIn = true; fake.brokenStart = true;
-    const { c } = await start({ money: 120 });
+    const { c } = await start({ save: { money: 120 } });
     localStorage.setItem(LINK_KEY, JSON.stringify({ uid: 'u1', on: true, base: 0, sum: '' }));
     c.initCloud();
     await vi.waitFor(() => expect(elementById('cloudName').textContent).toBe('Offline'));
@@ -339,7 +339,7 @@ describe('the scoreboard', () => {
   const rows = () => [...elementById('scoresList').children].map(li => li.textContent);
   /** The game and the cloud module, with the scoreboard button wired up. */
   async function board(save?: SaveFixture) {
-    const started = await start(save);
+    const started = await start({ save });
     const scores2 = await import('../src/scores');
     started.c.initCloud();
     scores2.initScores();
@@ -470,9 +470,9 @@ describe('showing on the scoreboards', () => {
   const toggle = () => elementById('boardsToggle') as HTMLButtonElement;
   /** A signed-in player with a best and a worst bet, both up, and the cloud's menu open. */
   async function onBoth() {
-    const started = await start({ money: 300 });
+    const started = await start({ save: { money: 300 } });
     const { scoreBet } = await import('../src/worstBet');
-    scoreBet('roulette', 9_000, 0);
+    scoreBet({ game: 'roulette', staked: 9_000, paid: 0 });
     await signIn(started.c);
     await vi.waitFor(() => expect(fake.shame.get('u1')?.name).toBe('Pat S.'));
     expect(fake.scores.get('u1')?.name).toBe('Pat S.');
@@ -514,7 +514,7 @@ describe('showing on the scoreboards', () => {
 
   it("another device follows the account's choice", async () => {
     fake.store.set('u1', { data: await otherGame(0), savedAt: 0, hidden: true });
-    const { c } = await start({ money: 700 });
+    const { c } = await start({ save: { money: 700 } });
     await signIn(c);
     await vi.waitFor(() => expect(c.cloud.state).toBe('saved'));
     expect(fake.scores.has('u1')).toBe(false);

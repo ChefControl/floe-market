@@ -43,7 +43,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () => {
       for (const runner2 of runners) { x.runN++; if ((runner2.state === 'unload' && !restaurant2.fishTray.hasRoom()) || (runner2.state === 'load' && runner2.wait > 0.5)) x.runIdle++; }
     };
     const minutes = Number(env2.SIM_MINUTES ?? 50);
-    const { bought, samples } = play(game, minutes * 60, 0.05, undefined, { ...STYLE, riceHands: env2.SIM_RICE !== '0' }, onTick);
+    const { bought, samples } = play({ game2: game, seconds: minutes * 60, dt: 0.05, ring: undefined, style: { ...STYLE, riceHands: env2.SIM_RICE !== '0' }, onTick });
     const out: string[] = [], open = bought.find(purchase => purchase.id === 'sushi')?.t ?? 0;
     out.push(`TILES: when, since the one before, what, price, rating (Floe Sushi opened at ${mmss(open)})`);
     let prev = 0;

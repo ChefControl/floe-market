@@ -35,7 +35,7 @@ export function drawReels(context: CanvasRenderingContext2D, pos: readonly numbe
   pos.forEach((po, index) => {
     const x = GAP / 2 + index * (REEL_W + 5) + 5;
     context.save();
-    rr(context, x, 4, REEL_W, height - 8, 10); context.fillStyle = '#FFF8EC'; context.fill(); context.clip();
+    rr({ context, x, y: 4, width: REEL_W, height: height - 8, radius: 10 }); context.fillStyle = '#FFF8EC'; context.fill(); context.clip();
     context.textAlign = 'center'; context.textBaseline = 'middle';
     // symbol i sits (p - i) cells below the middle: as p grows, the strip runs down
     for (let i = Math.floor(po) - 2; i <= Math.floor(po) + 2; i++) {
@@ -63,20 +63,20 @@ export function drawReels(context: CanvasRenderingContext2D, pos: readonly numbe
  *  Returns it and its lever. */
 export function slotCabinet(screen: MeshBasicMaterial) {
   const group = new Group();
-  group.add(mesh(new BoxGeometry(0.72, 0.5, 0.6), 0x3A1A22, 0, 0.25, 0, true));
-  group.add(mesh(new BoxGeometry(0.7, 0.95, 0.55), 0xC0392B, 0, 0.97, 0, true));
-  group.add(mesh(new BoxGeometry(0.6, 0.08, 0.2), 0xE3B23C, 0, 0.62, 0.32, true));
+  group.add(mesh({ geo: new BoxGeometry(0.72, 0.5, 0.6), material: 0x3A1A22, x: 0, y: 0.25, z: 0, cast: true }));
+  group.add(mesh({ geo: new BoxGeometry(0.7, 0.95, 0.55), material: 0xC0392B, x: 0, y: 0.97, z: 0, cast: true }));
+  group.add(mesh({ geo: new BoxGeometry(0.6, 0.08, 0.2), material: 0xE3B23C, x: 0, y: 0.62, z: 0.32, cast: true }));
   const scr = new Mesh(new PlaneGeometry(0.54, 0.36), screen);
   scr.position.set(0, 1.08, 0.28); group.add(scr);
-  group.add(mesh(new BoxGeometry(0.74, 0.3, 0.5), 0xE3B23C, 0, 1.6, 0, true));
+  group.add(mesh({ geo: new BoxGeometry(0.74, 0.3, 0.5), material: 0xE3B23C, x: 0, y: 1.6, z: 0, cast: true }));
   const sign = new Mesh(new PlaneGeometry(0.66, 0.24), new MeshBasicMaterial({ map: SIGN.tex }));
   sign.position.set(0, 1.6, 0.255); group.add(sign);
   const pays = new Mesh(new PlaneGeometry(0.6, 0.22), new MeshBasicMaterial({ map: PAYS.tex }));
   pays.position.set(0, 0.77, 0.278); group.add(pays);
-  group.add(mesh(new CylinderGeometry(0.06, 0.06, 0.1, 10), 0x8A949C, 0.39, 1.0, 0, true).rotateZ(Math.PI / 2));
+  group.add(mesh({ geo: new CylinderGeometry(0.06, 0.06, 0.1, 10), material: 0x8A949C, x: 0.39, y: 1.0, z: 0, cast: true }).rotateZ(Math.PI / 2));
   const lever = new Group(); lever.position.set(0.44, 1.0, 0); group.add(lever);
-  lever.add(mesh(new CylinderGeometry(0.022, 0.022, 0.42, 8), 0xB9C2C9, 0, 0.21, 0, true));
-  const knob = mesh(G.sphere, 0xD8394B, 0, 0.44, 0, true); knob.scale.setScalar(0.06); lever.add(knob);
+  lever.add(mesh({ geo: new CylinderGeometry(0.022, 0.022, 0.42, 8), material: 0xB9C2C9, x: 0, y: 0.21, z: 0, cast: true }));
+  const knob = mesh({ geo: G.sphere, material: 0xD8394B, x: 0, y: 0.44, z: 0, cast: true }); knob.scale.setScalar(0.06); lever.add(knob);
   return { g: group, lever };
 }
 /**
@@ -97,10 +97,10 @@ export function slotRow(xs: number[], screens: MeshBasicMaterial[]) {
     const scr = new Mesh(new PlaneGeometry(0.54, 0.36), screens[i]);
     scr.position.set(x, 1.08, 0.28); group.add(scr);
     const lever = new Group(); lever.position.set(x + 0.44, 1.0, 0); group.add(lever);
-    lever.add(mesh(bakePainted([{ geo: LEVER_ROD, at: [0, 0.21, 0], c: 0xB9C2C9 }, { geo: G.sphere, at: [0, 0.44, 0], scale: [0.06, 0.06, 0.06], c: 0xD8394B }]), painted, 0, 0, 0, true));
+    lever.add(mesh({ geo: bakePainted([{ geo: LEVER_ROD, at: [0, 0.21, 0], c: 0xB9C2C9 }, { geo: G.sphere, at: [0, 0.44, 0], scale: [0.06, 0.06, 0.06], c: 0xD8394B }]), material: painted, x: 0, y: 0, z: 0, cast: true }));
     return lever;
   });
-  group.add(mesh(bakePainted(body), painted, 0, 0, 0, true));
+  group.add(mesh({ geo: bakePainted(body), material: painted, x: 0, y: 0, z: 0, cast: true }));
   group.add(new Mesh(bake(signs), new MeshBasicMaterial({ map: SIGN.tex })), new Mesh(bake(pays), new MeshBasicMaterial({ map: PAYS.tex })));
   return { g: group, levers };
 }
@@ -155,7 +155,7 @@ const elementById = (id: string) => document.getElementById(id)!;
 const panel = elementById('slots'), msg = elementById('slotsMsg');
 const pullBtn = elementById('pull') as HTMLButtonElement;
 const reels = canvasTex(winner, height, () => {});
-const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!spin, () => refresh());
+const stakes = new Stakes({ el: panel.querySelector<HTMLElement>('.stakes')!, busy: () => !!spin, picked: () => refresh() });
 
 // what pays, for screen readers (it's on the machine's glass)
 elementById('pays').replaceChildren(...PAYTABLE
@@ -172,7 +172,7 @@ function redraw(lit = false) {
 
 function refresh() {
   stakes.refresh(!!spin);
-  state(pullBtn, stakes.play(!!spin));
+  state(pullBtn, stakes.play({ busy: !!spin }));
   pullBtn.textContent = spin ? 'Spinning…' : `Pull · ${stakes.label}`;
 }
 
@@ -207,7 +207,7 @@ function settle() {
   pos = [...spin2.to];
   const { line: syms, win: won } = spin2.round;
   apply(spin2.round.settle());
-  scoreBet('slots', spin2.round.stake, won);
+  scoreBet({ game: 'slots', staked: spin2.round.stake, paid: won });
   if (won > 0) {
     popText('+' + money(won), { x: BANK.x, y: AT.y + 1.9, z: BANK.z });
     if (lineMultiplier(syms) === THREE['7']) jackpot(); else win();
@@ -219,7 +219,7 @@ function settle() {
   refresh();
 }
 
-const pad = gamePad(AT, '🎰', panel, {
+const pad = gamePad({ at: AT, icon: '🎰', panel, height: {
   opened() {
     if (!played) msg.textContent = greeting('Pick a stake and pull');
     redraw();
@@ -231,9 +231,9 @@ const pad = gamePad(AT, '🎰', panel, {
   say: text => bank!.sign.say(text),
   away: 'Still spinning!',
   ask: elementById('slotsAsk'),
-}, {
+}, view: {
   at: V(BANK.x + 0.08, AT.y + 1.1, BANK.z + 0.3), from: V(0, 0.4, 1).normalize(), wide: 1.0, tall: 1.35,
-});
+} });
 
 /** The 'slots' unlock: puts the bank of machines on the boat. Returns it for the pop-in. */
 export function enableSlots() {
@@ -249,7 +249,7 @@ export const signSays = () => bank?.sign.text ?? '';
 
 /** Keeps the player out of the machines. */
 export function collideSlots(point: XZ) {
-  if (bank) pushOutOfBox(point, BANK.x, BANK.z, BANK.gap + 0.37 + 0.3, 0.3 + 0.3);
+  if (bank) pushOutOfBox({ point, cx: BANK.x, cz: BANK.z, hx: BANK.gap + 0.37 + 0.3, hz: 0.3 + 0.3 });
 }
 
 export function updSlots(dt: number) {

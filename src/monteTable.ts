@@ -62,7 +62,7 @@ const cards = [black('8', '♠'), QUEEN, black('8', '♣')].map(face => {
 const QUEEN_CARD = START;
 
 /** Puts card `c` at place `at` (0 to 2, fractions on the way), `lift` above the table, turned `up` (0 down, 1 face up). */
-function lay(color2: number, at: number, lift = 0, up = 0, dz = 0) {
+function lay({ color: color2, at, lift = 0, up = 0, dz = 0 }: { color: number; at: number; lift?: number; up?: number; dz?: number }) {
   const { g, m } = cards[color2];
   g.position.set((at - 1) * GAP, CARD.h / 2 + 0.002 + lift + Math.sin(Math.PI * up) * 0.06, dz);
   m.rotation.z = Math.PI * up;
@@ -80,23 +80,23 @@ const clamp01 = (factor: number) => Math.max(0, Math.min(1, factor));
 
 /** Draws the cards for the round in play (or as the last one left them). */
 function drawCards() {
-  if (!play) { for (let column = 0; column < 3; column++) lay(column, lie[column], 0, upNow[column]); return; }
+  if (!play) { for (let column = 0; column < 3; column++) lay({ color: column, at: lie[column], lift: 0, up: upNow[column] }); return; }
   const play2 = play, round2 = play2.round;
   if (play2.phase === 'gather') {
     const factor = ease(clamp01(play2.t / time.gather));
-    for (let column2 = 0; column2 < 3; column2++) lay(column2, play2.from[column2] + (column2 - play2.from[column2]) * factor, 0, play2.up[column2] * (1 - factor));
+    for (let column2 = 0; column2 < 3; column2++) lay({ color: column2, at: play2.from[column2] + (column2 - play2.from[column2]) * factor, lift: 0, up: play2.up[column2] * (1 - factor) });
   } else if (play2.phase === 'show') {
     // the queen turns up, stays up a moment, and goes back down
     const up = clamp01(play2.t / time.flip) - clamp01((play2.t - (time.show - time.flip)) / time.flip);
-    for (let column3 = 0; column3 < 3; column3++) lay(column3, column3, 0, column3 === QUEEN_CARD ? up : 0);
+    for (let column3 = 0; column3 < 3; column3++) lay({ color: column3, at: column3, lift: 0, up: column3 === QUEEN_CARD ? up : 0 });
   } else if (play2.phase === 'shuffle') {
     const i = Math.min(round2.swaps.length - 1, Math.floor(play2.t / play2.dur)), factor2 = ease(clamp01(play2.t / play2.dur - i));
     const at = placesAfter(round2.swaps, i), [first, second] = round2.swaps[i];
     for (let column4 = 0; column4 < 3; column4++) {
-      if (at[column4] !== first && at[column4] !== second) { lay(column4, at[column4]); continue; }
+      if (at[column4] !== first && at[column4] !== second) { lay({ color: column4, at: at[column4] }); continue; }
       // the two being swapped pass each other, one in front and one behind
       const to = at[column4] === first ? second : first, side = at[column4] === first ? 1 : -1;
-      lay(column4, at[column4] + (to - at[column4]) * factor2, 0.01 * Math.sin(Math.PI * factor2), 0, side * 0.09 * Math.sin(Math.PI * factor2));
+      lay({ color: column4, at: at[column4] + (to - at[column4]) * factor2, lift: 0.01 * Math.sin(Math.PI * factor2), up: 0, dz: side * 0.09 * Math.sin(Math.PI * factor2) });
     }
   } else {
     const at = placesAfter(round2.swaps, round2.swaps.length);
@@ -104,7 +104,7 @@ function drawCards() {
       const mine = at[column5] === round2.picked;
       // in a reveal, the one you picked turns first, then the other two
       const up = play2.phase === 'reveal' ? clamp01((play2.t - (mine ? 0 : 0.5)) / time.flip) : 0;
-      lay(column5, at[column5], play2.phase === 'pick' ? 0.004 : 0, up);
+      lay({ color: column5, at: at[column5], lift: play2.phase === 'pick' ? 0.004 : 0, up });
     }
   }
 }
@@ -120,7 +120,7 @@ const RULES: StakeRules = {
   label: value2 => `🐡 ${(value2 / CHIP).toLocaleString('en-US')}`,
   hideOver: true,
 };
-const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!play, () => refresh(), RULES);
+const stakes = new Stakes({ el: panel.querySelector<HTMLElement>('.stakes')!, busy: () => !!play, picked: () => refresh(), rules: RULES });
 
 /** His table's limit now, in dollars. */
 const limit = () => heldStake() * CHIP;
@@ -130,7 +130,7 @@ export const roundsLeft = () => ROUNDS - (currentFight().den.monte.bout === curr
 function refresh() {
   stakes.refresh(!!play);
   const left = roundsLeft();
-  state(dealBtn, play || left <= 0 ? 'busy' : stakes.play(false));
+  state(dealBtn, play || left <= 0 ? 'busy' : stakes.play({ busy: false }));
   dealBtn.textContent = play ? 'Watch the lady…' : left <= 0 ? 'Three rounds a fight' : `Deal · ${stakes.label}`;
   picks.hidden = play?.phase !== 'pick';
 }
@@ -139,13 +139,13 @@ function idleLine() {
   const left = roundsLeft();
   if (left <= 0) return "That's three. Next fight, kid.";
   if (wallet.money <= 0) return 'Come back with some chips, kid.';
-  return `${left} round${left === 1 ? '' : 's'} left · limit ${chips(limit())}`;
+  return `${left} round${left === 1 ? '' : 's'} left · limit ${chips({ dollars: limit() })}`;
 }
 
 /** Deals a round of the stake down: takes it, counts the round, and starts him gathering the cards. */
 export function dealMonte(rng: () => number = Math.random) {
   if (play || roundsLeft() <= 0 || !stakes.ok) return false;
-  const started = startRound(stakes.value, wallet.money, limit(), rng);
+  const started = startRound({ stake: stakes.value, cash: wallet.money, limit: limit(), rng });
   if (!started) return false;
   wallet.money -= started.moves.take!;
   const monte2 = currentFight().den.monte;
@@ -178,14 +178,14 @@ picks.addEventListener('click', event => {
 
 const PLACE = ['left', 'middle', 'right'];
 /** The round's over: says how it went and leaves the cards as they lie. */
-function done(walked = false) {
+function done({ walked = false }: { walked?: boolean } = {}) {
   const round2 = play!.round, at = placesAfter(round2.swaps, round2.swaps.length);
   lie = at; upNow = walked ? at.map((_, index) => (index === QUEEN_CARD ? 1 : 0)) : [1, 1, 1];
   play = null;
   if (walked) msg.textContent = idleLine();
   else if (round2.won) {
-    msg.textContent = `Sharp eyes! You win ${chips(round2.stake * WIN)}.`;
-    popText(`+${chips(round2.stake * WIN)}`, { x: TOP.x, y: TOP.y + 0.6, z: TOP.z });
+    msg.textContent = `Sharp eyes! You win ${chips({ dollars: round2.stake * WIN })}.`;
+    popText(`+${chips({ dollars: round2.stake * WIN })}`, { x: TOP.x, y: TOP.y + 0.6, z: TOP.z });
     win();
     say('Sharp eyes, kid.');
   } else {
@@ -210,11 +210,11 @@ export const ABOUT = [
   `${ROUNDS} rounds, then wait for the next fight.`,
 ];
 
-const pad = gamePad(BOOTH_PADS.tommy, '🃏', panel, {
+const pad = gamePad({ at: BOOTH_PADS.tommy, icon: '🃏', panel, height: {
   opened() { msg.textContent = idleLine(); drawCards(); refresh(); },
   closed() {
     // walked off before picking: the stake stays on his table, and the queen's turned up for them to see
-    if (play) { play.round.pick(-1); done(true); }
+    if (play) { play.round.pick(-1); done({ walked: true }); }
   },
   greet() {},
   live: () => !!play,
@@ -222,9 +222,9 @@ const pad = gamePad(BOOTH_PADS.tommy, '🃏', panel, {
   away: "Hey! The lady's still on the table.",
   ask: elementById('monteAsk'),
   info: { who: 'Three-Card Tommy', lines: ABOUT },
-}, {
+}, view: {
   at: V(TOP.x, TOP.y, TOP.z), from: V(Math.sin(FACE) * 0.75, 0.95, Math.cos(FACE) * 0.75).normalize(), wide: 0.8, tall: 0.55,
-}, () => level.down && found.den && met('tommy'));
+}, here: () => level.down && found.den && met('tommy') });
 // (its marking's the Undertow's own, undertow.ts's: this one's taken back out of the scene, or it'd lie on the deck up
 // top, on every stage)
 pad.enable();

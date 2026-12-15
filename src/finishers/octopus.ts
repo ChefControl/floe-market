@@ -14,7 +14,7 @@ const TAU = Math.PI * 2;
 const _a = new Vector3(), _b = new Vector3();
 /** A point on `r` (in his `bone`'s own space) as he is now: where it was against his middle last frame, put on his
  *  middle as this frame has it (so a hand laid on him stays on him, whatever the game's origin). */
-function on(rikishiModel: RikishiModel, bone: Object3D, local: V3, hips: V3, dyaw = 0): V3 {
+function on({ rikishiModel, bone, local, hips, dyaw = 0 }: { rikishiModel: RikishiModel; bone: Object3D; local: V3; hips: V3; dyaw?: number }): V3 {
   rikishiModel.updateMatrixWorld(true);
   bone.localToWorld(_a.set(local[0], local[1], local[2])); rikishiModel.hips.getWorldPosition(_b);
   // (turned on by as much as he's turned since: a man swung round fast)
@@ -28,9 +28,9 @@ function turned(context: Ctx, key: string, yaw: number) {
   return was === undefined ? 0 : yaw - was;
 }
 /** His shoulder's top (arm `i`), a little behind it: where a hand lies over it. */
-const shoulderTop = (rikishiModel: RikishiModel, i: number, hips: V3, dyaw = 0) => {
+const shoulderTop = ({ rikishiModel, index: i, hips, dyaw = 0 }: { rikishiModel: RikishiModel; index: number; hips: V3; dyaw?: number }) => {
   const sh = rikishiModel.arms[i].sh;
-  return on(rikishiModel, sh.parent!, [sh.position.x, sh.position.y + 0.1, sh.position.z - 0.08], hips, dyaw);
+  return on({ rikishiModel, bone: sh.parent!, local: [sh.position.x, sh.position.y + 0.1, sh.position.z - 0.08], hips, dyaw });
 };
 /** A whole man's turn (yaw, then his pitch and roll about his feet, as rikishi.ts sets them) as one rotation, and back. */
 const _e = new Euler();
@@ -54,7 +54,7 @@ function unwarp(time: number, keys: [number, number][]) {
 }
 /** Which of `of`'s arms each of `by`'s faces (the nearest shoulder to each of his), worked out once, as they stand
  *  when it's first wanted. */
-function facing(context: Ctx, key: string, by: RikishiModel, of: RikishiModel): [number, number] {
+function facing({ context, key, by, of }: { context: Ctx; key: string; by: RikishiModel; of: RikishiModel }): [number, number] {
   let model = context.keep.get(key) as [number, number] | undefined;
   if (!model) {
     by.updateMatrixWorld(true); of.updateMatrixWorld(true);
@@ -129,7 +129,7 @@ function inkEscape(context: Ctx): Frame {
       Object.assign(at3, blind(cx + dir * scale, (scale / 0.5) * Math.PI, scale / run));
       // a tentacle slaps him on, on his back as he goes by
       const by = clamp01(0.5 + (dir * (at3.x - at2.x) - 0.1) / 0.9), slap = Math.sin(by * Math.PI) * (time < Ttrip - 0.05 ? 1 : 0);
-      if (slap > 0) frame2.reach = [['W', 1, on(context.L, context.L.spine, [0.3 * dir, 0.3, -0.3], hipsAt(at3, context.ring)), slap]];
+      if (slap > 0) frame2.reach = [['W', 1, on({ rikishiModel: context.L, bone: context.L.spine, local: [0.3 * dir, 0.3, -0.3], hips: hipsAt(at3, context.ring) }), slap]];
     } else {
       // his toes catch the straw: he twists round, windmilling, trying to catch himself, and goes over backwards off
       // the mound, onto his back on the floor
@@ -139,7 +139,7 @@ function inkEscape(context: Ctx): Frame {
         const k2 = (time - Ttrip) / FLY, ky = ease(seg(k2, 0, 0.7)), kp = easeIn(seg(k2, 0.15, 1));
         const flail = { ...mixPose(from.p, TOPPLE, ease(seg(k2, 0, 0.4))), a0x: 2.4 + 0.7 * Math.sin(k2 * 17), a1x: 2.4 + 0.7 * Math.cos(k2 * 17) };
         Object.assign(at3, { x: lerp(from.x, to.x, k2), z: lerp(from.z, to.z, k2), yaw: lerp(from.yaw, to.yaw, ky), air: 0, p: { ...mixPose(flail, DOWN, kp), pitch: lerp(from.p.pitch, DOWN.pitch, kp) } });
-        frame2.lHips = fly(p0, p1, FLY, time - Ttrip);
+        frame2.lHips = fly({ p0, p1, time: FLY, tau: time - Ttrip });
       } else {
         const s2 = settle(DOWN, time - Tland);
         Object.assign(at3, { ...to, p: s2.p, air: s2.air });
@@ -151,7 +151,7 @@ function inkEscape(context: Ctx): Frame {
 }
 export const tight: FinishMove = {
   lands: unwarp(INK.LAND, inkKeys), done: unwarp(INK.LAND, inkKeys) + 0.36, frame: inkEscape,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = inkT(t0), second = inkT(t1);
     for (let step = 0.1; step < 0.55; step += 0.15) if (crossed(first, second, step)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
     if (crossed(first, second, INK.SQUIRT)) {
@@ -195,10 +195,10 @@ function eightArm(context: Ctx): Frame {
   const at2: At = { x: Lx - dir * gap, z: context.W0.z * zk, yaw: face(width), p: WRAPPED, air: 0 };
   const at3: At = { x: Lx, z: context.L0.z * zk, yaw: face(left), p: BRACE, air: 0 };
   const frame2: Frame = { W: at2, L: at3, agitate: lerp(0.6, 1, seg(time, 0, 0.3)), hold: 0.85 };
-  const arms = context.t > 0.02 ? facing(context, 'wrap', context.W, context.L) : [0, 1];
+  const arms = context.t > 0.02 ? facing({ context, key: 'wrap', by: context.W, of: context.L }) : [0, 1];
   const onShoulders = (factor: number, hips: V3) => {
     const dy = turned(context, 'wrapYaw', at3.yaw);
-    frame2.reach = [0, 1].map(i => ['W', i, shoulderTop(context.L, arms[i], hips, dy), factor] as ['W', 0 | 1, V3, number]);
+    frame2.reach = [0, 1].map(i => ['W', i, shoulderTop({ rikishiModel: context.L, index: arms[i], hips, dyaw: dy }), factor] as ['W', 0 | 1, V3, number]);
   };
   // the lift's end, where the swing takes over
   const lifted = (x: number, Tn: number): At => ({ x: x - dir * 0.12, z: 0, yaw: face(left), p: hung(Tn, 1), air: 0.42 });
@@ -241,7 +241,7 @@ function eightArm(context: Ctx): Frame {
       const qFrom = toQ(aG + Math.PI - LAG, 0.14 + PIT, 0), qTo = toQ(land.yaw, DOWN.pitch, 0);
       if (progress < WRAP.FLY) {
         const factor3 = progress / WRAP.FLY, object = fromQ(turn(qFrom, qTo, ease(factor3)));
-        frame2.lHips = fly(pG, pL, WRAP.FLY, progress);
+        frame2.lHips = fly({ p0: pG, p1: pL, time: WRAP.FLY, tau: progress });
         Object.assign(at3, { x: frame2.lHips[0], z: frame2.lHips[2], yaw: object.yaw, air: 0, p: { ...mixPose(hung(time, 0), DOWN, ease(factor3)), l0x: lerp(0.1, DOWN.l0x, factor3), pitch: object.pitch, roll: object.roll, a0x: 2.4 + 0.6 * Math.sin(progress * 20), a1x: 2.4 + 0.6 * Math.cos(progress * 20), a0z: 1.0, a1z: 1.0 } });
       } else {
         const st = settle(DOWN, progress - WRAP.FLY);
@@ -259,7 +259,7 @@ function eightArm(context: Ctx): Frame {
 }
 export const heavy: FinishMove = {
   lands: unwarp(WRAP.GO + WRAP.FLY, wrapKeys), done: unwarp(WRAP.GO + WRAP.FLY, wrapKeys) + 0.36, frame: eightArm,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = wrapT(t0), second = wrapT(t1);
     if (crossed(first, second, 0.3)) { fx.word('SHLUCK!', fx.at('L', 'chest'), { size: 0.7, fill: '#C9739F' }); fx.kick('L', 2); }
     if (crossed(first, second, WRAP.SINK + 0.05)) { fx.dust(fx.at('W', 'foot0'), 5, 0.8); fx.dust(fx.at('W', 'foot1'), 5, 0.8); fx.kick('W', 3); }
@@ -327,7 +327,7 @@ function tentacleTwist(context: Ctx): Frame {
       frame2.grip = 0.7 * (1 - ease(seg(progress, 0, 0.1)));
       if (progress < FLY) {
         const factor2 = progress / FLY, other2 = fromQ(turn(qRel, qLand, ease(factor2)));
-        frame2.lHips = fly(o1.at, pL, FLY, progress);
+        frame2.lHips = fly({ p0: o1.at, p1: pL, time: FLY, tau: progress });
         Object.assign(at3, { x: frame2.lHips[0], z: frame2.lHips[2], yaw: other2.yaw, air: 0, p: { ...mixPose(flailing(time), DOWN, ease(factor2)), pitch: other2.pitch, roll: other2.roll } });
       } else {
         const st = settle(DOWN, progress - FLY);
@@ -342,7 +342,7 @@ function tentacleTwist(context: Ctx): Frame {
 }
 export const champTight: FinishMove = {
   lands: unwarp(TWIST.LAND, twistKeys), done: unwarp(TWIST.LAND, twistKeys) + 0.4, frame: tentacleTwist,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = twistT(t0), second = twistT(t1);
     for (let step = 0.1; step < TWIST.EDGE; step += 0.16) if (crossed(first, second, step)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
     if (crossed(first, second, TWIST.EDGE - 0.1)) fx.word('GOT IT!', fx.at('W', 'head'), { size: 0.6 });
@@ -410,7 +410,7 @@ function beltThrow(context: Ctx): Frame {
   const pL = hipsAt(land, context.ring), qA = toQ(from.yaw, from.p.pitch, 0), qB = toQ(land.yaw, DOWN.pitch, 0);
   if (progress < GRAND.FLY) {
     const factor = progress / GRAND.FLY, other = fromQ(turn(qA, qB, ease(factor)));
-    f.lHips = fly(p0, pL, GRAND.FLY, progress);
+    f.lHips = fly({ p0, p1: pL, time: GRAND.FLY, tau: progress });
     Object.assign(L, { x: f.lHips[0], z: f.lHips[2], yaw: other.yaw, air: 0, p: { ...mixPose(flailing(time), DOWN, ease(factor)), pitch: other.pitch, roll: other.roll } });
   } else {
     const st = settle(DOWN, progress - GRAND.FLY);
@@ -426,7 +426,7 @@ function beltThrow(context: Ctx): Frame {
 }
 export const champGrand: FinishMove = {
   lands: unwarp(UWATE.RUN + GRAND.FLY, grandKeys), done: unwarp(UWATE.RUN + GRAND.FLY, grandKeys) + 0.4, frame: beltThrow,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = grandT(t0), second = grandT(t1);
     if (crossed(first, second, UWATE.GRIP - 0.1)) fx.kick('L', 2);
     if (crossed(first, second, UWATE.WIND)) { fx.dust(fx.at('W', 'foot1'), 6, 0.9); fx.react('edge'); }
@@ -453,7 +453,7 @@ const epicKeys: [number, number][] = (() => {
 })();
 const epicT = (time: number) => warp(time, epicKeys);
 /** Cubic from (p0, v0) to (p1, v1) over `T` seconds, at `u` of the way: a hand-off that keeps the speed. */
-function hermite(p0: V3, v0: V3, p1: V3, v1: V3, time: number, progress: number): V3 {
+function hermite({ p0, v0, p1, v1, time, progress }: { p0: V3; v0: V3; p1: V3; v1: V3; time: number; progress: number }): V3 {
   const u2 = progress * progress, u3 = u2 * progress, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + progress, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
   return [0, 1, 2].map(i => h00 * p0[i] + h10 * time * v0[i] + h01 * p1[i] + h11 * time * v1[i]) as V3;
 }
@@ -497,7 +497,7 @@ function epicFrame(context: Ctx): Frame {
   if (time < EP.REL) {
     // the heave: he dips, and heaves him up over his head, round and up
     const progress = seg(time, EP.WHIRL, EP.REL), dip = Math.sin(Math.PI * Math.min(1, progress * 1.6));
-    f.lHips = hermite(pW, vW, state.pRel, vRel, EP.REL - EP.WHIRL, progress);
+    f.lHips = hermite({ p0: pW, v0: vW, p1: state.pRel, v1: vRel, time: EP.REL - EP.WHIRL, progress });
     const first = Math.atan2(f.lHips[0] - P, f.lHips[2]);
     const angle2 = fromQ(turn(qFlat, toQ(first + Math.PI, -0.3, 0.6 * spin), ease(progress)));
     Object.assign(L, { x: f.lHips[0], z: f.lHips[2], yaw: angle2.yaw, air: 0, p: { ...flailing(time), pitch: angle2.pitch, roll: angle2.roll } });
@@ -516,7 +516,7 @@ function epicFrame(context: Ctx): Frame {
     const factor2 = progress2 / EP.FLY, qa = new Quaternion().setFromAxisAngle(axis, TURNS * (1 - factor2));
     const base = turn(new Quaternion().setFromAxisAngle(axis, -TURNS).multiply(qRel), qLand, ease(factor2));
     const other2 = fromQ(qa.multiply(base));
-    f.lHips = fly(state.pRel, state.pLand, EP.FLY, progress2);
+    f.lHips = fly({ p0: state.pRel, p1: state.pLand, time: EP.FLY, tau: progress2 });
     Object.assign(L, { x: f.lHips[0], z: f.lHips[2], yaw: other2.yaw, air: 0, p: { ...mixPose(flailing(time), DOWN, ease(seg(factor2, 0.6, 1))), pitch: other2.pitch, roll: other2.roll } });
     const up = clamp01((f.lHips[1] - context.ring.top - 1) / 5);
     f.cam = { y: 4.2 * up, wide: 0.5 + 0.35 * up, take: true };
@@ -542,7 +542,7 @@ function epicFrame(context: Ctx): Frame {
 }
 export const epic: FinishMove = {
   lands: unwarp(EP_LAND, epicKeys), done: unwarp(EP_LAND, epicKeys) + 0.85, nameAt: EP.REL, frame: epicFrame,
-  beats(context, fx, t0, t1) {
+  beats({ context, fx, t0, t1 }) {
     const first = epicT(t0), second = epicT(t1);
     if (crossed(first, second, UE.WIND)) { fx.dust(fx.at('W', 'foot1'), 6, 0.9); fx.react('charge'); }
     for (let step = UE.WIND + 0.15; step < UE.RUN; step += 0.15) if (crossed(first, second, step)) fx.dust(fx.at('L', 'foot0'), 3, 0.7);

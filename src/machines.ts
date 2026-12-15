@@ -57,33 +57,33 @@ export function buildTurret(): Turret {
   // (what's new is built on dice of its own, so neither the game's luck nor the scenery's dice move for it)
   const [lowDart, dart] = apart(() => [new Group(), new Group()], dice(0x4A28));
   group.add(low);
-  low.add(mesh(new CylinderGeometry(0.5, 0.55, 0.12, 18), WOOD, 0, 0.06, 0, true));
-  low.add(mesh(new CylinderGeometry(0.16, 0.22, 0.42, 12), DARK, 0, 0.33, 0, true));
-  low.add(mesh(new CylinderGeometry(0.24, 0.24, 0.06, 16), CORAL, 0, 0.56, 0, true));
+  low.add(mesh({ geo: new CylinderGeometry(0.5, 0.55, 0.12, 18), material: WOOD, x: 0, y: 0.06, z: 0, cast: true }));
+  low.add(mesh({ geo: new CylinderGeometry(0.16, 0.22, 0.42, 12), material: DARK, x: 0, y: 0.33, z: 0, cast: true }));
+  low.add(mesh({ geo: new CylinderGeometry(0.24, 0.24, 0.06, 16), material: CORAL, x: 0, y: 0.56, z: 0, cast: true }));
   const head = new Group(); head.position.y = HEAD_Y; group.add(head);
   head.rotation.order = 'YXZ';
   head.add(lowHead);
   // the yoke, and the barrel between its arms
-  for (const scale2 of [-1, 1]) lowHead.add(mesh(new BoxGeometry(0.05, 0.28, 0.22), DARK, scale2 * 0.13, -0.04, 0, true));
-  const barrel = mesh(new CylinderGeometry(0.075, 0.085, 1.1, 14), STEEL, 0, 0.04, 0.25, true); barrel.rotation.x = Math.PI / 2;
+  for (const scale2 of [-1, 1]) lowHead.add(mesh({ geo: new BoxGeometry(0.05, 0.28, 0.22), material: DARK, x: scale2 * 0.13, y: -0.04, z: 0, cast: true }));
+  const barrel = mesh({ geo: new CylinderGeometry(0.075, 0.085, 1.1, 14), material: STEEL, x: 0, y: 0.04, z: 0.25, cast: true }); barrel.rotation.x = Math.PI / 2;
   lowHead.add(barrel);
   for (const z of [0.78, -0.22]) {
-    const band = mesh(new CylinderGeometry(0.095, 0.095, 0.07, 14), CORAL, 0, 0.04, z, true); band.rotation.x = Math.PI / 2;
+    const band = mesh({ geo: new CylinderGeometry(0.095, 0.095, 0.07, 14), material: CORAL, x: 0, y: 0.04, z, cast: true }); band.rotation.x = Math.PI / 2;
     lowHead.add(band);
   }
   // the harpoon, loaded: a wooden shaft out of the muzzle, a steel point and two barbs (by itself, as it leaves the
   // barrel when it's fired)
-  const shaft = mesh(new CylinderGeometry(0.022, 0.022, 0.42, 8), WOOD, 0, 0.04, 0.98); shaft.rotation.x = Math.PI / 2; lowDart.add(shaft);
-  const tip = mesh(new ConeGeometry(0.05, 0.18, 10), 0xD9E2E8, 0, 0.04, 1.27, true); tip.rotation.x = Math.PI / 2; lowDart.add(tip);
+  const shaft = mesh({ geo: new CylinderGeometry(0.022, 0.022, 0.42, 8), material: WOOD, x: 0, y: 0.04, z: 0.98 }); shaft.rotation.x = Math.PI / 2; lowDart.add(shaft);
+  const tip = mesh({ geo: new ConeGeometry(0.05, 0.18, 10), material: 0xD9E2E8, x: 0, y: 0.04, z: 1.27, cast: true }); tip.rotation.x = Math.PI / 2; lowDart.add(tip);
   for (const scale3 of [-1, 1]) {
-    const barb = mesh(new ConeGeometry(0.02, 0.1, 6), 0xD9E2E8, scale3 * 0.05, 0.04, 1.17); barb.rotation.set(-Math.PI / 2, 0, scale3 * 0.6); lowDart.add(barb);
+    const barb = mesh({ geo: new ConeGeometry(0.02, 0.1, 6), material: 0xD9E2E8, x: scale3 * 0.05, y: 0.04, z: 1.17 }); barb.rotation.set(-Math.PI / 2, 0, scale3 * 0.6); lowDart.add(barb);
   }
   // a reel of rope on the side, for reeling the catch in
-  const reel = mesh(new CylinderGeometry(0.13, 0.13, 0.1, 16), DARK, 0.22, 0.02, -0.05, true); reel.rotation.z = Math.PI / 2; lowHead.add(reel);
-  const coil = mesh(new TorusGeometry(0.1, 0.035, 8, 18), ROPE, 0.22, 0.02, -0.05); coil.rotation.y = Math.PI / 2; lowHead.add(coil);
+  const reel = mesh({ geo: new CylinderGeometry(0.13, 0.13, 0.1, 16), material: DARK, x: 0.22, y: 0.02, z: -0.05, cast: true }); reel.rotation.z = Math.PI / 2; lowHead.add(reel);
+  const coil = mesh({ geo: new TorusGeometry(0.1, 0.035, 8, 18), material: ROPE, x: 0.22, y: 0.02, z: -0.05 }); coil.rotation.y = Math.PI / 2; lowHead.add(coil);
   // handles at the back
   for (const scale4 of [-1, 1]) {
-    const grip = mesh(new CylinderGeometry(0.025, 0.025, 0.22, 8), DARK, scale4 * 0.09, 0.04, -0.38); grip.rotation.x = 0.5; lowHead.add(grip);
+    const grip = mesh({ geo: new CylinderGeometry(0.025, 0.025, 0.22, 8), material: DARK, x: scale4 * 0.09, y: 0.04, z: -0.38 }); grip.rotation.x = 0.5; lowHead.add(grip);
   }
   const parts = quietly(() => {
     const high = turretBase().mesh(), point = turretHead();
@@ -100,7 +100,7 @@ export function buildTurret(): Turret {
   // moved so its tail's at its own middle. And the rope, which is the scene's.
   const rope = apart(() => {
     // (it casts its shadow as itself: it's a handful of triangles, and the kit's plainer copy of a cone is no cone)
-    const highDart = baked(parts.dart.pieces, false);
+    const highDart = baked({ pieces: parts.dart.pieces, cast: false });
     highDart.castShadow = true;
     for (const group2 of [lowDart, highDart]) group2.position.copy(SEAT).negate();
     const lo = new Group(), hi = new Group();
@@ -140,7 +140,7 @@ export function buildTurret(): Turret {
   const floor = (x: number, z: number) => lineFloor(x + group.position.x, z + group.position.z) - group.position.y;
   const line: Line = {
     geo: rope, material: painted,
-    draw(time, _from, fish, other) {
+    draw({ time, from: _from, fish, other }) {
       if (!out) return false;
       // (the rope's laid in the world's frame, the harpoon in the platform's)
       const world = (vector2: Vector3) => vector2.add(group.position);
@@ -161,9 +161,9 @@ export function buildTurret(): Turret {
         const span = to.length();
         dart.position.copy(muzzle).addScaledVector(to, far);
         dart.quaternion.setFromUnitVectors(vector, to.normalize());
-        lay(rope, world(tail.copy(muzzle)), world(to.copy(dart.position)), {
+        lay({ geometry: rope, from: world(tail.copy(muzzle)), to: world(to.copy(dart.position)), hang: {
           sag: sagOf(span * far, 0.05 * span * far * (1 - scale5)), wave: 0.11 * (1 - scale5) * Math.min(1, far * 3), waves: 2, phase: time * 55, floor: lineFloor,
-        });
+        } });
         held = false;
         return true;
       }
@@ -176,7 +176,7 @@ export function buildTurret(): Turret {
         if (!held) { aimQ.setFromUnitVectors(vector, to); held = true; }
         dart.quaternion.copy(aimQ);
         const since = time - REACH;
-        lay(rope, world(tail.copy(muzzle)), world(to.copy(hit)), { wave: 0.08 * Math.exp(-since / 0.07) * Math.cos(since * 75), phase: -Math.PI / 2 });
+        lay({ geometry: rope, from: world(tail.copy(muzzle)), to: world(to.copy(hit)), hang: { wave: 0.08 * Math.exp(-since / 0.07) * Math.cos(since * 75), phase: -Math.PI / 2 } });
         let0.copy(hit);
         return true;
       }
@@ -190,9 +190,9 @@ export function buildTurret(): Turret {
       dart.position.y = Math.max(dart.position.y - Math.sin(progress * Math.PI) * Math.min(0.9, span * 0.3), floor(dart.position.x, dart.position.z) + 0.05);
       // (it comes home point last, and lines up with the barrel as it nears it)
       dart.quaternion.copy(aimQ).slerp(head.quaternion, entry * entry);
-      lay(rope, world(tail.copy(muzzle)), world(to.copy(dart.position)), {
+      lay({ geometry: rope, from: world(tail.copy(muzzle)), to: world(to.copy(dart.position)), hang: {
         sag: sagOf(span, 0.12 * span * Math.sin(progress * Math.PI)), wave: 0.07 * Math.sin(progress * Math.PI), waves: 1.5, phase: -time * 30, floor: lineFloor,
-      });
+      } });
       return true;
     },
     done() { if (out) { out = false; pose(); } },
@@ -234,10 +234,10 @@ export function buildNet() {
   const low = quietly(() => new Group());
   group.add(low);
   for (const scale2 of [-1, 1]) {
-    const pole = mesh(G.cyl, 0x7A5236, scale2 * (winner / 2 + 0.05), 0.55, 0, true); pole.scale.set(0.09, 2.1, 0.09); low.add(pole);
-    low.add(mesh(new CylinderGeometry(0.1, 0.1, 0.12, 10), ROPE, scale2 * (winner / 2 + 0.05), TOP - 0.02, 0));
-    low.add(mesh(new CylinderGeometry(0.11, 0.09, 0.06, 10), 0xE9D9C0, scale2 * (winner / 2 + 0.05), 1.62, 0, true));
-    const buoy = mesh(G.sphere, CORAL, scale2 * (winner / 2 + 0.45), 0.06, 0.2, true); buoy.scale.setScalar(0.16); low.add(buoy);
+    const pole = mesh({ geo: G.cyl, material: 0x7A5236, x: scale2 * (winner / 2 + 0.05), y: 0.55, z: 0, cast: true }); pole.scale.set(0.09, 2.1, 0.09); low.add(pole);
+    low.add(mesh({ geo: new CylinderGeometry(0.1, 0.1, 0.12, 10), material: ROPE, x: scale2 * (winner / 2 + 0.05), y: TOP - 0.02, z: 0 }));
+    low.add(mesh({ geo: new CylinderGeometry(0.11, 0.09, 0.06, 10), material: 0xE9D9C0, x: scale2 * (winner / 2 + 0.05), y: 1.62, z: 0, cast: true }));
+    const buoy = mesh({ geo: G.sphere, material: CORAL, x: scale2 * (winner / 2 + 0.45), y: 0.06, z: 0.2, cast: true }); buoy.scale.setScalar(0.16); low.add(buoy);
   }
   // the net: a diamond mesh of rope, sagging in the middle and bellying out a little with the current
   const netTex = canvasTex(256, 96, (context, width, height) => {
@@ -267,12 +267,12 @@ export function buildNet() {
   low.add(new Mesh(new TubeGeometry(top, 24, 0.025, 6), new MeshLambertMaterial({ color: ROPE })));
   for (let i = 1; i < 7; i++) {
     const point = top.getPoint(i / 7);
-    const cork = mesh(new CylinderGeometry(0.07, 0.07, 0.14, 10), 0xD9A441, point.x, point.y, point.z, true); cork.rotation.z = Math.PI / 2;
+    const cork = mesh({ geo: new CylinderGeometry(0.07, 0.07, 0.14, 10), material: 0xD9A441, x: point.x, y: point.y, z: point.z, cast: true }); cork.rotation.z = Math.PI / 2;
     low.add(cork);
   }
   quietly(() => {
     const high = new Group();
-    high.add(netRig(winner, TOP, BOTTOM, SAG).mesh(), seasonLayer(netSnow(winner).mesh(false), [1, 0, 0, 0]));
+    high.add(netRig({ winner, top: TOP, bottom: BOTTOM, sag: SAG }).mesh(), seasonLayer(netSnow(winner).mesh({ cast: false }), [1, 0, 0, 0]));
     group.add(high);
     detail(low, high);
   });

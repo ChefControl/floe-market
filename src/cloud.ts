@@ -150,7 +150,7 @@ async function onUser(cloudUser: CloudUser | null) {
 // ---------- syncing ----------
 let busy = false;
 /** Brings this device and the account into line. `ask`: may ask the player which game to keep, if it comes to that. */
-export async function sync(ask = true) {
+export async function sync({ ask = true }: { ask?: boolean } = {}) {
   const user2 = cloud.user, cloudBackend = backend, raw = deviceStore.read(), link = readLink();
   if (!user2 || !cloudBackend || busy || isStale() || raw === null || link?.uid !== user2.uid) return;
   busy = true;
@@ -226,7 +226,7 @@ let chose = 0;
  * Puts the signed-in player on the scoreboard and the wall of shame, or takes them off both, entries and all. The
  * choice is kept with the account, so every device follows it. Throws if the cloud didn't take it.
  */
-export async function showOnBoards(on: boolean) {
+export async function showOnBoards({ on }: { on: boolean }) {
   const user2 = cloud.user, cloudBackend = backend, was = cloud.hidden;
   if (!user2 || !cloudBackend) return;
   chose++;
@@ -341,7 +341,7 @@ async function tap() {
 
 async function signOut() {
   menu.hidden = true;
-  await sync(false);
+  await sync({ ask: false });
   await backend?.signOut();
 }
 
@@ -354,7 +354,7 @@ export function initCloud() {
   const boards = elementById('boardsToggle') as HTMLButtonElement;
   boards.addEventListener('click', () => {
     boards.disabled = true;
-    showOnBoards(cloud.hidden !== false)
+    showOnBoards({ on: cloud.hidden !== false })
       .catch(() => toast("Couldn't reach the cloud. Try again", 'cloud'))
       .finally(render);
   });
@@ -369,6 +369,6 @@ export function initCloud() {
     if (!backend && readLink()?.on) connect().catch(() => {});
     else void sync();
   }, SYNC_EVERY * 1000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) void sync(false); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) void sync({ ask: false }); });
   render();
 }

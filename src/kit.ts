@@ -60,7 +60,7 @@ const corner = new Vector3(), e1 = new Vector3(), e2 = new Vector3();
  * (same order, texture coordinates and material groups, so a picture lies on it as on a plain box); the bevels go with
  * the first material, the sides'.
  */
-export function rbox(width: number, height2: number, distance: number, radius2 = 0.03) {
+export function rbox({ width, height: height2, depth: distance, radius: radius2 = 0.03 }: { width: number; height: number; depth: number; radius?: number }) {
   const key = `${width},${height2},${distance},${radius2}`;
   let geometry2 = boxes.get(key);
   if (geometry2) return geometry2;
@@ -116,14 +116,14 @@ export function rbox(width: number, height2: number, distance: number, radius2 =
   return geometry2;
 }
 /** An eight-sided tapering post or log (`top` and `bottom` radii); `open` leaves its ends off where they're covered. */
-export const tube = (top: number, bottom: number, height2: number, sides = 8, open = false) =>
+export const tube = ({ top, bottom, height: height2, sides = 8, open = false }: { top: number; bottom: number; height: number; sides?: number; open?: boolean }) =>
   new CylinderGeometry(top, bottom, height2, sides, 1, open);
 /** Unit shapes, sized by scale: a ball, a smaller-detail dot, a dome (the top half of a ball), a ring. */
 const kitShapes = quietly(() => ({
   ball: new SphereGeometry(1, 7, 5),
   dot: new SphereGeometry(1, 6, 4),
   dome: new SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2),
-  post: tube(1, 1, 1, 8),
+  post: tube({ top: 1, bottom: 1, height: 1, sides: 8 }),
   ring: new TorusGeometry(1, 0.12, 5, 14),
 }));
 
@@ -258,7 +258,7 @@ function shadowOf(pieces: Piece[]) {
   return out;
 }
 /** One mesh of `pieces` (see `pack`), receiving shadows, and if `cast` casting them as its plainer copy. */
-export function baked(pieces: Piece[], cast: boolean, material: Material = painted) {
+export function baked({ pieces, cast, material = painted }: { pieces: Piece[]; cast: boolean; material?: Material }) {
   if (!cast) {
     const mesh2 = new Mesh(pack(pieces), material);
     mesh2.receiveShadow = true;
@@ -282,7 +282,7 @@ const rotation = new Quaternion(), angles = new Euler(), p3 = new Vector3(), s3 
 export class Build {
   readonly pieces: Piece[] = [];
   /** `geo` painted `c`, at (x, y, z), turned by `rot` (Euler XYZ) and sized by `scale` (one number for all three). */
-  add(geo: BufferGeometry, color2: number, x: number, y: number, z: number, rot?: V3 | null, scale?: V3 | number) {
+  add({ geo, color: color2, x, y, z, rot, scale }: { geo: BufferGeometry; color: number; x: number; y: number; z: number; rot?: V3 | null; scale?: V3 | number }) {
     const sc = typeof scale === 'number' ? [scale, scale, scale] as V3 : scale ?? [1, 1, 1];
     rotation.setFromEuler(angles.set(...(rot ?? [0, 0, 0])));
     this.pieces.push({ geo, c: color2, m: new Matrix4().compose(p3.set(x, y, z), rotation, s3.set(...sc)) });
@@ -295,12 +295,12 @@ export class Build {
   }
   get empty() { return !this.pieces.length; }
   /** One mesh of everything added, receiving shadows, and casting them if `cast`. */
-  mesh(cast = true, material: MeshLambertMaterial = painted) {
-    return baked(this.pieces, cast, material);
+  mesh({ cast = true, material = painted }: { cast?: boolean; material?: MeshLambertMaterial } = {}) {
+    return baked({ pieces: this.pieces, cast, material });
   }
 }
 /** A matrix placing things at (x, y, z), turned `ry` about the vertical. */
-export const at = (x: number, y: number, z: number, ry = 0) =>
+export const at = ({ x, y, z, ry = 0 }: { x: number; y: number; z: number; ry?: number }) =>
   new Matrix4().compose(p3.set(x, y, z), rotation.setFromEuler(angles.set(0, ry, 0)), s3.set(1, 1, 1));
 
 // ---------- High and Low ----------

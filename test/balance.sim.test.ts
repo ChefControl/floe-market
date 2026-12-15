@@ -29,7 +29,7 @@ describe.runIf(process.env.SIM)('balance', () => {
     if (ring && env2.SIM_FULL !== '1') (await import('../src/headless')).headless.on = true;
     const tryhard = env2.SIM_TRY === '1';
     const style = { show: tryhard ? 12 : Number(env2.SIM_SHOW ?? STYLE.show), showSecs: Number(env2.SIM_SHOW_SECS ?? STYLE.showSecs), slam: env2.SIM_SLAM !== '0', help: env2.SIM_HELP !== '0', skip: env2.SIM_SKIP?.split(','), tryhard, riceHands: env2.SIM_RICE !== '0' };
-    const { bought, samples, trace, fights, best, books } = play(game, minutes * 60, 0.05, ring ? await ringModules() : undefined, style);
+    const { bought, samples, trace, fights, best, books } = play({ game2: game, seconds: minutes * 60, dt: 0.05, ring: ring ? await ringModules() : undefined, style });
     const out: string[] = [];
     const log = (label: string) => out.push(label);
     let prev = 0;

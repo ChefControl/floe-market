@@ -9,6 +9,8 @@ import { glBack, glGone, view3d } from './errors';
 import { highBuilt, isHigh, isPotato, lowAfterLoss, onQuality } from './graphics';
 import { V } from './util';
 import { viewSize } from './viewSize';
+const UPDATE_STYLE = true;
+
 
 // ---------- renderer / scene ----------
 // The art was tuned for three.js' pre-r152 color pipeline: hex colors and canvas textures used as-is,
@@ -110,7 +112,7 @@ Object3D.prototype.updateMatrix = function (this: Object3D) {
   buildMatrix.call(this);
 };
 /** Places `o`, whose parent's record is `up` (undefined for the scene). */
-function place(object: Object3D, force: boolean, up: Placed | undefined) {
+function place({ object, force, up }: { object: Object3D; force: boolean; up: Placed | undefined }) {
   const placed2 = object.placed ??= new Placed();
   placed2.walkedAt = placePass;
   if (object.matrixAutoUpdate) {
@@ -136,10 +138,10 @@ function place(object: Object3D, force: boolean, up: Placed | undefined) {
     if (!object2.matrixWorldAutoUpdate) continue;
     if (!object2.visible) { if (!object2.matrixWorldNeedsUpdate) object2.matrixWorldNeedsUpdate = true; }
     else if (object2.updateMatrixWorld !== placeAll) object2.updateMatrixWorld(placed2.movedAt === placePass); // one that places itself its own way
-    else place(object2, force, placed2);
+    else place({ object: object2, force, up: placed2 });
   }
 }
-scene.updateMatrixWorld = (force = false) => { placePass++; place(scene, force, undefined); };
+scene.updateMatrixWorld = (force = false) => { placePass++; place({ object: scene, force, up: undefined }); };
 export const fog = new Fog(0xCFEAF5, 34, 70);
 scene.fog = fog;
 
@@ -153,7 +155,7 @@ export function cameraScale() { return camK; }
 
 function resize() {
   const width2 = viewSize.w, height2 = viewSize.h;
-  renderer.setSize(width2, height2, false);
+  renderer.setSize(width2, height2, !UPDATE_STYLE);
   camera.aspect = width2 / height2;
   const portrait = camera.aspect < 0.8;
   camK = portrait ? 1.28 : 1;
@@ -221,7 +223,7 @@ export function mat(color2: number) {
   return material;
 }
 
-export function mesh(geo: BufferGeometry, model: number | Material | Material[], x = 0, y = 0, z = 0, cast = false) {
+export function mesh({ geo, material: model, x = 0, y = 0, z = 0, cast = false }: { geo: BufferGeometry; material: number | Material | Material[]; x?: number; y?: number; z?: number; cast?: boolean }) {
   const mesh2 = new Mesh(geo, typeof model === 'number' ? mat(model) : model);
   mesh2.position.set(x, y, z);
   mesh2.castShadow = cast;
@@ -256,7 +258,7 @@ export function canvasTex(width2: number, height2: number, draw: Draw): CanvasTe
 }
 
 /** Rounded-rect path. */
-export function rr(context: CanvasRenderingContext2D, x: number, y: number, width2: number, height2: number, radius2: number) {
+export function rr({ context, x, y, width: width2, height: height2, radius: radius2 }: { context: CanvasRenderingContext2D; x: number; y: number; width: number; height: number; radius: number }) {
   context.beginPath();
   context.moveTo(x + radius2, y);
   context.arcTo(x + width2, y, x + width2, y + height2, radius2);

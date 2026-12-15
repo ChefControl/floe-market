@@ -23,6 +23,8 @@
 import { Box3, Frustum, type InstancedMesh, Matrix4, type Mesh, type Object3D, Ray, Sphere, Vector3 } from 'three';
 import { CELLAR_Y, level } from './layout';
 import { camera, scene, sun, sunOff } from './render';
+const CASTS_SHADOW = true;
+
 
 /** Anything wholly above this is up in the world, and anything wholly below it down in the cellar. */
 const ABOVE = CELLAR_Y + 15;
@@ -146,8 +148,8 @@ function fitShadows() {
     }
   }
   // (in half-metre steps, so it isn't remade every frame as the camera eases)
-  const snap = (value2: number, up: boolean) => Math.max(-MOST, Math.min(MOST, (up ? Math.ceil : Math.floor)(value2 / STEP) * STEP));
-  const second = { left: snap(x0 - MARGIN, false), right: snap(x1 + MARGIN, true), bottom: snap(y0 - MARGIN, false), top: snap(y1 + MARGIN, true) };
+  const snap = ({ value2, up }: { value2: number; up: boolean }) => Math.max(-MOST, Math.min(MOST, (up ? Math.ceil : Math.floor)(value2 / STEP) * STEP));
+  const second = { left: snap({ value2: x0 - MARGIN, up: false }), right: snap({ value2: x1 + MARGIN, up: true }), bottom: snap({ value2: y0 - MARGIN, up: false }), top: snap({ value2: y1 + MARGIN, up: true }) };
   if (second.left !== shadowCam.left || second.right !== shadowCam.right || second.top !== shadowCam.top || second.bottom !== shadowCam.bottom) {
     Object.assign(shadowCam, second);
     shadowCam.updateProjectionMatrix();
@@ -168,10 +170,10 @@ export const shadowBox = () => ({ left: shadowCam.left, right: shadowCam.right, 
 /** Figures that cast their shadows only while on screen (or their shadow is), each with whether it does now. */
 const figures = new Map<Object3D, boolean>();
 /** A figure (family.ts' Hood) that casts its shadow only while it could be seen (down in the cellar). */
-export function castsWhenSeen(object: Object3D) { figures.set(object, true); }
+export function castsWhenSeen(object: Object3D) { figures.set(object, CASTS_SHADOW); }
 /** How tall a figure is taken to be, and how far its shadow reaches along the floor for each metre of it. */
 const TALL = 2.2, view = new Frustum(), vp = new Matrix4(), ball = new Sphere(), lay = new Vector3();
-function casting(object: Object3D, on: boolean) {
+function casting({ object, on }: { object: Object3D; on: boolean }) {
   figures.set(object, on);
   object.traverse(object2 => {
     const mesh = object2 as Mesh;
@@ -192,10 +194,10 @@ function cullFigures() {
     ball.center.addScaledVector(lay, 0.5);
     ball.radius = TALL / 2 + lay.length() / 2 + 0.4;
     const seen = object.visible && view.intersectsSphere(ball);
-    if (seen !== was) casting(object, seen);
+    if (seen !== was) casting({ object, on: seen });
   }
 }
 /** Up in the world (nothing of theirs to see): all cast again, as they were. */
-function seenAll() { for (const [object, was] of figures) if (!was) casting(object, true); }
+function seenAll() { for (const [object, was] of figures) if (!was) casting({ object, on: true }); }
 /** How many figures cast their shadows now (for tests). */
 export const figuresCasting = () => [...figures.values()].filter(Boolean).length;

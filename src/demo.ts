@@ -67,12 +67,12 @@ el.querySelector('#demoGfx')!.addEventListener('click', event => {
 });
 
 /** Starts over in stage 3's cellar with `beaten` of its bosses beaten, as won or with all of it bought. */
-const toCellar = (beaten: number, full: boolean) => {
+const toCellar = ({ beaten, full }: { beaten: number; full: boolean }) => {
   location.search = `?stage3=on&cellar&beaten=${beaten}${full ? '&full' : ''}`;
 };
 el.querySelector('#demoGame')!.addEventListener('click', event => {
   const label = (event.target as HTMLElement).closest('button')?.dataset.g;
-  if (label === '3') return toCellar(0, false);
+  if (label === '3') return toCellar({ beaten: 0, full: false });
   if (label !== '1' && label !== '2') return;
   // (the playtest build writes its own game each time it loads, from the address; any other demo build keeps this one)
   if (DEMO) { location.search = label === '1' ? '?stage=1' : ''; return; }
@@ -81,11 +81,11 @@ el.querySelector('#demoGame')!.addEventListener('click', event => {
 });
 el.querySelector('#demoBeaten')!.addEventListener('click', event => {
   const second = (event.target as HTMLElement).closest('button')?.dataset.b;
-  if (second !== undefined) toCellar(+second, now.stage === 3 && now.full);
+  if (second !== undefined) toCellar({ beaten: +second, full: now.stage === 3 && now.full });
 });
 el.querySelector('#demoKit')!.addEventListener('click', event => {
   const label = (event.target as HTMLElement).closest('button')?.dataset.f;
-  if (label !== undefined) toCellar(now.stage === 3 ? now.beaten : 0, label === '1');
+  if (label !== undefined) toCellar({ beaten: now.stage === 3 ? now.beaten : 0, full: label === '1' });
 });
 el.querySelector('#demoMoney')!.addEventListener('click', event => {
   const model = Number((event.target as HTMLElement).closest('button')?.dataset.m);

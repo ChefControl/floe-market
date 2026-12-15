@@ -31,7 +31,7 @@ describe('util', () => {
       2_340_000_000, 1_234_000_000_000].map(money);
     expect(shown).toEqual(['$0', '$950', '$9,999', '$10k', '$12.3k', '$19.9k', '$99.9k', '$100k', '$456k', '$999k', '$1M',
       '$1.5M', '$999M', '$2.3B', '$1,234B']);
-    expect(amount(25_000_000)).toBe('25M');
+    expect(amount({ value: 25_000_000 })).toBe('25M');
     // prices round up, so one never looks affordable when it isn't
     expect([9_999, 12_350, 19_990, 99_950, 100_001, 999_950, 1e6, 1_234_567].map(price)).toEqual(
       ['$9,999', '$12.4k', '$20k', '$100k', '$101k', '$1M', '$1M', '$1.3M']);
@@ -43,8 +43,8 @@ describe('Holder', () => {
   it('counts in-flight items toward capacity and lands them in order', () => {
     const holder = new Holder(i => V(i, 0, 0), 2);
     const mesh = new Mesh(), second = new Mesh(), landed = vi.fn();
-    holder.receive(mesh, 0.3, 0.9, landed);
-    holder.receive(second);
+    holder.receive({ mesh, dur: 0.3, arc: 0.9, cb: landed });
+    holder.receive({ mesh: second });
     expect(holder.count2).toBe(2);
     expect(holder.hasRoom()).toBe(false);
     expect(holder.items).toHaveLength(0);
@@ -87,7 +87,7 @@ describe('mixed stacks', () => {
 describe('fly', () => {
   it('arcs above the straight line, then lands on the target', () => {
     const mesh = new Mesh(), done = vi.fn();
-    fly(mesh, () => V(10, 0, 0), 1, 2, done);
+    fly({ object: mesh, toFn: () => V(10, 0, 0), dur: 1, arc: 2, done });
     updFlights(0.5);
     expect(mesh.position.x).toBeCloseTo(5);
     expect(mesh.position.y).toBeCloseTo(2);
@@ -111,10 +111,10 @@ describe('characters', () => {
 
   it('swings limbs while walking and holds arms out while carrying', () => {
     const person = new Person(0xff0000);
-    animPerson(person, true, 0.1, false);
+    animPerson({ person, moving: true, dt: 0.1, carrying: false });
     expect(person.legs[0].rotation.x).toBeCloseTo(-person.legs[1].rotation.x);
     expect(person.legs[0].rotation.x).not.toBe(0);
-    animPerson(person, false, 0.1, true);
+    animPerson({ person, moving: false, dt: 0.1, carrying: true });
     expect(person.phase).toBe(0);
     expect(person.arms[0].rotation.x).toBe(-1.25);
   });
@@ -138,11 +138,11 @@ describe('characters', () => {
     const twin = () => drawn(new Person(0x123456, 'parka', person.style))[0].geometry;
     expect(twin()).toBe(twin());
     const winter = one.geometry;
-    setSeason(2);
+    setSeason({ index: 2 });
     expect(one.geometry).not.toBe(winter);
     expect(person.worn().some(piece => piece.seasons?.includes('summer'))).toBe(true);
     expect(drawn(second)).toHaveLength(1); // a suit has nothing seasonal in summer, but still a body
-    setSeason(0);
+    setSeason({ index: 0 });
     expect(one.geometry).toBe(winter);
     scene.remove(person, second);
   });
@@ -195,11 +195,11 @@ describe('characters', () => {
     expect([low.geometry.drawRange.start, low.geometry.drawRange.count]).toEqual([own, Infinity]);
     low.onAfterShadow(null!, null!, null!, null!, low.geometry, null!, null!);
     expect([low.geometry.drawRange.start, low.geometry.drawRange.count]).toEqual([0, own]);
-    setSeason(2);
+    setSeason({ index: 2 });
     low = body(makeSled(0xff0000, 0x00ff00));
     // the rest of the year: the four tyres cast too
     expect(low.geometry.index!.count - low.userData.shadowFrom).toBeGreaterThan(2 * 36 + 4 * 100);
-    setSeason(0);
+    setSeason({ index: 0 });
     choose('high');
     const high = body(makeSled(0xff0000, 0x00ff00));
     expect([high.castShadow, high.userData.shadowFrom, high.geometry.drawRange.count]).toEqual([true, undefined, Infinity]);
@@ -226,11 +226,11 @@ describe('characters', () => {
     expect(bodies()).toHaveLength(2);
     const winter = bodies().map(mesh => mesh.geometry), sizes = () => bodies().map(mesh => mesh.geometry.attributes.position.count);
     const onSkis = sizes();
-    setSeason(2);
+    setSeason({ index: 2 });
     expect(bodies().map(mesh => mesh.geometry).some(geometry2 => winter.includes(geometry2))).toBe(false);
     // four wheels with their hubs are more than two skis
     expect(sizes().every((count2, i) => count2 > onSkis[i])).toBe(true);
-    setSeason(0);
+    setSeason({ index: 0 });
     expect(bodies().map(mesh => mesh.geometry)).toEqual(winter);
     scene.remove(sled);
   });

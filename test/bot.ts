@@ -60,7 +60,7 @@ export interface Books { bowls: number; prize: number; resto: number; spent: Rec
 
 /** Plays `g` for `seconds` of game time. Returns what it bought when, and samples of money and earnings. `onTick`, if
  *  given, is called after every tick with the game time, to measure what's going on (a sim's bottlenecks). */
-export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style: Style = STYLE, onTick?: (time: number) => void) {
+export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }: { game2: Game; seconds: number; dt?: number; ring?: Ring; style?: Style; onTick?: (time: number) => void }) {
   const { player, wallet } = game2;
   const point = player.g.position;
   const bought: Purchase[] = [], samples: Sample[] = [], fights: Fought[] = [];
@@ -176,11 +176,11 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
     if (game2.layout.level.down && ring) {
       // through the doorways, room by room, and round the furniture (and the ladder's foot) in each
       const cellar2 = ring.cellar, lADDER_PAD = cellar2.LADDER_PAD, compute = (factor: 'rice' | 'fish' | 'mush') => ring.fight.currentFight().lines[factor].n;
-      const boxes = [...cellar2.cellarBoxes({ rice: compute('rice'), fish: compute('fish'), mush: compute('mush') }), [lADDER_PAD.x, lADDER_PAD.z, lADDER_PAD.r, lADDER_PAD.r] as [number, number, number, number]];
+      const boxes = [...cellar2.cellarBoxes({ machines: { rice: compute('rice'), fish: compute('fish'), mush: compute('mush') } }), [lADDER_PAD.x, lADDER_PAD.z, lADDER_PAD.r, lADDER_PAD.r] as [number, number, number, number]];
       const out: position2[] = [];
       let here: position2 = { x: point.x, z: point.z };
       for (const point2 of cellar2.cellarWay(here, to)) {
-        out.push(...cellarRoute(boxes, here, point2, game2.layout.ROOMS[cellar2.roomAt(point2)]));
+        out.push(...cellarRoute({ boxes, first: here, second: point2, walls: game2.layout.ROOMS[cellar2.roomAt(point2)] }));
         here = point2;
       }
       return out;
@@ -226,7 +226,7 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
   }
   /** The latest plans, for debugging. */
   const trace: string[] = [];
-  function go(to: position2, until: () => boolean, maxT = 30, buy = false) {
+  function go({ to, until, maxT = 30, buy = false }: { to: position2; until: () => boolean; maxT?: number; buy?: boolean }) {
     plan = { path: route(to), until, maxT: time + maxT, buy };
     trace.push(`${mmss(time)} → ${to.x.toFixed(1)},${to.z.toFixed(1)} via ${plan.path.length - 1}`);
     if (trace.length > 12) trace.shift();
@@ -418,23 +418,23 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
       const short = want ? want.cost * 1000 - wallet.money : tile ? tile.cost - tile.paid - wallet.money : Infinity;
       if (cash.length && ((short > 0 && held >= short) || held > 150_000)) {
         const color = cash[0];
-        go(color.pos, () => near(color.pos, 1.2) && cashSpots().every(x => x.pos !== color.pos), 30);
+        go({ to: color.pos, until: () => near(color.pos, 1.2) && cashSpots().every(x => x.pos !== color.pos), maxT: 30 });
         return;
       }
       if (want && wallet.money >= want.cost * 1000) {
         const x = want.tile;
         if (x) {
           const at = ring.plan.ROOM_MENUS[x.menu!];
-          go(at, () => x.done || (near(at, 0.6) && (game2.unlocks.buyFromMenu(x) || true)), 25);
+          go({ to: at, until: () => x.done || (near(at, 0.6) && (game2.unlocks.buyFromMenu(x) || true)), maxT: 25 });
         } else {
           const id = want.mod!, at = game2.shop.SHOPS[game2.layout.stage.n - 1], lv = game2.economy.mods[id];
-          go(at, () => (near(at, 0.6) && (game2.shop.buyMod(id) || true)) || game2.economy.mods[id] > lv, 25);
+          go({ to: at, until: () => (near(at, 0.6) && (game2.shop.buyMod(id) || true)) || game2.economy.mods[id] > lv, maxT: 25 });
         }
         return;
       }
       if (!want && tile && wallet.money >= tile.cost - tile.paid) {
         const was = tile.paid;
-        go(tile, () => tile.done || tile.paid < was, 25, true);
+        go({ to: tile, until: () => tile.done || tile.paid < was, maxT: 25, buy: true });
         return;
       }
       return decide3(ring);
@@ -450,17 +450,17 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
     if (ring && menu && game2.layout.level.down && modCost > menu.cost * 0.3) modCost = Infinity;
     if (ring && menu && wallet.money >= menu.cost && menu.cost <= modCost) {
       const at = ring.plan.ROOM_MENUS[menu.menu!];
-      go(at, () => menu.done || (near(at, 0.6) && (game2.unlocks.buyFromMenu(menu) || true)), 25);
+      go({ to: at, until: () => menu.done || (near(at, 0.6) && (game2.unlocks.buyFromMenu(menu) || true)), maxT: 25 });
       return;
     }
     if (mod && wallet.money >= modCost && (!tile || modCost < tile.cost - tile.paid)) {
       const at = mod.shed ? game2.shed.SHED_AT : game2.shop.SHOPS[game2.layout.stage.n - 1], lv = game2.economy.mods[mod.id];
-      go(at, () => near(at, 0.6) && (game2.shop.buyMod(mod.id) || true) || game2.economy.mods[mod.id] > lv, 25);
+      go({ to: at, until: () => near(at, 0.6) && (game2.shop.buyMod(mod.id) || true) || game2.economy.mods[mod.id] > lv, maxT: 25 });
       return;
     }
     if (tile && wallet.money >= tile.cost - tile.paid) {
       const was = tile.paid;
-      go(tile, () => tile.done || tile.paid < was, 25, true);
+      go({ to: tile, until: () => tile.done || tile.paid < was, maxT: 25, buy: true });
       return;
     }
     const target = Math.min(tile ? tile.cost - tile.paid : Infinity, modCost) - wallet.money;
@@ -468,7 +468,7 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
     const [low, high] = game2.layout.level.down ? [20_000, 150_000] : [40, 150];
     if (cash.length && (uncollected >= Math.min(target, low) || uncollected > high)) {
       const color2 = cash[0];
-      go(color2.pos, () => near(color2.pos, 1.2) && cashSpots().every(x => x.pos !== color2.pos), 20);
+      go({ to: color2.pos, until: () => near(color2.pos, 1.2) && cashSpots().every(x => x.pos !== color2.pos), maxT: 20 });
       return;
     }
     if (game2.layout.stage.n === 1) return decide1();
@@ -490,8 +490,8 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
       if (fc && fc.turned >= need) {
         if (running) {
           rangFc = fc.turned;
-          if (near(plan2.GONG_PAD, 0.3)) go(plan2.GONG_PAD, () => !!fight3.rush || fight3.called, 2, true);
-          else go(plan2.GONG_PAD, () => near(plan2.GONG_PAD, 0.3), 20);
+          if (near(plan2.GONG_PAD, 0.3)) go({ to: plan2.GONG_PAD, until: () => !!fight3.rush || fight3.called, maxT: 2, buy: true });
+          else go({ to: plan2.GONG_PAD, until: () => near(plan2.GONG_PAD, 0.3), maxT: 20 });
           return;
         }
         if (fight2.canShow()) {
@@ -499,7 +499,7 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
             fight2.showResult(12);
             time += style.showSecs; books.shows++; books.showSecs += style.showSecs;
             books.lines.push(`${mmss(time)}  cooking show before ${fc.boss.name}: +50% (forecast ${fc.turned}, need ${need})`);
-          } else go(plan2.POT_PAD, () => near(plan2.POT_PAD, 0.3), 20);
+          } else go({ to: plan2.POT_PAD, until: () => near(plan2.POT_PAD, 0.3), maxT: 20 });
           return;
         }
       }
@@ -512,8 +512,8 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
       // (the gong's panel says it from the gong: walk over, and ring it only if it still says so there)
       if (fc && fc.turned >= fight2.toBeat(fc.boss)) {
         rangFc = fc.turned;
-        if (near(plan2.GONG_PAD, 0.3)) go(plan2.GONG_PAD, () => !!fight3.rush || fight3.called, 2, true);
-        else go(plan2.GONG_PAD, () => near(plan2.GONG_PAD, 0.3), 20);
+        if (near(plan2.GONG_PAD, 0.3)) go({ to: plan2.GONG_PAD, until: () => !!fight3.rush || fight3.called, maxT: 2, buy: true });
+        else go({ to: plan2.GONG_PAD, until: () => near(plan2.GONG_PAD, 0.3), maxT: 20 });
         return;
       }
       // not yet, but the cooking show's bonus would do it: play it at the pot first (the game holds still meanwhile)
@@ -524,23 +524,23 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
           fight2.showResult(style.show);
           time += style.showSecs; books.shows++; books.showSecs += style.showSecs;
           books.lines.push(`${mmss(time)}  cooking show before ${fb.boss.name}: +${tier.pct}% (forecast ${fc?.turned ?? 0} → ${fb.turned}, need ${fight2.toBeat(fb.boss)})`);
-        } else go(plan2.POT_PAD, () => near(plan2.POT_PAD, 0.3), 20);
+        } else go({ to: plan2.POT_PAD, until: () => near(plan2.POT_PAD, 0.3), maxT: 20 });
         return;
       }
     }
-    if (back.count('bowl') && fight3.stall.length < fight2.STALL_CAP) { go(plan2.BAR_PAD, () => !back.count('bowl') || fight3.stall.length >= fight2.STALL_CAP, 25); return; }
+    if (back.count('bowl') && fight3.stall.length < fight2.STALL_CAP) { go({ to: plan2.BAR_PAD, until: () => !back.count('bowl') || fight3.stall.length >= fight2.STALL_CAP, maxT: 25 }); return; }
     // (ready ones with room for them on the ledge: with it full, they're no use at the pot)
     const carrying = () => fight2.inPot().some(ing => back.count(READY[ing]) && fight3.pantry[ing] < fight2.LEDGE_CAP);
-    if (carrying()) { go(plan2.POT_PAD, () => !carrying() && (!!fight3.hires.cook || !fight2.canCookNow()), 25); return; }
+    if (carrying()) { go({ to: plan2.POT_PAD, until: () => !carrying() && (!!fight3.hires.cook || !fight2.canCookNow()), maxT: 25 }); return; }
     // raw ones for a line that's been hired out from under them: into the bin, so their arms are free for bowls
-    const toss = () => { const bin = cellar.KITCHEN_BINS[0]; go({ x: bin.x + 0.95, z: bin.z }, () => back.count2 === 0, 10, true); };
+    const toss = () => { const bin = cellar.KITCHEN_BINS[0]; go({ to: { x: bin.x + 0.95, z: bin.z }, until: () => back.count2 === 0, maxT: 10, buy: true }); };
     if ((['rice', 'fish'] as const).some(factor => fight3.hires[HIRE[factor]] && back.count(factor)) && !back.count('bowl') && !carrying()) { toss(); return; }
     if (!fight3.hires.attendant && fight3.counter.length && fight3.stall.length < fight2.STALL_CAP && room() && (fight3.counter.length >= Math.min(10, room()) || fight3.stall.length < 6)) {
-      go(plan2.COUNTER_PAD, () => !back.hasRoom() || !fight3.counter.length, 15);
+      go({ to: plan2.COUNTER_PAD, until: () => !back.hasRoom() || !fight3.counter.length, maxT: 15 });
       return;
     }
     // (with the pot full and the ledge too, a batch goes up the belt to Mama Moray's)
-    if (!fight3.hires.cook && fight2.canCookNow()) { go(plan2.POT_PAD, () => !fight2.canCookNow(), 15); return; }
+    if (!fight3.hires.cook && fight2.canCookNow()) { go({ to: plan2.POT_PAD, until: () => !fight2.canCookNow(), maxT: 15 }); return; }
     // the lines with no hire, the one the pot's shortest of first: ready ones out, raw ones in; and with nothing else
     // to do, a hand on the lines that have one (a player wouldn't stand about)
     // (not in a boss's rush, though: then the pot's theirs)
@@ -551,12 +551,12 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
       const ms = fight3.lines[ing].m;
       const ready = ms.map((machine, i) => [i, fight2.doneCount(ing, machine)]).filter(([, distance]) => distance > 0).sort((first, second) => second[1] - first[1]);
       const raw = ing === 'mush' ? 0 : back.count(ing);
-      if (ready.length && (room() || raw)) { const i = ready[0][0]; go(plan2.machinePad(ing, i, ms.length), () => fight2.doneCount(ing, ms[i]) === 0 || (!back.hasRoom() && !back.count(ing)), 15); return; }
+      if (ready.length && (room() || raw)) { const i = ready[0][0]; go({ to: plan2.machinePad(ing, i, ms.length), until: () => fight2.doneCount(ing, ms[i]) === 0 || (!back.hasRoom() && !back.count(ing)), maxT: 15 }); return; }
       if (ing === 'mush') continue;
       const free = ms.map((machine, i) => [i, fight2.freeCount(ing, machine)]).filter(([, count2]) => count2 > 0);
-      if (raw && free.length) { const i = free[0][0]; go(plan2.machinePad(ing, i, ms.length), () => !back.count(ing) || fight2.freeCount(ing, ms[i]) === 0, 15); return; }
+      if (raw && free.length) { const i = free[0][0]; go({ to: plan2.machinePad(ing, i, ms.length), until: () => !back.count(ing) || fight2.freeCount(ing, ms[i]) === 0, maxT: 15 }); return; }
       const open = free.reduce((sum, [, count2]) => sum + count2, 0);
-      if (open > raw && room()) { go(plan2.BIN_PADS[ing], () => back.count(ing) >= open || !back.hasRoom(), 10); return; }
+      if (open > raw && room()) { go({ to: plan2.BIN_PADS[ing], until: () => back.count(ing) >= open || !back.hasRoom(), maxT: 10 }); return; }
     }
     // arms full of raw ones there's nowhere for: into the bin too (not ready ones: they wait at the pot for room on
     // the ledge; unless bowls on the counter want carrying to the stall, with the ledge full and nobody else to)
@@ -565,10 +565,10 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
     if (!room() && !back.count('bowl') && !carrying() && (!ready() || bowlsWait)) { toss(); return; }
     // (nothing to do: waiting by the pot)
     const t0 = time;
-    go(plan2.POT_PAD, () => {
+    go({ to: plan2.POT_PAD, until: () => {
       if (near(plan2.POT_PAD, 0.3) && !fight3.boughtOut) { books.wait += dt; if (!fight2.canCookNow()) books.idle += dt; }
       return time - t0 >= 1;
-    }, 1);
+    }, maxT: 1 });
   }
 
   const { pile, PILE, PAD } = game2.stations;
@@ -576,8 +576,8 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
   const DOCK_BIN = { x: 6.0, z: 1.2 };
   const fishFrom = () => {
     if (pile.items.length >= Math.min(6, player.back.cap - player.back.count2) && player.back.hasRoom()) {
-      go({ x: PILE.x, z: PILE.z + 1.1 }, () => !player.back.hasRoom() || !pile.items.length, 15);
-    } else go(PAD, () => pile.items.length >= Math.min(9, pile.cap - pile.count2 + pile.items.length), 12);
+      go({ to: { x: PILE.x, z: PILE.z + 1.1 }, until: () => !player.back.hasRoom() || !pile.items.length, maxT: 15 });
+    } else go({ to: PAD, until: () => pile.items.length >= Math.min(9, pile.cap - pile.count2 + pile.items.length), maxT: 12 });
   };
 
   function decide1() {
@@ -585,7 +585,7 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
     const open = game2.counters.COUNTERS.filter(counter2 => counter2.enabled && counter2.dropPos && counter2.stock.hasRoom());
     if (fish && open.length) {
       const counter2 = open.sort((first, second) => first.stock.count2 - second.stock.count2)[0];
-      go(counter2.dropPos!, () => !player.back.count('fish') || !counter2.stock.hasRoom(), 20);
+      go({ to: counter2.dropPos!, until: () => !player.back.count('fish') || !counter2.stock.hasRoom(), maxT: 20 });
       return;
     }
     fishFrom();
@@ -599,32 +599,32 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
       .sort((cell, second) => (cell.x - point.x) ** 2 + (cell.z - point.z) ** 2 - ((second.x - point.x) ** 2 + (second.z - point.z) ** 2));
     if (hands && inFarm(point) && room && ripeHere.length && restaurant2.ricePot.hasRoom()) {
       const cell = ripeHere[0];
-      go({ x: cell.x, z: cell.z }, () => !player.back.hasRoom() || cell.grow < 1, 10);
+      go({ to: { x: cell.x, z: cell.z }, until: () => !player.back.hasRoom() || cell.grow < 1, maxT: 10 });
       return;
     }
-    if (fish && restaurant2.fishTray.hasRoom()) { go(restaurant2.FISH_DROP, () => !player.back.count('fish') || !restaurant2.fishTray.hasRoom(), 25); return; }
-    if (bags && restaurant2.ricePot.hasRoom()) { go(restaurant2.RICE_DROP, () => !player.back.count('rice') || !restaurant2.ricePot.hasRoom(), 25); return; }
+    if (fish && restaurant2.fishTray.hasRoom()) { go({ to: restaurant2.FISH_DROP, until: () => !player.back.count('fish') || !restaurant2.fishTray.hasRoom(), maxT: 25 }); return; }
+    if (bags && restaurant2.ricePot.hasRoom()) { go({ to: restaurant2.RICE_DROP, until: () => !player.back.count('rice') || !restaurant2.ricePot.hasRoom(), maxT: 25 }); return; }
     const needFish = restaurant2.fishTray.count2 / restaurant2.fishTray.cap, needRice = restaurant2.ricePot.count2 / restaurant2.ricePot.cap;
     if (hands && needRice <= needFish && restaurant2.ricePot.hasRoom()) {
       const ripe = rice.field.cells.filter(cell2 => cell2.grow >= 1 && !cell2.taken);
       const enough = Math.min(room, 6);
       if (room && rice.fieldStack.items.length >= enough) {
-        go(rice.STACK_AT, () => !player.back.hasRoom() || !rice.fieldStack.items.length, 25);
+        go({ to: rice.STACK_AT, until: () => !player.back.hasRoom() || !rice.fieldStack.items.length, maxT: 25 });
         return;
       }
       // fish the kitchen can't take go back to the pile at the rice, making room for it
       const stuck = fish > 0 && !restaurant2.fishTray.hasRoom();
       if ((room || stuck) && ripe.length && (ripe.length >= enough || !restaurant2.ricePot.count2)) {
         const cell2 = ripe[0];
-        go({ x: cell2.x, z: cell2.z }, () => !player.back.hasRoom() || cell2.grow < 1, 20);
+        go({ to: { x: cell2.x, z: cell2.z }, until: () => !player.back.hasRoom() || cell2.grow < 1, maxT: 20 });
         return;
       }
     }
     // arms full of fish the kitchen line has no room for, with the rice pot wanting filling: into the bin by the pile
-    if (!room && fish && !restaurant2.fishTray.hasRoom() && restaurant2.ricePot.count2 < restaurant2.ricePot.cap / 2) { go(DOCK_BIN, () => !player.back.count('fish'), 20, true); return; }
+    if (!room && fish && !restaurant2.fishTray.hasRoom() && restaurant2.ricePot.count2 < restaurant2.ricePot.cap / 2) { go({ to: DOCK_BIN, until: () => !player.back.count('fish'), maxT: 20, buy: true }); return; }
     // the runner keeps the fish tray stocked; only help out when it's running low
     if (restaurant2.fishTray.cap - restaurant2.fishTray.count2 >= Math.min(8, room) && room) fishFrom();
-    else go(restaurant2.FISH_DROP, () => true, 1);
+    else go({ to: restaurant2.FISH_DROP, until: () => true, maxT: 1 });
   }
 
   const end = time + seconds;
@@ -643,7 +643,7 @@ export function play(game2: Game, seconds: number, dt = 0.05, ring?: Ring, style
  * The shortest way across the cellar from `a` to `b` round its boxes: a path along the boxes' corners (a little out from
  * them) that never cuts through one, and (given the room's `walls`) never leaves the room.
  */
-export function cellarRoute(boxes: [number, number, number, number][], first: position2, second: position2, walls?: { x0: number; x1: number; z0: number; z1: number }): position2[] {
+export function cellarRoute({ boxes, first, second, walls }: { boxes: [number, number, number, number][]; first: position2; second: position2; walls?: { x0: number; x1: number; z0: number; z1: number } }): position2[] {
   const PAD = 0.12, out = boxes.map(([cx, cz, hx, hz]) => [cx - hx - PAD, cx + hx + PAD, cz - hz - PAD, cz + hz + PAD]);
   const inside = (other: position2) => out.some(([x0, x1, z0, z1]) => other.x > x0 + 0.01 && other.x < x1 - 0.01 && other.z > z0 + 0.01 && other.z < z1 - 0.01);
   /** Whether the segment from p to q passes through a box (Liang–Barsky clipping against each). */

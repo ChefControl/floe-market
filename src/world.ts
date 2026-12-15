@@ -28,7 +28,7 @@ function high(to: Object3D, build: () => Object3D, low?: Object3D | null) {
 }
 
 // ---------- textures ----------
-export function planks(first: string, second: string, rx: number, ry: number) {
+export function planks({ first, second, rx, ry }: { first: string; second: string; rx: number; ry: number }) {
   const canvasTex2 = canvasTex(256, 256, (context, width) => {
     for (let i = 0; i < 8; i++) {
       context.fillStyle = i % 2 ? first : second; context.fillRect(0, i * 32, width, 32);
@@ -51,7 +51,7 @@ const waterTex = canvasTex(4, 256, (context, width, height) => {
 // Snow in winter, grass the rest of the year (season.ts), never quite even: worn patches and tufts in a tile that
 // repeats every GROUND_TILE metres, and over that, broad drifts of lighter and darker ground (a few metres across, the
 // same every visit) so the tile's repeat doesn't show from afar.
-const ground = mesh(new PlaneGeometry(220, 220, 55, 55), seasonal(PAL.ground));
+const ground = mesh({ geo: new PlaneGeometry(220, 220, 55, 55), material: seasonal(PAL.ground) });
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground);
 /** How far the ground's tile of patches and tufts runs before it repeats (metres). */
 const GROUND_TILE = 11;
@@ -60,23 +60,23 @@ apart(() => {
   const angle = canvasTex(256, 256, (context, width, height) => {
     context.fillStyle = '#fff'; context.fillRect(0, 0, width, height);
     // (each mark drawn again across the edges it runs over, so the tile meets itself)
-    const wrap = (x: number, y: number, radius: number, callback: (x: number, y: number) => void) => {
+    const wrap = ({ x, y, radius, callback }: { x: number; y: number; radius: number; callback: (x: number, y: number) => void }) => {
       for (const dx of [-width, 0, width]) for (const dy of [-height, 0, height]) if (x + dx > -radius && x + dx < width + radius && y + dy > -radius && y + dy < height + radius) callback(x + dx, y + dy);
     };
     for (let i = 0; i < 70; i++) {
       const x = roll() * width, y = roll() * height, radius = 8 + roll() * 26, first = 0.025 + roll() * 0.04;
-      wrap(x, y, radius, (px, py) => {
+      wrap({ x, y, radius, callback: (px, py) => {
         const canvasGradient = context.createRadialGradient(px, py, 0, px, py, radius);
         canvasGradient.addColorStop(0, `rgba(70,62,40,${first})`); canvasGradient.addColorStop(1, 'rgba(70,62,40,0)');
         context.fillStyle = canvasGradient; context.beginPath(); context.arc(px, py, radius, 0, Math.PI * 2); context.fill();
-      });
+      } });
     }
     // tufts: short strokes leaning this way and that
     context.lineCap = 'round';
     for (let i = 0; i < 420; i++) {
       const x = roll() * width, y = roll() * height, left = 2 + roll() * 4, lean = (roll() - 0.5) * 1.2;
       context.strokeStyle = `rgba(40,58,30,${0.05 + roll() * 0.08})`; context.lineWidth = 1 + roll();
-      wrap(x, y, 6, (px, py) => { context.beginPath(); context.moveTo(px, py); context.lineTo(px + Math.sin(lean) * left, py - Math.cos(lean) * left); context.stroke(); });
+      wrap({ x, y, radius: 6, callback: (px, py) => { context.beginPath(); context.moveTo(px, py); context.lineTo(px + Math.sin(lean) * left, py - Math.cos(lean) * left); context.stroke(); } });
     }
   });
   angle.tex.wrapS = angle.tex.wrapT = RepeatWrapping;
@@ -127,16 +127,16 @@ sideFoam.rotation.x = -Math.PI / 2; sideFoam.position.set(SEA.x1, 0.02, (BAY.z0 
 /** The level the sea rolls about on High: high enough that its troughs stay over the ground under it. */
 const SEA_Y = 0.045;
 /** A rolling piece of the bay from (x0, z0) to (x1, z1) (the bay as it always was is pinned as it's made). */
-function rolling(x0: number, x1: number, z0: number, z1: number) {
+function rolling({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) {
   const planeGeometry = seaGeometry(x1 - x0, z1 - z0), sea = new Mesh(z0 === SEA.z0 && x0 === SEA.x0 ? planeGeometry : pinned(planeGeometry, z0, z1), seaMaterial(waterTex.tex));
   sea.rotation.x = -Math.PI / 2; sea.position.set((x0 + x1) / 2, SEA_Y, (z0 + z1) / 2); sea.receiveShadow = true;
   return sea;
 }
 high(scene, () => {
   const group = new Group();
-  group.add(rolling(SEA.x0, SEA.x1, SEA.z0, SEA.z1));
+  group.add(rolling({ x0: SEA.x0, x1: SEA.x1, z0: SEA.z0, z1: SEA.z1 }));
   // (the rest of the bay on dice of its own, so nothing built after it changes: west of it, and out to sea beyond both)
-  group.add(...apart(() => [rolling(BAY.x0, SEA.x0, SEA.z0, SEA.z1), rolling(BAY.x0, SEA.x1, BAY.z0, SEA.z0)], dice(0xBA7)));
+  group.add(...apart(() => [rolling({ x0: BAY.x0, x1: SEA.x0, z0: SEA.z0, z1: SEA.z1 }), rolling({ x0: BAY.x0, x1: SEA.x1, z0: BAY.z0, z1: SEA.z0 })], dice(0xBA7)));
   for (const lap of [0, 0.32]) {
     const shore = foamStrip(bayW, 0.3, lap); shore.position.set((BAY.x0 + SEA.x1) / 2, SEA_Y + 0.07 + lap * 0.02, -6.62);
     shore.rotation.z = Math.PI; // its wobbling edge out to sea
@@ -151,7 +151,7 @@ high(scene, () => {
 // Low: flat white discs. High: slabs of ice with rounded edges and snow on top, rocking on the swell in a ring of foam.
 const floes: { m: Mesh; hi: Group; ph: number; sx: number; sz: number }[] = [];
 for (let i = 0; i < 9; i++) {
-  const mesh2 = mesh(G.cyl, 0xFFFFFF, rand(-20, 5), 0.03, rand(-30, -16));
+  const mesh2 = mesh({ geo: G.cyl, material: 0xFFFFFF, x: rand(-20, 5), y: 0.03, z: rand(-30, -16) });
   mesh2.scale.set(rand(.5, 1.4), 0.12, rand(.4, 1.1));
   scene.add(mesh2);
   const item = { m: mesh2, hi: quietly(() => new Group()), ph: rand(0, 6), sx: mesh2.scale.x, sz: mesh2.scale.z };
@@ -160,7 +160,7 @@ for (let i = 0; i < 9; i++) {
     const group = new Group();
     group.position.copy(mesh2.position);
     group.rotation.y = jitter(0, 6);
-    const ice = FLOES[i % FLOES.length].mesh(false);
+    const ice = FLOES[i % FLOES.length].mesh({ cast: false });
     ice.scale.set(item.sx, 1, item.sz);
     const ring = foamRing(Math.max(item.sx, item.sz) * 1.05); ring.position.y = 0.03;
     item.hi.add(ice, ring);
@@ -194,42 +194,42 @@ export function updFloes(time: number, at: Vector3) {
 // autumn and petals in spring; rounded pilings lashed with rope, snow-capped in winter, in rings of foam; iron
 // bollards, a coil of rope and a life ring along the water's edge.
 const deckSide = mat(0x9C6644);
-function deck(width: number, distance: number, z: number, rx: number, ry: number) {
+function deck({ width, distance, z, rx, ry }: { width: number; distance: number; z: number; rx: number; ry: number }) {
   const group = quietly(() => new Group()); group.position.z = z; scene.add(group);
-  const top = new MeshLambertMaterial({ map: planks('#C3875D', '#CF946A', rx, ry) });
+  const top = new MeshLambertMaterial({ map: planks({ first: '#C3875D', second: '#CF946A', rx, ry }) });
   const mesh3 = new Mesh(new BoxGeometry(width, 0.3, distance), [deckSide, deckSide, top, deckSide, deckSide, deckSide]);
   mesh3.receiveShadow = true; group.add(mesh3);
   high(group, () => {
     const hi = new Group();
-    hi.add(deckBoards(width, distance, FY, rx, ry).mesh(false));
-    hi.add(seasonLayer(scatter(width - 0.5, distance - 0.5, FY + 0.004, Math.round(width * distance / 1.1), [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C]).mesh(false), FALLEN));
-    hi.add(seasonLayer(scatter(width - 0.5, distance - 0.5, FY + 0.004, Math.round(width * distance / 1.6), [0xFF9EC4, 0xFFB7D3, 0xF78FB3]).mesh(false), PETALS));
+    hi.add(deckBoards({ width, distance, top: FY, rx, ry }).mesh({ cast: false }));
+    hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.1), colors: [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C] }).mesh({ cast: false }), FALLEN));
+    hi.add(seasonLayer(scatter({ width: width - 0.5, distance: distance - 0.5, y: FY + 0.004, count: Math.round(width * distance / 1.6), colors: [0xFF9EC4, 0xFFB7D3, 0xF78FB3] }).mesh({ cast: false }), PETALS));
     return hi;
   }, mesh3);
   return group;
 }
 /** The stage 1 dock, and the stage 2 dock (its north half; the restaurant takes the rest). Only one shows at a time. */
-const deck1 = deck(16, 14.5, 0.75, 4, 4);
-const deck2 = deck(16, 8, -2.5, 4, 2);
+const deck1 = deck({ width: 16, distance: 14.5, z: 0.75, rx: 4, ry: 4 });
+const deck2 = deck({ width: 16, distance: 8, z: -2.5, rx: 4, ry: 2 });
 deck2.visible = false;
 const posts = quietly(() => new Group());
 scene.add(posts);
 for (let x = -7.5; x <= 7.5; x += 2.5) {
-  const point = mesh(G.cyl, 0x8A5A3B, x, -0.1, -6.65, true);
+  const point = mesh({ geo: G.cyl, material: 0x8A5A3B, x, y: -0.1, z: -6.65, cast: true });
   point.scale.set(0.18, 0.6, 0.18); posts.add(point);
 }
 high(scene, () => {
   const group = new Group(), wood = new Build(), snow = new Build(), PH = 0.52;
   for (let x = -7.5; x <= 7.5; x += 2.5) {
-    wood.addAll(piling(PH), atXZ(x, -0.3, -6.65));
-    snow.addAll(pilingSnow(PH), atXZ(x, -0.3, -6.65));
+    wood.addAll(piling(PH), atXZ({ x, y: -0.3, z: -6.65 }));
+    snow.addAll(pilingSnow(PH), atXZ({ x, y: -0.3, z: -6.65 }));
     const ring = foamRing(0.32); ring.position.set(x, SEA_Y + 0.05, -6.65); group.add(ring);
   }
-  group.add(wood.mesh(), seasonLayer(snow.mesh(false), SNOWY));
+  group.add(wood.mesh(), seasonLayer(snow.mesh({ cast: false }), SNOWY));
   const deco = new Build();
-  for (const x of [-2.6, 5.3, 6.9]) deco.addAll(bollard(), atXZ(x, FY, -6.38));
-  deco.addAll(ropeCoil(), atXZ(4.85, FY, -6.0));
-  deco.addAll(lifeRing(), atXZ(7.6, FY + 0.62, -4.6, Math.PI / 2));
+  for (const x of [-2.6, 5.3, 6.9]) deco.addAll(bollard(), atXZ({ x, y: FY, z: -6.38 }));
+  deco.addAll(ropeCoil(), atXZ({ x: 4.85, y: FY, z: -6.0 }));
+  deco.addAll(lifeRing(), atXZ({ x: 7.6, y: FY + 0.62, z: -4.6, ry: Math.PI / 2 }));
   group.add(deco.mesh());
   return group;
 }, posts);
@@ -242,29 +242,29 @@ high(scene, () => {
 {
   const { x0, x1, edge, ramp, row, arm } = PIER, winner = x1 - x0, SLAB = 0.15;
   /** A stretch of it, `w` by `d` (`d / row` rows of boards), its top's middle at (x, y, z), tilted `tilt` up to the north. */
-  const stretch = (x: number, z: number, width: number, distance: number, y: number, tilt: number, leaves: boolean) => {
+  const stretch = ({ x, z, width, distance, y, tilt, leaves }: { x: number; z: number; width: number; distance: number; y: number; tilt: number; leaves: boolean }) => {
     const group = quietly(() => new Group());
     group.position.set(x, y, z); group.rotation.x = tilt;
     scene.add(group);
     const rx = width / 4, ry = Math.round(distance / row) / 8;
-    const top = new MeshLambertMaterial({ map: planks('#C3875D', '#CF946A', rx, ry) });
+    const top = new MeshLambertMaterial({ map: planks({ first: '#C3875D', second: '#CF946A', rx, ry }) });
     const mesh3 = new Mesh(new BoxGeometry(width, SLAB, distance), [deckSide, deckSide, top, deckSide, deckSide, deckSide]);
     mesh3.position.y = -SLAB / 2; mesh3.receiveShadow = true; group.add(mesh3);
     high(group, () => {
       const hi = new Group();
       // the clouds' shadows pass over it as over the dock (their sheet over the dock lies under its boards)
-      hi.add(deckBoards(width, distance, 0, rx, ry).mesh(false), cloudShadows(0.013, { w: width, d: distance }));
+      hi.add(deckBoards({ width, distance, top: 0, rx, ry }).mesh({ cast: false }), cloudShadows(0.013, { w: width, d: distance }));
       if (leaves) {
-        hi.add(seasonLayer(scatter(width - 0.3, distance - 0.3, 0.004, Math.round(width * distance / 1.1), [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C]).mesh(false), FALLEN));
-        hi.add(seasonLayer(scatter(width - 0.3, distance - 0.3, 0.004, Math.round(width * distance / 1.6), [0xFF9EC4, 0xFFB7D3, 0xF78FB3]).mesh(false), PETALS));
+        hi.add(seasonLayer(scatter({ width: width - 0.3, distance: distance - 0.3, y: 0.004, count: Math.round(width * distance / 1.1), colors: [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C] }).mesh({ cast: false }), FALLEN));
+        hi.add(seasonLayer(scatter({ width: width - 0.3, distance: distance - 0.3, y: 0.004, count: Math.round(width * distance / 1.6), colors: [0xFF9EC4, 0xFFB7D3, 0xF78FB3] }).mesh({ cast: false }), PETALS));
       }
       return hi;
     }, mesh3);
   };
   const cx = (x0 + x1) / 2, rise = PIER.y - FY, stem = edge - ramp - arm.z1;
-  stretch(cx, edge - ramp / 2, winner, Math.hypot(ramp, rise), (FY + PIER.y) / 2, Math.atan2(rise, ramp), false);
-  stretch(cx, edge - ramp - stem / 2, winner, stem, PIER.y, 0, true);
-  stretch((arm.x0 + x1) / 2, (arm.z1 + arm.z0) / 2, x1 - arm.x0, arm.z1 - arm.z0, PIER.y, 0, true);
+  stretch({ x: cx, z: edge - ramp / 2, width: winner, distance: Math.hypot(ramp, rise), y: (FY + PIER.y) / 2, tilt: Math.atan2(rise, ramp), leaves: false });
+  stretch({ x: cx, z: edge - ramp - stem / 2, width: winner, distance: stem, y: PIER.y, tilt: 0, leaves: true });
+  stretch({ x: (arm.x0 + x1) / 2, z: (arm.z1 + arm.z0) / 2, width: x1 - arm.x0, distance: arm.z1 - arm.z0, y: PIER.y, tilt: 0, leaves: true });
   // its pilings: down both sides of the stem, round the arm's corners and along it
   const out = 0.05, at: [number, number][] = [
     [x0 - out, -8.0], [x1 + out, -8.0], [x0 - out, -10.3], [x1 + out, -10.3],
@@ -273,19 +273,19 @@ high(scene, () => {
   const posts = quietly(() => new Group());
   scene.add(posts);
   for (const [x, z] of at) {
-    const mesh3 = mesh(G.cyl, 0x8A5A3B, x, -0.1 + rise, z, true);
+    const mesh3 = mesh({ geo: G.cyl, material: 0x8A5A3B, x, y: -0.1 + rise, z, cast: true });
     mesh3.scale.set(0.18, 0.6, 0.18); posts.add(mesh3);
   }
   high(scene, () => {
     const group = new Group(), wood = new Build(), snow = new Build(), PH = 0.52 + rise;
     for (const [x, z] of at) {
-      wood.addAll(piling(PH), atXZ(x, -0.3, z));
-      snow.addAll(pilingSnow(PH), atXZ(x, -0.3, z));
+      wood.addAll(piling(PH), atXZ({ x, y: -0.3, z }));
+      snow.addAll(pilingSnow(PH), atXZ({ x, y: -0.3, z }));
       const ring = foamRing(0.32); ring.position.set(x, SEA_Y + 0.05, z); group.add(ring);
     }
-    group.add(wood.mesh(), seasonLayer(snow.mesh(false), SNOWY));
+    group.add(wood.mesh(), seasonLayer(snow.mesh({ cast: false }), SNOWY));
     const deco = new Build();
-    for (const x of [0.95, 3.4]) deco.addAll(bollard(), atXZ(x, PIER.y, arm.z0 + 0.13));
+    for (const x of [0.95, 3.4]) deco.addAll(bollard(), atXZ({ x, y: PIER.y, z: arm.z0 + 0.13 }));
     group.add(deco.mesh());
     return group;
   }, posts);
@@ -304,31 +304,31 @@ scene.add(fence1);
 const logs: Part[] = [], logs1: Part[] = [];
 /** Each log on High, in order along its stretch of fence, and which mesh it's baked into ('gap' ones stand alone). */
 const hiLogs: { x: number; z: number; h: number; into: Part[] | Object3D; along: 'x' | 'z' }[] = [];
-function log(x: number, z: number, into: Part[] | null, along: 'x' | 'z') {
+function log({ x, z, into, along }: { x: number; z: number; into: Part[] | null; along: 'x' | 'z' }) {
   const height = rand(.78, .98);
   const at: Part['at'] = [x, FY + height / 2 - 0.05, z];
   if (into) { into.push({ geo: G.log, at, scale: [1, height, 1] }); hiLogs.push({ x, z, h: height, into, along }); return null; }
   const group = quietly(() => new Group()); scene.add(group);
-  const left = mesh(G.log, 0xB0724A, ...at, true);
+  const left = mesh({ geo: G.log, material: 0xB0724A, x: at[0], y: at[1], z: at[2], cast: true });
   left.scale.y = height; group.add(left);
   hiLogs.push({ x, z, h: height, into: group, along });
   return group;
 }
 for (let z = -6.2; z <= 8; z += 0.5) {
-  if (z > QUAY.z0 && z < QUAY.z1 + 0.15) quayLogs.push(log(-7.85, z, null, 'z')!);
-  else log(-7.85, z, z > 1.3 ? logs1 : logs, 'z');
+  if (z > QUAY.z0 && z < QUAY.z1 + 0.15) quayLogs.push(log({ x: -7.85, z, into: null, along: 'z' })!);
+  else log({ x: -7.85, z, into: z > 1.3 ? logs1 : logs, along: 'z' });
 }
 for (let x = -7.35; x <= 7.9; x += 0.5) {
   if (x > 1.7 && x < 4.3) continue;
-  log(x, 7.85, logs1, 'x');
+  log({ x, z: 7.85, into: logs1, along: 'x' });
 }
 for (let z = -6.2; z < 7.6; z += 0.5) {
   if (Math.abs(z - HOUSE_PATH_Z) < 0.5) continue; // the gap for the path to her house
   const gap = z > -2.3 && z < 0.3;
-  const group = log(7.85, z, gap ? null : z > 1.3 ? logs1 : logs, 'z');
+  const group = log({ x: 7.85, z, into: gap ? null : z > 1.3 ? logs1 : logs, along: 'z' });
   if (group) gapLogs.push(group);
 }
-const lowFence = mesh(bake(logs), 0xB0724A, 0, 0, 0, true), lowFence1 = mesh(bake(logs1), 0xB0724A, 0, 0, 0, true);
+const lowFence = mesh({ geo: bake(logs), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true }), lowFence1 = mesh({ geo: bake(logs1), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true });
 scene.add(lowFence);
 fence1.add(lowFence1);
 {
@@ -336,7 +336,7 @@ fence1.add(lowFence1);
   const wood = new Map<Part[] | Object3D, Build>(), snow = new Map<Part[] | Object3D, Build>();
   hiLogs.forEach((hiLog, i) => {
     const count2 = hiLogs[i + 1], next = count2 && count2.into === hiLog.into && count2.along === hiLog.along && Math.hypot(count2.x - hiLog.x, count2.z - hiLog.z) < 0.6;
-    const matrix = atXZ(hiLog.x, FY - 0.05, hiLog.z);
+    const matrix = atXZ({ x: hiLog.x, y: FY - 0.05, z: hiLog.z });
     if (!wood.has(hiLog.into)) { wood.set(hiLog.into, new Build()); snow.set(hiLog.into, new Build()); }
     quietly(() => {
       wood.get(hiLog.into)!.addAll(fenceLog(hiLog.h, next ? 0.5 : 0, hiLog.along), matrix);
@@ -348,7 +348,7 @@ fence1.add(lowFence1);
   for (const [into, second] of wood) {
     high(parentOf(into), () => {
       const group2 = new Group();
-      group2.add(second.mesh(), seasonLayer(snow.get(into)!.mesh(false), SNOWY));
+      group2.add(second.mesh(), seasonLayer(snow.get(into)!.mesh({ cast: false }), SNOWY));
       return group2;
     }, lowOf(into));
   }
@@ -363,7 +363,7 @@ const dashGeo = new PlaneGeometry(0.12, 0.9), dashMat = new MeshBasicMaterial({ 
  */
 function road(x: number) {
   const group2 = new Group(); group2.position.x = x; scene.add(group2);
-  const mesh4 = mesh(new PlaneGeometry(ROAD_HALF * 2, 130), 0x6B7785);
+  const mesh4 = mesh({ geo: new PlaneGeometry(ROAD_HALF * 2, 130), material: 0x6B7785 });
   mesh4.rotation.x = -Math.PI / 2; group2.add(mesh4);
   const dashes: Part[] = [];
   for (let z = -64; z < 64; z += 2.2) dashes.push({ geo: dashGeo, at: [0, 0.01, z], rot: [-Math.PI / 2, 0, 0] });
@@ -373,7 +373,7 @@ function road(x: number) {
   low.add(mesh4, lines); group2.add(low);
   high(group2, () => {
     const hi = new Group(), { road: tar, snow } = roadProp(130, ROAD_HALF, [HOUSE_PATH_Z]);
-    hi.add(tar.mesh(false), seasonLayer(snow.mesh(false), SNOWY));
+    hi.add(tar.mesh({ cast: false }), seasonLayer(snow.mesh({ cast: false }), SNOWY));
     return hi;
   }, low);
   return group2;
@@ -403,7 +403,7 @@ export const TREE_MATS: Material[] = [
 type Batch = Part[][];
 const newBatch = (): Batch => TREE_MATS.map(() => []);
 
-function addTree(batch: Batch, x: number, z: number, scale2: number, radius = rand(0, 6)) {
+function addTree({ batch, x, z, scale: scale2, radius = rand(0, 6) }: { batch: Batch; x: number; z: number; scale: number; radius?: number }) {
   batch[0].push({ geo: G.cyl, at: [x, 0.25 * scale2, z], scale: [.12 * scale2, .5 * scale2, .12 * scale2] });
   TIERS.forEach(([rad, height, y], i) => {
     batch[1 + i % 2].push({ geo: G.cone, at: [x, y * scale2, z], rot: [0, radius, 0], scale: [rad * scale2, height * scale2, rad * scale2] });
@@ -423,7 +423,7 @@ function batchGroup(batch: Batch) {
   const group2 = new Group();
   batch.forEach((parts, i) => {
     if (!parts.length) return;
-    const mesh4 = mesh(bake(parts), TREE_MATS[i], 0, 0, 0, i < 3);
+    const mesh4 = mesh({ geo: bake(parts), material: TREE_MATS[i], x: 0, y: 0, z: 0, cast: i < 3 });
     group2.add(mesh4);
   });
   const low = quietly(() => new Group());
@@ -440,13 +440,13 @@ function batchGroup(batch: Batch) {
       return time2;
     };
     for (const part of batch[0]) pineTrunk(patch(part).trunks, part);
-    for (const i of [1, 2]) for (const part2 of batch[i]) { const time2 = patch(part2); pineTier(time2.needles[i - 1], time2.drift, part2, i === 2); }
+    for (const i of [1, 2]) for (const part2 of batch[i]) { const time2 = patch(part2); pineTier({ needles: time2.needles[i - 1], drift: time2.drift, part: part2, stagger: i === 2 }); }
     for (const part3 of batch[4]) bush(patch(part3).bushes, part3);
     for (const { trunks, needles, drift, bushes } of patches.values()) {
       if (!trunks.empty) hi.add(trunks.mesh());
-      needles.forEach((build2, i) => { if (!build2.empty) hi.add(build2.mesh(true, TREE_MATS[1 + i] as MeshLambertMaterial)); });
-      if (!drift.empty) hi.add(drift.mesh(false, TREE_MATS[3] as MeshLambertMaterial));
-      if (!bushes.empty) hi.add(bushes.mesh(false, TREE_MATS[4] as MeshLambertMaterial));
+      needles.forEach((build2, i) => { if (!build2.empty) hi.add(build2.mesh({ cast: true, material: TREE_MATS[1 + i] as MeshLambertMaterial })); });
+      if (!drift.empty) hi.add(drift.mesh({ cast: false, material: TREE_MATS[3] as MeshLambertMaterial }));
+      if (!bushes.empty) hi.add(bushes.mesh({ cast: false, material: TREE_MATS[4] as MeshLambertMaterial }));
     }
     return hi;
   }, low);
@@ -456,7 +456,7 @@ function batchGroup(batch: Batch) {
 /** Snowy pines at the given spots (x, z, size, and optionally which way they're turned), baked into one group. */
 export function treeGroup(spots: [x: number, z: number, scale: number, radius?: number][]) {
   const batch = newBatch();
-  for (const [x, z, scale2, radius] of spots) addTree(batch, x, z, scale2, radius);
+  for (const [x, z, scale2, radius] of spots) addTree({ batch, x, z, scale: scale2, radius });
   return batchGroup(batch);
 }
 
@@ -492,7 +492,7 @@ for (let i = 0, placed = 0; i < 900 && placed < 96; i++) {
   const x = rand(-44, 34), z = rand(-8, 40);
   const enabled = treeOK1(x, z), enabled2 = treeOK2(x, z);
   if (!enabled && !enabled2) continue;
-  addTree(enabled && enabled2 ? both : enabled ? only1 : only2, x, z, rand(.8, 1.3));
+  addTree({ batch: enabled && enabled2 ? both : enabled ? only1 : only2, x, z, scale: rand(.8, 1.3) });
   treeSpots.push({ x, z, one: enabled, two: enabled2 });
   placed++;
 }

@@ -4,12 +4,14 @@ import {
   type Ctx, type Drawing, CREAM, DEEP_GOLD, DEEP_RED, GOLD, PINK, RED, SKIN, TAU,
   bar, blob, box, dot, flat, heartPath, inside, line, oval, poly, solid,
 } from './kit';
+const COUNTERCLOCKWISE = true;
+
 
 // colours of their own: an orange for flames and autumn leaves, ice for frost, blossom pink (and its deeper base), and a hand's shading
 const ORANGE = '#F08A3C', DEEP_ORANGE = '#D9622B', ICE = '#BFE8F7', BLOSSOM = '#F9B4C6', PETAL_BASE = '#F38BA6', SKIN_LINE = '#C98E62';
 
 /** A star with `n` points, from radius `r` to `ri` between them, its first point at angle `a0`. */
-function starPath(context: Ctx, x: number, y: number, count: number, radius: number, ri: number, a0 = -Math.PI / 2) {
+function starPath({ context, x, y, count, radius, ri, a0 = -Math.PI / 2 }: { context: Ctx; x: number; y: number; count: number; radius: number; ri: number; a0?: number }) {
   for (let i = 0; i < count * 2; i++) {
     const angle = a0 + (i * Math.PI) / count, factor = i % 2 ? ri : radius;
     if (i) context.lineTo(x + Math.cos(angle) * factor, y + Math.sin(angle) * factor); else context.moveTo(x + Math.cos(angle) * factor, y + Math.sin(angle) * factor);
@@ -28,8 +30,8 @@ function sun(context: Ctx) {
       context.lineTo(cosine * 30 - sine * 10, sine * 30 + cosine * 10); context.lineTo(cosine * 30 + sine * 10, sine * 30 - cosine * 10); context.closePath();
     }
   });
-  solid(context, GOLD, () => dot(context, 0, 0, 28));
-  flat(context, 'rgba(255,255,255,.45)', () => oval(context, -10, -11, 9, 6, -0.7));
+  solid(context, GOLD, () => dot({ context, x: 0, y: 0, radius: 28 }));
+  flat(context, 'rgba(255,255,255,.45)', () => oval({ context, x: -10, y: -11, rx: 9, ry: 6, rot: -0.7 }));
 }
 
 /** 🌸 Spring: a cherry blossom, five round pink petals apart, each with its notch, round a deep-pink heart and stamens. */
@@ -46,40 +48,40 @@ function blossom(context: Ctx) {
   for (let i = 0; i < 5; i++) {
     context.save(); context.rotate((i * TAU) / 5);
     solid(context, BLOSSOM, petal);
-    inside(context, petal, () => flat(context, PETAL_BASE, () => oval(context, 0, -8, 9, 14)));
+    inside(context, petal, () => flat(context, PETAL_BASE, () => oval({ context, x: 0, y: -8, rx: 9, ry: 14 })));
     context.beginPath(); petal(); context.stroke();
     context.restore();
   }
-  solid(context, PINK, () => dot(context, 0, 0, 12));
-  line(context, DEEP_RED, 3, () => {
+  solid(context, PINK, () => dot({ context, x: 0, y: 0, radius: 12 }));
+  line({ context, color: DEEP_RED, width: 3, path: () => {
     for (let i = 0; i < 5; i++) { const angle = -Math.PI / 2 + ((i + 0.5) * TAU) / 5; context.moveTo(Math.cos(angle) * 6, Math.sin(angle) * 6); context.lineTo(Math.cos(angle) * 19, Math.sin(angle) * 19); }
-  });
-  flat(context, DEEP_GOLD, () => { for (let i = 0; i < 5; i++) { const angle = -Math.PI / 2 + ((i + 0.5) * TAU) / 5; dot(context, Math.cos(angle) * 19, Math.sin(angle) * 19, 4); } });
-  flat(context, DEEP_RED, () => dot(context, 0, 0, 5));
-  flat(context, 'rgba(255,255,255,.45)', () => oval(context, -9, -30, 4, 7, -0.5));
+  } });
+  flat(context, DEEP_GOLD, () => { for (let i = 0; i < 5; i++) { const angle = -Math.PI / 2 + ((i + 0.5) * TAU) / 5; dot({ context, x: Math.cos(angle) * 19, y: Math.sin(angle) * 19, radius: 4 }); } });
+  flat(context, DEEP_RED, () => dot({ context, x: 0, y: 0, radius: 5 }));
+  flat(context, 'rgba(255,255,255,.45)', () => oval({ context, x: -9, y: -30, rx: 4, ry: 7, rot: -0.5 }));
 }
 
 /** One fallen leaf, `len` long, its stalk at (x, y), pointing at `a`. */
-function autumnLeaf(context: Ctx, color: string, vein: string, x: number, y: number, first: number, len: number, width: number) {
+function autumnLeaf({ context, color, vein, x, y, first, len, width }: { context: Ctx; color: string; vein: string; x: number; y: number; first: number; len: number; width: number }) {
   context.save(); context.translate(x, y); context.rotate(first);
-  bar(context, vein, 4, () => { context.moveTo(-10, 0); context.lineTo(4, 0); });
+  bar({ context, color: vein, width: 4, path: () => { context.moveTo(-10, 0); context.lineTo(4, 0); } });
   solid(context, color, () => { context.moveTo(0, 0); context.bezierCurveTo(len * 0.2, -width, len * 0.75, -width, len, 0); context.bezierCurveTo(len * 0.75, width, len * 0.2, width, 0, 0); });
-  line(context, vein, 3, () => {
+  line({ context, color: vein, width: 3, path: () => {
     context.moveTo(len * 0.1, 0); context.lineTo(len * 0.85, 0);
     for (const time of [0.3, 0.55]) { context.moveTo(len * time, 0); context.lineTo(len * (time + 0.15), -width * 0.42); context.moveTo(len * time, 0); context.lineTo(len * (time + 0.15), width * 0.42); }
-  });
+  } });
   context.restore();
 }
 
 /** 🍂 Autumn: two fallen leaves, one orange, one rusty red. */
 function fallenLeaves(context: Ctx) {
-  autumnLeaf(context, RED, DEEP_RED, -36, 28, -0.12, 80, 26);
-  autumnLeaf(context, ORANGE, DEEP_ORANGE, -36, 28, -0.88, 86, 26);
+  autumnLeaf({ context, color: RED, vein: DEEP_RED, x: -36, y: 28, first: -0.12, len: 80, width: 26 });
+  autumnLeaf({ context, color: ORANGE, vein: DEEP_ORANGE, x: -36, y: 28, first: -0.88, len: 86, width: 26 });
 }
 
 /** ❄ Winter (and the arcade's Freeze): an icy snowflake, six branched arms. */
 function snowflake(context: Ctx) {
-  bar(context, ICE, 7, () => {
+  bar({ context, color: ICE, width: 7, path: () => {
     for (let i = 0; i < 6; i++) {
       const angle = -Math.PI / 2 + (i * TAU) / 6;
       const at = (radius: number, da = 0) => [Math.cos(angle + da) * radius, Math.sin(angle + da) * radius];
@@ -90,8 +92,8 @@ function snowflake(context: Ctx) {
         context.moveTo(bx, by); context.lineTo(tx, ty);
       }
     }
-  });
-  solid(context, ICE, () => starPath(context, 0, 0, 6, 11, 9));
+  } });
+  solid(context, ICE, () => starPath({ context, x: 0, y: 0, count: 6, radius: 11, ri: 9 }));
 }
 
 // ---------- weather and light ----------
@@ -107,12 +109,12 @@ function moon(context: Ctx) {
   const crescent = () => {
     context.moveTo(p1[0], p1[1]);
     context.arc(0, 0, right, Math.atan2(p1[1], p1[0]), Math.atan2(p2[1], p2[0]));
-    context.arc(cx, cy, radius, Math.atan2(p2[1] - cy, p2[0] - cx), Math.atan2(p1[1] - cy, p1[0] - cx), true);
+    context.arc(cx, cy, radius, Math.atan2(p2[1] - cy, p2[0] - cx), Math.atan2(p1[1] - cy, p1[0] - cx), COUNTERCLOCKWISE);
     context.closePath();
   };
   solid(context, GOLD, crescent);
-  flat(context, 'rgba(255,255,255,.4)', () => oval(context, -30, -6, 5, 13, 0.25));
-  solid(context, GOLD, () => starPath(context, 20, -18, 5, 13, 5.5));
+  flat(context, 'rgba(255,255,255,.4)', () => oval({ context, x: -30, y: -6, rx: 5, ry: 13, rot: 0.25 }));
+  solid(context, GOLD, () => starPath({ context, x: 20, y: -18, count: 5, radius: 13, ri: 5.5 }));
   context.restore();
 }
 
@@ -136,7 +138,7 @@ function flame(context: Ctx) {
     context.bezierCurveTo(20, 32, 12, 40, 0, 40);
     context.closePath();
   });
-  flat(context, 'rgba(255,255,255,.35)', () => oval(context, -24, 10, 5, 11, 0.2));
+  flat(context, 'rgba(255,255,255,.35)', () => oval({ context, x: -24, y: 10, rx: 5, ry: 11, rot: 0.2 }));
 }
 
 /** ⚡ The arcade's Electric: a gold lightning bolt. */
@@ -153,8 +155,8 @@ function exclaim(context: Ctx) {
     context.moveTo(-15, -32); context.arc(0, -32, 15, Math.PI, TAU);
     context.lineTo(7, 14); context.arc(0, 14, 7, 0, Math.PI); context.closePath();
   });
-  solid(context, RED, () => dot(context, 0, 36, 10));
-  flat(context, 'rgba(255,255,255,.4)', () => oval(context, -6, -32, 4, 9, 0.1));
+  solid(context, RED, () => dot({ context, x: 0, y: 36, radius: 10 }));
+  flat(context, 'rgba(255,255,255,.4)', () => oval({ context, x: -6, y: -32, rx: 4, ry: 9, rot: 0.1 }));
 }
 
 /** 💥 The Slam: a red impact burst, a gold flash inside. */
@@ -171,22 +173,22 @@ function burst(context: Ctx) {
   const radius = [46, 24, 40, 22, 46, 25, 36, 22, 45, 24, 38, 21, 46, 25, 37, 22];
   solid(context, RED, () => ring(radius, 1));
   solid(context, GOLD, () => ring(radius, 0.58));
-  flat(context, CREAM, () => dot(context, 0, 0, 8));
+  flat(context, CREAM, () => dot({ context, x: 0, y: 0, radius: 8 }));
 }
 
 /** ✋ Press (an arcade move): a friendly open palm facing us, fingers a little spread, thumb out, in the chef's white cuff. */
 function hand(context: Ctx) {
   context.save(); context.translate(3, -2);
   blob(context, SKIN, () => {
-    box(context, -22, -6, 44, 42, 16);
+    box({ context, x: -22, y: -6, width: 44, height: 42, radius: 16 });
     // index, middle, ring, little finger: each fanned out a touch from its knuckle
     ([[-16, 34, -0.26], [-5.5, 41, -0.09], [5.5, 37, 0.09], [16, 27, 0.26]] as const).forEach(([x, len, first]) => {
-      context.save(); context.translate(x, 6); context.rotate(first); box(context, -5.5, -len, 11, len + 6, 5.5); context.restore();
+      context.save(); context.translate(x, 6); context.rotate(first); box({ context, x: -5.5, y: -len, width: 11, height: len + 6, radius: 5.5 }); context.restore();
     });
-    context.save(); context.translate(-18, 22); context.rotate(-0.95); box(context, -6, -30, 12, 32, 6); context.restore();
+    context.save(); context.translate(-18, 22); context.rotate(-0.95); box({ context, x: -6, y: -30, width: 12, height: 32, radius: 6 }); context.restore();
   });
-  flat(context, 'rgba(255,255,255,.3)', () => oval(context, -8, 12, 7, 10, 0.3));
-  solid(context, CREAM, () => box(context, -21, 34, 42, 13, 5));
+  flat(context, 'rgba(255,255,255,.3)', () => oval({ context, x: -8, y: 12, rx: 7, ry: 10, rot: 0.3 }));
+  solid(context, CREAM, () => box({ context, x: -21, y: 34, width: 42, height: 13, radius: 5 }));
   context.restore();
 }
 
@@ -194,16 +196,16 @@ function hand(context: Ctx) {
 function pointUp(context: Ctx) {
   context.save(); context.translate(2, 0); context.rotate(-0.12);
   blob(context, SKIN, () => {
-    box(context, -28, -10, 56, 38, 14);
-    box(context, -26, -46, 13, 50, 6.5);
-    for (const x of [-4, 10, 22]) dot(context, x, -9, 8);
+    box({ context, x: -28, y: -10, width: 56, height: 38, radius: 14 });
+    box({ context, x: -26, y: -46, width: 13, height: 50, radius: 6.5 });
+    for (const x of [-4, 10, 22]) dot({ context, x, y: -9, radius: 8 });
   });
   // the gaps between the curled fingers, and the index finger's nail
-  line(context, SKIN_LINE, 3, () => { for (const x of [3, 16]) { context.moveTo(x, -10); context.lineTo(x, 2); } });
-  flat(context, '#FBE3D0', () => box(context, -23, -43, 7, 9, 3.5));
+  line({ context, color: SKIN_LINE, width: 3, path: () => { for (const x of [3, 16]) { context.moveTo(x, -10); context.lineTo(x, 2); } } });
+  flat(context, '#FBE3D0', () => box({ context, x: -23, y: -43, width: 7, height: 9, radius: 3.5 }));
   // the thumb, folded across the front of the fist
-  solid(context, SKIN, () => box(context, -30, 6, 40, 14, 7));
-  solid(context, CREAM, () => box(context, -24, 26, 48, 16, 5));
+  solid(context, SKIN, () => box({ context, x: -30, y: 6, width: 40, height: 14, radius: 7 }));
+  solid(context, CREAM, () => box({ context, x: -24, y: 26, width: 48, height: 16, radius: 5 }));
   context.restore();
 }
 
@@ -211,7 +213,7 @@ function pointUp(context: Ctx) {
 function heart(context: Ctx) {
   context.save(); context.translate(0, 3);
   solid(context, RED, () => heartPath(context));
-  flat(context, 'rgba(255,255,255,.45)', () => oval(context, -27, -22, 9, 6, -0.7));
+  flat(context, 'rgba(255,255,255,.45)', () => oval({ context, x: -27, y: -22, rx: 9, ry: 6, rot: -0.7 }));
   context.restore();
 }
 

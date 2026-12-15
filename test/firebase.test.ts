@@ -1,5 +1,7 @@
 // The Firebase side of cloud saves (firebase.ts), against stand-ins for the Firebase SDK.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+const HIDDEN = true;
+
 
 const sdk = vi.hoisted(() => ({
   user: { uid: 'u1', displayName: null as string | null, email: 'pat@example.com' } as object | null,
@@ -83,8 +85,8 @@ describe('the Firebase backend', () => {
   it('keeping off the scoreboards takes both entries down with it, at once; coming back takes nothing down', async () => {
     const { createBackend } = await import('../src/firebase');
     const cloudBackend = createBackend();
-    await cloudBackend.hide('u1', true);
-    await cloudBackend.hide('u1', false);
+    await cloudBackend.hide('u1', HIDDEN);
+    await cloudBackend.hide('u1', !HIDDEN);
     expect(sdk.batch).toEqual([
       [
         [{ path: 'saves/u1' }, { hidden: true, updated: 'server-time' }, { merge: true }],
