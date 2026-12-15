@@ -33,6 +33,14 @@ function typeOn(dt: number)
     const activeTyping = offerDialogueState.typing;
     applyTyping();
 
+    shown(offerDialogueState.typing.text.slice(0, offerDialogueState.typing.n), offerDialogueState.typing.text.slice(offerDialogueState.typing.n));
+
+    if (offerDialogueState.typing.n >= offerDialogueState.typing.text.length)
+    {
+        sayEl.classList.add('done');
+        offerDialogueState.fugu!.talking = false;
+    }
+
     function applyTyping()
     {
         while (activeTyping.wait <= 0 && activeTyping.n < activeTyping.text.length)
@@ -68,14 +76,6 @@ function typeOn(dt: number)
             }
         }
     }
-
-    shown(offerDialogueState.typing.text.slice(0, offerDialogueState.typing.n), offerDialogueState.typing.text.slice(offerDialogueState.typing.n));
-
-    if (offerDialogueState.typing.n >= offerDialogueState.typing.text.length)
-    {
-        sayEl.classList.add('done');
-        offerDialogueState.fugu!.talking = false;
-    }
 }
 
 function advance()
@@ -108,26 +108,6 @@ export function updOffer(dt: number)
     }
 
     advanceDusk();
-
-    function advanceDusk()
-    {
-        offerStageState.hatch?.update(dt);
-        offerStageState.fx?.update(dt);
-        offerCam.shake = Math.max(0, offerCam.shake - dt);
-        offerCam.close += (offerDialogueState.closeTo - offerCam.close) * Math.min(1, dt * 0.9);
-
-        if (offerDialogueState.dusk)
-        {
-            offerDialogueState.dusk.t += dt;
-            const factor = Math.min(1, offerDialogueState.dusk.t / offerDialogueState.dusk.dur);
-            setNight(offerDialogueState.dusk.from + (offerDialogueState.dusk.to - offerDialogueState.dusk.from) * ease(factor));
-
-            if (factor >= 1)
-            {
-                offerDialogueState.dusk = null;
-            }
-        }
-    }
 
     if (!pitchScene.show)
     {
@@ -187,6 +167,26 @@ export function updOffer(dt: number)
 
     return finishClimb();
 
+    function advanceDusk()
+    {
+        offerStageState.hatch?.update(dt);
+        offerStageState.fx?.update(dt);
+        offerCam.shake = Math.max(0, offerCam.shake - dt);
+        offerCam.close += (offerDialogueState.closeTo - offerCam.close) * Math.min(1, dt * 0.9);
+
+        if (offerDialogueState.dusk)
+        {
+            offerDialogueState.dusk.t += dt;
+            const factor = Math.min(1, offerDialogueState.dusk.t / offerDialogueState.dusk.dur);
+            setNight(offerDialogueState.dusk.from + (offerDialogueState.dusk.to - offerDialogueState.dusk.from) * ease(factor));
+
+            if (factor >= 1)
+            {
+                offerDialogueState.dusk = null;
+            }
+        }
+    }
+
     function finishClimb()
     {
         for (const cue of sceneNow.cues.filter(cue2 => cue2.t <= sceneNow.t))
@@ -196,7 +196,7 @@ export function updOffer(dt: number)
         }
 
         // (a cue may have ended the scene: "Not now")
-        if (!sceneNow || !offerDialogueState.fugu)
+        if (!pitchScene.show || !offerDialogueState.fugu)
         {
             return;
         }
@@ -253,6 +253,18 @@ export function drawOffer()
 
     applyHatch();
 
+    if (root.hidden)
+    {
+        return;
+    }
+
+    // the "!" floats over the hatch
+    const first = toScreen(V(HATCH.x, HATCH.y + 1.4, HATCH.z));
+    alertEl.style.left = first.x + 'px';
+    alertEl.style.top = first.y + 'px';
+
+    return finishHead();
+
     function applyHatch()
     {
         if (close2 > 0)
@@ -273,18 +285,6 @@ export function drawOffer()
             offerCam.look.lerp(near, near2);
         }
     }
-
-    if (root.hidden)
-    {
-        return;
-    }
-
-    // the "!" floats over the hatch
-    const first = toScreen(V(HATCH.x, HATCH.y + 1.4, HATCH.z));
-    alertEl.style.left = first.x + 'px';
-    alertEl.style.top = first.y + 'px';
-
-    return finishHead();
 
     function finishHead()
     {
