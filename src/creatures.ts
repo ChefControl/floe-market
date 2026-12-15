@@ -2,6 +2,7 @@ import { type Group, Vector3 } from 'three';
 import { slimeFx } from './fx';
 import { K, shade } from './kit';
 import { ANIM_PUFF_THRESHOLD, ANIM_RIKISHI_MODEL_AGITATE_THRESHOLD, ANIM_THRESHOLD, BALL, BOX, CONE, CRAB_BUILD_COUNT, FAN, FIN, JAWS_BUILD_COUNT, KEEP_VECTOR2_Y_THRESHOLD, KEEP_VECTOR2_Z_THRESHOLD, KEEP_VECTOR2_Z_THRESHOLD_2, KEEP_VECTOR2_Z_THRESHOLD_3, KEEP_VECTOR2_Z_THRESHOLD_4, PUFFER_VECTOR2_X_THRESHOLD, PUFFER_VECTOR2_X_THRESHOLD_2, PUFFER_VECTOR2_X_THRESHOLD_3, PUFFER_VECTOR2_Y_THRESHOLD, PUFFER_VECTOR2_Y_THRESHOLD_2, PUFFER_VECTOR2_Y_THRESHOLD_3, PUFFER_VECTOR2_Z_THRESHOLD, PUFFER_VECTOR2_Z_THRESHOLD_2, SHARK_BUILD_COUNT, SHARK_BUILD_COUNT_2, SHARK_BUILD_COUNT_3, SMALL, SNAP_THRESHOLD, SPH, SPIKE, TAIL, TAN_VECTOR2_Y_THRESHOLD, TAN_VECTOR2_Z_THRESHOLD, broad, chain, clamp01, dots, eye, glare, hash, lay, orient, point, spots, spread, tint, type Beast, type Kind, type Kit, type Look, type Round } from './creatureParts';
+
 export { type Kind, type Look, LOOKS, SLAPS, type Beast, type Kit } from './creatureParts';
 
 export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
@@ -9,10 +10,10 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
     octopus(kit, look)
     {
         const rikishiModel = kit.r;
-        const sk          = look.skin;
-        const dk          = tint(sk, 0.72);
-        const pale        = tint(sk, 1.55);
-        const item        = rikishiModel.item;
+        const sk           = look.skin;
+        const dk           = tint(sk, 0.72);
+        const pale         = tint(sk, 1.55);
+        const item         = rikishiModel.item;
         kit.part(rikishiModel.neck, build =>
         {
             build.add({ geo: SPH, color: sk, x: 0, y: 0.12, z: 0.02, rot: null, scale: [0.23, 0.21, 0.22] });
@@ -31,7 +32,7 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
         const skirt = [-150, -100, 100, 150].map((deg, i) =>
         {
             const angle = (deg * Math.PI) / 180;
-            const base = kit.bone({ object: rikishiModel.hips, x: Math.sin(angle) * 0.3 * item, y: -0.1, z: Math.cos(angle) * 0.28 * item, rot: [0, angle, 0] });
+            const base  = kit.bone({ object: rikishiModel.hips, x: Math.sin(angle) * 0.3 * item, y: -0.1, z: Math.cos(angle) * 0.28 * item, rot: [0, angle, 0] });
 
             return { js: chain({ kit, object: base, count: 5, len: 0.12, r0: 0.08, r1: 0.026, color: sk, object2: { suck: pale } }), ph: i * 1.7 };
         });
@@ -40,7 +41,7 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
             hands: false,
             anim(time)
             {
-                const low   = clamp01((0.57 - rikishiModel.hips.position.y) * 2.4);
+                const low  = clamp01((0.57 - rikishiModel.hips.position.y) * 2.4);
                 const wild = 1 + rikishiModel.agitate * 1.5;
                 skirt.forEach(time2 => time2.js.forEach((j, index) =>
                 {
@@ -57,9 +58,9 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
     crab(kit, look)
     {
         const rikishiModel = kit.r;
-        const SH          = look.shell!;
-        const TIP         = 0xF4E2C8;
-        const item        = rikishiModel.item;
+        const SH           = look.shell!;
+        const TIP          = 0xF4E2C8;
+        const item         = rikishiModel.item;
         kit.part(rikishiModel.spine, build =>
         {
             const shell: Round = { at: [0, 0.52, -0.13 * item], r: [0.5 * item + 0.14, 0.34, 0.3 * item] };
@@ -157,7 +158,7 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
                 jaws.forEach((j, i) =>
                 {
                     const entry = i ? pose.a1e : pose.a0e;
-                    const snap = Math.sin(time * 3.3 + i * 2) > SNAP_THRESHOLD ? 0 : 1;
+                    const snap  = Math.sin(time * 3.3 + i * 2) > SNAP_THRESHOLD ? 0 : 1;
                     j.rotation.x = (0.08 + 0.55 * clamp01(entry / 1.4)) * snap + 0.05;
                 });
                 mouth.forEach((group, i) =>
@@ -171,9 +172,9 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
     catfish(kit, look)
     {
         const rikishiModel = kit.r;
-        const sk          = look.skin;
-        const dk          = tint(sk, 0.68);
-        const item        = rikishiModel.item;
+        const sk           = look.skin;
+        const dk           = tint(sk, 0.68);
+        const item         = rikishiModel.item;
         broad(kit, 0.13, sk);
         kit.part(rikishiModel.neck, build =>
         {
@@ -229,9 +230,9 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
     shark(kit, look)
     {
         const rikishiModel = kit.r;
-        const sk          = look.skin;
-        const dk          = tint(sk, 0.7);
-        const item        = rikishiModel.item;
+        const sk           = look.skin;
+        const dk           = tint(sk, 0.7);
+        const item         = rikishiModel.item;
         broad(kit, 0.15, sk);
         // his head twice a man's, as a shark's is to its body: sat low on his shoulders, no neck
         const head = kit.bone({ object: rikishiModel.neck, x: 0, y: -0.12, z: 0.02, rot: null, scale: 2 });
@@ -246,7 +247,7 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
 
             for (let i = 0; i < SHARK_BUILD_COUNT; i++)
             {
-                const x  = -0.11 + i * 0.0275;
+                const x = -0.11 + i * 0.0275;
                 const z = 0.22 + 0.105 * Math.sqrt(Math.max(0, 1 - (x / 0.135) ** 2));
                 build.add({ geo: CONE, color: 0xFBF8F0, x, y: 0.105, z: z - 0.006, rot: [Math.PI, 0, 0], scale: [0.013, 0.04, 0.013] });
 
@@ -299,15 +300,15 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
     puffer(kit, look)
     {
         const rikishiModel = kit.r;
-        const item        = rikishiModel.item;
-        const sk          = look.skin;
-        const bk          = look.back ?? shade(sk, 0.85);
-        const pale        = look.under!;
-        const SPOT        = 0x2A2116;
+        const item         = rikishiModel.item;
+        const sk           = look.skin;
+        const bk           = look.back ?? shade(sk, 0.85);
+        const pale         = look.under!;
+        const SPOT         = 0x2A2116;
         const FINC         = 0xD9CC9C;
-        const QUILL       = 0xF3EEE0;
-        const IRIS        = 0xE8C640;
-        const LIP         = 0xEADCC6;
+        const QUILL        = 0xF3EEE0;
+        const IRIS         = 0xE8C640;
+        const LIP          = 0xEADCC6;
 
         const REST = { at: new Vector3(0, 0.38, 0.03), r: new Vector3(0.465 * item, 0.52, 0.425 * item) };
         const PUFF = { at: new Vector3(0, 0.6, 0.06), r: new Vector3(0.6 * item, 0.74, 0.56 * item) };
@@ -334,7 +335,7 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
             }
         });
         // and his spines standing out, hidden inside him until he swells
-        const PR      = PUFF.r;
+        const PR     = PUFF.r;
         const quills = kit.bone({ object: rikishiModel.spine, x: 0, y: 0, z: 0 });
         kit.part(quills, build =>
         {
@@ -364,134 +365,134 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
 
         return finishHead();
 
-function finishHead()
-{
-const head      = kit.bone({ object: rikishiModel.neck, x: 0, y: -0.06, z: 0.08 });
-        const HD: Round = { at: [0, 0.1, 0], r: [0.6, 0.4, 0.52] };
-        kit.part(head, build =>
+        function finishHead()
         {
-            build.add({ geo: BALL, color: sk, x: HD.at[0], y: HD.at[1], z: HD.at[2], rot: null, scale: HD.r });
-            build.add({ geo: BALL, color: bk, x: 0, y: 0.15, z: -0.07, rot: null, scale: [0.57, 0.36, 0.47] });
-            build.add({ geo: BALL, color: pale, x: 0, y: -0.06, z: 0.1, rot: null, scale: [0.55, 0.3, 0.45] });
-            spots({ build, round2: HD, count: 22, size: 0.04, color: SPOT, seed: 3, keep: vector2 => vector2.y > KEEP_VECTOR2_Y_THRESHOLD && vector2.z < KEEP_VECTOR2_Z_THRESHOLD_3 });
-
-            for (const vector2 of spread(60))
+            const head      = kit.bone({ object: rikishiModel.neck, x: 0, y: -0.06, z: 0.08 });
+            const HD: Round = { at: [0, 0.1, 0], r: [0.6, 0.4, 0.52] };
+            kit.part(head, build =>
             {
-                if (vector2.y < PUFFER_VECTOR2_Y_THRESHOLD_3 || vector2.z > PUFFER_VECTOR2_Z_THRESHOLD_2)
+                build.add({ geo: BALL, color: sk, x: HD.at[0], y: HD.at[1], z: HD.at[2], rot: null, scale: HD.r });
+                build.add({ geo: BALL, color: bk, x: 0, y: 0.15, z: -0.07, rot: null, scale: [0.57, 0.36, 0.47] });
+                build.add({ geo: BALL, color: pale, x: 0, y: -0.06, z: 0.1, rot: null, scale: [0.55, 0.3, 0.45] });
+                spots({ build, round2: HD, count: 22, size: 0.04, color: SPOT, seed: 3, keep: vector2 => vector2.y > KEEP_VECTOR2_Y_THRESHOLD && vector2.z < KEEP_VECTOR2_Z_THRESHOLD_3 });
+
+                for (const vector2 of spread(60))
                 {
-                    continue;
+                    if (vector2.y < PUFFER_VECTOR2_Y_THRESHOLD_3 || vector2.z > PUFFER_VECTOR2_Z_THRESHOLD_2)
+                    {
+                        continue;
+                    }
+
+                    const point2 = new Vector3(vector2.x * 0.6, 0.1 + vector2.y * 0.4, vector2.z * 0.52).multiplyScalar(0.99);
+                    const back   = new Vector3(0, 0.15, -1).addScaledVector(vector2, 0.35);
+                    build.add({ geo: SPIKE, color: QUILL, x: point2.x, y: point2.y, z: point2.z, rot: point(back), scale: [0.026, 0.13, 0.026] });
                 }
 
-                const point2 = new Vector3(vector2.x * 0.6, 0.1 + vector2.y * 0.4, vector2.z * 0.52).multiplyScalar(0.99);
-                const back   = new Vector3(0, 0.15, -1).addScaledVector(vector2, 0.35);
-                build.add({ geo: SPIKE, color: QUILL, x: point2.x, y: point2.y, z: point2.z, rot: point(back), scale: [0.026, 0.13, 0.026] });
-            }
+                // the blunt snout, and its thick pale lips in a scowl round the beak, the teeth bared between them
+                build.add({ geo: SPH, color: pale, x: 0, y: -0.03, z: 0.42, rot: null, scale: [0.25, 0.15, 0.16] });
+                build.add({ geo: SMALL, color: 0x2A1414, x: 0, y: -0.02, z: 0.565, rot: null, scale: [0.12, 0.05, 0.03] });
 
-            // the blunt snout, and its thick pale lips in a scowl round the beak, the teeth bared between them
-            build.add({ geo: SPH, color: pale, x: 0, y: -0.03, z: 0.42, rot: null, scale: [0.25, 0.15, 0.16] });
-            build.add({ geo: SMALL, color: 0x2A1414, x: 0, y: -0.02, z: 0.565, rot: null, scale: [0.12, 0.05, 0.03] });
-
-            for (const scale2 of [-1, 1])
-            {
+                for (const scale2 of [-1, 1])
+                {
                 // the lips, thick and drawn back off the teeth, down at the corners
-                build.add({ geo: SMALL, color: LIP, x: scale2 * 0.07, y: 0.035, z: 0.555, rot: [0, scale2 * 0.4, -scale2 * 0.32], scale: [0.09, 0.032, 0.045] });
-                build.add({ geo: SMALL, color: LIP, x: scale2 * 0.065, y: -0.075, z: 0.55, rot: [0, scale2 * 0.4, -scale2 * 0.1], scale: [0.085, 0.034, 0.045] });
-                build.add({ geo: SMALL, color: LIP, x: scale2 * 0.135, y: -0.035, z: 0.515, rot: null, scale: [0.03, 0.045, 0.035] });
-                // and the beak bared between them: two teeth over two, fused, a notch between
-                build.add({ geo: BOX, color: 0xFFFDF5, x: scale2 * 0.027, y: 0.0, z: 0.585, rot: [0, 0, -scale2 * 0.14], scale: [0.05, 0.034, 0.016] });
-                build.add({ geo: BOX, color: 0xFFFDF5, x: scale2 * 0.025, y: -0.045, z: 0.582, rot: [0, 0, scale2 * 0.1], scale: [0.046, 0.03, 0.016] });
-            }
+                    build.add({ geo: SMALL, color: LIP, x: scale2 * 0.07, y: 0.035, z: 0.555, rot: [0, scale2 * 0.4, -scale2 * 0.32], scale: [0.09, 0.032, 0.045] });
+                    build.add({ geo: SMALL, color: LIP, x: scale2 * 0.065, y: -0.075, z: 0.55, rot: [0, scale2 * 0.4, -scale2 * 0.1], scale: [0.085, 0.034, 0.045] });
+                    build.add({ geo: SMALL, color: LIP, x: scale2 * 0.135, y: -0.035, z: 0.515, rot: null, scale: [0.03, 0.045, 0.035] });
+                    // and the beak bared between them: two teeth over two, fused, a notch between
+                    build.add({ geo: BOX, color: 0xFFFDF5, x: scale2 * 0.027, y: 0.0, z: 0.585, rot: [0, 0, -scale2 * 0.14], scale: [0.05, 0.034, 0.016] });
+                    build.add({ geo: BOX, color: 0xFFFDF5, x: scale2 * 0.025, y: -0.045, z: 0.582, rot: [0, 0, scale2 * 0.1], scale: [0.046, 0.03, 0.016] });
+                }
 
-            for (const scale3 of [-1, 1])
-            {
-                glare({ build, scale: scale3, vector2: new Vector3(scale3 * 0.36, 0.19, 0.31), vector3: new Vector3(scale3 * 0.55, 0.3, 0.78), er: 0.165, skin: sk, brow: shade(bk, 0.7), iris: IRIS });
-            }
-        });
-        const pecs = rikishiModel.arms.map(arm =>
-        {
-            const at = kit.bone({ object: head, x: arm.s * 0.57, y: 0.04, z: -0.08, rot: orient(new Vector3(arm.s * 0.85, 0.15, -0.5), new Vector3(0, 1, 0)) });
-            const fl = kit.bone({ object: at, x: 0, y: 0, z: 0 });
-            kit.part(fl, build =>
-            {
-                build.add({ geo: FAN, color: FINC, x: 0, y: 0, z: 0, rot: null, scale: [0.34, 0.34, 0.018] });
-
-                for (const x of [-0.06, 0, 0.06])
+                for (const scale3 of [-1, 1])
                 {
-                    build.add({ geo: K.post, color: shade(FINC, 0.85), x, y: 0.12, z: 0, rot: [0, 0, -x * 4], scale: [0.006, 0.2, 0.012] });
+                    glare({ build, scale: scale3, vector2: new Vector3(scale3 * 0.36, 0.19, 0.31), vector3: new Vector3(scale3 * 0.55, 0.3, 0.78), er: 0.165, skin: sk, brow: shade(bk, 0.7), iris: IRIS });
                 }
             });
-
-            return { at, fl, s: arm.s };
-        });
-        // thick arms, spotted, set out on the sides of his body
-        const SHX = 0.32 + 0.12 * item + 0.06;
-        rikishiModel.arms.forEach((arm, i) =>
-        {
-            kit.part(arm.sh, build =>
+            const pecs = rikishiModel.arms.map(arm =>
             {
-                const up: Round = { at: [0, -0.11, 0], r: [0.15, 0.2, 0.15] };
-                build.add({ geo: SPH, color: sk, x: up.at[0], y: up.at[1], z: up.at[2], rot: null, scale: up.r });
-                spots({ build, round2: up, count: 5, size: 0.035, color: SPOT, seed: 40 + i, keep: vector2 => vector2.x * arm.s > -0.3 && vector2.z < KEEP_VECTOR2_Z_THRESHOLD_4 });
+                const at = kit.bone({ object: head, x: arm.s * 0.57, y: 0.04, z: -0.08, rot: orient(new Vector3(arm.s * 0.85, 0.15, -0.5), new Vector3(0, 1, 0)) });
+                const fl = kit.bone({ object: at, x: 0, y: 0, z: 0 });
+                kit.part(fl, build =>
+                {
+                    build.add({ geo: FAN, color: FINC, x: 0, y: 0, z: 0, rot: null, scale: [0.34, 0.34, 0.018] });
+
+                    for (const x of [-0.06, 0, 0.06])
+                    {
+                        build.add({ geo: K.post, color: shade(FINC, 0.85), x, y: 0.12, z: 0, rot: [0, 0, -x * 4], scale: [0.006, 0.2, 0.012] });
+                    }
+                });
+
+                return { at, fl, s: arm.s };
             });
-            kit.part(arm.el, build => build.add({ geo: SPH, color: sk, x: 0, y: -0.1, z: 0, rot: null, scale: [0.115, 0.15, 0.115] }));
-        });
-
-        // ---- a small fin low on his back, and his tail behind the belt ----
-        const dors = kit.bone({ object: rikishiModel.spine, x: 0, y: 0, z: 0 });
-        const DD  = new Vector3(0, -0.3, -1).normalize();
-        kit.part(dors, build => build.add({ geo: FAN, color: FINC, x: 0, y: 0, z: 0, rot: orient(new Vector3(0, 0.3, -1), new Vector3(0, 1, 0)), scale: [0.2, 0.16, 0.02] }));
-        const tail = kit.bone({ object: rikishiModel.hips, x: 0, y: -0.02, z: -0.33 * item, rot: [-0.15, 0, 0] });
-        kit.part(tail, build =>
-        {
-            build.add({ geo: SPH, color: sk, x: 0, y: 0, z: -0.05, rot: null, scale: [0.08, 0.1, 0.12] });
-            build.add({ geo: FAN, color: FINC, x: 0, y: 0, z: -0.1, rot: orient(new Vector3(0, 0.1, -1), new Vector3(0, 1, 0)), scale: [0.36, 0.3, 0.025] });
-        });
-
-        const cur = new Vector3();
-        const at = new Vector3();
-
-        return {
-            hands: true,
-            anim(time: number, dt: number)
+            // thick arms, spotted, set out on the sides of his body
+            const SHX = 0.32 + 0.12 * item + 0.06;
+            rikishiModel.arms.forEach((arm, i) =>
             {
-                rikishiModel.puff += (rikishiModel.puffTo - rikishiModel.puff) * Math.min(1, dt * (rikishiModel.puffTo > rikishiModel.puff ? 7 : 2.5));
-                const puff2 = rikishiModel.puff;
-                const br   = Math.sin(time * 1.7);
-                // the trunk: breathing at rest, a ball blown up
-                cur.lerpVectors(REST.r, PUFF.r, puff2).multiplyScalar(1 + 0.012 * br);
-                at.lerpVectors(REST.at, PUFF.at, puff2);
-                orb.position.copy(at);
-                orb.scale.copy(cur);
-                // (and bristling a little while he fights)
-                const group = 0.74 + 0.26 * puff2 + 0.09 * rikishiModel.agitate * (1 - puff2);
-                quills.position.copy(at);
-                placeRikishiModel();
+                kit.part(arm.sh, build =>
+                {
+                    const up: Round = { at: [0, -0.11, 0], r: [0.15, 0.2, 0.15] };
+                    build.add({ geo: SPH, color: sk, x: up.at[0], y: up.at[1], z: up.at[2], rot: null, scale: up.r });
+                    spots({ build, round2: up, count: 5, size: 0.035, color: SPOT, seed: 40 + i, keep: vector2 => vector2.x * arm.s > -0.3 && vector2.z < KEEP_VECTOR2_Z_THRESHOLD_4 });
+                });
+                kit.part(arm.el, build => build.add({ geo: SPH, color: sk, x: 0, y: -0.1, z: 0, rot: null, scale: [0.115, 0.15, 0.115] }));
+            });
 
-function placeRikishiModel()
-{
-quills.scale.set((cur.x / PR.x) * group, (cur.y / PR.y) * group, (cur.z / PR.z) * group);
-                quills.visible = puff2 > ANIM_PUFF_THRESHOLD || rikishiModel.agitate > ANIM_RIKISHI_MODEL_AGITATE_THRESHOLD;
-                rikishiModel.chestAt.scale.set(1 + 0.28 * puff2, 1 + 0.6 * puff2, 1 + 0.2 * puff2);
-                rikishiModel.bellyAt.scale.x *= 0.92 + 0.3 * puff2;
-                rikishiModel.bellyAt.scale.z *= 0.9 + 0.3 * puff2;
-                // the head pushed out onto the front of the ball, its fins and his arms out to its sides
-                rikishiModel.neck.position.set(0, 0.74 - 0.12 * puff2 + 0.008 * br, 0.03 + 0.07 * puff2);
-                head.scale.setScalar(1 + 0.4 * puff2);
-                rikishiModel.neck.rotation.x += 0.12 * (1 - puff2); // chin down, glaring up from under his lids
-                rikishiModel.arms.forEach(arm =>
+            // ---- a small fin low on his back, and his tail behind the belt ----
+            const dors = kit.bone({ object: rikishiModel.spine, x: 0, y: 0, z: 0 });
+            const DD   = new Vector3(0, -0.3, -1).normalize();
+            kit.part(dors, build => build.add({ geo: FAN, color: FINC, x: 0, y: 0, z: 0, rot: orient(new Vector3(0, 0.3, -1), new Vector3(0, 1, 0)), scale: [0.2, 0.16, 0.02] }));
+            const tail = kit.bone({ object: rikishiModel.hips, x: 0, y: -0.02, z: -0.33 * item, rot: [-0.15, 0, 0] });
+            kit.part(tail, build =>
+            {
+                build.add({ geo: SPH, color: sk, x: 0, y: 0, z: -0.05, rot: null, scale: [0.08, 0.1, 0.12] });
+                build.add({ geo: FAN, color: FINC, x: 0, y: 0, z: -0.1, rot: orient(new Vector3(0, 0.1, -1), new Vector3(0, 1, 0)), scale: [0.36, 0.3, 0.025] });
+            });
+
+            const cur = new Vector3();
+            const at  = new Vector3();
+
+            return {
+                hands: true,
+                anim(time: number, dt: number)
                 {
-                    arm.sh.position.x = arm.s * (SHX + 0.26 * puff2);
-                });
-                dors.position.set(at.x + cur.x * DD.x, at.y + cur.y * DD.y, at.z + cur.z * DD.z);
-                // the fins never stop
-                pecs.forEach((pec, i) =>
-                {
-                    pec.fl.rotation.x = 0.35 * Math.sin(time * 11 + i * 1.3) + 0.1;
-                });
-                tail.rotation.y = 0.28 * Math.sin(time * 2.3) * (1 + rikishiModel.agitate);
-}
-            },
-        };
-}
+                    rikishiModel.puff += (rikishiModel.puffTo - rikishiModel.puff) * Math.min(1, dt * (rikishiModel.puffTo > rikishiModel.puff ? 7 : 2.5));
+                    const puff2 = rikishiModel.puff;
+                    const br    = Math.sin(time * 1.7);
+                    // the trunk: breathing at rest, a ball blown up
+                    cur.lerpVectors(REST.r, PUFF.r, puff2).multiplyScalar(1 + 0.012 * br);
+                    at.lerpVectors(REST.at, PUFF.at, puff2);
+                    orb.position.copy(at);
+                    orb.scale.copy(cur);
+                    // (and bristling a little while he fights)
+                    const group = 0.74 + 0.26 * puff2 + 0.09 * rikishiModel.agitate * (1 - puff2);
+                    quills.position.copy(at);
+                    placeRikishiModel();
+
+                    function placeRikishiModel()
+                    {
+                        quills.scale.set((cur.x / PR.x) * group, (cur.y / PR.y) * group, (cur.z / PR.z) * group);
+                        quills.visible = puff2 > ANIM_PUFF_THRESHOLD || rikishiModel.agitate > ANIM_RIKISHI_MODEL_AGITATE_THRESHOLD;
+                        rikishiModel.chestAt.scale.set(1 + 0.28 * puff2, 1 + 0.6 * puff2, 1 + 0.2 * puff2);
+                        rikishiModel.bellyAt.scale.x *= 0.92 + 0.3 * puff2;
+                        rikishiModel.bellyAt.scale.z *= 0.9 + 0.3 * puff2;
+                        // the head pushed out onto the front of the ball, its fins and his arms out to its sides
+                        rikishiModel.neck.position.set(0, 0.74 - 0.12 * puff2 + 0.008 * br, 0.03 + 0.07 * puff2);
+                        head.scale.setScalar(1 + 0.4 * puff2);
+                        rikishiModel.neck.rotation.x += 0.12 * (1 - puff2); // chin down, glaring up from under his lids
+                        rikishiModel.arms.forEach(arm =>
+                        {
+                            arm.sh.position.x = arm.s * (SHX + 0.26 * puff2);
+                        });
+                        dors.position.set(at.x + cur.x * DD.x, at.y + cur.y * DD.y, at.z + cur.z * DD.z);
+                        // the fins never stop
+                        pecs.forEach((pec, i) =>
+                        {
+                            pec.fl.rotation.x = 0.35 * Math.sin(time * 11 + i * 1.3) + 0.1;
+                        });
+                        tail.rotation.y = 0.28 * Math.sin(time * 2.3) * (1 + rikishiModel.agitate);
+                    }
+                },
+            };
+        }
     },
 };

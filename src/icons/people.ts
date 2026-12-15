@@ -8,12 +8,12 @@ const PATH_STEP_COUNT  = 4;
 
 const COUNTERCLOCKWISE = true;
 
-const FACE   = '#F7D038';
+const FACE  = '#F7D038';
 const TEAR  = '#6EC3F0';
 const BLUSH = 'rgba(229,72,77,.35)';
 const HAIR  = '#3B2A20';
 
-const ZOMBIE       = '#9BCB6A';
+const ZOMBIE      = '#9BCB6A';
 const DEEP_ZOMBIE = '#6E9E48';
 
 const SUIT = '#5E3A7E';
@@ -221,7 +221,7 @@ function smile(context: Ctx)
 function walk(context: Ctx)
 {
     const PANTS = '#22303C';
-    const NEAR = '#34495C';
+    const NEAR  = '#34495C';
     bar({ context, color: CREAM, width: 8, path:  () =>
     {
         context.moveTo(0, -18);
@@ -295,7 +295,7 @@ function police(context: Ctx)
 
 function shake(context: Ctx)
 {
-    const end   = 8.5;
+    const end  = 8.5;
     const TIPS = [38, 39, 34, 27];
     context.save();
     context.translate(0, -3);

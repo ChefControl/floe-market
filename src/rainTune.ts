@@ -30,7 +30,7 @@ const BREAK = bars(`f4:0.5 g4:0.5 ab4 c5:1.5 db5:0.5 c5 bb4:0.5 ab4:0.5 g4 f4 |
 const up                 = (second: Bar[]): Bar[] => second.map(bar2 => bar2.map(([on, model, len, turn]): Note => [on, model + 1, len, turn]));
 const none               = (second: Bar[]): Bar[] => second.map(() => []);
 const STRINGS_BAR: Bar[] = [[]];
-const FADE: Bar[]       = [[], []];
+const FADE: Bar[]        = [[], []];
 
 const LEAD: Bar[]   = [...STRINGS_BAR, ...none(THEME), ...VERSE, ...CHORUS, ...none(BREAK), ...up(CHORUS), ...FADE];
 const UNISON: Bar[] = [...STRINGS_BAR, ...THEME, ...none(VERSE), ...none(CHORUS), ...BREAK, ...none(CHORUS), ...FADE];
@@ -65,7 +65,7 @@ let saw: PeriodicWave;
 
 function mix()
 {
-    const audio = audioContext()!;
+    const audio  = audioContext()!;
     const output = level = audio.createGain();
     level.gain.value = 0;
     level.connect(buses.music);
@@ -73,40 +73,40 @@ function mix()
     dry.connect(output);
     wet = audio.createGain();
     wet.connect(dry);
-    const room   = audio.createConvolver();
+    const room  = audio.createConvolver();
     const count = Math.floor(audio.sampleRate * 3.2);
     const ir    = audio.createBuffer(2, count, audio.sampleRate);
 
     applySend();
 
-function applySend()
-{
-for (let index = 0; index < 2; index++)
+    function applySend()
     {
-        const values = ir.getChannelData(index);
-
-        for (let i = 0; i < count; i++)
+        for (let index = 0; index < 2; index++)
         {
-            values[i] = (rnd() * 2 - 1) * (1 - i / count) ** 1.8;
-        }
-    }
+            const values = ir.getChannelData(index);
 
-    room.buffer = ir;
-    const send = audio.createGain();
-    send.gain.value = 0.45;
-    wet.connect(send);
-    send.connect(room);
-    room.connect(output);
-    // a soft sawtooth: only its first eight harmonics (a plain one clicks at its peaks)
-    const height = [1, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6, 1 / 7, 1 / 8];
-    const re    = new Float32Array(9);
-    const im    = new Float32Array(9);
-    height.forEach((value2, index2) =>
-    {
-        im[index2 + 1] = value2;
-    });
-    saw = audio.createPeriodicWave(re, im);
-}
+            for (let i = 0; i < count; i++)
+            {
+                values[i] = (rnd() * 2 - 1) * (1 - i / count) ** 1.8;
+            }
+        }
+
+        room.buffer = ir;
+        const send = audio.createGain();
+        send.gain.value = 0.45;
+        wet.connect(send);
+        send.connect(room);
+        room.connect(output);
+        // a soft sawtooth: only its first eight harmonics (a plain one clicks at its peaks)
+        const height = [1, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6, 1 / 7, 1 / 8];
+        const re     = new Float32Array(9);
+        const im     = new Float32Array(9);
+        height.forEach((value2, index2) =>
+        {
+            im[index2 + 1] = value2;
+        });
+        saw = audio.createPeriodicWave(re, im);
+    }
 }
 
 const into = (room = true): Partial<ToneVoice> => ({ bus: 'music', out: room ? wet : dry });
@@ -185,178 +185,179 @@ export function playRain(i: number, time: number)
         mix();
     }
 
-    const bar     = Math.floor(i / 8) % HARMONY.length;
+    const bar    = Math.floor(i / 8) % HARMONY.length;
     const scale  = i % 8;
     const point  = partOf(bar);
     const factor = SWELL[point];
     const chord  = HARMONY[bar];
     const entry  = eighth();
-    const band    = point >= 1 && point <= BAND_POINT_LIMIT;
+    const band   = point >= 1 && point <= BAND_POINT_LIMIT;
     const big    = point === BIG_POINT_VALUE || point === BIG_POINT_VALUE_2;
     const song   = point === 2 || big;
 
     // the strings, held: alone at first, under the song, swelling in the choruses (in the theme and the break they're busy)
     applyApplyChord();
 
-function applyApplyChord()
-{
-if (scale === 0 && point !== 1 && point !== PLAY_RAIN_POINT_VALUE)
+    function applyApplyChord()
     {
-        const chooseValue2 = () =>
+        if (scale === 0 && point !== 1 && point !== PLAY_RAIN_POINT_VALUE)
         {
-            if (point === 0 || point === PLAY_RAIN_POINT_VALUE_2)
+            const chooseValue2 = () =>
             {
-                return 0.018;
-            }
-
-            if (big)
-            {
-                return 0.016;
-            }
-
-            return 0.011;
-        };
-
-        for (const tone2 of chord.tones)
-        {
-            strings({ model: tone2, time, hold: 8 * entry - 0.4, value2: (chooseValue2()) * factor, first: point === 0 ? 1.2 : 0.4 });
-        }
-    }
-
-    if (scale === 0 && big)
-    {
-        for (const tone3 of chord.tones)
-        {
-            strings({ model: tone3 + 12, time, hold: 8 * entry - 0.4, value2: 0.007 * factor });
-        }
-    }
-
-    applyChord();
-
-function applyChord()
-{
-if (song)
-    {
-        piano({ model: [chord.root + 12, ...chord.tones, chord.tones[0] + 12][BROKEN[scale]], time, value2: (scale === 0 ? 0.03 : 0.022) * factor, distance: 1.1 });
-    }
-
-    if (band)
-    {
-    // the bass bouncing with the drum: the root on one, the fifth before three, the root on three, the octave
-        if (scale === 0)
-        {
-            bass({ model: chord.root, time, value2: 0.12 * factor, distance: 0.5 });
-        }
-
-        if (scale === PLAY_RAIN_SCALE_VALUE)
-        {
-            bass({ model: chord.root + 7, time, value2: 0.07 * factor, distance: 0.3 });
-        }
-
-        if (scale === PLAY_RAIN_SCALE_VALUE_2)
-        {
-            bass({ model: chord.root, time, value2: 0.1 * factor, distance: 0.45 });
-        }
-
-        const applyTek = () =>
-{
-if (scale === PLAY_RAIN_SCALE_VALUE_3)
-        {
-            bass({ model: chord.root + 12, time, value2: 0.06 * factor, distance: 0.25 });
-        }
-
-        if (scale % 2 === 0)
-        {
-            kick(time, (scale % 4 ? 0.05 : 0.08) * factor);
-        }
-
-        if (scale === 0 || scale === PLAY_RAIN_SCALE_VALUE_2)
-        {
-            doum(time, (scale ? 0.07 : 0.09) * factor);
-        }
-
-        if (scale === 1 || scale === PLAY_RAIN_SCALE_VALUE || scale === PLAY_RAIN_SCALE_VALUE_3)
-        {
-            tek(time, 0.026 * factor);
-        }
-
-        if (scale === 2 || scale === PLAY_RAIN_SCALE_VALUE_4 || scale === PLAY_RAIN_SCALE_VALUE_5)
-        {
-            tek(time, 0.009 * factor);
-        }
-
-        if (scale === PLAY_RAIN_SCALE_VALUE_3)
-        {
-            snare(time, 0.03 * factor);
-        }
-
-        // the tambourine in sixteenths, pushing into the bar; the riq in the choruses
-        const chooseTambourine = (j: number) =>
-        {
-            if (scale === PLAY_RAIN_SCALE_VALUE_5)
-            {
-                if (j)
+                if (point === 0 || point === PLAY_RAIN_POINT_VALUE_2)
                 {
-                    return 0.02;
+                    return 0.018;
                 }
 
-                return 0.014;
-            }
+                if (big)
+                {
+                    return 0.016;
+                }
 
-            if (j)
+                return 0.011;
+            };
+
+            for (const tone2 of chord.tones)
             {
-                return 0.005;
+                strings({ model: tone2, time, hold: 8 * entry - 0.4, value2: (chooseValue2()) * factor, first: point === 0 ? 1.2 : 0.4 });
+            }
+        }
+
+        if (scale === 0 && big)
+        {
+            for (const tone3 of chord.tones)
+            {
+                strings({ model: tone3 + 12, time, hold: 8 * entry - 0.4, value2: 0.007 * factor });
+            }
+        }
+
+        applyChord();
+
+        function applyChord()
+        {
+            if (song)
+            {
+                piano({ model: [chord.root + 12, ...chord.tones, chord.tones[0] + 12][BROKEN[scale]], time, value2: (scale === 0 ? 0.03 : 0.022) * factor, distance: 1.1 });
             }
 
-            return 0.008;
-        };
+            if (band)
+            {
+                // the bass bouncing with the drum: the root on one, the fifth before three, the root on three, the octave
+                if (scale === 0)
+                {
+                    bass({ model: chord.root, time, value2: 0.12 * factor, distance: 0.5 });
+                }
 
-        for (let j = 0; j < 2; j++)
-        {
-            tambourine(time + j * entry / 2, (chooseTambourine(j)) * factor);
+                if (scale === PLAY_RAIN_SCALE_VALUE)
+                {
+                    bass({ model: chord.root + 7, time, value2: 0.07 * factor, distance: 0.3 });
+                }
+
+                if (scale === PLAY_RAIN_SCALE_VALUE_2)
+                {
+                    bass({ model: chord.root, time, value2: 0.1 * factor, distance: 0.45 });
+                }
+
+                const applyTek = () =>
+                {
+                    if (scale === PLAY_RAIN_SCALE_VALUE_3)
+                    {
+                        bass({ model: chord.root + 12, time, value2: 0.06 * factor, distance: 0.25 });
+                    }
+
+                    if (scale % 2 === 0)
+                    {
+                        kick(time, (scale % 4 ? 0.05 : 0.08) * factor);
+                    }
+
+                    if (scale === 0 || scale === PLAY_RAIN_SCALE_VALUE_2)
+                    {
+                        doum(time, (scale ? 0.07 : 0.09) * factor);
+                    }
+
+                    if (scale === 1 || scale === PLAY_RAIN_SCALE_VALUE || scale === PLAY_RAIN_SCALE_VALUE_3)
+                    {
+                        tek(time, 0.026 * factor);
+                    }
+
+                    if (scale === 2 || scale === PLAY_RAIN_SCALE_VALUE_4 || scale === PLAY_RAIN_SCALE_VALUE_5)
+                    {
+                        tek(time, 0.009 * factor);
+                    }
+
+                    if (scale === PLAY_RAIN_SCALE_VALUE_3)
+                    {
+                        snare(time, 0.03 * factor);
+                    }
+
+                    // the tambourine in sixteenths, pushing into the bar; the riq in the choruses
+                    const chooseTambourine = (j: number) =>
+                    {
+                        if (scale === PLAY_RAIN_SCALE_VALUE_5)
+                        {
+                            if (j)
+                            {
+                                return 0.02;
+                            }
+
+                            return 0.014;
+                        }
+
+                        if (j)
+                        {
+                            return 0.005;
+                        }
+
+                        return 0.008;
+                    };
+
+                    for (let j = 0; j < 2; j++)
+                    {
+                        tambourine(time + j * entry / 2, (chooseTambourine(j)) * factor);
+                    }
+                };
+
+                applyTek();
+
+                if (big && (scale === 2 || scale === PLAY_RAIN_SCALE_VALUE_3))
+                {
+                    riq(time, 0.016 * factor);
+                }
+
+                // the oud strumming the offbeats
+                if (scale % 2)
+                {
+                    pluck({ model: chord.root + 12, time, value2: 0.018 * factor, distance: 0.35, bright: 3 });
+                    pluck({ model: chord.root + 19, time: time + 0.012, value2: 0.013 * factor, distance: 0.35, bright: 3 });
+                }
+            }
+
+            const run = RUNS[bar];
+
+            if (run && scale >= PLAY_RAIN_SCALE_LIMIT)
+            {
+                for (let j = 0; j < 2; j++)
+                {
+                    pluck({ model: run[(scale - 6) * 2 + j], time: time + j * entry / 2, value2: 0.022 * factor, distance: 0.35, bright: 3.5 });
+                }
+            }
         }
-};
-applyTek();
 
-        if (big && (scale === 2 || scale === PLAY_RAIN_SCALE_VALUE_3))
+        for (const [on, model, len] of UNISON[bar])
         {
-            riq(time, 0.016 * factor);
-        }
+            if (Math.floor(on) !== scale)
+            {
+                continue;
+            }
 
-        // the oud strumming the offbeats
-        if (scale % 2)
-        {
-            pluck({ model: chord.root + 12, time, value2: 0.018 * factor, distance: 0.35, bright: 3 });
-            pluck({ model: chord.root + 19, time: time + 0.012, value2: 0.013 * factor, distance: 0.35, bright: 3 });
+            // the theme: the strings in unison and an octave down, the oud with them
+            const at   = time + (on - scale) * entry;
+            const hold = len * entry - 0.04;
+            strings({ model: model + 12, time: at, hold, value2: 0.022 * factor, first: 0.03 });
+            strings({ model, time: at, hold, value2: 0.018 * factor, first: 0.03 });
+            pluck({ model, time: at, value2: 0.03 * factor, distance: Math.max(0.2, len * entry), bright: 3 });
         }
     }
-
-    const run = RUNS[bar];
-
-    if (run && scale >= PLAY_RAIN_SCALE_LIMIT)
-    {
-        for (let j = 0; j < 2; j++)
-        {
-            pluck({ model: run[(scale - 6) * 2 + j], time: time + j * entry / 2, value2: 0.022 * factor, distance: 0.35, bright: 3.5 });
-        }
-    }
-}
-
-    for (const [on, model, len] of UNISON[bar])
-    {
-        if (Math.floor(on) !== scale)
-        {
-            continue;
-        }
-
-        // the theme: the strings in unison and an octave down, the oud with them
-        const at    = time + (on - scale) * entry;
-        const hold = len * entry - 0.04;
-        strings({ model: model + 12, time: at, hold, value2: 0.022 * factor, first: 0.03 });
-        strings({ model, time: at, hold, value2: 0.018 * factor, first: 0.03 });
-        pluck({ model, time: at, value2: 0.03 * factor, distance: Math.max(0.2, len * entry), bright: 3 });
-    }
-}
 
     for (const [on, model2, len] of LEAD[bar])
     {

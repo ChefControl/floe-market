@@ -15,22 +15,25 @@ export function showCellar()
     buildCellar();
     cellar.visible = true;
 }
+
 export function cellarLights(on: boolean)
 {
     lit = on;
     showLamps();
 }
-const STAND_INS = 4;
-const SWAP     = 0.3;
-const standing = () => (isPotato() ? 2 : STAND_INS);
+
+const STAND_INS       = 4;
+const SWAP            = 0.3;
+const standing        = () => (isPotato() ? 2 : STAND_INS);
 export const standIns = apart(() => Array.from({ length: STAND_INS }, () => new PointLight(0xFFFFFF, 0)), dice(0x1A4B5));
-const holds = standIns.map(() => ({ i: -1, k: 0 }));
+const holds           = standIns.map(() => ({ i: -1, k: 0 }));
 standIns.forEach(pointLight =>
 {
     pointLight.visible = false;
     scene.add(pointLight);
 });
 let lit = false;
+
 function showLamps()
 {
     const low = !isHigh();
@@ -43,7 +46,9 @@ function showLamps()
         pointLight.visible = lit && low && index2 < standing();
     });
 }
+
 onQuality(showLamps);
+
 export function updLamps(at: XZ, dt: number)
 {
     sweepPeriodically(dt);
@@ -62,7 +67,7 @@ export function updLamps(at: XZ, dt: number)
         }
 
         const distance2 = Math.hypot(pointLight.position.x - at.x, pointLight.position.z - at.z);
-        const factor   = Math.max(0, 1 - distance2 / (pointLight.distance || 20));
+        const factor    = Math.max(0, 1 - distance2 / (pointLight.distance || 20));
 
         return (pointLight.intensity * factor * factor + 0.01 / (1 + distance2)) * (held.has(i) ? 1.2 : 1);
     });
@@ -88,54 +93,56 @@ export function updLamps(at: XZ, dt: number)
 
     placePointLight();
 
-function placePointLight()
-{
-for (const [count2, height] of holds.entries())
+    function placePointLight()
     {
-    // (a stand-in not shown, on Potato, holds nothing: it'd take the lamp the one shown is waiting for)
-        if (count2 >= standing())
+        for (const [count2, height] of holds.entries())
         {
-            height.i = -1;
-            height.k = 0;
-            standIns[count2].intensity = 0;
-            continue;
-        }
-
-        const advanceWant = () =>
-{
-if (height.i >= 0 && want.includes(height.i))
-        {
-            height.k = Math.min(1, height.k + dt / SWAP);
-        }
-        else if ((height.k = Math.max(0, height.k - dt / SWAP)) === 0)
-        {
-            height.i = want.find(i => !holds.some(hold => hold.i === i)) ?? -1;
-
-            if (first)
+            // (a stand-in not shown, on Potato, holds nothing: it'd take the lamp the one shown is waiting for)
+            if (count2 >= standing())
             {
-                height.k = 1;
+                height.i = -1;
+                height.k = 0;
+                standIns[count2].intensity = 0;
+                continue;
             }
+
+            const advanceWant = () =>
+            {
+                if (height.i >= 0 && want.includes(height.i))
+                {
+                    height.k = Math.min(1, height.k + dt / SWAP);
+                }
+                else if ((height.k = Math.max(0, height.k - dt / SWAP)) === 0)
+                {
+                    height.i = want.find(i => !holds.some(hold => hold.i === i)) ?? -1;
+
+                    if (first)
+                    {
+                        height.k = 1;
+                    }
+                }
+            };
+
+            advanceWant();
+
+            const pointLight = standIns[count2];
+            const left       = lights[height.i];
+
+            if (!left)
+            {
+                pointLight.intensity = 0;
+                continue;
+            }
+
+            pointLight.color.copy(left.color);
+            pointLight.distance = left.distance;
+            pointLight.decay = left.decay;
+            pointLight.position.copy(left.position);
+            pointLight.intensity = left.intensity * height.k;
         }
-};
-advanceWant();
-
-        const pointLight = standIns[count2];
-        const left      = lights[height.i];
-
-        if (!left)
-        {
-            pointLight.intensity = 0;
-            continue;
-        }
-
-        pointLight.color.copy(left.color);
-        pointLight.distance = left.distance;
-        pointLight.decay = left.decay;
-        pointLight.position.copy(left.position);
-        pointLight.intensity = left.intensity * height.k;
     }
 }
-}
+
 onQuality(() =>
 {
     for (const hold of holds)
@@ -147,10 +154,11 @@ onQuality(() =>
 // (each time the cellar's drawn, round where the camera looks)
 eachDrawing(dt => updLamps(sun.target.position, dt));
 const SMALL = 0.5;
-const ROD  = 0.08;
-const box3 = new Box3();
-const dims = new Vector3();
+const ROD   = 0.08;
+const box3  = new Box3();
+const dims  = new Vector3();
 let sweepT  = 0;
+
 function slight(mesh2: Mesh)
 {
     const geometry2 = mesh2.geometry;
@@ -164,6 +172,7 @@ function slight(mesh2: Mesh)
 
     return vector3Tuple[2] < SMALL || vector3Tuple[1] < ROD;
 }
+
 function sweepShadows()
 {
     const low = !isHigh();
@@ -195,7 +204,9 @@ function sweepShadows()
         }
     });
 }
+
 onQuality(sweepShadows);
+
 function sweepPeriodically(dt: number)
 {
     if (isHigh() || isPotato() || (sweepT -= dt) > 0)
@@ -206,11 +217,12 @@ function sweepPeriodically(dt: number)
     sweepT = 2;
     sweepShadows();
 }
+
 function bakeAlike(root: Object3D, keep: Set<Object3D>)
 {
     root.updateMatrixWorld(true);
     const toRoot = root.matrixWorld.clone().invert();
-    const m4    = new Matrix4();
+    const m4     = new Matrix4();
     const bins   = new Map<string, Mesh[]>();
 
     const walk = (object: Object3D) =>
@@ -246,72 +258,74 @@ function bakeAlike(root: Object3D, keep: Set<Object3D>)
 
     addCastShadow();
 
-function addCastShadow()
-{
-for (const ms of bins.values())
+    function addCastShadow()
     {
-        if (ms.length < 2)
+        for (const ms of bins.values())
         {
-            continue;
-        }
-
-        const uv   = ms.every(mesh2 => mesh2.geometry.attributes.uv);
-        const geos = ms.map(mesh2 =>
-        {
-            const geometry2 = mesh2.geometry.index ? mesh2.geometry.toNonIndexed() : copyGeo(mesh2.geometry);
-
-            for (const key2 of Object.keys(geometry2.attributes))
+            if (ms.length < 2)
             {
-                if (key2 !== 'position' && key2 !== 'normal' && !(uv && key2 === 'uv'))
-                {
-                    geometry2.deleteAttribute(key2);
-                }
+                continue;
             }
 
-            m4.multiplyMatrices(toRoot, mesh2.matrixWorld);
-            geometry2.applyMatrix4(m4);
-
-            if (m4.determinant() < 0)
+            const uv   = ms.every(mesh2 => mesh2.geometry.attributes.uv);
+            const geos = ms.map(mesh2 =>
             {
-                for (const bufferAttribute of [geometry2.attributes.position, geometry2.attributes.normal])
+                const geometry2 = mesh2.geometry.index ? mesh2.geometry.toNonIndexed() : copyGeo(mesh2.geometry);
+
+                for (const key2 of Object.keys(geometry2.attributes))
                 {
-                    for (let i = 0; i < bufferAttribute.count; i += 3)
+                    if (key2 !== 'position' && key2 !== 'normal' && !(uv && key2 === 'uv'))
                     {
-                        for (let j = 0; j < bufferAttribute.itemSize; j++)
+                        geometry2.deleteAttribute(key2);
+                    }
+                }
+
+                m4.multiplyMatrices(toRoot, mesh2.matrixWorld);
+                geometry2.applyMatrix4(m4);
+
+                if (m4.determinant() < 0)
+                {
+                    for (const bufferAttribute of [geometry2.attributes.position, geometry2.attributes.normal])
+                    {
+                        for (let i = 0; i < bufferAttribute.count; i += 3)
                         {
-                            const time = bufferAttribute.array[(i + 1) * bufferAttribute.itemSize + j];
-                            bufferAttribute.array[(i + 1) * bufferAttribute.itemSize + j] = bufferAttribute.array[(i + 2) * bufferAttribute.itemSize + j];
-                            bufferAttribute.array[(i + 2) * bufferAttribute.itemSize + j] = time;
+                            for (let j = 0; j < bufferAttribute.itemSize; j++)
+                            {
+                                const time = bufferAttribute.array[(i + 1) * bufferAttribute.itemSize + j];
+                                bufferAttribute.array[(i + 1) * bufferAttribute.itemSize + j] = bufferAttribute.array[(i + 2) * bufferAttribute.itemSize + j];
+                                bufferAttribute.array[(i + 2) * bufferAttribute.itemSize + j] = time;
+                            }
                         }
                     }
                 }
+
+                return geometry2;
+            });
+            const merged = mergeGeometries(geos);
+            geos.forEach(geometry2 => geometry2.dispose());
+
+            if (!merged)
+            {
+                continue;
             }
 
-            return geometry2;
-        });
-        const merged = mergeGeometries(geos);
-        geos.forEach(geometry2 => geometry2.dispose());
+            const mesh2 = new Mesh(merged, ms[0].material);
+            mesh2.castShadow = ms[0].castShadow;
+            mesh2.receiveShadow = ms[0].receiveShadow;
+            mesh2.renderOrder = ms[0].renderOrder;
 
-        if (!merged)
-        {
-            continue;
+            for (const mesh3 of ms)
+            {
+                mesh3.removeFromParent();
+            }
+
+            root.add(mesh2);
         }
-
-        const mesh2 = new Mesh(merged, ms[0].material);
-        mesh2.castShadow = ms[0].castShadow;
-        mesh2.receiveShadow = ms[0].receiveShadow;
-        mesh2.renderOrder = ms[0].renderOrder;
-
-        for (const mesh3 of ms)
-        {
-            mesh3.removeFromParent();
-        }
-
-        root.add(mesh2);
     }
 }
-}
+
 let built = false;
+
 export function buildCellar()
 {
     if (built)

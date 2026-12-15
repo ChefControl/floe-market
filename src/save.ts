@@ -166,78 +166,78 @@ export function migrate(raw: unknown): SaveData
 
     return finishRecord();
 
-function finishRecord()
-{
-const base = {
-        v:           VERSION,
-        savedAt:     num(record.savedAt),
-        reviews:     collectFilter().map(Math.round).slice(-WINDOW),
-        pile:        num(record.pile), back:        num(record.back), mods:        modLevels,
-        // saves from before the seasons start in winter, the way the game always looked
-        season:      num(record.season) % SEASONS.length, seasonT:     Math.min(num(record.seasonT), SEASON_LEN - 1),
-        fugu:        Math.min(num(record.fugu), 2),
-        // (v5's ring was the first design's, the stable and the book: it starts over as fight night's)
-        level:       Math.min(num(record.level), 1), hands:       handsFrom(record.hands ?? { bowl: record.backBowls }), ring:        num(record.v) >= BASE_THRESHOLD_LIMIT ? record.ring : null,
-        presents:    num(record.presents), presentPaid: Math.min(num(record.presentPaid), PRESENT.cost - 1),
-        look:        readLook(record.look) ?? undefined,
-        learnt:      Array.isArray(record.learnt) ? record.learnt.map(String) : null,
-        matkot:      num(record.matkot),
-        till:        record.till == null ? null : num(record.till),
-    };
-
-    if (num(record.v) >= MIGRATE_THRESHOLD_LIMIT)
+    function finishRecord()
     {
-        const factor = num(record.v) < FACTOR_THRESHOLD_LIMIT && done('sushi') && !done('dohyo') ? STAGE2_RAISE : 1;
-
-        return {
-            ...base, money:    num(record.money) * factor, best:     Math.max(num(record.best), num(record.money)) * factor,
-            tiles:    factor === 1 ? tileList : tileList.map(time => (STAGE2.includes(time.id) && !time.done ? { ...time, paid: time.paid * factor } : time)), backRice: num(record.backRice),
-            c1:       num(record.c1), c1c:      num(record.c1c), c2:       num(record.c2), c2c:      num(record.c2c),
-            fish:     num(record.fish), rice:     num(record.rice), plates:   num(record.plates), cash:     num(record.cash) * factor,
-            boxes:    num(record.boxes), tcash:    num(record.tcash) * factor, field:    num(record.field),
+        const base = {
+            v:           VERSION,
+            savedAt:     num(record.savedAt),
+            reviews:     collectFilter().map(Math.round).slice(-WINDOW),
+            pile:        num(record.pile), back:        num(record.back), mods:        modLevels,
+            // saves from before the seasons start in winter, the way the game always looked
+            season:      num(record.season) % SEASONS.length, seasonT:     Math.min(num(record.seasonT), SEASON_LEN - 1),
+            fugu:        Math.min(num(record.fugu), 2),
+            // (v5's ring was the first design's, the stable and the book: it starts over as fight night's)
+            level:       Math.min(num(record.level), 1), hands:       handsFrom(record.hands ?? { bowl: record.backBowls }), ring:        num(record.v) >= BASE_THRESHOLD_LIMIT ? record.ring : null,
+            presents:    num(record.presents), presentPaid: Math.min(num(record.presentPaid), PRESENT.cost - 1),
+            look:        readLook(record.look) ?? undefined,
+            learnt:      Array.isArray(record.learnt) ? record.learnt.map(String) : null,
+            matkot:      num(record.matkot),
+            till:        record.till == null ? null : num(record.till),
         };
-    }
 
-    const oldSushi = (time: { id: string }) => OLD_SUSHI.includes(time.id);
-    const factor2  = num(record.k);
-    const kp      = num(record.kp);
-    const rc      = num(record.rc);
-    const empty    = { backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0, fish: 0, rice: 0, plates: 0, cash: 0, boxes: 0, tcash: 0, field: 0 };
-
-    if (done('sushi') && MARKET.every(done))
-    {
-        const collectReduce = () =>
+        if (num(record.v) >= MIGRATE_THRESHOLD_LIMIT)
         {
-            const selected = tileList.filter(time => oldSushi(time) && !time.done);
+            const factor = num(record.v) < FACTOR_THRESHOLD_LIMIT && done('sushi') && !done('dohyo') ? STAGE2_RAISE : 1;
+
+            return {
+                ...base, money:    num(record.money) * factor, best:     Math.max(num(record.best), num(record.money)) * factor,
+                tiles:    factor === 1 ? tileList : tileList.map(time => (STAGE2.includes(time.id) && !time.done ? { ...time, paid: time.paid * factor } : time)), backRice: num(record.backRice),
+                c1:       num(record.c1), c1c:      num(record.c1c), c2:       num(record.c2), c2c:      num(record.c2c),
+                fish:     num(record.fish), rice:     num(record.rice), plates:   num(record.plates), cash:     num(record.cash) * factor,
+                boxes:    num(record.boxes), tcash:    num(record.tcash) * factor, field:    num(record.field),
+            };
+        }
+
+        const oldSushi = (time: { id: string }) => OLD_SUSHI.includes(time.id);
+        const factor2  = num(record.k);
+        const kp       = num(record.kp);
+        const rc       = num(record.rc);
+        const empty    = { backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0, fish: 0, rice: 0, plates: 0, cash: 0, boxes: 0, tcash: 0, field: 0 };
+
+        if (done('sushi') && MARKET.every(done))
+        {
+            const collectReduce = () =>
+            {
+                const selected = tileList.filter(time => oldSushi(time) && !time.done);
+
+                return selected.reduce((total, time) => total + time.paid, 0);
+            };
+
+            const money = num(record.money) + collectReduce();
+
+            return {
+                ...base, ...empty, money, best:   money,
+                tiles:  tileList.filter(time => !oldSushi(time) || time.done),
+                fish:   factor2 + num(record.c1) + num(record.c2), rice:   STARTER_RICE, plates: kp, cash:   rc + num(record.c1c) + num(record.c2c),
+            };
+        }
+
+        const collectReduce2 = () =>
+        {
+            const selected = tileList.filter(oldSushi);
 
             return selected.reduce((total, time) => total + time.paid, 0);
         };
 
-        const money = num(record.money) + collectReduce();
+        const money = num(record.money) + collectReduce2() + rc + kp * OLD_PLATE;
 
         return {
-            ...base, ...empty, money, best:   money,
-            tiles:  tileList.filter(time => !oldSushi(time) || time.done),
-            fish:   factor2 + num(record.c1) + num(record.c2), rice:   STARTER_RICE, plates: kp, cash:   rc + num(record.c1c) + num(record.c2c),
+            ...base, ...empty, money, best:  money,
+            tiles: tileList.filter(time => !oldSushi(time)),
+            pile:  base.pile + factor2,
+            c1:    num(record.c1), c1c:   num(record.c1c), c2:    num(record.c2), c2c:   num(record.c2c),
         };
     }
-
-    const collectReduce2 = () =>
-    {
-        const selected = tileList.filter(oldSushi);
-
-        return selected.reduce((total, time) => total + time.paid, 0);
-    };
-
-    const money = num(record.money) + collectReduce2() + rc + kp * OLD_PLATE;
-
-    return {
-        ...base, ...empty, money, best:  money,
-        tiles: tileList.filter(time => !oldSushi(time)),
-        pile:  base.pile + factor2,
-        c1:    num(record.c1), c1c:   num(record.c1c), c2:    num(record.c2), c2c:   num(record.c2c),
-    };
-}
 }
 
 let lastSeen: string | null = null;
@@ -276,78 +276,78 @@ export function save()
         return;
     }
 
-    const ss       = sushiStock();
+    const ss      = sushiStock();
     const carried = player.back.all();
-    const kinds    = (key2: string) => carried.filter(mesh => kindOf(mesh) === key2);
+    const kinds   = (key2: string) => carried.filter(mesh => kindOf(mesh) === key2);
     // (down in the cellar, everything carried is the cellar's: raw rice and fish from its bins too)
     const hands = Object.fromEntries(HANDS.map(factor => [factor, 0])) as Hands;
 
     drawRice();
 
-function drawRice()
-{
-if (level.down)
+    function drawRice()
     {
-        for (const mesh of carried)
+        if (level.down)
         {
-            const kind = kindOf(mesh);
+            for (const mesh of carried)
+            {
+                const kind = kindOf(mesh);
 
-            if (kind === 'bowl')
-            {
-                hands[mesh.userData.mush ? 'mbowl' : 'bowl']++;
-            }
-            else if (kind && kind in hands)
-            {
-                hands[kind as keyof Hands]++;
+                if (kind === 'bowl')
+                {
+                    hands[mesh.userData.mush ? 'mbowl' : 'bowl']++;
+                }
+                else if (kind && kind in hands)
+                {
+                    hands[kind as keyof Hands]++;
+                }
             }
         }
-    }
 
-    const rice  = level.down ? 0 : kinds('rice').length;
-    const back = level.down ? 0 : carried.length - rice;
-    // In stage 2, anything still on the closed stage 1 counters belongs to the restaurant.
-    const left           = sushi.built ? { fillets: C1.stock.totalCount + SLED.stock.totalCount, cash: cashSum(C1.cash) + cashSum(SLED.cash) } : { fillets: 0, cash: 0 };
-    const data: SaveData = {
-        v:           VERSION,
-        savedAt:     Date.now(),
-        money:       wallet.money + wallet.inFlight,
-        best:        Math.max(wallet.best, wallet.money + wallet.inFlight),
-        tiles:       tiles.map(tile => ({ id: tile.id, paid: tile.paid, done: tile.done, open: tile.open })),
-        mods:        { ...mods },
-        reviews:     [...reviews],
-        pile:        Math.min(pile.cap, pile.totalCount + filletsInProgress() + runnersLoad()),
-        back,
-        backRice:    rice,
-        c1:          onCounter(C1), c1c:         C1.enabled ? cashSum(C1.cash) : 0,
-        c2:          onCounter(SLED), c2c:         SLED.enabled ? cashSum(SLED.cash) : 0,
-        fish:        ss.fish + left.fillets,
-        rice:        ss.rice,
-        plates:      ss.plates + waiterPlates(),
-        cash:        ss.cash + left.cash,
-        // Boxes customers are holding but haven't paid for yet go back on the counter.
-        boxes:       onCounter(TAKEOUT),
-        tcash:       cashSum(TAKEOUT.cash),
-        field:       riceInField() + runnersRice(),
-        season:      season.i,
-        seasonT:     Math.floor(season.t),
-        fugu:        offer.answer,
-        level:       level.down ? 1 : 0,
-        hands,
-        ring:        stage.n === DATA_STAGE_N_VALUE ? saveFight() : null,
-        till:        front.till,
-        presents:    presents.n,
-        presentPaid: PRESENT.paid,
-        look:        { ...choice },
-        learnt:      learntLessons(),
-        matkot:      beach.best,
-    };
-    const raw = JSON.stringify(data);
+        const rice = level.down ? 0 : kinds('rice').length;
+        const back = level.down ? 0 : carried.length - rice;
+        // In stage 2, anything still on the closed stage 1 counters belongs to the restaurant.
+        const left           = sushi.built ? { fillets: C1.stock.totalCount + SLED.stock.totalCount, cash: cashSum(C1.cash) + cashSum(SLED.cash) } : { fillets: 0, cash: 0 };
+        const data: SaveData = {
+            v:           VERSION,
+            savedAt:     Date.now(),
+            money:       wallet.money + wallet.inFlight,
+            best:        Math.max(wallet.best, wallet.money + wallet.inFlight),
+            tiles:       tiles.map(tile => ({ id: tile.id, paid: tile.paid, done: tile.done, open: tile.open })),
+            mods:        { ...mods },
+            reviews:     [...reviews],
+            pile:        Math.min(pile.cap, pile.totalCount + filletsInProgress() + runnersLoad()),
+            back,
+            backRice:    rice,
+            c1:          onCounter(C1), c1c:         C1.enabled ? cashSum(C1.cash) : 0,
+            c2:          onCounter(SLED), c2c:         SLED.enabled ? cashSum(SLED.cash) : 0,
+            fish:        ss.fish + left.fillets,
+            rice:        ss.rice,
+            plates:      ss.plates + waiterPlates(),
+            cash:        ss.cash + left.cash,
+            // Boxes customers are holding but haven't paid for yet go back on the counter.
+            boxes:       onCounter(TAKEOUT),
+            tcash:       cashSum(TAKEOUT.cash),
+            field:       riceInField() + runnersRice(),
+            season:      season.i,
+            seasonT:     Math.floor(season.t),
+            fugu:        offer.answer,
+            level:       level.down ? 1 : 0,
+            hands,
+            ring:        stage.n === DATA_STAGE_N_VALUE ? saveFight() : null,
+            till:        front.till,
+            presents:    presents.n,
+            presentPaid: PRESENT.paid,
+            look:        { ...choice },
+            learnt:      learntLessons(),
+            matkot:      beach.best,
+        };
+        const raw = JSON.stringify(data);
 
-    if (deviceStore.write(raw))
-    {
-        lastSeen = raw;
+        if (deviceStore.write(raw))
+        {
+            lastSeen = raw;
+        }
     }
-}
 
     if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0))
     {
@@ -414,103 +414,106 @@ export function load()
     wallet.best = saveData.best;
 
     const applySaveData2 = () =>
-{
-if (saveData.look)
     {
-        setLook(saveData.look);
-    }
-
-    setSeason({ index: saveData.season, time: saveData.seasonT, silent: true });
-    givePresents({ count: saveData.presents, silent: true });
-    PRESENT.paid = saveData.presentPaid;
-    redrawPresentTile();
-    saveData.reviews.forEach(addReview);
-
-    // In the game's order, so the stage-up is in place before stage 2's upgrades.
-    const applyApplySaveData = () =>
-{
-for (const tile of tiles)
-    {
-        const object = saveData.tiles.find(x => x.id === tile.id);
-
-        if (!object)
+        if (saveData.look)
         {
-            continue;
+            setLook(saveData.look);
         }
 
-        tile.paid = object.paid;
-        tile.open = object.open;
+        setSeason({ index: saveData.season, time: saveData.seasonT, silent: true });
+        givePresents({ count: saveData.presents, silent: true });
+        PRESENT.paid = saveData.presentPaid;
+        redrawPresentTile();
+        saveData.reviews.forEach(addReview);
 
-        if (object.done)
+        // In the game's order, so the stage-up is in place before stage 2's upgrades.
+        const applyApplySaveData = () =>
         {
-            applyUnlock({ id: tile.id, silent: true });
-        }
-    }
+            for (const tile of tiles)
+            {
+                const object = saveData.tiles.find(x => x.id === tile.id);
 
-    Object.assign(mods, saveData.mods);
-    repriceFish();
-    repriceSushi();
-    updStars({ silent: true });
-    tiles.forEach(redrawTile);
-    fill(player.back, saveData.back, newFillet);
-    fill(player.back, saveData.backRice, newRice);
-    let riceLeft = 0;
+                if (!object)
+                {
+                    continue;
+                }
 
-    const applySaveData = () =>
-{
-if (sushi.built)
-    {
+                tile.paid = object.paid;
+                tile.open = object.open;
 
-        const extraPlates = loadPlates(saveData.plates);
-        fill(pile, fill(fishTray, saveData.fish + extraPlates, newFillet) + saveData.pile, newFillet);
-        riceLeft = fill(ricePot, saveData.rice + extraPlates, newRice);
-        fillCash(register, platePrice(), saveData.cash);
-        fill(TAKEOUT.stock, saveData.boxes, () => newBox({ value: TAKEOUT.price, premium: sushi.premium }));
-        fillCash(TAKEOUT.cash, TAKEOUT.price, saveData.tcash);
-    }
-    else
-    {
-        fill(pile, saveData.pile + (SLED.enabled ? 0 : saveData.c2), newFillet);
-        fill(C1.stock, saveData.c1, newFillet);
-        fillCash(C1.cash, C1.price, saveData.c1c);
+                if (object.done)
+                {
+                    applyUnlock({ id: tile.id, silent: true });
+                }
+            }
 
-        if (SLED.enabled)
+            Object.assign(mods, saveData.mods);
+            repriceFish();
+            repriceSushi();
+            updStars({ silent: true });
+            tiles.forEach(redrawTile);
+            fill(player.back, saveData.back, newFillet);
+            fill(player.back, saveData.backRice, newRice);
+            let riceLeft = 0;
+
+            const applySaveData = () =>
+            {
+                if (sushi.built)
+                {
+
+                    const extraPlates = loadPlates(saveData.plates);
+                    fill(pile, fill(fishTray, saveData.fish + extraPlates, newFillet) + saveData.pile, newFillet);
+                    riceLeft = fill(ricePot, saveData.rice + extraPlates, newRice);
+                    fillCash(register, platePrice(), saveData.cash);
+                    fill(TAKEOUT.stock, saveData.boxes, () => newBox({ value: TAKEOUT.price, premium: sushi.premium }));
+                    fillCash(TAKEOUT.cash, TAKEOUT.price, saveData.tcash);
+                }
+                else
+                {
+                    fill(pile, saveData.pile + (SLED.enabled ? 0 : saveData.c2), newFillet);
+                    fill(C1.stock, saveData.c1, newFillet);
+                    fillCash(C1.cash, C1.price, saveData.c1c);
+
+                    if (SLED.enabled)
+                    {
+                        fill(SLED.stock, saveData.c2, newFillet);
+                        fillCash(SLED.cash, SLED.price, saveData.c2c);
+                    }
+                    else
+                    {
+                        wallet.money += saveData.c2c;
+                    }
+
+                    wallet.money += saveData.tcash;
+                }
+
+                if (field.built)
+                {
+                    fill(fieldStack, saveData.field + riceLeft, newRice);
+                }
+
+                // (a game that's met Mr. Fugu keeps stage 3 open on this device, flag or no flag: flags.ts)
+                if (saveData.fugu)
+                {
+                    keepStage3();
+                }
+            };
+
+            applySaveData();
+
+            loadOffer(saveData.fugu);
+            front.till = saveData.till ?? 0;
+        };
+
+        applyApplySaveData();
+
+        if (stage.n === LOAD_STAGE_N_VALUE)
         {
-            fill(SLED.stock, saveData.c2, newFillet);
-            fillCash(SLED.cash, SLED.price, saveData.c2c);
+            loadRing(saveData);
         }
-        else
-        {
-            wallet.money += saveData.c2c;
-        }
+    };
 
-        wallet.money += saveData.tcash;
-    }
-
-    if (field.built)
-    {
-        fill(fieldStack, saveData.field + riceLeft, newRice);
-    }
-
-    // (a game that's met Mr. Fugu keeps stage 3 open on this device, flag or no flag: flags.ts)
-    if (saveData.fugu)
-    {
-        keepStage3();
-    }
-};
-applySaveData();
-
-    loadOffer(saveData.fugu);
-    front.till = saveData.till ?? 0;
-};
-applyApplySaveData();
-
-    if (stage.n === LOAD_STAGE_N_VALUE)
-    {
-        loadRing(saveData);
-    }
-};
-applySaveData2();
+    applySaveData2();
 
     if (saveData.till === null && stage.n === LOAD_STAGE_N_VALUE && !currentFight().boughtOut)
     {

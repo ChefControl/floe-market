@@ -8,10 +8,10 @@ const FINER_BUILD_COUNT         = 4;
 const SET_WEIGHT_THRESHOLD      = 1e-6;
 const DRESS_AS_THRESHOLD        = 1e-6;
 
-const SKIN  = 0xF3C9A4;
+const SKIN = 0xF3C9A4;
 const HAIR = 0x15130F;
 
-export const CHAMP       = 'Chunkos';
+export const CHAMP      = 'Chunkos';
 export const CHAMP_BELT = 0xE0552F;
 
 export const LOCAL_BELTS = [0x2C3A6B, 0x2F6B4F, 0x6B4A2C, 0x3A6B7A, 0x8A3A6B];
@@ -42,10 +42,10 @@ export function mixPose(first: Pose, second: Pose, factor: number): Pose
     return radius;
 }
 
-export const THIGH  = 0.26;
+export const THIGH = 0.26;
 export const SHIN  = 0.24;
 export const ANKLE = 0.07;
-const ROUND         = quietly(() => new SphereGeometry(1, 16, 12));
+const ROUND        = quietly(() => new SphereGeometry(1, 16, 12));
 
 const add = <Item extends Object3D>(object: Object3D, object2: Item) =>
 {
@@ -114,9 +114,9 @@ export class RikishiModel extends Group
         this.body = bone({ object: this, x: 0, y: 0, z: 0 });
         this.hips = bone({ object: this.body, x: 0, y: THIGH + SHIN + ANKLE, z: 0 });
 
-this.addLegs();
+        this.addLegs();
 
-this.part(this.hips, ({ build, skin: sk, belt: bl, item: item2 }) =>
+        this.part(this.hips, ({ build, skin: sk, belt: bl, item: item2 }) =>
         {
             const height = 0.19 + 0.06 * (item2 - 1);
 
@@ -144,7 +144,7 @@ this.part(this.hips, ({ build, skin: sk, belt: bl, item: item2 }) =>
         this.bellyAt = bone({ object: this.spine, x: 0, y: 0.23, z: 0.1 });
         this.part(this.bellyAt, ({ build, skin: sk, item: item2 }) => build.add({ geo: ROUND, color: this.look.under ?? sk, x: 0, y: 0, z: 0, rot: null, scale: [0.42 * item2, 0.31, 0.38 * item2] }));
         this.chestAt = bone({ object: this.spine, x: 0, y: 0.5, z: 0 });
-this.addChest();
+        this.addChest();
 
         this.neck = bone({ object: this.spine, x: 0, y: 0.74, z: 0.03 });
         this.part(this.neck, ({ build, skin: sk }) =>
@@ -160,41 +160,41 @@ this.addChest();
 
             addPost();
 
-function addPost()
-{
-for (const scale3 of [-1, 1])
+            function addPost()
             {
-                build.add({ geo: K.dot, color: 0x1B2733, x: scale3 * 0.07, y: 0.14, z: 0.185, rot: null, scale: [0.026, 0.03, 0.02] });
+                for (const scale3 of [-1, 1])
+                {
+                    build.add({ geo: K.dot, color: 0x1B2733, x: scale3 * 0.07, y: 0.14, z: 0.185, rot: null, scale: [0.026, 0.03, 0.02] });
+
+                    if (champ)
+                    {
+                        build.add({ geo: K.post, color: HAIR, x: scale3 * 0.074, y: 0.193, z: 0.181, rot: [0, 0, scale3 * 0.1 + Math.PI / 2], scale: [0.021, 0.055, 0.02] });
+                    }
+                    else
+                    {
+                        build.add({ geo: K.post, color: HAIR, x: scale3 * 0.075, y: 0.195, z: 0.18, rot: [0, 0, scale3 * -0.25], scale: [0.04, 0.022, 0.02] });
+                    }
+
+                    build.add({ geo: K.dot, color: champ ? 0xEDAE98 : 0xF09A86, x: scale3 * 0.13, y: 0.08, z: 0.14, rot: null, scale: champ ? [0.034, 0.022, 0.02] : [0.04, 0.028, 0.02] });
+                }
 
                 if (champ)
                 {
-                    build.add({ geo: K.post, color: HAIR, x: scale3 * 0.074, y: 0.193, z: 0.181, rot: [0, 0, scale3 * 0.1 + Math.PI / 2], scale: [0.021, 0.055, 0.02] });
+                // (an easy smile: a wide, shallow curve, drawn in short strokes laid along it on the face)
+                    for (let i = -2; i <= 2; i++)
+                    {
+                        const angle = i * 0.11;
+                        const x     = 0.17 * Math.sin(angle);
+                        const y     = 0.23 - 0.17 * Math.cos(angle);
+                        const z     = 0.2 * Math.sqrt(Math.max(0, 1 - (x / 0.21) ** 2 - ((y - 0.13) / 0.205) ** 2)) + 0.001;
+                        build.add({ geo: K.post, color: 0x7A2E26, x, y, z, rot: [0, -x * 2, angle + Math.PI / 2], scale: [0.0085, 0.021, 0.006] });
+                    }
                 }
                 else
                 {
-                    build.add({ geo: K.post, color: HAIR, x: scale3 * 0.075, y: 0.195, z: 0.18, rot: [0, 0, scale3 * -0.25], scale: [0.04, 0.022, 0.02] });
-                }
-
-                build.add({ geo: K.dot, color: champ ? 0xEDAE98 : 0xF09A86, x: scale3 * 0.13, y: 0.08, z: 0.14, rot: null, scale: champ ? [0.034, 0.022, 0.02] : [0.04, 0.028, 0.02] });
-            }
-
-            if (champ)
-            {
-                // (an easy smile: a wide, shallow curve, drawn in short strokes laid along it on the face)
-                for (let i = -2; i <= 2; i++)
-                {
-                    const angle = i * 0.11;
-                    const x    = 0.17 * Math.sin(angle);
-                    const y    = 0.23 - 0.17 * Math.cos(angle);
-                    const z     = 0.2 * Math.sqrt(Math.max(0, 1 - (x / 0.21) ** 2 - ((y - 0.13) / 0.205) ** 2)) + 0.001;
-                    build.add({ geo: K.post, color: 0x7A2E26, x, y, z, rot: [0, -x * 2, angle + Math.PI / 2], scale: [0.0085, 0.021, 0.006] });
+                    build.add({ geo: K.post, color: 0x7A2E26, x: 0, y: 0.055, z: 0.19, rot: null, scale: [0.03, 0.014, 0.01] });
                 }
             }
-            else
-            {
-                build.add({ geo: K.post, color: 0x7A2E26, x: 0, y: 0.055, z: 0.19, rot: null, scale: [0.03, 0.014, 0.01] });
-            }
-}
 
             // the topknot: a ginkgo leaf folded forward over the crown, and its white tie
             build.add({ geo: K.post, color: HAIR, x: 0, y: 0.345, z: -0.02, rot: null, scale: [0.028, 0.05, 0.04] });
@@ -202,11 +202,11 @@ for (const scale3 of [-1, 1])
             build.add({ geo: K.post, color: champ ? CHAMP_BELT : 0xF2EEE6, x: 0, y: 0.35, z: 0.015, rot: null, scale: [0.03, 0.03, 0.007] });
         });
 
-this.addArms();
+        this.addArms();
 
     }
-private addChest()
-{
+    private addChest()
+    {
         const chest = (sk: number) => (this.look.kind === 'crab' || this.look.kind === 'puffer' || this.look.kind === 'shark' ? this.look.under! : sk);
         this.part(this.chestAt, ({ build, skin: sk, item: item2 }) => build.add({ geo: ROUND, color: chest(sk), x: 0, y: 0, z: 0, rot: null, scale: [0.44 * item2, 0.3, 0.36 * item2] }));
         this.part(this.spine, ({ build, skin: sk }) =>
@@ -216,13 +216,13 @@ private addChest()
                 build.add({ geo: ROUND, color: chest(sk), x: scale3 * 0.17, y: 0.5, z: 0.2, rot: null, scale: [0.16, 0.12, 0.12] });
             }
         });
-}
-private addArms()
-{
+    }
+    private addArms()
+    {
 
-for (const scale3 of [1, -1])
+        for (const scale3 of [1, -1])
         {
-            const sh    = bone({ object: this.spine, x: 0.44 * scale3, y: 0.56, z: 0 });
+            const sh   = bone({ object: this.spine, x: 0.44 * scale3, y: 0.56, z: 0 });
             const el   = bone({ object: sh, x: 0, y: -0.27, z: 0 });
             const hand = bone({ object: el, x: 0, y: -0.25, z: 0.01 });
             this.part(sh, ({ build, skin: sk }) => build.add({ geo: ROUND, color: sk, x: 0, y: -0.12, z: 0, rot: null, scale: [0.125, 0.18, 0.125] }));
@@ -253,13 +253,13 @@ for (const scale3 of [1, -1])
         this.setWeight(150);
         this.apply(P0, 0);
 
-}
-private addLegs()
-{
+    }
+    private addLegs()
+    {
 
         for (const scale2 of [1, -1])
         {
-            const hip   = bone({ object: this.hips, x: 0.19 * scale2, y: 0, z: 0 });
+            const hip  = bone({ object: this.hips, x: 0.19 * scale2, y: 0, z: 0 });
             const knee = bone({ object: hip, x: 0, y: -THIGH, z: 0 });
             const foot = bone({ object: knee, x: 0, y: -SHIN, z: 0 });
             // the thigh, and the belt round the top of it, so the belt goes with the leg
@@ -273,7 +273,7 @@ private addLegs()
             this.legs.push({ s: scale2, hip, knee, foot });
         }
 
-}
+    }
     private part(at: Group, make: Recipe)
     {
         this.parts.push({ at, make });
@@ -369,59 +369,60 @@ private addLegs()
             const kind = this.look.kind;
 
             const addPart2 = () =>
-{
-if (kind)
             {
-                const kit: Kit = {
-                    r:    this,
-                    bone: ({ object, x, y, z, rot, scale }) =>
-                    {
-                        const group = bone({ object, x, y, z });
-
-                        if (rot)
-                        {
-                            group.rotation.set(...rot);
-                        }
-
-                        if (scale)
-                        {
-                            group.scale.setScalar(scale);
-                        }
-
-                        this.bones.push(group);
-
-                        return group;
-                    },
-                    part: (at, make) =>
-                    {
-                        const build = new Build();
-                        make(build);
-                        this.extra.push({ at, make, m: add(at, build.mesh({ cast: true })) });
-                    },
-                };
-                this.beast = BEASTS[kind](kit, this.look);
-                this.hands = this.beast.hands;
-            }
-
-            for (const part2 of this.parts)
-            {
-                if (part2.m)
+                if (kind)
                 {
-                    part2.at.remove(part2.m);
-                    part2.m.geometry.dispose();
-                    part2.m = undefined;
+                    const kit: Kit = {
+                        r:    this,
+                        bone: ({ object, x, y, z, rot, scale }) =>
+                        {
+                            const group = bone({ object, x, y, z });
+
+                            if (rot)
+                            {
+                                group.rotation.set(...rot);
+                            }
+
+                            if (scale)
+                            {
+                                group.scale.setScalar(scale);
+                            }
+
+                            this.bones.push(group);
+
+                            return group;
+                        },
+                        part: (at, make) =>
+                        {
+                            const build = new Build();
+                            make(build);
+                            this.extra.push({ at, make, m: add(at, build.mesh({ cast: true })) });
+                        },
+                    };
+                    this.beast = BEASTS[kind](kit, this.look);
+                    this.hands = this.beast.hands;
                 }
 
-                const build = new Build();
-                part2.make({ build, skin: this.skin, belt: this.belt, item: this.item });
-
-                if (!build.empty)
+                for (const part2 of this.parts)
                 {
-                    part2.m = add(part2.at, build.mesh({ cast: true }));
+                    if (part2.m)
+                    {
+                        part2.at.remove(part2.m);
+                        part2.m.geometry.dispose();
+                        part2.m = undefined;
+                    }
+
+                    const build = new Build();
+                    part2.make({ build, skin: this.skin, belt: this.belt, item: this.item });
+
+                    if (!build.empty)
+                    {
+                        part2.m = add(part2.at, build.mesh({ cast: true }));
+                    }
                 }
-            }
-};
-addPart2();
+            };
+
+            addPart2();
         });
         // (High's finer things: small, so they cast no shadow)
         quietly(() =>
@@ -517,58 +518,60 @@ addPart2();
     {
     // the pelvis takes part of the bend, lean and turn, and the belt with it; the legs are set against it
         const placeTilt = () =>
-{
-const tilt  = Math.max(-0.3, Math.min(0.55, point.bend * 0.5));
-        const lean = point.side * 0.4;
-        const turn = point.twist * 0.4;
-        let drop    = 0;
-        this.legs.forEach((leg, i) =>
         {
-            const x       = i ? point.l1x : point.l0x;
-            const z      = i ? point.l1z : point.l0z;
-            const factor = i ? point.l1k : point.l0k;
-            leg.hip.rotation.set(-x - tilt, -turn, leg.s * z - lean);
-            leg.knee.rotation.x = factor;
-            leg.foot.rotation.set(x - factor, 0, -leg.s * z * 0.85);
-            drop = Math.max(drop, (THIGH * Math.cos(x) + SHIN * Math.cos(x - factor)) * Math.cos(z) + ANKLE);
-        });
-        this.hips.position.y = drop + (0.21 - drop) * point.seat;
-        this.hips.rotation.set(tilt, turn, lean);
-        this.spine.rotation.set(point.bend - tilt, point.twist - turn, point.side - lean);
-        this.neck.rotation.x = point.head;
-        this.arms.forEach((arm, i) =>
-        {
-            arm.sh.rotation.set(-(i ? point.a1x : point.a0x), 0, arm.s * (0.2 + (i ? point.a1z : point.a0z)));
-            arm.el.rotation.x = -(i ? point.a1e : point.a0e);
-            arm.sh.scale.set(1, 1, 1);
-        });
-        const wide = 1 + (1 - point.sq) * 0.6;
-        this.body.scale.set(wide, point.sq, wide);
-        this.body.rotation.set(point.pitch, 0, point.roll);
-        this.body.position.y = point.up;
-        // the belly: a spring, set off by every knock
-        this.jv += (-this.jig * 260 - this.jv * 10) * dt;
-        this.jig += this.jv * dt;
-        this.bellyAt.scale.set(1 - this.jig * 0.45, 1 + this.jig, 1);
-        // the fringe hangs plumb, swinging a little with the belly
-        this.fringe.rotation.set(Math.max(-1.2, Math.min(1.2, -(tilt + point.pitch))) + this.jig * 1.5, 0, -lean - point.roll * 0.8);
-        // and the creature's own parts: tentacles, whiskers, claws, tails, a puffer's swelling
-        this.clock += dt;
-};
-placeTilt();
+            const tilt = Math.max(-0.3, Math.min(0.55, point.bend * 0.5));
+            const lean = point.side * 0.4;
+            const turn = point.twist * 0.4;
+            let drop   = 0;
+            this.legs.forEach((leg, i) =>
+            {
+                const x      = i ? point.l1x : point.l0x;
+                const z      = i ? point.l1z : point.l0z;
+                const factor = i ? point.l1k : point.l0k;
+                leg.hip.rotation.set(-x - tilt, -turn, leg.s * z - lean);
+                leg.knee.rotation.x = factor;
+                leg.foot.rotation.set(x - factor, 0, -leg.s * z * 0.85);
+                drop = Math.max(drop, (THIGH * Math.cos(x) + SHIN * Math.cos(x - factor)) * Math.cos(z) + ANKLE);
+            });
+            this.hips.position.y = drop + (0.21 - drop) * point.seat;
+            this.hips.rotation.set(tilt, turn, lean);
+            this.spine.rotation.set(point.bend - tilt, point.twist - turn, point.side - lean);
+            this.neck.rotation.x = point.head;
+            this.arms.forEach((arm, i) =>
+            {
+                arm.sh.rotation.set(-(i ? point.a1x : point.a0x), 0, arm.s * (0.2 + (i ? point.a1z : point.a0z)));
+                arm.el.rotation.x = -(i ? point.a1e : point.a0e);
+                arm.sh.scale.set(1, 1, 1);
+            });
+            const wide = 1 + (1 - point.sq) * 0.6;
+            this.body.scale.set(wide, point.sq, wide);
+            this.body.rotation.set(point.pitch, 0, point.roll);
+            this.body.position.y = point.up;
+            // the belly: a spring, set off by every knock
+            this.jv += (-this.jig * 260 - this.jv * 10) * dt;
+            this.jig += this.jv * dt;
+            this.bellyAt.scale.set(1 - this.jig * 0.45, 1 + this.jig, 1);
+            // the fringe hangs plumb, swinging a little with the belly
+            this.fringe.rotation.set(Math.max(-1.2, Math.min(1.2, -(tilt + point.pitch))) + this.jig * 1.5, 0, -lean - point.roll * 0.8);
+            // and the creature's own parts: tentacles, whiskers, claws, tails, a puffer's swelling
+            this.clock += dt;
+        };
+
+        placeTilt();
 
         const applyBeast = () =>
-{
-if (this.beast)
         {
-            this.beast.anim?.(this.clock, dt, point);
-        }
-        else
-        {
-            this.idle(this.clock);
-        }
-};
-applyBeast();
+            if (this.beast)
+            {
+                this.beast.anim?.(this.clock, dt, point);
+            }
+            else
+            {
+                this.idle(this.clock);
+            }
+        };
+
+        applyBeast();
     }
 
     private idle(time: number)

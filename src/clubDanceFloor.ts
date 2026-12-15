@@ -14,7 +14,7 @@ later(() =>
     {
         for (let i = 0; i < CELLAR_SCALE_COUNT; i++)
         {
-            const angle   = i * 1.7;
+            const angle  = i * 1.7;
             const radius = 0.15 + i * 0.07;
             add(parts.grow, mesh({ geo: G.cyl, material: 0xE6DCC8, x: x + Math.cos(angle) * radius, y: CY + 0.08 + i * 0.03, z: z + Math.sin(angle) * radius })).scale.set(0.03, 0.16 + i * 0.05, 0.03);
             add(parts.grow, mesh({ geo: G.sphere, material: SPORE, x: x + Math.cos(angle) * radius, y: CY + 0.18 + i * 0.06, z: z + Math.sin(angle) * radius })).scale.set(0.09, 0.05, 0.09);
@@ -40,9 +40,10 @@ later(() =>
     }
 });
 export const DEN_STOOLS: XZ[] = [];
+
 export function buildDanceFloor({ ironTable, point, BRASS }: { ironTable: (at: XZ, radius2?: number, height?: number) => void; point: Group; BRASS: number })
 {
-const LAMP      = glow(0xFFC8DC, 0xC0406E);
+    const LAMP     = glow(0xFFC8DC, 0xC0406E);
     const DRINK    = glow(0xE8A83A, 0x5A3200);
     const BENTWOOD = 0x3A2418;
     AUDIENCE.forEach((time3, index6) =>

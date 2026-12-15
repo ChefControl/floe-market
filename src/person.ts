@@ -25,7 +25,7 @@ export class Person extends Group
     band?:             Group;
     private bandColor: number | null = null;
     // The toque's band and puff on High, when it's pleated (pleat()).
-    pleats?:   [BufferGeometry, BufferGeometry];
+    pleats?:           [BufferGeometry, BufferGeometry];
 
     private extras: Mesh[] = [];
 
@@ -38,11 +38,11 @@ export class Person extends Group
 
     readonly bones: (Object3D | undefined)[] = [];
     // Everything they wear in one mesh, while they move;
-    private joint!:         Jointed;
+    private joint!: Jointed;
     // and while they stand still for good, the body's two meshes and the arms' and legs' (the first thing on each pivot).
     private shell = mesh({ geo: NOTHING, material: painted, x: 0, y: 0, z: 0, cast: true });
     private trim = mesh({ geo: NOTHING, material: painted });
-    private limbs:          Mesh[] = [];
+    private limbs:  Mesh[] = [];
 
     style: Style;
 
@@ -71,27 +71,28 @@ export class Person extends Group
             this.add(this.body);
 
             const addBody = () =>
-{
-for (const scale2 of [-1, 1])
             {
-                const group = new Group();
-                group.position.set(scale2 * 0.1, 0.3, 0);
-                this.body.add(group);
-                this.legs.push(group);
-                const first = new Group();
-                first.position.set(scale2 * this.armSpread, 0.82, 0.02);
-                this.body.add(first);
-                this.arms.push(first);
-            }
+                for (const scale2 of [-1, 1])
+                {
+                    const group = new Group();
+                    group.position.set(scale2 * 0.1, 0.3, 0);
+                    this.body.add(group);
+                    this.legs.push(group);
+                    const first = new Group();
+                    first.position.set(scale2 * this.armSpread, 0.82, 0.02);
+                    this.body.add(first);
+                    this.arms.push(first);
+                }
 
-            for (const left of [...this.arms, ...this.legs])
-            {
-                const mesh2 = mesh({ geo: NOTHING, material: painted, x: 0, y: 0, z: 0, cast: true });
-                left.add(mesh2);
-                this.limbs.push(mesh2);
-            }
-};
-addBody();
+                for (const left of [...this.arms, ...this.legs])
+                {
+                    const mesh2 = mesh({ geo: NOTHING, material: painted, x: 0, y: 0, z: 0, cast: true });
+                    left.add(mesh2);
+                    this.limbs.push(mesh2);
+                }
+            };
+
+            addBody();
 
             this.bones.push(this.body, ...this.arms, ...this.legs);
             this.bones.length = BONES;
@@ -161,7 +162,7 @@ addBody();
     private dress()
     {
         const { look, wardrobeIndex, color } = this;
-        const st                            = this.style;
+        const st                             = this.style;
         // women are a little slimmer
         const slim = st.woman ? 0.9 : 1;
         const high = this.high = isHigh();
@@ -171,98 +172,100 @@ addBody();
         this.piece({ geo: G.head, color: st.skin, x: 0, y: 1.03, z: 0.05 }).userData.own = true;
 
         const placePiece3 = () =>
-{
-if (high)
         {
-            limbsFor(this, st, color);
-            const shoulders = this.piece({ geo: shoulderGeo, color, x: 0, y: 0.9, z: 0, cast: true });
-            shoulders.scale.set(slim, 0.42, slim);
-            shoulders.userData.own = true;
-
-            // ears, and a nose a shade darker than the face
-            for (const scale2 of [-1, 1])
+            if (high)
             {
-                const ear = this.piece({ geo: dotGeo, color: st.skin, x: scale2 * 0.197, y: 1.02, z: 0.045 });
-                ear.scale.set(0.032, 0.048, 0.038);
-                ear.userData.own = true;
-            }
+                limbsFor(this, st, color);
+                const shoulders = this.piece({ geo: shoulderGeo, color, x: 0, y: 0.9, z: 0, cast: true });
+                shoulders.scale.set(slim, 0.42, slim);
+                shoulders.userData.own = true;
 
-            const nose = this.piece({ geo: dotGeo, color: shade(st.skin, 0.93), x: 0, y: 1.008, z: 0.247 });
-            nose.scale.set(0.03, 0.026, 0.026);
-            nose.userData.own = true;
-        }
-        else
-        {
+                // ears, and a nose a shade darker than the face
+                for (const scale2 of [-1, 1])
+                {
+                    const ear = this.piece({ geo: dotGeo, color: st.skin, x: scale2 * 0.197, y: 1.02, z: 0.045 });
+                    ear.scale.set(0.032, 0.048, 0.038);
+                    ear.userData.own = true;
+                }
+
+                const nose = this.piece({ geo: dotGeo, color: shade(st.skin, 0.93), x: 0, y: 1.008, z: 0.247 });
+                nose.scale.set(0.03, 0.026, 0.026);
+                nose.userData.own = true;
+            }
+            else
+            {
             // Low: blocks for arms and legs, in the shirt's colour and the trousers'
-            for (const first of this.arms)
-            {
-                this.piece({ geo: G.arm, color, x: 0, y: -0.15, z: 0, cast: true, on: first });
-            }
+                for (const first of this.arms)
+                {
+                    this.piece({ geo: G.arm, color, x: 0, y: -0.15, z: 0, cast: true, on: first });
+                }
 
-            for (const left of this.legs)
-            {
-                this.piece({ geo: G.leg, color: look === 'yakuza' ? SUIT_LEGS : st.legs, x: 0, y: -0.15, z: 0, cast: true, on: left });
+                for (const left of this.legs)
+                {
+                    this.piece({ geo: G.leg, color: look === 'yakuza' ? SUIT_LEGS : st.legs, x: 0, y: -0.15, z: 0, cast: true, on: left });
+                }
             }
-        }
-};
-placePiece3();
+        };
+
+        placePiece3();
 
         face(this, st);
 
         const placeFancy = () =>
-{
-if (look === 'fancy')
         {
-            dressUp(this, { st, color, hair: this.mixed });
-        }
-
-        if (look === 'waiter')
-        {
-            serverClothes(this);
-        }
-
-        if (look === 'chef')
-        {
-            chefWhites(this);
-        }
-
-        if (look === 'farmer')
-        {
-            this.piece({ geo: G.cone, color: 0xE3C26B, x: 0, y: 1.27, z: 0.03, cast: true }).scale.set(0.36, 0.17, 0.36);
-
-            if (high)
+            if (look === 'fancy')
             {
-                overalls(this);
+                dressUp(this, { st, color, hair: this.mixed });
             }
-        }
 
-        if (look === 'parka')
-        {
-            everyday(this, st, color);
-        }
+            if (look === 'waiter')
+            {
+                serverClothes(this);
+            }
 
-        if (look === 'yakuza')
-        {
-            yakuza(this, st);
-        }
+            if (look === 'chef')
+            {
+                chefWhites(this);
+            }
 
-        if (look === 'hooligan')
-        {
-            hooligan(this, st, color);
-        }
+            if (look === 'farmer')
+            {
+                this.piece({ geo: G.cone, color: 0xE3C26B, x: 0, y: 1.27, z: 0.03, cast: true }).scale.set(0.36, 0.17, 0.36);
 
-        if (this.mixed)
-        {
-            features(this, { st, shades: look === 'parka' && st.summer === 'shades', dark: look === 'yakuza' && st.summer !== 'sunhat' });
-        }
+                if (high)
+                {
+                    overalls(this);
+                }
+            }
 
-        // a scarf for the cold, over the suit or the farmer's shirt
-        if (look === 'fancy' || look === 'farmer')
-        {
-            scarf(this, ['winter', 'fall'], look === 'fancy' ? 0xF4EBDD : KNITS[wardrobeIndex % KNITS.length]);
-        }
-};
-placeFancy();
+            if (look === 'parka')
+            {
+                everyday(this, st, color);
+            }
+
+            if (look === 'yakuza')
+            {
+                yakuza(this, st);
+            }
+
+            if (look === 'hooligan')
+            {
+                hooligan(this, st, color);
+            }
+
+            if (this.mixed)
+            {
+                features(this, { st, shades: look === 'parka' && st.summer === 'shades', dark: look === 'yakuza' && st.summer !== 'sunhat' });
+            }
+
+            // a scarf for the cold, over the suit or the farmer's shirt
+            if (look === 'fancy' || look === 'farmer')
+            {
+                scarf(this, ['winter', 'fall'], look === 'fancy' ? 0xF4EBDD : KNITS[wardrobeIndex % KNITS.length]);
+            }
+        };
+
+        placeFancy();
 
         if (this.bandColor !== null)
         {
@@ -330,49 +333,30 @@ placeFancy();
         }
 
         const placePart = () =>
-{
-if (st.cut === 'bun')
         {
-            this.part({ seasons: top, geo: G.sphere, color: hair2, x: 0, y: 1.2, z: -0.12 }).scale.setScalar(0.085);
-        }
+            if (st.cut === 'bun')
+            {
+                this.part({ seasons: top, geo: G.sphere, color: hair2, x: 0, y: 1.2, z: -0.12 }).scale.setScalar(0.085);
+            }
 
-        if (st.cut === 'long')
-        {
-            const left = this.part({ seasons: hang, geo: G.sphere, color: hair2, x: 0, y: 0.93, z: -0.09 });
-            left.scale.set(0.215, 0.21, 0.12);
-            left.rotation.x = 0.15;
-        }
+            if (st.cut === 'long')
+            {
+                const left = this.part({ seasons: hang, geo: G.sphere, color: hair2, x: 0, y: 0.93, z: -0.09 });
+                left.scale.set(0.215, 0.21, 0.12);
+                left.rotation.x = 0.15;
+            }
 
-        if (st.cut === 'ponytail')
-        {
-            const object2 = this.part({ seasons: hang, geo: G.sphere, color: hair2, x: 0, y: 0.94, z: -0.2 });
-            object2.scale.set(0.06, 0.15, 0.06);
-            object2.rotation.x = 0.4;
-            this.part({ seasons: hang, geo: G.sphere, color: hair2, x: 0, y: 1.07, z: -0.17 }).scale.setScalar(0.05);
-        }
-};
-placePart();
+            if (st.cut === 'ponytail')
+            {
+                const object2 = this.part({ seasons: hang, geo: G.sphere, color: hair2, x: 0, y: 0.94, z: -0.2 });
+                object2.scale.set(0.06, 0.15, 0.06);
+                object2.rotation.x = 0.4;
+                this.part({ seasons: hang, geo: G.sphere, color: hair2, x: 0, y: 1.07, z: -0.17 }).scale.setScalar(0.05);
+            }
+        };
+
+        placePart();
     }
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
 
     baked()
     {
@@ -393,9 +377,9 @@ placePart();
 
     private bake()
     {
-        const worn   = this.worn();
+        const worn  = this.worn();
         const still = this.still;
-        const parts  = still ? this.inPieces(worn) : { shell: NOTHING, trim: NOTHING, limbs: this.limbs.map(() => NOTHING) };
+        const parts = still ? this.inPieces(worn) : { shell: NOTHING, trim: NOTHING, limbs: this.limbs.map(() => NOTHING) };
 
         const put = (mesh2: Mesh, geometry2: BufferGeometry) =>
         {
@@ -407,10 +391,10 @@ placePart();
         put(this.trim, parts.trim);
         this.limbs.forEach((mesh2, i) => put(mesh2, parts.limbs[i]));
 
-        const j      = this.joint;
+        const j     = this.joint;
         const off   = worn.filter(point => !casts(point));
         const limbs = worn.filter(point => casts(point) && slight(point.bone));
-        const order  = still ? [] : [...off, ...limbs, ...worn.filter(point => casts(point) && !slight(point.bone))];
+        const order = still ? [] : [...off, ...limbs, ...worn.filter(point => casts(point) && !slight(point.bone))];
         put(j, baked({ pieces: order, skin: true }));
 
         if (j.visible)
@@ -423,7 +407,7 @@ placePart();
 
     private inPieces(worn: Piece[])
     {
-        const body  = worn.filter(point => !isLimb(point.bone));
+        const body = worn.filter(point => !isLimb(point.bone));
         const lift = (point: Piece) => (point.bone > BODY ? this.bones[point.bone] : undefined);
 
         return {
@@ -441,12 +425,6 @@ placePart();
             ? this.disguised
             : !(this.disguised && (!!point.o.userData.own || point.seasons)) && (!point.seasons || point.seasons.includes(season2)));
     }
-
-    
-
-    
-
-    
 
     pleat(band: BufferGeometry, puff: BufferGeometry)
     {
@@ -466,7 +444,7 @@ placePart();
         }
 
         this.toqueLevel = level;
-        const band  = this.bones[TOQUE];
+        const band = this.bones[TOQUE];
         const puff = this.bones[PUFF];
 
         if (!band || !puff)

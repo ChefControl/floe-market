@@ -55,7 +55,7 @@ describe('the wall of shame', () =>
 
     it('turns away a bet that is missing something, has something extra, or is wrong', async () =>
     {
-        const db                        = player();
+        const db                       = player();
         const { broke: _, ...noBroke } = bet();
 
         for (const second of [

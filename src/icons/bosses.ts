@@ -54,7 +54,7 @@ function grit({ context, x0, x1, y, height, count, bow = 6 }: { context: Ctx; x0
 
         for (let i = 1; i < count; i++)
         {
-            const x     = x0 + ((x1 - x0) * i) / count;
+            const x    = x0 + ((x1 - x0) * i) / count;
             const time = (x - mid) / ((x1 - x0) / 2);
             const top  = y - bow + bow * 2 * time * time;
             context.moveTo(x, top + 1);
@@ -74,13 +74,13 @@ function scar(context: Ctx, [x0, y0, cx, cy, x1, y1]: number[], ts: number[])
     {
         for (const time of ts)
         {
-            const progress  = 1 - time;
+            const progress = 1 - time;
             const x        = progress * progress * x0 + 2 * progress * time * cx + time * time * x1;
             const y        = progress * progress * y0 + 2 * progress * time * cy + time * time * y1;
-            const dx        = 2 * progress * (cx - x0) + 2 * time * (x1 - cx);
+            const dx       = 2 * progress * (cx - x0) + 2 * time * (x1 - cx);
             const dy       = 2 * progress * (cy - y0) + 2 * time * (y1 - cy);
             const distance = Math.hypot(dx, dy);
-            const nx        = (-dy / distance) * 4.5;
+            const nx       = (-dy / distance) * 4.5;
             const ny       = (dx / distance) * 4.5;
             context.moveTo(x - nx, y - ny);
             context.lineTo(x + nx, y + ny);
@@ -90,20 +90,20 @@ function scar(context: Ctx, [x0, y0, cx, cy, x1, y1]: number[], ts: number[])
 
 function whisker({ context, color, coordinates: [x0, y0, ax, ay, bx, by, x1, y1], w0, w1, paint = solid }: { context: Ctx; color: string; coordinates: number[]; w0: number; w1: number; paint?: (context: Ctx, color: string, path: () => void) => void })
 {
-    const count             = 16;
+    const count            = 16;
     const left: number[]   = [];
     const radius: number[] = [];
 
     for (let i = 0; i <= count; i++)
     {
-        const time      = i / count;
+        const time     = i / count;
         const progress = 1 - time;
-        const x         = progress * progress * progress * x0 + 3 * progress * progress * time * ax + 3 * progress * time * time * bx + time * time * time * x1;
-        const y         = progress * progress * progress * y0 + 3 * progress * progress * time * ay + 3 * progress * time * time * by + time * time * time * y1;
-        const dx        = 3 * progress * progress * (ax - x0) + 6 * progress * time * (bx - ax) + 3 * time * time * (x1 - bx);
-        const dy        = 3 * progress * progress * (ay - y0) + 6 * progress * time * (by - ay) + 3 * time * time * (y1 - by);
+        const x        = progress * progress * progress * x0 + 3 * progress * progress * time * ax + 3 * progress * time * time * bx + time * time * time * x1;
+        const y        = progress * progress * progress * y0 + 3 * progress * progress * time * ay + 3 * progress * time * time * by + time * time * time * y1;
+        const dx       = 3 * progress * progress * (ax - x0) + 6 * progress * time * (bx - ax) + 3 * time * time * (x1 - bx);
+        const dy       = 3 * progress * progress * (ay - y0) + 6 * progress * time * (by - ay) + 3 * time * time * (y1 - by);
         const distance = Math.hypot(dx, dy) || 1;
-        const width     = (w0 + (w1 - w0) * time) / 2;
+        const width    = (w0 + (w1 - w0) * time) / 2;
         left.push(x - (dy / distance) * width, y + (dx / distance) * width);
         radius.unshift(x + (dy / distance) * width, y - (dx / distance) * width);
     }
@@ -115,7 +115,7 @@ function whisker({ context, color, coordinates: [x0, y0, ax, ay, bx, by, x1, y1]
 
 function hakkaku(context: Ctx)
 {
-    const SK  = '#C9739F';
+    const SK = '#C9739F';
     const DK = '#9E5079';
 
     for (const [x0, cx, x1, factor] of [[-22, -38, -30, -1], [-8, -16, -16, -1], [8, 16, 16, 1], [22, 38, 30, 1]])
@@ -147,7 +147,7 @@ function hakkaku(context: Ctx)
     // the eyes: gold, a thick bar of a pupil across the middle, the brow pressing down on them
     for (const scale of [-1, 1])
     {
-        const x     = 15;
+        const x    = 15;
         const y    = -3;
         const rx   = 10.5;
         const ry   = 11;
@@ -162,7 +162,7 @@ function hakkaku(context: Ctx)
 
 function yokobashiri(context: Ctx)
 {
-    const SH   = DEEP_RED;
+    const SH  = DEEP_RED;
     const TIP = '#F4E2C8';
 
     for (const scale of [-1, 1])
@@ -209,7 +209,7 @@ function yokobashiri(context: Ctx)
         dot({ context, x: -28, y: -39, radius: 2.5 });
     });
 
-    const RX  = 34;
+    const RX = 34;
     const RY = 22;
     const CY = 14;
     const at = (angle: number) => [Math.cos(angle) * RX, CY + Math.sin(angle) * RY];
@@ -218,68 +218,68 @@ function yokobashiri(context: Ctx)
 
     drawBumps();
 
-function drawBumps()
-{
-for (const time of [0.5, 0.95, 1.4])
+    function drawBumps()
     {
-        for (const scale2 of [-1, 1])
+        for (const time of [0.5, 0.95, 1.4])
         {
-            const angle     = -Math.PI / 2 + scale2 * time;
-            const [px, py] = at(angle);
-            const nx        = Math.cos(angle) * RY;
-            const ny       = Math.sin(angle) * RX;
-            const nl       = Math.hypot(nx, ny);
-            const distance  = 5.5 / Math.hypot(Math.sin(angle) * RX, Math.cos(angle) * RY);
-            bumps.push([angle - distance, angle + distance, () => context.lineTo(px + (nx / nl) * 9, py + (ny / nl) * 9)]);
-        }
-    }
-
-    for (const scale3 of [-1, 1])
-    {
-        const x0  = scale3 * 8 - 2.5;
-        const x1 = scale3 * 8 + 2.5;
-        bumps.push([-Math.acos(x0 / RX), -Math.acos(x1 / RX), () =>
-        {
-            context.lineTo(x0, -11.5);
-            context.arc(scale3 * 8, -11.5, 2.5, Math.PI, TAU);
-        }]);
-    }
-
-    bumps.sort((bump, bump2) => bump[0] - bump2[0]);
-    solid(context, SH, () =>
-    {
-    // round from the bottom, so every bump (all on the top half) falls inside one turn
-        let first = Math.PI / 2;
-        context.moveTo(...(at(first) as [number, number]));
-
-        for (const [a0, a1, tip] of bumps)
-        {
-            if (a0 + TAU > first)
+            for (const scale2 of [-1, 1])
             {
-                context.ellipse(0, CY, RX, RY, 0, first, a0 + TAU);
-            } // spikes side by side can meet at the base
-
-            tip();
-            context.lineTo(...(at(a1) as [number, number]));
-            first = a1 + TAU;
+                const angle    = -Math.PI / 2 + scale2 * time;
+                const [px, py] = at(angle);
+                const nx       = Math.cos(angle) * RY;
+                const ny       = Math.sin(angle) * RX;
+                const nl       = Math.hypot(nx, ny);
+                const distance = 5.5 / Math.hypot(Math.sin(angle) * RX, Math.cos(angle) * RY);
+                bumps.push([angle - distance, angle + distance, () => context.lineTo(px + (nx / nl) * 9, py + (ny / nl) * 9)]);
+            }
         }
 
-        context.ellipse(0, CY, RX, RY, 0, first, Math.PI / 2 + TAU);
-        context.closePath();
-    });
+        for (const scale3 of [-1, 1])
+        {
+            const x0 = scale3 * 8 - 2.5;
+            const x1 = scale3 * 8 + 2.5;
+            bumps.push([-Math.acos(x0 / RX), -Math.acos(x1 / RX), () =>
+            {
+                context.lineTo(x0, -11.5);
+                context.arc(scale3 * 8, -11.5, 2.5, Math.PI, TAU);
+            }]);
+        }
 
-    for (const scale4 of [-1, 1])
-    {
-        glare({ context, scale: scale4, x: 8.5, y: -15, rx: 7, ry: 6.5 });
+        bumps.sort((bump, bump2) => bump[0] - bump2[0]);
+        solid(context, SH, () =>
+        {
+            // round from the bottom, so every bump (all on the top half) falls inside one turn
+            let first = Math.PI / 2;
+            context.moveTo(...(at(first) as [number, number]));
+
+            for (const [a0, a1, tip] of bumps)
+            {
+                if (a0 + TAU > first)
+                {
+                    context.ellipse(0, CY, RX, RY, 0, first, a0 + TAU);
+                } // spikes side by side can meet at the base
+
+                tip();
+                context.lineTo(...(at(a1) as [number, number]));
+                first = a1 + TAU;
+            }
+
+            context.ellipse(0, CY, RX, RY, 0, first, Math.PI / 2 + TAU);
+            context.closePath();
+        });
+
+        for (const scale4 of [-1, 1])
+        {
+            glare({ context, scale: scale4, x: 8.5, y: -15, rx: 7, ry: 6.5 });
+        }
     }
-}
 
     grit({ context, x0: -14, x1: 14, y: 16, height: 10, count: 4, bow: 3 });
 }
 
 function dobu(context: Ctx)
 {
-    const SK     = '#6B6748';
+    const SK    = '#6B6748';
     const DK    = '#4C4931';
     const UNDER = '#CFC29C';
     // the low fin down his back, behind his head, and his side fins
@@ -346,7 +346,7 @@ function dobu(context: Ctx)
     {
         for (let i = 0; i < DOBU_STEP_COUNT; i++)
         {
-            const x     = -15 + i * 5;
+            const x    = -15 + i * 5;
             const time = x / 25;
             const y    = 4 - 5 * (1 - time * time) + 1;
             context.moveTo(x - 2.5, y - 1);
@@ -370,7 +370,7 @@ function dobu(context: Ctx)
 
 function samehada(context: Ctx)
 {
-    const SK     = '#6F88A0';
+    const SK    = '#6F88A0';
     const DK    = '#4F6575';
     const UNDER = '#EEF0F0';
     // the fin on his back behind his head, a bite out of its edge
@@ -387,41 +387,41 @@ function samehada(context: Ctx)
     // the pectoral fins out to the sides
     drawHead();
 
-function drawHead()
-{
-for (const scale of [-1, 1])
+    function drawHead()
     {
-        solid(context, DK, () => poly(context, scale * 30, 14, scale * 48, 32, scale * 26, 28));
-    }
-
-    const head = () =>
-    {
-        context.moveTo(0, -36);
-        context.bezierCurveTo(30, -36, 42, -12, 40, 10);
-        context.bezierCurveTo(38, 34, 20, 42, 0, 42);
-        context.bezierCurveTo(-20, 42, -38, 34, -40, 10);
-        context.bezierCurveTo(-42, -12, -30, -36, 0, -36);
-        context.closePath();
-    };
-
-    solid(context, SK, head);
-    inside(context, head, () => flat(context, UNDER, () => oval({ context, x: 0, y: 32, rx: 38, ry: 20 })));
-    context.beginPath();
-    head();
-    context.stroke();
-
-    for (const scale2 of [-1, 1])
-    {
-        line({ context, color: DK, width: 2.5, path:  () =>
+        for (const scale of [-1, 1])
         {
-            for (const x of [33, 37])
+            solid(context, DK, () => poly(context, scale * 30, 14, scale * 48, 32, scale * 26, 28));
+        }
+
+        const head = () =>
+        {
+            context.moveTo(0, -36);
+            context.bezierCurveTo(30, -36, 42, -12, 40, 10);
+            context.bezierCurveTo(38, 34, 20, 42, 0, 42);
+            context.bezierCurveTo(-20, 42, -38, 34, -40, 10);
+            context.bezierCurveTo(-42, -12, -30, -36, 0, -36);
+            context.closePath();
+        };
+
+        solid(context, SK, head);
+        inside(context, head, () => flat(context, UNDER, () => oval({ context, x: 0, y: 32, rx: 38, ry: 20 })));
+        context.beginPath();
+        head();
+        context.stroke();
+
+        for (const scale2 of [-1, 1])
+        {
+            line({ context, color: DK, width: 2.5, path:  () =>
             {
-                context.moveTo(scale2 * x, -4);
-                context.lineTo(scale2 * (x - 1), 10);
-            }
-        } });
+                for (const x of [33, 37])
+                {
+                    context.moveTo(scale2 * x, -4);
+                    context.lineTo(scale2 * (x - 1), 10);
+                }
+            } });
+        }
     }
-}
 
     // the jaws, gaping, a row of teeth top and bottom
     const mouth = () =>
@@ -440,7 +440,7 @@ for (const scale of [-1, 1])
         {
             for (let i = 0; i < SAMEHADA_STEP_COUNT; i++)
             {
-                const x  = -24 + i * 8;
+                const x = -24 + i * 8;
                 const y = 2 + Math.abs(x) * 0.12 + 1;
                 context.moveTo(x - 4.5, y);
                 context.lineTo(x, y + 11);
@@ -450,7 +450,7 @@ for (const scale of [-1, 1])
 
             for (let i = 0; i < SAMEHADA_STEP_COUNT_2; i++)
             {
-                const x  = -20 + i * 8;
+                const x = -20 + i * 8;
                 const y = 40 - Math.abs(x) * 0.25;
                 context.moveTo(x - 4, y);
                 context.lineTo(x, y - 10);
@@ -479,7 +479,7 @@ for (const scale of [-1, 1])
 
 function fukure(context: Ctx)
 {
-    const SK     = '#8E8358';
+    const SK    = '#8E8358';
     const UNDER = '#F2EEE2';
     const IRIS  = '#E8C640';
     const cy    = 2;
@@ -492,7 +492,7 @@ function fukure(context: Ctx)
 
         for (let i = 0; i < count; i++)
         {
-            const angle   = (i / count) * TAU - Math.PI / 2;
+            const angle  = (i / count) * TAU - Math.PI / 2;
             const second = 0.2;
             const at     = (time: number, radius: number) => [Math.cos(angle + time) * radius, cy + Math.sin(angle + time) * radius];
             poly(context, ...at(-second, right - 3), ...at(0, 46), ...at(second, right - 3));
@@ -514,7 +514,7 @@ function fukure(context: Ctx)
     // the eyes, and thin brows slanting down to the middle just over them, clear of the pupils
     for (const scale of [-1, 1])
     {
-        const x   = 14;
+        const x  = 14;
         const y  = -3;
         const rx = 10.5;
         const ry = 9.5;
@@ -528,11 +528,11 @@ function fukure(context: Ctx)
 
 function sparring(context: Ctx)
 {
-    const PAD    = BLUE;
+    const PAD   = BLUE;
     const SEAM  = '#24447A';
     const MOUTH = '#5A1E26';
     const cy    = 8;
-    const face   = () => oval({ context, x: 0, y: cy, rx: 37, ry: 36 });
+    const face  = () => oval({ context, x: 0, y: cy, rx: 37, ry: 36 });
     solid(context, SKIN, face);
     inside(context, face, () =>
     {
@@ -562,49 +562,49 @@ function sparring(context: Ctx)
 
     drawGrin();
 
-function drawGrin()
-{
-for (const scale of [-1, 1])
+    function drawGrin()
     {
-        solid(context, PAD, () => oval({ context, x: scale * 38, y: cy + 2, rx: 8, ry: 11 }));
-    }
-
-    line({ context, color: SEAM, width: 2.5, path:  () =>
-    {
-        for (const x of [-13, 13])
+        for (const scale of [-1, 1])
         {
-            context.moveTo(x, cy - 23.5);
-            context.lineTo(x, cy - 19.5);
+            solid(context, PAD, () => oval({ context, x: scale * 38, y: cy + 2, rx: 8, ry: 11 }));
         }
-    } });
 
-    // set brows, eyes, a grin and rosy cheeks
-    for (const scale2 of [-1, 1])
-    {
-        line({ context, color: INK, width: 5, path:  () =>
+        line({ context, color: SEAM, width: 2.5, path:  () =>
         {
-            context.moveTo(scale2 * 21, cy - 5);
-            context.lineTo(scale2 * 8, cy - 2);
+            for (const x of [-13, 13])
+            {
+                context.moveTo(x, cy - 23.5);
+                context.lineTo(x, cy - 19.5);
+            }
         } });
-        flat(context, INK, () => dot({ context, x: scale2 * 13, y: cy + 5, radius: 4.5 }));
-        flat(context, 'rgba(229,72,77,.35)', () => dot({ context, x: scale2 * 24, y: cy + 16, radius: 6 }));
+
+        // set brows, eyes, a grin and rosy cheeks
+        for (const scale2 of [-1, 1])
+        {
+            line({ context, color: INK, width: 5, path:  () =>
+            {
+                context.moveTo(scale2 * 21, cy - 5);
+                context.lineTo(scale2 * 8, cy - 2);
+            } });
+            flat(context, INK, () => dot({ context, x: scale2 * 13, y: cy + 5, radius: 4.5 }));
+            flat(context, 'rgba(229,72,77,.35)', () => dot({ context, x: scale2 * 24, y: cy + 16, radius: 6 }));
+        }
+
+        const grin = () =>
+        {
+            context.moveTo(-14, cy + 15);
+            context.quadraticCurveTo(0, cy + 18, 14, cy + 15);
+            context.quadraticCurveTo(12, cy + 30, 0, cy + 30);
+            context.quadraticCurveTo(-12, cy + 30, -14, cy + 15);
+            context.closePath();
+        };
+
+        solid(context, MOUTH, grin);
+        inside(context, grin, () => flat(context, CREAM, () => box({ context, x: -16, y: cy + 12, width: 32, height: 8.5, radius: 2 })));
+        context.beginPath();
+        grin();
+        context.stroke();
     }
-
-    const grin = () =>
-    {
-        context.moveTo(-14, cy + 15);
-        context.quadraticCurveTo(0, cy + 18, 14, cy + 15);
-        context.quadraticCurveTo(12, cy + 30, 0, cy + 30);
-        context.quadraticCurveTo(-12, cy + 30, -14, cy + 15);
-        context.closePath();
-    };
-
-    solid(context, MOUTH, grin);
-    inside(context, grin, () => flat(context, CREAM, () => box({ context, x: -16, y: cy + 12, width: 32, height: 8.5, radius: 2 })));
-    context.beginPath();
-    grin();
-    context.stroke();
-}
 }
 
 export const BOSS: Record<string, Drawing> = {

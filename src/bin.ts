@@ -57,7 +57,7 @@ function pedal(group: Group)
 
 function drum(group: Group)
 {
-    const RUST    = 0x8E4A2E;
+    const RUST   = 0x8E4A2E;
     const right  = 0.32;
     const height = 0.9;
     group.add(mesh({ geo: new CylinderGeometry(right, right, height, 18, 1, true), material: new MeshLambertMaterial({ color: RUST, side: FrontSide }), x: 0, y: height / 2, z: 0, cast: true }));
@@ -108,7 +108,7 @@ export const BINS: Bin[] = [
 
 export const binAt = (point: XZ) => BINS.find(second => second.down === level.down && stage.n >= second.stage && d2xz(point, second.at) < NEAR * NEAR) ?? null;
 
-let tossed   = false;
+let tossed  = false;
 let inReach = false;
 
 export function mayPick({ inside }: { inside: boolean })
@@ -192,7 +192,7 @@ export function updBins(dt: number)
         second.lid.rotation.x = -second.open * 1.7;
     }
 
-    const at    = player.held ? null : binAt(player.g.position);
+    const at   = player.held ? null : binAt(player.g.position);
     const full = player.back.totalCount > 0;
     btn.hidden = !(touch && at && full);
     // E pressed (not held: a held E is for buying, on a tile)

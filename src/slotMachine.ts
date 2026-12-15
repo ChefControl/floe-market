@@ -25,7 +25,7 @@ const count = REEL.length;
 const mod   = (x: number, model: number) => ((x % model) + model) % model;
 
 // ---------- the reels ----------
-const winner  = 270;
+const winner = 270;
 const height = 180;
 const CELL   = 60;
 const REEL_W = 80;
@@ -51,27 +51,27 @@ export function drawReels(context: CanvasRenderingContext2D, pos: readonly numbe
         // symbol i sits (p - i) cells below the middle: as p grows, the strip runs down
         drawFont();
 
-function drawFont()
-{
-for (let i = Math.floor(po) - 2; i <= Math.floor(po) + 2; i++)
+        function drawFont()
         {
-            const y    = height / 2 + (po - i) * CELL;
-            const sym = REEL[mod(i, count)];
-
-            if (sym === '7')
+            for (let i = Math.floor(po) - 2; i <= Math.floor(po) + 2; i++)
             {
-                context.font = `800 46px ${FONT}`;
-                context.fillStyle = '#D8394B';
-            }
-            else
-            {
-                context.font = `38px ${EMOJI}`;
-                context.fillStyle = '#000';
-            }
+                const y   = height / 2 + (po - i) * CELL;
+                const sym = REEL[mod(i, count)];
 
-            context.fillText(sym, x + REEL_W / 2, y + 2);
+                if (sym === '7')
+                {
+                    context.font = `800 46px ${FONT}`;
+                    context.fillStyle = '#D8394B';
+                }
+                else
+                {
+                    context.font = `38px ${EMOJI}`;
+                    context.fillStyle = '#000';
+                }
+
+                context.fillText(sym, x + REEL_W / 2, y + 2);
+            }
         }
-}
 
         // shading top and bottom, so the reels look round
         const canvasGradient = context.createLinearGradient(0, 0, 0, height);
@@ -117,28 +117,28 @@ export function slotCabinet(screen: MeshBasicMaterial)
     const lever = new Group();
     addKnob();
 
-function addKnob()
-{
-lever.position.set(0.44, 1.0, 0);
-    group.add(lever);
-    lever.add(mesh({ geo: new CylinderGeometry(0.022, 0.022, 0.42, 8), material: 0xB9C2C9, x: 0, y: 0.21, z: 0, cast: true }));
-    const knob = mesh({ geo: G.sphere, material: 0xD8394B, x: 0, y: 0.44, z: 0, cast: true });
-    knob.scale.setScalar(0.06);
-    lever.add(knob);
-}
+    function addKnob()
+    {
+        lever.position.set(0.44, 1.0, 0);
+        group.add(lever);
+        lever.add(mesh({ geo: new CylinderGeometry(0.022, 0.022, 0.42, 8), material: 0xB9C2C9, x: 0, y: 0.21, z: 0, cast: true }));
+        const knob = mesh({ geo: G.sphere, material: 0xD8394B, x: 0, y: 0.44, z: 0, cast: true });
+        knob.scale.setScalar(0.06);
+        lever.add(knob);
+    }
 
     return { g: group, lever };
 }
 
 export function slotRow(xs: number[], screens: MeshBasicMaterial[])
 {
-    const group                           = new Group();
+    const group                          = new Group();
     const body: (Part & { c: number })[] = [];
     const signs: Part[]                  = [];
     const pays: Part[]                   = [];
-    const box                             = (width: number, height2: number, distance: number) => new BoxGeometry(width, height2, distance);
-    const shapes                          = { base: box(0.72, 0.5, 0.6), cab: box(0.7, 0.95, 0.55), ledge: box(0.6, 0.08, 0.2), top: box(0.74, 0.3, 0.5), hub: new CylinderGeometry(0.06, 0.06, 0.1, 10) };
-    const levers                          = xs.map((x, i) =>
+    const box                            = (width: number, height2: number, distance: number) => new BoxGeometry(width, height2, distance);
+    const shapes                         = { base: box(0.72, 0.5, 0.6), cab: box(0.7, 0.95, 0.55), ledge: box(0.6, 0.08, 0.2), top: box(0.74, 0.3, 0.5), hub: new CylinderGeometry(0.06, 0.06, 0.1, 10) };
+    const levers                         = xs.map((x, i) =>
     {
         body.push({ geo: shapes.base, at: [x, 0.25, 0], c: 0x3A1A22 }, { geo: shapes.cab, at: [x, 0.97, 0], c: 0xC0392B },
             { geo: shapes.ledge, at: [x, 0.62, 0.32], c: 0xE3B23C }, { geo: shapes.top, at: [x, 1.6, 0], c: 0xE3B23C },
@@ -161,7 +161,7 @@ export function slotRow(xs: number[], screens: MeshBasicMaterial[])
     return { g: group, levers };
 }
 
-const SIGN_PLANE  = new PlaneGeometry(0.66, 0.24);
+const SIGN_PLANE = new PlaneGeometry(0.66, 0.24);
 const PAYS_PLANE = new PlaneGeometry(0.6, 0.22);
 const LEVER_ROD  = new CylinderGeometry(0.022, 0.022, 0.42, 8);
 
@@ -197,7 +197,7 @@ const PAYS     = canvasTex(330, 120, (context, width, height2) =>
     context.textBaseline = 'middle';
     PAYTABLE.forEach(([syms, model], i) =>
     {
-        const x  = 12 + (i % 3) * 106;
+        const x = 12 + (i % 3) * 106;
         const y = 22 + Math.floor(i / 3) * 38;
         context.font = `17px ${EMOJI}`;
         context.textAlign = 'left';
@@ -243,7 +243,7 @@ let lastSym = [0, 0, 0];
 // ---------- panel ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('slots');
-const msg        = elementById('slotsMsg');
+const msg         = elementById('slotsMsg');
 const pullBtn     = elementById('pull') as HTMLButtonElement;
 const reels       = canvasTex(winner, height, () =>
 {});

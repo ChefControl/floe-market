@@ -12,39 +12,40 @@ import { BLOCK, CORNER, FINISH_FX_FINISH_CAM_K_THRESHOLD, LOUD_CROWD_EXCITE_THRE
 import { burst, bursts, dust, where } from './ringBeats';
 
 export const ORIGIN = new Vector3(RING.x, CY, RING.z);
+
 export function updHits(dt: number)
 {
     placeWord2();
 
-function placeWord2()
-{
-for (const word2 of words)
+    function placeWord2()
     {
-        if (!word2.s.visible)
+        for (const word2 of words)
         {
-            continue;
+            if (!word2.s.visible)
+            {
+                continue;
+            }
+
+            word2.t += dt;
+
+            if (word2.t >= word2.life)
+            {
+                word2.s.visible = false;
+                continue;
+            }
+
+            const factor = word2.t / word2.life;
+            const grow   = word2.bubble ? Math.min(1, word2.t * 8) : Math.min(1.25, 0.4 + word2.t * 9);
+
+            if (!word2.bubble)
+            {
+                word2.s.position.y += 0.7 * dt;
+            }
+
+            word2.s.scale.set(word2.size * grow * 1.9, word2.size * grow * 0.95, 1);
+            word2.s.material.opacity = factor > UPD_HITS_FACTOR_THRESHOLD ? (1 - factor) * 4 : 1;
         }
-
-        word2.t += dt;
-
-        if (word2.t >= word2.life)
-        {
-            word2.s.visible = false;
-            continue;
-        }
-
-        const factor = word2.t / word2.life;
-        const grow  = word2.bubble ? Math.min(1, word2.t * 8) : Math.min(1.25, 0.4 + word2.t * 9);
-
-        if (!word2.bubble)
-        {
-            word2.s.position.y += 0.7 * dt;
-        }
-
-        word2.s.scale.set(word2.size * grow * 1.9, word2.size * grow * 0.95, 1);
-        word2.s.material.opacity = factor > UPD_HITS_FACTOR_THRESHOLD ? (1 - factor) * 4 : 1;
     }
-}
 
     for (const second of bursts)
     {
@@ -70,6 +71,7 @@ for (const word2 of words)
     ringCam.punch = Math.max(0, ringCam.punch - dt * 0.9);
     ringCam.flash = Math.max(0, ringCam.flash - dt * 3);
 }
+
 const mark = quietly(() =>
 {
     const canvas = document.createElement('canvas');
@@ -96,12 +98,13 @@ const mark = quietly(() =>
     return sprite;
 });
 export const finishCam = { k: 0, pos: new Vector3(), look: new Vector3() };
-let nWas     = 0;
-let landWas = false;
-const GOLD   = 0xFFD34A;
+let nWas               = 0;
+let landWas            = false;
+const GOLD             = 0xFFD34A;
+
 export function finishFx(dt: number)
 {
-    const fin      = finish();
+    const fin     = finish();
     const pushing = fin?.step === 'push';
     // (the slow motion, the hold and the slam's fall: on him alone)
     const onHim = !!fin && (slamOn(fin) || fin.step === 'slammed');
@@ -135,116 +138,117 @@ export function finishFx(dt: number)
     }
 
     const finisherNow = fin;
-applyVector2();
+    applyVector2();
 
-function applyVector2()
-{
-if (!pushing)
+    function applyVector2()
     {
-
-        const vector   = where(champ.chestAt);
-        const second  = where(rival.chestAt);
-        const vector2 = onHim ? second.clone() : vector.clone().lerp(second, 0.65);
-
-        const chooseSlow = () =>
+        if (!pushing)
         {
-            if (slamOn(finisherNow))
+
+            const vector  = where(champ.chestAt);
+            const second  = where(rival.chestAt);
+            const vector2 = onHim ? second.clone() : vector.clone().lerp(second, 0.65);
+
+            const chooseSlow = () =>
             {
-                return 1 - Math.max(0, finisherNow.holdAt - currentFight().bout.t) / FINISH.slowFor;
+                if (slamOn(finisherNow))
+                {
+                    return 1 - Math.max(0, finisherNow.holdAt - currentFight().bout.t) / FINISH.slowFor;
+                }
+
+                if (onHim)
+                {
+                    return 1;
+                }
+
+                return 0;
+            };
+
+            const slow = chooseSlow();
+            const base = camera.aspect < 1 ? 6.2 : 4.6;
+            const far  = (onHim ? base * (1 - 0.2 * slow) : Math.max(base, vector.distanceTo(second) * (camera.aspect < 1 ? 1.5 : 1.1) + 2));
+            // (on him, from higher up and looking down on him: thrown out among the crowd, the front rows aren't in the way)
+            const look = new Vector3(vector2.x, vector2.y - 0.1, vector2.z);
+            const pos  = onHim ? new Vector3(vector2.x, vector2.y + far * 0.8, vector2.z + far * 0.65) : new Vector3(vector2.x + (vector.x - second.x) * 0.2, vector2.y + far * 0.4, vector2.z + far);
+
+            // (coming back from an epic's own camera: from where that one is)
+            if (finishCam.k < FINISH_FX_FINISH_CAM_K_THRESHOLD)
+            {
+                finishCam.pos.copy(camera.position);
+                finishCam.look.copy(look);
             }
 
-            if (onHim)
-            {
-                return 1;
-            }
-
-            return 0;
-        };
-
-        const slow = chooseSlow();
-        const base = camera.aspect < 1 ? 6.2 : 4.6;
-        const far  = (onHim ? base * (1 - 0.2 * slow) : Math.max(base, vector.distanceTo(second) * (camera.aspect < 1 ? 1.5 : 1.1) + 2));
-        // (on him, from higher up and looking down on him: thrown out among the crowd, the front rows aren't in the way)
-        const look = new Vector3(vector2.x, vector2.y - 0.1, vector2.z);
-        const pos  = onHim ? new Vector3(vector2.x, vector2.y + far * 0.8, vector2.z + far * 0.65) : new Vector3(vector2.x + (vector.x - second.x) * 0.2, vector2.y + far * 0.4, vector2.z + far);
-
-        // (coming back from an epic's own camera: from where that one is)
-        if (finishCam.k < FINISH_FX_FINISH_CAM_K_THRESHOLD)
-        {
-            finishCam.pos.copy(camera.position);
-            finishCam.look.copy(look);
+            const factor = 1 - Math.exp(-dt * (onHim ? 9 : 6));
+            finishCam.look.lerp(look, factor);
+            finishCam.pos.lerp(pos, factor);
         }
-
-        const factor = 1 - Math.exp(-dt * (onHim ? 9 : 6));
-        finishCam.look.lerp(look, factor);
-        finishCam.pos.lerp(pos, factor);
     }
-}
 
     return finishPlaceFin();
 
-function finishPlaceFin()
-{
-if (pushing)
+    function finishPlaceFin()
     {
-
-        const vector3  = where(champ.chestAt);
-        const vector4 = where(rival.chestAt);
-        const vector5 = vector3.clone().lerp(vector4, 0.5);
-        const far      = (camera.aspect < 1 ? 6.2 : 4.6) * (1 - 0.25 * fin.n / FINISH.need);
-        finishCam.look.set(vector5.x, vector5.y - 0.1, vector5.z);
-        finishCam.pos.set(vector5.x + (vector3.x - vector4.x) * 0.3, vector5.y + far * 0.36, vector5.z + far);
-
-        if (fin.n > nWas + 0.5)
+        if (pushing)
         {
-            champ.kick(5);
-            rival.kick(4);
-            dust(where(rival.legs[0].foot), 10, 1.2);
-            burst(vector5, 0.8);
-            hit(0.2, 0.06, 0.35);
 
-            if (Math.floor(fin.n) % 3 === 0)
+            const vector3 = where(champ.chestAt);
+            const vector4 = where(rival.chestAt);
+            const vector5 = vector3.clone().lerp(vector4, 0.5);
+            const far     = (camera.aspect < 1 ? 6.2 : 4.6) * (1 - 0.25 * fin.n / FINISH.need);
+            finishCam.look.set(vector5.x, vector5.y - 0.1, vector5.z);
+            finishCam.pos.set(vector5.x + (vector3.x - vector4.x) * 0.3, vector5.y + far * 0.36, vector5.z + far);
+
+            if (fin.n > nWas + 0.5)
             {
-                react('edge');
+                champ.kick(5);
+                rival.kick(4);
+                dust(where(rival.legs[0].foot), 10, 1.2);
+                burst(vector5, 0.8);
+                hit(0.2, 0.06, 0.35);
+
+                if (Math.floor(fin.n) % 3 === 0)
+                {
+                    react('edge');
+                }
             }
+
+            nWas = fin.n;
+
+            return;
         }
 
-        nWas = fin.n;
+        // his finisher's last moment: a ring closing on him in the slow motion, white as it holds
+        placeFin();
 
-        return;
+        function placeFin()
+        {
+            if (slamOn(finisherNow))
+            {
+                const left = Math.max(0, finisherNow.holdAt - currentFight().bout.t) / FINISH.slowFor;
+                mark.visible = true;
+                mark.position.copy(where(rival.bellyAt));
+                mark.scale.setScalar(1 + 1.6 * left);
+                mark.material.color.setHex(left <= 0 ? 0xFFFFFF : GOLD);
+            }
+
+            // the slam, as he hits: the boom, the dust, the shake, the word
+            const land = slamLanded(finisherNow);
+
+            if (land && !landWas)
+            {
+                const point = where(rival.chestAt);
+                burst(point, finisherNow.slam > 1 ? 2.2 : 1.6);
+                dust(point.clone().setY(CY + RING_TOP), 24, 1.8);
+                hit(finisherNow.slam > 1 ? 0.7 : 0.45, finisherNow.slam > 1 ? 0.9 : 0.5, 1.3);
+                react('edge');
+                word(finisherNow.slam > 1 ? 'SLAM!!' : 'SLAM!', point.setY(point.y + 0.6), { size: finisherNow.slam > 1 ? 1.7 : 1.3, fill: '#FFD34A', life: 1.1, always: true });
+            }
+
+            landWas = land;
+        }
     }
-
-    // his finisher's last moment: a ring closing on him in the slow motion, white as it holds
-placeFin();
-
-function placeFin()
-{
-if (slamOn(finisherNow))
-    {
-        const left = Math.max(0, finisherNow.holdAt - currentFight().bout.t) / FINISH.slowFor;
-        mark.visible = true;
-        mark.position.copy(where(rival.bellyAt));
-        mark.scale.setScalar(1 + 1.6 * left);
-        mark.material.color.setHex(left <= 0 ? 0xFFFFFF : GOLD);
-    }
-
-    // the slam, as he hits: the boom, the dust, the shake, the word
-    const land = slamLanded(finisherNow);
-
-    if (land && !landWas)
-    {
-        const point = where(rival.chestAt);
-        burst(point, finisherNow.slam > 1 ? 2.2 : 1.6);
-        dust(point.clone().setY(CY + RING_TOP), 24, 1.8);
-        hit(finisherNow.slam > 1 ? 0.7 : 0.45, finisherNow.slam > 1 ? 0.9 : 0.5, 1.3);
-        react('edge');
-        word(finisherNow.slam > 1 ? 'SLAM!!' : 'SLAM!', point.setY(point.y + 0.6), { size: finisherNow.slam > 1 ? 1.7 : 1.3, fill: '#FFD34A', life: 1.1, always: true });
-    }
-
-    landWas = land;
 }
-}
-}
+
 export function finishPose(pair: [At, At])
 {
     if (finish()?.step !== 'push')
@@ -255,8 +259,10 @@ export function finishPose(pair: [At, At])
     pair[0].p = mixPose(pair[0].p, DRIVE, 0.8);
     pair[1].p = mixPose(pair[1].p, BRACE, 0.8);
 }
+
 // ---------- the drummers (the Underground Arena's) ----------
 const drummers: Person[] = [];
+
 export function drums()
 {
     if (!parts.drums.visible)
@@ -286,6 +292,7 @@ export function drums()
         });
     });
 }
+
 // The sparring partner's in the ring for his practice fight (and so not at the teppo post).
 const sparring = () =>
 {
@@ -293,14 +300,17 @@ const sparring = () =>
 
     return !!rushNow && rushNow.boss < 0;
 };
-export const shown: [At, At]      = [at({ who: 0, x: CORNER }), at({ who: 1, x: -CORNER })];
-export const BLEND                = 0.5;
+
+export const shown: [At, At] = [at({ who: 0, x: CORNER }), at({ who: 1, x: -CORNER })];
+export const BLEND           = 0.5;
+
 export function place(rikishiModel2: RikishiModel, at2: At, dt: number)
 {
     rikishiModel2.position.set(RING.x + at2.x, CY + ground(at2.x, at2.z) + at2.air, RING.z + at2.z);
     rikishiModel2.rotation.set(0, at2.yaw, 0);
     rikishiModel2.apply(at2.p, dt);
 }
+
 // Fukure's temper: blown up for the glare, the charge, while he's winning and for his win; down when he's beaten.
 export function temper(ph: string, time: number)
 {
@@ -340,12 +350,14 @@ export function temper(ph: string, time: number)
         return 0;
     }
 }
+
 const WARM_UP = { x: TEPPO.x - 1.95 - RING.x, z: TEPPO.z + 0.25 - RING.z };
+
 // The champion's stamps, over and over, while he waits for the doors to open.
 export function warmUp(time: number): At
 {
     const color2 = time % SHIKO;
-    const leg   = Math.floor(time / SHIKO) % 2;
+    const leg    = Math.floor(time / SHIKO) % 2;
 
     const choosePoint2 = () =>
     {
@@ -371,7 +383,9 @@ export function warmUp(time: number): At
 
     return { ...WARM_UP, yaw: 0, p: point, air: 0 };
 }
+
 const TEPPO_SLAP = pose({ bend: 0.25, l0x: 0.3, l0z: 0.35, l0k: 0.45, l1x: -0.2, l1z: 0.3, l1k: 0.15, head: -0.2 });
+
 export function spar(dt: number)
 {
     // (off to the ring for his practice fight)

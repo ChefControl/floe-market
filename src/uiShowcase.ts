@@ -62,50 +62,51 @@ function card(scale: (typeof SKINS)[number])
     const plain = el('div', 'k-row k-keys');
 
     const applyBusy = () =>
-{
-for (const text2 of scale.plain)
     {
-        plain.append(btn('k-plain', text2));
-    }
-
-    // the states, side by side: ok, busy (faded), broke (greyed, the price kept), locked (🔒 and what opens it)
-    const states  = el('div', 'k-row');
-    const ok      = btn('k-plain', '🐡 10');
-    const busy   = btn('k-plain', '🐡 10');
-    const broke  = btn('k-plain', '🐡 400');
-    const locked = btn('k-plain', 'Grill');
-    state(busy, 'busy');
-    state(broke, 'broke');
-    state(locked, 'locked', 'Beat Dobu');
-    states.append(ok, busy, broke, locked);
-    // the danger button: the first tap arms it, the second does it
-    const danger = btn('k-danger', 'Sell all');
-    let armT     = 0;
-    danger.addEventListener('click', () =>
-    {
-        if (danger.getAttribute('aria-pressed') !== 'true')
+        for (const text2 of scale.plain)
         {
-            danger.setAttribute('aria-pressed', 'true');
-            danger.textContent = 'Tap again to sell';
-            armT = window.setTimeout(() =>
-            {
-                danger.removeAttribute('aria-pressed');
-                danger.textContent = 'Sell all';
-            }, 2500);
-
-            return;
+            plain.append(btn('k-plain', text2));
         }
 
-        clearTimeout(armT);
-        danger.removeAttribute('aria-pressed');
-        danger.textContent = 'Sold';
-    });
-    const main = btn('k-main', scale.main);
-    element.append(pick, plain, el('p', 'k-cap', 'Busy · broke · locked'), states, danger, main);
-    // the "i" in its corner: what the panel's for (the Family's, in the Undertow)
-    info(element, 'What this card does', ['Up to three lines, 8 words each.', 'Tap i again or ✕ to close it.', 'Shut with the panel. Nothing pauses.']);
-};
-applyBusy();
+        // the states, side by side: ok, busy (faded), broke (greyed, the price kept), locked (🔒 and what opens it)
+        const states = el('div', 'k-row');
+        const ok     = btn('k-plain', '🐡 10');
+        const busy   = btn('k-plain', '🐡 10');
+        const broke  = btn('k-plain', '🐡 400');
+        const locked = btn('k-plain', 'Grill');
+        state(busy, 'busy');
+        state(broke, 'broke');
+        state(locked, 'locked', 'Beat Dobu');
+        states.append(ok, busy, broke, locked);
+        // the danger button: the first tap arms it, the second does it
+        const danger = btn('k-danger', 'Sell all');
+        let armT     = 0;
+        danger.addEventListener('click', () =>
+        {
+            if (danger.getAttribute('aria-pressed') !== 'true')
+            {
+                danger.setAttribute('aria-pressed', 'true');
+                danger.textContent = 'Tap again to sell';
+                armT = window.setTimeout(() =>
+                {
+                    danger.removeAttribute('aria-pressed');
+                    danger.textContent = 'Sell all';
+                }, 2500);
+
+                return;
+            }
+
+            clearTimeout(armT);
+            danger.removeAttribute('aria-pressed');
+            danger.textContent = 'Sold';
+        });
+        const main = btn('k-main', scale.main);
+        element.append(pick, plain, el('p', 'k-cap', 'Busy · broke · locked'), states, danger, main);
+        // the "i" in its corner: what the panel's for (the Family's, in the Undertow)
+        info(element, 'What this card does', ['Up to three lines, 8 words each.', 'Tap i again or ✕ to close it.', 'Shut with the panel. Nothing pauses.']);
+    };
+
+    applyBusy();
 
     return element;
 }

@@ -10,7 +10,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
 {
     it('plays a fresh game', async () =>
     {
-        const game  = await loadGame();
+        const game = await loadGame();
         const env2 = process.env;
 
         if (env2.S2_SET)
@@ -29,7 +29,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
 
         if (env2.S2_ORDER)
         {
-            const tiles2  = game.unlocks.tiles;
+            const tiles2 = game.unlocks.tiles;
             const picked = env2.S2_ORDER.split(',').map(id => tiles2.find(x => x.id === id)!);
 
             for (const x of picked)
@@ -40,7 +40,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
             tiles2.splice(tiles2.findIndex(x => x.id === 'sushi') + 1, 0, ...picked);
         }
 
-        const restaurant2  = game.restaurant;
+        const restaurant2 = game.restaurant;
         const { runners } = game.runner;
         const point       = game.player.g.position;
         const per         = new Map<number, Minute>();
@@ -53,11 +53,11 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
             }
 
             const model = Math.floor(time / 60);
-            const x    = per.get(model) ?? { n: 0, rice: 0, seats: 0, chef: 0, hands: 0, runN: 0, runIdle: 0, waiting: 0 };
+            const x     = per.get(model) ?? { n: 0, rice: 0, seats: 0, chef: 0, hands: 0, runN: 0, runIdle: 0, waiting: 0 };
             per.set(model, x);
             x.n++;
             const waiting = restaurant2.sushi.diners.filter(diner2 => diner2.state === 'wait').length;
-            const idle   = restaurant2.sushi.chefs.some(chef2 => chef2.state === 'idle');
+            const idle    = restaurant2.sushi.chefs.some(chef2 => chef2.state === 'idle');
             x.waiting += waiting;
 
             if (idle && waiting && restaurant2.ricePot.totalCount === 0 && restaurant2.sushi.portions <= 0)
@@ -94,7 +94,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
         const minutes             = Number(env2.SIM_MINUTES ?? 50);
         const { bought, samples } = play({ game2: game, seconds: minutes * 60, dt: 0.05, ring: undefined, style: { ...STYLE, riceHands: env2.SIM_RICE !== '0' }, onTick });
         const out: string[]       = [];
-        const open               = bought.find(purchase => purchase.id === 'sushi')?.t ?? 0;
+        const open                = bought.find(purchase => purchase.id === 'sushi')?.t ?? 0;
         out.push(`TILES: when, since the one before, what, price, rating (Floe Sushi opened at ${mmss(open)})`);
         let prev = 0;
 
@@ -110,8 +110,8 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
         for (const sample of samples.filter((_, i) => i % 6 === 5))
         {
             const model = Math.floor(sample.t / 60);
-            const x    = per.get(model);
-            const pc   = (value: number, count2 = x?.n ?? 1) => `${String(Math.round(100 * value / Math.max(1, count2))).padStart(3)}%`;
+            const x     = per.get(model);
+            const pc    = (value: number, count2 = x?.n ?? 1) => `${String(Math.round(100 * value / Math.max(1, count2))).padStart(3)}%`;
 
             const collectMap = () =>
             {

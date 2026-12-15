@@ -75,15 +75,15 @@ export const meetState = () => ({ who: scene?.k ?? null, says: scene && scene.li
 export const meetCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0) };
 
 let shotOf: Booth = 'eddie';
-let creep        = 0;
+let creep         = 0;
 
 // ---------- the page ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const root        = elementById('meet');
-const sayEl      = elementById('meetSay');
-const whoEl      = elementById('meetWho');
-const lineEl     = elementById('meetLine');
-const liveEl     = elementById('meetLive');
+const sayEl       = elementById('meetSay');
+const whoEl       = elementById('meetWho');
+const lineEl      = elementById('meetLine');
+const liveEl      = elementById('meetLive');
 
 function begin(booth: Booth)
 {
@@ -93,7 +93,7 @@ function begin(booth: Booth)
     player.held = true;
     player.moving = false;
     // (facing him)
-    const point      = BOOTHS[booth];
+    const point     = BOOTHS[booth];
     const position2 = player.g.position;
     player.h = Math.atan2(point.x - position2.x, point.z - position2.z);
     player.g.rotation.y = player.h;
@@ -203,63 +203,63 @@ export function updMeet(dt: number)
     // the line, a letter at a time, his head bobbing with it
     addText();
 
-function addText()
-{
-if (scale.line >= 0 && scale.n < scale.text.length)
+    function addText()
     {
-        const value = VOICE[scale.k];
-        const host = family[scale.k];
-        scale.wait -= dt;
-
-        while (scale.wait <= 0 && scale.n < scale.text.length)
+        if (scale.line >= 0 && scale.n < scale.text.length)
         {
-            const ch    = scale.text[scale.n++];
-            const next = scale.text[scale.n];
-            // (the end of a sentence, the last of a "?!": a lower note, and a beat before the next)
-            const stop = '.?!'.includes(ch) && !'.?!'.includes(next ?? 'x');
+            const value = VOICE[scale.k];
+            const host  = family[scale.k];
+            scale.wait -= dt;
 
-            const chooseUpdMeet = () =>
+            while (scale.wait <= 0 && scale.n < scale.text.length)
             {
-                if (stop)
+                const ch   = scale.text[scale.n++];
+                const next = scale.text[scale.n];
+                // (the end of a sentence, the last of a "?!": a lower note, and a beat before the next)
+                const stop = '.?!'.includes(ch) && !'.?!'.includes(next ?? 'x');
+
+                const chooseUpdMeet = () =>
                 {
-                    if (next === undefined)
+                    if (stop)
                     {
-                        return 0;
+                        if (next === undefined)
+                        {
+                            return 0;
+                        }
+
+                        return 0.45;
                     }
 
-                    return 0.45;
-                }
+                    if (ch === ',')
+                    {
+                        return 0.12;
+                    }
 
-                if (ch === ',')
+                    return value.letter;
+                };
+
+                scale.wait += chooseUpdMeet();
+
+                if (stop)
                 {
-                    return 0.12;
+                    value.stop();
                 }
-
-                return value.letter;
-            };
-
-            scale.wait += chooseUpdMeet();
-
-            if (stop)
-            {
-                value.stop();
+                else if (/[a-z0-9]/i.test(ch) && scale.n % 2)
+                {
+                    value.syl();
+                    host.syllable();
+                }
             }
-            else if (/[a-z0-9]/i.test(ch) && scale.n % 2)
+
+            lineEl.textContent = scale.text.slice(0, scale.n);
+            lineEl.dataset.rest = scale.text.slice(scale.n);
+
+            if (scale.n >= scale.text.length)
             {
-                value.syl();
-                host.syllable();
+                sayEl.classList.add('done');
             }
-        }
-
-        lineEl.textContent = scale.text.slice(0, scale.n);
-        lineEl.dataset.rest = scale.text.slice(scale.n);
-
-        if (scale.n >= scale.text.length)
-        {
-            sayEl.classList.add('done');
         }
     }
-}
 }
 
 const near = V(0, 0, 0);
@@ -272,10 +272,10 @@ export function drawMeet()
     }
 
     const point = BOOTHS[shotOf];
-    const back = cameraScale() > 1 ? 1.35 : 1;
-    const face = CY + FACE[shotOf];
+    const back  = cameraScale() > 1 ? 1.35 : 1;
+    const face  = CY + FACE[shotOf];
     // (out along the way he faces, and a little to the side)
-    const fx  = Math.sin(point.face);
+    const fx = Math.sin(point.face);
     const fz = Math.cos(point.face);
     meetCam.pos.set(point.x + fx * 2.7 * back - fz * 0.9 * back, CY + CAM_Y[shotOf] * back, point.z + fz * 2.7 * back + fx * 0.9 * back);
     meetCam.look.set(point.x + fx * 0.15, face - 0.1, point.z + fz * 0.15);
@@ -283,32 +283,32 @@ export function drawMeet()
 
     return finishToScreen();
 
-function finishToScreen()
-{
-if (!scene || scene.line < 0)
+    function finishToScreen()
     {
-        return;
+        if (!scene || scene.line < 0)
+        {
+            return;
+        }
+
+        // over his head, its tail pointing down at him (kept on the screen)
+        const toScreen = (y: number) =>
+        {
+            const vector = V(point.x, y, point.z).project(camera);
+
+            return { x: (vector.x + 1) / 2 * viewSize.w, y: (1 - vector.y) / 2 * viewSize.h };
+        };
+
+        const { x: hx, y: hy } = toScreen(face + OVER);
+        const item             = toScreen(face);
+        const offsetWidth2     = sayEl.offsetWidth;
+        const x                = Math.max(12, Math.min(hx - offsetWidth2 / 2, viewSize.w - offsetWidth2 - 12));
+        sayEl.style.left = x + 'px';
+        sayEl.style.top = Math.max(sayEl.offsetHeight + 16, hy) + 'px';
+        sayEl.style.setProperty('--tail', Math.max(22, Math.min(offsetWidth2 - 22, hx - x)) + 'px');
+        // (the dark round the edges, clear round his face)
+        root.style.setProperty('--fx', item.x + 'px');
+        root.style.setProperty('--fy', item.y + 'px');
     }
-
-    // over his head, its tail pointing down at him (kept on the screen)
-    const toScreen = (y: number) =>
-    {
-        const vector = V(point.x, y, point.z).project(camera);
-
-        return { x: (vector.x + 1) / 2 * viewSize.w, y: (1 - vector.y) / 2 * viewSize.h };
-    };
-
-    const { x: hx, y: hy } = toScreen(face + OVER);
-    const item            = toScreen(face);
-    const offsetWidth2     = sayEl.offsetWidth;
-    const x               = Math.max(12, Math.min(hx - offsetWidth2 / 2, viewSize.w - offsetWidth2 - 12));
-    sayEl.style.left = x + 'px';
-    sayEl.style.top = Math.max(sayEl.offsetHeight + 16, hy) + 'px';
-    sayEl.style.setProperty('--tail', Math.max(22, Math.min(offsetWidth2 - 22, hx - x)) + 'px');
-    // (the dark round the edges, clear round his face)
-    root.style.setProperty('--fx', item.x + 'px');
-    root.style.setProperty('--fy', item.y + 'px');
-}
 }
 
 window.addEventListener('keydown', event =>

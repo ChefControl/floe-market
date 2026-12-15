@@ -52,8 +52,8 @@ describe('HUD', () =>
 
     it('slides the view so an open panel never covers the player', async () =>
     {
-        const game  = await loadGame(); // a 1024x768 window
-        const cam   = game.render.camera;
+        const game = await loadGame(); // a 1024x768 window
+        const cam  = game.render.camera;
         const shop = elementById('shop');
 
         const settle = () =>
@@ -94,8 +94,8 @@ describe('HUD', () =>
 
     it("leaves the player be beside a still panel (the crafting bench's menu), but puts a spotlight in the middle of what it leaves", async () =>
     {
-        const game  = await loadGame(); // a 1024x768 window
-        const cam   = game.render.camera;
+        const game = await loadGame(); // a 1024x768 window
+        const cam  = game.render.camera;
         const shop = elementById('shop');
 
         const settle = (away = 0) =>
@@ -382,7 +382,7 @@ describe('settings', () =>
         await loadGame();
         await import('../src/settings');
         const card = elementById('creditsCard');
-        const row = elementById('creditsBtn');
+        const row  = elementById('creditsBtn');
         elementById('gear').click();
         expect(elementById('settings').lastElementChild).toBe(card);
         expect([card.hidden, row.getAttribute('aria-expanded')]).toEqual([true, 'false']);
@@ -407,9 +407,9 @@ describe('settings', () =>
         await import('../src/settings');
         const { paused } = await import('../src/uiKit');
         const row        = elementById('privacyBtn');
-        const card      = elementById('privacyCard');
-        const dialog    = elementById('privacyDialog');
-        const frame     = elementById('privacyFrame') as HTMLIFrameElement;
+        const card       = elementById('privacyCard');
+        const dialog     = elementById('privacyDialog');
+        const frame      = elementById('privacyFrame') as HTMLIFrameElement;
         // in About, before Credits & Copyrights, which opens at the menu's foot; nothing in the menu leaves the game
         expect(row.compareDocumentPosition(elementById('reportCat')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
         expect(row.compareDocumentPosition(elementById('creditsBtn')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

@@ -18,11 +18,11 @@ const UPD_LOANS_STAGE_N_VALUE = 3;
 
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('loans');
-const msg        = elementById('loansMsg');
-const pick       = elementById('loansPick');
-const amount     = elementById('loansAmount') as HTMLInputElement;
+const msg         = elementById('loansMsg');
+const pick        = elementById('loansPick');
+const amount      = elementById('loansAmount') as HTMLInputElement;
 const borrowBtn   = elementById('loansBorrow') as HTMLButtonElement;
-const repayBtn   = elementById('loansRepay') as HTMLButtonElement;
+const repayBtn    = elementById('loansRepay') as HTMLButtonElement;
 
 const fmt = (color: number) => `🐡 ${Math.ceil(color - 1e-6).toLocaleString('en-US')}`;
 
@@ -32,7 +32,7 @@ const wanted = () => Number(amount.value);
 
 function refresh()
 {
-    const out  = owed() > 0;
+    const out = owed() > 0;
     const max = maxLoan();
     pick.hidden = borrowBtn.hidden = out;
     repayBtn.hidden = !out;
@@ -128,12 +128,12 @@ pad.enable();
 pad.mark.removeFromParent();
 
 // ---------- the IOU in the HUD ----------
-const iou      = elementById('iou');
+const iou     = elementById('iou');
 const iouN    = elementById('iouN');
 const iouLeft = elementById('iouLeft');
 const iouBar  = elementById('iouBar');
 
-let shown       = '';
+let shown      = '';
 let shownPanel = '';
 let inside     = false;
 let wasOwed    = 0;
@@ -151,36 +151,36 @@ export function updLoans(dt: number)
 
     advanceOut();
 
-function advanceOut()
-{
-if (pad.upd(dt) && !panel.hidden)
+    function advanceOut()
     {
-    // (what's owed goes down as he takes his share, and the wallet changes as the stall sells)
-        const key = `${maxLoan()}|${Math.ceil(owed())}|${Math.floor(wallet.money / CHIP)}`;
-
-        if (key !== shownPanel)
+        if (pad.upd(dt) && !panel.hidden)
         {
-            shownPanel = key;
-            refresh();
+            // (what's owed goes down as he takes his share, and the wallet changes as the stall sells)
+            const key = `${maxLoan()}|${Math.ceil(owed())}|${Math.floor(wallet.money / CHIP)}`;
+
+            if (key !== shownPanel)
+            {
+                shownPanel = key;
+                refresh();
+            }
+        }
+
+        const out = stage.n === OUT_STAGE_N_VALUE && owed() > 0;
+        const key = out ? `${Math.ceil(owed())}|${owedAtFirst()}` : '';
+
+        if (key !== shown)
+        {
+            shown = key;
+            iou.hidden = !out;
+
+            if (out)
+            {
+                iouN.textContent = fmt(owed());
+                iouLeft.textContent = `${CUT} of sales`;
+                iouBar.style.width = `${Math.round((1 - owed() / Math.max(1, owedAtFirst())) * 100)}%`;
+            }
         }
     }
-
-    const out = stage.n === OUT_STAGE_N_VALUE && owed() > 0;
-    const key = out ? `${Math.ceil(owed())}|${owedAtFirst()}` : '';
-
-    if (key !== shown)
-    {
-        shown = key;
-        iou.hidden = !out;
-
-        if (out)
-        {
-            iouN.textContent = fmt(owed());
-            iouLeft.textContent = `${CUT} of sales`;
-            iouBar.style.width = `${Math.round((1 - owed() / Math.max(1, owedAtFirst())) * 100)}%`;
-        }
-    }
-}
 
     if (wasOwed > 0 && owed() <= 0 && stage.n === UPD_LOANS_STAGE_N_VALUE)
     {

@@ -40,7 +40,7 @@ describe('the stage-up', () =>
         const game                           = await loadGame({ tiles: bought(...MARKET, 'korki'), money: 12000, c1: 4, c1c: 12 });
         const boat                           = game.casino.casinoPieces();
         const { staging, view, STAGE2_ZOOM } = game.stage;
-        const { stage1Only, stage2Only }    = game.world;
+        const { stage1Only, stage2Only }     = game.world;
         const gold                           = game.unlocks.tiles.find(tile => tile.id === 'sushi')!;
         const statue                         = game.korki.korkiStatue()!;
         game.placePlayer(gold.x, gold.z);
@@ -83,11 +83,11 @@ describe('the stage-up', () =>
 
     it('leaves the sled window up, shut, with a sign for the takeout to come, till the takeout kiosk opens', async () =>
     {
-        const game          = await loadGame({ tiles: bought(...MARKET), money: 12000 });
-        const { SLED }      = game.counters;
+        const game         = await loadGame({ tiles: bought(...MARKET), money: 12000 });
+        const { SLED }     = game.counters;
         const [stall, pad] = SLED.meshes;
-        const parts         = stall.children.length;
-        const gold          = game.unlocks.tiles.find(tile => tile.id === 'sushi')!;
+        const parts        = stall.children.length;
+        const gold         = game.unlocks.tiles.find(tile => tile.id === 'sushi')!;
         game.placePlayer(gold.x, gold.z);
         game.press('e');
         game.runUntil(() => game.layout.stage.n === 2, 5);
@@ -141,8 +141,8 @@ describe('a stage 2 save', () =>
         const game         = await loadGame({ tiles: bought('sushi') });
         const { RAIN_PAD } = await import('../src/rain');
         const point        = game.player.g.position;
-        const bg          = game.render.scene.background as Color;
-        const dusk        = bg.clone();
+        const bg           = game.render.scene.background as Color;
+        const dusk         = bg.clone();
         expect(dusk.equals(new Color(0xCFEAF5))).toBe(false);
         game.placePlayer(10.0, RAIN_PAD.z);
         game.run(0.05);

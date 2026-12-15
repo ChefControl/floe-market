@@ -1,7 +1,9 @@
 import { drawIcon } from './icons';
 import { shade } from './kit';
+
 export { twoMeshes, posterTape, flyerSheet, flyerStack, radioCrate, radioSet, bigPhone, phoneSnow, billboardFrame, billboardSnow, newsBox, newsSnow, bigTV, tvSnow, bloggerCamera, aFrame, aFrameSnow } from './adBoards';
 import { OUTLINE, TAU, dot, flat, solid, starPath, type Ctx } from './adFurniture';
+
 export { lanternTrim, ringStand, criticTable, criticChair, rack, tripod, tvCamera, studioLight, guidePedestal, flagPegs, rippled } from './adFurniture';
 
 const OWN: Record<string, (context: Ctx) => void> = {
@@ -67,30 +69,31 @@ const OWN: Record<string, (context: Ctx) => void> = {
     {
         drawNote();
 
-function drawNote()
-{
-const note = () =>
+        function drawNote()
         {
-            context.moveTo(-6, 26);
-            context.ellipse(-18, 26, 16, 11, -0.4, 0, TAU);
-            context.moveTo(-6, 24);
-            context.lineTo(-6, -40);
-            context.moveTo(-6, -40);
-            context.bezierCurveTo(6, -30, 30, -22, 20, 6);
-        };
+            const note = () =>
+            {
+                context.moveTo(-6, 26);
+                context.ellipse(-18, 26, 16, 11, -0.4, 0, TAU);
+                context.moveTo(-6, 24);
+                context.lineTo(-6, -40);
+                context.moveTo(-6, -40);
+                context.bezierCurveTo(6, -30, 30, -22, 20, 6);
+            };
 
-        context.strokeStyle = '#FFFFFF';
-        context.lineWidth = 16;
-        context.beginPath();
-        note();
-        context.stroke();
-        context.fillStyle = '#FFFFFF';
-        context.beginPath();
-        context.ellipse(-18, 26, 16, 11, -0.4, 0, TAU);
-        context.fill();
-        context.strokeStyle = '#23384A';
-        context.lineWidth = 8;
-}
+            context.strokeStyle = '#FFFFFF';
+            context.lineWidth = 16;
+            context.beginPath();
+            note();
+            context.stroke();
+            context.fillStyle = '#FFFFFF';
+            context.beginPath();
+            context.ellipse(-18, 26, 16, 11, -0.4, 0, TAU);
+            context.fill();
+            context.strokeStyle = '#23384A';
+            context.lineWidth = 8;
+        }
+
         context.beginPath();
         context.moveTo(-6, 24);
         context.lineTo(-6, -40);
@@ -155,6 +158,7 @@ const note = () =>
         context.strokeStyle = OUTLINE;
     },
 };
+
 export function adIcon({ context, icon, x, y, size }: { context: Ctx; icon: string; x: number; y: number; size: number })
 {
     const own = OWN[icon];
@@ -176,6 +180,7 @@ export function adIcon({ context, icon, x, y, size }: { context: Ctx; icon: stri
     own(context);
     context.restore();
 }
+
 export function starRow({ context, x, y, size, count: count2 = 5, color = '#F2A81D' }: { context: Ctx; x: number; y: number; size: number; count?: number; color?: string })
 {
     context.save();
@@ -194,4 +199,5 @@ export function starRow({ context, x, y, size, count: count2 = 5, color = '#F2A8
 
     context.restore();
 }
+
 const shadeCss = (hex: string) => '#' + shade(parseInt(hex.slice(1), 16), 0.72).toString(16).padStart(6, '0');

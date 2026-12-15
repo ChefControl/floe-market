@@ -15,21 +15,22 @@ export function fishIcon(context: Ctx)
 {
     drawBeginPath();
 
-function drawBeginPath()
-{
-context.fillStyle = BLUE;
-    context.beginPath();
-    context.moveTo(24, 58);
-    context.lineTo(10, 46);
-    context.lineTo(10, 70);
-    context.closePath();
-    context.fill();
-    context.beginPath();
-    context.ellipse(42, 58, 22, 12, 0, 0, 7);
-    context.fill();
-    context.fillStyle = '#E3EAF0';
-    context.beginPath();
-}
+    function drawBeginPath()
+    {
+        context.fillStyle = BLUE;
+        context.beginPath();
+        context.moveTo(24, 58);
+        context.lineTo(10, 46);
+        context.lineTo(10, 70);
+        context.closePath();
+        context.fill();
+        context.beginPath();
+        context.ellipse(42, 58, 22, 12, 0, 0, 7);
+        context.fill();
+        context.fillStyle = '#E3EAF0';
+        context.beginPath();
+    }
+
     context.ellipse(44, 62, 17, 6, 0, 0, Math.PI);
     context.fill();
     context.fillStyle = GOLD;
@@ -48,6 +49,7 @@ context.fillStyle = BLUE;
     context.arc(56, 55, 1.8, 0, 7);
     context.fill();
 }
+
 export function boxIcon(context: Ctx)
 {
     context.fillStyle = NIGHT;
@@ -59,6 +61,7 @@ export function boxIcon(context: Ctx)
     box({ context, x: 18, y: 40, width: 52, height: 10, radius: 4 });
     context.fill();
 }
+
 export function riceIcon(context: Ctx)
 {
     context.fillStyle = '#E6DBC0';
@@ -73,6 +76,7 @@ export function riceIcon(context: Ctx)
     context.textBaseline = 'middle';
     context.fillText('米', 44, 58);
 }
+
 export function sushiIcon(context: Ctx)
 {
     context.fillStyle = CREAM;
@@ -124,7 +128,9 @@ export function rod(context: Ctx)
     dot({ context, x: 30, y: 26, radius: 10 });
     context.stroke();
 }
+
 export const fish = boxed(fishIcon, [10, 38, 54, 32], 88);
+
 export function rice(context: Ctx)
 {
     solid(context, '#E6DBC0', () =>
@@ -168,6 +174,7 @@ export function rice(context: Ctx)
         context.lineTo(12, 25);
     } });
 }
+
 export function takeout(context: Ctx)
 {
     context.save();
@@ -201,6 +208,7 @@ export function takeout(context: Ctx)
     } });
     context.restore();
 }
+
 export function car(context: Ctx)
 {
     solid(context, RED, () => poly(context, -26, 0, -16, -24, 14, -24, 26, 0));
@@ -219,11 +227,12 @@ export function car(context: Ctx)
         flat(context, STEEL, () => dot({ context, x, y: 22, radius: 4.5 }));
     }
 }
+
 export function roulette(context: Ctx)
 {
     solid(context, '#6B3E26', () => dot({ context, x: 0, y: 0, radius: 44 }));
     const count = 14;
-    const seg  = TAU / count;
+    const seg   = TAU / count;
 
     for (let i = 0; i < count; i++)
     {
@@ -261,6 +270,7 @@ export function roulette(context: Ctx)
     solid(context, GOLD, () => dot({ context, x: 0, y: 0, radius: 6 }));
     solid(context, '#fff', () => dot({ context, x: 22, y: -22, radius: 5 }));
 }
+
 export function scooter(context: Ctx)
 {
     bar({ context, color: GOLD, width: 8, path:  () =>
@@ -290,6 +300,7 @@ export function scooter(context: Ctx)
         flat(context, DEEP_GOLD, () => dot({ context, x, y: 30, radius: 4 }));
     }
 }
+
 export function brokenHeart(context: Ctx)
 {
     const crack = [0, -26, -7, -12, 5, 0, -5, 14, 2, 25, 0, 38];
@@ -305,27 +316,28 @@ export function brokenHeart(context: Ctx)
         context.lineTo(0, -70);
 
         const drawLineTo = () =>
-{
-for (let i = 0; i < crack.length; i += 2)
         {
-            context.lineTo(crack[i], crack[i + 1]);
-        }
+            for (let i = 0; i < crack.length; i += 2)
+            {
+                context.lineTo(crack[i], crack[i + 1]);
+            }
 
-        context.lineTo(0, 70);
-        context.lineTo(side * 70, 70);
-        context.closePath();
-        context.clip();
-        context.beginPath();
-        heartPath(context);
-        context.fillStyle = RED;
-        context.fill();
+            context.lineTo(0, 70);
+            context.lineTo(side * 70, 70);
+            context.closePath();
+            context.clip();
+            context.beginPath();
+            heartPath(context);
+            context.fillStyle = RED;
+            context.fill();
 
-        if (side < 0)
-        {
-            flat(context, 'rgba(255,255,255,.45)', () => oval({ context, x: -29, y: -24, rx: 8, ry: 5, rot: -0.7 }));
-        }
-};
-drawLineTo();
+            if (side < 0)
+            {
+                flat(context, 'rgba(255,255,255,.45)', () => oval({ context, x: -29, y: -24, rx: 8, ry: 5, rot: -0.7 }));
+            }
+        };
+
+        drawLineTo();
 
         // the outline is cut in half by the clip, so it's stroked twice as wide, round the crack too
         context.lineWidth = OUT * 2;
@@ -344,6 +356,7 @@ drawLineTo();
         context.restore();
     }
 }
+
 export function pan(context: Ctx)
 {
     context.save();
@@ -364,6 +377,7 @@ export function pan(context: Ctx)
     flat(context, 'rgba(255,255,255,.7)', () => dot({ context, x: -12, y: -6, radius: 2.5 }));
     context.restore();
 }
+
 export function upgrade(context: Ctx)
 {
     [[-40, 18], [-14, 32], [12, 48]].forEach(([x, height2]) => solid(context, SKY, () => box({ context, x, y: 40 - height2, width: 20, height: height2, radius: 4 })));
@@ -376,6 +390,7 @@ export function upgrade(context: Ctx)
     } });
     solid(context, GREEN, () => poly(context, 44, -42, 39, -14, 18, -35));
 }
+
 export function sprig(context: Ctx)
 {
     bar({ context, color: DEEP_GREEN, width: 5, path:  () =>
@@ -389,6 +404,7 @@ export function sprig(context: Ctx)
     leaf({ context, color: DEEP_GREEN, x: 3, y: -8, first: -0.3, len: 30, width: 10 });
     leaf({ context, color: GREEN, x: 12, y: -24, first: -1.4, len: 26, width: 10 });
 }
+
 export function backpack(context: Ctx)
 {
     bar({ context, color: '#7A2A22', width: 6, path: () => context.arc(0, -30, 11, Math.PI, TAU) });
@@ -398,6 +414,7 @@ export function backpack(context: Ctx)
     flat(context, '#7A2A22', () => context.rect(-4, -4, 8, 18));
     solid(context, GOLD, () => box({ context, x: -7, y: 4, width: 14, height: 10, radius: 2 }));
 }
+
 export function target(context: Ctx)
 {
     [[42, RED], [32, CREAM], [22, RED], [12, CREAM]].forEach(([label, col]) => solid(context, col as string, () => dot({ context, x: 0, y: 0, radius: label as number })));
@@ -413,9 +430,10 @@ export function target(context: Ctx)
         poly(context, 30, -30, 46, -34, 40, -40);
     });
 }
+
 export function runner(context: Ctx)
 {
-    const PANTS   = '#22303C';
+    const PANTS  = '#22303C';
     const JACKET = '#2F6FD0';
     line({ context, color: '#8FB3C9', width: 4, path:  () =>
     {
@@ -463,6 +481,7 @@ export function runner(context: Ctx)
         context.closePath();
     });
 }
+
 export function boot(context: Ctx)
 {
     solid(context, '#3B2A20', () => box({ context, x: -32, y: 30, width: 72, height: 11, radius: 5 }));

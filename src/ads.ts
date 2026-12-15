@@ -4,15 +4,17 @@ import { flagPegs, rippled } from './propsAds';
 import { bake, canvasTex, type Draw, mesh, type Part } from './render';
 import { FY, V } from './util';
 import { FLAGS_STEP_COUNT, FLAGS_STEP_COUNT_2, ITEM_X_THRESHOLD, highIn, spot, type Ad } from './marketAds';
+
 export { type Ad } from './marketAds';
 import { cookingShow, critic, gourmetGuide, lanternSigns, magazines, marketAds, menuBoard, ringLight } from './restaurantAds';
+
 export { marketAds } from './restaurantAds';
 
 function worldFlags(): Ad
 {
     const group         = spot({ x: 0, y: FY, z: 13.0, height: 0 });
     const winner        = 64;
-    const height2      = 42;
+    const height2       = 42;
     const flags: Draw[] = [
         context =>
         {
@@ -122,9 +124,9 @@ function worldFlags(): Ad
         },
     ];
 
-    const ROUND   = 8;
+    const ROUND  = 8;
     const ISRAEL = 8;
-    const atlas   = canvasTex(winner * 4, height2 * 3, context => flags.forEach((draw2, i) =>
+    const atlas  = canvasTex(winner * 4, height2 * 3, context => flags.forEach((draw2, i) =>
     {
         context.save();
         context.translate((i % 4) * winner, Math.floor(i / 4) * height2);
@@ -138,7 +140,7 @@ function worldFlags(): Ad
     // each flag design is a little plane whose texture coordinates pick its cell of the atlas
     const cell = (planeGeometry: PlaneGeometry, i: number) =>
     {
-        const uv  = planeGeometry.attributes.uv;
+        const uv = planeGeometry.attributes.uv;
         const u0 = (i % 4) / 4;
         const v0 = 1 - (Math.floor(i / 4) + 1) / 3;
 
@@ -152,7 +154,7 @@ function worldFlags(): Ad
 
     const cells         = flags.map((_, i) => cell(new PlaneGeometry(0.32, 0.21), i));
     const offsetX       = HALL_BOX.x1 - 0.3;
-    const y            = (x: number) => 3.2 - 0.5 * (1 - (x / offsetX) ** 2);
+    const y             = (x: number) => 3.2 - 0.5 * (1 - (x / offsetX) ** 2);
     const parts: Part[] = [];
     let i               = 0;
 
@@ -160,34 +162,36 @@ function worldFlags(): Ad
 
     addStrung();
 
-function addStrung()
-{
-for (let x = -offsetX + 0.3; x < offsetX - 0.2; x += 0.44, i++)
+    function addStrung()
     {
-        const item = Math.abs(x) < ITEM_X_THRESHOLD ? ISRAEL : (i * 3) % ROUND;
-        order.push(item);
-        parts.push({ geo: cells[item], at: [x, y(x) - 0.12, 0] });
+        for (let x = -offsetX + 0.3; x < offsetX - 0.2; x += 0.44, i++)
+        {
+            const item = Math.abs(x) < ITEM_X_THRESHOLD ? ISRAEL : (i * 3) % ROUND;
+            order.push(item);
+            parts.push({ geo: cells[item], at: [x, y(x) - 0.12, 0] });
+        }
+
+        const strung = new Mesh(bake(parts), new MeshLambertMaterial({ map: atlas, side: DoubleSide }));
+        group.add(strung);
+        const string = new CatmullRomCurve3([-offsetX, -offsetX / 2, 0, offsetX / 2, offsetX].map(x => V(x, y(x), 0)));
+        group.add(mesh({ geo: new TubeGeometry(string, 40, 0.012, 4), material: 0xF4F1E8 }));
+        // High: the same flags rippling, pegged to the string, which is tied off on a bracket at each wall
+        highIn(group, strung, () =>
+        {
+            const waving = flags.map((_, index) => rippled(cell(new PlaneGeometry(0.32, 0.21, 8, 2), index), 0.32));
+            const mesh2  = new Mesh(bake(parts.map((point, index) => ({ ...point, geo: waving[order[index]] }))), strung.material);
+            mesh2.add(flagPegs({ at: parts.map(point => [point.at[0], point.at[1] + 0.105]), offsetX, y: y(offsetX), wall: HALL_BOX.x1 }).mesh({ cast: false }));
+
+            return mesh2;
+        });
     }
-
-    const strung = new Mesh(bake(parts), new MeshLambertMaterial({ map: atlas, side: DoubleSide }));
-    group.add(strung);
-    const string = new CatmullRomCurve3([-offsetX, -offsetX / 2, 0, offsetX / 2, offsetX].map(x => V(x, y(x), 0)));
-    group.add(mesh({ geo: new TubeGeometry(string, 40, 0.012, 4), material: 0xF4F1E8 }));
-    // High: the same flags rippling, pegged to the string, which is tied off on a bracket at each wall
-    highIn(group, strung, () =>
-    {
-        const waving = flags.map((_, index) => rippled(cell(new PlaneGeometry(0.32, 0.21, 8, 2), index), 0.32));
-        const mesh2  = new Mesh(bake(parts.map((point, index) => ({ ...point, geo: waving[order[index]] }))), strung.material);
-        mesh2.add(flagPegs({ at: parts.map(point => [point.at[0], point.at[1] + 0.105]), offsetX, y: y(offsetX), wall: HALL_BOX.x1 }).mesh({ cast: false }));
-
-        return mesh2;
-    });
-}
 
     return { g: group };
 }
+
 export const restaurantAds: Ad[] = [menuBoard(), lanternSigns(), ringLight(), critic(), magazines(), cookingShow(), gourmetGuide(), worldFlags()];
-let time = 0;
+let time                         = 0;
+
 export function updAds(dt: number)
 {
     time += dt;

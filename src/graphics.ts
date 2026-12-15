@@ -11,7 +11,7 @@ export const gfx = { quality: 'high' as Quality, choice: 'auto' as Choice, picke
 
 try
 {
-    const label  = localStorage.getItem(KEY);
+    const label = localStorage.getItem(KEY);
     const first = localStorage.getItem(AUTO_KEY);
 
     if (isQuality(label))
@@ -105,18 +105,18 @@ export function lowAfterLoss()
 }
 
 const SETTLE = 3;
-const SPAN  = 2;
+const SPAN   = 2;
 
 const BAR = {
     high: { fps: 50, p95: 0.025, p99: 0.05 },
     low:  { fps: 25, p95: 0.05, p99: Infinity },
 };
 const BAD  = 4;
-const OF  = 5;
+const OF   = 5;
 let settle = SETTLE;
-let span  = 0;
+let span   = 0;
 
-const times: number[]   = [];
+const times: number[]  = [];
 const looks: boolean[] = [];
 
 function watchAgain()
@@ -159,32 +159,33 @@ export function frameDrawn(sec: number)
     times.push(sec);
 
     const qualityNow = gfx.quality;
-return finishBar();
 
-function finishBar()
-{
-if (span < SPAN)
+    return finishBar();
+
+    function finishBar()
     {
-        return;
+        if (span < SPAN)
+        {
+            return;
+        }
+
+        times.sort((first2, second) => first2 - second);
+        const bar = BAR[qualityNow];
+        looks.push(times.length / span < bar.fps || pct(times, 0.95) > bar.p95 || pct(times, 0.99) > bar.p99);
+
+        if (looks.length > OF)
+        {
+            looks.shift();
+        }
+
+        span = 0;
+        times.length = 0;
+
+        if (looks.filter(Boolean).length < BAD)
+        {
+            return;
+        }
+
+        drop(qualityNow === 'high' ? 'low' : 'potato');
     }
-
-    times.sort((first2, second) => first2 - second);
-    const bar = BAR[qualityNow];
-    looks.push(times.length / span < bar.fps || pct(times, 0.95) > bar.p95 || pct(times, 0.99) > bar.p99);
-
-    if (looks.length > OF)
-    {
-        looks.shift();
-    }
-
-    span = 0;
-    times.length = 0;
-
-    if (looks.filter(Boolean).length < BAD)
-    {
-        return;
-    }
-
-    drop(qualityNow === 'high' ? 'low' : 'potato');
-}
 }

@@ -49,15 +49,15 @@ export function fuguLines(): string[]
 // ---------- his bubble ----------
 const talk = bubble(cellar);
 
-let near   = false;
+let near  = false;
 let next  = 0;
 let shown = '';
 
 let upTo     = 0;
-let beat    = 0;
+let beat     = 0;
 const LETTER = 0.042;
-const COMMA = 0.09;
-const STOP  = 0.75;
+const COMMA  = 0.09;
+const STOP   = 0.75;
 
 function mouth(dt: number)
 {
@@ -65,7 +65,7 @@ function mouth(dt: number)
 
     while (beat <= 0 && upTo < shown.length)
     {
-        const ch     = shown[upTo++];
+        const ch    = shown[upTo++];
         const after = shown[upTo];
 
         if ('.!?'.includes(ch) && !'.!?'.includes(after ?? 'x'))

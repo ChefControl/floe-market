@@ -14,10 +14,10 @@ const report = (over: Partial<StoredReport> = {}): StoredReport => ({
 // Stand-ins that keep everything in memory.
 function services(reports: StoredReport[], old: { id: string; issue?: number; keep?: number }[] = [])
 {
-    const db                 = new Map(reports.map(storedReport => [storedReport.id, { ...storedReport }]));
-    const filed              = new Map<string, { issue: number; at: number; until: number }>();
+    const db                = new Map(reports.map(storedReport => [storedReport.id, { ...storedReport }]));
+    const filed             = new Map<string, { issue: number; at: number; until: number }>();
     const removed: string[] = [];
-    const store: Store       = {
+    const store: Store      = {
         async pending()
         {
             return [...db.values()].filter(radius => radius.status !== 'filed');
@@ -42,7 +42,7 @@ function services(reports: StoredReport[], old: { id: string; issue?: number; ke
         },
     };
     const made: { title: string; body: string; labels: string[] }[] = [];
-    const edits                                                    = new Map<number, string>();
+    const edits                                                     = new Map<number, string>();
     const existing                                                  = new Map<number, string>([[3, 'old issue ' + '![x](u) <!-- shot -->']]);
     const issues: Issues                                            = {
         async find(text)
@@ -65,9 +65,9 @@ function services(reports: StoredReport[], old: { id: string; issue?: number; ke
             edits.set(count, second);
         },
     };
-    const put: string[]  = [];
+    const put: string[] = [];
     const log: string[] = [];
-    const files: Files   = {
+    const files: Files  = {
         put(...[id, name, data, until])
         {
             put.push(`${id}/${name}:${typeof data === 'string' ? data : data.length + ' bytes'}`);

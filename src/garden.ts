@@ -17,7 +17,7 @@ const ROWS = [
     { side: -1 as const, z: 21.0, xs: [-4.5, -5.8, -7.1, -8.4] },
 ];
 
-const SEAT_D  = 0.58;
+const SEAT_D = 0.58;
 const LANE_D = 1.15;
 
 const TURN_X  = 3.6;
@@ -70,12 +70,12 @@ const rows = ROWS.map(radius =>
 
     hiLo(group, () =>
     {
-        const hi       = new Group();
+        const hi      = new Group();
         const second  = new Build();
         const snow    = new Build();
         const table   = teaTable(TABLE_H);
         const seat    = stool();
-        const sh       = new Build();
+        const sh      = new Build();
         const parasol = wagasa({ height: 2.1, top: 2.15, radius: 0.8, rise: 0.32, snow: sh });
 
         for (const x of radius.xs)
@@ -141,7 +141,7 @@ export const waiters: Waiter[] = [];
 
 const SPEED = 4.5;
 
-const TRAY     = 4;
+const TRAY    = 4;
 const ON_TRAY = 0.6;
 const LINGER  = 0.8;
 
@@ -153,9 +153,9 @@ const trayGeo = new CylinderGeometry(0.32, 0.3, 0.03, 20);
 
 function trayPos(waiter: Waiter, i: number, count: number)
 {
-    const vector    = fwd(waiter.h);
+    const vector   = fwd(waiter.h);
     const [sx, sz] = TRAY_SPOTS[Math.min(TRAY, Math.max(1, count))][Math.min(i, TRAY - 1)] ?? [0, 0];
-    const cx        = waiter.g.position.x + vector.x * (0.55 + sz);
+    const cx       = waiter.g.position.x + vector.x * (0.55 + sz);
     const cz       = waiter.g.position.z + vector.z * (0.55 + sz);
 
     return V(cx + vector.z * sx, waiter.g.position.y + 0.84, cz - vector.x * sx);
@@ -192,12 +192,12 @@ function trip(waiter: Waiter, stops: Diner[]): Waiter['path']
     const key                 = (diner2: Diner) => (rowOf(diner2) === waiter.row ? 0 : 1) * 1e4 + diner2.seat.via[1].z * 10 + Math.abs(diner2.seat.via[1].x);
     const out: Waiter['path'] = [];
     let row                   = -1;
-    let lane: number | null  = null;
+    let lane: number | null   = null;
 
     for (const diner2 of [...stops].sort((first, second) => key(first) - key(second)))
     {
         const [turn, at] = diner2.seat.via;
-        const radius    = rowOf(diner2);
+        const radius     = rowOf(diner2);
 
         if (radius !== row)
         {
@@ -235,7 +235,7 @@ function trip(waiter: Waiter, stops: Diner[]): Waiter['path']
 function home(waiter: Waiter, from: Vector3): Waiter['path']
 {
     const radius = from.x > 0 ? 0 : 1;
-    const turn  = V(Math.sign(from.x) * TURN_X, 0, from.z);
+    const turn   = V(Math.sign(from.x) * TURN_X, 0, from.z);
 
     return [turn, ...[...ROW_WAY[radius]].reverse(), waiter.home].map(at => ({ at: at.clone() }));
 }
@@ -261,88 +261,90 @@ function updWaiter(waiter: Waiter, dt: number)
         moveEnt(waiter, waiter.home, dt);
 
         const placeWaiter = () =>
-{
-if (!waiter.moving)
         {
-            waiter.h = Math.PI;
-        }
-
-        for (const point of waiter.moving ? [] : forMe(waiter))
-        {
-            if (!waiter.tray.hasRoom())
+            if (!waiter.moving)
             {
-                break;
+                waiter.h = Math.PI;
             }
 
-            servingPass.items.splice(servingPass.items.indexOf(point), 1);
-            point.scale.setScalar(ON_TRAY);
-            waiter.tray.receive({ mesh: point, dur: 0.3, arc: 0.4 });
-        }
+            for (const point of waiter.moving ? [] : forMe(waiter))
+            {
+                if (!waiter.tray.hasRoom())
+                {
+                    break;
+                }
 
-        servingPass.layout();
+                servingPass.items.splice(servingPass.items.indexOf(point), 1);
+                point.scale.setScalar(ON_TRAY);
+                waiter.tray.receive({ mesh: point, dur: 0.3, arc: 0.4 });
+            }
 
-        if (waiter.tray.totalCount)
-        {
-            waiter.waited += dt;
-        }
+            servingPass.layout();
 
-        // off as soon as the tray's full, or once nothing more for them has come out for a moment
-        if (waiter.tray.items.length && !waiter.tray.incoming && (!waiter.tray.hasRoom() || waiter.waited > LINGER))
-        {
-            const stops = [...new Set(waiter.tray.items.map(mesh2 => mesh2.userData.diner as Diner))].filter(seated);
-            waiter.state = 'out';
-            waiter.path = trip(waiter, stops);
-            waiter.waited = 0;
-        }
-};
-placeWaiter();
+            if (waiter.tray.totalCount)
+            {
+                waiter.waited += dt;
+            }
+
+            // off as soon as the tray's full, or once nothing more for them has come out for a moment
+            if (waiter.tray.items.length && !waiter.tray.incoming && (!waiter.tray.hasRoom() || waiter.waited > LINGER))
+            {
+                const stops = [...new Set(waiter.tray.items.map(mesh2 => mesh2.userData.diner as Diner))].filter(seated);
+                waiter.state = 'out';
+                waiter.path = trip(waiter, stops);
+                waiter.waited = 0;
+            }
+        };
+
+        placeWaiter();
     }
     else
     {
         const stop = waiter.path[0];
 
         const addWaiter = () =>
-{
-if (moveEnt(waiter, stop.at, dt))
         {
-            waiter.path.shift();
-            const diner2 = stop.d;
-
-            if (diner2)
+            if (moveEnt(waiter, stop.at, dt))
             {
-                const mine = seated(diner2) ? waiter.tray.items.filter(mesh2 => mesh2.userData.diner === diner2) : [];
-                mine.forEach((mesh2, i) =>
+                waiter.path.shift();
+                const diner2 = stop.d;
+
+                if (diner2)
                 {
-                    waiter.tray.items.splice(waiter.tray.items.indexOf(mesh2), 1);
-                    mesh2.scale.setScalar(1);
-                    delete mesh2.userData.diner;
-                    diner2.coming--;
-
-                    // straight to a diner who's waiting; next to one who's still eating
-                    if (diner2.state === 'wait' && !diner2.served.length)
+                    const mine = seated(diner2) ? waiter.tray.items.filter(mesh2 => mesh2.userData.diner === diner2) : [];
+                    mine.forEach((mesh2, i) =>
                     {
-                        take(diner2, mesh2);
-                    }
-                    else
-                    {
-                        diner2.served.push(mesh2);
-                        fly({ object: mesh2, toFn: () => diner2.seat.ledge, dur: 0.3 + i * 0.08, arc: 0.5, done: () => clink(diner2.seat.ledge) });
-                    }
-                });
+                        waiter.tray.items.splice(waiter.tray.items.indexOf(mesh2), 1);
+                        mesh2.scale.setScalar(1);
+                        delete mesh2.userData.diner;
+                        diner2.coming--;
 
-                if (!waiter.path.some(x => x.d))
+                        // straight to a diner who's waiting; next to one who's still eating
+                        if (diner2.state === 'wait' && !diner2.served.length)
+                        {
+                            take(diner2, mesh2);
+                        }
+                        else
+                        {
+                            diner2.served.push(mesh2);
+                            fly({ object: mesh2, toFn: () => diner2.seat.ledge, dur: 0.3 + i * 0.08, arc: 0.5, done: () => clink(diner2.seat.ledge) });
+                        }
+                    });
+
+                    if (!waiter.path.some(x => x.d))
+                    {
+                        waiter.path = home(waiter, stop.at);
+                    } // last table: head back
+                }
+
+                if (!waiter.path.length)
                 {
-                    waiter.path = home(waiter, stop.at);
-                } // last table: head back
+                    waiter.state = 'home';
+                }
             }
+        };
 
-            if (!waiter.path.length)
-            {
-                waiter.state = 'home';
-            }
-        }
-};
-addWaiter();
+        addWaiter();
     }
 
     waiter.g.position.y = groundY({ point: waiter.g.position });

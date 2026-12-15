@@ -74,10 +74,10 @@ export const toTill = (values: number[]) =>
 };
 
 let taken               = 0;
-let takenT             = 0;
-let owed               = 0;
+let takenT              = 0;
+let owed                = 0;
 const seconds: number[] = [];
-const WINDOW           = 180;
+const WINDOW            = 180;
 
 export const tillRate = () => (seconds.length ? seconds.reduce((total, second) => total + second, 0) / seconds.length : 0);
 

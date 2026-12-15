@@ -45,12 +45,12 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     const { player, wallet } = game2;
     const point              = player.g.position;
     const bought: Purchase[] = [];
-    const samples: Sample[] = [];
-    const fights: Fought[]  = [];
+    const samples: Sample[]  = [];
+    const fights: Fought[]   = [];
     const logged             = new WeakSet<object>();
     let rangFc               = -1;
-    let wasCalled           = false;
-    let waited              = false;
+    let wasCalled            = false;
+    let waited               = false;
     const books: Books       = { bowls: 0, prize: 0, resto: 0, spent: {}, shows: 0, showSecs: 0, idle: 0, wait: 0, lines: [], locals: [] };
 
     const spend = (kind: string, value2: number) =>
@@ -81,7 +81,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
     const best    = new Map<string, number>();
     let rushBonus = 0;
-    let pushes   = 0;
+    let pushes    = 0;
 
     const PILE_STAND = ring ? { bar: ring.plan.CHIP_SPOT, mama: ring.plan.MAMA_CHIPS } : { bar: { x: 0, z: 0 }, mama: { x: 0, z: 0 } };
 
@@ -89,10 +89,10 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
     let lastFc                                                                                = '';
     let time                                                                                  = 0;
-    let earned                                                                               = 0;
-    let lastMoney                                                                            = wallet.money;
-    let nextSample                                                                           = 0;
-    let beaten                                                                               = ring ? ring.fight.currentFight().beaten : 0;
+    let earned                                                                                = 0;
+    let lastMoney                                                                             = wallet.money;
+    let nextSample                                                                            = 0;
+    let beaten                                                                                = ring ? ring.fight.currentFight().beaten : 0;
     let plan: { path: position2[]; until: () => boolean; maxT: number; buy?: boolean } | null = null;
 
     let holding = false;
@@ -127,134 +127,137 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         track();
         time += dt;
 
-recordPurchases();
-function recordPurchases()
-{
-        for (const x of game2.unlocks.tiles)
+        recordPurchases();
+
+        function recordPurchases()
         {
-            if (x.done && !seen.get(x.id) && !(ring && x.line))
+            for (const x of game2.unlocks.tiles)
             {
-                seen.set(x.id, 1);
-                bought.push({ t: time, id: x.id, cost: x.cost, money: wallet.money, rating: game2.rating.rating() });
-
-                const chooseSpend = (): string =>
+                if (x.done && !seen.get(x.id) && !(ring && x.line))
                 {
-                    if (x.id === 'buyout')
+                    seen.set(x.id, 1);
+                    bought.push({ t: time, id: x.id, cost: x.cost, money: wallet.money, rating: game2.rating.rating() });
+
+                    const chooseSpend = (): string =>
                     {
-                        return 'buyout';
-                    }
+                        if (x.id === 'buyout')
+                        {
+                            return 'buyout';
+                        }
 
-                    if (x.id.startsWith('tier'))
+                        if (x.id.startsWith('tier'))
+                        {
+                            return 'venue';
+                        }
+
+                        if (['steam', 'smoke', 'shelves'].includes(x.id))
+                        {
+                            return 'line upgrades';
+                        }
+
+                        return 'hires';
+                    };
+
+                    if (ring && x.stage === 3)
                     {
-                        return 'venue';
+                        spend(chooseSpend(), x.cost / 1000);
                     }
+                }
+            }
 
-                    if (['steam', 'smoke', 'shelves'].includes(x.id))
-                    {
-                        return 'line upgrades';
-                    }
-
-                    return 'hires';
-                };
-
-                if (ring && x.stage === 3)
+            if (ring && machines)
+            {
+                for (const factor of ['rice', 'fish', 'mush'] as const)
                 {
-                    spend(chooseSpend(), x.cost / 1000);
+                    const count2 = ring.fight.currentFight().lines[factor].n;
+
+                    // (the grow room's first bed is Hakkaku's prize)
+                    while (machines[factor] < count2)
+                    {
+                        machines[factor]++;
+
+                        if (factor === 'mush' && machines[factor] === 1)
+                        {
+                            continue;
+                        }
+
+                        const cost = Math.round(ring.fight.MACH_COST[factor] * ring.fight.MACH_STEP ** (machines[factor] - 2)) * 1000;
+                        bought.push({ t: time, id: `${factor}#${machines[factor]}`, cost, money: wallet.money, rating: game2.rating.rating() });
+                        spend('machines', cost / 1000);
+                    }
+                }
+            }
+
+            for (const mod2 of game2.economy.MODS)
+            {
+                const count3 = game2.economy.mods[mod2.id];
+
+                if (count3 > seen.get(mod2.id)!)
+                {
+                    seen.set(mod2.id, count3);
+                    bought.push({ t: time, id: `${mod2.id}${count3}`, cost: Math.round(mod2.cost * mod2.step ** (count3 - 1)), money: wallet.money, rating: game2.rating.rating() });
+
+                    if (ring)
+                    {
+                        spend(`level: ${mod2.id}`, Math.round(mod2.cost * mod2.step ** (count3 - 1)) / 1000);
+                    }
                 }
             }
         }
-
-        if (ring && machines)
-        {
-            for (const factor of ['rice', 'fish', 'mush'] as const)
-            {
-                const count2 = ring.fight.currentFight().lines[factor].n;
-
-                // (the grow room's first bed is Hakkaku's prize)
-                while (machines[factor] < count2)
-                {
-                    machines[factor]++;
-
-                    if (factor === 'mush' && machines[factor] === 1)
-                    {
-                        continue;
-                    }
-
-                    const cost = Math.round(ring.fight.MACH_COST[factor] * ring.fight.MACH_STEP ** (machines[factor] - 2)) * 1000;
-                    bought.push({ t: time, id: `${factor}#${machines[factor]}`, cost, money: wallet.money, rating: game2.rating.rating() });
-                    spend('machines', cost / 1000);
-                }
-            }
-        }
-
-        for (const mod2 of game2.economy.MODS)
-        {
-            const count3 = game2.economy.mods[mod2.id];
-
-            if (count3 > seen.get(mod2.id)!)
-            {
-                seen.set(mod2.id, count3);
-                bought.push({ t: time, id: `${mod2.id}${count3}`, cost: Math.round(mod2.cost * mod2.step ** (count3 - 1)), money: wallet.money, rating: game2.rating.rating() });
-
-                if (ring)
-                {
-                    spend(`level: ${mod2.id}`, Math.round(mod2.cost * mod2.step ** (count3 - 1)) / 1000);
-                }
-            }
-        }
-}
 
         // (and every boss's rush, once his bell's done)
-recordRush();
-function recordRush()
-{
-        const right = ring?.fight.currentFight().rush;
+        recordRush();
 
-        // (whether he was called in during a local fight, and walked in after it)
-        if (ring && right && !right.done && right.walk === ring.fight.WALK_IN)
+        function recordRush()
         {
-            waited = wasCalled;
-        }
+            const right = ring?.fight.currentFight().rush;
 
-        wasCalled = !!ring?.fight.currentFight().called;
-
-        if (ring && right?.done && !logged.has(right))
-        {
-            logged.add(right);
-            const second = ring.fight.bossOf(right.boss);
-            fights.push({ t: time, boss: second.name, n: right.n, need: ring.fight.toBeat(second, right.n), turned: right.turned, forecast: rangFc, win: right.win, bell: right.t, dry: right.dryT, waited, bonus: rushBonus, slam: right.slam });
-        }
-
-        // (the bonus the pot had as a boss walked in)
-        if (ring && right && !right.done && right.walk === ring.fight.WALK_IN)
-        {
-            rushBonus = ring.fight.currentFight().bonus.t > 0 ? ring.fight.currentFight().bonus.pct : 0;
-        }
-}
-
-playFinisher();
-function playFinisher()
-{
-        const fin = ring && style.slam ? ring.fight.finish() : null;
-
-        if (fin && ring)
-        {
-            if (fin.step === 'push' && fin.t * (style.tryhard ? 10 : 5) >= pushes + 1)
+            // (whether he was called in during a local fight, and walked in after it)
+            if (ring && right && !right.done && right.walk === ring.fight.WALK_IN)
             {
-                pushes++;
-                ring.fight.push();
+                waited = wasCalled;
             }
 
-            if (ring.fight.slamOn(fin) && fin.held >= (style.tryhard ? 0 : 0.3))
+            wasCalled = !!ring?.fight.currentFight().called;
+
+            if (ring && right?.done && !logged.has(right))
             {
-                ring.fight.slamDown();
+                logged.add(right);
+                const second = ring.fight.bossOf(right.boss);
+                fights.push({ t: time, boss: second.name, n: right.n, need: ring.fight.toBeat(second, right.n), turned: right.turned, forecast: rangFc, win: right.win, bell: right.t, dry: right.dryT, waited, bonus: rushBonus, slam: right.slam });
+            }
+
+            // (the bonus the pot had as a boss walked in)
+            if (ring && right && !right.done && right.walk === ring.fight.WALK_IN)
+            {
+                rushBonus = ring.fight.currentFight().bonus.t > 0 ? ring.fight.currentFight().bonus.pct : 0;
             }
         }
-        else
+
+        playFinisher();
+
+        function playFinisher()
         {
-            pushes = 0;
+            const fin = ring && style.slam ? ring.fight.finish() : null;
+
+            if (fin && ring)
+            {
+                if (fin.step === 'push' && fin.t * (style.tryhard ? 10 : 5) >= pushes + 1)
+                {
+                    pushes++;
+                    ring.fight.push();
+                }
+
+                if (ring.fight.slamOn(fin) && fin.held >= (style.tryhard ? 0 : 0.3))
+                {
+                    ring.fight.slamDown();
+                }
+            }
+            else
+            {
+                pushes = 0;
+            }
         }
-}
 
         // (down in the cellar, the bosses beaten, as if bought)
         if (ring && ring.fight.currentFight().beaten > beaten)
@@ -301,8 +304,8 @@ function playFinisher()
         {
             // through the doorways, room by room, and round the furniture (and the ladder's foot) in each
             const cellar2          = ring.cellar;
-            const lADDER_PAD      = cellar2.LADDER_PAD;
-            const compute         = (factor: 'rice' | 'fish' | 'mush') => ring.fight.currentFight().lines[factor].n;
+            const lADDER_PAD       = cellar2.LADDER_PAD;
+            const compute          = (factor: 'rice' | 'fish' | 'mush') => ring.fight.currentFight().lines[factor].n;
             const boxes            = [...cellar2.cellarBoxes({ machines: { rice: compute('rice'), fish: compute('fish'), mush: compute('mush') } }), [lADDER_PAD.x, lADDER_PAD.z, lADDER_PAD.r, lADDER_PAD.r] as [number, number, number, number]];
             const out: position2[] = [];
             let here: position2    = { x: point.x, z: point.z };
@@ -322,15 +325,15 @@ function playFinisher()
         }
 
         const DOOR_IN          = { x: -9.2, z: 3.2 };
-        const DOOR_OUT        = { x: -11.7, z: 3.2 };
+        const DOOR_OUT         = { x: -11.7, z: 3.2 };
         const out: position2[] = [];
         let here: position2    = { x: point.x, z: point.z };
         const side             = (other: position2) => (other.x < 0 ? -1 : 1);
         const farmFrom         = inFarm(here);
-        const farmTo          = inFarm(to);
+        const farmTo           = inFarm(to);
         // the fertilizer shed's deck is reached from the south end of the path
         const PATH_END = { x: -11.7, z: 6.0 };
-        const yard    = (other: position2) => inFarm(other) && other.z > 5.5;
+        const yard     = (other: position2) => inFarm(other) && other.z > 5.5;
 
         if (yard(here) && !yard(to))
         {
@@ -437,7 +440,7 @@ function playFinisher()
 
         if (width)
         {
-            const dx        = width.x - point.x;
+            const dx       = width.x - point.x;
             const dz       = width.z - point.z;
             const distance = Math.hypot(dx, dz);
             const scale    = player.speed * dt;
@@ -534,7 +537,7 @@ function playFinisher()
 
     const rates = () =>
     {
-        const first   = takings[0];
+        const first  = takings[0];
         const second = takings[takings.length - 1];
         const model  = first && second && second.t > first.t ? (second.t - first.t) / 60 : 0;
 
@@ -544,7 +547,7 @@ function playFinisher()
     function whatIf<Item>(item: Ring['fight'], ups: Up[], read: () => Item): Item
     {
         const fight2 = item.currentFight();
-        const mods  = { ...game2.economy.mods };
+        const mods   = { ...game2.economy.mods };
         const keep   = {
             hires:   { ...fight2.hires }, crew:    fight2.crew.slice(), slide:   fight2.slide, fast:    fight2.fast, pantry:  { ...fight2.pantry }, pot:     fight2.pot.slice(), counter: fight2.counter.slice(), stall:   fight2.stall.slice(),
             lines:   (['rice', 'fish', 'mush'] as const).map(factor => ({ k: factor, n: fight2.lines[factor].n, up: fight2.lines[factor].up, m: fight2.lines[factor].m.slice(), items: fight2.lines[factor].m.map(machine => machine.items) })),
@@ -606,7 +609,7 @@ function playFinisher()
 
     function forBoss(item: Ring['fight']): Up[]
     {
-        const fight2     = item.currentFight();
+        const fight2    = item.currentFight();
         const out: Up[] = [];
 
         for (const x of game2.unlocks.menuOffer())
@@ -633,7 +636,7 @@ function playFinisher()
 
         // (a level's price and whether it's open go by the levels before it)
         const economy2 = game2.economy;
-        const lv      = economy2.mods.cellarcrew;
+        const lv       = economy2.mods.cellarcrew;
 
         try
         {
@@ -699,13 +702,13 @@ function playFinisher()
 
     function forChips(item: Ring['fight']): Up[]
     {
-        const fight2     = item.currentFight();
+        const fight2    = item.currentFight();
         const radius    = rates();
         const out: Up[] = [];
         const economy2  = game2.economy;
         const fedAll    = lastLocal.fed >= lastLocal.crowd - 1;
-        const crowd      = (seats: number, street: number) => Math.round(seats * Math.min(1, 0.45 * economy2.MOD.street.per ** street));
-        const c0         = item.crowdNow();
+        const crowd     = (seats: number, street: number) => Math.round(seats * Math.min(1, 0.45 * economy2.MOD.street.per ** street));
+        const c0        = item.crowdNow();
         const levelOk   = (id: 'bowls' | 'street') => economy2.modCost(id) !== null && game2.shop.modOffered(id) && game2.shop.modOpen(id) && !style.skip?.some(key2 => key2 === id || (key2.startsWith(id) && Number(key2.slice(id.length)) <= economy2.mods[id]));
 
         if (levelOk('bowls'))
@@ -746,7 +749,7 @@ function playFinisher()
     function tryWant(item: Ring['fight']): Up | null
     {
         const fight2 = item.currentFight();
-        const key   = `${bought.length}|${fight2.beaten}`;
+        const key    = `${bought.length}|${fight2.beaten}`;
 
         if (fight2.rush || fight2.called)
         {
@@ -759,7 +762,7 @@ function playFinisher()
         }
 
         // (what's piled up to be scooped counts: it's a walk away)
-        const model   = (wallet.money + cashSpots().reduce((total, color) => total + color.v, 0)) / 1000;
+        const model  = (wallet.money + cashSpots().reduce((total, color) => total + color.v, 0)) / 1000;
         const radius = rates();
         const rate   = radius.stall + radius.resto;
 
@@ -768,7 +771,7 @@ function playFinisher()
             return way.ups[0];
         }
 
-        const loan2  = ring!.loan;
+        const loan2 = ring!.loan;
         const short = way.cost - model;
         const max   = way.ups.length && fight2.beaten >= 2 && loan2.owed() <= 0 && short > 0 ? loan2.freezeLimit() : 0;
 
@@ -786,7 +789,7 @@ function playFinisher()
             }
         }
 
-        const left  = way.cost + item.BUYOUT;
+        const left = way.cost + item.BUYOUT;
         const soon = (color: number, more: number) => (color > model ? (color - model) / rate : 0) + (left - Math.max(0, model - color)) / (rate + more);
 
         const collectFilter = () =>
@@ -822,9 +825,9 @@ function playFinisher()
             return undefined;
         }
 
-        const on    = game2.unlocks.menuOffer().filter(x => !style.skip?.includes(x.id));
+        const on   = game2.unlocks.menuOffer().filter(x => !style.skip?.includes(x.id));
         const keys = KEY[ring.fight.currentFight().beaten] ?? [];
-        const key   = keys.map(key2 => on.find(x => x.id === key2)).find(Boolean);
+        const key  = keys.map(key2 => on.find(x => x.id === key2)).find(Boolean);
 
         return ring.fight.currentFight().beaten >= ring.fight.BOSSES.length ? key : key ?? on.sort((first, second) => first.cost - second.cost)[0];
     };
@@ -863,12 +866,13 @@ function playFinisher()
     {
     // (the try-hard, down in the cellar, buys by its sums: tryWant)
         if (ring && style.tryhard && game2.layout.level.down)
-{
-return planPurchase(ring);
-}
-function planPurchase(ring: Ring)
-{
-            const want  = tryWant(ring.fight);
+        {
+            return planPurchase(ring);
+        }
+
+        function planPurchase(ring: Ring)
+        {
+            const want = tryWant(ring.fight);
             const tile = nextTile();
             const cash = cashSpots();
             const held = cash.reduce((total, color) => total + color.v, 0);
@@ -910,7 +914,7 @@ function planPurchase(ring: Ring)
                 }
                 else
                 {
-                    const id  = want.mod!;
+                    const id = want.mod!;
                     const at = game2.shop.SHOPS[game2.layout.stage.n - 1];
                     const lv = game2.economy.mods[id];
                     go({ to: at, until: () => (near(at, 0.6) && (game2.shop.buyMod(id) || true)) || game2.economy.mods[id] > lv, maxT: 25 });
@@ -931,9 +935,9 @@ function planPurchase(ring: Ring)
         }
 
         // (nor a ring level while a boss is in: the shop's across the cellar, and the rush wants the player's hands)
-        const tile         = nextTile();
+        const tile        = nextTile();
         const mod         = game2.stage.staging() || ring?.fight.currentFight().rush ? undefined : nextMod();
-        const cash         = cashSpots();
+        const cash        = cashSpots();
         const uncollected = cash.reduce((total, color2) => total + color2.v, 0);
         // (with a gold tile in sight, it saves up for that rather than buying more levels)
         let modCost = mod && !(tile?.gold) ? game2.economy.modCost(mod.id)! : Infinity;
@@ -954,7 +958,7 @@ function planPurchase(ring: Ring)
 
         if (mod && wallet.money >= modCost && (!tile || modCost < tile.cost - tile.paid))
         {
-            const at  = mod.shed ? game2.shed.SHED_AT : game2.shop.SHOPS[game2.layout.stage.n - 1];
+            const at = mod.shed ? game2.shed.SHED_AT : game2.shop.SHOPS[game2.layout.stage.n - 1];
             const lv = game2.economy.mods[mod.id];
             go({ to: at, until: () => near(at, 0.6) && (game2.shop.buyMod(mod.id) || true) || game2.economy.mods[mod.id] > lv, maxT: 25 });
 
@@ -969,65 +973,129 @@ function planPurchase(ring: Ring)
             return;
         }
 
-chooseDestination();
-function chooseDestination()
-{
-        const target = Math.min(tile ? tile.cost - tile.paid : Infinity, modCost) - wallet.money;
-        // (down in the cellar, a pile's worth the walk at 20 chips, or at 150 whatever's wanted)
-        const [low, high] = game2.layout.level.down ? [20_000, 150_000] : [40, 150];
+        chooseDestination();
 
-        if (cash.length && (uncollected >= Math.min(target, low) || uncollected > high))
+        function chooseDestination()
         {
-            const color2 = cash[0];
-            go({ to: color2.pos, until: () => near(color2.pos, 1.2) && cashSpots().every(x => x.pos !== color2.pos), maxT: 20 });
+            const target = Math.min(tile ? tile.cost - tile.paid : Infinity, modCost) - wallet.money;
+            // (down in the cellar, a pile's worth the walk at 20 chips, or at 150 whatever's wanted)
+            const [low, high] = game2.layout.level.down ? [20_000, 150_000] : [40, 150];
 
-            return;
+            if (cash.length && (uncollected >= Math.min(target, low) || uncollected > high))
+            {
+                const color2 = cash[0];
+                go({ to: color2.pos, until: () => near(color2.pos, 1.2) && cashSpots().every(x => x.pos !== color2.pos), maxT: 20 });
+
+                return;
+            }
+
+            if (game2.layout.stage.n === 1)
+            {
+                return decide1();
+            }
+
+            if (game2.layout.level.down && ring)
+            {
+                return decide3(ring);
+            }
+
+            decide2();
         }
-
-        if (game2.layout.stage.n === 1)
-        {
-            return decide1();
-        }
-
-        if (game2.layout.level.down && ring)
-        {
-            return decide3(ring);
-        }
-
-        decide2();
-}
 
     }
 
     function decide3({ cellar, plan: plan2, fight: fight2 }: Ring)
     {
         const fight3 = fight2.currentFight();
-        const back  = player.back;
-        const room  = () => back.cap - back.totalCount;
+        const back   = player.back;
+        const room   = () => back.cap - back.totalCount;
         const READY  = { rice: 'rrice', fish: 'cfish', mush: 'mush' } as const;
-        const HIRE  = { rice: 'washer', fish: 'salter', mush: 'picker' } as const;
+        const HIRE   = { rice: 'washer', fish: 'salter', mush: 'picker' } as const;
 
-if (tryForecast())
-{
-return;
-}
-function tryForecast()
-{
-        if (style.tryhard && !fight3.rush && !fight3.called && fight2.nextBoss())
+        if (tryForecast())
         {
-            const need     = fight2.toBeat(fight2.nextBoss()!);
-            const running = fight3.bonus.t > 0;
-            const fc      = fight2.forecast(0, running ? { need } : { bonus: 50, need });
+            return;
+        }
 
-            if (fc)
+        function tryForecast()
+        {
+            if (style.tryhard && !fight3.rush && !fight3.called && fight2.nextBoss())
             {
-                best.set(fc.boss.name, Math.max(best.get(fc.boss.name) ?? 0, fc.turned));
-                lastFc = `${fc.boss.face} ${fc.turned}/${need}`;
+                const need    = fight2.toBeat(fight2.nextBoss()!);
+                const running = fight3.bonus.t > 0;
+                const fc      = fight2.forecast(0, running ? { need } : { bonus: 50, need });
+
+                if (fc)
+                {
+                    best.set(fc.boss.name, Math.max(best.get(fc.boss.name) ?? 0, fc.turned));
+                    lastFc = `${fc.boss.face} ${fc.turned}/${need}`;
+                }
+
+                if (fc && fc.turned >= need)
+                {
+                    if (running)
+                    {
+                        rangFc = fc.turned;
+
+                        if (near(plan2.GONG_PAD, 0.3))
+                        {
+                            go({ to: plan2.GONG_PAD, until: () => !!fight3.rush || fight3.called, maxT: 2, buy: true });
+                        }
+                        else
+                        {
+                            go({ to: plan2.GONG_PAD, until: () => near(plan2.GONG_PAD, 0.3), maxT: 20 });
+                        }
+
+                        return true;
+                    }
+
+                    if (fight2.canShow())
+                    {
+                        if (near(plan2.POT_PAD, 0.3))
+                        {
+                            fight2.showResult(12);
+                            time += style.showSecs;
+                            books.shows++;
+                            books.showSecs += style.showSecs;
+                            books.lines.push(`${mmss(time)}  cooking show before ${fc.boss.name}: +50% (forecast ${fc.turned}, need ${need})`);
+                        }
+                        else
+                        {
+                            go({ to: plan2.POT_PAD, until: () => near(plan2.POT_PAD, 0.3), maxT: 20 });
+                        }
+
+                        return true;
+                    }
+                }
             }
 
-            if (fc && fc.turned >= need)
+            return false;
+        }
+
+        // a boss, once the gong says his whole crowd will turn
+        if (tryChallenge())
+        {
+            return;
+        }
+
+        function tryChallenge()
+        {
+            if (!style.tryhard && !fight3.rush && fight2.nextBoss())
             {
-                if (running)
+                const fc = fight2.forecast(0, { need: fight2.toBeat(fight2.nextBoss()!) });
+
+                if (fc)
+                {
+                    best.set(fc.boss.name, Math.max(best.get(fc.boss.name) ?? 0, fc.turned));
+                }
+
+                if (fc)
+                {
+                    lastFc = `${fc.boss.face} ${fc.turned}/${fight2.toBeat(fc.boss)}`;
+                }
+
+                // (the gong's panel says it from the gong: walk over, and ring it only if it still says so there)
+                if (fc && fc.turned >= fight2.toBeat(fc.boss))
                 {
                     rangFc = fc.turned;
 
@@ -1043,15 +1111,19 @@ function tryForecast()
                     return true;
                 }
 
-                if (fight2.canShow())
+                // not yet, but the cooking show's bonus would do it: play it at the pot first (the game holds still meanwhile)
+                const tier = fight2.BONUS_TIERS.find(x => style.show >= x.min)!;
+                const fb   = tier.pct && fight2.canShow() && !fight3.called ? fight2.forecast(0, { bonus: tier.pct, need: fight2.toBeat(fight2.nextBoss()!) }) : null;
+
+                if (fb && fb.turned >= fight2.toBeat(fb.boss))
                 {
                     if (near(plan2.POT_PAD, 0.3))
                     {
-                        fight2.showResult(12);
+                        fight2.showResult(style.show);
                         time += style.showSecs;
                         books.shows++;
                         books.showSecs += style.showSecs;
-                        books.lines.push(`${mmss(time)}  cooking show before ${fc.boss.name}: +50% (forecast ${fc.turned}, need ${need})`);
+                        books.lines.push(`${mmss(time)}  cooking show before ${fb.boss.name}: +${tier.pct}% (forecast ${fc?.turned ?? 0} → ${fb.turned}, need ${fight2.toBeat(fb.boss)})`);
                     }
                     else
                     {
@@ -1061,72 +1133,9 @@ function tryForecast()
                     return true;
                 }
             }
+
+            return false;
         }
-return false;
-}
-
-        // a boss, once the gong says his whole crowd will turn
-if (tryChallenge())
-{
-return;
-}
-function tryChallenge()
-{
-        if (!style.tryhard && !fight3.rush && fight2.nextBoss())
-        {
-            const fc = fight2.forecast(0, { need: fight2.toBeat(fight2.nextBoss()!) });
-
-            if (fc)
-            {
-                best.set(fc.boss.name, Math.max(best.get(fc.boss.name) ?? 0, fc.turned));
-            }
-
-            if (fc)
-            {
-                lastFc = `${fc.boss.face} ${fc.turned}/${fight2.toBeat(fc.boss)}`;
-            }
-
-            // (the gong's panel says it from the gong: walk over, and ring it only if it still says so there)
-            if (fc && fc.turned >= fight2.toBeat(fc.boss))
-            {
-                rangFc = fc.turned;
-
-                if (near(plan2.GONG_PAD, 0.3))
-                {
-                    go({ to: plan2.GONG_PAD, until: () => !!fight3.rush || fight3.called, maxT: 2, buy: true });
-                }
-                else
-                {
-                    go({ to: plan2.GONG_PAD, until: () => near(plan2.GONG_PAD, 0.3), maxT: 20 });
-                }
-
-                return true;
-            }
-
-            // not yet, but the cooking show's bonus would do it: play it at the pot first (the game holds still meanwhile)
-            const tier = fight2.BONUS_TIERS.find(x => style.show >= x.min)!;
-            const fb   = tier.pct && fight2.canShow() && !fight3.called ? fight2.forecast(0, { bonus: tier.pct, need: fight2.toBeat(fight2.nextBoss()!) }) : null;
-
-            if (fb && fb.turned >= fight2.toBeat(fb.boss))
-            {
-                if (near(plan2.POT_PAD, 0.3))
-                {
-                    fight2.showResult(style.show);
-                    time += style.showSecs;
-                    books.shows++;
-                    books.showSecs += style.showSecs;
-                    books.lines.push(`${mmss(time)}  cooking show before ${fb.boss.name}: +${tier.pct}% (forecast ${fc?.turned ?? 0} → ${fb.turned}, need ${fight2.toBeat(fb.boss)})`);
-                }
-                else
-                {
-                    go({ to: plan2.POT_PAD, until: () => near(plan2.POT_PAD, 0.3), maxT: 20 });
-                }
-
-                return true;
-            }
-        }
-return false;
-}
 
         if (back.count('bowl') && fight3.stall.length < fight2.STALL_CAP)
         {
@@ -1174,113 +1183,115 @@ return false;
             return;
         }
 
-if (tryRestock())
-{
-return;
-}
-function tryRestock()
-{
-        const help = style.help && !back.count('bowl') && !fight3.rush;
+        if (tryRestock())
+        {
+            return;
+        }
 
-        for (const ing of [...fight2.inPot()].sort((first, second) => fight3.pantry[first] - fight3.pantry[second]).flatMap(ing2 => (help ? [[ing2, 0], [ing2, 1]] : [[ing2, 0]]) as [typeof ing2, number][])
-            .sort((first, second) => first[1] - second[1]).map(([ing2, pass]) =>
-            {
-                const chooseMap = () =>
+        function tryRestock()
+        {
+            const help = style.help && !back.count('bowl') && !fight3.rush;
+
+            for (const ing of [...fight2.inPot()].sort((first, second) => fight3.pantry[first] - fight3.pantry[second]).flatMap(ing2 => (help ? [[ing2, 0], [ing2, 1]] : [[ing2, 0]]) as [typeof ing2, number][])
+                .sort((first, second) => first[1] - second[1]).map(([ing2, pass]) =>
                 {
-                    if (pass && fight3.hires[HIRE[ing2]] && fight3.pantry[ing2] < fight2.LEDGE_CAP - 8)
+                    const chooseMap = () =>
                     {
-                        return ing2;
+                        if (pass && fight3.hires[HIRE[ing2]] && fight3.pantry[ing2] < fight2.LEDGE_CAP - 8)
+                        {
+                            return ing2;
+                        }
+
+                        if (!pass && !fight3.hires[HIRE[ing2]])
+                        {
+                            return ing2;
+                        }
+
+                        return null;
+                    };
+
+                    return (chooseMap());
+                }))
+            {
+                if (!ing)
+                {
+                    continue;
+                }
+
+                const ms = fight3.lines[ing].m;
+
+                const collectFilter2 = () =>
+                {
+                    const result = [];
+
+                    for (const candidate of ms.map((machine, i) => [i, fight2.doneCount(ing, machine)]))
+                    {
+                        const [, distance] = candidate;
+
+                        if (distance > 0)
+                        {
+                            result.push(candidate);
+                        }
                     }
 
-                    if (!pass && !fight3.hires[HIRE[ing2]])
-                    {
-                        return ing2;
-                    }
-
-                    return null;
+                    return result;
                 };
 
-                return (chooseMap());
-            }))
-        {
-            if (!ing)
-            {
-                continue;
-            }
+                const ready = collectFilter2().sort((first, second) => second[1] - first[1]);
+                const raw   = ing === 'mush' ? 0 : back.count(ing);
 
-            const ms = fight3.lines[ing].m;
-
-            const collectFilter2 = () =>
-            {
-                const result = [];
-
-                for (const candidate of ms.map((machine, i) => [i, fight2.doneCount(ing, machine)]))
+                if (ready.length && (room() || raw))
                 {
-                    const [, distance] = candidate;
+                    const i = ready[0][0];
+                    go({ to: plan2.machinePad(ing, i, ms.length), until: () => fight2.doneCount(ing, ms[i]) === 0 || (!back.hasRoom() && !back.count(ing)), maxT: 15 });
 
-                    if (distance > 0)
-                    {
-                        result.push(candidate);
-                    }
+                    return true;
                 }
 
-                return result;
-            };
-
-            const ready = collectFilter2().sort((first, second) => second[1] - first[1]);
-            const raw   = ing === 'mush' ? 0 : back.count(ing);
-
-            if (ready.length && (room() || raw))
-            {
-                const i = ready[0][0];
-                go({ to: plan2.machinePad(ing, i, ms.length), until: () => fight2.doneCount(ing, ms[i]) === 0 || (!back.hasRoom() && !back.count(ing)), maxT: 15 });
-
-                return true;
-            }
-
-            if (ing === 'mush')
-            {
-                continue;
-            }
-
-            const collectFilter3 = () =>
-            {
-                const result = [];
-
-                for (const candidate of ms.map((machine, i) => [i, fight2.freeCount(ing, machine)]))
+                if (ing === 'mush')
                 {
-                    const [, count2] = candidate;
-
-                    if (count2 > 0)
-                    {
-                        result.push(candidate);
-                    }
+                    continue;
                 }
 
-                return result;
-            };
+                const collectFilter3 = () =>
+                {
+                    const result = [];
 
-            const free = collectFilter3();
+                    for (const candidate of ms.map((machine, i) => [i, fight2.freeCount(ing, machine)]))
+                    {
+                        const [, count2] = candidate;
 
-            if (raw && free.length)
-            {
-                const i = free[0][0];
-                go({ to: plan2.machinePad(ing, i, ms.length), until: () => !back.count(ing) || fight2.freeCount(ing, ms[i]) === 0, maxT: 15 });
+                        if (count2 > 0)
+                        {
+                            result.push(candidate);
+                        }
+                    }
 
-                return true;
+                    return result;
+                };
+
+                const free = collectFilter3();
+
+                if (raw && free.length)
+                {
+                    const i = free[0][0];
+                    go({ to: plan2.machinePad(ing, i, ms.length), until: () => !back.count(ing) || fight2.freeCount(ing, ms[i]) === 0, maxT: 15 });
+
+                    return true;
+                }
+
+                const open = free.reduce((sum, [, count2]) => sum + count2, 0);
+
+                if (open > raw && room())
+                {
+                    go({ to: plan2.BIN_PADS[ing], until: () => back.count(ing) >= open || !back.hasRoom(), maxT: 10 });
+
+                    return true;
+                }
             }
 
-            const open = free.reduce((sum, [, count2]) => sum + count2, 0);
-
-            if (open > raw && room())
-            {
-                go({ to: plan2.BIN_PADS[ing], until: () => back.count(ing) >= open || !back.hasRoom(), maxT: 10 });
-
-                return true;
-            }
+            return false;
         }
-return false;
-}
 
         const ready     = () => fight2.inPot().some(ing2 => back.count(READY[ing2]));
         const bowlsWait = !fight3.hires.attendant && fight3.counter.length > 0 && fight3.stall.length < 6;
@@ -1345,11 +1356,11 @@ return false;
     function decide2()
     {
         const restaurant2 = game2.restaurant;
-        const rice       = game2.rice;
-        const hands      = style.riceHands !== false || !rice.riceFarmer();
+        const rice        = game2.rice;
+        const hands       = style.riceHands !== false || !rice.riceFarmer();
         const fish        = player.back.count('fish');
-        const bags       = player.back.count('rice');
-        const room       = player.back.cap - player.back.totalCount;
+        const bags        = player.back.count('rice');
+        const room        = player.back.cap - player.back.totalCount;
         // out in the field with room for more: harvest the rest of what's ripe before carrying it in
         const ripeHere = rice.field.cells.filter(cell => cell.grow >= 1 && !cell.taken)
             .sort((cell, second) => (cell.x - point.x) ** 2 + (cell.z - point.z) ** 2 - ((second.x - point.x) ** 2 + (second.z - point.z) ** 2));
@@ -1376,7 +1387,7 @@ return false;
             return;
         }
 
-        const needFish  = restaurant2.fishTray.totalCount / restaurant2.fishTray.cap;
+        const needFish = restaurant2.fishTray.totalCount / restaurant2.fishTray.cap;
         const needRice = restaurant2.ricePot.totalCount / restaurant2.ricePot.cap;
 
         if (hands && needRice <= needFish && restaurant2.ricePot.hasRoom())
@@ -1457,14 +1468,14 @@ return false;
 export function cellarRoute({ boxes, first, second, walls }: { boxes: [number, number, number, number][]; first: position2; second: position2; walls?: { x0: number; x1: number; z0: number; z1: number } }): position2[]
 {
     const PAD    = 0.12;
-    const out   = boxes.map(([cx, cz, hx, hz]) => [cx - hx - PAD, cx + hx + PAD, cz - hz - PAD, cz + hz + PAD]);
+    const out    = boxes.map(([cx, cz, hx, hz]) => [cx - hx - PAD, cx + hx + PAD, cz - hz - PAD, cz + hz + PAD]);
     const inside = (other: position2) => out.some(([x0, x1, z0, z1]) => other.x > x0 + 0.01 && other.x < x1 - 0.01 && other.z > z0 + 0.01 && other.z < z1 - 0.01);
 
     const blocked = (point: position2, other: position2) => out.some(([x0, x1, z0, z1]) =>
     {
-        let t0    = 0.001;
+        let t0   = 0.001;
         let t1   = 0.999;
-        const dx  = other.x - point.x;
+        const dx = other.x - point.x;
         const dz = other.z - point.z;
 
         for (const [pp, qq] of [[-dx, point.x - x0], [dx, x1 - point.x], [-dz, point.z - z0], [dz, z1 - point.z]])
@@ -1534,8 +1545,8 @@ export function cellarRoute({ boxes, first, second, walls }: { boxes: [number, n
 
     const nodes: position2[] = [first, second, ...collectFilter4()];
     const dist               = nodes.map(() => Infinity);
-    const prev              = nodes.map(() => -1);
-    const done              = nodes.map(() => false);
+    const prev               = nodes.map(() => -1);
+    const done               = nodes.map(() => false);
     dist[0] = 0;
 
     for (;;)

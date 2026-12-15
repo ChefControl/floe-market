@@ -6,7 +6,7 @@ import { $, ring, SUSHI } from './stage3Ring';
 // Counts reads of `name` on `on` (an own getter over whatever it had), until `undo()`.
 function countReads(on: object, name: string, value?: () => number)
 {
-    let count                 = 0;
+    let count                = 0;
     let proto: object | null = on;
 
     while (proto && !Object.getOwnPropertyDescriptor(proto, name))
@@ -15,7 +15,7 @@ function countReads(on: object, name: string, value?: () => number)
     }
 
     const had  = proto && Object.getOwnPropertyDescriptor(proto, name);
-    const own = Object.getOwnPropertyDescriptor(on, name);
+    const own  = Object.getOwnPropertyDescriptor(on, name);
     const read = had?.get ? () => had.get!.call(on) : () => had?.value;
 
     const recordRead = () =>
@@ -69,7 +69,7 @@ describe('a frame in the cellar', () =>
         game.player.g.position.set(plan.GONG_PAD.x, game.player.g.position.y, plan.GONG_PAD.z);
         frames(0.2);
         expect(fight.ringGong()).toBe(true);
-        const width   = countReads(window, 'innerWidth');
+        const width  = countReads(window, 'innerWidth');
         const height = countReads(window, 'innerHeight');
 
         try
@@ -136,15 +136,15 @@ describe('a frame in the cellar', () =>
             return F().bout.phase === 'fight';
         }, 60 + fight.WALK_IN);
         // (fit() measures a name's box first: jsdom's is 0 wide, so that's all it does, once a fit)
-        const you   = countReads($('rushYou'), 'clientWidth', () => 0);
+        const you  = countReads($('rushYou'), 'clientWidth', () => 0);
         const them = countReads($('rushThem'), 'clientWidth', () => 0);
 
         try
         {
             const said  = () => ['rushYou', 'rushBell', 'rushThem'].map(id => $(id).textContent).join('|');
             let changes = 0;
-            let was    = said();
-            let knots  = new Set<string>();
+            let was     = said();
+            let knots   = new Set<string>();
 
             for (let i = 0; i < 90 && F().bout.phase === 'fight'; i++)
             {
@@ -183,7 +183,7 @@ describe('a frame in the cellar', () =>
     {
         const { g, cellar } = await ring();
         g.run(0.5);
-        const { scene }   = g.render;
+        const { scene }  = g.render;
         const { judged } = await import('../src/levelCull');
         const ABOVE      = g.layout.CELLAR_Y + 15;
         // (judged first, before Box3 places everything and works out the shapes' boxes for it)
@@ -192,9 +192,9 @@ describe('a frame in the cellar', () =>
 
         for (const object of scene.children)
         {
-            const box    = new Box3().setFromObject(object);
+            const box   = new Box3().setFromObject(object);
             const inst  = !!(object as InstancedMesh).isInstancedMesh;
-            const up     = !inst && !box.isEmpty() && box.min.y > ABOVE;
+            const up    = !inst && !box.isEmpty() && box.min.y > ABOVE;
             const below = !!object.userData.below || (!inst && !box.isEmpty() && box.max.y < ABOVE);
             expect(got.get(object), object.name || object.type).toEqual({ up, below });
 
@@ -224,14 +224,14 @@ describe('a frame in the cellar', () =>
         expect(seen.measuredBelow).toBeGreaterThan(0);
         expect(seen.neither).toBeGreaterThan(0);
         // and the cellar's group, thousands of pieces, is given up on a few pieces in: it isn't wholly up top
-        let pieces  = 0;
+        let pieces = 0;
         let looked = 0;
         cellar.cellar.traverse(() =>
         {
             pieces++;
         });
         const { Object3D } = await import('three');
-        const place       = Object3D.prototype.updateWorldMatrix;
+        const place        = Object3D.prototype.updateWorldMatrix;
 
         Object3D.prototype.updateWorldMatrix = function (...first)
         {

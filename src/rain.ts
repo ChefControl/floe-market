@@ -21,22 +21,22 @@ const FREE_THRESHOLD  = 0.1;
 const HOUSE = { x: 26.4, z: HOUSE_PATH_Z, w: 4, d: 5.6, h: 2.5 };
 const FRONT = HOUSE.x - HOUSE.w / 2;
 
-const LAWN_X0  = YARD.x0 - 0.6;
+const LAWN_X0 = YARD.x0 - 0.6;
 const DECK_X1 = 8;
 
 export const RAIN_PAD = { x: 21.6, z: HOUSE_PATH_Z, r: 0.95 };
 // The front yard (behind a low picket fence with a gate where the path comes in) and the path are in layout.ts.
 
-const pathMat  = seasonal(PAL.path);
+const pathMat = seasonal(PAL.path);
 const lawnMat = seasonal(PAL.lawn);
-const roofMat  = seasonal([0xF7FAFC, 0xB0574F, 0xB0574F, 0xB0574F]);
+const roofMat = seasonal([0xF7FAFC, 0xB0574F, 0xB0574F, 0xB0574F]);
 
 function path(x0: number, roadX: number)
 {
     const group = new Group();
     scene.add(group);
     const road = { x0: roadX - ROAD_HALF, x1: roadX + ROAD_HALF };
-    const x1  = LAWN_X0;
+    const x1   = LAWN_X0;
 
     for (const [first, second] of [[x0, road.x0], [road.x1, x1]])
     {
@@ -68,7 +68,7 @@ function path(x0: number, roadX: number)
     return group;
 }
 
-const path1  = path(DECK_X1, ROAD1_X);
+const path1 = path(DECK_X1, ROAD1_X);
 const path2 = path(HALL_BOX.x1 + 0.15, ROAD2_X);
 path2.visible = false;
 
@@ -96,192 +96,192 @@ function build()
     // Low picket fence around the yard, open where the path comes in.
     addGable();
 
-function addGable()
-{
-const fx   = YARD.x0 - 0.45;
-    const fz0 = YARD.z0 - 0.45;
-    const fz1 = YARD.z1 + 0.45;
-    // baked: the pickets (which cast shadows) in one mesh, the rails (which don't) in another
-    const pickets: Part[] = [];
-    addPicket();
-
-function addPicket()
-{
-const rails: Part[]  = [];
-    const picketGeo      = new BoxGeometry(0.08, 0.6, 0.08);
-    const picket          = (x: number, z: number) => pickets.push({ geo: picketGeo, at: [x, FY + 0.3, z] });
-
-    for (let z = fz0; z <= fz1 + 0.01; z += 0.35)
+    function addGable()
     {
-        if (Math.abs(z - HOUSE_PATH_Z) > BUILD_THRESHOLD)
+        const fx  = YARD.x0 - 0.45;
+        const fz0 = YARD.z0 - 0.45;
+        const fz1 = YARD.z1 + 0.45;
+        // baked: the pickets (which cast shadows) in one mesh, the rails (which don't) in another
+        const pickets: Part[] = [];
+        addPicket();
+
+        function addPicket()
         {
-            picket(fx, z);
-        }
-    }
+            const rails: Part[] = [];
+            const picketGeo     = new BoxGeometry(0.08, 0.6, 0.08);
+            const picket        = (x: number, z: number) => pickets.push({ geo: picketGeo, at: [x, FY + 0.3, z] });
 
-    for (let x = fx + 0.35; x < FRONT; x += 0.35)
-    {
-        picket(x, fz0);
-        picket(x, fz1);
-    }
-
-    for (const [z0, z1] of [[fz0, HOUSE_PATH_Z - 0.6], [HOUSE_PATH_Z + 0.6, fz1]])
-    {
-        rails.push({ geo: new BoxGeometry(0.05, 0.06, z1 - z0), at: [fx, FY + 0.42, (z0 + z1) / 2] });
-    }
-
-    for (const z of [fz0, fz1])
-    {
-        rails.push({ geo: new BoxGeometry(FRONT - fx, 0.06, 0.05), at: [(fx + FRONT) / 2, FY + 0.42, z] });
-    }
-
-    put(mesh({ geo: bake(pickets), material: 0xFFFFFF, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(rails), material: 0xFFFFFF }));
-}
-
-    // The house: rose walls, a gable roof (snowy in winter), a red door, and her windows, lit.
-    const { x, z, w, d, h } = HOUSE;
-    put(mesh({ geo: new BoxGeometry(w, h, d), material: 0xE7B3AC, x, y: FY + h / 2, z, cast: true }));
-    const gable = new Shape();
-    gable.moveTo(-w / 2 - 0.35, 0);
-    gable.lineTo(0, 1.6);
-    gable.lineTo(w / 2 + 0.35, 0);
-    gable.closePath();
-    const roofGeo = new ExtrudeGeometry(gable, { depth: d + 0.5, bevelEnabled: false });
-    roofGeo.translate(0, 0, -(d + 0.5) / 2);
-    put(mesh({ geo: roofGeo, material: [mat(0xE7B3AC), roofMat], x, y: FY + h, z, cast: true }));
-    put(mesh({ geo: new BoxGeometry(w + 0.75, 0.12, d + 0.55), material: 0x8E4B45, x, y: FY + h + 0.02, z, cast: true }));
-    addAttic();
-
-function addAttic()
-{
-put(mesh({ geo: new BoxGeometry(0.5, 1.1, 0.5), material: 0x9C5A50, x: x + 0.8, y: FY + h + 1.1, z: z - 1.4, cast: true }));
-    put(mesh({ geo: new BoxGeometry(0.08, 1.75, 0.95), material: 0x8E2B2B, x: FRONT - 0.03, y: FY + 0.88, z }));
-    const knob = mesh({ geo: G.sphere, material: 0xF2C14E, x: FRONT - 0.09, y: FY + 0.85, z: z - 0.32 });
-    knob.scale.setScalar(0.05);
-    put(knob);
-    const glow = new MeshBasicMaterial({ color: 0xFFD98A });
-
-    for (const wz of [z - 1.65, z + 1.65])
-    {
-        put(mesh({ geo: new BoxGeometry(0.06, 0.95, 1.05), material: 0xFFFFFF, x: FRONT - 0.03, y: FY + 1.35, z: wz }));
-        put(mesh({ geo: new BoxGeometry(0.07, 0.8, 0.9), material: glow, x: FRONT - 0.04, y: FY + 1.35, z: wz }));
-        put(mesh({ geo: new BoxGeometry(0.08, 0.82, 0.05), material: 0xFFFFFF, x: FRONT - 0.05, y: FY + 1.35, z: wz }));
-    }
-
-    // Her bedroom window, on the side that faces the market's camera, so it's always in view.
-    for (const wx of [x - 0.85, x + 0.85])
-    {
-        put(mesh({ geo: new BoxGeometry(1.05, 0.95, 0.06), material: 0xFFFFFF, x: wx, y: FY + 1.35, z: z + d / 2 + 0.03 }));
-        put(mesh({ geo: new BoxGeometry(0.9, 0.8, 0.07), material: glow, x: wx, y: FY + 1.35, z: z + d / 2 + 0.04 }));
-        put(mesh({ geo: new BoxGeometry(0.05, 0.82, 0.08), material: 0xFFFFFF, x: wx, y: FY + 1.35, z: z + d / 2 + 0.05 }));
-    }
-
-    const attic = mesh({ geo: G.cyl, material: glow, x, y: FY + h + 0.55, z: z + d / 2 + 0.26 });
-    attic.rotation.x = Math.PI / 2;
-    attic.scale.set(0.32, 0.06, 0.32);
-    put(attic);
-    // Porch lamp by the door, and a street lamp over the circle.
-    addPorch();
-
-function addPorch()
-{
-const porch = mesh({ geo: G.sphere, material: glow, x: FRONT - 0.12, y: FY + 1.95, z: z + 0.75 });
-    porch.scale.setScalar(0.1);
-    put(porch);
-    // The street lamp stands just inside the fence, out of the player's way, leaning over toward the circle.
-    const lx   = RAIN_PAD.x;
-    const lz  = fz0 + 0.15;
-    const pole = mesh({ geo: G.cyl, material: 0x2C3A47, x: lx, y: FY + 1.3, z: lz, cast: true });
-    pole.scale.set(0.06, 2.6, 0.06);
-    put(pole);
-    put(mesh({ geo: new BoxGeometry(0.08, 0.06, 0.5), material: 0x2C3A47, x: lx, y: FY + 2.6, z: lz + 0.22 }));
-    const bulb = mesh({ geo: G.sphere, material: glow, x: lx, y: FY + 2.5, z: lz + 0.45 });
-    bulb.scale.set(0.13, 0.1, 0.13);
-    put(bulb);
-    // Her red mailbox by the gate, out on the grass well clear of the fence, its door facing the path.
-    const mx   = fx - 0.95;
-    const mz  = HOUSE_PATH_Z + 0.95;
-    const post = mesh({ geo: G.cyl, material: 0x7A5236, x: mx, y: (FY + 0.8) / 2, z: mz, cast: true });
-    post.scale.set(0.05, FY + 0.8, 0.05);
-    put(post);
-    put(mesh({ geo: new BoxGeometry(0.24, 0.26, 0.42), material: 0xD8394B, x: mx, y: FY + 0.9, z: mz, cast: true }));
-    // High: the same house, yard fence, lamp and mailbox in more detail (propsWorld.ts), the windows lit the same.
-    quietly(() =>
-    {
-        const group = new Group();
-        const lo   = new Group();
-        lo.add(...low);
-        scene.add(lo);
-        // everything the house, fence, lamp and mailbox are made of, put in place, baked into four meshes
-        const hi: Lit = { body: new Build(), trim: new Build(), glow: new Build(), snow: new Build() };
-
-        const place = (lit: Lit, matrix: Matrix4) =>
-        {
-            hi.body.addAll(lit.body, matrix);
-            hi.trim.addAll(lit.trim, matrix);
-            hi.glow.addAll(lit.glow, matrix);
-            hi.snow.addAll(lit.snow, matrix);
-        };
-
-        place(house({ width: w, depth: d, height: h, chimney: [0.8, -1.4] }), at({ x, y: FY, z }));
-        // smoke from the chimney pot (fx.ts, on High)
-        chimney(V(x + 0.88, FY + h + 2.0, z - 1.4));
-        place(streetLamp(2.6, 0.45, 2.5), at({ x: lx, y: FY, z: lz }));
-        place(mailbox(FY + 1.03), at({ x: mx, y: 0, z: mz }));
-        // the fence: its three stretches (the west one in two either side of the gate), posts at the corners and the gate
-        const gate                       = [HOUSE_PATH_Z - 0.55, HOUSE_PATH_Z + 0.55];
-        const posts: [number, number][] = [[fx, fz0], [fx, fz1], [fx, gate[0]], [fx, gate[1]]];
-        const free                       = ([px, pz]: [number, number]) => posts.every(([qx, qz]) => Math.hypot(px - qx, pz - qz) > FREE_THRESHOLD);
-        const along                      = (pts: [number, number][]) => pts.filter(free);
-
-        const collectFilter = () =>
-        {
-            const result = [];
-
-            for (const candidate of pickets.map(part => [part.at[0], part.at[2]] as [number, number]))
+            for (let z = fz0; z <= fz1 + 0.01; z += 0.35)
             {
-                const [px] = candidate;
-
-                if (px === fx)
+                if (Math.abs(z - HOUSE_PATH_Z) > BUILD_THRESHOLD)
                 {
-                    result.push(candidate);
+                    picket(fx, z);
                 }
             }
 
-            return result;
-        };
+            for (let x = fx + 0.35; x < FRONT; x += 0.35)
+            {
+                picket(x, fz0);
+                picket(x, fz1);
+            }
 
-        const west         = collectFilter();
-        const xs: number[] = [];
+            for (const [z0, z1] of [[fz0, HOUSE_PATH_Z - 0.6], [HOUSE_PATH_Z + 0.6, fz1]])
+            {
+                rails.push({ geo: new BoxGeometry(0.05, 0.06, z1 - z0), at: [fx, FY + 0.42, (z0 + z1) / 2] });
+            }
 
-        addSnow();
+            for (const z of [fz0, fz1])
+            {
+                rails.push({ geo: new BoxGeometry(FRONT - fx, 0.06, 0.05), at: [(fx + FRONT) / 2, FY + 0.42, z] });
+            }
 
-function addSnow()
-{
-for (let px = fx + 0.35; px < FRONT; px += 0.35)
-        {
-            xs.push(px);
+            put(mesh({ geo: bake(pickets), material: 0xFFFFFF, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(rails), material: 0xFFFFFF }));
         }
 
-        const { fence, snow } = picketFence([
-            { from: [fx, fz0], to: [fx, gate[0]], pickets: along(west.filter(([, pz]) => pz < HOUSE_PATH_Z)), inward: [1, 0] },
-            { from: [fx, gate[1]], to: [fx, fz1], pickets: along(west.filter(([, pz]) => pz > HOUSE_PATH_Z)), inward: [1, 0] },
-            { from: [fx, fz0], to: [FRONT, fz0], pickets: along(xs.map(px => [px, fz0])), inward: [0, 1] },
-            { from: [fx, fz1], to: [FRONT, fz1], pickets: along(xs.map(px => [px, fz1])), inward: [0, -1] },
-        ], posts, FY);
-        hi.body.addAll(fence, at({ x: 0, y: 0, z: 0 }));
-        hi.snow.addAll(snow, at({ x: 0, y: 0, z: 0 }));
-        group.add(hi.body.mesh(), hi.trim.mesh({ cast: false }), seasonLayer(hi.snow.mesh({ cast: false }), [1, 0, 0, 0]));
-        group.add(new Mesh(pack(hi.glow.pieces), glow));
-        scene.add(group);
-        detail(lo, group);
-}
-    });
-    // A few trees round the back.
-    scene.add(treeGroup([[30.5, HOUSE_PATH_Z - 3.8, 1.2, 0], [31.2, HOUSE_PATH_Z + 3.2, 1, 0], [24.5, HOUSE_PATH_Z + 5.2, 0.9, 0]]));
-}
-}
-}
+        // The house: rose walls, a gable roof (snowy in winter), a red door, and her windows, lit.
+        const { x, z, w, d, h } = HOUSE;
+        put(mesh({ geo: new BoxGeometry(w, h, d), material: 0xE7B3AC, x, y: FY + h / 2, z, cast: true }));
+        const gable = new Shape();
+        gable.moveTo(-w / 2 - 0.35, 0);
+        gable.lineTo(0, 1.6);
+        gable.lineTo(w / 2 + 0.35, 0);
+        gable.closePath();
+        const roofGeo = new ExtrudeGeometry(gable, { depth: d + 0.5, bevelEnabled: false });
+        roofGeo.translate(0, 0, -(d + 0.5) / 2);
+        put(mesh({ geo: roofGeo, material: [mat(0xE7B3AC), roofMat], x, y: FY + h, z, cast: true }));
+        put(mesh({ geo: new BoxGeometry(w + 0.75, 0.12, d + 0.55), material: 0x8E4B45, x, y: FY + h + 0.02, z, cast: true }));
+        addAttic();
+
+        function addAttic()
+        {
+            put(mesh({ geo: new BoxGeometry(0.5, 1.1, 0.5), material: 0x9C5A50, x: x + 0.8, y: FY + h + 1.1, z: z - 1.4, cast: true }));
+            put(mesh({ geo: new BoxGeometry(0.08, 1.75, 0.95), material: 0x8E2B2B, x: FRONT - 0.03, y: FY + 0.88, z }));
+            const knob = mesh({ geo: G.sphere, material: 0xF2C14E, x: FRONT - 0.09, y: FY + 0.85, z: z - 0.32 });
+            knob.scale.setScalar(0.05);
+            put(knob);
+            const glow = new MeshBasicMaterial({ color: 0xFFD98A });
+
+            for (const wz of [z - 1.65, z + 1.65])
+            {
+                put(mesh({ geo: new BoxGeometry(0.06, 0.95, 1.05), material: 0xFFFFFF, x: FRONT - 0.03, y: FY + 1.35, z: wz }));
+                put(mesh({ geo: new BoxGeometry(0.07, 0.8, 0.9), material: glow, x: FRONT - 0.04, y: FY + 1.35, z: wz }));
+                put(mesh({ geo: new BoxGeometry(0.08, 0.82, 0.05), material: 0xFFFFFF, x: FRONT - 0.05, y: FY + 1.35, z: wz }));
+            }
+
+            // Her bedroom window, on the side that faces the market's camera, so it's always in view.
+            for (const wx of [x - 0.85, x + 0.85])
+            {
+                put(mesh({ geo: new BoxGeometry(1.05, 0.95, 0.06), material: 0xFFFFFF, x: wx, y: FY + 1.35, z: z + d / 2 + 0.03 }));
+                put(mesh({ geo: new BoxGeometry(0.9, 0.8, 0.07), material: glow, x: wx, y: FY + 1.35, z: z + d / 2 + 0.04 }));
+                put(mesh({ geo: new BoxGeometry(0.05, 0.82, 0.08), material: 0xFFFFFF, x: wx, y: FY + 1.35, z: z + d / 2 + 0.05 }));
+            }
+
+            const attic = mesh({ geo: G.cyl, material: glow, x, y: FY + h + 0.55, z: z + d / 2 + 0.26 });
+            attic.rotation.x = Math.PI / 2;
+            attic.scale.set(0.32, 0.06, 0.32);
+            put(attic);
+            // Porch lamp by the door, and a street lamp over the circle.
+            addPorch();
+
+            function addPorch()
+            {
+                const porch = mesh({ geo: G.sphere, material: glow, x: FRONT - 0.12, y: FY + 1.95, z: z + 0.75 });
+                porch.scale.setScalar(0.1);
+                put(porch);
+                // The street lamp stands just inside the fence, out of the player's way, leaning over toward the circle.
+                const lx   = RAIN_PAD.x;
+                const lz   = fz0 + 0.15;
+                const pole = mesh({ geo: G.cyl, material: 0x2C3A47, x: lx, y: FY + 1.3, z: lz, cast: true });
+                pole.scale.set(0.06, 2.6, 0.06);
+                put(pole);
+                put(mesh({ geo: new BoxGeometry(0.08, 0.06, 0.5), material: 0x2C3A47, x: lx, y: FY + 2.6, z: lz + 0.22 }));
+                const bulb = mesh({ geo: G.sphere, material: glow, x: lx, y: FY + 2.5, z: lz + 0.45 });
+                bulb.scale.set(0.13, 0.1, 0.13);
+                put(bulb);
+                // Her red mailbox by the gate, out on the grass well clear of the fence, its door facing the path.
+                const mx   = fx - 0.95;
+                const mz   = HOUSE_PATH_Z + 0.95;
+                const post = mesh({ geo: G.cyl, material: 0x7A5236, x: mx, y: (FY + 0.8) / 2, z: mz, cast: true });
+                post.scale.set(0.05, FY + 0.8, 0.05);
+                put(post);
+                put(mesh({ geo: new BoxGeometry(0.24, 0.26, 0.42), material: 0xD8394B, x: mx, y: FY + 0.9, z: mz, cast: true }));
+                // High: the same house, yard fence, lamp and mailbox in more detail (propsWorld.ts), the windows lit the same.
+                quietly(() =>
+                {
+                    const group = new Group();
+                    const lo    = new Group();
+                    lo.add(...low);
+                    scene.add(lo);
+                    // everything the house, fence, lamp and mailbox are made of, put in place, baked into four meshes
+                    const hi: Lit = { body: new Build(), trim: new Build(), glow: new Build(), snow: new Build() };
+
+                    const place = (lit: Lit, matrix: Matrix4) =>
+                    {
+                        hi.body.addAll(lit.body, matrix);
+                        hi.trim.addAll(lit.trim, matrix);
+                        hi.glow.addAll(lit.glow, matrix);
+                        hi.snow.addAll(lit.snow, matrix);
+                    };
+
+                    place(house({ width: w, depth: d, height: h, chimney: [0.8, -1.4] }), at({ x, y: FY, z }));
+                    // smoke from the chimney pot (fx.ts, on High)
+                    chimney(V(x + 0.88, FY + h + 2.0, z - 1.4));
+                    place(streetLamp(2.6, 0.45, 2.5), at({ x: lx, y: FY, z: lz }));
+                    place(mailbox(FY + 1.03), at({ x: mx, y: 0, z: mz }));
+                    // the fence: its three stretches (the west one in two either side of the gate), posts at the corners and the gate
+                    const gate                      = [HOUSE_PATH_Z - 0.55, HOUSE_PATH_Z + 0.55];
+                    const posts: [number, number][] = [[fx, fz0], [fx, fz1], [fx, gate[0]], [fx, gate[1]]];
+                    const free                      = ([px, pz]: [number, number]) => posts.every(([qx, qz]) => Math.hypot(px - qx, pz - qz) > FREE_THRESHOLD);
+                    const along                     = (pts: [number, number][]) => pts.filter(free);
+
+                    const collectFilter = () =>
+                    {
+                        const result = [];
+
+                        for (const candidate of pickets.map(part => [part.at[0], part.at[2]] as [number, number]))
+                        {
+                            const [px] = candidate;
+
+                            if (px === fx)
+                            {
+                                result.push(candidate);
+                            }
+                        }
+
+                        return result;
+                    };
+
+                    const west         = collectFilter();
+                    const xs: number[] = [];
+
+                    addSnow();
+
+                    function addSnow()
+                    {
+                        for (let px = fx + 0.35; px < FRONT; px += 0.35)
+                        {
+                            xs.push(px);
+                        }
+
+                        const { fence, snow } = picketFence([
+                            { from: [fx, fz0], to: [fx, gate[0]], pickets: along(west.filter(([, pz]) => pz < HOUSE_PATH_Z)), inward: [1, 0] },
+                            { from: [fx, gate[1]], to: [fx, fz1], pickets: along(west.filter(([, pz]) => pz > HOUSE_PATH_Z)), inward: [1, 0] },
+                            { from: [fx, fz0], to: [FRONT, fz0], pickets: along(xs.map(px => [px, fz0])), inward: [0, 1] },
+                            { from: [fx, fz1], to: [FRONT, fz1], pickets: along(xs.map(px => [px, fz1])), inward: [0, -1] },
+                        ], posts, FY);
+                        hi.body.addAll(fence, at({ x: 0, y: 0, z: 0 }));
+                        hi.snow.addAll(snow, at({ x: 0, y: 0, z: 0 }));
+                        group.add(hi.body.mesh(), hi.trim.mesh({ cast: false }), seasonLayer(hi.snow.mesh({ cast: false }), [1, 0, 0, 0]));
+                        group.add(new Mesh(pack(hi.glow.pieces), glow));
+                        scene.add(group);
+                        detail(lo, group);
+                    }
+                });
+                // A few trees round the back.
+                scene.add(treeGroup([[30.5, HOUSE_PATH_Z - 3.8, 1.2, 0], [31.2, HOUSE_PATH_Z + 3.2, 1, 0], [24.5, HOUSE_PATH_Z + 5.2, 0.9, 0]]));
+            }
+        }
+    }
 }
 
 build();
@@ -291,16 +291,16 @@ const pad = decal(1.9, (context, width, height) => drawPad({ context, width, hei
 pad.mesh.position.set(RAIN_PAD.x, FY + 0.01, RAIN_PAD.z);
 
 const SPREAD = 15;
-const TOP   = 12;
-const FALL  = 13;
-const DROP  = 0.6;
-const DROPS = 1800;
+const TOP    = 12;
+const FALL   = 13;
+const DROP   = 0.6;
+const DROPS  = 1800;
 
 const wrap = (value: number) => value - 2 * SPREAD * Math.floor((value + SPREAD) / (2 * SPREAD));
 
-const RAIN_IN   = 2.5;
+const RAIN_IN  = 2.5;
 const RAIN_OUT = 3;
-const drops     = new Float32Array(DROPS * 3);
+const drops    = new Float32Array(DROPS * 3);
 
 // Spread evenly with a low-discrepancy sequence: no Math.random, so the rest of the game's randomness is untouched.
 for (let i = 0; i < DROPS; i++)
@@ -347,29 +347,29 @@ function updRain(dt: number, on: boolean)
 
     advanceWrap();
 
-function advanceWrap()
-{
-for (let i = 0; i < DROPS; i++)
+    function advanceWrap()
     {
-        let y = drops[i * 3 + 1] - FALL * dt;
-
-        if (y < 0)
+        for (let i = 0; i < DROPS; i++)
         {
-            y += TOP;
-        }
+            let y = drops[i * 3 + 1] - FALL * dt;
 
-        drops[i * 3 + 1] = y;
-        const x  = point.x + wrap(drops[i * 3] - point.x);
-        const z = point.z + wrap(drops[i * 3 + 2] - point.z);
-        const j = i * 6;
-        rainPos[j] = x;
-        rainPos[j + 1] = y;
-        rainPos[j + 2] = z;
-        rainPos[j + 3] = x + 0.06;
-        rainPos[j + 4] = y + DROP;
-        rainPos[j + 5] = z + 0.03;
+            if (y < 0)
+            {
+                y += TOP;
+            }
+
+            drops[i * 3 + 1] = y;
+            const x = point.x + wrap(drops[i * 3] - point.x);
+            const z = point.z + wrap(drops[i * 3 + 2] - point.z);
+            const j = i * 6;
+            rainPos[j] = x;
+            rainPos[j + 1] = y;
+            rainPos[j + 2] = z;
+            rainPos[j + 3] = x + 0.06;
+            rainPos[j + 4] = y + DROP;
+            rainPos[j + 5] = z + 0.03;
+        }
     }
-}
 
     rainGeo.attributes.position.needsUpdate = true;
 }
@@ -388,7 +388,7 @@ const tears   = [0, 1, 2, 3].map(i =>
 
 const TEAR = 0.8;
 let cryT   = 0;
-let sobT  = 0;
+let sobT   = 0;
 let crying = false;
 
 export function isCrying()
@@ -424,31 +424,31 @@ function updCrying(dt: number)
 
     placePlayer();
 
-function placePlayer()
-{
-if (!player.moving)
+    function placePlayer()
     {
-    // Turn to face her window, and wipe the tears with one hand, shoulders shaking.
-        let dh = Math.atan2(HOUSE.x - point.x, HOUSE.z - point.z) - player.h;
-        dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-        player.h += dh * Math.min(1, dt * 3);
-        player.g.rotation.y = player.h;
-
-        if (!player.back.totalCount)
+        if (!player.moving)
         {
-            arm.rotation.x = -2.4 + Math.sin(cryT * 9) * 0.08;
-            arm.rotation.z = 0.6;
+            // Turn to face her window, and wipe the tears with one hand, shoulders shaking.
+            let dh = Math.atan2(HOUSE.x - point.x, HOUSE.z - point.z) - player.h;
+            dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+            player.h += dh * Math.min(1, dt * 3);
+            player.g.rotation.y = player.h;
+
+            if (!player.back.totalCount)
+            {
+                arm.rotation.x = -2.4 + Math.sin(cryT * 9) * 0.08;
+                arm.rotation.z = 0.6;
+            }
+        }
+
+        sobT -= dt;
+
+        if (sobT <= 0)
+        {
+            sobT = 3;
+            popText('😢', { x: point.x, y: 0.4, z: point.z });
         }
     }
-
-    sobT -= dt;
-
-    if (sobT <= 0)
-    {
-        sobT = 3;
-        popText('😢', { x: point.x, y: 0.4, z: point.z });
-    }
-}
 }
 
 const SONG_IN = 2;

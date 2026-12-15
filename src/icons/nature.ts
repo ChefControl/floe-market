@@ -10,7 +10,7 @@ const PATH_STEP_COUNT_2  = 6;
 
 const COUNTERCLOCKWISE = true;
 
-const ORANGE       = '#F08A3C';
+const ORANGE      = '#F08A3C';
 const DEEP_ORANGE = '#D9622B';
 const ICE         = '#BFE8F7';
 const BLOSSOM     = '#F9B4C6';
@@ -21,7 +21,7 @@ function starPath({ context, x, y, count, radius, ri, a0 = -Math.PI / 2 }: { con
 {
     for (let i = 0; i < count * 2; i++)
     {
-        const angle   = a0 + (i * Math.PI) / count;
+        const angle  = a0 + (i * Math.PI) / count;
         const factor = i % 2 ? ri : radius;
 
         if (i)
@@ -45,7 +45,7 @@ function sun(context: Ctx)
     {
         for (let i = 0; i < SUN_STEP_COUNT; i++)
         {
-            const angle   = (i * TAU) / 8;
+            const angle  = (i * TAU) / 8;
             const sine   = Math.sin(angle);
             const cosine = Math.cos(angle);
             context.moveTo(cosine * 46, sine * 46);
@@ -176,16 +176,16 @@ function moon(context: Ctx)
     context.translate(6, 2);
     // the big circle, less a smaller one bitten out of its upper right
     const right    = 42;
-    const cx      = 18;
-    const cy      = -15;
-    const radius  = 35;
+    const cx       = 18;
+    const cy       = -15;
+    const radius   = 35;
     const distance = Math.hypot(cx, cy);
-    const ux      = cx / distance;
-    const uy      = cy / distance;
+    const ux       = cx / distance;
+    const uy       = cy / distance;
     const first    = (right * right - radius * radius + distance * distance) / (2 * distance);
-    const root    = Math.sqrt(right * right - first * first);
+    const root     = Math.sqrt(right * right - first * first);
     const p1       = [first * ux - root * uy, first * uy + root * ux];
-    const p2      = [first * ux + root * uy, first * uy - root * ux];
+    const p2       = [first * ux + root * uy, first * uy - root * ux];
 
     const crescent = () =>
     {
@@ -256,7 +256,7 @@ function burst(context: Ctx)
         {
             const angle = -Math.PI / 2 + (i * Math.PI) / (radius.length / 2);
             const x     = Math.cos(angle) * value * factor;
-            const y    = Math.sin(angle) * value * factor;
+            const y     = Math.sin(angle) * value * factor;
 
             if (i)
             {

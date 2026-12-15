@@ -7,16 +7,17 @@ const WATER_WHEEL_BUILD_COUNT   = 4;
 const WATER_WHEEL_BUILD_COUNT_2 = 16;
 const RICE_CLUMP_ONE_COUNT      = 6;
 const RICE_CLUMP_ONE_COUNT_2    = 3;
-export const PALLET_BUILD_COUNT        = 5;
-const ROPE  = 0xC9A66B;
-const IRON = 0x3C2A1C;
-const SNOW = 0xFFFFFF;
-const time = { value: 0 };
-const RIPPLE = `
+export const PALLET_BUILD_COUNT = 5;
+const ROPE                      = 0xC9A66B;
+const IRON                      = 0x3C2A1C;
+const SNOW                      = 0xFFFFFF;
+const time                      = { value: 0 };
+const RIPPLE                    = `
 float ripple(vec2 p, float t) {
   return sin(p.x * 2.3 + t * 1.2) * 0.4 + sin(p.y * 2.9 - t * 1.0 + p.x * 1.2) * 0.35
     + sin((p.x - p.y) * 5.7 + t * 1.8) * 0.25;
 }`;
+
 export function rippleMaterial(meshPhongMaterialParameters: MeshPhongMaterialParameters, amp = 0.012)
 {
     const material = new MeshPhongMaterial({ ...meshPhongMaterialParameters, flatShading: true });
@@ -40,18 +41,19 @@ export function rippleMaterial(meshPhongMaterialParameters: MeshPhongMaterialPar
 
     return material;
 }
+
 export function rippleSheet(width: number, distance: number, cell = 0.4)
 {
     const nx       = Math.max(1, Math.round(width / cell));
-    const ny      = Math.max(1, Math.round(distance / cell));
+    const ny       = Math.max(1, Math.round(distance / cell));
     const geometry = new PlaneGeometry(width, distance, nx, ny);
     const point    = geometry.attributes.position;
-    const sx      = width / nx;
-    const sy      = distance / ny;
+    const sx       = width / nx;
+    const sy       = distance / ny;
 
     for (let i = 0; i < point.count; i++)
     {
-        const x  = point.getX(i);
+        const x = point.getX(i);
         const y = point.getY(i);
 
         if (Math.abs(Math.abs(x) - width / 2) > RIPPLE_SHEET_THRESHOLD)
@@ -67,19 +69,22 @@ export function rippleSheet(width: number, distance: number, cell = 0.4)
 
     return geometry;
 }
+
 let clock = 0;
+
 export function updRipples(dt: number)
 {
     clock += dt;
     time.value = clock;
 }
+
 export function stoneWall({ height, distance, color, size = 0.62 }: { height: number; distance: number; color: number; size?: number })
 {
     const build  = new Build();
-    const rows  = Math.max(2, Math.round((height - 0.06) / 0.27));
-    const rh    = (height - 0.06) / rows;
+    const rows   = Math.max(2, Math.round((height - 0.06) / 0.27));
+    const rh     = (height - 0.06) / rows;
     const count2 = Math.max(2, Math.round(distance / size));
-    const sl    = distance / count2;
+    const sl     = distance / count2;
     build.add({ geo: rbox({ width: 0.18, height: height - 0.03, depth: distance, radius: 0.03 }), color: shade(color, 0.78), x: -0.09, y: (height - 0.03) / 2, z: 0 });
 
     for (let row = 0; row < rows; row++)
@@ -88,7 +93,7 @@ export function stoneWall({ height, distance, color, size = 0.62 }: { height: nu
 
         for (let index = 0; index <= count2; index++)
         {
-            const z0  = Math.max(-distance / 2, -distance / 2 + index * sl - off);
+            const z0 = Math.max(-distance / 2, -distance / 2 + index * sl - off);
             const z1 = Math.min(distance / 2, -distance / 2 + (index + 1) * sl - off);
 
             if (z1 - z0 < STONE_WALL_THRESHOLD)
@@ -104,15 +109,17 @@ export function stoneWall({ height, distance, color, size = 0.62 }: { height: nu
 
     return build;
 }
+
 export function steppingStone(sx: number, sz: number)
 {
     const color2 = 0xB9C2C9;
 
     return new Build().add({ geo: K.ball, color: color2, x: 0, y: 0.045, z: 0, rot: null, scale: [sx, 0.06, sz] });
 }
+
 export function bambooPipe(len: number, radius: number, standH: number)
 {
-    const build  = new Build();
+    const build = new Build();
     const green = 0x7FA650;
     build.add({ geo: tube({ top: radius, bottom: radius, height: len, sides: 8 }), color: green, x: 0, y: 0, z: 0, rot: [0, 0, Math.PI / 2] });
 
@@ -135,9 +142,10 @@ export function bambooPipe(len: number, radius: number, standH: number)
 
     return build;
 }
+
 export function terraceStep(width: number, top: number, distance: number)
 {
-    const build  = new Build();
+    const build = new Build();
     const earth = 0x8B6B47;
     const mud   = 0x7A5A3A;
     build.add({ geo: rbox({ width, height: top, depth: distance, radius: 0.05 }), color: earth, x: 0, y: top / 2, z: 0 });
@@ -160,9 +168,11 @@ export function terraceStep(width: number, top: number, distance: number)
 
     return build;
 }
-const THATCH  = 0xB8894A;
+
+const THATCH = 0xB8894A;
 const CREAM  = 0xEDE2CB;
 const TIMBER = 0x5B3A26;
+
 function facets(top: number, bottom: number, height: number)
 {
     const geometry = new CylinderGeometry(top, bottom, height, 4, 1).toNonIndexed();
@@ -170,81 +180,84 @@ function facets(top: number, bottom: number, height: number)
 
     return geometry;
 }
+
 const roofR                          = (y: number) => 3.0 * (1 - y / 1.9);
 const ROOF: [number, number, number] = [1.05, 1, 0.8];
-const TIERS = [0.2, 0.68, 1.12, 1.5];
+const TIERS                          = [0.2, 0.68, 1.12, 1.5];
+
 export function farmhouse()
 {
-    const build     = new Build();
+    const build    = new Build();
     const winner   = 4.2;
     const height   = 1.9;
     const distance = 3.0;
     build.add({ geo: rbox({ width: winner + 0.04, height: 0.1, depth: distance + 0.04, radius: 0.03 }), color: 0x9AA4AC, x: 0, y: 0.05, z: 0 });
     build.add({ geo: rbox({ width: winner - 0.16, height, depth: distance - 0.16, radius: 0.02 }), color: shade(CREAM, 0.72), x: 0, y: height / 2, z: 0 });
     const rows = 7;
-    const ph  = (height - 0.2) / rows;
+    const ph   = (height - 0.2) / rows;
 
     addFarmhouse();
 
-function addFarmhouse()
-{
-for (let row = 0; row < rows; row++)
+    function addFarmhouse()
     {
-        const y = 0.1 + ph * (row + 0.5);
-
-        for (const scale2 of [-1, 1])
+        for (let row = 0; row < rows; row++)
         {
-            build.add({ geo: rbox({ width: winner - 0.1, height: ph - 0.025, depth: 0.07, radius: 0.02 }), color: CREAM, x: 0, y, z: scale2 * (distance / 2 - 0.035) });
-            build.add({ geo: rbox({ width: 0.07, height: ph - 0.025, depth: distance - 0.1, radius: 0.02 }), color: CREAM, x: scale2 * (winner / 2 - 0.035), y, z: 0 });
+            const y = 0.1 + ph * (row + 0.5);
+
+            for (const scale2 of [-1, 1])
+            {
+                build.add({ geo: rbox({ width: winner - 0.1, height: ph - 0.025, depth: 0.07, radius: 0.02 }), color: CREAM, x: 0, y, z: scale2 * (distance / 2 - 0.035) });
+                build.add({ geo: rbox({ width: 0.07, height: ph - 0.025, depth: distance - 0.1, radius: 0.02 }), color: CREAM, x: scale2 * (winner / 2 - 0.035), y, z: 0 });
+            }
         }
     }
-}
 
     // the frame
     addWindow();
 
-function addWindow()
-{
-for (const [x, z] of [[-2.1, -1.5], [2.1, -1.5], [-2.1, 1.5], [2.1, 1.5]])
+    function addWindow()
     {
-        build.add({ geo: rbox({ width: 0.18, height, depth: 0.18, radius: 0.04 }), color: TIMBER, x, y: height / 2, z });
-    }
-
-    for (const scale3 of [-1, 1])
-    {
-        build.add({ geo: rbox({ width: winner + 0.08, height: 0.14, depth: 0.12, radius: 0.03 }), color: TIMBER, x: 0, y: height - 0.07, z: scale3 * (distance / 2 + 0.01) });
-        build.add({ geo: rbox({ width: 0.12, height: 0.14, depth: distance + 0.08, radius: 0.03 }), color: TIMBER, x: scale3 * (winner / 2 + 0.01), y: height - 0.07, z: 0 });
-        build.add({ geo: rbox({ width: winner, height: 0.1, depth: 0.1, radius: 0.03 }), color: TIMBER, x: 0, y: 0.15, z: scale3 * (distance / 2 + 0.01) });
-        build.add({ geo: rbox({ width: 0.1, height: 0.1, depth: distance, radius: 0.03 }), color: TIMBER, x: scale3 * (winner / 2 + 0.01), y: 0.15, z: 0 });
-        // a post in the middle of each long wall
-        build.add({ geo: rbox({ width: 0.12, height: height - 0.2, depth: 0.1, radius: 0.03 }), color: TIMBER, x: -0.7, y: height / 2, z: scale3 * (distance / 2 + 0.01) });
-    }
-
-    // the sliding door on the north side, where the dark panel is on Low: two boards in a frame, and a pull
-    const dx  = 0.8;
-    const dz = -distance / 2 - 0.03;
-    build.add({ geo: rbox({ width: 1.04, height: 0.1, depth: 0.08, radius: 0.025 }), color: TIMBER, x: dx, y: 1.35, z: dz });
-
-    for (const scale4 of [-1, 1])
-    {
-        build.add({ geo: rbox({ width: 0.08, height: 1.35, depth: 0.08, radius: 0.025 }), color: TIMBER, x: dx + scale4 * 0.5, y: 0.675, z: dz });
-    }
-
-    for (const scale5 of [-1, 1])
-    {
-        build.add({ geo: rbox({ width: 0.43, height: 1.24, depth: 0.05, radius: 0.02 }), color: 0x7A5A3A, x: dx + scale5 * 0.22, y: 0.68, z: dz - 0.01 });
-
-        for (const y of [0.4, 0.95])
+        for (const [x, z] of [[-2.1, -1.5], [2.1, -1.5], [-2.1, 1.5], [2.1, 1.5]])
         {
-            build.add({ geo: rbox({ width: 0.43, height: 0.04, depth: 0.02, radius: 0.008 }), color: shade(0x7A5A3A, 0.8), x: dx + scale5 * 0.22, y, z: dz - 0.04 });
+            build.add({ geo: rbox({ width: 0.18, height, depth: 0.18, radius: 0.04 }), color: TIMBER, x, y: height / 2, z });
         }
+
+        for (const scale3 of [-1, 1])
+        {
+            build.add({ geo: rbox({ width: winner + 0.08, height: 0.14, depth: 0.12, radius: 0.03 }), color: TIMBER, x: 0, y: height - 0.07, z: scale3 * (distance / 2 + 0.01) });
+            build.add({ geo: rbox({ width: 0.12, height: 0.14, depth: distance + 0.08, radius: 0.03 }), color: TIMBER, x: scale3 * (winner / 2 + 0.01), y: height - 0.07, z: 0 });
+            build.add({ geo: rbox({ width: winner, height: 0.1, depth: 0.1, radius: 0.03 }), color: TIMBER, x: 0, y: 0.15, z: scale3 * (distance / 2 + 0.01) });
+            build.add({ geo: rbox({ width: 0.1, height: 0.1, depth: distance, radius: 0.03 }), color: TIMBER, x: scale3 * (winner / 2 + 0.01), y: 0.15, z: 0 });
+            // a post in the middle of each long wall
+            build.add({ geo: rbox({ width: 0.12, height: height - 0.2, depth: 0.1, radius: 0.03 }), color: TIMBER, x: -0.7, y: height / 2, z: scale3 * (distance / 2 + 0.01) });
+        }
+
+        // the sliding door on the north side, where the dark panel is on Low: two boards in a frame, and a pull
+        const dx = 0.8;
+        const dz = -distance / 2 - 0.03;
+        build.add({ geo: rbox({ width: 1.04, height: 0.1, depth: 0.08, radius: 0.025 }), color: TIMBER, x: dx, y: 1.35, z: dz });
+
+        for (const scale4 of [-1, 1])
+        {
+            build.add({ geo: rbox({ width: 0.08, height: 1.35, depth: 0.08, radius: 0.025 }), color: TIMBER, x: dx + scale4 * 0.5, y: 0.675, z: dz });
+        }
+
+        for (const scale5 of [-1, 1])
+        {
+            build.add({ geo: rbox({ width: 0.43, height: 1.24, depth: 0.05, radius: 0.02 }), color: 0x7A5A3A, x: dx + scale5 * 0.22, y: 0.68, z: dz - 0.01 });
+
+            for (const y of [0.4, 0.95])
+            {
+                build.add({ geo: rbox({ width: 0.43, height: 0.04, depth: 0.02, radius: 0.008 }), color: shade(0x7A5A3A, 0.8), x: dx + scale5 * 0.22, y, z: dz - 0.04 });
+            }
+        }
+
+        build.add({ geo: K.dot, color: IRON, x: dx - 0.06, y: 0.7, z: dz - 0.05, rot: null, scale: [0.025, 0.06, 0.02] });
+        // paper windows: one on the south wall, one on the east
+        window({ build, x: -0.15, y: 1.05, z: distance / 2 + 0.035, ry: 0, width: 1.0 });
+        window({ build, x: winner / 2 + 0.035, y: 1.05, z: 0.25, ry: Math.PI / 2, width: 0.8 });
     }
 
-    build.add({ geo: K.dot, color: IRON, x: dx - 0.06, y: 0.7, z: dz - 0.05, rot: null, scale: [0.025, 0.06, 0.02] });
-    // paper windows: one on the south wall, one on the east
-    window({ build, x: -0.15, y: 1.05, z: distance / 2 + 0.035, ry: 0, width: 1.0 });
-    window({ build, x: winner / 2 + 0.035, y: 1.05, z: 0.25, ry: Math.PI / 2, width: 0.8 });
-}
     window({ build, x: 1.25, y: 1.05, z: distance / 2 + 0.035, ry: 0, width: 0.6 });
     // the thatch: eaves first, then the tiers up to the top
     const rot: [number, number, number] = [0, Math.PI / 4, 0];
@@ -268,9 +281,10 @@ for (const [x, z] of [[-2.1, -1.5], [2.1, -1.5], [-2.1, 1.5], [2.1, 1.5]])
 
     return build;
 }
+
 export function farmhouseSnow()
 {
-    const build                          = new Build();
+    const build                         = new Build();
     const rot: [number, number, number] = [0, Math.PI / 4, 0];
     const base                          = 1.9;
     // a skin over each of the top two tiers, just proud of it and following its edge
@@ -283,9 +297,10 @@ export function farmhouseSnow()
 
     return build;
 }
+
 function window({ build, x, y, z, ry, width }: { build: Build; x: number; y: number; z: number; ry: number; width: number })
 {
-    const height  = 0.62;
+    const height = 0.62;
     const build2 = new Build();
     const dark   = 0x4A2E1E;
     build2.add({ geo: rbox({ width: width + 0.12, height: height + 0.12, depth: 0.05, radius: 0.02 }), color: TIMBER, x: 0, y: 0, z: 0 });
@@ -304,6 +319,7 @@ function window({ build, x, y, z, ry, width }: { build: Build; x: number; y: num
     build2.add({ geo: rbox({ width: width + 0.2, height: 0.05, depth: 0.1, radius: 0.02 }), color: TIMBER, x: 0, y: -height / 2 - 0.08, z: 0.03 });
     build.addAll(build2, at({ x, y, z, ry }));
 }
+
 export function wheelStand(y: number)
 {
     const build = new Build();
@@ -318,10 +334,12 @@ export function wheelStand(y: number)
 
     return build;
 }
+
 const rim = quietly(() => new TorusGeometry(1, 0.045, 5, 28));
+
 export function waterWheel()
 {
-    const build  = new Build();
+    const build = new Build();
     const wood  = 0x6B4A2E;
     const blade = 0x7A5A3A;
 
@@ -338,38 +356,39 @@ export function waterWheel()
 
     addShade();
 
-function addShade()
-{
-for (let i = 0; i < WATER_WHEEL_BUILD_COUNT_2; i++)
+    function addShade()
     {
-        const angle   = i / 16 * Math.PI * 2;
-        const cosine = Math.cos(angle);
-        const sine   = Math.sin(angle);
-        build.add({ geo: rbox({ width: 0.46, height: 0.045, depth: 0.42, radius: 0.015 }), color: blade, x: cosine, y: sine, z: 0, rot: [0, 0, angle] });
-        // the bucket: a lip turned back at the blade's end, with the sides closed
-        const angle2 = angle + Math.PI / 2;
-        const lx    = cosine * 1.21 + Math.cos(angle2) * 0.06;
-        const ly    = sine * 1.21 + Math.sin(angle2) * 0.06;
-        build.add({ geo: rbox({ width: 0.04, height: 0.13, depth: 0.42, radius: 0.012 }), color: shade(blade, 0.85), x: lx, y: ly, z: 0, rot: [0, 0, angle] });
-    }
+        for (let i = 0; i < WATER_WHEEL_BUILD_COUNT_2; i++)
+        {
+            const angle  = i / 16 * Math.PI * 2;
+            const cosine = Math.cos(angle);
+            const sine   = Math.sin(angle);
+            build.add({ geo: rbox({ width: 0.46, height: 0.045, depth: 0.42, radius: 0.015 }), color: blade, x: cosine, y: sine, z: 0, rot: [0, 0, angle] });
+            // the bucket: a lip turned back at the blade's end, with the sides closed
+            const angle2 = angle + Math.PI / 2;
+            const lx     = cosine * 1.21 + Math.cos(angle2) * 0.06;
+            const ly     = sine * 1.21 + Math.sin(angle2) * 0.06;
+            build.add({ geo: rbox({ width: 0.04, height: 0.13, depth: 0.42, radius: 0.012 }), color: shade(blade, 0.85), x: lx, y: ly, z: 0, rot: [0, 0, angle] });
+        }
 
-    build.add({ geo: tube({ top: 0.16, bottom: 0.16, height: 0.5, sides: 10 }), color: TIMBER, x: 0, y: 0, z: 0, rot: [Math.PI / 2, 0, 0] });
+        build.add({ geo: tube({ top: 0.16, bottom: 0.16, height: 0.5, sides: 10 }), color: TIMBER, x: 0, y: 0, z: 0, rot: [Math.PI / 2, 0, 0] });
 
-    for (const z of [-0.2, 0.2])
-    {
-        build.add({ geo: K.ring, color: IRON, x: 0, y: 0, z, rot: null, scale: [0.165, 0.165, 0.3] });
+        for (const z of [-0.2, 0.2])
+        {
+            build.add({ geo: K.ring, color: IRON, x: 0, y: 0, z, rot: null, scale: [0.165, 0.165, 0.3] });
+        }
     }
-}
 
     build.add({ geo: K.ring, color: IRON, x: 0, y: 0, z: 0, rot: null, scale: [0.165, 0.165, 0.3] });
 
     return build;
 }
+
 export function dryingRack(post: number, railY: number, xs: number[])
 {
     const build = new Build();
-    const wood = 0x6B4A2E;
-    const gold = 0xE0B84A;
+    const wood  = 0x6B4A2E;
+    const gold  = 0xE0B84A;
 
     for (const scale2 of [-1, 1])
     {
@@ -403,9 +422,10 @@ export function dryingRack(post: number, railY: number, xs: number[])
 
     return build;
 }
+
 export function kerb({ len, width, height, color }: { len: number; width: number; height: number; color: number })
 {
-    const build   = new Build();
+    const build  = new Build();
     const count2 = Math.max(1, Math.round(len / 0.9));
     const sl     = len / count2;
 
@@ -416,6 +436,7 @@ export function kerb({ len, width, height, color }: { len: number; width: number
 
     return build;
 }
+
 export function pebbles(len: number, width: number)
 {
     const build = new Build();
@@ -433,11 +454,12 @@ export function pebbles(len: number, width: number)
 
     return build;
 }
+
 export function bridge({ width, distance, top, posts, railY }: { width: number; distance: number; top: number; posts: number[]; railY: number })
 {
     const build = new Build();
-    const wood = 0xB0724A;
-    const rail = 0x8A5A3B;
+    const wood  = 0xB0724A;
+    const rail  = 0x8A5A3B;
     build.add({ geo: rbox({ width: width - 0.04, height: 0.08, depth: distance - 0.1, radius: 0.02 }), color: shade(wood, 0.55), x: 0, y: top - 0.1, z: 0 });
 
     for (const scale2 of [-1, 1])
@@ -446,7 +468,7 @@ export function bridge({ width, distance, top, posts, railY }: { width: number; 
     }
 
     const count2 = Math.round(width / 0.2);
-    const pw    = width / count2;
+    const pw     = width / count2;
 
     for (let i = 0; i < count2; i++)
     {
@@ -469,12 +491,13 @@ export function bridge({ width, distance, top, posts, railY }: { width: number; 
 
     return build;
 }
+
 export function riceClump(): { stalks: BufferGeometry; heads: BufferGeometry }
 {
     const stalks = new Build();
-    const heads = new Build();
-    const cone  = new CylinderGeometry(0, 1, 1, 5);
-    const blade = new CylinderGeometry(0, 1, 1, 3);
+    const heads  = new Build();
+    const cone   = new CylinderGeometry(0, 1, 1, 5);
+    const blade  = new CylinderGeometry(0, 1, 1, 3);
 
     const lean = ({ into, geo, first, radius, height, left, sx, sz }: { into: Build; geo: BufferGeometry; first: number; radius: number; height: number; left: number; sx: number; sz: number }) =>
     {
@@ -484,7 +507,7 @@ export function riceClump(): { stalks: BufferGeometry; heads: BufferGeometry }
 
     for (let i = 0; i < RICE_CLUMP_ONE_COUNT; i++)
     {
-        const angle   = i / 6 * Math.PI * 2;
+        const angle  = i / 6 * Math.PI * 2;
         const radius = 0.09;
         const left   = 0.16;
         const height = 0.66;
@@ -492,7 +515,7 @@ export function riceClump(): { stalks: BufferGeometry; heads: BufferGeometry }
         // a leaf arching further out between them, bent the way it faces
         lean({ into: stalks, geo: blade, first: angle + Math.PI / 6, radius: 0.12, height: 0.46, left: 0.5, sx: 0.045, sz: 0.014 });
         // the seed heads hang off the stalk's tip, drooping further out and down
-        const ty   = Math.cos(left) * height;
+        const ty  = Math.cos(left) * height;
         const tz  = radius + Math.sin(left) * height;
         const one = new Build();
 

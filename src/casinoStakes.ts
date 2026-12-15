@@ -10,25 +10,31 @@ import { wallet } from './wallet';
 import type { Seated } from './casinoKit';
 
 export const casinoStakesState = {
-get seated() { return seated; },
+    get seated()
+    {
+        return seated;
+    },
 };
-const CHIP_LABEL_VALUE_LIMIT       = 1000;
+const CHIP_LABEL_VALUE_LIMIT              = 1000;
 export const TABLE_VIEW_SEAT_K_THRESHOLD  = 0.001;
 export const EASE_IN_OUT_FACTOR_THRESHOLD = 0.5;
 export const SETTLE_TWEENS_STEP_COUNT     = 50;
 export const SIDE_STEP_COUNT              = 6;
 export const CHIP_STACK_KINDS_LENGTH      = 12;
-const REACH = 0.95;
+const REACH                               = 0.95;
 // Visits to the boat: it goes up each time the player steps off it, so each game greets them once a visit.
 export const visits = { n: 0 };
 export const losses = { down: 0 };
+
 export function tally(moves: Moves)
 {
     losses.down = Math.max(0, losses.down + (moves.take ?? 0) - (moves.pay ?? 0));
 }
+
 export interface Seat { at: Vector3; from: Vector3; wide: number; tall: number }
 // Seconds a round waits for a player who stepped off its pad mid-play, before it's played out without them.
 export const GRACE = 10;
+
 export function gamePad(
     { at, icon, panel, height, view, here = () => !level.down, reach = REACH }: { at: XZ & { y?: number }; icon: string; panel: HTMLElement; height: {
         opened(): void; closed(): void; greet(): void; live(): boolean; say(text: string): void; away: string; ask?: HTMLElement;
@@ -43,7 +49,7 @@ export function gamePad(
     const ask   = height.ask ? kitPanel(height.ask, { place: 'card', skin: 'casino' }) : null;
     const about = height.info ? info(panel, `What ${height.info.who} does`, height.info.lines) : null;
 
-    let enabled  = false;
+    let enabled = false;
     let open    = false;
     let greeted = -1;
     let wait    = 0;
@@ -74,27 +80,27 @@ export function gamePad(
 
             advanceAsk();
 
-function advanceAsk()
-{
-if (ask)
+            function advanceAsk()
             {
-                if (!on)
+                if (ask)
                 {
-                    playing = false;
-                }
-                else if (wait > 0)
-                {
-                    playing = true;
-                }
+                    if (!on)
+                    {
+                        playing = false;
+                    }
+                    else if (wait > 0)
+                    {
+                        playing = true;
+                    }
 
-                const asking = ask.near(on && !playing);
+                    const asking = ask.near(on && !playing);
 
-                if (asking !== !height.ask!.hidden)
-                {
-                    height.ask!.hidden = !asking;
+                    if (asking !== !height.ask!.hidden)
+                    {
+                        height.ask!.hidden = !asking;
+                    }
                 }
             }
-}
 
             const near = card.near(on && playing);
 
@@ -104,48 +110,49 @@ if (ask)
                 panel.hidden = !open;
 
                 const advanceVisits = () =>
-{
-if (!open)
                 {
-                    about?.show(false);
-                }
-
-                if (open)
-                {
-                    seated = { ...view, panel };
-                }
-                else if (seated?.panel === panel)
-                {
-                    seated = null;
-                }
-
-                if (open)
-                {
-                    const back = wait > 0;
-                    wait = 0;
-                    height.opened();
-
-                    if (greeted !== visits.n)
+                    if (!open)
                     {
-                        greeted = visits.n;
-                        height.greet();
+                        about?.show(false);
                     }
-                    else if (back)
+
+                    if (open)
                     {
-                        height.say('Welcome back!');
+                        seated = { ...view, panel };
                     }
-                }
-                else if (height.live())
-                {
-                    wait = GRACE;
-                    height.say(height.away);
-                }
-                else
-                {
-                    height.closed();
-                }
-};
-advanceVisits();
+                    else if (seated?.panel === panel)
+                    {
+                        seated = null;
+                    }
+
+                    if (open)
+                    {
+                        const back = wait > 0;
+                        wait = 0;
+                        height.opened();
+
+                        if (greeted !== visits.n)
+                        {
+                            greeted = visits.n;
+                            height.greet();
+                        }
+                        else if (back)
+                        {
+                            height.say('Welcome back!');
+                        }
+                    }
+                    else if (height.live())
+                    {
+                        wait = GRACE;
+                        height.say(height.away);
+                    }
+                    else
+                    {
+                        height.closed();
+                    }
+                };
+
+                advanceVisits();
             }
             else if (wait > 0 && (!height.live() || (wait -= dt) <= 0))
             {
@@ -157,9 +164,11 @@ advanceVisits();
         },
     };
 }
+
 // The chips for each stage: each earns about ten times as much as the one before, so its chips are ten times bigger.
 export const CHIPS: Record<StageN, number[]> = { 1: [5, 25, 100, 500], 2: [50, 250, 1000, 5000], 3: [500, 2500, 10_000, 50_000] };
 const chipLabel                              = (value2: number) => value2 >= CHIP_LABEL_VALUE_LIMIT ? `$${value2 / 1000}k` : `$${value2}`;
+
 export interface StakeRules {
     chips(): number[]; limit(): number; chip(value2: number): string; label(value2: number): string;
 
@@ -169,7 +178,8 @@ const BOAT: StakeRules = {
     chips: () => CHIPS[stage.n], limit: () => Infinity, chip: chipLabel, label: value2 => '$' + value2.toLocaleString('en-US'),
 };
 export const HOLD = { wait: 400, first: 180, fastest: 45 };
-const HOLD_KEY = 'floe-market-hold-undo';
+const HOLD_KEY    = 'floe-market-hold-undo';
+
 export const holdTip = { learnt: (() =>
 {
     try
@@ -181,6 +191,7 @@ export const holdTip = { learnt: (() =>
         return false;
     }
 })() };
+
 export function forgetHold()
 {
     holdTip.learnt = false;
@@ -194,7 +205,9 @@ export function forgetHold()
         // nothing kept
     }
 }
+
 interface Down { pile: number[]; all: boolean }
+
 export class Stakes
 {
 
@@ -470,58 +483,61 @@ export class Stakes
             else
             {
                 const amount = this.rules.chips()[Number(value2)];
-                const count = this.all ? 0 : this.pile[Number(value2)];
+                const count  = this.all ? 0 : this.pile[Number(value2)];
                 second.textContent = this.rules.chip(amount);
 
                 const applyAfter = () =>
-{
-if (count)
                 {
-                    second.dataset.n = `×${count}`;
-                    second.setAttribute('aria-label', `${this.rules.chip(amount)} ×${count}`);
-                }
-                else
-                {
-                    delete second.dataset.n;
-                    second.removeAttribute('aria-label');
-                }
-
-                second.setAttribute('aria-pressed', String(count > 0));
-                const after = (this.all ? 0 : this.value) + amount;
-
-                const chooseState2 = (): State =>
-                {
-                    if (busy)
+                    if (count)
                     {
-                        return 'busy';
+                        second.dataset.n = `×${count}`;
+                        second.setAttribute('aria-label', `${this.rules.chip(amount)} ×${count}`);
+                    }
+                    else
+                    {
+                        delete second.dataset.n;
+                        second.removeAttribute('aria-label');
                     }
 
-                    if (after > wallet.money)
-                    {
-                        return 'broke';
-                    }
+                    second.setAttribute('aria-pressed', String(count > 0));
+                    const after = (this.all ? 0 : this.value) + amount;
 
-                    if (after > this.rules.limit())
+                    const chooseState2 = (): State =>
                     {
-                        return 'busy';
-                    }
+                        if (busy)
+                        {
+                            return 'busy';
+                        }
 
-                    return 'ok';
+                        if (after > wallet.money)
+                        {
+                            return 'broke';
+                        }
+
+                        if (after > this.rules.limit())
+                        {
+                            return 'busy';
+                        }
+
+                        return 'ok';
+                    };
+
+                    state(second, chooseState2());
+                    second.hidden = !!this.rules.hideOver && amount > this.rules.limit();
                 };
 
-                state(second, chooseState2());
-                second.hidden = !!this.rules.hideOver && amount > this.rules.limit();
-};
-applyAfter();
+                applyAfter();
             }
         });
     }
 }
-let seated: Seated | null    = null;
+let seated: Seated | null = null;
+
 export function takeSeat(view: Seat, panel: HTMLElement)
 {
     seated = { ...view, panel };
 }
+
 export function leaveSeat(panel: HTMLElement)
 {
     if (seated?.panel === panel)

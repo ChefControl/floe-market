@@ -11,8 +11,14 @@ import { V } from './util';
 import { DRAW_POT_STEW_K_THRESHOLD, HOT_THRESHOLD_LIMIT, MAKE, TRAY, TRAY_TOP, TRAY_Z, add, dimOne, smoke } from './kitchenSlots';
 
 export const kitchenBarState = {
-get inAir() { return inAir; },
-get tallyN() { return tallyN; },
+    get inAir()
+    {
+        return inAir;
+    },
+    get tallyN()
+    {
+        return tallyN;
+    },
 };
 const dim = (object: Object3D) => object.traverse(object2 =>
 {
@@ -32,14 +38,15 @@ const dim = (object: Object3D) => object.traverse(object2 =>
         dimOne(mesh2);
     };
 });
+
 export const ledge = Object.fromEntries((['rice', 'fish', 'mush'] as const).map(factor3 => [factor3, Array.from({ length: 8 }, (_, j) =>
 {
-    const mesh2  = add(cellar, MAKE[factor3]());
+    const mesh2 = add(cellar, MAKE[factor3]());
     const time  = TRAY[factor3];
     const count = time.across * time.deep;
     const i     = j % count;
     dim(mesh2);
-    const col   = i % time.across;
+    const col  = i % time.across;
     const row  = Math.floor(i / time.across);
     const half = 0.045;
     mesh2.position.set(LEDGE[factor3].x + (col - (time.across - 1) / 2) * time.w, CY + TRAY_TOP + half + Math.floor(j / count) * time.h, TRAY_Z + (row - (time.deep - 1) / 2) * time.d);
@@ -48,6 +55,7 @@ export const ledge = Object.fromEntries((['rice', 'fish', 'mush'] as const).map(
 
     return mesh2;
 })])) as Record<Ing, Mesh[]>;
+
 function bowlRows(cap: number, at: (j: number) => Vector3, scale = 1)
 {
     return [false, true].map(mush => Array.from({ length: cap }, (_, j) =>
@@ -60,16 +68,18 @@ function bowlRows(cap: number, at: (j: number) => Vector3, scale = 1)
         return second;
     }));
 }
+
 const counterBowls = bowlRows(COUNTER_CAP, j => V(COUNTER.x - 0.25 + (j % 3) * 0.3, CY + 0.85 + Math.floor(j / 12) * 0.11, COUNTER.z - 0.55 + (Math.floor(j / 3) % 4) * 0.33));
-const ON_TOP   = 0.045;
-const barBowls = bowlRows(STALL_CAP, j => V(BAR_PLACES[j].x, CY + BAR.top + ON_TOP, BAR_PLACES[j].z), 0.78);
-const barSteam = Array.from({ length: 3 }, (_, j) =>
+const ON_TOP       = 0.045;
+const barBowls     = bowlRows(STALL_CAP, j => V(BAR_PLACES[j].x, CY + BAR.top + ON_TOP, BAR_PLACES[j].z), 0.78);
+const barSteam     = Array.from({ length: 3 }, (_, j) =>
 {
     const mesh2 = add(cellar, mesh({ geo: G.sphere, material: smoke, x: BAR.x, y: CY + BAR.top, z: BAR.z }));
     mesh2.userData.t = j / 3;
 
     return mesh2;
 });
+
 export function drawBarSteam(dt: number)
 {
     const count = currentFight().stall.length;
@@ -90,8 +100,10 @@ export function drawBarSteam(dt: number)
         mesh2.scale.setScalar(0.05 + progress * 0.15);
     });
 }
-let seen   = -1;
+
+let seen  = -1;
 let inAir = 0;
+
 export function serveBowls()
 {
     const count = currentFight().counter.length;
@@ -105,7 +117,7 @@ export function serveBowls()
 
     for (let time = 0; time < fresh; time++)
     {
-        const j      = count - fresh + time;
+        const j     = count - fresh + time;
         const fight = currentFight().counter[j];
         const slot  = counterBowls[fight ? 1 : 0][j];
 
@@ -130,10 +142,12 @@ export function serveBowls()
     inAir = Math.min(inAir, count);
     showBowls(counterBowls, currentFight().slide ? [] : currentFight().counter.slice(0, count - inAir));
 }
+
 export const slideParts = lineParts;
 export const slideShows = () => lineShows();
 let slidSeen            = -1;
-let dropT              = 0;
+let dropT               = 0;
+
 export function drawSlide(dt: number)
 {
     if (slidSeen < 0 || slid.n < slidSeen)
@@ -154,61 +168,63 @@ export function drawSlide(dt: number)
 
     updLine(dt);
 }
+
 export const onBar: ({ mush: boolean; sold: boolean } | null)[] = Array<null>(STALL_CAP).fill(null);
-let soldSeen                                             = -1;
+let soldSeen                                                    = -1;
+
 export function drawBar()
 {
     const kept = onBar.filter(second => second && !second.sold).length;
 
     applySold();
 
-function applySold()
-{
-if (soldSeen < 0 || sold.n < soldSeen)
+    function applySold()
     {
+        if (soldSeen < 0 || sold.n < soldSeen)
+        {
+            soldSeen = sold.n;
+        } // (a game just loaded: nothing's owed)
+
+        let bought = sold.n - soldSeen;
         soldSeen = sold.n;
-    } // (a game just loaded: nothing's owed)
 
-    let bought = sold.n - soldSeen;
-    soldSeen = sold.n;
+        let gone = kept - currentFight().stall.length;
 
-    let gone = kept - currentFight().stall.length;
-
-    for (let j = 0; j < onBar.length && gone > 0; j++)
-    {
-        const second = onBar[j];
-
-        if (!second || second.sold)
+        for (let j = 0; j < onBar.length && gone > 0; j++)
         {
-            continue;
+            const second = onBar[j];
+
+            if (!second || second.sold)
+            {
+                continue;
+            }
+
+            if (bought > 0 && currentFight().bout.phase === 'prep')
+            {
+                second.sold = true;
+                bought--;
+            }
+            else
+            {
+                onBar[j] = null;
+            }
+
+            gone--;
         }
 
-        if (bought > 0 && currentFight().bout.phase === 'prep')
+        // and bowls put out on the stall go in the first free places, in the order they were put out
+        for (let index = Math.min(kept, currentFight().stall.length); index < currentFight().stall.length; index++)
         {
-            second.sold = true;
-            bought--;
-        }
-        else
-        {
-            onBar[j] = null;
-        }
+            const j = onBar.indexOf(null);
 
-        gone--;
+            if (j < 0)
+            {
+                break;
+            }
+
+            onBar[j] = { mush: currentFight().stall[index], sold: false };
+        }
     }
-
-    // and bowls put out on the stall go in the first free places, in the order they were put out
-    for (let index = Math.min(kept, currentFight().stall.length); index < currentFight().stall.length; index++)
-    {
-        const j = onBar.indexOf(null);
-
-        if (j < 0)
-        {
-            break;
-        }
-
-        onBar[j] = { mush: currentFight().stall[index], sold: false };
-    }
-}
 
     // the fans just at the bar: each takes the sold bowl nearest them, and any no one else is coming for
     const owed = () => onBar.reduce((total, second2) => total + (second2?.sold ? 1 : 0), 0);
@@ -216,13 +232,13 @@ if (soldSeen < 0 || sold.n < soldSeen)
 
     for (let i = 0; i < here.length; i++)
     {
-        const point  = here[i];
+        const point = here[i];
         const spare = Math.max(1, Math.ceil((owed() - heading()) / (here.length - i)));
 
         for (let step = 0; step < spare; step++)
         {
             let best = -1;
-            let bd  = Infinity;
+            let bd   = Infinity;
             onBar.forEach((second2, j) =>
             {
                 if (second2?.sold)
@@ -271,10 +287,11 @@ if (soldSeen < 0 || sold.n < soldSeen)
         }
     });
 }
+
 function hop({ mush, offset: j, key, wait }: { mush: boolean; offset: number; key: number; wait: number })
 {
     const second = add(cellar, newBowl({ mush }));
-    const to    = V(0, 0, 0);
+    const to     = V(0, 0, 0);
     second.position.copy(barBowls[0][j].position);
     second.scale.setScalar(0.78);
 
@@ -293,6 +310,7 @@ function hop({ mush, offset: j, key, wait }: { mush: boolean; offset: number; ke
     hands();
     fly({ object: second, toFn: hands, dur: 0.32 + wait, arc: 0.45, done: () => cellar.remove(second) });
 }
+
 function showBowls(rows: Mesh[][], line: boolean[])
 {
     rows.forEach(mesh2 => mesh2.forEach(second =>
@@ -309,6 +327,7 @@ function showBowls(rows: Mesh[][], line: boolean[])
         }
     });
 }
+
 // ---------- the pot ----------
 const SOUP: Record<Ing, [number, number, number]> = { rice: [239, 230, 207], fish: [233, 138, 107], mush: [140, 101, 66] };
 const steam                                       = Array.from({ length: 6 }, (_, j) =>
@@ -323,14 +342,14 @@ const steam                                       = Array.from({ length: 6 }, (_
 export const potFill = potMesh.getObjectByName('potFill')!;
 // Where the stew stands with none left: on the pot's floor, so the last bowl's worth sinks away rather than vanishing.
 export const POT_LOW = HEARTH.h + 0.115;
-let stewK       = 0;
-const STEW_FALL = 0.3;
+let stewK            = 0;
+const STEW_FALL      = 0.3;
 // The tally tag hung on the pot's front, saying how many bowls are in it (unlit, so the fire can't wash it out).
 const tallyCv = document.createElement('canvas');
 tallyCv.width = 192;
 tallyCv.height = 96;
-const tallyTex = new CanvasTexture(tallyCv);
-export const tally    = add(potMesh, new Mesh(new PlaneGeometry(0.62, 0.31), new MeshBasicMaterial({ map: tallyTex, transparent: true })));
+const tallyTex     = new CanvasTexture(tallyCv);
+export const tally = add(potMesh, new Mesh(new PlaneGeometry(0.62, 0.31), new MeshBasicMaterial({ map: tallyTex, transparent: true })));
 tally.position.set(0, HEARTH.h + 0.48, 0.93);
 tally.rotation.x = -0.25;
 tally.name = 'potTally';
@@ -338,6 +357,7 @@ const cord = add(potMesh, mesh({ geo: G.box, material: 0x3E3E44, x: 0, y: HEARTH
 cord.scale.set(0.02, 0.1, 0.02);
 cord.name = 'potCord';
 let tallyN = -1;
+
 function drawTally(count: number)
 {
     tally.visible = cord.visible = count > 0;
@@ -349,29 +369,30 @@ function drawTally(count: number)
 
     drawFillStyle();
 
-function drawFillStyle()
-{
-tallyN = count;
-    const context = ctx2d(tallyCv);
-    context.clearRect(0, 0, 192, 96);
-    context.fillStyle = '#3A2616';
-    context.beginPath();
-    context.roundRect(4, 4, 184, 88, 16);
-    context.fill();
-    context.fillStyle = '#5C3C22';
-    context.beginPath();
-    context.roundRect(10, 10, 172, 76, 12);
-    context.fill();
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.font = '800 46px ' + FONT;
-    context.fillText('🍲', 58, 50);
-    context.fillStyle = '#FFF4DF';
-    context.font = '900 50px ' + FONT;
-    context.fillText(String(count), 128, 52);
-    tallyTex.needsUpdate = true;
+    function drawFillStyle()
+    {
+        tallyN = count;
+        const context = ctx2d(tallyCv);
+        context.clearRect(0, 0, 192, 96);
+        context.fillStyle = '#3A2616';
+        context.beginPath();
+        context.roundRect(4, 4, 184, 88, 16);
+        context.fill();
+        context.fillStyle = '#5C3C22';
+        context.beginPath();
+        context.roundRect(10, 10, 172, 76, 12);
+        context.fill();
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.font = '800 46px ' + FONT;
+        context.fillText('🍲', 58, 50);
+        context.fillStyle = '#FFF4DF';
+        context.font = '900 50px ' + FONT;
+        context.fillText(String(count), 128, 52);
+        tallyTex.needsUpdate = true;
+    }
 }
-}
+
 export function drawPot(dt: number)
 {
     const ready = currentFight().pot.length;
@@ -404,12 +425,14 @@ export function drawPot(dt: number)
         mesh2.scale.setScalar(0.18 + progress * 0.45);
     }
 }
-const LL      = LIFT_LOOP;
-export const DOWN   = LL.top - LL.bottom;
-const ACROSS = LL.front - LL.back;
-export const LOOP   = 2 * (DOWN + ACROSS);
-const TRAYS  = 4;
-export const TIP = 0.5;
+
+const LL          = LIFT_LOOP;
+export const DOWN = LL.top - LL.bottom;
+const ACROSS      = LL.front - LL.back;
+export const LOOP = 2 * (DOWN + ACROSS);
+const TRAYS       = 4;
+export const TIP  = 0.5;
+
 export function loopAt(scale2: number)
 {
     scale2 = ((scale2 % LOOP) + LOOP) % LOOP;
@@ -431,8 +454,10 @@ export function loopAt(scale2: number)
 
     return { y: LL.top, d: LL.back + (scale2 - 2 * DOWN - ACROSS) };
 }
+
 export const MAKE_RAW = { rice: newRice, fish: newFillet };
-export const trays    = (['rice', 'fish'] as const).flatMap(factor3 => Array.from({ length: TRAYS }, (_, i) =>
+
+export const trays = (['rice', 'fish'] as const).flatMap(factor3 => Array.from({ length: TRAYS }, (_, i) =>
 {
     const group2 = add(cellar, new Group());
     // (a plank tray with a lip at the back, pivoting on its front edge, the hall's side)
@@ -444,6 +469,7 @@ export const trays    = (['rice', 'fish'] as const).flatMap(factor3 => Array.fro
 
     return { k: factor3, g: group2, pan, s: (i * LOOP) / TRAYS, load, dropped: false };
 }));
+
 // what's in each store and on each tray by the wall: a little heap in each, laid flat, always there
 for (const factor3 of ['rice', 'fish'] as const)
 {
@@ -464,8 +490,9 @@ for (const factor3 of ['rice', 'fish'] as const)
         }
     }
 }
-export const SLOPE = Math.atan2(CHUTE.y0 - CHUTE.y1, CHUTE.from - CHUTE.to);
-export const LIE  = 0.045;
+
+export const SLOPE                                                     = Math.atan2(CHUTE.y0 - CHUTE.y1, CHUTE.from - CHUTE.to);
+export const LIE                                                       = 0.045;
 export const SLIDE_PULL                                                = 2.2;
-export const SLIDE_MAX                                                = 1.8;
+export const SLIDE_MAX                                                 = 1.8;
 export const sliding: { m: Object3D; k: 'rice' | 'fish'; v: number }[] = [];

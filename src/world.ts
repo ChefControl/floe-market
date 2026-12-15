@@ -1,4 +1,4 @@
-export { FLOE_SIZE } from "./season";
+export { FLOE_SIZE } from './season';
 import { Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
 import { roadOn } from './backdrop';
 import { at as atXZ, Build, quietly, seasonLayer } from './kit';
@@ -9,17 +9,19 @@ import { bush, pineTier, pineTrunk, road as roadProp } from './propsWorld';
 import { PAL, seasonal } from './season';
 import { FY, rand } from './util';
 import { GAP_Z_THRESHOLD, GROUP_Z_THRESHOLD, HOUSE_PATH_X_THRESHOLD, MESH_STEP_COUNT, NEXT_THRESHOLD, ROAD_Z_LIMIT, SNOWY, TREE_OK_X_LIMIT, TREE_OK_X_THRESHOLD, TREE_OK_X_THRESHOLD_2, TREE_OK_X_THRESHOLD_3, TREE_OK_X_THRESHOLD_4, TREE_OK_X_THRESHOLD_5, TREE_OK_X_THRESHOLD_6, TREE_OK_X_THRESHOLD_7, TREE_OK_Z_LIMIT, TREE_OK_Z_LIMIT_2, TREE_OK_Z_THRESHOLD, TREE_OK_Z_THRESHOLD_2, TREE_OK_Z_THRESHOLD_3, TREE_OK_Z_THRESHOLD_4, TREE_OK_Z_THRESHOLD_5, WORLD_PLACED_LIMIT, WORLD_STEP_COUNT, WORLD_THRESHOLD, WORLD_TREE_SPOTS_COUNT, WORLD_X_THRESHOLD_2, WORLD_X_THRESHOLD_3, WORLD_X_THRESHOLD_4, WORLD_Z_LIMIT, WORLD_Z_THRESHOLD, WORLD_Z_THRESHOLD_2, deck1, deck2, high } from './marketGround';
+
 export { planks, updFloes } from './marketGround';
 
-export const gapLogs: Object3D[] = [];
+export const gapLogs: Object3D[]  = [];
 export const quayLogs: Object3D[] = [];
 // Fence south of the restaurant's line: gone in stage 2. Logs stand on the deck, so the group shrinks into it.
 const fence1 = new Group();
 scene.add(fence1);
 // The logs that stay put are baked into one mesh for the whole fence and one for fence1 (two draw calls, not ~80).
-const logs: Part[]   = [];
-const logs1: Part[] = [];
+const logs: Part[]                                                                             = [];
+const logs1: Part[]                                                                            = [];
 const hiLogs: { x: number; z: number; h: number; into: Part[] | Object3D; along: 'x' | 'z' }[] = [];
+
 function log({ x, z, into, along }: { x: number; z: number; into: Part[] | null; along: 'x' | 'z' })
 {
     const height         = rand(.78, .98);
@@ -42,6 +44,7 @@ function log({ x, z, into, along }: { x: number; z: number; into: Part[] | null;
 
     return group;
 }
+
 for (let z = -6.2; z <= WORLD_Z_LIMIT; z += 0.5)
 {
     if (z > QUAY.z0 && z < QUAY.z1 + 0.15)
@@ -53,6 +56,7 @@ for (let z = -6.2; z <= WORLD_Z_LIMIT; z += 0.5)
         log({ x: -7.85, z, into: z > WORLD_Z_THRESHOLD ? logs1 : logs, along: 'z' });
     }
 }
+
 for (let x = -7.35; x <= WORLD_X_THRESHOLD_2; x += 0.5)
 {
     if (x > WORLD_X_THRESHOLD_3 && x < WORLD_X_THRESHOLD_4)
@@ -62,6 +66,7 @@ for (let x = -7.35; x <= WORLD_X_THRESHOLD_2; x += 0.5)
 
     log({ x, z: 7.85, into: logs1, along: 'x' });
 }
+
 for (let z = -6.2; z < WORLD_Z_THRESHOLD_2; z += 0.5)
 {
     if (Math.abs(z - HOUSE_PATH_Z) < WORLD_THRESHOLD)
@@ -93,18 +98,20 @@ for (let z = -6.2; z < WORLD_Z_THRESHOLD_2; z += 0.5)
         gapLogs.push(group);
     }
 }
-const lowFence   = mesh({ geo: bake(logs), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true });
+
+const lowFence  = mesh({ geo: bake(logs), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true });
 const lowFence1 = mesh({ geo: bake(logs1), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true });
 scene.add(lowFence);
 fence1.add(lowFence1);
+
 {
     // lashed to the next log along, if it's in the same mesh and right beside it
-    const wood  = new Map<Part[] | Object3D, Build>();
+    const wood = new Map<Part[] | Object3D, Build>();
     const snow = new Map<Part[] | Object3D, Build>();
     hiLogs.forEach((hiLog, i) =>
     {
         const count2 = hiLogs[i + 1];
-        const next  = count2 && count2.into === hiLog.into && count2.along === hiLog.along && Math.hypot(count2.x - hiLog.x, count2.z - hiLog.z) < NEXT_THRESHOLD;
+        const next   = count2 && count2.into === hiLog.into && count2.along === hiLog.along && Math.hypot(count2.x - hiLog.x, count2.z - hiLog.z) < NEXT_THRESHOLD;
         const matrix = atXZ({ x: hiLog.x, y: FY - 0.05, z: hiLog.z });
 
         if (!wood.has(hiLog.into))
@@ -161,9 +168,11 @@ fence1.add(lowFence1);
         }, lowOf(into));
     }
 }
+
 // ---------- roads ----------
-const dashGeo  = new PlaneGeometry(0.12, 0.9);
+const dashGeo = new PlaneGeometry(0.12, 0.9);
 const dashMat = new MeshBasicMaterial({ color: 0xE8EEF2 });
+
 function road(x: number)
 {
     const group2 = new Group();
@@ -186,7 +195,7 @@ function road(x: number)
     group2.add(low);
     high(group2, () =>
     {
-        const hi                   = new Group();
+        const hi                  = new Group();
         const { road: tar, snow } = roadProp(130, ROAD_HALF, [HOUSE_PATH_Z]);
         hi.add(tar.mesh({ cast: false }), seasonLayer(snow.mesh({ cast: false }), SNOWY));
 
@@ -195,8 +204,9 @@ function road(x: number)
 
     return group2;
 }
-export const ROAD1_X  = 9.75;
-export const ROAD2_X = 14.2;
+
+export const ROAD1_X   = 9.75;
+export const ROAD2_X   = 14.2;
 export const ROAD_HALF = 1.3;
 const road1            = road(ROAD1_X);
 const road2            = road(ROAD2_X);
@@ -205,11 +215,13 @@ road2.visible = false;
 road1.add(roadOn(ROAD1_X));
 road2.add(roadOn(ROAD2_X));
 const TIERS: [radius: number, height: number, y: number][] = [[0.75, 0.9, 0.75], [0.58, 0.8, 1.3], [0.4, 0.7, 1.8]];
+
 export const TREE_MATS: Material[] = [
     mat(0x7A5236), seasonal(PAL.pine), seasonal(PAL.pine2), seasonal(PAL.drift), seasonal(PAL.bush),
 ];
 type Batch = Part[][];
 const newBatch = (): Batch => TREE_MATS.map(() => []);
+
 function addTree({ batch, x, z, scale: scale2, radius = rand(0, 6) }: { batch: Batch; x: number; z: number; scale: number; radius?: number })
 {
     batch[0].push({ geo: G.cyl, at: [x, 0.25 * scale2, z], scale: [.12 * scale2, .5 * scale2, .12 * scale2] });
@@ -219,11 +231,14 @@ function addTree({ batch, x, z, scale: scale2, radius = rand(0, 6) }: { batch: B
         batch[3].push({ geo: G.cone, at: [x, (y + height * .28) * scale2, z], rot: [0, radius, 0], scale: [rad * .62 * scale2, height * .46 * scale2, rad * .62 * scale2] });
     });
 }
+
 function addMound(batch: Batch, x: number, z: number)
 {
     batch[4].push({ geo: G.sphere, at: [x, 0, z], scale: [rand(.6, 1.6), rand(.25, .5), rand(.6, 1.4)] });
 }
+
 const TREE_PATCH = 14;
+
 function batchGroup(batch: Batch)
 {
     const group2 = new Group();
@@ -249,7 +264,7 @@ function batchGroup(batch: Batch)
     high(group2, () =>
     {
     // baked in patches of ground, so the ones off screen (and outside the sun's shadow) aren't drawn at all
-        const hi       = new Group();
+        const hi      = new Group();
         const patches = new Map<string, { trunks: Build; needles: Build[]; drift: Build; bushes: Build }>();
 
         const patch = (part: Part) =>
@@ -315,6 +330,7 @@ function batchGroup(batch: Batch)
 
     return group2;
 }
+
 export function treeGroup(spots: [x: number, z: number, scale: number, radius?: number][])
 {
     const batch = newBatch();
@@ -326,8 +342,10 @@ export function treeGroup(spots: [x: number, z: number, scale: number, radius?: 
 
     return batchGroup(batch);
 }
+
 const housePath = (x: number, z: number) => x > HOUSE_PATH_X_THRESHOLD && z > HOUSE_PATH_Z - 4 && z < HOUSE_PATH_Z + 4.5;
-const quay = (x: number, z: number) => x > QUAY.x0 - 1.5 && x < -7 && z < QUAY.z1 + 1.2;
+const quay      = (x: number, z: number) => x > QUAY.x0 - 1.5 && x < -7 && z < QUAY.z1 + 1.2;
+
 function treeOK1(x: number, z: number)
 {
     if (x > -8.8 && x < TREE_OK_X_THRESHOLD && z > -7.2 && z < TREE_OK_Z_THRESHOLD)
@@ -357,6 +375,7 @@ function treeOK1(x: number, z: number)
 
     return z > -6.2;
 }
+
 function treeOK2(x: number, z: number)
 {
     if (x > -8.8 && x < TREE_OK_X_THRESHOLD && z > -7.2 && z < 2)
@@ -376,42 +395,44 @@ function treeOK2(x: number, z: number)
 
     return finishTreeOK2();
 
-function finishTreeOK2()
-{
-if (x > -11.6 && x < TREE_OK_X_THRESHOLD_5 && z > TREE_OK_Z_THRESHOLD_3 && z < TREE_OK_Z_THRESHOLD_4)
+    function finishTreeOK2()
     {
-        return false;
-    }
+        if (x > -11.6 && x < TREE_OK_X_THRESHOLD_5 && z > TREE_OK_Z_THRESHOLD_3 && z < TREE_OK_Z_THRESHOLD_4)
+        {
+            return false;
+        }
 
-    if (x > TREE_OK_X_THRESHOLD_6 && x < TREE_OK_X_THRESHOLD_7)
-    {
-        return false;
-    }
+        if (x > TREE_OK_X_THRESHOLD_6 && x < TREE_OK_X_THRESHOLD_7)
+        {
+            return false;
+        }
 
-    if (x > -3 && x < TREE_OK_X_LIMIT && z > TREE_OK_Z_LIMIT && z < TREE_OK_Z_LIMIT_2)
-    {
-        return false;
-    }
+        if (x > -3 && x < TREE_OK_X_LIMIT && z > TREE_OK_Z_LIMIT && z < TREE_OK_Z_LIMIT_2)
+        {
+            return false;
+        }
 
-    if (x > -40 && x < -10.2 && z > -7 && z < TREE_OK_Z_THRESHOLD_5)
-    {
-        return false;
-    }
+        if (x > -40 && x < -10.2 && z > -7 && z < TREE_OK_Z_THRESHOLD_5)
+        {
+            return false;
+        }
 
-    return z > -6.2;
+        return z > -6.2;
+    }
 }
-}
-const both   = newBatch();
-const only1 = newBatch();
-const only2 = newBatch();
+
+const both                                                                     = newBatch();
+const only1                                                                    = newBatch();
+const only2                                                                    = newBatch();
 export const treeSpots: { x: number; z: number; one: boolean; two: boolean }[] = [];
+
 { let i = 0;
 
     for (let  placed = 0; i < WORLD_TREE_SPOTS_COUNT && placed < WORLD_PLACED_LIMIT; i++)
     {
-        const x         = rand(-44, 34);
+        const x        = rand(-44, 34);
         const z        = rand(-8, 40);
-        const enabled   = treeOK1(x, z);
+        const enabled  = treeOK1(x, z);
         const enabled2 = treeOK2(x, z);
 
         if (!enabled && !enabled2)
@@ -439,11 +460,12 @@ export const treeSpots: { x: number; z: number; one: boolean; two: boolean }[] =
         placed++;
     }
 }
+
 for (let i = 0; i < WORLD_STEP_COUNT; i++)
 {
-    const x         = rand(-36, 30);
+    const x        = rand(-36, 30);
     const z        = rand(-6, 34);
-    const first     = treeOK1(x, z);
+    const first    = treeOK1(x, z);
     const enabled3 = treeOK2(x, z);
 
     const chooseAddMound = (): Batch =>
@@ -466,21 +488,25 @@ for (let i = 0; i < WORLD_STEP_COUNT; i++)
         addMound(chooseAddMound(), x, z);
     }
 }
-const trees1  = batchGroup(only1);
+
+const trees1 = batchGroup(only1);
 const trees2 = batchGroup(only2);
 scene.add(batchGroup(both), trees1, trees2);
 trees2.visible = false;
 export const stage1Only = { fence: fence1, road: road1, trees: trees1 };
 export const stage2Only = { road: road2, trees: trees2 };
+
 export function swapDecks()
 {
     deck1.visible = false;
     deck2.visible = true;
 }
+
 export const openQuayGap = () => quayLogs.forEach(object =>
 {
     object.visible = false;
 });
+
 export const closeGap = () => gapLogs.forEach(object =>
 {
     object.visible = true;

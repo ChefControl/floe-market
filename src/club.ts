@@ -46,16 +46,16 @@ export const DRINKS = {
 export type Drink = keyof typeof DRINKS;
 
 export const GUS_DRINK = 5;
-export const TIPSY    = 12;
+export const TIPSY     = 12;
 
-const NEAR        = 1.9;
+const NEAR       = 1.9;
 const WATCH      = 4.5;
 const SING_EVERY = 7;
 const GUS_OFF    = 0.05;
 // How near Doc or Gus you have to be to speak to them (closer than the others come up to you: they keep to themselves).
 const QUIET_NEAR = 1.1;
 
-const BAR_MARK   = 0.42;
+const BAR_MARK  = 0.42;
 const BAR_REACH = 0.6;
 
 // ---------- who's talking ----------
@@ -78,10 +78,10 @@ export const clubSays = (regular: Regular) => talk[regular].b.text;
 // ---------- the bar ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const barPanel    = elementById('denBar');
-const barMsg     = elementById('denBarMsg');
-const gusPanel   = elementById('denGus');
-const gusMsg     = elementById('denGusMsg');
-const gusBtn     = elementById('buyGus') as HTMLButtonElement;
+const barMsg      = elementById('denBarMsg');
+const gusPanel    = elementById('denGus');
+const gusMsg      = elementById('denGusMsg');
+const gusBtn      = elementById('buyGus') as HTMLButtonElement;
 const drinkBtns   = [...barPanel.querySelectorAll<HTMLButtonElement>('[data-drink]')];
 // A drink on its way: which, and how long since Al poured it.
 let pour: { kind: Drink; t: number } | null = null;
@@ -202,9 +202,9 @@ const barPad = gamePad({ at:     DRINK_PAD, icon:   '🍸', panel:  barPanel, he
     away: 'Hey, your drink!',
 }, view: { at: V(BARMAN.x, CY + 1.55, DEN_BAR.front - 0.35), from: V(0, 0.5, 1).normalize(), wide: 2.4, tall: 1.9 }, here, reach: BAR_REACH });
 
-const gus      = BAR_STOOLS[3];
+const gus     = BAR_STOOLS[3];
 const gusView = { at: V(gus.x, CY + 1.2, gus.z + 0.1), from: V(0.7, 0.55, 0.75).normalize(), wide: 1.8, tall: 1.6 };
-let gusOpen    = false;
+let gusOpen   = false;
 // (Esc, as moving off: he turns back to his mug)
 kitPanel(gusPanel, { place: 'card', skin: 'casino', close: () => openGus({ open: false }) });
 const gusFrom = V(0, 0, 0);
@@ -243,7 +243,7 @@ const inDen = inUndertow;
 const QUIET = ['doc', 'gus'] as const;
 let pressed = false;
 let singT   = SING_EVERY;
-let verse  = 0;
+let verse   = 0;
 const tmp   = V(0, 0, 0);
 
 export function updClub(dt: number)
@@ -273,14 +273,14 @@ export function updClub(dt: number)
         return;
     }
 
-    const point   = player.g.position;
+    const point  = player.g.position;
     const inRoom = level.down && inDen(point);
 
     if (pour)
     {
         pour.t += dt;
         const factor = Math.min(1, pour.t / POUR.slide);
-        const entry = 1 - (1 - factor) ** 3;
+        const entry  = 1 - (1 - factor) ** 3;
         glass.position.set(BARMAN.x + (DRINK_PAD.x - BARMAN.x) * entry, CY + DEN_BAR.h + 0.06, DEN_BAR.front - 0.2 + 0.08 * entry);
 
         if (pour.t >= POUR.drink)
@@ -292,99 +292,99 @@ export function updClub(dt: number)
     // the trench coat, Velvet and Inky, as you come up to them; Doc and Gus only when spoken to (E, or Talk)
     addQuiet();
 
-function addQuiet()
-{
-for (const factor2 of ['coat', 'velvet', 'inky'] as const)
+    function addQuiet()
     {
-        const at    = where(factor2);
-        const near = inRoom && d2xz(point, at) < NEAR * NEAR;
-
-        if (near && !talk[factor2].near)
+        for (const factor2 of ['coat', 'velvet', 'inky'] as const)
         {
-            say(factor2, nextLine(factor2));
+            const at   = where(factor2);
+            const near = inRoom && d2xz(point, at) < NEAR * NEAR;
+
+            if (near && !talk[factor2].near)
+            {
+                say(factor2, nextLine(factor2));
+            }
+
+            talk[factor2].near = near;
         }
 
-        talk[factor2].near = near;
-    }
-
-    // (whichever's nearest, if either's near enough)
-    const collectFilter = () =>
-    {
-        const result = [];
-
-        for (const candidate of QUIET.map(factor3 => [factor3, d2xz(point, where(factor3))] as const))
+        // (whichever's nearest, if either's near enough)
+        const collectFilter = () =>
         {
-            const [, distance] = candidate;
+            const result = [];
 
-            if (distance < QUIET_NEAR * QUIET_NEAR)
+            for (const candidate of QUIET.map(factor3 => [factor3, d2xz(point, where(factor3))] as const))
             {
-                result.push(candidate);
+                const [, distance] = candidate;
+
+                if (distance < QUIET_NEAR * QUIET_NEAR)
+                {
+                    result.push(candidate);
+                }
+            }
+
+            return result;
+        };
+
+        const by    = inRoom ? collectFilter().sort((first, second) => first[1] - second[1]) : [];
+        const quiet = by[0]?.[0] ?? null;
+        const press = buyHeld() && !pressed;
+        pressed = buyHeld();
+        const free = !!quiet && !talk[quiet].b.text && !(quiet === 'gus' && gusOpen);
+        offerTalk({ on: free });
+
+        if (free && press)
+        {
+            say(quiet, nextLine(quiet));
+
+            if (quiet === 'gus')
+            {
+                openGus({ open: true });
             }
         }
-
-        return result;
-    };
-
-    const by     = inRoom ? collectFilter().sort((first, second) => first[1] - second[1]) : [];
-    const quiet  = by[0]?.[0] ?? null;
-    const press = buyHeld() && !pressed;
-    pressed = buyHeld();
-    const free = !!quiet && !talk[quiet].b.text && !(quiet === 'gus' && gusOpen);
-    offerTalk({ on: free });
-
-    if (free && press)
-    {
-        say(quiet, nextLine(quiet));
-
-        if (quiet === 'gus')
-        {
-            openGus({ open: true });
-        }
     }
-}
 
     advanceVelvet();
 
-function advanceVelvet()
-{
-if (gusOpen && !(inRoom && d2xz(point, gusFrom) < GUS_OFF * GUS_OFF))
+    function advanceVelvet()
     {
-        openGus({ open: false });
-    }
-
-    // Velvet's song, a line now and then, while you're in the room
-    if (inRoom && !talk.velvet.b.text && (singT -= dt) <= 0)
-    {
-        singT = SING_EVERY;
-        say('velvet', SONG[verse++ % SONG.length]);
-    }
-
-    // (each over its speaker, kept in sight: speech.ts)
-    for (const regular of ALL)
-    {
-        const time = talk[regular];
-
-        if (!time.b.upd(dt))
+        if (gusOpen && !(inRoom && d2xz(point, gusFrom) < GUS_OFF * GUS_OFF))
         {
-            continue;
+            openGus({ open: false });
         }
 
-        const at = regular === 'velvet' ? velvetAt.getWorldPosition(tmp) : where(regular);
-        const y = BUBBLE_Y[regular];
-        time.b.place({ x: at.x, y: at.y + y, z: at.z });
-    }
-
-    for (const [factor3, hood] of Object.entries(regulars) as [Exclude<Regular, 'velvet'>, (typeof regulars)['al']][])
-    {
-        if (voices[factor3].upd(dt))
+        // Velvet's song, a line now and then, while you're in the room
+        if (inRoom && !talk.velvet.b.text && (singT -= dt) <= 0)
         {
-            hood.syllable();
+            singT = SING_EVERY;
+            say('velvet', SONG[verse++ % SONG.length]);
         }
 
-        hood.talking = voices[factor3].talking;
-        hood.watch = inRoom && d2xz(point, hood.position) < WATCH * WATCH ? point : null;
+        // (each over its speaker, kept in sight: speech.ts)
+        for (const regular of ALL)
+        {
+            const time = talk[regular];
+
+            if (!time.b.upd(dt))
+            {
+                continue;
+            }
+
+            const at = regular === 'velvet' ? velvetAt.getWorldPosition(tmp) : where(regular);
+            const y  = BUBBLE_Y[regular];
+            time.b.place({ x: at.x, y: at.y + y, z: at.z });
+        }
+
+        for (const [factor3, hood] of Object.entries(regulars) as [Exclude<Regular, 'velvet'>, (typeof regulars)['al']][])
+        {
+            if (voices[factor3].upd(dt))
+            {
+                hood.syllable();
+            }
+
+            hood.talking = voices[factor3].talking;
+            hood.watch = inRoom && d2xz(point, hood.position) < WATCH * WATCH ? point : null;
+        }
     }
-}
 
     updRegulars(dt);
 }

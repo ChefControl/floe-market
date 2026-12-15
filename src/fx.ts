@@ -31,7 +31,7 @@ interface Kind {
     sizeAt: (factor: number) => number;
 }
 
-const m4         = new Matrix4();
+const m4        = new Matrix4();
 const rotation2 = new Quaternion();
 const s3        = new Vector3();
 const tint      = new Color();
@@ -86,7 +86,7 @@ class Pool
     update(dt: number)
     {
         const { gravity, drag, sizeAt } = this.kind;
-        const keep                     = Math.pow(drag, dt);
+        const keep                      = Math.pow(drag, dt);
         let colours                     = false;
 
         for (let i = this.bits.length - 1; i >= 0; i--)
@@ -112,37 +112,38 @@ class Pool
         }
 
         const advanceWas = () =>
-{
-for (let i = 0; i < this.bits.length; i++)
         {
-            const second = this.bits[i];
-            second.v.y -= gravity * dt;
-            second.v.multiplyScalar(keep);
-            second.p.addScaledVector(second.v, dt);
-            second.rot.x += second.spin.x * dt;
-            second.rot.y += second.spin.y * dt;
-            second.rot.z += second.spin.z * dt;
-            const factor  = 1 - second.life / second.max;
-            const scale2 = second.size * sizeAt(factor);
-            this.mesh.setMatrixAt(i, m4.compose(second.p, rotation2.setFromEuler(second.rot), s3.set(scale2, scale2, scale2)));
-        }
+            for (let i = 0; i < this.bits.length; i++)
+            {
+                const second = this.bits[i];
+                second.v.y -= gravity * dt;
+                second.v.multiplyScalar(keep);
+                second.p.addScaledVector(second.v, dt);
+                second.rot.x += second.spin.x * dt;
+                second.rot.y += second.spin.y * dt;
+                second.rot.z += second.spin.z * dt;
+                const factor = 1 - second.life / second.max;
+                const scale2 = second.size * sizeAt(factor);
+                this.mesh.setMatrixAt(i, m4.compose(second.p, rotation2.setFromEuler(second.rot), s3.set(scale2, scale2, scale2)));
+            }
 
-        if (colours)
-        {
-            this.mesh.instanceColor!.needsUpdate = true;
-        }
+            if (colours)
+            {
+                this.mesh.instanceColor!.needsUpdate = true;
+            }
 
-        // with nothing in the air it's left out of the drawing altogether, rather than drawn empty
-        const was = this.mesh.count;
-        this.mesh.count = this.bits.length;
-        this.mesh.visible = this.bits.length > 0;
+            // with nothing in the air it's left out of the drawing altogether, rather than drawn empty
+            const was = this.mesh.count;
+            this.mesh.count = this.bits.length;
+            this.mesh.visible = this.bits.length > 0;
 
-        if (this.bits.length || was)
-        {
-            this.mesh.instanceMatrix.needsUpdate = true;
-        }
-};
-advanceWas();
+            if (this.bits.length || was)
+            {
+                this.mesh.instanceMatrix.needsUpdate = true;
+            }
+        };
+
+        advanceWas();
     }
     clear()
     {
@@ -181,7 +182,7 @@ const position2 = quietly(() =>
         steam:   new Pool({ geo: K.ball, material: steamMat, cap: 60, kind: { gravity: -0.5, drag: 0.6, sizeAt: puff } }),
         ripples: Array.from({ length: 8 }, (): Ripple =>
         {
-            const mat    = ringMat.clone();
+            const mat   = ringMat.clone();
             const mesh2 = new Mesh(ringGeo, mat);
             mesh2.rotation.x = -Math.PI / 2;
             mesh2.visible = false;
@@ -219,7 +220,7 @@ export function splashFx(at: XZ, y = 0.08)
     for (let i = 0; i < SPLASH_FX_DROPS_COUNT; i++)
     {
         const angle = jitter(0, Math.PI * 2);
-        const out  = jitter(0.6, 1.7);
+        const out   = jitter(0.6, 1.7);
         position2.drops.emit({ at: at3, vx: Math.cos(angle) * out, vy: jitter(2.4, 3.8), vz: Math.sin(angle) * out, life: jitter(0.5, 0.75), size: jitter(0.05, 0.09), color: i % 3 ? 0xFFFFFF : 0xBDEFF8 });
     }
 
@@ -236,7 +237,7 @@ export function dripFx(at: Vector3)
     for (let i = 0; i < DRIP_FX_DROPS_COUNT; i++)
     {
         const angle = jitter(0, Math.PI * 2);
-        const out  = jitter(0.7, 1.5);
+        const out   = jitter(0.7, 1.5);
         position2.drops.emit({ at, vx: Math.cos(angle) * out, vy: jitter(0.8, 1.6), vz: Math.sin(angle) * out, life: jitter(0.3, 0.45), size: jitter(0.03, 0.05), color: i % 3 ? 0xFFFFFF : 0xBDEFF8 });
     }
 }
@@ -261,7 +262,7 @@ export function chipsFx(at: Vector3)
     for (let i = 0; i < CHIPS_FX_CHIPS_COUNT; i++)
     {
         const angle = jitter(0, Math.PI * 2);
-        const out  = jitter(0.4, 1.0);
+        const out   = jitter(0.4, 1.0);
 
         const chooseColor = (): number =>
         {
@@ -330,7 +331,7 @@ export function unlockFx(at: XZ, radius = 1, y = 0.2)
     for (let i = 0; i < UNLOCK_FX_SPARKS_COUNT; i++)
     {
         const angle = i / 28 * Math.PI * 2 + jitter(-0.1, 0.1);
-        const rr   = radius * jitter(0.75, 1.05);
+        const rr    = radius * jitter(0.75, 1.05);
         position2.sparks.emit({ at:    at3.set(at.x + Math.cos(angle) * rr, y + jitter(0, 0.3), at.z + Math.sin(angle) * rr),
             vx:    Math.cos(angle) * 0.3, vy:    jitter(1.2, 2.4), vz:    Math.sin(angle) * 0.3, life:  jitter(0.7, 1.1), size:  jitter(0.05, 0.09), color: i % 3 ? 0xF2C14E : 0xFFFFFF, spin:  4 });
     }
@@ -352,7 +353,7 @@ export function dustFx({ at, count: count2 = 6, big = 1, tints = [0x9A7A58, 0xB5
     for (let i = 0; i < count2; i++)
     {
         const angle = jitter(0, Math.PI * 2);
-        const sp   = jitter(0.4, 1.1) * big;
+        const sp    = jitter(0.4, 1.1) * big;
         position2.smoke.emit({ at, vx: Math.cos(angle) * sp, vy: jitter(0.15, 0.5) * big, vz: Math.sin(angle) * sp, life: jitter(0.6, 1.1), size: jitter(0.07, 0.12) * big, color: jitter(0, 1) < DUST_FX_THRESHOLD ? tints[0] : tints[1], spin: 0.5 });
     }
 }
@@ -367,7 +368,7 @@ export function inkFx(at: Vector3, count2 = 10)
     for (let i = 0; i < count2; i++)
     {
         const angle = jitter(0, Math.PI * 2);
-        const sp   = jitter(0.3, 0.9);
+        const sp    = jitter(0.3, 0.9);
         position2.smoke.emit({ at, vx: Math.cos(angle) * sp, vy: jitter(0.05, 0.4), vz: Math.sin(angle) * sp, life: jitter(1.0, 1.6), size: jitter(0.09, 0.15), color: jitter(0, 1) < INK_FX_THRESHOLD ? 0x1C1226 : 0x2E2238, spin: 0.5 });
     }
 }
@@ -451,28 +452,28 @@ export function updFx(dt: number)
 
     advanceJitter();
 
-function advanceJitter()
-{
-for (const source of sources)
+    function advanceJitter()
     {
-        if (!source.on() || (source.t -= dt) > 0)
+        for (const source of sources)
         {
-            continue;
-        }
+            if (!source.on() || (source.t -= dt) > 0)
+            {
+                continue;
+            }
 
-        if (source.kind === 'smoke')
-        {
-            source.t = source.every * jitter(0.5, 1.5);
-            from.set(source.at.x + jitter(-0.07, 0.07), source.at.y, source.at.z + jitter(-0.07, 0.07));
-            position2.smoke.emit({ at:    from, vx:    0.18 + gust + jitter(-0.09, 0.09), vy:    jitter(0.4, 0.65), vz:    jitter(-0.16, 0.12), life:  jitter(2.6, 3.6), size:  jitter(0.11, 0.18),
-                color: jitter(0, 1) < UPD_FX_THRESHOLD ? 0xE9EDF0 : 0xD7DDE2, spin:  0.6 });
-            continue;
-        }
+            if (source.kind === 'smoke')
+            {
+                source.t = source.every * jitter(0.5, 1.5);
+                from.set(source.at.x + jitter(-0.07, 0.07), source.at.y, source.at.z + jitter(-0.07, 0.07));
+                position2.smoke.emit({ at:    from, vx:    0.18 + gust + jitter(-0.09, 0.09), vy:    jitter(0.4, 0.65), vz:    jitter(-0.16, 0.12), life:  jitter(2.6, 3.6), size:  jitter(0.11, 0.18),
+                    color: jitter(0, 1) < UPD_FX_THRESHOLD ? 0xE9EDF0 : 0xD7DDE2, spin:  0.6 });
+                continue;
+            }
 
-        source.t = source.every * jitter(0.7, 1.3);
-        position2.steam.emit({ at: source.at, vx: jitter(-0.05, 0.05), vy: jitter(0.35, 0.5), vz: jitter(-0.05, 0.05), life: jitter(1.0, 1.5), size: jitter(0.06, 0.1), color: 0xFFFFFF });
+            source.t = source.every * jitter(0.7, 1.3);
+            position2.steam.emit({ at: source.at, vx: jitter(-0.05, 0.05), vy: jitter(0.35, 0.5), vz: jitter(-0.05, 0.05), life: jitter(1.0, 1.5), size: jitter(0.06, 0.1), color: 0xFFFFFF });
+        }
     }
-}
 
     pools.forEach(pool => pool.update(dt));
 

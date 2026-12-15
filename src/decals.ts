@@ -166,7 +166,7 @@ export function drawTile(
             return price(left);
         };
 
-        const left  = Math.max(0, progress.cost - progress.paid);
+        const left = Math.max(0, progress.cost - progress.paid);
         const text = chooseText();
         context.font = '800 58px ' + FONT;
         context.lineJoin = 'round';

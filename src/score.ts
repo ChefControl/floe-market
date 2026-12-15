@@ -43,8 +43,8 @@ export function bars(text: string, per = 8): Bar[]
         for (const tok of bar.trim().split(/\s+/).filter(Boolean))
         {
             const [name, label] = tok.split(':');
-            const len          = label ? Number(label) : 1;
-            const turn         = name.startsWith('~');
+            const len           = label ? Number(label) : 1;
+            const turn          = name.startsWith('~');
 
             if (name !== 'r')
             {

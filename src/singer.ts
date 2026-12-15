@@ -9,13 +9,13 @@ import { G, mat } from './render';
 const FACTOR_STEP_COUNT  = 4;
 const FLOWERS_STEP_COUNT = 4;
 
-const SKIN    = 0xE0A97F;
+const SKIN   = 0xE0A97F;
 const WHITES = 0xF4F6F8;
 const BUTTON = 0xB8C0C8;
 const SCARF  = 0xE5484D;
 const HAIR   = 0x1E1B1A;
 
-const STEM   = 0x4E7A3A;
+const STEM  = 0x4E7A3A;
 const LILAC = 0xB07CC6;
 
 const BUILD = 1.1;
@@ -38,7 +38,7 @@ const [hairGeo, hemGeo] = quietly(() => [
 function onFront({ second, geo, color, x, y, out = 0.004, rz = 0, scale = [1, 1, 1] }: { second: Build; geo: BufferGeometry; color: number; x: number; y: number; out?: number; rz?: number; scale?: [number, number, number] })
 {
     const radius = bodyR(y);
-    const z     = Math.sqrt(radius * radius - x * x) + out;
+    const z      = Math.sqrt(radius * radius - x * x) + out;
     addTurned({ build: second, geo, color, pos: [x, y, z], rot: [-LEAN, Math.asin(x / radius), rz], order: 'YXZ', scale });
 }
 
@@ -56,9 +56,9 @@ function apart({ second, cast }: { second: Build; cast: boolean })
 }
 
 const STEM_LEN = 0.17;
-const WRAP    = { r: 0.075, h: 0.22, tip: -0.05 };
+const WRAP     = { r: 0.075, h: 0.22, tip: -0.05 };
 const up       = new Vector3(0, 1, 0);
-const turn    = new Quaternion();
+const turn     = new Quaternion();
 
 function along({ second, geo, color, at, dir, scale }: { second: Build; geo: BufferGeometry; color: number; at: Vector3; dir: Vector3; scale: [number, number, number] })
 {
@@ -85,49 +85,49 @@ function bloom({ kind, hi }: { kind: Flower; hi: boolean })
 
     return finishRing();
 
-function finishRing()
-{
-if (kind === 'rose')
+    function finishRing()
     {
-        if (!hi)
+        if (kind === 'rose')
         {
-            build2.add({ geo: K.ball, color: C.red, x: 0, y: 0.03, z: 0, rot: null, scale: [0.04, 0.032, 0.04] });
+            if (!hi)
+            {
+                build2.add({ geo: K.ball, color: C.red, x: 0, y: 0.03, z: 0, rot: null, scale: [0.04, 0.032, 0.04] });
 
-            return build2;
+                return build2;
+            }
+
+            build2.add({ geo: K.ball, color: shade(C.red, 0.78), x: 0, y: 0.034, z: 0, rot: null, scale: [0.02, 0.024, 0.02] });
+            ring({ count: 5, color: shade(C.red, 0.9), radius: 0.018, y: 0.03, tilt: 1.15, width: 0.022, left: 0.028 });
+            ring({ count: 5, color: C.red, radius: 0.032, y: 0.022, tilt: 0.65, width: 0.026, left: 0.034, start: Math.PI / 5 });
+        }
+        else if (kind === 'daisy')
+        {
+            if (!hi)
+            {
+                build2.add({ geo: K.ball, color: C.gold, x: 0, y: 0.012, z: 0, rot: null, scale: [0.05, 0.01, 0.05] });
+                build2.add({ geo: K.dot, color: C.timber, x: 0, y: 0.02, z: 0, rot: null, scale: [0.018, 0.01, 0.018] });
+
+                return build2;
+            }
+
+            ring({ count: 10, color: C.gold, radius: 0.034, y: 0.012, tilt: 0.2, width: 0.011, left: 0.026 });
+            build2.add({ geo: K.dome, color: C.timber, x: 0, y: 0.012, z: 0, rot: null, scale: [0.02, 0.014, 0.02] });
+        }
+        else
+        {
+            if (!hi)
+            {
+                build2.add({ geo: K.ball, color: LILAC, x: 0, y: 0.035, z: 0, rot: null, scale: [0.028, 0.04, 0.028] });
+
+                return build2;
+            }
+
+            ring({ count: 3, color: shade(LILAC, 0.9), radius: 0.012, y: 0.035, tilt: 1.35, width: 0.022, left: 0.04 });
+            ring({ count: 3, color: LILAC, radius: 0.018, y: 0.033, tilt: 1.25, width: 0.024, left: 0.042, start: Math.PI / 3 });
         }
 
-        build2.add({ geo: K.ball, color: shade(C.red, 0.78), x: 0, y: 0.034, z: 0, rot: null, scale: [0.02, 0.024, 0.02] });
-        ring({ count: 5, color: shade(C.red, 0.9), radius: 0.018, y: 0.03, tilt: 1.15, width: 0.022, left: 0.028 });
-        ring({ count: 5, color: C.red, radius: 0.032, y: 0.022, tilt: 0.65, width: 0.026, left: 0.034, start: Math.PI / 5 });
+        return build2;
     }
-    else if (kind === 'daisy')
-    {
-        if (!hi)
-        {
-            build2.add({ geo: K.ball, color: C.gold, x: 0, y: 0.012, z: 0, rot: null, scale: [0.05, 0.01, 0.05] });
-            build2.add({ geo: K.dot, color: C.timber, x: 0, y: 0.02, z: 0, rot: null, scale: [0.018, 0.01, 0.018] });
-
-            return build2;
-        }
-
-        ring({ count: 10, color: C.gold, radius: 0.034, y: 0.012, tilt: 0.2, width: 0.011, left: 0.026 });
-        build2.add({ geo: K.dome, color: C.timber, x: 0, y: 0.012, z: 0, rot: null, scale: [0.02, 0.014, 0.02] });
-    }
-    else
-    {
-        if (!hi)
-        {
-            build2.add({ geo: K.ball, color: LILAC, x: 0, y: 0.035, z: 0, rot: null, scale: [0.028, 0.04, 0.028] });
-
-            return build2;
-        }
-
-        ring({ count: 3, color: shade(LILAC, 0.9), radius: 0.012, y: 0.035, tilt: 1.35, width: 0.022, left: 0.04 });
-        ring({ count: 3, color: LILAC, radius: 0.018, y: 0.033, tilt: 1.25, width: 0.024, left: 0.042, start: Math.PI / 3 });
-    }
-
-    return build2;
-}
 }
 
 function flowers({ second, hi }: { second: Build; hi: boolean })
@@ -141,10 +141,10 @@ function flowers({ second, hi }: { second: Build; hi: boolean })
     BUNCH.forEach((kind, i) =>
     {
     // four round the edge and one in the middle, each stem from inside the cone out past its mouth
-        const angle   = i * Math.PI / 2 + Math.PI / 4;
+        const angle  = i * Math.PI / 2 + Math.PI / 4;
         const factor = i < FACTOR_STEP_COUNT ? 0.32 : 0;
-        const dir     = new Vector3(Math.sin(angle) * factor, 1, Math.cos(angle) * factor).normalize();
-        const from    = new Vector3(dir.x * 0.02, mouth - 0.08, dir.z * 0.02);
+        const dir    = new Vector3(Math.sin(angle) * factor, 1, Math.cos(angle) * factor).normalize();
+        const from   = new Vector3(dir.x * 0.02, mouth - 0.08, dir.z * 0.02);
         const to     = from.clone().addScaledVector(dir, STEM_LEN);
         along({ second: bunch, geo: K.post, color: STEM, at: from.clone().lerp(to, 0.5), dir, scale: [0.009, STEM_LEN, 0.009] });
         bunch.addAll(bloom({ kind, hi }), new Matrix4().compose(to, turn.setFromUnitVectors(up, dir), new Vector3(1, 1, 1)));
@@ -169,53 +169,53 @@ function flowers({ second, hi }: { second: Build; hi: boolean })
 function build({ person, hi }: { person: Person; hi: boolean })
 {
     const shell = new Build();
-    const trim = new Build();
+    const trim  = new Build();
     // the head, with eyebrows raised in the middle, and black hair round the sides and poking out at the front
     trim.add({ geo: G.head, color: SKIN, x: 0, y: HEAD.y, z: HEAD.z });
     trim.add({ geo: hairGeo, color: HAIR, x: 0, y: HEAD.y, z: HEAD.z, rot: [-0.35, 0, 0] });
 
     addTrim();
 
-function addTrim()
-{
-for (const scale2 of [-1, 1])
+    function addTrim()
     {
-        trim.add({ geo: rbox({ width: 0.08, height: 0.024, depth: 0.02, radius: 0.009 }), color: HAIR, x: scale2 * 0.072, y: HEAD.y + 0.058, z: HEAD.z + 0.19, rot: [0, 0, scale2 * -0.3] });
-    }
-
-    for (const x of [-0.12, -0.06, 0, 0.06, 0.12])
-    {
-        trim.add({ geo: G.cone, color: HAIR, x, y: 1.135, z: 0.2 - Math.abs(x) * 0.35, rot: [Math.PI - 0.5, 0, -x * 2], scale: [0.03, 0.08, 0.025] });
-    }
-
-    if (hi)
-    {
-        for (const scale3 of [-1, 1])
+        for (const scale2 of [-1, 1])
         {
-            trim.add({ geo: K.dot, color: SKIN, x: scale3 * 0.197, y: 1.02, z: 0.045, rot: null, scale: [0.032, 0.048, 0.038] });
+            trim.add({ geo: rbox({ width: 0.08, height: 0.024, depth: 0.02, radius: 0.009 }), color: HAIR, x: scale2 * 0.072, y: HEAD.y + 0.058, z: HEAD.z + 0.19, rot: [0, 0, scale2 * -0.3] });
         }
 
-        trim.add({ geo: K.dot, color: shade(SKIN, 0.93), x: 0, y: 1.008, z: 0.247, rot: null, scale: [0.03, 0.026, 0.026] });
+        for (const x of [-0.12, -0.06, 0, 0.06, 0.12])
+        {
+            trim.add({ geo: G.cone, color: HAIR, x, y: 1.135, z: 0.2 - Math.abs(x) * 0.35, rot: [Math.PI - 0.5, 0, -x * 2], scale: [0.03, 0.08, 0.025] });
+        }
+
+        if (hi)
+        {
+            for (const scale3 of [-1, 1])
+            {
+                trim.add({ geo: K.dot, color: SKIN, x: scale3 * 0.197, y: 1.02, z: 0.045, rot: null, scale: [0.032, 0.048, 0.038] });
+            }
+
+            trim.add({ geo: K.dot, color: shade(SKIN, 0.93), x: 0, y: 1.008, z: 0.247, rot: null, scale: [0.03, 0.026, 0.026] });
+        }
+
+        // the toque: its band and the puff on top
+        shell.add({ geo: G.cyl, color: WHITES, x: 0, y: TOQUE.y + TOQUE.h / 2, z: 0.03, rot: null, scale: [0.19, TOQUE.h, 0.19] });
+        shell.add({ geo: G.sphere, color: WHITES, x: 0, y: TOQUE.y + TOQUE.h + 0.08, z: 0.03, rot: null, scale: [0.25, 0.16, 0.25] });
+
+        // the jacket, rounded over at the shoulders and down to his knees, its front crossed over and buttoned double
+        shell.add({ geo: G.body, color: WHITES, x: 0, y: 0.6, z: 0, rot: null, scale: [BUILD, 1, BUILD] });
+        shell.add({ geo: K.dome, color: WHITES, x: 0, y: 0.9, z: 0, rot: null, scale: [0.22 * BUILD, 0.092, 0.22 * BUILD] });
+        shell.add({ geo: tube({ top: 0.33, bottom: 0.37, height: 0.2, sides: 10, open: true }), color: WHITES, x: 0, y: 0.21, z: 0 });
+        onFront({ second: trim, geo: rbox({ width: 0.012, height: 0.5, depth: 0.012, radius: 0.005 }), color: shade(WHITES, 0.88), x: 0.1, y: 0.6, out: 0.006 });
+        // the neckerchief round his neck, knotted at the front, its ends hanging down
+        trim.add({ geo: G.hood, color: SCARF, x: 0, y: 0.88, z: 0.02, rot: [Math.PI / 2, 0, 0], scale: 1.15 });
+        onFront({ second: trim, geo: K.ball, color: SCARF, x: 0, y: 0.84, out: 0.03, rz: 0, scale: [0.04, 0.035, 0.03] });
+
+        for (const scale4 of [-1, 1])
+        {
+            onFront({ second: trim, geo: G.cone, color: SCARF, x: scale4 * 0.03, y: 0.77, out: 0.02, rz: Math.PI + scale4 * 0.35, scale: [0.04, 0.12, 0.012] });
+        }
     }
-
-    // the toque: its band and the puff on top
-    shell.add({ geo: G.cyl, color: WHITES, x: 0, y: TOQUE.y + TOQUE.h / 2, z: 0.03, rot: null, scale: [0.19, TOQUE.h, 0.19] });
-    shell.add({ geo: G.sphere, color: WHITES, x: 0, y: TOQUE.y + TOQUE.h + 0.08, z: 0.03, rot: null, scale: [0.25, 0.16, 0.25] });
-
-    // the jacket, rounded over at the shoulders and down to his knees, its front crossed over and buttoned double
-    shell.add({ geo: G.body, color: WHITES, x: 0, y: 0.6, z: 0, rot: null, scale: [BUILD, 1, BUILD] });
-    shell.add({ geo: K.dome, color: WHITES, x: 0, y: 0.9, z: 0, rot: null, scale: [0.22 * BUILD, 0.092, 0.22 * BUILD] });
-    shell.add({ geo: tube({ top: 0.33, bottom: 0.37, height: 0.2, sides: 10, open: true }), color: WHITES, x: 0, y: 0.21, z: 0 });
-    onFront({ second: trim, geo: rbox({ width: 0.012, height: 0.5, depth: 0.012, radius: 0.005 }), color: shade(WHITES, 0.88), x: 0.1, y: 0.6, out: 0.006 });
-    // the neckerchief round his neck, knotted at the front, its ends hanging down
-    trim.add({ geo: G.hood, color: SCARF, x: 0, y: 0.88, z: 0.02, rot: [Math.PI / 2, 0, 0], scale: 1.15 });
-    onFront({ second: trim, geo: K.ball, color: SCARF, x: 0, y: 0.84, out: 0.03, rz: 0, scale: [0.04, 0.035, 0.03] });
-
-    for (const scale4 of [-1, 1])
-    {
-        onFront({ second: trim, geo: G.cone, color: SCARF, x: scale4 * 0.03, y: 0.77, out: 0.02, rz: Math.PI + scale4 * 0.35, scale: [0.04, 0.12, 0.012] });
-    }
-}
 
     if (hi)
     {
@@ -271,7 +271,7 @@ export function singerLook(person: Person)
     const side = person.arms.map(group => Math.sign(group.position.x));
     // (their body, head and arms, the hood and the rest of the season's clothes come off with p.disguised)
     const low   = quietly(() => build({ person, hi: false }));
-    const high = quietly(() => build({ person, hi: true }));
+    const high  = quietly(() => build({ person, hi: true }));
     let wearing = false;
 
     const show = () =>

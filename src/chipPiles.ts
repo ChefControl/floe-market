@@ -20,7 +20,7 @@ export const PILE_AT: Record<Pile, XZ & { y: number }> = {
 };
 export const PILE_REACH = 1.5;
 
-const TOKEN  = 2;
+const TOKEN = 2;
 const STACK = 8;
 
 const PITCH  = 0.24;
@@ -30,7 +30,7 @@ const gold = (time: number) => time % 2 === 1;
 
 const piles = quietly(() => Object.fromEntries((Object.keys(PILE_AT) as Pile[]).map(pile =>
 {
-    const at     = PILE_AT[pile];
+    const at    = PILE_AT[pile];
     const group = new Group();
     group.position.set(at.x, at.y, at.z);
     // (straight towers, every chip's puffer facing the same way)
@@ -75,34 +75,35 @@ export function scoop(point: XZ, dt: number)
         player.tCash -= dt;
 
         const addPiles = () =>
-{
-while (player.tCash <= 0 && currentFight().piles[pile] > 0)
         {
-            player.tCash += 0.025;
-            const take = Math.min(currentFight().piles[pile], Math.max(TOKEN, currentFight().piles[pile] / tokensFor(currentFight().piles[pile])));
-            currentFight().piles[pile] = currentFight().piles[pile] - take < SCOOP_THRESHOLD ? 0 : currentFight().piles[pile] - take;
-            scooped[pile] += take;
-            addMoney(Math.round(take * CHIP));
-
-            if (headless.on)
+            while (player.tCash <= 0 && currentFight().piles[pile] > 0)
             {
-                continue;
+                player.tCash += 0.025;
+                const take = Math.min(currentFight().piles[pile], Math.max(TOKEN, currentFight().piles[pile] / tokensFor(currentFight().piles[pile])));
+                currentFight().piles[pile] = currentFight().piles[pile] - take < SCOOP_THRESHOLD ? 0 : currentFight().piles[pile] - take;
+                scooped[pile] += take;
+                addMoney(Math.round(take * CHIP));
+
+                if (headless.on)
+                {
+                    continue;
+                }
+
+                // (a chip off the top, up into their hands)
+                const i    = Math.max(0, tokensFor(currentFight().piles[pile] + take) - 1);
+                const mesh = quietly(() => newChip(gold(Math.floor(i / STACK))));
+                piles[pile].tokens[i].getWorldPosition(mesh.position);
+                scene.add(mesh);
+                const pos = player.g.position;
+                fly({ object: mesh, toFn:   () => V(pos.x, pos.y + 0.75, pos.z), dur:    0.22, arc:    0.6, done:   () =>
+                {
+                    scene.remove(mesh);
+                    coin();
+                } });
             }
+        };
 
-            // (a chip off the top, up into their hands)
-            const i     = Math.max(0, tokensFor(currentFight().piles[pile] + take) - 1);
-            const mesh = quietly(() => newChip(gold(Math.floor(i / STACK))));
-            piles[pile].tokens[i].getWorldPosition(mesh.position);
-            scene.add(mesh);
-            const pos = player.g.position;
-            fly({ object: mesh, toFn:   () => V(pos.x, pos.y + 0.75, pos.z), dur:    0.22, arc:    0.6, done:   () =>
-            {
-                scene.remove(mesh);
-                coin();
-            } });
-        }
-};
-addPiles();
+        addPiles();
 
         if (player.tCash < 0)
         {
@@ -116,7 +117,7 @@ export function updPiles()
     for (const pile of Object.keys(piles) as Pile[])
     {
         const position2 = piles[pile];
-        const count    = tokensFor(currentFight().piles[pile]);
+        const count     = tokensFor(currentFight().piles[pile]);
 
         if (count === position2.shown)
         {

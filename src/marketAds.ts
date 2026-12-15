@@ -5,11 +5,11 @@ import { adIcon, bigPhone, billboardFrame, billboardSnow, bloggerCamera, flyerSh
 import { CAM_YAW, canvasTex, type Draw, FONT, G, mesh, rr } from './render';
 import { FY } from './util';
 
-const FLOATERS_GROUP_COUNT        = 4;
-const DRAW_STEP_COUNT             = 5;
-const UPD_THRESHOLD               = 0.9;
-const UPD_THRESHOLD_2             = 0.12;
-const DRAW_STEP_COUNT_2           = 6;
+const FLOATERS_GROUP_COUNT               = 4;
+const DRAW_STEP_COUNT                    = 5;
+const UPD_THRESHOLD                      = 0.9;
+const UPD_THRESHOLD_2                    = 0.12;
+const DRAW_STEP_COUNT_2                  = 6;
 export const RING_LIGHT_ROTATION_COUNT   = 3;
 export const SHOW_THRESHOLD              = 3.6;
 export const COOKING_SHOW_ROTATION_COUNT = 3;
@@ -18,11 +18,13 @@ export const GOURMET_GUIDE_STEP_COUNT    = 10;
 export const FLAGS_STEP_COUNT            = 7;
 export const FLAGS_STEP_COUNT_2          = 3;
 export const ITEM_X_THRESHOLD            = 0.22;
+
 export interface Ad {
     g:    Group;
     // Animates it while it's up.
     upd?: (dt: number, time2: number) => void;
 }
+
 // ---------- helpers ----------
 export function part({ object, geo, color: color2, x, y, z, sx = 1, sy = 1, sz = 1 }: { object: Object3D; geo: BufferGeometry; color: number | Material; x: number; y: number; z: number; sx?: number; sy?: number; sz?: number })
 {
@@ -32,6 +34,7 @@ export function part({ object, geo, color: color2, x, y, z, sx = 1, sy = 1, sz =
 
     return mesh2;
 }
+
 // A picture drawn on a canvas `px` wide; a screen (`lit`) glows instead of taking the light.
 export function picture({ width: width2, height: height2, px, draw, lit = false }: { width: number; height: number; px: number; draw: Draw; lit?: boolean })
 {
@@ -40,6 +43,7 @@ export function picture({ width: width2, height: height2, px, draw, lit = false 
 
     return { m: mesh2, t: canvasTex2 };
 }
+
 export function write({ context, text, x, y, size, color, font = FONT }: { context: CanvasRenderingContext2D; text: string; x: number; y: number; size: number; color: string; font?: string })
 {
     context.fillStyle = color;
@@ -48,6 +52,7 @@ export function write({ context, text, x, y, size, color, font = FONT }: { conte
     context.textBaseline = 'middle';
     context.fillText(text, x, y);
 }
+
 // A group standing at (x, y, z), turned to the camera unless it's given a heading. Hidden until bought.
 export function spot({ x, y, z, height: height2 = CAM_YAW }: { x: number; y: number; z: number; height?: number })
 {
@@ -58,6 +63,7 @@ export function spot({ x, y, z, height: height2 = CAM_YAW }: { x: number; y: num
 
     return group;
 }
+
 // A group in `to` for the plain parts that show on Low only, made off the game's luck (kit.ts).
 export function lowIn(to: Object3D)
 {
@@ -66,6 +72,7 @@ export function lowIn(to: Object3D)
 
     return group;
 }
+
 export function highIn(to: Object3D, low: Object3D | null, build: () => Object3D)
 {
     const object = quietly(build);
@@ -74,13 +81,16 @@ export function highIn(to: Object3D, low: Object3D | null, build: () => Object3D
 
     return object;
 }
+
 const SNOWY: [number, number, number, number] = [1, 0, 0, 0];
+
 export function snowy(object: Object3D, snow: Build)
 {
     object.add(seasonLayer(snow.mesh({ cast: false }), SNOWY));
 
     return object;
 }
+
 const glowTex = canvasTex(64, 64, (context, width2) =>
 {
     const canvasGradient = context.createRadialGradient(width2 / 2, width2 / 2, 0, width2 / 2, width2 / 2, width2 / 2);
@@ -90,6 +100,7 @@ const glowTex = canvasTex(64, 64, (context, width2) =>
     context.fillStyle = canvasGradient;
     context.fillRect(0, 0, width2, width2);
 }).tex;
+
 export class Floaters
 {
     private readonly ps:    { s: Sprite; age: number }[] = [];
@@ -197,12 +208,13 @@ export function posters(): Ad
 
     return { g: group };
 }
+
 export function flyers(): Ad
 {
     const group  = spot({ x: 3.6, y: 0, z: 15.4, height: Math.atan2(2.9, 2.6) });
     const person = new Person(0x2EC4B6);
     group.add(person);
-    const waved    = lowIn(person.arms[1]);
+    const waved   = lowIn(person.arms[1]);
     const held    = lowIn(person.arms[0]);
     const dropped = lowIn(group);
     part({ object: waved, geo: G.box, color: 0xFFFFFF, x: 0, y: -0.36, z: 0.05, sx: 0.2, sy: 0.02, sz: 0.28 });
@@ -241,6 +253,7 @@ export function flyers(): Ad
         person.arms[1].rotation.x = -1.5 + Math.sin(time3 * 6) * 0.35;
     } };
 }
+
 export function radio(): Ad
 {
     const group = spot({ x: 6.4, y: FY, z: -5.4 });
@@ -295,6 +308,7 @@ export function radio(): Ad
         set.scale.y = 1 + Math.max(0, Math.sin(time3 * 13)) * 0.05;
     } };
 }
+
 export function socialPhone(): Ad
 {
     const group = spot({ x: -6.9, y: FY, z: -1.5 });
@@ -325,21 +339,21 @@ export function socialPhone(): Ad
         sky.addColorStop(1, '#3A9BC8');
         drawCtx2();
 
-function drawCtx2()
-{
-ctx2.fillStyle = sky;
-        ctx2.fillRect(0, 38, width2, 122);
-        adIcon({ context: ctx2, icon: '🐟', x: width2 / 2, y: 100, size: 66 });
-        adIcon({ context: ctx2, icon: '💗', x: 18, y: 178, size: 18 });
-        ctx2.fillStyle = '#23384A';
-        ctx2.font = `800 14px ${FONT}`;
-        ctx2.textAlign = 'left';
-        ctx2.fillText(likes.toLocaleString('en-US') + ' likes', 32, 178);
-        ctx2.fillStyle = '#C9D3DA';
-        ctx2.fillRect(10, 198, width2 - 30, 6);
-        ctx2.fillRect(10, 211, width2 - 56, 6);
-        post.tex.needsUpdate = true;
-}
+        function drawCtx2()
+        {
+            ctx2.fillStyle = sky;
+            ctx2.fillRect(0, 38, width2, 122);
+            adIcon({ context: ctx2, icon: '🐟', x: width2 / 2, y: 100, size: 66 });
+            adIcon({ context: ctx2, icon: '💗', x: 18, y: 178, size: 18 });
+            ctx2.fillStyle = '#23384A';
+            ctx2.font = `800 14px ${FONT}`;
+            ctx2.textAlign = 'left';
+            ctx2.fillText(likes.toLocaleString('en-US') + ' likes', 32, 178);
+            ctx2.fillStyle = '#C9D3DA';
+            ctx2.fillRect(10, 198, width2 - 30, 6);
+            ctx2.fillRect(10, 211, width2 - 56, 6);
+            post.tex.needsUpdate = true;
+        }
     };
 
     draw();
@@ -363,6 +377,7 @@ ctx2.fillStyle = sky;
         },
     };
 }
+
 export function billboard(): Ad
 {
     const group      = spot({ x: 13.4, y: 0, z: 8.8 });
@@ -370,21 +385,22 @@ export function billboard(): Ad
     {
         drawSky();
 
-function drawSky()
-{
-const sky = context.createLinearGradient(0, 0, 0, height2);
-        sky.addColorStop(0, '#8FD3F4');
-        sky.addColorStop(1, '#3A9BC8');
-        context.fillStyle = sky;
-        context.fillRect(0, 0, width2, height2);
-        context.fillStyle = '#1E6F9F';
-        context.fillRect(0, height2 * 0.78, width2, height2 * 0.22);
-        context.fillStyle = '#FFFFFF';
-        context.beginPath();
-        context.ellipse(width2 * 0.22, height2 * 0.8, width2 * 0.16, height2 * 0.06, 0, 0, 7);
-        context.fill();
-        context.save();
-}
+        function drawSky()
+        {
+            const sky = context.createLinearGradient(0, 0, 0, height2);
+            sky.addColorStop(0, '#8FD3F4');
+            sky.addColorStop(1, '#3A9BC8');
+            context.fillStyle = sky;
+            context.fillRect(0, 0, width2, height2);
+            context.fillStyle = '#1E6F9F';
+            context.fillRect(0, height2 * 0.78, width2, height2 * 0.22);
+            context.fillStyle = '#FFFFFF';
+            context.beginPath();
+            context.ellipse(width2 * 0.22, height2 * 0.8, width2 * 0.16, height2 * 0.06, 0, 0, 7);
+            context.fill();
+            context.save();
+        }
+
         context.translate(width2 * 0.22, height2 * 0.48);
         context.rotate(-0.35);
         adIcon({ context, icon: '🐟', x: 0, y: 0, size: 140 });
@@ -414,6 +430,7 @@ const sky = context.createLinearGradient(0, 0, 0, height2);
 
     return { g: group };
 }
+
 export function blogger(): Ad
 {
     const group  = spot({ x: -0.9, y: 0, z: 11.2, height: Math.atan2(3.9, -3.25) });
@@ -438,6 +455,7 @@ export function blogger(): Ad
         flash.visible = time3 % 2.6 < UPD_THRESHOLD_2;
     } };
 }
+
 export function newspaper(): Ad
 {
     const group = spot({ x: 11.5, y: 0, z: 4.6 });

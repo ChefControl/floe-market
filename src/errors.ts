@@ -1,6 +1,6 @@
 const RELOAD_ONCE_THRESHOLD_LIMIT = 60_000;
 
-const errBox  = document.getElementById('err')!;
+const errBox = document.getElementById('err')!;
 const errMsg = document.getElementById('errMsg')!;
 
 const KEEP = 10;
@@ -81,7 +81,7 @@ window.addEventListener('vite:preloadError', vitePreloadErrorEvent =>
 });
 
 const glDialog = document.getElementById('glLost')!;
-const glWhy   = document.getElementById('glLostWhy')!;
+const glWhy    = document.getElementById('glLostWhy')!;
 
 export const GL_SAYS = { start: 'Restart your browser to bring back the 3D', lost: 'The 3D view stopped. Your game is saved.' };
 

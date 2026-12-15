@@ -14,7 +14,7 @@ const compute = () => key('KeyE', 'e');
 const DAY    = new Date(2026, 6, 15, 12);
 const STAGE2 = bought(...MARKET, 'sushi', ...FLOE_SUSHI);
 
-const WINTER  = 0;
+const WINTER = 0;
 const SUMMER = 2;
 const AUTUMN = 3;
 

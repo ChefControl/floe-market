@@ -36,6 +36,7 @@ export function net(context: Ctx)
         solid(context, '#F08A24', () => dot({ context, x, y: -26, radius: 6 }));
     }
 }
+
 export function torii(context: Ctx)
 {
     for (const x of [-26, 26])
@@ -56,6 +57,7 @@ export function torii(context: Ctx)
         context.closePath();
     });
 }
+
 export function sheaf(context: Ctx)
 {
     const stalks: [number, number][] = [[-22, -30], [0, -40], [22, -30]];
@@ -71,13 +73,13 @@ export function sheaf(context: Ctx)
 
     for (const [x, y] of stalks)
     {
-        const angle   = Math.atan2(y - 10, x);
+        const angle  = Math.atan2(y - 10, x);
         const along  = [Math.cos(angle), Math.sin(angle)];
         const across = [-along[1], along[0]];
 
         for (let i = 0; i < SHEAF_STEP_COUNT; i++)
         {
-            const scale2    = i % 2 ? 1 : -1;
+            const scale2   = i % 2 ? 1 : -1;
             const distance = -i * 7;
             solid(context, GOLD, () => oval({ context, x: x + along[0] * distance + across[0] * scale2 * 5, y: y + along[1] * distance + across[1] * scale2 * 5, rx: 6, ry: 3.5, rot: angle + scale2 * 0.5 }));
         }
@@ -98,6 +100,7 @@ export function stool(context: Ctx)
     bar({ context, color: '#55636F', width: 4, path: () => context.ellipse(0, 12, 14, 4, 0, 0, Math.PI) });
     drum({ context, x: 0, top: -26, rx: 32, ry: 11, height: 12, side: DEEP_RED, lid: RED });
 }
+
 export function knife(context: Ctx)
 {
     context.save();
@@ -125,6 +128,7 @@ export function knife(context: Ctx)
     } });
     context.restore();
 }
+
 export function farmer(context: Ctx)
 {
     solid(context, DEEP_GREEN, () =>
@@ -156,6 +160,7 @@ export function farmer(context: Ctx)
     });
     flat(context, DEEP_RED, () => context.rect(-18, -22, 36, 6));
 }
+
 export function basket(context: Ctx)
 {
     bar({ context, color: DARK_WOOD, width: 6, path: () => context.arc(0, -8, 30, Math.PI, TAU) });
@@ -180,6 +185,7 @@ export function basket(context: Ctx)
     context.stroke();
     solid(context, '#A86B44', () => box({ context, x: -44, y: -14, width: 88, height: 11, radius: 5 }));
 }
+
 export function seedling(context: Ctx)
 {
     bar({ context, color: DEEP_GREEN, width: 6, path:  () =>
@@ -196,6 +202,7 @@ export function seedling(context: Ctx)
         context.closePath();
     });
 }
+
 export function parasol(context: Ctx)
 {
     bar({ context, color: DARK_WOOD, width: 5, path:  () =>
@@ -204,7 +211,7 @@ export function parasol(context: Ctx)
         context.lineTo(0, 40);
     } });
     solid(context, NIGHT, () => oval({ context, x: 0, y: 42, rx: 14, ry: 4 }));
-    const count   = 4;
+    const count  = 4;
     const width2 = 88 / count;
     solid(context, RED, () =>
     {
@@ -229,6 +236,7 @@ export function parasol(context: Ctx)
     } });
     solid(context, RED, () => dot({ context, x: 0, y: -46, radius: 4 }));
 }
+
 export function lantern(context: Ctx)
 {
     line({ context, color: INK, width: 3, path:  () =>
@@ -258,6 +266,7 @@ export function lantern(context: Ctx)
     solid(context, NIGHT, () => box({ context, x: -15, y: -40, width: 30, height: 9, radius: 3 }));
     solid(context, NIGHT, () => box({ context, x: -15, y: 31, width: 30, height: 9, radius: 3 }));
 }
+
 export function present(context: Ctx)
 {
     solid(context, RED, () => box({ context, x: -34, y: -8, width: 68, height: 48, radius: 5 }));
@@ -270,6 +279,7 @@ export function present(context: Ctx)
     });
     solid(context, DEEP_GOLD, () => dot({ context, x: 0, y: -25, radius: 6 }));
 }
+
 export function lock(context: Ctx)
 {
     bar({ context, color: '#9AA7B0', width: 7, path:  () =>
@@ -302,6 +312,7 @@ export function meh(context: Ctx)
         context.lineTo(15, 20);
     } });
 }
+
 export function angry(context: Ctx)
 {
     solid(context, '#F08A3C', () => dot({ context, x: 0, y: 0, radius: 44 }));
@@ -322,15 +333,16 @@ export function angry(context: Ctx)
 // ---------- chef's specials: the dishes on the menu tags ----------
 
 type Spine = { x: number; y: number; th: number; w: number }[];
+
 export function spine({ x, y, first, len, curl, w0, w1, point = 2 }: { x: number; y: number; first: number; len: number; curl: number; w0: number; w1: number; point?: number }): Spine
 {
-    const count          = 32;
+    const count         = 32;
     const spine2: Spine = [];
 
     for (let i = 0; i <= count; i++)
     {
         const time = i / count;
-        const th  = first + curl * time ** point;
+        const th   = first + curl * time ** point;
         spine2.push({ x, y, th, w: (w0 + (w1 - w0) * time) / 2 });
         x += Math.cos(th) * len / count;
         y += Math.sin(th) * len / count;
@@ -338,8 +350,10 @@ export function spine({ x, y, first, len, curl, w0, w1, point = 2 }: { x: number
 
     return spine2;
 }
+
 export const along = (other: Spine[number], item: number, group: number) =>
     [other.x + Math.cos(other.th) * item - Math.sin(other.th) * group, other.y + Math.sin(other.th) * item + Math.cos(other.th) * group];
+
 // Adds a spine's shape to the path, round at both ends, always wound the same way (so blob can join several).
 export function spinePath(context: Ctx, spine2: Spine)
 {
@@ -371,7 +385,7 @@ export function spinePath(context: Ctx, spine2: Spine)
 
     for (let i = 0; i < pts.length; i++)
     {
-        const [x0, y0]  = pts[i];
+        const [x0, y0] = pts[i];
         const [x1, y1] = pts[(i + 1) % pts.length];
         area += x0 * y1 - x1 * y0;
     }
@@ -383,6 +397,7 @@ export function spinePath(context: Ctx, spine2: Spine)
 
     poly(context, ...pts.flat());
 }
+
 function tailFan(context: Ctx, spine2: Spine, factor = 1)
 {
     const entry = spine2[spine2.length - 1];
@@ -390,12 +405,13 @@ function tailFan(context: Ctx, spine2: Spine, factor = 1)
     solid(context, RED, () => poly(context, ...place(-5, -5), ...place(15, -19), ...place(18, -8), ...place(25, 0), ...place(18, 8), ...place(15, 19), ...place(-5, 5)));
     line({ context, color: DEEP_RED, width: 3, path:  () =>
     {
-        const [x0, y0]  = place(2, 0);
+        const [x0, y0] = place(2, 0);
         const [x1, y1] = place(16, 0);
         context.moveTo(x0, y0);
         context.lineTo(x1, y1);
     } });
 }
+
 export function tempura(context: Ctx)
 {
     const spine2 = spine({ x: -30, y: 27, first: -0.15, len: 62, curl: -1.25, w0: 26, w1: 13, point: 1.2 });
@@ -406,7 +422,7 @@ export function tempura(context: Ctx)
 
         for (let i = 2; i < spine2.length - 2; i += 4)
         {
-            const other   = spine2[i];
+            const other  = spine2[i];
             const radius = 4 + (i % 8 ? 1.5 : 0);
             dot({ context, ...pointAt((along(other, 0, other.w))), radius });
             dot({ context, ...pointAt((along(other, 2, -other.w))), radius: 9.5 - radius });
@@ -429,6 +445,7 @@ export function tempura(context: Ctx)
         }
     });
 }
+
 export function onigiri(context: Ctx)
 {
     const ball = () =>
@@ -456,12 +473,13 @@ export function onigiri(context: Ctx)
         dot({ context, x: -6, y: -18, radius: 2.5 });
     });
 }
+
 export function prawn(context: Ctx)
 {
     const position = '#FF8A5C';
-    const LIGHT   = '#FFD2BC';
+    const LIGHT    = '#FFD2BC';
 
-    const spine2   = spine({ x: 10, y: -20, first: -2.62, len: 92, curl: -4.1, w0: 24, w1: 10, point: 1.25 });
+    const spine2  = spine({ x: 10, y: -20, first: -2.62, len: 92, curl: -4.1, w0: 24, w1: 10, point: 1.25 });
     const height2 = spine2[0];
     tailFan(context, spine2, 0.8);
     solid(context, position, () => spinePath(context, spine2));
@@ -469,7 +487,7 @@ export function prawn(context: Ctx)
     {
         for (const i of [6, 11, 16, 21, 26])
         {
-            const [x0, y0]  = along(spine2[i], 0, spine2[i].w - 3);
+            const [x0, y0] = along(spine2[i], 0, spine2[i].w - 3);
             const [x1, y1] = along(spine2[i], 0, -spine2[i].w + 3);
             context.moveTo(x0, y0);
             context.lineTo(x1, y1);
@@ -479,7 +497,7 @@ export function prawn(context: Ctx)
     const [hx, hy] = along(height2, -10, 0);
     solid(context, position, () =>
     {
-        const [first, second]    = along(height2, -18, 6);
+        const [first, second]   = along(height2, -18, 6);
         const [distance, entry] = along(height2, -29, 4);
         const [item, group]     = along(height2, -18, 0);
         context.moveTo(first, second);
@@ -503,6 +521,7 @@ export function prawn(context: Ctx)
         context.bezierCurveTo(x + 18, y - 12, x + 16, y - 30, x + 4, y - 40);
     } });
 }
+
 function pointAt([x, y]: number[])
 {
     return { x, y };

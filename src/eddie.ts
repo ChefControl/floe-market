@@ -13,9 +13,9 @@ import { wallet } from './wallet';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('eddie');
-const msg        = elementById('eddieMsg');
-const odds       = elementById('eddieOdds');
-const shake      = elementById('eddieFix') as HTMLButtonElement;
+const msg         = elementById('eddieMsg');
+const odds        = elementById('eddieOdds');
+const shake       = elementById('eddieFix') as HTMLButtonElement;
 const cuts        = [...panel.querySelectorAll<HTMLButtonElement>('[data-cut]')];
 
 let cut       = 1;
@@ -34,7 +34,7 @@ const riskColour = (color: number) => RISK[color - 1];
 
 function refresh()
 {
-    const boss  = nextBoss();
+    const boss = nextBoss();
     const on   = fixOn();
     const busy = !boss || !!currentFight().rush || !!on;
     msg.textContent = 'Fix a fight';
@@ -43,23 +43,23 @@ function refresh()
 
     applySpan();
 
-function applySpan()
-{
-for (const el of cuts)
+    function applySpan()
     {
-        const color = Number(el.dataset.cut);
-        el.setAttribute('aria-pressed', String(color === cut));
-        el.disabled = busy;
-        el.style.setProperty('--risk', riskColour(color));
-
-        // (the chip over its fee, each on a line of its own)
-        if (boss)
+        for (const el of cuts)
         {
-            el.replaceChildren(Object.assign(document.createElement('span'), { className: 'chip', textContent: '🐡' }),
-                Object.assign(document.createElement('span'), { className: 'fee', textContent: compute(fixFee(boss, color)) }));
+            const color = Number(el.dataset.cut);
+            el.setAttribute('aria-pressed', String(color === cut));
+            el.disabled = busy;
+            el.style.setProperty('--risk', riskColour(color));
+
+            // (the chip over its fee, each on a line of its own)
+            if (boss)
+            {
+                el.replaceChildren(Object.assign(document.createElement('span'), { className: 'chip', textContent: '🐡' }),
+                    Object.assign(document.createElement('span'), { className: 'fee', textContent: compute(fixFee(boss, color)) }));
+            }
         }
     }
-}
 
     if (!boss)
     {
@@ -73,36 +73,37 @@ for (const el of cuts)
     shake.hidden = false;
 
     const activeBoss = boss;
-return finishRisk();
 
-function finishRisk()
-{
-if (currentFight().rush)
+    return finishRisk();
+
+    function finishRisk()
     {
-        state(shake, 'busy');
-        shake.textContent = 'Not during a fight';
+        if (currentFight().rush)
+        {
+            state(shake, 'busy');
+            shake.textContent = 'Not during a fight';
 
-        return;
+            return;
+        }
+
+        if (on)
+        {
+            odds.textContent = "You'll know at the gong.";
+            odds.hidden = false;
+            state(shake, 'busy');
+            shake.textContent = `Fixed 🤝 ${activeBoss.face} −${compute(keptHome(activeBoss, on.cut))} fans`;
+
+            return;
+        }
+
+        // (the risk in the picked size's colour, right on the button you shake on)
+        const risk = document.createElement('b');
+        risk.className = 'caught';
+        risk.textContent = `${pct(FIX.caught[cut - 1])} caught`;
+        shake.style.setProperty('--risk', riskColour(cut));
+        state(shake, afford(cut) ? 'ok' : 'broke');
+        shake.replaceChildren(`Fix ${activeBoss.face} −${compute(keptHome(activeBoss, cut))} fans · `, risk);
     }
-
-    if (on)
-    {
-        odds.textContent = "You'll know at the gong.";
-        odds.hidden = false;
-        state(shake, 'busy');
-        shake.textContent = `Fixed 🤝 ${activeBoss.face} −${compute(keptHome(activeBoss, on.cut))} fans`;
-
-        return;
-    }
-
-    // (the risk in the picked size's colour, right on the button you shake on)
-    const risk = document.createElement('b');
-    risk.className = 'caught';
-    risk.textContent = `${pct(FIX.caught[cut - 1])} caught`;
-    shake.style.setProperty('--risk', riskColour(cut));
-    state(shake, afford(cut) ? 'ok' : 'broke');
-    shake.replaceChildren(`Fix ${activeBoss.face} −${compute(keptHome(activeBoss, cut))} fans · `, risk);
-}
 }
 
 cuts.forEach(el => el.addEventListener('click', () =>

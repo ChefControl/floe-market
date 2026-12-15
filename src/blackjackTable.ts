@@ -8,6 +8,7 @@ import { V, type XZ } from './util';
 import { wallet } from './wallet';
 import { AT, CARD_T, CUT_SPOT, IN_SHOE, PACK, SHOE, TABLE, TOP, TRAY, apply, backMat, blackjackFeltState, btn, buildTable, cardGeo, dblBtn, dealBtn, elementById, felt, msg, panel, setCount, showPile, splitBtn, sweep, topOf, type CardMesh, type Stack } from './blackjackFelt';
 import { FLICKS, RIFFLE, answer, blackjackDealState, burn, carryOn, cutIn, deal, double, dueMsg, hit, hitBtn, later, live, refresh, split, stackOf, stand, standBtn, turn } from './blackjackDeal';
+
 export { stackShoe } from './blackjackDeal';
 
 function startShuffle()
@@ -29,16 +30,17 @@ function startShuffle()
     later(sweep() + 0.15, gather);
     refresh();
 }
+
 function gather()
 {
     const group = blackjackFeltState.table!.g;
-    const pack = blackjackFeltState.prep!.pack;
-    const all  = DECKS * 52;
-    const used = felt.discards;
+    const pack  = blackjackFeltState.prep!.pack;
+    const all   = DECKS * 52;
+    const used  = felt.discards;
     felt.discards = 0;
     showPile();
     blackjackFeltState.table!.next.visible = false; // the shoe's emptied out with the rest
-    const fromTray  = stackOf(used, TRAY.clone().setY(TOP + 0.03));
+    const fromTray = stackOf(used, TRAY.clone().setY(TOP + 0.03));
     const fromShoe = stackOf(all - used, SHOE.clone());
     slide({ object: fromTray, to: PACK, dur: 0.5, lift: 0.08, done: () => group.remove(fromTray) });
     slide({ object: fromShoe, to:     PACK.clone().setY(TOP + used * CARD_T), dur:    0.55, lift:   0.12, done:   () =>
@@ -48,13 +50,14 @@ function gather()
         later(0.25, () => riffle(3));
     } });
 }
+
 function riffle(left: number)
 {
-    const group   = blackjackFeltState.table!.g;
+    const group  = blackjackFeltState.table!.g;
     const pack   = blackjackFeltState.prep!.pack;
     const count  = pack.userData.n;
     const height = Math.floor(count / 2);
-    const stack2  = stackOf(height, PACK);
+    const stack2 = stackOf(height, PACK);
     const stack3 = stackOf(count - height, PACK.clone().setY(TOP + height * CARD_T));
     setCount(pack, 0);
     msg.textContent = `The dealer riffles the cards… (${4 - left} of 3)`;
@@ -83,9 +86,10 @@ function riffle(left: number)
         }
     });
 }
+
 function flick(from: Stack)
 {
-    const group  = blackjackFeltState.table!.g;
+    const group = blackjackFeltState.table!.g;
     const pack  = blackjackFeltState.prep!.pack;
     const mesh2 = new Mesh(cardGeo, backMat);
     mesh2.position.copy(topOf(from)).setY(mesh2.position.y + 0.003);
@@ -93,6 +97,7 @@ function flick(from: Stack)
     clack();
     slide({ object: mesh2, to: topOf(pack).setY(topOf(pack).y + 0.004), dur: 0.12, lift: 0.03, done: () => group.remove(mesh2) });
 }
+
 function offerCut()
 {
     const pack = blackjackFeltState.prep!.pack;
@@ -108,8 +113,10 @@ function offerCut()
         refresh();
     } });
 }
-const GAP = 0.016;
+
+const GAP     = 0.016;
 const inStack = (at: Vector3, y: number) => V(at.x + 0.05, y, at.z + 0.01);
+
 function placeCutCard()
 {
     if (blackjackFeltState.prep?.phase !== 'cut')
@@ -117,7 +124,7 @@ function placeCutCard()
         return;
     }
 
-    const pr      = blackjackFeltState.prep;
+    const pr     = blackjackFeltState.prep;
     const count  = DECKS * 52;
     const factor = Number(cutIn.value);
     const point  = pr.pack.position;
@@ -128,6 +135,7 @@ function placeCutCard()
     pr.over.position.set(point.x, below + GAP, point.z);
     blackjackFeltState.table!.cutCard.position.copy(inStack(point, below + GAP / 2));
 }
+
 function cutAt(factor: number)
 {
     const pr = blackjackFeltState.prep;
@@ -141,12 +149,12 @@ function cutAt(factor: number)
     cutIn.value = String(factor);
     placeCutCard();
     pr.phase = 'load';
-    const group     = blackjackFeltState.table!.g;
+    const group    = blackjackFeltState.table!.g;
     const cutCard2 = blackjackFeltState.table!.cutCard;
     const pack     = pr.pack;
     const top      = pr.over!;
     const count    = DECKS * 52;
-    const aside     = pack.position.clone().setX(pack.position.x + 0.24);
+    const aside    = pack.position.clone().setX(pack.position.x + 0.24);
     pr.over = undefined;
     msg.textContent = 'Cut! The top goes to the bottom…';
     dealSound();
@@ -190,6 +198,7 @@ function cutAt(factor: number)
     });
     refresh();
 }
+
 function finishNow()
 {
     while (live() || blackjackFeltState.prep)
@@ -211,6 +220,7 @@ function finishNow()
         settleTweens();
     }
 }
+
 dealBtn.addEventListener('click', deal);
 hitBtn.addEventListener('click', hit);
 standBtn.addEventListener('click', stand);
@@ -247,6 +257,7 @@ const pad = gamePad({ at:     AT, icon:   '🃏', panel, height: {
 }, view: {
     at: V(TABLE.x, AT.y + TOP + 0.3, TABLE.z - 0.12), from: V(0, 1.05, 1).normalize(), wide: 1.45, tall: 1.2,
 } });
+
 export function enableBlackjack()
 {
     blackjackFeltState.table = buildTable();
@@ -255,6 +266,7 @@ export function enableBlackjack()
 
     return blackjackFeltState.table.g;
 }
+
 export function collideBlackjack(point: XZ)
 {
     if (blackjackFeltState.table)
@@ -262,6 +274,7 @@ export function collideBlackjack(point: XZ)
         pushOutOfBox({ point, cx: TABLE.x, cz: TABLE.z - 0.2, hx: 1.08 + 0.3, hz: 0.6 + 0.3 });
     }
 }
+
 export function updBlackjack(dt: number)
 {
     if (!blackjackFeltState.table)
@@ -301,7 +314,9 @@ export function updBlackjack(dt: number)
         scale2.run();
     }
 }
+
 export const dealerSays = () => blackjackFeltState.table?.voice.text ?? '';
+
 export function onFelt()
 {
     const name = (cardMesh2: CardMesh) => cardMesh2.userData.up ? rankName(cardMesh2.userData.card) + cardMesh2.userData.card.suit : '?';
@@ -319,7 +334,8 @@ export function onFelt()
         active:      turn() ? blackjackDealState.round!.active : -1, discards:    felt.discards,
         chips:       felt.bets.length, insurance:   !!felt.insurance,
         shuffle:     blackjackFeltState.prep?.phase ?? (blackjackDealState.shoe.due ? 'due' : ''), stack:       (blackjackFeltState.prep?.pack.userData.n ?? 0) + (blackjackFeltState.prep?.over?.userData.n ?? 0), cutCard:     !!blackjackFeltState.table?.cutCard.visible,
-        presenting: blackjackFeltState.presenting,
+        presenting:  blackjackFeltState.presenting,
     };
 }
+
 export const inShoe = () => blackjackDealState.shoe.left;

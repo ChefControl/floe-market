@@ -4,6 +4,7 @@ import { deviceStore } from './save';
 import { celebrate } from './sendFx';
 import { toast } from './ui';
 import { COUNT_KEY, GAP, KEEP_DAYS, QUOTA, TEXT_MAX, UI_WAIT, WINDOW, closeReport, device, draw, drawBtn, elementById, kinds, live, newId, openReport, readQueue, reportCaptureState, row, saveNow, setKind, shotImg, shotOn, showCount, showNotice, showRow, stateOn, text, type Count, warn, win, writeQueue } from './reportCapture';
+
 export { TEXT_MAX, SHOT_MAX, SAVE_MAX, KEEP_DAYS, QUOTA, WINDOW, GAP, QUEUE_KEY, COUNT_KEY, UI_WAIT, NEWS_KEY, NEWS_AFTER, takeShot, takeUi, openReport, updReports } from './reportCapture';
 
 function sentCount(now = Date.now()): Count
@@ -24,7 +25,9 @@ function sentCount(now = Date.now()): Count
 
     return { since: now, n: 0, last: 0 };
 }
+
 let sending: Promise<unknown> = Promise.resolve();
+
 function sendSpaced(report: Report): Promise<Sent>
 {
     const go = sending.then(async () =>
@@ -51,7 +54,9 @@ function sendSpaced(report: Report): Promise<Sent>
 
     return go;
 }
+
 let flushing = false;
+
 // Sends the reports waiting on the device, oldest first, while the cloud takes them.
 export async function flush()
 {
@@ -67,7 +72,7 @@ export async function flush()
         for (let index = readQueue(); index.length; index = readQueue())
         {
             const report = index[0];
-            const how   = await sendSpaced(report);
+            const how    = await sendSpaced(report);
 
             if (how === 'offline')
             {
@@ -83,6 +88,7 @@ export async function flush()
         flushing = false;
     }
 }
+
 async function send()
 {
     const note = text.value.trim();
@@ -90,12 +96,13 @@ async function send()
     if (!note)
     {
         const applyWarn = () =>
-{
-warn.textContent = 'Write a few words first.';
-        warn.hidden = false;
-        text.focus();
-};
-applyWarn();
+        {
+            warn.textContent = 'Write a few words first.';
+            warn.hidden = false;
+            text.focus();
+        };
+
+        applyWarn();
 
         return;
     }
@@ -110,34 +117,36 @@ applyWarn();
         return;
     }
 
-    const pic            = shotOn.checked && !!reportCaptureState.shot;
+    const pic                = shotOn.checked && !!reportCaptureState.shot;
     const { opened, report } = makeOpened();
 
-function makeOpened()
-{
-const opened        = reportCaptureState.opens;
-    const report = makeReport();
+    function makeOpened()
+    {
+        const opened = reportCaptureState.opens;
+        const report = makeReport();
 
-function makeReport()
-{
-const report: Report = {
-        id:     newId(), kind: reportCaptureState.kind, text:   note.slice(0, TEXT_MAX), build:  __BUILD__, device: device(),
-        errors: JSON.stringify(recentErrors), keep:   KEEP_DAYS,
-        ...(stateOn.checked ? { live: live(), save: saveNow() } : {}),
-        ...(pic ? { shot: reportCaptureState.shot } : {}),
-    };
-    applyText();
+        function makeReport()
+        {
+            const report: Report = {
+                id:     newId(), kind:   reportCaptureState.kind, text:   note.slice(0, TEXT_MAX), build:  __BUILD__, device: device(),
+                errors: JSON.stringify(recentErrors), keep:   KEEP_DAYS,
+                ...(stateOn.checked ? { live: live(), save: saveNow() } : {}),
+                ...(pic ? { shot: reportCaptureState.shot } : {}),
+            };
+            applyText();
 
-function applyText()
-{
-text.value = '';
-    closeReport();
-    celebrate(reportCaptureState.kind);
-}
-return report;
-}
-return { opened, report };
-}
+            function applyText()
+            {
+                text.value = '';
+                closeReport();
+                celebrate(reportCaptureState.kind);
+            }
+
+            return report;
+        }
+
+        return { opened, report };
+    }
 
     // the picture as the player saw it may still be being made
     if (pic)
@@ -155,19 +164,20 @@ return { opened, report };
 
     applyReport();
 
-function applyReport()
-{
-if (how === 'refused')
+    function applyReport()
     {
-        toast("Couldn't send it just now. Try again later", 'report', 2600);
-    }
-    else if (how === 'offline')
-    {
-        writeQueue([...readQueue(), report]);
-        toast("Thanks! It'll send when you're back online", 'report', 2600);
+        if (how === 'refused')
+        {
+            toast("Couldn't send it just now. Try again later", 'report', 2600);
+        }
+        else if (how === 'offline')
+        {
+            writeQueue([...readQueue(), report]);
+            toast("Thanks! It'll send when you're back online", 'report', 2600);
+        }
     }
 }
-}
+
 export function initReports()
 {
     if (!cloudEnabled())
@@ -197,54 +207,54 @@ export function initReports()
 
     applyClick();
 
-function applyClick()
-{
-for (const second of kinds)
+    function applyClick()
     {
-        second.addEventListener('click', () => setKind(second.dataset.kind as Report['kind']));
-    }
-
-    text.maxLength = TEXT_MAX;
-    text.addEventListener('input', () =>
-    {
-        showCount();
-
-        if (text.value.trim())
+        for (const second of kinds)
         {
-            showNotice();
+            second.addEventListener('click', () => setKind(second.dataset.kind as Report['kind']));
         }
-    });
-    shotOn.addEventListener('change', showNotice);
-    stateOn.addEventListener('change', showNotice);
-    elementById('reportCancel').addEventListener('click', closeReport);
-    drawBtn.addEventListener('click', () =>
-    {
-        void draw();
-    });
-    shotImg.addEventListener('click', () =>
-    {
-        void draw();
-    });
-    elementById('reportSend').addEventListener('click', () =>
-    {
-        void send();
-    });
-    elementById('errReport').addEventListener('click', () => openReport(recentErrors[recentErrors.length - 1] ?? elementById('errMsg').textContent ?? ''));
-    // signing in, or coming back online, sends what was waiting
-    onCloud(() =>
-    {
-        showRow();
 
-        if (cloud.user && cloud.state === 'saved')
+        text.maxLength = TEXT_MAX;
+        text.addEventListener('input', () =>
+        {
+            showCount();
+
+            if (text.value.trim())
+            {
+                showNotice();
+            }
+        });
+        shotOn.addEventListener('change', showNotice);
+        stateOn.addEventListener('change', showNotice);
+        elementById('reportCancel').addEventListener('click', closeReport);
+        drawBtn.addEventListener('click', () =>
+        {
+            void draw();
+        });
+        shotImg.addEventListener('click', () =>
+        {
+            void draw();
+        });
+        elementById('reportSend').addEventListener('click', () =>
+        {
+            void send();
+        });
+        elementById('errReport').addEventListener('click', () => openReport(recentErrors[recentErrors.length - 1] ?? elementById('errMsg').textContent ?? ''));
+        // signing in, or coming back online, sends what was waiting
+        onCloud(() =>
+        {
+            showRow();
+
+            if (cloud.user && cloud.state === 'saved')
+            {
+                void flush();
+            }
+        });
+        window.addEventListener('online', () =>
         {
             void flush();
-        }
-    });
-    window.addEventListener('online', () =>
-    {
-        void flush();
-    });
-    setKind('bug');
-    showRow();
-}
+        });
+        setKind('bug');
+        showRow();
+    }
 }

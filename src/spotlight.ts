@@ -28,13 +28,13 @@ let shot: Shot | null = null;
 interface Due extends Hold { on: Object3D[][]; t: number; wait: number; close: number; cue: Cue | null; when: (() => boolean) | null; down: boolean }
 let due: Due | null = null;
 const mid           = V(0, 0, 0);
-const tmp          = V(0, 0, 0);
-const box          = new Box3();
+const tmp           = V(0, 0, 0);
+const box           = new Box3();
 
 function lit(object: Object3D): Lit
 {
 
-    const factor   = object.scale.x;
+    const factor  = object.scale.x;
     const popping = factor < 1 && object.scale.y === factor && object.scale.z === factor;
 
     if (popping)
@@ -43,7 +43,7 @@ function lit(object: Object3D): Lit
         object.updateMatrixWorld(true);
     }
 
-    const foot   = object.getWorldPosition(V(0, 0, 0));
+    const foot  = object.getWorldPosition(V(0, 0, 0));
     const empty = box.setFromObject(object).isEmpty();
     const up    = empty ? V(0, 0, 0) : box.getCenter(V(0, 0, 0)).sub(foot);
 
@@ -83,7 +83,7 @@ export function spotlight(on: Object3D[], { close = SPOT_CLOSE, cue, when, wait 
 function together(runs: Object3D[][])
 {
     const all = [...new Set(runs.flat())];
-    const at = all.map(object => box.setFromObject(object).isEmpty() ? object.getWorldPosition(V(0, 0, 0)) : box.getCenter(V(0, 0, 0)));
+    const at  = all.map(object => box.setFromObject(object).isEmpty() ? object.getWorldPosition(V(0, 0, 0)) : box.getCenter(V(0, 0, 0)));
     const far = at.some(vector => at.some(second => Math.hypot(vector.x - second.x, vector.z - second.z) > TOGETHER));
 
     return far ? runs[runs.length - 1] : all;
@@ -160,63 +160,64 @@ export function updSpotlight(dt: number)
     const { over, back } = SPOT;
 
     // sent back early: it eases back out from as far in as it's got (the ease is the same both ways round)
-advanceShot2(shot2);
+    advanceShot2(shot2);
 
-function advanceShot2(shot2: Shot)
-{
-if (shot2.leave && shot2.t < over + shot2.hold && shot2.leave())
+    function advanceShot2(shot2: Shot)
     {
-        shot2.t = over + back * (1 - Math.min(1, shot2.t / over));
-        shot2.hold = 0;
-        shot2.leave = null;
+        if (shot2.leave && shot2.t < over + shot2.hold && shot2.leave())
+        {
+            shot2.t = over + back * (1 - Math.min(1, shot2.t / over));
+            shot2.hold = 0;
+            shot2.leave = null;
+        }
     }
-}
 
     const cameraShot = shot2;
-addShot2();
+    addShot2();
 
-function addShot2()
-{
-if (cameraShot.cue && cameraShot.t >= cameraShot.cue.at)
+    function addShot2()
     {
-        cameraShot.cue.run();
-        cameraShot.cue = null;
-    }
+        if (cameraShot.cue && cameraShot.t >= cameraShot.cue.at)
+        {
+            cameraShot.cue.run();
+            cameraShot.cue = null;
+        }
 
-    mid.set(0, 0, 0);
+        mid.set(0, 0, 0);
 
-    for (const { o, up } of cameraShot.on)
-    {
-        mid.add(o.getWorldPosition(tmp)).add(up);
-    }
+        for (const { o, up } of cameraShot.on)
+        {
+            mid.add(o.getWorldPosition(tmp)).add(up);
+        }
 
-    mid.divideScalar(cameraShot.on.length);
+        mid.divideScalar(cameraShot.on.length);
 
-    if (cameraShot.snap)
-    {
-        view.focus.copy(mid);
-        cameraShot.snap = false;
-    }
-    else
-    {
-        view.focus.lerp(mid, Math.min(1, dt * 6));
-    }
+        if (cameraShot.snap)
+        {
+            view.focus.copy(mid);
+            cameraShot.snap = false;
+        }
+        else
+        {
+            view.focus.lerp(mid, Math.min(1, dt * 6));
+        }
 
-    const { hold } = cameraShot;
-    const factor   = cameraShot.t < over + hold ? ease(Math.min(1, cameraShot.t / over)) : 1 - ease(Math.min(1, (cameraShot.t - over - hold) / back));
-    view.k = factor;
-    view.close = 1 - (1 - cameraShot.close) * factor;
+        const { hold } = cameraShot;
+        const factor   = cameraShot.t < over + hold ? ease(Math.min(1, cameraShot.t / over)) : 1 - ease(Math.min(1, (cameraShot.t - over - hold) / back));
+        view.k = factor;
+        view.close = 1 - (1 - cameraShot.close) * factor;
 
-    if (cameraShot.t >= over + hold + back)
-    {
-        view.k = 0;
-        view.close = 1;
-        view.focus.copy(cameraShot.was);
-        shot = null;
+        if (cameraShot.t >= over + hold + back)
+        {
+            view.k = 0;
+            view.close = 1;
+            view.focus.copy(cameraShot.was);
+            shot = null;
+        }
     }
 }
-}
+
 function reducedMotion()
 {
-return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }

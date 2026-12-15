@@ -3,21 +3,21 @@ const COUNTERCLOCKWISE = true;
 export type Ctx = CanvasRenderingContext2D;
 export type Drawing = (context: Ctx) => void;
 
-export const INK  = '#1B2733';
+export const INK = '#1B2733';
 export const OUT = 4;
-export const TAU  = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
-export const RED         = '#E5484D';
+export const RED        = '#E5484D';
 export const DEEP_RED   = '#C0392B';
 export const GOLD       = '#F2C14E';
 export const DEEP_GOLD  = '#C99A22';
 export const CREAM      = '#FFFDF5';
-export const GREEN       = '#49C25B';
+export const GREEN      = '#49C25B';
 export const DEEP_GREEN = '#3FA34D';
 export const WOOD       = '#8A5A3B';
 export const DARK_WOOD  = '#6B4A35';
 export const STEEL      = '#B9C6CF';
-export const NIGHT       = '#22262B';
+export const NIGHT      = '#22262B';
 export const BLUE       = '#355C9E';
 export const SKY        = '#5FA8C8';
 export const SKIN       = '#F2C9A0';

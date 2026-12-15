@@ -7,10 +7,10 @@ export const TOP = 20;
 
 const elementById = (id: string) => document.getElementById(id)!;
 const btn         = elementById('board');
-const panel      = elementById('scores');
-const list       = elementById('scoresList');
-const me         = elementById('scoresMe');
-const join       = elementById('scoresJoin');
+const panel       = elementById('scores');
+const list        = elementById('scoresList');
+const me          = elementById('scoresMe');
+const join        = elementById('scoresJoin');
 
 const STAGES = { 1: 'Fish Market', 2: 'Floe Sushi', 3: 'The Dohyo Below' } as const;
 
@@ -51,13 +51,13 @@ async function fill()
     const count = ++asked;
     applyTrue();
 
-function applyTrue()
-{
-list.replaceChildren();
-    list.setAttribute('aria-busy', 'true');
-    me.textContent = 'Loading…';
-    join.hidden = true;
-}
+    function applyTrue()
+    {
+        list.replaceChildren();
+        list.setAttribute('aria-busy', 'true');
+        me.textContent = 'Loading…';
+        join.hidden = true;
+    }
 
     try
     {
@@ -78,28 +78,29 @@ list.replaceChildren();
         }
 
         const applyUid = () =>
-{
-const uid = cloud.user?.uid;
-        list.replaceChildren(...top.map((score, i) => row(score, i + 1, score.uid === uid)));
+        {
+            const uid = cloud.user?.uid;
+            list.replaceChildren(...top.map((score, i) => row(score, i + 1, score.uid === uid)));
 
-        if (!top.length)
-        {
-            me.textContent = 'Nobody on the scoreboard yet.';
-        }
-        else if (!uid)
-        {
-            me.textContent = `Your best: ${here()}`;
-        }
-        else if (!top.some(score => score.uid === uid))
-        {
-            me.textContent = `You: ${here()}`;
-        }
-        else
-        {
-            me.textContent = '';
-        }
-};
-applyUid();
+            if (!top.length)
+            {
+                me.textContent = 'Nobody on the scoreboard yet.';
+            }
+            else if (!uid)
+            {
+                me.textContent = `Your best: ${here()}`;
+            }
+            else if (!top.some(score => score.uid === uid))
+            {
+                me.textContent = `You: ${here()}`;
+            }
+            else
+            {
+                me.textContent = '';
+            }
+        };
+
+        applyUid();
     }
     catch
     {

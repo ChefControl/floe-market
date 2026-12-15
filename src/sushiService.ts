@@ -46,6 +46,7 @@ export function addChef()
 
     return person;
 }
+
 export function addCooks()
 {
     return [FISH_DROP, RICE_DROP].map(at =>
@@ -60,6 +61,7 @@ export function addCooks()
         return person;
     });
 }
+
 export function updCook(cook: Cook, dt: number)
 {
     cook.t = Math.max(0, cook.t - dt);
@@ -67,6 +69,7 @@ export function updCook(cook: Cook, dt: number)
     cook.g.arms[1].rotation.x = cook.t > 0 ? -0.9 - Math.sin((1 - cook.t / 0.35) * Math.PI) * 1.6 : -0.9;
     cook.g.arms[0].rotation.x = -0.9;
 }
+
 function boxesWanted()
 {
     if (!TAKEOUT.enabled || !TAKEOUT.stock.hasRoom())
@@ -76,8 +79,10 @@ function boxesWanted()
 
     return TAKEOUT.queue.reduce((total, customer) => total + customer.want - customer.got, 0) + 4 - TAKEOUT.stock.totalCount;
 }
-const seated = (diner2: Diner) => diner2.state === 'wait' || diner2.state === 'eat';
+
+const seated      = (diner2: Diner) => diner2.state === 'wait' || diner2.state === 'eat';
 export const owed = (diner2: Diner) => diner2.want - diner2.bill.length - (diner2.plate ? 1 : 0) - diner2.served.length - diner2.coming;
+
 function gardenOrder({ share }: { share: boolean })
 {
     if (!servingPass.hasRoom())
@@ -101,6 +106,7 @@ function gardenOrder({ share }: { share: boolean })
 
     return want.sort((first, second) => +(first.coming > 0) - +(second.coming > 0) || second.wait - first.wait)[0];
 }
+
 function toPass(chef: Chef, point: Mesh, diner2: Diner)
 {
     diner2.coming++;
@@ -109,6 +115,7 @@ function toPass(chef: Chef, point: Mesh, diner2: Diner)
     chef.plate = null;
     chef.state = 'idle';
 }
+
 // Gets a fish slice and a bag of rice tossed over when both are there, and slices them into a plate (or a box).
 export function updChef(chef: Chef, dt: number)
 {
@@ -146,71 +153,74 @@ export function updChef(chef: Chef, dt: number)
         chef.t -= dt;
 
         const addChef2 = () =>
-{
-if (chef.t <= 0)
         {
-            chef.parts.forEach(mesh2 => scene.remove(mesh2));
-            chef.parts = [];
-
-            if (boxesWanted() > 0 && (sushi.flip = !sushi.flip))
+            if (chef.t <= 0)
             {
-                const second = newBox({ value: TAKEOUT.price, premium: sushi.premium });
-                second.position.copy(chef.board);
-                TAKEOUT.stock.receive({ mesh: second, dur: 1.0, arc: 2.6 });
-                chef.state = 'idle';
-            }
-            else
-            {
-                const point   = newPlate({ value: platePrice(), premium: sushi.premium });
-                const diner2 = gardenOrder({ share: true });
-                point.position.copy(chef.board);
+                chef.parts.forEach(mesh2 => scene.remove(mesh2));
+                chef.parts = [];
 
-                if (diner2)
+                if (boxesWanted() > 0 && (sushi.flip = !sushi.flip))
                 {
-                    toPass(chef, point, diner2);
+                    const second = newBox({ value: TAKEOUT.price, premium: sushi.premium });
+                    second.position.copy(chef.board);
+                    TAKEOUT.stock.receive({ mesh: second, dur: 1.0, arc: 2.6 });
+                    chef.state = 'idle';
                 }
                 else
                 {
-                    scene.add(point);
-                    chef.plate = point;
-                    chef.state = 'ready';
+                    const point  = newPlate({ value: platePrice(), premium: sushi.premium });
+                    const diner2 = gardenOrder({ share: true });
+                    point.position.copy(chef.board);
+
+                    if (diner2)
+                    {
+                        toPass(chef, point, diner2);
+                    }
+                    else
+                    {
+                        scene.add(point);
+                        chef.plate = point;
+                        chef.state = 'ready';
+                    }
                 }
             }
-        }
-};
-addChef2();
+        };
+
+        addChef2();
     }
     else if (chef.state === 'ready')
     {
     // Onto the belt as soon as the slot passing in front is free, or out to the garden if it's wanted there first.
         const advanceDiner3 = () =>
-{
-const j       = slotAt(chef.q);
-        const diner3 = gardenOrder({ share: false });
+        {
+            const j      = slotAt(chef.q);
+            const diner3 = gardenOrder({ share: false });
 
-        if (diner3)
-        {
-            toPass(chef, chef.plate!, diner3);
-        }
-        else if (!sushi.slots[j])
-        {
-            const mesh2 = chef.plate!;
-            chef.plate = null;
-            chef.state = 'idle';
-            sushi.slots[j] = mesh2;
-            mesh2.userData.flying = true;
-            fly({ object: mesh2, toFn:   () => slotPos(j), dur:    0.3, arc:    0.5, done:   () =>
+            if (diner3)
             {
-                mesh2.userData.flying = false;
-                clink(mesh2.position);
-            } });
-        }
-};
-advanceDiner3();
+                toPass(chef, chef.plate!, diner3);
+            }
+            else if (!sushi.slots[j])
+            {
+                const mesh2 = chef.plate!;
+                chef.plate = null;
+                chef.state = 'idle';
+                sushi.slots[j] = mesh2;
+                mesh2.userData.flying = true;
+                fly({ object: mesh2, toFn:   () => slotPos(j), dur:    0.3, arc:    0.5, done:   () =>
+                {
+                    mesh2.userData.flying = false;
+                    clink(mesh2.position);
+                } });
+            }
+        };
+
+        advanceDiner3();
     }
 
     chef.g.arms[1].rotation.x = chef.state === 'slice' ? -0.9 - Math.abs(Math.sin(chef.t * 18)) * 0.7 : -0.9;
 }
+
 // ---------- diners ----------
 export function spawnDiner()
 {
@@ -242,7 +252,9 @@ export function spawnDiner()
     seat.diner = diner2;
     sushi.diners.push(diner2);
 }
+
 const ledgeAt = (diner2: Diner, i: number) => V(diner2.seat.ledge.x, diner2.seat.ledge.y + i * 0.04, diner2.seat.ledge.z);
+
 function sit(diner2: Diner)
 {
     diner2.state = 'wait';
@@ -250,6 +262,7 @@ function sit(diner2: Diner)
     diner2.g.position.copy(diner2.seat.pos);
     diner2.h = diner2.seat.h;
 }
+
 export function take(diner2: Diner, point: Mesh)
 {
     diner2.plate = point;
@@ -258,6 +271,7 @@ export function take(diner2: Diner, point: Mesh)
     const i = diner2.stack.length;
     fly({ object: point, toFn: () => ledgeAt(diner2, i), dur: 0.35, arc: 0.5 });
 }
+
 function finishPlate(diner2: Diner)
 {
     const point = diner2.plate!;
@@ -277,6 +291,7 @@ function finishPlate(diner2: Diner)
 
     return true;
 }
+
 // Bills for each plate fly from the diner to the register (in stage 3, only what Mr. Fugu's rent leaves of them).
 function payBills(all: number[], from: Vector3)
 {
@@ -315,6 +330,7 @@ function payBills(all: number[], from: Vector3)
     popText('+' + money(values.reduce((total, value) => total + value, 0)), REGISTER);
     till(REGISTER);
 }
+
 function leave(diner2: Diner, stars: number)
 {
     diner2.state = 'leave';
@@ -335,6 +351,7 @@ function leave(diner2: Diner, stars: number)
     const out = diner2.seat.garden ? [] : [ENTRANCE.clone(), GATE.clone()];
     diner2.path = [...diner2.seat.via].reverse().map(vector => vector.clone()).concat([...out, ...HOME.map(vector => vector.clone())]);
 }
+
 export function updDiner(diner2: Diner, dt: number)
 {
     const person = diner2.g;
@@ -342,32 +359,33 @@ export function updDiner(diner2: Diner, dt: number)
     if (diner2.state === 'walk' || diner2.state === 'leave')
     {
         const placeDiner2 = () =>
-{
-if (moveEnt(diner2, diner2.path[0], dt))
         {
-            diner2.path.shift();
-        }
-
-        person.position.y = inHall(person.position) ? FY : 0;
-        person.rotation.y = diner2.h;
-        animPerson({ person, moving: diner2.moving, dt, carrying: false });
-
-        if (!diner2.path.length)
-        {
-            if (diner2.state === 'walk')
+            if (moveEnt(diner2, diner2.path[0], dt))
             {
-                sit(diner2);
+                diner2.path.shift();
             }
-            else
+
+            person.position.y = inHall(person.position) ? FY : 0;
+            person.rotation.y = diner2.h;
+            animPerson({ person, moving: diner2.moving, dt, carrying: false });
+
+            if (!diner2.path.length)
             {
-                scene.remove(person);
-                diner2.bt.tex.dispose();
-                diner2.bubble.material.dispose();
-                sushi.diners.splice(sushi.diners.indexOf(diner2), 1);
+                if (diner2.state === 'walk')
+                {
+                    sit(diner2);
+                }
+                else
+                {
+                    scene.remove(person);
+                    diner2.bt.tex.dispose();
+                    diner2.bubble.material.dispose();
+                    sushi.diners.splice(sushi.diners.indexOf(diner2), 1);
+                }
             }
-        }
-};
-placeDiner2();
+        };
+
+        placeDiner2();
 
         return;
     }
@@ -379,57 +397,58 @@ placeDiner2();
 
     return finishDiner2();
 
-function finishDiner2()
-{
-if (diner2.state === 'wait')
+    function finishDiner2()
     {
-    // Once their plates are made, the wait's over as far as they're concerned: the waiter is only bringing them.
-        if (!diner2.coming)
+        if (diner2.state === 'wait')
         {
-            diner2.wait += dt;
+            // Once their plates are made, the wait's over as far as they're concerned: the waiter is only bringing them.
+            if (!diner2.coming)
+            {
+                diner2.wait += dt;
+            }
+
+            if (diner2.wait >= PATIENCE)
+            {
+                leave(diner2, 1);
+
+                return;
+            }
+
+            const advanceDiner2 = () =>
+            {
+                const left = 1 - diner2.wait / PATIENCE;
+                const key  = (diner2.want - diner2.bill.length) * 100 + patienceStep(left);
+
+                if (key !== diner2.drawn)
+                {
+                    diner2.drawn = key;
+                    drawBubble({ context: diner2.bt.ctx, width: 128, height: 128, count: diner2.want - diner2.bill.length, left, icon: 'sushi' });
+                    diner2.bt.tex.needsUpdate = true;
+                }
+            };
+
+            advanceDiner2();
+        }
+        else
+        {
+            diner2.t -= dt;
+
+            if (diner2.t <= 0 && finishPlate(diner2))
+            {
+                return;
+            }
         }
 
-        if (diner2.wait >= PATIENCE)
-        {
-            leave(diner2, 1);
+        // seated: legs forward, hands on the counter, or fork-to-mouth while eating
+        person.rotation.y = diner2.h;
+        diner2.bubble.visible = diner2.state === 'wait';
 
-            return;
+        for (const leg2 of person.legs)
+        {
+            leg2.rotation.x = -1.45;
         }
 
-        const advanceDiner2 = () =>
-{
-const left = 1 - diner2.wait / PATIENCE;
-        const key = (diner2.want - diner2.bill.length) * 100 + patienceStep(left);
-
-        if (key !== diner2.drawn)
-        {
-            diner2.drawn = key;
-            drawBubble({ context: diner2.bt.ctx, width: 128, height: 128, count: diner2.want - diner2.bill.length, left, icon: 'sushi' });
-            diner2.bt.tex.needsUpdate = true;
-        }
-};
-advanceDiner2();
+        person.arms[0].rotation.x = diner2.state === 'eat' ? -1.9 + Math.sin(diner2.t * 14) * 0.35 : -0.6;
+        person.arms[1].rotation.x = -0.6;
     }
-    else
-    {
-        diner2.t -= dt;
-
-        if (diner2.t <= 0 && finishPlate(diner2))
-        {
-            return;
-        }
-    }
-
-    // seated: legs forward, hands on the counter, or fork-to-mouth while eating
-    person.rotation.y = diner2.h;
-    diner2.bubble.visible = diner2.state === 'wait';
-
-    for (const leg2 of person.legs)
-    {
-        leg2.rotation.x = -1.45;
-    }
-
-    person.arms[0].rotation.x = diner2.state === 'eat' ? -1.9 + Math.sin(diner2.t * 14) * 0.35 : -0.6;
-    person.arms[1].rotation.x = -0.6;
-}
 }

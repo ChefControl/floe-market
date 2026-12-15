@@ -300,8 +300,8 @@ describe('buying', () =>
 
     it('says Hold on the button, and its ring fills with what the tile under you has been paid', async () =>
     {
-        const game  = await loadGame({ money: 35 });
-        const buy   = elementById('buy');
+        const game = await loadGame({ money: 35 });
+        const buy  = elementById('buy');
         const ring = () => Number(buy.style.getPropertyValue('--paid'));
         game.placePlayer(PACK.x, PACK.z);
         game.run(0.1);

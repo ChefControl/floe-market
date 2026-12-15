@@ -23,7 +23,7 @@ export function playInto(dry: AudioNode, wet: AudioNode)
     outs.wet = { bus: 'music', out: wet };
 }
 
-const compute   = () => outs.dry;
+const compute  = () => outs.dry;
 const compute2 = () => outs.wet;
 
 const waves = new WeakMap<BaseAudioContext, Map<number, PeriodicWave>>();
@@ -42,7 +42,7 @@ function saw(count: number)
 
     if (!periodicWave)
     {
-        const re  = new Float32Array(count + 1);
+        const re = new Float32Array(count + 1);
         const im = new Float32Array(count + 1);
 
         for (let index = 1; index <= count; index++)
@@ -76,7 +76,7 @@ const shami = ({ model, time, value2 = 0.05, distance = 0.3 }: { model: number; 
 function gloop({ model, time, distance, value2 = 0.16, slide = -0.7 }: { model: number; time: number; distance: number; value2?: number; slide?: number })
 {
     const item = hz(model);
-    const f2  = item * 2 ** (slide / 12);
+    const f2   = item * 2 ** (slide / 12);
     tone({ ...compute(), f: item, f2, t: time, wave: saw(24), a: 0.012, d: distance, v: value2 * 0.45, lp: 1100, lp2: 170, q: 6 });
     tone({ ...compute(), f: item, f2, t: time, a: 0.012, d: distance, v: value2 });
 }
@@ -124,7 +124,7 @@ const rush: PotStyle = {
     name: 'Gloop rush', bpm: 132, spb: 4, steps: 16, swing: 0.54,
     play(i, time)
     {
-        const bar     = Math.floor(i / 16) % 16;
+        const bar    = Math.floor(i / 16) % 16;
         const second = bar % 4;
         const scale  = i % 16;
         const root   = GLOOP_ROOTS[second];
@@ -148,86 +148,86 @@ const rush: PotStyle = {
 
         applyGloop();
 
-function applyGloop()
-{
-if (scale === 0)
+        function applyGloop()
         {
-            gloop({ model: low, time, distance: 0.3 });
-        }
-        else if (scale === PLAY_SCALE_VALUE)
-        {
-            gloop({ model: low + 12, time, distance: 0.12, value2: 0.1 });
-        }
-        else if (scale === PLAY_SCALE_VALUE_2)
-        {
-            gloop({ model: low, time, distance: 0.15, value2: 0.13 });
-        }
-        else if (scale === PLAY_SCALE_VALUE_3)
-        {
-            gloop({ model: low, time, distance: 0.25, value2: 0.15 });
-        }
-        else if (scale === PLAY_SCALE_VALUE_4)
-        {
-            gloop({ model: low + 12, time, distance: 0.1, value2: 0.09 });
-        }
-        else if (scale === PLAY_SCALE_VALUE_5)
-        {
-            gloop({ model: low + 7, time, distance: 0.12, value2: 0.11 });
-        }
-        else if (scale === PLAY_SCALE_VALUE_6)
-        {
-            gloop({ model: low, time, distance: 0.2, value2: 0.13, slide: chooseSlide() });
-        }
+            if (scale === 0)
+            {
+                gloop({ model: low, time, distance: 0.3 });
+            }
+            else if (scale === PLAY_SCALE_VALUE)
+            {
+                gloop({ model: low + 12, time, distance: 0.12, value2: 0.1 });
+            }
+            else if (scale === PLAY_SCALE_VALUE_2)
+            {
+                gloop({ model: low, time, distance: 0.15, value2: 0.13 });
+            }
+            else if (scale === PLAY_SCALE_VALUE_3)
+            {
+                gloop({ model: low, time, distance: 0.25, value2: 0.15 });
+            }
+            else if (scale === PLAY_SCALE_VALUE_4)
+            {
+                gloop({ model: low + 12, time, distance: 0.1, value2: 0.09 });
+            }
+            else if (scale === PLAY_SCALE_VALUE_5)
+            {
+                gloop({ model: low + 7, time, distance: 0.12, value2: 0.11 });
+            }
+            else if (scale === PLAY_SCALE_VALUE_6)
+            {
+                gloop({ model: low, time, distance: 0.2, value2: 0.13, slide: chooseSlide() });
+            }
 
-        // the taiko on the one and the three, the wet slap on every backbeat, grit between
-        if (scale === 0)
-        {
-            taiko(time, 0.2);
+            // the taiko on the one and the three, the wet slap on every backbeat, grit between
+            if (scale === 0)
+            {
+                taiko(time, 0.2);
+            }
+            else if (scale === PLAY_SCALE_VALUE_3)
+            {
+                taiko(time, 0.15);
+            }
+            else if (scale === PLAY_SCALE_VALUE_7 && bar % 2)
+            {
+                taiko(time, 0.1);
+            }
         }
-        else if (scale === PLAY_SCALE_VALUE_3)
-        {
-            taiko(time, 0.15);
-        }
-        else if (scale === PLAY_SCALE_VALUE_7 && bar % 2)
-        {
-            taiko(time, 0.1);
-        }
-}
 
         applyGrit();
 
-function applyGrit()
-{
-if (scale === PLAY_SCALE_VALUE || scale === PLAY_SCALE_VALUE_5)
+        function applyGrit()
         {
-            splat(time);
-        }
-
-        if (scale % 2 === 1)
-        {
-            grit(time, 0.009);
-        }
-        else if (scale % 4 === 2)
-        {
-            grit(time, 0.015);
-        }
-
-        if (second === PLAY_SECOND_VALUE && (scale === PLAY_SCALE_VALUE_5 || scale === PLAY_SCALE_VALUE_6))
-        {
-            clapper(time);
-        }
-
-        for (const [, model] of on(RUSH[bar % 8], scale))
-        {
-            shami({ model, time, value2: 0.055, distance: 0.3 });
-
-            // the second half: a bubble shadowing it an octave up
-            if (bar >= PLAY_BAR_LIMIT)
+            if (scale === PLAY_SCALE_VALUE || scale === PLAY_SCALE_VALUE_5)
             {
-                blub(model + 12, time + 60 / 132 / 4, 0.022);
+                splat(time);
+            }
+
+            if (scale % 2 === 1)
+            {
+                grit(time, 0.009);
+            }
+            else if (scale % 4 === 2)
+            {
+                grit(time, 0.015);
+            }
+
+            if (second === PLAY_SECOND_VALUE && (scale === PLAY_SCALE_VALUE_5 || scale === PLAY_SCALE_VALUE_6))
+            {
+                clapper(time);
+            }
+
+            for (const [, model] of on(RUSH[bar % 8], scale))
+            {
+                shami({ model, time, value2: 0.055, distance: 0.3 });
+
+                // the second half: a bubble shadowing it an octave up
+                if (bar >= PLAY_BAR_LIMIT)
+                {
+                    blub(model + 12, time + 60 / 132 / 4, 0.022);
+                }
             }
         }
-}
 
         // bubbles here and there, on the chord's notes
         if (scale % 2 === 0 && hash(i) < PLAY_THRESHOLD)
@@ -258,42 +258,42 @@ let level: GainNode | null = null;
 
 function mix()
 {
-    const audio = audioContext()!;
-    const dry  = audio.createGain();
-    const room = audio.createGain();
-    const send = audio.createGain();
-    const verb = audio.createConvolver();
+    const audio  = audioContext()!;
+    const dry    = audio.createGain();
+    const room   = audio.createGain();
+    const send   = audio.createGain();
+    const verb   = audio.createConvolver();
     const output = level = audio.createGain();
     level.gain.value = 0;
     level.connect(buses.music);
     const count = Math.floor(audio.sampleRate * 1.6);
-    const ir   = audio.createBuffer(2, count, audio.sampleRate);
+    const ir    = audio.createBuffer(2, count, audio.sampleRate);
     let seed    = 7;
 
     applyConnect();
 
-function applyConnect()
-{
-for (let ch = 0; ch < 2; ch++)
+    function applyConnect()
     {
-        const values = ir.getChannelData(ch);
-
-        for (let i = 0; i < count; i++)
+        for (let ch = 0; ch < 2; ch++)
         {
-            seed = (seed * 16807) % 2147483647;
-            values[i] = (seed / 2147483647 * 2 - 1) * (1 - i / count) ** 2.6;
-        }
-    }
+            const values = ir.getChannelData(ch);
 
-    verb.buffer = ir;
-    send.gain.value = 0.2;
-    dry.connect(output);
-    room.connect(dry);
-    room.connect(send);
-    send.connect(verb);
-    verb.connect(output);
-    playInto(dry, room);
-}
+            for (let i = 0; i < count; i++)
+            {
+                seed = (seed * 16807) % 2147483647;
+                values[i] = (seed / 2147483647 * 2 - 1) * (1 - i / count) ** 2.6;
+            }
+        }
+
+        verb.buffer = ir;
+        send.gain.value = 0.2;
+        dry.connect(output);
+        room.connect(dry);
+        room.connect(send);
+        send.connect(verb);
+        verb.connect(output);
+        playInto(dry, room);
+    }
 }
 
 // Where the cue is: playing (or fading out, till `until`), the step it's on and when the next is due.
@@ -314,7 +314,7 @@ export function potMusic({ play }: { play: boolean })
     }
 
     const gain2 = level!.gain;
-    const now  = context.currentTime;
+    const now   = context.currentTime;
 
     if (play)
     {

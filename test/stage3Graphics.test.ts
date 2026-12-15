@@ -48,7 +48,7 @@ async function cellar(other: 'potato' | 'low' | 'high', save: SaveFixture = {})
 
     const draw = () =>
     {
-        const point                 = game.player.g.position;
+        const point                = game.player.g.position;
         const { camera, sun, OFF } = render;
         camera.position.copy(point).add(OFF);
         camera.lookAt(point);
@@ -124,8 +124,8 @@ describe('stage 3, Low and High', () =>
             expect(four).toContain(pointLight2.position.toArray().join());
         }
 
-        const two  = cellar2.standIns.slice(0, 2).map(pointLight3 => pointLight3.position.toArray().join()).sort();
-        const at   = render.sun.target.position.clone();
+        const two = cellar2.standIns.slice(0, 2).map(pointLight3 => pointLight3.position.toArray().join()).sort();
+        const at  = render.sun.target.position.clone();
         const far = cellar2.lights.filter(pointLight3 => pointLight3.intensity > 0)
             .sort((first, second) => second.position.distanceTo(at) - first.position.distanceTo(at))[0].position;
 
@@ -157,9 +157,9 @@ describe('stage 3, Low and High', () =>
         const figures = (colors: typeof import('../src/cellar')) =>
         {
             const out: Mesh[] = [];
-            const seen       = new Set<unknown>();
+            const seen        = new Set<unknown>();
             let bytes         = 0;
-            let floats       = 0;
+            let floats        = 0;
             colors.cellar.traverse(object =>
             {
                 const mesh = object as Mesh;
@@ -366,7 +366,7 @@ describe('stage 3, Low and High', () =>
 
         const tris = (ms: Mesh[]) => ms.reduce((total, mesh) => total + Math.min(mesh.geometry.drawRange.count, mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3, 0);
         const high = meshes('high');
-        const low = meshes('low');
+        const low  = meshes('low');
         // (each moving part merged: a handful of meshes, on either)
         expect(high.length).toBeLessThan(20);
         expect(low.length).toBe(high.length);

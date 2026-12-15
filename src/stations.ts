@@ -19,7 +19,7 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
     // Low: a plain bench and board. High: a rounded bench (props.ts) with a towel over it, and the board's edges rounded.
     const [low, high] = quietly(() => [new Group(), new Group()]);
     scene.add(low, high);
-    const wood  = 0x8A5A3B;
+    const wood = 0x8A5A3B;
     const dark = 0x5E3B24;
     low.add(mesh({ geo: new BoxGeometry(1.4, 0.1, 1.0), material: wood, x: CHOP.x, y: FY + 0.57, z: CHOP.z, cast: true }));
 
@@ -33,33 +33,33 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
     // the board: blocks of end grain, light and honey-coloured, with their growth rings showing
     const grain = canvasTex(256, 192, (context, width, height) =>
     {
-        const count  = 8;
+        const count = 8;
         const model = 6;
         const cw    = width / count;
         const ch    = height / model;
 
         drawFillStyle();
 
-function drawFillStyle()
-{
-for (let i = 0; i < count; i++)
+        function drawFillStyle()
         {
-            for (let j = 0; j < model; j++)
+            for (let i = 0; i < count; i++)
             {
-                context.fillStyle = (i + j) % 2 ? '#D9B98C' : '#E8CFA6';
-                context.fillRect(i * cw, j * ch, cw, ch);
-                context.strokeStyle = 'rgba(120,80,40,.25)';
-                context.lineWidth = 1.5;
-
-                for (let row = 4; row < cw * 0.7; row += 5)
+                for (let j = 0; j < model; j++)
                 {
-                    context.beginPath();
-                    context.arc(i * cw + (i % 2 ? 4 : cw - 4), j * ch + ch / 2, row, 0, Math.PI * 2);
-                    context.stroke();
+                    context.fillStyle = (i + j) % 2 ? '#D9B98C' : '#E8CFA6';
+                    context.fillRect(i * cw, j * ch, cw, ch);
+                    context.strokeStyle = 'rgba(120,80,40,.25)';
+                    context.lineWidth = 1.5;
+
+                    for (let row = 4; row < cw * 0.7; row += 5)
+                    {
+                        context.beginPath();
+                        context.arc(i * cw + (i % 2 ? 4 : cw - 4), j * ch + ch / 2, row, 0, Math.PI * 2);
+                        context.stroke();
+                    }
                 }
             }
         }
-}
 
         context.strokeStyle = 'rgba(90,55,25,.4)';
         context.lineWidth = 2;

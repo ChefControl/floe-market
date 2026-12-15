@@ -8,14 +8,14 @@ const WITH_MUSHROOMS = true;
 function motion(second: UnderBelt, i: number, dt = 0.02)
 {
     const { s, belt } = second.parts[i];
-    const tex        = (belt.material as MeshLambertMaterial).map!;
-    const geo        = belt.geometry;
+    const tex         = (belt.material as MeshLambertMaterial).map!;
+    const geo         = belt.geometry;
     // which way, in the world, the texture's v runs along the rubber's top face, and how far for each unit of it
-    const uv   = geo.getAttribute('uv');
+    const uv  = geo.getAttribute('uv');
     const pos = geo.getAttribute('position');
     const nor = geo.getAttribute('normal');
-    const top  = Array.from({ length: uv.count }, (_, j) => j).filter(j => nor.getY(j) > 0.5);
-    const lo   = top.reduce((total, j) => (uv.getY(j) < uv.getY(total) ? j : total));
+    const top = Array.from({ length: uv.count }, (_, j) => j).filter(j => nor.getY(j) > 0.5);
+    const lo  = top.reduce((total, j) => (uv.getY(j) < uv.getY(total) ? j : total));
     const hi  = top.reduce((total, j) => (uv.getY(j) > uv.getY(total) ? j : total));
     second.group.updateWorldMatrix(true, true);
     const world = (j: number) => belt.localToWorld(new Vector3(pos.getX(j), pos.getY(j), pos.getZ(j)));
@@ -41,7 +41,7 @@ function motion(second: UnderBelt, i: number, dt = 0.02)
     const cleat = (pick?: number) =>
     {
         const matrix = new Matrix4();
-        const ps    = Array.from({ length: cl!.count }, (_, j) =>
+        const ps     = Array.from({ length: cl!.count }, (_, j) =>
         {
             cl!.getMatrixAt(j, matrix);
 
@@ -52,13 +52,13 @@ function motion(second: UnderBelt, i: number, dt = 0.02)
         return { j, at: cl!.localToWorld(ps[j]) };
     };
 
-    const p0  = bowl();
+    const p0 = bowl();
     const o0 = tex.offset.y;
     const c0 = cl && cleat();
     second.update(dt);
-    const p1  = bowl();
+    const p1 = bowl();
     const c1 = c0 && cleat(c0.j);
-    let dv    = tex.offset.y - o0;
+    let dv   = tex.offset.y - o0;
     dv -= Math.round(dv);
 
     return {

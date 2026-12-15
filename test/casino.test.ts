@@ -38,8 +38,8 @@ describe('the casino boat', () =>
 {
     it('comes with the roulette tile: a quay through a gap in the fence, a gangway aboard and stairs up', async () =>
     {
-        const game2                   = await loadGame();
-        const point                   = game2.player.g.position;
+        const game2                  = await loadGame();
+        const point                  = game2.player.g.position;
         const { SHIP, DECKS, UPPER } = game2.layout;
         const { FY }                 = game2.util;
         game2.placePlayer(-12, -5.5);
@@ -50,7 +50,7 @@ describe('the casino boat', () =>
         expect(game2.world.quayLogs.some(object => object.visible)).toBe(false);
         game2.run(13); // (sailing in)
         const stairs = DECKS.stairs;
-        const mid   = SHIP.x + (stairs.x0 + stairs.x1) / 2;
+        const mid    = SHIP.x + (stairs.x0 + stairs.x1) / 2;
 
         // the quay, the gangway, the foredeck at the foot of the stairs, halfway up them, and the upper deck
         for (const [x, z, y] of [
@@ -137,7 +137,7 @@ describe('the casino boat', () =>
         const game2 = await loadGame({ tiles: bought('pack', 'turret') });
         const tile  = game2.unlocks.tiles.find(tile2 => tile2.id === 'roulette')!;
         expect(tile.x).toBeLessThan(-6);
-        const { view }                        = game2.stage;
+        const { view }                       = game2.stage;
         const { SHIP, casinoBoat, onHarbor } = game2.layout;
         const focus                          = view.focus.clone();
         game2.placePlayer(tile.x, tile.z);
@@ -173,8 +173,8 @@ describe('the casino boat', () =>
 
     it('hands the camera back when the player walks, and sails in all the same', async () =>
     {
-        const game2                 = await loadGame({ tiles: bought('pack', 'turret') });
-        const { view }              = game2.stage;
+        const game2                = await loadGame({ tiles: bought('pack', 'turret') });
+        const { view }             = game2.stage;
         const { SHIP, casinoBoat } = game2.layout;
         game2.unlocks.applyUnlock({ id: 'roulette' });
         game2.run(2);
@@ -197,7 +197,7 @@ describe('the casino boat', () =>
         game2.saveMod.save();
         const back                 = await loadGame(localStorage.getItem('floe-market-v1')!);
         const { SHIP, casinoBoat } = back.layout;
-        const boat                = back.casino.casinoPieces()[2];
+        const boat                 = back.casino.casinoPieces()[2];
         expect([boat.position.x, boat.position.z, boat.rotation.y]).toEqual([SHIP.x, SHIP.z, 0]);
         expect(casinoBoat.docked).toBe(true);
         back.run(0.1);
@@ -223,8 +223,8 @@ describe('the casino boat', () =>
 
     it('dresses everyone aboard for indoors all year: no winter scarf', async () =>
     {
-        const game2        = await loadGame({ tiles: bought('roulette', 'blackjack', 'slots'), season: 0 });
-        const { Person }   = await import('../src/characters');
+        const game2       = await loadGame({ tiles: bought('roulette', 'blackjack', 'slots'), season: 0 });
+        const { Person }  = await import('../src/characters');
         const { current } = await import('../src/season');
         expect(current()).toBe('winter');
         const aboard: InstanceType<typeof Person>[] = [];
@@ -295,7 +295,7 @@ describe('the casino boat', () =>
     {
         const game2           = await at('roulette', 100);
         const { SHIP, SALON } = game2.layout;
-        const point          = game2.player.g.position;
+        const point           = game2.player.g.position;
         // walking aft from the roulette table's end, the player stops at the stools
         game2.placePlayer(SHIP.x - 5.5, SHIP.z + 0.5);
         game2.run(0.05);
@@ -326,14 +326,14 @@ describe('the casino boat', () =>
         const salon    = await import('../src/casinoSalon');
         const kit      = await import('../src/casinoKit');
         const { SHIP } = game2.layout;
-        const point   = game2.player.g.position;
-        const panel   = document.getElementById('bubbly')!;
+        const point    = game2.player.g.position;
+        const panel    = document.getElementById('bubbly')!;
         const waiter   = () => salon.salonView().staff[1];
         game2.run(0.5);
         expect(panel.hidden).toBe(true);
         // walking up to the waiter (he doesn't block the way) stops him and offers a glass
         const vector = waiter().clone();
-        const on    = [SHIP.x + vector.x, SHIP.z + vector.z];
+        const on     = [SHIP.x + vector.x, SHIP.z + vector.z];
         game2.placePlayer(on[0], on[1]);
         game2.run(0.05);
         expect([point.x, point.z]).toEqual(on);
@@ -377,8 +377,8 @@ describe('the casino boat', () =>
         const salon     = await import('../src/casinoSalon');
         const { tipsy } = await import('../src/casinoKit');
         const { SHIP }  = game2.layout;
-        const point    = game2.player.g.position;
-        const vector   = salon.salonView().staff[1];
+        const point     = game2.player.g.position;
+        const vector    = salon.salonView().staff[1];
         game2.placePlayer(SHIP.x + vector.x + 0.6, SHIP.z + vector.z - 0.5);
         game2.run(0.2);
 
@@ -405,7 +405,7 @@ describe('the casino boat', () =>
 
             for (let i = 0; i < 30; i++)
             {
-                const x  = point.x;
+                const x = point.x;
                 const z = point.z;
                 game2.run(1 / 30);
                 heads.push(Math.atan2(point.z - z, point.x - x));
@@ -428,7 +428,7 @@ describe('the casino boat', () =>
         const salon    = await import('../src/casinoSalon');
         const kit      = await import('../src/casinoKit');
         const { SHIP } = game2.layout;
-        const vector  = salon.salonView().staff[1];
+        const vector   = salon.salonView().staff[1];
         game2.placePlayer(SHIP.x + vector.x + 0.6, SHIP.z + vector.z - 0.5);
         game2.run(0.2);
         window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e' }));
@@ -445,8 +445,8 @@ describe('the casino boat', () =>
         const room            = await import('../src/casinoRestroom');
         const kit             = await import('../src/casinoKit');
         const { SHIP, GAMES } = game2.layout;
-        const point          = game2.player.g.position;
-        const { pad }        = room.restroomView();
+        const point           = game2.player.g.position;
+        const { pad }         = room.restroomView();
 
         const toPad = () =>
         {
@@ -519,8 +519,8 @@ describe('the casino boat', () =>
         expect(losses.down).toBe(0);
         tally({ take: 30 });
         const { SHIP } = game2.layout;
-        const point   = game2.player.g.position;
-        const { pad } = room.restroomView();
+        const point    = game2.player.g.position;
+        const { pad }  = room.restroomView();
         game2.placePlayer(SHIP.x + pad.x, SHIP.z + pad.z);
         game2.run(0.1);
         expect(elementById('tearsMsg').textContent).toBe('Down $30 😢');
@@ -545,8 +545,8 @@ describe('the casino boat', () =>
         const room     = await import('../src/casinoRestroom');
         const salon    = await import('../src/casinoSalon');
         const { SHIP } = game2.layout;
-        const point   = game2.player.g.position;
-        const { pad } = room.restroomView();
+        const point    = game2.player.g.position;
+        const { pad }  = room.restroomView();
         game2.placePlayer(SHIP.x + pad.x, SHIP.z + pad.z);
         game2.run(0.05);
 
@@ -588,7 +588,7 @@ describe('the casino boat', () =>
         const game2                  = await at('roulette', 100, 'blackjack', 'slots');
         const salon                  = await import('../src/casinoSalon');
         const { SHIP, SALON, GAMES } = game2.layout;
-        const point                 = game2.player.g.position;
+        const point                  = game2.player.g.position;
         // walk in at the door and along the aisle past every pad, with time for the waiter to come and go
         game2.placePlayer(SHIP.x + SALON.x1 - 0.4, SHIP.z);
         game2.run(0.05);
@@ -600,7 +600,7 @@ describe('the casino boat', () =>
             {
                 for (let i = 0; i < 120 && Math.hypot(point.x - pad.x, point.z - pad.z) > 0.05; i++)
                 {
-                    const dx        = pad.x - point.x;
+                    const dx       = pad.x - point.x;
                     const dz       = pad.z - point.z;
                     const distance = Math.hypot(dx, dz);
                     const factor   = Math.min(1, 0.05 / distance);
@@ -778,7 +778,7 @@ describe('the roulette table', () =>
         try
         {
             const chip  = button('#roulette [data-stake="2"]');
-            const undo = button('#roulette [data-stake="undo"]');
+            const undo  = button('#roulette [data-stake="undo"]');
             const press = (element: HTMLElement, ev: string) => element.dispatchEvent(new Event(ev, { bubbles: true }));
             // the click a finger or the mouse makes (a keyboard's has detail 0)
             const tap = (element: HTMLElement) => element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
@@ -886,9 +886,9 @@ describe('the roulette table', () =>
         const game2                        = await at('roulette', 100);
         const { Box3, Vector3 }            = await import('three');
         const { camera, scene, slideView } = await import('../src/render');
-        const { tableRoom, topOfView }    = await import('../src/ui');
+        const { tableRoom, topOfView }     = await import('../src/ui');
         const rouletteTable                = await import('../src/rouletteTable');
-        const kit                         = await import('../src/casinoKit');
+        const kit                          = await import('../src/casinoKit');
 
         for (const [width2, height2, panel] of [[1024, 768, 200], [390, 844, 250]])
         {
@@ -896,7 +896,7 @@ describe('the roulette table', () =>
             camera.aspect = width2 / height2;
             camera.updateProjectionMatrix();
             const controls = height2 - panel - 10;
-            const pw      = Math.min(width2 * 0.94, 440);
+            const pw       = Math.min(width2 * 0.94, 440);
             vi.spyOn(elementById('roulette'), 'getBoundingClientRect').mockReturnValue({ left: (width2 - pw) / 2, top: controls, width: pw, height: panel } as DOMRect);
             game2.run(0.05);
             // the camera where the game puts it, sat at the table
@@ -922,7 +922,7 @@ describe('the roulette table', () =>
                     {
                         const point = new Vector3(x, y, z).project(camera);
                         const sx    = (point.x + 1) / 2 * width2;
-                        const sy   = (1 - point.y) / 2 * height2;
+                        const sy    = (1 - point.y) / 2 * height2;
                         expect(sy).toBeGreaterThan(topOfView(height2));
                         expect(sy).toBeLessThan(controls);
                         expect(sx).toBeGreaterThan(0);
@@ -962,10 +962,10 @@ describe('the blackjack table', () =>
     const dealt = (game2: Game) => game2.runUntil(() => !elementById('bjActs').hidden || !elementById('bjAsk').hidden, DEALT + 1);
 
     const STOOD = 2;
-    const DRAW = 1.4;
+    const DRAW  = 1.4;
 
     const SHUFFLE = 6;
-    const LOAD   = 3.5;
+    const LOAD    = 3.5;
 
     const cutShoe = (cards: Card[], factor: number) =>
     {
@@ -986,7 +986,7 @@ describe('the blackjack table', () =>
     {
         const game2 = await at('blackjack', 100, 'blackjack');
         const kit   = await import('../src/casinoKit');
-        const ui   = await import('../src/ui');
+        const ui    = await import('../src/ui');
         const rect  = (partial: Partial<DOMRect>) => vi.spyOn(elementById('blackjack'), 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 0, height: 0, ...partial } as DOMRect);
         expect(kit.atTable()).toBe(true);
         // along the bottom: the table goes in the middle of the screen above the controls
@@ -1116,7 +1116,7 @@ describe('the blackjack table', () =>
         expect(await says()).toBe('Good luck!');
         const { Sprite, Vector3 }          = await import('three');
         const { camera, scene, slideView } = await import('../src/render');
-        const { tableRoom }               = await import('../src/ui');
+        const { tableRoom }                = await import('../src/ui');
         const kit                          = await import('../src/casinoKit');
 
         for (const [width2, height2, panel] of [[1024, 768, 200], [800, 600, 200], [844, 390, 170], [390, 844, 250]])
@@ -1155,8 +1155,8 @@ describe('the blackjack table', () =>
                     bubble = object;
                 }
             });
-            const at0    = bubble!.getWorldPosition(new Vector3());
-            const up     = new Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+            const at0   = bubble!.getWorldPosition(new Vector3());
+            const up    = new Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
             const right = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
 
             for (const [x, y] of [[-1, -1], [-1, 1], [1, -1], [1, 1]])

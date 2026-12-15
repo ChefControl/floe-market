@@ -20,7 +20,7 @@ export function updPops(dt: number)
         const factor = Math.min(1, point.t / 0.45);
         // easeOutBack
         const c1     = 1.70158;
-        const c3    = c1 + 1;
+        const c3     = c1 + 1;
         const scale2 = 1 + c3 * Math.pow(factor - 1, 3) + c1 * Math.pow(factor - 1, 2);
         point.o.scale.setScalar(Math.max(0.01, scale2));
 

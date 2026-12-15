@@ -1,10 +1,11 @@
 import type { Technique } from './hazard';
 
-const HIT_DMG_LIMIT         = 15;
+const HIT_DMG_LIMIT                = 15;
 export const FACTOR_DISTANCE_LIMIT = 420;
 export const STEP_ZN_ACC_THRESHOLD = 0.5;
 export const STEP_THRESHOLD_LIMIT  = 30;
 export type Taste = 'spicy' | 'bitter' | 'sour' | 'salty' | 'sweet' | 'umami';
+
 export interface TasteInfo {
 
     food: string; icon: string; element: string;
@@ -12,6 +13,7 @@ export interface TasteInfo {
     // Fills a ring at the zombie's feet over several hits, and goes off once full (otherwise it sticks on the first).
     builds: boolean;
 }
+
 export const TASTES: Record<Taste, TasteInfo> = {
     spicy:  { food: '🌶️', icon: '🔥', element: 'Fire', color: '#e0392b', builds: false },
     bitter: { food: '☕', icon: '☠️', element: 'Poison', color: '#6a3fa0', builds: false },
@@ -22,29 +24,31 @@ export const TASTES: Record<Taste, TasteInfo> = {
 };
 export const TASTE_LIST = Object.keys(TASTES) as Taste[];
 export const fieldWidth = 1280;
-export const height    = 720;
+export const height     = 720;
 // How long a taste stays on a zombie without being topped up.
-export const COAT_TIME = 4;
-export const IMMUNE_TIME = 1;
-export const SPREAD_R = 140;
-export const LEVEL_TIME = 60;
-export const LEVELS     = ['Fresh', 'Stale', 'Expired', 'BIOHAZARD'] as const;
-export const LURE_R            = 220;
-export const BITE_DPS         = 6;
-export const CONTACT_DPS      = 12;
-const POP_DMG          = 12;
-export const GARNISH_SHOTS    = 5;
-export const GARNISH_K        = 1.5;
-export const PLAYER_SPEED      = 230;
-const PLAYER_HP        = 100;
+export const COAT_TIME     = 4;
+export const IMMUNE_TIME   = 1;
+export const SPREAD_R      = 140;
+export const LEVEL_TIME    = 60;
+export const LEVELS        = ['Fresh', 'Stale', 'Expired', 'BIOHAZARD'] as const;
+export const LURE_R        = 220;
+export const BITE_DPS      = 6;
+export const CONTACT_DPS   = 12;
+const POP_DMG              = 12;
+export const GARNISH_SHOTS = 5;
+export const GARNISH_K     = 1.5;
+export const PLAYER_SPEED  = 230;
+const PLAYER_HP            = 100;
 // ---------- the loadout ----------
 export type GunId = 'spud' | 'salt' | 'chili';
+
 export interface Gun {
     name: string; emoji: string; taste: Taste | null;
 
     rate: number; dmg: number; pellets: number; spread: number; speed: number; range: number;
     mag: number; reload: number;
 }
+
 export const GUNS: Record<GunId, Gun> = {
     spud:  { name: 'Spud Rifle', emoji: '🥔', taste: null, rate: 5, dmg: 10, pellets: 1, spread: 0.04, speed: 900, range: 700, mag: 24, reload: 1.2 },
     salt:  { name: 'Rock Salt Shotgun', emoji: '🧂', taste: 'salty', rate: 1.5, dmg: 7, pellets: 6, spread: 0.35, speed: 800, range: 320, mag: 8, reload: 1.6 },
@@ -53,6 +57,7 @@ export const GUNS: Record<GunId, Gun> = {
 export type Dir = 'left' | 'right' | 'up' | 'down';
 export const MOVES: Record<Dir, string> = { left: '🔪', right: '🥄', up: '🍳', down: '✋' };
 export type DishId = 'chiliPot' | 'syrup' | 'lemon' | 'bait';
+
 export interface Dish {
     name: string; emoji: string; taste: Taste;
 
@@ -60,6 +65,7 @@ export interface Dish {
     code: Dir[]; servings: number;
     r: number; dmg: number;
 }
+
 export const DISHES: Record<DishId, Dish> = {
     chiliPot: { name: 'Chili Pot', emoji: '🍲', taste: 'spicy', kind: 'bomb', code: ['left', 'right', 'right', 'up'], servings: 3, r: 100, dmg: 25 },
     syrup:    { name: 'Syrup Spill', emoji: '🍯', taste: 'sweet', kind: 'zone', code: ['up', 'left', 'up'], servings: 3, r: 110, dmg: 0 },
@@ -67,6 +73,7 @@ export const DISHES: Record<DishId, Dish> = {
     bait:     { name: 'Mushroom Bait', emoji: '🍄', taste: 'umami', kind: 'bait', code: ['down', 'down', 'right'], servings: 3, r: 90, dmg: 8 },
 };
 export interface Loadout { gun: GunId; dishes: DishId[] }
+
 // ---------- a run ----------
 export interface Zombie {
     id: number; x: number; y: number; r: number;
@@ -85,11 +92,13 @@ export interface Zone { x: number; y: number; r: number; t: number; kind: 'smoke
 export interface Thrown { x: number; y: number; fromX: number; fromY: number; t: number; dish: DishId }
 export interface Stamp { text: string; x: number; y: number; t: number; color: string }
 export interface Garnish { x: number; y: number; t: number }
+
 export interface Serving {
     slot: number;
 
     typed: number; ready: boolean; smudge: number;
 }
+
 export interface Run {
     loadout: Loadout;
     t: number; over: boolean;
@@ -103,11 +112,13 @@ export interface Run {
     kills: number; cooked: number;
     rng: () => number;
 }
+
 export interface Input {
     move: { x: number; y: number };
     aim:  { x: number; y: number };
     fire: boolean;
 }
+
 export function newRun(loadout: Loadout, rng: () => number = Math.random): Run
 {
     return {
@@ -122,15 +133,17 @@ export function newRun(loadout: Loadout, rng: () => number = Math.random): Run
         rng,
     };
 }
-export const level = (time: number) => Math.min(LEVELS.length - 1, Math.floor(time / LEVEL_TIME));
+
+export const level    = (time: number) => Math.min(LEVELS.length - 1, Math.floor(time / LEVEL_TIME));
 export const stripPos = (time: number) => Math.min(LEVELS.length - 1, time / LEVEL_TIME);
-export const hordeHp = (time: number) => Math.round(30 * (1 + 0.6 * time / LEVEL_TIME));
-const hordeSpeed     = (time: number) => Math.min(120, 55 + 0.25 * time);
-export const spawnGap       = (time: number) => Math.max(0.35, 1.6 - 0.008 * time);
+export const hordeHp  = (time: number) => Math.round(30 * (1 + 0.6 * time / LEVEL_TIME));
+const hordeSpeed      = (time: number) => Math.min(120, 55 + 0.25 * time);
+export const spawnGap = (time: number) => Math.max(0.35, 1.6 - 0.008 * time);
+
 export function spawn({ run, special }: { run: Run; special: boolean })
 {
     // from one end of the street or the other, or a side alley
-    const side   = Math.floor(run.rng() * 4);
+    const side  = Math.floor(run.rng() * 4);
     const along = run.rng();
 
     const chooseX = () =>
@@ -188,21 +201,25 @@ export function spawn({ run, special }: { run: Run; special: boolean })
 
     return z;
 }
+
 // ---------- hits ----------
 export const dist = (first: { x: number; y: number }, second: { x: number; y: number }) => Math.hypot(first.x - second.x, first.y - second.y);
+
 export function toSegment({ point, x0, y0, x1, y1 }: { point: { x: number; y: number }; x0: number; y0: number; x1: number; y1: number })
 {
     const dx     = x1 - x0;
-    const dy    = y1 - y0;
-    const len2  = dx * dx + dy * dy;
+    const dy     = y1 - y0;
+    const len2   = dx * dx + dy * dy;
     const factor = len2 ? Math.max(0, Math.min(1, ((point.x - x0) * dx + (point.y - y0) * dy) / len2)) : 0;
 
     return Math.hypot(point.x - (x0 + dx * factor), point.y - (y0 + dy * factor));
 }
+
 export const near = ({ run, at, radius, but }: { run: Run; at: { x: number; y: number }; radius: number; but?: Zombie }) =>
     run.zombies.filter(z => !z.dead && z !== but && dist(z, at) <= radius + z.r);
 const nearest = ({ run, z, count, radius }: { run: Run; z: Zombie; count: number; radius: number }) =>
     near({ run, at: z, radius, but: z }).sort((zombie, second) => dist(zombie, z) - dist(second, z)).slice(0, count);
+
 export function hurt(run: Run, z: Zombie, dmg: number)
 {
     if (z.dead)
@@ -223,7 +240,9 @@ export function hurt(run: Run, z: Zombie, dmg: number)
         run.kills++;
     }
 }
+
 export const ringNeed = (z: Zombie) => 12 + 0.25 * z.maxHp;
+
 export function hit({ run, z, dmg, taste, fill = dmg / ringNeed(z) }: { run: Run; z: Zombie; dmg: number; taste: Taste | null; fill?: number }): string | null
 {
     if (z.dead)
@@ -267,34 +286,35 @@ export function hit({ run, z, dmg, taste, fill = dmg / ringNeed(z) }: { run: Run
 
     applyCoating(taste);
 
-function applyCoating(taste: Taste)
-{
-switch (taste)
+    function applyCoating(taste: Taste)
     {
-        case 'spicy':
-            z.burnT = 2;
-            z.burnSpreads = true;
-            break;
-        case 'bitter':
-            z.poison = Math.min(8, z.poison + 1);
-            z.poisonT = 5;
-            break;
-        case 'sour':
-            z.meltT = 4;
-            break;
-        case 'salty': case 'sweet': case 'umami':
-            z.meter += fill;
+        switch (taste)
+        {
+            case 'spicy':
+                z.burnT = 2;
+                z.burnSpreads = true;
+                break;
+            case 'bitter':
+                z.poison = Math.min(8, z.poison + 1);
+                z.poisonT = 5;
+                break;
+            case 'sour':
+                z.meltT = 4;
+                break;
+            case 'salty': case 'sweet': case 'umami':
+                z.meter += fill;
 
-            if (z.meter >= 1)
-            {
-                z.meter = 0;
-                goOff(run, z, taste);
-            }
+                if (z.meter >= 1)
+                {
+                    z.meter = 0;
+                    goOff(run, z, taste);
+                }
+        }
     }
-}
 
     return null;
 }
+
 function goOff(run: Run, z: Zombie, taste: Taste)
 {
     if (taste === 'sweet')
@@ -316,6 +336,7 @@ function goOff(run: Run, z: Zombie, taste: Taste)
         z.lureT = 3;
     }
 }
+
 function ticketHit({ run, z, dmg, taste }: { run: Run; z: Zombie; dmg: number; taste: Taste | null })
 {
     const ticket = z.ticket!;
@@ -350,6 +371,7 @@ function ticketHit({ run, z, dmg, taste }: { run: Run; z: Zombie; dmg: number; t
 
     return name;
 }
+
 const blast = ({ run, z, radius, dmg, then }: { run: Run; z: Zombie; radius: number; dmg: number; then?: (zombie: Zombie) => void }) =>
 {
     for (const zombie of near({ run, at: z, radius }))
@@ -358,8 +380,10 @@ const blast = ({ run, z, radius, dmg, then }: { run: Run; z: Zombie; radius: num
         then?.(zombie);
     }
 };
+
 const zone = ({ run, z, kind, radius, time }: { run: Run; z: Zombie; kind: Zone['kind']; radius: number; time: number }) =>
     run.zones.push({ x: z.x, y: z.y, r: radius, t: time, kind, acc: 0 });
+
 export const TECHNIQUES: Record<string, Technique> = {
     'spicy+bitter': { name: 'SMOKED!', does: (run, z) => zone({ run, z, kind: 'smoke', radius: 110, time: 3 }) },
     'spicy+sour':   { name: 'FLAMBÉED!', does: (run, z) => blast({ run, z, radius: 120, dmg:    25, then:   zombie =>
@@ -452,7 +476,7 @@ export const TECHNIQUES: Record<string, Technique> = {
         {
             // pulled in against it, stuck there
             const distance = dist(zombie, z) || 1;
-            const factor  = Math.max(0, distance - z.r - zombie.r) / distance;
+            const factor   = Math.max(0, distance - z.r - zombie.r) / distance;
             zombie.x -= (zombie.x - z.x) * factor;
             zombie.y -= (zombie.y - z.y) * factor;
             zombie.freezeT = Math.max(zombie.freezeT, 2);
@@ -461,9 +485,11 @@ export const TECHNIQUES: Record<string, Technique> = {
         z.freezeT = 2;
     } },
 };
+
 export const pair = (first: Taste, second: Taste) =>
     TASTE_LIST.indexOf(first) < TASTE_LIST.indexOf(second) ? `${first}+${second}` : `${second}+${first}`;
 export const technique = (first: Taste, second: Taste) => TECHNIQUES[pair(first, second)];
+
 function cook({ run, z, first, second, spreads }: { run: Run; z: Zombie; first: Taste; second: Taste; spreads: boolean }): string
 {
     const tech = technique(first, second);

@@ -82,7 +82,7 @@ function gulls()
 function chirps(at: XZ)
 {
     const count = 2 + Math.floor(rnd() * 3);
-    const item = between(2600, 3400);
+    const item  = between(2600, 3400);
 
     for (let i = 0; i < count; i++)
     {
@@ -113,11 +113,11 @@ export function updAmbience()
 
     // down in the cellar, nothing from up in the world: not the sea, the sky or the restaurant's diners
     const season = current();
-    const dusk  = stage.n >= 2;
-    const out   = level.down ? 0 : 1;
-    const dry   = (1 - rainIntensity()) * out;
+    const dusk   = stage.n >= 2;
+    const out    = level.down ? 0 : 1;
+    const dry    = (1 - rainIntensity()) * out;
     // the sea, wave after wave, and a soft wash as each one breaks
-    const sea    = nearSea() * out;
+    const sea   = nearSea() * out;
     const width = swell();
     const group = gust();
     glide(beds.sea.g.gain, 0.22 * sea * width, 0.25);
@@ -126,72 +126,72 @@ export function updAmbience()
     const wind = WIND[season] * dry * (0.3 + 0.7 * group);
     glide(beds.wind.g.gain, wind * Math.cos(group * Math.PI / 2), 0.8);
     const activeBeds = beds;
-advanceGlide();
+    advanceGlide();
 
-function advanceGlide()
-{
-glide(activeBeds.gust.g.gain, wind * Math.sin(group * Math.PI / 2), 0.8);
-    // (softer than it was, about 8 dB down, so the song at her house comes through it)
-    glide(activeBeds.rain.g.gain, 0.2 * rainIntensity() * out, 0.5);
-    // the diners: louder with more of them, and closer
-    const near = Math.max(0, 1 - Math.hypot(ear.x - BAR.x, ear.z - BAR.z) / 20);
-    glide(activeBeds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
-
-    const entry   = stage.n === ENTRY_STAGE_N_VALUE ? ring.excite : 0;
-    const factor = ringHears();
-
-    // the recorded murmur of the crowd, once it's loaded, louder as they're worked up (and the rumble under it quieter)
-    if (stage.n === UPD_AMBIENCE_STAGE_N_VALUE)
+    function advanceGlide()
     {
-        murmur ??= clipBed('murmur');
-    }
+        glide(activeBeds.gust.g.gain, wind * Math.sin(group * Math.PI / 2), 0.8);
+        // (softer than it was, about 8 dB down, so the song at her house comes through it)
+        glide(activeBeds.rain.g.gain, 0.2 * rainIntensity() * out, 0.5);
+        // the diners: louder with more of them, and closer
+        const near = Math.max(0, 1 - Math.hypot(ear.x - BAR.x, ear.z - BAR.z) / 20);
+        glide(activeBeds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
 
-    if (murmur)
-    {
-        glide(murmur.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (0.15 + 0.5 * entry) * factor : 0, 0.3);
-    }
+        const entry  = stage.n === ENTRY_STAGE_N_VALUE ? ring.excite : 0;
+        const factor = ringHears();
 
-    glide(activeBeds.ring.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (murmur ? 0.08 + 0.1 * entry : 0.22 + 0.3 * entry) * factor : 0, 0.25);
-    // (the synthesised voices, till it is: higher as they're worked up, from the hubbub over to the shouts)
-    const voices = stage.n === VOICES_STAGE_N_VALUE && !murmur ? 0.08 * entry * entry * factor : 0;
-    const up    = Math.min(1, entry) * Math.PI / 2;
-    glide(activeBeds.voices.g.gain, voices * Math.cos(up), 0.2);
-    glide(activeBeds.shouts.g.gain, voices * Math.sin(up), 0.2);
-    glide(activeBeds.cicadas.g.gain, season === 'summer' ? 0.03 * dry : 0, 1.5);
-
-    if (audioTime() > next.gull)
-    {
-        next.gull = audioTime() + between(7, 18);
-
-        if (sea > UPD_AMBIENCE_SEA_THRESHOLD && dry > UPD_AMBIENCE_DRY_THRESHOLD)
+        // the recorded murmur of the crowd, once it's loaded, louder as they're worked up (and the rumble under it quieter)
+        if (stage.n === UPD_AMBIENCE_STAGE_N_VALUE)
         {
-            gulls();
+            murmur ??= clipBed('murmur');
+        }
+
+        if (murmur)
+        {
+            glide(murmur.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (0.15 + 0.5 * entry) * factor : 0, 0.3);
+        }
+
+        glide(activeBeds.ring.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (murmur ? 0.08 + 0.1 * entry : 0.22 + 0.3 * entry) * factor : 0, 0.25);
+        // (the synthesised voices, till it is: higher as they're worked up, from the hubbub over to the shouts)
+        const voices = stage.n === VOICES_STAGE_N_VALUE && !murmur ? 0.08 * entry * entry * factor : 0;
+        const up     = Math.min(1, entry) * Math.PI / 2;
+        glide(activeBeds.voices.g.gain, voices * Math.cos(up), 0.2);
+        glide(activeBeds.shouts.g.gain, voices * Math.sin(up), 0.2);
+        glide(activeBeds.cicadas.g.gain, season === 'summer' ? 0.03 * dry : 0, 1.5);
+
+        if (audioTime() > next.gull)
+        {
+            next.gull = audioTime() + between(7, 18);
+
+            if (sea > UPD_AMBIENCE_SEA_THRESHOLD && dry > UPD_AMBIENCE_DRY_THRESHOLD)
+            {
+                gulls();
+            }
         }
     }
-}
 
     advanceSummer();
 
-function advanceSummer()
-{
-if (audioTime() > next.bird)
+    function advanceSummer()
     {
-        next.bird = audioTime() + between(2.5, 7);
-
-        if (!dusk && (season === 'spring' || season === 'summer') && dry > UPD_AMBIENCE_DRY_THRESHOLD)
+        if (audioTime() > next.bird)
         {
-            chirps(nearby());
+            next.bird = audioTime() + between(2.5, 7);
+
+            if (!dusk && (season === 'spring' || season === 'summer') && dry > UPD_AMBIENCE_DRY_THRESHOLD)
+            {
+                chirps(nearby());
+            }
+        }
+
+        if (audioTime() > next.cricket)
+        {
+            next.cricket = audioTime() + between(1.2, 3);
+
+            if (dusk && (season === 'summer' || season === 'fall') && dry > UPD_AMBIENCE_DRY_THRESHOLD)
+            {
+                cricket(nearby());
+            }
         }
     }
-
-    if (audioTime() > next.cricket)
-    {
-        next.cricket = audioTime() + between(1.2, 3);
-
-        if (dusk && (season === 'summer' || season === 'fall') && dry > UPD_AMBIENCE_DRY_THRESHOLD)
-        {
-            cricket(nearby());
-        }
-    }
-}
 }

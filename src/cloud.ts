@@ -1,6 +1,7 @@
 import { deviceStore } from './deviceSave';
 import { toast } from './ui';
 import { NOTE_KEY, SYNC_EVERY, btn, cloud, cloudEnabled, cloudSyncState, connect, elementById, menu, readLink, render, showOnBoards, sync, type Report, watchers } from './cloudSync';
+
 export { type CloudUser, type CloudSave, type CloudAccount, type Score, type Shame, type Report, type CloudBackend, LINK_KEY, SYNC_EVERY, cloud, cloudEnabled, connect, sync, postScore, postShame, showOnBoards } from './cloudSync';
 
 // ---------- the scoreboard ----------
@@ -8,9 +9,10 @@ export { NAME_MAX, publicName } from './publicName';
 export const topShame = (count: number) => cloudSyncState.backend?.topShame(count) ?? Promise.resolve(null);
 export type Sent = 'sent' | 'refused' | 'offline';
 export const SEND_WAIT = 20;
+
 export async function sendReport(report: Report): Promise<Sent>
 {
-    const user2         = cloud.user;
+    const user2        = cloud.user;
     const cloudBackend = cloudSyncState.backend;
 
     if (!user2 || !cloudBackend)
@@ -32,10 +34,12 @@ export async function sendReport(report: Report): Promise<Sent>
         return (error as { code?: string } | null)?.code === 'permission-denied' ? 'refused' : 'offline';
     }
 }
+
 export const onCloud = (callback: () => void) =>
 {
     watchers.push(callback);
 };
+
 function signInError(entry: unknown)
 {
     const code = (entry as { code?: string } | null)?.code ?? '';
@@ -58,6 +62,7 @@ function signInError(entry: unknown)
 
     return "Couldn't sign in. Try again";
 }
+
 async function tap()
 {
     if (cloud.user)
@@ -86,12 +91,14 @@ async function tap()
         toast(signInError(error), 'cloud');
     }
 }
+
 async function signOut()
 {
     menu.hidden = true;
     await sync({ ask: false });
     await cloudSyncState.backend?.signOut();
 }
+
 // Shows the sign-in button (when cloud saves are set up) and starts syncing for a device that's signed in.
 export function initCloud()
 {

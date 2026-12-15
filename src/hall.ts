@@ -7,6 +7,7 @@ import { FY, rand, type XZ } from './util';
 import { amount, shelter } from './season';
 import { TREE_MATS } from './world';
 import { BOARD_SIDE, FADE_FACTOR_THRESHOLD, FADE_FACTOR_THRESHOLD_2, HALL_STONES_COUNT, KERB_H, KIOSK, MID, NEAR_POINT2_X_THRESHOLD, NEAR_POINT2_Z_LIMIT, NOREN_STEP_COUNT, SNOWY, STONE_LAMP, UPD_ROOF_M_OPACITY_THRESHOLD, X0, X1, Z0, Z1, boards, floor, frame, hiLo, lamps, lanterns, lanternsHigh, piece, put, roof, roofMat, shojiHigh, shojiWall, signTex, slabs, slopeHigh, tips, type Fader, walls } from './hallBuilding';
+
 export { KIOSK, glowMats, lamps } from './hallBuilding';
 
 {
@@ -44,7 +45,7 @@ export { KIOSK, glowMats, lamps } from './hallBuilding';
     // High: the shoji in wooden frames with a real lattice, and the door's frame rounded, its lintel capped
     hiLo({ group: walls, build: () =>
     {
-        const group   = new Group();
+        const group  = new Group();
         const build2 = new Build();
         const zm     = (FARM_DOOR.z0 + FARM_DOOR.z1) / 2 - MID;
         const dw     = FARM_DOOR.z1 - FARM_DOOR.z0;
@@ -62,8 +63,10 @@ export { KIOSK, glowMats, lamps } from './hallBuilding';
         return group;
     } });
 }
+
 // ---------- the gate ----------
 const gate = piece(0, Z1 + 0.4);
+
 {
     const z             = Z1 + 0.4;
     const parts: Part[] = [];
@@ -98,7 +101,7 @@ const gate = piece(0, Z1 + 0.4);
 
     hiLo({ group: gate, build: () =>
     {
-        const group   = new Group();
+        const group  = new Group();
         const snow   = new Build();
         const build2 = torii((GATE_W + 0.15) * 2, FY, snow);
         build2.addAll(signBoard(3.25, 0.72), at({ x: 0, y: FY + 3.0, z: 0.22 }));
@@ -116,9 +119,11 @@ const gate = piece(0, Z1 + 0.4);
         return group;
     }, keep: [sign, cloth] });
 }
+
 // ---------- the garden ----------
 const GARDEN_Z = 18.4;
 const garden   = piece(0, GARDEN_Z);
+
 {
     // two stone lanterns either side of a stepping-stone path down to the street
     for (const x of [-3.4, 3.4])
@@ -146,7 +151,7 @@ const garden   = piece(0, GARDEN_Z);
     garden.add(mesh({ geo: bake(stones), material: 0xB9C2C9, x: 0, y: 0, z: 0, cast: true }));
     // little pines in the corners, dressed for the season like the big ones
     const pines: Part[] = [];
-    const snow: Part[] = [];
+    const snow: Part[]  = [];
 
     for (const [x, z] of [[-8.4, 22.9], [8.6, 21.9], [-8.4, 16.8], [8.6, 17.0]])
     {
@@ -159,32 +164,32 @@ const garden   = piece(0, GARDEN_Z);
 
     hiLo({ group: garden, build: () =>
     {
-        const group2   = new Group();
+        const group2  = new Group();
         const stone   = new Build();
         const glowing = new Build();
         const cap     = new Build();
 
         applyStone2();
 
-function applyStone2()
-{
-for (const x of [-3.4, 3.4])
+        function applyStone2()
         {
-            const matrix = at({ x, y: 0, z: 17.8 - GARDEN_Z });
-            const lit   = new Build();
-            const sn    = new Build();
-            stone.addAll(toro(lit, sn), matrix);
-            glowing.addAll(lit, matrix);
-            cap.addAll(sn, matrix);
+            for (const x of [-3.4, 3.4])
+            {
+                const matrix = at({ x, y: 0, z: 17.8 - GARDEN_Z });
+                const lit    = new Build();
+                const sn     = new Build();
+                stone.addAll(toro(lit, sn), matrix);
+                glowing.addAll(lit, matrix);
+                cap.addAll(sn, matrix);
+            }
+
+            for (const stone2 of stones)
+            {
+                steppingStone({ build: stone, x: stone2.at[0], z: stone2.at[2], ry: stone2.rot![1], sx: stone2.scale![0], sz: stone2.scale![2], color: 0xB9C2C9 });
+            }
         }
 
-        for (const stone2 of stones)
-        {
-            steppingStone({ build: stone, x: stone2.at[0], z: stone2.at[2], ry: stone2.rot![1], sx: stone2.scale![0], sz: stone2.scale![2], color: 0xB9C2C9 });
-        }
-}
-
-        const trunk  = new Build();
+        const trunk = new Build();
         const pads  = new Build();
         const drift = new Build();
         [[-8.4, 22.9], [8.6, 21.9], [-8.4, 16.8], [8.6, 17.0]].forEach(([x, z], i) => niwaki({ trunk, pads, drift, x, z: z - GARDEN_Z, ry: i * 1.9 + 0.4 }));
@@ -195,12 +200,14 @@ for (const x of [-3.4, 3.4])
         return group2;
     } });
 }
+
 // ---------- the takeout kiosk's booth (its counter is the takeout window's, in counters.ts) ----------
 const { x0: KX0, x1: KX1, z0: KZ0, z1: KZ1 } = KIOSK_BOOTH;
 const kiosk                                  = piece(11.4, KIOSK.z);
+
 {
 
-    const side      = BOARD_SIDE;
+    const side     = BOARD_SIDE;
     const width    = KX1 - KX0;
     const distance = KZ1 - KZ0;
     put({ group: kiosk, object: new Mesh(new BoxGeometry(width, 0.3, distance), [side, side, boards(width, distance), side, side, side]), x: (KX0 + KX1) / 2, y: 0, z: KIOSK.z }).receiveShadow = true;
@@ -235,7 +242,7 @@ const kiosk                                  = piece(11.4, KIOSK.z);
     const roofSlab = slabs[slabs.length - 1];
     hiLo({ group: kiosk, build: () =>
     {
-        const group2  = new Group();
+        const group2 = new Group();
         const build2 = new Build();
         const ox     = kiosk.position.x;
 
@@ -259,10 +266,12 @@ const kiosk                                  = piece(11.4, KIOSK.z);
         return group2;
     }, keep: [sign] });
 }
+
 // No snow (or petals, or leaves) inside the restaurant, its courtyard included, or under the kiosk's roof.
 shelter({ x0: X0 - 0.6, x1: X1 + 0.6, z0: Z0 - 0.6, z1: Z1 + 0.6, top: FY + 4.3, on: () => roof.visible });
 shelter({ x0: 9.9, x1: 12.9, z0: KZ0 - 0.2, z1: KZ1 + 0.2, top: FY + 2.8, on: () => kiosk.visible });
 export const hallPieces = [floor, frame, walls, roof, gate, garden];
+
 export function showKiosk()
 {
     kiosk.visible = true;
@@ -270,6 +279,7 @@ export function showKiosk()
 
     return [kiosk];
 }
+
 export function updRoof(dt: number, point2: XZ, all: boolean)
 {
     if (!roof.visible)
@@ -292,10 +302,11 @@ export function updRoof(dt: number, point2: XZ, all: boolean)
         fade(tip2.hi, tip2.m.opacity);
     }
 }
+
 function fade(hi: Fader[], object: number)
 {
     const winter = amount(SNOWY);
-    const oh    = Math.pow(object, 1.5);
+    const oh     = Math.pow(object, 1.5);
 
     for (const fader of hi)
     {
@@ -313,6 +324,7 @@ function fade(hi: Fader[], object: number)
         }
     }
 }
+
 export function showHall()
 {
     hallPieces.forEach(group2 =>

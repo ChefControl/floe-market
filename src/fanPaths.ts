@@ -10,12 +10,18 @@ import { crowdStyle } from './wardrobe';
 import type { XZ } from './util';
 
 export const fanPathsState = {
-get looks() { return looks; },
-get shadows() { return shadows; },
+    get looks()
+    {
+        return looks;
+    },
+    get shadows()
+    {
+        return shadows;
+    },
 };
-const NEAR_THRESHOLD               = 0.01;
-const SIZE_COUNT                   = 60;
-const SIZE_COUNT_2                 = 150;
+const NEAR_THRESHOLD                      = 0.01;
+const SIZE_COUNT                          = 60;
+const SIZE_COUNT_2                        = 150;
 export const STEP_STEP_COUNT              = 40;
 export const ROUTE_FAN2_Y_THRESHOLD       = 0.05;
 export const ROUTE_STEP_COUNT             = 40;
@@ -29,15 +35,16 @@ export const LINE_FOR_RND_THRESHOLD       = 0.4;
 export const TALK_FANS_SIZE_LIMIT         = 60;
 export const TALK_MOVES_LIMIT             = 8;
 export const SWARM_FAN2_Y_THRESHOLD       = 0.05;
-export const MAX_FANS = 520;
-export const BOSS_COLOR = new Color(0x7A4FB0);
-export const OURS      = new Color(0xFF6B4A);
-export const LOOKS = 12;
-export const PER  = Math.ceil(MAX_FANS / LOOKS * 1.5);
+export const MAX_FANS                     = 520;
+export const BOSS_COLOR                   = new Color(0x7A4FB0);
+export const OURS                         = new Color(0xFF6B4A);
+export const LOOKS                        = 12;
+export const PER                          = Math.ceil(MAX_FANS / LOOKS * 1.5);
 type Part = 'body' | 'arm' | 'leg';
 interface Piece { im: InstancedMesh; shirt: boolean }
 interface Look { parts: Record<Part, Piece[]>; armAt: Vector3[]; legAt: Vector3[]; height: number }
 let looks: Look[] | null = null;
+
 const allMeshes = () =>
 {
     const result = [];
@@ -49,14 +56,15 @@ const allMeshes = () =>
 
     return result;
 };
+
 function split(geometry2: BufferGeometry): [BufferGeometry | null, BufferGeometry | null]
 {
     const flat                        = geometry2.index ? geometry2.toNonIndexed() : geometry2;
-    const pos                        = flat.attributes.position;
-    const col                        = flat.attributes.color;
+    const pos                         = flat.attributes.position;
+    const col                         = flat.attributes.color;
     const out: [number[], number[]][] = [[[], []], [[], []]];
     const shirt                       = new Color(SHIRT);
-    const near                       = (first2: number, second: number) => Math.abs(first2 - second) < NEAR_THRESHOLD;
+    const near                        = (first2: number, second: number) => Math.abs(first2 - second) < NEAR_THRESHOLD;
 
     for (let time = 0; time < pos.count; time += 3)
     {
@@ -93,36 +101,38 @@ function split(geometry2: BufferGeometry): [BufferGeometry | null, BufferGeometr
         return geo;
     }) as [BufferGeometry | null, BufferGeometry | null];
 }
+
 const SNAP = 0.04;
+
 function withShadow(geometry2: BufferGeometry)
 {
     const pos             = geometry2.attributes.position;
-    const col            = geometry2.attributes.color;
-    const nor            = geometry2.attributes.normal;
-    const count2         = pos.count;
+    const col             = geometry2.attributes.color;
+    const nor             = geometry2.attributes.normal;
+    const count2          = pos.count;
     const snap            = (value: number) => Math.round(value / SNAP) * SNAP;
     const point: number[] = [];
 
     addSame();
 
-function addSame()
-{
-for (let time = 0; time < count2; time += 3)
+    function addSame()
     {
-        const value = [0, 1, 2].map(i => [snap(pos.getX(time + i)), snap(pos.getY(time + i)), snap(pos.getZ(time + i))]);
-        const same  = (first2: number[], second: number[]) => first2[0] === second[0] && first2[1] === second[1] && first2[2] === second[2];
-
-        if (same(value[0], value[1]) || same(value[1], value[2]) || same(value[0], value[2]))
+        for (let time = 0; time < count2; time += 3)
         {
-            continue;
-        }
+            const value = [0, 1, 2].map(i => [snap(pos.getX(time + i)), snap(pos.getY(time + i)), snap(pos.getZ(time + i))]);
+            const same  = (first2: number[], second: number[]) => first2[0] === second[0] && first2[1] === second[1] && first2[2] === second[2];
 
-        point.push(...value[0], ...value[1], ...value[2]);
+            if (same(value[0], value[1]) || same(value[1], value[2]) || same(value[0], value[2]))
+            {
+                continue;
+            }
+
+            point.push(...value[0], ...value[1], ...value[2]);
+        }
     }
-}
 
     const model = point.length / 3;
-    const out  = new BufferGeometry();
+    const out   = new BufferGeometry();
 
     const all = (first2: { array: ArrayLike<number> }, extra: number[]) =>
     {
@@ -141,13 +151,15 @@ for (let time = 0; time < count2; time += 3)
 
     return out;
 }
+
 let fanPaint: { plain: MeshLambertMaterial; shirts: MeshLambertMaterial } | null = null;
+
 export function makeLooks()
 {
     fanPaint ??= quietly(() => ({ plain: painted.clone(), shirts: painted.clone() }), dice(0xFA45));
     looks = Array.from({ length: LOOKS }, (_, factor) =>
     {
-        const person  = crowdModel(crowdStyle(100_000 + factor), factor % 2 ? 'hooligan' : 'yakuza');
+        const person = crowdModel(crowdStyle(100_000 + factor), factor % 2 ? 'hooligan' : 'yakuza');
         const second = person.baked();
 
         const halves = (geometry2: BufferGeometry) =>
@@ -205,6 +217,7 @@ export function makeLooks()
         };
     });
 }
+
 let madeHigh = isHigh();
 onQuality(() =>
 {
@@ -224,10 +237,11 @@ onQuality(() =>
 
     looks = null;
 });
-export const CROWD = { r0: 0.85, r1: 1.45 };
-const STAND_GAP = 0.55;
+export const CROWD    = { r0: 0.85, r1: 1.45 };
+const STAND_GAP       = 0.55;
 export const SEAT_GAP = 0.6;
-const spotCache = new Map<string, { x: number; z: number }[]>();
+const spotCache       = new Map<string, { x: number; z: number }[]>();
+
 export function spots(count2: number)
 {
     const chooseSize = () =>
@@ -245,10 +259,10 @@ export function spots(count2: number)
         return MAX_FANS;
     };
 
-    const size = chooseSize();
-    const key  = `${size}|${+lineRamp.up}`;
+    const size        = chooseSize();
+    const key         = `${size}|${+lineRamp.up}`;
     const cachedSpots = spotCache.get(key);
-    let out: XZ[] = [];
+    let out: XZ[]     = [];
 
     if (cachedSpots)
     {
@@ -257,9 +271,9 @@ export function spots(count2: number)
 
     // (none in the square, or anything else's footprint, or on the gong's pad: the player rings it from there)
     const { boxes } = navMap();
-    const z0       = Math.min(FLOOR.z0, BAR.z0 - CROWD.r1);
-    const width2   = FLOOR.x1 - FLOOR.x0;
-    const height2  = FLOOR.z1 - z0;
+    const z0        = Math.min(FLOOR.z0, BAR.z0 - CROWD.r1);
+    const width2    = FLOOR.x1 - FLOOR.x0;
+    const height2   = FLOOR.z1 - z0;
 
     const fits = (point: XZ) =>
     {
@@ -272,114 +286,118 @@ export function spots(count2: number)
     // (packed a little closer each time until they all fit: the square takes a bite out of the floor)
     addFloor();
 
-function addFloor()
-{
-for (let gap = Math.max(STAND_GAP, Math.min(0.9, Math.sqrt(width2 * height2 / size / 0.87) * 0.95)); ; gap *= 0.97)
+    function addFloor()
     {
-        let seed  = 7;
-        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        out = [];
+        for (let gap = Math.max(STAND_GAP, Math.min(0.9, Math.sqrt(width2 * height2 / size / 0.87) * 0.95)); ; gap *= 0.97)
+        {
+            let seed  = 7;
+            const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+            out = [];
 
-        { let row = 0;
+            { let row = 0;
 
-            for (let  z = z0 + gap / 2; z <= FLOOR.z1; row++, z += gap * 0.87)
-            {
-                for (let x = FLOOR.x0 + gap / 2 + (row % 2 ? gap / 2 : 0); x <= FLOOR.x1; x += gap)
+                for (let  z = z0 + gap / 2; z <= FLOOR.z1; row++, z += gap * 0.87)
                 {
-                    const other = { x: x + (rnd() - 0.5) * gap * 0.3, z: z + (rnd() - 0.5) * gap * 0.3 };
-
-                    if (fits(other))
+                    for (let x = FLOOR.x0 + gap / 2 + (row % 2 ? gap / 2 : 0); x <= FLOOR.x1; x += gap)
                     {
-                        out.push(other);
+                        const other = { x: x + (rnd() - 0.5) * gap * 0.3, z: z + (rnd() - 0.5) * gap * 0.3 };
+
+                        if (fits(other))
+                        {
+                            out.push(other);
+                        }
                     }
                 }
             }
-        }
 
-        if (out.length >= size || gap * 0.97 < STAND_GAP)
-        {
-            break;
+            if (out.length >= size || gap * 0.97 < STAND_GAP)
+            {
+                break;
+            }
         }
     }
-}
 
     out.sort((first2, second) => fromBar(first2) - fromBar(second));
     spotCache.set(key, out);
 
     return out;
 }
+
 type Box = [number, number, number, number];
 const OUT                                                                     = 0.4;
-export const CLEAR                                                                  = 0.3;
-const NEAR                                                                   = 0.05;
+export const CLEAR                                                            = 0.3;
+const NEAR                                                                    = 0.05;
 let nav: { key: string; boxes: Box[]; nodes: XZ[]; sees: boolean[][] } | null = null;
-export const venueKey                                                                = () => `${+parts.bleachers.visible}${+parts.tier.visible}${+parts.vip.visible}${+parts.drums.visible}${+lineRamp.up}`;
-export const inArena                                                                 = (point: XZ) => point.x > ARENA.x0 + 0.2 && point.x < ARENA.x1 - 0.2 && point.z > ARENA.z0 + 0.2 && point.z < ARENA.z1 - 0.2;
+export const venueKey                                                         = () => `${+parts.bleachers.visible}${+parts.tier.visible}${+parts.vip.visible}${+parts.drums.visible}${+lineRamp.up}`;
+export const inArena                                                          = (point: XZ) => point.x > ARENA.x0 + 0.2 && point.x < ARENA.x1 - 0.2 && point.z > ARENA.z0 + 0.2 && point.z < ARENA.z1 - 0.2;
+
 export function inBox(point: XZ, boxes: Box[], model: number)
 {
     return boxes.some(([cx, cz, hx, hz]) => Math.abs(point.x - cx) < hx + model && Math.abs(point.z - cz) < hz + model);
 }
+
 function clear({ point, point2, boxes, model = CLEAR }: { point: XZ; point2: XZ; boxes: Box[]; model?: number })
 {
     return !boxes.some(([cx, cz, hx, hz]) =>
     {
-        const x0  = cx - hx - model;
+        const x0 = cx - hx - model;
         const x1 = cx + hx + model;
         const z0 = cz - hz - model;
         const z1 = cz + hz + model;
-        let t0    = 0;
+        let t0   = 0;
         let t1   = 1;
-        const dx  = point2.x - point.x;
+        const dx = point2.x - point.x;
         const dz = point2.z - point.z;
 
         return finishClear();
 
-function finishClear()
-{
-for (const [pp, qq] of [[-dx, point.x - x0], [dx, x1 - point.x], [-dz, point.z - z0], [dz, z1 - point.z]])
+        function finishClear()
         {
-            if (pp === 0)
+            for (const [pp, qq] of [[-dx, point.x - x0], [dx, x1 - point.x], [-dz, point.z - z0], [dz, z1 - point.z]])
             {
-                if (qq <= 0)
+                if (pp === 0)
                 {
-                    return false;
+                    if (qq <= 0)
+                    {
+                        return false;
+                    }
+
+                    continue;
                 }
 
-                continue;
+                const radius = qq / pp;
+
+                if (pp < 0)
+                {
+                    if (radius > t1)
+                    {
+                        return false;
+                    }
+
+                    if (radius > t0)
+                    {
+                        t0 = radius;
+                    }
+                }
+                else
+                {
+                    if (radius < t0)
+                    {
+                        return false;
+                    }
+
+                    if (radius < t1)
+                    {
+                        t1 = radius;
+                    }
+                }
             }
 
-            const radius = qq / pp;
-
-            if (pp < 0)
-            {
-                if (radius > t1)
-                {
-                    return false;
-                }
-
-                if (radius > t0)
-                {
-                    t0 = radius;
-                }
-            }
-            else
-            {
-                if (radius < t0)
-                {
-                    return false;
-                }
-
-                if (radius < t1)
-                {
-                    t1 = radius;
-                }
-            }
+            return t0 < t1;
         }
-
-        return t0 < t1;
-}
     });
 }
+
 export function navMap()
 {
     const key = venueKey();
@@ -413,6 +431,7 @@ export function navMap()
 
     return nav;
 }
+
 export function wayAround({ point, second, first = true }: { point: XZ; second: XZ; first?: boolean }): XZ[]
 {
     const { boxes, nodes, sees } = navMap();
@@ -436,94 +455,96 @@ export function wayAround({ point, second, first = true }: { point: XZ; second: 
     }
 
     const count2 = nodes.length;
-    const dist  = new Array<number>(count2).fill(Infinity);
-    const prev  = new Array<number>(count2).fill(-1);
-    const done  = new Array<boolean>(count2).fill(false);
+    const dist   = new Array<number>(count2).fill(Infinity);
+    const prev   = new Array<number>(count2).fill(-1);
+    const done   = new Array<boolean>(count2).fill(false);
 
     // (the first and last legs can run closer to things: a fan may be standing nearer one than the map's corners are)
     return finishApplyHypot();
 
-function finishApplyHypot()
-{
-for (let i = 0; i < count2; i++)
+    function finishApplyHypot()
     {
-        if (clear({ point, point2: nodes[i], boxes, model: NEAR }))
-        {
-            dist[i] = Math.hypot(nodes[i].x - point.x, nodes[i].z - point.z);
-        }
-    }
-
-    let best   = -1;
-    let bestD = Infinity;
-
-    applyHypot();
-
-function applyHypot()
-{
-for (;;)
-    {
-        let progress = -1;
-
         for (let i = 0; i < count2; i++)
         {
-            if (!done[i] && dist[i] < Infinity && (progress < 0 || dist[i] < dist[progress]))
+            if (clear({ point, point2: nodes[i], boxes, model: NEAR }))
             {
-                progress = i;
+                dist[i] = Math.hypot(nodes[i].x - point.x, nodes[i].z - point.z);
             }
         }
 
-        if (progress < 0 || dist[progress] >= bestD)
+        let best  = -1;
+        let bestD = Infinity;
+
+        applyHypot();
+
+        function applyHypot()
         {
-            break;
+            for (;;)
+            {
+                let progress = -1;
+
+                for (let i = 0; i < count2; i++)
+                {
+                    if (!done[i] && dist[i] < Infinity && (progress < 0 || dist[i] < dist[progress]))
+                    {
+                        progress = i;
+                    }
+                }
+
+                if (progress < 0 || dist[progress] >= bestD)
+                {
+                    break;
+                }
+
+                done[progress] = true;
+
+                if (clear({ point: nodes[progress], point2: second, boxes, model: NEAR }))
+                {
+                    const distance = dist[progress] + Math.hypot(second.x - nodes[progress].x, second.z - nodes[progress].z);
+
+                    if (distance < bestD)
+                    {
+                        bestD = distance;
+                        best = progress;
+                    }
+                }
+
+                for (let index2 = 0; index2 < count2; index2++)
+                {
+                    if (done[index2] || !sees[progress][index2])
+                    {
+                        continue;
+                    }
+
+                    const distance2 = dist[progress] + Math.hypot(nodes[index2].x - nodes[progress].x, nodes[index2].z - nodes[progress].z);
+
+                    if (distance2 < dist[index2])
+                    {
+                        dist[index2] = distance2;
+                        prev[index2] = progress;
+                    }
+                }
+            }
         }
 
-        done[progress] = true;
-
-        if (clear({ point: nodes[progress], point2: second, boxes, model: NEAR }))
+        if (best < 0)
         {
-            const distance = dist[progress] + Math.hypot(second.x - nodes[progress].x, second.z - nodes[progress].z);
-
-            if (distance < bestD)
-            {
-                bestD = distance;
-                best = progress;
-            }
+            return [second];
         }
 
-        for (let index2 = 0; index2 < count2; index2++)
+        const way: XZ[] = [second];
+
+        for (let index3 = best; index3 >= 0; index3 = prev[index3])
         {
-            if (done[index2] || !sees[progress][index2])
-            {
-                continue;
-            }
-
-            const distance2 = dist[progress] + Math.hypot(nodes[index2].x - nodes[progress].x, nodes[index2].z - nodes[progress].z);
-
-            if (distance2 < dist[index2])
-            {
-                dist[index2] = distance2;
-                prev[index2] = progress;
-            }
+            way.unshift(nodes[index3]);
         }
+
+        return way;
     }
 }
 
-    if (best < 0)
-    {
-        return [second];
-    }
-
-    const way: XZ[] = [second];
-
-    for (let index3 = best; index3 >= 0; index3 = prev[index3])
-    {
-        way.unshift(nodes[index3]);
-    }
-
-    return way;
-}
-}
 let shadows = true;
+
 export function setShadows(on: boolean)
 {
     shadows = on;

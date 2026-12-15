@@ -8,14 +8,15 @@ import { WORKS } from './icons/works';
 import { ARCADE } from './icons/arcade';
 import { BOSS } from './icons/bosses';
 import { MR_FUGU_STEP_COUNT, NARUTO_STEP_COUNT, PATH_STEP_COUNT, PUFFER_STEP_COUNT, backpack, boot, brokenHeart, car, fish, pan, rice, rod, roulette, runner, scooter, sprig, takeout, target, upgrade } from './marketIcons';
+
 export { fishIcon, boxIcon, riceIcon, sushiIcon } from './marketIcons';
 import { along, angry, basket, farmer, knife, lantern, lock, meh, net, onigiri, parasol, prawn, present, seedling, sheaf, spine, spinePath, stool, tempura, torii } from './kitchenIcons';
 
 function octopus(context: Ctx)
 {
-    const BACK  = '#C0475E';
+    const BACK = '#C0475E';
     const SUCK = '#F7B3C0';
-    const leg   = ({ x, y, first, len, curl, width: width2 }: { x: number; y: number; first: number; len: number; curl: number; width: number }) => [spine({ x, y, first, len, curl, w0: width2, w1: 4, point: 2.5 }), spine({ x: -x, y, first: Math.PI - first, len, curl: -curl, w0: width2, w1: 4, point: 2.5 })];
+    const leg  = ({ x, y, first, len, curl, width: width2 }: { x: number; y: number; first: number; len: number; curl: number; width: number }) => [spine({ x, y, first, len, curl, w0: width2, w1: 4, point: 2.5 }), spine({ x: -x, y, first: Math.PI - first, len, curl: -curl, w0: width2, w1: 4, point: 2.5 })];
 
     // the legs behind, darker; then the four in front, joined to the head as one body
     for (const spine2 of leg({ x: -9, y: -4, first: 1.72, len: 44, curl: -2.4, width: 11 }))
@@ -39,7 +40,7 @@ function octopus(context: Ctx)
         {
             for (const i of [20, 24, 27])
             {
-                const other   = spine3[i];
+                const other  = spine3[i];
                 const [x, y] = along(other, 0, Math.sign(spine3[32].th - spine3[0].th) * other.w * 0.3);
                 dot({ context, x, y, radius: 2.6 });
             }
@@ -55,10 +56,11 @@ function octopus(context: Ctx)
     eye({ context, x: -10, y: -6, radius: 6.5, dx: 1 });
     eye({ context, x: 10, y: -6, radius: 6.5, dx: -1 });
 }
+
 function squid(context: Ctx)
 {
     const state = '#F2A7B8';
-    const DEEP = '#E07A92';
+    const DEEP  = '#E07A92';
 
     // the two long arms with their club tips, then the eight short legs
     for (const sd of [-1, 1])
@@ -105,6 +107,7 @@ function squid(context: Ctx)
     eye({ context, x: -8, y: 12, radius: 6 });
     eye({ context, x: 8, y: 12, radius: 6 });
 }
+
 function crab(context: Ctx)
 {
     for (const scale2 of [-1, 1])
@@ -142,6 +145,7 @@ function crab(context: Ctx)
     eye({ context, x: 9, y: -18, radius: 5 });
     line({ context, color: INK, width: 3, path: () => context.arc(0, 8, 8, 0.2 * Math.PI, 0.8 * Math.PI) });
 }
+
 function bento(context: Ctx)
 {
     solid(context, NIGHT, () => box({ context, x: -44, y: -34, width: 88, height: 68, radius: 8 }));
@@ -159,9 +163,10 @@ function bento(context: Ctx)
     solid(context, GREEN, () => box({ context, x: 5, y: 3, width: 14, height: 22, radius: 4 }));
     solid(context, '#F7D038', () => box({ context, x: 21, y: 3, width: 14, height: 22, radius: 4 }));
 }
+
 function puffer(context: Ctx)
 {
-    const cx     = 2;
+    const cx    = 2;
     const cy    = 2;
     const right = 30;
     solid(context, DEEP_GOLD, () =>
@@ -175,7 +180,7 @@ function puffer(context: Ctx)
     {
         for (let i = 0; i < PUFFER_STEP_COUNT; i++)
         {
-            const angle   = (i / 11) * TAU - Math.PI / 2;
+            const angle  = (i / 11) * TAU - Math.PI / 2;
             const second = 0.25;
 
             if (Math.cos(angle) < -0.8)
@@ -205,9 +210,10 @@ function puffer(context: Ctx)
         context.lineTo(24, 21);
     } });
 }
+
 function mrFugu(context: Ctx)
 {
-    const FISH    = '#E3B448';
+    const FISH   = '#E3B448';
     const HAT    = '#2E2B33';
     const SHADES = '#15181D';
     const SCAR   = '#B5364A';
@@ -217,7 +223,7 @@ function mrFugu(context: Ctx)
     {
         for (let i = 0; i < MR_FUGU_STEP_COUNT; i++)
         {
-            const angle   = (i / 18) * TAU + 0.17;
+            const angle  = (i / 18) * TAU + 0.17;
             const second = 0.13;
 
             if (Math.sin(angle) < -0.55)
@@ -248,7 +254,7 @@ function mrFugu(context: Ctx)
     {
         for (const factor of [0.25, 0.55, 0.85])
         {
-            const x  = 9 + 14 * factor;
+            const x = 9 + 14 * factor;
             const y = -9 + 31 * factor;
             context.moveTo(x - 4, y + 2);
             context.lineTo(x + 4, y - 2);
@@ -258,41 +264,41 @@ function mrFugu(context: Ctx)
     // the shades, their tops slanting down to the middle: a glare
     applySolid();
 
-function applySolid()
-{
-for (const scale2 of [-1, 1])
+    function applySolid()
     {
-        solid(context, SHADES, () => poly(context, scale2 * 28, -3, scale2 * 4, 4, scale2 * 5, 13, scale2 * 25, 11));
-        line({ context, color: 'rgba(255,255,255,.55)', width: 2.5, path:  () =>
+        for (const scale2 of [-1, 1])
         {
-            context.moveTo(scale2 * 22, 1);
-            context.lineTo(scale2 * 15, 3);
-        } });
-    }
+            solid(context, SHADES, () => poly(context, scale2 * 28, -3, scale2 * 4, 4, scale2 * 5, 13, scale2 * 25, 11));
+            line({ context, color: 'rgba(255,255,255,.55)', width: 2.5, path:  () =>
+            {
+                context.moveTo(scale2 * 22, 1);
+                context.lineTo(scale2 * 15, 3);
+            } });
+        }
 
-    bar({ context, color: SHADES, width: 3, path:  () =>
-    {
-        context.moveTo(-4, 5);
-        context.lineTo(4, 5);
-    } });
-    // the scowl, a gold tooth under it, and the toothpick
-    solid(context, '#F2C14E', () => box({ context, x: -9, y: 30, width: 6, height: 6, radius: 1.5 }));
-    line({ context, color: INK, width: 5, path:  () =>
-    {
-        context.moveTo(-14, 33);
-        context.quadraticCurveTo(0, 24, 14, 32);
-    } });
-    bar({ context, color: '#E3C26B', width: 2.5, path:  () =>
-    {
-        context.moveTo(12, 32);
-        context.lineTo(31, 24);
-    } });
-    // the fedora, tipped a little: its brim, its pinched crown, and its red band
-    context.save();
-    context.translate(0, -16);
-    context.rotate(-0.12);
-    solid(context, HAT, () => oval({ context, x: 0, y: 0, rx: 43, ry: 7 }));
-}
+        bar({ context, color: SHADES, width: 3, path:  () =>
+        {
+            context.moveTo(-4, 5);
+            context.lineTo(4, 5);
+        } });
+        // the scowl, a gold tooth under it, and the toothpick
+        solid(context, '#F2C14E', () => box({ context, x: -9, y: 30, width: 6, height: 6, radius: 1.5 }));
+        line({ context, color: INK, width: 5, path:  () =>
+        {
+            context.moveTo(-14, 33);
+            context.quadraticCurveTo(0, 24, 14, 32);
+        } });
+        bar({ context, color: '#E3C26B', width: 2.5, path:  () =>
+        {
+            context.moveTo(12, 32);
+            context.lineTo(31, 24);
+        } });
+        // the fedora, tipped a little: its brim, its pinched crown, and its red band
+        context.save();
+        context.translate(0, -16);
+        context.rotate(-0.12);
+        solid(context, HAT, () => oval({ context, x: 0, y: 0, rx: 43, ry: 7 }));
+    }
 
     const crown = () =>
     {
@@ -311,13 +317,14 @@ for (const scale2 of [-1, 1])
     context.stroke();
     context.restore();
 }
+
 function naruto(context: Ctx)
 {
     solid(context, CREAM, () =>
     {
         for (let i = 0; i <= NARUTO_STEP_COUNT; i++)
         {
-            const angle   = (i / 96) * TAU;
+            const angle  = (i / 96) * TAU;
             const radius = 40 + 3 * Math.cos(angle * 12);
 
             if (i)
@@ -336,7 +343,7 @@ function naruto(context: Ctx)
     {
         for (let i = 0; i <= PATH_STEP_COUNT; i++)
         {
-            const angle   = (i / 80) * 4 * Math.PI;
+            const angle  = (i / 80) * 4 * Math.PI;
             const radius = 2 + angle * 2.3;
 
             if (i)
@@ -350,6 +357,7 @@ function naruto(context: Ctx)
         }
     } });
 }
+
 function oden(context: Ctx)
 {
     context.save();
@@ -370,6 +378,7 @@ function oden(context: Ctx)
     solid(context, '#E3B05A', () => box({ context, x: -14, y: 16, width: 28, height: 24, radius: 4 }));
     context.restore();
 }
+
 function tea(context: Ctx)
 {
     line({ context, color: STEEL, width: 4, path:  () =>
@@ -410,6 +419,7 @@ function tea(context: Ctx)
     solid(context, CREAM, () => oval({ context, x: 0, y: -16, rx: 29, ry: 8 }));
     flat(context, '#9BD15A', () => oval({ context, x: 0, y: -15, rx: 23, ry: 5 }));
 }
+
 function sake(context: Ctx)
 {
     const x = -12;
@@ -453,6 +463,7 @@ function sake(context: Ctx)
     context.stroke();
     solid(context, '#E3EAF0', () => oval({ context, x: 31, y: 22, rx: 13, ry: 3.5 }));
 }
+
 function chanko(context: Ctx)
 {
     line({ context, color: STEEL, width: 4, path:  () =>
@@ -484,6 +495,7 @@ function chanko(context: Ctx)
     flat(context, '#F2A65A', () => dot({ context, x: 10, y: -9, radius: 5 }));
     flat(context, GREEN, () => oval({ context, x: 2, y: -14, rx: 7, ry: 3, rot: 0.4 }));
 }
+
 function mushroom(context: Ctx)
 {
     solid(context, CREAM, () => box({ context, x: -12, y: -6, width: 24, height: 40, radius: 8 }));
@@ -501,6 +513,7 @@ function mushroom(context: Ctx)
         dot({ context, x: 22, y: -12, radius: 4 });
     });
 }
+
 export const DRAWINGS: Record<string, Drawing> = {
     '🎣':      rod, '🐟':      fish, '🍚':      rice, '🚗':      car, '🎰':      roulette, '🛴':      scooter, '💔':      brokenHeart,
     '📈':      upgrade, '🍳':      pan, '🌿':      sprig,
@@ -515,8 +528,9 @@ export const DRAWINGS: Record<string, Drawing> = {
     // (the rest, drawn by theme: src/icons/*.ts)
     ...HUD, ...NATURE, ...FOOD, ...CASINO, ...PEOPLE, ...WORKS, ...ARCADE, ...BOSS,
 };
-export const DRAWN = Object.keys(DRAWINGS);
+export const DRAWN                  = Object.keys(DRAWINGS);
 let spare: HTMLCanvasElement | null = null;
+
 export function drawIcon({ context, icon, x, y, size }: { context: Ctx; icon: string; x: number; y: number; size: number })
 {
     const draw = DRAWINGS[icon] ?? DRAWINGS[icon.replace(/\uFE0F/g, '')];
@@ -550,6 +564,7 @@ export function drawIcon({ context, icon, x, y, size }: { context: Ctx; icon: st
 
     paint({ context, draw, x, y, size });
 }
+
 function paint({ context, draw, x, y, size }: { context: Ctx; draw: Drawing; x: number; y: number; size: number })
 {
     context.save();

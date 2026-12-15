@@ -49,8 +49,8 @@ describe('people', () =>
         const { Person, animPerson } = await characters();
         const person                 = new Person(0x5B8DEF);
         game.render.scene.add(person);
-        const foot  = new Vector3();
-        let lowest  = Infinity;
+        const foot = new Vector3();
+        let lowest = Infinity;
         let dipped = 0;
 
         for (let i = 0; i < 60; i++)
@@ -75,7 +75,7 @@ describe('people', () =>
         await loadGame();
         const { Person, animPerson } = await characters();
         const person                 = new Person(0x5B8DEF);
-        const second                = new Person(0x5B8DEF);
+        const second                 = new Person(0x5B8DEF);
         const seen                   = new Set<string>();
 
         for (let i = 0; i < 90; i++)
@@ -164,7 +164,7 @@ describe('people', () =>
         const { Person, animPerson, LIMBS } = await characters();
         const person                        = new Person(0x5B8DEF);
         game.render.scene.add(person);
-        const j     = jointOf(person);
+        const j    = jointOf(person);
         const geo  = j.geometry;
         const bone = geo.attributes.skinIndex;
         const pos  = geo.attributes.position;
@@ -224,7 +224,7 @@ describe('people', () =>
         const { Person, animPerson } = await characters();
         const person                 = new Person(0x5B8DEF);
         game.render.scene.add(person);
-        const j    = jointOf(person);
+        const j   = jointOf(person);
         const tex = j.skeleton.boneTexture!;
 
         const frame = (moving: boolean) =>
@@ -261,7 +261,7 @@ describe('people', () =>
         const { Person } = await characters();
         const person     = new Person(0x5B8DEF, 'hooligan');
         const j          = jointOf(person);
-        const geo       = j.geometry;
+        const geo        = j.geometry;
 
         const count = (callback: (piece: ReturnType<Person['worn']>[number]) => boolean) =>
         {
@@ -279,8 +279,8 @@ describe('people', () =>
             return radius;
         };
 
-        const limb   = (width: { bone: number }) => width.bone >= 1 && width.bone <= 4;
-        const off    = count(piece => !piece.o.castShadow && !limb(piece));
+        const limb  = (width: { bone: number }) => width.bone >= 1 && width.bone <= 4;
+        const off   = count(piece => !piece.o.castShadow && !limb(piece));
         const limbs = count(limb);
         expect(person.worn().some(piece => limb(piece) && !piece.o.castShadow)).toBe(true);
         expect(off).toBeGreaterThan(0);
@@ -297,7 +297,7 @@ describe('people', () =>
         const { Person } = await characters();
         const chef       = new Person(0xF4F6F8, 'chef');
         game.render.scene.add(chef);
-        const j    = jointOf(chef);
+        const j   = jointOf(chef);
         const was = j.geometry;
         const top = () => new Box3().setFromObject(chef).max.y;
         expect(chef.body.children.filter(object => object instanceof Mesh && object.visible)).toEqual([j]);
@@ -331,7 +331,7 @@ describe('people', () =>
             return selected.reduce((total, piece) => total + piece.geo.index!.count, 0);
         };
 
-        const geo   = j.geometry;
+        const geo  = j.geometry;
         const band = collectReduce();
         chef.limbShadows = false;
         j.onBeforeShadow(null!, null!, null!, null!, geo, null!, null!);
@@ -375,7 +375,7 @@ describe('people', () =>
         const { Person } = await characters();
         const { choose } = await import('../src/graphics');
         const { G }      = game.render;
-        const { sushi } = game.restaurant;
+        const { sushi }  = game.restaurant;
         const toque      = (person: Person) => [5, 6].map(second => person.worn().find(piece => piece.bone === second)!.geo);
         const chefs      = [...sushi.chefs.map(chef2 => chef2.g), ...sushi.cooks.map(cook => cook.g)];
         expect(chefs).toHaveLength(3);

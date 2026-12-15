@@ -8,9 +8,16 @@ import { BROTH_R, DOWN_THRESHOLD_LIMIT, DYE_V, FOAM_K, MOVE_THRESHOLD_LIMIT, STA
 import type { Set, Step } from './soupSeason';
 
 export const soupStirState = {
-get stirring() { return stirring; },
-set stirring(value) { stirring = value; },
+    get stirring()
+    {
+        return stirring;
+    },
+    set stirring(value)
+    {
+        stirring = value;
+    },
 };
+
 export function sakuFace(context: CanvasRenderingContext2D, width: number, height: number)
 {
     const canvasGradient = context.createLinearGradient(0, 0, 0, height);
@@ -25,17 +32,17 @@ export function sakuFace(context: CanvasRenderingContext2D, width: number, heigh
 
     drawQuadraticCurveTo();
 
-function drawQuadraticCurveTo()
-{
-for (let x = -20; x < width + 20; x += 16)
+    function drawQuadraticCurveTo()
     {
-        context.beginPath();
-        context.moveTo(x, height * 0.24);
-        context.quadraticCurveTo(x + 8, height * 0.5, x + 13, height * 0.62);
-        context.quadraticCurveTo(x + 6, height * 0.8, x - 2, height);
-        context.stroke();
+        for (let x = -20; x < width + 20; x += 16)
+        {
+            context.beginPath();
+            context.moveTo(x, height * 0.24);
+            context.quadraticCurveTo(x + 8, height * 0.5, x + 13, height * 0.62);
+            context.quadraticCurveTo(x + 6, height * 0.8, x - 2, height);
+            context.stroke();
+        }
     }
-}
 
     context.fillStyle = 'rgba(242,214,178,.8)';
     context.fillRect(0, height * 0.15, width, height * 0.06);
@@ -44,8 +51,10 @@ for (let x = -20; x < width + 20; x += 16)
     context.fillStyle = '#2B2622';
     context.fillRect(0, 0, width, height * 0.125);
 }
+
 export const unlit = (color2: number) => new MeshBasicMaterial({ color: color2 });
 export const STEEL = new MeshLambertMaterial({ color: 0xD6DCE1 });
+
 export function fit({ object, width, height, depth: distance }: { object: Object3D; width: number; height: number; depth: number })
 {
     const vector = new Box3().setFromObject(object).getSize(V(0, 0, 0));
@@ -60,8 +69,10 @@ export function fit({ object, width, height, depth: distance }: { object: Object
 
     return object;
 }
-const heap   = new SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+
+const heap  = new SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
 const grain = new SphereGeometry(1, 6, 4);
+
 export function driedRice()
 {
     const group = new Group();
@@ -70,31 +81,32 @@ export function driedRice()
 
     for (let i = 0; i < count; i++)
     {
-        const root2  = Math.sqrt((i + 0.5) / count) * 0.92;
+        const root2 = Math.sqrt((i + 0.5) / count) * 0.92;
         const angle = i * 2.39996;
-        const x      = Math.cos(angle) * root2 * 0.09;
+        const x     = Math.cos(angle) * root2 * 0.09;
         const z     = Math.sin(angle) * root2 * 0.08;
         const y     = 0.05 * Math.sqrt(1 - root2 * root2);
-        const mesh2  = add(group, mesh({ geo: grain, material: i % 3 ? 0xFFFBEF : 0xF3EAD6, x, y, z }));
+        const mesh2 = add(group, mesh({ geo: grain, material: i % 3 ? 0xFFFBEF : 0xF3EAD6, x, y, z }));
         mesh2.scale.set(0.014, 0.0055, 0.0065);
         mesh2.rotation.set(0, angle * 1.7, -x / 0.09 * 0.6);
     }
 
     return group;
 }
+
 export function band({ callback, r0, r1, wob, count, a0 = 0, a1 = Math.PI * 2, taper = false, dip = (_r: number) => 0 }: { callback: () => number; r0: number; r1: number; wob: number; count: number; a0?: number; a1?: number; taper?: boolean; dip?: (_r: number) => number })
 {
-    const pos: number[]  = [];
+    const pos: number[] = [];
     const idx: number[] = [];
     const whole         = a1 - a0 >= Math.PI * 2 - 1e-6;
     const model         = whole ? count : count + 1;
 
     for (let index = 0; index < model; index++)
     {
-        const angle   = a0 + (a1 - a0) * index / count;
+        const angle  = a0 + (a1 - a0) * index / count;
         const entry  = taper ? Math.sin(Math.PI * index / count) : 1;
         const width  = (callback() * 2 - 1) * wob;
-        const color2  = (r0 + r1) / 2;
+        const color2 = (r0 + r1) / 2;
         const half   = (r1 - r0) / 2 * entry;
         const i      = color2 - half + width * entry;
         const object = whole ? r1 : color2 + half + width * entry;
@@ -103,13 +115,14 @@ export function band({ callback, r0, r1, wob, count, a0 = 0, a1 = Math.PI * 2, t
 
     for (let index2 = 0; index2 < count; index2++)
     {
-        const first2  = index2 * 2;
+        const first2 = index2 * 2;
         const second = ((index2 + 1) % model) * 2;
         idx.push(first2, second, first2 + 1, second, second + 1, first2 + 1);
     }
 
     return { pos, idx };
 }
+
 export const shape = (pos: number[], idx: number[]) =>
 {
     const geometry2 = new BufferGeometry();
@@ -119,6 +132,7 @@ export const shape = (pos: number[], idx: number[]) =>
 
     return geometry2;
 };
+
 export function updStew(dt: number)
 {
     const values = soupSurfaceState.set!;
@@ -136,8 +150,8 @@ export function updStew(dt: number)
     }
 
     const geo                            = values.broth.geometry;
-    const pos                           = geo.attributes.position.array as Float32Array;
-    const col                           = geo.attributes.color.array as Float32Array;
+    const pos                            = geo.attributes.position.array as Float32Array;
+    const col                            = geo.attributes.color.array as Float32Array;
     const { pts, tri, mid, foamFrom, h } = soupSurfaceState.topCut!;
 
     for (let index = 0; index < h.length; index++)
@@ -147,114 +161,114 @@ export function updStew(dt: number)
 
     placeEnd22();
 
-function placeEnd22()
-{
-for (let time = 0; time < tri.length / 3; time++)
+    function placeEnd22()
     {
-        let factor = 1;
-
-        if (end2.dye)
+        for (let time = 0; time < tri.length / 3; time++)
         {
-            const x        = POT.x + mid[time * 2];
-            const z       = POT.z + mid[time * 2 + 1];
-            const distance = Math.hypot(x - end2.dye.x, z - end2.dye.z);
-            const th      = Math.atan2(z - end2.dye.z, x - end2.dye.x);
-            factor = clamp(((end2.t - end2.dye.t) * DYE_V * (1 + 0.3 * Math.sin(3 * th + end2.dye.t * 7 + end2.swirl)) - distance) / 0.25, 0, 1);
+            let factor = 1;
+
+            if (end2.dye)
+            {
+                const x        = POT.x + mid[time * 2];
+                const z        = POT.z + mid[time * 2 + 1];
+                const distance = Math.hypot(x - end2.dye.x, z - end2.dye.z);
+                const th       = Math.atan2(z - end2.dye.z, x - end2.dye.x);
+                factor = clamp(((end2.t - end2.dye.t) * DYE_V * (1 + 0.3 * Math.sin(3 * th + end2.dye.t * 7 + end2.swirl)) - distance) / 0.25, 0, 1);
+            }
+
+            shadeC.copy(end2.was).lerp(end2.now, factor);
+
+            if (time >= foamFrom)
+            {
+                shadeC.lerp(cream, FOAM_K);
+            }
+
+            for (let index2 = time * 3; index2 < time * 3 + 3; index2++)
+            {
+                pos[index2 * 3 + 1] = h[tri[index2]];
+                col[index2 * 3] = shadeC.r;
+                col[index2 * 3 + 1] = shadeC.g;
+                col[index2 * 3 + 2] = shadeC.b;
+            }
         }
 
-        shadeC.copy(end2.was).lerp(end2.now, factor);
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.color.needsUpdate = true;
+        updDrawn(dt);
 
-        if (time >= foamFrom)
+        bits.forEach((bit, j) =>
         {
-            shadeC.lerp(cream, FOAM_K);
-        }
+            const age     = end2.t - bit.t;
+            const factor2 = ease(clamp(age / 1.3, 0, 1));
 
-        for (let index2 = time * 3; index2 < time * 3 + 3; index2++)
-        {
-            pos[index2 * 3 + 1] = h[tri[index2]];
-            col[index2 * 3] = shadeC.r;
-            col[index2 * 3 + 1] = shadeC.g;
-            col[index2 * 3 + 2] = shadeC.b;
-        }
+            // (out of sight at the bottom, it's moved round to a place of its own, so what comes back up is spread over the pot)
+            if (factor2 >= 1 && !bit.placed && end2.rise < UPD_STEW_END2_RISE_THRESHOLD)
+            {
+                bit.placed = true;
+                bit.a = j * 2.4 + 0.5;
+                bit.r = 0.14 + ((j * 0.37) % 0.46);
+            }
+
+            if (!bit.gloop && age > UPD_STEW_AGE_THRESHOLD)
+            {
+                bit.gloop = true;
+                wave({ x: POT.x + Math.cos(bit.a) * bit.r, z: POT.z + Math.sin(bit.a) * bit.r, first2: 0.012 });
+            }
+
+            bit.a += end2.whirl * dt * 1.7 * (1.3 - bit.r / BROTH_R);
+            const x = POT.x + Math.cos(bit.a) * bit.r;
+            const z = POT.z + Math.sin(bit.a) * bit.r;
+            const y = lerp(lerp(0.015, -0.13, factor2), -0.012, bit.up ? end2.rise : 0);
+            bit.o.position.set(x, STEW_Y + stewH(x, z) + y, z);
+            bit.o.rotation.set(bit.tip * 0.5 * factor2 * (1 - end2.rise), bit.a * 0.6, bit.tip * 0.3 * factor2 * (1 - end2.rise));
+        });
     }
-
-    geo.attributes.position.needsUpdate = true;
-    geo.attributes.color.needsUpdate = true;
-    updDrawn(dt);
-
-    bits.forEach((bit, j) =>
-    {
-        const age      = end2.t - bit.t;
-        const factor2 = ease(clamp(age / 1.3, 0, 1));
-
-        // (out of sight at the bottom, it's moved round to a place of its own, so what comes back up is spread over the pot)
-        if (factor2 >= 1 && !bit.placed && end2.rise < UPD_STEW_END2_RISE_THRESHOLD)
-        {
-            bit.placed = true;
-            bit.a = j * 2.4 + 0.5;
-            bit.r = 0.14 + ((j * 0.37) % 0.46);
-        }
-
-        if (!bit.gloop && age > UPD_STEW_AGE_THRESHOLD)
-        {
-            bit.gloop = true;
-            wave({ x: POT.x + Math.cos(bit.a) * bit.r, z: POT.z + Math.sin(bit.a) * bit.r, first2: 0.012 });
-        }
-
-        bit.a += end2.whirl * dt * 1.7 * (1.3 - bit.r / BROTH_R);
-        const x  = POT.x + Math.cos(bit.a) * bit.r;
-        const z = POT.z + Math.sin(bit.a) * bit.r;
-        const y  = lerp(lerp(0.015, -0.13, factor2), -0.012, bit.up ? end2.rise : 0);
-        bit.o.position.set(x, STEW_Y + stewH(x, z) + y, z);
-        bit.o.rotation.set(bit.tip * 0.5 * factor2 * (1 - end2.rise), bit.a * 0.6, bit.tip * 0.3 * factor2 * (1 - end2.rise));
-    });
-}
 
     // patches of fat on top, drifting, and going round with the stew
     placeProgress();
 
-function placeProgress()
-{
-for (const mesh2 of values.fat)
+    function placeProgress()
     {
-        const progress = mesh2.userData as { a: number; r: number; v: number };
-        progress.a += (end2.whirl * 1.7 * (1.3 - progress.r / BROTH_R) + progress.v) * dt;
-        const x  = POT.x + Math.cos(progress.a) * progress.r;
-        const z = POT.z + Math.sin(progress.a) * progress.r;
-        mesh2.position.set(x, STEW_Y + stewH(x, z) + 0.004, z);
-    }
-
-    // bubbles, more and quicker the harder it boils, and steam
-    const lv = end2.boil;
-    values.bubbles.forEach((second, j) =>
-    {
-        second.userData.t += dt * (0.6 + lv * 2.5);
-        const factor2 = second.userData.t % 1;
-        const angle  = j * 2.4 + Math.floor(Number(second.userData.t)) * 1.7;
-        const radius = 0.15 + ((j * 0.37 + Math.floor(Number(second.userData.t)) * 0.23) % 0.55);
-        const x       = POT.x + Math.cos(angle) * radius;
-        const z      = POT.z + Math.sin(angle) * radius;
-        second.visible = j < 2 + lv * 10;
-        second.position.set(x, STEW_Y + stewH(x, z) + 0.01, z);
-        // (each its own size, squat)
-        const width = (0.028 + (j * 0.61 % 1) * 0.026) * Math.sin(factor2 * Math.PI);
-        second.scale.set(width, width * 0.7, width);
-
-        // (and each one that bursts sends out a little ring)
-        if (second.visible && factor2 < (second.userData.k ?? 1))
+        for (const mesh2 of values.fat)
         {
-            wave({ x, z, first2: 0.003 + lv * 0.004 });
+            const progress = mesh2.userData as { a: number; r: number; v: number };
+            progress.a += (end2.whirl * 1.7 * (1.3 - progress.r / BROTH_R) + progress.v) * dt;
+            const x = POT.x + Math.cos(progress.a) * progress.r;
+            const z = POT.z + Math.sin(progress.a) * progress.r;
+            mesh2.position.set(x, STEW_Y + stewH(x, z) + 0.004, z);
         }
 
-        second.userData.k = factor2;
-    });
+        // bubbles, more and quicker the harder it boils, and steam
+        const lv = end2.boil;
+        values.bubbles.forEach((second, j) =>
+        {
+            second.userData.t += dt * (0.6 + lv * 2.5);
+            const factor2 = second.userData.t % 1;
+            const angle   = j * 2.4 + Math.floor(Number(second.userData.t)) * 1.7;
+            const radius  = 0.15 + ((j * 0.37 + Math.floor(Number(second.userData.t)) * 0.23) % 0.55);
+            const x       = POT.x + Math.cos(angle) * radius;
+            const z       = POT.z + Math.sin(angle) * radius;
+            second.visible = j < 2 + lv * 10;
+            second.position.set(x, STEW_Y + stewH(x, z) + 0.01, z);
+            // (each its own size, squat)
+            const width = (0.028 + (j * 0.61 % 1) * 0.026) * Math.sin(factor2 * Math.PI);
+            second.scale.set(width, width * 0.7, width);
 
-    if ((end2.puff -= dt) <= 0)
-    {
-        end2.puff = 0.45 - lv * 0.3;
-        steamFx(effectOrigin.set(POT.x, STEW_Y + 0.1, POT.z), lv > UPD_STEW_LV_THRESHOLD ? 3 : 1);
+            // (and each one that bursts sends out a little ring)
+            if (second.visible && factor2 < (second.userData.k ?? 1))
+            {
+                wave({ x, z, first2: 0.003 + lv * 0.004 });
+            }
+
+            second.userData.k = factor2;
+        });
+
+        if ((end2.puff -= dt) <= 0)
+        {
+            end2.puff = 0.45 - lv * 0.3;
+            steamFx(effectOrigin.set(POT.x, STEW_Y + 0.1, POT.z), lv > UPD_STEW_LV_THRESHOLD ? 3 : 1);
+        }
     }
-}
 
     if (!stirring)
     {
@@ -262,8 +276,10 @@ for (const mesh2 of values.fat)
         end2.boil += (0.15 - end2.boil) * Math.min(1, dt * 2);
     }
 }
-let stirring = false;
+
+let stirring                                                                                                        = false;
 export const hops: { o: Object3D; a: Vector3; b: Vector3; t: number; up: number; dur: number; then?: () => void }[] = [];
+
 export function callout({ text, at, score, big = false }: { text: string; at: Vector3; score: number; big?: boolean })
 {
     const el = document.createElement('div');
@@ -291,6 +307,7 @@ export function callout({ text, at, score, big = false }: { text: string; at: Ve
     ui.pops.append(el);
     setTimeout(() => el.remove(), 1000);
 }
+
 export function stirStep(values: Set, got: number[]): Step
 {
     if (got.length < 2)
@@ -298,7 +315,7 @@ export function stirStep(values: Set, got: number[]): Step
         got.splice(0, got.length, 0, 0);
     }
 
-    let acc                  = 0;
+    let acc                 = 0;
     let speed               = 0;
     let last: number | null = null;
     let ang                 = -Math.PI / 2;
@@ -342,58 +359,58 @@ export function stirStep(values: Set, got: number[]): Step
             speed += (inst - speed) * Math.min(1, dt * 2);
             speed *= Math.exp(-dt * 0.3);
             // (full boil at 1.6 turns a second: the band's middle, under one, is a pace a mouse keeps up too)
-            const lv      = clamp(speed / (Math.PI * 2 * 1.6), 0, 1.15);
+            const lv     = clamp(speed / (Math.PI * 2 * 1.6), 0, 1.15);
             const color2 = band();
             const ok     = Math.abs(lv - color2) < STIR_BAND;
 
             placeEnd2();
 
-function placeEnd2()
-{
-if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok)
+            function placeEnd2()
             {
-                got[1] += dt;
-            }
-
-            const chooseBoil = (): string | undefined =>
-            {
-                if (ok)
+                if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok)
                 {
-                    return 'Nice simmer';
+                    got[1] += dt;
                 }
 
-                if (lv < color2)
+                const chooseBoil = (): string | undefined =>
                 {
-                    return 'Faster!';
+                    if (ok)
+                    {
+                        return 'Nice simmer';
+                    }
+
+                    if (lv < color2)
+                    {
+                        return 'Faster!';
+                    }
+
+                    return 'Boiling over!';
+                };
+
+                boil(lv, color2, on && time > STIR_GRACE ? chooseBoil() : '');
+
+                end2.whirl = lv;
+                end2.boil = 0.15 + lv * 0.85;
+                end2.swirl += speed * dt * 0.35;
+                end2.rise = Math.max(end2.rise, clamp(time / (STIR_GRACE + STIR_S) * 1.4, 0, 1));
+
+                // the ladle goes round with the finger (and till it's taken up, it bobs where it lies, asking to be), leaving a wake
+                if (last == null)
+                {
+                    ang += speed * dt;
                 }
 
-                return 'Boiling over!';
-            };
+                const lx = POT.x + Math.cos(ang) * 0.42;
+                const lz = POT.z + Math.sin(ang) * 0.42;
+                values.ladle.position.set(lx, STEW_Y + stewH(lx, lz) + 0.02 + (on ? 0 : Math.abs(Math.sin(idle * 4)) * 0.05), lz);
+                values.ladle.rotation.set(Math.sin(ang) * 0.5, 0, -Math.cos(ang) * 0.5);
 
-            boil(lv, color2, on && time > STIR_GRACE ? chooseBoil() : '');
-
-            end2.whirl = lv;
-            end2.boil = 0.15 + lv * 0.85;
-            end2.swirl += speed * dt * 0.35;
-            end2.rise = Math.max(end2.rise, clamp(time / (STIR_GRACE + STIR_S) * 1.4, 0, 1));
-
-            // the ladle goes round with the finger (and till it's taken up, it bobs where it lies, asking to be), leaving a wake
-            if (last == null)
-            {
-                ang += speed * dt;
+                if (lv > UPDATE_LV_THRESHOLD && (wake -= dt) <= 0)
+                {
+                    wake = 0.12;
+                    wave({ x: lx, z: lz, first2: 0.004 + lv * 0.008 });
+                }
             }
-
-            const lx  = POT.x + Math.cos(ang) * 0.42;
-            const lz = POT.z + Math.sin(ang) * 0.42;
-            values.ladle.position.set(lx, STEW_Y + stewH(lx, lz) + 0.02 + (on ? 0 : Math.abs(Math.sin(idle * 4)) * 0.05), lz);
-            values.ladle.rotation.set(Math.sin(ang) * 0.5, 0, -Math.cos(ang) * 0.5);
-
-            if (lv > UPDATE_LV_THRESHOLD && (wake -= dt) <= 0)
-            {
-                wake = 0.12;
-                wave({ x: lx, z: lz, first2: 0.004 + lv * 0.008 });
-            }
-}
 
             if (time >= STIR_GRACE + STIR_S)
             {
@@ -434,7 +451,7 @@ if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok)
             }
 
             const color2 = centre();
-            const angle = Math.atan2(y - color2.y, x - color2.x);
+            const angle  = Math.atan2(y - color2.y, x - color2.x);
 
             // (right over the middle the angle swings wildly for a tiny move: it doesn't count there)
             if (Math.hypot(x - color2.x, y - color2.y) < MOVE_THRESHOLD_LIMIT)
@@ -476,7 +493,7 @@ if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok)
         // (each press of the key takes the ladle a step round, on the soup half way out)
         key()
         {
-            const color2  = centre();
+            const color2 = centre();
             const entry  = toScreen(POT.x + STEW_R / 2, POT.z);
             const radius = Math.max(30, Math.hypot(entry.x - color2.x, entry.y - color2.y));
             this_.down!(color2.x + Math.cos(spin) * radius, color2.y + Math.sin(spin) * radius);
@@ -491,13 +508,16 @@ if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok)
 
     return this_;
 }
+
 // ---------- the broadcast's frame ----------
 export const elementById = (id: string) => document.getElementById(id)!;
-export const ui          = {
+
+export const ui = {
     root:   elementById('show'), steps:  elementById('showSteps'), banner: elementById('showBanner'), pops:   elementById('showPops'), cap:    elementById('showCap'),
     meter:  elementById('showMeter'), boil:   elementById('showBoil'), card:   elementById('showCard'), intro:  elementById('showIntro'), btn:    elementById('cook') as HTMLButtonElement,
     bonus:  elementById('potBonus'),
 };
+
 export function boil(lv: number | null, color2 = 0.5, msg = '')
 {
     ui.boil.hidden = lv == null;
@@ -512,10 +532,12 @@ export function boil(lv: number | null, color2 = 0.5, msg = '')
     ui.boil.dataset.ok = String(Math.abs(lv - color2) < STIR_BAND);
     ui.boil.querySelector('b')!.textContent = msg;
 }
+
 // ---------- input ----------
-const ray      = new Raycaster();
+const ray     = new Raycaster();
 const ndc     = new Vector2();
 const stewTop = new Plane(V(0, 1, 0), -STEW_Y);
+
 export function onStew(x: number, y: number)
 {
     ndc.set(x / viewSize.w * 2 - 1, -(y / viewSize.h) * 2 + 1);

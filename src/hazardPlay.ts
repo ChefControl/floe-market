@@ -7,6 +7,7 @@ panel(root, { place: 'full', close: closeHazard });
 // ---------- the loadout ----------
 let gun: GunId       = 'spud';
 let dishes: DishId[] = ['chiliPot', 'syrup'];
+
 function showPick()
 {
     for (const second of root.querySelectorAll<HTMLButtonElement>('[data-gun]'))
@@ -21,6 +22,7 @@ function showPick()
 
     elementById<HTMLButtonElement>('.hz-start').disabled = dishes.length !== 2;
 }
+
 root.addEventListener('click', event =>
 {
     const second = (event.target as Element).closest<HTMLButtonElement>('button');
@@ -55,8 +57,9 @@ root.addEventListener('click', event =>
     showPick();
 });
 // ---------- screens ----------
-let run: Run | null = null;
+let run: Run | null    = null;
 export const hazardRun = () => run;
+
 export function openHazard()
 {
     root.hidden = false;
@@ -66,6 +69,7 @@ export function openHazard()
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(frame);
 }
+
 export function closeHazard()
 {
     root.hidden = true;
@@ -74,6 +78,7 @@ export function closeHazard()
     firing = false;
     cancelAnimationFrame(raf);
 }
+
 function startRun()
 {
     run = newRun({ gun, dishes: [...dishes] });
@@ -81,16 +86,19 @@ function startRun()
     mode('play');
     dishBar();
 }
+
 let firing                      = false;
 const DIRS: Record<string, Dir> = {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
 };
+
 const slotKey = (code: string) =>
 {
     const regExpExecArray = /^(?:Digit|Numpad)([1-4])$/.exec(code);
 
     return regExpExecArray ? Number(regExpExecArray[1]) - 1 : -1;
 };
+
 window.addEventListener('keydown', event =>
 {
     if (root.hidden || root.dataset.mode !== 'play' || !run || run.over)
@@ -98,7 +106,7 @@ window.addEventListener('keydown', event =>
         return;
     }
 
-    const dir   = DIRS[event.code];
+    const dir  = DIRS[event.code];
     const slot = slotKey(event.code);
 
     if (dir || slot >= 0 || event.code === 'KeyF' || event.code === 'KeyR')
@@ -128,30 +136,30 @@ window.addEventListener('keydown', event =>
     }
 
     const activeRun = run;
-addEvent();
+    addEvent();
 
-function addEvent()
-{
-if (dir)
+    function addEvent()
     {
-        held.add(event.code);
-    }
+        if (dir)
+        {
+            held.add(event.code);
+        }
 
-    if (slot >= 0)
-    {
-        startServe(activeRun, slot);
-    }
+        if (slot >= 0)
+        {
+            startServe(activeRun, slot);
+        }
 
-    if (event.code === 'KeyF')
-    {
-        shove(activeRun);
-    }
+        if (event.code === 'KeyF')
+        {
+            shove(activeRun);
+        }
 
-    if (event.code === 'KeyR')
-    {
-        reload(activeRun);
+        if (event.code === 'KeyR')
+        {
+            reload(activeRun);
+        }
     }
-}
 });
 window.addEventListener('keyup', event =>
 {
@@ -193,6 +201,7 @@ window.addEventListener('pointerup', () =>
 {
     firing = false;
 });
+
 function input()
 {
     const x = (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) - (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0);
@@ -200,10 +209,12 @@ function input()
 
     return { move: { x, y }, aim, fire: firing };
 }
+
 // ---------- the loop ----------
-let raf   = 0;
+let raf  = 0;
 let last = 0;
-let seen  = { cooked: 0, servings: '' };
+let seen = { cooked: 0, servings: '' };
+
 function frame(now: number)
 {
     if (root.hidden)
@@ -215,6 +226,7 @@ function frame(now: number)
     last = now;
     raf = requestAnimationFrame(frame);
 }
+
 export function advance(dt: number)
 {
     if (!run || root.dataset.mode !== 'play')
@@ -243,6 +255,7 @@ export function advance(dt: number)
         finish(run);
     }
 }
+
 function dishBar()
 {
     if (!run)
@@ -261,7 +274,7 @@ function dishBar()
             return `<div class="hz-slot locked"><span>🔒</span>Slot ${i + 1}</div>`;
         }
 
-        const dish2      = DISHES[id];
+        const dish2     = DISHES[id];
         const tasteInfo = TASTES[dish2.taste];
         const count     = run2.servings[i];
 

@@ -1,43 +1,44 @@
 import { BufferAttribute, type BufferGeometry, CylinderGeometry, Euler, Matrix4, RingGeometry, TorusGeometry, Vector3 } from 'three';
 import { Build, K, quietly, rbox, shade, tube } from './kit';
 import { FACTOR_DISTANCE_THRESHOLD, IRON, PICKET, SNOW, STREET_LAMP_TRIM_COUNT, lit, turned } from './streetBuildings';
+
 export { partMatrix, pineTier, pineTrunk, bush, road, WALL, TRIM, FASCIA, TILE, DOOR, SHUTTER, type Lit, house } from './streetBuildings';
 
 export function picketFence(runs: { from: [number, number]; to: [number, number]; pickets: [number, number][]; inward: [number, number] }[], posts: [number, number][], y: number)
 {
-    const build  = new Build();
+    const build = new Build();
     const snow  = new Build();
     const white = 0xFFFFFF;
 
     addRun();
 
-function addRun()
-{
-for (const run of runs)
+    function addRun()
     {
-        const [x0, z0]  = run.from;
-        const [x1, z1] = run.to;
-        const alongX   = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-        const distance = Math.hypot(x1 - x0, z1 - z0);
-        const ry        = alongX ? 0 : Math.PI / 2;
-        const ix       = run.inward[0] * 0.045;
-        const iz       = run.inward[1] * 0.045;
-
-        for (const [px, pz] of run.pickets)
+        for (const run of runs)
         {
-            build.add({ geo: PICKET, color: white, x: px, y, z: pz, rot: [0, ry, 0] });
-        }
+            const [x0, z0] = run.from;
+            const [x1, z1] = run.to;
+            const alongX   = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+            const distance = Math.hypot(x1 - x0, z1 - z0);
+            const ry       = alongX ? 0 : Math.PI / 2;
+            const ix       = run.inward[0] * 0.045;
+            const iz       = run.inward[1] * 0.045;
 
-        for (const ry2 of [0.22, 0.45])
-        {
-            const geometry = alongX ? rbox({ width: distance, height: 0.06, depth: 0.035, radius: 0.012 }) : rbox({ width: 0.035, height: 0.06, depth: distance, radius: 0.012 });
-            build.add({ geo: geometry, color: shade(white, 0.94), x: (x0 + x1) / 2 + ix, y: y + ry2, z: (z0 + z1) / 2 + iz });
-        }
+            for (const [px, pz] of run.pickets)
+            {
+                build.add({ geo: PICKET, color: white, x: px, y, z: pz, rot: [0, ry, 0] });
+            }
 
-        const sg = alongX ? rbox({ width: distance - 0.04, height: 0.035, depth: 0.06, radius: 0.015 }) : rbox({ width: 0.06, height: 0.035, depth: distance - 0.04, radius: 0.015 });
-        snow.add({ geo: sg, color: SNOW, x: (x0 + x1) / 2 + ix, y: y + 0.49, z: (z0 + z1) / 2 + iz });
+            for (const ry2 of [0.22, 0.45])
+            {
+                const geometry = alongX ? rbox({ width: distance, height: 0.06, depth: 0.035, radius: 0.012 }) : rbox({ width: 0.035, height: 0.06, depth: distance, radius: 0.012 });
+                build.add({ geo: geometry, color: shade(white, 0.94), x: (x0 + x1) / 2 + ix, y: y + ry2, z: (z0 + z1) / 2 + iz });
+            }
+
+            const sg = alongX ? rbox({ width: distance - 0.04, height: 0.035, depth: 0.06, radius: 0.015 }) : rbox({ width: 0.06, height: 0.035, depth: distance - 0.04, radius: 0.015 });
+            snow.add({ geo: sg, color: SNOW, x: (x0 + x1) / 2 + ix, y: y + 0.49, z: (z0 + z1) / 2 + iz });
+        }
     }
-}
 
     for (const [px, pz] of posts)
     {
@@ -49,12 +50,14 @@ for (const run of runs)
 
     return { fence: build, snow };
 }
+
 const SCROLL = quietly(() => new TorusGeometry(1, 0.11, 4, 8, Math.PI / 2));
 const BRACE  = new Euler().setFromRotationMatrix(new Matrix4().makeBasis(
     new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(-1, 0, 0))).toArray().slice(0, 3) as [number, number, number];
+
 export function streetLamp(height: number, reach: number, bulb: number)
 {
-    const lit2                  = lit();
+    const lit2                 = lit();
     const { body, trim, snow } = lit2;
     body.add({ geo: rbox({ width: 0.3, height: 0.1, depth: 0.3, radius: 0.03 }), color: IRON, x: 0, y: 0.05, z: 0 });
     body.add({ geo: tube({ top: 0.08, bottom: 0.13, height: 0.25, sides: 8 }), color: IRON, x: 0, y: 0.22, z: 0 });
@@ -62,41 +65,43 @@ export function streetLamp(height: number, reach: number, bulb: number)
 
     addTrim();
 
-function addTrim()
-{
-for (const y of [0.36, height - 0.55])
+    function addTrim()
     {
-        trim.add({ geo: K.ring, color: shade(IRON, 1.25), x: 0, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.075, 0.075, 0.3] });
+        for (const y of [0.36, height - 0.55])
+        {
+            trim.add({ geo: K.ring, color: shade(IRON, 1.25), x: 0, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.075, 0.075, 0.3] });
+        }
+
+        body.add({ geo: K.ball, color: IRON, x: 0, y: height + 0.04, z: 0, rot: null, scale: 0.07 });
+        trim.add({ geo: K.dot, color: IRON, x: 0, y: height + 0.13, z: 0, rot: null, scale: 0.03 });
+        // the arm, and a scroll under it bracing it to the post
+        body.add({ geo: tube({ top: 0.03, bottom: 0.03, height: reach, sides: 6 }), color: IRON, x: 0, y: height, z: reach / 2, rot: [Math.PI / 2, 0, 0] });
+        trim.add({ geo: SCROLL, color: IRON, x: 0, y: height, z: 0, rot: BRACE, scale: [0.16, 0.16, 0.18] });
+        // the lantern hanging from the arm's end: a hood, its glass, the frame round it and a finial under it
+        const ly = bulb - 0.1;
+        body.add({ geo: tube({ top: 0.03, bottom: 0.17, height: 0.1, sides: 8 }), color: IRON, x: 0, y: ly + 0.13, z: reach });
+        lit2.glow.add({ geo: tube({ top: 0.12, bottom: 0.085, height: 0.17, sides: 8 }), color: 0, x: 0, y: ly - 0.01, z: reach });
+
+        for (let i = 0; i < STREET_LAMP_TRIM_COUNT; i++)
+        {
+            const angle = i * Math.PI / 2 + Math.PI / 4;
+            trim.add({ geo: rbox({ width: 0.014, height: 0.18, depth: 0.014, radius: 0.005 }), color: IRON, x: Math.sin(angle) * 0.105, y: ly - 0.01, z: reach + Math.cos(angle) * 0.105, rot: [Math.cos(angle) * 0.2, 0, -Math.sin(angle) * 0.2] });
+        }
+
+        trim.add({ geo: tube({ top: 0.09, bottom: 0.05, height: 0.04, sides: 8 }), color: IRON, x: 0, y: ly - 0.11, z: reach });
+        trim.add({ geo: K.dot, color: IRON, x: 0, y: ly - 0.15, z: reach, rot: null, scale: 0.025 });
+        snow.add({ geo: K.dome, color: SNOW, x: 0, y: ly + 0.17, z: reach, rot: null, scale: [0.15, 0.06, 0.15] });
+        snow.add({ geo: rbox({ width: 0.06, height: 0.03, depth: reach - 0.1, radius: 0.012 }), color: SNOW, x: 0, y: height + 0.035, z: reach / 2 });
     }
-
-    body.add({ geo: K.ball, color: IRON, x: 0, y: height + 0.04, z: 0, rot: null, scale: 0.07 });
-    trim.add({ geo: K.dot, color: IRON, x: 0, y: height + 0.13, z: 0, rot: null, scale: 0.03 });
-    // the arm, and a scroll under it bracing it to the post
-    body.add({ geo: tube({ top: 0.03, bottom: 0.03, height: reach, sides: 6 }), color: IRON, x: 0, y: height, z: reach / 2, rot: [Math.PI / 2, 0, 0] });
-    trim.add({ geo: SCROLL, color: IRON, x: 0, y: height, z: 0, rot: BRACE, scale: [0.16, 0.16, 0.18] });
-    // the lantern hanging from the arm's end: a hood, its glass, the frame round it and a finial under it
-    const ly = bulb - 0.1;
-    body.add({ geo: tube({ top: 0.03, bottom: 0.17, height: 0.1, sides: 8 }), color: IRON, x: 0, y: ly + 0.13, z: reach });
-    lit2.glow.add({ geo: tube({ top: 0.12, bottom: 0.085, height: 0.17, sides: 8 }), color: 0, x: 0, y: ly - 0.01, z: reach });
-
-    for (let i = 0; i < STREET_LAMP_TRIM_COUNT; i++)
-    {
-        const angle = i * Math.PI / 2 + Math.PI / 4;
-        trim.add({ geo: rbox({ width: 0.014, height: 0.18, depth: 0.014, radius: 0.005 }), color: IRON, x: Math.sin(angle) * 0.105, y: ly - 0.01, z: reach + Math.cos(angle) * 0.105, rot: [Math.cos(angle) * 0.2, 0, -Math.sin(angle) * 0.2] });
-    }
-
-    trim.add({ geo: tube({ top: 0.09, bottom: 0.05, height: 0.04, sides: 8 }), color: IRON, x: 0, y: ly - 0.11, z: reach });
-    trim.add({ geo: K.dot, color: IRON, x: 0, y: ly - 0.15, z: reach, rot: null, scale: 0.025 });
-    snow.add({ geo: K.dome, color: SNOW, x: 0, y: ly + 0.17, z: reach, rot: null, scale: [0.15, 0.06, 0.15] });
-    snow.add({ geo: rbox({ width: 0.06, height: 0.03, depth: reach - 0.1, radius: 0.012 }), color: SNOW, x: 0, y: height + 0.035, z: reach / 2 });
-}
 
     return lit2;
 }
+
 const ARCH = quietly(() => new CylinderGeometry(1, 1, 1, 10, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2));
+
 export function mailbox(top: number)
 {
-    const lit2                  = lit();
+    const lit2                 = lit();
     const { body, trim, snow } = lit2;
     const red                  = 0xD8394B;
     const wood                 = 0x7A5236;
@@ -121,9 +126,10 @@ export function mailbox(top: number)
 
     return lit2;
 }
+
 export function pathEdging({ x0, x1, half, y }: { x0: number; x1: number; half: number; y: number })
 {
-    const build   = new Build();
+    const build  = new Build();
     const count2 = Math.max(1, Math.round((x1 - x0) / 0.55));
     const left   = (x1 - x0) / count2;
 
@@ -138,11 +144,12 @@ export function pathEdging({ x0, x1, half, y }: { x0: number; x1: number; half: 
 
     return build;
 }
+
 export function present({ build, width, height: height2, depth: distance, wrap, ribbon, matrix }: { build: Build; width: number; height: number; depth: number; wrap: number; ribbon: number; matrix: Matrix4 })
 {
     const point = new Build();
-    const rib  = 0.045;
-    const rd   = shade(ribbon, 0.86);
+    const rib   = 0.045;
+    const rd    = shade(ribbon, 0.86);
     point.add({ geo: rbox({ width, height: height2, depth: distance, radius: 0.02 }), color: wrap, x: 0, y: height2 / 2, z: 0 });
     point.add({ geo: rbox({ width: width + 0.012, height: height2 + 0.012, depth: rib, radius: 0.01 }), color: ribbon, x: 0, y: height2 / 2, z: 0 });
     point.add({ geo: rbox({ width: rib, height: height2 + 0.012, depth: distance + 0.012, radius: 0.01 }), color: ribbon, x: 0, y: height2 / 2, z: 0 });
@@ -156,6 +163,7 @@ export function present({ build, width, height: height2, depth: distance, wrap, 
     point.add({ geo: K.ball, color: rd, x: 0, y: height2 + 0.016, z: 0, rot: null, scale: [0.02, 0.016, 0.024] });
     build.addAll(point, matrix);
 }
+
 export function guideArrow(gold: number)
 {
     const head = turned({ profile: [[0, 0], [0.05, 0.02], [0.12, 0.09], [0.3, 0.3], [0.41, 0.44], [0.4, 0.5], [0.3, 0.53], [0.15, 0.545]], seg: 8 })
@@ -168,9 +176,10 @@ export function guideArrow(gold: number)
         .add({ geo: K.ring, color: shade(gold, 0.88), x: 0, y: 0.475, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.4, 0.4, 0.3] })
         .add({ geo: K.ring, color: shade(gold, 0.88), x: 0, y: 0.56, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.155, 0.155, 0.25] });
 }
+
 export function softRing()
 {
-    const geometry   = new RingGeometry(0.94, 1.24, 48, 10);
+    const geometry  = new RingGeometry(0.94, 1.24, 48, 10);
     const position2 = geometry.attributes.position;
     const values    = new Float32Array(position2.count * 4);
 

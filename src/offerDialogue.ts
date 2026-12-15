@@ -14,25 +14,65 @@ import { FY, money } from './util';
 import { BLAST, GLOW_SECOND_THRESHOLD, HATCH, PEEK, RISE, SHOVES, SHOVE_CURVE_FIRST_THRESHOLD, STAND, TALK, alertEl, at, blink, caption, elementById, flash, liveEl, nameEl, named, offerCam, offerStageState, pickEl, pitch, placeHatch, root, sayEl, sfx, shown, startMusic, stopMusic } from './offerStage';
 
 export const offerDialogueState = {
-get closeTo() { return closeTo; },
-get fugu() { return fugu; },
-get mode() { return mode; },
-get climb() { return climb; },
-set climb(value) { climb = value; },
-get dusk() { return dusk; },
-set dusk(value) { dusk = value; },
-get standT() { return standT; },
-set standT(value) { standT = value; },
-get waiting() { return waiting; },
-get armed() { return armed; },
-set armed(value) { armed = value; },
-get typing() { return typing; },
+    get closeTo()
+    {
+        return closeTo;
+    },
+    get fugu()
+    {
+        return fugu;
+    },
+    get mode()
+    {
+        return mode;
+    },
+    get climb()
+    {
+        return climb;
+    },
+    set climb(value)
+    {
+        climb = value;
+    },
+    get dusk()
+    {
+        return dusk;
+    },
+    set dusk(value)
+    {
+        dusk = value;
+    },
+    get standT()
+    {
+        return standT;
+    },
+    set standT(value)
+    {
+        standT = value;
+    },
+    get waiting()
+    {
+        return waiting;
+    },
+    get armed()
+    {
+        return armed;
+    },
+    set armed(value)
+    {
+        armed = value;
+    },
+    get typing()
+    {
+        return typing;
+    },
 };
-let closeTo = 0;
-let fugu: Fugu | null   = null;
+let closeTo           = 0;
+let fugu: Fugu | null = null;
 // A sleazy little walking bass from under the dock while he talks, scheduled a moment ahead on the audio clock.
-const BASS                                   = [55, 0, 55, 65.41, 0, 73.42, 77.78, 82.41, 98, 0, 82.41, 73.42, 0, 65.41, 55, 0];
-const BASS_STEP                              = 60 / 92 / 2;
+const BASS      = [55, 0, 55, 65.41, 0, 73.42, 77.78, 82.41, 98, 0, 82.41, 73.42, 0, 65.41, 55, 0];
+const BASS_STEP = 60 / 92 / 2;
+
 export function updBass()
 {
     const context = audioContext();
@@ -63,6 +103,7 @@ export function updBass()
         offerStageState.bass.i = (offerStageState.bass.i + 1) % BASS.length;
     }
 }
+
 onAudio(() => onTick(updBass));
 // True while he's on: the game's music makes room (music.ts).
 
@@ -70,6 +111,7 @@ onAudio(() => onTick(updBass));
 type Fx = 'puff' | 'calm' | 'shake' | 'glint';
 export interface Line { f: string; fx?: Fx[] }
 interface Choice { icon: string; label: string; main?: boolean; go: () => void }
+
 function answers(asked: boolean): Choice[]
 {
     return [
@@ -88,19 +130,21 @@ function answers(asked: boolean): Choice[]
         },
     ];
 }
-let mode: 'watch' | 'line' | 'pick' = 'watch';
+
+let mode: 'watch' | 'line' | 'pick'                                    = 'watch';
 let climb: { from: number; to: number; t: number; dur: number } | null = null;
-let dusk: { from: number; to: number; t: number; dur: number } | null = null;
-let shoveAt: { amp: number; t: number } | null = null;
-let standT                                     = 0;
-let waiting = false;
-let armed  = true;
-let knockT  = 0;
-export const RANGE  = 1.7;
-export const CLEAR = 2.6;
-export const ON    = 0.6;
-const REVEAL = BLAST + 2.6;
-export const free = () => stage.n === 2 && !staging() && rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => elementById(id).hidden);
+let dusk: { from: number; to: number; t: number; dur: number } | null  = null;
+let shoveAt: { amp: number; t: number } | null                         = null;
+let standT                                                             = 0;
+let waiting                                                            = false;
+let armed                                                              = true;
+let knockT                                                             = 0;
+export const RANGE                                                     = 1.7;
+export const CLEAR                                                     = 2.6;
+export const ON                                                        = 0.6;
+const REVEAL                                                           = BLAST + 2.6;
+export const free                                                      = () => stage.n === 2 && !staging() && rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => elementById(id).hidden);
+
 export function summon()
 {
     waiting = true;
@@ -110,6 +154,7 @@ export function summon()
     pointAt({ x: HATCH.x, y: HATCH.y + 1, z: HATCH.z }, '❗', () => waiting);
     toast('Something is knocking under the dock');
 }
+
 export function knock(dt: number)
 {
     knockT -= dt;
@@ -123,6 +168,7 @@ export function knock(dt: number)
     offerStageState.hatch!.knock();
     sfx.knock();
 }
+
 function begin(then: () => void)
 {
     pitchScene.show = { t: 0, cues: [], blast: null };
@@ -160,6 +206,7 @@ function begin(then: () => void)
     at(1.0, () => blink({ on: false, slow: true }));
     at(1.2, then);
 }
+
 export function peek()
 {
     begin(() =>
@@ -195,6 +242,7 @@ export function peek()
         ])));
     });
 }
+
 function duck(value: number)
 {
     climb = { from: fugu!.position.y, to: -1.9, t: 0, dur: 0.3 };
@@ -210,6 +258,7 @@ function duck(value: number)
     });
     at(0.7, () => sfx.thud(value));
 }
+
 function nightfall(again: boolean)
 {
     mode = 'watch';
@@ -228,6 +277,7 @@ function nightfall(again: boolean)
     at(3.4, () => caption(null));
     at(4.2, () => encounter(again));
 }
+
 function encounter(again: boolean)
 {
     const fugu2 = fugu!;
@@ -273,13 +323,15 @@ function encounter(again: boolean)
         say(pitch(again), () => ask(answers(false)));
     });
 }
+
 export function meet(again = false)
 {
     begin(() => nightfall(again));
 }
+
 export function light(dt: number)
 {
-    const hatch2  = offerStageState.hatch!;
+    const hatch2 = offerStageState.hatch!;
     const time   = pitchScene.show!.t;
     const second = pitchScene.show!.blast === null ? -1 : time - pitchScene.show!.blast;
 
@@ -308,6 +360,7 @@ export function light(dt: number)
     offerCam.near = second < 0 ? 0 : ease((second - (REVEAL - BLAST)) / 4);
     offerCam.creep = second < 0 ? 0 : ease((second - (REVEAL - BLAST) - 4) / 14);
 }
+
 function shoveCurve(first: number, amp: number)
 {
     if (first < SHOVE_CURVE_FIRST_THRESHOLD)
@@ -319,17 +372,20 @@ function shoveCurve(first: number, amp: number)
 
     return amp * Math.exp(-second * 9) * Math.abs(Math.cos(second * 15));
 }
+
 export const ease = (factor: number) =>
 {
     factor = Math.min(1, Math.max(0, factor));
 
     return factor * factor * (3 - 2 * factor);
 };
+
 // ---------- talking ----------
 let lines: Line[]             = [];
 let then: (() => void) | null = null;
 // The line being typed out: how many letters are showing, and how long until the next.
 let typing: { text: string; n: number; wait: number } | null = null;
+
 function say(ls: Line[], next: () => void)
 {
     lines = ls.slice();
@@ -337,6 +393,7 @@ function say(ls: Line[], next: () => void)
     pickEl.hidden = true;
     nextLine();
 }
+
 export function nextLine()
 {
     const line = lines.shift();
@@ -354,36 +411,36 @@ export function nextLine()
     }
 
     const activeLine = line;
-applyShake();
+    applyShake();
 
-function applyShake()
-{
-for (const fx2 of activeLine.fx ?? [])
+    function applyShake()
     {
-        if (fx2 === 'puff')
+        for (const fx2 of activeLine.fx ?? [])
         {
-            fugu!.puffTo = 1;
-            sfx.puff();
-        }
+            if (fx2 === 'puff')
+            {
+                fugu!.puffTo = 1;
+                sfx.puff();
+            }
 
-        if (fx2 === 'calm')
-        {
-            fugu!.puffTo = 0;
-            sfx.calm();
-        }
+            if (fx2 === 'calm')
+            {
+                fugu!.puffTo = 0;
+                sfx.calm();
+            }
 
-        if (fx2 === 'shake')
-        {
-            fugu!.shake();
-            offerCam.shake = 0.3;
-        }
+            if (fx2 === 'shake')
+            {
+                fugu!.shake();
+                offerCam.shake = 0.3;
+            }
 
-        if (fx2 === 'glint')
-        {
-            fugu!.glint();
+            if (fx2 === 'glint')
+            {
+                fugu!.glint();
+            }
         }
     }
-}
 
     mode = 'line';
     typing = { text: line.f, n: 0, wait: 0 };
@@ -393,6 +450,7 @@ for (const fx2 of activeLine.fx ?? [])
     liveEl.textContent = nameEl.textContent + ': ' + line.f;
     fugu!.talking = true;
 }
+
 function ask(cs: Choice[])
 {
     mode = 'pick';
@@ -425,6 +483,7 @@ function ask(cs: Choice[])
     pickEl.hidden = false;
     (pickEl.firstChild as HTMLElement).focus({ preventScroll: true });
 }
+
 function finish(answer: 1 | 2)
 {
     mode = 'watch';
@@ -457,6 +516,7 @@ function finish(answer: 1 | 2)
         at(1.2, () => leave("Mr. Fugu's hatch stays on the dock. Stand on it to hear him out again"));
     }
 }
+
 function leave(news: string)
 {
     closeTo = 0;
@@ -467,26 +527,26 @@ function leave(news: string)
 
     applyHatch2();
 
-function applyHatch2()
-{
-if (fugu)
+    function applyHatch2()
     {
-        scene.remove(fugu);
-        fugu.shade(1);
-        fugu.stare(false);
-        fugu.gaze = 0;
-        fugu.steady = false;
-    }
+        if (fugu)
+        {
+            scene.remove(fugu);
+            fugu.shade(1);
+            fugu.stare(false);
+            fugu.gaze = 0;
+            fugu.steady = false;
+        }
 
-    if (offerStageState.hatch)
-    {
-        offerStageState.hatch.lift.visible = false;
-        offerStageState.hatch.peekTo = 0;
-        offerStageState.hatch.jolt = 0;
-        offerStageState.hatch.light.visible = offerStageState.hatch.openTo > 0;
-        offerStageState.hatch.spot.visible = false;
+        if (offerStageState.hatch)
+        {
+            offerStageState.hatch.lift.visible = false;
+            offerStageState.hatch.peekTo = 0;
+            offerStageState.hatch.jolt = 0;
+            offerStageState.hatch.light.visible = offerStageState.hatch.openTo > 0;
+            offerStageState.hatch.spot.visible = false;
+        }
     }
-}
 
     if (offerStageState.fx)
     {

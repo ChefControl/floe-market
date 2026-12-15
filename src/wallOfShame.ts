@@ -20,7 +20,7 @@ const REACH            = 0.6;
 // Seconds between fetches of the wall while the player's in the salon.
 const FETCH_EVERY = 60;
 const GOLD        = 0xE3B23C;
-const WOOD       = 0x4A2416;
+const WOOD        = 0x4A2416;
 
 export type Entry = Omit<Shame, 'uid'> & { mine: boolean };
 
@@ -37,7 +37,7 @@ export function fakeWall(shame: Shame[] | null)
 
 export function entries(): Entry[]
 {
-    const uid   = cloud.user?.uid;
+    const uid  = cloud.user?.uid;
     const mine = worstBet();
 
     const collectMap = (): Entry[] =>
@@ -79,8 +79,8 @@ function line({ context, text, y, size, colour, weight = 800, pad = 40 }: { cont
 function drawBoard(context: CanvasRenderingContext2D, width2: number, height: number)
 {
     const worst = entries()[0];
-    const INK  = '#2A0F16';
-    const RED  = '#8E1F2F';
+    const INK   = '#2A0F16';
+    const RED   = '#8E1F2F';
     context.fillStyle = '#F4EFE6';
     context.fillRect(0, 0, width2, height);
     context.strokeStyle = '#E3B23C';
@@ -96,7 +96,7 @@ let board: { card: ReturnType<typeof canvasTex>; says: string } | null = null;
 export function buildShame(group: Group)
 {
     const { x, z, w, h, y } = SHAME_WALL;
-    const top              = y + h / 2;
+    const top               = y + h / 2;
     const card              = canvasTex(CARD.w, CARD.h, drawBoard);
     // a dark wooden board in a gold frame, the card on its window side, hung on two short rods from a gold bracket
     const back = mesh({ geo: G.box, material: WOOD, x, y: UPPER + y, z, cast: true });
@@ -111,15 +111,15 @@ export function buildShame(group: Group)
 
     addCyl();
 
-function addCyl()
-{
-for (const dx of [-0.5, 0.5])
+    function addCyl()
     {
-        const rod = mesh({ geo: G.cyl, material: GOLD, x: x + dx, y: UPPER + top + 0.11, z });
-        rod.scale.set(0.012, 0.18, 0.012);
-        group.add(rod);
+        for (const dx of [-0.5, 0.5])
+        {
+            const rod = mesh({ geo: G.cyl, material: GOLD, x: x + dx, y: UPPER + top + 0.11, z });
+            rod.scale.set(0.012, 0.18, 0.012);
+            group.add(rod);
+        }
     }
-}
 
     const pad = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '💔' }));
     pad.mesh.position.set(SHAME_PAD.x, UPPER + 0.01, SHAME_PAD.z);
@@ -145,7 +145,7 @@ function updBoard()
     }
 
     const worst = entries()[0];
-    const says = worst ? `${worst.name}|${worst.lost}|${worst.game}|${worst.on ?? ''}` : '';
+    const says  = worst ? `${worst.name}|${worst.lost}|${worst.game}|${worst.on ?? ''}` : '';
 
     if (says === board.says)
     {
@@ -188,12 +188,12 @@ async function fetchWall()
 // ---------- the card and the dialog ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const cardEl      = elementById('shameCard');
-const cardMsg    = elementById('shameCardMsg');
-const openBtn    = elementById('shameOpen') as HTMLButtonElement;
+const cardMsg     = elementById('shameCardMsg');
+const openBtn     = elementById('shameOpen') as HTMLButtonElement;
 const dialog      = elementById('shame');
-const list       = elementById('shameList');
-const me         = elementById('shameMe');
-const join       = elementById('shameJoin') as HTMLButtonElement;
+const list        = elementById('shameList');
+const me          = elementById('shameMe');
+const join        = elementById('shameJoin') as HTMLButtonElement;
 const card        = kitPanel(cardEl, { place: 'card', skin: 'casino' });
 kitPanel(dialog, { place: 'dialog', skin: 'casino', close: closeWall });
 
@@ -245,7 +245,7 @@ async function fill()
         return;
     }
 
-    const all   = entries();
+    const all  = entries();
     const mine = worstBet();
     list.replaceChildren(...all.map((entry, i) => row(entry, i + 1)));
     list.removeAttribute('aria-busy');

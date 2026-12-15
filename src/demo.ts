@@ -61,7 +61,7 @@ el.innerHTML = `<style>${css}</style><button type="button" aria-label="Demo tool
   <div class="row" id="demoMoney"><b>Money</b>${GIFTS.map(model => `<button data-m="${model}"></button>`).join('')}</div>
 </div>`;
 document.body.appendChild(el);
-const box    = el.querySelector<HTMLElement>('.box')!;
+const box   = el.querySelector<HTMLElement>('.box')!;
 const stats = el.querySelector<HTMLElement>('#demoStats')!;
 el.querySelector('#demo>button')!.addEventListener('click', () =>
 {
@@ -178,9 +178,9 @@ el.querySelector('#demoMoney')!.addEventListener('click', event =>
 // the frame rate over the last second, and what the last frame drew
 const draw = renderer.render.bind(renderer);
 let frames = 0;
-let since = performance.now();
-let calls = 0;
-let tris  = 0;
+let since  = performance.now();
+let calls  = 0;
+let tris   = 0;
 
 renderer.render = (object, camera) =>
 {

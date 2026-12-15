@@ -13,11 +13,15 @@ import { ROW_FROM, build, cutStep } from './soupCut';
 import { meter, throwStep } from './soupThrow';
 
 export const soupSeasonState = {
-get state() { return state; },
+    get state()
+    {
+        return state;
+    },
 };
+
 export function aim(shot: Shot)
 {
-    const asp   = viewSize.w / Math.max(1, viewSize.h);
+    const asp  = viewSize.w / Math.max(1, viewSize.h);
     const back = asp < BACK_ASP_THRESHOLD ? 1 + (1.25 - asp) * 0.95 : 1;
     showCam.look.set(POT.x + shot.at[0], CY + shot.at[1], POT.z + shot.at[2]);
     showCam.pos.set(POT.x + shot.eye[0], CY + shot.eye[1], POT.z + shot.eye[2]).sub(showCam.look).multiplyScalar(back).add(showCam.look);
@@ -27,10 +31,12 @@ export function aim(shot: Shot)
         clearShot();
     }
 }
+
 // ---------- what's cut ----------
 export type Cut = 'cabbage' | 'carrot' | 'tofu' | 'fish';
 export const cutTimes = () => LINES.map(left2 => (ROW_FROM + left2.x) / CUT_V);
 export interface TopCut { pts: Float32Array; tri: Uint16Array; mid: Float32Array; foamFrom: number; h: Float32Array }
+
 // ---------- the set ----------
 export interface Set {
     g: Group; knife: Group; row: Group; pieces: Object3D[]; guides: Group[];
@@ -38,6 +44,7 @@ export interface Set {
     // What's being thrown, held together; and the dotted arc it'll fly along, while it's aimed.
     hand: Group; dots: Mesh[];
 }
+
 export function updHops(dt: number)
 {
     for (let j = hops.length - 1; j >= 0; j--)
@@ -60,6 +67,7 @@ export function updHops(dt: number)
         }
     }
 }
+
 // ---------- the steps ----------
 export interface Step {
     name: string; kanji: string; cap: string; shot: keyof typeof SHOTS;
@@ -76,6 +84,7 @@ export interface Step {
     settle?(): void;
 }
 export interface Season { name: string; color: number; size: number; c: number; level: number; score: number | null }
+
 function seasonStep(values: Set, got: number[], lines: number[]): Step
 {
     for (let j = lines.length; j < SEASON_STEP_LINES_COUNT; j++)
@@ -87,10 +96,10 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step
     const kinds: Season[] = [['Salt', 0xFFFFFF, 0.014], ['Soy', 0x3A1E14, 0.02], ['Miso', 0xB8772F, 0.03]].map(([name, color, size], j) =>
         ({ name: name as string, color: color as number, size: size as number, c: lines[j], level: j < got.length ? lines[j] : 0, score: got[j] ?? null }));
     let i                             = got.length;
-    let held                         = 0;
-    let wait                         = 0;
-    let tilt                         = 0;
-    let drip                         = 0;
+    let held                          = 0;
+    let wait                          = 0;
+    let tilt                          = 0;
+    let drip                          = 0;
     let st: 'ready' | 'pour' | 'wait' = 'ready';
     const HANG                        = V(POT.x + 0.12, CY + 1.95, POT.z + 0.2);
 
@@ -112,7 +121,7 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step
             return;
         }
 
-        const season2   = kinds[i];
+        const season2  = kinds[i];
         const distance = Math.abs(season2.level - season2.c);
 
         const chooseScore = (): number =>
@@ -180,61 +189,63 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step
         update(dt)
         {
             const season2 = kinds[i];
-            const group  = values.shakers[i];
+            const group   = values.shakers[i];
             tilt = lerp(tilt, st === 'pour' ? 1 : 0, Math.min(1, dt * 12));
             group.rotation.z = tilt * 2.3;
             group.position.y = HANG.y + tilt * 0.08;
 
             const addPour = () =>
-{
-if (st === 'pour')
             {
-                const addMouth = () =>
-{
-held += dt;
-                season2.level = Math.min(1, season2.level + (0.16 + 0.6 * held) * dt);
-                const mouth = effectOrigin.set(0, 0.13, 0).applyEuler(group.rotation).add(group.position);
-                pourFx({ at: mouth, color: season2.color, count: season2.name === 'Salt' ? 3 : 2, size: season2.size });
-                // (where it goes in, the stew rings and takes its colour, the more the more's poured)
-                seasoned(kinds.map(season3 => season3.level), end2.now);
-
-                if ((drip -= dt) <= 0)
+                if (st === 'pour')
                 {
-                    drip = 0.08;
-                    wave({ x: mouth.x - 0.05, z: mouth.z, first2: 0.007 });
-                }
-
-                if (season2.level >= 1)
-                {
-                    stop();
-                }
-};
-addMouth();
-            }
-            else if (st === 'wait' && (wait -= dt) <= 0)
-            {
-                i++;
-                held = 0;
-                tilt = 0;
-
-                if (i >= kinds.length)
-                {
-                    this.stars = STARS[2](got);
-                    this.done = true;
-                    meter(null);
-                    values.shakers.forEach(x =>
+                    const addMouth = () =>
                     {
-                        x.visible = false;
-                    });
+                        held += dt;
+                        season2.level = Math.min(1, season2.level + (0.16 + 0.6 * held) * dt);
+                        const mouth = effectOrigin.set(0, 0.13, 0).applyEuler(group.rotation).add(group.position);
+                        pourFx({ at: mouth, color: season2.color, count: season2.name === 'Salt' ? 3 : 2, size: season2.size });
+                        // (where it goes in, the stew rings and takes its colour, the more the more's poured)
+                        seasoned(kinds.map(season3 => season3.level), end2.now);
+
+                        if ((drip -= dt) <= 0)
+                        {
+                            drip = 0.08;
+                            wave({ x: mouth.x - 0.05, z: mouth.z, first2: 0.007 });
+                        }
+
+                        if (season2.level >= 1)
+                        {
+                            stop();
+                        }
+                    };
+
+                    addMouth();
                 }
-                else
+                else if (st === 'wait' && (wait -= dt) <= 0)
                 {
-                    st = 'ready';
-                    show();
+                    i++;
+                    held = 0;
+                    tilt = 0;
+
+                    if (i >= kinds.length)
+                    {
+                        this.stars = STARS[2](got);
+                        this.done = true;
+                        meter(null);
+                        values.shakers.forEach(x =>
+                        {
+                            x.visible = false;
+                        });
+                    }
+                    else
+                    {
+                        st = 'ready';
+                        show();
+                    }
                 }
-            }
-};
-addPour();
+            };
+
+            addPour();
 
             if (!this.done)
             {
@@ -273,6 +284,7 @@ addPour();
         },
     };
 }
+
 export function scoreboard()
 {
     if (!state)
@@ -282,12 +294,13 @@ export function scoreboard()
 
     ui.steps.innerHTML = state.steps.map((st, j) =>
     {
-        const on    = j === state!.i && (state!.phase === 'banner' || state!.phase === 'play');
+        const on   = j === state!.i && (state!.phase === 'banner' || state!.phase === 'play');
         const done = st.done;
 
         return `<li class="${on ? 'on' : ''}${done ? ' done' : ''}"><span class="k">${st.kanji}</span><span class="n">${st.name}</span><span class="st">${'★'.repeat(done ? st.stars : 0)}${'☆'.repeat(done ? 3 - st.stars : 3)}</span></li>`;
     }).join('');
 }
+
 export function bannerFor(st: Step)
 {
     ui.banner.querySelector('.k')!.textContent = st.kanji;
@@ -296,13 +309,15 @@ export function bannerFor(st: Step)
     void ui.banner.offsetWidth;
     ui.banner.classList.add('show');
 }
+
 // ---------- the run ----------
 const keyWas = V(0, 0, 0);
 type Phase = 'in' | 'intro' | 'banner' | 'play' | 'after' | 'result' | 'out';
 // The show on screen: where it is, its steps, and the run they keep their scores in (F.show once it's begun).
 let state: { phase: Phase; t: number; i: number; steps: Step[]; downSent: boolean; run: ShowRun } | null = null;
-export const showing = () => !!state;
-const freshRun = (): ShowRun => ({ step: 0, got: [LINES.map(() => -1), [], [], []], lines: [] });
+export const showing                                                                                     = () => !!state;
+const freshRun                                                                                           = (): ShowRun => ({ step: 0, got: [LINES.map(() => -1), [], [], []], lines: [] });
+
 export function startShow()
 {
     if (state || !canShow())
@@ -329,115 +344,116 @@ export function startShow()
 
     addRun();
 
-function addRun()
-{
-for (const object of [values.mush, values.rice])
+    function addRun()
     {
-        object.visible = false;
-        object.rotation.set(0, Number(object.userData.ry), 0);
-        object.scale.copy(object.userData.sc as Vector3);
-    }
-
-    bits.length = 0;
-    waves.length = 0;
-    hops.length = 0;
-    drawn.rings.forEach(mesh2 =>
-    {
-        mesh2.visible = false;
-    });
-    const was   = currentFight().show;
-    const run  = was ?? freshRun();
-    const got2 = run.got;
-    Object.assign(end2, { whirl: 0, swirl: 0, boil: 0.15, dye: null, rise: run.step > START_SHOW_RUN_STEP_LIMIT ? 1 : clamp((got2[3]?.[0] ?? 0) / (STIR_GRACE + STIR_S) * 1.4, 0, 1) });
-    addSteps();
-
-function addSteps()
-{
-seasoned([0, 1, 2].map(j => (j < got2[2].length ? run.lines[j] : 0)), end2.was);
-    end2.now.copy(end2.was);
-    soupStirState.stirring = false;
-    const steps = [cutStep(values, got2[0]), throwStep(values, got2[0], got2[1]), seasonStep(values, got2[2], run.lines), stirStep(values, got2[3])];
-    // (carrying on: the steps already played are done, their stars as they were, the set as they left it)
-    steps.forEach((st, j) =>
-    {
-        if (j < run.step)
+        for (const object of [values.mush, values.rice])
         {
-            st.done = true;
-            st.stars = STARS[j](got2[j]);
-            st.settle?.();
+            object.visible = false;
+            object.rotation.set(0, Number(object.userData.ry), 0);
+            object.scale.copy(object.userData.sc as Vector3);
         }
-    });
-    state = { phase: 'in', t: 0, i: run.step, steps, downSent: false, run };
-    aim(SHOTS.wide);
 
-    potMesh.getObjectByName('potFill')!.visible = false;
-    updStew(0);
-
-    for (const label of ['potLadle', 'potTally', 'potCord'])
-    {
-        const object2 = potMesh.getObjectByName(label);
-
-        if (object2)
-        {
-            object2.visible = false;
-        }
-    }
-
-    const pad = cellar.getObjectByName('potPad');
-
-    if (pad)
-    {
-        pad.visible = false;
-    }
-
-    // (and what would hang frozen in the air while the game holds still: bowls on their way to the counter, the steam)
-    cellar.children.forEach(object3 =>
-    {
-        if (object3.name === 'potFlight' || object3.name === 'potSteam')
-        {
-            object3.visible = false;
-        }
-    });
-    player.g.visible = false;
-
-    // (what's in their arms too: it stands in the scene, not on them, right in front of the board)
-    addSofar();
-
-function addSofar()
-{
-for (const mesh2 of player.back.all())
-    {
-        if (mesh2.visible)
+        bits.length = 0;
+        waves.length = 0;
+        hops.length = 0;
+        drawn.rings.forEach(mesh2 =>
         {
             mesh2.visible = false;
-            cleared.push(mesh2);
+        });
+        const was  = currentFight().show;
+        const run  = was ?? freshRun();
+        const got2 = run.got;
+        Object.assign(end2, { whirl: 0, swirl: 0, boil: 0.15, dye: null, rise: run.step > START_SHOW_RUN_STEP_LIMIT ? 1 : clamp((got2[3]?.[0] ?? 0) / (STIR_GRACE + STIR_S) * 1.4, 0, 1) });
+        addSteps();
+
+        function addSteps()
+        {
+            seasoned([0, 1, 2].map(j => (j < got2[2].length ? run.lines[j] : 0)), end2.was);
+            end2.now.copy(end2.was);
+            soupStirState.stirring = false;
+            const steps = [cutStep(values, got2[0]), throwStep(values, got2[0], got2[1]), seasonStep(values, got2[2], run.lines), stirStep(values, got2[3])];
+            // (carrying on: the steps already played are done, their stars as they were, the set as they left it)
+            steps.forEach((st, j) =>
+            {
+                if (j < run.step)
+                {
+                    st.done = true;
+                    st.stars = STARS[j](got2[j]);
+                    st.settle?.();
+                }
+            });
+            state = { phase: 'in', t: 0, i: run.step, steps, downSent: false, run };
+            aim(SHOTS.wide);
+
+            potMesh.getObjectByName('potFill')!.visible = false;
+            updStew(0);
+
+            for (const label of ['potLadle', 'potTally', 'potCord'])
+            {
+                const object2 = potMesh.getObjectByName(label);
+
+                if (object2)
+                {
+                    object2.visible = false;
+                }
+            }
+
+            const pad = cellar.getObjectByName('potPad');
+
+            if (pad)
+            {
+                pad.visible = false;
+            }
+
+            // (and what would hang frozen in the air while the game holds still: bowls on their way to the counter, the steam)
+            cellar.children.forEach(object3 =>
+            {
+                if (object3.name === 'potFlight' || object3.name === 'potSteam')
+                {
+                    object3.visible = false;
+                }
+            });
+            player.g.visible = false;
+
+            // (what's in their arms too: it stands in the scene, not on them, right in front of the board)
+            addSofar();
+
+            function addSofar()
+            {
+                for (const mesh2 of player.back.all())
+                {
+                    if (mesh2.visible)
+                    {
+                        mesh2.visible = false;
+                        cleared.push(mesh2);
+                    }
+                }
+
+                // (the hearth's fire light hangs right over the prep board: up and back it goes, as the show's key light)
+                keyWas.copy(lights[3].position);
+                lights[3].position.set(POT.x + 0.7, CY + 2.7, POT.z + 2.9);
+                document.body.classList.add('show');
+                ui.root.hidden = false;
+                ui.card.hidden = true;
+                ui.intro.hidden = false;
+                ui.cap.textContent = 'The game waits while you cook';
+                const sofar = steps.reduce((total2, st) => total2 + (st.done ? st.stars : 0), 0);
+                ui.intro.querySelector('.sub')!.textContent = was
+                    ? `★ ${sofar} so far · ${steps[Math.min(run.step, steps.length - 1)].name} next`
+                    : '🔪 Cut · 🐟 Throw · 🧂 Season · 🥄 Stir';
+                ui.intro.querySelector('.bonus')!.textContent = `Up to +${BONUS_TIERS[0].pct}% bowls for ${BONUS_S} s`;
+                elementById('showGo').textContent = was ? 'Carry on' : 'Start';
+                meter(null);
+                boil(null);
+                scoreboard();
+                potMusic({ play: true });
+            }
         }
     }
-
-    // (the hearth's fire light hangs right over the prep board: up and back it goes, as the show's key light)
-    keyWas.copy(lights[3].position);
-    lights[3].position.set(POT.x + 0.7, CY + 2.7, POT.z + 2.9);
-    document.body.classList.add('show');
-    ui.root.hidden = false;
-    ui.card.hidden = true;
-    ui.intro.hidden = false;
-    ui.cap.textContent = 'The game waits while you cook';
-    const sofar = steps.reduce((total2, st) => total2 + (st.done ? st.stars : 0), 0);
-    ui.intro.querySelector('.sub')!.textContent = was
-        ? `★ ${sofar} so far · ${steps[Math.min(run.step, steps.length - 1)].name} next`
-        : '🔪 Cut · 🐟 Throw · 🧂 Season · 🥄 Stir';
-    ui.intro.querySelector('.bonus')!.textContent = `Up to +${BONUS_TIERS[0].pct}% bowls for ${BONUS_S} s`;
-    elementById('showGo').textContent = was ? 'Carry on' : 'Start';
-    meter(null);
-    boil(null);
-    scoreboard();
-    potMusic({ play: true });
-}
-}
-}
 
     return true;
 }
+
 export function finish()
 {
     if (!state)
@@ -448,7 +464,7 @@ export function finish()
     state.phase = 'result';
     state.t = 0;
     const total = state.steps.reduce((total2, st) => total2 + st.stars, 0);
-    const tier = showResult(total);
+    const tier  = showResult(total);
     aim(SHOTS.wide);
     ui.cap.textContent = `${total} of 12 stars`;
     ui.card.hidden = false;
@@ -484,6 +500,7 @@ export function finish()
     hanko.classList.add('show');
     scoreboard();
 }
+
 export function gone()
 {
     const values = soupSurfaceState.set!;

@@ -8,39 +8,51 @@ import { FY, V, type XZ } from './util';
 import type { Line } from './offerDialogue';
 
 export const offerStageState = {
-get hatch() { return hatch; },
-get fx() { return fx; },
-get bass() { return bass; },
+    get hatch()
+    {
+        return hatch;
+    },
+    get fx()
+    {
+        return fx;
+    },
+    get bass()
+    {
+        return bass;
+    },
 };
 export { offer, offerPlaying } from './offerState';
 export const GLOW_SECOND_THRESHOLD       = 0.25;
 export const SHOVE_CURVE_FIRST_THRESHOLD = 0.07;
 export const UPD_OFFER_STAND_T_THRESHOLD = 0.8;
 export const ENTRY_FACTOR_THRESHOLD      = 0.5;
-export const HATCH = V(HATCH_AT.x, FY, HATCH_AT.z);
-export const STAND        = V(HATCH_AT.x - 0.5, FY, HATCH_AT.z + 2.1);
-export const offerCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0), shake: 0, close: 0, near: 0, creep: 0 };
-let hatch: Hatch | null = null;
-let fx: HatchFx | null  = null;
+export const HATCH                       = V(HATCH_AT.x, FY, HATCH_AT.z);
+export const STAND                       = V(HATCH_AT.x - 0.5, FY, HATCH_AT.z + 2.1);
+export const offerCam                    = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0), shake: 0, close: 0, near: 0, creep: 0 };
+let hatch: Hatch | null                  = null;
+let fx: HatchFx | null                   = null;
 // ---------- the page ----------
 export const elementById = (id: string) => document.getElementById(id)!;
 export const root        = elementById('offer');
-export const alertEl    = elementById('offerAlert');
-const blinkEl    = elementById('offerBlink');
-export const sayEl      = elementById('offerSay');
-export const nameEl = sayEl.querySelector('b')!;
+export const alertEl     = elementById('offerAlert');
+const blinkEl            = elementById('offerBlink');
+export const sayEl       = elementById('offerSay');
+export const nameEl      = sayEl.querySelector('b')!;
+
 export const named = (who: string) =>
 {
     nameEl.textContent = who;
 };
-const lineEl     = elementById('offerLine');
-export const pickEl    = elementById('offerPick');
-export const liveEl    = elementById('offerLive');
-const captionEl = elementById('offerCaption');
-const note = ({ item, distance, vol, object = {} }: { item: number; distance: number; vol: number; object?: { t?: number; to?: number; type?: OscillatorType; at?: XZ } }) =>
+
+const lineEl        = elementById('offerLine');
+export const pickEl = elementById('offerPick');
+export const liveEl = elementById('offerLive');
+const captionEl     = elementById('offerCaption');
+const note          = ({ item, distance, vol, object = {} }: { item: number; distance: number; vol: number; object?: { t?: number; to?: number; type?: OscillatorType; at?: XZ } }) =>
     tone({ f: item, f2: object.to, d: distance, t: object.t, at: object.at, bus: object.at ? 'sfx' : 'cue', type: object.type ?? 'triangle', a: 0.008, v: Math.min(1, vol * 2) });
 const hiss = ({ distance, vol, kind, item, time = 0 }: { distance: number; vol: number; kind: BiquadFilterType; item: number; time?: number }) =>
     noise({ f: item, kind, d: distance, t: time, a: 0.01, v: Math.min(1, vol * 2), bus: 'cue' });
+
 export const sfx = {
     alert: () =>
     {
@@ -101,14 +113,17 @@ export const sfx = {
     },
 };
 let bass: { next: number; i: number } | null = null;
+
 export const startMusic = () =>
 {
     bass = { next: -Infinity, i: 0 };
 };
+
 export const stopMusic = () =>
 {
     bass = null;
 };
+
 export const pitch = (again: boolean): Line[] => again
     ? [
         { f: 'Back so soon? Honest money getting boring?', fx: ['glint'] },
@@ -121,15 +136,17 @@ export const pitch = (again: boolean): Line[] => again
         { f: 'Legal? Not even close.', fx: ['puff', 'shake'] },
         { f: "But the crowd's starving. Cook 'em chanko, take on my boys, I keep thirty percent. You in?", fx: ['calm'] },
     ];
-export const PEEK = V(HATCH_AT.x - 0.095, FY - 1.085, HATCH_AT.z + 0.12);
-export const SHOVES  = [0.6, 2.0];
+export const PEEK   = V(HATCH_AT.x - 0.095, FY - 1.085, HATCH_AT.z + 0.12);
+export const SHOVES = [0.6, 2.0];
 export const BLAST  = 3.4;
 export const RISE   = BLAST + 0.7;
 export const TALK   = BLAST + 5.0;
+
 export const at = (dt: number, run: () => void) =>
 {
     pitchScene.show?.cues.push({ t: pitchScene.show.t + dt, run });
 };
+
 export function blink({ on, slow = false }: { on: boolean; slow?: boolean })
 {
     blinkEl.classList.toggle('slow', slow);
@@ -140,6 +157,7 @@ export function blink({ on, slow = false }: { on: boolean; slow?: boolean })
         sfx.blink();
     }
 }
+
 export function flash()
 {
     blinkEl.classList.remove('slow');
@@ -151,6 +169,7 @@ export function flash()
     });
     at(0.6, () => blinkEl.classList.remove('flash'));
 }
+
 export function caption(text: string | null)
 {
     captionEl.classList.toggle('on', !!text);
@@ -161,6 +180,7 @@ export function caption(text: string | null)
         liveEl.textContent = text;
     }
 }
+
 export function placeHatch()
 {
     if (hatch)
@@ -177,6 +197,7 @@ export function placeHatch()
 
     return hatch;
 }
+
 // The line so far, and the rest of it held in place unseen (so the centred line doesn't shift as it types).
 export function shown(said: string, rest: string)
 {

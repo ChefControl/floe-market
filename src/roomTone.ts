@@ -19,7 +19,7 @@ export const roomTones: Partial<Record<Room, { g: GainNode; pan: StereoPannerNod
 
 let slots: AudioBuffer | null = null;
 const SLOTS_V                 = 0.15;
-const FADE                   = 0.15;
+const FADE                    = 0.15;
 let loading                   = false;
 
 export function loopable(buf: AudioBuffer)
@@ -49,7 +49,7 @@ export function loopable(buf: AudioBuffer)
 
 function play(name: Room, buf: AudioBuffer)
 {
-    const audio  = audioContext()!;
+    const audio = audioContext()!;
     const src   = audio.createBufferSource();
     const lp    = audio.createBiquadFilter();
     const gain2 = audio.createGain();
@@ -115,10 +115,10 @@ const closeness = (distance: number) =>
 
 function nearest(point: XZ, first: XZ, second: XZ): XZ
 {
-    const dx    = second.x - first.x;
+    const dx   = second.x - first.x;
     const dz   = second.z - first.z;
     const len2 = dx * dx + dz * dz;
-    const time  = len2 ? Math.max(0, Math.min(1, ((point.x - first.x) * dx + (point.z - first.z) * dz) / len2)) : 0;
+    const time = len2 ? Math.max(0, Math.min(1, ((point.x - first.x) * dx + (point.z - first.z) * dz) / len2)) : 0;
 
     return { x: first.x + time * dx, z: first.z + time * dz };
 }
@@ -175,7 +175,7 @@ function spin(machine: number, factor: number)
     }
 
     const point  = player.g.position;
-    const at    = { x: SHIP.x + ROW.x, z: SHIP.z + ROW.zs[machine] };
+    const at     = { x: SHIP.x + ROW.x, z: SHIP.z + ROW.zs[machine] };
     const value2 = upstairs(point) ? SLOTS_V * closeness(dist(point, at)) : 0;
 
     if (value2 <= 0)
@@ -184,29 +184,29 @@ function spin(machine: number, factor: number)
     }
 
     const activeAudio = context;
-applyAudio();
+    applyAudio();
 
-function applyAudio()
-{
-    const { at: from, len } = SPINS[factor];
-    const currentTime2      = activeAudio.currentTime;
-    const src                = activeAudio.createBufferSource();
-    const lp                = activeAudio.createBiquadFilter();
-    const gain2             = activeAudio.createGain();
-    const pan               = activeAudio.createStereoPanner();
-    src.buffer = slots;
-    lp.type = 'lowpass';
-    lp.frequency.value = 6000;
-    gain2.gain.setValueAtTime(value2, currentTime2);
-    gain2.gain.setTargetAtTime(0, currentTime2 + len, FADE / 3);
-    pan.pan.value = panOf(at);
-    src.connect(lp);
-    lp.connect(gain2);
-    gain2.connect(pan);
-    pan.connect(buses.amb);
-    src.start(currentTime2, from, len + FADE);
-    src.onended = () => pan.disconnect();
-}
+    function applyAudio()
+    {
+        const { at: from, len } = SPINS[factor];
+        const currentTime2      = activeAudio.currentTime;
+        const src               = activeAudio.createBufferSource();
+        const lp                = activeAudio.createBiquadFilter();
+        const gain2             = activeAudio.createGain();
+        const pan               = activeAudio.createStereoPanner();
+        src.buffer = slots;
+        lp.type = 'lowpass';
+        lp.frequency.value = 6000;
+        gain2.gain.setValueAtTime(value2, currentTime2);
+        gain2.gain.setTargetAtTime(0, currentTime2 + len, FADE / 3);
+        pan.pan.value = panOf(at);
+        src.connect(lp);
+        lp.connect(gain2);
+        gain2.connect(pan);
+        pan.connect(buses.amb);
+        src.start(currentTime2, from, len + FADE);
+        src.onended = () => pan.disconnect();
+    }
 }
 
 onGuestPull.push(spin);

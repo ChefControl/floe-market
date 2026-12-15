@@ -1,14 +1,16 @@
 import { ATTENDANT_BOWLS, BOSSES, BOUT, FINISH, HURRY, LANDS, LEDGE_CAP, PER_BATCH, PRACTICE, SLAM, STALL_CAP, WALK_IN, bossOf, doneCount, fc, fightState, freeCount, freshBout, mach, nextBoss, on, payLen, practiceDue, sides, syncMachines, type Boss, type Fin, type Finish, type Rush, type Step, type Worker } from './fightState';
 import { carryCap, openDoors, toSeats } from './fightPlans';
 
-export const FIX = { caught: [0.05, 0.15, 0.3, 0.5, 0.7], scandal: [1, 1, 2, 2, 3] };
+export const FIX      = { caught: [0.05, 0.15, 0.3, 0.5, 0.7], scandal: [1, 1, 2, 2, 3] };
 export const keptHome = (boss: Boss, cut: number) => Math.round(boss.crowd * cut / 10);
+
 export const fixOn = () =>
 {
     const eddie2 = fightState.current.den.eddie;
 
     return nextBoss() && !practiceDue() && eddie2.boss === fightState.current.beaten && eddie2.cut > 0 ? eddie2 : null;
 };
+
 export function startRush(kept = 0, fix: Rush['fix'] = null)
 {
     // (his crowd comes in, doors shut or not)
@@ -26,12 +28,13 @@ export function startRush(kept = 0, fix: Rush['fix'] = null)
         on.rush(fightState.current.rush);
     }
 }
+
 export function callIn()
 {
     const boss = nextBoss()!;
 
     const entry = fixOn();
-    const fix  = entry ? { cut: entry.cut, caught: entry.caught } : null;
+    const fix   = entry ? { cut: entry.cut, caught: entry.caught } : null;
     fightState.current.den.eddie = { boss: -1, cut: 0, caught: false };
 
     if (fix?.caught)
@@ -42,6 +45,7 @@ export function callIn()
     startRush(fix && !fix.caught ? keptHome(boss, fix.cut) : 0, fix);
     fc.clear();
 }
+
 function bossResult(right: Rush)
 {
     if (!fightState.real)
@@ -75,7 +79,9 @@ function bossResult(right: Rush)
 
     on.rushEnd(right);
 }
+
 export const finishers = { hitsOf: (_R: Rush, _f: Finish) => LANDS };
+
 export function toMove(fin2: Fin)
 {
     fin2.step = 'move';
@@ -106,6 +112,7 @@ export function toMove(fin2: Fin)
     fightOver();
     fin2.holdAt = Math.max(FINISH.slowFor + 0.3, finishers.hitsOf(fightState.current.rush!, fightState.current.bout.finish) - FINISH.before);
 }
+
 export function slamWith(fin2: Fin, other: number)
 {
     fin2.step = 'slammed';
@@ -134,9 +141,10 @@ export function slamWith(fin2: Fin, other: number)
         on.earn(bossOf(right.boss).prize * SLAM.bonus[right.slam], 'prize');
     }
 }
+
 export function ringRate()
 {
-    const fin2   = fightState.current.rush?.fin;
+    const fin2  = fightState.current.rush?.fin;
     const bout2 = fightState.current.bout;
 
     if (!fin2)
@@ -171,9 +179,10 @@ export function ringRate()
 
     return fin2.step === 'slammed' && bout2.t < fin2.holdAt + FINISH.before ? FINISH.fast : 1;
 }
+
 function updFinish(dt: number)
 {
-    const right  = fightState.current.rush;
+    const right = fightState.current.rush;
     const bout2 = fightState.current.bout;
 
     if (!right)
@@ -196,30 +205,31 @@ function updFinish(dt: number)
     fin2.t += dt;
 
     const finisher = fin2;
-advanceFin2();
+    advanceFin2();
 
-function advanceFin2()
-{
-if (finisher.step === 'push' && bout2.phase === 'fight' && finisher.t > FINISH.settle)
+    function advanceFin2()
     {
-        finisher.n = Math.max(0, finisher.n - FINISH.back * Math.min(dt, finisher.t - FINISH.settle));
-
-        if (finisher.t >= FINISH.settle + FINISH.push)
+        if (finisher.step === 'push' && bout2.phase === 'fight' && finisher.t > FINISH.settle)
         {
-            toMove(finisher);
+            finisher.n = Math.max(0, finisher.n - FINISH.back * Math.min(dt, finisher.t - FINISH.settle));
+
+            if (finisher.t >= FINISH.settle + FINISH.push)
+            {
+                toMove(finisher);
+            }
         }
-    }
-    else if (finisher.step === 'move' && bout2.phase === 'pay' && finisher.holdAt >= 0 && bout2.t >= finisher.holdAt)
-    {
-        finisher.held = Math.max(0, finisher.held) + dt;
-
-        if (finisher.held > FINISH.holdFor)
+        else if (finisher.step === 'move' && bout2.phase === 'pay' && finisher.holdAt >= 0 && bout2.t >= finisher.holdAt)
         {
-            slamWith(finisher, 0);
+            finisher.held = Math.max(0, finisher.held) + dt;
+
+            if (finisher.held > FINISH.holdFor)
+            {
+                slamWith(finisher, 0);
+            }
         }
     }
 }
-}
+
 function revealGrowRoom()
 {
     fightState.current.lines.mush.n = Math.max(fightState.current.lines.mush.n, 1);
@@ -233,53 +243,62 @@ function revealGrowRoom()
     fightState.current.pantry.mush = Math.max(fightState.current.pantry.mush, PER_BATCH);
     on.grow();
 }
+
 export function doAct(worker2: Worker, st: Step): boolean
 {
     const ing = st.k!;
-    const ms = st.k ? fightState.current.lines[ing].m : [];
+    const ms  = st.k ? fightState.current.lines[ing].m : [];
 
-function takeBowls()
-{
-            const count2 = Math.min(worker2.cap ?? ATTENDANT_BOWLS, fightState.current.counter.length, STALL_CAP - fightState.current.stall.length);
+    function takeBowls()
+    {
+        const count2 = Math.min(worker2.cap ?? ATTENDANT_BOWLS, fightState.current.counter.length, STALL_CAP - fightState.current.stall.length);
 
-            if (!count2)
+        if (!count2)
+        {
+            return false;
+        }
+
+        worker2.carry = { k: 'bowl', bowls: fightState.current.counter.splice(0, count2) };
+
+        return true;
+    }
+
+    function pickIngredients()
+    {
+        const makeMachine2 = () =>
+        {
+            const makeMachine = () =>
             {
-                return false;
-            }
+                const machine = ms[st.i!];
 
-            worker2.carry = { k: 'bowl', bowls: fightState.current.counter.splice(0, count2) };
+                const makeHave = () =>
+                {
+                    const have = worker2.carry && worker2.carry.k !== 'bowl' ? worker2.carry.n : 0;
 
+                    return have;
+                };
+
+                const have = makeHave();
+
+                return { machine, have };
+            };
+
+            const { machine, have } = makeMachine();
+            const count             = Math.min(carryCap(worker2) - have, doneCount(ing, machine));
+
+            return { machine, have, count };
+        };
+
+        const { machine, have, count } = makeMachine2();
+
+        if (count <= 0)
+        {
             return true;
         }
-function pickIngredients()
-{
-            const makeMachine2 = () =>
-{
-const makeMachine = () =>
-{
-const machine = ms[st.i!];
-            const makeHave = () =>
-{
-const have   = worker2.carry && worker2.carry.k !== 'bowl' ? worker2.carry.n : 0;
-return have;
-};
-const have = makeHave();
-return { machine, have };
-};
-const { machine, have } = makeMachine();
-            const count   = Math.min(carryCap(worker2) - have, doneCount(ing, machine));
-return { machine, have, count };
-};
-const { machine, have, count } = makeMachine2();
 
-            if (count <= 0)
-            {
-                return true;
-            }
-
-            const applyMush = () =>
-{
-if (ing === 'mush')
+        const applyMush = () =>
+        {
+            if (ing === 'mush')
             {
                 machine.ready -= count;
             }
@@ -290,23 +309,26 @@ if (ing === 'mush')
             }
 
             worker2.carry = { k: ing, ready: true, n: have + count };
-};
-applyMush();
+        };
 
+        applyMush();
+
+        return true;
+    }
+
+    function stockLedge()
+    {
+        // (what doesn't fit on the ledge stays in their arms, for when there's room)
+        if (!worker2.carry || worker2.carry.k === 'bowl')
+        {
             return true;
-}
-function stockLedge()
-{
-            // (what doesn't fit on the ledge stays in their arms, for when there's room)
-            if (!worker2.carry || worker2.carry.k === 'bowl')
-            {
-                return true;
-            }
+        }
 
-            const carried = worker2.carry;
-const applyPut = () =>
-{
-const put = Math.min(carried.n, LEDGE_CAP - fightState.current.pantry[ing]);
+        const carried = worker2.carry;
+
+        const applyPut = () =>
+        {
+            const put = Math.min(carried.n, LEDGE_CAP - fightState.current.pantry[ing]);
             fightState.current.pantry[ing] += put;
             carried.n -= put;
 
@@ -314,25 +336,28 @@ const put = Math.min(carried.n, LEDGE_CAP - fightState.current.pantry[ing]);
             {
                 worker2.carry = null;
             }
-};
-applyPut();
+        };
 
+        applyPut();
+
+        return true;
+    }
+
+    function fillMachine()
+    {
+        const machine2 = ms[st.i!];
+        machine2.coming = Math.max(0, machine2.coming - st.n!);
+
+        if (!worker2.carry || worker2.carry.k === 'bowl')
+        {
             return true;
-}
-function fillMachine()
-{
-            const machine2 = ms[st.i!];
-            machine2.coming = Math.max(0, machine2.coming - st.n!);
+        }
 
-            if (!worker2.carry || worker2.carry.k === 'bowl')
-            {
-                return true;
-            }
+        const carried = worker2.carry;
 
-            const carried = worker2.carry;
-const addPut = () =>
-{
-const put = Math.min(freeCount(ing, machine2), st.n!, carried.n);
+        const addPut = () =>
+        {
+            const put = Math.min(freeCount(ing, machine2), st.n!, carried.n);
 
             for (let j = 0; j < put; j++)
             {
@@ -345,25 +370,27 @@ const put = Math.min(freeCount(ing, machine2), st.n!, carried.n);
             {
                 worker2.carry = null;
             }
-};
-addPut();
+        };
 
-            return true;
-}
+        addPut();
+
+        return true;
+    }
+
     switch (st.act)
     {
         case 'pick':
-return pickIngredients();
+            return pickIngredients();
 
         case 'ledge':
-return stockLedge();
+            return stockLedge();
 
         case 'bin':
             worker2.carry = { k: ing, ready: false, n: st.n! };
 
             return true;
         case 'fill':
-return fillMachine();
+            return fillMachine();
 
         case 'drop':
             worker2.carry = null;
@@ -375,24 +402,26 @@ return fillMachine();
 
             return true;
         case 'take':
-return takeBowls();
+            return takeBowls();
 
         case 'stall':
             if (worker2.carry?.k === 'bowl')
             {
                 const carried = worker2.carry;
-const addRoom = () =>
-{
-const room = STALL_CAP - fightState.current.stall.length;
-                fightState.current.stall.push(...carried.bowls.slice(0, room));
-                fightState.current.counter.unshift(...carried.bowls.slice(room));
 
-                if (room > 0 && carried.bowls.length)
+                const addRoom = () =>
                 {
-                    openDoors();
-                }
-};
-addRoom();
+                    const room = STALL_CAP - fightState.current.stall.length;
+                    fightState.current.stall.push(...carried.bowls.slice(0, room));
+                    fightState.current.counter.unshift(...carried.bowls.slice(room));
+
+                    if (room > 0 && carried.bowls.length)
+                    {
+                        openDoors();
+                    }
+                };
+
+                addRoom();
             }
 
             worker2.carry = null;
@@ -400,6 +429,7 @@ addRoom();
             return true;
     }
 }
+
 export const load = (worker2: Worker) =>
 {
     const chooseLoad = () =>
@@ -419,13 +449,15 @@ export const load = (worker2: Worker) =>
 
     return (chooseLoad());
 };
+
 // ---------- the bouts: locals as the free show between boss nights ----------
-const rnd   = () => (fightState.current.seed = (fightState.current.seed * 16807) % 2147483647) / 2147483647;
-const ease  = (factor: number) => factor * factor * (3 - 2 * factor);
+const rnd          = () => (fightState.current.seed = (fightState.current.seed * 16807) % 2147483647) / 2147483647;
+const ease         = (factor: number) => factor * factor * (3 - 2 * factor);
 export const clamp = (value: number, first: number, second: number) => Math.max(first, Math.min(second, value));
+
 export function updBout(dt: number)
 {
-    const bout2  = fightState.current.bout;
+    const bout2 = fightState.current.bout;
     const right = fightState.current.rush;
 
     // (the doors still shut: no local fight yet, its preparation waiting at its start)
@@ -449,73 +481,76 @@ export function updBout(dt: number)
     // (a boss's preparation lasts until his bell: updRush)
     advanceBout22();
 
-function advanceBout22()
-{
-if (bout2.phase === 'prep' && !right && bout2.t >= BOUT.prep)
+    function advanceBout22()
     {
-    // the stall shuts: the hungry go home, and the champion wins the free show
-        fightState.current.queue = [];
-        toSeats(true);
-    }
-    else if (bout2.phase === 'sit' && bout2.t >= BOUT.sit)
-    {
-        bout2.phase = 'fight';
-        bout2.t = 0;
-        bout2.noise = rnd() * 6;
-
-        if (fightState.real)
+        if (bout2.phase === 'prep' && !right && bout2.t >= BOUT.prep)
         {
-            on.bout('fight');
+            // the stall shuts: the hungry go home, and the champion wins the free show
+            fightState.current.queue = [];
+            toSeats(true);
         }
-    }
-    else if (bout2.phase === 'fight' && !right?.fin)
-    {
-
-        const advanceBout2 = () =>
-{
-const { yours, theirs } = sides();
-        const all              = Math.max(1, yours + theirs);
-        const line             = all * (right ? bossOf(right.boss).share ?? 0.5 : 0.5);
-        const lean              = (yours - line) / all * 0.7;
-        // (a tight one goes the other way first: the winner's driven back to his own straw, and turns it there at the end)
-        const factor  = bout2.t / BOUT.fight;
-        const target = (bout2.win ? 1 : -1) * (bout2.finish === 'tight' ? -0.85 : 1);
-        const wobble = Math.sin(bout2.t * 1.7 + bout2.noise) * 0.4 * (1 - factor);
-        bout2.tug = clamp(lean + wobble + (target - lean) * ease(clamp((factor - 0.35) / 0.6, 0, 1)), -1, 1);
-
-        if (bout2.t >= BOUT.fight)
+        else if (bout2.phase === 'sit' && bout2.t >= BOUT.sit)
         {
-            fightOver();
-        }
-};
-advanceBout2();
-    }
-    else if (bout2.phase === 'pay' && bout2.t >= payLen())
-    {
-    // the fans go home, and the next ones come in (or the boss the gong called, his crowd)
-        const advanceFight22 = () =>
-{
-fightState.current.rush = null;
-        fightState.current.queue = [];
-        fightState.current.bout = freshBout(bout2.n);
+            bout2.phase = 'fight';
+            bout2.t = 0;
+            bout2.noise = rnd() * 6;
 
-        if (fightState.current.called)
-        {
-            fightState.current.called = false;
-            callIn();
+            if (fightState.real)
+            {
+                on.bout('fight');
+            }
         }
-        else if (fightState.real)
+        else if (bout2.phase === 'fight' && !right?.fin)
         {
-            on.bout('prep');
+
+            const advanceBout2 = () =>
+            {
+                const { yours, theirs } = sides();
+                const all               = Math.max(1, yours + theirs);
+                const line              = all * (right ? bossOf(right.boss).share ?? 0.5 : 0.5);
+                const lean              = (yours - line) / all * 0.7;
+                // (a tight one goes the other way first: the winner's driven back to his own straw, and turns it there at the end)
+                const factor = bout2.t / BOUT.fight;
+                const target = (bout2.win ? 1 : -1) * (bout2.finish === 'tight' ? -0.85 : 1);
+                const wobble = Math.sin(bout2.t * 1.7 + bout2.noise) * 0.4 * (1 - factor);
+                bout2.tug = clamp(lean + wobble + (target - lean) * ease(clamp((factor - 0.35) / 0.6, 0, 1)), -1, 1);
+
+                if (bout2.t >= BOUT.fight)
+                {
+                    fightOver();
+                }
+            };
+
+            advanceBout2();
         }
-};
-advanceFight22();
+        else if (bout2.phase === 'pay' && bout2.t >= payLen())
+        {
+            // the fans go home, and the next ones come in (or the boss the gong called, his crowd)
+            const advanceFight22 = () =>
+            {
+                fightState.current.rush = null;
+                fightState.current.queue = [];
+                fightState.current.bout = freshBout(bout2.n);
+
+                if (fightState.current.called)
+                {
+                    fightState.current.called = false;
+                    callIn();
+                }
+                else if (fightState.real)
+                {
+                    on.bout('prep');
+                }
+            };
+
+            advanceFight22();
+        }
     }
 }
-}
+
 export function fightOver()
 {
-    const bout2  = fightState.current.bout;
+    const bout2 = fightState.current.bout;
     const right = fightState.current.rush;
     bout2.phase = 'pay';
     bout2.t = 0;
@@ -536,5 +571,3 @@ export function fightOver()
         on.bout('pay');
     }
 }
-
-

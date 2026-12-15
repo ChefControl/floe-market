@@ -8,8 +8,8 @@ import { canvasTex, FONT, G, mesh } from './render';
 import { bubble } from './speech';
 import type { Ruin } from './resto';
 
-const GINGHAM_STEP_COUNT                  = 4;
-const PANELLING_STEP_COUNT                = 18;
+const GINGHAM_STEP_COUNT                         = 4;
+const PANELLING_STEP_COUNT                       = 18;
 export const NOREN_OF_STEP_COUNT                 = 6;
 export const SHOP_NOREN_OF_STEP_COUNT            = 7;
 export const BUILD_ROTATION_COUNT                = 5;
@@ -35,16 +35,18 @@ export const UPD_RESTO_THRESHOLD_LIMIT           = 3;
 export const UPD_RESTO_CHIPS_LIMIT               = 10;
 export const LIT_THRESHOLD                       = 0.6;
 export const UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD = 0.5;
-export const resto = apart(() => new Group(), dice(0x4E570));
+export const resto                               = apart(() => new Group(), dice(0x4E570));
 cellar.add(resto);
 export const compute = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export const lam     = (color: number, emissive = 0) => new MeshLambertMaterial({ color, emissive });
+
 export const add = <Item extends Object3D>(object: Object3D, object2: Item) =>
 {
     object.add(object2);
 
     return object2;
 };
+
 export function box({ object, material: model, x, y, z, sx, sy, sz, cast = true }: { object: Object3D; material: number | Material; x: number; y: number; z: number; sx: number; sy: number; sz: number; cast?: boolean })
 {
     const mesh2 = add(object, mesh({ geo: G.box, material: model, x, y: CY + y, z, cast }));
@@ -52,6 +54,7 @@ export function box({ object, material: model, x, y, z, sx, sy, sz, cast = true 
 
     return mesh2;
 }
+
 export function cyl({ object, material: model, x, y, z, radius, height, cast = true }: { object: Object3D; material: number | Material; x: number; y: number; z: number; radius: number; height: number; cast?: boolean })
 {
     const mesh2 = add(object, mesh({ geo: G.cyl, material: model, x, y: CY + y, z, cast }));
@@ -59,6 +62,7 @@ export function cyl({ object, material: model, x, y, z, radius, height, cast = t
 
     return mesh2;
 }
+
 export function ball({ object, material: model, x, y, z, sx, sy = sx, sz = sx }: { object: Object3D; material: number | Material; x: number; y: number; z: number; sx: number; sy?: number; sz?: number })
 {
     const mesh2 = add(object, mesh({ geo: G.sphere, material: model, x, y: CY + y, z }));
@@ -66,6 +70,7 @@ export function ball({ object, material: model, x, y, z, sx, sy = sx, sz = sx }:
 
     return mesh2;
 }
+
 export function sign({ object, x, y, z, width, height, ry, draw, px = 220 }: { object: Object3D; x: number; y: number; z: number; width: number; height: number; ry: number; draw: (context: CanvasRenderingContext2D, width2: number, height2: number) => void; px?: number })
 {
     const material2 = new MeshLambertMaterial({ map: canvasTex(Math.round(width * px), Math.round(height * px), draw).tex, side: DoubleSide });
@@ -76,6 +81,7 @@ export function sign({ object, x, y, z, width, height, ry, draw, px = 220 }: { o
 
     return mesh2;
 }
+
 export function plane({ object, material: material2, x, y, z, width, height, ry = 0 }: { object: Object3D; material: Material; x: number; y: number; z: number; width: number; height: number; ry?: number })
 {
     const mesh2 = add(object, new Mesh(new PlaneGeometry(width, height), material2));
@@ -85,6 +91,7 @@ export function plane({ object, material: material2, x, y, z, width, height, ry 
 
     return mesh2;
 }
+
 export function repeat(px: number, draw: (context: CanvasRenderingContext2D, width: number, height: number) => void)
 {
     const tex2 = canvasTex(px, px, draw).tex;
@@ -99,6 +106,7 @@ export function repeat(px: number, draw: (context: CanvasRenderingContext2D, wid
         return canvasTexture;
     };
 }
+
 export function lantern({ object, material: material2, x, y, z, cord = 0.4 }: { object: Object3D; material: Material; x: number; y: number; z: number; cord?: number })
 {
     ball({ object, material: material2, x, y, z, sx: 0.15, sy: 0.2, sz: 0.15 });
@@ -110,15 +118,17 @@ export function lantern({ object, material: material2, x, y, z, cord = 0.4 }: { 
 
     cyl({ object, material: 0x1B1A1E, x, y: y + 0.2 + cord / 2, z, radius: 0.008, height: cord, cast: false });
 }
+
 export const sag = ({ vector, second, drop, count }: { vector: Vector3; second: Vector3; drop: number; count: number }) => Array.from({ length: count + 1 }, (_, i) =>
 {
-    const time     = i / count;
+    const time    = i / count;
     const vector2 = vector.clone().lerp(second, time);
     vector2.y -= drop * 4 * time * (1 - time);
 
     return vector2;
 });
 export const wire = ({ object, pts, radius, color: color2 }: { object: Object3D; pts: Vector3[]; radius: number; color: number }) => add(object, mesh({ geo: new TubeGeometry(new CatmullRomCurve3(pts), pts.length * 2, radius, 4), material: color2 }));
+
 // ---------- what it's made of ----------
 export const matrix = {
     wood:      lam(0x7A4E32), woodDark:  lam(0x4A2C1E), top:       lam(0x9A6A44), steel:     lam(0x8A9096), steelDark: lam(0x4A5056),
@@ -131,6 +141,7 @@ export const matrix = {
     steam:     new MeshLambertMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.2, depthWrite: false }),
     lacquer:   lam(0x22140F), purple:    lam(0x5B2A86), gold:      lam(0xD2AA4A, 0x3A2A00),
 };
+
 export const slats = repeat(64, (context, width, height) =>
 {
     context.fillStyle = '#9AA0A6';
@@ -144,6 +155,7 @@ export const slats = repeat(64, (context, width, height) =>
         context.fillRect(x + 4, 0, 2, height);
     }
 });
+
 export const gingham = repeat(64, (context, width, height) =>
 {
     context.fillStyle = '#F4EFE6';
@@ -156,6 +168,7 @@ export const gingham = repeat(64, (context, width, height) =>
         context.fillRect(0, i * 16, width, 8);
     }
 });
+
 export const panelling = repeat(128, (context, width, height) =>
 {
     context.fillStyle = '#3E2016';
@@ -171,6 +184,7 @@ export const panelling = repeat(128, (context, width, height) =>
     context.lineWidth = 3;
     context.strokeRect(12, 14, width - 24, height - 28);
 });
+
 export const tapeMat = () => new MeshLambertMaterial({
     side:     DoubleSide, emissive: 0x2A2000,
     map:      canvasTex(256, 24, (context, width, height) =>
@@ -187,6 +201,7 @@ export const tapeMat = () => new MeshLambertMaterial({
         }
     }).tex,
 });
+
 export function nabe({ object, x, y, z, scale: scale2 = 1 }: { object: Object3D; x: number; y: number; z: number; scale?: number })
 {
     const group = add(object, new Group());
@@ -225,6 +240,7 @@ export function nabe({ object, x, y, z, scale: scale2 = 1 }: { object: Object3D;
 
     return group;
 }
+
 export function bowlModel()
 {
     const group = new Group();
@@ -241,21 +257,24 @@ export function bowlModel()
 
     return group;
 }
+
 export function stool({ object, x, z, height }: { object: Object3D; x: number; z: number; height: number })
 {
     cyl({ object, material: matrix.woodDark, x, y: height, z, radius: 0.17, height: 0.05 });
     cyl({ object, material: matrix.iron, x, y: height / 2, z, radius: 0.03, height });
 }
-const TOP   = kitShapes.h + 0.065;
-export const LX0  = kitShapes.x0 + 0.2;
-export const LX1  = kitShapes.x1 - 0.2;
-const LZ0  = kitShapes.z0 + 0.2;
-export const LZ1  = kitShapes.z1 - 0.2;
-const MOUTH = compute(RISE.x, CY + TOP - 0.3, RISE.z);
-const FOOT = compute(RISE.x, CY + TOP, LZ0);
+
+const TOP          = kitShapes.h + 0.065;
+export const LX0   = kitShapes.x0 + 0.2;
+export const LX1   = kitShapes.x1 - 0.2;
+const LZ0          = kitShapes.z0 + 0.2;
+export const LZ1   = kitShapes.z1 - 0.2;
+const MOUTH        = compute(RISE.x, CY + TOP - 0.3, RISE.z);
+const FOOT         = compute(RISE.x, CY + TOP, LZ0);
 export const LOOP  = [FOOT, compute(LX0, CY + TOP, LZ0), compute(LX0, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ0), FOOT];
 export const CHUTE = MOUTH.distanceTo(FOOT);
 export const LAP   = LOOP.slice(1).reduce((total, vector, i) => total + vector.distanceTo(LOOP[i]), 0);
+
 export function along(distance: number, out: Vector3)
 {
     if (distance < CHUTE)
@@ -279,11 +298,13 @@ export function along(distance: number, out: Vector3)
 
     return out.copy(FOOT);
 }
+
 export const BELT_V = 0.32;
-export const GAP   = 0.34;
-export const LAPS  = 2;
+export const GAP    = 0.34;
+export const LAPS   = 2;
 // ---------- the diners ----------
 interface Seat { x: number; z: number; face: number; top: number; counter: boolean }
+
 export const SEATS: Seat[] = [
     ...STOOLS.map(point => ({ x: point.x, z: point.z, face: Math.PI, top: 0.65, counter: true })),
     ...TABLES.flatMap(point => [
@@ -293,6 +314,7 @@ export const SEATS: Seat[] = [
 ];
 export const ORDER = [1, 3, 5, 6, 0, 2, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 export interface Diner { p: Person; seat: Seat; eat: number; t: number }
+
 export interface Built {
     diners: Diner[]; mama: Hood; bowls: { o: Group; d: number }[]; looks: Group[];
     board: Mesh; boards: [Material, Material]; counter: Mesh; counters: [Material, Material];
@@ -303,6 +325,6 @@ export interface Built {
 
     middle: Object3D;
 }
-export const OPENING    = 'Open for business, dear.';
+export const OPENING = 'Open for business, dear.';
 // The tables that are crates when it reopens.
 export const CRATES = [3, 5, 7];

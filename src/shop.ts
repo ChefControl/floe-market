@@ -1,4 +1,4 @@
-export { SHOPS, atSquare, modOffered } from "./shopState";
+export { SHOPS, atSquare, modOffered } from './shopState';
 import { type Square, shop, modOffered } from './shopState';
 import { modCost, MODS, mods, type ModId } from './economy';
 import { buyHeld } from './input';
@@ -8,10 +8,12 @@ import { menuSeen, offered, type Tile } from './unlocks';
 import { chips } from './util';
 import { wallet } from './wallet';
 import { HALF, MENU_ROOMS, SQUARES, active, benchItems, boardMode, buyMod, canBuy, div, keysEl, pads, panel, pickEl, purseEl, renderOverview, rows, shopItemsState, sold, tabsEl, title } from './shopItems';
+
 export { modOpen, buyMod } from './shopItems';
 import { boardEl, craftEl, fitBoard, ladderEl, levelStrip, modRow, pickedItem, shutEl, syncCount, treeKey } from './shopBoard';
 
 let jump = true;
+
 function renderBench(square: Square)
 {
     const board = boardMode();
@@ -24,63 +26,65 @@ function renderBench(square: Square)
 
     applyTree();
 
-function applyTree()
-{
-if (!board && !items.some(it => it.key === shopItemsState.picked))
+    function applyTree()
     {
-        shopItemsState.picked = (items.find(canBuy) ?? items.find(x => x.state === 'open') ?? items[0])?.key ?? '';
-    }
+        if (!board && !items.some(it => it.key === shopItemsState.picked))
+        {
+            shopItemsState.picked = (items.find(canBuy) ?? items.find(x => x.state === 'open') ?? items[0])?.key ?? '';
+        }
 
-    const old    = rows.querySelector<HTMLElement>('.tree');
-    const keep  = old && !jump ? [old.scrollTop, old.scrollLeft] : null;
-    const tree   = div('tree');
-    const drawn = board ? boardEl(nodes) : ladderEl(nodes);
-    tree.append(...drawn.els);
-    rows.replaceChildren(levelStrip(levels, board), tree);
+        const old   = rows.querySelector<HTMLElement>('.tree');
+        const keep  = old && !jump ? [old.scrollTop, old.scrollLeft] : null;
+        const tree  = div('tree');
+        const drawn = board ? boardEl(nodes) : ladderEl(nodes);
+        tree.append(...drawn.els);
+        rows.replaceChildren(levelStrip(levels, board), tree);
 
-    if (board)
-    {
-        fitBoard();
+        if (board)
+        {
+            fitBoard();
+        }
+        else if (keep)
+        {
+            tree.scrollTop = keep[0];
+            tree.scrollLeft = keep[1];
+        }
+        else
+        {
+            drawn.jump(tree);
+        }
     }
-    else if (keep)
-    {
-        tree.scrollTop = keep[0];
-        tree.scrollLeft = keep[1];
-    }
-    else
-    {
-        drawn.jump(tree);
-    }
-}
 
     applyBuy2();
 
-function applyBuy2()
-{
-jump = false;
-    pickEl.hidden = false;
-    pickEl.replaceChildren();
-    const txt = document.createElement('div');
-    txt.className = 'what';
-    txt.innerHTML = '<b></b><span></span>';
-    const buy = document.createElement('button');
-    buy.type = 'button';
-    buy.className = 'buy';
-    pickEl.append(txt, buy);
-    shownPick = '';
-    syncBench(square);
+    function applyBuy2()
+    {
+        jump = false;
+        pickEl.hidden = false;
+        pickEl.replaceChildren();
+        const txt = document.createElement('div');
+        txt.className = 'what';
+        txt.innerHTML = '<b></b><span></span>';
+        const buy = document.createElement('button');
+        buy.type = 'button';
+        buy.className = 'buy';
+        pickEl.append(txt, buy);
+        shownPick = '';
+        syncBench(square);
+    }
 }
-}
+
 // What the line under the tree shows, to rewrite it only when it changes.
 let shownPick = '';
+
 function syncBench(square: Square)
 {
     const { items } = benchItems(square);
-    const byKey    = new Map(items.map(it => [it.key, it]));
+    const byKey     = new Map(items.map(it => [it.key, it]));
 
     for (const element of rows.querySelectorAll<HTMLElement>('.node[data-key]'))
     {
-        const it   = byKey.get(element.dataset.key!);
+        const it  = byKey.get(element.dataset.key!);
         const can = !!it && canBuy(it);
 
         if (element.classList.contains('can') !== can)
@@ -103,71 +107,72 @@ function syncBench(square: Square)
         purseEl.textContent = purse;
     }
 
-    const it   = pickedItem(items);
+    const it  = pickedItem(items);
     const buy = pickEl.querySelector<HTMLButtonElement>('.buy');
-    const key  = it ? `${it.key}|${it.name}|${it.desc}|${it.tag}|${it.lock}|${it.state}` : '';
+    const key = it ? `${it.key}|${it.name}|${it.desc}|${it.tag}|${it.lock}|${it.state}` : '';
 
     applyBuy();
 
-function applyBuy()
-{
-if (key !== shownPick && buy)
+    function applyBuy()
     {
-        shownPick = key;
-        const what = pickEl.querySelector('.what')!;
-        what.children[0].textContent = it?.name ?? '';
-        what.children[1].textContent = it?.desc ?? '';
-
-        const chooseTextContent3 = (): string | null =>
+        if (key !== shownPick && buy)
         {
-            if (!it)
-            {
-                return '';
-            }
+            shownPick = key;
+            const what = pickEl.querySelector('.what')!;
+            what.children[0].textContent = it?.name ?? '';
+            what.children[1].textContent = it?.desc ?? '';
 
-            if (it.state === 'done')
+            const chooseTextContent3 = (): string | null =>
             {
-                if (it.pips || it.level !== undefined)
+                if (!it)
                 {
-                    return 'Max';
+                    return '';
                 }
 
-                return 'Done ✓';
-            }
+                if (it.state === 'done')
+                {
+                    if (it.pips || it.level !== undefined)
+                    {
+                        return 'Max';
+                    }
 
-            if (it.tile?.gold && it.state === 'open')
-            {
-                return 'At his office';
-            }
+                    return 'Done ✓';
+                }
 
-            if (it.sale)
-            {
-                return `Buy · ${it.tag}`;
-            }
+                if (it.tile?.gold && it.state === 'open')
+                {
+                    return 'At his office';
+                }
 
-            if (it.state === 'needs')
-            {
-                return '🔒';
-            }
+                if (it.sale)
+                {
+                    return `Buy · ${it.tag}`;
+                }
 
-            return it.lock ?? it.tag;
-        };
+                if (it.state === 'needs')
+                {
+                    return '🔒';
+                }
 
-        buy.textContent = chooseTextContent3();
-        buy.hidden = !it;
-    }
+                return it.lock ?? it.tag;
+            };
 
-    if (buy)
-    {
-        const off = !it || !canBuy(it);
+            buy.textContent = chooseTextContent3();
+            buy.hidden = !it;
+        }
 
-        if (buy.disabled !== off)
+        if (buy)
         {
-            buy.disabled = off;
+            const off = !it || !canBuy(it);
+
+            if (buy.disabled !== off)
+            {
+                buy.disabled = off;
+            }
         }
     }
 }
-}
+
 rows.addEventListener('click', event =>
 {
     if (!shop.current?.bench)
@@ -176,7 +181,7 @@ rows.addEventListener('click', event =>
     }
 
     const element = event.target as HTMLElement;
-    const node   = element.closest<HTMLElement>('.node[data-key]');
+    const node    = element.closest<HTMLElement>('.node[data-key]');
 
     if (!node)
     {
@@ -217,7 +222,8 @@ pickEl.addEventListener('click', event =>
         syncRows(shop.current);
     }
 });
-let unfolded   = false;
+let unfolded = false;
+
 function fold(open: boolean)
 {
     unfolded = open;
@@ -227,6 +233,7 @@ function fold(open: boolean)
     built = '';
     jump = true;
 }
+
 craftEl.addEventListener('click', () => fold(true));
 shutEl.addEventListener('click', () => fold(false));
 window.addEventListener('keydown', event =>
@@ -236,6 +243,7 @@ window.addEventListener('keydown', event =>
         fold(false);
     }
 });
+
 function renderRows(square: Square)
 {
     purseEl.hidden = !square.bench;
@@ -254,7 +262,9 @@ function renderRows(square: Square)
     title.textContent = square.title;
     rows.replaceChildren(...sold(square).map(mod2 => modRow(mod2, square.stage)));
 }
+
 let built = '';
+
 function syncRows(square: Square)
 {
     const key = square.title + (square.bench ? (boardMode() ? 'board' : 'ladder' + shopItemsState.picked) + treeKey() : '') + MODS.map(mod2 => modOffered(mod2.id) ? mods[mod2.id] : '-').join();
@@ -283,34 +293,35 @@ function syncRows(square: Square)
 
     applyButton();
 
-function applyButton()
-{
-for (const button of rows.children as HTMLCollectionOf<HTMLButtonElement>)
+    function applyButton()
     {
-        let off: boolean;
+        for (const button of rows.children as HTMLCollectionOf<HTMLButtonElement>)
+        {
+            let off: boolean;
 
-        if (button.dataset.tile)
-        {
-            const tile2 = tiles.find(x => x.id === button.dataset.tile)!;
-            off = tile2.done || !offered(tile2) || wallet.money < tile2.cost;
-        }
-        else if (button.dataset.mod)
-        {
-            const cost = modCost(button.dataset.mod as ModId);
-            off = cost === null || wallet.money < cost;
-        }
-        else
-        {
-            continue;
-        }
+            if (button.dataset.tile)
+            {
+                const tile2 = tiles.find(x => x.id === button.dataset.tile)!;
+                off = tile2.done || !offered(tile2) || wallet.money < tile2.cost;
+            }
+            else if (button.dataset.mod)
+            {
+                const cost = modCost(button.dataset.mod as ModId);
+                off = cost === null || wallet.money < cost;
+            }
+            else
+            {
+                continue;
+            }
 
-        if (button.disabled !== off)
-        {
-            button.disabled = off;
+            if (button.disabled !== off)
+            {
+                button.disabled = off;
+            }
         }
     }
 }
-}
+
 rows.addEventListener('click', event =>
 {
     if (shop.current?.bench)
@@ -326,6 +337,7 @@ rows.addEventListener('click', event =>
     }
 });
 let held = false;
+
 export function updShop()
 {
     const point             = player.g.position;
@@ -367,51 +379,51 @@ export function updShop()
 
     addAway();
 
-function addAway()
-{
-if (bench)
+    function addAway()
     {
-        for (const menuRoom of MENU_ROOMS)
+        if (bench)
         {
-            menuSeen.add(menuRoom);
+            for (const menuRoom of MENU_ROOMS)
+            {
+                menuSeen.add(menuRoom);
+            }
         }
-    }
 
-    const away = spotOn();
-    panel.classList.toggle('away', away);
-    craftEl.classList.toggle('away', away);
-    const press = buyHeld() && !held;
-    held = buyHeld();
+        const away = spotOn();
+        panel.classList.toggle('away', away);
+        craftEl.classList.toggle('away', away);
+        const press = buyHeld() && !held;
+        held = buyHeld();
 
-    if (shop.current && press)
-    {
-        if (bench && !unfolded)
+        if (shop.current && press)
         {
-            fold(true);
-        }
-        else if (bench)
-        {
+            if (bench && !unfolded)
+            {
+                fold(true);
+            }
+            else if (bench)
+            {
             // E buys the picked node (with a mouse, the one under it), or else the first there are the chips for
-            const { items } = benchItems(shop.current);
-            const want     = boardMode() ? shopItemsState.hovered : shopItemsState.picked;
-            const it        = items.find(x => x.key === want && canBuy(x)) ?? items.find(canBuy);
+                const { items } = benchItems(shop.current);
+                const want      = boardMode() ? shopItemsState.hovered : shopItemsState.picked;
+                const it        = items.find(x => x.key === want && canBuy(x)) ?? items.find(canBuy);
 
-            if (it && it.buy())
-            {
-                built = '';
+                if (it && it.buy())
+                {
+                    built = '';
+                }
             }
-        }
-        else
-        {
-            const only = sold(shop.current);
-
-            if (only.length === 1)
+            else
             {
-                buyMod(only[0].id);
+                const only = sold(shop.current);
+
+                if (only.length === 1)
+                {
+                    buyMod(only[0].id);
+                }
             }
         }
     }
-}
 
     if (shop.current)
     {

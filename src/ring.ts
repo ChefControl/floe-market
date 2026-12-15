@@ -33,7 +33,7 @@ const RING_STAGE_N_VALUE     = 3;
 const UPD_RING_TAKINGS_LIMIT = 10;
 
 // Chips taken at the soup bar since the last "+🐡" over it (one a second, not one a bowl).
-let takings   = 0;
+let takings  = 0;
 let takingsT = 0;
 
 on.earn = (chips, why) =>
@@ -67,7 +67,7 @@ on.earn = (chips, why) =>
     }
 };
 
-let roarT   = 0;
+let roarT  = 0;
 let rangAt = -Infinity;
 
 on.gong = () =>
@@ -191,11 +191,11 @@ export function loadCellar(raw: unknown)
 }
 
 let idle        = -1;
-let owed       = 0;
-let paid       = 0;
-let popT       = 0;
+let owed        = 0;
+let paid        = 0;
+let popT        = 0;
 const POP_EVERY = 3;
-const POP_NEAR = 10;
+const POP_NEAR  = 10;
 // (and isn't drawn, a boss in or not, unless the stage-up's show is taking the player down)
 cellarAway.now = () => stage.n === RING_STAGE_N_VALUE && !level.down && !staging();
 
@@ -271,66 +271,66 @@ export function updRing(dt: number)
 
     advanceAdvanceCharge();
 
-function advanceAdvanceCharge()
-{
-step(dt);
-    // the crowd's as loud as there are fans in the hall to make it: 60 or more is all of it, none is silence
-    crowd.size = Math.min(1, inHall() / 60);
-    takingsT -= dt;
-
-    if (takingsT <= 0)
+    function advanceAdvanceCharge()
     {
-        takingsT = 1;
+        step(dt);
+        // the crowd's as loud as there are fans in the hall to make it: 60 or more is all of it, none is silence
+        crowd.size = Math.min(1, inHall() / 60);
+        takingsT -= dt;
 
-        if (takings > 0 && level.down)
+        if (takingsT <= 0)
         {
-            popText(`+🐡 ${takings < UPD_RING_TAKINGS_LIMIT ? takings.toFixed(1).replace(/\.0$/, '') : Math.round(takings)}`, { x: BAR.x, y: CY + 2.9, z: BAR.z });
+            takingsT = 1;
+
+            if (takings > 0 && level.down)
+            {
+                popText(`+🐡 ${takings < UPD_RING_TAKINGS_LIMIT ? takings.toFixed(1).replace(/\.0$/, '') : Math.round(takings)}`, { x: BAR.x, y: CY + 2.9, z: BAR.z });
+            }
+
+            takings = 0;
         }
 
-        takings = 0;
+        advanceCharge();
+
+        function advanceCharge()
+        {
+            if (roarT > 0 && (roarT -= dt) <= 0)
+            {
+                react('charge');
+            }
+
+            // (the balance sims leave out the kitchen, the wrestlers and the crowd as drawn: headless.ts)
+            if (!headless.on)
+            {
+                updRingKitchen(dt);
+            }
+
+            updBarFlap(dt, level.down ? player.g.position : null);
+
+            if (!headless.on)
+            {
+                updDohyo(dt);
+            }
+
+            updOffice(dt);
+
+            if (denDue && !currentFight().rush && !cardUp() && level.down && !player.held && !staging())
+            {
+                denDue = false;
+                callFugu();
+            }
+
+            updUndertow({ dt });
+            updSouthDoor(dt);
+            updResto(dt);
+
+            if (!headless.on)
+            {
+                updSwarm(dt);
+                updPiles();
+            }
+        }
+
+        updGong(dt);
     }
-
-    advanceCharge();
-
-function advanceCharge()
-{
-if (roarT > 0 && (roarT -= dt) <= 0)
-    {
-        react('charge');
-    }
-
-    // (the balance sims leave out the kitchen, the wrestlers and the crowd as drawn: headless.ts)
-    if (!headless.on)
-    {
-        updRingKitchen(dt);
-    }
-
-    updBarFlap(dt, level.down ? player.g.position : null);
-
-    if (!headless.on)
-    {
-        updDohyo(dt);
-    }
-
-    updOffice(dt);
-
-    if (denDue && !currentFight().rush && !cardUp() && level.down && !player.held && !staging())
-    {
-        denDue = false;
-        callFugu();
-    }
-
-    updUndertow({ dt });
-    updSouthDoor(dt);
-    updResto(dt);
-
-    if (!headless.on)
-    {
-        updSwarm(dt);
-        updPiles();
-    }
-}
-
-    updGong(dt);
-}
 }

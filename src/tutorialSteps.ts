@@ -21,15 +21,15 @@ import { FY } from './util';
 import { wallet } from './wallet';
 import { BELOW_STEP_STAGE_VALUE, CELLAR_KNOWN_STEP_STAGE_VALUE, CHEER, COMPLETE_COUNT, GLANCE, LESSONS, PREP, READ, SETTLE, UPD_TUTORIAL_STEP_STAGE_VALUE, at, atPot, boughtBelow, bowling, cardUp, cheapest, cookKey, cost, down, due, firstLocked, from, gongReady, harpoon, hold, holding, learn, learnt, lesson, live, loop, played, prepping, reached, readyOf, served, target, tileGoal, tutorialTasksState, type Lesson, type Spot, type Step } from './tutorialTasks';
 
-let cash0  = 0;
+let cash0 = 0;
 export type PrepLine = typeof PREP[number];
 // The practice fight's been due in this game (so its being over means it was won).
-let practised = false;
+let practised         = false;
 const NEWER: Lesson[] = ['arrive', 'fed'];
-const wonFight = () => (currentFight().beaten > 0 || (practised && !currentFight().practice)) && !cardUp();
-let inFight = false;
-let lost   = false;
-const STEPS: Step[] = [
+const wonFight        = () => (currentFight().beaten > 0 || (practised && !currentFight().practice)) && !cardUp();
+let inFight           = false;
+let lost              = false;
+const STEPS: Step[]   = [
     {
         id:    'fish', at:    () => at(PAD, PAD.r), say:   () => ['Stand here to fish', 'They get chopped into slices'],
         done:  () => filletsInProgress() > 0 || pile.totalCount > 0, known: played,
@@ -249,6 +249,7 @@ const STEPS: Step[] = [
 ];
 // The buying lesson whose goal it is, to say so when a new one starts.
 let saving: Step | null = null;
+
 export function olderGame()
 {
     const collectMap2 = () =>
@@ -265,6 +266,7 @@ export function olderGame()
 
     learn(collectMap2());
 }
+
 export function loadLessons(ids: readonly unknown[] | null)
 {
     if (!ids)
@@ -311,11 +313,13 @@ export function loadLessons(ids: readonly unknown[] | null)
         learn(collectMap4());
     }
 }
+
 export const learntLessons = () => LESSONS.filter(id => learnt.has(id));
-const next = () => STEPS.find(step => live(step) && due(step) && step.at()) ?? null;
+const next                 = () => STEPS.find(step => live(step) && due(step) && step.at()) ?? null;
 // The cellar's basics are known: its entry needs only a reminder where to start (stage.ts).
 export const cellarKnown = () => STEPS.every(step => step.stage !== CELLAR_KNOWN_STEP_STAGE_VALUE || !!step.later || learnt.has(step.id));
-let cheer = 0;
+let cheer                = 0;
+
 // The banner for the last of the basics learnt: only ever by playing, never for a game that knew them already.
 function complete(count: number)
 {
@@ -336,6 +340,7 @@ function complete(count: number)
     unlock();
     cheer = CHEER;
 }
+
 function finish(step: Step)
 {
     learn([step.id]);
@@ -346,74 +351,75 @@ function finish(step: Step)
         complete(count);
     }
 }
+
 export function updTutorial(dt: number)
 {
     advanceNow2();
 
-function advanceNow2()
-{
-if (!tutorialTasksState.fromDevice)
+    function advanceNow2()
     {
-        learn([]);
-    } // reads in what the device knows
+        if (!tutorialTasksState.fromDevice)
+        {
+            learn([]);
+        } // reads in what the device knows
 
-    if (currentFight().practice)
-    {
-        practised = true;
-    }
+        if (currentFight().practice)
+        {
+            practised = true;
+        }
 
-    // (the tutorial's fight ending, still to win: lost)
-    if (currentFight().rush)
-    {
-        inFight = true;
-    }
-    else if (inFight)
-    {
-        inFight = false;
-        lost = !(currentFight().beaten > 0 || (practised && !currentFight().practice));
-    }
+        // (the tutorial's fight ending, still to win: lost)
+        if (currentFight().rush)
+        {
+            inFight = true;
+        }
+        else if (inFight)
+        {
+            inFight = false;
+            lost = !(currentFight().beaten > 0 || (practised && !currentFight().practice));
+        }
 
-    // (the stage-up has the banner to itself)
-    if (cheer > 0 && (cheer -= dt) <= 0 && !staging())
-    {
-        banner(null);
-    }
+        // (the stage-up has the banner to itself)
+        if (cheer > 0 && (cheer -= dt) <= 0 && !staging())
+        {
+            banner(null);
+        }
 
-    const now2 = lesson.now;
+        const now2 = lesson.now;
 
-    if (now2 && (now2.done?.() || (now2.read && lesson.viewed >= now2.read)))
-    {
-        finish(now2);
+        if (now2 && (now2.done?.() || (now2.read && lesson.viewed >= now2.read)))
+        {
+            finish(now2);
+        }
     }
-}
 
     // anything bought before its turn counts when its turn comes, in order (and anything done in the cellar, down there)
     advanceGoal();
 
-function advanceGoal()
-{
-for (const step of STEPS)
+    function advanceGoal()
     {
-        if ((step.goal || (step.stage === UPD_TUTORIAL_STEP_STAGE_VALUE && live(step))) && step.done && due(step) && step.done())
+        for (const step of STEPS)
         {
-            finish(step);
+            if ((step.goal || (step.stage === UPD_TUTORIAL_STEP_STAGE_VALUE && live(step))) && step.done && due(step) && step.done())
+            {
+                finish(step);
+            }
+        }
+
+        // what's to save up for next: said once as it starts, and shown by the cash
+        const step2 = STEPS.find(step3 => step3.goal && due(step3) && live(step3)) ?? null;
+        lesson.goal = step2?.goal!() ?? null;
+
+        if (step2 !== saving)
+        {
+            saving = step2;
+
+            if (step2 && lesson.goal && wallet.money < lesson.goal.need)
+            {
+                toast(`Next goal: ${lesson.goal.name}, ${cost({ goal2: lesson.goal, value: lesson.goal.need })}`, 'goal', 3000);
+            }
         }
     }
-
-    // what's to save up for next: said once as it starts, and shown by the cash
-    const step2 = STEPS.find(step3 => step3.goal && due(step3) && live(step3)) ?? null;
-    lesson.goal = step2?.goal!() ?? null;
-
-    if (step2 !== saving)
-    {
-        saving = step2;
-
-        if (step2 && lesson.goal && wallet.money < lesson.goal.need)
-        {
-            toast(`Next goal: ${lesson.goal.name}, ${cost({ goal2: lesson.goal, value: lesson.goal.need })}`, 'goal', 3000);
-        }
-    }
-}
 
     const step3 = next();
 
@@ -430,22 +436,24 @@ for (const step of STEPS)
         }
     }
 }
+
 // ---------- what it looks like ----------
-const GOLD = 0xFFC34A;
+const GOLD    = 0xFFC34A;
 const arrowLo = new Mesh(bakePainted([
     { geo: G.cone, at: [0, 0.25, 0], rot: [Math.PI, 0, 0], scale: [0.42, 0.5, 0.42], c: GOLD },
     { geo: G.cyl, at: [0, 0.75, 0], scale: [0.16, 0.5, 0.16], c: GOLD },
 ]), painted);
 export const ringMat = new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.7, depthWrite: false });
 // just outside the spot's edge, a little over the deck's markings
-const ringLo = new Mesh(new RingGeometry(1, 1.14, 40), ringMat);
+const ringLo       = new Mesh(new RingGeometry(1, 1.14, 40), ringMat);
 export const guide = new Group();
+
 export const [arrow, ring, ringHiMat] = quietly(() =>
 {
-    const group     = new Group();
+    const group    = new Group();
     const group2   = new Group();
     const material = new MeshBasicMaterial({ color: GOLD, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false });
-    const ah        = guideArrow(GOLD).mesh({ cast: false });
+    const ah       = guideArrow(GOLD).mesh({ cast: false });
     const rh       = new Mesh(softRing(), material);
     group.add(arrowLo, ah);
     group2.add(ringLo, rh);
@@ -459,11 +467,11 @@ ring.position.y = 0.03;
 guide.add(arrow, ring);
 guide.visible = false;
 scene.add(guide);
-export const TIP   = 1.2;
-export const OVER = 2.1;
+export const TIP    = 1.2;
+export const OVER   = 2.1;
 export const bubble = document.getElementById('coach')!;
-export const head  = bubble.querySelector('b')!;
-export const more  = bubble.querySelector('small')!;
+export const head   = bubble.querySelector('b')!;
+export const more   = bubble.querySelector('small')!;
 export const dir    = bubble.querySelector<HTMLElement>('.dir')!;
-export const stars = document.getElementById('stars')!;
-export const power = document.getElementById('power')!;
+export const stars  = document.getElementById('stars')!;
+export const power  = document.getElementById('power')!;

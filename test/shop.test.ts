@@ -76,8 +76,8 @@ describe('the upgrade square', () =>
 
     it('buys a level with a tap: better products sell for more', async () =>
     {
-        const game          = await loadGame({ money: 50 });
-        const [at]          = game.shop.SHOPS;
+        const game         = await loadGame({ money: 50 });
+        const [at]         = game.shop.SHOPS;
         const { C1, SLED } = game.counters;
         game.placePlayer(at.x, at.z);
         game.run(0.05);

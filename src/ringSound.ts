@@ -15,7 +15,7 @@ const MUFFLED = 0.15;
 
 const ROOMS_HEAR = { landing: 0.3, kitchen: 0.24, craft: 0.12, prep: 0.13, grow: 0.07, office: 0.07, resto: 0.35, wing: 0.2, loo: 0.12, den: 0, loans: 0, vip: 0, cards: 0 } as const;
 
-const RINGSIDE   = 6.5;
+const RINGSIDE  = 6.5;
 const ARENA_FAR = 12.5;
 const ARENA_LOW = 0.45;
 
@@ -84,7 +84,7 @@ function shout({ vowels, count, distance, value2, rise = 1, dt = 0 }: { vowels: 
     for (let i = 0; i < count; i++)
     {
         const point = person();
-        const f2   = point.f * rise * between(0.92, 1.08);
+        const f2    = point.f * rise * between(0.92, 1.08);
         say({
             t:      dt + between(0, 0.14), f:      point.f, f2, vowel:  vowels[Math.floor(rnd() * vowels.length)], throat: point.throat,
             a:      between(0.03, 0.09), d:      distance * between(0.7, 1.3), v:      (value2 / Math.sqrt(count)) * between(0.6, 1), vib:    [between(4.5, 6.5), point.f * 0.03],
@@ -112,7 +112,7 @@ export function updRingSound(dt: number)
     }
 
     const excite2 = crowd.excite;
-    const rate   = loud > RATE_LOUD_THRESHOLD ? 12 * excite2 + (excite2 > RATE_EXCITE_THRESHOLD ? 2 : 0) : 0;
+    const rate    = loud > RATE_LOUD_THRESHOLD ? 12 * excite2 + (excite2 > RATE_EXCITE_THRESHOLD ? 2 : 0) : 0;
     chatter -= dt * rate;
 
     while (chatter <= 0 && rate > 0)
@@ -127,10 +127,10 @@ export function updRingSound(dt: number)
 }
 
 let chantBed: { g: GainNode } | null = null;
-let roarBed: { g: GainNode } | null = null;
+let roarBed: { g: GainNode } | null  = null;
 
 const CHANT_V = 0.2;
-const ROAR_V = 0.22;
+const ROAR_V  = 0.22;
 
 function toward(audioParam: AudioParam, value2: number)
 {
@@ -165,7 +165,7 @@ function applause({ secs, per, value2, dt = 0 }: { secs: number; per: number; va
 
     for (let i = 0; i < count; i++)
     {
-        const when  = dt + between(0, secs);
+        const when = dt + between(0, secs);
         const fade = 1 - (when - dt) / secs * 0.7;
         compute({ t: when, f: between(1100, 2300), q: 1.6, a: 0.003, d: between(0.025, 0.05), v: value2 * fade * between(0.5, 1) });
     }
@@ -173,7 +173,7 @@ function applause({ secs, per, value2, dt = 0 }: { secs: number; per: number; va
 
 function thud({ value2 = 0.3, dt = 0, item = 70, ring = false }: { value2?: number; dt?: number; item?: number; ring?: boolean } = {})
 {
-    const factor  = ring ? hears : hears * loud;
+    const factor = ring ? hears : hears * loud;
     const object = { at, through: true, flat: true };
     tone({ ...object, t: dt, f: item, f2: item * 0.7, a: 0.008, d: 0.22, v: value2 * factor });
     noise({ ...object, t: dt, f: 260, kind: 'lowpass', a: 0.006, d: 0.08, v: value2 * 0.4 * factor });
@@ -186,18 +186,19 @@ export function react(moment: Moment)
     if (!someone())
     {
         const applyStomp = () =>
-{
-if (moment === 'stomp')
         {
-            thud({ value2: 0.35, dt: 0, item: 62, ring: true });
-        }
+            if (moment === 'stomp')
+            {
+                thud({ value2: 0.35, dt: 0, item: 62, ring: true });
+            }
 
-        if (moment === 'charge')
-        {
-            thud({ value2: 0.5, dt: 0, item: 82, ring: true });
-        }
-};
-applyStomp();
+            if (moment === 'charge')
+            {
+                thud({ value2: 0.5, dt: 0, item: 82, ring: true });
+            }
+        };
+
+        applyStomp();
 
         return;
     }

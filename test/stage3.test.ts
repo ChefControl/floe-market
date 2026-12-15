@@ -114,8 +114,8 @@ describe('the ladder', () =>
 {
     it("down in the cellar, the player's under the road: the drivers up top wait where they are, and don't stop for them", async () =>
     {
-        const { g, cellar }     = await ring({ level: 0 });
-        const { TAKEOUT }       = g.counters;
+        const { g, cellar }    = await ring({ level: 0 });
+        const { TAKEOUT }      = g.counters;
         const { HOUSE_PATH_Z } = await import('../src/layout');
         const { setLevel }     = await import('../src/stage');
 
@@ -128,7 +128,7 @@ describe('the ladder', () =>
 
         setLevel(true);
         const customer = TAKEOUT.queue[0];
-        const at      = customer.g.position.clone();
+        const at       = customer.g.position.clone();
         g.player.g.position.set(g.world.ROAD2_X, cellar.CY, HOUSE_PATH_Z + 0.4);
         g.run(10);
         expect(customer.g.position.equals(at)).toBe(true);
@@ -317,7 +317,7 @@ describe('the rooms', () =>
             expect(plan.CHUTE.from).toBeLessThan(plan.LIFTS[factor].x);
             expect(plan.BINS[factor].x).toBeGreaterThan(LIFT_ROOM.x0);
             // (the circle to take from it is against the wall, on the hall's side: reached only right up at the wall)
-            const pad   = plan.BIN_PADS[factor];
+            const pad  = plan.BIN_PADS[factor];
             const edge = { x: PREP.x1, z: pad.z };
             g.layout.keepOnFloor(edge, g.layout.walkable());
             expect(Math.hypot(edge.x - pad.x, edge.z - pad.z)).toBeLessThan(pad.r);
@@ -371,7 +371,7 @@ describe('the rooms', () =>
             const was = g.player.g.position.clone();
             g.run(0.3);
             expect(g.player.g.position.distanceTo(was), `from ${at.x}, ${at.z}`).toBeLessThan(1e-6);
-            const boxes     = cellar.cellarBoxes({ machines: { rice: 1, fish: 1, mush: 0 } });
+            const boxes    = cellar.cellarBoxes({ machines: { rice: 1, fish: 1, mush: 0 } });
             const { x, z } = was;
             expect(boxes.some(([cx, cz, hx, hz]) => Math.abs(x - cx) < hx - 1e-6 && Math.abs(z - cz) < hz - 1e-6)).toBe(false);
             expect(cellar.roomAt({ x, z })).toBe('prep');
@@ -383,8 +383,8 @@ describe('the rooms', () =>
         const { g, cellar, plan, F, at } = await ring();
         const { cellarRoute }            = await import('./bot');
         const cOUNTER_PAD                = plan.COUNTER_PAD;
-        const boxes                     = cellar.cellarBoxes();
-        const back                      = g.player.back;
+        const boxes                      = cellar.cellarBoxes();
+        const back                       = g.player.back;
 
         const ends = [cellar.LADDER_FOOT, plan.BAR_PAD, plan.BIN_PADS.rice, plan.BENCH_PAD, plan.POT_PAD];
 
@@ -399,24 +399,25 @@ describe('the rooms', () =>
 
                 let here = { x: end.x, z: end.z };
 
-checkRoute();
-function checkRoute()
-{
-                for (const point2 of cellar.cellarWay(here, second))
-                {
-                    for (const point3 of cellarRoute({ boxes, first: here, second: point2, walls: g.layout.ROOMS[cellar.roomAt(point2)] }))
-                    {
-                        for (let index2 = 0; index2 <= 40; index2++)
-                        {
-                            const x  = here.x + (point3.x - here.x) * index2 / 40;
-                            const z = here.z + (point3.z - here.z) * index2 / 40;
-                            expect(Math.hypot(x - cOUNTER_PAD.x, z - cOUNTER_PAD.z), `from ${end.x}, ${end.z} to ${second.x}, ${second.z}, at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThan(cOUNTER_PAD.r + 0.3);
-                        }
+                checkRoute();
 
-                        here = point3;
+                function checkRoute()
+                {
+                    for (const point2 of cellar.cellarWay(here, second))
+                    {
+                        for (const point3 of cellarRoute({ boxes, first: here, second: point2, walls: g.layout.ROOMS[cellar.roomAt(point2)] }))
+                        {
+                            for (let index2 = 0; index2 <= 40; index2++)
+                            {
+                                const x = here.x + (point3.x - here.x) * index2 / 40;
+                                const z = here.z + (point3.z - here.z) * index2 / 40;
+                                expect(Math.hypot(x - cOUNTER_PAD.x, z - cOUNTER_PAD.z), `from ${end.x}, ${end.z} to ${second.x}, ${second.z}, at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThan(cOUNTER_PAD.r + 0.3);
+                            }
+
+                            here = point3;
+                        }
                     }
                 }
-}
 
             }
         }
@@ -424,10 +425,10 @@ function checkRoute()
         // walking past it, from the prep hall's doorway to the workshop's, with bowls on the counter: none taken
         F().counter.push(...Array<boolean>(20).fill(false));
         const layout2 = g.layout;
-        const prep   = layout2.DOORS.find(distance2 => distance2.b === 'prep')!;
-        const craft  = layout2.DOORS.find(distance2 => distance2.b === 'craft')!;
+        const prep    = layout2.DOORS.find(distance2 => distance2.b === 'prep')!;
+        const craft   = layout2.DOORS.find(distance2 => distance2.b === 'craft')!;
         const from    = { x: layout2.KITCHEN.x1 - 0.3, z: (prep.z0 + prep.z1) / 2 };
-        const to     = { x: (craft.x0 + craft.x1) / 2, z: layout2.KITCHEN.z1 - 0.3 };
+        const to      = { x: (craft.x0 + craft.x1) / 2, z: layout2.KITCHEN.z1 - 0.3 };
 
         for (let index3 = 0; index3 <= 80; index3++)
         {
@@ -455,10 +456,10 @@ function checkRoute()
 
     it("is dug into the earth: every wall's top one height in front and one at the back, the earth level with them, and every room, doorway and tunnel open", async () =>
     {
-        const { g, cellar, plan }     = await ring();
-        const layout2                 = g.layout;
+        const { g, cellar, plan }    = await ring();
+        const layout2                = g.layout;
         const { CY, GROUND, ground } = cellar;
-        const { Raycaster, Vector3 }  = await import('three');
+        const { Raycaster, Vector3 } = await import('three');
         type SceneObject = import('three').Object3D;
         type Mesh = import('three').Mesh;
         type V3 = import('three').Vector3;
@@ -484,8 +485,8 @@ function checkRoute()
         const gridOf = (mesh: Mesh): Grid =>
         {
             const geometry2 = mesh.geometry;
-            const pos      = geometry2.attributes.position;
-            const idx      = geometry2.index;
+            const pos       = geometry2.attributes.position;
+            const idx       = geometry2.index;
             mesh.updateWorldMatrix(true, false);
             const key = `${geometry2.uuid} ${geometry2.drawRange.start} ${geometry2.drawRange.count} ${(pos as import('three').BufferAttribute).version} ${idx?.version} ${mesh.matrixWorld.elements.join()}`;
             const had = grids.get(mesh);
@@ -496,14 +497,14 @@ function checkRoute()
             }
 
             const count2 = idx ? idx.count : pos.count;
-            const scale = Math.max(0, geometry2.drawRange.start);
-            const entry = Math.min(count2, scale + geometry2.drawRange.count);
+            const scale  = Math.max(0, geometry2.drawRange.start);
+            const entry  = Math.min(count2, scale + geometry2.drawRange.count);
             // (three.js tests a back side by flipping each triangle; a mirroring matrix flips them too)
-            const side    = (mesh.material as import('three').Material).side;
+            const side   = (mesh.material as import('three').Material).side;
             const flip   = (side === 2 ? false : side === 1) !== mesh.matrixWorld.determinant() < 0;
-            const tri     = new Float32Array(Math.max(0, Math.floor((entry - scale) / 3)) * 9);
+            const tri    = new Float32Array(Math.max(0, Math.floor((entry - scale) / 3)) * 9);
             const cells  = new Map<string, number[]>();
-            const lo      = new Vector3(Infinity, Infinity, Infinity);
+            const lo     = new Vector3(Infinity, Infinity, Infinity);
             const hi     = new Vector3(-Infinity, -Infinity, -Infinity);
             const vector = new Vector3();
 
@@ -511,7 +512,7 @@ function checkRoute()
 
                 for (let  time2 = 0; i + 2 < entry; i += 3, time2++)
                 {
-                    let x0  = Infinity;
+                    let x0 = Infinity;
                     let x1 = -Infinity;
                     let z0 = Infinity;
                     let z1 = -Infinity;
@@ -519,7 +520,7 @@ function checkRoute()
                     for (let j = 0; j < 3; j++)
                     {
                         const factor = flip ? 2 - j : j;
-                        const at    = idx ? idx.getX(i + factor) : i + factor;
+                        const at     = idx ? idx.getX(i + factor) : i + factor;
                         vector.fromBufferAttribute(pos, at).applyMatrix4(mesh.matrixWorld);
                         tri[time2 * 9 + j * 3] = vector.x;
                         tri[time2 * 9 + j * 3 + 1] = vector.y;
@@ -537,7 +538,7 @@ function checkRoute()
                         for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++)
                         {
                             const character = `${cx},${cz}`;
-                            const list     = cells.get(character);
+                            const list      = cells.get(character);
 
                             if (list)
                             {
@@ -562,7 +563,7 @@ function checkRoute()
         {
             const { tri, cells, lo, hi, cull } = gridOf(mesh);
             // (only where the ray's inside the mesh's box)
-            let t0  = 0;
+            let t0 = 0;
             let t1 = far;
 
             for (const first2 of ['x', 'y', 'z'] as const)
@@ -577,7 +578,7 @@ function checkRoute()
                     continue;
                 }
 
-                let ta  = (lo[first2] - from[first2]) / dir[first2];
+                let ta = (lo[first2] - from[first2]) / dir[first2];
                 let tb = (hi[first2] - from[first2]) / dir[first2];
 
                 if (ta > tb)
@@ -595,7 +596,7 @@ function checkRoute()
             }
 
             const xs   = [from.x + dir.x * t0, from.x + dir.x * t1];
-            const zs  = [from.z + dir.z * t0, from.z + dir.z * t1];
+            const zs   = [from.z + dir.z * t0, from.z + dir.z * t1];
             const seen = new Set<number>();
             let best   = Infinity;
 
@@ -613,27 +614,28 @@ function checkRoute()
                         seen.add(time2);
                         // (Ray.intersectTriangle)
                         const object2 = time2 * 9;
-                        const ax     = tri[object2];
-                        const ay     = tri[object2 + 1];
-                        const az     = tri[object2 + 2];
+                        const ax      = tri[object2];
+                        const ay      = tri[object2 + 1];
+                        const az      = tri[object2 + 2];
                         const e1x     = tri[object2 + 3] - ax;
-                        const e1y    = tri[object2 + 4] - ay;
-                        const e1z    = tri[object2 + 5] - az;
-                        const e2x    = tri[object2 + 6] - ax;
-                        const e2y    = tri[object2 + 7] - ay;
-                        const e2z    = tri[object2 + 8] - az;
+                        const e1y     = tri[object2 + 4] - ay;
+                        const e1z     = tri[object2 + 5] - az;
+                        const e2x     = tri[object2 + 6] - ax;
+                        const e2y     = tri[object2 + 7] - ay;
+                        const e2z     = tri[object2 + 8] - az;
                         const nx      = e1y * e2z - e1z * e2y;
-                        const ny     = e1z * e2x - e1x * e2z;
-                        const nz     = e1x * e2y - e1y * e2x;
+                        const ny      = e1z * e2x - e1x * e2z;
+                        const nz      = e1x * e2y - e1y * e2x;
                         let DdN       = dir.x * nx + dir.y * ny + dir.z * nz;
                         let sign: number;
 
-if (DdN > 0 && cull)
-{
-continue;
-}
-if (DdN > 0)
-{
+                        if (DdN > 0 && cull)
+                        {
+                            continue;
+                        }
+
+                        if (DdN > 0)
+                        {
 
                             sign = 1;
                         }
@@ -647,13 +649,13 @@ if (DdN > 0)
                             continue;
                         }
 
-                        const dx  = from.x - ax;
+                        const dx = from.x - ax;
                         const dy = from.y - ay;
                         const dz = from.z - az;
                         // diff × edge2, edge1 × diff
                         const c2x    = dy * e2z - dz * e2y;
-                        const c2y   = dz * e2x - dx * e2z;
-                        const c2z   = dx * e2y - dy * e2x;
+                        const c2y    = dz * e2x - dx * e2z;
+                        const c2z    = dx * e2y - dy * e2x;
                         const DdQxE2 = sign * (dir.x * c2x + dir.y * c2y + dir.z * c2z);
 
                         if (DdQxE2 < 0)
@@ -662,8 +664,8 @@ if (DdN > 0)
                         }
 
                         const c1x    = e1y * dz - e1z * dy;
-                        const c1y   = e1z * dx - e1x * dz;
-                        const c1z   = e1x * dy - e1y * dx;
+                        const c1y    = e1z * dx - e1x * dz;
+                        const c1z    = e1x * dy - e1y * dx;
                         const DdE1xQ = sign * (dir.x * c1x + dir.y * c1y + dir.z * c1z);
 
                         if (DdE1xQ < 0 || DdQxE2 + DdE1xQ > DdN)
@@ -696,7 +698,7 @@ if (DdN > 0)
         const first = ({ from, dir, object: object2, far = Infinity }: { from: P3; dir: P3; object: SceneObject; far?: number }) =>
         {
             const vector                                  = new Vector3(dir.x, dir.y, dir.z).normalize();
-            const meshes: SceneObject[]                  = [];
+            const meshes: SceneObject[]                   = [];
             const hits: { distance: number; point: V3 }[] = [];
             object2.traverse(object3 =>
             {
@@ -858,7 +860,7 @@ if (DdN > 0)
         for (const time2 of plan.TUNNELS)
         {
             const from = { x: time2.mouth.x, y: CY + 1, z: time2.mouth.z };
-            const to  = { x: time2.deep.x - from.x, y: 0, z: time2.deep.z - from.z };
+            const to   = { x: time2.deep.x - from.x, y: 0, z: time2.deep.z - from.z };
             expect(first({ from, dir: to, object: ground.open })?.distance ?? Infinity).toBeGreaterThan(Math.hypot(to.x, to.z) + 0.5);
             // (the west one's far end is near enough Harry's office for its earth to be drawn with the Undertow's)
             expect(earthAt(time2.deep.x, time2.deep.z)).toBeCloseTo(GROUND.bank, 5);
@@ -882,7 +884,7 @@ if (DdN > 0)
         expect(down(16, layout2.PREP.z1 + 6, ground.open)! - GROUND.cut).toBeGreaterThan(2);
 
         const { OFF }                                 = await import('../src/render');
-        const { CELLAR_ZOOM }                        = await import('../src/stage');
+        const { CELLAR_ZOOM }                         = await import('../src/stage');
         const { Frustum, Matrix4, PerspectiveCamera } = await import('three');
         const floorsOf                                = [...Object.values(layout2.ROOMS), layout2.LIFT_ROOM].flatMap(radius => open(radius).filter(([x, z]) => Math.round((x - radius.x0) / 0.5) % 2 === 0 && Math.round((z - radius.z0) / 0.5) % 2 === 0));
 
@@ -899,28 +901,29 @@ if (DdN > 0)
                     cam.updateMatrixWorld();
                     const sees = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
 
-checkFloorVisibility();
-function checkFloorVisibility()
-{
-                    for (const [x, z] of floorsOf)
+                    checkFloorVisibility();
+
+                    function checkFloorVisibility()
                     {
-                        const spot = new Vector3(x, CY + low[0] + 0.02, z);
-
-                        if (!sees.containsPoint(spot))
+                        for (const [x, z] of floorsOf)
                         {
-                            continue;
-                        }
+                            const spot = new Vector3(x, CY + low[0] + 0.02, z);
 
-                        const to   = spot.clone().sub(cam.position);
-                        const far = to.length();
+                            if (!sees.containsPoint(spot))
+                            {
+                                continue;
+                            }
 
-                        for (const mesh3 of [ground.open, ground.nearDen, ground.rocks])
-                        {
-                            const hit = plain(mesh3) ? cast({ mesh: mesh3, from: cam.position, dir: to.normalize(), far: far - 0.05 }) : new Raycaster(cam.position, to.normalize(), 0, far - 0.05).intersectObject(mesh3, !INCLUDE_CHILDREN)[0];
-                            expect(hit ?? undefined, `from ${px}, ${pz} (${aspect.toFixed(2)}), to ${x}, ${z}: ${mesh3 === ground.rocks ? 'a crag' : 'the rise'}`).toBeUndefined();
+                            const to  = spot.clone().sub(cam.position);
+                            const far = to.length();
+
+                            for (const mesh3 of [ground.open, ground.nearDen, ground.rocks])
+                            {
+                                const hit = plain(mesh3) ? cast({ mesh: mesh3, from: cam.position, dir: to.normalize(), far: far - 0.05 }) : new Raycaster(cam.position, to.normalize(), 0, far - 0.05).intersectObject(mesh3, !INCLUDE_CHILDREN)[0];
+                                expect(hit ?? undefined, `from ${px}, ${pz} (${aspect.toFixed(2)}), to ${x}, ${z}: ${mesh3 === ground.rocks ? 'a crag' : 'the rise'}`).toBeUndefined();
+                            }
                         }
                     }
-}
 
                 }
             }
@@ -961,7 +964,7 @@ function checkFloorVisibility()
     it("copies its shapes without building a spare one first (render.ts's copyGeo): its lanterns, labels and baked furniture", async () =>
     {
     // three.js' own clone() builds a whole new shape of the same kind at its default size, only to copy over it
-        const clone            = BufferGeometry.prototype.clone;
+        const clone           = BufferGeometry.prototype.clone;
         const spare: string[] = [];
 
         BufferGeometry.prototype.clone = function (this: BufferGeometry)
@@ -993,7 +996,7 @@ function checkFloorVisibility()
         const { g, cellar } = await ring({ ring: RING_DONE });
         g.layout.found.grow = true;
         g.layout.found.den = true;
-        const six              = { rice: 6, fish: 6, mush: 6 };
+        const six             = { rice: 6, fish: 6, mush: 6 };
         const inWay: string[] = [];
 
         for (const distance2 of g.layout.DOORS)
@@ -1046,7 +1049,7 @@ function checkFloorVisibility()
                 {
                     for (let index2 = 0; index2 <= 40; index2++)
                     {
-                        const x  = here.x + (point3.x - here.x) * index2 / 40;
+                        const x = here.x + (point3.x - here.x) * index2 / 40;
                         const z = here.z + (point3.z - here.z) * index2 / 40;
                         expect(inside(x, z), `from stop ${i - 1} to ${i}, at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
                     }
@@ -1061,7 +1064,7 @@ function checkFloorVisibility()
     {
         const { g, cellar, plan } = await ring();
         const cHUTE               = plan.CHUTE;
-        const z                  = plan.LIFTS.fish.z;
+        const z                   = plan.LIFTS.fish.z;
 
         const onChute = () => cellar.cellar.children.filter(object => object.userData.kind === 'fish' && Math.abs(object.position.z - z) < 1e-6
       && object.position.x > cHUTE.to && object.position.x < cHUTE.from && Math.abs(object.position.y - (cellar.CY + plan.chuteY(object.position.x) + 0.045)) < 1e-6);
@@ -1075,7 +1078,7 @@ function checkFloorVisibility()
 
         expect(fish).toBeDefined();
         // down the slope, every step longer than the last, then off the end and gone into the crate
-        const xs  = [fish.position.x];
+        const xs = [fish.position.x];
         const ys = [fish.position.y];
 
         while (onChute().includes(fish))
@@ -1213,7 +1216,7 @@ describe('the kitchen, by hand', () =>
         const { g, plan, fight, at, F } = await ring();
         const back                      = g.player.back;
         const cap                       = fight.MACH.rice[0].cap;
-        const first                    = plan.machineAt('rice', 0);
+        const first                     = plan.machineAt('rice', 0);
         // (one rack: the spot's in front of it)
         expect(plan.machinePad('rice', 0, 1)).toMatchObject({ x: first.x });
 
@@ -1223,7 +1226,7 @@ describe('the kitchen, by hand', () =>
         }
 
         const count2 = F().lines.rice.n;
-        const spot  = plan.machinePad('rice', 0, count2);
+        const spot   = plan.machinePad('rice', 0, count2);
         // (six: one spot for all of them, in the middle of the row)
         expect(count2).toBe(plan.MAX_MACHINES);
 
@@ -1286,7 +1289,7 @@ describe('the kitchen, by hand', () =>
         expect(F().counter.length).toBeGreaterThan(0);
         expect(F().pot.length + F().counter.length).toBe(fight.BATCH);
         // (going down smoothly, the last bowl's worth too: it sinks to the pot's floor rather than vanishing)
-        let last  = potShows().stew;
+        let last = potShows().stew;
         let drop = 0;
 
         for (let i = 0; i < 180; i++)

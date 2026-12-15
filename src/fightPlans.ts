@@ -25,12 +25,14 @@ export function cookBatch(bowls: number)
         on.cooked();
     }
 }
+
 export const RESTO_OPENS = 5;
-export const restoShare = () => (fightState.current.hall ? HALL_SHARE : RESTO_SHARE);
-export const restoOpen = () => fightState.current.mama;
-export const restoLevel = () => (restoOpen() ? Math.max(mods.street, RESTO_OPENS) : Math.min(mods.street, RESTO_OPENS - 1));
-export const restoWants = () => restoOpen() && fightState.current.slide && !fightState.current.rush && !fightState.current.called && !fightState.current.quiet && potFull() && inPot().every(ing => fightState.current.pantry[ing] >= LEDGE_CAP - PER_BATCH);
-export const canCookNow = () => canCook() && (!potFull() || restoWants());
+export const restoShare  = () => (fightState.current.hall ? HALL_SHARE : RESTO_SHARE);
+export const restoOpen   = () => fightState.current.mama;
+export const restoLevel  = () => (restoOpen() ? Math.max(mods.street, RESTO_OPENS) : Math.min(mods.street, RESTO_OPENS - 1));
+export const restoWants  = () => restoOpen() && fightState.current.slide && !fightState.current.rush && !fightState.current.called && !fightState.current.quiet && potFull() && inPot().every(ing => fightState.current.pantry[ing] >= LEDGE_CAP - PER_BATCH);
+export const canCookNow  = () => canCook() && (!potFull() || restoWants());
+
 // The pot ladles its bowls out onto the counter, one at a time, while the counter has room.
 export function ladle(dt: number)
 {
@@ -52,6 +54,7 @@ export function ladle(dt: number)
         fightState.current.potT = 0;
     }
 }
+
 export function slideBowls(dt: number)
 {
     if (!fightState.current.slide)
@@ -78,8 +81,10 @@ export function slideBowls(dt: number)
         fightState.current.slideAcc = Math.min(fightState.current.slideAcc, 1);
     }
 }
+
 // Bowls sent down the slide so far (in the real cellar), for drawing them going down it.
 export const slid = { n: 0 };
+
 export function toSeats(win: boolean, finish: Finish = 'push')
 {
     const bout2 = fightState.current.bout;
@@ -94,7 +99,9 @@ export function toSeats(win: boolean, finish: Finish = 'push')
         on.bout('sit');
     }
 }
+
 export const TIGHT = 0.1;
+
 export function finishOf(right: Rush): Finish
 {
     const need = toBeat(bossOf(right.boss), right.n);
@@ -126,23 +133,27 @@ export function finishOf(right: Rush): Finish
 
     return 'push';
 }
+
 export const grand = (right: Rush) =>
 {
     const need = toBeat(bossOf(right.boss), right.n);
 
     return right.win && right.turned >= right.n - Math.floor((right.n - need + 1) / 3);
 };
-export const toBeat = (boss: Boss, crowd2 = boss.crowd) => Math.min(crowd2, Math.floor(crowd2 * (boss.share ?? 0.5)) + 1);
-export const IDLE_S = 300;
-const lineOf = (worker2: Worker) => (worker2.role === 'you' ? undefined : HIRES[worker2.role].line);
+
+export const toBeat   = (boss: Boss, crowd2 = boss.crowd) => Math.min(crowd2, Math.floor(crowd2 * (boss.share ?? 0.5)) + 1);
+export const IDLE_S   = 300;
+const lineOf          = (worker2: Worker) => (worker2.role === 'you' ? undefined : HIRES[worker2.role].line);
 export const carryCap = (worker2: Worker) => worker2.cap ?? (HIRE_LOAD + HIRE_LOAD_UP * (lineOf(worker2) ? fightState.current.lines[lineOf(worker2)!].up : 1)) * (worker2.role === 'picker' ? PICKER_BASKET : 1);
+
 export function ledgeSpot(ing: Ing): XZ
 {
     return { x: LEDGE[ing].x, z: POT_PAD.z - 0.3 };
 }
+
 function planLine(worker2: Worker, ing: Ing): Step[] | null
 {
-    const ms   = fightState.current.lines[ing].m;
+    const ms  = fightState.current.lines[ing].m;
     const cap = carryCap(worker2);
 
     if (!ms.length || (ing === 'mush' && !growOpen()))
@@ -152,21 +163,92 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
 
     return finishOrder();
 
-function finishOrder()
-{
-if (fightState.current.pantry[ing] < LEDGE_CAP * SET_OFF)
+    function finishOrder()
     {
-        const makeOrder = () =>
-{
-const collectFilter = () =>
+        if (fightState.current.pantry[ing] < LEDGE_CAP * SET_OFF)
+        {
+            const makeOrder = () =>
+            {
+                const collectFilter = () =>
+                {
+                    const result = [];
+
+                    for (const candidate of ms.map((machine, i) => [i, doneCount(ing, machine)]))
+                    {
+                        const [, distance] = candidate;
+
+                        if (distance > 0)
+                        {
+                            result.push(candidate);
+                        }
+                    }
+
+                    return result;
+                };
+
+                const order = collectFilter().sort((first, second) => second[1] - first[1]);
+                const total = order.reduce((total2, [, distance]) => total2 + distance, 0);
+
+                return { order, total };
+            };
+
+            const { order, total } = makeOrder();
+
+            if (total && (total >= Math.min(cap, ing === 'mush' ? 2 : 3) || fightState.current.pantry[ing] < PER_BATCH))
+            {
+                const makeSteps = () =>
+                {
+                    const steps: Step[] = [];
+
+                    const addAddPick = () =>
+                    {
+                        let want = cap;
+
+                        const addPick = () =>
+                        {
+                            for (const [i] of order)
+                            {
+                                if (want <= 0)
+                                {
+                                    break;
+                                }
+
+                                steps.push({ to: machinePad(ing, i, ms.length), act: 'pick', k: ing, i });
+                                want -= doneCount(ing, ms[i]);
+                            }
+
+                            steps.push({ to: ledgeSpot(ing), act: 'ledge', k: ing });
+                        };
+
+                        addPick();
+                    };
+
+                    addAddPick();
+
+                    return steps;
+                };
+
+                const steps = makeSteps();
+
+                return steps;
+            }
+        }
+
+        if (ing === 'mush')
+        {
+            return null;
+        }
+
+        // fetch raw ones from the bin, and fill as many machines as one armful covers
+        const collectFilter2 = () =>
         {
             const result = [];
 
-            for (const candidate of ms.map((machine, i) => [i, doneCount(ing, machine)]))
+            for (const candidate of ms.map((machine, i) => [i, freeCount(ing, machine) - machine.coming]))
             {
-                const [, distance] = candidate;
+                const [, item] = candidate;
 
-                if (distance > 0)
+                if (item > 0)
                 {
                     result.push(candidate);
                 }
@@ -175,176 +257,114 @@ const collectFilter = () =>
             return result;
         };
 
-        const order = collectFilter().sort((first, second) => second[1] - first[1]);
-        const total = order.reduce((total2, [, distance]) => total2 + distance, 0);
-return { order, total };
-};
-const { order, total } = makeOrder();
+        const order = collectFilter2().sort((first, second) => second[1] - first[1]);
 
-        if (total && (total >= Math.min(cap, ing === 'mush' ? 2 : 3) || fightState.current.pantry[ing] < PER_BATCH))
+        if (!order.length)
         {
-            const makeSteps = () =>
-{
-const steps: Step[] = [];
-            const addAddPick = () =>
-{
-let want            = cap;
+            return null;
+        }
 
-            const addPick = () =>
-{
-for (const [i] of order)
+        const plan: [number, number][] = [];
+        let left                       = cap;
+
+        addPlan();
+
+        function addPlan()
+        {
+            for (const [i, item] of order)
             {
-                if (want <= 0)
+                if (left <= 0)
                 {
                     break;
                 }
 
-                steps.push({ to: machinePad(ing, i, ms.length), act: 'pick', k: ing, i });
-                want -= doneCount(ing, ms[i]);
+                const count = Math.min(left, item);
+                plan.push([i, count]);
+                ms[i].coming += count;
+                left -= count;
+            }
+        }
+
+        const steps: Step[] = [{ to: BIN_PADS[ing], act: 'bin', k: ing, n: cap - left }];
+
+        return finishFill();
+
+        function finishFill()
+        {
+            for (const [i, count2] of plan)
+            {
+                steps.push({ to: machinePad(ing, i, ms.length), act: 'fill', k: ing, i, n: count2 });
             }
 
-            steps.push({ to: ledgeSpot(ing), act: 'ledge', k: ing });
-};
-addPick();
-};
-addAddPick();
-return steps;
-};
-const steps = makeSteps();
+            steps.push({ to: machinePad(ing, plan[plan.length - 1][0], ms.length), act: 'drop' });
 
             return steps;
         }
     }
-
-    if (ing === 'mush')
-    {
-        return null;
-    }
-
-    // fetch raw ones from the bin, and fill as many machines as one armful covers
-    const collectFilter2 = () =>
-    {
-        const result = [];
-
-        for (const candidate of ms.map((machine, i) => [i, freeCount(ing, machine) - machine.coming]))
-        {
-            const [, item] = candidate;
-
-            if (item > 0)
-            {
-                result.push(candidate);
-            }
-        }
-
-        return result;
-    };
-
-    const order = collectFilter2().sort((first, second) => second[1] - first[1]);
-
-    if (!order.length)
-    {
-        return null;
-    }
-
-    const plan: [number, number][] = [];
-    let left                       = cap;
-
-    addPlan();
-
-function addPlan()
-{
-for (const [i, item] of order)
-    {
-        if (left <= 0)
-        {
-            break;
-        }
-
-        const count = Math.min(left, item);
-        plan.push([i, count]);
-        ms[i].coming += count;
-        left -= count;
-    }
 }
 
-    const steps: Step[] = [{ to: BIN_PADS[ing], act: 'bin', k: ing, n: cap - left }];
-
-    return finishFill();
-
-function finishFill()
-{
-for (const [i, count2] of plan)
-    {
-        steps.push({ to: machinePad(ing, i, ms.length), act: 'fill', k: ing, i, n: count2 });
-    }
-
-    steps.push({ to: machinePad(ing, plan[plan.length - 1][0], ms.length), act: 'drop' });
-
-    return steps;
-}
-}
-}
 const planBowls = (): Step[] => [{ to: COUNTER_PAD, act: 'take' }, { to: BAR_PAD, act: 'stall' }];
+
 function thinkYou(worker2: Worker): Step[] | null
 {
     const opts: [number, () => Step[] | null][] = [];
     const stallLow                              = fightState.current.stall.length < STALL_LOW_STALL_LENGTH;
-    const rush                                 = !!fightState.current.rush && !fightState.current.rush.done;
+    const rush                                  = !!fightState.current.rush && !fightState.current.rush.done;
 
     addFight22();
 
-function addFight22()
-{
-if (!fightState.current.hires.attendant && !fightState.current.slide && fightState.current.counter.length && fightState.current.stall.length < STALL_CAP)
+    function addFight22()
     {
-        opts.push([3 + (stallLow ? 4 : 0) + (rush ? 4 : 0) + fightState.current.counter.length * 0.2, planBowls]);
-    }
-
-    if (!fightState.current.hires.cook && canCook() && !potFull())
-    {
-        opts.push([3 + (fightState.current.counter.length < BATCH ? 3 : 0), () => [{ to: POT_PAD, act: 'cook' }]]);
-    }
-
-    for (const ing of inPot())
-    {
-        const chooseThinkYou = () =>
+        if (!fightState.current.hires.attendant && !fightState.current.slide && fightState.current.counter.length && fightState.current.stall.length < STALL_CAP)
         {
-            if (ing === 'rice')
-            {
-                return 'washer';
-            }
-
-            if (ing === 'fish')
-            {
-                return 'salter';
-            }
-
-            return 'picker';
-        };
-
-        if (fightState.current.hires[chooseThinkYou()])
-        {
-            continue;
+            opts.push([3 + (stallLow ? 4 : 0) + (rush ? 4 : 0) + fightState.current.counter.length * 0.2, planBowls]);
         }
 
-        const choosePush = () =>
+        if (!fightState.current.hires.cook && canCook() && !potFull())
         {
-            if (ing === 'rice')
+            opts.push([3 + (fightState.current.counter.length < BATCH ? 3 : 0), () => [{ to: POT_PAD, act: 'cook' }]]);
+        }
+
+        for (const ing of inPot())
+        {
+            const chooseThinkYou = () =>
             {
-                return 0.2;
+                if (ing === 'rice')
+                {
+                    return 'washer';
+                }
+
+                if (ing === 'fish')
+                {
+                    return 'salter';
+                }
+
+                return 'picker';
+            };
+
+            if (fightState.current.hires[chooseThinkYou()])
+            {
+                continue;
             }
 
-            if (ing === 'fish')
+            const choosePush = () =>
             {
-                return 0.1;
-            }
+                if (ing === 'rice')
+                {
+                    return 0.2;
+                }
 
-            return 0;
-        };
+                if (ing === 'fish')
+                {
+                    return 0.1;
+                }
 
-        opts.push([2 + (fightState.current.pantry[ing] < 2 ? 3 : 0) + (choosePush()), () => planLine(worker2, ing)]);
+                return 0;
+            };
+
+            opts.push([2 + (fightState.current.pantry[ing] < 2 ? 3 : 0) + (choosePush()), () => planLine(worker2, ing)]);
+        }
     }
-}
 
     opts.sort((first, second) => second[0] - first[0]);
 
@@ -360,6 +380,7 @@ if (!fightState.current.hires.attendant && !fightState.current.slide && fightSta
 
     return null;
 }
+
 export function think(worker2: Worker): Step[] | null
 {
     // ready ones still in their arms go to the ledge first, when there's room for them
@@ -390,6 +411,7 @@ export function think(worker2: Worker): Step[] | null
     // (the attendant carries bowls till the bowl line's in, then works its motor)
     return !fightState.current.slide && fightState.current.counter.length && fightState.current.stall.length < STALL_CAP ? planBowls() : null;
 }
+
 export function openDoors()
 {
     if (!fightState.current.quiet)

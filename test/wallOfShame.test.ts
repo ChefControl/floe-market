@@ -9,10 +9,10 @@ const rows = () => [...elementById('shameList').querySelectorAll('li')].map(li =
 
 async function aboard(money: number)
 {
-    const game2      = await loadGame({ money, tiles: bought('roulette') });
-    const wall       = await import('../src/wallOfShame');
+    const game2     = await loadGame({ money, tiles: bought('roulette') });
+    const wall      = await import('../src/wallOfShame');
     const { cloud } = await import('../src/cloud');
-    const { SHIP }   = game2.layout;
+    const { SHIP }  = game2.layout;
 
     const toPad = () =>
     {

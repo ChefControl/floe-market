@@ -62,7 +62,7 @@ function trumpet()
 
 function seahorse()
 {
-    const SKIN  = 0xE8A03A;
+    const SKIN = 0xE8A03A;
     const DEEP = 0xC97E24;
     const hood = new Hood({ coat: 0x5A1E2E, lapel: 0x3E1420, shirt: 0xF2EEE2, hand: SKIN });
     put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0, y: 0.86, z: 0.225 })).scale.set(0.045, 0.02, 0.02);
@@ -76,23 +76,23 @@ function seahorse()
 
     addCone();
 
-function addCone()
-{
-for (const [x, y, z] of [[0, 0.42, -0.02], [-0.05, 0.39, -0.06], [0.05, 0.39, -0.06], [0, 0.37, -0.11]])
+    function addCone()
     {
-        put(head2, mesh({ geo: G.cone, material: DEEP, x, y, z })).scale.set(0.025, 0.07, 0.025);
-    }
+        for (const [x, y, z] of [[0, 0.42, -0.02], [-0.05, 0.39, -0.06], [0.05, 0.39, -0.06], [0, 0.37, -0.11]])
+        {
+            put(head2, mesh({ geo: G.cone, material: DEEP, x, y, z })).scale.set(0.025, 0.07, 0.025);
+        }
 
-    for (let i = 0; i < SEAHORSE_SCALE_COUNT; i++)
-    {
-        put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.3 - i * 0.08, z: -0.17 + i * 0.01 })).scale.set(0.03, 0.025, 0.025);
-    }
+        for (let i = 0; i < SEAHORSE_SCALE_COUNT; i++)
+        {
+            put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.3 - i * 0.08, z: -0.17 + i * 0.01 })).scale.set(0.03, 0.025, 0.025);
+        }
 
-    for (const sx of [-1, 1])
-    {
-        eye({ object: head2, x: sx * 0.1, y: 0.26, z: 0.1, radius: 0.045, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x2E5A3A, lid: 0.1, tilt: 0.2 } });
+        for (const sx of [-1, 1])
+        {
+            eye({ object: head2, x: sx * 0.1, y: 0.26, z: 0.1, radius: 0.045, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x2E5A3A, lid: 0.1, tilt: 0.2 } });
+        }
     }
-}
 
     // (his cheeks, puffed out as he blows)
     const cheeks = [-1, 1].map(sx =>
@@ -138,7 +138,7 @@ function sax()
 
 function grouper()
 {
-    const SKIN   = 0x7A6E44;
+    const SKIN  = 0x7A6E44;
     const SPOT  = 0x4E4628;
     const BELLY = 0xC9BE8A;
     const hood  = new Hood({ coat: 0x2E3440, lapel: 0x22272F, shirt: 0xE8E2D4, hand: SKIN });
@@ -165,34 +165,34 @@ function grouper()
 
     return finishHat();
 
-function finishHat()
-{
-for (const sx of [-1, 1])
+    function finishHat()
     {
-        eye({ object: head2, x: sx * 0.14, y: 0.27, z: 0.15, radius: 0.045, object2: { skin: SKIN, white: 0xEDE3C0, iris: 0xB8862E, lid: 0.15, tilt: -0.2 } });
+        for (const sx of [-1, 1])
+        {
+            eye({ object: head2, x: sx * 0.14, y: 0.27, z: 0.15, radius: 0.045, object2: { skin: SKIN, white: 0xEDE3C0, iris: 0xB8862E, lid: 0.15, tilt: -0.2 } });
+        }
+
+        // his fedora
+        const hat = put(head2, new Group());
+        hat.position.set(0, 0.37, -0.01);
+        hat.rotation.set(-0.1, 0, -0.08);
+        put(hat, mesh({ geo: new CylinderGeometry(0.15, 0.17, 0.14, 18), material: 0x1E1E22, x: 0, y: 0.07, z: 0 }));
+        put(hat, mesh({ geo: new CylinderGeometry(0.28, 0.28, 0.015, 22), material: 0x1E1E22, x: 0, y: 0, z: 0 }));
+        put(hat, mesh({ geo: new CylinderGeometry(0.172, 0.172, 0.03, 18), material: 0x8E1E2E, x: 0, y: 0.02, z: 0 }));
+        const horn = put(hood.body, sax());
+        horn.position.set(0.02, 1.04, 0.3);
+        horn.rotation.z = 0.3;
+        // (the strap, round his neck)
+        put(hood.body, mesh({ geo: G.cyl, material: 0x111114, x: 0.0, y: 0.94, z: 0.24 })).scale.set(0.006, 0.12, 0.006);
+
+        return { g: hood, horn };
     }
-
-    // his fedora
-    const hat = put(head2, new Group());
-    hat.position.set(0, 0.37, -0.01);
-    hat.rotation.set(-0.1, 0, -0.08);
-    put(hat, mesh({ geo: new CylinderGeometry(0.15, 0.17, 0.14, 18), material: 0x1E1E22, x: 0, y: 0.07, z: 0 }));
-    put(hat, mesh({ geo: new CylinderGeometry(0.28, 0.28, 0.015, 22), material: 0x1E1E22, x: 0, y: 0, z: 0 }));
-    put(hat, mesh({ geo: new CylinderGeometry(0.172, 0.172, 0.03, 18), material: 0x8E1E2E, x: 0, y: 0.02, z: 0 }));
-    const horn = put(hood.body, sax());
-    horn.position.set(0.02, 1.04, 0.3);
-    horn.rotation.z = 0.3;
-    // (the strap, round his neck)
-    put(hood.body, mesh({ geo: G.cyl, material: 0x111114, x: 0.0, y: 0.94, z: 0.24 })).scale.set(0.006, 0.12, 0.006);
-
-    return { g: hood, horn };
-}
 }
 
 // ---------- the piano: a sea turtle ----------
 function turtle()
 {
-    const SKIN   = 0x7A9A4A;
+    const SKIN  = 0x7A9A4A;
     const DEEP  = 0x5A7A34;
     const SHELL = 0x5A4A2A;
     const hood  = new Hood({ coat: 0x16161A, lapel: 0x0C0C0E, shirt: 0xF4F1EA, hand: SKIN });
@@ -214,30 +214,30 @@ function turtle()
 
     addBridge();
 
-function addBridge()
-{
-for (const [x, y] of [[-0.06, 0.28], [0.07, 0.29], [0, 0.31], [-0.1, 0.22], [0.1, 0.22]])
+    function addBridge()
     {
-        put(head2, mesh({ geo: G.sphere, material: DEEP, x, y, z: 0.15 })).scale.set(0.03, 0.025, 0.015);
-    }
+        for (const [x, y] of [[-0.06, 0.28], [0.07, 0.29], [0, 0.31], [-0.1, 0.22], [0.1, 0.22]])
+        {
+            put(head2, mesh({ geo: G.sphere, material: DEEP, x, y, z: 0.15 })).scale.set(0.03, 0.025, 0.015);
+        }
 
-    for (const sx of [-1, 1])
-    {
-        eye({ object: head2, x: sx * 0.075, y: 0.2, z: 0.2, radius: 0.03, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x5A3A1A, lid: 0.25, look: -0.4 } });
-        const lens = put(head2, mesh({ geo: new TorusGeometry(0.045, 0.006, 5, 16), material: 0xC9A23A, x: sx * 0.075, y: 0.2, z: 0.235 }));
-        lens.rotation.y = sx * 0.1;
-    }
+        for (const sx of [-1, 1])
+        {
+            eye({ object: head2, x: sx * 0.075, y: 0.2, z: 0.2, radius: 0.03, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x5A3A1A, lid: 0.25, look: -0.4 } });
+            const lens = put(head2, mesh({ geo: new TorusGeometry(0.045, 0.006, 5, 16), material: 0xC9A23A, x: sx * 0.075, y: 0.2, z: 0.235 }));
+            lens.rotation.y = sx * 0.1;
+        }
 
-    const bridge = put(head2, mesh({ geo: G.cyl, material: 0xC9A23A, x: 0, y: 0.2, z: 0.24 }));
-    bridge.scale.set(0.004, 0.06, 0.004);
-    bridge.rotation.z = Math.PI / 2;
+        const bridge = put(head2, mesh({ geo: G.cyl, material: 0xC9A23A, x: 0, y: 0.2, z: 0.24 }));
+        bridge.scale.set(0.004, 0.06, 0.004);
+        bridge.rotation.z = Math.PI / 2;
 
-    for (const [i, group] of hood.arms.entries())
-    {
-        const scale2 = i ? 1 : -1;
-        group.rotation.set(-0.8, 0, -scale2 * 0.22);
+        for (const [i, group] of hood.arms.entries())
+        {
+            const scale2 = i ? 1 : -1;
+            group.rotation.set(-0.8, 0, -scale2 * 0.22);
+        }
     }
-}
 
     hood.sit(0.47);
 
@@ -247,8 +247,8 @@ for (const [x, y] of [[-0.06, 0.28], [0.07, 0.29], [0, 0.31], [-0.1, 0.22], [0.1
 function upright()
 {
     const group = new Group();
-    const WOOD = 0x8A3E1A;
-    const DARK = 0x4A1E0C;
+    const WOOD  = 0x8A3E1A;
+    const DARK  = 0x4A1E0C;
     put(group, mesh({ geo: G.cyl, material: 0x9A9EA4, x: 0, y: 0.1, z: 0 })).scale.set(0.01, 0.2, 0.01);
     put(group, mesh({ geo: G.sphere, material: WOOD, x: 0, y: 0.48, z: 0, cast: true })).scale.set(0.27, 0.28, 0.12);
     put(group, mesh({ geo: G.sphere, material: WOOD, x: 0, y: 0.84, z: 0, cast: true })).scale.set(0.2, 0.2, 0.11);
@@ -278,8 +278,8 @@ function upright()
 function crab()
 {
     const SHELL = 0xD8542E;
-    const DEEP = 0xA83A1E;
-    const hood = new Hood({ coat: 0x2A3A5A, lapel: 0x1E2A44, shirt: 0x1A1A20, hand: SHELL });
+    const DEEP  = 0xA83A1E;
+    const hood  = new Hood({ coat: 0x2A3A5A, lapel: 0x1E2A44, shirt: 0x1A1A20, hand: SHELL });
     const head2 = hood.head;
     // a wide flat shell for a head, bumps along its front edge, eyes up on stalks, little mouthparts working under it
     put(head2, mesh({ geo: G.sphere, material: SHELL, x: 0, y: 0.16, z: 0, cast: true })).scale.set(0.3, 0.13, 0.22);
@@ -293,35 +293,35 @@ function crab()
 
     addBeret();
 
-function addBeret()
-{
-for (const sx of [-1, 1])
+    function addBeret()
     {
-        const stalk = put(head2, mesh({ geo: G.cyl, material: SHELL, x: sx * 0.07, y: 0.31, z: 0.1 }));
-        stalk.scale.set(0.018, 0.14, 0.018);
-        stalk.rotation.z = -sx * 0.2;
-        eye({ object: head2, x: sx * 0.085, y: 0.39, z: 0.1, radius: 0.035, object2: { skin: SHELL, white: 0x16161A, lid: -0.2 } });
-    }
+        for (const sx of [-1, 1])
+        {
+            const stalk = put(head2, mesh({ geo: G.cyl, material: SHELL, x: sx * 0.07, y: 0.31, z: 0.1 }));
+            stalk.scale.set(0.018, 0.14, 0.018);
+            stalk.rotation.z = -sx * 0.2;
+            eye({ object: head2, x: sx * 0.085, y: 0.39, z: 0.1, radius: 0.035, object2: { skin: SHELL, white: 0x16161A, lid: -0.2 } });
+        }
 
-    // a black beret, at an angle
-    const beret = put(head2, mesh({ geo: G.sphere, material: 0x16161A, x: 0.04, y: 0.27, z: -0.06 }));
-    beret.scale.set(0.17, 0.05, 0.15);
-    beret.rotation.z = -0.25;
+        // a black beret, at an angle
+        const beret = put(head2, mesh({ geo: G.sphere, material: 0x16161A, x: 0.04, y: 0.27, z: -0.06 }));
+        beret.scale.set(0.17, 0.05, 0.15);
+        beret.rotation.z = -0.25;
 
-    // a claw for each hand
-    for (const first of hood.arms)
-    {
-        const group = put(first, new Group());
-        group.position.set(0, -0.38, 0.02);
-        put(group, mesh({ geo: G.sphere, material: SHELL, x: 0, y: 0, z: 0, cast: true })).scale.set(0.06, 0.07, 0.05);
-        const top = put(group, mesh({ geo: G.cone, material: SHELL, x: 0.02, y: -0.08, z: 0.02 }));
-        top.scale.set(0.025, 0.09, 0.02);
-        top.rotation.set(Math.PI, 0, 0.2);
-        const low = put(group, mesh({ geo: G.cone, material: DEEP, x: -0.02, y: -0.07, z: 0.02 }));
-        low.scale.set(0.02, 0.07, 0.018);
-        low.rotation.set(Math.PI, 0, -0.3);
+        // a claw for each hand
+        for (const first of hood.arms)
+        {
+            const group = put(first, new Group());
+            group.position.set(0, -0.38, 0.02);
+            put(group, mesh({ geo: G.sphere, material: SHELL, x: 0, y: 0, z: 0, cast: true })).scale.set(0.06, 0.07, 0.05);
+            const top = put(group, mesh({ geo: G.cone, material: SHELL, x: 0.02, y: -0.08, z: 0.02 }));
+            top.scale.set(0.025, 0.09, 0.02);
+            top.rotation.set(Math.PI, 0, 0.2);
+            const low = put(group, mesh({ geo: G.cone, material: DEEP, x: -0.02, y: -0.07, z: 0.02 }));
+            low.scale.set(0.02, 0.07, 0.018);
+            low.rotation.set(Math.PI, 0, -0.3);
+        }
     }
-}
 
     const bass = put(hood, upright());
     bass.position.set(-0.08, 0, 0.32);
@@ -338,7 +338,7 @@ function tentacle(skin: number, len: number, count = 10)
 
     for (let j = 0; j < count; j++)
     {
-        const factor  = j / (count - 1);
+        const factor = j / (count - 1);
         const radius = 0.045 * (1 - 0.65 * factor);
         put(group, mesh({ geo: G.sphere, material: skin, x: factor * len, y: 0, z: 0 })).scale.set(radius * 1.4, radius, radius);
 
@@ -359,64 +359,64 @@ function mallet(parent: Object3D, x: number)
 
 function octopus()
 {
-    const SKIN  = 0x9A4AA0;
+    const SKIN = 0x9A4AA0;
     const DEEP = 0x7A3480;
     const hood = new Hood({ coat: 0xE8E2D4, lapel: 0xC9C2B4, shirt: 0x1A1A20, hand: SKIN });
 
     // a striped shirt: navy hoops round the coat
     addMantle();
 
-function addMantle()
-{
-for (const y of [0.42, 0.56, 0.7])
+    function addMantle()
     {
-        put(hood.body, mesh({ geo: new TorusGeometry(0.27 - (y - 0.42) * 0.12, 0.025, 4, 22), material: 0x2A3A6A, x: 0, y, z: 0 })).rotation.x = Math.PI / 2;
+        for (const y of [0.42, 0.56, 0.7])
+        {
+            put(hood.body, mesh({ geo: new TorusGeometry(0.27 - (y - 0.42) * 0.12, 0.025, 4, 22), material: 0x2A3A6A, x: 0, y, z: 0 })).rotation.x = Math.PI / 2;
+        }
+
+        const head2 = hood.head;
+        // the mantle, big and round, leaning back; big eyes with bar pupils; spots
+        const mantle = put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.32, z: -0.08, cast: true }));
+        mantle.scale.set(0.24, 0.3, 0.26);
+        mantle.rotation.x = -0.35;
+        put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.12, z: 0.04 })).scale.set(0.2, 0.13, 0.18);
+
+        for (const [x, y, z] of [[0.12, 0.42, 0.1], [-0.1, 0.48, 0.02], [0.05, 0.55, -0.08], [-0.14, 0.32, 0.12]])
+        {
+            put(head2, mesh({ geo: G.sphere, material: DEEP, x, y, z })).scale.set(0.03, 0.03, 0.015);
+        }
+
+        for (const sx of [-1, 1])
+        {
+            eye({ object: head2, x: sx * 0.1, y: 0.17, z: 0.15, radius: 0.05, object2: { skin: SKIN, white: 0xF2E8C8, iris: 0xC9A23A, lid: -0.1, bar: true } });
+        }
+
+        put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.08, z: 0.2 })).scale.set(0.03, 0.02, 0.02);
+
+        // a brush in each hand, on the snare
+        for (const first of hood.arms)
+        {
+            put(first, mesh({ geo: G.cyl, material: 0x2A2A2E, x: 0, y: -0.44, z: 0.02 })).scale.set(0.008, 0.18, 0.008);
+            put(first, mesh({ geo: G.cone, material: 0xB9C2C9, x: 0, y: -0.57, z: 0.02 })).scale.set(0.035, 0.1, 0.012);
+        }
     }
-
-    const head2 = hood.head;
-    // the mantle, big and round, leaning back; big eyes with bar pupils; spots
-    const mantle = put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.32, z: -0.08, cast: true }));
-    mantle.scale.set(0.24, 0.3, 0.26);
-    mantle.rotation.x = -0.35;
-    put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.12, z: 0.04 })).scale.set(0.2, 0.13, 0.18);
-
-    for (const [x, y, z] of [[0.12, 0.42, 0.1], [-0.1, 0.48, 0.02], [0.05, 0.55, -0.08], [-0.14, 0.32, 0.12]])
-    {
-        put(head2, mesh({ geo: G.sphere, material: DEEP, x, y, z })).scale.set(0.03, 0.03, 0.015);
-    }
-
-    for (const sx of [-1, 1])
-    {
-        eye({ object: head2, x: sx * 0.1, y: 0.17, z: 0.15, radius: 0.05, object2: { skin: SKIN, white: 0xF2E8C8, iris: 0xC9A23A, lid: -0.1, bar: true } });
-    }
-
-    put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.08, z: 0.2 })).scale.set(0.03, 0.02, 0.02);
-
-    // a brush in each hand, on the snare
-    for (const first of hood.arms)
-    {
-        put(first, mesh({ geo: G.cyl, material: 0x2A2A2E, x: 0, y: -0.44, z: 0.02 })).scale.set(0.008, 0.18, 0.008);
-        put(first, mesh({ geo: G.cone, material: 0xB9C2C9, x: 0, y: -0.57, z: 0.02 })).scale.set(0.035, 0.1, 0.012);
-    }
-}
 
     hood.arms[0].rotation.set(-0.85, 0, 0.1);
     hood.arms[1].rotation.set(-0.85, 0, -0.75);
     hood.sit(0.5);
 
-    const drums2  = BAND.drums;
+    const drums2 = BAND.drums;
     const vibes2 = BAND.vibes;
     const face2  = drums2.face;
-    const reach   = [-0.17, 0.17].map(dz =>
+    const reach  = [-0.17, 0.17].map(dz =>
     {
         const wx   = vibes2.x - drums2.x;
-        const wz  = vibes2.z + dz - drums2.z;
-        const lx  = wx * Math.cos(face2) - wz * Math.sin(face2);
-        const lz  = wx * Math.sin(face2) + wz * Math.cos(face2);
+        const wz   = vibes2.z + dz - drums2.z;
+        const lx   = wx * Math.cos(face2) - wz * Math.sin(face2);
+        const lz   = wx * Math.sin(face2) + wz * Math.cos(face2);
         const from = { x: 0.2, y: 0.62, z: 0.12 };
-        const dx  = lx - 0.02 - from.x;
-        const dzz = lz - from.z;
-        const len = Math.hypot(dx, dzz);
+        const dx   = lx - 0.02 - from.x;
+        const dzz  = lz - from.z;
+        const len  = Math.hypot(dx, dzz);
         const arm  = put(hood, new Group());
         arm.position.set(from.x, from.y, from.z);
         const aim   = Math.atan2(-dzz, dx);
@@ -439,7 +439,7 @@ for (const y of [0.42, 0.56, 0.7])
 }
 
 // ---------- on the stand ----------
-const horn     = seahorse();
+const horn    = seahorse();
 const tenor   = grouper();
 const keys    = turtle();
 const bassist = crab();
@@ -504,7 +504,7 @@ export function updBand(dt: number)
 {
     const heard = noirHeard();
     own = heard ?? (own + dt / eighth()) % NOIR_STEPS;
-    const i   = Math.floor(own) % NOIR_STEPS;
+    const i  = Math.floor(own) % NOIR_STEPS;
     const sc = noirScore(i);
     Object.assign(state, { bar: sc.bar, s: sc.s, trumpet: sc.trumpet, sax: sc.sax, bridge: sc.bridge });
     // (the sax comes up a beat before the last A, and the vibes arms reach over a beat before the bridge)
@@ -515,85 +515,85 @@ export function updBand(dt: number)
 
     placeHorn();
 
-function placeHorn()
-{
-for (const hood of [horn.g, tenor.g, keys, bassist.g, drummer.g])
+    function placeHorn()
     {
-        hood.update(dt);
+        for (const hood of [horn.g, tenor.g, keys, bassist.g, drummer.g])
+        {
+            hood.update(dt);
+        }
+
+        // on the beat: lowest on it, up between (a beat's two eighths); once round a bar for the sway
+        const beat = (Math.cos(Math.PI * (own % 2)) + 1) / 2;
+        const sway = Math.sin(Math.PI * 2 * own / 10);
+        Object.assign(groove, { beat, sway, bar: sc.bar });
+
+        const nod = (hood2: Hood, factor: number) =>
+        {
+            hood2.head.rotation.x += beat * factor;
+            hood2.body.rotation.x = beat * factor * 0.25;
+        };
+
+        const note   = struck(since(x => x.trumpet));
+        const chord  = struck(since(x => x.chord));
+        const tap    = struck(since(x => x.chick || (x.swirl && x.s === TAP_X_S_VALUE)));
+        const pluck  = struck(since(x => x.beat));
+        const mallet = struck(since(x => x.vibes));
+
+        // the trumpet: up at his snout, its bell lifting on each note, his cheeks puffed while he blows
+        horn.horn.rotation.x = 0.3 - note * 0.12;
+
+        for (const cheek of horn.cheeks)
+        {
+            cheek.scale.setScalar(0.05 + ease.blow * 0.025);
+        }
+
+        horn.g.body.rotation.y = sway * 0.1;
+        nod(horn.g, 0.1);
+        // the sax: on its strap at his chest till the last A, then up to his mouth
+        tenor.horn.position.set(0.02, 0.92 + ease.sax * 0.12, 0.28 + ease.sax * 0.04);
+        tenor.horn.rotation.set(0.25 * (1 - ease.sax), 0, 0.3);
+
+        placeRound();
+
+        function placeRound()
+        {
+            for (const [count, first] of tenor.g.arms.entries())
+            {
+                first.rotation.set(-0.5 - ease.sax * 0.55 - (count ? 0 : 0.25), 0, (count ? -1 : 1) * (0.35 + ease.sax * 0.15));
+            }
+
+            tenor.g.body.rotation.z = sway * 0.05;
+            nod(tenor.g, 0.1);
+
+            // the piano: his hands down on each chord
+            for (const [count2, group2] of keys.arms.entries())
+            {
+                group2.rotation.x = -0.8 + chord * 0.25 * (count2 ? 1 : 0.7);
+            }
+
+            nod(keys, 0.08);
+            // the bass: slapped on every beat, swaying with him
+            bassist.g.arms[1].rotation.x = -1.1 - pluck * 0.45;
+            bassist.bass.rotation.z = 0.1 + sway * 0.03;
+            nod(bassist.g, 0.1);
+
+            const round = Math.PI * 2 * own / 5;
+            drummer.g.arms[0].rotation.set(-0.85 + Math.sin(round) * 0.1, Math.cos(round) * 0.18, 0.1);
+            drummer.g.arms[1].rotation.x = -0.85 - tap * 0.35;
+
+            for (const [count3, radius2] of drummer.reach.entries())
+            {
+                const vibes2 = ease.vibes;
+                const strike = count3 === (i & 1) ? mallet : mallet * 0.3;
+                radius2.arm.rotation.set(0, radius2.aim * vibes2 + (1 - vibes2) * (0.8 - count3 * 0.3), (1 - vibes2) * -0.9 - strike * 0.25);
+                radius2.t.scale.x = 0.35 + 0.65 * vibes2;
+            }
+
+            drummer.hang.forEach((group3, index) =>
+            {
+                group3.rotation.z = -1.1 + Math.sin(Math.PI * 2 * own / 10 + index * 1.3) * 0.15;
+            });
+            nod(drummer.g, 0.1);
+        }
     }
-
-    // on the beat: lowest on it, up between (a beat's two eighths); once round a bar for the sway
-    const beat  = (Math.cos(Math.PI * (own % 2)) + 1) / 2;
-    const sway = Math.sin(Math.PI * 2 * own / 10);
-    Object.assign(groove, { beat, sway, bar: sc.bar });
-
-    const nod = (hood2: Hood, factor: number) =>
-    {
-        hood2.head.rotation.x += beat * factor;
-        hood2.body.rotation.x = beat * factor * 0.25;
-    };
-
-    const note    = struck(since(x => x.trumpet));
-    const chord  = struck(since(x => x.chord));
-    const tap    = struck(since(x => x.chick || (x.swirl && x.s === TAP_X_S_VALUE)));
-    const pluck   = struck(since(x => x.beat));
-    const mallet = struck(since(x => x.vibes));
-
-    // the trumpet: up at his snout, its bell lifting on each note, his cheeks puffed while he blows
-    horn.horn.rotation.x = 0.3 - note * 0.12;
-
-    for (const cheek of horn.cheeks)
-    {
-        cheek.scale.setScalar(0.05 + ease.blow * 0.025);
-    }
-
-    horn.g.body.rotation.y = sway * 0.1;
-    nod(horn.g, 0.1);
-    // the sax: on its strap at his chest till the last A, then up to his mouth
-    tenor.horn.position.set(0.02, 0.92 + ease.sax * 0.12, 0.28 + ease.sax * 0.04);
-    tenor.horn.rotation.set(0.25 * (1 - ease.sax), 0, 0.3);
-
-    placeRound();
-
-function placeRound()
-{
-for (const [count, first] of tenor.g.arms.entries())
-    {
-        first.rotation.set(-0.5 - ease.sax * 0.55 - (count ? 0 : 0.25), 0, (count ? -1 : 1) * (0.35 + ease.sax * 0.15));
-    }
-
-    tenor.g.body.rotation.z = sway * 0.05;
-    nod(tenor.g, 0.1);
-
-    // the piano: his hands down on each chord
-    for (const [count2, group2] of keys.arms.entries())
-    {
-        group2.rotation.x = -0.8 + chord * 0.25 * (count2 ? 1 : 0.7);
-    }
-
-    nod(keys, 0.08);
-    // the bass: slapped on every beat, swaying with him
-    bassist.g.arms[1].rotation.x = -1.1 - pluck * 0.45;
-    bassist.bass.rotation.z = 0.1 + sway * 0.03;
-    nod(bassist.g, 0.1);
-
-    const round = Math.PI * 2 * own / 5;
-    drummer.g.arms[0].rotation.set(-0.85 + Math.sin(round) * 0.1, Math.cos(round) * 0.18, 0.1);
-    drummer.g.arms[1].rotation.x = -0.85 - tap * 0.35;
-
-    for (const [count3, radius2] of drummer.reach.entries())
-    {
-        const vibes2  = ease.vibes;
-        const strike = count3 === (i & 1) ? mallet : mallet * 0.3;
-        radius2.arm.rotation.set(0, radius2.aim * vibes2 + (1 - vibes2) * (0.8 - count3 * 0.3), (1 - vibes2) * -0.9 - strike * 0.25);
-        radius2.t.scale.x = 0.35 + 0.65 * vibes2;
-    }
-
-    drummer.hang.forEach((group3, index) =>
-    {
-        group3.rotation.z = -1.1 + Math.sin(Math.PI * 2 * own / 10 + index * 1.3) * 0.15;
-    });
-    nod(drummer.g, 0.1);
-}
-}
 }

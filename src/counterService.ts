@@ -20,8 +20,8 @@ import { crowd } from './wardrobe';
 import { gapLogs, ROAD1_X, ROAD2_X, ROAD_HALF } from './world';
 import type { Out } from './counters';
 
-const SLOT_STEP_COUNT                       = 5;
-const AHEAD_ALONG_THRESHOLD                 = 0.3;
+const SLOT_STEP_COUNT                              = 5;
+const AHEAD_ALONG_THRESHOLD                        = 0.3;
 export const GOING_THRESHOLD                       = 0.06;
 export const DRIVE_WAS_THRESHOLD                   = 0.6;
 export const DRIVE_CUSTOMER_HELD_THRESHOLD         = 0.6;
@@ -34,6 +34,7 @@ export const GET_OUT_OUT2_T_THRESHOLD_2            = 0.55;
 export const UPD_COUNTER_LEFT_THRESHOLD            = 0.5;
 export const UPD_COUNTER_LEFT_THRESHOLD_2          = 0.25;
 export const UPD_COUNTER_CUSTOMER2_PAY_T_THRESHOLD = 0.2;
+
 export interface Customer {
     g:       Group;
     want:    number;
@@ -90,6 +91,7 @@ interface CounterSpec {
 
     oncoming?: [from: Vector3, to: Vector3];
 }
+
 export interface Counter extends CounterSpec {
     queue:  Customer[];
     spawnT: number;
@@ -101,6 +103,7 @@ export interface Counter extends CounterSpec {
     stock:  Holder;
     cash:   Holder;
 }
+
 function makeCounter(counterSpec: CounterSpec, stockCap: number): Counter
 {
     return {
@@ -114,6 +117,7 @@ function makeCounter(counterSpec: CounterSpec, stockCap: number): Counter
         }, 90),
     };
 }
+
 function place(counter: Counter, ...ms: Object3D[])
 {
     for (const object of ms)
@@ -127,6 +131,7 @@ function place(counter: Counter, ...ms: Object3D[])
         counter.meshes.push(object);
     }
 }
+
 function counterModel({ len, depth, top, x, z, ry }: { len: number; depth: number; top: number; x: number; z: number; ry: number })
 {
     const body               = mesh({ geo: new BoxGeometry(len, 0.9, depth), material: 0xE8F1F6, x: 0, y: 0.45, z: 0, cast: true });
@@ -140,6 +145,7 @@ function counterModel({ len, depth, top, x, z, ry }: { len: number; depth: numbe
 
     return group;
 }
+
 function dropPad(at: Vector3, icon: string)
 {
     const decal2 = decal(1.9, (context, width2, height2) => drawPad({ context, width: width2, height: height2, icon }));
@@ -147,6 +153,7 @@ function dropPad(at: Vector3, icon: string)
 
     return decal2.mesh;
 }
+
 export const C1 = makeCounter({
     price:      FISH_PRICE.walk, maxQ:       6, spawnEvery: 2.4, patience:   40, want:       [1, 3], enabled:    true, isSled:     false, icon:       'fish',
     crowd:      'marketing', qPer:       1,
@@ -165,6 +172,7 @@ export const C1 = makeCounter({
 place(C1, counterModel({ len: 2.2, depth: 0.9, top: 0x5FA8C8, x: 3, z: 7.95, ry: 0 }), dropPad(C1.dropPos!, '🐟'));
 const lane = (roadX: number, side: -1 | 1) => roadX + side * ROAD_HALF / 2;
 const WIN1 = { x: 7.95, z: -1 };
+
 export const SLED = makeCounter({
     price:      FISH_PRICE.sled, maxQ:       3, spawnEvery: 7, patience:   55, want:       [4, 8], enabled:    false, isSled:     true, icon:       'fish',
     crowd:      'marketing', qPer:       0.5,
@@ -181,6 +189,7 @@ export const SLED = makeCounter({
     oncoming: [V(lane(ROAD1_X, 1), 0, -40), V(lane(ROAD1_X, 1), 0, 32)],
 }, 48);
 place(SLED, counterModel({ len: 2.2, depth: 0.9, top: 0xF2B33D, x: WIN1.x, z: WIN1.z, ry: Math.PI / 2 }), dropPad(SLED.dropPos!, '🚗'));
+
 export const TAKEOUT = makeCounter({
     price:      SUSHI_PRICE.box, maxQ:       3, spawnEvery: 7, patience:   55, want:       [3, 6], enabled:    false, isSled:     true, icon:       'box',
     crowd:      'promo', qPer:       0.5,
@@ -198,6 +207,7 @@ export const TAKEOUT = makeCounter({
 }, 24);
 place(TAKEOUT, counterModel({ len: KIOSK.len, depth: 0.8, top: 0xF2B33D, x: KIOSK.x, z: KIOSK.z, ry: Math.PI / 2 }));
 export const COUNTERS = [C1, SLED, TAKEOUT];
+
 function open(counter: Counter)
 {
     counter.enabled = true;
@@ -208,11 +218,13 @@ function open(counter: Counter)
 
     return counter.meshes;
 }
+
 export function repriceFish()
 {
     C1.price = priced(FISH_PRICE.walk, boost('fillets'));
     SLED.price = priced(FISH_PRICE.sled, boost('fillets'));
 }
+
 export function openSled()
 {
     gapLogs.forEach(object =>
@@ -222,6 +234,7 @@ export function openSled()
 
     return open(SLED);
 }
+
 export function openTakeout()
 {
     if (shut)
@@ -232,8 +245,10 @@ export function openTakeout()
 
     return open(TAKEOUT);
 }
+
 // The old sled window, stood shut in stage 2 till the takeout kiosk opens (null once it's down, or if never built).
 let shut: Object3D | null = null;
+
 export function shutSledWindow()
 {
     const stall = SLED.meshes[0];
@@ -296,8 +311,10 @@ export function shutSledWindow()
 
     return sign;
 }
-const SIGN_TURN = Math.atan2(5, 12);
+
+const SIGN_TURN                  = Math.atan2(5, 12);
 export const leaving: Customer[] = [];
+
 function newCustomer(counter: Counter, at: Vector3, want: number)
 {
     const isSled = counter.isSled;
@@ -322,7 +339,7 @@ function newCustomer(counter: Counter, at: Vector3, want: number)
             ? i =>
             {
                 const point = group.position;
-                const j    = i % 2;
+                const j     = i % 2;
 
                 return V(point.x + (j - 0.5) * 0.36, 0.66 + Math.floor(i / 2) * 0.105, point.z - Math.cos(customer.h) * 0.52);
             }
@@ -331,10 +348,12 @@ function newCustomer(counter: Counter, at: Vector3, want: number)
 
     return customer;
 }
+
 export function spawnCustomer(counter: Counter)
 {
     counter.queue.push(newCustomer(counter, counter.spawn(), randi(counter.want[0], counter.want[1])));
 }
+
 // Now and then, a driver on the far lane going the other way: they drive on by without stopping at the counter.
 export function passBy(counter: Counter, dt: number)
 {
@@ -345,11 +364,12 @@ export function passBy(counter: Counter, dt: number)
 
     counter.passT = rand(6, 16);
     const [from, to] = counter.oncoming;
-    const customer  = newCustomer(counter, from, 0);
+    const customer   = newCustomer(counter, from, 0);
     customer.h = Math.atan2(to.x - from.x, to.z - from.z);
     customer.path = [to.clone()];
     leaving.push(customer);
 }
+
 // Redraws the order bubble when the count or the patience ring has changed.
 export function showOrder(counter: Counter, customer: Customer, left: number)
 {
@@ -364,6 +384,7 @@ export function showOrder(counter: Counter, customer: Customer, left: number)
     drawBubble({ context: customer.bt.ctx, width: 128, height: 128, count: customer.want - customer.got, left, icon: counter.icon });
     customer.bt.tex.needsUpdate = true;
 }
+
 export function pay(counter: Counter, customer: Customer)
 {
     const from = customer.g.position.clone();
@@ -402,6 +423,7 @@ export function pay(counter: Counter, customer: Customer)
         glint(V(counter.cashPos.x, FY + 0.5, counter.cashPos.z));
     }
 }
+
 export function depart(counter: Counter, customer: Customer, stars?: number)
 {
     if (stars !== undefined)
@@ -416,46 +438,53 @@ export function depart(counter: Counter, customer: Customer, stars?: number)
     customer.path = counter.exit();
     leaving.push(customer);
 }
+
 export const AHEAD = 4.2;
-const LANE = 0.85;
+const LANE         = 0.85;
+
 export function ahead({ customer, tgt, point, reach }: { customer: Customer; tgt: XZ; point: XZ; reach: number })
 {
     const position2 = customer.g.position;
-    const dx       = tgt.x - position2.x;
-    const dz       = tgt.z - position2.z;
-    const distance = Math.hypot(dx, dz);
+    const dx        = tgt.x - position2.x;
+    const dz        = tgt.z - position2.z;
+    const distance  = Math.hypot(dx, dz);
     const ox        = point.x - position2.x;
-    const oz       = point.z - position2.z;
-    const along    = (ox * dx + oz * dz) / distance;
+    const oz        = point.z - position2.z;
+    const along     = (ox * dx + oz * dz) / distance;
 
     return along > AHEAD_ALONG_THRESHOLD && along < reach && Math.abs(ox * dz - oz * dx) / distance < LANE;
 }
+
 export const drivers = () => leaving.concat(...COUNTERS.map(counter => counter.queue)).filter(customer => customer.isSled);
-export const BOOP_AT                = 8;
+export const BOOP_AT = 8;
+
 export function onSled(customer: Customer, x: number, z: number)
 {
     const point = customer.g.position;
-    const cs   = Math.cos(customer.h);
-    const sn   = Math.sin(customer.h);
+    const cs    = Math.cos(customer.h);
+    const sn    = Math.sin(customer.h);
 
     return V(point.x + x * cs + z * sn, 0, point.z - x * sn + z * cs);
 }
-export const SEAT_Y  = 0.28;
+
+export const SEAT_Y = 0.28;
 export const SEAT_Z = 0.1;
+
 export function standAt(customer: Customer, out2: Out, y = groundY({ point: out2.w.g.position }) - customer.g.position.y)
 {
     const point = customer.g.position;
-    const at   = out2.w.g.position;
-    const dx   = at.x - point.x;
-    const dz   = at.z - point.z;
-    const cs   = Math.cos(customer.h);
-    const sn   = Math.sin(customer.h);
+    const at    = out2.w.g.position;
+    const dx    = at.x - point.x;
+    const dz    = at.z - point.z;
+    const cs    = Math.cos(customer.h);
+    const sn    = Math.sin(customer.h);
     out2.d.position.set(dx * cs - dz * sn, y, dx * sn + dz * cs);
     out2.d.rotation.y = out2.w.h - customer.h;
     customer.mood.position.set(out2.d.position.x, out2.d.position.y + 1.55 * out2.d.style.height, out2.d.position.z);
     customer.mood.visible = true;
     customer.mood.material = moodMat('angry');
 }
+
 export function hopOut(customer: Customer, out2: Out, factor: number)
 {
     out2.w.g.position.lerpVectors(onSled(customer, 0, SEAT_Z), out2.door, factor);

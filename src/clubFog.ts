@@ -11,7 +11,7 @@ const RECT = { x0: LOANS.x0 - 1.1, x1: distance.x - 0.12, z0: DEN.z0 - 0.5, z1: 
 const SHEETS = [0.15, 0.6, 1.1, 1.6, 2.15, 2.65, 3.05];
 
 const LIFT = 5;
-const FAR = Math.hypot(distance.x - RECT.x0, Math.max(distance.z0 - RECT.z0, RECT.z1 - distance.z1)) + 2;
+const FAR  = Math.hypot(distance.x - RECT.x0, Math.max(distance.z0 - RECT.z0, RECT.z1 - distance.z1)) + 2;
 
 function cloudTex(count = 128)
 {
@@ -27,32 +27,33 @@ function cloudTex(count = 128)
     };
 
     const values = new Float32Array(count * count);
-    const ease  = (time: number) => time * time * (3 - 2 * time);
+    const ease   = (time: number) => time * time * (3 - 2 * time);
 
     for (const [cells, width] of [[4, 0.5], [8, 0.25], [16, 0.15], [32, 0.1]])
     {
         const group = Array.from({ length: cells * cells }, rnd);
-        const at   = (i: number, j: number) => group[(j % cells) * cells + (i % cells)];
+        const at    = (i: number, j: number) => group[(j % cells) * cells + (i % cells)];
 
         const applyEase = () =>
-{
-for (let y = 0; y < count; y++)
         {
-            for (let x = 0; x < count; x++)
+            for (let y = 0; y < count; y++)
             {
-                const fx      = x / count * cells;
-                const fy     = y / count * cells;
-                const i      = Math.floor(fx);
-                const j      = Math.floor(fy);
-                const tx     = ease(fx - i);
-                const ty     = ease(fy - j);
-                const top     = at(i, j) + (at(i + 1, j) - at(i, j)) * tx;
-                const bottom = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * tx;
-                values[y * count + x] += width * (top + (bottom - top) * ty);
+                for (let x = 0; x < count; x++)
+                {
+                    const fx     = x / count * cells;
+                    const fy     = y / count * cells;
+                    const i      = Math.floor(fx);
+                    const j      = Math.floor(fy);
+                    const tx     = ease(fx - i);
+                    const ty     = ease(fy - j);
+                    const top    = at(i, j) + (at(i + 1, j) - at(i, j)) * tx;
+                    const bottom = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * tx;
+                    values[y * count + x] += width * (top + (bottom - top) * ty);
+                }
             }
-        }
-};
-applyEase();
+        };
+
+        applyEase();
     }
 
     const data = new Uint8Array(count * count * 4);
@@ -118,7 +119,7 @@ SHEETS.forEach((height, i) =>
 });
 parts.den.add(fog);
 
-let factor   = 0;
+let factor  = 0;
 let lifting = false;
 
 export function liftFog()

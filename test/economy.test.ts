@@ -195,7 +195,7 @@ describe('takeout kiosk', () =>
     {
         const game        = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 4, rice: 4 });
         const { TAKEOUT } = game.counters;
-        const { sushi }  = game.restaurant;
+        const { sushi }   = game.restaurant;
         TAKEOUT.maxQ = 0;
         sushi.spawnT = Infinity; // no diners to eat the plates
         game.runUntil(() => TAKEOUT.stock.items.length === 2 && sushi.slots.filter(Boolean).length === 2, 20);

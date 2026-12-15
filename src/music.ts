@@ -10,17 +10,20 @@ import { eighth as rainEighth, RAIN_STEPS, RAIN_TUNE, rainLevel, playRain } from
 import { staging } from './stageView';
 import { stageProgress } from './upgradeTiles';
 import { MARKET, SCHEDULE_AWAY_THRESHOLD, UPD_KORKI_TUNE_FACTOR_THRESHOLD, UPD_LOUNGE_FACTOR_THRESHOLD, UPD_MUSIC_DEN_THRESHOLD, UPD_MUSIC_HARBOR_THRESHOLD, UPD_MUSIC_KORKI_THRESHOLD, UPD_MUSIC_RAIN_THRESHOLD, UPD_NOIR_FACTOR_THRESHOLD, UPD_RAIN_TUNE_FACTOR_THRESHOLD, cellar, market, musicThemesState, newVerse } from './musicThemes';
+
 export { BANDS, classes, voicing, compose, MARKET_CHORDS, marketTune } from './musicThemes';
 import { GLOOP, harborK, play, stepLen, verseLen, which } from './musicParts';
+
 export { GLOOP_TUNE, harborK } from './musicParts';
 
 let step         = 0;
 let next         = 0;
 let on           = false;
 let playingStage = 0;
-let hushed   = 0;
+let hushed       = 0;
 // The lounge band's place: the eighth it's on and when the next is due; it starts from the top each time it comes in.
 let lounge = { on: false, step: 0, next: 0 };
+
 function updLounge(factor: number, now: number)
 {
     loungeLevel(Math.sin(factor * Math.PI / 2));
@@ -50,7 +53,9 @@ function updLounge(factor: number, now: number)
         lounge.step = (lounge.step + 1) % LOUNGE_STEPS;
     }
 }
+
 let statue = { on: false, step: 0, next: 0 };
+
 function updKorkiTune(factor: number, now: number)
 {
     korkiLevel(Math.sin(factor * Math.PI / 2));
@@ -78,7 +83,9 @@ function updKorkiTune(factor: number, now: number)
         statue.step = (statue.step + 1) % KORKI_STEPS;
     }
 }
+
 let house = { on: false, step: 0, next: 0 };
+
 function updRainTune(factor: number, now: number)
 {
     rainLevel(Math.sin(factor * Math.PI / 2));
@@ -106,7 +113,9 @@ function updRainTune(factor: number, now: number)
         house.step = (house.step + 1) % RAIN_STEPS;
     }
 }
+
 let noir = { on: false, step: 0, next: 0 };
+
 function updNoir(factor: number, muffle: number, vol: number, now: number)
 {
     noirLevel(Math.sin(factor * Math.PI / 2) * vol, muffle);
@@ -139,6 +148,7 @@ function updNoir(factor: number, muffle: number, vol: number, now: number)
         noir.step = (noir.step + 1) % NOIR_STEPS;
     }
 }
+
 export const noirHeard = () =>
 {
     const context = audioContext();
@@ -153,7 +163,9 @@ export const noirHeard = () =>
 
     return (((noir.step - (noir.next - out) / noirEighth()) % NOIR_STEPS) + NOIR_STEPS) % NOIR_STEPS;
 };
+
 export const musicMix = () => ({ stage: musicThemesState.stageMix?.gain.value ?? 1, lounge: loungeMix(), noir: noirMix() });
+
 export function updMusic(dt: number)
 {
     if (!audioContext())
@@ -166,9 +178,9 @@ export function updMusic(dt: number)
     hushed = hush ? hushed + dt : 0;
     // the game's sounds in the key of whichever music is on top (schedule crossfades them)
     const harbor = harborK();
-    const den   = club.k;
-    const korki = korkiK();
-    const rain  = rainSongK();
+    const den    = club.k;
+    const korki  = korkiK();
+    const rain   = rainSongK();
 
     const chooseRoot = (): number =>
     {
@@ -208,6 +220,7 @@ export function updMusic(dt: number)
     key.root = chooseRoot();
     schedule();
 }
+
 function schedule()
 {
     const context = audioContext();
@@ -228,51 +241,52 @@ function schedule()
         return;
     }
 
-    const now     = context.currentTime;
+    const now    = context.currentTime;
     const harbor = harborK();
     const den    = club.k;
     const korki  = korkiK();
     const rain   = rainSongK();
     const pot    = potPlaying();
-    const away    = Math.max(harbor, den, korki, rain);
+    const away   = Math.max(harbor, den, korki, rain);
 
     applyClub();
 
-function applyClub()
-{
-musicThemesState.stageMix?.gain.setTargetAtTime(pot ? 0 : Math.cos(away * Math.PI / 2), now, potFading() ? 0.5 : 0.15);
-    updLounge(harbor, now);
-    updKorkiTune(korki, now);
-    updRainTune(rain, now);
-    updNoir(den, club.muffle, club.vol, now);
-
-    // a fresh start: the first time, after the music was off or a long stall, and in a new stage (or down the ladder)
-    if (!on || next < now - 5 || playingStage !== which())
+    function applyClub()
     {
-        on = true;
-        playingStage = which();
-        step = 0;
-        next = now + 0.1;
-        musicThemesState.verses = 0;
-        newVerse();
-    }
+        musicThemesState.stageMix?.gain.setTargetAtTime(pot ? 0 : Math.cos(away * Math.PI / 2), now, potFading() ? 0.5 : 0.15);
+        updLounge(harbor, now);
+        updKorkiTune(korki, now);
+        updRainTune(rain, now);
+        updNoir(den, club.muffle, club.vol, now);
 
-    while (next < now + 0.2)
-    {
-
-        if (next >= now && hushed < 2 && away < SCHEDULE_AWAY_THRESHOLD && !pot)
+        // a fresh start: the first time, after the music was off or a long stall, and in a new stage (or down the ladder)
+        if (!on || next < now - 5 || playingStage !== which())
         {
-            play(step, next - now);
-        }
-
-        next += stepLen();
-
-        if (++step === verseLen())
-        {
+            on = true;
+            playingStage = which();
             step = 0;
+            next = now + 0.1;
+            musicThemesState.verses = 0;
             newVerse();
         }
+
+        while (next < now + 0.2)
+        {
+
+            if (next >= now && hushed < 2 && away < SCHEDULE_AWAY_THRESHOLD && !pot)
+            {
+                play(step, next - now);
+            }
+
+            next += stepLen();
+
+            if (++step === verseLen())
+            {
+                step = 0;
+                newVerse();
+            }
+        }
     }
 }
-}
+
 onAudio(() => onTick(schedule));

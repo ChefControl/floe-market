@@ -6,12 +6,14 @@ import { CELLAR_SCALE_COUNT_3, CELLAR_STEP_COUNT, CELLAR_X_THRESHOLD, CY, IRON, 
 import { FRAME_H } from './cellarWalls';
 import { door } from './cellarStand';
 
-export const gongDisc = new Group();
+export const gongDisc                      = new Group();
 let gongBronze: MeshLambertMaterial | null = null;
+
 export function gongMaterial()
 {
     return gongBronze;
 }
+
 later(() =>
 {
     gongBronze = new MeshLambertMaterial({ color: 0xC9A23A, emissive: 0x5A3A0A });
@@ -89,7 +91,7 @@ later(() =>
 later(() =>
 {
 
-    const time  = door('kitchen');
+    const time = door('kitchen');
     const span = time.x1 - time.x0 + 0.6;
     const x    = (time.x0 + time.x1) / 2;
     const z    = (time.z0 + time.z1) / 2 + 0.06;
@@ -103,7 +105,7 @@ later(() =>
 
     // the hearth: a long clay stove with a glowing fire-mouth under the pot, and a prep counter behind it
     const height = HEARTH;
-    const group = add(cellar, new Group());
+    const group  = add(cellar, new Group());
     group.position.set(height.x, CY, height.z);
     box({ parent: group, color: 0x9A5B3E, x: 0, y: height.h / 2, z: 0, sx: height.w, sy: height.h, sz: height.d });
     box({ parent: group, color: 0x5E3B2C, x: 0, y: height.h + 0.04, z: 0, sx: height.w + 0.12, sy: 0.08, sz: height.d + 0.12 });
@@ -113,37 +115,38 @@ later(() =>
 
     addEmber();
 
-function addEmber()
-{
-for (const dx of [-0.7, 0, 0.7])
+    function addEmber()
     {
-        box({ parent: group, color: 0x3E2A20, x: dx, y: height.h * 0.75 + 0.04, z: height.d / 2 + 0.3, sx: 0.6, sy: 0.03, sz: 0.5, cast: false });
+        for (const dx of [-0.7, 0, 0.7])
+        {
+            box({ parent: group, color: 0x3E2A20, x: dx, y: height.h * 0.75 + 0.04, z: height.d / 2 + 0.3, sx: 0.6, sy: 0.03, sz: 0.5, cast: false });
+        }
+
+        const EMBER = glow(0xFF7A2A, 0xFF5A10);
+        box({ parent: group, color: 0x1E1410, x: 0, y: 0.3, z: height.d / 2 + 0.005, sx: 0.62, sy: 0.36, sz: 0.02, cast: false });
+        box({ parent: group, color: EMBER, x: 0, y: 0.2, z: height.d / 2 + 0.012, sx: 0.46, sy: 0.12, sz: 0.02, cast: false });
+
+        for (const x of [-0.12, 0.1])
+        {
+            add(group, mesh({ geo: G.sphere, material: EMBER, x, y: 0.3, z: height.d / 2 + 0.02 })).scale.set(0.08, 0.13, 0.03);
+        }
+
+        add(group, mesh({ geo: new TorusGeometry(0.72, 0.05, 6, 24), material: IRON, x: 0, y: height.h + 0.09, z: 0 })).rotation.x = Math.PI / 2;
+        // the prep counter behind the hearth, against the wall: a board, a fish, cabbages and a knife
+        const back = (KITCHEN.z0 - 0.3 + height.z - height.d / 2) / 2 - height.z;
+        box({ parent: group, color: WOOD, x: 0, y: 0.45, z: back, sx: height.w, sy: 0.9, sz: 0.35 });
+        box({ parent: group, color: 0xE6CFA0, x: -0.9, y: 0.92, z: back, sx: 0.7, sy: 0.04, sz: 0.3 });
+        add(group, mesh({ geo: G.sphere, material: 0xE59A6B, x: -0.95, y: 0.98, z: back, cast: true })).scale.set(0.28, 0.07, 0.1);
+        box({ parent: group, color: 0xC9CDD2, x: -0.55, y: 0.95, z: back + 0.05, sx: 0.26, sy: 0.01, sz: 0.05, cast: false });
+
+        for (const x of [0.3, 0.6, 1.25])
+        {
+            add(group, mesh({ geo: G.sphere, material: 0x8FC46A, x, y: 1.02, z: back, cast: true })).scale.set(0.15, 0.13, 0.15);
+        }
     }
-
-    const EMBER = glow(0xFF7A2A, 0xFF5A10);
-    box({ parent: group, color: 0x1E1410, x: 0, y: 0.3, z: height.d / 2 + 0.005, sx: 0.62, sy: 0.36, sz: 0.02, cast: false });
-    box({ parent: group, color: EMBER, x: 0, y: 0.2, z: height.d / 2 + 0.012, sx: 0.46, sy: 0.12, sz: 0.02, cast: false });
-
-    for (const x of [-0.12, 0.1])
-    {
-        add(group, mesh({ geo: G.sphere, material: EMBER, x, y: 0.3, z: height.d / 2 + 0.02 })).scale.set(0.08, 0.13, 0.03);
-    }
-
-    add(group, mesh({ geo: new TorusGeometry(0.72, 0.05, 6, 24), material: IRON, x: 0, y: height.h + 0.09, z: 0 })).rotation.x = Math.PI / 2;
-    // the prep counter behind the hearth, against the wall: a board, a fish, cabbages and a knife
-    const back = (KITCHEN.z0 - 0.3 + height.z - height.d / 2) / 2 - height.z;
-    box({ parent: group, color: WOOD, x: 0, y: 0.45, z: back, sx: height.w, sy: 0.9, sz: 0.35 });
-    box({ parent: group, color: 0xE6CFA0, x: -0.9, y: 0.92, z: back, sx: 0.7, sy: 0.04, sz: 0.3 });
-    add(group, mesh({ geo: G.sphere, material: 0xE59A6B, x: -0.95, y: 0.98, z: back, cast: true })).scale.set(0.28, 0.07, 0.1);
-    box({ parent: group, color: 0xC9CDD2, x: -0.55, y: 0.95, z: back + 0.05, sx: 0.26, sy: 0.01, sz: 0.05, cast: false });
-
-    for (const x of [0.3, 0.6, 1.25])
-    {
-        add(group, mesh({ geo: G.sphere, material: 0x8FC46A, x, y: 1.02, z: back, cast: true })).scale.set(0.15, 0.13, 0.15);
-    }
-}
 });
 export const potStew = new MeshLambertMaterial({ color: 0xC9803A });
+
 export const potMesh = (() =>
 {
     const group = add(cellar, new Group());
@@ -156,41 +159,42 @@ export const potMesh = (() =>
     add(group, mesh({ geo: new TorusGeometry(0.85, 0.06, 6, 24), material: 0x3E3E44, x: 0, y: y + 0.56, z: 0 })).rotation.x = Math.PI / 2;
 
     const addLadle = () =>
-{
-for (const scale2 of [-1, 1])
     {
-        add(group, mesh({ geo: new TorusGeometry(0.12, 0.035, 5, 10), material: 0x3E3E44, x: scale2 * 0.92, y: y + 0.44, z: 0 })).rotation.y = Math.PI / 2;
-    }
+        for (const scale2 of [-1, 1])
+        {
+            add(group, mesh({ geo: new TorusGeometry(0.12, 0.035, 5, 10), material: 0x3E3E44, x: scale2 * 0.92, y: y + 0.44, z: 0 })).rotation.y = Math.PI / 2;
+        }
 
-    // the stew and what's in it, which rise and fall with the bowls waiting (ringKitchen moves this)
-    const fill = add(group, new Group());
-    fill.name = 'potFill';
-    add(fill, mesh({ geo: new CylinderGeometry(0.8, 0.8, 0.02, 20), material: potStew, x: 0, y: POT_TOP, z: 0 }));
-    // what's in it, on a fixed scatter
-    const bits: [number, number, number, number][] = [
-        [0x8FC46A, 0.32, 0.05, 0.16], [0x8FC46A, 0.28, 0.05, 0.14], [0x8FC46A, 0.3, 0.05, 0.15], // cabbage
-        [0xF4F1EA, 0.13, 0.11, 0.13], [0xF4F1EA, 0.13, 0.11, 0.13], [0xF4F1EA, 0.13, 0.11, 0.13],
-        [0xE8833A, 0.1, 0.04, 0.1], [0xE8833A, 0.1, 0.04, 0.1], [0xE8833A, 0.1, 0.04, 0.1], // carrot
-        [0xF2A68A, 0.18, 0.07, 0.12], [0xF2A68A, 0.18, 0.07, 0.12],
-    ];
-    bits.forEach(([color2, sx, sy, sz], i) =>
-    {
-        const angle   = i * 2.4;
-        const radius = 0.18 + ((i * 0.37) % 0.45);
-        const tofu   = color2 === TOFU_COLOR_VALUE;
-        const mesh2   = add(fill, mesh({ geo: tofu ? G.box : G.sphere, material: color2, x: Math.cos(angle) * radius, y: POT_TOP + 0.02, z: Math.sin(angle) * radius }));
-        mesh2.scale.set(sx, sy, sz);
-        mesh2.rotation.y = angle;
-    });
-    // the ladle, leaning on the rim
-    const ladle = add(group, new Group());
-    ladle.position.set(0.55, POT_TOP + 0.05, -0.35);
-    ladle.rotation.z = -0.6;
-    ladle.name = 'potLadle';
-    add(ladle, mesh({ geo: G.rope, material: WOOD, x: 0, y: 0.5, z: 0 })).scale.set(1.3, 1.1, 1.3);
-    add(ladle, mesh({ geo: G.sphere, material: 0x9AA4AC, x: 0, y: -0.02, z: 0 })).scale.set(0.13, 0.07, 0.13);
-};
-addLadle();
+        // the stew and what's in it, which rise and fall with the bowls waiting (ringKitchen moves this)
+        const fill = add(group, new Group());
+        fill.name = 'potFill';
+        add(fill, mesh({ geo: new CylinderGeometry(0.8, 0.8, 0.02, 20), material: potStew, x: 0, y: POT_TOP, z: 0 }));
+        // what's in it, on a fixed scatter
+        const bits: [number, number, number, number][] = [
+            [0x8FC46A, 0.32, 0.05, 0.16], [0x8FC46A, 0.28, 0.05, 0.14], [0x8FC46A, 0.3, 0.05, 0.15], // cabbage
+            [0xF4F1EA, 0.13, 0.11, 0.13], [0xF4F1EA, 0.13, 0.11, 0.13], [0xF4F1EA, 0.13, 0.11, 0.13],
+            [0xE8833A, 0.1, 0.04, 0.1], [0xE8833A, 0.1, 0.04, 0.1], [0xE8833A, 0.1, 0.04, 0.1], // carrot
+            [0xF2A68A, 0.18, 0.07, 0.12], [0xF2A68A, 0.18, 0.07, 0.12],
+        ];
+        bits.forEach(([color2, sx, sy, sz], i) =>
+        {
+            const angle  = i * 2.4;
+            const radius = 0.18 + ((i * 0.37) % 0.45);
+            const tofu   = color2 === TOFU_COLOR_VALUE;
+            const mesh2  = add(fill, mesh({ geo: tofu ? G.box : G.sphere, material: color2, x: Math.cos(angle) * radius, y: POT_TOP + 0.02, z: Math.sin(angle) * radius }));
+            mesh2.scale.set(sx, sy, sz);
+            mesh2.rotation.y = angle;
+        });
+        // the ladle, leaning on the rim
+        const ladle = add(group, new Group());
+        ladle.position.set(0.55, POT_TOP + 0.05, -0.35);
+        ladle.rotation.z = -0.6;
+        ladle.name = 'potLadle';
+        add(ladle, mesh({ geo: G.rope, material: WOOD, x: 0, y: 0.5, z: 0 })).scale.set(1.3, 1.1, 1.3);
+        add(ladle, mesh({ geo: G.sphere, material: 0x9AA4AC, x: 0, y: -0.02, z: 0 })).scale.set(0.13, 0.07, 0.13);
+    };
+
+    addLadle();
 
     return group;
 })();
@@ -219,14 +223,15 @@ later(() =>
         }
     }
 });
-export const CEDAR        = 0xB98B5A;
+export const CEDAR       = 0xB98B5A;
 export const CEDAR_DARK  = 0xA67A4C;
 export const HINOKI      = 0xD9B98A;
 export const BAMBOO      = 0xC9A86A;
 export const BAMBOO_DARK = 0xA88850;
-export const ROPE         = 0xCDB56C;
+export const ROPE        = 0xCDB56C;
 export const ICE         = 0xD8EBF0;
 export const SALT        = 0xF4F4EE;
+
 export function inkBoard({ parent, ch, y, z }: { parent: Object3D; ch: string; y: number; z: number })
 {
     const canvasTex2 = canvasTex(96, 128, (context, width2, height) =>
@@ -266,6 +271,7 @@ export function inkBoard({ parent, ch, y, z }: { parent: Object3D; ch: string; y
 
     add(parent, mesh({ geo: G.sphere, material: WOOD_DARK, x: 0, y: y + 0.26, z: z - 0.01 })).scale.setScalar(0.018);
 }
+
 export function spout(parent: Object3D, x: number, y: number)
 {
     const group = add(parent, new Group());

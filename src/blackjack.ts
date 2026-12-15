@@ -55,7 +55,7 @@ function shuffled(rng: () => number): Card[]
 export function handValue(cards: Card[])
 {
     let total = 0;
-    let aces = 0;
+    let aces  = 0;
 
     for (const card of cards)
     {
@@ -87,7 +87,7 @@ export interface Result { outcome: Outcome; payout: number }
 
 function score({ player, dealer, stake, split }: { player: Card[]; dealer: Card[]; stake: number; split: boolean }): Result
 {
-    const point     = total(player);
+    const point    = total(player);
     const distance = total(dealer);
     const natural  = isBlackjack(player) && !split;
 
@@ -209,7 +209,7 @@ export class BlackjackRound
     private constructor(private readonly shoe: Shoe, stake: number)
     {
     // straight off the top of the shoe: player, dealer, player, dealer
-        const player  = [shoe.draw()];
+        const player = [shoe.draw()];
         const dealer = [shoe.draw()];
         player.push(shoe.draw());
         dealer.push(shoe.draw());
@@ -336,7 +336,7 @@ export class BlackjackRound
             return {};
         }
 
-        const hand  = this.hands[this.active];
+        const hand = this.hands[this.active];
         const take = hand.stake;
         const time = total(hand.cards);
         hand.stake *= 2;
@@ -355,7 +355,7 @@ export class BlackjackRound
         }
 
         const [card, second] = this.hands[0].cards;
-        const stake         = this.hands[0].stake;
+        const stake          = this.hands[0].stake;
         this.hands = [card, second].map(card2 => ({ cards: [card2, this.shoe.draw()], stake, split: true }));
 
         if (card.rank === 1)
@@ -455,7 +455,7 @@ export class BlackjackRound
             return 0;
         }
 
-        const left    = this.shoe.left;
+        const left   = this.shoe.left;
         const object = this.outcome(() => left.pop()!);
 
         return object.results.reduce((total2, x) => total2 + x.payout, 0) + object.insured;
@@ -488,7 +488,7 @@ const VERB = { win: 'wins', push: 'pushes', bust: 'busts', lose: 'loses', blackj
 export function resultLine(blackjackRound: BlackjackRound)
 {
     const dealer2 = blackjackRound.dealer;
-    const back   = blackjackRound.paid;
+    const back    = blackjackRound.paid;
 
     const chooseLead = () =>
     {
@@ -520,7 +520,7 @@ export function resultLine(blackjackRound: BlackjackRound)
     }
 
     const hand = blackjackRound.hands[0];
-    const x   = blackjackRound.results[0];
+    const x    = blackjackRound.results[0];
 
     switch (x.outcome)
     {

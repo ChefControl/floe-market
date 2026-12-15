@@ -38,7 +38,7 @@ type position2 = [x: number, y: number];
 function strut({ first, second, time, width, z = 0 }: { first: position2; second: position2; time: number; width: number; z?: number })
 {
     const dx    = second[0] - first[0];
-    const dy   = second[1] - first[1];
+    const dy    = second[1] - first[1];
     const mesh2 = part({ geo: new BoxGeometry(Math.hypot(dx, dy), time, width), material: gold, x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2, z });
     mesh2.rotation.z = Math.atan2(dy, dx);
 
@@ -48,7 +48,7 @@ function strut({ first, second, time, width, z = 0 }: { first: position2; second
 function rod({ first, second, radius, z = 0, meshPhongMaterial = gold }: { first: position2; second: position2; radius: number; z?: number; meshPhongMaterial?: MeshPhongMaterial })
 {
     const dx    = second[0] - first[0];
-    const dy   = second[1] - first[1];
+    const dy    = second[1] - first[1];
     const mesh2 = part({ geo: new CylinderGeometry(radius, radius, Math.hypot(dx, dy), 12), material: meshPhongMaterial, x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2, z });
     mesh2.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
 
@@ -58,8 +58,8 @@ function rod({ first, second, radius, z = 0, meshPhongMaterial = gold }: { first
 function shock(first: position2, second: position2, z = 0)
 {
     const dx    = second[0] - first[0];
-    const dy   = second[1] - first[1];
-    const len  = Math.hypot(dx, dy);
+    const dy    = second[1] - first[1];
+    const len   = Math.hypot(dx, dy);
     const group = new Group();
     group.position.set(first[0], first[1], z);
     group.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
@@ -144,60 +144,60 @@ function buildScooter()
     shape.moveTo(-0.27, 0.21);
     addShape();
 
-function addShape()
-{
-shape.lineTo(0.12, 0.21);
-    shape.quadraticCurveTo(0.27, 0.21, 0.37, 0.38);
-    shape.lineTo(0.44, 0.44);
-    shape.lineTo(0.41, 0.49);
-    shape.quadraticCurveTo(0.26, 0.31, 0.12, 0.30);
-    shape.lineTo(-0.22, 0.30);
-    shape.lineTo(-0.30, 0.40);
-    shape.lineTo(-0.44, 0.41);
-    shape.lineTo(-0.45, 0.375);
-    shape.lineTo(-0.335, 0.365);
-    shape.lineTo(-0.27, 0.27);
-    shape.closePath();
-    const chassis = new ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2, curveSegments: 12 });
-    chassis.translate(0, 0, -0.1);
-    group.add(part({ geo: chassis }));
-    group.add(part({ geo: new BoxGeometry(0.46, 0.004, 0.17), material: [gold, gold, logoMat, gold, gold, gold], x: -0.04, y: 0.3155, z: 0 }));
-
-    // Steering head and the raked stem (it leans back ~7.5°), with the folding clamp near the bottom.
-    const rake                = 0.13;
-    const up: position2      = [-Math.sin(rake), Math.cos(rake)];
-    addBar();
-
-function addBar()
-{
-const at                  = (from: position2, distance: number): position2 => [from[0] + up[0] * distance, from[1] + up[1] * distance];
-    const headBase: position2 = [0.43, 0.42];
-    group.add(rod({ first: headBase, second: at(headBase, 0.2), radius: 0.045 }));
-    const stemBase = at(headBase, 0.2);
-    const top     = at(stemBase, 0.75);
-    group.add(rod({ first: stemBase, second: top, radius: 0.021 }));
-    group.add(rod({ first: at(stemBase, 0.06), second: at(stemBase, 0.13), radius: 0.032 }));
-
-    // Handlebar: T-bar with grips, brake levers, the round display in the middle.
-    const bar = part({ geo: new CylinderGeometry(0.016, 0.016, 0.62, 10), material: gold, x: top[0], y: top[1], z: 0 });
-    bar.rotation.x = Math.PI / 2;
-    group.add(bar);
-
-    for (const z of [-1, 1])
+    function addShape()
     {
-        const grip = part({ geo: new CylinderGeometry(0.023, 0.023, 0.12, 10), material: deepGold, x: top[0], y: top[1], z: z * 0.25 });
-        grip.rotation.x = Math.PI / 2;
-        group.add(grip);
-        const lever = part({ geo: new BoxGeometry(0.1, 0.008, 0.012), material: gold, x: top[0] + 0.05, y: top[1] - 0.01, z: z * 0.21 });
-        lever.rotation.y = z * 0.25;
-        group.add(lever);
-    }
+        shape.lineTo(0.12, 0.21);
+        shape.quadraticCurveTo(0.27, 0.21, 0.37, 0.38);
+        shape.lineTo(0.44, 0.44);
+        shape.lineTo(0.41, 0.49);
+        shape.quadraticCurveTo(0.26, 0.31, 0.12, 0.30);
+        shape.lineTo(-0.22, 0.30);
+        shape.lineTo(-0.30, 0.40);
+        shape.lineTo(-0.44, 0.41);
+        shape.lineTo(-0.45, 0.375);
+        shape.lineTo(-0.335, 0.365);
+        shape.lineTo(-0.27, 0.27);
+        shape.closePath();
+        const chassis = new ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2, curveSegments: 12 });
+        chassis.translate(0, 0, -0.1);
+        group.add(part({ geo: chassis }));
+        group.add(part({ geo: new BoxGeometry(0.46, 0.004, 0.17), material: [gold, gold, logoMat, gold, gold, gold], x: -0.04, y: 0.3155, z: 0 }));
 
-    const display = part({ geo: new CylinderGeometry(0.042, 0.042, 0.022, 20), material: gold, x: top[0] - 0.01, y: top[1] + 0.035, z: 0 });
-    display.rotation.z = 0.9;
-    group.add(display);
-}
-}
+        // Steering head and the raked stem (it leans back ~7.5°), with the folding clamp near the bottom.
+        const rake          = 0.13;
+        const up: position2 = [-Math.sin(rake), Math.cos(rake)];
+        addBar();
+
+        function addBar()
+        {
+            const at                  = (from: position2, distance: number): position2 => [from[0] + up[0] * distance, from[1] + up[1] * distance];
+            const headBase: position2 = [0.43, 0.42];
+            group.add(rod({ first: headBase, second: at(headBase, 0.2), radius: 0.045 }));
+            const stemBase = at(headBase, 0.2);
+            const top      = at(stemBase, 0.75);
+            group.add(rod({ first: stemBase, second: top, radius: 0.021 }));
+            group.add(rod({ first: at(stemBase, 0.06), second: at(stemBase, 0.13), radius: 0.032 }));
+
+            // Handlebar: T-bar with grips, brake levers, the round display in the middle.
+            const bar = part({ geo: new CylinderGeometry(0.016, 0.016, 0.62, 10), material: gold, x: top[0], y: top[1], z: 0 });
+            bar.rotation.x = Math.PI / 2;
+            group.add(bar);
+
+            for (const z of [-1, 1])
+            {
+                const grip = part({ geo: new CylinderGeometry(0.023, 0.023, 0.12, 10), material: deepGold, x: top[0], y: top[1], z: z * 0.25 });
+                grip.rotation.x = Math.PI / 2;
+                group.add(grip);
+                const lever = part({ geo: new BoxGeometry(0.1, 0.008, 0.012), material: gold, x: top[0] + 0.05, y: top[1] - 0.01, z: z * 0.21 });
+                lever.rotation.y = z * 0.25;
+                group.add(lever);
+            }
+
+            const display = part({ geo: new CylinderGeometry(0.042, 0.042, 0.022, 20), material: gold, x: top[0] - 0.01, y: top[1] + 0.035, z: 0 });
+            display.rotation.z = 0.9;
+            group.add(display);
+        }
+    }
 
     // Front suspension: twin arms from under the head to the axle, a shock on each side.
     const frontAxle: position2 = [0.5, right];
@@ -308,7 +308,7 @@ export function enableKorki()
 
 const LINGER = 3;
 
-const FADE_IN   = 6;
+const FADE_IN  = 6;
 const FADE_OUT = 2.5;
 
 let stood = 0;

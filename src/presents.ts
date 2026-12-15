@@ -27,10 +27,10 @@ document.fonts?.ready?.then(redrawPresentTile).catch(() =>
 
 export const onPresentTile = (point: XZ) => Math.abs(point.x - PRESENT.x) < PRESENT.half && Math.abs(point.z - PRESENT.z) < PRESENT.half;
 
-const WALL  = 24.4;
+const WALL = 24.4;
 const CELL = 0.3;
-const COLS  = [0, 1, 2, 3, 4].map(i => WALL - 0.2 - i * CELL); // against the wall first
-const ROWS  = [0, 1, 2, 3, 4, 5].map(i => HOUSE_PATH_Z + 0.85 + i * CELL);
+const COLS = [0, 1, 2, 3, 4].map(i => WALL - 0.2 - i * CELL); // against the wall first
+const ROWS = [0, 1, 2, 3, 4, 5].map(i => HOUSE_PATH_Z + 0.85 + i * CELL);
 
 const HEART = { c: 1.6, r: 2 };
 
@@ -48,30 +48,30 @@ const covers = { x0: WALL, z0: Infinity, z1: -Infinity };
 
 function nextGift(i: number): Gift | null
 {
-    let color      = -1;
+    let color     = -1;
     let radius    = -1;
     let bestScore = Infinity;
 
     applyHeart();
 
-function applyHeart()
-{
-for (let ci = 0; ci < COLS.length; ci++)
+    function applyHeart()
     {
-        for (let ri = 0; ri < ROWS.length; ri++)
+        for (let ci = 0; ci < COLS.length; ci++)
         {
-            const height = heights[ci][ri];
-            const score = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
-
-            if (height <= TOP && score < bestScore)
+            for (let ri = 0; ri < ROWS.length; ri++)
             {
-                bestScore = score;
-                color = ci;
-                radius = ri;
+                const height = heights[ci][ri];
+                const score  = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
+
+                if (height <= TOP && score < bestScore)
+                {
+                    bestScore = score;
+                    color = ci;
+                    radius = ri;
+                }
             }
         }
     }
-}
 
     if (color < 0)
     {
@@ -81,8 +81,8 @@ for (let ci = 0; ci < COLS.length; ci++)
     // Sizes, turns and colours from low-discrepancy sequences: the same pile every load, and no Math.random.
     const apply      = (factor: number) => (i * factor) % 1;
     const width      = 0.22 + apply(0.618034) * 0.12;
-    const distance  = 0.22 + apply(0.754878) * 0.12;
-    const height2   = 0.15 + apply(0.569840) * 0.15;
+    const distance   = 0.22 + apply(0.754878) * 0.12;
+    const height2    = 0.15 + apply(0.569840) * 0.15;
     const gift: Gift = {
         x:      COLS[color] + (apply(0.414214) - 0.5) * 0.06, y:      FY + heights[color][radius], z:      ROWS[radius] + (apply(0.302776) - 0.5) * 0.06,
         w:      width, h:      height2, d:      distance, yaw:    (apply(0.7236068) - 0.5) * 0.9, wrap:   WRAPS[i % WRAPS.length], ribbon: RIBBONS[(i * 2 + (i >> 2)) % RIBBONS.length],
@@ -99,11 +99,11 @@ const BOX = new BoxGeometry(1, 1, 1);
 
 function parts(gift: Gift, object: [number, number, number]): [colour: number, Part][]
 {
-    const [x, y, z]                      = object;
+    const [x, y, z]                     = object;
     const rot: [number, number, number] = [0, gift.yaw, 0];
-    const cosine                         = Math.cos(gift.yaw);
+    const cosine                        = Math.cos(gift.yaw);
     const sine                          = Math.sin(gift.yaw);
-    const bow                            = (factor: number): Part => ({ geo: BOX, at: [x + factor * 0.035 * cosine, y + gift.h + 0.03, z - factor * 0.035 * sine], rot: [0, gift.yaw, factor * 0.6], scale: [0.07, 0.05, 0.035] });
+    const bow                           = (factor: number): Part => ({ geo: BOX, at: [x + factor * 0.035 * cosine, y + gift.h + 0.03, z - factor * 0.035 * sine], rot: [0, gift.yaw, factor * 0.6], scale: [0.07, 0.05, 0.035] });
 
     return [
         [gift.wrap, { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [gift.w, gift.h, gift.d] }],
@@ -120,7 +120,7 @@ let newest: Group | null = null;
 const pileHi = quietly(() => new Group());
 scene.add(pileHi);
 let newestLo: Group | null = null;
-let newestHi: Mesh | null = null;
+let newestHi: Mesh | null  = null;
 
 function showPile()
 {
@@ -236,49 +236,49 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
     // a full pile only needs baking again to fold the last one to pop in back into it
     addGifts();
 
-function addGifts()
-{
-if (silent || !added)
+    function addGifts()
     {
-        if (silent || folding)
+        if (silent || !added)
         {
-            rebuild(gifts.length);
+            if (silent || folding)
+            {
+                rebuild(gifts.length);
+            }
+        }
+        else
+        {
+            // the newest is its own group, at its base so it grows up out of the pile
+            rebuild(gifts.length - 1);
+            const gift2 = gifts[gifts.length - 1];
+            newest = new Group();
+            newest.position.set(gift2.x, gift2.y, gift2.z);
+            const lo: Mesh[] = [];
+
+            for (const [colour, part] of parts(gift2, [0, 0, 0]))
+            {
+                lo.push(mesh({ geo: bake([part]), material: colour, x: 0, y: 0, z: 0, cast: true }));
+            }
+
+            [newestLo, newestHi] = quietly(() => [new Group(), bakeHigh([gift2], [gift2.x, gift2.y, gift2.z])]);
+
+            if (!highBuilt)
+            {
+                newestHi = null;
+            }
+
+            newestLo.add(...lo);
+            newest.add(newestLo);
+
+            if (newestHi)
+            {
+                newest.add(newestHi);
+            }
+
+            showPile();
+            scene.add(newest);
+            popIn(newest);
         }
     }
-    else
-    {
-    // the newest is its own group, at its base so it grows up out of the pile
-        rebuild(gifts.length - 1);
-        const gift2 = gifts[gifts.length - 1];
-        newest = new Group();
-        newest.position.set(gift2.x, gift2.y, gift2.z);
-        const lo: Mesh[] = [];
-
-        for (const [colour, part] of parts(gift2, [0, 0, 0]))
-        {
-            lo.push(mesh({ geo: bake([part]), material: colour, x: 0, y: 0, z: 0, cast: true }));
-        }
-
-        [newestLo, newestHi] = quietly(() => [new Group(), bakeHigh([gift2], [gift2.x, gift2.y, gift2.z])]);
-
-        if (!highBuilt)
-        {
-            newestHi = null;
-        }
-
-        newestLo.add(...lo);
-        newest.add(newestLo);
-
-        if (newestHi)
-        {
-            newest.add(newestHi);
-        }
-
-        showPile();
-        scene.add(newest);
-        popIn(newest);
-    }
-}
 
     if (!silent)
     {

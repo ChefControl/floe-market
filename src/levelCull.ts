@@ -8,12 +8,12 @@ const ABOVE = CELLAR_Y + 15;
 
 export const cellarAway = { now: () => false };
 
-const PER_FRAME           = 48;
-const up                  = new WeakMap<Object3D, boolean>();
+const PER_FRAME          = 48;
+const up                 = new WeakMap<Object3D, boolean>();
 const below              = new WeakMap<Object3D, boolean>();
 const box                = new Box3();
 const hidden: Object3D[] = [];
-let next                  = 0;
+let next                 = 0;
 let wasDown              = false;
 let last                 = 0;
 let nextBelow            = 0;
@@ -71,7 +71,7 @@ function bounds(object: Object3D, settled: () => boolean): boolean
 
 // Whether something reaches down out of the world, or up out of the cellar: what it reaches so far, past ABOVE.
 const reachesDown = () => box.min.y <= ABOVE;
-const reachesUp  = () => box.max.y >= ABOVE;
+const reachesUp   = () => box.max.y >= ABOVE;
 
 function judge(object: Object3D)
 {
@@ -159,42 +159,42 @@ export function hideAbove(): () => void
     fitShadows();
     cullFigures();
     const now = performance.now();
-    const dt = Math.min(0.1, (now - drawnAt) / 1000);
+    const dt  = Math.min(0.1, (now - drawnAt) / 1000);
     drawnAt = now;
 
     addKids();
 
-function addKids()
-{
-for (const callback of beforeDrawing)
+    function addKids()
     {
-        callback(dt);
-    }
-
-    const kids = scene.children;
-
-    if (!wasDown)
-    {
-        kids.forEach(judge);
-        wasDown = true;
-    }
-    else
-    {
-        for (let i = 0; i < Math.min(PER_FRAME, kids.length); i++)
+        for (const callback of beforeDrawing)
         {
-            judge(kids[next = (next + 1) % kids.length]);
+            callback(dt);
+        }
+
+        const kids = scene.children;
+
+        if (!wasDown)
+        {
+            kids.forEach(judge);
+            wasDown = true;
+        }
+        else
+        {
+            for (let i = 0; i < Math.min(PER_FRAME, kids.length); i++)
+            {
+                judge(kids[next = (next + 1) % kids.length]);
+            }
+        }
+
+        for (const kid of kids)
+        {
+            if (kid.visible && (up.get(kid) ?? judge(kid)) && kid.position.y > ABOVE)
+            {
+                kid.visible = false;
+                hidden.push(kid);
+            }
         }
     }
-
-    for (const kid of kids)
-    {
-        if (kid.visible && (up.get(kid) ?? judge(kid)) && kid.position.y > ABOVE)
-        {
-            kid.visible = false;
-            hidden.push(kid);
-        }
-    }
-}
 
     last = hidden.length;
 
@@ -213,21 +213,21 @@ export const leftOut = () => last;
 
 export const judged = (object: Object3D) => ({ up: judge(object), below: judgeBelow(object) });
 
-const LEVELS  = [0, 3.2];
+const LEVELS = [0, 3.2];
 const MARGIN = 2.5;
 const STEP   = 0.5;
 const MOST   = 24;
 
 const CORNERS   = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
 const shadowCam = sun.shadow.camera;
-const kept     = { left: 0, right: 0, top: 0, bottom: 0 };
+const kept      = { left: 0, right: 0, top: 0, bottom: 0 };
 let fitted      = false;
 const ray       = new Ray();
-const hit      = new Vector3();
-const ax       = new Vector3();
-const ay       = new Vector3();
-const az       = new Vector3();
-const vector   = new Vector3();
+const hit       = new Vector3();
+const ax        = new Vector3();
+const ay        = new Vector3();
+const az        = new Vector3();
+const vector    = new Vector3();
 
 function fitShadows()
 {
@@ -242,33 +242,33 @@ function fitShadows()
     az.copy(sunOff).normalize();
     ax.copy(shadowCam.up).cross(az).normalize();
     ay.copy(az).cross(ax);
-    let x0  = Infinity;
+    let x0 = Infinity;
     let x1 = -Infinity;
     let y0 = Infinity;
     let y1 = -Infinity;
 
     applyRay();
 
-function applyRay()
-{
-for (const height of LEVELS)
+    function applyRay()
     {
-        for (const [progress, value] of CORNERS)
+        for (const height of LEVELS)
         {
-            ray.origin.setFromMatrixPosition(camera.matrixWorld);
-            ray.direction.set(progress, value, 0.5).unproject(camera).sub(ray.origin).normalize();
-            // (a corner that misses the floor, over the horizon: as far as the fog)
-            const time = ray.direction.y < -1e-3 ? (CELLAR_Y + height - ray.origin.y) / ray.direction.y : 60;
-            ray.at(Math.min(time, 60), hit).sub(sun.target.position);
-            const px  = vector.copy(hit).dot(ax);
-            const py = vector.copy(hit).dot(ay);
-            x0 = Math.min(x0, px);
-            x1 = Math.max(x1, px);
-            y0 = Math.min(y0, py);
-            y1 = Math.max(y1, py);
+            for (const [progress, value] of CORNERS)
+            {
+                ray.origin.setFromMatrixPosition(camera.matrixWorld);
+                ray.direction.set(progress, value, 0.5).unproject(camera).sub(ray.origin).normalize();
+                // (a corner that misses the floor, over the horizon: as far as the fog)
+                const time = ray.direction.y < -1e-3 ? (CELLAR_Y + height - ray.origin.y) / ray.direction.y : 60;
+                ray.at(Math.min(time, 60), hit).sub(sun.target.position);
+                const px = vector.copy(hit).dot(ax);
+                const py = vector.copy(hit).dot(ay);
+                x0 = Math.min(x0, px);
+                x1 = Math.max(x1, px);
+                y0 = Math.min(y0, py);
+                y1 = Math.max(y1, py);
+            }
         }
     }
-}
 
     // (in half-metre steps, so it isn't remade every frame as the camera eases)
     const snap   = ({ value2, up }: { value2: number; up: boolean }) => Math.max(-MOST, Math.min(MOST, (up ? Math.ceil : Math.floor)(value2 / STEP) * STEP));
@@ -304,7 +304,7 @@ export function castsWhenSeen(object: Object3D)
     figures.set(object, CASTS_SHADOW);
 }
 
-const TALL  = 2.2;
+const TALL = 2.2;
 const view = new Frustum();
 const vp   = new Matrix4();
 const ball = new Sphere();

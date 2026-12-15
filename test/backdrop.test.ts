@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 type Game = Awaited<ReturnType<typeof loadGame>>;
-const STAGE2  = bought(...MARKET, 'sushi', ...FLOE_SUSHI);
-const WINTER  = 0;
+const STAGE2 = bought(...MARKET, 'sushi', ...FLOE_SUSHI);
+const WINTER = 0;
 const SPRING = 1;
 const SUMMER = 2;
 const AUTUMN = 3;
@@ -26,12 +26,12 @@ const meshes = (object: Object3D) =>
 function corners(object: Object3D)
 {
     const out: Vector3[] = [];
-    const at            = new Matrix4();
+    const at             = new Matrix4();
     object.updateWorldMatrix(true, true);
 
     for (const mesh of meshes(object))
     {
-        const point   = mesh.geometry.attributes.position;
+        const point  = mesh.geometry.attributes.position;
         const copies = (mesh as InstancedMesh).isInstancedMesh ? (mesh as InstancedMesh).count : 1;
 
         for (let index = 0; index < copies; index++)
@@ -143,7 +143,7 @@ describe('the backdrop', () =>
         const { backdrop } = await import('../src/backdrop');
         const cam          = new PerspectiveCamera();
         cam.position.set(30, 20, -10);
-        const dome    = backdrop.sky.children[0] as Mesh;
+        const dome   = backdrop.sky.children[0] as Mesh;
         const clouds = backdrop.clouds.children[0] as Mesh;
 
         for (const mesh of [dome, clouds])
@@ -243,7 +243,7 @@ describe('the roads', () =>
     {
         const game        = await loadGame();
         const { world }   = game;
-        const { roadOn } = await import('../src/backdrop');
+        const { roadOn }  = await import('../src/backdrop');
         const ons: Mesh[] = [];
         game.render.scene.traverse(object =>
         {
@@ -355,7 +355,7 @@ describe('the beach\'s edges', () =>
         const summer     = await load(SUMMER);
         const { choose } = await import('../src/graphics');
         const soft       = summer.edge.children[0] as Mesh;
-        const mat       = soft.material as MeshLambertMaterial;
+        const mat        = soft.material as MeshLambertMaterial;
         expect(mat.map).toBeTruthy();
         choose('low');
         expect([mat.map, mat.color.getHex()]).toEqual([null, (await import('../src/palette')).C.sand]);

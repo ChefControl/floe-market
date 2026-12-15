@@ -123,258 +123,269 @@ function updRunner(runner: Runner, dt: number)
 {
     const factor = makeAdvanceAdvanceRunner6();
 
-function makeAdvanceAdvanceRunner6()
-{
-const factor = pace();
-    advanceAdvanceRunner6();
-
-function advanceAdvanceRunner6()
-{
-runner.speed = 3.3 * factor;
-
-    // A counter closing under them (the stage-up) sends them on to the kitchen line.
-    advanceRunner6();
-
-function advanceRunner6()
-{
-if (runner.target && runner.target.stock !== fishTray && sushi.built)
+    function makeAdvanceAdvanceRunner6()
     {
-        runner.target = tray(runner);
+        const factor = pace();
+        advanceAdvanceRunner6();
 
-        if (runner.state === 'unload')
+        function advanceAdvanceRunner6()
         {
-            runner.state = 'toTarget';
+            runner.speed = 3.3 * factor;
+
+            // A counter closing under them (the stage-up) sends them on to the kitchen line.
+            advanceRunner6();
+
+            function advanceRunner6()
+            {
+                if (runner.target && runner.target.stock !== fishTray && sushi.built)
+                {
+                    runner.target = tray(runner);
+
+                    if (runner.state === 'unload')
+                    {
+                        runner.state = 'toTarget';
+                    }
+                }
+            }
         }
+
+        return factor;
     }
-}
-}
-return factor;
-}
 
     if (runner.state === 'toPile')
     {
         const advanceLoad = () =>
-{
-if (moveEnt(runner, beside(runner, PILE_STAND), dt))
         {
-            runner.state = 'load';
-            runner.wait = 0;
-        }
-};
-advanceLoad();
+            if (moveEnt(runner, beside(runner, PILE_STAND), dt))
+            {
+                runner.state = 'load';
+                runner.wait = 0;
+            }
+        };
+
+        advanceLoad();
     }
     else if (runner.state === 'load' && runner.bags < 0)
     {
     // (fish the kitchen line had no room for, back on the pile; with the pile full, into the bin behind it)
         const advanceRunner5 = () =>
-{
-runner.h = Math.PI;
-        runner.t -= dt;
-
-        if (runner.t <= 0 && runner.back.items.length)
         {
-            runner.t = 0.08 / factor;
+            runner.h = Math.PI;
+            runner.t -= dt;
 
-            if (pile.hasRoom())
+            if (runner.t <= 0 && runner.back.items.length)
             {
-                pile.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.7 });
-            }
-            else
-            {
-                scene.remove(runner.back.take()!);
-            }
-        }
+                runner.t = 0.08 / factor;
 
-        if (!runner.back.totalCount)
-        {
-            runner.bags = 0;
-        }
-};
-advanceRunner5();
+                if (pile.hasRoom())
+                {
+                    pile.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.7 });
+                }
+                else
+                {
+                    scene.remove(runner.back.take()!);
+                }
+            }
+
+            if (!runner.back.totalCount)
+            {
+                runner.bags = 0;
+            }
+        };
+
+        advanceRunner5();
     }
     else if (runner.state === 'load' && !runner.back.totalCount && riceWanted(runner))
     {
         const advanceRunner9 = () =>
-{
-runner.bags = Math.min(runner.back.cap, riceRoom());
-        runner.state = 'toStack';
-        runner.path = toStack(runner);
-};
-advanceRunner9();
+        {
+            runner.bags = Math.min(runner.back.cap, riceRoom());
+            runner.state = 'toStack';
+            runner.path = toStack(runner);
+        };
+
+        advanceRunner9();
     }
     else if (runner.state === 'toStack' || runner.state === 'toRice')
     {
         const advanceRunner7 = () =>
-{
-if (moveEnt(runner, runner.path[0], dt))
         {
-            runner.path.shift();
-        }
-
-        if (!runner.path.length)
-        {
-            runner.state = runner.state === 'toStack' ? 'loadRice' : 'unloadRice';
-            runner.wait = 0;
-        }
-};
-advanceRunner7();
-    }
-else
-{
-serveTarget();
-function serveTarget()
-{
-    if (runner.state === 'loadRice')
-    {
-        const advanceRunner = () =>
-{
-runner.h = 0;
-        runner.t -= dt;
-        runner.wait += dt;
-
-        // (bags it couldn't get into the rice pot go back on the stack first; with the stack full, into the bin by it)
-        if (runner.t <= 0 && runner.bags < 0 && runner.back.items.length)
-        {
-            runner.t = 0.08 / factor;
-
-            if (fieldStack.hasRoom())
+            if (moveEnt(runner, runner.path[0], dt))
             {
-                fieldStack.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.7 });
+                runner.path.shift();
             }
-            else
+
+            if (!runner.path.length)
             {
-                scene.remove(runner.back.take()!);
+                runner.state = runner.state === 'toStack' ? 'loadRice' : 'unloadRice';
+                runner.wait = 0;
             }
-        }
-        else if (runner.t <= 0 && runner.bags > runner.back.totalCount && fieldStack.items.length)
-        {
-            runner.t = 0.08 / factor;
-            runner.back.receive({ mesh: fieldStack.take()!, dur: 0.25, arc: 0.7 });
-            runner.wait = 0;
-        }
+        };
 
-        if (runner.bags < 0 ? !runner.back.totalCount : runner.back.totalCount >= runner.bags || (runner.wait > UPD_RUNNER_RUNNER_WAIT_THRESHOLD && !fieldStack.items.length))
-        {
-            if (runner.back.totalCount && runner.bags > 0)
-            {
-                runner.state = 'toRice';
-                runner.path = TO_POT.map(vector => ({ x: vector.x + SIDE[runner.i] * 0.5, z: vector.z }));
-            }
-            else
-            {
-                runner.bags = 0;
-                runner.state = 'toPile';
-            }
-        }
-};
-advanceRunner();
-    }
-    else if (runner.state === 'unloadRice')
-    {
-        const advanceRunner4 = () =>
-{
-runner.h = 0;
-        runner.t -= dt;
-        runner.wait += dt;
-
-        if (runner.t <= 0 && runner.back.items.length && ricePot.hasRoom())
-        {
-            runner.t = 0.08 / factor;
-            ricePot.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.8 });
-            runner.wait = 0;
-        }
-
-        if (runner.back.totalCount === 0)
-        {
-            runner.bags = 0;
-            runner.state = 'toPile';
-        }
-        // (someone else filled the pot meanwhile: the rest goes back on the stack, so the fish isn't held up)
-        else if (runner.wait > UPD_RUNNER_RUNNER_WAIT_LIMIT)
-        {
-            runner.bags = -1;
-            runner.state = 'toStack';
-            runner.path = toStack(runner);
-        }
-};
-advanceRunner4();
-    }
-    else if (runner.state === 'load')
-    {
-        const advanceRunner2 = () =>
-{
-runner.h = Math.PI;
-        runner.t -= dt;
-        runner.wait += dt;
-
-        const want = !sushi.built || (fishRoom(runner) > runner.back.totalCount && (runner.back.totalCount > 0 || fishRoom(runner) >= WANT_THRESHOLD_LIMIT));
-
-        if (runner.t <= 0 && runner.back.hasRoom() && pile.items.length && want)
-        {
-            runner.t = 0.08 / factor;
-            runner.back.receive({ mesh: pile.take()!, dur: 0.25, arc: 0.7 });
-            runner.wait = 0;
-        }
-
-        if (!runner.back.hasRoom() || (runner.back.totalCount > 0 && runner.wait > UPD_RUNNER_RUNNER_WAIT_THRESHOLD && (!pile.items.length || !want)))
-        {
-            runner.target = pickTarget(runner);
-            runner.state = 'toTarget';
-        }
-};
-advanceRunner2();
-    }
-    else if (runner.state === 'toTarget')
-    {
-        const advanceRunner8 = () =>
-{
-if (moveEnt(runner, runner.target!.pos, dt))
-        {
-            runner.state = 'unload';
-            runner.wait = 0;
-        }
-};
-advanceRunner8();
+        advanceRunner7();
     }
     else
     {
-        const advanceRunner3 = () =>
-{
-const tg = runner.target!;
-        runner.h = tg.h;
-        runner.t -= dt;
-        runner.wait += dt;
+        serveTarget();
 
-        if (runner.t <= 0 && runner.back.items.length && tg.stock.hasRoom())
+        function serveTarget()
         {
-            runner.t = 0.08 / factor;
-            tg.stock.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.8 });
-            runner.wait = 0;
-        }
+            if (runner.state === 'loadRice')
+            {
+                const advanceRunner = () =>
+                {
+                    runner.h = 0;
+                    runner.t -= dt;
+                    runner.wait += dt;
 
-        if (runner.back.totalCount === 0)
-        {
-            runner.state = 'toPile';
+                    // (bags it couldn't get into the rice pot go back on the stack first; with the stack full, into the bin by it)
+                    if (runner.t <= 0 && runner.bags < 0 && runner.back.items.length)
+                    {
+                        runner.t = 0.08 / factor;
+
+                        if (fieldStack.hasRoom())
+                        {
+                            fieldStack.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.7 });
+                        }
+                        else
+                        {
+                            scene.remove(runner.back.take()!);
+                        }
+                    }
+                    else if (runner.t <= 0 && runner.bags > runner.back.totalCount && fieldStack.items.length)
+                    {
+                        runner.t = 0.08 / factor;
+                        runner.back.receive({ mesh: fieldStack.take()!, dur: 0.25, arc: 0.7 });
+                        runner.wait = 0;
+                    }
+
+                    if (runner.bags < 0 ? !runner.back.totalCount : runner.back.totalCount >= runner.bags || (runner.wait > UPD_RUNNER_RUNNER_WAIT_THRESHOLD && !fieldStack.items.length))
+                    {
+                        if (runner.back.totalCount && runner.bags > 0)
+                        {
+                            runner.state = 'toRice';
+                            runner.path = TO_POT.map(vector => ({ x: vector.x + SIDE[runner.i] * 0.5, z: vector.z }));
+                        }
+                        else
+                        {
+                            runner.bags = 0;
+                            runner.state = 'toPile';
+                        }
+                    }
+                };
+
+                advanceRunner();
+            }
+            else if (runner.state === 'unloadRice')
+            {
+                const advanceRunner4 = () =>
+                {
+                    runner.h = 0;
+                    runner.t -= dt;
+                    runner.wait += dt;
+
+                    if (runner.t <= 0 && runner.back.items.length && ricePot.hasRoom())
+                    {
+                        runner.t = 0.08 / factor;
+                        ricePot.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.8 });
+                        runner.wait = 0;
+                    }
+
+                    if (runner.back.totalCount === 0)
+                    {
+                        runner.bags = 0;
+                        runner.state = 'toPile';
+                    }
+                    // (someone else filled the pot meanwhile: the rest goes back on the stack, so the fish isn't held up)
+                    else if (runner.wait > UPD_RUNNER_RUNNER_WAIT_LIMIT)
+                    {
+                        runner.bags = -1;
+                        runner.state = 'toStack';
+                        runner.path = toStack(runner);
+                    }
+                };
+
+                advanceRunner4();
+            }
+            else if (runner.state === 'load')
+            {
+                const advanceRunner2 = () =>
+                {
+                    runner.h = Math.PI;
+                    runner.t -= dt;
+                    runner.wait += dt;
+
+                    const want = !sushi.built || (fishRoom(runner) > runner.back.totalCount && (runner.back.totalCount > 0 || fishRoom(runner) >= WANT_THRESHOLD_LIMIT));
+
+                    if (runner.t <= 0 && runner.back.hasRoom() && pile.items.length && want)
+                    {
+                        runner.t = 0.08 / factor;
+                        runner.back.receive({ mesh: pile.take()!, dur: 0.25, arc: 0.7 });
+                        runner.wait = 0;
+                    }
+
+                    if (!runner.back.hasRoom() || (runner.back.totalCount > 0 && runner.wait > UPD_RUNNER_RUNNER_WAIT_THRESHOLD && (!pile.items.length || !want)))
+                    {
+                        runner.target = pickTarget(runner);
+                        runner.state = 'toTarget';
+                    }
+                };
+
+                advanceRunner2();
+            }
+            else if (runner.state === 'toTarget')
+            {
+                const advanceRunner8 = () =>
+                {
+                    if (moveEnt(runner, runner.target!.pos, dt))
+                    {
+                        runner.state = 'unload';
+                        runner.wait = 0;
+                    }
+                };
+
+                advanceRunner8();
+            }
+            else
+            {
+                const advanceRunner3 = () =>
+                {
+                    const tg = runner.target!;
+                    runner.h = tg.h;
+                    runner.t -= dt;
+                    runner.wait += dt;
+
+                    if (runner.t <= 0 && runner.back.items.length && tg.stock.hasRoom())
+                    {
+                        runner.t = 0.08 / factor;
+                        tg.stock.receive({ mesh: runner.back.take()!, dur: 0.25, arc: 0.8 });
+                        runner.wait = 0;
+                    }
+
+                    if (runner.back.totalCount === 0)
+                    {
+                        runner.state = 'toPile';
+                    }
+                    // (stage 2: with the tray full and rice waiting on the stack, the rest of the fish goes back on the pile)
+                    else if (sushi.built && runner.wait > 2 && !tg.stock.hasRoom() && riceWanted(runner))
+                    {
+                        runner.bags = -1;
+                        runner.state = 'toPile';
+                    }
+                };
+
+                advanceRunner3();
+            }
         }
-        // (stage 2: with the tray full and rice waiting on the stack, the rest of the fish goes back on the pile)
-        else if (sushi.built && runner.wait > 2 && !tg.stock.hasRoom() && riceWanted(runner))
-        {
-            runner.bags = -1;
-            runner.state = 'toPile';
-        }
-};
-advanceRunner3();
     }
-}
-}
 
     placeRunner();
 
-function placeRunner()
-{
-runner.g.position.y = sushi.built ? groundY({ point: runner.g.position }) : FY;
-    runner.g.rotation.y = runner.h;
-    animPerson({ person: runner.g, moving: runner.moving, dt, carrying: runner.back.totalCount > 0 });
-    runner.back.layout(runner.h);
-}
+    function placeRunner()
+    {
+        runner.g.position.y = sushi.built ? groundY({ point: runner.g.position }) : FY;
+        runner.g.rotation.y = runner.h;
+        animPerson({ person: runner.g, moving: runner.moving, dt, carrying: runner.back.totalCount > 0 });
+        runner.back.layout(runner.h);
+    }
 }

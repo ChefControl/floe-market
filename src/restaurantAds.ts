@@ -77,7 +77,7 @@ function tvAd(): Ad
             next = time3 + 1 / 8;
             const { ctx: ctx2, canvas: { width: width2, height: height2 } } = tv;
             const count2                                                    = Math.floor(time3 / SLIDE);
-            const factor                                                   = (time3 % SLIDE) / SLIDE;
+            const factor                                                    = (time3 % SLIDE) / SLIDE;
             slides[count2 % slides.length]({ context: ctx2, width: width2, height: height2, factor });
             ctx2.fillStyle = 'rgba(0,0,0,.45)';
             rr({ context: ctx2, x: 8, y: 8, width: 34, height: 20, radius: 5 });
@@ -91,9 +91,11 @@ function tvAd(): Ad
         },
     };
 }
+
 export const marketAds: Ad[] = [posters(), flyers(), radio(), socialPhone(), billboard(), blogger(), newspaper(), tvAd()];
-const WEST = HALL_BOX.x0 + 1.4;
-const filming = (x: number, z: number) => Math.atan2(2.4 - x, 9.0 - z);
+const WEST                   = HALL_BOX.x0 + 1.4;
+const filming                = (x: number, z: number) => Math.atan2(2.4 - x, 9.0 - z);
+
 export function menuBoard(): Ad
 {
     const group  = spot({ x: -1.7, y: 0.02, z: 17.2 });
@@ -128,6 +130,7 @@ export function menuBoard(): Ad
 
     return { g: group };
 }
+
 export function lanternSigns(): Ad
 {
     const group = spot({ x: 0, y: 0, z: HALL_BOX.z1 + 1.0, height: 0 });
@@ -185,10 +188,11 @@ export function lanternSigns(): Ad
         group2.rotation.z = Math.sin(time3 * 1.3 + i) * 0.05;
     }) };
 }
+
 export function ringLight(): Ad
 {
-    const group         = spot({ x: 8.9, y: FY, z: 10.4, height: filming(8.9, 10.4) });
-    const stand         = lowIn(group);
+    const group        = spot({ x: 8.9, y: FY, z: 10.4, height: filming(8.9, 10.4) });
+    const stand        = lowIn(group);
     const legs: Mesh[] = [];
 
     for (let i = 0; i < RING_LIGHT_ROTATION_COUNT; i++)
@@ -209,6 +213,7 @@ export function ringLight(): Ad
 
     return { g: group, upd: dt => hearts.update(dt) };
 }
+
 export function critic(): Ad
 {
     const group = spot({ x: WEST, y: FY, z: 11.2, height: 0 });
@@ -224,50 +229,52 @@ export function critic(): Ad
     const person = new Person(SUITS[1], 'fancy');
     person.position.set(-0.52, 0.25, 0);
     person.rotation.y = Math.PI / 2;
+
     return finishCard();
 
-function finishCard(): Ad
-{
-group.add(person);
-    person.legs.forEach(left =>
+    function finishCard(): Ad
     {
-        left.rotation.x = -1.45;
-    });
-    const monocle = new Mesh(new TorusGeometry(0.04, 0.008, 6, 14), new MeshBasicMaterial({ color: 0xF2C14E }));
-    monocle.position.set(0.07, 1.06, 0.255);
-    person.body.add(monocle);
-    // the score card, held up over their head
-    const card = new Sprite(new SpriteMaterial({ map: canvasTex(96, 54, (context, width2, height2) =>
-    {
-        context.fillStyle = '#FFFFFF';
-        rr({ context, x: 2, y: 2, width: width2 - 4, height: height2 - 4, radius: 8 });
-        context.fill();
-        starRow({ context, x: width2 / 2, y: height2 / 2 + 1, size: 16 });
-    }).tex }));
-    card.scale.set(0.4, 0.22, 1);
-    card.position.set(-0.32, 1.42, 0.12);
-    card.visible = false;
-    person.add(card);
-    // High: a round table on a pedestal with a plate of nigiri, chopsticks, the notebook and a pen, and a proper chair
-    highIn(group, table, () =>
-    {
-        const mesh2 = twoMeshes(criticTable());
-        mesh2.add(criticChair().mesh());
-
-        return mesh2;
-    });
-
-    return {
-        g:   group, upd: (_dt, time3) =>
+        group.add(person);
+        person.legs.forEach(left =>
         {
-            const show = time3 % 5 > SHOW_THRESHOLD;
-            card.visible = show;
-            person.arms[0].rotation.x = show ? -2.7 : -1.0;
-            person.arms[1].rotation.x = -1.15 + Math.sin(time3 * 14) * 0.08;
-        },
-    };
+            left.rotation.x = -1.45;
+        });
+        const monocle = new Mesh(new TorusGeometry(0.04, 0.008, 6, 14), new MeshBasicMaterial({ color: 0xF2C14E }));
+        monocle.position.set(0.07, 1.06, 0.255);
+        person.body.add(monocle);
+        // the score card, held up over their head
+        const card = new Sprite(new SpriteMaterial({ map: canvasTex(96, 54, (context, width2, height2) =>
+        {
+            context.fillStyle = '#FFFFFF';
+            rr({ context, x: 2, y: 2, width: width2 - 4, height: height2 - 4, radius: 8 });
+            context.fill();
+            starRow({ context, x: width2 / 2, y: height2 / 2 + 1, size: 16 });
+        }).tex }));
+        card.scale.set(0.4, 0.22, 1);
+        card.position.set(-0.32, 1.42, 0.12);
+        card.visible = false;
+        person.add(card);
+        // High: a round table on a pedestal with a plate of nigiri, chopsticks, the notebook and a pen, and a proper chair
+        highIn(group, table, () =>
+        {
+            const mesh2 = twoMeshes(criticTable());
+            mesh2.add(criticChair().mesh());
+
+            return mesh2;
+        });
+
+        return {
+            g:   group, upd: (_dt, time3) =>
+            {
+                const show = time3 % 5 > SHOW_THRESHOLD;
+                card.visible = show;
+                person.arms[0].rotation.x = show ? -2.7 : -1.0;
+                person.arms[1].rotation.x = -1.15 + Math.sin(time3 * 14) * 0.08;
+            },
+        };
+    }
 }
-}
+
 export function magazines(): Ad
 {
     const group   = spot({ x: -4.9, y: FY, z: 14.9 });
@@ -308,10 +315,11 @@ export function magazines(): Ad
 
     return { g: group };
 }
+
 export function cookingShow(): Ad
 {
-    const group         = spot({ x: 6.7, y: FY, z: 4.3, height: filming(6.7, 4.3) });
-    const stand         = lowIn(group);
+    const group        = spot({ x: 6.7, y: FY, z: 4.3, height: filming(6.7, 4.3) });
+    const stand        = lowIn(group);
     const legs: Mesh[] = [];
 
     for (let i = 0; i < COOKING_SHOW_ROTATION_COUNT; i++)
@@ -330,58 +338,60 @@ export function cookingShow(): Ad
     part({ object: body, geo: G.cyl, color: 0x1B2430, x: 0, y: 0.12, z: 0.36, sx: 0.11, sy: 0.2, sz: 0.11 }).rotation.x = Math.PI / 2;
     part({ object: body, geo: G.box, color: 0x1B2430, x: -0.2, y: 0.22, z: -0.1, sx: 0.1, sy: 0.14, sz: 0.18 });
     const on    = new MeshBasicMaterial({ color: 0xFF3B30 });
-    const off  = new MeshBasicMaterial({ color: 0x5A1A16 });
+    const off   = new MeshBasicMaterial({ color: 0x5A1A16 });
     const tally = part({ object: head, geo: G.sphere, color: on, x: 0.1, y: 0.3, z: 0.2, sx: 0.035, sy: 0.035, sz: 0.035 });
+
     return finishSign();
 
-function finishSign(): Ad
-{
-part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: -0.75, y: 0.8, z: -0.5, sx: 0.02, sy: 1.6, sz: 0.02 });
-    part({ object: group, geo: G.box, color: 0xFFF8EC, x: -0.75, y: 1.65, z: -0.42, sx: 0.5, sy: 0.42, sz: 0.06 }).material = new MeshBasicMaterial({ color: 0xFFF8EC });
-    const { m: sign, t: signTex } = picture({ width:  0.5, height: 0.18, px:     128, draw:   () =>
-    {}, lit:    true });
-
-    const drawSign = (lit: boolean) =>
+    function finishSign(): Ad
     {
-        const { ctx: ctx2, canvas: { width: width2, height: height2 } } = signTex;
-        ctx2.fillStyle = lit ? '#E0392B' : '#4A1A16';
-        ctx2.fillRect(0, 0, width2, height2);
-        write({ context: ctx2, text: 'ON AIR', x: width2 / 2, y: height2 / 2 + 2, size: 30, color: lit ? '#FFFFFF' : '#8A5A50' });
-        signTex.tex.needsUpdate = true;
-    };
+        part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: -0.75, y: 0.8, z: -0.5, sx: 0.02, sy: 1.6, sz: 0.02 });
+        part({ object: group, geo: G.box, color: 0xFFF8EC, x: -0.75, y: 1.65, z: -0.42, sx: 0.5, sy: 0.42, sz: 0.06 }).material = new MeshBasicMaterial({ color: 0xFFF8EC });
+        const { m: sign, t: signTex } = picture({ width:  0.5, height: 0.18, px:     128, draw:   () =>
+        {}, lit:    true });
 
-    drawSign(true);
-    sign.position.set(-0.75, 2.05, -0.42);
-    sign.rotation.y = CAM_YAW - group.rotation.y;
-    group.add(sign);
-
-    highIn(group, stand, () =>
-    {
-        const mesh2 = twoMeshes(tripod(legs.map(left => ({ at: left.position.toArray(), rot: [left.rotation.x, left.rotation.y, left.rotation.z] })), 1.15, 1.17));
-        mesh2.add(twoMeshes(studioLight({ x: -0.75, z: -0.42, signAt: sign.position.toArray(), signY: sign.rotation.y })));
-
-        return mesh2;
-    });
-    highIn(head, body, () => twoMeshes(tvCamera()));
-    let lit = true;
-
-    return {
-        g:   group, upd: (_dt, time3) =>
+        const drawSign = (lit: boolean) =>
         {
-            const now = time3 % 1.2 < NOW_THRESHOLD;
+            const { ctx: ctx2, canvas: { width: width2, height: height2 } } = signTex;
+            ctx2.fillStyle = lit ? '#E0392B' : '#4A1A16';
+            ctx2.fillRect(0, 0, width2, height2);
+            write({ context: ctx2, text: 'ON AIR', x: width2 / 2, y: height2 / 2 + 2, size: 30, color: lit ? '#FFFFFF' : '#8A5A50' });
+            signTex.tex.needsUpdate = true;
+        };
 
-            if (now !== lit)
+        drawSign(true);
+        sign.position.set(-0.75, 2.05, -0.42);
+        sign.rotation.y = CAM_YAW - group.rotation.y;
+        group.add(sign);
+
+        highIn(group, stand, () =>
+        {
+            const mesh2 = twoMeshes(tripod(legs.map(left => ({ at: left.position.toArray(), rot: [left.rotation.x, left.rotation.y, left.rotation.z] })), 1.15, 1.17));
+            mesh2.add(twoMeshes(studioLight({ x: -0.75, z: -0.42, signAt: sign.position.toArray(), signY: sign.rotation.y })));
+
+            return mesh2;
+        });
+        highIn(head, body, () => twoMeshes(tvCamera()));
+        let lit = true;
+
+        return {
+            g:   group, upd: (_dt, time3) =>
             {
-                lit = now;
-                tally.material = now ? on : off;
-                drawSign(now);
-            }
+                const now = time3 % 1.2 < NOW_THRESHOLD;
 
-            head.rotation.y = Math.sin(time3 * 0.5) * 0.12;
-        },
-    };
+                if (now !== lit)
+                {
+                    lit = now;
+                    tally.material = now ? on : off;
+                    drawSign(now);
+                }
+
+                head.rotation.y = Math.sin(time3 * 0.5) * 0.12;
+            },
+        };
+    }
 }
-}
+
 export function gourmetGuide(): Ad
 {
     const group = spot({ x: 9.2, y: FY, z: 14.6 });
@@ -395,7 +405,7 @@ export function gourmetGuide(): Ad
 
     for (let i = 0; i < GOURMET_GUIDE_STEP_COUNT; i++)
     {
-        const angle   = Math.PI / 2 + i * Math.PI / 5;
+        const angle  = Math.PI / 2 + i * Math.PI / 5;
         const radius = i % 2 ? 0.055 : 0.13;
 
         if (i)

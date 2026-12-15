@@ -186,7 +186,7 @@ describe('the spotlight on a new upgrade', () =>
         const game                      = await loadGame({ tiles: bought('pack') });
         const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
         const { view }                  = game.stage;
-        const focus                    = view.focus.clone();
+        const focus                     = view.focus.clone();
         game.unlocks.applyUnlock({ id: 'turret' });
         game.run(SPOT_WAIT2 + 0.8);
         expect(view.k).toBeCloseTo(1);
@@ -216,7 +216,7 @@ describe('the spotlight on a new upgrade', () =>
     {
         const game                      = await loadGame({ tiles: bought('pack') });
         const { view }                  = game.stage;
-        const focus                    = view.focus.clone();
+        const focus                     = view.focus.clone();
         const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
         game.unlocks.applyUnlock({ id: 'turret' });
         game.run(SPOT_WAIT2 + 1);

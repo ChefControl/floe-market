@@ -22,8 +22,8 @@ function puffTex(seed: number): Texture
         for (let i = 0; i < PUFF_TEX_STEP_COUNT; i++)
         {
             const px             = 64 + (rnd() - 0.5) * 56;
-            const py            = 64 + (rnd() - 0.5) * 56;
-            const radius        = 12 + rnd() * 18;
+            const py             = 64 + (rnd() - 0.5) * 56;
+            const radius         = 12 + rnd() * 18;
             const canvasGradient = context.createRadialGradient(px, py, 0, px, py, radius);
             canvasGradient.addColorStop(0, `rgba(255,255,255,${0.22 + rnd() * 0.2})`);
             canvasGradient.addColorStop(0.6, `rgba(255,255,255,${0.08 + rnd() * 0.06})`);
@@ -55,9 +55,9 @@ interface Emit {
 }
 
 const MOON  = new Color(0x2E3440);
-const FIRE = new Color(0xFF7A36);
-const DUST = new Color(0x6B5A4A);
-const tmp  = new Color();
+const FIRE  = new Color(0xFF7A36);
+const DUST  = new Color(0x6B5A4A);
+const tmp   = new Color();
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 const ease = (factor: number) =>
@@ -138,7 +138,7 @@ export class HatchFx
             }
 
             const angle  = this.rnd() * Math.PI * 2;
-            const out   = (emit2.out[0] + this.rnd() * (emit2.out[1] - emit2.out[0])) * (Math.sin(angle) > 0 ? emit2.toCam ?? 1 : 1);
+            const out    = (emit2.out[0] + this.rnd() * (emit2.out[1] - emit2.out[0])) * (Math.sin(angle) > 0 ? emit2.toCam ?? 1 : 1);
             const radius = emit2.r * this.rnd();
             this.puffs.push({
                 s:    sprite, t0:   this.time + (emit2.at ?? 0), life: emit2.life[0] + this.rnd() * (emit2.life[1] - emit2.life[0]), rot:  (this.rnd() - 0.5) * 0.6,
@@ -171,58 +171,60 @@ export class HatchFx
     {
         this.time += dt;
         const time2 = this.time;
-        const at   = this.at;
+        const at    = this.at;
 
         const addPuff = () =>
-{
-for (let i = this.puffs.length - 1; i >= 0; i--)
         {
-            const puff            = this.puffs[i];
-            const first2         = time2 - puff.t0;
-            const spriteMaterial = puff.s.material;
-
-            if (first2 < 0)
+            for (let i = this.puffs.length - 1; i >= 0; i--)
             {
-                continue;
+                const puff           = this.puffs[i];
+                const first2         = time2 - puff.t0;
+                const spriteMaterial = puff.s.material;
+
+                if (first2 < 0)
+                {
+                    continue;
+                }
+
+                if (first2 > puff.life)
+                {
+                    spriteMaterial.opacity = 0;
+                    puff.s.visible = false;
+                    this.free.push(puff.s);
+                    this.puffs.splice(i, 1);
+                    continue;
+                }
+
+                const placePuff = () =>
+                {
+                    puff.s.visible = true;
+                    // drag: they burst out, then hang and drift off on the night air (east, and up)
+                    const distance = (1 - Math.exp(-first2 * 1.6)) / 1.6;
+                    puff.s.position.set(puff.p.x + puff.v.x * distance + first2 * 0.28, puff.p.y + puff.v.y * distance + first2 * 0.22, puff.p.z + puff.v.z * distance - first2 * 0.05);
+                    puff.s.scale.setScalar(puff.size * (1 + puff.grow * Math.sqrt(first2) * 1.4));
+                    spriteMaterial.rotation = puff.rot * (first2 + 3);
+                    const progress = first2 / puff.life;
+                    let op         = puff.peak * Math.min(1, first2 / 0.08) * Math.pow(1 - progress, 1.6);
+
+                    // the smoke between the camera and him thins as he rises, so he reads as a shape against the light
+                    if (puff.s.position.z > at.z + 0.35)
+                    {
+                        op *= 1 - 0.7 * ease((first2 - 0.8) / 0.8);
+                    }
+
+                    spriteMaterial.opacity = op;
+
+                    const rr  = Math.hypot(puff.s.position.x - at.x, puff.s.position.z - at.z);
+                    const lit = Math.min(1, this.glow * clamp(1 - (rr - 0.35) / 1.0) * (0.35 + 0.65 * clamp(1 - (puff.s.position.y - at.y) / 4.5)));
+                    tmp.copy(puff.dust ? DUST : MOON).lerp(FIRE, lit).multiplyScalar(0.7 + 1.3 * lit + (puff.dust ? 0.3 : 0));
+                    spriteMaterial.color.copy(tmp);
+                };
+
+                placePuff();
             }
+        };
 
-            if (first2 > puff.life)
-            {
-                spriteMaterial.opacity = 0;
-                puff.s.visible = false;
-                this.free.push(puff.s);
-                this.puffs.splice(i, 1);
-                continue;
-            }
-
-            const placePuff = () =>
-{
-puff.s.visible = true;
-            // drag: they burst out, then hang and drift off on the night air (east, and up)
-            const distance = (1 - Math.exp(-first2 * 1.6)) / 1.6;
-            puff.s.position.set(puff.p.x + puff.v.x * distance + first2 * 0.28, puff.p.y + puff.v.y * distance + first2 * 0.22, puff.p.z + puff.v.z * distance - first2 * 0.05);
-            puff.s.scale.setScalar(puff.size * (1 + puff.grow * Math.sqrt(first2) * 1.4));
-            spriteMaterial.rotation = puff.rot * (first2 + 3);
-            const progress = first2 / puff.life;
-            let op         = puff.peak * Math.min(1, first2 / 0.08) * Math.pow(1 - progress, 1.6);
-
-            // the smoke between the camera and him thins as he rises, so he reads as a shape against the light
-            if (puff.s.position.z > at.z + 0.35)
-            {
-                op *= 1 - 0.7 * ease((first2 - 0.8) / 0.8);
-            }
-
-            spriteMaterial.opacity = op;
-
-            const rr  = Math.hypot(puff.s.position.x - at.x, puff.s.position.z - at.z);
-            const lit = Math.min(1, this.glow * clamp(1 - (rr - 0.35) / 1.0) * (0.35 + 0.65 * clamp(1 - (puff.s.position.y - at.y) / 4.5)));
-            tmp.copy(puff.dust ? DUST : MOON).lerp(FIRE, lit).multiplyScalar(0.7 + 1.3 * lit + (puff.dust ? 0.3 : 0));
-            spriteMaterial.color.copy(tmp);
-};
-placePuff();
-        }
-};
-addPuff();
+        addPuff();
 
         this.beamMat.uniforms.uT.value = time2;
         this.beamMat.uniforms.uI.value = this.shine;

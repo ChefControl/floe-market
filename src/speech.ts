@@ -2,13 +2,13 @@ import { type Object3D, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { camera, canvasTex, FONT, rr } from './render';
 import { viewSize } from './viewSize';
 
-const winner   = 512;
+const winner  = 512;
 const height2 = 200;
 const FADE    = 0.25;
 
 export const readFor = (text: string) => 2.5 + text.length * 0.1;
 
-const MOST       = 0.13;
+const MOST      = 0.13;
 const MOST_WIDE = 0.5;
 const EDGE      = 0.03;
 
@@ -23,7 +23,7 @@ export function newBubbleFrame()
     placed.clear();
 }
 
-const at   = new Vector3();
+const at  = new Vector3();
 const tip = new Vector3();
 const fwd = new Vector3();
 const up  = new Vector3();
@@ -68,7 +68,7 @@ function room()
     }
 
     let bottom = height3;
-    let close = false;
+    let close  = false;
 
     for (const element of document.querySelectorAll<HTMLElement>('.casino:not([hidden])'))
     {
@@ -100,10 +100,10 @@ export function bubble(parent: Object3D, width = 2.6)
     sprite.renderOrder = 6;
     sprite.visible = false;
     parent.add(sprite);
-    let left   = 0;
+    let left  = 0;
     let total = 0;
 
-    let tail    = 0;
+    let tail   = 0;
     let tailUp = false;
 
     const redraw = (text: string) =>
@@ -154,7 +154,7 @@ export function bubble(parent: Object3D, width = 2.6)
             const viewH  = 2 * depth * Math.tan(camera.fov * Math.PI / 360);
             const factor = Math.min(1, MOST * viewH / (width * height2 / winner), MOST_WIDE * viewH * camera.aspect / width);
             const width2 = Math.max(width * factor, LEAST_WORDS * height2 / WORDS * viewH / (viewSize.h || 1) * winner / height2);
-            const hgt   = width2 * height2 / winner;
+            const hgt    = width2 * height2 / winner;
             sprite.scale.set(width2, hgt, 1);
             // (in the view's own terms: where it is, how big, and where its tail's tip would be)
             up.set(0, 1, 0).applyQuaternion(camera.quaternion);
@@ -173,64 +173,66 @@ export function bubble(parent: Object3D, width = 2.6)
             const vector = at.clone().project(camera);
 
             const finishPlaceEnabled = () =>
-{
-if (vector.z > 1)
             {
-                return;
-            }
-
-            const hy      = hgt / viewH * 2 / 2;
-            const hx     = width2 / (viewH * camera.aspect) * 2 / 2;
-            const radius = room();
-            // (out in the room, it stays where it is, over the speaker)
-            const cx = radius.close ? Math.max(-1 + EDGE + hx, Math.min(1 - EDGE - hx, vector.x)) : vector.x;
-            let cy   = radius.close ? Math.max(radius.bottom + hy, Math.min(radius.top - hy, vector.y)) : vector.y;
-            // (out from under another one already up this frame: above it if there's room, else below)
-            placed.delete(self);
-
-            const placeEnabled = () =>
-{
-for (const object of hiddenBy(self) || !radius.close ? [] : placed.values())
-            {
-                if (Math.abs(cx - object.x) >= hx + object.hx || Math.abs(cy - object.y) >= hy + object.hy)
+                if (vector.z > 1)
                 {
-                    continue;
+                    return;
                 }
 
-                const above  = object.y + object.hy + hy;
-                const below = object.y - object.hy - hy;
-                cy = above <= radius.top - hy ? above : below;
-            }
+                const hy     = hgt / viewH * 2 / 2;
+                const hx     = width2 / (viewH * camera.aspect) * 2 / 2;
+                const radius = room();
+                // (out in the room, it stays where it is, over the speaker)
+                const cx = radius.close ? Math.max(-1 + EDGE + hx, Math.min(1 - EDGE - hx, vector.x)) : vector.x;
+                let cy   = radius.close ? Math.max(radius.bottom + hy, Math.min(radius.top - hy, vector.y)) : vector.y;
+                // (out from under another one already up this frame: above it if there's room, else below)
+                placed.delete(self);
 
-            if (!hiddenBy(self))
-            {
-                placed.set(self, { x: cx, y: cy, hx, hy });
-            }
-
-            if (cx !== vector.x || cy !== vector.y)
-            {
-                const moved = new Vector3(cx, cy, vector.z).unproject(camera);
-                sprite.position.copy(sprite.parent ? sprite.parent.worldToLocal(moved) : moved);
-            }
-
-            // its tail towards where it'd have been: along the bottom, or (the speaker over it, at the top of the view) the top
-            const time     = Math.round(Math.max(-0.75, Math.min(0.75, (tip.x - cx) / hx)) * 10) / 10;
-            const enabled = tip.y > (faceY === undefined ? cy + hy : cy);
-
-            if (time !== tail || enabled !== tailUp)
-            {
-                tail = time;
-                tailUp = enabled;
-
-                if (this.text)
+                const placeEnabled = () =>
                 {
-                    redraw(this.text);
-                }
-            }
-};
-placeEnabled();
-};
-return finishPlaceEnabled();
+                    for (const object of hiddenBy(self) || !radius.close ? [] : placed.values())
+                    {
+                        if (Math.abs(cx - object.x) >= hx + object.hx || Math.abs(cy - object.y) >= hy + object.hy)
+                        {
+                            continue;
+                        }
+
+                        const above = object.y + object.hy + hy;
+                        const below = object.y - object.hy - hy;
+                        cy = above <= radius.top - hy ? above : below;
+                    }
+
+                    if (!hiddenBy(self))
+                    {
+                        placed.set(self, { x: cx, y: cy, hx, hy });
+                    }
+
+                    if (cx !== vector.x || cy !== vector.y)
+                    {
+                        const moved = new Vector3(cx, cy, vector.z).unproject(camera);
+                        sprite.position.copy(sprite.parent ? sprite.parent.worldToLocal(moved) : moved);
+                    }
+
+                    // its tail towards where it'd have been: along the bottom, or (the speaker over it, at the top of the view) the top
+                    const time    = Math.round(Math.max(-0.75, Math.min(0.75, (tip.x - cx) / hx)) * 10) / 10;
+                    const enabled = tip.y > (faceY === undefined ? cy + hy : cy);
+
+                    if (time !== tail || enabled !== tailUp)
+                    {
+                        tail = time;
+                        tailUp = enabled;
+
+                        if (this.text)
+                        {
+                            redraw(this.text);
+                        }
+                    }
+                };
+
+                placeEnabled();
+            };
+
+            return finishPlaceEnabled();
         },
 
         hush()
@@ -270,36 +272,36 @@ function draw({ context, text, tail = 0, tailUp = false }: { context: CanvasRend
 
     drawLines();
 
-function drawLines()
-{
-context.fill();
-    context.font = `800 ${WORDS}px ${FONT}`;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillStyle = '#173042';
-    const lines: string[] = [];
-
-    for (const word of text.split(' '))
+    function drawLines()
     {
-        const label = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+        context.fill();
+        context.font = `800 ${WORDS}px ${FONT}`;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillStyle = '#173042';
+        const lines: string[] = [];
 
-        if (lines.length && context.measureText(label).width < winner - 60)
+        for (const word of text.split(' '))
         {
-            lines[lines.length - 1] = label;
+            const label = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+
+            if (lines.length && context.measureText(label).width < winner - 60)
+            {
+                lines[lines.length - 1] = label;
+            }
+            else
+            {
+                lines.push(word);
+            }
         }
-        else
-        {
-            lines.push(word);
-        }
+
+        const factor = Math.min(1, 3 / lines.length);
+        const mid    = top + (height2 - 40) / 2;
+        const first  = mid - (lines.length - 1) * 19 * factor;
+        context.save();
+        context.translate(winner / 2, first);
+        context.scale(factor, factor);
+        lines.forEach((label2, i) => context.fillText(label2, 0, i * 38));
+        context.restore();
     }
-
-    const factor = Math.min(1, 3 / lines.length);
-    const mid   = top + (height2 - 40) / 2;
-    const first = mid - (lines.length - 1) * 19 * factor;
-    context.save();
-    context.translate(winner / 2, first);
-    context.scale(factor, factor);
-    lines.forEach((label2, i) => context.fillText(label2, 0, i * 38));
-    context.restore();
-}
 }

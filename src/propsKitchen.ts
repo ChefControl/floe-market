@@ -12,7 +12,7 @@ const COLOR_BUILD_COUNT           = 3;
 
 const CLOCKWISE = true;
 
-const STEEL       = 0xB8C4CC;
+const STEEL      = 0xB8C4CC;
 const STEEL_TOP  = 0xE9EEF2;
 const CHROME     = 0xD5DEE5;
 const WOOD       = 0xB5774A;
@@ -47,8 +47,8 @@ const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
 export function sushiBar({ loser, rIn, rOut, height, beltR, beltHalf, fy }: { loser: number; rIn: number; rOut: number; height: number; beltR: number; beltHalf: number; fy: number })
 {
     const build = new Build();
-    const body = 0x7A3B2E;
-    const top  = HINOKI;
+    const body  = 0x7A3B2E;
+    const top   = HINOKI;
     const add   = ({ r0, r1, y0, y1, color, bevel = 0 }: { r0: number; r1: number; y0: number; y1: number; color: number; bevel?: number }) =>
         build.add({ geo: ring({ loser, r0, r1, y0, y1, bevel }), color, x: 0, y: fy + y0 + bevel, z: 0, rot: flat });
     // kick plate, set back a little under the body
@@ -56,8 +56,8 @@ export function sushiBar({ loser, rIn, rOut, height, beltR, beltHalf, fy }: { lo
     add({ r0: rIn, r1: rOut, y0: 0.1, y1: height - 0.04, color: body, bevel: 0.015 });
     // panels between the seats on the straights, and round the ends
     const trim = shade(body, 1.22);
-    const th  = height - 0.26;
-    const ty  = fy + 0.15 + th / 2;
+    const th   = height - 0.26;
+    const ty   = fy + 0.15 + th / 2;
 
     for (let x = -loser + 0.525; x < loser; x += 1.05)
     {
@@ -69,32 +69,32 @@ export function sushiBar({ loser, rIn, rOut, height, beltR, beltHalf, fy }: { lo
 
     addShade();
 
-function addShade()
-{
-for (const scale2 of [-1, 1])
+    function addShade()
     {
-        for (const angle of [-Math.PI / 3, 0, Math.PI / 3])
+        for (const scale2 of [-1, 1])
         {
-            const radius = rOut + 0.008;
-            build.add({ geo: rbox({ width: 0.05, height: th, depth: 0.03, radius: 0.012 }), color: trim, x: scale2 * (loser + Math.cos(angle) * radius), y: ty, z: Math.sin(angle) * radius, rot: [0, scale2 * Math.PI / 2 - angle * scale2, 0] });
+            for (const angle of [-Math.PI / 3, 0, Math.PI / 3])
+            {
+                const radius = rOut + 0.008;
+                build.add({ geo: rbox({ width: 0.05, height: th, depth: 0.03, radius: 0.012 }), color: trim, x: scale2 * (loser + Math.cos(angle) * radius), y: ty, z: Math.sin(angle) * radius, rot: [0, scale2 * Math.PI / 2 - angle * scale2, 0] });
+            }
+        }
+
+        // a rail just over the kick plate
+        add({ r0: rOut - 0.005, r1: rOut + 0.01, y0: 0.13, y1: 0.17, color: shade(body, 0.8), bevel: 0.006 });
+        // the counter top: cream, with a rounded wood lip round the outside and a thin one on the chefs' side
+        add({ r0: rIn + 0.03, r1: rOut - 0.08, y0: height - 0.05, y1: height, color: top });
+        add({ r0: rOut - 0.09, r1: rOut + 0.03, y0: height - 0.07, y1: height, color: WOOD, bevel: 0.015 });
+        add({ r0: rIn - 0.01, r1: rIn + 0.04, y0: height - 0.06, y1: height, color: WOOD, bevel: 0.012 });
+        // the belt's channel: a dark bed between two steel rails
+        add({ r0: beltR - beltHalf, r1: beltR + beltHalf, y0: height - 0.01, y1: height + 0.003, color: 0x26323B });
+
+        for (const scale3 of [-1, 1])
+        {
+            const radius2 = beltR + scale3 * (beltHalf + 0.017);
+            add({ r0: radius2 - 0.017, r1: radius2 + 0.017, y0: height - 0.01, y1: height + 0.03, color: CHROME, bevel: 0.007 });
         }
     }
-
-    // a rail just over the kick plate
-    add({ r0: rOut - 0.005, r1: rOut + 0.01, y0: 0.13, y1: 0.17, color: shade(body, 0.8), bevel: 0.006 });
-    // the counter top: cream, with a rounded wood lip round the outside and a thin one on the chefs' side
-    add({ r0: rIn + 0.03, r1: rOut - 0.08, y0: height - 0.05, y1: height, color: top });
-    add({ r0: rOut - 0.09, r1: rOut + 0.03, y0: height - 0.07, y1: height, color: WOOD, bevel: 0.015 });
-    add({ r0: rIn - 0.01, r1: rIn + 0.04, y0: height - 0.06, y1: height, color: WOOD, bevel: 0.012 });
-    // the belt's channel: a dark bed between two steel rails
-    add({ r0: beltR - beltHalf, r1: beltR + beltHalf, y0: height - 0.01, y1: height + 0.003, color: 0x26323B });
-
-    for (const scale3 of [-1, 1])
-    {
-        const radius2 = beltR + scale3 * (beltHalf + 0.017);
-        add({ r0: radius2 - 0.017, r1: radius2 + 0.017, y0: height - 0.01, y1: height + 0.03, color: CHROME, bevel: 0.007 });
-    }
-}
 
     return build;
 }
@@ -115,138 +115,139 @@ export function beltSlat(len: number, width: number)
 export function kitchenLine({ width, depth: distance, height, fy }: { width: number; depth: number; height: number; fy: number })
 {
     const build = new Build();
-    const fine = new Build();
+    const fine  = new Build();
     build.add({ geo: rbox({ width: width - 0.1, height: 0.08, depth: distance - 0.1, radius: 0.02 }), color: shade(STEEL, 0.55), x: 0, y: fy + 0.04, z: 0 });
     build.add({ geo: rbox({ width, height: height - 0.08, depth: distance, radius: 0.03 }), color: STEEL, x: 0, y: fy + 0.08 + (height - 0.08) / 2, z: 0 });
     const count2 = Math.round(width);
-    const dw    = width / count2;
+    const dw     = width / count2;
 
     addAddFine();
 
-function addAddFine()
-{
-for (let i = 0; i < count2; i++)
+    function addAddFine()
     {
-        for (const scale of [-1, 1])
+        for (let i = 0; i < count2; i++)
         {
-            const x  = -width / 2 + dw * (i + 0.5);
-            const z = scale * (distance / 2 + 0.008);
-            build.add({ geo: rbox({ width: dw - 0.08, height: height - 0.26, depth: 0.02, radius: 0.01 }), color: shade(STEEL, 1.07), x, y: fy + 0.13 + (height - 0.26) / 2, z });
-            // a bar handle on two little posts, near the top of each door
-            fine.add({ geo: rbox({ width: dw * 0.36, height: 0.022, depth: 0.022, radius: 0.009 }), color: CHROME, x, y: fy + height - 0.17, z: z + scale * 0.035 });
-
-            for (const entry of [-1, 1])
+            for (const scale of [-1, 1])
             {
-                fine.add({ geo: tube({ top: 0.008, bottom: 0.008, height: 0.03, sides: 6 }), color: CHROME, x: x + entry * dw * 0.15, y: fy + height - 0.17, z: z + scale * 0.017, rot: [Math.PI / 2, 0, 0] });
-            }
-        }
-    }
+                const x = -width / 2 + dw * (i + 0.5);
+                const z = scale * (distance / 2 + 0.008);
+                build.add({ geo: rbox({ width: dw - 0.08, height: height - 0.26, depth: 0.02, radius: 0.01 }), color: shade(STEEL, 1.07), x, y: fy + 0.13 + (height - 0.26) / 2, z });
+                // a bar handle on two little posts, near the top of each door
+                fine.add({ geo: rbox({ width: dw * 0.36, height: 0.022, depth: 0.022, radius: 0.009 }), color: CHROME, x, y: fy + height - 0.17, z: z + scale * 0.035 });
 
-    build.add({ geo: rbox({ width: width + 0.06, height: 0.05, depth: distance + 0.06, radius: 0.02 }), color: STEEL_TOP, x: 0, y: fy + height + 0.01, z: 0 });
-
-    addFine();
-
-function addFine()
-{
-for (const scale2 of [-1, 1])
-    {
-        fine.add({ geo: rbox({ width: width + 0.04, height: 0.012, depth: 0.02, radius: 0.005 }), color: shade(STEEL_TOP, 0.92), x: 0, y: fy + height + 0.038, z: scale2 * (distance / 2 + 0.015) });
-    }
-
-    // the glass case: steel corners and rim, a tray of crushed ice, the fish laid on it
-    const gy  = fy + height + 0.04;
-    const gh = 0.42;
-    const gw = 2.4;
-    const gd = 0.7;
-    build.add({ geo: rbox({ width: gw + 0.04, height: 0.025, depth: gd + 0.04, radius: 0.01 }), color: CHROME, x: 0, y: fy + height + 0.045, z: 0 });
-
-    for (const sx of [-1, 1])
-    {
-        for (const sz of [-1, 1])
-        {
-            fine.add({ geo: tube({ top: 0.014, bottom: 0.014, height: gh, sides: 6 }), color: CHROME, x: sx * gw / 2, y: gy + gh / 2, z: sz * gd / 2 });
-        }
-    }
-
-    for (const scale3 of [-1, 1])
-    {
-        fine.add({ geo: rbox({ width: gw + 0.03, height: 0.025, depth: 0.025, radius: 0.01 }), color: CHROME, x: 0, y: gy + gh, z: scale3 * gd / 2 });
-        fine.add({ geo: rbox({ width: 0.025, height: 0.025, depth: gd + 0.03, radius: 0.01 }), color: CHROME, x: scale3 * gw / 2, y: gy + gh, z: 0 });
-    }
-
-    build.add({ geo: rbox({ width: gw - 0.1, height: 0.02, depth: gd - 0.18, radius: 0.008 }), color: 0xF2F8FB, x: 0, y: fy + height + 0.065, z: 0 });
-    [0xFF8A5C, 0xD8394B, 0xFFD24A, 0xFF8A5C, 0xD8394B, 0xFFD24A].forEach((color, i) =>
-    {
-        const x  = -0.95 + i * 0.38;
-        const y = fy + height + 0.07;
-        build.add({ geo: rbox({ width: 0.32, height: 0.06, depth: 0.24, radius: 0.015 }), color, x, y, z: 0 });
-
-        if (color === KITCHEN_LINE_COLOR_VALUE)
-        {
-            fine.add({ geo: rbox({ width: 0.07, height: 0.064, depth: 0.244, radius: 0.012 }), color: 0x1F3A2A, x, y, z: 0 });
-        }
-        else
-        {
-            for (const factor of [-1, 0, 1])
-            {
-                fine.add({ geo: rbox({ width: 0.01, height: 0.004, depth: 0.2, radius: 0.002 }), color: mix(color, 0xFFFFFF, 0.45), x: x + factor * 0.085, y: y + 0.03, z: 0, rot: [0, 0.4, 0] });
+                for (const entry of [-1, 1])
+                {
+                    fine.add({ geo: tube({ top: 0.008, bottom: 0.008, height: 0.03, sides: 6 }), color: CHROME, x: x + entry * dw * 0.15, y: fy + height - 0.17, z: z + scale * 0.017, rot: [Math.PI / 2, 0, 0] });
+                }
             }
         }
 
-        // a little price tag in front of each
-        fine.add({ geo: rbox({ width: 0.1, height: 0.05, depth: 0.008, radius: 0.004 }), color: 0xFFFDF5, x, y: y + 0.0, z: 0.19, rot: [-0.3, 0, 0] });
-        fine.add({ geo: K.dot, color: 0xC0392B, x: x - 0.025, y: y + 0.005, z: 0.195, rot: null, scale: 0.01 });
-    });
+        build.add({ geo: rbox({ width: width + 0.06, height: 0.05, depth: distance + 0.06, radius: 0.02 }), color: STEEL_TOP, x: 0, y: fy + height + 0.01, z: 0 });
 
-    // the rice cookers, their fronts to the cooks
-    for (const x of [-5.3, -4.4])
-    {
-        const addBody = () =>
-{
-const y0    = fy + height + 0.02;
-        const body = 0x9AA9B4;
-        const lid  = 0x5B6B78;
-        build.add({ geo: tube({ top: 0.38, bottom: 0.34, height: 0.5, sides: 16 }), color: body, x, y: y0 + 0.25, z: 0 });
-        build.add({ geo: tube({ top: 0.385, bottom: 0.385, height: 0.04, sides: 16 }), color: shade(body, 1.1), x, y: y0 + 0.44, z: 0 });
-        build.add({ geo: tube({ top: 0.33, bottom: 0.3, height: 0.03, sides: 16 }), color: shade(body, 0.6), x, y: y0 + 0.005, z: 0 });
-        build.add({ geo: tube({ top: 0.4, bottom: 0.4, height: 0.05, sides: 16 }), color: lid, x, y: y0 + 0.53, z: 0 });
-        build.add({ geo: K.dome, color: shade(lid, 1.12), x, y: y0 + 0.55, z: 0, rot: null, scale: [0.36, 0.07, 0.36] });
-        // the lid's handle, and its steam vent
-        build.add({ geo: rbox({ width: 0.2, height: 0.03, depth: 0.05, radius: 0.012 }), color: 0x2C3A47, x, y: y0 + 0.66, z: 0 });
+        addFine();
 
-        for (const entry2 of [-1, 1])
+        function addFine()
         {
-            build.add({ geo: rbox({ width: 0.03, height: 0.05, depth: 0.04, radius: 0.01 }), color: 0x2C3A47, x: x + entry2 * 0.08, y: y0 + 0.63, z: 0 });
+            for (const scale2 of [-1, 1])
+            {
+                fine.add({ geo: rbox({ width: width + 0.04, height: 0.012, depth: 0.02, radius: 0.005 }), color: shade(STEEL_TOP, 0.92), x: 0, y: fy + height + 0.038, z: scale2 * (distance / 2 + 0.015) });
+            }
+
+            // the glass case: steel corners and rim, a tray of crushed ice, the fish laid on it
+            const gy = fy + height + 0.04;
+            const gh = 0.42;
+            const gw = 2.4;
+            const gd = 0.7;
+            build.add({ geo: rbox({ width: gw + 0.04, height: 0.025, depth: gd + 0.04, radius: 0.01 }), color: CHROME, x: 0, y: fy + height + 0.045, z: 0 });
+
+            for (const sx of [-1, 1])
+            {
+                for (const sz of [-1, 1])
+                {
+                    fine.add({ geo: tube({ top: 0.014, bottom: 0.014, height: gh, sides: 6 }), color: CHROME, x: sx * gw / 2, y: gy + gh / 2, z: sz * gd / 2 });
+                }
+            }
+
+            for (const scale3 of [-1, 1])
+            {
+                fine.add({ geo: rbox({ width: gw + 0.03, height: 0.025, depth: 0.025, radius: 0.01 }), color: CHROME, x: 0, y: gy + gh, z: scale3 * gd / 2 });
+                fine.add({ geo: rbox({ width: 0.025, height: 0.025, depth: gd + 0.03, radius: 0.01 }), color: CHROME, x: scale3 * gw / 2, y: gy + gh, z: 0 });
+            }
+
+            build.add({ geo: rbox({ width: gw - 0.1, height: 0.02, depth: gd - 0.18, radius: 0.008 }), color: 0xF2F8FB, x: 0, y: fy + height + 0.065, z: 0 });
+            [0xFF8A5C, 0xD8394B, 0xFFD24A, 0xFF8A5C, 0xD8394B, 0xFFD24A].forEach((color, i) =>
+            {
+                const x = -0.95 + i * 0.38;
+                const y = fy + height + 0.07;
+                build.add({ geo: rbox({ width: 0.32, height: 0.06, depth: 0.24, radius: 0.015 }), color, x, y, z: 0 });
+
+                if (color === KITCHEN_LINE_COLOR_VALUE)
+                {
+                    fine.add({ geo: rbox({ width: 0.07, height: 0.064, depth: 0.244, radius: 0.012 }), color: 0x1F3A2A, x, y, z: 0 });
+                }
+                else
+                {
+                    for (const factor of [-1, 0, 1])
+                    {
+                        fine.add({ geo: rbox({ width: 0.01, height: 0.004, depth: 0.2, radius: 0.002 }), color: mix(color, 0xFFFFFF, 0.45), x: x + factor * 0.085, y: y + 0.03, z: 0, rot: [0, 0.4, 0] });
+                    }
+                }
+
+                // a little price tag in front of each
+                fine.add({ geo: rbox({ width: 0.1, height: 0.05, depth: 0.008, radius: 0.004 }), color: 0xFFFDF5, x, y: y + 0.0, z: 0.19, rot: [-0.3, 0, 0] });
+                fine.add({ geo: K.dot, color: 0xC0392B, x: x - 0.025, y: y + 0.005, z: 0.195, rot: null, scale: 0.01 });
+            });
+
+            // the rice cookers, their fronts to the cooks
+            for (const x of [-5.3, -4.4])
+            {
+                const addBody = () =>
+                {
+                    const y0   = fy + height + 0.02;
+                    const body = 0x9AA9B4;
+                    const lid  = 0x5B6B78;
+                    build.add({ geo: tube({ top: 0.38, bottom: 0.34, height: 0.5, sides: 16 }), color: body, x, y: y0 + 0.25, z: 0 });
+                    build.add({ geo: tube({ top: 0.385, bottom: 0.385, height: 0.04, sides: 16 }), color: shade(body, 1.1), x, y: y0 + 0.44, z: 0 });
+                    build.add({ geo: tube({ top: 0.33, bottom: 0.3, height: 0.03, sides: 16 }), color: shade(body, 0.6), x, y: y0 + 0.005, z: 0 });
+                    build.add({ geo: tube({ top: 0.4, bottom: 0.4, height: 0.05, sides: 16 }), color: lid, x, y: y0 + 0.53, z: 0 });
+                    build.add({ geo: K.dome, color: shade(lid, 1.12), x, y: y0 + 0.55, z: 0, rot: null, scale: [0.36, 0.07, 0.36] });
+                    // the lid's handle, and its steam vent
+                    build.add({ geo: rbox({ width: 0.2, height: 0.03, depth: 0.05, radius: 0.012 }), color: 0x2C3A47, x, y: y0 + 0.66, z: 0 });
+
+                    for (const entry2 of [-1, 1])
+                    {
+                        build.add({ geo: rbox({ width: 0.03, height: 0.05, depth: 0.04, radius: 0.01 }), color: 0x2C3A47, x: x + entry2 * 0.08, y: y0 + 0.63, z: 0 });
+                    }
+
+                    fine.add({ geo: tube({ top: 0.03, bottom: 0.035, height: 0.025, sides: 8 }), color: 0x2C3A47, x: x + 0.2, y: y0 + 0.6, z: -0.06 });
+
+                    // carrying handles at the sides
+                    for (const entry3 of [-1, 1])
+                    {
+                        fine.add({ geo: rbox({ width: 0.04, height: 0.03, depth: 0.16, radius: 0.01 }), color: 0x2C3A47, x: x + entry3 * 0.39, y: y0 + 0.4, z: 0 });
+                    }
+
+                    // the control panel: a little screen and two buttons
+                    const pz = 0.358;
+                    const py = y0 + 0.22;
+                    fine.add({ geo: rbox({ width: 0.22, height: 0.13, depth: 0.02, radius: 0.008 }), color: 0x2C3A47, x, y: py, z: pz, rot: [-0.08, 0, 0] });
+                    fine.add({ geo: rbox({ width: 0.12, height: 0.035, depth: 0.01, radius: 0.004 }), color: 0xBFF3E8, x, y: py + 0.03, z: pz + 0.009, rot: [-0.08, 0, 0] });
+                    fine.add({ geo: K.dot, color: 0x5BC26B, x: x - 0.04, y: py - 0.03, z: pz + 0.012, rot: null, scale: [0.02, 0.02, 0.01] });
+                    fine.add({ geo: K.dot, color: 0xF2A33D, x: x + 0.04, y: py - 0.03, z: pz + 0.012, rot: null, scale: [0.02, 0.02, 0.01] });
+                };
+
+                addBody();
+            }
         }
 
-        fine.add({ geo: tube({ top: 0.03, bottom: 0.035, height: 0.025, sides: 8 }), color: 0x2C3A47, x: x + 0.2, y: y0 + 0.6, z: -0.06 });
+        // the chopping board under the tuna, with the end grain darker, and a long knife in front of the fish
+        build.add({ geo: rbox({ width: 1.5, height: 0.05, depth: 0.6, radius: 0.018 }), color: HINOKI, x: 4.9, y: fy + height + 0.05, z: 0 });
 
-        // carrying handles at the sides
-        for (const entry3 of [-1, 1])
+        for (const scale4 of [-1, 1])
         {
-            fine.add({ geo: rbox({ width: 0.04, height: 0.03, depth: 0.16, radius: 0.01 }), color: 0x2C3A47, x: x + entry3 * 0.39, y: y0 + 0.4, z: 0 });
+            fine.add({ geo: rbox({ width: 0.04, height: 0.052, depth: 0.6, radius: 0.012 }), color: shade(HINOKI, 0.88), x: 4.9 + scale4 * 0.73, y: fy + height + 0.05, z: 0 });
         }
-
-        // the control panel: a little screen and two buttons
-        const pz  = 0.358;
-        const py = y0 + 0.22;
-        fine.add({ geo: rbox({ width: 0.22, height: 0.13, depth: 0.02, radius: 0.008 }), color: 0x2C3A47, x, y: py, z: pz, rot: [-0.08, 0, 0] });
-        fine.add({ geo: rbox({ width: 0.12, height: 0.035, depth: 0.01, radius: 0.004 }), color: 0xBFF3E8, x, y: py + 0.03, z: pz + 0.009, rot: [-0.08, 0, 0] });
-        fine.add({ geo: K.dot, color: 0x5BC26B, x: x - 0.04, y: py - 0.03, z: pz + 0.012, rot: null, scale: [0.02, 0.02, 0.01] });
-        fine.add({ geo: K.dot, color: 0xF2A33D, x: x + 0.04, y: py - 0.03, z: pz + 0.012, rot: null, scale: [0.02, 0.02, 0.01] });
-};
-addBody();
     }
-}
-
-    // the chopping board under the tuna, with the end grain darker, and a long knife in front of the fish
-    build.add({ geo: rbox({ width: 1.5, height: 0.05, depth: 0.6, radius: 0.018 }), color: HINOKI, x: 4.9, y: fy + height + 0.05, z: 0 });
-
-    for (const scale4 of [-1, 1])
-    {
-        fine.add({ geo: rbox({ width: 0.04, height: 0.052, depth: 0.6, radius: 0.012 }), color: shade(HINOKI, 0.88), x: 4.9 + scale4 * 0.73, y: fy + height + 0.05, z: 0 });
-    }
-}
 
     fine.add({ geo: rbox({ width: 0.36, height: 0.006, depth: 0.035, radius: 0.003 }), color: CHROME, x: 4.55, y: fy + height + 0.078, z: 0.24, rot: [0, 0.12, 0] });
     fine.add({ geo: rbox({ width: 0.15, height: 0.022, depth: 0.026, radius: 0.009 }), color: KNIFE_GRIP, x: 4.31, y: fy + height + 0.086, z: 0.27, rot: [0, 0.12, 0] });
@@ -257,9 +258,9 @@ addBody();
 export function registerDesk({ width, distance, fy, tx }: { width: number; distance: number; fy: number; tx: number })
 {
     const build = new Build();
-    const red  = 0x8E2B2B;
-    const gold = 0xF2C14E;
-    const till = 0x22303C;
+    const red   = 0x8E2B2B;
+    const gold  = 0xF2C14E;
+    const till  = 0x22303C;
     build.add({ geo: rbox({ width: width - 0.06, height: 0.08, depth: distance - 0.06, radius: 0.02 }), color: shade(red, 0.55), x: 0, y: fy + 0.04, z: 0 });
     build.add({ geo: rbox({ width, height: 0.72, depth: distance, radius: 0.03 }), color: red, x: 0, y: fy + 0.44, z: 0 });
 
@@ -287,39 +288,39 @@ export function registerDesk({ width, distance, fy, tx }: { width: number; dista
 
     addRegisterDesk();
 
-function addRegisterDesk()
-{
-for (let i = 0; i < REGISTER_DESK_BUILD_COUNT; i++)
+    function addRegisterDesk()
     {
-        for (let j = 0; j < REGISTER_DESK_BUILD_COUNT_2; j++)
+        for (let i = 0; i < REGISTER_DESK_BUILD_COUNT; i++)
         {
-            const chooseColor = () =>
+            for (let j = 0; j < REGISTER_DESK_BUILD_COUNT_2; j++)
             {
-                if (i === COLOR_BUILD_COUNT && j === 2)
+                const chooseColor = () =>
                 {
-                    return 0x5BC26B;
-                }
+                    if (i === COLOR_BUILD_COUNT && j === 2)
+                    {
+                        return 0x5BC26B;
+                    }
 
-                if (i === COLOR_BUILD_COUNT && j === 0)
-                {
-                    return 0xE0392B;
-                }
+                    if (i === COLOR_BUILD_COUNT && j === 0)
+                    {
+                        return 0xE0392B;
+                    }
 
-                return 0xE8EEF2;
-            };
+                    return 0xE8EEF2;
+                };
 
-            const color = chooseColor();
-            // laid on the keypad's slope: its top is 0.025 over its middle, and falls 0.365 for each step toward the front
-            const kz = -0.045 + j * 0.045;
-            build.add({ geo: rbox({ width: 0.045, height: 0.012, depth: 0.03, radius: 0.004 }), color, x: tx - 0.07 + i * 0.047, y: y + 0.15 + 0.029 - kz * 0.365, z: 0.05 + kz, rot: [0.35, 0, 0] });
+                const color = chooseColor();
+                // laid on the keypad's slope: its top is 0.025 over its middle, and falls 0.365 for each step toward the front
+                const kz = -0.045 + j * 0.045;
+                build.add({ geo: rbox({ width: 0.045, height: 0.012, depth: 0.03, radius: 0.004 }), color, x: tx - 0.07 + i * 0.047, y: y + 0.15 + 0.029 - kz * 0.365, z: 0.05 + kz, rot: [0.35, 0, 0] });
+            }
         }
-    }
 
-    build.add({ geo: rbox({ width: 0.3, height: 0.13, depth: 0.05, radius: 0.015 }), color: till, x: tx, y: y + 0.235, z: -0.1, rot: [-0.15, 0, 0] });
-    build.add({ geo: rbox({ width: 0.24, height: 0.08, depth: 0.01, radius: 0.005 }), color: 0x7FE0C0, x: tx, y: y + 0.24, z: -0.072, rot: [-0.15, 0, 0] });
-    // a roll of receipt paper
-    build.add({ geo: tube({ top: 0.03, bottom: 0.03, height: 0.06, sides: 10 }), color: 0xFFFDF5, x: tx - 0.15, y: y + 0.16, z: -0.08, rot: [0, 0, Math.PI / 2] });
-}
+        build.add({ geo: rbox({ width: 0.3, height: 0.13, depth: 0.05, radius: 0.015 }), color: till, x: tx, y: y + 0.235, z: -0.1, rot: [-0.15, 0, 0] });
+        build.add({ geo: rbox({ width: 0.24, height: 0.08, depth: 0.01, radius: 0.005 }), color: 0x7FE0C0, x: tx, y: y + 0.24, z: -0.072, rot: [-0.15, 0, 0] });
+        // a roll of receipt paper
+        build.add({ geo: tube({ top: 0.03, bottom: 0.03, height: 0.06, sides: 10 }), color: 0xFFFDF5, x: tx - 0.15, y: y + 0.16, z: -0.08, rot: [0, 0, Math.PI / 2] });
+    }
 
     return build;
 }
@@ -327,8 +328,8 @@ for (let i = 0; i < REGISTER_DESK_BUILD_COUNT; i++)
 export function stool()
 {
     const build = new Build();
-    const leg  = 0x2C3A47;
-    const red  = 0xC0392B;
+    const leg   = 0x2C3A47;
+    const red   = 0xC0392B;
     build.add({ geo: tube({ top: 0.15, bottom: 0.18, height: 0.03, sides: 14 }), color: leg, x: 0, y: 0.015, z: 0 });
     build.add({ geo: K.dome, color: shade(leg, 1.2), x: 0, y: 0.03, z: 0, rot: null, scale: [0.07, 0.025, 0.07] });
     build.add({ geo: tube({ top: 0.042, bottom: 0.05, height: 0.42, sides: 8 }), color: leg, x: 0, y: 0.24, z: 0 });
@@ -365,7 +366,7 @@ export function chefBoard()
 
 const PLEATED = quietly(() =>
 {
-    const count2    = 20;
+    const count2   = 20;
     const geometry = new CylinderGeometry(1, 1, 1, count2, 1, true);
     const point    = geometry.attributes.position;
 
@@ -384,8 +385,8 @@ const PLEATED = quietly(() =>
 const PUFF = quietly(() =>
 {
     const geometry = new SphereGeometry(1, 20, 9);
-    const point   = geometry.attributes.position;
-    const vector  = new Vector3();
+    const point    = geometry.attributes.position;
+    const vector   = new Vector3();
 
     for (let i = 0; i < point.count; i++)
     {
@@ -407,7 +408,7 @@ export function pleatToque(person: Person)
 
 export function roundSlice({ radius, height, second, seg = 14 }: { radius: number; height: number; second: number; seg?: number })
 {
-    const pos: number[]  = [];
+    const pos: number[] = [];
     const nor: number[] = [];
     const uv: number[]  = [];
 
@@ -428,11 +429,11 @@ export function roundSlice({ radius, height, second, seg = 14 }: { radius: numbe
 
         for (let j = 0; j <= seg; j++)
         {
-            const angle   = j / seg * Math.PI * 2;
+            const angle  = j / seg * Math.PI * 2;
             const cosine = Math.cos(angle);
             const sine   = Math.sin(angle);
             const out    = Math.abs(ny) < 1 ? 1 : 0;
-            const ur      = side ? 0 : cap;
+            const ur     = side ? 0 : cap;
 
             const chooseValue = (): number =>
             {
@@ -459,36 +460,36 @@ export function roundSlice({ radius, height, second, seg = 14 }: { radius: numbe
 
     addQuad();
 
-function addQuad()
-{
-const quad = (group: number, first: number[], b2: number[]) =>
+    function addQuad()
     {
-        for (let j = 0; j < seg; j++)
+        const quad = (group: number, first: number[], b2: number[]) =>
         {
-            groups[group].push(first[j], b2[j], first[j + 1], first[j + 1], b2[j], b2[j + 1]);
-        }
-    };
+            for (let j = 0; j < seg; j++)
+            {
+                groups[group].push(first[j], b2[j], first[j + 1], first[j + 1], b2[j], b2[j + 1]);
+            }
+        };
 
-    const capUv = (rad: number) => rad / radius * 0.5;
-    const edge = 0.47;
-    // side: straight down between the roundings
-    quad(0, ringAt({ rad: radius, y: height / 2 - second, ny: 0, side: true, cap: 0 }), ringAt({ rad: radius, y: -height / 2 + second, ny: 0, side: true, cap: 0 }));
+        const capUv = (rad: number) => rad / radius * 0.5;
+        const edge  = 0.47;
+        // side: straight down between the roundings
+        quad(0, ringAt({ rad: radius, y: height / 2 - second, ny: 0, side: true, cap: 0 }), ringAt({ rad: radius, y: -height / 2 + second, ny: 0, side: true, cap: 0 }));
 
-    // top and bottom: the cap, then the rounding out to the side
-    for (const [group, sy] of [[1, 1], [2, -1]] as const)
-    {
-        const mid   = vert({ x: 0, y: sy * height / 2, z: 0, nx: 0, ny: sy, nz: 0, progress: 0.5, value: 0.5 });
-        const inner = ringAt({ rad: radius - second, y: sy * height / 2, ny: sy, side: false, cap: capUv(radius - second) });
-        const outer = ringAt({ rad: radius, y: sy * (height / 2 - second), ny: sy * 0.9, side: false, cap: edge });
-
-        for (let j = 0; j < seg; j++)
+        // top and bottom: the cap, then the rounding out to the side
+        for (const [group, sy] of [[1, 1], [2, -1]] as const)
         {
-            groups[group].push(mid, inner[j], inner[j + 1]);
-        }
+            const mid   = vert({ x: 0, y: sy * height / 2, z: 0, nx: 0, ny: sy, nz: 0, progress: 0.5, value: 0.5 });
+            const inner = ringAt({ rad: radius - second, y: sy * height / 2, ny: sy, side: false, cap: capUv(radius - second) });
+            const outer = ringAt({ rad: radius, y: sy * (height / 2 - second), ny: sy * 0.9, side: false, cap: edge });
 
-        quad(group, inner, outer);
+            for (let j = 0; j < seg; j++)
+            {
+                groups[group].push(mid, inner[j], inner[j + 1]);
+            }
+
+            quad(group, inner, outer);
+        }
     }
-}
 
     const index: number[] = [];
     const geo             = new BufferGeometry();
@@ -529,8 +530,8 @@ const lathe = (pts: number[][], seg = 16) => new LatheGeometry(pts.map(([radius,
 export function plate(color: number, line: number)
 {
     const build = new Build();
-    const y0   = -0.0175;
-    const y1   = 0.0175;
+    const y0    = -0.0175;
+    const y1    = 0.0175;
     build.add({ geo: lathe([[0, y0 + 0.006], [0.118, y0 + 0.006], [0.12, y0], [0.14, y0], [0.15, y0 + 0.008]]), color: shade(color, 0.9), x: 0, y: 0, z: 0 });
     build.add({ geo: lathe([[0.15, y0 + 0.008], [0.198, y1 - 0.007], [0.2, y1 - 0.002]]), color, x: 0, y: 0, z: 0 });
     build.add({ geo: lathe([[0.2, y1 - 0.002], [0.196, y1], [0.19, y1]]), color, x: 0, y: 0, z: 0 });

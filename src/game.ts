@@ -67,234 +67,235 @@ export function tick(dt: number)
 
     time += dt;
 
-    const coin  = coinUp();
+    const coin = coinUp();
     const held = offerPlaying() || coin;
     // (the balance sims leave out what only draws, moves or sounds: headless.ts)
     const live = !headless.on;
 
-    const away   = stage.n === AWAY_STAGE_N_VALUE && level.down && !staging();
+    const away  = stage.n === AWAY_STAGE_N_VALUE && level.down && !staging();
     const world = live && !away;
     updTills({ dt, away });
 
     advanceAdvanceUpdFish();
 
-function advanceAdvanceUpdFish()
-{
-if (coin)
+    function advanceAdvanceUpdFish()
     {
-        updCoin(dt);
-    }
-
-    updPlayer(dt);
-
-    advanceUpdFish();
-
-function advanceUpdFish()
-{
-if (world)
-    {
-        updFish(dt, time);
-    }
-
-    if (world)
-    {
-        updHooks(dt);
-    }
-
-    if (!held)
-    {
-        const advanceUpdCasino = () =>
-{
-if (world)
+        if (coin)
         {
-            updCasino(dt);
+            updCoin(dt);
         }
 
-        if (world)
+        updPlayer(dt);
+
+        advanceUpdFish();
+
+        function advanceUpdFish()
         {
-            updKorki(dt);
+            if (world)
+            {
+                updFish(dt, time);
+            }
+
+            if (world)
+            {
+                updHooks(dt);
+            }
+
+            if (!held)
+            {
+                const advanceUpdCasino = () =>
+                {
+                    if (world)
+                    {
+                        updCasino(dt);
+                    }
+
+                    if (world)
+                    {
+                        updKorki(dt);
+                    }
+
+                    if (world)
+                    {
+                        updHouse(dt);
+                    }
+
+                    if (world)
+                    {
+                        updBeach(dt);
+                    }
+
+                    if (!away)
+                    {
+                        updAuto(dt);
+                    }
+
+                    if (world)
+                    {
+                        updChopper(dt);
+                    }
+
+                    if (world)
+                    {
+                        updRunners(dt);
+                    }
+
+                    if (world)
+                    {
+                        updRice(dt);
+                    }
+
+                    if (world)
+                    {
+                        updRestaurant(dt);
+                    }
+
+                    if (world)
+                    {
+                        updNeeds(dt);
+                    }
+                };
+
+                advanceUpdCasino();
+
+                if (world)
+                {
+                    updGarden(dt);
+                }
+
+                // stage 3: the ring under the dock, and the ladder down to it
+                if (stage.n === TICK_STAGE_N_VALUE)
+                {
+                    updRing(dt);
+
+                    if (live)
+                    {
+                        updRingSound(dt);
+                    }
+
+                    updLadder(dt);
+                    updCookButton();
+                }
+            }
+
+            calm.on = held;
+
+            if (world)
+            {
+                COUNTERS.forEach(counter => updCounter(counter, dt));
+            }
+
+            if (world)
+            {
+                updLeaving(dt);
+            }
         }
 
-        if (world)
-        {
-            updHouse(dt);
-        }
+        advanceAdvanceSeason();
 
-        if (world)
+        function advanceAdvanceSeason()
         {
-            updBeach(dt);
-        }
+            if (world)
+            {
+                postCustomers(dt);
+            }
 
-        if (!away)
-        {
-            updAuto(dt);
-        }
-
-        if (world)
-        {
-            updChopper(dt);
-        }
-
-        if (world)
-        {
-            updRunners(dt);
-        }
-
-        if (world)
-        {
-            updRice(dt);
-        }
-
-        if (world)
-        {
-            updRestaurant(dt);
-        }
-
-        if (world)
-        {
-            updNeeds(dt);
-        }
-};
-advanceUpdCasino();
-
-        if (world)
-        {
-            updGarden(dt);
-        }
-
-        // stage 3: the ring under the dock, and the ladder down to it
-        if (stage.n === TICK_STAGE_N_VALUE)
-        {
-            updRing(dt);
+            updStars();
+            updFlights(dt);
 
             if (live)
             {
-                updRingSound(dt);
+                updPops(dt);
             }
 
-            updLadder(dt);
-            updCookButton();
+            if (live)
+            {
+                updFx(dt);
+            }
+
+            if (world)
+            {
+                updHorizon(dt);
+            }
+
+            if (world)
+            {
+                updFloes(time, player.g.position);
+            }
+
+            advanceSeason();
+
+            function advanceSeason()
+            {
+                if (!held)
+                {
+
+                    if (updSeason(dt, player.g.position, level.down ? 1 : rainIntensity()) && !level.down)
+                    {
+                        toast(SEASON_INFO[current()].news, 'season');
+                        seasonSting(current());
+                    }
+
+                    if (world)
+                    {
+                        updFarm(dt);
+                    }
+                }
+
+                updStage(dt);
+
+                if (live)
+                {
+                    updSpotlight(dt);
+                }
+
+                updShop();
+
+                if (!held)
+                {
+                    updTutorial(dt);
+                }
+
+                // (both levels' upgrades: the cellar's too)
+                if (live)
+                {
+                    updLooks(dt);
+                }
+
+                if (live)
+                {
+                    updBakes(dt);
+                }
+
+                if (world)
+                {
+                    updRoof(dt, player.g.position, staging());
+                }
+
+                updOffer(dt);
+
+                hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
+            }
+
+            if (live)
+            {
+                updAudio(dt, player.g.position);
+            }
+
+            if (live)
+            {
+                updAmbience();
+            }
+
+            if (live)
+            {
+                updMusic(dt);
+            }
         }
-    }
 
-    calm.on = held;
-
-    if (world)
-    {
-        COUNTERS.forEach(counter => updCounter(counter, dt));
-    }
-
-    if (world)
-    {
-        updLeaving(dt);
-    }
-}
-
-    advanceAdvanceSeason();
-
-function advanceAdvanceSeason()
-{
-if (world)
-    {
-        postCustomers(dt);
-    }
-
-    updStars();
-    updFlights(dt);
-
-    if (live)
-    {
-        updPops(dt);
-    }
-
-    if (live)
-    {
-        updFx(dt);
-    }
-
-    if (world)
-    {
-        updHorizon(dt);
-    }
-
-    if (world)
-    {
-        updFloes(time, player.g.position);
-    }
-
-    advanceSeason();
-
-function advanceSeason()
-{
-if (!held)
-    {
-
-        if (updSeason(dt, player.g.position, level.down ? 1 : rainIntensity()) && !level.down)
+        if (live)
         {
-            toast(SEASON_INFO[current()].news, 'season');
-            seasonSting(current());
-        }
-
-        if (world)
-        {
-            updFarm(dt);
+            updRoomTone();
         }
     }
-
-    updStage(dt);
-
-    if (live)
-    {
-        updSpotlight(dt);
-    }
-
-    updShop();
-
-    if (!held)
-    {
-        updTutorial(dt);
-    }
-
-    // (both levels' upgrades: the cellar's too)
-    if (live)
-    {
-        updLooks(dt);
-    }
-
-    if (live)
-    {
-        updBakes(dt);
-    }
-
-    if (world)
-    {
-        updRoof(dt, player.g.position, staging());
-    }
-
-    updOffer(dt);
-
-    hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
-}
-
-    if (live)
-    {
-        updAudio(dt, player.g.position);
-    }
-
-    if (live)
-    {
-        updAmbience();
-    }
-
-    if (live)
-    {
-        updMusic(dt);
-    }
-}
-
-    if (live)
-    {
-        updRoomTone();
-    }
-}
 }

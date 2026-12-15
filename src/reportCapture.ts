@@ -13,35 +13,51 @@ import { toast } from './ui';
 import { viewSize } from './viewSize';
 
 export const reportCaptureState = {
-get shot() { return shot; },
-get ui() { return ui; },
-get making() { return making; },
-get opens() { return opens; },
-get kind() { return kind; },
+    get shot()
+    {
+        return shot;
+    },
+    get ui()
+    {
+        return ui;
+    },
+    get making()
+    {
+        return making;
+    },
+    get opens()
+    {
+        return opens;
+    },
+    get kind()
+    {
+        return kind;
+    },
 };
-export const TEXT_MAX = 1000;
+export const TEXT_MAX  = 1000;
 export const SHOT_MAX  = 200_000;
-export const SAVE_MAX = 100_000;
+export const SAVE_MAX  = 100_000;
 export const KEEP_DAYS = 30;
-const SHOT_W = 640;
-export const QUOTA   = 20;
-export const WINDOW = 3_600_000;
-export const GAP    = 1000;
-export const QUEUE_KEY  = 'floe-reports';
+const SHOT_W           = 640;
+export const QUOTA     = 20;
+export const WINDOW    = 3_600_000;
+export const GAP       = 1000;
+export const QUEUE_KEY = 'floe-reports';
 export const COUNT_KEY = 'floe-report-count';
-const QUEUE_MAX = 2;
+const QUEUE_MAX        = 2;
 // How long Send waits for the picture as the player sees it, if it isn't made yet, before it goes without, in ms.
 export const UI_WAIT = 4000;
-const NOT_SHOWN = new Set(['report', 'draw', 'sendFx', 'game']);
-const PANELS = ['shop', 'look', 'rouletteAsk', 'roulette', 'blackjackAsk', 'blackjack', 'slotsAsk', 'slots', 'bubbly', 'tears',
+const NOT_SHOWN      = new Set(['report', 'draw', 'sendFx', 'game']);
+const PANELS         = ['shop', 'look', 'rouletteAsk', 'roulette', 'blackjackAsk', 'blackjack', 'slotsAsk', 'slots', 'bubbly', 'tears',
     'shameCard', 'shame', 'korki', 'scores', 'cloudPick', 'stale', 'glLost', 'hint', 'gong', 'coin', 'fightCard', 'offer', 'eddie',
     'monteAsk', 'monte', 'loans', 'denBar', 'denGus'];
 export const elementById = (id: string) => document.getElementById(id)!;
-export const NEWS_KEY = 'floe-market-report-news';
-export const NEWS_AFTER = 3;
+export const NEWS_KEY    = 'floe-market-report-news';
+export const NEWS_AFTER  = 3;
 // A player who played before reports came (their save was here when the game loaded) gets told; a new one doesn't.
-let news      = false;
+let news     = false;
 let newsWait = 0;
+
 try
 {
     const was = localStorage.getItem(NEWS_KEY);
@@ -56,6 +72,7 @@ catch
 {
 // storage unavailable: nobody to tell
 }
+
 function newsSeen()
 {
     news = false;
@@ -69,35 +86,37 @@ function newsSeen()
         // it may come again next time
     }
 }
-export const row      = elementById('reportCat');
-export const win     = elementById('report');
-const name    = elementById('reportName');
-export const text     = elementById('reportText') as HTMLTextAreaElement;
-const count   = elementById('reportCount');
-export const shotImg  = elementById('reportShot') as HTMLImageElement;
-export const shotOn   = elementById('reportShotOn') as HTMLInputElement;
-export const stateOn = elementById('reportStateOn') as HTMLInputElement;
-export const warn     = elementById('reportWarn');
-const notice  = elementById('reportNotice');
-export const kinds    = [...elementById('reportKind').querySelectorAll<HTMLButtonElement>('button')];
-export const drawBtn  = elementById('reportDraw') as HTMLButtonElement;
-let world: HTMLCanvasElement | null   = null;
+
+export const row                     = elementById('reportCat');
+export const win                     = elementById('report');
+const name                           = elementById('reportName');
+export const text                    = elementById('reportText') as HTMLTextAreaElement;
+const count                          = elementById('reportCount');
+export const shotImg                 = elementById('reportShot') as HTMLImageElement;
+export const shotOn                  = elementById('reportShotOn') as HTMLInputElement;
+export const stateOn                 = elementById('reportStateOn') as HTMLInputElement;
+export const warn                    = elementById('reportWarn');
+const notice                         = elementById('reportNotice');
+export const kinds                   = [...elementById('reportKind').querySelectorAll<HTMLButtonElement>('button')];
+export const drawBtn                 = elementById('reportDraw') as HTMLButtonElement;
+let world: HTMLCanvasElement | null  = null;
 let screen: HTMLCanvasElement | null = null;
 let strokes: Stroke[]                = [];
-let shot                              = '';
+let shot                             = '';
 let ui                               = '';
-let making: Promise<void> = Promise.resolve();
-let opens                = 0;
-let kind: Report['kind']  = 'bug';
+let making: Promise<void>            = Promise.resolve();
+let opens                            = 0;
+let kind: Report['kind']             = 'bug';
+
 export function takeShot()
 {
     try
     {
     // the game's canvas is cleared once a frame is shown, so draw one and copy it straight away
         renderer.render(scene, camera);
-        const src     = renderer.domElement;
+        const src    = renderer.domElement;
         const width2 = Math.min(SHOT_W, src.width || SHOT_W);
-        const out     = document.createElement('canvas');
+        const out    = document.createElement('canvas');
         out.width = width2;
         out.height = Math.round(width2 * (src.height || 1) / (src.width || 1));
         out.getContext('2d')?.drawImage(src, 0, 0, out.width, out.height);
@@ -109,7 +128,9 @@ export function takeShot()
         return null;
     }
 }
+
 let pageKit: Promise<typeof import('html2canvas')> | undefined;
+
 export async function takeUi(world: HTMLCanvasElement)
 {
     try
@@ -138,10 +159,10 @@ export async function takeUi(world: HTMLCanvasElement)
                 // html2canvas draws a slider as a box with its number in: a line with a knob where it's set, instead
                 for (const sl of doc.querySelectorAll<HTMLInputElement>('input[type=range]'))
                 {
-                    const lo       = Number(sl.min || 0);
+                    const lo      = Number(sl.min || 0);
                     const hi      = Number(sl.max || 100);
                     const at      = (Number(sl.value) - lo) / (hi - lo || 1);
-                    const knob     = doc.createElement('div');
+                    const knob    = doc.createElement('div');
                     const height2 = sl.offsetHeight || 20;
                     knob.style.cssText = `display:inline-block;vertical-align:middle;width:${sl.offsetWidth}px;height:${height2}px;`
             + `background:radial-gradient(circle ${height2 / 2 - 1}px at ${Math.round(at * 100)}% 50%, #fff 98%, transparent),`
@@ -164,6 +185,7 @@ export async function takeUi(world: HTMLCanvasElement)
         return null;
     }
 }
+
 function jpeg(canvas: HTMLCanvasElement)
 {
     try
@@ -185,6 +207,7 @@ function jpeg(canvas: HTMLCanvasElement)
 
     return '';
 }
+
 export async function draw()
 {
     const pic = screen ?? world;
@@ -204,6 +227,7 @@ export async function draw()
 
     drawBtn.focus();
 }
+
 function withLines(pic: HTMLCanvasElement)
 {
     const out = document.createElement('canvas');
@@ -211,6 +235,7 @@ function withLines(pic: HTMLCanvasElement)
 
     return jpeg(out);
 }
+
 function repaint()
 {
     if (!world)
@@ -228,6 +253,7 @@ function repaint()
     shotImg.src = ui || shot;
     drawBtn.classList.toggle('drawn', strokes.length > 0);
 }
+
 export function live()
 {
     const point = player.g.position;
@@ -249,6 +275,7 @@ export function live()
         minutes: Math.round(performance.now() / 60_000),
     });
 }
+
 export function device()
 {
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
@@ -265,6 +292,7 @@ export function device()
         browser:      navigator.userAgent.slice(0, 200),
     });
 }
+
 export function saveNow()
 {
     save();
@@ -272,6 +300,7 @@ export function saveNow()
 
     return raw && raw.length < SAVE_MAX ? raw : undefined;
 }
+
 // A name for the report, the way Firestore makes them, so sending it again from the device can't make two.
 export function newId()
 {
@@ -279,10 +308,12 @@ export function newId()
 
     return [...uint8Array].map(second => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[second % 62]).join('');
 }
+
 const words = (label: string[]) => label.length < 2 ? label.join('') : label.slice(0, -1).join(', ') + ' and ' + label[label.length - 1];
+
 export function showNotice()
 {
-    const pic    = shotOn.checked && !!shot;
+    const pic   = shotOn.checked && !!shot;
     const state = stateOn.checked;
     notice.textContent = words(['your note', ...(pic ? ['this picture'] : []), ...(state ? ['your game state'] : [])]);
     elementById('whatShot').hidden = !pic;
@@ -314,10 +345,12 @@ export function showNotice()
     shotImg.classList.toggle('off', !shotOn.checked);
     drawBtn.disabled = !shotOn.checked;
 }
+
 export function showCount()
 {
     count.textContent = `${text.value.length} / ${TEXT_MAX}`;
 }
+
 export function setKind(factor: Report['kind'])
 {
     kind = factor;
@@ -336,6 +369,7 @@ export function setKind(factor: Report['kind'])
         repaint();
     } // the lines take the new kind's ink
 }
+
 export function showRow()
 {
     const signedIn = !!cloud.user;
@@ -351,6 +385,7 @@ export function showRow()
         win.hidden = true;
     }
 }
+
 export function openReport(note = '')
 {
     if (news)
@@ -374,42 +409,42 @@ export function openReport(note = '')
 
     applyOpened();
 
-function applyOpened()
-{
-if (!shot)
+    function applyOpened()
     {
-        world = null;
-    }
-
-    const opened = ++opens;
-    const pic   = world;
-    making = pic ? takeUi(pic).then(canvas =>
-    {
-        if (opened !== opens || !canvas)
+        if (!shot)
         {
-            return;
+            world = null;
         }
 
-        screen = canvas;
-        repaint();
-    }) : Promise.resolve();
-    shotImg.hidden = drawBtn.hidden = !shot;
-    drawBtn.classList.remove('drawn');
+        const opened = ++opens;
+        const pic    = world;
+        making = pic ? takeUi(pic).then(canvas =>
+        {
+            if (opened !== opens || !canvas)
+            {
+                return;
+            }
 
-    if (shot)
-    {
-        shotImg.src = shot;
+            screen = canvas;
+            repaint();
+        }) : Promise.resolve();
+        shotImg.hidden = drawBtn.hidden = !shot;
+        drawBtn.classList.remove('drawn');
+
+        if (shot)
+        {
+            shotImg.src = shot;
+        }
+
+        shotOn.checked = stateOn.checked = true;
+        shotOn.disabled = !shot;
+
+        if (note)
+        {
+            setKind('bug');
+            text.value = note.slice(0, TEXT_MAX);
+        }
     }
-
-    shotOn.checked = stateOn.checked = true;
-    shotOn.disabled = !shot;
-
-    if (note)
-    {
-        setKind('bug');
-        text.value = note.slice(0, TEXT_MAX);
-    }
-}
 
     (elementById('reportWhat') as HTMLDetailsElement).open = false; // What's sent starts folded
     win.hidden = false;
@@ -417,6 +452,7 @@ if (!shot)
     showCount();
     kinds.find(button => button.dataset.kind === kind)?.focus();
 }
+
 export function closeReport()
 {
     if (win.hidden)
@@ -433,6 +469,7 @@ export function closeReport()
         elementById('gear').focus();
     }
 }
+
 // ---------- sending, and the reports waiting for the cloud ----------
 export const readQueue = (): Report[] =>
 {
@@ -445,6 +482,7 @@ export const readQueue = (): Report[] =>
         return [];
     }
 };
+
 export function writeQueue(report: Report[])
 {
     for (let keep = report.slice(-QUEUE_MAX); keep.length; keep = keep.slice(1))
@@ -457,7 +495,9 @@ export function writeQueue(report: Report[])
 
     deviceStore.remove(QUEUE_KEY);
 }
+
 export interface Count { since: number; n: number; last: number }
+
 // Call every frame: tells a returning player once that they can report from the menu (when nothing's open over it).
 export function updReports(dt: number)
 {

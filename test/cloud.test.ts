@@ -126,8 +126,8 @@ vi.mock('../src/firebase', () => ({
 const { fake }    = height;
 const elementById = (id: string) => document.getElementById(id)!;
 const SAVE_KEY    = 'floe-market-v1';
-const LINK_KEY   = 'floe-cloud';
-const NOTE_KEY   = 'floe-cloud-note';
+const LINK_KEY    = 'floe-cloud';
+const NOTE_KEY    = 'floe-cloud-note';
 const local       = () => localStorage.getItem(SAVE_KEY)!;
 const link        = () => JSON.parse(localStorage.getItem(LINK_KEY)!) as { uid: string; on: boolean; base: number };
 

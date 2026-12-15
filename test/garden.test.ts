@@ -129,7 +129,7 @@ describe('garden tables', () =>
         fillBar(g);
         const [diner2] = spawn(g);
         g.runUntil(() => diner2.coming > 0, 30);
-        const waited  = diner2.wait;
+        const waited = diner2.wait;
         const waiter = garden.waiters[0];
         waiter.home.set(40, 0, 40); // a waiter who wanders off before picking it up
         g.run(5);

@@ -10,7 +10,7 @@ import { FY } from './util';
 // Seconds something has to stay short before its bubble comes up, so a moment between deliveries shows nothing.
 export const NEED_AFTER = 1.5;
 
-const SIZE  = 0.8;
+const SIZE = 0.8;
 const GROW = 0.2;
 
 function needSprite(icon: OrderIcon, label: string)
@@ -40,7 +40,7 @@ function show(need: Need, on: boolean, dt: number)
 {
     need.t = on && need.short() ? need.t + dt : 0;
     const sprite2 = need.sprite;
-    const grown  = (need.t - NEED_AFTER) / GROW;
+    const grown   = (need.t - NEED_AFTER) / GROW;
     sprite2.visible = grown >= 0;
 
     if (sprite2.visible)

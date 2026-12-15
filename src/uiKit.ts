@@ -198,40 +198,41 @@ export function info(el: HTMLElement, about: string, lines: readonly string[]): 
     box.append(x, ...lines.map(label => Object.assign(document.createElement('p'), { textContent: label })));
     const button = document.createElement('button');
     button.type = 'button';
+
     return finishButton();
 
-function finishButton()
-{
-button.className = 'k-info';
-    button.setAttribute('aria-label', about);
-    button.setAttribute('aria-controls', box.id);
-    button.setAttribute('aria-expanded', 'false');
-    button.innerHTML = '<span aria-hidden="true">i</span>';
-    // (after everything else in the panel, so its first line stays its first)
-    el.append(box, button);
-    el.classList.add('k-has-info');
-    const i: Info = {
-        button, box,
-        get open()
-        {
-            return !box.hidden;
-        },
-        show(on)
-        {
-            box.hidden = !on;
-            button.setAttribute('aria-expanded', String(on));
-        },
-    };
-    button.addEventListener('click', () => i.show(!i.open));
-    x.addEventListener('click', () =>
+    function finishButton()
     {
-        i.show(false);
-        button.focus();
-    });
-    infos.set(el, i);
+        button.className = 'k-info';
+        button.setAttribute('aria-label', about);
+        button.setAttribute('aria-controls', box.id);
+        button.setAttribute('aria-expanded', 'false');
+        button.innerHTML = '<span aria-hidden="true">i</span>';
+        // (after everything else in the panel, so its first line stays its first)
+        el.append(box, button);
+        el.classList.add('k-has-info');
+        const i: Info = {
+            button, box,
+            get open()
+            {
+                return !box.hidden;
+            },
+            show(on)
+            {
+                box.hidden = !on;
+                button.setAttribute('aria-expanded', String(on));
+            },
+        };
+        button.addEventListener('click', () => i.show(!i.open));
+        x.addEventListener('click', () =>
+        {
+            i.show(false);
+            button.focus();
+        });
+        infos.set(el, i);
 
-    return i;
-}
+        return i;
+    }
 }
 
 const typing = (event: KeyboardEvent) => !!(event.target as Element | null)?.closest?.('textarea, input:not([type="range"]), select');
@@ -292,49 +293,49 @@ window.addEventListener('keydown', event =>
 
     return finishEvent();
 
-function finishEvent()
-{
-if (event.code === 'KeyE')
+    function finishEvent()
     {
-        if (event.repeat)
+        if (event.code === 'KeyE')
         {
+            if (event.repeat)
+            {
+                return;
+            }
+
+            if (point)
+            {
+                mainOf(point.el)?.click();
+
+                return;
+            }
+
+            // (E where a card was shut with Esc opens it again)
+            for (const panel2 of reopenable)
+            {
+                panel2.shut = false;
+                reopenable.delete(panel2);
+            }
+
             return;
         }
 
-        if (point)
+        const count = digit(event);
+
+        if (count && point)
         {
-            mainOf(point.el)?.click();
+            const second = numbered(point.el)[count - 1];
 
-            return;
-        }
-
-        // (E where a card was shut with Esc opens it again)
-        for (const panel2 of reopenable)
-        {
-            panel2.shut = false;
-            reopenable.delete(panel2);
-        }
-
-        return;
-    }
-
-    const count = digit(event);
-
-    if (count && point)
-    {
-        const second = numbered(point.el)[count - 1];
-
-        // (a chip can be held down on its key, as with a finger, and Undo held clears the stake; anything else goes once)
-        if (second && event.repeat && second.dataset.stake === 'undo')
-        {
-            second.dispatchEvent(new Event('k-hold', { bubbles: true }));
-            event.preventDefault();
-        }
-        else if (second && (!event.repeat || second.dataset.stake))
-        {
-            second.click();
-            event.preventDefault();
+            // (a chip can be held down on its key, as with a finger, and Undo held clears the stake; anything else goes once)
+            if (second && event.repeat && second.dataset.stake === 'undo')
+            {
+                second.dispatchEvent(new Event('k-hold', { bubbles: true }));
+                event.preventDefault();
+            }
+            else if (second && (!event.repeat || second.dataset.stake))
+            {
+                second.click();
+                event.preventDefault();
+            }
         }
     }
-}
 });

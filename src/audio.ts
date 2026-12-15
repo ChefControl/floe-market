@@ -1,9 +1,12 @@
 import { audioGraphState, buses, rnd, type Bus, type Voice } from './audioGraph';
+
 export { type Bus, type Out, prefs, gainOf, setLevel, setMute, rnd, between, audioContext, buses, onAudio, onTick, hushWorld, dimWorld, GUARD, onBroken, broken, duck, hushFor, ear, audioTime, updAudio, panOf, type Voice } from './audioGraph';
 import { CLIPS, clips, envelope, release, tone, type Clip } from './voices';
+
 export { type ToneVoice, type NoiseVoice, forEar, tone, VOWELS, type Vowel, type VocalVoice, vocal, noise, type Bed, bed, CLIPS, type Clip } from './voices';
 
-let fetched                                     = false;
+let fetched = false;
+
 export function loadClips()
 {
     if (fetched || !audioGraphState.ac || typeof audioGraphState.ac.decodeAudioData !== 'function' || typeof fetch !== 'function')
@@ -25,18 +28,22 @@ export function loadClips()
             });
     }
 }
-export const hasClip = (factor: Clip) => !!clips[factor];
+
+export const hasClip    = (factor: Clip) => !!clips[factor];
 export const clipLength = (factor: Clip) => clips[factor]?.duration ?? 0;
+
 export function setClip(factor: Clip, buf: AudioBuffer)
 {
     clips[factor] = buf;
 }
+
 export interface ClipVoice extends Voice {
     clip: Clip;
 
     from?: number;
     rate?: number;
 }
+
 export function clip(clipVoice: ClipVoice)
 {
     const buf = clips[clipVoice.clip];
@@ -64,6 +71,7 @@ export function clip(clipVoice: ClipVoice)
 
     return true;
 }
+
 export function clipBed(factor: Clip, bus: Bus = 'amb')
 {
     const buf = clips[factor];
@@ -73,7 +81,7 @@ export function clipBed(factor: Clip, bus: Bus = 'amb')
         return null;
     }
 
-    const src    = audioGraphState.ac.createBufferSource();
+    const src   = audioGraphState.ac.createBufferSource();
     const gain2 = audioGraphState.ac.createGain();
     src.buffer = buf;
     src.loop = true;
@@ -86,12 +94,15 @@ export function clipBed(factor: Clip, bus: Bus = 'amb')
 
     return { g: gain2 };
 }
+
 export function glide(audioParam: AudioParam, value3: number, factor = 0.3)
 {
     audioParam.setTargetAtTime(value3, audioGraphState.ac!.currentTime, factor);
 }
+
 // ---------- pacing ----------
 const lastAt: Record<string, number> = {};
+
 // True at most once every `gap` seconds of play for `key`, so a quick run (coins by the dozen) plays as a patter.
 export function every(key: string, gap: number)
 {
@@ -104,7 +115,9 @@ export function every(key: string, gap: number)
 
     return true;
 }
+
 const runs: Record<string, { n: number; t: number }> = {};
+
 export function streak(key: string, gap = 0.45)
 {
     const radius = runs[key] ??= { n: -1, t: -1e9 };
@@ -113,26 +126,32 @@ export function streak(key: string, gap = 0.45)
 
     return radius.n;
 }
-const PENTA = [0, 2, 4, 7, 9];
+
+const PENTA      = [0, 2, 4, 7, 9];
 export const key = { root: 62 };
 export const hz  = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+
 export function deg(count: number, oct = 0)
 {
     const object = Math.floor(count / 5);
 
     return hz(key.root + 12 * (object + oct) + PENTA[count - object * 5]);
 }
+
 // ---------- instruments ----------
 type Play = Partial<Voice>;
+
 export function marimba(item: number, partial: Play = {})
 {
     tone({ d: 0.45, ...partial, f: item, a: 0.003 });
     tone({ ...partial, f: item * 4, a: 0.002, d: 0.07, v: (partial.v ?? 0.3) * 0.3 });
 }
+
 export function pluck(item: number, partial: Play = {})
 {
     tone({ d: 0.9, ...partial, f: item, type: 'sawtooth', a: 0.003, lp: item * 7, lp2: item * 1.3 });
 }
+
 export function bell(item: number, partial: Play = {})
 {
     tone({ d: 1.1, ...partial, f: item, a: 0.002 });

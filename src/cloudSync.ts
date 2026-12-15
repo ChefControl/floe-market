@@ -7,7 +7,10 @@ import { money } from './util';
 import { worstBet, type Game } from './worstBet';
 
 export const cloudSyncState = {
-get backend() { return backend; },
+    get backend()
+    {
+        return backend;
+    },
 };
 const AGO_MODEL_LIMIT  = 60;
 const AGO_HEIGHT_LIMIT = 24;
@@ -17,6 +20,7 @@ export interface CloudSave { data: string; savedAt: number }
 export interface CloudAccount extends CloudSave { hidden?: boolean }
 export interface Score { uid: string; name: string; best: number; stage: StageN }
 export interface Shame { uid: string; name: string; lost: number; game: Game; on?: string; broke: boolean; at: number }
+
 export interface Report {
     id:     string;
     kind:   'bug' | 'idea';
@@ -32,6 +36,7 @@ export interface Report {
 
     keep?: number;
 }
+
 export interface CloudBackend {
     onUser(cb: (cloudUser: CloudUser | null) => void): void;
     signIn(): Promise<void>;
@@ -57,6 +62,7 @@ export const LINK_KEY = 'floe-cloud';
 export const NOTE_KEY = 'floe-cloud-note';
 // Seconds between syncs while playing.
 export const SYNC_EVERY = 30;
+
 export const cloud = {
     user:     null as CloudUser | null,
     state:    'idle' as 'idle' | 'syncing' | 'saved' | 'offline',
@@ -68,6 +74,7 @@ export const cloud = {
     reload: () => location.reload(),
 };
 export const cloudEnabled = () => !!firebaseConfig.apiKey;
+
 export const readLink = (): Link | null =>
 {
     try
@@ -79,7 +86,9 @@ export const readLink = (): Link | null =>
         return null;
     }
 };
+
 const writeLink = (left: Link) => deviceStore.write(JSON.stringify(left), LINK_KEY);
+
 // A save's contents, leaving out when it was made, boiled down to a short fingerprint.
 function digest(raw: string)
 {
@@ -93,7 +102,9 @@ function digest(raw: string)
 
     return (height >>> 0).toString(36) + '.' + text2.length;
 }
+
 interface Facts { stage: StageN; money: number; best: number; upgrades: number; savedAt: number; progress: boolean }
+
 function facts(raw: string): Facts
 {
     let partial: Partial<SaveData> = {};
@@ -107,7 +118,7 @@ function facts(raw: string): Facts
         // unreadable: nothing worth keeping
     }
 
-    const tiles  = partial.tiles ?? [];
+    const tiles = partial.tiles ?? [];
     const money = partial.money ?? 0;
 
     const chooseStage = (): StageN =>
@@ -134,6 +145,7 @@ function facts(raw: string): Facts
         progress: money > 0 || tiles.some(tile => tile.paid > 0),
     };
 }
+
 function ago(time: number)
 {
     const model = Math.round((Date.now() - time) / 60_000);
@@ -152,11 +164,13 @@ function ago(time: number)
 
     return height < AGO_HEIGHT_LIMIT ? `${height} h ago` : `${Math.round(height / 24)} days ago`;
 }
+
 const describe = (facts2: Facts) =>
     `Stage ${facts2.stage} · ${money(facts2.money)} · ${facts2.upgrades} upgrades · played ${ago(facts2.savedAt)}`;
 // ---------- the service ----------
 let backend: CloudBackend | null          = null;
 let loading: Promise<CloudBackend> | null = null;
+
 export function connect()
 {
     loading ??= import('./firebase').then(model =>
@@ -176,6 +190,7 @@ export function connect()
 
     return loading;
 }
+
 async function onUser(cloudUser: CloudUser | null)
 {
     cloud.user = cloudUser;
@@ -194,12 +209,14 @@ async function onUser(cloudUser: CloudUser | null)
 
     render();
 }
+
 // ---------- syncing ----------
 let busy = false;
+
 // Brings this device and the account into line. `ask`: may ask the player which game to keep, if it comes to that.
 export async function sync({ ask = true }: { ask?: boolean } = {})
 {
-const user2         = cloud.user;
+    const user2        = cloud.user;
     const cloudBackend = backend;
     const raw          = deviceStore.read();
     const link         = readLink();
@@ -208,13 +225,14 @@ const user2         = cloud.user;
     {
         return;
     }
-busy = true;
+
+    busy = true;
     cloud.state = 'syncing';
     render();
 
     try
     {
-await syncAccount({ user2, cloudBackend, raw, link, ask });
+        await syncAccount({ user2, cloudBackend, raw, link, ask });
 
     }
     catch
@@ -227,17 +245,20 @@ await syncAccount({ user2, cloudBackend, raw, link, ask });
         render();
     }
 }
+
 async function push(cloudBackend: CloudBackend, cloudUser: CloudUser, raw: string)
 {
     const savedAt = facts(raw).savedAt || Date.now();
     await cloudBackend.write(cloudUser.uid, { data: raw, savedAt });
     writeLink({ uid: cloudUser.uid, on: true, base: savedAt, sum: digest(raw) });
 }
+
 // What this device last put on the scoreboard, so it only writes again when something changed.
 let posted = '';
+
 export async function postScore()
 {
-    const user2         = cloud.user;
+    const user2        = cloud.user;
     const cloudBackend = backend;
     const raw          = deviceStore.read();
 
@@ -258,10 +279,12 @@ export async function postScore()
     await cloudBackend.postScore(score);
     posted = key;
 }
+
 let shamed = '';
+
 export async function postShame()
 {
-    const user2         = cloud.user;
+    const user2        = cloud.user;
     const cloudBackend = backend;
     const worstBet2    = worstBet();
 
@@ -281,11 +304,13 @@ export async function postShame()
     await cloudBackend.postShame(shame);
     shamed = key;
 }
+
 // Times the player has switched showing on the scoreboards, so a sync's read from before a switch can't undo it.
 let chose = 0;
+
 export async function showOnBoards({ on }: { on: boolean })
 {
-    const user2         = cloud.user;
+    const user2        = cloud.user;
     const cloudBackend = backend;
     const was          = cloud.hidden;
 
@@ -330,6 +355,7 @@ export async function showOnBoards({ on }: { on: boolean })
         });
     }
 }
+
 function adopt(link: Link, remote: CloudSave)
 {
     writeLink({ ...link, on: true, base: remote.savedAt, sum: digest(remote.data) });
@@ -337,12 +363,14 @@ function adopt(link: Link, remote: CloudSave)
     replaceSave(remote.data);
     cloud.reload();
 }
+
 // ---------- on screen ----------
 export const elementById              = (id: string) => document.getElementById(id)!;
 export const watchers: (() => void)[] = [];
-export const btn      = elementById('cloud');
-export const menu    = elementById('cloudMenu');
-const chooser = elementById('cloudPick');
+export const btn                      = elementById('cloud');
+export const menu                     = elementById('cloudMenu');
+const chooser                         = elementById('cloudPick');
+
 export function render()
 {
     const user2 = cloud.user;
@@ -390,7 +418,7 @@ export function render()
     // under Privacy in the settings, for a signed-in player
     elementById('boards').hidden = !user2;
     const boards = elementById('boardsToggle') as HTMLButtonElement;
-    const shown = cloud.hidden === false;
+    const shown  = cloud.hidden === false;
     boards.setAttribute('aria-checked', String(shown));
     // not known until the account's been read
     boards.disabled = cloud.hidden === null;
@@ -419,6 +447,7 @@ export function render()
 
     watchers.forEach(callback => callback());
 }
+
 // Asks which of two different games to keep.
 function pick(here: Facts, there: Facts)
 {
@@ -444,77 +473,97 @@ function pick(here: Facts, there: Facts)
         };
     });
 }
+
 async function reconcile({ cloudBackend, user2, link, raw, remote, sum, ask }: {
-cloudBackend: CloudBackend; user2: CloudUser; link: Link; raw: string; remote: CloudAccount | null; sum: string; ask: boolean;
+    cloudBackend: CloudBackend; user2: CloudUser; link: Link; raw: string; remote: CloudAccount | null; sum: string; ask: boolean;
 })
 {
-const moved = sum !== link.sum;
-if (!remote || remote.savedAt === link.base)
-{
-if (moved || !remote)
-{
-await push(cloudBackend, user2, raw);
+    const moved = sum !== link.sum;
+
+    if (!remote || remote.savedAt === link.base)
+    {
+        if (moved || !remote)
+        {
+            await push(cloudBackend, user2, raw);
+        }
+
+        return true;
+    }
+
+    if (digest(remote.data) === sum)
+    {
+        writeLink({ ...link, base: remote.savedAt, sum });
+
+        return true;
+    }
+
+    return resolveConflict({ user2, cloudBackend, raw, link, remote, ask, moved });
 }
-return true;
-}
-if (digest(remote.data) === sum)
-{
-writeLink({ ...link, base: remote.savedAt, sum });
-return true;
-}
-return resolveConflict({ user2, cloudBackend, raw, link, remote, ask, moved });
-}
+
 async function resolveConflict({ user2, cloudBackend, raw, link, remote, ask, moved }: { user2: CloudUser; cloudBackend: CloudBackend; raw: string; link: Link; remote: CloudAccount; ask: boolean; moved: boolean })
 {
-const here = facts(raw);
-const there = facts(remote.data);
-if (!moved || !here.progress)
-{
-adopt(link, remote);
-return false;
+    const here  = facts(raw);
+    const there = facts(remote.data);
+
+    if (!moved || !here.progress)
+    {
+        adopt(link, remote);
+
+        return false;
+    }
+
+    if (!there.progress)
+    {
+        await push(cloudBackend, user2, raw);
+
+        return true;
+    }
+
+    if (!ask)
+    {
+        cloud.state = 'idle';
+
+        return false;
+    }
+
+    if (await pick(here, there) === 'cloud')
+    {
+        adopt(link, remote);
+
+        return false;
+    }
+
+    await push(cloudBackend, user2, deviceStore.read() ?? raw);
+
+    return true;
 }
-if (!there.progress)
-{
-await push(cloudBackend, user2, raw);
-return true;
-}
-if (!ask)
-{
-cloud.state = 'idle';
-return false;
-}
-if (await pick(here, there) === 'cloud')
-{
-adopt(link, remote);
-return false;
-}
-await push(cloudBackend, user2, deviceStore.read() ?? raw);
-return true;
-}
+
 async function syncAccount({ user2, cloudBackend, raw, link, ask }: { user2: CloudUser; cloudBackend: CloudBackend; raw: string; link: Link; ask: boolean })
 {
-        const asked   = chose;
-        const remote = await cloudBackend.read(user2.uid);
+    const asked  = chose;
+    const remote = await cloudBackend.read(user2.uid);
 
-        // (unless the player switched it while this read was on its way)
-if (asked === chose)
-        {
-            cloud.hidden = !!remote?.hidden;
-        }
-        const sum    = digest(raw);
-if (!await reconcile({ cloudBackend, user2, link, raw, remote, sum, ask }))
-{
-return;
-}
+    // (unless the player switched it while this read was on its way)
+    if (asked === chose)
+    {
+        cloud.hidden = !!remote?.hidden;
+    }
 
-        cloud.state = 'saved';
-        cloud.syncedAt = Date.now();
-        await postScore().catch(() =>
-        {
-            // the scoreboard can wait for the next sync
-        });
-        await postShame().catch(() =>
-        {
-            // and so can the wall of shame
-        });
+    const sum = digest(raw);
+
+    if (!await reconcile({ cloudBackend, user2, link, raw, remote, sum, ask }))
+    {
+        return;
+    }
+
+    cloud.state = 'saved';
+    cloud.syncedAt = Date.now();
+    await postScore().catch(() =>
+    {
+        // the scoreboard can wait for the next sync
+    });
+    await postShame().catch(() =>
+    {
+        // and so can the wall of shame
+    });
 }

@@ -7,11 +7,13 @@ import { player } from './player';
 import { potMusic } from './potMusic';
 import { viewSize } from './viewSize';
 import { AT_POT_STAGE_N_VALUE, ON_STAGE_N_VALUE, SHOTS, STEW_Y, UPD_SHOW_STATE_T_THRESHOLD, UPD_SHOW_STATE_T_THRESHOLD_2, UPD_SHOW_STATE_T_THRESHOLD_3, bits, cleared, drawn, end2, showCam, soupSurfaceState } from './soupSurface';
+
 export { showCam } from './soupSurface';
 import { boil, elementById, ui, updStew } from './soupStir';
 import { shake } from './soupCut';
 import { meter } from './soupThrow';
 import { aim, bannerFor, finish, gone, scoreboard, soupSeasonState, startShow, updHops } from './soupSeason';
+
 export { cutTimes, showing, startShow } from './soupSeason';
 
 function begin()
@@ -42,6 +44,7 @@ function begin()
     scoreboard();
     bannerFor(st);
 }
+
 export function stopShow()
 {
     if (!soupSeasonState.state || soupSeasonState.state.phase === 'out')
@@ -68,6 +71,7 @@ export function stopShow()
     boil(null);
     potMusic({ play: false });
 }
+
 // Moves the show on by `dt` (instead of the game, while it's on: game.ts).
 export function updShow(dt: number)
 {
@@ -75,7 +79,8 @@ export function updShow(dt: number)
     {
         return;
     }
-const showState = soupSeasonState.state;
+
+    const showState = soupSeasonState.state;
     showState.t += dt;
     updFx(dt);
     updStew(dt);
@@ -84,94 +89,97 @@ const showState = soupSeasonState.state;
 
     return finishSoupSeasonState();
 
-function finishSoupSeasonState()
-{
-if (showState.phase === 'in')
+    function finishSoupSeasonState()
     {
-
-const advanceState2 = () =>
-{
-showCam.k = Math.min(1, showState.t / 0.5);
-
-        if (showState.t >= UPD_SHOW_STATE_T_THRESHOLD)
+        if (showState.phase === 'in')
         {
-            showState.phase = 'intro';
-            showState.t = 0;
-        }
-};
-advanceState2();
 
-        return;
-    }
+            const advanceState2 = () =>
+            {
+                showCam.k = Math.min(1, showState.t / 0.5);
 
-    if (showState.phase === 'out')
-    {
-        showCam.k = Math.max(0, 1 - showState.t / 0.5);
+                if (showState.t >= UPD_SHOW_STATE_T_THRESHOLD)
+                {
+                    showState.phase = 'intro';
+                    showState.t = 0;
+                }
+            };
 
-        if (showState.t >= UPD_SHOW_STATE_T_THRESHOLD)
-        {
-            gone();
+            advanceState2();
+
+            return;
         }
 
-        return;
-    }
-
-    showCam.k = 1;
-    const st = showState.steps[showState.i];
-
-advanceState();
-
-function advanceState()
-{
-if (showState.phase === 'banner' && showState.t > UPD_SHOW_STATE_T_THRESHOLD_2)
-    {
-        showState.phase = 'play';
-        showState.t = 0;
-
-        if (pressed && st.hold)
+        if (showState.phase === 'out')
         {
-            showState.downSent = true;
-            st.down?.(viewSize.w / 2, viewSize.h / 2);
+            showCam.k = Math.max(0, 1 - showState.t / 0.5);
+
+            if (showState.t >= UPD_SHOW_STATE_T_THRESHOLD)
+            {
+                gone();
+            }
+
+            return;
         }
-    }
-    else if (showState.phase === 'play')
-    {
-        st.update(dt);
 
-        if (st.done)
-        {
-            showState.phase = 'after';
-            showState.t = 0;
-            showState.run.step = showState.i + 1;
-            scoreboard();
-        }
-    }
-    else if (showState.phase === 'after' && showState.t > UPD_SHOW_STATE_T_THRESHOLD_3)
-    {
-        showState.i++;
+        showCam.k = 1;
+        const st = showState.steps[showState.i];
 
-        if (showState.i >= showState.steps.length)
+        advanceState();
+
+        function advanceState()
         {
-            showState.i = showState.steps.length - 1;
-            finish();
-        }
-        else
-        {
-            begin();
+            if (showState.phase === 'banner' && showState.t > UPD_SHOW_STATE_T_THRESHOLD_2)
+            {
+                showState.phase = 'play';
+                showState.t = 0;
+
+                if (pressed && st.hold)
+                {
+                    showState.downSent = true;
+                    st.down?.(viewSize.w / 2, viewSize.h / 2);
+                }
+            }
+            else if (showState.phase === 'play')
+            {
+                st.update(dt);
+
+                if (st.done)
+                {
+                    showState.phase = 'after';
+                    showState.t = 0;
+                    showState.run.step = showState.i + 1;
+                    scoreboard();
+                }
+            }
+            else if (showState.phase === 'after' && showState.t > UPD_SHOW_STATE_T_THRESHOLD_3)
+            {
+                showState.i++;
+
+                if (showState.i >= showState.steps.length)
+                {
+                    showState.i = showState.steps.length - 1;
+                    finish();
+                }
+                else
+                {
+                    begin();
+                }
+            }
         }
     }
 }
-}
-}
+
 export const showShake = () => (shake.t > 0 ? shake.t * 0.08 : 0);
 // ---------- the Cook button, and the bonus on the HUD ----------
 let eWas    = false;
 const atPot = () => stage.n === AT_POT_STAGE_N_VALUE && level.down && Math.hypot(player.g.position.x - POT_PAD.x, player.g.position.z - POT_PAD.z) < POT_PAD.r;
 const mmss  = (scale2: number) => `${Math.floor(scale2 / 60)}:${String(Math.ceil(scale2) % 60).padStart(2, '0')}`;
+
 // Shows the Cook button while the player's at the pot (pressing E there works too), and the bonus while it lasts.
 export function updCookButton()
 {
-    const here   = atPot() && !soupSeasonState.state;
+    const here  = atPot() && !soupSeasonState.state;
     const ready = canShow();
     ui.btn.hidden = !here;
 
@@ -198,6 +206,7 @@ export function updCookButton()
         ui.bonus.querySelector('.v')!.textContent = `+${currentFight().bonus.pct}% · ${mmss(currentFight().bonus.t)}`;
     }
 }
+
 ui.btn.addEventListener('click', () =>
 {
     if (atPot())
@@ -251,6 +260,7 @@ addEventListener('pointermove', event =>
 
     st.move?.(event.clientX, event.clientY);
 });
+
 const lift = (event: PointerEvent) =>
 {
     if (!pressed)
@@ -265,6 +275,7 @@ const lift = (event: PointerEvent) =>
         soupSeasonState.state.steps[soupSeasonState.state.i].up?.(event.clientX, event.clientY);
     }
 };
+
 addEventListener('pointerup', lift);
 addEventListener('pointercancel', lift);
 // the keyboard: Space (or E) taps, holds and stirs; it starts the show from its ready card too
@@ -329,6 +340,7 @@ elementById('showGo').addEventListener('click', () =>
 });
 elementById('showShut').addEventListener('click', stopShow);
 elementById('showBack').addEventListener('click', stopShow);
+
 export const showState = () => (soupSeasonState.state ? {
     phase: soupSeasonState.state.phase, step: soupSeasonState.state.steps[soupSeasonState.state.i]?.name, stars: soupSeasonState.state.steps.map(step2 => step2.stars), run: structuredClone(soupSeasonState.state.run), hidden: cleared.length,
 

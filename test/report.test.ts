@@ -93,8 +93,8 @@ const write = (text2: string) =>
 async function start({ out = false, save = { money: 50, tiles: bought('pack') } }: { out?: boolean; save?: SaveFixture } = {})
 {
     fake.signedIn = false;
-    const game    = await loadGame(save);
-    const cloud2  = await import('../src/cloud');
+    const game   = await loadGame(save);
+    const cloud2 = await import('../src/cloud');
     const report = await import('../src/report');
     cloud2.initCloud();
     report.initReports();

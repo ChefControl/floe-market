@@ -122,137 +122,137 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
 
     applyPop();
 
-function applyPop()
-{
-if (id === 'pack')
+    function applyPop()
     {
-        player.back.cap = 14;
-    }
+        if (id === 'pack')
+        {
+            player.back.cap = 14;
+        }
 
-    if (id === 'turret')
-    {
-        turret = { ...buildTurret(), t: 1 };
-        pop(turret.g);
-    }
+        if (id === 'turret')
+        {
+            turret = { ...buildTurret(), t: 1 };
+            pop(turret.g);
+        }
 
-    if (id === 'roulette')
-    {
-        pop(...enableCasino({ silent }));
-    }
+        if (id === 'roulette')
+        {
+            pop(...enableCasino({ silent }));
+        }
 
-    if (id === 'blackjack')
-    {
-        pop(enableBlackjack());
-    }
+        if (id === 'blackjack')
+        {
+            pop(enableBlackjack());
+        }
 
-    if (id === 'slots')
-    {
-        pop(enableSlots());
-    }
+        if (id === 'slots')
+        {
+            pop(enableSlots());
+        }
 
-    if (id === 'runner' || id === 'runner2' || id === 'runner3')
-    {
-        pop(hireRunner().g);
-    }
+        if (id === 'runner' || id === 'runner2' || id === 'runner3')
+        {
+            pop(hireRunner().g);
+        }
 
-    if (id === 'boots')
-    {
-        player.speed = 5.8;
-    }
+        if (id === 'boots')
+        {
+            player.speed = 5.8;
+        }
 
-    if (id === 'sled')
-    {
-        pop(...openSled());
-    }
+        if (id === 'sled')
+        {
+            pop(...openSled());
+        }
 
-    if (id === 'net')
-    {
-        net = { ...buildNet(), t: 0.5 };
-        pop(net.g);
+        if (id === 'net')
+        {
+            net = { ...buildNet(), t: 0.5 };
+            pop(net.g);
+        }
     }
-}
 
     applyPop2();
 
-function applyPop2()
-{
-if (id === 'sushi')
+    function applyPop2()
     {
-        enterStage2({ silent, onMove: moveKorkiTile });
-    }
+        if (id === 'sushi')
+        {
+            enterStage2({ silent, onMove: moveKorkiTile });
+        }
 
-    if (id === 'paddy')
-    {
-        pop(...plantTerrace(0));
-    }
+        if (id === 'paddy')
+        {
+            pop(...plantTerrace(0));
+        }
 
-    if (id === 'plot2')
-    {
-        pop(...plantTerrace(1));
-    }
+        if (id === 'plot2')
+        {
+            pop(...plantTerrace(1));
+        }
 
-    if (id === 'plot3')
-    {
-        pop(...plantTerrace(2));
-    }
+        if (id === 'plot3')
+        {
+            pop(...plantTerrace(2));
+        }
 
-    if (id === 'farmer')
-    {
-        pop(hireFarmer());
-    }
+        if (id === 'farmer')
+        {
+            pop(hireFarmer());
+        }
 
-    if (id === 'porter')
-    {
-        pop(hireRicePorter());
-    }
+        if (id === 'porter')
+        {
+            pop(hireRicePorter());
+        }
 
-    if (id === 'seats')
-    {
-        pop(...addSeats());
-    }
+        if (id === 'seats')
+        {
+            pop(...addSeats());
+        }
 
-    if (id === 'chef' || id === 'chef3')
-    {
-        pop(hireChef());
-    }
+        if (id === 'chef' || id === 'chef3')
+        {
+            pop(hireChef());
+        }
 
-    // the kiosk eats into the rice, so the fertilizer shed opens with it
-    if (id === 'kiosk')
-    {
-        pop(...showKiosk(), ...openTakeout());
-        pop(...openShed({ silent }));
+        // the kiosk eats into the rice, so the fertilizer shed opens with it
+        if (id === 'kiosk')
+        {
+            pop(...showKiosk(), ...openTakeout());
+            pop(...openShed({ silent }));
+        }
     }
-}
 
     applyTables();
 
-function applyTables()
-{
-if (id === 'tables')
+    function applyTables()
     {
-        pop(...addTables(0));
-    }
+        if (id === 'tables')
+        {
+            pop(...addTables(0));
+        }
 
-    if (id === 'tables2')
-    {
-        pop(...addTables(1));
-    }
+        if (id === 'tables2')
+        {
+            pop(...addTables(1));
+        }
 
-    if (id === 'premium')
-    {
-        setPremium();
-    }
+        if (id === 'premium')
+        {
+            setPremium();
+        }
 
-    if (id === 'korki')
-    {
-        pop(enableKorki());
-    }
+        if (id === 'korki')
+        {
+            pop(enableKorki());
+        }
 
-    if (id === 'dohyo')
-    {
-        enterStage3({ silent });
+        if (id === 'dohyo')
+        {
+            enterStage3({ silent });
+        }
     }
-}
 
     // (the cellar's own: loading a save, the cellar's state comes back by itself, ring.ts's loadCellar)
     if (tile.stage === APPLY_UNLOCK_TILE_STAGE_VALUE && !tile.gold)
@@ -272,47 +272,47 @@ if (id === 'tables')
 
     return finishTile();
 
-function finishTile()
-{
-if (id === 'buyout')
+    function finishTile()
     {
-        finishStage3({ silent });
+        if (id === 'buyout')
+        {
+            finishStage3({ silent });
+        }
+
+        showProgress();
+
+        if (silent || tile.gold)
+        {
+            return;
+        }
+
+        toast(id === 'roulette' ? 'Ticket bought: Lady Luck sails in' : tile.name + ' unlocked');
+
+        if (id === 'kiosk')
+        {
+            toast('New: the Fertilizer shed, by the water wheel');
+        }
+
+        if (id === 'runner')
+        {
+            toast('New at the Upgrade square: Crew training');
+        }
+
+        unlock();
+        unlockFx(tile, 1.1, (tile.y ?? FY) + 0.05);
+
+        if (id !== 'roulette' && tile.stage !== APPLY_UNLOCK_TILE_STAGE_VALUE)
+        {
+            spotlight(shown.length ? shown : [player.g]);
+        }
+
+        if (tile.always || !goal(tile.stage).every(x => x.done))
+        {
+            return;
+        }
+
+        toast(tile.stage === 1 ? 'Floe Sushi is ready to open' : 'Floe Sushi is fully built');
     }
-
-    showProgress();
-
-    if (silent || tile.gold)
-    {
-        return;
-    }
-
-    toast(id === 'roulette' ? 'Ticket bought: Lady Luck sails in' : tile.name + ' unlocked');
-
-    if (id === 'kiosk')
-    {
-        toast('New: the Fertilizer shed, by the water wheel');
-    }
-
-    if (id === 'runner')
-    {
-        toast('New at the Upgrade square: Crew training');
-    }
-
-    unlock();
-    unlockFx(tile, 1.1, (tile.y ?? FY) + 0.05);
-
-    if (id !== 'roulette' && tile.stage !== APPLY_UNLOCK_TILE_STAGE_VALUE)
-    {
-        spotlight(shown.length ? shown : [player.g]);
-    }
-
-    if (tile.always || !goal(tile.stage).every(x => x.done))
-    {
-        return;
-    }
-
-    toast(tile.stage === 1 ? 'Floe Sushi is ready to open' : 'Floe Sushi is fully built');
-}
 }
 
 function ringUnlock(tile: Tile)
@@ -332,37 +332,37 @@ function ringUnlock(tile: Tile)
 
     applySlide();
 
-function applySlide()
-{
-if (id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant')
+    function applySlide()
     {
-        hire(id);
-        on.built({ role: id });
-    }
-
-    // (an upgrade swaps every machine of its line)
-    const up = ({ steam: 'rice', smoke: 'fish', shelves: 'mush' } as const)[id as 'steam' | 'smoke' | 'shelves'];
-
-    if (up)
-    {
-        upgradeLine(up);
-        on.built({ line: up, all: true });
-    }
-
-    if (id === 'slide' || id === 'fastslide')
-    {
-        if (id === 'slide')
+        if (id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant')
         {
-            buySlide();
-        }
-        else
-        {
-            buyFastSlide();
+            hire(id);
+            on.built({ role: id });
         }
 
-        on.built({ slide: true });
+        // (an upgrade swaps every machine of its line)
+        const up = ({ steam: 'rice', smoke: 'fish', shelves: 'mush' } as const)[id as 'steam' | 'smoke' | 'shelves'];
+
+        if (up)
+        {
+            upgradeLine(up);
+            on.built({ line: up, all: true });
+        }
+
+        if (id === 'slide' || id === 'fastslide')
+        {
+            if (id === 'slide')
+            {
+                buySlide();
+            }
+            else
+            {
+                buyFastSlide();
+            }
+
+            on.built({ slide: true });
+        }
     }
-}
 
     if (id === 'mama')
     {

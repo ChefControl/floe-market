@@ -22,12 +22,12 @@ export interface At { x: number; z: number; yaw: number; p: Pose; air: number }
 
 export const SIZE = 0.92;
 
-export const MARK       = 1.5;
+export const MARK      = 1.5;
 export const CROUCH_AT = 1.15;
 
 const gravity = 9.8;
 
-export const PAY           = 7;
+export const PAY          = 7;
 export const FINISHER_PAY = 8.5;
 export const EPIC_PAY     = 11;
 
@@ -68,7 +68,7 @@ export const toss = ({ p0, v32, tau, group = gravity }: { p0: V3; v32: V3; tau: 
 
 export function warp(time: number, keys: [number, number][])
 {
-    let out   = 0;
+    let out  = 0;
     let at0  = 0;
     let rate = 1;
 
@@ -104,7 +104,7 @@ export function makeRing({ top, half, radius, steps }: { top: number; half: numb
 
         for (let i = 1; i < SLOPE.length; i++)
         {
-            const [o0, h0]  = SLOPE[i - 1];
+            const [o0, h0] = SLOPE[i - 1];
             const [o1, h1] = SLOPE[i];
 
             if (out <= o1)
@@ -206,10 +206,10 @@ export function hipsAt(at2: At, ring: Ring): V3
 
     const height = (drop + (0.21 - drop) * pose.seat) * pose.sq;
     const lx     = -height * Math.sin(pose.roll);
-    const ly    = height * Math.cos(pose.roll) * Math.cos(pose.pitch) + pose.up;
-    const lz    = height * Math.cos(pose.roll) * Math.sin(pose.pitch);
+    const ly     = height * Math.cos(pose.roll) * Math.cos(pose.pitch) + pose.up;
+    const lz     = height * Math.cos(pose.roll) * Math.sin(pose.pitch);
     const cosine = Math.cos(at2.yaw);
-    const sn    = Math.sin(at2.yaw);
+    const sn     = Math.sin(at2.yaw);
 
     return [at2.x + SIZE * (lx * cosine + lz * sn), ring.ground(at2.x, at2.z) + at2.air + SIZE * ly, at2.z + SIZE * (-lx * sn + lz * cosine)];
 }
@@ -243,7 +243,7 @@ const LEAN = 0.5;
 
 const STRETCH = 1.8;
 
-const UPPER   = 0.27;
+const UPPER  = 0.27;
 const FORE   = Math.hypot(0.25, 0.01);
 const FORE_D = Math.atan2(0.01, 0.25);
 
@@ -265,38 +265,38 @@ export function reach({ rikishiModel, index: i, target, factor }: { rikishiModel
 
     placeWrap();
 
-function placeWrap()
-{
-if (want <= UPPER + FORE - 0.02)
+    function placeWrap()
     {
-    // in reach: the elbow from the distance, |w|² = UPPER² + FORE² + 2·UPPER·FORE·cos(e + FORE_D)
-        const ce = (want * want - UPPER * UPPER - FORE * FORE) / (2 * UPPER * FORE);
-        entry = Math.max(0, Math.min(Math.PI - 0.05, Math.acos(Math.max(-1, Math.min(1, ce))) - FORE_D));
-        wy = -UPPER - 0.25 * Math.cos(entry) + 0.01 * Math.sin(entry);
-        wz = 0.25 * Math.sin(entry) + 0.01 * Math.cos(entry);
-    }
-    else
-    {
+        if (want <= UPPER + FORE - 0.02)
+        {
+            // in reach: the elbow from the distance, |w|² = UPPER² + FORE² + 2·UPPER·FORE·cos(e + FORE_D)
+            const ce = (want * want - UPPER * UPPER - FORE * FORE) / (2 * UPPER * FORE);
+            entry = Math.max(0, Math.min(Math.PI - 0.05, Math.acos(Math.max(-1, Math.min(1, ce))) - FORE_D));
+            wy = -UPPER - 0.25 * Math.cos(entry) + 0.01 * Math.sin(entry);
+            wz = 0.25 * Math.sin(entry) + 0.01 * Math.cos(entry);
+        }
+        else
+        {
 
-        entry = 0.12;
-        const y0 = -UPPER - 0.25 * Math.cos(entry) + 0.01 * Math.sin(entry);
-        wz = 0.25 * Math.sin(entry) + 0.01 * Math.cos(entry);
-        stretch = Math.min(STRETCH, Math.sqrt(Math.max(0, want * want - wz * wz)) / -y0);
-        wy = y0 * stretch;
-    }
+            entry = 0.12;
+            const y0 = -UPPER - 0.25 * Math.cos(entry) + 0.01 * Math.sin(entry);
+            wz = 0.25 * Math.sin(entry) + 0.01 * Math.cos(entry);
+            stretch = Math.min(STRETCH, Math.sqrt(Math.max(0, want * want - wz * wz)) / -y0);
+            wy = y0 * stretch;
+        }
 
-    vector.setLength(Math.hypot(wy, wz));
-    // the shoulder: out to the side (z), then forward (x)
-    const z    = Math.asin(Math.max(-1, Math.min(1, -vector.x / wy)));
-    const ax   = Math.atan2(wz, wy * Math.cos(z)) - Math.atan2(vector.z, vector.y);
-    const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
-    const x0   = start.sh.rotation.x;
-    const z0  = start.sh.rotation.z;
-    const e0  = start.el.rotation.x;
-    start.sh.rotation.set(x0 + wrap(-ax - x0) * factor, 0, z0 + wrap(z - z0) * factor);
-    start.el.rotation.x = e0 + (-entry - e0) * factor;
-    start.sh.scale.set(1, 1 + (stretch - 1) * factor, 1);
-}
+        vector.setLength(Math.hypot(wy, wz));
+        // the shoulder: out to the side (z), then forward (x)
+        const z    = Math.asin(Math.max(-1, Math.min(1, -vector.x / wy)));
+        const ax   = Math.atan2(wz, wy * Math.cos(z)) - Math.atan2(vector.z, vector.y);
+        const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+        const x0   = start.sh.rotation.x;
+        const z0   = start.sh.rotation.z;
+        const e0   = start.el.rotation.x;
+        start.sh.rotation.set(x0 + wrap(-ax - x0) * factor, 0, z0 + wrap(z - z0) * factor);
+        start.el.rotation.x = e0 + (-entry - e0) * factor;
+        start.sh.scale.set(1, 1 + (stretch - 1) * factor, 1);
+    }
 }
 
 export const beltPoints = (rikishiModel: RikishiModel) =>
@@ -328,7 +328,7 @@ export function grip(by: RikishiModel, of: RikishiModel, factor: number | [numbe
         {
             const sh = arm2.sh.getWorldPosition(new Vector3());
             let best = pts[0];
-            let bd  = Infinity;
+            let bd   = Infinity;
 
             for (const pt of pts)
             {
@@ -354,39 +354,39 @@ export function grip(by: RikishiModel, of: RikishiModel, factor: number | [numbe
     // he leans in over the other to get his hands on it (a hold below his reach, as he stands: he bends to it)
     let height  = holds();
     const arm   = (UPPER + FORE) * STRETCH * by.scale.x * 0.96;
-    const base = by.spine.rotation.x;
+    const base  = by.spine.rotation.x;
     const below = (object: { at: Vector3; sh: Vector3 }) => by.worldToLocal(object.at.clone()).y < by.worldToLocal(object.sh.clone()).y;
 
     placeSpine();
 
-function placeSpine()
-{
-for (let index = 0; index < GRIP_STEP_COUNT; index++)
+    function placeSpine()
     {
-        const short = Math.max(...height.map((object, i) => (ks[i] > 0 && below(object) ? object.d - arm : 0)));
-
-        if (short <= 0)
+        for (let index = 0; index < GRIP_STEP_COUNT; index++)
         {
-            break;
+            const short = Math.max(...height.map((object, i) => (ks[i] > 0 && below(object) ? object.d - arm : 0)));
+
+            if (short <= 0)
+            {
+                break;
+            }
+
+            const was = by.spine.rotation.x;
+            by.spine.rotation.x = Math.min(was + Math.min(0.15, short * 1.5) * Math.max(...ks), Math.max(was, LEAN));
+            const h2 = holds();
+
+            if (Math.max(...h2.map(object => object.d)) >= Math.max(...height.map(object => object.d)))
+            {
+                by.spine.rotation.x = was;
+                break;
+            }
+
+            height = h2;
         }
-
-        const was = by.spine.rotation.x;
-        by.spine.rotation.x = Math.min(was + Math.min(0.15, short * 1.5) * Math.max(...ks), Math.max(was, LEAN));
-        const h2 = holds();
-
-        if (Math.max(...h2.map(object => object.d)) >= Math.max(...height.map(object => object.d)))
-        {
-            by.spine.rotation.x = was;
-            break;
-        }
-
-        height = h2;
     }
-}
 
     // (and he doesn't straighten in a blink when he needn't lean any more: he comes up over a few frames)
     const lean = by.spine.rotation.x - base;
-    const was = leanWas.get(by) ?? 0;
+    const was  = leanWas.get(by) ?? 0;
 
     if (lean < was - 0.06)
     {
@@ -441,7 +441,7 @@ export function drive({ frame2, rikishiModel, rikishiModel2, origin, ring, dt }:
 
     const actual = (rikishiModel3: RikishiModel, at2: At): At =>
     {
-        const x  = rikishiModel3.position.x - origin.x;
+        const x = rikishiModel3.position.x - origin.x;
         const z = rikishiModel3.position.z - origin.z;
 
         return { ...at2, x, z, air: rikishiModel3.position.y - origin.y - ring.ground(x, z) };
@@ -450,7 +450,7 @@ export function drive({ frame2, rikishiModel, rikishiModel2, origin, ring, dt }:
     return [actual(rikishiModel, frame2.W), actual(rikishiModel2, frame2.L)];
 }
 
-export const DOWN        = LIE;
+export const DOWN       = LIE;
 export const DOWN_FRONT = { ...LIE, pitch: 1.35, seat: 0, l0x: -0.05, l0k: 0.1, l1x: 0.15, l1k: 0.25, a0x: -0.4, a1x: -0.6, head: -0.4 };
 
 export const UP = 1.5;
@@ -475,10 +475,10 @@ function walkTo({ at2, from, x, z, factor, crab }: { at2: At; from: At; x: numbe
 
 export function aftermath({ context, progress, len, We, Le, front = false }: { context: Ctx; progress: number; len: number; We: At; Le: At; front?: boolean }): [At, At]
 {
-    const at2: At  = { ...We };
+    const at2: At = { ...We };
     const at3: At = { ...Le };
     // (down as the move left him: on his back, his front, or a crab on his shell, at his own height off the clay)
-    const down   = Le.p;
+    const down  = Le.p;
     const crabW = context.kind === 'crab' && context.w === 1;
     const crabL = context.kind === 'crab' && context.l === 1;
     // the loser: down a moment, then sits up, gets his feet under him and pushes himself up
@@ -544,71 +544,72 @@ export function aftermath({ context, progress, len, We, Le, front = false }: { c
     // then back to their marks, the bow, the prize, the corners
     applyApplyAt2();
 
-function applyApplyAt2()
-{
-const value = 1.7 + (progress - UP) * (5.3 / Math.max(0.6, len - UP));
-    const W1    = { ...at2, p: STAND };
-    const L1   = { ...at3, p: STAND };
-    const wm    = (context.w ? -1 : 1) * MARK;
-    const lm   = (context.l ? -1 : 1) * MARK;
-    const wc   = (context.w ? -1 : 1) * context.ring.corner;
-    const lc   = (context.l ? -1 : 1) * context.ring.corner;
-    at2.p = STAND;
-    at3.p = STAND;
-
-    applyAt2();
-
-function applyAt2()
-{
-if (value < AFTERMATH_VALUE_THRESHOLD)
+    function applyApplyAt2()
     {
-        walkTo({ at2, from: W1, x: wm, z: 0, factor: seg(value, 1.7, 2.9), crab: crabW });
-        walkTo({ at2: at3, from: L1, x: lm, z: 0, factor: seg(value, 2.0, 3.2), crab: crabL });
+        const value = 1.7 + (progress - UP) * (5.3 / Math.max(0.6, len - UP));
+        const W1    = { ...at2, p: STAND };
+        const L1    = { ...at3, p: STAND };
+        const wm    = (context.w ? -1 : 1) * MARK;
+        const lm    = (context.l ? -1 : 1) * MARK;
+        const wc    = (context.w ? -1 : 1) * context.ring.corner;
+        const lc    = (context.l ? -1 : 1) * context.ring.corner;
+        at2.p = STAND;
+        at3.p = STAND;
 
-        if (value > AFTERMATH_VALUE_THRESHOLD_2)
-        {
-            at2.yaw = face(context.w);
-        }
+        applyAt2();
 
-        if (value >= AFTERMATH_VALUE_THRESHOLD)
+        function applyAt2()
         {
-            at3.yaw = face(context.l);
+            if (value < AFTERMATH_VALUE_THRESHOLD)
+            {
+                walkTo({ at2, from: W1, x: wm, z: 0, factor: seg(value, 1.7, 2.9), crab: crabW });
+                walkTo({ at2: at3, from: L1, x: lm, z: 0, factor: seg(value, 2.0, 3.2), crab: crabL });
+
+                if (value > AFTERMATH_VALUE_THRESHOLD_2)
+                {
+                    at2.yaw = face(context.w);
+                }
+
+                if (value >= AFTERMATH_VALUE_THRESHOLD)
+                {
+                    at3.yaw = face(context.l);
+                }
+            }
+            else if (value < AFTERMATH_VALUE_THRESHOLD_3)
+            {
+                at2.x = wm;
+                at3.x = lm;
+                at2.z = at3.z = 0;
+                at2.yaw = face(context.w);
+                at3.yaw = face(context.l);
+                const sine = Math.sin(((value - 3.2) / 0.9) * Math.PI);
+                at2.p = mixPose(STAND, BOW, sine);
+                at3.p = mixPose(STAND, BOW, sine);
+            }
+            else
+            {
+                const applyChop = () =>
+                {
+                    at2.x = wm;
+                    at2.z = at3.z = 0;
+                    at2.yaw = face(context.w);
+                    const u2    = value - 4.1;
+                    const count = Math.min(2, Math.max(0, Math.floor((u2 - 0.6) / 0.4)));
+                    const chop  = Math.max(0, Math.sin(((u2 - 0.6 - count * 0.4) / 0.35) * Math.PI));
+                    at2.p = u2 < AFTERMATH_U_THRESHOLD ? { ...mixPose(STAND, SQUAT, ease(clamp01(u2 / 0.5))), ...(u2 > AFTERMATH_U_THRESHOLD_2 && u2 < AFTERMATH_U_THRESHOLD_3 ? { a0x: 1.25 + chop * 0.2, a0z: [0.45, 0, -0.45][count], a0e: 0.1 } : {}) } : mixPose(SQUAT, STAND, ease(clamp01((u2 - 1.9) / 0.4)));
+
+                    if (u2 > AFTERMATH_U_THRESHOLD_4)
+                    {
+                        walkTo({ at2, from: { ...at2, x: wm, z: 0 }, x: wc, z: 0, factor: clamp01((u2 - 2.3) / 0.6), crab: crabW });
+                    }
+
+                    walkTo({ at2: at3, from: { ...at3, x: lm, z: 0 }, x: lc, z: 0, factor: clamp01(u2 / 1.4), crab: crabL });
+                };
+
+                applyChop();
+            }
         }
     }
-    else if (value < AFTERMATH_VALUE_THRESHOLD_3)
-    {
-        at2.x = wm;
-        at3.x = lm;
-        at2.z = at3.z = 0;
-        at2.yaw = face(context.w);
-        at3.yaw = face(context.l);
-        const sine = Math.sin(((value - 3.2) / 0.9) * Math.PI);
-        at2.p = mixPose(STAND, BOW, sine);
-        at3.p = mixPose(STAND, BOW, sine);
-    }
-    else
-    {
-        const applyChop = () =>
-{
-at2.x = wm;
-        at2.z = at3.z = 0;
-        at2.yaw = face(context.w);
-        const u2     = value - 4.1;
-        const count = Math.min(2, Math.max(0, Math.floor((u2 - 0.6) / 0.4)));
-        const chop  = Math.max(0, Math.sin(((u2 - 0.6 - count * 0.4) / 0.35) * Math.PI));
-        at2.p = u2 < AFTERMATH_U_THRESHOLD ? { ...mixPose(STAND, SQUAT, ease(clamp01(u2 / 0.5))), ...(u2 > AFTERMATH_U_THRESHOLD_2 && u2 < AFTERMATH_U_THRESHOLD_3 ? { a0x: 1.25 + chop * 0.2, a0z: [0.45, 0, -0.45][count], a0e: 0.1 } : {}) } : mixPose(SQUAT, STAND, ease(clamp01((u2 - 1.9) / 0.4)));
-
-        if (u2 > AFTERMATH_U_THRESHOLD_4)
-        {
-            walkTo({ at2, from: { ...at2, x: wm, z: 0 }, x: wc, z: 0, factor: clamp01((u2 - 2.3) / 0.6), crab: crabW });
-        }
-
-        walkTo({ at2: at3, from: { ...at3, x: lm, z: 0 }, x: lc, z: 0, factor: clamp01(u2 / 1.4), crab: crabL });
-};
-applyChop();
-    }
-}
-}
 
     return [at2, at3];
 }

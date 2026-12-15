@@ -13,7 +13,7 @@ export type Season = 'winter' | 'spring' | 'summer' | 'fall';
 export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'fall'];
 
 export const SEASON_LEN = 300;
-export const BLEND     = 6;
+export const BLEND      = 6;
 
 export const season  = { i: 0, t: 0, k: 1, from: 0 };
 export const current = () => SEASONS[season.i];
@@ -73,7 +73,7 @@ export const onSeason = (callback: () => void) =>
     swaps.push(callback);
 };
 
-const first   = new Color();
+const first  = new Color();
 const second = new Color();
 
 export function mix(swatch: Swatch, out: Color)
@@ -93,7 +93,7 @@ function paint()
     hooks.forEach(callback => callback());
 }
 
-const SPREAD  = 16;
+const SPREAD = 16;
 const TOP    = 10;
 const FLAKES = 900;
 
@@ -147,7 +147,7 @@ function updWeather(dt: number, at: XZ, clear: number)
 {
     time += dt;
     const half   = season.k < HALF_SEASON_K_THRESHOLD;
-    const scale = SKY[SEASONS[half ? season.from : season.i]];
+    const scale  = SKY[SEASONS[half ? season.from : season.i]];
     const factor = (half ? 1 - season.k * 2 : season.k * 2 - 1) * (1 - clear);
     flakeMat.opacity = 0.9 * factor;
     weather.visible = scale.n > 0 && factor > UPD_WEATHER_FACTOR_THRESHOLD;
@@ -162,50 +162,50 @@ function updWeather(dt: number, at: XZ, clear: number)
     flakeMat.blending = scale.c === UPD_WEATHER_SCALE_C_VALUE ? AdditiveBlending : NormalBlending;
     const roofs = shelters.filter(shelter2 => shelter2.on());
 
-    const indoors    = roofs.find(shelter2 => over(shelter2, at.x, at.z));
+    const indoors   = roofs.find(shelter2 => over(shelter2, at.x, at.z));
     const position2 = camera.position;
     flakeGeo.setDrawRange(0, scale.n);
 
     advancePosition2();
 
-function advancePosition2()
-{
-for (let i = 0; i < scale.n; i++)
+    function advancePosition2()
     {
-        let y = flakes[i * 3 + 1] - scale.fall * dt * (0.7 + (i % 7) * 0.08);
-
-        if (y < 0)
+        for (let i = 0; i < scale.n; i++)
         {
-            y += TOP;
+            let y = flakes[i * 3 + 1] - scale.fall * dt * (0.7 + (i % 7) * 0.08);
+
+            if (y < 0)
+            {
+                y += TOP;
+            }
+
+            flakes[i * 3 + 1] = y;
+            const ph = time * 1.3 + i;
+            const x  = at.x + wrap(flakes[i * 3] + Math.sin(ph) * scale.sway - at.x);
+            const z  = at.z + wrap(flakes[i * 3 + 2] + Math.cos(ph * 0.8) * scale.sway * 0.6 - at.z);
+            // under a roof: down out of sight, below the ground
+            let inside = roofs.some(shelter2 => y < shelter2.top && over(shelter2, x, z));
+
+            if (indoors && !inside && position2.y > y)
+            {
+                const time2 = (position2.y - FY) / (position2.y - y); // where the camera's line of sight through the flake meets the floor
+                inside = over(indoors, position2.x + (x - position2.x) * time2, position2.z + (z - position2.z) * time2);
+            }
+
+            flakePos[i * 3] = x;
+            flakePos[i * 3 + 1] = inside ? -5 : y;
+            flakePos[i * 3 + 2] = z;
         }
-
-        flakes[i * 3 + 1] = y;
-        const ph = time * 1.3 + i;
-        const x  = at.x + wrap(flakes[i * 3] + Math.sin(ph) * scale.sway - at.x);
-        const z  = at.z + wrap(flakes[i * 3 + 2] + Math.cos(ph * 0.8) * scale.sway * 0.6 - at.z);
-        // under a roof: down out of sight, below the ground
-        let inside = roofs.some(shelter2 => y < shelter2.top && over(shelter2, x, z));
-
-        if (indoors && !inside && position2.y > y)
-        {
-            const time2 = (position2.y - FY) / (position2.y - y); // where the camera's line of sight through the flake meets the floor
-            inside = over(indoors, position2.x + (x - position2.x) * time2, position2.z + (z - position2.z) * time2);
-        }
-
-        flakePos[i * 3] = x;
-        flakePos[i * 3 + 1] = inside ? -5 : y;
-        flakePos[i * 3 + 2] = z;
     }
-}
 
     flakeGeo.attributes.position.needsUpdate = true;
 }
 
 // ---------- the HUD chip ----------
 const chip     = document.getElementById('season')!;
-const chipIc  = document.getElementById('seasonIc')!;
+const chipIc   = document.getElementById('seasonIc')!;
 const chipName = document.getElementById('seasonName')!;
-const chipBar = document.getElementById('seasonBar')!;
+const chipBar  = document.getElementById('seasonBar')!;
 let shownPct   = -1;
 
 function showChip()

@@ -100,7 +100,7 @@ describe('the bundled fonts', () =>
     it("lead every font on the page with the emoji, ahead of the computer's own fonts (a boss's face in the brush font was a blank box)", () =>
     {
         const rules = fontRules();
-        const of   = (sel: string) => rules.find(([text]) => text === sel)?.[1][0];
+        const of    = (sel: string) => rules.find(([text]) => text === sel)?.[1][0];
         const bad   = rules.filter(([sel, families]) =>
         {
             const lead = families.indexOf('Floe Emoji');
@@ -130,9 +130,9 @@ describe('the bundled fonts', () =>
 
 describe('loadFonts', () =>
 {
-    const added: FontFace[]    = [];
+    const added: FontFace[]   = [];
     const deleted: FontFace[] = [];
-    let status                 = 'loaded';
+    let status                = 'loaded';
     let load                  = () => Promise.resolve();
     class Face
     {

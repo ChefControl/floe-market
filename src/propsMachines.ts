@@ -13,12 +13,12 @@ const ROULETTE_TABLE_BUILD_COUNT  = 8;
 const ROULETTE_TURRET_BUILD_COUNT = 4;
 const SLED_PARTS_WHEELS_COUNT     = 5;
 
-const ROPE   = 0xE3C26B;
+const ROPE  = 0xE3C26B;
 const SNOW  = 0xFFFFFF;
 const BRASS = 0xC9A04A;
 
 type V3 = [x: number, y: number, z: number];
-const qq  = new Quaternion();
+const qq = new Quaternion();
 const ee = new Euler();
 const pp = new Vector3();
 const ss = new Vector3();
@@ -49,7 +49,7 @@ function hoop(radius: number, time: number)
 
 function inside(geo: BufferGeometry)
 {
-    const geometry2         = geo.clone();
+    const geometry2        = geo.clone();
     const bufferAttribute  = geometry2.index!;
     const bufferAttribute2 = geometry2.attributes.normal as BufferAttribute;
 
@@ -69,7 +69,7 @@ function inside(geo: BufferGeometry)
 }
 
 // ---------- the auto harpoon ----------
-const STEEL  = 0x5B6B78;
+const STEEL = 0x5B6B78;
 const DARK  = 0x3C4C58;
 const CORAL = 0xFF6B4A;
 const WOOD  = 0x8A5A3B;
@@ -116,7 +116,7 @@ export function turretBase()
 
 export function turretHead()
 {
-    const build    = new Build();
+    const build   = new Build();
     const dart    = new Build();
     const offsetX = Math.PI / 2;
 
@@ -134,39 +134,39 @@ export function turretHead()
 
     addDart();
 
-function addDart()
-{
-for (const z of [0.78, -0.22])
+    function addDart()
     {
-        build.add({ geo: tube({ top: 0.095, bottom: 0.095, height: 0.07, sides: 14 }), color: CORAL, x: 0, y: 0.04, z, rot: [offsetX, 0, 0] });
-
-        for (const dz of [-0.035, 0.035])
+        for (const z of [0.78, -0.22])
         {
-            build.add({ geo: K.ring, color: shade(CORAL, 0.78), x: 0, y: 0.04, z: z + dz, rot: null, scale: [0.095, 0.095, 0.15] });
+            build.add({ geo: tube({ top: 0.095, bottom: 0.095, height: 0.07, sides: 14 }), color: CORAL, x: 0, y: 0.04, z, rot: [offsetX, 0, 0] });
+
+            for (const dz of [-0.035, 0.035])
+            {
+                build.add({ geo: K.ring, color: shade(CORAL, 0.78), x: 0, y: 0.04, z: z + dz, rot: null, scale: [0.095, 0.095, 0.15] });
+            }
+        }
+
+        build.add({ geo: K.ring, color: DARK, x: 0, y: 0.04, z: 0.81, rot: null, scale: [0.08, 0.08, 0.25] });
+        build.add({ geo: tube({ top: 0.06, bottom: 0.06, height: 0.006, sides: 12 }), color: 0x1E262E, x: 0, y: 0.04, z: 0.802, rot: [offsetX, 0, 0] });
+        build.add({ geo: K.dome, color: DARK, x: 0, y: 0.04, z: -0.3, rot: [-offsetX, 0, 0], scale: [0.085, 0.05, 0.085] });
+        build.add({ geo: rbox({ width: 0.018, height: 0.05, depth: 0.03, radius: 0.006 }), color: DARK, x: 0, y: 0.135, z: 0.66 });
+        build.add({ geo: K.dot, color: 0xF2C14E, x: 0, y: 0.162, z: 0.66, rot: null, scale: 0.011 });
+
+        for (const scale3 of [-1, 1])
+        {
+            build.add({ geo: rbox({ width: 0.016, height: 0.045, depth: 0.025, radius: 0.006 }), color: DARK, x: scale3 * 0.022, y: 0.13, z: -0.12 });
+        }
+
+        // the harpoon, loaded: a wooden shaft out of the muzzle, a steel collar, the point and two barbs
+        dart.add({ geo: tube({ top: 0.022, bottom: 0.022, height: 0.42, sides: 8 }), color: WOOD, x: 0, y: 0.04, z: 0.98, rot: [offsetX, 0, 0] });
+        dart.add({ geo: tube({ top: 0.03, bottom: 0.026, height: 0.05, sides: 8 }), color: TIP, x: 0, y: 0.04, z: 1.19, rot: [offsetX, 0, 0] });
+        dart.add({ geo: new ConeGeometry(0.05, 0.18, 10), color: TIP, x: 0, y: 0.04, z: 1.27, rot: [offsetX, 0, 0] });
+
+        for (const scale4 of [-1, 1])
+        {
+            dart.add({ geo: new ConeGeometry(0.02, 0.1, 6), color: TIP, x: scale4 * 0.05, y: 0.04, z: 1.17, rot: [-offsetX, 0, scale4 * 0.6] });
         }
     }
-
-    build.add({ geo: K.ring, color: DARK, x: 0, y: 0.04, z: 0.81, rot: null, scale: [0.08, 0.08, 0.25] });
-    build.add({ geo: tube({ top: 0.06, bottom: 0.06, height: 0.006, sides: 12 }), color: 0x1E262E, x: 0, y: 0.04, z: 0.802, rot: [offsetX, 0, 0] });
-    build.add({ geo: K.dome, color: DARK, x: 0, y: 0.04, z: -0.3, rot: [-offsetX, 0, 0], scale: [0.085, 0.05, 0.085] });
-    build.add({ geo: rbox({ width: 0.018, height: 0.05, depth: 0.03, radius: 0.006 }), color: DARK, x: 0, y: 0.135, z: 0.66 });
-    build.add({ geo: K.dot, color: 0xF2C14E, x: 0, y: 0.162, z: 0.66, rot: null, scale: 0.011 });
-
-    for (const scale3 of [-1, 1])
-    {
-        build.add({ geo: rbox({ width: 0.016, height: 0.045, depth: 0.025, radius: 0.006 }), color: DARK, x: scale3 * 0.022, y: 0.13, z: -0.12 });
-    }
-
-    // the harpoon, loaded: a wooden shaft out of the muzzle, a steel collar, the point and two barbs
-    dart.add({ geo: tube({ top: 0.022, bottom: 0.022, height: 0.42, sides: 8 }), color: WOOD, x: 0, y: 0.04, z: 0.98, rot: [offsetX, 0, 0] });
-    dart.add({ geo: tube({ top: 0.03, bottom: 0.026, height: 0.05, sides: 8 }), color: TIP, x: 0, y: 0.04, z: 1.19, rot: [offsetX, 0, 0] });
-    dart.add({ geo: new ConeGeometry(0.05, 0.18, 10), color: TIP, x: 0, y: 0.04, z: 1.27, rot: [offsetX, 0, 0] });
-
-    for (const scale4 of [-1, 1])
-    {
-        dart.add({ geo: new ConeGeometry(0.02, 0.1, 6), color: TIP, x: scale4 * 0.05, y: 0.04, z: 1.17, rot: [-offsetX, 0, scale4 * 0.6] });
-    }
-}
 
     // a reel of rope on the side: a drum between two flanges, the rope wound round it, and a crank
     for (const x of [0.17, 0.27])
@@ -178,50 +178,50 @@ for (const z of [0.78, -0.22])
 
     addLead();
 
-function addLead()
-{
-for (let i = 0; i < TURRET_HEAD_BUILD_COUNT; i++)
+    function addLead()
     {
-        build.add({ geo: K.ring, color: i % 2 ? shade(ROPE, 0.9) : ROPE, x: 0.188 + i * 0.021, y: 0.02, z: -0.05, rot: [0, offsetX, 0], scale: [0.104, 0.104, 0.16] });
-    }
-
-    build.add({ geo: tube({ top: 0.025, bottom: 0.025, height: 0.16, sides: 8 }), color: STEEL, x: 0.23, y: 0.02, z: -0.05, rot: [0, 0, offsetX] });
-    build.add({ geo: rbox({ width: 0.018, height: 0.12, depth: 0.024, radius: 0.008 }), color: STEEL, x: 0.305, y: -0.03, z: -0.05 });
-    build.add({ geo: tube({ top: 0.016, bottom: 0.016, height: 0.06, sides: 8 }), color: 0x1E262E, x: 0.335, y: -0.08, z: -0.05, rot: [0, 0, offsetX] });
-
-    const lead = [0.2, 0.125, -0.04];
-    const eye = [0.1, 0.085, 0.76];
-    const run = Math.hypot(eye[0] - lead[0], eye[1] - lead[1], eye[2] - lead[2]);
-    addTurned({ build, geo:   K.post, color: ROPE, pos:   [(lead[0] + eye[0]) / 2, (lead[1] + eye[1]) / 2, (lead[2] + eye[2]) / 2],
-        rot:   [Math.acos((eye[1] - lead[1]) / run), Math.atan2(eye[0] - lead[0], eye[2] - lead[2]), 0], order: 'YXZ', scale: [0.011, run, 0.011] });
-    build.add({ geo: K.ring, color: STEEL, x: eye[0], y: eye[1], z: eye[2] + 0.01, rot: null, scale: [0.022, 0.022, 0.06] });
-
-    // rubber grips on steel handles at the back
-    for (const scale5 of [-1, 1])
-    {
-        const v3: V3 = [0.5, 0, 0];
-        const up    = [0, Math.cos(0.5), Math.sin(0.5)];
-        build.add({ geo: tube({ top: 0.028, bottom: 0.028, height: 0.16, sides: 8 }), color: 0x22292F, x: scale5 * 0.09, y: 0.04, z: -0.38, rot: v3 });
-
-        for (const factor of [-0.04, 0.04])
+        for (let i = 0; i < TURRET_HEAD_BUILD_COUNT; i++)
         {
-            build.add({ geo: K.ring, color: 0x2E373F, x: scale5 * 0.09, y: 0.04 + up[1] * factor, z: -0.38 + up[2] * factor, rot: [0.5 - offsetX, 0, 0], scale: [0.028, 0.028, 0.1] });
+            build.add({ geo: K.ring, color: i % 2 ? shade(ROPE, 0.9) : ROPE, x: 0.188 + i * 0.021, y: 0.02, z: -0.05, rot: [0, offsetX, 0], scale: [0.104, 0.104, 0.16] });
         }
 
-        for (const factor2 of [-1, 1])
-        {
-            build.add({ geo: K.dome, color: STEEL, x: scale5 * 0.09, y: 0.04 + up[1] * factor2 * 0.08, z: -0.38 + up[2] * factor2 * 0.08, rot: [0.5 + (factor2 < 0 ? Math.PI : 0), 0, 0], scale: [0.03, 0.015, 0.03] });
-        }
+        build.add({ geo: tube({ top: 0.025, bottom: 0.025, height: 0.16, sides: 8 }), color: STEEL, x: 0.23, y: 0.02, z: -0.05, rot: [0, 0, offsetX] });
+        build.add({ geo: rbox({ width: 0.018, height: 0.12, depth: 0.024, radius: 0.008 }), color: STEEL, x: 0.305, y: -0.03, z: -0.05 });
+        build.add({ geo: tube({ top: 0.016, bottom: 0.016, height: 0.06, sides: 8 }), color: 0x1E262E, x: 0.335, y: -0.08, z: -0.05, rot: [0, 0, offsetX] });
 
-        build.add({ geo: rbox({ width: 0.02, height: 0.02, depth: 0.1, radius: 0.006 }), color: STEEL, x: scale5 * 0.06, y: 0.04, z: -0.31, rot: [0, -scale5 * 0.5, 0] });
+        const lead = [0.2, 0.125, -0.04];
+        const eye  = [0.1, 0.085, 0.76];
+        const run  = Math.hypot(eye[0] - lead[0], eye[1] - lead[1], eye[2] - lead[2]);
+        addTurned({ build, geo:   K.post, color: ROPE, pos:   [(lead[0] + eye[0]) / 2, (lead[1] + eye[1]) / 2, (lead[2] + eye[2]) / 2],
+            rot:   [Math.acos((eye[1] - lead[1]) / run), Math.atan2(eye[0] - lead[0], eye[2] - lead[2]), 0], order: 'YXZ', scale: [0.011, run, 0.011] });
+        build.add({ geo: K.ring, color: STEEL, x: eye[0], y: eye[1], z: eye[2] + 0.01, rot: null, scale: [0.022, 0.022, 0.06] });
+
+        // rubber grips on steel handles at the back
+        for (const scale5 of [-1, 1])
+        {
+            const v3: V3 = [0.5, 0, 0];
+            const up     = [0, Math.cos(0.5), Math.sin(0.5)];
+            build.add({ geo: tube({ top: 0.028, bottom: 0.028, height: 0.16, sides: 8 }), color: 0x22292F, x: scale5 * 0.09, y: 0.04, z: -0.38, rot: v3 });
+
+            for (const factor of [-0.04, 0.04])
+            {
+                build.add({ geo: K.ring, color: 0x2E373F, x: scale5 * 0.09, y: 0.04 + up[1] * factor, z: -0.38 + up[2] * factor, rot: [0.5 - offsetX, 0, 0], scale: [0.028, 0.028, 0.1] });
+            }
+
+            for (const factor2 of [-1, 1])
+            {
+                build.add({ geo: K.dome, color: STEEL, x: scale5 * 0.09, y: 0.04 + up[1] * factor2 * 0.08, z: -0.38 + up[2] * factor2 * 0.08, rot: [0.5 + (factor2 < 0 ? Math.PI : 0), 0, 0], scale: [0.03, 0.015, 0.03] });
+            }
+
+            build.add({ geo: rbox({ width: 0.02, height: 0.02, depth: 0.1, radius: 0.006 }), color: STEEL, x: scale5 * 0.06, y: 0.04, z: -0.31, rot: [0, -scale5 * 0.5, 0] });
+        }
     }
-}
 
     return { head: build, dart };
 }
 
 // ---------- the ice net ----------
-const POLE  = 0x7A5236;
+const POLE = 0x7A5236;
 const CAP  = 0xE9D9C0;
 const CORK = 0xD9A441;
 
@@ -231,36 +231,36 @@ export function netRig({ winner, top, bottom, sag }: { winner: number; top: numb
 
     addRing();
 
-function addRing()
-{
-for (const scale2 of [-1, 1])
+    function addRing()
     {
-        const x = scale2 * (winner / 2 + 0.05);
-        build.add({ geo: tube({ top: 0.085, bottom: 0.1, height: 2.1, sides: 8 }), color: POLE, x, y: 0.55, z: 0 });
-        build.add({ geo: tube({ top: 0.11, bottom: 0.09, height: 0.06, sides: 10 }), color: CAP, x, y: 1.62, z: 0 });
-        build.add({ geo: K.dome, color: CAP, x, y: 1.65, z: 0, rot: null, scale: [0.11, 0.03, 0.11] });
-
-        for (const y of [top - 0.06, top - 0.02, top + 0.02])
+        for (const scale2 of [-1, 1])
         {
-            build.add({ geo: K.ring, color: ROPE, x, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.098, 0.098, 0.3] });
-        }
+            const x = scale2 * (winner / 2 + 0.05);
+            build.add({ geo: tube({ top: 0.085, bottom: 0.1, height: 2.1, sides: 8 }), color: POLE, x, y: 0.55, z: 0 });
+            build.add({ geo: tube({ top: 0.11, bottom: 0.09, height: 0.06, sides: 10 }), color: CAP, x, y: 1.62, z: 0 });
+            build.add({ geo: K.dome, color: CAP, x, y: 1.65, z: 0, rot: null, scale: [0.11, 0.03, 0.11] });
 
-        for (const y of [bottom + 0.02, bottom + 0.06])
-        {
-            build.add({ geo: K.ring, color: ROPE, x, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.1, 0.1, 0.3] });
-        }
+            for (const y of [top - 0.06, top - 0.02, top + 0.02])
+            {
+                build.add({ geo: K.ring, color: ROPE, x, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.098, 0.098, 0.3] });
+            }
 
-        // the buoy: red with a white band, an eye on top, tied back to the pole's foot
-        const bx = scale2 * (winner / 2 + 0.45);
-        build.add({ geo: K.ball, color: CORAL, x: bx, y: 0.06, z: 0.2, rot: null, scale: [0.16, 0.15, 0.16] });
-        build.add({ geo: tube({ top: 0.163, bottom: 0.163, height: 0.06, sides: 10, open: true }), color: 0xFFFFFF, x: bx, y: 0.06, z: 0.2 });
-        build.add({ geo: K.ring, color: DARK, x: bx, y: 0.22, z: 0.2, rot: null, scale: [0.03, 0.03, 0.3] });
-        const dx   = x - bx;
-        const dz  = -0.2;
-        const len = Math.hypot(dx, dz);
-        addTurned({ build, geo: K.post, color: ROPE, pos: [(x + bx) / 2, 0.1, 0.1], rot: [Math.PI / 2, Math.atan2(dx, dz), 0], order: 'YXZ', scale: [0.012, len, 0.012] });
+            for (const y of [bottom + 0.02, bottom + 0.06])
+            {
+                build.add({ geo: K.ring, color: ROPE, x, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.1, 0.1, 0.3] });
+            }
+
+            // the buoy: red with a white band, an eye on top, tied back to the pole's foot
+            const bx = scale2 * (winner / 2 + 0.45);
+            build.add({ geo: K.ball, color: CORAL, x: bx, y: 0.06, z: 0.2, rot: null, scale: [0.16, 0.15, 0.16] });
+            build.add({ geo: tube({ top: 0.163, bottom: 0.163, height: 0.06, sides: 10, open: true }), color: 0xFFFFFF, x: bx, y: 0.06, z: 0.2 });
+            build.add({ geo: K.ring, color: DARK, x: bx, y: 0.22, z: 0.2, rot: null, scale: [0.03, 0.03, 0.3] });
+            const dx  = x - bx;
+            const dz  = -0.2;
+            const len = Math.hypot(dx, dz);
+            addTurned({ build, geo: K.post, color: ROPE, pos: [(x + bx) / 2, 0.1, 0.1], rot: [Math.PI / 2, Math.atan2(dx, dz), 0], order: 'YXZ', scale: [0.012, len, 0.012] });
+        }
     }
-}
 
     // the top rope with its floats, and the bottom (lead) line with its weights, both following the net's shape
     const topRope = new CatmullRomCurve3(Array.from({ length: 9 }, (_, i) =>
@@ -308,7 +308,7 @@ export function netSnow(winner: number)
 }
 
 // ---------- the roulette table ----------
-const FELT  = 0x2E7D4F;
+const FELT = 0x2E7D4F;
 const BODY = 0x6B3E26;
 const BOWL = 0x8A5A3B;
 
@@ -331,31 +331,31 @@ export function rouletteTable()
 
     addCells();
 
-function addCells()
-{
-for (const scale3 of [-1, 1])
+    function addCells()
     {
-        build.add({ geo: rbox({ width: 1.55, height: 0.05, depth: 0.08, radius: 0.024 }), color: rail, x: 0, y: 0.7, z: scale3 * 0.585 });
-        build.add({ geo: rbox({ width: 0.08, height: 0.05, depth: 1.11, radius: 0.024 }), color: rail, x: scale3 * 0.735, y: 0.7, z: 0 });
-    }
-
-    // betting squares down the player's side, and chips on the corners
-    const cells = [0x2E9E49, 0xD8394B, 0x22303C, 0xD8394B, 0x22303C, 0xD8394B, 0x22303C];
-    cells.forEach((cell, i) => build.add({ geo: rbox({ width: 0.07, height: 0.006, depth: 0.075, radius: 0.003 }), color: cell, x: 0.6, y: 0.681, z: -0.3 + i * 0.1 }));
-    build.add({ geo: rbox({ width: 0.004, height: 0.004, depth: 0.7, radius: 0.002 }), color: 0xF4F1EA, x: 0.645, y: 0.682, z: 0 });
-    build.add({ geo: rbox({ width: 0.004, height: 0.004, depth: 0.7, radius: 0.002 }), color: 0xF4F1EA, x: 0.555, y: 0.682, z: 0 });
-    const chip = tube({ top: 0.035, bottom: 0.035, height: 0.012, sides: 10 });
-
-    for (const [x, z, count2, color2] of [[0.58, 0.44, 5, 0xD8394B], [0.5, 0.47, 3, 0x355C9E], [-0.6, -0.42, 4, 0xF4F1EA]] as const)
-    {
-        for (let i = 0; i < count2; i++)
+        for (const scale3 of [-1, 1])
         {
-            build.add({ geo: chip, color: i % 2 ? color2 : shade(color2, 0.85), x, y: 0.687 + i * 0.013, z });
+            build.add({ geo: rbox({ width: 1.55, height: 0.05, depth: 0.08, radius: 0.024 }), color: rail, x: 0, y: 0.7, z: scale3 * 0.585 });
+            build.add({ geo: rbox({ width: 0.08, height: 0.05, depth: 1.11, radius: 0.024 }), color: rail, x: scale3 * 0.735, y: 0.7, z: 0 });
         }
 
-        build.add({ geo: K.ring, color: 0xFFFFFF, x, y: 0.687 + (count2 - 1) * 0.013 + 0.0065, z, rot: [Math.PI / 2, 0, 0], scale: [0.026, 0.026, 0.04] });
+        // betting squares down the player's side, and chips on the corners
+        const cells = [0x2E9E49, 0xD8394B, 0x22303C, 0xD8394B, 0x22303C, 0xD8394B, 0x22303C];
+        cells.forEach((cell, i) => build.add({ geo: rbox({ width: 0.07, height: 0.006, depth: 0.075, radius: 0.003 }), color: cell, x: 0.6, y: 0.681, z: -0.3 + i * 0.1 }));
+        build.add({ geo: rbox({ width: 0.004, height: 0.004, depth: 0.7, radius: 0.002 }), color: 0xF4F1EA, x: 0.645, y: 0.682, z: 0 });
+        build.add({ geo: rbox({ width: 0.004, height: 0.004, depth: 0.7, radius: 0.002 }), color: 0xF4F1EA, x: 0.555, y: 0.682, z: 0 });
+        const chip = tube({ top: 0.035, bottom: 0.035, height: 0.012, sides: 10 });
+
+        for (const [x, z, count2, color2] of [[0.58, 0.44, 5, 0xD8394B], [0.5, 0.47, 3, 0x355C9E], [-0.6, -0.42, 4, 0xF4F1EA]] as const)
+        {
+            for (let i = 0; i < count2; i++)
+            {
+                build.add({ geo: chip, color: i % 2 ? color2 : shade(color2, 0.85), x, y: 0.687 + i * 0.013, z });
+            }
+
+            build.add({ geo: K.ring, color: 0xFFFFFF, x, y: 0.687 + (count2 - 1) * 0.013 + 0.0065, z, rot: [Math.PI / 2, 0, 0], scale: [0.026, 0.026, 0.04] });
+        }
     }
-}
 
     // the bowl, with a brass rim and eight diamonds round its slope
     build.add({ geo: tube({ top: 0.46, bottom: 0.4, height: 0.12, sides: 28 }), color: BOWL, x: 0, y: 0.74, z: 0 });
@@ -389,12 +389,12 @@ export function rouletteTurret()
 }
 
 // ---------- the chopping block's bucket and cleaver ----------
-const TIN       = 0x7F98A8;
+const TIN      = 0x7F98A8;
 const TIN_DARK = 0x5B6B78;
 
 export function headBucket()
 {
-    const build   = new Build();
+    const build  = new Build();
     const random = (y: number) => 0.2 + 0.04 * y / 0.42;
     const wall   = tube({ top: 0.24, bottom: 0.2, height: 0.42, sides: 14, open: true });
     build.add({ geo: wall, color: TIN, x: 0, y: 0.21, z: 0 });
@@ -427,7 +427,7 @@ export function headBucket()
 
 export function cleaver()
 {
-    const build    = new Build();
+    const build   = new Build();
     const offsetX = Math.PI / 2;
     build.add({ geo: rbox({ width: 0.022, height: 0.24, depth: 0.4, radius: 0.009 }), color: 0xD9E2E8, x: 0, y: 0, z: 0 });
     build.add({ geo: rbox({ width: 0.024, height: 0.035, depth: 0.392, radius: 0.008 }), color: 0xF4F8FA, x: 0, y: -0.1, z: 0 });
@@ -451,9 +451,9 @@ export function cleaver()
 const sledDice           = dice(0x51ED);
 export const sledQuietly = <Item>(callback: () => Item) => quietly(callback, sledDice);
 const RUBBER             = 0x1F262E;
-const CHROME            = 0xC9D1D8;
-const SKI               = 0x2C3A47;
-const SEAT              = 0x5B4636;
+const CHROME             = 0xC9D1D8;
+const SKI                = 0x2C3A47;
+const SEAT               = 0x5B4636;
 
 export const sledParts = (() =>
 {
@@ -461,7 +461,7 @@ export const sledParts = (() =>
 
     return () => parts ??= sledQuietly(() =>
     {
-        const paint    = new Build();
+        const paint   = new Build();
         const trim    = new Build();
         const skis    = new Build();
         const wheels  = new Build();
@@ -479,77 +479,77 @@ export const sledParts = (() =>
 
         addTrim();
 
-function addTrim()
-{
-for (const scale2 of [-1, 1])
+        function addTrim()
         {
-            trim.add({ geo: K.post, color: CHROME, x: scale2 * 0.39, y: 0.6, z: -0.79, rot: null, scale: [0.018, 0.14, 0.018] });
+            for (const scale2 of [-1, 1])
+            {
+                trim.add({ geo: K.post, color: CHROME, x: scale2 * 0.39, y: 0.6, z: -0.79, rot: null, scale: [0.018, 0.14, 0.018] });
+            }
+
+            // bumpers, headlights in chrome rings, a grille, and tail lights
+            trim.add({ geo: rbox({ width: 0.9, height: 0.08, depth: 0.08, radius: 0.035 }), color: SKI, x: 0, y: 0.2, z: 1.22 });
+            trim.add({ geo: rbox({ width: 0.94, height: 0.08, depth: 0.08, radius: 0.035 }), color: SKI, x: 0, y: 0.2, z: -0.77 });
+
+            for (const scale3 of [-1, 1])
+            {
+                trim.add({ geo: K.ball, color: 0xFFF6D0, x: scale3 * 0.28, y: 0.31, z: 1.2, rot: null, scale: [0.07, 0.06, 0.03] });
+                trim.add({ geo: K.ring, color: CHROME, x: scale3 * 0.28, y: 0.31, z: 1.205, rot: null, scale: [0.072, 0.064, 0.3] });
+                trim.add({ geo: rbox({ width: 0.12, height: 0.06, depth: 0.02, radius: 0.01 }), color: 0xE0392B, x: scale3 * 0.33, y: 0.42, z: -0.755 });
+            }
+
+            trim.add({ geo: rbox({ width: 0.3, height: 0.09, depth: 0.02, radius: 0.01 }), color: SKI, x: 0, y: 0.29, z: 1.205 });
+
+            for (const y of [0.265, 0.29, 0.315])
+            {
+                trim.add({ geo: rbox({ width: 0.26, height: 0.008, depth: 0.01, radius: 0.003 }), color: CHROME, x: 0, y, z: 1.215 });
+            }
         }
-
-        // bumpers, headlights in chrome rings, a grille, and tail lights
-        trim.add({ geo: rbox({ width: 0.9, height: 0.08, depth: 0.08, radius: 0.035 }), color: SKI, x: 0, y: 0.2, z: 1.22 });
-        trim.add({ geo: rbox({ width: 0.94, height: 0.08, depth: 0.08, radius: 0.035 }), color: SKI, x: 0, y: 0.2, z: -0.77 });
-
-        for (const scale3 of [-1, 1])
-        {
-            trim.add({ geo: K.ball, color: 0xFFF6D0, x: scale3 * 0.28, y: 0.31, z: 1.2, rot: null, scale: [0.07, 0.06, 0.03] });
-            trim.add({ geo: K.ring, color: CHROME, x: scale3 * 0.28, y: 0.31, z: 1.205, rot: null, scale: [0.072, 0.064, 0.3] });
-            trim.add({ geo: rbox({ width: 0.12, height: 0.06, depth: 0.02, radius: 0.01 }), color: 0xE0392B, x: scale3 * 0.33, y: 0.42, z: -0.755 });
-        }
-
-        trim.add({ geo: rbox({ width: 0.3, height: 0.09, depth: 0.02, radius: 0.01 }), color: SKI, x: 0, y: 0.29, z: 1.205 });
-
-        for (const y of [0.265, 0.29, 0.315])
-        {
-            trim.add({ geo: rbox({ width: 0.26, height: 0.008, depth: 0.01, radius: 0.003 }), color: CHROME, x: 0, y, z: 1.215 });
-        }
-}
 
         // the windscreen's frame, and handlebars for the driver's hands
         addWheels();
 
-function addWheels()
-{
-trim.add({ geo: rbox({ width: 0.8, height: 0.03, depth: 0.06, radius: 0.012 }), color: SKI, x: 0, y: 0.53, z: 0.7 });
-        trim.add({ geo: tube({ top: 0.025, bottom: 0.03, height: 0.32, sides: 8 }), color: SKI, x: 0, y: 0.66, z: 0.45, rot: [-0.35, 0, 0] });
-        trim.add({ geo: K.post, color: SKI, x: 0, y: 0.8, z: 0.4, rot: [0, 0, offsetX], scale: [0.018, 0.52, 0.018] });
-
-        for (const scale4 of [-1, 1])
+        function addWheels()
         {
-            trim.add({ geo: tube({ top: 0.028, bottom: 0.028, height: 0.1, sides: 8 }), color: RUBBER, x: scale4 * 0.24, y: 0.8, z: 0.4, rot: [0, 0, offsetX] });
-        }
+            trim.add({ geo: rbox({ width: 0.8, height: 0.03, depth: 0.06, radius: 0.012 }), color: SKI, x: 0, y: 0.53, z: 0.7 });
+            trim.add({ geo: tube({ top: 0.025, bottom: 0.03, height: 0.32, sides: 8 }), color: SKI, x: 0, y: 0.66, z: 0.45, rot: [-0.35, 0, 0] });
+            trim.add({ geo: K.post, color: SKI, x: 0, y: 0.8, z: 0.4, rot: [0, 0, offsetX], scale: [0.018, 0.52, 0.018] });
 
-        // skis, their tips turned up, on struts; wheels with chrome hubs and wheel nuts
-        for (const scale5 of [-1, 1])
-        {
-            skis.add({ geo: rbox({ width: 0.1, height: 0.05, depth: 1.9, radius: 0.02 }), color: SKI, x: scale5 * 0.38, y: 0.05, z: 0.05 });
-            skis.add({ geo: rbox({ width: 0.1, height: 0.05, depth: 0.26, radius: 0.02 }), color: SKI, x: scale5 * 0.38, y: 0.1, z: 1.08, rot: [-0.5, 0, 0] });
-
-            for (const z of [-0.45, 0.6])
+            for (const scale4 of [-1, 1])
             {
-                skis.add({ geo: rbox({ width: 0.04, height: 0.12, depth: 0.07, radius: 0.012 }), color: CHROME, x: scale5 * 0.38, y: 0.13, z });
+                trim.add({ geo: tube({ top: 0.028, bottom: 0.028, height: 0.1, sides: 8 }), color: RUBBER, x: scale4 * 0.24, y: 0.8, z: 0.4, rot: [0, 0, offsetX] });
             }
 
-            for (const z of [-0.5, 0.85])
+            // skis, their tips turned up, on struts; wheels with chrome hubs and wheel nuts
+            for (const scale5 of [-1, 1])
             {
-                wheels.add({ geo: tube({ top: 0.17, bottom: 0.17, height: 0.12, sides: 14 }), color: RUBBER, x: scale5 * 0.46, y: 0.17, z, rot: [0, 0, offsetX] });
+                skis.add({ geo: rbox({ width: 0.1, height: 0.05, depth: 1.9, radius: 0.02 }), color: SKI, x: scale5 * 0.38, y: 0.05, z: 0.05 });
+                skis.add({ geo: rbox({ width: 0.1, height: 0.05, depth: 0.26, radius: 0.02 }), color: SKI, x: scale5 * 0.38, y: 0.1, z: 1.08, rot: [-0.5, 0, 0] });
 
-                for (const dx of [-0.06, 0.06])
+                for (const z of [-0.45, 0.6])
                 {
-                    wheels.add({ geo: K.ring, color: 0x2A323B, x: scale5 * 0.46 + dx, y: 0.17, z, rot: [0, offsetX, 0], scale: [0.155, 0.155, 0.2] });
+                    skis.add({ geo: rbox({ width: 0.04, height: 0.12, depth: 0.07, radius: 0.012 }), color: CHROME, x: scale5 * 0.38, y: 0.13, z });
                 }
 
-                wheels.add({ geo: tube({ top: 0.09, bottom: 0.09, height: 0.13, sides: 10 }), color: CHROME, x: scale5 * 0.46, y: 0.17, z, rot: [0, 0, offsetX] });
-                wheels.add({ geo: K.dome, color: 0xE4E9ED, x: scale5 * 0.525, y: 0.17, z, rot: [0, 0, -scale5 * offsetX], scale: [0.06, 0.025, 0.06] });
-
-                for (let i = 0; i < SLED_PARTS_WHEELS_COUNT; i++)
+                for (const z of [-0.5, 0.85])
                 {
-                    const angle = i / 5 * Math.PI * 2;
-                    wheels.add({ geo: K.dot, color: 0x8A96A0, x: scale5 * 0.528, y: 0.17 + Math.cos(angle) * 0.065, z: z + Math.sin(angle) * 0.065, rot: null, scale: 0.012 });
+                    wheels.add({ geo: tube({ top: 0.17, bottom: 0.17, height: 0.12, sides: 14 }), color: RUBBER, x: scale5 * 0.46, y: 0.17, z, rot: [0, 0, offsetX] });
+
+                    for (const dx of [-0.06, 0.06])
+                    {
+                        wheels.add({ geo: K.ring, color: 0x2A323B, x: scale5 * 0.46 + dx, y: 0.17, z, rot: [0, offsetX, 0], scale: [0.155, 0.155, 0.2] });
+                    }
+
+                    wheels.add({ geo: tube({ top: 0.09, bottom: 0.09, height: 0.13, sides: 10 }), color: CHROME, x: scale5 * 0.46, y: 0.17, z, rot: [0, 0, offsetX] });
+                    wheels.add({ geo: K.dome, color: 0xE4E9ED, x: scale5 * 0.525, y: 0.17, z, rot: [0, 0, -scale5 * offsetX], scale: [0.06, 0.025, 0.06] });
+
+                    for (let i = 0; i < SLED_PARTS_WHEELS_COUNT; i++)
+                    {
+                        const angle = i / 5 * Math.PI * 2;
+                        wheels.add({ geo: K.dot, color: 0x8A96A0, x: scale5 * 0.528, y: 0.17 + Math.cos(angle) * 0.065, z: z + Math.sin(angle) * 0.065, rot: null, scale: 0.012 });
+                    }
                 }
             }
         }
-}
 
         return {
             paint:  paint.pieces, trim:   trim.pieces, skis:   skis.pieces, wheels: wheels.pieces,
@@ -560,7 +560,7 @@ trim.add({ geo: rbox({ width: 0.8, height: 0.03, depth: 0.06, radius: 0.012 }), 
 
 export function bakeByMaterial(root: Object3D)
 {
-    const out     = new Group();
+    const out    = new Group();
     const groups = new Map<Material, { pieces: { geo: BufferGeometry; c: number; m: Matrix4 }[]; cast: boolean }>();
     root.updateMatrixWorld(true);
     const toRoot = new Matrix4().copy(root.matrixWorld).invert();

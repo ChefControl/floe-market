@@ -54,7 +54,7 @@ export function startDemo()
     forgetLessons();
     forgetHold();
     const uRLSearchParams = new URLSearchParams(location.search);
-    const cellar         = uRLSearchParams.has('cellar');
+    const cellar          = uRLSearchParams.has('cellar');
 
     if (uRLSearchParams.has('shame'))
     {
@@ -72,11 +72,11 @@ export function startDemo()
 
     // (&chips=0 is broke, as coming down from the buy-in leaves you)
     const character = uRLSearchParams.get('chips');
-    const chips    = Math.max(0, character !== null && character !== '' && Number.isFinite(Number(character)) ? Number(character) : 2_000);
-    const beaten   = Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0));
+    const chips     = Math.max(0, character !== null && character !== '' && Number.isFinite(Number(character)) ? Number(character) : 2_000);
+    const beaten    = Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0));
     const south     = uRLSearchParams.has('south');
-    const full     = cellar && uRLSearchParams.has('full');
-    const stuck    = cellar && uRLSearchParams.has('stuck');
+    const full      = cellar && uRLSearchParams.has('full');
+    const stuck     = cellar && uRLSearchParams.has('stuck');
 
     // (?upto=ID: Floe Sushi's upgrades after ID still to buy)
     const collectMap = (): string[] =>
@@ -93,75 +93,75 @@ export function startDemo()
 
     drawUpto();
 
-function drawUpto()
-{
-const sushi: string[] = collectMap();
-    const upto           = cellar ? -1 : sushi.indexOf(uRLSearchParams.get('upto') ?? '');
-    const toBuy           = (time: { id: string; stage: number }) => upto >= 0 && time.stage === 2 && sushi.indexOf(time.id) > upto;
-
-    const chooseRing = () =>
+    function drawUpto()
     {
-        if (full)
+        const sushi: string[] = collectMap();
+        const upto            = cellar ? -1 : sushi.indexOf(uRLSearchParams.get('upto') ?? '');
+        const toBuy           = (time: { id: string; stage: number }) => upto >= 0 && time.stage === 2 && sushi.indexOf(time.id) > upto;
+
+        const chooseRing = () =>
         {
-            return FULL(beaten);
+            if (full)
+            {
+                return FULL(beaten);
+            }
+
+            if (stuck)
+            {
+                return STUCK;
+            }
+
+            if (beaten)
+            {
+                return { beaten, lines: { mush: { n: 1 } }, den: { book: south, way: south } };
+            }
+
+            return { practice: true, quiet: true };
+        };
+
+        const collectMap2 = () =>
+        {
+            const result = [];
+
+            for (const tile of tiles.filter(tile => (tile.stage < START_DEMO_TILE_STAGE_LIMIT && tile.id !== 'dohyo' && !toBuy(tile)) || (cellar && tile.id === 'dohyo') || (full && tile.stage === START_DEMO_TILE_STAGE_VALUE && !tile.gold)))
+            {
+                result.push(({ id: tile.id, paid: tile.cost, done: true, open: true }));
+            }
+
+            return result;
+        };
+
+        deviceStore.write(JSON.stringify({
+            v:        4, savedAt:  Date.now(), money:    cellar ? chips * 1_000 : 999_900,
+            // (stages 1 and 2 built; the ring's own tiles, its $1M buy-in included, wait for his offer)
+            tiles:    collectMap2(),
+            mods:     { fillets: 6, marketing: 8, training: 8, specials: 8, promo: 8, crew: 8, ...(full ? { bowls: 8, street: 8, cellarcrew: 8 } : {}) },
+            reviews:  Array(20).fill(5), pile:     20, back:     0, backRice: 0, c1:       0, c1c:      0, c2:       0, c2c:      0,
+            fish:     12, rice:     12, plates:   8, cash:     240, boxes:    3, tcash:    0, field:    10, season:   3, seasonT:  60, fugu:     cellar ? 2 : 0, till:     0,
+            ...(cellar ? { level: 1 } : {}),
+            ...(stuck ? { hands: { rrice: 99 } } : {}),
+
+            ...(cellar ? { v: 6, ring: chooseRing() } : {}),
+        }));
+        load();
+
+        if (!cellar)
+        {
+            player.g.position.set(REGISTER.x - 1.6, FY, REGISTER.z - 1.4);
         }
 
-        if (stuck)
+        else if (stuck)
         {
-            return STUCK;
+            player.g.position.set(machinePad('fish', 0, 2).x, player.g.position.y, machinePad('fish', 0, 2).z);
         }
-
-        if (beaten)
+        else if (uRLSearchParams.has('gong'))
         {
-            return { beaten, lines: { mush: { n: 1 } }, den: { book: south, way: south } };
+            player.g.position.set(GONG_PAD.x, player.g.position.y, GONG_PAD.z);
         }
-
-        return { practice: true, quiet: true };
-    };
-
-    const collectMap2 = () =>
-    {
-        const result = [];
-
-        for (const tile of tiles.filter(tile => (tile.stage < START_DEMO_TILE_STAGE_LIMIT && tile.id !== 'dohyo' && !toBuy(tile)) || (cellar && tile.id === 'dohyo') || (full && tile.stage === START_DEMO_TILE_STAGE_VALUE && !tile.gold)))
+        else if (uRLSearchParams.has('pot'))
         {
-            result.push(({ id: tile.id, paid: tile.cost, done: true, open: true }));
+            player.g.position.set(POT_PAD.x, player.g.position.y, POT_PAD.z);
+            currentFight().pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP };
         }
-
-        return result;
-    };
-
-    deviceStore.write(JSON.stringify({
-        v:        4, savedAt:  Date.now(), money:    cellar ? chips * 1_000 : 999_900,
-        // (stages 1 and 2 built; the ring's own tiles, its $1M buy-in included, wait for his offer)
-        tiles:    collectMap2(),
-        mods:     { fillets: 6, marketing: 8, training: 8, specials: 8, promo: 8, crew: 8, ...(full ? { bowls: 8, street: 8, cellarcrew: 8 } : {}) },
-        reviews:  Array(20).fill(5), pile:     20, back:     0, backRice: 0, c1:       0, c1c:      0, c2:       0, c2c:      0,
-        fish:     12, rice:     12, plates:   8, cash:     240, boxes:    3, tcash:    0, field:    10, season:   3, seasonT:  60, fugu:     cellar ? 2 : 0, till:     0,
-        ...(cellar ? { level: 1 } : {}),
-        ...(stuck ? { hands: { rrice: 99 } } : {}),
-
-        ...(cellar ? { v: 6, ring: chooseRing() } : {}),
-    }));
-    load();
-
-    if (!cellar)
-    {
-        player.g.position.set(REGISTER.x - 1.6, FY, REGISTER.z - 1.4);
     }
-
-    else if (stuck)
-    {
-        player.g.position.set(machinePad('fish', 0, 2).x, player.g.position.y, machinePad('fish', 0, 2).z);
-    }
-    else if (uRLSearchParams.has('gong'))
-    {
-        player.g.position.set(GONG_PAD.x, player.g.position.y, GONG_PAD.z);
-    }
-    else if (uRLSearchParams.has('pot'))
-    {
-        player.g.position.set(POT_PAD.x, player.g.position.y, POT_PAD.z);
-        currentFight().pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP };
-    }
-}
 }

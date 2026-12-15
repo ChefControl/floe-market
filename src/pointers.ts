@@ -35,14 +35,14 @@ export function pointAt(at: { x: number; y: number; z: number }, icon: string, a
 
 export function onScreen(at: { x: number; y: number; z: number })
 {
-    const width   = viewSize.w;
+    const width  = viewSize.w;
     const height = viewSize.h;
     const cx     = width / 2;
     const cy     = height / 2;
-    const vector  = V(at.x, at.y, at.z).project(camera);
+    const vector = V(at.x, at.y, at.z).project(camera);
     // behind the camera, the projection comes out mirrored
-    const scale  = vector.z > 1 ? -1 : 1;
-    const dx     = scale * vector.x * cx;
+    const scale = vector.z > 1 ? -1 : 1;
+    const dx    = scale * vector.x * cx;
     const dy    = -scale * vector.y * cy;
     const angle = Math.atan2(dy, dx);
 

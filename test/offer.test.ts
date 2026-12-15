@@ -289,10 +289,10 @@ describe("Mr. Fugu's offer", () =>
         g.run(0.6);
         expect(mesh.position.distanceTo(mesh.position.clone().set(2, 1, 0))).toBeLessThan(1e-6);
         // the cars already there drive on to where they were going; nobody new pulls in or passes, and nobody waiting sulks
-        const cars   = [...tAKEOUT.queue];
+        const cars  = [...tAKEOUT.queue];
         const waits = cars.map(customer => customer.wait);
         const spawn = tAKEOUT.spawnT;
-        const at     = cars.map(customer => customer.g.position.clone());
+        const at    = cars.map(customer => customer.g.position.clone());
         g.run(20);
         expect(tAKEOUT.queue.every(customer => cars.includes(customer))).toBe(true);
         expect(tAKEOUT.spawnT).toBe(spawn);

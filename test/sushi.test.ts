@@ -14,8 +14,8 @@ describe('opening the restaurant', () =>
 {
     it('replaces the counters: their queue pays up and leaves, their fillets and cash move over, rice is planted', async () =>
     {
-        const game                                                    = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
-        const { C1, SLED }                                            = game.counters;
+        const game                                                   = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
+        const { C1, SLED }                                           = game.counters;
         const { sushi, ricePot, register, STARTER_RICE, sushiStock } = game.restaurant;
         game.runUntil(() => (C1.queue[0]?.hands.totalCount ?? 0) > 0);
         const customer = C1.queue[0];
@@ -31,7 +31,7 @@ describe('opening the restaurant', () =>
         expect(sushi.cooks).toHaveLength(2);
         expect(ricePot.totalCount).toBe(STARTER_RICE); // a delivery of rice, on its way
         game.run(2.5);
-        const ss     = sushiStock();
+        const ss    = sushiStock();
         const boxes = game.counters.TAKEOUT.stock.totalCount;
         expect(ss.fish + ss.plates + boxes).toBe(3 - customer.got + 2); // everything left on the counters, as fish or made up
         expect(game.cashAt({ cash: register })).toBe(12 + 6 + customer.got * 4);
@@ -114,8 +114,8 @@ describe('restaurant upgrades', () =>
 {
     it('more seats, more chefs and the premium menu', async () =>
     {
-        const game         = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 2, rice: 2 });
-        const { sushi }    = game.restaurant;
+        const game        = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 2, rice: 2 });
+        const { sushi }   = game.restaurant;
         const { TAKEOUT } = game.counters;
         sushi.spawnT = Infinity;
         TAKEOUT.maxQ = 0;

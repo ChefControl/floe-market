@@ -72,7 +72,7 @@ if ((import.meta.env.DEV || import.meta.env.MODE === 'demo') && new URLSearchPar
     void import('./hazardPlay').then(model => model.openHazard());
 }
 
-const restartBtn   = document.getElementById('restart')!;
+const restartBtn  = document.getElementById('restart')!;
 const restartText = document.getElementById('restartText')!;
 let armT: ReturnType<typeof setTimeout> | undefined;
 let armedAt = 0;
@@ -106,9 +106,9 @@ restartBtn.addEventListener('click', () =>
 
 // ---------- loop ----------
 const camTarget    = player.g.position.clone();
-const look        = camTarget.clone();
-const camOff      = OFF.clone();
-const aim         = look.clone();
+const look         = camTarget.clone();
+const camOff       = OFF.clone();
+const aim          = look.clone();
 const smooth       = (factor: number) => factor * factor * (3 - 2 * factor);
 let last           = performance.now();
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
@@ -131,157 +131,158 @@ function frame(now: number)
 
     addTable();
 
-function addTable()
-{
-if (!isStale())
+    function addTable()
     {
-        tick(dt);
-        updKofi(dt);
-        updReports(dt);
-    }
-
-    if (view.snap)
-    {
-        camTarget.copy(player.g.position);
-        view.snap = false;
-    }
-
-    camTarget.lerp(player.g.position, Math.min(1, dt * 6));
-    look.copy(camTarget).lerp(view.focus, view.k);
-    const factor = cameraScale() * view.zoom * view.close;
-    const near  = closeUp(dt);
-    camOff.copy(OFF).multiplyScalar(factor).lerp(CLOSE, near);
-    camera.position.copy(look).add(camOff);
-    // a little over the player's feet; something else in view, at its middle
-    aim.set(look.x, look.y + 0.4 * (1 - view.k) + (CLOSE_AIM - 0.4) * near, look.z);
-    const table = tableView(dt);
-
-    if (table.k > 0)
-    {
-        camera.position.lerp(table.eye, table.k);
-        aim.lerp(table.at, table.k);
-    }
-
-    // Mr. Fugu's offer cuts to its own view of the hatch, and eases back to the player afterwards.
-    drawOffer();
-
-    addLerp();
-}
-
-function addLerp()
-{
-if (offerCam.k > 0)
-    {
-        const second = smooth(offerCam.k);
-        const scale = offerCam.shake * 0.25;
-        camera.position.lerp(offerCam.pos, second);
-        aim.lerp(offerCam.look, second);
-
-        if (scale)
+        if (!isStale())
         {
-            camera.position.add(shakeOffset.set((Math.random() - 0.5) * scale, (Math.random() - 0.5) * scale, 0));
+            tick(dt);
+            updKofi(dt);
+            updReports(dt);
+        }
+
+        if (view.snap)
+        {
+            camTarget.copy(player.g.position);
+            view.snap = false;
+        }
+
+        camTarget.lerp(player.g.position, Math.min(1, dt * 6));
+        look.copy(camTarget).lerp(view.focus, view.k);
+        const factor = cameraScale() * view.zoom * view.close;
+        const near   = closeUp(dt);
+        camOff.copy(OFF).multiplyScalar(factor).lerp(CLOSE, near);
+        camera.position.copy(look).add(camOff);
+        // a little over the player's feet; something else in view, at its middle
+        aim.set(look.x, look.y + 0.4 * (1 - view.k) + (CLOSE_AIM - 0.4) * near, look.z);
+        const table = tableView(dt);
+
+        if (table.k > 0)
+        {
+            camera.position.lerp(table.eye, table.k);
+            aim.lerp(table.at, table.k);
+        }
+
+        // Mr. Fugu's offer cuts to its own view of the hatch, and eases back to the player afterwards.
+        drawOffer();
+
+        addLerp();
+    }
+
+    function addLerp()
+    {
+        if (offerCam.k > 0)
+        {
+            const second = smooth(offerCam.k);
+            const scale  = offerCam.shake * 0.25;
+            camera.position.lerp(offerCam.pos, second);
+            aim.lerp(offerCam.look, second);
+
+            if (scale)
+            {
+                camera.position.add(shakeOffset.set((Math.random() - 0.5) * scale, (Math.random() - 0.5) * scale, 0));
+            }
+        }
+
+        // a win's finish, close and low on the pair at the straw (dohyo.ts)
+        if (finishCam.k > 0)
+        {
+            const second2 = smooth(finishCam.k);
+            camera.position.lerp(finishCam.pos, second2);
+            aim.lerp(finishCam.look, second2);
+        }
+
+        // the way south: Mr. Fugu with his matchbook, and the doorman looking you over at his door (southDoor.ts)
+        if (wayCam.k > 0)
+        {
+            const second3 = smooth(wayCam.k);
+            camera.position.lerp(wayCam.pos, second3);
+            aim.lerp(wayCam.look, second3);
+        }
+
+        // one of the Family introducing himself in the Undertow (meet.ts)
+        drawMeet();
+
+        if (meetCam.k > 0)
+        {
+            const second4 = smooth(meetCam.k);
+            camera.position.lerp(meetCam.pos, second4);
+            aim.lerp(meetCam.look, second4);
         }
     }
-
-    // a win's finish, close and low on the pair at the straw (dohyo.ts)
-    if (finishCam.k > 0)
-    {
-        const second2 = smooth(finishCam.k);
-        camera.position.lerp(finishCam.pos, second2);
-        aim.lerp(finishCam.look, second2);
-    }
-
-    // the way south: Mr. Fugu with his matchbook, and the doorman looking you over at his door (southDoor.ts)
-    if (wayCam.k > 0)
-    {
-        const second3 = smooth(wayCam.k);
-        camera.position.lerp(wayCam.pos, second3);
-        aim.lerp(wayCam.look, second3);
-    }
-
-    // one of the Family introducing himself in the Undertow (meet.ts)
-    drawMeet();
-
-    if (meetCam.k > 0)
-    {
-        const second4 = smooth(meetCam.k);
-        camera.position.lerp(meetCam.pos, second4);
-        aim.lerp(meetCam.look, second4);
-    }
-}
 
     // playing paddle ball on the beach (beach.ts): in on the court from the side
     drawBeach();
 
     addAddJitter();
 
-function addAddJitter()
-{
-if (beachCam.k > 0)
+    function addAddJitter()
     {
-        const second5 = smooth(beachCam.k);
-        camera.position.lerp(beachCam.pos, second5);
-        aim.lerp(beachCam.look, second5);
-    }
-
-    // the cooking show at the pot: its own camera on the stew (chanko.ts), jolting a little on a chop
-    addJitter();
-
-function addJitter()
-{
-if (showCam.k > 0)
-    {
-        const second6 = smooth(showCam.k);
-        const scale2 = reduceMotion.matches ? 0 : showShake();
-        camera.position.lerp(showCam.pos, second6);
-        aim.lerp(showCam.look, second6);
-
-        if (scale2)
+        if (beachCam.k > 0)
         {
-            camera.position.add(shakeOffset.set(jitter(-scale2, scale2), jitter(-scale2, scale2), jitter(-scale2, scale2)));
+            const second5 = smooth(beachCam.k);
+            camera.position.lerp(beachCam.pos, second5);
+            aim.lerp(beachCam.look, second5);
         }
+
+        // the cooking show at the pot: its own camera on the stew (chanko.ts), jolting a little on a chop
+        addJitter();
+
+        function addJitter()
+        {
+            if (showCam.k > 0)
+            {
+                const second6 = smooth(showCam.k);
+                const scale2  = reduceMotion.matches ? 0 : showShake();
+                camera.position.lerp(showCam.pos, second6);
+                aim.lerp(showCam.look, second6);
+
+                if (scale2)
+                {
+                    camera.position.add(shakeOffset.set(jitter(-scale2, scale2), jitter(-scale2, scale2), jitter(-scale2, scale2)));
+                }
+            }
+
+            // tipsy: the view sways and rolls (not for players who'd rather less motion)
+            const sway = tipsy.t > 0 && !reduceMotion.matches ? tipsyK() : 0;
+
+            if (sway)
+            {
+                aim.x += Math.sin(now / 760) * 0.45 * sway;
+                aim.z += Math.cos(now / 910) * 0.3 * sway;
+            }
+
+            // a big hit in the ring, seen from the watch spot (not for players who'd rather less motion)
+            if (view.shake && !reduceMotion.matches)
+            {
+                const scale3 = view.shake * 0.35;
+                camera.position.add(shakeOffset.set(jitter(-scale3, scale3), jitter(-scale3, scale3), jitter(-scale3, scale3)));
+            }
+
+            camera.lookAt(aim);
+
+            if (sway)
+            {
+                camera.rotateZ(Math.sin(now / 580) * 0.09 * sway);
+            }
+
+            fog.near = 34 * view.zoom;
+            fog.far = 70 * view.zoom;
+            sun.position.copy(look).add(sunOff);
+        }
+
+        sun.target.position.copy(look);
+
+        keepInSight(dt, view.k);
+        updHint({ dt, walking: !!inputVec() });
+        updPointers(dt);
+        drawTutorial(dt);
+        hud(dt);
+        // (down in the cellar, the world up top isn't drawn: levelCull.ts)
+        const showAbove = hideAbove();
+        renderer.render(scene, camera);
+        showAbove();
+        drawWay();
     }
-
-    // tipsy: the view sways and rolls (not for players who'd rather less motion)
-    const sway = tipsy.t > 0 && !reduceMotion.matches ? tipsyK() : 0;
-
-    if (sway)
-    {
-        aim.x += Math.sin(now / 760) * 0.45 * sway;
-        aim.z += Math.cos(now / 910) * 0.3 * sway;
-    }
-
-    // a big hit in the ring, seen from the watch spot (not for players who'd rather less motion)
-    if (view.shake && !reduceMotion.matches)
-    {
-        const scale3 = view.shake * 0.35;
-        camera.position.add(shakeOffset.set(jitter(-scale3, scale3), jitter(-scale3, scale3), jitter(-scale3, scale3)));
-    }
-
-    camera.lookAt(aim);
-
-    if (sway)
-    {
-        camera.rotateZ(Math.sin(now / 580) * 0.09 * sway);
-    }
-
-    fog.near = 34 * view.zoom;
-    fog.far = 70 * view.zoom;
-    sun.position.copy(look).add(sunOff);
-}
-    sun.target.position.copy(look);
-
-    keepInSight(dt, view.k);
-    updHint({ dt, walking: !!inputVec() });
-    updPointers(dt);
-    drawTutorial(dt);
-    hud(dt);
-    // (down in the cellar, the world up top isn't drawn: levelCull.ts)
-    const showAbove = hideAbove();
-    renderer.render(scene, camera);
-    showAbove();
-    drawWay();
-}
 
     if (loading)
     {

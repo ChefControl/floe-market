@@ -67,7 +67,7 @@ export function readLook(raw: unknown): Choice | null
         return null;
     }
 
-    const record   = raw as Record<string, unknown>;
+    const record  = raw as Record<string, unknown>;
     const record2 = { ...DEFAULT } as Record<Key, unknown>;
 
     for (const factor of Object.keys(OPTIONS) as Key[])
@@ -87,7 +87,7 @@ function dressPlayer()
 {
     // (and done picking, back in summer clothes if they're down in the cellar, where it's hot: stage.ts's setLevel)
     const { top, ...st } = choice;
-    const trying        = !panel.hidden;
+    const trying         = !panel.hidden;
 
     const chooseSeason = () =>
     {
@@ -131,8 +131,8 @@ export function setLook(partial: Partial<Choice>)
 // ---------- the panel ----------
 const elementById                           = (id: string) => document.getElementById(id)!;
 const panel                                 = elementById('look');
-const tabsEl                               = elementById('lookTabs');
-const rowsEl                               = elementById('lookRows');
+const tabsEl                                = elementById('lookTabs');
+const rowsEl                                = elementById('lookRows');
 const TABS: { name: string; rows: Key[] }[] = [
     { name: 'Body', rows: ['woman', 'skin'] },
     { name: 'Face', rows: ['eyes', 'mouth', 'cheeks'] },
@@ -216,36 +216,36 @@ function render()
                 button.type = 'button';
                 button.setAttribute('role', 'radio');
                 button.setAttribute('aria-checked', String(choice[factor] === value));
-                const word  = WORDS[String(value)];
+                const word = WORDS[String(value)];
                 const icon = icons?.[String(value)];
 
                 applyButton();
 
-function applyButton()
-{
-if (icon)
+                function applyButton()
                 {
-                    button.className = icon[1] ? 'sw icon' : 'sw none';
-                    button.innerHTML = icon[1] && svg(icon[1]);
-                    button.setAttribute('aria-label', icon[0]);
+                    if (icon)
+                    {
+                        button.className = icon[1] ? 'sw icon' : 'sw none';
+                        button.innerHTML = icon[1] && svg(icon[1]);
+                        button.setAttribute('aria-label', icon[0]);
+                    }
+                    else if (word)
+                    {
+                        button.className = 'word';
+                        button.textContent = word;
+                    }
+                    else if (value === null)
+                    {
+                        button.className = 'sw none';
+                        button.setAttribute('aria-label', 'None');
+                    }
+                    else
+                    {
+                        button.className = 'sw';
+                        button.style.background = hex(value as number);
+                        button.setAttribute('aria-label', `${LABELS[factor]} ${i + 1}`);
+                    }
                 }
-                else if (word)
-                {
-                    button.className = 'word';
-                    button.textContent = word;
-                }
-                else if (value === null)
-                {
-                    button.className = 'sw none';
-                    button.setAttribute('aria-label', 'None');
-                }
-                else
-                {
-                    button.className = 'sw';
-                    button.style.background = hex(value as number);
-                    button.setAttribute('aria-label', `${LABELS[factor]} ${i + 1}`);
-                }
-}
 
                 button.addEventListener('click', () => setLook({ [factor]: value }));
                 opts.append(button);
@@ -359,14 +359,14 @@ export function updLook(dt: number)
     player.h += distance * Math.min(1, dt * 8);
 }
 
-export const CLOSE      = V(0, 0, 0);
+export const CLOSE     = V(0, 0, 0);
 export const CLOSE_AIM = 0.6;
 
 const CLOSE_LOW = V(2.2, 3.1, 5.4);
 
 const CLOSE_HIGH = OFF.clone().setLength(CLOSE_LOW.length());
 CLOSE.copy(CLOSE_LOW);
-const ray    = Object.assign(new Raycaster(), { camera });
+const ray   = Object.assign(new Raycaster(), { camera });
 const face  = V(0, 0, 0);
 const tryAt = V(0, 0, 0);
 const want  = V(0, 0, 0);
@@ -411,7 +411,7 @@ function clearView(into: Vector3)
     return into.copy(CLOSE_HIGH);
 }
 
-let near       = 0;
+let near      = 0;
 let lookAgain = 0;
 
 export function closeUp(dt: number)

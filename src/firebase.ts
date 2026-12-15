@@ -17,7 +17,7 @@ export function createBackend(): CloudBackend
     const app = initializeApp(firebaseConfig);
 
     const auth     = getAuth(app);
-    const db      = initializeFirestore(app, { experimentalForceLongPolling: true });
+    const db       = initializeFirestore(app, { experimentalForceLongPolling: true });
     const ref      = (uid: string) => doc(db, 'saves', uid);
     const scoreRef = (uid: string) => doc(db, 'scores', uid);
     const shameRef = (uid: string) => doc(db, 'shame', uid);
@@ -137,7 +137,7 @@ export function createBackend(): CloudBackend
             return querySnapshot.docs.map(queryDocumentSnapshot =>
             {
                 const documentData = queryDocumentSnapshot.data();
-                const game        = (['roulette', 'blackjack', 'slots'] as const).find(group => group === documentData.game) ?? 'slots';
+                const game         = (['roulette', 'blackjack', 'slots'] as const).find(group => group === documentData.game) ?? 'slots';
 
                 return {
                     uid:   queryDocumentSnapshot.id, name:  String(documentData.name), lost:  Number(documentData.lost) || 0, game, ...(typeof documentData.on === 'string' ? { on: documentData.on } : {}),
@@ -149,9 +149,9 @@ export function createBackend(): CloudBackend
         {
             // the report and the player's count go together, so the rules can turn away one over the hour's quota
             const lim    = doc(db, 'limits', uid);
-            const was   = (await getDoc(lim)).data();
+            const was    = (await getDoc(lim)).data();
             const since  = was?.since as Timestamp | undefined;
-            const now   = serverTimestamp();
+            const now    = serverTimestamp();
             const fresh  = !since || Date.now() - since.toMillis() > WINDOW;
             const fields = Object.fromEntries(Object.entries(radius).filter(([, value]) => value !== undefined));
             const second = writeBatch(db);

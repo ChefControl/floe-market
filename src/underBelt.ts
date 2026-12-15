@@ -6,13 +6,13 @@ import type { XZ } from './util';
 const RUBBER_TOP_THRESHOLD = 0.5;
 const SEND_WAITING_LENGTH  = 40;
 
-const STEEL       = 0x5E676E;
+const STEEL      = 0x5E676E;
 const STEEL_DARK = 0x33393D;
 const HOLE       = 0x0B0C0D;
 const ROLLER     = 0x6C7378;
 const BRASS      = 0xB8923A;
 
-const BELT  = { w: 0.48, top: 0.075 };
+const BELT = { w: 0.48, top: 0.075 };
 const HOOD = { w: 0.7, h: 0.38, d: 0.62 };
 
 let cheekGeo: ExtrudeGeometry | null = null;
@@ -30,7 +30,7 @@ const cheek                          = () => cheekGeo ??= (() =>
     return geometry;
 })();
 
-const DIP      = 0.18;
+const DIP     = 0.18;
 const TILE    = 1;
 const CLEAT   = 0.22;
 const cleatAt = new Matrix4();
@@ -92,9 +92,9 @@ function rubberTex()
 function rubberTop(run: number)
 {
     const boxGeometry = G.box.clone();
-    const uv         = boxGeometry.getAttribute('uv');
-    const pos        = boxGeometry.getAttribute('position');
-    const nor        = boxGeometry.getAttribute('normal');
+    const uv          = boxGeometry.getAttribute('uv');
+    const pos         = boxGeometry.getAttribute('position');
+    const nor         = boxGeometry.getAttribute('normal');
 
     for (let i = 0; i < uv.count; i++)
     {
@@ -135,7 +135,7 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
     const tex = rubberTex().clone();
     tex.needsUpdate = true;
     const rubberMat = new MeshLambertMaterial({ map: tex });
-    const steelMat = new MeshLambertMaterial({ color: STEEL });
+    const steelMat  = new MeshLambertMaterial({ color: STEEL });
 
     const hood = (point: Group, hz: number, back: 1 | -1) =>
     {
@@ -173,211 +173,211 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
 
     return finishPlaceCleats();
 
-function finishPlaceCleats(): UnderBelt
-{
-const cleats: { cl: InstancedMesh; len: number; run: number }[] = [];
-    let moved                                                       = 0;
-
-    const placeCleats = () =>
+    function finishPlaceCleats(): UnderBelt
     {
-        for (const { cl, len, run } of cleats)
-        {
-            // (each going round on its own: out of sight under the rollers between the ends)
-            const factor = moved * len / run;
-            const loop  = cl.count * CLEAT;
+        const cleats: { cl: InstancedMesh; len: number; run: number }[] = [];
+        let moved                                                       = 0;
 
-            for (let i = 0; i < cl.count; i++)
+        const placeCleats = () =>
+        {
+            for (const { cl, len, run } of cleats)
             {
-                cleatAt.makeScale(BELT.w - 0.04, 0.025, 0.025).setPosition(0, BELT.top + 0.012, 0.1 + ((i * CLEAT + factor) % loop));
-                cl.setMatrixAt(i, cleatAt);
+            // (each going round on its own: out of sight under the rollers between the ends)
+                const factor = moved * len / run;
+                const loop   = cl.count * CLEAT;
+
+                for (let i = 0; i < cl.count; i++)
+                {
+                    cleatAt.makeScale(BELT.w - 0.04, 0.025, 0.025).setPosition(0, BELT.top + 0.012, 0.1 + ((i * CLEAT + factor) % loop));
+                    cl.setMatrixAt(i, cleatAt);
+                }
+
+                cl.instanceMatrix.needsUpdate = true;
             }
-
-            cl.instanceMatrix.needsUpdate = true;
-        }
-    };
-
-    const parts = stretches.map(stretch =>
-    {
-        const point   = at(stretch.from);
-        const run    = stretch.to - stretch.from;
-        const rise   = stretch.rise ?? 0;
-        const group2 = new Group();
-        group2.position.set(point.x, y, point.z);
-        group2.rotation.y = point.ry;
-        group.add(group2);
-        // (a climbing stretch's belt tilted up along it, its hoods and legs standing level)
-        const tilt = new Group();
-        const len = Math.hypot(run, rise);
-        tilt.rotation.x = -Math.atan2(rise, run);
-        group2.add(tilt);
-
-        const box = ({ group: group3, color: color2, x, height, z, sx, sy, sz }: { group: Group; color: number; x: number; height: number; z: number; sx: number; sy: number; sz: number }) =>
-        {
-            const mesh2 = mesh({ geo: G.box, material: color2, x, y: height, z, cast: true });
-            mesh2.scale.set(sx, sy, sz);
-            group3.add(mesh2);
-
-            return mesh2;
         };
 
-        // the frame either side, the rubber between, and a roller at each end (under a hood, where there's one)
-        return finishBelt();
-
-function finishBelt()
-{
-for (const factor of [-1, 1])
+        const parts = stretches.map(stretch =>
         {
-            box({ group: tilt, color: STEEL_DARK, x: factor * (BELT.w / 2 + 0.03), height: BELT.top / 2 + 0.005, z: len / 2, sx: 0.06, sy: BELT.top + 0.01, sz: len });
-        }
+            const point  = at(stretch.from);
+            const run    = stretch.to - stretch.from;
+            const rise   = stretch.rise ?? 0;
+            const group2 = new Group();
+            group2.position.set(point.x, y, point.z);
+            group2.rotation.y = point.ry;
+            group.add(group2);
+            // (a climbing stretch's belt tilted up along it, its hoods and legs standing level)
+            const tilt = new Group();
+            const len  = Math.hypot(run, rise);
+            tilt.rotation.x = -Math.atan2(rise, run);
+            group2.add(tilt);
 
-        const belt = new Mesh(rubberTop(run), rubberMat);
-        belt.position.set(0, BELT.top - 0.01, len / 2);
-        belt.scale.set(BELT.w, 0.02, len);
-        tilt.add(belt);
-
-        addBelt();
-
-function addBelt()
-{
-for (const z of [0.02, len - 0.02])
-        {
-            const mesh2 = mesh({ geo: G.cyl, material: ROLLER, x: 0, y: BELT.top - 0.03, z, cast: false });
-            mesh2.scale.set(0.05, BELT.w + 0.04, 0.05);
-            mesh2.rotation.z = Math.PI / 2;
-            tilt.add(mesh2);
-        }
-
-        if (rise)
-        {
-
-            const cl = new InstancedMesh(G.box, mat(STEEL_DARK), Math.max(1, Math.floor((len - 0.2) / CLEAT)));
-            cl.castShadow = cl.receiveShadow = true;
-            cl.frustumCulled = false;
-            tilt.add(cl);
-            cleats.push({ cl, len, run });
-
-            for (const factor2 of [-1, 1])
+            const box = ({ group: group3, color: color2, x, height, z, sx, sy, sz }: { group: Group; color: number; x: number; height: number; z: number; sx: number; sy: number; sz: number }) =>
             {
-                box({ group: tilt, color: STEEL, x: factor2 * (BELT.w / 2 + 0.05), height: BELT.top + 0.07, z: len / 2 + 0.05, sx: 0.025, sy: 0.05, sz: len - 0.1 });
-            }
+                const mesh2 = mesh({ geo: G.box, material: color2, x, y: height, z, cast: true });
+                mesh2.scale.set(sx, sy, sz);
+                group3.add(mesh2);
 
-            for (const item of [0.4, 0.75])
+                return mesh2;
+            };
+
+            // the frame either side, the rubber between, and a roller at each end (under a hood, where there's one)
+            return finishBelt();
+
+            function finishBelt()
             {
-                for (const factor3 of [-1, 1])
+                for (const factor of [-1, 1])
                 {
-                    const height = rise * item;
-                    box({ group: group2, color: STEEL_DARK, x: factor3 * (BELT.w / 2 + 0.03), height: height / 2, z: run * item, sx: 0.04, sy: height, sz: 0.04 });
+                    box({ group: tilt, color: STEEL_DARK, x: factor * (BELT.w / 2 + 0.03), height: BELT.top / 2 + 0.005, z: len / 2, sx: 0.06, sy: BELT.top + 0.01, sz: len });
                 }
+
+                const belt = new Mesh(rubberTop(run), rubberMat);
+                belt.position.set(0, BELT.top - 0.01, len / 2);
+                belt.scale.set(BELT.w, 0.02, len);
+                tilt.add(belt);
+
+                addBelt();
+
+                function addBelt()
+                {
+                    for (const z of [0.02, len - 0.02])
+                    {
+                        const mesh2 = mesh({ geo: G.cyl, material: ROLLER, x: 0, y: BELT.top - 0.03, z, cast: false });
+                        mesh2.scale.set(0.05, BELT.w + 0.04, 0.05);
+                        mesh2.rotation.z = Math.PI / 2;
+                        tilt.add(mesh2);
+                    }
+
+                    if (rise)
+                    {
+
+                        const cl = new InstancedMesh(G.box, mat(STEEL_DARK), Math.max(1, Math.floor((len - 0.2) / CLEAT)));
+                        cl.castShadow = cl.receiveShadow = true;
+                        cl.frustumCulled = false;
+                        tilt.add(cl);
+                        cleats.push({ cl, len, run });
+
+                        for (const factor2 of [-1, 1])
+                        {
+                            box({ group: tilt, color: STEEL, x: factor2 * (BELT.w / 2 + 0.05), height: BELT.top + 0.07, z: len / 2 + 0.05, sx: 0.025, sy: 0.05, sz: len - 0.1 });
+                        }
+
+                        for (const item of [0.4, 0.75])
+                        {
+                            for (const factor3 of [-1, 1])
+                            {
+                                const height = rise * item;
+                                box({ group: group2, color: STEEL_DARK, x: factor3 * (BELT.w / 2 + 0.03), height: height / 2, z: run * item, sx: 0.04, sy: height, sz: 0.04 });
+                            }
+                        }
+                    }
+                }
+
+                return { s: stretch, g: group2, belt, up: stretch.up ? hood(group2, 0, -1) : null, down: stretch.down ? hood(group2, run, 1) : null };
             }
-        }
-}
-
-        return { s: stretch, g: group2, belt, up: stretch.up ? hood(group2, 0, -1) : null, down: stretch.down ? hood(group2, run, 1) : null };
-}
-    });
-    placeCleats();
-    // the bowls on show, a few of each kind, given each frame to whichever riders are on a stretch
-    const ride  = BELT.top + 0.035;
-    const room  = Math.ceil(stretches.reduce((total, stretch) => total + stretch.to - stretch.from, 0) / gap) + 1;
-    const shown = [false, true].flatMap(mush => Array.from({ length: room }, () =>
-    {
-        const mesh2 = newBowl({ mush });
-        mesh2.scale.setScalar(0.78);
-        mesh2.visible = false;
-        group.add(mesh2);
-
-        return { o: mesh2, mush };
-    }));
-    type Rider = { d: number; mush: boolean; leave: number; off: (mush: boolean) => void };
-    const riders: Rider[]   = [];
-    const waiting: Rider[] = [];
-
-    const dip = (distance: number) =>
-    {
-        const stretch = stretches.find(stretch2 => distance >= stretch2.from && distance <= stretch2.to);
-
-        if (!stretch)
+        });
+        placeCleats();
+        // the bowls on show, a few of each kind, given each frame to whichever riders are on a stretch
+        const ride  = BELT.top + 0.035;
+        const room  = Math.ceil(stretches.reduce((total, stretch) => total + stretch.to - stretch.from, 0) / gap) + 1;
+        const shown = [false, true].flatMap(mush => Array.from({ length: room }, () =>
         {
-            return 1;
-        }
+            const mesh2 = newBowl({ mush });
+            mesh2.scale.setScalar(0.78);
+            mesh2.visible = false;
+            group.add(mesh2);
 
-        const down = stretch.down && parts[stretches.indexOf(stretch)].down?.visible ? Math.max(0, 1 - (stretch.to - distance) / DIP) : 0;
-        const up   = stretch.up ? Math.max(0, 1 - (distance - stretch.from) / DIP) : 0;
+            return { o: mesh2, mush };
+        }));
+        type Rider = { d: number; mush: boolean; leave: number; off: (mush: boolean) => void };
+        const riders: Rider[]  = [];
+        const waiting: Rider[] = [];
 
-        return Math.max(down, up);
-    };
-
-    return {
-        group, parts, at, length, ride, speed,
-        send(mush, leave, off)
+        const dip = (distance: number) =>
         {
-            waiting.push({ d: 0, mush, leave: Math.min(leave ?? length, length), off });
+            const stretch = stretches.find(stretch2 => distance >= stretch2.from && distance <= stretch2.to);
 
-            if (waiting.length > SEND_WAITING_LENGTH)
+            if (!stretch)
             {
-                waiting.shift()!.off(false);
+                return 1;
             }
-        },
-        riding: past => [...riders, ...waiting].filter(rider => past === undefined || rider.leave >= past).length,
-        update(dt)
-        {
+
+            const down = stretch.down && parts[stretches.indexOf(stretch)].down?.visible ? Math.max(0, 1 - (stretch.to - distance) / DIP) : 0;
+            const up   = stretch.up ? Math.max(0, 1 - (distance - stretch.from) / DIP) : 0;
+
+            return Math.max(down, up);
+        };
+
+        return {
+            group, parts, at, length, ride, speed,
+            send(mush, leave, off)
+            {
+                waiting.push({ d: 0, mush, leave: Math.min(leave ?? length, length), off });
+
+                if (waiting.length > SEND_WAITING_LENGTH)
+                {
+                    waiting.shift()!.off(false);
+                }
+            },
+            riding: past => [...riders, ...waiting].filter(rider => past === undefined || rider.leave >= past).length,
+            update(dt)
+            {
             // the rubber (and a climbing stretch's cleats) going along at the bowls' pace: `speed` along the floor
-            moved += speed * dt;
-            tex.offset.y = -(moved / TILE) % 1;
-            placeCleats();
-            const last = Math.min(...riders.map(rider => rider.d), Infinity);
+                moved += speed * dt;
+                tex.offset.y = -(moved / TILE) % 1;
+                placeCleats();
+                const last = Math.min(...riders.map(rider => rider.d), Infinity);
 
-            if (waiting.length && last >= gap)
-            {
-                riders.push(waiting.shift()!);
-            }
-
-            for (let i = riders.length - 1; i >= 0; i--)
-            {
-                const rider = riders[i];
-                rider.d += speed * dt;
-
-                if (rider.d >= rider.leave)
+                if (waiting.length && last >= gap)
                 {
-                    riders.splice(i, 1);
-                    rider.off(rider.mush);
-                }
-            }
-
-            for (const scale2 of shown)
-            {
-                scale2.o.visible = false;
-            }
-
-            placeRider2();
-
-function placeRider2()
-{
-for (const rider2 of riders)
-            {
-                const factor = dip(rider2.d);
-
-                if (factor >= 1)
-                {
-                    continue;
+                    riders.push(waiting.shift()!);
                 }
 
-                const scale3 = shown.find(object => object.mush === rider2.mush && !object.o.visible);
-
-                if (!scale3)
+                for (let i = riders.length - 1; i >= 0; i--)
                 {
-                    continue;
+                    const rider = riders[i];
+                    rider.d += speed * dt;
+
+                    if (rider.d >= rider.leave)
+                    {
+                        riders.splice(i, 1);
+                        rider.off(rider.mush);
+                    }
                 }
 
-                const point = at(rider2.d);
-                const on   = stretches.find(stretch => rider2.d >= stretch.from && rider2.d <= stretch.to);
-                const up    = on?.rise ? on.rise * (rider2.d - on.from) / (on.to - on.from) : 0;
-                scale3.o.position.set(point.x, y + ride + up - factor * 0.25, point.z);
-                scale3.o.rotation.y = point.ry;
-                scale3.o.visible = true;
-            }
-}
-        },
-    };
-}
+                for (const scale2 of shown)
+                {
+                    scale2.o.visible = false;
+                }
+
+                placeRider2();
+
+                function placeRider2()
+                {
+                    for (const rider2 of riders)
+                    {
+                        const factor = dip(rider2.d);
+
+                        if (factor >= 1)
+                        {
+                            continue;
+                        }
+
+                        const scale3 = shown.find(object => object.mush === rider2.mush && !object.o.visible);
+
+                        if (!scale3)
+                        {
+                            continue;
+                        }
+
+                        const point = at(rider2.d);
+                        const on    = stretches.find(stretch => rider2.d >= stretch.from && rider2.d <= stretch.to);
+                        const up    = on?.rise ? on.rise * (rider2.d - on.from) / (on.to - on.from) : 0;
+                        scale3.o.position.set(point.x, y + ride + up - factor * 0.25, point.z);
+                        scale3.o.rotation.y = point.ry;
+                        scale3.o.visible = true;
+                    }
+                }
+            },
+        };
+    }
 }

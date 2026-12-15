@@ -5,7 +5,7 @@ import {
 import { pooled } from './pooled';
 import { bake, bakePainted, painted } from './render';
 
-const BACK   = 0x2B4C86;
+const BACK  = 0x2B4C86;
 const BELLY = 0xDCE6EE;
 const FIN   = 0x23406F;
 const GOLD  = 0xF2C14E;
@@ -19,9 +19,9 @@ const body = (() =>
     const geometry = new LatheGeometry(profile, 20);
     geometry.rotateZ(-Math.PI / 2); // along x, nose first
     geometry.scale(1, 1, 0.82);
-    const pos     = geometry.attributes.position;
+    const pos    = geometry.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const back    = new Color(BACK);
+    const back   = new Color(BACK);
     const belly  = new Color(BELLY);
     const color2 = new Color();
 
@@ -49,7 +49,7 @@ const dorsalGeo   = flat([[-0.16, 0], [0.12, 0], [-0.08, 0.17]]);
 const finletGeo   = flat([[-0.07, 0], [0.05, 0], [-0.05, 0.09]]);
 const pectoralGeo = flat([[0, 0], [-0.2, 0.05], [-0.16, -0.03]]);
 const eyeGeo      = new SphereGeometry(0.035, 10, 8);
-const pupilGeo   = new SphereGeometry(0.02, 8, 6);
+const pupilGeo    = new SphereGeometry(0.02, 8, 6);
 
 export const bodyMat = new MeshLambertMaterial({ vertexColors: true });
 const finMat         = new MeshLambertMaterial({ color: FIN, side: DoubleSide });
@@ -61,7 +61,7 @@ export const FISH_LEN = 0.63 + 0.62 + 0.22;
 function upsideDown<Item extends BufferGeometry>(geo: Item)
 {
     const group = geo.clone().scale(1, -1, 1);
-    const ix   = group.index!;
+    const ix    = group.index!;
 
     for (let i = 0; i < ix.count; i += 3)
     {

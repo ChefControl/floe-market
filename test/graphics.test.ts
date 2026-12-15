@@ -115,7 +115,7 @@ describe('graphics', () =>
         };
 
         const before = vertices(chef);
-        const tall  = toque();
+        const tall   = toque();
         expect(tall).toHaveLength(2);
         choose('low');
         expect(vertices(chef)).toBeLessThan(before);
@@ -321,7 +321,7 @@ describe('Potato', () =>
         const sizes = async (other: 'potato' | 'low' | 'high') =>
         {
             const game = await loadWith(other);
-            const out = new Set<number>();
+            const out  = new Set<number>();
             game.render.scene.traverse(object =>
             {
                 const mesh = object as Mesh;
@@ -366,7 +366,7 @@ describe('Potato', () =>
                 return count2;
             };
 
-            const before  = shapes();
+            const before = shapes();
             const baking = vi.spyOn(Build.prototype, 'mesh');
             givePresents({ count: 3, silent: true });
             givePresents({ count: 1 });
@@ -376,7 +376,7 @@ describe('Potato', () =>
             return { kept: shapes() - before, baked };
         };
 
-        const high    = await pile('high');
+        const high   = await pile('high');
         const potato = await pile('potato');
         expect(high.kept).toBe(2); // the pile, and the newest popping in
         expect(potato.kept).toBe(0);
@@ -390,7 +390,7 @@ describe('Potato', () =>
 
         const baked = (scene: Object3D) =>
         {
-            let all          = 0;
+            let all         = 0;
             let empty       = 0;
             let hooked      = 0;
             let emptyHooked = 0;
@@ -401,7 +401,7 @@ describe('Potato', () =>
                     return;
                 }
 
-                const none  = !object.geometry.attributes.position.count;
+                const none = !object.geometry.attributes.position.count;
                 const hook = object.onBeforeShadow !== Mesh.prototype.onBeforeShadow
           || object.onAfterShadow !== Mesh.prototype.onAfterShadow;
                 all++;

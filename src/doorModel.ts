@@ -11,12 +11,18 @@ import { canvasTex, EMOJI, G, mesh } from './render';
 import { V } from './util';
 
 export const doorModelState = {
-get built() { return built; },
-get sayLine() { return sayLine; },
+    get built()
+    {
+        return built;
+    },
+    get sayLine()
+    {
+        return sayLine;
+    },
 };
-const BUILD_STEP_COUNT                  = 6;
-const BACK_STEP_COUNT                   = 60;
-const HEADS_STEP_COUNT                  = 10;
+const BUILD_STEP_COUNT                         = 6;
+const BACK_STEP_COUNT                          = 60;
+const HEADS_STEP_COUNT                         = 10;
 export const LET_GO_DRAG_AT_LIMIT              = 100;
 export const UPD_SOUTH_DOOR_FACTOR_T_THRESHOLD = 3.6;
 export const UPD_SOUTH_DOOR_D_DOOR_THRESHOLD   = 1.5;
@@ -25,26 +31,28 @@ export const UPD_SOUTH_DOOR_D_DOOR_LIMIT       = 6;
 export const UPD_SOUTH_DOOR_D_DOOR_LIMIT_2     = 4;
 export const UPD_SOUTH_DOOR_OPEN_THRESHOLD     = 0.6;
 export const UPD_SOUTH_DOOR_SLOT_K_THRESHOLD   = 0.3;
-export const DX      = CLUB_DOOR.x;
-const Z0     = CLUB_DOOR.z0;
-const winner = CLUB_DOOR.z1 - CLUB_DOOR.z0;
-export const height = 1.8;
-export const MID     = { x: DX, z: Z0 + winner / 2 };
-export const by = ({ vector, along, y, out }: { vector: Vector3; along: number; y: number; out: number }) => vector.set(DX + out, y, MID.z + along);
-export const FRONT   = { x: STALL.x1 + 0.25, z: MID.z };
-export const INSIDE = { x: DX + 0.95, z: MID.z };
-export const KNOCK   = 0.7;
-export const AWAY   = 2.0;
+export const DX                                = CLUB_DOOR.x;
+const Z0                                       = CLUB_DOOR.z0;
+const winner                                   = CLUB_DOOR.z1 - CLUB_DOOR.z0;
+export const height                            = 1.8;
+export const MID                               = { x: DX, z: Z0 + winner / 2 };
+export const by                                = ({ vector, along, y, out }: { vector: Vector3; along: number; y: number; out: number }) => vector.set(DX + out, y, MID.z + along);
+export const FRONT                             = { x: STALL.x1 + 0.25, z: MID.z };
+export const INSIDE                            = { x: DX + 0.95, z: MID.z };
+export const KNOCK                             = 0.7;
+export const AWAY                              = 2.0;
+
 export const LINES = {
     nobody:  'Out of order. Really.', ask:     'Password?', no:      'Beat it.', ok:      "...Fugu's book. Go on in.", evening: 'Evening.',
     fugu:    ['Nice work on the crab, Chef.', 'Some friends want to meet you.', "Out-of-order stall. Show 'em this."],
 };
 export const wayCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0) };
 // ---------- the door ----------
-const IRON = 0x23282C;
+const IRON               = 0x23282C;
 export const STALL_PAINT = 0x2A7068;
 export interface Built { root: Group; leaf: Group; book: Group; dim: Mesh }
 let built: Built | null = null;
+
 // Built the first time the cellar's dressed (on dice of its own, so the game's luck never moves for it).
 export function build(): Built
 {
@@ -77,78 +85,78 @@ export function build(): Built
         leaf.position.set(0, CY, 0);
         addSlot();
 
-function addSlot()
-{
-root.add(leaf);
-        const DOOR = new MeshLambertMaterial({ color: 0x3A2418 });
-        box({ parent: leaf, color: DOOR, x: winner / 2, y: height / 2, z: 0.01, sx: winner - 0.02, sy: height, sz: 0.07 });
-        box({ parent: leaf, color: PAINT, x: winner / 2, y: height / 2, z: -0.03, sx: winner - 0.02, sy: height, sz: 0.012 });
-
-        // (the hairline, darker paint just inside its edge, so it reads as a panel that's not quite flush)
-        for (const y of [0.03, height - 0.03])
+        function addSlot()
         {
-            box({ parent: leaf, color: 0x1F524C, x: winner / 2, y, z: -0.037, sx: winner - 0.06, sy: 0.012, sz: 0.004, cast: false });
+            root.add(leaf);
+            const DOOR = new MeshLambertMaterial({ color: 0x3A2418 });
+            box({ parent: leaf, color: DOOR, x: winner / 2, y: height / 2, z: 0.01, sx: winner - 0.02, sy: height, sz: 0.07 });
+            box({ parent: leaf, color: PAINT, x: winner / 2, y: height / 2, z: -0.03, sx: winner - 0.02, sy: height, sz: 0.012 });
+
+            // (the hairline, darker paint just inside its edge, so it reads as a panel that's not quite flush)
+            for (const y of [0.03, height - 0.03])
+            {
+                box({ parent: leaf, color: 0x1F524C, x: winner / 2, y, z: -0.037, sx: winner - 0.06, sy: 0.012, sz: 0.004, cast: false });
+            }
+
+            for (const x of [0.03, winner - 0.03])
+            {
+                box({ parent: leaf, color: 0x1F524C, x, y: height / 2, z: -0.037, sx: 0.012, sy: height - 0.06, sz: 0.004, cast: false });
+            }
+
+            const LEDGE = 0x6A4630;
+
+            for (let index = 1; index < BUILD_STEP_COUNT; index++)
+            {
+                box({ parent: leaf, color: 0x2A1A12, x: (winner * index) / 6, y: height / 2, z: 0.046, sx: 0.012, sy: height - 0.04, sz: 0.004, cast: false });
+            }
+
+            const ledges = [0.3, 0.9, 1.5];
+
+            // (shallow, and clear of the hinge side, so the door opens flat against the club's wall)
+            addHypot();
+
+            function addHypot()
+            {
+                for (const y of ledges)
+                {
+                    box({ parent: leaf, color: LEDGE, x: (0.24 + winner - 0.08) / 2, y, z: 0.057, sx: winner - 0.32, sy: 0.13, sz: 0.025 });
+                }
+
+                for (let index2 = 0; index2 < 2; index2++)
+                {
+                    // (each brace from the hinge side low to the far side high, as a ledged door's are)
+                    const y0  = ledges[index2] + 0.08;
+                    const y1  = ledges[index2 + 1] - 0.08;
+                    const x0  = 0.3;
+                    const x1  = winner - 0.14;
+                    const len = Math.hypot(x1 - x0, y1 - y0);
+                    box({ parent: leaf, color: LEDGE, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: 0.055, sx: len, sy: 0.11, sz: 0.022 }).rotation.z = Math.atan2(y1 - y0, x1 - x0);
+                }
+
+                for (const y of [ledges[0], ledges[2]])
+                {
+                    box({ parent: leaf, color: IRON, x: 0.55, y, z: 0.075, sx: 0.5, sy: 0.05, sz: 0.012 });
+                    const pin = mesh({ geo: G.cyl, material: IRON, x: -0.01, y, z: 0.06 });
+                    pin.scale.set(0.025, 0.14, 0.025);
+                    leaf.add(pin);
+                }
+
+                box({ parent: leaf, color: IRON, x: winner - 0.2, y: ledges[1] + 0.18, z: 0.06, sx: 0.34, sy: 0.035, sz: 0.03 });
+
+                for (const x of [winner - 0.3, winner - 0.12])
+                {
+                    box({ parent: leaf, color: IRON, x, y: ledges[1] + 0.18, z: 0.07, sx: 0.03, sy: 0.07, sz: 0.04 });
+                }
+            }
+
+            box({ parent: root, color: IRON, x: winner + 0.03, y: CY + ledges[1] + 0.18, z: 0.08, sx: 0.05, sy: 0.09, sz: 0.05 });
+            // the doorman's slot, at his eye height, looking out east, into the stall
+            const { slot, says } = doorman;
+            slot.position.set(winner * 0.6, 1.5, -0.05);
+            slot.rotation.y = Math.PI / 2;
+            leaf.add(slot);
+            cellar.add(says.sprite);
         }
-
-        for (const x of [0.03, winner - 0.03])
-        {
-            box({ parent: leaf, color: 0x1F524C, x, y: height / 2, z: -0.037, sx: 0.012, sy: height - 0.06, sz: 0.004, cast: false });
-        }
-
-        const LEDGE = 0x6A4630;
-
-        for (let index = 1; index < BUILD_STEP_COUNT; index++)
-        {
-            box({ parent: leaf, color: 0x2A1A12, x: (winner * index) / 6, y: height / 2, z: 0.046, sx: 0.012, sy: height - 0.04, sz: 0.004, cast: false });
-        }
-
-        const ledges = [0.3, 0.9, 1.5];
-
-        // (shallow, and clear of the hinge side, so the door opens flat against the club's wall)
-        addHypot();
-
-function addHypot()
-{
-for (const y of ledges)
-        {
-            box({ parent: leaf, color: LEDGE, x: (0.24 + winner - 0.08) / 2, y, z: 0.057, sx: winner - 0.32, sy: 0.13, sz: 0.025 });
-        }
-
-        for (let index2 = 0; index2 < 2; index2++)
-        {
-            // (each brace from the hinge side low to the far side high, as a ledged door's are)
-            const y0   = ledges[index2] + 0.08;
-            const y1  = ledges[index2 + 1] - 0.08;
-            const x0  = 0.3;
-            const x1  = winner - 0.14;
-            const len = Math.hypot(x1 - x0, y1 - y0);
-            box({ parent: leaf, color: LEDGE, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: 0.055, sx: len, sy: 0.11, sz: 0.022 }).rotation.z = Math.atan2(y1 - y0, x1 - x0);
-        }
-
-        for (const y of [ledges[0], ledges[2]])
-        {
-            box({ parent: leaf, color: IRON, x: 0.55, y, z: 0.075, sx: 0.5, sy: 0.05, sz: 0.012 });
-            const pin = mesh({ geo: G.cyl, material: IRON, x: -0.01, y, z: 0.06 });
-            pin.scale.set(0.025, 0.14, 0.025);
-            leaf.add(pin);
-        }
-
-        box({ parent: leaf, color: IRON, x: winner - 0.2, y: ledges[1] + 0.18, z: 0.06, sx: 0.34, sy: 0.035, sz: 0.03 });
-
-        for (const x of [winner - 0.3, winner - 0.12])
-        {
-            box({ parent: leaf, color: IRON, x, y: ledges[1] + 0.18, z: 0.07, sx: 0.03, sy: 0.07, sz: 0.04 });
-        }
-}
-
-        box({ parent: root, color: IRON, x: winner + 0.03, y: CY + ledges[1] + 0.18, z: 0.08, sx: 0.05, sy: 0.09, sz: 0.05 });
-        // the doorman's slot, at his eye height, looking out east, into the stall
-        const { slot, says } = doorman;
-        slot.position.set(winner * 0.6, 1.5, -0.05);
-        slot.rotation.y = Math.PI / 2;
-        leaf.add(slot);
-        cellar.add(says.sprite);
-}
 
         const book = bookModel();
         book.visible = false;
@@ -160,12 +168,13 @@ for (const y of ledges)
         return { root, leaf, book, dim };
     }, dice(0xD00A));
 }
+
 function bookModel()
 {
-    const Wd    = 0.2;
+    const Wd   = 0.2;
     const Ht   = 0.27;
     const time = 0.035;
-    const face  = (draw: (context: CanvasRenderingContext2D, width: number, height2: number) => void, width = 256, height2 = 346) =>
+    const face = (draw: (context: CanvasRenderingContext2D, width: number, height2: number) => void, width = 256, height2 = 346) =>
         new MeshBasicMaterial({ map: canvasTex(width, height2, draw).tex });
 
     const red = (context: CanvasRenderingContext2D, width: number, height2: number) =>
@@ -253,8 +262,10 @@ function bookModel()
 
     return group;
 }
-const AT  = MID;
-const on  = (cue: boolean) => (cue ? { bus: 'cue' as const } : { at: AT });
+
+const AT = MID;
+const on = (cue: boolean) => (cue ? { bus: 'cue' as const } : { at: AT });
+
 export const sfx = {
     knock: (cue: boolean, time = 0) =>
     {
@@ -290,15 +301,16 @@ export const sfx = {
 };
 export const pointDoor = () => pointAt({ x: MID.x, y: CY + 1, z: MID.z }, '❗', () => currentFight().den.book && !currentFight().den.way && level.down);
 // ---------- the page: the "!", the speech bubble, the dark round the edges ----------
-export const elementById = (id: string) => document.getElementById(id)!;
-export const root        = elementById('way');
-export const sayEl      = elementById('waySay');
-export const whoEl      = elementById('wayWho');
-export const lineEl     = elementById('wayLine');
-const liveEl     = elementById('wayLive');
-export const flash       = elementById('doorFlash');
+export const elementById                                                        = (id: string) => document.getElementById(id)!;
+export const root                                                               = elementById('way');
+export const sayEl                                                              = elementById('waySay');
+export const whoEl                                                              = elementById('wayWho');
+export const lineEl                                                             = elementById('wayLine');
+const liveEl                                                                    = elementById('wayLive');
+export const flash                                                              = elementById('doorFlash');
 let sayLine: { text: string; n: number; wait: number; then: () => void } | null = null;
-export const sayAt                                                                     = V(0, 0, 0);
+export const sayAt                                                              = V(0, 0, 0);
+
 export function say(text: string, vector: Vector3, then: () => void)
 {
     sayAt.copy(vector);
@@ -309,6 +321,7 @@ export function say(text: string, vector: Vector3, then: () => void)
     sayEl.classList.remove('done');
     liveEl.textContent = whoEl.textContent + ': ' + text;
 }
+
 export function advance()
 {
     const left2 = sayLine;
@@ -333,23 +346,25 @@ export function advance()
     sayEl.classList.remove('on', 'done');
     left2.then();
 }
+
 export const reduce = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Where it was on the desk when it came up (it flies from there).
-export const fromAt    = V(0, 0, 0);
+export const fromAt   = V(0, 0, 0);
 export const fromQ    = new Quaternion();
-export const lookEl    = elementById('wayLook');
-export const view = { offset: V(0, 0, 0), fwd: V(0, 0, 0), q: new Quaternion(), turn: new Quaternion(), tilt: new Quaternion(), up: new Quaternion() };
+export const lookEl   = elementById('wayLook');
+export const view     = { offset: V(0, 0, 0), fwd: V(0, 0, 0), q: new Quaternion(), turn: new Quaternion(), tilt: new Quaternion(), up: new Quaternion() };
 export const LOOK_DIM = 0.2;
-export const AX              = { x: V(1, 0, 0), y: V(0, 1, 0) };
+export const AX       = { x: V(1, 0, 0), y: V(0, 1, 0) };
+
 export function doormanSays({ text, cue }: { text: string; cue: boolean })
 {
     doorman.says.say(text);
-    let time   = 0.1;
+    let time  = 0.1;
     let count = 0;
 
     for (let i = 0; i < text.length; i++)
     {
-        const ch   = text[i];
+        const ch  = text[i];
         const end = '.!?'.includes(ch) && !'.!?'.includes(text[i + 1] ?? 'x');
 
         if (end)
@@ -367,4 +382,5 @@ export function doormanSays({ text, cue }: { text: string; cue: boolean })
         }
     }
 }
-export const ease    = (factor: number) => factor * factor * (3 - 2 * factor);
+
+export const ease = (factor: number) => factor * factor * (3 - 2 * factor);

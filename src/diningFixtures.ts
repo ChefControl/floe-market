@@ -16,7 +16,7 @@ export function buildRuin(base: Object3D): Ruin
 
         return group;
     });
-    const PLANK    = lam(0xB89A72);
+    const PLANK   = lam(0xB89A72);
     const PLASTER = lam(0x9C968A);
     const PALE    = lam(0xD2B088);
     const SHEET   = lam(0xD4CFC4);
@@ -47,7 +47,7 @@ export function buildRuin(base: Object3D): Ruin
         for (const factor of [-1, 1])
         {
 
-            const st   = add(wreck, new Group());
+            const st  = add(wreck, new Group());
             const yaw = i * 1.7 + factor * 0.9;
             const TIP = 0.2;
             st.position.set(point.x + factor * TABLE_SEAT, CY + 0.15, point.z + (factor === scale2 ? 0.15 : -0.1));
@@ -62,209 +62,210 @@ export function buildRuin(base: Object3D): Ruin
 
     drawKitShapes();
 
-function drawKitShapes()
-{
-for (const [i, point] of STOOLS.entries())
+    function drawKitShapes()
     {
-        if (i % 2 === 0)
+        for (const [i, point] of STOOLS.entries())
         {
-            const st = cyl({ object: wreck, material: matrix.woodDark, x: point.x + 0.1, y: 0.17, z: point.z, radius: 0.17, height: 0.05 });
-            st.rotation.x = 1.4;
-            smudges.wreck.push({ x: point.x + 0.1, z: point.z, rx: 0.22, rz: 0.12 });
-        }
-    }
-
-    // broken planks and rubble along the walls, at 0; stacked neat at 1
-    const WALLS = [
-        { x: RESTO.x0 + 0.3, z: 10.1, ry: Math.PI / 2 }, { x: RESTO.x0 + 0.3, z: 11.1, ry: Math.PI / 2 }, { x: -2.2, z: RESTO.z1 - 0.3, ry: 0 },
-        { x: 2.2, z: WING.z1 - 0.3, ry: 0 }, { x: 4.8, z: WING.z1 - 0.3, ry: 0 }, { x: 7.6, z: WING.z1 - 0.3, ry: 0 }, { x: 9.9, z: WING.z1 - 0.3, ry: 0 },
-        { x: WING.x1 - 0.3, z: 13.0, ry: Math.PI / 2 }, { x: WING.x1 - 0.3, z: 14.9, ry: Math.PI / 2 },
-    ];
-    // (twice what a real plank is, so it reads at the game's distance)
-    WALLS.forEach((width, i) =>
-    {
-        const ax  = Math.cos(width.ry);
-        const az = -Math.sin(width.ry);
-
-        for (let index = 0; index < BUILD_RUIN_ROTATION_COUNT; index++)
-        {
-            const mesh2 = box({ object: wreck, material: index % 2 ? PLANK : matrix.woodDark, x: width.x + ax * (index - 2) * 0.2, y: 0.05 + (index % 3) * 0.05, z: width.z + az * (index - 2) * 0.2, sx: 0.9 - index * 0.09, sy: 0.07, sz: 0.14 });
-            mesh2.rotation.set((index % 2) * 0.15, width.ry + (index - 2) * 0.55 + i, 0);
-        }
-
-        for (let index2 = 0; index2 < BUILD_RUIN_STEP_COUNT; index2++)
-        {
-            box({ object: wreck, material: PLASTER, x: width.x + ax * (index2 - 1) * 0.3 + 0.1, y: 0.07, z: width.z + az * (index2 - 1) * 0.3 + 0.1, sx: 0.22 - index2 * 0.04, sy: 0.14 - index2 * 0.03, sz: 0.18 }).rotation.y = i + index2;
-        }
-
-        smudges.wreck.push({ x: width.x, z: width.z, rx: 0.65, rz: 0.4, ry: width.ry });
-    });
-
-    drawBroom();
-
-function drawBroom()
-{
-for (const width of [WALLS[1], WALLS[4], WALLS[8]])
-    {
-        for (let index = 0; index < BUILD_RUIN_STEP_COUNT_2; index++)
-        {
-            box({ object: clearing, material: index % 2 ? PLANK : matrix.woodDark, x: width.x, y: 0.04 + index * 0.07, z: width.z, sx: 0.9, sy: 0.07, sz: 0.14 }).rotation.y = width.ry + Math.PI / 2 + (index % 2) * 0.06;
-        }
-
-        smudges.clearing.push({ x: width.x, z: width.z, rx: 0.2, rz: 0.55, ry: width.ry });
-    }
-
-    // a broom against the wing's east wall, a bucket by it
-    const broom = add(clearing, new Group());
-    broom.position.set(WING.x1 - 0.2, CY, 12.8);
-    broom.rotation.z = 0.22;
-    cyl({ object: broom, material: 0xB89A6A, x: 0, y: 0.6 - CY, z: 0, radius: 0.018, height: 1.2, cast: false });
-    box({ object: broom, material: 0xC9A060, x: 0, y: 0.06 - CY, z: 0, sx: 0.08, sy: 0.12, sz: 0.26 });
-    cyl({ object: clearing, material: matrix.steelDark, x: WING.x1 - 0.32, y: 0.13, z: 13.25, radius: 0.13, height: 0.26 });
-    cyl({ object: clearing, material: 0x2A3A44, x: WING.x1 - 0.32, y: 0.25, z: 13.25, radius: 0.11, height: 0.01, cast: false });
-    smudges.clearing.push({ x: WING.x1 - 0.32, z: 13.25, rx: 0.22 });
-    // boards up out of the floor at 0 (dark gaps), new pale ones in their place from 1
-    const GAPS = [{ x: -1.6, z: 10.95 }, { x: 5.6, z: 14.25 }, { x: 8.1, z: 13.95 }, { x: 3.7, z: 15.45 }];
-
-    drawWing();
-
-function drawWing()
-{
-for (const group of GAPS)
-    {
-        floor({ object: wreck, material: HOLE, x: group.x, z: group.z, width: 1.1, distance: 0.16 });
-        floor({ object: mended, material: PALE, x: group.x, z: group.z, width: 1.1, distance: 0.16 });
-        floor({ object: mended, material: PALE, x: group.x + 0.1, z: group.z + 0.17, width: 0.8, distance: 0.15 });
-    }
-
-    // and pale boards nailed over the walls' broken stretches
-    for (const [x, z, ry] of [[RESTO.x0 + 0.04, 9.6, Math.PI / 2], [6.3, WING.z1 - 0.04, 0], [WING.x1 - 0.04, 14.0, Math.PI / 2]] as const)
-    {
-        for (const factor of [0, 1])
-        {
-            const second = box({ object: mended, material: PALE, x, y: 0.55 + factor * 0.28, z, sx: 0.75, sy: 0.1, sz: 0.03, cast: false });
-            second.rotation.set(0, ry, (factor ? -1 : 1) * 0.18);
-        }
-    }
-
-    // tape round the broken tables (1 and 2), and the crates in place of some (2)
-    TABLES.forEach((point2, i) =>
-    {
-        if (i % 3 === 1)
-        {
-            for (const first of [0.7, -0.7])
+            if (i % 2 === 0)
             {
-                const tp = box({ object: mended, material: matrix.tape, x: point2.x, y: 0.757, z: point2.z, sx: 0.78, sy: 0.006, sz: 0.06, cast: false });
-                tp.rotation.y = first;
+                const st = cyl({ object: wreck, material: matrix.woodDark, x: point.x + 0.1, y: 0.17, z: point.z, radius: 0.17, height: 0.05 });
+                st.rotation.x = 1.4;
+                smudges.wreck.push({ x: point.x + 0.1, z: point.z, rx: 0.22, rz: 0.12 });
             }
         }
 
-        if (CRATES.includes(i))
+        // broken planks and rubble along the walls, at 0; stacked neat at 1
+        const WALLS = [
+            { x: RESTO.x0 + 0.3, z: 10.1, ry: Math.PI / 2 }, { x: RESTO.x0 + 0.3, z: 11.1, ry: Math.PI / 2 }, { x: -2.2, z: RESTO.z1 - 0.3, ry: 0 },
+            { x: 2.2, z: WING.z1 - 0.3, ry: 0 }, { x: 4.8, z: WING.z1 - 0.3, ry: 0 }, { x: 7.6, z: WING.z1 - 0.3, ry: 0 }, { x: 9.9, z: WING.z1 - 0.3, ry: 0 },
+            { x: WING.x1 - 0.3, z: 13.0, ry: Math.PI / 2 }, { x: WING.x1 - 0.3, z: 14.9, ry: Math.PI / 2 },
+        ];
+        // (twice what a real plank is, so it reads at the game's distance)
+        WALLS.forEach((width, i) =>
         {
-            box({ object: patched, material: CRATE, x: point2.x, y: 0.3, z: point2.z, sx: 0.62, sy: 0.6, sz: 0.62 });
+            const ax = Math.cos(width.ry);
+            const az = -Math.sin(width.ry);
 
-            for (const factor2 of [-1, 0, 1])
+            for (let index = 0; index < BUILD_RUIN_ROTATION_COUNT; index++)
             {
-                box({ object: patched, material: matrix.woodDark, x: point2.x, y: 0.15 + (factor2 + 1) * 0.2, z: point2.z + 0.315, sx: 0.64, sy: 0.025, sz: 0.01, cast: false });
+                const mesh2 = box({ object: wreck, material: index % 2 ? PLANK : matrix.woodDark, x: width.x + ax * (index - 2) * 0.2, y: 0.05 + (index % 3) * 0.05, z: width.z + az * (index - 2) * 0.2, sx: 0.9 - index * 0.09, sy: 0.07, sz: 0.14 });
+                mesh2.rotation.set((index % 2) * 0.15, width.ry + (index - 2) * 0.55 + i, 0);
             }
 
-            for (const sd of [-1, 1])
+            for (let index2 = 0; index2 < BUILD_RUIN_STEP_COUNT; index2++)
             {
-                stool({ object: patched, x: point2.x + sd * TABLE_SEAT, z: point2.z, height: 0.4 });
+                box({ object: wreck, material: PLASTER, x: width.x + ax * (index2 - 1) * 0.3 + 0.1, y: 0.07, z: width.z + az * (index2 - 1) * 0.3 + 0.1, sx: 0.22 - index2 * 0.04, sy: 0.14 - index2 * 0.03, sz: 0.18 }).rotation.y = i + index2;
             }
 
-            smudges.patched.push({ x: point2.x, z: point2.z, rx: 0.48 });
-        }
-    });
+            smudges.wreck.push({ x: width.x, z: width.z, rx: 0.65, rz: 0.4, ry: width.ry });
+        });
 
-    for (const [factor2, group2] of [['wreck', wreck], ['clearing', clearing], ['patched', patched]] as const)
-    {
-        group2.add(contactShadows(smudges[factor2], CY + 0.03));
-    }
+        drawBroom();
 
-    // cobwebs in the corners
-    const web = new MeshLambertMaterial({
-        side:        DoubleSide, transparent: true, depthWrite:  false, map:         canvasTex(128, 128, (context, width2) =>
+        function drawBroom()
         {
-            // (fanned out from its top middle, where the corner is)
-            context.strokeStyle = 'rgba(240,240,236,.85)';
-            context.lineWidth = 3;
-            const fan = (time: number, other: number): [number, number] => [width2 / 2 + Math.cos(time) * other, Math.sin(time) * other];
-
-            for (let angle = 0; angle <= WEB_ANGLE_LIMIT; angle++)
+            for (const width of [WALLS[1], WALLS[4], WALLS[8]])
             {
-                const angle2 = angle / 8 * Math.PI;
-                context.beginPath();
-                context.moveTo(width2 / 2, 0);
-                context.lineTo(...fan(angle2, width2));
-                context.stroke();
-            }
-
-            for (let row = 14; row < width2 * 0.7; row += 14)
-            {
-                context.beginPath();
-
-                for (let first = 0; first <= WEB_FIRST_LIMIT; first++)
+                for (let index = 0; index < BUILD_RUIN_STEP_COUNT_2; index++)
                 {
-                    const angle3 = first / 8 * Math.PI;
-                    const other = row + ((first * 7) % 5);
+                    box({ object: clearing, material: index % 2 ? PLANK : matrix.woodDark, x: width.x, y: 0.04 + index * 0.07, z: width.z, sx: 0.9, sy: 0.07, sz: 0.14 }).rotation.y = width.ry + Math.PI / 2 + (index % 2) * 0.06;
+                }
 
-                    if (first)
+                smudges.clearing.push({ x: width.x, z: width.z, rx: 0.2, rz: 0.55, ry: width.ry });
+            }
+
+            // a broom against the wing's east wall, a bucket by it
+            const broom = add(clearing, new Group());
+            broom.position.set(WING.x1 - 0.2, CY, 12.8);
+            broom.rotation.z = 0.22;
+            cyl({ object: broom, material: 0xB89A6A, x: 0, y: 0.6 - CY, z: 0, radius: 0.018, height: 1.2, cast: false });
+            box({ object: broom, material: 0xC9A060, x: 0, y: 0.06 - CY, z: 0, sx: 0.08, sy: 0.12, sz: 0.26 });
+            cyl({ object: clearing, material: matrix.steelDark, x: WING.x1 - 0.32, y: 0.13, z: 13.25, radius: 0.13, height: 0.26 });
+            cyl({ object: clearing, material: 0x2A3A44, x: WING.x1 - 0.32, y: 0.25, z: 13.25, radius: 0.11, height: 0.01, cast: false });
+            smudges.clearing.push({ x: WING.x1 - 0.32, z: 13.25, rx: 0.22 });
+            // boards up out of the floor at 0 (dark gaps), new pale ones in their place from 1
+            const GAPS = [{ x: -1.6, z: 10.95 }, { x: 5.6, z: 14.25 }, { x: 8.1, z: 13.95 }, { x: 3.7, z: 15.45 }];
+
+            drawWing();
+
+            function drawWing()
+            {
+                for (const group of GAPS)
+                {
+                    floor({ object: wreck, material: HOLE, x: group.x, z: group.z, width: 1.1, distance: 0.16 });
+                    floor({ object: mended, material: PALE, x: group.x, z: group.z, width: 1.1, distance: 0.16 });
+                    floor({ object: mended, material: PALE, x: group.x + 0.1, z: group.z + 0.17, width: 0.8, distance: 0.15 });
+                }
+
+                // and pale boards nailed over the walls' broken stretches
+                for (const [x, z, ry] of [[RESTO.x0 + 0.04, 9.6, Math.PI / 2], [6.3, WING.z1 - 0.04, 0], [WING.x1 - 0.04, 14.0, Math.PI / 2]] as const)
+                {
+                    for (const factor of [0, 1])
                     {
-                        context.lineTo(...fan(angle3, other));
-                    }
-                    else
-                    {
-                        context.moveTo(...fan(angle3, other));
+                        const second = box({ object: mended, material: PALE, x, y: 0.55 + factor * 0.28, z, sx: 0.75, sy: 0.1, sz: 0.03, cast: false });
+                        second.rotation.set(0, ry, (factor ? -1 : 1) * 0.18);
                     }
                 }
 
-                context.stroke();
+                // tape round the broken tables (1 and 2), and the crates in place of some (2)
+                TABLES.forEach((point2, i) =>
+                {
+                    if (i % 3 === 1)
+                    {
+                        for (const first of [0.7, -0.7])
+                        {
+                            const tp = box({ object: mended, material: matrix.tape, x: point2.x, y: 0.757, z: point2.z, sx: 0.78, sy: 0.006, sz: 0.06, cast: false });
+                            tp.rotation.y = first;
+                        }
+                    }
+
+                    if (CRATES.includes(i))
+                    {
+                        box({ object: patched, material: CRATE, x: point2.x, y: 0.3, z: point2.z, sx: 0.62, sy: 0.6, sz: 0.62 });
+
+                        for (const factor2 of [-1, 0, 1])
+                        {
+                            box({ object: patched, material: matrix.woodDark, x: point2.x, y: 0.15 + (factor2 + 1) * 0.2, z: point2.z + 0.315, sx: 0.64, sy: 0.025, sz: 0.01, cast: false });
+                        }
+
+                        for (const sd of [-1, 1])
+                        {
+                            stool({ object: patched, x: point2.x + sd * TABLE_SEAT, z: point2.z, height: 0.4 });
+                        }
+
+                        smudges.patched.push({ x: point2.x, z: point2.z, rx: 0.48 });
+                    }
+                });
+
+                for (const [factor2, group2] of [['wreck', wreck], ['clearing', clearing], ['patched', patched]] as const)
+                {
+                    group2.add(contactShadows(smudges[factor2], CY + 0.03));
+                }
+
+                // cobwebs in the corners
+                const web = new MeshLambertMaterial({
+                    side:        DoubleSide, transparent: true, depthWrite:  false, map:         canvasTex(128, 128, (context, width2) =>
+                    {
+                        // (fanned out from its top middle, where the corner is)
+                        context.strokeStyle = 'rgba(240,240,236,.85)';
+                        context.lineWidth = 3;
+                        const fan = (time: number, other: number): [number, number] => [width2 / 2 + Math.cos(time) * other, Math.sin(time) * other];
+
+                        for (let angle = 0; angle <= WEB_ANGLE_LIMIT; angle++)
+                        {
+                            const angle2 = angle / 8 * Math.PI;
+                            context.beginPath();
+                            context.moveTo(width2 / 2, 0);
+                            context.lineTo(...fan(angle2, width2));
+                            context.stroke();
+                        }
+
+                        for (let row = 14; row < width2 * 0.7; row += 14)
+                        {
+                            context.beginPath();
+
+                            for (let first = 0; first <= WEB_FIRST_LIMIT; first++)
+                            {
+                                const angle3 = first / 8 * Math.PI;
+                                const other  = row + ((first * 7) % 5);
+
+                                if (first)
+                                {
+                                    context.lineTo(...fan(angle3, other));
+                                }
+                                else
+                                {
+                                    context.moveTo(...fan(angle3, other));
+                                }
+                            }
+
+                            context.stroke();
+                        }
+                    }).tex,
+                });
+
+                for (const [x, z, ry] of [[RESTO.x0, RESTO.z1, Math.PI * 0.75], [WING.x1, WING.z1, -Math.PI * 0.75], [WING.x1, WING.z0, -Math.PI * 0.25], [WING.x0, WING.z1, Math.PI * 0.75]] as const)
+                {
+                    const mesh2 = add(wreck, new Mesh(new PlaneGeometry(1.3, 0.9), web));
+                    mesh2.position.set(x + Math.sin(ry) * 0.45, CY + WALL - 0.4, z + Math.cos(ry) * 0.45);
+                    mesh2.rotation.y = ry;
+                }
+
+                // the restroom's floor cracked, a few tiles gone
+                for (const [x, z, first] of [[-1.9, 13.3, 0.4], [-0.6, 14.6, -0.7], [-1.4, 15.6, 1.1]] as const)
+                {
+                    box({ object: wreck, material: 0x2A2420, x, y: 0.02, z, sx: 0.7, sy: 0.005, sz: 0.02, cast: false }).rotation.y = first;
+                }
+
+                for (const [x, z] of [[-1.15, 13.9], [-0.25, 15.3]] as const)
+                {
+                    floor({ object: wreck, material: HOLE, x, z, width: 0.24, distance: 0.24 });
+                }
             }
-        }).tex,
-    });
 
-    for (const [x, z, ry] of [[RESTO.x0, RESTO.z1, Math.PI * 0.75], [WING.x1, WING.z1, -Math.PI * 0.75], [WING.x1, WING.z0, -Math.PI * 0.25], [WING.x0, WING.z1, Math.PI * 0.75]] as const)
-    {
-        const mesh2 = add(wreck, new Mesh(new PlaneGeometry(1.3, 0.9), web));
-        mesh2.position.set(x + Math.sin(ry) * 0.45, CY + WALL - 0.4, z + Math.cos(ry) * 0.45);
-        mesh2.rotation.y = ry;
+            // bare bulbs on wires as it reopens
+            const BULB = new MeshLambertMaterial({ color: 0xFFF2C0, emissive: 0xFFD27A });
+
+            for (const [x, z] of [[-1.0, 10.7], [1.8, 10.8], [3.6, 13.3], [6.3, 14.2], [8.8, 13.3], [5.0, 15.3]] as const)
+            {
+                cyl({ object: patched, material: 0x1B1A1E, x, y: 2.6, z, radius: 0.008, height: 0.7, cast: false });
+                ball({ object: patched, material: BULB, x, y: 2.22, z, sx: 0.06, sy: 0.08, sz: 0.06 });
+            }
+        }
+
+        // dust sheets over her counter while it's shut
+        box({ object: closed, material: SHEET, x: (kitShapes.x0 + kitShapes.x1) / 2, y: kitShapes.h + 0.06, z: (kitShapes.z0 + kitShapes.z1) / 2, sx: kitShapes.x1 - kitShapes.x0 + 0.16, sy: 0.1, sz: kitShapes.z1 - kitShapes.z0 + 0.16 });
+
+        for (const [x, width2] of [[kitShapes.x0 + 0.9, 1.6], [kitShapes.x1 - 0.8, 1.4]] as const)
+        {
+            const mesh3 = box({ object: closed, material: SHEET, x, y: kitShapes.h - 0.28, z: kitShapes.z1 + 0.1, sx: width2, sy: 0.62, sz: 0.03 });
+            mesh3.rotation.x = 0.06;
+        }
     }
-
-    // the restroom's floor cracked, a few tiles gone
-    for (const [x, z, first] of [[-1.9, 13.3, 0.4], [-0.6, 14.6, -0.7], [-1.4, 15.6, 1.1]] as const)
-    {
-        box({ object: wreck, material: 0x2A2420, x, y: 0.02, z, sx: 0.7, sy: 0.005, sz: 0.02, cast: false }).rotation.y = first;
-    }
-
-    for (const [x, z] of [[-1.15, 13.9], [-0.25, 15.3]] as const)
-    {
-        floor({ object: wreck, material: HOLE, x, z, width: 0.24, distance: 0.24 });
-    }
-}
-
-    // bare bulbs on wires as it reopens
-    const BULB = new MeshLambertMaterial({ color: 0xFFF2C0, emissive: 0xFFD27A });
-
-    for (const [x, z] of [[-1.0, 10.7], [1.8, 10.8], [3.6, 13.3], [6.3, 14.2], [8.8, 13.3], [5.0, 15.3]] as const)
-    {
-        cyl({ object: patched, material: 0x1B1A1E, x, y: 2.6, z, radius: 0.008, height: 0.7, cast: false });
-        ball({ object: patched, material: BULB, x, y: 2.22, z, sx: 0.06, sy: 0.08, sz: 0.06 });
-    }
-}
-
-    // dust sheets over her counter while it's shut
-    box({ object: closed, material: SHEET, x: (kitShapes.x0 + kitShapes.x1) / 2, y: kitShapes.h + 0.06, z: (kitShapes.z0 + kitShapes.z1) / 2, sx: kitShapes.x1 - kitShapes.x0 + 0.16, sy: 0.1, sz: kitShapes.z1 - kitShapes.z0 + 0.16 });
-
-    for (const [x, width2] of [[kitShapes.x0 + 0.9, 1.6], [kitShapes.x1 - 0.8, 1.4]] as const)
-    {
-        const mesh3 = box({ object: closed, material: SHEET, x, y: kitShapes.h - 0.28, z: kitShapes.z1 + 0.1, sx: width2, sy: 0.62, sz: 0.03 });
-        mesh3.rotation.x = 0.06;
-    }
-}
 
     return { wreck, clearing, patched, mended, closed, crates: CRATES };
 }
+
 export function buildLoo(base: Object3D, still: Object3D)
 {
     const tiles = repeat(128, (context, width, height) =>
@@ -289,9 +290,9 @@ export function buildLoo(base: Object3D, still: Object3D)
         context.fillStyle = '#2E8A7E';
         context.fillRect(0, height - 10, width, 10);
     });
-    const FACE    = LOO.z0 - 0.17;
+    const FACE   = LOO.z0 - 0.17;
     const height = 1.75;
-    const face    = add(still, new Mesh(new PlaneGeometry(LOO.x1 - LOO.x0, height), new MeshLambertMaterial({ map: tiles((LOO.x1 - LOO.x0) / 1.0, height / 1.0) })));
+    const face   = add(still, new Mesh(new PlaneGeometry(LOO.x1 - LOO.x0, height), new MeshLambertMaterial({ map: tiles((LOO.x1 - LOO.x0) / 1.0, height / 1.0) })));
     face.position.set((LOO.x0 + LOO.x1) / 2, CY + height / 2, FACE);
     face.receiveShadow = true;
     box({ object: still, material: 0xE8E6DE, x: (LOO.x0 + LOO.x1) / 2, y: height / 2, z: FACE - 0.045, sx: LOO.x1 - LOO.x0, sy: height, sz: 0.08 });
@@ -311,60 +312,60 @@ export function buildLoo(base: Object3D, still: Object3D)
     // the WC sign, on the wing's side by the door
     drawStalls();
 
-function drawStalls()
-{
-sign({ object: base, x:      WING.x0 - 0.222, y:      0.78, z:      LOO.z0 + 0.8, width:  0.36, height: 0.36, ry:     Math.PI / 2, draw:   (context, width, height2) =>
+    function drawStalls()
     {
-        context.fillStyle = '#2E7A78';
-        context.fillRect(0, 0, width, height2);
-        context.fillStyle = '#F2EEE2';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `800 ${Math.round(height2 * 0.42)}px ${FONT}`;
-        context.fillText('WC', width / 2, height2 / 2 + 3);
-    } });
-    // the stalls: their partitions, out from the west wall to their fronts, a gap under each
-    const SX    = STALLS.x;
-    const PH   = 1.3;
-    const PY   = 0.15 + PH / 2;
-    const mid  = (LOO.x0 + SX) / 2;
-    const deep = SX - LOO.x0;
+        sign({ object: base, x:      WING.x0 - 0.222, y:      0.78, z:      LOO.z0 + 0.8, width:  0.36, height: 0.36, ry:     Math.PI / 2, draw:   (context, width, height2) =>
+        {
+            context.fillStyle = '#2E7A78';
+            context.fillRect(0, 0, width, height2);
+            context.fillStyle = '#F2EEE2';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.font = `800 ${Math.round(height2 * 0.42)}px ${FONT}`;
+            context.fillText('WC', width / 2, height2 / 2 + 3);
+        } });
+        // the stalls: their partitions, out from the west wall to their fronts, a gap under each
+        const SX   = STALLS.x;
+        const PH   = 1.3;
+        const PY   = 0.15 + PH / 2;
+        const mid  = (LOO.x0 + SX) / 2;
+        const deep = SX - LOO.x0;
 
-    for (const z of [STALLS.a.z1 + 0.015, STALLS.b.z1])
-    {
-        box({ object: still, material: matrix.teal, x: mid, y: PY, z, sx: deep, sy: PH, sz: 0.04 });
+        for (const z of [STALLS.a.z1 + 0.015, STALLS.b.z1])
+        {
+            box({ object: still, material: matrix.teal, x: mid, y: PY, z, sx: deep, sy: PH, sz: 0.04 });
+        }
+
+        // the first's front, its door shut; a pair of shoes under it
+        box({ object: still, material: matrix.teal, x: SX, y: PY, z: (STALLS.a.z0 + STALLS.a.z1) / 2, sx: 0.04, sy: PH, sz: STALLS.a.z1 - STALLS.a.z0 });
+        box({ object: still, material: matrix.steel, x: SX + 0.03, y: 0.95, z: (STALLS.a.z0 + STALLS.a.z1) / 2 + 0.3, sx: 0.03, sy: 0.1, sz: 0.03, cast: false });
+
+        for (const dz of [-0.09, 0.09])
+        {
+            box({ object: still, material: 0x1A1A1E, x: SX - 0.22, y: 0.04, z: (STALLS.a.z0 + STALLS.a.z1) / 2 + dz, sx: 0.24, sy: 0.07, sz: 0.11 });
+        }
+
+        // the second's front, either side of its door
+        for (const [z0, z1] of [[STALLS.b.z0, STALL_DOOR.z0], [STALL_DOOR.z1, STALLS.b.z1]])
+        {
+            box({ object: still, material: matrix.teal, x: SX, y: PY, z: (z0 + z1) / 2, sx: 0.04, sy: PH, sz: z1 - z0 });
+        }
+
+        // (a cardboard sign stuck on crooked, on the second's front)
+        const card = sign({ object: base, x:      SX + 0.03, y:      1.15, z:      (STALL_DOOR.z1 + STALLS.b.z1) / 2, width:  0.42, height: 0.3, ry:     Math.PI / 2, draw:   (context, width, height2) =>
+        {
+            context.fillStyle = '#C8A472';
+            context.fillRect(0, 0, width, height2);
+            context.fillStyle = '#2A1A10';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.font = `800 ${Math.round(height2 * 0.26)}px ${FONT}`;
+            context.fillText('OUT OF', width / 2, height2 * 0.34);
+            context.fillText('ORDER!!', width / 2, height2 * 0.68);
+        } });
+        card.rotation.z = 0.18;
+        (card.material).emissive.setHex(0x302418);
     }
-
-    // the first's front, its door shut; a pair of shoes under it
-    box({ object: still, material: matrix.teal, x: SX, y: PY, z: (STALLS.a.z0 + STALLS.a.z1) / 2, sx: 0.04, sy: PH, sz: STALLS.a.z1 - STALLS.a.z0 });
-    box({ object: still, material: matrix.steel, x: SX + 0.03, y: 0.95, z: (STALLS.a.z0 + STALLS.a.z1) / 2 + 0.3, sx: 0.03, sy: 0.1, sz: 0.03, cast: false });
-
-    for (const dz of [-0.09, 0.09])
-    {
-        box({ object: still, material: 0x1A1A1E, x: SX - 0.22, y: 0.04, z: (STALLS.a.z0 + STALLS.a.z1) / 2 + dz, sx: 0.24, sy: 0.07, sz: 0.11 });
-    }
-
-    // the second's front, either side of its door
-    for (const [z0, z1] of [[STALLS.b.z0, STALL_DOOR.z0], [STALL_DOOR.z1, STALLS.b.z1]])
-    {
-        box({ object: still, material: matrix.teal, x: SX, y: PY, z: (z0 + z1) / 2, sx: 0.04, sy: PH, sz: z1 - z0 });
-    }
-
-    // (a cardboard sign stuck on crooked, on the second's front)
-    const card = sign({ object: base, x:      SX + 0.03, y:      1.15, z:      (STALL_DOOR.z1 + STALLS.b.z1) / 2, width:  0.42, height: 0.3, ry:     Math.PI / 2, draw:   (context, width, height2) =>
-    {
-        context.fillStyle = '#C8A472';
-        context.fillRect(0, 0, width, height2);
-        context.fillStyle = '#2A1A10';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `800 ${Math.round(height2 * 0.26)}px ${FONT}`;
-        context.fillText('OUT OF', width / 2, height2 * 0.34);
-        context.fillText('ORDER!!', width / 2, height2 * 0.68);
-    } });
-    card.rotation.z = 0.18;
-    (card.material).emissive.setHex(0x302418);
-}
 
     // the toilets: the first's against the wall, the second's against its south side, taped across
     const toilet = ({ x, z, ry, taped }: { x: number; z: number; ry: number; taped: boolean }) =>

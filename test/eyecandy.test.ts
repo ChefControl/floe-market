@@ -131,7 +131,7 @@ describe('eye candy', () =>
 
         vi.spyOn(Math, 'random').mockImplementation(seeded(1));
         const lowGame = await loadWith('low');
-        const far    = (await import('../src/backdrop')).backdrop;
+        const far     = (await import('../src/backdrop')).backdrop;
         // (Potato leaves these out, backdrop.ts: three meshes, most of the backdrop's triangles)
         const low = drawn(lowGame.render.scene, [far.pines, far.clouds]);
         expect(drawn(lowGame.render.scene).length - low.length).toBe(3);
@@ -179,7 +179,7 @@ describe('eye candy', () =>
             // one name each, and a Shape's geometry a second, for the shape its clone() makes first
             expect(draws(() => copyGeo(geo))).toBe(draws(() => geo.clone()));
             const copy = copyGeo(geo);
-            const x   = geo.attributes.position.getX(0);
+            const x    = geo.attributes.position.getX(0);
             expect(copy.attributes.position.array).toEqual(geo.attributes.position.array);
             expect(copy.index?.array).toEqual(geo.index?.array);
             copy.translate(5, 0, 0); // a copy: moving it leaves the shape alone
@@ -214,11 +214,11 @@ describe('eye candy', () =>
 
         const { seaGeometry } = await import('../src/sea');
         const geo             = seaGeometry(9, 5.4);
-        const point          = geo.attributes.position;
+        const point           = geo.attributes.position;
 
         for (let i = 0; i < point.count; i++)
         {
-            const x  = point.getX(i);
+            const x = point.getX(i);
             const y = point.getY(i);
             expect(Math.abs(x) <= 4.5001 && Math.abs(y) <= 2.7001).toBe(true);
 
@@ -330,7 +330,7 @@ describe('eye candy', () =>
         const luck = Math.random;
         expect(kit.quietly(() => Math.random === luck)).toBe(false);
         expect(Math.random).toBe(luck);
-        const low   = new Mesh();
+        const low  = new Mesh();
         const high = new Mesh();
         kit.detail(low, high);
         expect([low.visible, high.visible]).toEqual([false, true]);
@@ -363,7 +363,7 @@ describe('eye candy', () =>
         };
 
         batchStill(scene);
-        const box   = new BoxGeometry(1, 1, 1);
+        const box  = new BoxGeometry(1, 1, 1);
         const lamp = new MeshLambertMaterial({ color: 0xFFEEAA, emissive: 0x332200 });
         // three plain colours and a lamp, side by side in one patch of the map, and someone standing there
         const parts = [mat(0xC3875D), mat(0x8A5A3B), mat(0xC3875D), lamp].map((material2, i) =>

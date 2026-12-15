@@ -24,12 +24,12 @@ export function seaGeometry(width2: number, distance: number)
 {
     const geometry = new PlaneGeometry(width2, distance, Math.round(width2 / 0.9), Math.round(distance / 0.9));
     const point    = geometry.attributes.position;
-    const sx      = width2 / Math.round(width2 / 0.9);
-    const sy      = distance / Math.round(distance / 0.9);
+    const sx       = width2 / Math.round(width2 / 0.9);
+    const sy       = distance / Math.round(distance / 0.9);
 
     for (let i = 0; i < point.count; i++)
     {
-        const x      = point.getX(i);
+        const x     = point.getX(i);
         const y     = point.getY(i);
         const edgeX = Math.abs(Math.abs(x) - width2 / 2) <= EDGE_X_THRESHOLD;
         const edgeY = Math.abs(Math.abs(y) - distance / 2) <= EDGE_Y_THRESHOLD;
@@ -143,7 +143,7 @@ export function foamRing(radius: number)
     return at;
 }
 
-const flat  = new Matrix4().makeRotationX(-Math.PI / 2);
+const flat = new Matrix4().makeRotationX(-Math.PI / 2);
 const m4   = new Matrix4();
 const size = new Vector3();
 const fade = new Color();
@@ -168,7 +168,7 @@ const cloudTex = quietly(() => canvasTex(256, 256, (context, width2, height) =>
 
     for (let i = 0; i < CLOUD_TEX_STEP_COUNT; i++)
     {
-        const x       = jitter(0, width2);
+        const x      = jitter(0, width2);
         const y      = jitter(0, height);
         const radius = jitter(34, 70);
 
@@ -239,7 +239,7 @@ export function updSea(time2: number, at: Vector3)
             continue;
         }
 
-        const sine    = Math.sin(time2 * 1.4 + ring.ph);
+        const sine   = Math.sin(time2 * 1.4 + ring.ph);
         const scale2 = ring.r * (1.06 + 0.07 * sine);
         ring.at.updateWorldMatrix(true, false);
         ringMesh.setMatrixAt(count2, m4.copy(ring.at.matrixWorld).multiply(flat).scale(size.setScalar(scale2)));

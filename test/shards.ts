@@ -41,8 +41,8 @@ export class ShardSequencer extends BaseSequencer
     // Each file in turn, slowest first, goes to the shard with the least to do so far.
     override async shard(files: TestSpecification[])
     {
-        const { index, count }           = this.ctx.config.shard!;
-        const load                       = Array<number>(count).fill(0);
+        const { index, count }          = this.ctx.config.shard!;
+        const load                      = Array<number>(count).fill(0);
         const mine: TestSpecification[] = [];
 
         for (const testSpecification of this.slowestFirst(files))

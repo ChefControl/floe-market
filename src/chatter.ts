@@ -1,10 +1,10 @@
 const LETTER = 0.045;
-const COMMA = 0.16;
-const STOP  = 0.3;
+const COMMA  = 0.16;
+const STOP   = 0.3;
 
 export function chatter()
 {
-    let text   = '';
+    let text  = '';
     let at    = 0;
     let wait  = 0;
     let since = 0;
@@ -42,49 +42,49 @@ export function chatter()
 
             advanceIncludes();
 
-function advanceIncludes()
-{
-while (wait <= 0 && at < text.length)
+            function advanceIncludes()
             {
-                const ch    = text[at++];
-                const next = text[at];
-
-                if ('.!?'.includes(ch))
+                while (wait <= 0 && at < text.length)
                 {
-                    wait += next && '.!?'.includes(next) ? 0.02 : STOP;
-                    since = 0;
-                    continue;
-                }
+                    const ch   = text[at++];
+                    const next = text[at];
 
-                if (',:;'.includes(ch))
-                {
-                    wait += COMMA;
-                    since = 0;
-                    continue;
-                }
-
-                wait += LETTER;
-
-                if (!/[a-z0-9]/i.test(ch))
-                {
-                    if (ch === ' ')
+                    if ('.!?'.includes(ch))
                     {
-                        since = Math.max(since, 1);
+                        wait += next && '.!?'.includes(next) ? 0.02 : STOP;
+                        since = 0;
+                        continue;
                     }
 
-                    continue;
-                }
+                    if (',:;'.includes(ch))
+                    {
+                        wait += COMMA;
+                        since = 0;
+                        continue;
+                    }
 
-                // (a syllable every other letter or so, and on a one-letter word)
-                if (++since < 2)
-                {
-                    continue;
-                }
+                    wait += LETTER;
 
-                since = 0;
-                said = true;
+                    if (!/[a-z0-9]/i.test(ch))
+                    {
+                        if (ch === ' ')
+                        {
+                            since = Math.max(since, 1);
+                        }
+
+                        continue;
+                    }
+
+                    // (a syllable every other letter or so, and on a one-letter word)
+                    if (++since < 2)
+                    {
+                        continue;
+                    }
+
+                    since = 0;
+                    said = true;
+                }
             }
-}
 
             return said;
         },

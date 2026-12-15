@@ -12,6 +12,7 @@ import { dressCrew } from './ringKitchen';
 import { spotlight } from './spotlight';
 import { staging } from './stageView';
 import { BANDCOLLAR_COUNT, DRESSED_AT_COUNT, DRESSED_AT_COUNT_2, UNIFORM_COUNT, UNIFORM_COUNT_2, UPD_CELLAR_LOOKS_STAGE_N_VALUE, seatGroups, tracks } from './cellarMaterials';
+
 export { cellarLooks, looksOf } from './cellarMaterials';
 import { buildStreet } from './cellarStreet';
 import { COLLAR, RAGS, buildBowls, buildCrew, wear } from './cellarCrew';
@@ -28,7 +29,7 @@ function uniform(count: number): ((role: Role) => Person) | null
         return role =>
         {
             const [shirt, rag] = RAGS[role];
-            const person      = belowGround(new Person(shirt));
+            const person       = belowGround(new Person(shirt));
             person.headband(rag);
             // patches sewn on, front and back
             wear({ person, geo: G.box, color: 0x5E4E3C, x: 0.09, y: 0.64, z: 0.255, scale: [0.1, 0.09, 0.02] });
@@ -66,6 +67,7 @@ function uniform(count: number): ((role: Role) => Person) | null
         return person;
     };
 }
+
 const dressedAt = (count: number) =>
 {
     const chooseDressedAt = () =>
@@ -95,11 +97,13 @@ const dressedAt = (count: number) =>
 
     return (chooseDressedAt());
 };
+
 let dressed = -1;
 // ---------- keeping them in step ----------
 let made = false;
 // Not with a boss in, nor while a scene has the player: then what's new just pops in (as for the cellar's tiles).
 const free = () => !currentFight().rush && !player.held && !staging();
+
 export function updCellarLooks()
 {
     if (stage.n !== UPD_CELLAR_LOOKS_STAGE_N_VALUE)
@@ -132,45 +136,46 @@ export function updCellarLooks()
             continue;
         }
 
-        const up               = track.at >= 0 && count > track.at;
+        const up              = track.at >= 0 && count > track.at;
         const lit: Object3D[] = [];
 
         const addTrack = () =>
-{
-for (const left of track.looks)
         {
-            const want = left.from <= count && count < left.to;
-
-            if (want && !left.o.visible && up)
+            for (const left of track.looks)
             {
-                popIn(left.o);
-                lit.push(left.o);
+                const want = left.from <= count && count < left.to;
+
+                if (want && !left.o.visible && up)
+                {
+                    popIn(left.o);
+                    lit.push(left.o);
+                }
+
+                left.o.visible = want;
             }
 
-            left.o.visible = want;
-        }
+            if (track.id === 'bowls')
+            {
+                barFrame.visible = count === 0;
+            }
 
-        if (track.id === 'bowls')
-        {
-            barFrame.visible = count === 0;
-        }
-
-        if (track.id === 'cellarcrew' && dressedAt(count) !== dressed)
-        {
+            if (track.id === 'cellarcrew' && dressedAt(count) !== dressed)
+            {
             // (in their own clothes to begin with: nothing to change; and clothes made off the game's luck, as scenery is)
-            const first = dressed < 0;
-            dressed = dressedAt(count);
-            const hires = first && !dressed ? [] : quietly(() => dressCrew(uniform(dressed)));
+                const first = dressed < 0;
+                dressed = dressedAt(count);
+                const hires = first && !dressed ? [] : quietly(() => dressCrew(uniform(dressed)));
 
-            // (the spotlight's on the prep hall's own, if any are hired)
-            if (up)
-            {
-                const here = hires.filter(object => object.position.x > PREP.x0 && object.position.x < PREP.x1);
-                lit.push(...(here.length ? here : hires));
+                // (the spotlight's on the prep hall's own, if any are hired)
+                if (up)
+                {
+                    const here = hires.filter(object => object.position.x > PREP.x0 && object.position.x < PREP.x1);
+                    lit.push(...(here.length ? here : hires));
+                }
             }
-        }
-};
-addTrack();
+        };
+
+        addTrack();
 
         track.at = count;
 

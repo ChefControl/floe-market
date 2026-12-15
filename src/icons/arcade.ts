@@ -5,14 +5,14 @@ import {
 
 const COUNTERCLOCKWISE = true;
 
-const LIME       = '#A3D94A';
+const LIME      = '#A3D94A';
 const DEEP_LIME = '#6FA83A';
 
-const YELLOW  = '#F7D038';
+const YELLOW = '#F7D038';
 const ORANGE = '#F08A24';
-const SHINE   = 'rgba(255,255,255,.4)';
+const SHINE  = 'rgba(255,255,255,.4)';
 
-const BLADE  = '#D9A877';
+const BLADE = '#D9A877';
 const GRAIN = '#B9875A';
 
 function skull(context: Ctx)
@@ -64,7 +64,7 @@ function biohazard(context: Ctx)
 {
     const disc  = () => dot({ context, x: 0, y: 0, radius: 45 });
     const start = 1.3;
-    const cy   = 4;
+    const cy    = 4;
     const at    = (factor: number, distance: number) => [Math.cos(factor) * distance, cy + Math.sin(factor) * distance];
     const arms  = [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6];
     solid(context, GOLD, disc);

@@ -66,7 +66,7 @@ export const stallDoor = { open: 0, torn: false, flicker: 0 };
 export function updDoorway(dt: number)
 {
     const point = player.g.position;
-    const down = level.down;
+    const down  = level.down;
     updFog(dt);
     // the dark closing in in the out-of-order stall, once there's something behind it (not while it's open on the club)
     const inStall = down && found.den && inside(point, STALL, 0);
@@ -93,33 +93,33 @@ export function updDoorway(dt: number)
     // (only ever pulling it back out from where it pulled it in: an upgrade's spotlight has it otherwise)
     advanceStride();
 
-function advanceStride()
-{
-if (close && !staging())
+    function advanceStride()
     {
-        closer = true;
-        view.close += (close - view.close) * Math.min(1, dt * 2.5);
-    }
-    else if (closer)
-    {
-        view.close += (1 - view.close) * Math.min(1, dt * 2.5);
-
-        if (view.close > UPD_DOORWAY_VIEW_CLOSE_THRESHOLD)
+        if (close && !staging())
         {
-            view.close = 1;
-            closer = false;
+            closer = true;
+            view.close += (close - view.close) * Math.min(1, dt * 2.5);
+        }
+        else if (closer)
+        {
+            view.close += (1 - view.close) * Math.min(1, dt * 2.5);
+
+            if (view.close > UPD_DOORWAY_VIEW_CLOSE_THRESHOLD)
+            {
+                view.close = 1;
+                closer = false;
+            }
+        }
+
+        // the player's stride shortened as the view comes in (eased alongside it), so a room's as big on foot as it looks
+        const stride = close || 1;
+        player.stride += (stride - player.stride) * Math.min(1, dt * 2.5);
+
+        if (Math.abs(player.stride - stride) < UPD_DOORWAY_THRESHOLD)
+        {
+            player.stride = stride;
         }
     }
-
-    // the player's stride shortened as the view comes in (eased alongside it), so a room's as big on foot as it looks
-    const stride = close || 1;
-    player.stride += (stride - player.stride) * Math.min(1, dt * 2.5);
-
-    if (Math.abs(player.stride - stride) < UPD_DOORWAY_THRESHOLD)
-    {
-        player.stride = stride;
-    }
-}
 
     const heard = clubHeard(point);
     club.k = heard.k;
@@ -137,31 +137,31 @@ export function clubHeard(point: { x: number; z: number })
     // (the club reaches right up to the stall's back: no step between them where neither hears it)
     return finishDen();
 
-function finishDen()
-{
-if (point.x > DEN.x0 - 0.5 && point.x < LOO.x0 && point.z > DEN.z0 - 0.5 && point.z < DEN.z1 + 0.5)
+    function finishDen()
     {
-        return { k: 1, muffle: 0, vol: 1 };
+        if (point.x > DEN.x0 - 0.5 && point.x < LOO.x0 && point.z > DEN.z0 - 0.5 && point.z < DEN.z1 + 0.5)
+        {
+            return { k: 1, muffle: 0, vol: 1 };
+        }
+
+        if (point.x > LOANS.x0 - 0.5 && point.x <= DEN.x0 - 0.5 && point.z > LOANS.z0 - 0.5 && point.z < CARDS.z1 + 0.5)
+        {
+            return { k: 1, muffle: 0.45, vol: 0.8 };
+        }
+
+        if (point.x > VIP.x0 - 0.5 && point.x < VIP.x1 + 0.5 && point.z >= DEN.z1 + 0.5 && point.z < VIP.z1 + 0.5)
+        {
+            return { k: 1, muffle: 0.45, vol: 0.8 };
+        }
+
+        if (!inside(point, LOO, 0.3))
+        {
+            return { k: 0, muffle: 1, vol: 1 };
+        }
+
+        // (in the restroom: from its far side to right at the stall's back)
+        const first = Math.max(0, Math.min(1, 1 - (Math.hypot(point.x - MID.x, point.z - MID.z) - 0.6) / 3.4));
+
+        return { k: 0.25 + 0.65 * first * first, muffle: 1 - stallDoor.open, vol: 1 };
     }
-
-    if (point.x > LOANS.x0 - 0.5 && point.x <= DEN.x0 - 0.5 && point.z > LOANS.z0 - 0.5 && point.z < CARDS.z1 + 0.5)
-    {
-        return { k: 1, muffle: 0.45, vol: 0.8 };
-    }
-
-    if (point.x > VIP.x0 - 0.5 && point.x < VIP.x1 + 0.5 && point.z >= DEN.z1 + 0.5 && point.z < VIP.z1 + 0.5)
-    {
-        return { k: 1, muffle: 0.45, vol: 0.8 };
-    }
-
-    if (!inside(point, LOO, 0.3))
-    {
-        return { k: 0, muffle: 1, vol: 1 };
-    }
-
-    // (in the restroom: from its far side to right at the stall's back)
-    const first = Math.max(0, Math.min(1, 1 - (Math.hypot(point.x - MID.x, point.z - MID.z) - 0.6) / 3.4));
-
-    return { k: 0.25 + 0.65 * first * first, muffle: 1 - stallDoor.open, vol: 1 };
-}
 }

@@ -10,7 +10,7 @@ describe('a bout', () =>
     {
         const { g, fight, swarm, F } = await ring();
         const crowd                  = fight.crowdNow();
-        const mine                  = Math.ceil((crowd + 1) / 2);
+        const mine                   = Math.ceil((crowd + 1) / 2);
 
         for (let i = 0; i < mine; i++)
         {
@@ -80,10 +80,10 @@ describe('a bout', () =>
             fight.toStall(false);
         }
 
-        const was    = new Map<number, { x: number; z: number }>();
-        let fastest  = 0;
+        const was   = new Map<number, { x: number; z: number }>();
+        let fastest = 0;
         let leaving = 0;
-        const DT     = 0.05;
+        const DT    = 0.05;
         const end   = F().bout.n + 1;
 
         for (let i = 0; i < 4000 && F().bout.n <= end; i++)
@@ -151,7 +151,7 @@ describe('the crowd', () =>
         const { g, swarm, F } = await ring();
         F().stall.length = 0;
         const { camera } = await import('../src/render');
-        const { RING }  = await import('../src/cellar');
+        const { RING }   = await import('../src/cellar');
         camera.position.set(RING.x + 500, RING.y + 70, RING.z);
         camera.lookAt(RING.x + 600, RING.y, RING.z);
         camera.updateMatrixWorld();
@@ -219,7 +219,7 @@ describe('the swarm and the watch spot', () =>
             lines:  { rice: { n: 6, up: 1 }, fish: { n: 6, up: 1 }, mush: { n: 6, up: 1 } },
         } });
         const dt    = 1 / 60;
-        const was  = new Map<number, { x: number; z: number; seen: number }>();
+        const was   = new Map<number, { x: number; z: number; seen: number }>();
         let fastest = 0;
 
         for (let i = 0; i < 20 / dt; i++)
@@ -276,7 +276,7 @@ describe('the swarm and the watch spot', () =>
         }
 
         const { BAR, BAR_SPOTS } = plan;
-        const at                = new Set<number>();
+        const at                 = new Set<number>();
         const inBar              = (x: number, z: number) => x > BAR.x0 + 0.02 && x < BAR.x1 - 0.02 && z > BAR.z0 + 0.02 && z < BAR.z1 - 0.02;
 
         for (let i = 0; i < 900 && F().bout.phase === 'prep'; i++)
@@ -295,12 +295,12 @@ describe('the swarm and the watch spot', () =>
             {
                 for (let j = 1; j < way.length; j++)
                 {
-                    const first   = way[j - 1];
+                    const first  = way[j - 1];
                     const second = way[j];
 
                     for (let time = 0; time <= 20; time++)
                     {
-                        const x  = first.x + (second.x - first.x) * time / 20;
+                        const x = first.x + (second.x - first.x) * time / 20;
                         const z = first.z + (second.z - first.z) * time / 20;
                         expect(inBar(x, z), `${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
                     }
@@ -397,9 +397,9 @@ describe('the swarm and the watch spot', () =>
     {
         const { g, cellar, plan } = await ring();
         const { BAR, FLAP }       = plan;
-        const point              = g.player.g.position;
-        const z                  = (FLAP.z0 + FLAP.z1) / 2 + 0.1;
-        const edge               = BAR.x0 - 0.22;
+        const point               = g.player.g.position;
+        const z                   = (FLAP.z0 + FLAP.z1) / 2 + 0.1;
+        const edge                = BAR.x0 - 0.22;
 
         // nothing's set out on it, and no fan steps up to buy at it
         for (const point2 of plan.BAR_PLACES)
@@ -484,7 +484,7 @@ describe('the swarm and the watch spot', () =>
         }, 31 + fight.WALK_IN);
         g.run(0.3);
         const aRENA  = g.layout.ARENA;
-        const boxes = cellar.cellarBoxes().filter(([cx, cz, hx, hz]) => cx + hx > aRENA.x0 && cx - hx < aRENA.x1 && cz + hz > aRENA.z0 && cz - hz < aRENA.z1);
+        const boxes  = cellar.cellarBoxes().filter(([cx, cz, hx, hz]) => cx + hx > aRENA.x0 && cx - hx < aRENA.x1 && cz + hz > aRENA.z0 && cz - hz < aRENA.z1);
         const inside = (x: number, z: number) => boxes.some(([cx, cz, hx, hz]) => Math.abs(x - cx) < hx - 0.02 && Math.abs(z - cz) < hz - 0.02);
         let legs     = 0;
 
@@ -492,7 +492,7 @@ describe('the swarm and the watch spot', () =>
         {
             for (let i = 1; i < way.length; i++)
             {
-                const point   = way[i - 1];
+                const point  = way[i - 1];
                 const second = way[i];
 
                 // (stepping down off a bench, or up onto one, is the only way into a stand's footprint)
@@ -505,7 +505,7 @@ describe('the swarm and the watch spot', () =>
 
                 for (let index = 0; index <= 30; index++)
                 {
-                    const x  = point.x + (second.x - point.x) * index / 30;
+                    const x = point.x + (second.x - point.x) * index / 30;
                     const z = point.z + (second.z - point.z) * index / 30;
                     expect(inside(x, z), `${x.toFixed(2)}, ${z.toFixed(2)} on ${JSON.stringify(way.map(point2 => [+point2.x.toFixed(2), +point2.z.toFixed(2)]))}`).toBe(false);
                     expect(x > aRENA.x0 && x < aRENA.x1 && z > aRENA.z0 && z < aRENA.z1).toBe(true);
@@ -529,7 +529,7 @@ describe('the swarm and the watch spot', () =>
         expect(stage.view.zoom).toBeLessThan(stage.CELLAR_ZOOM);
         // aimed as ever, 0.4 m up: main.ts aims a little over the player's feet, and at the middle of anything else
         const { k, focus } = stage.view;
-        const feet        = g.player.g.position.y;
+        const feet         = g.player.g.position.y;
         expect(feet + (focus.y - feet) * k + 0.4 * (1 - k)).toBeCloseTo(cellar.CY + 0.4, 5);
         // (and the strip along the top, the champion against tonight's local)
         expect($('rush').hidden).toBe(false);

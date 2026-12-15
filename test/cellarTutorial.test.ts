@@ -87,7 +87,7 @@ describe("the cellar's tutorial", () =>
         at(plan.BIN_PADS.rice);
         g.runUntil(() => now() === 'prep');
         draw();
-        const rack    = plan.machinePad('rice', 0, F().lines.rice.n);
+        const rack   = plan.machinePad('rice', 0, F().lines.rice.n);
         const barrel = plan.machinePad('fish', 0, F().lines.fish.n);
         expect(tut.guide.position.x).toBe(rack.x);
         expect(said()).toBe('Put the rice on the rack / It dries in 8 seconds');
@@ -195,8 +195,8 @@ describe("the cellar's tutorial", () =>
         expect(said().split(' / ')[1]).toMatch(JOB);
 
         // with it full, the cooking game first, so its bonus helps (played to the end, bland, it's learnt)
-        while (fight.toStall(false)) 
-{
+        while (fight.toStall(false))
+        {
             ;
         }
 
@@ -207,8 +207,8 @@ describe("the cellar's tutorial", () =>
         expect(tut.learntLessons()).toContain('cook');
 
         // then the gong
-        while (fight.toStall(false)) 
-{
+        while (fight.toStall(false))
+        {
             ;
         }
 

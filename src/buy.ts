@@ -3,11 +3,11 @@ import { buyHeld, holdBuyButton } from './input';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 
-const btn       = document.getElementById('buy')!;
+const btn      = document.getElementById('buy')!;
 const reminder = document.getElementById('buyHint')!;
-const tip       = document.getElementById('tip')!;
+const tip      = document.getElementById('tip')!;
 const cash     = document.getElementById('cash')!;
-let touch       = false;
+let touch      = false;
 
 export const touchBuy = () => touch;
 
@@ -147,8 +147,8 @@ export function updBuy({ onTile, dt, paid = 0 }: { onTile: boolean; dt: number; 
         btn.classList.remove('down');
     }
 
-const outOfCash = () => onTile && buyHeld() && wallet.money <= 0;
-const broke = outOfCash();
+    const outOfCash = () => onTile && buyHeld() && wallet.money <= 0;
+    const broke     = outOfCash();
     cash.classList.toggle('broke', broke);
     stood = onTile && !buyHeld() ? stood + dt : 0;
     const how = talking ? TALK : HOW;

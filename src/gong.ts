@@ -8,20 +8,23 @@ import { landsOf } from './finishers';
 import { sceneIn, shoveSound, slowSound, swooshSound, throwSound } from './sfx';
 import { view } from './stageView';
 import { AT_GONG_STAGE_N_VALUE, GONG_DY_LIMIT, SHOW_STAGE_N_VALUE, UPD_GONG_SINCE_THRESHOLD, WATCHING_WATCH_THRESHOLD, amount, bannerEl, elementById, gongStrokeState, on, panel, updStroke, waves } from './gongStroke';
+
 export { fit, type Verdict, VERDICT, verdict } from './gongStroke';
 import { card, gongCardState, lossReason, render, renderBout, ring, updWatch, updWatchGo } from './gongCard';
+
 export { ring, walkIn, coinUp, updCoin, lossReason, watchOffered } from './gongCard';
 
-let cardT                           = 0;
+let cardT                          = 0;
 let cardIn                         = 0;
 let cardSting: (() => void) | null = null;
-export const cardUp = () => !card.hidden;
+export const cardUp                = () => !card.hidden;
 card.addEventListener('click', () =>
 {
     card.hidden = true;
     cardIn = 0;
     cardSting = null;
 });
+
 export function showCard(rush2: Rush, sting?: () => void)
 {
     const boss = bossOf(rush2.boss);
@@ -60,7 +63,9 @@ export function showCard(rush2: Rush, sting?: () => void)
     cardSting = sting ?? null;
     cardR = rush2;
 }
+
 let cardR: Rush | null = null;
+
 function slamChip()
 {
     const rush2 = cardR;
@@ -71,29 +76,32 @@ function slamChip()
     }
 
     const prize = card.querySelector('.prize');
-    const chip = document.createElement('span');
+    const chip  = document.createElement('span');
     chip.className = 'fchip slam';
     chip.textContent = `💥 Slam +🐡 ${amount(bossOf(rush2.boss).prize * SLAM.bonus[rush2.slam] + 0.5)}`;
     prize?.after(chip);
 }
-const finEl     = elementById('finish');
-const finSay   = elementById('finSay');
-const finIcon  = elementById('finIcon');
-const finMeter = elementById('finMeter');
-const finFill  = finMeter.querySelector('b')!;
-const finBlink = elementById('finBlink');
-let touch = isTouch();
-let stepWas                                = '';
+
+const finEl                               = elementById('finish');
+const finSay                              = elementById('finSay');
+const finIcon                             = elementById('finIcon');
+const finMeter                            = elementById('finMeter');
+const finFill                             = finMeter.querySelector('b')!;
+const finBlink                            = elementById('finBlink');
+let touch                                 = isTouch();
+let stepWas                               = '';
 let sayWas                                = '';
 let slowWas                               = false;
 let landWas                               = false;
 let down: { x: number; y: number } | null = null;
+
 const bump = (element: HTMLElement) =>
 {
     element.classList.remove('hit');
     void element.offsetWidth;
     element.classList.add('hit');
 };
+
 function goPush()
 {
     if (push() !== null)
@@ -102,6 +110,7 @@ function goPush()
         bump(finIcon);
     }
 }
+
 function goSlam()
 {
     if (slamDown() !== null)
@@ -110,6 +119,7 @@ function goSlam()
         bump(finIcon);
     }
 }
+
 window.addEventListener('pointerdown', event =>
 {
     if (event.pointerType !== 'mouse')
@@ -185,9 +195,10 @@ window.addEventListener('keydown', event =>
         (factor === 'push' ? goPush : goSlam)();
     }
 }, { capture: true });
+
 function updFinish()
 {
-    const fin   = finish();
+    const fin  = finish();
     const step = fin?.step ?? '';
     const slow = slamOn(fin);
 
@@ -215,102 +226,104 @@ function updFinish()
 
     advanceWhat();
 
-function advanceWhat()
-{
-if (land && !landWas)
+    function advanceWhat()
     {
-        throwSound(fin!.slam);
-    }
-
-    stepWas = step;
-    slowWas = slow;
-    landWas = land;
-
-    // what to do, in a picture and a few words: the push, then the slam (and how it went)
-    const chooseWhat = () =>
-    {
-        if (fin?.step === 'push')
+        if (land && !landWas)
         {
-            return 'push';
+            throwSound(fin!.slam);
         }
 
-        if (slow)
+        stepWas = step;
+        slowWas = slow;
+        landWas = land;
+
+        // what to do, in a picture and a few words: the push, then the slam (and how it went)
+        const chooseWhat = () =>
         {
-            return 'slam';
-        }
-
-        return '';
-    };
-
-    const what = chooseWhat();
-
-    const chooseSay = () =>
-    {
-        if (what === 'push')
-        {
-            return 'Push him out!';
-        }
-
-        if (what === 'slam')
-        {
-            return 'Slam him down!';
-        }
-
-        if (land)
-        {
-            if (fin!.slam > 1)
+            if (fin?.step === 'push')
             {
-                return 'PERFECT SLAM!';
+                return 'push';
             }
 
-            return 'SLAM!';
-        }
-
-        return '';
-    };
-
-    const say = chooseSay();
-
-    if (say !== sayWas)
-    {
-        sayWas = say;
-        finSay.textContent = say;
-        finIcon.className = what ? `${what} ${touch ? 'finger' : 'key'}` : '';
-
-        const chooseInnerHTML = (): string =>
-        {
-            if (!what)
+            if (slow)
             {
-                return '';
+                return 'slam';
             }
 
-            if (touch)
-            {
-                return '<i>👆</i>';
-            }
-
-            return `<kbd>${what === 'push' ? 'SPACE' : '↓'}</kbd>`;
+            return '';
         };
 
-        finIcon.innerHTML = chooseInnerHTML();
-    }
+        const what = chooseWhat();
 
-    finMeter.hidden = what !== 'push';
+        const chooseSay = () =>
+        {
+            if (what === 'push')
+            {
+                return 'Push him out!';
+            }
 
-    if (fin)
-    {
-        finFill.style.width = `${(fin.n / FINISH.need * 100).toFixed(1)}%`;
-        finMeter.classList.toggle('half', fin.n >= FINISH.half);
+            if (what === 'slam')
+            {
+                return 'Slam him down!';
+            }
+
+            if (land)
+            {
+                if (fin!.slam > 1)
+                {
+                    return 'PERFECT SLAM!';
+                }
+
+                return 'SLAM!';
+            }
+
+            return '';
+        };
+
+        const say = chooseSay();
+
+        if (say !== sayWas)
+        {
+            sayWas = say;
+            finSay.textContent = say;
+            finIcon.className = what ? `${what} ${touch ? 'finger' : 'key'}` : '';
+
+            const chooseInnerHTML = (): string =>
+            {
+                if (!what)
+                {
+                    return '';
+                }
+
+                if (touch)
+                {
+                    return '<i>👆</i>';
+                }
+
+                return `<kbd>${what === 'push' ? 'SPACE' : '↓'}</kbd>`;
+            };
+
+            finIcon.innerHTML = chooseInnerHTML();
+        }
+
+        finMeter.hidden = what !== 'push';
+
+        if (fin)
+        {
+            finFill.style.width = `${(fin.n / FINISH.need * 100).toFixed(1)}%`;
+            finMeter.classList.toggle('half', fin.n >= FINISH.half);
+        }
     }
 }
-}
+
 export const finishSaid = () => sayWas;
 // ---------- 💪 ----------
-const power                  = elementById('power');
+const power                 = elementById('power');
 const powerN                = elementById('powerN');
 const seasonChip            = elementById('season');
-let shownPower               = -1;
+let shownPower              = -1;
 let shownOn: boolean | null = null;
+
 function renderPower()
 {
     const show = stage.n === SHOW_STAGE_N_VALUE && level.down;
@@ -330,8 +343,9 @@ function renderPower()
         powerN.textContent = String(count);
     }
 }
+
 export const watching = () => gongCardState.watch > WATCHING_WATCH_THRESHOLD;
-const DISC_Y = 1.43;
+const DISC_Y          = 1.43;
 waves.forEach(([mesh2], i) =>
 {
     mesh2.visible = false;
@@ -348,6 +362,7 @@ waves.forEach(([mesh2], i) =>
 
     cellar.add(mesh2);
 });
+
 export function updGong(dt: number)
 {
     const atGong = on(GONG_PAD) && stage.n === AT_GONG_STAGE_N_VALUE;
@@ -387,36 +402,36 @@ export function updGong(dt: number)
 
     advanceWait();
 
-function advanceWait()
-{
-if (cardIn > 0 && (cardIn -= dt * ringRate()) <= 0)
+    function advanceWait()
     {
-        cardIn = 0;
-        slamChip();
-        card.classList.remove('wait');
-        cardT = 10;
-        cardSting?.();
-        cardSting = null;
-    }
-    else if (cardT > 0)
-    {
-        cardT -= dt;
-
-        if (cardT <= 0)
+        if (cardIn > 0 && (cardIn -= dt * ringRate()) <= 0)
         {
-            card.hidden = true;
+            cardIn = 0;
+            slamChip();
+            card.classList.remove('wait');
+            cardT = 10;
+            cardSting?.();
+            cardSting = null;
+        }
+        else if (cardT > 0)
+        {
+            cardT -= dt;
+
+            if (cardT <= 0)
+            {
+                card.hidden = true;
+            }
+        }
+
+        if (gongStrokeState.bannerT > 0)
+        {
+            gongStrokeState.bannerT -= dt;
+
+            if (gongStrokeState.bannerT <= 0)
+            {
+                bannerEl.hidden = true;
+                bannerEl.classList.remove('on');
+            }
         }
     }
-
-    if (gongStrokeState.bannerT > 0)
-    {
-        gongStrokeState.bannerT -= dt;
-
-        if (gongStrokeState.bannerT <= 0)
-        {
-            bannerEl.hidden = true;
-            bannerEl.classList.remove('on');
-        }
-    }
-}
 }

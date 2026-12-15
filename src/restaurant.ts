@@ -7,8 +7,10 @@ import { scene } from './render';
 import { pile } from './stations';
 import { rand } from './util';
 import { BAR, BAR_OUT, COLLIDE_DISTANCE_THRESHOLD, DESK, FIRST_SEATS, KITCHEN, MORE_SEATS, RICE_DROP, SLOTS, SPAWN_EVERY, STARTER_RICE, STEP, addSeat, axisX, bar, desk, fishTray, kitchen, moveBelt, pads, platePrice, register, repriceSushi, ricePot, servingPass, slotAt, slotPos, sushi } from './sushiBar';
+
 export { KITCHEN, FISH_DROP, RICE_DROP, DROP_R, REGISTER, SLOTS, SPAWN_EVERY, PLATES_PER_BAG, PATIENCE, STARTER_RICE, slotNear, PASS, type Seat, type Diner, sushi, fishTray, ricePot, servingPass, register, sushiBoost, platePrice, repriceSushi } from './sushiBar';
 import { addChef, addCooks, spawnDiner, take, updChef, updCook, updDiner } from './sushiService';
+
 export { owed, take } from './sushiService';
 
 function stepBelt()
@@ -22,7 +24,7 @@ function stepBelt()
             continue;
         }
 
-        const j      = slotAt(diner2.seat.q);
+        const j     = slotAt(diner2.seat.q);
         const point = sushi.slots[j];
 
         if (point && !point.userData.flying)
@@ -32,6 +34,7 @@ function stepBelt()
         }
     }
 }
+
 export function updRestaurant(dt: number)
 {
     if (!sushi.built)
@@ -67,7 +70,9 @@ export function updRestaurant(dt: number)
     sushi.chefs.forEach(chef => updChef(chef, dt));
     [...sushi.diners].forEach(diner2 => updDiner(diner2, dt));
 }
+
 export const furniture = [kitchen, bar, desk];
+
 export function openRestaurant({ silent }: { silent: boolean }): Object3D[]
 {
     sushi.built = true;
@@ -93,6 +98,7 @@ export function openRestaurant({ silent }: { silent: boolean }): Object3D[]
 
     return built;
 }
+
 export function handOver(left: { fillets: Mesh[]; bills: Mesh[] })
 {
     for (const fillet of left.fillets)
@@ -105,13 +111,16 @@ export function handOver(left: { fillets: Mesh[]; bills: Mesh[] })
         register.receive({ mesh: second, dur: 0.7, arc: 1.6 });
     }
 }
+
 export const addSeats = (): Object3D[] => MORE_SEATS.map(addSeat);
 export const hireChef = () => addChef();
+
 export function setPremium()
 {
     sushi.premium = true;
     repriceSushi();
 }
+
 export function collide(vector: Vector3)
 {
     if (!sushi.built)
@@ -119,7 +128,7 @@ export function collide(vector: Vector3)
         return;
     }
 
-    const ax        = axisX(vector.x);
+    const ax       = axisX(vector.x);
     const dx       = vector.x - ax;
     const dz       = vector.z - BAR.z;
     const distance = Math.hypot(dx, dz);
@@ -141,6 +150,7 @@ export function collide(vector: Vector3)
     pushOutOfBox({ point: vector, cx: KITCHEN.x, cz: KITCHEN.z, hx: KITCHEN.w / 2 + 0.3, hz: KITCHEN.d / 2 + 0.3 });
     pushOutOfBox({ point: vector, cx: DESK.x, cz: DESK.z, hx: DESK.w / 2 + 0.3, hz: DESK.d / 2 + 0.3 });
 }
+
 export function sushiStock()
 {
     const parts = sushi.chefs.flatMap(chef => chef.parts);
@@ -153,6 +163,7 @@ export function sushiStock()
         cash: register.all().reduce((total, second) => total + billValue(second), 0) + sushi.diners.reduce((total, diner2) => total + diner2.bill.reduce((first, value) => first + value, 0), 0),
     };
 }
+
 export function loadPlates(count2: number)
 {
     const factor = Math.min(count2, SLOTS);

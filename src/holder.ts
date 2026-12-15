@@ -30,7 +30,7 @@ export function updFlights(dt: number)
         const flight = flights[i];
         flight.t += dt;
         const factor = Math.min(1, flight.t / flight.dur);
-        const entry = factor < ENTRY_FACTOR_THRESHOLD ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
+        const entry  = factor < ENTRY_FACTOR_THRESHOLD ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
         flight.m.position.lerpVectors(flight.from, flight.toFn(), entry);
         flight.m.position.y += flight.arc * 4 * factor * (1 - factor);
 

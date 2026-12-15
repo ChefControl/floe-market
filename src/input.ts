@@ -38,9 +38,9 @@ canvas.addEventListener('pointermove', event =>
     }
 
     let dx         = event.clientX - joy.sx;
-    let dy        = event.clientY - joy.sy;
+    let dy         = event.clientY - joy.sy;
     const distance = Math.hypot(dx, dy);
-    const right   = 48;
+    const right    = 48;
 
     if (distance > right)
     {
@@ -127,13 +127,13 @@ document.addEventListener('visibilitychange', () =>
 export const buyHeld = () => !!keys['e'] || buyButton;
 
 // Screen-relative directions projected onto the ground, so "up" walks away from the camera.
-const camF  = V(-OFF.x, 0, -OFF.z).normalize();
+const camF = V(-OFF.x, 0, -OFF.z).normalize();
 const camR = V(-camF.z, 0, camF.x);
 
 // World-space movement direction (length ≤ 1), or null when idle.
 export function inputVec()
 {
-    let x  = joy.x;
+    let x = joy.x;
     let y = joy.y;
 
     if (keys['a'] || keys['arrowleft'])

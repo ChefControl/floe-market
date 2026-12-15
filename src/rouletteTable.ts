@@ -21,12 +21,12 @@ const COUNTERCLOCKWISE = true;
 const AT    = GAMES.roulette;
 const TABLE = { x: AT.x, y: AT.y + 0.5, z: AT.z - 1.65 };
 
-const TOP       = 0.68;
+const TOP      = 0.68;
 const HALF     = { x: 0.78, z: 0.82 };
 const WHEEL_AT = { z: -0.3 };
 // Seconds: the whole spin, and when the ball has dropped into its pocket (it rides there while the wheel stops).
 const SPIN_TIME = 5.6;
-const LAND     = 4.3;
+const LAND      = 4.3;
 const TAU       = Math.PI * 2;
 const SEG       = TAU / WHEEL.length;
 const mod       = (x: number, model: number) => ((x % model) + model) % model;
@@ -36,7 +36,7 @@ const POCKET = { red: '#D8394B', black: '#22303C', green: '#2E9E49' };
 
 function drawWheel(context: CanvasRenderingContext2D, size: number)
 {
-    const model  = size / 2;
+    const model = size / 2;
     const right = model - 4;
     context.clearRect(0, 0, size, size);
     context.fillStyle = '#6B3E26';
@@ -49,65 +49,65 @@ function drawWheel(context: CanvasRenderingContext2D, size: number)
 
     drawLine();
 
-function drawLine()
-{
-const line = (first: number, r0: number, r1: number) =>
+    function drawLine()
     {
-        context.beginPath();
-        context.moveTo(model + Math.cos(first) * right * r0, model + Math.sin(first) * right * r0);
-        context.lineTo(model + Math.cos(first) * right * r1, model + Math.sin(first) * right * r1);
-        context.stroke();
-    };
+        const line = (first: number, r0: number, r1: number) =>
+        {
+            context.beginPath();
+            context.moveTo(model + Math.cos(first) * right * r0, model + Math.sin(first) * right * r0);
+            context.lineTo(model + Math.cos(first) * right * r1, model + Math.sin(first) * right * r1);
+            context.stroke();
+        };
 
-    WHEEL.forEach((count, i) =>
-    {
-        const first = i * SEG - Math.PI / 2;
-        const col  = POCKET[colorOf(count)];
-        context.fillStyle = col;
-        context.beginPath();
-        context.moveTo(model, model);
-        context.arc(model, model, right * 0.97, first - SEG / 2, first + SEG / 2);
-        context.closePath();
-        context.fill();
-        // the pocket itself, a shade darker: it's down in the wheel
-        context.fillStyle = 'rgba(0,0,0,.28)';
-        context.beginPath();
-        context.arc(model, model, POCKETS.r1 * right, first - SEG / 2, first + SEG / 2);
-        drawPockets();
+        WHEEL.forEach((count, i) =>
+        {
+            const first = i * SEG - Math.PI / 2;
+            const col   = POCKET[colorOf(count)];
+            context.fillStyle = col;
+            context.beginPath();
+            context.moveTo(model, model);
+            context.arc(model, model, right * 0.97, first - SEG / 2, first + SEG / 2);
+            context.closePath();
+            context.fill();
+            // the pocket itself, a shade darker: it's down in the wheel
+            context.fillStyle = 'rgba(0,0,0,.28)';
+            context.beginPath();
+            context.arc(model, model, POCKETS.r1 * right, first - SEG / 2, first + SEG / 2);
+            drawPockets();
 
-function drawPockets()
-{
-context.arc(model, model, POCKETS.r0 * right, first + SEG / 2, first - SEG / 2, COUNTERCLOCKWISE);
-        context.closePath();
-        context.fill();
+            function drawPockets()
+            {
+                context.arc(model, model, POCKETS.r0 * right, first + SEG / 2, first - SEG / 2, COUNTERCLOCKWISE);
+                context.closePath();
+                context.fill();
+                context.strokeStyle = '#E3B23C';
+                context.lineWidth = size * 0.004;
+                line(first - SEG / 2, POCKETS.r1, 0.97);
+                context.save();
+                context.translate(model, model);
+                context.rotate(first + Math.PI / 2);
+                context.fillStyle = '#fff';
+                context.fillText(String(count), 0, -right * 0.87);
+                context.restore();
+            }
+        });
         context.strokeStyle = '#E3B23C';
-        context.lineWidth = size * 0.004;
-        line(first - SEG / 2, POCKETS.r1, 0.97);
-        context.save();
-        context.translate(model, model);
-        context.rotate(first + Math.PI / 2);
-        context.fillStyle = '#fff';
-        context.fillText(String(count), 0, -right * 0.87);
-        context.restore();
-}
-    });
-    context.strokeStyle = '#E3B23C';
-    context.lineWidth = size * 0.006;
-    context.beginPath();
-    context.arc(model, model, right * 0.97, 0, TAU);
-    context.stroke();
-    context.fillStyle = '#C3875D';
-    context.beginPath();
-    context.arc(model, model, right * POCKETS.r0, 0, TAU);
-    context.fill();
-}
+        context.lineWidth = size * 0.006;
+        context.beginPath();
+        context.arc(model, model, right * 0.97, 0, TAU);
+        context.stroke();
+        context.fillStyle = '#C3875D';
+        context.beginPath();
+        context.arc(model, model, right * POCKETS.r0, 0, TAU);
+        context.fill();
+    }
 }
 
-const FACE_R   = 0.4;
+const FACE_R  = 0.4;
 const POCKETS = { r0: 0.52, r1: 0.76 };
 
 const IN_POCKET = (POCKETS.r0 + POCKETS.r1) / 2;
-const ON_RIM   = 1.13;
+const ON_RIM    = 1.13;
 
 const BALL = { r: 0.026, rim: 0.045, pocket: 0.03 };
 
@@ -126,7 +126,7 @@ function drawFelt(context: CanvasRenderingContext2D, width: number, height: numb
 
     for (const second of BETS)
     {
-        const x  = (second.x + HALF.x - BOX.w / 2) * factor;
+        const x = (second.x + HALF.x - BOX.w / 2) * factor;
         const y = (BOX.z + HALF.z - BOX.d / 2) * factor;
         context.fillStyle = POCKET[second.bet];
         rr({ context, x, y, width: BOX.w * factor, height: BOX.d * factor, radius: 14 });
@@ -176,8 +176,8 @@ function drawBoard(context: CanvasRenderingContext2D, width: number, height: num
         };
 
         const col = colorOf(count);
-        const y  = 26 + i * 33;
-        const x  = chooseX();
+        const y   = 26 + i * 33;
+        const x   = chooseX();
         context.font = `800 ${i ? 26 : 34}px ${FONT}`;
         context.textAlign = 'center';
         context.fillStyle = col === 'black' ? '#D8DEE3' : POCKET[col];
@@ -199,83 +199,85 @@ function buildTable()
 
     return finishBowl();
 
-function finishBowl()
-{
-const bowl = new Group();
-    bowl.position.set(0, TOP, WHEEL_AT.z);
-    group.add(bowl);
-    bowl.add(mesh({ geo: new CylinderGeometry(0.5, 0.46, 0.08, 36), material: 0x6B3E26, x: 0, y: 0.04, z: 0, cast: true }));
-    const track = new Mesh(new LatheGeometry([new Vector2(0.4, 0.108), new Vector2(0.49, 0.132)], 48),
-        new MeshLambertMaterial({ color: 0x3A2014, side: DoubleSide }));
-    track.receiveShadow = true;
-    bowl.add(track);
-    const rim = mesh({ geo: new TorusGeometry(0.49, 0.02, 8, 48), material: 0xE3B23C, x: 0, y: 0.132, z: 0 });
-    rim.rotation.x = Math.PI / 2;
-    bowl.add(rim);
-    const faceTex = canvasTex(512, 512, (context, width) => drawWheel(context, width));
-    const face    = new Mesh(new CylinderGeometry(FACE_R, FACE_R, 0.03, 37), [mat(0x5B3A26), new MeshLambertMaterial({ map: faceTex.tex }), mat(0x5B3A26)]);
-    face.position.y = 0.09;
-    face.receiveShadow = true;
-    const up            = 0.015;
-    const right        = FACE_R * 0.984;
-    return finishWall();
-
-function finishWall()
-{
-const r0           = POCKETS.r0 * right;
-    const r1           = POCKETS.r1 * right;
-    const FRET_H       = 0.03;
-    const frets: Part[] = WHEEL.map((_, index) =>
+    function finishBowl()
     {
-        const second = -(index + 0.5) * SEG;
-        const rm    = (r0 + r1) / 2;
+        const bowl = new Group();
+        bowl.position.set(0, TOP, WHEEL_AT.z);
+        group.add(bowl);
+        bowl.add(mesh({ geo: new CylinderGeometry(0.5, 0.46, 0.08, 36), material: 0x6B3E26, x: 0, y: 0.04, z: 0, cast: true }));
+        const track = new Mesh(new LatheGeometry([new Vector2(0.4, 0.108), new Vector2(0.49, 0.132)], 48),
+            new MeshLambertMaterial({ color: 0x3A2014, side: DoubleSide }));
+        track.receiveShadow = true;
+        bowl.add(track);
+        const rim = mesh({ geo: new TorusGeometry(0.49, 0.02, 8, 48), material: 0xE3B23C, x: 0, y: 0.132, z: 0 });
+        rim.rotation.x = Math.PI / 2;
+        bowl.add(rim);
+        const faceTex = canvasTex(512, 512, (context, width) => drawWheel(context, width));
+        const face    = new Mesh(new CylinderGeometry(FACE_R, FACE_R, 0.03, 37), [mat(0x5B3A26), new MeshLambertMaterial({ map: faceTex.tex }), mat(0x5B3A26)]);
+        face.position.y = 0.09;
+        face.receiveShadow = true;
+        const up    = 0.015;
+        const right = FACE_R * 0.984;
 
-        return { geo: G.box, at: [rm * Math.cos(second), up + FRET_H / 2, -rm * Math.sin(second)], rot: [0, second, 0], scale: [r1 - r0, FRET_H, 0.007] };
-    });
-    face.add(mesh({ geo: bake(frets), material: 0xE3B23C, x: 0, y: 0, z: 0, cast: true }));
-    const wall = mesh({ geo: new TorusGeometry(r1, 0.006, 6, 74), material: 0xE3B23C, x: 0, y: up + 0.006, z: 0 });
-    wall.rotation.x = Math.PI / 2;
-    face.add(wall);
-    face.add(mesh({ geo: new CylinderGeometry(r0 * 0.6, r0, 0.045, 37), material: 0xC3875D, x: 0, y: up + 0.0225, z: 0, cast: true }));
-    face.add(mesh({ geo: new ConeGeometry(0.05, 0.1, 8), material: 0xF2C14E, x: 0, y: up + 0.045 + 0.05, z: 0, cast: true }));
-    const cross = new BoxGeometry(0.15, 0.012, 0.012);
-    face.add(mesh({ geo: cross, material: 0xF2C14E, x: 0, y: up + 0.13, z: 0 }), mesh({ geo: cross, material: 0xF2C14E, x: 0, y: up + 0.13, z: 0 }).rotateY(Math.PI / 2));
-    bowl.add(face);
-    // the ball goes round on its own pivot, in the bowl but not turning with the face: bright white, so it shows
-    const pivot = new Object3D();
-    pivot.position.y = 0.1;
-    bowl.add(pivot);
-    const ball = new Mesh(G.sphere, new MeshLambertMaterial({ color: 0xFFFFFF, emissive: 0x8A8A8A }));
-    ball.castShadow = true;
-    return finishBoard();
+        return finishWall();
 
-function finishBoard()
-{
-ball.scale.setScalar(BALL.r);
-    pivot.add(ball);
-    ball.visible = false;
-    // the board of last numbers on its post, beside the wheel and low enough to stay in view at the table
-    const boardTex = canvasTex(BOARD.w, BOARD.h, drawBoard);
-    const board    = new Group();
-    board.position.set(BOARD_AT.x, 0, BOARD_AT.z);
-    group.add(board);
-    const post = BOARD_AT.y - BOARD_AT.h / 2 - TOP;
-    board.add(mesh({ geo: new CylinderGeometry(0.02, 0.02, post, 8), material: 0x8A949C, x: 0, y: TOP + post / 2, z: 0 }));
-    board.add(mesh({ geo: new CylinderGeometry(0.06, 0.07, 0.02, 12), material: 0x8A949C, x: 0, y: TOP + 0.01, z: 0, cast: true }));
-    board.add(mesh({ geo: new BoxGeometry(BOARD_AT.w, BOARD_AT.h, 0.05), material: 0x2A0F16, x: 0, y: BOARD_AT.y, z: 0, cast: true }));
-    const screen = new Mesh(new PlaneGeometry(BOARD_AT.w - 0.02, 2 * (BOARD_AT.w - 0.02)), new MeshBasicMaterial({ map: boardTex.tex }));
-    screen.position.set(0, BOARD_AT.y, 0.027);
-    board.add(screen);
-    board.rotation.y = -0.25;
-    const croupier = allYear(new Person(SUITS[2], 'fancy')).standStill();
-    croupier.position.set(0, 0, -1.15);
-    group.add(croupier);
-    const voice = speaker(group, 2.0);
+        function finishWall()
+        {
+            const r0            = POCKETS.r0 * right;
+            const r1            = POCKETS.r1 * right;
+            const FRET_H        = 0.03;
+            const frets: Part[] = WHEEL.map((_, index) =>
+            {
+                const second = -(index + 0.5) * SEG;
+                const rm     = (r0 + r1) / 2;
 
-    return { g: group, face, pivot, ball, board, boardTex, voice };
-}
-}
-}
+                return { geo: G.box, at: [rm * Math.cos(second), up + FRET_H / 2, -rm * Math.sin(second)], rot: [0, second, 0], scale: [r1 - r0, FRET_H, 0.007] };
+            });
+            face.add(mesh({ geo: bake(frets), material: 0xE3B23C, x: 0, y: 0, z: 0, cast: true }));
+            const wall = mesh({ geo: new TorusGeometry(r1, 0.006, 6, 74), material: 0xE3B23C, x: 0, y: up + 0.006, z: 0 });
+            wall.rotation.x = Math.PI / 2;
+            face.add(wall);
+            face.add(mesh({ geo: new CylinderGeometry(r0 * 0.6, r0, 0.045, 37), material: 0xC3875D, x: 0, y: up + 0.0225, z: 0, cast: true }));
+            face.add(mesh({ geo: new ConeGeometry(0.05, 0.1, 8), material: 0xF2C14E, x: 0, y: up + 0.045 + 0.05, z: 0, cast: true }));
+            const cross = new BoxGeometry(0.15, 0.012, 0.012);
+            face.add(mesh({ geo: cross, material: 0xF2C14E, x: 0, y: up + 0.13, z: 0 }), mesh({ geo: cross, material: 0xF2C14E, x: 0, y: up + 0.13, z: 0 }).rotateY(Math.PI / 2));
+            bowl.add(face);
+            // the ball goes round on its own pivot, in the bowl but not turning with the face: bright white, so it shows
+            const pivot = new Object3D();
+            pivot.position.y = 0.1;
+            bowl.add(pivot);
+            const ball = new Mesh(G.sphere, new MeshLambertMaterial({ color: 0xFFFFFF, emissive: 0x8A8A8A }));
+            ball.castShadow = true;
+
+            return finishBoard();
+
+            function finishBoard()
+            {
+                ball.scale.setScalar(BALL.r);
+                pivot.add(ball);
+                ball.visible = false;
+                // the board of last numbers on its post, beside the wheel and low enough to stay in view at the table
+                const boardTex = canvasTex(BOARD.w, BOARD.h, drawBoard);
+                const board    = new Group();
+                board.position.set(BOARD_AT.x, 0, BOARD_AT.z);
+                group.add(board);
+                const post = BOARD_AT.y - BOARD_AT.h / 2 - TOP;
+                board.add(mesh({ geo: new CylinderGeometry(0.02, 0.02, post, 8), material: 0x8A949C, x: 0, y: TOP + post / 2, z: 0 }));
+                board.add(mesh({ geo: new CylinderGeometry(0.06, 0.07, 0.02, 12), material: 0x8A949C, x: 0, y: TOP + 0.01, z: 0, cast: true }));
+                board.add(mesh({ geo: new BoxGeometry(BOARD_AT.w, BOARD_AT.h, 0.05), material: 0x2A0F16, x: 0, y: BOARD_AT.y, z: 0, cast: true }));
+                const screen = new Mesh(new PlaneGeometry(BOARD_AT.w - 0.02, 2 * (BOARD_AT.w - 0.02)), new MeshBasicMaterial({ map: boardTex.tex }));
+                screen.position.set(0, BOARD_AT.y, 0.027);
+                board.add(screen);
+                board.rotation.y = -0.25;
+                const croupier = allYear(new Person(SUITS[2], 'fancy')).standStill();
+                croupier.position.set(0, 0, -1.15);
+                group.add(croupier);
+                const voice = speaker(group, 2.0);
+
+                return { g: group, face, pivot, ball, board, boardTex, voice };
+            }
+        }
+    }
 }
 
 // ---------- state ----------
@@ -296,8 +298,8 @@ const stacks = new Set<Group>();
 // ---------- controls ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('roulette');
-const msg        = elementById('rouletteMsg');
-const historyEl  = elementById('history');
+const msg         = elementById('rouletteMsg');
+const historyEl   = elementById('history');
 const spinBtn     = elementById('spin') as HTMLButtonElement;
 
 const LABELS: Record<Bet, string> = { red: 'Red', black: 'Black', green: 'Green' };
@@ -384,7 +386,7 @@ function startSpin()
 
 function placeBall(spin2: Spin, time: number)
 {
-    const second  = table!.ball;
+    const second = table!.ball;
     const factor = Math.min(1, time / LAND);
     // the winning pocket's place round the bowl, as the wheel turns: it ends up at the pivot's +x
     const pocket = -WHEEL.indexOf(spin2.round.pocket as typeof WHEEL[number]) * SEG - angle;
@@ -417,42 +419,42 @@ function settle()
 
     applyHistory();
 
-function applyHistory()
-{
-if (won > 0)
+    function applyHistory()
     {
-        popText('+' + money(won), TABLE);
-        win();
-        cheer();
-    }
-    else
-    {
-        lose();
-    }
+        if (won > 0)
+        {
+            popText('+' + money(won), TABLE);
+            win();
+            cheer();
+        }
+        else
+        {
+            lose();
+        }
 
-    if (won > 0 && on === 'green')
-    {
-        table!.voice.say('Green!');
+        if (won > 0 && on === 'green')
+        {
+            table!.voice.say('Green!');
+        }
+
+        payChips(spin2);
+        history.unshift(pocket);
+        history.length = Math.min(history.length, 10);
+        historyEl.replaceChildren(...history.map(count =>
+        {
+            const el = document.createElement('span');
+            el.className = 'pocket ' + colorOf(count);
+            el.textContent = String(count);
+
+            return el;
+        }));
+
+        if (table)
+        {
+            drawBoard(table.boardTex.ctx, BOARD.w, BOARD.h);
+            table.boardTex.tex.needsUpdate = true;
+        }
     }
-
-    payChips(spin2);
-    history.unshift(pocket);
-    history.length = Math.min(history.length, 10);
-    historyEl.replaceChildren(...history.map(count =>
-    {
-        const el = document.createElement('span');
-        el.className = 'pocket ' + colorOf(count);
-        el.textContent = String(count);
-
-        return el;
-    }));
-
-    if (table)
-    {
-        drawBoard(table.boardTex.ctx, BOARD.w, BOARD.h);
-        table.boardTex.tex.needsUpdate = true;
-    }
-}
 
     msg.textContent = resultLine(spin2.round);
     refresh();
@@ -460,10 +462,10 @@ if (won > 0)
 
 function payChips(spin2: Spin)
 {
-    const group                = table!.g;
+    const group               = table!.g;
     const chips               = spin2.chips;
     const { win: won, stake } = spin2.round;
-    const away                 = (group2: Group, z: number) => slide({ object: group2, to:     group2.position.clone().setZ(z), dur:    0.45, lift:   0.05, done:   () =>
+    const away                = (group2: Group, z: number) => slide({ object: group2, to:     group2.position.clone().setZ(z), dur:    0.45, lift:   0.05, done:   () =>
     {
         group.remove(group2);
         stacks.delete(group2);

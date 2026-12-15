@@ -42,7 +42,7 @@ export function moveOf(rush: Rush | null, finish: Finish): Move | null
         return null;
     }
 
-    const kind2  = bossOf(rush.boss).kind ?? 'partner';
+    const kind2 = bossOf(rush.boss).kind ?? 'partner';
     const moves = MOVES[kind2];
 
     if (finish === 'grand')

@@ -2,12 +2,12 @@ import { Mesh, type MeshLambertMaterial, Sprite, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame } from './helpers';
 
-const HILL    = { x0: -37, x1: -24.95, z0: -6, z1: 12, y: 2.4 };
+const HILL   = { x0: -37, x1: -24.95, z0: -6, z1: 12, y: 2.4 };
 const SPRING = { x: -29.6, z: 0.8 };
 const RX     = 1.85;
 const RZ     = 1.5;
-const where   = (point: { m: { elements: number[] } }) => new Vector3(point.m.elements[12], point.m.elements[13], point.m.elements[14]);
-const key     = (point: { m: { elements: number[] } }) => point.m.elements.map(element => element.toFixed(5)).join();
+const where  = (point: { m: { elements: number[] } }) => new Vector3(point.m.elements[12], point.m.elements[13], point.m.elements[14]);
+const key    = (point: { m: { elements: number[] } }) => point.m.elements.map(element => element.toFixed(5)).join();
 
 describe('the terrace spring', () =>
 {
@@ -48,12 +48,12 @@ describe('the terrace spring', () =>
 
         // the ground: level round the pool, never quite flat elsewhere, just under the ground at its feet, and in patches
         const geometry = hillside({ hill: HILL, cx: 0, cz: 0, flat: { x: SPRING.x, z: SPRING.z, r: 2.6 } });
-        const point   = geometry.attributes.position;
-        const color2  = geometry.attributes.color;
+        const point    = geometry.attributes.position;
+        const color2   = geometry.attributes.color;
         expect(color2.count).toBe(point.count);
         const shades = new Set<string>();
         let lowest   = Infinity;
-        let bumps   = 0;
+        let bumps    = 0;
 
         for (let i = 0; i < point.count; i++)
         {
@@ -78,10 +78,10 @@ describe('the terrace spring', () =>
         expect(shades.size).toBeGreaterThan(5);
 
         // Low's wall: one plain piece as high as the hill, running down with its banks at both ends
-        const slab       = wallSlab({ z0: HILL.z0 - 0.4, z1: HILL.z1 + 0.95, zc: 0, thick: 0.25, callback: z => hillHeight(HILL, HILL.x1, z) });
+        const slab      = wallSlab({ z0: HILL.z0 - 0.4, z1: HILL.z1 + 0.95, zc: 0, thick: 0.25, callback: z => hillHeight(HILL, HILL.x1, z) });
         const position2 = slab.attributes.position;
         expect(slab.index).toBeNull();
-        let top    = 0;
+        let top   = 0;
         let north = 0;
         let south = 0;
 
@@ -117,17 +117,17 @@ describe('the terrace spring', () =>
         expect(Math.max(...rs) - Math.min(...rs)).toBeGreaterThan(0.15);
         // the water: deep in the middle, pale at its rim, which is the shore
         const geometry = poolWater({ rx: RX, rz: RZ, deep: 0x102030, mid: 0x405060, rim: 0xF0E0D0, callback: dice(1) });
-        const wp      = geometry.attributes.position;
-        const wc      = geometry.attributes.color;
-        const end     = wp.count - 1;
+        const wp       = geometry.attributes.position;
+        const wc       = geometry.attributes.color;
+        const end      = wp.count - 1;
         expect([wc.getX(0), wc.getY(0), wc.getZ(0)].map(value => Math.round(value * 255))).toEqual([0x10, 0x20, 0x30]);
         expect([wc.getX(end), wc.getY(end), wc.getZ(end)].map(value => Math.round(value * 255))).toEqual([0xF0, 0xE0, 0xD0]);
-        const x  = wp.getX(end) / RX;
+        const x = wp.getX(end) / RX;
         const z = -wp.getY(end) / RZ;
         expect(Math.hypot(x, z)).toBeCloseTo(shore(Math.atan2(z, x)), 5);
 
         // the boulders: the same ones on the same dice, big and small, and none where the pipe leaves the pool (east)
-        const first   = rocks();
+        const first  = rocks();
         const second = rocks();
         const gap    = { a: 0, w: 0.16 };
         poolRocks({ into: first, rx: RX, rz: RZ, y: HILL.y, callback: dice(0x5915), gap });
@@ -146,10 +146,10 @@ describe('the terrace spring', () =>
         }
 
         const heightAt = (zz: number) => hillHeight(HILL, HILL.x1, zz);
-        const behind  = (zz: number) => zz > -3.15 && zz < 4.75 ? 1.0 : 0;
+        const behind   = (zz: number) => zz > -3.15 && zz < 4.75 ? 1.0 : 0;
         const all      = new Build();
-        const cut     = new Build();
-        const grass   = new Build();
+        const cut      = new Build();
+        const grass    = new Build();
         dryWall({ build: all, green: grass, z0: HILL.z0 - 0.4, z1: HILL.z1 + 0.95, callback: heightAt, callback2: dice(0x5916) });
         dryWall({ build: cut, green: new Build(), z0: HILL.z0 - 0.4, z1: HILL.z1 + 0.95, callback: heightAt, callback2: dice(0x5916), hidden: behind });
         expect(all.pieces.length).toBeGreaterThan(200);
@@ -163,7 +163,7 @@ describe('the terrace spring', () =>
 
         expect(cut.pieces.length).toBeLessThan(all.pieces.length - 20);
         const whole = new Set(all.pieces.map(key));
-        const kept = new Set(cut.pieces.map(key));
+        const kept  = new Set(cut.pieces.map(key));
 
         for (const piece2 of cut.pieces)
         {
@@ -183,7 +183,7 @@ describe('the terrace spring', () =>
         }
 
         // the lantern: stone, with a box of paper panes for its light and a cap of snow for winter
-        const stone  = new Build();
+        const stone = new Build();
         const panes = new Build();
         const snow  = new Build();
         stoneLantern({ build: stone, glow: panes, matrix: at({ x: 0, y: 0, z: 0 }), snow });
@@ -197,7 +197,7 @@ describe('the terrace spring', () =>
         const game       = await loadGame({ tiles: bought('pack', 'turret', 'net', 'sushi', 'paddy') });
         const { choose } = await import('../src/graphics');
         const hill       = game.farm.farmPieces[4];
-        const lamp      = game.farm.springLamp;
+        const lamp       = game.farm.springLamp;
         expect(game.layout.stage.n).toBe(2);
         expect(hill.visible).toBe(true);
         // the glow comes from over the lantern beside the pool, not from over the water
@@ -206,7 +206,7 @@ describe('the terrace spring', () =>
         expect(off).toBeGreaterThan(2.2);
         expect(off).toBeLessThan(3.6);
         // its panes light up with it
-        const lit: Mesh[]      = [];
+        const lit: Mesh[]     = [];
         const puffs: Sprite[] = [];
         hill.traverse(object =>
         {
@@ -257,7 +257,7 @@ describe('the terrace spring', () =>
         expect(seen.size).toBe(14);
 
         // High and Low: one or the other shows; Low has the wall, the rocks, the pool, the pipe and the lantern, plain
-        const low   = hill.children[0];
+        const low  = hill.children[0];
         const high = lit[0].parent!;
         choose('high');
         expect([low.visible, high.visible]).toEqual([false, true]);

@@ -42,33 +42,33 @@ function mix()
     plain.connect(door);
     room = audio.createGain();
     room.connect(plain);
-    const verb  = audio.createConvolver();
+    const verb = audio.createConvolver();
     applySend();
 
-function applySend()
-{
-const send = audio.createGain();
-    verb.buffer = impulse(2.8, 2.2);
-    send.gain.value = 0.24;
-    room.connect(send);
-    send.connect(verb);
-    verb.connect(door);
-    const count = 9;
-    const re   = new Float32Array(count);
-    const im   = new Float32Array(count);
-
-    for (let index = 1; index < count; index++)
+    function applySend()
     {
-        im[index] = (index % 2 ? 1 : 0.7) / index ** 1.1;
-    }
+        const send = audio.createGain();
+        verb.buffer = impulse(2.8, 2.2);
+        send.gain.value = 0.24;
+        room.connect(send);
+        send.connect(verb);
+        verb.connect(door);
+        const count = 9;
+        const re    = new Float32Array(count);
+        const im    = new Float32Array(count);
 
-    reed = audio.createPeriodicWave(re, im);
-}
+        for (let index = 1; index < count; index++)
+        {
+            im[index] = (index % 2 ? 1 : 0.7) / index ** 1.1;
+        }
+
+        reed = audio.createPeriodicWave(re, im);
+    }
 }
 
 function impulse(secs: number, decay: number)
 {
-    const audio        = audioContext()!;
+    const audio       = audioContext()!;
     const count       = Math.floor(audio.sampleRate * secs);
     const audioBuffer = audio.createBuffer(2, count, audio.sampleRate);
 
@@ -93,7 +93,7 @@ function keys({ name, time, value2, distance, roll = 0.007 }: { name: Chord; tim
 {
     VOICINGS[name].forEach((model, j) =>
     {
-        const item     = hz(model);
+        const item    = hz(model);
         const partial = wet();
         tone({ ...partial, t: time + j * roll, f: item, a: 0.008, d: distance, v: value2 });
         tone({ ...partial, t: time + j * roll, f: item, type: 'triangle', detune: 5, a: 0.008, d: distance * 0.6, v: value2 * 0.4, lp: 2200 });
@@ -102,7 +102,7 @@ function keys({ name, time, value2, distance, roll = 0.007 }: { name: Chord; tim
 
 function upright({ model, time, distance, value2 }: { model: number; time: number; distance: number; value2: number })
 {
-    const item     = hz(model);
+    const item    = hz(model);
     const partial = dry();
     tone({ ...partial, t: time, f: item, a: 0.012, d: distance, v: value2 });
     tone({ ...partial, t: time, f: item, type: 'triangle', a: 0.012, d: distance * 0.6, v: value2 * 0.45, lp: 520 });
@@ -110,12 +110,12 @@ function upright({ model, time, distance, value2 }: { model: number; time: numbe
 
 function muted({ model, time, hold, value2 }: { model: number; time: number; hold: number; value2: number })
 {
-    const item   = hz(model);
+    const item  = hz(model);
     const count = Math.max(2, Math.min(12, Math.floor(3500 / item)));
 
     if (!harmon[count])
     {
-        const re  = new Float32Array(count + 1);
+        const re = new Float32Array(count + 1);
         const im = new Float32Array(count + 1);
 
         for (let index = 1; index <= count; index++)
@@ -133,7 +133,7 @@ function muted({ model, time, hold, value2 }: { model: number; time: number; hol
 
 function tenor({ model, time, hold, value2 }: { model: number; time: number; hold: number; value2: number })
 {
-    const item     = hz(model - 24);
+    const item    = hz(model - 24);
     const partial = wet();
     tone({ ...partial, t: time, f: item, wave: reed, scoop: 0.985, a: 0.07, hold, d: 0.22, v: value2, vib: [5, item * 0.004], lp: Math.min(2000, item * 5), lp2: Math.min(1200, item * 2.6) });
     noise({ ...partial, t: time, f: Math.min(1500, item * 3), q: 1, a: 0.06, hold: hold * 0.7, d: 0.14, v: value2 * 0.45 });
@@ -191,62 +191,62 @@ export function playNoir(i: number, time: number)
         mix();
     }
 
-    const bar     = Math.floor(i / 10) % TUNE.length;
+    const bar    = Math.floor(i / 10) % TUNE.length;
     const scale  = i % 10;
     const st     = eighth();
     const bridge = bar >= BRIDGE_BAR_LIMIT && bar < BRIDGE_BAR_LIMIT_2;
-    const at      = scale % 2 ? time + (NOIR.swing - 0.5) * 2 * st : time;
-    const beat    = scale % 2 ? -1 : scale / 2;
+    const at     = scale % 2 ? time + (NOIR.swing - 0.5) * 2 * st : time;
+    const beat   = scale % 2 ? -1 : scale / 2;
 
     applyKeys();
 
-function applyKeys()
-{
-if (beat >= 0)
+    function applyKeys()
     {
-        upright({ model: bassLine({bar, bridge})[beat], time: at, distance: st * 1.7, value2: 0.19 });
-    }
-
-    if (!bridge)
-    {
-        if (scale === 0)
+        if (beat >= 0)
         {
-            keys({ name: 'Dmadd9', time: at, value2: 0.03, distance: st * 2.6 });
+            upright({ model: bassLine({bar, bridge})[beat], time: at, distance: st * 1.7, value2: 0.19 });
         }
 
-        if (scale === PLAY_NOIR_SCALE_VALUE && bar === PLAY_NOIR_BAR_VALUE)
+        if (!bridge)
         {
-            keys({ name: 'DmMaj9', time: at, value2: 0.026, distance: st * 4, roll: 0.035 });
+            if (scale === 0)
+            {
+                keys({ name: 'Dmadd9', time: at, value2: 0.03, distance: st * 2.6 });
+            }
+
+            if (scale === PLAY_NOIR_SCALE_VALUE && bar === PLAY_NOIR_BAR_VALUE)
+            {
+                keys({ name: 'DmMaj9', time: at, value2: 0.026, distance: st * 4, roll: 0.035 });
+            }
+            else if (scale === PLAY_NOIR_SCALE_VALUE_2)
+            {
+                keys({ name: 'Em7b5', time: at, value2: 0.026, distance: st * 2.6 });
+            }
         }
-        else if (scale === PLAY_NOIR_SCALE_VALUE_2)
+        else
         {
-            keys({ name: 'Em7b5', time: at, value2: 0.026, distance: st * 2.6 });
+            if (scale === 0)
+            {
+                keys({ name: BRIDGE[bar - 8], time: at, value2: 0.03, distance: st * 5 });
+            }
+
+            if (scale === PLAY_NOIR_SCALE_VALUE)
+            {
+                keys({ name: BRIDGE[bar - 8], time: at, value2: 0.022, distance: st * 3 });
+            }
         }
-    }
-    else
-    {
+
         if (scale === 0)
         {
-            keys({ name: BRIDGE[bar - 8], time: at, value2: 0.03, distance: st * 5 });
+            swirl(at, st * 5.5);
         }
 
         if (scale === PLAY_NOIR_SCALE_VALUE)
         {
-            keys({ name: BRIDGE[bar - 8], time: at, value2: 0.022, distance: st * 3 });
+            swirl(at, st * 3.5, 0.013);
+            brush(at, 0.024);
         }
     }
-
-    if (scale === 0)
-    {
-        swirl(at, st * 5.5);
-    }
-
-    if (scale === PLAY_NOIR_SCALE_VALUE)
-    {
-        swirl(at, st * 3.5, 0.013);
-        brush(at, 0.024);
-    }
-}
 
     if (scale === 2 || scale === PLAY_NOIR_SCALE_VALUE)
     {
@@ -277,10 +277,10 @@ if (beat >= 0)
 export function noirScore(i: number)
 {
     const bar     = Math.floor(i / 10) % TUNE.length;
-    const scale  = i % 10;
-    const bridge = bar >= BRIDGE_BAR_LIMIT && bar < BRIDGE_BAR_LIMIT_2;
+    const scale   = i % 10;
+    const bridge  = bar >= BRIDGE_BAR_LIMIT && bar < BRIDGE_BAR_LIMIT_2;
     const blowing = TUNE[bar].some(([on, , len]) => on <= scale && scale < on + len);
-    const note   = TUNE[bar].some(([on]) => on === scale);
+    const note    = TUNE[bar].some(([on]) => on === scale);
 
     return {
         bar, s:          scale, beat:       scale % 2 === 0, bridge,

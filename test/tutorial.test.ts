@@ -37,7 +37,7 @@ describe('the tutorial', () =>
     {
         const { g, tut, now, draw, said } = await setup();
         const { PAD, PILE }               = g.stations;
-        const { C1 }                     = g.counters;
+        const { C1 }                      = g.counters;
         g.run(0.1);
         expect(now()).toBe('fish');
         draw();

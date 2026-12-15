@@ -19,10 +19,10 @@ const EASE_FACTOR_THRESHOLD   = 0.5;
 const DRAW_CARDS_COLUMN_LIMIT = 3;
 
 const tommy2 = DESKS.tommy;
-const FACE  = BOOTHS.tommy.face;
+const FACE   = BOOTHS.tommy.face;
 
 const TOP  = { x: tommy2.x, y: CY + tommy2.h + 0.02, z: tommy2.z };
-const GAP = 0.2;
+const GAP  = 0.2;
 const CARD = { w: 0.13, d: 0.19, h: 0.004 };
 
 const time = { gather: 0.4, show: 1.6, flip: 0.25, swapSlow: 0.55, swapFast: 0.16, reveal: 1.4 };
@@ -60,9 +60,9 @@ const black = (rank: string, suit: string) => canvasTex(64, 90, (context, width,
     context.font = '44px serif';
     context.fillText(suit, width / 2, height / 2 + 4);
 }).tex;
-const edge     = new MeshLambertMaterial({ color: 0xE8E0CC });
+const edge    = new MeshLambertMaterial({ color: 0xE8E0CC });
 const backMat = new MeshLambertMaterial({ map: back.tex });
-const cardGeo  = new BoxGeometry(CARD.w, CARD.h, CARD.d);
+const cardGeo = new BoxGeometry(CARD.w, CARD.h, CARD.d);
 
 const top = new Group();
 top.position.set(TOP.x, TOP.y, TOP.z);
@@ -72,7 +72,7 @@ parts.den.add(top);
 const cards = [black('8', '♠'), QUEEN, black('8', '♣')].map(face =>
 {
     const group = new Group();
-    const mesh = new Mesh(cardGeo, [edge, edge, backMat, new MeshLambertMaterial({ map: face }), edge, edge]);
+    const mesh  = new Mesh(cardGeo, [edge, edge, backMat, new MeshLambertMaterial({ map: face }), edge, edge]);
     // its face is the underside: turned over, it shows the right way up to someone in front of the table
     mesh.rotation.y = Math.PI;
     group.add(mesh);
@@ -94,7 +94,7 @@ type Phase = 'gather' | 'show' | 'shuffle' | 'pick' | 'reveal';
 interface Play { round: MonteRound; phase: Phase; t: number; dur: number; from: number[]; up: number[] }
 let play: Play | null = null;
 
-let lie    = [0, 1, 2];
+let lie   = [0, 1, 2];
 let upNow = [0, 0, 0];
 
 const ease    = (factor: number) => factor < EASE_FACTOR_THRESHOLD ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
@@ -112,78 +112,79 @@ function drawCards()
         return;
     }
 
-    const play2   = play;
+    const play2  = play;
     const round2 = play2.round;
 
     applyPlay22();
 
-function applyPlay22()
-{
-if (play2.phase === 'gather')
+    function applyPlay22()
     {
-        const factor = ease(clamp01(play2.t / time.gather));
-
-        for (let column2 = 0; column2 < DRAW_CARDS_COLUMN_LIMIT; column2++)
+        if (play2.phase === 'gather')
         {
-            lay({ color: column2, at: play2.from[column2] + (column2 - play2.from[column2]) * factor, lift: 0, up: play2.up[column2] * (1 - factor) });
-        }
-    }
-    else if (play2.phase === 'show')
-    {
-    // the queen turns up, stays up a moment, and goes back down
-        const up = clamp01(play2.t / time.flip) - clamp01((play2.t - (time.show - time.flip)) / time.flip);
+            const factor = ease(clamp01(play2.t / time.gather));
 
-        for (let column3 = 0; column3 < DRAW_CARDS_COLUMN_LIMIT; column3++)
-        {
-            lay({ color: column3, at: column3, lift: 0, up: column3 === QUEEN_CARD ? up : 0 });
-        }
-    }
-    else if (play2.phase === 'shuffle')
-    {
-        const applyPlay2 = () =>
-{
-const i                = Math.min(round2.swaps.length - 1, Math.floor(play2.t / play2.dur));
-        const factor2         = ease(clamp01(play2.t / play2.dur - i));
-        const at               = placesAfter(round2.swaps, i);
-        const [first, second] = round2.swaps[i];
-
-        for (let column4 = 0; column4 < DRAW_CARDS_COLUMN_LIMIT; column4++)
-        {
-            if (at[column4] !== first && at[column4] !== second)
+            for (let column2 = 0; column2 < DRAW_CARDS_COLUMN_LIMIT; column2++)
             {
-                lay({ color: column4, at: at[column4] });
-                continue;
+                lay({ color: column2, at: play2.from[column2] + (column2 - play2.from[column2]) * factor, lift: 0, up: play2.up[column2] * (1 - factor) });
             }
-
-            // the two being swapped pass each other, one in front and one behind
-            const to    = at[column4] === first ? second : first;
-            const side = at[column4] === first ? 1 : -1;
-            lay({ color: column4, at: at[column4] + (to - at[column4]) * factor2, lift: 0.01 * Math.sin(Math.PI * factor2), up: 0, dz: side * 0.09 * Math.sin(Math.PI * factor2) });
         }
-};
-applyPlay2();
-    }
-    else
-    {
-        const at = placesAfter(round2.swaps, round2.swaps.length);
-
-        for (let column5 = 0; column5 < DRAW_CARDS_COLUMN_LIMIT; column5++)
+        else if (play2.phase === 'show')
         {
-            const mine = at[column5] === round2.picked;
-            // in a reveal, the one you picked turns first, then the other two
-            const up = play2.phase === 'reveal' ? clamp01((play2.t - (mine ? 0 : 0.5)) / time.flip) : 0;
-            lay({ color: column5, at: at[column5], lift: play2.phase === 'pick' ? 0.004 : 0, up });
+            // the queen turns up, stays up a moment, and goes back down
+            const up = clamp01(play2.t / time.flip) - clamp01((play2.t - (time.show - time.flip)) / time.flip);
+
+            for (let column3 = 0; column3 < DRAW_CARDS_COLUMN_LIMIT; column3++)
+            {
+                lay({ color: column3, at: column3, lift: 0, up: column3 === QUEEN_CARD ? up : 0 });
+            }
+        }
+        else if (play2.phase === 'shuffle')
+        {
+            const applyPlay2 = () =>
+            {
+                const i               = Math.min(round2.swaps.length - 1, Math.floor(play2.t / play2.dur));
+                const factor2         = ease(clamp01(play2.t / play2.dur - i));
+                const at              = placesAfter(round2.swaps, i);
+                const [first, second] = round2.swaps[i];
+
+                for (let column4 = 0; column4 < DRAW_CARDS_COLUMN_LIMIT; column4++)
+                {
+                    if (at[column4] !== first && at[column4] !== second)
+                    {
+                        lay({ color: column4, at: at[column4] });
+                        continue;
+                    }
+
+                    // the two being swapped pass each other, one in front and one behind
+                    const to   = at[column4] === first ? second : first;
+                    const side = at[column4] === first ? 1 : -1;
+                    lay({ color: column4, at: at[column4] + (to - at[column4]) * factor2, lift: 0.01 * Math.sin(Math.PI * factor2), up: 0, dz: side * 0.09 * Math.sin(Math.PI * factor2) });
+                }
+            };
+
+            applyPlay2();
+        }
+        else
+        {
+            const at = placesAfter(round2.swaps, round2.swaps.length);
+
+            for (let column5 = 0; column5 < DRAW_CARDS_COLUMN_LIMIT; column5++)
+            {
+                const mine = at[column5] === round2.picked;
+                // in a reveal, the one you picked turns first, then the other two
+                const up = play2.phase === 'reveal' ? clamp01((play2.t - (mine ? 0 : 0.5)) / time.flip) : 0;
+                lay({ color: column5, at: at[column5], lift: play2.phase === 'pick' ? 0.004 : 0, up });
+            }
         }
     }
-}
 }
 
 // ---------- panel ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('monte');
-const msg        = elementById('monteMsg');
-const dealBtn    = elementById('monteDeal') as HTMLButtonElement;
-const picks      = elementById('montePick');
+const msg         = elementById('monteMsg');
+const dealBtn     = elementById('monteDeal') as HTMLButtonElement;
+const picks       = elementById('montePick');
 
 const RULES: StakeRules = {
     chips:    () => [1, 5, 25, 100].map(count => count * CHIP),
@@ -313,7 +314,7 @@ const PLACE = ['left', 'middle', 'right'];
 function done({ walked = false }: { walked?: boolean } = {})
 {
     const round2 = play!.round;
-    const at    = placesAfter(round2.swaps, round2.swaps.length);
+    const at     = placesAfter(round2.swaps, round2.swaps.length);
     lie = at;
     upNow = walked ? at.map((_, index) => (index === QUEEN_CARD ? 1 : 0)) : [1, 1, 1];
     play = null;

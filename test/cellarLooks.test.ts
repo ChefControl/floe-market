@@ -60,7 +60,7 @@ const corners = (os: Object3D[]) =>
                 return;
             }
 
-            const point   = object2.geometry.attributes.position;
+            const point  = object2.geometry.attributes.position;
             const count2 = object2.geometry.drawRange.count === Infinity ? point.count : Math.min(point.count, object2.geometry.drawRange.count);
 
             for (let i = 0; i < count2; i++)
@@ -200,9 +200,9 @@ describe('the cellar upgrades\' looks', () =>
         // where the bowls are set out on the counters
         const places = BAR_PLACES.map(point => new Box3(new Vector3(point.x - 0.04, CY + BAR.top, point.z - 0.04), new Vector3(point.x + 0.04, CY + BAR.top + 0.2, point.z + 0.04)));
         // the row the rice racks are built along, as tall as they stand
-        const point   = machineAt('rice', 0);
+        const point  = machineAt('rice', 0);
         const second = machineAt('rice', MAX_MACHINES - 1);
-        const racks   = new Box3(new Vector3(point.x - 0.5, CY + 0.02, point.z - 0.35), new Vector3(second.x + 0.5, CY + 1.4, point.z + 0.35));
+        const racks  = new Box3(new Vector3(point.x - 0.5, CY + 0.02, point.z - 0.35), new Vector3(second.x + 0.5, CY + 1.4, point.z + 0.35));
         // every doorway, to a doorframe's height (the floors lie under them)
         const doors = DOORS.map(distance => new Box3(new Vector3(distance.x0, CY + 0.05, distance.z0), new Vector3(distance.x1, CY + 2.0, distance.z1)));
         const pts   = corners([...all('bowls'), ...all('cellarcrew'), ...all('street')]);

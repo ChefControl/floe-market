@@ -89,9 +89,9 @@ describe('the gloop ring', () =>
             return go(point.src);
         };
 
-        const taiko  = played2.filter(point => point.f === 66);
+        const taiko = played2.filter(point => point.f === 66);
         const shami = played2.filter(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76));
-        const bass   = played2.filter(point => point.type === 'custom' && near(point.f, hz(36)));
+        const bass  = played2.filter(point => point.type === 'custom' && near(point.f, hz(36)));
         expect(taiko.length && shami.length && bass.length).toBeTruthy();
         expect(taiko.every(wet)).toBe(true);
         expect(shami.every(wet)).toBe(true);
@@ -238,7 +238,7 @@ describe('the crowd', () =>
         }
 
         const chant = () => level(loop('chant'));
-        const roar = () => level(loop('roar'));
+        const roar  = () => level(loop('roar'));
 
         // from here, only the crowd's own clock runs (the game's own bouts would cheer over this one), with a full hall
         const run = (secs: number) =>
@@ -349,7 +349,7 @@ describe('the crowd', () =>
         const office                 = hears({ x: cellar.OFFICE.x, z: cellar.OFFICE.z + 1.5 });
         const dock                   = hears({ x: cellar.RING.x, z: cellar.RING.z, down: false });
         const loser                  = layout;
-        const undertow              = [loser.DEN, loser.LOANS, loser.VIP, loser.CARDS].map(radius => hears({ x: (radius.x0 + radius.x1) / 2, z: (radius.z0 + radius.z1) / 2 }));
+        const undertow               = [loser.DEN, loser.LOANS, loser.VIP, loser.CARDS].map(radius => hears({ x: (radius.x0 + radius.x1) / 2, z: (radius.z0 + radius.z1) / 2 }));
         expect(ringside).toBe(1);
         expect(undertow).toEqual([0, 0, 0, 0]); // none of it behind the Undertow's doors
         expect(stands).toBeGreaterThan(0.95);
@@ -453,8 +453,8 @@ describe('the crowd', () =>
         }
 
         // into the first fight (the fans buy soup for 20 s, sit down for 5, then the charge), the synthesised crowd on
-        const bed   = (item: number) => level(fake.played.find(played2 => played2.loop && played2.f === item)!);
-        let hubbub  = 0;
+        const bed  = (item: number) => level(fake.played.find(played2 => played2.loop && played2.f === item)!);
+        let hubbub = 0;
         let shouts = 0;
         let excite = 0;
 

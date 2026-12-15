@@ -12,7 +12,8 @@ let frame    = 0;
 let turns    = 0;
 let looks    = 0;
 let lastPass = -1;
-let walked = false;
+let walked   = false;
+
 export function batchStill(scene: Object3D)
 {
     root = scene;
@@ -23,6 +24,7 @@ export function batchStill(scene: Object3D)
     scene.add(drawn);
     scene.onBeforeRender = sync;
 }
+
 function discover()
 {
     root.traverse(object =>
@@ -47,6 +49,7 @@ function discover()
         members.add(member);
     });
 }
+
 declare module 'three'
 {
     interface BufferGeometry {
@@ -54,6 +57,7 @@ declare module 'three'
         verAt?: number; verNow?: number;
     }
 }
+
 function version(geometry2: BufferGeometry)
 {
     if (geometry2.verAt === looks)
@@ -66,9 +70,10 @@ function version(geometry2: BufferGeometry)
     return geometry2.verNow = (geometry2.attributes.position as BufferAttribute).version
     + ((geometry2.attributes.normal as BufferAttribute | undefined)?.version ?? 0) + (geometry2.index?.version ?? 0);
 }
+
 function snap(member: Member)
 {
-    const mesh2   = member.o;
+    const mesh2  = member.o;
     const color2 = (mesh2.material as MeshLambertMaterial).color;
     member.geo = mesh2.geometry;
     member.mat = mesh2.material as Material;
@@ -85,9 +90,10 @@ function snap(member: Member)
         member.b = color2.b;
     }
 }
+
 function changed(member: Member)
 {
-    const mesh2   = member.o;
+    const mesh2  = member.o;
     const color2 = (member.mat as MeshLambertMaterial).color;
 
     if (mesh2.geometry !== member.geo || mesh2.material !== member.mat || version(member.geo) !== member.ver)
@@ -111,10 +117,11 @@ function changed(member: Member)
 
     return false;
 }
+
 // Whether it's in the scene and showing: null when it's been taken out of the scene.
 function shown(object: Object3D)
 {
-    let seen   = object.visible;
+    let seen  = object.visible;
     let point = object;
 
     for (; point.parent; point = point.parent)
@@ -124,7 +131,9 @@ function shown(object: Object3D)
 
     return point === root ? seen : null;
 }
+
 export interface Placed { g: BufferGeometry; own: number; copy: boolean }
+
 function rebuild(second: Batch)
 {
     second.now = false;
@@ -154,30 +163,31 @@ function rebuild(second: Batch)
 
     addMember();
 
-function addMember()
-{
-if (second.cast)
+    function addMember()
     {
-        geo.setDrawRange(0, own);
-        mesh.onBeforeShadow = () => geo.setDrawRange(own, Infinity);
-        mesh.onAfterShadow = () => geo.setDrawRange(0, own);
-    }
+        if (second.cast)
+        {
+            geo.setDrawRange(0, own);
+            mesh.onBeforeShadow = () => geo.setDrawRange(own, Infinity);
+            mesh.onAfterShadow = () => geo.setDrawRange(0, own);
+        }
 
-    drawn.add(mesh);
+        drawn.add(mesh);
 
-    for (const member of second.members)
-    {
-        member.state = 'in';
-        member.o.layers.mask = 0;
+        for (const member of second.members)
+        {
+            member.state = 'in';
+            member.o.layers.mask = 0;
+        }
     }
-}
 
     return geo.attributes.position.count;
 }
+
 function sync()
 {
     const now = performance.now();
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt  = Math.min(0.1, (now - last) / 1000);
     last = now;
     looks++;
 
@@ -191,26 +201,31 @@ function sync()
     // (`place`'s marks hold only if the scene's just been placed, as it always is before it's drawn, and is showing)
     const fast = walked && placementPass() !== lastPass && root.visible;
     lastPass = placementPass();
-function updateMember(member: Member)
-{
-if (member.state === 'out' && member.turn !== frame)
-{
-member.since += dt;
-return;
-}
-const step = dt + member.since;
-const mesh2 = member.o;
-member.since = 0;
-member.strikes = Math.max(0, member.strikes - step / 30);
 
-const placed2 = fast ? member.placed ??= mesh2.placed : undefined;
-            return finishPlaced2();
+    function updateMember(member: Member)
+    {
+        if (member.state === 'out' && member.turn !== frame)
+        {
+            member.since += dt;
 
-function finishPlaced2()
-{
-let seen: boolean | null = true;
-let move: boolean;
-if (placed2 && placed2.walkedAt === placementPass())
+            return;
+        }
+
+        const step  = dt + member.since;
+        const mesh2 = member.o;
+        member.since = 0;
+        member.strikes = Math.max(0, member.strikes - step / 30);
+
+        const placed2 = fast ? member.placed ??= mesh2.placed : undefined;
+
+        return finishPlaced2();
+
+        function finishPlaced2()
+        {
+            let seen: boolean | null = true;
+            let move: boolean;
+
+            if (placed2 && placed2.walkedAt === placementPass())
             {
                 move = changed(member) || (placed2.movedAt > member.pass && moved(member));
             }
@@ -220,45 +235,48 @@ if (placed2 && placed2.walkedAt === placementPass())
 
                 if (seen === null)
                 {
-leave(member);
-members.delete(member);
-known.delete(mesh2);
-return;
+                    leave(member);
+                    members.delete(member);
+                    known.delete(mesh2);
+
+                    return;
                 }
 
                 move = changed(member) || moved(member);
             }
 
             member.pass = placementPass();
-updateMembership({ member, move, seen, step });
-}
-}
-quietly(() =>
-{
-for (const member of members)
-{
-updateMember(member);
-}
+            updateMembership({ member, move, seen, step });
+        }
+    }
+
+    quietly(() =>
+    {
+        for (const member of members)
+        {
+            updateMember(member);
+        }
 
         applyBudget();
 
-function applyBudget()
-{
-let budget = BUDGET;
-
-        for (const second of dirty)
+        function applyBudget()
         {
-            if (!second.now && budget <= 0)
-            {
-                continue;
-            }
+            let budget = BUDGET;
 
-            budget -= rebuild(second);
-            dirty.delete(second);
+            for (const second of dirty)
+            {
+                if (!second.now && budget <= 0)
+                {
+                    continue;
+                }
+
+                budget -= rebuild(second);
+                dirty.delete(second);
+            }
         }
-}
     });
 }
+
 export function batchInfo()
 {
     const count2 = { out: 0, joining: 0, in: 0, restless: 0, batches: batches.size, rebuilds };
@@ -275,44 +293,50 @@ export function batchInfo()
 
     return count2;
 }
+
 function updateMembership({ member, move, seen, step }: { member: Member; move: boolean; seen: boolean; step: number })
 {
-            if (!move && seen && (member.o.castShadow !== member.cast || member.o.receiveShadow !== member.recv))
-            {
-if (member.state !== 'out')
-                {
-                    leave(member);
-                    member.strikes--;
-                }
+    if (!move && seen && (member.o.castShadow !== member.cast || member.o.receiveShadow !== member.recv))
+    {
+        if (member.state !== 'out')
+        {
+            leave(member);
+            member.strikes--;
+        }
 
-                snap(member);
-                member.still = member.moves ? SETTLED : STILL;
-return;
-}
-            return finishMember();
+        snap(member);
+        member.still = member.moves ? SETTLED : STILL;
 
-function finishMember()
-{
-if (move || !seen || (member.mat).transparent || !member.mat.visible)
-            {
-if (member.state !== 'out')
-                {
-                    leave(member);
-                }
+        return;
+    }
 
-                if (move)
-                {
-                    snap(member);
-                    member.moves++;
-                }
-member.still = 0;
-return;
-}
-            if (member.state !== 'out' || (member.still += step) < (member.moves ? SETTLED : STILL) || member.strikes >= RESTLESS)
+    return finishMember();
+
+    function finishMember()
+    {
+        if (move || !seen || (member.mat).transparent || !member.mat.visible)
+        {
+            if (member.state !== 'out')
             {
-                return;
+                leave(member);
             }
 
-            join(member);
-}
+            if (move)
+            {
+                snap(member);
+                member.moves++;
+            }
+
+            member.still = 0;
+
+            return;
+        }
+
+        if (member.state !== 'out' || (member.still += step) < (member.moves ? SETTLED : STILL) || member.strikes >= RESTLESS)
+        {
+            return;
+        }
+
+        join(member);
+    }
 }

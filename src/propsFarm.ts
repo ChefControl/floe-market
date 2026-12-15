@@ -1,11 +1,12 @@
 import { Build, rbox, shade } from './kit';
 import { PALLET_BUILD_COUNT } from './farmBuildings';
+
 export { rippleMaterial, rippleSheet, updRipples, stoneWall, steppingStone, bambooPipe, terraceStep, farmhouse, farmhouseSnow, wheelStand, waterWheel, dryingRack, kerb, pebbles, bridge, riceClump } from './farmBuildings';
 
 export function pallet(width: number, distance: number)
 {
     const build = new Build();
-    const wood = 0x8A5A3B;
+    const wood  = 0x8A5A3B;
 
     for (const scale2 of [-1, 0, 1])
     {
@@ -19,7 +20,9 @@ export function pallet(width: number, distance: number)
 
     return build;
 }
+
 export type FarmIcon = 'sprig' | 'leaves' | 'fish' | 'spring';
+
 export function farmIcon({ context, kind, x, y, scale: scale2 }: { context: CanvasRenderingContext2D; kind: FarmIcon; x: number; y: number; scale: number })
 {
     context.save();
@@ -30,6 +33,7 @@ export function farmIcon({ context, kind, x, y, scale: scale2 }: { context: Canv
     ICONS[kind](context);
     context.restore();
 }
+
 function leaf({ context, len, width, fill, vein }: { context: CanvasRenderingContext2D; len: number; width: number; fill: string; vein: string })
 {
     context.fillStyle = fill;
@@ -45,6 +49,7 @@ function leaf({ context, len, width, fill, vein }: { context: CanvasRenderingCon
     context.lineTo(0, -len * 0.85);
     context.stroke();
 }
+
 // each drawn in a 64 by 64 box round the origin
 const ICONS: Record<FarmIcon, (context: CanvasRenderingContext2D) => void> = {
 
@@ -100,21 +105,22 @@ const ICONS: Record<FarmIcon, (context: CanvasRenderingContext2D) => void> = {
     {
         drawBeginPath();
 
-function drawBeginPath()
-{
-context.fillStyle = '#355C9E';
-        context.beginPath();
-        context.moveTo(-14, 0);
-        context.lineTo(-28, -12);
-        context.lineTo(-28, 12);
-        context.closePath();
-        context.fill();
-        context.beginPath();
-        context.ellipse(4, 0, 22, 12, 0, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = '#E3EAF0';
-        context.beginPath();
-}
+        function drawBeginPath()
+        {
+            context.fillStyle = '#355C9E';
+            context.beginPath();
+            context.moveTo(-14, 0);
+            context.lineTo(-28, -12);
+            context.lineTo(-28, 12);
+            context.closePath();
+            context.fill();
+            context.beginPath();
+            context.ellipse(4, 0, 22, 12, 0, 0, Math.PI * 2);
+            context.fill();
+            context.fillStyle = '#E3EAF0';
+            context.beginPath();
+        }
+
         context.ellipse(6, 4, 17, 6, 0, 0, Math.PI);
         context.fill();
         context.fillStyle = '#F2C14E';

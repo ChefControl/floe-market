@@ -40,8 +40,8 @@ describe('the starting patch', () =>
 {
     it('grows just fast enough for the first customers, and terraces at a set pace, upgrades or not', async () =>
     {
-        const game                             = await loadGame({ tiles: bought('sushi'), mods: { crew: 8 } });
-        const { field }                        = game.rice;
+        const game                            = await loadGame({ tiles: bought('sushi'), mods: { crew: 8 } });
+        const { field }                       = game.rice;
         const { SPAWN_EVERY, PLATES_PER_BAG } = game.restaurant;
         // six bags of two plates each, ripening as fast as diners eat them at five stars: one every 3.5s / 1.4, two plates each
         const grow = field.cells.length * PLATES_PER_BAG / (2 * 1.4 / SPAWN_EVERY);

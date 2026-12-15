@@ -1,17 +1,20 @@
-export { cellarWay, roomAt } from "./cellarPlan";
+export { cellarWay, roomAt } from './cellarPlan';
 import { AUDIENCE, AUDIENCE_CHAIRS, BAR, CHAT, DANCERS, inBooth, LOUNGE, WALL_BOOTHS, BARRELS, BENCH, BANDSTAND, BOOTHS, CASHIER, COAT_SPOT, GUARDS, CLUB_DOOR, DEN_BAR, DEN_TABLES, DESKS, LEDGER, STAGE, COUNTER, GONG, HEARTH, machineAt, MAX_MACHINES, TEPPO, BASINS, MAMA_COUNTER, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES } from './cellarPlan';
 import { K, quietly, shadowsOf } from './kit';
 import { DEN, found, keepOnFloor, KITCHEN, LOANS, LOO, pushOutOfBox, RESTO, VIP, walkable } from './layout';
 import { G, mat } from './render';
 import type { XZ } from './util';
 import { CABINET, DAIS, GUESTS, KITCHEN_BINS, PLANT, RACK, RING, RING_FOOT, RING_HALF, SACKS, TANK, VAULT, WIDE_THRESHOLD, parts } from './cellarFloor';
+
 export { CY, RING, RING_TOP, RING_HALF, RING_R, LADDER, LADDER_PAD, LADDER_FOOT, KITCHEN_BINS, OFFICE, VAULT, LIFT_H, LIFT_LOOP, POT_TOP, WOOD, WOOD_DARK, cellar, parts } from './cellarFloor';
 export { WALL } from './cellarWalls';
 export { GROUND, ground } from './cellarGround';
 import './cellarRock';
 import { BACK, VIP_Z, WEST } from './cellarStand';
+
 export { PIT_STEPS, type Place, places } from './cellarStand';
 import { BAR_BOXES, FLAP_BOX, KOMO, flapOpen, lineRamp } from './cellarGate';
+
 export { placeBuilt, barFrame, FLAP_REACH, updBarFlap, flapOpen, flapK, lineRamp } from './cellarGate';
 export { gongDisc, gongMaterial, potStew, potMesh, bowlTable } from './cellarHearth';
 import { CRATES, CROCK, DONABE, POTS, SHELF, SHOWCASE, STEAMERS, TANSU } from './cellarMachines';
@@ -21,6 +24,7 @@ import { DEN_STOOLS } from './clubDanceFloor';
 import './clubBooths';
 import './cellarClub';
 import { DRUMS, southDoor, stallTape } from './cellarOffice';
+
 export { boss, tankFish, swimTank, DRUMS, showVenue, southDoor, stallTape, showDen, showGrowRoom, lights, CELLAR_SKY } from './cellarOffice';
 export { showCellar, cellarLights, standIns, updLamps, buildCellar } from './cellarLighting';
 
@@ -79,7 +83,7 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
 
     if (found.den)
     {
-        const eddie2  = DESKS.eddie;
+        const eddie2 = DESKS.eddie;
         const harry2 = DESKS.harry;
         const tommy2 = DESKS.tommy;
 
@@ -91,140 +95,143 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
         for (const second of WALL_BOOTHS)
         {
             const color2 = inBooth(second, 0, 0.5);
-            const wide  = Math.abs(Math.sin(second.into)) > WIDE_THRESHOLD;
+            const wide   = Math.abs(Math.sin(second.into)) > WIDE_THRESHOLD;
             boxes.push([color2.x, color2.z, wide ? 0.62 : 1.0, wide ? 1.0 : 0.62]);
         }
 
         const ends = [LOUNGE.x0, ...LOUNGE.gaps.flat()];
 
         const addBoxes = () =>
-{
-for (let index2 = 0; index2 + 1 < ends.length; index2 += 2)
         {
-            boxes.push([(ends[index2] + ends[index2 + 1]) / 2, LOUNGE.z, (ends[index2 + 1] - ends[index2]) / 2 + 0.05, 0.1]);
-        }
+            for (let index2 = 0; index2 + 1 < ends.length; index2 += 2)
+            {
+                boxes.push([(ends[index2] + ends[index2 + 1]) / 2, LOUNGE.z, (ends[index2 + 1] - ends[index2]) / 2 + 0.05, 0.1]);
+            }
 
-        boxes.push([(VIP.x0 + eddie2.x + eddie2.r + 0.2) / 2, eddie2.z, (eddie2.x + eddie2.r + 0.2 - VIP.x0) / 2, 1.15]);
+            boxes.push([(VIP.x0 + eddie2.x + eddie2.r + 0.2) / 2, eddie2.z, (eddie2.x + eddie2.r + 0.2 - VIP.x0) / 2, 1.15]);
 
-        for (const group of GUARDS)
-        {
-            boxes.push([group.x, group.z, 0.32, 0.32]);
-        }
+            for (const group of GUARDS)
+            {
+                boxes.push([group.x, group.z, 0.32, 0.32]);
+            }
 
-        boxes.push([eddie2.x + 0.25, eddie2.z + eddie2.r + 0.55, 0.25, 0.25], [VIP.x1 - 0.35, VIP.z0 + 0.35, 0.3, 0.3], [VIP.x1 - 0.42, VIP.z1 - 0.42, 0.4, 0.4]);
+            boxes.push([eddie2.x + 0.25, eddie2.z + eddie2.r + 0.55, 0.25, 0.25], [VIP.x1 - 0.35, VIP.z0 + 0.35, 0.3, 0.3], [VIP.x1 - 0.42, VIP.z1 - 0.42, 0.4, 0.4]);
 
-        const addPieces = () =>
-{
-const pieces = LEDGER;
-        const fx1   = pieces.files.x + (pieces.files.n - 1) * 0.58 + 0.26;
-        boxes.push([harry2.x, harry2.z, harry2.w / 2 + 0.2, harry2.d / 2 + 0.2], along({ x: LOANS.x0 + 0.5, hx: 0.55, z0: harry2.z - harry2.d / 2 - 0.1, z1: harry2.z + harry2.d / 2 + 0.1 }));
-        boxes.push([(LOANS.x0 + fx1) / 2, LOANS.z0 + 0.28, (fx1 - LOANS.x0) / 2 + 0.2, 0.48]);
-        boxes.push(along({ x: (LOANS.x0 + pieces.desk.x + pieces.desk.w / 2) / 2, hx: (pieces.desk.x + pieces.desk.w / 2 - LOANS.x0) / 2 + 0.2, z0: pieces.desk.z - pieces.desk.d / 2 - 0.2, z1: LOANS.z1 }));
-        boxes.push([pieces.hats.x, pieces.hats.z, 0.32, 0.32], [pieces.cooler.x, pieces.cooler.z, 0.36, 0.36], [pieces.kelp.x, pieces.kelp.z, 0.4, 0.4]);
+            const addPieces = () =>
+            {
+                const pieces = LEDGER;
+                const fx1    = pieces.files.x + (pieces.files.n - 1) * 0.58 + 0.26;
+                boxes.push([harry2.x, harry2.z, harry2.w / 2 + 0.2, harry2.d / 2 + 0.2], along({ x: LOANS.x0 + 0.5, hx: 0.55, z0: harry2.z - harry2.d / 2 - 0.1, z1: harry2.z + harry2.d / 2 + 0.1 }));
+                boxes.push([(LOANS.x0 + fx1) / 2, LOANS.z0 + 0.28, (fx1 - LOANS.x0) / 2 + 0.2, 0.48]);
+                boxes.push(along({ x: (LOANS.x0 + pieces.desk.x + pieces.desk.w / 2) / 2, hx: (pieces.desk.x + pieces.desk.w / 2 - LOANS.x0) / 2 + 0.2, z0: pieces.desk.z - pieces.desk.d / 2 - 0.2, z1: LOANS.z1 }));
+                boxes.push([pieces.hats.x, pieces.hats.z, 0.32, 0.32], [pieces.cooler.x, pieces.cooler.z, 0.36, 0.36], [pieces.kelp.x, pieces.kelp.z, 0.4, 0.4]);
 
-        // (Tommy's, turned as he sits: a box from his table's middle `x0` to `x1` along his front and `z0` to `z1` out from it)
-        const turned = ({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }): [number, number, number, number] =>
-        {
-            const face2   = BOOTHS.tommy.face;
-            const cosine = Math.cos(face2);
-            const sn     = Math.sin(face2);
-            const mx     = (x0 + x1) / 2;
-            const mz     = (z0 + z1) / 2;
-            const hx      = Math.abs(cosine) * (x1 - x0) / 2 + Math.abs(sn) * (z1 - z0) / 2;
-            const hz     = Math.abs(sn) * (x1 - x0) / 2 + Math.abs(cosine) * (z1 - z0) / 2;
+                // (Tommy's, turned as he sits: a box from his table's middle `x0` to `x1` along his front and `z0` to `z1` out from it)
+                const turned = ({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }): [number, number, number, number] =>
+                {
+                    const face2  = BOOTHS.tommy.face;
+                    const cosine = Math.cos(face2);
+                    const sn     = Math.sin(face2);
+                    const mx     = (x0 + x1) / 2;
+                    const mz     = (z0 + z1) / 2;
+                    const hx     = Math.abs(cosine) * (x1 - x0) / 2 + Math.abs(sn) * (z1 - z0) / 2;
+                    const hz     = Math.abs(sn) * (x1 - x0) / 2 + Math.abs(cosine) * (z1 - z0) / 2;
 
-            return [tommy2.x + mx * cosine + mz * sn, tommy2.z - mx * sn + mz * cosine, hx, hz];
+                    return [tommy2.x + mx * cosine + mz * sn, tommy2.z - mx * sn + mz * cosine, hx, hz];
+                };
+
+                const him = Math.hypot(BOOTHS.tommy.x - tommy2.x, BOOTHS.tommy.z - tommy2.z);
+                boxes.push(turned({ x0: -tommy2.w / 2 - 0.2, x1: tommy2.w / 2 + 0.2, z0: -him - 0.75, z1: tommy2.d / 2 + 0.2 }), turned({ x0: -tommy2.w / 2 - 0.7, x1: -tommy2.w / 2 - 0.1, z0: -0.15, z1: 0.45 }));
+                const end2 = DEN_BAR;
+                boxes.push([(end2.x0 + end2.x1) / 2, (DEN.z0 + end2.front) / 2, (end2.x1 - end2.x0) / 2 + 0.25, (end2.front - DEN.z0) / 2 + 0.2]);
+
+                for (const point of DEN_STOOLS)
+                {
+                    boxes.push([point.x, point.z, 0.38, 0.38]);
+                }
+
+                for (const time of Object.values(DEN_TABLES))
+                {
+                    boxes.push([time.x, time.z, 0.6, 0.6]);
+                }
+
+                boxes.push([COAT_SPOT.x, COAT_SPOT.z, 0.3, 0.3]);
+
+                for (const time2 of AUDIENCE)
+                {
+                    boxes.push([time2.x, time2.z, time2.r + 0.08, time2.r + 0.08]);
+                }
+
+                for (const color3 of AUDIENCE_CHAIRS)
+                {
+                    boxes.push([color3.x, color3.z, 0.22, 0.22]);
+                }
+            };
+
+            addPieces();
+
+            boxes.push([CHAT.x, CHAT.z, 0.3, 0.3], [CHAT.a.x, CHAT.a.z, 0.22, 0.22], [CHAT.b.x, CHAT.b.z, 0.22, 0.22]);
+
+            for (const point2 of DANCERS)
+            {
+                boxes.push([point2.x, point2.z, 0.5, 0.5]);
+            }
+
+            boxes.push([STAGE.x, STAGE.z + STAGE.r / 2, STAGE.r + 0.15, STAGE.r / 2 + 0.15], [BARRELS.x, BARRELS.z, 0.5, 0.85]);
+
+            if (southDoor.shut)
+            {
+                boxes.push(along({ x: CLUB_DOOR.x, hx: 0.2, z0: CLUB_DOOR.z0, z1: CLUB_DOOR.z1 }));
+            }
         };
 
-        const him = Math.hypot(BOOTHS.tommy.x - tommy2.x, BOOTHS.tommy.z - tommy2.z);
-        boxes.push(turned({ x0: -tommy2.w / 2 - 0.2, x1: tommy2.w / 2 + 0.2, z0: -him - 0.75, z1: tommy2.d / 2 + 0.2 }), turned({ x0: -tommy2.w / 2 - 0.7, x1: -tommy2.w / 2 - 0.1, z0: -0.15, z1: 0.45 }));
-        const end2 = DEN_BAR;
-        boxes.push([(end2.x0 + end2.x1) / 2, (DEN.z0 + end2.front) / 2, (end2.x1 - end2.x0) / 2 + 0.25, (end2.front - DEN.z0) / 2 + 0.2]);
-
-        for (const point of DEN_STOOLS)
-        {
-            boxes.push([point.x, point.z, 0.38, 0.38]);
-        }
-
-        for (const time of Object.values(DEN_TABLES))
-        {
-            boxes.push([time.x, time.z, 0.6, 0.6]);
-        }
-
-        boxes.push([COAT_SPOT.x, COAT_SPOT.z, 0.3, 0.3]);
-
-        for (const time2 of AUDIENCE)
-        {
-            boxes.push([time2.x, time2.z, time2.r + 0.08, time2.r + 0.08]);
-        }
-
-        for (const color3 of AUDIENCE_CHAIRS)
-        {
-            boxes.push([color3.x, color3.z, 0.22, 0.22]);
-        }
-};
-addPieces();
-
-        boxes.push([CHAT.x, CHAT.z, 0.3, 0.3], [CHAT.a.x, CHAT.a.z, 0.22, 0.22], [CHAT.b.x, CHAT.b.z, 0.22, 0.22]);
-
-        for (const point2 of DANCERS)
-        {
-            boxes.push([point2.x, point2.z, 0.5, 0.5]);
-        }
-
-        boxes.push([STAGE.x, STAGE.z + STAGE.r / 2, STAGE.r + 0.15, STAGE.r / 2 + 0.15], [BARRELS.x, BARRELS.z, 0.5, 0.85]);
-
-        if (southDoor.shut)
-        {
-            boxes.push(along({ x: CLUB_DOOR.x, hx: 0.2, z0: CLUB_DOOR.z0, z1: CLUB_DOOR.z1 }));
-        }
-};
-addBoxes();
+        addBoxes();
     }
 
     addMush();
 
-function addMush()
-{
-for (const factor of ['rice', 'fish', 'mush'] as const)
+    function addMush()
     {
-        if (factor === 'mush' && !found.grow)
+        for (const factor of ['rice', 'fish', 'mush'] as const)
         {
-            continue;
+            if (factor === 'mush' && !found.grow)
+            {
+                continue;
+            }
+
+            for (let i = 0; i < Math.min(MAX_MACHINES, machines[factor]); i++)
+            {
+                const point3 = machineAt(factor, i);
+                boxes.push(factor === 'mush' ? [point3.x, point3.z, 1.25, 0.65] : [point3.x, point3.z, 0.5, 0.5]);
+            }
         }
 
-        for (let i = 0; i < Math.min(MAX_MACHINES, machines[factor]); i++)
+        if (parts.bleachers.visible)
         {
-            const point3 = machineAt(factor, i);
-            boxes.push(factor === 'mush' ? [point3.x, point3.z, 1.25, 0.65] : [point3.x, point3.z, 0.5, 0.5]);
+            boxes.push([WEST.wall + (visible2 ? 1.5 : 1.1), (WEST.a0 + WEST.a1) / 2, visible2 ? 1.65 : 1.2, (WEST.a1 - WEST.a0) / 2 + 0.2]);
+        }
+
+        if (parts.vip.visible)
+        {
+            boxes.push([RING.x, VIP_Z + 0.05, 3.75, 0.5]);
+        }
+
+        if (parts.drums.visible)
+        {
+            for (const vector of DRUMS)
+            {
+                boxes.push([vector.x, vector.z, 0.6, 0.6]);
+            }
         }
     }
-
-    if (parts.bleachers.visible)
-    {
-        boxes.push([WEST.wall + (visible2 ? 1.5 : 1.1), (WEST.a0 + WEST.a1) / 2, visible2 ? 1.65 : 1.2, (WEST.a1 - WEST.a0) / 2 + 0.2]);
-    }
-
-    if (parts.vip.visible)
-    {
-        boxes.push([RING.x, VIP_Z + 0.05, 3.75, 0.5]);
-    }
-
-    if (parts.drums.visible)
-    {
-        for (const vector of DRUMS)
-        {
-            boxes.push([vector.x, vector.z, 0.6, 0.6]);
-        }
-    }
-}
 
     return boxes;
 }
+
 export function collideCellar(point: XZ, machines?: Record<'rice' | 'fish' | 'mush', number>)
 {
     const boxes   = cellarBoxes({ machines, player: true });
-    const floors = walkable();
+    const floors  = walkable();
     const inside  = ({ x, z, coordinates: [cx, cz, hx, hz], entry = 1e-6 }: { x: number; z: number; coordinates: (typeof boxes)[number]; entry?: number }) => Math.abs(x - cx) < hx - entry && Math.abs(z - cz) < hz - entry;
     const blocked = (x: number, z: number) => boxes.some(boxe => inside({ x, z, coordinates: boxe }));
 
@@ -235,8 +242,8 @@ export function collideCellar(point: XZ, machines?: Record<'rice' | 'fish' | 'mu
 
     const hits = boxes.filter(boxe => inside({ x: point.x, z: point.z, coordinates: boxe, entry: 0 }));
     let bx     = 0;
-    let bz    = 0;
-    let bd    = Infinity;
+    let bz     = 0;
+    let bd     = Infinity;
 
     // Takes (x, z) if it's nearer than the best so far, clear of every box and on the floor.
     const tryAt = (x: number, z: number) =>
@@ -261,30 +268,30 @@ export function collideCellar(point: XZ, machines?: Record<'rice' | 'fish' | 'mu
 
     applyTryAt();
 
-function applyTryAt()
-{
-for (const [cx, cz, hx, hz] of hits)
+    function applyTryAt()
     {
-        tryAt(cx - hx, point.z);
-        tryAt(cx + hx, point.z);
-        tryAt(point.x, cz - hz);
-        tryAt(point.x, cz + hz);
-    }
-
-    for (const hit2 of hits)
-    {
-        for (const second of hits)
+        for (const [cx, cz, hx, hz] of hits)
         {
-            for (let step = -1; step <= 1; step += 2)
+            tryAt(cx - hx, point.z);
+            tryAt(cx + hx, point.z);
+            tryAt(point.x, cz - hz);
+            tryAt(point.x, cz + hz);
+        }
+
+        for (const hit2 of hits)
+        {
+            for (const second of hits)
             {
-                for (let time = -1; time <= 1; time += 2)
+                for (let step = -1; step <= 1; step += 2)
                 {
-                    tryAt(hit2[0] + step * hit2[2], second[1] + time * second[3]);
+                    for (let time = -1; time <= 1; time += 2)
+                    {
+                        tryAt(hit2[0] + step * hit2[2], second[1] + time * second[3]);
+                    }
                 }
             }
         }
     }
-}
 
     if (bd < Infinity)
     {
@@ -299,7 +306,8 @@ for (const [cx, cz, hx, hz] of hits)
         pushOutOfBox({ point, cx, cz, hx, hz });
     }
 }
-const BUILT_WITH = { luck: 15536, scenery: 364 };
+
+const BUILT_WITH  = { luck: 15536, scenery: 364 };
 const ITS_COLOURS = [
     0x2A201A, 0x4A3A30, 0x5B3424, 0x4E4A46, 0x8A5A3B, 0x3A1418, 0x3E2418, 0x4E2E1E, 0x2A1810, 0xC9A23A, 0xF4F1EA,
     0x1B1A1E, 0xB8862E, 0x3A3530, 0x5E574E, 0x2E2E33, 0x8A8F96, 0x9AA4AC, 0x1B2430, 0x2A1A12, 0x15181D, 0x9C6644,
@@ -312,15 +320,19 @@ const ITS_COLOURS = [
     0xE8E4D8, 0x1E2024, 0xA8322D, 0x5B4636, 0xC9B98E, 0xEBD38E, 0x8E4A2E, 0x3E7A3E, 0xC9AE62, 0x1F3A5F, 0xC49A5A,
     0x7A3B2E, 0xF2E6CC,
 ];
+
 for (const color2 of ITS_COLOURS)
 {
     mat(color2);
 }
+
 shadowsOf(K.ball, K.dome, G.cyl);
+
 for (let i = 0; i < BUILT_WITH.luck; i++)
 {
     Math.random();
 }
+
 quietly(() =>
 {
     for (let i = 0; i < BUILT_WITH.scenery; i++)

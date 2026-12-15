@@ -6,14 +6,16 @@ import { besideView, tableRoom, topOfView } from './ui';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 import { CHIPS, CHIP_STACK_KINDS_LENGTH, EASE_IN_OUT_FACTOR_THRESHOLD, SETTLE_TWEENS_STEP_COUNT, SIDE_STEP_COUNT, TABLE_VIEW_SEAT_K_THRESHOLD, casinoStakesState, type Seat } from './casinoStakes';
+
 export { visits, losses, tally, type Seat, GRACE, gamePad, CHIPS, type StakeRules, HOLD, holdTip, forgetHold, Stakes, takeSeat, leaveSeat } from './casinoStakes';
 
 export const greeting = (start: string) => wallet.money > 0 ? start : 'Come back with some cash to play';
 // ---------- speech bubbles ----------
-const winner    = 256;
+const winner   = 256;
 const height   = 128;
 const SAY_SECS = 2.2;
 const FADE     = 0.25;
+
 function drawSay(context: CanvasRenderingContext2D, text: string)
 {
     context.clearRect(0, 0, winner, height);
@@ -36,9 +38,11 @@ function drawSay(context: CanvasRenderingContext2D, text: string)
     context.fillText(text, 0, 0);
     context.restore();
 }
-const tmp = new Vector3();
-const up = new Vector3();
+
+const tmp      = new Vector3();
+const up       = new Vector3();
 const VIEW_TOP = 0.95;
+
 export function speaker(on: Object3D, y: number, near = 0.35)
 {
     const canvasTex2 = canvasTex(winner, height, () =>
@@ -80,14 +84,14 @@ export function speaker(on: Object3D, y: number, near = 0.35)
             sprite2.position.y = y;
             // smaller close up, at a table, so it doesn't fill the view
             const distance = sprite2.getWorldPosition(tmp).distanceTo(camera.position) / 12;
-            const factor  = Math.min(1, Math.max(near, distance));
+            const factor   = Math.min(1, Math.max(near, distance));
             sprite2.scale.set(1.7 * factor, 0.85 * factor, 1);
 
             if (distance < near)
             {
                 // and down into the view, if it's over the top of it
                 up.set(0, 1, 0).applyQuaternion(camera.quaternion);
-                const at     = top(y);
+                const at    = top(y);
                 const lower = top(y - 0.5);
                 sprite2.position.y = at > VIEW_TOP && at > lower ? y - 0.5 * Math.min(2, (at - VIEW_TOP) / (at - lower)) : y;
             }
@@ -103,18 +107,20 @@ export function speaker(on: Object3D, y: number, near = 0.35)
         },
     };
 }
+
 // ---------- the camera at the table ----------
 export type Seated = Seat & { panel: HTMLElement };
 let lastSeat: Seated | null = null;
 let seatK                   = 0;
 let seatD                   = 3;
-let room     = 0;
-let roomFor = '';
-const out    = { k: 0, eye: new Vector3(), at: new Vector3() };
-export const tipsy = { t: 0, clock: 0 };
+let room                    = 0;
+let roomFor                 = '';
+const out                   = { k: 0, eye: new Vector3(), at: new Vector3() };
+export const tipsy          = { t: 0, clock: 0 };
 // How tipsy, 0 to 1: full until the last second, then wearing off.
-export const tipsyK = () => Math.min(1, tipsy.t);
+export const tipsyK  = () => Math.min(1, tipsy.t);
 export const atTable = () => casinoStakesState.seated !== null;
+
 export function tableView(dt: number)
 {
     // players who'd rather less motion get cut straight to the table and back
@@ -139,35 +145,35 @@ export function tableView(dt: number)
         return out;
     }
 
-    const seated2  = lastSeat;
+    const seated2 = lastSeat;
     const width2  = viewSize.w;
     const height2 = viewSize.h;
 
     applySeated2();
 
-function applySeated2()
-{
-if (!seated2.panel.hidden)
+    function applySeated2()
     {
-        const dOMRect = seated2.panel.getBoundingClientRect();
-        const side   = besideView(dOMRect, width2);
-        const top    = topOfView(height2);
-
-        if (roomFor !== `${width2}x${height2}`)
+        if (!seated2.panel.hidden)
         {
-            roomFor = `${width2}x${height2}`;
-            room = 0;
-        }
+            const dOMRect = seated2.panel.getBoundingClientRect();
+            const side    = besideView(dOMRect, width2);
+            const top     = topOfView(height2);
 
-        room = Math.max(room, side ? width2 - dOMRect.left : height2 - dOMRect.top);
-        const fw    = Math.max(0.35, side ? (width2 - room) / width2 : 1);
-        const fh   = Math.max(0.3, (height2 - top - (side ? 0 : room)) / height2);
-        const angle = Math.tan(camera.fov * Math.PI / 360);
-        seatD = Math.max(1.2, seated2.wide / (2 * angle * camera.aspect * fw), seated2.tall / (2 * angle * fh));
-        tableRoom.x = side ? room / 2 : 0;
-        tableRoom.y = side ? 0 : Math.max(0, (room - top) / 2);
+            if (roomFor !== `${width2}x${height2}`)
+            {
+                roomFor = `${width2}x${height2}`;
+                room = 0;
+            }
+
+            room = Math.max(room, side ? width2 - dOMRect.left : height2 - dOMRect.top);
+            const fw    = Math.max(0.35, side ? (width2 - room) / width2 : 1);
+            const fh    = Math.max(0.3, (height2 - top - (side ? 0 : room)) / height2);
+            const angle = Math.tan(camera.fov * Math.PI / 360);
+            seatD = Math.max(1.2, seated2.wide / (2 * angle * camera.aspect * fw), seated2.tall / (2 * angle * fh));
+            tableRoom.x = side ? room / 2 : 0;
+            tableRoom.y = side ? 0 : Math.max(0, (room - top) / 2);
+        }
     }
-}
 
     out.at.copy(seated2.at);
     out.eye.copy(seated2.from).multiplyScalar(seatD).add(seated2.at);
@@ -175,16 +181,20 @@ if (!seated2.panel.hidden)
 
     return out;
 }
+
 // ---------- moves ----------
 interface Tween { t: number; dur: number; step(factor: number): void; done?: () => void }
 let tweens: Tween[] = [];
+
 export function tween(dur: number, step: (factor: number) => void, done?: () => void)
 {
     step(0);
     tweens.push({ t: 0, dur, step, done });
 }
+
 export const easeOut   = (factor: number) => 1 - Math.pow(1 - factor, 3);
 export const easeInOut = (factor: number) => factor < EASE_IN_OUT_FACTOR_THRESHOLD ? 4 * factor * factor * factor : 1 - Math.pow(-2 * factor + 2, 3) / 2;
+
 export function slide({ object, to, dur, lift = 0.05, done }: { object: Object3D; to: Vector3; dur: number; lift?: number; done?: () => void })
 {
     const from = object.position.clone();
@@ -195,6 +205,7 @@ export function slide({ object, to, dur, lift = 0.05, done }: { object: Object3D
         object.position.y += Math.sin(Math.PI * entry) * lift;
     }, done);
 }
+
 export function updTweens(dt: number)
 {
     if (!tweens.length)
@@ -221,6 +232,7 @@ export function updTweens(dt: number)
         }
     }
 }
+
 export function settleTweens()
 {
     for (let i = 0; i < SETTLE_TWEENS_STEP_COUNT && tweens.length; i++)
@@ -228,12 +240,14 @@ export function settleTweens()
         updTweens(1e3);
     }
 }
+
 // ---------- chips on the felt ----------
 const CHIP_COLORS = [0xC8323F, 0x22874A, 0x1F2A33, 0x6A3FA0];
 const CHIP_R      = 0.055;
-const CHIP_H     = 0.013;
+const CHIP_H      = 0.013;
 const chipGeo     = new CylinderGeometry(CHIP_R, CHIP_R, CHIP_H, 20);
 const chipMats    = new Map<number, MeshLambertMaterial[]>();
+
 function chipMat(color: number)
 {
     let material = chipMats.get(color);
@@ -272,11 +286,12 @@ function chipMat(color: number)
 
     return material;
 }
+
 export function chipStack(amount: number)
 {
-    const vals             = CHIPS[stage.n];
+    const vals            = CHIPS[stage.n];
     const kinds: number[] = [];
-    let left               = amount;
+    let left              = amount;
 
     for (let i = vals.length - 1; i >= 0; i--)
     {
@@ -305,6 +320,7 @@ export function chipStack(amount: number)
         return group;
     });
 }
+
 export function badge(on: Object3D)
 {
     const canvasTex2 = canvasTex(128, 64, () =>
@@ -346,11 +362,14 @@ export function badge(on: Object3D)
         },
     };
 }
+
 // ---------- cheers ----------
 const cheerers: (() => void)[] = [];
+
 // Someone in the salon who reacts when the player wins (casinoSalon.ts).
 export const onCheer = (callback: () => void) =>
 {
     cheerers.push(callback);
 };
+
 export const cheer = () => cheerers.forEach(callback => callback());

@@ -7,11 +7,13 @@ import { current, onSeason, type Season } from './season';
 import type { XZ } from './util';
 import type { Style } from './wardrobe';
 import { MOVE_ENT_DISTANCE_THRESHOLD, NOTHING, bakes, characterMeshesState, type Look } from './characterMeshes';
+
 export { PARKAS, SUITS, type Look, shade, LIMBS, type Piece, updBakes, bakesKept } from './characterMeshes';
 import './characterDetail';
 import './characterClothes';
 import './characterFeatures';
 import { Person } from './person';
+
 export { Person } from './person';
 
 // Shows a vehicle part only in `seasons` (skis in winter, wheels the rest of the year).
@@ -22,6 +24,7 @@ function onlyIn(object: Object3D, seasons: Season[])
 
     return object;
 }
+
 // Everyone changes clothes when the season does, and the snowmobiles swap their skis for wheels and back.
 onSeason(() => scene.traverse(object =>
 {
@@ -55,6 +58,7 @@ onQuality(() =>
         person.redress();
     }
 });
+
 export function allYear<Item extends Person>(point: Item)
 {
     point.season = 'spring';
@@ -62,8 +66,10 @@ export function allYear<Item extends Person>(point: Item)
 
     return point;
 }
+
 export const belowGround = allYear;
-export const SHIRT = 0xFF00FF;
+export const SHIRT       = 0xFF00FF;
+
 export function crowdModel(style: Style, look: Look)
 {
     const count3 = characterMeshesState.dressed;
@@ -74,32 +80,34 @@ export function crowdModel(style: Style, look: Look)
 
     return person;
 }
-const LEAN    = 0.07;
+
+const LEAN   = 0.07;
 const ROCK   = 0.035;
 const BREATH = 0.012;
+
 export function animPerson({ person, moving, dt, carrying }: { person: Person; moving: boolean; dt: number; carrying: boolean })
 {
     applyPerson();
 
-function applyPerson()
-{
-if (!person.upToDate)
+    function applyPerson()
     {
-        person.redress();
-    } // back on the scene after the graphics changed
+        if (!person.upToDate)
+        {
+            person.redress();
+        } // back on the scene after the graphics changed
 
-    if (moving)
-    {
-        person.phase += dt * 11;
+        if (moving)
+        {
+            person.phase += dt * 11;
+        }
+        else
+        {
+            person.phase = 0;
+        }
     }
-    else
-    {
-        person.phase = 0;
-    }
-}
 
     person.breath += dt;
-    const sine   = Math.sin(person.phase);
+    const sine  = Math.sin(person.phase);
     const swing = sine * 0.7;
     person.legs[0].rotation.x = swing;
     person.legs[1].rotation.x = -swing;
@@ -122,22 +130,25 @@ if (!person.upToDate)
     second.rotation.z = moving ? sine * ROCK : 0;
     second.scale.y = moving || person.still ? 1 : 1 + Math.sin(person.breath * 2.4) * BREATH;
 }
+
 const glass = new MeshLambertMaterial({ color: 0xBDEBFA, transparent: true, opacity: .65 });
 const SKI   = new BoxGeometry(0.1, 0.06, 2.1);
 const TYRE  = new CylinderGeometry(0.17, 0.17, 0.12, 14);
-const HUB  = new CylinderGeometry(0.08, 0.08, 0.13, 10);
+const HUB   = new CylinderGeometry(0.08, 0.08, 0.13, 10);
 // shared by every sled: one built per sled stayed on the GPU after it drove off
 const HULL                    = new BoxGeometry(0.9, 0.38, 1.5);
-const NOSE                   = new BoxGeometry(0.86, 0.24, 0.5);
+const NOSE                    = new BoxGeometry(0.86, 0.24, 0.5);
 const SCREEN                  = new BoxGeometry(0.78, 0.36, 0.05);
-const SEAT                   = new BoxGeometry(0.82, 0.08, 0.62);
+const SEAT                    = new BoxGeometry(0.82, 0.08, 0.62);
 const OUT_OF_WINTER: Season[] = ['spring', 'summer', 'fall'];
+
 const tinted = (color2: number, factor: number) =>
 {
     const ch = (scale2: number) => Math.round(((color2 >> scale2) & 255) * ((factor >> scale2) & 255) / 255);
 
     return ch(16) << 16 | ch(8) << 8 | ch(0);
 };
+
 function solidsOf(low: Object3D, winter: boolean)
 {
     low.updateMatrixWorld(true);
@@ -162,6 +173,7 @@ function solidsOf(low: Object3D, winter: boolean)
 
     return out;
 }
+
 function sledBake({ key, pieces, copy }: { key: string; pieces: KitPiece[] | { cast: KitPiece[]; off: KitPiece[] }; copy: boolean })
 {
     let geometry2 = bakes.get(key);
@@ -177,7 +189,7 @@ function sledBake({ key, pieces, copy }: { key: string; pieces: KitPiece[] | { c
     }
     else
     {
-        const all  = [...pieces.cast, ...pieces.off];
+        const all = [...pieces.cast, ...pieces.off];
         const own = pack.count(all);
         geometry2 = pack(copy ? [...all, ...pieces.cast] : all);
 
@@ -192,6 +204,7 @@ function sledBake({ key, pieces, copy }: { key: string; pieces: KitPiece[] | { c
 
     return geometry2;
 }
+
 function sledBody(bake: (winter: boolean) => BufferGeometry)
 {
     const mesh2 = new Mesh(NOTHING, painted);
@@ -201,7 +214,7 @@ function sledBody(bake: (winter: boolean) => BufferGeometry)
     {
     // (baked on the sleds' own dice: a season changing never draws on the luck)
         const geometry2 = mesh2.geometry = sledQuietly(() => bake(current() === 'winter'));
-        const own      = geometry2.userData.own as number | undefined;
+        const own       = geometry2.userData.own as number | undefined;
 
         if (own === undefined)
         {
@@ -218,6 +231,7 @@ function sledBody(bake: (winter: boolean) => BufferGeometry)
 
     return mesh2;
 }
+
 export function makeSled(color: number, driverColor: number, style?: Style)
 {
     const group = new Group();
@@ -228,25 +242,25 @@ export function makeSled(color: number, driverColor: number, style?: Style)
 
     addWinter();
 
-function addWinter()
-{
-for (const scale2 of [-1, 1])
+    function addWinter()
     {
-        low.add(onlyIn(mesh({ geo: SKI, material: 0x2C3A47, x: scale2 * 0.38, y: 0.05, z: 0.15 }), ['winter']));
-    }
-
-    for (const scale3 of [-1, 1])
-    {
-        for (const z of [-0.5, 0.85])
+        for (const scale2 of [-1, 1])
         {
-            const group2 = new Group();
-            group2.position.set(scale3 * 0.46, 0.17, z);
-            group2.rotation.z = Math.PI / 2;
-            group2.add(mesh({ geo: TYRE, material: 0x1F262E, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: HUB, material: 0xC9D1D8 }));
-            low.add(onlyIn(group2, OUT_OF_WINTER));
+            low.add(onlyIn(mesh({ geo: SKI, material: 0x2C3A47, x: scale2 * 0.38, y: 0.05, z: 0.15 }), ['winter']));
+        }
+
+        for (const scale3 of [-1, 1])
+        {
+            for (const z of [-0.5, 0.85])
+            {
+                const group2 = new Group();
+                group2.position.set(scale3 * 0.46, 0.17, z);
+                group2.rotation.z = Math.PI / 2;
+                group2.add(mesh({ geo: TYRE, material: 0x1F262E, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: HUB, material: 0xC9D1D8 }));
+                low.add(onlyIn(group2, OUT_OF_WINTER));
+            }
         }
     }
-}
 
     const ws = mesh({ geo: SCREEN, material: glass, x: 0, y: 0.68, z: 0.62 });
     ws.rotation.x = -0.45;
@@ -260,7 +274,7 @@ for (const scale2 of [-1, 1])
         low.add(ws, sledBody(enabled => sledBake({ key: `sled low ${color} ${enabled}`, pieces: enabled ? winter : rest, copy: true })));
         // High's: the bodywork painted the sled's colour, the trim, and the skis or the wheels (not made on Potato, kit.ts letGo)
         const parts  = sledParts();
-        const high  = new Group();
+        const high   = new Group();
         const screen = mesh({ geo: parts.screen, material: glass, x: 0, y: 0.68, z: 0.62 });
         screen.rotation.x = -0.45;
         high.add(screen);
@@ -282,17 +296,19 @@ for (const scale2 of [-1, 1])
 
     return group;
 }
+
 export interface Walker {
     g:      Object3D;
     h:      number;
     speed:  number;
     moving: boolean;
 }
+
 export function moveEnt(walker: Walker, tgt: XZ, dt: number)
 {
     const point    = walker.g.position;
     const dx       = tgt.x - point.x;
-    const dz      = tgt.z - point.z;
+    const dz       = tgt.z - point.z;
     const distance = Math.hypot(dx, dz);
 
     if (distance < MOVE_ENT_DISTANCE_THRESHOLD)

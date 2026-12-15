@@ -172,7 +172,7 @@ export const SALON = { x0: DECKS.stern + 0.05, x1: DECKS.front - 0.05, side: SHI
 
 export const casinoBoat = { open: false, docked: false };
 const along             = (x: number) => SHIP.x + x;
-const across           = (z: number) => SHIP.z + z;
+const across            = (z: number) => SHIP.z + z;
 
 export const GAMES = {
     roulette:  { x: along(-4.8), y: UPPER, z: across(0) },
@@ -305,33 +305,33 @@ export function groundY({ point, down = false }: { point: XZ; down?: boolean })
 
     return finishInside();
 
-function finishInside()
-{
-if (stage.n === 1)
+    function finishInside()
     {
-        return inside(DECK, point) || house ? FY : 0;
-    }
-
-    for (const first of FIELDS)
-    {
-        if (inside(first, point))
+        if (stage.n === 1)
         {
-            return first.y;
+            return inside(DECK, point) || house ? FY : 0;
         }
-    }
 
-    if (shedYard.open && inside(SHED_YARD, point))
-    {
-        return SHED_YARD.y;
-    }
+        for (const first of FIELDS)
+        {
+            if (inside(first, point))
+            {
+                return first.y;
+            }
+        }
 
-    if (inHall(point) || inside(DOCK2, point) || inside(BRIDGE, point) || house || (kioskBooth.open && inside(BOOTH, point)))
-    {
-        return FY;
-    }
+        if (shedYard.open && inside(SHED_YARD, point))
+        {
+            return SHED_YARD.y;
+        }
 
-    return inside(PATH, point) ? PATH.y : 0;
-}
+        if (inHall(point) || inside(DOCK2, point) || inside(BRIDGE, point) || house || (kioskBooth.open && inside(BOOTH, point)))
+        {
+            return FY;
+        }
+
+        return inside(PATH, point) ? PATH.y : 0;
+    }
 }
 
 export const inHall = (point: XZ) =>
@@ -339,14 +339,14 @@ export const inHall = (point: XZ) =>
 
 export function keepOnFloor(point: XZ, areas: Area[])
 {
-    let bx  = point.x;
+    let bx = point.x;
     let bz = point.z;
     let bd = Infinity;
 
     for (const first of areas)
     {
         const x        = Math.max(first.x0, Math.min(first.x1, point.x));
-        const z       = Math.max(first.z0, Math.min(first.z1, point.z));
+        const z        = Math.max(first.z0, Math.min(first.z1, point.z));
         const distance = (x - point.x) ** 2 + (z - point.z) ** 2;
 
         if (distance < bd)
@@ -363,7 +363,7 @@ export function keepOnFloor(point: XZ, areas: Area[])
 
 export function pushOutOfBox({ point, cx, cz, hx, hz }: { point: XZ; cx: number; cz: number; hx: number; hz: number })
 {
-    const px  = hx - Math.abs(point.x - cx);
+    const px = hx - Math.abs(point.x - cx);
     const pz = hz - Math.abs(point.z - cz);
 
     if (px <= 0 || pz <= 0)

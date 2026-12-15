@@ -5,16 +5,16 @@ import {
 
 const PATH_X_LIMIT = 40;
 
-const LEMON       = '#F7D038';
+const LEMON      = '#F7D038';
 const DEEP_LEMON = '#D9B21F';
 
 const GLASS = '#E3EAF0';
 
 const HONEY = '#E8952A';
 
-const SPUD       = '#D2A064';
+const SPUD      = '#D2A064';
 const DEEP_SPUD = '#A9773F';
-const SHINE      = 'rgba(255,255,255,.4)';
+const SHINE     = 'rgba(255,255,255,.4)';
 
 const NOODLE = '#FBE7A1';
 
@@ -56,7 +56,7 @@ function chili(context: Ctx)
 
     const at = (time: number) =>
     {
-        const progress  = 1 - time;
+        const progress = 1 - time;
         const first    = progress * progress * progress;
         const second   = 3 * progress * progress * time;
         const distance = 3 * progress * time * time;
@@ -65,29 +65,29 @@ function chili(context: Ctx)
         return [first * position[0] + second * position[2] + distance * position[4] + entry * position[6], first * position[1] + second * position[3] + distance * position[5] + entry * position[7]];
     };
 
-    const half             = (time: number) => 17.5 * Math.pow(1 - time, 0.85) * (1 + 0.18 * Math.sin(Math.PI * Math.min(1, time * 2.4))) + 0.9;
-    const count            = 40;
+    const half            = (time: number) => 17.5 * Math.pow(1 - time, 0.85) * (1 + 0.18 * Math.sin(Math.PI * Math.min(1, time * 2.4))) + 0.9;
+    const count           = 40;
     const left: number[]  = [];
     const right: number[] = [];
 
     addHypot();
 
-function addHypot()
-{
-for (let i = 0; i <= count; i++)
+    function addHypot()
     {
-        const time      = i / count;
-        const [x, y]   = at(time);
-        const [x2, y2] = at(Math.min(1, time + 0.01));
-        const [x1, y1] = at(Math.max(0, time - 0.01));
-        const dx        = x2 - x1;
-        const dy       = y2 - y1;
-        const distance = Math.hypot(dx, dy);
-        const width    = half(time);
-        left.push(x + dy / distance * width, y - dx / distance * width);
-        right.push(x - dy / distance * width, y + dx / distance * width);
+        for (let i = 0; i <= count; i++)
+        {
+            const time     = i / count;
+            const [x, y]   = at(time);
+            const [x2, y2] = at(Math.min(1, time + 0.01));
+            const [x1, y1] = at(Math.max(0, time - 0.01));
+            const dx       = x2 - x1;
+            const dy       = y2 - y1;
+            const distance = Math.hypot(dx, dy);
+            const width    = half(time);
+            left.push(x + dy / distance * width, y - dx / distance * width);
+            right.push(x - dy / distance * width, y + dx / distance * width);
+        }
     }
-}
 
     const tilt = Math.atan2(position[3] - position[1], position[2] - position[0]) - Math.PI / 2;
     solid(context, RED, () =>
@@ -109,10 +109,10 @@ for (let i = 0; i <= count; i++)
     });
     line({ context, color: 'rgba(255,255,255,.4)', width: 5, path:  () =>
     {
-        const [ax, ay]  = at(0.12);
+        const [ax, ay] = at(0.12);
         const [bx, by] = at(0.3);
         const [ex, ey] = at(0.48);
-        const factor    = 8;
+        const factor   = 8;
         context.moveTo(ax - factor, ay - 1);
         context.quadraticCurveTo(bx - factor - 3, by + 2, ex - 2, ey + factor - 1);
     } });

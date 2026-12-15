@@ -9,6 +9,7 @@ import { ctx2d, FONT } from './render';
 import { V } from './util';
 import { DRAW_CREW_THRESHOLD, MAKE, TRAY_TOP, TRAY_Z, add, counterPad, drawSlot, machineMarks, slots } from './kitchenSlots';
 import { DOWN, LIE, LOOP, MAKE_RAW, POT_LOW, SLIDE_MAX, SLIDE_PULL, SLOPE, TIP, drawBar, drawBarSteam, drawPot, drawSlide, kitchenBarState, ledge, loopAt, onBar, potFill, serveBowls, sliding, tally, trays } from './kitchenBar';
+
 export { slideParts, slideShows } from './kitchenBar';
 
 function drawLift(dt: number)
@@ -16,7 +17,7 @@ function drawLift(dt: number)
     for (const tray2 of trays)
     {
         tray2.s = (tray2.s + dt * 0.55) % LOOP;
-        const at    = loopAt(tray2.s);
+        const at   = loopAt(tray2.s);
         const lift = LIFTS[tray2.k];
         // (the shaft's front faces west, into the hall; the tray pivots on its west edge, and tips its back up)
         tray2.g.position.set(lift.x - at.d - 0.2, CY + at.y, lift.z);
@@ -26,32 +27,33 @@ function drawLift(dt: number)
 
         // the load rides down and tips off onto the chute's top end, a hop down; the tray comes back up empty
         const addTray2 = () =>
-{
-if (tray2.s < DOWN)
         {
-            tray2.load.visible = true;
-            tray2.dropped = false;
-        }
-        else if (!tray2.dropped && tip > TIP * 0.3)
-        {
-            tray2.dropped = true;
-            tray2.load.visible = false;
-            const mesh3 = add(cellar, MAKE_RAW[tray2.k]());
-            tray2.load.getWorldPosition(mesh3.position);
-            mesh3.rotation.set(0, 0, SLOPE);
-            const x       = CHUTE.from - 0.15;
-            const onto   = V(x, CY + chuteY(x) + LIE, LIFTS[tray2.k].z);
-            const factor4 = tray2.k;
-            fly({ object: mesh3, toFn: () => onto, dur: 0.2, arc: 0.06, done: () => sliding.push({ m: mesh3, k: factor4, v: 0.25 }) });
-        }
-};
-addTray2();
+            if (tray2.s < DOWN)
+            {
+                tray2.load.visible = true;
+                tray2.dropped = false;
+            }
+            else if (!tray2.dropped && tip > TIP * 0.3)
+            {
+                tray2.dropped = true;
+                tray2.load.visible = false;
+                const mesh3 = add(cellar, MAKE_RAW[tray2.k]());
+                tray2.load.getWorldPosition(mesh3.position);
+                mesh3.rotation.set(0, 0, SLOPE);
+                const x       = CHUTE.from - 0.15;
+                const onto    = V(x, CY + chuteY(x) + LIE, LIFTS[tray2.k].z);
+                const factor4 = tray2.k;
+                fly({ object: mesh3, toFn: () => onto, dur: 0.2, arc: 0.06, done: () => sliding.push({ m: mesh3, k: factor4, v: 0.25 }) });
+            }
+        };
+
+        addTray2();
     }
 
     // the chutes: what's on them slides down, picking up speed, and drops off the lip into the store
     for (let i = sliding.length - 1; i >= 0; i--)
     {
-        const it      = sliding[i];
+        const it     = sliding[i];
         const object = it.m;
         it.v = Math.min(SLIDE_MAX, it.v + SLIDE_PULL * dt);
         object.position.x -= dt * it.v * Math.cos(SLOPE);
@@ -65,6 +67,7 @@ addTray2();
         }
     }
 }
+
 const DRESS: Record<Role, () => Person> = {
     washer: () =>
     {
@@ -91,8 +94,9 @@ const DRESS: Record<Role, () => Person> = {
     },
 };
 interface Hand { p: Person; key: string; load: Mesh[] }
-const hands = new Map<Role, Hand>();
+const hands                                  = new Map<Role, Hand>();
 let uniform: ((role: Role) => Person) | null = null;
+
 export function dressCrew(make: ((role: Role) => Person) | null): Object3D[]
 {
     uniform = make;
@@ -111,6 +115,7 @@ export function dressCrew(make: ((role: Role) => Person) | null): Object3D[]
         return person;
     });
 }
+
 function loadFor(worker: Worker): [string, () => Mesh, number]
 {
     const carry2 = worker.carry;
@@ -144,6 +149,7 @@ function loadFor(worker: Worker): [string, () => Mesh, number]
 
     return [`${carry2.k}${carry2.ready}${carry2.n}`, make, Math.min(8, carry2.n)];
 }
+
 function handOf(worker: Worker)
 {
     const role = worker.role as Role;
@@ -159,6 +165,7 @@ function handOf(worker: Worker)
 
     return hand;
 }
+
 function drawCrew(dt: number)
 {
     for (const worker of currentFight().crew)
@@ -168,44 +175,45 @@ function drawCrew(dt: number)
             continue;
         }
 
-        const hand    = handOf(worker);
+        const hand   = handOf(worker);
         const person = hand.p;
         person.position.set(worker.x, CY, worker.z);
 
         const placeKey = () =>
-{
-if (worker.moving)
         {
-            person.rotation.y = worker.h;
-        }
-        else if (worker.cooking > 0)
-        {
-            person.rotation.y = Math.PI;
-        }
-
-        const [key, make, count] = loadFor(worker);
-
-        if (key !== hand.key)
-        {
-            hand.key = key;
-            hand.load.forEach(mesh3 => person.remove(mesh3));
-            hand.load = Array.from({ length: count }, (_, j) =>
+            if (worker.moving)
             {
-                const mesh3 = add(person, make());
-                mesh3.position.set(0, 0.5 + j * 0.085, 0.42);
+                person.rotation.y = worker.h;
+            }
+            else if (worker.cooking > 0)
+            {
+                person.rotation.y = Math.PI;
+            }
 
-                return mesh3;
-            });
-        }
+            const [key, make, count] = loadFor(worker);
 
-        animPerson({ person, moving: worker.moving, dt, carrying: count > 0 });
+            if (key !== hand.key)
+            {
+                hand.key = key;
+                hand.load.forEach(mesh3 => person.remove(mesh3));
+                hand.load = Array.from({ length: count }, (_, j) =>
+                {
+                    const mesh3 = add(person, make());
+                    mesh3.position.set(0, 0.5 + j * 0.085, 0.42);
 
-        if (worker.cooking > 0)
-        {
-            person.arms[1].rotation.x = -1.4 + Math.sin(currentFight().t * 8) * 0.4;
-        }
-};
-placeKey();
+                    return mesh3;
+                });
+            }
+
+            animPerson({ person, moving: worker.moving, dt, carrying: count > 0 });
+
+            if (worker.cooking > 0)
+            {
+                person.arms[1].rotation.x = -1.4 + Math.sin(currentFight().t * 8) * 0.4;
+            }
+        };
+
+        placeKey();
 
         if (worker.role === 'attendant' && currentFight().slide && !worker.moving && Math.hypot(worker.x - MOTOR_AT.x, worker.z - MOTOR_AT.z) < DRAW_CREW_THRESHOLD)
         {
@@ -215,7 +223,9 @@ placeKey();
         }
     }
 }
+
 export const crewPerson = (role: Role) => hands.get(role)?.p ?? null;
+
 export function built(what: { line: Ing; all?: boolean } | { role: Role }): Object3D[]
 {
     if ('role' in what)
@@ -238,6 +248,7 @@ export function built(what: { line: Ing; all?: boolean } | { role: Role }): Obje
         return result;
     }
 }
+
 function bubble(text: string)
 {
     const cv = document.createElement('canvas');
@@ -251,30 +262,33 @@ function bubble(text: string)
     context.moveTo(52, 104);
     context.lineTo(64, 124);
     context.lineTo(76, 104);
+
     return finishSprite();
 
-function finishSprite()
-{
-context.fill();
-    context.font = '800 46px ' + FONT;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillStyle = '#173042';
-    context.fillText(text, 64, 60);
-    const sprite = new Sprite(new SpriteMaterial({ map: new CanvasTexture(cv), depthTest: false }));
-    sprite.renderOrder = 5;
-    sprite.visible = false;
-    sprite.scale.setScalar(0.8);
-    cellar.add(sprite);
+    function finishSprite()
+    {
+        context.fill();
+        context.font = '800 46px ' + FONT;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillStyle = '#173042';
+        context.fillText(text, 64, 60);
+        const sprite = new Sprite(new SpriteMaterial({ map: new CanvasTexture(cv), depthTest: false }));
+        sprite.renderOrder = 5;
+        sprite.visible = false;
+        sprite.scale.setScalar(0.8);
+        cellar.add(sprite);
 
-    return sprite;
+        return sprite;
+    }
 }
-}
+
 const potAsks: Record<Ing, Sprite> = { rice: bubble('🌾?'), fish: bubble('🐟?'), mush: bubble('🍄?') };
 const barAsk                       = bubble('🍲?');
-let waitT        = 0;
-let dryT        = 0;
-const SHOW_AFTER = 1.5;
+let waitT                          = 0;
+let dryT                           = 0;
+const SHOW_AFTER                   = 1.5;
+
 function drawBubbles(dt: number)
 {
     const want = potWaits();
@@ -293,13 +307,15 @@ function drawBubbles(dt: number)
     barAsk.visible = dryT > SHOW_AFTER;
     barAsk.position.set(BAR.x, CY + 3.3, BAR.z);
 }
+
 export const potShows = () => ({
     stew:   potFill.visible ? (potFill.position.y + POT_TOP - POT_LOW) / (POT_TOP - POT_LOW) : 0,
     tag:    tally.visible ? kitchenBarState.tallyN : 0,
     landed: currentFight().counter.length - kitchenBarState.inAir,
 });
 export const barShows = () => ({ out: onBar.filter(second => second && !second.sold).length, waiting: onBar.filter(second => second?.sold).length });
-export const bubbles = () => ({ pot: (Object.keys(potAsks) as Ing[]).find(ing => potAsks[ing].visible) ?? null, bar: barAsk.visible });
+export const bubbles  = () => ({ pot: (Object.keys(potAsks) as Ing[]).find(ing => potAsks[ing].visible) ?? null, bar: barAsk.visible });
+
 // ---------- every frame ----------
 export function updRingKitchen(dt: number)
 {
@@ -311,7 +327,7 @@ export function updRingKitchen(dt: number)
     for (const mk of machineMarks)
     {
         const fight = currentFight().lines[mk.k].n;
-        const at   = machinePad(mk.k, mk.i, fight);
+        const at    = machinePad(mk.k, mk.i, fight);
         mk.m.visible = mk.i < fight;
         mk.m.position.x = at.x;
         mk.m.position.z = at.z;
@@ -335,14 +351,18 @@ export function updRingKitchen(dt: number)
     drawCrew(dt);
     drawBubbles(dt);
 }
+
 export const ledgeAt = (ing: Ing) => V(LEDGE[ing].x, CY + TRAY_TOP + 0.1, TRAY_Z);
+
 export const barAt = (j: number) =>
 {
     const point = BAR_PLACES[Math.max(0, Math.min(j, STALL_CAP - 1))];
 
     return V(point.x, CY + BAR.top + 0.1, point.z);
 };
+
 export const counterAt = () => V(COUNTER.x, CY + 0.9, COUNTER.z);
+
 export const machineSpot = (ing: Ing, i: number) =>
 {
     const point = machineAt(ing, i);

@@ -43,7 +43,7 @@ export const bought = (...ids: string[]) => ids.map(id => ({ id, paid: 999, done
 export async function overHall()
 {
     const { camera } = await import('../src/render');
-    const { RING }  = await import('../src/cellar');
+    const { RING }   = await import('../src/cellar');
     camera.position.set(RING.x, RING.y + 70, RING.z + 45);
     camera.lookAt(RING);
     camera.updateMatrixWorld();

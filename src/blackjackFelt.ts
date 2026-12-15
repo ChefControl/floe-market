@@ -10,46 +10,68 @@ import { V } from './util';
 import { addMoney, wallet } from './wallet';
 
 export const blackjackFeltState = {
-get table() { return table; },
-set table(value) { table = value; },
-get shuffleIn() { return shuffleIn; },
-set shuffleIn(value) { shuffleIn = value; },
-get presenting() { return presenting; },
-get prep() { return prep; },
-set prep(value) { prep = value; },
+    get table()
+    {
+        return table;
+    },
+    set table(value)
+    {
+        table = value;
+    },
+    get shuffleIn()
+    {
+        return shuffleIn;
+    },
+    set shuffleIn(value)
+    {
+        shuffleIn = value;
+    },
+    get presenting()
+    {
+        return presenting;
+    },
+    get prep()
+    {
+        return prep;
+    },
+    set prep(value)
+    {
+        prep = value;
+    },
 };
 const LABEL_VALUE2_TOTAL_LIMIT = 21;
-export const AT    = GAMES.blackjack;
-export const TABLE = { x: AT.x, z: AT.z - 1.75 };
-export const TOP    = 0.68;
-const EDGE  = -0.45;
-const right = 0.98;
-export const SLIDE      = 0.4;
-export const FLIP      = 0.3;
-export const SLOW_FLIP = 0.65;
-const PULL = 0.18;
-export const CARD_GAP = SLIDE + FLIP + 0.05;
+export const AT                = GAMES.blackjack;
+export const TABLE             = { x: AT.x, z: AT.z - 1.75 };
+export const TOP               = 0.68;
+const EDGE                     = -0.45;
+const right                    = 0.98;
+export const SLIDE             = 0.4;
+export const FLIP              = 0.3;
+export const SLOW_FLIP         = 0.65;
+const PULL                     = 0.18;
+export const CARD_GAP          = SLIDE + FLIP + 0.05;
 // ---------- 3D table ----------
-export const CARD    = { w: 0.17, h: 0.24 };
-export const cardGeo = new PlaneGeometry(CARD.w, CARD.h).rotateX(-Math.PI / 2);
+export const CARD                   = { w: 0.17, h: 0.24 };
+export const cardGeo                = new PlaneGeometry(CARD.w, CARD.h).rotateX(-Math.PI / 2);
 const SHOE_AT                       = V(0.62, TOP, -0.26);
-const SHOE_YAW                     = -Math.PI / 2 + 0.35;
+const SHOE_YAW                      = -Math.PI / 2 + 0.35;
 const SHOE_SIDE: [number, number][] = [[-0.16, 0], [0.16, 0], [0.16, 0.028], [0.135, 0.045], [-0.1, 0.15], [-0.16, 0.15]];
 const SLOPE                         = Math.atan2(0.15 - 0.045, 0.135 + 0.1);
-const DOWNHILL   = V(0, -Math.sin(SLOPE), Math.cos(SLOPE));
-const OFF_SLOPE = V(0, Math.cos(SLOPE), Math.sin(SLOPE));
-const NEXT  = V(0, 0.0975, 0.0175).addScaledVector(OFF_SLOPE, 0.004);
-const DOWN = V(0, 0.003, 0.3);
-const shoeAt = (vector: Vector3) => vector.clone().applyAxisAngle(V(0, 1, 0), SHOE_YAW).add(SHOE_AT);
-export const SHOE  = shoeAt(V(0, 0.09, -0.02));
-export const TRAY = V(-0.64, TOP + 0.02, -0.27);
-export const CARD_T = 0.0004;
-export const PACK      = V(0, TOP, -0.02);
-export const CUT_SPOT = V(0, TOP, 0.14);
-export const IN_SHOE  = shoeAt(V(0, 0.01, -0.03));
-const CUT_OUT    = V(0.6, TOP + 0.003, 0.03);
-const TO_PLAYER = V(0.4, TOP + 0.012, 0.26);
-export const RACK = V(0, TOP, -0.36);
+const DOWNHILL                      = V(0, -Math.sin(SLOPE), Math.cos(SLOPE));
+const OFF_SLOPE                     = V(0, Math.cos(SLOPE), Math.sin(SLOPE));
+const NEXT                          = V(0, 0.0975, 0.0175).addScaledVector(OFF_SLOPE, 0.004);
+const DOWN                          = V(0, 0.003, 0.3);
+const shoeAt                        = (vector: Vector3) => vector.clone().applyAxisAngle(V(0, 1, 0), SHOE_YAW).add(SHOE_AT);
+export const SHOE                   = shoeAt(V(0, 0.09, -0.02));
+export const TRAY                   = V(-0.64, TOP + 0.02, -0.27);
+export const CARD_T                 = 0.0004;
+export const PACK                   = V(0, TOP, -0.02);
+export const CUT_SPOT               = V(0, TOP, 0.14);
+export const IN_SHOE                = shoeAt(V(0, 0.01, -0.03));
+const CUT_OUT                       = V(0.6, TOP + 0.003, 0.03);
+const TO_PLAYER                     = V(0.4, TOP + 0.012, 0.26);
+export const RACK                   = V(0, TOP, -0.36);
+
 const drawCardFace = (card: Card) => (context: CanvasRenderingContext2D, width2: number, height: number) =>
 {
     context.clearRect(0, 0, width2, height);
@@ -70,7 +92,9 @@ const drawCardFace = (card: Card) => (context: CanvasRenderingContext2D, width2:
     context.font = '84px serif';
     context.fillText(card.suit, width2 / 2 + 10, height / 2 + 30);
 };
+
 const faces = new Map<string, MeshLambertMaterial>();
+
 function faceMat(card: Card)
 {
     const key    = rankName(card) + card.suit;
@@ -83,6 +107,7 @@ function faceMat(card: Card)
 
     return material;
 }
+
 function drawBack(context: CanvasRenderingContext2D, width2: number, height: number)
 {
     context.fillStyle = '#8E1F2F';
@@ -100,6 +125,7 @@ function drawBack(context: CanvasRenderingContext2D, width2: number, height: num
         context.stroke();
     }
 }
+
 export const backMat = new MeshLambertMaterial({
     alphaTest: 0.5,
     map:       canvasTex(128, 180, (context, width2, height) =>
@@ -114,8 +140,9 @@ export const backMat = new MeshLambertMaterial({
         context.restore();
     }).tex,
 });
-export const stackGeo  = new BoxGeometry(CARD.w, 1, CARD.h).translate(0, 0.5, 0);
-const edgeMat   = new MeshLambertMaterial({ color: 0xF4EEE2 });
+export const stackGeo = new BoxGeometry(CARD.w, 1, CARD.h).translate(0, 0.5, 0);
+const edgeMat         = new MeshLambertMaterial({ color: 0xF4EEE2 });
+
 export const stackMats = [edgeMat, edgeMat, new MeshLambertMaterial({
     map: canvasTex(128, 180, (context, width2, height) =>
     {
@@ -130,6 +157,7 @@ export const stackMats = [edgeMat, edgeMat, new MeshLambertMaterial({
     }).tex,
 }), edgeMat, edgeMat, edgeMat];
 export type Stack = Mesh & { userData: { n: number } };
+
 export function setCount(stack2: Stack, count: number)
 {
     count = Math.max(0, Math.round(count));
@@ -137,9 +165,11 @@ export function setCount(stack2: Stack, count: number)
     stack2.scale.y = Math.max(1e-4, count * CARD_T);
     stack2.visible = count > 0;
 }
+
 export const topOf = (stack2: Stack) => stack2.position.clone().setY(stack2.position.y + stack2.userData.n * CARD_T);
 // A card on the table: face down until it's turned over.
 export type CardMesh = Group & { userData: { card: Card; up: boolean } };
+
 function cardMesh(card: Card)
 {
     const cardMesh2 = new Group() as CardMesh;
@@ -155,12 +185,14 @@ function cardMesh(card: Card)
 
     return cardMesh2;
 }
+
 const FELT_PX = 1024;
+
 function drawFelt(context: CanvasRenderingContext2D, width2: number, height: number)
 {
     context.clearRect(0, 0, width2, height);
     const factor = width2 / (2 * right);
-    const cx    = width2 / 2;
+    const cx     = width2 / 2;
 
     const arc = (text: string, radius: number, size: number) =>
     {
@@ -200,6 +232,7 @@ function drawFelt(context: CanvasRenderingContext2D, width2: number, height: num
         context.stroke();
     }
 }
+
 export function buildTable()
 {
     const group = new Group();
@@ -224,61 +257,62 @@ export function buildTable()
     // the next card on the slope, between two rails, its lower end tucked behind the lip at the mouth
     return finishAlong();
 
-function finishAlong()
-{
-const along = (object: Object3D, at: Vector3) =>
+    function finishAlong()
     {
-        object.position.copy(at);
-        object.rotation.x = SLOPE;
-        shoe.add(object);
-    };
+        const along = (object: Object3D, at: Vector3) =>
+        {
+            object.position.copy(at);
+            object.rotation.x = SLOPE;
+            shoe.add(object);
+        };
 
-    const next = new Mesh(cardGeo, backMat);
-    next.receiveShadow = true;
-    along(next, NEXT);
-    const mid = V(0, 0.0975, 0.0175);
+        const next = new Mesh(cardGeo, backMat);
+        next.receiveShadow = true;
+        along(next, NEXT);
+        const mid = V(0, 0.0975, 0.0175);
 
-    for (const x of [-1, 1])
-    {
-        along(mesh({ geo: new BoxGeometry(0.024, 0.03, 0.26), material: 0x6E1824, x: 0, y: 0, z: 0, cast: true }), mid.clone().setX(x * 0.108).addScaledVector(OFF_SLOPE, 0.012));
+        for (const x of [-1, 1])
+        {
+            along(mesh({ geo: new BoxGeometry(0.024, 0.03, 0.26), material: 0x6E1824, x: 0, y: 0, z: 0, cast: true }), mid.clone().setX(x * 0.108).addScaledVector(OFF_SLOPE, 0.012));
+        }
+
+        return finishCutCard();
+
+        function finishCutCard()
+        {
+            shoe.add(mesh({ geo: new BoxGeometry(0.24, 0.02, 0.03), material: 0x6E1824, x: 0, y: 0.047, z: 0.147, cast: true }));
+            shoe.add(mesh({ geo: new BoxGeometry(0.17, 0.006, 0.004), material: 0x1F1012, x: 0, y: 0.03, z: 0.161 }));
+            // the weight behind the cards, that keeps the next one up at the mouth, with a brass knob to lift it by
+            shoe.add(mesh({ geo: new BoxGeometry(0.17, 0.03, 0.05), material: 0x2A1A1C, x: 0, y: 0.165, z: -0.13, cast: true }));
+            shoe.add(mesh({ geo: new CylinderGeometry(0.014, 0.014, 0.022, 10), material: 0xD4A548, x: 0, y: 0.19, z: -0.13, cast: true }));
+            group.add(shoe);
+            group.add(mesh({ geo: new BoxGeometry(0.24, 0.03, 0.32), material: 0x5A1420, x: TRAY.x, y: TOP + 0.015, z: TRAY.z, cast: true }));
+            const pile = mesh({ geo: stackGeo, material: stackMats, x: TRAY.x, y: TOP + 0.03, z: TRAY.z }) as Stack;
+            setCount(pile, 0);
+            group.add(pile);
+            // the yellow plastic cut card: in the shoe until it comes out, or in the stack for the cut
+            const cutCard = mesh({ geo: new BoxGeometry(CARD.w + 0.004, 0.003, CARD.h), material: 0xF5D03A, x: 0, y: 0, z: 0, cast: true });
+            cutCard.visible = false;
+            group.add(cutCard);
+            // the dealer's chip rack
+            const chip = new CylinderGeometry(0.05, 0.05, 1, 14);
+            [[-0.24, 0xC8323F, 6], [-0.12, 0x22874A, 4], [0, 0x1F2A33, 7], [0.12, 0x6A3FA0, 3], [0.24, 0xC8323F, 5]].forEach(([x, color2, count]) =>
+            {
+                const mesh2 = mesh({ geo: chip, material: color2, x, y: TOP + count * 0.0065, z: RACK.z - 0.04, cast: true });
+                mesh2.scale.y = count * 0.013;
+                group.add(mesh2);
+            });
+            const dealer = allYear(new Person(SUITS[0], 'fancy')).standStill();
+            dealer.position.set(0, 0, -0.95);
+            group.add(dealer);
+            // close up, smaller than most: the dealer's top hat reaches the top of the view, and their bubble comes down over it
+            const voice = speaker(group, 2.0, 0.22);
+
+            return { g: group, voice, next, pile, cutCard, dealerTotal: badge(group), totals: [badge(group), badge(group)], ring: activeRing(group) };
+        }
     }
-
-    return finishCutCard();
-
-function finishCutCard()
-{
-shoe.add(mesh({ geo: new BoxGeometry(0.24, 0.02, 0.03), material: 0x6E1824, x: 0, y: 0.047, z: 0.147, cast: true }));
-    shoe.add(mesh({ geo: new BoxGeometry(0.17, 0.006, 0.004), material: 0x1F1012, x: 0, y: 0.03, z: 0.161 }));
-    // the weight behind the cards, that keeps the next one up at the mouth, with a brass knob to lift it by
-    shoe.add(mesh({ geo: new BoxGeometry(0.17, 0.03, 0.05), material: 0x2A1A1C, x: 0, y: 0.165, z: -0.13, cast: true }));
-    shoe.add(mesh({ geo: new CylinderGeometry(0.014, 0.014, 0.022, 10), material: 0xD4A548, x: 0, y: 0.19, z: -0.13, cast: true }));
-    group.add(shoe);
-    group.add(mesh({ geo: new BoxGeometry(0.24, 0.03, 0.32), material: 0x5A1420, x: TRAY.x, y: TOP + 0.015, z: TRAY.z, cast: true }));
-    const pile = mesh({ geo: stackGeo, material: stackMats, x: TRAY.x, y: TOP + 0.03, z: TRAY.z }) as Stack;
-    setCount(pile, 0);
-    group.add(pile);
-    // the yellow plastic cut card: in the shoe until it comes out, or in the stack for the cut
-    const cutCard = mesh({ geo: new BoxGeometry(CARD.w + 0.004, 0.003, CARD.h), material: 0xF5D03A, x: 0, y: 0, z: 0, cast: true });
-    cutCard.visible = false;
-    group.add(cutCard);
-    // the dealer's chip rack
-    const chip = new CylinderGeometry(0.05, 0.05, 1, 14);
-    [[-0.24, 0xC8323F, 6], [-0.12, 0x22874A, 4], [0, 0x1F2A33, 7], [0.12, 0x6A3FA0, 3], [0.24, 0xC8323F, 5]].forEach(([x, color2, count]) =>
-    {
-        const mesh2 = mesh({ geo: chip, material: color2, x, y: TOP + count * 0.0065, z: RACK.z - 0.04, cast: true });
-        mesh2.scale.y = count * 0.013;
-        group.add(mesh2);
-    });
-    const dealer = allYear(new Person(SUITS[0], 'fancy')).standStill();
-    dealer.position.set(0, 0, -0.95);
-    group.add(dealer);
-    // close up, smaller than most: the dealer's top hat reaches the top of the view, and their bubble comes down over it
-    const voice = speaker(group, 2.0, 0.22);
-
-    return { g: group, voice, next, pile, cutCard, dealerTotal: badge(group), totals: [badge(group), badge(group)], ring: activeRing(group) };
 }
-}
-}
+
 function activeRing(on: Object3D)
 {
     const canvasTex2 = canvasTex(128, 64, (context, width2, height) =>
@@ -294,15 +328,17 @@ function activeRing(on: Object3D)
 
     return mesh2;
 }
+
 // ---------- state ----------
 let table: ReturnType<typeof buildTable> | null = null;
 // The game's luck, read at each draw (so the shoe shuffles with whatever Math.random is then).
 export const luck = () => Math.random();
 // Seconds until the dealer starts shuffling, once it's due and the player's at the table with cash to play.
-let shuffleIn = 0;
-let presenting = false;
+let shuffleIn                                                                     = 0;
+let presenting                                                                    = false;
 let prep: { phase: 'shuffle' | 'cut' | 'load'; pack: Stack; over?: Stack } | null = null;
-let owed = 0;
+let owed                                                                          = 0;
+
 // Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-hand keeps it.
 export function apply(moves2: Moves)
 {
@@ -324,36 +360,40 @@ export function apply(moves2: Moves)
         addMoney(moves2.pay);
     }
 }
+
 export const felt = { dealer: [] as CardMesh[], hands: [[]] as CardMesh[][], bets: [] as Group[], insurance: null as Group | null, discards: 0 };
 // ---------- controls ----------
 export const elementById = (id: string) => document.getElementById(id)!;
 export const panel       = elementById('blackjack');
-export const msg        = elementById('bjMsg');
+export const msg         = elementById('bjMsg');
 export const dealBtn     = elementById('deal') as HTMLButtonElement;
-export const acts       = elementById('bjActs');
-export const ask        = elementById('bjAsk');
+export const acts        = elementById('bjActs');
+export const ask         = elementById('bjAsk');
 export const btn         = (id: string) => elementById(id) as HTMLButtonElement;
-export const dblBtn     = btn('double');
-export const splitBtn   = btn('split');
+export const dblBtn      = btn('double');
+export const splitBtn    = btn('split');
 export const cutEl       = elementById('bjCut');
+
 export const label = (cards: Card[]) =>
 {
     const value2 = handValue(cards);
 
     return value2.soft && value2.total < LABEL_VALUE2_TOTAL_LIMIT && cards.length > 1 ? `soft ${value2.total}` : String(value2.total);
 };
+
 // ---------- where things go on the felt ----------
-const STEP = 0.11;
+const STEP              = 0.11;
 export const handRow    = (i: number, count: number) => count > 1 ? { x: i ? 0.1 : -0.5, z: 0.2, step: 0.09 } : { x: -0.2, z: 0.2, step: STEP };
 export const DEALER_ROW = { x: -0.2, z: -0.13, step: STEP };
 export const cardAt     = (row: { x: number; z: number; step: number }, j: number) => V(row.x + j * row.step, TOP + 0.003 + j * 0.002, row.z);
 export const betAt      = (i: number, count: number) => count > 1 ? V(i ? 0.3 : -0.32, TOP, 0.42) : V(0, TOP, 0.42);
-const easeIn = (factor: number) => factor * factor * factor;
-const easeOutBack = (factor: number, scale2 = 1.2) => 1 + (scale2 + 1) * Math.pow(factor - 1, 3) + scale2 * Math.pow(factor - 1, 2);
-const PATH = [NEXT, NEXT.clone().addScaledVector(DOWNHILL, 0.2), DOWN].map(shoeAt);
+const easeIn            = (factor: number) => factor * factor * factor;
+const easeOutBack       = (factor: number, scale2 = 1.2) => 1 + (scale2 + 1) * Math.pow(factor - 1, 3) + scale2 * Math.pow(factor - 1, 2);
+const PATH              = [NEXT, NEXT.clone().addScaledVector(DOWNHILL, 0.2), DOWN].map(shoeAt);
+
 function drawOut({ object, to, yaw = 0, done }: { object: Object3D; to: Vector3; yaw?: number; done?: () => void })
 {
-    const time               = table!;
+    const time              = table!;
     const [from, lip, down] = PATH;
     object.rotation.order = 'YXZ';
     object.position.copy(from);
@@ -377,7 +417,7 @@ function drawOut({ object, to, yaw = 0, done }: { object: Object3D; to: Vector3;
 
     tween(PULL, factor =>
     {
-        const entry  = easeIn(factor);
+        const entry = easeIn(factor);
         const first = 1 - entry;
         // a curve down the slope, out past the lip, onto the felt
         object.position.set(first * first * from.x + 2 * first * entry * lip.x + entry * entry * down.x, first * first * from.y + 2 * first * entry * lip.y + entry * entry * down.y,
@@ -399,6 +439,7 @@ function drawOut({ object, to, yaw = 0, done }: { object: Object3D; to: Vector3;
         });
     });
 }
+
 export function fromShoe({ card, to, done, yaw = 0 }: { card: Card; to: Vector3; done?: () => void; yaw?: number })
 {
     const cardMesh2 = cardMesh(card);
@@ -407,6 +448,7 @@ export function fromShoe({ card, to, done, yaw = 0 }: { card: Card; to: Vector3;
 
     return cardMesh2;
 }
+
 export function turnOver(cardMesh2: CardMesh, dur: number, done?: () => void)
 {
     const y = cardMesh2.position.y;
@@ -422,7 +464,9 @@ export function turnOver(cardMesh2: CardMesh, dur: number, done?: () => void)
         done?.();
     });
 }
+
 export const showPile = () => setCount(table!.pile, felt.discards);
+
 export function sweep()
 {
     const ms = [...felt.dealer, ...felt.hands.flat()];
@@ -435,8 +479,10 @@ export function sweep()
 
     return ms.length ? 0.35 + ms.length * 0.03 : 0;
 }
+
 const ACROSS = 1.1;
-const SHOWN = 1.2;
+const SHOWN  = 1.2;
+
 export function cutCardOut()
 {
     const cutCard2 = table!.cutCard;

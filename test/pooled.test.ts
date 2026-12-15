@@ -37,7 +37,7 @@ async function setUp({ merging = false }: { merging?: boolean } = {})
 function instances(mesh: InstancedMesh)
 {
     const out: Vector3[] = [];
-    const matrix        = new Matrix4();
+    const matrix         = new Matrix4();
 
     for (let i = 0; i < mesh.count; i++)
     {
@@ -121,7 +121,7 @@ describe('pooled drawing', () =>
         const { Holder, updFlights }        = await import('../src/holder');
         const { choose }                    = await import('../src/graphics');
         const plate                         = g.items.newPlate({ value: 10, premium: false });
-        const nigiri                       = plate.children[0] as Mesh;
+        const nigiri                        = plate.children[0] as Mesh;
         plate.position.set(FAR, 1, 0);
         scene.add(plate);
         frame();
@@ -183,7 +183,7 @@ describe('pooled drawing', () =>
         const { g, scene, frame, placesOf } = await setUp();
         const { renderer, camera }          = g.render;
         const plate                         = g.items.newPlate({ value: 10, premium: false });
-        const nigiri                       = plate.children[0] as Mesh;
+        const nigiri                        = plate.children[0] as Mesh;
         const other                         = g.items.newPlate({ value: 10, premium: false });
         plate.position.set(FAR, 1, 0);
         other.position.set(FAR + 2, 1, 0);
@@ -244,8 +244,8 @@ describe('pooled drawing', () =>
     {
         const { g, scene, frame, placesOf } = await setUp();
         const first                         = g.items.newPlate({ value: 10, premium: false });
-        const second                       = g.items.newPlate({ value: 10, premium: false });
-        const nigiri                       = first.children[0] as Mesh;
+        const second                        = g.items.newPlate({ value: 10, premium: false });
+        const nigiri                        = first.children[0] as Mesh;
         first.position.set(FAR, 1, 0);
         second.position.set(FAR + 2, 1, 0);
         scene.add(first, second);
@@ -311,7 +311,7 @@ describe('pooled drawing', () =>
         const tail = fish.tail.children[0] as Mesh;
         expect(placesOf(tail)[0].distanceTo(at(tail))).toBeLessThan(1e-4);
         // on the chopping block, cut with a clipping plane (fishing.ts): drawn by itself
-        const was  = fish.body.material;
+        const was = fish.body.material;
         const cut = (was).clone();
         cut.clippingPlanes = [new Plane(new Vector3(1, 0, 0), 0)];
         fish.body.material = cut;
@@ -353,7 +353,7 @@ describe('pooled drawing', () =>
         });
         frame();
         frame();
-        const pool   = poolsNow().find(point => point.geo === bowls[0].geometry && point.mat === bowls[0].material)!.mesh;
+        const pool  = poolsNow().find(point => point.geo === bowls[0].geometry && point.mat === bowls[0].material)!.mesh;
         const first = pool.instanceMatrix;
 
         const sent = () => first.clearUpdateRanges();
@@ -412,7 +412,7 @@ describe('pooled drawing', () =>
 
                 const point     = poolsNow().find(point2 => point2.geo === mesh2.geometry && point2.mat === mesh2.material && point2.cast === mesh2.castShadow && point2.recv === mesh2.receiveShadow)!;
                 const elements2 = mesh2.matrixWorld.elements;
-                const mm       = new Matrix4();
+                const mm        = new Matrix4();
                 const found     = Array.from({ length: point.mesh.count }, (_, i) => i).some(i =>
                 {
                     point.mesh.getMatrixAt(i, mm);
@@ -583,11 +583,11 @@ describe('pooled drawing', () =>
         };
 
         g.items.newReadyRice(); // (its colours' materials made)
-        const first   = g.items.newReadyRice();
+        const first  = g.items.newReadyRice();
         const second = g.items.newReadyRice();
         expect((first.children[0] as Mesh).geometry).toBe((second.children[0] as Mesh).geometry);
         // (as it was: the ball, its strip's shape, the strip)
-        const geo  = new BoxGeometry();
+        const geo = new BoxGeometry();
         const mat = new MeshLambertMaterial();
         expect(draws(() => g.items.newReadyRice())).toBe(draws(() =>
         {

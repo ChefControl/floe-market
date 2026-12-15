@@ -15,16 +15,16 @@ import { d2xz, rand, V, type XZ } from './util';
 const RICE_STALKSCOUNT                = 6;
 const UPD_PORTER_POINT_WAIT_THRESHOLD = 1.2;
 
-const GROW  = 30;
-const CELL  = 1.3;
+const GROW = 30;
+const CELL = 1.3;
 const COLS = 3;
 const ROWS = 6;
 
 function spot(i: number, radius: number, factor: number)
 {
     const time = TERRACES[i];
-    const cx  = (time.x0 + time.x1) / 2;
-    const cz  = (TERRACE_Z.z0 + TERRACE_Z.z1) / 2;
+    const cx   = (time.x0 + time.x1) / 2;
+    const cz   = (TERRACE_Z.z0 + TERRACE_Z.z1) / 2;
 
     return { x: cx + (factor - 1) * CELL, z: cz + (radius - (ROWS - 1) / 2) * CELL, y: time.top };
 }
@@ -78,18 +78,18 @@ scene.add(pallet);
 
 // One clump of rice: six stalks and their seed heads, each baked into a single geometry all clumps share.
 const STALKS: Part[] = [];
-const HEADS: Part[] = [];
+const HEADS: Part[]  = [];
 
 for (let i = 0; i < RICE_STALKSCOUNT; i++)
 {
-    const angle   = i / 6 * Math.PI * 2;
+    const angle  = i / 6 * Math.PI * 2;
     const radius = 0.17;
     STALKS.push({ geo: G.cone, at: [Math.cos(angle) * radius, 0.32, Math.sin(angle) * radius], rot: [-Math.sin(angle) * 0.15, 0, Math.cos(angle) * 0.15], scale: [0.05, 0.64, 0.05] });
     HEADS.push({ geo: G.sphere, at: [Math.cos(angle) * radius * 1.3, 0.62, Math.sin(angle) * radius * 1.3], scale: [0.05, 0.09, 0.05] });
 }
 
 const stalksGeo = bake(STALKS);
-const headsGeo = bake(HEADS);
+const headsGeo  = bake(HEADS);
 // On High, every clump draws a finer shape instead (propsFarm.ts), with the same materials.
 const HIGH = quietly(riceClump);
 
@@ -101,10 +101,10 @@ function shape(cell2: Cell)
 }
 
 onQuality(() => field.cells.forEach(shape));
-const green  = mat(0x5E9B3E);
+const green = mat(0x5E9B3E);
 const gold  = mat(0xE0B84A);
 const grain = mat(0xF2C14E);
-const ripe   = (cell2: Cell) => cell2.grow >= 1;
+const ripe  = (cell2: Cell) => cell2.grow >= 1;
 
 function setGrowth(cell2: Cell, grow: number)
 {
@@ -120,7 +120,7 @@ function plant({ options: { x, z, y }, grow, fixed = false }: { options: { x: nu
     group.position.set(x, y, z);
     group.rotation.y = rand(0, 6);
     const stalks = mesh({ geo: stalksGeo, material: green, x: 0, y: 0, z: 0, cast: true });
-    const heads = mesh({ geo: headsGeo, material: grain });
+    const heads  = mesh({ geo: headsGeo, material: grain });
     group.add(stalks, heads);
     scene.add(group);
     const cell2: Cell = { x, z, grow: 0, g: group, stalks, heads, taken: false, fixed };
@@ -148,7 +148,7 @@ export function plantTerrace(i: number)
     {
         for (let index = 0; index < COLS; index++)
         {
-            const at   = spot(i, row, index);
+            const at  = spot(i, row, index);
             const had = field.cells.find(cell2 => cell2.x === at.x && cell2.z === at.z);
 
             if (had)
@@ -250,38 +250,39 @@ function updFarmer(farmer2: Farmer, dt: number)
     if (farmer2.state === 'seek')
     {
         const advanceBest = () =>
-{
-let best: Cell | null = null;
-        let bd               = Infinity;
-
-        for (const cell2 of field.cells)
         {
-            if (!ripe(cell2) || cell2.taken)
+            let best: Cell | null = null;
+            let bd                = Infinity;
+
+            for (const cell2 of field.cells)
             {
-                continue;
+                if (!ripe(cell2) || cell2.taken)
+                {
+                    continue;
+                }
+
+                const distance = d2xz(farmer2.g.position, cell2);
+
+                if (distance < bd)
+                {
+                    bd = distance;
+                    best = cell2;
+                }
             }
 
-            const distance = d2xz(farmer2.g.position, cell2);
-
-            if (distance < bd)
+            if (best)
             {
-                bd = distance;
-                best = cell2;
+                best.taken = true;
+                farmer2.cell = best;
+                farmer2.state = 'go';
             }
-        }
+            else
+            {
+                moveEnt(farmer2, FARM_HOME, dt);
+            }
+        };
 
-        if (best)
-        {
-            best.taken = true;
-            farmer2.cell = best;
-            farmer2.state = 'go';
-        }
-        else
-        {
-            moveEnt(farmer2, FARM_HOME, dt);
-        }
-};
-advanceBest();
+        advanceBest();
     }
     else if (farmer2.state === 'go')
     {
@@ -297,26 +298,27 @@ advanceBest();
         farmer2.t -= dt;
 
         const advanceFarmer2 = () =>
-{
-if (farmer2.t <= 0 && fieldStack.hasRoom())
         {
-            farmer2.cell!.taken = false;
-            harvest(farmer2.cell!, fieldStack);
-
-            // one sweep of the sickle takes the ripe clumps round them too, so fertilized terraces don't outgrow the farmer
-            for (const cell3 of field.cells)
+            if (farmer2.t <= 0 && fieldStack.hasRoom())
             {
-                if (fieldStack.hasRoom() && ripe(cell3) && !cell3.taken && d2xz(farmer2.g.position, cell3) <= SWEEP * SWEEP)
-                {
-                    harvest(cell3, fieldStack);
-                }
-            }
+                farmer2.cell!.taken = false;
+                harvest(farmer2.cell!, fieldStack);
 
-            farmer2.cell = null;
-            farmer2.state = 'seek';
-        }
-};
-advanceFarmer2();
+                // one sweep of the sickle takes the ripe clumps round them too, so fertilized terraces don't outgrow the farmer
+                for (const cell3 of field.cells)
+                {
+                    if (fieldStack.hasRoom() && ripe(cell3) && !cell3.taken && d2xz(farmer2.g.position, cell3) <= SWEEP * SWEEP)
+                    {
+                        harvest(cell3, fieldStack);
+                    }
+                }
+
+                farmer2.cell = null;
+                farmer2.state = 'seek';
+            }
+        };
+
+        advanceFarmer2();
     }
 
     ground(farmer2);
@@ -376,62 +378,63 @@ function updPorter(point: Porter, dt: number)
 
     advanceState();
 
-function advanceState()
-{
-if (point.state === 'toStack' || point.state === 'toPot')
+    function advanceState()
     {
-        if (moveEnt(point, point.path[0], dt))
+        if (point.state === 'toStack' || point.state === 'toPot')
         {
-            point.path.shift();
-        }
+            if (moveEnt(point, point.path[0], dt))
+            {
+                point.path.shift();
+            }
 
-        if (!point.path.length)
+            if (!point.path.length)
+            {
+                point.state = point.state === 'toStack' ? 'load' : 'unload';
+                point.wait = 0;
+            }
+        }
+        else if (point.state === 'load')
         {
-            point.state = point.state === 'toStack' ? 'load' : 'unload';
-            point.wait = 0;
+            const advanceBack = () =>
+            {
+                point.h = 0;
+                point.t -= dt;
+                point.wait += dt;
+
+                if (point.t <= 0 && point.back.hasRoom() && fieldStack.items.length)
+                {
+                    point.t = 0.08 / boost('crew');
+                    point.back.receive({ mesh: fieldStack.take()!, dur: 0.25, arc: 0.7 });
+                    point.wait = 0;
+                }
+
+                if (!point.back.hasRoom() || (point.back.totalCount > 0 && point.wait > UPD_PORTER_POINT_WAIT_THRESHOLD && !fieldStack.items.length))
+                {
+                    point.state = 'toPot';
+                    point.path = TO_POT.slice();
+                }
+            };
+
+            advanceBack();
+        }
+        else
+        {
+            point.h = 0;
+            point.t -= dt;
+
+            if (point.t <= 0 && point.back.items.length && ricePot.hasRoom())
+            {
+                point.t = 0.08 / boost('crew');
+                ricePot.receive({ mesh: point.back.take()!, dur: 0.25, arc: 0.8 });
+            }
+
+            if (point.back.totalCount === 0)
+            {
+                point.state = 'toStack';
+                point.path = TO_STACK.slice();
+            }
         }
     }
-    else if (point.state === 'load')
-    {
-        const advanceBack = () =>
-{
-point.h = 0;
-        point.t -= dt;
-        point.wait += dt;
-
-        if (point.t <= 0 && point.back.hasRoom() && fieldStack.items.length)
-        {
-            point.t = 0.08 / boost('crew');
-            point.back.receive({ mesh: fieldStack.take()!, dur: 0.25, arc: 0.7 });
-            point.wait = 0;
-        }
-
-        if (!point.back.hasRoom() || (point.back.totalCount > 0 && point.wait > UPD_PORTER_POINT_WAIT_THRESHOLD && !fieldStack.items.length))
-        {
-            point.state = 'toPot';
-            point.path = TO_POT.slice();
-        }
-};
-advanceBack();
-    }
-    else
-    {
-        point.h = 0;
-        point.t -= dt;
-
-        if (point.t <= 0 && point.back.items.length && ricePot.hasRoom())
-        {
-            point.t = 0.08 / boost('crew');
-            ricePot.receive({ mesh: point.back.take()!, dur: 0.25, arc: 0.8 });
-        }
-
-        if (point.back.totalCount === 0)
-        {
-            point.state = 'toStack';
-            point.path = TO_STACK.slice();
-        }
-    }
-}
 
     ground(point);
     point.g.rotation.y = point.h;

@@ -32,7 +32,7 @@ const CASES: Case[] = [
 
 function pair(who: Who, puffed: number)
 {
-    const champ  = new RikishiModel(0xE0552F);
+    const champ = new RikishiModel(0xE0552F);
     const rival = new RikishiModel(0x2C3A6B);
     champ.setWeight(170);
 
@@ -64,17 +64,17 @@ function play(who: Who, mv: FinishMove, cs: Case)
 {
     const { champ, rival } = pair(who, cs.w === 1 ? 1 : 0.3);
     const width            = cs.w;
-    const left2: 0 | 1    = width ? 0 : 1;
-    const distance        = 0.5 * (champ.girth + rival.girth) * 1.08 * SIZE;
+    const left2: 0 | 1     = width ? 0 : 1;
+    const distance         = 0.5 * (champ.girth + rival.girth) * 1.08 * SIZE;
     // where the fight leaves them: a tight one with the winner back at his own straw, otherwise the loser at his
-    const tug            = (width ? -1 : 1) * (cs.tight ? -0.85 : 1);
+    const tug           = (width ? -1 : 1) * (cs.tight ? -0.85 : 1);
     const cx            = -tug * PUSHED;
-    const C0             = at({ who: 0, x: cx + distance / 2, pose: GRIP });
+    const C0            = at({ who: 0, x: cx + distance / 2, pose: GRIP });
     const O0            = at({ who: 1, x: cx - distance / 2, pose: GRIP });
-    const rikishiModel   = width ? rival : champ;
+    const rikishiModel  = width ? rival : champ;
     const rikishiModel2 = width ? champ : rival;
-    const context: Ctx   = { t: 0, w: width, l: left2, lSide: left2 ? -1 : 1, W0: width ? O0 : C0, L0: width ? C0 : O0, D: distance, kind: who === 'partner' || who === 'local' ? undefined : who, slam: cs.slam ?? 0, ring: rig, W: rikishiModel, L: rikishiModel2, keep: new Map() };
-    const bad: string[]  = [];
+    const context: Ctx  = { t: 0, w: width, l: left2, lSide: left2 ? -1 : 1, W0: width ? O0 : C0, L0: width ? C0 : O0, D: distance, kind: who === 'partner' || who === 'local' ? undefined : who, slam: cs.slam ?? 0, ring: rig, W: rikishiModel, L: rikishiModel2, keep: new Map() };
+    const bad: string[] = [];
     const into          = { o: 0, t: 0 };
 
     const say = (time: number, text2: string) =>
@@ -105,7 +105,7 @@ function play(who: Who, mv: FinishMove, cs: Case)
         at: (model, part) =>
         {
             const rikishiModel3 = model === 'W' ? rikishiModel : rikishiModel2;
-            const group        = { hips: rikishiModel3.hips, belly: rikishiModel3.bellyAt, chest: rikishiModel3.chestAt, head: rikishiModel3.neck, hand0: rikishiModel3.arms[0].hand, hand1: rikishiModel3.arms[1].hand, foot0: rikishiModel3.legs[0].foot, foot1: rikishiModel3.legs[1].foot }[part];
+            const group         = { hips: rikishiModel3.hips, belly: rikishiModel3.bellyAt, chest: rikishiModel3.chestAt, head: rikishiModel3.neck, hand0: rikishiModel3.arms[0].hand, hand1: rikishiModel3.arms[1].hand, foot0: rikishiModel3.legs[0].foot, foot1: rikishiModel3.legs[1].foot }[part];
             const vector        = group.getWorldPosition(new Vector3());
 
             return [vector.x, vector.y, vector.z];
@@ -120,30 +120,31 @@ function play(who: Who, mv: FinishMove, cs: Case)
     };
 
     // its timings
-checkTiming();
-function checkTiming()
-{
-    if (!(mv.lands > 0 && mv.lands <= mv.done))
+    checkTiming();
+
+    function checkTiming()
     {
-        say(0, `lands ${mv.lands} must be after 0 and by done ${mv.done}`);
+        if (!(mv.lands > 0 && mv.lands <= mv.done))
+        {
+            say(0, `lands ${mv.lands} must be after 0 and by done ${mv.done}`);
+        }
+
+        if (mv.done > cs.len - AFTER_MIN + 1e-9)
+        {
+            say(0, `done ${mv.done} is too late: by ${(cs.len - AFTER_MIN).toFixed(2)} at most, for the getting up and the bow`);
+        }
+
+        if (mv.nameAt !== undefined && !(mv.nameAt >= 0 && mv.nameAt <= mv.lands))
+        {
+            say(0, `nameAt ${mv.nameAt} must be by lands`);
+        }
+
     }
 
-    if (mv.done > cs.len - AFTER_MIN + 1e-9)
-    {
-        say(0, `done ${mv.done} is too late: by ${(cs.len - AFTER_MIN).toFixed(2)} at most, for the getting up and the bow`);
-    }
-
-    if (mv.nameAt !== undefined && !(mv.nameAt >= 0 && mv.nameAt <= mv.lands))
-    {
-        say(0, `nameAt ${mv.nameAt} must be by lands`);
-    }
-
-}
-
-    const epic                                 = cs.slam === 2;
+    const epic                                = cs.slam === 2;
     const far                                 = epic ? 6.5 : 5.5;
     const high                                = epic ? 9 : 4;
-    let last: [At2, At2] | null                = null;
+    let last: [At2, At2] | null               = null;
     let got: ReturnType<typeof drive>         = [context.W0, context.L0];
     let left: ReturnType<typeof drive> | null = null;
     let t0                                    = 0;
@@ -185,7 +186,7 @@ function checkTiming()
         const now = ([rikishiModel, rikishiModel2] as const).map(rikishiModel3 => ({ root: rikishiModel3.position.clone(), hips: world(rikishiModel3.hips) })) as [At2, At2];
         now.forEach((at2, i) =>
         {
-            const name           = i ? 'the loser' : 'the winner';
+            const name          = i ? 'the loser' : 'the winner';
             const rikishiModel3 = i ? rikishiModel2 : rikishiModel;
 
             if (![at2.root.x, at2.root.y, at2.root.z, at2.hips.x, at2.hips.y, at2.hips.z].every(Number.isFinite))
@@ -198,7 +199,7 @@ function checkTiming()
             // (from where the fight left him)
             if (time === 0)
             {
-                const want       = hipsAt(i ? context.L0 : context.W0, rig);
+                const want      = hipsAt(i ? context.L0 : context.W0, rig);
                 const distance3 = Math.hypot(at2.hips.x - want[0], at2.hips.y - want[1], at2.hips.z - want[2]);
 
                 if (distance3 > 0.35)
@@ -238,55 +239,56 @@ function checkTiming()
         });
 
         // a hand that grips a belt is on it
-checkReach();
-function checkReach()
-{
-        if (time < mv.done)
+        checkReach();
+
+        function checkReach()
         {
-            for (const [by, of, factor, what] of [[rikishiModel, rikishiModel2, frame2.grip, "the winner's hand on the loser's belt"], [rikishiModel2, rikishiModel, frame2.hold, "the loser's hand on the winner's belt"]] as const)
+            if (time < mv.done)
             {
-                if (!factor)
+                for (const [by, of, factor, what] of [[rikishiModel, rikishiModel2, frame2.grip, "the winner's hand on the loser's belt"], [rikishiModel2, rikishiModel, frame2.hold, "the loser's hand on the winner's belt"]] as const)
                 {
-                    continue;
-                }
-
-                const belt = beltPoints(of);
-                by.arms.forEach((arm, i) =>
-                {
-                    const ki = typeof factor === 'number' ? factor : factor[i];
-
-                    if (ki < 0.95)
+                    if (!factor)
                     {
-                        return;
+                        continue;
                     }
 
-                    const vector     = world(arm.hand);
-                    const distance3 = Math.min(...belt.map(point => point.distanceTo(vector)));
+                    const belt = beltPoints(of);
+                    by.arms.forEach((arm, i) =>
+                    {
+                        const ki = typeof factor === 'number' ? factor : factor[i];
+
+                        if (ki < 0.95)
+                        {
+                            return;
+                        }
+
+                        const vector    = world(arm.hand);
+                        const distance3 = Math.min(...belt.map(point => point.distanceTo(vector)));
+
+                        if (distance3 > 0.12)
+                        {
+                            say(time, `${what} (arm ${i}) is ${distance3.toFixed(2)} m off it: bring them closer, or let go`);
+                        }
+                    });
+                }
+
+                for (const [model, i, v3, factor2] of frame2.reach ?? [])
+                {
+                    if (factor2 < 0.95)
+                    {
+                        continue;
+                    }
+
+                    const vector    = world((model === 'W' ? rikishiModel : rikishiModel2).arms[i].hand);
+                    const distance3 = Math.hypot(vector.x - v3[0], vector.y - v3[1], vector.z - v3[2]);
 
                     if (distance3 > 0.12)
                     {
-                        say(time, `${what} (arm ${i}) is ${distance3.toFixed(2)} m off it: bring them closer, or let go`);
+                        say(time, `${model}'s hand ${i} is ${distance3.toFixed(2)} m off where it reaches`);
                     }
-                });
-            }
-
-            for (const [model, i, v3, factor2] of frame2.reach ?? [])
-            {
-                if (factor2 < 0.95)
-                {
-                    continue;
-                }
-
-                const vector     = world((model === 'W' ? rikishiModel : rikishiModel2).arms[i].hand);
-                const distance3 = Math.hypot(vector.x - v3[0], vector.y - v3[1], vector.z - v3[2]);
-
-                if (distance3 > 0.12)
-                {
-                    say(time, `${model}'s hand ${i} is ${distance3.toFixed(2)} m off where it reaches`);
                 }
             }
         }
-}
 
         // the loser's down from when he lands to when the move's done
         if (time >= mv.lands + 1e-6 && time < mv.done)
@@ -300,30 +302,31 @@ function checkReach()
         }
 
         // how far the two bodies are into each other (the bellies, the chests, the heads, as balls)
-checkOverlap();
-function checkOverlap()
-{
-        if (time < mv.done)
+        checkOverlap();
+
+        function checkOverlap()
         {
-            const balls = (rikishiModel3: RikishiModel) => [[rikishiModel3.bellyAt, 0.36 * rikishiModel3.girth], [rikishiModel3.chestAt, 0.36 * rikishiModel3.item], [rikishiModel3.neck, 0.2]].map(([object, rad]) => ({ p: world(object as RikishiModel['neck']), r: (rad as number) * SIZE }));
-            const first = balls(rikishiModel);
-            const b2   = balls(rikishiModel2);
-
-            for (const x of first)
+            if (time < mv.done)
             {
-                for (const y of b2)
-                {
-                    const object = x.r + y.r - x.p.distanceTo(y.p);
+                const balls = (rikishiModel3: RikishiModel) => [[rikishiModel3.bellyAt, 0.36 * rikishiModel3.girth], [rikishiModel3.chestAt, 0.36 * rikishiModel3.item], [rikishiModel3.neck, 0.2]].map(([object, rad]) => ({ p: world(object as RikishiModel['neck']), r: (rad as number) * SIZE }));
+                const first = balls(rikishiModel);
+                const b2    = balls(rikishiModel2);
 
-                    if (object > into.o)
+                for (const x of first)
+                {
+                    for (const y of b2)
                     {
-                        into.o = object;
-                        into.t = time;
+                        const object = x.r + y.r - x.p.distanceTo(y.p);
+
+                        if (object > into.o)
+                        {
+                            into.o = object;
+                            into.t = time;
+                        }
                     }
                 }
             }
         }
-}
 
         last = now;
     }

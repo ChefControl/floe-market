@@ -8,20 +8,22 @@ import { Build, K, quietly, rbox, tube } from './kit';
 import { G, mesh } from './render';
 import { V, type XZ } from './util';
 
-const SPOTS_FOR_STEP_COUNT      = 5;
-const RICE_LOOKS_BUILD_COUNT    = 4;
-const RICE_LOOKS_Y_LIMIT        = 3;
-const FISH_LOOKS_BUILD_COUNT    = 12;
-const FISH_LOOKS_BUILD_COUNT_2  = 5;
+const SPOTS_FOR_STEP_COUNT             = 5;
+const RICE_LOOKS_BUILD_COUNT           = 4;
+const RICE_LOOKS_Y_LIMIT               = 3;
+const FISH_LOOKS_BUILD_COUNT           = 12;
+const FISH_LOOKS_BUILD_COUNT_2         = 5;
 export const DRAW_POT_STEW_K_THRESHOLD = 0.002;
 export const HOT_THRESHOLD_LIMIT       = 3;
 export const DRAW_CREW_THRESHOLD       = 0.3;
+
 export const add = <Item extends Object3D>(object: Object3D, object2: Item) =>
 {
     object.add(object2);
 
     return object2;
 };
+
 const box = ({ object, color: color2, x, y, z, sx, sy, sz, cast = true }: { object: Object3D; color: number | MeshLambertMaterial; x: number; y: number; z: number; sx: number; sy: number; sz: number; cast?: boolean }) =>
 {
     const mesh2 = add(object, mesh({ geo: G.box, material: color2, x, y, z, cast }));
@@ -29,12 +31,14 @@ const box = ({ object, color: color2, x, y, z, sx, sy, sz, cast = true }: { obje
 
     return mesh2;
 };
-const WOOD       = 0x8A5A3B;
+
+const WOOD      = 0x8A5A3B;
 const WOOD_DARK = 0x5B3424;
 const BAMBOO    = 0xC9A86A;
 const IRON      = 0x2E2E33;
-const glow       = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1 });
+const glow      = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1 });
 interface Slot { k: Ing; i: number; g: Group; looks: [Group, Group]; items: Object3D[]; spots: [Vector3[], Vector3[]]; steam: Mesh[] }
+
 function spotsFor(ing: Ing): [Vector3[], Vector3[]]
 {
     const ring = ({ count, radius, y, a0 = 0 }: { count: number; radius: number; y: number; a0?: number }) => Array.from({ length: count }, (_, j) => V(Math.sin(a0 + j / count * Math.PI * 2) * radius, y, Math.cos(a0 + j / count * Math.PI * 2) * radius));
@@ -54,6 +58,7 @@ function spotsFor(ing: Ing): [Vector3[], Vector3[]]
     return [[0, 1, 2, 3, 4, 5].map(j => V(-0.8 + j * 0.32, 0.36, j % 2 ? -0.18 : 0.18)),
         [...[0, 1, 2, 3, 4].map(j => V(-0.8 + j * 0.4, 0.42, 0.05)), ...[0, 1, 2, 3].map(j => V(-0.6 + j * 0.4, 1.02, 0))]];
 }
+
 const shape = (draw: (build: Build) => void) =>
 {
     const build = new Build();
@@ -61,7 +66,9 @@ const shape = (draw: (build: Build) => void) =>
 
     return build;
 };
+
 const looksOnce = new Map<string, Build>();
+
 const look = (key: string, draw: (build: Build) => void) =>
 {
     let build = looksOnce.get(key);
@@ -73,13 +80,15 @@ const look = (key: string, draw: (build: Build) => void) =>
 
     return build.mesh({ cast: true });
 };
+
 const BAMBOO_DARK = 0xA88850;
-const HOOP       = 0x3A3A40;
-const SALT       = 0xF4F4EE;
-const WATER      = 0x5E9EC0;
+const HOOP        = 0x3A3A40;
+const SALT        = 0xF4F4EE;
+const WATER       = 0x5E9EC0;
+
 function riceLooks(group: Group): [Group, Group]
 {
-    const first   = add(group, new Group());
+    const first  = add(group, new Group());
     const second = add(group, new Group());
 
     const zaru = ({ build, y, width: width2, distance }: { build: Build; y: number; width: number; distance: number }) =>
@@ -162,9 +171,10 @@ function riceLooks(group: Group): [Group, Group]
 
     return [first, second];
 }
+
 function fishLooks(group: Group): [Group, Group]
 {
-    const first   = add(group, new Group());
+    const first  = add(group, new Group());
     const second = add(group, new Group());
     add(first, look('barrel', build =>
     {
@@ -207,9 +217,10 @@ function fishLooks(group: Group): [Group, Group]
 
     return [first, second];
 }
+
 function mushLooks(group: Group): [Group, Group]
 {
-    const first   = add(group, new Group());
+    const first  = add(group, new Group());
     const second = add(group, new Group());
     box({ object: first, color: WOOD_DARK, x: 0, y: 0.15, z: 0, sx: 2.2, sy: 0.3, sz: 1.0 });
     box({ object: first, color: 0x2A1E16, x: 0, y: 0.31, z: 0, sx: 2.05, sy: 0.02, sz: 0.86, cast: false });
@@ -238,9 +249,11 @@ function mushLooks(group: Group): [Group, Group]
 
     return [first, second];
 }
+
 const LOOKS                    = { rice: riceLooks, fish: fishLooks, mush: mushLooks };
 const RAW: Record<Ing, Color>  = { rice: new Color(0xC8B48A), fish: new Color(0xD8394B), mush: new Color(0x8C6542) };
 const DONE: Record<Ing, Color> = { rice: new Color(0xFFFBEF), fish: new Color(0xB8743E), mush: new Color(0x8C6542) };
+
 function fishSlice()
 {
     const group = new Group();
@@ -248,6 +261,7 @@ function fishSlice()
 
     return group;
 }
+
 function itemMesh(ing: Ing): Object3D
 {
     const chooseGroup = () =>
@@ -269,13 +283,15 @@ function itemMesh(ing: Ing): Object3D
 
     return group;
 }
+
 export const smoke         = new MeshLambertMaterial({ color: 0xF4F1EA, transparent: true, opacity: 0.22, depthWrite: false });
 export const slots: Slot[] = [];
+
 for (const factor of ['rice', 'fish', 'mush'] as const)
 {
     for (let i = 0; i < MAX_MACHINES; i++)
     {
-        const at     = machineAt(factor, i);
+        const at    = machineAt(factor, i);
         const group = add(factor === 'mush' ? parts.grow : cellar, new Group());
         group.position.set(at.x, CY, at.z);
 
@@ -285,10 +301,10 @@ for (const factor of ['rice', 'fish', 'mush'] as const)
             group.rotation.y = Math.PI;
         }
 
-        const looks  = LOOKS[factor](group);
+        const looks = LOOKS[factor](group);
         const spots = spotsFor(factor);
-        const items  = Array.from({ length: 10 }, () => add(group, itemMesh(factor)));
-        const steam  = factor === 'mush' ? [] : Array.from({ length: 3 }, (_, j) =>
+        const items = Array.from({ length: 10 }, () => add(group, itemMesh(factor)));
+        const steam = factor === 'mush' ? [] : Array.from({ length: 3 }, (_, j) =>
         {
             const mesh2 = add(group, mesh({ geo: G.sphere, material: smoke, x: 0, y: 1.3, z: 0 }));
             mesh2.userData.t = j / 3;
@@ -299,7 +315,9 @@ for (const factor of ['rice', 'fish', 'mush'] as const)
         slots.push({ k: factor, i, g: group, looks, items, spots, steam });
     }
 }
+
 const MARK = 0.9;
+
 function marker(at: XZ, icon: string, parent: Object3D = cellar)
 {
     const decal2 = decal(MARK, (context, width2, height2) => drawPad({ context, width: width2, height: height2, icon }));
@@ -308,14 +326,17 @@ function marker(at: XZ, icon: string, parent: Object3D = cellar)
 
     return decal2.mesh;
 }
+
 for (const factor2 of ['rice', 'fish'] as const)
 {
     marker(BIN_PADS[factor2], factor2 === 'rice' ? '🍚' : '🐟');
 }
+
 marker(POT_PAD, '🍲').name = 'potPad';
 marker(BAR_PAD, '🏮');
-export const counterPad                     = marker(COUNTER_PAD, '🍲');
+export const counterPad              = marker(COUNTER_PAD, '🍲');
 const MARK_ICON: Record<Ing, string> = { rice: '🌾', fish: '🐟', mush: '🍄' };
+
 export const machineMarks = (['rice', 'fish', 'mush'] as const).flatMap(factor3 => Array.from({ length: factor3 === 'mush' ? MAX_MACHINES : 1 }, (_, i) =>
 {
     const mesh2 = marker(machinePad(factor3, i), MARK_ICON[factor3], factor3 === 'mush' ? parts.grow : cellar);
@@ -323,9 +344,10 @@ export const machineMarks = (['rice', 'fish', 'mush'] as const).flatMap(factor3 
 
     return { k: factor3, i, m: mesh2 };
 }));
+
 export function drawSlot(slot2: Slot, dt: number)
 {
-    const fight                         = currentFight().lines[slot2.k];
+    const fight                        = currentFight().lines[slot2.k];
     const machine: Machine | undefined = fight.m[slot2.i];
     slot2.g.visible = slot2.i < fight.n;
 
@@ -338,7 +360,7 @@ export function drawSlot(slot2: Slot, dt: number)
     slot2.looks[0].visible = !up;
     slot2.looks[1].visible = !!up;
     const spots = slot2.spots[up];
-    const cap  = mach(slot2.k).cap;
+    const cap   = mach(slot2.k).cap;
     slot2.items.forEach((it, j) =>
     {
         let point = -1;
@@ -378,59 +400,59 @@ export function drawSlot(slot2: Slot, dt: number)
 
         placeSlot2();
 
-function placeSlot2()
-{
-if (slot2.k === 'fish')
+        function placeSlot2()
         {
-            it.children[0].visible = point < 1;
-            it.children[1].visible = point >= 1;
-        }
-        else
-        {
-            ((it as Mesh).material as MeshLambertMaterial).color.lerpColors(RAW[slot2.k], DONE[slot2.k], Math.min(1, point));
-        }
-
-        // (a ready one sits up a little bigger, to be seen from across the room)
-        const chooseFactor3 = () =>
-        {
-            if (slot2.k === 'mush')
+            if (slot2.k === 'fish')
             {
-                return 0.3 + 0.7 * point;
-            }
-
-            if (point >= 1)
-            {
-                return 1.25;
-            }
-
-            return 1;
-        };
-
-        const factor3 = chooseFactor3();
-
-        if (slot2.k === 'rice')
-        {
-            it.scale.set(0.1 * factor3, (slot2.looks[1].visible ? 0.08 : 0.06) * factor3, 0.1 * factor3);
-        }
-        else if (slot2.k === 'fish')
-        {
-            // laid flat round the salt, lengthways, leaning down its slope; hung face on along the smokehouse's front
-            it.scale.setScalar(0.55 * factor3);
-
-            if (up)
-            {
-                it.rotation.set(Math.PI / 2, 0, 0, 'YXZ');
+                it.children[0].visible = point < 1;
+                it.children[1].visible = point >= 1;
             }
             else
             {
-                it.rotation.set(-0.35, Math.atan2(spots[j].x, spots[j].z), 0, 'YXZ');
+                ((it as Mesh).material as MeshLambertMaterial).color.lerpColors(RAW[slot2.k], DONE[slot2.k], Math.min(1, point));
+            }
+
+            // (a ready one sits up a little bigger, to be seen from across the room)
+            const chooseFactor3 = () =>
+            {
+                if (slot2.k === 'mush')
+                {
+                    return 0.3 + 0.7 * point;
+                }
+
+                if (point >= 1)
+                {
+                    return 1.25;
+                }
+
+                return 1;
+            };
+
+            const factor3 = chooseFactor3();
+
+            if (slot2.k === 'rice')
+            {
+                it.scale.set(0.1 * factor3, (slot2.looks[1].visible ? 0.08 : 0.06) * factor3, 0.1 * factor3);
+            }
+            else if (slot2.k === 'fish')
+            {
+            // laid flat round the salt, lengthways, leaning down its slope; hung face on along the smokehouse's front
+                it.scale.setScalar(0.55 * factor3);
+
+                if (up)
+                {
+                    it.rotation.set(Math.PI / 2, 0, 0, 'YXZ');
+                }
+                else
+                {
+                    it.rotation.set(-0.35, Math.atan2(spots[j].x, spots[j].z), 0, 'YXZ');
+                }
+            }
+            else
+            {
+                it.scale.set(0.15 * factor3, 0.1 * factor3, 0.15 * factor3);
             }
         }
-        else
-        {
-            it.scale.set(0.15 * factor3, 0.1 * factor3, 0.15 * factor3);
-        }
-}
     });
     // the steamers and the smokehouse puff while something's in them
     const busy = up && machine.items.some(item => item < 1);
@@ -450,17 +472,20 @@ if (slot2.k === 'fish')
         st.scale.setScalar(0.1 + progress * 0.25);
     }
 }
+
 // ---------- the ledge, the counter and the soup bar ----------
 export const MAKE: Record<Ing, () => Mesh> = { rice: newReadyRice, fish: newCuredFish, mush: newMushroom };
+
 export const TRAY: Record<Ing, { across: number; deep: number; w: number; d: number; h: number; turn: number }> = {
     rice: { across: 2, deep: 2, w: 0.25, d: 0.22, h: 0.09, turn: 0 },
     fish: { across: 2, deep: 1, w: 0.33, d: 0, h: 0.08, turn: Math.PI / 2 },
     mush: { across: 4, deep: 2, w: 0.13, d: 0.18, h: 0.08, turn: 0 },
 };
 export const TRAY_TOP = HEARTH.h * 0.75 + 0.055;
-export const TRAY_Z  = HEARTH.z + HEARTH.d / 2 + 0.3;
-const dimmed = new Map<Material, Material>();
-const dark  = new Set<Material>();
+export const TRAY_Z   = HEARTH.z + HEARTH.d / 2 + 0.3;
+const dimmed          = new Map<Material, Material>();
+const dark            = new Set<Material>();
+
 export function dimOne(mesh2: Mesh)
 {
     const was = mesh2.material as Material;

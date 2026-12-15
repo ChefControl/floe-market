@@ -8,12 +8,12 @@ import { amount, FLOE_SIZE, onBlend, PAL, seasonal, type Swatch } from './season
 import { FY, rand } from './util';
 
 export { FLOE_SIZE } from './season';
-const CANVAS_TEX_STEP_COUNT  = 8;
-const ANGLE_STEP_COUNT       = 70;
-const ANGLE_STEP_COUNT_2     = 420;
-const WORLD_SCALE_COUNT      = 9;
-const WORLD_FACTOR_THRESHOLD = 0.01;
-const WORLD_X_THRESHOLD      = 7.5;
+const CANVAS_TEX_STEP_COUNT         = 8;
+const ANGLE_STEP_COUNT              = 70;
+const ANGLE_STEP_COUNT_2            = 420;
+const WORLD_SCALE_COUNT             = 9;
+const WORLD_FACTOR_THRESHOLD        = 0.01;
+const WORLD_X_THRESHOLD             = 7.5;
 export const WORLD_Z_LIMIT          = 8;
 export const WORLD_Z_THRESHOLD      = 1.3;
 export const WORLD_X_THRESHOLD_2    = 7.9;
@@ -45,9 +45,10 @@ export const TREE_OK_Z_THRESHOLD_5  = 13.4;
 export const WORLD_TREE_SPOTS_COUNT = 900;
 export const WORLD_PLACED_LIMIT     = 96;
 export const WORLD_STEP_COUNT       = 40;
-export const SNOWY: Swatch   = [1, 0, 0, 0];
-const FALLEN: Swatch = [0, 0, 0, 1];
-const PETALS: Swatch = [0, 1, 0, 0];
+export const SNOWY: Swatch          = [1, 0, 0, 0];
+const FALLEN: Swatch                = [0, 0, 0, 1];
+const PETALS: Swatch                = [0, 1, 0, 0];
+
 // Adds what's drawn only on High (graphics.ts) to `to`, built off the game's luck, with its Low version (if any).
 export function high(to: Object3D, build: () => Object3D, low?: Object3D | null)
 {
@@ -57,6 +58,7 @@ export function high(to: Object3D, build: () => Object3D, low?: Object3D | null)
 
     return object;
 }
+
 // ---------- textures ----------
 export function planks({ first, second, rx, ry }: { first: string; second: string; rx: number; ry: number })
 {
@@ -76,6 +78,7 @@ export function planks({ first, second, rx, ry }: { first: string; second: strin
 
     return canvasTex2.tex;
 }
+
 const waterTex = canvasTex(4, 256, (context, width, height) =>
 {
     const canvasGradient = context.createLinearGradient(0, 0, 0, height);
@@ -115,7 +118,7 @@ apart(() =>
 
         for (let i = 0; i < ANGLE_STEP_COUNT; i++)
         {
-            const x       = roll() * width;
+            const x      = roll() * width;
             const y      = roll() * height;
             const radius = 8 + roll() * 26;
             const first  = 0.025 + roll() * 0.04;
@@ -136,7 +139,7 @@ apart(() =>
 
         for (let i = 0; i < ANGLE_STEP_COUNT_2; i++)
         {
-            const x     = roll() * width;
+            const x    = roll() * width;
             const y    = roll() * height;
             const left = 2 + roll() * 4;
             const lean = (roll() - 0.5) * 1.2;
@@ -159,41 +162,42 @@ apart(() =>
     material2.vertexColors = true;
     // the broad drifts: a coarse grid of heights, smoothed, as how light or dark the ground is at each corner
     const geo           = ground.geometry;
-    const pos          = geo.attributes.position;
-    const count2       = 12;
-    const grid         = Array.from({ length: (count2 + 1) ** 2 }, () => roll());
+    const pos           = geo.attributes.position;
+    const count2        = 12;
+    const grid          = Array.from({ length: (count2 + 1) ** 2 }, () => roll());
     const at            = (i: number, j: number) => grid[Math.min(count2, i) * (count2 + 1) + Math.min(count2, j)];
     const col: number[] = [];
 
     addPos();
 
-function addPos()
-{
-for (let index = 0; index < pos.count; index++)
+    function addPos()
     {
-        const progress = (pos.getX(index) / 220 + 0.5) * count2;
-        const width   = (pos.getY(index) / 220 + 0.5) * count2;
-        const i       = Math.floor(progress);
-        const j       = Math.floor(width);
-        const fu       = progress - i;
-        const fw      = width - j;
-        const su      = fu * fu * (3 - 2 * fu);
-        const sw      = fw * fw * (3 - 2 * fw);
-        const factor   = (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sw) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sw;
-        const second   = 0.93 + factor * 0.07;
-        col.push(second, second, second * 0.985);
+        for (let index = 0; index < pos.count; index++)
+        {
+            const progress = (pos.getX(index) / 220 + 0.5) * count2;
+            const width    = (pos.getY(index) / 220 + 0.5) * count2;
+            const i        = Math.floor(progress);
+            const j        = Math.floor(width);
+            const fu       = progress - i;
+            const fw       = width - j;
+            const su       = fu * fu * (3 - 2 * fu);
+            const sw       = fw * fw * (3 - 2 * fw);
+            const factor   = (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sw) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sw;
+            const second   = 0.93 + factor * 0.07;
+            col.push(second, second, second * 0.985);
+        }
     }
-}
 
     geo.setAttribute('color', new Float32BufferAttribute(col, 3));
 }, dice(0x6A0E));
-const SEA    = { ...BAY.sea, x1: BAY.x1, z1: BAY.shore };
+const SEA   = { ...BAY.sea, x1: BAY.x1, z1: BAY.shore };
 const SHADE = 34;
+
 function pinned(planeGeometry: PlaneGeometry, z0: number, z1: number)
 {
     const point = planeGeometry.attributes.position;
-    const uv   = planeGeometry.attributes.uv;
-    const cz   = (z0 + z1) / 2;
+    const uv    = planeGeometry.attributes.uv;
+    const cz    = (z0 + z1) / 2;
 
     // (lying flat, its own y runs north: the shore's at v 0)
     for (let i = 0; i < point.count; i++)
@@ -203,11 +207,12 @@ function pinned(planeGeometry: PlaneGeometry, z0: number, z1: number)
 
     return planeGeometry;
 }
+
 // Low: a flat sea with a strip of foam along the shore and down the dock's side.
 const flatSea = quietly(() => new Group());
 scene.add(flatSea);
 const bayW  = SEA.x1 - BAY.x0;
-const bayD = SEA.z1 - BAY.z0;
+const bayD  = SEA.z1 - BAY.z0;
 const water = new Mesh(pinned(new PlaneGeometry(bayW, bayD), BAY.z0, SEA.z1), new MeshLambertMaterial({ map: waterTex.tex }));
 water.rotation.x = -Math.PI / 2;
 water.position.set((BAY.x0 + SEA.x1) / 2, 0.01, (BAY.z0 + SEA.z1) / 2);
@@ -223,16 +228,18 @@ sideFoam.rotation.x = -Math.PI / 2;
 sideFoam.position.set(SEA.x1, 0.02, (BAY.z0 + SEA.z1) / 2);
 flatSea.add(sideFoam);
 const SEA_Y = 0.045;
+
 function rolling({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number })
 {
     const planeGeometry = seaGeometry(x1 - x0, z1 - z0);
-    const sea          = new Mesh(z0 === SEA.z0 && x0 === SEA.x0 ? planeGeometry : pinned(planeGeometry, z0, z1), seaMaterial(waterTex.tex));
+    const sea           = new Mesh(z0 === SEA.z0 && x0 === SEA.x0 ? planeGeometry : pinned(planeGeometry, z0, z1), seaMaterial(waterTex.tex));
     sea.rotation.x = -Math.PI / 2;
     sea.position.set((x0 + x1) / 2, SEA_Y, (z0 + z1) / 2);
     sea.receiveShadow = true;
 
     return sea;
 }
+
 high(scene, () =>
 {
     const group = new Group();
@@ -257,6 +264,7 @@ high(scene, () =>
 }, flatSea);
 // Low: flat white discs. High: slabs of ice with rounded edges and snow on top, rocking on the swell in a ring of foam.
 const floes: { m: Mesh; hi: Group; ph: number; sx: number; sz: number }[] = [];
+
 for (let i = 0; i < WORLD_SCALE_COUNT; i++)
 {
     const mesh2 = mesh({ geo: G.cyl, material: 0xFFFFFF, x: rand(-20, 5), y: 0.03, z: rand(-30, -16) });
@@ -280,6 +288,7 @@ for (let i = 0; i < WORLD_SCALE_COUNT; i++)
     }, mesh2);
     floes.push(item);
 }
+
 // the floes melt away by summer and start to form again in autumn (season.ts FLOE_SIZE)
 onBlend(() =>
 {
@@ -294,6 +303,7 @@ onBlend(() =>
         floe.hi.visible = factor > WORLD_FACTOR_THRESHOLD;
     }
 });
+
 export function updFloes(time: number, at: Vector3)
 {
     for (const floe of floes)
@@ -307,7 +317,9 @@ export function updFloes(time: number, at: Vector3)
 
     updSea(time, at);
 }
+
 const deckSide = mat(0x9C6644);
+
 function deck({ width, distance, z, rx, ry }: { width: number; distance: number; z: number; rx: number; ry: number })
 {
     const group = quietly(() => new Group());
@@ -329,24 +341,27 @@ function deck({ width, distance, z, rx, ry }: { width: number; distance: number;
 
     return group;
 }
+
 // The stage 1 dock, and the stage 2 dock (its north half; the restaurant takes the rest). Only one shows at a time.
 export const deck1 = deck({ width: 16, distance: 14.5, z: 0.75, rx: 4, ry: 4 });
 export const deck2 = deck({ width: 16, distance: 8, z: -2.5, rx: 4, ry: 2 });
 deck2.visible = false;
 const posts = quietly(() => new Group());
 scene.add(posts);
+
 for (let x = -7.5; x <= WORLD_X_THRESHOLD; x += 2.5)
 {
     const point = mesh({ geo: G.cyl, material: 0x8A5A3B, x, y: -0.1, z: -6.65, cast: true });
     point.scale.set(0.18, 0.6, 0.18);
     posts.add(point);
 }
+
 high(scene, () =>
 {
     const group = new Group();
-    const wood = new Build();
-    const snow = new Build();
-    const PH   = 0.52;
+    const wood  = new Build();
+    const snow  = new Build();
+    const PH    = 0.52;
 
     for (let x = -7.5; x <= WORLD_X_THRESHOLD; x += 2.5)
     {
@@ -371,10 +386,11 @@ high(scene, () =>
 
     return group;
 }, posts);
+
 {
     const { x0, x1, edge, ramp, row, arm } = PIER;
-    const winner                          = x1 - x0;
-    const SLAB                            = 0.15;
+    const winner                           = x1 - x0;
+    const SLAB                             = 0.15;
 
     const stretch = ({ x, z, width, distance, y, tilt, leaves }: { x: number; z: number; width: number; distance: number; y: number; tilt: number; leaves: boolean }) =>
     {
@@ -383,7 +399,7 @@ high(scene, () =>
         group.rotation.x = tilt;
         scene.add(group);
         const rx    = width / 4;
-        const ry   = Math.round(distance / row) / 8;
+        const ry    = Math.round(distance / row) / 8;
         const top   = new MeshLambertMaterial({ map: planks({ first: '#C3875D', second: '#CF946A', rx, ry }) });
         const mesh3 = new Mesh(new BoxGeometry(width, SLAB, distance), [deckSide, deckSide, top, deckSide, deckSide, deckSide]);
         mesh3.position.y = -SLAB / 2;
@@ -405,14 +421,14 @@ high(scene, () =>
         }, mesh3);
     };
 
-    const cx    = (x0 + x1) / 2;
+    const cx   = (x0 + x1) / 2;
     const rise = PIER.y - FY;
     const stem = edge - ramp - arm.z1;
     stretch({ x: cx, z: edge - ramp / 2, width: winner, distance: Math.hypot(ramp, rise), y: (FY + PIER.y) / 2, tilt: Math.atan2(rise, ramp), leaves: false });
     stretch({ x: cx, z: edge - ramp - stem / 2, width: winner, distance: stem, y: PIER.y, tilt: 0, leaves: true });
     stretch({ x: (arm.x0 + x1) / 2, z: (arm.z1 + arm.z0) / 2, width: x1 - arm.x0, distance: arm.z1 - arm.z0, y: PIER.y, tilt: 0, leaves: true });
     // its pilings: down both sides of the stem, round the arm's corners and along it
-    const out                     = 0.05;
+    const out                    = 0.05;
     const at: [number, number][] = [
         [x0 - out, -8.0], [x1 + out, -8.0], [x0 - out, -10.3], [x1 + out, -10.3],
         [x1 + out, arm.z0 - out], [2.5, arm.z0 - out], [arm.x0 - out, arm.z0 - out], [1.9, arm.z1 + out], [arm.x0 - out, arm.z1 + out],
@@ -430,9 +446,9 @@ high(scene, () =>
     high(scene, () =>
     {
         const group = new Group();
-        const wood = new Build();
-        const snow = new Build();
-        const PH   = 0.52 + rise;
+        const wood  = new Build();
+        const snow  = new Build();
+        const PH    = 0.52 + rise;
 
         for (const [x, z] of at)
         {

@@ -183,7 +183,7 @@ class Buffered extends Source
         this.offset = offset;
         const filter     = this.outs[0] as FakeNode & { frequency?: FakeParam };
         const frequency2 = filter?.frequency;
-        const freq      = frequency2 ? frequency2.first ?? frequency2.value : 0;
+        const freq       = frequency2 ? frequency2.first ?? frequency2.value : 0;
         fake.played.push({ kind: 'noise', f: freq, type: '', loop: this.loop, src: this, from: startOf(this), at: when, ...trace(this) });
     }
 }

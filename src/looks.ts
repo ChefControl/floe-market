@@ -67,8 +67,8 @@ export const priceBoard = board({ width:  2.3, height: 0.58, depth:  0.06, px:  
 function drawPrice(price: number, level: number)
 {
     const { ctx: ctx2, canvas, tex } = priceBoard.t;
-    const width2                    = canvas.width;
-    const height2                   = canvas.height;
+    const width2                     = canvas.width;
+    const height2                    = canvas.height;
     ctx2.clearRect(0, 0, width2, height2);
     ctx2.fillStyle = '#23384A';
     ctx2.fillRect(0, 0, width2, height2);
@@ -82,21 +82,21 @@ function drawPrice(price: number, level: number)
     ctx2.arc(70, height2 / 2, 42, 0, 7);
     drawCtx2();
 
-function drawCtx2()
-{
-ctx2.fill();
-    drawIcon({ context: ctx2, icon: '🐟', x: 70, y: height2 / 2, size: 70 });
-    ctx2.fillStyle = '#FFF4E6';
-    ctx2.font = `800 70px ${FONT}`;
-    ctx2.textAlign = 'left';
-    ctx2.textBaseline = 'middle';
-    ctx2.fillText('$' + price, 122, height2 / 2 + 6);
-    ctx2.fillStyle = '#F2C14E';
-    ctx2.font = `800 46px ${FONT}`;
-    ctx2.textAlign = 'right';
-    ctx2.fillText('★'.repeat(Math.min(level, 5)) + (level > DRAW_PRICE_LEVEL_LIMIT ? '+' : ''), width2 - 34, height2 / 2 + 4);
-    tex.needsUpdate = true;
-}
+    function drawCtx2()
+    {
+        ctx2.fill();
+        drawIcon({ context: ctx2, icon: '🐟', x: 70, y: height2 / 2, size: 70 });
+        ctx2.fillStyle = '#FFF4E6';
+        ctx2.font = `800 70px ${FONT}`;
+        ctx2.textAlign = 'left';
+        ctx2.textBaseline = 'middle';
+        ctx2.fillText('$' + price, 122, height2 / 2 + 6);
+        ctx2.fillStyle = '#F2C14E';
+        ctx2.font = `800 46px ${FONT}`;
+        ctx2.textAlign = 'right';
+        ctx2.fillText('★'.repeat(Math.min(level, 5)) + (level > DRAW_PRICE_LEVEL_LIMIT ? '+' : ''), width2 - 34, height2 / 2 + 4);
+        tex.needsUpdate = true;
+    }
 }
 
 // ---------- Marketing: the campaigns themselves (ads.ts) ----------
@@ -129,8 +129,8 @@ const tagX = (i: number) => (i % 2 ? 1 : -1) * (0.21 + Math.floor(i / 2) * 0.42)
     const high = quietly(() =>
     {
         const build = new Build();
-        const wood = 0x4A2418;
-        const cord = 0x2B1A14;
+        const wood  = 0x4A2418;
+        const cord  = 0x2B1A14;
         build.add({ geo: tube({ top: 0.034, bottom: 0.034, height: 5.4, sides: 8 }), color: wood, x: 0, y: TAG_Y, z: 0, rot: [0, 0, Math.PI / 2] });
 
         for (const scale4 of [-1, 1])
@@ -185,11 +185,11 @@ export const BELTS = [0xF4F4F0, 0xF7D038, 0xF08A24, 0x3FA34D, 0x2F6FD0, 0x7E4CC2
 
 // ---------- keeping them in step ----------
 let synced    = false;
-let priceKey = '';
-let belt     = -1;
-let hat      = 0;
-let fillets  = 0;
-let crew     = 0;
+let priceKey  = '';
+let belt      = -1;
+let hat       = 0;
+let fillets   = 0;
+let crew      = 0;
 const groupOf = (ad: Ad) => ad.g;
 
 const fresh: Object3D[] = [];
@@ -236,48 +236,48 @@ export function updLooks(dt: number)
 
     addWear();
 
-function addWear()
-{
-if (mods.specials > 0 && !rail.visible)
+    function addWear()
     {
-        rail.visible = true;
-
-        if (!quiet)
+        if (mods.specials > 0 && !rail.visible)
         {
-            popIn(rail);
+            rail.visible = true;
+
+            if (!quiet)
+            {
+                popIn(rail);
+            }
+        }
+
+        // the restaurant's carry on in stage 3, up above the ring
+        restaurantLooks.visible = stage.n >= 2;
+        // The headband is the market's crew training: it comes off when the restaurant opens.
+        const wear = stage.n === 1 ? mods.training : 0;
+
+        if (wear !== belt)
+        {
+            belt = wear;
+            player.g.headband(belt ? BELTS[Math.min(belt, BELTS.length) - 1] : null);
+
+            if (belt && !quiet)
+            {
+                popIn(player.g.band!);
+                fresh.push(player.g);
+            }
+        }
+
+        // toques grow up to their new height rather than jumping
+        hat = quiet ? mods.crew : Math.min(mods.crew, hat + dt * 2);
+
+        for (const cook of [...sushi.chefs, ...sushi.cooks])
+        {
+            cook.g.toque({ level: hat });
+        }
+
+        if (mods.crew > crew && !quiet)
+        {
+            fresh.push(...[...sushi.chefs, ...sushi.cooks].map(point => point.g));
         }
     }
-
-    // the restaurant's carry on in stage 3, up above the ring
-    restaurantLooks.visible = stage.n >= 2;
-    // The headband is the market's crew training: it comes off when the restaurant opens.
-    const wear = stage.n === 1 ? mods.training : 0;
-
-    if (wear !== belt)
-    {
-        belt = wear;
-        player.g.headband(belt ? BELTS[Math.min(belt, BELTS.length) - 1] : null);
-
-        if (belt && !quiet)
-        {
-            popIn(player.g.band!);
-            fresh.push(player.g);
-        }
-    }
-
-    // toques grow up to their new height rather than jumping
-    hat = quiet ? mods.crew : Math.min(mods.crew, hat + dt * 2);
-
-    for (const cook of [...sushi.chefs, ...sushi.cooks])
-    {
-        cook.g.toque({ level: hat });
-    }
-
-    if (mods.crew > crew && !quiet)
-    {
-        fresh.push(...[...sushi.chefs, ...sushi.cooks].map(point => point.g));
-    }
-}
 
     crew = mods.crew;
 

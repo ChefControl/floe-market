@@ -42,7 +42,7 @@ describe('presents for her', () =>
         expect(elementById('toast').textContent).toBe("She didn't come to the door");
         g.run(0.3);
         g.placePlayer(0, 0);
-        const paid   = presents.PRESENT.paid;
+        const paid  = presents.PRESENT.paid;
         const money = g.wallet.money;
         expect(paid).toBeGreaterThan(0);
         g.run(10);
