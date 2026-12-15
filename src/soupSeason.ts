@@ -114,71 +114,6 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step
         meter(kinds[i]);
     };
 
-    function stop()
-    {
-        if (st !== 'pour')
-        {
-            return;
-        }
-
-        const season2  = kinds[i];
-        const distance = Math.abs(season2.level - season2.c);
-
-        const chooseScore = (): number =>
-        {
-            if (distance < STOP_DISTANCE_THRESHOLD)
-            {
-                return 1;
-            }
-
-            if (distance < STOP_DISTANCE_THRESHOLD_2)
-            {
-                return 0.6;
-            }
-
-            if (distance < STOP_DISTANCE_THRESHOLD_3)
-            {
-                return 0.2;
-            }
-
-            return 0;
-        };
-
-        const scoreNow = chooseScore();
-        season2.score = scoreNow;
-        got.push(scoreNow);
-
-        const chooseText3 = (): string =>
-        {
-            if (scoreNow === 1)
-            {
-                return 'Perfect!';
-            }
-
-            if (scoreNow > STOP_SEASON2_SCORE_THRESHOLD)
-            {
-                return 'Good';
-            }
-
-            if (scoreNow > 0)
-            {
-                return 'A bit off';
-            }
-
-            if (season2.level > season2.c)
-            {
-                return 'Too much!';
-            }
-
-            return 'Too little';
-        };
-
-        callout({ text:  chooseText3(),
-            at:    V(POT.x, STEW_Y + 0.35, POT.z), score: scoreNow, big:   scoreNow === 1 });
-        st = 'wait';
-        wait = 0.6;
-    }
-
     return {
         name: 'Season', kanji: '味', cap: 'Hold to pour, let go in the band', shot: 'season', stars: 0, done: false, hold: true,
         start()
@@ -283,6 +218,71 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step
             }
         },
     };
+
+    function stop()
+    {
+        if (st !== 'pour')
+        {
+            return;
+        }
+
+        const season2  = kinds[i];
+        const distance = Math.abs(season2.level - season2.c);
+
+        const chooseScore = (): number =>
+        {
+            if (distance < STOP_DISTANCE_THRESHOLD)
+            {
+                return 1;
+            }
+
+            if (distance < STOP_DISTANCE_THRESHOLD_2)
+            {
+                return 0.6;
+            }
+
+            if (distance < STOP_DISTANCE_THRESHOLD_3)
+            {
+                return 0.2;
+            }
+
+            return 0;
+        };
+
+        const scoreNow = chooseScore();
+        season2.score = scoreNow;
+        got.push(scoreNow);
+
+        const chooseText3 = (): string =>
+        {
+            if (scoreNow === 1)
+            {
+                return 'Perfect!';
+            }
+
+            if (scoreNow > STOP_SEASON2_SCORE_THRESHOLD)
+            {
+                return 'Good';
+            }
+
+            if (scoreNow > 0)
+            {
+                return 'A bit off';
+            }
+
+            if (season2.level > season2.c)
+            {
+                return 'Too much!';
+            }
+
+            return 'Too little';
+        };
+
+        callout({ text:  chooseText3(),
+            at:    V(POT.x, STEW_Y + 0.35, POT.z), score: scoreNow, big:   scoreNow === 1 });
+        st = 'wait';
+        wait = 0.6;
+    }
 }
 
 export function scoreboard()
@@ -343,6 +343,8 @@ export function startShow()
     });
 
     addRun();
+
+    return true;
 
     function addRun()
     {
@@ -450,8 +452,6 @@ export function startShow()
             }
         }
     }
-
-    return true;
 }
 
 export function finish()

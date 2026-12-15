@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
+import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI       = [...MARKET, 'sushi', ...FLOE_SUSHI];
@@ -15,10 +15,7 @@ async function wonBy(count: number)
     expect(fight.ringGong()).toBe(true);
     game.runUntil(() =>
     {
-        while (compute().rush!.turned + compute().stall.length < count && fight.toStall(false))
-        {
-            ;
-        }
+        fillStall(fight, count);
 
         return compute().rush!.done;
     }, 31 + fight.WALK_IN);
@@ -53,10 +50,7 @@ async function lostBy(count: number)
     expect(fight.ringGong()).toBe(true);
     game.runUntil(() =>
     {
-        while (compute().rush!.turned + compute().stall.length < count && fight.toStall(false))
-        {
-            ;
-        }
+        fillStall(fight, count);
 
         return compute().rush!.done;
     }, 31 + fight.WALK_IN);

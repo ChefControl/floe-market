@@ -181,6 +181,28 @@ export function playLounge(i: number, time: number, parts: number)
 
     applyKeys();
 
+    for (const [on, model, len] of FORM[bar])
+    {
+        if (on !== scale)
+        {
+            continue;
+        }
+
+        const distance = Math.max(0.5, len * st * 1.3);
+        piano({ model, time: at, value2: 0.05, distance });
+        piano({ model: model - 12, time: at + 0.004, value2: 0.032, distance });
+
+        if (parts >= PLAY_LOUNGE_PARTS_LIMIT && bar >= PLAY_LOUNGE_BAR_LIMIT)
+        {
+            sax({ model, time: at + 0.01, hold: len * st * 0.85, value2: 0.029 });
+        }
+
+        if (parts >= PLAY_LOUNGE_PARTS_LIMIT && bridge)
+        {
+            vibes({ model: thirdUnder(model), time: at, value2: 0.03, distance: Math.max(0.6, len * st) });
+        }
+    }
+
     function applyKeys()
     {
         if (beat >= 0)
@@ -227,28 +249,6 @@ export function playLounge(i: number, time: number, parts: number)
         if (scale === 2 || scale === PLAY_LOUNGE_SCALE_VALUE_2)
         {
             chick(at, 0.012);
-        }
-    }
-
-    for (const [on, model, len] of FORM[bar])
-    {
-        if (on !== scale)
-        {
-            continue;
-        }
-
-        const distance = Math.max(0.5, len * st * 1.3);
-        piano({ model, time: at, value2: 0.05, distance });
-        piano({ model: model - 12, time: at + 0.004, value2: 0.032, distance });
-
-        if (parts >= PLAY_LOUNGE_PARTS_LIMIT && bar >= PLAY_LOUNGE_BAR_LIMIT)
-        {
-            sax({ model, time: at + 0.01, hold: len * st * 0.85, value2: 0.029 });
-        }
-
-        if (parts >= PLAY_LOUNGE_PARTS_LIMIT && bridge)
-        {
-            vibes({ model: thirdUnder(model), time: at, value2: 0.03, distance: Math.max(0.6, len * st) });
         }
     }
 }

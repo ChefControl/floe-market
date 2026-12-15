@@ -133,6 +133,20 @@ const puffer: Panel = ({ context, x, y, width: width2, height }) =>
 
     drawBeginPath3();
 
+    context.fill();
+    context.fillStyle = '#1E1612';
+    context.fillRect(cx - radius * 0.75, cy - radius * 0.35, radius * 0.6, radius * 0.22);
+    context.fillRect(cx - radius * 0.2, cy - radius * 0.32, radius * 0.1, radius * 0.06);
+    context.strokeStyle = '#1E1612';
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(cx - radius * 0.55, cy + radius * 0.15, radius * 0.18, 0.2, 2.6);
+    context.stroke();
+    context.fillStyle = '#C9A23A';
+    context.beginPath();
+    context.arc(cx - radius * 0.3, cy + radius * 0.62, radius * 0.12, 0, Math.PI * 2);
+    context.fill();
+
     function drawBeginPath3()
     {
         for (let i = 0; i < PUFFER_STEP_COUNT; i++)
@@ -158,20 +172,6 @@ const puffer: Panel = ({ context, x, y, width: width2, height }) =>
         context.lineTo(cx + radius * 1.55, cy - radius * 0.45);
         context.lineTo(cx + radius * 1.55, cy + radius * 0.45);
     }
-
-    context.fill();
-    context.fillStyle = '#1E1612';
-    context.fillRect(cx - radius * 0.75, cy - radius * 0.35, radius * 0.6, radius * 0.22);
-    context.fillRect(cx - radius * 0.2, cy - radius * 0.32, radius * 0.1, radius * 0.06);
-    context.strokeStyle = '#1E1612';
-    context.lineWidth = 3;
-    context.beginPath();
-    context.arc(cx - radius * 0.55, cy + radius * 0.15, radius * 0.18, 0.2, 2.6);
-    context.stroke();
-    context.fillStyle = '#C9A23A';
-    context.beginPath();
-    context.arc(cx - radius * 0.3, cy + radius * 0.62, radius * 0.12, 0, Math.PI * 2);
-    context.fill();
 };
 
 const steaming: Panel = ({ context, x, y, width: width2, height }) =>
@@ -184,6 +184,17 @@ const steaming: Panel = ({ context, x, y, width: width2, height }) =>
     context.lineCap = 'round';
 
     drawBeginPath2();
+
+    context.quadraticCurveTo(cx, cy + radius * 1.2, cx + radius * 1.2, cy - radius * 0.3);
+    context.fill();
+    context.fillStyle = '#6FAF4F';
+    context.fillRect(cx - radius * 0.5, cy - radius * 0.42, radius * 0.3, radius * 0.14);
+    context.fillStyle = '#F4F1EA';
+    context.fillRect(cx + radius * 0.15, cy - radius * 0.45, radius * 0.25, radius * 0.2);
+    context.fillStyle = '#1E1612';
+    context.font = `800 ${Math.round(height * 0.16)}px ${MINCHO}`;
+    context.textAlign = 'center';
+    context.fillText('ちゃんこ', cx, y + height * 0.95);
 
     function drawBeginPath2()
     {
@@ -203,17 +214,6 @@ const steaming: Panel = ({ context, x, y, width: width2, height }) =>
         context.beginPath();
         context.moveTo(cx - radius * 1.2, cy - radius * 0.3);
     }
-
-    context.quadraticCurveTo(cx, cy + radius * 1.2, cx + radius * 1.2, cy - radius * 0.3);
-    context.fill();
-    context.fillStyle = '#6FAF4F';
-    context.fillRect(cx - radius * 0.5, cy - radius * 0.42, radius * 0.3, radius * 0.14);
-    context.fillStyle = '#F4F1EA';
-    context.fillRect(cx + radius * 0.15, cy - radius * 0.45, radius * 0.25, radius * 0.2);
-    context.fillStyle = '#1E1612';
-    context.font = `800 ${Math.round(height * 0.16)}px ${MINCHO}`;
-    context.textAlign = 'center';
-    context.fillText('ちゃんこ', cx, y + height * 0.95);
 };
 
 const TOP_PX = 256;
@@ -257,6 +257,21 @@ later(() =>
     const { x0, x1, z0, z1, d, top: TOP } = BAR;
     const group                           = add(cellar, new Group());
     addPainted();
+
+    drawBar();
+
+    // a short indigo curtain in the doorway from the hearth room, a white crest on its middle strip, like the landing's
+    const time = DOORS.find(object => object.a === 'kitchen' && object.b === 'arena')!;
+    const span = time.z1 - time.z0 + 0.6;
+    const cz   = (time.z0 + time.z1) / 2;
+    const cx   = (time.x0 + time.x1) / 2 - 0.06;
+
+    for (let i = -1; i <= 1; i++)
+    {
+        box({ parent: group, color: 0x2B3A67, x: cx, y: CY + FRAME_H - 0.35, z: cz + i * span / 3, sx: 0.02, sy: 0.5, sz: span / 3 - 0.04, cast: false }).receiveShadow = false;
+    }
+
+    box({ parent: group, color: 0xF4F1EA, x: cx - 0.02, y: CY + FRAME_H - 0.32, z: cz, sx: 0.01, sy: 0.16, sz: 0.16, cast: false });
 
     function addPainted()
     {
@@ -345,8 +360,6 @@ later(() =>
         }
     }
 
-    drawBar();
-
     function drawBar()
     {
         const POLE   = 2.7;
@@ -355,6 +368,30 @@ later(() =>
         const group2 = add(group, barFrame);
 
         addLit();
+
+        const bar = add(group2, mesh({ geo: G.cyl, material: 0x7E9446, x: (x0 + x1) / 2, y: CY + POLE - 0.04, z: z0 + 0.08 }));
+        bar.scale.set(0.05, x1 - x0 - 0.1, 0.05);
+        bar.rotation.z = Math.PI / 2;
+        // its name board, standing on the crossbar, facing the room
+        const name = canvasTex(256, 96, (context, width2, height2) =>
+        {
+            context.fillStyle = '#9E2F22';
+            context.fillRect(0, 0, width2, height2);
+            context.fillStyle = 'rgba(80,50,20,.15)';
+
+            for (let i = 0; i < NAME_STEP_COUNT; i++)
+            {
+                context.fillRect(0, (i + 0.5) * height2 / 6, width2, 2);
+            }
+
+            context.fillStyle = '#F7EFE0';
+            context.font = `800 ${Math.round(height2 * 0.55)}px ${MINCHO}`;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('ちゃんこ', width2 / 2, height2 / 2 + 2);
+        });
+        const edge = mat(WOOD_DARK);
+        add(group2, new Mesh(new BoxGeometry(1.1, 0.41, 0.04), [edge, edge, edge, edge, new MeshBasicMaterial({ map: name.tex }), edge])).position.set((x0 + x1) / 2, CY + POLE + 0.2, z0 + 0.1);
 
         function addLit()
         {
@@ -395,44 +432,7 @@ later(() =>
             add(group2, new Mesh(mergeGeometries(lit.paper), LANTERN_PAPER));
             lit.red.concat(lit.paper).forEach(second => second.dispose());
         }
-
-        const bar = add(group2, mesh({ geo: G.cyl, material: 0x7E9446, x: (x0 + x1) / 2, y: CY + POLE - 0.04, z: z0 + 0.08 }));
-        bar.scale.set(0.05, x1 - x0 - 0.1, 0.05);
-        bar.rotation.z = Math.PI / 2;
-        // its name board, standing on the crossbar, facing the room
-        const name = canvasTex(256, 96, (context, width2, height2) =>
-        {
-            context.fillStyle = '#9E2F22';
-            context.fillRect(0, 0, width2, height2);
-            context.fillStyle = 'rgba(80,50,20,.15)';
-
-            for (let i = 0; i < NAME_STEP_COUNT; i++)
-            {
-                context.fillRect(0, (i + 0.5) * height2 / 6, width2, 2);
-            }
-
-            context.fillStyle = '#F7EFE0';
-            context.font = `800 ${Math.round(height2 * 0.55)}px ${MINCHO}`;
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillText('ちゃんこ', width2 / 2, height2 / 2 + 2);
-        });
-        const edge = mat(WOOD_DARK);
-        add(group2, new Mesh(new BoxGeometry(1.1, 0.41, 0.04), [edge, edge, edge, edge, new MeshBasicMaterial({ map: name.tex }), edge])).position.set((x0 + x1) / 2, CY + POLE + 0.2, z0 + 0.1);
     }
-
-    // a short indigo curtain in the doorway from the hearth room, a white crest on its middle strip, like the landing's
-    const time = DOORS.find(object => object.a === 'kitchen' && object.b === 'arena')!;
-    const span = time.z1 - time.z0 + 0.6;
-    const cz   = (time.z0 + time.z1) / 2;
-    const cx   = (time.x0 + time.x1) / 2 - 0.06;
-
-    for (let i = -1; i <= 1; i++)
-    {
-        box({ parent: group, color: 0x2B3A67, x: cx, y: CY + FRAME_H - 0.35, z: cz + i * span / 3, sx: 0.02, sy: 0.5, sz: span / 3 - 0.04, cast: false }).receiveShadow = false;
-    }
-
-    box({ parent: group, color: 0xF4F1EA, x: cx - 0.02, y: CY + FRAME_H - 0.32, z: cz, sx: 0.01, sy: 0.16, sz: 0.16, cast: false });
 });
 
 export const BAR_BOXES: [number, number, number, number][] = (() =>

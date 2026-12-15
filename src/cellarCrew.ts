@@ -105,12 +105,71 @@ export function buildBowls()
             sheet({ object: group2, material: card, x: MX, y: CY + POLE + 0.2, z: z0 + 0.13, width: 1.05, height: 0.52, ry: 0, rz: 0.07 });
         }
 
-        drawDrawWoodSign();
+        drawCrewSigns();
     }
 
-    function drawDrawWoodSign()
+    function drawCrewSigns()
     {
         drawWoodSign();
+
+        {
+            const group5 = look({ track: bowls2, from: 4, to: 99, x: MX, y: CY + TOP, z: BAR.z });
+            const build4 = new Build();
+            const GOLD   = 0xD2AA4A;
+            const y      = CY + TOP + 0.009;
+
+            for (const vector4 of POST)
+            {
+                for (const height of [0.12, POLE - 0.2])
+                {
+                    build4.add({ geo: G.box, color: GOLD, x: vector4.x, y: CY + height, z: vector4.z, rot: null, scale: [0.11, 0.05, 0.11] });
+                }
+            }
+
+            const line = ({ ax, az, bx, bz }: { ax: number; az: number; bx: number; bz: number }) => build4.add({ geo: G.box, color: GOLD, x: (ax + bx) / 2, y, z: (az + bz) / 2, rot: null, scale: [Math.max(0.02, Math.abs(bx - ax)), 0.006, Math.max(0.02, Math.abs(bz - az))] });
+            // (the north counter's top, then the west one's, each just in from its edges)
+            line({ ax: x0 - 0.01, az: z0 - 0.01, bx: x1, bz: z0 - 0.01 });
+            line({ ax: x0 + d + 0.01, az: z0 + d + 0.01, bx: x1, bz: z0 + d + 0.01 });
+            line({ ax: x0 - 0.01, az: z0 - 0.01, bx: x0 - 0.01, bz: FLAP.z0 - 0.02 });
+            line({ ax: x0 + d + 0.01, az: z0 + d + 0.01, bx: x0 + d + 0.01, bz: FLAP.z0 - 0.02 });
+            add(group5, build4.mesh({ cast: false }));
+            const vector5 = POST[3];
+
+            const addArm = () =>
+            {
+                const fx  = vector5.x - 0.46;
+                const fy  = CY + 2.25;
+                const fz  = vector5.z - 0.05;
+                const arm = new Build();
+                arm.add({ geo: rbox({ width: 0.5, height: 0.05, depth: 0.05, radius: 0.01 }), color: 0x3A2116, x: vector5.x - 0.22, y: CY + 2.6, z: vector5.z });
+                arm.add({ geo: G.cyl, color: 0x1B2430, x: fx, y: CY + 2.47, z: fz, rot: null, scale: [0.008, 0.26, 0.008] });
+                arm.add({ geo: K.dot, color: 0x1E1612, x: fx - 0.2, y: fy + 0.04, z: fz + 0.08, rot: null, scale: 0.035 });
+                arm.add({ geo: K.dot, color: 0x1E1612, x: fx - 0.2, y: fy + 0.04, z: fz - 0.08, rot: null, scale: 0.035 });
+                add(group5, arm.mesh({ cast: false }));
+                const body = add(group5, mesh({ geo: K.ball, material: glow(0xF6C552, 0xE89A2A), x: fx, y: fy, z: fz }));
+                body.scale.set(0.26, 0.22, 0.22);
+                // (High: its spines, its tail and fins)
+                const fins = new Build();
+
+                for (let i = 0; i < BUILD_BOWLS_FINS_COUNT; i++)
+                {
+                    const angle = (i / 14) * Math.PI * 2;
+                    const entry = (i % 2 ? 0.5 : -0.3);
+                    fins.add({ geo: G.cone, color: 0xE8A23A, x: fx + Math.cos(angle) * 0.25, y: fy + Math.sin(entry) * 0.12, z: fz + Math.sin(angle) * 0.21, rot: [Math.sin(angle) * 1.3, 0, -Math.cos(angle) * 1.3], scale: [0.025, 0.07, 0.025] });
+                }
+
+                fins.add({ geo: G.cone, color: 0xE8A23A, x: fx + 0.3, y: fy, z: fz, rot: [0, 0, -Math.PI / 2], scale: [0.1, 0.14, 0.03] });
+
+                for (const scale3 of [-1, 1])
+                {
+                    fins.add({ geo: G.cone, color: 0xE8A23A, x: fx - 0.02, y: fy - 0.04, z: fz + scale3 * 0.2, rot: [scale3 * 1.2, 0, 0], scale: [0.05, 0.1, 0.02] });
+                }
+
+                detail(null, add(group5, fins.mesh({ cast: false })));
+            };
+
+            addArm();
+        }
 
         function drawWoodSign()
         {
@@ -204,65 +263,6 @@ export function buildBowls()
 
                 addVector2();
             }
-        }
-
-        {
-            const group5 = look({ track: bowls2, from: 4, to: 99, x: MX, y: CY + TOP, z: BAR.z });
-            const build4 = new Build();
-            const GOLD   = 0xD2AA4A;
-            const y      = CY + TOP + 0.009;
-
-            for (const vector4 of POST)
-            {
-                for (const height of [0.12, POLE - 0.2])
-                {
-                    build4.add({ geo: G.box, color: GOLD, x: vector4.x, y: CY + height, z: vector4.z, rot: null, scale: [0.11, 0.05, 0.11] });
-                }
-            }
-
-            const line = ({ ax, az, bx, bz }: { ax: number; az: number; bx: number; bz: number }) => build4.add({ geo: G.box, color: GOLD, x: (ax + bx) / 2, y, z: (az + bz) / 2, rot: null, scale: [Math.max(0.02, Math.abs(bx - ax)), 0.006, Math.max(0.02, Math.abs(bz - az))] });
-            // (the north counter's top, then the west one's, each just in from its edges)
-            line({ ax: x0 - 0.01, az: z0 - 0.01, bx: x1, bz: z0 - 0.01 });
-            line({ ax: x0 + d + 0.01, az: z0 + d + 0.01, bx: x1, bz: z0 + d + 0.01 });
-            line({ ax: x0 - 0.01, az: z0 - 0.01, bx: x0 - 0.01, bz: FLAP.z0 - 0.02 });
-            line({ ax: x0 + d + 0.01, az: z0 + d + 0.01, bx: x0 + d + 0.01, bz: FLAP.z0 - 0.02 });
-            add(group5, build4.mesh({ cast: false }));
-            const vector5 = POST[3];
-
-            const addArm = () =>
-            {
-                const fx  = vector5.x - 0.46;
-                const fy  = CY + 2.25;
-                const fz  = vector5.z - 0.05;
-                const arm = new Build();
-                arm.add({ geo: rbox({ width: 0.5, height: 0.05, depth: 0.05, radius: 0.01 }), color: 0x3A2116, x: vector5.x - 0.22, y: CY + 2.6, z: vector5.z });
-                arm.add({ geo: G.cyl, color: 0x1B2430, x: fx, y: CY + 2.47, z: fz, rot: null, scale: [0.008, 0.26, 0.008] });
-                arm.add({ geo: K.dot, color: 0x1E1612, x: fx - 0.2, y: fy + 0.04, z: fz + 0.08, rot: null, scale: 0.035 });
-                arm.add({ geo: K.dot, color: 0x1E1612, x: fx - 0.2, y: fy + 0.04, z: fz - 0.08, rot: null, scale: 0.035 });
-                add(group5, arm.mesh({ cast: false }));
-                const body = add(group5, mesh({ geo: K.ball, material: glow(0xF6C552, 0xE89A2A), x: fx, y: fy, z: fz }));
-                body.scale.set(0.26, 0.22, 0.22);
-                // (High: its spines, its tail and fins)
-                const fins = new Build();
-
-                for (let i = 0; i < BUILD_BOWLS_FINS_COUNT; i++)
-                {
-                    const angle = (i / 14) * Math.PI * 2;
-                    const entry = (i % 2 ? 0.5 : -0.3);
-                    fins.add({ geo: G.cone, color: 0xE8A23A, x: fx + Math.cos(angle) * 0.25, y: fy + Math.sin(entry) * 0.12, z: fz + Math.sin(angle) * 0.21, rot: [Math.sin(angle) * 1.3, 0, -Math.cos(angle) * 1.3], scale: [0.025, 0.07, 0.025] });
-                }
-
-                fins.add({ geo: G.cone, color: 0xE8A23A, x: fx + 0.3, y: fy, z: fz, rot: [0, 0, -Math.PI / 2], scale: [0.1, 0.14, 0.03] });
-
-                for (const scale3 of [-1, 1])
-                {
-                    fins.add({ geo: G.cone, color: 0xE8A23A, x: fx - 0.02, y: fy - 0.04, z: fz + scale3 * 0.2, rot: [scale3 * 1.2, 0, 0], scale: [0.05, 0.1, 0.02] });
-                }
-
-                detail(null, add(group5, fins.mesh({ cast: false })));
-            };
-
-            addArm();
         }
     }
 }
@@ -358,6 +358,30 @@ export function buildCrew()
 
     addPrep();
 
+    // 5–: three warm pendant lamps on long cords (High: the light pooled on the floor under each)
+    drawLook();
+
+    // 7–: the arena's stone floor (as its level 5 lays), a border of dark wood round it
+    {
+        const group3   = look({ track: cellarcrew2, from: 7, to: 99, x: NX, y: CY, z: (PREP.z0 + PREP.z1) / 2 });
+        const width    = PREP.x1 - PREP.x0;
+        const distance = PREP.z1 - PREP.z0;
+        const mesh3    = add(group3, new Mesh(new PlaneGeometry(width, distance), new MeshLambertMaterial({ map: stoneTiles(width / 4, distance / 4) })));
+        mesh3.rotation.x = -Math.PI / 2;
+        mesh3.position.set(NX, CY + 0.003, (PREP.z0 + PREP.z1) / 2);
+        mesh3.receiveShadow = true;
+        const build2 = new Build();
+        const end    = 0.14;
+
+        for (const scale3 of [-1, 1])
+        {
+            build2.add({ geo: G.box, color: 0x4A2A1C, x: NX, y: CY + 0.005, z: (PREP.z0 + PREP.z1) / 2 + scale3 * (distance / 2 - end / 2), rot: null, scale: [width, 0.006, end] });
+            build2.add({ geo: G.box, color: 0x4A2A1C, x: NX + scale3 * (width / 2 - end / 2), y: CY + 0.005, z: (PREP.z0 + PREP.z1) / 2, rot: null, scale: [end, 0.006, distance - end * 2] });
+        }
+
+        add(group3, build2.mesh({ cast: false }));
+    }
+
     function addPrep()
     {
         wainscot({ object: look({ track: cellarcrew2, from: 3, to: 8, x: NX, y: CY, z: PREP.z0 }), fill: 0xEFEBE2, frame: 0x3A2116 });
@@ -383,9 +407,6 @@ export function buildCrew()
             add(group, build.mesh({ cast: false }));
         }
     }
-
-    // 5–: three warm pendant lamps on long cords (High: the light pooled on the floor under each)
-    drawLook();
 
     function drawLook()
     {
@@ -423,27 +444,6 @@ export function buildCrew()
 
             detail(null, add(group2, pools));
         }
-    }
-
-    // 7–: the arena's stone floor (as its level 5 lays), a border of dark wood round it
-    {
-        const group3   = look({ track: cellarcrew2, from: 7, to: 99, x: NX, y: CY, z: (PREP.z0 + PREP.z1) / 2 });
-        const width    = PREP.x1 - PREP.x0;
-        const distance = PREP.z1 - PREP.z0;
-        const mesh3    = add(group3, new Mesh(new PlaneGeometry(width, distance), new MeshLambertMaterial({ map: stoneTiles(width / 4, distance / 4) })));
-        mesh3.rotation.x = -Math.PI / 2;
-        mesh3.position.set(NX, CY + 0.003, (PREP.z0 + PREP.z1) / 2);
-        mesh3.receiveShadow = true;
-        const build2 = new Build();
-        const end    = 0.14;
-
-        for (const scale3 of [-1, 1])
-        {
-            build2.add({ geo: G.box, color: 0x4A2A1C, x: NX, y: CY + 0.005, z: (PREP.z0 + PREP.z1) / 2 + scale3 * (distance / 2 - end / 2), rot: null, scale: [width, 0.006, end] });
-            build2.add({ geo: G.box, color: 0x4A2A1C, x: NX + scale3 * (width / 2 - end / 2), y: CY + 0.005, z: (PREP.z0 + PREP.z1) / 2, rot: null, scale: [end, 0.006, distance - end * 2] });
-        }
-
-        add(group3, build2.mesh({ cast: false }));
     }
 }
 

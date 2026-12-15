@@ -43,6 +43,21 @@ function refresh()
 
     applySpan();
 
+    if (!boss)
+    {
+        odds.textContent = 'Nobody left to fix.';
+        odds.hidden = false;
+        shake.hidden = true;
+
+        return;
+    }
+
+    shake.hidden = false;
+
+    const activeBoss = boss;
+
+    return finishRisk();
+
     function applySpan()
     {
         for (const el of cuts)
@@ -60,21 +75,6 @@ function refresh()
             }
         }
     }
-
-    if (!boss)
-    {
-        odds.textContent = 'Nobody left to fix.';
-        odds.hidden = false;
-        shake.hidden = true;
-
-        return;
-    }
-
-    shake.hidden = false;
-
-    const activeBoss = boss;
-
-    return finishRisk();
 
     function finishRisk()
     {

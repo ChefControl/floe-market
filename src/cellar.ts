@@ -190,6 +190,8 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
 
     addMush();
 
+    return boxes;
+
     function addMush()
     {
         for (const factor of ['rice', 'fish', 'mush'] as const)
@@ -224,8 +226,6 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
             }
         }
     }
-
-    return boxes;
 }
 
 export function collideCellar(point: XZ, machines?: Record<'rice' | 'fish' | 'mush', number>)
@@ -268,6 +268,19 @@ export function collideCellar(point: XZ, machines?: Record<'rice' | 'fish' | 'mu
 
     applyTryAt();
 
+    if (bd < Infinity)
+    {
+        point.x = bx;
+        point.z = bz;
+
+        return;
+    }
+
+    for (const [cx, cz, hx, hz] of boxes)
+    {
+        pushOutOfBox({ point, cx, cz, hx, hz });
+    }
+
     function applyTryAt()
     {
         for (const [cx, cz, hx, hz] of hits)
@@ -291,19 +304,6 @@ export function collideCellar(point: XZ, machines?: Record<'rice' | 'fish' | 'mu
                 }
             }
         }
-    }
-
-    if (bd < Infinity)
-    {
-        point.x = bx;
-        point.z = bz;
-
-        return;
-    }
-
-    for (const [cx, cz, hx, hz] of boxes)
-    {
-        pushOutOfBox({ point, cx, cz, hx, hz });
     }
 }
 

@@ -181,15 +181,10 @@ export function build(): Built
 
     function finishSnow()
     {
-        addBeach();
-
-        function addBeach()
+        for (const mesh2 of sandy)
         {
-            for (const mesh2 of sandy)
-            {
-                mesh2.position.set(BEACH.x0 + width / 2, 0.004, BEACH.z0 + distance / 2);
-                group.add(mesh2);
-            }
+            mesh2.position.set(BEACH.x0 + width / 2, 0.004, BEACH.z0 + distance / 2);
+            group.add(mesh2);
         }
 
         const wet = mesh({ geo: new PlaneGeometry(0.6, BEACH.shore - BEACH.z0), material: C.wetSand });

@@ -65,6 +65,10 @@ function seatsFor(count2: number)
 
     addEast();
 
+    seatCache.set(key, out);
+
+    return out;
+
     function addEast()
     {
         for (let gap = 0.9; want > 0 && gap >= SEAT_GAP - 1e-9; gap -= 0.05)
@@ -101,10 +105,6 @@ function seatsFor(count2: number)
             out.push({ x: RING.x, z: RING.z + 5, y: 0, face: Math.PI, from: { x: RING.x, z: RING.z + 5 } });
         }
     }
-
-    seatCache.set(key, out);
-
-    return out;
 }
 
 const room = () => seatsFor(MAX_FANS).length;
@@ -141,6 +141,30 @@ export function sync()
     let floor: XZ[]   = [];
 
     applyBout2();
+
+    // the last bout's fans go home
+    for (const [factor, fan2] of fans)
+    {
+        if (want.has(factor))
+        {
+            continue;
+        }
+
+        // (at a walk: no longer due anywhere, so nothing hurries them)
+        if (!fan2.out)
+        {
+            fan2.out = true;
+            fan2.due = -1;
+            fan2.via = null;
+            go({ fan2, seat: null, spot: tunnelOf(factor).deep, delay: hash(factor, 1) * 1.2 });
+        }
+        else if (fan2.routed && !fan2.way.length)
+        {
+            fans.delete(factor);
+        }
+    }
+
+    applyWidth2();
 
     function applyBout2()
     {
@@ -215,30 +239,6 @@ export function sync()
             }
         }
     }
-
-    // the last bout's fans go home
-    for (const [factor, fan2] of fans)
-    {
-        if (want.has(factor))
-        {
-            continue;
-        }
-
-        // (at a walk: no longer due anywhere, so nothing hurries them)
-        if (!fan2.out)
-        {
-            fan2.out = true;
-            fan2.due = -1;
-            fan2.via = null;
-            go({ fan2, seat: null, spot: tunnelOf(factor).deep, delay: hash(factor, 1) * 1.2 });
-        }
-        else if (fan2.routed && !fan2.way.length)
-        {
-            fans.delete(factor);
-        }
-    }
-
-    applyWidth2();
 
     function applyWidth2()
     {
@@ -371,6 +371,9 @@ export function route(fan2: Fan)
 
     addFan2();
 
+    fan2.way = way;
+    fan2.routed = true;
+
     function addFan2()
     {
         if (!inArena(start))
@@ -401,9 +404,6 @@ export function route(fan2: Fan)
             way.push({ x: fan2.seat.x, z: fan2.seat.z });
         }
     }
-
-    fan2.way = way;
-    fan2.routed = true;
 }
 
 // ---------- every frame ----------

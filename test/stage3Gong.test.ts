@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { FACE } from '../src/icons/bosses';
 import { makeRing } from '../src/finishRig';
+import { fillStall } from './helpers';
 import { $, offered, ring } from './stage3Ring';
 
 describe('the gong', () =>
@@ -184,10 +185,7 @@ describe('the gong', () =>
         // just enough: 51 of his 100, by the bell
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 51 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 51);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);
@@ -257,10 +255,7 @@ describe('the gong', () =>
         expect(fight.ringGong()).toBe(true);
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 50 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 50);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);
@@ -344,10 +339,7 @@ describe('the finishers', () =>
         expect(fight.ringGong()).toBe(true);
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 52 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 52);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);
@@ -381,10 +373,7 @@ describe('the finishers', () =>
             expect(fight.ringGong()).toBe(true);
             g.runUntil(() =>
             {
-                while (F().rush!.turned + F().stall.length < count && fight.toStall(false))
-                {
-                    ;
-                }
+                fillStall(fight, count);
 
                 return F().rush!.done;
             }, 31 + fight.WALK_IN);
@@ -413,10 +402,7 @@ describe('the finishers', () =>
         expect(fight.ringGong()).toBe(true);
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 20 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 20);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);
@@ -431,10 +417,7 @@ describe('the finishers', () =>
         expect(fight.ringGong()).toBe(true);
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 75 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 75);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);

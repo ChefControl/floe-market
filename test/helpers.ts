@@ -188,3 +188,16 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
         run, runUntil, placePlayer, play, cashAt, press, rate,
     };
 }
+
+export function fillStall(fight: typeof import('../src/fight'), target?: number)
+{
+    const state = fight.currentFight();
+
+    while (target === undefined || state.rush!.turned + state.stall.length < target)
+    {
+        if (!fight.toStall(false))
+        {
+            break;
+        }
+    }
+}

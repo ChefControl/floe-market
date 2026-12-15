@@ -80,6 +80,10 @@ export const lineParts = apart(() =>
 
     placeBowlLine();
 
+    buildChannel();
+
+    return group2;
+
     function placeBowlLine()
     {
         for (const scale2 of [-1, 1])
@@ -94,9 +98,7 @@ export const lineParts = apart(() =>
         }
     }
 
-    addAddRim();
-
-    function addAddRim()
+    function buildChannel()
     {
         box({ object: group3, color: HOLE, x: 0, y: 0.01, z: 0, sx: winner - 0.22, sy: 0.01, sz: winner - 0.22, shadow: false });
         waitBowls = [0, 1, 2].map(i =>
@@ -125,6 +127,20 @@ export const lineParts = apart(() =>
         const lamp = mesh({ geo: G.sphere, material: 0x7CFF8A, x: 0.3, y: 0.73, z: 0.28, cast: false });
         addRim();
 
+        box({ object: group4, color: 0x1E2022, x: -0.17, y: 0.2, z: -0.12, sx: 0.05, sy: 0.42, sz: 0.07 });
+        box({ object: group4, color: HOLE, x: -0.17, y: 0.085, z: -0.12, sx: 0.09, sy: 0.01, sz: 0.16, shadow: false });
+        // the bowls in the air
+        flights = [false, true].flatMap(mush => Array.from({ length: 6 }, () =>
+        {
+            const mesh2 = newBowl({ mush });
+            mesh2.scale.setScalar(0.78);
+            mesh2.visible = false;
+            cellar.add(mesh2);
+
+            return { b: mesh2, mush, busy: false };
+        }));
+        group2.visible = false;
+
         function addRim()
         {
             lamp.scale.setScalar(0.05);
@@ -152,23 +168,7 @@ export const lineParts = apart(() =>
                 sp.rotation.x = (i * Math.PI) / 3;
             }
         }
-
-        box({ object: group4, color: 0x1E2022, x: -0.17, y: 0.2, z: -0.12, sx: 0.05, sy: 0.42, sz: 0.07 });
-        box({ object: group4, color: HOLE, x: -0.17, y: 0.085, z: -0.12, sx: 0.09, sy: 0.01, sz: 0.16, shadow: false });
-        // the bowls in the air
-        flights = [false, true].flatMap(mush => Array.from({ length: 6 }, () =>
-        {
-            const mesh2 = newBowl({ mush });
-            mesh2.scale.setScalar(0.78);
-            mesh2.visible = false;
-            cellar.add(mesh2);
-
-            return { b: mesh2, mush, busy: false };
-        }));
-        group2.visible = false;
     }
-
-    return group2;
 }, dice(0xB0371F));
 
 function hop({ mush, from, to, dur, done, arc = 0.3 }: { mush: boolean; from: Vector3; to: () => Vector3; dur: number; done?: () => void; arc?: number })

@@ -151,6 +151,12 @@ export function tableView(dt: number)
 
     applySeated2();
 
+    out.at.copy(seated2.at);
+    out.eye.copy(seated2.from).multiplyScalar(seatD).add(seated2.at);
+    out.k = seatK * seatK * (3 - 2 * seatK);
+
+    return out;
+
     function applySeated2()
     {
         if (!seated2.panel.hidden)
@@ -174,12 +180,6 @@ export function tableView(dt: number)
             tableRoom.y = side ? 0 : Math.max(0, (room - top) / 2);
         }
     }
-
-    out.at.copy(seated2.at);
-    out.eye.copy(seated2.from).multiplyScalar(seatD).add(seated2.at);
-    out.k = seatK * seatK * (3 - 2 * seatK);
-
-    return out;
 }
 
 // ---------- moves ----------

@@ -36,76 +36,52 @@ export const heading = () =>
 
 export function updSwarm(dt: number)
 {
-    const { on, right } = makeMakeAdvanceFans2();
+    turned.length = 0;
+    sync();
+    const on = level.down;
 
-    function makeMakeAdvanceFans2()
+    if (on && fans.size && !fanPathsState.looks)
     {
-        const on = makeAdvanceFans2();
-
-        function makeAdvanceFans2()
-        {
-            turned.length = 0;
-            sync();
-            const on = level.down;
-
-            advanceFans2();
-
-            function advanceFans2()
-            {
-                if (on && fans.size && !fanPathsState.looks)
-                {
-                    makeLooks();
-                }
-            }
-
-            return on;
-        }
-
-        const right = currentFight().rush;
-
-        return { on, right };
+        makeLooks();
     }
+
+    const right = currentFight().rush;
 
     const bout2  = currentFight().bout;
     const counts = Array<number>(LOOKS).fill(0);
 
     // (a boss's crowd floods in, and everyone hurries to their seats when the bout's about to start)
-    const { pace, charge } = makePace();
-
-    function makePace()
+    const choosePace = () =>
     {
-        const choosePace = () =>
+        if (bout2.phase === 'sit')
         {
-            if (bout2.phase === 'sit')
-            {
-                return 5;
-            }
+            return 5;
+        }
 
-            if (right || bout2.phase !== 'prep')
-            {
-                return 4.2;
-            }
+        if (right || bout2.phase !== 'prep')
+        {
+            return 4.2;
+        }
 
-            return 2.6;
-        };
+        return 2.6;
+    };
 
-        const pace = choosePace();
-        // who's on their feet: everyone for the charge, then the side that's ahead the most (and the winners after)
-        const charge = bout2.phase === 'fight' && bout2.t < CHARGE_BOUT2_T_THRESHOLD;
-
-        return { pace, charge };
-    }
+    const pace = choosePace();
+    // who's on their feet: everyone for the charge, then the side that's ahead the most (and the winners after)
+    const charge = bout2.phase === 'fight' && bout2.t < CHARGE_BOUT2_T_THRESHOLD;
 
     const ahead = bout2.phase === 'fight' ? bout2.tug >= 0 : bout2.win;
     let routes  = 0;
 
-    addFan23();
+    animateCrowd();
 
-    function addFan23()
+    advanceFans();
+
+    function animateCrowd()
     {
         for (const fan2 of fans.values())
         {
-            const advanceFan22 = () =>
+            const updateRoute = () =>
             {
                 fan2.t += dt;
 
@@ -116,7 +92,7 @@ export function updSwarm(dt: number)
                 }
             };
 
-            advanceFan22();
+            updateRoute();
 
             let moving = false;
 
@@ -128,7 +104,7 @@ export function updSwarm(dt: number)
                     {
                         const point = fan2.way[0];
 
-                        const addFan22 = () =>
+                        const followPath = () =>
                         {
                             const dx       = point.x - fan2.x;
                             const dz       = point.z - fan2.z;
@@ -197,7 +173,7 @@ export function updSwarm(dt: number)
                             fan2.step += value * 11 / 1.5;
                         };
 
-                        addFan22();
+                        followPath();
                     }
                     else
                     {
@@ -214,21 +190,9 @@ export function updSwarm(dt: number)
 
                 const { sat, onFeet } = makeSat();
 
-                const makeCheer = () =>
-                {
-                    const cheer = onFeet && Math.sin(currentFight().t * fan2.beat * 0.35 + fan2.ph) > -0.6;
+                const cheer = onFeet && Math.sin(currentFight().t * fan2.beat * 0.35 + fan2.ph) > -0.6;
 
-                    const advanceFan23 = () =>
-                    {
-                        fan2.sit += Math.sign((sat && !onFeet ? 1 : 0) - fan2.sit) * Math.min(Math.abs((sat && !onFeet ? 1 : 0) - fan2.sit), dt * SIT_RATE);
-                    };
-
-                    advanceFan23();
-
-                    return cheer;
-                };
-
-                const cheer = makeCheer();
+                fan2.sit += Math.sign((sat && !onFeet ? 1 : 0) - fan2.sit) * Math.min(Math.abs((sat && !onFeet ? 1 : 0) - fan2.sit), dt * SIT_RATE);
 
                 return { sat, onFeet, cheer };
             };
@@ -240,29 +204,24 @@ export function updSwarm(dt: number)
 
             const makeActiveLooks = () =>
             {
-                const advanceFan2 = () =>
+                if (moving)
                 {
-                    if (moving)
-                    {
-                        bounce = Math.abs(Math.sin(fan2.step)) * 0.04;
-                        turn = fan2.h;
-                    }
-                    else if (fan2.seat && sat)
-                    {
-                        bounce = onFeet ? Math.abs(Math.sin(currentFight().t * fan2.beat + fan2.ph)) * 0.14 : 0;
-                        turn = fan2.seat.face + Math.sin(currentFight().t * 0.5 + fan2.ph * 3) * 0.3 * Math.max(0, Math.sin(currentFight().t * 0.21 + fan2.ph));
-                    }
-                    else
-                    {
-                        const look = Math.sin(currentFight().t * 0.4 * fan2.speed + fan2.ph * 2);
-                        bounce = right ? Math.abs(Math.sin(currentFight().t * fan2.beat * 0.8 + fan2.ph)) * 0.07 : Math.max(0, Math.sin(currentFight().t * 1.3 + fan2.ph)) * 0.03;
-                        // (towards the nearest of the square's counters)
-                        const at = nearBar(fan2);
-                        turn = Math.atan2(at.x - fan2.x, at.z - fan2.z) + (look > UPD_SWARM_LOOK_THRESHOLD ? (look - 0.6) * 2.2 : 0) * (fan2.ph > UPD_SWARM_FAN2_PH_THRESHOLD ? 1 : -1);
-                    }
-                };
-
-                advanceFan2();
+                    bounce = Math.abs(Math.sin(fan2.step)) * 0.04;
+                    turn = fan2.h;
+                }
+                else if (fan2.seat && sat)
+                {
+                    bounce = onFeet ? Math.abs(Math.sin(currentFight().t * fan2.beat + fan2.ph)) * 0.14 : 0;
+                    turn = fan2.seat.face + Math.sin(currentFight().t * 0.5 + fan2.ph * 3) * 0.3 * Math.max(0, Math.sin(currentFight().t * 0.21 + fan2.ph));
+                }
+                else
+                {
+                    const look = Math.sin(currentFight().t * 0.4 * fan2.speed + fan2.ph * 2);
+                    bounce = right ? Math.abs(Math.sin(currentFight().t * fan2.beat * 0.8 + fan2.ph)) * 0.07 : Math.max(0, Math.sin(currentFight().t * 1.3 + fan2.ph)) * 0.03;
+                    // (towards the nearest of the square's counters)
+                    const at = nearBar(fan2);
+                    turn = Math.atan2(at.x - fan2.x, at.z - fan2.z) + (look > UPD_SWARM_LOOK_THRESHOLD ? (look - 0.6) * 2.2 : 0) * (fan2.ph > UPD_SWARM_FAN2_PH_THRESHOLD ? 1 : -1);
+                }
 
                 const activeLooks = fanPathsState.looks;
 
@@ -295,92 +254,85 @@ export function updSwarm(dt: number)
                 continue;
             }
 
-            const applyAdvanceLook3 = () =>
+            const animateFan = () =>
             {
 
-                const advanceLook3 = () =>
+                const look3   = activeLooks[look2];
+                const j       = counts[look2]++;
+                const height2 = look3.height;
+                // (sat down, the hips come down onto the seat)
+                pos.set(fan2.x, CY + fan2.y + bounce - 0.3 * height2 * fan2.sit + 0.02 * fan2.sit, fan2.z);
+                rotation.setFromAxisAngle(up, turn);
+                m4.compose(pos, rotation, scl.setScalar(height2));
+
+                const advanceSwing = () =>
                 {
-                    const look3   = activeLooks[look2];
-                    const j       = counts[look2]++;
-                    const height2 = look3.height;
-                    // (sat down, the hips come down onto the seat)
-                    pos.set(fan2.x, CY + fan2.y + bounce - 0.3 * height2 * fan2.sit + 0.02 * fan2.sit, fan2.z);
-                    rotation.setFromAxisAngle(up, turn);
-                    m4.compose(pos, rotation, scl.setScalar(height2));
-
-                    const advanceSwing = () =>
+                    for (const piece of look3.parts.body)
                     {
-                        for (const piece of look3.parts.body)
-                        {
-                            piece.im.setMatrixAt(j, m4);
+                        piece.im.setMatrixAt(j, m4);
 
-                            if (piece.shirt)
+                        if (piece.shirt)
+                        {
+                            piece.im.setColorAt(j, fan2.c);
+                        }
+                    }
+
+                    const swing = Math.sin(fan2.step);
+
+                    for (let side = 0; side < 2; side++)
+                    {
+                        const scale2 = side ? 1 : -1;
+
+                        // arms: swinging with the stride, up in the air cheering (waving), or on the knees sat down
+                        const chooseFirst2 = () =>
+                        {
+                            if (arms)
                             {
-                                piece.im.setColorAt(j, fan2.c);
+                                return -2.7 + Math.sin(currentFight().t * fan2.beat * 0.9 + fan2.ph + side * 1.3) * 0.25;
+                            }
+
+                            if (moving)
+                            {
+                                return -scale2 * swing * 0.5;
+                            }
+
+                            return -0.35 * fan2.sit;
+                        };
+
+                        const first2 = chooseFirst2();
+                        out.multiplyMatrices(m4, limb.makeRotationX(first2).setPosition(look3.armAt[side]));
+
+                        for (const piece2 of look3.parts.arm)
+                        {
+                            piece2.im.setMatrixAt(j * 2 + side, out);
+
+                            if (piece2.shirt)
+                            {
+                                piece2.im.setColorAt(j * 2 + side, fan2.c);
                             }
                         }
 
-                        const swing = Math.sin(fan2.step);
+                        const left = moving ? scale2 * swing * 0.7 : SIT_LEGS * fan2.sit;
+                        out.multiplyMatrices(m4, limb.makeRotationX(left).setPosition(look3.legAt[side]));
 
-                        for (let side = 0; side < 2; side++)
+                        for (const piece3 of look3.parts.leg)
                         {
-                            const scale2 = side ? 1 : -1;
+                            piece3.im.setMatrixAt(j * 2 + side, out);
 
-                            // arms: swinging with the stride, up in the air cheering (waving), or on the knees sat down
-                            const chooseFirst2 = () =>
+                            if (piece3.shirt)
                             {
-                                if (arms)
-                                {
-                                    return -2.7 + Math.sin(currentFight().t * fan2.beat * 0.9 + fan2.ph + side * 1.3) * 0.25;
-                                }
-
-                                if (moving)
-                                {
-                                    return -scale2 * swing * 0.5;
-                                }
-
-                                return -0.35 * fan2.sit;
-                            };
-
-                            const first2 = chooseFirst2();
-                            out.multiplyMatrices(m4, limb.makeRotationX(first2).setPosition(look3.armAt[side]));
-
-                            for (const piece2 of look3.parts.arm)
-                            {
-                                piece2.im.setMatrixAt(j * 2 + side, out);
-
-                                if (piece2.shirt)
-                                {
-                                    piece2.im.setColorAt(j * 2 + side, fan2.c);
-                                }
-                            }
-
-                            const left = moving ? scale2 * swing * 0.7 : SIT_LEGS * fan2.sit;
-                            out.multiplyMatrices(m4, limb.makeRotationX(left).setPosition(look3.legAt[side]));
-
-                            for (const piece3 of look3.parts.leg)
-                            {
-                                piece3.im.setMatrixAt(j * 2 + side, out);
-
-                                if (piece3.shirt)
-                                {
-                                    piece3.im.setColorAt(j * 2 + side, fan2.c);
-                                }
+                                piece3.im.setColorAt(j * 2 + side, fan2.c);
                             }
                         }
-                    };
-
-                    advanceSwing();
+                    }
                 };
 
-                advanceLook3();
+                advanceSwing();
             };
 
-            applyAdvanceLook3();
+            animateFan();
         }
     }
-
-    advanceFans();
 
     function advanceFans()
     {
@@ -466,54 +418,47 @@ function draw(sp: Speech, text: string)
 function talk(dt: number)
 {
 
-    const on = makeRushNow();
+    const on = level.down && fans.size > 0 && !inUndertow(player.g.position) && !shot.quiet && !finish();
+    nextSay -= dt;
+    const rushNow = currentFight().rush;
 
-    function makeRushNow()
+    if (on && nextSay <= 0)
     {
-        const on = level.down && fans.size > 0 && !inUndertow(player.g.position) && !shot.quiet && !finish();
-        nextSay -= dt;
-        const rushNow = currentFight().rush;
+        // busier when the crowd's bigger, and in the fight
+        nextSay = (currentFight().bout.phase === 'fight' ? 0.5 : 1) * (0.6 + rnd() * 0.9) * (fans.size > TALK_FANS_SIZE_LIMIT ? 0.7 : 1);
+        const free = speech.find(sp => !sp.fan);
+        const all  = [...fans.values()].filter(fan2 => fan2.t > 0 && !speech.some(sp => sp.fan === fan2) && inView(fan2));
 
-        if (on && nextSay <= 0)
+        if (free && all.length)
         {
-            // busier when the crowd's bigger, and in the fight
-            nextSay = (currentFight().bout.phase === 'fight' ? 0.5 : 1) * (0.6 + rnd() * 0.9) * (fans.size > TALK_FANS_SIZE_LIMIT ? 0.7 : 1);
-            const free = speech.find(sp => !sp.fan);
-            const all  = [...fans.values()].filter(fan2 => fan2.t > 0 && !speech.some(sp => sp.fan === fan2) && inView(fan2));
+            const fan2 = all[Math.floor(rnd() * all.length)];
+            const boss = rushNow ? bossOf(rushNow.boss).name : 'the local';
 
-            if (free && all.length)
+            // (never the same thing twice on screen at once)
+            const collectFilter = () =>
             {
-                const fan2 = all[Math.floor(rnd() * all.length)];
-                const boss = rushNow ? bossOf(rushNow.boss).name : 'the local';
+                const result = [];
 
-                // (never the same thing twice on screen at once)
-                const collectFilter = () =>
+                for (const label of LINES[lineFor(fan2)].map(label => label.split('{boss}').join(boss)))
                 {
-                    const result = [];
-
-                    for (const label of LINES[lineFor(fan2)].map(label => label.split('{boss}').join(boss)))
+                    if (!speech.some(sp => sp.fan && sp.text === label))
                     {
-                        if (!speech.some(sp => sp.fan && sp.text === label))
-                        {
-                            result.push(label);
-                        }
+                        result.push(label);
                     }
-
-                    return result;
-                };
-
-                const lines = collectFilter();
-
-                if (lines.length)
-                {
-                    draw(free, lines[Math.floor(rnd() * lines.length)]);
-                    free.fan = fan2;
-                    free.t = 0;
                 }
+
+                return result;
+            };
+
+            const lines = collectFilter();
+
+            if (lines.length)
+            {
+                draw(free, lines[Math.floor(rnd() * lines.length)]);
+                free.fan = fan2;
+                free.t = 0;
             }
         }
-
-        return on;
     }
 
     const up: { x: number; y: number; hx: number; hy: number }[] = [];
@@ -569,7 +514,7 @@ function talk(dt: number)
 
                 { let i = 0;
 
-                    const applyAddKeep = () =>
+                    const avoidOverlap = () =>
                     {
                         for (let  moves = 0; i < up.length && moves < TALK_MOVES_LIMIT; i++)
                         {
@@ -586,7 +531,7 @@ function talk(dt: number)
                         }
                     };
 
-                    applyAddKeep();
+                    avoidOverlap();
                 }
 
                 up.push({ x, y, hx, hy });

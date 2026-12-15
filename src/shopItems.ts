@@ -5,7 +5,7 @@ import { currentFight, NAME } from './fight';
 import { repriceFish } from './counters';
 import { decal, drawMenu } from './decals';
 import { boost, MOD, modCost, MODS, mods, type ModId } from './economy';
-import { CELLAR_Y, level, SHED_YARD, shedYard, stage } from './layout';
+import { CELLAR_STAGE, CELLAR_Y, level, SHED_YARD, shedYard, stage } from './layout';
 import { demand } from './rating';
 import { repriceSushi, sushiBoost } from './restaurant';
 import { requestSave } from './deviceSave';
@@ -34,13 +34,6 @@ export const shopItemsState = {
     },
 };
 export { SHOPS, atSquare, modOffered } from './shopState';
-const PADS_SQUARE_STAGE_VALUE            = 3;
-const ACTIVE_SQUARE_STAGE_VALUE          = 3;
-const MOD_OPEN_MOD_STAGE_VALUE           = 3;
-const TREE_TILES_TILE2_STAGE_VALUE       = 3;
-export const WHAT_STAGE_N_VALUE          = 3;
-export const MOD_ROW_STAGE_N_VALUE       = 3;
-const MODIFIERS_STAGE_N_VALUE            = 3;
 const RENDER_OVERVIEW_FACTOR_THRESHOLD   = 1.0005;
 const RENDER_OVERVIEW_FACTOR_THRESHOLD_2 = 0.9995;
 export const MENU_ROOMS: MenuRoom[]      = ['prep', 'grow', 'hearth', 'venue'];
@@ -64,7 +57,7 @@ export const pads = SQUARES.map(square =>
             return SHED_YARD.y;
         }
 
-        if (square.stage === PADS_SQUARE_STAGE_VALUE)
+        if (square.stage === CELLAR_STAGE)
         {
             return CELLAR_Y;
         }
@@ -78,8 +71,8 @@ export const pads = SQUARES.map(square =>
 });
 
 export const active = (square: Square) =>
-    square.stage === stage.n && !(stage.n >= 2 && staging()) && (!square.shed || shedYard.open) && (square.stage === ACTIVE_SQUARE_STAGE_VALUE) === level.down;
-export const modOpen     = (id: ModId) => MOD[id].stage !== MOD_OPEN_MOD_STAGE_VALUE || gateOpen(levelGate(mods[id] + 1));
+    square.stage === stage.n && !(stage.n >= 2 && staging()) && (!square.shed || shedYard.open) && (square.stage === CELLAR_STAGE) === level.down;
+export const modOpen     = (id: ModId) => MOD[id].stage !== CELLAR_STAGE || gateOpen(levelGate(mods[id] + 1));
 export const sold        = (square: Square) => MODS.filter(mod2 => mod2.stage === square.stage && !!mod2.shed === square.shed && modOffered(mod2.id));
 export const elementById = (id: string) => document.getElementById(id)!;
 export const panel       = elementById('shop');
@@ -301,7 +294,7 @@ function tileItem(tile2: Tile): Item
     };
 }
 
-export const treeTiles = () => tiles.filter(tile2 => tile2.stage === TREE_TILES_TILE2_STAGE_VALUE && PLACES[tile2.id]);
+export const treeTiles = () => tiles.filter(tile2 => tile2.stage === CELLAR_STAGE && PLACES[tile2.id]);
 
 export function benchItems(square: Square): { levels: Item[]; nodes: Item[]; items: Item[] }
 {
@@ -323,22 +316,17 @@ export const pickEl    = elementById('shopPick');
 
 export const gateLook = (group: number) =>
 {
-    const chooseGateLook = () =>
+    if (gateOpen(group))
     {
-        if (gateOpen(group))
-        {
-            return 'won';
-        }
+        return 'won';
+    }
 
-        if (group === nextGate())
-        {
-            return 'next';
-        }
+    if (group === nextGate())
+    {
+        return 'next';
+    }
 
-        return 'later';
-    };
-
-    return (chooseGateLook());
+    return 'later';
 };
 
 export const div = (cls: string, css: Partial<CSSStyleDeclaration> = {}) =>
@@ -363,9 +351,28 @@ export function nodeEl({ it, board }: { it: Item; board: boolean })
     button.className = `node ${it.state}${it.state === 'boss' || it.state === 'needs' ? ' locked' : ''}${it.tile?.gold ? ' gold' : ''}${it.level !== undefined ? ' lv' : ''}`;
     button.dataset.key = it.key;
 
-    applyApplyName();
+    labelButton();
 
-    function applyApplyName()
+    const element3 = button.querySelector('.cost')!;
+    element3.textContent = it.tag;
+
+    if (board)
+    {
+        const second = element3 as HTMLButtonElement;
+        second.dataset.key = it.key;
+        second.disabled = !canBuy(it);
+        second.setAttribute('aria-label', it.sale ? `Buy ${it.name}, ${it.tag}` : `${it.name}: ${it.tag}`);
+    }
+    else
+    {
+        button.setAttribute('aria-label', `${it.name}: ${it.tag}`);
+    }
+
+    button.classList.toggle('can', canBuy(it));
+
+    return button;
+
+    function labelButton()
     {
         if (it.tile)
         {
@@ -377,6 +384,15 @@ export function nodeEl({ it, board }: { it: Item; board: boolean })
         }
 
         applyName();
+
+        if (it.state === 'done' && !it.pips && it.level === undefined)
+        {
+            const tick = document.createElement('span');
+            tick.className = 'tick';
+            tick.textContent = '✓';
+            tick.setAttribute('aria-hidden', 'true');
+            button.append(tick);
+        }
 
         function applyName()
         {
@@ -415,35 +431,7 @@ export function nodeEl({ it, board }: { it: Item; board: boolean })
                 button.children[2].append(dots);
             }
         }
-
-        if (it.state === 'done' && !it.pips && it.level === undefined)
-        {
-            const tick = document.createElement('span');
-            tick.className = 'tick';
-            tick.textContent = '✓';
-            tick.setAttribute('aria-hidden', 'true');
-            button.append(tick);
-        }
     }
-
-    const element3 = button.querySelector('.cost')!;
-    element3.textContent = it.tag;
-
-    if (board)
-    {
-        const second = element3 as HTMLButtonElement;
-        second.dataset.key = it.key;
-        second.disabled = !canBuy(it);
-        second.setAttribute('aria-label', it.sale ? `Buy ${it.name}, ${it.tag}` : `${it.name}: ${it.tag}`);
-    }
-    else
-    {
-        button.setAttribute('aria-label', `${it.name}: ${it.tag}`);
-    }
-
-    button.classList.toggle('can', canBuy(it));
-
-    return button;
 }
 
 rows.addEventListener('pointerover', event =>
@@ -466,7 +454,7 @@ function modifiers(): [icon: string, label: string, factor: number][]
     }
 
     // stage 3 has no rating: fixing up the arena alone brings the fans
-    if (stage.n === MODIFIERS_STAGE_N_VALUE)
+    if (stage.n === CELLAR_STAGE)
     {
         return [['🏷️', 'Bowl price', boost('bowls')], ['📣', 'Fans', boost('street')], ['🧑‍🍳', 'Crew', boost('cellarcrew')]];
     }

@@ -235,6 +235,21 @@ export function updBeach(dt: number)
         built.says.sprite.position.set(HIM.x, 2.45, HIM.z);
         const playing = makePlaying();
 
+        // the ball
+        const ball = built.ball.position;
+
+        applyRally();
+
+        // its shadow on the sand, gold while it's there to be hit
+        built.shadow.position.set(ball.x, 0.014, ball.z);
+        const ready = rally.state === 'toYou' && rally.T - rally.t <= early() && rally.T - rally.t >= -LATE;
+        built.shadowMat.color.setHex(ready ? C.gold : C.ink);
+
+        built.shadowMat.opacity = ready ? 0.8 : 0.25;
+        built.shadow.scale.set(0.06 + 0.04 * Math.max(0, 1.4 - ball.y), 0.002, 0.06 + 0.04 * Math.max(0, 1.4 - ball.y));
+        // the camera in on the court while they play
+        beachCam.k = Math.max(0, Math.min(1, beachCam.k + (playing ? dt : -dt) / 0.6));
+
         function makePlaying()
         {
             const point = player.g.position;
@@ -248,6 +263,8 @@ export function updBeach(dt: number)
             state(activeCourt.hit, rally.state === 'missed' ? 'busy' : 'ok');
 
             placeSwingOf();
+
+            return playing;
 
             function placeSwingOf()
             {
@@ -282,104 +299,80 @@ export function updBeach(dt: number)
                     player.g.arms[0].rotation.set(READY + swingOf(mine), 0, -0.1);
                 }
             }
-
-            return playing;
         }
 
-        // the ball
-        const ball = built.ball.position;
-
-        const ready = makeReady();
-
-        function makeReady()
+        function applyRally()
         {
-            applyRally();
-
-            function applyRally()
+            if (rally.state === 'idle')
             {
-                if (rally.state === 'idle')
-                {
-                    // he bounces it on his paddle, held flat
-                    idle += dt;
-                    built.his.updateWorldMatrix(true, false);
-                    built.his.localToWorld(ball.set(0, 0.2, 0.06));
-                    ball.y += 0.08 + 0.3 * Math.abs(Math.sin(idle * 3.6));
-                }
-                else if (rally.state === 'serve')
-                {
-                    built.his.updateWorldMatrix(true, false);
-                    built.his.localToWorld(ball.set(0, 0.2, 0.08));
+                // he bounces it on his paddle, held flat
+                idle += dt;
+                built.his.updateWorldMatrix(true, false);
+                built.his.localToWorld(ball.set(0, 0.2, 0.06));
+                ball.y += 0.08 + 0.3 * Math.abs(Math.sin(idle * 3.6));
+            }
+            else if (rally.state === 'serve')
+            {
+                built.his.updateWorldMatrix(true, false);
+                built.his.localToWorld(ball.set(0, 0.2, 0.08));
 
-                    if (rally.t >= SERVE)
+                if (rally.t >= SERVE)
+                {
+                    theirs = 0;
+                    tock({ at: HIM, yours: false });
+                    send(true);
+                }
+            }
+            else if (rally.state === 'toYou' || rally.state === 'toHim')
+            {
+                const advanceRally = () =>
+                {
+                    const factor = Math.min(1.25, rally.t / rally.T);
+                    const arc    = 0.3 + 0.35 * (rally.T - T_MIN) / (T0 - T_MIN);
+                    ball.lerpVectors(from, to, factor);
+                    ball.y += Math.sin(Math.PI * Math.min(1, factor)) * arc - (factor > 1 ? (factor - 1) * 3 : 0);
+
+                    if (rally.state === 'toHim' && rally.t >= rally.T)
                     {
                         theirs = 0;
                         tock({ at: HIM, yours: false });
                         send(true);
                     }
-                }
-                else if (rally.state === 'toYou' || rally.state === 'toHim')
-                {
-                    const advanceRally = () =>
+                    else if (rally.state === 'toYou' && rally.T - rally.t < -LATE)
                     {
-                        const factor = Math.min(1.25, rally.t / rally.T);
-                        const arc    = 0.3 + 0.35 * (rally.T - T_MIN) / (T0 - T_MIN);
-                        ball.lerpVectors(from, to, factor);
-                        ball.y += Math.sin(Math.PI * Math.min(1, factor)) * arc - (factor > 1 ? (factor - 1) * 3 : 0);
+                        miss();
+                    }
+                };
 
-                        if (rally.state === 'toHim' && rally.t >= rally.T)
-                        {
-                            theirs = 0;
-                            tock({ at: HIM, yours: false });
-                            send(true);
-                        }
-                        else if (rally.state === 'toYou' && rally.T - rally.t < -LATE)
-                        {
-                            miss();
-                        }
-                    };
-
-                    advanceRally();
-                }
-                else
-                {
-                    // missed: it drops in the sand past whoever missed it, and lies there; then back to his bouncing
-                    const advanceRally2 = () =>
-                    {
-                        const factor2 = Math.min(1, rally.t / DROP);
-                        ball.set(from.x + on.x * factor2, from.y + (0.07 - from.y) * factor2 * factor2, from.z + on.z * factor2);
-
-                        if (factor2 >= 1 && rally.t - dt < DROP)
-                        {
-                            thud(ball);
-                        }
-
-                        rally.over += dt;
-
-                        if (rally.over >= OVER)
-                        {
-                            rally.state = 'idle';
-                            idle = 0;
-                            player.held = false;
-                            built.yours.visible = false;
-                        }
-                    };
-
-                    advanceRally2();
-                }
+                advanceRally();
             }
+            else
+            {
+                // missed: it drops in the sand past whoever missed it, and lies there; then back to his bouncing
+                const advanceRally2 = () =>
+                {
+                    const factor2 = Math.min(1, rally.t / DROP);
+                    ball.set(from.x + on.x * factor2, from.y + (0.07 - from.y) * factor2 * factor2, from.z + on.z * factor2);
 
-            // its shadow on the sand, gold while it's there to be hit
-            built.shadow.position.set(ball.x, 0.014, ball.z);
-            const ready = rally.state === 'toYou' && rally.T - rally.t <= early() && rally.T - rally.t >= -LATE;
-            built.shadowMat.color.setHex(ready ? C.gold : C.ink);
+                    if (factor2 >= 1 && rally.t - dt < DROP)
+                    {
+                        thud(ball);
+                    }
 
-            return ready;
+                    rally.over += dt;
+
+                    if (rally.over >= OVER)
+                    {
+                        rally.state = 'idle';
+                        idle = 0;
+                        player.held = false;
+                        built.yours.visible = false;
+                    }
+                };
+
+                advanceRally2();
+            }
         }
-
-        built.shadowMat.opacity = ready ? 0.8 : 0.25;
-        built.shadow.scale.set(0.06 + 0.04 * Math.max(0, 1.4 - ball.y), 0.002, 0.06 + 0.04 * Math.max(0, 1.4 - ball.y));
-        // the camera in on the court while they play
-        beachCam.k = Math.max(0, Math.min(1, beachCam.k + (playing ? dt : -dt) / 0.6));
     }
 }
 

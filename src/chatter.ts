@@ -42,6 +42,8 @@ export function chatter()
 
             advanceIncludes();
 
+            return said;
+
             function advanceIncludes()
             {
                 while (wait <= 0 && at < text.length)
@@ -85,8 +87,6 @@ export function chatter()
                     said = true;
                 }
             }
-
-            return said;
         },
     };
 }

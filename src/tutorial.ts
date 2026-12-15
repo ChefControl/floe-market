@@ -60,15 +60,10 @@ export function drawTutorial(dt: number)
     const now2 = lesson.now;
     const spot = now2?.at();
 
-    applyDrawTutorial();
-
-    function applyDrawTutorial()
+    if (now2 !== drawn)
     {
-        if (now2 !== drawn)
-        {
-            drawn = now2;
-            factor = 0;
-        }
+        drawn = now2;
+        factor = 0;
     }
 
     // standing there doing it, the arrow and the bubble step aside, unless what to do there needs saying
@@ -81,9 +76,9 @@ export function drawTutorial(dt: number)
     stars.classList.toggle('teach', on && now2.id === 'stars');
     power.classList.toggle('teach', on && now2.id === 'fed');
 
-    return finishMakePop();
+    return showGuide();
 
-    function finishMakePop()
+    function showGuide()
     {
         if (!on)
         {
@@ -93,6 +88,30 @@ export function drawTutorial(dt: number)
         const lessonNow       = now2;
         const destination     = spot;
         const { pop, object } = makePop();
+
+        bubble.classList.toggle('edge', !object.inView);
+        // the whole bubble stays on the screen (at the edge, with room for its badge)
+        const bw    = bubble.offsetWidth / 2;
+        const bh    = bubble.offsetHeight / 2;
+        const model = object.inView ? 8 : 22;
+        const x     = Math.min(Math.max(object.x, bw + model), viewSize.w - bw - model);
+        let y       = object.y;
+
+        if (object.inView)
+        {
+            y = Math.max(y, bh * 2 + model);
+        } // over the arrow, it sits above the point
+        else
+        {
+            y = Math.min(Math.max(y, bh + model), viewSize.h - bh - model);
+            // the badge goes where the way out of the bubble meets its rim
+            const cosine = Math.cos(object.angle);
+            const sn     = Math.sin(object.angle);
+            const radius = Math.min(bw / Math.max(Math.abs(cosine), 1e-6), bh / Math.max(Math.abs(sn), 1e-6));
+            dir.style.transform = `translate(${Math.round(cosine * radius)}px, ${Math.round(sn * radius)}px) rotate(${object.angle}rad)`;
+        }
+
+        bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, ${object.inView ? '-100%' : '-50%'}) scale(${pop.toFixed(3)})`;
 
         function makePop()
         {
@@ -113,6 +132,15 @@ export function drawTutorial(dt: number)
 
             applyTextContent();
 
+            const object = onScreen({ x: destination.x, y: destination.y + tip + 1.1, z: destination.z });
+
+            if (object.inView && (!lessonNow.moved || d2xz(player.g.position, from) > 0.3 * 0.3))
+            {
+                lesson.viewed += dt;
+            }
+
+            return { pop, object };
+
             function applyTextContent()
             {
                 if (title + line !== said)
@@ -123,44 +151,6 @@ export function drawTutorial(dt: number)
                     more.hidden = !line;
                 }
             }
-
-            const object = onScreen({ x: destination.x, y: destination.y + tip + 1.1, z: destination.z });
-
-            if (object.inView && (!lessonNow.moved || d2xz(player.g.position, from) > 0.3 * 0.3))
-            {
-                lesson.viewed += dt;
-            }
-
-            return { pop, object };
-        }
-
-        applyBubble();
-
-        function applyBubble()
-        {
-            bubble.classList.toggle('edge', !object.inView);
-            // the whole bubble stays on the screen (at the edge, with room for its badge)
-            const bw    = bubble.offsetWidth / 2;
-            const bh    = bubble.offsetHeight / 2;
-            const model = object.inView ? 8 : 22;
-            const x     = Math.min(Math.max(object.x, bw + model), viewSize.w - bw - model);
-            let y       = object.y;
-
-            if (object.inView)
-            {
-                y = Math.max(y, bh * 2 + model);
-            } // over the arrow, it sits above the point
-            else
-            {
-                y = Math.min(Math.max(y, bh + model), viewSize.h - bh - model);
-                // the badge goes where the way out of the bubble meets its rim
-                const cosine = Math.cos(object.angle);
-                const sn     = Math.sin(object.angle);
-                const radius = Math.min(bw / Math.max(Math.abs(cosine), 1e-6), bh / Math.max(Math.abs(sn), 1e-6));
-                dir.style.transform = `translate(${Math.round(cosine * radius)}px, ${Math.round(sn * radius)}px) rotate(${object.angle}rad)`;
-            }
-
-            bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, ${object.inView ? '-100%' : '-50%'}) scale(${pop.toFixed(3)})`;
         }
     }
 }

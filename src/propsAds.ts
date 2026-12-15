@@ -69,6 +69,18 @@ const OWN: Record<string, (context: Ctx) => void> = {
     {
         drawNote();
 
+        context.beginPath();
+        context.moveTo(-6, 24);
+        context.lineTo(-6, -40);
+        context.bezierCurveTo(6, -30, 30, -22, 20, 6);
+        context.stroke();
+        context.fillStyle = '#23384A';
+        context.beginPath();
+        context.ellipse(-18, 26, 14, 10, -0.4, 0, TAU);
+        context.fill();
+        context.strokeStyle = OUTLINE;
+        context.lineWidth = 4;
+
         function drawNote()
         {
             const note = () =>
@@ -93,18 +105,6 @@ const OWN: Record<string, (context: Ctx) => void> = {
             context.strokeStyle = '#23384A';
             context.lineWidth = 8;
         }
-
-        context.beginPath();
-        context.moveTo(-6, 24);
-        context.lineTo(-6, -40);
-        context.bezierCurveTo(6, -30, 30, -22, 20, 6);
-        context.stroke();
-        context.fillStyle = '#23384A';
-        context.beginPath();
-        context.ellipse(-18, 26, 14, 10, -0.4, 0, TAU);
-        context.fill();
-        context.strokeStyle = OUTLINE;
-        context.lineWidth = 4;
     },
 
     '😋': context =>

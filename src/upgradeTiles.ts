@@ -6,7 +6,7 @@ import { BOSSES, BUYOUT, CHIP, FAST_BEAT, FAST_COST, FAST_SLIDE, currentFight, H
 
 import { KORKI } from './korki';
 
-import { casinoBoat, GAMES, HATCH_AT, stage, TERRACES, type StageN } from './layout';
+import { CELLAR_STAGE, casinoBoat, GAMES, HATCH_AT, stage, TERRACES, type StageN } from './layout';
 
 import { offer } from './offerState';
 import { pointAt } from './pointers';
@@ -19,15 +19,6 @@ import { staging } from './stageView';
 import { showStage, toast, type TipContent } from './ui';
 import { chips, FY, price } from './util';
 import { MAX_MACHINES, type MenuRoom, ROOM_MENUS } from './cellarPlan';
-
-const TIP_OF_TILE_STAGE_VALUE      = 3;
-const REDRAW_TILE_TILE_STAGE_VALUE = 3;
-const OFFERED_TILE_STAGE_VALUE     = 3;
-const OFFERED_STAGE_N_VALUE        = 3;
-const NEXT_TILE_STAGE_VALUE        = 3;
-const TILE_TILE2_STAGE_VALUE       = 3;
-const STAGE_PROGRESS_STAGE_N_VALUE = 3;
-const SHOW_PROGRESS_STAGE_N_VALUE  = 3;
 
 export type UnlockId =
   | 'pack' | 'turret' | 'roulette' | 'runner' | 'boots' | 'sled' | 'runner2' | 'net' | 'runner3' | 'sushi'
@@ -187,7 +178,7 @@ export function tipOf(tile: Tile): TipContent
         return { name: tile.name, desc: `${tile.desc} (${currentFight().lines[tile.line].n} of ${MAX_MACHINES}) · ${chips({ dollars: tile.cost, up: true })}` };
     }
 
-    return tile.stage === TIP_OF_TILE_STAGE_VALUE ? { name: tile.name, desc: `${tile.desc} · ${chips({ dollars: tile.cost, up: true })}` } : tile;
+    return tile.stage === CELLAR_STAGE ? { name: tile.name, desc: `${tile.desc} · ${chips({ dollars: tile.cost, up: true })}` } : tile;
 }
 
 export const tiles: Tile[] = UNLOCKS.map(unlock2 =>
@@ -204,7 +195,7 @@ export const tiles: Tile[] = UNLOCKS.map(unlock2 =>
 
 export function redrawTile(tile: Tile)
 {
-    drawTile({ context: tile.d.ctx, width: 256, height: 256, progress: { ...tile, chips: tile.stage === REDRAW_TILE_TILE_STAGE_VALUE } });
+    drawTile({ context: tile.d.ctx, width: 256, height: 256, progress: { ...tile, chips: tile.stage === CELLAR_STAGE } });
     tile.d.tex.needsUpdate = true;
 }
 
@@ -222,9 +213,9 @@ export const stageBuilt = built;
 export function offered(tile: Tile)
 {
     // down in the cellar, once the bosses that reveal them are beaten (the buyout too)
-    if (tile.stage === OFFERED_TILE_STAGE_VALUE)
+    if (tile.stage === CELLAR_STAGE)
     {
-        return stage.n === OFFERED_STAGE_N_VALUE && !staging() && currentFight().beaten >= (tile.beat ?? 0) && (!tile.spar || !practiceDue()) && (!tile.needs || isDone(tile.needs));
+        return stage.n === CELLAR_STAGE && !staging() && currentFight().beaten >= (tile.beat ?? 0) && (!tile.spar || !practiceDue()) && (!tile.needs || isDone(tile.needs));
     }
 
     // the gold tiles, once their stage is built: stage 2's only once Mr. Fugu's offer has been taken
@@ -261,8 +252,8 @@ export const onOffer = () => [...before ?? []];
 
 export function visibleTiles(quiet = false)
 {
-    const next = tiles.filter(tile => !tile.done && !tile.always && !tile.shown && tile.stage !== NEXT_TILE_STAGE_VALUE && offered(tile)).slice(0, 2);
-    const tile = tiles.filter(tile2 => !tile2.done && !tile2.menu && (always(tile2) || ((!!tile2.shown || tile2.stage === TILE_TILE2_STAGE_VALUE) && offered(tile2)) || next.includes(tile2)));
+    const next = tiles.filter(tile => !tile.done && !tile.always && !tile.shown && tile.stage !== CELLAR_STAGE && offered(tile)).slice(0, 2);
+    const tile = tiles.filter(tile2 => !tile2.done && !tile2.menu && (always(tile2) || ((!!tile2.shown || tile2.stage === CELLAR_STAGE) && offered(tile2)) || next.includes(tile2)));
     tiles.forEach(tile2 =>
     {
         tile2.d.mesh.visible = tile.includes(tile2);
@@ -326,7 +317,7 @@ function announce({ fresh, quiet = false }: { fresh: Tile[]; quiet?: boolean })
 
 export function stageProgress()
 {
-    if (stage.n === STAGE_PROGRESS_STAGE_N_VALUE)
+    if (stage.n === CELLAR_STAGE)
     {
         return currentFight().beaten / BOSSES.length;
     }
@@ -338,7 +329,7 @@ export function stageProgress()
 
 export function showProgress()
 {
-    if (stage.n === SHOW_PROGRESS_STAGE_N_VALUE)
+    if (stage.n === CELLAR_STAGE)
     {
         showStage(3, currentFight().beaten, BOSSES.length);
 

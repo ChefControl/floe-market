@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadGame, overHall, RING_DONE } from './helpers';
+import { fillStall, loadGame, overHall, RING_DONE } from './helpers';
 import { $, ring } from './stage3Ring';
 
 const WITH_MUSHROOMS = true;
@@ -475,10 +475,7 @@ describe('the swarm and the watch spot', () =>
         expect(fight.ringGong()).toBe(true);
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 51 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 51);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);

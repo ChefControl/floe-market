@@ -163,6 +163,19 @@ export function draw(run2: Run)
 
     drawCtx3();
 
+    drawGarnishes();
+
+    const point = run2.player;
+    disc({ x: point.x, y: point.y, radius: 20, fill: '#ffffff' });
+    emoji({ label: '🧑‍🍳', x: point.x, y: point.y, size: 26 });
+
+    if (run2.serving)
+    {
+        serveTicket(run2);
+    }
+
+    drawCtx2();
+
     function drawCtx3()
     {
         if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr))
@@ -216,9 +229,7 @@ export function draw(run2: Run)
         }
     }
 
-    drawDrawCtx4();
-
-    function drawDrawCtx4()
+    function drawGarnishes()
     {
         for (const garnishe of run2.garnishes)
         {
@@ -226,6 +237,21 @@ export function draw(run2: Run)
         }
 
         drawCtx4();
+
+        for (const sh of run2.shots)
+        {
+            disc({ x: sh.x, y: sh.y, radius: 4, fill: sh.taste ? TASTES[sh.taste].color : '#f6ebd3' });
+        }
+
+        for (const th of run2.thrown)
+        {
+            // in the air: from the chef to where it lands, up in an arc
+            const factor = 1 - th.t / 0.5;
+            const x      = th.fromX + (th.x - th.fromX) * factor;
+            const y      = th.fromY + (th.y - th.fromY) * factor - Math.sin(factor * Math.PI) * 60;
+            ring({ x: th.x, y: th.y, radius: DISHES[th.dish].r, stroke: 'rgba(255,195,74,.6)', width: 2 });
+            emoji({ label: DISHES[th.dish].emoji, x, y, size: 28 });
+        }
 
         function drawCtx4()
         {
@@ -318,33 +344,7 @@ export function draw(run2: Run)
                 drawCtx();
             }
         }
-
-        for (const sh of run2.shots)
-        {
-            disc({ x: sh.x, y: sh.y, radius: 4, fill: sh.taste ? TASTES[sh.taste].color : '#f6ebd3' });
-        }
-
-        for (const th of run2.thrown)
-        {
-            // in the air: from the chef to where it lands, up in an arc
-            const factor = 1 - th.t / 0.5;
-            const x      = th.fromX + (th.x - th.fromX) * factor;
-            const y      = th.fromY + (th.y - th.fromY) * factor - Math.sin(factor * Math.PI) * 60;
-            ring({ x: th.x, y: th.y, radius: DISHES[th.dish].r, stroke: 'rgba(255,195,74,.6)', width: 2 });
-            emoji({ label: DISHES[th.dish].emoji, x, y, size: 28 });
-        }
     }
-
-    const point = run2.player;
-    disc({ x: point.x, y: point.y, radius: 20, fill: '#ffffff' });
-    emoji({ label: '🧑‍🍳', x: point.x, y: point.y, size: 26 });
-
-    if (run2.serving)
-    {
-        serveTicket(run2);
-    }
-
-    drawCtx2();
 
     function drawCtx2()
     {

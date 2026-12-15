@@ -107,9 +107,9 @@ function utchari(context: Ctx): Frame
         wp = steps(wp, 2 * Math.PI * seg(time, upper.LIFT, upper.TURN), 0.14);
     }
 
-    return finishApplyUpper();
+    return throwPartner();
 
-    function finishApplyUpper()
+    function throwPartner()
     {
         if (time > upper.REL)
         {
@@ -139,6 +139,8 @@ function utchari(context: Ctx): Frame
         };
 
         applyUpper();
+
+        return frame2;
 
         function applyUpper()
         {
@@ -206,8 +208,6 @@ function utchari(context: Ctx): Frame
                 at2.p = { ...at2.p, pitch: at2.p.pitch + 0.16 * out };
             }
         }
-
-        return frame2;
     }
 }
 
@@ -345,6 +345,8 @@ function oshidashi(context: Ctx): Frame
 
             addAt2();
 
+            return frame2;
+
             function addAt2()
             {
                 for (const i of [0, 1])
@@ -396,8 +398,6 @@ function oshidashi(context: Ctx): Frame
                     }
                 }
             }
-
-            return frame2;
         }
     }
 }

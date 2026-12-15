@@ -99,6 +99,8 @@ function buildQuay()
 
     addPosts();
 
+    return group;
+
     function addPosts()
     {
         for (const x of BOLLARDS_X)
@@ -156,8 +158,6 @@ function buildQuay()
             group.add(mesh({ geo: bake(barrels), material: 0x7A4E2D, x: 0, y: 0, z: 0, cast: true }));
         }
     }
-
-    return group;
 }
 
 // ---------- the yacht ----------
@@ -301,6 +301,11 @@ function buildShip()
 
     addInner();
 
+    // a teak swim platform across the transom
+    addFloor();
+
+    return { g: group };
+
     function addInner()
     {
         const rim      = rimPoints();
@@ -355,9 +360,6 @@ function buildShip()
             }
         }
     }
-
-    // a teak swim platform across the transom
-    addFloor();
 
     function addFloor()
     {
@@ -414,8 +416,6 @@ function buildShip()
             buildShame(group);
         }
     }
-
-    return { g: group };
 }
 
 function buildGangway()
@@ -444,6 +444,11 @@ function buildGangway()
 
     addShip();
 
+    const tied = mesh({ geo: bake(ropes), material: 0xE3C26B });
+    group.add(tied);
+
+    return { g: group, plank, ropes: tied };
+
     function addShip()
     {
         for (const dx of [-half2 + 1.3, SHIP.sides - 0.2])
@@ -456,11 +461,6 @@ function buildGangway()
             ropes.push(strut(bollard, lead, 0.025));
         }
     }
-
-    const tied = mesh({ geo: bake(ropes), material: 0xE3C26B });
-    group.add(tied);
-
-    return { g: group, plank, ropes: tied };
 }
 
 let ship: ReturnType<typeof buildShip> | null       = null;

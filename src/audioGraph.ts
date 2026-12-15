@@ -177,6 +177,13 @@ function wake()
     const context = ac;
     applyCreateGain();
 
+    applyValues2();
+
+    musicVol.gain.value = busLevel('music');
+    void ac.resume();
+    ticker();
+    ready.splice(0).forEach(callback => callback());
+
     function applyCreateGain()
     {
         comp.ratio.value = 4;
@@ -213,8 +220,6 @@ function wake()
         }
     }
 
-    applyValues2();
-
     function applyValues2()
     {
         softBuf = context.createBuffer(1, context.sampleRate * NOISE_SECS, context.sampleRate);
@@ -236,11 +241,6 @@ function wake()
             values2[i] -= lean * i / (count - 1);
         }
     }
-
-    musicVol.gain.value = busLevel('music');
-    void ac.resume();
-    ticker();
-    ready.splice(0).forEach(callback => callback());
 }
 
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const)

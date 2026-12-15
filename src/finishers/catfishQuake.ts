@@ -19,9 +19,13 @@ function quake(context: Ctx): Frame
     const xL2           = dir * 4.6;
 
     // the catfish: lets go and steps back, the leg up, the stamp, low as it shakes, then up to watch
-    applyAt52();
+    poseLaunch();
 
-    function applyAt52()
+    poseJump();
+
+    return frame2;
+
+    function poseLaunch()
     {
         if (time < OFF)
         {
@@ -72,9 +76,7 @@ function quake(context: Ctx): Frame
         }
     }
 
-    applyAt42();
-
-    function applyAt42()
+    function poseJump()
     {
         if (time < OFF)
         {
@@ -131,8 +133,6 @@ function quake(context: Ctx): Frame
             applyFrom();
         }
     }
-
-    return frame2;
 }
 
 export const heavy: FinishMove = {
@@ -143,6 +143,40 @@ export const heavy: FinishMove = {
         const second = tauQ(t1);
 
         applyKick();
+
+        // it rumbles on, and the champion lands each hop
+        for (const [scale, factor] of [[1.2, 0.4], [1.38, 0.3], [1.56, 0.22], [1.74, 0.15], [1.92, 0.1]])
+        {
+            if (crossed(first, second, scale))
+            {
+                fx.hit(factor);
+                const other = scale * 7;
+                fx.dust([Math.cos(other) * 1.8, context.ring.top + 0.02, Math.sin(other) * 1.8], 6, 1.2);
+            }
+        }
+
+        let entry = STAMP;
+
+        for (const height of HOPS)
+        {
+            entry += height;
+
+            if (crossed(first, second, entry) && entry < TOPPLE)
+            {
+                fx.dust(fx.at('L', 'foot0'), 4, 0.8);
+                fx.kick('L', 2);
+            }
+        }
+
+        if (crossed(first, second, 1.6))
+        {
+            fx.react('edge');
+        }
+
+        if (crossed(first, second, 1.0))
+        {
+            fx.word('ゴゴゴ', [0, context.ring.top + 2.6, 0], { size: 1.1, fill: '#C9D28A', life: 1.2 });
+        }
 
         function applyKick()
         {
@@ -180,40 +214,6 @@ export const heavy: FinishMove = {
                 }
             }
         }
-
-        // it rumbles on, and the champion lands each hop
-        for (const [scale, factor] of [[1.2, 0.4], [1.38, 0.3], [1.56, 0.22], [1.74, 0.15], [1.92, 0.1]])
-        {
-            if (crossed(first, second, scale))
-            {
-                fx.hit(factor);
-                const other = scale * 7;
-                fx.dust([Math.cos(other) * 1.8, context.ring.top + 0.02, Math.sin(other) * 1.8], 6, 1.2);
-            }
-        }
-
-        let entry = STAMP;
-
-        for (const height of HOPS)
-        {
-            entry += height;
-
-            if (crossed(first, second, entry) && entry < TOPPLE)
-            {
-                fx.dust(fx.at('L', 'foot0'), 4, 0.8);
-                fx.kick('L', 2);
-            }
-        }
-
-        if (crossed(first, second, 1.6))
-        {
-            fx.react('edge');
-        }
-
-        if (crossed(first, second, 1.0))
-        {
-            fx.word('ゴゴゴ', [0, context.ring.top + 2.6, 0], { size: 1.1, fill: '#C9D28A', life: 1.2 });
-        }
     },
 };
 const ER: [number, number][] = [[0.95, 0.6], [1.75, 1]];
@@ -244,9 +244,11 @@ function roll(context: Ctx): Frame
     const sideL = (factor: number): Pose => ({ ...mixPose({ ...DRIVE, l0x: 0.4, l1x: 0.2, l0k: 0.4, l1k: 0.3 }, { ...DRIVE, l0x: 0.5, l1x: 0.3, l0k: 0.5, l1k: 0.6, bend: 0.4 }, factor), roll: sL * (Math.PI / 2) * easeIn(factor) });
     const AIR   = 0.5;
 
-    applyAt43();
+    poseLanding();
 
-    function applyAt43()
+    return frame2;
+
+    function poseLanding()
     {
         if (time < SINK)
         {
@@ -324,8 +326,6 @@ function roll(context: Ctx): Frame
             applySeg2();
         }
     }
-
-    return frame2;
 }
 
 export const champTight: FinishMove = {
@@ -345,6 +345,22 @@ export const champTight: FinishMove = {
         }
 
         applyHips();
+
+        for (const scale of [1.1, 1.2, 1.3])
+        {
+            if (crossed(first, second, scale))
+            {
+                fx.slime(fx.at('L', 'hips'));
+                fx.dust(fx.at('L', 'hips'), 3, 0.7);
+            }
+        }
+
+        if (crossed(first, second, ROLLED + 0.3))
+        {
+            fx.slime(fx.at('L', 'chest'));
+        }
+
+        void context;
 
         function applyHips()
         {
@@ -368,22 +384,6 @@ export const champTight: FinishMove = {
                 fx.word('SPLOP!', [v3[0], v3[1] + 1.1, v3[2]], { fill: '#C9D28A', size: 1.0, life: 0.9 });
             }
         }
-
-        for (const scale of [1.1, 1.2, 1.3])
-        {
-            if (crossed(first, second, scale))
-            {
-                fx.slime(fx.at('L', 'hips'));
-                fx.dust(fx.at('L', 'hips'), 3, 0.7);
-            }
-        }
-
-        if (crossed(first, second, ROLLED + 0.3))
-        {
-            fx.slime(fx.at('L', 'chest'));
-        }
-
-        void context;
     },
 };
 export const EB: [number, number][] = [[0.84, 0], [0.92, 0.5], [1.36, 1]];
@@ -409,6 +409,10 @@ export function bomb(context: Ctx): Frame
 
     // the catfish: let go at his straw, he sags a step forward off it; bombed, launched; down, sliding
     applySeg();
+
+    applyAt4();
+
+    return frame2;
 
     function applySeg()
     {
@@ -448,8 +452,6 @@ export function bomb(context: Ctx): Frame
             }
         }
     }
-
-    applyAt4();
 
     function applyAt4()
     {
@@ -497,6 +499,4 @@ export function bomb(context: Ctx): Frame
             }
         }
     }
-
-    return frame2;
 }

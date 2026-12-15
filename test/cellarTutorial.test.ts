@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PRACTICE } from '../src/fight';
 import { FACE } from '../src/icons/bosses';
-import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
+import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI       = [...MARKET, 'sushi', ...FLOE_SUSHI];
@@ -195,10 +195,7 @@ describe("the cellar's tutorial", () =>
         expect(said().split(' / ')[1]).toMatch(JOB);
 
         // with it full, the cooking game first, so its bonus helps (played to the end, bland, it's learnt)
-        while (fight.toStall(false))
-        {
-            ;
-        }
+        fillStall(fight);
 
         g.run(1.1);
         expect(now()).toBe('cook');
@@ -207,10 +204,7 @@ describe("the cellar's tutorial", () =>
         expect(tut.learntLessons()).toContain('cook');
 
         // then the gong
-        while (fight.toStall(false))
-        {
-            ;
-        }
+        fillStall(fight);
 
         g.run(1.1);
         expect(now()).toBe('gong');
@@ -238,10 +232,7 @@ describe("the cellar's tutorial", () =>
         expect(said()).toBe('Feed his fans to win them / Win 21 before the 🔔 rings');
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 21 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 21);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);
@@ -318,10 +309,7 @@ describe("the cellar's tutorial", () =>
         // 21 of his 40, by the bell
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 21 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 21);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);
@@ -402,10 +390,7 @@ describe("the cellar's tutorial", () =>
         expect(fight.ringGong()).toBe(true);
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 71 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 71);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);
@@ -526,10 +511,7 @@ describe("the cellar's tutorial", () =>
         // (an empty stall: the loop first)
         expect(now()).toBe('gong');
 
-        while (fight.toStall(false))
-        {
-            ;
-        }
+        fillStall(fight);
 
         g.run(1.1);
         expect(now()).toBe('cook');

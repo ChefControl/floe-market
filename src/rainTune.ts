@@ -196,9 +196,25 @@ export function playRain(i: number, time: number)
     const song   = point === 2 || big;
 
     // the strings, held: alone at first, under the song, swelling in the choruses (in the theme and the break they're busy)
-    applyApplyChord();
+    playChordPattern();
 
-    function applyApplyChord()
+    for (const [on, model2, len] of LEAD[bar])
+    {
+        if (on !== scale)
+        {
+            continue;
+        }
+
+        const hold = len * entry - 0.08;
+        violin({ model: model2, time, hold, value2: 0.05 * factor });
+
+        if (big)
+        {
+            strings({ model: model2 - 12, time, hold, value2: 0.02 * factor, first: 0.08 });
+        }
+    }
+
+    function playChordPattern()
     {
         if (scale === 0 && point !== 1 && point !== PLAY_RAIN_POINT_VALUE)
         {
@@ -232,6 +248,21 @@ export function playRain(i: number, time: number)
         }
 
         applyChord();
+
+        for (const [on, model, len] of UNISON[bar])
+        {
+            if (Math.floor(on) !== scale)
+            {
+                continue;
+            }
+
+            // the theme: the strings in unison and an octave down, the oud with them
+            const at   = time + (on - scale) * entry;
+            const hold = len * entry - 0.04;
+            strings({ model: model + 12, time: at, hold, value2: 0.022 * factor, first: 0.03 });
+            strings({ model, time: at, hold, value2: 0.018 * factor, first: 0.03 });
+            pluck({ model, time: at, value2: 0.03 * factor, distance: Math.max(0.2, len * entry), bright: 3 });
+        }
 
         function applyChord()
         {
@@ -341,37 +372,6 @@ export function playRain(i: number, time: number)
                     pluck({ model: run[(scale - 6) * 2 + j], time: time + j * entry / 2, value2: 0.022 * factor, distance: 0.35, bright: 3.5 });
                 }
             }
-        }
-
-        for (const [on, model, len] of UNISON[bar])
-        {
-            if (Math.floor(on) !== scale)
-            {
-                continue;
-            }
-
-            // the theme: the strings in unison and an octave down, the oud with them
-            const at   = time + (on - scale) * entry;
-            const hold = len * entry - 0.04;
-            strings({ model: model + 12, time: at, hold, value2: 0.022 * factor, first: 0.03 });
-            strings({ model, time: at, hold, value2: 0.018 * factor, first: 0.03 });
-            pluck({ model, time: at, value2: 0.03 * factor, distance: Math.max(0.2, len * entry), bright: 3 });
-        }
-    }
-
-    for (const [on, model2, len] of LEAD[bar])
-    {
-        if (on !== scale)
-        {
-            continue;
-        }
-
-        const hold = len * entry - 0.08;
-        violin({ model: model2, time, hold, value2: 0.05 * factor });
-
-        if (big)
-        {
-            strings({ model: model2 - 12, time, hold, value2: 0.02 * factor, first: 0.08 });
         }
     }
 }

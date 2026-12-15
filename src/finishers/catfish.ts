@@ -23,6 +23,24 @@ export const champGrand: FinishMove = {
         // the run's steps, and the bomb
         applyBelly2();
 
+        // his slime flying off him as he goes, and the slide
+        for (const scale2 of [1.0, 1.2, 1.4])
+        {
+            if (crossed(first, second, scale2))
+            {
+                fx.slime(fx.at('L', 'belly'));
+            }
+        }
+
+        for (const scale3 of [1.71, 1.81, 1.91, 2.01])
+        {
+            if (crossed(first, second, scale3))
+            {
+                fx.slime(fx.at('L', 'hips'));
+                fx.dust(fx.at('L', 'hips'), 3, 0.6);
+            }
+        }
+
         function applyBelly2()
         {
             for (const scale of [0.62, 0.73])
@@ -44,24 +62,6 @@ export const champGrand: FinishMove = {
                 fx.slime(fx.at('L', 'belly'));
                 fx.word('BOMP!', [v3[0], v3[1] + 1.0, v3[2]], { fill: '#FF8A5A', size: 1.2, life: 0.9 });
                 fx.react('upset');
-            }
-        }
-
-        // his slime flying off him as he goes, and the slide
-        for (const scale2 of [1.0, 1.2, 1.4])
-        {
-            if (crossed(first, second, scale2))
-            {
-                fx.slime(fx.at('L', 'belly'));
-            }
-        }
-
-        for (const scale3 of [1.71, 1.81, 1.91, 2.01])
-        {
-            if (crossed(first, second, scale3))
-            {
-                fx.slime(fx.at('L', 'hips'));
-                fx.dust(fx.at('L', 'hips'), 3, 0.6);
             }
         }
     },
@@ -94,9 +94,16 @@ function epicFrame(context: Ctx): Frame
     // where he comes down each time, flat on his back
     const at1: At = { ...at4, x: dir * 3.0, p: FLAT, air: 0.14 };
     const at2: At = { ...at4, x: dir * 4.95, p: FLAT, air: 0.14 };
-    applyApplySeg4();
+    landCatfish();
 
-    function applyApplySeg4()
+    // the camera: back and up after him as he climbs, down with him
+    const up = ease(seg(time, HIT_X + 0.05, HIT_X + 0.65)) * (1 - ease(seg(time, QUAKE - 0.4, QUAKE)));
+    frame2.cam = { y: 3.4 * up + 0.5 * seg(time, HIT_X, QUAKE), wide: 0.25 + 0.5 * up + 0.2 * seg(time, CHARGE_X - 0.3, HIT_X), take: true };
+    frame2.agitate = time > HIT_X ? 1 : 0.5;
+
+    return frame2;
+
+    function landCatfish()
     {
         const at3: At  = { ...at4, x: dir * 5.55, p: FLAT, air: 0.14 };
         const from: At = { ...at4, x: xL1, p: BOMBED };
@@ -109,55 +116,6 @@ function epicFrame(context: Ctx): Frame
 
         // ---- the champion ----
         applySeg4();
-
-        function applySeg4()
-        {
-            if (time < BACKED)
-            {
-                const factor = seg(time, 0, BACKED);
-                at5.x = herm({ p0: context.L0.x - dir * distance, p1: xBack, v0: 0, v1: 0, dur: BACKED, factor });
-                at5.p = mixPose(DRIVE, backstep(factor * Math.PI * 3), ease(seg(factor, 0, 0.2)));
-                frame2.grip = 1 - ease(seg(factor, 0, 0.2));
-            }
-            else if (time < CHARGE_X)
-            {
-                // set, low, glaring: a beat before he goes
-                const factor2 = seg(time, BACKED, CHARGE_X);
-                at5.x = xBack;
-                at5.p = mixPose(backstep(Math.PI * 3), { ...WINDUP, l0k: 1.3, l1k: 1.3, bend: -0.1 }, ease(clamp01(factor2 * 2)));
-            }
-            else if (time < HIT_X)
-            {
-                const factor3 = seg(time, CHARGE_X, HIT_X);
-                at5.x = herm({ p0: xBack, p1: xHit, v0: 0, v1: -dir * 5.5, dur: HIT_X - CHARGE_X, factor: factor3 });
-                at5.p = factor3 < EPIC_FRAME_FACTOR_THRESHOLD ? mixPose(WINDUP, run(factor3 * 13), ease(seg(factor3, 0, 0.2))) : mixPose(run(0.72 * 13), BOMB, ease(seg(factor3, 0.72, 1)));
-                at5.air = hop(time - (HIT_X - 0.16), 0.16) * 0.8;
-            }
-            else
-            {
-                // the follow-through: carried on a step, then into his stance, watching him go up; jolted off his feet by the quake
-                const applyFactor4 = () =>
-                {
-                    const factor4 = seg(time, HIT_X, HIT_X + 0.6);
-                    at5.x = xHit + dir * 0.35 * easeOut(factor4);
-                    at5.p = mixPose(BOMB, { ...POSED, head: -0.35 }, ease(factor4));
-
-                    if (time > HIT_X + 0.6)
-                    {
-                        at5.p = { ...POSED, head: lerp(-0.35, -0.05, ease(seg(time, QUAKE - 0.6, QUAKE - 0.05))) };
-                    }
-
-                    at5.air = hop(time - QUAKE, 0.3);
-
-                    if (time > QUAKE + 0.3)
-                    {
-                        at5.p = mixPose({ ...POSED, head: -0.05 }, { ...POSED, a0x: 1.5, a1x: 1.5, a0z: 1.2, a1z: 1.2, bend: 0.2, head: 0.1 }, ease(seg(time, QUAKE + 0.3, QUAKE + 0.8)));
-                    }
-                };
-
-                applyFactor4();
-            }
-        }
 
         // ---- the catfish ----
         if (time < HIT_X)
@@ -187,7 +145,7 @@ function epicFrame(context: Ctx): Frame
             let point: Pose;
             const spin = (progress: number) => face(left) + progress;
 
-            const applyApplyAt44 = () =>
+            const poseQuake = () =>
             {
                 if (time < QUAKE)
                 {
@@ -251,7 +209,7 @@ function epicFrame(context: Ctx): Frame
                     applyProgress4();
                 }
 
-                const applyAt44 = () =>
+                const poseQuakeFall = () =>
                 {
                     at4.yaw = yaw;
                     at4.p = point;
@@ -261,19 +219,61 @@ function epicFrame(context: Ctx): Frame
                     frame2.lHips = hp;
                 };
 
-                applyAt44();
+                poseQuakeFall();
             };
 
-            applyApplyAt44();
+            poseQuake();
+        }
+
+        function applySeg4()
+        {
+            if (time < BACKED)
+            {
+                const factor = seg(time, 0, BACKED);
+                at5.x = herm({ p0: context.L0.x - dir * distance, p1: xBack, v0: 0, v1: 0, dur: BACKED, factor });
+                at5.p = mixPose(DRIVE, backstep(factor * Math.PI * 3), ease(seg(factor, 0, 0.2)));
+                frame2.grip = 1 - ease(seg(factor, 0, 0.2));
+            }
+            else if (time < CHARGE_X)
+            {
+                // set, low, glaring: a beat before he goes
+                const factor2 = seg(time, BACKED, CHARGE_X);
+                at5.x = xBack;
+                at5.p = mixPose(backstep(Math.PI * 3), { ...WINDUP, l0k: 1.3, l1k: 1.3, bend: -0.1 }, ease(clamp01(factor2 * 2)));
+            }
+            else if (time < HIT_X)
+            {
+                const factor3 = seg(time, CHARGE_X, HIT_X);
+                at5.x = herm({ p0: xBack, p1: xHit, v0: 0, v1: -dir * 5.5, dur: HIT_X - CHARGE_X, factor: factor3 });
+                at5.p = factor3 < EPIC_FRAME_FACTOR_THRESHOLD ? mixPose(WINDUP, run(factor3 * 13), ease(seg(factor3, 0, 0.2))) : mixPose(run(0.72 * 13), BOMB, ease(seg(factor3, 0.72, 1)));
+                at5.air = hop(time - (HIT_X - 0.16), 0.16) * 0.8;
+            }
+            else
+            {
+                // the follow-through: carried on a step, then into his stance, watching him go up; jolted off his feet by the quake
+                const applyFactor4 = () =>
+                {
+                    const factor4 = seg(time, HIT_X, HIT_X + 0.6);
+                    at5.x = xHit + dir * 0.35 * easeOut(factor4);
+                    at5.p = mixPose(BOMB, { ...POSED, head: -0.35 }, ease(factor4));
+
+                    if (time > HIT_X + 0.6)
+                    {
+                        at5.p = { ...POSED, head: lerp(-0.35, -0.05, ease(seg(time, QUAKE - 0.6, QUAKE - 0.05))) };
+                    }
+
+                    at5.air = hop(time - QUAKE, 0.3);
+
+                    if (time > QUAKE + 0.3)
+                    {
+                        at5.p = mixPose({ ...POSED, head: -0.05 }, { ...POSED, a0x: 1.5, a1x: 1.5, a0z: 1.2, a1z: 1.2, bend: 0.2, head: 0.1 }, ease(seg(time, QUAKE + 0.3, QUAKE + 0.8)));
+                    }
+                };
+
+                applyFactor4();
+            }
         }
     }
-
-    // the camera: back and up after him as he climbs, down with him
-    const up = ease(seg(time, HIT_X + 0.05, HIT_X + 0.65)) * (1 - ease(seg(time, QUAKE - 0.4, QUAKE)));
-    frame2.cam = { y: 3.4 * up + 0.5 * seg(time, HIT_X, QUAKE), wide: 0.25 + 0.5 * up + 0.2 * seg(time, CHARGE_X - 0.3, HIT_X), take: true };
-    frame2.agitate = time > HIT_X ? 1 : 0.5;
-
-    return frame2;
 }
 
 export const epic: FinishMove = {
@@ -289,9 +289,34 @@ export const epic: FinishMove = {
         }
 
         // the run-up: set, then the charge, the screen streaking
-        applyApplyBelly();
+        playBellyEffects();
 
-        function applyApplyBelly()
+        for (const [scale3, radius] of [[QUAKE + 0.03, 0.7], [QUAKE + 0.1, 1.4], [QUAKE + 0.18, 2.1], [QUAKE + 0.27, 2.8]] as const)
+        {
+            if (crossed(first, second, scale3))
+            {
+                const v32 = fx.at('L', 'hips');
+
+                for (let i = 0; i < BEATS_STEP_COUNT_2; i++)
+                {
+                    const angle = (i / 10) * Math.PI * 2;
+                    const x     = v32[0] + Math.cos(angle) * radius;
+                    const z     = v32[2] + Math.sin(angle) * radius;
+
+                    if (Math.max(Math.abs(x), Math.abs(z)) < context.ring.half)
+                    {
+                        fx.dust([x, context.ring.top + 0.02, z], 4, 1.2);
+                    }
+                }
+
+                fx.hit(0.35 - radius * 0.08);
+            }
+        }
+
+        // the skips, a splash of slime each
+        applyHips2();
+
+        function playBellyEffects()
         {
             if (crossed(first, second, BACKED + 0.05))
             {
@@ -300,6 +325,27 @@ export const epic: FinishMove = {
             }
 
             applyBelly();
+
+            if (crossed(first, second, HIT_X + 0.5))
+            {
+                fx.screen({ lines: 0.6, for: 1.4 });
+            }
+
+            // the quake: a freeze on the impact, ゴゴゴ, and the shockwave running out over the clay
+            if (crossed(t0, t1, QUAKE_REAL))
+            {
+                const point = fx.at('L', 'hips');
+                fx.screen({ impact: true, flash: 'black', lines: 1, for: 0.35 });
+                fx.hit(1.0, 0.5, 1.5);
+                fx.burst(point, 2.2);
+                fx.dust(point, 34, 2.4);
+                fx.kick('L', 12);
+                fx.kick('W', 4);
+                fx.react('stomp');
+                fx.slime(point);
+                fx.slime(point);
+                fx.word('ゴゴゴ', [point[0] * 0.6, context.ring.top + 2.4, point[2]], { size: 1.8, fill: '#C9D28A', life: 1.6 });
+            }
 
             function applyBelly()
             {
@@ -340,53 +386,7 @@ export const epic: FinishMove = {
                     }
                 }
             }
-
-            if (crossed(first, second, HIT_X + 0.5))
-            {
-                fx.screen({ lines: 0.6, for: 1.4 });
-            }
-
-            // the quake: a freeze on the impact, ゴゴゴ, and the shockwave running out over the clay
-            if (crossed(t0, t1, QUAKE_REAL))
-            {
-                const point = fx.at('L', 'hips');
-                fx.screen({ impact: true, flash: 'black', lines: 1, for: 0.35 });
-                fx.hit(1.0, 0.5, 1.5);
-                fx.burst(point, 2.2);
-                fx.dust(point, 34, 2.4);
-                fx.kick('L', 12);
-                fx.kick('W', 4);
-                fx.react('stomp');
-                fx.slime(point);
-                fx.slime(point);
-                fx.word('ゴゴゴ', [point[0] * 0.6, context.ring.top + 2.4, point[2]], { size: 1.8, fill: '#C9D28A', life: 1.6 });
-            }
         }
-
-        for (const [scale3, radius] of [[QUAKE + 0.03, 0.7], [QUAKE + 0.1, 1.4], [QUAKE + 0.18, 2.1], [QUAKE + 0.27, 2.8]] as const)
-        {
-            if (crossed(first, second, scale3))
-            {
-                const v32 = fx.at('L', 'hips');
-
-                for (let i = 0; i < BEATS_STEP_COUNT_2; i++)
-                {
-                    const angle = (i / 10) * Math.PI * 2;
-                    const x     = v32[0] + Math.cos(angle) * radius;
-                    const z     = v32[2] + Math.sin(angle) * radius;
-
-                    if (Math.max(Math.abs(x), Math.abs(z)) < context.ring.half)
-                    {
-                        fx.dust([x, context.ring.top + 0.02, z], 4, 1.2);
-                    }
-                }
-
-                fx.hit(0.35 - radius * 0.08);
-            }
-        }
-
-        // the skips, a splash of slime each
-        applyHips2();
 
         function applyHips2()
         {

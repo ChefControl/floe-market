@@ -200,6 +200,31 @@ export function playNoir(i: number, time: number)
 
     applyKeys();
 
+    if (scale === 2 || scale === PLAY_NOIR_SCALE_VALUE)
+    {
+        chick(at, 0.011);
+    }
+
+    for (const [on, model, len] of TUNE[bar])
+    {
+        if (on !== scale)
+        {
+            continue;
+        }
+
+        muted({ model, time: at, hold: len * st * 0.85, value2: 0.05 });
+
+        if (bar >= PLAY_NOIR_BAR_LIMIT)
+        {
+            tenor({ model, time: at + 0.012, hold: len * st * 0.85, value2: 0.034 });
+        }
+
+        if (bridge)
+        {
+            vibes({ model: thirdUnder(model), time: at, value2: 0.026, distance: Math.max(0.6, len * st) });
+        }
+    }
+
     function applyKeys()
     {
         if (beat >= 0)
@@ -245,31 +270,6 @@ export function playNoir(i: number, time: number)
         {
             swirl(at, st * 3.5, 0.013);
             brush(at, 0.024);
-        }
-    }
-
-    if (scale === 2 || scale === PLAY_NOIR_SCALE_VALUE)
-    {
-        chick(at, 0.011);
-    }
-
-    for (const [on, model, len] of TUNE[bar])
-    {
-        if (on !== scale)
-        {
-            continue;
-        }
-
-        muted({ model, time: at, hold: len * st * 0.85, value2: 0.05 });
-
-        if (bar >= PLAY_NOIR_BAR_LIMIT)
-        {
-            tenor({ model, time: at + 0.012, hold: len * st * 0.85, value2: 0.034 });
-        }
-
-        if (bridge)
-        {
-            vibes({ model: thirdUnder(model), time: at, value2: 0.026, distance: Math.max(0.6, len * st) });
         }
     }
 }

@@ -1,3 +1,4 @@
+import { CELLAR_STAGE } from './layout';
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import {
@@ -9,8 +10,6 @@ import type { CloudBackend } from './cloud';
 const WINDOW = 3_600_000;
 import { firebaseConfig } from './cloud.config';
 import type { StageN } from './layout';
-
-const TOP_SCORES_DOCUMENT_DATA_STAGE_VALUE = 3;
 
 export function createBackend(): CloudBackend
 {
@@ -101,7 +100,7 @@ export function createBackend(): CloudBackend
 
                 const chooseStage = (): 1 | 2 | 3 =>
                 {
-                    if (documentData.stage === TOP_SCORES_DOCUMENT_DATA_STAGE_VALUE)
+                    if (documentData.stage === CELLAR_STAGE)
                     {
                         return 3;
                     }

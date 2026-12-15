@@ -292,6 +292,10 @@ export function updClub(dt: number)
     // the trench coat, Velvet and Inky, as you come up to them; Doc and Gus only when spoken to (E, or Talk)
     addQuiet();
 
+    advanceVelvet();
+
+    updRegulars(dt);
+
     function addQuiet()
     {
         for (const factor2 of ['coat', 'velvet', 'inky'] as const)
@@ -343,8 +347,6 @@ export function updClub(dt: number)
         }
     }
 
-    advanceVelvet();
-
     function advanceVelvet()
     {
         if (gusOpen && !(inRoom && d2xz(point, gusFrom) < GUS_OFF * GUS_OFF))
@@ -385,6 +387,4 @@ export function updClub(dt: number)
             hood.watch = inRoom && d2xz(point, hood.position) < WATCH * WATCH ? point : null;
         }
     }
-
-    updRegulars(dt);
 }

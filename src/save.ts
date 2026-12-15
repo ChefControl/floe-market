@@ -12,7 +12,7 @@ import { filletsInProgress } from './fishing';
 import { waiterPlates } from './garden';
 import type { Holder } from './holder';
 import { addBillValue, billValue, kindOf, newBill, newBowl, newBox, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
-import { beach, level, stage } from './layout';
+import { CELLAR_STAGE, beach, level, stage } from './layout';
 import { player } from './player';
 import { givePresents, PRESENT, presents, redrawPresentTile } from './presents';
 import { addReview, reviews, WINDOW } from './rating';
@@ -34,9 +34,7 @@ const BASE_RADIUS_LIMIT       = 5;
 const BASE_THRESHOLD_LIMIT    = 6;
 const MIGRATE_THRESHOLD_LIMIT = 4;
 const FACTOR_THRESHOLD_LIMIT  = 7;
-const DATA_STAGE_N_VALUE      = 3;
 const FILL_CASH_ITEMS_LENGTH  = 60;
-const LOAD_STAGE_N_VALUE      = 3;
 
 // An unreadable save is copied here before starting over, so it can still be recovered by hand.
 export const BACKUP_KEY = 'floe-market-backup';
@@ -284,6 +282,11 @@ export function save()
 
     drawRice();
 
+    if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0))
+    {
+        requestPersistentStorage();
+    }
+
     function drawRice()
     {
         if (level.down)
@@ -333,7 +336,7 @@ export function save()
             fugu:        offer.answer,
             level:       level.down ? 1 : 0,
             hands,
-            ring:        stage.n === DATA_STAGE_N_VALUE ? saveFight() : null,
+            ring:        stage.n === CELLAR_STAGE ? saveFight() : null,
             till:        front.till,
             presents:    presents.n,
             presentPaid: PRESENT.paid,
@@ -347,11 +350,6 @@ export function save()
         {
             lastSeen = raw;
         }
-    }
-
-    if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0))
-    {
-        requestPersistentStorage();
     }
 }
 
@@ -427,7 +425,7 @@ export function load()
         saveData.reviews.forEach(addReview);
 
         // In the game's order, so the stage-up is in place before stage 2's upgrades.
-        const applyApplySaveData = () =>
+        const restoreTiles = () =>
         {
             for (const tile of tiles)
             {
@@ -505,9 +503,9 @@ export function load()
             front.till = saveData.till ?? 0;
         };
 
-        applyApplySaveData();
+        restoreTiles();
 
-        if (stage.n === LOAD_STAGE_N_VALUE)
+        if (stage.n === CELLAR_STAGE)
         {
             loadRing(saveData);
         }
@@ -515,7 +513,7 @@ export function load()
 
     applySaveData2();
 
-    if (saveData.till === null && stage.n === LOAD_STAGE_N_VALUE && !currentFight().boughtOut)
+    if (saveData.till === null && stage.n === CELLAR_STAGE && !currentFight().boughtOut)
     {
         tillWhatCameDown();
     }

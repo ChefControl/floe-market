@@ -1,15 +1,13 @@
 import { CHIP, BOSSES } from './fight';
 import { DEMO, marketSave } from './fuguDemo';
 import { choose, gfx } from './graphics';
-import { level } from './layout';
+import { CELLAR_STAGE, level } from './layout';
 import { renderer } from './render';
 import { replaceSave } from './save';
 import { addMoney } from './wallet';
 
-const MARKS_NOW_STAGE_VALUE = 3;
-const MARKS_MODEL_LIMIT     = 1e6;
-const DEMO_NOW_STAGE_VALUE  = 3;
-const DEMO_THRESHOLD_LIMIT  = 1000;
+const MARKS_MODEL_LIMIT    = 1e6;
+const DEMO_THRESHOLD_LIMIT = 1000;
 
 const css = `
 #demo{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:60;
@@ -80,11 +78,11 @@ function marks()
 
     on('#demoGfx', 'q', gfx.quality);
     on('#demoGame', 'g', String(now.stage));
-    on('#demoBeaten', 'b', now.stage === MARKS_NOW_STAGE_VALUE ? String(now.beaten) : '');
+    on('#demoBeaten', 'b', now.stage === CELLAR_STAGE ? String(now.beaten) : '');
 
     const chooseOn = (): string =>
     {
-        if (now.stage === MARKS_NOW_STAGE_VALUE)
+        if (now.stage === CELLAR_STAGE)
         {
             if (now.full)
             {
@@ -153,7 +151,7 @@ el.querySelector('#demoBeaten')!.addEventListener('click', event =>
 
     if (second !== undefined)
     {
-        toCellar({ beaten: +second, full: now.stage === DEMO_NOW_STAGE_VALUE && now.full });
+        toCellar({ beaten: +second, full: now.stage === CELLAR_STAGE && now.full });
     }
 });
 el.querySelector('#demoKit')!.addEventListener('click', event =>
@@ -162,7 +160,7 @@ el.querySelector('#demoKit')!.addEventListener('click', event =>
 
     if (label !== undefined)
     {
-        toCellar({ beaten: now.stage === DEMO_NOW_STAGE_VALUE ? now.beaten : 0, full: label === '1' });
+        toCellar({ beaten: now.stage === CELLAR_STAGE ? now.beaten : 0, full: label === '1' });
     }
 });
 el.querySelector('#demoMoney')!.addEventListener('click', event =>

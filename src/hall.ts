@@ -171,6 +171,16 @@ const garden   = piece(0, GARDEN_Z);
 
         applyStone2();
 
+        const trunk = new Build();
+        const pads  = new Build();
+        const drift = new Build();
+        [[-8.4, 22.9], [8.6, 21.9], [-8.4, 16.8], [8.6, 17.0]].forEach(([x, z], i) => niwaki({ trunk, pads, drift, x, z: z - GARDEN_Z, ry: i * 1.9 + 0.4 }));
+        const tm = TREE_MATS as MeshLambertMaterial[];
+        group2.add(stone.mesh(), glowing.mesh({ cast: false, material: STONE_LAMP }), seasonLayer(cap.mesh({ cast: false }), SNOWY));
+        group2.add(trunk.mesh({ cast: true, material: tm[0] }), pads.mesh({ cast: true, material: tm[1] }), drift.mesh({ cast: false, material: tm[3] }));
+
+        return group2;
+
         function applyStone2()
         {
             for (const x of [-3.4, 3.4])
@@ -188,16 +198,6 @@ const garden   = piece(0, GARDEN_Z);
                 steppingStone({ build: stone, x: stone2.at[0], z: stone2.at[2], ry: stone2.rot![1], sx: stone2.scale![0], sz: stone2.scale![2], color: 0xB9C2C9 });
             }
         }
-
-        const trunk = new Build();
-        const pads  = new Build();
-        const drift = new Build();
-        [[-8.4, 22.9], [8.6, 21.9], [-8.4, 16.8], [8.6, 17.0]].forEach(([x, z], i) => niwaki({ trunk, pads, drift, x, z: z - GARDEN_Z, ry: i * 1.9 + 0.4 }));
-        const tm = TREE_MATS as MeshLambertMaterial[];
-        group2.add(stone.mesh(), glowing.mesh({ cast: false, material: STONE_LAMP }), seasonLayer(cap.mesh({ cast: false }), SNOWY));
-        group2.add(trunk.mesh({ cast: true, material: tm[0] }), pads.mesh({ cast: true, material: tm[1] }), drift.mesh({ cast: false, material: tm[3] }));
-
-        return group2;
     } });
 }
 

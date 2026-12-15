@@ -5,7 +5,7 @@ import { openRing, updDohyo } from './dohyo';
 import { CHIP, currentFight, fightFrom, idleRate, on, resetFight, step } from './fight';
 import { front } from './front';
 import { cardUp, showCard, updGong, walkIn } from './gong';
-import { DOORS, HATCH_AT, level, PREP, stage } from './layout';
+import { CELLAR_STAGE, DOORS, HATCH_AT, level, PREP, stage } from './layout';
 import { cellarAway } from './levelCull';
 import { collect } from './loan';
 import { updOffice } from './office';
@@ -29,7 +29,6 @@ import { showProgress, visibleTiles } from './upgradeTiles';
 import { FY } from './util';
 import { addMoney } from './wallet';
 
-const RING_STAGE_N_VALUE     = 3;
 const UPD_RING_TAKINGS_LIMIT = 10;
 
 // Chips taken at the soup bar since the last "+🐡" over it (one a second, not one a bowl).
@@ -197,7 +196,7 @@ let popT        = 0;
 const POP_EVERY = 3;
 const POP_NEAR  = 10;
 // (and isn't drawn, a boss in or not, unless the stage-up's show is taking the player down)
-cellarAway.now = () => stage.n === RING_STAGE_N_VALUE && !level.down && !staging();
+cellarAway.now = () => stage.n === CELLAR_STAGE && !level.down && !staging();
 
 export const restingUp = () => !level.down && !staging() && !currentFight().rush && !currentFight().called;
 
@@ -269,9 +268,9 @@ export function updRing(dt: number)
         return;
     }
 
-    advanceAdvanceCharge();
+    advanceFight();
 
-    function advanceAdvanceCharge()
+    function advanceFight()
     {
         step(dt);
         // the crowd's as loud as there are fans in the hall to make it: 60 or more is all of it, none is silence
@@ -291,6 +290,8 @@ export function updRing(dt: number)
         }
 
         advanceCharge();
+
+        updGong(dt);
 
         function advanceCharge()
         {
@@ -330,7 +331,5 @@ export function updRing(dt: number)
                 updPiles();
             }
         }
-
-        updGong(dt);
     }
 }

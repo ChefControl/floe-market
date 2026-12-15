@@ -92,9 +92,11 @@ function blob()
     // the head, sagging: a blob, its jowls and its chin all slumping down onto his collar
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.2, z: 0.02, cast: true })).scale.set(0.26, 0.19, 0.24);
 
-    addAddHat2();
+    dressHead();
 
-    function addAddHat2()
+    return hood;
+
+    function dressHead()
     {
         for (const sx of [-1, 1])
         {
@@ -110,6 +112,26 @@ function blob()
         function addHat2()
         {
             addSphere4();
+
+            // a battered bowler, pushed back on his head, a dent in its crown
+            const hat = put(head2, new Group());
+            hat.position.set(0.02, 0.36, -0.06);
+            hat.rotation.set(-0.38, 0, 0.1);
+            put(hat, mesh({ geo: halfBall, material: HAT, x: 0, y: 0, z: 0, cast: true })).scale.set(0.15, 0.13, 0.15);
+            const brim = put(hat, mesh({ geo: new TorusGeometry(0.16, 0.02, 5, 20), material: HAT, x: 0, y: 0.005, z: 0 }));
+            brim.rotation.x = Math.PI / 2;
+            brim.scale.set(1, 1.05, 0.6);
+            put(hat, mesh({ geo: new CylinderGeometry(0.152, 0.152, 0.025, 18), material: 0x5A4A3A, x: 0, y: 0.02, z: 0 }));
+            put(hat, mesh({ geo: G.sphere, material: 0x2A2420, x: 0.04, y: 0.12, z: 0.03 })).scale.set(0.05, 0.015, 0.04);
+            // his beer: a glass mug, foam over its top, a handle
+            const mug = put(hood.arms[1], new Group());
+            mug.position.set(0, -0.38, 0.07);
+            put(mug, mesh({ geo: new CylinderGeometry(0.05, 0.045, 0.12, 12), material: glowing(0xE8A83A, 0x5A3200, 0.85), x: 0, y: 0, z: 0 }));
+            put(mug, mesh({ geo: G.sphere, material: 0xF6F0E2, x: 0, y: 0.065, z: 0 })).scale.set(0.052, 0.022, 0.052);
+            const handle = put(mug, mesh({ geo: new TorusGeometry(0.035, 0.008, 5, 12, Math.PI), material: glowing(0xEADFC8, 0x302010, 0.7), x: 0.05, y: 0, z: 0 }));
+            handle.rotation.z = -Math.PI / 2;
+            hood.body.rotation.x = 0.2;
+            hood.head.rotation.z = 0.12;
 
             function addSphere4()
             {
@@ -149,30 +171,8 @@ function blob()
                     brow.rotation.z = -sx * 0.35;
                 }
             }
-
-            // a battered bowler, pushed back on his head, a dent in its crown
-            const hat = put(head2, new Group());
-            hat.position.set(0.02, 0.36, -0.06);
-            hat.rotation.set(-0.38, 0, 0.1);
-            put(hat, mesh({ geo: halfBall, material: HAT, x: 0, y: 0, z: 0, cast: true })).scale.set(0.15, 0.13, 0.15);
-            const brim = put(hat, mesh({ geo: new TorusGeometry(0.16, 0.02, 5, 20), material: HAT, x: 0, y: 0.005, z: 0 }));
-            brim.rotation.x = Math.PI / 2;
-            brim.scale.set(1, 1.05, 0.6);
-            put(hat, mesh({ geo: new CylinderGeometry(0.152, 0.152, 0.025, 18), material: 0x5A4A3A, x: 0, y: 0.02, z: 0 }));
-            put(hat, mesh({ geo: G.sphere, material: 0x2A2420, x: 0.04, y: 0.12, z: 0.03 })).scale.set(0.05, 0.015, 0.04);
-            // his beer: a glass mug, foam over its top, a handle
-            const mug = put(hood.arms[1], new Group());
-            mug.position.set(0, -0.38, 0.07);
-            put(mug, mesh({ geo: new CylinderGeometry(0.05, 0.045, 0.12, 12), material: glowing(0xE8A83A, 0x5A3200, 0.85), x: 0, y: 0, z: 0 }));
-            put(mug, mesh({ geo: G.sphere, material: 0xF6F0E2, x: 0, y: 0.065, z: 0 })).scale.set(0.052, 0.022, 0.052);
-            const handle = put(mug, mesh({ geo: new TorusGeometry(0.035, 0.008, 5, 12, Math.PI), material: glowing(0xEADFC8, 0x302010, 0.7), x: 0.05, y: 0, z: 0 }));
-            handle.rotation.z = -Math.PI / 2;
-            hood.body.rotation.x = 0.2;
-            hood.head.rotation.z = 0.12;
         }
     }
-
-    return hood;
 }
 
 function sardine(parent: Object3D, at: Vector3, radius: number)
@@ -188,6 +188,13 @@ function sardine(parent: Object3D, at: Vector3, radius: number)
     put(group, mesh({ geo: G.sphere, material: BELLY, x: 0, y: -0.15, z: 0.4 })).scale.set(0.68, 1.75, 0.55);
 
     addSphere3();
+
+    put(group, mesh({ geo: G.sphere, material: 0x2A2A30, x: 0, y: 2.2, z: 0.35 })).scale.set(0.38, 0.22, 0.3);
+    const lip = put(group, mesh({ geo: new TorusGeometry(0.34, 0.08, 5, 14), material: 0x9AA8B2, x: 0, y: 2.2, z: 0.35 }));
+    lip.rotation.x = Math.PI / 2 - 0.4;
+    lip.scale.set(1.05, 0.85, 1);
+
+    return group;
 
     function addSphere3()
     {
@@ -206,13 +213,6 @@ function sardine(parent: Object3D, at: Vector3, radius: number)
             eye({ object: group, x: sx * 0.6, y: 1.25, z: 0.42, radius: 0.38, object2: { skin: SILVER, white: 0xF2F0E8, iris: 0xC9A040, lid: -0.9 } });
         }
     }
-
-    put(group, mesh({ geo: G.sphere, material: 0x2A2A30, x: 0, y: 2.2, z: 0.35 })).scale.set(0.38, 0.22, 0.3);
-    const lip = put(group, mesh({ geo: new TorusGeometry(0.34, 0.08, 5, 14), material: 0x9AA8B2, x: 0, y: 2.2, z: 0.35 }));
-    lip.rotation.x = Math.PI / 2 - 0.4;
-    lip.scale.set(1.05, 0.85, 1);
-
-    return group;
 }
 
 function trenchCoat()
@@ -229,6 +229,24 @@ function trenchCoat()
 
     // double-breasted: two rows of buttons down the front, on the coat and on down its skirt
     addHood2();
+
+    // (the collar a ring turned up round his neck, open at the front, flaring out a little at its top)
+    put(hood.body, mesh({ geo: new CylinderGeometry(0.16, 0.13, 0.17, 20, 1, true, Math.PI * 0.18, Math.PI * 1.64), material: new MeshLambertMaterial({ color: TRIM, side: DoubleSide }), x: 0, y: 0.99, z: 0.0, cast: true }));
+
+    // a cuff round each sleeve, and a sardine looking out of it
+    addHat();
+
+    // the tail, forked, out under the hem behind
+    for (const sx of [-1, 1])
+    {
+        const lobe = put(hood, mesh({ geo: G.cone, material: SILVER, x: sx * 0.04, y: 0.05, z: -0.16 }));
+        lobe.scale.set(0.05, 0.12, 0.018);
+        lobe.rotation.set(2.6, 0, sx * 0.5);
+    }
+
+    hood.scale.setScalar(1.12);
+
+    return hood;
 
     function addHood2()
     {
@@ -252,12 +270,6 @@ function trenchCoat()
             put(hood.body, mesh({ geo: G.sphere, material: BUTTON, x: sx * 0.19, y: 0.92, z: 0.02 })).scale.setScalar(0.012);
         }
     }
-
-    // (the collar a ring turned up round his neck, open at the front, flaring out a little at its top)
-    put(hood.body, mesh({ geo: new CylinderGeometry(0.16, 0.13, 0.17, 20, 1, true, Math.PI * 0.18, Math.PI * 1.64), material: new MeshLambertMaterial({ color: TRIM, side: DoubleSide }), x: 0, y: 0.99, z: 0.0, cast: true }));
-
-    // a cuff round each sleeve, and a sardine looking out of it
-    addHat();
 
     function addHat()
     {
@@ -292,18 +304,6 @@ function trenchCoat()
         const pinch = put(hat, mesh({ geo: G.sphere, material: 0x2A221A, x: 0, y: 0.2, z: 0.02 }));
         pinch.scale.set(0.12, 0.02, 0.06);
     }
-
-    // the tail, forked, out under the hem behind
-    for (const sx of [-1, 1])
-    {
-        const lobe = put(hood, mesh({ geo: G.cone, material: SILVER, x: sx * 0.04, y: 0.05, z: -0.16 }));
-        lobe.scale.set(0.05, 0.12, 0.018);
-        lobe.rotation.set(2.6, 0, sx * 0.5);
-    }
-
-    hood.scale.setScalar(1.12);
-
-    return hood;
 }
 
 function squid()
@@ -316,6 +316,18 @@ function squid()
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.17, z: 0.02, cast: true })).scale.set(0.17, 0.16, 0.16);
 
     addSphere2();
+
+    put(head2, mesh({ geo: G.box, material: 0x5A4A2A, x: 0, y: 0.22, z: -0.05 })).scale.set(0.36, 0.025, 0.2);
+
+    for (let i = 0; i < SQUID_SCALE_COUNT; i++)
+    {
+        const angle = (i / 5 - 0.5) * 1.6;
+        const mesh2 = put(head2, mesh({ geo: G.cone, material: SKIN, x: Math.sin(angle) * 0.1, y: -0.02, z: 0.08 + Math.cos(angle) * 0.04 }));
+        mesh2.scale.set(0.025, 0.18, 0.025);
+        mesh2.rotation.set(Math.PI + 0.25, 0, angle * 0.3);
+    }
+
+    return hood;
 
     function addSphere2()
     {
@@ -340,18 +352,6 @@ function squid()
             put(head2, mesh({ geo: new CylinderGeometry(0.055, 0.055, 0.01, 14), material: glowing(0x9BE8D8, 0x1A4A44, 0.45), x: scale3 * 0.085, y: 0.2, z: 0.165 })).rotation.x = Math.PI / 2;
         }
     }
-
-    put(head2, mesh({ geo: G.box, material: 0x5A4A2A, x: 0, y: 0.22, z: -0.05 })).scale.set(0.36, 0.025, 0.2);
-
-    for (let i = 0; i < SQUID_SCALE_COUNT; i++)
-    {
-        const angle = (i / 5 - 0.5) * 1.6;
-        const mesh2 = put(head2, mesh({ geo: G.cone, material: SKIN, x: Math.sin(angle) * 0.1, y: -0.02, z: 0.08 + Math.cos(angle) * 0.04 }));
-        mesh2.scale.set(0.025, 0.18, 0.025);
-        mesh2.rotation.set(Math.PI + 0.25, 0, angle * 0.3);
-    }
-
-    return hood;
 }
 
 function octopus()
@@ -366,6 +366,10 @@ function octopus()
 
     // shirtsleeves, and the garters holding them up
     addHood();
+
+    const front = (y: number) => 0.95 * (0.262 + (0.93 - y) / 0.42 * 0.056);
+
+    return finishMantle();
 
     function addHood()
     {
@@ -394,10 +398,6 @@ function octopus()
             point.rotation.x = Math.PI;
         }
     }
-
-    const front = (y: number) => 0.95 * (0.262 + (0.93 - y) / 0.42 * 0.056);
-
-    return finishMantle();
 
     function finishMantle()
     {
@@ -449,6 +449,8 @@ function octopus()
 
             addSphere();
 
+            return { g: hood, arms };
+
             function addSphere()
             {
                 for (let i = 0; i < OCTOPUS_POSITION_COUNT; i++)
@@ -484,8 +486,6 @@ function octopus()
                     arms.push(group);
                 }
             }
-
-            return { g: hood, arms };
         }
     }
 }
@@ -520,6 +520,8 @@ function jelly()
 
     addSeg();
 
+    return { g: group, bell, ribbons };
+
     function addSeg()
     {
         for (let i = 0; i < JELLY_POSITION_COUNT; i++)
@@ -538,8 +540,6 @@ function jelly()
             ribbons.push(group2);
         }
     }
-
-    return { g: group, bell, ribbons };
 }
 
 // ---------- in the room ----------

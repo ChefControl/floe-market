@@ -51,9 +51,9 @@ function epicMove(context: Ctx): Frame
 
     const wAt = (time2: number) => lx - lSide2 * hugD(context, time2 < EP.pop ? lerp(puff0(context), 1, easeOut(seg(time2, EP.close, EP.swell))) : 1, press);
 
-    return finishApplyLegUp();
+    return inflatePuffer();
 
-    function finishApplyLegUp()
+    function inflatePuffer()
     {
         if (time < EP.pop)
         {
@@ -77,6 +77,8 @@ function epicMove(context: Ctx): Frame
         const up    = ease(seg(tau, 0.3, 0.8));
         at2.x = wAt(EP.pop) - lSide2 * 0.42 * blown;
         applyLegUp();
+
+        return frame2;
 
         function applyLegUp()
         {
@@ -143,8 +145,6 @@ function epicMove(context: Ctx): Frame
                 frame2.cam = { take: true, y: 0.6 * climb, wide: 0.45 * climb };
             }
         }
-
-        return frame2;
     }
 }
 
@@ -156,6 +156,26 @@ export const epic: FinishMove = {
         const second = epT(t1);
 
         applyHead();
+
+        if (crossed(first, second, EP.pop + 0.25))
+        {
+            const v33 = fx.at('L', 'head');
+            fx.word('PFFFT', [v33[0], v33[1] - 0.4, v33[2]], { size: 1.3, fill: '#F7EFD6', life: 1.0 });
+            fx.react('charge');
+        }
+
+        if (crossed(first, second, EP.pop + EP.te - 0.02))
+        {
+            const v34 = fx.at('L', 'head');
+            fx.word('pfft...', [v34[0], v34[1] + 0.3, v34[2]], { size: 0.7, fill: '#F7EFD6', life: 1.2 });
+        }
+
+        if (crossed(first, second, EP.pop + EP.te + EP_DROP * 0.55))
+        {
+            fx.screen({ lines: 1, for: 0.5 });
+        }
+
+        applyBelly();
 
         function applyHead()
         {
@@ -194,26 +214,6 @@ export const epic: FinishMove = {
                 fx.dust(fx.at('W', 'foot0'), 14, 1.6);
             }
         }
-
-        if (crossed(first, second, EP.pop + 0.25))
-        {
-            const v33 = fx.at('L', 'head');
-            fx.word('PFFFT', [v33[0], v33[1] - 0.4, v33[2]], { size: 1.3, fill: '#F7EFD6', life: 1.0 });
-            fx.react('charge');
-        }
-
-        if (crossed(first, second, EP.pop + EP.te - 0.02))
-        {
-            const v34 = fx.at('L', 'head');
-            fx.word('pfft...', [v34[0], v34[1] + 0.3, v34[2]], { size: 0.7, fill: '#F7EFD6', life: 1.2 });
-        }
-
-        if (crossed(first, second, EP.pop + EP.te + EP_DROP * 0.55))
-        {
-            fx.screen({ lines: 1, for: 0.5 });
-        }
-
-        applyBelly();
 
         function applyBelly()
         {

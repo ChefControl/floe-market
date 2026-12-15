@@ -89,23 +89,6 @@ export function animPerson({ person, moving, dt, carrying }: { person: Person; m
 {
     applyPerson();
 
-    function applyPerson()
-    {
-        if (!person.upToDate)
-        {
-            person.redress();
-        } // back on the scene after the graphics changed
-
-        if (moving)
-        {
-            person.phase += dt * 11;
-        }
-        else
-        {
-            person.phase = 0;
-        }
-    }
-
     person.breath += dt;
     const sine  = Math.sin(person.phase);
     const swing = sine * 0.7;
@@ -129,6 +112,23 @@ export function animPerson({ person, moving, dt, carrying }: { person: Person; m
     second.rotation.x += ((moving ? LEAN : 0) - second.rotation.x) * Math.min(1, dt * 8);
     second.rotation.z = moving ? sine * ROCK : 0;
     second.scale.y = moving || person.still ? 1 : 1 + Math.sin(person.breath * 2.4) * BREATH;
+
+    function applyPerson()
+    {
+        if (!person.upToDate)
+        {
+            person.redress();
+        } // back on the scene after the graphics changed
+
+        if (moving)
+        {
+            person.phase += dt * 11;
+        }
+        else
+        {
+            person.phase = 0;
+        }
+    }
 }
 
 const glass = new MeshLambertMaterial({ color: 0xBDEBFA, transparent: true, opacity: .65 });
@@ -242,26 +242,6 @@ export function makeSled(color: number, driverColor: number, style?: Style)
 
     addWinter();
 
-    function addWinter()
-    {
-        for (const scale2 of [-1, 1])
-        {
-            low.add(onlyIn(mesh({ geo: SKI, material: 0x2C3A47, x: scale2 * 0.38, y: 0.05, z: 0.15 }), ['winter']));
-        }
-
-        for (const scale3 of [-1, 1])
-        {
-            for (const z of [-0.5, 0.85])
-            {
-                const group2 = new Group();
-                group2.position.set(scale3 * 0.46, 0.17, z);
-                group2.rotation.z = Math.PI / 2;
-                group2.add(mesh({ geo: TYRE, material: 0x1F262E, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: HUB, material: 0xC9D1D8 }));
-                low.add(onlyIn(group2, OUT_OF_WINTER));
-            }
-        }
-    }
-
     const ws = mesh({ geo: SCREEN, material: glass, x: 0, y: 0.68, z: 0.62 });
     ws.rotation.x = -0.45;
     low.add(ws);
@@ -295,6 +275,26 @@ export function makeSled(color: number, driverColor: number, style?: Style)
     group.add(person);
 
     return group;
+
+    function addWinter()
+    {
+        for (const scale2 of [-1, 1])
+        {
+            low.add(onlyIn(mesh({ geo: SKI, material: 0x2C3A47, x: scale2 * 0.38, y: 0.05, z: 0.15 }), ['winter']));
+        }
+
+        for (const scale3 of [-1, 1])
+        {
+            for (const z of [-0.5, 0.85])
+            {
+                const group2 = new Group();
+                group2.position.set(scale3 * 0.46, 0.17, z);
+                group2.rotation.z = Math.PI / 2;
+                group2.add(mesh({ geo: TYRE, material: 0x1F262E, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: HUB, material: 0xC9D1D8 }));
+                low.add(onlyIn(group2, OUT_OF_WINTER));
+            }
+        }
+    }
 }
 
 export interface Walker {

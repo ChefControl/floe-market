@@ -378,6 +378,11 @@ function updPorter(point: Porter, dt: number)
 
     advanceState();
 
+    ground(point);
+    point.g.rotation.y = point.h;
+    animPerson({ person: point.g, moving: point.moving, dt, carrying: point.back.totalCount > 0 });
+    point.back.layout(point.h);
+
     function advanceState()
     {
         if (point.state === 'toStack' || point.state === 'toPot')
@@ -435,11 +440,6 @@ function updPorter(point: Porter, dt: number)
             }
         }
     }
-
-    ground(point);
-    point.g.rotation.y = point.h;
-    animPerson({ person: point.g, moving: point.moving, dt, carrying: point.back.totalCount > 0 });
-    point.back.layout(point.h);
 }
 
 export function updRice(dt: number)

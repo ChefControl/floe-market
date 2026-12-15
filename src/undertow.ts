@@ -128,6 +128,10 @@ export function updUndertow({ dt, held = false }: { dt: number; held?: boolean }
     // (sat at a host's table, his controls open, his bubble's the only one up: speech.ts)
     advanceBooth();
 
+    const vip = level.down && point.x > VIP.x0 && point.x < VIP.x1 && point.z > VIP.z0 && point.z < VIP.z1;
+
+    placeGuardTalk();
+
     function advanceBooth()
     {
         onlyVendor('family', booths.find(booth => !PANELS[booth.k].hidden)?.talk ?? null);
@@ -160,10 +164,6 @@ export function updUndertow({ dt, held = false }: { dt: number; held?: boolean }
             booth.host.update(dt);
         }
     }
-
-    const vip = level.down && point.x > VIP.x0 && point.x < VIP.x1 && point.z > VIP.z0 && point.z < VIP.z1;
-
-    placeGuardTalk();
 
     function placeGuardTalk()
     {

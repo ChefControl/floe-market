@@ -452,6 +452,28 @@ export function updFx(dt: number)
 
     advanceJitter();
 
+    pools.forEach(pool => pool.update(dt));
+
+    for (const ripple2 of position2.ripples)
+    {
+        if (!ripple2.m.visible)
+        {
+            continue;
+        }
+
+        ripple2.t += dt;
+        const factor = ripple2.t / ripple2.max;
+
+        if (factor >= 1)
+        {
+            ripple2.m.visible = false;
+            continue;
+        }
+
+        ripple2.m.scale.setScalar(ripple2.r * (0.3 + factor * 0.9));
+        ripple2.mat.opacity = 0.8 * (1 - factor);
+    }
+
     function advanceJitter()
     {
         for (const source of sources)
@@ -473,28 +495,6 @@ export function updFx(dt: number)
             source.t = source.every * jitter(0.7, 1.3);
             position2.steam.emit({ at: source.at, vx: jitter(-0.05, 0.05), vy: jitter(0.35, 0.5), vz: jitter(-0.05, 0.05), life: jitter(1.0, 1.5), size: jitter(0.06, 0.1), color: 0xFFFFFF });
         }
-    }
-
-    pools.forEach(pool => pool.update(dt));
-
-    for (const ripple2 of position2.ripples)
-    {
-        if (!ripple2.m.visible)
-        {
-            continue;
-        }
-
-        ripple2.t += dt;
-        const factor = ripple2.t / ripple2.max;
-
-        if (factor >= 1)
-        {
-            ripple2.m.visible = false;
-            continue;
-        }
-
-        ripple2.m.scale.setScalar(ripple2.r * (0.3 + factor * 0.9));
-        ripple2.mat.opacity = 0.8 * (1 - factor);
     }
 }
 

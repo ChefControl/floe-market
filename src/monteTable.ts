@@ -115,9 +115,9 @@ function drawCards()
     const play2  = play;
     const round2 = play2.round;
 
-    applyPlay22();
+    updateTable();
 
-    function applyPlay22()
+    function updateTable()
     {
         if (play2.phase === 'gather')
         {

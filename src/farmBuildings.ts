@@ -198,6 +198,32 @@ export function farmhouse()
 
     addFarmhouse();
 
+    // the frame
+    addWindow();
+
+    window({ build, x: 1.25, y: 1.05, z: distance / 2 + 0.035, ry: 0, width: 0.6 });
+    // the thatch: eaves first, then the tiers up to the top
+    const rot: [number, number, number] = [0, Math.PI / 4, 0];
+    const base                          = 1.9;
+    build.add({ geo: facets(roofR(0.22) + 0.12, roofR(0) + 0.06, 0.24), color: shade(THATCH, 1.12), x: 0, y: base + 0.1, z: 0, rot, scale: ROOF });
+    build.add({ geo: facets(roofR(0) + 0.06, roofR(0) + 0.04, 0.04), color: shade(THATCH, 0.7), x: 0, y: base - 0.04, z: 0, rot, scale: ROOF });
+    TIERS.forEach((y0, i) =>
+    {
+        const y1 = i + 1 < TIERS.length ? TIERS[i + 1] + 0.06 : 1.9;
+        build.add({ geo: facets(roofR(y1), roofR(y0) + 0.1, y1 - y0), color: i % 2 ? shade(THATCH, 1.05) : THATCH, x: 0, y: base + (y0 + y1) / 2, z: 0, rot, scale: ROOF });
+        // the straw's cut ends, paler, along the tier's edge, and the shadow under it
+        build.add({ geo: facets(roofR(y0 + 0.07) + 0.105, roofR(y0) + 0.105, 0.07), color: shade(THATCH, 1.14), x: 0, y: base + y0 + 0.035, z: 0, rot, scale: ROOF });
+
+        if (i)
+        {
+            build.add({ geo: facets(roofR(y0 + 0.02) + 0.03, roofR(y0 - 0.05) + 0.02, 0.07), color: shade(THATCH, 0.72), x: 0, y: base + y0 - 0.015, z: 0, rot, scale: ROOF });
+        }
+    });
+    // a knot of straw bound at the top
+    build.add({ geo: K.dome, color: shade(THATCH, 0.85), x: 0, y: base + 1.84, z: 0, rot: null, scale: [0.15, 0.13, 0.13] });
+
+    return build;
+
     function addFarmhouse()
     {
         for (let row = 0; row < rows; row++)
@@ -211,9 +237,6 @@ export function farmhouse()
             }
         }
     }
-
-    // the frame
-    addWindow();
 
     function addWindow()
     {
@@ -257,29 +280,6 @@ export function farmhouse()
         window({ build, x: -0.15, y: 1.05, z: distance / 2 + 0.035, ry: 0, width: 1.0 });
         window({ build, x: winner / 2 + 0.035, y: 1.05, z: 0.25, ry: Math.PI / 2, width: 0.8 });
     }
-
-    window({ build, x: 1.25, y: 1.05, z: distance / 2 + 0.035, ry: 0, width: 0.6 });
-    // the thatch: eaves first, then the tiers up to the top
-    const rot: [number, number, number] = [0, Math.PI / 4, 0];
-    const base                          = 1.9;
-    build.add({ geo: facets(roofR(0.22) + 0.12, roofR(0) + 0.06, 0.24), color: shade(THATCH, 1.12), x: 0, y: base + 0.1, z: 0, rot, scale: ROOF });
-    build.add({ geo: facets(roofR(0) + 0.06, roofR(0) + 0.04, 0.04), color: shade(THATCH, 0.7), x: 0, y: base - 0.04, z: 0, rot, scale: ROOF });
-    TIERS.forEach((y0, i) =>
-    {
-        const y1 = i + 1 < TIERS.length ? TIERS[i + 1] + 0.06 : 1.9;
-        build.add({ geo: facets(roofR(y1), roofR(y0) + 0.1, y1 - y0), color: i % 2 ? shade(THATCH, 1.05) : THATCH, x: 0, y: base + (y0 + y1) / 2, z: 0, rot, scale: ROOF });
-        // the straw's cut ends, paler, along the tier's edge, and the shadow under it
-        build.add({ geo: facets(roofR(y0 + 0.07) + 0.105, roofR(y0) + 0.105, 0.07), color: shade(THATCH, 1.14), x: 0, y: base + y0 + 0.035, z: 0, rot, scale: ROOF });
-
-        if (i)
-        {
-            build.add({ geo: facets(roofR(y0 + 0.02) + 0.03, roofR(y0 - 0.05) + 0.02, 0.07), color: shade(THATCH, 0.72), x: 0, y: base + y0 - 0.015, z: 0, rot, scale: ROOF });
-        }
-    });
-    // a knot of straw bound at the top
-    build.add({ geo: K.dome, color: shade(THATCH, 0.85), x: 0, y: base + 1.84, z: 0, rot: null, scale: [0.15, 0.13, 0.13] });
-
-    return build;
 }
 
 export function farmhouseSnow()
@@ -356,6 +356,10 @@ export function waterWheel()
 
     addShade();
 
+    build.add({ geo: K.ring, color: IRON, x: 0, y: 0, z: 0, rot: null, scale: [0.165, 0.165, 0.3] });
+
+    return build;
+
     function addShade()
     {
         for (let i = 0; i < WATER_WHEEL_BUILD_COUNT_2; i++)
@@ -378,10 +382,6 @@ export function waterWheel()
             build.add({ geo: K.ring, color: IRON, x: 0, y: 0, z, rot: null, scale: [0.165, 0.165, 0.3] });
         }
     }
-
-    build.add({ geo: K.ring, color: IRON, x: 0, y: 0, z: 0, rot: null, scale: [0.165, 0.165, 0.3] });
-
-    return build;
 }
 
 export function dryingRack(post: number, railY: number, xs: number[])

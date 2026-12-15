@@ -364,6 +364,14 @@ export function updPour(color2: ReturnType<typeof buildCrowd>, dt: number)
     // face each other
     placeHis();
 
+    if (!pour2.clinked && pour2.t >= DRINK.clink)
+    {
+        pour2.clinked = true;
+        clink(color2.glass.g.position);
+        color2.waiterSay.say('To Lady Luck!');
+        color2.hic.say('Cheers!');
+    }
+
     function placeHis()
     {
         if (!player.moving)
@@ -386,14 +394,6 @@ export function updPour(color2: ReturnType<typeof buildCrowd>, dt: number)
         const second = along({ color: color2, keys: WAITER_KEYS, time: pour2.t, who: color2.waiter, arm: color2.waiter.arms[1], other: me, level: his });
         holdGlass({ who: me, arm: me.arms[0], glass: color2.glass.g, foot: first.foot, tip: first.tip });
         holdGlass({ who: color2.waiter, arm: color2.waiter.arms[1], glass: color2.his.g, foot: second.foot, tip: second.tip });
-    }
-
-    if (!pour2.clinked && pour2.t >= DRINK.clink)
-    {
-        pour2.clinked = true;
-        clink(color2.glass.g.position);
-        color2.waiterSay.say('To Lady Luck!');
-        color2.hic.say('Cheers!');
     }
 }
 

@@ -236,6 +236,16 @@ export function updLooks(dt: number)
 
     addWear();
 
+    crew = mods.crew;
+
+    if (fresh.length)
+    {
+        spotlight(fresh.splice(0));
+    }
+
+    updCellarLooks();
+    updAds(dt);
+
     function addWear()
     {
         if (mods.specials > 0 && !rail.visible)
@@ -278,14 +288,4 @@ export function updLooks(dt: number)
             fresh.push(...[...sushi.chefs, ...sushi.cooks].map(point => point.g));
         }
     }
-
-    crew = mods.crew;
-
-    if (fresh.length)
-    {
-        spotlight(fresh.splice(0));
-    }
-
-    updCellarLooks();
-    updAds(dt);
 }

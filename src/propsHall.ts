@@ -110,6 +110,8 @@ export function roofSlope({ len, depth, ridge, snow }: { len: number; depth: num
 
     addHall();
 
+    return build;
+
     function addHall()
     {
         for (let i = 0; i < rows; i++)
@@ -142,8 +144,6 @@ export function roofSlope({ len, depth, ridge, snow }: { len: number; depth: num
         snow.add({ geo: rbox({ width: len - 0.3, height: 0.06, depth: sd, radius: 0.03 }), color: SNOW, x: 0, y: top + 0.09, z: -depth / 2 + 0.25 + sd / 2 });
         snow.add({ geo: tube({ top: 0.1, bottom: 0.1, height: rl - 0.1, sides: 8 }), color: SNOW, x: rm, y: top + 0.2, z: rz, rot: [0, 0, Math.PI / 2], scale: [1, 1, 0.8] });
     }
-
-    return build;
 }
 
 export function upturn({ mesh, len, depth, lift }: { mesh: Mesh; len: number; depth: number; lift: number })
@@ -232,6 +232,9 @@ export function shoji({ paper, wood, len, height, time, matrix }: { paper: Build
 
     addCols();
 
+    paper.addAll(build, matrix);
+    wood.addAll(build2, matrix);
+
     function addCols()
     {
         for (let i = 0; i <= count2; i++)
@@ -257,9 +260,6 @@ export function shoji({ paper, wood, len, height, time, matrix }: { paper: Build
             build2.add({ geo: G.box, color: frame2, x: 0, y: rail + row * inner / rows, z: 0, rot: null, scale: [len - 0.04, 0.025, time * 0.5] });
         }
     }
-
-    paper.addAll(build, matrix);
-    wood.addAll(build2, matrix);
 }
 
 export function torii(span: number, y0: number, snow: Build)
@@ -292,6 +292,8 @@ export function torii(span: number, y0: number, snow: Build)
 
     addLift();
 
+    return build;
+
     function addLift()
     {
         for (let i = 0; i < count2; i++)
@@ -305,8 +307,6 @@ export function torii(span: number, y0: number, snow: Build)
             snow.add({ geo: rbox({ width: +(sl + 0.03).toFixed(3), height: 0.05, depth: 0.4, radius: 0.02 }), color: SNOW, x: (xa + xb) / 2, y: y0 + 4.13 + (ya + yb) / 2, z: 0, rot: [0, 0, angle] });
         }
     }
-
-    return build;
 }
 
 export function signBoard(width: number, height: number)
@@ -350,6 +350,13 @@ export function toro(glow: Build, snow: Build)
 
     addGlow();
 
+    build.add({ geo: tube({ top: 0.06, bottom: 0.08, height: 0.06, sides: 8 }), color: roof, x: 0, y: 1.72, z: 0 });
+    build.add({ geo: K.ball, color: roof, x: 0, y: 1.8, z: 0, rot: null, scale: 0.085 });
+    build.add({ geo: tube({ top: 0, bottom: 0.05, height: 0.08, sides: 8 }), color: roof, x: 0, y: 1.9, z: 0 });
+    snow.add({ geo: tube({ top: 0.1, bottom: 0.5, height: 0.18, sides: 6 }), color: SNOW, x: 0, y: 1.625, z: 0 });
+
+    return build;
+
     function addGlow()
     {
         for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
@@ -367,13 +374,6 @@ export function toro(glow: Build, snow: Build)
             build.add({ geo: K.dot, color: roof, x: Math.sin(angle) * 0.62, y: 1.5, z: Math.cos(angle) * 0.62, rot: null, scale: [0.06, 0.08, 0.06] });
         }
     }
-
-    build.add({ geo: tube({ top: 0.06, bottom: 0.08, height: 0.06, sides: 8 }), color: roof, x: 0, y: 1.72, z: 0 });
-    build.add({ geo: K.ball, color: roof, x: 0, y: 1.8, z: 0, rot: null, scale: 0.085 });
-    build.add({ geo: tube({ top: 0, bottom: 0.05, height: 0.08, sides: 8 }), color: roof, x: 0, y: 1.9, z: 0 });
-    snow.add({ geo: tube({ top: 0.1, bottom: 0.5, height: 0.18, sides: 6 }), color: SNOW, x: 0, y: 1.625, z: 0 });
-
-    return build;
 }
 
 export function steppingStone({ build, x, z, ry, sx, sz, color }: { build: Build; x: number; z: number; ry: number; sx: number; sz: number; color: number })
@@ -461,6 +461,12 @@ export function wagasa({ height, top, radius, rise, snow }: { height: number; to
 
     addBox();
 
+    build.add({ geo: K.ring, color: 0xF7F1E3, x: 0, y: top + rise * 0.22 + 0.01, z: 0, rot: [Math.PI / 2, 0, 0], scale: [radius * 0.28, radius * 0.28, 0.35] });
+    build.add({ geo: K.dome, color: shade(red, 0.6), x: 0, y: top + rise / 2 - 0.01, z: 0, rot: null, scale: [0.07, 0.05, 0.07] });
+    snow.add({ geo: tube({ top: 0.04, bottom: radius * 0.45, height: rise * 0.45, sides: ribs }), color: SNOW, x: 0, y: top + rise * 0.27 + 0.03, z: 0 });
+
+    return build;
+
     function addBox()
     {
         for (let i = 0; i < ribs; i++)
@@ -482,12 +488,6 @@ export function wagasa({ height, top, radius, rise, snow }: { height: number; to
             }
         }
     }
-
-    build.add({ geo: K.ring, color: 0xF7F1E3, x: 0, y: top + rise * 0.22 + 0.01, z: 0, rot: [Math.PI / 2, 0, 0], scale: [radius * 0.28, radius * 0.28, 0.35] });
-    build.add({ geo: K.dome, color: shade(red, 0.6), x: 0, y: top + rise / 2 - 0.01, z: 0, rot: null, scale: [0.07, 0.05, 0.07] });
-    snow.add({ geo: tube({ top: 0.04, bottom: radius * 0.45, height: rise * 0.45, sides: ribs }), color: SNOW, x: 0, y: top + rise * 0.27 + 0.03, z: 0 });
-
-    return build;
 }
 
 export function servingCounter({ width, depth: distance, height, bell }: { width: number; depth: number; height: number; bell: [number, number] })
@@ -501,6 +501,13 @@ export function servingCounter({ width, depth: distance, height, bell }: { width
     build.add({ geo: rbox({ width, height: bh - 0.08, depth: distance, radius: 0.035 }), color: wood, x: 0, y: 0.08 + (bh - 0.08) / 2, z: 0 });
 
     addShade();
+
+    const [bx, bz] = bell;
+    build.add({ geo: tube({ top: 0.06, bottom: 0.06, height: 0.015, sides: 10 }), color: 0x7A5A2A, x: bx, y: height + 0.008, z: bz });
+    build.add({ geo: K.dome, color: 0xF2C14E, x: bx, y: height + 0.015, z: bz, rot: null, scale: [0.06, 0.055, 0.06] });
+    build.add({ geo: K.dot, color: 0xF2C14E, x: bx, y: height + 0.075, z: bz, rot: null, scale: 0.014 });
+
+    return build;
 
     function addShade()
     {
@@ -522,13 +529,6 @@ export function servingCounter({ width, depth: distance, height, bell }: { width
             build.add({ geo: rbox({ width: +(cw - 0.03).toFixed(3), height: 0.04, depth: 0.024, radius: 0.008 }), color: shade(red, 0.72), x, y: height - 0.35, z: distance / 2 + 0.011 });
         }
     }
-
-    const [bx, bz] = bell;
-    build.add({ geo: tube({ top: 0.06, bottom: 0.06, height: 0.015, sides: 10 }), color: 0x7A5A2A, x: bx, y: height + 0.008, z: bz });
-    build.add({ geo: K.dome, color: 0xF2C14E, x: bx, y: height + 0.015, z: bz, rot: null, scale: [0.06, 0.055, 0.06] });
-    build.add({ geo: K.dot, color: 0xF2C14E, x: bx, y: height + 0.075, z: bz, rot: null, scale: 0.014 });
-
-    return build;
 }
 
 export function tray()

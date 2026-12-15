@@ -26,6 +26,8 @@ export const heavy: FinishMove = {
         // the scuttle: a step each beat, dust off his feet
         applyCrossed();
 
+        void context;
+
         function applyCrossed()
         {
             for (let index = 0; index < BEATS_STEP_COUNT; index++)
@@ -54,8 +56,6 @@ export const heavy: FinishMove = {
                 fx.word('SNIP!', fx.at('W', 'hand1'));
             }
         }
-
-        void context;
     },
 };
 const SF_DROP             = 0.42;
@@ -107,6 +107,8 @@ function shellFlip(context: Ctx): Frame
     }
 
     applyLand();
+
+    return frame2;
 
     function applyLand()
     {
@@ -166,8 +168,6 @@ function shellFlip(context: Ctx): Frame
             }
         }
     }
-
-    return frame2;
 }
 
 export const champTight: FinishMove = {
@@ -270,9 +270,11 @@ function liftOut(context: Ctx): Frame
     // the walk: three steps carrying him round and out, turning
     const wk       = ease(seg(time, LO_WALK, LO_SET));
     const position = loPath(context, wk);
-    applyApplyAt32();
+    poseLift();
 
-    function applyApplyAt32()
+    return frame2;
+
+    function poseLift()
     {
         const yawW   = Math.atan2(dir * Math.cos(LO_TURN * wk), Math.sin(LO_TURN * wk));
         const fw: V3 = [Math.sin(yawW), 0, Math.cos(yawW)];
@@ -286,9 +288,14 @@ function liftOut(context: Ctx): Frame
         at3.yaw = yawW;
         at2.yaw = crabYaw;
 
-        applyAt32();
+        poseWalk();
 
-        function applyAt32()
+        // the crab: his feet down outside the straw; tottering back, legs scrabbling sideways; then over onto his shell
+        const feet: At = { ...at2, x: position.x, z: position.z, yaw: crabYaw, p: { ...CRAB_LOW, l0k: 0.5, l1k: 0.5 }, air: 0 };
+        const stand    = hipsAt(feet, context.ring);
+        applyFeet();
+
+        function poseWalk()
         {
             if (time >= LO_WALK && time < LO_SET)
             {
@@ -325,11 +332,6 @@ function liftOut(context: Ctx): Frame
             }
         }
 
-        // the crab: his feet down outside the straw; tottering back, legs scrabbling sideways; then over onto his shell
-        const feet: At = { ...at2, x: position.x, z: position.z, yaw: crabYaw, p: { ...CRAB_LOW, l0k: 0.5, l1k: 0.5 }, air: 0 };
-        const stand    = hipsAt(feet, context.ring);
-        applyFeet();
-
         function applyFeet()
         {
             const back: V3 = [fw[0], 0, fw[2]];
@@ -361,8 +363,6 @@ function liftOut(context: Ctx): Frame
             }
         }
     }
-
-    return frame2;
 }
 
 export const champGrand: FinishMove = {
@@ -373,6 +373,30 @@ export const champGrand: FinishMove = {
         const second = t1;
 
         applyKick();
+
+        if (crossed(first, second, LO_WALK + 0.55))
+        {
+            fx.word('CLACK!', fx.at('L', 'hand0'));
+        }
+
+        if (crossed(first, second, LO_BUMP))
+        {
+            fx.dust(fx.at('L', 'foot0'), 5, 0.8);
+            fx.dust(fx.at('L', 'foot1'), 5, 0.8);
+        }
+
+        if (crossed(first, second, LO_TIP))
+        {
+            fx.kick('L', 3);
+            fx.react('edge');
+        }
+
+        if (crossed(first, second, LO_DOWN + 0.35))
+        {
+            fx.word('SNIP!', fx.at('L', 'hand1'));
+        }
+
+        void context;
 
         function applyKick()
         {
@@ -399,30 +423,6 @@ export const champGrand: FinishMove = {
                 }
             }
         }
-
-        if (crossed(first, second, LO_WALK + 0.55))
-        {
-            fx.word('CLACK!', fx.at('L', 'hand0'));
-        }
-
-        if (crossed(first, second, LO_BUMP))
-        {
-            fx.dust(fx.at('L', 'foot0'), 5, 0.8);
-            fx.dust(fx.at('L', 'foot1'), 5, 0.8);
-        }
-
-        if (crossed(first, second, LO_TIP))
-        {
-            fx.kick('L', 3);
-            fx.react('edge');
-        }
-
-        if (crossed(first, second, LO_DOWN + 0.35))
-        {
-            fx.word('SNIP!', fx.at('L', 'hand1'));
-        }
-
-        void context;
     },
 };
 export const EP_SPIN  = 0.82;
@@ -459,27 +459,22 @@ export function epAngle(time: number)
 
 export const epSpeed = (time: number) =>
 {
-    const chooseEpSpeed = () =>
+    if (time < EP_SPIN)
     {
-        if (time < EP_SPIN)
-        {
-            return 0;
-        }
+        return 0;
+    }
 
-        if (time < EP_FULL)
-        {
-            return EP_W * seg(time, EP_SPIN, EP_FULL);
-        }
+    if (time < EP_FULL)
+    {
+        return EP_W * seg(time, EP_SPIN, EP_FULL);
+    }
 
-        if (time < EP_BRAKE)
-        {
-            return EP_W;
-        }
+    if (time < EP_BRAKE)
+    {
+        return EP_W;
+    }
 
-        return EP_W * (1 - 3 * seg(time, EP_BRAKE, EP_THROW) ** 2 + 2 * seg(time, EP_BRAKE, EP_THROW) ** 3);
-    };
-
-    return (chooseEpSpeed());
+    return EP_W * (1 - 3 * seg(time, EP_BRAKE, EP_THROW) ** 2 + 2 * seg(time, EP_BRAKE, EP_THROW) ** 3);
 };
 
 export const epYawRel  = (context: Ctx) => face(context.w) + epAngle(EP_THROW) + Math.PI;

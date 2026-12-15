@@ -143,9 +143,9 @@ function deathRoll(context: Ctx): Frame
 
     const frame2: Frame = { W: compute(time), L: compute2(time), grip: ease(seg(time, 0, 0.2)), hold: ease(seg(time, 0.05, 0.25)), agitate: 0.4 * ease(seg(time, 0.3, DR.tip)) };
 
-    return finishApplyTipped();
+    return tipShark();
 
-    function finishApplyTipped()
+    function tipShark()
     {
         if (time < DR.tip)
         {
@@ -158,6 +158,10 @@ function deathRoll(context: Ctx): Frame
         const hC      = hipsAt(C1, ring);
         const v32: V3 = [0, top + 0.25, -0.2];
         applyTipped();
+
+        frame2.agitate = 0.4 + 0.6 * (1 - ease(seg(time, DR.down, DR.end)));
+
+        return frame2;
 
         function applyTipped()
         {
@@ -250,10 +254,6 @@ function deathRoll(context: Ctx): Frame
                 }
             }
         }
-
-        frame2.agitate = 0.4 + 0.6 * (1 - ease(seg(time, DR.down, DR.end)));
-
-        return frame2;
     }
 }
 
@@ -365,6 +365,8 @@ function sharkRush(context: Ctx): Frame
         // bowled over: off his feet backwards, out over the straw and off the mound, turning onto his back as he goes
         applyChit();
 
+        return frame2;
+
         function applyChit()
         {
             const Chit  = cPre(RU.hit);
@@ -395,8 +397,6 @@ function sharkRush(context: Ctx): Frame
             frame2.W = at({ who: width, x, pose: scale < SHARK_RUSH_SCALE_THRESHOLD ? steps(pose2, scale * 14, 0.15) : pose2 });
             frame2.agitate = 1 - 0.7 * ease(seg(scale, 0.4, 1.2));
         }
-
-        return frame2;
     }
 }
 

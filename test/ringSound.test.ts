@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fake, type FakeNode, type FakeParam, installFakeAudio, level, nameBuses, type Played } from './fakeAudio';
-import { bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE } from './helpers';
+import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE } from './helpers';
 
 const hz   = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const near = (item: number, want: number) => Math.abs(item - want) < 1;
@@ -176,10 +176,7 @@ describe('the crowd', () =>
         const [cellar, fight] = await Promise.all([import('../src/cellar'), import('../src/fight')]);
         scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
 
-        while (fight.toStall(false))
-        {
-            ;
-        }
+        fillStall(fight);
 
         scale.play(27); // (into the first fight: the fans buy soup for 20 s, sit down for 5, then the charge)
         const ring  = fake.played.find(point => point.loop && point.f === 520)!;

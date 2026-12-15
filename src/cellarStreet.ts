@@ -15,6 +15,105 @@ export function buildStreet()
     // 1–2: scrap tin patched over the piles, the ARENA board, and bare bulbs on a wire (the bulbs stay)
     drawArena();
 
+    addRing();
+
+    // 2–7: the ring's bales mended, a rope tied round them here and there (High: its loose ends)
+    buildArenaSigns();
+
+    const walkway = (from: number, to: number, color3: number[]) =>
+    {
+        const group6 = look({ track: street2, from, to, x: -9.6, y: CY, z: 2.4 });
+        const build3 = new Build();
+        const steps  = RING.x - RING_HALF - PIT_STEPS[1].out - 0.2;
+
+        { let i = 0;
+
+            for (let  z = 6.3; z > RING.z + 0.45; z -= 0.22, i++)
+            {
+                build3.add({ geo: G.box, color: color3[i % color3.length], x: -9.6, y: CY + 0.012, z, rot: null, scale: [0.95, 0.024, 0.2] });
+            }
+        }
+
+        { let i = 0;
+
+            for (let  x = -9.1; x < steps; x += 0.22, i++)
+            {
+                build3.add({ geo: G.box, color: color3[(i + 1) % color3.length], x: x + 0.11, y: CY + 0.012, z: RING.z, rot: null, scale: [0.2, 0.024, 0.95] });
+            }
+        }
+
+        for (const scale4 of [-1, 1])
+        {
+            build3.add({ geo: G.box, color: color3[2], x: -9.6 + scale4 * 0.5, y: CY + 0.014, z: (6.4 + RING.z + 0.45) / 2, rot: null, scale: [0.06, 0.028, 6.4 - RING.z - 0.45] });
+        }
+
+        add(group6, build3.mesh({ cast: false }));
+    };
+
+    walkway(3, 5, [0xD1A872, 0xC49A64, 0xA57A48]);
+
+    // the cushions: navy (3–6), then purple (7–)
+    const cushions = ({ from, to, color: color3, piping }: { from: number; to: number; color: number; piping: number }) =>
+    {
+        const group6 = look({ track: street2, from, to, x: ARENA.x0 + 2, y: CY + 1, z: ARENA.z0 + 2 });
+        const geo    = rbox({ width: 0.42, height: 0.07, depth: 0.38, radius: 0.025 });
+        const byPart = new Map<Place['part'], Build>();
+
+        for (const place of places)
+        {
+            const build3 = byPart.get(place.part) ?? byPart.set(place.part, new Build()).get(place.part)!;
+            // (the VIP boxes' seats are a cushion on each box's mat, under where the fan kneels)
+            const y = place.part === 'vip' ? CY + 0.455 : place.pos.y + 0.06;
+            const z = place.part === 'vip' ? place.pos.z + 0.1 : place.pos.z;
+            build3.add({ geo, color: color3, x: place.pos.x, y, z });
+            build3.add({ geo: G.box, color: piping, x: place.pos.x, y: y + 0.036, z, rot: null, scale: [0.3, 0.004, 0.02] });
+        }
+
+        for (const [part, build4] of byPart)
+        {
+            const mesh2 = add(group6, build4.mesh({ cast: false }));
+            seatGroups.push({ g: mesh2, part });
+        }
+    };
+
+    cushions({ from: 3, to: 7, color: 0x2B3A67, piping: 0x3E5088 });
+
+    const banners = (from: number, to: number, mats: MeshLambertMaterial[]) =>
+    {
+        const group6 = look({ track: street2, from, to, x: NX, y: CY + 3, z: NZ });
+        const build3 = new Build();
+        mats.forEach((material, index) =>
+        {
+            const collectMap2 = (): [number, number, number, number, number, (number | undefined)?, (number | undefined)?][] =>
+            {
+                const selected = BANNERS.filter((_, i) => i % 2 === index);
+
+                return selected.map(({ side, a }) =>
+                {
+                    const [x, y, z, ry] = onBack({ side, first2: a, y: 3.05, out: 0.05 });
+
+                    return [x, y, z, 0.55, 2.3, ry];
+                });
+            };
+
+            return sheets(group6, material, collectMap2());
+        });
+
+        for (const { side, a } of BANNERS)
+        {
+            for (const y of [4.22, 1.88])
+            {
+                const [x, yy, z] = onBack({ side, first2: a, y, out: 0.07 });
+                build3.add({ geo: G.cyl, color: 0x2A1810, x, y: yy, z, rot: side === 'n' ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0], scale: [0.025, 0.66, 0.025] });
+            }
+        }
+
+        add(group6, build3.mesh({ cast: false }));
+    };
+
+    const tex = (field: string, band: string, ink: string) => new MeshLambertMaterial({ map: banner(field, band, ink).tex, side: DoubleSide });
+    hangBanners();
+
     function drawArena()
     {
         {
@@ -119,8 +218,6 @@ export function buildStreet()
         }
     }
 
-    addRing();
-
     function addRing()
     {
         {
@@ -171,12 +268,25 @@ export function buildStreet()
         }
     }
 
-    // 2–7: the ring's bales mended, a rope tied round them here and there (High: its loose ends)
-    addAddRing2();
-
-    function addAddRing2()
+    function buildArenaSigns()
     {
         addRing2();
+
+        // 3–7: a wooden salt box over the tin bucket on the ring's north-east corner
+        {
+            const color2 = RING_HALF - 0.55;
+            const x      = RING.x + color2;
+            const z      = RING.z - color2;
+            const group5 = look({ track: street2, from: 3, to: 8, x, y: CY + right, z });
+            const build2 = new Build();
+            build2.add({ geo: rbox({ width: 0.52, height: 0.42, depth: 0.52, radius: 0.02 }), color: 0xB8925E, x, y: CY + right + 0.21, z });
+            build2.add({ geo: rbox({ width: 0.56, height: 0.05, depth: 0.56, radius: 0.01 }), color: 0x6E4C30, x, y: CY + right + 0.41, z });
+            build2.add({ geo: G.box, color: 0xF4F1EA, x, y: CY + right + 0.425, z, rot: null, scale: [0.44, 0.01, 0.44] });
+            add(group5, build2.mesh({ cast: true }));
+        }
+
+        // 3: the tin's down for fresh plank walls, and a walkway of planks to the ring's west steps (3–4: then polished, 5–)
+        clad(look({ track: street2, from: 3, to: 6, x: NX, y: CY, z: NZ }), planks);
 
         function addRing2()
         {
@@ -215,119 +325,9 @@ export function buildStreet()
                 detail(null, hi);
             }
         }
-
-        // 3–7: a wooden salt box over the tin bucket on the ring's north-east corner
-        {
-            const color2 = RING_HALF - 0.55;
-            const x      = RING.x + color2;
-            const z      = RING.z - color2;
-            const group5 = look({ track: street2, from: 3, to: 8, x, y: CY + right, z });
-            const build2 = new Build();
-            build2.add({ geo: rbox({ width: 0.52, height: 0.42, depth: 0.52, radius: 0.02 }), color: 0xB8925E, x, y: CY + right + 0.21, z });
-            build2.add({ geo: rbox({ width: 0.56, height: 0.05, depth: 0.56, radius: 0.01 }), color: 0x6E4C30, x, y: CY + right + 0.41, z });
-            build2.add({ geo: G.box, color: 0xF4F1EA, x, y: CY + right + 0.425, z, rot: null, scale: [0.44, 0.01, 0.44] });
-            add(group5, build2.mesh({ cast: true }));
-        }
-
-        // 3: the tin's down for fresh plank walls, and a walkway of planks to the ring's west steps (3–4: then polished, 5–)
-        clad(look({ track: street2, from: 3, to: 6, x: NX, y: CY, z: NZ }), planks);
     }
 
-    const walkway = (from: number, to: number, color3: number[]) =>
-    {
-        const group6 = look({ track: street2, from, to, x: -9.6, y: CY, z: 2.4 });
-        const build3 = new Build();
-        const steps  = RING.x - RING_HALF - PIT_STEPS[1].out - 0.2;
-
-        { let i = 0;
-
-            for (let  z = 6.3; z > RING.z + 0.45; z -= 0.22, i++)
-            {
-                build3.add({ geo: G.box, color: color3[i % color3.length], x: -9.6, y: CY + 0.012, z, rot: null, scale: [0.95, 0.024, 0.2] });
-            }
-        }
-
-        { let i = 0;
-
-            for (let  x = -9.1; x < steps; x += 0.22, i++)
-            {
-                build3.add({ geo: G.box, color: color3[(i + 1) % color3.length], x: x + 0.11, y: CY + 0.012, z: RING.z, rot: null, scale: [0.2, 0.024, 0.95] });
-            }
-        }
-
-        for (const scale4 of [-1, 1])
-        {
-            build3.add({ geo: G.box, color: color3[2], x: -9.6 + scale4 * 0.5, y: CY + 0.014, z: (6.4 + RING.z + 0.45) / 2, rot: null, scale: [0.06, 0.028, 6.4 - RING.z - 0.45] });
-        }
-
-        add(group6, build3.mesh({ cast: false }));
-    };
-
-    walkway(3, 5, [0xD1A872, 0xC49A64, 0xA57A48]);
-
-    // the cushions: navy (3–6), then purple (7–)
-    const cushions = ({ from, to, color: color3, piping }: { from: number; to: number; color: number; piping: number }) =>
-    {
-        const group6 = look({ track: street2, from, to, x: ARENA.x0 + 2, y: CY + 1, z: ARENA.z0 + 2 });
-        const geo    = rbox({ width: 0.42, height: 0.07, depth: 0.38, radius: 0.025 });
-        const byPart = new Map<Place['part'], Build>();
-
-        for (const place of places)
-        {
-            const build3 = byPart.get(place.part) ?? byPart.set(place.part, new Build()).get(place.part)!;
-            // (the VIP boxes' seats are a cushion on each box's mat, under where the fan kneels)
-            const y = place.part === 'vip' ? CY + 0.455 : place.pos.y + 0.06;
-            const z = place.part === 'vip' ? place.pos.z + 0.1 : place.pos.z;
-            build3.add({ geo, color: color3, x: place.pos.x, y, z });
-            build3.add({ geo: G.box, color: piping, x: place.pos.x, y: y + 0.036, z, rot: null, scale: [0.3, 0.004, 0.02] });
-        }
-
-        for (const [part, build4] of byPart)
-        {
-            const mesh2 = add(group6, build4.mesh({ cast: false }));
-            seatGroups.push({ g: mesh2, part });
-        }
-    };
-
-    cushions({ from: 3, to: 7, color: 0x2B3A67, piping: 0x3E5088 });
-
-    const banners = (from: number, to: number, mats: MeshLambertMaterial[]) =>
-    {
-        const group6 = look({ track: street2, from, to, x: NX, y: CY + 3, z: NZ });
-        const build3 = new Build();
-        mats.forEach((material, index) =>
-        {
-            const collectMap2 = (): [number, number, number, number, number, (number | undefined)?, (number | undefined)?][] =>
-            {
-                const selected = BANNERS.filter((_, i) => i % 2 === index);
-
-                return selected.map(({ side, a }) =>
-                {
-                    const [x, y, z, ry] = onBack({ side, first2: a, y: 3.05, out: 0.05 });
-
-                    return [x, y, z, 0.55, 2.3, ry];
-                });
-            };
-
-            return sheets(group6, material, collectMap2());
-        });
-
-        for (const { side, a } of BANNERS)
-        {
-            for (const y of [4.22, 1.88])
-            {
-                const [x, yy, z] = onBack({ side, first2: a, y, out: 0.07 });
-                build3.add({ geo: G.cyl, color: 0x2A1810, x, y: yy, z, rot: side === 'n' ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0], scale: [0.025, 0.66, 0.025] });
-            }
-        }
-
-        add(group6, build3.mesh({ cast: false }));
-    };
-
-    const tex = (field: string, band: string, ink: string) => new MeshLambertMaterial({ map: banner(field, band, ink).tex, side: DoubleSide });
-    drawAddArena();
-
-    function drawAddArena()
+    function hangBanners()
     {
         banners(4, 6, [tex('#F2EEE4', '#26345E', '#1E1A18'), tex('#26345E', '#F2EEE4', '#F4F1EA')]);
         banners(6, 99, [tex('#4A2266', '#C9A23A', '#F2D06B'), tex('#5B2A86', '#C9A23A', '#F4F1EA')]);
@@ -362,44 +362,6 @@ export function buildStreet()
 
         // 5: a stone floor, the walkway polished dark, and a deck of it round the ring's foot
         addArena();
-
-        function addArena()
-        {
-            {
-                const group7   = look({ track: street2, from: 5, to: 99, x: RING.x, y: CY, z: RING.z });
-                const width    = ARENA.x1 - ARENA.x0 + 0.2;
-                const distance = ARENA.z1 - ARENA.z0 + 0.2;
-                const mesh2    = add(group7, new Mesh(new PlaneGeometry(width, distance), new MeshLambertMaterial({ map: stoneTiles(width / 4, distance / 4) })));
-                mesh2.rotation.x = -Math.PI / 2;
-                mesh2.position.set((ARENA.x0 + ARENA.x1) / 2, CY + 0.003, (ARENA.z0 + ARENA.z1) / 2);
-                mesh2.receiveShadow = true;
-                const build3 = new Build();
-                const seams  = new Build();
-                const IN     = RING_HALF - 0.05;
-                const OUT    = RING_HALF + 1.0;
-                const mid    = (IN + OUT) / 2;
-
-                const addRing3 = () =>
-                {
-                    for (const [sx, sz, len, alongX] of [[0, -1, OUT * 2, true], [0, 1, OUT * 2, true], [-1, 0, IN * 2, false], [1, 0, IN * 2, false]] as const)
-                    {
-                        const x = RING.x + sx * mid;
-                        const z = RING.z + sz * mid;
-                        build3.add({ geo: G.box, color: 0x4A2A1C, x, y: CY + 0.016, z, rot: null, scale: alongX ? [len, 0.026, OUT - IN] : [OUT - IN, 0.026, len] });
-
-                        for (let angle2 = -len / 2 + 0.3; angle2 < len / 2; angle2 += 0.3)
-                        {
-                            seams.add({ geo: G.box, color: 0x2E1810, x: alongX ? x + angle2 : x, y: CY + 0.03, z: alongX ? z : z + angle2, rot: null, scale: alongX ? [0.012, 0.002, OUT - IN] : [OUT - IN, 0.002, 0.012] });
-                        }
-                    }
-                };
-
-                addRing3();
-
-                add(group7, build3.mesh({ cast: false }));
-                detail(null, add(group7, seams.mesh({ cast: false })));
-            }
-        }
 
         walkway(5, 99, [0x4A2A1C, 0x52301F, 0x2E1810]);
         // 6: dark panelling with thin gold trim
@@ -516,6 +478,44 @@ export function buildStreet()
             };
 
             drawBuild4();
+        }
+
+        function addArena()
+        {
+            {
+                const group7   = look({ track: street2, from: 5, to: 99, x: RING.x, y: CY, z: RING.z });
+                const width    = ARENA.x1 - ARENA.x0 + 0.2;
+                const distance = ARENA.z1 - ARENA.z0 + 0.2;
+                const mesh2    = add(group7, new Mesh(new PlaneGeometry(width, distance), new MeshLambertMaterial({ map: stoneTiles(width / 4, distance / 4) })));
+                mesh2.rotation.x = -Math.PI / 2;
+                mesh2.position.set((ARENA.x0 + ARENA.x1) / 2, CY + 0.003, (ARENA.z0 + ARENA.z1) / 2);
+                mesh2.receiveShadow = true;
+                const build3 = new Build();
+                const seams  = new Build();
+                const IN     = RING_HALF - 0.05;
+                const OUT    = RING_HALF + 1.0;
+                const mid    = (IN + OUT) / 2;
+
+                const addRing3 = () =>
+                {
+                    for (const [sx, sz, len, alongX] of [[0, -1, OUT * 2, true], [0, 1, OUT * 2, true], [-1, 0, IN * 2, false], [1, 0, IN * 2, false]] as const)
+                    {
+                        const x = RING.x + sx * mid;
+                        const z = RING.z + sz * mid;
+                        build3.add({ geo: G.box, color: 0x4A2A1C, x, y: CY + 0.016, z, rot: null, scale: alongX ? [len, 0.026, OUT - IN] : [OUT - IN, 0.026, len] });
+
+                        for (let angle2 = -len / 2 + 0.3; angle2 < len / 2; angle2 += 0.3)
+                        {
+                            seams.add({ geo: G.box, color: 0x2E1810, x: alongX ? x + angle2 : x, y: CY + 0.03, z: alongX ? z : z + angle2, rot: null, scale: alongX ? [0.012, 0.002, OUT - IN] : [OUT - IN, 0.002, 0.012] });
+                        }
+                    }
+                };
+
+                addRing3();
+
+                add(group7, build3.mesh({ cast: false }));
+                detail(null, add(group7, seams.mesh({ cast: false })));
+            }
         }
     }
 }

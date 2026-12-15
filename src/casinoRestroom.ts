@@ -57,39 +57,6 @@ function build(group: Group)
     // the partitions: cream panels capped in gold, the west one with a gap for the door and a header over it
     drawAcross();
 
-    function drawAcross()
-    {
-        const panels: Part[] = [];
-        const trim: Part[]   = [];
-        const along          = ({ xa, xb, z, y0, y1 }: { xa: number; xb: number; z: number; y0: number; y1: number }) =>
-            panels.push({ geo: G.box, at: [(xa + xb) / 2, UPPER + (y0 + y1) / 2, z], scale: [xb - xa, y1 - y0, 0.06] });
-        const across = ({ za, zb, x, y0, y1 }: { za: number; zb: number; x: number; y0: number; y1: number }) =>
-            panels.push({ geo: G.box, at: [x, UPPER + (y0 + y1) / 2, (za + zb) / 2], scale: [0.06, y1 - y0, zb - za] });
-        along({ xa: x0 - 0.03, xb: x1, z: z0, y0: 0, y1: h });
-        across({ za: z0, zb: DOOR.z0, x: x0, y0: 0, y1: h });
-        across({ za: DOOR.z1, zb: z1, x: x0, y0: 0, y1: h });
-        across({ za: DOOR.z0, zb: DOOR.z1, x: x0, y0: DOOR.h + 0.03, y1: h });
-        trim.push({ geo: G.box, at: [(x0 + x1) / 2 - 0.02, UPPER + h + 0.02, z0], scale: [x1 - x0 + 0.05, 0.04, 0.09] });
-        trim.push({ geo: G.box, at: [x0, UPPER + h + 0.02, (z0 + z1) / 2], scale: [0.09, 0.04, z1 - z0 + 0.05] });
-        group.add(mesh({ geo: bake(panels), material: PANEL, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(trim), material: GOLD }));
-        // the tiled floor inside
-        const { tex: tex2 } = canvasTex(64, 64, (context, scale2) =>
-        {
-            context.fillStyle = '#F4F7F8';
-            context.fillRect(0, 0, scale2, scale2);
-            context.fillStyle = '#C9D9DF';
-            context.fillRect(0, 0, scale2 / 2, scale2 / 2);
-            context.fillRect(scale2 / 2, scale2 / 2, scale2 / 2, scale2 / 2);
-        });
-        tex2.wrapS = tex2.wrapT = RepeatWrapping;
-        tex2.repeat.set((x1 - x0) / 0.5, (z1 - z0) / 0.5);
-        const floor = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), new MeshLambertMaterial({ map: tex2 }));
-        floor.rotation.x = -Math.PI / 2;
-        floor.position.set((x0 + x1) / 2, UPPER + 0.004, (z0 + z1) / 2);
-        floor.receiveShadow = true;
-        group.add(floor);
-    }
-
     const white: Part[] = [
         { geo: G.box, at: [x1 - 0.14, UPPER + 0.66, TOILET.z], scale: [0.2, 0.46, 0.44] },
         { geo: G.box, at: [x1 - 0.14, UPPER + 0.9, TOILET.z], scale: [0.24, 0.04, 0.48] },
@@ -123,6 +90,39 @@ function build(group: Group)
     const pad = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '😢' }));
 
     return finishTears();
+
+    function drawAcross()
+    {
+        const panels: Part[] = [];
+        const trim: Part[]   = [];
+        const along          = ({ xa, xb, z, y0, y1 }: { xa: number; xb: number; z: number; y0: number; y1: number }) =>
+            panels.push({ geo: G.box, at: [(xa + xb) / 2, UPPER + (y0 + y1) / 2, z], scale: [xb - xa, y1 - y0, 0.06] });
+        const across = ({ za, zb, x, y0, y1 }: { za: number; zb: number; x: number; y0: number; y1: number }) =>
+            panels.push({ geo: G.box, at: [x, UPPER + (y0 + y1) / 2, (za + zb) / 2], scale: [0.06, y1 - y0, zb - za] });
+        along({ xa: x0 - 0.03, xb: x1, z: z0, y0: 0, y1: h });
+        across({ za: z0, zb: DOOR.z0, x: x0, y0: 0, y1: h });
+        across({ za: DOOR.z1, zb: z1, x: x0, y0: 0, y1: h });
+        across({ za: DOOR.z0, zb: DOOR.z1, x: x0, y0: DOOR.h + 0.03, y1: h });
+        trim.push({ geo: G.box, at: [(x0 + x1) / 2 - 0.02, UPPER + h + 0.02, z0], scale: [x1 - x0 + 0.05, 0.04, 0.09] });
+        trim.push({ geo: G.box, at: [x0, UPPER + h + 0.02, (z0 + z1) / 2], scale: [0.09, 0.04, z1 - z0 + 0.05] });
+        group.add(mesh({ geo: bake(panels), material: PANEL, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(trim), material: GOLD }));
+        // the tiled floor inside
+        const { tex: tex2 } = canvasTex(64, 64, (context, scale2) =>
+        {
+            context.fillStyle = '#F4F7F8';
+            context.fillRect(0, 0, scale2, scale2);
+            context.fillStyle = '#C9D9DF';
+            context.fillRect(0, 0, scale2 / 2, scale2 / 2);
+            context.fillRect(scale2 / 2, scale2 / 2, scale2 / 2, scale2 / 2);
+        });
+        tex2.wrapS = tex2.wrapT = RepeatWrapping;
+        tex2.repeat.set((x1 - x0) / 0.5, (z1 - z0) / 0.5);
+        const floor = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), new MeshLambertMaterial({ map: tex2 }));
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.set((x0 + x1) / 2, UPPER + 0.004, (z0 + z1) / 2);
+        floor.receiveShadow = true;
+        group.add(floor);
+    }
 
     function finishTears()
     {
@@ -426,6 +426,8 @@ function updCry(dt: number)
 
     placeShip2();
 
+    placeOpen();
+
     function placeShip2()
     {
         if (time2 < time.inside)
@@ -481,8 +483,6 @@ function updCry(dt: number)
             person.position.set(SHIP.x + out.x, UPPER, SHIP.z + out.z);
         }
     }
-
-    placeOpen();
 
     function placeOpen()
     {

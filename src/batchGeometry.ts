@@ -218,6 +218,25 @@ export function placed(member: Member): Placed
 
     placeTint();
 
+    geometry2.applyMatrix4(member.o.matrixWorld);
+
+    // turned inside out (scaled by a negative amount): wind its triangles the other way, as three.js would to draw it
+    if (member.o.matrixWorld.determinant() < 0)
+    {
+        const ix = geometry2.index!;
+
+        for (let i = 0; i + 2 < ix.count; i += 3)
+        {
+            const time = ix.getX(i + 1);
+            ix.setX(i + 1, ix.getX(i + 2));
+            ix.setX(i + 2, time);
+        }
+    }
+
+    const copy: number | undefined = member.o.userData.shadowFrom as number | undefined;
+
+    return { g: geometry2, own: copy ?? geometry2.index!.count, copy: copy !== undefined };
+
     function placeTint()
     {
         if (member.batch!.mat === painted && member.mat !== painted)
@@ -240,25 +259,6 @@ export function placed(member: Member): Placed
             geometry2.setAttribute('color', new BufferAttribute(uint8Array, 3, true));
         }
     }
-
-    geometry2.applyMatrix4(member.o.matrixWorld);
-
-    // turned inside out (scaled by a negative amount): wind its triangles the other way, as three.js would to draw it
-    if (member.o.matrixWorld.determinant() < 0)
-    {
-        const ix = geometry2.index!;
-
-        for (let i = 0; i + 2 < ix.count; i += 3)
-        {
-            const time = ix.getX(i + 1);
-            ix.setX(i + 1, ix.getX(i + 2));
-            ix.setX(i + 2, time);
-        }
-    }
-
-    const copy: number | undefined = member.o.userData.shadowFrom as number | undefined;
-
-    return { g: geometry2, own: copy ?? geometry2.index!.count, copy: copy !== undefined };
 }
 
 export function merge({ parts, cast }: { parts: Placed[]; cast: boolean })
@@ -282,6 +282,10 @@ export function merge({ parts, cast }: { parts: Placed[]; cast: boolean })
 
     applyAttributes();
 
+    placePart2();
+
+    return { g: geometry2, own, shadow };
+
     function applyAttributes()
     {
         for (const [label, a0] of Object.entries(parts[0].g.attributes) as [string, BufferAttribute][])
@@ -300,8 +304,6 @@ export function merge({ parts, cast }: { parts: Placed[]; cast: boolean })
             geometry2.setAttribute(label, new BufferAttribute(out, a0.itemSize, a0.normalized));
         }
     }
-
-    placePart2();
 
     function placePart2()
     {
@@ -335,6 +337,4 @@ export function merge({ parts, cast }: { parts: Placed[]; cast: boolean })
 
         geometry2.setIndex(new BufferAttribute(index, 1));
     }
-
-    return { g: geometry2, own, shadow };
 }

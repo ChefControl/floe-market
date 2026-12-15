@@ -260,9 +260,67 @@ export function moments(ph: string, time: number)
     const crossed = (first: number) => ph === was.phase && was.t < first && time >= first;
     const bout2   = currentFight().bout;
 
-    applyApplyRikishiModel2();
+    prepareRound();
 
-    function applyApplyRikishiModel2()
+    if (ph === 'fight')
+    {
+        const applyBout2 = () =>
+        {
+            if (crossed(0.34))
+            {
+                const vector = mid();
+                dust(vector, 14, 1.4);
+                burst(vector.setY(vector.y + 1.0), 1.3);
+                champ.kick(6);
+                rival.kick(6);
+                hit(0.3, 0.55, 1);
+            }
+
+            for (const first of [2.5, 5.5, 8.5, 11.5])
+            {
+                if (crossed(first))
+                {
+                    call('Nokotta!', 1.0);
+                }
+            }
+
+            if (!edged && Math.abs(bout2.tug) > MOMENTS_BOUT2_TUG_THRESHOLD)
+            {
+                edged = true;
+                react('edge');
+                ringCam.punch = Math.max(ringCam.punch, 0.7);
+                const def = bout2.tug > 0 ? rival : champ;
+                word('!!', where(def.neck).setY(CY + 2.6), { size: 0.8, fill: '#FFFFFF' });
+
+                // the octopus, driven to the straw, squirts a little ink
+                if (def.kind === 'octopus')
+                {
+                    inkFx(where(def.bellyAt), 10);
+                }
+            }
+
+            if (Math.abs(bout2.tug) < MOMENTS_BOUT2_TUG_THRESHOLD_2)
+            {
+                edged = false;
+            }
+        };
+
+        applyBout2();
+
+        if (crossed(9.6))
+        {
+            const vector2 = mid().setY(CY + 1.6);
+            word('BOMP!', vector2, { size: 1.3, fill: '#FF8A5A' });
+            burst(vector2, 1.4);
+            champ.kick(5);
+            rival.kick(5);
+            hit(0.12);
+        }
+    }
+
+    applyPay2();
+
+    function prepareRound()
     {
         if (ph !== was.phase)
         {
@@ -363,64 +421,6 @@ export function moments(ph: string, time: number)
         }
     }
 
-    if (ph === 'fight')
-    {
-        const applyBout2 = () =>
-        {
-            if (crossed(0.34))
-            {
-                const vector = mid();
-                dust(vector, 14, 1.4);
-                burst(vector.setY(vector.y + 1.0), 1.3);
-                champ.kick(6);
-                rival.kick(6);
-                hit(0.3, 0.55, 1);
-            }
-
-            for (const first of [2.5, 5.5, 8.5, 11.5])
-            {
-                if (crossed(first))
-                {
-                    call('Nokotta!', 1.0);
-                }
-            }
-
-            if (!edged && Math.abs(bout2.tug) > MOMENTS_BOUT2_TUG_THRESHOLD)
-            {
-                edged = true;
-                react('edge');
-                ringCam.punch = Math.max(ringCam.punch, 0.7);
-                const def = bout2.tug > 0 ? rival : champ;
-                word('!!', where(def.neck).setY(CY + 2.6), { size: 0.8, fill: '#FFFFFF' });
-
-                // the octopus, driven to the straw, squirts a little ink
-                if (def.kind === 'octopus')
-                {
-                    inkFx(where(def.bellyAt), 10);
-                }
-            }
-
-            if (Math.abs(bout2.tug) < MOMENTS_BOUT2_TUG_THRESHOLD_2)
-            {
-                edged = false;
-            }
-        };
-
-        applyBout2();
-
-        if (crossed(9.6))
-        {
-            const vector2 = mid().setY(CY + 1.6);
-            word('BOMP!', vector2, { size: 1.3, fill: '#FF8A5A' });
-            burst(vector2, 1.4);
-            champ.kick(5);
-            rival.kick(5);
-            hit(0.12);
-        }
-    }
-
-    applyPay2();
-
     function applyPay2()
     {
         if (ph === 'pay')
@@ -498,22 +498,17 @@ const PART = { hips: (rikishiModel2: RikishiModel) => rikishiModel2.hips, belly:
 
 const who = (width2: 'W' | 'L') =>
 {
-    const chooseWho = () =>
+    if (res)
     {
-        if (res)
+        if (width2 === 'W')
         {
-            if (width2 === 'W')
-            {
-                return res.c.W;
-            }
-
-            return res.c.L;
+            return res.c.W;
         }
 
-        return champ;
-    };
+        return res.c.L;
+    }
 
-    return (chooseWho());
+    return champ;
 };
 
 const FX: Fx = {

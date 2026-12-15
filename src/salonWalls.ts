@@ -285,6 +285,10 @@ export function buildRoof()
     const teak = own(new MeshLambertMaterial({ map: planks({ first: '#B07A52', second: '#BC8660', rx: 0.35, ry: 0.35 }) }));
     addDeck();
 
+    const { x0: b0, x1: b1, half: bh } = BRIDGE;
+
+    return finishMast();
+
     function addDeck()
     {
         const deck = new Mesh(new ShapeGeometry(oblong({ x0: x0 - 0.15, x1: SUNDECK.x1, half: side - 0.02, rb: 0.2, rf: 0.05 }), 8), teak);
@@ -319,10 +323,6 @@ export function buildRoof()
         run({ ax: rx0, az: -rz, bx: rx0, bz: rz });
         group.add(mesh({ geo: bake(panes), material: own(new MeshLambertMaterial({ color: 0xCDEBF5, depthWrite: false }), 0.3) }), mesh({ geo: bake(rail), material: gold }));
     }
-
-    const { x0: b0, x1: b1, half: bh } = BRIDGE;
-
-    return finishMast();
 
     function finishMast()
     {

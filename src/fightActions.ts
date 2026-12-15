@@ -249,134 +249,6 @@ export function doAct(worker2: Worker, st: Step): boolean
     const ing = st.k!;
     const ms  = st.k ? fightState.current.lines[ing].m : [];
 
-    function takeBowls()
-    {
-        const count2 = Math.min(worker2.cap ?? ATTENDANT_BOWLS, fightState.current.counter.length, STALL_CAP - fightState.current.stall.length);
-
-        if (!count2)
-        {
-            return false;
-        }
-
-        worker2.carry = { k: 'bowl', bowls: fightState.current.counter.splice(0, count2) };
-
-        return true;
-    }
-
-    function pickIngredients()
-    {
-        const makeMachine2 = () =>
-        {
-            const makeMachine = () =>
-            {
-                const machine = ms[st.i!];
-
-                const makeHave = () =>
-                {
-                    const have = worker2.carry && worker2.carry.k !== 'bowl' ? worker2.carry.n : 0;
-
-                    return have;
-                };
-
-                const have = makeHave();
-
-                return { machine, have };
-            };
-
-            const { machine, have } = makeMachine();
-            const count             = Math.min(carryCap(worker2) - have, doneCount(ing, machine));
-
-            return { machine, have, count };
-        };
-
-        const { machine, have, count } = makeMachine2();
-
-        if (count <= 0)
-        {
-            return true;
-        }
-
-        const applyMush = () =>
-        {
-            if (ing === 'mush')
-            {
-                machine.ready -= count;
-            }
-            else
-            {
-                let left = count;
-                machine.items = machine.items.filter(item => !(item >= 1 && left-- > 0));
-            }
-
-            worker2.carry = { k: ing, ready: true, n: have + count };
-        };
-
-        applyMush();
-
-        return true;
-    }
-
-    function stockLedge()
-    {
-        // (what doesn't fit on the ledge stays in their arms, for when there's room)
-        if (!worker2.carry || worker2.carry.k === 'bowl')
-        {
-            return true;
-        }
-
-        const carried = worker2.carry;
-
-        const applyPut = () =>
-        {
-            const put = Math.min(carried.n, LEDGE_CAP - fightState.current.pantry[ing]);
-            fightState.current.pantry[ing] += put;
-            carried.n -= put;
-
-            if (carried.n <= 0)
-            {
-                worker2.carry = null;
-            }
-        };
-
-        applyPut();
-
-        return true;
-    }
-
-    function fillMachine()
-    {
-        const machine2 = ms[st.i!];
-        machine2.coming = Math.max(0, machine2.coming - st.n!);
-
-        if (!worker2.carry || worker2.carry.k === 'bowl')
-        {
-            return true;
-        }
-
-        const carried = worker2.carry;
-
-        const addPut = () =>
-        {
-            const put = Math.min(freeCount(ing, machine2), st.n!, carried.n);
-
-            for (let j = 0; j < put; j++)
-            {
-                machine2.items.push(0);
-            }
-
-            carried.n -= put;
-
-            if (carried.n <= 0)
-            {
-                worker2.carry = null;
-            }
-        };
-
-        addPut();
-
-        return true;
-    }
-
     switch (st.act)
     {
         case 'pick':
@@ -428,26 +300,113 @@ export function doAct(worker2: Worker, st: Step): boolean
 
             return true;
     }
+
+    function takeBowls()
+    {
+        const count2 = Math.min(worker2.cap ?? ATTENDANT_BOWLS, fightState.current.counter.length, STALL_CAP - fightState.current.stall.length);
+
+        if (!count2)
+        {
+            return false;
+        }
+
+        worker2.carry = { k: 'bowl', bowls: fightState.current.counter.splice(0, count2) };
+
+        return true;
+    }
+
+    function pickIngredients()
+    {
+        const machine = ms[st.i!];
+
+        const have  = worker2.carry && worker2.carry.k !== 'bowl' ? worker2.carry.n : 0;
+        const count = Math.min(carryCap(worker2) - have, doneCount(ing, machine));
+
+        if (count <= 0)
+        {
+            return true;
+        }
+
+        if (ing === 'mush')
+        {
+            machine.ready -= count;
+        }
+        else
+        {
+            let left = count;
+            machine.items = machine.items.filter(item => !(item >= 1 && left-- > 0));
+        }
+
+        worker2.carry = { k: ing, ready: true, n: have + count };
+
+        return true;
+    }
+
+    function stockLedge()
+    {
+        // (what doesn't fit on the ledge stays in their arms, for when there's room)
+        if (!worker2.carry || worker2.carry.k === 'bowl')
+        {
+            return true;
+        }
+
+        const carried = worker2.carry;
+
+        const put = Math.min(carried.n, LEDGE_CAP - fightState.current.pantry[ing]);
+        fightState.current.pantry[ing] += put;
+        carried.n -= put;
+
+        if (carried.n <= 0)
+        {
+            worker2.carry = null;
+        }
+
+        return true;
+    }
+
+    function fillMachine()
+    {
+        const machine2 = ms[st.i!];
+        machine2.coming = Math.max(0, machine2.coming - st.n!);
+
+        if (!worker2.carry || worker2.carry.k === 'bowl')
+        {
+            return true;
+        }
+
+        const carried = worker2.carry;
+
+        const put = Math.min(freeCount(ing, machine2), st.n!, carried.n);
+
+        for (let j = 0; j < put; j++)
+        {
+            machine2.items.push(0);
+        }
+
+        carried.n -= put;
+
+        if (carried.n <= 0)
+        {
+            worker2.carry = null;
+        }
+
+        return true;
+    }
 }
 
 export const load = (worker2: Worker) =>
 {
-    const chooseLoad = () =>
+    if (!worker2.carry)
     {
-        if (!worker2.carry)
-        {
-            return 0;
-        }
+        return 0;
+    }
 
-        if (worker2.carry.k === 'bowl')
-        {
-            return worker2.carry.bowls.length;
-        }
+    if (worker2.carry.k === 'bowl')
+    {
+        return worker2.carry.bowls.length;
+    }
 
-        return worker2.carry.n;
-    };
-
-    return (chooseLoad());
+    return worker2.carry.n;
 };
 
 // ---------- the bouts: locals as the free show between boss nights ----------
@@ -479,9 +438,9 @@ export function updBout(dt: number)
     }
 
     // (a boss's preparation lasts until his bell: updRush)
-    advanceBout22();
+    advanceBoutPhase();
 
-    function advanceBout22()
+    function advanceBoutPhase()
     {
         if (bout2.phase === 'prep' && !right && bout2.t >= BOUT.prep)
         {
@@ -526,7 +485,7 @@ export function updBout(dt: number)
         else if (bout2.phase === 'pay' && bout2.t >= payLen())
         {
             // the fans go home, and the next ones come in (or the boss the gong called, his crowd)
-            const advanceFight22 = () =>
+            const updateRush = () =>
             {
                 fightState.current.rush = null;
                 fightState.current.queue = [];
@@ -543,7 +502,7 @@ export function updBout(dt: number)
                 }
             };
 
-            advanceFight22();
+            updateRush();
         }
     }
 }

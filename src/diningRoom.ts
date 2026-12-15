@@ -27,7 +27,6 @@ export const LOOK_OF_COUNT                       = 8;
 export const LOOK_OF_COUNT_2                     = 7;
 export const DRESS_ST_LIMIT                      = 3;
 export const DRESS_CLEARED_LIMIT                 = 3;
-export const UPD_RESTO_STAGE_N_VALUE             = 3;
 export const TAKER_THRESHOLD                     = 0.01;
 export const TAKER_THRESHOLD_2                   = 0.12;
 export const EATING_DINER_EAT_THRESHOLD          = 8.5;

@@ -17,11 +17,7 @@ const fillBar = (game: Game) =>
 {
     for (const seat2 of game.restaurant.sushi.seats.filter(seat2 => !seat2.garden))
     {
-        {
-            seat2.diner = {} as never;
-        }
-
-        ;
+        seat2.diner = {} as never;
     }
 };
 

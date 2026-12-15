@@ -72,23 +72,6 @@ function chili(context: Ctx)
 
     addHypot();
 
-    function addHypot()
-    {
-        for (let i = 0; i <= count; i++)
-        {
-            const time     = i / count;
-            const [x, y]   = at(time);
-            const [x2, y2] = at(Math.min(1, time + 0.01));
-            const [x1, y1] = at(Math.max(0, time - 0.01));
-            const dx       = x2 - x1;
-            const dy       = y2 - y1;
-            const distance = Math.hypot(dx, dy);
-            const width    = half(time);
-            left.push(x + dy / distance * width, y - dx / distance * width);
-            right.push(x - dy / distance * width, y + dx / distance * width);
-        }
-    }
-
     const tilt = Math.atan2(position[3] - position[1], position[2] - position[0]) - Math.PI / 2;
     solid(context, RED, () =>
     {
@@ -137,6 +120,23 @@ function chili(context: Ctx)
         context.closePath();
     });
     context.restore();
+
+    function addHypot()
+    {
+        for (let i = 0; i <= count; i++)
+        {
+            const time     = i / count;
+            const [x, y]   = at(time);
+            const [x2, y2] = at(Math.min(1, time + 0.01));
+            const [x1, y1] = at(Math.max(0, time - 0.01));
+            const dx       = x2 - x1;
+            const dy       = y2 - y1;
+            const distance = Math.hypot(dx, dy);
+            const width    = half(time);
+            left.push(x + dy / distance * width, y - dx / distance * width);
+            right.push(x - dy / distance * width, y + dx / distance * width);
+        }
+    }
 }
 
 function lemon(context: Ctx)

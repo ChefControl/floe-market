@@ -200,6 +200,26 @@ export function village(pine: (x: number, z: number, size: number) => void)
     const turn = new Quaternion();
     applyOne();
 
+    // the lane, and her path carried on to it: packed snow, then earth, like her path
+    const lane: number[] = [];
+
+    const strip = (pts: [number, number][], width3: number) =>
+    {
+        for (let i = 0; i < pts.length - 1; i++)
+        {
+            const [x0, z0] = pts[i];
+            const [x1, z1] = pts[i + 1];
+            const len      = Math.hypot(x1 - x0, z1 - z0);
+            const nx       = -(z1 - z0) / len * width3 / 2;
+            const nz       = (x1 - x0) / len * width3 / 2;
+            lane.push(x0 - nx, 0, z0 - nz, x0 + nx, 0, z0 + nz, x1 + nx, 0, z1 + nz, x0 - nx, 0, z0 - nz, x1 + nx, 0, z1 + nz, x1 - nx, 0, z1 - nz);
+        }
+    };
+
+    const along: [number, number][] = [];
+
+    return finishLaneGeo();
+
     function applyOne()
     {
         const up  = new Vector3(0, 1, 0);
@@ -211,23 +231,6 @@ export function village(pine: (x: number, z: number, size: number) => void)
         ];
 
         applyPine();
-
-        function applyPine()
-        {
-            for (const [z, side, width, distance, height, look] of HOUSES)
-            {
-                const x = laneX(z) + side * (LANE.w / 2 + 2.0 + width / 2);
-                // its front (its own -x) to the lane
-                house({ at: new Matrix4().compose(new Vector3(x, 0, z), turn.setFromAxisAngle(up, side < 0 ? Math.PI : 0), one), width, depth: distance, height, look: LOOKS[look], into });
-                // a pine or two behind it
-                pine(x + side * (width / 2 + 1.6), z - distance * 0.3, 0.9);
-
-                if (look % 2)
-                {
-                    pine(x + side * (width / 2 + 2.4), z + distance * 0.35, 1.1);
-                }
-            }
-        }
 
         // the chapel, at the junction, facing down her path: white, a slate roof, its tower at the front with a spire
         {
@@ -245,7 +248,7 @@ export function village(pine: (x: number, z: number, size: number) => void)
             const rise      = 2.4;
             const span      = distance2 / 2 + 0.35;
 
-            const applyApplySlope = () =>
+            const alignVillage = () =>
             {
                 const applySlope = () =>
                 {
@@ -320,29 +323,26 @@ export function village(pine: (x: number, z: number, size: number) => void)
                 }
             };
 
-            applyApplySlope();
+            alignVillage();
+        }
+
+        function applyPine()
+        {
+            for (const [z, side, width, distance, height, look] of HOUSES)
+            {
+                const x = laneX(z) + side * (LANE.w / 2 + 2.0 + width / 2);
+                // its front (its own -x) to the lane
+                house({ at: new Matrix4().compose(new Vector3(x, 0, z), turn.setFromAxisAngle(up, side < 0 ? Math.PI : 0), one), width, depth: distance, height, look: LOOKS[look], into });
+                // a pine or two behind it
+                pine(x + side * (width / 2 + 1.6), z - distance * 0.3, 0.9);
+
+                if (look % 2)
+                {
+                    pine(x + side * (width / 2 + 2.4), z + distance * 0.35, 1.1);
+                }
+            }
         }
     }
-
-    // the lane, and her path carried on to it: packed snow, then earth, like her path
-    const lane: number[] = [];
-
-    const strip = (pts: [number, number][], width3: number) =>
-    {
-        for (let i = 0; i < pts.length - 1; i++)
-        {
-            const [x0, z0] = pts[i];
-            const [x1, z1] = pts[i + 1];
-            const len      = Math.hypot(x1 - x0, z1 - z0);
-            const nx       = -(z1 - z0) / len * width3 / 2;
-            const nz       = (x1 - x0) / len * width3 / 2;
-            lane.push(x0 - nx, 0, z0 - nz, x0 + nx, 0, z0 + nz, x1 + nx, 0, z1 + nz, x0 - nx, 0, z0 - nz, x1 + nx, 0, z1 + nz, x1 - nx, 0, z1 - nz);
-        }
-    };
-
-    const along: [number, number][] = [];
-
-    return finishLaneGeo();
 
     function finishLaneGeo()
     {

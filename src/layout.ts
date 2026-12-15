@@ -1,6 +1,7 @@
 import { FY, type XZ } from './util';
 
-export type StageN = 1 | 2 | 3;
+export const CELLAR_STAGE = 3;
+export type StageN = 1 | 2 | typeof CELLAR_STAGE;
 export const stage = { n: 1 as StageN };
 
 export const level = { down: false };

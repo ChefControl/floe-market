@@ -124,22 +124,17 @@ export const epic         = (bout2: Bout = fight2.bout, right: Rush | null = fig
 
 export const payLen = (bout2: Bout = fight2.bout, right: Rush | null = fight2.rush) =>
 {
-    const choosePayLen = () =>
+    if (epic(bout2, right))
     {
-        if (epic(bout2, right))
-        {
-            return EPIC_PAY;
-        }
+        return EPIC_PAY;
+    }
 
-        if (right && bout2.finish !== 'push')
-        {
-            return FINISHER_PAY;
-        }
+    if (right && bout2.finish !== 'push')
+    {
+        return FINISHER_PAY;
+    }
 
-        return BOUT.pay;
-    };
-
-    return (choosePayLen());
+    return BOUT.pay;
 };
 
 export const SLAM   = { bonus: [0, 0.03, 0.06] };

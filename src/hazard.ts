@@ -178,9 +178,54 @@ export function step(run: Run, dt: number, input: Input)
     // the chef: stands still while a code goes in, otherwise walks and fires (a dish in hand is thrown instead)
     applyShot();
 
+    run.shots = run.shots.filter(shot2 => shot2.life > 0);
+
+    // dishes in the air land
+    applyRun4();
+
+    run.zones = run.zones.filter(zn => zn.t > 0);
+
+    // the zombies: their tastes wear off and their burns and poisons tick; then they shamble at the chef, or at the bait
+    const baits = run.zombies.filter(z => !z.dead && z.lureT > 0);
+
+    applyRun3();
+
     function applyShot()
     {
         applyRun();
+
+        // the horde keeps coming, faster and tougher; now and then a special with a ticket
+        run.spawnT -= dt;
+
+        if (run.spawnT <= 0)
+        {
+            spawn({ run, special: false });
+            run.spawnT = spawnGap(run.t);
+        }
+
+        run.specialT -= dt;
+
+        if (run.specialT <= 0)
+        {
+            spawn({ run, special: true });
+            run.specialT = 40;
+        }
+
+        for (const shot of run.shots)
+        {
+            const x0 = shot.x;
+            const y0 = shot.y;
+            shot.x += shot.vx * dt;
+            shot.y += shot.vy * dt;
+            shot.life -= dt;
+            const z = run.zombies.find(zombie => !zombie.dead && toSegment({ point: zombie, x0, y0, x1: shot.x, y1: shot.y }) <= zombie.r + 4);
+
+            if (z)
+            {
+                shot.life = 0;
+                hit({ run, z, dmg: shot.dmg, taste: shot.taste });
+            }
+        }
 
         function applyRun()
         {
@@ -221,45 +266,7 @@ export function step(run: Run, dt: number, input: Input)
                 fire(run, input.aim);
             }
         }
-
-        // the horde keeps coming, faster and tougher; now and then a special with a ticket
-        run.spawnT -= dt;
-
-        if (run.spawnT <= 0)
-        {
-            spawn({ run, special: false });
-            run.spawnT = spawnGap(run.t);
-        }
-
-        run.specialT -= dt;
-
-        if (run.specialT <= 0)
-        {
-            spawn({ run, special: true });
-            run.specialT = 40;
-        }
-
-        for (const shot of run.shots)
-        {
-            const x0 = shot.x;
-            const y0 = shot.y;
-            shot.x += shot.vx * dt;
-            shot.y += shot.vy * dt;
-            shot.life -= dt;
-            const z = run.zombies.find(zombie => !zombie.dead && toSegment({ point: zombie, x0, y0, x1: shot.x, y1: shot.y }) <= zombie.r + 4);
-
-            if (z)
-            {
-                shot.life = 0;
-                hit({ run, z, dmg: shot.dmg, taste: shot.taste });
-            }
-        }
     }
-
-    run.shots = run.shots.filter(shot2 => shot2.life > 0);
-
-    // dishes in the air land
-    applyRun4();
 
     function applyRun4()
     {
@@ -329,13 +336,6 @@ export function step(run: Run, dt: number, input: Input)
             applyInside();
         }
     }
-
-    run.zones = run.zones.filter(zn => zn.t > 0);
-
-    // the zombies: their tastes wear off and their burns and poisons tick; then they shamble at the chef, or at the bait
-    const baits = run.zombies.filter(z => !z.dead && z.lureT > 0);
-
-    applyRun3();
 
     function applyRun3()
     {
@@ -440,6 +440,21 @@ export function step(run: Run, dt: number, input: Input)
 
         applyRun2();
 
+        run.garnishes = run.garnishes.filter(garnish => garnish.t > 0);
+
+        for (const stamp of run.stamps)
+        {
+            stamp.t -= dt;
+        }
+
+        run.stamps = run.stamps.filter(stamp2 => stamp2.t > 0);
+
+        if (point.hp <= 0)
+        {
+            point.hp = 0;
+            run.over = true;
+        }
+
         function applyRun2()
         {
             for (let i = 0; i < live.length; i++)
@@ -475,21 +490,6 @@ export function step(run: Run, dt: number, input: Input)
                     run.boost = GARNISH_SHOTS;
                 }
             }
-        }
-
-        run.garnishes = run.garnishes.filter(garnish => garnish.t > 0);
-
-        for (const stamp of run.stamps)
-        {
-            stamp.t -= dt;
-        }
-
-        run.stamps = run.stamps.filter(stamp2 => stamp2.t > 0);
-
-        if (point.hp <= 0)
-        {
-            point.hp = 0;
-            run.over = true;
         }
     }
 }

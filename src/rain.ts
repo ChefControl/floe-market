@@ -105,6 +105,20 @@ function build()
         const pickets: Part[] = [];
         addPicket();
 
+        // The house: rose walls, a gable roof (snowy in winter), a red door, and her windows, lit.
+        const { x, z, w, d, h } = HOUSE;
+        put(mesh({ geo: new BoxGeometry(w, h, d), material: 0xE7B3AC, x, y: FY + h / 2, z, cast: true }));
+        const gable = new Shape();
+        gable.moveTo(-w / 2 - 0.35, 0);
+        gable.lineTo(0, 1.6);
+        gable.lineTo(w / 2 + 0.35, 0);
+        gable.closePath();
+        const roofGeo = new ExtrudeGeometry(gable, { depth: d + 0.5, bevelEnabled: false });
+        roofGeo.translate(0, 0, -(d + 0.5) / 2);
+        put(mesh({ geo: roofGeo, material: [mat(0xE7B3AC), roofMat], x, y: FY + h, z, cast: true }));
+        put(mesh({ geo: new BoxGeometry(w + 0.75, 0.12, d + 0.55), material: 0x8E4B45, x, y: FY + h + 0.02, z, cast: true }));
+        addAttic();
+
         function addPicket()
         {
             const rails: Part[] = [];
@@ -137,20 +151,6 @@ function build()
 
             put(mesh({ geo: bake(pickets), material: 0xFFFFFF, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(rails), material: 0xFFFFFF }));
         }
-
-        // The house: rose walls, a gable roof (snowy in winter), a red door, and her windows, lit.
-        const { x, z, w, d, h } = HOUSE;
-        put(mesh({ geo: new BoxGeometry(w, h, d), material: 0xE7B3AC, x, y: FY + h / 2, z, cast: true }));
-        const gable = new Shape();
-        gable.moveTo(-w / 2 - 0.35, 0);
-        gable.lineTo(0, 1.6);
-        gable.lineTo(w / 2 + 0.35, 0);
-        gable.closePath();
-        const roofGeo = new ExtrudeGeometry(gable, { depth: d + 0.5, bevelEnabled: false });
-        roofGeo.translate(0, 0, -(d + 0.5) / 2);
-        put(mesh({ geo: roofGeo, material: [mat(0xE7B3AC), roofMat], x, y: FY + h, z, cast: true }));
-        put(mesh({ geo: new BoxGeometry(w + 0.75, 0.12, d + 0.55), material: 0x8E4B45, x, y: FY + h + 0.02, z, cast: true }));
-        addAttic();
 
         function addAttic()
         {
@@ -347,6 +347,8 @@ function updRain(dt: number, on: boolean)
 
     advanceWrap();
 
+    rainGeo.attributes.position.needsUpdate = true;
+
     function advanceWrap()
     {
         for (let i = 0; i < DROPS; i++)
@@ -370,8 +372,6 @@ function updRain(dt: number, on: boolean)
             rainPos[j + 5] = z + 0.03;
         }
     }
-
-    rainGeo.attributes.position.needsUpdate = true;
 }
 
 const tearGeo = new SphereGeometry(0.022, 8, 6);

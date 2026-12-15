@@ -264,6 +264,23 @@ function mrFugu(context: Ctx)
     // the shades, their tops slanting down to the middle: a glare
     applySolid();
 
+    const crown = () =>
+    {
+        context.moveTo(-24, 0);
+        context.lineTo(-20, -27);
+        context.quadraticCurveTo(-10, -34, 0, -27);
+        context.quadraticCurveTo(10, -34, 20, -27);
+        context.lineTo(24, 0);
+        context.closePath();
+    };
+
+    solid(context, HAT, crown);
+    inside(context, crown, () => flat(context, '#A8322D', () => context.rect(-30, -9, 60, 7)));
+    context.beginPath();
+    crown();
+    context.stroke();
+    context.restore();
+
     function applySolid()
     {
         for (const scale2 of [-1, 1])
@@ -299,23 +316,6 @@ function mrFugu(context: Ctx)
         context.rotate(-0.12);
         solid(context, HAT, () => oval({ context, x: 0, y: 0, rx: 43, ry: 7 }));
     }
-
-    const crown = () =>
-    {
-        context.moveTo(-24, 0);
-        context.lineTo(-20, -27);
-        context.quadraticCurveTo(-10, -34, 0, -27);
-        context.quadraticCurveTo(10, -34, 20, -27);
-        context.lineTo(24, 0);
-        context.closePath();
-    };
-
-    solid(context, HAT, crown);
-    inside(context, crown, () => flat(context, '#A8322D', () => context.rect(-30, -9, 60, 7)));
-    context.beginPath();
-    crown();
-    context.stroke();
-    context.restore();
 }
 
 function naruto(context: Ctx)

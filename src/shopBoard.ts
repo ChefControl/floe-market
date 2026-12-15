@@ -1,3 +1,4 @@
+import { CELLAR_STAGE } from './layout';
 import type { Square } from './shopState';
 import { currentFight, MACH, practiceDue } from './fight';
 import { boost, modCost, MODS, mods } from './economy';
@@ -7,7 +8,7 @@ import { offered } from './unlocks';
 import { chips, price } from './util';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
-import { BOARD, EFFECT, LADDER, MOD_ROW_STAGE_N_VALUE, RING_EFFECT, WHAT_STAGE_N_VALUE, benchItems, boardMode, canBuy, div, elementById, gateLook, levelName, nodeEl, panel, pct, rows, shopItemsState, treeTiles, type Item } from './shopItems';
+import { BOARD, EFFECT, LADDER, RING_EFFECT, benchItems, boardMode, canBuy, div, elementById, gateLook, levelName, nodeEl, panel, pct, rows, shopItemsState, treeTiles, type Item } from './shopItems';
 
 function edgeEl(it: Item, css: Partial<CSSStyleDeclaration>)
 {
@@ -126,6 +127,11 @@ export function boardEl(nodes: Item[])
 
     applyFrom();
 
+    tree0 = { w: winner, h: end.head + height2 };
+
+    return { els:  [head, body], jump: () =>
+    {} };
+
     function applyFrom()
     {
         for (const it of nodes)
@@ -159,11 +165,6 @@ export function boardEl(nodes: Item[])
             body.append(button);
         }
     }
-
-    tree0 = { w: winner, h: end.head + height2 };
-
-    return { els:  [head, body], jump: () =>
-    {} };
 }
 
 export function ladderEl(nodes: Item[])
@@ -350,7 +351,7 @@ export function modRow(mod2: (typeof MODS)[number], stageN: StageN)
                     return ['Fish, chop, runners', 'Kitchen', 'Training'][stageN - 1];
                 }
 
-                if (stageN === WHAT_STAGE_N_VALUE)
+                if (stageN === CELLAR_STAGE)
                 {
                     return RING_EFFECT[mod2.kind];
                 }
@@ -374,7 +375,7 @@ export function modRow(mod2: (typeof MODS)[number], stageN: StageN)
                     return 'Max';
                 }
 
-                if (stageN === MOD_ROW_STAGE_N_VALUE)
+                if (stageN === CELLAR_STAGE)
                 {
                     return chips({ dollars: cost, up: true });
                 }

@@ -18,9 +18,9 @@ export function sources(root = '.')
 export function emojiIn(texts: string[])
 {
     // (built with the constructor: the `v` flag is newer than the TypeScript target)
-    const seq    = new RegExp('\\p{RGI_Emoji}', 'gv');
-    const  lone  = /\p{Extended_Pictographic}/gu;
-    const  found = new Set<string>();
+    const seq   = new RegExp('\\p{RGI_Emoji}', 'gv');
+    const lone  = /\p{Extended_Pictographic}/gu;
+    const found = new Set<string>();
 
     for (const t of texts)
     {

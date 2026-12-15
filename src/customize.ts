@@ -221,6 +221,9 @@ function render()
 
                 applyButton();
 
+                button.addEventListener('click', () => setLook({ [factor]: value }));
+                opts.append(button);
+
                 function applyButton()
                 {
                     if (icon)
@@ -246,9 +249,6 @@ function render()
                         button.setAttribute('aria-label', `${LABELS[factor]} ${i + 1}`);
                     }
                 }
-
-                button.addEventListener('click', () => setLook({ [factor]: value }));
-                opts.append(button);
             });
             row.append(label, opts);
 

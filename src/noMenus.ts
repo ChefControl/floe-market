@@ -6,22 +6,17 @@ const CONTROLS = 'button, a, input, textarea, select, label';
 
 const el = (eventTarget: EventTarget | null) =>
 {
-    const chooseEl = () =>
+    if (eventTarget instanceof Element)
     {
-        if (eventTarget instanceof Element)
-        {
-            return eventTarget;
-        }
+        return eventTarget;
+    }
 
-        if (eventTarget instanceof Node)
-        {
-            return eventTarget.parentElement;
-        }
+    if (eventTarget instanceof Node)
+    {
+        return eventTarget.parentElement;
+    }
 
-        return null;
-    };
-
-    return (chooseEl());
+    return null;
 };
 
 const free = (eventTarget: EventTarget | null) => !!el(eventTarget)?.closest(FREE);

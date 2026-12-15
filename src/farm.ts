@@ -268,6 +268,8 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
         // a dry-stone wall holding the hill up over the top terrace, long grass on its cap and in its joints
         applyFace();
 
+        addRippling();
+
         function applyFace()
         {
             const face      = at({ x: height.x1 + 0.055 - cx, y: 0, z: -cz });
@@ -293,8 +295,6 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
                 tuft({ build: green, x: x - cx, y: hillHeight(height, x, z) - 0.02, z: z - cz, height: 0.24 + callback() * 0.2, callback });
             }
         }
-
-        addRippling();
 
         function addRippling()
         {
@@ -495,6 +495,17 @@ function mouth()
 
         addMouth();
 
+        const geo = new BufferGeometry();
+        geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        const mesh3 = new Mesh(geo, mouthMat);
+        mesh3.receiveShadow = true;
+        mesh3.userData.noBatch = true;
+
+        return mesh3;
+
         function addMouth()
         {
             for (let i = 0; i <= count; i++)
@@ -512,17 +523,6 @@ function mouth()
                 }
             }
         }
-
-        const geo = new BufferGeometry();
-        geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
-        geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-        geo.setIndex(idx);
-        geo.computeVertexNormals();
-        const mesh3 = new Mesh(geo, mouthMat);
-        mesh3.receiveShadow = true;
-        mesh3.userData.noBatch = true;
-
-        return mesh3;
     }, dice(6));
 }
 

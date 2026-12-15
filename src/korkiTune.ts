@@ -195,6 +195,32 @@ export function playKorki(i: number, time: number)
 
     applyFelt();
 
+    for (const [on, model, len] of TUNE[bar])
+    {
+        if (on !== scale)
+        {
+            continue;
+        }
+
+        const hold = len * entry - 0.08;
+
+        if (!hero)
+        {
+            felt({ model, time, value2: 0.07, distance: Math.min(2.6, len * entry + 0.8) });
+        }
+        else
+        {
+            // the strings take the tune in octaves; the second time a horn sings under it
+            strings({ model, time, hold, value2: 0.028 * factor, first: 0.06 });
+            strings({ model: model - 12, time, hold, value2: 0.022 * factor, first: 0.06 });
+
+            if (bar >= PLAY_KORKI_BAR_LIMIT_2)
+            {
+                horn({ model: under(chord, model), time, hold, value2: 0.018 });
+            }
+        }
+    }
+
     function applyFelt()
     {
         if (!hero)
@@ -269,32 +295,6 @@ export function playKorki(i: number, time: number)
             {
                 snare(time, 0.01 * factor);
                 snare(time + entry / 2, 0.014 * factor);
-            }
-        }
-    }
-
-    for (const [on, model, len] of TUNE[bar])
-    {
-        if (on !== scale)
-        {
-            continue;
-        }
-
-        const hold = len * entry - 0.08;
-
-        if (!hero)
-        {
-            felt({ model, time, value2: 0.07, distance: Math.min(2.6, len * entry + 0.8) });
-        }
-        else
-        {
-            // the strings take the tune in octaves; the second time a horn sings under it
-            strings({ model, time, hold, value2: 0.028 * factor, first: 0.06 });
-            strings({ model: model - 12, time, hold, value2: 0.022 * factor, first: 0.06 });
-
-            if (bar >= PLAY_KORKI_BAR_LIMIT_2)
-            {
-                horn({ model: under(chord, model), time, hold, value2: 0.018 });
             }
         }
     }

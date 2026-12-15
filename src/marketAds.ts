@@ -385,6 +385,19 @@ export function billboard(): Ad
     {
         drawSky();
 
+        context.translate(width2 * 0.22, height2 * 0.48);
+        context.rotate(-0.35);
+        adIcon({ context, icon: '🐟', x: 0, y: 0, size: 140 });
+        context.restore();
+        context.lineJoin = 'round';
+        context.lineWidth = 10;
+        context.strokeStyle = '#23384A';
+        context.font = `800 66px ${FONT}`;
+        context.textAlign = 'center';
+        context.strokeText('Floe Market', width2 * 0.66, height2 * 0.36);
+        write({ context, text: 'Floe Market', x: width2 * 0.66, y: height2 * 0.36, size: 66, color: '#FFFFFF' });
+        write({ context, text: 'Fresh off the ice!', x: width2 * 0.66, y: height2 * 0.62, size: 34, color: '#FFD24A' });
+
         function drawSky()
         {
             const sky = context.createLinearGradient(0, 0, 0, height2);
@@ -400,19 +413,6 @@ export function billboard(): Ad
             context.fill();
             context.save();
         }
-
-        context.translate(width2 * 0.22, height2 * 0.48);
-        context.rotate(-0.35);
-        adIcon({ context, icon: '🐟', x: 0, y: 0, size: 140 });
-        context.restore();
-        context.lineJoin = 'round';
-        context.lineWidth = 10;
-        context.strokeStyle = '#23384A';
-        context.font = `800 66px ${FONT}`;
-        context.textAlign = 'center';
-        context.strokeText('Floe Market', width2 * 0.66, height2 * 0.36);
-        write({ context, text: 'Floe Market', x: width2 * 0.66, y: height2 * 0.36, size: 66, color: '#FFFFFF' });
-        write({ context, text: 'Fresh off the ice!', x: width2 * 0.66, y: height2 * 0.62, size: 34, color: '#FFD24A' });
     } });
     art.position.set(0, 2.05, 0.04);
     group.add(art);

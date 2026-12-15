@@ -26,6 +26,25 @@ function resultAt(time: number, dt: number): [At, At]
 
     const frame2 = applyFrame2();
 
+    if (frame2.agitate !== undefined)
+    {
+        rival.agitate = frame2.agitate;
+    }
+
+    const cam   = frame2.cam ?? {};
+    const ease2 = Math.min(1, dt * 3);
+    ringCam.y += ((cam.y ?? 0) - ringCam.y) * ease2;
+    ringCam.wide += ((cam.wide ?? 0) - ringCam.wide) * ease2;
+    ringCam.take = !!cam.take;
+    const got = driveRig({ frame2, rikishiModel: c.W, rikishiModel2: c.L, origin: ORIGIN, ring: rig, dt });
+
+    if (time < mv.done)
+    {
+        right.last = got;
+    }
+
+    return c.w ? [got[1], got[0]] : [got[0], got[1]];
+
     function applyFrame2(): Frame
     {
         let frame2: Frame;
@@ -56,25 +75,6 @@ function resultAt(time: number, dt: number): [At, At]
 
         return frame2;
     }
-
-    if (frame2.agitate !== undefined)
-    {
-        rival.agitate = frame2.agitate;
-    }
-
-    const cam   = frame2.cam ?? {};
-    const ease2 = Math.min(1, dt * 3);
-    ringCam.y += ((cam.y ?? 0) - ringCam.y) * ease2;
-    ringCam.wide += ((cam.wide ?? 0) - ringCam.wide) * ease2;
-    ringCam.take = !!cam.take;
-    const got = driveRig({ frame2, rikishiModel: c.W, rikishiModel2: c.L, origin: ORIGIN, ring: rig, dt });
-
-    if (time < mv.done)
-    {
-        right.last = got;
-    }
-
-    return c.w ? [got[1], got[0]] : [got[0], got[1]];
 }
 
 quietly(() =>
@@ -108,9 +108,9 @@ function pose2(dt: number)
     dressRival();
     rival.agitate = bout2.phase === 'fight' ? 1 : 0;
 
-    placeApplyPay();
+    poseRival();
 
-    function placeApplyPay()
+    function poseRival()
     {
         if (rival.kind === 'puffer')
         {
@@ -125,6 +125,14 @@ function pose2(dt: number)
         }
 
         const pair = applyPay();
+
+        shown[0] = pair[0];
+        shown[1] = pair[1];
+        ringCam.at.x = RING.x + (pair[0].x + pair[1].x) / 2;
+        ringCam.at.z = RING.z + (pair[0].z + pair[1].z) / 2;
+
+        // the referee follows the pair from behind, crouches with them, and points his fan at the winner
+        placeGyoji();
 
         function applyPay(): [At, At]
         {
@@ -167,14 +175,6 @@ function pose2(dt: number)
 
             return pair;
         }
-
-        shown[0] = pair[0];
-        shown[1] = pair[1];
-        ringCam.at.x = RING.x + (pair[0].x + pair[1].x) / 2;
-        ringCam.at.z = RING.z + (pair[0].z + pair[1].z) / 2;
-
-        // the referee follows the pair from behind, crouches with them, and points his fan at the winner
-        placeGyoji();
 
         function placeGyoji()
         {
@@ -302,6 +302,19 @@ export function updDohyo(dt: number)
 
     advanceWas();
 
+    shut = quiet;
+    moments(ph, fight2);
+    pose2(dt);
+    ringBeatsState.was = { phase: ph, t: fight2 };
+    spar(dt);
+    drums();
+    updHits(dt);
+    finishFx(dt);
+    updEpic(dt);
+    // Mr. Fugu puffs up when the house roars
+    boss.puffTo = crowd.excite > 1 ? 1 : 0;
+    boss.update(dt);
+
     function advanceWas()
     {
         if (ph !== ringBeatsState.was.phase || (shut && !quiet))
@@ -315,19 +328,6 @@ export function updDohyo(dt: number)
             since += dt;
         }
     }
-
-    shut = quiet;
-    moments(ph, fight2);
-    pose2(dt);
-    ringBeatsState.was = { phase: ph, t: fight2 };
-    spar(dt);
-    drums();
-    updHits(dt);
-    finishFx(dt);
-    updEpic(dt);
-    // Mr. Fugu puffs up when the house roars
-    boss.puffTo = crowd.excite > 1 ? 1 : 0;
-    boss.update(dt);
 }
 
 export const ring = { champ, rival, partner, gyoji: gyoji.root };

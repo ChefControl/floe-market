@@ -69,11 +69,29 @@ export function buildTurret(): Turret
     head.add(lowHead);
 
     // the yoke, and the barrel between its arms
-    addAddBarrel();
+    assembleMachine();
 
-    function addAddBarrel()
+    return finishPose();
+
+    function assembleMachine()
     {
         addBarrel();
+
+        // a reel of rope on the side, for reeling the catch in
+        const reel = mesh({ geo: new CylinderGeometry(0.13, 0.13, 0.1, 16), material: DARK, x: 0.22, y: 0.02, z: -0.05, cast: true });
+        reel.rotation.z = Math.PI / 2;
+        lowHead.add(reel);
+        const coil = mesh({ geo: new TorusGeometry(0.1, 0.035, 8, 18), material: ROPE, x: 0.22, y: 0.02, z: -0.05 });
+        coil.rotation.y = Math.PI / 2;
+        lowHead.add(coil);
+
+        // handles at the back
+        for (const scale4 of [-1, 1])
+        {
+            const grip = mesh({ geo: new CylinderGeometry(0.025, 0.025, 0.22, 8), material: DARK, x: scale4 * 0.09, y: 0.04, z: -0.38 });
+            grip.rotation.x = 0.5;
+            lowHead.add(grip);
+        }
 
         function addBarrel()
         {
@@ -107,25 +125,7 @@ export function buildTurret(): Turret
                 lowDart.add(barb);
             }
         }
-
-        // a reel of rope on the side, for reeling the catch in
-        const reel = mesh({ geo: new CylinderGeometry(0.13, 0.13, 0.1, 16), material: DARK, x: 0.22, y: 0.02, z: -0.05, cast: true });
-        reel.rotation.z = Math.PI / 2;
-        lowHead.add(reel);
-        const coil = mesh({ geo: new TorusGeometry(0.1, 0.035, 8, 18), material: ROPE, x: 0.22, y: 0.02, z: -0.05 });
-        coil.rotation.y = Math.PI / 2;
-        lowHead.add(coil);
-
-        // handles at the back
-        for (const scale4 of [-1, 1])
-        {
-            const grip = mesh({ geo: new CylinderGeometry(0.025, 0.025, 0.22, 8), material: DARK, x: scale4 * 0.09, y: 0.04, z: -0.38 });
-            grip.rotation.x = 0.5;
-            lowHead.add(grip);
-        }
     }
-
-    return finishPose();
 
     function finishPose(): Turret
     {
@@ -377,6 +377,20 @@ export function buildNet()
 
     addLow();
 
+    // the net: a diamond mesh of rope, sagging in the middle and bellying out a little with the current
+    drawPos();
+
+    quietly(() =>
+    {
+        const high = new Group();
+        high.add(netRig({ winner, top: TOP, bottom: BOTTOM, sag: SAG }).mesh(), seasonLayer(netSnow(winner).mesh({ cast: false }), [1, 0, 0, 0]));
+        group.add(high);
+        detail(low, high);
+    });
+    scene.add(group);
+
+    return { g: group, src: V(-1.2, 0.3, -10.8) };
+
     function addLow()
     {
         for (const scale2 of [-1, 1])
@@ -391,9 +405,6 @@ export function buildNet()
             low.add(buoy);
         }
     }
-
-    // the net: a diamond mesh of rope, sagging in the middle and bellying out a little with the current
-    drawPos();
 
     function drawPos()
     {
@@ -448,15 +459,4 @@ export function buildNet()
             low.add(cork);
         }
     }
-
-    quietly(() =>
-    {
-        const high = new Group();
-        high.add(netRig({ winner, top: TOP, bottom: BOTTOM, sag: SAG }).mesh(), seasonLayer(netSnow(winner).mesh({ cast: false }), [1, 0, 0, 0]));
-        group.add(high);
-        detail(low, high);
-    });
-    scene.add(group);
-
-    return { g: group, src: V(-1.2, 0.3, -10.8) };
 }

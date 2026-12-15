@@ -27,16 +27,13 @@ export const gongStrokeState = {
 const VERDICT_RADIUS_THRESHOLD             = 1.2;
 const VERDICT_RADIUS_THRESHOLD_2           = 0.85;
 const VERDICT_RADIUS_THRESHOLD_3           = 0.6;
-export const SHOW_STAGE_N_VALUE            = 3;
 export const SHOW_WATCH_THRESHOLD          = 0.5;
 export const RENDER_BOUT_BOUT2_T_THRESHOLD = 0.5;
 export const GONG_DY_LIMIT                 = 40;
-export const WATCH_OFFERED_STAGE_N_VALUE   = 3;
 export const UPD_WATCH_THRESHOLD           = 0.002;
 export const WATCHING_WATCH_THRESHOLD      = 0.5;
 const UPD_STROKE_TIME_LIMIT                = 6;
 const UPD_STROKE_TIME_THRESHOLD            = 0.08;
-export const AT_GONG_STAGE_N_VALUE         = 3;
 export const UPD_GONG_SINCE_THRESHOLD      = 0.6;
 export const elementById                   = (id: string) => document.getElementById(id)!;
 export const amount                        = (value: number) => Math.floor(value).toLocaleString('en-US');
@@ -309,6 +306,9 @@ export function updStroke(dt: number)
 
     placeEase();
 
+    // the player: knocked back (easing out), leaning away and squashed by the blow, their striking arm flung up
+    return finishArm();
+
     function placeEase()
     {
         for (const [mesh2, at, life, far] of waves)
@@ -336,9 +336,6 @@ export function updStroke(dt: number)
             }
         }
     }
-
-    // the player: knocked back (easing out), leaning away and squashed by the blow, their striking arm flung up
-    return finishArm();
 
     function finishArm()
     {

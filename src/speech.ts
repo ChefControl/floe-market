@@ -172,7 +172,7 @@ export function bubble(parent: Object3D, width = 2.6)
             tip.project(camera);
             const vector = at.clone().project(camera);
 
-            const finishPlaceEnabled = () =>
+            const placeSpeech = () =>
             {
                 if (vector.z > 1)
                 {
@@ -232,7 +232,7 @@ export function bubble(parent: Object3D, width = 2.6)
                 placeEnabled();
             };
 
-            return finishPlaceEnabled();
+            return placeSpeech();
         },
 
         hush()

@@ -18,13 +18,128 @@ apart(() =>
     const vector   = new Vector3();
     const tmp      = new Color();
 
-    addAddAddAddPine();
+    buildLandscape();
 
-    function addAddAddAddPine()
     {
-        addAddAddPine();
+        const pos: number[] = [];
+        const col: number[] = [];
 
-        function addAddAddPine()
+        const addBoat = () =>
+        {
+            const tri = ({ first2, second2, color: color3, cc }: { first2: number[]; second2: number[]; color: number[]; cc: Color }) =>
+            {
+                pos.push(...first2, ...second2, ...color3);
+
+                for (let i = 0; i < TRI_COL_COUNT; i++)
+                {
+                    col.push(cc.r, cc.g, cc.b);
+                }
+            };
+
+            const paper = new Color(C.paper);
+            const wood  = new Color(C.timber);
+
+            const boat = ({ x, z, turn, factor, hc, gaff = false }: { x: number; z: number; turn: number; factor: number; hc: Color; gaff?: boolean }) =>
+            {
+                const cs      = Math.cos(turn);
+                const sn      = Math.sin(turn);
+                const compute = (progress: number, y: number, width: number) => [x + (progress * cs - width * sn) * factor, y * factor, z + (progress * sn + width * cs) * factor];
+                // a hull drawn in to its bow (+u), a strake in white along it
+                const loser  = 1.7;
+                const winner = 0.55;
+                const hull   = [[-loser, -winner], [0.5, -winner], [loser, 0], [0.5, winner], [-loser, winner]];
+
+                for (let i = 0; i < hull.length; i++)
+                {
+                    const [u0, w0] = hull[i];
+                    const [u1, w1] = hull[(i + 1) % hull.length];
+                    tri({ first2: compute(u0, 0.45, w0), second2: compute(u0 * 0.9, 0, w0 * 0.6), color: compute(u1, 0.45, w1), cc: hc });
+                    tri({ first2: compute(u1, 0.45, w1), second2: compute(u0 * 0.9, 0, w0 * 0.6), color: compute(u1 * 0.9, 0, w1 * 0.6), cc: hc });
+                    tri({ first2: compute(0, 0.45, 0), second2: compute(u0, 0.45, w0), color: compute(u1, 0.45, w1), cc: wood });
+                }
+
+                // the mainsail and the jib, both sides
+                const sails = ({ at, height, back, fore }: { at: number; height: number; back: number; fore: number }) =>
+                {
+                    for (const side of [1, -1])
+                    {
+                        tri({ first2: compute(at - 0.05, 0.6, 0), second2: side > 0 ? compute(at - back, 0.7, 0) : compute(at - 0.05, height, 0), color: side > 0 ? compute(at - 0.05, height, 0) : compute(at - back, 0.7, 0), cc: paper });
+                        tri({ first2: compute(at + 0.08, 0.6, 0), second2: side > 0 ? compute(at + 0.08, height * 0.86, 0) : compute(at + fore, 0.6, 0), color: side > 0 ? compute(at + fore, 0.6, 0) : compute(at + 0.08, height * 0.86, 0), cc: paper });
+                    }
+                };
+
+                sails({ at: 0.1, height: 3.3, back: 1.35, fore: 1.4 });
+
+                if (gaff)
+                {
+                    sails({ at: -1.0, height: 2.3, back: 0.7, fore: 0.01 });
+                }
+            };
+
+            // (clear of the casino yacht's way in from the north-west, casino.ts, and of the islands and the icebergs)
+            const hulls = [new Color(C.navy), new Color(C.red), new Color(C.paper), new Color(C.slate)];
+            boat({ x: -27, z: -44, turn: 0.4, factor: 1.0, hc: hulls[0] });
+            boat({ x: -62, z: -24, turn: 2.6, factor: 1.15, hc: hulls[1], gaff: true });
+            boat({ x: -6, z: -58, turn: -0.3, factor: 1.0, hc: hulls[2] });
+            boat({ x: -46, z: -56, turn: 3.4, factor: 0.9, hc: hulls[3] });
+            boat({ x: -80, z: -44, turn: 0.9, factor: 1.2, hc: hulls[0], gaff: true });
+            boat({ x: -12, z: -34, turn: 2.2, factor: 0.7, hc: hulls[1] });
+            backdrop.boats.add(seasonLayer(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })), SUMMER));
+        };
+
+        addBoat();
+    }
+
+    buildIcebergs();
+
+    const all = new Group();
+    all.name = 'backdrop';
+    all.add(...Object.values(backdrop));
+    // (and never in a ray's way: the wardrobe's camera looks for what's between it and the player, customize.ts)
+    all.traverse(object =>
+    {
+        if (object instanceof Mesh)
+        {
+            object.castShadow = false;
+            object.receiveShadow = false;
+
+            object.raycast = () =>
+            {};
+
+            object.matrixAutoUpdate = false;
+            object.updateMatrix();
+        }
+    });
+    scene.add(all);
+
+    function buildLandscape()
+    {
+        buildSky();
+
+        {
+            const pos: number[] = [];
+            const col: number[] = [];
+            const snow          = new Color(C.ice);
+            const near          = new Color(C.steel);
+            const far           = new Color(C.steel).lerp(snow, 0.45);
+            const tintOf        = (rock: Color) => (factor: number, count2: number) => tmp.copy(rock).lerp(snow, smooth(0.58, 0.74, factor + 0.07 * Math.sin(count2 * 0.011)));
+            ridge({ pos, col, seg: 150, callback: first2 => 127 + waves(first2, [[5, 3, 0.4]]), callback2: first2 => 30 + waves(first2, [[8, 4, 2.6], [5, 9, 0.2], [3, 21, 4.0], [2, 37, 1.1]]), depth: 24, tint: tintOf(far) });
+            // (the near row stands back from the hills by the width of the valley the road runs in)
+            ridge({ pos, col, seg: 170, callback: first2 => footR(first2) + HILL_DEPTH + 4.8 + 20, callback2: first2 => 18 + waves(first2, [[6, 6, 0.9], [3.5, 13, 3.3], [2.5, 27, 1.7], [1.5, 43, 0.3]]), depth: 20, tint: tintOf(near) });
+            // the road behind the hills, from where the roads' north ends join it round to where their south ends do
+            const ring: [number, number][] = [];
+
+            for (let angle2 = -JOIN; angle2 < JOIN; angle2 += 0.5)
+            {
+                ring.push(ringAt(angle2));
+            }
+
+            ring.push(ringAt(JOIN));
+            pave({ pos, col, line: evenly(ring, DASH), dx: 0, startDir: ringDir(-JOIN), endDir: ringDir(JOIN) });
+            backdrop.peaks.add(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })));
+        }
+
+        function buildSky()
         {
             {
                 const right         = 150;
@@ -61,9 +176,9 @@ apart(() =>
                 backdrop.sky.add(dome);
             }
 
-            addAddPine();
+            buildHills();
 
-            function addAddPine()
+            function buildHills()
             {
                 {
                     const pos: number[] = [];
@@ -187,104 +302,9 @@ apart(() =>
                 }
             }
         }
-
-        {
-            const pos: number[] = [];
-            const col: number[] = [];
-            const snow          = new Color(C.ice);
-            const near          = new Color(C.steel);
-            const far           = new Color(C.steel).lerp(snow, 0.45);
-            const tintOf        = (rock: Color) => (factor: number, count2: number) => tmp.copy(rock).lerp(snow, smooth(0.58, 0.74, factor + 0.07 * Math.sin(count2 * 0.011)));
-            ridge({ pos, col, seg: 150, callback: first2 => 127 + waves(first2, [[5, 3, 0.4]]), callback2: first2 => 30 + waves(first2, [[8, 4, 2.6], [5, 9, 0.2], [3, 21, 4.0], [2, 37, 1.1]]), depth: 24, tint: tintOf(far) });
-            // (the near row stands back from the hills by the width of the valley the road runs in)
-            ridge({ pos, col, seg: 170, callback: first2 => footR(first2) + HILL_DEPTH + 4.8 + 20, callback2: first2 => 18 + waves(first2, [[6, 6, 0.9], [3.5, 13, 3.3], [2.5, 27, 1.7], [1.5, 43, 0.3]]), depth: 20, tint: tintOf(near) });
-            // the road behind the hills, from where the roads' north ends join it round to where their south ends do
-            const ring: [number, number][] = [];
-
-            for (let angle2 = -JOIN; angle2 < JOIN; angle2 += 0.5)
-            {
-                ring.push(ringAt(angle2));
-            }
-
-            ring.push(ringAt(JOIN));
-            pave({ pos, col, line: evenly(ring, DASH), dx: 0, startDir: ringDir(-JOIN), endDir: ringDir(JOIN) });
-            backdrop.peaks.add(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })));
-        }
     }
 
-    {
-        const pos: number[] = [];
-        const col: number[] = [];
-
-        const addBoat = () =>
-        {
-            const tri = ({ first2, second2, color: color3, cc }: { first2: number[]; second2: number[]; color: number[]; cc: Color }) =>
-            {
-                pos.push(...first2, ...second2, ...color3);
-
-                for (let i = 0; i < TRI_COL_COUNT; i++)
-                {
-                    col.push(cc.r, cc.g, cc.b);
-                }
-            };
-
-            const paper = new Color(C.paper);
-            const wood  = new Color(C.timber);
-
-            const boat = ({ x, z, turn, factor, hc, gaff = false }: { x: number; z: number; turn: number; factor: number; hc: Color; gaff?: boolean }) =>
-            {
-                const cs      = Math.cos(turn);
-                const sn      = Math.sin(turn);
-                const compute = (progress: number, y: number, width: number) => [x + (progress * cs - width * sn) * factor, y * factor, z + (progress * sn + width * cs) * factor];
-                // a hull drawn in to its bow (+u), a strake in white along it
-                const loser  = 1.7;
-                const winner = 0.55;
-                const hull   = [[-loser, -winner], [0.5, -winner], [loser, 0], [0.5, winner], [-loser, winner]];
-
-                for (let i = 0; i < hull.length; i++)
-                {
-                    const [u0, w0] = hull[i];
-                    const [u1, w1] = hull[(i + 1) % hull.length];
-                    tri({ first2: compute(u0, 0.45, w0), second2: compute(u0 * 0.9, 0, w0 * 0.6), color: compute(u1, 0.45, w1), cc: hc });
-                    tri({ first2: compute(u1, 0.45, w1), second2: compute(u0 * 0.9, 0, w0 * 0.6), color: compute(u1 * 0.9, 0, w1 * 0.6), cc: hc });
-                    tri({ first2: compute(0, 0.45, 0), second2: compute(u0, 0.45, w0), color: compute(u1, 0.45, w1), cc: wood });
-                }
-
-                // the mainsail and the jib, both sides
-                const sails = ({ at, height, back, fore }: { at: number; height: number; back: number; fore: number }) =>
-                {
-                    for (const side of [1, -1])
-                    {
-                        tri({ first2: compute(at - 0.05, 0.6, 0), second2: side > 0 ? compute(at - back, 0.7, 0) : compute(at - 0.05, height, 0), color: side > 0 ? compute(at - 0.05, height, 0) : compute(at - back, 0.7, 0), cc: paper });
-                        tri({ first2: compute(at + 0.08, 0.6, 0), second2: side > 0 ? compute(at + 0.08, height * 0.86, 0) : compute(at + fore, 0.6, 0), color: side > 0 ? compute(at + fore, 0.6, 0) : compute(at + 0.08, height * 0.86, 0), cc: paper });
-                    }
-                };
-
-                sails({ at: 0.1, height: 3.3, back: 1.35, fore: 1.4 });
-
-                if (gaff)
-                {
-                    sails({ at: -1.0, height: 2.3, back: 0.7, fore: 0.01 });
-                }
-            };
-
-            // (clear of the casino yacht's way in from the north-west, casino.ts, and of the islands and the icebergs)
-            const hulls = [new Color(C.navy), new Color(C.red), new Color(C.paper), new Color(C.slate)];
-            boat({ x: -27, z: -44, turn: 0.4, factor: 1.0, hc: hulls[0] });
-            boat({ x: -62, z: -24, turn: 2.6, factor: 1.15, hc: hulls[1], gaff: true });
-            boat({ x: -6, z: -58, turn: -0.3, factor: 1.0, hc: hulls[2] });
-            boat({ x: -46, z: -56, turn: 3.4, factor: 0.9, hc: hulls[3] });
-            boat({ x: -80, z: -44, turn: 0.9, factor: 1.2, hc: hulls[0], gaff: true });
-            boat({ x: -12, z: -34, turn: 2.2, factor: 0.7, hc: hulls[1] });
-            backdrop.boats.add(seasonLayer(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })), SUMMER));
-        };
-
-        addBoat();
-    }
-
-    addAddLean();
-
-    function addAddLean()
+    function buildIcebergs()
     {
         {
             const roll3    = dice(0x1CEB6);
@@ -404,26 +424,6 @@ apart(() =>
             onQuality(lean);
         }
     }
-
-    const all = new Group();
-    all.name = 'backdrop';
-    all.add(...Object.values(backdrop));
-    // (and never in a ray's way: the wardrobe's camera looks for what's between it and the player, customize.ts)
-    all.traverse(object =>
-    {
-        if (object instanceof Mesh)
-        {
-            object.castShadow = false;
-            object.receiveShadow = false;
-
-            object.raycast = () =>
-            {};
-
-            object.matrixAutoUpdate = false;
-            object.updateMatrix();
-        }
-    });
-    scene.add(all);
 }, dice(0xBAC4D));
 export const RIPPLE_TILE = 18;
 

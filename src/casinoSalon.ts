@@ -124,6 +124,30 @@ export function updSalon(dt: number, point: XZ & { y: number }, all: boolean)
 
     placePoint2();
 
+    for (const second of scale2.roof.foam)
+    {
+        second.t += dt;
+        const factor = 0.5 + 0.5 * Math.sin(second.t * 7) * Math.sin(second.t * 2.3);
+        second.f.scale.set(0.07 + 0.05 * factor, 0.02, 0.07 + 0.05 * factor);
+    }
+
+    scale2.roof.flag.rotation.y = Math.sin(scale2.clock * 2.2) * 0.15;
+    const wallK = 0.12 + 0.88 * scale2.roofK;
+
+    for (const fader of scale2.faders)
+    {
+        fade(fader.mats, fader.base, wallK);
+        fader.meshes[0].castShadow = wallK > UPD_SALON_WALL_K_THRESHOLD;
+    }
+
+    // the bulbs chase round the signs
+    const on = Math.floor(scale2.clock * 3) % 2;
+    scale2.chase.forEach((mesh2, i) =>
+    {
+        mesh2.material = i === on ? bulbsOn : bulbsOff;
+    });
+    updCrowd(scale2.crowd, dt, scale2.clock);
+
     function placePoint2()
     {
         if (!inside && scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD)
@@ -150,37 +174,36 @@ export function updSalon(dt: number, point: XZ & { y: number }, all: boolean)
             point2.m.opacity = 0.35 * Math.sin(Math.PI * point2.t) * scale2.roofK;
         }
     }
-
-    for (const second of scale2.roof.foam)
-    {
-        second.t += dt;
-        const factor = 0.5 + 0.5 * Math.sin(second.t * 7) * Math.sin(second.t * 2.3);
-        second.f.scale.set(0.07 + 0.05 * factor, 0.02, 0.07 + 0.05 * factor);
-    }
-
-    scale2.roof.flag.rotation.y = Math.sin(scale2.clock * 2.2) * 0.15;
-    const wallK = 0.12 + 0.88 * scale2.roofK;
-
-    for (const fader of scale2.faders)
-    {
-        fade(fader.mats, fader.base, wallK);
-        fader.meshes[0].castShadow = wallK > UPD_SALON_WALL_K_THRESHOLD;
-    }
-
-    // the bulbs chase round the signs
-    const on = Math.floor(scale2.clock * 3) % 2;
-    scale2.chase.forEach((mesh2, i) =>
-    {
-        mesh2.material = i === on ? bulbsOn : bulbsOff;
-    });
-    updCrowd(scale2.crowd, dt, scale2.clock);
 }
 
 function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: number)
 {
-    placeMachine22();
+    seatGamblers();
 
-    function placeMachine22()
+    // one bartender polishes a glass, the other shakes cocktails now and then; the guests at the bar sip now and then
+    const [polish, shake] = color2.bartenders;
+    animPerson({ person: polish, moving: false, dt, carrying: false });
+    animPerson({ person: shake, moving: false, dt, carrying: false });
+    polish.arms[0].rotation.x = -1.2 + Math.sin(clock * 5) * 0.25;
+    polish.arms[0].rotation.z = Math.cos(clock * 5) * 0.25;
+    polish.arms[1].rotation.x = -1.1;
+    shake.arms[0].rotation.x = shake.arms[1].rotation.x = -2.0 + Math.sin(clock * 16) * 0.25 * (Math.sin(clock * 0.9) > 0 ? 1 : 0);
+
+    placeDrinker();
+
+    // the waiter walks up and down with the tray, pausing at each end, and stops for the player to offer a glass
+    placeWAt();
+
+    if (color2.clap > 0)
+    {
+        color2.clap -= dt;
+        const factor = Math.abs(Math.sin(color2.clap * 14)) * 0.35;
+        color2.fan.arms[0].rotation.x = color2.fan.arms[1].rotation.x = -1.3;
+        color2.fan.arms[0].rotation.z = -0.3 - factor;
+        color2.fan.arms[1].rotation.z = 0.3 + factor;
+    }
+
+    function seatGamblers()
     {
         for (const gm of color2.gamblers)
         {
@@ -248,17 +271,6 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
         }
     }
 
-    // one bartender polishes a glass, the other shakes cocktails now and then; the guests at the bar sip now and then
-    const [polish, shake] = color2.bartenders;
-    animPerson({ person: polish, moving: false, dt, carrying: false });
-    animPerson({ person: shake, moving: false, dt, carrying: false });
-    polish.arms[0].rotation.x = -1.2 + Math.sin(clock * 5) * 0.25;
-    polish.arms[0].rotation.z = Math.cos(clock * 5) * 0.25;
-    polish.arms[1].rotation.x = -1.1;
-    shake.arms[0].rotation.x = shake.arms[1].rotation.x = -2.0 + Math.sin(clock * 16) * 0.25 * (Math.sin(clock * 0.9) > 0 ? 1 : 0);
-
-    placeDrinker();
-
     function placeDrinker()
     {
         for (const drinker of color2.drinkers)
@@ -281,9 +293,6 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
             drinker.p.arms[1].rotation.x = -0.7;
         }
     }
-
-    // the waiter walks up and down with the tray, pausing at each end, and stops for the player to offer a glass
-    placeWAt();
 
     function placeWAt()
     {
@@ -312,6 +321,17 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
         color2.hic.upd(dt);
 
         placeWaiter2();
+
+        waiter2.arms[1].rotation.x = -0.4;
+
+        if (color2.pour)
+        {
+            updPour(color2, dt);
+        }
+
+        // the fan by the tables claps along with a win
+        animPerson({ person: color2.fan, moving: false, dt, carrying: false });
+        color2.fanSay.upd(dt);
 
         function placeWaiter2()
         {
@@ -352,26 +372,6 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
             waiter2.arms[0].rotation.x = -TRAY_ARM;
             waiter2.arms[0].rotation.z = 0;
         }
-
-        waiter2.arms[1].rotation.x = -0.4;
-
-        if (color2.pour)
-        {
-            updPour(color2, dt);
-        }
-
-        // the fan by the tables claps along with a win
-        animPerson({ person: color2.fan, moving: false, dt, carrying: false });
-        color2.fanSay.upd(dt);
-    }
-
-    if (color2.clap > 0)
-    {
-        color2.clap -= dt;
-        const factor = Math.abs(Math.sin(color2.clap * 14)) * 0.35;
-        color2.fan.arms[0].rotation.x = color2.fan.arms[1].rotation.x = -1.3;
-        color2.fan.arms[0].rotation.z = -0.3 - factor;
-        color2.fan.arms[1].rotation.z = 0.3 + factor;
     }
 }
 

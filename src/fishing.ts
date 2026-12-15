@@ -255,6 +255,11 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
 
     addRope();
 
+    hooks.push({ f: best, rope, line: drawn, origin, src, t: 0, start: new Vector3(), airborne: false, yaw: 0, drip: 0 });
+    cast(from, src);
+
+    return best;
+
     function addRope()
     {
         if (rope && drawn)
@@ -280,11 +285,6 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
             scene.add(rope);
         }
     }
-
-    hooks.push({ f: best, rope, line: drawn, origin, src, t: 0, start: new Vector3(), airborne: false, yaw: 0, drip: 0 });
-    cast(from, src);
-
-    return best;
 }
 
 const wrap = (first: number) => first - Math.round(first / (Math.PI * 2)) * Math.PI * 2;
@@ -294,6 +294,22 @@ const chipOrigin = new Vector3();
 export function updHooks(dt: number)
 {
     addHook3();
+
+    // a fish that's just landed flattens against the block, springs back a little too far, and settles
+    for (let i = landed.length - 1; i >= 0; i--)
+    {
+        const left = landed[i];
+        left.t += dt;
+        const progress = Math.min(1, left.t / 0.26);
+        const squash   = 1 - 0.3 * (1 - progress) ** 2 * Math.cos(progress * Math.PI * 2.5);
+        left.f.g.scale.set(1, squash, 1 + (1 - squash) * 0.6);
+
+        if (progress >= 1)
+        {
+            left.f.g.scale.setScalar(1);
+            landed.splice(i, 1);
+        }
+    }
 
     function addHook3()
     {
@@ -372,22 +388,6 @@ export function updHooks(dt: number)
             addHook2();
         }
     }
-
-    // a fish that's just landed flattens against the block, springs back a little too far, and settles
-    for (let i = landed.length - 1; i >= 0; i--)
-    {
-        const left = landed[i];
-        left.t += dt;
-        const progress = Math.min(1, left.t / 0.26);
-        const squash   = 1 - 0.3 * (1 - progress) ** 2 * Math.cos(progress * Math.PI * 2.5);
-        left.f.g.scale.set(1, squash, 1 + (1 - squash) * 0.6);
-
-        if (progress >= 1)
-        {
-            left.f.g.scale.setScalar(1);
-            landed.splice(i, 1);
-        }
-    }
 }
 
 const chopper = { queue: [] as Fish[], cur: null as Fish | null, t: 0, cuts: 0 };
@@ -401,20 +401,6 @@ choppedMat.clippingPlanes = [cut];
 export function updChopper(dt: number)
 {
     placeChopper2();
-
-    function placeChopper2()
-    {
-        if (!chopper.cur && chopper.queue.length)
-        {
-            const fish3 = chopper.cur = chopper.queue.shift()!;
-            chopper.t = 0;
-            chopper.cuts = 0;
-            fish3.g.position.copy(chopTop);
-            fish3.g.rotation.set(0, 0, 0);
-            cut.constant = Infinity;
-            fish3.body.material = choppedMat;
-        }
-    }
 
     const cur2 = chopper.cur;
 
@@ -436,6 +422,20 @@ export function updChopper(dt: number)
 
     const catchNow = cur2;
     placeChopper();
+
+    function placeChopper2()
+    {
+        if (!chopper.cur && chopper.queue.length)
+        {
+            const fish3 = chopper.cur = chopper.queue.shift()!;
+            chopper.t = 0;
+            chopper.cuts = 0;
+            fish3.g.position.copy(chopTop);
+            fish3.g.rotation.set(0, 0, 0);
+            cut.constant = Infinity;
+            fish3.body.material = choppedMat;
+        }
+    }
 
     function placeChopper()
     {

@@ -158,9 +158,9 @@ function lastPuff(context: Ctx): Frame
     const at2         = at({ who: width, x: context.W0.x, pose: GRIP, partial: { z: context.W0.z * zk } });
     const at3         = at({ who: left, x: context.L0.x, pose: DRIVE, partial: { z: context.L0.z * zk } });
 
-    return finishApplyAt22();
+    return poseBounce();
 
-    function finishApplyAt22()
+    function poseBounce()
     {
         const choosePuff = () =>
         {
@@ -190,9 +190,11 @@ function lastPuff(context: Ctx): Frame
         const launch: At    = { x: B0 + scale * (d32 + Dc), z: 0, yaw: face(left) + scale * Math.PI, p: launchP, air: 0.1 };
         const land: At      = { ...launch, x: scale * 4.95, p: LIE, air: 0 };
 
-        applyAt22();
+        poseDrive();
 
-        function applyAt22()
+        return frame2;
+
+        function poseDrive()
         {
             if (time < LP.drive)
             {
@@ -236,7 +238,7 @@ function lastPuff(context: Ctx): Frame
             }
             else
             {
-                const applyAt32 = () =>
+                const poseBounceFall = () =>
                 {
                     at2.yaw = at3.yaw = face(width) + scale * Math.PI;
                     at3.yaw = face(left) + scale * Math.PI;
@@ -284,11 +286,9 @@ function lastPuff(context: Ctx): Frame
                     }
                 };
 
-                applyAt32();
+                poseBounceFall();
             }
         }
-
-        return frame2;
     }
 }
 
@@ -300,6 +300,20 @@ export const tight: FinishMove = {
         const second = lpT(t1);
 
         applyCrossed();
+
+        if (crossed(first, second, LP.puff - 0.03))
+        {
+            fx.burst(fx.at('L', 'chest'), 1.2);
+            fx.kick('L', 4);
+            fx.hit(0.25, 0, 1.0);
+        }
+
+        if (crossed(first, second, LP.puff + 0.1))
+        {
+            fx.kick('W', 3);
+        }
+
+        void context;
 
         function applyCrossed()
         {
@@ -329,20 +343,6 @@ export const tight: FinishMove = {
                 fx.kick('W', 4);
             }
         }
-
-        if (crossed(first, second, LP.puff - 0.03))
-        {
-            fx.burst(fx.at('L', 'chest'), 1.2);
-            fx.kick('L', 4);
-            fx.hit(0.25, 0, 1.0);
-        }
-
-        if (crossed(first, second, LP.puff + 0.1))
-        {
-            fx.kick('W', 3);
-        }
-
-        void context;
     },
 };
 export const PB_K: [number, number][] = [[1.5, 0.3], [1.8, 1]];
@@ -384,9 +384,11 @@ export function puffBounce(context: Ctx): Frame
     };
 
     // the puffer: where he stands between hops, and his middle in the air
-    addApplyLast();
+    planBounces();
 
-    function addApplyLast()
+    return frame2;
+
+    function planBounces()
     {
         const gx: number[] = [context.L0.x - lSide2 * G1];
         const hitAt: V3[]  = [];
@@ -405,6 +407,11 @@ export function puffBounce(context: Ctx): Frame
         const i             = HOPS.findIndex(height => time >= height.t0 && time < height.t1);
 
         applyLast();
+
+        // the champion's hands spread on the ball, till the first bounce knocks them off it
+        const factor = ease(seg(context.t, 0, 0.2)) - ease(seg(time, HOPS[0].tc - 0.05, HOPS[0].tc + 0.05));
+
+        applyFly();
 
         function applyLast()
         {
@@ -457,11 +464,6 @@ export function puffBounce(context: Ctx): Frame
             }
         }
 
-        // the champion's hands spread on the ball, till the first bounce knocks them off it
-        const factor = ease(seg(context.t, 0, 0.2)) - ease(seg(time, HOPS[0].tc - 0.05, HOPS[0].tc + 0.05));
-
-        applyFly();
-
         function applyFly()
         {
             if (factor > 0)
@@ -497,6 +499,4 @@ export function puffBounce(context: Ctx): Frame
             }
         }
     }
-
-    return frame2;
 }

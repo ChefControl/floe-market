@@ -117,6 +117,8 @@ function pop(context: Ctx): Frame
 
     applyAt2();
 
+    return frame2;
+
     function applyAt2()
     {
         const relAt = (time2: number): At =>
@@ -183,8 +185,6 @@ function pop(context: Ctx): Frame
             applyFight();
         }
     }
-
-    return frame2;
 }
 
 export const champTight: FinishMove = {
@@ -201,6 +201,23 @@ export const champTight: FinishMove = {
         }
 
         applyEdge();
+
+        if (crossed(first, second, PO.pop + 0.04))
+        {
+            const v33 = fx.at('W', 'head');
+            fx.word('PFFFT', [v33[0], v33[1] + 0.5, v33[2]], { size: 0.9, fill: '#F7EFD6', life: 0.9 });
+        }
+
+        if (crossed(first, second, PO.pop + 0.5))
+        {
+            const v34 = fx.at('L', 'head');
+            fx.word('PFFFT', [v34[0], v34[1] + 0.4, v34[2]], { size: 0.8, fill: '#F7EFD6', life: 0.8 });
+        }
+
+        if (crossed(first, second, PO_LAND + 0.15))
+        {
+            fx.dust(fx.at('L', 'belly'), 10, 1.2);
+        }
 
         function applyEdge()
         {
@@ -226,23 +243,6 @@ export const champTight: FinishMove = {
                 fx.hit(0.3, 0.4, 1.0);
                 fx.kick('W', 4);
             }
-        }
-
-        if (crossed(first, second, PO.pop + 0.04))
-        {
-            const v33 = fx.at('W', 'head');
-            fx.word('PFFFT', [v33[0], v33[1] + 0.5, v33[2]], { size: 0.9, fill: '#F7EFD6', life: 0.9 });
-        }
-
-        if (crossed(first, second, PO.pop + 0.5))
-        {
-            const v34 = fx.at('L', 'head');
-            fx.word('PFFFT', [v34[0], v34[1] + 0.4, v34[2]], { size: 0.8, fill: '#F7EFD6', life: 0.8 });
-        }
-
-        if (crossed(first, second, PO_LAND + 0.15))
-        {
-            fx.dust(fx.at('L', 'belly'), 10, 1.2);
         }
     },
 };
@@ -296,6 +296,8 @@ function bigSqueeze(context: Ctx): Frame
 
         applyMixPose();
 
+        return frame2;
+
         function applyMixPose()
         {
             if (time < BS.close)
@@ -346,7 +348,7 @@ function bigSqueeze(context: Ctx): Frame
             else
             {
                 // the heave: out over the straw, he's let go and turns over onto his back, flat off the mound
-                const applyApplyEase = () =>
+                const squeezeBoss = () =>
                 {
                     const at5      = bossHeld(BS.carry);
                     const pa       = hipsAt(at5, ring);
@@ -395,11 +397,9 @@ function bigSqueeze(context: Ctx): Frame
                     applyEase();
                 };
 
-                applyApplyEase();
+                squeezeBoss();
             }
         }
-
-        return frame2;
     }
 }
 

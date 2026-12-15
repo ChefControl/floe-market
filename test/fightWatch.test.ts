@@ -1,6 +1,6 @@
 // The watch button (gong.ts): on a boss's fight it does what the watch spot does, from wherever the player is.
 import { describe, expect, it } from 'vitest';
-import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
+import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI       = [...MARKET, 'sushi', ...FLOE_SUSHI];
@@ -32,10 +32,7 @@ describe('the watch button', () =>
         expect(btn().hidden).toBe(true);
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 70 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 70);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);
@@ -62,10 +59,7 @@ describe('the watch button', () =>
         fight.ringGong();
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 70 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 70);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);

@@ -163,6 +163,8 @@ function rebuild(second: Batch)
 
     addMember();
 
+    return geo.attributes.position.count;
+
     function addMember()
     {
         if (second.cast)
@@ -180,8 +182,6 @@ function rebuild(second: Batch)
             member.o.layers.mask = 0;
         }
     }
-
-    return geo.attributes.position.count;
 }
 
 function sync()
@@ -257,22 +257,17 @@ function sync()
             updateMember(member);
         }
 
-        applyBudget();
+        let budget = BUDGET;
 
-        function applyBudget()
+        for (const second of dirty)
         {
-            let budget = BUDGET;
-
-            for (const second of dirty)
+            if (!second.now && budget <= 0)
             {
-                if (!second.now && budget <= 0)
-                {
-                    continue;
-                }
-
-                budget -= rebuild(second);
-                dirty.delete(second);
+                continue;
             }
+
+            budget -= rebuild(second);
+            dirty.delete(second);
         }
     });
 }

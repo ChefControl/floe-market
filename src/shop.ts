@@ -26,6 +26,8 @@ function renderBench(square: Square)
 
     applyTree();
 
+    applyBuy2();
+
     function applyTree()
     {
         if (!board && !items.some(it => it.key === shopItemsState.picked))
@@ -54,8 +56,6 @@ function renderBench(square: Square)
             drawn.jump(tree);
         }
     }
-
-    applyBuy2();
 
     function applyBuy2()
     {
@@ -379,6 +379,13 @@ export function updShop()
 
     addAway();
 
+    if (shop.current)
+    {
+        syncRows(shop.current);
+    }
+
+    renderOverview();
+
     function addAway()
     {
         if (bench)
@@ -424,11 +431,4 @@ export function updShop()
             }
         }
     }
-
-    if (shop.current)
-    {
-        syncRows(shop.current);
-    }
-
-    renderOverview();
 }

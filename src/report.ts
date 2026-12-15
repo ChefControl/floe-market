@@ -120,34 +120,6 @@ async function send()
     const pic                = shotOn.checked && !!reportCaptureState.shot;
     const { opened, report } = makeOpened();
 
-    function makeOpened()
-    {
-        const opened = reportCaptureState.opens;
-        const report = makeReport();
-
-        function makeReport()
-        {
-            const report: Report = {
-                id:     newId(), kind:   reportCaptureState.kind, text:   note.slice(0, TEXT_MAX), build:  __BUILD__, device: device(),
-                errors: JSON.stringify(recentErrors), keep:   KEEP_DAYS,
-                ...(stateOn.checked ? { live: live(), save: saveNow() } : {}),
-                ...(pic ? { shot: reportCaptureState.shot } : {}),
-            };
-            applyText();
-
-            function applyText()
-            {
-                text.value = '';
-                closeReport();
-                celebrate(reportCaptureState.kind);
-            }
-
-            return report;
-        }
-
-        return { opened, report };
-    }
-
     // the picture as the player saw it may still be being made
     if (pic)
     {
@@ -163,6 +135,22 @@ async function send()
     const how = await sendSpaced(report);
 
     applyReport();
+
+    function makeOpened()
+    {
+        const opened         = reportCaptureState.opens;
+        const report: Report = {
+            id:     newId(), kind:   reportCaptureState.kind, text:   note.slice(0, TEXT_MAX), build:  __BUILD__, device: device(),
+            errors: JSON.stringify(recentErrors), keep:   KEEP_DAYS,
+            ...(stateOn.checked ? { live: live(), save: saveNow() } : {}),
+            ...(pic ? { shot: reportCaptureState.shot } : {}),
+        };
+        text.value = '';
+        closeReport();
+        celebrate(reportCaptureState.kind);
+
+        return { opened, report };
+    }
 
     function applyReport()
     {

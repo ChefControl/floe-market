@@ -413,6 +413,14 @@ export function nextLine()
     const activeLine = line;
     applyShake();
 
+    mode = 'line';
+    typing = { text: line.f, n: 0, wait: 0 };
+    shown('', line.f);
+    sayEl.classList.add('on');
+    sayEl.classList.remove('done');
+    liveEl.textContent = nameEl.textContent + ': ' + line.f;
+    fugu!.talking = true;
+
     function applyShake()
     {
         for (const fx2 of activeLine.fx ?? [])
@@ -441,14 +449,6 @@ export function nextLine()
             }
         }
     }
-
-    mode = 'line';
-    typing = { text: line.f, n: 0, wait: 0 };
-    shown('', line.f);
-    sayEl.classList.add('on');
-    sayEl.classList.remove('done');
-    liveEl.textContent = nameEl.textContent + ': ' + line.f;
-    fugu!.talking = true;
 }
 
 function ask(cs: Choice[])
@@ -527,27 +527,6 @@ function leave(news: string)
 
     applyHatch2();
 
-    function applyHatch2()
-    {
-        if (fugu)
-        {
-            scene.remove(fugu);
-            fugu.shade(1);
-            fugu.stare(false);
-            fugu.gaze = 0;
-            fugu.steady = false;
-        }
-
-        if (offerStageState.hatch)
-        {
-            offerStageState.hatch.lift.visible = false;
-            offerStageState.hatch.peekTo = 0;
-            offerStageState.hatch.jolt = 0;
-            offerStageState.hatch.light.visible = offerStageState.hatch.openTo > 0;
-            offerStageState.hatch.spot.visible = false;
-        }
-    }
-
     if (offerStageState.fx)
     {
         offerStageState.fx.glow = offerStageState.fx.shine = 0;
@@ -569,4 +548,25 @@ function leave(news: string)
     // (once a visit: walk off and come back for more)
     armed = false;
     toast(news);
+
+    function applyHatch2()
+    {
+        if (fugu)
+        {
+            scene.remove(fugu);
+            fugu.shade(1);
+            fugu.stare(false);
+            fugu.gaze = 0;
+            fugu.steady = false;
+        }
+
+        if (offerStageState.hatch)
+        {
+            offerStageState.hatch.lift.visible = false;
+            offerStageState.hatch.peekTo = 0;
+            offerStageState.hatch.jolt = 0;
+            offerStageState.hatch.light.visible = offerStageState.hatch.openTo > 0;
+            offerStageState.hatch.spot.visible = false;
+        }
+    }
 }

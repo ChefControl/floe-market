@@ -116,18 +116,51 @@ export function updSouthDoor(dt: number)
     const dDoor                 = Math.sqrt(d2xz(position2, MID));
     const free                  = down && !player.held && !staging() && !currentFight().rush && !cardUp();
 
-    placePlaceAdvanceAsk();
+    approachDoor();
 
-    function placePlaceAdvanceAsk()
+    // the camera
+    const back     = cameraScale() > 1 ? 1.35 : 1;
+    const shooting = doorSceneState.scene || wayCam.k > 0 ? doorSceneState.shotOf : null;
+
+    advanceWayCam2();
+
+    // the line being said, a letter at a time, his mouth going with it
+    addSayLine();
+
+    function approachDoor()
     {
         if (root2 > AWAY)
         {
             armed = true;
         }
 
-        placeAdvanceAsk();
+        checkEntrance();
 
-        function placeAdvanceAsk()
+        doorSceneState.bookT += dt;
+
+        if (doorSceneState.look)
+        {
+            updLook(dt, second);
+        }
+        else if (doorSceneState.showing)
+        {
+            const up   = ease(Math.min(1, doorSceneState.bookT / 0.35));
+            const turn = ease(Math.min(1, Math.max(0, (doorSceneState.bookT - 0.45) / 0.5)));
+            // (held up in front of them, toward the stall's back: west, and a little to their left)
+            second.book.position.set(position2.x - 0.32, position2.y + 1.05 + 0.4 * up, position2.z + 0.12);
+            second.book.rotation.set(Math.PI / 2, Math.PI * (1 - turn) - Math.PI / 2, 0, 'YXZ');
+            second.book.scale.setScalar(1.3);
+        }
+        else if (second.book.visible)
+        {
+            const factor2 = ease(Math.min(1, doorSceneState.bookT / 0.6));
+            second.book.position.set(OFFICE.x + 0.2, boss.position.y + 0.85, OFFICE.z - 0.3 + 0.7 * factor2);
+            second.book.rotation.y = 0.3 - 0.25 * factor2;
+        }
+
+        advanceWayCam();
+
+        function checkEntrance()
         {
             if (!doorSceneState.scene && free)
             {
@@ -154,6 +187,19 @@ export function updSouthDoor(dt: number)
             }
 
             advanceAsk();
+
+            advanceDen();
+
+            second.leaf.rotation.y = -doorSceneState.open * Math.PI * 0.47;
+            doorSceneState.slotK += (doorSceneState.slotTo - doorSceneState.slotK) * Math.min(1, dt * 14);
+            cover.position.z = -doorSceneState.slotK * 0.42;
+            eyes.visible = doorSceneState.slotK > UPD_SOUTH_DOOR_SLOT_K_THRESHOLD;
+
+            // (just over the slot, his mouth behind it)
+            if (says.upd(dt))
+            {
+                says.place({ x: DX + 0.1, y: CY + 1.85, z: MID.z });
+            }
 
             function advanceAsk()
             {
@@ -197,8 +243,6 @@ export function updSouthDoor(dt: number)
                     }
                 }
             }
-
-            advanceDen();
 
             function advanceDen()
             {
@@ -285,42 +329,7 @@ export function updSouthDoor(dt: number)
                 southDoor.shut = doorSceneState.open < UPD_SOUTH_DOOR_OPEN_THRESHOLD;
                 stallDoor.open = doorSceneState.open;
             }
-
-            second.leaf.rotation.y = -doorSceneState.open * Math.PI * 0.47;
-            doorSceneState.slotK += (doorSceneState.slotTo - doorSceneState.slotK) * Math.min(1, dt * 14);
-            cover.position.z = -doorSceneState.slotK * 0.42;
-            eyes.visible = doorSceneState.slotK > UPD_SOUTH_DOOR_SLOT_K_THRESHOLD;
-
-            // (just over the slot, his mouth behind it)
-            if (says.upd(dt))
-            {
-                says.place({ x: DX + 0.1, y: CY + 1.85, z: MID.z });
-            }
         }
-
-        doorSceneState.bookT += dt;
-
-        if (doorSceneState.look)
-        {
-            updLook(dt, second);
-        }
-        else if (doorSceneState.showing)
-        {
-            const up   = ease(Math.min(1, doorSceneState.bookT / 0.35));
-            const turn = ease(Math.min(1, Math.max(0, (doorSceneState.bookT - 0.45) / 0.5)));
-            // (held up in front of them, toward the stall's back: west, and a little to their left)
-            second.book.position.set(position2.x - 0.32, position2.y + 1.05 + 0.4 * up, position2.z + 0.12);
-            second.book.rotation.set(Math.PI / 2, Math.PI * (1 - turn) - Math.PI / 2, 0, 'YXZ');
-            second.book.scale.setScalar(1.3);
-        }
-        else if (second.book.visible)
-        {
-            const factor2 = ease(Math.min(1, doorSceneState.bookT / 0.6));
-            second.book.position.set(OFFICE.x + 0.2, boss.position.y + 0.85, OFFICE.z - 0.3 + 0.7 * factor2);
-            second.book.rotation.y = 0.3 - 0.25 * factor2;
-        }
-
-        advanceWayCam();
 
         function advanceWayCam()
         {
@@ -370,12 +379,6 @@ export function updSouthDoor(dt: number)
         }
     }
 
-    // the camera
-    const back     = cameraScale() > 1 ? 1.35 : 1;
-    const shooting = doorSceneState.scene || wayCam.k > 0 ? doorSceneState.shotOf : null;
-
-    advanceWayCam2();
-
     function advanceWayCam2()
     {
         if (shooting === 'fugu')
@@ -398,9 +401,6 @@ export function updSouthDoor(dt: number)
             wayCam.look.lerp(by({ vector: near, along: 0.4, y: CY + 0.2, out: -1.8 }), ease(out));
         }
     }
-
-    // the line being said, a letter at a time, his mouth going with it
-    addSayLine();
 
     function addSayLine()
     {
@@ -494,22 +494,6 @@ export function drawWay()
 
     applyAlertEl();
 
-    function applyAlertEl()
-    {
-        if (alertEl.classList.contains('on') !== !!target)
-        {
-            alertEl.classList.toggle('on', !!target);
-        }
-
-        if (target)
-        {
-            const vector = target.project(camera);
-            alertEl.style.visibility = vector.z > 1 ? 'hidden' : '';
-            alertEl.style.left = (vector.x + 1) / 2 * viewSize.w + 'px';
-            alertEl.style.top = (1 - vector.y) / 2 * viewSize.h + 'px';
-        }
-    }
-
     if (!doorSceneState.scene || !doorModelState.sayLine)
     {
         return;
@@ -526,6 +510,22 @@ export function drawWay()
     sayEl.style.setProperty('--tail', Math.max(22, Math.min(offsetWidth2 - 22, hx - x)) + 'px');
     root.style.setProperty('--fx', hx + 'px');
     root.style.setProperty('--fy', hy + 'px');
+
+    function applyAlertEl()
+    {
+        if (alertEl.classList.contains('on') !== !!target)
+        {
+            alertEl.classList.toggle('on', !!target);
+        }
+
+        if (target)
+        {
+            const vector = target.project(camera);
+            alertEl.style.visibility = vector.z > 1 ? 'hidden' : '';
+            alertEl.style.left = (vector.x + 1) / 2 * viewSize.w + 'px';
+            alertEl.style.top = (1 - vector.y) / 2 * viewSize.h + 'px';
+        }
+    }
 }
 
 window.addEventListener('keydown', event =>

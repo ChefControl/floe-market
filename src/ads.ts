@@ -162,6 +162,8 @@ function worldFlags(): Ad
 
     addStrung();
 
+    return { g: group };
+
     function addStrung()
     {
         for (let x = -offsetX + 0.3; x < offsetX - 0.2; x += 0.44, i++)
@@ -185,8 +187,6 @@ function worldFlags(): Ad
             return mesh2;
         });
     }
-
-    return { g: group };
 }
 
 export const restaurantAds: Ad[] = [menuBoard(), lanternSigns(), ringLight(), critic(), magazines(), cookingShow(), gourmetGuide(), worldFlags()];

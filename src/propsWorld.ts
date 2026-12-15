@@ -12,6 +12,16 @@ export function picketFence(runs: { from: [number, number]; to: [number, number]
 
     addRun();
 
+    for (const [px, pz] of posts)
+    {
+        build.add({ geo: rbox({ width: 0.1, height: 0.66, depth: 0.1, radius: 0.03 }), color: white, x: px, y: y + 0.33, z: pz });
+        build.add({ geo: rbox({ width: 0.13, height: 0.04, depth: 0.13, radius: 0.015 }), color: shade(white, 0.92), x: px, y: y + 0.67, z: pz });
+        build.add({ geo: K.ball, color: white, x: px, y: y + 0.73, z: pz, rot: null, scale: 0.055 });
+        snow.add({ geo: K.dome, color: SNOW, x: px, y: y + 0.765, z: pz, rot: null, scale: [0.06, 0.035, 0.06] });
+    }
+
+    return { fence: build, snow };
+
     function addRun()
     {
         for (const run of runs)
@@ -39,16 +49,6 @@ export function picketFence(runs: { from: [number, number]; to: [number, number]
             snow.add({ geo: sg, color: SNOW, x: (x0 + x1) / 2 + ix, y: y + 0.49, z: (z0 + z1) / 2 + iz });
         }
     }
-
-    for (const [px, pz] of posts)
-    {
-        build.add({ geo: rbox({ width: 0.1, height: 0.66, depth: 0.1, radius: 0.03 }), color: white, x: px, y: y + 0.33, z: pz });
-        build.add({ geo: rbox({ width: 0.13, height: 0.04, depth: 0.13, radius: 0.015 }), color: shade(white, 0.92), x: px, y: y + 0.67, z: pz });
-        build.add({ geo: K.ball, color: white, x: px, y: y + 0.73, z: pz, rot: null, scale: 0.055 });
-        snow.add({ geo: K.dome, color: SNOW, x: px, y: y + 0.765, z: pz, rot: null, scale: [0.06, 0.035, 0.06] });
-    }
-
-    return { fence: build, snow };
 }
 
 const SCROLL = quietly(() => new TorusGeometry(1, 0.11, 4, 8, Math.PI / 2));
@@ -64,6 +64,8 @@ export function streetLamp(height: number, reach: number, bulb: number)
     body.add({ geo: tube({ top: 0.05, bottom: 0.065, height: height - 0.3, sides: 8 }), color: IRON, x: 0, y: 0.3 + (height - 0.3) / 2, z: 0 });
 
     addTrim();
+
+    return lit2;
 
     function addTrim()
     {
@@ -93,8 +95,6 @@ export function streetLamp(height: number, reach: number, bulb: number)
         snow.add({ geo: K.dome, color: SNOW, x: 0, y: ly + 0.17, z: reach, rot: null, scale: [0.15, 0.06, 0.15] });
         snow.add({ geo: rbox({ width: 0.06, height: 0.03, depth: reach - 0.1, radius: 0.012 }), color: SNOW, x: 0, y: height + 0.035, z: reach / 2 });
     }
-
-    return lit2;
 }
 
 const ARCH = quietly(() => new CylinderGeometry(1, 1, 1, 10, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2));

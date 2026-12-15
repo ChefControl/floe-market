@@ -85,6 +85,15 @@ export function build(): Built
         leaf.position.set(0, CY, 0);
         addSlot();
 
+        const book = bookModel();
+        book.visible = false;
+        cellar.add(book);
+        const dim = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: 0x0B1620, transparent: true, opacity: 0, depthWrite: false }));
+        dim.visible = false;
+        cellar.add(dim);
+
+        return { root, leaf, book, dim };
+
         function addSlot()
         {
             root.add(leaf);
@@ -114,6 +123,14 @@ export function build(): Built
 
             // (shallow, and clear of the hinge side, so the door opens flat against the club's wall)
             addHypot();
+
+            box({ parent: root, color: IRON, x: winner + 0.03, y: CY + ledges[1] + 0.18, z: 0.08, sx: 0.05, sy: 0.09, sz: 0.05 });
+            // the doorman's slot, at his eye height, looking out east, into the stall
+            const { slot, says } = doorman;
+            slot.position.set(winner * 0.6, 1.5, -0.05);
+            slot.rotation.y = Math.PI / 2;
+            leaf.add(slot);
+            cellar.add(says.sprite);
 
             function addHypot()
             {
@@ -148,24 +165,7 @@ export function build(): Built
                     box({ parent: leaf, color: IRON, x, y: ledges[1] + 0.18, z: 0.07, sx: 0.03, sy: 0.07, sz: 0.04 });
                 }
             }
-
-            box({ parent: root, color: IRON, x: winner + 0.03, y: CY + ledges[1] + 0.18, z: 0.08, sx: 0.05, sy: 0.09, sz: 0.05 });
-            // the doorman's slot, at his eye height, looking out east, into the stall
-            const { slot, says } = doorman;
-            slot.position.set(winner * 0.6, 1.5, -0.05);
-            slot.rotation.y = Math.PI / 2;
-            leaf.add(slot);
-            cellar.add(says.sprite);
         }
-
-        const book = bookModel();
-        book.visible = false;
-        cellar.add(book);
-        const dim = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: 0x0B1620, transparent: true, opacity: 0, depthWrite: false }));
-        dim.visible = false;
-        cellar.add(dim);
-
-        return { root, leaf, book, dim };
     }, dice(0xD00A));
 }
 

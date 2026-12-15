@@ -62,6 +62,8 @@ export function buildRuin(base: Object3D): Ruin
 
     drawKitShapes();
 
+    return { wreck, clearing, patched, mended, closed, crates: CRATES };
+
     function drawKitShapes()
     {
         for (const [i, point] of STOOLS.entries())
@@ -102,6 +104,15 @@ export function buildRuin(base: Object3D): Ruin
 
         drawBroom();
 
+        // dust sheets over her counter while it's shut
+        box({ object: closed, material: SHEET, x: (kitShapes.x0 + kitShapes.x1) / 2, y: kitShapes.h + 0.06, z: (kitShapes.z0 + kitShapes.z1) / 2, sx: kitShapes.x1 - kitShapes.x0 + 0.16, sy: 0.1, sz: kitShapes.z1 - kitShapes.z0 + 0.16 });
+
+        for (const [x, width2] of [[kitShapes.x0 + 0.9, 1.6], [kitShapes.x1 - 0.8, 1.4]] as const)
+        {
+            const mesh3 = box({ object: closed, material: SHEET, x, y: kitShapes.h - 0.28, z: kitShapes.z1 + 0.1, sx: width2, sy: 0.62, sz: 0.03 });
+            mesh3.rotation.x = 0.06;
+        }
+
         function drawBroom()
         {
             for (const width of [WALLS[1], WALLS[4], WALLS[8]])
@@ -127,6 +138,15 @@ export function buildRuin(base: Object3D): Ruin
             const GAPS = [{ x: -1.6, z: 10.95 }, { x: 5.6, z: 14.25 }, { x: 8.1, z: 13.95 }, { x: 3.7, z: 15.45 }];
 
             drawWing();
+
+            // bare bulbs on wires as it reopens
+            const BULB = new MeshLambertMaterial({ color: 0xFFF2C0, emissive: 0xFFD27A });
+
+            for (const [x, z] of [[-1.0, 10.7], [1.8, 10.8], [3.6, 13.3], [6.3, 14.2], [8.8, 13.3], [5.0, 15.3]] as const)
+            {
+                cyl({ object: patched, material: 0x1B1A1E, x, y: 2.6, z, radius: 0.008, height: 0.7, cast: false });
+                ball({ object: patched, material: BULB, x, y: 2.22, z, sx: 0.06, sy: 0.08, sz: 0.06 });
+            }
 
             function drawWing()
             {
@@ -242,28 +262,8 @@ export function buildRuin(base: Object3D): Ruin
                     floor({ object: wreck, material: HOLE, x, z, width: 0.24, distance: 0.24 });
                 }
             }
-
-            // bare bulbs on wires as it reopens
-            const BULB = new MeshLambertMaterial({ color: 0xFFF2C0, emissive: 0xFFD27A });
-
-            for (const [x, z] of [[-1.0, 10.7], [1.8, 10.8], [3.6, 13.3], [6.3, 14.2], [8.8, 13.3], [5.0, 15.3]] as const)
-            {
-                cyl({ object: patched, material: 0x1B1A1E, x, y: 2.6, z, radius: 0.008, height: 0.7, cast: false });
-                ball({ object: patched, material: BULB, x, y: 2.22, z, sx: 0.06, sy: 0.08, sz: 0.06 });
-            }
-        }
-
-        // dust sheets over her counter while it's shut
-        box({ object: closed, material: SHEET, x: (kitShapes.x0 + kitShapes.x1) / 2, y: kitShapes.h + 0.06, z: (kitShapes.z0 + kitShapes.z1) / 2, sx: kitShapes.x1 - kitShapes.x0 + 0.16, sy: 0.1, sz: kitShapes.z1 - kitShapes.z0 + 0.16 });
-
-        for (const [x, width2] of [[kitShapes.x0 + 0.9, 1.6], [kitShapes.x1 - 0.8, 1.4]] as const)
-        {
-            const mesh3 = box({ object: closed, material: SHEET, x, y: kitShapes.h - 0.28, z: kitShapes.z1 + 0.1, sx: width2, sy: 0.62, sz: 0.03 });
-            mesh3.rotation.x = 0.06;
         }
     }
-
-    return { wreck, clearing, patched, mended, closed, crates: CRATES };
 }
 
 export function buildLoo(base: Object3D, still: Object3D)
@@ -311,6 +311,32 @@ export function buildLoo(base: Object3D, still: Object3D)
 
     // the WC sign, on the wing's side by the door
     drawStalls();
+
+    // the toilets: the first's against the wall, the second's against its south side, taped across
+    const toilet = ({ x, z, ry, taped }: { x: number; z: number; ry: number; taped: boolean }) =>
+    {
+        const group = add(base, new Group());
+        group.position.set(x, CY, z);
+        group.rotation.y = ry;
+        const bowl = add(group, mesh({ geo: G.cyl, material: matrix.porcelain, x: 0, y: 0.21, z: 0.05, cast: true }));
+        bowl.scale.set(0.18, 0.42, 0.22);
+        add(group, mesh({ geo: G.cyl, material: 0xE8E4DA, x: 0, y: 0.43, z: 0.05 })).scale.set(0.19, 0.03, 0.23);
+        const tank = add(group, mesh({ geo: G.box, material: matrix.porcelain, x: 0, y: 0.62, z: -0.17, cast: true }));
+        tank.scale.set(0.4, 0.4, 0.16);
+
+        if (taped)
+        {
+            for (const scale2 of [-1, 1])
+            {
+                const mesh2 = add(group, mesh({ geo: G.box, material: matrix.tape, x: 0, y: 0.455, z: 0.05 }));
+                mesh2.scale.set(0.5, 0.012, 0.06);
+                mesh2.rotation.y = scale2 * 0.7;
+            }
+        }
+    };
+
+    toilet({ x: LOO.x0 + 0.32, z: (STALLS.a.z0 + STALLS.a.z1) / 2, ry: Math.PI / 2, taped: false });
+    toilet({ x: LOO.x0 + 0.62, z: STALLS.b.z1 - 0.25, ry: Math.PI, taped: true });
 
     function drawStalls()
     {
@@ -366,30 +392,4 @@ export function buildLoo(base: Object3D, still: Object3D)
         card.rotation.z = 0.18;
         (card.material).emissive.setHex(0x302418);
     }
-
-    // the toilets: the first's against the wall, the second's against its south side, taped across
-    const toilet = ({ x, z, ry, taped }: { x: number; z: number; ry: number; taped: boolean }) =>
-    {
-        const group = add(base, new Group());
-        group.position.set(x, CY, z);
-        group.rotation.y = ry;
-        const bowl = add(group, mesh({ geo: G.cyl, material: matrix.porcelain, x: 0, y: 0.21, z: 0.05, cast: true }));
-        bowl.scale.set(0.18, 0.42, 0.22);
-        add(group, mesh({ geo: G.cyl, material: 0xE8E4DA, x: 0, y: 0.43, z: 0.05 })).scale.set(0.19, 0.03, 0.23);
-        const tank = add(group, mesh({ geo: G.box, material: matrix.porcelain, x: 0, y: 0.62, z: -0.17, cast: true }));
-        tank.scale.set(0.4, 0.4, 0.16);
-
-        if (taped)
-        {
-            for (const scale2 of [-1, 1])
-            {
-                const mesh2 = add(group, mesh({ geo: G.box, material: matrix.tape, x: 0, y: 0.455, z: 0.05 }));
-                mesh2.scale.set(0.5, 0.012, 0.06);
-                mesh2.rotation.y = scale2 * 0.7;
-            }
-        }
-    };
-
-    toilet({ x: LOO.x0 + 0.32, z: (STALLS.a.z0 + STALLS.a.z1) / 2, ry: Math.PI / 2, taped: false });
-    toilet({ x: LOO.x0 + 0.62, z: STALLS.b.z1 - 0.25, ry: Math.PI, taped: true });
 }

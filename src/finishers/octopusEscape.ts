@@ -142,6 +142,8 @@ function inkEscape(context: Ctx): Frame
 
     applyEaseOut();
 
+    return frame2;
+
     function applyEaseOut()
     {
         if (time < INK.SQUIRT)
@@ -164,7 +166,7 @@ function inkEscape(context: Ctx): Frame
         else
         {
             // boneless: he sags and slides out sideways from under the champion's grip, round to watch him go by
-            const applyApplyFrom = () =>
+            const escapeInk = () =>
             {
                 const factor2 = ease(seg(time, INK.LET, 1.2));
                 const up      = ease(seg(time, 1.45, 2.0));
@@ -228,11 +230,9 @@ function inkEscape(context: Ctx): Frame
                 frame2.hold = time < 1.0 ? frame2.hold : 0;
             };
 
-            applyApplyFrom();
+            escapeInk();
         }
     }
-
-    return frame2;
 }
 
 export const tight: FinishMove = {
@@ -243,6 +243,28 @@ export const tight: FinishMove = {
         const second = inkT(t1);
 
         applyHead();
+
+        // his blind steps, and the dust as he trips over the straw
+        if (crossed(first, second, 1.0))
+        {
+            fx.ink(fx.at('L', 'head'), 10);
+        }
+
+        if (crossed(first, second, 1.45))
+        {
+            fx.kick('L', 2);
+            fx.word('SLAP!', fx.at('L', 'chest'), { size: 0.6 });
+        }
+
+        for (const scale of [1.15, 1.35, 1.5])
+        {
+            if (crossed(first, second, scale))
+            {
+                fx.dust(fx.at('L', 'foot1'), 3, 0.7);
+            }
+        }
+
+        void context;
 
         function applyHead()
         {
@@ -267,28 +289,6 @@ export const tight: FinishMove = {
                 fx.react('upset');
             }
         }
-
-        // his blind steps, and the dust as he trips over the straw
-        if (crossed(first, second, 1.0))
-        {
-            fx.ink(fx.at('L', 'head'), 10);
-        }
-
-        if (crossed(first, second, 1.45))
-        {
-            fx.kick('L', 2);
-            fx.word('SLAP!', fx.at('L', 'chest'), { size: 0.6 });
-        }
-
-        for (const scale of [1.15, 1.35, 1.5])
-        {
-            if (crossed(first, second, scale))
-            {
-                fx.dust(fx.at('L', 'foot1'), 3, 0.7);
-            }
-        }
-
-        void context;
     },
 };
 const lerpV3                       = (v3: V3, second: V3, factor: number): V3 => [lerp(v3[0], second[0], factor), lerp(v3[1], second[1], factor), lerp(v3[2], second[2], factor)];
@@ -329,6 +329,8 @@ function eightArm(context: Ctx): Frame
 
     applyWrap2();
 
+    return frame2;
+
     function applyWrap2()
     {
         if (time < WRAP.SINK)
@@ -354,7 +356,7 @@ function eightArm(context: Ctx): Frame
         else
         {
             // the swing: he turns with him about his own feet, faster and faster, half a turn, and the champion's legs fly out
-            const applyApplyRing = () =>
+            const swingOpponent = () =>
             {
                 const scale = seg(time, WRAP.SWING, WRAP.GO);
                 const Ts    = WRAP.GO - WRAP.SWING;
@@ -435,11 +437,9 @@ function eightArm(context: Ctx): Frame
                 at2.z = 0;
             };
 
-            applyApplyRing();
+            swingOpponent();
         }
     }
-
-    return frame2;
 }
 
 export const heavy: FinishMove = {

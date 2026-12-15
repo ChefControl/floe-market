@@ -137,6 +137,12 @@ export function tone(toneVoice: ToneVoice)
     const activeVoice = entry;
     applyToneVoice();
 
+    let out: AudioNode = osc;
+
+    addToneVoice();
+
+    addToneVoice2();
+
     function applyToneVoice()
     {
         if (toneVoice.wave)
@@ -165,10 +171,6 @@ export function tone(toneVoice: ToneVoice)
             osc.frequency.exponentialRampToValueAtTime(toneVoice.f2, activeVoice.t1);
         }
     }
-
-    let out: AudioNode = osc;
-
-    addToneVoice();
 
     function addToneVoice()
     {
@@ -206,8 +208,6 @@ export function tone(toneVoice: ToneVoice)
             activeVoice.nodes.push(lfo, depth);
         }
     }
-
-    addToneVoice2();
 
     function addToneVoice2()
     {
@@ -286,6 +286,14 @@ export function vocal(vocalVoice: VocalVoice)
     const activeVoice = entry;
     const sum         = makeSum();
 
+    addLfo();
+
+    sum.connect(entry.g);
+    osc.start(entry.t0);
+    osc.stop(entry.t1 + 0.02);
+    entry.nodes.push(osc, sum);
+    release(osc, entry.nodes);
+
     function makeSum()
     {
         if (folds)
@@ -325,8 +333,6 @@ export function vocal(vocalVoice: VocalVoice)
         return sum;
     }
 
-    addLfo();
-
     function addLfo()
     {
         if (vocalVoice.vib)
@@ -342,12 +348,6 @@ export function vocal(vocalVoice: VocalVoice)
             activeVoice.nodes.push(lfo, depth);
         }
     }
-
-    sum.connect(entry.g);
-    osc.start(entry.t0);
-    osc.stop(entry.t1 + 0.02);
-    entry.nodes.push(osc, sum);
-    release(osc, entry.nodes);
 }
 
 export function noise(noiseVoice: NoiseVoice)
@@ -412,6 +412,10 @@ export function bed(bed2: Bed)
 
     applyLowpass();
 
+    let lfo: OscillatorNode | undefined;
+
+    return finishStop();
+
     function applyLowpass()
     {
         if (bed2.smooth)
@@ -423,10 +427,6 @@ export function bed(bed2: Bed)
             out = lp;
         }
     }
-
-    let lfo: OscillatorNode | undefined;
-
-    return finishStop();
 
     function finishStop()
     {

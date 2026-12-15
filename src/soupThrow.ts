@@ -71,27 +71,6 @@ export function throwStep(values: Set, cut: number[], got: number[]): Step
     {
         const REST = V(BOARD.x + 0.32, BOARD.y + 0.031, BOARD.z + 0.04);
 
-        function cutPieces(): Hand[]
-        {
-            return ROW.map((_, item) =>
-            {
-                const all   = PIECES.flatMap((point, index) => (point.item === item ? [index] : []));
-                const first = LINES.findIndex((left2, j) => PIECES[left2.i].item === item && cut[j] > 0);
-                const ids   = first < 0 ? all : all.filter(factor => factor <= LINES[first].i);
-                const whole = ids.reduce((total2, id) => total2 + PIECES[id].len, 0);
-                let x       = -whole / 2;
-                const offs  = ids.map(id =>
-                {
-                    const vector = V(x + PIECES[id].len / 2, values.pieces[id].userData.y - 0.031, 0);
-                    x += PIECES[id].len;
-
-                    return vector;
-                });
-
-                return { parts: ids.map(id => values.pieces[id]), offs, up: true };
-            });
-        }
-
         function lay(count: number)
         {
             values.row.visible = values.knife.visible = false;
@@ -148,6 +127,168 @@ export function throwStep(values: Set, cut: number[], got: number[]): Step
             return [POT.x + Math.cos(angle) * radius, POT.z + Math.sin(angle) * radius];
         };
 
+        const finish = () =>
+        {
+            this_.stars = STARS[1](got);
+            this_.done = true;
+        };
+
+        const this_: Step = {
+            name: 'Throw', kanji: '投', cap: 'Drag up to aim, let go', shot: 'throw', stars: 0, done: false,
+            start()
+            {
+                values.target.visible = false;
+                aimArc({ vector: null, second: null });
+                lay(i);
+                next();
+            },
+            settle()
+            {
+                lay(Infinity);
+            },
+            update(dt)
+            {
+                time += dt;
+
+                placeFly();
+
+                // while it's aimed, the dotted arc it'll fly along, from where it's held to where it'll land
+                aimArc({ vector: drag && aimAt ? values.hand.position : null, second: drag ? aimAt : null, time, inPot: !!aimAt && Math.hypot(aimAt.x - POT.x, aimAt.z - POT.z) < STEW_R });
+
+                function placeFly()
+                {
+                    if (st === 'hop' && !hops.some(x => hands[i].parts.includes(x.o)))
+                    {
+                        grab();
+                    }
+                    else if (st === 'tip')
+                    {
+                        if (!hops.some(x => rest.includes(x.o)))
+                        {
+                            finish();
+                        }
+                    }
+                    else if (st === 'fly' && fly)
+                    {
+                        fly.t = Math.min(1, fly.t + dt / 0.55);
+                        const factor = fly.t;
+                        arcAt({ vector: fly.a, second: fly.b, factor, out: values.hand.position });
+                        values.hand.rotation.x += dt * 9;
+                        values.hand.rotation.z += dt * 5;
+
+                        if (factor >= 1)
+                        {
+                            land();
+                        }
+                    }
+                    else if (st === 'wait' && (wait -= dt) <= 0)
+                    {
+                        i++;
+                        next();
+                    }
+                    else if (st === 'ready' && !drag)
+                    {
+                        values.hand.position.y = REST.y + Math.abs(Math.sin(time * 5)) * 0.03;
+                    }
+                }
+            },
+            down(x, y)
+            {
+                if (st === 'ready')
+                {
+                    drag = { x, y };
+                }
+            },
+            move(x, y)
+            {
+                if (!drag || st !== 'ready')
+                {
+                    return;
+                }
+
+                // (it follows the finger a little, up off the board, and its shadow shows where it'd land)
+                const dy = clamp((drag.y - y) / viewSize.h, 0, 0.2);
+                values.hand.position.set(REST.x + clamp((x - drag.x) / viewSize.w, -0.15, 0.15) * 0.8, REST.y + dy * 0.6, REST.z - dy * 0.4);
+                const vector = y < drag.y - 14 ? onStew(drag.x + (x - drag.x) * 2.7, drag.y + (y - drag.y) * 2.7) : null;
+                values.target.visible = !!vector && Math.hypot(vector.x - POT.x, vector.z - POT.z) < STEW_R;
+
+                if (vector)
+                {
+                    values.target.position.set(vector.x, STEW_Y + stewH(vector.x, vector.z) + 0.012, vector.z);
+                }
+
+                aimAt = vector;
+            },
+            up(x, y)
+            {
+                if (!drag || st !== 'ready')
+                {
+                    drag = null;
+
+                    return;
+                }
+
+                const dx   = x - drag.x;
+                const dy   = y - drag.y;
+                const from = drag;
+                drag = null;
+                values.target.visible = false;
+                aimAt = null;
+                aimArc({ vector: null, second: null });
+
+                // where the drag points, carried on 2.7 times as far
+                if (dy > -14)
+                {
+                    values.hand.position.copy(REST);
+                    callout({ text: 'Drag it up', at: REST.clone().setY(REST.y + 0.25), score: 0.5 });
+
+                    return;
+                }
+
+                const vector = onStew(from.x + dx * 2.7, from.y + dy * 2.7);
+
+                if (!vector)
+                {
+                    return;
+                }
+
+                fly = { a: values.hand.position.clone(), b: vector, t: 0 };
+                st = 'fly';
+            },
+            leave()
+            {
+                land();
+
+                if (got.length >= hands.length)
+                {
+                    finish();
+                }
+            },
+        };
+
+        return this_;
+
+        function cutPieces(): Hand[]
+        {
+            return ROW.map((_, item) =>
+            {
+                const all   = PIECES.flatMap((point, index) => (point.item === item ? [index] : []));
+                const first = LINES.findIndex((left2, j) => PIECES[left2.i].item === item && cut[j] > 0);
+                const ids   = first < 0 ? all : all.filter(factor => factor <= LINES[first].i);
+                const whole = ids.reduce((total2, id) => total2 + PIECES[id].len, 0);
+                let x       = -whole / 2;
+                const offs  = ids.map(id =>
+                {
+                    const vector = V(x + PIECES[id].len / 2, values.pieces[id].userData.y - 0.031, 0);
+                    x += PIECES[id].len;
+
+                    return vector;
+                });
+
+                return { parts: ids.map(id => values.pieces[id]), offs, up: true };
+            });
+        }
+
         function tip()
         {
             st = 'tip';
@@ -165,12 +306,6 @@ export function throwStep(values: Set, cut: number[], got: number[]): Step
                 } });
             });
         }
-
-        const finish = () =>
-        {
-            this_.stars = STARS[1](got);
-            this_.done = true;
-        };
 
         function next()
         {
@@ -277,141 +412,6 @@ export function throwStep(values: Set, cut: number[], got: number[]): Step
             st = 'wait';
             wait = 0.3;
         }
-
-        const this_: Step = {
-            name: 'Throw', kanji: '投', cap: 'Drag up to aim, let go', shot: 'throw', stars: 0, done: false,
-            start()
-            {
-                values.target.visible = false;
-                aimArc({ vector: null, second: null });
-                lay(i);
-                next();
-            },
-            settle()
-            {
-                lay(Infinity);
-            },
-            update(dt)
-            {
-                time += dt;
-
-                placeFly();
-
-                function placeFly()
-                {
-                    if (st === 'hop' && !hops.some(x => hands[i].parts.includes(x.o)))
-                    {
-                        grab();
-                    }
-                    else if (st === 'tip')
-                    {
-                        if (!hops.some(x => rest.includes(x.o)))
-                        {
-                            finish();
-                        }
-                    }
-                    else if (st === 'fly' && fly)
-                    {
-                        fly.t = Math.min(1, fly.t + dt / 0.55);
-                        const factor = fly.t;
-                        arcAt({ vector: fly.a, second: fly.b, factor, out: values.hand.position });
-                        values.hand.rotation.x += dt * 9;
-                        values.hand.rotation.z += dt * 5;
-
-                        if (factor >= 1)
-                        {
-                            land();
-                        }
-                    }
-                    else if (st === 'wait' && (wait -= dt) <= 0)
-                    {
-                        i++;
-                        next();
-                    }
-                    else if (st === 'ready' && !drag)
-                    {
-                        values.hand.position.y = REST.y + Math.abs(Math.sin(time * 5)) * 0.03;
-                    }
-                }
-
-                // while it's aimed, the dotted arc it'll fly along, from where it's held to where it'll land
-                aimArc({ vector: drag && aimAt ? values.hand.position : null, second: drag ? aimAt : null, time, inPot: !!aimAt && Math.hypot(aimAt.x - POT.x, aimAt.z - POT.z) < STEW_R });
-            },
-            down(x, y)
-            {
-                if (st === 'ready')
-                {
-                    drag = { x, y };
-                }
-            },
-            move(x, y)
-            {
-                if (!drag || st !== 'ready')
-                {
-                    return;
-                }
-
-                // (it follows the finger a little, up off the board, and its shadow shows where it'd land)
-                const dy = clamp((drag.y - y) / viewSize.h, 0, 0.2);
-                values.hand.position.set(REST.x + clamp((x - drag.x) / viewSize.w, -0.15, 0.15) * 0.8, REST.y + dy * 0.6, REST.z - dy * 0.4);
-                const vector = y < drag.y - 14 ? onStew(drag.x + (x - drag.x) * 2.7, drag.y + (y - drag.y) * 2.7) : null;
-                values.target.visible = !!vector && Math.hypot(vector.x - POT.x, vector.z - POT.z) < STEW_R;
-
-                if (vector)
-                {
-                    values.target.position.set(vector.x, STEW_Y + stewH(vector.x, vector.z) + 0.012, vector.z);
-                }
-
-                aimAt = vector;
-            },
-            up(x, y)
-            {
-                if (!drag || st !== 'ready')
-                {
-                    drag = null;
-
-                    return;
-                }
-
-                const dx   = x - drag.x;
-                const dy   = y - drag.y;
-                const from = drag;
-                drag = null;
-                values.target.visible = false;
-                aimAt = null;
-                aimArc({ vector: null, second: null });
-
-                // where the drag points, carried on 2.7 times as far
-                if (dy > -14)
-                {
-                    values.hand.position.copy(REST);
-                    callout({ text: 'Drag it up', at: REST.clone().setY(REST.y + 0.25), score: 0.5 });
-
-                    return;
-                }
-
-                const vector = onStew(from.x + dx * 2.7, from.y + dy * 2.7);
-
-                if (!vector)
-                {
-                    return;
-                }
-
-                fly = { a: values.hand.position.clone(), b: vector, t: 0 };
-                st = 'fly';
-            },
-            leave()
-            {
-                land();
-
-                if (got.length >= hands.length)
-                {
-                    finish();
-                }
-            },
-        };
-
-        return this_;
     }
 }
 

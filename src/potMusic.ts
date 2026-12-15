@@ -148,6 +148,14 @@ const rush: PotStyle = {
 
         applyGloop();
 
+        applyGrit();
+
+        // bubbles here and there, on the chord's notes
+        if (scale % 2 === 0 && hash(i) < PLAY_THRESHOLD)
+        {
+            blub(72 + root % 12 + [0, root ? 4 : 3, 7][Math.floor(hash(i + 999) * 3)] - (root >= PLAY_ROOT_LIMIT ? 12 : 0), time, 0.022);
+        }
+
         function applyGloop()
         {
             if (scale === 0)
@@ -194,8 +202,6 @@ const rush: PotStyle = {
             }
         }
 
-        applyGrit();
-
         function applyGrit()
         {
             if (scale === PLAY_SCALE_VALUE || scale === PLAY_SCALE_VALUE_5)
@@ -227,12 +233,6 @@ const rush: PotStyle = {
                     blub(model + 12, time + 60 / 132 / 4, 0.022);
                 }
             }
-        }
-
-        // bubbles here and there, on the chord's notes
-        if (scale % 2 === 0 && hash(i) < PLAY_THRESHOLD)
-        {
-            blub(72 + root % 12 + [0, root ? 4 : 3, 7][Math.floor(hash(i + 999) * 3)] - (root >= PLAY_ROOT_LIMIT ? 12 : 0), time, 0.022);
         }
     },
 };

@@ -207,11 +207,27 @@ function merge(pieces: Piece[], ats: Matrix4[], skin: boolean)
     let at                            = 0;
     let ia                            = 0;
 
-    return finishApplyPiece2();
+    return finishClothes();
 
-    function finishApplyPiece2()
+    function finishClothes()
     {
         applyPiece2();
+
+        const geometry2 = new BufferGeometry();
+        geometry2.setAttribute('position', new BufferAttribute(pos, 3));
+        geometry2.setAttribute('normal', new BufferAttribute(nor, 3, true));
+        geometry2.setAttribute('color', new BufferAttribute(col, 3, true));
+
+        if (bone)
+        {
+            geometry2.setAttribute('skinIndex', new BufferAttribute(bone, 4));
+            geometry2.setAttribute('skinWeight', new BufferAttribute(weight!, 4, true));
+            geometry2.userData.boxes = boxes;
+        }
+
+        geometry2.setIndex(new BufferAttribute(index, 1));
+
+        return geometry2;
 
         function applyPiece2()
         {
@@ -263,22 +279,6 @@ function merge(pieces: Piece[], ats: Matrix4[], skin: boolean)
                 applyBase();
             }
         }
-
-        const geometry2 = new BufferGeometry();
-        geometry2.setAttribute('position', new BufferAttribute(pos, 3));
-        geometry2.setAttribute('normal', new BufferAttribute(nor, 3, true));
-        geometry2.setAttribute('color', new BufferAttribute(col, 3, true));
-
-        if (bone)
-        {
-            geometry2.setAttribute('skinIndex', new BufferAttribute(bone, 4));
-            geometry2.setAttribute('skinWeight', new BufferAttribute(weight!, 4, true));
-            geometry2.userData.boxes = boxes;
-        }
-
-        geometry2.setIndex(new BufferAttribute(index, 1));
-
-        return geometry2;
     }
 }
 

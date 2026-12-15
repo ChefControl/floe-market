@@ -1,3 +1,4 @@
+import { CELLAR_STAGE } from './layout';
 import { goal, offered, tiles, redrawTile, showProgress, locked, tipOf, type UnlockId, type Tile } from './upgradeTiles';
 
 export * from './upgradeTiles';
@@ -32,9 +33,6 @@ import { toast } from './ui';
 import { FY, V } from './util';
 import { MAX_MACHINES } from './cellarPlan';
 import { wallet } from './wallet';
-
-const APPLY_UNLOCK_TILE_STAGE_VALUE    = 3;
-const SYNC_RING_TILES_TILE_STAGE_VALUE = 3;
 
 export function buyFromMenu(tile: Tile)
 {
@@ -122,6 +120,28 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
 
     applyPop();
 
+    applyPop2();
+
+    applyTables();
+
+    // (the cellar's own: loading a save, the cellar's state comes back by itself, ring.ts's loadCellar)
+    if (tile.stage === CELLAR_STAGE && !tile.gold)
+    {
+        if (silent)
+        {
+            return;
+        }
+
+        ringUnlock(tile);
+
+        if (!tile.done)
+        {
+            return;
+        }
+    }
+
+    return finishTile();
+
     function applyPop()
     {
         if (id === 'pack')
@@ -171,8 +191,6 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
             pop(net.g);
         }
     }
-
-    applyPop2();
 
     function applyPop2()
     {
@@ -224,8 +242,6 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
         }
     }
 
-    applyTables();
-
     function applyTables()
     {
         if (id === 'tables')
@@ -253,24 +269,6 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
             enterStage3({ silent });
         }
     }
-
-    // (the cellar's own: loading a save, the cellar's state comes back by itself, ring.ts's loadCellar)
-    if (tile.stage === APPLY_UNLOCK_TILE_STAGE_VALUE && !tile.gold)
-    {
-        if (silent)
-        {
-            return;
-        }
-
-        ringUnlock(tile);
-
-        if (!tile.done)
-        {
-            return;
-        }
-    }
-
-    return finishTile();
 
     function finishTile()
     {
@@ -301,7 +299,7 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
         unlock();
         unlockFx(tile, 1.1, (tile.y ?? FY) + 0.05);
 
-        if (id !== 'roulette' && tile.stage !== APPLY_UNLOCK_TILE_STAGE_VALUE)
+        if (id !== 'roulette' && tile.stage !== CELLAR_STAGE)
         {
             spotlight(shown.length ? shown : [player.g]);
         }
@@ -331,6 +329,24 @@ function ringUnlock(tile: Tile)
     }
 
     applySlide();
+
+    if (id === 'mama')
+    {
+        buyMama();
+    }
+
+    if (id === 'hall')
+    {
+        buyHall();
+    }
+
+    if (id === 'tier1' || id === 'tier2' || id === 'tier3')
+    {
+        const count = Number(id.slice(4));
+        setTier(count);
+        showVenue(count);
+        on.built({ tier: count });
+    }
 
     function applySlide()
     {
@@ -362,24 +378,6 @@ function ringUnlock(tile: Tile)
 
             on.built({ slide: true });
         }
-    }
-
-    if (id === 'mama')
-    {
-        buyMama();
-    }
-
-    if (id === 'hall')
-    {
-        buyHall();
-    }
-
-    if (id === 'tier1' || id === 'tier2' || id === 'tier3')
-    {
-        const count = Number(id.slice(4));
-        setTier(count);
-        showVenue(count);
-        on.built({ tier: count });
     }
 }
 
@@ -477,7 +475,7 @@ export function syncRingTiles()
 {
     for (const tile of tiles)
     {
-        if (tile.stage === SYNC_RING_TILES_TILE_STAGE_VALUE && !tile.gold)
+        if (tile.stage === CELLAR_STAGE && !tile.gold)
         {
             syncRingTile(tile);
         }

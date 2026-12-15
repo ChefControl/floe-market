@@ -213,9 +213,9 @@ function frame(now: number)
     // playing paddle ball on the beach (beach.ts): in on the court from the side
     drawBeach();
 
-    addAddJitter();
+    positionCamera();
 
-    function addAddJitter()
+    function positionCamera()
     {
         if (beachCam.k > 0)
         {
@@ -226,6 +226,19 @@ function frame(now: number)
 
         // the cooking show at the pot: its own camera on the stew (chanko.ts), jolting a little on a chop
         addJitter();
+
+        sun.target.position.copy(look);
+
+        keepInSight(dt, view.k);
+        updHint({ dt, walking: !!inputVec() });
+        updPointers(dt);
+        drawTutorial(dt);
+        hud(dt);
+        // (down in the cellar, the world up top isn't drawn: levelCull.ts)
+        const showAbove = hideAbove();
+        renderer.render(scene, camera);
+        showAbove();
+        drawWay();
 
         function addJitter()
         {
@@ -269,19 +282,6 @@ function frame(now: number)
             fog.far = 70 * view.zoom;
             sun.position.copy(look).add(sunOff);
         }
-
-        sun.target.position.copy(look);
-
-        keepInSight(dt, view.k);
-        updHint({ dt, walking: !!inputVec() });
-        updPointers(dt);
-        drawTutorial(dt);
-        hud(dt);
-        // (down in the cellar, the world up top isn't drawn: levelCull.ts)
-        const showAbove = hideAbove();
-        renderer.render(scene, camera);
-        showAbove();
-        drawWay();
     }
 
     if (loading)

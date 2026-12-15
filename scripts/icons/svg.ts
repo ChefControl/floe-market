@@ -120,8 +120,8 @@ export class SvgCtx
     }
     rotate(a: number)
     {
-        const c  = Math.cos(a);
-        const  s = Math.sin(a);
+        const c = Math.cos(a);
+        const s = Math.sin(a);
         this.s.m = mul(this.s.m, [c, s, -s, c, 0, 0]);
     }
 
@@ -202,7 +202,7 @@ export class SvgCtx
         }
 
         const cr       = Math.cos(rot);
-        const  sr      = Math.sin(rot);
+        const sr       = Math.sin(rot);
         const at       = (a: number) => [cx + rx * Math.cos(a) * cr - ry * Math.sin(a) * sr, cy + rx * Math.cos(a) * sr + ry * Math.sin(a) * cr];
         const d        = (a: number) => [-rx * Math.sin(a) * cr - ry * Math.cos(a) * sr, -rx * Math.sin(a) * sr + ry * Math.cos(a) * cr];
         const [x0, y0] = at(a0);
@@ -217,17 +217,17 @@ export class SvgCtx
         }
 
         const steps = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 2) - 1e-9));
-        const  h    = sweep / steps;
+        const h     = sweep / steps;
         const k     = 4 / 3 * Math.tan(h / 4);
 
         for (let i = 0; i < steps; i++)
         {
-            const s           = a0 + i * h;
-            const  e          = s + h;
-            const  [px, py]   = at(s);
-            const  [qx, qy]   = at(e);
-            const  [dx0, dy0] = d(s);
-            const  [dx1, dy1] = d(e);
+            const s          = a0 + i * h;
+            const e          = s + h;
+            const [px, py]   = at(s);
+            const [qx, qy]   = at(e);
+            const [dx0, dy0] = d(s);
+            const [dx1, dy1] = d(e);
             this.bezierCurveTo(px + k * dx0, py + k * dy0, qx - k * dx1, qy - k * dy1, qx, qy);
         }
     }
@@ -238,11 +238,11 @@ export class SvgCtx
     arcTo(x1: number, y1: number, x2: number, y2: number, r: number)
     {
         const x0    = this.x;
-        const  y0   = this.y;
+        const y0    = this.y;
         const v1    = [x0 - x1, y0 - y1];
-        const  v2   = [x2 - x1, y2 - y1];
+        const v2    = [x2 - x1, y2 - y1];
         const l1    = Math.hypot(v1[0], v1[1]);
-        const  l2   = Math.hypot(v2[0], v2[1]);
+        const l2    = Math.hypot(v2[0], v2[1]);
         const cross = v1[0] * v2[1] - v1[1] * v2[0];
 
         if (!r || !l1 || !l2 || Math.abs(cross) < 1e-9)
@@ -253,16 +253,16 @@ export class SvgCtx
         }
 
         const ang = Math.acos((v1[0] * v2[0] + v1[1] * v2[1]) / (l1 * l2));
-        const  t  = r / Math.tan(ang / 2);
+        const t   = r / Math.tan(ang / 2);
         const u1  = [v1[0] / l1, v1[1] / l1];
-        const  u2 = [v2[0] / l2, v2[1] / l2];
+        const u2  = [v2[0] / l2, v2[1] / l2];
         const p1  = [x1 + u1[0] * t, y1 + u1[1] * t];
-        const  p2 = [x1 + u2[0] * t, y1 + u2[1] * t];
+        const p2  = [x1 + u2[0] * t, y1 + u2[1] * t];
         const bis = [u1[0] + u2[0], u1[1] + u2[1]];
-        const  bl = Math.hypot(bis[0], bis[1]);
-        const  dc = r / Math.sin(ang / 2);
+        const bl  = Math.hypot(bis[0], bis[1]);
+        const dc  = r / Math.sin(ang / 2);
         const cx  = x1 + bis[0] / bl * dc;
-        const  cy = y1 + bis[1] / bl * dc;
+        const cy  = y1 + bis[1] / bl * dc;
         this.lineTo(p1[0], p1[1]);
         this.arc(cx, cy, r, Math.atan2(p1[1] - cy, p1[0] - cx), Math.atan2(p2[1] - cy, p2[0] - cx), cross > 0);
     }
@@ -289,15 +289,15 @@ export class SvgCtx
         }
 
         const [col, a] = paint(this.s.stroke);
-        const  m       = this.s.m;
-        const  k       = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+        const m        = this.s.m;
+        const k        = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
         this.out.push(`<path d="${this.d.join('')}" fill="none" stroke="${col}"${a < 1 ? ` stroke-opacity="${a}"` : ''}`
       + ` stroke-width="${n(this.s.lw * k)}" stroke-linecap="${this.s.cap}" stroke-linejoin="${this.s.join}"${this.clipAttr()}/>`);
     }
     clip()
     {
-        const id      = `c${this.clips++}`;
-        const  parent = this.clipAttr();
+        const id     = `c${this.clips++}`;
+        const parent = this.clipAttr();
         this.defs.push(`<clipPath id="${id}"><path d="${this.d.join('')}"${parent}/></clipPath>`);
         this.s.clip.push(id);
     }

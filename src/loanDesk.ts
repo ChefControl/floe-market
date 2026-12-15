@@ -3,7 +3,7 @@ import { CY } from './cellar';
 import { BOOTH_PADS, DESKS } from './cellarPlan';
 import { apart, dice } from './kit';
 import { CHIP } from './fight';
-import { found, inUndertow, level, stage } from './layout';
+import { CELLAR_STAGE, found, inUndertow, level, stage } from './layout';
 import { met } from './meet';
 import { borrow, canBorrow, freezeLimit, INTEREST, LOAN_FLOOR, LOAN_STEP, maxLoan, owed, owedAtFirst, payBack, repay, SHARE } from './loan';
 import { player } from './player';
@@ -12,9 +12,6 @@ import { popText } from './ui';
 import { state } from './uiKit';
 import { V } from './util';
 import { addMoney, wallet } from './wallet';
-
-const OUT_STAGE_N_VALUE       = 3;
-const UPD_LOANS_STAGE_N_VALUE = 3;
 
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('loans');
@@ -151,6 +148,14 @@ export function updLoans(dt: number)
 
     advanceOut();
 
+    if (wasOwed > 0 && owed() <= 0 && stage.n === CELLAR_STAGE)
+    {
+        const at = player.g.position;
+        popText("🦈 Harry's paid off", { x: at.x, y: at.y + 2.4, z: at.z });
+    }
+
+    wasOwed = owed();
+
     function advanceOut()
     {
         if (pad.upd(dt) && !panel.hidden)
@@ -165,7 +170,7 @@ export function updLoans(dt: number)
             }
         }
 
-        const out = stage.n === OUT_STAGE_N_VALUE && owed() > 0;
+        const out = stage.n === CELLAR_STAGE && owed() > 0;
         const key = out ? `${Math.ceil(owed())}|${owedAtFirst()}` : '';
 
         if (key !== shown)
@@ -181,14 +186,6 @@ export function updLoans(dt: number)
             }
         }
     }
-
-    if (wasOwed > 0 && owed() <= 0 && stage.n === UPD_LOANS_STAGE_N_VALUE)
-    {
-        const at = player.g.position;
-        popText("🦈 Harry's paid off", { x: at.x, y: at.y + 2.4, z: at.z });
-    }
-
-    wasOwed = owed();
 }
 
 export const loansMsg = () => msg.textContent ?? '';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/icons/bosses';
-import { bought, FLOE_SUSHI, loadGame, MARKET, overHall, type SaveFixture } from './helpers';
+import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET, overHall, type SaveFixture } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI       = [...MARKET, 'sushi', ...FLOE_SUSHI];
@@ -75,10 +75,7 @@ describe('the Undertow', () =>
         const need = fight.toBeat(fight.BOSSES[1]);
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < need && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, need);
 
             return F().rush!.done;
         }, 31 + fight.WALK_IN);

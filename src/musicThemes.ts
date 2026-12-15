@@ -1,5 +1,5 @@
 import { audioContext, buses, hz, noise, onAudio, rnd, tone, type Voice } from './audio';
-import { level, stage } from './layout';
+import { CELLAR_STAGE, level, stage } from './layout';
 import { current, type Season } from './season';
 
 export const musicThemesState = {
@@ -52,7 +52,6 @@ export const PLAY_GLOOP_THRESHOLD_VALUE      = 7;
 export const PLAY_GLOOP_SCALE_VALUE_7        = 12;
 export const PLAY_GLOOP_LAYER_LIMIT_2        = 4;
 export const PLAY_GLOOP_THRESHOLD_LIMIT      = 4;
-const CELLAR_STAGE_N_VALUE                   = 3;
 const NEW_VERSE_POS_VALUE                    = 4;
 export const PLAY_CAFE_PARTS_LIMIT           = 3;
 export const PLAY_CAFE_SCALE_VALUE           = 3;
@@ -449,6 +448,11 @@ export function playMarket(i: number, at: number, parts: number)
 
     applyNote();
 
+    if (parts >= PLAY_MARKET_PARTS_LIMIT_2 && (scale === 0 || scale === PLAY_MARKET_SCALE_VALUE_2))
+    {
+        kalimba(factor - 12, at, 0.06);
+    }
+
     function applyNote()
     {
         if (parts >= 2)
@@ -484,11 +488,6 @@ export function playMarket(i: number, at: number, parts: number)
             }
         }
     }
-
-    if (parts >= PLAY_MARKET_PARTS_LIMIT_2 && (scale === 0 || scale === PLAY_MARKET_SCALE_VALUE_2))
-    {
-        kalimba(factor - 12, at, 0.06);
-    }
 }
 
 // ---------- playing ----------
@@ -498,7 +497,7 @@ let tune: Note[][] = [];
 let verses          = 0;
 let resting         = false;
 export const market = () => stage.n === 1;
-export const cellar = () => stage.n === CELLAR_STAGE_N_VALUE && level.down;
+export const cellar = () => stage.n === CELLAR_STAGE && level.down;
 
 export function newVerse()
 {

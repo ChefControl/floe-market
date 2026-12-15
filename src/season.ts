@@ -168,6 +168,8 @@ function updWeather(dt: number, at: XZ, clear: number)
 
     advancePosition2();
 
+    flakeGeo.attributes.position.needsUpdate = true;
+
     function advancePosition2()
     {
         for (let i = 0; i < scale.n; i++)
@@ -197,8 +199,6 @@ function updWeather(dt: number, at: XZ, clear: number)
             flakePos[i * 3 + 2] = z;
         }
     }
-
-    flakeGeo.attributes.position.needsUpdate = true;
 }
 
 // ---------- the HUD chip ----------

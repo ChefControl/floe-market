@@ -118,9 +118,16 @@ export function rbox({ width, height: height2, depth: distance, radius: radius2 
         const index: number[] = [];
 
         const geometry2 = new BufferGeometry();
-        addAddSetAttribute();
+        bevelVertices();
 
-        function addAddSetAttribute()
+        geometry2.addGroup(36, index.length - 36, 0);
+        boxes.set(key, geometry2);
+        // its shadow is a plain box, a little in from the bevels so they never shade themselves
+        bevelled.set(geometry2, [width - rr * 1.2, height2 - rr * 1.2, distance - rr * 1.2]);
+
+        return geometry2;
+
+        function bevelVertices()
         {
             for (let i = 0; i < position2.count; i++)
             {
@@ -222,13 +229,6 @@ export function rbox({ width, height: height2, depth: distance, radius: radius2 
                 }
             }
         }
-
-        geometry2.addGroup(36, index.length - 36, 0);
-        boxes.set(key, geometry2);
-        // its shadow is a plain box, a little in from the bevels so they never shade themselves
-        bevelled.set(geometry2, [width - rr * 1.2, height2 - rr * 1.2, distance - rr * 1.2]);
-
-        return geometry2;
     }
 }
 
@@ -287,6 +287,14 @@ export function pack(pieces: Piece[])
     let ia      = 0;
 
     applyGeo();
+
+    const geometry2 = new BufferGeometry();
+    geometry2.setAttribute('position', new BufferAttribute(pos, 3));
+    geometry2.setAttribute('normal', new BufferAttribute(nor, 3, true));
+    geometry2.setAttribute('color', new BufferAttribute(col, 3, true));
+    geometry2.setIndex(new BufferAttribute(index, 1));
+
+    return geometry2;
 
     function applyGeo()
     {
@@ -367,14 +375,6 @@ export function pack(pieces: Piece[])
             applyElements2();
         }
     }
-
-    const geometry2 = new BufferGeometry();
-    geometry2.setAttribute('position', new BufferAttribute(pos, 3));
-    geometry2.setAttribute('normal', new BufferAttribute(nor, 3, true));
-    geometry2.setAttribute('color', new BufferAttribute(col, 3, true));
-    geometry2.setIndex(new BufferAttribute(index, 1));
-
-    return geometry2;
 }
 
 pack.count = (pieces: Piece[]) => pieces.reduce((total, piece) => total + (piece.geo.index?.count ?? piece.geo.attributes.position.count), 0);

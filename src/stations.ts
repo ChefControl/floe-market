@@ -40,6 +40,25 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
 
         drawFillStyle();
 
+        context.strokeStyle = 'rgba(90,55,25,.4)';
+        context.lineWidth = 2;
+
+        for (let i = 1; i < count; i++)
+        {
+            context.beginPath();
+            context.moveTo(i * cw, 0);
+            context.lineTo(i * cw, height);
+            context.stroke();
+        }
+
+        for (let j = 1; j < model; j++)
+        {
+            context.beginPath();
+            context.moveTo(0, j * ch);
+            context.lineTo(width, j * ch);
+            context.stroke();
+        }
+
         function drawFillStyle()
         {
             for (let i = 0; i < count; i++)
@@ -59,25 +78,6 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
                     }
                 }
             }
-        }
-
-        context.strokeStyle = 'rgba(90,55,25,.4)';
-        context.lineWidth = 2;
-
-        for (let i = 1; i < count; i++)
-        {
-            context.beginPath();
-            context.moveTo(i * cw, 0);
-            context.lineTo(i * cw, height);
-            context.stroke();
-        }
-
-        for (let j = 1; j < model; j++)
-        {
-            context.beginPath();
-            context.moveTo(0, j * ch);
-            context.lineTo(width, j * ch);
-            context.stroke();
         }
     });
     const side  = mat(0xB98A5A);

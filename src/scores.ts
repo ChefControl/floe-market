@@ -51,14 +51,6 @@ async function fill()
     const count = ++asked;
     applyTrue();
 
-    function applyTrue()
-    {
-        list.replaceChildren();
-        list.setAttribute('aria-busy', 'true');
-        me.textContent = 'Loading…';
-        join.hidden = true;
-    }
-
     try
     {
         const cloudBackend = await connect();
@@ -122,6 +114,14 @@ async function fill()
     if (count === asked)
     {
         join.hidden = !!cloud.user;
+    }
+
+    function applyTrue()
+    {
+        list.replaceChildren();
+        list.setAttribute('aria-busy', 'true');
+        me.textContent = 'Loading…';
+        join.hidden = true;
     }
 }
 

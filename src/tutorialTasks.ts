@@ -2,7 +2,7 @@ import { buyButtonShown, touchBuy } from './buy';
 import { BAR_PAD, BIN_PADS, COUNTER_PAD, machinePad, POT_PAD, type Pad } from './cellarPlan';
 import { MODS, mods } from './economy';
 import { bossOf, canCook, doneCount, currentFight, forecast, lineRoom, mach, nextBoss, PER_BATCH, toBeat } from './fight';
-import { CELLAR_Y, level, stage } from './layout';
+import { CELLAR_STAGE, CELLAR_Y, level, stage } from './layout';
 import { player } from './player';
 import { staging } from './stageView';
 import { locked, onOffer, tiles, type Tile } from './upgradeTiles';
@@ -16,12 +16,7 @@ export const tutorialTasksState = {
         return fromDevice;
     },
 };
-const BOUGHT_BELOW_MOD_STAGE_VALUE         = 3;
-export const BELOW_STEP_STAGE_VALUE        = 3;
-const LIVE_STEP_STAGE_VALUE                = 3;
-export const CELLAR_KNOWN_STEP_STAGE_VALUE = 3;
-export const COMPLETE_COUNT                = 3;
-export const UPD_TUTORIAL_STEP_STAGE_VALUE = 3;
+export const COMPLETE_COUNT = 3;
 
 export type Lesson = 'fish' | 'pick' | 'sell' | 'cash' | 'buy' | 'shop' | 'harpoon' | 'stars'
   | 'arrive' | 'bins' | 'prep' | 'pot' | 'bowls' | 'fed' | 'cook' | 'gong' | 'bench' | 'chips' | 'power' | 'grow'
@@ -112,7 +107,7 @@ export const down    = (pad: Pad, radius = pad.r): Spot => ({ x: pad.x, y: CELLA
 const carried        = (kind: string) => player.back.all().filter(mesh2 => mesh2.userData.kind === kind).length;
 export const holding = (...kinds: string[]) => kinds.some(key2 => carried(key2) > 0);
 
-export const boughtBelow = () => MODS.some(mod => mod.stage === BOUGHT_BELOW_MOD_STAGE_VALUE && mods[mod.id] > 0) || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1
+export const boughtBelow = () => MODS.some(mod => mod.stage === CELLAR_STAGE && mods[mod.id] > 0) || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1
   || Object.values(currentFight().hires).some(Boolean) || currentFight().tier > 0;
 
 export const served = () => currentFight().beaten > 0 || currentFight().earned.length > 0 || currentFight().pot.length + currentFight().counter.length + currentFight().stall.length > 0
@@ -349,6 +344,6 @@ export function learn(ids: readonly unknown[])
 }
 
 export const due  = (step: Step) => !learnt.has(step.id) && (!step.after || learnt.has(step.after));
-export const live = (step: Step) => (step.stage ?? 1) === stage.n && !staging() && (step.stage !== LIVE_STEP_STAGE_VALUE || level.down);
+export const live = (step: Step) => (step.stage ?? 1) === stage.n && !staging() && (step.stage !== CELLAR_STAGE || level.down);
 // A price, in the goal's money (rounded up; what's saved so far, `held`, rounded down).
 export const cost = ({ goal2, value, held = false }: { goal2: Goal; value: number; held?: boolean }) => (goal2.inChips ? chips({ dollars: value, up: !held }) : price(value));

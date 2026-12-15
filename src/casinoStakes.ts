@@ -80,28 +80,6 @@ export function gamePad(
 
             advanceAsk();
 
-            function advanceAsk()
-            {
-                if (ask)
-                {
-                    if (!on)
-                    {
-                        playing = false;
-                    }
-                    else if (wait > 0)
-                    {
-                        playing = true;
-                    }
-
-                    const asking = ask.near(on && !playing);
-
-                    if (asking !== !height.ask!.hidden)
-                    {
-                        height.ask!.hidden = !asking;
-                    }
-                }
-            }
-
             const near = card.near(on && playing);
 
             if (near !== open)
@@ -161,6 +139,28 @@ export function gamePad(
             }
 
             return open;
+
+            function advanceAsk()
+            {
+                if (ask)
+                {
+                    if (!on)
+                    {
+                        playing = false;
+                    }
+                    else if (wait > 0)
+                    {
+                        playing = true;
+                    }
+
+                    const asking = ask.near(on && !playing);
+
+                    if (asking !== !height.ask!.hidden)
+                    {
+                        height.ask!.hidden = !asking;
+                    }
+                }
+            }
         },
     };
 }

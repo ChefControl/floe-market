@@ -164,6 +164,10 @@ export function hideAbove(): () => void
 
     addKids();
 
+    last = hidden.length;
+
+    return show;
+
     function addKids()
     {
         for (const callback of beforeDrawing)
@@ -195,10 +199,6 @@ export function hideAbove(): () => void
             }
         }
     }
-
-    last = hidden.length;
-
-    return show;
 }
 
 const beforeDrawing: ((dt: number) => void)[] = [];
@@ -249,6 +249,16 @@ function fitShadows()
 
     applyRay();
 
+    // (in half-metre steps, so it isn't remade every frame as the camera eases)
+    const snap   = ({ value2, up }: { value2: number; up: boolean }) => Math.max(-MOST, Math.min(MOST, (up ? Math.ceil : Math.floor)(value2 / STEP) * STEP));
+    const second = { left: snap({ value2: x0 - MARGIN, up: false }), right: snap({ value2: x1 + MARGIN, up: true }), bottom: snap({ value2: y0 - MARGIN, up: false }), top: snap({ value2: y1 + MARGIN, up: true }) };
+
+    if (second.left !== shadowCam.left || second.right !== shadowCam.right || second.top !== shadowCam.top || second.bottom !== shadowCam.bottom)
+    {
+        Object.assign(shadowCam, second);
+        shadowCam.updateProjectionMatrix();
+    }
+
     function applyRay()
     {
         for (const height of LEVELS)
@@ -268,16 +278,6 @@ function fitShadows()
                 y1 = Math.max(y1, py);
             }
         }
-    }
-
-    // (in half-metre steps, so it isn't remade every frame as the camera eases)
-    const snap   = ({ value2, up }: { value2: number; up: boolean }) => Math.max(-MOST, Math.min(MOST, (up ? Math.ceil : Math.floor)(value2 / STEP) * STEP));
-    const second = { left: snap({ value2: x0 - MARGIN, up: false }), right: snap({ value2: x1 + MARGIN, up: true }), bottom: snap({ value2: y0 - MARGIN, up: false }), top: snap({ value2: y1 + MARGIN, up: true }) };
-
-    if (second.left !== shadowCam.left || second.right !== shadowCam.right || second.top !== shadowCam.top || second.bottom !== shadowCam.bottom)
-    {
-        Object.assign(shadowCam, second);
-        shadowCam.updateProjectionMatrix();
     }
 }
 

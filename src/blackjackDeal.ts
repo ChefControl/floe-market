@@ -488,6 +488,15 @@ function payOut()
 
     applyTable();
 
+    msg.textContent = resultLine(blackjackRound);
+
+    if (shoe.due)
+    {
+        cutCardOut();
+    }
+
+    refresh();
+
     function applyTable()
     {
         if (back > staked)
@@ -514,15 +523,6 @@ function payOut()
             blackjackFeltState.table!.voice.say('I bust!');
         }
     }
-
-    msg.textContent = resultLine(blackjackRound);
-
-    if (shoe.due)
-    {
-        cutCardOut();
-    }
-
-    refresh();
 }
 
 export const dueMsg = () => shoe.due === 'out' ? "The cut card's out: the dealer shuffles…" : 'A fresh shoe: the dealer shuffles…';

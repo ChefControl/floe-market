@@ -1,6 +1,6 @@
 import { Box3, type InstancedMesh } from 'three';
 import { describe, expect, it } from 'vitest';
-import { bought, loadGame, overHall } from './helpers';
+import { fillStall, bought, loadGame, overHall } from './helpers';
 import { $, ring, SUSHI } from './stage3Ring';
 
 // Counts reads of `name` on `on` (an own getter over whatever it had), until `undo()`.
@@ -128,10 +128,7 @@ describe('a frame in the cellar', () =>
         expect(fight.ringGong()).toBe(true);
         g.runUntil(() =>
         {
-            while (F().rush!.turned + F().stall.length < 60 && fight.toStall(false))
-            {
-                ;
-            }
+            fillStall(fight, 60);
 
             return F().bout.phase === 'fight';
         }, 60 + fight.WALK_IN);

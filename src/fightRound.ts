@@ -195,6 +195,14 @@ function updRush(dt: number)
     const rushNow = right;
     advanceFight2();
 
+    if (right.turned >= right.n || right.t >= bossOf(right.boss).bell)
+    {
+    // the stall shuts and his crowd sits down: as many turned as his strength (💪), and the champion wins
+        right.done = true;
+        right.win = right.turned >= toBeat(bossOf(right.boss), right.n);
+        toSeats(right.win, finishOf(right));
+    }
+
     function advanceFight2()
     {
         if (count)
@@ -219,14 +227,6 @@ function updRush(dt: number)
                 }
             }
         }
-    }
-
-    if (right.turned >= right.n || right.t >= bossOf(right.boss).bell)
-    {
-    // the stall shuts and his crowd sits down: as many turned as his strength (💪), and the champion wins
-        right.done = true;
-        right.win = right.turned >= toBeat(bossOf(right.boss), right.n);
-        toSeats(right.win, finishOf(right));
     }
 }
 
@@ -360,9 +360,9 @@ function updWorker(worker2: Worker, dt: number)
         return;
     }
 
-    return finishAdvanceWorker22();
+    return advanceWorker();
 
-    function finishAdvanceWorker22()
+    function advanceWorker()
     {
         if (!worker2.path.length)
         {
@@ -441,9 +441,9 @@ function updWorker(worker2: Worker, dt: number)
             return;
         }
 
-        advanceWorker22();
+        walkPath();
 
-        function advanceWorker22()
+        function walkPath()
         {
             const point    = worker2.path[0];
             const dx       = point.x - worker2.x;
@@ -494,6 +494,8 @@ export function step(dt: number)
 
     addFight2();
 
+    updBout(dt);
+
     function addFight2()
     {
         if (fightState.current.fullAcc >= 1)
@@ -521,6 +523,4 @@ export function step(dt: number)
             fightState.current.earned.shift();
         }
     }
-
-    updBout(dt);
 }

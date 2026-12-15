@@ -54,25 +54,6 @@ function nextGift(i: number): Gift | null
 
     applyHeart();
 
-    function applyHeart()
-    {
-        for (let ci = 0; ci < COLS.length; ci++)
-        {
-            for (let ri = 0; ri < ROWS.length; ri++)
-            {
-                const height = heights[ci][ri];
-                const score  = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
-
-                if (height <= TOP && score < bestScore)
-                {
-                    bestScore = score;
-                    color = ci;
-                    radius = ri;
-                }
-            }
-        }
-    }
-
     if (color < 0)
     {
         return null;
@@ -93,6 +74,25 @@ function nextGift(i: number): Gift | null
     covers.z1 = Math.max(covers.z1, ROWS[radius] + CELL / 2);
 
     return gift;
+
+    function applyHeart()
+    {
+        for (let ci = 0; ci < COLS.length; ci++)
+        {
+            for (let ri = 0; ri < ROWS.length; ri++)
+            {
+                const height = heights[ci][ri];
+                const score  = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
+
+                if (height <= TOP && score < bestScore)
+                {
+                    bestScore = score;
+                    color = ci;
+                    radius = ri;
+                }
+            }
+        }
+    }
 }
 
 const BOX = new BoxGeometry(1, 1, 1);
@@ -236,6 +236,11 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
     // a full pile only needs baking again to fold the last one to pop in back into it
     addGifts();
 
+    if (!silent)
+    {
+        toast(presents.n === 1 ? 'You left a present at her door' : SNUBS[(presents.n - 2) % SNUBS.length], 'present');
+    }
+
     function addGifts()
     {
         if (silent || !added)
@@ -278,11 +283,6 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
             scene.add(newest);
             popIn(newest);
         }
-    }
-
-    if (!silent)
-    {
-        toast(presents.n === 1 ? 'You left a present at her door' : SNUBS[(presents.n - 2) % SNUBS.length], 'present');
     }
 }
 

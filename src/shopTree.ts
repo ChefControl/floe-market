@@ -9,22 +9,17 @@ export const gateOpen = (group: number) => group === 0 || (group === 1 ? !practi
 
 export const gateOf = (tile: Tile) =>
 {
-    const chooseGateOf = () =>
+    if (tile.spar)
     {
-        if (tile.spar)
-        {
-            return 1;
-        }
+        return 1;
+    }
 
-        if (tile.beat)
-        {
-            return tile.beat + 1;
-        }
+    if (tile.beat)
+    {
+        return tile.beat + 1;
+    }
 
-        return 0;
-    };
-
-    return (chooseGateOf());
+    return 0;
 };
 
 export const LEVELS_A_BOSS = 2;

@@ -16,6 +16,28 @@ export function buildShopBench({ offsetX, winner, build, offsetY, distance2, TOP
 
     addBox();
 
+    // (the abacus: a dark frame, its beam, and a row of beads on each rod)
+    const AX = offsetX + 0.15;
+    const AZ = offsetZ + 0.3;
+
+    for (const scale3 of [-1, 1])
+    {
+        build2.add({ geo: G.box, color: 0x2A1810, x: AX + scale3 * 0.08, y: offsetY + TOP + 0.015, z: AZ, rot: null, scale: [0.02, 0.03, 0.46] });
+        build2.add({ geo: G.box, color: 0x2A1810, x: AX, y: offsetY + TOP + 0.015, z: AZ + scale3 * 0.22, rot: null, scale: [0.17, 0.03, 0.02] });
+    }
+
+    build2.add({ geo: G.box, color: 0x2A1810, x: AX - 0.035, y: offsetY + TOP + 0.017, z: AZ, rot: null, scale: [0.012, 0.03, 0.44] });
+
+    const RX = makeCover();
+
+    const peg = (y: number, z: number) => build2.add({ geo: G.cyl, color: WOOD_DARK, x: RX + 0.08, y: offsetY + y, z, rot: [0, 0, Math.PI / 2], scale: [0.015, 0.1, 0.015] });
+    // (the wok, hung by its handle, the inside of its bowl to the room)
+    peg(2.05, offsetZ - 0.8);
+    build.add({ geo: K.dome, color: IRON, x: RX + 0.1, y: offsetY + 1.75, z: offsetZ - 0.8, rot: [0, 0, -Math.PI / 2], scale: [0.23, 0.08, 0.23] });
+    build2.add({ geo: G.cyl, color: WOOD_DARK, x: RX + 0.12, y: offsetY + 2.02, z: offsetZ - 0.8, rot: null, scale: [0.016, 0.1, 0.016] });
+    // (the zaru: a round bamboo sieve, its rim bound)
+    drawSheet();
+
     function addBox()
     {
         for (const dz of [-0.8, 0, 0.8])
@@ -55,20 +77,6 @@ export function buildShopBench({ offsetX, winner, build, offsetY, distance2, TOP
 
         add(cellar, mesh({ geo: G.box, material: SHOP_GLASS, x: offsetX, y: offsetY + TOP + CH / 2, z: CZ })).scale.set(CW, CH, CD);
     }
-
-    // (the abacus: a dark frame, its beam, and a row of beads on each rod)
-    const AX = offsetX + 0.15;
-    const AZ = offsetZ + 0.3;
-
-    for (const scale3 of [-1, 1])
-    {
-        build2.add({ geo: G.box, color: 0x2A1810, x: AX + scale3 * 0.08, y: offsetY + TOP + 0.015, z: AZ, rot: null, scale: [0.02, 0.03, 0.46] });
-        build2.add({ geo: G.box, color: 0x2A1810, x: AX, y: offsetY + TOP + 0.015, z: AZ + scale3 * 0.22, rot: null, scale: [0.17, 0.03, 0.02] });
-    }
-
-    build2.add({ geo: G.box, color: 0x2A1810, x: AX - 0.035, y: offsetY + TOP + 0.017, z: AZ, rot: null, scale: [0.012, 0.03, 0.44] });
-
-    const RX = makeCover();
 
     function makeCover()
     {
@@ -122,14 +130,6 @@ export function buildShopBench({ offsetX, winner, build, offsetY, distance2, TOP
 
         return RX;
     }
-
-    const peg = (y: number, z: number) => build2.add({ geo: G.cyl, color: WOOD_DARK, x: RX + 0.08, y: offsetY + y, z, rot: [0, 0, Math.PI / 2], scale: [0.015, 0.1, 0.015] });
-    // (the wok, hung by its handle, the inside of its bowl to the room)
-    peg(2.05, offsetZ - 0.8);
-    build.add({ geo: K.dome, color: IRON, x: RX + 0.1, y: offsetY + 1.75, z: offsetZ - 0.8, rot: [0, 0, -Math.PI / 2], scale: [0.23, 0.08, 0.23] });
-    build2.add({ geo: G.cyl, color: WOOD_DARK, x: RX + 0.12, y: offsetY + 2.02, z: offsetZ - 0.8, rot: null, scale: [0.016, 0.1, 0.016] });
-    // (the zaru: a round bamboo sieve, its rim bound)
-    drawSheet();
 
     function drawSheet()
     {

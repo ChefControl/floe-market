@@ -115,22 +115,6 @@ function withShadow(geometry2: BufferGeometry)
 
     addSame();
 
-    function addSame()
-    {
-        for (let time = 0; time < count2; time += 3)
-        {
-            const value = [0, 1, 2].map(i => [snap(pos.getX(time + i)), snap(pos.getY(time + i)), snap(pos.getZ(time + i))]);
-            const same  = (first2: number[], second: number[]) => first2[0] === second[0] && first2[1] === second[1] && first2[2] === second[2];
-
-            if (same(value[0], value[1]) || same(value[1], value[2]) || same(value[0], value[2]))
-            {
-                continue;
-            }
-
-            point.push(...value[0], ...value[1], ...value[2]);
-        }
-    }
-
     const model = point.length / 3;
     const out   = new BufferGeometry();
 
@@ -150,6 +134,22 @@ function withShadow(geometry2: BufferGeometry)
     geometry2.dispose();
 
     return out;
+
+    function addSame()
+    {
+        for (let time = 0; time < count2; time += 3)
+        {
+            const value = [0, 1, 2].map(i => [snap(pos.getX(time + i)), snap(pos.getY(time + i)), snap(pos.getZ(time + i))]);
+            const same  = (first2: number[], second: number[]) => first2[0] === second[0] && first2[1] === second[1] && first2[2] === second[2];
+
+            if (same(value[0], value[1]) || same(value[1], value[2]) || same(value[0], value[2]))
+            {
+                continue;
+            }
+
+            point.push(...value[0], ...value[1], ...value[2]);
+        }
+    }
 }
 
 let fanPaint: { plain: MeshLambertMaterial; shirts: MeshLambertMaterial } | null = null;
@@ -286,6 +286,11 @@ export function spots(count2: number)
     // (packed a little closer each time until they all fit: the square takes a bite out of the floor)
     addFloor();
 
+    out.sort((first2, second) => fromBar(first2) - fromBar(second));
+    spotCache.set(key, out);
+
+    return out;
+
     function addFloor()
     {
         for (let gap = Math.max(STAND_GAP, Math.min(0.9, Math.sqrt(width2 * height2 / size / 0.87) * 0.95)); ; gap *= 0.97)
@@ -316,11 +321,6 @@ export function spots(count2: number)
             }
         }
     }
-
-    out.sort((first2, second) => fromBar(first2) - fromBar(second));
-    spotCache.set(key, out);
-
-    return out;
 }
 
 type Box = [number, number, number, number];
@@ -460,9 +460,9 @@ export function wayAround({ point, second, first = true }: { point: XZ; second: 
     const done   = new Array<boolean>(count2).fill(false);
 
     // (the first and last legs can run closer to things: a fan may be standing nearer one than the map's corners are)
-    return finishApplyHypot();
+    return tracePath();
 
-    function finishApplyHypot()
+    function tracePath()
     {
         for (let i = 0; i < count2; i++)
         {
@@ -476,6 +476,20 @@ export function wayAround({ point, second, first = true }: { point: XZ; second: 
         let bestD = Infinity;
 
         applyHypot();
+
+        if (best < 0)
+        {
+            return [second];
+        }
+
+        const way: XZ[] = [second];
+
+        for (let index3 = best; index3 >= 0; index3 = prev[index3])
+        {
+            way.unshift(nodes[index3]);
+        }
+
+        return way;
 
         function applyHypot()
         {
@@ -526,20 +540,6 @@ export function wayAround({ point, second, first = true }: { point: XZ; second: 
                 }
             }
         }
-
-        if (best < 0)
-        {
-            return [second];
-        }
-
-        const way: XZ[] = [second];
-
-        for (let index3 = best; index3 >= 0; index3 = prev[index3])
-        {
-            way.unshift(nodes[index3]);
-        }
-
-        return way;
     }
 }
 

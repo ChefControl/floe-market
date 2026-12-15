@@ -38,6 +38,16 @@ export function ringStand(legs: { at: V3; rot: V3 }[])
 
     addFine2();
 
+    fine.add({ geo: rbox({ width: 0.13, height: 0.24, depth: 0.015, radius: 0.008 }), color: INK, x: 0, y: 1.5, z: 0 });
+    fine.add({ geo: rbox({ width: 0.112, height: 0.21, depth: 0.003, radius: 0.0015 }), color: GLASS, x: 0, y: 1.5, z: -0.008 });
+
+    for (const y of [1.59, 1.555])
+    {
+        fine.add({ geo: tube({ top: 0.011, bottom: 0.011, height: 0.004, sides: 10 }), color: RUBBER, x: -0.035, y, z: 0.008, rot: [Math.PI / 2, 0, 0] });
+    }
+
+    return { b: build, fine };
+
     function addFine2()
     {
         for (const { at, rot } of legs)
@@ -65,16 +75,6 @@ export function ringStand(legs: { at: V3; rot: V3 }[])
             fine.add({ geo: rbox({ width: 0.15, height: 0.022, depth: 0.03, radius: 0.008 }), color: metal, x: 0, y, z: 0 });
         }
     }
-
-    fine.add({ geo: rbox({ width: 0.13, height: 0.24, depth: 0.015, radius: 0.008 }), color: INK, x: 0, y: 1.5, z: 0 });
-    fine.add({ geo: rbox({ width: 0.112, height: 0.21, depth: 0.003, radius: 0.0015 }), color: GLASS, x: 0, y: 1.5, z: -0.008 });
-
-    for (const y of [1.59, 1.555])
-    {
-        fine.add({ geo: tube({ top: 0.011, bottom: 0.011, height: 0.004, sides: 10 }), color: RUBBER, x: -0.035, y, z: 0.008, rot: [Math.PI / 2, 0, 0] });
-    }
-
-    return { b: build, fine };
 }
 
 export function criticTable()
@@ -93,6 +93,10 @@ export function criticTable()
     fine.add({ geo: RIM, color: 0xD5E2EA, x: 0.25, y: 0.785, z: 0.12, rot: [Math.PI / 2, 0, 0], scale: 0.118 });
 
     addFine();
+
+    fine.add({ geo: tube({ top: 0.007, bottom: 0.007, height: 0.15, sides: 6 }), color: NAVY, x: 0.24, y: 0.775, z: -0.14, rot: [Math.PI / 2, 0, 0.5] });
+
+    return { b: build, fine };
 
     function addFine()
     {
@@ -120,10 +124,6 @@ export function criticTable()
             fine.add({ geo: RIM, color: SLATE, x: 0.045, y: 0.786, z: -0.25 + i * 0.03, rot: [0, Math.PI / 2, 0], scale: 0.012 });
         }
     }
-
-    fine.add({ geo: tube({ top: 0.007, bottom: 0.007, height: 0.15, sides: 6 }), color: NAVY, x: 0.24, y: 0.775, z: -0.14, rot: [Math.PI / 2, 0, 0.5] });
-
-    return { b: build, fine };
 }
 
 export function criticChair()
@@ -294,6 +294,8 @@ export function guidePedestal(star: Shape)
 
     addEmblem();
 
+    return { b: build, fine };
+
     function addEmblem()
     {
         for (const scale2 of [-1, 1])
@@ -311,8 +313,6 @@ export function guidePedestal(star: Shape)
         put({ build, sub: book, x: 0, y: 1.03, z: 0, rx: -0.2 });
         put({ build: fine, sub: bits, x: 0, y: 1.03, z: 0, rx: -0.2 });
     }
-
-    return { b: build, fine };
 }
 
 export function flagPegs({ at, offsetX, y, wall }: { at: [x: number, y: number][]; offsetX: number; y: number; wall: number })

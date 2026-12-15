@@ -194,6 +194,22 @@ export function updLook(dt: number, second: Built)
 
     advanceLeft2();
 
+    // in front of the camera, as big as about half the view (or its width, on a phone held upright)
+    const half     = Math.tan(camera.fov * Math.PI / 360);
+    const distance = Math.max(0.27 / (0.5 * 2 * half), 0.2 / (0.55 * 2 * half * camera.aspect));
+    camera.getWorldDirection(view.fwd);
+    const at = view.offset.copy(camera.position).addScaledVector(view.fwd, distance);
+    // (its front to the camera, the matches' end up; turned about the view's up and across)
+    view.turn.setFromAxisAngle(AX.y, left2.yaw);
+    view.tilt.setFromAxisAngle(AX.x, left2.pitch);
+    view.up.setFromAxisAngle(AX.x, Math.PI / 2);
+    view.q.copy(camera.quaternion).multiply(view.turn).multiply(view.tilt).multiply(view.up);
+    const factor = ease(Math.min(1, left2.t / 0.6));
+    second.book.position.copy(fromAt).lerp(at, factor);
+    second.book.quaternion.copy(fromQ).slerp(view.q, factor);
+
+    return finishLeft2();
+
     function advanceLeft2()
     {
         if (!left2.drag)
@@ -210,22 +226,6 @@ export function updLook(dt: number, second: Built)
             }
         }
     }
-
-    // in front of the camera, as big as about half the view (or its width, on a phone held upright)
-    const half     = Math.tan(camera.fov * Math.PI / 360);
-    const distance = Math.max(0.27 / (0.5 * 2 * half), 0.2 / (0.55 * 2 * half * camera.aspect));
-    camera.getWorldDirection(view.fwd);
-    const at = view.offset.copy(camera.position).addScaledVector(view.fwd, distance);
-    // (its front to the camera, the matches' end up; turned about the view's up and across)
-    view.turn.setFromAxisAngle(AX.y, left2.yaw);
-    view.tilt.setFromAxisAngle(AX.x, left2.pitch);
-    view.up.setFromAxisAngle(AX.x, Math.PI / 2);
-    view.q.copy(camera.quaternion).multiply(view.turn).multiply(view.tilt).multiply(view.up);
-    const factor = ease(Math.min(1, left2.t / 0.6));
-    second.book.position.copy(fromAt).lerp(at, factor);
-    second.book.quaternion.copy(fromQ).slerp(view.q, factor);
-
-    return finishLeft2();
 
     function finishLeft2()
     {

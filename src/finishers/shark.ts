@@ -43,9 +43,11 @@ function sharknado(context: Ctx): Frame
         const p1            = hipsAt({ ...land, air: 0 }, ring);
         const frame2: Frame = { W: radius.C, L: radius.S, grip: 0, hold: 0, agitate: 1 };
 
-        applyApplyYaw();
+        spinInFlight();
 
-        function applyApplyYaw()
+        return frame2;
+
+        function spinInFlight()
         {
             if (scale2 < EP.fly)
             {
@@ -99,8 +101,6 @@ function sharknado(context: Ctx): Frame
                 frame2.W = { ...C0, yaw, p: point };
             }
         }
-
-        return frame2;
     }
 }
 
@@ -127,6 +127,20 @@ export const epic: FinishMove = {
 
         // the tornado: dust whirled up round them, thicker as he spins faster, and speed lines
         applyNado();
+
+        if (crossed(first, second, NADO.rel + EP.slow0))
+        {
+            fx.screen({ lines: 0.7, for: 1.4 });
+            fx.react('upset');
+        }
+
+        // the impact: a freeze, the picture inverted, a crater, the shockwave
+        applyHips();
+
+        if (t0 < hitAt + 0.25 && t1 >= hitAt + 0.25)
+        {
+            fx.screen({ lines: 0.3, for: 0.5 });
+        }
 
         function applyNado()
         {
@@ -165,15 +179,6 @@ export const epic: FinishMove = {
             }
         }
 
-        if (crossed(first, second, NADO.rel + EP.slow0))
-        {
-            fx.screen({ lines: 0.7, for: 1.4 });
-            fx.react('upset');
-        }
-
-        // the impact: a freeze, the picture inverted, a crater, the shockwave
-        applyHips();
-
         function applyHips()
         {
             if (t0 < hitAt && t1 >= hitAt)
@@ -196,11 +201,6 @@ export const epic: FinishMove = {
                 fx.dust(fx.at('W', 'foot1'), 10, 1.4);
                 fx.react('win');
             }
-        }
-
-        if (t0 < hitAt + 0.25 && t1 >= hitAt + 0.25)
-        {
-            fx.screen({ lines: 0.3, for: 0.5 });
         }
     },
 };

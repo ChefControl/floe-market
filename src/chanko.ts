@@ -2,11 +2,11 @@ import { POT_PAD } from './cellarPlan';
 import { canShow, currentFight } from './fight';
 import { updFx } from './fx';
 import { keyHeld } from './input';
-import { level, stage } from './layout';
+import { CELLAR_STAGE, level, stage } from './layout';
 import { player } from './player';
 import { potMusic } from './potMusic';
 import { viewSize } from './viewSize';
-import { AT_POT_STAGE_N_VALUE, ON_STAGE_N_VALUE, SHOTS, STEW_Y, UPD_SHOW_STATE_T_THRESHOLD, UPD_SHOW_STATE_T_THRESHOLD_2, UPD_SHOW_STATE_T_THRESHOLD_3, bits, cleared, drawn, end2, showCam, soupSurfaceState } from './soupSurface';
+import { SHOTS, STEW_Y, UPD_SHOW_STATE_T_THRESHOLD, UPD_SHOW_STATE_T_THRESHOLD_2, UPD_SHOW_STATE_T_THRESHOLD_3, bits, cleared, drawn, end2, showCam, soupSurfaceState } from './soupSurface';
 
 export { showCam } from './soupSurface';
 import { boil, elementById, ui, updStew } from './soupStir';
@@ -173,7 +173,7 @@ export function updShow(dt: number)
 export const showShake = () => (shake.t > 0 ? shake.t * 0.08 : 0);
 // ---------- the Cook button, and the bonus on the HUD ----------
 let eWas    = false;
-const atPot = () => stage.n === AT_POT_STAGE_N_VALUE && level.down && Math.hypot(player.g.position.x - POT_PAD.x, player.g.position.z - POT_PAD.z) < POT_PAD.r;
+const atPot = () => stage.n === CELLAR_STAGE && level.down && Math.hypot(player.g.position.x - POT_PAD.x, player.g.position.z - POT_PAD.z) < POT_PAD.r;
 const mmss  = (scale2: number) => `${Math.floor(scale2 / 60)}:${String(Math.ceil(scale2) % 60).padStart(2, '0')}`;
 
 // Shows the Cook button while the player's at the pot (pressing E there works too), and the bonus while it lasts.
@@ -198,7 +198,7 @@ export function updCookButton()
     }
 
     eWas = enabled;
-    const on = stage.n === ON_STAGE_N_VALUE && currentFight().bonus.t > 0;
+    const on = stage.n === CELLAR_STAGE && currentFight().bonus.t > 0;
     ui.bonus.hidden = !on;
 
     if (on)

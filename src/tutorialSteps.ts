@@ -7,7 +7,7 @@ import { modCost, MODS, mods } from './economy';
 import { BONUS_S, BOSSES, canShow, currentFight, growOpen, PER_BATCH, showsDone, sold } from './fight';
 import { filletsInProgress } from './fishing';
 import { detail, quietly } from './kit';
-import { CELLAR_Y, stage } from './layout';
+import { CELLAR_STAGE, CELLAR_Y, stage } from './layout';
 import { player } from './player';
 import { guideArrow, softRing } from './propsWorld';
 import { bakePainted, G, painted, scene } from './render';
@@ -19,7 +19,7 @@ import { banner, confetti, toast } from './ui';
 import { tiles } from './upgradeTiles';
 import { FY } from './util';
 import { wallet } from './wallet';
-import { BELOW_STEP_STAGE_VALUE, CELLAR_KNOWN_STEP_STAGE_VALUE, CHEER, COMPLETE_COUNT, GLANCE, LESSONS, PREP, READ, SETTLE, UPD_TUTORIAL_STEP_STAGE_VALUE, at, atPot, boughtBelow, bowling, cardUp, cheapest, cookKey, cost, down, due, firstLocked, from, gongReady, harpoon, hold, holding, learn, learnt, lesson, live, loop, played, prepping, reached, readyOf, served, target, tileGoal, tutorialTasksState, type Lesson, type Spot, type Step } from './tutorialTasks';
+import { CHEER, COMPLETE_COUNT, GLANCE, LESSONS, PREP, READ, SETTLE, at, atPot, boughtBelow, bowling, cardUp, cheapest, cookKey, cost, down, due, firstLocked, from, gongReady, harpoon, hold, holding, learn, learnt, lesson, live, loop, played, prepping, reached, readyOf, served, target, tileGoal, tutorialTasksState, type Lesson, type Spot, type Step } from './tutorialTasks';
 
 let cash0 = 0;
 export type PrepLine = typeof PREP[number];
@@ -277,7 +277,7 @@ export function loadLessons(ids: readonly unknown[] | null)
     }
 
     learn(ids);
-    const below = STEPS.filter(step => step.stage === BELOW_STEP_STAGE_VALUE);
+    const below = STEPS.filter(step => step.stage === CELLAR_STAGE);
 
     const collectMap4 = () =>
     {
@@ -317,7 +317,7 @@ export function loadLessons(ids: readonly unknown[] | null)
 export const learntLessons = () => LESSONS.filter(id => learnt.has(id));
 const next                 = () => STEPS.find(step => live(step) && due(step) && step.at()) ?? null;
 // The cellar's basics are known: its entry needs only a reminder where to start (stage.ts).
-export const cellarKnown = () => STEPS.every(step => step.stage !== CELLAR_KNOWN_STEP_STAGE_VALUE || !!step.later || learnt.has(step.id));
+export const cellarKnown = () => STEPS.every(step => step.stage !== CELLAR_STAGE || !!step.later || learnt.has(step.id));
 let cheer                = 0;
 
 // The banner for the last of the basics learnt: only ever by playing, never for a game that knew them already.
@@ -356,6 +356,24 @@ export function updTutorial(dt: number)
 {
     advanceNow2();
 
+    // anything bought before its turn counts when its turn comes, in order (and anything done in the cellar, down there)
+    advanceGoal();
+
+    const step3 = next();
+
+    if (step3 !== lesson.now)
+    {
+        lesson.now = step3;
+        lesson.viewed = 0;
+        from.x = player.g.position.x;
+        from.z = player.g.position.z;
+
+        if (step3?.id === 'cash')
+        {
+            cash0 = wallet.money + wallet.inFlight;
+        }
+    }
+
     function advanceNow2()
     {
         if (!tutorialTasksState.fromDevice)
@@ -393,14 +411,11 @@ export function updTutorial(dt: number)
         }
     }
 
-    // anything bought before its turn counts when its turn comes, in order (and anything done in the cellar, down there)
-    advanceGoal();
-
     function advanceGoal()
     {
         for (const step of STEPS)
         {
-            if ((step.goal || (step.stage === UPD_TUTORIAL_STEP_STAGE_VALUE && live(step))) && step.done && due(step) && step.done())
+            if ((step.goal || (step.stage === CELLAR_STAGE && live(step))) && step.done && due(step) && step.done())
             {
                 finish(step);
             }
@@ -418,21 +433,6 @@ export function updTutorial(dt: number)
             {
                 toast(`Next goal: ${lesson.goal.name}, ${cost({ goal2: lesson.goal, value: lesson.goal.need })}`, 'goal', 3000);
             }
-        }
-    }
-
-    const step3 = next();
-
-    if (step3 !== lesson.now)
-    {
-        lesson.now = step3;
-        lesson.viewed = 0;
-        from.x = player.g.position.x;
-        from.z = player.g.position.z;
-
-        if (step3?.id === 'cash')
-        {
-            cash0 = wallet.money + wallet.inFlight;
         }
     }
 }

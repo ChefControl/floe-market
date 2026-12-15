@@ -178,54 +178,6 @@ export function drawBar()
 
     applySold();
 
-    function applySold()
-    {
-        if (soldSeen < 0 || sold.n < soldSeen)
-        {
-            soldSeen = sold.n;
-        } // (a game just loaded: nothing's owed)
-
-        let bought = sold.n - soldSeen;
-        soldSeen = sold.n;
-
-        let gone = kept - currentFight().stall.length;
-
-        for (let j = 0; j < onBar.length && gone > 0; j++)
-        {
-            const second = onBar[j];
-
-            if (!second || second.sold)
-            {
-                continue;
-            }
-
-            if (bought > 0 && currentFight().bout.phase === 'prep')
-            {
-                second.sold = true;
-                bought--;
-            }
-            else
-            {
-                onBar[j] = null;
-            }
-
-            gone--;
-        }
-
-        // and bowls put out on the stall go in the first free places, in the order they were put out
-        for (let index = Math.min(kept, currentFight().stall.length); index < currentFight().stall.length; index++)
-        {
-            const j = onBar.indexOf(null);
-
-            if (j < 0)
-            {
-                break;
-            }
-
-            onBar[j] = { mush: currentFight().stall[index], sold: false };
-        }
-    }
-
     // the fans just at the bar: each takes the sold bowl nearest them, and any no one else is coming for
     const owed = () => onBar.reduce((total, second2) => total + (second2?.sold ? 1 : 0), 0);
     const here = turnedAt();
@@ -286,6 +238,54 @@ export function drawBar()
             barBowls[second2.mush ? 1 : 0][j].visible = true;
         }
     });
+
+    function applySold()
+    {
+        if (soldSeen < 0 || sold.n < soldSeen)
+        {
+            soldSeen = sold.n;
+        } // (a game just loaded: nothing's owed)
+
+        let bought = sold.n - soldSeen;
+        soldSeen = sold.n;
+
+        let gone = kept - currentFight().stall.length;
+
+        for (let j = 0; j < onBar.length && gone > 0; j++)
+        {
+            const second = onBar[j];
+
+            if (!second || second.sold)
+            {
+                continue;
+            }
+
+            if (bought > 0 && currentFight().bout.phase === 'prep')
+            {
+                second.sold = true;
+                bought--;
+            }
+            else
+            {
+                onBar[j] = null;
+            }
+
+            gone--;
+        }
+
+        // and bowls put out on the stall go in the first free places, in the order they were put out
+        for (let index = Math.min(kept, currentFight().stall.length); index < currentFight().stall.length; index++)
+        {
+            const j = onBar.indexOf(null);
+
+            if (j < 0)
+            {
+                break;
+            }
+
+            onBar[j] = { mush: currentFight().stall[index], sold: false };
+        }
+    }
 }
 
 function hop({ mush, offset: j, key, wait }: { mush: boolean; offset: number; key: number; wait: number })

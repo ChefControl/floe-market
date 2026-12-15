@@ -69,6 +69,8 @@ export function sushiBar({ loser, rIn, rOut, height, beltR, beltHalf, fy }: { lo
 
     addShade();
 
+    return build;
+
     function addShade()
     {
         for (const scale2 of [-1, 1])
@@ -95,8 +97,6 @@ export function sushiBar({ loser, rIn, rOut, height, beltR, beltHalf, fy }: { lo
             add({ r0: radius2 - 0.017, r1: radius2 + 0.017, y0: height - 0.01, y1: height + 0.03, color: CHROME, bevel: 0.007 });
         }
     }
-
-    return build;
 }
 
 export function beltSlat(len: number, width: number)
@@ -121,9 +121,14 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
     const count2 = Math.round(width);
     const dw     = width / count2;
 
-    addAddFine();
+    buildFixtures();
 
-    function addAddFine()
+    fine.add({ geo: rbox({ width: 0.36, height: 0.006, depth: 0.035, radius: 0.003 }), color: CHROME, x: 4.55, y: fy + height + 0.078, z: 0.24, rot: [0, 0.12, 0] });
+    fine.add({ geo: rbox({ width: 0.15, height: 0.022, depth: 0.026, radius: 0.009 }), color: KNIFE_GRIP, x: 4.31, y: fy + height + 0.086, z: 0.27, rot: [0, 0.12, 0] });
+
+    return { b: build, fine };
+
+    function buildFixtures()
     {
         for (let i = 0; i < count2; i++)
         {
@@ -145,6 +150,14 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
         build.add({ geo: rbox({ width: width + 0.06, height: 0.05, depth: distance + 0.06, radius: 0.02 }), color: STEEL_TOP, x: 0, y: fy + height + 0.01, z: 0 });
 
         addFine();
+
+        // the chopping board under the tuna, with the end grain darker, and a long knife in front of the fish
+        build.add({ geo: rbox({ width: 1.5, height: 0.05, depth: 0.6, radius: 0.018 }), color: HINOKI, x: 4.9, y: fy + height + 0.05, z: 0 });
+
+        for (const scale4 of [-1, 1])
+        {
+            fine.add({ geo: rbox({ width: 0.04, height: 0.052, depth: 0.6, radius: 0.012 }), color: shade(HINOKI, 0.88), x: 4.9 + scale4 * 0.73, y: fy + height + 0.05, z: 0 });
+        }
 
         function addFine()
         {
@@ -239,20 +252,7 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
                 addBody();
             }
         }
-
-        // the chopping board under the tuna, with the end grain darker, and a long knife in front of the fish
-        build.add({ geo: rbox({ width: 1.5, height: 0.05, depth: 0.6, radius: 0.018 }), color: HINOKI, x: 4.9, y: fy + height + 0.05, z: 0 });
-
-        for (const scale4 of [-1, 1])
-        {
-            fine.add({ geo: rbox({ width: 0.04, height: 0.052, depth: 0.6, radius: 0.012 }), color: shade(HINOKI, 0.88), x: 4.9 + scale4 * 0.73, y: fy + height + 0.05, z: 0 });
-        }
     }
-
-    fine.add({ geo: rbox({ width: 0.36, height: 0.006, depth: 0.035, radius: 0.003 }), color: CHROME, x: 4.55, y: fy + height + 0.078, z: 0.24, rot: [0, 0.12, 0] });
-    fine.add({ geo: rbox({ width: 0.15, height: 0.022, depth: 0.026, radius: 0.009 }), color: KNIFE_GRIP, x: 4.31, y: fy + height + 0.086, z: 0.27, rot: [0, 0.12, 0] });
-
-    return { b: build, fine };
 }
 
 export function registerDesk({ width, distance, fy, tx }: { width: number; distance: number; fy: number; tx: number })
@@ -288,6 +288,8 @@ export function registerDesk({ width, distance, fy, tx }: { width: number; dista
 
     addRegisterDesk();
 
+    return build;
+
     function addRegisterDesk()
     {
         for (let i = 0; i < REGISTER_DESK_BUILD_COUNT; i++)
@@ -321,8 +323,6 @@ export function registerDesk({ width, distance, fy, tx }: { width: number; dista
         // a roll of receipt paper
         build.add({ geo: tube({ top: 0.03, bottom: 0.03, height: 0.06, sides: 10 }), color: 0xFFFDF5, x: tx - 0.15, y: y + 0.16, z: -0.08, rot: [0, 0, Math.PI / 2] });
     }
-
-    return build;
 }
 
 export function stool()
@@ -460,37 +460,6 @@ export function roundSlice({ radius, height, second, seg = 14 }: { radius: numbe
 
     addQuad();
 
-    function addQuad()
-    {
-        const quad = (group: number, first: number[], b2: number[]) =>
-        {
-            for (let j = 0; j < seg; j++)
-            {
-                groups[group].push(first[j], b2[j], first[j + 1], first[j + 1], b2[j], b2[j + 1]);
-            }
-        };
-
-        const capUv = (rad: number) => rad / radius * 0.5;
-        const edge  = 0.47;
-        // side: straight down between the roundings
-        quad(0, ringAt({ rad: radius, y: height / 2 - second, ny: 0, side: true, cap: 0 }), ringAt({ rad: radius, y: -height / 2 + second, ny: 0, side: true, cap: 0 }));
-
-        // top and bottom: the cap, then the rounding out to the side
-        for (const [group, sy] of [[1, 1], [2, -1]] as const)
-        {
-            const mid   = vert({ x: 0, y: sy * height / 2, z: 0, nx: 0, ny: sy, nz: 0, progress: 0.5, value: 0.5 });
-            const inner = ringAt({ rad: radius - second, y: sy * height / 2, ny: sy, side: false, cap: capUv(radius - second) });
-            const outer = ringAt({ rad: radius, y: sy * (height / 2 - second), ny: sy * 0.9, side: false, cap: edge });
-
-            for (let j = 0; j < seg; j++)
-            {
-                groups[group].push(mid, inner[j], inner[j + 1]);
-            }
-
-            quad(group, inner, outer);
-        }
-    }
-
     const index: number[] = [];
     const geo             = new BufferGeometry();
     // each triangle turned to face outward (the way its vertices' normals point)
@@ -523,6 +492,37 @@ export function roundSlice({ radius, height, second, seg = 14 }: { radius: numbe
     geo.setIndex(index);
 
     return geo;
+
+    function addQuad()
+    {
+        const quad = (group: number, first: number[], b2: number[]) =>
+        {
+            for (let j = 0; j < seg; j++)
+            {
+                groups[group].push(first[j], b2[j], first[j + 1], first[j + 1], b2[j], b2[j + 1]);
+            }
+        };
+
+        const capUv = (rad: number) => rad / radius * 0.5;
+        const edge  = 0.47;
+        // side: straight down between the roundings
+        quad(0, ringAt({ rad: radius, y: height / 2 - second, ny: 0, side: true, cap: 0 }), ringAt({ rad: radius, y: -height / 2 + second, ny: 0, side: true, cap: 0 }));
+
+        // top and bottom: the cap, then the rounding out to the side
+        for (const [group, sy] of [[1, 1], [2, -1]] as const)
+        {
+            const mid   = vert({ x: 0, y: sy * height / 2, z: 0, nx: 0, ny: sy, nz: 0, progress: 0.5, value: 0.5 });
+            const inner = ringAt({ rad: radius - second, y: sy * height / 2, ny: sy, side: false, cap: capUv(radius - second) });
+            const outer = ringAt({ rad: radius, y: sy * (height / 2 - second), ny: sy * 0.9, side: false, cap: edge });
+
+            for (let j = 0; j < seg; j++)
+            {
+                groups[group].push(mid, inner[j], inner[j + 1]);
+            }
+
+            quad(group, inner, outer);
+        }
+    }
 }
 
 const lathe = (pts: number[][], seg = 16) => new LatheGeometry(pts.map(([radius, y]) => new Vector2(radius, y)), seg);

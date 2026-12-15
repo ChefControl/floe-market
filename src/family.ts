@@ -19,6 +19,10 @@ function tommy()
     const head2 = hood.head;
     addSphere();
 
+    addCap();
+
+    return hood;
+
     function addSphere()
     {
         put(head2, mesh({ geo: G.cyl, material: SKIN, x: 0, y: 0.05, z: 0.02, cast: true })).scale.set(0.15, 0.22, 0.14);
@@ -49,8 +53,6 @@ function tommy()
         }
     }
 
-    addCap();
-
     function addCap()
     {
         const cap = put(head2, mesh({ geo: G.sphere, material: 0x4D533E, x: 0, y: 0.44, z: 0, cast: true }));
@@ -65,8 +67,6 @@ function tommy()
         const card = put(head2, mesh({ geo: new PlaneGeometry(0.1, 0.14), material: new MeshLambertMaterial({ map: QUEEN, side: DoubleSide }), x: 0.15, y: 0.53, z: 0.19 }));
         card.rotation.set(-0.15, 0.45, -0.16);
     }
-
-    return hood;
 }
 
 export function mama()
@@ -85,6 +85,12 @@ export function mama()
     put(hood.body, mesh({ geo: G.sphere, material: APRON, x: 0, y: 0.78, z: 0.235 })).scale.set(0.13, 0.12, 0.03);
 
     addPearl();
+
+    const group = put(hood.head, new Group());
+    put(group, mesh({ geo: G.cyl, material: EEL, x: 0, y: 0.15, z: 0, cast: true })).scale.set(0.17, 0.32, 0.16);
+    drawScarf();
+
+    return hood;
 
     function addPearl()
     {
@@ -106,10 +112,6 @@ export function mama()
         }
     }
 
-    const group = put(hood.head, new Group());
-    put(group, mesh({ geo: G.cyl, material: EEL, x: 0, y: 0.15, z: 0, cast: true })).scale.set(0.17, 0.32, 0.16);
-    drawScarf();
-
     function drawScarf()
     {
         put(group, mesh({ geo: G.cyl, material: THROAT, x: 0, y: 0.13, z: 0.05 })).scale.set(0.13, 0.27, 0.12);
@@ -126,39 +128,6 @@ export function mama()
 
         // a wide smile (a frown's arc the other way up), and rosy cheeks
         addSmile();
-
-        function addSmile()
-        {
-            const smile = put(group, mesh({ geo: frownGeo, material: 0x3A1A1A, x: 0, y: 0.33, z: 0.33 }));
-            smile.scale.set(1.15, 0.55, 1);
-            smile.rotation.set(-0.25, 0, Math.PI);
-
-            for (const scale3 of [-1, 1])
-            {
-                put(group, mesh({ geo: G.sphere, material: CHEEK, x: scale3 * 0.12, y: 0.35, z: 0.27 })).scale.set(0.04, 0.025, 0.02);
-            }
-
-            const glint = new MeshBasicMaterial({ color: 0xFFFFFF });
-
-            for (const scale4 of [-1, 1])
-            {
-                const x = scale4 * 0.085;
-                put(group, mesh({ geo: G.sphere, material: 0xF4E27A, x, y: 0.44, z: 0.28 })).scale.setScalar(0.04);
-                put(group, mesh({ geo: G.sphere, material: 0x111111, x, y: 0.44, z: 0.316 })).scale.set(0.016, 0.02, 0.006);
-                put(group, mesh({ geo: G.sphere, material: glint, x: x + 0.008, y: 0.447, z: 0.321 })).scale.setScalar(0.005);
-                const lid = put(group, mesh({ geo: lidGeo, material: EEL, x, y: 0.44, z: 0.28 }));
-                lid.scale.setScalar(0.046);
-                lid.rotation.x = -0.75;
-
-                // (three lashes off each lid's edge)
-                for (const factor of [-1, 0, 1])
-                {
-                    const lash = put(group, mesh({ geo: G.box, material: 0x1A1A1A, x: x + scale4 * 0.02 + factor * 0.014, y: 0.478, z: 0.3 }));
-                    lash.scale.set(0.004, 0.022, 0.004);
-                    lash.rotation.z = -scale4 * 0.4 - factor * 0.3;
-                }
-            }
-        }
 
         // the headscarf: a flowered cloth over the top of her head and down to her neck behind, knotted on top
         const FLOWERS = cloth((context, width, hh) =>
@@ -197,9 +166,40 @@ export function mama()
         }
 
         put(group, mesh({ geo: G.sphere, material: FLOWERS, x: 0, y: 0.6, z: -0.02 })).scale.setScalar(0.04);
-    }
 
-    return hood;
+        function addSmile()
+        {
+            const smile = put(group, mesh({ geo: frownGeo, material: 0x3A1A1A, x: 0, y: 0.33, z: 0.33 }));
+            smile.scale.set(1.15, 0.55, 1);
+            smile.rotation.set(-0.25, 0, Math.PI);
+
+            for (const scale3 of [-1, 1])
+            {
+                put(group, mesh({ geo: G.sphere, material: CHEEK, x: scale3 * 0.12, y: 0.35, z: 0.27 })).scale.set(0.04, 0.025, 0.02);
+            }
+
+            const glint = new MeshBasicMaterial({ color: 0xFFFFFF });
+
+            for (const scale4 of [-1, 1])
+            {
+                const x = scale4 * 0.085;
+                put(group, mesh({ geo: G.sphere, material: 0xF4E27A, x, y: 0.44, z: 0.28 })).scale.setScalar(0.04);
+                put(group, mesh({ geo: G.sphere, material: 0x111111, x, y: 0.44, z: 0.316 })).scale.set(0.016, 0.02, 0.006);
+                put(group, mesh({ geo: G.sphere, material: glint, x: x + 0.008, y: 0.447, z: 0.321 })).scale.setScalar(0.005);
+                const lid = put(group, mesh({ geo: lidGeo, material: EEL, x, y: 0.44, z: 0.28 }));
+                lid.scale.setScalar(0.046);
+                lid.rotation.x = -0.75;
+
+                // (three lashes off each lid's edge)
+                for (const factor of [-1, 0, 1])
+                {
+                    const lash = put(group, mesh({ geo: G.box, material: 0x1A1A1A, x: x + scale4 * 0.02 + factor * 0.014, y: 0.478, z: 0.3 }));
+                    lash.scale.set(0.004, 0.022, 0.004);
+                    lash.rotation.z = -scale4 * 0.4 - factor * 0.3;
+                }
+            }
+        }
+    }
 }
 
 export const family: Record<Host, Hood> = { eddie: eddie(), harry: harry(), tommy: tommy() };
@@ -213,27 +213,22 @@ const BALL: Record<Detail, [number, number][]> = {
 
 const tier = (distance: number) =>
 {
-    const chooseTier = () =>
+    if (distance >= TIER_DISTANCE_THRESHOLD)
     {
-        if (distance >= TIER_DISTANCE_THRESHOLD)
-        {
-            return 0;
-        }
+        return 0;
+    }
 
-        if (distance >= TIER_DISTANCE_THRESHOLD_2)
-        {
-            return 1;
-        }
+    if (distance >= TIER_DISTANCE_THRESHOLD_2)
+    {
+        return 1;
+    }
 
-        if (distance >= TIER_DISTANCE_THRESHOLD_3)
-        {
-            return 2;
-        }
+    if (distance >= TIER_DISTANCE_THRESHOLD_3)
+    {
+        return 2;
+    }
 
-        return 3;
-    };
-
-    return (chooseTier());
+    return 3;
 };
 
 const shapes = new WeakMap<BufferGeometry, Map<string, BufferGeometry>>();
@@ -436,6 +431,8 @@ export function flatten(root: Object3D, keep: Set<Object3D> = new Set())
 
     addFlat();
 
+    addRenderOrder();
+
     function addFlat()
     {
         if (flat.length)
@@ -499,8 +496,6 @@ export function flatten(root: Object3D, keep: Set<Object3D> = new Set())
             }
         }
     }
-
-    addRenderOrder();
 
     function addRenderOrder()
     {

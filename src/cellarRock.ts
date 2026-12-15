@@ -333,161 +333,6 @@ later(() =>
 
                 const rocks = makeRocks();
 
-                function makeRocks()
-                {
-                    for (let i = 0; i < xs.length - 1; i++)
-                    {
-                        for (let j = 0; j < zs.length - 1; j++)
-                        {
-                            const applyOpen = () =>
-                            {
-                                const x      = (xs[i] + xs[i + 1]) / 2;
-                                const z      = (zs[j] + zs[j + 1]) / 2;
-                                const height = top(x, z);
-                                const scale2 = height === null ? secretAt(x, z) : null;
-
-                                if (height !== null)
-                                {
-                                    open.flat({ x0: xs[i], x1: xs[i + 1], z0: zs[j], z1: zs[j + 1], height });
-                                }
-                                else if (scale2)
-                                {
-                                    hiddenSheets.get(scale2)!.flat({ x0: xs[i], x1: xs[i + 1], z0: zs[j], z1: zs[j + 1], height: GROUND.cut });
-                                }
-
-                                for (const [onX, x2, z2, at, a0, a1] of [[true, (xs[i + 1] + xs[i + 2]) / 2, z, xs[i + 1], zs[j], zs[j + 1]], [false, x, (zs[j + 1] + zs[j + 2]) / 2, zs[j + 1], xs[i], xs[i + 1]]] as const)
-                                {
-                                    if (Number.isNaN(x2) || Number.isNaN(z2))
-                                    {
-                                        continue;
-                                    }
-
-                                    const h2 = top(x2, z2);
-
-                                    if (height !== null && h2 !== null)
-                                    {
-                                        if (height !== h2)
-                                        {
-                                            open.face({ onX, at, a0, a1, y0: Math.min(height, h2), y1: Math.max(height, h2), scale: height > h2 ? 1 : -1 });
-                                        }
-                                    }
-                                    else if (height === GROUND.bank && !bored(x, z))
-                                    {
-                                        open.face({ onX, at, a0, a1, y0: 0, y1: height, scale: 1 });
-                                    }
-                                    else if (h2 === GROUND.bank && !bored(x2, z2))
-                                    {
-                                        open.face({ onX, at, a0, a1, y0: 0, y1: h2, scale: -1 });
-                                    }
-                                }
-                            };
-
-                            applyOpen();
-                        }
-                    }
-
-                    const stones: BufferGeometry[] = [];
-
-                    drawRound2();
-
-                    function drawRound2()
-                    {
-                        for (let x = bb.x0 - 4; x <= bb.x1 + 4; x += 0.9)
-                        {
-                            for (let z = bb.z0 - 4; z <= bb.z1 + 4; z += 0.9)
-                            {
-                                const radius    = hash2(Math.round(x * 10), Math.round(z * 10));
-                                const px        = x + (hash2(Math.round(z * 10), 7) - 0.5) * 0.6;
-                                const pz        = z + (radius - 0.5) * 0.6;
-                                const distance2 = fromRoom(px, pz);
-
-                                if (radius < CELLAR_RADIUS_THRESHOLD || distance2 < CELLAR_DISTANCE_THRESHOLD || distance2 > CELLAR_DISTANCE_THRESHOLD_2 || top(px, pz) !== GROUND.cut || fromBank(px, pz) < CELLAR_THRESHOLD || secret(px, pz) || bored(px, pz))
-                                {
-                                    continue;
-                                }
-
-                                const size   = 0.16 + hash2(Math.round(px * 10), Math.round(pz * 10)) * 0.32 * Math.min(1, distance2 / 2);
-                                const second = new IcosahedronGeometry(1, 0);
-                                second.scale(size * 1.25, size * 0.75, size);
-                                second.rotateY(radius * 9);
-                                second.translate(px, CY + lift({ x: px, z: pz, height: GROUND.cut }) + size * 0.35, pz);
-                                // (as dark as the ground it lies on)
-                                const factor = Math.min(1, shade(px, pz) * 1.3);
-                                second.setAttribute('color', new Float32BufferAttribute(new Array<number>(second.attributes.position.count * 3).fill(factor), 3));
-                                bake(second);
-                                stones.push(second);
-                            }
-                        }
-
-                        if (stones.length)
-                        {
-                            add(cellar, new Mesh(mergeGeometries(stones), new MeshBasicMaterial({ color: 0x5A5047, vertexColors: true })));
-                            stones.forEach(geometry2 => geometry2.dispose());
-                        }
-                    }
-
-                    const crags: BufferGeometry[] = [];
-
-                    drawRound3();
-
-                    function drawRound3()
-                    {
-                        for (let x = bb.x0 - 2; x <= bb.x1 + FRONT; x += 1.5)
-                        {
-                            for (let z = bb.z0; z <= bb.z1 + FRONT; z += 1.5)
-                            {
-                                const radius2 = hash2(Math.round(x * 10) + 501, Math.round(z * 10) - 77);
-                                const px      = x + (hash2(Math.round(z * 10), 31) - 0.5) * 1.2;
-                                const pz      = z + (radius2 - 0.5) * 1.2;
-                                const time    = before(px, pz);
-
-                                if (radius2 < CELLAR_RADIUS_THRESHOLD_2 || time < CELLAR_TIME_THRESHOLD || time > FRONT || top(px, pz) !== GROUND.cut || bored(px, pz) || secret(px, pz))
-                                {
-                                    continue;
-                                }
-
-                                const width2  = 0.5 + hash2(Math.round(px * 10), Math.round(pz * 10)) * 0.5 + time * 0.06;
-                                const base    = lift({ x: px, z: pz, height: GROUND.cut });
-                                const height2 = Math.min(0.8 + radius2 * 2.4, SLOPE * (time - width2) - 0.2 - (base - GROUND.cut));
-
-                                if (height2 < CELLAR_HEIGHT_THRESHOLD)
-                                {
-                                    continue;
-                                }
-
-                                const drawFactor3 = () =>
-                                {
-                                    const geometry2 = new IcosahedronGeometry(1, 1);
-                                    const point     = geometry2.attributes.position;
-
-                                    for (let i = 0; i < point.count; i++)
-                                    {
-                                        // (each corner pushed in or out on the hash, the same where faces share it, so it stays whole)
-                                        const factor2 = 0.8 + 0.4 * hash2(Math.round(point.getX(i) * 50) + Math.round(point.getZ(i) * 50) * 7 + Math.round(radius2 * 999), Math.round(point.getY(i) * 50));
-                                        point.setXYZ(i, point.getX(i) * factor2, point.getY(i) * factor2, point.getZ(i) * factor2);
-                                    }
-
-                                    geometry2.scale(width2, height2 / 2, width2 * 0.8);
-                                    geometry2.rotateZ((radius2 - 0.7) * 0.4);
-                                    geometry2.rotateY(radius2 * 11);
-                                    geometry2.translate(px, CY + base + height2 / 2 - 0.25, pz);
-                                    const factor3 = 0.3 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
-                                    geometry2.setAttribute('color', new Float32BufferAttribute(new Array<number>(point.count * 3).fill(factor3), 3));
-                                    bake(geometry2);
-                                    crags.push(geometry2);
-                                };
-
-                                drawFactor3();
-                            }
-                        }
-                    }
-
-                    const rocks = add(cellar, new Mesh(mergeGeometries(crags), new MeshBasicMaterial({ map: dirt().tex, vertexColors: true })));
-                    crags.forEach(geometry3 => geometry3.dispose());
-
-                    return rocks;
-                }
-
                 const kerbs = new Map<Object3D, BufferGeometry[]>([[cellar, []], [parts.grow, []], [parts.den, []], [parts.denHidden, []]]);
 
                 for (const hole of holes)
@@ -613,6 +458,161 @@ later(() =>
                 });
                 const [hidden, denHidden] = secrets.map(secret2 => hiddenSheets.get(secret2)!.mesh(secret2.shut));
                 Object.assign(ground, { open: far.mesh(cellar), nearDen: lit2.mesh(parts.den), nearDenShut: dark2.mesh(parts.denHidden), hidden, denHidden, rocks, kerb, growKerb, denKerb, shutKerb });
+
+                function makeRocks()
+                {
+                    for (let i = 0; i < xs.length - 1; i++)
+                    {
+                        for (let j = 0; j < zs.length - 1; j++)
+                        {
+                            const applyOpen = () =>
+                            {
+                                const x      = (xs[i] + xs[i + 1]) / 2;
+                                const z      = (zs[j] + zs[j + 1]) / 2;
+                                const height = top(x, z);
+                                const scale2 = height === null ? secretAt(x, z) : null;
+
+                                if (height !== null)
+                                {
+                                    open.flat({ x0: xs[i], x1: xs[i + 1], z0: zs[j], z1: zs[j + 1], height });
+                                }
+                                else if (scale2)
+                                {
+                                    hiddenSheets.get(scale2)!.flat({ x0: xs[i], x1: xs[i + 1], z0: zs[j], z1: zs[j + 1], height: GROUND.cut });
+                                }
+
+                                for (const [onX, x2, z2, at, a0, a1] of [[true, (xs[i + 1] + xs[i + 2]) / 2, z, xs[i + 1], zs[j], zs[j + 1]], [false, x, (zs[j + 1] + zs[j + 2]) / 2, zs[j + 1], xs[i], xs[i + 1]]] as const)
+                                {
+                                    if (Number.isNaN(x2) || Number.isNaN(z2))
+                                    {
+                                        continue;
+                                    }
+
+                                    const h2 = top(x2, z2);
+
+                                    if (height !== null && h2 !== null)
+                                    {
+                                        if (height !== h2)
+                                        {
+                                            open.face({ onX, at, a0, a1, y0: Math.min(height, h2), y1: Math.max(height, h2), scale: height > h2 ? 1 : -1 });
+                                        }
+                                    }
+                                    else if (height === GROUND.bank && !bored(x, z))
+                                    {
+                                        open.face({ onX, at, a0, a1, y0: 0, y1: height, scale: 1 });
+                                    }
+                                    else if (h2 === GROUND.bank && !bored(x2, z2))
+                                    {
+                                        open.face({ onX, at, a0, a1, y0: 0, y1: h2, scale: -1 });
+                                    }
+                                }
+                            };
+
+                            applyOpen();
+                        }
+                    }
+
+                    const stones: BufferGeometry[] = [];
+
+                    drawRound2();
+
+                    const crags: BufferGeometry[] = [];
+
+                    drawRound3();
+
+                    const rocks = add(cellar, new Mesh(mergeGeometries(crags), new MeshBasicMaterial({ map: dirt().tex, vertexColors: true })));
+                    crags.forEach(geometry3 => geometry3.dispose());
+
+                    return rocks;
+
+                    function drawRound2()
+                    {
+                        for (let x = bb.x0 - 4; x <= bb.x1 + 4; x += 0.9)
+                        {
+                            for (let z = bb.z0 - 4; z <= bb.z1 + 4; z += 0.9)
+                            {
+                                const radius    = hash2(Math.round(x * 10), Math.round(z * 10));
+                                const px        = x + (hash2(Math.round(z * 10), 7) - 0.5) * 0.6;
+                                const pz        = z + (radius - 0.5) * 0.6;
+                                const distance2 = fromRoom(px, pz);
+
+                                if (radius < CELLAR_RADIUS_THRESHOLD || distance2 < CELLAR_DISTANCE_THRESHOLD || distance2 > CELLAR_DISTANCE_THRESHOLD_2 || top(px, pz) !== GROUND.cut || fromBank(px, pz) < CELLAR_THRESHOLD || secret(px, pz) || bored(px, pz))
+                                {
+                                    continue;
+                                }
+
+                                const size   = 0.16 + hash2(Math.round(px * 10), Math.round(pz * 10)) * 0.32 * Math.min(1, distance2 / 2);
+                                const second = new IcosahedronGeometry(1, 0);
+                                second.scale(size * 1.25, size * 0.75, size);
+                                second.rotateY(radius * 9);
+                                second.translate(px, CY + lift({ x: px, z: pz, height: GROUND.cut }) + size * 0.35, pz);
+                                // (as dark as the ground it lies on)
+                                const factor = Math.min(1, shade(px, pz) * 1.3);
+                                second.setAttribute('color', new Float32BufferAttribute(new Array<number>(second.attributes.position.count * 3).fill(factor), 3));
+                                bake(second);
+                                stones.push(second);
+                            }
+                        }
+
+                        if (stones.length)
+                        {
+                            add(cellar, new Mesh(mergeGeometries(stones), new MeshBasicMaterial({ color: 0x5A5047, vertexColors: true })));
+                            stones.forEach(geometry2 => geometry2.dispose());
+                        }
+                    }
+
+                    function drawRound3()
+                    {
+                        for (let x = bb.x0 - 2; x <= bb.x1 + FRONT; x += 1.5)
+                        {
+                            for (let z = bb.z0; z <= bb.z1 + FRONT; z += 1.5)
+                            {
+                                const radius2 = hash2(Math.round(x * 10) + 501, Math.round(z * 10) - 77);
+                                const px      = x + (hash2(Math.round(z * 10), 31) - 0.5) * 1.2;
+                                const pz      = z + (radius2 - 0.5) * 1.2;
+                                const time    = before(px, pz);
+
+                                if (radius2 < CELLAR_RADIUS_THRESHOLD_2 || time < CELLAR_TIME_THRESHOLD || time > FRONT || top(px, pz) !== GROUND.cut || bored(px, pz) || secret(px, pz))
+                                {
+                                    continue;
+                                }
+
+                                const width2  = 0.5 + hash2(Math.round(px * 10), Math.round(pz * 10)) * 0.5 + time * 0.06;
+                                const base    = lift({ x: px, z: pz, height: GROUND.cut });
+                                const height2 = Math.min(0.8 + radius2 * 2.4, SLOPE * (time - width2) - 0.2 - (base - GROUND.cut));
+
+                                if (height2 < CELLAR_HEIGHT_THRESHOLD)
+                                {
+                                    continue;
+                                }
+
+                                const drawFactor3 = () =>
+                                {
+                                    const geometry2 = new IcosahedronGeometry(1, 1);
+                                    const point     = geometry2.attributes.position;
+
+                                    for (let i = 0; i < point.count; i++)
+                                    {
+                                        // (each corner pushed in or out on the hash, the same where faces share it, so it stays whole)
+                                        const factor2 = 0.8 + 0.4 * hash2(Math.round(point.getX(i) * 50) + Math.round(point.getZ(i) * 50) * 7 + Math.round(radius2 * 999), Math.round(point.getY(i) * 50));
+                                        point.setXYZ(i, point.getX(i) * factor2, point.getY(i) * factor2, point.getZ(i) * factor2);
+                                    }
+
+                                    geometry2.scale(width2, height2 / 2, width2 * 0.8);
+                                    geometry2.rotateZ((radius2 - 0.7) * 0.4);
+                                    geometry2.rotateY(radius2 * 11);
+                                    geometry2.translate(px, CY + base + height2 / 2 - 0.25, pz);
+                                    const factor3 = 0.3 * ease(1.5, 4, time) * (0.8 + 0.5 * radius2);
+                                    geometry2.setAttribute('color', new Float32BufferAttribute(new Array<number>(point.count * 3).fill(factor3), 3));
+                                    bake(geometry2);
+                                    crags.push(geometry2);
+                                };
+
+                                drawFactor3();
+                            }
+                        }
+                    }
+                }
             }
         }
     }

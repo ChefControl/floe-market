@@ -141,9 +141,18 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
     (kids[4] as Mesh).material = mat(SHIRT);
     (kids[7] as Mesh).material = mat(SHIRT);
 
-    addAddOnVest();
+    dressArms();
 
-    function addAddOnVest()
+    put(second, mesh({ geo: G.sphere, material: 0x2C2733, x: 0, y: 0.875, z: 0.244 })).scale.set(0.017, 0.021, 0.013);
+
+    const group = put(hood.head, new Group());
+    group.rotation.x = -0.1;
+    put(group, mesh({ geo: smooth, material: SKIN, x: SKULL.c.x, y: SKULL.c.y, z: SKULL.c.z, cast: true })).scale.copy(SKULL.r);
+    put(group, mesh({ geo: smooth, material: BELLY, x: CHIN.c.x, y: CHIN.c.y, z: CHIN.c.z, cast: true })).scale.copy(CHIN.r);
+
+    return finishFace();
+
+    function dressArms()
     {
         for (const arm of hood.arms)
         {
@@ -158,6 +167,14 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
 
         // sleeve garters round each upper arm
         addOnVest();
+
+        // the bow tie
+        for (const scale2 of [-1, 1])
+        {
+            const wing = put(second, mesh({ geo: G.sphere, material: BOW, x: scale2 * 0.045, y: 0.875, z: 0.232 }));
+            wing.scale.set(0.05, 0.03, 0.013);
+            wing.rotation.z = scale2 * 0.12;
+        }
 
         function addOnVest()
         {
@@ -190,59 +207,11 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
             put(second, mesh({ geo: G.sphere, material: VEST_DARK, x: 0, y: 0.48, z: -vz(0.48) + 0.004 })).scale.set(0.11, 0.02, 0.016);
             put(second, mesh({ geo: G.sphere, material: GOLD, x: 0, y: 0.48, z: -vz(0.48) - 0.01 })).scale.set(0.022, 0.024, 0.01);
         }
-
-        // the bow tie
-        for (const scale2 of [-1, 1])
-        {
-            const wing = put(second, mesh({ geo: G.sphere, material: BOW, x: scale2 * 0.045, y: 0.875, z: 0.232 }));
-            wing.scale.set(0.05, 0.03, 0.013);
-            wing.rotation.z = scale2 * 0.12;
-        }
     }
 
-    put(second, mesh({ geo: G.sphere, material: 0x2C2733, x: 0, y: 0.875, z: 0.244 })).scale.set(0.017, 0.021, 0.013);
-
-    const group = put(hood.head, new Group());
-    group.rotation.x = -0.1;
-    put(group, mesh({ geo: smooth, material: SKIN, x: SKULL.c.x, y: SKULL.c.y, z: SKULL.c.z, cast: true })).scale.copy(SKULL.r);
-    put(group, mesh({ geo: smooth, material: BELLY, x: CHIN.c.x, y: CHIN.c.y, z: CHIN.c.z, cast: true })).scale.copy(CHIN.r);
-
-    return finishAddAlong();
-
-    function finishAddAlong()
+    function finishFace()
     {
         addAlong();
-
-        function addAlong()
-        {
-            const smileY = (first2: number) => 0.205 + 0.05 * Math.abs(first2 / 1.1) ** 2.6 + (first2 > 0 ? 0.012 * (first2 / 1.1) ** 3 : 0);
-            const along  = ({ count, a0, a1, callback }: { count: number; a0: number; a1: number; callback: (first2: number) => Vector3 }) => Array.from({ length: count }, (_, i) => callback(a0 + (a1 - a0) * i / (count - 1)));
-            tube({ parent: group, material: MOUTH, pts: along({ count: 13, a0: -1.1, a1: 1.1, callback: first2 => skin(first2, smileY(first2), 0.0).p }), r0: 0.0085, r1: 0.0085, seg: 40, radial: 6 });
-            tube({ parent: group, material: LIP, pts: along({ count: 13, a0: -1.06, a1: 1.06, callback: first2 => skin(first2, smileY(first2) + 0.017, 0.0).p }), r0: 0.012, r1: 0.012, seg: 40, radial: 6 });
-            const fangs: Part[] = [];
-
-            for (let i = 0; i < ANGLER_FANGS_COUNT; i++)
-            {
-                const first2   = -0.74 + 1.48 * i / 8;
-                const { p, n } = skin(first2, smileY(first2) - 0.02, 0.005);
-                const len      = 0.026;
-                const dir      = UP.clone().multiplyScalar(0.92).addScaledVector(n, 0.3).normalize();
-                fangs.push(aimed({ geo: G.cone, at: p.clone().addScaledVector(dir, len / 2), dir, scale: [0.0068, len, 0.0068] }));
-            }
-
-            put(group, mesh({ geo: bake(fangs), material: new MeshLambertMaterial({ color: 0xF5F0DE, emissive: 0x2A2620 }) }));
-
-            // the handlebar: two fleshy barbels from under his snout, out along his upper lip and curling up at the ends
-            for (const scale3 of [-1, 1])
-            {
-                const pts = [skin(scale3 * 0.02, 0.268, -0.006).p, skin(scale3 * 0.22, 0.262, 0.008).p, skin(scale3 * 0.5, 0.262, 0.016).p, skin(scale3 * 0.78, 0.275, 0.04).p];
-                const end = pts[3];
-                const out = new Vector3(scale3, 0, 0.3).normalize();
-                pts.push(end.clone().addScaledVector(out, 0.045).add(new Vector3(0, 0.03, 0)), end.clone().addScaledVector(out, 0.04).add(new Vector3(0, 0.07, -0.005)), end.clone().addScaledVector(out, 0.015).add(new Vector3(0, 0.075, 0.0)));
-                tube({ parent: group, material: DARK, pts, r0: 0.022, r1: 0.008, seg: 30, radial: 7 });
-                put(group, mesh({ geo: G.sphere, material: DARK, ...positionAt(pts[pts.length - 1].toArray()) })).scale.setScalar(0.0105);
-            }
-        }
 
         // two small nostrils over the moustache
         put(group, mesh({ geo: bake([-1, 1].map(scale4 =>
@@ -285,6 +254,37 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
 
         return finishLure();
 
+        function addAlong()
+        {
+            const smileY = (first2: number) => 0.205 + 0.05 * Math.abs(first2 / 1.1) ** 2.6 + (first2 > 0 ? 0.012 * (first2 / 1.1) ** 3 : 0);
+            const along  = ({ count, a0, a1, callback }: { count: number; a0: number; a1: number; callback: (first2: number) => Vector3 }) => Array.from({ length: count }, (_, i) => callback(a0 + (a1 - a0) * i / (count - 1)));
+            tube({ parent: group, material: MOUTH, pts: along({ count: 13, a0: -1.1, a1: 1.1, callback: first2 => skin(first2, smileY(first2), 0.0).p }), r0: 0.0085, r1: 0.0085, seg: 40, radial: 6 });
+            tube({ parent: group, material: LIP, pts: along({ count: 13, a0: -1.06, a1: 1.06, callback: first2 => skin(first2, smileY(first2) + 0.017, 0.0).p }), r0: 0.012, r1: 0.012, seg: 40, radial: 6 });
+            const fangs: Part[] = [];
+
+            for (let i = 0; i < ANGLER_FANGS_COUNT; i++)
+            {
+                const first2   = -0.74 + 1.48 * i / 8;
+                const { p, n } = skin(first2, smileY(first2) - 0.02, 0.005);
+                const len      = 0.026;
+                const dir      = UP.clone().multiplyScalar(0.92).addScaledVector(n, 0.3).normalize();
+                fangs.push(aimed({ geo: G.cone, at: p.clone().addScaledVector(dir, len / 2), dir, scale: [0.0068, len, 0.0068] }));
+            }
+
+            put(group, mesh({ geo: bake(fangs), material: new MeshLambertMaterial({ color: 0xF5F0DE, emissive: 0x2A2620 }) }));
+
+            // the handlebar: two fleshy barbels from under his snout, out along his upper lip and curling up at the ends
+            for (const scale3 of [-1, 1])
+            {
+                const pts = [skin(scale3 * 0.02, 0.268, -0.006).p, skin(scale3 * 0.22, 0.262, 0.008).p, skin(scale3 * 0.5, 0.262, 0.016).p, skin(scale3 * 0.78, 0.275, 0.04).p];
+                const end = pts[3];
+                const out = new Vector3(scale3, 0, 0.3).normalize();
+                pts.push(end.clone().addScaledVector(out, 0.045).add(new Vector3(0, 0.03, 0)), end.clone().addScaledVector(out, 0.04).add(new Vector3(0, 0.07, -0.005)), end.clone().addScaledVector(out, 0.015).add(new Vector3(0, 0.075, 0.0)));
+                tube({ parent: group, material: DARK, pts, r0: 0.022, r1: 0.008, seg: 30, radial: 7 });
+                put(group, mesh({ geo: G.sphere, material: DARK, ...positionAt(pts[pts.length - 1].toArray()) })).scale.setScalar(0.0105);
+            }
+        }
+
         function finishLure()
         {
             for (const [first4, y, z] of [[0.3, 0.47, 0.01], [-0.35, 0.48, 0.009], [0.9, 0.44, 0.011], [-0.95, 0.42, 0.01], [1.6, 0.4, 0.012], [-1.7, 0.43, 0.011], [2.3, 0.42, 0.012], [-2.4, 0.38, 0.011], [3.0, 0.45, 0.012], [2.7, 0.3, 0.01], [-2.8, 0.27, 0.01], [1.9, 0.27, 0.009], [-1.4, 0.3, 0.009], [3.1, 0.22, 0.01]])
@@ -318,6 +318,8 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
             const tip = new Vector3(0, 0.335, 0.24);
             drawTip();
 
+            return { g: hood, lure, lids };
+
             function drawTip()
             {
                 tube({ parent: lure, material: SKIN, pts: [new Vector3(0, -0.01, 0), new Vector3(0, 0.15, -0.02), new Vector3(0, 0.3, 0.03), new Vector3(0, 0.385, 0.12), new Vector3(0, 0.375, 0.2), tip], r0: 0.013, r1: 0.007, seg: 30, radial: 6 });
@@ -350,8 +352,6 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
                 tail.scale.set(0.045, 0.075, 0.016);
                 tail.rotation.z = 0.15;
             }
-
-            return { g: hood, lure, lids };
         }
     }
 }

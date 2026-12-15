@@ -209,7 +209,7 @@ function getOut(customer: Customer, out2: Out, dt: number)
     }
     else
     {
-        const placeOut22 = () =>
+        const moveCustomer = () =>
         {
             hopOut(customer, out2, Math.max(0, 1 - out2.t / 0.3));
 
@@ -233,7 +233,7 @@ function getOut(customer: Customer, out2: Out, dt: number)
             }
         };
 
-        placeOut22();
+        moveCustomer();
     }
 }
 
@@ -254,6 +254,32 @@ export function updCounter(counter: Counter, dt: number)
 
     // marketing brings customers in faster and lets the queue grow longer
     advanceCounter();
+
+    const customer2 = counter.queue[0];
+
+    if (customer2 && customer2.arrived && customer2.got < customer2.want)
+    {
+        counter.serveT -= dt;
+
+        if (counter.serveT <= 0 && counter.stock.items.length)
+        {
+            counter.serveT = 0.16;
+            customer2.hands.receive({ mesh: counter.stock.take()!, dur: 0.3, arc: 0.6 });
+            customer2.got++;
+        }
+    }
+
+    if (customer2 && customer2.got >= customer2.want && customer2.hands.incoming === 0)
+    {
+        customer2.payT += dt;
+
+        if (customer2.payT > UPD_COUNTER_CUSTOMER2_PAY_T_THRESHOLD)
+        {
+            pay(counter, customer2);
+            counter.queue.shift();
+            depart(counter, customer2, starsFor(1 - customer2.wait / counter.patience));
+        }
+    }
 
     function advanceCounter()
     {
@@ -315,32 +341,6 @@ export function updCounter(counter: Counter, dt: number)
                 pay(counter, customer);
                 depart(counter, customer, 1);
             }
-        }
-    }
-
-    const customer2 = counter.queue[0];
-
-    if (customer2 && customer2.arrived && customer2.got < customer2.want)
-    {
-        counter.serveT -= dt;
-
-        if (counter.serveT <= 0 && counter.stock.items.length)
-        {
-            counter.serveT = 0.16;
-            customer2.hands.receive({ mesh: counter.stock.take()!, dur: 0.3, arc: 0.6 });
-            customer2.got++;
-        }
-    }
-
-    if (customer2 && customer2.got >= customer2.want && customer2.hands.incoming === 0)
-    {
-        customer2.payT += dt;
-
-        if (customer2.payT > UPD_COUNTER_CUSTOMER2_PAY_T_THRESHOLD)
-        {
-            pay(counter, customer2);
-            counter.queue.shift();
-            depart(counter, customer2, starsFor(1 - customer2.wait / counter.patience));
         }
     }
 }

@@ -180,6 +180,10 @@ export class Hood extends Group
 
         placeHem();
 
+        const sq = finePiece({ to: bf, geo: G.box, color: POCKET, x: 0.17, y: 0.81, z: coatAt(0.81) * 0.79 });
+        sq.scale.set(0.045, 0.022, 0.01);
+        sq.rotation.set(-0.1, 0.62, 0.1);
+
         function placeHem()
         {
             for (const y of [0.52, 0.62])
@@ -199,10 +203,6 @@ export class Hood extends Group
                 flap.rotation.y = scale4 * 0.6;
             }
         }
-
-        const sq = finePiece({ to: bf, geo: G.box, color: POCKET, x: 0.17, y: 0.81, z: coatAt(0.81) * 0.79 });
-        sq.scale.set(0.045, 0.022, 0.01);
-        sq.rotation.set(-0.1, 0.62, 0.1);
     }
 
     private dressLeg({ group, leg, shoe, standing }: { group: Group; leg: Mesh; shoe: Mesh; standing: boolean })
@@ -227,16 +227,6 @@ export class Hood extends Group
         // (in the trouser's own size: a box 0.13 by 0.3 by 0.15)
         placeFinePiece();
 
-        function placeFinePiece()
-        {
-            if (standing)
-            {
-                const crease = finePiece({ to: lf, geo: G.box, color: CREASE, x: 0, y: 0.02, z: 0.068 });
-                crease.scale.set(0.006, 0.22, 0.004);
-                on(crease, leg);
-            }
-        }
-
         on(finePiece({ to: lf, geo: trouserGeo, color: TROUSERS, x: 0, y: 0, z: 0, cast: true }), leg);
         const cuff = finePiece({ to: lf, geo: cuffRingGeo, color: CUFF, x: 0, y: -0.128, z: 0 });
         cuff.rotation.x = Math.PI / 2;
@@ -248,6 +238,16 @@ export class Hood extends Group
         const sole = finePiece({ to: lf, geo: G.box, color: SOLE, x: 0, y: -0.42, z: 0.02, cast: true });
         sole.scale.set(1.0, 0.24, 1.04);
         on(sole, shoe);
+
+        function placeFinePiece()
+        {
+            if (standing)
+            {
+                const crease = finePiece({ to: lf, geo: G.box, color: CREASE, x: 0, y: 0.02, z: 0.068 });
+                crease.scale.set(0.006, 0.22, 0.004);
+                on(crease, leg);
+            }
+        }
     }
 
     sit(height2: number)
@@ -315,6 +315,8 @@ export function eddie()
     chain.rotation.set(-0.3, 0, Math.PI);
     addJaw();
 
+    return hood;
+
     function addJaw()
     {
         chain.scale.set(0.9, 1.1, 1);
@@ -333,6 +335,17 @@ export function eddie()
         function addHat()
         {
             addSmirk();
+
+            const hat = put(group, new Group());
+            hat.position.set(0, 0.513, 0.06);
+            hat.rotation.set(-0.08, 0, 0.1);
+            hat.add(mesh({ geo: new CylinderGeometry(0.155, 0.155, 0.012, 24), material: HAT, x: 0, y: 0, z: 0, cast: true }));
+            const rim = put(hat, mesh({ geo: new TorusGeometry(0.152, 0.009, 6, 24), material: HAT, x: 0, y: 0.006, z: 0 }));
+            rim.rotation.x = Math.PI / 2;
+            hat.add(mesh({ geo: new CylinderGeometry(0.096, 0.104, 0.085, 20), material: HAT, x: 0, y: 0.048, z: 0, cast: true }));
+            hat.add(mesh({ geo: new CylinderGeometry(0.106, 0.106, 0.024, 20), material: 0x7A4AA0, x: 0, y: 0.02, z: 0 }));
+            const pinch = put(hat, mesh({ geo: new TorusGeometry(0.068, 0.011, 6, 20), material: 0x2A2730, x: 0, y: 0.09, z: 0 }));
+            pinch.rotation.x = Math.PI / 2;
 
             function addSmirk()
             {
@@ -363,21 +376,8 @@ export function eddie()
                     brow.rotation.set(-0.35, 0, Math.PI * 0.15 + (scale2 < 0 ? 0 : -0.22));
                 }
             }
-
-            const hat = put(group, new Group());
-            hat.position.set(0, 0.513, 0.06);
-            hat.rotation.set(-0.08, 0, 0.1);
-            hat.add(mesh({ geo: new CylinderGeometry(0.155, 0.155, 0.012, 24), material: HAT, x: 0, y: 0, z: 0, cast: true }));
-            const rim = put(hat, mesh({ geo: new TorusGeometry(0.152, 0.009, 6, 24), material: HAT, x: 0, y: 0.006, z: 0 }));
-            rim.rotation.x = Math.PI / 2;
-            hat.add(mesh({ geo: new CylinderGeometry(0.096, 0.104, 0.085, 20), material: HAT, x: 0, y: 0.048, z: 0, cast: true }));
-            hat.add(mesh({ geo: new CylinderGeometry(0.106, 0.106, 0.024, 20), material: 0x7A4AA0, x: 0, y: 0.02, z: 0 }));
-            const pinch = put(hat, mesh({ geo: new TorusGeometry(0.068, 0.011, 6, 20), material: 0x2A2730, x: 0, y: 0.09, z: 0 }));
-            pinch.rotation.x = Math.PI / 2;
         }
     }
-
-    return hood;
 }
 
 export function harry()
@@ -391,6 +391,18 @@ export function harry()
     const head2 = hood.head;
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.17, z: 0, cast: true })).scale.set(0.17, 0.27, 0.16);
     addSphere2();
+
+    put(head2, mesh({ geo: G.box, material: SHADES, x: 0, y: 0.39, z: 0.165 })).scale.set(0.58, 0.012, 0.012);
+    const frown = put(head2, mesh({ geo: frownGeo, material: 0x24282E, x: 0, y: 0.215, z: 0.168 }));
+    frown.scale.set(0.85, 0.32, 1);
+    frown.rotation.x = -0.3;
+    const hat = put(head2, new Group());
+    hat.position.set(0.01, 0.45, -0.01);
+    hat.rotation.set(-0.06, 0, 0.12);
+    hat.scale.setScalar(0.62);
+    hat.add(mesh({ geo: brimGeo, material: 0x2E2B33, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: crownGeo, material: 0x2E2B33, x: 0, y: 0.11, z: 0, cast: true }), mesh({ geo: bandGeo, material: 0x6B6F76, x: 0, y: 0.04, z: 0 }));
+
+    return hood;
 
     function addSphere2()
     {
@@ -422,18 +434,6 @@ export function harry()
             }
         }
     }
-
-    put(head2, mesh({ geo: G.box, material: SHADES, x: 0, y: 0.39, z: 0.165 })).scale.set(0.58, 0.012, 0.012);
-    const frown = put(head2, mesh({ geo: frownGeo, material: 0x24282E, x: 0, y: 0.215, z: 0.168 }));
-    frown.scale.set(0.85, 0.32, 1);
-    frown.rotation.x = -0.3;
-    const hat = put(head2, new Group());
-    hat.position.set(0.01, 0.45, -0.01);
-    hat.rotation.set(-0.06, 0, 0.12);
-    hat.scale.setScalar(0.62);
-    hat.add(mesh({ geo: brimGeo, material: 0x2E2B33, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: crownGeo, material: 0x2E2B33, x: 0, y: 0.11, z: 0, cast: true }), mesh({ geo: bandGeo, material: 0x6B6F76, x: 0, y: 0.04, z: 0 }));
-
-    return hood;
 }
 
 export function whisker({ parent, material: material2, pts, radius: radius2 }: { parent: Object3D; material: MeshLambertMaterial; pts: Vector3[]; radius: number })

@@ -121,36 +121,7 @@ export function updRunners(dt: number)
 
 function updRunner(runner: Runner, dt: number)
 {
-    const factor = makeAdvanceAdvanceRunner6();
-
-    function makeAdvanceAdvanceRunner6()
-    {
-        const factor = pace();
-        advanceAdvanceRunner6();
-
-        function advanceAdvanceRunner6()
-        {
-            runner.speed = 3.3 * factor;
-
-            // A counter closing under them (the stage-up) sends them on to the kitchen line.
-            advanceRunner6();
-
-            function advanceRunner6()
-            {
-                if (runner.target && runner.target.stock !== fishTray && sushi.built)
-                {
-                    runner.target = tray(runner);
-
-                    if (runner.state === 'unload')
-                    {
-                        runner.state = 'toTarget';
-                    }
-                }
-            }
-        }
-
-        return factor;
-    }
+    const factor = updatePace();
 
     if (runner.state === 'toPile')
     {
@@ -197,14 +168,9 @@ function updRunner(runner: Runner, dt: number)
     }
     else if (runner.state === 'load' && !runner.back.totalCount && riceWanted(runner))
     {
-        const advanceRunner9 = () =>
-        {
-            runner.bags = Math.min(runner.back.cap, riceRoom());
-            runner.state = 'toStack';
-            runner.path = toStack(runner);
-        };
-
-        advanceRunner9();
+        runner.bags = Math.min(runner.back.cap, riceRoom());
+        runner.state = 'toStack';
+        runner.path = toStack(runner);
     }
     else if (runner.state === 'toStack' || runner.state === 'toRice')
     {
@@ -380,6 +346,25 @@ function updRunner(runner: Runner, dt: number)
     }
 
     placeRunner();
+
+    function updatePace()
+    {
+        const factor = pace();
+        runner.speed = 3.3 * factor;
+
+        // A counter closing under them (the stage-up) sends them on to the kitchen line.
+        if (runner.target && runner.target.stock !== fishTray && sushi.built)
+        {
+            runner.target = tray(runner);
+
+            if (runner.state === 'unload')
+            {
+                runner.state = 'toTarget';
+            }
+        }
+
+        return factor;
+    }
 
     function placeRunner()
     {

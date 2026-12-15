@@ -1,5 +1,5 @@
 import { bed, between, clipBed, audioTime, ear, glide, onAudio, onBroken, prefs, rnd, tone } from './audio';
-import { level, stage } from './layout';
+import { CELLAR_STAGE, level, stage } from './layout';
 import { crowd as ring, ringHears } from './ringSound';
 import { rainIntensity } from './rain';
 import { sushi } from './restaurant';
@@ -8,9 +8,6 @@ import type { XZ } from './util';
 
 const WAVE_POINT_THRESHOLD       = 0.3;
 const CRICKET_STEP_COUNT         = 3;
-const ENTRY_STAGE_N_VALUE        = 3;
-const UPD_AMBIENCE_STAGE_N_VALUE = 3;
-const VOICES_STAGE_N_VALUE       = 3;
 const UPD_AMBIENCE_SEA_THRESHOLD = 0.3;
 const UPD_AMBIENCE_DRY_THRESHOLD = 0.5;
 
@@ -128,6 +125,8 @@ export function updAmbience()
     const activeBeds = beds;
     advanceGlide();
 
+    advanceSummer();
+
     function advanceGlide()
     {
         glide(activeBeds.gust.g.gain, wind * Math.sin(group * Math.PI / 2), 0.8);
@@ -137,23 +136,23 @@ export function updAmbience()
         const near = Math.max(0, 1 - Math.hypot(ear.x - BAR.x, ear.z - BAR.z) / 20);
         glide(activeBeds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
 
-        const entry  = stage.n === ENTRY_STAGE_N_VALUE ? ring.excite : 0;
+        const entry  = stage.n === CELLAR_STAGE ? ring.excite : 0;
         const factor = ringHears();
 
         // the recorded murmur of the crowd, once it's loaded, louder as they're worked up (and the rumble under it quieter)
-        if (stage.n === UPD_AMBIENCE_STAGE_N_VALUE)
+        if (stage.n === CELLAR_STAGE)
         {
             murmur ??= clipBed('murmur');
         }
 
         if (murmur)
         {
-            glide(murmur.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (0.15 + 0.5 * entry) * factor : 0, 0.3);
+            glide(murmur.g.gain, stage.n === CELLAR_STAGE ? (0.15 + 0.5 * entry) * factor : 0, 0.3);
         }
 
-        glide(activeBeds.ring.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (murmur ? 0.08 + 0.1 * entry : 0.22 + 0.3 * entry) * factor : 0, 0.25);
+        glide(activeBeds.ring.g.gain, stage.n === CELLAR_STAGE ? (murmur ? 0.08 + 0.1 * entry : 0.22 + 0.3 * entry) * factor : 0, 0.25);
         // (the synthesised voices, till it is: higher as they're worked up, from the hubbub over to the shouts)
-        const voices = stage.n === VOICES_STAGE_N_VALUE && !murmur ? 0.08 * entry * entry * factor : 0;
+        const voices = stage.n === CELLAR_STAGE && !murmur ? 0.08 * entry * entry * factor : 0;
         const up     = Math.min(1, entry) * Math.PI / 2;
         glide(activeBeds.voices.g.gain, voices * Math.cos(up), 0.2);
         glide(activeBeds.shouts.g.gain, voices * Math.sin(up), 0.2);
@@ -169,8 +168,6 @@ export function updAmbience()
             }
         }
     }
-
-    advanceSummer();
 
     function advanceSummer()
     {

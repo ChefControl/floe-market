@@ -93,6 +93,11 @@ export function updDoorway(dt: number)
     // (only ever pulling it back out from where it pulled it in: an upgrade's spotlight has it otherwise)
     advanceStride();
 
+    const heard = clubHeard(point);
+    club.k = heard.k;
+    club.muffle = heard.muffle;
+    club.vol = heard.vol;
+
     function advanceStride()
     {
         if (close && !staging())
@@ -120,11 +125,6 @@ export function updDoorway(dt: number)
             player.stride = stride;
         }
     }
-
-    const heard = clubHeard(point);
-    club.k = heard.k;
-    club.muffle = heard.muffle;
-    club.vol = heard.vol;
 }
 
 export function clubHeard(point: { x: number; z: number })

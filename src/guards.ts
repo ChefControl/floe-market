@@ -49,6 +49,8 @@ export function brute(count: 0 | 1)
 
     addMouth();
 
+    return hood;
+
     function addMouth()
     {
         const head2 = hood.head;
@@ -63,6 +65,26 @@ export function brute(count: 0 | 1)
         const teeth: Part[] = [];
 
         addWrap();
+
+        // the dorsal fin, up off the back of the head and swept back
+        const fin = put(head2, mesh({ geo: G.cone, material: SKIN, x: 0, y: 0.44, z: -0.1, cast: true }));
+        fin.scale.set(0.022, 0.2, 0.14);
+        fin.rotation.x = -0.55;
+
+        if (count === 1)
+        {
+            // a scar across the snout
+            const scar = put(head2, mesh({ geo: G.box, material: 0xE8D8D2, x: 0.035, y: 0.335, z: 0.2 }));
+            scar.scale.set(0.014, 0.13, 0.01);
+            scar.rotation.set(-0.95, 0, 0.75);
+        }
+        else
+        {
+            // the earpiece, its wire curling down behind his jaw into his collar
+            put(head2, mesh({ geo: G.sphere, material: 0x1B1D21, x: 0.198, y: 0.24, z: 0.02 })).scale.set(0.022, 0.03, 0.022);
+            const wire = new CatmullRomCurve3([new Vector3(0.205, 0.22, 0.01), new Vector3(0.22, 0.13, -0.03), new Vector3(0.2, 0.05, -0.06), new Vector3(0.17, -0.02, -0.08)]);
+            put(head2, mesh({ geo: new TubeGeometry(wire, 12, 0.005, 5, false), material: 0xD8DCE0, x: 0, y: 0, z: 0 }));
+        }
 
         function addWrap()
         {
@@ -105,29 +127,7 @@ export function brute(count: 0 | 1)
                 }
             }
         }
-
-        // the dorsal fin, up off the back of the head and swept back
-        const fin = put(head2, mesh({ geo: G.cone, material: SKIN, x: 0, y: 0.44, z: -0.1, cast: true }));
-        fin.scale.set(0.022, 0.2, 0.14);
-        fin.rotation.x = -0.55;
-
-        if (count === 1)
-        {
-            // a scar across the snout
-            const scar = put(head2, mesh({ geo: G.box, material: 0xE8D8D2, x: 0.035, y: 0.335, z: 0.2 }));
-            scar.scale.set(0.014, 0.13, 0.01);
-            scar.rotation.set(-0.95, 0, 0.75);
-        }
-        else
-        {
-            // the earpiece, its wire curling down behind his jaw into his collar
-            put(head2, mesh({ geo: G.sphere, material: 0x1B1D21, x: 0.198, y: 0.24, z: 0.02 })).scale.set(0.022, 0.03, 0.022);
-            const wire = new CatmullRomCurve3([new Vector3(0.205, 0.22, 0.01), new Vector3(0.22, 0.13, -0.03), new Vector3(0.2, 0.05, -0.06), new Vector3(0.17, -0.02, -0.08)]);
-            put(head2, mesh({ geo: new TubeGeometry(wire, 12, 0.005, 5, false), material: 0xD8DCE0, x: 0, y: 0, z: 0 }));
-        }
     }
-
-    return hood;
 }
 
 export const guards = [brute(0), brute(1)];

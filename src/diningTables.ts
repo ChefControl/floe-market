@@ -35,6 +35,16 @@ export function build(): Built
 
         drawLineTo();
 
+        context.fillStyle = '#1A2444';
+        context.fillRect(0, 0, width, height * 0.14);
+        context.fillStyle = torn ? '#9A9488' : '#F2EEE2';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.font = `800 ${Math.round(height * 0.4)}px ${MINCHO}`;
+        context.fillText('ちゃんこ', width / 2, height * 0.6);
+
+        drawFillStyle2();
+
         function drawLineTo()
         {
             for (let i = 0; i < count; i++)
@@ -63,16 +73,6 @@ export function build(): Built
             }
         }
 
-        context.fillStyle = '#1A2444';
-        context.fillRect(0, 0, width, height * 0.14);
-        context.fillStyle = torn ? '#9A9488' : '#F2EEE2';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `800 ${Math.round(height * 0.4)}px ${MINCHO}`;
-        context.fillText('ちゃんこ', width / 2, height * 0.6);
-
-        drawFillStyle2();
-
         function drawFillStyle2()
         {
             if (open)
@@ -94,9 +94,9 @@ export function build(): Built
     const noren  = sign({ object: base, x: DX, y: 1.68, z: RESTO.z0 - 0.02, width: NW, height: 0.62, ry: 0, draw: norenOf({ torn: false, open: false }) });
     const norens = [norenOf({ torn: true, open: false }), norenOf({ torn: true, open: true }), null].map(callback => callback ? new MeshLambertMaterial({ map: canvasTex(Math.round(NW * 220), Math.round(0.62 * 220), callback).tex, side: DoubleSide, alphaTest: 0.5 }) : noren.material as Material);
 
-    return finishFinishKitShapes();
+    return furnishDiningRoom();
 
-    function finishFinishKitShapes()
+    function furnishDiningRoom()
     {
         for (const x of [DOOR.x0 - 0.35, DOOR.x1 + 0.35])
         {
@@ -113,6 +113,18 @@ export function build(): Built
             const sw    = width / count;
 
             drawFillStyle();
+
+            context.fillStyle = torn ? '#8E8A80' : '#F4F1EA';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.font = `800 ${Math.round(sw * 0.62)}px ${FONT}`;
+            context.fillText('道', sw / 2, height * 0.3);
+            context.fillText('具', sw * 2.5, height * 0.3);
+            context.lineWidth = sw * 0.07;
+            context.strokeStyle = context.fillStyle;
+            context.beginPath();
+            context.arc(width / 2, height * 0.24, sw * 0.17, 0, Math.PI * 2);
+            context.stroke();
 
             function drawFillStyle()
             {
@@ -152,18 +164,6 @@ export function build(): Built
                     context.fillRect(sw * 2.3, height * 0.15, sw * 0.35, height * 0.35);
                 }
             }
-
-            context.fillStyle = torn ? '#8E8A80' : '#F4F1EA';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.font = `800 ${Math.round(sw * 0.62)}px ${FONT}`;
-            context.fillText('道', sw / 2, height * 0.3);
-            context.fillText('具', sw * 2.5, height * 0.3);
-            context.lineWidth = sw * 0.07;
-            context.strokeStyle = context.fillStyle;
-            context.beginPath();
-            context.arc(width / 2, height * 0.24, sw * 0.17, 0, Math.PI * 2);
-            context.stroke();
         };
 
         const shopNorens = [true, false].map(enabled => new MeshLambertMaterial({ map: canvasTex(Math.round(SW * 160), Math.round(SH * 160), shopNorenOf(enabled)).tex, side: DoubleSide, alphaTest: 0.5 }));
@@ -227,6 +227,12 @@ export function build(): Built
             const counters: [Material, Material] = [matrix.wood, matrix.lacquer];
             placeKitShapes();
 
+            nabe({ object: base, x: LX1 - 0.55, y: kitShapes.h + 0.04, z: TILL.z, scale: 0.6 });
+            // Mama Moray, behind her counter
+            const mm = mama();
+
+            return finishTables();
+
             function placeKitShapes()
             {
                 box({ object: still, material: matrix.top, x: (kitShapes.x0 + kitShapes.x1) / 2, y: kitShapes.h + 0.02, z: (kitShapes.z0 + kitShapes.z1) / 2, sx: kitShapes.x1 - kitShapes.x0 + 0.12, sy: 0.04, sz: kitShapes.z1 - kitShapes.z0 + 0.12 });
@@ -279,12 +285,6 @@ export function build(): Built
                     cyl({ object: still, material: matrix.bowl, x: LX0 + 0.45, y: kitShapes.h + 0.07 + i * 0.045, z: TILL.z, radius: 0.08 - i * 0.002, height: 0.05 });
                 }
             }
-
-            nabe({ object: base, x: LX1 - 0.55, y: kitShapes.h + 0.04, z: TILL.z, scale: 0.6 });
-            // Mama Moray, behind her counter
-            const mm = mama();
-
-            return finishTables();
 
             function finishTables()
             {
@@ -356,9 +356,9 @@ export function build(): Built
                         box({ object: stallB, material: matrix.steel, x: 0.04, y: 0.95 - CY, z: winner - 0.08, sx: 0.04, sy: 0.12, sz: 0.03, cast: false });
                     }
 
-                    return finishFinishPanel();
+                    return installStallTape();
 
-                    function finishFinishPanel()
+                    function installStallTape()
                     {
                         const material2 = tapeMat();
                         const tapeWhole = add(base, new Group());
@@ -402,6 +402,21 @@ export function build(): Built
                             const leak = add(base, new Mesh(new PlaneGeometry(0.16, CLUB_DOOR.z1 - CLUB_DOOR.z0 - 0.1), new MeshBasicMaterial({ color: 0xFF5FA8, transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false })));
                             leak.rotation.x = -Math.PI / 2;
                             drawPhoto();
+
+                            // ---- level 6, the Family's front: dark panelling, purple banners, the lacquered board and counter, the curtain ----
+                            const panel = ({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) =>
+                            {
+                                const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+                                const len    = alongX ? x1 - x0 : z1 - z0;
+                                plane({ object: l3, material: new MeshLambertMaterial({ map: panelling(Math.max(1, Math.round(len / 1.2)), 1) }), x: (x0 + x1) / 2, y: (WALL - 0.16) / 2 + 0.16, z: (z0 + z1) / 2, width: len, height: WALL - 0.16, ry: alongX ? 0 : Math.PI / 2 });
+                            };
+
+                            panel({ x0: RESTO.x0, x1: DOOR.x0 - 0.1, z0: BZ + 0.075, z1: BZ + 0.075 });
+                            panel({ x0: DOOR.x1 + 0.1, x1: RISE.x - 0.32, z0: BZ + 0.075, z1: BZ + 0.075 });
+                            panel({ x0: RESTO.x0 - 0.032, x1: RESTO.x0 - 0.032, z0: RESTO.z0, z1: RESTO.z1 });
+
+                            // (either side of the doorway to the cookware shop)
+                            return finishBack();
 
                             function drawPhoto()
                             {
@@ -485,21 +500,6 @@ export function build(): Built
                                     mesh4.castShadow = false;
                                 }
                             }
-
-                            // ---- level 6, the Family's front: dark panelling, purple banners, the lacquered board and counter, the curtain ----
-                            const panel = ({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) =>
-                            {
-                                const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-                                const len    = alongX ? x1 - x0 : z1 - z0;
-                                plane({ object: l3, material: new MeshLambertMaterial({ map: panelling(Math.max(1, Math.round(len / 1.2)), 1) }), x: (x0 + x1) / 2, y: (WALL - 0.16) / 2 + 0.16, z: (z0 + z1) / 2, width: len, height: WALL - 0.16, ry: alongX ? 0 : Math.PI / 2 });
-                            };
-
-                            panel({ x0: RESTO.x0, x1: DOOR.x0 - 0.1, z0: BZ + 0.075, z1: BZ + 0.075 });
-                            panel({ x0: DOOR.x1 + 0.1, x1: RISE.x - 0.32, z0: BZ + 0.075, z1: BZ + 0.075 });
-                            panel({ x0: RESTO.x0 - 0.032, x1: RESTO.x0 - 0.032, z0: RESTO.z0, z1: RESTO.z1 });
-
-                            // (either side of the doorway to the cookware shop)
-                            return finishBack();
 
                             function finishBack()
                             {

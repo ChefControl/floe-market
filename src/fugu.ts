@@ -474,7 +474,7 @@ export class Hatch extends Group
         const mark  = new Mesh(new PlaneGeometry(OPEN, OPEN), markMat);
         const clear = new Mesh(new PlaneGeometry(OPEN, OPEN), clearMat);
 
-        const addAddShaft = () =>
+        const buildHatchShaft = () =>
         {
             for (const [mesh2, order] of [[mark, 1], [clear, 1.5]] as const)
             {
@@ -540,7 +540,7 @@ export class Hatch extends Group
             }
         };
 
-        addAddShaft();
+        buildHatchShaft();
 
         const ring = mesh({ geo: new TorusGeometry(0.08, 0.016, 6, 14), material: 0x3A3F45, x: 0, y: 0.07, z: 0.2 - winner });
         ring.rotation.x = Math.PI / 2;

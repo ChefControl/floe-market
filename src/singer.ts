@@ -176,47 +176,6 @@ function build({ person, hi }: { person: Person; hi: boolean })
 
     addTrim();
 
-    function addTrim()
-    {
-        for (const scale2 of [-1, 1])
-        {
-            trim.add({ geo: rbox({ width: 0.08, height: 0.024, depth: 0.02, radius: 0.009 }), color: HAIR, x: scale2 * 0.072, y: HEAD.y + 0.058, z: HEAD.z + 0.19, rot: [0, 0, scale2 * -0.3] });
-        }
-
-        for (const x of [-0.12, -0.06, 0, 0.06, 0.12])
-        {
-            trim.add({ geo: G.cone, color: HAIR, x, y: 1.135, z: 0.2 - Math.abs(x) * 0.35, rot: [Math.PI - 0.5, 0, -x * 2], scale: [0.03, 0.08, 0.025] });
-        }
-
-        if (hi)
-        {
-            for (const scale3 of [-1, 1])
-            {
-                trim.add({ geo: K.dot, color: SKIN, x: scale3 * 0.197, y: 1.02, z: 0.045, rot: null, scale: [0.032, 0.048, 0.038] });
-            }
-
-            trim.add({ geo: K.dot, color: shade(SKIN, 0.93), x: 0, y: 1.008, z: 0.247, rot: null, scale: [0.03, 0.026, 0.026] });
-        }
-
-        // the toque: its band and the puff on top
-        shell.add({ geo: G.cyl, color: WHITES, x: 0, y: TOQUE.y + TOQUE.h / 2, z: 0.03, rot: null, scale: [0.19, TOQUE.h, 0.19] });
-        shell.add({ geo: G.sphere, color: WHITES, x: 0, y: TOQUE.y + TOQUE.h + 0.08, z: 0.03, rot: null, scale: [0.25, 0.16, 0.25] });
-
-        // the jacket, rounded over at the shoulders and down to his knees, its front crossed over and buttoned double
-        shell.add({ geo: G.body, color: WHITES, x: 0, y: 0.6, z: 0, rot: null, scale: [BUILD, 1, BUILD] });
-        shell.add({ geo: K.dome, color: WHITES, x: 0, y: 0.9, z: 0, rot: null, scale: [0.22 * BUILD, 0.092, 0.22 * BUILD] });
-        shell.add({ geo: tube({ top: 0.33, bottom: 0.37, height: 0.2, sides: 10, open: true }), color: WHITES, x: 0, y: 0.21, z: 0 });
-        onFront({ second: trim, geo: rbox({ width: 0.012, height: 0.5, depth: 0.012, radius: 0.005 }), color: shade(WHITES, 0.88), x: 0.1, y: 0.6, out: 0.006 });
-        // the neckerchief round his neck, knotted at the front, its ends hanging down
-        trim.add({ geo: G.hood, color: SCARF, x: 0, y: 0.88, z: 0.02, rot: [Math.PI / 2, 0, 0], scale: 1.15 });
-        onFront({ second: trim, geo: K.ball, color: SCARF, x: 0, y: 0.84, out: 0.03, rz: 0, scale: [0.04, 0.035, 0.03] });
-
-        for (const scale4 of [-1, 1])
-        {
-            onFront({ second: trim, geo: G.cone, color: SCARF, x: scale4 * 0.03, y: 0.77, out: 0.02, rz: Math.PI + scale4 * 0.35, scale: [0.04, 0.12, 0.012] });
-        }
-    }
-
     if (hi)
     {
         for (const x of [-0.06, 0.06])
@@ -264,6 +223,47 @@ function build({ person, hi }: { person: Person; hi: boolean })
     }
 
     return meshes;
+
+    function addTrim()
+    {
+        for (const scale2 of [-1, 1])
+        {
+            trim.add({ geo: rbox({ width: 0.08, height: 0.024, depth: 0.02, radius: 0.009 }), color: HAIR, x: scale2 * 0.072, y: HEAD.y + 0.058, z: HEAD.z + 0.19, rot: [0, 0, scale2 * -0.3] });
+        }
+
+        for (const x of [-0.12, -0.06, 0, 0.06, 0.12])
+        {
+            trim.add({ geo: G.cone, color: HAIR, x, y: 1.135, z: 0.2 - Math.abs(x) * 0.35, rot: [Math.PI - 0.5, 0, -x * 2], scale: [0.03, 0.08, 0.025] });
+        }
+
+        if (hi)
+        {
+            for (const scale3 of [-1, 1])
+            {
+                trim.add({ geo: K.dot, color: SKIN, x: scale3 * 0.197, y: 1.02, z: 0.045, rot: null, scale: [0.032, 0.048, 0.038] });
+            }
+
+            trim.add({ geo: K.dot, color: shade(SKIN, 0.93), x: 0, y: 1.008, z: 0.247, rot: null, scale: [0.03, 0.026, 0.026] });
+        }
+
+        // the toque: its band and the puff on top
+        shell.add({ geo: G.cyl, color: WHITES, x: 0, y: TOQUE.y + TOQUE.h / 2, z: 0.03, rot: null, scale: [0.19, TOQUE.h, 0.19] });
+        shell.add({ geo: G.sphere, color: WHITES, x: 0, y: TOQUE.y + TOQUE.h + 0.08, z: 0.03, rot: null, scale: [0.25, 0.16, 0.25] });
+
+        // the jacket, rounded over at the shoulders and down to his knees, its front crossed over and buttoned double
+        shell.add({ geo: G.body, color: WHITES, x: 0, y: 0.6, z: 0, rot: null, scale: [BUILD, 1, BUILD] });
+        shell.add({ geo: K.dome, color: WHITES, x: 0, y: 0.9, z: 0, rot: null, scale: [0.22 * BUILD, 0.092, 0.22 * BUILD] });
+        shell.add({ geo: tube({ top: 0.33, bottom: 0.37, height: 0.2, sides: 10, open: true }), color: WHITES, x: 0, y: 0.21, z: 0 });
+        onFront({ second: trim, geo: rbox({ width: 0.012, height: 0.5, depth: 0.012, radius: 0.005 }), color: shade(WHITES, 0.88), x: 0.1, y: 0.6, out: 0.006 });
+        // the neckerchief round his neck, knotted at the front, its ends hanging down
+        trim.add({ geo: G.hood, color: SCARF, x: 0, y: 0.88, z: 0.02, rot: [Math.PI / 2, 0, 0], scale: 1.15 });
+        onFront({ second: trim, geo: K.ball, color: SCARF, x: 0, y: 0.84, out: 0.03, rz: 0, scale: [0.04, 0.035, 0.03] });
+
+        for (const scale4 of [-1, 1])
+        {
+            onFront({ second: trim, geo: G.cone, color: SCARF, x: scale4 * 0.03, y: 0.77, out: 0.02, rz: Math.PI + scale4 * 0.35, scale: [0.04, 0.12, 0.012] });
+        }
+    }
 }
 
 export function singerLook(person: Person)

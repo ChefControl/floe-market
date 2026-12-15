@@ -51,6 +51,16 @@ export function drawReels(context: CanvasRenderingContext2D, pos: readonly numbe
         // symbol i sits (p - i) cells below the middle: as p grows, the strip runs down
         drawFont();
 
+        // shading top and bottom, so the reels look round
+        const canvasGradient = context.createLinearGradient(0, 0, 0, height);
+        canvasGradient.addColorStop(0, 'rgba(40,10,15,.55)');
+        canvasGradient.addColorStop(0.3, 'rgba(40,10,15,0)');
+        canvasGradient.addColorStop(0.7, 'rgba(40,10,15,0)');
+        canvasGradient.addColorStop(1, 'rgba(40,10,15,.55)');
+        context.fillStyle = canvasGradient;
+        context.fillRect(x, 0, REEL_W, height);
+        context.restore();
+
         function drawFont()
         {
             for (let i = Math.floor(po) - 2; i <= Math.floor(po) + 2; i++)
@@ -72,16 +82,6 @@ export function drawReels(context: CanvasRenderingContext2D, pos: readonly numbe
                 context.fillText(sym, x + REEL_W / 2, y + 2);
             }
         }
-
-        // shading top and bottom, so the reels look round
-        const canvasGradient = context.createLinearGradient(0, 0, 0, height);
-        canvasGradient.addColorStop(0, 'rgba(40,10,15,.55)');
-        canvasGradient.addColorStop(0.3, 'rgba(40,10,15,0)');
-        canvasGradient.addColorStop(0.7, 'rgba(40,10,15,0)');
-        canvasGradient.addColorStop(1, 'rgba(40,10,15,.55)');
-        context.fillStyle = canvasGradient;
-        context.fillRect(x, 0, REEL_W, height);
-        context.restore();
     });
     context.fillStyle = lit ? '#F2C14E' : 'rgba(255,107,74,.85)';
     context.fillRect(0, height / 2 - 2, winner, 4);
@@ -117,6 +117,8 @@ export function slotCabinet(screen: MeshBasicMaterial)
     const lever = new Group();
     addKnob();
 
+    return { g: group, lever };
+
     function addKnob()
     {
         lever.position.set(0.44, 1.0, 0);
@@ -126,8 +128,6 @@ export function slotCabinet(screen: MeshBasicMaterial)
         knob.scale.setScalar(0.06);
         lever.add(knob);
     }
-
-    return { g: group, lever };
 }
 
 export function slotRow(xs: number[], screens: MeshBasicMaterial[])

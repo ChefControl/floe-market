@@ -354,46 +354,6 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
 {
     const fast = makeFast();
 
-    function makeFast()
-    {
-        for (const point of used)
-        {
-            point.n = 0;
-        }
-
-        for (const object of changed)
-        {
-            const it  = items.get(object)!;
-            const was = new Map(it.pieces.map(piece => [piece.m, piece]));
-            const now = piecesOf(object).map(mesh2 =>
-            {
-                const piece = was.get(mesh2);
-                was.delete(mesh2);
-
-                return piece ?? newPiece(mesh2);
-            });
-
-            for (const mesh2 of was.keys())
-            {
-                letGo(mesh2);
-
-                if (watched.get(mesh2) === object)
-                {
-                    watched.delete(mesh2);
-                }
-            }
-
-            it.pieces = now;
-        }
-
-        changed.clear();
-
-        const fast = walked && placementPass() !== lastPass && root!.visible;
-        lastPass = placementPass();
-
-        return fast;
-    }
-
     for (const it of live)
     {
         const object2 = it.o;
@@ -515,6 +475,46 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
     }
 
     applyPool3();
+
+    function makeFast()
+    {
+        for (const point of used)
+        {
+            point.n = 0;
+        }
+
+        for (const object of changed)
+        {
+            const it  = items.get(object)!;
+            const was = new Map(it.pieces.map(piece => [piece.m, piece]));
+            const now = piecesOf(object).map(mesh2 =>
+            {
+                const piece = was.get(mesh2);
+                was.delete(mesh2);
+
+                return piece ?? newPiece(mesh2);
+            });
+
+            for (const mesh2 of was.keys())
+            {
+                letGo(mesh2);
+
+                if (watched.get(mesh2) === object)
+                {
+                    watched.delete(mesh2);
+                }
+            }
+
+            it.pieces = now;
+        }
+
+        changed.clear();
+
+        const fast = walked && placementPass() !== lastPass && root!.visible;
+        lastPass = placementPass();
+
+        return fast;
+    }
 
     function applyPool3()
     {

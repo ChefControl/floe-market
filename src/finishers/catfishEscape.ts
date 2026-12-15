@@ -165,6 +165,8 @@ function escape(context: Ctx): Frame
 
     applyEase();
 
+    return frame2;
+
     function applyEase()
     {
         if (time < SLIP0)
@@ -191,7 +193,7 @@ function escape(context: Ctx): Frame
         }
         else
         {
-            const applyApplyApplySeg3 = () =>
+            const releaseGrip = () =>
             {
                 frame2.grip = 0;
                 frame2.hold = 0;
@@ -214,7 +216,7 @@ function escape(context: Ctx): Frame
                 }
 
                 // the catfish: round behind him, low and quick on his slime, facing him all the way; set, then the bump
-                const applyApplySeg3 = () =>
+                const poseEscape = () =>
                 {
                     const applySeg3 = () =>
                     {
@@ -312,14 +314,12 @@ function escape(context: Ctx): Frame
                     }
                 };
 
-                applyApplySeg3();
+                poseEscape();
             };
 
-            applyApplyApplySeg3();
+            releaseGrip();
         }
     }
-
-    return frame2;
 }
 
 export const tight: FinishMove = {
@@ -340,6 +340,26 @@ export const tight: FinishMove = {
         }
 
         applySlime();
+
+        if (crossed(first, second, AT_STRAW))
+        {
+            fx.react('edge');
+            fx.dust(fx.at('L', 'foot1'), 4, 0.7);
+        }
+
+        // the bump
+        if (crossed(first, second, BUMPED))
+        {
+            const v3 = lerpV(fx.at('W', 'belly'), fx.at('L', 'hips'), 0.5);
+            fx.kick('L', 5);
+            fx.kick('W', 4);
+            fx.slime(v3);
+            fx.slime(fx.at('W', 'belly'));
+            fx.hit(0.2, 0, 0.9);
+            fx.word('GLORP!', [v3[0], v3[1] + 0.9, v3[2]], { fill: '#C9D28A', size: 0.9, life: 0.8 });
+        }
+
+        void context;
 
         function applySlime()
         {
@@ -374,26 +394,6 @@ export const tight: FinishMove = {
                 }
             }
         }
-
-        if (crossed(first, second, AT_STRAW))
-        {
-            fx.react('edge');
-            fx.dust(fx.at('L', 'foot1'), 4, 0.7);
-        }
-
-        // the bump
-        if (crossed(first, second, BUMPED))
-        {
-            const v3 = lerpV(fx.at('W', 'belly'), fx.at('L', 'hips'), 0.5);
-            fx.kick('L', 5);
-            fx.kick('W', 4);
-            fx.slime(v3);
-            fx.slime(fx.at('W', 'belly'));
-            fx.hit(0.2, 0, 0.9);
-            fx.word('GLORP!', [v3[0], v3[1] + 0.9, v3[2]], { fill: '#C9D28A', size: 0.9, life: 0.8 });
-        }
-
-        void context;
     },
 };
 export const EQ: [number, number][] = [[0.7, 0.5], [1.2, 1], [1.28, 0], [1.35, 1]];

@@ -34,9 +34,9 @@ function epicFrame(context: Ctx): Frame
     const flat = (first: number) => toQ(first + Math.PI, 0.1, 1.35 * spin);
     const p0   = hipsAt(end.L, context.ring);
 
-    return finishFinishState();
+    return whirlOpponent();
 
-    function finishFinishState()
+    function whirlOpponent()
     {
         if (time < EP.WHIRL)
         {
@@ -90,6 +90,8 @@ function epicFrame(context: Ctx): Frame
             // up into the dark, tumbling, and down: a gravity arc, slowed at the top (the move's clock), frozen just before he hits
             applyDown();
 
+            return f;
+
             function applyDown()
             {
                 const progress2 = time - EP.REL;
@@ -101,6 +103,20 @@ function epicFrame(context: Ctx): Frame
                 f.grip = Math.max(0, 1 - progress2 / 0.08) * 0.6;
 
                 applyFly();
+
+                const face2 = Math.atan2(state.land.x - P, state.land.z);
+                const aR2   = aR;
+                const kT    = ease(seg(progress2, 0, 0.5));
+                const onBy  = ((face2 - aR2) * spin + 4 * TAU) % TAU;
+                W.yaw = aR2 + spin * onBy * kT;
+                const up   = ease(seg(progress2, 0.7, EP.FLY - 0.35));
+                const down = easeIn(seg(progress2, EP.FLY - 0.12, EP.FLY));
+                W.p = progress2 < EPIC_FRAME_PROGRESS_THRESHOLD_2 ? mixPose(OVERHEAD, SHIKO_LOW, ease(seg(progress2, 0.05, 0.5))) : mixPose(mixPose(SHIKO_LOW, STAMP_UP, up), SHIKO_LOW, down);
+
+                if (progress2 < EPIC_FRAME_PROGRESS_THRESHOLD_2)
+                {
+                    W.p = pivot(W.p, onBy * kT, 0.15);
+                }
 
                 function applyFly()
                 {
@@ -145,23 +161,7 @@ function epicFrame(context: Ctx): Frame
                         f.cam = { wide: 0.45 * (1 - seg(second, 0.3, 0.9)), take: true };
                     }
                 }
-
-                const face2 = Math.atan2(state.land.x - P, state.land.z);
-                const aR2   = aR;
-                const kT    = ease(seg(progress2, 0, 0.5));
-                const onBy  = ((face2 - aR2) * spin + 4 * TAU) % TAU;
-                W.yaw = aR2 + spin * onBy * kT;
-                const up   = ease(seg(progress2, 0.7, EP.FLY - 0.35));
-                const down = easeIn(seg(progress2, EP.FLY - 0.12, EP.FLY));
-                W.p = progress2 < EPIC_FRAME_PROGRESS_THRESHOLD_2 ? mixPose(OVERHEAD, SHIKO_LOW, ease(seg(progress2, 0.05, 0.5))) : mixPose(mixPose(SHIKO_LOW, STAMP_UP, up), SHIKO_LOW, down);
-
-                if (progress2 < EPIC_FRAME_PROGRESS_THRESHOLD_2)
-                {
-                    W.p = pivot(W.p, onBy * kT, 0.15);
-                }
             }
-
-            return f;
         }
     }
 }
@@ -174,6 +174,23 @@ export const epic: FinishMove = {
         const second = epicT(t1);
 
         applyHips();
+
+        for (let step3 = EP.REL + 0.05; step3 < EP_LAND; step3 += 0.07)
+        {
+            if (crossed(first, second, step3))
+            {
+                fx.ink(fx.at('L', 'hips'), 4);
+            }
+        }
+
+        // the stamp and the impact frame, frozen; then the crater
+        if (crossed(first, second, EP_LAND - 0.04))
+        {
+            fx.screen({ impact: true, flash: 'black', lines: 1, text: 'SPLAT!', for: EP.FREEZE + 0.2 });
+            fx.hit(0.4, 0, 1.3);
+        }
+
+        applyHips2();
 
         function applyHips()
         {
@@ -220,23 +237,6 @@ export const epic: FinishMove = {
                 fx.burst(fx.at('L', 'hips'), 1.5);
             }
         }
-
-        for (let step3 = EP.REL + 0.05; step3 < EP_LAND; step3 += 0.07)
-        {
-            if (crossed(first, second, step3))
-            {
-                fx.ink(fx.at('L', 'hips'), 4);
-            }
-        }
-
-        // the stamp and the impact frame, frozen; then the crater
-        if (crossed(first, second, EP_LAND - 0.04))
-        {
-            fx.screen({ impact: true, flash: 'black', lines: 1, text: 'SPLAT!', for: EP.FREEZE + 0.2 });
-            fx.hit(0.4, 0, 1.3);
-        }
-
-        applyHips2();
 
         function applyHips2()
         {

@@ -100,9 +100,11 @@ function sideStep(context: Ctx): Frame
     const close         = context.D * CLOSE;
     const take          = ease(seg(context.t, 0, 0.15));
     // the crab's heels give an inch to the straw, then hold
-    applyApplyAt34();
+    plantHeel();
 
-    function applyApplyAt34()
+    return frame2;
+
+    function plantHeel()
     {
         const heel = scale * (context.ring.r - 0.2);
         const wx   = lerp(context.W0.x, heel, ease(seg(time, 0, SS_GO)));
@@ -117,9 +119,9 @@ function sideStep(context: Ctx): Frame
         const RUN  = SS_EDGE - SS_GO;
         const acc  = (2 * (dE - SS_V0 * RUN)) / (RUN * RUN);
 
-        applyAt34();
+        poseShuffle();
 
-        function applyAt34()
+        function poseShuffle()
         {
             if (time < SS_GO)
             {
@@ -173,7 +175,7 @@ function sideStep(context: Ctx): Frame
 
             if (time >= SS_GO - 0.04)
             {
-                const applyAt22 = () =>
+                const poseFeet = () =>
                 {
                     const factor3 = seg(time, SS_GO - 0.02, SS_GO + 0.3);
                     at2.z = context.W0.z * zk + SS_ASIDE * ease(factor3);
@@ -214,12 +216,10 @@ function sideStep(context: Ctx): Frame
                     }
                 };
 
-                applyAt22();
+                poseFeet();
             }
         }
     }
-
-    return frame2;
 }
 
 export const tight: FinishMove = {
@@ -240,6 +240,25 @@ export const tight: FinishMove = {
         }
 
         applyCrossed2();
+
+        if (crossed(first, second, SS_EDGE))
+        {
+            fx.react('edge');
+            fx.hit(0, 0, 1.1);
+        }
+
+        // claws up
+        if (crossed(first, second, SS_LAND + 0.3))
+        {
+            fx.word('SNIP!', fx.at('W', 'hand0'));
+        }
+
+        if (crossed(first, second, SS_LAND + 0.5))
+        {
+            fx.word('CLACK!', fx.at('W', 'hand1'));
+        }
+
+        void context;
 
         function applyCrossed2()
         {
@@ -271,25 +290,6 @@ export const tight: FinishMove = {
                 }
             }
         }
-
-        if (crossed(first, second, SS_EDGE))
-        {
-            fx.react('edge');
-            fx.hit(0, 0, 1.1);
-        }
-
-        // claws up
-        if (crossed(first, second, SS_LAND + 0.3))
-        {
-            fx.word('SNIP!', fx.at('W', 'hand0'));
-        }
-
-        if (crossed(first, second, SS_LAND + 0.5))
-        {
-            fx.word('CLACK!', fx.at('W', 'hand1'));
-        }
-
-        void context;
     },
 };
 const CS_SINK         = 0.2;
@@ -366,9 +366,11 @@ export function crabShuffle(context: Ctx): Frame
         at3.p = { ...at3.p, l0k: at3.p.l0k + 0.5 * wind, l1k: at3.p.l1k + 0.5 * wind, l0x: at3.p.l0x + 0.25 * wind, l1x: at3.p.l1x + 0.25 * wind };
         at3.x += dir * 0.3 * heave;
 
-        applyAt33();
+        poseHeave();
 
-        function applyAt33()
+        return frame2;
+
+        function poseHeave()
         {
             if (heave > 0)
             {
@@ -383,6 +385,18 @@ export function crabShuffle(context: Ctx): Frame
             const flight = time >= CS_LET;
 
             applyLifted();
+
+            if (time >= CS_PRESS && !flight)
+            {
+                const on   = ease(seg(time, CS_PRESS, CS_PRESS + 0.15));
+                const off  = 1 - ease(seg(time, CS_LET - 0.03, CS_LET));
+                const hand = bigClaw(rightShoulder(at3, context.ring), beltBottom(context, frame2.lHips!, at2));
+                frame2.grip = (1 - on) * take;
+                frame2.reach = [['W', 1, hand, on * off]];
+                at3.p = { ...at3.p, a1e: 1.2, a0x: 2.4 + 0.25 * Math.sin(time * 7), a0z: 0.75, a0e: 0.5 + 0.8 * Math.max(0, Math.sin(time * 12)) };
+            }
+
+            applyAt2();
 
             function applyLifted()
             {
@@ -429,18 +443,6 @@ export function crabShuffle(context: Ctx): Frame
                 }
             }
 
-            if (time >= CS_PRESS && !flight)
-            {
-                const on   = ease(seg(time, CS_PRESS, CS_PRESS + 0.15));
-                const off  = 1 - ease(seg(time, CS_LET - 0.03, CS_LET));
-                const hand = bigClaw(rightShoulder(at3, context.ring), beltBottom(context, frame2.lHips!, at2));
-                frame2.grip = (1 - on) * take;
-                frame2.reach = [['W', 1, hand, on * off]];
-                at3.p = { ...at3.p, a1e: 1.2, a0x: 2.4 + 0.25 * Math.sin(time * 7), a0z: 0.75, a0e: 0.5 + 0.8 * Math.max(0, Math.sin(time * 12)) };
-            }
-
-            applyAt2();
-
             function applyAt2()
             {
                 if (flight)
@@ -473,8 +475,6 @@ export function crabShuffle(context: Ctx): Frame
                 }
             }
         }
-
-        return frame2;
     }
 }
 

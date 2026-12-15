@@ -25,11 +25,6 @@ export function forecast(kept = 0, { bonus = 0, need }: { bonus?: number; need?:
     const key  = `${kept}|${bonus}|${need ?? ''}`;
     const was0 = fc.get(key);
 
-    function stillValid()
-    {
-        return was0 && was0.i === fightState.current.beaten && was0.v.boss === boss && fightState.current.t - was0.t < FORECAST_THRESHOLD && fightState.current.t >= was0.t;
-    }
-
     if (was0 && stillValid())
     {
         return was0.v;
@@ -47,6 +42,11 @@ export function forecast(kept = 0, { bonus = 0, need }: { bonus?: number; need?:
     fc.set(key, { t: fightState.current.t, i: fightState.current.beaten, v: forecast2 });
 
     return forecast2;
+
+    function stillValid()
+    {
+        return was0 && was0.i === fightState.current.beaten && was0.v.boss === boss && fightState.current.t - was0.t < FORECAST_THRESHOLD && fightState.current.t >= was0.t;
+    }
 }
 
 function rehearse({ boss, kept, bonus, me, atPot }: { boss: Boss; kept: number; bonus: number; me: You | null; atPot: boolean }): Forecast

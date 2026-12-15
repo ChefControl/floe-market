@@ -184,6 +184,16 @@ export function stoneWall()
     // the stone either side of the gate, each under its rail
     addPrep();
 
+    box({ parent: point, color: 0xC9A23A, x: gx, y: CY + 0.98, z: z + 0.17, sx: 0.22, sy: 0.22, sz: 0.08 });
+    box({ parent: point, color: 0x1B1A1E, x: gx, y: CY + 0.95, z: z + 0.215, sx: 0.03, sy: 0.07, sz: 0.01, cast: false });
+    const shackle = add(point, mesh({ geo: new TorusGeometry(0.075, 0.022, 6, 12, Math.PI), material: 0x9AA4AC, x: gx, y: CY + 1.09, z: z + 0.17 }));
+    shackle.castShadow = true;
+
+    for (const scale3 of [-1, 1])
+    {
+        lantern({ parent: point, x: gx + scale3 * (gw / 2 + 0.45), y: CY + 2.3, z: z + 0.35, red: false });
+    }
+
     function addPrep()
     {
         for (const [a0, a1] of [[x0, gx - gw / 2], [gx + gw / 2, x1]])
@@ -221,16 +231,6 @@ export function stoneWall()
             const left = add(point, mesh({ geo: new TorusGeometry(0.05, 0.016, 5, 10), material: 0x8A8F96, x: gx - 0.3 + i * 0.086, y: CY + 1.2 - Math.sin((i / 7) * Math.PI) * 0.08, z: z + 0.14 }));
             left.rotation.y = i % 2 ? Math.PI / 2 : 0;
         }
-    }
-
-    box({ parent: point, color: 0xC9A23A, x: gx, y: CY + 0.98, z: z + 0.17, sx: 0.22, sy: 0.22, sz: 0.08 });
-    box({ parent: point, color: 0x1B1A1E, x: gx, y: CY + 0.95, z: z + 0.215, sx: 0.03, sy: 0.07, sz: 0.01, cast: false });
-    const shackle = add(point, mesh({ geo: new TorusGeometry(0.075, 0.022, 6, 12, Math.PI), material: 0x9AA4AC, x: gx, y: CY + 1.09, z: z + 0.17 }));
-    shackle.castShadow = true;
-
-    for (const scale3 of [-1, 1])
-    {
-        lantern({ parent: point, x: gx + scale3 * (gw / 2 + 0.45), y: CY + 2.3, z: z + 0.35, red: false });
     }
 }
 
@@ -297,6 +297,13 @@ export function officeWall()
 
     drawPicture();
 
+    // brass wall lamps, each a glowing shade on a bracket
+    for (const x of [OFFICE.x - 1.0, OFFICE.x + 1.0])
+    {
+        box({ parent: cellar, color: 0xB8862E, x, y: CY + 3.0, z: z + 0.2, sx: 0.06, sy: 0.06, sz: 0.3, cast: false });
+        add(cellar, mesh({ geo: G.cone, material: LANTERN_PAPER, x, y: CY + 3.08, z: z + 0.38 })).scale.set(0.18, 0.22, 0.18);
+    }
+
     function drawPicture()
     {
         for (let x = x0 + 0.45; x < x1 - 0.2; x += 0.9)
@@ -340,6 +347,12 @@ export function officeWall()
 
             drawBeginPath4();
 
+            context.strokeStyle = '#F2D06B';
+            context.lineWidth = 5;
+            context.beginPath();
+            context.arc(width2 / 2, height2 * 0.62, width2 * 0.16, 0.15 * Math.PI, 0.85 * Math.PI);
+            context.stroke();
+
             function drawBeginPath4()
             {
                 for (let i = 0; i < DRAW_STEP_COUNT; i++)
@@ -360,12 +373,6 @@ export function officeWall()
                     context.fill();
                 }
             }
-
-            context.strokeStyle = '#F2D06B';
-            context.lineWidth = 5;
-            context.beginPath();
-            context.arc(width2 / 2, height2 * 0.62, width2 * 0.16, 0.15 * Math.PI, 0.85 * Math.PI);
-            context.stroke();
         } });
         // the ring's ranking sheet (banzuke): columns of brushed names under a heading
         picture({ x:      OFFICE.x + 2.4, y:      2.45, width:  1.5, height: 1.1, draw:   (context, width2, height2) =>
@@ -403,13 +410,6 @@ export function officeWall()
 
         box({ parent: cellar, color: 0x1B1A1E, x: OFFICE.x - 2.3, y: CY + 2.77, z: z + 0.19, sx: 0.03, sy: 0.18, sz: 0.01, cast: false });
         box({ parent: cellar, color: 0x1B1A1E, x: OFFICE.x - 2.24, y: CY + 2.7, z: z + 0.19, sx: 0.13, sy: 0.03, sz: 0.01, cast: false });
-    }
-
-    // brass wall lamps, each a glowing shade on a bracket
-    for (const x of [OFFICE.x - 1.0, OFFICE.x + 1.0])
-    {
-        box({ parent: cellar, color: 0xB8862E, x, y: CY + 3.0, z: z + 0.2, sx: 0.06, sy: 0.06, sz: 0.3, cast: false });
-        add(cellar, mesh({ geo: G.cone, material: LANTERN_PAPER, x, y: CY + 3.08, z: z + 0.38 })).scale.set(0.18, 0.22, 0.18);
     }
 }
 

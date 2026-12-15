@@ -419,6 +419,9 @@ function settle()
 
     applyHistory();
 
+    msg.textContent = resultLine(spin2.round);
+    refresh();
+
     function applyHistory()
     {
         if (won > 0)
@@ -455,9 +458,6 @@ function settle()
             table.boardTex.tex.needsUpdate = true;
         }
     }
-
-    msg.textContent = resultLine(spin2.round);
-    refresh();
 }
 
 function payChips(spin2: Spin)

@@ -21,6 +21,24 @@ export function turned({ profile, seg, lumps = 0, out = 0, droop = 0, from = 0.4
 
     applyPosition2();
 
+    geometry.computeVertexNormals();
+    // the lathe's first and last columns are the same points: share their normals so the seam doesn't show
+    const normal2 = geometry.attributes.normal;
+    const count2  = profile.length;
+    const vector  = new Vector3();
+    const vector2 = new Vector3();
+
+    for (let j = 0; j < count2; j++)
+    {
+        const first  = j;
+        const second = seg * count2 + j;
+        vector.fromBufferAttribute(normal2, first).add(vector2.fromBufferAttribute(normal2, second)).normalize();
+        normal2.setXYZ(first, vector.x, vector.y, vector.z);
+        normal2.setXYZ(second, vector.x, vector.y, vector.z);
+    }
+
+    return geometry;
+
     function applyPosition2()
     {
         if (lumps)
@@ -43,24 +61,6 @@ export function turned({ profile, seg, lumps = 0, out = 0, droop = 0, from = 0.4
             }
         }
     }
-
-    geometry.computeVertexNormals();
-    // the lathe's first and last columns are the same points: share their normals so the seam doesn't show
-    const normal2 = geometry.attributes.normal;
-    const count2  = profile.length;
-    const vector  = new Vector3();
-    const vector2 = new Vector3();
-
-    for (let j = 0; j < count2; j++)
-    {
-        const first  = j;
-        const second = seg * count2 + j;
-        vector.fromBufferAttribute(normal2, first).add(vector2.fromBufferAttribute(normal2, second)).normalize();
-        normal2.setXYZ(first, vector.x, vector.y, vector.z);
-        normal2.setXYZ(second, vector.x, vector.y, vector.z);
-    }
-
-    return geometry;
 }
 
 const rotation = new Quaternion();
@@ -226,9 +226,25 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
     const lit2                 = lit();
     const { body, trim, snow } = lit2;
     const x0                   = -width / 2;
-    addAddCuts();
+    buildFacade();
 
-    function addAddCuts()
+    // the roof: a gable end in the walls' colour, tiled slopes with eaves, a ridge and barge boards; snow on it in winter
+    const span  = width / 2 + 0.35;
+    const rise  = 1.6;
+    const slope = Math.hypot(span, rise);
+    const angle = Math.atan2(rise, span);
+    const deep  = distance + 0.5;
+    addGable();
+
+    const time = 0.1;
+    const len  = slope + 0.14;
+    const rows = 6;
+
+    addRoofTrim();
+
+    return lit2;
+
+    function buildFacade()
     {
         body.add({ geo: rbox({ width, height: height2, depth: distance, radius: 0.05 }), color: WALL, x: 0, y: height2 / 2, z: 0 });
         body.add({ geo: rbox({ width: width + 0.08, height: 0.22, depth: distance + 0.08, radius: 0.03 }), color: shade(WALL, 0.78), x: 0, y: 0.11, z: 0 });
@@ -238,6 +254,14 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
         const lap   = shade(WALL, 0.93);
 
         addCuts();
+
+        for (const sx of [-1, 1])
+        {
+            for (const sz of [-1, 1])
+            {
+                body.add({ geo: rbox({ width: 0.1, height: height2 - 0.2, depth: 0.1, radius: 0.03 }), color: TRIM, x: sx * width / 2, y: height2 / 2 + 0.1, z: sz * distance / 2 });
+            }
+        }
 
         function addCuts()
         {
@@ -287,23 +311,7 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
                 }
             }
         }
-
-        for (const sx of [-1, 1])
-        {
-            for (const sz of [-1, 1])
-            {
-                body.add({ geo: rbox({ width: 0.1, height: height2 - 0.2, depth: 0.1, radius: 0.03 }), color: TRIM, x: sx * width / 2, y: height2 / 2 + 0.1, z: sz * distance / 2 });
-            }
-        }
     }
-
-    // the roof: a gable end in the walls' colour, tiled slopes with eaves, a ridge and barge boards; snow on it in winter
-    const span  = width / 2 + 0.35;
-    const rise  = 1.6;
-    const slope = Math.hypot(span, rise);
-    const angle = Math.atan2(rise, span);
-    const deep  = distance + 0.5;
-    addGable();
 
     function addGable()
     {
@@ -318,13 +326,7 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
         body.add({ geo: rbox({ width: width + 0.75, height: 0.12, depth: distance + 0.55, radius: 0.03 }), color: FASCIA, x: 0, y: height2 + 0.02, z: 0 });
     }
 
-    const time = 0.1;
-    const len  = slope + 0.14;
-    const rows = 6;
-
-    addAddTrim2();
-
-    function addAddTrim2()
+    function addRoofTrim()
     {
         for (const scale2 of [-1, 1])
         {
@@ -391,6 +393,8 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
 
         addTrim2();
 
+        addTrim3();
+
         function addTrim2()
         {
             for (let y = height2 + 1.22; y < height2 + 1.6; y += 0.13)
@@ -433,8 +437,6 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
             }
         }
 
-        addTrim3();
-
         function addTrim3()
         {
             for (const x of [-0.85, 0.85])
@@ -468,8 +470,6 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
             snow.add({ geo: K.dome, color: SNOW, x: lx, y: ly + 0.13, z: lz, rot: null, scale: [0.085, 0.04, 0.085] });
         }
     }
-
-    return lit2;
 }
 
 export const PICKET = quietly(() =>

@@ -359,6 +359,19 @@ export function grip(by: RikishiModel, of: RikishiModel, factor: number | [numbe
 
     placeSpine();
 
+    // (and he doesn't straighten in a blink when he needn't lean any more: he comes up over a few frames)
+    const lean = by.spine.rotation.x - base;
+    const was  = leanWas.get(by) ?? 0;
+
+    if (lean < was - 0.06)
+    {
+        by.spine.rotation.x = base + was - 0.06;
+        height = holds();
+    }
+
+    leanWas.set(by, by.spine.rotation.x - base);
+    by.arms.forEach((_, i) => reach({ rikishiModel: by, index: i, target: height[i].at, factor: ks[i] }));
+
     function placeSpine()
     {
         for (let index = 0; index < GRIP_STEP_COUNT; index++)
@@ -383,19 +396,6 @@ export function grip(by: RikishiModel, of: RikishiModel, factor: number | [numbe
             height = h2;
         }
     }
-
-    // (and he doesn't straighten in a blink when he needn't lean any more: he comes up over a few frames)
-    const lean = by.spine.rotation.x - base;
-    const was  = leanWas.get(by) ?? 0;
-
-    if (lean < was - 0.06)
-    {
-        by.spine.rotation.x = base + was - 0.06;
-        height = holds();
-    }
-
-    leanWas.set(by, by.spine.rotation.x - base);
-    by.arms.forEach((_, i) => reach({ rikishiModel: by, index: i, target: height[i].at, factor: ks[i] }));
 }
 
 const leanWas = new WeakMap<RikishiModel, number>();
@@ -542,9 +542,11 @@ export function aftermath({ context, progress, len, We, Le, front = false }: { c
     }
 
     // then back to their marks, the bow, the prize, the corners
-    applyApplyAt2();
+    poseRecovery();
 
-    function applyApplyAt2()
+    return [at2, at3];
+
+    function poseRecovery()
     {
         const value = 1.7 + (progress - UP) * (5.3 / Math.max(0.6, len - UP));
         const W1    = { ...at2, p: STAND };
@@ -610,8 +612,6 @@ export function aftermath({ context, progress, len, We, Le, front = false }: { c
             }
         }
     }
-
-    return [at2, at3];
 }
 
 export { gravity as G };

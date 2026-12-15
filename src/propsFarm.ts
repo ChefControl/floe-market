@@ -105,22 +105,6 @@ const ICONS: Record<FarmIcon, (context: CanvasRenderingContext2D) => void> = {
     {
         drawBeginPath();
 
-        function drawBeginPath()
-        {
-            context.fillStyle = '#355C9E';
-            context.beginPath();
-            context.moveTo(-14, 0);
-            context.lineTo(-28, -12);
-            context.lineTo(-28, 12);
-            context.closePath();
-            context.fill();
-            context.beginPath();
-            context.ellipse(4, 0, 22, 12, 0, 0, Math.PI * 2);
-            context.fill();
-            context.fillStyle = '#E3EAF0';
-            context.beginPath();
-        }
-
         context.ellipse(6, 4, 17, 6, 0, 0, Math.PI);
         context.fill();
         context.fillStyle = '#F2C14E';
@@ -138,6 +122,22 @@ const ICONS: Record<FarmIcon, (context: CanvasRenderingContext2D) => void> = {
         context.beginPath();
         context.arc(18, -3, 1.8, 0, Math.PI * 2);
         context.fill();
+
+        function drawBeginPath()
+        {
+            context.fillStyle = '#355C9E';
+            context.beginPath();
+            context.moveTo(-14, 0);
+            context.lineTo(-28, -12);
+            context.lineTo(-28, 12);
+            context.closePath();
+            context.fill();
+            context.beginPath();
+            context.ellipse(4, 0, 22, 12, 0, 0, Math.PI * 2);
+            context.fill();
+            context.fillStyle = '#E3EAF0';
+            context.beginPath();
+        }
     },
 
     spring(context)

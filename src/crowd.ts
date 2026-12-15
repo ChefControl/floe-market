@@ -68,9 +68,28 @@ function local(fish2: Fish)
 
     let top = 0.38;
 
-    addFish23();
+    shapeFish();
 
-    function addFish23()
+    addFish2();
+
+    if (fish2.pearls)
+    {
+        for (let i = 0; i < LOCAL_STEP_COUNT_2; i++)
+        {
+            const angle = -1.2 + 2.4 * i / 8;
+            put(hood.body, mesh({ geo: G.sphere, material: 0xF4F0E4, x: Math.sin(angle) * 0.17, y: 0.9 - Math.cos(angle) * 0.05, z: 0.12 + Math.cos(angle) * 0.1 })).scale.setScalar(0.022);
+        }
+    }
+
+    if (fish2.monocle)
+    {
+        const mesh3 = put(head2, mesh({ geo: new TorusGeometry(0.05, 0.007, 5, 16), material: 0xC9A23A, x: 0.1, y: fish2.shape === 'long' ? 0.24 : 0.25, z: 0.2 }));
+        mesh3.rotation.y = 0.3;
+    }
+
+    return hood;
+
+    function shapeFish()
     {
         if (fish2.shape === 'round' || fish2.shape === 'clown')
         {
@@ -119,7 +138,7 @@ function local(fish2: Fish)
         }
         else if (fish2.shape === 'tall' || fish2.shape === 'spiky')
         {
-            const addFish22 = () =>
+            const buildFish = () =>
             {
                 put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.22, z: 0.03, cast: true })).scale.set(0.13, 0.24, 0.2);
 
@@ -147,7 +166,7 @@ function local(fish2: Fish)
                 top = 0.44;
             };
 
-            addFish22();
+            buildFish();
         }
         else
         {
@@ -171,59 +190,35 @@ function local(fish2: Fish)
         }
     }
 
-    addAddFish2();
-
-    function addAddFish2()
+    function addFish2()
     {
-        addFish2();
-
-        function addFish2()
+        if (fish2.hat === 'fedora')
         {
-            if (fish2.hat === 'fedora')
-            {
-                const hat = put(head2, new Group());
-                hat.position.set(0, top, -0.01);
-                hat.rotation.set(-0.08, 0, 0.06);
-                put(hat, mesh({ geo: new CylinderGeometry(0.13, 0.15, 0.12, 16), material: fish2.hatColor ?? 0x2A2A30, x: 0, y: 0.06, z: 0 }));
-                put(hat, mesh({ geo: new CylinderGeometry(0.25, 0.25, 0.014, 20), material: fish2.hatColor ?? 0x2A2A30, x: 0, y: 0, z: 0 }));
-                put(hat, mesh({ geo: new CylinderGeometry(0.152, 0.152, 0.025, 16), material: fish2.band ?? 0x8E1E2E, x: 0, y: 0.018, z: 0 }));
-            }
-            else if (fish2.hat === 'cloche')
-            {
-                const hat = put(head2, new Group());
-                hat.position.set(0, top - 0.06, -0.01);
-                hat.rotation.set(-0.15, 0, 0);
-                put(hat, mesh({ geo: G.sphere, material: fish2.hatColor ?? 0x6A1E3A, x: 0, y: 0.02, z: 0 })).scale.set(0.19, 0.12, 0.2);
-                put(hat, mesh({ geo: new CylinderGeometry(0.21, 0.23, 0.02, 18), material: fish2.hatColor ?? 0x6A1E3A, x: 0, y: -0.04, z: 0.01 }));
-                put(hat, mesh({ geo: G.sphere, material: fish2.band ?? 0xF2E2B0, x: 0.13, y: 0.04, z: 0.08 })).scale.set(0.03, 0.03, 0.02);
-            }
-            else if (fish2.hat === 'cap')
-            {
-                const hat = put(head2, new Group());
-                hat.position.set(0, top - 0.02, 0.02);
-                hat.rotation.set(-0.12, 0, 0);
-                put(hat, mesh({ geo: G.sphere, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.02, z: -0.02 })).scale.set(0.18, 0.06, 0.2);
-                put(hat, mesh({ geo: G.box, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.0, z: 0.17 })).scale.set(0.2, 0.015, 0.12);
-            }
+            const hat = put(head2, new Group());
+            hat.position.set(0, top, -0.01);
+            hat.rotation.set(-0.08, 0, 0.06);
+            put(hat, mesh({ geo: new CylinderGeometry(0.13, 0.15, 0.12, 16), material: fish2.hatColor ?? 0x2A2A30, x: 0, y: 0.06, z: 0 }));
+            put(hat, mesh({ geo: new CylinderGeometry(0.25, 0.25, 0.014, 20), material: fish2.hatColor ?? 0x2A2A30, x: 0, y: 0, z: 0 }));
+            put(hat, mesh({ geo: new CylinderGeometry(0.152, 0.152, 0.025, 16), material: fish2.band ?? 0x8E1E2E, x: 0, y: 0.018, z: 0 }));
         }
-
-        if (fish2.pearls)
+        else if (fish2.hat === 'cloche')
         {
-            for (let i = 0; i < LOCAL_STEP_COUNT_2; i++)
-            {
-                const angle = -1.2 + 2.4 * i / 8;
-                put(hood.body, mesh({ geo: G.sphere, material: 0xF4F0E4, x: Math.sin(angle) * 0.17, y: 0.9 - Math.cos(angle) * 0.05, z: 0.12 + Math.cos(angle) * 0.1 })).scale.setScalar(0.022);
-            }
+            const hat = put(head2, new Group());
+            hat.position.set(0, top - 0.06, -0.01);
+            hat.rotation.set(-0.15, 0, 0);
+            put(hat, mesh({ geo: G.sphere, material: fish2.hatColor ?? 0x6A1E3A, x: 0, y: 0.02, z: 0 })).scale.set(0.19, 0.12, 0.2);
+            put(hat, mesh({ geo: new CylinderGeometry(0.21, 0.23, 0.02, 18), material: fish2.hatColor ?? 0x6A1E3A, x: 0, y: -0.04, z: 0.01 }));
+            put(hat, mesh({ geo: G.sphere, material: fish2.band ?? 0xF2E2B0, x: 0.13, y: 0.04, z: 0.08 })).scale.set(0.03, 0.03, 0.02);
         }
-
-        if (fish2.monocle)
+        else if (fish2.hat === 'cap')
         {
-            const mesh3 = put(head2, mesh({ geo: new TorusGeometry(0.05, 0.007, 5, 16), material: 0xC9A23A, x: 0.1, y: fish2.shape === 'long' ? 0.24 : 0.25, z: 0.2 }));
-            mesh3.rotation.y = 0.3;
+            const hat = put(head2, new Group());
+            hat.position.set(0, top - 0.02, 0.02);
+            hat.rotation.set(-0.12, 0, 0);
+            put(hat, mesh({ geo: G.sphere, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.02, z: -0.02 })).scale.set(0.18, 0.06, 0.2);
+            put(hat, mesh({ geo: G.box, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.0, z: 0.17 })).scale.set(0.2, 0.015, 0.12);
         }
     }
-
-    return hood;
 }
 
 function shrimp()
@@ -236,6 +231,14 @@ function shrimp()
     put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
 
     addSpike();
+
+    const tray = put(hood.arms[0], new Group());
+    tray.position.set(0, -0.4, 0.02);
+    put(tray, mesh({ geo: new CylinderGeometry(0.17, 0.17, 0.015, 20), material: 0xC9CDD2, x: 0, y: 0, z: 0 }));
+    put(tray, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: DRINK, x: 0.06, y: 0.05, z: 0.03 }));
+    put(tray, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: WINE, x: -0.05, y: 0.05, z: -0.04 }));
+
+    return { g: hood, tray };
 
     function addSpike()
     {
@@ -258,14 +261,6 @@ function shrimp()
             feeler.rotation.set(-0.9, 0, -sx * 0.25);
         }
     }
-
-    const tray = put(hood.arms[0], new Group());
-    tray.position.set(0, -0.4, 0.02);
-    put(tray, mesh({ geo: new CylinderGeometry(0.17, 0.17, 0.015, 20), material: 0xC9CDD2, x: 0, y: 0, z: 0 }));
-    put(tray, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: DRINK, x: 0.06, y: 0.05, z: 0.03 }));
-    put(tray, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: WINE, x: -0.05, y: 0.05, z: -0.04 }));
-
-    return { g: hood, tray };
 }
 
 const holding = (group: Group, mat: MeshLambertMaterial) => put(group, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: mat, x: 0, y: -0.42, z: 0.04 }));

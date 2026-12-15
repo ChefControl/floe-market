@@ -218,6 +218,8 @@ function yokobashiri(context: Ctx)
 
     drawBumps();
 
+    grit({ context, x0: -14, x1: 14, y: 16, height: 10, count: 4, bow: 3 });
+
     function drawBumps()
     {
         for (const time of [0.5, 0.95, 1.4])
@@ -273,8 +275,6 @@ function yokobashiri(context: Ctx)
             glare({ context, scale: scale4, x: 8.5, y: -15, rx: 7, ry: 6.5 });
         }
     }
-
-    grit({ context, x0: -14, x1: 14, y: 16, height: 10, count: 4, bow: 3 });
 }
 
 function dobu(context: Ctx)
@@ -387,42 +387,6 @@ function samehada(context: Ctx)
     // the pectoral fins out to the sides
     drawHead();
 
-    function drawHead()
-    {
-        for (const scale of [-1, 1])
-        {
-            solid(context, DK, () => poly(context, scale * 30, 14, scale * 48, 32, scale * 26, 28));
-        }
-
-        const head = () =>
-        {
-            context.moveTo(0, -36);
-            context.bezierCurveTo(30, -36, 42, -12, 40, 10);
-            context.bezierCurveTo(38, 34, 20, 42, 0, 42);
-            context.bezierCurveTo(-20, 42, -38, 34, -40, 10);
-            context.bezierCurveTo(-42, -12, -30, -36, 0, -36);
-            context.closePath();
-        };
-
-        solid(context, SK, head);
-        inside(context, head, () => flat(context, UNDER, () => oval({ context, x: 0, y: 32, rx: 38, ry: 20 })));
-        context.beginPath();
-        head();
-        context.stroke();
-
-        for (const scale2 of [-1, 1])
-        {
-            line({ context, color: DK, width: 2.5, path:  () =>
-            {
-                for (const x of [33, 37])
-                {
-                    context.moveTo(scale2 * x, -4);
-                    context.lineTo(scale2 * (x - 1), 10);
-                }
-            } });
-        }
-    }
-
     // the jaws, gaping, a row of teeth top and bottom
     const mouth = () =>
     {
@@ -475,6 +439,42 @@ function samehada(context: Ctx)
         context.ellipse(20, -14, 8, 6.5, 0, 0, TAU, COUNTERCLOCKWISE); // the eye's white, left out…
         poly(context, 29.2, -15.6, 10.4, -10.7, 10.4, -16.3, 30, -21.5);
     }, () => scar(context, [13, -31, 25, -19, 27, -1], [0.16, 0.87]));
+
+    function drawHead()
+    {
+        for (const scale of [-1, 1])
+        {
+            solid(context, DK, () => poly(context, scale * 30, 14, scale * 48, 32, scale * 26, 28));
+        }
+
+        const head = () =>
+        {
+            context.moveTo(0, -36);
+            context.bezierCurveTo(30, -36, 42, -12, 40, 10);
+            context.bezierCurveTo(38, 34, 20, 42, 0, 42);
+            context.bezierCurveTo(-20, 42, -38, 34, -40, 10);
+            context.bezierCurveTo(-42, -12, -30, -36, 0, -36);
+            context.closePath();
+        };
+
+        solid(context, SK, head);
+        inside(context, head, () => flat(context, UNDER, () => oval({ context, x: 0, y: 32, rx: 38, ry: 20 })));
+        context.beginPath();
+        head();
+        context.stroke();
+
+        for (const scale2 of [-1, 1])
+        {
+            line({ context, color: DK, width: 2.5, path:  () =>
+            {
+                for (const x of [33, 37])
+                {
+                    context.moveTo(scale2 * x, -4);
+                    context.lineTo(scale2 * (x - 1), 10);
+                }
+            } });
+        }
+    }
 }
 
 function fukure(context: Ctx)

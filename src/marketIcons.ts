@@ -15,22 +15,6 @@ export function fishIcon(context: Ctx)
 {
     drawBeginPath();
 
-    function drawBeginPath()
-    {
-        context.fillStyle = BLUE;
-        context.beginPath();
-        context.moveTo(24, 58);
-        context.lineTo(10, 46);
-        context.lineTo(10, 70);
-        context.closePath();
-        context.fill();
-        context.beginPath();
-        context.ellipse(42, 58, 22, 12, 0, 0, 7);
-        context.fill();
-        context.fillStyle = '#E3EAF0';
-        context.beginPath();
-    }
-
     context.ellipse(44, 62, 17, 6, 0, 0, Math.PI);
     context.fill();
     context.fillStyle = GOLD;
@@ -48,6 +32,22 @@ export function fishIcon(context: Ctx)
     context.beginPath();
     context.arc(56, 55, 1.8, 0, 7);
     context.fill();
+
+    function drawBeginPath()
+    {
+        context.fillStyle = BLUE;
+        context.beginPath();
+        context.moveTo(24, 58);
+        context.lineTo(10, 46);
+        context.lineTo(10, 70);
+        context.closePath();
+        context.fill();
+        context.beginPath();
+        context.ellipse(42, 58, 22, 12, 0, 0, 7);
+        context.fill();
+        context.fillStyle = '#E3EAF0';
+        context.beginPath();
+    }
 }
 
 export function boxIcon(context: Ctx)

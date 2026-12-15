@@ -36,6 +36,18 @@ function frame(context: Ctx): Frame
 
     applyAt3();
 
+    if (belly)
+    {
+        frame2.grip = frame2.hold = 0;
+
+        if (time < FALL)
+        {
+            at2.p = { ...at2.p, a0x: 1.5, a1x: 1.5, a0z: -0.1, a1z: -0.1, a0e: 0.25 + 0.2 * Math.sin(time * 14), a1e: 0.25 - 0.2 * Math.sin(time * 14) };
+        }
+    }
+
+    return frame2;
+
     function applyAt3()
     {
         if (time < FRAME_TIME_THRESHOLD)
@@ -113,18 +125,6 @@ function frame(context: Ctx): Frame
             applyAt2();
         }
     }
-
-    if (belly)
-    {
-        frame2.grip = frame2.hold = 0;
-
-        if (time < FALL)
-        {
-            at2.p = { ...at2.p, a0x: 1.5, a1x: 1.5, a0z: -0.1, a1z: -0.1, a0e: 0.25 + 0.2 * Math.sin(time * 14), a1e: 0.25 - 0.2 * Math.sin(time * 14) };
-        }
-    }
-
-    return frame2;
 }
 
 export const push: FinishMove = {

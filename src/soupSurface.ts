@@ -52,8 +52,6 @@ export const FINISH_TIER_PCT_LIMIT_2      = 35;
 export const UPD_SHOW_STATE_T_THRESHOLD   = 0.5;
 export const UPD_SHOW_STATE_T_THRESHOLD_2 = 0.85;
 export const UPD_SHOW_STATE_T_THRESHOLD_3 = 0.9;
-export const AT_POT_STAGE_N_VALUE         = 3;
-export const ON_STAGE_N_VALUE             = 3;
 export const STIR_S                       = 5;
 export const STIR_GRACE                   = 0.6;
 export const CUT_V                        = 0.72 / 4.2;
@@ -268,37 +266,6 @@ function cutTop(): TopCut
 
     addPts();
 
-    function addPts()
-    {
-        for (let row2 = 1; row2 <= CUT_RINGS; row2++)
-        {
-            first.push(pts.length / 2);
-
-            { let index = 0;
-
-                for (let  index2 = row2 * 6; index < index2; index++)
-                {
-                    const angle = (index + jit(0.32)) / index2 * Math.PI * 2;
-                    const rad   = (row2 + jit(0.3)) / (CUT_RINGS + 1) * shore;
-                    pts.push(Math.cos(angle) * rad, Math.sin(angle) * rad);
-                }
-            }
-        }
-
-        // (the foam's inner edge, wandering, and the rim, point for point outside it)
-        for (const rim of [false, true])
-        {
-            first.push(pts.length / 2);
-
-            for (let index3 = 0; index3 < FOAM_N; index3++)
-            {
-                const angle2 = index3 / FOAM_N * Math.PI * 2;
-                const rad    = rim ? BROTH_R : shore + jit(FOAM_WOB);
-                pts.push(Math.cos(angle2) * rad, Math.sin(angle2) * rad);
-            }
-        }
-    }
-
     const tri: number[] = [];
 
     for (let index4 = 0; index4 < CUT_TOP_INDEX_LIMIT; index4++)
@@ -339,6 +306,39 @@ function cutTop(): TopCut
 
     applyTri();
 
+    return { pts: new Float32Array(pts), tri: new Uint16Array(tri), mid, foamFrom, h: new Float32Array(pts.length / 2) };
+
+    function addPts()
+    {
+        for (let row2 = 1; row2 <= CUT_RINGS; row2++)
+        {
+            first.push(pts.length / 2);
+
+            { let index = 0;
+
+                for (let  index2 = row2 * 6; index < index2; index++)
+                {
+                    const angle = (index + jit(0.32)) / index2 * Math.PI * 2;
+                    const rad   = (row2 + jit(0.3)) / (CUT_RINGS + 1) * shore;
+                    pts.push(Math.cos(angle) * rad, Math.sin(angle) * rad);
+                }
+            }
+        }
+
+        // (the foam's inner edge, wandering, and the rim, point for point outside it)
+        for (const rim of [false, true])
+        {
+            first.push(pts.length / 2);
+
+            for (let index3 = 0; index3 < FOAM_N; index3++)
+            {
+                const angle2 = index3 / FOAM_N * Math.PI * 2;
+                const rad    = rim ? BROTH_R : shore + jit(FOAM_WOB);
+                pts.push(Math.cos(angle2) * rad, Math.sin(angle2) * rad);
+            }
+        }
+    }
+
     function applyTri()
     {
         for (let time = 0; time < tri.length / 3; time++)
@@ -348,8 +348,6 @@ function cutTop(): TopCut
             mid[time * 2 + 1] = (pts[first2 * 2 + 1] + pts[second * 2 + 1] + pts[color2 * 2 + 1]) / 3;
         }
     }
-
-    return { pts: new Float32Array(pts), tri: new Uint16Array(tri), mid, foamFrom, h: new Float32Array(pts.length / 2) };
 }
 
 export function brothMesh()

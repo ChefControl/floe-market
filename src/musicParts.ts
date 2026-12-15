@@ -65,6 +65,8 @@ function cellarRoom()
     const wet  = audio.createGain();
     applyConnect();
 
+    return room = { rev, dly, outs: [verb, echo, wet] };
+
     function applyConnect()
     {
         verb.buffer = ir;
@@ -80,8 +82,6 @@ function cellarRoom()
         wet.connect(to);
         wet.connect(rev);
     }
-
-    return room = { rev, dly, outs: [verb, echo, wet] };
 }
 
 // (if something on the music's bus blows up, the room's echo would keep it going round: it's built again, empty)
@@ -149,6 +149,31 @@ function playGloop(i: number, at: number, layer: number)
 
     applyGloop();
 
+    if (layer >= 2)
+    {
+        if (scale === 0 || scale === PLAY_GLOOP_SCALE_VALUE_2)
+        {
+            taiko(at, scale ? 0.14 : 0.2);
+        }
+
+        if (scale === PLAY_GLOOP_SCALE_VALUE_6)
+        {
+            splat(at);
+        }
+
+        if (scale % 4 === 2 || (layer >= PLAY_GLOOP_LAYER_LIMIT && scale % 2 === 1))
+        {
+            grit(at, scale % 4 === 2 ? 0.016 : 0.01);
+        }
+
+        if (bar % 8 === PLAY_GLOOP_THRESHOLD_VALUE && (scale === PLAY_GLOOP_SCALE_VALUE_7 || scale === PLAY_GLOOP_SCALE_VALUE_4))
+        {
+            clapper(at);
+        }
+    }
+
+    applyTriangle();
+
     function applyGloop()
     {
         if (scale === 0)
@@ -187,31 +212,6 @@ function playGloop(i: number, at: number, layer: number)
             blub({ model: 72 + root % 12 + iv[Math.floor(rnd() * 3)] - (root >= PLAY_GLOOP_ROOT_LIMIT ? 12 : 0), time: at, value2: 0.03, x: { pan: rnd() * 1.2 - 0.6, ...wet(0, 0.3) } });
         }
     }
-
-    if (layer >= 2)
-    {
-        if (scale === 0 || scale === PLAY_GLOOP_SCALE_VALUE_2)
-        {
-            taiko(at, scale ? 0.14 : 0.2);
-        }
-
-        if (scale === PLAY_GLOOP_SCALE_VALUE_6)
-        {
-            splat(at);
-        }
-
-        if (scale % 4 === 2 || (layer >= PLAY_GLOOP_LAYER_LIMIT && scale % 2 === 1))
-        {
-            grit(at, scale % 4 === 2 ? 0.016 : 0.01);
-        }
-
-        if (bar % 8 === PLAY_GLOOP_THRESHOLD_VALUE && (scale === PLAY_GLOOP_SCALE_VALUE_7 || scale === PLAY_GLOOP_SCALE_VALUE_4))
-        {
-            clapper(at);
-        }
-    }
-
-    applyTriangle();
 
     function applyTriangle()
     {
@@ -252,22 +252,17 @@ function playGloop(i: number, at: number, layer: number)
 
 export const which = () =>
 {
-    const chooseWhich = () =>
+    if (market())
     {
-        if (market())
-        {
-            return 1;
-        }
+        return 1;
+    }
 
-        if (cellar())
-        {
-            return 3;
-        }
+    if (cellar())
+    {
+        return 3;
+    }
 
-        return 2;
-    };
-
-    return (chooseWhich());
+    return 2;
 };
 
 export const stepLen  = () => (cellar() ? 60 / GLOOP.bpm / 4 : 60 / (market() ? MARKET.bpm : musicThemesState.band.bpm) / 2);
@@ -322,6 +317,23 @@ function playCafe(i: number, at: number, parts: number)
 
     applyValue2();
 
+    // a second voice in the answer, a third below the tune (major or minor, whichever is in the key)
+    if (!musicThemesState.resting && parts >= PLAY_CAFE_PARTS_LIMIT_2 && second >= PLAY_CAFE_SECOND_LIMIT)
+    {
+        for (const note2 of musicThemesState.tune[second])
+        {
+            if (note2.s === scale && scale % 2 === 0)
+            {
+                musicThemesState.band.lead(note2.m - (MAJOR.includes((note2.m - 4 - musicThemesState.band.key + 120) % 12) ? 4 : 3), at, 0.035);
+            }
+        }
+    }
+
+    if (parts >= 2)
+    {
+        musicThemesState.band.drums(scale, at);
+    }
+
     function applyValue2()
     {
         if (parts >= 2 && scale % 2 === 0)
@@ -357,23 +369,6 @@ function playCafe(i: number, at: number, parts: number)
                 }
             }
         }
-    }
-
-    // a second voice in the answer, a third below the tune (major or minor, whichever is in the key)
-    if (!musicThemesState.resting && parts >= PLAY_CAFE_PARTS_LIMIT_2 && second >= PLAY_CAFE_SECOND_LIMIT)
-    {
-        for (const note2 of musicThemesState.tune[second])
-        {
-            if (note2.s === scale && scale % 2 === 0)
-            {
-                musicThemesState.band.lead(note2.m - (MAJOR.includes((note2.m - 4 - musicThemesState.band.key + 120) % 12) ? 4 : 3), at, 0.035);
-            }
-        }
-    }
-
-    if (parts >= 2)
-    {
-        musicThemesState.band.drums(scale, at);
     }
 }
 

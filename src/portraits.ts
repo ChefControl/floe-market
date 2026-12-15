@@ -89,6 +89,16 @@ function draw(who: Who): string | null
 
     placeBox();
 
+    cam.lookAt(at);
+    cam.updateProjectionMatrix();
+    // (cleared to nothing, so the face sits on whatever colour the UI gives it)
+    const was     = renderer.getRenderTarget();
+    const alpha   = renderer.getClearAlpha();
+    const shadows = renderer.shadowMap.enabled;
+    renderer.setRenderTarget(target);
+
+    return finishCanvas();
+
     function placeBox()
     {
         boxOf(model.neck);
@@ -105,16 +115,6 @@ function draw(who: Who): string | null
         at.y += tall * LIFT;
         cam.position.copy(at).addScaledVector(fwd, far);
     }
-
-    cam.lookAt(at);
-    cam.updateProjectionMatrix();
-    // (cleared to nothing, so the face sits on whatever colour the UI gives it)
-    const was     = renderer.getRenderTarget();
-    const alpha   = renderer.getClearAlpha();
-    const shadows = renderer.shadowMap.enabled;
-    renderer.setRenderTarget(target);
-
-    return finishCanvas();
 
     function finishCanvas()
     {

@@ -1,3 +1,4 @@
+import { CELLAR_STAGE } from './layout';
 import { forgetHold } from './casinoKit';
 import { GONG_PAD, machinePad, MAX_MACHINES, POT_PAD } from './cellarPlan';
 import { currentFight, LEDGE_CAP } from './fight';
@@ -9,10 +10,7 @@ import { tiles } from './unlocks';
 import { FY } from './util';
 import { fakeWall } from './wallOfShame';
 
-const FULL_BEATEN_LIMIT           = 5;
-const DONE_TIME_STAGE_LIMIT       = 3;
-const START_DEMO_TILE_STAGE_LIMIT = 3;
-const START_DEMO_TILE_STAGE_VALUE = 3;
+const FULL_BEATEN_LIMIT = 5;
 
 export const DEMO = import.meta.env.VITE_FUGU_DEMO === '1';
 
@@ -36,7 +34,7 @@ const STUCK = {
 
 export function marketSave(stage: 1 | 2)
 {
-    const done = (time: { id: string; stage: number }) => (stage === 2 ? time.stage < DONE_TIME_STAGE_LIMIT && time.id !== 'dohyo' : time.stage === 1 && time.id !== 'sushi');
+    const done = (time: { id: string; stage: number }) => (stage === 2 ? time.stage < CELLAR_STAGE && time.id !== 'dohyo' : time.stage === 1 && time.id !== 'sushi');
 
     return JSON.stringify({
         v:           7, savedAt:     Date.now(), money:       stage === 2 ? 3_000_000 : 9_000, best:        3_000_000,
@@ -123,7 +121,7 @@ export function startDemo()
         {
             const result = [];
 
-            for (const tile of tiles.filter(tile => (tile.stage < START_DEMO_TILE_STAGE_LIMIT && tile.id !== 'dohyo' && !toBuy(tile)) || (cellar && tile.id === 'dohyo') || (full && tile.stage === START_DEMO_TILE_STAGE_VALUE && !tile.gold)))
+            for (const tile of tiles.filter(tile => (tile.stage < CELLAR_STAGE && tile.id !== 'dohyo' && !toBuy(tile)) || (cellar && tile.id === 'dohyo') || (full && tile.stage === CELLAR_STAGE && !tile.gold)))
             {
                 result.push(({ id: tile.id, paid: tile.cost, done: true, open: true }));
             }

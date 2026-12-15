@@ -137,133 +137,6 @@ later(() => quietly(() =>
 
     addBeam();
 
-    function addBeam()
-    {
-        for (let side = 0; side < CELLAR_SIDE_LIMIT; side++)
-        {
-            const angle = (side * Math.PI) / 2;
-            const nx    = Math.cos(angle);
-            const nz    = Math.sin(angle);
-            const out   = RING_HALF - 0.08;
-            // (lying along the side: along z on the east and west, along x on the north and south)
-            const alongZ                            = side % 2 === 0;
-            const rot: [number, number, number]     = alongZ ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2];
-            const bandRot: [number, number, number] = alongZ ? [0, 0, 0] : [0, Math.PI / 2, 0];
-
-            for (const [row, alongs] of [[0, [-2.2, 0, 2.2]], [1, [-1.1, 1.1]]] as const)
-            {
-                alongs.forEach((along2, i) =>
-                {
-                    const x = nx * out - nz * along2;
-                    const z = nz * out + nx * along2;
-                    const y = 0.15 + row * 0.29;
-                    build.add({ geo: baleGeo, color: (i + row + side) % 2 ? STRAW : 0xC9AE68, x, y, z, rot });
-
-                    for (const factor of [-0.7, 0, 0.7])
-                    {
-                        build.add({ geo: band, color: 0x6E5530, x: x - nz * factor, y, z: z + nx * factor, rot: bandRot });
-                    }
-                });
-            }
-        }
-
-        // the hawser: two strands twisted round each other, round the ring
-        addAddPosts();
-
-        function addAddPosts()
-        {
-            for (const ph of [0, Math.PI])
-            {
-                const pts = Array.from({ length: 480 }, (_, i) =>
-                {
-                    const angle2 = (i / 480) * Math.PI * 2;
-                    const tw     = angle2 * 90 + ph;
-
-                    return compute(Math.cos(angle2) * (RING_R + 0.055 * Math.cos(tw)), right + 0.07 + 0.055 * Math.sin(tw), Math.sin(angle2) * (RING_R + 0.055 * Math.cos(tw)));
-                });
-                build.add({ geo: new TubeGeometry(new CatmullRomCurve3(pts, true), 720, 0.07, 6, true), color: ph ? 0x9C8050 : 0xB79A62, x: 0, y: 0, z: 0 });
-            }
-
-            // the chalk lines they crouch behind
-            for (const scale2 of [-1, 1])
-            {
-                thin.add({ geo: rbox({ width: 0.08, height: 0.012, depth: 0.7, radius: 0.004 }), color: 0xEDE6D8, x: scale2 * 0.42, y: right + 0.008, z: 0 });
-            }
-
-            // the pallets up to it, east and west: slats on bearers
-            for (const scale3 of [-1, 1])
-            {
-                for (const { out, top } of PIT_STEPS)
-                {
-                    const x = scale3 * (RING_HALF + out);
-                    build.add({ geo: rbox({ width: 0.42, height: top - 0.05, depth: 1.25, radius: 0.02 }), color: 0x6A4E32, x, y: (top - 0.05) / 2, z: 0 });
-
-                    for (let j = 0; j < CELLAR_BUILD_COUNT; j++)
-                    {
-                        build.add({ geo: rbox({ width: 0.44, height: 0.04, depth: 0.2, radius: 0.01 }), color: j % 2 ? 0x9A7A52 : 0xA88760, x, y: top - 0.02, z: -0.6 + j * 0.3 });
-                    }
-                }
-            }
-
-            const color2 = RING_HALF - 0.55;
-            const lip    = new TorusGeometry(1, 0.1, 5, 16);
-            addPosts();
-
-            function addPosts()
-            {
-                build.add({ geo: tube({ top: 0.2, bottom: 0.17, height: 0.32, sides: 12 }), color: 0x8A9096, x: color2, y: right + 0.16, z: -color2 });
-                thin.add({ geo: lip, color: 0x9AA0A6, x: color2, y: right + 0.32, z: -color2, rot: [Math.PI / 2, 0, 0], scale: 0.2 });
-                thin.add({ geo: tube({ top: 0.185, bottom: 0.185, height: 0.02, sides: 12 }), color: 0xF4F1EA, x: color2, y: right + 0.322, z: -color2 });
-                thin.add({ geo: K.dome, color: 0xF4F1EA, x: color2, y: right + 0.33, z: -color2, rot: null, scale: [0.15, 0.05, 0.15] });
-                build.add({ geo: tube({ top: 0.21, bottom: 0.18, height: 0.3, sides: 12 }), color: 0x8A9096, x: -color2, y: right + 0.15, z: color2 });
-                thin.add({ geo: lip, color: 0x9AA0A6, x: -color2, y: right + 0.3, z: color2, rot: [Math.PI / 2, 0, 0], scale: 0.21 });
-                thin.add({ geo: tube({ top: 0.195, bottom: 0.195, height: 0.02, sides: 12 }), color: 0x3C6E8F, x: -color2, y: right + 0.302, z: color2 });
-                build.add({ geo: tube({ top: 0.015, bottom: 0.015, height: 0.5, sides: 5 }), color: WOOD, x: -color2 + 0.1, y: right + 0.4, z: color2, rot: [0, 0, 0.5] });
-                // the chain round its foot, on steel pipes, open east and west for the wrestlers
-                const height                    = CORDON;
-                const posts: [number, number][] = [[-height, -1], [-height, -height], [0, -height], [height, -height], [height, -1], [height, 1], [height, height], [0, height], [-height, height], [-height, 1]];
-
-                for (const [x, z] of posts)
-                {
-                    build.add({ geo: tube({ top: 0.045, bottom: 0.045, height: 1, sides: 8 }), color: 0x6A6E72, x, y: 0.5, z });
-                    build.add({ geo: K.ball, color: 0x6A6E72, x, y: 1.0, z, rot: null, scale: 0.06 });
-                }
-
-                for (let i = 0; i < posts.length; i++)
-                {
-                    const [x0, z0] = posts[i];
-                    const [x1, z1] = posts[(i + 1) % posts.length];
-
-                    if (x0 === x1 && Math.abs(x0) === height && Math.abs(z0) === 1 && Math.abs(z1) === 1)
-                    {
-                        continue;
-                    } // (the gaps)
-
-                    const pts = Array.from({ length: 11 }, (_, factor) =>
-                    {
-                        const time = factor / 10;
-
-                        return compute(x0 + (x1 - x0) * time, 0.95 - 0.25 * 4 * time * (1 - time), z0 + (z1 - z0) * time);
-                    });
-                    thin.add({ geo: new TubeGeometry(new CatmullRomCurve3(pts), 16, 0.022, 4), color: 0x9AA0A6, x: 0, y: 0, z: 0 });
-                }
-            }
-
-            // the dish lamp, on its chain, over the middle
-            build.add({ geo: new ConeGeometry(0.75, 0.45, 24, 1, true), color: 0x3D5A45, x: 0, y: 5.75, z: 0 });
-            build.add({ geo: tube({ top: 0.02, bottom: 0.02, height: 3.4, sides: 5 }), color: 0x555555, x: 0, y: 7.6, z: 0 });
-            add(group, build.mesh({ cast: true }));
-            add(group, thin.mesh({ cast: false }));
-            add(group, mesh({ geo: G.sphere, material: LANTERN_PAPER, x: 0, y: 5.57, z: 0 })).scale.setScalar(0.16);
-        }
-
-        // (the dish's inside, dark, so it reads as a dish from below the rim)
-        add(group, mesh({ geo: new ConeGeometry(0.74, 0.44, 24, 1, true), material: new MeshLambertMaterial({ color: 0x24302A, side: BackSide }), x: 0, y: 5.75, z: 0 }));
-        const beam = add(group, mesh({ geo: new ConeGeometry(3.3, 5.5, 32, 1, true), material: new MeshBasicMaterial({ color: 0xFFE2A0, transparent: true, opacity: 0.045, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }) }));
-        beam.position.y = 5.55 - 2.75;
-        beam.renderOrder = 2;
-    }
-
     // the dirt on top: Mr. Fugu's name sprayed in a corner, a chalk puffer in another, the tallies, scuffs and stones
     const dirt = canvasTex(512, 512, (cx, width2, height2) =>
     {
@@ -286,6 +159,8 @@ later(() => quietly(() =>
         cx.fillStyle = 'rgba(30,18,8,.25)';
 
         drawRnd();
+
+        drawBeginPath5();
 
         function drawRnd()
         {
@@ -316,8 +191,6 @@ later(() => quietly(() =>
             cx.arc(width2 * 0.16, height2 * 0.16, 22, 0, Math.PI * 2);
             cx.stroke();
         }
-
-        drawBeginPath5();
 
         function drawBeginPath5()
         {
@@ -369,6 +242,133 @@ later(() => quietly(() =>
     const board = add(group, new Mesh(new PlaneGeometry(1.3, 0.5), new MeshLambertMaterial({ map: sign.tex, side: DoubleSide })));
     board.position.set(1.6, 0.62, CORDON + 0.06);
     board.rotation.x = -0.25;
+
+    function addBeam()
+    {
+        for (let side = 0; side < CELLAR_SIDE_LIMIT; side++)
+        {
+            const angle = (side * Math.PI) / 2;
+            const nx    = Math.cos(angle);
+            const nz    = Math.sin(angle);
+            const out   = RING_HALF - 0.08;
+            // (lying along the side: along z on the east and west, along x on the north and south)
+            const alongZ                            = side % 2 === 0;
+            const rot: [number, number, number]     = alongZ ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2];
+            const bandRot: [number, number, number] = alongZ ? [0, 0, 0] : [0, Math.PI / 2, 0];
+
+            for (const [row, alongs] of [[0, [-2.2, 0, 2.2]], [1, [-1.1, 1.1]]] as const)
+            {
+                alongs.forEach((along2, i) =>
+                {
+                    const x = nx * out - nz * along2;
+                    const z = nz * out + nx * along2;
+                    const y = 0.15 + row * 0.29;
+                    build.add({ geo: baleGeo, color: (i + row + side) % 2 ? STRAW : 0xC9AE68, x, y, z, rot });
+
+                    for (const factor of [-0.7, 0, 0.7])
+                    {
+                        build.add({ geo: band, color: 0x6E5530, x: x - nz * factor, y, z: z + nx * factor, rot: bandRot });
+                    }
+                });
+            }
+        }
+
+        // the hawser: two strands twisted round each other, round the ring
+        addStandRails();
+
+        // (the dish's inside, dark, so it reads as a dish from below the rim)
+        add(group, mesh({ geo: new ConeGeometry(0.74, 0.44, 24, 1, true), material: new MeshLambertMaterial({ color: 0x24302A, side: BackSide }), x: 0, y: 5.75, z: 0 }));
+        const beam = add(group, mesh({ geo: new ConeGeometry(3.3, 5.5, 32, 1, true), material: new MeshBasicMaterial({ color: 0xFFE2A0, transparent: true, opacity: 0.045, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }) }));
+        beam.position.y = 5.55 - 2.75;
+        beam.renderOrder = 2;
+
+        function addStandRails()
+        {
+            for (const ph of [0, Math.PI])
+            {
+                const pts = Array.from({ length: 480 }, (_, i) =>
+                {
+                    const angle2 = (i / 480) * Math.PI * 2;
+                    const tw     = angle2 * 90 + ph;
+
+                    return compute(Math.cos(angle2) * (RING_R + 0.055 * Math.cos(tw)), right + 0.07 + 0.055 * Math.sin(tw), Math.sin(angle2) * (RING_R + 0.055 * Math.cos(tw)));
+                });
+                build.add({ geo: new TubeGeometry(new CatmullRomCurve3(pts, true), 720, 0.07, 6, true), color: ph ? 0x9C8050 : 0xB79A62, x: 0, y: 0, z: 0 });
+            }
+
+            // the chalk lines they crouch behind
+            for (const scale2 of [-1, 1])
+            {
+                thin.add({ geo: rbox({ width: 0.08, height: 0.012, depth: 0.7, radius: 0.004 }), color: 0xEDE6D8, x: scale2 * 0.42, y: right + 0.008, z: 0 });
+            }
+
+            // the pallets up to it, east and west: slats on bearers
+            for (const scale3 of [-1, 1])
+            {
+                for (const { out, top } of PIT_STEPS)
+                {
+                    const x = scale3 * (RING_HALF + out);
+                    build.add({ geo: rbox({ width: 0.42, height: top - 0.05, depth: 1.25, radius: 0.02 }), color: 0x6A4E32, x, y: (top - 0.05) / 2, z: 0 });
+
+                    for (let j = 0; j < CELLAR_BUILD_COUNT; j++)
+                    {
+                        build.add({ geo: rbox({ width: 0.44, height: 0.04, depth: 0.2, radius: 0.01 }), color: j % 2 ? 0x9A7A52 : 0xA88760, x, y: top - 0.02, z: -0.6 + j * 0.3 });
+                    }
+                }
+            }
+
+            const color2 = RING_HALF - 0.55;
+            const lip    = new TorusGeometry(1, 0.1, 5, 16);
+            addPosts();
+
+            // the dish lamp, on its chain, over the middle
+            build.add({ geo: new ConeGeometry(0.75, 0.45, 24, 1, true), color: 0x3D5A45, x: 0, y: 5.75, z: 0 });
+            build.add({ geo: tube({ top: 0.02, bottom: 0.02, height: 3.4, sides: 5 }), color: 0x555555, x: 0, y: 7.6, z: 0 });
+            add(group, build.mesh({ cast: true }));
+            add(group, thin.mesh({ cast: false }));
+            add(group, mesh({ geo: G.sphere, material: LANTERN_PAPER, x: 0, y: 5.57, z: 0 })).scale.setScalar(0.16);
+
+            function addPosts()
+            {
+                build.add({ geo: tube({ top: 0.2, bottom: 0.17, height: 0.32, sides: 12 }), color: 0x8A9096, x: color2, y: right + 0.16, z: -color2 });
+                thin.add({ geo: lip, color: 0x9AA0A6, x: color2, y: right + 0.32, z: -color2, rot: [Math.PI / 2, 0, 0], scale: 0.2 });
+                thin.add({ geo: tube({ top: 0.185, bottom: 0.185, height: 0.02, sides: 12 }), color: 0xF4F1EA, x: color2, y: right + 0.322, z: -color2 });
+                thin.add({ geo: K.dome, color: 0xF4F1EA, x: color2, y: right + 0.33, z: -color2, rot: null, scale: [0.15, 0.05, 0.15] });
+                build.add({ geo: tube({ top: 0.21, bottom: 0.18, height: 0.3, sides: 12 }), color: 0x8A9096, x: -color2, y: right + 0.15, z: color2 });
+                thin.add({ geo: lip, color: 0x9AA0A6, x: -color2, y: right + 0.3, z: color2, rot: [Math.PI / 2, 0, 0], scale: 0.21 });
+                thin.add({ geo: tube({ top: 0.195, bottom: 0.195, height: 0.02, sides: 12 }), color: 0x3C6E8F, x: -color2, y: right + 0.302, z: color2 });
+                build.add({ geo: tube({ top: 0.015, bottom: 0.015, height: 0.5, sides: 5 }), color: WOOD, x: -color2 + 0.1, y: right + 0.4, z: color2, rot: [0, 0, 0.5] });
+                // the chain round its foot, on steel pipes, open east and west for the wrestlers
+                const height                    = CORDON;
+                const posts: [number, number][] = [[-height, -1], [-height, -height], [0, -height], [height, -height], [height, -1], [height, 1], [height, height], [0, height], [-height, height], [-height, 1]];
+
+                for (const [x, z] of posts)
+                {
+                    build.add({ geo: tube({ top: 0.045, bottom: 0.045, height: 1, sides: 8 }), color: 0x6A6E72, x, y: 0.5, z });
+                    build.add({ geo: K.ball, color: 0x6A6E72, x, y: 1.0, z, rot: null, scale: 0.06 });
+                }
+
+                for (let i = 0; i < posts.length; i++)
+                {
+                    const [x0, z0] = posts[i];
+                    const [x1, z1] = posts[(i + 1) % posts.length];
+
+                    if (x0 === x1 && Math.abs(x0) === height && Math.abs(z0) === 1 && Math.abs(z1) === 1)
+                    {
+                        continue;
+                    } // (the gaps)
+
+                    const pts = Array.from({ length: 11 }, (_, factor) =>
+                    {
+                        const time = factor / 10;
+
+                        return compute(x0 + (x1 - x0) * time, 0.95 - 0.25 * 4 * time * (1 - time), z0 + (z1 - z0) * time);
+                    });
+                    thin.add({ geo: new TubeGeometry(new CatmullRomCurve3(pts), 16, 0.022, 4), color: 0x9AA0A6, x: 0, y: 0, z: 0 });
+                }
+            }
+        }
+    }
 }));
 export interface Place { pos: Vector3; h: number; part: 'base' | 'bleachers' | 'tier' | 'vip' }
 export const places: Place[] = [];

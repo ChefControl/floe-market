@@ -78,6 +78,29 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
     {
         applyCutData();
 
+        // the beach's High picture carries on north in the soft sand (its ripples and grains at the same size)
+        const picture = (hi.material as MeshLambertMaterial).map!;
+        picture.wrapS = picture.wrapT = RepeatWrapping;
+        picture.needsUpdate = true;
+
+        // ---- the soft sand: a grid of little squares, each corner as sandy as the place says, wet by the water ----
+        const pos: number[] = [];
+        const col: number[] = [];
+        const uv: number[]  = [];
+        const inBeach       = (x: number, z: number) => x > BEACH.x0 && x < BEACH.x1 && z > BEACH.z0 && z < BEACH.z1;
+
+        addCorner();
+
+        const geo = new BufferGeometry();
+        geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+        geo.setAttribute('color', new Float32BufferAttribute(col, 4));
+        geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+        const mat  = new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+        const soft = new Mesh(geo, mat);
+
+        return finishLook();
+
         function applyCutData()
         {
             const CW      = 64;
@@ -106,19 +129,6 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
                 mesh.material = mat;
             }
         }
-
-        // the beach's High picture carries on north in the soft sand (its ripples and grains at the same size)
-        const picture = (hi.material as MeshLambertMaterial).map!;
-        picture.wrapS = picture.wrapT = RepeatWrapping;
-        picture.needsUpdate = true;
-
-        // ---- the soft sand: a grid of little squares, each corner as sandy as the place says, wet by the water ----
-        const pos: number[] = [];
-        const col: number[] = [];
-        const uv: number[]  = [];
-        const inBeach       = (x: number, z: number) => x > BEACH.x0 && x < BEACH.x1 && z > BEACH.z0 && z < BEACH.z1;
-
-        addCorner();
 
         function addCorner()
         {
@@ -156,16 +166,6 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
             }
         }
 
-        const geo = new BufferGeometry();
-        geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
-        geo.setAttribute('normal', new Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-        geo.setAttribute('color', new Float32BufferAttribute(col, 4));
-        geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-        const mat  = new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
-        const soft = new Mesh(geo, mat);
-
-        return finishLook();
-
         function finishLook()
         {
             soft.position.y = 0.0035;
@@ -193,9 +193,24 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
 
             const { wetMat, wet } = makeWet();
 
+            return finishGrassGeo();
+
             function makeWet()
             {
                 applyWetSand();
+
+                const wetTex = smoothed(new DataTexture(wetData, WW, WH, RGBAFormat));
+                wetTex.colorSpace = SRGBColorSpace;
+                const wetMat = new MeshLambertMaterial({ map: wetTex, transparent: true, depthWrite: false });
+                const wet    = new Mesh(new PlaneGeometry(WET_W, wetLen), wetMat);
+                wet.rotation.x = -Math.PI / 2;
+                wet.position.set(BAY.x1 + WET_W / 2, wetStrip.position.y, NORTH + wetLen / 2);
+                // (after the soft sand, before anything else see-through)
+                wet.renderOrder = -0.5;
+                wet.receiveShadow = true;
+                wetStrip.visible = false;
+
+                return { wetMat, wet };
 
                 function applyWetSand()
                 {
@@ -218,59 +233,13 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
                         }
                     }
                 }
-
-                const wetTex = smoothed(new DataTexture(wetData, WW, WH, RGBAFormat));
-                wetTex.colorSpace = SRGBColorSpace;
-                const wetMat = new MeshLambertMaterial({ map: wetTex, transparent: true, depthWrite: false });
-                const wet    = new Mesh(new PlaneGeometry(WET_W, wetLen), wetMat);
-                wet.rotation.x = -Math.PI / 2;
-                wet.position.set(BAY.x1 + WET_W / 2, wetStrip.position.y, NORTH + wetLen / 2);
-                // (after the soft sand, before anything else see-through)
-                wet.renderOrder = -0.5;
-                wet.receiveShadow = true;
-                wetStrip.visible = false;
-
-                return { wetMat, wet };
             }
-
-            return finishGrassGeo();
 
             function finishGrassGeo()
             {
                 const blades: number[] = [];
 
                 addRoll();
-
-                function addRoll()
-                {
-                    for (let i = 0; highBuilt && i < SAND_EDGE_BLADES_COUNT; i++)
-                    {
-                        const z      = NORTH + 4 + roll() * (BEACH.z1 - NORTH - 5);
-                        const x      = edgeX(z) + (roll() - 0.3) * 1.1;
-                        const scale2 = sand(x, z);
-
-                        if (x < BAY.x1 + 0.7 || x > KERB - 0.1 || scale2 < SAND_EDGE_SCALE_THRESHOLD || scale2 > SAND_EDGE_SCALE_THRESHOLD_2)
-                        {
-                            continue;
-                        }
-
-                        for (let index = 0; index < SAND_EDGE_BLADES_COUNT_2; index++)
-                        {
-                            const angle  = roll() * Math.PI * 2;
-                            const lean   = 0.12 + roll() * 0.12;
-                            const height = 0.28 + roll() * 0.22;
-                            const wdt    = 0.035;
-                            const bx     = x + Math.cos(angle) * 0.06;
-                            const bz     = z + Math.sin(angle) * 0.06;
-                            const tx     = bx + Math.cos(angle) * lean;
-                            const tz     = bz + Math.sin(angle) * lean;
-                            const px     = -Math.sin(angle) * wdt;
-                            const pz     = Math.cos(angle) * wdt;
-                            // both faces, so it shows from either side
-                            blades.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, height, tz, bx + px, 0, bz + pz, bx - px, 0, bz - pz, tx, height, tz);
-                        }
-                    }
-                }
 
                 const grassGeo = new BufferGeometry();
                 grassGeo.setAttribute('position', new Float32BufferAttribute(blades, 3));
@@ -308,6 +277,37 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
                 onBlend(thaw);
 
                 return group;
+
+                function addRoll()
+                {
+                    for (let i = 0; highBuilt && i < SAND_EDGE_BLADES_COUNT; i++)
+                    {
+                        const z      = NORTH + 4 + roll() * (BEACH.z1 - NORTH - 5);
+                        const x      = edgeX(z) + (roll() - 0.3) * 1.1;
+                        const scale2 = sand(x, z);
+
+                        if (x < BAY.x1 + 0.7 || x > KERB - 0.1 || scale2 < SAND_EDGE_SCALE_THRESHOLD || scale2 > SAND_EDGE_SCALE_THRESHOLD_2)
+                        {
+                            continue;
+                        }
+
+                        for (let index = 0; index < SAND_EDGE_BLADES_COUNT_2; index++)
+                        {
+                            const angle  = roll() * Math.PI * 2;
+                            const lean   = 0.12 + roll() * 0.12;
+                            const height = 0.28 + roll() * 0.22;
+                            const wdt    = 0.035;
+                            const bx     = x + Math.cos(angle) * 0.06;
+                            const bz     = z + Math.sin(angle) * 0.06;
+                            const tx     = bx + Math.cos(angle) * lean;
+                            const tz     = bz + Math.sin(angle) * lean;
+                            const px     = -Math.sin(angle) * wdt;
+                            const pz     = Math.cos(angle) * wdt;
+                            // both faces, so it shows from either side
+                            blades.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, height, tz, bx + px, 0, bz + pz, bx - px, 0, bz - pz, tx, height, tz);
+                        }
+                    }
+                }
             }
         }
     }

@@ -160,6 +160,11 @@ export class RikishiModel extends Group
 
             addPost();
 
+            // the topknot: a ginkgo leaf folded forward over the crown, and its white tie
+            build.add({ geo: K.post, color: HAIR, x: 0, y: 0.345, z: -0.02, rot: null, scale: [0.028, 0.05, 0.04] });
+            build.add({ geo: ROUND, color: HAIR, x: 0, y: 0.36, z: 0.07, rot: null, scale: [0.11, 0.028, 0.075] });
+            build.add({ geo: K.post, color: champ ? CHAMP_BELT : 0xF2EEE6, x: 0, y: 0.35, z: 0.015, rot: null, scale: [0.03, 0.03, 0.007] });
+
             function addPost()
             {
                 for (const scale3 of [-1, 1])
@@ -195,11 +200,6 @@ export class RikishiModel extends Group
                     build.add({ geo: K.post, color: 0x7A2E26, x: 0, y: 0.055, z: 0.19, rot: null, scale: [0.03, 0.014, 0.01] });
                 }
             }
-
-            // the topknot: a ginkgo leaf folded forward over the crown, and its white tie
-            build.add({ geo: K.post, color: HAIR, x: 0, y: 0.345, z: -0.02, rot: null, scale: [0.028, 0.05, 0.04] });
-            build.add({ geo: ROUND, color: HAIR, x: 0, y: 0.36, z: 0.07, rot: null, scale: [0.11, 0.028, 0.075] });
-            build.add({ geo: K.post, color: champ ? CHAMP_BELT : 0xF2EEE6, x: 0, y: 0.35, z: 0.015, rot: null, scale: [0.03, 0.03, 0.007] });
         });
 
         this.addArms();
@@ -559,19 +559,14 @@ export class RikishiModel extends Group
 
         placeTilt();
 
-        const applyBeast = () =>
+        if (this.beast)
         {
-            if (this.beast)
-            {
-                this.beast.anim?.(this.clock, dt, point);
-            }
-            else
-            {
-                this.idle(this.clock);
-            }
-        };
-
-        applyBeast();
+            this.beast.anim?.(this.clock, dt, point);
+        }
+        else
+        {
+            this.idle(this.clock);
+        }
     }
 
     private idle(time: number)

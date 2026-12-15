@@ -178,6 +178,8 @@ export function radioSet()
 
     addPlace();
 
+    return { b: build, fine };
+
     function addPlace()
     {
         for (const x of [0.056, 0.179])
@@ -206,8 +208,6 @@ export function radioSet()
 
         fine.add({ geo: K.ball, color: 0xB8C4CC, ...positionAt(place(0.5)), rot: null, scale: 0.014 });
     }
-
-    return { b: build, fine };
 }
 
 export function bigPhone()
@@ -234,6 +234,8 @@ export function bigPhone()
 
     addFine5();
 
+    return { b: build, fine };
+
     function addFine5()
     {
         for (const scale2 of [-1, 1])
@@ -259,8 +261,6 @@ export function bigPhone()
             fine.add({ geo: tube({ top: 0.025, bottom: 0.025, height: 0.012, sides: 12 }), color: RUBBER, x, y, z: -0.047, rot: [Math.PI / 2, 0, 0] });
         }
     }
-
-    return { b: build, fine };
 }
 
 export const phoneSnow = () => new Build().add({ geo: rbox({ width: 0.58, height: 0.03, depth: 0.06, radius: 0.012 }), color: SNOW, x: 0, y: 1.69, z: 0 });
@@ -283,6 +283,13 @@ export function billboardFrame()
     }
 
     addFine4();
+
+    // a cross of timbers between the posts
+    rod({ build, radius: 0.03, color: shade(wood, 0.9), v3: [-1.12, 0.25, -0.13], z: [1.12, 1.2, -0.13] });
+    rod({ build, radius: 0.03, color: shade(wood, 0.9), v3: [1.12, 0.25, -0.16], z: [-1.12, 1.2, -0.16] });
+    build.add({ geo: rbox({ width: 2.3, height: 0.06, depth: 0.05, radius: 0.015 }), color: shade(wood, 0.9), x: 0, y: 1.24, z: -0.12 });
+
+    return { b: build, fine };
 
     function addFine4()
     {
@@ -311,13 +318,6 @@ export function billboardFrame()
             fine.add({ geo: rbox({ width: 0.17, height: 0.01, depth: 0.09, radius: 0.004 }), color: 0xFFF4D0, ...positionAt(moved([0, -0.036, 0], [scale2 * 0.7, 2.85, 0.22], [0.5, 0, 0])), rot: [0.5, 0, 0] });
         }
     }
-
-    // a cross of timbers between the posts
-    rod({ build, radius: 0.03, color: shade(wood, 0.9), v3: [-1.12, 0.25, -0.13], z: [1.12, 1.2, -0.13] });
-    rod({ build, radius: 0.03, color: shade(wood, 0.9), v3: [1.12, 0.25, -0.16], z: [-1.12, 1.2, -0.16] });
-    build.add({ geo: rbox({ width: 2.3, height: 0.06, depth: 0.05, radius: 0.015 }), color: shade(wood, 0.9), x: 0, y: 1.24, z: -0.12 });
-
-    return { b: build, fine };
 }
 
 export function billboardSnow()
@@ -346,6 +346,13 @@ export function newsBox()
 
     addFine3();
 
+    build.add({ geo: rbox({ width: 0.42, height: 0.06, depth: 0.32, radius: 0.02 }), color: CREAM, x: 0, y: 1.03, z: 0.02 });
+    fine.add({ geo: rbox({ width: 0.1, height: 0.012, depth: 0.06, radius: 0.004 }), color: CHROME, x: 0.1, y: 1.066, z: 0.05 });
+    fine.add({ geo: rbox({ width: 0.012, height: 0.006, depth: 0.04, radius: 0.002 }), color: RUBBER, x: 0.1, y: 1.072, z: 0.05 });
+    fine.add({ geo: rbox({ width: 0.14, height: 0.035, depth: 0.004, radius: 0.002 }), color: GOLD, x: -0.08, y: 1.03, z: 0.181 });
+
+    return { b: build, fine };
+
     function addFine3()
     {
         for (const scale2 of [-1, 1])
@@ -365,13 +372,6 @@ export function newsBox()
             }
         }
     }
-
-    build.add({ geo: rbox({ width: 0.42, height: 0.06, depth: 0.32, radius: 0.02 }), color: CREAM, x: 0, y: 1.03, z: 0.02 });
-    fine.add({ geo: rbox({ width: 0.1, height: 0.012, depth: 0.06, radius: 0.004 }), color: CHROME, x: 0.1, y: 1.066, z: 0.05 });
-    fine.add({ geo: rbox({ width: 0.012, height: 0.006, depth: 0.04, radius: 0.002 }), color: RUBBER, x: 0.1, y: 1.072, z: 0.05 });
-    fine.add({ geo: rbox({ width: 0.14, height: 0.035, depth: 0.004, radius: 0.002 }), color: GOLD, x: -0.08, y: 1.03, z: 0.181 });
-
-    return { b: build, fine };
 }
 
 export const newsSnow = () => new Build()
@@ -448,6 +448,20 @@ export function aFrame()
 
     addBoard();
 
+    build.add({ geo: tube({ top: 0.022, bottom: 0.022, height: 0.74, sides: 8 }), color: shade(wood, 0.75), x: 0, y: 1.03, z: 0, rot: [0, 0, Math.PI / 2] });
+
+    for (const x of [-0.25, 0.25])
+    {
+        fine.add({ geo: rbox({ width: 0.06, height: 0.05, depth: 0.09, radius: 0.01 }), color: 0xC99A22, x, y: 1.025, z: 0 });
+    }
+
+    for (const x of [-0.33, 0.33])
+    {
+        rod({ build: fine, radius: 0.006, color: STEEL, v3: [x, 0.3, -0.165], z: [x, 0.3, 0.165], sides: 5 });
+    }
+
+    return { b: build, fine };
+
     function addBoard()
     {
         for (const scale2 of [-1, 1])
@@ -480,20 +494,6 @@ export function aFrame()
             put({ build: fine, sub: bits, x: 0, y: 0.52, z: scale2 * 0.14, rx: -scale2 * 0.2 });
         }
     }
-
-    build.add({ geo: tube({ top: 0.022, bottom: 0.022, height: 0.74, sides: 8 }), color: shade(wood, 0.75), x: 0, y: 1.03, z: 0, rot: [0, 0, Math.PI / 2] });
-
-    for (const x of [-0.25, 0.25])
-    {
-        fine.add({ geo: rbox({ width: 0.06, height: 0.05, depth: 0.09, radius: 0.01 }), color: 0xC99A22, x, y: 1.025, z: 0 });
-    }
-
-    for (const x of [-0.33, 0.33])
-    {
-        rod({ build: fine, radius: 0.006, color: STEEL, v3: [x, 0.3, -0.165], z: [x, 0.3, 0.165], sides: 5 });
-    }
-
-    return { b: build, fine };
 }
 
 export const aFrameSnow = () => new Build().add({ geo: rbox({ width: 0.74, height: 0.05, depth: 0.13, radius: 0.022 }), color: SNOW, x: 0, y: 1.06, z: 0 });

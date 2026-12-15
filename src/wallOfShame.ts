@@ -111,16 +111,6 @@ export function buildShame(group: Group)
 
     addCyl();
 
-    function addCyl()
-    {
-        for (const dx of [-0.5, 0.5])
-        {
-            const rod = mesh({ geo: G.cyl, material: GOLD, x: x + dx, y: UPPER + top + 0.11, z });
-            rod.scale.set(0.012, 0.18, 0.012);
-            group.add(rod);
-        }
-    }
-
     const pad = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '💔' }));
     pad.mesh.position.set(SHAME_PAD.x, UPPER + 0.01, SHAME_PAD.z);
     group.add(pad.mesh);
@@ -135,6 +125,16 @@ export function buildShame(group: Group)
         });
     });
     onCloud(updBoard);
+
+    function addCyl()
+    {
+        for (const dx of [-0.5, 0.5])
+        {
+            const rod = mesh({ geo: G.cyl, material: GOLD, x: x + dx, y: UPPER + top + 0.11, z });
+            rod.scale.set(0.012, 0.18, 0.012);
+            group.add(rod);
+        }
+    }
 }
 
 function updBoard()

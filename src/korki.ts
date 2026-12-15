@@ -144,6 +144,35 @@ function buildScooter()
     shape.moveTo(-0.27, 0.21);
     addShape();
 
+    // Front suspension: twin arms from under the head to the axle, a shock on each side.
+    const frontAxle: position2 = [0.5, right];
+
+    for (const z of [-0.055, 0.055])
+    {
+        group.add(strut({ first: [0.41, 0.39], second: frontAxle, time: 0.03, width: 0.016, z }));
+        group.add(shock([0.47, 0.44], [0.49, 0.2], z));
+    }
+
+    const rearAxle: position2 = [-0.47, right];
+
+    for (const z of [-0.055, 0.055])
+    {
+        group.add(strut({ first: [-0.27, 0.25], second: rearAxle, time: 0.045, width: 0.016, z }));
+    }
+
+    group.add(shock([-0.36, 0.2], [-0.35, 0.39]));
+    group.add(strut({ first: [-0.42, 0.42], second: [-0.52, 0.43], time: 0.02, width: 0.07 }));
+
+    group.add(wheel({ x: frontAxle[0], rear: false }), wheel({ x: rearAxle[0], rear: true }));
+    group.add(fender(frontAxle[0], 0.35, 1.65), fender(rearAxle[0], Math.PI / 2 - 0.2, Math.PI / 2 + 0.6));
+    group.add(part({ geo: new BoxGeometry(0.04, 0.03, 0.08), material: gold, x: rearAxle[0] - 0.1, y: right + 0.15, z: 0 }));
+
+    // Kickstand, down from the deck on the left side.
+    const stand = strut({ first: [0.0, 0.215], second: [-0.05, 0.0], time: 0.015, width: 0.015, z: 0.12 });
+    group.add(stand);
+
+    return group;
+
     function addShape()
     {
         shape.lineTo(0.12, 0.21);
@@ -198,35 +227,6 @@ function buildScooter()
             group.add(display);
         }
     }
-
-    // Front suspension: twin arms from under the head to the axle, a shock on each side.
-    const frontAxle: position2 = [0.5, right];
-
-    for (const z of [-0.055, 0.055])
-    {
-        group.add(strut({ first: [0.41, 0.39], second: frontAxle, time: 0.03, width: 0.016, z }));
-        group.add(shock([0.47, 0.44], [0.49, 0.2], z));
-    }
-
-    const rearAxle: position2 = [-0.47, right];
-
-    for (const z of [-0.055, 0.055])
-    {
-        group.add(strut({ first: [-0.27, 0.25], second: rearAxle, time: 0.045, width: 0.016, z }));
-    }
-
-    group.add(shock([-0.36, 0.2], [-0.35, 0.39]));
-    group.add(strut({ first: [-0.42, 0.42], second: [-0.52, 0.43], time: 0.02, width: 0.07 }));
-
-    group.add(wheel({ x: frontAxle[0], rear: false }), wheel({ x: rearAxle[0], rear: true }));
-    group.add(fender(frontAxle[0], 0.35, 1.65), fender(rearAxle[0], Math.PI / 2 - 0.2, Math.PI / 2 + 0.6));
-    group.add(part({ geo: new BoxGeometry(0.04, 0.03, 0.08), material: gold, x: rearAxle[0] - 0.1, y: right + 0.15, z: 0 }));
-
-    // Kickstand, down from the deck on the left side.
-    const stand = strut({ first: [0.0, 0.215], second: [-0.05, 0.0], time: 0.015, width: 0.015, z: 0.12 });
-    group.add(stand);
-
-    return group;
 }
 
 const plaque = canvasTex(512, 128, (context, width, height) =>

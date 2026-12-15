@@ -76,24 +76,6 @@ function seahorse()
 
     addCone();
 
-    function addCone()
-    {
-        for (const [x, y, z] of [[0, 0.42, -0.02], [-0.05, 0.39, -0.06], [0.05, 0.39, -0.06], [0, 0.37, -0.11]])
-        {
-            put(head2, mesh({ geo: G.cone, material: DEEP, x, y, z })).scale.set(0.025, 0.07, 0.025);
-        }
-
-        for (let i = 0; i < SEAHORSE_SCALE_COUNT; i++)
-        {
-            put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.3 - i * 0.08, z: -0.17 + i * 0.01 })).scale.set(0.03, 0.025, 0.025);
-        }
-
-        for (const sx of [-1, 1])
-        {
-            eye({ object: head2, x: sx * 0.1, y: 0.26, z: 0.1, radius: 0.045, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x2E5A3A, lid: 0.1, tilt: 0.2 } });
-        }
-    }
-
     // (his cheeks, puffed out as he blows)
     const cheeks = [-1, 1].map(sx =>
     {
@@ -113,6 +95,24 @@ function seahorse()
     }
 
     return { g: hood, horn, cheeks };
+
+    function addCone()
+    {
+        for (const [x, y, z] of [[0, 0.42, -0.02], [-0.05, 0.39, -0.06], [0.05, 0.39, -0.06], [0, 0.37, -0.11]])
+        {
+            put(head2, mesh({ geo: G.cone, material: DEEP, x, y, z })).scale.set(0.025, 0.07, 0.025);
+        }
+
+        for (let i = 0; i < SEAHORSE_SCALE_COUNT; i++)
+        {
+            put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.3 - i * 0.08, z: -0.17 + i * 0.01 })).scale.set(0.03, 0.025, 0.025);
+        }
+
+        for (const sx of [-1, 1])
+        {
+            eye({ object: head2, x: sx * 0.1, y: 0.26, z: 0.1, radius: 0.045, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x2E5A3A, lid: 0.1, tilt: 0.2 } });
+        }
+    }
 }
 
 function sax()
@@ -214,6 +214,10 @@ function turtle()
 
     addBridge();
 
+    hood.sit(0.47);
+
+    return hood;
+
     function addBridge()
     {
         for (const [x, y] of [[-0.06, 0.28], [0.07, 0.29], [0, 0.31], [-0.1, 0.22], [0.1, 0.22]])
@@ -238,10 +242,6 @@ function turtle()
             group.rotation.set(-0.8, 0, -scale2 * 0.22);
         }
     }
-
-    hood.sit(0.47);
-
-    return hood;
 }
 
 function upright()
@@ -293,6 +293,14 @@ function crab()
 
     addBeret();
 
+    const bass = put(hood, upright());
+    bass.position.set(-0.08, 0, 0.32);
+    bass.rotation.set(-0.16, 0.35, 0.1);
+    hood.arms[0].rotation.set(-2.4, 0, 0.55);
+    hood.arms[1].rotation.set(-1.1, 0, -0.55);
+
+    return { g: hood, bass };
+
     function addBeret()
     {
         for (const sx of [-1, 1])
@@ -322,14 +330,6 @@ function crab()
             low.rotation.set(Math.PI, 0, -0.3);
         }
     }
-
-    const bass = put(hood, upright());
-    bass.position.set(-0.08, 0, 0.32);
-    bass.rotation.set(-0.16, 0.35, 0.1);
-    hood.arms[0].rotation.set(-2.4, 0, 0.55);
-    hood.arms[1].rotation.set(-1.1, 0, -0.55);
-
-    return { g: hood, bass };
 }
 
 function tentacle(skin: number, len: number, count = 10)
@@ -365,40 +365,6 @@ function octopus()
 
     // a striped shirt: navy hoops round the coat
     addMantle();
-
-    function addMantle()
-    {
-        for (const y of [0.42, 0.56, 0.7])
-        {
-            put(hood.body, mesh({ geo: new TorusGeometry(0.27 - (y - 0.42) * 0.12, 0.025, 4, 22), material: 0x2A3A6A, x: 0, y, z: 0 })).rotation.x = Math.PI / 2;
-        }
-
-        const head2 = hood.head;
-        // the mantle, big and round, leaning back; big eyes with bar pupils; spots
-        const mantle = put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.32, z: -0.08, cast: true }));
-        mantle.scale.set(0.24, 0.3, 0.26);
-        mantle.rotation.x = -0.35;
-        put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.12, z: 0.04 })).scale.set(0.2, 0.13, 0.18);
-
-        for (const [x, y, z] of [[0.12, 0.42, 0.1], [-0.1, 0.48, 0.02], [0.05, 0.55, -0.08], [-0.14, 0.32, 0.12]])
-        {
-            put(head2, mesh({ geo: G.sphere, material: DEEP, x, y, z })).scale.set(0.03, 0.03, 0.015);
-        }
-
-        for (const sx of [-1, 1])
-        {
-            eye({ object: head2, x: sx * 0.1, y: 0.17, z: 0.15, radius: 0.05, object2: { skin: SKIN, white: 0xF2E8C8, iris: 0xC9A23A, lid: -0.1, bar: true } });
-        }
-
-        put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.08, z: 0.2 })).scale.set(0.03, 0.02, 0.02);
-
-        // a brush in each hand, on the snare
-        for (const first of hood.arms)
-        {
-            put(first, mesh({ geo: G.cyl, material: 0x2A2A2E, x: 0, y: -0.44, z: 0.02 })).scale.set(0.008, 0.18, 0.008);
-            put(first, mesh({ geo: G.cone, material: 0xB9C2C9, x: 0, y: -0.57, z: 0.02 })).scale.set(0.035, 0.1, 0.012);
-        }
-    }
 
     hood.arms[0].rotation.set(-0.85, 0, 0.1);
     hood.arms[1].rotation.set(-0.85, 0, -0.75);
@@ -436,6 +402,40 @@ function octopus()
     });
 
     return { g: hood, reach, hang };
+
+    function addMantle()
+    {
+        for (const y of [0.42, 0.56, 0.7])
+        {
+            put(hood.body, mesh({ geo: new TorusGeometry(0.27 - (y - 0.42) * 0.12, 0.025, 4, 22), material: 0x2A3A6A, x: 0, y, z: 0 })).rotation.x = Math.PI / 2;
+        }
+
+        const head2 = hood.head;
+        // the mantle, big and round, leaning back; big eyes with bar pupils; spots
+        const mantle = put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.32, z: -0.08, cast: true }));
+        mantle.scale.set(0.24, 0.3, 0.26);
+        mantle.rotation.x = -0.35;
+        put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.12, z: 0.04 })).scale.set(0.2, 0.13, 0.18);
+
+        for (const [x, y, z] of [[0.12, 0.42, 0.1], [-0.1, 0.48, 0.02], [0.05, 0.55, -0.08], [-0.14, 0.32, 0.12]])
+        {
+            put(head2, mesh({ geo: G.sphere, material: DEEP, x, y, z })).scale.set(0.03, 0.03, 0.015);
+        }
+
+        for (const sx of [-1, 1])
+        {
+            eye({ object: head2, x: sx * 0.1, y: 0.17, z: 0.15, radius: 0.05, object2: { skin: SKIN, white: 0xF2E8C8, iris: 0xC9A23A, lid: -0.1, bar: true } });
+        }
+
+        put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.08, z: 0.2 })).scale.set(0.03, 0.02, 0.02);
+
+        // a brush in each hand, on the snare
+        for (const first of hood.arms)
+        {
+            put(first, mesh({ geo: G.cyl, material: 0x2A2A2E, x: 0, y: -0.44, z: 0.02 })).scale.set(0.008, 0.18, 0.008);
+            put(first, mesh({ geo: G.cone, material: 0xB9C2C9, x: 0, y: -0.57, z: 0.02 })).scale.set(0.035, 0.1, 0.012);
+        }
+    }
 }
 
 // ---------- on the stand ----------

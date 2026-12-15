@@ -5,14 +5,14 @@ import { stallDoor } from './doorway';
 import { currentFight, on, restoLevel } from './fight';
 import { apart, dice } from './kit';
 import { lineShows, lineToMama, mamaLeg } from './bowlLine';
-import { level, RESTO, stage } from './layout';
+import { CELLAR_STAGE, level, RESTO, stage } from './layout';
 import { player } from './player';
 import { popIn } from './pop';
 import { updRestoSound } from './restoSound';
 import { spotBusy, spotlight } from './spotlight';
 import { staging } from './stageView';
 import { popText } from './ui';
-import { BELT_V, CHUTE, DRESS_CLEARED_LIMIT, DRESS_ST_LIMIT, EATING_DINER_EAT_THRESHOLD, GAP, LAP, LAPS, LIT_THRESHOLD, LOOK_OF_COUNT, LOOK_OF_COUNT_2, LZ1, OPENING, STAGE_OF_COUNT, STAGE_OF_COUNT_2, TAKER_THRESHOLD, TAKER_THRESHOLD_2, UPD_RESTO_CHIPS_LIMIT, UPD_RESTO_STAGE_N_VALUE, UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD, UPD_RESTO_THRESHOLD_LIMIT, along, compute, matrix, type Built } from './diningRoom';
+import { BELT_V, CHUTE, DRESS_CLEARED_LIMIT, DRESS_ST_LIMIT, EATING_DINER_EAT_THRESHOLD, GAP, LAP, LAPS, LIT_THRESHOLD, LOOK_OF_COUNT, LOOK_OF_COUNT_2, LZ1, OPENING, STAGE_OF_COUNT, STAGE_OF_COUNT_2, TAKER_THRESHOLD, TAKER_THRESHOLD_2, UPD_RESTO_CHIPS_LIMIT, UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD, UPD_RESTO_THRESHOLD_LIMIT, along, compute, matrix, type Built } from './diningRoom';
 
 export { resto, OPENING } from './diningRoom';
 import './diningFixtures';
@@ -41,47 +41,37 @@ on.resto = (bowls, got) =>
 
 const stageOf = (count: number) =>
 {
-    const chooseStageOf = () =>
+    if (count >= STAGE_OF_COUNT)
     {
-        if (count >= STAGE_OF_COUNT)
-        {
-            return 3;
-        }
+        return 3;
+    }
 
-        if (count >= STAGE_OF_COUNT_2)
-        {
-            return 2;
-        }
+    if (count >= STAGE_OF_COUNT_2)
+    {
+        return 2;
+    }
 
-        if (count >= 2)
-        {
-            return 1;
-        }
+    if (count >= 2)
+    {
+        return 1;
+    }
 
-        return 0;
-    };
-
-    return (chooseStageOf());
+    return 0;
 };
 
 const lookOf = (count: number) =>
 {
-    const chooseLookOf = () =>
+    if (count >= LOOK_OF_COUNT)
     {
-        if (count >= LOOK_OF_COUNT)
-        {
-            return 2;
-        }
+        return 2;
+    }
 
-        if (count >= LOOK_OF_COUNT_2)
-        {
-            return 1;
-        }
+    if (count >= LOOK_OF_COUNT_2)
+    {
+        return 1;
+    }
 
-        return 0;
-    };
-
-    return (chooseLookOf());
+    return 0;
 };
 
 // Her light's brightness, as made (none while it's a wreck, a little as it's cleared).
@@ -138,6 +128,18 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
         table.set.visible = st >= DRESS_ST_LIMIT;
     });
     placeMatrix();
+
+    if (up && st === 2 && !second.opened)
+    {
+        second.opened = true;
+        second.says.say(OPENING);
+    }
+
+    // its own close-up, once the arena's is over (two goes, the arena first: cellarLooks.ts)
+    if (lit.length)
+    {
+        spotNext = { on: [second.middle], t: 0, seen: false };
+    }
 
     function placeMatrix()
     {
@@ -202,18 +204,6 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
             second.opened = true;
         }
     }
-
-    if (up && st === 2 && !second.opened)
-    {
-        second.opened = true;
-        second.says.say(OPENING);
-    }
-
-    // its own close-up, once the arena's is over (two goes, the arena first: cellarLooks.ts)
-    if (lit.length)
-    {
-        spotNext = { on: [second.middle], t: 0, seen: false };
-    }
 }
 
 let spotNext: { on: Object3D[]; t: number; seen: boolean } | null = null;
@@ -222,7 +212,7 @@ const free = () => !currentFight().rush && !player.held && !staging();
 
 export function updResto(dt: number)
 {
-    if (stage.n !== UPD_RESTO_STAGE_N_VALUE)
+    if (stage.n !== CELLAR_STAGE)
     {
         return;
     }
@@ -239,6 +229,13 @@ export function updResto(dt: number)
     const lv = restoLevel();
 
     addLast();
+
+    due = Math.min(due, 8);
+
+    placeBowl2();
+
+    // the diners, once it's open: as many in as it's been busy (a couple of regulars always), eating
+    placeGuests();
 
     function addLast()
     {
@@ -298,10 +295,6 @@ export function updResto(dt: number)
         }
     }
 
-    due = Math.min(due, 8);
-
-    placeBowl2();
-
     function placeBowl2()
     {
         for (const bowl2 of second.bowls)
@@ -340,13 +333,21 @@ export function updResto(dt: number)
         }
     }
 
-    // the diners, once it's open: as many in as it's been busy (a couple of regulars always), eating
-    placePlaceSpotNext();
-
-    function placePlaceSpotNext()
+    function placeGuests()
     {
         const count = stageOf(restoLevel()) < 2 ? 0 : Math.min(second.diners.length, 2 + Math.round(busy / 8));
         placeSpotNext();
+
+        const torn = currentFight().den.way || stallDoor.torn;
+        second.tapeWhole.visible = !torn;
+        second.tapeTorn.visible = torn;
+        stallTape.up = !torn;
+        const swing = torn ? 1.25 : 0.55;
+        second.stallB.rotation.y += (swing - second.stallB.rotation.y) * Math.min(1, dt * 5);
+        const lit = stallDoor.flicker <= 0 || Math.floor(time * 14) % 3 === 0 || Math.sin(time * 61) > LIT_THRESHOLD;
+        second.bulb.material = lit ? second.bulbOn : second.bulbOff;
+        second.leak.visible = currentFight().beaten >= 2 && stallDoor.open < UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD;
+        (second.leak.material as MeshBasicMaterial).opacity = 0.3 + 0.12 * Math.sin(time * 2.1);
 
         function placeSpotNext()
         {
@@ -427,16 +428,5 @@ export function updResto(dt: number)
                 chips = 0;
             }
         }
-
-        const torn = currentFight().den.way || stallDoor.torn;
-        second.tapeWhole.visible = !torn;
-        second.tapeTorn.visible = torn;
-        stallTape.up = !torn;
-        const swing = torn ? 1.25 : 0.55;
-        second.stallB.rotation.y += (swing - second.stallB.rotation.y) * Math.min(1, dt * 5);
-        const lit = stallDoor.flicker <= 0 || Math.floor(time * 14) % 3 === 0 || Math.sin(time * 61) > LIT_THRESHOLD;
-        second.bulb.material = lit ? second.bulbOn : second.bulbOff;
-        second.leak.visible = currentFight().beaten >= 2 && stallDoor.open < UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD;
-        (second.leak.material as MeshBasicMaterial).opacity = 0.3 + 0.12 * Math.sin(time * 2.1);
     }
 }

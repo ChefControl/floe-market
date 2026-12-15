@@ -175,7 +175,7 @@ export function refusals(notices: Notice[], approved = APPROVED)
     return notices.flatMap(n =>
     {
         const v   = verdict(n.licence);
-        const  ok = v === 'ok' || approved[n.name]?.licence === n.licence;
+        const ok  = v === 'ok' || approved[n.name]?.licence === n.licence;
         const why = !ok ? (v === 'copyleft' ? `${n.licence} is copyleft` : `can't read its licence "${n.licence}"`)
             : !n.text ? 'no licence text found' : '';
 
@@ -248,8 +248,8 @@ export function licences({ extra = [] as Notice[], approved = APPROVED } = {}): 
         } },
         generateBundle: { order: 'post', handler(_, bundle)
         {
-            const dirs              = new Set<string>();
-            const  strays: string[] = [];
+            const dirs             = new Set<string>();
+            const strays: string[] = [];
 
             for (const chunk of Object.values(bundle))
             {

@@ -170,6 +170,8 @@ apart(() =>
 
     addPos();
 
+    geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+
     function addPos()
     {
         for (let index = 0; index < pos.count; index++)
@@ -187,8 +189,6 @@ apart(() =>
             col.push(second, second, second * 0.985);
         }
     }
-
-    geo.setAttribute('color', new Float32BufferAttribute(col, 3));
 }, dice(0x6A0E));
 const SEA   = { ...BAY.sea, x1: BAY.x1, z1: BAY.shore };
 const SHADE = 34;

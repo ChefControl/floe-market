@@ -40,6 +40,23 @@ export function ropeGeometry(radius: number, strands?: number)
 
     applyShade();
 
+    for (let i = 0; i < SEGS; i++)
+    {
+        for (let j = 0; j < SIDES; j++)
+        {
+            const first  = i * SIDES + j;
+            const second = i * SIDES + (j + 1) % SIDES;
+            const color2 = first + SIDES;
+            const entry  = second + SIDES;
+            index.push(first, color2, second, second, color2, entry);
+        }
+    }
+
+    geometry.setIndex(index);
+    geometry.userData.r = radius;
+
+    return geometry;
+
     function applyShade()
     {
         if (strands !== undefined)
@@ -63,23 +80,6 @@ export function ropeGeometry(radius: number, strands?: number)
             geometry.setAttribute('color', new BufferAttribute(col, 3, true));
         }
     }
-
-    for (let i = 0; i < SEGS; i++)
-    {
-        for (let j = 0; j < SIDES; j++)
-        {
-            const first  = i * SIDES + j;
-            const second = i * SIDES + (j + 1) % SIDES;
-            const color2 = first + SIDES;
-            const entry  = second + SIDES;
-            index.push(first, color2, second, second, color2, entry);
-        }
-    }
-
-    geometry.setIndex(index);
-    geometry.userData.r = radius;
-
-    return geometry;
 }
 
 export function lay({ geometry, from, to, hang = {} }: { geometry: BufferGeometry; from: Vector3; to: Vector3; hang?: Hang })
@@ -94,43 +94,6 @@ export function lay({ geometry, from, to, hang = {} }: { geometry: BufferGeometr
     side.crossVectors(vector, UP);
 
     applySag();
-
-    function applySag()
-    {
-        if (side.lengthSq() < LAY_SIDE_LENGTH_SQ_THRESHOLD)
-        {
-            side.copy(vector3);
-        }
-        else
-        {
-            side.normalize();
-        }
-
-        up.crossVectors(side, vector).normalize();
-        const sag   = hang.sag ?? 0;
-        const wave  = hang.wave ?? 0;
-        const waves = hang.waves ?? 0;
-        const phase = hang.phase ?? 0;
-
-        for (let i = 0; i < RINGS; i++)
-        {
-            const progress = i / SEGS;
-            const bow      = Math.sin(progress * Math.PI);
-            const width    = wave ? wave * bow * Math.sin(progress * waves * Math.PI * 2 - phase) : 0;
-            const x        = from.x + vector.x * progress + side.x * width + up.x * width * 0.5;
-            const z        = from.z + vector.z * progress + side.z * width + up.z * width * 0.5;
-            let y          = from.y + vector.y * progress - sag * 4 * progress * (1 - progress) + side.y * width + up.y * width * 0.5;
-
-            if (hang.floor && i && i < SEGS)
-            {
-                y = Math.max(y, hang.floor(x, z));
-            }
-
-            line[i * 3] = x;
-            line[i * 3 + 1] = y;
-            line[i * 3 + 2] = z;
-        }
-    }
 
     for (let i = 0; i < RINGS; i++)
     {
@@ -175,4 +138,41 @@ export function lay({ geometry, from, to, hang = {} }: { geometry: BufferGeometr
     }
 
     pos.needsUpdate = nor.needsUpdate = true;
+
+    function applySag()
+    {
+        if (side.lengthSq() < LAY_SIDE_LENGTH_SQ_THRESHOLD)
+        {
+            side.copy(vector3);
+        }
+        else
+        {
+            side.normalize();
+        }
+
+        up.crossVectors(side, vector).normalize();
+        const sag   = hang.sag ?? 0;
+        const wave  = hang.wave ?? 0;
+        const waves = hang.waves ?? 0;
+        const phase = hang.phase ?? 0;
+
+        for (let i = 0; i < RINGS; i++)
+        {
+            const progress = i / SEGS;
+            const bow      = Math.sin(progress * Math.PI);
+            const width    = wave ? wave * bow * Math.sin(progress * waves * Math.PI * 2 - phase) : 0;
+            const x        = from.x + vector.x * progress + side.x * width + up.x * width * 0.5;
+            const z        = from.z + vector.z * progress + side.z * width + up.z * width * 0.5;
+            let y          = from.y + vector.y * progress - sag * 4 * progress * (1 - progress) + side.y * width + up.y * width * 0.5;
+
+            if (hang.floor && i && i < SEGS)
+            {
+                y = Math.max(y, hang.floor(x, z));
+            }
+
+            line[i * 3] = x;
+            line[i * 3 + 1] = y;
+            line[i * 3 + 2] = z;
+        }
+    }
 }

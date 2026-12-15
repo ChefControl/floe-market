@@ -84,6 +84,10 @@ function piece({ cut2, index: i, len, distance, fish, at }: { cut2: Cut; index: 
 
     addCabbage();
 
+    group.userData = { k: cut2, y, top };
+
+    return group;
+
     function addCabbage()
     {
         if (cut2 === 'cabbage')
@@ -118,10 +122,6 @@ function piece({ cut2, index: i, len, distance, fish, at }: { cut2: Cut; index: 
             add(group, mesh({ geo: rbox({ width: len, height: 0.07, depth: distance, radius: 0.012 }), material: fish(at, len), x: 0, y: 0, z: 0, cast: true }));
         }
     }
-
-    group.userData = { k: cut2, y, top };
-
-    return group;
 }
 
 export function build(): Set
@@ -145,9 +145,9 @@ export function build(): Set
     // the row: the cabbage, the carrot and the tofu, then the block of tuna, end to end, a gold line over each cut
     const row = add(group, new Group());
 
-    return finishFinishPieces();
+    return buildFishPieces();
 
-    function finishFinishPieces()
+    function buildFishPieces()
     {
         const { tex } = canvasTex(256, 64, sakuFace);
         const side    = new MeshLambertMaterial({ color: 0x7A4626 });
@@ -348,6 +348,97 @@ export function cutStep(values: Set, got: number[]): Step
 
     const SAY = V(knifeX - 0.24, BOARD.y + 0.2, BOARD.z - 0.04);
 
+    return {
+        name: 'Cut', kanji: '切', cap: 'Tap when a gold line lights up', shot: 'cut', stars: 0, done: false,
+        start()
+        {
+            values.row.visible = values.knife.visible = true;
+            values.pieces.forEach((object, i) =>
+            {
+                values.row.add(object);
+                object.visible = true;
+                object.position.set(pieceX(got, i), Number(object.userData.y), 0);
+                object.rotation.set(0, 0, 0);
+            });
+            values.guides.forEach((group, j) =>
+            {
+                group.visible = !cuts[j].done;
+            });
+            values.row.position.set(rowX(), BOARD.y, BOARD.z);
+            values.knife.position.set(knifeX, BOARD.y + 0.2, BOARD.z);
+        },
+        update(dt)
+        {
+            time += dt;
+            chop = Math.max(0, chop - dt * 5.5);
+            values.row.position.x = rowX();
+
+            values.pieces.forEach((object, i) =>
+            {
+                if (off[i])
+                {
+                    return;
+                }
+
+                object.position.x = pieceX(got, i);
+
+                if (rowX() + object.position.x < knifeX - 0.42)
+                {
+                    toBasket(i);
+                }
+            });
+            // the knife comes down and goes back up
+            values.knife.position.y = BOARD.y + 0.035 + 0.17 * (1 - Math.sin((1 - chop) * Math.PI) * (chop > 0 ? 1 : 0));
+            cuts.forEach((cut2, j) =>
+            {
+                if (!cut2.done && lineX(j) < knifeX - RAGGED)
+                {
+                    mark(j, 0);
+                    callout({ text: 'Missed', at: SAY, score: 0 });
+                }
+            });
+            // a line under the knife, near enough for a good cut, lights up and stands out: tap now
+            values.guides.forEach((group, j) =>
+            {
+                const lit = !cuts[j].done && Math.abs(lineX(j) - knifeX) < GOOD;
+                (group.userData.paint as MeshBasicMaterial).color.setHex(lit ? 0xFFF8DC : 0xE8B84A);
+                group.scale.set(lit ? 1.8 : 1, lit ? 2.5 : 1, 1);
+            });
+
+            if (time > CUT_S + 0.3)
+            {
+                cuts.forEach((cut2, j) =>
+                {
+                    if (!cut2.done)
+                    {
+                        mark(j, 0);
+                    }
+                });
+            }
+
+            // the last line done, what's left on the board is swept into the basket too
+            if (cuts.every(cut2 => cut2.done))
+            {
+                if (!swept)
+                {
+                    swept = true;
+                    PIECES.forEach((_, i) => toBasket(i));
+                }
+
+                if ((end += dt) > UPDATE_THRESHOLD)
+                {
+                    this.done = true;
+                }
+            }
+
+            if (this.done)
+            {
+                this.stars = STARS[0](got);
+            }
+        },
+        down: tap,
+    };
+
     function tap()
     {
         if (chop > TAP_CHOP_THRESHOLD)
@@ -446,95 +537,4 @@ export function cutStep(values: Set, got: number[]): Step
             values.guides[best.j].visible = false;
         }
     }
-
-    return {
-        name: 'Cut', kanji: '切', cap: 'Tap when a gold line lights up', shot: 'cut', stars: 0, done: false,
-        start()
-        {
-            values.row.visible = values.knife.visible = true;
-            values.pieces.forEach((object, i) =>
-            {
-                values.row.add(object);
-                object.visible = true;
-                object.position.set(pieceX(got, i), Number(object.userData.y), 0);
-                object.rotation.set(0, 0, 0);
-            });
-            values.guides.forEach((group, j) =>
-            {
-                group.visible = !cuts[j].done;
-            });
-            values.row.position.set(rowX(), BOARD.y, BOARD.z);
-            values.knife.position.set(knifeX, BOARD.y + 0.2, BOARD.z);
-        },
-        update(dt)
-        {
-            time += dt;
-            chop = Math.max(0, chop - dt * 5.5);
-            values.row.position.x = rowX();
-
-            values.pieces.forEach((object, i) =>
-            {
-                if (off[i])
-                {
-                    return;
-                }
-
-                object.position.x = pieceX(got, i);
-
-                if (rowX() + object.position.x < knifeX - 0.42)
-                {
-                    toBasket(i);
-                }
-            });
-            // the knife comes down and goes back up
-            values.knife.position.y = BOARD.y + 0.035 + 0.17 * (1 - Math.sin((1 - chop) * Math.PI) * (chop > 0 ? 1 : 0));
-            cuts.forEach((cut2, j) =>
-            {
-                if (!cut2.done && lineX(j) < knifeX - RAGGED)
-                {
-                    mark(j, 0);
-                    callout({ text: 'Missed', at: SAY, score: 0 });
-                }
-            });
-            // a line under the knife, near enough for a good cut, lights up and stands out: tap now
-            values.guides.forEach((group, j) =>
-            {
-                const lit = !cuts[j].done && Math.abs(lineX(j) - knifeX) < GOOD;
-                (group.userData.paint as MeshBasicMaterial).color.setHex(lit ? 0xFFF8DC : 0xE8B84A);
-                group.scale.set(lit ? 1.8 : 1, lit ? 2.5 : 1, 1);
-            });
-
-            if (time > CUT_S + 0.3)
-            {
-                cuts.forEach((cut2, j) =>
-                {
-                    if (!cut2.done)
-                    {
-                        mark(j, 0);
-                    }
-                });
-            }
-
-            // the last line done, what's left on the board is swept into the basket too
-            if (cuts.every(cut2 => cut2.done))
-            {
-                if (!swept)
-                {
-                    swept = true;
-                    PIECES.forEach((_, i) => toBasket(i));
-                }
-
-                if ((end += dt) > UPDATE_THRESHOLD)
-                {
-                    this.done = true;
-                }
-            }
-
-            if (this.done)
-            {
-                this.stars = STARS[0](got);
-            }
-        },
-        down: tap,
-    };
 }

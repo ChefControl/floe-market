@@ -3,11 +3,11 @@ import { GONG, GONG_PAD } from './cellarPlan';
 import { bossOf, BOSSES, currentFight, finish, FINISH, push, ringRate, type Rush, SLAM, slamDown, slamLanded, slamOn, strength, toBeat } from './fight';
 import { isTouch } from './hint';
 import { buyHeld } from './input';
-import { level, stage } from './layout';
+import { CELLAR_STAGE, level, stage } from './layout';
 import { landsOf } from './finishers';
 import { sceneIn, shoveSound, slowSound, swooshSound, throwSound } from './sfx';
 import { view } from './stageView';
-import { AT_GONG_STAGE_N_VALUE, GONG_DY_LIMIT, SHOW_STAGE_N_VALUE, UPD_GONG_SINCE_THRESHOLD, WATCHING_WATCH_THRESHOLD, amount, bannerEl, elementById, gongStrokeState, on, panel, updStroke, waves } from './gongStroke';
+import { GONG_DY_LIMIT, UPD_GONG_SINCE_THRESHOLD, WATCHING_WATCH_THRESHOLD, amount, bannerEl, elementById, gongStrokeState, on, panel, updStroke, waves } from './gongStroke';
 
 export { fit, type Verdict, VERDICT, verdict } from './gongStroke';
 import { card, gongCardState, lossReason, render, renderBout, ring, updWatch, updWatchGo } from './gongCard';
@@ -326,7 +326,7 @@ let shownOn: boolean | null = null;
 
 function renderPower()
 {
-    const show = stage.n === SHOW_STAGE_N_VALUE && level.down;
+    const show = stage.n === CELLAR_STAGE && level.down;
 
     if (show !== shownOn)
     {
@@ -365,7 +365,7 @@ waves.forEach(([mesh2], i) =>
 
 export function updGong(dt: number)
 {
-    const atGong = on(GONG_PAD) && stage.n === AT_GONG_STAGE_N_VALUE;
+    const atGong = on(GONG_PAD) && stage.n === CELLAR_STAGE;
 
     if (atGong !== !panel.hidden)
     {

@@ -189,9 +189,9 @@ export function ritual(time: number, who: number): At
     const count  = Math.floor((tt - 6.5) / BLOCK);
     const second = (tt - 6.5) % BLOCK;
 
-    return finishFinishProgress2();
+    return performRitual();
 
-    function finishFinishProgress2()
+    function performRitual()
     {
         if (second < RITUAL_SECOND_THRESHOLD)
         {
@@ -407,6 +407,14 @@ export function word(text: string, vector: Vector3, object: { fill?: string; siz
 
     drawRound();
 
+    width2.tex.needsUpdate = true;
+    width2.s.position.copy(vector);
+    width2.s.visible = true;
+    width2.t = 0;
+    width2.life = object.life ?? 0.7;
+    width2.size = object.size ?? 1;
+    width2.bubble = !!object.bubble;
+
     function drawRound()
     {
         if (object.bubble)
@@ -442,12 +450,4 @@ export function word(text: string, vector: Vector3, object: { fill?: string; siz
             context.fillText(text, width3 / 2, height2 / 2 + 6, width3 - 16);
         }
     }
-
-    width2.tex.needsUpdate = true;
-    width2.s.position.copy(vector);
-    width2.s.visible = true;
-    width2.t = 0;
-    width2.life = object.life ?? 0.7;
-    width2.size = object.size ?? 1;
-    width2.bubble = !!object.bubble;
 }

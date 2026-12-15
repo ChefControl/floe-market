@@ -3,7 +3,7 @@ import { WATCH } from './cellarPlan';
 import { ringCam } from './dohyo';
 import { type Boss, bossOf, BUYOUT, canRing, currentFight, fixOn, forecast, ICON, keptHome, NAME, nextBoss, practiceDue, PRACTICE, ringGong, finish, type Rush, sides, toBeat, worstShort } from './fight';
 import { buyHeld, keyHeld } from './input';
-import { level, stage } from './layout';
+import { CELLAR_STAGE, level, stage } from './layout';
 import { player } from './player';
 import { landsOf, moveOf } from './finishers';
 import { epicFx } from './epicFx';
@@ -11,7 +11,7 @@ import { showFace } from './portraits';
 import { CHAMP } from './rikishi';
 import { coinDrop, coinEdge, coinPing } from './sfx';
 import { CELLAR_ZOOM, view } from './stageView';
-import { DROP, EDGE, READY, RENDER_BOUT_BOUT2_T_THRESHOLD, SAYS, SHOW_STAGE_N_VALUE, SHOW_WATCH_THRESHOLD, UPD_WATCH_THRESHOLD, VERDICT, WATCH_OFFERED_STAGE_N_VALUE, amount, banner, bossEl, castEl, chipsEl, coinEl, coinHead, coinSub, cookedAt, elementById, fit, fitted, go, lessMotion, mini, on, panel, sting, struck, themP, type Row, updStroke, verdict, vsEl, youP } from './gongStroke';
+import { DROP, EDGE, READY, RENDER_BOUT_BOUT2_T_THRESHOLD, SAYS, SHOW_WATCH_THRESHOLD, UPD_WATCH_THRESHOLD, VERDICT, amount, banner, bossEl, castEl, chipsEl, coinEl, coinHead, coinSub, cookedAt, elementById, fit, fitted, go, lessMotion, mini, on, panel, sting, struck, themP, type Row, updStroke, verdict, vsEl, youP } from './gongStroke';
 
 export const gongCardState = {
     get said()
@@ -347,7 +347,7 @@ export function renderBout()
 {
     // (a local's from the watch spot only once the doors are open: before, there's no fight to show)
     const rush2 = currentFight().rush;
-    const show  = level.down && stage.n === SHOW_STAGE_N_VALUE && !coinUp() && (!!rush2 || (watch > SHOW_WATCH_THRESHOLD && !currentFight().quiet));
+    const show  = level.down && stage.n === CELLAR_STAGE && !coinUp() && (!!rush2 || (watch > SHOW_WATCH_THRESHOLD && !currentFight().quiet));
 
     if (show === rushEl.hidden)
     {
@@ -379,6 +379,12 @@ export function renderBout()
         let goal = -1;
 
         const mid = applyBout2();
+
+        // (the knot waits on the middle until the fight pulls it one way or the other)
+        const knot = bout2.phase === 'fight' || bout2.phase === 'pay' ? 50 - bout2.tug * 46 : -1;
+        const key  = [name, left, mid, right, Math.round(fill * 200), Math.round(goal * 200), Math.round(knot * 2)].join('|');
+
+        return finishLocal();
 
         function applyBout2(): string
         {
@@ -413,12 +419,6 @@ export function renderBout()
 
             return mid;
         }
-
-        // (the knot waits on the middle until the fight pulls it one way or the other)
-        const knot = bout2.phase === 'fight' || bout2.phase === 'pay' ? 50 - bout2.tug * 46 : -1;
-        const key  = [name, left, mid, right, Math.round(fill * 200), Math.round(goal * 200), Math.round(knot * 2)].join('|');
-
-        return finishLocal();
 
         function finishLocal()
         {
@@ -464,7 +464,7 @@ const watchGo = elementById('watchGo') as HTMLButtonElement;
 // The button's on (for this fight only), and whether V was down last frame.
 let watchOn               = false;
 let vHeld                 = false;
-export const watchOffered = () => level.down && stage.n === WATCH_OFFERED_STAGE_N_VALUE && !!currentFight().rush && currentFight().bout.phase !== 'prep' && !coinUp();
+export const watchOffered = () => level.down && stage.n === CELLAR_STAGE && !!currentFight().rush && currentFight().bout.phase !== 'prep' && !coinUp();
 watchGo.addEventListener('click', () =>
 {
     if (watchOffered())

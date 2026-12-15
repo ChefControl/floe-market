@@ -185,9 +185,21 @@ const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasR
     context.fillRect(0, 0, width, height);
     context.fillStyle = inlay;
 
-    drawDrawLineTo();
+    drawChipRim();
 
-    function drawDrawLineTo()
+    context.beginPath();
+    context.arc(x + 0.04 * right, y, right * 0.28, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = inlay;
+    context.beginPath();
+    context.arc(x + right * 0.16, y - right * 0.08, right * 0.08, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = ink;
+    context.beginPath();
+    context.arc(x + right * 0.18, y - right * 0.08, right * 0.04, 0, Math.PI * 2);
+    context.fill();
+
+    function drawChipRim()
     {
         for (let i = 0; i < CHIP_FACE_STEP_COUNT; i++)
         {
@@ -229,18 +241,6 @@ const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasR
             }
         }
     }
-
-    context.beginPath();
-    context.arc(x + 0.04 * right, y, right * 0.28, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = inlay;
-    context.beginPath();
-    context.arc(x + right * 0.16, y - right * 0.08, right * 0.08, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = ink;
-    context.beginPath();
-    context.arc(x + right * 0.18, y - right * 0.08, right * 0.04, 0, Math.PI * 2);
-    context.fill();
 };
 
 export const CHIP_R = 0.11;

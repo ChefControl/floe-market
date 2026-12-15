@@ -23,6 +23,8 @@ function tentacleTwist(context: Ctx): Frame
 
     applyTwist();
 
+    return frame2;
+
     function applyTwist()
     {
         if (time < TWIST.EDGE)
@@ -121,8 +123,6 @@ function tentacleTwist(context: Ctx): Frame
             applyOrbit();
         }
     }
-
-    return frame2;
 }
 
 export const champTight: FinishMove = {
@@ -199,6 +199,8 @@ export function uwateRun(context: Ctx, time: number, uwate: Uwate)
 
         applyAt2();
 
+        return { f: frame2, W: at2, L: at3, P: position2, a: angle, r: radius, om, s: scale, spin };
+
         function applyAt2()
         {
             if (time < uwate.GRIP)
@@ -229,8 +231,6 @@ export function uwateRun(context: Ctx, time: number, uwate: Uwate)
                 frame2.grip = [0.5 - 0.2 * scale, 1];
             }
         }
-
-        return { f: frame2, W: at2, L: at3, P: position2, a: angle, r: radius, om, s: scale, spin };
     }
 }
 
@@ -265,6 +265,8 @@ function beltThrow(context: Ctx): Frame
 
     applyFly2();
 
+    return f;
+
     function applyFly2()
     {
         if (progress < GRAND.FLY)
@@ -289,8 +291,6 @@ function beltThrow(context: Ctx): Frame
         W.yaw = end.W.yaw + end.spin * 0.6 * factor2;
         W.p = pivot(mixPose(PIVOT, THREW, factor2), 0.6 * factor2, 0.16);
     }
-
-    return f;
 }
 
 export const champGrand: FinishMove = {

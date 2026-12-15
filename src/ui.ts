@@ -1,5 +1,5 @@
 import { front } from './front';
-import { level, type StageN } from './layout';
+import { CELLAR_STAGE, level, type StageN } from './layout';
 import { rating } from './rating';
 import { camera, slideView } from './render';
 import { kitPanels } from './uiKit';
@@ -7,9 +7,7 @@ import { amount, pick, rand, V } from './util';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 
-const SHOW_STAGE_STAGE_N_VALUE = 3;
-const FINISHED_STAGE_N_VALUE   = 3;
-const CONFETTI_BITS_COUNT      = 160;
+const CONFETTI_BITS_COUNT = 160;
 
 const elementById = (id: string) => document.getElementById(id)!;
 
@@ -76,7 +74,7 @@ const STAGE_NAMES: Record<StageN, string> = { 1: 'Fish Market', 2: 'Floe Sushi',
 export function showStage(stageN: StageN, done: number, total: number)
 {
     stageEl.classList.toggle('s2', stageN === 2);
-    stageEl.classList.toggle('s3', stageN === SHOW_STAGE_STAGE_N_VALUE);
+    stageEl.classList.toggle('s3', stageN === CELLAR_STAGE);
     stageNum.textContent = String(stageN);
     stageName.textContent = STAGE_NAMES[stageN];
     stageBar.style.width = Math.round(done / total * 100) + '%';
@@ -88,7 +86,7 @@ export function showStage(stageN: StageN, done: number, total: number)
             return 'Floe Sushi ready';
         }
 
-        if (stageN === FINISHED_STAGE_N_VALUE && !front.boughtOut)
+        if (stageN === CELLAR_STAGE && !front.boughtOut)
         {
             return 'Buyout ready';
         }

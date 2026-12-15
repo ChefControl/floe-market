@@ -1,9 +1,6 @@
-import { stage } from './layout';
+import { CELLAR_STAGE, stage } from './layout';
 import { addReview } from './rating';
 import { addMoney } from './wallet';
-
-const TILL_SHARE_STAGE_N_LIMIT   = 3;
-const FRONT_REVIEW_STAGE_N_LIMIT = 3;
 
 export type FrontMode = 'rent' | 'trickle';
 
@@ -37,7 +34,7 @@ function readMode(): FrontMode
 
 export function tillShare()
 {
-    if (stage.n < TILL_SHARE_STAGE_N_LIMIT || front.boughtOut)
+    if (stage.n < CELLAR_STAGE || front.boughtOut)
     {
         return 1;
     }
@@ -119,7 +116,7 @@ export function updTills({ dt, away }: { dt: number; away: boolean })
 // A customer's review of the restaurant or the kiosk: it only counts before the ring.
 export function frontReview(stars: number)
 {
-    if (stage.n < FRONT_REVIEW_STAGE_N_LIMIT)
+    if (stage.n < CELLAR_STAGE)
     {
         addReview(stars);
     }

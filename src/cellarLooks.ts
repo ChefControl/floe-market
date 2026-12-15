@@ -4,14 +4,14 @@ import { belowGround, Person } from './characters';
 import { mods } from './economy';
 import { currentFight, type Role } from './fight';
 import { apart, dice, K, quietly } from './kit';
-import { PREP, stage } from './layout';
+import { CELLAR_STAGE, PREP, stage } from './layout';
 import { player } from './player';
 import { popIn } from './pop';
 import { G } from './render';
 import { dressCrew } from './ringKitchen';
 import { spotlight } from './spotlight';
 import { staging } from './stageView';
-import { BANDCOLLAR_COUNT, DRESSED_AT_COUNT, DRESSED_AT_COUNT_2, UNIFORM_COUNT, UNIFORM_COUNT_2, UPD_CELLAR_LOOKS_STAGE_N_VALUE, seatGroups, tracks } from './cellarMaterials';
+import { BANDCOLLAR_COUNT, DRESSED_AT_COUNT, DRESSED_AT_COUNT_2, UNIFORM_COUNT, UNIFORM_COUNT_2, seatGroups, tracks } from './cellarMaterials';
 
 export { cellarLooks, looksOf } from './cellarMaterials';
 import { buildStreet } from './cellarStreet';
@@ -70,32 +70,27 @@ function uniform(count: number): ((role: Role) => Person) | null
 
 const dressedAt = (count: number) =>
 {
-    const chooseDressedAt = () =>
+    if (count <= 0)
     {
-        if (count <= 0)
-        {
-            return 0;
-        }
+        return 0;
+    }
 
-        if (count === 1)
-        {
-            return 1;
-        }
+    if (count === 1)
+    {
+        return 1;
+    }
 
-        if (count < DRESSED_AT_COUNT)
-        {
-            return 2;
-        }
+    if (count < DRESSED_AT_COUNT)
+    {
+        return 2;
+    }
 
-        if (count < DRESSED_AT_COUNT_2)
-        {
-            return 6;
-        }
+    if (count < DRESSED_AT_COUNT_2)
+    {
+        return 6;
+    }
 
-        return 8;
-    };
-
-    return (chooseDressedAt());
+    return 8;
 };
 
 let dressed = -1;
@@ -106,7 +101,7 @@ const free = () => !currentFight().rush && !player.held && !staging();
 
 export function updCellarLooks()
 {
-    if (stage.n !== UPD_CELLAR_LOOKS_STAGE_N_VALUE)
+    if (stage.n !== CELLAR_STAGE)
     {
         return;
     }

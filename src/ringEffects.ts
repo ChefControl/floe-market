@@ -17,6 +17,30 @@ export function updHits(dt: number)
 {
     placeWord2();
 
+    for (const second of bursts)
+    {
+        if (!second.s.visible)
+        {
+            continue;
+        }
+
+        second.t += dt;
+
+        if (second.t > UPD_HITS_SECOND_T_THRESHOLD)
+        {
+            second.s.visible = false;
+            continue;
+        }
+
+        const factor2 = second.t / 0.3;
+        second.s.scale.setScalar(second.size * (0.4 + factor2 * 1.1));
+        second.s.material.opacity = 0.9 * (1 - factor2);
+    }
+
+    ringCam.shake = Math.max(0, ringCam.shake - dt * 1.6);
+    ringCam.punch = Math.max(0, ringCam.punch - dt * 0.9);
+    ringCam.flash = Math.max(0, ringCam.flash - dt * 3);
+
     function placeWord2()
     {
         for (const word2 of words)
@@ -46,30 +70,6 @@ export function updHits(dt: number)
             word2.s.material.opacity = factor > UPD_HITS_FACTOR_THRESHOLD ? (1 - factor) * 4 : 1;
         }
     }
-
-    for (const second of bursts)
-    {
-        if (!second.s.visible)
-        {
-            continue;
-        }
-
-        second.t += dt;
-
-        if (second.t > UPD_HITS_SECOND_T_THRESHOLD)
-        {
-            second.s.visible = false;
-            continue;
-        }
-
-        const factor2 = second.t / 0.3;
-        second.s.scale.setScalar(second.size * (0.4 + factor2 * 1.1));
-        second.s.material.opacity = 0.9 * (1 - factor2);
-    }
-
-    ringCam.shake = Math.max(0, ringCam.shake - dt * 1.6);
-    ringCam.punch = Math.max(0, ringCam.punch - dt * 0.9);
-    ringCam.flash = Math.max(0, ringCam.flash - dt * 3);
 }
 
 const mark = quietly(() =>
@@ -140,6 +140,8 @@ export function finishFx(dt: number)
     const finisherNow = fin;
     applyVector2();
 
+    return showFinisher();
+
     function applyVector2()
     {
         if (!pushing)
@@ -184,9 +186,7 @@ export function finishFx(dt: number)
         }
     }
 
-    return finishPlaceFin();
-
-    function finishPlaceFin()
+    function showFinisher()
     {
         if (pushing)
         {

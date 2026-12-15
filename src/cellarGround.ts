@@ -21,6 +21,11 @@ later(() =>
     wall({ radius: OFFICE_ROOM, side: 'w', off: 0.3 });
     applyWall3();
 
+    // Eddie's room, through the club's south wall (the club's wall between them)
+    floor({ radius: VIP, tex: parquet(), pad: 0.3, parent: parts.den });
+
+    applyArena();
+
     function applyWall3()
     {
         wall({ radius: OFFICE_ROOM, side: 'e', off: 0.3 });
@@ -31,6 +36,14 @@ later(() =>
         wall({ radius: KITCHEN, side: 'w', off: 0.3 });
         wall({ radius: KITCHEN, side: 'e', off: 0.3 });
         applyWall2();
+
+        // Tommy's card room, through the club's west wall south of the office (the club's wall and the office's between)
+        floor({ radius: CARDS, tex: denBoards(), pad: 0.3, parent: parts.den });
+
+        for (const side of ['w', 's'] as const)
+        {
+            denWall(CARDS, side);
+        }
 
         function applyWall2()
         {
@@ -48,9 +61,9 @@ later(() =>
             wall({ radius: LIFT_ROOM, side: 'e' });
             wall({ radius: LIFT_ROOM, side: 's', off: 0.3 });
 
-            applyApplyWall();
+            buildGate();
 
-            function applyApplyWall()
+            function buildGate()
             {
                 stoneWall();
                 wall({ radius: PREP, side: 'n', off: 0.3, parent: parts.grow });
@@ -61,6 +74,14 @@ later(() =>
                 }
 
                 applyWall();
+
+                // Harry's office, through the club's west wall (the club's wall between them)
+                floor({ radius: LOANS, tex: parquet(), pad: 0.3, parent: parts.den });
+
+                for (const side of ['n', 'w', 's'] as const)
+                {
+                    denWall(LOANS, side);
+                }
 
                 function applyWall()
                 {
@@ -95,30 +116,9 @@ later(() =>
                         denWall(DEN, side);
                     }
                 }
-
-                // Harry's office, through the club's west wall (the club's wall between them)
-                floor({ radius: LOANS, tex: parquet(), pad: 0.3, parent: parts.den });
-
-                for (const side of ['n', 'w', 's'] as const)
-                {
-                    denWall(LOANS, side);
-                }
             }
         }
-
-        // Tommy's card room, through the club's west wall south of the office (the club's wall and the office's between)
-        floor({ radius: CARDS, tex: denBoards(), pad: 0.3, parent: parts.den });
-
-        for (const side of ['w', 's'] as const)
-        {
-            denWall(CARDS, side);
-        }
     }
-
-    // Eddie's room, through the club's south wall (the club's wall between them)
-    floor({ radius: VIP, tex: parquet(), pad: 0.3, parent: parts.den });
-
-    applyArena();
 
     function applyArena()
     {
@@ -191,6 +191,35 @@ export const dirt = tiling(256, 256, (context, width2, height) =>
 
     drawHash2();
 
+    // chips of stone: angular, lit on top, each with its shadow
+    for (let i = 0; i < DIRT_STEP_COUNT_4; i++)
+    {
+        const x       = hash(i + 900) * width2;
+        const y       = hash(i + 1200) * height;
+        const radius2 = 3 + hash(i + 1500) * 7;
+        const angle   = hash(i + 1600) * Math.PI;
+
+        const chip = (ox: number, oy: number) =>
+        {
+            context.beginPath();
+
+            for (let index2 = 0; index2 < CHIP_STEP_COUNT; index2++)
+            {
+                const angle2 = angle + (index2 / 5) * Math.PI * 2;
+                const rr2    = radius2 * (0.7 + hash(i * 5 + index2 + 1700) * 0.5);
+                context.lineTo(ox + Math.cos(angle2) * rr2, oy + Math.sin(angle2) * rr2 * 0.7);
+            }
+
+            context.closePath();
+            context.fill();
+        };
+
+        context.fillStyle = 'rgba(10,7,5,.5)';
+        wrapped((dx, dy) => chip(x + dx + 1.5, y + dy + 2.5));
+        context.fillStyle = ['#5E564D', '#69604F', '#544C44'][i % 3];
+        wrapped((dx, dy) => chip(x + dx, y + dy));
+    }
+
     function drawHash2()
     {
         for (let i = 0; i < DIRT_STEP_COUNT; i++)
@@ -228,35 +257,6 @@ export const dirt = tiling(256, 256, (context, width2, height) =>
                 context.stroke();
             });
         }
-    }
-
-    // chips of stone: angular, lit on top, each with its shadow
-    for (let i = 0; i < DIRT_STEP_COUNT_4; i++)
-    {
-        const x       = hash(i + 900) * width2;
-        const y       = hash(i + 1200) * height;
-        const radius2 = 3 + hash(i + 1500) * 7;
-        const angle   = hash(i + 1600) * Math.PI;
-
-        const chip = (ox: number, oy: number) =>
-        {
-            context.beginPath();
-
-            for (let index2 = 0; index2 < CHIP_STEP_COUNT; index2++)
-            {
-                const angle2 = angle + (index2 / 5) * Math.PI * 2;
-                const rr2    = radius2 * (0.7 + hash(i * 5 + index2 + 1700) * 0.5);
-                context.lineTo(ox + Math.cos(angle2) * rr2, oy + Math.sin(angle2) * rr2 * 0.7);
-            }
-
-            context.closePath();
-            context.fill();
-        };
-
-        context.fillStyle = 'rgba(10,7,5,.5)';
-        wrapped((dx, dy) => chip(x + dx + 1.5, y + dy + 2.5));
-        context.fillStyle = ['#5E564D', '#69604F', '#544C44'][i % 3];
-        wrapped((dx, dy) => chip(x + dx, y + dy));
     }
 });
 const SKY = new Vector3(0.3, 1, 0.5).normalize();

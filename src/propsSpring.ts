@@ -247,6 +247,10 @@ export function boulder({ into, matrix, scale, callback, moss = 0.75 }: { into: 
 
     addCallback();
 
+    snow.add({ geo: K.ball, color: SNOW, x: 0, y: height * 1.2, z: 0, rot: null, scale: [width * 0.82, height * 0.4, left * 0.8] });
+    into.rock.addAll(build, matrix);
+    into.snow.addAll(snow, matrix);
+
     function addCallback()
     {
         for (let i = 0; i < lumps; i++)
@@ -269,10 +273,6 @@ export function boulder({ into, matrix, scale, callback, moss = 0.75 }: { into: 
             }
         }
     }
-
-    snow.add({ geo: K.ball, color: SNOW, x: 0, y: height * 1.2, z: 0, rot: null, scale: [width * 0.82, height * 0.4, left * 0.8] });
-    into.rock.addAll(build, matrix);
-    into.snow.addAll(snow, matrix);
 }
 
 export function poolRocks({ into, rx, rz, y, callback, gap }: { into: Rocks; rx: number; rz: number; y: number; callback: () => number; gap: { a: number; w: number } })
@@ -350,6 +350,9 @@ export function dryWall({ build, green, z0, z1, callback, callback2, hidden = ()
 
     addCallback2();
 
+    // the capstones, each its own length and thickness, a gap now and then
+    plantRow();
+
     function addCallback2()
     {
         for (let row = 0; row < rows; row++)
@@ -390,10 +393,7 @@ export function dryWall({ build, green, z0, z1, callback, callback2, hidden = ()
         }
     }
 
-    // the capstones, each its own length and thickness, a gap now and then
-    addCallback22();
-
-    function addCallback22()
+    function plantRow()
     {
         for (let z = z0; z < z1 - 0.2;)
         {

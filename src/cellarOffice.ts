@@ -62,6 +62,11 @@ later(() =>
 
     addShade();
 
+    addHandset();
+
+    // and him, standing behind the desk in front of it, a size bigger than the people who work for him
+    addSafe();
+
     function addShade()
     {
         for (const scale2 of [-1, 1])
@@ -88,8 +93,6 @@ later(() =>
             box({ parent: group, color: 0xF4F1EA, x: 0.35 + (i % 3) * 0.24, y: 0.88 + Math.floor(i / 3) * 0.07, z: -0.15, sx: 0.05, sy: 0.075, sz: 0.125, cast: false });
         }
     }
-
-    addHandset();
 
     function addHandset()
     {
@@ -129,9 +132,6 @@ later(() =>
         }
     }
 
-    // and him, standing behind the desk in front of it, a size bigger than the people who work for him
-    addSafe();
-
     function addSafe()
     {
         boss.position.set(OFFICE.x, CY + distance2.h, OFFICE.z - 0.8);
@@ -148,6 +148,21 @@ later(() =>
         add(safe, mesh({ geo: new TorusGeometry(0.2, 0.035, 6, 16), material: BRASS, x: 0.1, y: 0.7, z: 0.53 }));
 
         addDoor();
+
+        // the filing cabinet, with a lucky cat on it, waving
+        const cab = add(cellar, new Group());
+        cab.position.set(CABINET.x, CY, CABINET.z);
+        box({ parent: cab, color: 0x5B4636, x: 0, y: 0.7, z: 0, sx: 0.6, sy: 1.4, sz: 0.8 });
+
+        for (const y of [0.35, 0.8, 1.2])
+        {
+            box({ parent: cab, color: BRASS, x: -0.31, y, z: 0, sx: 0.02, sy: 0.05, sz: 0.22, cast: false });
+        }
+
+        add(cab, mesh({ geo: G.sphere, material: 0xF4F1EA, x: 0, y: 1.55, z: 0 })).scale.set(0.15, 0.16, 0.13);
+        add(cab, mesh({ geo: G.sphere, material: 0xF4F1EA, x: 0, y: 1.76, z: 0 })).scale.setScalar(0.12);
+
+        addRack();
 
         function addDoor()
         {
@@ -187,21 +202,6 @@ later(() =>
             }
         }
 
-        // the filing cabinet, with a lucky cat on it, waving
-        const cab = add(cellar, new Group());
-        cab.position.set(CABINET.x, CY, CABINET.z);
-        box({ parent: cab, color: 0x5B4636, x: 0, y: 0.7, z: 0, sx: 0.6, sy: 1.4, sz: 0.8 });
-
-        for (const y of [0.35, 0.8, 1.2])
-        {
-            box({ parent: cab, color: BRASS, x: -0.31, y, z: 0, sx: 0.02, sy: 0.05, sz: 0.22, cast: false });
-        }
-
-        add(cab, mesh({ geo: G.sphere, material: 0xF4F1EA, x: 0, y: 1.55, z: 0 })).scale.set(0.15, 0.16, 0.13);
-        add(cab, mesh({ geo: G.sphere, material: 0xF4F1EA, x: 0, y: 1.76, z: 0 })).scale.setScalar(0.12);
-
-        addRack();
-
         function addRack()
         {
             for (const scale4 of [-1, 1])
@@ -211,6 +211,25 @@ later(() =>
 
             add(cab, mesh({ geo: G.sphere, material: 0xF4F1EA, x: -0.02, y: 1.8, z: 0.14 })).scale.set(0.05, 0.08, 0.05);
             addTank();
+
+            const rack = add(cellar, new Group());
+            rack.position.set(RACK.x, CY, RACK.z);
+            add(rack, mesh({ geo: G.cyl, material: WOOD_DARK, x: 0, y: 0.9, z: 0, cast: true })).scale.set(0.04, 1.8, 0.04);
+
+            for (let i = 0; i < CELLAR_STEP_COUNT_7; i++)
+            {
+                const foot = box({ parent: rack, color: WOOD_DARK, x: 0, y: 0.03, z: 0, sx: 0.5, sy: 0.04, sz: 0.05 });
+                foot.rotation.y = i * Math.PI / 3;
+            }
+
+            const spare = add(rack, new Group());
+            spare.position.set(0.06, 1.84, 0);
+            spare.rotation.set(0.12, 0, -0.2);
+            add(spare, mesh({ geo: new CylinderGeometry(0.425, 0.425, 0.028, 20), material: STRAW, x: 0, y: 0, z: 0, cast: true }));
+            add(spare, mesh({ geo: new TorusGeometry(0.425, 0.016, 5, 24), material: 0xC9AE62 })).rotation.x = Math.PI / 2;
+            add(spare, mesh({ geo: new CylinderGeometry(0.25, 0.26, 0.17, 18), material: STRAW, x: 0, y: 0.095, z: 0, cast: true }));
+            add(spare, mesh({ geo: new CylinderGeometry(0.265, 0.265, 0.06, 18), material: 0x1F3A5F, x: 0, y: 0.045, z: 0 }));
+            add(rack, mesh({ geo: G.box, material: 0xC49A5A, x: -0.1, y: 1.35, z: 0, cast: true })).scale.set(0.12, 0.7, 0.3);
 
             function addTank()
             {
@@ -245,25 +264,6 @@ later(() =>
                     add(plant, mesh({ geo: G.sphere, material: 0x3E7A3E, x, y, z, cast: true })).scale.setScalar(radius);
                 }
             }
-
-            const rack = add(cellar, new Group());
-            rack.position.set(RACK.x, CY, RACK.z);
-            add(rack, mesh({ geo: G.cyl, material: WOOD_DARK, x: 0, y: 0.9, z: 0, cast: true })).scale.set(0.04, 1.8, 0.04);
-
-            for (let i = 0; i < CELLAR_STEP_COUNT_7; i++)
-            {
-                const foot = box({ parent: rack, color: WOOD_DARK, x: 0, y: 0.03, z: 0, sx: 0.5, sy: 0.04, sz: 0.05 });
-                foot.rotation.y = i * Math.PI / 3;
-            }
-
-            const spare = add(rack, new Group());
-            spare.position.set(0.06, 1.84, 0);
-            spare.rotation.set(0.12, 0, -0.2);
-            add(spare, mesh({ geo: new CylinderGeometry(0.425, 0.425, 0.028, 20), material: STRAW, x: 0, y: 0, z: 0, cast: true }));
-            add(spare, mesh({ geo: new TorusGeometry(0.425, 0.016, 5, 24), material: 0xC9AE62 })).rotation.x = Math.PI / 2;
-            add(spare, mesh({ geo: new CylinderGeometry(0.25, 0.26, 0.17, 18), material: STRAW, x: 0, y: 0.095, z: 0, cast: true }));
-            add(spare, mesh({ geo: new CylinderGeometry(0.265, 0.265, 0.06, 18), material: 0x1F3A5F, x: 0, y: 0.045, z: 0 }));
-            add(rack, mesh({ geo: G.box, material: 0xC49A5A, x: -0.1, y: 1.35, z: 0, cast: true })).scale.set(0.12, 0.7, 0.3);
         }
     }
 });

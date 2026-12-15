@@ -51,6 +51,16 @@ later(() =>
     {
         drawFillStyle();
 
+        context.fillText('VELVET', width2 / 2, 96);
+        context.fillStyle = '#F2E2B0';
+        context.font = `800 16px ${FONT}`;
+        context.fillText('& THE', width2 / 2, 134);
+        context.font = `800 28px ${FONT}`;
+        context.fillText('LOW TIDE', width2 / 2, 166);
+        context.fillStyle = '#C9A23A';
+        context.font = `800 14px ${FONT}`;
+        context.fillText('NO COVER · NO QUESTIONS', width2 / 2, 226);
+
         function drawFillStyle()
         {
             context.fillStyle = '#1A1218';
@@ -66,16 +76,6 @@ later(() =>
             context.fillStyle = '#FF7AB8';
             context.font = `800 34px ${FONT}`;
         }
-
-        context.fillText('VELVET', width2 / 2, 96);
-        context.fillStyle = '#F2E2B0';
-        context.font = `800 16px ${FONT}`;
-        context.fillText('& THE', width2 / 2, 134);
-        context.font = `800 28px ${FONT}`;
-        context.fillText('LOW TIDE', width2 / 2, 166);
-        context.fillStyle = '#C9A23A';
-        context.font = `800 14px ${FONT}`;
-        context.fillText('NO COVER · NO QUESTIONS', width2 / 2, 226);
     });
 
     const drumHead = canvasTex(128, 128, (context, width2) =>
@@ -229,6 +229,27 @@ later(() =>
         // a brass plate by the way in from the restroom: members only
         const stool = makeStool2();
 
+        buildTommyBooth();
+
+        // round iron tables, each on a pedestal with an iron rim round its dark top
+        const ironTable = (at: XZ, radius2 = 0.38, height = 0.76) =>
+        {
+            add(point, mesh({ geo: new CylinderGeometry(0.24, 0.28, 0.04, 14), material: IRONS, x: at.x, y: CY + 0.02, z: at.z, cast: false }));
+            add(point, mesh({ geo: G.cyl, material: IRONS, x: at.x, y: CY + height / 2, z: at.z })).scale.set(0.045, height, 0.045);
+            add(point, mesh({ geo: new CylinderGeometry(radius2, radius2, 0.04, 20), material: 0x1E2226, x: at.x, y: CY + height, z: at.z }));
+            const rim = add(point, mesh({ geo: new TorusGeometry(radius2, 0.018, 5, 24), material: IRONS, x: at.x, y: CY + height + 0.01, z: at.z }));
+            rim.rotation.x = Math.PI / 2;
+        };
+
+        const distance3 = DEN_TABLES;
+
+        buildDanceFloor({ ironTable, point, BRASS });
+
+        addDanceRim();
+
+        // a poster on an easel inside the doors: who's on tonight
+        addClubPoster();
+
         function makeStool2()
         {
             box({ parent: point, color: BRASS, x: DEN.x1 - 0.12, y: CY + 1.55, z: CLUB_DOOR.z0 - 0.45, sx: 0.02, sy: 0.14, sz: 0.32, cast: false });
@@ -236,6 +257,22 @@ later(() =>
             const cols = [ARCHES[0] - ARCH_HALF, ...ARCHES.map(x => x + ARCH_HALF)];
 
             addArchSide();
+
+            const end2 = DEN_BAR;
+            const bw   = end2.x1 - end2.x0;
+            const bx   = (end2.x0 + end2.x1) / 2;
+            const bz   = end2.front - end2.d / 2;
+            box({ parent: point, color: 0x221816, x: bx, y: CY + (end2.h - 0.06) / 2, z: bz, sx: bw, sy: end2.h - 0.06, sz: end2.d });
+            box({ parent: point, color: 0x2C2522, x: bx, y: CY + end2.h - 0.03, z: bz + 0.03, sx: bw + 0.1, sy: 0.06, sz: end2.d + 0.12 });
+            box({ parent: point, color: BRASS, x: bx, y: CY + end2.h - 0.03, z: end2.front + 0.095, sx: bw + 0.1, sy: 0.03, sz: 0.02, cast: false });
+            box({ parent: point, color: BRASS, x: bx, y: CY + 0.15, z: end2.front + 0.16, sx: bw - 0.1, sy: 0.03, sz: 0.03, cast: false });
+            const tubes = Math.round(bw / 0.42);
+
+            const stool = makeStool();
+
+            buildClubBooths({ LEATHER, IRONS, MAHOGANY, point, BRASS, vipSign, theCard, GOLD_FOIL, PINK, drumHead, AMBER, iouBoard, face });
+
+            return stool;
 
             function addArchSide()
             {
@@ -277,18 +314,6 @@ later(() =>
                 }
             }
 
-            const end2 = DEN_BAR;
-            const bw   = end2.x1 - end2.x0;
-            const bx   = (end2.x0 + end2.x1) / 2;
-            const bz   = end2.front - end2.d / 2;
-            box({ parent: point, color: 0x221816, x: bx, y: CY + (end2.h - 0.06) / 2, z: bz, sx: bw, sy: end2.h - 0.06, sz: end2.d });
-            box({ parent: point, color: 0x2C2522, x: bx, y: CY + end2.h - 0.03, z: bz + 0.03, sx: bw + 0.1, sy: 0.06, sz: end2.d + 0.12 });
-            box({ parent: point, color: BRASS, x: bx, y: CY + end2.h - 0.03, z: end2.front + 0.095, sx: bw + 0.1, sy: 0.03, sz: 0.02, cast: false });
-            box({ parent: point, color: BRASS, x: bx, y: CY + 0.15, z: end2.front + 0.16, sx: bw - 0.1, sy: 0.03, sz: 0.03, cast: false });
-            const tubes = Math.round(bw / 0.42);
-
-            const stool = makeStool();
-
             function makeStool()
             {
                 for (let i = 0; i < tubes; i++)
@@ -304,6 +329,36 @@ later(() =>
                 box({ parent: point, color: new MeshLambertMaterial({ color: 0x5A6A78, emissive: 0x1A2430 }), x: bx, y: CY + 1.55, z: face + 0.012, sx: bw - 0.5, sy: 0.95, sz: 0.01, cast: false });
 
                 addBottles();
+
+                const drop = end2.x1 - 0.2;
+                add(point, mesh({ geo: G.cyl, material: PIPE, x: drop, y: CY + (end2.h + 2.68) / 2, z: face + 0.1 })).scale.set(0.05, 2.68 - end2.h, 0.05);
+                add(point, mesh({ geo: new CylinderGeometry(0.07, 0.07, 0.03, 14), material: 0xE8E0CC, x: drop, y: CY + 1.9, z: face + 0.16, cast: false })).rotation.x = Math.PI / 2;
+
+                // the bar's stools, and a lamp hung over its west end
+                const stool = (x: number, z: number, height = 0.72) =>
+                {
+                    add(point, mesh({ geo: new CylinderGeometry(0.18, 0.18, 0.03, 14), material: IRONS, x, y: CY + 0.04, z, cast: false }));
+                    add(point, mesh({ geo: G.cyl, material: IRONS, x, y: CY + height / 2, z })).scale.set(0.03, height, 0.03);
+                    add(point, mesh({ geo: new CylinderGeometry(0.17, 0.15, 0.07, 14), material: LEATHER, x, y: CY + height + 0.035, z }));
+                    DEN_STOOLS.push({ x, z });
+                };
+
+                for (const point2 of BAR_STOOLS)
+                {
+                    stool(point2.x, point2.z, 0.78);
+                }
+
+                // (lamps hung low along it)
+                for (let x = end2.x0 + 0.6; x < end2.x1 - 0.3; x += 1.35)
+                {
+                    add(point, mesh({ geo: G.rope, material: 0x1B1A1E, x, y: CY + 2.55, z: end2.front - 0.25 })).scale.y = 0.6;
+                    add(point, mesh({ geo: new CylinderGeometry(0.06, 0.2, 0.16, 14, 1, true), material: IRONS, x, y: CY + 2.2, z: end2.front - 0.25 }));
+                    add(point, mesh({ geo: G.sphere, material: AMBER, x, y: CY + 2.13, z: end2.front - 0.25 })).scale.setScalar(0.06);
+                }
+
+                addSphere();
+
+                return stool;
 
                 function addBottles()
                 {
@@ -347,34 +402,6 @@ later(() =>
                     }
                 }
 
-                const drop = end2.x1 - 0.2;
-                add(point, mesh({ geo: G.cyl, material: PIPE, x: drop, y: CY + (end2.h + 2.68) / 2, z: face + 0.1 })).scale.set(0.05, 2.68 - end2.h, 0.05);
-                add(point, mesh({ geo: new CylinderGeometry(0.07, 0.07, 0.03, 14), material: 0xE8E0CC, x: drop, y: CY + 1.9, z: face + 0.16, cast: false })).rotation.x = Math.PI / 2;
-
-                // the bar's stools, and a lamp hung over its west end
-                const stool = (x: number, z: number, height = 0.72) =>
-                {
-                    add(point, mesh({ geo: new CylinderGeometry(0.18, 0.18, 0.03, 14), material: IRONS, x, y: CY + 0.04, z, cast: false }));
-                    add(point, mesh({ geo: G.cyl, material: IRONS, x, y: CY + height / 2, z })).scale.set(0.03, height, 0.03);
-                    add(point, mesh({ geo: new CylinderGeometry(0.17, 0.15, 0.07, 14), material: LEATHER, x, y: CY + height + 0.035, z }));
-                    DEN_STOOLS.push({ x, z });
-                };
-
-                for (const point2 of BAR_STOOLS)
-                {
-                    stool(point2.x, point2.z, 0.78);
-                }
-
-                // (lamps hung low along it)
-                for (let x = end2.x0 + 0.6; x < end2.x1 - 0.3; x += 1.35)
-                {
-                    add(point, mesh({ geo: G.rope, material: 0x1B1A1E, x, y: CY + 2.55, z: end2.front - 0.25 })).scale.y = 0.6;
-                    add(point, mesh({ geo: new CylinderGeometry(0.06, 0.2, 0.16, 14, 1, true), material: IRONS, x, y: CY + 2.2, z: end2.front - 0.25 }));
-                    add(point, mesh({ geo: G.sphere, material: AMBER, x, y: CY + 2.13, z: end2.front - 0.25 })).scale.setScalar(0.06);
-                }
-
-                addSphere();
-
                 function addSphere()
                 {
                     for (const second of WALL_BOOTHS)
@@ -406,16 +433,8 @@ later(() =>
                         box({ parent: group, color: BRASS, x: 0, y: 1.22, z: 0.03, sx: 0.12, sy: 0.03, sz: 0.04, cast: false });
                     }
                 }
-
-                return stool;
             }
-
-            buildClubBooths({ LEATHER, IRONS, MAHOGANY, point, BRASS, vipSign, theCard, GOLD_FOIL, PINK, drumHead, AMBER, iouBoard, face });
-
-            return stool;
         }
-
-        buildTommyBooth();
 
         function buildTommyBooth()
         {
@@ -431,6 +450,10 @@ later(() =>
             add(group3, mesh({ geo: new CylinderGeometry(1.08, 1.08, 0.02, 32), material: 0x1E3A2C, x: 0, y: CY + 0.014, z: -0.2, cast: false }));
             add(group3, mesh({ geo: new CylinderGeometry(1.15, 1.15, 0.018, 32), material: 0xB8862E, x: 0, y: CY + 0.012, z: -0.2, cast: false }));
             addTommy2();
+
+            const lx = -0.95;
+            const lz = him - 0.1;
+            addArm();
 
             function addTommy2()
             {
@@ -489,10 +512,6 @@ later(() =>
                 });
             }
 
-            const lx = -0.95;
-            const lz = him - 0.1;
-            addArm();
-
             function addArm()
             {
                 add(group3, mesh({ geo: new CylinderGeometry(0.15, 0.17, 0.04, 14), material: BRASS, x: lx, y: CY + 0.02, z: lz, cast: false }));
@@ -538,22 +557,6 @@ later(() =>
             }
         }
 
-        // round iron tables, each on a pedestal with an iron rim round its dark top
-        const ironTable = (at: XZ, radius2 = 0.38, height = 0.76) =>
-        {
-            add(point, mesh({ geo: new CylinderGeometry(0.24, 0.28, 0.04, 14), material: IRONS, x: at.x, y: CY + 0.02, z: at.z, cast: false }));
-            add(point, mesh({ geo: G.cyl, material: IRONS, x: at.x, y: CY + height / 2, z: at.z })).scale.set(0.045, height, 0.045);
-            add(point, mesh({ geo: new CylinderGeometry(radius2, radius2, 0.04, 20), material: 0x1E2226, x: at.x, y: CY + height, z: at.z }));
-            const rim = add(point, mesh({ geo: new TorusGeometry(radius2, 0.018, 5, 24), material: IRONS, x: at.x, y: CY + height + 0.01, z: at.z }));
-            rim.rotation.x = Math.PI / 2;
-        };
-
-        const distance3 = DEN_TABLES;
-
-        buildDanceFloor({ ironTable, point, BRASS });
-
-        addDanceRim();
-
         function addDanceRim()
         {
             const danceRim = add(point, mesh({ geo: new TorusGeometry(DANCE.r, 0.022, 5, 40, Math.PI), material: BRASS, x: DANCE.x, y: CY + 0.034, z: DANCE.z, cast: false }));
@@ -589,9 +592,6 @@ later(() =>
                 box({ parent: point, color: 0x2A1A14, x: (first2 + second2) / 2, y: CY + 0.03, z: LOUNGE.z, sx: second2 - first2, sy: 0.06, sz: 0.12, cast: false });
             }
         }
-
-        // a poster on an easel inside the doors: who's on tonight
-        addClubPoster();
 
         function addClubPoster()
         {

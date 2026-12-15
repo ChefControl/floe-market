@@ -200,30 +200,20 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
                 {
                     const steps: Step[] = [];
 
-                    const addAddPick = () =>
+                    let want = cap;
+
+                    for (const [i] of order)
                     {
-                        let want = cap;
-
-                        const addPick = () =>
+                        if (want <= 0)
                         {
-                            for (const [i] of order)
-                            {
-                                if (want <= 0)
-                                {
-                                    break;
-                                }
+                            break;
+                        }
 
-                                steps.push({ to: machinePad(ing, i, ms.length), act: 'pick', k: ing, i });
-                                want -= doneCount(ing, ms[i]);
-                            }
+                        steps.push({ to: machinePad(ing, i, ms.length), act: 'pick', k: ing, i });
+                        want -= doneCount(ing, ms[i]);
+                    }
 
-                            steps.push({ to: ledgeSpot(ing), act: 'ledge', k: ing });
-                        };
-
-                        addPick();
-                    };
-
-                    addAddPick();
+                    steps.push({ to: ledgeSpot(ing), act: 'ledge', k: ing });
 
                     return steps;
                 };
@@ -269,6 +259,10 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
 
         addPlan();
 
+        const steps: Step[] = [{ to: BIN_PADS[ing], act: 'bin', k: ing, n: cap - left }];
+
+        return finishFill();
+
         function addPlan()
         {
             for (const [i, item] of order)
@@ -284,10 +278,6 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
                 left -= count;
             }
         }
-
-        const steps: Step[] = [{ to: BIN_PADS[ing], act: 'bin', k: ing, n: cap - left }];
-
-        return finishFill();
 
         function finishFill()
         {
@@ -311,9 +301,23 @@ function thinkYou(worker2: Worker): Step[] | null
     const stallLow                              = fightState.current.stall.length < STALL_LOW_STALL_LENGTH;
     const rush                                  = !!fightState.current.rush && !fightState.current.rush.done;
 
-    addFight22();
+    planService();
 
-    function addFight22()
+    opts.sort((first, second) => second[0] - first[0]);
+
+    for (const [, callback] of opts)
+    {
+        const point = callback();
+
+        if (point)
+        {
+            return point;
+        }
+    }
+
+    return null;
+
+    function planService()
     {
         if (!fightState.current.hires.attendant && !fightState.current.slide && fightState.current.counter.length && fightState.current.stall.length < STALL_CAP)
         {
@@ -365,20 +369,6 @@ function thinkYou(worker2: Worker): Step[] | null
             opts.push([2 + (fightState.current.pantry[ing] < 2 ? 3 : 0) + (choosePush()), () => planLine(worker2, ing)]);
         }
     }
-
-    opts.sort((first, second) => second[0] - first[0]);
-
-    for (const [, callback] of opts)
-    {
-        const point = callback();
-
-        if (point)
-        {
-            return point;
-        }
-    }
-
-    return null;
 }
 
 export function think(worker2: Worker): Step[] | null

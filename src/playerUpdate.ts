@@ -132,148 +132,7 @@ export function updPlayer(dt: number)
 
     advancePlayer();
 
-    function advancePlayer()
-    {
-        if (second)
-        {
-            // booped: a hop backwards, easing out, whatever's pressed
-            second.t = Math.min(1, second.t + dt / BOOP_SECS);
-            const factor = 1 - (1 - second.t) ** 2;
-            point.x = second.x0 + (second.x1 - second.x0) * factor;
-            point.z = second.z0 + (second.z1 - second.z0) * factor;
-            player.moving = false;
-
-            if (second.t >= 1)
-            {
-                player.booped = null;
-            }
-        }
-        else if (mv)
-        {
-            // after too much champagne the player weaves from side to side
-            tipsy.clock += dt;
-
-            const advanceTarget = () =>
-            {
-                if (tipsy.t > 0)
-                {
-                    const sine   = Math.sin(tipsy.clock * 5.5) * 0.9 * tipsyK();
-                    const cosine = Math.cos(sine);
-                    const sine2  = Math.sin(sine);
-                    mv.set(mv.x * cosine - mv.z * sine2, 0, mv.x * sine2 + mv.z * cosine);
-                }
-
-                const value = player.speed * player.stride * dt;
-                point.x += mv.x * value;
-                point.z += mv.z * value;
-                const target = Math.atan2(mv.x, mv.z);
-                let distance = target - player.h;
-                distance = Math.atan2(Math.sin(distance), Math.cos(distance));
-                player.h += distance * Math.min(1, dt * 14);
-                player.moving = true;
-            };
-
-            advanceTarget();
-        }
-        else if (!player.held)
-        {
-            player.moving = false;
-        }
-    }
-
-    advanceAdvanceChop();
-
-    function advanceAdvanceChop()
-    {
-        keepOnFloor(point, walkable());
-
-        advanceChop();
-
-        function advanceChop()
-        {
-            if (level.down)
-            {
-                collideCellar(point, { rice: currentFight().lines.rice.n, fish: currentFight().lines.fish.n, mush: currentFight().lines.mush.n });
-            }
-            else
-            {
-                collide(point);
-                collideGarden(point);
-                collidePresents(point);
-                collideBeach(point);
-                collideBins(point);
-                collideCasino(point);
-
-                if (stage.n >= 2 && korkiStatue())
-                {
-                    pushOutOfBox({ point, cx: STATUE.x, cz: STATUE.z, hx: 1.25, hz: 0.8 });
-                }
-
-                // chopper block collision (to the dock's edge behind it: not out on the pier)
-                if (point.x > CHOP.x - 1.0 && point.x < CHOP.x + 1.0 && point.z < CHOP.z + 0.8 && point.z > CHOP.z - 0.8)
-                {
-                    const ex = point.x < CHOP.x ? CHOP.x - 1.0 : CHOP.x + 1.0;
-
-                    if (Math.abs(point.x - ex) < Math.abs(point.z - (CHOP.z + 0.8)))
-                    {
-                        point.x = ex;
-                    }
-                    else
-                    {
-                        point.z = CHOP.z + 0.8;
-                    }
-                }
-            }
-
-            // step smoothly up and down terraces, bridges and the gate (and straight down or up the ladder)
-            const gy = groundY({ point, down: level.down });
-            point.y = Math.abs(gy - point.y) > UPD_PLAYER_THRESHOLD_LIMIT ? gy : point.y + (gy - point.y) * Math.min(1, dt * 14);
-
-            if (player.booped)
-            {
-                point.y = gy + Math.sin(Math.PI * player.booped.t) * 0.45;
-            }
-        }
-
-        if (level.down)
-        {
-            cellarWork(point, dt);
-        }
-        else
-        {
-            upstairsWork(point, dt);
-        }
-
-        updPileFull(dt, !level.down && d2xz(point, PAD) < PAD.r * PAD.r);
-
-        // drop fish at the counters, or fish and rice off for the chefs
-        player.tDrop -= dt;
-
-        for (const drop of drops())
-        {
-            if (d2xz(point, drop.pos) >= drop.r * drop.r)
-            {
-                continue;
-            }
-
-            while (player.tDrop <= 0 && drop.stock.hasRoom() && player.back.count(drop.kind))
-            {
-                player.tDrop += 0.06;
-                drop.stock.receive({ mesh: player.back.takeKind(drop.kind)!, dur: 0.25, arc: 0.8 });
-                put();
-            }
-        }
-
-        if (player.tDrop < 0)
-        {
-            player.tDrop = 0;
-        }
-
-        if (level.down)
-        {
-            scoop(point, dt);
-        }
-    }
+    advanceOnFloor();
 
     const placePlayer = () =>
     {
@@ -312,6 +171,12 @@ export function updPlayer(dt: number)
         let on: Tile | null = null;
 
         advanceGift();
+
+        updLook(dt);
+        player.g.rotation.y = player.h;
+        animPerson({ person: player.g, moving: player.moving, dt, carrying: player.back.totalCount > 0 });
+        footsteps();
+        player.back.layout(player.h);
 
         function advanceGift()
         {
@@ -374,15 +239,150 @@ export function updPlayer(dt: number)
                 } });
             }
         }
-
-        updLook(dt);
-        player.g.rotation.y = player.h;
-        animPerson({ person: player.g, moving: player.moving, dt, carrying: player.back.totalCount > 0 });
-        footsteps();
-        player.back.layout(player.h);
     };
 
     placePlayer();
+
+    function advancePlayer()
+    {
+        if (second)
+        {
+            // booped: a hop backwards, easing out, whatever's pressed
+            second.t = Math.min(1, second.t + dt / BOOP_SECS);
+            const factor = 1 - (1 - second.t) ** 2;
+            point.x = second.x0 + (second.x1 - second.x0) * factor;
+            point.z = second.z0 + (second.z1 - second.z0) * factor;
+            player.moving = false;
+
+            if (second.t >= 1)
+            {
+                player.booped = null;
+            }
+        }
+        else if (mv)
+        {
+            // after too much champagne the player weaves from side to side
+            tipsy.clock += dt;
+
+            const advanceTarget = () =>
+            {
+                if (tipsy.t > 0)
+                {
+                    const sine   = Math.sin(tipsy.clock * 5.5) * 0.9 * tipsyK();
+                    const cosine = Math.cos(sine);
+                    const sine2  = Math.sin(sine);
+                    mv.set(mv.x * cosine - mv.z * sine2, 0, mv.x * sine2 + mv.z * cosine);
+                }
+
+                const value = player.speed * player.stride * dt;
+                point.x += mv.x * value;
+                point.z += mv.z * value;
+                const target = Math.atan2(mv.x, mv.z);
+                let distance = target - player.h;
+                distance = Math.atan2(Math.sin(distance), Math.cos(distance));
+                player.h += distance * Math.min(1, dt * 14);
+                player.moving = true;
+            };
+
+            advanceTarget();
+        }
+        else if (!player.held)
+        {
+            player.moving = false;
+        }
+    }
+
+    function advanceOnFloor()
+    {
+        keepOnFloor(point, walkable());
+
+        advanceChop();
+
+        if (level.down)
+        {
+            cellarWork(point, dt);
+        }
+        else
+        {
+            upstairsWork(point, dt);
+        }
+
+        updPileFull(dt, !level.down && d2xz(point, PAD) < PAD.r * PAD.r);
+
+        // drop fish at the counters, or fish and rice off for the chefs
+        player.tDrop -= dt;
+
+        for (const drop of drops())
+        {
+            if (d2xz(point, drop.pos) >= drop.r * drop.r)
+            {
+                continue;
+            }
+
+            while (player.tDrop <= 0 && drop.stock.hasRoom() && player.back.count(drop.kind))
+            {
+                player.tDrop += 0.06;
+                drop.stock.receive({ mesh: player.back.takeKind(drop.kind)!, dur: 0.25, arc: 0.8 });
+                put();
+            }
+        }
+
+        if (player.tDrop < 0)
+        {
+            player.tDrop = 0;
+        }
+
+        if (level.down)
+        {
+            scoop(point, dt);
+        }
+
+        function advanceChop()
+        {
+            if (level.down)
+            {
+                collideCellar(point, { rice: currentFight().lines.rice.n, fish: currentFight().lines.fish.n, mush: currentFight().lines.mush.n });
+            }
+            else
+            {
+                collide(point);
+                collideGarden(point);
+                collidePresents(point);
+                collideBeach(point);
+                collideBins(point);
+                collideCasino(point);
+
+                if (stage.n >= 2 && korkiStatue())
+                {
+                    pushOutOfBox({ point, cx: STATUE.x, cz: STATUE.z, hx: 1.25, hz: 0.8 });
+                }
+
+                // chopper block collision (to the dock's edge behind it: not out on the pier)
+                if (point.x > CHOP.x - 1.0 && point.x < CHOP.x + 1.0 && point.z < CHOP.z + 0.8 && point.z > CHOP.z - 0.8)
+                {
+                    const ex = point.x < CHOP.x ? CHOP.x - 1.0 : CHOP.x + 1.0;
+
+                    if (Math.abs(point.x - ex) < Math.abs(point.z - (CHOP.z + 0.8)))
+                    {
+                        point.x = ex;
+                    }
+                    else
+                    {
+                        point.z = CHOP.z + 0.8;
+                    }
+                }
+            }
+
+            // step smoothly up and down terraces, bridges and the gate (and straight down or up the ladder)
+            const gy = groundY({ point, down: level.down });
+            point.y = Math.abs(gy - point.y) > UPD_PLAYER_THRESHOLD_LIMIT ? gy : point.y + (gy - point.y) * Math.min(1, dt * 14);
+
+            if (player.booped)
+            {
+                point.y = gy + Math.sin(Math.PI * player.booped.t) * 0.45;
+            }
+        }
+    }
 }
 
 function upstairsWork(vector: Vector3, dt: number)
@@ -406,6 +406,25 @@ function upstairsWork(vector: Vector3, dt: number)
     player.tPick -= dt;
 
     applyPlayer();
+
+    if (field.built)
+    {
+        if (!fishTray.hasRoom() && player.back.count('fish') && ripeNear(vector))
+        {
+            const mesh = player.back.takeKind('fish')!;
+
+            if (pile.hasRoom())
+            {
+                pile.receive({ mesh, dur: 0.6, arc: 3 });
+            }
+            else
+            {
+                scene.remove(mesh);
+            }
+        }
+
+        harvestNear({ point: vector, arms: player.back, dt, take: mayPick({ inside: ripeNear(vector) }) });
+    }
 
     function applyPlayer()
     {
@@ -435,25 +454,6 @@ function upstairsWork(vector: Vector3, dt: number)
             player.tPick = 0;
         }
     }
-
-    if (field.built)
-    {
-        if (!fishTray.hasRoom() && player.back.count('fish') && ripeNear(vector))
-        {
-            const mesh = player.back.takeKind('fish')!;
-
-            if (pile.hasRoom())
-            {
-                pile.receive({ mesh, dur: 0.6, arc: 3 });
-            }
-            else
-            {
-                scene.remove(mesh);
-            }
-        }
-
-        harvestNear({ point: vector, arms: player.back, dt, take: mayPick({ inside: ripeNear(vector) }) });
-    }
 }
 
 let stepsTaken = 0;
@@ -480,6 +480,16 @@ function payInto({ on, dt, redraw, paidOff }: { on: Payable; dt: number; redraw:
 
     addCost();
 
+    if (player.tPay < 0)
+    {
+        player.tPay = 0;
+    }
+
+    if (paidNow && !on.done)
+    {
+        redraw();
+    }
+
     function addCost()
     {
         while (wallet.money > 0 && player.tPay <= 0 && !on.done)
@@ -504,15 +514,5 @@ function payInto({ on, dt, redraw, paidOff }: { on: Payable; dt: number; redraw:
                 paidOff();
             }
         }
-    }
-
-    if (player.tPay < 0)
-    {
-        player.tPay = 0;
-    }
-
-    if (paidNow && !on.done)
-    {
-        redraw();
     }
 }

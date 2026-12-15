@@ -20,6 +20,16 @@ function beltThrow(context: Ctx): Frame
 
     applyWind();
 
+    const wh = hipsAt(at2, context.ring);
+    // the thrown man: in close, then hauled round on the end of the arm, stumbling, and over
+    const l0h = hipsAt(context.L0, context.ring);
+    const w0h = hipsAt(context.W0, context.ring);
+    const d0  = Math.hypot(l0h[0] - w0h[0], l0h[2] - w0h[2]);
+    const lag = 0.25 * Math.sin(Math.PI * seg(time, end.WIND, end.TURN));
+    const ly  = yawW + lag + Math.PI;
+
+    return finishTurn();
+
     function applyWind()
     {
         if (time > end.WIND && time < end.TURN)
@@ -35,16 +45,6 @@ function beltThrow(context: Ctx): Frame
             at2.p = mixPose(T_LOW, { ...STAND, bend: 0.2, l0z: 0.35, l1z: 0.35, head: 0.1 }, ease(seg(time, B_LANDS + 0.1, B_LANDS + 0.8)));
         }
     }
-
-    const wh = hipsAt(at2, context.ring);
-    // the thrown man: in close, then hauled round on the end of the arm, stumbling, and over
-    const l0h = hipsAt(context.L0, context.ring);
-    const w0h = hipsAt(context.W0, context.ring);
-    const d0  = Math.hypot(l0h[0] - w0h[0], l0h[2] - w0h[2]);
-    const lag = 0.25 * Math.sin(Math.PI * seg(time, end.WIND, end.TURN));
-    const ly  = yawW + lag + Math.PI;
-
-    return finishTurn();
 
     function finishTurn()
     {
@@ -164,22 +164,17 @@ const X_FREEZE = 0.4;
 
 const xClock = (time: number) =>
 {
-    const chooseXClock = () =>
+    if (time < X_LANDS)
     {
-        if (time < X_LANDS)
-        {
-            return xTau(time);
-        }
+        return xTau(time);
+    }
 
-        if (time < X_LANDS + X_FREEZE)
-        {
-            return X_LAND;
-        }
+    if (time < X_LANDS + X_FREEZE)
+    {
+        return X_LAND;
+    }
 
-        return X_LAND + (time - X_LANDS - X_FREEZE);
-    };
-
-    return (chooseXClock());
+    return X_LAND + (time - X_LANDS - X_FREEZE);
 };
 
 const xSpun = (time: number) =>
@@ -359,6 +354,21 @@ const xBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t
 
     applyCrossed2();
 
+    if (crossed(first, second, offsetX.PRESS + 0.8))
+    {
+        fx.screen({ lines: 1, for: 0.8 });
+    }
+
+    applyCrossed();
+
+    if (crossed(t0, t1, X_LANDS + X_FREEZE))
+    {
+        const at = fx.at('L', 'hips');
+        fx.dust(at, 30, 2.2);
+        fx.dust(fx.at('W', 'foot0'), 10, 1.2);
+        fx.screen({ text: 'THE TRAINING PAYS OFF', for: 1.4 });
+    }
+
     function applyCrossed2()
     {
         if (crossed(first, second, offsetX.SET + 0.15))
@@ -381,13 +391,6 @@ const xBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t
             fx.screen({ lines: 0.6, for: 0.8 });
         }
     }
-
-    if (crossed(first, second, offsetX.PRESS + 0.8))
-    {
-        fx.screen({ lines: 1, for: 0.8 });
-    }
-
-    applyCrossed();
 
     function applyCrossed()
     {
@@ -423,14 +426,6 @@ const xBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t
             fx.kick('W', 4);
             fx.react('win');
         }
-    }
-
-    if (crossed(t0, t1, X_LANDS + X_FREEZE))
-    {
-        const at = fx.at('L', 'hips');
-        fx.dust(at, 30, 2.2);
-        fx.dust(fx.at('W', 'foot0'), 10, 1.2);
-        fx.screen({ text: 'THE TRAINING PAYS OFF', for: 1.4 });
     }
 };
 

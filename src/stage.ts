@@ -12,7 +12,7 @@ import { glowMats, hallPieces, lamps, showHall } from './hall';
 import { nightSky } from './horizon';
 import { kindOf } from './items';
 import { korkiStatue, moveKorki } from './korki';
-import { HATCH_AT, level, stage } from './layout';
+import { CELLAR_STAGE, HATCH_AT, level, stage } from './layout';
 import { marketLooks } from './looks';
 import { player } from './player';
 import { fitRenderer, fog, hemi, scene, shadowSize, sky, sun, sunOff } from './render';
@@ -33,7 +33,6 @@ import { closeGap, stage1Only, stage2Only, swapDecks } from './world';
 
 const UPD_LADDER_HOP_T_THRESHOLD   = 0.35;
 const UPD_LADDER_HOP_T_THRESHOLD_2 = 0.6;
-const UPD_LADDER_STAGE_N_VALUE     = 3;
 const EASE_FACTOR_THRESHOLD        = .5;
 const UPD_STAGE_ACTIVE_KIND_VALUE  = 3;
 const PULL_TIME_THRESHOLD          = 4.4;
@@ -75,6 +74,17 @@ function setMood(factor: number)
     // the clear-weather sky the rain at her house greys out from
     applySky2();
 
+    const lit = Math.max(factor, night);
+    glowMats.forEach(material =>
+    {
+        material.emissiveIntensity = lerp(DAY.glow, DUSK.glow, lit);
+    });
+    [...lamps, springLamp].forEach(pointLight =>
+    {
+        pointLight.intensity = 9 * lit;
+    });
+    nightSky(night);
+
     function applySky2()
     {
         tone({ day: DAY.bg, dusk: DUSK.bg, factor, out: sky.bg });
@@ -112,17 +122,6 @@ function setMood(factor: number)
             sunOff.lerp(NIGHT.off, count);
         }
     }
-
-    const lit = Math.max(factor, night);
-    glowMats.forEach(material =>
-    {
-        material.emissiveIntensity = lerp(DAY.glow, DUSK.glow, lit);
-    });
-    [...lamps, springLamp].forEach(pointLight =>
-    {
-        pointLight.intensity = 9 * lit;
-    });
-    nightSky(night);
 }
 
 export function setNight(factor: number)
@@ -250,7 +249,7 @@ export function updLadder(dt: number)
         return;
     }
 
-    if (stage.n !== UPD_LADDER_STAGE_N_VALUE || staging() || player.held)
+    if (stage.n !== CELLAR_STAGE || staging() || player.held)
     {
         return;
     }
@@ -334,28 +333,6 @@ export function updStage(dt: number)
     const timeline = transition.active;
     advanceCues();
 
-    function advanceCues()
-    {
-        for (const anim of timeline.anims)
-        {
-            const factor = clamp01((time - anim.t0) / (anim.out ? OUT_DUR : IN_DUR));
-            setScale(anim.o, anim.out ? 1 - ease(factor) : back(factor), anim.axis);
-
-            if (anim.out && factor >= 1)
-            {
-                anim.o.visible = false;
-            }
-        }
-
-        const cues = timeline.cues.filter(cue => time >= cue.t);
-        timeline.cues = timeline.cues.filter(cue => time < cue.t);
-
-        for (const cue of cues)
-        {
-            cue.run();
-        }
-    }
-
     if (transition.active.kind === UPD_STAGE_ACTIVE_KIND_VALUE)
     {
         if (time >= END3)
@@ -377,6 +354,28 @@ export function updStage(dt: number)
         transition.active = null;
         view.k = 0;
         view.zoom = STAGE2_ZOOM;
+    }
+
+    function advanceCues()
+    {
+        for (const anim of timeline.anims)
+        {
+            const factor = clamp01((time - anim.t0) / (anim.out ? OUT_DUR : IN_DUR));
+            setScale(anim.o, anim.out ? 1 - ease(factor) : back(factor), anim.axis);
+
+            if (anim.out && factor >= 1)
+            {
+                anim.o.visible = false;
+            }
+        }
+
+        const cues = timeline.cues.filter(cue => time >= cue.t);
+        timeline.cues = timeline.cues.filter(cue => time < cue.t);
+
+        for (const cue of cues)
+        {
+            cue.run();
+        }
     }
 }
 

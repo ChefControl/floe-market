@@ -9,114 +9,6 @@ export function buildClubBooths({ LEATHER, IRONS, MAHOGANY, point, BRASS, vipSig
 {
     addVip2();
 
-    function addVip2()
-    {
-        const banquette = (object: Object3D) =>
-        {
-            for (let i = 0; i < BANQUETTE_POSITION_COUNT; i++)
-            {
-                const angle   = Math.PI * (0.15 + 0.7 * i / 6);
-                const radius2 = 0.95;
-                const seat    = add(object, new Group());
-                seat.position.set(-Math.cos(angle) * radius2, 0, -Math.sin(angle) * radius2);
-                seat.rotation.y = Math.PI / 2 - angle;
-                box({ parent: seat, color: WOOD_DARK, x: 0, y: 0.2, z: 0, sx: 0.5, sy: 0.4, sz: 0.46 });
-                box({ parent: seat, color: LEATHER, x: 0, y: 0.45, z: 0.02, sx: 0.5, sy: 0.12, sz: 0.44 });
-                box({ parent: seat, color: LEATHER, x: 0, y: 0.85, z: -0.22, sx: 0.5, sy: 0.8, sz: 0.14 });
-            }
-        };
-
-        const pedestal = (object: Object3D, radius2: number, height: number) =>
-        {
-            add(object, mesh({ geo: new CylinderGeometry(0.24, 0.28, 0.04, 14), material: IRONS, x: 0, y: 0.02, z: 0, cast: false }));
-            add(object, mesh({ geo: G.cyl, material: IRONS, x: 0, y: height / 2, z: 0 })).scale.set(0.05, height, 0.05);
-            add(object, mesh({ geo: new CylinderGeometry(radius2, radius2, 0.05, 22), material: MAHOGANY, x: 0, y: height, z: 0 }));
-        };
-
-        {
-            const eddie2 = DESKS.eddie;
-            const EB     = BOOTHS.eddie;
-            const time   = DOORS.find(distance2 => distance2.b === 'vip')!;
-            const wallZ  = line(DEN, 's', 0.3);
-
-            for (const x of [time.x0 - 0.3, time.x1 + 0.3])
-            {
-                const z = wallZ - 0.45;
-                add(point, mesh({ geo: new CylinderGeometry(0.11, 0.13, 0.03, 14), material: BRASS, x, y: CY + 0.015, z, cast: false }));
-                add(point, mesh({ geo: G.cyl, material: BRASS, x, y: CY + 0.45, z })).scale.set(0.025, 0.9, 0.025);
-                add(point, mesh({ geo: G.sphere, material: BRASS, x, y: CY + 0.92, z, cast: false })).scale.setScalar(0.045);
-                const rope = new CatmullRomCurve3([compute(x, CY + 0.86, z), compute(x, CY + 0.66, (z + wallZ) / 2), compute(x, CY + 0.84, wallZ - 0.08)]);
-                add(point, mesh({ geo: new TubeGeometry(rope, 10, 0.02, 6, false), material: 0x8E1E2E, x: 0, y: 0, z: 0, cast: false }));
-            }
-
-            const neon = add(point, new Mesh(new PlaneGeometry(0.9, 0.36), new MeshBasicMaterial({ map: vipSign.tex, transparent: true })));
-            neon.position.set((time.x0 + time.x1) / 2, CY + FRAME_H + 0.32, wallZ + 0.1);
-            box({ parent: point, color: 0x6A1A1E, x: (VIP.x0 + VIP.x1) / 2, y: CY + 0.012, z: (VIP.z0 + VIP.z1) / 2, sx: VIP.x1 - VIP.x0 - 0.5, sy: 0.02, sz: VIP.z1 - VIP.z0 - 0.5, cast: false });
-            box({ parent: point, color: 0xB8862E, x: (VIP.x0 + VIP.x1) / 2, y: CY + 0.01, z: (VIP.z0 + VIP.z1) / 2, sx: VIP.x1 - VIP.x0 - 0.35, sy: 0.02, sz: VIP.z1 - VIP.z0 - 0.35, cast: false });
-
-            // (his table and banquette, turned to face the door)
-            const addChalk = () =>
-            {
-                const group2 = add(point, new Group());
-                group2.position.set(eddie2.x, CY, eddie2.z);
-                group2.rotation.y = EB.face;
-                banquette(group2);
-                pedestal(group2, eddie2.r, eddie2.h);
-                const top = eddie2.h + 0.025;
-                box({ parent: group2, color: 0x1B1A1E, x: -0.22, y: top + 0.05, z: -0.1, sx: 0.22, sy: 0.1, sz: 0.16 });
-                box({ parent: group2, color: 0x1B1A1E, x: -0.22, y: top + 0.13, z: -0.1, sx: 0.28, sy: 0.05, sz: 0.07 }).rotation.y = 0.15;
-                box({ parent: group2, color: 0xEFE3C4, x: 0.1, y: top + 0.005, z: 0.12, sx: 0.3, sy: 0.01, sz: 0.2, cast: false }).rotation.y = -0.25;
-
-                for (let i = 0; i < CELLAR_SCALE_COUNT_5; i++)
-                {
-                    add(group2, mesh({ geo: G.cyl, material: i % 2 ? 0xC0392B : 0xF4F1EA, x: 0.24, y: top + 0.012 + i * 0.022, z: -0.14 })).scale.set(0.055, 0.02, 0.055);
-                }
-
-                add(group2, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.12, 10), material: glow(0xD8EEF2, 0x203038), x: -0.02, y: top + 0.06, z: -0.22 }));
-                add(group2, mesh({ geo: G.cyl, material: 0x2E6A2E, x: -0.02, y: top + 0.17, z: -0.22 })).scale.set(0.005, 0.12, 0.005);
-                add(group2, mesh({ geo: G.sphere, material: 0xC8323A, x: -0.02, y: top + 0.24, z: -0.22 })).scale.setScalar(0.03);
-                const west  = line(VIP, 'w', 0.1) + 0.07;
-                const chalk = add(point, new Mesh(new PlaneGeometry(0.9, 0.6), new MeshLambertMaterial({ map: theCard.tex })));
-                chalk.position.set(west + 0.06, CY + 1.72, eddie2.z);
-                chalk.rotation.y = Math.PI / 2;
-
-                // (the champagne: a silver bucket on a stand, a bottle's neck up out of the ice)
-                const addVip = () =>
-                {
-                    const bx = eddie2.x + 0.25;
-                    const bz = eddie2.z + eddie2.r + 0.55;
-                    add(point, mesh({ geo: G.cyl, material: 0x8A8F96, x: bx, y: CY + 0.32, z: bz })).scale.set(0.02, 0.64, 0.02);
-                    add(point, mesh({ geo: new CylinderGeometry(0.16, 0.18, 0.02, 12), material: 0x8A8F96, x: bx, y: CY + 0.01, z: bz, cast: false }));
-                    add(point, mesh({ geo: new CylinderGeometry(0.13, 0.1, 0.2, 14), material: new MeshLambertMaterial({ color: 0xC9CDD2, emissive: 0x2A2C30 }), x: bx, y: CY + 0.74, z: bz }));
-                    add(point, mesh({ geo: new CylinderGeometry(0.045, 0.05, 0.16, 10), material: 0x1E4A2A, x: bx + 0.02, y: CY + 0.88, z: bz, cast: false })).rotation.z = -0.2;
-                    add(point, mesh({ geo: new CylinderGeometry(0.022, 0.03, 0.06, 8), material: GOLD_FOIL, x: bx + 0.04, y: CY + 0.98, z: bz, cast: false })).rotation.z = -0.2;
-                    // (the lamp, and the palm)
-                    const lx = VIP.x1 - 0.35;
-                    const lz = VIP.z0 + 0.35;
-                    add(point, mesh({ geo: new CylinderGeometry(0.14, 0.16, 0.04, 14), material: BRASS, x: lx, y: CY + 0.02, z: lz, cast: false }));
-                    add(point, mesh({ geo: G.cyl, material: BRASS, x: lx, y: CY + 0.8, z: lz })).scale.set(0.016, 1.6, 0.016);
-                    add(point, mesh({ geo: new CylinderGeometry(0.12, 0.2, 0.22, 16, 1, true), material: glow(0xF2C79A, 0x8A4A1A), x: lx, y: CY + 1.66, z: lz }));
-                    const px = VIP.x1 - 0.42;
-                    const pz = VIP.z1 - 0.42;
-                    add(point, mesh({ geo: new CylinderGeometry(0.2, 0.15, 0.36, 12), material: 0x5A2618, x: px, y: CY + 0.18, z: pz }));
-
-                    for (let i = 0; i < CELLAR_ROTATION_COUNT; i++)
-                    {
-                        const angle = i / 6 * Math.PI * 2;
-                        const frond = box({ parent: point, color: 0x3E7A3E, x: px + Math.sin(angle) * 0.18, y: CY + 0.95, z: pz + Math.cos(angle) * 0.18, sx: 0.12, sy: 0.02, sz: 0.5, cast: false });
-                        frond.rotation.set(Math.cos(angle) * 0.5, angle, 0);
-                    }
-
-                    add(point, mesh({ geo: G.cyl, material: 0x6E4A2A, x: px, y: CY + 0.6, z: pz })).scale.set(0.035, 0.7, 0.035);
-                };
-
-                addVip();
-            };
-
-            addChalk();
-        }
-    }
-
     {
         const end3   = BANDSTAND;
         const state  = STAGE;
@@ -344,9 +236,151 @@ export function buildClubBooths({ LEATHER, IRONS, MAHOGANY, point, BRASS, vipSig
 
     drawBoard();
 
+    function addVip2()
+    {
+        const banquette = (object: Object3D) =>
+        {
+            for (let i = 0; i < BANQUETTE_POSITION_COUNT; i++)
+            {
+                const angle   = Math.PI * (0.15 + 0.7 * i / 6);
+                const radius2 = 0.95;
+                const seat    = add(object, new Group());
+                seat.position.set(-Math.cos(angle) * radius2, 0, -Math.sin(angle) * radius2);
+                seat.rotation.y = Math.PI / 2 - angle;
+                box({ parent: seat, color: WOOD_DARK, x: 0, y: 0.2, z: 0, sx: 0.5, sy: 0.4, sz: 0.46 });
+                box({ parent: seat, color: LEATHER, x: 0, y: 0.45, z: 0.02, sx: 0.5, sy: 0.12, sz: 0.44 });
+                box({ parent: seat, color: LEATHER, x: 0, y: 0.85, z: -0.22, sx: 0.5, sy: 0.8, sz: 0.14 });
+            }
+        };
+
+        const pedestal = (object: Object3D, radius2: number, height: number) =>
+        {
+            add(object, mesh({ geo: new CylinderGeometry(0.24, 0.28, 0.04, 14), material: IRONS, x: 0, y: 0.02, z: 0, cast: false }));
+            add(object, mesh({ geo: G.cyl, material: IRONS, x: 0, y: height / 2, z: 0 })).scale.set(0.05, height, 0.05);
+            add(object, mesh({ geo: new CylinderGeometry(radius2, radius2, 0.05, 22), material: MAHOGANY, x: 0, y: height, z: 0 }));
+        };
+
+        {
+            const eddie2 = DESKS.eddie;
+            const EB     = BOOTHS.eddie;
+            const time   = DOORS.find(distance2 => distance2.b === 'vip')!;
+            const wallZ  = line(DEN, 's', 0.3);
+
+            for (const x of [time.x0 - 0.3, time.x1 + 0.3])
+            {
+                const z = wallZ - 0.45;
+                add(point, mesh({ geo: new CylinderGeometry(0.11, 0.13, 0.03, 14), material: BRASS, x, y: CY + 0.015, z, cast: false }));
+                add(point, mesh({ geo: G.cyl, material: BRASS, x, y: CY + 0.45, z })).scale.set(0.025, 0.9, 0.025);
+                add(point, mesh({ geo: G.sphere, material: BRASS, x, y: CY + 0.92, z, cast: false })).scale.setScalar(0.045);
+                const rope = new CatmullRomCurve3([compute(x, CY + 0.86, z), compute(x, CY + 0.66, (z + wallZ) / 2), compute(x, CY + 0.84, wallZ - 0.08)]);
+                add(point, mesh({ geo: new TubeGeometry(rope, 10, 0.02, 6, false), material: 0x8E1E2E, x: 0, y: 0, z: 0, cast: false }));
+            }
+
+            const neon = add(point, new Mesh(new PlaneGeometry(0.9, 0.36), new MeshBasicMaterial({ map: vipSign.tex, transparent: true })));
+            neon.position.set((time.x0 + time.x1) / 2, CY + FRAME_H + 0.32, wallZ + 0.1);
+            box({ parent: point, color: 0x6A1A1E, x: (VIP.x0 + VIP.x1) / 2, y: CY + 0.012, z: (VIP.z0 + VIP.z1) / 2, sx: VIP.x1 - VIP.x0 - 0.5, sy: 0.02, sz: VIP.z1 - VIP.z0 - 0.5, cast: false });
+            box({ parent: point, color: 0xB8862E, x: (VIP.x0 + VIP.x1) / 2, y: CY + 0.01, z: (VIP.z0 + VIP.z1) / 2, sx: VIP.x1 - VIP.x0 - 0.35, sy: 0.02, sz: VIP.z1 - VIP.z0 - 0.35, cast: false });
+
+            // (his table and banquette, turned to face the door)
+            const addChalk = () =>
+            {
+                const group2 = add(point, new Group());
+                group2.position.set(eddie2.x, CY, eddie2.z);
+                group2.rotation.y = EB.face;
+                banquette(group2);
+                pedestal(group2, eddie2.r, eddie2.h);
+                const top = eddie2.h + 0.025;
+                box({ parent: group2, color: 0x1B1A1E, x: -0.22, y: top + 0.05, z: -0.1, sx: 0.22, sy: 0.1, sz: 0.16 });
+                box({ parent: group2, color: 0x1B1A1E, x: -0.22, y: top + 0.13, z: -0.1, sx: 0.28, sy: 0.05, sz: 0.07 }).rotation.y = 0.15;
+                box({ parent: group2, color: 0xEFE3C4, x: 0.1, y: top + 0.005, z: 0.12, sx: 0.3, sy: 0.01, sz: 0.2, cast: false }).rotation.y = -0.25;
+
+                for (let i = 0; i < CELLAR_SCALE_COUNT_5; i++)
+                {
+                    add(group2, mesh({ geo: G.cyl, material: i % 2 ? 0xC0392B : 0xF4F1EA, x: 0.24, y: top + 0.012 + i * 0.022, z: -0.14 })).scale.set(0.055, 0.02, 0.055);
+                }
+
+                add(group2, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.12, 10), material: glow(0xD8EEF2, 0x203038), x: -0.02, y: top + 0.06, z: -0.22 }));
+                add(group2, mesh({ geo: G.cyl, material: 0x2E6A2E, x: -0.02, y: top + 0.17, z: -0.22 })).scale.set(0.005, 0.12, 0.005);
+                add(group2, mesh({ geo: G.sphere, material: 0xC8323A, x: -0.02, y: top + 0.24, z: -0.22 })).scale.setScalar(0.03);
+                const west  = line(VIP, 'w', 0.1) + 0.07;
+                const chalk = add(point, new Mesh(new PlaneGeometry(0.9, 0.6), new MeshLambertMaterial({ map: theCard.tex })));
+                chalk.position.set(west + 0.06, CY + 1.72, eddie2.z);
+                chalk.rotation.y = Math.PI / 2;
+
+                // (the champagne: a silver bucket on a stand, a bottle's neck up out of the ice)
+                const addVip = () =>
+                {
+                    const bx = eddie2.x + 0.25;
+                    const bz = eddie2.z + eddie2.r + 0.55;
+                    add(point, mesh({ geo: G.cyl, material: 0x8A8F96, x: bx, y: CY + 0.32, z: bz })).scale.set(0.02, 0.64, 0.02);
+                    add(point, mesh({ geo: new CylinderGeometry(0.16, 0.18, 0.02, 12), material: 0x8A8F96, x: bx, y: CY + 0.01, z: bz, cast: false }));
+                    add(point, mesh({ geo: new CylinderGeometry(0.13, 0.1, 0.2, 14), material: new MeshLambertMaterial({ color: 0xC9CDD2, emissive: 0x2A2C30 }), x: bx, y: CY + 0.74, z: bz }));
+                    add(point, mesh({ geo: new CylinderGeometry(0.045, 0.05, 0.16, 10), material: 0x1E4A2A, x: bx + 0.02, y: CY + 0.88, z: bz, cast: false })).rotation.z = -0.2;
+                    add(point, mesh({ geo: new CylinderGeometry(0.022, 0.03, 0.06, 8), material: GOLD_FOIL, x: bx + 0.04, y: CY + 0.98, z: bz, cast: false })).rotation.z = -0.2;
+                    // (the lamp, and the palm)
+                    const lx = VIP.x1 - 0.35;
+                    const lz = VIP.z0 + 0.35;
+                    add(point, mesh({ geo: new CylinderGeometry(0.14, 0.16, 0.04, 14), material: BRASS, x: lx, y: CY + 0.02, z: lz, cast: false }));
+                    add(point, mesh({ geo: G.cyl, material: BRASS, x: lx, y: CY + 0.8, z: lz })).scale.set(0.016, 1.6, 0.016);
+                    add(point, mesh({ geo: new CylinderGeometry(0.12, 0.2, 0.22, 16, 1, true), material: glow(0xF2C79A, 0x8A4A1A), x: lx, y: CY + 1.66, z: lz }));
+                    const px = VIP.x1 - 0.42;
+                    const pz = VIP.z1 - 0.42;
+                    add(point, mesh({ geo: new CylinderGeometry(0.2, 0.15, 0.36, 12), material: 0x5A2618, x: px, y: CY + 0.18, z: pz }));
+
+                    for (let i = 0; i < CELLAR_ROTATION_COUNT; i++)
+                    {
+                        const angle = i / 6 * Math.PI * 2;
+                        const frond = box({ parent: point, color: 0x3E7A3E, x: px + Math.sin(angle) * 0.18, y: CY + 0.95, z: pz + Math.cos(angle) * 0.18, sx: 0.12, sy: 0.02, sz: 0.5, cast: false });
+                        frond.rotation.set(Math.cos(angle) * 0.5, angle, 0);
+                    }
+
+                    add(point, mesh({ geo: G.cyl, material: 0x6E4A2A, x: px, y: CY + 0.6, z: pz })).scale.set(0.035, 0.7, 0.035);
+                };
+
+                addVip();
+            };
+
+            addChalk();
+        }
+    }
+
     function drawBoard()
     {
         addHarry2();
+
+        add(point, mesh({ geo: G.sphere, material: AMBER, x: hx, y: CY + 2.1, z: hz, cast: false })).scale.setScalar(0.06);
+        const board = add(point, new Mesh(new PlaneGeometry(1.25, 0.73), new MeshLambertMaterial({ map: iouBoard.tex })));
+        board.position.set(lwest + 0.02, CY + 1.85, hz);
+        board.rotation.y = Math.PI / 2;
+        // the clock over the bookkeeper's corner: a white face in a dark rim, its hands at ten to five
+        const clock = add(point, new Group());
+        clock.position.set(lwest + 0.03, CY + 2.15, pieces.clerk.z - 0.2);
+        clock.rotation.y = Math.PI / 2;
+        add(clock, mesh({ geo: new CylinderGeometry(0.17, 0.17, 0.04, 20), material: 0x23282C, x: 0, y: 0, z: 0 })).rotation.x = Math.PI / 2;
+        add(clock, mesh({ geo: new CylinderGeometry(0.145, 0.145, 0.045, 20), material: 0xF2EEE2, x: 0, y: 0, z: 0.002, cast: false })).rotation.x = Math.PI / 2;
+
+        addCooler2();
+
+        // over the doors of the office and the card room, on the club's side: frosted glass, the name in gold
+        for (const [to, name] of [['loans', 'H. HAMMERHEAD · LOANS'], ['cards', 'THREE-CARD TOMMY']] as const)
+        {
+            const time2 = DOORS.find(distance3 => distance3.b === to)!;
+            const plate = canvasTex(256, 64, (context, width4, height) =>
+            {
+                context.fillStyle = '#B9C6C2';
+                context.fillRect(0, 0, width4, height);
+                context.fillStyle = 'rgba(255,255,255,.25)';
+                context.fillRect(0, 0, width4, height / 2);
+                context.fillStyle = '#C9A23A';
+                context.font = `800 22px ${FONT}`;
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillText(name, width4 / 2, height / 2 + 1);
+            });
+            const glass = add(point, new Mesh(new PlaneGeometry(1.3, 0.32), new MeshLambertMaterial({ map: plate.tex })));
+            glass.position.set(line(DEN, 'w', 0.3) + 0.12, CY + FRAME_H + 0.32, (time2.z0 + time2.z1) / 2);
+            glass.rotation.y = Math.PI / 2;
+        }
 
         function addHarry2()
         {
@@ -384,108 +418,9 @@ export function buildClubBooths({ LEATHER, IRONS, MAHOGANY, point, BRASS, vipSig
             add(point, mesh({ geo: new ConeGeometry(0.26, 0.2, 16, 1, true), material: glow(0x2F7A4A, 0x14402A), x: hx, y: CY + 2.18, z: hz }));
         }
 
-        add(point, mesh({ geo: G.sphere, material: AMBER, x: hx, y: CY + 2.1, z: hz, cast: false })).scale.setScalar(0.06);
-        const board = add(point, new Mesh(new PlaneGeometry(1.25, 0.73), new MeshLambertMaterial({ map: iouBoard.tex })));
-        board.position.set(lwest + 0.02, CY + 1.85, hz);
-        board.rotation.y = Math.PI / 2;
-        // the clock over the bookkeeper's corner: a white face in a dark rim, its hands at ten to five
-        const clock = add(point, new Group());
-        clock.position.set(lwest + 0.03, CY + 2.15, pieces.clerk.z - 0.2);
-        clock.rotation.y = Math.PI / 2;
-        add(clock, mesh({ geo: new CylinderGeometry(0.17, 0.17, 0.04, 20), material: 0x23282C, x: 0, y: 0, z: 0 })).rotation.x = Math.PI / 2;
-        add(clock, mesh({ geo: new CylinderGeometry(0.145, 0.145, 0.045, 20), material: 0xF2EEE2, x: 0, y: 0, z: 0.002, cast: false })).rotation.x = Math.PI / 2;
-
-        addCooler2();
-
         function addCooler2()
         {
             addDesk2();
-
-            function addDesk2()
-            {
-                for (const [len, angle3] of [[0.1, -1.05], [0.07, 0.5]])
-                {
-                    const hand = box({ parent: clock, color: 0x15181D, x: Math.sin(angle3) * len / 2, y: Math.cos(angle3) * len / 2, z: 0.028, sx: 0.012, sy: len, sz: 0.006, cast: false });
-                    hand.rotation.z = -angle3;
-                }
-
-                // the filing cabinets along the back wall, each with its four drawers, and two shelves of ledgers over them
-                const files2 = pieces.files;
-                const fw     = 0.52;
-                const fx1    = files2.x + (files2.n - 1) * (fw + 0.06);
-
-                const SPINES = makeSpines();
-
-                function makeSpines()
-                {
-                    for (let i = 0; i < files2.n; i++)
-                    {
-                        const x = files2.x + i * (fw + 0.06);
-                        box({ parent: point, color: 0x4A4F55, x, y: CY + 0.62, z: files2.z, sx: fw, sy: 1.24, sz: 0.5 });
-
-                        for (let index4 = 0; index4 < CELLAR_INDEX_LIMIT_3; index4++)
-                        {
-                            box({ parent: point, color: 0x3A3F45, x, y: CY + 0.17 + index4 * 0.29, z: files2.z + 0.251, sx: fw - 0.06, sy: 0.012, sz: 0.004, cast: false });
-                            box({ parent: point, color: 0x8A9098, x, y: CY + 0.3 + index4 * 0.29, z: files2.z + 0.26, sx: 0.12, sy: 0.02, sz: 0.02, cast: false });
-                        }
-                    }
-
-                    const SPINES = [0x7A1E1E, 0x1F3A5A, 0x2E4A2A, 0x5A3A1E, 0x3A2A4A, 0x6A5A2A];
-
-                    applyFiles2();
-
-                    function applyFiles2()
-                    {
-                        for (const [j, y] of [1.5, 1.95].entries())
-                        {
-                            box({ parent: point, color: WOOD_DARK, x: (files2.x + fx1) / 2, y: CY + y, z: face + 0.13, sx: fx1 - files2.x + fw + 0.2, sy: 0.04, sz: 0.26 });
-
-                            { let x = files2.x - fw / 2 + 0.03;
-
-                                for (let  index5 = j * 3; x < fx1 + fw / 2 - 0.05; index5++)
-                                {
-                                    const width3 = 0.05 + (index5 * 7 % 3) * 0.01;
-                                    const hh     = 0.26 + (index5 * 5 % 4) * 0.015;
-                                    box({ parent: point, color: SPINES[index5 % SPINES.length], x: x + width3 / 2, y: CY + y + 0.02 + hh / 2, z: face + 0.13, sx: width3 - 0.005, sy: hh, sz: 0.2, cast: false });
-                                    x += width3 + (index5 % 7 === CELLAR_THRESHOLD_VALUE ? 0.08 : 0);
-                                }
-                            }
-                        }
-                    }
-
-                    // the safe: squat and dark green, its brass dial and handle towards the room
-                    const safe2 = pieces.safe;
-                    box({ parent: point, color: 0x2C3A34, x: safe2.x, y: CY + 0.42, z: safe2.z, sx: 0.62, sy: 0.84, sz: 0.6 });
-                    box({ parent: point, color: 0x24302B, x: safe2.x, y: CY + 0.42, z: safe2.z + 0.31, sx: 0.5, sy: 0.72, sz: 0.02 });
-                    add(point, mesh({ geo: new CylinderGeometry(0.07, 0.07, 0.03, 16), material: BRASS, x: safe2.x + 0.08, y: CY + 0.52, z: safe2.z + 0.33 })).rotation.x = Math.PI / 2;
-                    box({ parent: point, color: BRASS, x: safe2.x - 0.14, y: CY + 0.36, z: safe2.z + 0.33, sx: 0.12, sy: 0.03, sz: 0.03, cast: false });
-
-                    return SPINES;
-                }
-
-                // the bookkeeper's desk: ledgers piled up on it, one open, an adding machine with its paper tape curling to the floor
-                const desk2 = pieces.desk;
-                const ct    = CY + desk2.h;
-                box({ parent: point, color: 0x5A3A26, x: desk2.x, y: ct, z: desk2.z, sx: desk2.w, sy: 0.05, sz: desk2.d });
-
-                for (const sx of [-1, 1])
-                {
-                    for (const sz of [-1, 1])
-                    {
-                        box({ parent: point, color: 0x3A2618, x: desk2.x + sx * (desk2.w / 2 - 0.04), y: CY + desk2.h / 2, z: desk2.z + sz * (desk2.d / 2 - 0.04), sx: 0.05, sy: desk2.h, sz: 0.05 });
-                    }
-                }
-
-                for (let i = 0; i < CELLAR_STEP_COUNT_6; i++)
-                {
-                    box({ parent: point, color: SPINES[(i + 2) % SPINES.length], x: desk2.x - 0.05 + (i % 2) * 0.03, y: ct + 0.04 + i * 0.045, z: desk2.z - desk2.d / 2 + 0.2, sx: 0.28, sy: 0.04, sz: 0.22 }).rotation.y = (i % 3 - 1) * 0.12;
-                }
-
-                box({ parent: point, color: 0xF4F1EA, x: desk2.x - 0.02, y: ct + 0.035, z: desk2.z + 0.05, sx: 0.26, sy: 0.01, sz: 0.34, cast: false });
-                box({ parent: point, color: 0x2A2A2E, x: desk2.x + 0.05, y: ct + 0.06, z: desk2.z + 0.3, sx: 0.2, sy: 0.08, sz: 0.2 });
-                box({ parent: point, color: 0xF4F1EA, x: desk2.x + desk2.w / 2 + 0.01, y: CY + (desk2.h + 0.04) / 2, z: desk2.z + 0.3, sx: 0.005, sy: desk2.h + 0.04, sz: 0.05, cast: false });
-                box({ parent: point, color: 0xF4F1EA, x: desk2.x + desk2.w / 2 + 0.14, y: CY + 0.004, z: desk2.z + 0.3, sx: 0.26, sy: 0.005, sz: 0.05, cast: false }).rotation.y = 0.3;
-            }
 
             // the hat stand by the door, a fedora on it
             const stand = add(point, new Group());
@@ -515,27 +450,92 @@ export function buildClubBooths({ LEATHER, IRONS, MAHOGANY, point, BRASS, vipSig
                 const leaf   = box({ parent: point, color: 0x3A7A3A, x: Kp.x + Math.sin(angle4) * 0.07, y: CY + 0.36 + 0.5, z: Kp.z + Math.cos(angle4) * 0.07, sx: 0.07, sy: 1.0 - (i % 3) * 0.15, sz: 0.015, cast: false });
                 leaf.rotation.set(Math.cos(angle4) * 0.18, angle4, Math.sin(angle4) * 0.18);
             }
-        }
 
-        // over the doors of the office and the card room, on the club's side: frosted glass, the name in gold
-        for (const [to, name] of [['loans', 'H. HAMMERHEAD · LOANS'], ['cards', 'THREE-CARD TOMMY']] as const)
-        {
-            const time2 = DOORS.find(distance3 => distance3.b === to)!;
-            const plate = canvasTex(256, 64, (context, width4, height) =>
+            function addDesk2()
             {
-                context.fillStyle = '#B9C6C2';
-                context.fillRect(0, 0, width4, height);
-                context.fillStyle = 'rgba(255,255,255,.25)';
-                context.fillRect(0, 0, width4, height / 2);
-                context.fillStyle = '#C9A23A';
-                context.font = `800 22px ${FONT}`;
-                context.textAlign = 'center';
-                context.textBaseline = 'middle';
-                context.fillText(name, width4 / 2, height / 2 + 1);
-            });
-            const glass = add(point, new Mesh(new PlaneGeometry(1.3, 0.32), new MeshLambertMaterial({ map: plate.tex })));
-            glass.position.set(line(DEN, 'w', 0.3) + 0.12, CY + FRAME_H + 0.32, (time2.z0 + time2.z1) / 2);
-            glass.rotation.y = Math.PI / 2;
+                for (const [len, angle3] of [[0.1, -1.05], [0.07, 0.5]])
+                {
+                    const hand = box({ parent: clock, color: 0x15181D, x: Math.sin(angle3) * len / 2, y: Math.cos(angle3) * len / 2, z: 0.028, sx: 0.012, sy: len, sz: 0.006, cast: false });
+                    hand.rotation.z = -angle3;
+                }
+
+                // the filing cabinets along the back wall, each with its four drawers, and two shelves of ledgers over them
+                const files2 = pieces.files;
+                const fw     = 0.52;
+                const fx1    = files2.x + (files2.n - 1) * (fw + 0.06);
+
+                const SPINES = makeSpines();
+
+                // the bookkeeper's desk: ledgers piled up on it, one open, an adding machine with its paper tape curling to the floor
+                const desk2 = pieces.desk;
+                const ct    = CY + desk2.h;
+                box({ parent: point, color: 0x5A3A26, x: desk2.x, y: ct, z: desk2.z, sx: desk2.w, sy: 0.05, sz: desk2.d });
+
+                for (const sx of [-1, 1])
+                {
+                    for (const sz of [-1, 1])
+                    {
+                        box({ parent: point, color: 0x3A2618, x: desk2.x + sx * (desk2.w / 2 - 0.04), y: CY + desk2.h / 2, z: desk2.z + sz * (desk2.d / 2 - 0.04), sx: 0.05, sy: desk2.h, sz: 0.05 });
+                    }
+                }
+
+                for (let i = 0; i < CELLAR_STEP_COUNT_6; i++)
+                {
+                    box({ parent: point, color: SPINES[(i + 2) % SPINES.length], x: desk2.x - 0.05 + (i % 2) * 0.03, y: ct + 0.04 + i * 0.045, z: desk2.z - desk2.d / 2 + 0.2, sx: 0.28, sy: 0.04, sz: 0.22 }).rotation.y = (i % 3 - 1) * 0.12;
+                }
+
+                box({ parent: point, color: 0xF4F1EA, x: desk2.x - 0.02, y: ct + 0.035, z: desk2.z + 0.05, sx: 0.26, sy: 0.01, sz: 0.34, cast: false });
+                box({ parent: point, color: 0x2A2A2E, x: desk2.x + 0.05, y: ct + 0.06, z: desk2.z + 0.3, sx: 0.2, sy: 0.08, sz: 0.2 });
+                box({ parent: point, color: 0xF4F1EA, x: desk2.x + desk2.w / 2 + 0.01, y: CY + (desk2.h + 0.04) / 2, z: desk2.z + 0.3, sx: 0.005, sy: desk2.h + 0.04, sz: 0.05, cast: false });
+                box({ parent: point, color: 0xF4F1EA, x: desk2.x + desk2.w / 2 + 0.14, y: CY + 0.004, z: desk2.z + 0.3, sx: 0.26, sy: 0.005, sz: 0.05, cast: false }).rotation.y = 0.3;
+
+                function makeSpines()
+                {
+                    for (let i = 0; i < files2.n; i++)
+                    {
+                        const x = files2.x + i * (fw + 0.06);
+                        box({ parent: point, color: 0x4A4F55, x, y: CY + 0.62, z: files2.z, sx: fw, sy: 1.24, sz: 0.5 });
+
+                        for (let index4 = 0; index4 < CELLAR_INDEX_LIMIT_3; index4++)
+                        {
+                            box({ parent: point, color: 0x3A3F45, x, y: CY + 0.17 + index4 * 0.29, z: files2.z + 0.251, sx: fw - 0.06, sy: 0.012, sz: 0.004, cast: false });
+                            box({ parent: point, color: 0x8A9098, x, y: CY + 0.3 + index4 * 0.29, z: files2.z + 0.26, sx: 0.12, sy: 0.02, sz: 0.02, cast: false });
+                        }
+                    }
+
+                    const SPINES = [0x7A1E1E, 0x1F3A5A, 0x2E4A2A, 0x5A3A1E, 0x3A2A4A, 0x6A5A2A];
+
+                    applyFiles2();
+
+                    // the safe: squat and dark green, its brass dial and handle towards the room
+                    const safe2 = pieces.safe;
+                    box({ parent: point, color: 0x2C3A34, x: safe2.x, y: CY + 0.42, z: safe2.z, sx: 0.62, sy: 0.84, sz: 0.6 });
+                    box({ parent: point, color: 0x24302B, x: safe2.x, y: CY + 0.42, z: safe2.z + 0.31, sx: 0.5, sy: 0.72, sz: 0.02 });
+                    add(point, mesh({ geo: new CylinderGeometry(0.07, 0.07, 0.03, 16), material: BRASS, x: safe2.x + 0.08, y: CY + 0.52, z: safe2.z + 0.33 })).rotation.x = Math.PI / 2;
+                    box({ parent: point, color: BRASS, x: safe2.x - 0.14, y: CY + 0.36, z: safe2.z + 0.33, sx: 0.12, sy: 0.03, sz: 0.03, cast: false });
+
+                    return SPINES;
+
+                    function applyFiles2()
+                    {
+                        for (const [j, y] of [1.5, 1.95].entries())
+                        {
+                            box({ parent: point, color: WOOD_DARK, x: (files2.x + fx1) / 2, y: CY + y, z: face + 0.13, sx: fx1 - files2.x + fw + 0.2, sy: 0.04, sz: 0.26 });
+
+                            { let x = files2.x - fw / 2 + 0.03;
+
+                                for (let  index5 = j * 3; x < fx1 + fw / 2 - 0.05; index5++)
+                                {
+                                    const width3 = 0.05 + (index5 * 7 % 3) * 0.01;
+                                    const hh     = 0.26 + (index5 * 5 % 4) * 0.015;
+                                    box({ parent: point, color: SPINES[index5 % SPINES.length], x: x + width3 / 2, y: CY + y + 0.02 + hh / 2, z: face + 0.13, sx: width3 - 0.005, sy: hh, sz: 0.2, cast: false });
+                                    x += width3 + (index5 % 7 === CELLAR_THRESHOLD_VALUE ? 0.08 : 0);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

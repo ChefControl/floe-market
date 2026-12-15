@@ -5,30 +5,39 @@ import { AIRBACK, BEATS_THRESHOLD, FG, FG_TURN, FIN, FIN_GRAB_SCALE_THRESHOLD, H
 
 function finGrab(context: Ctx): Frame
 {
-    const { time, lSide2, group } = makeLSide2();
+    const time   = fgT(context.t);
+    const lSide2 = context.lSide;
+    const group  = context.D * 0.88;
 
-    function makeLSide2()
-    {
-        const time   = fgT(context.t);
-        const lSide2 = context.lSide;
-        const group  = context.D * 0.88;
-
-        return { time, lSide2, group };
-    }
-
-    const { ring, width, left } = makeRing();
-
-    function makeRing()
-    {
-        const ring  = context.ring;
-        const width = context.w;
-        const left  = context.l;
-
-        return { ring, width, left };
-    }
+    const ring  = context.ring;
+    const width = context.w;
+    const left  = context.l;
 
     const sf               = context.L.item;
     const { sP, Cst, Sst } = makeCst();
+
+    const reachK = ease(seg(time, FG.reach0, FG.reach1));
+
+    const hands = (at2: At, factor: number): NonNullable<Frame['reach']> =>
+    {
+        const v32  = hipsAt(at2, ring);
+        const back = (x: number) => spinePt(at2, v32, [x, 0.48, -0.45]);
+
+        return [['W', 0, back(-0.3), 1], ['W', 1, lerpV(back(0.3), spinePt(at2, v32, FIN(sf)), factor), 1]];
+    };
+
+    const on            = ease(seg(time, 0.1, 0.3));
+    const frame2: Frame = { W: Cst(time), L: Sst(time), grip: 0, hold: [0, ease(seg(time, 0, 0.2)) * (1 - ease(seg(time, 0.36, FG.reach0)))] };
+
+    if (time < FG.set1)
+    {
+        frame2.reach = hands(frame2.L, reachK).map(([model, i, point, factor]) => [model, i, point, factor * on] as const);
+
+        return frame2;
+    }
+
+    // the swing, about the champion's middle: he turns on his heels, the shark's feet scrambling round him
+    return spinShark();
 
     function makeCst()
     {
@@ -50,74 +59,23 @@ function finGrab(context: Ctx): Frame
         return { sP, Cst, Sst };
     }
 
-    const reachK = ease(seg(time, FG.reach0, FG.reach1));
-
-    const { hands, on, frame2 } = makeHands();
-
-    function makeHands()
-    {
-        const hands = (at2: At, factor: number): NonNullable<Frame['reach']> =>
-        {
-            const v32  = hipsAt(at2, ring);
-            const back = (x: number) => spinePt(at2, v32, [x, 0.48, -0.45]);
-
-            return [['W', 0, back(-0.3), 1], ['W', 1, lerpV(back(0.3), spinePt(at2, v32, FIN(sf)), factor), 1]];
-        };
-
-        const on            = ease(seg(time, 0.1, 0.3));
-        const frame2: Frame = { W: Cst(time), L: Sst(time), grip: 0, hold: [0, ease(seg(time, 0, 0.2)) * (1 - ease(seg(time, 0.36, FG.reach0)))] };
-
-        return { hands, on, frame2 };
-    }
-
-    if (time < FG.set1)
-    {
-        frame2.reach = hands(frame2.L, reachK).map(([model, i, point, factor]) => [model, i, point, factor * on] as const);
-
-        return frame2;
-    }
-
-    // the swing, about the champion's middle: he turns on his heels, the shark's feet scrambling round him
-    return spinShark();
-
     function spinShark()
     {
-        const { Cset, Sset, piv } = makeCset();
+        const Cset = Cst(FG.set1);
+        const Sset = Sst(FG.set1);
+        const piv  = hipsAt(Cset, ring);
 
-        function makeCset()
+        const dur = FG.rel - FG.set1;
+        const th  = (time2: number) => lSide2 * FG_TURN * swingK(seg(time2, FG.set1, FG.rel));
+
+        const sAt = (time2: number): At =>
         {
-            const Cset = Cst(FG.set1);
-            const Sset = Sst(FG.set1);
-            const piv  = hipsAt(Cset, ring);
+            const at2 = spun(Sset, piv, th(time2));
 
-            return { Cset, Sset, piv };
-        }
+            return { ...at2, p: steps(sP, time2 * 20, 0.2) };
+        };
 
-        const { dur, th, sAt } = makeDur();
-
-        function makeDur()
-        {
-            const dur         = FG.rel - FG.set1;
-            const { th, sAt } = makeSAt();
-
-            function makeSAt()
-            {
-                const th = (time2: number) => lSide2 * FG_TURN * swingK(seg(time2, FG.set1, FG.rel));
-
-                const sAt = (time2: number): At =>
-                {
-                    const at2 = spun(Sset, piv, th(time2));
-
-                    return { ...at2, p: steps(sP, time2 * 20, 0.2) };
-                };
-
-                frame2.hold = 0;
-
-                return { th, sAt };
-            }
-
-            return { dur, th, sAt };
-        }
+        frame2.hold = 0;
 
         if (time < FG.rel)
         {
@@ -137,28 +95,25 @@ function finGrab(context: Ctx): Frame
         }
 
         // let go: the shark flies on out past him, turning on as he was, tipping onto his back, and down on the floor
-        const scale            = time - FG.rel;
-        const { Srel, p0, pb } = makeSrel();
-
-        function makeSrel()
-        {
-            const Srel = sAt(FG.rel);
-            const p0   = hipsAt(Srel, ring);
-            const pb   = hipsAt(sAt(FG.rel - 0.01), ring);
-
-            return { Srel, p0, pb };
-        }
+        const scale = time - FG.rel;
+        const Srel  = sAt(FG.rel);
+        const p0    = hipsAt(Srel, ring);
+        const pb    = hipsAt(sAt(FG.rel - 0.01), ring);
 
         const v32 = sub(p0, pb).map(x => x / 0.01) as V3;
 
-        return finishApplyLand();
+        return landShark();
 
-        function finishApplyLand()
+        function landShark()
         {
             const wRel = lSide2 * FG_TURN * 1.7 / dur;
             let dy     = wrap(Math.atan2(lSide2, 0) - Srel.yaw);
 
             applyLand();
+
+            frame2.agitate = 1 - ease(seg(scale, 0.5, 1.2));
+
+            return frame2;
 
             function applyLand()
             {
@@ -194,10 +149,6 @@ function finGrab(context: Ctx): Frame
                 const off = 0.94 * (1 - ease(seg(scale, 0, 0.1)));
                 frame2.reach = hands(Srel, 1).map(([model, i, point]) => [model, i, point, off] as const);
             }
-
-            frame2.agitate = 1 - ease(seg(scale, 0.5, 1.2));
-
-            return frame2;
         }
     }
 
@@ -340,6 +291,8 @@ function spinThrow(context: Ctx): Frame
 
         applyEase();
 
+        return frame2;
+
         function applyEase()
         {
             if (scale2 < ST.fly)
@@ -366,8 +319,6 @@ function spinThrow(context: Ctx): Frame
             frame2.W = { ...at2, p: scale2 < SPIN_THROW_SCALE_THRESHOLD ? steps(mixPose(radius.C.p, teeter(time), ease(seg(scale2, 0, 0.3))), th * 4.5, 0.14) : mixPose(teeter(time), STANDOFF, ease(seg(scale2, 0.55, 1.0))) };
             frame2.agitate = 1 - ease(seg(scale2, 0.5, 1.2));
         }
-
-        return frame2;
     }
 }
 

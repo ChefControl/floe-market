@@ -25,15 +25,38 @@ function epicFrame(context: Ctx): Frame
     at2.p = { ...mixPose(GRIP, { ...CRAB_LOW, bend: 0.58, head: -0.3 }, ease(seg(time, 0, 0.25))), l0k: CRAB_LOW.l0k + 0.05 * Math.sin(time * 21) };
     const H0 = hipsAt(at2, context.ring);
     // the spin: the champion turns on the spot (his feet stepping round), the crab held out at his belly, legs flung out
-    applyApplyAt3();
+    spinCrab();
 
-    function applyApplyAt3()
+    return frame2;
+
+    function spinCrab()
     {
         const th    = face(context.w) + epAngle(time);
         const width = epSpeed(time) / EP_W;
         // (where he stands: pulled in to the crab as he lifted him, then he spins there)
         const cx = context.L0.x - dir * context.D * EP_NEAR;
         applyAt3();
+
+        // the crab: lifted, then held out and swung round, then hurled
+        const ped   = pedal(time * (16 + 10 * width)) as Pose;
+        const flung = { ...CRAB_LOW, ...ped, bend: 0.2, a0x: 2.2 + 0.4 * Math.sin(time * 17), a1x: 2.0 + 0.4 * Math.sin(time * 17 + 2), a0z: 0.9, a1z: 0.9, a0e: 0.3 + 1.1 * Math.max(0, Math.sin(time * 19)), a1e: 0.3 + 1.1 * Math.max(0, Math.sin(time * 19 + 2)) };
+
+        const held = (T2: number): V3 =>
+        {
+            const t2     = face(context.w) + epAngle(T2);
+            const f2: V3 = [Math.sin(t2), 0, Math.cos(t2)];
+            const ch     = hipsAt({ ...at3, yaw: t2, air: 0 }, context.ring);
+            const n2     = context.D * lerp(CLOSE, EP_NEAR, ease(seg(T2, LO_SINK, LO_UP)));
+            const d2     = Math.sin(Math.PI * seg(T2, EP_BRAKE + 0.1, EP_THROW + 0.04));
+
+            return [ch[0] + f2[0] * n2, H0[1] + (LO_HIGH + 0.08) * ease(seg(T2, LO_LIFT, LO_UP)) + 0.12 * (epSpeed(T2) / EP_W) - 0.18 * d2, ch[2] + f2[2] * n2];
+        };
+
+        applyRel();
+
+        // the camera: back and up with him, and down for the crash
+        const crabY = (frame2.lHips ?? H0)[1] - context.ring.top;
+        frame2.cam = { take: true, wide: 0.25 + 0.35 * ease(seg(time, EP_SPIN, EP_THROW)) + 0.15 * ease(seg(time, EP_LET, EP_LET + 0.5)) - 0.2 * ease(seg(time, EP_LAND - 0.4, EP_LAND + 0.4)), y: time < EP_LET ? 0.4 * ease(seg(time, LO_LIFT, EP_SPIN)) : Math.max(0.3, lerp(0.4, crabY * 0.75, ease(seg(time, EP_LET, EP_LET + 0.3)))) };
 
         function applyAt3()
         {
@@ -67,23 +90,6 @@ function epicFrame(context: Ctx): Frame
                 }
             }
         }
-
-        // the crab: lifted, then held out and swung round, then hurled
-        const ped   = pedal(time * (16 + 10 * width)) as Pose;
-        const flung = { ...CRAB_LOW, ...ped, bend: 0.2, a0x: 2.2 + 0.4 * Math.sin(time * 17), a1x: 2.0 + 0.4 * Math.sin(time * 17 + 2), a0z: 0.9, a1z: 0.9, a0e: 0.3 + 1.1 * Math.max(0, Math.sin(time * 19)), a1e: 0.3 + 1.1 * Math.max(0, Math.sin(time * 19 + 2)) };
-
-        const held = (T2: number): V3 =>
-        {
-            const t2     = face(context.w) + epAngle(T2);
-            const f2: V3 = [Math.sin(t2), 0, Math.cos(t2)];
-            const ch     = hipsAt({ ...at3, yaw: t2, air: 0 }, context.ring);
-            const n2     = context.D * lerp(CLOSE, EP_NEAR, ease(seg(T2, LO_SINK, LO_UP)));
-            const d2     = Math.sin(Math.PI * seg(T2, EP_BRAKE + 0.1, EP_THROW + 0.04));
-
-            return [ch[0] + f2[0] * n2, H0[1] + (LO_HIGH + 0.08) * ease(seg(T2, LO_LIFT, LO_UP)) + 0.12 * (epSpeed(T2) / EP_W) - 0.18 * d2, ch[2] + f2[2] * n2];
-        };
-
-        applyRel();
 
         function applyRel()
         {
@@ -149,13 +155,7 @@ function epicFrame(context: Ctx): Frame
                 applyYaw();
             }
         }
-
-        // the camera: back and up with him, and down for the crash
-        const crabY = (frame2.lHips ?? H0)[1] - context.ring.top;
-        frame2.cam = { take: true, wide: 0.25 + 0.35 * ease(seg(time, EP_SPIN, EP_THROW)) + 0.15 * ease(seg(time, EP_LET, EP_LET + 0.5)) - 0.2 * ease(seg(time, EP_LAND - 0.4, EP_LAND + 0.4)), y: time < EP_LET ? 0.4 * ease(seg(time, LO_LIFT, EP_SPIN)) : Math.max(0.3, lerp(0.4, crabY * 0.75, ease(seg(time, EP_LET, EP_LET + 0.3)))) };
     }
-
-    return frame2;
 }
 
 function epRelease(context: Ctx): V3
@@ -176,9 +176,32 @@ export const epic: FinishMove = {
         const first  = epTau(t0);
         const second = epTau(t1);
 
-        applyApplyDust();
+        playLiftEffects();
 
-        function applyApplyDust()
+        // the crash: the impact frame, the crater, the shockwave
+        if (t0 < EP_LAND_REAL && t1 >= EP_LAND_REAL)
+        {
+            const at = fx.at('L', 'belly');
+            fx.screen({ impact: true, flash: 'white', text: 'SHELL SHOCK!', for: 1.0 });
+            fx.hit(1.3, 1, 1.5);
+            fx.burst(at, 2.6);
+            fx.dust(at, 46, 3.2);
+            fx.kick('L', 9);
+            fx.react('win');
+        }
+
+        // the dust thrown up by his spin on the shell
+        for (let index2 = 1; index2 <= BEATS_STEP_COUNT_2; index2++)
+        {
+            if (crossed(first, second, EP_LAND + index2 * 0.18))
+            {
+                fx.dust(fx.at('L', 'chest'), 6, 1);
+            }
+        }
+
+        void context;
+
+        function playLiftEffects()
         {
             if (crossed(first, second, LO_LIFT + 0.05))
             {
@@ -188,6 +211,20 @@ export const epic: FinishMove = {
             }
 
             applyDust();
+
+            // at the top, slowed: his claws going
+            for (const [scale, width] of [[EP_LET + 0.62, 'SNIP!'], [EP_LET + 0.75, 'SNAP!'], [EP_LET + 0.88, 'SNIP!']] as const)
+            {
+                if (crossed(first, second, scale))
+                {
+                    fx.word(width, fx.at('L', scale > EP_LET + 0.7 && scale < EP_LET + 0.8 ? 'hand0' : 'hand1'), { size: 1.3 });
+                }
+            }
+
+            if (crossed(first, second, EP_LET + 1.0))
+            {
+                fx.screen({ lines: 0.8, for: 0.8 });
+            }
 
             function applyDust()
             {
@@ -230,43 +267,6 @@ export const epic: FinishMove = {
                     fx.dust(fx.at('W', 'foot1'), 8, 1);
                 }
             }
-
-            // at the top, slowed: his claws going
-            for (const [scale, width] of [[EP_LET + 0.62, 'SNIP!'], [EP_LET + 0.75, 'SNAP!'], [EP_LET + 0.88, 'SNIP!']] as const)
-            {
-                if (crossed(first, second, scale))
-                {
-                    fx.word(width, fx.at('L', scale > EP_LET + 0.7 && scale < EP_LET + 0.8 ? 'hand0' : 'hand1'), { size: 1.3 });
-                }
-            }
-
-            if (crossed(first, second, EP_LET + 1.0))
-            {
-                fx.screen({ lines: 0.8, for: 0.8 });
-            }
         }
-
-        // the crash: the impact frame, the crater, the shockwave
-        if (t0 < EP_LAND_REAL && t1 >= EP_LAND_REAL)
-        {
-            const at = fx.at('L', 'belly');
-            fx.screen({ impact: true, flash: 'white', text: 'SHELL SHOCK!', for: 1.0 });
-            fx.hit(1.3, 1, 1.5);
-            fx.burst(at, 2.6);
-            fx.dust(at, 46, 3.2);
-            fx.kick('L', 9);
-            fx.react('win');
-        }
-
-        // the dust thrown up by his spin on the shell
-        for (let index2 = 1; index2 <= BEATS_STEP_COUNT_2; index2++)
-        {
-            if (crossed(first, second, EP_LAND + index2 * 0.18))
-            {
-                fx.dust(fx.at('L', 'chest'), 6, 1);
-            }
-        }
-
-        void context;
     },
 };

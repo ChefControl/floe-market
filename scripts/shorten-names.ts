@@ -42,7 +42,7 @@ async function call(url: string, init: RequestInit = {})
 }
 
 let changed = 0;
-let  seen   = 0;
+let seen    = 0;
 
 for (const col of ['scores', 'shame'])
 {

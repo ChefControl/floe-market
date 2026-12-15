@@ -32,6 +32,13 @@ export function sakuFace(context: CanvasRenderingContext2D, width: number, heigh
 
     drawQuadraticCurveTo();
 
+    context.fillStyle = 'rgba(242,214,178,.8)';
+    context.fillRect(0, height * 0.15, width, height * 0.06);
+    context.fillStyle = '#8A7A6A';
+    context.fillRect(0, height * 0.12, width, height * 0.035);
+    context.fillStyle = '#2B2622';
+    context.fillRect(0, 0, width, height * 0.125);
+
     function drawQuadraticCurveTo()
     {
         for (let x = -20; x < width + 20; x += 16)
@@ -43,13 +50,6 @@ export function sakuFace(context: CanvasRenderingContext2D, width: number, heigh
             context.stroke();
         }
     }
-
-    context.fillStyle = 'rgba(242,214,178,.8)';
-    context.fillRect(0, height * 0.15, width, height * 0.06);
-    context.fillStyle = '#8A7A6A';
-    context.fillRect(0, height * 0.12, width, height * 0.035);
-    context.fillStyle = '#2B2622';
-    context.fillRect(0, 0, width, height * 0.125);
 }
 
 export const unlit = (color2: number) => new MeshBasicMaterial({ color: color2 });
@@ -159,9 +159,18 @@ export function updStew(dt: number)
         h[index] = stewH(POT.x + pts[index * 2], POT.z + pts[index * 2 + 1]);
     }
 
-    placeEnd22();
+    placeTriangles();
 
-    function placeEnd22()
+    // patches of fat on top, drifting, and going round with the stew
+    placeProgress();
+
+    if (!stirring)
+    {
+        end2.whirl *= Math.exp(-dt * 1.5);
+        end2.boil += (0.15 - end2.boil) * Math.min(1, dt * 2);
+    }
+
+    function placeTriangles()
     {
         for (let time = 0; time < tri.length / 3; time++)
         {
@@ -224,9 +233,6 @@ export function updStew(dt: number)
         });
     }
 
-    // patches of fat on top, drifting, and going round with the stew
-    placeProgress();
-
     function placeProgress()
     {
         for (const mesh2 of values.fat)
@@ -268,12 +274,6 @@ export function updStew(dt: number)
             end2.puff = 0.45 - lv * 0.3;
             steamFx(effectOrigin.set(POT.x, STEW_Y + 0.1, POT.z), lv > UPD_STEW_LV_THRESHOLD ? 3 : 1);
         }
-    }
-
-    if (!stirring)
-    {
-        end2.whirl *= Math.exp(-dt * 1.5);
-        end2.boil += (0.15 - end2.boil) * Math.min(1, dt * 2);
     }
 }
 
@@ -365,6 +365,16 @@ export function stirStep(values: Set, got: number[]): Step
 
             placeEnd2();
 
+            if (time >= STIR_GRACE + STIR_S)
+            {
+                this_.stars = STARS[3](got);
+                callout({ text: `${Math.round(got[1] / STIR_S * 100)}% in the band`, at: effectOrigin.set(POT.x, STEW_Y + 0.4, POT.z), score: this_.stars / 3, big: this_.stars === UPDATE_THIS__STARS_VALUE });
+                this_.done = true;
+                boil(null);
+                stirring = false;
+                end2.rise = 1;
+            }
+
             function placeEnd2()
             {
                 if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok)
@@ -410,16 +420,6 @@ export function stirStep(values: Set, got: number[]): Step
                     wake = 0.12;
                     wave({ x: lx, z: lz, first2: 0.004 + lv * 0.008 });
                 }
-            }
-
-            if (time >= STIR_GRACE + STIR_S)
-            {
-                this_.stars = STARS[3](got);
-                callout({ text: `${Math.round(got[1] / STIR_S * 100)}% in the band`, at: effectOrigin.set(POT.x, STEW_Y + 0.4, POT.z), score: this_.stars / 3, big: this_.stars === UPDATE_THIS__STARS_VALUE });
-                this_.done = true;
-                boil(null);
-                stirring = false;
-                end2.rise = 1;
             }
         },
         down(x, y)

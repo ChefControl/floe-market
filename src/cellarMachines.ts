@@ -12,6 +12,10 @@ later(() =>
 
     addChute2();
 
+    const group2 = add(cellar, new Group());
+    group2.position.set(SACKS.x, CY, SACKS.z);
+    drawChalk();
+
     function addChute2()
     {
         for (const factor of ['rice', 'fish'] as const)
@@ -80,7 +84,7 @@ later(() =>
             ch.rotation.z = Math.atan2(CHUTE.y0 - CHUTE.y1, run);
 
             // (in its own space: x along it, up the slope; y up off the bed's top; z across)
-            const addAddChute = () =>
+            const buildChute = () =>
             {
                 box({ parent: ch, color: WOOD_DARK, x: 0, y: -0.045, z: 0, sx: len, sy: 0.03, sz: 0.46 });
                 [-0.15, 0, 0.15].forEach((dz, i) => box({ parent: ch, color: i % 2 ? CEDAR_DARK : CEDAR, x: 0, y: -0.015, z: dz, sx: len, sy: 0.03, sz: 0.145 }));
@@ -291,13 +295,9 @@ later(() =>
                 }
             };
 
-            addAddChute();
+            buildChute();
         }
     }
-
-    const group2 = add(cellar, new Group());
-    group2.position.set(SACKS.x, CY, SACKS.z);
-    drawChalk();
 
     function drawChalk()
     {
@@ -330,17 +330,6 @@ later(() =>
 
             drawBeginPath();
 
-            function drawBeginPath()
-            {
-                for (const y of [height3 / 3, (height3 * 2) / 3])
-                {
-                    cx.beginPath();
-                    cx.moveTo(10, y);
-                    cx.lineTo(width2 - 10, y);
-                    cx.stroke();
-                }
-            }
-
             cx.beginPath();
             cx.moveTo(62, 10);
             cx.lineTo(62, height3 - 10);
@@ -364,6 +353,17 @@ later(() =>
                     cx.stroke();
                 }
             });
+
+            function drawBeginPath()
+            {
+                for (const y of [height3 / 3, (height3 * 2) / 3])
+                {
+                    cx.beginPath();
+                    cx.moveTo(10, y);
+                    cx.lineTo(width2 - 10, y);
+                    cx.stroke();
+                }
+            }
         });
         const bw   = 0.9;
         const bh   = 0.56;

@@ -129,6 +129,8 @@ export function cellarWork(point: XZ, dt: number)
 
     placePlayer2();
 
+    placePlayer();
+
     function placePlayer2()
     {
         if (here)
@@ -197,8 +199,6 @@ export function cellarWork(point: XZ, dt: number)
             playerAtPot(dt);
         }
     }
-
-    placePlayer();
 
     function placePlayer()
     {

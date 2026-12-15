@@ -171,9 +171,9 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
         return group2;
     };
 
-    return finishPlaceCleats();
+    return buildCleats();
 
-    function finishPlaceCleats(): UnderBelt
+    function buildCleats(): UnderBelt
     {
         const cleats: { cl: InstancedMesh; len: number; run: number }[] = [];
         let moved                                                       = 0;
@@ -237,6 +237,8 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
 
                 addBelt();
 
+                return { s: stretch, g: group2, belt, up: stretch.up ? hood(group2, 0, -1) : null, down: stretch.down ? hood(group2, run, 1) : null };
+
                 function addBelt()
                 {
                     for (const z of [0.02, len - 0.02])
@@ -271,8 +273,6 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
                         }
                     }
                 }
-
-                return { s: stretch, g: group2, belt, up: stretch.up ? hood(group2, 0, -1) : null, down: stretch.down ? hood(group2, run, 1) : null };
             }
         });
         placeCleats();
