@@ -296,6 +296,8 @@ TypeScript + [three.js r186](https://threejs.org/), bundled with [Vite](https://
 | --- | --- |
 | `npm run dev` | Dev server with hot reload |
 | `npm run typecheck` | Type-check only |
+| `npm run lint` | Lint: fails on problems the code didn't have before ([AGENTS.md](../AGENTS.md)) |
+| `npm run check` | Type-check and lint |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve the production build |
 | `npm test` | Unit tests with coverage (fails below the thresholds in `vite.config.ts`) |

@@ -16,6 +16,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Lint (scripts/lint.mjs): fails on problems the code didn't have before. A pull request is held to the baseline of the
+  # branch it merges into, so it can't raise its own. If the owner accepts a raised baseline, this job stays red on that
+  # pull request and goes green once it's merged.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE"
+          # (the base branch has no baseline until the pull request that adds it is merged)
+          if git cat-file -e FETCH_HEAD:lint-baseline.json; then git show FETCH_HEAD:lint-baseline.json > lint-baseline.json; fi
+      - run: npm run lint
+
   # The unit tests, in four shards side by side, each on a runner of its own: most of them load the whole game, some
   # hundreds of times, which on one runner took over ten minutes. The shards split the files by how long each takes
   # (test/shards.ts). Each shard keeps its results and coverage in a blob for build to merge.

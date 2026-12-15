@@ -1,0 +1,331 @@
+{
+ "src/ads.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/angler.ts": {
+  "eslint(max-lines-per-function)": 1,
+  "eslint(max-params)": 1
+ },
+ "src/audio.ts": {
+  "eslint(no-console)": 1
+ },
+ "src/backdrop.ts": {
+  "eslint(max-lines-per-function)": 1,
+  "eslint(max-params)": 1
+ },
+ "src/band.ts": {
+  "import(no-cycle)": 1
+ },
+ "src/batch.ts": {
+  "eslint(complexity)": 1,
+  "typescript(no-unsafe-assignment)": 2
+ },
+ "src/beach.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-params)": 2
+ },
+ "src/beachEdge.ts": {
+  "eslint(max-lines-per-function)": 1
+ },
+ "src/bin.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/blackjackTable.ts": {
+  "eslint(max-lines)": 1
+ },
+ "src/bowlLine.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/casino.ts": {
+  "import(no-cycle)": 4
+ },
+ "src/casinoSalon.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-lines)": 1,
+  "eslint(max-lines-per-function)": 1,
+  "import(no-cycle)": 1
+ },
+ "src/cellar.ts": {
+  "eslint(complexity)": 5,
+  "eslint(max-lines)": 1,
+  "eslint(max-lines-per-function)": 8,
+  "eslint(max-params)": 5,
+  "typescript(no-unsafe-argument)": 6,
+  "typescript(no-unsafe-assignment)": 1,
+  "typescript(no-unsafe-member-access)": 1
+ },
+ "src/cellarHands.ts": {
+  "eslint(complexity)": 1
+ },
+ "src/cellarLooks.ts": {
+  "eslint(max-lines)": 1,
+  "eslint(max-lines-per-function)": 2,
+  "eslint(max-params)": 2,
+  "import(no-cycle)": 2
+ },
+ "src/chanko.ts": {
+  "eslint(max-lines)": 1,
+  "eslint(max-lines-per-function)": 2,
+  "eslint(max-params)": 1,
+  "typescript(no-unsafe-argument)": 8,
+  "typescript(no-unsafe-assignment)": 1
+ },
+ "src/characters.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-lines)": 1,
+  "eslint(max-params)": 3,
+  "typescript(no-unsafe-argument)": 2,
+  "typescript(no-unsafe-assignment)": 2,
+  "typescript(no-unsafe-call)": 2
+ },
+ "src/cloud.ts": {
+  "import(no-cycle)": 1
+ },
+ "src/club.ts": {
+  "eslint(complexity)": 1
+ },
+ "src/creatures.ts": {
+  "eslint(max-lines-per-function)": 1,
+  "eslint(max-params)": 3
+ },
+ "src/crowd.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-params)": 1,
+  "import(no-cycle)": 1
+ },
+ "src/dohyo.ts": {
+  "eslint(complexity)": 3
+ },
+ "src/doorway.ts": {
+  "import(no-cycle)": 1
+ },
+ "src/eddie.ts": {
+  "import(no-cycle)": 2
+ },
+ "src/errors.ts": {
+  "typescript(no-base-to-string)": 1
+ },
+ "src/family.ts": {
+  "typescript(no-unsafe-argument)": 1
+ },
+ "src/fight.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-depth)": 1,
+  "eslint(max-lines)": 1
+ },
+ "src/fx.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/game.ts": {
+  "eslint(complexity)": 1
+ },
+ "src/gong.ts": {
+  "import(no-cycle)": 1,
+  "typescript(no-floating-promises)": 1
+ },
+ "src/gyoji.ts": {
+  "eslint(max-lines-per-function)": 1,
+  "eslint(max-params)": 2
+ },
+ "src/hazard.ts": {
+  "eslint(complexity)": 1,
+  "typescript(switch-exhaustiveness-check)": 1
+ },
+ "src/icons.ts": {
+  "eslint(max-lines)": 1,
+  "eslint(max-params)": 1
+ },
+ "src/icons/kit.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/icons/nature.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/items.ts": {
+  "typescript(no-unsafe-return)": 2
+ },
+ "src/loanDesk.ts": {
+  "import(no-cycle)": 1
+ },
+ "src/looks.ts": {
+  "import(no-cycle)": 2
+ },
+ "src/machines.ts": {
+  "eslint(max-lines-per-function)": 1
+ },
+ "src/meet.ts": {
+  "import(no-cycle)": 4
+ },
+ "src/monteTable.ts": {
+  "import(no-cycle)": 1
+ },
+ "src/music.ts": {
+  "eslint(complexity)": 1,
+  "import(no-cycle)": 3
+ },
+ "src/offer.ts": {
+  "eslint(complexity)": 1,
+  "import(no-cycle)": 3
+ },
+ "src/playerUpdate.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-lines-per-function)": 1
+ },
+ "src/pointers.ts": {
+  "unicorn(no-useless-spread)": 1
+ },
+ "src/pooled.ts": {
+  "eslint(complexity)": 1,
+  "typescript(no-this-alias)": 1,
+  "typescript(no-unsafe-argument)": 1
+ },
+ "src/potMusic.ts": {
+  "typescript(no-unsafe-argument)": 1
+ },
+ "src/presents.ts": {
+  "typescript(no-floating-promises)": 1,
+  "typescript(no-misused-promises)": 1
+ },
+ "src/propsAds.ts": {
+  "eslint(max-params)": 2
+ },
+ "src/propsFarm.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/propsKitchen.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/propsMachines.ts": {
+  "typescript(no-unsafe-assignment)": 1
+ },
+ "src/propsSpring.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/propsWorld.ts": {
+  "eslint(max-lines-per-function)": 1
+ },
+ "src/rainTune.ts": {
+  "eslint(complexity)": 1
+ },
+ "src/restaurant.ts": {
+  "eslint(max-lines)": 1,
+  "typescript(no-unsafe-argument)": 1
+ },
+ "src/resto.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-lines)": 1,
+  "eslint(max-lines-per-function)": 2,
+  "eslint(max-params)": 6,
+  "import(no-cycle)": 4
+ },
+ "src/restoSound.ts": {
+  "import(no-cycle)": 1
+ },
+ "src/ring.ts": {
+  "import(no-cycle)": 9
+ },
+ "src/ringKitchen.ts": {
+  "eslint(max-params)": 1,
+  "typescript(no-unsafe-assignment)": 1
+ },
+ "src/roomTone.ts": {
+  "import(no-cycle)": 2
+ },
+ "src/rope.ts": {
+  "typescript(no-unsafe-assignment)": 1
+ },
+ "src/runner.ts": {
+  "eslint(complexity)": 1
+ },
+ "src/save.ts": {
+  "import(no-cycle)": 5,
+  "typescript(no-unsafe-member-access)": 1
+ },
+ "src/shop.ts": {
+  "import(no-cycle)": 4
+ },
+ "src/singer.ts": {
+  "eslint(max-params)": 2
+ },
+ "src/southDoor.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-lines-per-function)": 1,
+  "eslint(max-params)": 1,
+  "import(no-cycle)": 4
+ },
+ "src/spotlight.ts": {
+  "import(no-cycle)": 1
+ },
+ "src/stage.ts": {
+  "import(no-cycle)": 3
+ },
+ "src/swarm.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-lines-per-function)": 1,
+  "typescript(no-unsafe-argument)": 2,
+  "typescript(no-unsafe-assignment)": 1
+ },
+ "src/tutorial.ts": {
+  "eslint(complexity)": 1,
+  "import(no-cycle)": 3,
+  "typescript(no-unsafe-argument)": 1
+ },
+ "src/underBelt.ts": {
+  "eslint(max-lines-per-function)": 1,
+  "eslint(max-params)": 2
+ },
+ "src/undertow.ts": {
+  "import(no-cycle)": 7
+ },
+ "src/unlocks.ts": {
+  "eslint(complexity)": 1,
+  "eslint(max-params)": 1,
+  "import(no-cycle)": 4,
+  "typescript(no-floating-promises)": 1,
+  "typescript(no-misused-promises)": 1
+ },
+ "src/village.ts": {
+  "eslint(max-params)": 1
+ },
+ "src/wallOfShame.ts": {
+  "import(no-cycle)": 1
+ },
+ "test/balance.sim.test.ts": {
+  "vitest(expect-expect)": 1
+ },
+ "test/bot.ts": {
+  "eslint(complexity)": 3,
+  "eslint(no-console)": 2
+ },
+ "test/capacity.sim.test.ts": {
+  "eslint(complexity)": 1,
+  "vitest(expect-expect)": 1
+ },
+ "test/finishers.test.ts": {
+  "eslint(complexity)": 1
+ },
+ "test/place.test.ts": {
+  "vitest(expect-expect)": 2
+ },
+ "test/report.test.ts": {
+  "typescript(no-base-to-string)": 1
+ },
+ "test/rules/reports.test.ts": {
+  "vitest(expect-expect)": 9
+ },
+ "test/rules/scores.test.ts": {
+  "vitest(expect-expect)": 1
+ },
+ "test/rules/shame.test.ts": {
+  "vitest(expect-expect)": 4
+ },
+ "test/stage2.sim.test.ts": {
+  "vitest(expect-expect)": 1
+ },
+ "test/sushi.test.ts": {
+  "vitest(expect-expect)": 1
+ },
+ "test/underBelt.test.ts": {
+  "vitest(expect-expect)": 1
+ }
+}
