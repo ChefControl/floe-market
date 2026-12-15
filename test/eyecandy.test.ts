@@ -9,40 +9,40 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadGame } from './helpers';
 
 /** Whether `o` and everything it's in are showing. */
-const shown = (o: Object3D) => { for (let p: Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true; };
+const shown = (object: Object3D) => { for (let point: Object3D | null = object; point; point = point.parent) if (!point.visible) return false; return true; };
 /** Baked the new way (kit.ts pack): a byte per normal. */
-const packed = (g: BufferGeometry) => g.attributes.normal?.array instanceof Int8Array;
+const packed = (geometry2: BufferGeometry) => geometry2.attributes.normal?.array instanceof Int8Array;
 
 /** The same seeded luck as setup.ts. */
 function seeded(seed: number) {
   return () => {
     seed = seed + 0x6D2B79F5 | 0;
-    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    let time = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    time = time + Math.imul(time ^ time >>> 7, 61 | time) ^ time;
+    return ((time ^ time >>> 14) >>> 0) / 4294967296;
   };
 }
 
 /** Loads the game with the graphics already chosen on this device. */
-async function loadWith(q: 'potato' | 'low' | 'high') {
+async function loadWith(other: 'potato' | 'low' | 'high') {
   const get = Storage.prototype.getItem;
-  const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, k: string) {
-    return k === 'floe-market-graphics' ? q : get.call(this, k);
+  const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
+    return key === 'floe-market-graphics' ? other : get.call(this, key);
   });
-  const g = await loadGame();
+  const game = await loadGame();
   spy.mockRestore();
-  return g;
+  return game;
 }
 
 describe('eye candy', () => {
   it('draws the scenery and props on High, and on Low exactly as before: nothing of the new kind shows', async () => {
-    const g = await loadGame();
+    const game = await loadGame();
     const { Person } = await import('../src/characters');
     const { choose } = await import('../src/graphics');
-    const inPerson = (o: Object3D) => { for (let p: Object3D | null = o; p; p = p.parent) if (p instanceof Person) return true; return false; };
+    const inPerson = (object: Object3D) => { for (let point: Object3D | null = object; point; point = point.parent) if (point instanceof Person) return true; return false; };
     const newKind = () => {
       const found: Object3D[] = [];
-      g.render.scene.traverse(o => { if (o instanceof Mesh && !inPerson(o) && shown(o) && packed(o.geometry)) found.push(o); });
+      game.render.scene.traverse(object => { if (object instanceof Mesh && !inPerson(object) && shown(object) && packed(object.geometry)) found.push(object); });
       return found;
     };
     expect(newKind().length).toBeGreaterThan(5); // the deck, the fences, the counter, the sign, the bench...
@@ -70,10 +70,10 @@ describe('eye candy', () => {
     const drawn = (scene: Object3D, less: Object3D[] = []) => {
       const out: string[] = [];
       scene.updateMatrixWorld(true);
-      scene.traverse(o => {
-        if (!(o instanceof Mesh) || !shown(o)) return;
-        for (let up: Object3D | null = o; up; up = up.parent) if (less.includes(up)) return;
-        out.push(`${o.geometry.attributes.position?.count} ${o.matrixWorld.elements.map(e => e.toFixed(3))}`);
+      scene.traverse(object => {
+        if (!(object instanceof Mesh) || !shown(object)) return;
+        for (let up: Object3D | null = object; up; up = up.parent) if (less.includes(up)) return;
+        out.push(`${object.geometry.attributes.position?.count} ${object.matrixWorld.elements.map(element => element.toFixed(3))}`);
       });
       return out.sort();
     };
@@ -91,17 +91,17 @@ describe('eye candy', () => {
   it("copies the shapes it bakes without building a spare one first, taking the luck three.js' own copy took", async () => {
     const { copyGeo } = await import('../src/render');
     /** How many numbers `f` draws from the luck. */
-    const draws = (f: () => unknown) => {
+    const draws = (callback: () => unknown) => {
       const luck = Math.random;
-      let n = 0;
-      Math.random = () => { n++; return luck(); };
-      try { f(); } finally { Math.random = luck; }
-      return n;
+      let count2 = 0;
+      Math.random = () => { count2++; return luck(); };
+      try { callback(); } finally { Math.random = luck; }
+      return count2;
     };
     // clone() would build a 32-sided cylinder first, then copy this one over it
     expect(copyGeo(new CylinderGeometry(1, 1, 1, 8))).not.toBeInstanceOf(CylinderGeometry);
-    const s = new Shape().moveTo(0, 0).lineTo(1, 0).lineTo(0, 1);
-    const shapes = [new CylinderGeometry(1, 1, 1, 8), new SphereGeometry(1, 7, 5), new ShapeGeometry(s), new ExtrudeGeometry(s)];
+    const shape = new Shape().moveTo(0, 0).lineTo(1, 0).lineTo(0, 1);
+    const shapes = [new CylinderGeometry(1, 1, 1, 8), new SphereGeometry(1, 7, 5), new ShapeGeometry(shape), new ExtrudeGeometry(shape)];
     for (const geo of shapes) {
       // one name each, and a Shape's geometry a second, for the shape its clone() makes first
       expect(draws(() => copyGeo(geo))).toBe(draws(() => geo.clone()));
@@ -114,58 +114,58 @@ describe('eye candy', () => {
   });
 
   it('rolls the sea and rocks the floes on High, with the flat sea and its foam on Low', async () => {
-    const g = await loadGame();
+    const game = await loadGame();
     const { choose } = await import('../src/graphics');
     const seas: Mesh[] = [];
-    g.render.scene.traverse(o => { if (o instanceof Mesh && (o.material as { customProgramCacheKey?: () => string }).customProgramCacheKey?.() === 'sea') seas.push(o); });
+    game.render.scene.traverse(object => { if (object instanceof Mesh && (object.material as { customProgramCacheKey?: () => string }).customProgramCacheKey?.() === 'sea') seas.push(object); });
     // the bay as it always was, and the rest of it west and out to sea, far enough that the casino yacht sailing in
     // never shows its edge
     expect(seas).toHaveLength(3);
     expect(seas.every(shown)).toBe(true);
     const box = new Box3();
-    for (const s of seas) box.union(new Box3().setFromObject(s));
+    for (const sea of seas) box.union(new Box3().setFromObject(sea));
     expect(box.min.x).toBeLessThan(-90);
     expect(box.min.z).toBeLessThan(-62);
     // its edges stay straight, so it meets the shore where the flat sea did, and the points along them on the grid, so
     // the pieces meet point to point
     const { seaGeometry } = await import('../src/sea');
-    const geo = seaGeometry(9, 5.4), p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i);
+    const geo = seaGeometry(9, 5.4), point = geo.attributes.position;
+    for (let i = 0; i < point.count; i++) {
+      const x = point.getX(i), y = point.getY(i);
       expect(Math.abs(x) <= 4.5001 && Math.abs(y) <= 2.7001).toBe(true);
       if (Math.abs(Math.abs(x) - 4.5) < 1e-3) expect((y + 2.7) / 0.9).toBeCloseTo(Math.round((y + 2.7) / 0.9), 5);
       if (Math.abs(Math.abs(y) - 2.7) < 1e-3) expect((x + 4.5) / 0.9).toBeCloseTo(Math.round((x + 4.5) / 0.9), 5);
     }
     choose('low');
     expect(seas.some(shown)).toBe(false);
-    g.run(1); // and the floes still bob
+    game.run(1); // and the floes still bob
   });
 
   it('lightens the renderer on Low: a smaller shadow map with hard edges', async () => {
-    const g = await loadGame();
+    const game = await loadGame();
     const { choose } = await import('../src/graphics');
-    const { sun } = g.render;
+    const { sun } = game.render;
     expect([sun.shadow.mapSize.x, sun.shadow.radius]).toEqual([1024, 3]);
     choose('low');
     expect([sun.shadow.mapSize.x, sun.shadow.radius]).toEqual([512, 1]);
-    g.render.shadowSize.px = 2048; // stage 2's wider shadows
-    g.render.fitRenderer();
+    game.render.shadowSize.px = 2048; // stage 2's wider shadows
+    game.render.fitRenderer();
     expect(sun.shadow.mapSize.x).toBe(1024);
     choose('high');
     expect(sun.shadow.mapSize.x).toBe(2048);
   });
 
   it('sets off effects on High only, each kind drawn at once, gone when they settle', async () => {
-    const g = await loadGame();
+    const game = await loadGame();
     const { choose } = await import('../src/graphics');
     const fx = await import('../src/fx');
-    const { V } = g.util;
+    const { V } = game.util;
     const bits = () => {
-      let n = 0;
-      g.render.scene.traverse(o => { if (o instanceof InstancedMesh && o.name === 'fx') n += o.count; });
-      return n;
+      let count2 = 0;
+      game.render.scene.traverse(object => { if (object instanceof InstancedMesh && object.name === 'fx') count2 += object.count; });
+      return count2;
     };
-    const before = g.render.scene.children.length;
+    const before = game.render.scene.children.length;
     fx.splashFx({ x: -2, z: -9 });
     fx.chipsFx(V(0.5, 1, -5.6));
     fx.coinsFx(V(0, 1, 0));
@@ -173,19 +173,19 @@ describe('eye candy', () => {
     fx.unlockFx({ x: 0, z: 2 });
     fx.chimney(V(26, 3, 6));
     fx.steamer(V(0, 1, 0), () => true);
-    g.run(0.1);
+    game.run(0.1);
     expect(bits()).toBeGreaterThan(40);
-    expect(g.render.scene.children.length).toBe(before); // nothing new made while playing
+    expect(game.render.scene.children.length).toBe(before); // nothing new made while playing
     fx.coinsFx(V(0, 1, 0)); // a moment later, more bills: no more coins yet
-    g.run(4);
+    game.run(4);
     // only the chimneys' and the pot's puffs now: a few seconds' worth each (smoke every ~0.2 s, steam every ~0.3 s)
     const steady = bits();
     expect(steady).toBeGreaterThan(0);
     expect(steady).toBeLessThan(60);
     choose('low');
-    g.run(0.1);
+    game.run(0.1);
     fx.splashFx({ x: -2, z: -9 });
-    g.run(0.1);
+    game.run(0.1);
     expect(bits()).toBe(0);
   });
 
@@ -194,12 +194,12 @@ describe('eye candy', () => {
     const kit = await import('../src/kit');
     const { choose } = await import('../src/graphics');
     const { setSeason, season } = await import('../src/season');
-    const b = new kit.Build()
+    const build = new kit.Build()
       .add(kit.rbox(1, 0.2, 0.5), 0xC3875D, 0, 0, 0)
       .add(new SphereGeometry(1, 4, 3).toNonIndexed(), 0xFFFFFF, 1, 0, 0, [0, 1, 0], 0.5)
       .add(kit.K.ball, 0xFFFFFF, 0, 0.2, 0, null, 0.01);
-    const m = b.mesh();
-    const geo = m.geometry;
+    const mesh2 = build.mesh();
+    const geo = mesh2.geometry;
     expect(packed(geo)).toBe(true);
     expect(geo.attributes.color.array).toBeInstanceOf(Uint8Array);
     expect(geo.attributes.uv).toBeUndefined();
@@ -209,11 +209,11 @@ describe('eye candy', () => {
     const own = kit.rbox(1, 0.2, 0.5).index!.count + ball + kit.K.ball.index!.count;
     // its shadow comes after it, drawn only in the shadow pass: the box plain, the ball as it was, the speck left out
     expect([geo.drawRange.start, geo.drawRange.count, geo.index!.count]).toEqual([0, own, own + 36 + ball]);
-    (m.onBeforeShadow as () => void)();
+    (mesh2.onBeforeShadow as () => void)();
     expect(geo.drawRange.start).toBe(own);
-    (m.onAfterShadow as () => void)();
+    (mesh2.onAfterShadow as () => void)();
     expect([geo.drawRange.start, geo.drawRange.count]).toEqual([0, own]);
-    expect(b.mesh(false).geometry.index!.count).toBe(own);
+    expect(build.mesh(false).geometry.index!.count).toBe(own);
     expect(kit.rbox(1, 0.2, 0.5)).toBe(kit.rbox(1, 0.2, 0.5)); // shared by size
     expect(kit.shade(0x808080, 0.5)).toBe(0x404040);
     expect(kit.mix(0x000000, 0xFFFFFF, 0.5)).toBe(0x808080);
@@ -242,20 +242,20 @@ describe('eye candy', () => {
     const { Person } = await import('../src/characters');
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const frame = (s = 0.05) => { now += s * 1000; scene.updateMatrixWorld(); scene.onBeforeRender(null!, null!, null!, null!, null!, null!); };
+    const frame = (scale = 0.05) => { now += scale * 1000; scene.updateMatrixWorld(); scene.onBeforeRender(null!, null!, null!, null!, null!, null!); };
     batchStill(scene);
     const box = new BoxGeometry(1, 1, 1), lamp = new MeshLambertMaterial({ color: 0xFFEEAA, emissive: 0x332200 });
     // three plain colours and a lamp, side by side in one patch of the map, and someone standing there
-    const parts = [mat(0xC3875D), mat(0x8A5A3B), mat(0xC3875D), lamp].map((m, i) => {
-      const o = new Mesh(box, m); o.position.set(1000 + i * 2, 0, 1000); scene.add(o); return o;
+    const parts = [mat(0xC3875D), mat(0x8A5A3B), mat(0xC3875D), lamp].map((material2, i) => {
+      const mesh2 = new Mesh(box, material2); mesh2.position.set(1000 + i * 2, 0, 1000); scene.add(mesh2); return mesh2;
     });
     const person = new Person(0x4A90D9); person.position.set(1000, 0, 1003); scene.add(person);
     /** The merged meshes out there (away from the game's own). */
-    const merged = () => (scene.getObjectByName('batches')!.children as Mesh[]).filter(o => {
-      o.geometry.computeBoundingBox();
-      return o.geometry.boundingBox!.min.x > 990;
+    const merged = () => (scene.getObjectByName('batches')!.children as Mesh[]).filter(mesh2 => {
+      mesh2.geometry.computeBoundingBox();
+      return mesh2.geometry.boundingBox!.min.x > 990;
     });
-    const paint = () => merged().filter(o => o.geometry.attributes.color);
+    const paint = () => merged().filter(mesh2 => mesh2.geometry.attributes.color);
     const before = batchInfo().rebuilds;
     frame();
     expect(merged()).toHaveLength(0); // not until they've stood still a moment
@@ -266,8 +266,8 @@ describe('eye candy', () => {
     for (let i = 0; i < 24; i++) frame();
     // the plain colours in one mesh, painted; the lamp (it glows) in its own; the person not at all
     expect(merged()).toHaveLength(2);
-    expect(parts.map(p => p.layers.mask)).toEqual([0, 0, 0, 0]);
-    expect(person.body.children.every(c => c.layers.mask === 1)).toBe(true);
+    expect(parts.map(point => point.layers.mask)).toEqual([0, 0, 0, 0]);
+    expect(person.body.children.every(object => object.layers.mask === 1)).toBe(true);
     expect(paint()[0].geometry.attributes.position.count).toBe(3 * box.attributes.position.count);
     // one moves: it's drawn by itself at once, and the rest merged without it
     parts[1].position.y = 0.5;
@@ -281,7 +281,7 @@ describe('eye candy', () => {
     expect([parts[0].layers.mask, parts[2].layers.mask]).toEqual([1, 1]);
     expect(paint()).toHaveLength(0);
     expect(batchInfo().rebuilds).toBeGreaterThan(before);
-    for (const o of [...parts, person]) scene.remove(o);
+    for (const person2 of [...parts, person]) scene.remove(person2);
     frame();
   });
 });

@@ -15,18 +15,18 @@ interface Flight {
 }
 const flights: Flight[] = [];
 
-export function fly(m: Object3D, toFn: () => Vector3, dur: number, arc: number, done?: () => void) {
-  flights.push({ m, from: m.position.clone(), toFn, t: 0, dur, arc, done });
+export function fly(object: Object3D, toFn: () => Vector3, dur: number, arc: number, done?: () => void) {
+  flights.push({ m: object, from: object.position.clone(), toFn, t: 0, dur, arc, done });
 }
 
 export function updFlights(dt: number) {
   // Forward, so flights that finish on the same frame land in launch order (and in their reserved slots).
   for (let i = 0; i < flights.length; i++) {
-    const f = flights[i]; f.t += dt;
-    const k = Math.min(1, f.t / f.dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    f.m.position.lerpVectors(f.from, f.toFn(), e);
-    f.m.position.y += f.arc * 4 * k * (1 - k);
-    if (k >= 1) { flights.splice(i--, 1); if (f.done) f.done(); }
+    const flight = flights[i]; flight.t += dt;
+    const factor = Math.min(1, flight.t / flight.dur), entry = factor < .5 ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
+    flight.m.position.lerpVectors(flight.from, flight.toFn(), entry);
+    flight.m.position.y += flight.arc * 4 * factor * (1 - factor);
+    if (factor >= 1) { flights.splice(i--, 1); if (flight.done) flight.done(); }
   }
 }
 
@@ -47,25 +47,25 @@ export class Holder {
   }
 
   get incoming() { return this.inbound.length; }
-  get n() { return this.items.length + this.inbound.length; }
-  hasRoom() { return this.n < this.cap; }
+  get count2() { return this.items.length + this.inbound.length; }
+  hasRoom() { return this.count2 < this.cap; }
   /** Everything held, including items still flying in. */
   all() { return this.items.concat(this.inbound); }
 
-  receive(m: Mesh, dur = 0.3, arc = 0.9, cb?: (m: Mesh) => void) {
-    const idx = this.n; this.inbound.push(m);
-    if (!m.parent) scene.add(m);
-    fly(m, () => this.slot(idx), dur, arc, () => {
-      this.inbound.splice(this.inbound.indexOf(m), 1); this.items.push(m);
-      m.position.copy(this.slot(this.items.length - 1));
-      if (cb) cb(m);
+  receive(mesh: Mesh, dur = 0.3, arc = 0.9, cb?: (mesh2: Mesh) => void) {
+    const idx = this.count2; this.inbound.push(mesh);
+    if (!mesh.parent) scene.add(mesh);
+    fly(mesh, () => this.slot(idx), dur, arc, () => {
+      this.inbound.splice(this.inbound.indexOf(mesh), 1); this.items.push(mesh);
+      mesh.position.copy(this.slot(this.items.length - 1));
+      if (cb) cb(mesh);
     });
   }
 
-  put(m: Mesh) {
-    this.items.push(m);
-    m.position.copy(this.slot(this.items.length - 1));
-    scene.add(m);
+  put(mesh: Mesh) {
+    this.items.push(mesh);
+    mesh.position.copy(this.slot(this.items.length - 1));
+    scene.add(mesh);
   }
 
   take() { return this.items.pop() ?? null; }
@@ -80,25 +80,25 @@ export class Holder {
 
   /** How many landed items there are of a kind. */
   count(kind: string) {
-    return this.items.filter(m => m.userData.kind === kind).length;
+    return this.items.filter(mesh => mesh.userData.kind === kind).length;
   }
 
   layout(rotY?: number) {
     for (let i = 0; i < this.items.length; i++) {
-      const m = this.items[i];
-      m.position.copy(this.slot(i));
-      if (rotY !== undefined) m.rotation.y = rotY;
+      const mesh = this.items[i];
+      mesh.position.copy(this.slot(i));
+      if (rotY !== undefined) mesh.rotation.y = rotY;
     }
   }
 
   clear() {
-    this.items.forEach(m => scene.remove(m));
+    this.items.forEach(mesh => scene.remove(mesh));
     this.items.length = 0;
   }
 }
 
 /** Stack slot in front of a walking character's chest. */
 export function carrySlot(ent: { g: Object3D; h: number }, i: number) {
-  const f = fwd(ent.h);
-  return V(ent.g.position.x + f.x * 0.42, ent.g.position.y + 0.5 + i * 0.085, ent.g.position.z + f.z * 0.42);
+  const vector = fwd(ent.h);
+  return V(ent.g.position.x + vector.x * 0.42, ent.g.position.y + 0.5 + i * 0.085, ent.g.position.z + vector.z * 0.42);
 }

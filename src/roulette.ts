@@ -13,7 +13,7 @@ export const WHEEL = [
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
 export type PocketColor = 'red' | 'black' | 'green';
-export const colorOf = (n: number): PocketColor => n === 0 ? 'green' : RED.has(n) ? 'red' : 'black';
+export const colorOf = (count: number): PocketColor => count === 0 ? 'green' : RED.has(count) ? 'red' : 'black';
 
 /** A bet is the colour the ball should land on. */
 export type Bet = PocketColor;
@@ -50,8 +50,8 @@ export function startRound(bet: Bet, stake: number, cash: number, rng: () => num
 }
 
 /** What the table says once a round's settled: the pocket, and the win or loss. */
-export function resultLine(r: RouletteRound) {
-  const color = colorOf(r.pocket);
-  const name = `${r.pocket} ${color[0].toUpperCase()}${color.slice(1)}`;
-  return r.win > 0 ? `${name}: you win ${money(r.win)}!` : `${name}: the house wins.`;
+export function resultLine(rouletteRound: RouletteRound) {
+  const color = colorOf(rouletteRound.pocket);
+  const name = `${rouletteRound.pocket} ${color[0].toUpperCase()}${color.slice(1)}`;
+  return rouletteRound.win > 0 ? `${name}: you win ${money(rouletteRound.win)}!` : `${name}: the house wins.`;
 }

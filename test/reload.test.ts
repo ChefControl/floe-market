@@ -3,19 +3,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import indexHtml from '../index.html?raw';
 
-const $ = (id: string) => document.getElementById(id)!;
+const elementById = (id: string) => document.getElementById(id)!;
 
 beforeEach(() => { sessionStorage.clear(); vi.resetModules(); });
-afterEach(() => { $('err').style.display = ''; $('err').textContent = ''; });
+afterEach(() => { elementById('err').style.display = ''; elementById('err').textContent = ''; });
 
 describe("index.html, when the game's script is missing", () => {
   const src = /<script>([\s\S]*?)<\/script>/.exec(indexHtml)![1];
   /** Runs the inline script with its listener and the reload caught, and returns a way to fail a file. */
   function boot() {
-    let onError: (e: Event) => void = () => {};
+    let onError: (event: Event) => void = () => {};
     const reload = vi.fn();
     new Function('addEventListener', 'location', src)(
-      (type: string, cb: (e: Event) => void, capture: boolean) => { expect([type, capture]).toEqual(['error', true]); onError = cb; },
+      (type: string, cb: (event: Event) => void, capture: boolean) => { expect([type, capture]).toEqual(['error', true]); onError = cb; },
       { reload },
     );
     const fail = (target: unknown) => onError({ target } as unknown as Event);
@@ -28,7 +28,7 @@ describe("index.html, when the game's script is missing", () => {
     expect(reload).toHaveBeenCalledTimes(1);
     fail(document.createElement('script')); // the reloaded page still can't get it: the site is down
     expect(reload).toHaveBeenCalledTimes(1);
-    expect($('err').textContent).toContain("didn't load");
+    expect(elementById('err').textContent).toContain("didn't load");
   });
 
   it('reloads again a minute later, for the next deploy', () => {
@@ -44,7 +44,7 @@ describe("index.html, when the game's script is missing", () => {
     fail(window);
     fail(null);
     expect(reload).not.toHaveBeenCalled();
-    expect($('err').textContent).toBe('');
+    expect(elementById('err').textContent).toBe('');
   });
 });
 
@@ -53,9 +53,9 @@ describe("errors.ts, when Firebase's file is missing", () => {
     const errors = await import('../src/errors');
     const reload = vi.spyOn(errors.page, 'reload').mockImplementation(() => {});
     const fail = () => {
-      const e = new Event('vite:preloadError', { cancelable: true });
-      window.dispatchEvent(e);
-      return e.defaultPrevented; // Vite throws the import's error unless the page handles it
+      const event = new Event('vite:preloadError', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented; // Vite throws the import's error unless the page handles it
     };
     return { reload, fail };
   }

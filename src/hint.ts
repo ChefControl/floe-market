@@ -39,8 +39,8 @@ const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 
 /** The hint's transform when it's shrunk down over the gear. */
 function overGear() {
-  const g = gear.getBoundingClientRect(), h = el.getBoundingClientRect();
-  const dx = g.left + g.width / 2 - (h.left + h.width / 2), dy = g.top + g.height / 2 - (h.top + h.height / 2);
+  const dOMRect = gear.getBoundingClientRect(), dOMRect2 = el.getBoundingClientRect();
+  const dx = dOMRect.left + dOMRect.width / 2 - (dOMRect2.left + dOMRect2.width / 2), dy = dOMRect.top + dOMRect.height / 2 - (dOMRect2.top + dOMRect2.height / 2);
   return `translate(calc(-50% + ${Math.round(dx)}px), ${Math.round(dy)}px) scale(0.1)`;
 }
 

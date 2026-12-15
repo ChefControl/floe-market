@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import indexHtml from '../index.html?raw';
 import '../src/noMenus';
 
-const $ = (id: string) => document.getElementById(id)!;
+const elementById = (id: string) => document.getElementById(id)!;
 /** Sends a cancellable event at an element, and says whether the game took its default. */
 const stopped = (target: EventTarget, type: string) => {
-  const e = new Event(type, { bubbles: true, cancelable: true });
-  target.dispatchEvent(e);
-  return e.defaultPrevented;
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+  return event.defaultPrevented;
 };
 
 describe('no browser menus over the game', () => {
@@ -20,31 +20,31 @@ describe('no browser menus over the game', () => {
   });
 
   it('opens no right-click or long-press menu on the game, but does on the report box and links', () => {
-    expect(stopped($('game'), 'contextmenu')).toBe(true);
-    expect(stopped($('cash'), 'contextmenu')).toBe(true);
-    expect(stopped($('reportText'), 'contextmenu')).toBe(false);
-    expect(stopped($('kofi'), 'contextmenu')).toBe(false);
+    expect(stopped(elementById('game'), 'contextmenu')).toBe(true);
+    expect(stopped(elementById('cash'), 'contextmenu')).toBe(true);
+    expect(stopped(elementById('reportText'), 'contextmenu')).toBe(false);
+    expect(stopped(elementById('kofi'), 'contextmenu')).toBe(false);
   });
 
   it('starts no selection in the HUD, but does in the report box and the letter', () => {
-    expect(stopped($('cash'), 'selectstart')).toBe(true);
-    expect(stopped($('cash').firstChild ?? $('cash'), 'selectstart')).toBe(true);
-    expect(stopped($('reportText'), 'selectstart')).toBe(false);
+    expect(stopped(elementById('cash'), 'selectstart')).toBe(true);
+    expect(stopped(elementById('cash').firstChild ?? elementById('cash'), 'selectstart')).toBe(true);
+    expect(stopped(elementById('reportText'), 'selectstart')).toBe(false);
     expect(stopped(document.querySelector('#korki .memo')!, 'selectstart')).toBe(false);
   });
 
   it("keeps a touch on the play surfaces the game's, and leaves their buttons their taps", () => {
-    expect(stopped($('game'), 'touchstart')).toBe(true);
-    expect(stopped($('wayLook'), 'touchstart')).toBe(true);
-    expect(stopped($('showPlay'), 'touchstart')).toBe(true);
-    expect(stopped($('wayPocket'), 'touchstart')).toBe(false);
-    expect(stopped($('showGo'), 'touchstart')).toBe(false);
-    expect(stopped($('gear'), 'touchstart')).toBe(false); // the HUD's buttons, and the panels' scrolling, are the browser's
+    expect(stopped(elementById('game'), 'touchstart')).toBe(true);
+    expect(stopped(elementById('wayLook'), 'touchstart')).toBe(true);
+    expect(stopped(elementById('showPlay'), 'touchstart')).toBe(true);
+    expect(stopped(elementById('wayPocket'), 'touchstart')).toBe(false);
+    expect(stopped(elementById('showGo'), 'touchstart')).toBe(false);
+    expect(stopped(elementById('gear'), 'touchstart')).toBe(false); // the HUD's buttons, and the panels' scrolling, are the browser's
   });
 
   it('lets go of a selection that starts anyway, but not one in the letter', () => {
     const sel = document.getSelection()!;
-    sel.selectAllChildren($('cash'));
+    sel.selectAllChildren(elementById('cash'));
     document.dispatchEvent(new Event('selectionchange'));
     expect(sel.isCollapsed).toBe(true);
     const memo = document.querySelector('#korki .memo')!;

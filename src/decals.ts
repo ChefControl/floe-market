@@ -19,67 +19,67 @@ export interface Decal extends CanvasTex {
 const PX = isHigh() ? 256 : 128;
 
 export function decal(size: number, draw: Draw): Decal {
-  const ct = canvasTex(PX, PX, c => { c.scale(PX / 256, PX / 256); draw(c, 256, 256); });
-  const m = new Mesh(
+  const ct = canvasTex(PX, PX, context => { context.scale(PX / 256, PX / 256); draw(context, 256, 256); });
+  const mesh2 = new Mesh(
     new PlaneGeometry(size, size),
     new MeshBasicMaterial({ map: ct.tex, transparent: true, depthWrite: false }),
   );
   // flat on the ground and square with the world (the deck's boards, the walls), like everything else built on it
-  m.rotation.set(-Math.PI / 2, 0, 0);
-  m.renderOrder = 1;
-  scene.add(m);
-  return { mesh: m, ...ct };
+  mesh2.rotation.set(-Math.PI / 2, 0, 0);
+  mesh2.renderOrder = 1;
+  scene.add(mesh2);
+  return { mesh: mesh2, ...ct };
 }
 
 /** Draws `f` turned to face the camera, about the middle of the marking. */
-function facingCamera(c: CanvasRenderingContext2D, w: number, h: number, f: () => void) {
-  c.save();
-  c.translate(w / 2, h / 2); c.rotate(-CAM_YAW); c.translate(-w / 2, -h / 2);
-  f();
-  c.restore();
+function facingCamera(context: CanvasRenderingContext2D, width: number, height: number, callback: () => void) {
+  context.save();
+  context.translate(width / 2, height / 2); context.rotate(-CAM_YAW); context.translate(-width / 2, -height / 2);
+  callback();
+  context.restore();
 }
 
 /** The marking's outline: a dark edge, then the white dashed line over it. */
-function outline(c: CanvasRenderingContext2D, path: () => void) {
-  c.lineWidth = 18; c.strokeStyle = 'rgba(20,45,60,.35)'; path(); c.stroke();
-  c.setLineDash([22, 14]); c.lineWidth = 9; c.strokeStyle = '#fff'; path(); c.stroke(); c.setLineDash([]);
+function outline(context: CanvasRenderingContext2D, path: () => void) {
+  context.lineWidth = 18; context.strokeStyle = 'rgba(20,45,60,.35)'; path(); context.stroke();
+  context.setLineDash([22, 14]); context.lineWidth = 9; context.strokeStyle = '#fff'; path(); context.stroke(); context.setLineDash([]);
 }
 /** A round white badge behind an icon. */
-function badge(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-  c.lineWidth = 5; c.strokeStyle = 'rgba(20,45,60,.35)'; c.stroke();
+function badge(context: CanvasRenderingContext2D, x: number, y: number, radius: number) {
+  context.fillStyle = 'rgba(255,255,255,.9)'; context.beginPath(); context.arc(x, y, radius, 0, Math.PI * 2); context.fill();
+  context.lineWidth = 5; context.strokeStyle = 'rgba(20,45,60,.35)'; context.stroke();
 }
 const DARK = 'rgba(20,45,60,.3)';
 
 /** The marking's icon: its emoji's drawing (icons.ts), across the middle at height `y`. */
-function iconText(c: CanvasRenderingContext2D, w: number, icon: string, y: number, size: number) {
-  drawIcon(c, icon, w / 2, y, size);
+function iconText(context: CanvasRenderingContext2D, width: number, icon: string, y: number, size: number) {
+  drawIcon(context, icon, width / 2, y, size);
   // the label or price under it is centred on the same line
-  c.textAlign = 'center'; c.textBaseline = 'middle';
+  context.textAlign = 'center'; context.textBaseline = 'middle';
 }
 
 /** A circle to stand in and do something: fish, drop things off, bet. */
-export function drawPad(c: CanvasRenderingContext2D, w: number, h: number, icon: string) {
-  c.clearRect(0, 0, w, h);
-  const ring = () => { c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 14, 0, Math.PI * 2); };
-  c.fillStyle = DARK; ring(); c.fill();
-  outline(c, ring);
-  badge(c, w / 2, h / 2, 60);
-  facingCamera(c, w, h, () => iconText(c, w, icon, h / 2 + 3, 76));
+export function drawPad(context: CanvasRenderingContext2D, width: number, height: number, icon: string) {
+  context.clearRect(0, 0, width, height);
+  const ring = () => { context.beginPath(); context.arc(width / 2, height / 2, width / 2 - 14, 0, Math.PI * 2); };
+  context.fillStyle = DARK; ring(); context.fill();
+  outline(context, ring);
+  badge(context, width / 2, height / 2, 60);
+  facingCamera(context, width, height, () => iconText(context, width, icon, height / 2 + 3, 76));
 }
 
 /** A square to stand on and buy from a menu (the upgrade squares): an icon, and what it is under it. */
-export function drawMenu(c: CanvasRenderingContext2D, w: number, h: number, icon: string, label: string) {
-  c.clearRect(0, 0, w, h);
-  const edge = () => rr(c, 12, 12, w - 24, h - 24, 28);
-  c.fillStyle = DARK; edge(); c.fill();
-  outline(c, edge);
-  facingCamera(c, w, h, () => {
-    badge(c, w / 2, h * 0.37, 56);
-    iconText(c, w, icon, h * 0.38, 74);
-    c.font = '800 46px ' + FONT; c.lineJoin = 'round'; c.lineWidth = 11; c.strokeStyle = 'rgba(20,45,60,.9)';
-    c.strokeText(label, w / 2, h * 0.76);
-    c.fillStyle = '#fff'; c.fillText(label, w / 2, h * 0.76);
+export function drawMenu(context: CanvasRenderingContext2D, width: number, height: number, icon: string, label: string) {
+  context.clearRect(0, 0, width, height);
+  const edge = () => rr(context, 12, 12, width - 24, height - 24, 28);
+  context.fillStyle = DARK; edge(); context.fill();
+  outline(context, edge);
+  facingCamera(context, width, height, () => {
+    badge(context, width / 2, height * 0.37, 56);
+    iconText(context, width, icon, height * 0.38, 74);
+    context.font = '800 46px ' + FONT; context.lineJoin = 'round'; context.lineWidth = 11; context.strokeStyle = 'rgba(20,45,60,.9)';
+    context.strokeText(label, width / 2, height * 0.76);
+    context.fillStyle = '#fff'; context.fillText(label, width / 2, height * 0.76);
   });
 }
 
@@ -89,31 +89,31 @@ export function drawMenu(c: CanvasRenderingContext2D, w: number, h: number, icon
  * The gold one starts stage 2.
  */
 export function drawTile(
-  c: CanvasRenderingContext2D, w: number, h: number,
-  u: { paid: number; cost: number; icon: string; art?: string; stars?: number; open?: boolean; gold?: boolean; chips?: boolean },
+  context: CanvasRenderingContext2D, width: number, height: number,
+  progress: { paid: number; cost: number; icon: string; art?: string; stars?: number; open?: boolean; gold?: boolean; chips?: boolean },
 ) {
-  c.clearRect(0, 0, w, h);
-  const locked = !!u.stars && !u.open;
-  const p = Math.min(1, u.paid / u.cost);
-  c.fillStyle = u.gold ? 'rgba(242,193,78,.92)' : DARK; rr(c, 10, 10, w - 20, h - 20, 28); c.fill();
-  if (p > 0) {
-    c.save(); rr(c, 10, 10, w - 20, h - 20, 28); c.clip();
-    c.fillStyle = 'rgba(73,194,91,.8)';
-    const fh = (h - 20) * p; c.fillRect(10, h - 10 - fh, w - 20, fh);
-    c.restore();
+  context.clearRect(0, 0, width, height);
+  const locked = !!progress.stars && !progress.open;
+  const point = Math.min(1, progress.paid / progress.cost);
+  context.fillStyle = progress.gold ? 'rgba(242,193,78,.92)' : DARK; rr(context, 10, 10, width - 20, height - 20, 28); context.fill();
+  if (point > 0) {
+    context.save(); rr(context, 10, 10, width - 20, height - 20, 28); context.clip();
+    context.fillStyle = 'rgba(73,194,91,.8)';
+    const fh = (height - 20) * point; context.fillRect(10, height - 10 - fh, width - 20, fh);
+    context.restore();
   }
-  outline(c, () => rr(c, 10, 10, w - 20, h - 20, 28));
-  facingCamera(c, w, h, () => {
-    c.globalAlpha = locked ? 0.6 : 1;
-    badge(c, w / 2, h * 0.37, 56);
-    c.globalAlpha = locked ? .45 : 1;
-    iconText(c, w, u.art ?? u.icon, h * 0.38, 74);
-    c.globalAlpha = 1;
-    if (locked) iconText(c, w, '🔒', h * 0.48, 54);
+  outline(context, () => rr(context, 10, 10, width - 20, height - 20, 28));
+  facingCamera(context, width, height, () => {
+    context.globalAlpha = locked ? 0.6 : 1;
+    badge(context, width / 2, height * 0.37, 56);
+    context.globalAlpha = locked ? .45 : 1;
+    iconText(context, width, progress.art ?? progress.icon, height * 0.38, 74);
+    context.globalAlpha = 1;
+    if (locked) iconText(context, width, '🔒', height * 0.48, 54);
     // (down in the cellar, prices are in Fugu Chips: $1,000 a chip)
-    const left = Math.max(0, u.cost - u.paid), t = locked ? '★' + u.stars!.toFixed(1) : u.chips ? chips(left, true) : price(left);
-    c.font = '800 58px ' + FONT; c.lineJoin = 'round'; c.lineWidth = 12; c.strokeStyle = 'rgba(20,45,60,.9)';
-    c.strokeText(t, w / 2, h * 0.76);
-    c.fillStyle = locked ? '#FFD24A' : '#fff'; c.fillText(t, w / 2, h * 0.76);
+    const left = Math.max(0, progress.cost - progress.paid), text = locked ? '★' + progress.stars!.toFixed(1) : progress.chips ? chips(left, true) : price(left);
+    context.font = '800 58px ' + FONT; context.lineJoin = 'round'; context.lineWidth = 12; context.strokeStyle = 'rgba(20,45,60,.9)';
+    context.strokeText(text, width / 2, height * 0.76);
+    context.fillStyle = locked ? '#FFD24A' : '#fff'; context.fillText(text, width / 2, height * 0.76);
   });
 }

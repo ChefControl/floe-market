@@ -19,42 +19,42 @@ import { state } from './uiKit';
 import { V } from './util';
 import { wallet } from './wallet';
 
-const $ = (id: string) => document.getElementById(id)!;
-const panel = $('eddie'), msg = $('eddieMsg'), odds = $('eddieOdds'), shake = $('eddieFix') as HTMLButtonElement;
+const elementById = (id: string) => document.getElementById(id)!;
+const panel = elementById('eddie'), msg = elementById('eddieMsg'), odds = elementById('eddieOdds'), shake = elementById('eddieFix') as HTMLButtonElement;
 const cuts = [...panel.querySelectorAll<HTMLButtonElement>('[data-cut]')];
 /** The size of fix picked, in tenths of the boss's crowd. */
 let cut = 1;
-const pct = (k: number) => `${Math.round(k * 100)}%`;
-const n = (v: number) => v.toLocaleString('en-US');
+const pct = (factor: number) => `${Math.round(factor * 100)}%`;
+const compute = (value: number) => value.toLocaleString('en-US');
 /** Whether the player has the chips for a fix of `c` on the next boss. */
-const afford = (c: number) => { const b = nextBoss(); return !!b && wallet.money >= fixFee(b, c) * CHIP; };
+const afford = (color: number) => { const boss = nextBoss(); return !!boss && wallet.money >= fixFee(boss, color) * CHIP; };
 
 /** The risk of each size of fix, as a colour, green for the smallest to red for the biggest: five strong ones, each
  *  clear of the next and dark enough for white words on it. */
 const RISK = ['#139A43', '#6B9E00', '#A66A00', '#E8590C', '#D61F2C'];
-const riskColour = (c: number) => RISK[c - 1];
+const riskColour = (color: number) => RISK[color - 1];
 
 /** What the panel offers now: its headline, the size buttons, each its fee (the picked one in its risk's colour), and
  *  under them the one button saying the rest, the fans kept home and the chance the papers get it (his coin, at the
  *  gong; "caught" in the picked size's colour); all in one place, under the row the player's picking from. */
 function refresh() {
-  const b = nextBoss(), on = fixOn(), busy = !b || !!currentFight().rush || !!on;
+  const boss = nextBoss(), on = fixOn(), busy = !boss || !!currentFight().rush || !!on;
   msg.textContent = 'Fix a fight'; msg.hidden = false; odds.hidden = true;
   for (const el of cuts) {
-    const c = Number(el.dataset.cut);
-    el.setAttribute('aria-pressed', String(c === cut));
+    const color = Number(el.dataset.cut);
+    el.setAttribute('aria-pressed', String(color === cut));
     el.disabled = busy;
-    el.style.setProperty('--risk', riskColour(c));
+    el.style.setProperty('--risk', riskColour(color));
     // (the chip over its fee, each on a line of its own)
-    if (b) el.replaceChildren(Object.assign(document.createElement('span'), { className: 'chip', textContent: '🐡' }),
-      Object.assign(document.createElement('span'), { className: 'fee', textContent: n(fixFee(b, c)) }));
+    if (boss) el.replaceChildren(Object.assign(document.createElement('span'), { className: 'chip', textContent: '🐡' }),
+      Object.assign(document.createElement('span'), { className: 'fee', textContent: compute(fixFee(boss, color)) }));
   }
-  if (!b) { odds.textContent = 'Nobody left to fix.'; odds.hidden = false; shake.hidden = true; return; }
+  if (!boss) { odds.textContent = 'Nobody left to fix.'; odds.hidden = false; shake.hidden = true; return; }
   shake.hidden = false;
   if (currentFight().rush) { state(shake, 'busy'); shake.textContent = 'Not during a fight'; return; }
   if (on) {
     odds.textContent = "You'll know at the gong."; odds.hidden = false;
-    state(shake, 'busy'); shake.textContent = `Fixed 🤝 ${b.face} −${n(keptHome(b, on.cut))} fans`;
+    state(shake, 'busy'); shake.textContent = `Fixed 🤝 ${boss.face} −${compute(keptHome(boss, on.cut))} fans`;
     return;
   }
   // (the risk in the picked size's colour, right on the button you shake on)
@@ -62,21 +62,21 @@ function refresh() {
   risk.className = 'caught'; risk.textContent = `${pct(FIX.caught[cut - 1])} caught`;
   shake.style.setProperty('--risk', riskColour(cut));
   state(shake, afford(cut) ? 'ok' : 'broke');
-  shake.replaceChildren(`Fix ${b.face} −${n(keptHome(b, cut))} fans · `, risk);
+  shake.replaceChildren(`Fix ${boss.face} −${compute(keptHome(boss, cut))} fans · `, risk);
 }
 cuts.forEach(el => el.addEventListener('click', () => { cut = Number(el.dataset.cut); refresh(); }));
 
 /** Something for Eddie to say in his bubble (undertow.ts sets it). */
 let say: (text: string) => void = () => {};
-export function eddieSays(f: (text: string) => void) { say = f; }
+export function eddieSays(callback: (text: string) => void) { say = callback; }
 
 /** Pays Eddie for a fix of `c` tenths (the one picked, by default) on the next boss: the fee goes at once, whether
  *  he's caught is rolled now (`rng`), and it's saved, so a reload changes nothing. */
-export function payEddie(c = cut, rng: () => number = Math.random) {
-  const b = nextBoss();
-  if (!b || currentFight().rush || fixOn() || !afford(c)) return false;
-  if (!setFix(c, rng() < FIX.caught[c - 1])) return false;
-  wallet.money -= fixFee(b, c) * CHIP;
+export function payEddie(color = cut, rng: () => number = Math.random) {
+  const boss = nextBoss();
+  if (!boss || currentFight().rush || fixOn() || !afford(color)) return false;
+  if (!setFix(color, rng() < FIX.caught[color - 1])) return false;
+  wallet.money -= fixFee(boss, color) * CHIP;
   coin();
   say('Done. We never talked.');
   refresh();
@@ -85,7 +85,7 @@ export function payEddie(c = cut, rng: () => number = Math.random) {
 }
 shake.addEventListener('click', () => payEddie());
 /** Picks the size of fix, in tenths of the boss's crowd (for tests, and the buttons). */
-export function pickCut(c: number) { cut = Math.max(1, Math.min(5, Math.round(c))); refresh(); }
+export function pickCut(color: number) { cut = Math.max(1, Math.min(5, Math.round(color))); refresh(); }
 /** What he's saying in the panel now, and on its button, for tests. */
 export const eddieMsg = () => `${msg.textContent} ${odds.textContent} ${shake.textContent}`;
 

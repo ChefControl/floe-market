@@ -12,10 +12,10 @@ let mat: MeshBasicMaterial | null = null;
 /** The smudge's look: black, fading from the middle out (made once). */
 function smudgeMat() {
   return mat ??= new MeshBasicMaterial({
-    map: canvasTex(64, 64, (c, w, h) => {
-      const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    map: canvasTex(64, 64, (context, width, height) => {
+      const gr = context.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, width / 2);
       gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.65)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      context.fillStyle = gr; context.fillRect(0, 0, width, height);
     }).tex,
     transparent: true, depthWrite: false,
   });
@@ -25,15 +25,15 @@ function smudgeMat() {
 const REACH = 1.4;
 /** The smudges under `spots`, on the floor at `y`, as one mesh, `opacity` dark at their darkest. */
 export function contactShadows(spots: Smudge[], y: number, opacity = 0.8) {
-  const geos = spots.map(s => {
-    const g = new PlaneGeometry(2 * REACH * s.rx, 2 * REACH * (s.rz ?? s.rx));
-    g.rotateX(-Math.PI / 2); g.rotateY(s.ry ?? 0); g.translate(s.x, y, s.z);
-    return g;
+  const geos = spots.map(smudge => {
+    const geometry = new PlaneGeometry(2 * REACH * smudge.rx, 2 * REACH * (smudge.rz ?? smudge.rx));
+    geometry.rotateX(-Math.PI / 2); geometry.rotateY(smudge.ry ?? 0); geometry.translate(smudge.x, y, smudge.z);
+    return geometry;
   });
-  const m = smudgeMat().clone();
-  m.opacity = opacity;
-  const o = new Mesh(mergeGeometries(geos)!, m);
-  o.renderOrder = -1;
-  geos.forEach(g => g.dispose());
-  return o;
+  const material = smudgeMat().clone();
+  material.opacity = opacity;
+  const mesh = new Mesh(mergeGeometries(geos)!, material);
+  mesh.renderOrder = -1;
+  geos.forEach(planeGeometry => planeGeometry.dispose());
+  return mesh;
 }

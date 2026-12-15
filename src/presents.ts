@@ -17,7 +17,7 @@ export const PRESENT = {
   x: 20.3, z: 7.6, half: 0.7, cost: 100, paid: 0, icon: '🎁',
   tip: { name: 'A present for her', desc: "Maybe she will take me back (she won't)" } as TipContent,
 };
-const tile = decal(PRESENT.half * 2, (c, w, h) => drawTile(c, w, h, PRESENT));
+const tile = decal(PRESENT.half * 2, (context, width, height) => drawTile(context, width, height, PRESENT));
 tile.mesh.position.set(PRESENT.x, FY + 0.012, PRESENT.z);
 
 export function redrawPresentTile() {
@@ -27,7 +27,7 @@ export function redrawPresentTile() {
 document.fonts?.ready?.then(redrawPresentTile).catch(() => {});
 
 /** Standing on the tile. */
-export const onPresentTile = (p: XZ) => Math.abs(p.x - PRESENT.x) < PRESENT.half && Math.abs(p.z - PRESENT.z) < PRESENT.half;
+export const onPresentTile = (point: XZ) => Math.abs(point.x - PRESENT.x) < PRESENT.half && Math.abs(point.z - PRESENT.z) < PRESENT.half;
 
 // ---------- the pile ----------
 /**
@@ -56,39 +56,39 @@ const covers = { x0: WALL, z0: Infinity, z1: -Infinity };
 /** Where the `i`th present goes: the lowest spot, nearest where the pile started, so it grows as a mound. Null once
  *  it's up to the eaves everywhere. */
 function nextGift(i: number): Gift | null {
-  let c = -1, r = -1, bestScore = Infinity;
+  let color = -1, radius = -1, bestScore = Infinity;
   for (let ci = 0; ci < COLS.length; ci++) {
     for (let ri = 0; ri < ROWS.length; ri++) {
-      const h = heights[ci][ri], score = h + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
-      if (h <= TOP && score < bestScore) { bestScore = score; c = ci; r = ri; }
+      const height = heights[ci][ri], score = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
+      if (height <= TOP && score < bestScore) { bestScore = score; color = ci; radius = ri; }
     }
   }
-  if (c < 0) return null;
+  if (color < 0) return null;
   // Sizes, turns and colours from low-discrepancy sequences: the same pile every load, and no Math.random.
-  const f = (k: number) => (i * k) % 1;
-  const w = 0.22 + f(0.618034) * 0.12, d = 0.22 + f(0.754878) * 0.12, h = 0.15 + f(0.569840) * 0.15;
-  const g: Gift = {
-    x: COLS[c] + (f(0.414214) - 0.5) * 0.06, y: FY + heights[c][r], z: ROWS[r] + (f(0.302776) - 0.5) * 0.06,
-    w, h, d, yaw: (f(0.7236068) - 0.5) * 0.9, wrap: WRAPS[i % WRAPS.length], ribbon: RIBBONS[(i * 2 + (i >> 2)) % RIBBONS.length],
+  const apply = (factor: number) => (i * factor) % 1;
+  const width = 0.22 + apply(0.618034) * 0.12, distance = 0.22 + apply(0.754878) * 0.12, height2 = 0.15 + apply(0.569840) * 0.15;
+  const gift: Gift = {
+    x: COLS[color] + (apply(0.414214) - 0.5) * 0.06, y: FY + heights[color][radius], z: ROWS[radius] + (apply(0.302776) - 0.5) * 0.06,
+    w: width, h: height2, d: distance, yaw: (apply(0.7236068) - 0.5) * 0.9, wrap: WRAPS[i % WRAPS.length], ribbon: RIBBONS[(i * 2 + (i >> 2)) % RIBBONS.length],
   };
-  heights[c][r] += h;
-  covers.x0 = Math.min(covers.x0, COLS[c] - CELL / 2);
-  covers.z0 = Math.min(covers.z0, ROWS[r] - CELL / 2);
-  covers.z1 = Math.max(covers.z1, ROWS[r] + CELL / 2);
-  return g;
+  heights[color][radius] += height2;
+  covers.x0 = Math.min(covers.x0, COLS[color] - CELL / 2);
+  covers.z0 = Math.min(covers.z0, ROWS[radius] - CELL / 2);
+  covers.z1 = Math.max(covers.z1, ROWS[radius] + CELL / 2);
+  return gift;
 }
 
 const BOX = new BoxGeometry(1, 1, 1);
 /** A present's parts, by colour, around its base at `o`: the box, a ribbon each way round it, and a bow. */
-function parts(g: Gift, o: [number, number, number]): [colour: number, Part][] {
-  const [x, y, z] = o, rot: [number, number, number] = [0, g.yaw, 0];
-  const c = Math.cos(g.yaw), s = Math.sin(g.yaw);
-  const bow = (k: number): Part => ({ geo: BOX, at: [x + k * 0.035 * c, y + g.h + 0.03, z - k * 0.035 * s], rot: [0, g.yaw, k * 0.6], scale: [0.07, 0.05, 0.035] });
+function parts(gift: Gift, object: [number, number, number]): [colour: number, Part][] {
+  const [x, y, z] = object, rot: [number, number, number] = [0, gift.yaw, 0];
+  const cosine = Math.cos(gift.yaw), sine = Math.sin(gift.yaw);
+  const bow = (factor: number): Part => ({ geo: BOX, at: [x + factor * 0.035 * cosine, y + gift.h + 0.03, z - factor * 0.035 * sine], rot: [0, gift.yaw, factor * 0.6], scale: [0.07, 0.05, 0.035] });
   return [
-    [g.wrap, { geo: BOX, at: [x, y + g.h / 2, z], rot, scale: [g.w, g.h, g.d] }],
-    [g.ribbon, { geo: BOX, at: [x, y + g.h / 2, z], rot, scale: [g.w + 0.012, g.h + 0.012, 0.045] }],
-    [g.ribbon, { geo: BOX, at: [x, y + g.h / 2, z], rot, scale: [0.045, g.h + 0.012, g.d + 0.012] }],
-    [g.ribbon, bow(1)], [g.ribbon, bow(-1)],
+    [gift.wrap, { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [gift.w, gift.h, gift.d] }],
+    [gift.ribbon, { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [gift.w + 0.012, gift.h + 0.012, 0.045] }],
+    [gift.ribbon, { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [0.045, gift.h + 0.012, gift.d + 0.012] }],
+    [gift.ribbon, bow(1)], [gift.ribbon, bow(-1)],
   ];
 }
 
@@ -105,32 +105,32 @@ const pileHi = quietly(() => new Group());
 scene.add(pileHi);
 let newestLo: Group | null = null, newestHi: Mesh | null = null;
 function showPile() {
-  const h = isHigh();
-  pile.visible = !h; pileHi.visible = h;
-  if (newestLo) newestLo.visible = !h;
-  if (newestHi) newestHi.visible = h;
+  const enabled = isHigh();
+  pile.visible = !enabled; pileHi.visible = enabled;
+  if (newestLo) newestLo.visible = !enabled;
+  if (newestHi) newestHi.visible = enabled;
 }
 showPile();
 onQuality(showPile);
 /** The presents `gs` as one High mesh, each at its spot less `o`. */
-function bakeHigh(gs: Gift[], o: [number, number, number]) {
-  const b = new Build();
-  for (const g of gs) present(b, g.w, g.h, g.d, g.wrap, g.ribbon, at(g.x - o[0], g.y - o[1], g.z - o[2], g.yaw));
-  return b.mesh();
+function bakeHigh(gs: Gift[], object: [number, number, number]) {
+  const build = new Build();
+  for (const gift of gs) present(build, gift.w, gift.h, gift.d, gift.wrap, gift.ribbon, at(gift.x - object[0], gift.y - object[1], gift.z - object[2], gift.yaw));
+  return build.mesh();
 }
 
 function rebuild(upTo: number) {
-  pile.children.forEach(m => (m as Mesh).geometry.dispose());
+  pile.children.forEach(object => (object as Mesh).geometry.dispose());
   pile.clear();
   const byColour = new Map<number, Part[]>();
-  for (const g of gifts.slice(0, upTo)) {
-    for (const [colour, p] of parts(g, [g.x, g.y, g.z])) {
+  for (const gift of gifts.slice(0, upTo)) {
+    for (const [colour, part] of parts(gift, [gift.x, gift.y, gift.z])) {
       if (!byColour.has(colour)) byColour.set(colour, []);
-      byColour.get(colour)!.push(p);
+      byColour.get(colour)!.push(part);
     }
   }
   for (const [colour, ps] of byColour) pile.add(mesh(bake(ps), colour, 0, 0, 0, true));
-  pileHi.children.forEach(m => (m as Mesh).geometry.dispose());
+  pileHi.children.forEach(object => (object as Mesh).geometry.dispose());
   pileHi.clear();
   if (!upTo) return;
   const hi = quietly(() => bakeHigh(gifts.slice(0, upTo), [0, 0, 0]));
@@ -147,19 +147,19 @@ const SNUBS = [
 ];
 
 /** Leaves `n` more presents at her door. `silent` (loading a save) skips the pop-in and the toast. */
-export function givePresents(n = 1, silent = false) {
+export function givePresents(count = 1, silent = false) {
   let added = false;
-  for (let k = 0; k < n; k++) {
+  for (let index = 0; index < count; index++) {
     presents.n++;
-    const g = nextGift(presents.n);
-    added = !!g;
-    if (g) gifts.push(g);
-    else { presents.n += n - k - 1; break; } // the pile's full: the rest are only counted
+    const gift = nextGift(presents.n);
+    added = !!gift;
+    if (gift) gifts.push(gift);
+    else { presents.n += count - index - 1; break; } // the pile's full: the rest are only counted
   }
   const folding = !!newest;
   if (newest) {
     scene.remove(newest);
-    newestLo!.children.forEach(m => (m as Mesh).geometry.dispose());
+    newestLo!.children.forEach(object => (object as Mesh).geometry.dispose());
     newestHi?.geometry.dispose();
     newest = newestLo = newestHi = null;
   }
@@ -168,12 +168,12 @@ export function givePresents(n = 1, silent = false) {
   else {
     // the newest is its own group, at its base so it grows up out of the pile
     rebuild(gifts.length - 1);
-    const g = gifts[gifts.length - 1];
+    const gift2 = gifts[gifts.length - 1];
     newest = new Group();
-    newest.position.set(g.x, g.y, g.z);
+    newest.position.set(gift2.x, gift2.y, gift2.z);
     const lo: Mesh[] = [];
-    for (const [colour, p] of parts(g, [0, 0, 0])) lo.push(mesh(bake([p]), colour, 0, 0, 0, true));
-    [newestLo, newestHi] = quietly(() => [new Group(), bakeHigh([g], [g.x, g.y, g.z])]);
+    for (const [colour, part] of parts(gift2, [0, 0, 0])) lo.push(mesh(bake([part]), colour, 0, 0, 0, true));
+    [newestLo, newestHi] = quietly(() => [new Group(), bakeHigh([gift2], [gift2.x, gift2.y, gift2.z])]);
     if (!highBuilt) newestHi = null;
     newestLo.add(...lo);
     newest.add(newestLo);
@@ -186,8 +186,8 @@ export function givePresents(n = 1, silent = false) {
 }
 
 /** Keeps the player out of the pile. */
-export function collidePresents(p: XZ) {
+export function collidePresents(point: XZ) {
   if (!gifts.length) return;
   const { x0, z0, z1 } = covers;
-  pushOutOfBox(p, (x0 + WALL) / 2, (z0 + z1) / 2, (WALL - x0) / 2 + 0.25, (z1 - z0) / 2 + 0.25);
+  pushOutOfBox(point, (x0 + WALL) / 2, (z0 + z1) / 2, (WALL - x0) / 2 + 0.25, (z1 - z0) / 2 + 0.25);
 }

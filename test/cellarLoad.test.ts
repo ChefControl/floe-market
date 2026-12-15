@@ -7,14 +7,14 @@ import { loadGame } from './helpers';
 import { seeded } from './setup';
 
 /** How many throws of the scenery's dice (kit.ts) there were between seeing `a` and seeing `b`. */
-async function throwsBetween(a: number, b: number) {
+async function throwsBetween(first: number, second: number) {
   const { dice } = await import('../src/kit');
-  const d = dice(0x5CE4E);
+  const callback = dice(0x5CE4E);
   let at = -1;
   for (let i = 0; i < 1e6; i++) {
-    const v = d();
-    if (at < 0 && v === a) at = i;
-    else if (at >= 0 && v === b) return i - at - 1;
+    const value = callback();
+    if (at < 0 && value === first) at = i;
+    else if (at >= 0 && value === second) return i - at - 1;
   }
   throw new Error('not thrown by the scenery dice');
 }
@@ -27,26 +27,26 @@ async function next() {
 function drawn(root: Object3D) {
   const out: string[] = [];
   root.updateMatrixWorld(true);
-  root.traverse(o => {
-    const m = o as Mesh;
-    if (!m.isMesh) return;
-    const p = m.geometry.attributes.position;
+  root.traverse(object => {
+    const mesh = object as Mesh;
+    if (!mesh.isMesh) return;
+    const point = mesh.geometry.attributes.position;
     let sum = 0;
-    for (let i = 0; i < p.array.length; i++) sum += p.array[i] * ((i % 7) + 1);
-    const colour = [m.material].flat().map(x => (x as { color?: { getHex(): number } }).color?.getHex()).join('/');
-    out.push(`${p.count} ${sum.toFixed(2)} ${m.matrixWorld.elements.map(v => v.toFixed(3)).join()} ${colour} ${m.visible}`);
+    for (let i = 0; i < point.array.length; i++) sum += point.array[i] * ((i % 7) + 1);
+    const colour = [mesh.material].flat().map(x => (x as { color?: { getHex(): number } }).color?.getHex()).join('/');
+    out.push(`${point.count} ${sum.toFixed(2)} ${mesh.matrixWorld.elements.map(element => element.toFixed(3)).join()} ${colour} ${mesh.visible}`);
   });
   return out.sort();
 }
 
 describe('the cellar, built when stage 3 is reached', () => {
   it("isn't built as the game loads, and is once stage 3 opens", async () => {
-    const g = await loadGame();
+    const game = await loadGame();
     const cellar = await import('../src/cellar');
     expect(cellar.ground.open).toBeUndefined();
     const seats = cellar.places.length;
     expect(seats).toBeGreaterThan(50); // (the fans' seats are there from the start: swarm.ts)
-    g.stage.enterStage3(true);
+    game.stage.enterStage3(true);
     expect(cellar.cellar.visible).toBe(true);
     expect(cellar.ground.open).toBeDefined();
     expect(cellar.places).toHaveLength(seats);
@@ -70,17 +70,17 @@ describe('the cellar, built when stage 3 is reached', () => {
     /** What building it puts in the cellar (not what the kitchen's lines and the rest put in it as they loaded). */
     const build = async () => {
       const { cellar, parts, buildCellar } = await import('../src/cellar');
-      const theirs = new Set([cellar, ...Object.values(parts)].flatMap(p => p.children));
+      const theirs = new Set([cellar, ...Object.values(parts)].flatMap(group => group.children));
       buildCellar();
-      return [cellar, ...Object.values(parts)].flatMap(p => p.children.filter(c => !theirs.has(c))).flatMap(drawn).sort();
+      return [cellar, ...Object.values(parts)].flatMap(group => group.children.filter(object => !theirs.has(object))).flatMap(drawn).sort();
     };
     await loadGame();
     const atOnce = await build();
     expect(atOnce.length).toBeGreaterThan(100);
     // another game, other luck, played a while first
     vi.spyOn(Math, 'random').mockImplementation(seeded(7));
-    const g = await loadGame();
-    g.run(3);
+    const game = await loadGame();
+    game.run(3);
     await next();
     expect(await build()).toEqual(atOnce);
   }, 30_000);
@@ -96,8 +96,8 @@ describe('the cellar, built when stage 3 is reached', () => {
     expect(drawn).toBe(0);
     expect(await throwsBetween(before, jitter(0, 1))).toBe(0);
     // (and only the once)
-    const n = cellar.cellar.children.length;
+    const count2 = cellar.cellar.children.length;
     cellar.showCellar();
-    expect(cellar.cellar.children).toHaveLength(n);
+    expect(cellar.cellar.children).toHaveLength(count2);
   });
 });

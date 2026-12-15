@@ -60,18 +60,18 @@ export function batchStill(scene: Object3D) {
 }
 
 /** A plain mesh, drawn the ordinary way, that nothing has said must be left alone. */
-function fits(o: Object3D): o is Mesh {
-  if (o.constructor !== Mesh) return false; // not instanced, skinned or anything else that draws its own way
-  const m = o as Mesh, g = m.geometry;
-  if (Array.isArray(m.material) || !m.frustumCulled || m.renderOrder) return false;
+function fits(object: Object3D): object is Mesh {
+  if (object.constructor !== Mesh) return false; // not instanced, skinned or anything else that draws its own way
+  const mesh2 = object as Mesh, geometry2 = mesh2.geometry;
+  if (Array.isArray(mesh2.material) || !mesh2.frustumCulled || mesh2.renderOrder) return false;
   // a shader of its own may work from the mesh's own coordinates (the sea's swell), which merging would move
-  const mat = m.material as Material;
+  const mat = mesh2.material as Material;
   if ((mat as ShaderMaterial).isShaderMaterial || mat.onBeforeCompile !== Material.prototype.onBeforeCompile) return false;
   // the kit's baked meshes draw their own shape, and their shadow as a plainer copy after it (kit.ts baked)
-  const copy: number | undefined = m.userData.shadowFrom as number | undefined;
-  if (m.onBeforeRender !== plain.onBeforeRender || (copy === undefined && m.onBeforeShadow !== plain.onBeforeShadow)) return false;
-  if (g.drawRange.start || g.drawRange.count !== (copy ?? Infinity) || Object.keys(g.morphAttributes).length) return false;
-  for (let p: Object3D | null = o as Object3D; p; p = p.parent) if (p.userData.noBatch) return false;
+  const copy: number | undefined = mesh2.userData.shadowFrom as number | undefined;
+  if (mesh2.onBeforeRender !== plain.onBeforeRender || (copy === undefined && mesh2.onBeforeShadow !== plain.onBeforeShadow)) return false;
+  if (geometry2.drawRange.start || geometry2.drawRange.count !== (copy ?? Infinity) || Object.keys(geometry2.morphAttributes).length) return false;
+  for (let point: Object3D | null = object as Object3D; point; point = point.parent) if (point.userData.noBatch) return false;
   return true;
 }
 /**
@@ -80,35 +80,35 @@ function fits(o: Object3D): o is Mesh {
  */
 function plainColour(mat: Material) {
   if (!(mat instanceof MeshLambertMaterial) || mat.constructor !== MeshLambertMaterial || mat.vertexColors) return false;
-  const l = mat as MeshLambertMaterial;
-  return !l.map && !l.lightMap && !l.aoMap && !l.emissiveMap && !l.specularMap && !l.alphaMap && !l.envMap && !l.bumpMap
-    && !l.normalMap && !l.displacementMap && l.emissive.getHex() === 0 && l.side === FrontSide && !l.flatShading
-    && !l.wireframe && l.fog && l.depthTest && l.depthWrite && l.colorWrite && !l.polygonOffset && !l.alphaTest
-    && l.onBeforeCompile === Material.prototype.onBeforeCompile;
+  const left = mat as MeshLambertMaterial;
+  return !left.map && !left.lightMap && !left.aoMap && !left.emissiveMap && !left.specularMap && !left.alphaMap && !left.envMap && !left.bumpMap
+    && !left.normalMap && !left.displacementMap && left.emissive.getHex() === 0 && left.side === FrontSide && !left.flatShading
+    && !left.wireframe && left.fog && left.depthTest && left.depthWrite && left.colorWrite && !left.polygonOffset && !left.alphaTest
+    && left.onBeforeCompile === Material.prototype.onBeforeCompile;
 }
 const colourOf = (mat: Material) => (mat as MeshLambertMaterial).color?.getHex() ?? -1;
 /** The attributes its material draws with, or null if one of them can't be merged. */
-function attributes(m: Member) {
-  const a = m.mat as Material & { map?: unknown; vertexColors?: boolean };
-  const names = ['position', 'normal', ...(a.map ? ['uv'] : []), ...(a.vertexColors ? ['color'] : [])];
-  for (const n of names) {
-    const at = m.geo.attributes[n];
+function attributes(member: Member) {
+  const first = member.mat as Material & { map?: unknown; vertexColors?: boolean };
+  const names = ['position', 'normal', ...(first.map ? ['uv'] : []), ...(first.vertexColors ? ['color'] : [])];
+  for (const name2 of names) {
+    const at = member.geo.attributes[name2];
     if (!at || 'isInterleavedBufferAttribute' in at) return null;
   }
   return names;
 }
 
 function discover() {
-  root.traverse(o => {
-    if (known.has(o) || !(o as Mesh).isMesh) return;
-    known.add(o);
-    if (!fits(o)) return;
-    const m: Member = {
-      o, geo: o.geometry, mat: o.material as Material, cast: o.castShadow, recv: o.receiveShadow, ver: -1, at: [], colour: 0, r: 0, g: 0, b: 0,
-      still: 0, moves: 0, strikes: 0, state: 'out', batch: null, mask: o.layers.mask, turn: turns++ % TURNS, since: 0, pass: -1, placed: undefined,
+  root.traverse(object => {
+    if (known.has(object) || !(object as Mesh).isMesh) return;
+    known.add(object);
+    if (!fits(object)) return;
+    const member: Member = {
+      o: object, geo: object.geometry, mat: object.material as Material, cast: object.castShadow, recv: object.receiveShadow, ver: -1, at: [], colour: 0, r: 0, g: 0, b: 0,
+      still: 0, moves: 0, strikes: 0, state: 'out', batch: null, mask: object.layers.mask, turn: turns++ % TURNS, since: 0, pass: -1, placed: undefined,
     };
-    snap(m);
-    members.add(m);
+    snap(member);
+    members.add(member);
   });
 }
 declare module 'three' {
@@ -117,85 +117,85 @@ declare module 'three' {
     verAt?: number; verNow?: number;
   }
 }
-function version(g: BufferGeometry) {
-  if (g.verAt === looks) return g.verNow!;
-  g.verAt = looks;
-  return g.verNow = (g.attributes.position as BufferAttribute).version
-    + ((g.attributes.normal as BufferAttribute | undefined)?.version ?? 0) + (g.index?.version ?? 0);
+function version(geometry2: BufferGeometry) {
+  if (geometry2.verAt === looks) return geometry2.verNow!;
+  geometry2.verAt = looks;
+  return geometry2.verNow = (geometry2.attributes.position as BufferAttribute).version
+    + ((geometry2.attributes.normal as BufferAttribute | undefined)?.version ?? 0) + (geometry2.index?.version ?? 0);
 }
-function snap(m: Member) {
-  const o = m.o, c = (o.material as MeshLambertMaterial).color;
-  m.geo = o.geometry; m.mat = o.material as Material; m.cast = o.castShadow; m.recv = o.receiveShadow;
-  m.ver = version(m.geo); m.at = [...o.matrixWorld.elements]; m.colour = colourOf(m.mat);
-  if (c) { m.r = c.r; m.g = c.g; m.b = c.b; }
+function snap(member: Member) {
+  const mesh2 = member.o, color2 = (mesh2.material as MeshLambertMaterial).color;
+  member.geo = mesh2.geometry; member.mat = mesh2.material as Material; member.cast = mesh2.castShadow; member.recv = mesh2.receiveShadow;
+  member.ver = version(member.geo); member.at = [...mesh2.matrixWorld.elements]; member.colour = colourOf(member.mat);
+  if (color2) { member.r = color2.r; member.g = color2.g; member.b = color2.b; }
 }
 /** Whether its shape, material or colour has changed (its colour as a hex: a change too small to show isn't one). */
-function changed(m: Member) {
-  const o = m.o, c = (m.mat as MeshLambertMaterial).color;
-  if (o.geometry !== m.geo || o.material !== m.mat || version(m.geo) !== m.ver) return true;
-  if (!c || (c.r === m.r && c.g === m.g && c.b === m.b)) return false;
-  if (c.getHex() !== m.colour) return true;
-  m.r = c.r; m.g = c.g; m.b = c.b;
+function changed(member: Member) {
+  const mesh2 = member.o, color2 = (member.mat as MeshLambertMaterial).color;
+  if (mesh2.geometry !== member.geo || mesh2.material !== member.mat || version(member.geo) !== member.ver) return true;
+  if (!color2 || (color2.r === member.r && color2.g === member.g && color2.b === member.b)) return false;
+  if (color2.getHex() !== member.colour) return true;
+  member.r = color2.r; member.g = color2.g; member.b = color2.b;
   return false;
 }
 /** Whether it's been moved (its world matrix isn't what it was). */
-function moved(m: Member) {
-  const e = m.o.matrixWorld.elements, at = m.at;
-  for (let i = 0; i < 16; i++) if (e[i] !== at[i]) return true;
+function moved(member: Member) {
+  const elements2 = member.o.matrixWorld.elements, at = member.at;
+  for (let i = 0; i < 16; i++) if (elements2[i] !== at[i]) return true;
   return false;
 }
 /** Whether it's in the scene and showing: null when it's been taken out of the scene. */
-function shown(o: Object3D) {
-  let seen = o.visible, p = o;
-  for (; p.parent; p = p.parent) seen &&= p.parent.visible;
-  return p === root ? seen : null;
+function shown(object: Object3D) {
+  let seen = object.visible, point = object;
+  for (; point.parent; point = point.parent) seen &&= point.parent.visible;
+  return point === root ? seen : null;
 }
 
-function leave(m: Member) {
-  const b = m.batch;
-  if (b) {
-    b.members.delete(m);
-    dirty.add(b);
-    if (m.state === 'in') { b.now = true; m.o.layers.mask = m.mask; }
+function leave(member: Member) {
+  const second = member.batch;
+  if (second) {
+    second.members.delete(member);
+    dirty.add(second);
+    if (member.state === 'in') { second.now = true; member.o.layers.mask = member.mask; }
   }
-  if (m.state !== 'out') m.strikes++;
-  m.state = 'out'; m.batch = null;
+  if (member.state !== 'out') member.strikes++;
+  member.state = 'out'; member.batch = null;
 }
-function join(m: Member) {
-  const names = attributes(m);
-  if (!names) { m.strikes = Infinity; return; }
-  const s = m.geo.boundingSphere ?? (m.geo.computeBoundingSphere(), m.geo.boundingSphere!);
-  centre.copy(s.center).applyMatrix4(m.o.matrixWorld);
-  const sig = names.map(n => { const a = m.geo.attributes[n]; return `${n}${a.itemSize}${a.array.constructor.name}${a.normalized}`; });
-  const paint = plainColour(m.mat), key = `${paint ? 'paint' : m.mat.uuid}|${m.cast}|${m.recv}|${sig}|${Math.floor(centre.x / CELL)},${Math.floor(centre.z / CELL)}`;
-  let b = batches.get(key);
-  if (!b) batches.set(key, b = { key, mat: paint ? painted : m.mat, cast: m.cast, recv: m.recv, members: new Set(), mesh: null, now: false });
-  b.members.add(m);
-  m.batch = b; m.state = 'joining'; m.mask = m.o.layers.mask;
-  dirty.add(b);
+function join(member: Member) {
+  const names = attributes(member);
+  if (!names) { member.strikes = Infinity; return; }
+  const sphere = member.geo.boundingSphere ?? (member.geo.computeBoundingSphere(), member.geo.boundingSphere!);
+  centre.copy(sphere.center).applyMatrix4(member.o.matrixWorld);
+  const sig = names.map(label => { const bufferAttribute = member.geo.attributes[label]; return `${label}${bufferAttribute.itemSize}${bufferAttribute.array.constructor.name}${bufferAttribute.normalized}`; });
+  const paint = plainColour(member.mat), key = `${paint ? 'paint' : member.mat.uuid}|${member.cast}|${member.recv}|${sig}|${Math.floor(centre.x / CELL)},${Math.floor(centre.z / CELL)}`;
+  let second = batches.get(key);
+  if (!second) batches.set(key, second = { key, mat: paint ? painted : member.mat, cast: member.cast, recv: member.recv, members: new Set(), mesh: null, now: false });
+  second.members.add(member);
+  member.batch = second; member.state = 'joining'; member.mask = member.o.layers.mask;
+  dirty.add(second);
 }
 
 /** A copy of its shape where it stands, in the attributes its material uses; `own` of its indices are its own shape. */
 interface Placed { g: BufferGeometry; own: number; copy: boolean }
-function placed(m: Member): Placed {
-  const g = new BufferGeometry(), n = m.geo.attributes.position.count;
-  for (const a of attributes(m)!) g.setAttribute(a, m.geo.attributes[a].clone());
-  g.setIndex(m.geo.index ? m.geo.index.clone() : new BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1));
-  if (m.batch!.mat === painted && m.mat !== painted) {
+function placed(member: Member): Placed {
+  const geometry2 = new BufferGeometry(), count2 = member.geo.attributes.position.count;
+  for (const first of attributes(member)!) geometry2.setAttribute(first, member.geo.attributes[first].clone());
+  geometry2.setIndex(member.geo.index ? member.geo.index.clone() : new BufferAttribute(Uint32Array.from({ length: count2 }, (_, i) => i), 1));
+  if (member.batch!.mat === painted && member.mat !== painted) {
     // its colour, a byte a channel (a colour from hex is a whole number of 255ths, so nothing's lost)
-    tint.set(colourOf(m.mat));
-    const n = g.attributes.position.count, c = new Uint8Array(n * 3), r = Math.round(tint.r * 255), gr = Math.round(tint.g * 255), b = Math.round(tint.b * 255);
-    for (let i = 0; i < n; i++) { c[i * 3] = r; c[i * 3 + 1] = gr; c[i * 3 + 2] = b; }
-    g.setAttribute('color', new BufferAttribute(c, 3, true));
+    tint.set(colourOf(member.mat));
+    const count3 = geometry2.attributes.position.count, uint8Array = new Uint8Array(count3 * 3), radius = Math.round(tint.r * 255), gr = Math.round(tint.g * 255), second = Math.round(tint.b * 255);
+    for (let i = 0; i < count3; i++) { uint8Array[i * 3] = radius; uint8Array[i * 3 + 1] = gr; uint8Array[i * 3 + 2] = second; }
+    geometry2.setAttribute('color', new BufferAttribute(uint8Array, 3, true));
   }
-  g.applyMatrix4(m.o.matrixWorld);
+  geometry2.applyMatrix4(member.o.matrixWorld);
   // turned inside out (scaled by a negative amount): wind its triangles the other way, as three.js would to draw it
-  if (m.o.matrixWorld.determinant() < 0) {
-    const ix = g.index!;
-    for (let i = 0; i + 2 < ix.count; i += 3) { const t = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, t); }
+  if (member.o.matrixWorld.determinant() < 0) {
+    const ix = geometry2.index!;
+    for (let i = 0; i + 2 < ix.count; i += 3) { const time = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, time); }
   }
-  const copy: number | undefined = m.o.userData.shadowFrom as number | undefined;
-  return { g, own: copy ?? g.index!.count, copy: copy !== undefined };
+  const copy: number | undefined = member.o.userData.shadowFrom as number | undefined;
+  return { g: geometry2, own: copy ?? geometry2.index!.count, copy: copy !== undefined };
 }
 /**
  * The parts in one geometry: all their own shapes, then (if it casts) all their shadows, each part's plainer copy or,
@@ -203,43 +203,43 @@ function placed(m: Member): Placed {
  */
 function merge(parts: Placed[], cast: boolean) {
   let verts = 0, own = 0, shadow = 0;
-  for (const p of parts) { verts += p.g.attributes.position.count; own += p.own; if (cast) shadow += p.copy ? p.g.index!.count - p.own : p.own; }
-  const g = new BufferGeometry();
-  for (const [n, a0] of Object.entries(parts[0].g.attributes) as [string, BufferAttribute][]) {
-    const Typed = a0.array.constructor as new (n: number) => typeof a0.array, out = new Typed(verts * a0.itemSize);
+  for (const part of parts) { verts += part.g.attributes.position.count; own += part.own; if (cast) shadow += part.copy ? part.g.index!.count - part.own : part.own; }
+  const geometry2 = new BufferGeometry();
+  for (const [label, a0] of Object.entries(parts[0].g.attributes) as [string, BufferAttribute][]) {
+    const Typed = a0.array.constructor as new (count2: number) => typeof a0.array, out = new Typed(verts * a0.itemSize);
     let at = 0;
-    for (const p of parts) { const a = p.g.attributes[n].array; out.set(a, at); at += a.length; }
-    g.setAttribute(n, new BufferAttribute(out, a0.itemSize, a0.normalized));
+    for (const point of parts) { const first = point.g.attributes[label].array; out.set(first, at); at += first.length; }
+    geometry2.setAttribute(label, new BufferAttribute(out, a0.itemSize, a0.normalized));
   }
   const index = verts > 65535 ? new Uint32Array(own + shadow) : new Uint16Array(own + shadow);
   let base = 0, i = 0, j = own;
-  for (const p of parts) {
-    const ix = p.g.index!.array;
-    for (let k = 0; k < p.own; k++) index[i++] = ix[k] + base;
-    if (cast) for (let k = p.copy ? p.own : 0, end = p.copy ? ix.length : p.own; k < end; k++) index[j++] = ix[k] + base;
-    base += p.g.attributes.position.count;
+  for (const part2 of parts) {
+    const ix = part2.g.index!.array;
+    for (let index2 = 0; index2 < part2.own; index2++) index[i++] = ix[index2] + base;
+    if (cast) for (let index3 = part2.copy ? part2.own : 0, end = part2.copy ? ix.length : part2.own; index3 < end; index3++) index[j++] = ix[index3] + base;
+    base += part2.g.attributes.position.count;
   }
-  g.setIndex(new BufferAttribute(index, 1));
-  return { g, own, shadow };
+  geometry2.setIndex(new BufferAttribute(index, 1));
+  return { g: geometry2, own, shadow };
 }
 /** Merges a batch's members afresh; returns how many vertices that took. */
-function rebuild(b: Batch) {
-  b.now = false;
+function rebuild(second: Batch) {
+  second.now = false;
   rebuilds++;
-  if (b.mesh) { drawn.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh = null; }
-  if (!b.members.size) { batches.delete(b.key); return 0; }
-  const parts = [...b.members].map(placed);
-  const { g: geo, own, shadow } = merge(parts, b.cast);
-  parts.forEach(p => p.g.dispose());
-  const mesh = b.mesh = new Mesh(geo, b.mat);
-  mesh.castShadow = shadow > 0; mesh.receiveShadow = b.recv; mesh.matrixAutoUpdate = false;
-  if (b.cast) {
+  if (second.mesh) { drawn.remove(second.mesh); second.mesh.geometry.dispose(); second.mesh = null; }
+  if (!second.members.size) { batches.delete(second.key); return 0; }
+  const parts = [...second.members].map(placed);
+  const { g: geo, own, shadow } = merge(parts, second.cast);
+  parts.forEach(point => point.g.dispose());
+  const mesh = second.mesh = new Mesh(geo, second.mat);
+  mesh.castShadow = shadow > 0; mesh.receiveShadow = second.recv; mesh.matrixAutoUpdate = false;
+  if (second.cast) {
     geo.setDrawRange(0, own);
     mesh.onBeforeShadow = () => geo.setDrawRange(own, Infinity);
     mesh.onAfterShadow = () => geo.setDrawRange(0, own);
   }
-  drawn.add(b.mesh);
-  for (const m of b.members) { m.state = 'in'; m.o.layers.mask = 0; }
+  drawn.add(second.mesh);
+  for (const member of second.members) { member.state = 'in'; member.o.layers.mask = 0; }
   return geo.attributes.position.count;
 }
 
@@ -254,52 +254,52 @@ function sync() {
   const fast = walked && placementPass() !== lastPass && root.visible;
   lastPass = placementPass();
   quietly(() => {
-    for (const m of members) {
-      if (m.state === 'out' && m.turn !== frame) { m.since += dt; continue; }
-      const step = dt + m.since, o = m.o;
-      m.since = 0;
-      m.strikes = Math.max(0, m.strikes - step / 30);
+    for (const member of members) {
+      if (member.state === 'out' && member.turn !== frame) { member.since += dt; continue; }
+      const step = dt + member.since, mesh2 = member.o;
+      member.since = 0;
+      member.strikes = Math.max(0, member.strikes - step / 30);
       // walked by `place` just now: it shows, and it's moved only if its world matrix was worked out since it was last
       // looked at (and comes out different: a false alarm costs the compare, never a merge). Not walked: it's hidden,
       // taken away, or in something that places itself its own way, so it's looked at the long way.
       let seen: boolean | null = true, move: boolean;
-      const r = fast ? m.placed ??= o.placed : undefined;
-      if (r && r.walkedAt === placementPass()) move = changed(m) || (r.movedAt > m.pass && moved(m));
+      const placed2 = fast ? member.placed ??= mesh2.placed : undefined;
+      if (placed2 && placed2.walkedAt === placementPass()) move = changed(member) || (placed2.movedAt > member.pass && moved(member));
       else {
-        seen = shown(o);
-        if (seen === null) { leave(m); members.delete(m); known.delete(o); continue; }
-        move = changed(m) || moved(m);
+        seen = shown(mesh2);
+        if (seen === null) { leave(member); members.delete(member); known.delete(mesh2); continue; }
+        move = changed(member) || moved(member);
       }
-      m.pass = placementPass();
+      member.pass = placementPass();
       // (its shadow put out or back, as Low does the small things' in the cellar: into a batch that casts or doesn't,
       // as soon as it's looked at again, with no strike against it: it hasn't moved)
-      if (!move && seen && (m.o.castShadow !== m.cast || m.o.receiveShadow !== m.recv)) {
-        if (m.state !== 'out') { leave(m); m.strikes--; }
-        snap(m);
-        m.still = m.moves ? SETTLED : STILL;
+      if (!move && seen && (member.o.castShadow !== member.cast || member.o.receiveShadow !== member.recv)) {
+        if (member.state !== 'out') { leave(member); member.strikes--; }
+        snap(member);
+        member.still = member.moves ? SETTLED : STILL;
         continue;
       }
-      if (move || !seen || (m.mat as Material).transparent || !m.mat.visible) {
-        if (m.state !== 'out') leave(m);
-        if (move) { snap(m); m.moves++; }
-        m.still = 0;
+      if (move || !seen || (member.mat as Material).transparent || !member.mat.visible) {
+        if (member.state !== 'out') leave(member);
+        if (move) { snap(member); member.moves++; }
+        member.still = 0;
         continue;
       }
-      if (m.state !== 'out' || (m.still += step) < (m.moves ? SETTLED : STILL) || m.strikes >= RESTLESS) continue;
-      join(m);
+      if (member.state !== 'out' || (member.still += step) < (member.moves ? SETTLED : STILL) || member.strikes >= RESTLESS) continue;
+      join(member);
     }
     let budget = BUDGET;
-    for (const b of dirty) {
-      if (!b.now && budget <= 0) continue;
-      budget -= rebuild(b);
-      dirty.delete(b);
+    for (const second of dirty) {
+      if (!second.now && budget <= 0) continue;
+      budget -= rebuild(second);
+      dirty.delete(second);
     }
   });
 }
 
 /** How much is merged, and how often it's been merged afresh (for the tests). */
 export function batchInfo() {
-  const n = { out: 0, joining: 0, in: 0, restless: 0, batches: batches.size, rebuilds };
-  for (const m of members) { n[m.state]++; if (m.strikes >= RESTLESS) n.restless++; }
-  return n;
+  const count2 = { out: 0, joining: 0, in: 0, restless: 0, batches: batches.size, rebuilds };
+  for (const member of members) { count2[member.state]++; if (member.strikes >= RESTLESS) count2.restless++; }
+  return count2;
 }

@@ -9,9 +9,9 @@ const play = (stake: number, ...stops: number[]) => startRound(stake, 10_000, st
 
 describe('the reel and what pays', () => {
   it('has 20 symbols a reel, the rarer ones worth more', () => {
-    const count = (s: Sym) => REEL.filter(x => x === s).length;
+    const count = (sym: Sym) => REEL.filter(x => x === sym).length;
     expect(REEL).toHaveLength(20);
-    expect(['🍒', '🍋', '🔔', '🐟', '💎', '7'].map(s => count(s as Sym))).toEqual([6, 5, 4, 3, 1, 1]);
+    expect(['🍒', '🍋', '🔔', '🐟', '💎', '7'].map(text => count(text as Sym))).toEqual([6, 5, 4, 3, 1, 1]);
   });
 
   it('pays for three of a kind, and for two cherries', () => {
@@ -24,7 +24,7 @@ describe('the reel and what pays', () => {
 
   it('returns about 97% of what goes in, like the roulette wheel', () => {
     let back = 0;
-    for (let a = 0; a < 20; a++) for (let b = 0; b < 20; b++) for (let d = 0; d < 20; d++) back += lineMultiplier([REEL[a], REEL[b], REEL[d]]);
+    for (let angle = 0; angle < 20; angle++) for (let index = 0; index < 20; index++) for (let distance = 0; distance < 20; distance++) back += lineMultiplier([REEL[angle], REEL[index], REEL[distance]]);
     expect(back / 8000).toBeCloseTo(0.973, 3);
   });
 });

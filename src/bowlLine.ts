@@ -32,7 +32,7 @@ const LINE: XZ[] = [
 const HALL = (RESTO.z0 + MAMA_COUNTER.z0) / 2;
 const TO_MAMA: XZ[] = [{ x: RAMP.x, z: RAMP.z0 }, { x: RAMP.x, z: HALL }, { x: RISE.x, z: HALL }, { x: RISE.x, z: RISE.z }];
 /** How far along the line its `i`-th point is, plus `off`. */
-const along = (i: number, off = 0) => LINE.slice(1, i + 1).reduce((s, q, j) => s + Math.hypot(q.x - LINE[j].x, q.z - LINE[j].z), 0) + off;
+const along = (i: number, off = 0) => LINE.slice(1, i + 1).reduce((total, point, j) => total + Math.hypot(point.x - LINE[j].x, point.z - LINE[j].z), 0) + off;
 /** Where Mama's turn off, under the floor; and the ramp: up out of its hood, climbing to the counter's top. */
 const FORK = along(4);
 const line = apart(() => underBelt(LINE, CY, {
@@ -53,67 +53,67 @@ let tableUp = true, waitBowls: Object3D[] = [], wheel: Group | null = null, flig
 /** All of the line (shown once it's bought): its stretches, the hopper and the motor; centred on the motor, so it
  *  pops in from there. */
 export const lineParts = apart(() => {
-  const g = new Group(), inner = new Group();
-  cellar.add(g); g.add(inner);
-  g.position.set(COUNTER.x, CY, COUNTER.z); inner.position.set(-COUNTER.x, -CY, -COUNTER.z);
+  const group2 = new Group(), inner = new Group();
+  cellar.add(group2); group2.add(inner);
+  group2.position.set(COUNTER.x, CY, COUNTER.z); inner.position.set(-COUNTER.x, -CY, -COUNTER.z);
   inner.add(line.group);
-  const box = (p: Object3D, c: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, shadow = true) => {
-    const o = mesh(G.box, c, x, y, z, shadow); o.scale.set(sx, sy, sz); p.add(o); return o;
+  const box = (object: Object3D, color: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, shadow = true) => {
+    const mesh2 = mesh(G.box, color, x, y, z, shadow); mesh2.scale.set(sx, sy, sz); object.add(mesh2); return mesh2;
   };
   // the hopper: an open steel funnel on two legs over the belt, its sides leaning out to a brass rim, dark inside
-  const h = new Group(); h.position.copy(HOPPER); inner.add(h);
-  const LEAN = 0.35, W = 0.56;
-  for (const s of [-1, 1]) {
-    const a = box(h, STEEL, s * (W / 2 - 0.04), HOPPER_TOP / 2, 0, 0.03, HOPPER_TOP + 0.04, W); a.rotation.z = -s * LEAN;
-    const b = box(h, STEEL, 0, HOPPER_TOP / 2, s * (W / 2 - 0.04), W, HOPPER_TOP + 0.04, 0.03); b.rotation.x = s * LEAN;
-    box(h, BRASS, s * (W / 2 + 0.005), HOPPER_TOP + 0.01, 0, 0.03, 0.02, W + 0.04, false);
-    box(h, BRASS, 0, HOPPER_TOP + 0.01, s * (W / 2 + 0.005), W + 0.04, 0.02, 0.03, false);
-    box(h, STEEL_DARK, s * 0.2, -0.29, 0, 0.04, 0.6, 0.04);
+  const group3 = new Group(); group3.position.copy(HOPPER); inner.add(group3);
+  const LEAN = 0.35, winner = 0.56;
+  for (const scale2 of [-1, 1]) {
+    const first = box(group3, STEEL, scale2 * (winner / 2 - 0.04), HOPPER_TOP / 2, 0, 0.03, HOPPER_TOP + 0.04, winner); first.rotation.z = -scale2 * LEAN;
+    const second = box(group3, STEEL, 0, HOPPER_TOP / 2, scale2 * (winner / 2 - 0.04), winner, HOPPER_TOP + 0.04, 0.03); second.rotation.x = scale2 * LEAN;
+    box(group3, BRASS, scale2 * (winner / 2 + 0.005), HOPPER_TOP + 0.01, 0, 0.03, 0.02, winner + 0.04, false);
+    box(group3, BRASS, 0, HOPPER_TOP + 0.01, scale2 * (winner / 2 + 0.005), winner + 0.04, 0.02, 0.03, false);
+    box(group3, STEEL_DARK, scale2 * 0.2, -0.29, 0, 0.04, 0.6, 0.04);
   }
-  box(h, HOLE, 0, 0.01, 0, W - 0.22, 0.01, W - 0.22, false);
-  waitBowls = [0, 1, 2].map(i => { const b = newBowl(false); b.scale.setScalar(0.78); b.position.set((i - 1) * 0.15, 0.05 + (i % 2) * 0.04, (i % 2) * 0.1 - 0.05); b.visible = false; h.add(b); return b; });
+  box(group3, HOLE, 0, 0.01, 0, winner - 0.22, 0.01, winner - 0.22, false);
+  waitBowls = [0, 1, 2].map(i => { const mesh2 = newBowl(false); mesh2.scale.setScalar(0.78); mesh2.position.set((i - 1) * 0.15, 0.05 + (i % 2) * 0.04, (i % 2) * 0.1 - 0.05); mesh2.visible = false; group3.add(mesh2); return mesh2; });
   // the motor, where the counter was: on a plinth, a steel drive box, a vent along it and a brass maker's plate, a
   // lamp on top; a flywheel on its west side, its drive belt down through a slot into the floor to the line
-  const m = new Group(); g.add(m);
-  box(m, STEEL_DARK, 0, 0.04, 0, 0.85, 0.08, 1.05);
-  box(m, HOUSING, 0.15, 0.37, 0, 0.5, 0.58, 0.8);
-  box(m, STEEL_DARK, 0.15, 0.67, 0, 0.54, 0.04, 0.84);
-  for (let i = 0; i < 4; i++) box(m, STEEL_DARK, -0.105, 0.3 + i * 0.07, 0.15, 0.01, 0.025, 0.36, false);
-  box(m, BRASS, -0.105, 0.42, -0.22, 0.012, 0.12, 0.2, false);
-  const lamp = mesh(G.sphere, 0x7CFF8A, 0.3, 0.73, 0.28, false); lamp.scale.setScalar(0.05); m.add(lamp);
+  const group4 = new Group(); group2.add(group4);
+  box(group4, STEEL_DARK, 0, 0.04, 0, 0.85, 0.08, 1.05);
+  box(group4, HOUSING, 0.15, 0.37, 0, 0.5, 0.58, 0.8);
+  box(group4, STEEL_DARK, 0.15, 0.67, 0, 0.54, 0.04, 0.84);
+  for (let i = 0; i < 4; i++) box(group4, STEEL_DARK, -0.105, 0.3 + i * 0.07, 0.15, 0.01, 0.025, 0.36, false);
+  box(group4, BRASS, -0.105, 0.42, -0.22, 0.012, 0.12, 0.2, false);
+  const lamp = mesh(G.sphere, 0x7CFF8A, 0.3, 0.73, 0.28, false); lamp.scale.setScalar(0.05); group4.add(lamp);
   // (the flywheel painted red, a brass rim and hub, so it reads turning)
-  wheel = new Group(); wheel.position.set(-0.19, 0.42, -0.1); m.add(wheel);
+  wheel = new Group(); wheel.position.set(-0.19, 0.42, -0.1); group4.add(wheel);
   const rim = mesh(G.cyl, BRASS, 0, 0, 0, true) as Mesh; rim.scale.set(0.36, 0.07, 0.36); rim.rotation.z = Math.PI / 2; wheel.add(rim);
   const face = mesh(G.cyl, PAINT, -0.01, 0, 0, false); face.scale.set(0.31, 0.06, 0.31); face.rotation.z = Math.PI / 2; wheel.add(face);
   const hub = mesh(G.cyl, BRASS, -0.045, 0, 0, false); hub.scale.set(0.08, 0.04, 0.08); hub.rotation.z = Math.PI / 2; wheel.add(hub);
   for (let i = 0; i < 3; i++) { const sp = box(wheel, STEEL_DARK, -0.045, 0, 0, 0.015, 0.56, 0.06, false); sp.rotation.x = (i * Math.PI) / 3; }
-  box(m, 0x1E2022, -0.17, 0.2, -0.12, 0.05, 0.42, 0.07);
-  box(m, HOLE, -0.17, 0.085, -0.12, 0.09, 0.01, 0.16, false);
+  box(group4, 0x1E2022, -0.17, 0.2, -0.12, 0.05, 0.42, 0.07);
+  box(group4, HOLE, -0.17, 0.085, -0.12, 0.09, 0.01, 0.16, false);
   // the bowls in the air
   flights = [false, true].flatMap(mush => Array.from({ length: 6 }, () => {
-    const b = newBowl(mush); b.scale.setScalar(0.78); b.visible = false; cellar.add(b); return { b, mush, busy: false };
+    const mesh2 = newBowl(mush); mesh2.scale.setScalar(0.78); mesh2.visible = false; cellar.add(mesh2); return { b: mesh2, mush, busy: false };
   }));
-  g.visible = false;
-  return g;
+  group2.visible = false;
+  return group2;
 }, dice(0xB0371F));
 
 function hop(mush: boolean, from: Vector3, to: () => Vector3, dur: number, done?: () => void, arc = 0.3) {
-  const f = flights.find(o => !o.busy && o.mush === mush);
-  if (!f) { done?.(); return; }
-  f.busy = true; f.b.position.copy(from); f.b.visible = true;
-  fly(f.b, to, dur, arc, () => { f.busy = false; f.b.visible = false; done?.(); });
+  const item = flights.find(flight => !flight.busy && flight.mush === mush);
+  if (!item) { done?.(); return; }
+  item.busy = true; item.b.position.copy(from); item.b.visible = true;
+  fly(item.b, to, dur, arc, () => { item.busy = false; item.b.visible = false; done?.(); });
 }
 /** Where a bowl ladled out of the pot lands: in the hopper. */
 export const hopperAt = () => V(HOPPER.x, HOPPER.y + 0.08, HOPPER.z);
 /** The north counter's places nearest the ramp's top, for the stall's bowls to be slid into off it. */
-const NEAR = BAR_PLACES.map((q, j) => ({ q, j })).filter(({ q }) => q.z < BAR.z0 + BAR.d)
-  .sort((a, b) => Math.abs(a.q.x - RAMP.x) - Math.abs(b.q.x - RAMP.x)).slice(0, 4);
+const NEAR = BAR_PLACES.map((point, j) => ({ q: point, j })).filter(({ q }) => q.z < BAR.z0 + BAR.d)
+  .sort((first, second) => Math.abs(first.q.x - RAMP.x) - Math.abs(second.q.x - RAMP.x)).slice(0, 4);
 let nearI = 0;
 /** A bowl for the stall: out of the hopper, along the line, up the ramp and slid along the counter's top. */
 export function lineToStall(mush: boolean) {
-  line.send(mush, undefined, m => {
-    const q = NEAR[nearI++ % NEAR.length].q;
-    hop(m, V(RAMP.x, CY + BAR.top + 0.045, RAMP.z1), () => V(q.x, CY + BAR.top + 0.045, q.z), 0.25, undefined, 0.04);
+  line.send(mush, undefined, enabled => {
+    const point = NEAR[nearI++ % NEAR.length].q;
+    hop(enabled, V(RAMP.x, CY + BAR.top + 0.045, RAMP.z1), () => V(point.x, CY + BAR.top + 0.045, point.z), 0.25, undefined, 0.04);
   });
 }
 /** A bowl for Mama Moray's: ladled across from the pot into the hopper, along the line to where hers turn off, then
@@ -136,11 +136,11 @@ export function updLine(dt: number) {
   // (and the ramp's in the way once it's there: cellar.ts)
   lineRamp.up = currentFight().slide;
   // (the counter's meshes hidden one by one, not its group: hidden, each drops out of the scenery's merged draws)
-  if (bowlTable.g && tableUp !== !currentFight().slide) { tableUp = !currentFight().slide; bowlTable.g.traverse(o => { if ((o as Mesh).isMesh) o.visible = tableUp; }); }
+  if (bowlTable.g && tableUp !== !currentFight().slide) { tableUp = !currentFight().slide; bowlTable.g.traverse(object => { if ((object as Mesh).isMesh) object.visible = tableUp; }); }
   if (!currentFight().slide) return;
   if (wheel) wheel.rotation.x -= dt * 5;
-  const n = Math.min(currentFight().counter.length, waitBowls.length);
-  waitBowls.forEach((b, i) => { b.visible = i < n; });
+  const count = Math.min(currentFight().counter.length, waitBowls.length);
+  waitBowls.forEach((object, i) => { object.visible = i < count; });
   line.update(dt);
   toMama.update(dt);
 }

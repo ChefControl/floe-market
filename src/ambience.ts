@@ -22,7 +22,7 @@ let beds: Record<'sea' | 'wash' | 'wind' | 'gust' | 'rain' | 'crowd' | 'cicadas'
  * so are the ring crowd's voices, a low hubbub and higher shouts: nothing moves a filter as it goes (audio.ts's bed).
  */
 function lay() {
-  if (beds) Object.values(beds).forEach(b => b.stop());
+  if (beds) Object.values(beds).forEach(second => second.stop());
   beds = {
     sea: bed({ kind: 'lowpass', f: 420, q: 0.5, soft: true, smooth: 800 }),
     wash: bed({ kind: 'bandpass', f: 800, q: 0.5, soft: true, smooth: 1600 }),
@@ -44,9 +44,9 @@ onBroken(bus => { if (bus === 'amb') lay(); });
 
 /** How hard the wind blows in each season. */
 const WIND: Record<Season, number> = { winter: 0.27, spring: 0.1, summer: 0.04, fall: 0.19 };
-const ease = (k: number) => k * k * (3 - 2 * k);
+const ease = (factor: number) => factor * factor * (3 - 2 * factor);
 /** A wave, `p` (0 to 1) of the way through: it rises, breaks, and runs back out. */
-const wave = (p: number) => (p < 0.3 ? ease(p / 0.3) : (1 - (p - 0.3) / 0.7) ** 2);
+const wave = (point: number) => (point < 0.3 ? ease(point / 0.3) : (1 - (point - 0.3) / 0.7) ** 2);
 /** How big the sea is now: waves of two lengths, rolling in out of step, with calm between them. */
 const swell = () => 0.2 + 0.8 * Math.max(wave((audioTime() / 7.3) % 1), 0.7 * wave((audioTime() / 11.1 + 0.4) % 1));
 /** How hard the wind is gusting now, 0 to 1, rising and falling over a quarter of a minute or so. */
@@ -64,15 +64,15 @@ function nearSea() {
 /** A gull or two over the water, "kee-ow". */
 function gulls() {
   const at = { x: ear.x + between(-10, 10), z: -14 };
-  const n = 1 + Math.floor(rnd() * 3);
-  for (let i = 0; i < n; i++) {
+  const count = 1 + Math.floor(rnd() * 3);
+  for (let i = 0; i < count; i++) {
     tone({ at, bus: 'amb', t: i * 0.34, f: between(1500, 1800), f2: 1000, type: 'triangle', a: 0.04, d: 0.28, v: 0.08, vib: [11, 30] });
   }
 }
 /** A small bird in the trees: a few quick chirps. */
 function chirps(at: XZ) {
-  const n = 2 + Math.floor(rnd() * 3), f = between(2600, 3400);
-  for (let i = 0; i < n; i++) tone({ at, bus: 'amb', t: i * 0.09, f, f2: f * 1.4, d: 0.05, v: 0.05 });
+  const count = 2 + Math.floor(rnd() * 3), item = between(2600, 3400);
+  for (let i = 0; i < count; i++) tone({ at, bus: 'amb', t: i * 0.09, f: item, f2: item * 1.4, d: 0.05, v: 0.05 });
 }
 /** A cricket: a short trill. */
 function cricket(at: XZ) {
@@ -87,15 +87,15 @@ let murmur: { g: GainNode } | null = null;
 export function updAmbience() {
   if (!beds || prefs.mute.amb) return;
   // down in the cellar, nothing from up in the world: not the sea, the sky or the restaurant's diners
-  const s = current(), dusk = stage.n >= 2, out = level.down ? 0 : 1, dry = (1 - rainIntensity()) * out;
+  const season = current(), dusk = stage.n >= 2, out = level.down ? 0 : 1, dry = (1 - rainIntensity()) * out;
   // the sea, wave after wave, and a soft wash as each one breaks
-  const sea = nearSea() * out, w = swell(), g = gust();
-  glide(beds.sea.g.gain, 0.22 * sea * w, 0.25);
-  glide(beds.wash.g.gain, 0.3 * sea * Math.max(0, w - 0.75), 0.2);
+  const sea = nearSea() * out, width = swell(), group = gust();
+  glide(beds.sea.g.gain, 0.22 * sea * width, 0.25);
+  glide(beds.wash.g.gain, 0.3 * sea * Math.max(0, width - 0.75), 0.2);
   // the wind, in gusts, a little higher as it blows harder: from the low wind over to the high one, as loud all along
-  const wind = WIND[s] * dry * (0.3 + 0.7 * g);
-  glide(beds.wind.g.gain, wind * Math.cos(g * Math.PI / 2), 0.8);
-  glide(beds.gust.g.gain, wind * Math.sin(g * Math.PI / 2), 0.8);
+  const wind = WIND[season] * dry * (0.3 + 0.7 * group);
+  glide(beds.wind.g.gain, wind * Math.cos(group * Math.PI / 2), 0.8);
+  glide(beds.gust.g.gain, wind * Math.sin(group * Math.PI / 2), 0.8);
   // (softer than it was, about 8 dB down, so the song at her house comes through it)
   glide(beds.rain.g.gain, 0.2 * rainIntensity() * out, 0.5);
   // the diners: louder with more of them, and closer
@@ -103,16 +103,16 @@ export function updAmbience() {
   glide(beds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
   // the ring's crowd: as loud as they're worked up, and as much of it as carries to where the player is
   // (as much of it as reaches the player: ringSound.ts works that out, room by room)
-  const e = stage.n === 3 ? ring.excite : 0, k = ringHears();
+  const entry = stage.n === 3 ? ring.excite : 0, factor = ringHears();
   // the recorded murmur of the crowd, once it's loaded, louder as they're worked up (and the rumble under it quieter)
   if (stage.n === 3) murmur ??= clipBed('murmur');
-  if (murmur) glide(murmur.g.gain, stage.n === 3 ? (0.15 + 0.5 * e) * k : 0, 0.3);
-  glide(beds.ring.g.gain, stage.n === 3 ? (murmur ? 0.08 + 0.1 * e : 0.22 + 0.3 * e) * k : 0, 0.25);
+  if (murmur) glide(murmur.g.gain, stage.n === 3 ? (0.15 + 0.5 * entry) * factor : 0, 0.3);
+  glide(beds.ring.g.gain, stage.n === 3 ? (murmur ? 0.08 + 0.1 * entry : 0.22 + 0.3 * entry) * factor : 0, 0.25);
   // (the synthesised voices, till it is: higher as they're worked up, from the hubbub over to the shouts)
-  const voices = stage.n === 3 && !murmur ? 0.08 * e * e * k : 0, up = Math.min(1, e) * Math.PI / 2;
+  const voices = stage.n === 3 && !murmur ? 0.08 * entry * entry * factor : 0, up = Math.min(1, entry) * Math.PI / 2;
   glide(beds.voices.g.gain, voices * Math.cos(up), 0.2);
   glide(beds.shouts.g.gain, voices * Math.sin(up), 0.2);
-  glide(beds.cicadas.g.gain, s === 'summer' ? 0.03 * dry : 0, 1.5);
+  glide(beds.cicadas.g.gain, season === 'summer' ? 0.03 * dry : 0, 1.5);
 
   if (audioTime() > next.gull) {
     next.gull = audioTime() + between(7, 18);
@@ -120,10 +120,10 @@ export function updAmbience() {
   }
   if (audioTime() > next.bird) {
     next.bird = audioTime() + between(2.5, 7);
-    if (!dusk && (s === 'spring' || s === 'summer') && dry > 0.5) chirps(nearby());
+    if (!dusk && (season === 'spring' || season === 'summer') && dry > 0.5) chirps(nearby());
   }
   if (audioTime() > next.cricket) {
     next.cricket = audioTime() + between(1.2, 3);
-    if (dusk && (s === 'summer' || s === 'fall') && dry > 0.5) cricket(nearby());
+    if (dusk && (season === 'summer' || season === 'fall') && dry > 0.5) cricket(nearby());
   }
 }

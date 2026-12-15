@@ -15,10 +15,10 @@ const report = (over: Partial<StoredReport> = {}): StoredReport => ({
 
 /** Stand-ins that keep everything in memory. */
 function services(reports: StoredReport[], old: { id: string; issue?: number; keep?: number }[] = []) {
-  const db = new Map(reports.map(r => [r.id, { ...r }]));
+  const db = new Map(reports.map(storedReport => [storedReport.id, { ...storedReport }]));
   const filed = new Map<string, { issue: number; at: number; until: number }>(), removed: string[] = [];
   const store: Store = {
-    async pending() { return [...db.values()].filter(r => r.status !== 'filed'); },
+    async pending() { return [...db.values()].filter(radius => radius.status !== 'filed'); },
     async filing(id) { db.get(id)!.status = 'filing'; },
     async filed(id, issue, at, until) { Object.assign(db.get(id)!, { status: 'filed', issue, save: undefined, shot: undefined, ui: undefined }); filed.set(id, { issue, at, until }); },
     async expired() { return old; },
@@ -27,10 +27,10 @@ function services(reports: StoredReport[], old: { id: string; issue?: number; ke
   const made: { title: string; body: string; labels: string[] }[] = [], edits = new Map<number, string>();
   const existing = new Map<number, string>([[3, 'old issue ' + '![x](u) <!-- shot -->']]);
   const issues: Issues = {
-    async find(text) { return [...existing].find(([, b]) => b.includes(text))?.[0] ?? null; },
-    async create(t, b, labels) { made.push({ title: t, body: b, labels }); existing.set(100 + made.length, b); return 100 + made.length; },
-    async read(n) { return existing.get(n) ?? null; },
-    async edit(n, b) { edits.set(n, b); },
+    async find(text) { return [...existing].find(([, second]) => second.includes(text))?.[0] ?? null; },
+    async create(text2, second, labels) { made.push({ title: text2, body: second, labels }); existing.set(100 + made.length, second); return 100 + made.length; },
+    async read(count) { return existing.get(count) ?? null; },
+    async edit(count, second) { edits.set(count, second); },
   };
   const put: string[] = [], log: string[] = [];
   const files: Files = {
@@ -44,13 +44,13 @@ function services(reports: StoredReport[], old: { id: string; issue?: number; ke
 
 describe('the intake', () => {
   it('turns a new report into an issue, with its pictures and save on the files branch first', async () => {
-    const s = services([report()]);
-    const done = await run(s.store, s.issues, s.files, NOW);
+    const scale = services([report()]);
+    const done = await run(scale.store, scale.issues, scale.files, NOW);
     expect(done).toEqual({ filed: [101], skipped: [], expired: 0 });
-    expect(s.put).toEqual([`${'A'.repeat(20)}/shot.jpg:4 bytes`, `${'A'.repeat(20)}/ui.jpg:5 bytes`, `${'A'.repeat(20)}/save.json:{"v":4}`]);
+    expect(scale.put).toEqual([`${'A'.repeat(20)}/shot.jpg:4 bytes`, `${'A'.repeat(20)}/ui.jpg:5 bytes`, `${'A'.repeat(20)}/save.json:{"v":4}`]);
     // a report from before the game said how long: the 7 days its player was told
-    expect(s.log).toEqual([...Array(3).fill('put ' + (NOW + 7 * DAY)), 'prune ' + NOW, 'save']);
-    const [issue] = s.made;
+    expect(scale.log).toEqual([...Array(3).fill('put ' + (NOW + 7 * DAY)), 'prune ' + NOW, 'save']);
+    const [issue] = scale.made;
     expect(issue.title).toBe('Bug: The sled got stuck');
     expect(issue.labels).toEqual(['bug', 'new']);
     expect(issue.body).toContain(marker('A'.repeat(20)));
@@ -64,60 +64,60 @@ describe('the intake', () => {
     expect(issue.body).toContain('```json\n{\n  "x": 1.5,\n  "stage": 2\n}\n```');
     expect(issue.body).toContain('```text\nSomething broke: boom\n```');
     expect(issue.body).not.toContain('u1'); // the account stays out of it
-    expect(s.filed.get('A'.repeat(20))).toEqual({ issue: 101, at: NOW, until: NOW + 7 * DAY });
+    expect(scale.filed.get('A'.repeat(20))).toEqual({ issue: 101, at: NOW, until: NOW + 7 * DAY });
   });
 
   it('keeps a report as many days as its player was told, never more than 30', async () => {
-    const s = services([report({ keep: 30 })]);
-    await run(s.store, s.issues, s.files, NOW);
-    expect(s.log[0]).toBe('put ' + (NOW + 30 * DAY));
-    expect(s.filed.get('A'.repeat(20))!.until).toBe(NOW + 30 * DAY);
-    expect(s.made[0].body).toContain('(kept 30 days)');
+    const scale = services([report({ keep: 30 })]);
+    await run(scale.store, scale.issues, scale.files, NOW);
+    expect(scale.log[0]).toBe('put ' + (NOW + 30 * DAY));
+    expect(scale.filed.get('A'.repeat(20))!.until).toBe(NOW + 30 * DAY);
+    expect(scale.made[0].body).toContain('(kept 30 days)');
     // the rules let through only whole days up to 30; anything else gets the old 7
     expect([30, 14, 1, 31, 0, 7.5, '30', undefined].map(keepDays)).toEqual([30, 14, 1, 7, 7, 7, 7, 7]);
   });
 
   it("says what the player left out, and files ideas as ideas", async () => {
-    const s = services([report({ kind: 'idea', text: '\n  More fish\nplease', shot: undefined, ui: undefined, save: undefined, live: undefined, errors: '[]' })]);
-    await run(s.store, s.issues, s.files, NOW);
-    const [issue] = s.made;
+    const scale = services([report({ kind: 'idea', text: '\n  More fish\nplease', shot: undefined, ui: undefined, save: undefined, live: undefined, errors: '[]' })]);
+    await run(scale.store, scale.issues, scale.files, NOW);
+    const [issue] = scale.made;
     expect(issue.title).toBe('Idea: More fish');
     expect(issue.labels).toEqual(['idea', 'new']);
     expect(issue.body).toContain('_No picture: the player left it out._');
     expect(issue.body).toContain('_Left out by the player._');
     expect(issue.body).toContain('### Recent errors\nNone.');
-    expect(s.put).toEqual([]);
+    expect(scale.put).toEqual([]);
   });
 
   it("doesn't open a second issue for a report a stopped run already filed", async () => {
-    const s = services([report({ status: 'filing' })]);
-    s.existing.set(42, 'body ' + marker('A'.repeat(20)));
-    expect((await run(s.store, s.issues, s.files, NOW)).filed).toEqual([42]);
-    expect(s.made).toEqual([]);
+    const scale = services([report({ status: 'filing' })]);
+    scale.existing.set(42, 'body ' + marker('A'.repeat(20)));
+    expect((await run(scale.store, scale.issues, scale.files, NOW)).filed).toEqual([42]);
+    expect(scale.made).toEqual([]);
     // one that stopped before its issue was opened gets one now
-    const t = services([report({ status: 'filing' })]);
-    expect((await run(t.store, t.issues, t.files, NOW)).filed).toEqual([101]);
+    const time = services([report({ status: 'filing' })]);
+    expect((await run(time.store, time.issues, time.files, NOW)).filed).toEqual([101]);
   });
 
   it('deletes a report whose name could reach outside its folder, unread', async () => {
-    const s = services([report({ id: '../../.github' })]);
-    expect(await run(s.store, s.issues, s.files, NOW)).toEqual({ filed: [], skipped: ['../../.github'], expired: 0 });
-    expect(s.removed).toEqual(['../../.github']);
-    expect(s.put).toEqual([]);
+    const scale = services([report({ id: '../../.github' })]);
+    expect(await run(scale.store, scale.issues, scale.files, NOW)).toEqual({ filed: [], skipped: ['../../.github'], expired: 0 });
+    expect(scale.removed).toEqual(['../../.github']);
+    expect(scale.put).toEqual([]);
   });
 
   it('once its time is up, takes the picture and save out of the issue and deletes the report', async () => {
-    const s = services([], [{ id: 'old', issue: 3, keep: 30 }, { id: 'lost' }]);
-    expect((await run(s.store, s.issues, s.files, NOW)).expired).toBe(2);
-    expect(s.edits.get(3)).toBe('_Picture deleted after 30 days._');
-    expect(s.removed).toEqual(['old', 'lost']);
+    const scale = services([], [{ id: 'old', issue: 3, keep: 30 }, { id: 'lost' }]);
+    expect((await run(scale.store, scale.issues, scale.files, NOW)).expired).toBe(2);
+    expect(scale.edits.get(3)).toBe('_Picture deleted after 30 days._');
+    expect(scale.removed).toEqual(['old', 'lost']);
   });
 
   it('once its time is up, still deletes the report when its issue was deleted by hand', async () => {
-    const s = services([], [{ id: 'gone', issue: 2 }, { id: 'old', issue: 3 }]);
-    expect((await run(s.store, s.issues, s.files, NOW)).expired).toBe(2);
-    expect([...s.edits.keys()]).toEqual([3]);
-    expect(s.removed).toEqual(['gone', 'old']);
+    const scale = services([], [{ id: 'gone', issue: 2 }, { id: 'old', issue: 3 }]);
+    expect((await run(scale.store, scale.issues, scale.files, NOW)).expired).toBe(2);
+    expect([...scale.edits.keys()]).toEqual([3]);
+    expect(scale.removed).toEqual(['gone', 'old']);
   });
 });
 
@@ -125,9 +125,9 @@ describe("a player's words in an issue", () => {
   it('stay inside a fence nothing in them can close', () => {
     expect(fenced('plain')).toBe('```text\nplain\n```');
     expect(fenced('a ```` b')).toBe('`````text\na ```` b\n`````');
-    const r = report({ text: '```\n</details><img src=x onerror=alert(1)>\n# Heading' });
-    const b = body(r, {}, 'abcd1234');
-    expect(b).toContain('````text\n```\n</details><img src=x onerror=alert(1)>\n# Heading\n````');
+    const storedReport = report({ text: '```\n</details><img src=x onerror=alert(1)>\n# Heading' });
+    const second = body(storedReport, {}, 'abcd1234');
+    expect(second).toContain('````text\n```\n</details><img src=x onerror=alert(1)>\n# Heading\n````');
   });
 
   it("can't mention anyone or link an issue", () => {
@@ -138,18 +138,18 @@ describe("a player's words in an issue", () => {
   });
 
   it("shows what isn't JSON as it came, and a build that isn't a commit as unknown", () => {
-    const b = body(report({ device: 'not json', build: '<b>x</b>', errors: 'oops' }), {}, 'abcd1234');
-    expect(b).toContain('### Device\n```text\nnot json\n```');
-    expect(b).toContain('build `unknown`');
-    expect(b).toContain('### Recent errors\n```text\noops\n```');
+    const second = body(report({ device: 'not json', build: '<b>x</b>', errors: 'oops' }), {}, 'abcd1234');
+    expect(second).toContain('### Device\n```text\nnot json\n```');
+    expect(second).toContain('build `unknown`');
+    expect(second).toContain('### Recent errors\n```text\noops\n```');
     expect(body(report({ build: 'dev' }), {}, 'x')).toContain('build `dev`');
   });
 
   it('names the player by a short hash that stays the same, not their account', async () => {
-    const a = await reporter('u1');
-    expect(a).toMatch(/^[0-9a-f]{8}$/);
-    expect(await reporter('u1')).toBe(a);
-    expect(await reporter('u2')).not.toBe(a);
+    const first = await reporter('u1');
+    expect(first).toMatch(/^[0-9a-f]{8}$/);
+    expect(await reporter('u1')).toBe(first);
+    expect(await reporter('u2')).not.toBe(first);
   });
 
   it('takes only a real JPEG as the picture', () => {
@@ -160,13 +160,13 @@ describe("a player's words in an issue", () => {
   });
 
   it('loses only the picture and save lines when they expire', () => {
-    const b = body(report(), { shot: 'https://s', ui: 'https://u', save: 'https://v' }, 'x');
-    const e = expired(b, 7);
-    expect(e).toContain('_Picture of the screen deleted after 7 days._');
-    expect(e).not.toContain('https://u');
-    expect(e).toContain('_Picture deleted after 7 days._');
-    expect(e).toContain('_save.json deleted after 7 days._');
-    expect(e).not.toContain('https://s');
-    expect(e.split('\n').length).toBe(b.split('\n').length);
+    const second = body(report(), { shot: 'https://s', ui: 'https://u', save: 'https://v' }, 'x');
+    const label = expired(second, 7);
+    expect(label).toContain('_Picture of the screen deleted after 7 days._');
+    expect(label).not.toContain('https://u');
+    expect(label).toContain('_Picture deleted after 7 days._');
+    expect(label).toContain('_save.json deleted after 7 days._');
+    expect(label).not.toContain('https://s');
+    expect(label.split('\n').length).toBe(second.split('\n').length);
   });
 });

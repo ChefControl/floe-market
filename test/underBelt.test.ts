@@ -6,37 +6,37 @@ import { belts } from '../src/bowlLine';
 import { type UnderBelt, underBelt } from '../src/underBelt';
 
 /** How the rubber on stretch `i` moves (metres a second, in the world), and how a bowl riding the middle of it does. */
-function motion(b: UnderBelt, i: number, dt = 0.02) {
-  const { s, belt } = b.parts[i], tex = (belt.material as MeshLambertMaterial).map!, geo = belt.geometry;
+function motion(second: UnderBelt, i: number, dt = 0.02) {
+  const { s, belt } = second.parts[i], tex = (belt.material as MeshLambertMaterial).map!, geo = belt.geometry;
   // which way, in the world, the texture's v runs along the rubber's top face, and how far for each unit of it
   const uv = geo.getAttribute('uv'), pos = geo.getAttribute('position'), nor = geo.getAttribute('normal');
   const top = Array.from({ length: uv.count }, (_, j) => j).filter(j => nor.getY(j) > 0.5);
-  const lo = top.reduce((a, j) => (uv.getY(j) < uv.getY(a) ? j : a)), hi = top.reduce((a, j) => (uv.getY(j) > uv.getY(a) ? j : a));
-  b.group.updateWorldMatrix(true, true);
+  const lo = top.reduce((total, j) => (uv.getY(j) < uv.getY(total) ? j : total)), hi = top.reduce((total, j) => (uv.getY(j) > uv.getY(total) ? j : total));
+  second.group.updateWorldMatrix(true, true);
   const world = (j: number) => belt.localToWorld(new Vector3(pos.getX(j), pos.getY(j), pos.getZ(j)));
   const perV = world(hi).sub(world(lo)).divideScalar(uv.getY(hi) - uv.getY(lo));
   // a bowl sent along (once the last one's off), to the middle of the stretch, the only one on show
-  b.update(b.length / b.speed + 1);
-  b.send(false, undefined, () => {});
-  b.update((s.from + s.to) / 2 / b.speed);
+  second.update(second.length / second.speed + 1);
+  second.send(false, undefined, () => {});
+  second.update((s.from + s.to) / 2 / second.speed);
   const bowl = () => {
-    b.group.updateWorldMatrix(true, true);
-    const on = b.group.children.filter(o => o.visible && !b.parts.some(p => p.g === o));
+    second.group.updateWorldMatrix(true, true);
+    const on = second.group.children.filter(object => object.visible && !second.parts.some(part => part.g === object));
     expect(on).toHaveLength(1);
     return on[0].getWorldPosition(new Vector3());
   };
   // and a climbing stretch's cleats: the middle one (so not about to go round)
-  const cl = belt.parent!.children.find((o): o is InstancedMesh => o instanceof InstancedMesh);
+  const cl = belt.parent!.children.find((object): object is InstancedMesh => object instanceof InstancedMesh);
   const cleat = (pick?: number) => {
-    const m = new Matrix4(), ps = Array.from({ length: cl!.count }, (_, j) => {
-      cl!.getMatrixAt(j, m);
-      return new Vector3().setFromMatrixPosition(m);
+    const matrix = new Matrix4(), ps = Array.from({ length: cl!.count }, (_, j) => {
+      cl!.getMatrixAt(j, matrix);
+      return new Vector3().setFromMatrixPosition(matrix);
     });
-    const j = pick ?? ps.map((q, k) => ({ z: q.z, k })).sort((a, c) => a.z - c.z)[ps.length >> 1].k;
+    const j = pick ?? ps.map((vector, index) => ({ z: vector.z, k: index })).sort((first, color) => first.z - color.z)[ps.length >> 1].k;
     return { j, at: cl!.localToWorld(ps[j]) };
   };
   const p0 = bowl(), o0 = tex.offset.y, c0 = cl && cleat();
-  b.update(dt);
+  second.update(dt);
   const p1 = bowl(), c1 = c0 && cleat(c0.j);
   let dv = tex.offset.y - o0;
   dv -= Math.round(dv);
@@ -47,17 +47,17 @@ function motion(b: UnderBelt, i: number, dt = 0.02) {
   };
 }
 
-function expectCarried(b: UnderBelt) {
-  expect(b.parts.length).toBeGreaterThan(0);
-  for (let i = 0; i < b.parts.length; i++) {
-    const { rubber, bowl, cleat } = motion(b, i);
+function expectCarried(second: UnderBelt) {
+  expect(second.parts.length).toBeGreaterThan(0);
+  for (let i = 0; i < second.parts.length; i++) {
+    const { rubber, bowl, cleat } = motion(second, i);
     expect(bowl.length(), `stretch ${i}`).toBeGreaterThan(0.5);
-    expect(!!cleat, `stretch ${i}`).toBe(!!b.parts[i].s.rise);
+    expect(!!cleat, `stretch ${i}`).toBe(!!second.parts[i].s.rise);
     // the same way, and as fast
-    for (const [what, v] of [['rubber', rubber], ['cleats', cleat]] as const) {
-      if (!v) continue;
-      expect(v.clone().normalize().dot(bowl.clone().normalize()), `stretch ${i}'s ${what}`).toBeGreaterThan(0.999);
-      expect(v.length() / bowl.length(), `stretch ${i}'s ${what}`).toBeCloseTo(1, 2);
+    for (const [what, vector] of [['rubber', rubber], ['cleats', cleat]] as const) {
+      if (!vector) continue;
+      expect(vector.clone().normalize().dot(bowl.clone().normalize()), `stretch ${i}'s ${what}`).toBeGreaterThan(0.999);
+      expect(vector.length() / bowl.length(), `stretch ${i}'s ${what}`).toBeCloseTo(1, 2);
     }
   }
 }
@@ -77,7 +77,7 @@ describe('belts under the floor', () => {
 
   it("runs the bowl line's with its bowls: into the hood by the hopper, and up the ramp onto the stall's counter", () => {
     const [line] = belts;
-    expect(line.parts.map(p => !!p.s.rise)).toEqual([false, true]);
+    expect(line.parts.map(part => !!part.s.rise)).toEqual([false, true]);
     expectCarried(line);
   });
 });

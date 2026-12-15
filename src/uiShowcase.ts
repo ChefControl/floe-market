@@ -25,28 +25,28 @@ const RULES = [
   'A small i says what it does, in short lines',
 ];
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
+const el = <Item extends keyof HTMLElementTagNameMap>(tag: Item, cls = '', text = '') => {
+  const elements = document.createElement(tag);
+  if (cls) elements.className = cls;
+  if (text) elements.textContent = text;
+  return elements;
 };
-const btn = (cls: string, text: string) => { const b = el('button', `k-btn ${cls}`, text); b.type = 'button'; return b; };
+const btn = (cls: string, text: string) => { const button = el('button', `k-btn ${cls}`, text); button.type = 'button'; return button; };
 
 /** A card in `skin`, as a walk-up panel would be: a headline, a row to pick from, plain buttons, the states, the main. */
-function card(s: (typeof SKINS)[number]) {
-  const c = el('div', 'k-panel k-card k-demo');
-  c.dataset.skin = s.skin;
-  c.append(el('p', 'k-title', s.name), el('p', 'k-msg', 'Pick one and go'));
+function card(scale: (typeof SKINS)[number]) {
+  const element = el('div', 'k-panel k-card k-demo');
+  element.dataset.skin = scale.skin;
+  element.append(el('p', 'k-title', scale.name), el('p', 'k-msg', 'Pick one and go'));
   const pick = el('div', 'k-row k-keys');
-  s.choices.forEach((t, i) => {
-    const b = btn('k-choice', t);
-    b.setAttribute('aria-pressed', String(i === 1));
-    b.addEventListener('click', () => pick.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', String(o === b))));
-    pick.append(b);
+  scale.choices.forEach((text2, i) => {
+    const button = btn('k-choice', text2);
+    button.setAttribute('aria-pressed', String(i === 1));
+    button.addEventListener('click', () => pick.querySelectorAll('button').forEach(button2 => button2.setAttribute('aria-pressed', String(button2 === button))));
+    pick.append(button);
   });
   const plain = el('div', 'k-row k-keys');
-  for (const t of s.plain) plain.append(btn('k-plain', t));
+  for (const text2 of scale.plain) plain.append(btn('k-plain', text2));
   // the states, side by side: ok, busy (faded), broke (greyed, the price kept), locked (🔒 and what opens it)
   const states = el('div', 'k-row');
   const ok = btn('k-plain', '🐡 10'), busy = btn('k-plain', '🐡 10'), broke = btn('k-plain', '🐡 400'), locked = btn('k-plain', 'Grill');
@@ -63,29 +63,29 @@ function card(s: (typeof SKINS)[number]) {
     }
     clearTimeout(armT); danger.removeAttribute('aria-pressed'); danger.textContent = 'Sold';
   });
-  const main = btn('k-main', s.main);
-  c.append(pick, plain, el('p', 'k-cap', 'Busy · broke · locked'), states, danger, main);
+  const main = btn('k-main', scale.main);
+  element.append(pick, plain, el('p', 'k-cap', 'Busy · broke · locked'), states, danger, main);
   // the "i" in its corner: what the panel's for (the Family's, in the Undertow)
-  info(c, 'What this card does', ['Up to three lines, 8 words each.', 'Tap i again or ✕ to close it.', 'Shut with the panel. Nothing pauses.']);
-  return c;
+  info(element, 'What this card does', ['Up to three lines, 8 words each.', 'Tap i again or ✕ to close it.', 'Shut with the panel. Nothing pauses.']);
+  return element;
 }
 
 /** A real dialog of the kit in `skin`: it pauses the game, ✕ or Esc closes it. */
 function dialog(skin: Skin) {
-  const d = el('div');
-  d.hidden = true;
+  const element = el('div');
+  element.hidden = true;
   const sheet = el('div', 'k-sheet');
   const x = btn('k-plain k-x', '✕');
   x.setAttribute('aria-label', 'Close');
-  x.addEventListener('click', () => { d.hidden = true; });
+  x.addEventListener('click', () => { element.hidden = true; });
   const ok = btn('k-main', 'Done');
-  ok.addEventListener('click', () => { d.hidden = true; });
+  ok.addEventListener('click', () => { element.hidden = true; });
   sheet.append(x, el('p', 'k-title', 'A dialog'), el('p', 'k-cap', 'The game waits behind it'), ok);
-  d.append(sheet);
-  d.addEventListener('click', e => { if (e.target === d) d.hidden = true; });
-  document.body.append(d);
-  panel(d, { place: 'dialog', skin });
-  return d;
+  element.append(sheet);
+  element.addEventListener('click', event => { if (event.target === element) element.hidden = true; });
+  document.body.append(element);
+  panel(element, { place: 'dialog', skin });
+  return element;
 }
 
 const css = `
@@ -106,16 +106,16 @@ page.id = 'kitShow';
 page.setAttribute('aria-label', 'UI kit');
 const style = el('style'); style.textContent = css;
 const rules = el('ul');
-for (const r of RULES) rules.append(el('li', '', r));
+for (const label of RULES) rules.append(el('li', '', label));
 const grid = el('div', 'grid');
-for (const s of SKINS) {
+for (const scale of SKINS) {
   const col = el('div');
-  const d = dialog(s.skin);
-  const open = btn('k-plain open', `Open a ${s.name.toLowerCase()} dialog`);
-  open.addEventListener('click', () => { d.hidden = false; d.querySelector<HTMLButtonElement>('.k-main')?.focus(); });
+  const element = dialog(scale.skin);
+  const open = btn('k-plain open', `Open a ${scale.name.toLowerCase()} dialog`);
+  open.addEventListener('click', () => { element.hidden = false; element.querySelector<HTMLButtonElement>('.k-main')?.focus(); });
   // (the opener's in a plain panel of the skin, so it wears it)
-  const wrap = el('div', 'k-panel'); wrap.dataset.skin = s.skin; wrap.append(open);
-  col.append(card(s), wrap);
+  const wrap = el('div', 'k-panel'); wrap.dataset.skin = scale.skin; wrap.append(open);
+  col.append(card(scale), wrap);
   grid.append(col);
 }
 page.append(style, el('h1', '', 'UI kit'), el('p', 'lede', 'Every piece, in every skin. Hold Shift to see the keys.'), rules, grid);

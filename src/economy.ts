@@ -82,7 +82,7 @@ export const MODS: Mod[] = [
     per: 1.12, cost: 150_000, step: 1.45, max: 8,
   },
 ];
-export const MOD = Object.fromEntries(MODS.map(m => [m.id, m])) as Record<ModId, Mod>;
+export const MOD = Object.fromEntries(MODS.map(mod => [mod.id, mod])) as Record<ModId, Mod>;
 
 /** Levels bought of each. */
 export const mods: Record<ModId, number> = { fillets: 0, marketing: 0, training: 0, specials: 0, promo: 0, crew: 0, fertilizer: 0, bowls: 0, street: 0, cellarcrew: 0 };
@@ -91,8 +91,8 @@ export const mods: Record<ModId, number> = { fillets: 0, marketing: 0, training:
 export const boost = (id: ModId) => (MOD[id].add ? 1 + (MOD[id].per - 1) * mods[id] : MOD[id].per ** mods[id]);
 /** The next level's price, or null when there are no more. */
 export const modCost = (id: ModId) => {
-  const m = MOD[id];
-  return m.max !== undefined && mods[id] >= m.max ? null : Math.round(m.cost * m.step ** mods[id]);
+  const mod = MOD[id];
+  return mod.max !== undefined && mods[id] >= mod.max ? null : Math.round(mod.cost * mod.step ** mods[id]);
 };
 /** A base price times multipliers, in whole dollars. */
-export const priced = (base: number, k: number) => Math.round(base * k);
+export const priced = (base: number, factor: number) => Math.round(base * factor);

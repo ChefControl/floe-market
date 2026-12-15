@@ -13,7 +13,7 @@ export class ShardSequencer extends BaseSequencer {
   constructor(ctx: Vitest) {
     super(ctx);
     try { this.times = JSON.parse(readFileSync(`${ctx.config.root}/test/times.json`, 'utf8')); } catch { /* none yet: all count the same */ }
-    const known = Object.values(this.times).sort((a, b) => a - b);
+    const known = Object.values(this.times).sort((first, second) => first - second);
     if (known.length) this.middling = known[known.length >> 1];
   }
 
@@ -23,17 +23,17 @@ export class ShardSequencer extends BaseSequencer {
 
   /** Slowest first (by name when they tie, so every shard works out the same split). */
   private slowestFirst(files: TestSpecification[]) {
-    return [...files].sort((a, b) => this.seconds(b) - this.seconds(a) || (a.moduleId < b.moduleId ? -1 : 1));
+    return [...files].sort((testSpecification, second) => this.seconds(second) - this.seconds(testSpecification) || (testSpecification.moduleId < second.moduleId ? -1 : 1));
   }
 
   /** Each file in turn, slowest first, goes to the shard with the least to do so far. */
   override async shard(files: TestSpecification[]) {
     const { index, count } = this.ctx.config.shard!;
     const load = Array<number>(count).fill(0), mine: TestSpecification[] = [];
-    for (const f of this.slowestFirst(files)) {
+    for (const testSpecification of this.slowestFirst(files)) {
       const i = load.indexOf(Math.min(...load));
-      load[i] += this.seconds(f);
-      if (i === index - 1) mine.push(f);
+      load[i] += this.seconds(testSpecification);
+      if (i === index - 1) mine.push(testSpecification);
     }
     return mine;
   }
@@ -51,8 +51,8 @@ export default class TimesReporter implements Reporter {
   onInit(ctx: Vitest) { this.root = ctx.config.root; }
   onTestRunEnd(modules: ReadonlyArray<TestModule>) {
     const times = Object.fromEntries(modules
-      .map(m => [m.moduleId.slice(this.root.length + 1), Math.round(m.diagnostic().duration / 1000)] as const)
-      .sort(([a], [b]) => (a < b ? -1 : 1)));
+      .map(testModule => [testModule.moduleId.slice(this.root.length + 1), Math.round(testModule.diagnostic().duration / 1000)] as const)
+      .sort(([first], [second]) => (first < second ? -1 : 1)));
     writeFileSync(`${this.root}/.vitest/times.json`, JSON.stringify(times, null, 2) + '\n');
   }
 }

@@ -17,8 +17,8 @@ export async function loadFonts() {
     { unicodeRange: emojiRange });
   document.fonts.add(emoji);
   await Promise.race([
-    Promise.allSettled([emoji.load(), ...FACES.map(f => document.fonts.load(f))]),
-    new Promise(r => setTimeout(r, WAIT)),
+    Promise.allSettled([emoji.load(), ...FACES.map(label => document.fonts.load(label))]),
+    new Promise(callback => setTimeout(callback, WAIT)),
   ]);
   // (one that didn't come in time is left out, so the emoji don't change halfway through: the browser's own stay)
   if (emoji.status !== 'loaded') document.fonts.delete(emoji);

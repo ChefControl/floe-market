@@ -52,7 +52,7 @@ export function panel(el: HTMLElement, opts: PanelOpts): Panel {
     tag.className = 'k-paused'; tag.textContent = 'Game paused';
     el.prepend(tag);
   }
-  const p: Panel = {
+  const point: Panel = {
     el, opts, shut: false,
     near(near) {
       if (!near) { this.shut = false; reopenable.delete(this); }
@@ -60,22 +60,22 @@ export function panel(el: HTMLElement, opts: PanelOpts): Panel {
       return near && !this.shut;
     },
   };
-  panels.push(p);
-  return p;
+  panels.push(point);
+  return point;
 }
 
 /** Whether `el` shows: not hidden, nor in anything hidden. */
 const shows = (el: HTMLElement) => el.isConnected && !el.closest('[hidden]');
 
 /** Every panel of the kit, open or not (ui.ts keeps the player in sight of whichever's open). */
-export const kitPanels = () => panels.map(p => p.el);
+export const kitPanels = () => panels.map(point => point.el);
 /** The open panel the keys go to: a dialog or the whole screen over any card. */
 export function topPanel() {
-  const open = panels.filter(p => shows(p.el));
-  return open.find(p => p.opts.place !== 'card') ?? open[0] ?? null;
+  const open = panels.filter(point => shows(point.el));
+  return open.find(point => point.opts.place !== 'card') ?? open[0] ?? null;
 }
 /** Whether a panel that dims the screen (a dialog, or the whole screen) is open: the game holds still behind it. */
-export const paused = () => panels.some(p => p.opts.place !== 'card' && shows(p.el));
+export const paused = () => panels.some(point => point.opts.place !== 'card' && shows(point.el));
 
 /** The panel's main button, if one shows (`k-main`, the first showing). */
 export const mainOf = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('.k-main')].find(shows) ?? null;
@@ -83,11 +83,11 @@ export const mainOf = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonEle
 export const numbered = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('.k-keys > .k-btn')].filter(shows).slice(0, 9);
 
 /** Shuts `p`, as Esc does: a card till the player steps away (or presses E), anything else at once. */
-export function shut(p: Panel) {
-  if (p.opts.forced || p.opts.busy?.()) return false;
-  if (p.opts.close) p.opts.close();
-  else if (p.opts.place === 'card') p.shut = true;
-  else p.el.hidden = true;
+export function shut(point: Panel) {
+  if (point.opts.forced || point.opts.busy?.()) return false;
+  if (point.opts.close) point.opts.close();
+  else if (point.opts.place === 'card') point.shut = true;
+  else point.el.hidden = true;
   return true;
 }
 
@@ -98,14 +98,14 @@ export type State = 'ok' | 'busy' | 'broke' | 'locked';
  * with its price still there to read; a tap only shakes the cash. `locked`: not open yet, greyed with a 🔒 (and what
  * opens it, in `hint`). `ok`: go ahead.
  */
-export function state(b: HTMLButtonElement, s: State, hint = '') {
-  b.disabled = s === 'busy';
-  if (s === 'broke' || s === 'locked') { b.dataset.state = s; b.setAttribute('aria-disabled', 'true'); }
-  else { delete b.dataset.state; b.removeAttribute('aria-disabled'); }
-  if (s === 'locked' && hint) b.dataset.hint = hint; else delete b.dataset.hint;
+export function state(second: HTMLButtonElement, state2: State, hint = '') {
+  second.disabled = state2 === 'busy';
+  if (state2 === 'broke' || state2 === 'locked') { second.dataset.state = state2; second.setAttribute('aria-disabled', 'true'); }
+  else { delete second.dataset.state; second.removeAttribute('aria-disabled'); }
+  if (state2 === 'locked' && hint) second.dataset.hint = hint; else delete second.dataset.hint;
 }
 /** Whether a tap on `b` should do anything: it's not busy, broke or locked. */
-export const usable = (b: HTMLButtonElement) => !b.disabled && !b.dataset.state;
+export const usable = (second: HTMLButtonElement) => !second.disabled && !second.dataset.state;
 
 /** The cash in the HUD shakes its head once: there's not enough. */
 export function shakeCash() {
@@ -118,13 +118,13 @@ export function shakeCash() {
 }
 
 // a tap on a greyed button goes no further: the cash shakes for one the player can't afford
-const blocked = (e: Event) => (e.target as Element | null)?.closest?.<HTMLElement>('.k-btn[data-state]') ?? null;
+const blocked = (event: Event) => (event.target as Element | null)?.closest?.<HTMLElement>('.k-btn[data-state]') ?? null;
 for (const type of ['pointerdown', 'click'] as const) {
-  document.addEventListener(type, e => {
-    const b = blocked(e);
-    if (!b) return;
-    e.stopPropagation(); e.preventDefault();
-    if (type === 'click' && b.dataset.state === 'broke') shakeCash();
+  document.addEventListener(type, event => {
+    const element = blocked(event);
+    if (!element) return;
+    event.stopPropagation(); event.preventDefault();
+    if (type === 'click' && element.dataset.state === 'broke') shakeCash();
   }, true);
 }
 
@@ -153,7 +153,7 @@ export function info(el: HTMLElement, about: string, lines: readonly string[]): 
   const x = document.createElement('button');
   x.type = 'button'; x.className = 'k-btn k-plain k-x'; x.setAttribute('aria-label', 'Close');
   x.innerHTML = '<span aria-hidden="true">✕</span>';
-  box.append(x, ...lines.map(l => Object.assign(document.createElement('p'), { textContent: l })));
+  box.append(x, ...lines.map(label => Object.assign(document.createElement('p'), { textContent: label })));
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'k-info';
   button.setAttribute('aria-label', about); button.setAttribute('aria-controls', box.id); button.setAttribute('aria-expanded', 'false');
@@ -174,40 +174,40 @@ export function info(el: HTMLElement, about: string, lines: readonly string[]): 
 
 // ---------- keys ----------
 /** Keys typed into a text box are for it. */
-const typing = (e: KeyboardEvent) => !!(e.target as Element | null)?.closest?.('textarea, input:not([type="range"]), select');
+const typing = (event: KeyboardEvent) => !!(event.target as Element | null)?.closest?.('textarea, input:not([type="range"]), select');
 /** A digit key's number (by where it is on the keyboard, so any layout), or 0. */
-const digit = (e: KeyboardEvent) => { const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code ?? ''); return m ? Number(m[1]) : 0; };
+const digit = (event: KeyboardEvent) => { const regExpExecArray = /^(?:Digit|Numpad)([1-9])$/.exec(event.code ?? ''); return regExpExecArray ? Number(regExpExecArray[1]) : 0; };
 
 /** Shows the keys on the buttons while Shift is held (and hides them once it's let go, or the window's left). */
 const showKeys = (on: boolean) => document.documentElement.classList.toggle('k-keys-on', on);
-window.addEventListener('keyup', e => { if (e.key === 'Shift') showKeys(false); });
+window.addEventListener('keyup', event => { if (event.key === 'Shift') showKeys(false); });
 window.addEventListener('blur', () => showKeys(false));
 
-window.addEventListener('keydown', e => {
-  if (e.key === 'Shift') showKeys(true);
-  if (e.defaultPrevented || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-  const p = topPanel();
-  if (e.key === 'Escape') {
+window.addEventListener('keydown', event => {
+  if (event.key === 'Shift') showKeys(true);
+  if (event.defaultPrevented || typing(event) || event.metaKey || event.ctrlKey || event.altKey) return;
+  const point = topPanel();
+  if (event.key === 'Escape') {
     // (an "i"'s lines showing go first, and the panel stays)
-    const i = p && infos.get(p.el);
-    if (i?.open) { i.show(false); e.preventDefault(); return; }
-    if (p && shut(p)) e.preventDefault();
+    const i = point && infos.get(point.el);
+    if (i?.open) { i.show(false); event.preventDefault(); return; }
+    if (point && shut(point)) event.preventDefault();
     return;
   }
-  if (e.code === 'KeyE') {
-    if (e.repeat) return;
-    if (p) { mainOf(p.el)?.click(); return; }
+  if (event.code === 'KeyE') {
+    if (event.repeat) return;
+    if (point) { mainOf(point.el)?.click(); return; }
     // (E where a card was shut with Esc opens it again)
-    for (const q of reopenable) { q.shut = false; reopenable.delete(q); }
+    for (const panel2 of reopenable) { panel2.shut = false; reopenable.delete(panel2); }
     return;
   }
-  const n = digit(e);
-  if (n && p) {
-    const b = numbered(p.el)[n - 1];
+  const count = digit(event);
+  if (count && point) {
+    const second = numbered(point.el)[count - 1];
     // (a chip can be held down on its key, as with a finger, and Undo held clears the stake; anything else goes once)
-    if (b && e.repeat && b.dataset.stake === 'undo') {
-      b.dispatchEvent(new Event('k-hold', { bubbles: true }));
-      e.preventDefault();
-    } else if (b && (!e.repeat || b.dataset.stake)) { b.click(); e.preventDefault(); }
+    if (second && event.repeat && second.dataset.stake === 'undo') {
+      second.dispatchEvent(new Event('k-hold', { bubbles: true }));
+      event.preventDefault();
+    } else if (second && (!event.repeat || second.dataset.stake)) { second.click(); event.preventDefault(); }
   }
 });

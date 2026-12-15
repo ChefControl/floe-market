@@ -8,7 +8,7 @@ import { PRACTICE } from '../src/fight';
 import { FACE } from '../src/icons/bosses';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
 
-const $ = (id: string) => document.getElementById(id)!;
+const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 /** Everything stage 1's tutorial teaches. */
 const STAGE1 = ['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon', 'stars'];
@@ -17,28 +17,28 @@ const NEWER = ['arrive', 'fed'];
 
 /** A game down in the cellar, its player knowing stage 1, and the tutorial. */
 async function cellar(save: SaveFixture = {}) {
-  const g = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), learnt: STAGE1, ...save });
+  const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), learnt: STAGE1, ...save });
   const [tut, plan, fight, layout, stage] = await Promise.all([
     import('../src/tutorial'), import('../src/cellarPlan'), import('../src/fight'), import('../src/layout'), import('../src/stage'),
   ]);
   const CY = layout.CELLAR_Y;
-  const at = (p: { x: number; z: number }) => g.player.g.position.set(p.x, CY, p.z);
-  const F = () => fight.currentFight();
-  const { camera, OFF } = g.render;
+  const at = (point: { x: number; z: number }) => game.player.g.position.set(point.x, CY, point.z);
+  const compute = () => fight.currentFight();
+  const { camera, OFF } = game.render;
   /** Looks at the player and draws a frame of the tutorial. */
   const draw = (dt = 0.1) => {
-    const p = g.player.g.position;
-    camera.position.set(p.x + OFF.x, p.y + OFF.y, p.z + OFF.z);
-    camera.lookAt(p.x, p.y, p.z);
+    const point = game.player.g.position;
+    camera.position.set(point.x + OFF.x, point.y + OFF.y, point.z + OFF.z);
+    camera.lookAt(point.x, point.y, point.z);
     camera.updateMatrixWorld();
     tut.drawTutorial(dt);
   };
   const now = () => tut.lesson.now?.id ?? null;
-  const said = () => $('coach').querySelector('b')!.textContent + ' / ' + $('coach').querySelector('small')!.textContent;
-  const goal = () => ($('goal').hidden ? null : $('goal').textContent);
+  const said = () => elementById('coach').querySelector('b')!.textContent + ' / ' + elementById('coach').querySelector('small')!.textContent;
+  const goal = () => (elementById('goal').hidden ? null : elementById('goal').textContent);
   /** How many of a kind are in the player's arms, with what's still flying into them. */
-  const carrying = (kind: string) => g.player.back.all().filter(m => m.userData.kind === kind).length;
-  return { g, tut, plan, fight, stage, CY, at, F, draw, now, said, goal, carrying };
+  const carrying = (kind: string) => game.player.back.all().filter(mesh => mesh.userData.kind === kind).length;
+  return { g: game, tut, plan, fight, stage, CY, at, F: compute, draw, now, said, goal, carrying };
 }
 
 /** The cooking game left half way, if it was. */
@@ -51,7 +51,7 @@ describe("the cellar's tutorial", () => {
     // (just come down: the doors shut till the first soup's out, and the practice fight still to come)
     const { g, tut, plan, fight, CY, at, F, draw, now, said, goal, carrying } = await cellar({ money: 0, ring: { practice: true, quiet: true } });
     /** Draws and runs on, as main.ts would, for `s` seconds. */
-    const wait = (s: number) => { for (let t = 0; t < s; t += 0.1) { draw(); g.run(0.1); } };
+    const wait = (scale: number) => { for (let time = 0; time < scale; time += 0.1) { draw(); g.run(0.1); } };
     at({ x: plan.BIN_PADS.rice.x - 3, z: plan.BIN_PADS.rice.z });
     g.run(0.1);
     // nothing from stage 1 again: first a card saying what it's all about, read where they stand, no arrow
@@ -59,7 +59,7 @@ describe("the cellar's tutorial", () => {
     expect(tut.cellarKnown()).toBe(false); // (so the entry's reminder is left to the tutorial)
     draw();
     expect(tut.guide.visible).toBe(false);
-    expect($('coach').hidden).toBe(false);
+    expect(elementById('coach').hidden).toBe(false);
     expect(said()).toBe('Cook soup, feed fans, win fights / Follow the gold arrow');
     // it stays till they first move, however long
     wait(10);
@@ -153,11 +153,11 @@ describe("the cellar's tutorial", () => {
     expect(now()).toBe('fed');
     draw();
     expect(said()).toBe('Fans eat, then cheer your wrestler / 💪 up top counts them');
-    expect($('power').classList.contains('teach')).toBe(true);
+    expect(elementById('power').classList.contains('teach')).toBe(true);
     wait(6);
     expect(now()).toBe('fed');
     wait(1.5);
-    expect($('power').classList.contains('teach')).toBe(false);
+    expect(elementById('power').classList.contains('teach')).toBe(false);
     // then their chips, piled up on the hearth room's floor: walk over them to collect them, and no "Next goal" in
     // chips to save up for
     g.runUntil(() => F().piles.bar > 0, 30);
@@ -225,10 +225,10 @@ describe("the cellar's tutorial", () => {
     expect(tut.guide.position).toMatchObject({ x: plan.WATCH.x, z: plan.WATCH.z });
     g.runUntil(() => !F().practice, 30);
     g.run(0.1);
-    $('fightCard').click();
+    elementById('fightCard').click();
     g.run(0.1);
     expect(tut.learntLessons()).toContain('gong');
-    expect($('banner').textContent).not.toContain('Tutorial complete');
+    expect(elementById('banner').textContent).not.toContain('Tutorial complete');
 
     // its prize spent at the shop counter: the end of it
     expect(now()).toBe('bench');
@@ -239,11 +239,11 @@ describe("the cellar's tutorial", () => {
     g.run(0.1);
     draw();
     expect(said()).toBe('Pick an upgrade / Click a lit one to buy it');
-    $('shopRows').querySelector<HTMLButtonElement>('[data-tile="rack"] button.cost')!.click();
+    elementById('shopRows').querySelector<HTMLButtonElement>('[data-tile="rack"] button.cost')!.click();
     g.run(0.1);
     expect(tut.learntLessons()).toContain('bench');
-    expect($('banner').textContent).toContain('Tutorial complete');
-    expect($('banner').textContent).toContain(`Now take on Hakkaku ${FACE.octopus}`);
+    expect(elementById('banner').textContent).toContain('Tutorial complete');
+    expect(elementById('banner').textContent).toContain(`Now take on Hakkaku ${FACE.octopus}`);
   }, 60_000); // 22.7 s of 30 on CI under coverage
 
   it('while the doors are shut, the champion trains by the teppo post, and the gong opens them too', async () => {
@@ -276,15 +276,15 @@ describe("the cellar's tutorial", () => {
     g.run(0.1);
     draw();
     // the gong calls him in, not Hakkaku, and the bubble keeps out of its panel's way
-    expect($('gong').hidden).toBe(false);
-    expect($('gongBoss').textContent).toBe('Sparring partner');
-    expect([...$('gongCrowd').children].map(c => c.textContent)).toEqual([`${PRACTICE.face} Practice`, '👥 40', '💪 21', '🔔 30 s', '🐡 35']);
-    expect($('coach').hidden).toBe(true);
+    expect(elementById('gong').hidden).toBe(false);
+    expect(elementById('gongBoss').textContent).toBe('Sparring partner');
+    expect([...elementById('gongCrowd').children].map(element => element.textContent)).toEqual([`${PRACTICE.face} Practice`, '👥 40', '💪 21', '🔔 30 s', '🐡 35']);
+    expect(elementById('coach').hidden).toBe(true);
     expect(fight.ringGong()).toBe(true);
     expect(F().rush!.n).toBe(40);
     g.run(0.1);
     expect(ring.partner.visible).toBe(false); // (in the ring, not at the teppo post)
-    expect($('fightBanner').textContent).toBe(`入場${PRACTICE.face}PRACTICESparring partner · 40\u00a0fans💪 21 TO WIN`);
+    expect(elementById('fightBanner').textContent).toBe(`入場${PRACTICE.face}PRACTICESparring partner · 40\u00a0fans💪 21 TO WIN`);
     // 21 of his 40, by the bell
     g.runUntil(() => { while (F().rush!.turned + F().stall.length < 21 && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
     expect(F().rush!.win).toBe(true);
@@ -294,16 +294,16 @@ describe("the cellar's tutorial", () => {
     expect(F().beaten).toBe(0);
     expect(fight.nextBoss()!.name).toBe('Hakkaku');
     expect(g.wallet.money - money).toBeGreaterThanOrEqual(35 * fight.CHIP);
-    expect($('fightCard').textContent).toContain('PRACTICE WON');
-    expect($('fightCard').textContent).toContain(`Next: Hakkaku ${FACE.octopus} · hire a washer and salter`);
+    expect(elementById('fightCard').textContent).toContain('PRACTICE WON');
+    expect(elementById('fightCard').textContent).toContain(`Next: Hakkaku ${FACE.octopus} · hire a washer and salter`);
     g.run(0.1);
     expect(tut.learntLessons()).not.toContain('gong');
-    $('fightCard').click();
+    elementById('fightCard').click();
     g.run(0.1);
     expect(tut.learntLessons()).toContain('gong');
-    expect($('banner').textContent).toContain('Well done');
-    expect($('banner').textContent).toContain('Tutorial complete');
-    expect($('banner').textContent).toContain(`Now take on Hakkaku ${FACE.octopus}`);
+    expect(elementById('banner').textContent).toContain('Well done');
+    expect(elementById('banner').textContent).toContain('Tutorial complete');
+    expect(elementById('banner').textContent).toContain(`Now take on Hakkaku ${FACE.octopus}`);
     // and the practice is over for good, saved
     g.saveMod.save();
     expect(JSON.parse(localStorage.getItem('floe-market-v1')!).ring.practice).toBe(false);
@@ -331,12 +331,12 @@ describe("the cellar's tutorial", () => {
     draw();
     expect(said()).toMatch(/^Fill the stall for a fight \/ /);
     // a kitchen that would win it
-    for (const k of ['rice', 'fish'] as const) for (let i = 0; i < 3; i++) fight.addMachine(k);
-    for (const r of ['washer', 'salter', 'cook', 'attendant'] as const) fight.hire(r);
+    for (const factor of ['rice', 'fish'] as const) for (let i = 0; i < 3; i++) fight.addMachine(factor);
+    for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const) fight.hire(radius);
     // (asking the lesson what it says, not drawing every step: a forecast a second is slow enough)
     g.runUntil(() => tut.lesson.now?.say()[0].startsWith('Ring the gong') ?? false, 120);
-    const f = fight.forecast()!;
-    expect(f.turned).toBeGreaterThanOrEqual(fight.toBeat(f.boss));
+    const forecast2 = fight.forecast()!;
+    expect(forecast2.turned).toBeGreaterThanOrEqual(fight.toBeat(forecast2.boss));
     draw();
     expect(tut.guide.position.x).toBe(plan.GONG_PAD.x);
     expect(said()).toBe('Ring the gong for a fight / A rival brings his own fans');
@@ -345,21 +345,21 @@ describe("the cellar's tutorial", () => {
     at(plan.GONG_PAD);
     g.run(0.1);
     draw();
-    expect($('gong').hidden).toBe(false);
-    expect($('coach').hidden).toBe(true);
+    expect(elementById('gong').hidden).toBe(false);
+    expect(elementById('coach').hidden).toBe(true);
     expect(fight.ringGong()).toBe(true);
     g.runUntil(() => { while (F().rush!.turned + F().stall.length < 71 && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
     g.runUntil(() => F().beaten === 1, 30);
     // the fight's card first; then, once it's away, the tutorial's done
-    expect($('fightCard').hidden).toBe(false);
+    expect(elementById('fightCard').hidden).toBe(false);
     g.run(0.1);
     expect(tut.learntLessons()).not.toContain('gong');
-    $('fightCard').click();
+    elementById('fightCard').click();
     g.run(0.1);
     expect(tut.learntLessons()).toContain('gong');
-    expect($('banner').classList.contains('on')).toBe(true);
-    expect($('banner').textContent).toContain('Well done');
-    expect($('banner').textContent).toContain('Four more bosses to go');
+    expect(elementById('banner').classList.contains('on')).toBe(true);
+    expect(elementById('banner').textContent).toContain('Well done');
+    expect(elementById('banner').textContent).toContain('Four more bosses to go');
     // (a kitchen run ahead in the forecast once a second for up to two minutes: more than the default 15 s on CI)
   }, 45_000);
 
@@ -448,7 +448,7 @@ describe("the cellar's tutorial", () => {
     at(plan.CHIP_SPOT);
     g.run(1);
     expect(tut.learntLessons()).toContain('scoop');
-    expect($('banner').textContent).not.toContain('Tutorial complete');
+    expect(elementById('banner').textContent).not.toContain('Tutorial complete');
   }, 30_000);
 
   it('the cooking game at the pot, just before a fight the stall would win: played through once, never toward the banner', async () => {
@@ -468,16 +468,16 @@ describe("the cellar's tutorial", () => {
     at(plan.POT_PAD);
     g.run(0.1);
     draw();
-    expect($('coach').hidden).toBe(false);
+    expect(elementById('coach').hidden).toBe(false);
     expect(said()).toBe('Press E to start / Good cooking makes bigger pots');
     // while it's on, the bubble keeps out of its way
-    $('cook').click();
+    elementById('cook').click();
     g.run(0.6);
     expect(show.showing()).toBe(true);
     draw();
-    expect($('coach').hidden).toBe(true);
+    expect(elementById('coach').hidden).toBe(true);
     // left half way, it's to carry on
-    $('showGo').click();
+    elementById('showGo').click();
     g.run(0.5);
     show.stopShow();
     g.run(1);
@@ -490,7 +490,7 @@ describe("the cellar's tutorial", () => {
     fight.showResult(6);
     g.run(0.1);
     expect(tut.learntLessons()).toContain('cook');
-    expect($('banner').textContent).not.toContain('Tutorial complete');
+    expect(elementById('banner').textContent).not.toContain('Tutorial complete');
     // (nothing to point at while its bonus runs: on to the gong)
     expect(now()).not.toBe('cook');
   });
@@ -504,7 +504,7 @@ describe("the cellar's tutorial", () => {
     expect(F().practice).toBe(true);
     // (once its card's away)
     g.run(3);
-    $('fightCard').click();
+    elementById('fightCard').click();
     g.run(1.1);
     draw();
     expect(now()).toBe('gong');

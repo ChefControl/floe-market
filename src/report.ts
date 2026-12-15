@@ -51,7 +51,7 @@ const PANELS = ['shop', 'look', 'rouletteAsk', 'roulette', 'blackjackAsk', 'blac
   'shameCard', 'shame', 'korki', 'scores', 'cloudPick', 'stale', 'glLost', 'hint', 'gong', 'coin', 'fightCard', 'offer', 'eddie',
   'monteAsk', 'monte', 'loans', 'denBar', 'denGus'];
 
-const $ = (id: string) => document.getElementById(id)!;
+const elementById = (id: string) => document.getElementById(id)!;
 
 /** Whether this device's player was told reports are in the menu: 'new' (not yet) or 'seen'. */
 export const NEWS_KEY = 'floe-market-report-news';
@@ -68,13 +68,13 @@ function newsSeen() {
   news = false;
   try { localStorage.setItem(NEWS_KEY, 'seen'); } catch { /* it may come again next time */ }
 }
-const row = $('reportCat'), win = $('report'), name = $('reportName');
-const text = $('reportText') as HTMLTextAreaElement, count = $('reportCount');
-const shotImg = $('reportShot') as HTMLImageElement;
-const shotOn = $('reportShotOn') as HTMLInputElement, stateOn = $('reportStateOn') as HTMLInputElement;
-const warn = $('reportWarn'), notice = $('reportNotice');
-const kinds = [...$('reportKind').querySelectorAll<HTMLButtonElement>('button')];
-const drawBtn = $('reportDraw') as HTMLButtonElement;
+const row = elementById('reportCat'), win = elementById('report'), name = elementById('reportName');
+const text = elementById('reportText') as HTMLTextAreaElement, count = elementById('reportCount');
+const shotImg = elementById('reportShot') as HTMLImageElement;
+const shotOn = elementById('reportShotOn') as HTMLInputElement, stateOn = elementById('reportStateOn') as HTMLInputElement;
+const warn = elementById('reportWarn'), notice = elementById('reportNotice');
+const kinds = [...elementById('reportKind').querySelectorAll<HTMLButtonElement>('button')];
+const drawBtn = elementById('reportDraw') as HTMLButtonElement;
 
 /**
  * The pictures taken when the window opened, of just the game (`world`) and as the player saw it (`screen`, once it's
@@ -93,10 +93,10 @@ export function takeShot() {
   try {
     // the game's canvas is cleared once a frame is shown, so draw one and copy it straight away
     renderer.render(scene, camera);
-    const src = renderer.domElement, w = Math.min(SHOT_W, src.width || SHOT_W);
+    const src = renderer.domElement, width2 = Math.min(SHOT_W, src.width || SHOT_W);
     const out = document.createElement('canvas');
-    out.width = w;
-    out.height = Math.round(w * (src.height || 1) / (src.width || 1));
+    out.width = width2;
+    out.height = Math.round(width2 * (src.height || 1) / (src.width || 1));
     out.getContext('2d')?.drawImage(src, 0, 0, out.width, out.height);
     return out;
   } catch { return null; }
@@ -111,11 +111,11 @@ let pageKit: Promise<typeof import('html2canvas')> | undefined;
 export async function takeUi(world: HTMLCanvasElement) {
   try {
     // loaded once, or again next time if it couldn't be
-    const { default: html2canvas } = await (pageKit ??= import('html2canvas').catch(e => { pageKit = undefined; throw e; }));
-    const r = renderer.domElement.getBoundingClientRect();
+    const { default: html2canvas } = await (pageKit ??= import('html2canvas').catch(entry => { pageKit = undefined; throw entry; }));
+    const dOMRect = renderer.domElement.getBoundingClientRect();
     const layer = await html2canvas(document.body, {
-      backgroundColor: null, logging: false, scale: world.width / (r.width || viewSize.w),
-      x: r.left + scrollX, y: r.top + scrollY, width: r.width || viewSize.w, height: r.height || viewSize.h,
+      backgroundColor: null, logging: false, scale: world.width / (dOMRect.width || viewSize.w),
+      x: dOMRect.left + scrollX, y: dOMRect.top + scrollY, width: dOMRect.width || viewSize.w, height: dOMRect.height || viewSize.h,
       windowWidth: viewSize.w, windowHeight: viewSize.h,
       // (another site's frame, put in the page by the browser or an extension, can't be drawn anyway)
       ignoreElements: el => NOT_SHOWN.has(el.id) || el.tagName === 'IFRAME',
@@ -125,9 +125,9 @@ export async function takeUi(world: HTMLCanvasElement) {
         // html2canvas draws a slider as a box with its number in: a line with a knob where it's set, instead
         for (const sl of doc.querySelectorAll<HTMLInputElement>('input[type=range]')) {
           const lo = Number(sl.min || 0), hi = Number(sl.max || 100), at = (Number(sl.value) - lo) / (hi - lo || 1);
-          const knob = doc.createElement('div'), h = sl.offsetHeight || 20;
-          knob.style.cssText = `display:inline-block;vertical-align:middle;width:${sl.offsetWidth}px;height:${h}px;`
-            + `background:radial-gradient(circle ${h / 2 - 1}px at ${Math.round(at * 100)}% 50%, #fff 98%, transparent),`
+          const knob = doc.createElement('div'), height2 = sl.offsetHeight || 20;
+          knob.style.cssText = `display:inline-block;vertical-align:middle;width:${sl.offsetWidth}px;height:${height2}px;`
+            + `background:radial-gradient(circle ${height2 / 2 - 1}px at ${Math.round(at * 100)}% 50%, #fff 98%, transparent),`
             + 'linear-gradient(transparent 42%, rgba(255,255,255,.45) 42% 58%, transparent 58%)';
           sl.replaceWith(knob);
         }
@@ -135,18 +135,18 @@ export async function takeUi(world: HTMLCanvasElement) {
     });
     const out = document.createElement('canvas');
     out.width = world.width; out.height = world.height;
-    const c = out.getContext('2d');
-    c?.drawImage(world, 0, 0);
-    c?.drawImage(layer, 0, 0, out.width, out.height);
+    const context = out.getContext('2d');
+    context?.drawImage(world, 0, 0);
+    context?.drawImage(layer, 0, 0, out.width, out.height);
     return out;
   } catch { return null; }
 }
 
 /** A picture as a JPEG small enough to send, or '' if it can't be made one. */
-function jpeg(c: HTMLCanvasElement) {
+function jpeg(canvas: HTMLCanvasElement) {
   try {
-    for (const q of [0.7, 0.5]) {
-      const url = c.toDataURL('image/jpeg', q);
+    for (const other of [0.7, 0.5]) {
+      const url = canvas.toDataURL('image/jpeg', other);
       if (url.startsWith('data:image/jpeg') && url.length <= SHOT_MAX) return url;
     }
   } catch { /* no picture, then */ }
@@ -179,9 +179,9 @@ function repaint() {
 /** What the save doesn't hold: where the player is (in stage 3, up in the world or down in the cellar) and what's open
  *  on screen. */
 function live() {
-  const p = player.g.position;
+  const point = player.g.position;
   return JSON.stringify({
-    x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10,
+    x: Math.round(point.x * 10) / 10, z: Math.round(point.z * 10) / 10,
     facing: Math.round(player.g.rotation.y * 180 / Math.PI),
     stage: stage.n,
     cellar: level.down,
@@ -221,12 +221,12 @@ function saveNow() {
 
 /** A name for the report, the way Firestore makes them, so sending it again from the device can't make two. */
 function newId() {
-  const a = crypto.getRandomValues(new Uint8Array(20));
-  return [...a].map(b => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[b % 62]).join('');
+  const uint8Array = crypto.getRandomValues(new Uint8Array(20));
+  return [...uint8Array].map(second => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[second % 62]).join('');
 }
 
 /** A list in words: "a", "a and b", "a, b and c". */
-const words = (l: string[]) => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
+const words = (label: string[]) => label.length < 2 ? label.join('') : label.slice(0, -1).join(', ') + ' and ' + label[label.length - 1];
 
 /**
  * What's sent, by the Send button: in a line ("your note, this picture and your game state"), and opened up, what each
@@ -236,10 +236,10 @@ const words = (l: string[]) => l.length < 2 ? l.join('') : l.slice(0, -1).join('
 function showNotice() {
   const pic = shotOn.checked && !!shot, state = stateOn.checked;
   notice.textContent = words(['your note', ...(pic ? ['this picture'] : []), ...(state ? ['your game state'] : [])]);
-  $('whatShot').hidden = !pic;
-  $('whatState').hidden = !state;
-  $('whatKept').hidden = !pic && !state;
-  $('whatKeptText').textContent = pic && state ? 'the picture and game state are' : pic ? 'the picture is' : 'the game state is';
+  elementById('whatShot').hidden = !pic;
+  elementById('whatState').hidden = !state;
+  elementById('whatKept').hidden = !pic && !state;
+  elementById('whatKeptText').textContent = pic && state ? 'the picture and game state are' : pic ? 'the picture is' : 'the game state is';
   const lost = [
     ...(shotOn.checked ? [] : ['Without the picture, it may be hard to see what went wrong.']),
     ...(stateOn.checked ? [] : ['Without your game state, the developer may not be able to make it happen again to fix it.']),
@@ -252,12 +252,12 @@ function showNotice() {
 
 function showCount() { count.textContent = `${text.value.length} / ${TEXT_MAX}`; }
 
-function setKind(k: Report['kind']) {
-  kind = k;
-  for (const b of kinds) b.setAttribute('aria-checked', String(b.dataset.kind === k));
-  text.placeholder = k === 'bug' ? 'What happened? What did you expect instead?' : 'What would you like in the game?';
-  $('reportDrawName').textContent = k === 'bug' ? 'Draw-a-Bug' : 'Doodle It';
-  win.dataset.kind = k;
+function setKind(factor: Report['kind']) {
+  kind = factor;
+  for (const second of kinds) second.setAttribute('aria-checked', String(second.dataset.kind === factor));
+  text.placeholder = factor === 'bug' ? 'What happened? What did you expect instead?' : 'What would you like in the game?';
+  elementById('reportDrawName').textContent = factor === 'bug' ? 'Draw-a-Bug' : 'Doodle It';
+  win.dataset.kind = factor;
   if (strokes.length) repaint(); // the lines take the new kind's ink
 }
 
@@ -275,7 +275,7 @@ function showRow() {
  */
 export function openReport(note = '') {
   if (news) newsSeen(); // found it already
-  if (!cloud.user) { $('cloud').click(); return; }
+  if (!cloud.user) { elementById('cloud').click(); return; }
   openSettings(false);
   world = takeShot();
   screen = null;
@@ -284,9 +284,9 @@ export function openReport(note = '') {
   ui = '';
   if (!shot) world = null;
   const opened = ++opens, pic = world;
-  making = pic ? takeUi(pic).then(c => {
-    if (opened !== opens || !c) return;
-    screen = c;
+  making = pic ? takeUi(pic).then(canvas => {
+    if (opened !== opens || !canvas) return;
+    screen = canvas;
     repaint();
   }) : Promise.resolve();
   shotImg.hidden = drawBtn.hidden = !shot;
@@ -295,17 +295,17 @@ export function openReport(note = '') {
   shotOn.checked = stateOn.checked = true;
   shotOn.disabled = !shot;
   if (note) { setKind('bug'); text.value = note.slice(0, TEXT_MAX); }
-  ($('reportWhat') as HTMLDetailsElement).open = false; // What's sent starts folded
+  (elementById('reportWhat') as HTMLDetailsElement).open = false; // What's sent starts folded
   win.hidden = false;
   showNotice(); showCount();
-  kinds.find(b => b.dataset.kind === kind)?.focus();
+  kinds.find(button => button.dataset.kind === kind)?.focus();
 }
 function closeReport() {
   if (win.hidden) return;
   // a keyboard goes back to the gear the window was opened from
   const focused = win.contains(document.activeElement);
   win.hidden = true;
-  if (focused) $('gear').focus();
+  if (focused) elementById('gear').focus();
 }
 
 // ---------- sending, and the reports waiting for the cloud ----------
@@ -313,8 +313,8 @@ const readQueue = (): Report[] => {
   try { return JSON.parse(deviceStore.read(QUEUE_KEY) ?? '[]') as Report[]; } catch { return []; }
 };
 /** Keeps the newest reports that fit on the device. */
-function writeQueue(q: Report[]) {
-  for (let keep = q.slice(-QUEUE_MAX); keep.length; keep = keep.slice(1)) if (deviceStore.write(JSON.stringify(keep), QUEUE_KEY)) return;
+function writeQueue(report: Report[]) {
+  for (let keep = report.slice(-QUEUE_MAX); keep.length; keep = keep.slice(1)) if (deviceStore.write(JSON.stringify(keep), QUEUE_KEY)) return;
   deviceStore.remove(QUEUE_KEY);
 }
 
@@ -322,8 +322,8 @@ interface Count { since: number; n: number; last: number }
 /** This hour's count of reports sent from this device, or a new one if the last hour's has run out. */
 function sentCount(now = Date.now()): Count {
   try {
-    const c = JSON.parse(deviceStore.read(COUNT_KEY) ?? '') as Count;
-    if (now - c.since <= WINDOW && c.n > 0) return { ...c, last: Number(c.last) || 0 };
+    const count2 = JSON.parse(deviceStore.read(COUNT_KEY) ?? '') as Count;
+    if (now - count2.since <= WINDOW && count2.n > 0) return { ...count2, last: Number(count2.last) || 0 };
   } catch { /* none kept yet */ }
   return { since: now, n: 0, last: 0 };
 }
@@ -333,14 +333,14 @@ let sending: Promise<unknown> = Promise.resolve();
  * Sends a report once the one before it has gone and a second has passed since (counted from when the cloud took it,
  * so it's a second on the cloud's clock too), and counts it if it went.
  */
-function sendSpaced(r: Report): Promise<Sent> {
+function sendSpaced(report: Report): Promise<Sent> {
   const go = sending.then(async () => {
     const wait = sentCount().last + GAP - Date.now();
     if (wait > 0) await new Promise(res => setTimeout(res, wait));
-    const how = await sendReport(r);
+    const how = await sendReport(report);
     if (how === 'sent') {
-      const c = sentCount();
-      deviceStore.write(JSON.stringify({ since: c.since, n: c.n + 1, last: Date.now() }), COUNT_KEY);
+      const count2 = sentCount();
+      deviceStore.write(JSON.stringify({ since: count2.since, n: count2.n + 1, last: Date.now() }), COUNT_KEY);
     }
     return how;
   });
@@ -354,11 +354,11 @@ export async function flush() {
   if (flushing || !cloud.user) return;
   flushing = true;
   try {
-    for (let q = readQueue(); q.length; q = readQueue()) {
-      const r = q[0], how = await sendSpaced(r);
+    for (let index = readQueue(); index.length; index = readQueue()) {
+      const report = index[0], how = await sendSpaced(report);
       if (how === 'offline') return;
       // refused: most likely it got through last time and was waiting in Firebase, so it's there already
-      writeQueue(readQueue().filter(w => w.id !== r.id));
+      writeQueue(readQueue().filter(report2 => report2.id !== report.id));
     }
   } finally { flushing = false; }
 }
@@ -366,14 +366,14 @@ export async function flush() {
 async function send() {
   const note = text.value.trim();
   if (!note) { warn.textContent = 'Write a few words first.'; warn.hidden = false; text.focus(); return; }
-  const c = sentCount();
-  if (c.n >= QUOTA) {
-    const min = Math.max(1, Math.ceil((c.since + WINDOW - Date.now()) / 60_000));
+  const count2 = sentCount();
+  if (count2.n >= QUOTA) {
+    const min = Math.max(1, Math.ceil((count2.since + WINDOW - Date.now()) / 60_000));
     toast(`That's ${QUOTA} reports this hour. You can send more in ${min} minute${min === 1 ? '' : 's'}`, 'report', 3200);
     return;
   }
   const pic = shotOn.checked && !!shot, opened = opens;
-  const r: Report = {
+  const report: Report = {
     id: newId(), kind, text: note.slice(0, TEXT_MAX), build: __BUILD__, device: device(),
     errors: JSON.stringify(recentErrors), keep: KEEP_DAYS,
     ...(stateOn.checked ? { live: live(), save: saveNow() } : {}),
@@ -385,13 +385,13 @@ async function send() {
   // the picture as the player saw it may still be being made
   if (pic) {
     await Promise.race([making, new Promise(res => setTimeout(res, UI_WAIT))]);
-    if (ui && opened === opens) r.ui = ui;
+    if (ui && opened === opens) report.ui = ui;
   }
   // sent, the moment above says so; it only needs words when it didn't go
-  const how = await sendSpaced(r);
+  const how = await sendSpaced(report);
   if (how === 'refused') toast("Couldn't send it just now. Try again later", 'report', 2600);
   else if (how === 'offline') {
-    writeQueue([...readQueue(), r]);
+    writeQueue([...readQueue(), report]);
     toast("Thanks! It'll send when you're back online", 'report', 2600);
   }
 }
@@ -400,7 +400,7 @@ async function send() {
 export function updReports(dt: number) {
   if (!news || row.hidden) return;
   newsWait += dt;
-  if (newsWait < NEWS_AFTER || !$('settings').hidden || !win.hidden || $('banner').classList.contains('on')) return;
+  if (newsWait < NEWS_AFTER || !elementById('settings').hidden || !win.hidden || elementById('banner').classList.contains('on')) return;
   newsSeen();
   toast('🐞 You can now report bugs and ideas from the ⚙️ menu', undefined, 5000);
 }
@@ -409,22 +409,22 @@ export function updReports(dt: number) {
 export function initReports() {
   if (!cloudEnabled()) return;
   row.hidden = false;
-  $('errReport').hidden = false;
+  elementById('errReport').hidden = false;
   row.addEventListener('click', () => openReport());
   // ✕, Cancel, a click on the dimmed game around it, or Escape (unless Draw-a-Bug is open over it, sketch.ts) closes it
-  $('reportClose').addEventListener('click', closeReport);
-  win.addEventListener('click', e => { if (e.target === win) closeReport(); });
-  window.addEventListener('keydown', e => { if (e.key === 'Escape') closeReport(); });
-  for (const b of kinds) b.addEventListener('click', () => setKind(b.dataset.kind as Report['kind']));
+  elementById('reportClose').addEventListener('click', closeReport);
+  win.addEventListener('click', event => { if (event.target === win) closeReport(); });
+  window.addEventListener('keydown', event => { if (event.key === 'Escape') closeReport(); });
+  for (const second of kinds) second.addEventListener('click', () => setKind(second.dataset.kind as Report['kind']));
   text.maxLength = TEXT_MAX;
   text.addEventListener('input', () => { showCount(); if (text.value.trim()) showNotice(); });
   shotOn.addEventListener('change', showNotice);
   stateOn.addEventListener('change', showNotice);
-  $('reportCancel').addEventListener('click', closeReport);
+  elementById('reportCancel').addEventListener('click', closeReport);
   drawBtn.addEventListener('click', () => { void draw(); });
   shotImg.addEventListener('click', () => { void draw(); });
-  $('reportSend').addEventListener('click', () => { void send(); });
-  $('errReport').addEventListener('click', () => openReport(recentErrors[recentErrors.length - 1] ?? $('errMsg').textContent ?? ''));
+  elementById('reportSend').addEventListener('click', () => { void send(); });
+  elementById('errReport').addEventListener('click', () => openReport(recentErrors[recentErrors.length - 1] ?? elementById('errMsg').textContent ?? ''));
   // signing in, or coming back online, sends what was waiting
   onCloud(() => { showRow(); if (cloud.user && cloud.state === 'saved') void flush(); });
   window.addEventListener('online', () => { void flush(); });

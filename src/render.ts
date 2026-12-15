@@ -21,10 +21,10 @@ export const renderer = (() => {
   try {
     // (Potato smooths no edges: smoothing takes several times the drawing's memory, and it's only chosen as the view's made)
     return new WebGLRenderer({ canvas, antialias: highBuilt, stencil: true });
-  } catch (e) {
+  } catch (error) {
     // the browser won't give the game a 3D view (errors.ts): the game can't go on, but the dialog says why
-    glGone('start', (e as Error).message);
-    throw e;
+    glGone('start', (error as Error).message);
+    throw error;
   }
 })();
 // The browser can take the 3D view back mid-game (errors.ts). three.js asks for it back and, once it's back, sends
@@ -92,51 +92,51 @@ declare module 'three' {
 let placePass = 0;
 export function placementPass() { return placePass; }
 const placeAll = Object3D.prototype.updateMatrixWorld, buildMatrix = Object3D.prototype.updateMatrix;
-const posedAs = (o: Object3D, r: Placed) => {
-  const a = o.position, q = o.quaternion, s = o.scale;
-  return r.px === a.x && r.py === a.y && r.pz === a.z && r.qx === q.x && r.qy === q.y && r.qz === q.z && r.qw === q.w
-    && r.sx === s.x && r.sy === s.y && r.sz === s.z;
+const posedAs = (object: Object3D, placed2: Placed) => {
+  const first = object.position, quaternion2 = object.quaternion, scale2 = object.scale;
+  return placed2.px === first.x && placed2.py === first.y && placed2.pz === first.z && placed2.qx === quaternion2.x && placed2.qy === quaternion2.y && placed2.qz === quaternion2.z && placed2.qw === quaternion2.w
+    && placed2.sx === scale2.x && placed2.sy === scale2.y && placed2.sz === scale2.z;
 };
-const pose = (o: Object3D, r: Placed) => {
-  const a = o.position, q = o.quaternion, s = o.scale;
-  r.px = a.x; r.py = a.y; r.pz = a.z; r.qx = q.x; r.qy = q.y; r.qz = q.z; r.qw = q.w; r.sx = s.x; r.sy = s.y; r.sz = s.z;
+const pose = (object: Object3D, placed2: Placed) => {
+  const first = object.position, quaternion2 = object.quaternion, scale2 = object.scale;
+  placed2.px = first.x; placed2.py = first.y; placed2.pz = first.z; placed2.qx = quaternion2.x; placed2.qy = quaternion2.y; placed2.qz = quaternion2.z; placed2.qw = quaternion2.w; placed2.sx = scale2.x; placed2.sy = scale2.y; placed2.sz = scale2.z;
 };
 // Something built by three.js itself (getWorldPosition, updateMatrixWorld(true), Box3.setFromObject) from another
 // pose than `place`'s, or in another parent (or none), leaves its world matrix there, even if it's put back before the
 // frame's drawn: `place` builds it again.
 Object3D.prototype.updateMatrix = function (this: Object3D) {
-  const r = this.placed;
-  if (r && (this.parent?.placed !== r.in || !posedAs(this, r))) r.px = NaN;
+  const placed2 = this.placed;
+  if (placed2 && (this.parent?.placed !== placed2.in || !posedAs(this, placed2))) placed2.px = NaN;
   buildMatrix.call(this);
 };
 /** Places `o`, whose parent's record is `up` (undefined for the scene). */
-function place(o: Object3D, force: boolean, up: Placed | undefined) {
-  const r = o.placed ??= new Placed();
-  r.walkedAt = placePass;
-  if (o.matrixAutoUpdate) {
-    if (!posedAs(o, r)) { buildMatrix.call(o); pose(o, r); }
+function place(object: Object3D, force: boolean, up: Placed | undefined) {
+  const placed2 = object.placed ??= new Placed();
+  placed2.walkedAt = placePass;
+  if (object.matrixAutoUpdate) {
+    if (!posedAs(object, placed2)) { buildMatrix.call(object); pose(object, placed2); }
     // (three.js's pivot moves the matrix too, unseen: one with a pivot is built again next time)
-    if (o.pivot !== null) r.px = NaN;
+    if (object.pivot !== null) placed2.px = NaN;
   } else {
     // a matrix set by hand: placed whenever it's changed, marked or not (as it was when everything was placed)
-    const e = o.matrix.elements, h = r.held ??= new Float64Array(16).fill(NaN);
-    r.px = NaN;
-    for (let i = 0; i < 16; i++) if (e[i] !== h[i]) { h.set(e); o.matrixWorldNeedsUpdate = true; break; }
+    const elements2 = object.matrix.elements, float64Array = placed2.held ??= new Float64Array(16).fill(NaN);
+    placed2.px = NaN;
+    for (let i = 0; i < 16; i++) if (elements2[i] !== float64Array[i]) { float64Array.set(elements2); object.matrixWorldNeedsUpdate = true; break; }
   }
-  const marked = o.matrixWorldNeedsUpdate;
-  if (marked || force || r.in !== up || (up && up.movedAt > r.movedAt)) {
-    const p = o.parent;
-    if (p) o.matrixWorld.multiplyMatrices(p.matrixWorld, o.matrix);
-    else o.matrixWorld.copy(o.matrix);
-    if (marked) o.matrixWorldNeedsUpdate = false;
-    r.in = up;
-    r.movedAt = placePass;
+  const marked = object.matrixWorldNeedsUpdate;
+  if (marked || force || placed2.in !== up || (up && up.movedAt > placed2.movedAt)) {
+    const point = object.parent;
+    if (point) object.matrixWorld.multiplyMatrices(point.matrixWorld, object.matrix);
+    else object.matrixWorld.copy(object.matrix);
+    if (marked) object.matrixWorldNeedsUpdate = false;
+    placed2.in = up;
+    placed2.movedAt = placePass;
   }
-  for (const c of o.children) {
-    if (!c.matrixWorldAutoUpdate) continue;
-    if (!c.visible) { if (!c.matrixWorldNeedsUpdate) c.matrixWorldNeedsUpdate = true; }
-    else if (c.updateMatrixWorld !== placeAll) c.updateMatrixWorld(r.movedAt === placePass); // one that places itself its own way
-    else place(c, force, r);
+  for (const object2 of object.children) {
+    if (!object2.matrixWorldAutoUpdate) continue;
+    if (!object2.visible) { if (!object2.matrixWorldNeedsUpdate) object2.matrixWorldNeedsUpdate = true; }
+    else if (object2.updateMatrixWorld !== placeAll) object2.updateMatrixWorld(placed2.movedAt === placePass); // one that places itself its own way
+    else place(object2, force, placed2);
   }
 }
 scene.updateMatrixWorld = (force = false) => { placePass++; place(scene, force, undefined); };
@@ -152,9 +152,9 @@ let camK = 1;
 export function cameraScale() { return camK; }
 
 function resize() {
-  const w = viewSize.w, h = viewSize.h;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
+  const width2 = viewSize.w, height2 = viewSize.h;
+  renderer.setSize(width2, height2, false);
+  camera.aspect = width2 / height2;
   const portrait = camera.aspect < 0.8;
   camK = portrait ? 1.28 : 1;
   camera.fov = portrait ? 46 : 40;
@@ -169,8 +169,8 @@ export function slideView(x: number, y: number) {
     if (camera.view?.enabled) camera.clearViewOffset();
     return;
   }
-  const w = viewSize.w, h = viewSize.h;
-  camera.setViewOffset(w, h, x, y, w, h);
+  const width2 = viewSize.w, height2 = viewSize.h;
+  camera.setViewOffset(width2, height2, x, y, width2, height2);
 }
 
 // Intensities are scaled by PI to match the legacy lighting mode (removed in r165), which multiplied
@@ -212,21 +212,21 @@ onQuality(fitRenderer);
 
 // ---------- materials / meshes ----------
 const matCache = new Map<number, MeshLambertMaterial>();
-export function mat(c: number) {
-  let m = matCache.get(c);
-  if (!m) {
-    m = new MeshLambertMaterial({ color: c });
-    matCache.set(c, m);
+export function mat(color2: number) {
+  let material = matCache.get(color2);
+  if (!material) {
+    material = new MeshLambertMaterial({ color: color2 });
+    matCache.set(color2, material);
   }
-  return m;
+  return material;
 }
 
-export function mesh(geo: BufferGeometry, m: number | Material | Material[], x = 0, y = 0, z = 0, cast = false) {
-  const o = new Mesh(geo, typeof m === 'number' ? mat(m) : m);
-  o.position.set(x, y, z);
-  o.castShadow = cast;
-  o.receiveShadow = true;
-  return o;
+export function mesh(geo: BufferGeometry, model: number | Material | Material[], x = 0, y = 0, z = 0, cast = false) {
+  const mesh2 = new Mesh(geo, typeof model === 'number' ? mat(model) : model);
+  mesh2.position.set(x, y, z);
+  mesh2.castShadow = cast;
+  mesh2.receiveShadow = true;
+  return mesh2;
 }
 
 export interface CanvasTex {
@@ -234,7 +234,7 @@ export interface CanvasTex {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
 }
-export type Draw = (c: CanvasRenderingContext2D, w: number, h: number) => void;
+export type Draw = (context: CanvasRenderingContext2D, width2: number, height2: number) => void;
 
 /**
  * A canvas's drawing context for a texture, kept in the computer's own memory rather than the graphics chip's: a phone
@@ -242,28 +242,28 @@ export type Draw = (c: CanvasRenderingContext2D, w: number, h: number) => void;
  * background), and a texture sent up after that comes out blank (black, or not there at all) or with another's
  * picture. (Only a canvas's first context counts: ask for it this way before any other.)
  */
-export const ctx2d = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!;
+export const ctx2d = (canvas2: HTMLCanvasElement) => canvas2.getContext('2d', { willReadFrequently: true })!;
 
-export function canvasTex(w: number, h: number, draw: Draw): CanvasTex {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = ctx2d(c);
-  draw(ctx, w, h);
-  const tex = new CanvasTexture(c);
+export function canvasTex(width2: number, height2: number, draw: Draw): CanvasTex {
+  const canvas2 = document.createElement('canvas');
+  canvas2.width = width2;
+  canvas2.height = height2;
+  const ctx = ctx2d(canvas2);
+  draw(ctx, width2, height2);
+  const tex = new CanvasTexture(canvas2);
   tex.anisotropy = 4;
-  return { tex, canvas: c, ctx };
+  return { tex, canvas: canvas2, ctx };
 }
 
 /** Rounded-rect path. */
-export function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r);
-  c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r);
-  c.arcTo(x, y, x + w, y, r);
-  c.closePath();
+export function rr(context: CanvasRenderingContext2D, x: number, y: number, width2: number, height2: number, radius2: number) {
+  context.beginPath();
+  context.moveTo(x + radius2, y);
+  context.arcTo(x + width2, y, x + width2, y + height2, radius2);
+  context.arcTo(x + width2, y + height2, x, y + height2, radius2);
+  context.arcTo(x, y + height2, x, y, radius2);
+  context.arcTo(x, y, x + width2, y, radius2);
+  context.closePath();
 }
 
 /** The game's fonts on canvas (index.html loads them; fonts.ts waits for them before the game draws anything). The
@@ -293,10 +293,10 @@ export const copyGeo = (geo: BufferGeometry) =>
   geo instanceof ShapeGeometry || geo instanceof ExtrudeGeometry ? geo.clone() : new BufferGeometry().copy(geo);
 /** Bakes many copies of simple shapes into one geometry, so a whole batch of props draws as one mesh. */
 export function bake(parts: Part[]) {
-  return mergeGeometries(parts.map(p => {
-    tmpQ.setFromEuler(tmpE.set(...(p.rot ?? [0, 0, 0])));
-    tmpM.compose(tmpP.set(...p.at), tmpQ, tmpS.set(...(p.scale ?? [1, 1, 1])));
-    return copyGeo(p.geo).applyMatrix4(tmpM);
+  return mergeGeometries(parts.map(part => {
+    tmpQ.setFromEuler(tmpE.set(...(part.rot ?? [0, 0, 0])));
+    tmpM.compose(tmpP.set(...part.at), tmpQ, tmpS.set(...(part.scale ?? [1, 1, 1])));
+    return copyGeo(part.geo).applyMatrix4(tmpM);
   }))!;
 }
 
@@ -307,19 +307,19 @@ export function bake(parts: Part[]) {
 export const painted = new MeshLambertMaterial({ vertexColors: true });
 const tmpC = new Color();
 /** Gives a geometry one colour, as a vertex colour (for `painted`). Returns it. */
-export function paint<T extends BufferGeometry>(geo: T, c: number) {
-  tmpC.setHex(c);
-  const n = geo.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([tmpC.r, tmpC.g, tmpC.b], i * 3);
-  geo.setAttribute('color', new BufferAttribute(a, 3));
+export function paint<Item extends BufferGeometry>(geo: Item, color2: number) {
+  tmpC.setHex(color2);
+  const count2 = geo.attributes.position.count, values = new Float32Array(count2 * 3);
+  for (let i = 0; i < count2; i++) values.set([tmpC.r, tmpC.g, tmpC.b], i * 3);
+  geo.setAttribute('color', new BufferAttribute(values, 3));
   return geo;
 }
 /** `bake` for parts of different colours, drawn with `painted`. */
 export const bakePainted = (parts: (Part & { c: number })[]) =>
-  bake(parts.map(p => ({ ...p, geo: paint(copyGeo(p.geo), p.c) })));
+  bake(parts.map(part => ({ ...part, geo: paint(copyGeo(part.geo), part.c) })));
 
 // shared geometry
-export const G = {
+const geometries = {
   sphere: new SphereGeometry(1, 14, 10),
   tail: new ConeGeometry(0.2, 0.36, 4),
   fillet: new CylinderGeometry(0.19, 0.19, 0.08, 14),
@@ -337,3 +337,5 @@ export const G = {
   cyl: new CylinderGeometry(1, 1, 1, 10),
   box: new BoxGeometry(1, 1, 1),
 };
+
+export { geometries as G };

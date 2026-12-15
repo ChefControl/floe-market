@@ -8,35 +8,36 @@ import { mat, scene } from '../src/render';
 
 let now = 1000;
 /** A frame drawn `s` seconds after the last: the scene placed, then merged (as renderer.render does). */
-const frame = (s = 0.05) => { now += s * 1000; scene.updateMatrixWorld(); scene.onBeforeRender(null!, null!, null!, null!, null!, null!); };
+const frame = (scale2 = 0.05) => { now += scale2 * 1000; scene.updateMatrixWorld(); scene.onBeforeRender(null!, null!, null!, null!, null!, null!); };
 /** Long enough for anything that's stood still to be merged (a second, and its turn of eight frames). */
 const settle = () => { for (let i = 0; i < 40; i++) frame(); };
 /** Long enough for what's been seen to move to be merged again (20 s). */
 const resettle = () => { for (let i = 0; i < 20 / 0.05 + 20; i++) frame(); };
-const merged = (o: Object3D) => o.layers.mask === 0;
+const merged = (object: Object3D) => object.layers.mask === 0;
 
 beforeAll(() => batchStill(scene));
 // (mocks are put back after each test, vite.config.ts)
 beforeEach(() => { vi.spyOn(performance, 'now').mockImplementation(() => now); });
 const made: Object3D[] = [];
-afterEach(() => { for (const o of made.splice(0)) o.removeFromParent(); frame(); });
+afterEach(() => { for (const object of made.splice(0)) object.removeFromParent(); frame(); });
 
 /** A group in the scene, far from anything else, with two boxes in it a step apart (one plain colour, one shared box). */
 function stand(x = 1000) {
-  const g = new Group(), box = new BoxGeometry(1, 1, 1);
-  const a = new Mesh(box, mat(0xC3875D)), b = new Mesh(box, mat(0x8A5A3B));
-  g.position.set(x, 0, 1000); b.position.x = 2;
-  g.add(a, b); scene.add(g); made.push(g);
+  const group = new Group(), box = new BoxGeometry(1, 1, 1);
+  const mesh = new Mesh(box, mat(0xC3875D)), second = new Mesh(box, mat(0x8A5A3B));
+  group.position.set(x, 0, 1000); second.position.x = 2;
+  group.add(mesh, second); scene.add(group); made.push(group);
   settle();
-  expect([merged(a), merged(b)]).toEqual([true, true]);
-  return { g, a, b, box };
+  expect([merged(mesh), merged(second)]).toEqual([true, true]);
+  return { g: group, a: mesh, b: second, box };
 }
 /** Counts reads of its world matrix's numbers (what the long compare reads). */
-function readsOf(o: Object3D) {
-  let n = 0;
-  const e = o.matrixWorld.elements;
-  o.matrixWorld.elements = new Proxy(e, { get: (t, k, r) => { if (typeof k === 'string' && /^\d+$/.test(k)) n++; return Reflect.get(t, k, r); } });
-  return () => n;
+function readsOf(object: Object3D) {
+  let count = 0;
+  const elements2 = object.matrixWorld.elements;
+  const recordRead = () => {count++;};
+  object.matrixWorld.elements = new Proxy(elements2, { get: (matrix4Tuple, key, receiver) => { if (typeof key === 'string' && /^\d+$/.test(key)) recordRead(); return Reflect.get(matrix4Tuple, key, receiver); } });
+  return () => count;
 }
 
 describe('looking at what is merged (batch.ts sync)', () => {
@@ -55,13 +56,13 @@ describe('looking at what is merged (batch.ts sync)', () => {
     frame();
     expect(reads()).toBeGreaterThan(0);
     expect(merged(a)).toBe(true);
-    const n = reads();
+    const count = reads();
     frame();
-    expect(reads()).toBe(n); // only the once
+    expect(reads()).toBe(count); // only the once
   });
 
   it('drops out the same frame it moves, turns or is resized', () => {
-    for (const change of [(o: Mesh) => o.position.y = 0.5, (o: Mesh) => o.rotation.y = 0.3, (o: Mesh) => o.scale.set(1, 2, 1)]) {
+    for (const change of [(mesh: Mesh) => mesh.position.y = 0.5, (mesh: Mesh) => mesh.rotation.y = 0.3, (mesh: Mesh) => mesh.scale.set(1, 2, 1)]) {
       const { a, b } = stand();
       change(a);
       frame();
@@ -85,44 +86,44 @@ describe('looking at what is merged (batch.ts sync)', () => {
   });
 
   it('drops out the same frame it hides, what it is in hides, or it is taken away', () => {
-    let s = stand();
-    s.a.visible = false;
+    let scale2 = stand();
+    scale2.a.visible = false;
     frame();
-    expect([merged(s.a), merged(s.b)]).toEqual([false, true]);
-    s = stand();
-    s.g.visible = false;
+    expect([merged(scale2.a), merged(scale2.b)]).toEqual([false, true]);
+    scale2 = stand();
+    scale2.g.visible = false;
     frame();
-    expect([merged(s.a), merged(s.b)]).toEqual([false, false]);
-    s = stand();
-    s.g.remove(s.a);
+    expect([merged(scale2.a), merged(scale2.b)]).toEqual([false, false]);
+    scale2 = stand();
+    scale2.g.remove(scale2.a);
     frame();
-    expect([merged(s.a), merged(s.b)]).toEqual([false, true]);
+    expect([merged(scale2.a), merged(scale2.b)]).toEqual([false, true]);
   });
 
   it('drops out the same frame its colour, shape or material changes, but not for a change too small to show', () => {
-    let s = stand();
+    let scale2 = stand();
     const own = new MeshLambertMaterial({ color: 0x336699 });
-    s.a.material = own; // (a change of material counts as a move)
+    scale2.a.material = own; // (a change of material counts as a move)
     resettle();
-    expect(merged(s.a)).toBe(true);
+    expect(merged(scale2.a)).toBe(true);
     own.color.setHex(0x336699);
     frame();
-    expect(merged(s.a)).toBe(true);
+    expect(merged(scale2.a)).toBe(true);
     own.color.r += 1e-6; // (the same hex)
     frame();
-    expect(merged(s.a)).toBe(true);
+    expect(merged(scale2.a)).toBe(true);
     own.color.setHex(0x336698);
     frame();
-    expect(merged(s.a)).toBe(false);
+    expect(merged(scale2.a)).toBe(false);
     // a shape both share, edited: both drop out
-    s = stand();
-    s.box.attributes.position.needsUpdate = true;
+    scale2 = stand();
+    scale2.box.attributes.position.needsUpdate = true;
     frame();
-    expect([merged(s.a), merged(s.b)]).toEqual([false, false]);
-    s = stand();
-    s.a.material = mat(0x8A5A3B);
+    expect([merged(scale2.a), merged(scale2.b)]).toEqual([false, false]);
+    scale2 = stand();
+    scale2.a.material = mat(0x8A5A3B);
     frame();
-    expect(merged(s.a)).toBe(false);
+    expect(merged(scale2.a)).toBe(false);
   });
 
   it('looks the long way at what `place` does not walk (in a camera), and still drops it out when it moves', () => {

@@ -26,10 +26,10 @@ slot.add(slotBack);
 const cover = new Mesh(new BoxGeometry(0.02, 0.16, 0.42), new MeshBasicMaterial({ color: 0x23282C }));
 cover.position.x = 0.012; slot.add(cover);
 const eyes = new Group(); eyes.position.x = 0.01; slot.add(eyes);
-for (const s of [-1, 1]) {
-  const e = mesh(G.sphere, new MeshBasicMaterial({ color: 0xF2D27A }), 0, 0, s * 0.085); e.scale.set(0.012, 0.03, 0.042); eyes.add(e);
-  const pupil = mesh(G.sphere, new MeshBasicMaterial({ color: 0x0A0A0A }), 0.008, 0, s * 0.085); pupil.scale.set(0.008, 0.022, 0.016); eyes.add(pupil);
-  const brow = mesh(G.box, 0x1A1416, 0.006, 0.042, s * 0.085); brow.scale.set(0.01, 0.014, 0.08); brow.rotation.x = s * 0.35; eyes.add(brow);
+for (const scale2 of [-1, 1]) {
+  const mesh2 = mesh(G.sphere, new MeshBasicMaterial({ color: 0xF2D27A }), 0, 0, scale2 * 0.085); mesh2.scale.set(0.012, 0.03, 0.042); eyes.add(mesh2);
+  const pupil = mesh(G.sphere, new MeshBasicMaterial({ color: 0x0A0A0A }), 0.008, 0, scale2 * 0.085); pupil.scale.set(0.008, 0.022, 0.016); eyes.add(pupil);
+  const brow = mesh(G.box, 0x1A1416, 0.006, 0.042, scale2 * 0.085); brow.scale.set(0.01, 0.014, 0.08); brow.rotation.x = scale2 * 0.35; eyes.add(brow);
 }
 eyes.visible = false;
 /** What the doorman says, over his door. */
@@ -47,9 +47,9 @@ const shade = document.getElementById('tunnelShade')!;
 let closer = false;
 /** How close the camera comes in (of the cellar's own view): in the restroom, and in the club and its side rooms. */
 export const CLOSE = { loo: 0.78, club: 0.55 };
-const inside = (p: { x: number; z: number }, r: { x0: number; x1: number; z0: number; z1: number }, m = 0.3) => p.x > r.x0 - m && p.x < r.x1 + m && p.z > r.z0 - m && p.z < r.z1 + m;
+const inside = (point: { x: number; z: number }, radius: { x0: number; x1: number; z0: number; z1: number }, model = 0.3) => point.x > radius.x0 - model && point.x < radius.x1 + model && point.z > radius.z0 - model && point.z < radius.z1 + model;
 /** Whether `p` is in the club, its side rooms or the way in from the stall. */
-const inClub = (p: Vector3) => [DEN, LOANS, CARDS, VIP, CLUB_WAY].some(r => inside(p, r));
+const inClub = (vector: Vector3) => [DEN, LOANS, CARDS, VIP, CLUB_WAY].some(radius => inside(vector, radius));
 /** The out-of-order stall (southDoor.ts sets it, resto.ts dresses it): how open its back, the doorman's door, is, 0 to
  *  1; whether its caution tape's been torn away (in the scene at it: after that, `F.den.way`); and seconds left of its
  *  bulb's flicker. */
@@ -57,13 +57,13 @@ export const stallDoor = { open: 0, torn: false, flicker: 0 };
 
 /** The way in, every frame (stage 3): the dark in the stall, the camera in the restroom and the club, and the band. */
 export function updDoorway(dt: number) {
-  const p = player.g.position, down = level.down;
+  const point = player.g.position, down = level.down;
   updFog(dt);
   // the dark closing in in the out-of-order stall, once there's something behind it (not while it's open on the club)
-  const inStall = down && found.den && inside(p, STALL, 0);
+  const inStall = down && found.den && inside(point, STALL, 0);
   shade.style.opacity = String(inStall ? 0.55 * (1 - stallDoor.open * 0.6) : 0);
   // the view coming in closer in the restroom, closer still in the club (not while an upgrade has the camera)
-  const close = down && inside(p, LOO, 0) ? CLOSE.loo : down && found.den && inClub(p) ? CLOSE.club : 0;
+  const close = down && inside(point, LOO, 0) ? CLOSE.loo : down && found.den && inClub(point) ? CLOSE.club : 0;
   // (only ever pulling it back out from where it pulled it in: an upgrade's spotlight has it otherwise)
   if (close && !staging()) { closer = true; view.close += (close - view.close) * Math.min(1, dt * 2.5); }
   else if (closer) { view.close += (1 - view.close) * Math.min(1, dt * 2.5); if (view.close > 0.995) { view.close = 1; closer = false; } }
@@ -71,7 +71,7 @@ export function updDoorway(dt: number) {
   const stride = close || 1;
   player.stride += (stride - player.stride) * Math.min(1, dt * 2.5);
   if (Math.abs(player.stride - stride) < 0.005) player.stride = stride;
-  const heard = clubHeard(p);
+  const heard = clubHeard(point);
   club.k = heard.k; club.muffle = heard.muffle; club.vol = heard.vol;
 }
 
@@ -79,14 +79,14 @@ export function updDoorway(dt: number) {
  *  the shut door), and how loud besides: full in the club; in Harry's office, Tommy's card room and Eddie's room, through
  *  their doorways, a little quieter and duller (and the stage's music still all gone, so it never comes back in by a side
  *  room's wall); through the stall's back in Mama Moray's restroom, louder the nearer you get (music.ts). */
-export function clubHeard(p: { x: number; z: number }) {
+export function clubHeard(point: { x: number; z: number }) {
   if (!level.down || !found.den) return { k: 0, muffle: 1, vol: 1 };
   // (the club reaches right up to the stall's back: no step between them where neither hears it)
-  if (p.x > DEN.x0 - 0.5 && p.x < LOO.x0 && p.z > DEN.z0 - 0.5 && p.z < DEN.z1 + 0.5) return { k: 1, muffle: 0, vol: 1 };
-  if (p.x > LOANS.x0 - 0.5 && p.x <= DEN.x0 - 0.5 && p.z > LOANS.z0 - 0.5 && p.z < CARDS.z1 + 0.5) return { k: 1, muffle: 0.45, vol: 0.8 };
-  if (p.x > VIP.x0 - 0.5 && p.x < VIP.x1 + 0.5 && p.z >= DEN.z1 + 0.5 && p.z < VIP.z1 + 0.5) return { k: 1, muffle: 0.45, vol: 0.8 };
-  if (!inside(p, LOO, 0.3)) return { k: 0, muffle: 1, vol: 1 };
+  if (point.x > DEN.x0 - 0.5 && point.x < LOO.x0 && point.z > DEN.z0 - 0.5 && point.z < DEN.z1 + 0.5) return { k: 1, muffle: 0, vol: 1 };
+  if (point.x > LOANS.x0 - 0.5 && point.x <= DEN.x0 - 0.5 && point.z > LOANS.z0 - 0.5 && point.z < CARDS.z1 + 0.5) return { k: 1, muffle: 0.45, vol: 0.8 };
+  if (point.x > VIP.x0 - 0.5 && point.x < VIP.x1 + 0.5 && point.z >= DEN.z1 + 0.5 && point.z < VIP.z1 + 0.5) return { k: 1, muffle: 0.45, vol: 0.8 };
+  if (!inside(point, LOO, 0.3)) return { k: 0, muffle: 1, vol: 1 };
   // (in the restroom: from its far side to right at the stall's back)
-  const a = Math.max(0, Math.min(1, 1 - (Math.hypot(p.x - MID.x, p.z - MID.z) - 0.6) / 3.4));
-  return { k: 0.25 + 0.65 * a * a, muffle: 1 - stallDoor.open, vol: 1 };
+  const first = Math.max(0, Math.min(1, 1 - (Math.hypot(point.x - MID.x, point.z - MID.z) - 0.6) / 3.4));
+  return { k: 0.25 + 0.65 * first * first, muffle: 1 - stallDoor.open, vol: 1 };
 }

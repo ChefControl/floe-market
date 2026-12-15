@@ -19,31 +19,31 @@ const GUTTER = 4, STRIP = 8;
  * One material and geometry for an item: `geo`'s `top` groups show `draw` (w×h), the other faces `side`. `fit` lays
  * the same picture over another shape made the same way (High's rounder one), so both share the texture.
  */
-function oneSkin(geo: BufferGeometry, top: number[], side: string, w: number, h: number, draw: Draw) {
-  const H = h + GUTTER + STRIP;
-  const { tex } = canvasTex(w, H, c => {
-    draw(c, w, h);
-    c.drawImage(c.canvas, 0, h - 1, w, 1, 0, h, w, GUTTER);
-    c.fillStyle = side; c.fillRect(0, h + GUTTER, w, STRIP);
+function oneSkin(geo: BufferGeometry, top: number[], side: string, width: number, height: number, draw: Draw) {
+  const height2 = height + GUTTER + STRIP;
+  const { tex } = canvasTex(width, height2, context => {
+    draw(context, width, height);
+    context.drawImage(context.canvas, 0, height - 1, width, 1, 0, height, width, GUTTER);
+    context.fillStyle = side; context.fillRect(0, height + GUTTER, width, STRIP);
   });
   // Canvas row 0 is the texture's top (v = 1), so the picture spans v from 1 - h/H to 1 and the strip 0 to STRIP/H.
   const fit = (geo: BufferGeometry) => {
-    const g = geo.clone(), uv = g.attributes.uv, k = h / H, done = new Set<number>();
-    for (const grp of g.groups) {
+    const geometry2 = geo.clone(), uv = geometry2.attributes.uv, factor = height / height2, done = new Set<number>();
+    for (const grp of geometry2.groups) {
       const onTop = top.includes(grp.materialIndex ?? 0);
       for (let i = grp.start; i < grp.start + grp.count; i++) {
         // a face's triangles share its vertices (but faces don't share theirs), so each is moved once
-        const v = g.index!.getX(i);
-        if (done.has(v)) continue;
-        done.add(v);
-        uv.setXY(v, onTop ? uv.getX(v) : 0.5, onTop ? 1 - k + uv.getY(v) * k : STRIP / 2 / H);
+        const value2 = geometry2.index!.getX(i);
+        if (done.has(value2)) continue;
+        done.add(value2);
+        uv.setXY(value2, onTop ? uv.getX(value2) : 0.5, onTop ? 1 - factor + uv.getY(value2) * factor : STRIP / 2 / height2);
       }
     }
-    g.clearGroups();
-    return g;
+    geometry2.clearGroups();
+    return geometry2;
   };
-  const g = fit(geo);
-  return { geo: g, mat: new MeshLambertMaterial({ map: tex }), fit };
+  const geometry2 = fit(geo);
+  return { geo: geometry2, mat: new MeshLambertMaterial({ map: tex }), fit };
 }
 
 // ---------- High and Low ----------
@@ -53,60 +53,60 @@ function oneSkin(geo: BufferGeometry, top: number[], side: string, w: number, h:
 interface Look { geo: BufferGeometry; mat: Material }
 const wearing = new WeakMap<Object3D, () => void>();
 /** Dresses `m` in `low` or `high` for the graphics there are, now and from then on. */
-function looks<T extends Mesh>(m: T, low: Look, high: Look) {
+function looks<Item extends Mesh>(model: Item, low: Look, high: Look) {
   const wear = () => {
-    const l = isHigh() ? high : low;
-    if (m.geometry !== l.geo) { m.geometry = l.geo; m.material = l.mat; }
+    const look = isHigh() ? high : low;
+    if (model.geometry !== look.geo) { model.geometry = look.geo; model.material = look.mat; }
   };
   wear();
-  m.onBeforeRender = wear;
-  wearing.set(m, wear);
-  return m;
+  model.onBeforeRender = wear;
+  wearing.set(model, wear);
+  return model;
 }
-onQuality(() => scene.traverse(o => wearing.get(o)?.()));
+onQuality(() => scene.traverse(object => wearing.get(object)?.()));
 
 /**
  * A bluefin tuna fillet's face, drawn on a round slice's cap (across the picture is across the fillet, up it towards the
  * tail): the dark blue skin down one long edge with a silver line and a layer of white fat under it, then the red flesh
  * with its white fat lines in chevrons pointing to the tail. In its colours: fresh, or cured.
  */
-const filletFace = (flesh: string, deep: string, line: string, skin: string, sheen: string) => (c: CanvasRenderingContext2D, w: number, h: number) => {
-  c.save();
-  c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 1, 0, Math.PI * 2); c.clip();
-  const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, deep); g.addColorStop(0.55, flesh); g.addColorStop(1, deep);
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.strokeStyle = line; c.lineWidth = 2.5; c.lineCap = 'round';
-  const mid = w * 0.58;
-  for (let y = -20; y < h + 40; y += 15) {
-    c.beginPath(); c.moveTo(w * 0.22, y + 18); c.quadraticCurveTo(mid - 14, y + 4, mid, y); c.quadraticCurveTo(mid + 14, y + 6, w, y + 20); c.stroke();
+const filletFace = (flesh: string, deep: string, line: string, skin: string, sheen: string) => (context: CanvasRenderingContext2D, width: number, height: number) => {
+  context.save();
+  context.beginPath(); context.arc(width / 2, height / 2, width / 2 - 1, 0, Math.PI * 2); context.clip();
+  const canvasGradient = context.createLinearGradient(0, 0, width, 0); canvasGradient.addColorStop(0, deep); canvasGradient.addColorStop(0.55, flesh); canvasGradient.addColorStop(1, deep);
+  context.fillStyle = canvasGradient; context.fillRect(0, 0, width, height);
+  context.strokeStyle = line; context.lineWidth = 2.5; context.lineCap = 'round';
+  const mid = width * 0.58;
+  for (let y = -20; y < height + 40; y += 15) {
+    context.beginPath(); context.moveTo(width * 0.22, y + 18); context.quadraticCurveTo(mid - 14, y + 4, mid, y); context.quadraticCurveTo(mid + 14, y + 6, width, y + 20); context.stroke();
   }
-  c.lineWidth = 1.5; c.beginPath(); c.moveTo(mid, 0); c.lineTo(mid, h); c.stroke();
-  c.fillStyle = 'rgba(255,240,242,.85)'; c.fillRect(w * 0.17, 0, w * 0.05, h);
-  c.fillStyle = sheen; c.fillRect(w * 0.14, 0, w * 0.035, h);
-  c.fillStyle = skin; c.fillRect(0, 0, w * 0.145, h);
-  c.restore();
+  context.lineWidth = 1.5; context.beginPath(); context.moveTo(mid, 0); context.lineTo(mid, height); context.stroke();
+  context.fillStyle = 'rgba(255,240,242,.85)'; context.fillRect(width * 0.17, 0, width * 0.05, height);
+  context.fillStyle = sheen; context.fillRect(width * 0.14, 0, width * 0.035, height);
+  context.fillStyle = skin; context.fillRect(0, 0, width * 0.145, height);
+  context.restore();
 };
 /** Pulls a round slice out into a block off the loin: longer than it's wide, narrowing towards the tail end (+x). */
-function asFillet(geo: BufferGeometry, r = 0.19) {
-  const g = geo.clone(), p = g.attributes.position, n = g.attributes.normal;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), w = 0.85 * (1 - 0.38 * Math.max(0, x / r));
-    p.setXYZ(i, x * 1.12, p.getY(i), p.getZ(i) * w);
-    n.setXYZ(i, n.getX(i) / 1.12, n.getY(i), n.getZ(i) / w);
+function asFillet(geo: BufferGeometry, radius = 0.19) {
+  const geometry2 = geo.clone(), point = geometry2.attributes.position, normal2 = geometry2.attributes.normal;
+  for (let i = 0; i < point.count; i++) {
+    const x = point.getX(i), width = 0.85 * (1 - 0.38 * Math.max(0, x / radius));
+    point.setXYZ(i, x * 1.12, point.getY(i), point.getZ(i) * width);
+    normal2.setXYZ(i, normal2.getX(i) / 1.12, normal2.getY(i), normal2.getZ(i) / width);
   }
-  g.normalizeNormals();
-  return g;
+  geometry2.normalizeNormals();
+  return geometry2;
 }
 const fillet = oneSkin(asFillet(G.fillet), [1, 2], '#C62F48', 128, 128, filletFace('#E23A57', '#B81F3D', 'rgba(255,226,232,.8)', '#16203A', '#6F8CB8'));
 /** The same fillet out of the salt barrel: cured brown. */
 const cured = oneSkin(asFillet(G.fillet), [1, 2], '#7A4626', 128, 128, filletFace('#AE6A3E', '#8A4E2C', 'rgba(242,214,178,.7)', '#2B2622', '#8A7A6A'));
 
 // box faces: +x, -x, +y (the top), -y, +z, -z
-const bill = oneSkin(G.bill, [2], '#3FAE52', 128, 80, (c, w, h) => {
-  c.fillStyle = '#55C866'; c.fillRect(0, 0, w, h);
-  c.strokeStyle = '#2E8C40'; c.lineWidth = 6; c.strokeRect(7, 7, w - 14, h - 14);
-  c.fillStyle = '#2E8C40'; c.font = 'bold 48px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('$', w / 2, h / 2 + 3);
+const bill = oneSkin(G.bill, [2], '#3FAE52', 128, 80, (context, width, height) => {
+  context.fillStyle = '#55C866'; context.fillRect(0, 0, width, height);
+  context.strokeStyle = '#2E8C40'; context.lineWidth = 6; context.strokeRect(7, 7, width - 14, height - 14);
+  context.fillStyle = '#2E8C40'; context.font = 'bold 48px sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle';
+  context.fillText('$', width / 2, height / 2 + 3);
 });
 
 /** High's items: the same pictures, on rounded shapes of the same size. */
@@ -119,88 +119,88 @@ const ROUND = quietly(() => ({
 // ---------- Fugu Chips (stage 3, chipPiles.ts) ----------
 /** A Fugu Chip's face: a casino chip in its colour, white inlays round the rim and a ring inside them, and a puffer in
  *  the middle, spines out, looking right. */
-const chipFace = (face: string, inlay: string, ink: string) => (c: CanvasRenderingContext2D, w: number, h: number) => {
-  const x = w / 2, y = h / 2, R = w / 2;
-  c.fillStyle = face; c.fillRect(0, 0, w, h);
-  c.fillStyle = inlay;
+const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasRenderingContext2D, width: number, height: number) => {
+  const x = width / 2, y = height / 2, right = width / 2;
+  context.fillStyle = face; context.fillRect(0, 0, width, height);
+  context.fillStyle = inlay;
   for (let i = 0; i < 8; i++) {
-    c.save(); c.translate(x, y); c.rotate(i * Math.PI / 4); c.fillRect(-R * 0.13, -R * 0.99, R * 0.26, R * 0.24); c.restore();
+    context.save(); context.translate(x, y); context.rotate(i * Math.PI / 4); context.fillRect(-right * 0.13, -right * 0.99, right * 0.26, right * 0.24); context.restore();
   }
-  c.strokeStyle = inlay; c.lineWidth = w * 0.035;
-  c.beginPath(); c.arc(x, y, R * 0.64, 0, Math.PI * 2); c.stroke();
+  context.strokeStyle = inlay; context.lineWidth = width * 0.035;
+  context.beginPath(); context.arc(x, y, right * 0.64, 0, Math.PI * 2); context.stroke();
   // (the puffer: its tail fin, spines all round, the body, an eye)
-  c.fillStyle = ink;
-  c.beginPath(); c.moveTo(x - R * 0.22, y); c.lineTo(x - R * 0.48, y - R * 0.16); c.lineTo(x - R * 0.48, y + R * 0.16); c.fill();
+  context.fillStyle = ink;
+  context.beginPath(); context.moveTo(x - right * 0.22, y); context.lineTo(x - right * 0.48, y - right * 0.16); context.lineTo(x - right * 0.48, y + right * 0.16); context.fill();
   for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6, r0 = R * 0.26, r1 = R * 0.38, d = 0.16;
-    c.beginPath();
-    c.moveTo(x + 0.04 * R + Math.cos(a - d) * r0, y + Math.sin(a - d) * r0);
-    c.lineTo(x + 0.04 * R + Math.cos(a) * r1, y + Math.sin(a) * r1);
-    c.lineTo(x + 0.04 * R + Math.cos(a + d) * r0, y + Math.sin(a + d) * r0);
-    c.fill();
+    const angle = i * Math.PI / 6, r0 = right * 0.26, r1 = right * 0.38, distance = 0.16;
+    context.beginPath();
+    context.moveTo(x + 0.04 * right + Math.cos(angle - distance) * r0, y + Math.sin(angle - distance) * r0);
+    context.lineTo(x + 0.04 * right + Math.cos(angle) * r1, y + Math.sin(angle) * r1);
+    context.lineTo(x + 0.04 * right + Math.cos(angle + distance) * r0, y + Math.sin(angle + distance) * r0);
+    context.fill();
   }
-  c.beginPath(); c.arc(x + 0.04 * R, y, R * 0.28, 0, Math.PI * 2); c.fill();
-  c.fillStyle = inlay; c.beginPath(); c.arc(x + R * 0.16, y - R * 0.08, R * 0.08, 0, Math.PI * 2); c.fill();
-  c.fillStyle = ink; c.beginPath(); c.arc(x + R * 0.18, y - R * 0.08, R * 0.04, 0, Math.PI * 2); c.fill();
+  context.beginPath(); context.arc(x + 0.04 * right, y, right * 0.28, 0, Math.PI * 2); context.fill();
+  context.fillStyle = inlay; context.beginPath(); context.arc(x + right * 0.16, y - right * 0.08, right * 0.08, 0, Math.PI * 2); context.fill();
+  context.fillStyle = ink; context.beginPath(); context.arc(x + right * 0.18, y - right * 0.08, right * 0.04, 0, Math.PI * 2); context.fill();
 };
 /** A chip's size: across, and thick. */
 export const CHIP_R = 0.11, CHIP_H = 0.03;
 // (made quietly: these come after the scenery's luck is drawn, and mustn't change it)
 const CHIPS = quietly(() => {
   const skin = (face: string, inlay: string, ink: string, side: string) => {
-    const k = oneSkin(new CylinderGeometry(CHIP_R, CHIP_R, CHIP_H, 20), [1, 2], side, 96, 96, chipFace(face, inlay, ink));
-    return { low: k, high: { geo: k.fit(roundSlice(CHIP_R, CHIP_H, 0.006, 20)), mat: k.mat } };
+    const factor = oneSkin(new CylinderGeometry(CHIP_R, CHIP_R, CHIP_H, 20), [1, 2], side, 96, 96, chipFace(face, inlay, ink));
+    return { low: factor, high: { geo: factor.fit(roundSlice(CHIP_R, CHIP_H, 0.006, 20)), mat: factor.mat } };
   };
   return { pink: skin('#E0567F', '#FFF4F6', '#8E1F45', '#D04A72'), gold: skin('#F2C14E', '#FFF8E2', '#8A5A12', '#E0AE3C') };
 });
 /** A Fugu Chip, pink or gold. */
 export function newChip(gold = false) {
-  const k = gold ? CHIPS.gold : CHIPS.pink;
-  return pooled(looks(mesh(k.low.geo, k.low.mat), k.low, k.high));
+  const factor = gold ? CHIPS.gold : CHIPS.pink;
+  return pooled(looks(mesh(factor.low.geo, factor.low.mat), factor.low, factor.high));
 }
 
 /** What a carried or stocked item is, so mixed stacks can be sorted at drop-offs. */
 export type Kind = 'fish' | 'rice' | 'box' | 'bowl' | 'rrice' | 'cfish' | 'mush';
-export const kindOf = (m: Object3D): Kind | undefined => m.userData.kind as Kind | undefined;
+export const kindOf = (object: Object3D): Kind | undefined => object.userData.kind as Kind | undefined;
 
 /** A fish slice (drawn as a block of bluefin tuna fillet), as it comes off the chopping block. */
 export function newFillet() {
-  const m = looks(mesh(fillet.geo, fillet.mat), fillet, { geo: ROUND.fillet, mat: fillet.mat });
-  m.userData.kind = 'fish';
-  return pooled(m);
+  const mesh2 = looks(mesh(fillet.geo, fillet.mat), fillet, { geo: ROUND.fillet, mat: fillet.mat });
+  mesh2.userData.kind = 'fish';
+  return pooled(mesh2);
 }
 
-const sack = oneSkin(new BoxGeometry(0.3, 0.08, 0.24), [2], '#E6DBC0', 64, 64, c => {
-  c.fillStyle = '#F1E8D2'; c.fillRect(0, 0, 64, 64);
-  c.fillStyle = '#C0392B'; c.fillRect(0, 26, 64, 12);
-  c.fillStyle = '#FFFDF5'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('米', 32, 33);
+const sack = oneSkin(new BoxGeometry(0.3, 0.08, 0.24), [2], '#E6DBC0', 64, 64, context => {
+  context.fillStyle = '#F1E8D2'; context.fillRect(0, 0, 64, 64);
+  context.fillStyle = '#C0392B'; context.fillRect(0, 26, 64, 12);
+  context.fillStyle = '#FFFDF5'; context.font = 'bold 22px sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle';
+  context.fillText('米', 32, 33);
 });
 const roundSack = quietly(() => sack.fit(rbox(0.3, 0.08, 0.24, 0.032)));
 
 /** A bag of rice: enough for one plate. */
 export function newRice() {
-  const m = looks(mesh(sack.geo, sack.mat, 0, 0, 0, true), sack, { geo: roundSack, mat: sack.mat });
-  m.userData.kind = 'rice';
-  return pooled(m);
+  const mesh2 = looks(mesh(sack.geo, sack.mat, 0, 0, 0, true), sack, { geo: roundSack, mat: sack.mat });
+  mesh2.userData.kind = 'rice';
+  return pooled(mesh2);
 }
 
 const boxGeo = new BoxGeometry(0.34, 0.08, 0.26), lidGeo = new BoxGeometry(0.35, 0.025, 0.27);
 /** High: a rounded box, its lid banded with paper (cream on red; red on the premium menu's gold). */
-const baked = (b: Build): Look => ({ geo: pack(b.pieces), mat: painted });
+const baked = (build: Build): Look => ({ geo: pack(build.pieces), mat: painted });
 const BOX = quietly(() => ({
   tray: baked(boxTray()), lid: baked(boxLid(0xC0392B, 0xF4EBDD, 0xC0392B)), gold: baked(boxLid(0xF2C14E, 0xC0392B, 0xF2C14E)),
 }));
 
 /** A takeout box of sushi; `value` is its price. */
 export function newBox(value: number, premium: boolean) {
-  const m = mesh(boxGeo, 0x22262B, 0, 0, 0, true);
-  looks(m, { geo: boxGeo, mat: m.material as Material }, BOX.tray);
+  const mesh2 = mesh(boxGeo, 0x22262B, 0, 0, 0, true);
+  looks(mesh2, { geo: boxGeo, mat: mesh2.material as Material }, BOX.tray);
   const lid = mesh(lidGeo, premium ? 0xF2C14E : 0xC0392B, 0, 0.045, 0);
-  m.add(looks(lid, { geo: lidGeo, mat: lid.material as Material }, premium ? BOX.gold : BOX.lid));
-  m.userData.kind = 'box';
-  m.userData.value = value;
-  return pooled(m);
+  mesh2.add(looks(lid, { geo: lidGeo, mat: lid.material as Material }, premium ? BOX.gold : BOX.lid));
+  mesh2.userData.kind = 'box';
+  mesh2.userData.value = value;
+  return pooled(mesh2);
 }
 
 const bowlGeo = new CylinderGeometry(0.17, 0.11, 0.1, 14), stewGeo = new CylinderGeometry(0.155, 0.155, 0.01, 14);
@@ -208,14 +208,14 @@ const bitGeo = new BoxGeometry(0.05, 0.03, 0.05), capGeo = new CylinderGeometry(
 /** A bowl of chanko from the pot in the cellar (stage 3): rice and fish in it, and mushrooms too once there are some
  *  (`mush`, a bowl that sells for double). */
 export function newBowl(mush = false) {
-  const m = mesh(bowlGeo, 0xA8322D, 0, 0, 0, true);
+  const mesh2 = mesh(bowlGeo, 0xA8322D, 0, 0, 0, true);
   // (the stew a little over the bowl's top, not level with it: two faces at one height flicker)
-  m.add(mesh(stewGeo, mush ? 0xA8743E : 0xC98A3E, 0, 0.056, 0));
-  for (const [x, z, c] of [[-0.05, 0.03, 0x6FAF4F], [0.06, -0.02, 0xF4F1EA], [0.0, -0.07, 0xE59A6B]] as const) m.add(mesh(bitGeo, c, x, 0.068, z));
-  if (mush) m.add(mesh(capGeo, 0x7A5236, 0.04, 0.075, 0.06));
-  m.userData.kind = 'bowl';
-  m.userData.mush = mush;
-  return pooled(m);
+  mesh2.add(mesh(stewGeo, mush ? 0xA8743E : 0xC98A3E, 0, 0.056, 0));
+  for (const [x, z, color] of [[-0.05, 0.03, 0x6FAF4F], [0.06, -0.02, 0xF4F1EA], [0.0, -0.07, 0xE59A6B]] as const) mesh2.add(mesh(bitGeo, color, x, 0.068, z));
+  if (mush) mesh2.add(mesh(capGeo, 0x7A5236, 0.04, 0.075, 0.06));
+  mesh2.userData.kind = 'bowl';
+  mesh2.userData.mush = mush;
+  return pooled(mesh2);
 }
 
 // The cellar's ingredients once a line has done its work: a ball of washed, dried rice; a salted fish, gone brown; a
@@ -226,45 +226,45 @@ const stemGeo = new CylinderGeometry(0.035, 0.04, 0.08, 7), bigCapGeo = new Cyli
 const noriGeo = quietly(() => new BoxGeometry(0.06, 0.092, 0.02), dice(0x2051));
 /** Rice off the racks, ready for the pot. */
 export function newReadyRice() {
-  const m = mesh(ballGeo, 0xFFFBEF, 0, 0, 0, true);
+  const mesh2 = mesh(ballGeo, 0xFFFBEF, 0, 0, 0, true);
   // (each used to make its strip's shape afresh, which drew its name from the luck: drawn still, so the luck's the same)
   MathUtils.generateUUID();
-  m.add(mesh(noriGeo, 0x2E3A2E, 0, 0, 0.11));
-  m.userData.kind = 'rrice';
-  return pooled(m);
+  mesh2.add(mesh(noriGeo, 0x2E3A2E, 0, 0, 0.11));
+  mesh2.userData.kind = 'rrice';
+  return pooled(mesh2);
 }
 /** Fish out of the salt barrels: the market's fillet, cured brown. */
 export function newCuredFish() {
-  const m = looks(mesh(cured.geo, cured.mat, 0, 0, 0, true), cured, { geo: ROUND.cured, mat: cured.mat });
-  m.userData.kind = 'cfish';
-  return pooled(m);
+  const mesh2 = looks(mesh(cured.geo, cured.mat, 0, 0, 0, true), cured, { geo: ROUND.cured, mat: cured.mat });
+  mesh2.userData.kind = 'cfish';
+  return pooled(mesh2);
 }
 /** A mushroom, picked. */
 export function newMushroom() {
-  const m = mesh(stemGeo, 0xEDE2CC, 0, 0, 0, true);
-  m.add(mesh(bigCapGeo, 0x8C6542, 0, 0.06, 0));
-  m.userData.kind = 'mush';
-  return pooled(m);
+  const mesh2 = mesh(stemGeo, 0xEDE2CC, 0, 0, 0, true);
+  mesh2.add(mesh(bigCapGeo, 0x8C6542, 0, 0.06, 0));
+  mesh2.userData.kind = 'mush';
+  return pooled(mesh2);
 }
 
-export function newBill(v: number) {
-  const m = looks(mesh(bill.geo, bill.mat), bill, { geo: ROUND.bill, mat: bill.mat });
-  m.userData.value = v;
-  m.rotation.y = rand(-.15, .15);
-  return pooled(m);
+export function newBill(value2: number) {
+  const mesh2 = looks(mesh(bill.geo, bill.mat), bill, { geo: ROUND.bill, mat: bill.mat });
+  mesh2.userData.value = value2;
+  mesh2.rotation.y = rand(-.15, .15);
+  return pooled(mesh2);
 }
 
 /** Cash value carried by a bill mesh. */
-export const billValue = (b: Object3D): number => b.userData.value as number;
-export const addBillValue = (b: Object3D, v: number) => { b.userData.value += v; };
+export const billValue = (object: Object3D): number => object.userData.value as number;
+export const addBillValue = (object: Object3D, value2: number) => { object.userData.value += value2; };
 
 const plateGeo = new CylinderGeometry(0.2, 0.16, 0.035, 16);
 const riceGeo = new BoxGeometry(0.09, 0.055, 0.15), fishGeo = new BoxGeometry(0.1, 0.025, 0.17);
 const SALMON = 0xFF8A5C, TUNA = 0xD8394B;
 /** The nigiri on a plate, baked into one mesh: rice, with its fish on top. */
-const nigiri = (tops: number[]) => bakePainted(tops.flatMap((c, i) => {
+const nigiri = (tops: number[]) => bakePainted(tops.flatMap((top2, i) => {
   const x = (i - (tops.length - 1) / 2) * 0.11;
-  return [{ geo: riceGeo, c: 0xFFFDF5, at: [x, 0.045, 0] }, { geo: fishGeo, c, at: [x, 0.085, 0] }];
+  return [{ geo: riceGeo, c: 0xFFFDF5, at: [x, 0.045, 0] }, { geo: fishGeo, c: top2, at: [x, 0.085, 0] }];
 }));
 const NIGIRI = { plain: nigiri([SALMON, SALMON]), premium: nigiri([TUNA, SALMON, TUNA]) };
 /** High: plates with a foot, a well and a line round the rim (navy on white, darker gold on gold), and rounder nigiri. */
@@ -275,10 +275,10 @@ const PLATE = quietly(() => ({
 
 /** A sushi plate: two salmon nigiri, or three on a gold plate from the premium menu. `value` is its price. */
 export function newPlate(value: number, premium: boolean) {
-  const p = mesh(plateGeo, premium ? 0xF2C14E : 0xF4F7FA, 0, 0, 0, true);
-  looks(p, { geo: plateGeo, mat: p.material as Material }, premium ? PLATE.premium : PLATE.plain);
-  const n = mesh(premium ? NIGIRI.premium : NIGIRI.plain, painted);
-  p.add(looks(n, { geo: n.geometry, mat: painted }, premium ? PLATE.premiumNigiri : PLATE.nigiri));
-  p.userData.value = value;
-  return pooled(p);
+  const point = mesh(plateGeo, premium ? 0xF2C14E : 0xF4F7FA, 0, 0, 0, true);
+  looks(point, { geo: plateGeo, mat: point.material as Material }, premium ? PLATE.premium : PLATE.plain);
+  const mesh2 = mesh(premium ? NIGIRI.premium : NIGIRI.plain, painted);
+  point.add(looks(mesh2, { geo: mesh2.geometry, mat: painted }, premium ? PLATE.premiumNigiri : PLATE.nigiri));
+  point.userData.value = value;
+  return pooled(point);
 }

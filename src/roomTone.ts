@@ -44,94 +44,94 @@ let loading = false;
  */
 export function loopable(buf: AudioBuffer) {
   const { length, sampleRate: rate, numberOfChannels: channels } = buf;
-  let n = length;
-  while (n > 1 && (n / rate) * rate !== n) n--;
-  if (n === length) return buf;
-  const cut = audioContext()!.createBuffer(channels, n, rate);
-  for (let c = 0; c < channels; c++) cut.getChannelData(c).set(buf.getChannelData(c).subarray(0, n));
+  let count = length;
+  while (count > 1 && (count / rate) * rate !== count) count--;
+  if (count === length) return buf;
+  const cut = audioContext()!.createBuffer(channels, count, rate);
+  for (let column = 0; column < channels; column++) cut.getChannelData(column).set(buf.getChannelData(column).subarray(0, count));
   return cut;
 }
 
 /** Plays `name`'s recording, `buf`, on a loop into the ambience, silent till set() turns it up. */
 function play(name: Room, buf: AudioBuffer) {
-  const c = audioContext()!, src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner();
+  const audio = audioContext()!, src = audio.createBufferSource(), lp = audio.createBiquadFilter(), gain2 = audio.createGain(), pan = audio.createStereoPanner();
   src.buffer = buf; src.loop = true;
   lp.type = 'lowpass'; lp.frequency.value = ROOMS[name].lp;
-  g.gain.value = 0;
-  src.connect(lp); lp.connect(g); g.connect(pan); pan.connect(buses.amb);
+  gain2.gain.value = 0;
+  src.connect(lp); lp.connect(gain2); gain2.connect(pan); pan.connect(buses.amb);
   // each starts somewhere in its loop, so a visit doesn't always open on the same laugh
   src.start(0, rnd() * buf.duration);
-  roomTones[name] = { g, pan, src };
+  roomTones[name] = { g: gain2, pan, src };
 }
 
 function load() {
   loading = true;
-  for (const [name, r] of Object.entries(ROOMS) as [Room, typeof ROOMS[Room]][]) {
-    fetch(r.url).then(res => res.arrayBuffer()).then(b => audioContext()!.decodeAudioData(b)).then(buf => play(name, loopable(buf)))
+  for (const [name, radius] of Object.entries(ROOMS) as [Room, typeof ROOMS[Room]][]) {
+    fetch(radius.url).then(res => res.arrayBuffer()).then(second => audioContext()!.decodeAudioData(second)).then(buf => play(name, loopable(buf)))
       .catch(() => { /* offline, or no such file: the yacht without its room tone */ });
   }
-  fetch(slotsUrl).then(res => res.arrayBuffer()).then(b => audioContext()!.decodeAudioData(b)).then(buf => { slots = buf; })
+  fetch(slotsUrl).then(res => res.arrayBuffer()).then(second => audioContext()!.decodeAudioData(second)).then(buf => { slots = buf; })
     .catch(() => { /* the guests' machines spin without it */ });
 }
 onBroken(bus => {
   if (bus !== 'amb') return;
-  for (const [name, r] of Object.entries(roomTones) as [Room, NonNullable<typeof roomTones[Room]>][]) {
-    r.src.stop(); r.pan.disconnect();
-    play(name, r.src.buffer!);
+  for (const [name, radius] of Object.entries(roomTones) as [Room, NonNullable<typeof roomTones[Room]>][]) {
+    radius.src.stop(); radius.pan.disconnect();
+    play(name, radius.src.buffer!);
   }
 });
 
 /** 1 within a metre of `d` metres away, fading to nothing 5 metres off. */
-const closeness = (d: number) => {
-  const k = Math.max(0, Math.min(1, (5 - d) / 4));
-  return k * k * (3 - 2 * k);
+const closeness = (distance: number) => {
+  const factor = Math.max(0, Math.min(1, (5 - distance) / 4));
+  return factor * factor * (3 - 2 * factor);
 };
 /** The nearest point to `p` on the line from `a` to `b`. */
-function nearest(p: XZ, a: XZ, b: XZ): XZ {
-  const dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz;
-  const t = len2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len2)) : 0;
-  return { x: a.x + t * dx, z: a.z + t * dz };
+function nearest(point: XZ, first: XZ, second: XZ): XZ {
+  const dx = second.x - first.x, dz = second.z - first.z, len2 = dx * dx + dz * dz;
+  const time = len2 ? Math.max(0, Math.min(1, ((point.x - first.x) * dx + (point.z - first.z) * dz) / len2)) : 0;
+  return { x: first.x + time * dx, z: first.z + time * dz };
 }
-const dist = (a: XZ, b: XZ) => Math.hypot(a.x - b.x, a.z - b.z);
+const dist = (point: XZ, second: XZ) => Math.hypot(point.x - second.x, point.z - second.z);
 /** The bar's counter along the floor. */
 const COUNTER = [{ x: SHIP.x + BAR.x, z: SHIP.z + BAR.z0 }, { x: SHIP.x + BAR.x, z: SHIP.z + BAR.z1 }] as const;
 /** Whether the player's up in the salon. */
-const upstairs = (p: { x: number; y: number; z: number }) => aboard(p) && p.y > FY + 1.0;
+const upstairs = (point: { x: number; y: number; z: number }) => aboard(point) && point.y > FY + 1.0;
 
-function set(name: Room, k: number, from?: XZ) {
-  const r = roomTones[name];
-  if (!r) return;
+function set(name: Room, factor: number, from?: XZ) {
+  const radius = roomTones[name];
+  if (!radius) return;
   const context = audioContext();
-r.g.gain.setTargetAtTime(ROOMS[name].v * k, context!.currentTime, 0.4);
-  if (from) r.pan.pan.setTargetAtTime(panOf(from), context!.currentTime, 0.2);
+radius.g.gain.setTargetAtTime(ROOMS[name].v * factor, context!.currentTime, 0.4);
+  if (from) radius.pan.pan.setTargetAtTime(panOf(from), context!.currentTime, 0.2);
 }
 
 /** Follows the player round the yacht: call every frame. */
 export function updRoomTone() {
   if (!audioContext() || !casinoBoat.open || prefs.mute.amb) return;
   if (!loading && harborK() > 0) load();
-  const p = player.g.position;
-  set('dining', aboard(p) ? 1 : 0);
-  const bar = nearest(p, ...COUNTER);
-  set('bar', upstairs(p) ? closeness(dist(p, bar)) : 0, bar);
+  const point = player.g.position;
+  set('dining', aboard(point) ? 1 : 0);
+  const bar = nearest(point, ...COUNTER);
+  set('bar', upstairs(point) ? closeness(dist(point, bar)) : 0, bar);
 }
 
 /** A guest pulls the lever of `machine` along the row: its spin `k` from the recording, from that machine, as loud as
  *  the player's close to it, for as long as its reels go round. */
-function spin(machine: number, k: number) {
+function spin(machine: number, factor: number) {
   const context = audioContext();
 if (!context || !slots || prefs.mute.amb) return;
-  const p = player.g.position, at = { x: SHIP.x + ROW.x, z: SHIP.z + ROW.zs[machine] };
-  const v = upstairs(p) ? SLOTS_V * closeness(dist(p, at)) : 0;
-  if (v <= 0) return;
-  const c = context, { at: from, len } = SPINS[k], t = c.currentTime;
-  const src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner();
+  const point = player.g.position, at = { x: SHIP.x + ROW.x, z: SHIP.z + ROW.zs[machine] };
+  const value2 = upstairs(point) ? SLOTS_V * closeness(dist(point, at)) : 0;
+  if (value2 <= 0) return;
+  const audio = context, { at: from, len } = SPINS[factor], currentTime2 = audio.currentTime;
+  const src = audio.createBufferSource(), lp = audio.createBiquadFilter(), gain2 = audio.createGain(), pan = audio.createStereoPanner();
   src.buffer = slots;
   lp.type = 'lowpass'; lp.frequency.value = 6000;
-  g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t + len, FADE / 3);
+  gain2.gain.setValueAtTime(value2, currentTime2); gain2.gain.setTargetAtTime(0, currentTime2 + len, FADE / 3);
   pan.pan.value = panOf(at);
-  src.connect(lp); lp.connect(g); g.connect(pan); pan.connect(buses.amb);
-  src.start(t, from, len + FADE);
+  src.connect(lp); lp.connect(gain2); gain2.connect(pan); pan.connect(buses.amb);
+  src.start(currentTime2, from, len + FADE);
   src.onended = () => pan.disconnect();
 }
 onGuestPull.push(spin);

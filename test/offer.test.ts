@@ -9,23 +9,23 @@ import { bought, loadGame, MARKET } from './helpers';
 const FLOE_SUSHI = ['sushi', 'paddy', 'farmer', 'seats', 'chef', 'tables', 'plot2', 'runner3', 'chef3', 'tables2', 'plot3', 'kiosk', 'porter', 'premium'];
 
 async function setup(save: Parameters<typeof loadGame>[0] = {}) {
-  const g = await loadGame({ tiles: bought(...MARKET, ...FLOE_SUSHI), money: 999_950, ...(save as object) });
+  const game2 = await loadGame({ tiles: bought(...MARKET, ...FLOE_SUSHI), money: 999_950, ...(save as object) });
   const offer = await import('../src/offer');
   // he's waiting under the hatch once the restaurant's built: walk up to it
-  g.run(0.1);
-  g.placePlayer(offer.HATCH.x, offer.HATCH.z + 1.2);
-  const $ = (id: string) => document.getElementById(id)!;
+  game2.run(0.1);
+  game2.placePlayer(offer.HATCH.x, offer.HATCH.z + 1.2);
+  const elementById = (id: string) => document.getElementById(id)!;
   /** Taps through his lines until the answers are up. */
-  const hearHimOut = () => g.runUntil(() => { g.press('z'); return !$('offerPick').hidden; }, 30, 0.1);
+  const hearHimOut = () => game2.runUntil(() => { game2.press('z'); return !elementById('offerPick').hidden; }, 30, 0.1);
   const answer = (label: string) => {
-    const b = [...$('offerPick').querySelectorAll('button')].find(x => x.textContent!.includes(label));
-    if (!b) throw new Error('no answer ' + label);
-    b.click();
+    const button = [...elementById('offerPick').querySelectorAll('button')].find(x => x.textContent!.includes(label));
+    if (!button) throw new Error('no answer ' + label);
+    button.click();
   };
-  const answers = () => [...$('offerPick').querySelectorAll('button')].map(b => b.textContent!.slice(2));
+  const answers = () => [...elementById('offerPick').querySelectorAll('button')].map(button => button.textContent!.slice(2));
   /** Through his peek from under the lid, and the night, to his pitch and its answers. */
   const pitch = () => { hearHimOut(); answer('Wait for nightfall'); hearHimOut(); };
-  return { g, offer, $, hearHimOut, answer, answers, pitch };
+  return { g: game2, offer, $: elementById, hearHimOut, answer, answers, pitch };
 }
 
 describe("Mr. Fugu's offer", () => {
@@ -34,7 +34,7 @@ describe("Mr. Fugu's offer", () => {
     const first = await loadGame({ money: 5_000_000 });
     const { Hatch } = await import('../src/fugu');
     const { scene: world } = await import('../src/render');
-    const hatches = () => { const hs: InstanceType<typeof Hatch>[] = []; world.traverseVisible(o => { if (o instanceof Hatch) hs.push(o); }); return hs; };
+    const hatches = () => { const hs: InstanceType<typeof Hatch>[] = []; world.traverseVisible(object => { if (object instanceof Hatch) hs.push(object); }); return hs; };
     expect(hatches()).toHaveLength(1);
     expect(hatches()[0].openTo).toBe(0);
     first.run(3);
@@ -48,12 +48,12 @@ describe("Mr. Fugu's offer", () => {
     expect(early.player.held).toBe(false);
 
     // one upgrade short, and broke
-    const { g, offer, $ } = await setup({ tiles: bought(...MARKET, ...FLOE_SUSHI.filter(t => t !== 'premium')), money: 0 });
+    const { g, offer, $ } = await setup({ tiles: bought(...MARKET, ...FLOE_SUSHI.filter(text => text !== 'premium')), money: 0 });
     g.placePlayer(0, -2);
     g.run(3);
     expect($('offerAlert').classList.contains('on')).toBe(false);
     const { scene } = await import('../src/render');
-    const lit = () => { let n = 0; scene.traverseVisible(o => { if ((o as PointLight).isPointLight) n++; }); return n; };
+    const lit = () => { let count = 0; scene.traverseVisible(object => { if ((object as PointLight).isPointLight) count++; }); return count; };
     const lights = lit();
     g.unlocks.applyUnlock('premium');
     g.run(0.1);
@@ -166,7 +166,7 @@ describe("Mr. Fugu's offer", () => {
     g.runUntil(() => { g.press('z'); return !g.player.held; }, 10, 0.1);
     expect(offer.offer.answer).toBe(2);
     // the buy-in is on offer, gold, beside the hatch
-    const buyIn = g.unlocks.tiles.find(t => t.id === 'dohyo')!;
+    const buyIn = g.unlocks.tiles.find(tile => tile.id === 'dohyo')!;
     expect(g.unlocks.visibleTiles()).toContain(buyIn);
     expect(buyIn).toMatchObject({ gold: true, cost: 1_000_000 });
     expect(Math.hypot(buyIn.x - offer.HATCH.x, buyIn.z - offer.HATCH.z)).toBeLessThan(3.5);
@@ -182,34 +182,34 @@ describe("Mr. Fugu's offer", () => {
     expect(o2.offer.answer).toBe(2);
     again.run(3);
     expect(again.player.held).toBe(false);
-    expect(again.unlocks.visibleTiles().some(t => t.id === 'dohyo')).toBe(true);
+    expect(again.unlocks.visibleTiles().some(tile => tile.id === 'dohyo')).toBe(true);
   });
 
   it('while he is on, the world winds down: what is in the air lands, the cars finish their drive, nobody new comes', async () => {
     const { g, offer } = await setup();
     const [counters, { fly }, items, { scene }] = await Promise.all([import('../src/counters'), import('../src/holder'), import('../src/items'), import('../src/render')]);
-    const T = counters.TAKEOUT;
+    const tAKEOUT = counters.TAKEOUT;
     // a few cars at the takeout window first, away from the hatch, then up to it
     g.placePlayer(0, -2);
-    g.runUntil(() => T.queue.length > 0, 60);
+    g.runUntil(() => tAKEOUT.queue.length > 0, 60);
     g.run(0.1);
     g.placePlayer(offer.HATCH.x, offer.HATCH.z + 1.2);
     g.runUntil(() => offer.offerPlaying(), 10);
     g.run(0.05);
     expect(counters.calm.on).toBe(true);
     // a fillet thrown just as he came up lands instead of hanging in the air
-    const m = items.newFillet(); scene.add(m); m.position.set(0, 3, 0);
-    fly(m, () => m.position.clone().set(2, 1, 0), 0.5, 1);
+    const mesh = items.newFillet(); scene.add(mesh); mesh.position.set(0, 3, 0);
+    fly(mesh, () => mesh.position.clone().set(2, 1, 0), 0.5, 1);
     g.run(0.6);
-    expect(m.position.distanceTo(m.position.clone().set(2, 1, 0))).toBeLessThan(1e-6);
+    expect(mesh.position.distanceTo(mesh.position.clone().set(2, 1, 0))).toBeLessThan(1e-6);
     // the cars already there drive on to where they were going; nobody new pulls in or passes, and nobody waiting sulks
-    const cars = [...T.queue], waits = cars.map(c => c.wait), spawn = T.spawnT;
-    const at = cars.map(c => c.g.position.clone());
+    const cars = [...tAKEOUT.queue], waits = cars.map(customer => customer.wait), spawn = tAKEOUT.spawnT;
+    const at = cars.map(customer => customer.g.position.clone());
     g.run(20);
-    expect(T.queue.every(c => cars.includes(c))).toBe(true);
-    expect(T.spawnT).toBe(spawn);
-    T.queue.forEach(c => expect(c.wait).toBe(waits[cars.indexOf(c)]));
-    expect(cars.some((c, i) => c.g.position.distanceTo(at[i]) > 0.01 || c.arrived)).toBe(true);
+    expect(tAKEOUT.queue.every(customer => cars.includes(customer))).toBe(true);
+    expect(tAKEOUT.spawnT).toBe(spawn);
+    tAKEOUT.queue.forEach(customer => expect(customer.wait).toBe(waits[cars.indexOf(customer)]));
+    expect(cars.some((customer, i) => customer.g.position.distanceTo(at[i]) > 0.01 || customer.arrived)).toBe(true);
     expect(offer.offerPlaying()).toBe(true);
   });
 
@@ -229,16 +229,16 @@ describe("Mr. Fugu's offer", () => {
     const [audio, sfx] = await Promise.all([import('../src/audio'), import('../src/sfx')]);
     g.press('x'); g.press('x', 'keyup');
     nameBuses(audio.buses);
-    const play = (seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) { fake.now += 1 / 60; g.game.tick(1 / 60); } };
-    const since = (fn: () => void) => { const n = fake.played.length; fn(); return fake.played.slice(n); };
+    const play = (seconds: number) => { for (let time = 0; time < seconds; time += 1 / 60) { fake.now += 1 / 60; g.game.tick(1 / 60); } };
+    const since = (fn: () => void) => { const count = fake.played.length; fn(); return fake.played.slice(count); };
 
     // knocking, off to the side of a player along the dock; the café band plays on
     g.placePlayer(offer.HATCH.x - 4, offer.HATCH.z);
     let heard = since(() => play(5));
-    const knocks = heard.filter(p => p.bus === 'sfx' && p.type === 'sine' && Math.round(p.f) === 150);
+    const knocks = heard.filter(point => point.bus === 'sfx' && point.type === 'sine' && Math.round(point.f) === 150);
     expect(knocks.length).toBeGreaterThanOrEqual(4);
-    expect(knocks.every(p => p.pan > 0)).toBe(true);
-    expect(heard.some(p => p.bus === 'music')).toBe(true);
+    expect(knocks.every(point => point.pan > 0)).toBe(true);
+    expect(heard.some(point => point.bus === 'music')).toBe(true);
 
     // he's on: his mumble and his bass, and nothing else: the effects, the ambience and the band fall silent
     g.placePlayer(offer.HATCH.x, offer.HATCH.z + 1.2);
@@ -250,25 +250,25 @@ describe("Mr. Fugu's offer", () => {
     play(3); hearHimOut(); answer('Wait for nightfall');
     heard = since(() => { hearHimOut(); play(3); });
     // (the band's last notes play into its fade, which is down to nothing: see the music's bus below)
-    expect(heard.filter(p => p.f >= 20 && !['cue', 'scene', 'music'].includes(p.bus)).map(p => [p.kind, p.bus, Math.round(p.f)])).toEqual([]);
-    expect(heard.some(p => p.type === 'triangle' && p.f >= 105 && p.f <= 140)).toBe(true);
+    expect(heard.filter(point => point.f >= 20 && !['cue', 'scene', 'music'].includes(point.bus)).map(point => [point.kind, point.bus, Math.round(point.f)])).toEqual([]);
+    expect(heard.some(point => point.type === 'triangle' && point.f >= 105 && point.f <= 140)).toBe(true);
     expect(audio.buses.cue.gain.value).toBeCloseTo(0.24); // at the effects' volume
-    expect(heard.filter(p => p.bus === 'scene').length).toBeGreaterThan(5);
+    expect(heard.filter(point => point.bus === 'scene').length).toBeGreaterThan(5);
     // at the music's volume, set once: through the music's volume, like the band, and not turned down again on the way
     expect(audio.buses.scene.gain.value).toBe(1);
     expect((audio.buses.scene as unknown as { outs: unknown[] }).outs).toEqual((audio.buses.music as unknown as { outs: unknown[] }).outs);
     expect(audio.buses.music.gain.value).toBe(0);
-    expect(heard.filter(p => p.f >= 20 && !(p.from === 0 && (p.kind === 'noise' || p.f < 4000))).map(p => [p.kind, p.bus, p.type, Math.round(p.f), p.from])).toEqual([]);
+    expect(heard.filter(point => point.f >= 20 && !(point.from === 0 && (point.kind === 'noise' || point.f < 4000))).map(point => [point.kind, point.bus, point.type, Math.round(point.f), point.from])).toEqual([]);
 
     // turned down, the band comes back
     answer('Not today');
-    for (let t = 0; t < 30 && g.player.held; t += 0.1) { g.press('z'); play(0.1); }
+    for (let time = 0; time < 30 && g.player.held; time += 0.1) { g.press('z'); play(0.1); }
     play(5);
     expect(audio.buses.music.gain.value).toBe(1);
     expect(audio.buses.sfx.gain.value).toBeCloseTo(0.24);
     expect(audio.buses.amb.gain.value).toBeCloseTo(0.063);
     expect(since(sfx.coin).length).toBeGreaterThan(0);
-    expect(since(() => play(4)).some(p => p.bus === 'scene')).toBe(false);
+    expect(since(() => play(4)).some(point => point.bus === 'scene')).toBe(false);
 
     // the settings' mutes reach him: no bass with the music muted, no mumble with the effects muted
     audio.setMute('music', true); audio.setMute('sfx', true);
@@ -276,7 +276,7 @@ describe("Mr. Fugu's offer", () => {
     g.placePlayer(offer.HATCH.x, offer.HATCH.z);
     heard = since(() => { play(5); hearHimOut(); });
     expect(g.player.held).toBe(true);
-    expect(heard.filter(p => p.bus === 'scene' || p.bus === 'cue')).toEqual([]);
+    expect(heard.filter(point => point.bus === 'scene' || point.bus === 'cue')).toEqual([]);
   });
   it('types slowly enough to read, holding at each full stop', async () => {
     const { g, $ } = await setup({ money: 1_000_000 });
@@ -298,18 +298,18 @@ describe('stage 3 behind its flag (flags.ts)', () => {
       const hatchesIn = async () => {
         const { Hatch } = await import('../src/fugu');
         const { scene } = await import('../src/render');
-        let n = 0;
-        scene.traverse(o => { if (o instanceof Hatch) n++; });
-        return n;
+        let count = 0;
+        scene.traverse(object => { if (object instanceof Hatch) count++; });
+        return count;
       };
       // the restaurant built and millions in the till: on main's own terms, all quiet
-      const g = await loadGame({ tiles: bought(...MARKET, ...FLOE_SUSHI), money: 5_000_000 });
+      const game2 = await loadGame({ tiles: bought(...MARKET, ...FLOE_SUSHI), money: 5_000_000 });
       const flags = await import('../src/flags');
       expect(flags.stage3On()).toBe(false);
       expect(await hatchesIn()).toBe(0);
-      g.run(3);
+      game2.run(3);
       expect(document.getElementById('offerAlert')!.classList.contains('on')).toBe(false);
-      expect(g.unlocks.visibleTiles().some(t => t.id === 'dohyo')).toBe(false);
+      expect(game2.unlocks.visibleTiles().some(tile => tile.id === 'dohyo')).toBe(false);
       // ?stage3=on switches this device on, for good, and ?stage3=off back off
       history.replaceState(null, '', '/?stage3=on');
       const on = await loadGame({ tiles: bought(...MARKET, ...FLOE_SUSHI), money: 5_000_000 });

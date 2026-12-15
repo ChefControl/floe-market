@@ -9,7 +9,7 @@ import { canvasTex, G, mat, mesh, scene } from './render';
 import { FY, V } from './util';
 
 export const PAD = { x: -4.5, z: -5.2, r: 1.05 };
-decal(2.3, (c, w, h) => drawPad(c, w, h, '🎣')).mesh.position.set(PAD.x, FY + 0.01, PAD.z);
+decal(2.3, (context, width, height) => drawPad(context, width, height, '🎣')).mesh.position.set(PAD.x, FY + 0.01, PAD.z);
 
 // ---------- the chopping block ----------
 // A wooden workbench with a thick end-grain board on it, a cleaver that chops the fish across into slices
@@ -29,25 +29,25 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
   low.add(mesh(new BoxGeometry(1.2, 0.05, 0.05), dark, CHOP.x, FY + 0.16, CHOP.z - 0.42));
   low.add(mesh(new BoxGeometry(1.2, 0.05, 0.05), dark, CHOP.x, FY + 0.16, CHOP.z + 0.42));
   // the board: blocks of end grain, light and honey-coloured, with their growth rings showing
-  const grain = canvasTex(256, 192, (c, w, h) => {
-    const n = 8, m = 6, cw = w / n, ch = h / m;
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-      c.fillStyle = (i + j) % 2 ? '#D9B98C' : '#E8CFA6';
-      c.fillRect(i * cw, j * ch, cw, ch);
-      c.strokeStyle = 'rgba(120,80,40,.25)'; c.lineWidth = 1.5;
-      for (let r = 4; r < cw * 0.7; r += 5) { c.beginPath(); c.arc(i * cw + (i % 2 ? 4 : cw - 4), j * ch + ch / 2, r, 0, Math.PI * 2); c.stroke(); }
+  const grain = canvasTex(256, 192, (context, width, height) => {
+    const count = 8, model = 6, cw = width / count, ch = height / model;
+    for (let i = 0; i < count; i++) for (let j = 0; j < model; j++) {
+      context.fillStyle = (i + j) % 2 ? '#D9B98C' : '#E8CFA6';
+      context.fillRect(i * cw, j * ch, cw, ch);
+      context.strokeStyle = 'rgba(120,80,40,.25)'; context.lineWidth = 1.5;
+      for (let row = 4; row < cw * 0.7; row += 5) { context.beginPath(); context.arc(i * cw + (i % 2 ? 4 : cw - 4), j * ch + ch / 2, row, 0, Math.PI * 2); context.stroke(); }
     }
-    c.strokeStyle = 'rgba(90,55,25,.4)'; c.lineWidth = 2;
-    for (let i = 1; i < n; i++) { c.beginPath(); c.moveTo(i * cw, 0); c.lineTo(i * cw, h); c.stroke(); }
-    for (let j = 1; j < m; j++) { c.beginPath(); c.moveTo(0, j * ch); c.lineTo(w, j * ch); c.stroke(); }
+    context.strokeStyle = 'rgba(90,55,25,.4)'; context.lineWidth = 2;
+    for (let i = 1; i < count; i++) { context.beginPath(); context.moveTo(i * cw, 0); context.lineTo(i * cw, height); context.stroke(); }
+    for (let j = 1; j < model; j++) { context.beginPath(); context.moveTo(0, j * ch); context.lineTo(width, j * ch); context.stroke(); }
   });
   const side = mat(0xB98A5A);
   const faces = [side, side, new MeshLambertMaterial({ map: grain.tex }), side, side, side];
   const board = mesh(new BoxGeometry(1.3, 0.16, 0.9), faces, CHOP.x, FY + 0.7, CHOP.z, true);
   low.add(board);
   quietly(() => {
-    const b = bench(0.57).mesh(); b.position.set(CHOP.x, FY, CHOP.z);
-    high.add(b, mesh(rbox(1.3, 0.16, 0.9, 0.035), faces, CHOP.x, FY + 0.7, CHOP.z, true));
+    const second = bench(0.57).mesh(); second.position.set(CHOP.x, FY, CHOP.z);
+    high.add(second, mesh(rbox(1.3, 0.16, 0.9, 0.035), faces, CHOP.x, FY + 0.7, CHOP.z, true));
   });
   detail(low, high);
   // the bucket the heads go in. Low: a plain tin. High: ribbed, with a handle and a head in it (propsMachines.ts).

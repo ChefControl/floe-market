@@ -10,38 +10,38 @@ const el = document.getElementById('epic');
 const lines = el?.querySelector<HTMLElement>('.lines'), flash = el?.querySelector<HTMLElement>('.flash'), words = el?.querySelector<HTMLElement>('.words');
 const lessMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
 /** What's on: the lines (how strong, for how long), the flash, the impact frame, the words. */
-const S = { lines: 0, linesT: 0, flash: 0, black: false, impact: 0, text: '', textT: 0, textFor: 0, spin: 0 };
+const state = { lines: 0, linesT: 0, flash: 0, black: false, impact: 0, text: '', textT: 0, textFor: 0, spin: 0 };
 
-export function epicScreen(o: { lines?: number; flash?: 'white' | 'black'; impact?: boolean; text?: string; for: number }) {
-  if (o.lines !== undefined) { S.lines = o.lines; S.linesT = o.for; }
-  if (o.flash) { S.flash = 1; S.black = o.flash === 'black'; }
-  if (o.impact) S.impact = Math.max(S.impact, Math.min(0.12, o.for));
-  if (o.text) {
-    S.text = o.text; S.textT = 0; S.textFor = o.for;
-    if (words) { words.textContent = o.text; words.classList.remove('in'); void words.offsetWidth; words.classList.add('in'); }
+export function epicScreen(object: { lines?: number; flash?: 'white' | 'black'; impact?: boolean; text?: string; for: number }) {
+  if (object.lines !== undefined) { state.lines = object.lines; state.linesT = object.for; }
+  if (object.flash) { state.flash = 1; state.black = object.flash === 'black'; }
+  if (object.impact) state.impact = Math.max(state.impact, Math.min(0.12, object.for));
+  if (object.text) {
+    state.text = object.text; state.textT = 0; state.textFor = object.for;
+    if (words) { words.textContent = object.text; words.classList.remove('in'); void words.offsetWidth; words.classList.add('in'); }
   }
 }
 /** Clears it all (the result's over, or cut short). */
 export function epicOff() {
-  S.lines = S.linesT = S.flash = S.impact = S.textFor = 0; S.text = '';
+  state.lines = state.linesT = state.flash = state.impact = state.textFor = 0; state.text = '';
   if (words) words.classList.remove('in');
   canvas.style.filter = '';
 }
 export function updEpic(dt: number) {
   if (!el) return;
-  const w = epicFx.watch, calm = lessMotion.matches;
-  S.linesT = Math.max(0, S.linesT - dt);
-  const ln = S.linesT > 0 ? S.lines * Math.min(1, S.linesT * 4) : 0;
-  S.flash = Math.max(0, S.flash - dt * 5);
-  S.impact = Math.max(0, S.impact - dt);
-  S.textT += dt;
-  const on = w > 0.5 && (ln > 0 || S.flash > 0 || S.impact > 0 || S.textT < S.textFor);
+  const watch2 = epicFx.watch, calm = lessMotion.matches;
+  state.linesT = Math.max(0, state.linesT - dt);
+  const ln = state.linesT > 0 ? state.lines * Math.min(1, state.linesT * 4) : 0;
+  state.flash = Math.max(0, state.flash - dt * 5);
+  state.impact = Math.max(0, state.impact - dt);
+  state.textT += dt;
+  const on = watch2 > 0.5 && (ln > 0 || state.flash > 0 || state.impact > 0 || state.textT < state.textFor);
   el.hidden = !on;
-  canvas.style.filter = on && !calm && S.impact > 0 ? 'invert(1) contrast(1.7) saturate(0)' : '';
+  canvas.style.filter = on && !calm && state.impact > 0 ? 'invert(1) contrast(1.7) saturate(0)' : '';
   if (!on) return;
   // (the lines flicker: a new turn of them every frame)
-  S.spin = (S.spin + 7.3) % 360;
-  if (lines) { lines.style.opacity = calm ? '0' : String(ln * w); lines.style.transform = `rotate(${S.spin}deg)`; }
-  if (flash) { flash.style.opacity = calm ? '0' : String(S.flash * 0.9 * w); flash.style.background = S.black ? '#000' : '#fff'; }
-  if (words) words.style.opacity = S.textT < S.textFor ? String(Math.min(1, (S.textFor - S.textT) * 3)) : '0';
+  state.spin = (state.spin + 7.3) % 360;
+  if (lines) { lines.style.opacity = calm ? '0' : String(ln * watch2); lines.style.transform = `rotate(${state.spin}deg)`; }
+  if (flash) { flash.style.opacity = calm ? '0' : String(state.flash * 0.9 * watch2); flash.style.background = state.black ? '#000' : '#fff'; }
+  if (words) words.style.opacity = state.textT < state.textFor ? String(Math.min(1, (state.textFor - state.textT) * 3)) : '0';
 }

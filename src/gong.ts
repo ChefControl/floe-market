@@ -34,15 +34,15 @@ import { chime, coinDrop, coinEdge, coinPing, lose, sceneIn, shoveSound, slowSou
 import { CELLAR_ZOOM, view } from './stageView';
 import { d2xz } from './util';
 
-const $ = (id: string) => document.getElementById(id)!;
-const amount = (v: number) => Math.floor(v).toLocaleString('en-US');
+const elementById = (id: string) => document.getElementById(id)!;
+const amount = (value: number) => Math.floor(value).toLocaleString('en-US');
 /** Shrinks a name's text until it fits its box (down to `least` of its size), so a long one ("Sparring partner") is
  *  never cut off; past that, it takes two lines. Again once the web fonts are in, and when the window's resized. */
 export function fit(el: HTMLElement, least = Number(el.dataset.least) || 0.7) {
   el.style.fontSize = ''; el.classList.remove('two');
   if (!el.isConnected || el.clientWidth <= 0) return;
   const base = parseFloat(getComputedStyle(el).fontSize) || 16;
-  for (let k = 1; k >= least - 1e-9 && el.scrollWidth > el.clientWidth + 0.5; k -= 0.05) el.style.fontSize = `${(base * k).toFixed(1)}px`;
+  for (let index = 1; index >= least - 1e-9 && el.scrollWidth > el.clientWidth + 0.5; index -= 0.05) el.style.fontSize = `${(base * index).toFixed(1)}px`;
   if (el.scrollWidth > el.clientWidth + 0.5) { el.style.fontSize = ''; el.classList.add('two'); }
 }
 const fitted: HTMLElement[] = [];
@@ -57,31 +57,31 @@ window.addEventListener('resize', refit);
 
 // ---------- the pads ----------
 const pads = [
-  { at: GONG_PAD, d: decal(GONG_PAD.r * 2, (c, w, h) => drawPad(c, w, h, '🔔')) },
-  { at: WATCH, d: decal(WATCH.r * 2, (c, w, h) => drawPad(c, w, h, '👁️')) },
+  { at: GONG_PAD, d: decal(GONG_PAD.r * 2, (context, width2, height) => drawPad(context, width2, height, '🔔')) },
+  { at: WATCH, d: decal(WATCH.r * 2, (context, width2, height) => drawPad(context, width2, height, '👁️')) },
 ];
-for (const p of pads) { p.d.mesh.position.set(p.at.x, CY + 0.012, p.at.z); cellar.add(p.d.mesh); }
-const on = (p: { x: number; z: number; r: number }) => level.down && d2xz(player.g.position, p) < p.r * p.r;
+for (const pad of pads) { pad.d.mesh.position.set(pad.at.x, CY + 0.012, pad.at.z); cellar.add(pad.d.mesh); }
+const on = (point: { x: number; z: number; r: number }) => level.down && d2xz(player.g.position, point) < point.r * point.r;
 
 // ---------- the player, as the forecast sees them ----------
 /** What's most of what the player's carrying: bowls first, then ready ingredients, then raw ones. */
 function carried(): Carry | null {
-  const all = player.back.all(), of = (k: string) => all.filter(m => kindOf(m) === k);
+  const all = player.back.all(), of = (key2: string) => all.filter(mesh2 => kindOf(mesh2) === key2);
   const bowls = of('bowl');
-  if (bowls.length) return { k: 'bowl', bowls: bowls.map(b => !!b.userData.mush) };
+  if (bowls.length) return { k: 'bowl', bowls: bowls.map(second => !!second.userData.mush) };
   const ready: [Ing, number][] = [['rice', of('rrice').length], ['fish', of('cfish').length], ['mush', of('mush').length]];
-  const [k, n] = ready.sort((a, b) => b[1] - a[1])[0];
-  return n ? { k, ready: true, n } : null;
+  const [ing, count] = ready.sort((first, second) => second[1] - first[1])[0];
+  return count ? { k: ing, ready: true, n: count } : null;
 }
 /** How much the player's arms can take: what's in them that isn't their load (raw rice and fish, mostly) takes room. */
-function room(c: Carry | null) {
-  const n = player.back.all().length, load = !c ? 0 : c.k === 'bowl' ? c.bowls.length : c.n;
-  return Math.max(1, player.back.cap - (n - load));
+function room(carry2: Carry | null) {
+  const count = player.back.all().length, load = !carry2 ? 0 : carry2.k === 'bowl' ? carry2.bowls.length : carry2.n;
+  return Math.max(1, player.back.cap - (count - load));
 }
 you.now = () => {
   if (!level.down) return null;
-  const c = carried();
-  return { x: player.g.position.x, z: player.g.position.z, speed: player.speed, cap: room(c), carry: c };
+  const carry2 = carried();
+  return { x: player.g.position.x, z: player.g.position.z, speed: player.speed, cap: room(carry2), carry: carry2 };
 };
 
 // ---------- your chances ----------
@@ -93,11 +93,11 @@ export const VERDICT: Record<Verdict, string> = { win: 'Win', likelywin: 'Likely
  * the pot (chanko.ts) could do, when `cooked` has the forecasts with one bought at the gong: maybe if +35% would win,
  * likely lost if only +50% would, lost if not even that. (Without them: from 85% maybe, from 60% likely lost.)
  */
-export function verdict(boss: Boss, f: Forecast, n = boss.crowd, cooked?: { at35: Forecast; at50: Forecast }): Verdict {
-  const need = toBeat(boss, n), r = f.turned / need;
-  if (r >= 1) return r >= 1.2 || f.turned >= n ? 'win' : 'likelywin';
+export function verdict(boss: Boss, forecast2: Forecast, crowd2 = boss.crowd, cooked?: { at35: Forecast; at50: Forecast }): Verdict {
+  const need = toBeat(boss, crowd2), radius = forecast2.turned / need;
+  if (radius >= 1) return radius >= 1.2 || forecast2.turned >= crowd2 ? 'win' : 'likelywin';
   if (cooked) return cooked.at35.turned >= need ? 'maybe' : cooked.at50.turned >= need ? 'likelylose' : 'lose';
-  return r >= 0.85 ? 'maybe' : r >= 0.6 ? 'likelylose' : 'lose';
+  return radius >= 0.85 ? 'maybe' : radius >= 0.6 ? 'likelylose' : 'lose';
 }
 /** The forecasts with a cooking bonus bought at the gong, `kept` fans home: only while one could still be bought (not
  *  while one's running, which the plain forecast already counts). */
@@ -108,8 +108,8 @@ function cookedAt(kept = 0) {
 }
 
 // ---------- the gong's panel ----------
-const panel = $('gong'), vsEl = panel.querySelector<HTMLElement>('.vs')!, bossEl = $('gongBoss'), chipsEl = $('gongCrowd');
-const castEl = $('gongCast'), go = $('gongGo') as HTMLButtonElement, youP = $('gongYouP'), themP = $('gongThemP');
+const panel = elementById('gong'), vsEl = panel.querySelector<HTMLElement>('.vs')!, bossEl = elementById('gongBoss'), chipsEl = elementById('gongCrowd');
+const castEl = elementById('gongCast'), go = elementById('gongGo') as HTMLButtonElement, youP = elementById('gongYouP'), themP = elementById('gongThemP');
 fitted.push(bossEl);
 /** Eddie's face, small, as on his coin: grinning (the fix holds) or grimacing (caught). */
 const mini = (face: 'Grin' | 'Grimace') => `<svg class="mini" viewBox="-60 -60 120 120" aria-hidden="true"><use href="#coinRim"/><use href="#coinEddie"/><use href="#coin${face}"/></svg>`;
@@ -118,59 +118,59 @@ interface Row { face?: 'Grin' | 'Grimace'; say: string; v?: Verdict }
 /** What the panel says, so it's only rewritten when something in it changes. */
 let said = '';
 function render() {
-  const b = nextBoss(), R = currentFight().rush, on = R && !R.done ? bossOf(R.boss) : b;
+  const second = nextBoss(), rush2 = currentFight().rush, on = rush2 && !rush2.done ? bossOf(rush2.boss) : second;
   // (the sparring partner's practice fight says so, first)
-  const practice = R && !R.done ? R.boss < 0 : practiceDue();
+  const practice = rush2 && !rush2.done ? rush2.boss < 0 : practiceDue();
   let chips: string[] = [], rows: Row[] = [], button: string | null = 'Ring the gong';
-  if (R && !R.done) {
-    chips = [`👥 ${R.n}`, `💪 ${toBeat(on!, R.n)}`, `🔔 ${on!.bell} s`, `🐡 ${amount(on!.prize)}`];
+  if (rush2 && !rush2.done) {
+    chips = [`👥 ${rush2.n}`, `💪 ${toBeat(on!, rush2.n)}`, `🔔 ${on!.bell} s`, `🐡 ${amount(on!.prize)}`];
     if (practice) chips.unshift(`${PRACTICE.face} Practice`);
     rows = [{ say: 'Keep the bowls coming!' }];
     button = null;
-  } else if (b && currentFight().called) {
+  } else if (second && currentFight().called) {
     // (rung while a local fight was on: he walks in once it's over)
-    chips = [`👥 ${b.crowd}`, `💪 ${toBeat(b)}`, `🔔 ${b.bell} s`, `🐡 ${amount(b.prize)}`];
+    chips = [`👥 ${second.crowd}`, `💪 ${toBeat(second)}`, `🔔 ${second.bell} s`, `🐡 ${amount(second.prize)}`];
     rows = [{ say: 'He walks in after this fight' }];
     button = null;
-  } else if (!b) {
+  } else if (!second) {
     rows = [{ say: 'All five beaten' }, { say: `Buy Mr. Fugu out: 🐡 ${amount(BUYOUT)}` }];
     button = null;
   } else {
-    chips = [`👥 ${b.crowd}`, `💪 ${toBeat(b)}`, `🔔 ${b.bell} s`, `🐡 ${amount(b.prize)}`];
+    chips = [`👥 ${second.crowd}`, `💪 ${toBeat(second)}`, `🔔 ${second.bell} s`, `🐡 ${amount(second.prize)}`];
     if (practice) chips.unshift(`${PRACTICE.face} Practice`);
     // (no forecast while the last boss's crowd is still on the floor: the gong can't be rung until it clears)
-    const f = R ? null : forecast(), fix = fixOn();
-    if (f && fix) {
+    const forecast2 = rush2 ? null : forecast(), fix = fixOn();
+    if (forecast2 && fix) {
       // one for each way his coin could land: the fix holding, his boys keeping some home; or caught, all of them
-      const kept = keptHome(b, fix.cut);
-      rows = [{ face: 'Grin', say: 'Fix holds', v: verdict(b, forecast(kept)!, b.crowd - kept, cookedAt(kept)) }, { face: 'Grimace', say: 'Caught', v: verdict(b, f, b.crowd, cookedAt()) }];
-    } else if (f) rows = [{ say: 'Your chances', v: verdict(b, f, b.crowd, cookedAt()) }];
-    if (R) button = 'Wait for the ring to clear';
+      const kept = keptHome(second, fix.cut);
+      rows = [{ face: 'Grin', say: 'Fix holds', v: verdict(second, forecast(kept)!, second.crowd - kept, cookedAt(kept)) }, { face: 'Grimace', say: 'Caught', v: verdict(second, forecast2, second.crowd, cookedAt()) }];
+    } else if (forecast2) rows = [{ say: 'Your chances', v: verdict(second, forecast2, second.crowd, cookedAt()) }];
+    if (rush2) button = 'Wait for the ring to clear';
   }
   const key = JSON.stringify([on?.name, chips, rows, button]);
   if (key === said) return;
   said = key;
   vsEl.hidden = !on;
   if (on) { bossEl.textContent = on.name; fit(bossEl); showFace(youP, 'champ', '🍙'); showFace(themP, on.kind ?? 'local', on.face); }
-  chipsEl.replaceChildren(...chips.map(c => { const e = document.createElement('span'); e.className = 'fchip'; e.textContent = c; return e; }));
-  castEl.replaceChildren(...rows.map(r => {
-    const e = document.createElement('div');
-    e.className = r.face ? 'odds fix' : 'odds';
-    if (r.face) e.insertAdjacentHTML('beforeend', mini(r.face));
-    const say = document.createElement('span'); say.className = 'lbl'; say.textContent = r.say; e.append(say);
-    if (r.v) { const v = document.createElement('span'); v.className = `seal v-${r.v}`; v.textContent = VERDICT[r.v]; e.append(v); }
-    return e;
+  chipsEl.replaceChildren(...chips.map(character => { const hTMLSpanElement = document.createElement('span'); hTMLSpanElement.className = 'fchip'; hTMLSpanElement.textContent = character; return hTMLSpanElement; }));
+  castEl.replaceChildren(...rows.map(row => {
+    const element = document.createElement('div');
+    element.className = row.face ? 'odds fix' : 'odds';
+    if (row.face) element.insertAdjacentHTML('beforeend', mini(row.face));
+    const say = document.createElement('span'); say.className = 'lbl'; say.textContent = row.say; element.append(say);
+    if (row.v) { const hTMLSpanElement = document.createElement('span'); hTMLSpanElement.className = `seal v-${row.v}`; hTMLSpanElement.textContent = VERDICT[row.v]; element.append(hTMLSpanElement); }
+    return element;
   }));
   go.hidden = button === null;
-  if (button) { go.textContent = button; go.disabled = !!R; }
+  if (button) { go.textContent = button; go.disabled = !!rush2; }
 }
 /** Rings the gong, if a boss can be called in now: Eddie's coin first, if he's in on it, and the banner as the boss
  *  walks in (walkIn: at once, or once the local fight that's on is over). */
 export function ring() {
   if (!canRing()) return false;
-  const boss = nextBoss()!, e = fixOn();
+  const boss = nextBoss()!, entry = fixOn();
   // (the coin's up before he's called in, so his banner waits for it)
-  if (e) toss(boss, e.caught, e.caught ? boss.crowd : boss.crowd - keptHome(boss, e.cut));
+  if (entry) toss(boss, entry.caught, entry.caught ? boss.crowd : boss.crowd - keptHome(boss, entry.cut));
   ringGong();
   struck();
   said = '';
@@ -178,23 +178,23 @@ export function ring() {
 }
 /** A boss walks in (fight.ts's on.rush, by way of ring.ts): his banner, unless Eddie's coin is still up (then it
  *  comes after the tap). */
-export function walkIn(R: Rush) {
-  if (!coinUp()) banner(R);
+export function walkIn(rush2: Rush) {
+  if (!coinUp()) banner(rush2);
 }
 go.addEventListener('click', () => { if (!go.disabled) ring(); });
 
 // ---------- the banner: a boss walks in ----------
-const bannerEl = $('fightBanner'), bannerWho = $('bannerWho'), bannerGoal = $('bannerGoal');
-const bannerFace = $('bannerFace'), bannerTag = $('bannerTag');
+const bannerEl = elementById('fightBanner'), bannerWho = elementById('bannerWho'), bannerGoal = elementById('bannerGoal');
+const bannerFace = elementById('bannerFace'), bannerTag = elementById('bannerTag');
 let bannerT = 0;
 /** 入場: his badge (his face, and which boss he is), his name, the crowd he's brought, and how many of them to turn,
  *  across the screen for a few seconds. */
-function banner(R: Rush) {
-  const boss = bossOf(R.boss);
+function banner(rush2: Rush) {
+  const boss = bossOf(rush2.boss);
   bannerFace.textContent = boss.face;
-  bannerTag.textContent = R.boss < 0 ? 'PRACTICE' : `BOSS ${R.boss + 1}`;
-  bannerWho.textContent = `${boss.name} · ${R.n}\u00a0fans`; // (on a narrow phone it breaks after the ·)
-  bannerGoal.textContent = `💪 ${toBeat(boss, R.n)} TO WIN`;
+  bannerTag.textContent = rush2.boss < 0 ? 'PRACTICE' : `BOSS ${rush2.boss + 1}`;
+  bannerWho.textContent = `${boss.name} · ${rush2.n}\u00a0fans`; // (on a narrow phone it breaks after the ·)
+  bannerGoal.textContent = `💪 ${toBeat(boss, rush2.n)} TO WIN`;
   bannerEl.classList.remove('on');
   bannerEl.hidden = false;
   void bannerEl.offsetWidth; // (so the animation starts over)
@@ -208,16 +208,16 @@ function banner(R: Rush) {
 // flat, and a second later says what it means. The whole world waits on it (game.ts), the boss's crowd at the door
 // and his bell, until it's tapped away. (With less motion: it's down already, and still waits.) The timings are the
 // stylesheet's (index.html, #coin).
-const coinEl = $('coin'), coinHead = $('coinHead'), coinSub = $('coinSub');
+const coinEl = elementById('coin'), coinHead = elementById('coinHead'), coinSub = elementById('coinSub');
 /** Seconds since the toss (-1: no coin up); when it comes down on its edge, drops flat, and says what it means. */
 let coinT = -1;
 const EDGE = 1.4, DROP = 3.71, SAYS = 4.95, READY = 5.3;
 /** Whether Eddie's coin is up: the world waits for it. */
 export const coinUp = () => coinT >= 0;
-function toss(boss: Boss, caught: boolean, n: number) {
+function toss(boss: Boss, caught: boolean, count: number) {
   coinEl.className = caught ? 'caught' : 'hold';
   coinHead.textContent = caught ? '🗞️ CAUGHT!' : 'THE FIX HOLDS';
-  coinSub.textContent = caught ? `He brings all ${n}` : `${boss.name} brings ${n}, not ${boss.crowd}`;
+  coinSub.textContent = caught ? `He brings all ${count}` : `${boss.name} brings ${count}, not ${boss.crowd}`;
   coinEl.hidden = false;
   panel.hidden = true;
   player.held = true; player.moving = false;
@@ -242,7 +242,7 @@ export function updCoin(dt: number) {
   if (coinT < 0) return;
   const was = coinT;
   coinT += dt;
-  const passed = (t: number) => was < t && coinT >= t;
+  const passed = (time: number) => was < time && coinT >= time;
   if (passed(EDGE)) coinEdge();
   if (passed(DROP)) coinDrop();
   if (passed(SAYS)) sting(coinEl.classList.contains('caught'));
@@ -254,12 +254,12 @@ export function updCoin(dt: number) {
 }
 
 // ---------- the strip, and the card after a boss ----------
-const rushEl = $('rush'), rushBell = $('rushBell'), rushBar = $('rushBar'), rushGoal = $('rushGoal'), rushKnot = $('rushKnot');
-const rushYou = $('rushYou'), rushThem = $('rushThem'), rushYouP = $('rushYouP'), rushThemP = $('rushThemP');
+const rushEl = elementById('rush'), rushBell = elementById('rushBell'), rushBar = elementById('rushBar'), rushGoal = elementById('rushGoal'), rushKnot = elementById('rushKnot');
+const rushYou = elementById('rushYou'), rushThem = elementById('rushThem'), rushYouP = elementById('rushYouP'), rushThemP = elementById('rushThemP');
 fitted.push(rushYou, rushThem);
 // (the strip's small already: two lines sooner)
 rushYou.dataset.least = rushThem.dataset.least = '0.85';
-const card = $('fightCard');
+const card = elementById('fightCard');
 /** Seconds the card stays up; seconds till it shows (it's up, but waits unseen, `wait`, for the loser to land:
  *  finishers.ts's landsOf), and what plays as it does. */
 let cardT = 0, cardIn = 0, cardSting: (() => void) | null = null;
@@ -268,35 +268,35 @@ export const cardUp = () => !card.hidden;
 card.addEventListener('click', () => { card.hidden = true; cardIn = 0; cardSting = null; });
 /** What cost a lost fight, in one chip: the pot waiting on an ingredient, the soup bar standing empty, or neither (the
  *  kitchen just too slow for him). */
-export function lossReason(R: Rush) {
-  const worst = worstShort(R);
-  if (R.dryT > 1 && worst) return `${ICON[worst]} Pot waited on ${NAME[worst]}`;
-  if (R.dryT > 1) return `🍲 Soup bar empty ${Math.round(R.dryT)} s`;
+export function lossReason(rush2: Rush) {
+  const worst = worstShort(rush2);
+  if (rush2.dryT > 1 && worst) return `${ICON[worst]} Pot waited on ${NAME[worst]}`;
+  if (rush2.dryT > 1) return `🍲 Soup bar empty ${Math.round(rush2.dryT)} s`;
   return '🍲 Kitchen too slow for his crowd';
 }
 /** The card after a boss's rush: a stamp on a burst, and YOU WIN with the prize and what's new, or how short and why.
  *  It comes up once the loser's landed off the mound (with `sting` played then), not as the fight ends. */
-export function showCard(R: Rush, sting?: () => void) {
-  const boss = bossOf(R.boss), el = (tag: string, cls: string, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
-  const kids = [el('div', 'burst'), el('div', 'hanko', R.win ? '勝' : '負')];
+export function showCard(rush2: Rush, sting?: () => void) {
+  const boss = bossOf(rush2.boss), el = (tag: string, cls: string, text = '') => { const element = document.createElement(tag); element.className = cls; element.textContent = text; return element; };
+  const kids = [el('div', 'burst'), el('div', 'hanko', rush2.win ? '勝' : '負')];
   // practice: what it takes to beat the first boss (his prize hires it)
   const next = BOSSES[0];
-  if (R.win && R.boss < 0) kids.push(el('h2', '', 'PRACTICE WON'), el('div', 'prize', `🐡 ${amount(boss.prize)}`), el('div', 'unlock', `Next: ${next.name} ${next.face} · hire a washer and salter`));
-  else if (R.win) kids.push(el('h2', '', 'YOU WIN'), el('div', 'prize', `🐡 ${amount(boss.prize)}`), el('div', 'unlock', `🔓 New: ${boss.opens}`));
-  else kids.push(el('h2', '', `SHORT BY ${toBeat(boss, R.n) - R.turned}`), el('span', 'fchip reason', lossReason(R)));
+  if (rush2.win && rush2.boss < 0) kids.push(el('h2', '', 'PRACTICE WON'), el('div', 'prize', `🐡 ${amount(boss.prize)}`), el('div', 'unlock', `Next: ${next.name} ${next.face} · hire a washer and salter`));
+  else if (rush2.win) kids.push(el('h2', '', 'YOU WIN'), el('div', 'prize', `🐡 ${amount(boss.prize)}`), el('div', 'unlock', `🔓 New: ${boss.opens}`));
+  else kids.push(el('h2', '', `SHORT BY ${toBeat(boss, rush2.n) - rush2.turned}`), el('span', 'fchip reason', lossReason(rush2)));
   kids.push(el('div', 'tap', 'Tap to close'));
-  card.className = `${R.win ? 'win' : 'lose'} wait`;
+  card.className = `${rush2.win ? 'win' : 'lose'} wait`;
   card.replaceChildren(...kids);
   card.hidden = false;
-  cardIn = landsOf(R, currentFight().bout.finish) + 0.35; cardSting = sting ?? null; cardR = R;
+  cardIn = landsOf(rush2, currentFight().bout.finish) + 0.35; cardSting = sting ?? null; cardR = rush2;
 }
 /** The rush the card's for, and its slam's bonus under the prize, as it comes up (a win's is known by then). */
 let cardR: Rush | null = null;
 function slamChip() {
-  const R = cardR;
-  if (!R?.win || R.slam <= 0 || card.querySelector('.slam')) return;
+  const rush2 = cardR;
+  if (!rush2?.win || rush2.slam <= 0 || card.querySelector('.slam')) return;
   const prize = card.querySelector('.prize'), chip = document.createElement('span');
-  chip.className = 'fchip slam'; chip.textContent = `💥 Slam +🐡 ${amount(bossOf(R.boss).prize * SLAM.bonus[R.slam] + 0.5)}`;
+  chip.className = 'fchip slam'; chip.textContent = `💥 Slam +🐡 ${amount(bossOf(rush2.boss).prize * SLAM.bonus[rush2.slam] + 0.5)}`;
   prize?.after(chip);
 }
 /** What the strip said last, so it's only rewritten when something in it changes; and its words the names were last
@@ -309,24 +309,24 @@ let barSaid = '', fitSaid = '';
  *  or the other. */
 function renderBout() {
   // (a local's from the watch spot only once the doors are open: before, there's no fight to show)
-  const R = currentFight().rush, show = level.down && stage.n === 3 && !coinUp() && (!!R || (watch > 0.5 && !currentFight().quiet));
+  const rush2 = currentFight().rush, show = level.down && stage.n === 3 && !coinUp() && (!!rush2 || (watch > 0.5 && !currentFight().quiet));
   if (show === rushEl.hidden) { rushEl.hidden = !show; rushEl.classList.toggle('in', show); }
   if (!show) { barSaid = fitSaid = ''; return; }
-  const B = currentFight().bout, boss = R ? bossOf(R.boss) : null, name = boss ? boss.name : 'Local', move = moveOf(R, B.finish), lands = landsOf(R, B.finish);
+  const bout2 = currentFight().bout, boss = rush2 ? bossOf(rush2.boss) : null, name = boss ? boss.name : 'Local', move = moveOf(rush2, bout2.finish), lands = landsOf(rush2, bout2.finish);
   const { yours, theirs } = sides();
   let left = `${CHAMP} ${yours}`, right = `${theirs} ${name}`, mid: string, fill = yours + theirs ? yours / (yours + theirs) : 0.5, goal = -1;
-  if (R && B.phase === 'prep') {
+  if (rush2 && bout2.phase === 'prep') {
     // (his bell waits for his whole crowd to reach the bar)
-    left = `${CHAMP} ${R.turned}`; right = `${R.n - R.turned} ${name}`;
-    mid = `🔔 ${Math.max(0, Math.ceil(boss!.bell - R.t))}`;
-    fill = R.turned / R.n; goal = toBeat(boss!, R.n) / R.n;
-  } else if (B.phase === 'pay' && move && B.t >= 0.5 && B.t < lands + 1.2) mid = move.name;
-  else if (B.phase === 'fight' || (B.phase === 'pay' && B.t < lands)) mid = 'FIGHT!';
+    left = `${CHAMP} ${rush2.turned}`; right = `${rush2.n - rush2.turned} ${name}`;
+    mid = `🔔 ${Math.max(0, Math.ceil(boss!.bell - rush2.t))}`;
+    fill = rush2.turned / rush2.n; goal = toBeat(boss!, rush2.n) / rush2.n;
+  } else if (bout2.phase === 'pay' && move && bout2.t >= 0.5 && bout2.t < lands + 1.2) mid = move.name;
+  else if (bout2.phase === 'fight' || (bout2.phase === 'pay' && bout2.t < lands)) mid = 'FIGHT!';
   // (who won, once the loser's down)
-  else if (B.phase === 'pay') mid = B.win ? 'WIN!' : 'LOSE';
+  else if (bout2.phase === 'pay') mid = bout2.win ? 'WIN!' : 'LOSE';
   else mid = 'VS';
   // (the knot waits on the middle until the fight pulls it one way or the other)
-  const knot = B.phase === 'fight' || B.phase === 'pay' ? 50 - B.tug * 46 : -1;
+  const knot = bout2.phase === 'fight' || bout2.phase === 'pay' ? 50 - bout2.tug * 46 : -1;
   const key = [name, left, mid, right, Math.round(fill * 200), Math.round(goal * 200), Math.round(knot * 2)].join('|');
   if (key === barSaid) return;
   barSaid = key;
@@ -346,85 +346,85 @@ function renderBout() {
 // what to do with a big picture of it, a finger tapping (or the Space key) and the push's meter; then, as his finisher
 // slows to a crawl just before he lands, a finger swiping down (or the ↓ key). Push: every press shoves him (a tap or a
 // click anywhere, or Space). The slam: a flick down (a swipe, a drag, or ↓ or S). The bars open once he's down.
-const finEl = $('finish'), finSay = $('finSay'), finIcon = $('finIcon'), finMeter = $('finMeter'), finFill = finMeter.querySelector('b')!, finBlink = $('finBlink');
+const finEl = elementById('finish'), finSay = elementById('finSay'), finIcon = elementById('finIcon'), finMeter = elementById('finMeter'), finFill = finMeter.querySelector('b')!, finBlink = elementById('finBlink');
 /** Whether this is a touch screen (or a finger's been seen on it): the pictures are a finger's, not keys. */
 let touch = isTouch();
 /** The finish as it was last frame, for its sounds and the blink; and where a finger went down, for a flick down. */
 let stepWas = '', sayWas = '', slowWas = false, landWas = false, down: { x: number; y: number } | null = null;
-const bump = (e: HTMLElement) => { e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); };
+const bump = (element: HTMLElement) => { element.classList.remove('hit'); void element.offsetWidth; element.classList.add('hit'); };
 function goPush() { if (push() !== null) { shoveSound(); bump(finIcon); } }
 function goSlam() { if (slamDown() !== null) { swooshSound(); bump(finIcon); } }
 // (a finger, a pen or the mouse's main button, anywhere but on something of its own to press: down, a shove; dragged
 // down, the slam)
-window.addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'mouse') touch = true;
-  if (!finish() || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  if ((e.target as Element | null)?.closest?.('button, a, input, select, textarea, label, .k-panel')) return;
-  down = { x: e.clientX, y: e.clientY };
+window.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'mouse') touch = true;
+  if (!finish() || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  if ((event.target as Element | null)?.closest?.('button, a, input, select, textarea, label, .k-panel')) return;
+  down = { x: event.clientX, y: event.clientY };
   goPush();
 }, { capture: true });
-window.addEventListener('pointermove', e => {
+window.addEventListener('pointermove', event => {
   if (!down || !finish()) return;
-  const dy = e.clientY - down.y;
-  if (dy > 40 && Math.abs(e.clientX - down.x) < dy) { down = null; goSlam(); }
+  const dy = event.clientY - down.y;
+  if (dy > 40 && Math.abs(event.clientX - down.x) < dy) { down = null; goSlam(); }
 }, { capture: true });
 window.addEventListener('pointerup', () => { down = null; }, { capture: true });
 // (keys as they go down, however short the press: Space shoves, ↓ or S slams; and while the finish is on they're its,
 // never a press of whatever button has the focus)
-window.addEventListener('keydown', e => {
+window.addEventListener('keydown', event => {
   if (!finish()) return;
-  const k = e.code === 'Space' || e.key === ' ' ? 'push' : e.code === 'ArrowDown' || e.key === 'ArrowDown' || e.code === 'KeyS' || e.key === 's' ? 'slam' : '';
-  if (!k) return;
-  e.preventDefault();
-  if (!e.repeat) (k === 'push' ? goPush : goSlam)();
+  const factor = event.code === 'Space' || event.key === ' ' ? 'push' : event.code === 'ArrowDown' || event.key === 'ArrowDown' || event.code === 'KeyS' || event.key === 's' ? 'slam' : '';
+  if (!factor) return;
+  event.preventDefault();
+  if (!event.repeat) (factor === 'push' ? goPush : goSlam)();
 }, { capture: true });
 function updFinish() {
-  const f = finish(), step = f?.step ?? '', slow = slamOn(f);
+  const fin = finish(), step = fin?.step ?? '', slow = slamOn(fin);
   // in and out: a blink, and the bars
   if (!!step !== !!stepWas) { finBlink.classList.remove('go'); void finBlink.offsetWidth; finBlink.classList.add('go'); if (step) sceneIn(); }
-  finEl.classList.toggle('on', !!f);
-  document.body.classList.toggle('cine', !!f);
-  const land = slamLanded(f);
+  finEl.classList.toggle('on', !!fin);
+  document.body.classList.toggle('cine', !!fin);
+  const land = slamLanded(fin);
   if (slow && !slowWas) slowSound();
-  if (land && !landWas) throwSound(f!.slam);
+  if (land && !landWas) throwSound(fin!.slam);
   stepWas = step; slowWas = slow; landWas = land;
   // what to do, in a picture and a few words: the push, then the slam (and how it went)
-  const what = f?.step === 'push' ? 'push' : slow ? 'slam' : '';
-  const say = what === 'push' ? 'Push him out!' : what === 'slam' ? 'Slam him down!' : land ? (f!.slam > 1 ? 'PERFECT SLAM!' : 'SLAM!') : '';
+  const what = fin?.step === 'push' ? 'push' : slow ? 'slam' : '';
+  const say = what === 'push' ? 'Push him out!' : what === 'slam' ? 'Slam him down!' : land ? (fin!.slam > 1 ? 'PERFECT SLAM!' : 'SLAM!') : '';
   if (say !== sayWas) {
     sayWas = say; finSay.textContent = say;
     finIcon.className = what ? `${what} ${touch ? 'finger' : 'key'}` : '';
     finIcon.innerHTML = !what ? '' : touch ? '<i>👆</i>' : `<kbd>${what === 'push' ? 'SPACE' : '↓'}</kbd>`;
   }
   finMeter.hidden = what !== 'push';
-  if (f) { finFill.style.width = `${(f.n / FINISH.need * 100).toFixed(1)}%`; finMeter.classList.toggle('half', f.n >= FINISH.half); }
+  if (fin) { finFill.style.width = `${(fin.n / FINISH.need * 100).toFixed(1)}%`; finMeter.classList.toggle('half', fin.n >= FINISH.half); }
 }
 /** What the finish says to do (or how it went), as shown. */
 export const finishSaid = () => sayWas;
 
 // ---------- 💪 ----------
-const power = $('power'), powerN = $('powerN'), seasonChip = $('season');
+const power = elementById('power'), powerN = elementById('powerN'), seasonChip = elementById('season');
 let shownPower = -1, shownOn: boolean | null = null;
 function renderPower() {
   const show = stage.n === 3 && level.down;
   if (show !== shownOn) { shownOn = show; power.hidden = !show; seasonChip.hidden = show; }
-  const n = strength();
-  if (show && n !== shownPower) { shownPower = n; powerN.textContent = String(n); }
+  const count = strength();
+  if (show && count !== shownPower) { shownPower = count; powerN.textContent = String(count); }
 }
 
 // ---------- the watch button ----------
 // A boss's fight (or the practice one), from his fans sitting down till its result: a button under the strip, or V,
 // does what standing on the watch spot does, wherever the player is. Pressed again, or once the fight's over, the
 // camera comes back to them. A local's fight is still watched from the spot.
-const watchGo = $('watchGo') as HTMLButtonElement;
+const watchGo = elementById('watchGo') as HTMLButtonElement;
 /** The button's on (for this fight only), and whether V was down last frame. */
 let watchOn = false, vHeld = false;
 /** Whether the watch button's offered: a fight the gong called, its fans sat down. */
 export const watchOffered = () => level.down && stage.n === 3 && !!currentFight().rush && currentFight().bout.phase !== 'prep' && !coinUp();
 watchGo.addEventListener('click', () => { if (watchOffered()) watchOn = !watchOn; });
 function updWatchGo() {
-  const v = keyHeld('v'), press = v && !vHeld;
-  vHeld = v;
+  const enabled = keyHeld('v'), press = enabled && !vHeld;
+  vHeld = enabled;
   const offered = watchOffered();
   if (!offered) watchOn = false;
   else if (press) watchOn = !watchOn;
@@ -488,50 +488,50 @@ const waves: [Mesh, number, number, number][] = [
   [new Mesh(new RingGeometry(0.94, 1, 48), waveMat(0xFFE2A0, true)), 0.13, 0.5, 1.6],
   [new Mesh(new RingGeometry(0.85, 1, 48), waveMat(0xC9B48C, false)), 0.03, 0.6, 2.3],
 ];
-waves.forEach(([m], i) => {
-  m.visible = false;
-  if (i < 2) m.position.set(GONG.x, CY + DISC_Y, GONG.z + 0.06);
-  else { m.position.set(GONG.x, CY + 0.03, GONG.z); m.rotation.x = -Math.PI / 2; }
-  cellar.add(m);
+waves.forEach(([mesh2], i) => {
+  mesh2.visible = false;
+  if (i < 2) mesh2.position.set(GONG.x, CY + DISC_Y, GONG.z + 0.06);
+  else { mesh2.position.set(GONG.x, CY + 0.03, GONG.z); mesh2.rotation.x = -Math.PI / 2; }
+  cellar.add(mesh2);
 });
 const feet = new Vector3();
 function struck() {
   since = 0;
   feet.set(GONG.x, CY + 0.05, GONG.z);
-  for (const s of [-1, 1]) dustFx(feet.setX(GONG.x + s * 0.85), 5, 0.8);
+  for (const scale2 of [-1, 1]) dustFx(feet.setX(GONG.x + scale2 * 0.85), 5, 0.8);
   if (!on(GONG_PAD)) return;
-  const p = player.g.position, d = Math.hypot(p.x - GONG.x, p.z - GONG.z) || 1;
-  recoil = { x: (p.x - GONG.x) / d, z: (p.z - GONG.z) / d, gone: 0 };
+  const point = player.g.position, distance = Math.hypot(point.x - GONG.x, point.z - GONG.z) || 1;
+  recoil = { x: (point.x - GONG.x) / distance, z: (point.z - GONG.z) / distance, gone: 0 };
   player.h = Math.atan2(-recoil.x, -recoil.z);
 }
-const ease = (k: number) => 1 - (1 - k) ** 3;
+const ease = (factor: number) => 1 - (1 - factor) ** 3;
 function updStroke(dt: number) {
   if (since === Infinity) return;
   since += dt;
-  const t = since;
+  const time = since;
   // the disc: thrown back away from the striker, and swinging slow (a heavy pendulum) and shivering as it rings
-  gongDisc.rotation.x = 0.2 * Math.exp(-t * 0.9) * Math.sin(t * 4.6) + 0.012 * Math.exp(-t * 3) * Math.sin(t * 70);
+  gongDisc.rotation.x = 0.2 * Math.exp(-time * 0.9) * Math.sin(time * 4.6) + 0.012 * Math.exp(-time * 3) * Math.sin(time * 70);
   const bronze = gongMaterial();
-if (bronze) bronze.emissiveIntensity = 1 + 2.4 * Math.exp(-t * 3.5);
-  for (const [m, at, life, far] of waves) {
-    const k = (t - at) / life;
-    m.visible = k > 0 && k < 1;
-    if (!m.visible) continue;
-    m.scale.setScalar(0.7 + far * ease(k));
-    (m.material as MeshBasicMaterial).opacity = (1 - k) ** 1.5 * (m === waves[2][0] ? 0.4 : 0.75);
+if (bronze) bronze.emissiveIntensity = 1 + 2.4 * Math.exp(-time * 3.5);
+  for (const [mesh2, at, life, far] of waves) {
+    const factor = (time - at) / life;
+    mesh2.visible = factor > 0 && factor < 1;
+    if (!mesh2.visible) continue;
+    mesh2.scale.setScalar(0.7 + far * ease(factor));
+    (mesh2.material as MeshBasicMaterial).opacity = (1 - factor) ** 1.5 * (mesh2 === waves[2][0] ? 0.4 : 0.75);
   }
-  if (t > 6) { since = Infinity; gongDisc.rotation.x = 0; if (bronze) bronze.emissiveIntensity = 1; }
+  if (time > 6) { since = Infinity; gongDisc.rotation.x = 0; if (bronze) bronze.emissiveIntensity = 1; }
   // the player: knocked back (easing out), leaning away and squashed by the blow, their striking arm flung up
   if (!recoil) return;
-  const p = player.g.position, to = KNOCK * ease(Math.min(1, t / 0.3)), step = to - recoil.gone;
-  p.x += recoil.x * step; p.z += recoil.z * step; recoil.gone = to;
-  const b = player.g.body, w = Math.max(0, 1 - t / POSE) ** 2;
-  b.rotation.x = -0.3 * Math.exp(-t * 5) * Math.cos(t * 9) * (t < 0.08 ? t / 0.08 : 1);
-  b.scale.y *= 1 - 0.07 * Math.exp(-t * 9);
+  const point = player.g.position, to = KNOCK * ease(Math.min(1, time / 0.3)), step = to - recoil.gone;
+  point.x += recoil.x * step; point.z += recoil.z * step; recoil.gone = to;
+  const second = player.g.body, width2 = Math.max(0, 1 - time / POSE) ** 2;
+  second.rotation.x = -0.3 * Math.exp(-time * 5) * Math.cos(time * 9) * (time < 0.08 ? time / 0.08 : 1);
+  second.scale.y *= 1 - 0.07 * Math.exp(-time * 9);
   const arm = player.g.arms[0];
-  arm.rotation.x += (-2.3 - arm.rotation.x) * w;
-  arm.rotation.z += (-0.5 - arm.rotation.z) * w;
-  if (t >= POSE) recoil = null;
+  arm.rotation.x += (-2.3 - arm.rotation.x) * width2;
+  arm.rotation.z += (-0.5 - arm.rotation.z) * width2;
+  if (time >= POSE) recoil = null;
 }
 
 // ---------- every frame ----------

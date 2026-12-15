@@ -5,35 +5,35 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Person } from '../src/characters';
 import { loadGame } from './helpers';
 
-const $ = (id: string) => document.getElementById(id)!;
+const elementById = (id: string) => document.getElementById(id)!;
 const graphics = () => import('../src/graphics');
 /** The vertices someone is drawn with. */
-const vertices = (p: Person) => {
-  let n = 0;
-  p.traverse(o => { if (o instanceof Mesh) n += o.geometry.attributes.position?.count ?? 0; });
-  return n;
+const vertices = (person: Person) => {
+  let count2 = 0;
+  person.traverse(object => { if (object instanceof Mesh) count2 += object.geometry.attributes.position?.count ?? 0; });
+  return count2;
 };
 /** Frames drawn `sec` apart for `seconds`. */
-const frames = (frameDrawn: (s: number) => void, sec: number, seconds: number) => {
-  for (let t = 0; t < seconds; t += sec) frameDrawn(sec);
+const frames = (frameDrawn: (scale: number) => void, sec: number, seconds: number) => {
+  for (let time = 0; time < seconds; time += sec) frameDrawn(sec);
 };
 /** Frames at 60 a second for `seconds`, with a 0.1 s hitch every `every` seconds. */
-const stutter = (frameDrawn: (s: number) => void, every: number, seconds: number) => {
-  for (let t = 0, next = every; t < seconds;) {
-    const sec = t >= next ? (next += every, 0.1) : 1 / 60;
-    frameDrawn(sec); t += sec;
+const stutter = (frameDrawn: (scale: number) => void, every: number, seconds: number) => {
+  for (let time = 0, next = every; time < seconds;) {
+    const sec = time >= next ? (next += every, 0.1) : 1 / 60;
+    frameDrawn(sec); time += sec;
   }
 };
 
 /** Loads the game with the graphics already chosen on this device. */
-async function loadWith(q: 'potato' | 'low' | 'high') {
+async function loadWith(other: 'potato' | 'low' | 'high') {
   const get = Storage.prototype.getItem;
-  const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, k: string) {
-    return k === 'floe-market-graphics' ? q : get.call(this, k);
+  const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
+    return key === 'floe-market-graphics' ? other : get.call(this, key);
   });
-  const g = await loadGame();
+  const game = await loadGame();
   spy.mockRestore();
-  return g;
+  return game;
 }
 
 describe('graphics', () => {
@@ -47,39 +47,39 @@ describe('graphics', () => {
   });
 
   it('draws people plainer on Low: blocks for arms and legs, no ears, nose or buttons', async () => {
-    const g = await loadGame();
+    const game = await loadGame();
     const { Person, LIMBS } = await import('../src/characters');
     const { choose, gfx } = await graphics();
-    const G = g.render.G;
+    const geometries = game.render.G;
     expect(gfx).toMatchObject({ quality: 'high', picked: false });
     const high = new Person(0xF4F6F8, 'chef');
-    expect(high.worn().some(w => w.geo === LIMBS.hand)).toBe(true);
+    expect(high.worn().some(piece => piece.geo === LIMBS.hand)).toBe(true);
     choose('low');
     const low = new Person(0xF4F6F8, 'chef');
     const worn = low.worn();
-    expect(worn.filter(w => w.geo === G.arm)).toHaveLength(2);
-    expect(worn.filter(w => w.geo === G.leg)).toHaveLength(2);
+    expect(worn.filter(piece => piece.geo === geometries.arm)).toHaveLength(2);
+    expect(worn.filter(piece => piece.geo === geometries.leg)).toHaveLength(2);
     const limbs: unknown[] = Object.values(LIMBS);
-    expect(worn.some(w => limbs.includes(w.geo))).toBe(false);
-    expect(worn.filter(w => w.c === 0xB8C0C8)).toHaveLength(0); // the chef's buttons
+    expect(worn.some(piece => limbs.includes(piece.geo))).toBe(false);
+    expect(worn.filter(piece => piece.c === 0xB8C0C8)).toHaveLength(0); // the chef's buttons
     expect(vertices(low)).toBeLessThan(vertices(high) * 0.75);
     // a parka in summer: bare forearms and shins as blocks, and no zip
     const { setSeason } = await import('../src/season');
     setSeason(2);
     const parka = new Person(0x5B8DEF);
-    expect(parka.worn().filter(w => w.c === parka.style.skin).length).toBeGreaterThanOrEqual(5); // head, 2 forearms, 2 shins
+    expect(parka.worn().filter(piece => piece.c === parka.style.skin).length).toBeGreaterThanOrEqual(5); // head, 2 forearms, 2 shins
   });
 
   it('redraws everyone when it changes, in the same clothes, and the chef keeps one toque', async () => {
-    const g = await loadGame();
+    const game = await loadGame();
     const { Person, animPerson } = await import('../src/characters');
     const { choose } = await graphics();
     const chef = new Person(0xF4F6F8, 'chef');
-    g.render.scene.add(chef);
+    game.render.scene.add(chef);
     chef.toque(2);
     const offstage = new Person(0x5B8DEF, 'fancy');
     /** Where the toque's band and puff are. */
-    const toque = () => chef.body.children.filter(c => c.position.y > 1.2).map(c => c.position.y);
+    const toque = () => chef.body.children.filter(object => object.position.y > 1.2).map(object => object.position.y);
     const before = vertices(chef), tall = toque();
     expect(tall).toHaveLength(2);
     choose('low');
@@ -148,24 +148,24 @@ describe('graphics', () => {
     await import('../src/settings');
     await import('../src/customize');
     const { gfx } = await graphics();
-    const [autoB, potatoB, lowB, highB] = $('gfx').querySelectorAll<HTMLButtonElement>('.seg button');
-    const pressed = () => [autoB, lowB, highB].map(b => b.getAttribute('aria-pressed'));
+    const [autoB, potatoB, lowB, highB] = elementById('gfx').querySelectorAll<HTMLButtonElement>('.seg button');
+    const pressed = () => [autoB, lowB, highB].map(button => button.getAttribute('aria-pressed'));
     expect(pressed()).toEqual(['true', 'false', 'false']);
     expect(potatoB.getAttribute('aria-pressed')).toBe('false');
-    expect($('gfx').hidden).toBe(true); // closed, the row shows the choice
-    expect($('gfxPick').textContent).toBe('Auto');
-    $('gfxCat').click();
-    expect([$('gfx').hidden, $('gfxCat').getAttribute('aria-expanded')]).toEqual([false, 'true']);
-    expect([$('gfxNow').hidden, $('gfxNow').textContent]).toEqual([false, 'Auto is on High now']); // which one Auto is using
-    $('lookOpen').click();
-    const rows = () => [...document.querySelectorAll('#lookRows .lab')].map(l => l.textContent);
+    expect(elementById('gfx').hidden).toBe(true); // closed, the row shows the choice
+    expect(elementById('gfxPick').textContent).toBe('Auto');
+    elementById('gfxCat').click();
+    expect([elementById('gfx').hidden, elementById('gfxCat').getAttribute('aria-expanded')]).toEqual([false, 'true']);
+    expect([elementById('gfxNow').hidden, elementById('gfxNow').textContent]).toEqual([false, 'Auto is on High now']); // which one Auto is using
+    elementById('lookOpen').click();
+    const rows = () => [...document.querySelectorAll('#lookRows .lab')].map(element => element.textContent);
     [...document.querySelectorAll<HTMLButtonElement>('#lookTabs button')][1].click();
     expect(rows()).toContain('Cheeks');
     lowB.click();
     expect(gfx).toMatchObject({ quality: 'low', picked: true });
     expect(pressed()).toEqual(['false', 'true', 'false']);
-    expect($('gfxNow').hidden).toBe(true);
-    expect($('gfxPick').textContent).toBe('Low');
+    expect(elementById('gfxNow').hidden).toBe(true);
+    expect(elementById('gfxPick').textContent).toBe('Low');
     expect(rows()).not.toContain('Cheeks'); // the open panel follows
     expect(localStorage.getItem('floe-market-graphics')).toBe('low');
     // next time on this device
@@ -180,7 +180,7 @@ describe('graphics', () => {
     expect((await graphics()).gfx).toMatchObject({ quality: 'high', picked: false });
     // and a blocked storage just means Auto, and a choice for this visit only
     const blocked = () => { throw new Error('blocked'); };
-    const spies = (['getItem', 'setItem', 'removeItem'] as const).map(k => vi.spyOn(Storage.prototype, k).mockImplementation(blocked));
+    const spies = (['getItem', 'setItem', 'removeItem'] as const).map(factor => vi.spyOn(Storage.prototype, factor).mockImplementation(blocked));
     vi.resetModules();
     const fresh = await graphics();
     expect(fresh.gfx).toMatchObject({ quality: 'high', picked: false });
@@ -188,7 +188,7 @@ describe('graphics', () => {
     expect(fresh.gfx.quality).toBe('low');
     fresh.choose('auto');
     expect(fresh.gfx.quality).toBe('high');
-    spies.forEach(s => s.mockRestore());
+    spies.forEach(mockInstance => mockInstance.mockRestore());
   });
 });
 
@@ -239,21 +239,21 @@ describe('Potato', () => {
   });
 
   it("is picked in the settings: the cuts at once, a reload to finish, and a toast only when Auto picks it", async () => {
-    const g = await loadGame();
+    const game = await loadGame();
     await import('../src/settings');
     const { gfx, choose } = await graphics();
-    const [, potatoB] = $('gfx').querySelectorAll<HTMLButtonElement>('.seg button');
-    expect($('gfxReload').hidden).toBe(true);
+    const [, potatoB] = elementById('gfx').querySelectorAll<HTMLButtonElement>('.seg button');
+    expect(elementById('gfxReload').hidden).toBe(true);
     potatoB.click();
     expect(gfx).toEqual({ quality: 'potato', choice: 'potato', picked: true, reload: true });
-    expect([potatoB.getAttribute('aria-pressed'), $('gfxPick').textContent, $('gfxReload').hidden]).toEqual(['true', 'Potato', false]);
-    expect($('toast').textContent).not.toContain('Potato'); // the player knows: they picked it
+    expect([potatoB.getAttribute('aria-pressed'), elementById('gfxPick').textContent, elementById('gfxReload').hidden]).toEqual(['true', 'Potato', false]);
+    expect(elementById('toast').textContent).not.toContain('Potato'); // the player knows: they picked it
     // no shadows, one pixel a point
-    const ratio = vi.spyOn(g.render.renderer, 'setPixelRatio');
+    const ratio = vi.spyOn(game.render.renderer, 'setPixelRatio');
     choose('low');
-    expect(g.render.sun.castShadow).toBe(true);
+    expect(game.render.sun.castShadow).toBe(true);
     choose('potato');
-    expect(g.render.sun.castShadow).toBe(false);
+    expect(game.render.sun.castShadow).toBe(false);
     expect(ratio).toHaveBeenLastCalledWith(1);
     expect(localStorage.getItem('floe-market-graphics')).toBe('potato');
     // back to Low on this load: nothing to reload
@@ -264,17 +264,17 @@ describe('Potato', () => {
     const { lowAfterLoss } = await graphics();
     lowAfterLoss();
     lowAfterLoss();
-    expect([$('toast').textContent, $('gfxNow').textContent, $('gfxReload').hidden]).toEqual(['🥔 Switched to Potato graphics', 'Auto is on Potato now', true]);
+    expect([elementById('toast').textContent, elementById('gfxNow').textContent, elementById('gfxReload').hidden]).toEqual(['🥔 Switched to Potato graphics', 'Auto is on Potato now', true]);
   });
 
   it('draws the floor markings at half size on Low and Potato loads, the same drawing scaled', async () => {
     /** The floor markings' canvas sizes (decals.ts). */
-    const sizes = async (q: 'potato' | 'low' | 'high') => {
-      const g = await loadWith(q), out = new Set<number>();
-      g.render.scene.traverse(o => {
-        const m = o as Mesh;
-        if (m.isMesh && m.renderOrder === 1 && m.geometry.type === 'PlaneGeometry') {
-          const img = (m.material as { map?: { image?: HTMLCanvasElement } }).map?.image;
+    const sizes = async (other: 'potato' | 'low' | 'high') => {
+      const game = await loadWith(other), out = new Set<number>();
+      game.render.scene.traverse(object => {
+        const mesh = object as Mesh;
+        if (mesh.isMesh && mesh.renderOrder === 1 && mesh.geometry.type === 'PlaneGeometry') {
+          const img = (mesh.material as { map?: { image?: HTMLCanvasElement } }).map?.image;
           if (img instanceof HTMLCanvasElement) out.add(img.width);
         }
       });
@@ -286,15 +286,15 @@ describe('Potato', () => {
   }, 60_000);
 
   it("bakes the presents' High pile on Potato too, for the scenery's dice, but doesn't keep it", async () => {
-    const pile = async (q: 'potato' | 'high') => {
-      const g = await loadWith(q);
+    const pile = async (other: 'potato' | 'high') => {
+      const game = await loadWith(other);
       const [{ givePresents }, { Build }] = await Promise.all([import('../src/presents'), import('../src/kit')]);
       const shapes = () => {
-        let n = 0;
-        g.render.scene.traverse(o => {
-          if (o instanceof Mesh && o.userData.baked && o.geometry.attributes.position.count) n++;
+        let count2 = 0;
+        game.render.scene.traverse(object => {
+          if (object instanceof Mesh && object.userData.baked && object.geometry.attributes.position.count) count2++;
         });
-        return n;
+        return count2;
       };
       const before = shapes(), baking = vi.spyOn(Build.prototype, 'mesh');
       givePresents(3, true);
@@ -316,10 +316,10 @@ describe('Potato', () => {
      *  the shape they swap the drawing of: `baked`, family.ts `castAs`). */
     const baked = (scene: Object3D) => {
       let all = 0, empty = 0, hooked = 0, emptyHooked = 0;
-      scene.traverse(o => {
-        if (!(o instanceof Mesh && o.userData.baked)) return;
-        const none = !o.geometry.attributes.position.count, hook = o.onBeforeShadow !== Mesh.prototype.onBeforeShadow
-          || o.onAfterShadow !== Mesh.prototype.onAfterShadow;
+      scene.traverse(object => {
+        if (!(object instanceof Mesh && object.userData.baked)) return;
+        const none = !object.geometry.attributes.position.count, hook = object.onBeforeShadow !== Mesh.prototype.onBeforeShadow
+          || object.onAfterShadow !== Mesh.prototype.onAfterShadow;
         all++; if (none) empty++; if (hook) hooked++; if (none && hook) emptyHooked++;
       });
       return { all, empty, hooked, emptyHooked };
@@ -327,16 +327,16 @@ describe('Potato', () => {
     const onHigh = baked((await loadWith('high')).render.scene);
     expect(onHigh.empty).toBe(0);
     expect(onHigh.hooked).toBeGreaterThan(0);
-    const g = await loadWith('potato');
+    const game = await loadWith('potato');
     const { choose, gfx, highBuilt, isHigh } = await graphics();
     expect([gfx.quality, highBuilt, isHigh()]).toEqual(['potato', false, false]);
-    const { empty, all, emptyHooked } = baked(g.render.scene);
+    const { empty, all, emptyHooked } = baked(game.render.scene);
     expect(empty).toBeGreaterThan(all * 0.4);
     // (a High mesh let go of keeps no hook on its shadow, or the hook would keep the shape it gave up)
     expect(emptyHooked).toBe(0);
-    const fx = g.render.scene.children.filter((o): o is InstancedMesh => o instanceof InstancedMesh && o.name === 'fx');
+    const fx = game.render.scene.children.filter((object): object is InstancedMesh => object instanceof InstancedMesh && object.name === 'fx');
     expect(fx.length).toBeGreaterThan(0);
-    expect(fx.every(m => m.instanceMatrix.count === 0)).toBe(true);
+    expect(fx.every(instancedMesh => instancedMesh.instanceMatrix.count === 0)).toBe(true);
     // High can't be drawn without a reload: Low until then
     choose('high');
     expect(gfx).toEqual({ quality: 'low', choice: 'high', picked: true, reload: true });

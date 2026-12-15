@@ -4,4 +4,4 @@ import { showErr } from './errors';
 import { loadFonts } from './fonts';
 
 export const started = loadFonts().then(() => import('./main'))
-  .catch((e: Error) => showErr('Something broke: ' + e.message));
+  .catch((error: Error) => showErr('Something broke: ' + error.message));

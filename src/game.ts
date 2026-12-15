@@ -93,7 +93,7 @@ export function tick(dt: number) {
   // While he's on, the world winds down rather than stopping dead: what's in the air lands, and the cars finish their
   // drive (nobody new pulls in, or passes by, and nobody waiting loses patience); everyone else holds still.
   calm.on = held;
-  if (world) COUNTERS.forEach(C => updCounter(C, dt));
+  if (world) COUNTERS.forEach(counter => updCounter(counter, dt));
   if (world) updLeaving(dt);
   if (world) postCustomers(dt);
   updStars();

@@ -35,9 +35,9 @@ export function tillShare() {
 
 /** Bills for `values`, cut down to what reaches the till (none at all, while it's all rent). */
 export const toTill = (values: number[]) => {
-  for (const v of values) taken += v;
-  const k = tillShare();
-  return k === 1 ? values : values.map(v => Math.round(v * k)).filter(v => v > 0);
+  for (const value of values) taken += value;
+  const factor = tillShare();
+  return factor === 1 ? values : values.map(value2 => Math.round(value2 * factor)).filter(value2 => value2 > 0);
 };
 
 // ---------- with the player down in the cellar ----------
@@ -51,7 +51,7 @@ export const toTill = (values: number[]) => {
 let taken = 0, takenT = 0, owed = 0;
 const seconds: number[] = [], WINDOW = 180;
 /** Dollars a second the tills up top take, by the last few minutes up there. */
-export const tillRate = () => (seconds.length ? seconds.reduce((a, b) => a + b, 0) / seconds.length : 0);
+export const tillRate = () => (seconds.length ? seconds.reduce((total, second) => total + second, 0) / seconds.length : 0);
 /** Each frame, `away` while the world up top's holding still: counts what its tills take while it runs, or pays the
  *  player their share of that rate while it doesn't. */
 export function updTills(dt: number, away: boolean) {

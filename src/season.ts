@@ -48,7 +48,7 @@ export const PAL = {
  *  summer and start to form again in autumn. */
 export const FLOE_SIZE: Swatch = [1, 0.5, 0, 0.3];
 
-const ease = (k: number) => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+const ease = (factor: number) => factor < .5 ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
 /** How far the scenery is from the last season's colours to this one's (eased). */
 export const blendK = () => ease(season.k);
 
@@ -57,26 +57,26 @@ const looks: { m: MeshLambertMaterial; c: Swatch }[] = [];
 const hooks: (() => void)[] = [];
 const swaps: (() => void)[] = [];
 /** A material whose colour changes with the seasons. */
-export function seasonal(c: Swatch) {
-  const m = new MeshLambertMaterial({ color: c[season.i] });
-  looks.push({ m, c });
-  return m;
+export function seasonal(swatch: Swatch) {
+  const material = new MeshLambertMaterial({ color: swatch[season.i] });
+  looks.push({ m: material, c: swatch });
+  return material;
 }
 /** Runs `f` whenever the seasons' blend moves on, to recolour or rescale things. */
-export const onBlend = (f: () => void) => { hooks.push(f); };
+export const onBlend = (callback: () => void) => { hooks.push(callback); };
 /** Runs `f` the moment a new season starts (everyone changes clothes). */
-export const onSeason = (f: () => void) => { swaps.push(f); };
+export const onSeason = (callback: () => void) => { swaps.push(callback); };
 
-const a = new Color(), b = new Color();
+const first = new Color(), second = new Color();
 /** Mixes a swatch for the current blend into `out`. */
-export function mix(c: Swatch, out: Color) {
-  return out.lerpColors(a.setHex(c[season.from]), b.setHex(c[season.i]), blendK());
+export function mix(swatch: Swatch, out: Color) {
+  return out.lerpColors(first.setHex(swatch[season.from]), second.setHex(swatch[season.i]), blendK());
 }
 /** Mixes a number given for each season (in SEASONS' order) for the current blend. */
-export const amount = (v: Swatch) => v[season.from] + (v[season.i] - v[season.from]) * blendK();
+export const amount = (swatch: Swatch) => swatch[season.from] + (swatch[season.i] - swatch[season.from]) * blendK();
 function paint() {
-  for (const l of looks) mix(l.c, l.m.color);
-  hooks.forEach(f => f());
+  for (const look of looks) mix(look.c, look.m.color);
+  hooks.forEach(callback => callback());
 }
 
 // ---------- what falls from the sky ----------
@@ -102,10 +102,10 @@ for (let i = 0; i < FLAKES; i++) {
 const flakePos = new Float32Array(FLAKES * 3);
 const flakeGeo = new BufferGeometry();
 flakeGeo.setAttribute('position', new BufferAttribute(flakePos, 3));
-const dot = canvasTex(32, 32, (c, w, h) => {
-  const g = c.createRadialGradient(16, 16, 1, 16, 16, 15);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.6, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
+const dot = canvasTex(32, 32, (context, width2, height) => {
+  const canvasGradient = context.createRadialGradient(16, 16, 1, 16, 16, 15);
+  canvasGradient.addColorStop(0, 'rgba(255,255,255,1)'); canvasGradient.addColorStop(.6, 'rgba(255,255,255,.8)'); canvasGradient.addColorStop(1, 'rgba(255,255,255,0)');
+  context.fillStyle = canvasGradient; context.fillRect(0, 0, width2, height);
 });
 const flakeMat = new PointsMaterial({ map: dot.tex, transparent: true, depthWrite: false, opacity: 0, blending: NormalBlending });
 export const weather = new Points(flakeGeo, flakeMat);
@@ -113,15 +113,15 @@ weather.frustumCulled = false;
 scene.add(weather);
 let time = 0;
 /** Wraps an offset from the player into the box round them. */
-const wrap = (v: number) => v - 2 * SPREAD * Math.floor((v + SPREAD) / (2 * SPREAD));
+const wrap = (value: number) => value - 2 * SPREAD * Math.floor((value + SPREAD) / (2 * SPREAD));
 
 // ---------- shelter ----------
 /** A building's footprint, nothing falling inside it below `top`, while `on` (it's built). */
 export interface Shelter { x0: number; x1: number; z0: number; z1: number; top: number; on: () => boolean }
 const shelters: Shelter[] = [];
 /** Keeps snow, petals and leaves out of a building: they stop at its roof. */
-export const shelter = (s: Shelter) => { shelters.push(s); };
-const over = (r: Shelter, x: number, z: number) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
+export const shelter = (shelter2: Shelter) => { shelters.push(shelter2); };
+const over = (shelter2: Shelter, x: number, z: number) => x > shelter2.x0 && x < shelter2.x1 && z > shelter2.z0 && z < shelter2.z1;
 
 /**
  * Moves what's falling round the player (`at`), keeping it out of buildings. Through a change of season the old season's flakes thin out, then
@@ -129,31 +129,31 @@ const over = (r: Shelter, x: number, z: number) => x > r.x0 && x < r.x1 && z > r
  */
 function updWeather(dt: number, at: XZ, clear: number) {
   time += dt;
-  const half = season.k < 0.5, s = SKY[SEASONS[half ? season.from : season.i]];
-  const k = (half ? 1 - season.k * 2 : season.k * 2 - 1) * (1 - clear);
-  flakeMat.opacity = 0.9 * k;
-  weather.visible = s.n > 0 && k > 0.01;
+  const half = season.k < 0.5, scale = SKY[SEASONS[half ? season.from : season.i]];
+  const factor = (half ? 1 - season.k * 2 : season.k * 2 - 1) * (1 - clear);
+  flakeMat.opacity = 0.9 * factor;
+  weather.visible = scale.n > 0 && factor > 0.01;
   if (!weather.visible) return;
-  flakeMat.color.setHex(s.c);
-  flakeMat.size = s.size;
-  flakeMat.blending = s.c === 0xFFFFFF ? AdditiveBlending : NormalBlending;
-  const roofs = shelters.filter(r => r.on());
+  flakeMat.color.setHex(scale.c);
+  flakeMat.size = scale.size;
+  flakeMat.blending = scale.c === 0xFFFFFF ? AdditiveBlending : NormalBlending;
+  const roofs = shelters.filter(shelter2 => shelter2.on());
   // With the player indoors, the camera looks in through the faded roof: flakes in the air between it and the floor
   // would look like they're falling inside, so those go too.
-  const indoors = roofs.find(r => over(r, at.x, at.z)), c = camera.position;
-  flakeGeo.setDrawRange(0, s.n);
-  for (let i = 0; i < s.n; i++) {
-    let y = flakes[i * 3 + 1] - s.fall * dt * (0.7 + (i % 7) * 0.08);
+  const indoors = roofs.find(shelter2 => over(shelter2, at.x, at.z)), position2 = camera.position;
+  flakeGeo.setDrawRange(0, scale.n);
+  for (let i = 0; i < scale.n; i++) {
+    let y = flakes[i * 3 + 1] - scale.fall * dt * (0.7 + (i % 7) * 0.08);
     if (y < 0) y += TOP;
     flakes[i * 3 + 1] = y;
     const ph = time * 1.3 + i;
-    const x = at.x + wrap(flakes[i * 3] + Math.sin(ph) * s.sway - at.x);
-    const z = at.z + wrap(flakes[i * 3 + 2] + Math.cos(ph * 0.8) * s.sway * 0.6 - at.z);
+    const x = at.x + wrap(flakes[i * 3] + Math.sin(ph) * scale.sway - at.x);
+    const z = at.z + wrap(flakes[i * 3 + 2] + Math.cos(ph * 0.8) * scale.sway * 0.6 - at.z);
     // under a roof: down out of sight, below the ground
-    let inside = roofs.some(r => y < r.top && over(r, x, z));
-    if (indoors && !inside && c.y > y) {
-      const t = (c.y - FY) / (c.y - y); // where the camera's line of sight through the flake meets the floor
-      inside = over(indoors, c.x + (x - c.x) * t, c.z + (z - c.z) * t);
+    let inside = roofs.some(shelter2 => y < shelter2.top && over(shelter2, x, z));
+    if (indoors && !inside && position2.y > y) {
+      const time2 = (position2.y - FY) / (position2.y - y); // where the camera's line of sight through the flake meets the floor
+      inside = over(indoors, position2.x + (x - position2.x) * time2, position2.z + (z - position2.z) * time2);
     }
     flakePos[i * 3] = x;
     flakePos[i * 3 + 1] = inside ? -5 : y;
@@ -167,22 +167,22 @@ const chip = document.getElementById('season')!, chipIc = document.getElementByI
 const chipName = document.getElementById('seasonName')!, chipBar = document.getElementById('seasonBar')!;
 let shownPct = -1;
 function showChip() {
-  const s = SEASON_INFO[current()];
+  const scale = SEASON_INFO[current()];
   chip.dataset.season = current();
-  chipIc.textContent = s.icon;
-  chipName.textContent = s.name;
+  chipIc.textContent = scale.icon;
+  chipName.textContent = scale.name;
   shownPct = -1;
 }
 
 // ---------- the clock ----------
 /** Starts season `i`, `t` seconds in. `silent` (loading a save) skips the blend. */
-export function setSeason(i: number, t = 0, silent = false) {
+export function setSeason(i: number, time2 = 0, silent = false) {
   season.from = silent ? i : season.i;
   season.i = i;
-  season.t = t;
+  season.t = time2;
   season.k = silent ? 1 : 0;
   showChip();
-  swaps.forEach(f => f());
+  swaps.forEach(callback => callback());
   paint();
 }
 

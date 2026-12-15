@@ -24,68 +24,68 @@ export function createBackend(): CloudBackend {
   const scoreRef = (uid: string) => doc(db, 'scores', uid);
   const shameRef = (uid: string) => doc(db, 'shame', uid);
   return {
-    onUser: cb => { onAuthStateChanged(auth, u => cb(u && { uid: u.uid, name: u.displayName?.trim() ? u.displayName : u.email?.trim() ? u.email : 'you' })); },
+    onUser: cb => { onAuthStateChanged(auth, user => cb(user && { uid: user.uid, name: user.displayName?.trim() ? user.displayName : user.email?.trim() ? user.email : 'you' })); },
     signIn: async () => { await signInWithPopup(auth, new GoogleAuthProvider()); },
     signOut: () => signOut(auth),
     async read(uid) {
-      const s = await getDoc(ref(uid));
-      if (!s.exists()) return null;
-      const d = s.data();
-      return { data: String(d.data), savedAt: Number(d.savedAt), hidden: d.hidden === true };
+      const documentSnapshot = await getDoc(ref(uid));
+      if (!documentSnapshot.exists()) return null;
+      const documentData = documentSnapshot.data();
+      return { data: String(documentData.data), savedAt: Number(documentData.savedAt), hidden: documentData.hidden === true };
     },
     // merged, so the player's choice about the scoreboards stays
-    write: (uid, s) => setDoc(ref(uid), { data: s.data, savedAt: s.savedAt, updated: serverTimestamp() }, { merge: true }),
+    write: (uid, cloudSave) => setDoc(ref(uid), { data: cloudSave.data, savedAt: cloudSave.savedAt, updated: serverTimestamp() }, { merge: true }),
     async hide(uid, hidden) {
       // the choice and taking the entries down go together: both, or neither
-      const b = writeBatch(db);
-      b.set(ref(uid), { hidden, updated: serverTimestamp() }, { merge: true });
-      if (hidden) { b.delete(scoreRef(uid)); b.delete(shameRef(uid)); }
-      await b.commit();
+      const second = writeBatch(db);
+      second.set(ref(uid), { hidden, updated: serverTimestamp() }, { merge: true });
+      if (hidden) { second.delete(scoreRef(uid)); second.delete(shameRef(uid)); }
+      await second.commit();
     },
-    async postScore(s) {
+    async postScore(score) {
       // a Restart starts the game over, but not the player's place on the scoreboard
       await runTransaction(db, async tx => {
-        const was = (await tx.get(scoreRef(s.uid))).data();
-        tx.set(scoreRef(s.uid), {
-          name: s.name, best: Math.max(s.best, Number(was?.best) || 0), stage: Math.max(s.stage, Number(was?.stage) || 1) as StageN,
+        const was = (await tx.get(scoreRef(score.uid))).data();
+        tx.set(scoreRef(score.uid), {
+          name: score.name, best: Math.max(score.best, Number(was?.best) || 0), stage: Math.max(score.stage, Number(was?.stage) || 1) as StageN,
           updated: serverTimestamp(),
         });
       });
     },
-    async topScores(n) {
-      const q = await getDocs(query(collection(db, 'scores'), orderBy('best', 'desc'), limit(n)));
-      return q.docs.map(d => {
-        const v = d.data();
-        return { uid: d.id, name: String(v.name), best: Number(v.best) || 0, stage: v.stage === 3 ? 3 : v.stage === 2 ? 2 : 1 };
+    async topScores(count) {
+      const querySnapshot = await getDocs(query(collection(db, 'scores'), orderBy('best', 'desc'), limit(count)));
+      return querySnapshot.docs.map(queryDocumentSnapshot => {
+        const documentData = queryDocumentSnapshot.data();
+        return { uid: queryDocumentSnapshot.id, name: String(documentData.name), best: Number(documentData.best) || 0, stage: documentData.stage === 3 ? 3 : documentData.stage === 2 ? 2 : 1 };
       });
     },
-    async postShame({ uid, ...s }) {
+    async postShame({ uid, ...scale }) {
       // a worse bet on another device stays up
       await runTransaction(db, async tx => {
-        if (Number((await tx.get(shameRef(uid))).data()?.lost) >= s.lost) return;
-        tx.set(shameRef(uid), { ...Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined)), updated: serverTimestamp() });
+        if (Number((await tx.get(shameRef(uid))).data()?.lost) >= scale.lost) return;
+        tx.set(shameRef(uid), { ...Object.fromEntries(Object.entries(scale).filter(([, value]) => value !== undefined)), updated: serverTimestamp() });
       });
     },
-    async topShame(n) {
-      const q = await getDocs(query(collection(db, 'shame'), orderBy('lost', 'desc'), limit(n)));
-      return q.docs.map(d => {
-        const v = d.data(), game = (['roulette', 'blackjack', 'slots'] as const).find(g => g === v.game) ?? 'slots';
+    async topShame(count) {
+      const querySnapshot = await getDocs(query(collection(db, 'shame'), orderBy('lost', 'desc'), limit(count)));
+      return querySnapshot.docs.map(queryDocumentSnapshot => {
+        const documentData = queryDocumentSnapshot.data(), game = (['roulette', 'blackjack', 'slots'] as const).find(group => group === documentData.game) ?? 'slots';
         return {
-          uid: d.id, name: String(v.name), lost: Number(v.lost) || 0, game, ...(typeof v.on === 'string' ? { on: v.on } : {}),
-          broke: v.broke === true, at: Number(v.at) || 0,
+          uid: queryDocumentSnapshot.id, name: String(documentData.name), lost: Number(documentData.lost) || 0, game, ...(typeof documentData.on === 'string' ? { on: documentData.on } : {}),
+          broke: documentData.broke === true, at: Number(documentData.at) || 0,
         };
       });
     },
-    async sendReport(uid, { id, ...r }) {
+    async sendReport(uid, { id, ...radius }) {
       // the report and the player's count go together, so the rules can turn away one over the hour's quota
       const lim = doc(db, 'limits', uid), was = (await getDoc(lim)).data();
       const since = was?.since as Timestamp | undefined, now = serverTimestamp();
       const fresh = !since || Date.now() - since.toMillis() > WINDOW;
-      const fields = Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined));
-      const b = writeBatch(db);
-      b.set(doc(db, 'reports', id), { ...fields, uid, at: now, status: 'new' });
-      b.set(lim, fresh ? { last: now, since: now, n: 1 } : { last: now, since, n: Number(was?.n) + 1 });
-      await b.commit();
+      const fields = Object.fromEntries(Object.entries(radius).filter(([, value]) => value !== undefined));
+      const second = writeBatch(db);
+      second.set(doc(db, 'reports', id), { ...fields, uid, at: now, status: 'new' });
+      second.set(lim, fresh ? { last: now, since: now, n: 1 } : { last: now, since, n: Number(was?.n) + 1 });
+      await second.commit();
     },
   };
 }

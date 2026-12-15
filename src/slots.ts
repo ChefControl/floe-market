@@ -19,8 +19,8 @@ export const TWO_CHERRIES = 2;
 
 /** What a line returns per unit staked, stake included; 0 for nothing. */
 export function lineMultiplier(syms: readonly Sym[]) {
-  if (syms.every(s => s === syms[0])) return THREE[syms[0]];
-  return syms.filter(s => s === '🍒').length === 2 ? TWO_CHERRIES : 0;
+  if (syms.every(sym => sym === syms[0])) return THREE[syms[0]];
+  return syms.filter(sym => sym === '🍒').length === 2 ? TWO_CHERRIES : 0;
 }
 
 /**
@@ -54,8 +54,8 @@ export function startRound(stake: number, cash: number, rng: () => number = Math
 }
 
 /** What the machine says once a round's settled: the pay line, and the win (the jackpot called as such) or nothing. */
-export function resultLine(r: SlotsRound) {
-  const said = r.line.join(' ');
-  if (r.win <= 0) return `${said}: no luck this time.`;
-  return lineMultiplier(r.line) === THREE['7'] ? `Jackpot! You win ${money(r.win)}!` : `${said}: you win ${money(r.win)}!`;
+export function resultLine(slotsRound: SlotsRound) {
+  const said = slotsRound.line.join(' ');
+  if (slotsRound.win <= 0) return `${said}: no luck this time.`;
+  return lineMultiplier(slotsRound.line) === THREE['7'] ? `Jackpot! You win ${money(slotsRound.win)}!` : `${said}: you win ${money(slotsRound.win)}!`;
 }

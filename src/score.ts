@@ -10,21 +10,21 @@ export type Bar = Note[];
 const STEPS: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 /** A note's name ("c#5", "bb4") as a MIDI note. */
 export function midi(name: string) {
-  const m = /^([a-g])(#|b)?(\d)$/.exec(name);
-  if (!m) throw new Error(`not a note: ${name}`);
-  return 12 * (Number(m[3]) + 1) + STEPS[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  const regExpExecArray = /^([a-g])(#|b)?(\d)$/.exec(name);
+  if (!regExpExecArray) throw new Error(`not a note: ${name}`);
+  return 12 * (Number(regExpExecArray[3]) + 1) + STEPS[regExpExecArray[1]] + (regExpExecArray[2] === '#' ? 1 : regExpExecArray[2] === 'b' ? -1 : 0);
 }
 /** Bars of `per` eighths from their text; a bar that doesn't add up is a mistake in the tune, so it throws. */
 export function bars(text: string, per = 8): Bar[] {
-  return text.split('|').map((bar, b) => {
+  return text.split('|').map((bar, index) => {
     const out: Bar = [];
     let at = 0;
     for (const tok of bar.trim().split(/\s+/).filter(Boolean)) {
-      const [name, l] = tok.split(':'), len = l ? Number(l) : 1, turn = name.startsWith('~');
+      const [name, label] = tok.split(':'), len = label ? Number(label) : 1, turn = name.startsWith('~');
       if (name !== 'r') out.push([at, midi(turn ? name.slice(1) : name), len, turn]);
       at += len;
     }
-    if (Math.abs(at - per) > 1e-6) throw new Error(`bar ${b + 1} has ${at} eighths, not ${per}: ${bar}`);
+    if (Math.abs(at - per) > 1e-6) throw new Error(`bar ${index + 1} has ${at} eighths, not ${per}: ${bar}`);
     return out;
   });
 }

@@ -35,10 +35,10 @@ export interface Turret {
   fired(fish: Vector3, next: number): void;
 }
 
-const Z = V(0, 0, 1), muzzle = V(0, 0, 0), hit = V(0, 0, 0), to = V(0, 0, 0), tail = V(0, 0, 0), let0 = V(0, 0, 0);
+const vector = V(0, 0, 1), muzzle = V(0, 0, 0), hit = V(0, 0, 0), to = V(0, 0, 0), tail = V(0, 0, 0), let0 = V(0, 0, 0);
 const aimQ = new Quaternion();
-const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
-const smooth = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
+const wrap = (first: number) => first - Math.round(first / (Math.PI * 2)) * Math.PI * 2;
+const smooth = (factor: number) => { const color2 = Math.max(0, Math.min(1, factor)); return color2 * color2 * (3 - 2 * color2); };
 
 /**
  * The auto harpoon: a harpoon gun on a swivel, on a round wooden platform. `head` turns to aim (its barrel points
@@ -52,19 +52,19 @@ const smooth = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c 
  * seats in the muzzle before the next shot.
  */
 export function buildTurret(): Turret {
-  const g = new Group(); g.position.set(-6.9, FY, -5.9);
+  const group = new Group(); group.position.set(-6.9, FY, -5.9);
   const [low, lowHead] = quietly(() => [new Group(), new Group()]);
   // (what's new is built on dice of its own, so neither the game's luck nor the scenery's dice move for it)
   const [lowDart, dart] = apart(() => [new Group(), new Group()], dice(0x4A28));
-  g.add(low);
+  group.add(low);
   low.add(mesh(new CylinderGeometry(0.5, 0.55, 0.12, 18), WOOD, 0, 0.06, 0, true));
   low.add(mesh(new CylinderGeometry(0.16, 0.22, 0.42, 12), DARK, 0, 0.33, 0, true));
   low.add(mesh(new CylinderGeometry(0.24, 0.24, 0.06, 16), CORAL, 0, 0.56, 0, true));
-  const head = new Group(); head.position.y = HEAD_Y; g.add(head);
+  const head = new Group(); head.position.y = HEAD_Y; group.add(head);
   head.rotation.order = 'YXZ';
   head.add(lowHead);
   // the yoke, and the barrel between its arms
-  for (const s of [-1, 1]) lowHead.add(mesh(new BoxGeometry(0.05, 0.28, 0.22), DARK, s * 0.13, -0.04, 0, true));
+  for (const scale2 of [-1, 1]) lowHead.add(mesh(new BoxGeometry(0.05, 0.28, 0.22), DARK, scale2 * 0.13, -0.04, 0, true));
   const barrel = mesh(new CylinderGeometry(0.075, 0.085, 1.1, 14), STEEL, 0, 0.04, 0.25, true); barrel.rotation.x = Math.PI / 2;
   lowHead.add(barrel);
   for (const z of [0.78, -0.22]) {
@@ -75,26 +75,26 @@ export function buildTurret(): Turret {
   // barrel when it's fired)
   const shaft = mesh(new CylinderGeometry(0.022, 0.022, 0.42, 8), WOOD, 0, 0.04, 0.98); shaft.rotation.x = Math.PI / 2; lowDart.add(shaft);
   const tip = mesh(new ConeGeometry(0.05, 0.18, 10), 0xD9E2E8, 0, 0.04, 1.27, true); tip.rotation.x = Math.PI / 2; lowDart.add(tip);
-  for (const s of [-1, 1]) {
-    const barb = mesh(new ConeGeometry(0.02, 0.1, 6), 0xD9E2E8, s * 0.05, 0.04, 1.17); barb.rotation.set(-Math.PI / 2, 0, s * 0.6); lowDart.add(barb);
+  for (const scale3 of [-1, 1]) {
+    const barb = mesh(new ConeGeometry(0.02, 0.1, 6), 0xD9E2E8, scale3 * 0.05, 0.04, 1.17); barb.rotation.set(-Math.PI / 2, 0, scale3 * 0.6); lowDart.add(barb);
   }
   // a reel of rope on the side, for reeling the catch in
   const reel = mesh(new CylinderGeometry(0.13, 0.13, 0.1, 16), DARK, 0.22, 0.02, -0.05, true); reel.rotation.z = Math.PI / 2; lowHead.add(reel);
   const coil = mesh(new TorusGeometry(0.1, 0.035, 8, 18), ROPE, 0.22, 0.02, -0.05); coil.rotation.y = Math.PI / 2; lowHead.add(coil);
   // handles at the back
-  for (const s of [-1, 1]) {
-    const grip = mesh(new CylinderGeometry(0.025, 0.025, 0.22, 8), DARK, s * 0.09, 0.04, -0.38); grip.rotation.x = 0.5; lowHead.add(grip);
+  for (const scale4 of [-1, 1]) {
+    const grip = mesh(new CylinderGeometry(0.025, 0.025, 0.22, 8), DARK, scale4 * 0.09, 0.04, -0.38); grip.rotation.x = 0.5; lowHead.add(grip);
   }
   const parts = quietly(() => {
-    const high = turretBase().mesh(), p = turretHead();
+    const high = turretBase().mesh(), point = turretHead();
     // (the harpoon's shadow shapes were made here with the head's, when it was part of it: they still are, so the
     // scenery's dice go on from here as they did)
-    shadowsOf(p.dart.pieces[0].geo, p.dart.pieces[2].geo);
-    const highHead = p.head.mesh();
-    g.add(high); head.add(highHead);
+    shadowsOf(point.dart.pieces[0].geo, point.dart.pieces[2].geo);
+    const highHead = point.head.mesh();
+    group.add(high); head.add(highHead);
     detail(low, high);
     detail(lowHead, highHead);
-    return p;
+    return point;
   });
   // The harpoon stands in the platform's frame, so it can leave the head: both models of it built in the head's frame,
   // moved so its tail's at its own middle. And the rope, which is the scene's.
@@ -102,16 +102,16 @@ export function buildTurret(): Turret {
     // (it casts its shadow as itself: it's a handful of triangles, and the kit's plainer copy of a cone is no cone)
     const highDart = baked(parts.dart.pieces, false);
     highDart.castShadow = true;
-    for (const o of [lowDart, highDart]) o.position.copy(SEAT).negate();
+    for (const group2 of [lowDart, highDart]) group2.position.copy(SEAT).negate();
     const lo = new Group(), hi = new Group();
     lo.add(lowDart); hi.add(highDart);
     dart.add(lo, hi);
     detail(lo, hi);
     dart.userData.noBatch = true;
-    g.add(dart);
+    group.add(dart);
     return ropeGeometry(0.02, ROPE);
   }, dice(0x4A29));
-  scene.add(g);
+  scene.add(group);
 
   // ---------- how it moves ----------
   /** Where it's turned and tilted to, how far it's drawn back to fire (0 to 1), and its kick as it fires or as the
@@ -130,68 +130,68 @@ export function buildTurret(): Turret {
     if (!out) { dart.position.copy(muzzle); dart.quaternion.copy(head.quaternion); }
   };
   /** Turns and tilts the barrel `k` of the way to point at `p` (in the platform's frame). */
-  const aim = (p: Vector3, k: number) => {
-    const dx = p.x, dz = p.z, flat = Math.hypot(dx, dz);
+  const aim = (point: Vector3, factor: number) => {
+    const dx = point.x, dz = point.z, flat = Math.hypot(dx, dz);
     if (flat < 0.3) return;
-    yaw += wrap(Math.atan2(dx, dz) - yaw) * k;
-    pitch += (Math.max(-0.9, Math.min(0.6, Math.atan2(HEAD_Y + SEAT.y - p.y, flat))) - pitch) * k;
+    yaw += wrap(Math.atan2(dx, dz) - yaw) * factor;
+    pitch += (Math.max(-0.9, Math.min(0.6, Math.atan2(HEAD_Y + SEAT.y - point.y, flat))) - pitch) * factor;
   };
   /** The lowest the rope hangs, in the platform's frame. */
-  const floor = (x: number, z: number) => lineFloor(x + g.position.x, z + g.position.z) - g.position.y;
+  const floor = (x: number, z: number) => lineFloor(x + group.position.x, z + group.position.z) - group.position.y;
   const line: Line = {
     geo: rope, material: painted,
-    draw(t, _from, fish, q) {
+    draw(time, _from, fish, other) {
       if (!out) return false;
       // (the rope's laid in the world's frame, the harpoon in the platform's)
-      const world = (v: Vector3) => v.add(g.position);
-      hit.copy(fish).sub(g.position); hit.y += 0.05;
-      kick = Math.exp(-t / 0.07);
-      if (t >= back) {
+      const world = (vector2: Vector3) => vector2.add(group.position);
+      hit.copy(fish).sub(group.position); hit.y += 0.05;
+      kick = Math.exp(-time / 0.07);
+      if (time >= back) {
         // home: it seats with a little knock
         out = false; seat = 1; pitch = REST;
         pose();
         return false;
       }
-      if (q === null) {
+      if (other === null) {
         // on its way out, fast at first, the rope whipping after it
         aim(hit, 1);
         pose();
-        const s = t / REACH, far = 1 - (1 - s) ** 1.6;
+        const scale5 = time / REACH, far = 1 - (1 - scale5) ** 1.6;
         to.subVectors(hit, muzzle);
         const span = to.length();
         dart.position.copy(muzzle).addScaledVector(to, far);
-        dart.quaternion.setFromUnitVectors(Z, to.normalize());
+        dart.quaternion.setFromUnitVectors(vector, to.normalize());
         lay(rope, world(tail.copy(muzzle)), world(to.copy(dart.position)), {
-          sag: sagOf(span * far, 0.05 * span * far * (1 - s)), wave: 0.11 * (1 - s) * Math.min(1, far * 3), waves: 2, phase: t * 55, floor: lineFloor,
+          sag: sagOf(span * far, 0.05 * span * far * (1 - scale5)), wave: 0.11 * (1 - scale5) * Math.min(1, far * 3), waves: 2, phase: time * 55, floor: lineFloor,
         });
         held = false;
         return true;
       }
-      if (t < lets) {
+      if (time < lets) {
         // struck: the rope's taut, twanging as it takes the fish's weight, and the barrel follows the fish up
         aim(hit, 0.5);
         pose();
         to.subVectors(hit, muzzle).normalize();
         dart.position.copy(hit);
-        if (!held) { aimQ.setFromUnitVectors(Z, to); held = true; }
+        if (!held) { aimQ.setFromUnitVectors(vector, to); held = true; }
         dart.quaternion.copy(aimQ);
-        const since = t - REACH;
+        const since = time - REACH;
         lay(rope, world(tail.copy(muzzle)), world(to.copy(hit)), { wave: 0.08 * Math.exp(-since / 0.07) * Math.cos(since * 75), phase: -Math.PI / 2 });
         let0.copy(hit);
         return true;
       }
       // let go: the fish flies on, and the harpoon's reeled back in, its rope slack at first and tightening as it comes
-      const u = (t - lets) / (back - lets), e = smooth(u);
-      pitch += (REST - pitch) * e;
+      const progress = (time - lets) / (back - lets), entry = smooth(progress);
+      pitch += (REST - pitch) * entry;
       pose();
       to.subVectors(muzzle, let0);
-      const span = to.length() * (1 - e);
-      dart.position.copy(let0).addScaledVector(to, e);
-      dart.position.y = Math.max(dart.position.y - Math.sin(u * Math.PI) * Math.min(0.9, span * 0.3), floor(dart.position.x, dart.position.z) + 0.05);
+      const span = to.length() * (1 - entry);
+      dart.position.copy(let0).addScaledVector(to, entry);
+      dart.position.y = Math.max(dart.position.y - Math.sin(progress * Math.PI) * Math.min(0.9, span * 0.3), floor(dart.position.x, dart.position.z) + 0.05);
       // (it comes home point last, and lines up with the barrel as it nears it)
-      dart.quaternion.copy(aimQ).slerp(head.quaternion, e * e);
+      dart.quaternion.copy(aimQ).slerp(head.quaternion, entry * entry);
       lay(rope, world(tail.copy(muzzle)), world(to.copy(dart.position)), {
-        sag: sagOf(span, 0.12 * span * Math.sin(u * Math.PI)), wave: 0.07 * Math.sin(u * Math.PI), waves: 1.5, phase: -t * 30, floor: lineFloor,
+        sag: sagOf(span, 0.12 * span * Math.sin(progress * Math.PI)), wave: 0.07 * Math.sin(progress * Math.PI), waves: 1.5, phase: -time * 30, floor: lineFloor,
       });
       return true;
     },
@@ -199,13 +199,13 @@ export function buildTurret(): Turret {
   };
   pose();
   return {
-    g, head, line,
-    ready(dt, target, w) {
+    g: group, head, line,
+    ready(dt, target, width) {
       seat = Math.max(0, seat - dt / 0.14);
       if (out) return;
       kick = Math.max(0, kick - dt / 0.1);
-      wind = smooth(w);
-      if (target) { hit.copy(target).sub(g.position); aim(hit, Math.min(1, dt * 7)); }
+      wind = smooth(width);
+      if (target) { hit.copy(target).sub(group.position); aim(hit, Math.min(1, dt * 7)); }
       else pitch += (REST - pitch) * Math.min(1, dt * 4);
       pose();
     },
@@ -213,7 +213,7 @@ export function buildTurret(): Turret {
       wind = 0; kick = 1; held = false;
       back = Math.max(REACH + 0.18, Math.min(0.8, next - 0.16));
       lets = REACH + (back - REACH) * 0.55;
-      hit.copy(fish).sub(g.position);
+      hit.copy(fish).sub(group.position);
       aim(hit, 1);
       // (the harpoon's still in the muzzle as the gun kicks: it's out from the next frame)
       pose();
@@ -227,55 +227,55 @@ export function buildTurret(): Turret {
  * along its top rope and a buoy at each end. Fish swim into it (unlocks.ts) from `src`.
  */
 export function buildNet() {
-  const g = new Group(); g.position.set(-1.2, 0, -10.8);
-  const W = 3.5, TOP = 1.45, BOTTOM = 0.12, SAG = 0.16;
+  const group = new Group(); group.position.set(-1.2, 0, -10.8);
+  const winner = 3.5, TOP = 1.45, BOTTOM = 0.12, SAG = 0.16;
   // Low: the poles, ropes and floats as plain shapes. High: rigged with lashings, a lead line and striped buoys
   // (propsMachines.ts). The net itself is the same on both.
   const low = quietly(() => new Group());
-  g.add(low);
-  for (const s of [-1, 1]) {
-    const pole = mesh(G.cyl, 0x7A5236, s * (W / 2 + 0.05), 0.55, 0, true); pole.scale.set(0.09, 2.1, 0.09); low.add(pole);
-    low.add(mesh(new CylinderGeometry(0.1, 0.1, 0.12, 10), ROPE, s * (W / 2 + 0.05), TOP - 0.02, 0));
-    low.add(mesh(new CylinderGeometry(0.11, 0.09, 0.06, 10), 0xE9D9C0, s * (W / 2 + 0.05), 1.62, 0, true));
-    const buoy = mesh(G.sphere, CORAL, s * (W / 2 + 0.45), 0.06, 0.2, true); buoy.scale.setScalar(0.16); low.add(buoy);
+  group.add(low);
+  for (const scale2 of [-1, 1]) {
+    const pole = mesh(G.cyl, 0x7A5236, scale2 * (winner / 2 + 0.05), 0.55, 0, true); pole.scale.set(0.09, 2.1, 0.09); low.add(pole);
+    low.add(mesh(new CylinderGeometry(0.1, 0.1, 0.12, 10), ROPE, scale2 * (winner / 2 + 0.05), TOP - 0.02, 0));
+    low.add(mesh(new CylinderGeometry(0.11, 0.09, 0.06, 10), 0xE9D9C0, scale2 * (winner / 2 + 0.05), 1.62, 0, true));
+    const buoy = mesh(G.sphere, CORAL, scale2 * (winner / 2 + 0.45), 0.06, 0.2, true); buoy.scale.setScalar(0.16); low.add(buoy);
   }
   // the net: a diamond mesh of rope, sagging in the middle and bellying out a little with the current
-  const netTex = canvasTex(256, 96, (c, w, h) => {
-    c.clearRect(0, 0, w, h);
-    c.strokeStyle = '#F4F6F8'; c.lineWidth = 2.5;
-    for (let x = -h; x < w + h; x += 16) {
-      c.beginPath(); c.moveTo(x, 0); c.lineTo(x + h, h); c.stroke();
-      c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.stroke();
+  const netTex = canvasTex(256, 96, (context, width, height) => {
+    context.clearRect(0, 0, width, height);
+    context.strokeStyle = '#F4F6F8'; context.lineWidth = 2.5;
+    for (let x = -height; x < width + height; x += 16) {
+      context.beginPath(); context.moveTo(x, 0); context.lineTo(x + height, height); context.stroke();
+      context.beginPath(); context.moveTo(x, height); context.lineTo(x + height, 0); context.stroke();
     }
   });
-  const sheet = new PlaneGeometry(W, TOP - BOTTOM, 16, 6);
+  const sheet = new PlaneGeometry(winner, TOP - BOTTOM, 16, 6);
   const pos = sheet.attributes.position;
   for (let i = 0; i < pos.count; i++) {
-    const u = pos.getX(i) / W + 0.5, v = pos.getY(i) / (TOP - BOTTOM) + 0.5; // 0..1 across, 0..1 up
-    const dip = Math.sin(u * Math.PI) * SAG * v;
+    const progress = pos.getX(i) / winner + 0.5, value = pos.getY(i) / (TOP - BOTTOM) + 0.5; // 0..1 across, 0..1 up
+    const dip = Math.sin(progress * Math.PI) * SAG * value;
     pos.setY(i, pos.getY(i) - dip);
-    pos.setZ(i, Math.sin(u * Math.PI) * 0.18 * (1 - v * 0.5));
+    pos.setZ(i, Math.sin(progress * Math.PI) * 0.18 * (1 - value * 0.5));
   }
   sheet.computeVertexNormals();
   const net = new Mesh(sheet, new MeshLambertMaterial({ map: netTex.tex, transparent: true, alphaTest: 0.35, side: DoubleSide }));
-  net.position.y = (TOP + BOTTOM) / 2; g.add(net);
+  net.position.y = (TOP + BOTTOM) / 2; group.add(net);
   // the top rope, sagging like the net, with cork floats along it
   const top = new CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => {
-    const u = i / 8;
-    return V((u - 0.5) * (W + 0.1), TOP - Math.sin(u * Math.PI) * SAG, Math.sin(u * Math.PI) * 0.05);
+    const progress2 = i / 8;
+    return V((progress2 - 0.5) * (winner + 0.1), TOP - Math.sin(progress2 * Math.PI) * SAG, Math.sin(progress2 * Math.PI) * 0.05);
   }));
   low.add(new Mesh(new TubeGeometry(top, 24, 0.025, 6), new MeshLambertMaterial({ color: ROPE })));
   for (let i = 1; i < 7; i++) {
-    const p = top.getPoint(i / 7);
-    const cork = mesh(new CylinderGeometry(0.07, 0.07, 0.14, 10), 0xD9A441, p.x, p.y, p.z, true); cork.rotation.z = Math.PI / 2;
+    const point = top.getPoint(i / 7);
+    const cork = mesh(new CylinderGeometry(0.07, 0.07, 0.14, 10), 0xD9A441, point.x, point.y, point.z, true); cork.rotation.z = Math.PI / 2;
     low.add(cork);
   }
   quietly(() => {
     const high = new Group();
-    high.add(netRig(W, TOP, BOTTOM, SAG).mesh(), seasonLayer(netSnow(W).mesh(false), [1, 0, 0, 0]));
-    g.add(high);
+    high.add(netRig(winner, TOP, BOTTOM, SAG).mesh(), seasonLayer(netSnow(winner).mesh(false), [1, 0, 0, 0]));
+    group.add(high);
     detail(low, high);
   });
-  scene.add(g);
-  return { g, src: V(-1.2, 0.3, -10.8) };
+  scene.add(group);
+  return { g: group, src: V(-1.2, 0.3, -10.8) };
 }

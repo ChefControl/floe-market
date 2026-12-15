@@ -14,16 +14,16 @@ export type Choice = Quality | 'auto';
 const KEY = 'floe-market-graphics';
 /** Set to 'low' or 'potato' once Auto has dropped there on this device, so it starts there next time. */
 const AUTO_KEY = 'floe-market-graphics-auto';
-const isQuality = (q: string | null): q is Quality => q === 'potato' || q === 'low' || q === 'high';
+const isQuality = (label: string | null): label is Quality => label === 'potato' || label === 'low' || label === 'high';
 /**
  * The detail people are drawn in now, the player's choice (or Auto), and whether the choice they just made takes a
  * reload to finish: into Potato (to free High's memory) or out of it (to build High).
  */
 export const gfx = { quality: 'high' as Quality, choice: 'auto' as Choice, picked: false, reload: false };
 try {
-  const q = localStorage.getItem(KEY), a = localStorage.getItem(AUTO_KEY);
-  if (isQuality(q)) Object.assign(gfx, { quality: q, choice: q, picked: true });
-  else if (a === 'low' || a === 'potato') gfx.quality = a;
+  const label = localStorage.getItem(KEY), first = localStorage.getItem(AUTO_KEY);
+  if (isQuality(label)) Object.assign(gfx, { quality: label, choice: label, picked: true });
+  else if (first === 'low' || first === 'potato') gfx.quality = first;
 } catch { /* storage blocked: Auto */ }
 /** Whether High was built on this load. Potato lets its shapes go (kit.ts `letGo`), so leaving Potato for Low or High
  *  takes a reload. */
@@ -31,37 +31,37 @@ export const highBuilt = gfx.quality !== 'potato';
 
 const listeners: (() => void)[] = [];
 /** Calls `f` whenever the graphics, or the player's choice, change. */
-export const onQuality = (f: () => void) => { listeners.push(f); };
+export const onQuality = (callback: () => void) => { listeners.push(callback); };
 export const isHigh = () => gfx.quality === 'high';
 export const isPotato = () => gfx.quality === 'potato';
 /** Frames a second lately, smoothed. */
 export const frameRate = { fps: 0 };
 
 /** Draws in `q`, or in Low if that's High and High wasn't built on this load (until the reload). */
-function setQuality(q: Quality) {
-  gfx.quality = q === 'potato' || highBuilt ? q : 'low';
-  listeners.forEach(f => f());
+function setQuality(quality2: Quality) {
+  gfx.quality = quality2 === 'potato' || highBuilt ? quality2 : 'low';
+  listeners.forEach(callback => callback());
 }
 
 /** The player's choice: Potato, Low or High from now on, or Auto, which starts again on High and watches the frame rate. */
-export function choose(c: Choice) {
-  Object.assign(gfx, { choice: c, picked: c !== 'auto', reload: (c === 'potato') === highBuilt });
+export function choose(choice2: Choice) {
+  Object.assign(gfx, { choice: choice2, picked: choice2 !== 'auto', reload: (choice2 === 'potato') === highBuilt });
   try {
-    if (c === 'auto') localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, c);
+    if (choice2 === 'auto') localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, choice2);
     localStorage.removeItem(AUTO_KEY);
   } catch { /* kept for this visit only */ }
-  if (c === 'auto') watchAgain();
-  setQuality(c === 'auto' ? 'high' : c);
+  if (choice2 === 'auto') watchAgain();
+  setQuality(choice2 === 'auto' ? 'high' : choice2);
 }
 
 /** Auto drops a step, to `q`, and starts there on this device from then on. It never asks for a reload: whatever a
  *  pick was waiting on (Auto on a Potato load, to build High) it's stepped down from. */
-function drop(q: 'low' | 'potato') {
-  try { localStorage.setItem(AUTO_KEY, q); } catch { /* for this visit */ }
+function drop(other: 'low' | 'potato') {
+  try { localStorage.setItem(AUTO_KEY, other); } catch { /* for this visit */ }
   gfx.reload = false;
   watchAgain();
-  setQuality(q);
+  setQuality(other);
 }
 
 /** The browser took the 3D view away (render.ts), most often as a phone ran low on graphics memory. On Auto, a step
@@ -88,7 +88,7 @@ let settle = SETTLE, span = 0;
 const times: number[] = [], looks: boolean[] = [];
 function watchAgain() { settle = SETTLE; span = 0; times.length = looks.length = 0; }
 /** The frame time `p` of the look's (sorted) frames are quicker than. */
-const pct = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
+const pct = (sorted: number[], point: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * point))];
 
 /**
  * Times each frame drawn (`sec` since the last one, main.ts) while on Auto. A hitch counts as a slow frame; only a
@@ -103,7 +103,7 @@ export function frameDrawn(sec: number) {
   if (settle > 0) { settle -= sec; return; }
   span += sec; times.push(sec);
   if (span < SPAN) return;
-  times.sort((a, b) => a - b);
+  times.sort((first2, second) => first2 - second);
   const bar = BAR[gfx.quality];
   looks.push(times.length / span < bar.fps || pct(times, 0.95) > bar.p95 || pct(times, 0.99) > bar.p99);
   if (looks.length > OF) looks.shift();

@@ -30,46 +30,46 @@ const FISH_BOX = { x0: -15, x1: 6, z0: -16, z1: -7.6 };
  *  the pier (layout.ts PIER), their dorsal fins clear under the boards, starting DIP_NEAR before. */
 const SWIM_Y = 0.04, SWIM_BOB = 0.03, DIP_Y = -0.16, DIP_NEAR = 1.0;
 /** Whether `p` is under (or near) the pier. */
-function underDeck(p: Vector3) {
+function underDeck(vector: Vector3) {
   const near = (x0: number, x1: number, z0: number, z1: number) =>
-    p.x > x0 - DIP_NEAR && p.x < x1 + DIP_NEAR && p.z > z0 - DIP_NEAR && p.z < z1 + DIP_NEAR;
+    vector.x > x0 - DIP_NEAR && vector.x < x1 + DIP_NEAR && vector.z > z0 - DIP_NEAR && vector.z < z1 + DIP_NEAR;
   const { x0, x1, edge, arm } = PIER;
   return near(x0, x1, arm.z0, edge) || near(arm.x0, x1, arm.z0, arm.z1);
 }
 const fish: Fish[] = [];
 
-function placeFish(f: Fish, far = false) {
-  f.g.position.set(rand(FISH_BOX.x0, FISH_BOX.x1), SWIM_Y, far ? rand(-16, -12) : rand(FISH_BOX.z0, FISH_BOX.z1));
-  f.dive = underDeck(f.g.position) ? 1 : 0;
-  f.h = rand(0, Math.PI * 2); f.state = 'swim'; f.g.visible = true; f.g.scale.setScalar(1); f.g.rotation.set(0, 0, 0);
+function placeFish(fish2: Fish, far = false) {
+  fish2.g.position.set(rand(FISH_BOX.x0, FISH_BOX.x1), SWIM_Y, far ? rand(-16, -12) : rand(FISH_BOX.z0, FISH_BOX.z1));
+  fish2.dive = underDeck(fish2.g.position) ? 1 : 0;
+  fish2.h = rand(0, Math.PI * 2); fish2.state = 'swim'; fish2.g.visible = true; fish2.g.scale.setScalar(1); fish2.g.rotation.set(0, 0, 0);
   // whole again, after being chopped
-  f.body.material = bodyMat;
-  f.g.children.forEach(c => { c.visible = true; });
+  fish2.body.material = bodyMat;
+  fish2.g.children.forEach(object => { object.visible = true; });
 }
 
 for (let i = 0; i < 16; i++) {
-  const f: Fish = { ...newFish(), h: 0, sp: rand(.7, 1.3), state: 'swim', re: 0, dive: 0 };
-  scene.add(f.g); placeFish(f); fish.push(f);
+  const fish2: Fish = { ...newFish(), h: 0, sp: rand(.7, 1.3), state: 'swim', re: 0, dive: 0 };
+  scene.add(fish2.g); placeFish(fish2); fish.push(fish2);
 }
 
 export function updFish(dt: number, time: number) {
-  for (const f of fish) {
-    if (f.state === 'swim') {
-      f.h += Math.sin(time * 0.7 + f.sp * 10) * dt * 0.9;
-      const p = f.g.position, b = FISH_BOX;
-      if (p.x < b.x0 || p.x > b.x1 || p.z < b.z0 || p.z > b.z1) {
-        const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
-        const want = Math.atan2(cz - p.z, cx - p.x);
-        f.h += Math.sin(want - f.h) * dt * 3;
+  for (const fish3 of fish) {
+    if (fish3.state === 'swim') {
+      fish3.h += Math.sin(time * 0.7 + fish3.sp * 10) * dt * 0.9;
+      const point = fish3.g.position, second = FISH_BOX;
+      if (point.x < second.x0 || point.x > second.x1 || point.z < second.z0 || point.z > second.z1) {
+        const cx = (second.x0 + second.x1) / 2, cz = (second.z0 + second.z1) / 2;
+        const want = Math.atan2(cz - point.z, cx - point.x);
+        fish3.h += Math.sin(want - fish3.h) * dt * 3;
       }
-      p.x += Math.cos(f.h) * f.sp * dt; p.z += Math.sin(f.h) * f.sp * dt;
-      f.dive += ((underDeck(p) ? 1 : 0) - f.dive) * Math.min(1, dt * 5);
-      p.y = SWIM_Y + (DIP_Y - SWIM_Y) * f.dive + Math.sin(time * 3 + f.sp * 7) * SWIM_BOB;
-      f.g.rotation.y = -f.h;
-      f.tail.rotation.y = Math.sin(time * 12 + f.sp * 5) * 0.45;
-    } else if (f.state === 'gone') {
-      f.re -= dt;
-      if (f.re <= 0) placeFish(f, true);
+      point.x += Math.cos(fish3.h) * fish3.sp * dt; point.z += Math.sin(fish3.h) * fish3.sp * dt;
+      fish3.dive += ((underDeck(point) ? 1 : 0) - fish3.dive) * Math.min(1, dt * 5);
+      point.y = SWIM_Y + (DIP_Y - SWIM_Y) * fish3.dive + Math.sin(time * 3 + fish3.sp * 7) * SWIM_BOB;
+      fish3.g.rotation.y = -fish3.h;
+      fish3.tail.rotation.y = Math.sin(time * 12 + fish3.sp * 5) * 0.45;
+    } else if (fish3.state === 'gone') {
+      fish3.re -= dt;
+      if (fish3.re <= 0) placeFish(fish3, true);
     }
   }
 }
@@ -89,7 +89,7 @@ export interface Line {
    * (`q` null) until it reaches it at REACH, then with the fish `q` of the way through the air to the block (0 to 1).
    * Says whether the rope still shows.
    */
-  draw(t: number, from: Vector3, fish: Vector3, q: number | null): boolean;
+  draw(time2: number, from: Vector3, fish: Vector3, other: number | null): boolean;
   /** The catch has landed (or another has taken the line). */
   done(): void;
 }
@@ -119,15 +119,15 @@ const landed: { f: Fish; t: number }[] = [];
 export function filletsInProgress() { return incomingFish * 3; }
 
 /** Whether the fish pile has room for another catch's slices (counting what's still being reeled in and chopped). */
-export const pileHasRoom = () => pile.n + filletsInProgress() + 3 <= pile.cap;
+export const pileHasRoom = () => pile.count2 + filletsInProgress() + 3 <= pile.cap;
 
 /** The nearest fish swimming free within a line's reach of `from`, if there is one. */
 export function nearestFish(from: XZ): Fish | null {
   let best: Fish | null = null, bd = 1e9;
-  for (const f of fish) {
-    if (f.state !== 'swim') continue;
-    const d = d2xz(f.g.position, from);
-    if (d < bd) { bd = d; best = f; }
+  for (const fish3 of fish) {
+    if (fish3.state !== 'swim') continue;
+    const distance = d2xz(fish3.g.position, from);
+    if (distance < bd) { bd = distance; best = fish3; }
   }
   return best && bd <= 11 * 11 ? best : null;
 }
@@ -139,19 +139,19 @@ export const lineFloor = (x: number, z: number) => z > PIER.edge && Math.abs(x) 
 // then slack as the fish comes over, and gone before it lands.
 const GOLD = 0xF2C14E;
 const tip = new Vector3();
-function rodLine(n: number): Line & { busy: boolean } {
-  const geo = apart(() => ropeGeometry(0.025), dice(0x20D + n));
+function rodLine(count: number): Line & { busy: boolean } {
+  const geo = apart(() => ropeGeometry(0.025), dice(0x20D + count));
   return {
     geo, material: mat(GOLD), busy: false,
-    draw(t, from, fp, q) {
-      if (q === null) {
-        const s = t / REACH;
-        tip.lerpVectors(from, fp, s);
-        lay(geo, from, tip, { sag: -0.35 * s * (1 - s), wave: 0.12 * (1 - s), waves: 1.5, phase: t * 46, floor: lineFloor });
+    draw(time2, from, fp, other) {
+      if (other === null) {
+        const scale2 = time2 / REACH;
+        tip.lerpVectors(from, fp, scale2);
+        lay(geo, from, tip, { sag: -0.35 * scale2 * (1 - scale2), wave: 0.12 * (1 - scale2), waves: 1.5, phase: time2 * 46, floor: lineFloor });
         return true;
       }
-      if (q >= 0.7) return false;
-      const slack = Math.max(0, (q - 0.3) / 0.4), since = q * FLIGHT;
+      if (other >= 0.7) return false;
+      const slack = Math.max(0, (other - 0.3) / 0.4), since = other * FLIGHT;
       lay(geo, from, fp, { sag: 0.5 * slack * slack, wave: 0.05 * Math.exp(-since / 0.07) * Math.cos(since * 70), phase: -Math.PI / 2, floor: lineFloor });
       return true;
     },
@@ -160,10 +160,10 @@ function rodLine(n: number): Line & { busy: boolean } {
 }
 const rods: ReturnType<typeof rodLine>[] = [];
 function freeRod() {
-  let r = rods.find(x => !x.busy);
-  if (!r) rods.push(r = rodLine(rods.length));
-  r.busy = true;
-  return r;
+  let radius = rods.find(x => !x.busy);
+  if (!radius) rods.push(radius = rodLine(rods.length));
+  radius.busy = true;
+  return radius;
 }
 
 /**
@@ -182,7 +182,7 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
   const drawn = rope ? line ?? freeRod() : null;
   if (rope && drawn) {
     // a line that's still out on an earlier catch lets go of it
-    for (const h of hooks) if (h.line === drawn) { if (h.rope) scene.remove(h.rope); h.rope = h.line = null; }
+    for (const hook of hooks) if (hook.line === drawn) { if (hook.rope) scene.remove(hook.rope); hook.rope = hook.line = null; }
     rope.geometry = drawn.geo; rope.material = drawn.material;
     rope.frustumCulled = false; rope.visible = false;
     scene.add(rope);
@@ -193,47 +193,47 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
 }
 
 /** The angle `a` as one between -π and π. */
-const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
+const wrap = (first: number) => first - Math.round(first / (Math.PI * 2)) * Math.PI * 2;
 
 const chipOrigin = new Vector3();
 export function updHooks(dt: number) {
   for (let i = hooks.length - 1; i >= 0; i--) {
-    const k = hooks[i]; k.t += dt;
-    const from = k.origin();
-    const fp = k.f.g.position;
-    const reach = k.src === 'net' ? 0 : REACH;
-    if (k.t < reach) {
-      if (k.rope && k.line) k.rope.visible = k.line.draw(k.t, from, fp, null);
+    const hook = hooks[i]; hook.t += dt;
+    const from = hook.origin();
+    const fp = hook.f.g.position;
+    const reach = hook.src === 'net' ? 0 : REACH;
+    if (hook.t < reach) {
+      if (hook.rope && hook.line) hook.rope.visible = hook.line.draw(hook.t, from, fp, null);
       continue;
     }
-    if (!k.airborne) { k.airborne = true; k.start.copy(fp); k.yaw = wrap(k.f.g.rotation.y); splash(fp); splashFx(fp); }
-    const q = Math.min(1, (k.t - reach) / FLIGHT);
-    fp.lerpVectors(k.start, chopTop, q); fp.y += 2.4 * 4 * q * (1 - q);
+    if (!hook.airborne) { hook.airborne = true; hook.start.copy(fp); hook.yaw = wrap(hook.f.g.rotation.y); splash(fp); splashFx(fp); }
+    const other = Math.min(1, (hook.t - reach) / FLIGHT);
+    fp.lerpVectors(hook.start, chopTop, other); fp.y += 2.4 * 4 * other * (1 - other);
     // Through the air it turns once, head over tail: slowly off the water, fast over the top and slowly onto the block,
     // where it comes down lying flat, its nose the way the block wants it. Its tail flaps, and it drips on the way up.
-    const turn = q * q * (3 - 2 * q);
-    k.f.g.rotation.set(0, k.yaw * (1 - turn), turn * Math.PI * 2);
-    k.f.tail.rotation.y = Math.sin(k.t * 38) * 0.6 * (1 - q * 0.6);
-    k.drip -= dt;
-    if (q < 0.55 && k.drip <= 0) { k.drip = 0.045; pourFx(fp, 0xBDEFF8, 1, 0.03); }
-    if (k.rope && k.line) k.rope.visible = k.line.draw(k.t, from, fp, q);
-    if (q >= 1) {
-      if (k.rope) scene.remove(k.rope);
-      k.line?.done();
-      k.f.g.rotation.set(0, 0, 0); // lands across the block, waiting its turn
-      k.f.tail.rotation.y = 0;
+    const turn = other * other * (3 - 2 * other);
+    hook.f.g.rotation.set(0, hook.yaw * (1 - turn), turn * Math.PI * 2);
+    hook.f.tail.rotation.y = Math.sin(hook.t * 38) * 0.6 * (1 - other * 0.6);
+    hook.drip -= dt;
+    if (other < 0.55 && hook.drip <= 0) { hook.drip = 0.045; pourFx(fp, 0xBDEFF8, 1, 0.03); }
+    if (hook.rope && hook.line) hook.rope.visible = hook.line.draw(hook.t, from, fp, other);
+    if (other >= 1) {
+      if (hook.rope) scene.remove(hook.rope);
+      hook.line?.done();
+      hook.f.g.rotation.set(0, 0, 0); // lands across the block, waiting its turn
+      hook.f.tail.rotation.y = 0;
       flop(chopTop);
       dripFx(chopTop);
-      landed.push({ f: k.f, t: 0 });
-      chopper.queue.push(k.f); hooks.splice(i, 1);
+      landed.push({ f: hook.f, t: 0 });
+      chopper.queue.push(hook.f); hooks.splice(i, 1);
     }
   }
   // a fish that's just landed flattens against the block, springs back a little too far, and settles
   for (let i = landed.length - 1; i >= 0; i--) {
-    const l = landed[i]; l.t += dt;
-    const u = Math.min(1, l.t / 0.26), squash = 1 - 0.3 * (1 - u) ** 2 * Math.cos(u * Math.PI * 2.5);
-    l.f.g.scale.set(1, squash, 1 + (1 - squash) * 0.6);
-    if (u >= 1) { l.f.g.scale.setScalar(1); landed.splice(i, 1); }
+    const left = landed[i]; left.t += dt;
+    const progress = Math.min(1, left.t / 0.26), squash = 1 - 0.3 * (1 - progress) ** 2 * Math.cos(progress * Math.PI * 2.5);
+    left.f.g.scale.set(1, squash, 1 + (1 - squash) * 0.6);
+    if (progress >= 1) { left.f.g.scale.setScalar(1); landed.splice(i, 1); }
   }
 }
 
@@ -251,30 +251,30 @@ choppedMat.clippingPlanes = [cut];
 
 export function updChopper(dt: number) {
   if (!chopper.cur && chopper.queue.length) {
-    const f = chopper.cur = chopper.queue.shift()!;
+    const fish3 = chopper.cur = chopper.queue.shift()!;
     chopper.t = 0; chopper.cuts = 0;
-    f.g.position.copy(chopTop); f.g.rotation.set(0, 0, 0);
+    fish3.g.position.copy(chopTop); fish3.g.rotation.set(0, 0, 0);
     cut.constant = Infinity;
-    f.body.material = choppedMat;
+    fish3.body.material = choppedMat;
   }
-  const c = chopper.cur;
-  if (!c) { blade.position.set(BLADE_HOME.x, BLADE_Y, BLADE_HOME.z); return; }
+  const cur2 = chopper.cur;
+  if (!cur2) { blade.position.set(BLADE_HOME.x, BLADE_Y, BLADE_HOME.z); return; }
   chopper.t += dt;
   const each = 0.42 / boost('training') / CUTS.length, i = Math.min(CUTS.length - 1, Math.floor(chopper.t / each));
-  const x = chopTop.x + CUTS[i], k = Math.min(1, (chopper.t - i * each) / each);
+  const x = chopTop.x + CUTS[i], factor = Math.min(1, (chopper.t - i * each) / each);
   // the cleaver moves over the next cut and comes down through it
-  blade.position.set(x, BLADE_Y - Math.sin(k * Math.PI) * 0.36, CHOP.z);
-  c.g.position.copy(chopTop);
-  if (chopper.cuts <= i && k >= 0.5) {
+  blade.position.set(x, BLADE_Y - Math.sin(factor * Math.PI) * 0.36, CHOP.z);
+  cur2.g.position.copy(chopTop);
+  if (chopper.cuts <= i && factor >= 0.5) {
     chopper.cuts++;
     chop(CHOP, i);
     chipsFx(chipOrigin.set(x, chopTop.y + 0.05, CHOP.z));
     cut.constant = -x;
-    c.g.children.forEach(m => { if (m !== c.body) m.visible = m.position.x > CUTS[i]; });
-    const m = newFillet(); m.position.set(x - 0.15, chopTop.y, CHOP.z);
-    pile.receive(m, 0.32, 1.1);
+    cur2.g.children.forEach(object => { if (object !== cur2.body) object.visible = object.position.x > CUTS[i]; });
+    const mesh2 = newFillet(); mesh2.position.set(x - 0.15, chopTop.y, CHOP.z);
+    pile.receive(mesh2, 0.32, 1.1);
   }
   if (chopper.cuts === CUTS.length && chopper.t >= each * CUTS.length) {
-    incomingFish--; c.state = 'gone'; c.re = rand(1, 3); c.g.visible = false; chopper.cur = null;
+    incomingFish--; cur2.state = 'gone'; cur2.re = rand(1, 3); cur2.g.visible = false; chopper.cur = null;
   }
 }

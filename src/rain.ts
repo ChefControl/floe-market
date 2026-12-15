@@ -40,24 +40,24 @@ const roofMat = seasonal([0xF7FAFC, 0xB0574F, 0xB0574F, 0xB0574F]);
  * it, the two would flicker where they overlapped.
  */
 function path(x0: number, roadX: number) {
-  const g = new Group(); scene.add(g);
+  const group = new Group(); scene.add(group);
   const road = { x0: roadX - ROAD_HALF, x1: roadX + ROAD_HALF }, x1 = LAWN_X0;
-  for (const [a, b] of [[x0, road.x0], [road.x1, x1]]) {
-    g.add(mesh(new BoxGeometry(b - a, FY + 0.02, 1.1), pathMat, (a + b) / 2, (FY + 0.02) / 2 - 0.02, HOUSE_PATH_Z));
+  for (const [first, second] of [[x0, road.x0], [road.x1, x1]]) {
+    group.add(mesh(new BoxGeometry(second - first, FY + 0.02, 1.1), pathMat, (first + second) / 2, (FY + 0.02) / 2 - 0.02, HOUSE_PATH_Z));
   }
-  g.add(mesh(new BoxGeometry(road.x1 - road.x0, FY + 0.02, 1.3), 0x6B7785, roadX, (FY + 0.02) / 2 - 0.02, HOUSE_PATH_Z));
+  group.add(mesh(new BoxGeometry(road.x1 - road.x0, FY + 0.02, 1.3), 0x6B7785, roadX, (FY + 0.02) / 2 - 0.02, HOUSE_PATH_Z));
   for (let x = road.x0 + 0.2; x < road.x1 - 0.1; x += 0.42) {
-    g.add(mesh(new BoxGeometry(0.22, 0.01, 1.2), 0xF2F5F7, x + 0.11, FY + 0.005, HOUSE_PATH_Z));
+    group.add(mesh(new BoxGeometry(0.22, 0.01, 1.2), 0xF2F5F7, x + 0.11, FY + 0.005, HOUSE_PATH_Z));
   }
   // High: stones edging the path either side, up to the road and on from it to her lawn
   quietly(() => {
-    const b = new Build();
-    for (const [a, c] of [[x0, road.x0], [road.x1, x1]]) b.addAll(pathEdging(a, c, 0.55, FY), at(0, 0, HOUSE_PATH_Z));
-    const edging = b.mesh(false);
-    g.add(edging);
+    const build2 = new Build();
+    for (const [first2, color2] of [[x0, road.x0], [road.x1, x1]]) build2.addAll(pathEdging(first2, color2, 0.55, FY), at(0, 0, HOUSE_PATH_Z));
+    const edging = build2.mesh(false);
+    group.add(edging);
     detail(null, edging);
   });
-  return g;
+  return group;
 }
 const path1 = path(DECK_X1, ROAD1_X), path2 = path(HALL_BOX.x1 + 0.15, ROAD2_X);
 path2.visible = false;
@@ -75,7 +75,7 @@ function build() {
     (LAWN_X0 + FRONT) / 2, (FY + 0.02) / 2 - 0.02, HOUSE_PATH_Z));
 
   // Everything but the lawn and the trees, as it's drawn on Low (a High version is built beside it, below).
-  const low: Object3D[] = [], put = (...o: Object3D[]) => { low.push(...o); };
+  const low: Object3D[] = [], put = (...object: Object3D[]) => { low.push(...object); };
 
   // Low picket fence around the yard, open where the path comes in.
   const fx = YARD.x0 - 0.45, fz0 = YARD.z0 - 0.45, fz1 = YARD.z1 + 0.45;
@@ -130,13 +130,13 @@ function build() {
   put(mesh(new BoxGeometry(0.24, 0.26, 0.42), 0xD8394B, mx, FY + 0.9, mz, true));
   // High: the same house, yard fence, lamp and mailbox in more detail (propsWorld.ts), the windows lit the same.
   quietly(() => {
-    const g = new Group(), lo = new Group();
+    const group = new Group(), lo = new Group();
     lo.add(...low);
     scene.add(lo);
     // everything the house, fence, lamp and mailbox are made of, put in place, baked into four meshes
     const hi: Lit = { body: new Build(), trim: new Build(), glow: new Build(), snow: new Build() };
-    const place = (L: Lit, m: Matrix4) => {
-      hi.body.addAll(L.body, m); hi.trim.addAll(L.trim, m); hi.glow.addAll(L.glow, m); hi.snow.addAll(L.snow, m);
+    const place = (lit: Lit, matrix: Matrix4) => {
+      hi.body.addAll(lit.body, matrix); hi.trim.addAll(lit.trim, matrix); hi.glow.addAll(lit.glow, matrix); hi.snow.addAll(lit.snow, matrix);
     };
     place(house(w, d, h, [0.8, -1.4]), at(x, FY, z));
     // smoke from the chimney pot (fx.ts, on High)
@@ -147,7 +147,7 @@ function build() {
     const gate = [HOUSE_PATH_Z - 0.55, HOUSE_PATH_Z + 0.55], posts: [number, number][] = [[fx, fz0], [fx, fz1], [fx, gate[0]], [fx, gate[1]]];
     const free = ([px, pz]: [number, number]) => posts.every(([qx, qz]) => Math.hypot(px - qx, pz - qz) > 0.1);
     const along = (pts: [number, number][]) => pts.filter(free);
-    const west = pickets.map(p => [p.at[0], p.at[2]] as [number, number]).filter(([px]) => px === fx);
+    const west = pickets.map(part => [part.at[0], part.at[2]] as [number, number]).filter(([px]) => px === fx);
     const xs: number[] = [];
     for (let px = fx + 0.35; px < FRONT; px += 0.35) xs.push(px);
     const { fence, snow } = picketFence([
@@ -158,10 +158,10 @@ function build() {
     ], posts, FY);
     hi.body.addAll(fence, at(0, 0, 0));
     hi.snow.addAll(snow, at(0, 0, 0));
-    g.add(hi.body.mesh(), hi.trim.mesh(false), seasonLayer(hi.snow.mesh(false), [1, 0, 0, 0]));
-    g.add(new Mesh(pack(hi.glow.pieces), glow));
-    scene.add(g);
-    detail(lo, g);
+    group.add(hi.body.mesh(), hi.trim.mesh(false), seasonLayer(hi.snow.mesh(false), [1, 0, 0, 0]));
+    group.add(new Mesh(pack(hi.glow.pieces), glow));
+    scene.add(group);
+    detail(lo, group);
   });
   // A few trees round the back.
   scene.add(treeGroup([[30.5, HOUSE_PATH_Z - 3.8, 1.2, 0], [31.2, HOUSE_PATH_Z + 3.2, 1, 0], [24.5, HOUSE_PATH_Z + 5.2, 0.9, 0]]));
@@ -169,7 +169,7 @@ function build() {
 build();
 shelter({ x0: FRONT - 0.4, x1: FRONT + HOUSE.w + 0.4, z0: HOUSE.z - HOUSE.d / 2 - 0.3, z1: HOUSE.z + HOUSE.d / 2 + 0.3, top: FY + HOUSE.h + 1.6, on: () => true });
 
-const pad = decal(1.9, (c, w, h) => drawPad(c, w, h, '💔'));
+const pad = decal(1.9, (context, width, height) => drawPad(context, width, height, '💔'));
 pad.mesh.position.set(RAIN_PAD.x, FY + 0.01, RAIN_PAD.z);
 
 // ---------- rain ----------
@@ -179,7 +179,7 @@ pad.mesh.position.set(RAIN_PAD.x, FY + 0.01, RAIN_PAD.z);
  */
 const SPREAD = 15, TOP = 12, FALL = 13, DROP = 0.6, DROPS = 1800;
 /** Wraps an offset from the player into the box round them. */
-const wrap = (v: number) => v - 2 * SPREAD * Math.floor((v + SPREAD) / (2 * SPREAD));
+const wrap = (value: number) => value - 2 * SPREAD * Math.floor((value + SPREAD) / (2 * SPREAD));
 /** Seconds for the rain to set in, and to clear once the player walks off. */
 const RAIN_IN = 2.5, RAIN_OUT = 3;
 const drops = new Float32Array(DROPS * 3);
@@ -214,12 +214,12 @@ function updRain(dt: number, on: boolean) {
   rain.visible = rainK > 0;
   if (!rain.visible) return;
   rainMat.opacity = 0.75 * rainK;
-  const p = player.g.position;
+  const point = player.g.position;
   for (let i = 0; i < DROPS; i++) {
     let y = drops[i * 3 + 1] - FALL * dt;
     if (y < 0) y += TOP;
     drops[i * 3 + 1] = y;
-    const x = p.x + wrap(drops[i * 3] - p.x), z = p.z + wrap(drops[i * 3 + 2] - p.z), j = i * 6;
+    const x = point.x + wrap(drops[i * 3] - point.x), z = point.z + wrap(drops[i * 3 + 2] - point.z), j = i * 6;
     rainPos[j] = x; rainPos[j + 1] = y; rainPos[j + 2] = z;
     rainPos[j + 3] = x + 0.06; rainPos[j + 4] = y + DROP; rainPos[j + 5] = z + 0.03;
   }
@@ -231,11 +231,11 @@ function updRain(dt: number, on: boolean) {
 const tearGeo = new SphereGeometry(0.022, 8, 6);
 const tearMat = new MeshLambertMaterial({ color: 0x8FD8FF, emissive: 0x1A4A66 });
 const tears = [0, 1, 2, 3].map(i => {
-  const t = new Mesh(tearGeo, tearMat);
-  t.scale.y = 1.6;
-  t.visible = false;
-  player.g.body.add(t);
-  return { m: t, side: i % 2 ? 1 : -1, ph: i < 2 ? 0 : 0.5 };
+  const mesh2 = new Mesh(tearGeo, tearMat);
+  mesh2.scale.y = 1.6;
+  mesh2.visible = false;
+  player.g.body.add(mesh2);
+  return { m: mesh2, side: i % 2 ? 1 : -1, ph: i < 2 ? 0 : 0.5 };
 });
 /** Seconds for a tear to run down a cheek. */
 const TEAR = 0.8;
@@ -246,25 +246,25 @@ export function isCrying() { return crying; }
 const dressAsSinger = singerLook(player.g);
 
 function updCrying(dt: number) {
-  for (const t of tears) t.m.visible = crying;
+  for (const tear of tears) tear.m.visible = crying;
   const arm = player.g.arms[0]; // the one on the camera's side when facing her house (animPerson sets it each frame)
   if (!crying) return;
   cryT += dt;
-  for (const t of tears) {
-    const f = (cryT / TEAR + t.ph) % 1;
-    t.m.position.set(t.side * (0.075 + f * 0.02), 1.03 - f * 0.2, 0.23 - f * 0.03);
+  for (const tear2 of tears) {
+    const item = (cryT / TEAR + tear2.ph) % 1;
+    tear2.m.position.set(tear2.side * (0.075 + item * 0.02), 1.03 - item * 0.2, 0.23 - item * 0.03);
   }
-  const p = player.g.position;
+  const point = player.g.position;
   if (!player.moving) {
     // Turn to face her window, and wipe the tears with one hand, shoulders shaking.
-    let dh = Math.atan2(HOUSE.x - p.x, HOUSE.z - p.z) - player.h;
+    let dh = Math.atan2(HOUSE.x - point.x, HOUSE.z - point.z) - player.h;
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     player.h += dh * Math.min(1, dt * 3);
     player.g.rotation.y = player.h;
-    if (!player.back.n) { arm.rotation.x = -2.4 + Math.sin(cryT * 9) * 0.08; arm.rotation.z = 0.6; }
+    if (!player.back.count2) { arm.rotation.x = -2.4 + Math.sin(cryT * 9) * 0.08; arm.rotation.z = 0.6; }
   }
   sobT -= dt;
-  if (sobT <= 0) { sobT = 3; popText('😢', { x: p.x, y: 0.4, z: p.z }); }
+  if (sobT <= 0) { sobT = 3; popText('😢', { x: point.x, y: 0.4, z: point.z }); }
 }
 
 // ---------- the song ----------

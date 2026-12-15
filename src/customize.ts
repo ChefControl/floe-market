@@ -34,7 +34,7 @@ export interface Choice {
 type Key = keyof Choice;
 
 /** Everything there is to pick from, in the order it's shown: up to 8 colours, a row of them. Anyone can wear anything. */
-export const OPTIONS: { [K in Key]: readonly Choice[K][] } = {
+export const OPTIONS: { [Item in Key]: readonly Choice[Item][] } = {
   woman: [false, true],
   skin: SKINS,
   hair: [...HAIR, GREY],
@@ -62,9 +62,9 @@ export const choice: Choice = { ...DEFAULT };
 /** A saved look, with anything unknown (a colour from an older game, a typo) back to the default. Null if it isn't one. */
 export function readLook(raw: unknown): Choice | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const r = raw as Record<string, unknown>, c = { ...DEFAULT } as Record<Key, unknown>;
-  for (const k of Object.keys(OPTIONS) as Key[]) if ((OPTIONS[k] as readonly unknown[]).includes(r[k])) c[k] = r[k];
-  return c as unknown as Choice;
+  const record = raw as Record<string, unknown>, record2 = { ...DEFAULT } as Record<Key, unknown>;
+  for (const factor of Object.keys(OPTIONS) as Key[]) if ((OPTIONS[factor] as readonly unknown[]).includes(record[factor])) record2[factor] = record[factor];
+  return record2 as unknown as Choice;
 }
 
 /** The device's copy, which outlives a Restart. */
@@ -82,16 +82,16 @@ function dressPlayer() {
 }
 
 /** Dresses the player in `c` (all of it, or the parts given), and keeps it on the device. */
-export function setLook(c: Partial<Choice>) {
-  Object.assign(choice, c);
+export function setLook(partial: Partial<Choice>) {
+  Object.assign(choice, partial);
   dressPlayer();
   try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch { /* storage unavailable: it lasts the session */ }
   if (!panel.hidden) render();
 }
 
 // ---------- the panel ----------
-const $ = (id: string) => document.getElementById(id)!;
-const panel = $('look'), tabsEl = $('lookTabs'), rowsEl = $('lookRows');
+const elementById = (id: string) => document.getElementById(id)!;
+const panel = elementById('look'), tabsEl = elementById('lookTabs'), rowsEl = elementById('lookRows');
 const TABS: { name: string; rows: Key[] }[] = [
   { name: 'Body', rows: ['woman', 'skin'] },
   { name: 'Face', rows: ['eyes', 'mouth', 'cheeks'] },
@@ -114,7 +114,7 @@ const WORDS: Partial<Record<string, string>> = {
 };
 /** Little drawings of the eyes and mouths (32 across, in the text colour), and what each is called. */
 const svg = (inner: string) => `<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
-const dots = (l = true, r = true) => (l ? '<circle cx="10" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '') + (r ? '<circle cx="22" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '');
+const dots = (active = true, active2 = true) => (active ? '<circle cx="10" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '') + (active2 ? '<circle cx="22" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '');
 const big = (shine: boolean) => [10, 22].map(x => `<circle cx="${x}" cy="16" r="5.4" stroke-width="2"/><circle cx="${x}" cy="16.6" r="2.8" fill="currentColor" stroke="none"/>`
   + (shine ? `<circle cx="${x + 1.2}" cy="15.2" r="1" fill="var(--pill)" stroke="none"/>` : '')).join('');
 const smile = '<path d="M9 14 Q16 22 23 14"/>';
@@ -142,33 +142,33 @@ const ICONS: { eyes: Record<Eyes, [string, string]>; mouth: Record<Mouth, [strin
 };
 let tab = 0;
 
-const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
+const hex = (color2: number) => '#' + color2.toString(16).padStart(6, '0');
 
 function render() {
-  tabsEl.querySelectorAll('button').forEach((b, i) => {
-    b.setAttribute('aria-selected', String(i === tab));
-    b.tabIndex = i === tab ? 0 : -1;
+  tabsEl.querySelectorAll('button').forEach((button, i) => {
+    button.setAttribute('aria-selected', String(i === tab));
+    button.tabIndex = i === tab ? 0 : -1;
   });
-  rowsEl.replaceChildren(...TABS[tab].rows.filter(k => isHigh() || !HIGH_ONLY.includes(k)).map(k => {
+  rowsEl.replaceChildren(...TABS[tab].rows.filter(row2 => isHigh() || !HIGH_ONLY.includes(row2)).map(factor => {
     const row = document.createElement('div');
     row.className = 'lrow';
     const label = document.createElement('span');
-    label.className = 'lab'; label.id = 'look-' + k; label.textContent = LABELS[k];
+    label.className = 'lab'; label.id = 'look-' + factor; label.textContent = LABELS[factor];
     const opts = document.createElement('div');
-    const icons = k === 'eyes' || k === 'mouth' ? ICONS[k] as Record<string, [string, string]> : null;
-    opts.className = icons || typeof OPTIONS[k][1] === 'number' ? 'opts swatches' : 'opts'; opts.setAttribute('role', 'radiogroup'); opts.setAttribute('aria-labelledby', label.id);
-    OPTIONS[k].forEach((v, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('role', 'radio');
-      b.setAttribute('aria-checked', String(choice[k] === v));
-      const word = WORDS[String(v)], icon = icons?.[String(v)];
-      if (icon) { b.className = icon[1] ? 'sw icon' : 'sw none'; b.innerHTML = icon[1] && svg(icon[1]); b.setAttribute('aria-label', icon[0]); }
-      else if (word) { b.className = 'word'; b.textContent = word; }
-      else if (v === null) { b.className = 'sw none'; b.setAttribute('aria-label', 'None'); }
-      else { b.className = 'sw'; b.style.background = hex(v as number); b.setAttribute('aria-label', `${LABELS[k]} ${i + 1}`); }
-      b.addEventListener('click', () => setLook({ [k]: v }));
-      opts.append(b);
+    const icons = factor === 'eyes' || factor === 'mouth' ? ICONS[factor] as Record<string, [string, string]> : null;
+    opts.className = icons || typeof OPTIONS[factor][1] === 'number' ? 'opts swatches' : 'opts'; opts.setAttribute('role', 'radiogroup'); opts.setAttribute('aria-labelledby', label.id);
+    OPTIONS[factor].forEach((value, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-checked', String(choice[factor] === value));
+      const word = WORDS[String(value)], icon = icons?.[String(value)];
+      if (icon) { button.className = icon[1] ? 'sw icon' : 'sw none'; button.innerHTML = icon[1] && svg(icon[1]); button.setAttribute('aria-label', icon[0]); }
+      else if (word) { button.className = 'word'; button.textContent = word; }
+      else if (value === null) { button.className = 'sw none'; button.setAttribute('aria-label', 'None'); }
+      else { button.className = 'sw'; button.style.background = hex(value as number); button.setAttribute('aria-label', `${LABELS[factor]} ${i + 1}`); }
+      button.addEventListener('click', () => setLook({ [factor]: value }));
+      opts.append(button);
     });
     row.append(label, opts);
     return row;
@@ -182,29 +182,29 @@ export function openLook(open: boolean) {
   if (open) { openSettings(false); render(); lookAgain = 0; }
 }
 
-$('lookOpen').addEventListener('click', () => openLook(true));
-$('lookDone').addEventListener('click', () => openLook(false));
-tabsEl.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { tab = i; render(); }));
+elementById('lookOpen').addEventListener('click', () => openLook(true));
+elementById('lookDone').addEventListener('click', () => openLook(false));
+tabsEl.querySelectorAll('button').forEach((button, i) => button.addEventListener('click', () => { tab = i; render(); }));
 // arrow keys move along the tabs, as in any tab list
-tabsEl.addEventListener('keydown', e => {
-  const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-  if (!d) return;
-  tab = (tab + d + TABS.length) % TABS.length;
+tabsEl.addEventListener('keydown', event => {
+  const distance = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+  if (!distance) return;
+  tab = (tab + distance + TABS.length) % TABS.length;
   render();
   tabsEl.querySelectorAll('button')[tab].focus();
 });
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) openLook(false); });
+window.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) openLook(false); });
 onQuality(() => { if (!panel.hidden) render(); });
 
 /** Its own dice, seeded like the crowd's (wardrobe.ts). */
 const dice = rng(Date.now());
-const any = <T>(a: readonly T[]) => a[Math.floor(dice() * a.length)];
+const any = <Item2>(first: readonly Item2[]) => first[Math.floor(dice() * first.length)];
 /** A whole new look, mixed the way the crowd's are: a man's or a woman's cut and face, and glasses now and then. */
-$('lookDice').addEventListener('click', () => {
+elementById('lookDice').addEventListener('click', () => {
   const woman = dice() < 0.5;
   setLook({
     woman, skin: any(OPTIONS.skin), hair: any(HAIR), top: any(OPTIONS.top), legs: any(OPTIONS.legs),
-    eyes: any(OPTIONS.eyes.filter(e => woman || e !== 'lashes')), mouth: any(OPTIONS.mouth),
+    eyes: any(OPTIONS.eyes.filter(eyes2 => woman || eyes2 !== 'lashes')), mouth: any(OPTIONS.mouth),
     cut: any<Cut>(woman ? ['long', 'ponytail', 'bun', 'bob', 'curly'] : ['short', 'quiff', 'curly', 'bald']),
     face: any<Face>(woman ? ['bare', 'earrings'] : ['bare', 'mustache', 'beard', 'goatee']),
     glasses: dice() < 0.25 ? any(FRAMES) : null,
@@ -217,9 +217,9 @@ $('lookDice').addEventListener('click', () => {
 export function updLook(dt: number) {
   if (panel.hidden) return;
   if (player.moving) { openLook(false); return; }
-  let d = CAM_YAW - player.h;
-  d = Math.atan2(Math.sin(d), Math.cos(d));
-  player.h += d * Math.min(1, dt * 8);
+  let distance = CAM_YAW - player.h;
+  distance = Math.atan2(Math.sin(distance), Math.cos(distance));
+  player.h += distance * Math.min(1, dt * 8);
 }
 
 /** The camera's place to see the look from, by the player: in close, face on at first (CLOSE_LOW), and how far up them it looks. */
@@ -231,19 +231,19 @@ const CLOSE_HIGH = OFF.clone().setLength(CLOSE_LOW.length());
 CLOSE.copy(CLOSE_LOW);
 const ray = Object.assign(new Raycaster(), { camera }), face = V(0, 0, 0), tryAt = V(0, 0, 0), want = V(0, 0, 0);
 /** Seen, and not part of the player. */
-function inTheWay(o: Object3D | null) {
-  if (!(o instanceof Mesh)) return false;
-  for (; o; o = o.parent) if (!o.visible || o === player.g) return false;
+function inTheWay(object2: Object3D | null) {
+  if (!(object2 instanceof Mesh)) return false;
+  for (; object2; object2 = object2.parent) if (!object2.visible || object2 === player.g) return false;
   return true;
 }
 /** The lowest of a few angles, from face on up to the game's own, with nothing between the camera and their face. */
 function clearView(into: Vector3) {
   face.copy(player.g.position); face.y += 1.05;
-  for (const t of [0, 0.3, 0.6, 0.85]) {
-    tryAt.lerpVectors(CLOSE_LOW, CLOSE_HIGH, t);
+  for (const time of [0, 0.3, 0.6, 0.85]) {
+    tryAt.lerpVectors(CLOSE_LOW, CLOSE_HIGH, time);
     // starting a little way out, past what they're carrying
     ray.set(face, tryAt.clone().normalize()); ray.near = 0.7; ray.far = tryAt.length();
-    if (!ray.intersectObject(scene, true).some(h => inTheWay(h.object))) return into.copy(tryAt);
+    if (!ray.intersectObject(scene, true).some(intersection => inTheWay(intersection.object))) return into.copy(tryAt);
   }
   return into.copy(CLOSE_HIGH);
 }

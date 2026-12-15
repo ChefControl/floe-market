@@ -8,22 +8,22 @@ const knob = document.getElementById('knob')!;
 const joy = { id: null as number | null, sx: 0, sy: 0, x: 0, y: 0 };
 const keys: Record<string, boolean> = {};
 
-canvas.addEventListener('pointerdown', e => {
-  joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.x = joy.y = 0;
-  stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px';
+canvas.addEventListener('pointerdown', event => {
+  joy.id = event.pointerId; joy.sx = event.clientX; joy.sy = event.clientY; joy.x = joy.y = 0;
+  stick.style.left = event.clientX + 'px'; stick.style.top = event.clientY + 'px';
   stick.style.display = 'block'; knob.style.transform = '';
-  try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+  try { canvas.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
 });
-canvas.addEventListener('pointermove', e => {
-  if (e.pointerId !== joy.id) return;
-  let dx = e.clientX - joy.sx, dy = e.clientY - joy.sy;
-  const d = Math.hypot(dx, dy), R = 48;
-  if (d > R) { dx = dx / d * R; dy = dy / d * R; }
-  joy.x = dx / R; joy.y = dy / R;
+canvas.addEventListener('pointermove', event => {
+  if (event.pointerId !== joy.id) return;
+  let dx = event.clientX - joy.sx, dy = event.clientY - joy.sy;
+  const distance = Math.hypot(dx, dy), right = 48;
+  if (distance > right) { dx = dx / distance * right; dy = dy / distance * right; }
+  joy.x = dx / right; joy.y = dy / right;
   knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
 });
-function endJoy(e: PointerEvent) {
-  if (e.pointerId !== joy.id) return;
+function endJoy(event: PointerEvent) {
+  if (event.pointerId !== joy.id) return;
   joy.id = null; joy.x = joy.y = 0;
   stick.style.display = 'none';
 }
@@ -31,29 +31,29 @@ canvas.addEventListener('pointerup', endJoy);
 canvas.addEventListener('pointercancel', endJoy);
 canvas.addEventListener('lostpointercapture', endJoy);
 /** Keys typed into a control (the volume sliders, the look's tabs) are for it, not for walking. */
-const forControl = (e: KeyboardEvent) => !!(e.target as Element | null)?.closest?.('input, select, textarea, [role="tablist"]');
+const forControl = (event: KeyboardEvent) => !!(event.target as Element | null)?.closest?.('input, select, textarea, [role="tablist"]');
 /**
  * Which key: letters by where they are on the keyboard (KeyW is "w"), so WASD and E work on any layout, Hebrew or
  * AZERTY too; anything else (the arrows) by its name.
  */
-const keyOf = (e: KeyboardEvent) => e.code?.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
-window.addEventListener('keydown', e => {
-  if (forControl(e)) return;
-  keys[keyOf(e)] = true;
-  if (e.key.startsWith('Arrow')) e.preventDefault();
+const keyOf = (event: KeyboardEvent) => event.code?.startsWith('Key') ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
+window.addEventListener('keydown', event => {
+  if (forControl(event)) return;
+  keys[keyOf(event)] = true;
+  if (event.key.startsWith('Arrow')) event.preventDefault();
 });
-window.addEventListener('keyup', e => { keys[keyOf(e)] = false; });
+window.addEventListener('keyup', event => { keys[keyOf(event)] = false; });
 
 /** The Buy button (on a touch screen) held down. */
 let buyButton = false;
 export const holdBuyButton = (on: boolean) => { buyButton = on; };
 /** Whether a key is down (by its `key`, lower case). */
-export const keyHeld = (k: string) => !!keys[k];
+export const keyHeld = (key2: string) => !!keys[key2];
 
 // A key let go in another window never comes back as a keyup here: switching away lets go of everything, so the
 // player doesn't walk on, or keep paying into a tile, by themselves.
 function letGo() {
-  for (const k in keys) keys[k] = false;
+  for (const key2 in keys) keys[key2] = false;
   buyButton = false;
   if (joy.id !== null) endJoy({ pointerId: joy.id } as PointerEvent);
 }
@@ -72,8 +72,8 @@ export function inputVec() {
   if (keys['d'] || keys['arrowright']) x += 1;
   if (keys['w'] || keys['arrowup']) y -= 1;
   if (keys['s'] || keys['arrowdown']) y += 1;
-  const m = Math.hypot(x, y);
-  if (m < 0.12) return null;
-  if (m > 1) { x /= m; y /= m; }
+  const distance = Math.hypot(x, y);
+  if (distance < 0.12) return null;
+  if (distance > 1) { x /= distance; y /= distance; }
   return V(camR.x * x + camF.x * -y, 0, camR.z * x + camF.z * -y);
 }

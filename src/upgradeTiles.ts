@@ -181,62 +181,62 @@ const MENU_OF: Partial<Record<UnlockId, MenuRoom>> = {
 // carrying, and he works its motor), and the cook the attendant (the tiers need the one before, above). The two
 // lines' hands wait for the practice fight, whose prize hires them.
 const NEEDS: Partial<Record<UnlockId, UnlockId>> = { steam: 'washer', smoke: 'salter', shelves: 'picker', slide: 'attendant', cook: 'attendant', fastslide: 'slide', mama: 'slide', hall: 'mama' };
-for (const u of UNLOCKS) {
-  const room = MENU_OF[u.id];
-  if (room) Object.assign(u, { menu: room, ...below(ROOM_MENUS[room].x, ROOM_MENUS[room].z) });
-  if (NEEDS[u.id]) u.needs = NEEDS[u.id];
-  if (u.id === 'washer' || u.id === 'salter') u.spar = true;
+for (const unlock of UNLOCKS) {
+  const room = MENU_OF[unlock.id];
+  if (room) Object.assign(unlock, { menu: room, ...below(ROOM_MENUS[room].x, ROOM_MENUS[room].z) });
+  if (NEEDS[unlock.id]) unlock.needs = NEEDS[unlock.id];
+  if (unlock.id === 'washer' || unlock.id === 'salter') unlock.spar = true;
 }
 
-export const locked = (t: Tile) => !!t.stars && !t.open;
-export function tipOf(t: Tile): TipContent {
-  if (locked(t)) return { name: t.name, desc: `Needs a ★${t.stars!.toFixed(1)} rating (now ★${rating().toFixed(1)}) · ${price(t.cost)}` };
-  if (t.line) return { name: t.name, desc: `${t.desc} (${currentFight().lines[t.line].n} of ${MAX_MACHINES}) · ${chips(t.cost, true)}` };
-  return t.stage === 3 ? { name: t.name, desc: `${t.desc} · ${chips(t.cost, true)}` } : t;
+export const locked = (tile: Tile) => !!tile.stars && !tile.open;
+export function tipOf(tile: Tile): TipContent {
+  if (locked(tile)) return { name: tile.name, desc: `Needs a ★${tile.stars!.toFixed(1)} rating (now ★${rating().toFixed(1)}) · ${price(tile.cost)}` };
+  if (tile.line) return { name: tile.name, desc: `${tile.desc} (${currentFight().lines[tile.line].n} of ${MAX_MACHINES}) · ${chips(tile.cost, true)}` };
+  return tile.stage === 3 ? { name: tile.name, desc: `${tile.desc} · ${chips(tile.cost, true)}` } : tile;
 }
 
-export const tiles: Tile[] = UNLOCKS.map(u => {
-  const size = u.size ?? (u.gold ? 2.6 : 2.0);
-  const state = { ...u, paid: 0, done: false, open: false };
-  const t: Tile = Object.assign(state, { d: decal(size, (c, w, h) => drawTile(c, w, h, state)), tip: u, half: size / 2 });
-  t.tip = tipOf(t);
-  t.d.mesh.position.set(t.x, (t.y ?? FY) + 0.012, t.z);
-  t.d.mesh.visible = false;
-  return t;
+export const tiles: Tile[] = UNLOCKS.map(unlock2 => {
+  const size = unlock2.size ?? (unlock2.gold ? 2.6 : 2.0);
+  const state = { ...unlock2, paid: 0, done: false, open: false };
+  const tile: Tile = Object.assign(state, { d: decal(size, (context, width, height) => drawTile(context, width, height, state)), tip: unlock2, half: size / 2 });
+  tile.tip = tipOf(tile);
+  tile.d.mesh.position.set(tile.x, (tile.y ?? FY) + 0.012, tile.z);
+  tile.d.mesh.visible = false;
+  return tile;
 });
 
-export function redrawTile(t: Tile) {
-  drawTile(t.d.ctx, 256, 256, { ...t, chips: t.stage === 3 });
-  t.d.tex.needsUpdate = true;
+export function redrawTile(tile: Tile) {
+  drawTile(tile.d.ctx, 256, 256, { ...tile, chips: tile.stage === 3 });
+  tile.d.tex.needsUpdate = true;
 }
 // Tiles drawn before the web font loaded fall back to a system font; redraw once it's ready.
 document.fonts?.ready?.then(() => tiles.forEach(redrawTile)).catch(() => {});
 
 /** Whether an upgrade tile has been bought. */
-export const isDone = (id: UnlockId) => tiles.some(t => t.id === id && t.done);
+export const isDone = (id: UnlockId) => tiles.some(tile => tile.id === id && tile.done);
 /** A stage's own upgrades: what its progress chip counts. */
-export const goal = (n: StageN) => tiles.filter(t => t.stage === n && !t.always && !t.gold);
-const built = (n: StageN) => goal(n).every(t => t.done);
+export const goal = (stageN: StageN) => tiles.filter(tile => tile.stage === stageN && !tile.always && !tile.gold);
+const built = (stageN: StageN) => goal(stageN).every(tile => tile.done);
 /** All of a stage's own upgrades are built. */
 export const stageBuilt = built;
 
-export function offered(t: Tile) {
+export function offered(tile: Tile) {
   // down in the cellar, once the bosses that reveal them are beaten (the buyout too)
-  if (t.stage === 3) return stage.n === 3 && !staging() && currentFight().beaten >= (t.beat ?? 0) && (!t.spar || !practiceDue()) && (!t.needs || isDone(t.needs));
+  if (tile.stage === 3) return stage.n === 3 && !staging() && currentFight().beaten >= (tile.beat ?? 0) && (!tile.spar || !practiceDue()) && (!tile.needs || isDone(tile.needs));
   // the gold tiles, once their stage is built: stage 2's only once Mr. Fugu's offer has been taken
-  if (t.gold) {
-    if (t.stage !== stage.n || staging() || !built(t.stage)) return false;
-    return t.stage !== 2 || offer.answer === 2;
+  if (tile.gold) {
+    if (tile.stage !== stage.n || staging() || !built(tile.stage)) return false;
+    return tile.stage !== 2 || offer.answer === 2;
   }
   // a new stage's tiles wait for the stage-up's show to finish
-  if (t.stage !== stage.n || staging()) return false;
-  return !t.needs || isDone(t.needs);
+  if (tile.stage !== stage.n || staging()) return false;
+  return !tile.needs || isDone(tile.needs);
 }
 
 /** Upgrades on offer all through the current stage (or every stage), once the stage-up's show is over and what they need is bought
  *  (the casino boat's games: and it's sailed in, as their tiles are on its deck). */
-const always = (t: Tile) => !!t.always && !staging() && (!t.needs || isDone(t.needs)) && (!!t.everywhere || t.stage === stage.n)
-  && (t.needs !== 'roulette' || casinoBoat.docked);
+const always = (tile: Tile) => !!tile.always && !staging() && (!tile.needs || isDone(tile.needs)) && (!!tile.everywhere || tile.stage === stage.n)
+  && (tile.needs !== 'roulette' || casinoBoat.docked);
 
 /** The tiles on offer last time, to spot new ones; null before the first look (at a fresh start or a loaded save). */
 let before: Set<Tile> | null = null;
@@ -247,33 +247,33 @@ export const onOffer = () => [...before ?? []];
  *  the cellar, every one that's been found: the arena's tiers and the buyout on tiles, the rest in their rooms' menus.) */
 /** `quiet`: point the way to what's new, but say nothing (a boss's win card has said it already: gong.ts). */
 export function visibleTiles(quiet = false) {
-  const next = tiles.filter(t => !t.done && !t.always && !t.shown && t.stage !== 3 && offered(t)).slice(0, 2);
-  const v = tiles.filter(t => !t.done && !t.menu && (always(t) || ((!!t.shown || t.stage === 3) && offered(t)) || next.includes(t)));
-  tiles.forEach(t => { t.d.mesh.visible = v.includes(t); });
+  const next = tiles.filter(tile => !tile.done && !tile.always && !tile.shown && tile.stage !== 3 && offered(tile)).slice(0, 2);
+  const tile = tiles.filter(tile2 => !tile2.done && !tile2.menu && (always(tile2) || ((!!tile2.shown || tile2.stage === 3) && offered(tile2)) || next.includes(tile2)));
+  tiles.forEach(tile2 => { tile2.d.mesh.visible = tile.includes(tile2); });
   // (and what's on the rooms' menus, for saying what's new)
-  const all = [...v, ...menuOffer()];
-  if (before) announce(all.filter(t => !before!.has(t)), quiet);
+  const all = [...tile, ...menuOffer()];
+  if (before) announce(all.filter(tile2 => !before!.has(tile2)), quiet);
   before = new Set(all);
-  return v;
+  return tile;
 }
 /** The cellar's upgrades on sale in the rooms' menus now. */
-export const menuOffer = () => tiles.filter(t => t.menu && !t.done && offered(t));
+export const menuOffer = () => tiles.filter(tile => tile.menu && !tile.done && offered(tile));
 /** A room's upgrades, in the menu's order: everything it sells, bought, on sale or still to be found. */
-export const menuTiles = (room: MenuRoom) => tiles.filter(t => t.menu === room);
+export const menuTiles = (room: MenuRoom) => tiles.filter(tile => tile.menu === room);
 /** The menus the player has looked at since something new came on sale in them (till then, an arrow points at it). */
 export const menuSeen = new Set<MenuRoom>();
 /** Says what's newly on offer, and points the way to it until the player has seen it (a room's menu: until they've
  *  looked at it). */
 function announce(fresh: Tile[], quiet = false) {
-  for (const t of fresh) {
-    if (t.menu) {
-      const room = t.menu;
+  for (const tile of fresh) {
+    if (tile.menu) {
+      const room = tile.menu;
       menuSeen.delete(room);
-      pointAt({ x: t.x, y: t.y ?? FY, z: t.z }, t.icon, () => !t.done && !menuSeen.has(room) && offered(t));
-    } else pointAt({ x: t.x, y: t.y ?? FY, z: t.z }, t.icon, () => t.d.mesh.visible);
+      pointAt({ x: tile.x, y: tile.y ?? FY, z: tile.z }, tile.icon, () => !tile.done && !menuSeen.has(room) && offered(tile));
+    } else pointAt({ x: tile.x, y: tile.y ?? FY, z: tile.z }, tile.icon, () => tile.d.mesh.visible);
   }
   // the gold tile has its own message ("Floe Sushi is ready to open")
-  const named = fresh.filter(t => !t.gold).map(t => t.name);
+  const named = fresh.filter(tile2 => !tile2.gold).map(tile2 => tile2.name);
   if (named.length && !quiet) { toast(named.length === 1 ? `New upgrade: ${named[0]}` : `New upgrades: ${named.join(', ')}`); chime(); }
 }
 
@@ -281,15 +281,15 @@ function announce(fresh: Tile[], quiet = false) {
  *  cellar, how many of the bosses are beaten. */
 export function stageProgress() {
   if (stage.n === 3) return currentFight().beaten / BOSSES.length;
-  const g = goal(stage.n);
-  return g.filter(t => t.done).length / g.length;
+  const tile = goal(stage.n);
+  return tile.filter(tile2 => tile2.done).length / tile.length;
 }
 
 /** Updates the stage chip: upgrades built, or (stage 3) bosses beaten. */
 export function showProgress() {
   if (stage.n === 3) { showStage(3, currentFight().beaten, BOSSES.length); return; }
-  const g = goal(stage.n);
-  showStage(stage.n, g.filter(t => t.done).length, g.length);
+  const tile = goal(stage.n);
+  showStage(stage.n, tile.filter(tile2 => tile2.done).length, tile.length);
 }
 showProgress();
 

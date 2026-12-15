@@ -96,20 +96,20 @@ export interface Counter extends CounterSpec {
   cash: Holder;
 }
 
-function makeCounter(o: CounterSpec, stockCap: number): Counter {
+function makeCounter(counterSpec: CounterSpec, stockCap: number): Counter {
   return {
-    ...o, queue: [], spawnT: 1, passT: 5, serveT: 0, meshes: [],
-    stock: new Holder(o.stockSlot, stockCap),
+    ...counterSpec, queue: [], spawnT: 1, passT: 5, serveT: 0, meshes: [],
+    stock: new Holder(counterSpec.stockSlot, stockCap),
     cash: new Holder(i => {
       const j = i % 6;
-      return V(o.cashPos.x + ((j % 2) - 0.5) * 0.44, FY + 0.03 + Math.floor(i / 6) * 0.065, o.cashPos.z + (Math.floor(j / 2) - 1) * 0.28);
+      return V(counterSpec.cashPos.x + ((j % 2) - 0.5) * 0.44, FY + 0.03 + Math.floor(i / 6) * 0.065, counterSpec.cashPos.z + (Math.floor(j / 2) - 1) * 0.28);
     }, 90),
   };
 }
 
 /** Puts a counter's meshes in the scene, hidden unless it's open. */
-function place(C: Counter, ...ms: Object3D[]) {
-  for (const m of ms) { if (!m.parent) scene.add(m); m.visible = C.enabled; C.meshes.push(m); }
+function place(counter: Counter, ...ms: Object3D[]) {
+  for (const object of ms) { if (!object.parent) scene.add(object); object.visible = counter.enabled; counter.meshes.push(object); }
 }
 /**
  * A counter `len` long and `depth` deep, its top in `top`'s colour, standing at (x, z) and turned `ry` (its customers on
@@ -118,17 +118,17 @@ function place(C: Counter, ...ms: Object3D[]) {
 function counterModel(len: number, depth: number, top: number, x: number, z: number, ry: number) {
   const body = mesh(new BoxGeometry(len, 0.9, depth), 0xE8F1F6, 0, 0.45, 0, true);
   const lid = mesh(new BoxGeometry(len + 0.1, 0.08, depth + 0.1), top, 0, 0.9, 0, true);
-  const [g, low, high] = quietly(() => [new Group(), new Group(), stall(len, depth, top).mesh()]);
-  g.position.set(x, FY, z); g.rotation.y = ry;
+  const [group, low, high] = quietly(() => [new Group(), new Group(), stall(len, depth, top).mesh()]);
+  group.position.set(x, FY, z); group.rotation.y = ry;
   low.add(body, lid);
-  g.add(low, high);
+  group.add(low, high);
   detail(low, high);
-  return g;
+  return group;
 }
 function dropPad(at: Vector3, icon: string) {
-  const d = decal(1.9, (c, w, h) => drawPad(c, w, h, icon));
-  d.mesh.position.set(at.x, FY + 0.01, at.z);
-  return d.mesh;
+  const decal2 = decal(1.9, (context, width2, height2) => drawPad(context, width2, height2, icon));
+  decal2.mesh.position.set(at.x, FY + 0.01, at.z);
+  return decal2.mesh;
 }
 
 /** The walk-up fish counter in the gap of the south fence, where the game starts out. */
@@ -193,10 +193,10 @@ place(TAKEOUT, counterModel(KIOSK.len, 0.8, 0xF2B33D, KIOSK.x, KIOSK.z, Math.PI 
 export const COUNTERS = [C1, SLED, TAKEOUT];
 
 /** Opens a counter: it starts taking customers, and its meshes show. Returns them for the pop-in. */
-function open(C: Counter) {
-  C.enabled = true;
-  C.meshes.forEach(m => { m.visible = true; });
-  return C.meshes;
+function open(counter: Counter) {
+  counter.enabled = true;
+  counter.meshes.forEach(object => { object.visible = true; });
+  return counter.meshes;
 }
 
 /** Fine fillets: fish sells for more at both stage 1 counters. */
@@ -207,7 +207,7 @@ export function repriceFish() {
 
 /** The 'sled' unlock: opens the sled window in the fence. */
 export function openSled() {
-  gapLogs.forEach(l => { l.visible = false; });
+  gapLogs.forEach(object => { object.visible = false; });
   return open(SLED);
 }
 
@@ -227,18 +227,18 @@ let shut: Object3D | null = null;
 export function shutSledWindow() {
   const stall = SLED.meshes[0];
   if (!stall.visible || shut) return null;
-  const { tex } = canvasTex(320, 150, (c, w, h) => {
-    c.fillStyle = '#C0392B'; rr(c, 4, 4, w - 8, h - 8, 18); c.fill();
-    c.strokeStyle = '#F2C14E'; c.lineWidth = 6; rr(c, 12, 12, w - 24, h - 24, 12); c.stroke();
-    c.fillStyle = '#FFF4E6'; c.beginPath(); c.arc(62, h / 2, 38, 0, Math.PI * 2); c.fill();
-    drawIcon(c, '🥡', 62, h / 2, 54);
+  const { tex } = canvasTex(320, 150, (context, width2, height2) => {
+    context.fillStyle = '#C0392B'; rr(context, 4, 4, width2 - 8, height2 - 8, 18); context.fill();
+    context.strokeStyle = '#F2C14E'; context.lineWidth = 6; rr(context, 12, 12, width2 - 24, height2 - 24, 12); context.stroke();
+    context.fillStyle = '#FFF4E6'; context.beginPath(); context.arc(62, height2 / 2, 38, 0, Math.PI * 2); context.fill();
+    drawIcon(context, '🥡', 62, height2 / 2, 54);
     // the two lines, each shrunk to fit beside the badge
     const line = (text: string, y: number, size: number, colour: string) => {
-      c.font = `800 ${size}px ${FONT}`;
-      const k = Math.min(1, 186 / c.measureText(text).width);
-      c.save(); c.translate(206, y); c.scale(k, k);
-      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = colour; c.fillText(text, 0, 0);
-      c.restore();
+      context.font = `800 ${size}px ${FONT}`;
+      const factor = Math.min(1, 186 / context.measureText(text).width);
+      context.save(); context.translate(206, y); context.scale(factor, factor);
+      context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillStyle = colour; context.fillText(text, 0, 0);
+      context.restore();
     };
     line('Sushi takeout', 58, 40, '#FFF4E6');
     line('Coming soon', 102, 36, '#F2C14E');
@@ -264,71 +264,71 @@ const SIGN_TURN = Math.atan2(5, 12);
 export const leaving: Customer[] = [];
 
 /** A customer for `C` at `at`, wanting `want` (none, for a driver going by). */
-function newCustomer(C: Counter, at: Vector3, want: number) {
-  const isSled = C.isSled;
-  const g = isSled ? makeSled(pick(PARKAS), pick(PARKAS), crowd()) : new Person(pick(PARKAS), 'parka', crowd());
-  g.position.copy(at); scene.add(g);
-  const bt = canvasTex(128, 128, (c, w, h) => drawBubble(c, w, h, want, 1, C.icon));
+function newCustomer(counter: Counter, at: Vector3, want: number) {
+  const isSled = counter.isSled;
+  const group = isSled ? makeSled(pick(PARKAS), pick(PARKAS), crowd()) : new Person(pick(PARKAS), 'parka', crowd());
+  group.position.copy(at); scene.add(group);
+  const bt = canvasTex(128, 128, (context, width2, height2) => drawBubble(context, width2, height2, want, 1, counter.icon));
   const sp = new Sprite(new SpriteMaterial({ map: bt.tex, depthTest: false }));
   sp.scale.set(0.8, 0.8, 1); sp.position.set(0, isSled ? 2.0 : 1.75, 0); sp.renderOrder = 5; sp.visible = false;
-  g.add(sp);
+  group.add(sp);
   const mood = newMoodSprite(isSled ? 1.75 : 1.55);
-  g.add(mood);
-  const c: Customer = {
-    g, want, got: 0, h: isSled ? C.faceH : -Math.PI / 2, speed: isSled ? 5 : 2.4, isSled,
+  group.add(mood);
+  const customer: Customer = {
+    g: group, want, got: 0, h: isSled ? counter.faceH : -Math.PI / 2, speed: isSled ? 5 : 2.4, isSled,
     moving: false, arrived: false, queued: false, wait: 0, payT: 0, bubble: sp, bt, drawn: -1, mood, path: [], held: 0, stopped: false,
     out: null,
     hands: new Holder(isSled
       // on the seat behind the driver, whichever way the sled is facing
-      ? i => { const p = g.position, j = i % 2; return V(p.x + (j - 0.5) * 0.36, 0.66 + Math.floor(i / 2) * 0.105, p.z - Math.cos(c.h) * 0.52); }
-      : i => carrySlot(c, i), 12),
+      ? i => { const point = group.position, j = i % 2; return V(point.x + (j - 0.5) * 0.36, 0.66 + Math.floor(i / 2) * 0.105, point.z - Math.cos(customer.h) * 0.52); }
+      : i => carrySlot(customer, i), 12),
   };
-  return c;
+  return customer;
 }
 
-function spawnCustomer(C: Counter) {
-  C.queue.push(newCustomer(C, C.spawn(), randi(C.want[0], C.want[1])));
+function spawnCustomer(counter: Counter) {
+  counter.queue.push(newCustomer(counter, counter.spawn(), randi(counter.want[0], counter.want[1])));
 }
 
 /** Now and then, a driver on the far lane going the other way: they drive on by without stopping at the counter. */
-function passBy(C: Counter, dt: number) {
-  if (!C.oncoming || (C.passT -= dt) > 0) return;
-  C.passT = rand(6, 16);
-  const [from, to] = C.oncoming, c = newCustomer(C, from, 0);
-  c.h = Math.atan2(to.x - from.x, to.z - from.z);
-  c.path = [to.clone()]; leaving.push(c);
+function passBy(counter: Counter, dt: number) {
+  if (!counter.oncoming || (counter.passT -= dt) > 0) return;
+  counter.passT = rand(6, 16);
+  const [from, to] = counter.oncoming, customer = newCustomer(counter, from, 0);
+  customer.h = Math.atan2(to.x - from.x, to.z - from.z);
+  customer.path = [to.clone()]; leaving.push(customer);
 }
 
 /** Redraws the order bubble when the count or the patience ring has changed. */
-function showOrder(C: Counter, c: Customer, left: number) {
-  const key = (c.want - c.got) * 100 + patienceStep(left);
-  if (key === c.drawn) return;
-  c.drawn = key;
-  drawBubble(c.bt.ctx, 128, 128, c.want - c.got, left, C.icon);
-  c.bt.tex.needsUpdate = true;
+function showOrder(counter: Counter, customer: Customer, left: number) {
+  const key = (customer.want - customer.got) * 100 + patienceStep(left);
+  if (key === customer.drawn) return;
+  customer.drawn = key;
+  drawBubble(customer.bt.ctx, 128, 128, customer.want - customer.got, left, counter.icon);
+  customer.bt.tex.needsUpdate = true;
 }
 
 /** Bills for what a customer is holding fly onto the counter's cash stack. */
-function pay(C: Counter, c: Customer) {
-  const from = c.g.position.clone(); from.y = 1;
+function pay(counter: Counter, customer: Customer) {
+  const from = customer.g.position.clone(); from.y = 1;
   // (in stage 3, the kiosk's takings are Mr. Fugu's rent, all or most of them)
-  const values = toTill(c.hands.all().map(m => (m.userData.value as number | undefined) ?? C.price));
-  values.forEach((v, i) => {
-    const b = newBill(v); b.position.copy(from);
-    if (C.cash.hasRoom()) C.cash.receive(b, 0.35 + i * 0.04, 1.0);
+  const values = toTill(customer.hands.all().map(mesh2 => (mesh2.userData.value as number | undefined) ?? counter.price));
+  values.forEach((value2, i) => {
+    const second = newBill(value2); second.position.copy(from);
+    if (counter.cash.hasRoom()) counter.cash.receive(second, 0.35 + i * 0.04, 1.0);
     else {
       // Cash stack is full: fold the value into the top bill instead.
-      const top = C.cash.items[C.cash.items.length - 1];
-      if (top) addBillValue(top, v); else C.cash.receive(b, 0.35, 1.0);
+      const top = counter.cash.items[counter.cash.items.length - 1];
+      if (top) addBillValue(top, value2); else counter.cash.receive(second, 0.35, 1.0);
     }
   });
-  if (values.length) { popText('+' + money(values.reduce((a, v) => a + v, 0)), C.cashPos); till(C.cashPos); glint(V(C.cashPos.x, FY + 0.5, C.cashPos.z)); }
+  if (values.length) { popText('+' + money(values.reduce((total, value2) => total + value2, 0)), counter.cashPos); till(counter.cashPos); glint(V(counter.cashPos.x, FY + 0.5, counter.cashPos.z)); }
 }
 
-function depart(C: Counter, c: Customer, stars?: number) {
-  if (stars !== undefined) { frontReview(stars); popStars(stars, c.g.position); review(stars, c.g.position); }
-  c.bubble.visible = false; c.mood.visible = false;
-  c.path = C.exit(); leaving.push(c);
+function depart(counter: Counter, customer: Customer, stars?: number) {
+  if (stars !== undefined) { frontReview(stars); popStars(stars, customer.g.position); review(stars, customer.g.position); }
+  customer.bubble.visible = false; customer.mood.visible = false;
+  customer.path = counter.exit(); leaving.push(customer);
 }
 
 // ---------- on the road ----------
@@ -338,13 +338,13 @@ function depart(C: Counter, c: Customer, stars?: number) {
  */
 const AHEAD = 4.2, LANE = 0.85;
 /** Whether `o` is in the road ahead of `c`, driving towards `tgt`, within `reach`. */
-function ahead(c: Customer, tgt: XZ, o: XZ, reach: number) {
-  const p = c.g.position, dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz);
-  const ox = o.x - p.x, oz = o.z - p.z, along = (ox * dx + oz * dz) / d;
-  return along > 0.3 && along < reach && Math.abs(ox * dz - oz * dx) / d < LANE;
+function ahead(customer: Customer, tgt: XZ, point: XZ, reach: number) {
+  const position2 = customer.g.position, dx = tgt.x - position2.x, dz = tgt.z - position2.z, distance = Math.hypot(dx, dz);
+  const ox = point.x - position2.x, oz = point.z - position2.z, along = (ox * dx + oz * dz) / distance;
+  return along > 0.3 && along < reach && Math.abs(ox * dz - oz * dx) / distance < LANE;
 }
 /** Every driver on the road: queuing, or on the way home. */
-const drivers = () => leaving.concat(...COUNTERS.map(C => C.queue)).filter(c => c.isSled);
+const drivers = () => leaving.concat(...COUNTERS.map(counter => counter.queue)).filter(customer => customer.isSled);
 
 /**
  * Moves a customer towards `tgt`; returns true once there. Drivers stop for the player in the road ahead (on the
@@ -352,28 +352,28 @@ const drivers = () => leaving.concat(...COUNTERS.map(C => C.queue)).filter(c => 
  * driver beeps, then leans on the horn with an angry face, again and again, until the road's clear. If that doesn't
  * work, they get out and boop the player back onto the pavement.
  */
-function drive(c: Customer, tgt: XZ, dt: number) {
-  if (c.out) { getOut(c, c.out, dt); c.stopped = true; c.moving = false; return false; }
-  const going = c.isSled && Math.hypot(tgt.x - c.g.position.x, tgt.z - c.g.position.z) > 0.06;
+function drive(customer: Customer, tgt: XZ, dt: number) {
+  if (customer.out) { getOut(customer, customer.out, dt); customer.stopped = true; customer.moving = false; return false; }
+  const going = customer.isSled && Math.hypot(tgt.x - customer.g.position.x, tgt.z - customer.g.position.z) > 0.06;
   // (not the player down in the cellar, under the road)
-  const byPlayer = going && !level.down && ahead(c, tgt, player.g.position, AHEAD);
-  c.stopped = byPlayer || (going && drivers().some(o => o !== c && o.stopped && ahead(c, tgt, o.g.position, 2.8)));
+  const byPlayer = going && !level.down && ahead(customer, tgt, player.g.position, AHEAD);
+  customer.stopped = byPlayer || (going && drivers().some(customer2 => customer2 !== customer && customer2.stopped && ahead(customer, tgt, customer2.g.position, 2.8)));
   if (!byPlayer) {
-    if (c.held) c.mood.visible = false;
-    c.held = 0;
+    if (customer.held) customer.mood.visible = false;
+    customer.held = 0;
   } else {
-    const was = c.held;
-    c.held += dt;
-    if (was < 0.6 && c.held >= 0.6) honk(c.g.position);
+    const was = customer.held;
+    customer.held += dt;
+    if (was < 0.6 && customer.held >= 0.6) honk(customer.g.position);
     // past 2.5 seconds, a long angry blast every 2.2
-    const blasts = (t: number) => (t < 2.5 ? 0 : 1 + Math.floor((t - 2.5) / 2.2));
-    if (blasts(c.held) > blasts(was)) honk(c.g.position, true);
-    c.mood.visible = c.held > 1.2;
-    if (c.mood.visible) c.mood.material = moodMat(c.held > 2.5 ? 'angry' : 'meh');
-    if (c.held >= BOOP_AT && !booping) c.out = outOfSeat(c);
+    const blasts = (time: number) => (time < 2.5 ? 0 : 1 + Math.floor((time - 2.5) / 2.2));
+    if (blasts(customer.held) > blasts(was)) honk(customer.g.position, true);
+    customer.mood.visible = customer.held > 1.2;
+    if (customer.mood.visible) customer.mood.material = moodMat(customer.held > 2.5 ? 'angry' : 'meh');
+    if (customer.held >= BOOP_AT && !booping) customer.out = outOfSeat(customer);
   }
-  if (c.stopped) { c.moving = false; return false; }
-  return moveEnt(c, tgt, dt);
+  if (customer.stopped) { customer.moving = false; return false; }
+  return moveEnt(customer, tgt, dt);
 }
 
 // ---------- getting out ----------
@@ -392,83 +392,83 @@ interface Out {
 }
 
 /** The world spot `x` across and `z` along from the middle of a sled. */
-function onSled(c: Customer, x: number, z: number) {
-  const p = c.g.position, cs = Math.cos(c.h), sn = Math.sin(c.h);
-  return V(p.x + x * cs + z * sn, 0, p.z - x * sn + z * cs);
+function onSled(customer: Customer, x: number, z: number) {
+  const point = customer.g.position, cs = Math.cos(customer.h), sn = Math.sin(customer.h);
+  return V(point.x + x * cs + z * sn, 0, point.z - x * sn + z * cs);
 }
 const SEAT_Y = 0.28, SEAT_Z = 0.1;
 
-function outOfSeat(c: Customer): Out {
-  booping = c;
-  const d = c.g.children.find((o): o is Person => o instanceof Person)!;
+function outOfSeat(customer: Customer): Out {
+  booping = customer;
+  const person = customer.g.children.find((object): object is Person => object instanceof Person)!;
   // out on the side the player's on
-  const p = c.g.position, q = player.g.position;
-  const side = (q.x - p.x) * Math.cos(c.h) - (q.z - p.z) * Math.sin(c.h) < 0 ? -1 : 1;
-  const w: Walker = { g: new Object3D(), h: c.h, speed: 3, moving: false };
-  w.g.position.copy(onSled(c, 0, SEAT_Z));
-  const roadX = Math.abs(p.x - ROAD1_X) < Math.abs(p.x - ROAD2_X) ? ROAD1_X : ROAD2_X;
-  return { d, w, step: 'out', t: 0, door: onSled(c, side * 0.85, SEAT_Z), roadX };
+  const point = customer.g.position, position2 = player.g.position;
+  const side = (position2.x - point.x) * Math.cos(customer.h) - (position2.z - point.z) * Math.sin(customer.h) < 0 ? -1 : 1;
+  const walker: Walker = { g: new Object3D(), h: customer.h, speed: 3, moving: false };
+  walker.g.position.copy(onSled(customer, 0, SEAT_Z));
+  const roadX = Math.abs(point.x - ROAD1_X) < Math.abs(point.x - ROAD2_X) ? ROAD1_X : ROAD2_X;
+  return { d: person, w: walker, step: 'out', t: 0, door: onSled(customer, side * 0.85, SEAT_Z), roadX };
 }
 
 /** Puts the driver where their walker is, on the ground (or at `y` on the sled), with their angry face over them. */
-function standAt(c: Customer, o: Out, y = groundY(o.w.g.position) - c.g.position.y) {
-  const p = c.g.position, at = o.w.g.position, dx = at.x - p.x, dz = at.z - p.z, cs = Math.cos(c.h), sn = Math.sin(c.h);
-  o.d.position.set(dx * cs - dz * sn, y, dx * sn + dz * cs);
-  o.d.rotation.y = o.w.h - c.h;
-  c.mood.position.set(o.d.position.x, o.d.position.y + 1.55 * o.d.style.height, o.d.position.z);
-  c.mood.visible = true; c.mood.material = moodMat('angry');
+function standAt(customer: Customer, out2: Out, y = groundY(out2.w.g.position) - customer.g.position.y) {
+  const point = customer.g.position, at = out2.w.g.position, dx = at.x - point.x, dz = at.z - point.z, cs = Math.cos(customer.h), sn = Math.sin(customer.h);
+  out2.d.position.set(dx * cs - dz * sn, y, dx * sn + dz * cs);
+  out2.d.rotation.y = out2.w.h - customer.h;
+  customer.mood.position.set(out2.d.position.x, out2.d.position.y + 1.55 * out2.d.style.height, out2.d.position.z);
+  customer.mood.visible = true; customer.mood.material = moodMat('angry');
 }
 
 /** A hop between the seat and the spot beside the sled, `k` 0 to 1 of the way out. */
-function hopOut(c: Customer, o: Out, k: number) {
-  o.w.g.position.lerpVectors(onSled(c, 0, SEAT_Z), o.door, k);
-  o.d.scale.setScalar((0.85 + 0.15 * k) * o.d.style.height);
-  const ground = groundY(o.door) - c.g.position.y;
-  standAt(c, o, SEAT_Y + (ground - SEAT_Y) * k + Math.sin(Math.PI * k) * 0.25);
+function hopOut(customer: Customer, out2: Out, factor: number) {
+  out2.w.g.position.lerpVectors(onSled(customer, 0, SEAT_Z), out2.door, factor);
+  out2.d.scale.setScalar((0.85 + 0.15 * factor) * out2.d.style.height);
+  const ground = groundY(out2.door) - customer.g.position.y;
+  standAt(customer, out2, SEAT_Y + (ground - SEAT_Y) * factor + Math.sin(Math.PI * factor) * 0.25);
 }
 
 /**
  * Out of the sled, over to the player, a shove that hops them back onto the pavement on their side of the road,
  * back to the sled and in again. If the player gets off the road on their own first, the driver goes back.
  */
-function getOut(c: Customer, o: Out, dt: number) {
-  const q = player.g.position;
-  o.t += dt;
-  if (o.step === 'out') {
-    hopOut(c, o, Math.min(1, o.t / 0.3));
-    if (o.t >= 0.3) { o.step = 'walk'; o.t = 0; }
-  } else if (o.step === 'walk') {
-    if (Math.abs(q.x - o.roadX) > ROAD_HALF + 0.2 || player.booped) { o.step = 'back'; return; }
-    const at = o.w.g.position, d = Math.max(0.01, Math.hypot(q.x - at.x, q.z - at.z));
-    const near = moveEnt(o.w, { x: q.x + (at.x - q.x) / d * 0.55, z: q.z + (at.z - q.z) / d * 0.55 }, dt);
-    animPerson(o.d, o.w.moving, dt, false);
-    standAt(c, o);
-    if (near) { o.step = 'shove'; o.t = 0; o.w.h = Math.atan2(q.x - at.x, q.z - at.z); standAt(c, o); }
-  } else if (o.step === 'shove') {
+function getOut(customer: Customer, out2: Out, dt: number) {
+  const position2 = player.g.position;
+  out2.t += dt;
+  if (out2.step === 'out') {
+    hopOut(customer, out2, Math.min(1, out2.t / 0.3));
+    if (out2.t >= 0.3) { out2.step = 'walk'; out2.t = 0; }
+  } else if (out2.step === 'walk') {
+    if (Math.abs(position2.x - out2.roadX) > ROAD_HALF + 0.2 || player.booped) { out2.step = 'back'; return; }
+    const at = out2.w.g.position, distance = Math.max(0.01, Math.hypot(position2.x - at.x, position2.z - at.z));
+    const near = moveEnt(out2.w, { x: position2.x + (at.x - position2.x) / distance * 0.55, z: position2.z + (at.z - position2.z) / distance * 0.55 }, dt);
+    animPerson(out2.d, out2.w.moving, dt, false);
+    standAt(customer, out2);
+    if (near) { out2.step = 'shove'; out2.t = 0; out2.w.h = Math.atan2(position2.x - at.x, position2.z - at.z); standAt(customer, out2); }
+  } else if (out2.step === 'shove') {
     // arms back, then out
-    const k = o.t / 0.2;
-    o.d.arms.forEach(a => { a.rotation.x = k < 1 ? 0.5 * k : -1.6; });
-    if (k >= 1 && o.t - dt < 0.2) {
-      const side = Math.sign(q.x - o.roadX) || Math.sign(q.x - o.w.g.position.x) || -1;
-      player.h = Math.atan2(o.w.g.position.x - q.x, o.w.g.position.z - q.z);
-      hop({ x: o.roadX + side * (ROAD_HALF + 0.5), z: q.z });
-      boop(q);
-      popText('Boop!', q);
+    const factor = out2.t / 0.2;
+    out2.d.arms.forEach(group => { group.rotation.x = factor < 1 ? 0.5 * factor : -1.6; });
+    if (factor >= 1 && out2.t - dt < 0.2) {
+      const side = Math.sign(position2.x - out2.roadX) || Math.sign(position2.x - out2.w.g.position.x) || -1;
+      player.h = Math.atan2(out2.w.g.position.x - position2.x, out2.w.g.position.z - position2.z);
+      hop({ x: out2.roadX + side * (ROAD_HALF + 0.5), z: position2.z });
+      boop(position2);
+      popText('Boop!', position2);
     }
-    if (o.t >= 0.55) { o.step = 'back'; o.t = 0; }
-  } else if (o.step === 'back') {
-    const there = moveEnt(o.w, o.door, dt);
-    animPerson(o.d, o.w.moving, dt, false);
-    standAt(c, o);
-    if (there) { o.step = 'in'; o.t = 0; }
+    if (out2.t >= 0.55) { out2.step = 'back'; out2.t = 0; }
+  } else if (out2.step === 'back') {
+    const there = moveEnt(out2.w, out2.door, dt);
+    animPerson(out2.d, out2.w.moving, dt, false);
+    standAt(customer, out2);
+    if (there) { out2.step = 'in'; out2.t = 0; }
   } else {
-    hopOut(c, o, Math.max(0, 1 - o.t / 0.3));
-    if (o.t >= 0.3) {
-      o.d.position.set(0, SEAT_Y, SEAT_Z); o.d.rotation.y = 0;
-      o.d.legs.forEach(l => { l.rotation.x = 0; });
-      o.d.arms.forEach(a => { a.rotation.x = -1.1; });
-      c.mood.position.set(0, 1.75, 0); c.mood.visible = false;
-      c.out = null; c.held = 0; booping = null;
+    hopOut(customer, out2, Math.max(0, 1 - out2.t / 0.3));
+    if (out2.t >= 0.3) {
+      out2.d.position.set(0, SEAT_Y, SEAT_Z); out2.d.rotation.y = 0;
+      out2.d.legs.forEach(group => { group.rotation.x = 0; });
+      out2.d.arms.forEach(group => { group.rotation.x = -1.1; });
+      customer.mood.position.set(0, 1.75, 0); customer.mood.visible = false;
+      customer.out = null; customer.held = 0; booping = null;
     }
   }
 }
@@ -480,50 +480,50 @@ const facing = (from: XZ, to: XZ) => Math.atan2(to.x - from.x, to.z - from.z);
  *  by on the road, and nobody waiting loses patience. */
 export const calm = { on: false };
 
-export function updCounter(C: Counter, dt: number) {
-  if (!C.enabled) return;
-  if (!calm.on) C.spawnT -= dt;
+export function updCounter(counter: Counter, dt: number) {
+  if (!counter.enabled) return;
+  if (!calm.on) counter.spawnT -= dt;
   // marketing brings customers in faster and lets the queue grow longer
-  if (C.spawnT <= 0 && C.queue.length < C.maxQ + Math.floor(mods[C.crowd] * C.qPer)) {
-    C.spawnT = C.spawnEvery * rand(.7, 1.3) / demand() / boost(C.crowd);
-    spawnCustomer(C);
+  if (counter.spawnT <= 0 && counter.queue.length < counter.maxQ + Math.floor(mods[counter.crowd] * counter.qPer)) {
+    counter.spawnT = counter.spawnEvery * rand(.7, 1.3) / demand() / boost(counter.crowd);
+    spawnCustomer(counter);
   }
-  if (!calm.on) passBy(C, dt);
-  C.queue.forEach((c, i) => {
-    c.arrived = drive(c, C.slot(i), dt);
-    if (c.arrived) { c.h = i === 0 || C.isSled ? C.faceH : facing(C.slot(i), C.slot(i - 1)); c.queued = true; }
-    if (c.queued && !calm.on) c.wait += dt;
-    const left = 1 - c.wait / C.patience;
-    c.bubble.visible = i === 0 && c.arrived && c.got < c.want;
-    if (c.bubble.visible) showOrder(C, c, left);
-    if (c.held) return; // held up on the road: drive() shows how they feel about it
-    c.mood.visible = i > 0 && c.queued && left < 0.5;
-    if (c.mood.visible) c.mood.material = moodMat(left < 0.25 ? 'angry' : 'meh');
+  if (!calm.on) passBy(counter, dt);
+  counter.queue.forEach((customer, i) => {
+    customer.arrived = drive(customer, counter.slot(i), dt);
+    if (customer.arrived) { customer.h = i === 0 || counter.isSled ? counter.faceH : facing(counter.slot(i), counter.slot(i - 1)); customer.queued = true; }
+    if (customer.queued && !calm.on) customer.wait += dt;
+    const left = 1 - customer.wait / counter.patience;
+    customer.bubble.visible = i === 0 && customer.arrived && customer.got < customer.want;
+    if (customer.bubble.visible) showOrder(counter, customer, left);
+    if (customer.held) return; // held up on the road: drive() shows how they feel about it
+    customer.mood.visible = i > 0 && customer.queued && left < 0.5;
+    if (customer.mood.visible) customer.mood.material = moodMat(left < 0.25 ? 'angry' : 'meh');
   });
   // Out of patience: leave without the rest of the order, paying only for what they got.
-  for (let i = C.queue.length - 1; i >= 0; i--) {
-    const c = C.queue[i];
-    if (c.wait >= C.patience && c.got < c.want && c.hands.incoming === 0) {
-      C.queue.splice(i, 1);
-      pay(C, c);
-      depart(C, c, 1);
+  for (let i = counter.queue.length - 1; i >= 0; i--) {
+    const customer = counter.queue[i];
+    if (customer.wait >= counter.patience && customer.got < customer.want && customer.hands.incoming === 0) {
+      counter.queue.splice(i, 1);
+      pay(counter, customer);
+      depart(counter, customer, 1);
     }
   }
-  const f = C.queue[0];
-  if (f && f.arrived && f.got < f.want) {
-    C.serveT -= dt;
-    if (C.serveT <= 0 && C.stock.items.length) {
-      C.serveT = 0.16;
-      f.hands.receive(C.stock.take()!, 0.3, 0.6);
-      f.got++;
+  const customer2 = counter.queue[0];
+  if (customer2 && customer2.arrived && customer2.got < customer2.want) {
+    counter.serveT -= dt;
+    if (counter.serveT <= 0 && counter.stock.items.length) {
+      counter.serveT = 0.16;
+      customer2.hands.receive(counter.stock.take()!, 0.3, 0.6);
+      customer2.got++;
     }
   }
-  if (f && f.got >= f.want && f.hands.incoming === 0) {
-    f.payT += dt;
-    if (f.payT > 0.2) {
-      pay(C, f);
-      C.queue.shift();
-      depart(C, f, starsFor(1 - f.wait / C.patience));
+  if (customer2 && customer2.got >= customer2.want && customer2.hands.incoming === 0) {
+    customer2.payT += dt;
+    if (customer2.payT > 0.2) {
+      pay(counter, customer2);
+      counter.queue.shift();
+      depart(counter, customer2, starsFor(1 - customer2.wait / counter.patience));
     }
   }
 }
@@ -533,9 +533,9 @@ export function updCounter(C: Counter, dt: number) {
  * holding and goes home without a review. Their meshes stay up, for the stage-up to take down.
  */
 export function closeMarket() {
-  for (const C of [C1, SLED]) {
-    C.enabled = false;
-    for (const c of C.queue.splice(0)) { pay(C, c); depart(C, c); }
+  for (const counter of [C1, SLED]) {
+    counter.enabled = false;
+    for (const customer of counter.queue.splice(0)) { pay(counter, customer); depart(counter, customer); }
   }
 }
 
@@ -549,10 +549,10 @@ export function marketLeftovers() {
 
 export function updLeaving(dt: number) {
   for (let i = leaving.length - 1; i >= 0; i--) {
-    const c = leaving[i];
-    if (drive(c, c.path[0], dt)) c.path.shift();
-    if (!c.path.length) {
-      scene.remove(c.g); c.hands.clear(); c.bt.tex.dispose(); c.bubble.material.dispose();
+    const customer = leaving[i];
+    if (drive(customer, customer.path[0], dt)) customer.path.shift();
+    if (!customer.path.length) {
+      scene.remove(customer.g); customer.hands.clear(); customer.bt.tex.dispose(); customer.bubble.material.dispose();
       leaving.splice(i, 1);
     }
   }
@@ -560,9 +560,9 @@ export function updLeaving(dt: number) {
 
 /** Facing, walk animation and carried items for every customer. */
 export function postCustomers(dt: number) {
-  for (const c of leaving.concat(...COUNTERS.map(C => C.queue))) {
-    c.g.rotation.y = c.h;
-    if (c.g instanceof Person) { animPerson(c.g, c.moving, dt, c.hands.n > 0); c.hands.layout(c.h); }
-    else c.hands.layout(0);
+  for (const customer of leaving.concat(...COUNTERS.map(counter => counter.queue))) {
+    customer.g.rotation.y = customer.h;
+    if (customer.g instanceof Person) { animPerson(customer.g, customer.moving, dt, customer.hands.count2 > 0); customer.hands.layout(customer.h); }
+    else customer.hands.layout(0);
   }
 }

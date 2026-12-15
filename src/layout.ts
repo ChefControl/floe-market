@@ -86,22 +86,22 @@ export const DOORS: { a: CellarRoom; b: CellarRoom; x0: number; x1: number; z0: 
   { a: 'den', b: 'vip', x0: VIP.x1 - 2.55, x1: VIP.x1 - 1.35, z0: DEN.z1, z1: VIP.z0 },
 ];
 /** Whether `p` is in the Undertow: the club, or one of its side rooms (Harry's office, Tommy's card room, Eddie's room). */
-export const inUndertow = (p: { x: number; z: number }) =>
-  [DEN, LOANS, VIP, CARDS].some(r => p.x > r.x0 - 0.5 && p.x < r.x1 + 0.5 && p.z > r.z0 - 0.5 && p.z < r.z1 + 0.5);
+export const inUndertow = (point: { x: number; z: number }) =>
+  [DEN, LOANS, VIP, CARDS].some(radius => point.x > radius.x0 - 0.5 && point.x < radius.x1 + 0.5 && point.z > radius.z0 - 0.5 && point.z < radius.z1 + 0.5);
 /** Which of the cellar's rooms have been found: the grow room once the first boss is beaten, the Undertow (and its side
  *  rooms) once the doorman lets you in. */
 export const found = { grow: false, den: false };
-const shown = (r: CellarRoom) => (r !== 'grow' || found.grow) && ((r !== 'den' && r !== 'loans' && r !== 'vip' && r !== 'cards') || found.den);
+const shown = (cellarRoom: CellarRoom) => (cellarRoom !== 'grow' || found.grow) && ((cellarRoom !== 'den' && cellarRoom !== 'loans' && cellarRoom !== 'vip' && cellarRoom !== 'cards') || found.den);
 /** How far a walker's middle keeps from a cellar wall: about their width, so they stop at its face, not halfway in. */
 const BODY = 0.2;
 const cellarFloors = () => [
-  ...(Object.entries(ROOMS) as [CellarRoom, typeof ARENA][]).filter(([k]) => shown(k))
-    .map(([, r]) => ({ x0: r.x0 + BODY, x1: r.x1 - BODY, z0: r.z0 + BODY, z1: r.z1 - BODY })),
+  ...(Object.entries(ROOMS) as [CellarRoom, typeof ARENA][]).filter(([cellarRoom]) => shown(cellarRoom))
+    .map(([, radius]) => ({ x0: radius.x0 + BODY, x1: radius.x1 - BODY, z0: radius.z0 + BODY, z1: radius.z1 - BODY })),
   // a doorway reaches that far into the rooms either side (across the wall it's in: its narrow way), to meet them
-  ...DOORS.filter(d => shown(d.a) && shown(d.b)).map(d => d.x1 - d.x0 < d.z1 - d.z0
-    ? { x0: d.x0 - BODY, x1: d.x1 + BODY, z0: d.z0, z1: d.z1 }
-    : { x0: d.x0, x1: d.x1, z0: d.z0 - BODY, z1: d.z1 + BODY }),
-].map(r => ({ ...r, y: CELLAR_Y }));
+  ...DOORS.filter(distance => shown(distance.a) && shown(distance.b)).map(distance => distance.x1 - distance.x0 < distance.z1 - distance.z0
+    ? { x0: distance.x0 - BODY, x1: distance.x1 + BODY, z0: distance.z0, z1: distance.z1 }
+    : { x0: distance.x0, x1: distance.x1, z0: distance.z0 - BODY, z1: distance.z1 + BODY }),
+].map(radius => ({ ...radius, y: CELLAR_Y }));
 
 export interface Area { x0: number; x1: number; z0: number; z1: number; y: number }
 const area = (x0: number, x1: number, z0: number, z1: number, y = FY): Area => ({ x0, x1, z0, z1, y });
@@ -125,9 +125,9 @@ const PIER_AREAS = [
   area(PIER.arm.x0 + 0.25, PIER.x1 - 0.25, PIER.arm.z0 + 0.25, PIER.arm.z1 - 0.25),
 ];
 /** The pier's ground: up its ramp from the dock's level, then its own. */
-const pierY = (p: XZ) => FY + (PIER.y - FY) * Math.max(0, Math.min(1, (PIER.edge - p.z) / PIER.ramp));
+const pierY = (point: XZ) => FY + (PIER.y - FY) * Math.max(0, Math.min(1, (PIER.edge - point.z) / PIER.ramp));
 /** On the pier (anywhere up top), or null. */
-const onPier = (p: XZ) => PIER_AREAS.some(a => inside(a, p)) && p.z < DECK.z0;
+const onPier = (point: XZ) => PIER_AREAS.some(first => inside(first, point)) && point.z < DECK.z0;
 
 // ---------- stage 2 ----------
 /** The restaurant's floor: x -10..10, z 1.5..15.5. */
@@ -216,20 +216,20 @@ const STAIRS = area(along(DECKS.stairs.x0), along(DECKS.stairs.x1), across(-DECK
 const UPPER_DECK = area(along(DECKS.stern), along(DECKS.front), across(-SHIP.beam + 0.5), across(SHIP.beam - 0.5), UPPER);
 const casinoAreas = () => !casinoBoat.open ? [] : casinoBoat.docked ? [QUAY_FLOOR, GANGWAY, FOREDECK, STAIRS, UPPER_DECK] : [QUAY_FLOOR];
 /** Height of the harbor's floor at `p`: the quay and the main deck, the stairs climbing, or the upper deck; null off it. */
-function casinoY(p: XZ) {
+function casinoY(point: XZ) {
   if (!casinoBoat.open) return null;
-  if (!casinoBoat.docked) return inside(QUAY_FLOOR, p) ? FY : null;
-  if (inside(STAIRS, p)) return FY + (UPPER - FY) * (STAIRS.x1 - p.x) / (STAIRS.x1 - STAIRS.x0);
-  if (inside(UPPER_DECK, p)) return UPPER;
-  return [QUAY_FLOOR, GANGWAY, FOREDECK].some(a => inside(a, p)) ? FY : null;
+  if (!casinoBoat.docked) return inside(QUAY_FLOOR, point) ? FY : null;
+  if (inside(STAIRS, point)) return FY + (UPPER - FY) * (STAIRS.x1 - point.x) / (STAIRS.x1 - STAIRS.x0);
+  if (inside(UPPER_DECK, point)) return UPPER;
+  return [QUAY_FLOOR, GANGWAY, FOREDECK].some(first => inside(first, point)) ? FY : null;
 }
 /** On the harbor's boards: the quay or anywhere aboard (for footsteps on wood). */
-export const onHarbor = (p: XZ) => casinoY(p) !== null;
+export const onHarbor = (point: XZ) => casinoY(point) !== null;
 /** Aboard the yacht (never from down in the cellar, wherever under it the player is). */
-export const aboard = (p: XZ) => !level.down &&
-  Math.abs(p.x - SHIP.x) < SHIP.half + 0.5 && Math.abs(p.z - SHIP.z) < SHIP.beam + 0.1;
+export const aboard = (point: XZ) => !level.down &&
+  Math.abs(point.x - SHIP.x) < SHIP.half + 0.5 && Math.abs(point.z - SHIP.z) < SHIP.beam + 0.1;
 /** In the salon: aboard, on the upper deck. */
-export const inSalon = (p: XZ & { y: number }) => aboard(p) && p.y > FY + 1.0;
+export const inSalon = (point: XZ & { y: number }) => aboard(point) && point.y > FY + 1.0;
 
 // ---------- the paddle beach ----------
 /**
@@ -252,7 +252,7 @@ const BEACH_AREAS = [
 ];
 const beachAreas = () => beach.open && stage.n >= 2 ? BEACH_AREAS : [];
 /** On the beach's sand (or in the gap in the fence onto it). */
-export const onBeach = (p: XZ) => beach.open && stage.n >= 2 && !level.down && BEACH_AREAS.some(a => inside(a, p));
+export const onBeach = (point: XZ) => beach.open && stage.n >= 2 && !level.down && BEACH_AREAS.some(first => inside(first, point));
 
 const DOCK2 = area(-7.4, 7.4, -6.25, 1.9);
 const HALL = area(HALL_BOX.x0 + 0.4, HALL_BOX.x1 - 0.4, 1.8, HALL_BOX.z1 - 0.4);
@@ -264,8 +264,8 @@ const BRIDGE = area(PATH_X.x0, HALL.x0 + 0.2, FARM_DOOR.z0 + 0.3, FARM_DOOR.z1 -
 const PATH = area(PATH_X.x0, PATH_X.x1, TERRACE_Z.z0 - 0.4, TERRACE_Z.z1 + 1.2, 0.06);
 // Each terrace's walkable area runs right up to the next one's, so you can step from one to the other; only the
 // top one stops short of the hillside.
-const FIELDS = TERRACES.map((t, i) =>
-  area(t.x0 + (i === TERRACES.length - 1 ? 0.2 : 0), t.x1, TERRACE_Z.z0 + 0.2, TERRACE_Z.z1 - 0.2, t.top));
+const FIELDS = TERRACES.map((time, i) =>
+  area(time.x0 + (i === TERRACES.length - 1 ? 0.2 : 0), time.x1, TERRACE_Z.z0 + 0.2, TERRACE_Z.z1 - 0.2, time.top));
 
 /** The path to her house: from a gap in the deck's east fence, or (stage 2) the restaurant's east door. */
 const housePath = () => area(stage.n === 1 ? 7.3 : HALL.x1 - 0.2, YARD.x0 + 0.3, HOUSE_PATH_Z - 0.25, HOUSE_PATH_Z + 0.25);
@@ -277,42 +277,42 @@ export const walkable = (): Area[] =>
   : [DOCK2, ...PIER_AREAS, ...casinoAreas(), HALL, GATEWAY, GARDEN, BRIDGE, PATH, ...FIELDS, ...(shedYard.open ? [SHED_YARD] : []),
     ...(kioskBooth.open ? [BOOTH] : []), housePath(), YARD, ...beachAreas()];
 
-const inside = (a: Area, p: XZ) => p.x >= a.x0 && p.x <= a.x1 && p.z >= a.z0 && p.z <= a.z1;
+const inside = (first: Area, point: XZ) => point.x >= first.x0 && point.x <= first.x1 && point.z >= first.z0 && point.z <= first.z1;
 
 /** Height of the ground people stand on at `p`: the deck and restaurant floor, terraces, or the snow; or the cellar's
  *  floor, for someone `down` there (the player, on its level: everyone else in the world stays up in it). */
-export function groundY(p: XZ, down = false) {
+export function groundY(point: XZ, down = false) {
   if (down) return CELLAR_Y;
-  const casino = casinoY(p);
+  const casino = casinoY(point);
   if (casino !== null) return casino;
-  if (onPier(p)) return pierY(p);
-  const house = inside(housePath(), p) || inside(YARD, p);
-  if (stage.n === 1) return inside(DECK, p) || house ? FY : 0;
-  for (const a of FIELDS) if (inside(a, p)) return a.y;
-  if (shedYard.open && inside(SHED_YARD, p)) return SHED_YARD.y;
-  if (inHall(p) || inside(DOCK2, p) || inside(BRIDGE, p) || house || (kioskBooth.open && inside(BOOTH, p))) return FY;
-  return inside(PATH, p) ? PATH.y : 0;
+  if (onPier(point)) return pierY(point);
+  const house = inside(housePath(), point) || inside(YARD, point);
+  if (stage.n === 1) return inside(DECK, point) || house ? FY : 0;
+  for (const first of FIELDS) if (inside(first, point)) return first.y;
+  if (shedYard.open && inside(SHED_YARD, point)) return SHED_YARD.y;
+  if (inHall(point) || inside(DOCK2, point) || inside(BRIDGE, point) || house || (kioskBooth.open && inside(BOOTH, point))) return FY;
+  return inside(PATH, point) ? PATH.y : 0;
 }
 
 /** Inside the restaurant (stage 2), counting its walls. */
-export const inHall = (p: XZ) =>
-  p.x >= HALL_BOX.x0 && p.x <= HALL_BOX.x1 && p.z >= HALL_BOX.z0 && p.z <= HALL_BOX.z1;
+export const inHall = (point: XZ) =>
+  point.x >= HALL_BOX.x0 && point.x <= HALL_BOX.x1 && point.z >= HALL_BOX.z0 && point.z <= HALL_BOX.z1;
 
 /** Moves `p` to the nearest point inside any of the areas. */
-export function keepOnFloor(p: XZ, areas: Area[]) {
-  let bx = p.x, bz = p.z, bd = Infinity;
-  for (const a of areas) {
-    const x = Math.max(a.x0, Math.min(a.x1, p.x)), z = Math.max(a.z0, Math.min(a.z1, p.z));
-    const d = (x - p.x) ** 2 + (z - p.z) ** 2;
-    if (d < bd) { bd = d; bx = x; bz = z; }
+export function keepOnFloor(point: XZ, areas: Area[]) {
+  let bx = point.x, bz = point.z, bd = Infinity;
+  for (const first of areas) {
+    const x = Math.max(first.x0, Math.min(first.x1, point.x)), z = Math.max(first.z0, Math.min(first.z1, point.z));
+    const distance = (x - point.x) ** 2 + (z - point.z) ** 2;
+    if (distance < bd) { bd = distance; bx = x; bz = z; }
   }
-  p.x = bx; p.z = bz;
+  point.x = bx; point.z = bz;
 }
 
 /** Pushes `p` out of a box (half-sizes already include the walker's radius) along its shallowest side. */
-export function pushOutOfBox(p: XZ, cx: number, cz: number, hx: number, hz: number) {
-  const px = hx - Math.abs(p.x - cx), pz = hz - Math.abs(p.z - cz);
+export function pushOutOfBox(point: XZ, cx: number, cz: number, hx: number, hz: number) {
+  const px = hx - Math.abs(point.x - cx), pz = hz - Math.abs(point.z - cz);
   if (px <= 0 || pz <= 0) return;
-  if (px < pz) p.x = cx + Math.sign(p.x - cx || 1) * hx;
-  else p.z = cz + Math.sign(p.z - cz || 1) * hz;
+  if (px < pz) point.x = cx + Math.sign(point.x - cx || 1) * hx;
+  else point.z = cz + Math.sign(point.z - cz || 1) * hz;
 }

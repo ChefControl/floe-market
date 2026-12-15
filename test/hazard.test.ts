@@ -29,10 +29,10 @@ const far = (run: Run) => zombie(run, 100, 100);
 describe('tastes and techniques', () => {
   it('has a technique for every pair of tastes, the same either way round', () => {
     const names = new Set<string>();
-    for (const a of TASTE_LIST) for (const b of TASTE_LIST) {
-      if (a === b) continue;
-      expect(technique(a, b)).toBe(technique(b, a));
-      names.add(technique(a, b).name);
+    for (const taste of TASTE_LIST) for (const second of TASTE_LIST) {
+      if (taste === second) continue;
+      expect(technique(taste, second)).toBe(technique(second, taste));
+      names.add(technique(taste, second).name);
     }
     expect(Object.keys(TECHNIQUES)).toHaveLength(15);
     expect(names.size).toBe(15);
@@ -70,9 +70,9 @@ describe('tastes and techniques', () => {
     expect(y.twitchT).toBeGreaterThan(0);
     expect([n1.twitchT > 0, n2.twitchT > 0, n3.twitchT > 0]).toEqual([true, true, false]);
 
-    const b = far(run);
-    hit(run, b, 1, 'umami', 1);
-    expect(b.lureT).toBeGreaterThan(0);
+    const second = far(run);
+    hit(run, second, 1, 'umami', 1);
+    expect(second.lureT).toBeGreaterThan(0);
   });
 
   it('shatters a candied zombie with a big hit', () => {
@@ -104,7 +104,7 @@ describe('tastes and techniques', () => {
 
   it('jumps once to the zombies close by wearing the same coat', () => {
     const run = quiet(), z = zombie(run, 300, 300), same = zombie(run, 360, 300), other = zombie(run, 300, 360), away = zombie(run, 900, 300);
-    for (const o of [z, same, away]) hit(run, o, 1, 'sour');
+    for (const zombie2 of [z, same, away]) hit(run, zombie2, 1, 'sour');
     hit(run, other, 1, 'bitter');
     hit(run, z, 1, 'salty');
     expect(run.cooked).toBe(2);
@@ -114,10 +114,10 @@ describe('tastes and techniques', () => {
   });
 
   it('does what each technique says', () => {
-    const cookOn = (a: Taste, b: Taste) => {
-      const run = quiet(), z = zombie(run, 300, 300), n = zombie(run, 340, 300);
-      hit(run, z, 1, a, 1); hit(run, z, 1, b, 1);
-      return { run, z, n };
+    const cookOn = (taste: Taste, second: Taste) => {
+      const run = quiet(), z = zombie(run, 300, 300), zombie2 = zombie(run, 340, 300);
+      hit(run, z, 1, taste, 1); hit(run, z, 1, second, 1);
+      return { run, z, n: zombie2 };
     };
     expect(cookOn('spicy', 'bitter').run.zones[0].kind).toBe('smoke');
     expect(cookOn('sour', 'spicy').n.burnT).toBeGreaterThan(0);
@@ -187,7 +187,7 @@ describe('serving a dish', () => {
     letGo(run);
     expect(run.serving).toBeNull();
     startServe(run, 0);
-    const got = code.map(d => press(run, d));
+    const got = code.map(dir => press(run, dir));
     expect(got[got.length - 1]).toBe('done');
     expect(press(run, 'up')).toBeNull();
     letGo(run);
@@ -204,26 +204,26 @@ describe('serving a dish', () => {
   });
 
   it('throws as far as an arm reaches, uses a serving, and hits where it lands', () => {
-    const run = quiet(), p = run.player, z = zombie(run, p.x + 200, p.y, { coat: 'sweet', coatT: 4, meter: 0.2 });
+    const run = quiet(), point = run.player, z = zombie(run, point.x + 200, point.y, { coat: 'sweet', coatT: 4, meter: 0.2 });
     expect(throwDish(run, z)).toBe(false);
     startServe(run, 0);
-    for (const d of DISHES.chiliPot.code) press(run, d);
-    expect(throwDish(run, { x: p.x + 2000, y: p.y })).toBe(true);
-    expect(run.thrown[0].x).toBeCloseTo(p.x + 420);
+    for (const dir of DISHES.chiliPot.code) press(run, dir);
+    expect(throwDish(run, { x: point.x + 2000, y: point.y })).toBe(true);
+    expect(run.thrown[0].x).toBeCloseTo(point.x + 420);
     expect(run.servings[0]).toBe(2);
     // and one on the zombie: Chili Pot on a sweet coat is Brûléed
     startServe(run, 0);
-    for (const d of DISHES.chiliPot.code) press(run, d);
+    for (const dir2 of DISHES.chiliPot.code) press(run, dir2);
     throwDish(run, z);
     step(run, 0.6, still);
-    expect(run.stamps.map(s => s.text)).toContain('BRÛLÉED!');
+    expect(run.stamps.map(stamp => stamp.text)).toContain('BRÛLÉED!');
   });
 
   it('runs out, and leaves a syrup that candies whatever stands in it', () => {
     const run = quiet(), z = zombie(run, W / 2 + 100, H / 2);
     run.servings[1] = 1;
     startServe(run, 1);
-    for (const d of DISHES.syrup.code) press(run, d);
+    for (const dir of DISHES.syrup.code) press(run, dir);
     throwDish(run, z);
     expect(startServe(run, 1)).toBe(false);
     for (let i = 0; i < 12; i++) step(run, 0.25, still);
@@ -234,7 +234,7 @@ describe('serving a dish', () => {
     const run = quiet({ gun: 'spud', dishes: ['bait', 'lemon'] });
     const bait = zombie(run, 300, 300), hungry = zombie(run, 400, 300, { speed: 100 });
     startServe(run, 0);
-    for (const d of DISHES.bait.code) press(run, d);
+    for (const dir of DISHES.bait.code) press(run, dir);
     throwDish(run, bait);
     for (let i = 0; i < 20; i++) step(run, 0.1, still);
     expect(Math.hypot(hungry.x - bait.x, hungry.y - bait.y)).toBeLessThan(40);
@@ -287,17 +287,17 @@ describe('the gun, the shove and the run', () => {
     expect(run.player.hp).toBe(0);
     expect(run.kills).toBeGreaterThanOrEqual(0);
     // a run that's over stays where it is
-    const t = run.t;
+    const time = run.t;
     step(run, 1, still);
-    expect(run.t).toBe(t);
+    expect(run.t).toBe(time);
   });
 
   it('burns spread by touch, poison ticks faster fermented, and burns and poisons can finish a zombie', () => {
-    const run = quiet(), z = zombie(run, 300, 300, { hp: 3 }), n = zombie(run, 333, 300);
+    const run = quiet(), z = zombie(run, 300, 300, { hp: 3 }), zombie2 = zombie(run, 333, 300);
     hit(run, z, 1, 'spicy');
     step(run, 0.1, still);
-    expect(n.burnT).toBeGreaterThan(0);
-    expect(n.burnSpreads).toBe(false);
+    expect(zombie2.burnT).toBeGreaterThan(0);
+    expect(zombie2.burnSpreads).toBe(false);
     for (let i = 0; i < 10; i++) step(run, 0.1, still);
     expect(run.zombies).not.toContain(z);
   });
@@ -334,7 +334,7 @@ describe('the screen (?arcade=on)', () => {
 
     // serve the syrup: hold 1, type its code, let go, click to throw
     key('keydown', 'Digit1');
-    for (const d of DISHES.syrup.code) key('keydown', { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[d]);
+    for (const dir of DISHES.syrup.code) key('keydown', { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[dir]);
     key('keyup', 'Digit1');
     play.advance(0.016);
     expect(run.serving?.ready).toBe(true);
@@ -371,7 +371,7 @@ describe('the screen (?arcade=on)', () => {
 
   it('runs on animation frames and draws everything a busy street has', async () => {
     const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => { frames.push(f); return frames.length; });
+    vi.stubGlobal('requestAnimationFrame', (frameRequestCallback: FrameRequestCallback) => { frames.push(frameRequestCallback); return frames.length; });
     vi.stubGlobal('cancelAnimationFrame', () => {});
     const play = await import('../src/hazardPlay');
     const root = document.getElementById('hazard')!;
@@ -386,8 +386,8 @@ describe('the screen (?arcade=on)', () => {
     // a cooked zombie (a stamp, a garnish, a pop), a special with its ticket, burns, poison, melt and zones
     const z = zombie(run, 300, 200, { hp: 1000, maxHp: 1000 });
     hit(run, z, 1, 'sweet', 0.5); hit(run, z, 1, 'spicy');
-    const s = zombie(run, 900, 200, { ticket: ['umami', 'spicy'], hp: 1000, maxHp: 1000 });
-    hit(run, s, 1, 'umami');
+    const zombie2 = zombie(run, 900, 200, { ticket: ['umami', 'spicy'], hp: 1000, maxHp: 1000 });
+    hit(run, zombie2, 1, 'umami');
     zombie(run, 500, 500, { burnT: 5, poison: 3, poisonT: 5, meltT: 5, coat: 'salty', coatT: 3, meter: 0.5, hp: 1000, maxHp: 1000 });
     for (const kind of ['smoke', 'battery', 'syrup'] as const) run.zones.push({ x: 600, y: 600, r: 50, t: 5, kind, acc: 0 });
     run.thrown.push({ x: 700, y: 300, fromX: 640, fromY: 360, t: 0.3, dish: 'chiliPot' });

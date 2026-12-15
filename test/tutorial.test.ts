@@ -3,14 +3,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
 
-const $ = (id: string) => document.getElementById(id)!;
+const elementById = (id: string) => document.getElementById(id)!;
 const KEY = 'floe-market-tutorial';
 
 /** A game (fresh unless saved), the tutorial, and a camera that looks at a spot from the usual angle. */
 async function setup(save?: Parameters<typeof loadGame>[0]) {
-  const g = await loadGame(save);
+  const game = await loadGame(save);
   const tut = await import('../src/tutorial');
-  const { camera, OFF } = g.render;
+  const { camera, OFF } = game.render;
   const look = (x: number, z: number) => {
     camera.position.set(x + OFF.x, OFF.y, z + OFF.z);
     camera.lookAt(x, 0, z);
@@ -18,9 +18,9 @@ async function setup(save?: Parameters<typeof loadGame>[0]) {
   };
   const now = () => tut.lesson.now?.id ?? null;
   /** Looks at the player and draws a frame of the tutorial. */
-  const draw = (dt = 0.1) => { const p = g.player.g.position; look(p.x, p.z); tut.drawTutorial(dt); };
-  const said = () => $('coach').querySelector('b')!.textContent + ' / ' + $('coach').querySelector('small')!.textContent;
-  return { g, tut, look, now, draw, said };
+  const draw = (dt = 0.1) => { const point = game.player.g.position; look(point.x, point.z); tut.drawTutorial(dt); };
+  const said = () => elementById('coach').querySelector('b')!.textContent + ' / ' + elementById('coach').querySelector('small')!.textContent;
+  return { g: game, tut, look, now, draw, said };
 }
 
 describe('the tutorial', () => {
@@ -32,22 +32,22 @@ describe('the tutorial', () => {
     draw();
     expect(tut.guide.visible).toBe(true);
     expect(tut.guide.position.x).toBe(PAD.x);
-    expect($('coach').hidden).toBe(false);
+    expect(elementById('coach').hidden).toBe(false);
     expect(said()).toBe('Stand here to fish / They get chopped into slices');
-    expect($('coach').classList.contains('edge')).toBe(false); // over the arrow, in view
+    expect(elementById('coach').classList.contains('edge')).toBe(false); // over the arrow, in view
 
     // standing there doing it, the arrow steps aside
     g.placePlayer(PAD.x, PAD.z);
     draw();
     expect(tut.guide.visible).toBe(false);
-    expect($('coach').hidden).toBe(true);
+    expect(elementById('coach').hidden).toBe(true);
     g.runUntil(() => now() === 'pick');
     draw();
     expect(tut.guide.position.x).toBe(PILE.x);
     expect(said()).toBe('Pick up the fish slices / ');
-    expect($('coach').querySelector('small')!.hidden).toBe(true);
+    expect(elementById('coach').querySelector('small')!.hidden).toBe(true);
 
-    g.runUntil(() => g.stations.pile.n >= 3); // the slices land
+    g.runUntil(() => g.stations.pile.count2 >= 3); // the slices land
     g.placePlayer(PILE.x, PILE.z);
     g.runUntil(() => now() === 'sell');
     draw();
@@ -64,11 +64,11 @@ describe('the tutorial', () => {
     expect(now()).toBe(null); // not enough for an upgrade yet...
 
     // ...so there's a goal to save up for, by the cash, and a word as it starts
-    const goal = () => $('goal').hidden ? null : $('goal').textContent;
+    const goal = () => elementById('goal').hidden ? null : elementById('goal').textContent;
     draw();
     expect(goal()).toMatch(/^🎒Bigger arms\$\d+ \/ \$30$/);
-    expect($('goal').classList.contains('ready')).toBe(false);
-    expect($('toast').textContent).toBe('Next goal: Bigger arms, $30');
+    expect(elementById('goal').classList.contains('ready')).toBe(false);
+    expect(elementById('toast').textContent).toBe('Next goal: Bigger arms, $30');
     expect(tut.guide.visible).toBe(false); // no arrow to a tile there's no buying yet
 
     // once there's the cash, the arrow leads to the tile
@@ -77,8 +77,8 @@ describe('the tutorial', () => {
     expect(now()).toBe('buy');
     draw();
     expect(goal()).toBe('🎒Bigger arms$30 ✓');
-    expect($('goal').classList.contains('ready')).toBe(true);
-    const pack = g.unlocks.tiles.find(t => t.id === 'pack')!;
+    expect(elementById('goal').classList.contains('ready')).toBe(true);
+    const pack = g.unlocks.tiles.find(tile => tile.id === 'pack')!;
     g.placePlayer(pack.x, pack.z);
     draw();
     expect(tut.guide.visible).toBe(true); // stays up there: what to do needs saying
@@ -104,7 +104,7 @@ describe('the tutorial', () => {
     draw();
     expect(tut.guide.visible).toBe(true);
     expect(said()).toBe('Pick an upgrade / Click one in the list to buy it');
-    $('shopRows').querySelector<HTMLButtonElement>('[data-mod="fillets"]')!.click();
+    elementById('shopRows').querySelector<HTMLButtonElement>('[data-mod="fillets"]')!.click();
     g.run(0.1);
     expect(tut.learntLessons()).toContain('shop');
     expect(JSON.parse(localStorage.getItem(KEY)!)).toContain('shop'); // kept on the device
@@ -113,11 +113,11 @@ describe('the tutorial', () => {
     g.placePlayer(0, 0);
     draw();
     expect(goal()).toBe('🎯Auto harpoon$0 / $90');
-    expect($('banner').classList.contains('on')).toBe(false);
+    expect(elementById('banner').classList.contains('on')).toBe(false);
     g.wallet.money = 90;
     g.run(0.1);
     expect(now()).toBe('harpoon');
-    const turret = g.unlocks.tiles.find(t => t.id === 'turret')!;
+    const turret = g.unlocks.tiles.find(tile => tile.id === 'turret')!;
     draw();
     expect(tut.guide.position.x).toBe(turret.x);
     expect(said()).toBe('Buy the auto harpoon here / Stand on it and hold E or 🛒');
@@ -130,7 +130,7 @@ describe('the tutorial', () => {
     expect(goal()).toBe(null); // nothing more to save up for
     g.saveMod.save();
     expect(JSON.parse(localStorage.getItem('floe-market-v1')!).learnt).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon']);
-    expect($('banner').classList.contains('on')).toBe(true); // that's the basics: tutorial complete
+    expect(elementById('banner').classList.contains('on')).toBe(true); // that's the basics: tutorial complete
   });
 
   it('counts what was bought ahead of its turn', async () => {
@@ -142,25 +142,25 @@ describe('the tutorial', () => {
     g.shop.buyMod('fillets');
     g.run(0.1);
     expect(tut.learntLessons()).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon']);
-    expect($('banner').classList.contains('on')).toBe(true);
+    expect(elementById('banner').classList.contains('on')).toBe(true);
   });
 
   it('points out a tile that needs a better rating, and the rating, until the player has read it', async () => {
     const { g, tut, now, look, said } = await setup({ tiles: bought('pack', 'turret', 'roulette') });
     g.run(0.1);
     expect(now()).toBe('stars');
-    const runner = g.unlocks.tiles.find(t => t.id === 'runner')!;
+    const runner = g.unlocks.tiles.find(tile => tile.id === 'runner')!;
     look(runner.x, runner.z);
     tut.drawTutorial(0.1);
     expect(said()).toBe('Opens at ★3.5 / Serve customers quickly for better reviews');
-    expect($('stars').classList.contains('teach')).toBe(true);
+    expect(elementById('stars').classList.contains('teach')).toBe(true);
     expect(tut.guide.children[1].visible).toBe(false); // no ring: there's nothing to do on the tile yet
     for (let i = 0; i < 110; i++) { tut.drawTutorial(0.1); g.run(0.1); }
     expect(now()).toBe(null);
     tut.drawTutorial(0.1);
-    expect($('stars').classList.contains('teach')).toBe(false);
-    expect($('coach').hidden).toBe(true);
-    expect($('banner').classList.contains('on')).toBe(false); // the upgrade square is still to come
+    expect(elementById('stars').classList.contains('teach')).toBe(false);
+    expect(elementById('coach').hidden).toBe(true);
+    expect(elementById('banner').classList.contains('on')).toBe(false); // the upgrade square is still to come
   });
 
   it('says the tutorial is complete once the basics are learnt, and leaves the rest to the player', async () => {
@@ -169,7 +169,7 @@ describe('the tutorial', () => {
     expect(now()).toBe('shop');
     g.placePlayer(g.shop.SHOPS[0].x, g.shop.SHOPS[0].z);
     g.run(0.1);
-    expect($('banner').classList.contains('on')).toBe(false); // not for just visiting
+    expect(elementById('banner').classList.contains('on')).toBe(false); // not for just visiting
     // on a touch screen (here, a laptop's first touch), it says tap, as the Buy button comes up
     const touch = new MouseEvent('pointerdown');
     Object.defineProperty(touch, 'pointerType', { value: 'touch' });
@@ -179,12 +179,12 @@ describe('the tutorial', () => {
     g.shop.buyMod('marketing');
     g.run(0.1);
     expect(tut.learntLessons()).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon']); // the rating's a tip for later
-    expect($('banner').classList.contains('on')).toBe(true);
-    expect($('banner').textContent).toBe('Well doneTutorial completeThe rest is up to you. Go make it big!');
+    expect(elementById('banner').classList.contains('on')).toBe(true);
+    expect(elementById('banner').textContent).toBe('Well doneTutorial completeThe rest is up to you. Go make it big!');
     g.run(3);
-    expect($('banner').classList.contains('on')).toBe(true);
+    expect(elementById('banner').classList.contains('on')).toBe(true);
     g.run(1.1);
-    expect($('banner').classList.contains('on')).toBe(false);
+    expect(elementById('banner').classList.contains('on')).toBe(false);
 
     // the rating's tip, later, doesn't bring it back
     g.unlocks.applyUnlock('turret', true); g.unlocks.applyUnlock('roulette', true);
@@ -194,7 +194,7 @@ describe('the tutorial', () => {
     tut.lesson.viewed = 10;
     g.run(0.1);
     expect(tut.learntLessons()).toHaveLength(8);
-    expect($('banner').classList.contains('on')).toBe(false);
+    expect(elementById('banner').classList.contains('on')).toBe(false);
   });
 
   it('waits at the edge of the screen, pointing the way, while the spot is off it', async () => {
@@ -202,11 +202,11 @@ describe('the tutorial', () => {
     g.run(0.1);
     look(g.stations.PAD.x + 40, g.stations.PAD.z); // it's off to the left
     tut.drawTutorial(0.1);
-    expect($('coach').hidden).toBe(false);
-    expect($('coach').classList.contains('edge')).toBe(true);
-    const [x] = $('coach').style.transform.match(/-?[\d.]+/g)!.map(Number);
+    expect(elementById('coach').hidden).toBe(false);
+    expect(elementById('coach').classList.contains('edge')).toBe(true);
+    const [x] = elementById('coach').style.transform.match(/-?[\d.]+/g)!.map(Number);
     expect(x).toBeLessThan(100);
-    const turn = Number(($('coach').querySelector('.dir') as HTMLElement).style.transform.match(/rotate\((-?[\d.]+)/)![1]);
+    const turn = Number((elementById('coach').querySelector('.dir') as HTMLElement).style.transform.match(/rotate\((-?[\d.]+)/)![1]);
     expect(Math.abs(turn)).toBeGreaterThan(2); // pointing left
     expect(tut.lesson.viewed).toBe(0); // not seen yet
   });
@@ -241,7 +241,7 @@ describe('the tutorial', () => {
     s2.draw();
     expect(s2.tut.guide.visible).toBe(false);
     expect(s2.tut.learntLessons()).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon', 'stars']);
-    expect($('banner').classList.contains('on')).toBe(false); // nothing to celebrate: it was all known already
+    expect(elementById('banner').classList.contains('on')).toBe(false); // nothing to celebrate: it was all known already
   });
 
   it('works without storage', async () => {

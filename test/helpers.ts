@@ -52,9 +52,9 @@ export async function overHall() {
 /** Makes the window `w` × `h` for the game loaded last: the game reads its size from viewSize.ts, which follows the
  *  window's `resize`, so a size stubbed on its own isn't seen. (Only the size: no `resize` is sent, so nothing else
  *  refits.) */
-export async function resizeTo(w: number, h: number) {
-  vi.stubGlobal('innerWidth', w); vi.stubGlobal('innerHeight', h);
-  Object.assign((await import('../src/viewSize')).viewSize, { w, h });
+export async function resizeTo(width: number, height: number) {
+  vi.stubGlobal('innerWidth', width); vi.stubGlobal('innerHeight', height);
+  Object.assign((await import('../src/viewSize')).viewSize, { w: width, h: height });
 }
 /** Stage 1's eight market upgrades, in order. */
 export const MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 'runner2', 'net'];
@@ -121,12 +121,12 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
 
   /** Advances the simulation by `seconds` at 60 fps. */
   const run = (seconds: number, dt = 1 / 60) => {
-    for (let t = 0; t < seconds; t += dt) game.tick(dt);
+    for (let time = 0; time < seconds; time += dt) game.tick(dt);
   };
   /** Advances until `cond` holds; fails the test if it doesn't within `maxSeconds`. */
   const runUntil = (cond: () => boolean, maxSeconds = 30, dt = 1 / 60) => {
-    for (let t = 0; t < maxSeconds; t += dt) {
-      if (cond()) return t;
+    for (let time = 0; time < maxSeconds; time += dt) {
+      if (cond()) return time;
       game.tick(dt);
     }
     throw new Error(`condition not met within ${maxSeconds}s`);
@@ -137,12 +137,12 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     document.querySelector<HTMLButtonElement>('[id$="Ask"]:not([hidden]) .k-main')?.click();
     run(0.05);
   };
-  const cashAt = (C: { cash: { items: import('three').Object3D[] } }) =>
-    C.cash.items.reduce((s, b) => s + items.billValue(b), 0);
+  const cashAt = (colors: { cash: { items: import('three').Object3D[] } }) =>
+    colors.cash.items.reduce((total, object) => total + items.billValue(object), 0);
   const press = (key: string, type: 'keydown' | 'keyup' = 'keydown') => {
-    const e = new KeyboardEvent(type, { key, cancelable: true });
-    window.dispatchEvent(e);
-    return e;
+    const event = new KeyboardEvent(type, { key, cancelable: true });
+    window.dispatchEvent(event);
+    return event;
   };
 
   /** Sets the rating by filling the review window with `stars`. */

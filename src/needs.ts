@@ -16,10 +16,10 @@ export const NEED_AFTER = 1.5;
 const SIZE = 0.8, GROW = 0.2;
 
 function needSprite(icon: OrderIcon, label: string) {
-  const t = canvasTex(128, 128, (c, w, h) => drawNeed(c, w, h, icon, label));
-  const s = new Sprite(new SpriteMaterial({ map: t.tex, depthTest: false }));
-  s.renderOrder = 5; s.visible = false;
-  return s;
+  const canvasTex2 = canvasTex(128, 128, (context, width, height) => drawNeed(context, width, height, icon, label));
+  const sprite2 = new Sprite(new SpriteMaterial({ map: canvasTex2.tex, depthTest: false }));
+  sprite2.renderOrder = 5; sprite2.visible = false;
+  return sprite2;
 }
 
 interface Need {
@@ -37,20 +37,20 @@ export const asks: Need[] = [
 ];
 
 /** Shows a bubble once its need has lasted NEED_AFTER, growing it in; hides it as soon as it's met. */
-function show(n: Need, on: boolean, dt: number) {
-  n.t = on && n.short() ? n.t + dt : 0;
-  const s = n.sprite, grown = (n.t - NEED_AFTER) / GROW;
-  s.visible = grown >= 0;
-  if (s.visible) s.scale.setScalar(SIZE * Math.min(1, 0.3 + 0.7 * grown));
+function show(need: Need, on: boolean, dt: number) {
+  need.t = on && need.short() ? need.t + dt : 0;
+  const sprite2 = need.sprite, grown = (need.t - NEED_AFTER) / GROW;
+  sprite2.visible = grown >= 0;
+  if (sprite2.visible) sprite2.scale.setScalar(SIZE * Math.min(1, 0.3 + 0.7 * grown));
 }
 
 export function updNeeds(dt: number) {
   // chefs only stand idle when there's nothing to make a plate from: a full belt keeps them holding one instead
-  const waiting = !staging() && sushi.built && sushi.chefs.some(c => c.state === 'idle');
-  asks.forEach((a, i) => {
+  const waiting = !staging() && sushi.built && sushi.chefs.some(chef => chef.state === 'idle');
+  asks.forEach((need, i) => {
     const cook: Object3D | undefined = sushi.cooks[i]?.g;
-    if (cook && a.sprite.parent !== cook) { cook.add(a.sprite); a.sprite.position.set(0, 1.95, 0); }
-    show(a, waiting && !!cook, dt);
+    if (cook && need.sprite.parent !== cook) { cook.add(need.sprite); need.sprite.position.set(0, 1.95, 0); }
+    show(need, waiting && !!cook, dt);
   });
 }
 

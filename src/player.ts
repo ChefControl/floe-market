@@ -38,6 +38,6 @@ scene.add(player.g);
 export const BOOP_SECS = 0.5;
 /** A driver's boop: a hop backwards onto the pavement at `to`. */
 export function boop(to: XZ) {
-  const p = player.g.position;
-  player.booped = { x0: p.x, z0: p.z, x1: to.x, z1: to.z, t: 0 };
+  const point = player.g.position;
+  player.booped = { x0: point.x, z0: point.z, x1: to.x, z1: to.z, t: 0 };
 }

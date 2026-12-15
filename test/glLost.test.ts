@@ -6,7 +6,7 @@ import { resetDom } from './dom';
 
 const dialog = () => document.getElementById('glLost')!;
 const says = () => document.getElementById('glLostWhy')!.textContent;
-const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 beforeEach(() => { vi.resetModules(); resetDom(); localStorage.clear(); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -38,7 +38,7 @@ describe('the dialog', () => {
 
   it('keeps to one caption of 8 words or fewer', async () => {
     const { GL_SAYS } = await import('../src/errors');
-    for (const s of Object.values(GL_SAYS)) expect(words(s)).toBeLessThanOrEqual(8);
+    for (const text of Object.values(GL_SAYS)) expect(words(text)).toBeLessThanOrEqual(8);
   });
 });
 

@@ -20,18 +20,18 @@ const GAMES: readonly string[] = ['roulette', 'blackjack', 'slots'];
 
 function read(): WorstBet | null {
   try {
-    const w = JSON.parse(localStorage.getItem(KEY) ?? 'null') as WorstBet | null;
-    return w && typeof w.lost === 'number' && w.lost > 0 && GAMES.includes(w.game) && typeof w.at === 'number' ? w : null;
+    const worstBet2 = JSON.parse(localStorage.getItem(KEY) ?? 'null') as WorstBet | null;
+    return worstBet2 && typeof worstBet2.lost === 'number' && worstBet2.lost > 0 && GAMES.includes(worstBet2.game) && typeof worstBet2.at === 'number' ? worstBet2 : null;
   } catch { return null; }
 }
 let worst = read();
 /** Called with each new worst bet. */
-const watchers: ((w: WorstBet) => void)[] = [];
+const watchers: ((worstBet2: WorstBet) => void)[] = [];
 
 /** The player's worst bet ever, or null if they've never lost a round. */
 export const worstBet = () => worst;
 /** Calls `f` whenever the player makes a worse bet than ever before. */
-export const onWorse = (f: (w: WorstBet) => void) => { watchers.push(f); };
+export const onWorse = (callback: (worstBet2: WorstBet) => void) => { watchers.push(callback); };
 
 /** A round at one of the boat's games is over: what it staked in all and what it paid back. Keeps it if it's the most
  *  ever lost in one round. True if it is. */
@@ -40,14 +40,14 @@ export function scoreBet(game: Game, staked: number, paid: number, on?: string) 
   if (lost <= 0 || (worst && worst.lost >= lost)) return false;
   worst = { lost, game, ...(on ? { on } : {}), broke: wallet.money <= 0, at: Date.now() };
   try { localStorage.setItem(KEY, JSON.stringify(worst)); } catch { /* kept for this visit */ }
-  for (const f of watchers) f(worst);
+  for (const watcher of watchers) watcher(worst);
   return true;
 }
 
 /** What it was on, for the wall: "on Black", "at the slots", "at blackjack". */
-export function betOn(b: { game: Game; on?: string }) {
-  if (b.on) return `on ${b.on[0].toUpperCase()}${b.on.slice(1)}`;
-  return b.game === 'slots' ? 'at the slots' : `at ${b.game}`;
+export function betOn(second: { game: Game; on?: string }) {
+  if (second.on) return `on ${second.on[0].toUpperCase()}${second.on.slice(1)}`;
+  return second.game === 'slots' ? 'at the slots' : `at ${second.game}`;
 }
 
 /** For tests: forgets it. */

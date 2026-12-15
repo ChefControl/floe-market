@@ -40,26 +40,26 @@ import { MAX_MACHINES } from './cellarPlan';
 import { wallet } from './wallet';
 
 /** Buys a menu's upgrade outright, if it's on sale and there are the chips for it. Returns whether it did. */
-export function buyFromMenu(t: Tile) {
-  if (!t.menu || t.done || !offered(t) || wallet.money < t.cost) return false;
-  wallet.money -= t.cost;
-  applyUnlock(t.id);
+export function buyFromMenu(tile: Tile) {
+  if (!tile.menu || tile.done || !offered(tile) || wallet.money < tile.cost) return false;
+  wallet.money -= tile.cost;
+  applyUnlock(tile.id);
   return true;
 }
 
 let shownRating = -1;
 /** Opens star-locked tiles once the rating reaches them, and keeps locked tiles' tips current. */
 export function updStars(silent = false) {
-  const r = rating();
-  if (r === shownRating) return;
-  shownRating = r;
-  for (const t of tiles) {
-    if (locked(t) && r >= t.stars!) {
-      t.open = true;
-      redrawTile(t);
-      if (!silent && t.d.mesh.visible) { toast(`★${t.stars!.toFixed(1)} reached: ${t.name} for sale`); chime(); }
+  const radius = rating();
+  if (radius === shownRating) return;
+  shownRating = radius;
+  for (const tile of tiles) {
+    if (locked(tile) && radius >= tile.stars!) {
+      tile.open = true;
+      redrawTile(tile);
+      if (!silent && tile.d.mesh.visible) { toast(`★${tile.stars!.toFixed(1)} reached: ${tile.name} for sale`); chime(); }
     }
-    t.tip = tipOf(t);
+    tile.tip = tipOf(tile);
   }
 }
 
@@ -72,15 +72,15 @@ let net: { g: Group; t: number; src: Vector3 } | null = null;
 
 /** Korki's tile follows the statue's spot to the garden in stage 2, if it's still for sale. */
 function moveKorkiTile() {
-  const t = tiles.find(x => x.id === 'korki')!;
-  t.x = KORKI.x; t.z = KORKI.z; t.y = KORKI.y;
-  t.d.mesh.position.set(t.x, t.y + 0.012, t.z);
+  const tile = tiles.find(x => x.id === 'korki')!;
+  tile.x = KORKI.x; tile.z = KORKI.z; tile.y = KORKI.y;
+  tile.d.mesh.position.set(tile.x, tile.y + 0.012, tile.z);
 }
 
 /** Applies an upgrade's effect. `silent` skips animations and toasts (used when loading a save). */
 export function applyUnlock(id: UnlockId, silent = false) {
-  const t = tiles.find(x => x.id === id)!;
-  t.done = true; t.d.mesh.visible = false;
+  const tile = tiles.find(x => x.id === id)!;
+  tile.done = true; tile.d.mesh.visible = false;
   // what it builds first is what the spotlight goes to (the kiosk, not the shed that opens with it)
   const shown: Object3D[] = [];
   const pop = (...os: Object3D[]) => { if (silent) return; os.forEach(popIn); if (!shown.length) shown.push(...os); };
@@ -109,36 +109,36 @@ export function applyUnlock(id: UnlockId, silent = false) {
   if (id === 'korki') pop(enableKorki());
   if (id === 'dohyo') enterStage3(silent);
   // (the cellar's own: loading a save, the cellar's state comes back by itself, ring.ts's loadCellar)
-  if (t.stage === 3 && !t.gold) {
+  if (tile.stage === 3 && !tile.gold) {
     if (silent) return;
-    ringUnlock(t);
-    if (!t.done) return;
+    ringUnlock(tile);
+    if (!tile.done) return;
   }
   if (id === 'buyout') finishStage3(silent);
   showProgress();
-  if (silent || t.gold) return;
-  toast(id === 'roulette' ? 'Ticket bought: Lady Luck sails in' : t.name + ' unlocked');
+  if (silent || tile.gold) return;
+  toast(id === 'roulette' ? 'Ticket bought: Lady Luck sails in' : tile.name + ' unlocked');
   if (id === 'kiosk') toast('New: the Fertilizer shed, by the water wheel');
   if (id === 'runner') toast('New at the Upgrade square: Crew training');
   unlock();
-  unlockFx(t, 1.1, (t.y ?? FY) + 0.05);
+  unlockFx(tile, 1.1, (tile.y ?? FY) + 0.05);
   // a moment on camera for what it built, or for the player with nothing new to see (boots, bigger arms); the casino
   // boat has its own, following the ship as it sails in, and the cellar's have theirs (ring.ts's on.built)
-  if (id !== 'roulette' && t.stage !== 3) spotlight(shown.length ? shown : [player.g]);
-  if (t.always || !goal(t.stage).every(x => x.done)) return;
-  toast(t.stage === 1 ? 'Floe Sushi is ready to open' : 'Floe Sushi is fully built');
+  if (id !== 'roulette' && tile.stage !== 3) spotlight(shown.length ? shown : [player.g]);
+  if (tile.always || !goal(tile.stage).every(x => x.done)) return;
+  toast(tile.stage === 1 ? 'Floe Sushi is ready to open' : 'Floe Sushi is fully built');
 }
 
 /** A cellar tile bought: what it does to the cellar, and its moment on camera (ring.ts's on.built). Another machine
  *  leaves the tile there for the next, dearer one, until the line has six. */
-function ringUnlock(t: Tile) {
-  const id = t.id;
-  if (t.line) {
-    addMachine(t.line);
-    syncRingTile(t);
-    toast(`${t.name.replace('Another', 'A new')}: ${currentFight().lines[t.line].n} of ${MAX_MACHINES}`);
+function ringUnlock(tile: Tile) {
+  const id = tile.id;
+  if (tile.line) {
+    addMachine(tile.line);
+    syncRingTile(tile);
+    toast(`${tile.name.replace('Another', 'A new')}: ${currentFight().lines[tile.line].n} of ${MAX_MACHINES}`);
     unlock();
-    on.built({ line: t.line });
+    on.built({ line: tile.line });
     return;
   }
   if (id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant') {
@@ -158,32 +158,32 @@ function ringUnlock(t: Tile) {
   if (id === 'mama') buyMama();
   if (id === 'hall') buyHall();
   if (id === 'tier1' || id === 'tier2' || id === 'tier3') {
-    const n = Number(id.slice(4));
-    setTier(n); showVenue(n);
-    on.built({ tier: n });
+    const count = Number(id.slice(4));
+    setTier(count); showVenue(count);
+    on.built({ tier: count });
   }
 }
 /** Puts a cellar tile in line with the cellar: a line's tile at its next machine's price, or gone once it has six;
  *  the rest bought or not as the cellar says (after loading a save). */
-function syncRingTile(t: Tile) {
-  if (t.line) {
-    const full = currentFight().lines[t.line].n >= MAX_MACHINES;
-    t.done = full;
-    if (!full) { const c = machineCost(t.line) * CHIP; if (c !== t.cost) { t.cost = c; t.paid = Math.min(t.paid, c - 1); } }
-    if (t.done || t.paid >= t.cost) t.paid = 0;
-  } else if (!t.gold) {
-    const id = t.id;
-    t.done = id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant' ? !!currentFight().hires[id]
+function syncRingTile(tile: Tile) {
+  if (tile.line) {
+    const full = currentFight().lines[tile.line].n >= MAX_MACHINES;
+    tile.done = full;
+    if (!full) { const color = machineCost(tile.line) * CHIP; if (color !== tile.cost) { tile.cost = color; tile.paid = Math.min(tile.paid, color - 1); } }
+    if (tile.done || tile.paid >= tile.cost) tile.paid = 0;
+  } else if (!tile.gold) {
+    const id = tile.id;
+    tile.done = id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant' ? !!currentFight().hires[id]
       : id === 'steam' ? currentFight().lines.rice.up === 1 : id === 'smoke' ? currentFight().lines.fish.up === 1 : id === 'shelves' ? currentFight().lines.mush.up === 1
-      : id === 'slide' ? currentFight().slide : id === 'fastslide' ? currentFight().fast : id === 'mama' ? currentFight().mama : id === 'hall' ? currentFight().hall : id.startsWith('tier') ? currentFight().tier >= Number(id.slice(4)) : t.done;
+      : id === 'slide' ? currentFight().slide : id === 'fastslide' ? currentFight().fast : id === 'mama' ? currentFight().mama : id === 'hall' ? currentFight().hall : id.startsWith('tier') ? currentFight().tier >= Number(id.slice(4)) : tile.done;
   }
-  t.tip = tipOf(t);
-  if (t.done) t.d.mesh.visible = false;
-  redrawTile(t);
+  tile.tip = tipOf(tile);
+  if (tile.done) tile.d.mesh.visible = false;
+  redrawTile(tile);
 }
 /** All the cellar's tiles, in line with it (a fresh cellar, or one loaded from a save). */
 export function syncRingTiles() {
-  for (const t of tiles) if (t.stage === 3 && !t.gold) syncRingTile(t);
+  for (const tile of tiles) if (tile.stage === 3 && !tile.gold) syncRingTile(tile);
   showProgress();
 }
 
@@ -193,20 +193,20 @@ export function updAuto(dt: number) {
     tr.t -= dt;
     if (tr.t <= 0) {
       const src = turretOrigin.set(tr.g.position.x, FY + 0.6, tr.g.position.z);
-      const f = tryCatch(() => src, 'turret', tr.line);
-      tr.t = (f ? 2.0 : 0.5) / boost('training');
-      if (f) tr.fired(f.g.position, tr.t);
+      const fish2 = tryCatch(() => src, 'turret', tr.line);
+      tr.t = (fish2 ? 2.0 : 0.5) / boost('training');
+      if (fish2) tr.fired(fish2.g.position, tr.t);
     }
     // as it waits it turns to the fish it'll go for next, and draws back just before it fires (if there's room for one)
     const next = pileHasRoom() ? nearestFish(tr.g.position) : null;
     tr.ready(dt, next ? next.g.position : null, next ? 1 - tr.t / WIND : 0);
   }
   if (net) {
-    const n = net;
-    n.t -= dt;
-    if (n.t <= 0) {
-      const f = tryCatch(() => n.src, 'net');
-      n.t = (f ? 0.75 : 0.4) / boost('training');
+    const count = net;
+    count.t -= dt;
+    if (count.t <= 0) {
+      const fish3 = tryCatch(() => count.src, 'net');
+      count.t = (fish3 ? 0.75 : 0.4) / boost('training');
     }
   }
 }

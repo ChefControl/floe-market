@@ -43,28 +43,28 @@ let fugu: Fugu | null = null;
 let fx: HatchFx | null = null;
 
 // ---------- the page ----------
-const $ = (id: string) => document.getElementById(id)!;
-const root = $('offer'), alertEl = $('offerAlert'), blinkEl = $('offerBlink'), sayEl = $('offerSay');
+const elementById = (id: string) => document.getElementById(id)!;
+const root = elementById('offer'), alertEl = elementById('offerAlert'), blinkEl = elementById('offerBlink'), sayEl = elementById('offerSay');
 /** The name on his speech bubble: nobody knows who's under the lid till he's out. */
 const nameEl = sayEl.querySelector('b')!;
 const named = (who: string) => { nameEl.textContent = who; };
-const lineEl = $('offerLine'), pickEl = $('offerPick'), liveEl = $('offerLive'), captionEl = $('offerCaption');
+const lineEl = elementById('offerLine'), pickEl = elementById('offerPick'), liveEl = elementById('offerLive'), captionEl = elementById('offerCaption');
 
 // ---------- sound ----------
 // Through the game's sound engine (audio.ts). The knocking comes from the hatch, out in the world; once he's on, the
 // world goes quiet (its effects, its ambience and its music) and only his sounds play: his effects at the effects'
 // volume, and his bass at the music's.
 /** A note at the old mix's volume (`vol`), his (`cue`) unless it's out in the world (`at`), sliding to `to`. */
-const note = (f: number, d: number, vol: number, o: { t?: number; to?: number; type?: OscillatorType; at?: XZ } = {}) =>
-  tone({ f, f2: o.to, d, t: o.t, at: o.at, bus: o.at ? 'sfx' : 'cue', type: o.type ?? 'triangle', a: 0.008, v: Math.min(1, vol * 2) });
-const hiss = (d: number, vol: number, kind: BiquadFilterType, f: number, t = 0) =>
-  noise({ f, kind, d, t, a: 0.01, v: Math.min(1, vol * 2), bus: 'cue' });
+const note = (item: number, distance: number, vol: number, object: { t?: number; to?: number; type?: OscillatorType; at?: XZ } = {}) =>
+  tone({ f: item, f2: object.to, d: distance, t: object.t, at: object.at, bus: object.at ? 'sfx' : 'cue', type: object.type ?? 'triangle', a: 0.008, v: Math.min(1, vol * 2) });
+const hiss = (distance: number, vol: number, kind: BiquadFilterType, item: number, time = 0) =>
+  noise({ f: item, kind, d: distance, t: time, a: 0.01, v: Math.min(1, vol * 2), bus: 'cue' });
 const sfx = {
   alert: () => { note(880, 0.08, 0.08); note(1175, 0.16, 0.08, { t: 0.08 }); },
   blink: () => note(660, 0.06, 0.05),
   bang: () => { note(140, 0.3, 0.45, { to: 50, type: 'sine' }); hiss(0.25, 0.25, 'lowpass', 900); },
   roar: () => { hiss(1.4, 0.12, 'bandpass', 500); hiss(1.1, 0.06, 'bandpass', 1200, 0.15); },
-  climb: () => [0, 0.12, 0.24, 0.36].forEach(t => note(220, 0.05, 0.08, { t })),
+  climb: () => [0, 0.12, 0.24, 0.36].forEach(time => note(220, 0.05, 0.08, { t: time })),
   // a low mumble rather than a beep
   voice: () => note(between(105, 140), 0.08, 0.17),
   /** The end of a sentence: a lower "hm", a little longer. */
@@ -76,9 +76,9 @@ const sfx = {
   /** The lid lifted a crack: a creak of old hinges. */
   creak: () => { note(310, 0.5, 0.05, { to: 240, type: 'sawtooth' }); hiss(0.45, 0.03, 'bandpass', 1400); },
   /** A shove at the lid from below, or the lid dropping back: a heavy thud, `v` loud. */
-  thud: (v: number) => { note(110, 0.22, 0.4 * v, { to: 48, type: 'sine' }); hiss(0.16, 0.18 * v, 'lowpass', 700); },
+  thud: (value: number) => { note(110, 0.22, 0.4 * value, { to: 48, type: 'sine' }); hiss(0.16, 0.18 * value, 'lowpass', 700); },
   /** Two thuds from under the hatch, heard from where the player stands. */
-  knock: () => { for (const t of [0, 0.16]) note(150, 0.12, 0.3, { t, to: 90, type: 'sine', at: HATCH }); },
+  knock: () => { for (const time of [0, 0.16]) note(150, 0.12, 0.3, { t: time, to: 90, type: 'sine', at: HATCH }); },
 };
 
 /** A sleazy little walking bass from under the dock while he talks, scheduled a moment ahead on the audio clock. */
@@ -94,8 +94,8 @@ if (!bass || !context || context.state !== 'running') return;
   if (bass.next < now - 5) bass.next = now + 0.05;
   while (bass.next < now + 0.25) {
     // (a step whose time has gone by, while the page was held up, is let go: the bass keeps its beat)
-    const f = bass.next >= now ? BASS[bass.i] : 0;
-    if (f) tone({ f: f * 2, t: bass.next - now, d: BASS_STEP * 0.95, type: 'triangle', a: 0.008, v: 0.33, bus: 'scene' });
+    const item = bass.next >= now ? BASS[bass.i] : 0;
+    if (item) tone({ f: item * 2, t: bass.next - now, d: BASS_STEP * 0.95, type: 'triangle', a: 0.008, v: 0.33, bus: 'scene' });
     bass.next += BASS_STEP * (bass.i % 2 ? 0.7 : 1.3);
     bass.i = (bass.i + 1) % BASS.length;
   }
@@ -166,7 +166,7 @@ const SHOVES = [0.6, 2.0], BLAST = 3.4, RISE = BLAST + 0.7, REVEAL = BLAST + 2.6
 const at = (dt: number, run: () => void) => { pitchScene.show?.cues.push({ t: pitchScene.show.t + dt, run }); };
 
 /** Can he turn up now? Not in the middle of something else on screen. */
-const free = () => stage.n === 2 && !staging() && rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => $(id).hidden);
+const free = () => stage.n === 2 && !staging() && rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => elementById(id).hidden);
 
 function blink(on: boolean, slow = false) {
   blinkEl.classList.toggle('slow', slow);
@@ -233,11 +233,11 @@ function begin(then: () => void) {
   at(0.6, () => blink(true));
   at(0.75, () => {
     alertEl.classList.remove('on');
-    const h = placeHatch();
-    h.open = h.openTo = 0;
-    h.lit(true);
+    const hatch2 = placeHatch();
+    hatch2.open = hatch2.openTo = 0;
+    hatch2.lit(true);
     fugu ??= new Fugu();
-    h.through(fugu);
+    hatch2.through(fugu);
     scene.add(fugu);
     fugu.visible = false;
     fugu.rotation.y = Math.atan2(STAND.x - HATCH.x, STAND.z - HATCH.z);
@@ -287,12 +287,12 @@ function peek() {
 }
 
 /** He ducks back down out of the crack, and only then the lid drops shut after him (thud, `v` loud). */
-function duck(v: number) {
+function duck(value: number) {
   climb = { from: fugu!.position.y, to: -1.9, t: 0, dur: 0.3 };
   closeTo = 0;
   at(0.25, () => { hatch!.peekTo = 0; });
   at(0.35, () => { fugu!.visible = false; fugu!.stare(false); });
-  at(0.7, () => sfx.thud(v));
+  at(0.7, () => sfx.thud(value));
 }
 
 /** He ducks back under, the lid drops, and night falls over the dock; then the encounter. */
@@ -311,15 +311,15 @@ function nightfall(again: boolean) {
  * against the light from the hole, and as the smoke clears and the light from above finds him, he's himself.
  */
 function encounter(again: boolean) {
-  const f = fugu!;
-  f.position.set(HATCH.x, -1.9, HATCH.z + 0.05);
-  f.rotation.y = Math.atan2(STAND.x - HATCH.x, STAND.z - HATCH.z);
-  f.shade(0.03);
+  const fugu2 = fugu!;
+  fugu2.position.set(HATCH.x, -1.9, HATCH.z + 0.05);
+  fugu2.rotation.y = Math.atan2(STAND.x - HATCH.x, STAND.z - HATCH.z);
+  fugu2.shade(0.03);
   named('Mr. Fugu');
   // eye to eye with the chef: his head tipped down to theirs (he's the taller, up on his lift), and held still
-  f.gaze = 0.1; f.steady = true;
-  f.visible = false;
-  for (const [i, t] of SHOVES.entries()) at(t, () => {
+  fugu2.gaze = 0.1; fugu2.steady = true;
+  fugu2.visible = false;
+  for (const [i, time] of SHOVES.entries()) at(time, () => {
     shoveAt = { amp: [0.17, 0.36][i], t: 0 };
     fx!.dust(i > 0);
     sfx.thud(i ? 0.8 : 0.55);
@@ -330,7 +330,7 @@ function encounter(again: boolean) {
     hatch!.openTo = 1;
     fx!.blast();
     flash();
-    f.visible = true;
+    fugu2.visible = true;
     offerCam.shake = 0.5;
     sfx.bang(); sfx.roar();
   });
@@ -345,30 +345,30 @@ export function meet(again = false) {
 
 /** The light out of the hole, the shaft of light over it, his colour and the light from above, through the scene. */
 function light(dt: number) {
-  const h = hatch!, t = pitchScene.show!.t, b = pitchScene.show!.blast === null ? -1 : t - pitchScene.show!.blast;
+  const hatch2 = hatch!, time = pitchScene.show!.t, second = pitchScene.show!.blast === null ? -1 : time - pitchScene.show!.blast;
   if (shoveAt) shoveAt.t += dt;
-  const s = shoveAt ? shoveCurve(shoveAt.t, shoveAt.amp) : 0;
-  h.jolt = b < 0 ? s : 0;
-  const flick = 1 + 0.12 * Math.sin(t * 23) + 0.08 * Math.sin(t * 61);
+  const scale = shoveAt ? shoveCurve(shoveAt.t, shoveAt.amp) : 0;
+  hatch2.jolt = second < 0 ? scale : 0;
+  const flick = 1 + 0.12 * Math.sin(time * 23) + 0.08 * Math.sin(time * 61);
   // before the blast, a glow through the cracks as the lid's thrown up; after, a blaze dying back to a glow
-  const glow = b < 0 ? 0.06 * nightK() + (s / 0.36) * 1.1 : (b < 0.25 ? 4 - 9.6 * b : Math.max(0.75, 1.6 - 0.28 * (b - 0.25))) * flick;
-  const reveal = b < 0 ? 0 : ease((b - (REVEAL - BLAST)) / 2.2);
+  const glow = second < 0 ? 0.06 * nightK() + (scale / 0.36) * 1.1 : (second < 0.25 ? 4 - 9.6 * second : Math.max(0.75, 1.6 - 0.28 * (second - 0.25))) * flick;
+  const reveal = second < 0 ? 0 : ease((second - (REVEAL - BLAST)) / 2.2);
   const dim = 1 - 0.55 * reveal;
-  h.light.intensity = glow * 7 * dim;
-  h.spot.intensity = 7 * ease((b - (REVEAL - BLAST) - 0.6) / 2.0);
+  hatch2.light.intensity = glow * 7 * dim;
+  hatch2.spot.intensity = 7 * ease((second - (REVEAL - BLAST) - 0.6) / 2.0);
   fx!.glow = glow;
-  fx!.shine = b < 0 ? 0 : 0.7 * ease((b - 0.15) / 0.7) * (1 - 0.85 * reveal) * Math.min(1, glow);
-  if (b >= 0) fugu!.shade(0.03 + 0.97 * reveal);
-  offerCam.near = b < 0 ? 0 : ease((b - (REVEAL - BLAST)) / 4);
-  offerCam.creep = b < 0 ? 0 : ease((b - (REVEAL - BLAST) - 4) / 14);
+  fx!.shine = second < 0 ? 0 : 0.7 * ease((second - 0.15) / 0.7) * (1 - 0.85 * reveal) * Math.min(1, glow);
+  if (second >= 0) fugu!.shade(0.03 + 0.97 * reveal);
+  offerCam.near = second < 0 ? 0 : ease((second - (REVEAL - BLAST)) / 4);
+  offerCam.creep = second < 0 ? 0 : ease((second - (REVEAL - BLAST) - 4) / 14);
 }
 /** How far the lid's thrown up by a shove: up fast, slammed back down, a bounce or two. */
-function shoveCurve(a: number, amp: number) {
-  if (a < 0.07) return amp * Math.sin(a / 0.07 * Math.PI / 2);
-  const b = a - 0.07;
-  return amp * Math.exp(-b * 9) * Math.abs(Math.cos(b * 15));
+function shoveCurve(first: number, amp: number) {
+  if (first < 0.07) return amp * Math.sin(first / 0.07 * Math.PI / 2);
+  const second = first - 0.07;
+  return amp * Math.exp(-second * 9) * Math.abs(Math.cos(second * 15));
 }
-const ease = (k: number) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+const ease = (factor: number) => { factor = Math.min(1, Math.max(0, factor)); return factor * factor * (3 - 2 * factor); };
 
 // ---------- talking ----------
 let lines: Line[] = [];
@@ -383,23 +383,23 @@ function say(ls: Line[], next: () => void) {
 }
 
 function nextLine() {
-  const l = lines.shift();
-  if (!l) {
+  const line = lines.shift();
+  if (!line) {
     typing = null; sayEl.classList.remove('on', 'done'); fugu!.talking = false;
-    const n = then; then = null; n?.();
+    const callback = then; then = null; callback?.();
     return;
   }
-  for (const f of l.fx ?? []) {
-    if (f === 'puff') { fugu!.puffTo = 1; sfx.puff(); }
-    if (f === 'calm') { fugu!.puffTo = 0; sfx.calm(); }
-    if (f === 'shake') { fugu!.shake(); offerCam.shake = 0.3; }
-    if (f === 'glint') fugu!.glint();
+  for (const fx2 of line.fx ?? []) {
+    if (fx2 === 'puff') { fugu!.puffTo = 1; sfx.puff(); }
+    if (fx2 === 'calm') { fugu!.puffTo = 0; sfx.calm(); }
+    if (fx2 === 'shake') { fugu!.shake(); offerCam.shake = 0.3; }
+    if (fx2 === 'glint') fugu!.glint();
   }
   mode = 'line';
-  typing = { text: l.f, n: 0, wait: 0 };
-  shown('', l.f);
+  typing = { text: line.f, n: 0, wait: 0 };
+  shown('', line.f);
   sayEl.classList.add('on'); sayEl.classList.remove('done');
-  liveEl.textContent = nameEl.textContent + ': ' + l.f;
+  liveEl.textContent = nameEl.textContent + ': ' + line.f;
   fugu!.talking = true;
 }
 
@@ -444,15 +444,15 @@ function advance() {
 
 function ask(cs: Choice[]) {
   mode = 'pick';
-  pickEl.replaceChildren(...cs.map(c => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    if (c.main) b.className = 'main';
-    b.innerHTML = '<span class="ic" aria-hidden="true"></span><span></span>';
-    b.firstChild!.textContent = c.icon;
-    b.lastChild!.textContent = c.label;
-    b.addEventListener('click', () => { if (mode !== 'pick') return; sfx.pick(); c.go(); });
-    return b;
+  pickEl.replaceChildren(...cs.map(choice => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    if (choice.main) button.className = 'main';
+    button.innerHTML = '<span class="ic" aria-hidden="true"></span><span></span>';
+    button.firstChild!.textContent = choice.icon;
+    button.lastChild!.textContent = choice.label;
+    button.addEventListener('click', () => { if (mode !== 'pick') return; sfx.pick(); choice.go(); });
+    return button;
   }));
   pickEl.hidden = false;
   (pickEl.firstChild as HTMLElement).focus({ preventScroll: true });
@@ -467,8 +467,8 @@ function finish(answer: 1 | 2) {
   climb = { from: fugu!.position.y, to: -1.8, t: 0, dur: 0.5 };
   if (answer === 2) {
     // the deal's struck: the ring's drums under the dock, and his price, at the hatch
-    for (const t of [0.5, 0.95, 1.4]) at(t, () => { sfx.taiko(); offerCam.shake = 0.35; });
-    at(2.2, () => leave(`Deal. Buy into the ring at the hatch: ${money(tiles.find(t => t.id === 'dohyo')!.cost)}`));
+    for (const time of [0.5, 0.95, 1.4]) at(time, () => { sfx.taiko(); offerCam.shake = 0.35; });
+    at(2.2, () => leave(`Deal. Buy into the ring at the hatch: ${money(tiles.find(tile => tile.id === 'dohyo')!.cost)}`));
   } else {
     at(0.55, () => { hatch!.openTo = 0; sfx.bang(); });
     at(1.2, () => leave("Mr. Fugu's hatch stays on the dock. Stand on it to hear him out again"));
@@ -508,22 +508,22 @@ export function updOffer(dt: number) {
   offerCam.close += (closeTo - offerCam.close) * Math.min(1, dt * 0.9);
   if (dusk) {
     dusk.t += dt;
-    const k = Math.min(1, dusk.t / dusk.dur);
-    setNight(dusk.from + (dusk.to - dusk.from) * ease(k));
-    if (k >= 1) dusk = null;
+    const factor = Math.min(1, dusk.t / dusk.dur);
+    setNight(dusk.from + (dusk.to - dusk.from) * ease(factor));
+    if (factor >= 1) dusk = null;
   }
   if (!pitchScene.show) {
     offerCam.k = Math.max(0, offerCam.k - dt);
-    const d = d2xz(player.g.position, HATCH);
+    const distance = d2xz(player.g.position, HATCH);
     const clear = offer.answer === 0 ? CLEAR : ON + 0.4;
-    if (d > clear * clear) armed = true;
+    if (distance > clear * clear) armed = true;
     if (offer.answer === 0) {
       if (!waiting && stage.n === 2 && !staging() && stageBuilt(2)) summon();
       if (waiting) {
         knock(dt);
-        if (armed && free() && d < RANGE * RANGE) peek();
+        if (armed && free() && distance < RANGE * RANGE) peek();
       }
-    } else if (offer.answer === 1 && armed && free() && d < ON * ON) {
+    } else if (offer.answer === 1 && armed && free() && distance < ON * ON) {
       // standing on the hatch for a moment brings him back up (once he's in, it's the way down to the ring: stage.ts)
       standT += dt;
       if (standT > 0.8) meet(true);
@@ -532,16 +532,16 @@ export function updOffer(dt: number) {
   }
   pitchScene.show.t += dt;
   updBass();
-  for (const c of pitchScene.show.cues.filter(c => c.t <= pitchScene.show!.t)) { pitchScene.show.cues.splice(pitchScene.show.cues.indexOf(c), 1); c.run(); }
+  for (const cue of pitchScene.show.cues.filter(cue2 => cue2.t <= pitchScene.show!.t)) { pitchScene.show.cues.splice(pitchScene.show.cues.indexOf(cue), 1); cue.run(); }
   // (a cue may have ended the scene: "Not now")
   if (!pitchScene.show || !fugu) return;
   if (climb) {
     climb.t += dt;
-    const k = Math.min(1, climb.t / climb.dur);
+    const factor2 = Math.min(1, climb.t / climb.dur);
     // smoothly, on the lift: easing off, rising, and slowing to a stop
-    const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
-    fugu.position.y = climb.from + (climb.to - climb.from) * e;
-    if (k >= 1) climb = null;
+    const entry = factor2 < 0.5 ? 2 * factor2 * factor2 : 1 - 2 * (1 - factor2) * (1 - factor2);
+    fugu.position.y = climb.from + (climb.to - climb.from) * entry;
+    if (factor2 >= 1) climb = null;
   }
   // the lift under his feet, all the way
   if (hatch) { hatch.lift.visible = fugu.visible; hatch.lift.position.y = fugu.position.y - HATCH.y; }
@@ -552,9 +552,9 @@ export function updOffer(dt: number) {
 
 // The camera looks out across the dock from the restaurant's side, past the player's shoulder at him, north-west
 // over the water, with the sea behind him; it pulls back a little on a phone held upright.
-const toScreen = (p: Vector3) => {
-  const v = p.clone().project(camera);
-  return { x: (v.x + 1) / 2 * viewSize.w, y: (1 - v.y) / 2 * viewSize.h };
+const toScreen = (vector: Vector3) => {
+  const vector2 = vector.clone().project(camera);
+  return { x: (vector2.x + 1) / 2 * viewSize.w, y: (1 - vector2.y) / 2 * viewSize.h };
 };
 const near = V(0, 0, 0), ots = V(0, 0, 0);
 /** Puts the camera's view and the "!", speech bubble and spotlight in place for this frame (main.ts). */
@@ -564,59 +564,59 @@ export function drawOffer() {
   offerCam.pos.set(HATCH.x + 1.6 * back, HATCH.y + 2.4 * back, HATCH.z + 4.8 + 0.6 * (back - 1));
   offerCam.look.set(HATCH.x - 0.6, HATCH.y + (cameraScale() > 1 ? 0.2 : 0.6), HATCH.z);
   // the peek: a slow move in on the crack, from the same angle (so it still looks into it)
-  const c = offerCam.close;
-  if (c > 0) {
-    offerCam.pos.lerp(near.set(HATCH.x + 1.45 * back, HATCH.y + 1.3 * back, HATCH.z + 0.1 + 2.45 * back), c);
-    offerCam.look.lerp(near.set(HATCH.x - 0.1, HATCH.y + 0.1, HATCH.z - 0.1), c);
+  const close2 = offerCam.close;
+  if (close2 > 0) {
+    offerCam.pos.lerp(near.set(HATCH.x + 1.45 * back, HATCH.y + 1.3 * back, HATCH.z + 0.1 + 2.45 * back), close2);
+    offerCam.look.lerp(near.set(HATCH.x - 0.1, HATCH.y + 0.1, HATCH.z - 0.1), close2);
   }
   // the reveal: a slow move round behind the chef, low over their right shoulder and looking up at him: him on the
   // right third, eye to eye with the chef, the sea and the moon behind him (on a phone, further back and nearer the
   // middle); then creeping in on him as he talks
-  const n = offerCam.near;
-  if (n > 0) {
+  const near2 = offerCam.near;
+  if (near2 > 0) {
     const phone = cameraScale() > 1;
     ots.set(HATCH.x + (phone ? 0.0 : 0.15), HATCH.y + (phone ? 1.5 : 1.4), HATCH.z + (phone ? 4.5 : 4.47));
     near.set(HATCH.x - (phone ? 0.12 : 0.49), HATCH.y + (phone ? 1.12 : 1.23), HATCH.z - 0.07);
     ots.lerp(near, 0.09 * offerCam.creep);
-    offerCam.pos.lerp(ots, n);
-    offerCam.look.lerp(near, n);
+    offerCam.pos.lerp(ots, near2);
+    offerCam.look.lerp(near, near2);
   }
   if (root.hidden) return;
   // the "!" floats over the hatch
-  const a = toScreen(V(HATCH.x, HATCH.y + 1.4, HATCH.z));
-  alertEl.style.left = a.x + 'px'; alertEl.style.top = a.y + 'px';
+  const first = toScreen(V(HATCH.x, HATCH.y + 1.4, HATCH.z));
+  alertEl.style.left = first.x + 'px'; alertEl.style.top = first.y + 'px';
   if (!fugu) return;
   const head = toScreen(fugu.head.getWorldPosition(near).add(V(0, 0.07, 0)));
   root.style.setProperty('--fx', head.x + 'px');
   root.style.setProperty('--fy', head.y + 'px');
   // over his head, like everyone's speech bubbles, with its tail pointing down at him (kept on the screen)
-  const w = sayEl.offsetWidth, x = Math.max(12, Math.min(head.x - w / 2, viewSize.w - w - 12));
+  const offsetWidth2 = sayEl.offsetWidth, x = Math.max(12, Math.min(head.x - offsetWidth2 / 2, viewSize.w - offsetWidth2 - 12));
   sayEl.style.left = x + 'px'; sayEl.style.top = Math.max(sayEl.offsetHeight + 16, head.y - 70) + 'px';
-  sayEl.style.setProperty('--tail', Math.max(22, Math.min(w - 22, head.x - x)) + 'px');
+  sayEl.style.setProperty('--tail', Math.max(22, Math.min(offsetWidth2 - 22, head.x - x)) + 'px');
 }
 
 /** Restores a saved answer: the hatch is shut till the player's in, then open. */
 export function loadOffer(answer: number) {
   offer.answer = (Math.min(2, Math.max(0, answer)) | 0) as 0 | 1 | 2;
   if (!stage3On()) return;
-  const h = placeHatch();
-  h.open = h.openTo = offer.answer === 2 ? 1 : 0;
-  h.light.visible = h.openTo > 0;
-  h.update(0);
+  const hatch2 = placeHatch();
+  hatch2.open = hatch2.openTo = offer.answer === 2 ? 1 : 0;
+  hatch2.light.visible = hatch2.openTo > 0;
+  hatch2.update(0);
 }
 // The hatch is always in the dock, shut, from the very start: nobody knocks on it till the restaurant's all built
 // (stage 2). Until stage 3 is open (flags.ts), there's no hatch at all.
 if (stage3On()) placeHatch();
 
-window.addEventListener('keydown', e => {
+window.addEventListener('keydown', event => {
   if (!pitchScene.show) return;
-  if (mode === 'line' && [' ', 'Enter', 'z', 'Z'].includes(e.key)) { e.preventDefault(); advance(); }
-  if (mode === 'pick' && e.key.startsWith('Arrow')) {
+  if (mode === 'line' && [' ', 'Enter', 'z', 'Z'].includes(event.key)) { event.preventDefault(); advance(); }
+  if (mode === 'pick' && event.key.startsWith('Arrow')) {
     const bs = [...pickEl.children] as HTMLElement[];
-    const i = bs.indexOf(document.activeElement as HTMLElement), d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
-    bs[(i + d + bs.length) % bs.length]?.focus();
+    const i = bs.indexOf(document.activeElement as HTMLElement), distance = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+    bs[(i + distance + bs.length) % bs.length]?.focus();
   }
 });
-window.addEventListener('pointerdown', e => {
-  if (pitchScene.show && mode === 'line' && !(e.target as Element).closest?.('button')) advance();
+window.addEventListener('pointerdown', event => {
+  if (pitchScene.show && mode === 'line' && !(event.target as Element).closest?.('button')) advance();
 });

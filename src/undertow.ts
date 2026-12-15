@@ -48,35 +48,35 @@ const ICONS: Record<Booth, string> = { eddie: '🤝', harry: '💰', tommy: '�
 /** How far from a host someone has to be for him to watch them. */
 const WATCH = 4.5;
 
-const booths = (Object.keys(BOOTHS) as Booth[]).map(k => {
-  const pad = BOOTH_PADS[k], mark = decal(1.2, (c, w, h) => drawPad(c, w, h, ICONS[k]));
+const booths = (Object.keys(BOOTHS) as Booth[]).map(booth => {
+  const pad = BOOTH_PADS[booth], mark = decal(1.2, (context, width, height) => drawPad(context, width, height, ICONS[booth]));
   mark.mesh.position.set(pad.x, CY + 0.035, pad.z);
   parts.den.add(mark.mesh);
   // (each at his place, popped in when the club's found: Eddie sat in his booth, Tommy at his card table, Harry behind
   // his desk)
-  const b = BOOTHS[k], host = family[k], talk = bubble(parts.den, 2.3);
-  host.position.set(b.x, CY, b.z); host.rotation.y = b.face;
-  if (k === 'eddie') host.sit(0.51);
-  if (k === 'tommy') host.sit(0.5);
+  const point = BOOTHS[booth], host = family[booth], talk = bubble(parts.den, 2.3);
+  host.position.set(point.x, CY, point.z); host.rotation.y = point.face;
+  if (booth === 'eddie') host.sit(0.51);
+  if (booth === 'tommy') host.sit(0.5);
   settle(host);
   parts.den.add(host);
   const voice = chatter();
-  return { k, pad, host, talk, voice, near: false, next: 0, say(text: string) { talk.say(text); voice.say(text); } };
+  return { k: booth, pad, host, talk, voice, near: false, next: 0, say(text: string) { talk.say(text); voice.say(text); } };
 });
 
 // Eddie's two bodyguards, either side of him in his room (popped in when the club's found), the one with the earpiece
 // with a word for you as you come in
-guards.forEach((g, i) => { g.position.set(GUARDS[i].x, CY, GUARDS[i].z); g.rotation.y = GUARDS[i].face; settle(g); parts.den.add(g); });
+guards.forEach((hood, i) => { hood.position.set(GUARDS[i].x, CY, GUARDS[i].z); hood.rotation.y = GUARDS[i].face; settle(hood); parts.den.add(hood); });
 const guardTalk = bubble(parts.den, 2.3), guardVoice = chatter();
 let inVip = false, guardNext = 0;
 
 /** What each is saying now ('' while he's quiet), for tests. */
-export const undertowSays = (k: Booth) => booths.find(b => b.k === k)!.talk.text;
+export const undertowSays = (booth: Booth) => booths.find(second => second.k === booth)!.talk.text;
 /** What the bodyguard's saying now, for tests. */
 export const guardSays = () => guardTalk.text;
-tommySays(text => booths.find(b => b.k === 'tommy')!.say(text));
-eddieSays(text => booths.find(b => b.k === 'eddie')!.say(text));
-harrySays(text => booths.find(b => b.k === 'harry')!.say(text));
+tommySays(text => booths.find(booth => booth.k === 'tommy')!.say(text));
+eddieSays(text => booths.find(booth => booth.k === 'eddie')!.say(text));
+harrySays(text => booths.find(booth => booth.k === 'harry')!.say(text));
 
 const inDen = inUndertow;
 /** How high over each host his bubble goes: over his head; but Eddie's and Harry's on their chests, clear of their
@@ -101,31 +101,31 @@ export function updUndertow(dt: number, held = false) {
   updMeet(dt);
   updBand(dt);
   updCrowd(dt);
-  const p = player.g.position, here = level.down && inDen(p);
+  const point = player.g.position, here = level.down && inDen(point);
   // (sat at a host's table, his controls open, his bubble's the only one up: speech.ts)
-  onlyVendor('family', booths.find(b => !PANELS[b.k].hidden)?.talk ?? null);
-  for (const b of booths) {
-    const on = level.down && d2xz(p, b.pad) < b.pad.r * b.pad.r;
-    if (on && !b.near && !held && met(b.k)) b.say(LINES[b.k][b.next++ % LINES[b.k].length]);
-    b.near = on;
-    if (b.talk.upd(dt)) {
-      const { x, y, z } = b.host.position;
-      const face = FACE[b.k];
-      b.talk.place(x, y + TALK_Y[b.k], z, face === undefined ? undefined : y + face);
+  onlyVendor('family', booths.find(booth => !PANELS[booth.k].hidden)?.talk ?? null);
+  for (const booth of booths) {
+    const on = level.down && d2xz(point, booth.pad) < booth.pad.r * booth.pad.r;
+    if (on && !booth.near && !held && met(booth.k)) booth.say(LINES[booth.k][booth.next++ % LINES[booth.k].length]);
+    booth.near = on;
+    if (booth.talk.upd(dt)) {
+      const { x, y, z } = booth.host.position;
+      const face = FACE[booth.k];
+      booth.talk.place(x, y + TALK_Y[booth.k], z, face === undefined ? undefined : y + face);
     }
-    if (b.voice.upd(dt)) b.host.syllable();
-    b.host.talking = b.voice.talking || meetTalking(b.k);
-    b.host.watch = here && d2xz(p, b.host.position) < WATCH * WATCH ? p : null;
-    b.host.update(dt);
+    if (booth.voice.upd(dt)) booth.host.syllable();
+    booth.host.talking = booth.voice.talking || meetTalking(booth.k);
+    booth.host.watch = here && d2xz(point, booth.host.position) < WATCH * WATCH ? point : null;
+    booth.host.update(dt);
   }
-  const vip = level.down && p.x > VIP.x0 && p.x < VIP.x1 && p.z > VIP.z0 && p.z < VIP.z1;
+  const vip = level.down && point.x > VIP.x0 && point.x < VIP.x1 && point.z > VIP.z0 && point.z < VIP.z1;
   if (vip && !inVip) { const line = GUARD_LINES[guardNext++ % GUARD_LINES.length]; guardTalk.say(line); guardVoice.say(line); }
   inVip = vip;
   if (guardTalk.upd(dt)) guardTalk.place(guards[0].position.x, guards[0].position.y + 2.2, guards[0].position.z);
   if (guardVoice.upd(dt)) guards[0].syllable();
   guards[0].talking = guardVoice.talking;
-  for (const g of guards) {
-    g.watch = vip ? p : null;
-    g.update(dt);
+  for (const guard of guards) {
+    guard.watch = vip ? point : null;
+    guard.update(dt);
   }
 }

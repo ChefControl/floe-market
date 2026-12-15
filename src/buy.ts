@@ -50,18 +50,18 @@ function useTouch() {
   reminder.classList.add('touch'); document.body.append(reminder);
 }
 if (isTouch()) useTouch();
-else window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touch && reminder.isConnected) useTouch(); }, { capture: true });
+else window.addEventListener('pointerdown', event => { if (event.pointerType === 'touch' && !touch && reminder.isConnected) useTouch(); }, { capture: true });
 
-btn.addEventListener('pointerdown', e => {
+btn.addEventListener('pointerdown', event => {
   holdBuyButton(true);
   btn.classList.add('down');
-  try { btn.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+  try { btn.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
 });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   btn.addEventListener(ev, () => { holdBuyButton(false); btn.classList.remove('down'); });
 }
 // a long press shouldn't bring up the browser's menu
-btn.addEventListener('contextmenu', e => e.preventDefault());
+btn.addEventListener('contextmenu', event => event.preventDefault());
 
 /** Seconds stood on a tile without buying, and how long before the reminder. */
 let stood = 0;

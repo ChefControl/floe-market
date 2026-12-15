@@ -56,7 +56,7 @@ const halfDiscGeo = new CylinderGeometry(1, 1, 1, 14, 1, false, -Math.PI / 2, Ma
 // ears and a nose. An arm hangs 0.33 from the shoulder and a leg 0.3 from the hip, down to the ground.
 // Their ends are always covered (by a hand, a shoe, the shoulder or the body), so the tubes are open: a person is
 // about twice the vertices they were, not three times.
-const tube = (top: number, bottom: number, h: number) => new CylinderGeometry(top, bottom, h, 8, 1, true);
+const tube = (top: number, bottom: number, height2: number) => new CylinderGeometry(top, bottom, height2, 8, 1, true);
 const sleeveGeo = tube(0.06, 0.052, 0.3);
 const shortSleeveGeo = tube(0.068, 0.064, 0.12);
 const bareArmGeo = tube(0.043, 0.039, 0.27);
@@ -80,19 +80,19 @@ const SLOPE = Math.atan2(0.08, 0.6);
 const DENIM = 0x3D5A80;
 /** How far forward the body's front is at height `y`, `x` across from the middle: on its ten flat sides, not a circle. */
 function bodyZ(x: number, y: number, slim = 1) {
-  const r = (0.3 - (y - 0.3) * 0.08 / 0.6) * slim, seg = Math.PI / 5;
-  const a = Math.asin(Math.max(-1, Math.min(1, x / r)));
-  const off = ((a % seg) + seg) % seg - seg / 2;
-  return r * Math.cos(seg / 2) / Math.cos(off) * Math.cos(a);
+  const radius2 = (0.3 - (y - 0.3) * 0.08 / 0.6) * slim, seg = Math.PI / 5;
+  const angle = Math.asin(Math.max(-1, Math.min(1, x / radius2)));
+  const off = ((angle % seg) + seg) % seg - seg / 2;
+  return radius2 * Math.cos(seg / 2) / Math.cos(off) * Math.cos(angle);
 }
 /** `c` darker (k under 1) or lighter, for seams, hems and shadows in the cloth. */
-export function shade(c: number, k: number) {
-  const ch = (s: number) => Math.min(255, Math.round(((c >> s) & 255) * k));
+export function shade(color2: number, factor: number) {
+  const ch = (scale2: number) => Math.min(255, Math.round(((color2 >> scale2) & 255) * factor));
   return ch(16) << 16 | ch(8) << 8 | ch(0);
 }
 /** `c` mixed `k` of the way toward `to`. */
-function mix(c: number, to: number, k: number) {
-  const ch = (s: number) => Math.round(((c >> s) & 255) * (1 - k) + ((to >> s) & 255) * k);
+function mix(color2: number, to: number, factor: number) {
+  const ch = (scale2: number) => Math.round(((color2 >> scale2) & 255) * (1 - factor) + ((to >> scale2) & 255) * factor);
   return ch(16) << 16 | ch(8) << 8 | ch(0);
 }
 const NOT_SUMMER: Season[] = ['winter', 'spring', 'fall'];
@@ -115,12 +115,12 @@ export interface Piece {
 /** What a person's pieces hang from (Piece.bone): the body, the arms (1 and 2) and legs (3 and 4), and a chef's toque
  *  (its band and its puff) and a headband, once they're worn. */
 const BODY = 0, TOQUE = 5, PUFF = 6, TIED = 7, BONES = 8;
-const isLimb = (b: number) => b >= 1 && b <= 4;
+const isLimb = (second: number) => second >= 1 && second <= 4;
 /** What of someone drawn as one is too slight to cast a shadow on Low in the cellar (cellar.ts sweepShadows): their
  *  arms, legs and toque's band, each once a mesh of its own, under half a metre. */
-const slight = (b: number) => isLimb(b) || b === TOQUE;
+const slight = (second: number) => isLimb(second) || second === TOQUE;
 /** Whether a piece casts a shadow: an arm's or leg's all do (each was one mesh, cast whole), the rest as they're made. */
-const casts = (p: Piece) => isLimb(p.bone) || p.o.castShadow;
+const casts = (point: Piece) => isLimb(point.bone) || point.o.castShadow;
 
 // three.js names everything it makes (a group, a mesh, a geometry) with Math.random, which is the game's luck: the
 // orders, the fish, the customers. Dressing someone makes dozens of things, so it borrows the looks' own dice for
@@ -128,9 +128,9 @@ const casts = (p: Piece) => isLimb(p.bone) || p.o.castShadow;
 const dice = rng(0x5EED);
 /** Puts the looks' dice in Math.random's place; returns the game's luck, to put back. */
 function lend() { const luck = Math.random; Math.random = dice; return luck; }
-function quietly<T>(f: () => T): T {
+function quietly<Item>(callback: () => Item): Item {
   const luck = lend();
-  try { return f(); } finally { Math.random = luck; }
+  try { return callback(); } finally { Math.random = luck; }
 }
 
 // People are drawn baked. Someone who moves is one mesh (Jointed, below): everything they wear, its arms, legs, toque
@@ -143,22 +143,22 @@ const bakes = new Map<string, BufferGeometry>();
 const NOTHING = new BufferGeometry();
 /** `pieces` in one geometry; `skin`, each with what it hangs from (and kept in that one's own space); `lift` puts a
  *  piece on what it hangs from where that stands now (a toque baked into a still person's body). */
-function baked(pieces: Piece[], skin = false, lift?: (p: Piece) => Object3D | undefined) {
+function baked(pieces: Piece[], skin = false, lift?: (point: Piece) => Object3D | undefined) {
   if (!pieces.length) return NOTHING;
-  const at = pieces.map(p => {
-    p.o.updateMatrix();
-    const on = lift?.(p);
-    if (!on) return p.o.matrix;
+  const at = pieces.map(point => {
+    point.o.updateMatrix();
+    const on = lift?.(point);
+    if (!on) return point.o.matrix;
     on.updateMatrix();
-    return new Matrix4().multiplyMatrices(on.matrix, p.o.matrix);
+    return new Matrix4().multiplyMatrices(on.matrix, point.o.matrix);
   });
-  const key = (skin ? 'J' : '') + pieces.map((p, i) => `${skin ? `${p.bone},${+p.o.castShadow},` : ''}${p.geo.id},${p.c},${at[i].elements.join()}`).join(';');
-  let g = bakes.get(key);
-  if (!g) { g = merge(pieces, at, skin); bakes.set(key, g); }
-  return g;
+  const key = (skin ? 'J' : '') + pieces.map((point, i) => `${skin ? `${point.bone},${+point.o.castShadow},` : ''}${point.geo.id},${point.c},${at[i].elements.join()}`).join(';');
+  let geometry2 = bakes.get(key);
+  if (!geometry2) { geometry2 = merge(pieces, at, skin); bakes.set(key, geometry2); }
+  return geometry2;
 }
 
-const v = new Vector3(), nm = new Matrix3(), tint = new Color();
+const vector = new Vector3(), nm = new Matrix3(), tint = new Color();
 /**
  * Merges pieces into one geometry, each moved into place by `at` and painted its colour, writing straight into the
  * finished arrays: no copies of each piece along the way, so a crowd changing clothes for the season doesn't stall the
@@ -168,41 +168,41 @@ const v = new Vector3(), nm = new Matrix3(), tint = new Color();
  */
 function merge(pieces: Piece[], ats: Matrix4[], skin: boolean) {
   let verts = 0, idx = 0;
-  for (const p of pieces) { verts += p.geo.attributes.position.count; idx += p.geo.index!.count; }
+  for (const point of pieces) { verts += point.geo.attributes.position.count; idx += point.geo.index!.count; }
   const pos = new Float32Array(verts * 3), nor = new Int8Array(verts * 3), col = new Uint8Array(verts * 3);
   const index = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
   const bone = skin ? new Uint8Array(verts * 4) : null, weight = skin ? new Uint8Array(verts * 4) : null;
   const boxes: (Box3 | undefined)[] = [];
   let at = 0, ia = 0;
-  for (const [j, p] of pieces.entries()) {
-    const P = p.geo.attributes.position, N = p.geo.attributes.normal, I = p.geo.index!, m = ats[j];
-    nm.getNormalMatrix(m);
-    const box = skin ? (boxes[p.bone] ??= new Box3()) : null;
-    tint.setHex(p.c);
-    const r = Math.round(tint.r * 255), gr = Math.round(tint.g * 255), b = Math.round(tint.b * 255);
-    for (let i = 0; i < P.count; i++, at++) {
-      v.fromBufferAttribute(P, i).applyMatrix4(m);
-      pos[at * 3] = v.x; pos[at * 3 + 1] = v.y; pos[at * 3 + 2] = v.z;
-      box?.expandByPoint(v);
-      v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-      nor[at * 3] = Math.round(v.x * 127); nor[at * 3 + 1] = Math.round(v.y * 127); nor[at * 3 + 2] = Math.round(v.z * 127);
-      col[at * 3] = r; col[at * 3 + 1] = gr; col[at * 3 + 2] = b;
-      if (bone) { bone[at * 4] = p.bone; weight![at * 4] = 255; }
+  for (const [j, piece2] of pieces.entries()) {
+    const position2 = piece2.geo.attributes.position, normal2 = piece2.geo.attributes.normal, bufferAttribute = piece2.geo.index!, matrix2 = ats[j];
+    nm.getNormalMatrix(matrix2);
+    const box = skin ? (boxes[piece2.bone] ??= new Box3()) : null;
+    tint.setHex(piece2.c);
+    const radius2 = Math.round(tint.r * 255), gr = Math.round(tint.g * 255), second = Math.round(tint.b * 255);
+    for (let i = 0; i < position2.count; i++, at++) {
+      vector.fromBufferAttribute(position2, i).applyMatrix4(matrix2);
+      pos[at * 3] = vector.x; pos[at * 3 + 1] = vector.y; pos[at * 3 + 2] = vector.z;
+      box?.expandByPoint(vector);
+      vector.fromBufferAttribute(normal2, i).applyMatrix3(nm).normalize();
+      nor[at * 3] = Math.round(vector.x * 127); nor[at * 3 + 1] = Math.round(vector.y * 127); nor[at * 3 + 2] = Math.round(vector.z * 127);
+      col[at * 3] = radius2; col[at * 3 + 1] = gr; col[at * 3 + 2] = second;
+      if (bone) { bone[at * 4] = piece2.bone; weight![at * 4] = 255; }
     }
-    const base = at - P.count;
-    for (let k = 0; k < I.count; k++) index[ia++] = I.getX(k) + base;
+    const base = at - position2.count;
+    for (let index2 = 0; index2 < bufferAttribute.count; index2++) index[ia++] = bufferAttribute.getX(index2) + base;
   }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(pos, 3));
-  g.setAttribute('normal', new BufferAttribute(nor, 3, true));
-  g.setAttribute('color', new BufferAttribute(col, 3, true));
+  const geometry2 = new BufferGeometry();
+  geometry2.setAttribute('position', new BufferAttribute(pos, 3));
+  geometry2.setAttribute('normal', new BufferAttribute(nor, 3, true));
+  geometry2.setAttribute('color', new BufferAttribute(col, 3, true));
   if (bone) {
-    g.setAttribute('skinIndex', new BufferAttribute(bone, 4));
-    g.setAttribute('skinWeight', new BufferAttribute(weight!, 4, true));
-    g.userData.boxes = boxes;
+    geometry2.setAttribute('skinIndex', new BufferAttribute(bone, 4));
+    geometry2.setAttribute('skinWeight', new BufferAttribute(weight!, 4, true));
+    geometry2.userData.boxes = boxes;
   }
-  g.setIndex(new BufferAttribute(index, 1));
-  return g;
+  geometry2.setIndex(new BufferAttribute(index, 1));
+  return geometry2;
 }
 
 /** Seconds between sweeps for bakes nobody's wearing. */
@@ -218,12 +218,12 @@ export function updBakes(dt: number) {
   if ((sweepT -= dt) > 0) return;
   sweepT = SWEEP;
   const worn = new Set<BufferGeometry>(), here = new Set<Skeleton>();
-  scene.traverse(o => {
-    if (!(o instanceof Mesh)) return;
-    worn.add((o as Mesh).geometry);
-    if (o instanceof Jointed) here.add(o.skeleton);
+  scene.traverse(object => {
+    if (!(object instanceof Mesh)) return;
+    worn.add((object as Mesh).geometry);
+    if (object instanceof Jointed) here.add(object.skeleton);
   });
-  for (const [k, g] of bakes) if (!worn.has(g)) { g.dispose(); bakes.delete(k); }
+  for (const [key2, geometry2] of bakes) if (!worn.has(geometry2)) { geometry2.dispose(); bakes.delete(key2); }
   // (and the graphics chip's copy of where the arms and legs of anyone gone are: sent again if they come back)
   for (const j of drawn) if (!here.has(j)) { j.boneTexture?.dispose(); drawn.delete(j); }
 }
@@ -248,15 +248,15 @@ class Joints extends Skeleton {
     for (let i = 0; i < BONES; i++) ONE.toArray(this.boneMatrices!, i * 16);
   }
   override update() {
-    const m = this.boneMatrices!;
+    const values = this.boneMatrices!;
     let moved = false;
     for (let i = 1; i < BONES; i++) {
-      const b = this.at[i];
-      if (!b) continue;
-      const e = b.matrix.elements;
-      for (let k = 0, o = i * 16; k < 16; k++, o++) {
-        const x = Math.fround(e[k]);
-        if (m[o] !== x) { m[o] = x; moved = true; }
+      const object = this.at[i];
+      if (!object) continue;
+      const elements2 = object.matrix.elements;
+      for (let index2 = 0, index3 = i * 16; index2 < 16; index2++, index3++) {
+        const x = Math.fround(elements2[index2]);
+        if (values[index3] !== x) { values[index3] = x; moved = true; }
       }
     }
     if (moved) this.boneTexture!.needsUpdate = true;
@@ -283,25 +283,25 @@ class Jointed extends SkinnedMesh {
     this.boundingSphere = new Sphere(new Vector3(0, 1, 0), 1.4);
     // placed as anything else is (render.ts place): its bind matrices never change, so it needn't invert one each frame
     this.updateMatrixWorld = Object3D.prototype.updateMatrixWorld;
-    this.onBeforeShadow = (_r, _s, _c, _l, g) => { g.setDrawRange(Number(this.limbShadows ? g.userData.casts : g.userData.bodyCasts), Infinity); };
-    this.onAfterShadow = (_r, _s, _c, _l, g) => { g.setDrawRange(0, Infinity); };
+    this.onBeforeShadow = (_r, _s, _c, _l, geometry2) => { geometry2.setDrawRange(Number(this.limbShadows ? geometry2.userData.casts : geometry2.userData.bodyCasts), Infinity); };
+    this.onAfterShadow = (_r, _s, _c, _l, geometry2) => { geometry2.setDrawRange(0, Infinity); };
   }
   /** Where corner `index` is, in the mesh's own space (for a ray, three.js Raycaster). */
   override applyBoneTransform(index: number, target: Vector3): Vector3;
   override applyBoneTransform(index: number, target: Vector4): Vector4;
   override applyBoneTransform(index: number, target: Vector3 | Vector4) {
-    const b = this.geometry.attributes.skinIndex.getX(index);
-    if (b) (target as Vector3).applyMatrix4(boneAt.fromArray(this.skeleton.boneMatrices!, b * 16));
+    const second = this.geometry.attributes.skinIndex.getX(index);
+    if (second) (target as Vector3).applyMatrix4(boneAt.fromArray(this.skeleton.boneMatrices!, second * 16));
     return target;
   }
   /** The box round them as they stand: each bone's pieces' box, where that bone is (as their meshes in pieces were). */
   boxWhereStands() {
     const boxes = this.geometry.userData.boxes as (Box3 | undefined)[] | undefined;
     this.box.makeEmpty();
-    boxes?.forEach((b, i) => {
-      if (!b) return;
+    boxes?.forEach((bounds, i) => {
+      if (!bounds) return;
       const on = i ? this.at[i] : undefined;
-      part.copy(b);
+      part.copy(bounds);
       if (on) part.applyMatrix4(boneAt.compose(on.position, on.quaternion, on.scale));
       this.box.union(part);
     });
@@ -353,7 +353,7 @@ export class Person extends Group {
   /** The shirt, parka, suit or dress. */
   color: number;
   /** Their place in the order people were dressed, which hands out the plain look's hair and knits. */
-  private readonly n: number;
+  private readonly wardrobeIndex: number;
   /** Dressed from a wardrobe (the crowd's, or the player's own): with their hair under a diner's hat. */
   private mixed: boolean;
   /** Drawn in High graphics' detail (graphics.ts), or Low's. */
@@ -365,20 +365,20 @@ export class Person extends Group {
     const luck = lend();
     super();
     try {
-      this.n = dressed++;
+      this.wardrobeIndex = dressed++;
       this.userData.noBatch = true; // always on the move (batch.ts)
       this.color = color;
-      this.style = style ?? plain(this.n);
+      this.style = style ?? plain(this.wardrobeIndex);
       this.mixed = !!style;
-      this.breath = this.n * 1.37;
+      this.breath = this.wardrobeIndex * 1.37;
       this.add(this.body);
-      for (const s of [-1, 1]) {
-        const p = new Group(); p.position.set(s * 0.1, 0.3, 0);
-        this.body.add(p); this.legs.push(p);
-        const a = new Group(); a.position.set(s * this.armSpread, 0.82, 0.02);
-        this.body.add(a); this.arms.push(a);
+      for (const scale2 of [-1, 1]) {
+        const group = new Group(); group.position.set(scale2 * 0.1, 0.3, 0);
+        this.body.add(group); this.legs.push(group);
+        const first = new Group(); first.position.set(scale2 * this.armSpread, 0.82, 0.02);
+        this.body.add(first); this.arms.push(first);
       }
-      for (const l of [...this.arms, ...this.legs]) { const m = mesh(NOTHING, painted, 0, 0, 0, true); l.add(m); this.limbs.push(m); }
+      for (const left of [...this.arms, ...this.legs]) { const mesh2 = mesh(NOTHING, painted, 0, 0, 0, true); left.add(mesh2); this.limbs.push(mesh2); }
       this.bones.push(this.body, ...this.arms, ...this.legs);
       this.bones.length = BONES;
       this.joint = new Jointed(this.bones);
@@ -416,7 +416,7 @@ export class Person extends Group {
     this.style = style;
     this.mixed = true;
     // the singer's look sets the arms itself, and puts them back from armSpread
-    if (!this.disguised) this.arms.forEach(a => { a.position.x = Math.sign(a.position.x) * this.armSpread; });
+    if (!this.disguised) this.arms.forEach(group => { group.position.x = Math.sign(group.position.x) * this.armSpread; });
     this.redress();
   }
 
@@ -432,7 +432,7 @@ export class Person extends Group {
 
   /** Puts together everything they wear, in their look and style, and bakes it. */
   private dress() {
-    const { look, n, color } = this, st = this.style;
+    const { look, wardrobeIndex, color } = this, st = this.style;
     // women are a little slimmer
     const slim = st.woman ? 0.9 : 1;
     const high = this.high = isHigh();
@@ -444,16 +444,16 @@ export class Person extends Group {
       const shoulders = this.piece(shoulderGeo, color, 0, 0.9, 0, true); shoulders.scale.set(slim, 0.42, slim);
       shoulders.userData.own = true;
       // ears, and a nose a shade darker than the face
-      for (const s of [-1, 1]) {
-        const ear = this.piece(dotGeo, st.skin, s * 0.197, 1.02, 0.045); ear.scale.set(0.032, 0.048, 0.038);
+      for (const scale2 of [-1, 1]) {
+        const ear = this.piece(dotGeo, st.skin, scale2 * 0.197, 1.02, 0.045); ear.scale.set(0.032, 0.048, 0.038);
         ear.userData.own = true;
       }
       const nose = this.piece(dotGeo, shade(st.skin, 0.93), 0, 1.008, 0.247); nose.scale.set(0.03, 0.026, 0.026);
       nose.userData.own = true;
     } else {
       // Low: blocks for arms and legs, in the shirt's colour and the trousers'
-      for (const a of this.arms) this.piece(G.arm, color, 0, -0.15, 0, true, a);
-      for (const l of this.legs) this.piece(G.leg, look === 'yakuza' ? SUIT_LEGS : st.legs, 0, -0.15, 0, true, l);
+      for (const first of this.arms) this.piece(G.arm, color, 0, -0.15, 0, true, first);
+      for (const left of this.legs) this.piece(G.leg, look === 'yakuza' ? SUIT_LEGS : st.legs, 0, -0.15, 0, true, left);
     }
     this.face(st);
     if (look === 'fancy') this.dressUp(st, color, this.mixed);
@@ -465,10 +465,10 @@ export class Person extends Group {
     if (look === 'hooligan') this.hooligan(st, color);
     if (this.mixed) this.features(st, look === 'parka' && st.summer === 'shades', look === 'yakuza' && st.summer !== 'sunhat');
     // a scarf for the cold, over the suit or the farmer's shirt
-    if (look === 'fancy' || look === 'farmer') this.scarf(['winter', 'fall'], look === 'fancy' ? 0xF4EBDD : KNITS[n % KNITS.length]);
+    if (look === 'fancy' || look === 'farmer') this.scarf(['winter', 'fall'], look === 'fancy' ? 0xF4EBDD : KNITS[wardrobeIndex % KNITS.length]);
     if (this.bandColor !== null) this.tied(this.bandColor);
-    for (const m of this.extras) {
-      this.pieces.push({ geo: m.geometry, c: (m.material as MeshLambertMaterial).color.getHex(), o: m, bone: BODY });
+    for (const extra of this.extras) {
+      this.pieces.push({ geo: extra.geometry, c: (extra.material as MeshLambertMaterial).color.getHex(), o: extra, bone: BODY });
     }
     this.scale.setScalar(st.height);
     this.wear();
@@ -479,16 +479,16 @@ export class Person extends Group {
    * `seasons` only. Returns what poses it, to turn and size it as a mesh would be; wear() bakes it in. `userData.own`
    * on it marks the body and head.
    */
-  private piece(geo: BufferGeometry, c: number, x: number, y: number, z: number, cast = false, on: Object3D = this, seasons?: Season[]) {
-    const o = new Object3D(); o.position.set(x, y, z); o.castShadow = cast;
+  private piece(geo: BufferGeometry, color2: number, x: number, y: number, z: number, cast = false, on: Object3D = this, seasons?: Season[]) {
+    const object = new Object3D(); object.position.set(x, y, z); object.castShadow = cast;
     const bone = Math.max(BODY, this.bones.indexOf(on));
-    (isLimb(bone) ? this.limbPieces[bone - 1] : this.pieces).push({ geo: coarsening ? coarse(geo) : geo, c, o, seasons, bone });
-    return o;
+    (isLimb(bone) ? this.limbPieces[bone - 1] : this.pieces).push({ geo: coarsening ? coarse(geo) : geo, c: color2, o: object, seasons, bone });
+    return object;
   }
 
   /** A piece of clothing (which casts a shadow) worn in `seasons` only, on `parent` (the body, an arm or a leg). */
-  private part(seasons: Season[], geo: BufferGeometry, c: number, x: number, y: number, z: number, parent: Object3D = this) {
-    return this.piece(geo, c, x, y, z, true, parent, seasons);
+  private part(seasons: Season[], geo: BufferGeometry, color2: number, x: number, y: number, z: number, parent: Object3D = this) {
+    return this.piece(geo, color2, x, y, z, true, parent, seasons);
   }
 
   /**
@@ -496,21 +496,21 @@ export class Person extends Group {
    * down below a hat (long hair, a ponytail) in the `hang` ones.
    */
   private hairdo(st: Style, top: Season[], hang: Season[]) {
-    const c = st.hair;
-    if (st.cut === 'bald') { this.part(top, fringeGeo, c, 0, 1.03, 0.05); return; }
-    if (st.cut === 'curly') { this.part(top, curlsGeo, c, 0, 1.04, 0.04).rotation.x = -0.3; return; }
-    if (st.cut === 'bob') { this.part(top, bobGeo, c, 0, 1.03, 0.04).rotation.x = -0.6; return; }
-    this.part(top, hairGeo, c, 0, 1.03, 0.05).rotation.x = -0.35;
+    const hair2 = st.hair;
+    if (st.cut === 'bald') { this.part(top, fringeGeo, hair2, 0, 1.03, 0.05); return; }
+    if (st.cut === 'curly') { this.part(top, curlsGeo, hair2, 0, 1.04, 0.04).rotation.x = -0.3; return; }
+    if (st.cut === 'bob') { this.part(top, bobGeo, hair2, 0, 1.03, 0.04).rotation.x = -0.6; return; }
+    this.part(top, hairGeo, hair2, 0, 1.03, 0.05).rotation.x = -0.35;
     if (st.cut === 'quiff') {
-      const q = this.part(top, G.sphere, c, 0.03, 1.215, 0.15); q.scale.set(0.12, 0.055, 0.09); q.rotation.z = -0.2;
+      const object = this.part(top, G.sphere, hair2, 0.03, 1.215, 0.15); object.scale.set(0.12, 0.055, 0.09); object.rotation.z = -0.2;
     }
-    if (st.cut === 'bun') this.part(top, G.sphere, c, 0, 1.2, -0.12).scale.setScalar(0.085);
+    if (st.cut === 'bun') this.part(top, G.sphere, hair2, 0, 1.2, -0.12).scale.setScalar(0.085);
     if (st.cut === 'long') {
-      const l = this.part(hang, G.sphere, c, 0, 0.93, -0.09); l.scale.set(0.215, 0.21, 0.12); l.rotation.x = 0.15;
+      const left = this.part(hang, G.sphere, hair2, 0, 0.93, -0.09); left.scale.set(0.215, 0.21, 0.12); left.rotation.x = 0.15;
     }
     if (st.cut === 'ponytail') {
-      const t = this.part(hang, G.sphere, c, 0, 0.94, -0.2); t.scale.set(0.06, 0.15, 0.06); t.rotation.x = 0.4;
-      this.part(hang, G.sphere, c, 0, 1.07, -0.17).scale.setScalar(0.05);
+      const object2 = this.part(hang, G.sphere, hair2, 0, 0.94, -0.2); object2.scale.set(0.06, 0.15, 0.06); object2.rotation.x = 0.4;
+      this.part(hang, G.sphere, hair2, 0, 1.07, -0.17).scale.setScalar(0.05);
     }
   }
 
@@ -522,42 +522,42 @@ export class Person extends Group {
   private limbsFor(st: Style, color: number) {
     const everyday = this.look === 'parka', farmer = this.look === 'farmer';
     const shoes = farmer ? 0x3F6B3A : this.look === 'chef' ? 0x2E3338 : this.look === 'waiter' ? 0x1F1F1F : st.shoes;
-    const hand = (a: Group, c: number, k: number, seasons?: Season[]) =>
-      this.piece(ballGeo, c, 0, -0.315, 0.004, true, a, seasons).scale.set(0.05 * k, 0.056 * k, 0.05 * k);
-    for (const a of this.arms) {
+    const hand = (group: Group, color2: number, factor: number, seasons?: Season[]) =>
+      this.piece(ballGeo, color2, 0, -0.315, 0.004, true, group, seasons).scale.set(0.05 * factor, 0.056 * factor, 0.05 * factor);
+    for (const first of this.arms) {
       // the top of the arm, rounded into the shoulder
-      this.piece(ballGeo, color, 0, -0.005, 0, true, a).scale.set(0.064, 0.06, 0.064);
+      this.piece(ballGeo, color, 0, -0.005, 0, true, first).scale.set(0.064, 0.06, 0.064);
       if (everyday) {
-        this.piece(sleeveGeo, color, 0, -0.14, 0, true, a, NOT_SUMMER);
-        this.piece(shortSleeveGeo, color, 0, -0.045, 0, true, a, ['summer']);
-        this.piece(bareArmGeo, st.skin, 0, -0.15, 0, true, a, ['summer']);
-        hand(a, st.scarfC, 1.18, ['winter']);
-        hand(a, st.skin, 1, ['spring', 'summer', 'fall']);
+        this.piece(sleeveGeo, color, 0, -0.14, 0, true, first, NOT_SUMMER);
+        this.piece(shortSleeveGeo, color, 0, -0.045, 0, true, first, ['summer']);
+        this.piece(bareArmGeo, st.skin, 0, -0.15, 0, true, first, ['summer']);
+        hand(first, st.scarfC, 1.18, ['winter']);
+        hand(first, st.skin, 1, ['spring', 'summer', 'fall']);
       } else {
-        this.piece(sleeveGeo, color, 0, -0.14, 0, true, a);
-        hand(a, st.skin, 1);
+        this.piece(sleeveGeo, color, 0, -0.14, 0, true, first);
+        hand(first, st.skin, 1);
       }
     }
-    for (const l of this.legs) {
-      this.piece(trouserGeo, farmer ? DENIM : this.look === 'yakuza' ? SUIT_LEGS : st.legs, 0, -0.135, 0, true, l);
-      this.piece(shoeGeo, shoes, 0, -0.3, 0.025, true, l).scale.set(0.068, 0.072, 0.1);
-      if (everyday) this.piece(shinGeo, st.skin, 0, -0.19, 0, true, l, ['summer']);
+    for (const left of this.legs) {
+      this.piece(trouserGeo, farmer ? DENIM : this.look === 'yakuza' ? SUIT_LEGS : st.legs, 0, -0.135, 0, true, left);
+      this.piece(shoeGeo, shoes, 0, -0.3, 0.025, true, left).scale.set(0.068, 0.072, 0.1);
+      if (everyday) this.piece(shinGeo, st.skin, 0, -0.19, 0, true, left, ['summer']);
       if (everyday || farmer) {
         const boots = farmer ? undefined : ['winter'] as Season[];
-        this.piece(bootGeo, shoes, 0, -0.235, 0.004, true, l, boots);
-        if (!farmer) this.piece(bootCuffGeo, st.fur, 0, -0.18, 0.004, true, l, boots).rotation.x = Math.PI / 2;
+        this.piece(bootGeo, shoes, 0, -0.235, 0.004, true, left, boots);
+        if (!farmer) this.piece(bootCuffGeo, st.fur, 0, -0.18, 0.004, true, left, boots).rotation.x = Math.PI / 2;
       }
     }
   }
 
   /** A farmer's denim overalls: a bib on the front of the shirt, and its straps up over the shoulders. */
   private overalls() {
-    const flat = (w: number, h: number, x: number, y: number, c = DENIM) => {
-      const o = this.piece(G.box, c, x, y, bodyZ(x, y) + 0.004, true); o.scale.set(w, h, 0.014); o.rotation.x = -SLOPE;
-      return o;
+    const flat = (width: number, height2: number, x: number, y: number, color2 = DENIM) => {
+      const object = this.piece(G.box, color2, x, y, bodyZ(x, y) + 0.004, true); object.scale.set(width, height2, 0.014); object.rotation.x = -SLOPE;
+      return object;
     };
     flat(0.22, 0.2, 0, 0.53);
-    for (const s of [-1, 1]) { flat(0.04, 0.3, s * 0.075, 0.76); flat(0.028, 0.028, s * 0.075, 0.64, 0xE8C25A); }
+    for (const scale2 of [-1, 1]) { flat(0.04, 0.3, scale2 * 0.075, 0.76); flat(0.028, 0.028, scale2 * 0.075, 0.64, 0xE8C25A); }
   }
 
   /**
@@ -565,98 +565,98 @@ export class Person extends Group {
    * kept for it (userData.disguise) when the style's eyes aren't dots.
    */
   private face(st: Style) {
-    const feature = (geo: BufferGeometry, c: number, x: number, y: number, z: number) => this.piece(geo, c, x, y, z, false, this, ALL);
-    const e = st.eyes;
-    for (const s of [-1, 1]) {
-      const x = s * 0.07, winking = e === 'wink' && s > 0;
+    const feature = (geo: BufferGeometry, color2: number, x: number, y: number, z: number) => this.piece(geo, color2, x, y, z, false, this, ALL);
+    const eyes2 = st.eyes;
+    for (const scale2 of [-1, 1]) {
+      const x = scale2 * 0.07, winking = eyes2 === 'wink' && scale2 > 0;
       const dot = this.piece(G.eye, INK, x, 1.06, 0.24);
       // a glint of light in each dot (on High), which makes them look back at you
       const glint = this.high ? this.piece(dotGeo, 0xFFFFFF, x + 0.011, 1.071, 0.264) : undefined;
       glint?.scale.setScalar(0.009);
-      if (!(e === 'dot' || e === 'lashes' || e === 'angry' || (e === 'wink' && !winking))) {
+      if (!(eyes2 === 'dot' || eyes2 === 'lashes' || eyes2 === 'angry' || (eyes2 === 'wink' && !winking))) {
         dot.userData.disguise = true;
         if (glint) glint.userData.disguise = true;
       }
-      if (e === 'round' || e === 'sparkle') {
+      if (eyes2 === 'round' || eyes2 === 'sparkle') {
         feature(G.sphere, 0xFFFFFF, x, 1.06, 0.232).scale.set(0.042, 0.048, 0.022);
         feature(G.sphere, INK, x, 1.055, 0.25).scale.set(0.024, 0.028, 0.012);
-        if (e === 'sparkle') feature(G.sphere, 0xFFFFFF, x + 0.009, 1.067, 0.26).scale.setScalar(0.009);
+        if (eyes2 === 'sparkle') feature(G.sphere, 0xFFFFFF, x + 0.009, 1.067, 0.26).scale.setScalar(0.009);
       }
-      if (e === 'happy' || winking) feature(archGeo, INK, x, 1.05, 0.243).scale.setScalar(0.026);
-      if (e === 'sleepy') {
+      if (eyes2 === 'happy' || winking) feature(archGeo, INK, x, 1.05, 0.243).scale.setScalar(0.026);
+      if (eyes2 === 'sleepy') {
         feature(G.sphere, 0xFFFFFF, x, 1.052, 0.234).scale.set(0.04, 0.024, 0.02);
         feature(G.sphere, INK, x, 1.05, 0.25).scale.set(0.02, 0.016, 0.01);
-        const lid = feature(G.box, INK, x, 1.065, 0.247); lid.scale.set(0.088, 0.013, 0.012); lid.rotation.z = s * -0.12;
+        const lid = feature(G.box, INK, x, 1.065, 0.247); lid.scale.set(0.088, 0.013, 0.012); lid.rotation.z = scale2 * -0.12;
       }
-      if (e === 'lashes') for (const k of [0, 1]) {
-        const l = feature(G.box, INK, x + s * (0.028 + k * 0.01), 1.086 - k * 0.012, 0.236);
-        l.scale.set(0.008, 0.026, 0.008); l.rotation.z = s * -(0.5 + k * 0.4);
+      if (eyes2 === 'lashes') for (const factor of [0, 1]) {
+        const object = feature(G.box, INK, x + scale2 * (0.028 + factor * 0.01), 1.086 - factor * 0.012, 0.236);
+        object.scale.set(0.008, 0.026, 0.008); object.rotation.z = scale2 * -(0.5 + factor * 0.4);
       }
-      if (e === 'angry') {
-        const b = feature(G.box, st.hair, x, 1.097, 0.236); b.scale.set(0.075, 0.017, 0.014); b.rotation.set(-0.35, 0, s * 0.4);
+      if (eyes2 === 'angry') {
+        const second = feature(G.box, st.hair, x, 1.097, 0.236); second.scale.set(0.075, 0.017, 0.014); second.rotation.set(-0.35, 0, scale2 * 0.4);
       }
     }
     // Rosy cheeks, turned to lie on the face, or a few freckles across each (on High).
     const onFace = (x: number, y: number) => 0.05 + Math.sqrt(0.04 - x * x - (y - 1.03) ** 2);
-    for (const s of this.high ? [-1, 1] : []) {
+    for (const scale3 of this.high ? [-1, 1] : []) {
       if (st.cheeks === 'rosy') {
-        const c = feature(dotGeo, mix(st.skin, 0xF0707A, 0.45), s * 0.118, 0.99, onFace(0.118, 0.99));
-        c.scale.set(0.036, 0.022, 0.012); c.rotation.y = s * 0.64;
+        const object2 = feature(dotGeo, mix(st.skin, 0xF0707A, 0.45), scale3 * 0.118, 0.99, onFace(0.118, 0.99));
+        object2.scale.set(0.036, 0.022, 0.012); object2.rotation.y = scale3 * 0.64;
       }
       if (st.cheeks === 'freckles') for (const [x, y] of [[0.1, 1.0], [0.125, 0.99], [0.106, 0.977], [0.133, 1.005]]) {
-        feature(dotGeo, shade(st.skin, 0.68), s * x, y, onFace(x, y) + 0.002).scale.setScalar(0.0075);
+        feature(dotGeo, shade(st.skin, 0.68), scale3 * x, y, onFace(x, y) + 0.002).scale.setScalar(0.0075);
       }
     }
     // The mouth sits low on the face, tipped to follow it; a beard's in front of it, so it comes out over one.
-    const m = st.mouth, y = 0.965, z = st.face === 'beard' ? 0.247 : 0.24;
-    const mouth = (geo: BufferGeometry, c: number, x: number, dy: number, dz = 0) => {
-      const o = feature(geo, c, x, y + dy, z + dz); o.rotation.x = 0.33; return o;
+    const mouth2 = st.mouth, y = 0.965, z = st.face === 'beard' ? 0.247 : 0.24;
+    const mouth = (geo: BufferGeometry, color2: number, x: number, dy: number, dz = 0) => {
+      const object3 = feature(geo, color2, x, y + dy, z + dz); object3.rotation.x = 0.33; return object3;
     };
-    if (m === 'smile' || m === 'tongue') { const o = mouth(archGeo, INK, 0, 0.02); o.rotation.z = Math.PI; o.scale.set(0.04, 0.03, 0.03); }
-    if (m === 'tongue') mouth(G.sphere, 0xE8707A, 0.012, -0.017, -0.004).scale.set(0.017, 0.02, 0.01);
-    if (m === 'grin') {
+    if (mouth2 === 'smile' || mouth2 === 'tongue') { const object3 = mouth(archGeo, INK, 0, 0.02); object3.rotation.z = Math.PI; object3.scale.set(0.04, 0.03, 0.03); }
+    if (mouth2 === 'tongue') mouth(G.sphere, 0xE8707A, 0.012, -0.017, -0.004).scale.set(0.017, 0.02, 0.01);
+    if (mouth2 === 'grin') {
       mouth(halfDiscGeo, INSIDE, 0, 0.012).scale.set(0.048, 0.045, 0.012);
       mouth(G.box, 0xFFFFFF, 0, 0.005, 0.007).scale.set(0.07, 0.012, 0.004);
     }
-    if (m === 'o') mouth(G.sphere, INSIDE, 0, 0).scale.set(0.02, 0.026, 0.012);
-    if (m === 'flat') mouth(G.box, INK, 0, 0, 0.002).scale.set(0.06, 0.012, 0.01);
-    if (m === 'smirk') { const o = mouth(archGeo, INK, 0.02, 0.012); o.rotation.z = Math.PI + 0.35; o.scale.set(0.03, 0.022, 0.03); }
-    if (m === 'frown') mouth(archGeo, INK, 0, -0.022).scale.set(0.04, 0.028, 0.03);
+    if (mouth2 === 'o') mouth(G.sphere, INSIDE, 0, 0).scale.set(0.02, 0.026, 0.012);
+    if (mouth2 === 'flat') mouth(G.box, INK, 0, 0, 0.002).scale.set(0.06, 0.012, 0.01);
+    if (mouth2 === 'smirk') { const object4 = mouth(archGeo, INK, 0.02, 0.012); object4.rotation.z = Math.PI + 0.35; object4.scale.set(0.03, 0.022, 0.03); }
+    if (mouth2 === 'frown') mouth(archGeo, INK, 0, -0.022).scale.set(0.04, 0.028, 0.03);
   }
 
   /** The crowd's year-round looks: a moustache, a beard or earrings, and glasses (sunglasses stand in when `shades`,
    *  or are worn instead all year when `dark`). */
   private features(st: Style, shades: boolean, dark = false) {
-    const c = st.hair;
+    const hair2 = st.hair;
     if (st.face === 'mustache' || st.face === 'beard' || st.face === 'goatee') {
-      this.part(ALL, G.box, c, 0, 0.985, 0.243).scale.set(0.13, 0.032, 0.035);
+      this.part(ALL, G.box, hair2, 0, 0.985, 0.243).scale.set(0.13, 0.032, 0.035);
     }
-    if (st.face === 'beard') this.part(ALL, beardGeo, c, 0, 1.03, 0.05);
-    if (st.face === 'goatee') this.part(ALL, G.box, c, 0, 0.895, 0.2).scale.set(0.07, 0.07, 0.04);
-    if (st.face === 'earrings') for (const s of [-1, 1]) this.part(ALL, G.sphere, 0xE8C25A, s * 0.2, 0.96, 0.06).scale.setScalar(0.024);
+    if (st.face === 'beard') this.part(ALL, beardGeo, hair2, 0, 1.03, 0.05);
+    if (st.face === 'goatee') this.part(ALL, G.box, hair2, 0, 0.895, 0.2).scale.set(0.07, 0.07, 0.04);
+    if (st.face === 'earrings') for (const scale2 of [-1, 1]) this.part(ALL, G.sphere, 0xE8C25A, scale2 * 0.2, 0.96, 0.06).scale.setScalar(0.024);
     if (dark) {
-      for (const s of [-1, 1]) this.piece(lensGeo, 0x15181D, s * 0.07, 1.075, 0.262).rotation.y = s * 0.3;
+      for (const scale3 of [-1, 1]) this.piece(lensGeo, 0x15181D, scale3 * 0.07, 1.075, 0.262).rotation.y = scale3 * 0.3;
       this.piece(G.box, 0x15181D, 0, 1.085, 0.272).scale.set(0.05, 0.014, 0.014);
     } else if (st.glasses !== null) {
-      const seasons = shades ? ALL.filter(s => s !== 'summer') : ALL;
-      for (const s of [-1, 1]) this.part(seasons, rimGeo, st.glasses, s * 0.07, 1.06, 0.262);
+      const seasons = shades ? ALL.filter(season2 => season2 !== 'summer') : ALL;
+      for (const scale4 of [-1, 1]) this.part(seasons, rimGeo, st.glasses, scale4 * 0.07, 1.06, 0.262);
       this.part(seasons, G.box, st.glasses, 0, 1.068, 0.268).scale.set(0.06, 0.012, 0.012);
     }
   }
 
   /** A straw hat for the summer, a wide-brimmed sun hat or a little one, with a band in `ribbon`; tipped back off the face. */
   private strawHat(wide: boolean, ribbon: number) {
-    const r = wide ? 0.33 : 0.26;
-    const brim = this.part(['summer'], G.cyl, 0xE8CF8A, 0, 1.17, 0.02); brim.scale.set(r, 0.02, r);
+    const radius2 = wide ? 0.33 : 0.26;
+    const brim = this.part(['summer'], G.cyl, 0xE8CF8A, 0, 1.17, 0.02); brim.scale.set(radius2, 0.02, radius2);
     const crown = this.part(['summer'], G.cyl, 0xE8CF8A, 0, 1.25, 0); crown.scale.set(0.18, 0.15, 0.18);
     const band = this.part(['summer'], G.cyl, ribbon, 0, 1.2, 0.006); band.scale.set(0.185, 0.045, 0.185);
-    for (const o of [brim, crown, band]) o.rotation.x = -0.25;
+    for (const object of [brim, crown, band]) object.rotation.x = -0.25;
   }
 
   /** A woolly hat with a turned-up cuff and a bobble. */
-  private bobble(seasons: Season[], c: number) {
-    this.part(seasons, beanieGeo, c, 0, 1.05, 0.04).rotation.x = -0.2;
-    this.part(seasons, cuffGeo, c, 0, 1.1, 0.05).rotation.x = Math.PI / 2 - 0.2;
+  private bobble(seasons: Season[], color2: number) {
+    this.part(seasons, beanieGeo, color2, 0, 1.05, 0.04).rotation.x = -0.2;
+    this.part(seasons, cuffGeo, color2, 0, 1.1, 0.05).rotation.x = Math.PI / 2 - 0.2;
     this.part(seasons, G.sphere, 0xF4F1EA, 0, 1.28, 0.0).scale.setScalar(0.065);
   }
 
@@ -667,24 +667,24 @@ export class Person extends Group {
    * a flat cap, and a scarf. A skirt is worn in spring too.
    */
   private everyday(st: Style, color: number) {
-    const w = st.winter;
-    if (w === 'hood') {
+    const winter2 = st.winter;
+    if (winter2 === 'hood') {
       this.part(['winter'], G.hoodBack, color, 0, 1.03, -0.04);
       this.part(['winter'], G.hood, st.fur, 0, 1.03, 0.1).castShadow = false;
     }
-    if (w === 'earmuffs') {
+    if (winter2 === 'earmuffs') {
       this.part(['winter'], aliceGeo, 0x3A3A3A, 0, 1.03, 0.05).scale.setScalar(1.02);
-      for (const s of [-1, 1]) this.part(['winter'], G.sphere, st.winterC, s * 0.215, 1.0, 0.05).scale.set(0.05, 0.085, 0.085);
+      for (const scale2 of [-1, 1]) this.part(['winter'], G.sphere, st.winterC, scale2 * 0.215, 1.0, 0.05).scale.set(0.05, 0.085, 0.085);
     }
-    if (w === 'trapper') {
-      const t = this.part(['winter'], domeGeo, st.winterC, 0, 1.06, 0.03); t.scale.set(1.15, 0.85, 1.15); t.rotation.x = -0.15;
+    if (winter2 === 'trapper') {
+      const object = this.part(['winter'], domeGeo, st.winterC, 0, 1.06, 0.03); object.scale.set(1.15, 0.85, 1.15); object.rotation.x = -0.15;
       const brim = this.part(['winter'], furGeo, st.fur, 0, 1.11, 0.04); brim.rotation.x = Math.PI / 2 - 0.2;
-      for (const s of [-1, 1]) {
-        const f = this.part(['winter'], G.box, st.fur, s * 0.215, 0.98, 0.04); f.scale.set(0.05, 0.17, 0.17); f.rotation.z = s * 0.1;
+      for (const scale3 of [-1, 1]) {
+        const object2 = this.part(['winter'], G.box, st.fur, scale3 * 0.215, 0.98, 0.04); object2.scale.set(0.05, 0.17, 0.17); object2.rotation.z = scale3 * 0.1;
       }
     }
-    const bareHead = w === 'earmuffs' ? ['winter'] as Season[] : [];
-    const out = w === 'hood' ? [] : ['winter'] as Season[];
+    const bareHead = winter2 === 'earmuffs' ? ['winter'] as Season[] : [];
+    const out = winter2 === 'hood' ? [] : ['winter'] as Season[];
     this.hairdo(st, ['spring', 'summer', ...bareHead], ['spring', 'summer', 'fall', ...out]);
     if (st.spring === 'cap') {
       this.part(['spring'], capGeo, st.springC, 0, 1.045, 0.04).rotation.x = -0.15;
@@ -692,35 +692,35 @@ export class Person extends Group {
     }
     if (st.spring === 'band') this.part(['spring'], aliceGeo, st.springC, 0, 1.035, 0.07).rotation.x = -0.35;
     if (st.summer === 'shades') {
-      for (const s of [-1, 1]) this.part(['summer'], lensGeo, 0x1B2430, s * 0.07, 1.075, 0.262).rotation.y = s * 0.3;
+      for (const scale4 of [-1, 1]) this.part(['summer'], lensGeo, 0x1B2430, scale4 * 0.07, 1.075, 0.262).rotation.y = scale4 * 0.3;
       this.part(['summer'], G.box, 0x1B2430, 0, 1.085, 0.272).scale.set(0.05, 0.014, 0.014);
     } else this.strawHat(st.summer === 'sunhat', st.summerC);
     // The parka and the spring and autumn jacket: a zip up the front and a darker hem, and pockets on the parka.
     // Summer's T-shirt is plain. On Low, bare forearms and shins in summer are all there is.
     if (!this.high) {
-      for (const a of this.arms) this.part(['summer'], forearmBoxGeo, st.skin, 0, -0.245, 0, a);
-      for (const l of this.legs) this.part(['summer'], shinBoxGeo, st.skin, 0, -0.19, 0, l);
+      for (const first of this.arms) this.part(['summer'], forearmBoxGeo, st.skin, 0, -0.245, 0, first);
+      for (const left of this.legs) this.part(['summer'], shinBoxGeo, st.skin, 0, -0.19, 0, left);
     }
     const slim = st.woman ? 0.9 : 1;
     if (this.high) {
       this.part(NOT_SUMMER, ringGeo, shade(color, 0.8), 0, 0.325, 0).scale.set(0.3 * slim + 0.006, 0.05, 0.3 * slim + 0.006);
       const zip = this.part(NOT_SUMMER, G.box, shade(color, 0.68), 0, 0.6, bodyZ(0, 0.6, slim) + 0.003);
       zip.scale.set(0.016, 0.5, 0.01); zip.rotation.x = -SLOPE;
-      for (const s of [-1, 1]) {
-        const x = s * 0.13 * slim, p = this.part(['winter'], G.box, shade(color, 0.86), x, 0.45, bodyZ(x, 0.45, slim) + 0.004);
-        p.scale.set(0.085, 0.07, 0.014); p.rotation.set(-SLOPE, s * Math.PI / 10, 0, 'YXZ');
+      for (const scale5 of [-1, 1]) {
+        const x = scale5 * 0.13 * slim, point = this.part(['winter'], G.box, shade(color, 0.86), x, 0.45, bodyZ(x, 0.45, slim) + 0.004);
+        point.scale.set(0.085, 0.07, 0.014); point.rotation.set(-SLOPE, scale5 * Math.PI / 10, 0, 'YXZ');
       }
     }
     if (st.skirt !== null) this.part(['spring', 'summer'], skirtGeo, st.skirt, 0, 0.33, 0);
     const knit = st.fallC;
-    if (w === 'bobble') this.bobble(['winter'], st.winterC);
+    if (winter2 === 'bobble') this.bobble(['winter'], st.winterC);
     if (st.fall === 'bobble') this.bobble(['fall'], knit);
     if (st.fall === 'beret') {
-      const b = this.part(['fall'], G.sphere, knit, 0.03, 1.19, 0.02); b.scale.set(0.245, 0.075, 0.245); b.rotation.z = 0.2;
+      const second = this.part(['fall'], G.sphere, knit, 0.03, 1.19, 0.02); second.scale.set(0.245, 0.075, 0.245); second.rotation.z = 0.2;
       this.part(['fall'], G.sphere, knit, 0.06, 1.27, 0.02).scale.setScalar(0.025);
     }
     if (st.fall === 'flatcap') {
-      const c = this.part(['fall'], domeGeo, knit, 0, 1.1, 0.04); c.scale.set(1.08, 0.55, 1.12); c.rotation.x = 0.12;
+      const object3 = this.part(['fall'], domeGeo, knit, 0, 1.1, 0.04); object3.scale.set(1.08, 0.55, 1.12); object3.rotation.x = 0.12;
       this.part(['fall'], brimGeo, knit, 0, 1.13, 0.255).rotation.x = -0.15;
     }
     this.scarf(['fall', ...out], st.scarfC);
@@ -733,19 +733,19 @@ export class Person extends Group {
    */
   private yakuza(st: Style) {
     this.piece(G.box, st.neckC, 0, 0.76, 0.245, true).scale.set(0.15, 0.22, 0.02);
-    for (const s of [-1, 1]) this.piece(G.cone, st.neckC, s * 0.07, 0.87, 0.24).scale.set(0.05, 0.08, 0.025);
+    for (const scale2 of [-1, 1]) this.piece(G.cone, st.neckC, scale2 * 0.07, 0.87, 0.24).scale.set(0.05, 0.08, 0.025);
     if (st.neck === 'tie') this.piece(pearlsGeo, 0xE8C25A, 0, 0.9, 0.04).rotation.x = Math.PI / 2 + 0.25;
-    const c = st.cut === 'curly' ? 0x15130F : st.hair;
+    const color2 = st.cut === 'curly' ? 0x15130F : st.hair;
     if (st.woman) { this.hairdo(st, ALL, ALL); return; }
     if (st.cut === 'bald') return;
     if (st.cut === 'curly') {
       // the punch perm: tight black curls, close to the head
-      const perm = this.piece(curlsGeo, c, 0, 1.05, 0.04, true); perm.scale.setScalar(0.92); perm.rotation.x = -0.25;
+      const perm = this.piece(curlsGeo, color2, 0, 1.05, 0.04, true); perm.scale.setScalar(0.92); perm.rotation.x = -0.25;
       return;
     }
-    this.piece(hairGeo, c, 0, 1.03, 0.04, true).rotation.x = -0.5;
+    this.piece(hairGeo, color2, 0, 1.03, 0.04, true).rotation.x = -0.5;
     if (st.cut === 'quiff') {
-      const q = this.piece(G.sphere, c, 0, 1.21, 0.17, true); q.scale.set(0.15, 0.08, 0.12); q.rotation.x = -0.3;
+      const object = this.piece(G.sphere, color2, 0, 1.21, 0.17, true); object.scale.set(0.15, 0.08, 0.12); object.rotation.x = -0.3;
     }
   }
 
@@ -756,28 +756,28 @@ export class Person extends Group {
   private hooligan(st: Style, color: number) {
     // (down the outside of the sleeve: High's round one, or Low's block)
     const out = this.high ? 0.057 : 0.051, slim = st.woman ? 0.9 : 1;
-    for (const [i, a] of this.arms.entries()) this.piece(G.box, STRIPE, (i ? 1 : -1) * out, -0.15, 0, false, a).scale.set(0.006, 0.3, 0.03);
+    for (const [i, group] of this.arms.entries()) this.piece(G.box, STRIPE, (i ? 1 : -1) * out, -0.15, 0, false, group).scale.set(0.006, 0.3, 0.03);
     const zip = this.piece(G.box, STRIPE, 0, 0.6, bodyZ(0, 0.6, slim) + 0.004); zip.scale.set(0.012, 0.5, 0.01); zip.rotation.x = -SLOPE;
     const ring = this.piece(scarfGeo, color, 0, 0.9, 0.01, true); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(1.12);
     const end = this.piece(G.box, color, 0.08, 0.72, 0.26, true); end.scale.set(0.08, 0.24, 0.03); end.rotation.set(-0.13, 0, 0.08);
-    const w = st.winter;
-    if (w === 'hood') {
+    const winter2 = st.winter;
+    if (winter2 === 'hood') {
       this.piece(G.hoodBack, color, 0, 1.03, -0.04, true);
       this.piece(G.hood, color, 0, 1.03, 0.1);
-    } else if (w === 'bobble') {
+    } else if (winter2 === 'bobble') {
       this.piece(beanieGeo, 0x23262B, 0, 1.05, 0.04, true).rotation.x = -0.2;
       this.piece(cuffGeo, 0x23262B, 0, 1.1, 0.05, true).rotation.x = Math.PI / 2 - 0.2;
-    } else if (w === 'trapper') {
+    } else if (winter2 === 'trapper') {
       this.piece(capGeo, 0x1E2A3A, 0, 1.045, 0.04, true).rotation.x = -0.15;
       this.piece(brimGeo, 0x1E2A3A, 0, 1.14, 0.265, true).rotation.x = -0.4;
     } else if (st.cut !== 'bald') this.hairdo(st, ALL, ALL);
   }
 
   /** A knitted scarf round the neck, one end hanging down the front. */
-  private scarf(seasons: Season[], c: number) {
-    const ring = this.part(seasons, scarfGeo, c, 0, 0.9, 0.01);
+  private scarf(seasons: Season[], color2: number) {
+    const ring = this.part(seasons, scarfGeo, color2, 0, 0.9, 0.01);
     ring.rotation.x = Math.PI / 2; ring.scale.setScalar(1.12);
-    const end = this.part(seasons, G.box, c, 0.08, 0.72, 0.26);
+    const end = this.part(seasons, G.box, color2, 0.08, 0.72, 0.26);
     end.scale.set(0.08, 0.24, 0.03); end.rotation.set(-0.13, 0, 0.08);
   }
 
@@ -786,7 +786,7 @@ export class Person extends Group {
   baked() {
     const { shell, trim, limbs } = quietly(() => this.inPieces(this.worn()));
     return {
-      body: [shell, trim].filter(g => g !== NOTHING), arm: limbs[0], leg: limbs[2],
+      body: [shell, trim].filter(geometry2 => geometry2 !== NOTHING), arm: limbs[0], leg: limbs[2],
       // (what of the body casts a shadow: the trim, the small things on it, doesn't)
       casts: shell,
     };
@@ -798,13 +798,13 @@ export class Person extends Group {
   private bake() {
     const worn = this.worn(), still = this.still;
     const parts = still ? this.inPieces(worn) : { shell: NOTHING, trim: NOTHING, limbs: this.limbs.map(() => NOTHING) };
-    const put = (m: Mesh, g: BufferGeometry) => { m.geometry = g; m.visible = g !== NOTHING; };
+    const put = (mesh2: Mesh, geometry2: BufferGeometry) => { mesh2.geometry = geometry2; mesh2.visible = geometry2 !== NOTHING; };
     put(this.shell, parts.shell); put(this.trim, parts.trim);
-    this.limbs.forEach((m, i) => put(m, parts.limbs[i]));
+    this.limbs.forEach((mesh2, i) => put(mesh2, parts.limbs[i]));
     // Moving, in one: what casts no shadow first, then the slight things that do (arms, legs, the toque's band), then the
     // body's (Jointed)
-    const j = this.joint, off = worn.filter(p => !casts(p)), limbs = worn.filter(p => casts(p) && slight(p.bone));
-    const order = still ? [] : [...off, ...limbs, ...worn.filter(p => casts(p) && !slight(p.bone))];
+    const j = this.joint, off = worn.filter(point => !casts(point)), limbs = worn.filter(point => casts(point) && slight(point.bone));
+    const order = still ? [] : [...off, ...limbs, ...worn.filter(point => casts(point) && !slight(point.bone))];
     put(j, baked(order, true));
     if (j.visible) Object.assign(j.geometry.userData, { casts: indices(off), bodyCasts: indices(off) + indices(limbs) });
     j.castShadow = order.length > off.length;
@@ -813,20 +813,20 @@ export class Person extends Group {
   /** What's worn in pieces, as someone standing still is drawn: the body's that cast a shadow, and that don't (its
    *  toque and headband on it where they stand), and each arm's and leg's. */
   private inPieces(worn: Piece[]) {
-    const body = worn.filter(p => !isLimb(p.bone)), lift = (p: Piece) => (p.bone > BODY ? this.bones[p.bone] : undefined);
+    const body = worn.filter(point => !isLimb(point.bone)), lift = (point: Piece) => (point.bone > BODY ? this.bones[point.bone] : undefined);
     return {
-      shell: baked(body.filter(p => p.o.castShadow), false, lift),
-      trim: baked(body.filter(p => !p.o.castShadow), false, lift),
-      limbs: [1, 2, 3, 4].map(b => baked(worn.filter(p => p.bone === b))),
+      shell: baked(body.filter(point => point.o.castShadow), false, lift),
+      trim: baked(body.filter(point => !point.o.castShadow), false, lift),
+      limbs: [1, 2, 3, 4].map(second => baked(worn.filter(point => point.bone === second))),
     };
   }
 
   /** The pieces being worn now, on the body and the limbs (a disguise has its own arms). */
   worn() {
-    const s = this.season ?? current();
-    return [...this.pieces, ...(this.disguised ? this.limbPieces.slice(2) : this.limbPieces).flat()].filter(p => p.o.userData.disguise
+    const season2 = this.season ?? current();
+    return [...this.pieces, ...(this.disguised ? this.limbPieces.slice(2) : this.limbPieces).flat()].filter(point => point.o.userData.disguise
       ? this.disguised
-      : !(this.disguised && (!!p.o.userData.own || p.seasons)) && (!p.seasons || p.seasons.includes(s)));
+      : !(this.disguised && (!!point.o.userData.own || point.seasons)) && (!point.seasons || point.seasons.includes(season2)));
   }
 
   /**
@@ -835,56 +835,56 @@ export class Person extends Group {
    * The crowd's diners (`hair`) have their hair done too.
    */
   private dressUp(st: Style, color: number, hair: boolean) {
-    const part = (geo: BufferGeometry, c: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
-      const m = this.piece(geo, c, x, y, z, true); m.scale.set(sx, sy, sz); return m;
+    const part = (geo: BufferGeometry, color2: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
+      const object = this.piece(geo, color2, x, y, z, true); object.scale.set(sx, sy, sz); return object;
     };
     if (hair) this.hairdo(st, ALL, ALL);
-    const h = st.hatC;
+    const hatC2 = st.hatC;
     if (st.hat === 'top') {
-      part(G.cyl, h, 0, 1.2, 0.03, 0.26, 0.03, 0.26);
-      part(G.cyl, h, 0, 1.36, 0.03, 0.16, 0.3, 0.16);
+      part(G.cyl, hatC2, 0, 1.2, 0.03, 0.26, 0.03, 0.26);
+      part(G.cyl, hatC2, 0, 1.36, 0.03, 0.16, 0.3, 0.16);
       part(G.cyl, 0xC0392B, 0, 1.25, 0.03, 0.165, 0.05, 0.165);
     }
     if (st.hat === 'bowler') {
-      part(G.cyl, h, 0, 1.17, 0.04, 0.25, 0.02, 0.25);
-      part(domeGeo, h, 0, 1.17, 0.04, 0.95, 0.85, 0.95);
+      part(G.cyl, hatC2, 0, 1.17, 0.04, 0.25, 0.02, 0.25);
+      part(domeGeo, hatC2, 0, 1.17, 0.04, 0.95, 0.85, 0.95);
     }
     if (st.hat === 'brim') {
       // tipped back, so the camera above still sees her face
-      for (const p of [
-        part(G.cyl, h, 0, 1.18, 0.02, 0.34, 0.02, 0.34),
-        part(domeGeo, h, 0, 1.18, 0.02, 0.9, 0.7, 0.9),
+      for (const object of [
+        part(G.cyl, hatC2, 0, 1.18, 0.02, 0.34, 0.02, 0.34),
+        part(domeGeo, hatC2, 0, 1.18, 0.02, 0.9, 0.7, 0.9),
         part(G.cyl, st.neckC, 0, 1.2, 0.02, 0.182, 0.04, 0.182),
-      ]) p.rotation.x = -0.3;
+      ]) object.rotation.x = -0.3;
       part(G.sphere, 0xF4F1EA, 0.15, 1.24, -0.04, 0.05, 0.05, 0.05);
     }
     if (st.hat === 'pillbox') {
-      part(G.cyl, h, 0.07, 1.215, 0.06, 0.11, 0.08, 0.11).rotation.z = -0.3;
+      part(G.cyl, hatC2, 0.07, 1.215, 0.06, 0.11, 0.08, 0.11).rotation.z = -0.3;
       part(G.cone, 0xF4F1EA, 0.13, 1.3, 0.02, 0.025, 0.14, 0.025).rotation.z = -0.6;
     }
     if (st.woman) {
       part(skirtGeo, color, 0, 0.33, 0, 1, 1, 1);
       part(pearlsGeo, 0xF8F4EC, 0, 0.91, 0.03, 1, 1, 1).rotation.x = Math.PI / 2;
       // a satin sash at the waist
-      const r = 0.26 * 0.9 + 0.006;
-      if (this.high) part(ringGeo, shade(color, 0.62), 0, 0.6, 0, r, 0.05, r);
+      const radius2 = 0.26 * 0.9 + 0.006;
+      if (this.high) part(ringGeo, shade(color, 0.62), 0, 0.6, 0, radius2, 0.05, radius2);
       return;
     }
     part(G.box, 0xFFFFFF, 0, 0.74, 0.24, 0.14, 0.26, 0.02);
     // the jacket's lapels either side of the shirt, two buttons, and a white square in the breast pocket
-    const onFront = (x: number, y: number, w: number, h: number, c: number) => {
-      const o = part(G.box, c, x, y, bodyZ(x, y) + 0.005, w, h, 0.012); o.rotation.set(-SLOPE, Math.sign(x) * Math.PI / 10, 0, 'YXZ');
-      return o;
+    const onFront = (x: number, y: number, width: number, height2: number, color2: number) => {
+      const object2 = part(G.box, color2, x, y, bodyZ(x, y) + 0.005, width, height2, 0.012); object2.rotation.set(-SLOPE, Math.sign(x) * Math.PI / 10, 0, 'YXZ');
+      return object2;
     };
     if (this.high) {
-      for (const s of [-1, 1]) onFront(s * 0.088, 0.76, 0.05, 0.24, shade(color, 0.72)).rotation.z = -s * 0.32;
+      for (const scale2 of [-1, 1]) onFront(scale2 * 0.088, 0.76, 0.05, 0.24, shade(color, 0.72)).rotation.z = -scale2 * 0.32;
       for (const y of [0.53, 0.45]) part(dotGeo, shade(color, 0.5), 0, y, bodyZ(0, y) + 0.004, 0.016, 0.016, 0.01);
       onFront(-0.145, 0.735, 0.05, 0.03, 0xFFFFFF);
     }
     if (st.neck === 'tie') {
       part(G.box, st.neckC, 0, 0.72, 0.255, 0.055, 0.22, 0.02).rotation.x = -0.12;
       part(G.box, st.neckC, 0, 0.855, 0.245, 0.06, 0.05, 0.03);
-    } else for (const s of [-1, 1]) part(G.cone, st.neckC, s * 0.05, 0.86, 0.25, 0.05, 0.07, 0.03).rotation.z = s * Math.PI / 2;
+    } else for (const scale3 of [-1, 1]) part(G.cone, st.neckC, scale3 * 0.05, 0.86, 0.25, 0.05, 0.07, 0.03).rotation.z = scale3 * Math.PI / 2;
   }
 
   /**
@@ -892,15 +892,15 @@ export class Person extends Group {
    * headband over dark hair.
    */
   private serverClothes() {
-    const part = (geo: BufferGeometry, c: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
-      const m = this.piece(geo, c, x, y, z, true); m.scale.set(sx, sy, sz); return m;
+    const part = (geo: BufferGeometry, color2: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
+      const object = this.piece(geo, color2, x, y, z, true); object.scale.set(sx, sy, sz); return object;
     };
-    for (const s of [-1, 1]) part(G.box, 0xF4F1EA, s * 0.055, 0.8, 0.235, 0.05, 0.24, 0.02).rotation.set(-0.35, 0, s * 0.5);
+    for (const scale2 of [-1, 1]) part(G.box, 0xF4F1EA, scale2 * 0.055, 0.8, 0.235, 0.05, 0.24, 0.02).rotation.set(-0.35, 0, scale2 * 0.5);
     part(G.cyl, 0xC0392B, 0, 0.44, 0, 0.29, 0.1, 0.29);
     part(G.box, 0xF4F1EA, 0, 0.27, 0.3, 0.34, 0.34, 0.02).rotation.x = 0.12;
     this.piece(hairGeo, 0x1E1B1A, 0, 1.03, 0.05, true).rotation.x = -0.35;
     this.piece(headbandGeo, 0xFFFFFF, 0, 1.11, 0.03).rotation.x = Math.PI / 2 - 0.25;
-    for (const s of [-1, 1]) part(G.box, 0xFFFFFF, s * 0.04, 1.02, -0.2, 0.04, 0.12, 0.015).rotation.z = s * 0.35;
+    for (const scale3 of [-1, 1]) part(G.box, 0xFFFFFF, scale3 * 0.04, 1.02, -0.2, 0.04, 0.12, 0.015).rotation.z = scale3 * 0.35;
   }
 
   /** Puffy chef's hat and a red neckerchief. */
@@ -939,9 +939,9 @@ export class Person extends Group {
     this.toqueLevel = level;
     const band = this.bones[TOQUE], puff = this.bones[PUFF];
     if (!band || !puff) return;
-    const h = 0.12 + level * 0.06;
-    band.scale.y = h; band.position.y = 1.16 + h / 2;
-    puff.position.y = 1.16 + h + 0.08;
+    const height2 = 0.12 + level * 0.06;
+    band.scale.y = height2; band.position.y = 1.16 + height2 / 2;
+    puff.position.y = 1.16 + height2 + 0.08;
     // (one standing still is baked as they stand, toque and all)
     if (this.still && !now) this.wear();
   }
@@ -954,7 +954,7 @@ export class Person extends Group {
 
   private tie(color: number | null) {
     this.bandColor = color;
-    this.pieces = this.pieces.filter(p => p.bone !== TIED);
+    this.pieces = this.pieces.filter(point => point.bone !== TIED);
     if (color === null) { if (this.band) this.band.visible = false; }
     else {
       if (!this.band) {
@@ -972,51 +972,51 @@ export class Person extends Group {
   /** The headband's pieces, on what it hangs from. */
   private tied(color: number) {
     this.piece(BAND, color, 0, 0, 0, false, this.band).rotation.x = Math.PI / 2;
-    for (const s of [-1, 1]) {
-      const end = this.piece(G.box, color, s * 0.06, -0.08, -0.27, false, this.band); end.scale.set(0.06, 0.16, 0.025); end.rotation.z = s * 0.35;
+    for (const scale2 of [-1, 1]) {
+      const end = this.piece(G.box, color, scale2 * 0.06, -0.08, -0.27, false, this.band); end.scale.set(0.06, 0.16, 0.025); end.rotation.z = scale2 * 0.35;
     }
   }
 
   /** Sews `m` onto them, over their clothes (a patch, a collar: a hire's uniform, cellarLooks.ts), baked in with the rest. */
-  sew(m: Mesh) {
-    this.extras.push(m);
+  sew(mesh2: Mesh) {
+    this.extras.push(mesh2);
     this.redress();
   }
 }
 
 const BAND = new TorusGeometry(0.24, 0.035, 6, 18);
 /** How many corners `pieces` draw, by index. */
-const indices = (pieces: Piece[]) => pieces.reduce((n, p) => n + p.geo.index!.count, 0);
+const indices = (pieces: Piece[]) => pieces.reduce((total, point) => total + point.geo.index!.count, 0);
 /** The yakuza's dark suit trousers, and the hooligans' tracksuit stripes (not quite white: white's the shirt a crowd
  *  tints, swarm.ts). */
 const SUIT_LEGS = 0x1E1F26, STRIPE = 0xEDEAE2;
 
 /** Shows a vehicle part only in `seasons` (skis in winter, wheels the rest of the year). */
-function onlyIn(o: Object3D, seasons: Season[]) {
-  o.userData.seasons = seasons;
-  o.visible = seasons.includes(current());
-  return o;
+function onlyIn(object: Object3D, seasons: Season[]) {
+  object.userData.seasons = seasons;
+  object.visible = seasons.includes(current());
+  return object;
 }
 
 // Everyone changes clothes when the season does, and the snowmobiles swap their skis for wheels and back.
-onSeason(() => scene.traverse(o => {
-  if (o instanceof Person) o.wear();
-  else if (o.userData.bySeason) (o.userData.bySeason as () => void)();
-  else if (o.userData.seasons) o.visible = (o.userData.seasons as Season[]).includes(current());
+onSeason(() => scene.traverse(object => {
+  if (object instanceof Person) object.wear();
+  else if (object.userData.bySeason) (object.userData.bySeason as () => void)();
+  else if (object.userData.seasons) object.visible = (object.userData.seasons as Season[]).includes(current());
 }));
 // Everyone on the scene redrawn in the new graphics' detail; anyone off it is when they're next walked (animPerson).
 onQuality(() => {
   const people: Person[] = [];
-  scene.traverse(o => { if (o instanceof Person && !o.upToDate) people.push(o); });
-  for (const p of people) p.redress();
+  scene.traverse(object => { if (object instanceof Person && !object.upToDate) people.push(object); });
+  for (const person of people) person.redress();
 });
 
 /** Dresses someone for good where the seasons don't reach: down in the cellar, or aboard the casino yacht (indoors, or
  *  in its hot tub), where nobody wears a scarf. */
-export function allYear<T extends Person>(p: T) {
-  p.season = 'spring';
-  p.wear();
-  return p;
+export function allYear<Item extends Person>(point: Item) {
+  point.season = 'spring';
+  point.wear();
+  return point;
 }
 /** Dresses someone who works down in the cellar for good: the seasons don't reach it. */
 export const belowGround = allYear;
@@ -1027,33 +1027,33 @@ export const SHIRT = 0xFF00FF;
  *  hands out the plain looks, so making one changes nobody else's. Their round pieces have fewer sides (a crowd's seen
  *  from afar, and there can be hundreds: swarm.ts). */
 export function crowdModel(style: Style, look: Look) {
-  const n = dressed;
+  const count3 = dressed;
   coarsening = true;
-  const p = new Person(SHIRT, look, style);
+  const person = new Person(SHIRT, look, style);
   coarsening = false;
-  dressed = n;
-  return p;
+  dressed = count3;
+  return person;
 }
 let coarsening = false;
 const coarser = new Map<BufferGeometry, BufferGeometry>();
 /** `geo` with about 60% of the sides and rings, if it's round: the same shape from a little way off. */
 function coarse(geo: BufferGeometry) {
-  let c = coarser.get(geo);
-  if (c) return c;
-  const less = (n: number, min: number) => Math.max(min, Math.round(n * 0.6));
+  let geometry2 = coarser.get(geo);
+  if (geometry2) return geometry2;
+  const less = (count3: number, min: number) => Math.max(min, Math.round(count3 * 0.6));
   if (geo instanceof SphereGeometry) {
-    const p = geo.parameters;
-    c = new SphereGeometry(p.radius, less(p.widthSegments, 5), less(p.heightSegments, 3), p.phiStart, p.phiLength, p.thetaStart, p.thetaLength);
+    const point = geo.parameters;
+    geometry2 = new SphereGeometry(point.radius, less(point.widthSegments, 5), less(point.heightSegments, 3), point.phiStart, point.phiLength, point.thetaStart, point.thetaLength);
   } else if (geo instanceof TorusGeometry) {
-    const p = geo.parameters;
-    c = new TorusGeometry(p.radius, p.tube, less(p.radialSegments, 3), less(p.tubularSegments, 6), p.arc);
-  } else if (geo instanceof ConeGeometry) c = geo;
+    const parameters2 = geo.parameters;
+    geometry2 = new TorusGeometry(parameters2.radius, parameters2.tube, less(parameters2.radialSegments, 3), less(parameters2.tubularSegments, 6), parameters2.arc);
+  } else if (geo instanceof ConeGeometry) geometry2 = geo;
   else if (geo instanceof CylinderGeometry) {
-    const p = geo.parameters;
-    c = new CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, less(p.radialSegments, 6), p.heightSegments, p.openEnded);
-  } else c = geo;
-  coarser.set(geo, c);
-  return c;
+    const parameters3 = geo.parameters;
+    geometry2 = new CylinderGeometry(parameters3.radiusTop, parameters3.radiusBottom, parameters3.height, less(parameters3.radialSegments, 6), parameters3.heightSegments, parameters3.openEnded);
+  } else geometry2 = geo;
+  coarser.set(geo, geometry2);
+  return geometry2;
 }
 
 /** How far a walker leans into their stride, rocks from foot to foot, and how deep they breathe standing (radians, scale). */
@@ -1063,20 +1063,20 @@ const LEAN = 0.07, ROCK = 0.035, BREATH = 0.012;
  * body. Walking, the body dips as the legs spread and rises as they pass, so both feet stay on the ground, and leans
  * into the stride, rocking from foot to foot; standing, it breathes.
  */
-export function animPerson(p: Person, moving: boolean, dt: number, carrying: boolean) {
-  if (!p.upToDate) p.redress(); // back on the scene after the graphics changed
-  if (moving) p.phase += dt * 11; else p.phase = 0;
-  p.breath += dt;
-  const s = Math.sin(p.phase), swing = s * 0.7;
-  p.legs[0].rotation.x = swing; p.legs[1].rotation.x = -swing;
-  if (carrying) { p.arms[0].rotation.x = p.arms[1].rotation.x = -1.25; }
-  else { p.arms[0].rotation.x = -s * 0.5; p.arms[1].rotation.x = s * 0.5; }
-  p.arms[0].rotation.z = -0.08; p.arms[1].rotation.z = 0.08;
-  const b = p.body;
-  b.position.y = -0.3 * (1 - Math.cos(swing));
-  b.rotation.x += ((moving ? LEAN : 0) - b.rotation.x) * Math.min(1, dt * 8);
-  b.rotation.z = moving ? s * ROCK : 0;
-  b.scale.y = moving || p.still ? 1 : 1 + Math.sin(p.breath * 2.4) * BREATH;
+export function animPerson(person: Person, moving: boolean, dt: number, carrying: boolean) {
+  if (!person.upToDate) person.redress(); // back on the scene after the graphics changed
+  if (moving) person.phase += dt * 11; else person.phase = 0;
+  person.breath += dt;
+  const sine = Math.sin(person.phase), swing = sine * 0.7;
+  person.legs[0].rotation.x = swing; person.legs[1].rotation.x = -swing;
+  if (carrying) { person.arms[0].rotation.x = person.arms[1].rotation.x = -1.25; }
+  else { person.arms[0].rotation.x = -sine * 0.5; person.arms[1].rotation.x = sine * 0.5; }
+  person.arms[0].rotation.z = -0.08; person.arms[1].rotation.z = 0.08;
+  const second = person.body;
+  second.position.y = -0.3 * (1 - Math.cos(swing));
+  second.rotation.x += ((moving ? LEAN : 0) - second.rotation.x) * Math.min(1, dt * 8);
+  second.rotation.z = moving ? sine * ROCK : 0;
+  second.scale.y = moving || person.still ? 1 : 1 + Math.sin(person.breath * 2.4) * BREATH;
 }
 
 const glass = new MeshLambertMaterial({ color: 0xBDEBFA, transparent: true, opacity: .65 });
@@ -1087,8 +1087,8 @@ const HULL = new BoxGeometry(0.9, 0.38, 1.5), NOSE = new BoxGeometry(0.86, 0.24,
 const SCREEN = new BoxGeometry(0.78, 0.36, 0.05), SEAT = new BoxGeometry(0.82, 0.08, 0.62);
 const OUT_OF_WINTER: Season[] = ['spring', 'summer', 'fall'];
 /** `c` (the paint's white or grey) in the sled's colour `k`, as a material of that colour would shade it. */
-const tinted = (c: number, k: number) => {
-  const ch = (s: number) => Math.round(((c >> s) & 255) * ((k >> s) & 255) / 255);
+const tinted = (color2: number, factor: number) => {
+  const ch = (scale2: number) => Math.round(((color2 >> scale2) & 255) * ((factor >> scale2) & 255) / 255);
   return ch(16) << 16 | ch(8) << 8 | ch(0);
 };
 /** The solid parts under `low` (not its windscreen) for winter or the rest of the year, as pieces to bake: those that
@@ -1096,12 +1096,12 @@ const tinted = (c: number, k: number) => {
 function solidsOf(low: Object3D, winter: boolean) {
   low.updateMatrixWorld(true);
   const out: { cast: KitPiece[]; off: KitPiece[] } = { cast: [], off: [] };
-  low.traverse(o => {
-    if (!(o instanceof Mesh) || o.material === glass) return;
-    for (let p: Object3D | null = o; p && p !== low; p = p.parent) {
-      if ((p.userData.seasons as Season[] | undefined)?.includes(winter ? 'winter' : 'summer') === false) return;
+  low.traverse(object => {
+    if (!(object instanceof Mesh) || object.material === glass) return;
+    for (let point: Object3D | null = object; point && point !== low; point = point.parent) {
+      if ((point.userData.seasons as Season[] | undefined)?.includes(winter ? 'winter' : 'summer') === false) return;
     }
-    (o.castShadow ? out.cast : out.off).push({ geo: (o as Mesh).geometry, c: (o.material as MeshLambertMaterial).color.getHex(), m: o.matrixWorld.clone() });
+    (object.castShadow ? out.cast : out.off).push({ geo: (object as Mesh).geometry, c: (object.material as MeshLambertMaterial).color.getHex(), m: object.matrixWorld.clone() });
   });
   return out;
 }
@@ -1109,32 +1109,32 @@ function solidsOf(low: Object3D, winter: boolean) {
  *  with those that cast a shadow again after the rest, to cast it (as kit.ts baked does; batch.ts keeps it when it
  *  merges a sled that's stopped); without, all of it casting. */
 function sledBake(key: string, pieces: KitPiece[] | { cast: KitPiece[]; off: KitPiece[] }, copy: boolean) {
-  let g = bakes.get(key);
-  if (g) return g;
-  if (Array.isArray(pieces)) g = pack(pieces);
+  let geometry2 = bakes.get(key);
+  if (geometry2) return geometry2;
+  if (Array.isArray(pieces)) geometry2 = pack(pieces);
   else {
     const all = [...pieces.cast, ...pieces.off], own = pack.count(all);
-    g = pack(copy ? [...all, ...pieces.cast] : all);
-    if (copy) { g.userData.own = own; g.setDrawRange(0, own); }
+    geometry2 = pack(copy ? [...all, ...pieces.cast] : all);
+    if (copy) { geometry2.userData.own = own; geometry2.setDrawRange(0, own); }
   }
-  bakes.set(key, g);
-  return g;
+  bakes.set(key, geometry2);
+  return geometry2;
 }
 /** A sled's body in one mesh: `bake(winter)` on skis in winter, on wheels the rest of the year, swapped when the season
  *  changes (characters.ts onSeason). */
 function sledBody(bake: (winter: boolean) => BufferGeometry) {
-  const m = new Mesh(NOTHING, painted);
-  m.castShadow = m.receiveShadow = true;
+  const mesh2 = new Mesh(NOTHING, painted);
+  mesh2.castShadow = mesh2.receiveShadow = true;
   const bySeason = () => {
     // (baked on the sleds' own dice: a season changing never draws on the luck)
-    const g = m.geometry = sledQuietly(() => bake(current() === 'winter')), own = g.userData.own as number | undefined;
+    const geometry2 = mesh2.geometry = sledQuietly(() => bake(current() === 'winter')), own = geometry2.userData.own as number | undefined;
     if (own === undefined) return;
-    m.userData.shadowFrom = own; // (where its shadow's copy starts, as kit.ts has it)
-    m.onBeforeShadow = () => g.setDrawRange(own, Infinity);
-    m.onAfterShadow = () => g.setDrawRange(0, own);
+    mesh2.userData.shadowFrom = own; // (where its shadow's copy starts, as kit.ts has it)
+    mesh2.onBeforeShadow = () => geometry2.setDrawRange(own, Infinity);
+    mesh2.onAfterShadow = () => geometry2.setDrawRange(0, own);
   };
-  m.userData.bySeason = bySeason; bySeason();
-  return m;
+  mesh2.userData.bySeason = bySeason; bySeason();
+  return mesh2;
 }
 /**
  * A snowmobile and its driver (dressed in `style`, or plainly). Out of winter it runs on four wheels instead of its skis: a little car, in effect,
@@ -1143,17 +1143,17 @@ function sledBody(bake: (winter: boolean) => BufferGeometry) {
  * and its see-through windscreen, shared between sleds of a colour.
  */
 export function makeSled(color: number, driverColor: number, style?: Style) {
-  const g = new Group();
+  const group = new Group();
   const low = sledQuietly(() => new Group());
-  g.add(low);
+  group.add(low);
   low.add(mesh(HULL, color, 0, 0.34, 0, true));
   low.add(mesh(NOSE, color, 0, 0.28, 0.95, true));
-  for (const s of [-1, 1]) low.add(onlyIn(mesh(SKI, 0x2C3A47, s * 0.38, 0.05, 0.15), ['winter']));
-  for (const s of [-1, 1]) {
+  for (const scale2 of [-1, 1]) low.add(onlyIn(mesh(SKI, 0x2C3A47, scale2 * 0.38, 0.05, 0.15), ['winter']));
+  for (const scale3 of [-1, 1]) {
     for (const z of [-0.5, 0.85]) {
-      const w = new Group(); w.position.set(s * 0.46, 0.17, z); w.rotation.z = Math.PI / 2;
-      w.add(mesh(TYRE, 0x1F262E, 0, 0, 0, true), mesh(HUB, 0xC9D1D8));
-      low.add(onlyIn(w, OUT_OF_WINTER));
+      const group2 = new Group(); group2.position.set(scale3 * 0.46, 0.17, z); group2.rotation.z = Math.PI / 2;
+      group2.add(mesh(TYRE, 0x1F262E, 0, 0, 0, true), mesh(HUB, 0xC9D1D8));
+      low.add(onlyIn(group2, OUT_OF_WINTER));
     }
   }
   const ws = mesh(SCREEN, glass, 0, 0.68, 0.62); ws.rotation.x = -0.45; low.add(ws);
@@ -1161,22 +1161,22 @@ export function makeSled(color: number, driverColor: number, style?: Style) {
   sledQuietly(() => {
     // Low's parts, made as they always were (on the game's luck, which they draw from as they did), baked into one: what
     // casts a shadow cast as it did, by a copy after the rest (kit.ts baked)
-    const [winter, rest] = [true, false].map(w => solidsOf(low, w));
+    const [winter, rest] = [true, false].map(enabled => solidsOf(low, enabled));
     low.clear();
-    low.add(ws, sledBody(w => sledBake(`sled low ${color} ${w}`, w ? winter : rest, true)));
+    low.add(ws, sledBody(enabled => sledBake(`sled low ${color} ${enabled}`, enabled ? winter : rest, true)));
     // High's: the bodywork painted the sled's colour, the trim, and the skis or the wheels (not made on Potato, kit.ts letGo)
     const parts = sledParts(), high = new Group();
     const screen = mesh(parts.screen, glass, 0, 0.68, 0.62); screen.rotation.x = -0.45;
     high.add(screen);
-    const paint = parts.paint.map(p => ({ ...p, c: tinted(p.c, color) }));
-    if (highBuilt) high.add(sledBody(w => sledBake(`sled high ${color} ${w}`, [...paint, ...parts.trim, ...(w ? parts.skis : parts.wheels)], false)));
-    g.add(high);
+    const paint = parts.paint.map(point => ({ ...point, c: tinted(point.c, color) }));
+    if (highBuilt) high.add(sledBody(enabled => sledBake(`sled high ${color} ${enabled}`, [...paint, ...parts.trim, ...(enabled ? parts.skis : parts.wheels)], false)));
+    group.add(high);
     detailMarked(low, high);
   });
-  const d = new Person(driverColor, 'parka', style); d.scale.setScalar(0.85 * d.style.height); d.position.set(0, 0.28, 0.1);
-  d.arms.forEach(a => a.rotation.x = -1.1);
-  g.add(d);
-  return g;
+  const person = new Person(driverColor, 'parka', style); person.scale.setScalar(0.85 * person.style.height); person.position.set(0, 0.28, 0.1);
+  person.arms.forEach(first => first.rotation.x = -1.1);
+  group.add(person);
+  return group;
 }
 
 /** Anything that walks around on the ground plane. */
@@ -1188,13 +1188,13 @@ export interface Walker {
 }
 
 /** Steps toward `tgt`; returns true once arrived. */
-export function moveEnt(e: Walker, tgt: XZ, dt: number) {
-  const p = e.g.position;
-  const dx = tgt.x - p.x, dz = tgt.z - p.z;
-  const d = Math.hypot(dx, dz);
-  if (d < 0.06) { e.moving = false; return true; }
-  const st = Math.min(d, e.speed * dt);
-  p.x += dx / d * st; p.z += dz / d * st;
-  e.h = Math.atan2(dx, dz); e.moving = true;
+export function moveEnt(walker: Walker, tgt: XZ, dt: number) {
+  const point = walker.g.position;
+  const dx = tgt.x - point.x, dz = tgt.z - point.z;
+  const distance = Math.hypot(dx, dz);
+  if (distance < 0.06) { walker.moving = false; return true; }
+  const st = Math.min(distance, walker.speed * dt);
+  point.x += dx / distance * st; point.z += dz / distance * st;
+  walker.h = Math.atan2(dx, dz); walker.moving = true;
   return false;
 }

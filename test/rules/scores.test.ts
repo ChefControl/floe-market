@@ -53,11 +53,11 @@ describe('keeping off the scoreboards', () => {
     const db = player();
     await setDoc(doc(db, 'saves', 'u1'), save);
     await setDoc(doc(db, 'scores', 'u1'), line);
-    const b = writeBatch(db);
-    b.set(doc(db, 'saves', 'u1'), { hidden: true, updated: serverTimestamp() }, { merge: true });
-    b.delete(doc(db, 'scores', 'u1'));
-    b.delete(doc(db, 'shame', 'u1'));
-    await assertSucceeds(b.commit());
+    const second = writeBatch(db);
+    second.set(doc(db, 'saves', 'u1'), { hidden: true, updated: serverTimestamp() }, { merge: true });
+    second.delete(doc(db, 'scores', 'u1'));
+    second.delete(doc(db, 'shame', 'u1'));
+    await assertSucceeds(second.commit());
     expect((await getDoc(doc(db, 'scores', 'u1'))).exists()).toBe(false);
   });
 });

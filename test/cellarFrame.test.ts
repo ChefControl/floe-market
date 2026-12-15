@@ -8,53 +8,54 @@ import { $, ring, SUSHI } from './stage3Ring';
 
 /** Counts reads of `name` on `on` (an own getter over whatever it had), until `undo()`. */
 function countReads(on: object, name: string, value?: () => number) {
-  let n = 0, proto: object | null = on;
+  let count = 0, proto: object | null = on;
   while (proto && !Object.getOwnPropertyDescriptor(proto, name)) proto = Object.getPrototypeOf(proto);
   const had = proto && Object.getOwnPropertyDescriptor(proto, name), own = Object.getOwnPropertyDescriptor(on, name);
   const read = had?.get ? () => had.get!.call(on) : () => had?.value;
-  Object.defineProperty(on, name, { configurable: true, get: () => { n++; return value ? value() : read(); } });
+  const recordRead = () => {count++;};
+  Object.defineProperty(on, name, { configurable: true, get: () => { recordRead(); return value ? value() : read(); } });
   return {
-    reads: () => n,
+    reads: () => count,
     undo: () => { if (own) Object.defineProperty(on, name, own); else delete (on as Record<string, unknown>)[name]; },
   };
 }
 
 describe('a frame in the cellar', () => {
   it("never reads the window's size: viewSize.ts keeps it, from the window's resize", async () => {
-    const g = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) }, { main: true });
+    const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) }, { main: true });
     const [plan, fight, swarm, { viewSize }] = await Promise.all([import('../src/cellarPlan'), import('../src/fight'), import('../src/swarm'), import('../src/viewSize')]);
-    const frame = g.frame()!;
+    const frame = game.frame()!;
     let now = 0;
-    const frames = (s: number) => { for (let t = 0; t < s; t += 1 / 60) frame(now += 1000 / 60); };
+    const frames = (scale: number) => { for (let time = 0; time < scale; time += 1 / 60) frame(now += 1000 / 60); };
     frames(0.5);
-    expect(g.layout.level.down).toBe(true);
+    expect(game.layout.level.down).toBe(true);
     // a boss's crowd on the floor, the strip up, and fans talking over their heads
-    g.player.g.position.set(plan.GONG_PAD.x, g.player.g.position.y, plan.GONG_PAD.z);
+    game.player.g.position.set(plan.GONG_PAD.x, game.player.g.position.y, plan.GONG_PAD.z);
     frames(0.2);
     expect(fight.ringGong()).toBe(true);
-    const w = countReads(window, 'innerWidth'), h = countReads(window, 'innerHeight');
+    const width = countReads(window, 'innerWidth'), height = countReads(window, 'innerHeight');
     try {
-      g.runUntil(() => fight.currentFight().bout.t > 10, 60);
+      game.runUntil(() => fight.currentFight().bout.t > 10, 60);
       await overHall();
       let talked = false;
-      for (let i = 0; i < 40 && !talked; i++) { g.run(0.25); await overHall(); talked = swarm.said().length > 0; }
+      for (let i = 0; i < 40 && !talked; i++) { game.run(0.25); await overHall(); talked = swarm.said().length > 0; }
       expect(talked).toBe(true);
       frames(2);
       // and into the fight, the rope's knot pulled about
-      g.runUntil(() => fight.currentFight().bout.phase === 'fight', 120);
+      game.runUntil(() => fight.currentFight().bout.phase === 'fight', 120);
       frames(2);
       expect($('rush').hidden).toBe(false);
-      expect(w.reads()).toBe(0);
-      expect(h.reads()).toBe(0);
-    } finally { w.undo(); h.undo(); }
+      expect(width.reads()).toBe(0);
+      expect(height.reads()).toBe(0);
+    } finally { width.undo(); height.undo(); }
     // a window resized: the game has the new size
     const was = { w: innerWidth, h: innerHeight };
-    const set = (k: 'innerWidth' | 'innerHeight', v: number) => Object.defineProperty(window, k, { configurable: true, value: v });
+    const set = (factor: 'innerWidth' | 'innerHeight', value2: number) => Object.defineProperty(window, factor, { configurable: true, value: value2 });
     try {
       set('innerWidth', 390); set('innerHeight', 844);
       window.dispatchEvent(new Event('resize'));
       expect(viewSize).toEqual({ w: 390, h: 844 });
-      expect(g.render.camera.aspect).toBeCloseTo(390 / 844);
+      expect(game.render.camera.aspect).toBeCloseTo(390 / 844);
     } finally { set('innerWidth', was.w); set('innerHeight', was.h); window.dispatchEvent(new Event('resize')); }
   }, 60_000);
 
@@ -94,15 +95,15 @@ describe('a frame in the cellar', () => {
     g.run(0.5);
     const { scene } = g.render, { judged } = await import('../src/levelCull'), ABOVE = g.layout.CELLAR_Y + 15;
     // (judged first, before Box3 places everything and works out the shapes' boxes for it)
-    const got = new Map(scene.children.map(o => [o, judged(o)]));
+    const got = new Map(scene.children.map(object => [object, judged(object)]));
     const seen = { up: 0, below: 0, measuredBelow: 0, neither: 0 };
-    for (const o of scene.children) {
-      const box = new Box3().setFromObject(o), inst = !!(o as InstancedMesh).isInstancedMesh;
-      const up = !inst && !box.isEmpty() && box.min.y > ABOVE, below = !!o.userData.below || (!inst && !box.isEmpty() && box.max.y < ABOVE);
-      expect(got.get(o), o.name || o.type).toEqual({ up, below });
+    for (const object of scene.children) {
+      const box = new Box3().setFromObject(object), inst = !!(object as InstancedMesh).isInstancedMesh;
+      const up = !inst && !box.isEmpty() && box.min.y > ABOVE, below = !!object.userData.below || (!inst && !box.isEmpty() && box.max.y < ABOVE);
+      expect(got.get(object), object.name || object.type).toEqual({ up, below });
       if (up) seen.up++;
       if (below) seen.below++;
-      if (below && !o.userData.below) seen.measuredBelow++;
+      if (below && !object.userData.below) seen.measuredBelow++;
       if (!up && !below) seen.neither++;
     }
     // (the scene has some of each: the world up top, the cellar's own, things measured to be down there, and the
@@ -115,7 +116,7 @@ describe('a frame in the cellar', () => {
     let pieces = 0, looked = 0;
     cellar.cellar.traverse(() => { pieces++; });
     const { Object3D } = await import('three'), place = Object3D.prototype.updateWorldMatrix;
-    Object3D.prototype.updateWorldMatrix = function (...a) { looked++; return place.apply(this, a); };
+    Object3D.prototype.updateWorldMatrix = function (...first) { looked++; return place.apply(this, first); };
     try { expect(judged(cellar.cellar).up).toBe(false); } finally { Object3D.prototype.updateWorldMatrix = place; }
     expect(pieces).toBeGreaterThan(1000);
     expect(looked).toBeLessThan(pieces / 20);

@@ -10,7 +10,7 @@ import { d2xz } from './util';
 
 /** Where to stand to talk to him: on the rug in front of the visitors' chairs, inside the door. */
 export const DESK_PAD = { x: OFFICE.x, z: OFFICE.z + 2.35, r: 0.8 };
-const mark = decal(1.3, (c, w, h) => drawPad(c, w, h, '💬'));
+const mark = decal(1.3, (context, width, height) => drawPad(context, width, height, '💬'));
 mark.mesh.position.set(DESK_PAD.x, CY + 0.035, DESK_PAD.z);
 cellar.add(mark.mesh);
 

@@ -23,8 +23,8 @@ root.innerHTML = `
   <div class="hz-pick">
     <h2 class="k-title">🕹️ Cooking Hazard</h2>
     <p class="k-cap">Pick a gun and two dishes</p>
-    <div class="k-row k-keys hz-guns">${GUN_IDS.map(g => `<button class="k-btn k-choice" data-gun="${g}">${GUNS[g].emoji} ${GUNS[g].name}</button>`).join('')}</div>
-    <div class="k-row k-keys hz-dish-pick">${DISH_IDS.map(d => `<button class="k-btn k-choice" data-dish="${d}">${DISHES[d].emoji} ${DISHES[d].name} · ${TASTES[DISHES[d].taste].icon}</button>`).join('')}</div>
+    <div class="k-row k-keys hz-guns">${GUN_IDS.map(gunId => `<button class="k-btn k-choice" data-gun="${gunId}">${GUNS[gunId].emoji} ${GUNS[gunId].name}</button>`).join('')}</div>
+    <div class="k-row k-keys hz-dish-pick">${DISH_IDS.map(dishId => `<button class="k-btn k-choice" data-dish="${dishId}">${DISHES[dishId].emoji} ${DISHES[dishId].name} · ${TASTES[DISHES[dishId].taste].icon}</button>`).join('')}</div>
     <div class="k-row"><button class="k-btn k-main hz-start">Start run</button></div>
   </div>
   <div class="hz-play" hidden>
@@ -32,7 +32,7 @@ root.innerHTML = `
     <div class="hz-hud">
       <div class="pill"><span class="hz-ic" style="background:var(--hot)">❤️</span><span class="hz-bar"><i class="hz-hp"></i></span><span class="hz-hpn"></span></div>
       <div class="pill"><span class="hz-ic" style="background:#e0702a">⏱️</span><span class="hz-time"></span>
-        <span class="hz-strip"><span class="hz-track">${LEVELS.map(l => `<b>${l === 'BIOHAZARD' ? '☣️ ' : ''}${l}</b>`).join('')}</span><span class="hz-mark"></span></span></div>
+        <span class="hz-strip"><span class="hz-track">${LEVELS.map(left2 => `<b>${left2 === 'BIOHAZARD' ? '☣️ ' : ''}${left2}</b>`).join('')}</span><span class="hz-mark"></span></span></div>
       <div class="pill"><span class="hz-ic hz-gun"></span><span class="hz-ammo"></span></div>
       <div class="pill"><span class="hz-ic" style="background:#49c25b">🧟</span><span class="hz-score"></span></div>
       <div class="pill hz-boost" hidden><span class="hz-ic" style="background:#49c25b">🌿</span><span class="hz-boostn"></span></div>
@@ -50,38 +50,38 @@ root.innerHTML = `
 document.body.append(root);
 panel(root, { place: 'full', close: closeHazard });
 
-const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
-const pick = $('.hz-pick'), play = $('.hz-play'), over = $('.hz-over');
-const canvas = $<HTMLCanvasElement>('canvas');
+const elementById = <Item extends HTMLElement>(sel: string) => root.querySelector<Item>(sel)!;
+const pick = elementById('.hz-pick'), play = elementById('.hz-play'), over = elementById('.hz-over');
+const canvas = elementById<HTMLCanvasElement>('canvas');
 const ctx = canvas.getContext('2d')!;
 
 // ---------- the loadout ----------
 let gun: GunId = 'spud';
 let dishes: DishId[] = ['chiliPot', 'syrup'];
 function showPick() {
-  for (const b of root.querySelectorAll<HTMLButtonElement>('[data-gun]')) b.setAttribute('aria-pressed', String(b.dataset.gun === gun));
-  for (const b of root.querySelectorAll<HTMLButtonElement>('[data-dish]')) b.setAttribute('aria-pressed', String(dishes.includes(b.dataset.dish as DishId)));
-  $<HTMLButtonElement>('.hz-start').disabled = dishes.length !== 2;
+  for (const second of root.querySelectorAll<HTMLButtonElement>('[data-gun]')) second.setAttribute('aria-pressed', String(second.dataset.gun === gun));
+  for (const button2 of root.querySelectorAll<HTMLButtonElement>('[data-dish]')) button2.setAttribute('aria-pressed', String(dishes.includes(button2.dataset.dish as DishId)));
+  elementById<HTMLButtonElement>('.hz-start').disabled = dishes.length !== 2;
 }
-root.addEventListener('click', e => {
-  const b = (e.target as Element).closest<HTMLButtonElement>('button');
-  if (!b) return;
-  if (b.dataset.gun) gun = b.dataset.gun as GunId;
-  if (b.dataset.dish) {
-    const d = b.dataset.dish as DishId;
+root.addEventListener('click', event => {
+  const second = (event.target as Element).closest<HTMLButtonElement>('button');
+  if (!second) return;
+  if (second.dataset.gun) gun = second.dataset.gun as GunId;
+  if (second.dataset.dish) {
+    const dishId = second.dataset.dish as DishId;
     // two at a time: a third replaces the older of the two
-    dishes = dishes.includes(d) ? dishes.filter(x => x !== d) : [...dishes, d].slice(-2);
+    dishes = dishes.includes(dishId) ? dishes.filter(x => x !== dishId) : [...dishes, dishId].slice(-2);
   }
-  if (b.classList.contains('hz-start') || b.classList.contains('hz-again')) startRun();
-  if (b.classList.contains('hz-change')) mode('pick');
+  if (second.classList.contains('hz-start') || second.classList.contains('hz-again')) startRun();
+  if (second.classList.contains('hz-change')) mode('pick');
   showPick();
 });
 
 // ---------- screens ----------
 let run: Run | null = null;
-function mode(m: 'pick' | 'play' | 'over') {
-  root.dataset.mode = m;
-  pick.hidden = m !== 'pick'; play.hidden = m !== 'play'; over.hidden = m !== 'over';
+function mode(model: 'pick' | 'play' | 'over') {
+  root.dataset.mode = model;
+  pick.hidden = model !== 'pick'; play.hidden = model !== 'play'; over.hidden = model !== 'over';
 }
 
 /** The current run, if one's under way or just over (for the tests). */
@@ -111,22 +111,22 @@ function startRun() {
   dishBar();
 }
 
-function finish(r: Run) {
+function finish(run2: Run) {
   lose();
   let best = 0;
   try { best = Number(localStorage.getItem(BEST)) || 0; } catch { /* no storage: no best */ }
-  const time = Math.floor(r.t), isBest = time > best;
+  const time = Math.floor(run2.t), isBest = time > best;
   if (isBest) try { localStorage.setItem(BEST, String(time)); } catch { /* kept for this visit only */ }
-  const chip = (s: string) => `<span class="pill">${s}</span>`;
-  $('.hz-stats').innerHTML = [
-    chip(`⏱️ ${clock(time)} · ${LEVELS[Math.min(3, Math.floor(stripPos(r.t)))]}`),
-    chip(`🧟 ${r.kills}`), chip(`🍳 ${r.cooked} cooked`),
+  const chip = (text2: string) => `<span class="pill">${text2}</span>`;
+  elementById('.hz-stats').innerHTML = [
+    chip(`⏱️ ${clock(time)} · ${LEVELS[Math.min(3, Math.floor(stripPos(run2.t)))]}`),
+    chip(`🧟 ${run2.kills}`), chip(`🍳 ${run2.cooked} cooked`),
     chip(isBest ? '🏆 New best' : `🏆 Best ${clock(best)}`),
   ].join('');
   mode('over');
 }
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const clock = (scale: number) => `${Math.floor(scale / 60)}:${String(Math.floor(scale % 60)).padStart(2, '0')}`;
 
 // ---------- keys and mouse ----------
 const held = new Set<string>();
@@ -136,38 +136,38 @@ const DIRS: Record<string, Dir> = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
 };
 /** A dish slot's key (1 to 4), or -1. */
-const slotKey = (code: string) => { const m = /^(?:Digit|Numpad)([1-4])$/.exec(code); return m ? Number(m[1]) - 1 : -1; };
+const slotKey = (code: string) => { const regExpExecArray = /^(?:Digit|Numpad)([1-4])$/.exec(code); return regExpExecArray ? Number(regExpExecArray[1]) - 1 : -1; };
 
-window.addEventListener('keydown', e => {
+window.addEventListener('keydown', event => {
   if (root.hidden || root.dataset.mode !== 'play' || !run || run.over) return;
-  const dir = DIRS[e.code], slot = slotKey(e.code);
-  if (dir || slot >= 0 || e.code === 'KeyF' || e.code === 'KeyR') e.preventDefault();
-  if (e.repeat) return;
+  const dir = DIRS[event.code], slot = slotKey(event.code);
+  if (dir || slot >= 0 || event.code === 'KeyF' || event.code === 'KeyR') event.preventDefault();
+  if (event.repeat) return;
   if (dir && run.serving && !run.serving.ready) {
     const got = press(run, dir);
     if (got === 'done') chime(); else clack();
     return;
   }
-  if (dir) held.add(e.code);
+  if (dir) held.add(event.code);
   if (slot >= 0) startServe(run, slot);
-  if (e.code === 'KeyF') shove(run);
-  if (e.code === 'KeyR') reload(run);
+  if (event.code === 'KeyF') shove(run);
+  if (event.code === 'KeyR') reload(run);
 });
-window.addEventListener('keyup', e => {
-  held.delete(e.code);
-  if (run && slotKey(e.code) >= 0) letGo(run);
+window.addEventListener('keyup', event => {
+  held.delete(event.code);
+  if (run && slotKey(event.code) >= 0) letGo(run);
 });
 window.addEventListener('blur', () => { held.clear(); firing = false; });
 
 /** Where the mouse is, in the street's own units. */
-function toStreet(e: { clientX: number; clientY: number }) {
+function toStreet(entry: { clientX: number; clientY: number }) {
   const rect = canvas.getBoundingClientRect(), { s, ox, oy } = fit();
-  aim.x = (e.clientX - rect.left - ox) / s; aim.y = (e.clientY - rect.top - oy) / s;
+  aim.x = (entry.clientX - rect.left - ox) / s; aim.y = (entry.clientY - rect.top - oy) / s;
 }
 canvas.addEventListener('pointermove', toStreet);
-canvas.addEventListener('pointerdown', e => {
-  if (!run || e.button !== 0) return;
-  toStreet(e);
+canvas.addEventListener('pointerdown', event => {
+  if (!run || event.button !== 0) return;
+  toStreet(event);
   if (run.serving?.ready) { if (throwDish(run, aim)) throwSound(0); return; }
   firing = true;
 });
@@ -203,54 +203,54 @@ export function advance(dt: number) {
 }
 
 // ---------- the HUD ----------
-function hud(r: Run) {
-  const g = GUNS[r.loadout.gun];
-  $('.hz-hp').style.width = `${r.player.hp}%`;
-  $('.hz-hpn').textContent = String(Math.ceil(r.player.hp));
-  $('.hz-time').textContent = clock(r.t);
+function hud(run2: Run) {
+  const gun2 = GUNS[run2.loadout.gun];
+  elementById('.hz-hp').style.width = `${run2.player.hp}%`;
+  elementById('.hz-hpn').textContent = String(Math.ceil(run2.player.hp));
+  elementById('.hz-time').textContent = clock(run2.t);
   // the words slide left past the marker, 120px a word
-  $('.hz-track').style.transform = `translateX(${60 - stripPos(r.t) * 120}px)`;
-  const ic = $('.hz-gun');
-  ic.textContent = g.emoji;
-  ic.style.background = g.taste ? TASTES[g.taste].color : '';
-  $('.hz-ammo').textContent = r.reloadT > 0 ? 'Reloading' : `${r.ammo} / ${g.mag}`;
-  $('.hz-score').textContent = `${r.kills} · 🍳 ${r.cooked}`;
-  $('.hz-boost').hidden = r.boost <= 0;
-  $('.hz-boostn').textContent = `Boost ×${r.boost}`;
+  elementById('.hz-track').style.transform = `translateX(${60 - stripPos(run2.t) * 120}px)`;
+  const ic = elementById('.hz-gun');
+  ic.textContent = gun2.emoji;
+  ic.style.background = gun2.taste ? TASTES[gun2.taste].color : '';
+  elementById('.hz-ammo').textContent = run2.reloadT > 0 ? 'Reloading' : `${run2.ammo} / ${gun2.mag}`;
+  elementById('.hz-score').textContent = `${run2.kills} · 🍳 ${run2.cooked}`;
+  elementById('.hz-boost').hidden = run2.boost <= 0;
+  elementById('.hz-boostn').textContent = `Boost ×${run2.boost}`;
 }
 
 function dishBar() {
   if (!run) return;
-  const r = run;
-  seen.servings = r.servings.join();
-  $('.hz-dishes').innerHTML = Array.from({ length: SLOTS }, (_, i) => {
-    const id = r.loadout.dishes[i];
+  const run2 = run;
+  seen.servings = run2.servings.join();
+  elementById('.hz-dishes').innerHTML = Array.from({ length: SLOTS }, (_, i) => {
+    const id = run2.loadout.dishes[i];
     if (!id) return `<div class="hz-slot locked"><span>🔒</span>Slot ${i + 1}</div>`;
-    const d = DISHES[id], t = TASTES[d.taste], n = r.servings[i];
-    const cls = n <= 0 ? ' empty' : r.serving?.slot === i ? ' on' : '';
-    const ink = d.taste === 'spicy' || d.taste === 'bitter' || d.taste === 'umami' ? '#fff' : 'var(--ink)';
-    return `<div class="hz-slot${cls}" style="--c:${t.color};--c-ink:${ink}"><span>${d.emoji}</span>${d.name.split(' ')[0]}<b>${n}</b></div>`;
+    const dish2 = DISHES[id], tasteInfo = TASTES[dish2.taste], count = run2.servings[i];
+    const cls = count <= 0 ? ' empty' : run2.serving?.slot === i ? ' on' : '';
+    const ink = dish2.taste === 'spicy' || dish2.taste === 'bitter' || dish2.taste === 'umami' ? '#fff' : 'var(--ink)';
+    return `<div class="hz-slot${cls}" style="--c:${tasteInfo.color};--c-ink:${ink}"><span>${dish2.emoji}</span>${dish2.name.split(' ')[0]}<b>${count}</b></div>`;
   }).join('');
 }
 
 // ---------- drawing ----------
 /** How the street fits the screen: its scale and where it starts. */
 function fit() {
-  const cw = canvas.clientWidth || W, ch = canvas.clientHeight || H, s = Math.min(cw / W, ch / H);
-  return { s, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2, cw, ch };
+  const cw = canvas.clientWidth || W, ch = canvas.clientHeight || H, scale = Math.min(cw / W, ch / H);
+  return { s: scale, ox: (cw - W * scale) / 2, oy: (ch - H * scale) / 2, cw, ch };
 }
 
-const emoji = (e: string, x: number, y: number, size: number) => {
+const emoji = (label: string, x: number, y: number, size: number) => {
   ctx.font = `${size}px "Floe Emoji", system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(e, x, y);
+  ctx.fillText(label, x, y);
 };
-const disc = (x: number, y: number, r: number, fill: string) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
-const ring = (x: number, y: number, r: number, stroke: string, w: number, from = 0, to = Math.PI * 2) => {
-  ctx.beginPath(); ctx.arc(x, y, r, from, to); ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.stroke();
+const disc = (x: number, y: number, radius: number, fill: string) => { ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
+const ring = (x: number, y: number, radius: number, stroke: string, width2: number, from = 0, to = Math.PI * 2) => {
+  ctx.beginPath(); ctx.arc(x, y, radius, from, to); ctx.strokeStyle = stroke; ctx.lineWidth = width2; ctx.stroke();
 };
 
-function draw(r: Run) {
+function draw(run2: Run) {
   const { s, ox, oy, cw, ch } = fit(), dpr = window.devicePixelRatio || 1;
   if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
@@ -265,21 +265,21 @@ function draw(r: Run) {
   ctx.fillStyle = '#c9a66b';
   for (let x = 20; x < W; x += 120) ctx.fillRect(x, H / 2 - 4, 70, 8);
 
-  for (const z of r.zones) {
-    const c = z.kind === 'smoke' ? 'rgba(106,63,160,.35)' : z.kind === 'caramel' ? 'rgba(224,57,43,.3)' : z.kind === 'battery' ? 'rgba(127,196,224,.3)' : 'rgba(240,139,176,.35)';
-    disc(z.x, z.y, z.r, c);
+  for (const z of run2.zones) {
+    const color2 = z.kind === 'smoke' ? 'rgba(106,63,160,.35)' : z.kind === 'caramel' ? 'rgba(224,57,43,.3)' : z.kind === 'battery' ? 'rgba(127,196,224,.3)' : 'rgba(240,139,176,.35)';
+    disc(z.x, z.y, z.r, color2);
   }
-  for (const g of r.garnishes) emoji('🌿', g.x, g.y, 26);
+  for (const garnishe of run2.garnishes) emoji('🌿', garnishe.x, garnishe.y, 26);
 
-  for (const z of r.zombies) {
+  for (const z of run2.zombies) {
     // shadow, then the coat's ring at the feet (and how full a building taste's ring is)
     ctx.beginPath(); ctx.ellipse(z.x, z.y + z.r * 0.8, z.r, z.r * 0.4, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill();
     if (z.coat) {
-      const t = TASTES[z.coat], fade = Math.min(1, z.coatT);
+      const tasteInfo = TASTES[z.coat], fade = Math.min(1, z.coatT);
       ctx.globalAlpha = 0.35 + 0.65 * fade;
-      ring(z.x, z.y, z.r + 6, t.color, 3);
-      if (t.builds) ring(z.x, z.y, z.r + 11, t.color, 4, -Math.PI / 2, -Math.PI / 2 + z.meter * Math.PI * 2);
-      emoji(t.icon, z.x, z.y - z.r - 14, 16);
+      ring(z.x, z.y, z.r + 6, tasteInfo.color, 3);
+      if (tasteInfo.builds) ring(z.x, z.y, z.r + 11, tasteInfo.color, 4, -Math.PI / 2, -Math.PI / 2 + z.meter * Math.PI * 2);
+      emoji(tasteInfo.icon, z.x, z.y - z.r - 14, 16);
       ctx.globalAlpha = 1;
     }
     const body = z.freezeT > 0 ? '#f08bb0' : z.ticket ? '#7a8a6a' : '#8a9a7a';
@@ -290,12 +290,12 @@ function draw(r: Run) {
     emoji('🧟', z.x, z.y, z.r * 1.5);
     if (z.ticket) {
       // its order ticket: done tastes ticked
-      const w = 74;
-      ctx.fillStyle = '#fff8ec'; ctx.fillRect(z.x - w / 2, z.y - z.r - 44, w, 28);
-      ctx.fillStyle = '#c93f25'; ctx.fillRect(z.x - w / 2, z.y - z.r - 44, w, 4);
-      z.ticket.forEach((t, i) => {
+      const width2 = 74;
+      ctx.fillStyle = '#fff8ec'; ctx.fillRect(z.x - width2 / 2, z.y - z.r - 44, width2, 28);
+      ctx.fillStyle = '#c93f25'; ctx.fillRect(z.x - width2 / 2, z.y - z.r - 44, width2, 4);
+      z.ticket.forEach((taste2, i) => {
         ctx.globalAlpha = i < z.step ? 0.35 : 1;
-        emoji(TASTES[t].icon, z.x - 16 + i * 32, z.y - z.r - 28, 18);
+        emoji(TASTES[taste2].icon, z.x - 16 + i * 32, z.y - z.r - 28, 18);
         ctx.globalAlpha = 1;
       });
     }
@@ -305,47 +305,47 @@ function draw(r: Run) {
     }
   }
 
-  for (const sh of r.shots) disc(sh.x, sh.y, 4, sh.taste ? TASTES[sh.taste].color : '#f6ebd3');
-  for (const th of r.thrown) {
+  for (const sh of run2.shots) disc(sh.x, sh.y, 4, sh.taste ? TASTES[sh.taste].color : '#f6ebd3');
+  for (const th of run2.thrown) {
     // in the air: from the chef to where it lands, up in an arc
-    const k = 1 - th.t / 0.5, x = th.fromX + (th.x - th.fromX) * k, y = th.fromY + (th.y - th.fromY) * k - Math.sin(k * Math.PI) * 60;
+    const factor = 1 - th.t / 0.5, x = th.fromX + (th.x - th.fromX) * factor, y = th.fromY + (th.y - th.fromY) * factor - Math.sin(factor * Math.PI) * 60;
     ring(th.x, th.y, DISHES[th.dish].r, 'rgba(255,195,74,.6)', 2);
     emoji(DISHES[th.dish].emoji, x, y, 28);
   }
 
-  const p = r.player;
-  disc(p.x, p.y, 20, '#ffffff');
-  emoji('🧑‍🍳', p.x, p.y, 26);
-  if (r.serving) serveTicket(r);
-  if (r.serving?.ready) {
-    ring(aim.x, aim.y, DISHES[r.loadout.dishes[r.serving.slot]].r, '#ffc34a', 3);
+  const point = run2.player;
+  disc(point.x, point.y, 20, '#ffffff');
+  emoji('🧑‍🍳', point.x, point.y, 26);
+  if (run2.serving) serveTicket(run2);
+  if (run2.serving?.ready) {
+    ring(aim.x, aim.y, DISHES[run2.loadout.dishes[run2.serving.slot]].r, '#ffc34a', 3);
     disc(aim.x, aim.y, 4, '#ffc34a');
   }
 
-  for (const st of r.stamps) {
+  for (const st of run2.stamps) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, st.t * 2);
     ctx.translate(st.x, st.y); ctx.rotate(-0.15);
     ctx.font = '800 26px "Floe Emoji", "Baloo 2", "Trebuchet MS", system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const w = ctx.measureText(st.text).width + 20;
-    ctx.fillStyle = '#fff8ec'; ctx.fillRect(-w / 2, -18, w, 36);
-    ctx.strokeStyle = '#c93f25'; ctx.lineWidth = 3; ctx.strokeRect(-w / 2, -18, w, 36);
+    const width3 = ctx.measureText(st.text).width + 20;
+    ctx.fillStyle = '#fff8ec'; ctx.fillRect(-width3 / 2, -18, width3, 36);
+    ctx.strokeStyle = '#c93f25'; ctx.lineWidth = 3; ctx.strokeRect(-width3 / 2, -18, width3, 36);
     ctx.fillStyle = '#c93f25'; ctx.fillText(st.text, 0, 1);
     ctx.restore();
   }
 }
 
 /** The recipe ticket over the chef while a dish's code goes in: done steps filled, a slip smudges it. */
-function serveTicket(r: Run) {
-  const s = r.serving!, code = DISHES[r.loadout.dishes[s.slot]].code, p = r.player;
-  const w = code.length * 34 + 12, x0 = p.x - w / 2, y0 = p.y - 84;
-  ctx.fillStyle = s.smudge > 0 ? '#e3c38f' : '#fff8ec'; ctx.fillRect(x0, y0, w, 44);
-  ctx.fillStyle = '#c93f25'; ctx.fillRect(x0, y0, w, 5);
-  code.forEach((d, i) => {
+function serveTicket(run2: Run) {
+  const serving2 = run2.serving!, code = DISHES[run2.loadout.dishes[serving2.slot]].code, point = run2.player;
+  const width2 = code.length * 34 + 12, x0 = point.x - width2 / 2, y0 = point.y - 84;
+  ctx.fillStyle = serving2.smudge > 0 ? '#e3c38f' : '#fff8ec'; ctx.fillRect(x0, y0, width2, 44);
+  ctx.fillStyle = '#c93f25'; ctx.fillRect(x0, y0, width2, 5);
+  code.forEach((dir2, i) => {
     const x = x0 + 6 + i * 34;
-    ctx.fillStyle = s.ready || i < s.typed ? '#c93f25' : 'rgba(23,48,66,.09)';
+    ctx.fillStyle = serving2.ready || i < serving2.typed ? '#c93f25' : 'rgba(23,48,66,.09)';
     ctx.fillRect(x, y0 + 9, 30, 30);
-    emoji(MOVES[d], x + 15, y0 + 24, 18);
+    emoji(MOVES[dir2], x + 15, y0 + 24, 18);
   });
 }

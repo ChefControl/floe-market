@@ -13,7 +13,7 @@ vi.mock('firebase/app', () => ({ initializeApp: vi.fn(() => ({ name: 'app' })) }
 vi.mock('firebase/auth', () => ({
   getAuth: vi.fn(() => ({ name: 'auth' })),
   GoogleAuthProvider: class {},
-  onAuthStateChanged: vi.fn((_auth: unknown, cb: (u: unknown) => void) => cb(sdk.user)),
+  onAuthStateChanged: vi.fn((_auth: unknown, cb: (progress: unknown) => void) => cb(sdk.user)),
   signInWithPopup: vi.fn(async () => ({})),
   signOut: vi.fn(async () => {}),
 }));
@@ -25,9 +25,9 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(() => 'server-time'),
   collection: vi.fn((_db: unknown, col: string) => ({ col })),
   orderBy: vi.fn((field: string, dir: string) => ({ orderBy: [field, dir] })),
-  limit: vi.fn((n: number) => ({ limit: n })),
+  limit: vi.fn((count: number) => ({ limit: count })),
   query: vi.fn((...parts: unknown[]) => ({ query: parts })),
-  getDocs: vi.fn(async () => ({ docs: sdk.scores.map(s => ({ id: s.id, data: () => s.data })) })),
+  getDocs: vi.fn(async () => ({ docs: sdk.scores.map(score2 => ({ id: score2.id, data: () => score2.data })) })),
   writeBatch: vi.fn(() => {
     const sets: unknown[] = [];
     return {
@@ -48,16 +48,16 @@ describe('the Firebase backend', () => {
   it('signs in with Google and reports who is signed in', async () => {
     const auth = await import('firebase/auth');
     const { createBackend } = await import('../src/firebase');
-    const b = createBackend();
+    const cloudBackend = createBackend();
     const seen: unknown[] = [];
-    b.onUser(u => seen.push(u));
+    cloudBackend.onUser(cloudUser => seen.push(cloudUser));
     expect(seen).toEqual([{ uid: 'u1', name: 'pat@example.com' }]);
     sdk.user = null;
-    b.onUser(u => seen.push(u));
+    cloudBackend.onUser(cloudUser => seen.push(cloudUser));
     expect(seen[1]).toBeNull();
-    await b.signIn();
+    await cloudBackend.signIn();
     expect(auth.signInWithPopup).toHaveBeenCalledWith({ name: 'auth' }, expect.any(auth.GoogleAuthProvider));
-    await b.signOut();
+    await cloudBackend.signOut();
     expect(auth.signOut).toHaveBeenCalled();
   });
 
@@ -70,21 +70,21 @@ describe('the Firebase backend', () => {
 
   it("keeps each player's save in saves/{uid}, leaving their choice about the scoreboards be", async () => {
     const { createBackend } = await import('../src/firebase');
-    const b = createBackend();
-    expect(await b.read('u1')).toBeNull();
+    const cloudBackend = createBackend();
+    expect(await cloudBackend.read('u1')).toBeNull();
     sdk.doc = { data: '{"v":4}', savedAt: 42 };
-    expect(await b.read('u1')).toEqual({ data: '{"v":4}', savedAt: 42, hidden: false });
+    expect(await cloudBackend.read('u1')).toEqual({ data: '{"v":4}', savedAt: 42, hidden: false });
     sdk.doc = { data: '{"v":4}', savedAt: 42, hidden: true } as never;
-    expect(await b.read('u1')).toEqual({ data: '{"v":4}', savedAt: 42, hidden: true });
-    await b.write('u1', { data: '{"v":4}', savedAt: 43 });
+    expect(await cloudBackend.read('u1')).toEqual({ data: '{"v":4}', savedAt: 42, hidden: true });
+    await cloudBackend.write('u1', { data: '{"v":4}', savedAt: 43 });
     expect(sdk.set).toEqual([[{ path: 'saves/u1' }, { data: '{"v":4}', savedAt: 43, updated: 'server-time' }, { merge: true }]]);
   });
 
   it('keeping off the scoreboards takes both entries down with it, at once; coming back takes nothing down', async () => {
     const { createBackend } = await import('../src/firebase');
-    const b = createBackend();
-    await b.hide('u1', true);
-    await b.hide('u1', false);
+    const cloudBackend = createBackend();
+    await cloudBackend.hide('u1', true);
+    await cloudBackend.hide('u1', false);
     expect(sdk.batch).toEqual([
       [
         [{ path: 'saves/u1' }, { hidden: true, updated: 'server-time' }, { merge: true }],
@@ -96,10 +96,10 @@ describe('the Firebase backend', () => {
 
   it('keeps the scoreboard in scores/{uid}, never lowering a best a player already had', async () => {
     const { createBackend } = await import('../src/firebase');
-    const b = createBackend();
-    await b.postScore({ uid: 'u1', name: 'Pat Smith', best: 500, stage: 1 });
+    const cloudBackend = createBackend();
+    await cloudBackend.postScore({ uid: 'u1', name: 'Pat Smith', best: 500, stage: 1 });
     sdk.score = { name: 'Pat Smith', best: 9000, stage: 2 }; // before a Restart
-    await b.postScore({ uid: 'u1', name: 'Pat Smith', best: 700, stage: 1 });
+    await cloudBackend.postScore({ uid: 'u1', name: 'Pat Smith', best: 700, stage: 1 });
     expect(sdk.set).toEqual([
       [{ path: 'scores/u1' }, { name: 'Pat Smith', best: 500, stage: 1, updated: 'server-time' }],
       [{ path: 'scores/u1' }, { name: 'Pat Smith', best: 9000, stage: 2, updated: 'server-time' }],
@@ -118,17 +118,17 @@ describe('the Firebase backend', () => {
 
   it("keeps the wall of shame in shame/{uid}, never swapping a player's worst bet for a smaller one", async () => {
     const { createBackend } = await import('../src/firebase');
-    const b = createBackend();
+    const cloudBackend = createBackend();
     const bet = { uid: 'u1', name: 'Pat Smith', lost: 900, game: 'roulette' as const, on: 'black', broke: true, at: 42 };
-    await b.postShame(bet);
+    await cloudBackend.postShame(bet);
     expect(sdk.set).toEqual([[{ path: 'shame/u1' }, {
       name: 'Pat Smith', lost: 900, game: 'roulette', on: 'black', broke: true, at: 42, updated: 'server-time',
     }]]);
     sdk.score = { lost: 5_000 };
-    await b.postShame({ ...bet, lost: 4_000 });
+    await cloudBackend.postShame({ ...bet, lost: 4_000 });
     expect(sdk.set).toHaveLength(1);
     sdk.score = { lost: 900 };
-    await b.postShame({ ...bet, lost: 1_000, game: 'slots', on: undefined });
+    await cloudBackend.postShame({ ...bet, lost: 1_000, game: 'slots', on: undefined });
     expect(sdk.set[1]).toEqual([{ path: 'shame/u1' }, { name: 'Pat Smith', lost: 1_000, game: 'slots', broke: true, at: 42, updated: 'server-time' }]);
   });
 
@@ -148,18 +148,18 @@ describe('the Firebase backend', () => {
 
   it("files a report in reports/ together with the player's count in limits/{uid}", async () => {
     const { createBackend } = await import('../src/firebase');
-    const b = createBackend();
-    const r = { id: 'r1', kind: 'bug' as const, text: 'Stuck', build: 'abc', device: '{}', errors: '[]', save: undefined };
+    const cloudBackend = createBackend();
+    const radius = { id: 'r1', kind: 'bug' as const, text: 'Stuck', build: 'abc', device: '{}', errors: '[]', save: undefined };
     const fields = { kind: 'bug', text: 'Stuck', build: 'abc', device: '{}', errors: '[]', uid: 'u1', at: 'server-time', status: 'new' };
     // the first report: a new count
-    await b.sendReport('u1', r);
+    await cloudBackend.sendReport('u1', radius);
     // within the hour: the count goes on from where it was
     const since = { toMillis: () => Date.now() - 1_800_000 };
     sdk.doc = { since, n: 3 } as never;
-    await b.sendReport('u1', r);
+    await cloudBackend.sendReport('u1', radius);
     // an hour on: the count starts again
     sdk.doc = { since: { toMillis: () => Date.now() - 4_000_000 }, n: 20 } as never;
-    await b.sendReport('u1', { ...r, shot: 'data:image/jpeg;base64,AA' });
+    await cloudBackend.sendReport('u1', { ...radius, shot: 'data:image/jpeg;base64,AA' });
     const fresh = { last: 'server-time', since: 'server-time', n: 1 };
     expect(sdk.batch).toEqual([
       [[{ path: 'reports/r1' }, fields], [{ path: 'limits/u1' }, fresh]],

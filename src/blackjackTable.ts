@@ -35,7 +35,7 @@ import { scoreBet } from './worstBet';
 const AT = GAMES.blackjack;
 const TABLE = { x: AT.x, z: AT.z - 1.75 };
 /** The felt's height, and where its flat edge (the dealer's side) is; it curves out towards the player. */
-const TOP = 0.68, EDGE = -0.45, R = 0.98;
+const TOP = 0.68, EDGE = -0.45, right = 0.98;
 /** Seconds: a card coming out of the shoe and across the felt, turning over, and the dealer turning one over slowly. */
 const SLIDE = 0.4, FLIP = 0.3, SLOW_FLIP = 0.65;
 /** Of a card's SLIDE, the seconds it takes to be drawn down out of the shoe's mouth and onto the felt; then it glides. */
@@ -58,7 +58,7 @@ const DOWNHILL = V(0, -Math.sin(SLOPE), Math.cos(SLOPE)), OFF_SLOPE = V(0, Math.
 /** Where the next card lies on the slope, in the shoe's space, and where one drawn out of it touches down on the felt. */
 const NEXT = V(0, 0.0975, 0.0175).addScaledVector(OFF_SLOPE, 0.004), DOWN = V(0, 0.003, 0.3);
 /** A place in the shoe's space, on the table. */
-const shoeAt = (p: Vector3) => p.clone().applyAxisAngle(V(0, 1, 0), SHOE_YAW).add(SHOE_AT);
+const shoeAt = (vector: Vector3) => vector.clone().applyAxisAngle(V(0, 1, 0), SHOE_YAW).add(SHOE_AT);
 /** Where stacks leave the shoe for a shuffle, and the discard tray they're swept into. */
 const SHOE = shoeAt(V(0, 0.09, -0.02)), TRAY = V(-0.64, TOP + 0.02, -0.27);
 /** How thick a card is in a stack: the six decks stand about 12 cm tall. */
@@ -70,36 +70,36 @@ const CUT_OUT = V(0.6, TOP + 0.003, 0.03), TO_PLAYER = V(0.4, TOP + 0.012, 0.26)
 /** Where the dealer's chips are: lost stakes go there and winnings come from there. */
 const RACK = V(0, TOP, -0.36);
 
-const drawCardFace = (card: Card) => (c: CanvasRenderingContext2D, w: number, h: number) => {
-  c.clearRect(0, 0, w, h);
-  c.fillStyle = '#FFFDF8'; rr(c, 2, 2, w - 4, h - 4, 14); c.fill();
-  c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 2; c.stroke();
+const drawCardFace = (card: Card) => (context: CanvasRenderingContext2D, width2: number, height: number) => {
+  context.clearRect(0, 0, width2, height);
+  context.fillStyle = '#FFFDF8'; rr(context, 2, 2, width2 - 4, height - 4, 14); context.fill();
+  context.strokeStyle = 'rgba(0,0,0,.18)'; context.lineWidth = 2; context.stroke();
   const ink = isRed(card) ? '#C8323F' : '#1F2A33';
-  c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `800 46px ${FONT}`; c.fillText(rankName(card), 30, 34);
-  c.font = '36px serif'; c.fillText(card.suit, 30, 74);
-  c.font = '84px serif'; c.fillText(card.suit, w / 2 + 10, h / 2 + 30);
+  context.fillStyle = ink; context.textAlign = 'center'; context.textBaseline = 'middle';
+  context.font = `800 46px ${FONT}`; context.fillText(rankName(card), 30, 34);
+  context.font = '36px serif'; context.fillText(card.suit, 30, 74);
+  context.font = '84px serif'; context.fillText(card.suit, width2 / 2 + 10, height / 2 + 30);
 };
 const faces = new Map<string, MeshLambertMaterial>();
 function faceMat(card: Card) {
   const key = rankName(card) + card.suit;
-  let m = faces.get(key);
-  if (!m) faces.set(key, m = new MeshLambertMaterial({ map: canvasTex(128, 180, drawCardFace(card)).tex, alphaTest: 0.5 }));
-  return m;
+  let material = faces.get(key);
+  if (!material) faces.set(key, material = new MeshLambertMaterial({ map: canvasTex(128, 180, drawCardFace(card)).tex, alphaTest: 0.5 }));
+  return material;
 }
 /** The burgundy lattice on the cards' backs. */
-function drawBack(c: CanvasRenderingContext2D, w: number, h: number) {
-  c.fillStyle = '#8E1F2F'; c.fillRect(0, 0, w, h);
-  c.strokeStyle = '#B0283A'; c.lineWidth = 6;
-  for (let i = -h; i < w + h; i += 14) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke(); }
+function drawBack(context: CanvasRenderingContext2D, width2: number, height: number) {
+  context.fillStyle = '#8E1F2F'; context.fillRect(0, 0, width2, height);
+  context.strokeStyle = '#B0283A'; context.lineWidth = 6;
+  for (let i = -height; i < width2 + height; i += 14) { context.beginPath(); context.moveTo(i, 0); context.lineTo(i + height, height); context.moveTo(i + height, 0); context.lineTo(i, height); context.stroke(); }
 }
 const backMat = new MeshLambertMaterial({
   alphaTest: 0.5,
-  map: canvasTex(128, 180, (c, w, h) => {
-    c.fillStyle = '#FFFDF8'; rr(c, 2, 2, w - 4, h - 4, 14); c.fill();
-    c.save(); rr(c, 10, 10, w - 20, h - 20, 8); c.clip();
-    drawBack(c, w, h);
-    c.restore();
+  map: canvasTex(128, 180, (context, width2, height) => {
+    context.fillStyle = '#FFFDF8'; rr(context, 2, 2, width2 - 4, height - 4, 14); context.fill();
+    context.save(); rr(context, 10, 10, width2 - 20, height - 20, 8); context.clip();
+    drawBack(context, width2, height);
+    context.restore();
   }).tex,
 });
 
@@ -107,79 +107,79 @@ const backMat = new MeshLambertMaterial({
 const stackGeo = new BoxGeometry(CARD.w, 1, CARD.h).translate(0, 0.5, 0);
 const edgeMat = new MeshLambertMaterial({ color: 0xF4EEE2 });
 const stackMats = [edgeMat, edgeMat, new MeshLambertMaterial({
-  map: canvasTex(128, 180, (c, w, h) => {
-    c.fillStyle = '#FFFDF8'; c.fillRect(0, 0, w, h);
-    c.save(); c.beginPath(); c.rect(10, 10, w - 20, h - 20); c.clip(); drawBack(c, w, h); c.restore();
+  map: canvasTex(128, 180, (context, width2, height) => {
+    context.fillStyle = '#FFFDF8'; context.fillRect(0, 0, width2, height);
+    context.save(); context.beginPath(); context.rect(10, 10, width2 - 20, height - 20); context.clip(); drawBack(context, width2, height); context.restore();
   }).tex,
 }), edgeMat, edgeMat, edgeMat];
 type Stack = Mesh & { userData: { n: number } };
 /** Makes a stack `n` cards tall (hidden when there are none). */
-function setCount(s: Stack, n: number) {
-  n = Math.max(0, Math.round(n));
-  s.userData.n = n;
-  s.scale.y = Math.max(1e-4, n * CARD_T);
-  s.visible = n > 0;
+function setCount(stack2: Stack, count: number) {
+  count = Math.max(0, Math.round(count));
+  stack2.userData.n = count;
+  stack2.scale.y = Math.max(1e-4, count * CARD_T);
+  stack2.visible = count > 0;
 }
 /** The top of a stack, where a card comes off it or goes on. */
-const topOf = (s: Stack) => s.position.clone().setY(s.position.y + s.userData.n * CARD_T);
+const topOf = (stack2: Stack) => stack2.position.clone().setY(stack2.position.y + stack2.userData.n * CARD_T);
 
 /** A card on the table: face down until it's turned over. */
 type CardMesh = Group & { userData: { card: Card; up: boolean } };
 function cardMesh(card: Card) {
-  const g = new Group() as CardMesh;
+  const cardMesh2 = new Group() as CardMesh;
   const back = new Mesh(cardGeo, backMat); back.rotation.z = Math.PI;
-  g.add(new Mesh(cardGeo, faceMat(card)), back);
-  g.children.forEach(m => { m.receiveShadow = true; });
-  g.rotation.z = Math.PI;
-  g.userData = { card, up: false };
-  return g;
+  cardMesh2.add(new Mesh(cardGeo, faceMat(card)), back);
+  cardMesh2.children.forEach(object => { object.receiveShadow = true; });
+  cardMesh2.rotation.z = Math.PI;
+  cardMesh2.userData = { card, up: false };
+  return cardMesh2;
 }
 
 /** What's printed on the felt: the betting spots and, round the middle, what pays. */
 const FELT_PX = 1024;
-function drawFelt(c: CanvasRenderingContext2D, w: number, h: number) {
-  c.clearRect(0, 0, w, h);
-  const k = w / (2 * R), cx = w / 2;
-  const arc = (text: string, r: number, size: number) => {
-    c.font = `800 ${size}px ${FONT}`;
-    const span = c.measureText(text).width / (r * k);
-    let a = Math.PI / 2 + span / 2;
+function drawFelt(context: CanvasRenderingContext2D, width2: number, height: number) {
+  context.clearRect(0, 0, width2, height);
+  const factor = width2 / (2 * right), cx = width2 / 2;
+  const arc = (text: string, radius: number, size: number) => {
+    context.font = `800 ${size}px ${FONT}`;
+    const span = context.measureText(text).width / (radius * factor);
+    let angle = Math.PI / 2 + span / 2;
     for (const ch of text) {
-      const cw = c.measureText(ch).width / (r * k);
-      a -= cw / 2;
-      c.save(); c.translate(cx + Math.cos(a) * r * k, Math.sin(a) * r * k); c.rotate(a - Math.PI / 2);
-      c.fillText(ch, 0, 0); c.restore();
-      a -= cw / 2;
+      const cw = context.measureText(ch).width / (radius * factor);
+      angle -= cw / 2;
+      context.save(); context.translate(cx + Math.cos(angle) * radius * factor, Math.sin(angle) * radius * factor); context.rotate(angle - Math.PI / 2);
+      context.fillText(ch, 0, 0); context.restore();
+      angle -= cw / 2;
     }
   };
-  c.fillStyle = 'rgba(242,193,78,.75)'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  context.fillStyle = 'rgba(242,193,78,.75)'; context.textAlign = 'center'; context.textBaseline = 'middle';
   arc('BLACKJACK PAYS 3 TO 2', 0.52, 30);
-  c.fillStyle = 'rgba(255,248,236,.45)';
+  context.fillStyle = 'rgba(255,248,236,.45)';
   arc('INSURANCE PAYS 2 TO 1', 0.43, 22);
-  c.strokeStyle = 'rgba(255,248,236,.55)'; c.lineWidth = 5;
-  c.beginPath(); c.arc(cx, 0, R * k - 14, 0, Math.PI); c.stroke();
-  for (const x of [0]) { c.beginPath(); c.arc(cx + x * k, (0.42 - EDGE) * k, 0.075 * k, 0, Math.PI * 2); c.stroke(); }
+  context.strokeStyle = 'rgba(255,248,236,.55)'; context.lineWidth = 5;
+  context.beginPath(); context.arc(cx, 0, right * factor - 14, 0, Math.PI); context.stroke();
+  for (const x of [0]) { context.beginPath(); context.arc(cx + x * factor, (0.42 - EDGE) * factor, 0.075 * factor, 0, Math.PI * 2); context.stroke(); }
 }
 
 /** A half-moon of felt on a wooden base, its curve towards the player, with the dealer behind, a shoe and a tray. */
 function buildTable() {
-  const g = new Group(); g.position.set(TABLE.x, AT.y, TABLE.z);
-  const half = (r: number, h: number, c: number, y: number) =>
-    mesh(new CylinderGeometry(r, r, h, 36, 1, false, -Math.PI / 2, Math.PI), c, 0, y, EDGE, true);
-  g.add(half(0.95, 0.58, 0x6B3E26, 0.29));
-  g.add(half(R + 0.1, 0.08, 0x8A5A3B, 0.62));
-  g.add(half(R, 0.09, 0x2E7D4F, 0.63));
-  const print = new Mesh(new PlaneGeometry(2 * R, R).rotateX(-Math.PI / 2),
+  const group = new Group(); group.position.set(TABLE.x, AT.y, TABLE.z);
+  const half = (radius: number, height: number, color2: number, y: number) =>
+    mesh(new CylinderGeometry(radius, radius, height, 36, 1, false, -Math.PI / 2, Math.PI), color2, 0, y, EDGE, true);
+  group.add(half(0.95, 0.58, 0x6B3E26, 0.29));
+  group.add(half(right + 0.1, 0.08, 0x8A5A3B, 0.62));
+  group.add(half(right, 0.09, 0x2E7D4F, 0.63));
+  const print = new Mesh(new PlaneGeometry(2 * right, right).rotateX(-Math.PI / 2),
     new MeshLambertMaterial({ map: canvasTex(FELT_PX, FELT_PX / 2, drawFelt).tex, transparent: true, depthWrite: false }));
-  print.position.set(0, TOP + 0.001, EDGE + R / 2); print.receiveShadow = true;
-  g.add(print);
+  print.position.set(0, TOP + 0.001, EDGE + right / 2); print.receiveShadow = true;
+  group.add(print);
   // the shoe, and the discard tray across from it
   const shoe = new Group();
   shoe.position.copy(SHOE_AT); shoe.rotation.y = SHOE_YAW;
   const side = new Shape(SHOE_SIDE.map(([z, y]) => new Vector2(z, y)));
   shoe.add(mesh(new ExtrudeGeometry(side, { depth: 0.24, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.12, 0, 0), 0x8E1F2F, 0, 0, 0, true));
   // the next card on the slope, between two rails, its lower end tucked behind the lip at the mouth
-  const along = (o: Object3D, at: Vector3) => { o.position.copy(at); o.rotation.x = SLOPE; shoe.add(o); };
+  const along = (object: Object3D, at: Vector3) => { object.position.copy(at); object.rotation.x = SLOPE; shoe.add(object); };
   const next = new Mesh(cardGeo, backMat); next.receiveShadow = true;
   along(next, NEXT);
   const mid = V(0, 0.0975, 0.0175);
@@ -189,35 +189,35 @@ function buildTable() {
   // the weight behind the cards, that keeps the next one up at the mouth, with a brass knob to lift it by
   shoe.add(mesh(new BoxGeometry(0.17, 0.03, 0.05), 0x2A1A1C, 0, 0.165, -0.13, true));
   shoe.add(mesh(new CylinderGeometry(0.014, 0.014, 0.022, 10), 0xD4A548, 0, 0.19, -0.13, true));
-  g.add(shoe);
-  g.add(mesh(new BoxGeometry(0.24, 0.03, 0.32), 0x5A1420, TRAY.x, TOP + 0.015, TRAY.z, true));
+  group.add(shoe);
+  group.add(mesh(new BoxGeometry(0.24, 0.03, 0.32), 0x5A1420, TRAY.x, TOP + 0.015, TRAY.z, true));
   const pile = mesh(stackGeo, stackMats, TRAY.x, TOP + 0.03, TRAY.z) as Stack;
-  setCount(pile, 0); g.add(pile);
+  setCount(pile, 0); group.add(pile);
   // the yellow plastic cut card: in the shoe until it comes out, or in the stack for the cut
   const cutCard = mesh(new BoxGeometry(CARD.w + 0.004, 0.003, CARD.h), 0xF5D03A, 0, 0, 0, true);
-  cutCard.visible = false; g.add(cutCard);
+  cutCard.visible = false; group.add(cutCard);
   // the dealer's chip rack
   const chip = new CylinderGeometry(0.05, 0.05, 1, 14);
-  [[-0.24, 0xC8323F, 6], [-0.12, 0x22874A, 4], [0, 0x1F2A33, 7], [0.12, 0x6A3FA0, 3], [0.24, 0xC8323F, 5]].forEach(([x, c, n]) => {
-    const s = mesh(chip, c, x, TOP + n * 0.0065, RACK.z - 0.04, true); s.scale.y = n * 0.013; g.add(s);
+  [[-0.24, 0xC8323F, 6], [-0.12, 0x22874A, 4], [0, 0x1F2A33, 7], [0.12, 0x6A3FA0, 3], [0.24, 0xC8323F, 5]].forEach(([x, color2, count]) => {
+    const mesh2 = mesh(chip, color2, x, TOP + count * 0.0065, RACK.z - 0.04, true); mesh2.scale.y = count * 0.013; group.add(mesh2);
   });
   const dealer = allYear(new Person(SUITS[0], 'fancy')).standStill();
   dealer.position.set(0, 0, -0.95);
-  g.add(dealer);
+  group.add(dealer);
   // close up, smaller than most: the dealer's top hat reaches the top of the view, and their bubble comes down over it
-  const voice = speaker(g, 2.0, 0.22);
-  return { g, voice, next, pile, cutCard, dealerTotal: badge(g), totals: [badge(g), badge(g)], ring: activeRing(g) };
+  const voice = speaker(group, 2.0, 0.22);
+  return { g: group, voice, next, pile, cutCard, dealerTotal: badge(group), totals: [badge(group), badge(group)], ring: activeRing(group) };
 }
 
 /** The gold outline round the hand being played, after a split. */
 function activeRing(on: Object3D) {
-  const t = canvasTex(128, 64, (c, w, h) => {
-    c.strokeStyle = '#F2C14E'; c.lineWidth = 6; rr(c, 4, 4, w - 8, h - 8, 12); c.stroke();
+  const canvasTex2 = canvasTex(128, 64, (context, width2, height) => {
+    context.strokeStyle = '#F2C14E'; context.lineWidth = 6; rr(context, 4, 4, width2 - 8, height - 8, 12); context.stroke();
   });
-  const m = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshLambertMaterial({ map: t.tex, transparent: true, depthWrite: false }));
-  m.visible = false;
-  on.add(m);
-  return m;
+  const mesh2 = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshLambertMaterial({ map: canvasTex2.tex, transparent: true, depthWrite: false }));
+  mesh2.visible = false;
+  on.add(mesh2);
+  return mesh2;
 }
 
 // ---------- state ----------
@@ -250,11 +250,11 @@ let queue: { wait: number; run: () => void }[] = [];
 /** What the round in play owes, as counted in the wallet's in-flight cash (what standing now would win). */
 let owed = 0;
 /** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-hand keeps it. */
-function apply(m: Moves) {
-  tally(m);
-  if (m.take) wallet.money -= m.take;
-  if (m.owed !== undefined) { wallet.inFlight += m.owed - owed; owed = m.owed; }
-  if (m.pay) addMoney(m.pay);
+function apply(moves2: Moves) {
+  tally(moves2);
+  if (moves2.take) wallet.money -= moves2.take;
+  if (moves2.owed !== undefined) { wallet.inFlight += moves2.owed - owed; owed = moves2.owed; }
+  if (moves2.pay) addMoney(moves2.pay);
 }
 
 /** What's on the felt: the cards (the dealer's, and each hand's), the chips on each hand and insurance, and how many
@@ -262,12 +262,12 @@ function apply(m: Moves) {
 const felt = { dealer: [] as CardMesh[], hands: [[]] as CardMesh[][], bets: [] as Group[], insurance: null as Group | null, discards: 0 };
 
 // ---------- controls ----------
-const $ = (id: string) => document.getElementById(id)!;
-const panel = $('blackjack'), msg = $('bjMsg');
-const dealBtn = $('deal') as HTMLButtonElement, acts = $('bjActs'), ask = $('bjAsk');
-const btn = (id: string) => $(id) as HTMLButtonElement;
+const elementById = (id: string) => document.getElementById(id)!;
+const panel = elementById('blackjack'), msg = elementById('bjMsg');
+const dealBtn = elementById('deal') as HTMLButtonElement, acts = elementById('bjActs'), ask = elementById('bjAsk');
+const btn = (id: string) => elementById(id) as HTMLButtonElement;
 const hitBtn = btn('hit'), standBtn = btn('stand'), dblBtn = btn('double'), splitBtn = btn('split');
-const cutEl = $('bjCut'), cutIn = $('cutAt') as HTMLInputElement;
+const cutEl = elementById('bjCut'), cutIn = elementById('cutAt') as HTMLInputElement;
 cutIn.min = String(PLAYER_CUT.min); cutIn.max = String(PLAYER_CUT.max);
 
 const live = () => !!round && round.phase !== 'done';
@@ -276,8 +276,8 @@ const busy = () => !!prep || (!!shoe.due && wallet.money > 0);
 const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, live, () => refresh());
 
 const label = (cards: Card[]) => {
-  const v = handValue(cards);
-  return v.soft && v.total < 21 && cards.length > 1 ? `soft ${v.total}` : String(v.total);
+  const value2 = handValue(cards);
+  return value2.soft && value2.total < 21 && cards.length > 1 ? `soft ${value2.total}` : String(value2.total);
 };
 /** It's the player's turn, and their cards are down. */
 const turn = () => round?.phase === 'player' && !waiting;
@@ -287,57 +287,57 @@ const playing = () => turn() ? round!.hands[round!.active] : null;
 // ---------- where things go on the felt ----------
 const STEP = 0.11;
 /** Where a hand's cards start, and how far apart they go: two hands share the player's side after a split. */
-const handRow = (i: number, n: number) => n > 1 ? { x: i ? 0.1 : -0.5, z: 0.2, step: 0.09 } : { x: -0.2, z: 0.2, step: STEP };
+const handRow = (i: number, count: number) => count > 1 ? { x: i ? 0.1 : -0.5, z: 0.2, step: 0.09 } : { x: -0.2, z: 0.2, step: STEP };
 const DEALER_ROW = { x: -0.2, z: -0.13, step: STEP };
 const cardAt = (row: { x: number; z: number; step: number }, j: number) => V(row.x + j * row.step, TOP + 0.003 + j * 0.002, row.z);
-const betAt = (i: number, n: number) => n > 1 ? V(i ? 0.3 : -0.32, TOP, 0.42) : V(0, TOP, 0.42);
+const betAt = (i: number, count: number) => count > 1 ? V(i ? 0.3 : -0.32, TOP, 0.42) : V(0, TOP, 0.42);
 
 /** Updates the totals over the hands and the outline round the hand being played. */
 function refresh() {
-  const r = round;
+  const blackjackRound = round;
   if (table) {
-    const t = table;
-    if (r) {
-      const ds = r.dealer.slice(0, seen.dealer), up = ds.filter((_, i) => i !== 1 || seen.hole);
-      t.dealerTotal.set(up.length ? label(up) : '');
-      t.dealerTotal.sprite.position.set(DEALER_ROW.x - 0.22, TOP + 0.08, DEALER_ROW.z);
-      r.hands.forEach((h, i) => {
-        const row = handRow(i, r.hands.length), shown = h.cards.slice(0, seen.hands[i]);
-        t.totals[i].set(shown.length ? label(shown) + (seen.down.has(i) ? ' + ?' : '') : '', turn() && i === r.active);
-        t.totals[i].sprite.position.set(row.x - 0.22, TOP + 0.08, row.z);
+    const time = table;
+    if (blackjackRound) {
+      const ds = blackjackRound.dealer.slice(0, seen.dealer), up = ds.filter((_, i) => i !== 1 || seen.hole);
+      time.dealerTotal.set(up.length ? label(up) : '');
+      time.dealerTotal.sprite.position.set(DEALER_ROW.x - 0.22, TOP + 0.08, DEALER_ROW.z);
+      blackjackRound.hands.forEach((hand, i) => {
+        const row = handRow(i, blackjackRound.hands.length), shown = hand.cards.slice(0, seen.hands[i]);
+        time.totals[i].set(shown.length ? label(shown) + (seen.down.has(i) ? ' + ?' : '') : '', turn() && i === blackjackRound.active);
+        time.totals[i].sprite.position.set(row.x - 0.22, TOP + 0.08, row.z);
       });
-      t.totals.slice(r.hands.length).forEach(b => b.set(''));
-      const on = turn() && r.hands.length > 1 ? r.hands[r.active] : null;
-      t.ring.visible = !!on;
+      time.totals.slice(blackjackRound.hands.length).forEach(second => second.set(''));
+      const on = turn() && blackjackRound.hands.length > 1 ? blackjackRound.hands[blackjackRound.active] : null;
+      time.ring.visible = !!on;
       if (on) {
-        const row = handRow(r.active, 2), n = Math.max(2, on.cards.length);
-        t.ring.position.set(row.x + (n - 1) * row.step / 2, TOP + 0.002, row.z);
-        t.ring.scale.set((n - 1) * row.step + CARD.w + 0.06, 1, CARD.h + 0.06);
+        const row = handRow(blackjackRound.active, 2), count = Math.max(2, on.cards.length);
+        time.ring.position.set(row.x + (count - 1) * row.step / 2, TOP + 0.002, row.z);
+        time.ring.scale.set((count - 1) * row.step + CARD.w + 0.06, 1, CARD.h + 0.06);
       }
-    } else [t.dealerTotal, ...t.totals].forEach(b => b.set(''));
+    } else [time.dealerTotal, ...time.totals].forEach(second => second.set(''));
   }
-  const h = playing();
-  acts.hidden = !h;
-  ask.hidden = r?.phase !== 'ask';
+  const hand = playing();
+  acts.hidden = !hand;
+  ask.hidden = blackjackRound?.phase !== 'ask';
   dealBtn.hidden = live() || busy();
   stakes.el.hidden = live() || busy();
   cutEl.hidden = prep?.phase !== 'cut';
   stakes.refresh(live());
   state(dealBtn, stakes.play(false));
   dealBtn.textContent = `Deal · ${stakes.label}`;
-  if (h) {
-    state(dblBtn, r!.canDouble(wallet.money) ? 'ok' : r!.canDouble(Infinity) ? 'broke' : 'busy');
-    splitBtn.hidden = !r!.canSplit(wallet.money);
-    msg.textContent = `${r!.hands.length > 1 ? `Hand ${r!.active + 1}: ` : 'You have '}${label(h.cards)}. Hit or stand?`;
+  if (hand) {
+    state(dblBtn, blackjackRound!.canDouble(wallet.money) ? 'ok' : blackjackRound!.canDouble(Infinity) ? 'broke' : 'busy');
+    splitBtn.hidden = !blackjackRound!.canSplit(wallet.money);
+    msg.textContent = `${blackjackRound!.hands.length > 1 ? `Hand ${blackjackRound!.active + 1}: ` : 'You have '}${label(hand.cards)}. Hit or stand?`;
   }
 }
 
 /** Puts things on the queue, `gap` seconds apart. */
 const later = (gap: number, ...steps: (() => void)[]) => steps.forEach(run => queue.push({ wait: gap, run }));
 
-const easeIn = (k: number) => k * k * k;
+const easeIn = (factor: number) => factor * factor * factor;
 /** Eases out past where it's going, by a little, and back. */
-const easeOutBack = (k: number, s = 1.2) => 1 + (s + 1) * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2);
+const easeOutBack = (factor: number, scale2 = 1.2) => 1 + (scale2 + 1) * Math.pow(factor - 1, 3) + scale2 * Math.pow(factor - 1, 2);
 /** The way out of the shoe, on the table: the next card's place, a little way down the slope past the lip, the felt. */
 const PATH = [NEXT, NEXT.clone().addScaledVector(DOWNHILL, 0.2), DOWN].map(shoeAt);
 /**
@@ -345,48 +345,48 @@ const PATH = [NEXT, NEXT.clone().addScaledVector(DOWNHILL, 0.2), DOWN].map(shoeA
  * out of the mouth, quicker as it comes, tipping flat onto the felt; then it's slid across to its place, turning square
  * to the table as it goes, a touch past and back. Behind it, the next card slides down to the mouth.
  */
-function drawOut(o: Object3D, to: Vector3, yaw = 0, done?: () => void) {
-  const t = table!, [from, lip, down] = PATH;
-  o.rotation.order = 'YXZ';
-  o.position.copy(from); o.rotation.x = SLOPE; o.rotation.y = SHOE_YAW;
+function drawOut(object: Object3D, to: Vector3, yaw = 0, done?: () => void) {
+  const time = table!, [from, lip, down] = PATH;
+  object.rotation.order = 'YXZ';
+  object.position.copy(from); object.rotation.x = SLOPE; object.rotation.y = SHOE_YAW;
   cardSlide();
-  if (t.next.visible) {
-    t.next.visible = false;
+  if (time.next.visible) {
+    time.next.visible = false;
     tween(PULL, () => {}, () => {
-      t.next.visible = !prep || prep.phase === 'load';
-      tween(0.14, k => { t.next.position.copy(NEXT).addScaledVector(DOWNHILL, -0.05 * (1 - easeOut(k))); });
+      time.next.visible = !prep || prep.phase === 'load';
+      tween(0.14, factor => { time.next.position.copy(NEXT).addScaledVector(DOWNHILL, -0.05 * (1 - easeOut(factor))); });
     });
   }
-  tween(PULL, k => {
-    const e = easeIn(k), a = 1 - e;
+  tween(PULL, factor => {
+    const entry = easeIn(factor), first = 1 - entry;
     // a curve down the slope, out past the lip, onto the felt
-    o.position.set(a * a * from.x + 2 * a * e * lip.x + e * e * down.x, a * a * from.y + 2 * a * e * lip.y + e * e * down.y,
-      a * a * from.z + 2 * a * e * lip.z + e * e * down.z);
-    o.rotation.x = SLOPE * (1 - e);
+    object.position.set(first * first * from.x + 2 * first * entry * lip.x + entry * entry * down.x, first * first * from.y + 2 * first * entry * lip.y + entry * entry * down.y,
+      first * first * from.z + 2 * first * entry * lip.z + entry * entry * down.z);
+    object.rotation.x = SLOPE * (1 - entry);
   }, () => {
-    o.rotation.x = 0;
-    tween(SLIDE - PULL, k => {
-      o.position.lerpVectors(down, to, easeOutBack(k, 0.6));
-      o.rotation.y = SHOE_YAW + (yaw - SHOE_YAW) * easeOutBack(k, 1.2);
-    }, () => { o.position.copy(to); o.rotation.y = yaw; cardLand(); done?.(); });
+    object.rotation.x = 0;
+    tween(SLIDE - PULL, factor => {
+      object.position.lerpVectors(down, to, easeOutBack(factor, 0.6));
+      object.rotation.y = SHOE_YAW + (yaw - SHOE_YAW) * easeOutBack(factor, 1.2);
+    }, () => { object.position.copy(to); object.rotation.y = yaw; cardLand(); done?.(); });
   });
 }
 /** A card out of the shoe to `to`, face down, turned `yaw` (a double goes sideways). */
 function fromShoe(card: Card, to: Vector3, done?: () => void, yaw = 0) {
-  const m = cardMesh(card);
-  table!.g.add(m);
-  drawOut(m, to, yaw, done);
-  return m;
+  const cardMesh2 = cardMesh(card);
+  table!.g.add(cardMesh2);
+  drawOut(cardMesh2, to, yaw, done);
+  return cardMesh2;
 }
 /** Turns a card face up, slowly or not, with a little lift, and a snap as it goes over. */
-function turnOver(m: CardMesh, dur: number, done?: () => void) {
-  const y = m.position.y;
+function turnOver(cardMesh2: CardMesh, dur: number, done?: () => void) {
+  const y = cardMesh2.position.y;
   dealSound();
-  tween(dur, k => {
-    const e = easeInOut(k);
-    m.rotation.z = Math.PI * (1 - e);
-    m.position.y = y + Math.sin(Math.PI * e) * 0.07;
-  }, () => { m.userData.up = true; done?.(); });
+  tween(dur, factor => {
+    const entry = easeInOut(factor);
+    cardMesh2.rotation.z = Math.PI * (1 - entry);
+    cardMesh2.position.y = y + Math.sin(Math.PI * entry) * 0.07;
+  }, () => { cardMesh2.userData.up = true; done?.(); });
 }
 /** Shows the tray holding the cards it has. */
 const showPile = () => setCount(table!.pile, felt.discards);
@@ -394,7 +394,7 @@ const showPile = () => setCount(table!.pile, felt.discards);
 function burn() {
   const card = shoe.draw();
   felt.discards++;
-  const m = fromShoe(card, TRAY.clone().setY(TOP + 0.05 + felt.discards * CARD_T), () => { table!.g.remove(m); showPile(); });
+  const cardMesh2 = fromShoe(card, TRAY.clone().setY(TOP + 0.05 + felt.discards * CARD_T), () => { table!.g.remove(cardMesh2); showPile(); });
 }
 
 /**
@@ -402,16 +402,16 @@ function burn() {
  * face down for a double on 10 or 11.
  */
 const show = (i: number | 'dealer', sideways = false, down = false) => () => {
-  const r = round!, dealer = i === 'dealer', row = dealer ? felt.dealer : felt.hands[i];
+  const blackjackRound = round!, dealer = i === 'dealer', row = dealer ? felt.dealer : felt.hands[i];
   const j = row.length;
-  const card = dealer ? r.dealer[j] : r.hands[i].cards[j];
-  const at = dealer ? cardAt(DEALER_ROW, j) : cardAt(handRow(i, r.hands.length), j);
+  const card = dealer ? blackjackRound.dealer[j] : blackjackRound.hands[i].cards[j];
+  const at = dealer ? cardAt(DEALER_ROW, j) : cardAt(handRow(i, blackjackRound.hands.length), j);
   if (sideways) at.x += 0.03;
-  const m = fromShoe(card, at, down ? refresh : () => turnOver(m, dealer && j > 1 ? SLOW_FLIP : FLIP, () => {
+  const cardMesh2 = fromShoe(card, at, down ? refresh : () => turnOver(cardMesh2, dealer && j > 1 ? SLOW_FLIP : FLIP, () => {
     if (dealer) seen.dealer++; else seen.hands[i]++;
     refresh();
   }), sideways ? Math.PI / 2 : 0);
-  row.push(m);
+  row.push(cardMesh2);
 };
 /** The dealer's second card: face down, until they play. */
 function holeCard() {
@@ -421,7 +421,7 @@ function holeCard() {
 /** Last round's cards into the tray. Returns how long they take to get there. */
 function sweep() {
   const ms = [...felt.dealer, ...felt.hands.flat()];
-  ms.forEach((m, i) => slide(m, TRAY.clone().setY(TOP + 0.05 + i * 0.002), 0.35 + i * 0.03, 0.06, () => table!.g.remove(m)));
+  ms.forEach((cardMesh2, i) => slide(cardMesh2, TRAY.clone().setY(TOP + 0.05 + i * 0.002), 0.35 + i * 0.03, 0.06, () => table!.g.remove(cardMesh2)));
   felt.discards += ms.length;
   tween(0.35 + ms.length * 0.03, () => {}, showPile);
   felt.dealer = []; felt.hands = [[]];
@@ -430,24 +430,24 @@ function sweep() {
 
 /** Puts `stake` down on the betting spot for hand `i` of `n`. */
 function putDown(amount: number, at: Vector3) {
-  const s = chipStack(amount);
-  s.position.set(at.x, at.y, 0.75);
-  table!.g.add(s);
-  slide(s, at, 0.3, 0.05);
-  return s;
+  const group = chipStack(amount);
+  group.position.set(at.x, at.y, 0.75);
+  table!.g.add(group);
+  slide(group, at, 0.3, 0.05);
+  return group;
 }
 
 function deal() {
   if (live() || busy()) return;
   const started = BlackjackRound.deal(shoe, stakes.value, wallet.money);
   if (!started) return;
-  const r = started.round;
+  const round2 = started.round;
   apply(started.moves);
-  round = r;
+  round = round2;
   queue = [];
   const tidy = felt.dealer.length > 0;
   sweep();
-  felt.bets = [putDown(r.hands[0].stake, betAt(0, 1))];
+  felt.bets = [putDown(round2.hands[0].stake, betAt(0, 1))];
   felt.hands = [[]];
   seen = { dealer: 0, hole: false, hands: [0], down: new Set() };
   waiting = true; ending = false;
@@ -460,11 +460,11 @@ function deal() {
 
 /** The cards are down: with an ace showing, the dealer offers insurance (even money on a blackjack) first. */
 function afterDeal() {
-  const r = round!;
-  apply(r.afterDeal(wallet.money));
-  if (r.phase !== 'ask') { carryOn(); return; }
+  const blackjackRound = round!;
+  apply(blackjackRound.afterDeal(wallet.money));
+  if (blackjackRound.phase !== 'ask') { carryOn(); return; }
   waiting = false;
-  const natural = r.natural, cost = money(r.insuranceCost);
+  const natural = blackjackRound.natural, cost = money(blackjackRound.insuranceCost);
   table!.voice.say(natural ? 'Even money?' : 'Insurance?');
   msg.textContent = natural ? 'Blackjack! Take even money?' : `Dealer shows an ace. Insurance for ${cost}?`;
   btn('insureYes').textContent = natural ? 'Even money' : `Insure · ${cost}`;
@@ -478,18 +478,18 @@ function carryOn() {
 }
 
 function answer(yes: boolean) {
-  const r = round;
-  if (r?.phase !== 'ask') return;
-  const insure = yes && !r.natural;
-  apply(r.answer(yes));
-  if (insure) felt.insurance = putDown(r.insurance, V(0.3, TOP, 0.0));
+  const blackjackRound = round;
+  if (blackjackRound?.phase !== 'ask') return;
+  const insure = yes && !blackjackRound.natural;
+  apply(blackjackRound.answer(yes));
+  if (insure) felt.insurance = putDown(blackjackRound.insurance, V(0.3, TOP, 0.0));
   carryOn();
 }
 
 function hit() {
   if (!playing()) return;
-  const r = round!, i = r.active;
-  apply(r.hit());
+  const blackjackRound = round!, i = blackjackRound.active;
+  apply(blackjackRound.hit());
   waiting = true;
   later(0, show(i));
   later(CARD_GAP, carryOn);
@@ -503,26 +503,26 @@ function stand() {
 }
 
 function double() {
-  const h = playing(), r = round!;
-  if (!h || !r.canDouble(wallet.money)) return;
-  const i = r.active;
-  apply(r.double(wallet.money));
-  const bet = felt.bets[i], more = putDown(h.stake / 2, bet.position.clone().setX(bet.position.x + 0.12));
+  const hand = playing(), blackjackRound = round!;
+  if (!hand || !blackjackRound.canDouble(wallet.money)) return;
+  const i = blackjackRound.active;
+  apply(blackjackRound.double(wallet.money));
+  const bet = felt.bets[i], more = putDown(hand.stake / 2, bet.position.clone().setX(bet.position.x + 0.12));
   more.userData.with = bet; bet.userData.more = more;
   // on 10 or 11 the card comes face down, as some casinos deal it, and waits for the dealer
-  if (h.down) seen.down.add(i);
+  if (hand.down) seen.down.add(i);
   waiting = true;
-  later(0, show(i, true, h.down));
+  later(0, show(i, true, hand.down));
   later(CARD_GAP, carryOn);
   refresh();
 }
 
 /** The pair moves apart into two hands, the stake matched on the second, and each gets its second card. */
 function split() {
-  const r = round!;
-  if (!playing() || !r.canSplit(wallet.money)) return;
-  const stake = r.hands[0].stake;
-  apply(r.split(wallet.money));
+  const blackjackRound = round!;
+  if (!playing() || !blackjackRound.canSplit(wallet.money)) return;
+  const stake = blackjackRound.hands[0].stake;
+  apply(blackjackRound.split(wallet.money));
   waiting = true;
   seen.hands = [1, 1];
   const [ma, mb] = felt.hands[0];
@@ -541,27 +541,27 @@ function split() {
  * shoe one at a time, then any double that went down face down is turned over. Then it's settled.
  */
 function finish() {
-  const r = round!;
+  const blackjackRound = round!;
   ending = true;
   msg.textContent = 'Dealer plays…';
-  if (r.results.some(x => x.outcome === 'blackjack' || x.outcome === 'even')) table!.voice.say('Blackjack!');
-  else if (r.hands.length === 1 && isBust(r.hands[0].cards)) table!.voice.say('Bust!');
+  if (blackjackRound.results.some(x => x.outcome === 'blackjack' || x.outcome === 'even')) table!.voice.say('Blackjack!');
+  else if (blackjackRound.hands.length === 1 && isBust(blackjackRound.hands[0].cards)) table!.voice.say('Bust!');
   later(0.6, () => {
     const hole = felt.dealer[1];
     turnOver(hole, SLOW_FLIP, () => { seen.hole = true; refresh(); });
   });
   let wait = SLOW_FLIP + 0.5;
-  r.draws.forEach(() => {
+  blackjackRound.draws.forEach(() => {
     later(wait, () => { msg.textContent = 'Dealer draws…'; show('dealer')(); });
     wait = SLIDE + SLOW_FLIP + 0.35;
   });
   // then any double that went down face down is turned over
-  const downs = r.hands.filter(h => h.down);
+  const downs = blackjackRound.hands.filter(hand => hand.down);
   if (downs.length) {
     later(wait, () => {
       msg.textContent = downs.length > 1 ? 'Your double cards…' : 'Your double card…';
-      r.hands.forEach((h, i) => {
-        if (h.down) turnOver(felt.hands[i][h.cards.length - 1], SLOW_FLIP, () => { seen.down.delete(i); seen.hands[i]++; refresh(); });
+      blackjackRound.hands.forEach((hand, i) => {
+        if (hand.down) turnOver(felt.hands[i][hand.cards.length - 1], SLOW_FLIP, () => { seen.down.delete(i); seen.hands[i]++; refresh(); });
       });
     });
     wait = SLOW_FLIP + 0.45;
@@ -572,38 +572,38 @@ function finish() {
 
 /** The chips on the felt settle up: lost ones go to the rack, winnings come out beside the stake, and what's the
  *  player's slides back to them. */
-function payChips(r: BlackjackRound) {
-  const t = table!.g, toPlayer = (s: Group) => slide(s, s.position.clone().setZ(0.9), 0.45, 0.05, () => t.remove(s));
-  const toRack = (s: Group) => slide(s, RACK, 0.45, 0.05, () => t.remove(s));
-  const stacks = (s: Group) => [s, ...(s.userData.more ? [s.userData.more as Group] : [])];
+function payChips(blackjackRound: BlackjackRound) {
+  const group = table!.g, toPlayer = (group2: Group) => slide(group2, group2.position.clone().setZ(0.9), 0.45, 0.05, () => group.remove(group2));
+  const toRack = (group2: Group) => slide(group2, RACK, 0.45, 0.05, () => group.remove(group2));
+  const stacks = (group2: Group) => [group2, ...(group2.userData.more ? [group2.userData.more as Group] : [])];
   felt.bets.forEach((bet, i) => {
-    const x = r.results[i];
+    const x = blackjackRound.results[i];
     if (x.payout === 0) { stacks(bet).forEach(toRack); return; }
-    if (x.payout > r.hands[i].stake) {
-      const won = chipStack(x.payout - r.hands[i].stake);
-      won.position.copy(RACK); t.add(won);
+    if (x.payout > blackjackRound.hands[i].stake) {
+      const won = chipStack(x.payout - blackjackRound.hands[i].stake);
+      won.position.copy(RACK); group.add(won);
       slide(won, bet.position.clone().setX(bet.position.x - 0.12), 0.4, 0.05, () => tween(0.4, () => {}, () => toPlayer(won)));
     }
     tween(0.4, () => {}, () => stacks(bet).forEach(toPlayer));
   });
   const ins = felt.insurance;
   if (ins) {
-    if (r.insured) tween(0.4, () => {}, () => toPlayer(ins)); else toRack(ins);
+    if (blackjackRound.insured) tween(0.4, () => {}, () => toPlayer(ins)); else toRack(ins);
   }
   felt.bets = []; felt.insurance = null;
 }
 
 function payOut() {
-  const r = round!, back = r.paid, staked = r.staked;
-  apply(r.settle());
+  const blackjackRound = round!, back = blackjackRound.paid, staked = blackjackRound.staked;
+  apply(blackjackRound.settle());
   scoreBet('blackjack', staked, back);
-  payChips(r);
+  payChips(blackjackRound);
   if (back > staked) { popText('+' + money(back), { x: TABLE.x, y: AT.y + 1.2, z: TABLE.z }); win(); cheer(); }
   else if (back === staked) pushSound();
   else lose();
   if (back >= 5 * staked) table!.voice.say('Big win!');
-  else if (isBust(r.dealer)) table!.voice.say('I bust!');
-  msg.textContent = resultLine(r);
+  else if (isBust(blackjackRound.dealer)) table!.voice.say('I bust!');
+  msg.textContent = resultLine(blackjackRound);
   if (shoe.due) cutCardOut();
   refresh();
 }
@@ -616,11 +616,11 @@ const ACROSS = 1.1, SHOWN = 1.2;
  * smoothly across the table to the player, flat on the felt, and leaves it there a moment before they shuffle.
  */
 function cutCardOut() {
-  const c = table!.cutCard;
+  const cutCard2 = table!.cutCard;
   presenting = true;
-  c.visible = true;
-  drawOut(c, CUT_OUT, 0, () => {
-    tween(ACROSS, k => c.position.lerpVectors(CUT_OUT, TO_PLAYER, easeInOut(k)), () => {
+  cutCard2.visible = true;
+  drawOut(cutCard2, CUT_OUT, 0, () => {
+    tween(ACROSS, factor => cutCard2.position.lerpVectors(CUT_OUT, TO_PLAYER, easeInOut(factor)), () => {
       table!.voice.say('Cut card!');
       tween(SHOWN, () => {}, () => { presenting = false; shuffleIn = 0.4; });
     });
@@ -630,11 +630,11 @@ function cutCardOut() {
 const dueMsg = () => shoe.due === 'out' ? "The cut card's out: the dealer shuffles…" : 'A fresh shoe: the dealer shuffles…';
 
 /** A new stack of `n` cards on the table at `at`. */
-function stackOf(n: number, at: Vector3) {
-  const s = mesh(stackGeo, stackMats, at.x, at.y, at.z, true) as Stack;
-  setCount(s, n);
-  table!.g.add(s);
-  return s;
+function stackOf(count: number, at: Vector3) {
+  const stack2 = mesh(stackGeo, stackMats, at.x, at.y, at.z, true) as Stack;
+  setCount(stack2, count);
+  table!.g.add(stack2);
+  return stack2;
 }
 
 /** The dealer sweeps up the last hand, and gathers the tray and what's left in the shoe into one stack. */
@@ -643,20 +643,20 @@ function startShuffle() {
   round = null;
   shoe.shuffle(); // what comes out of the riffles below
   prep = { phase: 'shuffle', pack: stackOf(0, PACK) };
-  const c = table!.cutCard;
-  if (c.visible) slide(c, PACK, 0.4, 0.06, () => { c.visible = false; });
+  const cutCard2 = table!.cutCard;
+  if (cutCard2.visible) slide(cutCard2, PACK, 0.4, 0.06, () => { cutCard2.visible = false; });
   later(sweep() + 0.15, gather);
   refresh();
 }
 
 function gather() {
-  const t = table!.g, pack = prep!.pack, all = DECKS * 52, used = felt.discards;
+  const group = table!.g, pack = prep!.pack, all = DECKS * 52, used = felt.discards;
   felt.discards = 0; showPile();
   table!.next.visible = false; // the shoe's emptied out with the rest
   const fromTray = stackOf(used, TRAY.clone().setY(TOP + 0.03)), fromShoe = stackOf(all - used, SHOE.clone());
-  slide(fromTray, PACK, 0.5, 0.08, () => t.remove(fromTray));
+  slide(fromTray, PACK, 0.5, 0.08, () => group.remove(fromTray));
   slide(fromShoe, PACK.clone().setY(TOP + used * CARD_T), 0.55, 0.12, () => {
-    t.remove(fromShoe);
+    group.remove(fromShoe);
     setCount(pack, all);
     later(0.25, () => riffle(3));
   });
@@ -666,27 +666,27 @@ function gather() {
 const RIFFLE = 0.8, FLICKS = 12;
 /** The stack in two halves, riffled back together in the middle; `left` riffles to go, then the cut. */
 function riffle(left: number) {
-  const t = table!.g, pack = prep!.pack, n = pack.userData.n, h = Math.floor(n / 2);
-  const l = stackOf(h, PACK), r = stackOf(n - h, PACK.clone().setY(TOP + h * CARD_T));
+  const group = table!.g, pack = prep!.pack, count = pack.userData.n, height = Math.floor(count / 2);
+  const stack2 = stackOf(height, PACK), stack3 = stackOf(count - height, PACK.clone().setY(TOP + height * CARD_T));
   setCount(pack, 0);
   msg.textContent = `The dealer riffles the cards… (${4 - left} of 3)`;
-  slide(l, PACK.clone().setX(PACK.x - 0.2), 0.3, 0.03);
-  slide(r, PACK.clone().setX(PACK.x + 0.2), 0.3, 0.07);
+  slide(stack2, PACK.clone().setX(PACK.x - 0.2), 0.3, 0.03);
+  slide(stack3, PACK.clone().setX(PACK.x + 0.2), 0.3, 0.07);
   later(0.35, () => {
-    tween(RIFFLE, k => { setCount(l, h * (1 - k)); setCount(r, (n - h) * (1 - k)); setCount(pack, n * k); }, () => {
-      t.remove(l); t.remove(r); setCount(pack, n);
+    tween(RIFFLE, factor => { setCount(stack2, height * (1 - factor)); setCount(stack3, (count - height) * (1 - factor)); setCount(pack, count * factor); }, () => {
+      group.remove(stack2); group.remove(stack3); setCount(pack, count);
       later(0.2, left > 1 ? () => riffle(left - 1) : offerCut);
     });
     // a card at a time off each half in turn, onto the middle
-    for (let i = 0; i < FLICKS; i++) tween(i * RIFFLE / FLICKS, () => {}, () => flick(i % 2 ? r : l));
+    for (let i = 0; i < FLICKS; i++) tween(i * RIFFLE / FLICKS, () => {}, () => flick(i % 2 ? stack3 : stack2));
   });
 }
 function flick(from: Stack) {
-  const t = table!.g, pack = prep!.pack, m = new Mesh(cardGeo, backMat);
-  m.position.copy(topOf(from)).setY(m.position.y + 0.003);
-  t.add(m);
+  const group = table!.g, pack = prep!.pack, mesh2 = new Mesh(cardGeo, backMat);
+  mesh2.position.copy(topOf(from)).setY(mesh2.position.y + 0.003);
+  group.add(mesh2);
   clack();
-  slide(m, topOf(pack).setY(topOf(pack).y + 0.004), 0.12, 0.03, () => t.remove(m));
+  slide(mesh2, topOf(pack).setY(topOf(pack).y + 0.004), 0.12, 0.03, () => group.remove(mesh2));
 }
 
 /** The stack goes down in front of the player, for them to cut. */
@@ -710,26 +710,26 @@ const inStack = (at: Vector3, y: number) => V(at.x + 0.05, y, at.z + 0.01);
 /** Puts the cut card in the stack where the slider says, that many cards from the top, with a gap opened there. */
 function placeCutCard() {
   if (prep?.phase !== 'cut') return;
-  const pr = prep, n = DECKS * 52, k = Number(cutIn.value), p = pr.pack.position, below = p.y + (n - k) * CARD_T;
-  pr.over ??= stackOf(0, p);
-  setCount(pr.pack, n - k);
-  setCount(pr.over, k);
-  pr.over.position.set(p.x, below + GAP, p.z);
-  table!.cutCard.position.copy(inStack(p, below + GAP / 2));
+  const pr = prep, count = DECKS * 52, factor = Number(cutIn.value), point = pr.pack.position, below = point.y + (count - factor) * CARD_T;
+  pr.over ??= stackOf(0, point);
+  setCount(pr.pack, count - factor);
+  setCount(pr.over, factor);
+  pr.over.position.set(point.x, below + GAP, point.z);
+  table!.cutCard.position.copy(inStack(point, below + GAP / 2));
 }
 
 /**
  * The cut, `k` cards from the top: those come off and go to the bottom. Then the dealer takes the cut card out and
  * sets it a deck from the back (when it comes out, it's time to shuffle), and loads the stack into the shoe.
  */
-function cutAt(k: number) {
+function cutAt(factor: number) {
   const pr = prep;
   if (pr?.phase !== 'cut') return;
-  k = shoe.cut(k);
-  cutIn.value = String(k);
+  factor = shoe.cut(factor);
+  cutIn.value = String(factor);
   placeCutCard();
   pr.phase = 'load';
-  const t = table!.g, c = table!.cutCard, pack = pr.pack, top = pr.over!, n = DECKS * 52;
+  const group = table!.g, cutCard2 = table!.cutCard, pack = pr.pack, top = pr.over!, count = DECKS * 52;
   const aside = pack.position.clone().setX(pack.position.x + 0.24);
   pr.over = undefined;
   msg.textContent = 'Cut! The top goes to the bottom…';
@@ -737,19 +737,19 @@ function cutAt(k: number) {
   slide(top, aside, 0.4, 0.08); // the cards above the cut card, off to one side
   later(0.5, () => {
     // ...and the rest goes on top of them, the cut card riding along
-    slide(pack, aside.clone().setY(aside.y + k * CARD_T), 0.5, 0.1, () => {
-      t.remove(top);
-      pack.position.copy(aside); setCount(pack, n);
+    slide(pack, aside.clone().setY(aside.y + factor * CARD_T), 0.5, 0.1, () => {
+      group.remove(top);
+      pack.position.copy(aside); setCount(pack, count);
     });
-    slide(c, inStack(aside, aside.y + n * CARD_T), 0.5, 0.1);
+    slide(cutCard2, inStack(aside, aside.y + count * CARD_T), 0.5, 0.1);
   }, () => {
     msg.textContent = 'The cut card goes in a deck from the back…';
-    slide(c, inStack(aside, aside.y + CUT_CARD * CARD_T), 0.6, 0.03);
+    slide(cutCard2, inStack(aside, aside.y + CUT_CARD * CARD_T), 0.6, 0.03);
   });
   later(0.8, () => {
     msg.textContent = 'Into the shoe…';
-    slide(pack, IN_SHOE, 0.5, 0.12, () => { t.remove(pack); table!.next.visible = true; });
-    slide(c, IN_SHOE.clone().setY(IN_SHOE.y + CUT_CARD * CARD_T), 0.5, 0.12, () => { c.visible = false; });
+    slide(pack, IN_SHOE, 0.5, 0.12, () => { group.remove(pack); table!.next.visible = true; });
+    slide(cutCard2, IN_SHOE.clone().setY(IN_SHOE.y + CUT_CARD * CARD_T), 0.5, 0.12, () => { cutCard2.visible = false; });
   }, () => {
     msg.textContent = 'The dealer burns the top card…';
     burn();
@@ -769,8 +769,8 @@ function finishNow() {
   while (live() || prep) {
     if (!waiting && (round?.phase === 'ask' || round?.phase === 'player')) { apply(round.walkAway()); carryOn(); }
     if (prep?.phase === 'cut') cutAt(shoe.dealerCut());
-    const q = queue; queue = [];
-    q.forEach(s => s.run());
+    const other = queue; queue = [];
+    other.forEach(scale2 => scale2.run());
     settleTweens();
   }
 }
@@ -796,7 +796,7 @@ const pad = gamePad(AT, '🃏', panel, {
   live: () => live() || !!prep,
   say: text => table!.voice.say(text),
   away: "I'll wait!",
-  ask: $('blackjackAsk'),
+  ask: elementById('blackjackAsk'),
 }, {
   at: V(TABLE.x, AT.y + TOP + 0.3, TABLE.z - 0.12), from: V(0, 1.05, 1).normalize(), wide: 1.45, tall: 1.2,
 });
@@ -810,8 +810,8 @@ export function enableBlackjack() {
 }
 
 /** Keeps the player out of the table. */
-export function collideBlackjack(p: XZ) {
-  if (table) pushOutOfBox(p, TABLE.x, TABLE.z - 0.2, 1.08 + 0.3, 0.6 + 0.3);
+export function collideBlackjack(point: XZ) {
+  if (table) pushOutOfBox(point, TABLE.x, TABLE.z - 0.2, 1.08 + 0.3, 0.6 + 0.3);
 }
 
 export function updBlackjack(dt: number) {
@@ -825,9 +825,9 @@ export function updBlackjack(dt: number) {
   if (!queue.length) return;
   queue[0].wait -= dt;
   while (queue.length && queue[0].wait <= 0) {
-    const s = queue.shift()!;
-    if (queue.length) queue[0].wait += s.wait;
-    s.run();
+    const scale2 = queue.shift()!;
+    if (queue.length) queue[0].wait += scale2.wait;
+    scale2.run();
   }
 }
 
@@ -840,10 +840,10 @@ export const dealerSays = () => table?.voice.text ?? '';
  * yellow cut card is out, and whether the dealer's sliding it across.
  */
 export function onFelt() {
-  const name = (m: CardMesh) => m.userData.up ? rankName(m.userData.card) + m.userData.card.suit : '?';
+  const name = (cardMesh2: CardMesh) => cardMesh2.userData.up ? rankName(cardMesh2.userData.card) + cardMesh2.userData.card.suit : '?';
   return {
-    dealer: felt.dealer.map(name), hands: felt.hands.map(h => h.map(name)),
-    dealerTotal: table?.dealerTotal.text ?? '', totals: table?.totals.map(b => b.text).filter(Boolean) ?? [],
+    dealer: felt.dealer.map(name), hands: felt.hands.map(cardMesh2 => cardMesh2.map(name)),
+    dealerTotal: table?.dealerTotal.text ?? '', totals: table?.totals.map(second => second.text).filter(Boolean) ?? [],
     active: turn() ? round!.active : -1, discards: felt.discards,
     chips: felt.bets.length, insurance: !!felt.insurance,
     shuffle: prep?.phase ?? (shoe.due ? 'due' : ''), stack: (prep?.pack.userData.n ?? 0) + (prep?.over?.userData.n ?? 0), cutCard: !!table?.cutCard.visible,

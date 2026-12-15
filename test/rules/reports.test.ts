@@ -19,8 +19,8 @@ beforeEach(async () => {
   await admin(db => setDoc(doc(db, 'config', 'reports'), { open: true }));
 });
 
-const admin = (f: (db: Firestore) => Promise<unknown>) =>
-  env.withSecurityRulesDisabled(c => f(c.firestore() as unknown as Firestore).then(() => {}));
+const admin = (callback: (db: Firestore) => Promise<unknown>) =>
+  env.withSecurityRulesDisabled(rulesTestContext => callback(rulesTestContext.firestore() as unknown as Firestore).then(() => {}));
 const google = (uid = 'u1') => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'google.com' } }).firestore() as unknown as Firestore;
 const ago = (min: number) => Timestamp.fromMillis(Date.now() - min * 60_000);
 
@@ -33,20 +33,20 @@ const report = (over: Record<string, unknown> = {}) => ({
 let next = 0;
 /** A report's name, the way the game makes them: 20 letters and digits. */
 const newId = () => ('r' + String(++next)).padEnd(20, 'x');
-function send(db: Firestore, r: Record<string, unknown> = report(), lim: Record<string, unknown> | null = { last: serverTimestamp(), since: serverTimestamp(), n: 1 }, uid = 'u1', id = newId()) {
-  const b = writeBatch(db);
-  b.set(doc(db, 'reports', id), r);
-  if (lim) b.set(doc(db, 'limits', uid), lim);
-  return b.commit();
+function send(db: Firestore, record: Record<string, unknown> = report(), lim: Record<string, unknown> | null = { last: serverTimestamp(), since: serverTimestamp(), n: 1 }, uid = 'u1', id = newId()) {
+  const second = writeBatch(db);
+  second.set(doc(db, 'reports', id), record);
+  if (lim) second.set(doc(db, 'limits', uid), lim);
+  return second.commit();
 }
-const counted = (since: Timestamp, n: number) => ({ last: serverTimestamp(), since, n });
+const counted = (since: Timestamp, count: number) => ({ last: serverTimestamp(), since, n: count });
 
 describe('bug reports', () => {
   it('a player signed in with Google can send one, with or without the picture and game state', async () => {
     await expect(send(google())).resolves.toBeUndefined();
     const since = ago(30);
     await admin(db => setDoc(doc(db, 'limits', 'u2'), { last: ago(3), since, n: 1 }));
-    const bare = Object.fromEntries(Object.entries(report({ uid: 'u2' })).filter(([k]) => !['live', 'save', 'shot', 'ui'].includes(k)));
+    const bare = Object.fromEntries(Object.entries(report({ uid: 'u2' })).filter(([key]) => !['live', 'save', 'shot', 'ui'].includes(key)));
     await expect(send(google('u2'), bare, counted(since, 2), 'u2')).resolves.toBeUndefined();
   });
 
@@ -91,7 +91,7 @@ describe('bug reports', () => {
     await expect(send(db, report({ ui: 'https://example.com/x.jpg' }))).rejects.toMatchObject({ code: 'permission-denied' });
     await expect(send(db, report({ ui: 'data:image/jpeg;base64,' + 'A'.repeat(200_000) }))).rejects.toMatchObject({ code: 'permission-denied' });
     // the picture of the screen only goes with the one of just the game
-    await expect(send(db, Object.fromEntries(Object.entries(report()).filter(([k]) => k !== 'shot')))).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(send(db, Object.fromEntries(Object.entries(report()).filter(([key]) => key !== 'shot')))).rejects.toMatchObject({ code: 'permission-denied' });
     await expect(send(db, report({ errors: 5 }))).rejects.toMatchObject({ code: 'permission-denied' });
     // how many days it's kept: up to 30, a whole number (reports from older builds don't say)
     await expect(send(db, report({ keep: 31 }))).rejects.toMatchObject({ code: 'permission-denied' });

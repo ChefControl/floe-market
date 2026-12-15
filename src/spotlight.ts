@@ -20,7 +20,7 @@ const STRAY = 30;
 const TOGETHER = 4.5;
 /** How close the camera comes in: its distance, as a share of the usual (the casino boat, being big, comes in less). */
 export const SPOT_CLOSE = 0.6;
-const ease = (k: number) => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+const ease = (factor: number) => factor < .5 ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
 
 interface Cue { at: number; run: () => void }
 /** Something in the spotlight, and how far its middle is from its own position (measured once, as it's put there). */
@@ -41,15 +41,15 @@ const mid = V(0, 0, 0), tmp = V(0, 0, 0), box = new Box3();
  * How far the middle of `o` is from its position, so a tall billboard is in the middle of the picture rather than its
  * foot: as it will be once it's popped in, as popping in (pop.ts) grows it from its foot.
  */
-function lit(o: Object3D): Lit {
+function lit(object: Object3D): Lit {
   // (measured at its full size: one still popping in, or only just started, is too small to measure, or nothing at
   // all, and then the camera would look at its foot, which for a group laid out from the world's middle is nowhere)
   // (popping in, pop.ts, is the same scale every way, up to 1)
-  const k = o.scale.x, popping = k < 1 && o.scale.y === k && o.scale.z === k;
-  if (popping) { o.scale.setScalar(1); o.updateMatrixWorld(true); }
-  const foot = o.getWorldPosition(V(0, 0, 0)), empty = box.setFromObject(o).isEmpty(), up = empty ? V(0, 0, 0) : box.getCenter(V(0, 0, 0)).sub(foot);
-  if (popping) { o.scale.setScalar(k); o.updateMatrixWorld(true); }
-  return { o, up };
+  const factor = object.scale.x, popping = factor < 1 && object.scale.y === factor && object.scale.z === factor;
+  if (popping) { object.scale.setScalar(1); object.updateMatrixWorld(true); }
+  const foot = object.getWorldPosition(V(0, 0, 0)), empty = box.setFromObject(object).isEmpty(), up = empty ? V(0, 0, 0) : box.getCenter(V(0, 0, 0)).sub(foot);
+  if (popping) { object.scale.setScalar(factor); object.updateMatrixWorld(true); }
+  return { o: object, up };
 }
 
 /**
@@ -75,28 +75,28 @@ export function spotlight(on: Object3D[], { close = SPOT_CLOSE, cue, when, wait 
 
 /** What a run of purchases' close-up looks at: everything they built, if it's all close together, or the last. */
 function together(runs: Object3D[][]) {
-  const all = [...new Set(runs.flat())], at = all.map(o => box.setFromObject(o).isEmpty() ? o.getWorldPosition(V(0, 0, 0)) : box.getCenter(V(0, 0, 0)));
-  const far = at.some(a => at.some(b => Math.hypot(a.x - b.x, a.z - b.z) > TOGETHER));
+  const all = [...new Set(runs.flat())], at = all.map(object => box.setFromObject(object).isEmpty() ? object.getWorldPosition(V(0, 0, 0)) : box.getCenter(V(0, 0, 0)));
+  const far = at.some(vector => at.some(second => Math.hypot(vector.x - second.x, vector.z - second.z) > TOGETHER));
   return far ? runs[runs.length - 1] : all;
 }
 
 /** Starts the close-up a run of purchases has been waiting for. */
-function start(d: Due) {
+function start(due2: Due) {
   due = null;
-  if (d.down !== level.down || (d.when && !d.when())) { d.cue?.run(); return; }
-  const on = together(d.on);
+  if (due2.down !== level.down || (due2.when && !due2.when())) { due2.cue?.run(); return; }
+  const on = together(due2.on);
   // (nowhere near the player: not what was built, whatever it is, so no close-up)
   const lits = on.map(lit);
   mid.set(0, 0, 0);
   for (const { o, up } of lits) mid.add(o.getWorldPosition(tmp)).add(up);
   mid.divideScalar(lits.length);
-  if (mid.distanceTo(player.g.position) > STRAY) { d.cue?.run(); return; }
+  if (mid.distanceTo(player.g.position) > STRAY) { due2.cue?.run(); return; }
   // a second upgrade while one's still showing: the camera stays in close and goes straight on over to the new one
   shot?.cue?.run();
-  const { hold, leave } = d;
+  const { hold, leave } = due2;
   shot = shot
-    ? { t: Math.min(shot.t, SPOT.over), on: lits, close: d.close, was: shot.was, cue: d.cue, snap: false, down: level.down, hold, leave }
-    : { t: 0, on: lits, close: d.close, was: view.focus.clone(), cue: d.cue, snap: true, down: level.down, hold, leave };
+    ? { t: Math.min(shot.t, SPOT.over), on: lits, close: due2.close, was: shot.was, cue: due2.cue, snap: false, down: level.down, hold, leave }
+    : { t: 0, on: lits, close: due2.close, was: view.focus.clone(), cue: due2.cue, snap: true, down: level.down, hold, leave };
 }
 
 /** Whether a close-up's on, or waiting to start (resto.ts lets the arena's go first). */
@@ -108,21 +108,21 @@ export const spotOn = () => !!shot;
 /** Moves the spotlight on by `dt`. */
 export function updSpotlight(dt: number) {
   if (due && (due.t += dt) >= due.wait) start(due);
-  const s = shot;
-  if (!s) return;
-  if (s.down !== level.down) { s.cue?.run(); view.k = 0; view.close = 1; view.focus.copy(s.was); shot = null; return; }
-  s.t += dt;
+  const shot2 = shot;
+  if (!shot2) return;
+  if (shot2.down !== level.down) { shot2.cue?.run(); view.k = 0; view.close = 1; view.focus.copy(shot2.was); shot = null; return; }
+  shot2.t += dt;
   const { over, back } = SPOT;
   // sent back early: it eases back out from as far in as it's got (the ease is the same both ways round)
-  if (s.leave && s.t < over + s.hold && s.leave()) { s.t = over + back * (1 - Math.min(1, s.t / over)); s.hold = 0; s.leave = null; }
-  if (s.cue && s.t >= s.cue.at) { s.cue.run(); s.cue = null; }
+  if (shot2.leave && shot2.t < over + shot2.hold && shot2.leave()) { shot2.t = over + back * (1 - Math.min(1, shot2.t / over)); shot2.hold = 0; shot2.leave = null; }
+  if (shot2.cue && shot2.t >= shot2.cue.at) { shot2.cue.run(); shot2.cue = null; }
   mid.set(0, 0, 0);
-  for (const { o, up } of s.on) mid.add(o.getWorldPosition(tmp)).add(up);
-  mid.divideScalar(s.on.length);
-  if (s.snap) { view.focus.copy(mid); s.snap = false; } else view.focus.lerp(mid, Math.min(1, dt * 6));
-  const { hold } = s;
-  const k = s.t < over + hold ? ease(Math.min(1, s.t / over)) : 1 - ease(Math.min(1, (s.t - over - hold) / back));
-  view.k = k;
-  view.close = 1 - (1 - s.close) * k;
-  if (s.t >= over + hold + back) { view.k = 0; view.close = 1; view.focus.copy(s.was); shot = null; }
+  for (const { o, up } of shot2.on) mid.add(o.getWorldPosition(tmp)).add(up);
+  mid.divideScalar(shot2.on.length);
+  if (shot2.snap) { view.focus.copy(mid); shot2.snap = false; } else view.focus.lerp(mid, Math.min(1, dt * 6));
+  const { hold } = shot2;
+  const factor = shot2.t < over + hold ? ease(Math.min(1, shot2.t / over)) : 1 - ease(Math.min(1, (shot2.t - over - hold) / back));
+  view.k = factor;
+  view.close = 1 - (1 - shot2.close) * factor;
+  if (shot2.t >= over + hold + back) { view.k = 0; view.close = 1; view.focus.copy(shot2.was); shot = null; }
 }

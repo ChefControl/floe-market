@@ -7,7 +7,7 @@ import type { XZ } from './util';
 export type Ing = 'rice' | 'fish' | 'mush';
 /** A place to stand, and how close counts as standing there. */
 export interface Pad extends XZ { r: number }
-const pad = (x: number, z: number, r: number): Pad => ({ x, z, r });
+const pad = (x: number, z: number, radius: number): Pad => ({ x, z, r: radius });
 
 // ---------- the prep hall: the dumbwaiter, the racks along the north wall, the barrels along the south ----------
 /** The lift room's stores, rice on one line and fish on the other, all behind the prep hall's east wall, out of the
@@ -28,18 +28,18 @@ export const CHUTE = { from: LIFTS.rice.x - 0.48, to: STORES.rice.x + 0.17, y0: 
 export const chuteY = (x: number) => CHUTE.y1 + ((x - CHUTE.to) / (CHUTE.from - CHUTE.to)) * (CHUTE.y0 - CHUTE.y1);
 /** Where each line's machines stand, and where to stand to use them: racks, barrels, and the grow room's beds. */
 export const MAX_MACHINES = 6;
-export function machineAt(k: Ing, i: number): XZ {
-  if (k === 'rice') return { x: PREP.x0 + 1.0 + i * 1.0, z: PREP.z0 + 0.7 };
-  if (k === 'fish') return { x: PREP.x0 + 1.0 + i * 1.0, z: PREP.z1 - 0.7 };
+export function machineAt(ing: Ing, i: number): XZ {
+  if (ing === 'rice') return { x: PREP.x0 + 1.0 + i * 1.0, z: PREP.z0 + 0.7 };
+  if (ing === 'fish') return { x: PREP.x0 + 1.0 + i * 1.0, z: PREP.z1 - 0.7 };
   return { x: GROW.x0 + 1.7 + (i % 3) * 2.8, z: GROW.z1 - 2.7 - Math.floor(i / 3) * 4.0 };
 }
 /** Where to stand to use machine `i` of a line of `n`: in front of each of the grow room's beds; and one spot for all
  *  of the prep hall's racks, and one for its barrels, in front of the first while there's one, moving along to the
  *  middle of the row as more are built, every one of them in reach from it (cellarHands.ts). */
-export function machinePad(k: Ing, i: number, n = 1): Pad {
-  if (k === 'mush') { const m = machineAt(k, i); return pad(m.x, m.z + 0.95, 0.75); }
-  const first = machineAt(k, 0), x = first.x + (Math.min(MAX_MACHINES, Math.max(1, n)) - 1) / 2;
-  return pad(x, k === 'rice' ? first.z + 1.0 : first.z - 1.0, 0.8);
+export function machinePad(ing: Ing, i: number, count = 1): Pad {
+  if (ing === 'mush') { const point = machineAt(ing, i); return pad(point.x, point.z + 0.95, 0.75); }
+  const first = machineAt(ing, 0), x = first.x + (Math.min(MAX_MACHINES, Math.max(1, count)) - 1) / 2;
+  return pad(x, ing === 'rice' ? first.z + 1.0 : first.z - 1.0, 0.8);
 }
 
 // ---------- the hearth room: the pot, its ledge, the bowl counter ----------
@@ -80,11 +80,11 @@ export const FLAP = { z0: BAR.z1 - 0.9, z1: BAR.z1 };
 /** Where to stand to set the bowls out: the square's floor, inside its counters. */
 export const BAR_PAD = pad(2.2, 5.6, 0.8);
 /** How far a point is from the square's outside (0 on or inside it). */
-export const fromBar = (p: XZ) => Math.hypot(Math.max(BAR.x0 - p.x, 0, p.x - BAR.x1), Math.max(BAR.z0 - p.z, 0, p.z - BAR.z1));
+export const fromBar = (point: XZ) => Math.hypot(Math.max(BAR.x0 - point.x, 0, point.x - BAR.x1), Math.max(BAR.z0 - point.z, 0, point.z - BAR.z1));
 /** The nearest point of the square's outside to `p` (where a fan waiting there looks). */
-export const nearBar = (p: XZ): XZ => ({ x: Math.min(BAR.x1, Math.max(BAR.x0, p.x)), z: Math.min(BAR.z1, Math.max(BAR.z0, p.z)) });
+export const nearBar = (point: XZ): XZ => ({ x: Math.min(BAR.x1, Math.max(BAR.x0, point.x)), z: Math.min(BAR.z1, Math.max(BAR.z0, point.z)) });
 /** Whether `p` is on the square's floor, inside its counters (or in its doorway). */
-export const inSquare = (p: XZ) => p.x > BAR.x0 + BAR.d - 0.1 && p.x < KITCHEN.x0 - 0.05 && p.z > BAR.z0 + BAR.d - 0.1 && p.z < BAR.z1 + 0.1;
+export const inSquare = (point: XZ) => point.x > BAR.x0 + BAR.d - 0.1 && point.x < KITCHEN.x0 - 0.05 && point.z > BAR.z0 + BAR.d - 0.1 && point.z < BAR.z1 + 0.1;
 /** The places on the counters' tops where the bowls are set out, in the order they're filled: along the west counter
  *  from the flap, then along the north one from the corner to the hearth room's wall. Each counter has two rows of
  *  them, staggered (the corner's the north one's; the west one's a little closer together, to leave the flap clear).
@@ -92,12 +92,12 @@ export const inSquare = (p: XZ) => p.x > BAR.x0 + BAR.d - 0.1 && p.x < KITCHEN.x
 export const BAR_PLACES: XZ[] = (() => {
   const { x0, x1, z0, d } = BAR, ROWS = 0.17, GAP = 0.4, WEST = 7, from = FLAP.z0 - 0.15;
   /** `n` places a row, `gap` apart, from `a` on, the second row half a gap on. */
-  const rows = (n: number, a: number, dir: number, gap: number, at: (t: number, side: number) => XZ) =>
-    Array.from({ length: n * 2 }, (_, i) => at(a + dir * (Math.floor(i / 2) * gap + (i % 2) * gap / 2), i % 2 ? 1 : -1));
+  const rows = (count: number, first2: number, dir: number, gap: number, at: (time: number, side: number) => XZ) =>
+    Array.from({ length: count * 2 }, (_, i) => at(first2 + dir * (Math.floor(i / 2) * gap + (i % 2) * gap / 2), i % 2 ? 1 : -1));
   return [
-    ...rows(WEST, from, -1, (from - (z0 + d + 0.1)) / (WEST - 0.5), (z, s) => ({ x: x0 + d / 2 + s * ROWS, z })),
-    ...rows(8, x0 + 0.15, 1, GAP, (x, s) => ({ x, z: z0 + d / 2 + s * ROWS })),
-  ].filter(h => h.x < x1 - 0.1);
+    ...rows(WEST, from, -1, (from - (z0 + d + 0.1)) / (WEST - 0.5), (z, scale) => ({ x: x0 + d / 2 + scale * ROWS, z })),
+    ...rows(8, x0 + 0.15, 1, GAP, (x, scale) => ({ x, z: z0 + d / 2 + scale * ROWS })),
+  ].filter(point => point.x < x1 - 0.1);
 })();
 /** Where round the square the fans step up to buy their bowl: a little out from its counters, along its north and west
  *  sides, each spot an arm's length from the next (swarm.ts sends each fan to a free one). */
@@ -202,10 +202,10 @@ export const WALL_BOOTHS = [
 /** How far out from the wall a booth's table is, and its benches either side of it. */
 export const BOOTH_TABLE = 0.55, BOOTH_SEAT = 0.62;
 /** A point in booth `b`'s own frame (`across` it, `out` from the wall) in the room. */
-export const inBooth = (b: (typeof WALL_BOOTHS)[number], across: number, out: number) =>
-  ({ x: b.x + across * Math.cos(b.into) + out * Math.sin(b.into), z: b.z - across * Math.sin(b.into) + out * Math.cos(b.into) });
+export const inBooth = (second: (typeof WALL_BOOTHS)[number], across: number, out: number) =>
+  ({ x: second.x + across * Math.cos(second.into) + out * Math.sin(second.into), z: second.z - across * Math.sin(second.into) + out * Math.cos(second.into) });
 /** The booths' seats, two to each, facing across its table (`face`). */
-export const BOOTH_SEATS = WALL_BOOTHS.map(b => [-1, 1].map(s => ({ ...inBooth(b, s * BOOTH_SEAT, BOOTH_TABLE), face: b.into - s * Math.PI / 2 })));
+export const BOOTH_SEATS = WALL_BOOTHS.map(second => [-1, 1].map(scale => ({ ...inBooth(second, scale * BOOTH_SEAT, BOOTH_TABLE), face: second.into - scale * Math.PI / 2 })));
 /** Doc Murk's place: in the first booth on the west wall, on its north bench, facing south across its table. */
 export const SNUG = { ...BOOTH_SEATS[0][1], table: inBooth(WALL_BOOTHS[0], 0, BOOTH_TABLE) };
 /** The bandstand across the arches, its back on the wall: x0 to x1, z0 to z1, `h` up, a step along its
@@ -234,10 +234,10 @@ export const DANCERS: XZ[] = [{ x: STAGE.x - 1.25, z: STAGE.z + 1.3 }, { x: STAG
  *  the way in from the club's doors, down the east side); each `r` round and `h` high, a lamp on it. And their chairs,
  *  on the far side of each from the stage, all turned to it (`face`). */
 export const AUDIENCE = [
-  ...[-0.95, -0.32, 0.3, 0.8].map(a => ({ a, d: 3.0, seats: 2 })), ...[-0.62, -0.05, 0.5].map(a => ({ a, d: 4.3, seats: 3 })),
+  ...[-0.95, -0.32, 0.3, 0.8].map(first2 => ({ a: first2, d: 3.0, seats: 2 })), ...[-0.62, -0.05, 0.5].map(first2 => ({ a: first2, d: 4.3, seats: 3 })),
 ].map(({ a, d, seats }) => ({ x: STAGE.x - 0.8 + Math.sin(a) * d, z: STAGE.z + Math.cos(a) * d, r: seats === 2 ? 0.28 : 0.34, h: 0.72, a, seats }));
-export const AUDIENCE_CHAIRS = AUDIENCE.flatMap(t => (t.seats === 2 ? [-0.95, 0.95] : [-1.15, 0, 1.15]).map(d => {
-  const x = t.x + Math.sin(t.a + d) * (t.r + 0.27), z = t.z + Math.cos(t.a + d) * (t.r + 0.27);
+export const AUDIENCE_CHAIRS = AUDIENCE.flatMap(time => (time.seats === 2 ? [-0.95, 0.95] : [-1.15, 0, 1.15]).map(distance => {
+  const x = time.x + Math.sin(time.a + distance) * (time.r + 0.27), z = time.z + Math.cos(time.a + distance) * (time.r + 0.27);
   return { x, z, face: Math.atan2(STAGE.x - x, STAGE.z - z) };
 }));
 /** The lounge at the back of the room, behind a brass rail across it at `z` from `x0` (open at the west end, by Tommy's
@@ -268,7 +268,7 @@ export const COAT_SPOT = { x: DEN.x1 - 1.45, z: DEN.z1 - 0.55, face: Math.PI + 0
 export const BARRELS = { x: DEN.x1 - 0.6, z: DEN.z1 - 0.8 };
 /** The way into the club: the out-of-order stall's back (`x`, `z0` to `z1`), the doorman's door (southDoor.ts), through
  *  the restroom's west wall and the club's east one; and the short way through the rock between them (`CLUB_WAY`). */
-export const CLUB_DOOR = (() => { const d = DOORS.find(t => t.b === 'den')!; return { x: (d.x0 + d.x1) / 2, z0: d.z0, z1: d.z1 }; })();
+export const CLUB_DOOR = (() => { const distance = DOORS.find(time => time.b === 'den')!; return { x: (distance.x0 + distance.x1) / 2, z0: distance.z0, z1: distance.z1 }; })();
 export const CLUB_WAY = { x0: DEN.x1, x1: LOO.x0, z0: CLUB_DOOR.z0, z1: CLUB_DOOR.z1 };
 
 // ---------- Mama Moray's, out front (resto.ts) ----------
@@ -320,47 +320,47 @@ export const homeOf = (role: keyof typeof HOME, slide: boolean) => (role === 'at
 // ---------- getting about ----------
 type Rect = typeof ARENA;
 /** Which room `p` is in: the one it's inside, or (in a doorway) the nearest. */
-export function roomAt(p: XZ): CellarRoom {
+export function roomAt(point: XZ): CellarRoom {
   let best: CellarRoom = 'arena', bd = Infinity;
-  for (const [k, r] of Object.entries(ROOMS) as [CellarRoom, Rect][]) {
-    const dx = Math.max(r.x0 - p.x, 0, p.x - r.x1), dz = Math.max(r.z0 - p.z, 0, p.z - r.z1);
-    if (dx * dx + dz * dz < bd) { bd = dx * dx + dz * dz; best = k; }
+  for (const [cellarRoom, radius] of Object.entries(ROOMS) as [CellarRoom, Rect][]) {
+    const dx = Math.max(radius.x0 - point.x, 0, point.x - radius.x1), dz = Math.max(radius.z0 - point.z, 0, point.z - radius.z1);
+    if (dx * dx + dz * dz < bd) { bd = dx * dx + dz * dz; best = cellarRoom; }
   }
   return best;
 }
 /** Where a doorway opens into `room`: its middle, a step inside. */
-function mouth(t: (typeof DOORS)[number], room: CellarRoom): XZ {
-  const r = ROOMS[room], cl = (v: number, a: number, b: number) => Math.max(a + 0.5, Math.min(b - 0.5, v));
-  return { x: cl((t.x0 + t.x1) / 2, r.x0, r.x1), z: cl((t.z0 + t.z1) / 2, r.z0, r.z1) };
+function mouth(time: (typeof DOORS)[number], room: CellarRoom): XZ {
+  const radius = ROOMS[room], cl = (value: number, first2: number, second: number) => Math.max(first2 + 0.5, Math.min(second - 0.5, value));
+  return { x: cl((time.x0 + time.x1) / 2, radius.x0, radius.x1), z: cl((time.z0 + time.z1) / 2, radius.z0, radius.z1) };
 }
 /** The hearth room's doorway into the soup square: the only way in or out of it, and no way into the rest of the arena. */
-const SQUARE_DOOR = DOORS.find(d => d.a === 'kitchen' && d.b === 'arena')!;
+const SQUARE_DOOR = DOORS.find(distance => distance.a === 'kitchen' && distance.b === 'arena')!;
 /** The rooms to walk through from one to another, fewest doorways first: the doorways in order (the arena reached
  *  round by the landing: the hearth room's doorway into it only leads into the soup square). */
 function doorsBetween(from: CellarRoom, to: CellarRoom) {
   const prev = new Map<CellarRoom, [CellarRoom, (typeof DOORS)[number]] | null>([[from, null]]);
-  const q: CellarRoom[] = [from];
-  while (q.length) {
-    const r = q.shift()!;
-    if (r === to) break;
-    for (const d of DOORS) {
-      if (d === SQUARE_DOOR) continue;
-      const other = d.a === r ? d.b : d.b === r ? d.a : null;
-      if (other && !prev.has(other)) { prev.set(other, [r, d]); q.push(other); }
+  const cellarRoom: CellarRoom[] = [from];
+  while (cellarRoom.length) {
+    const cellarRoom2 = cellarRoom.shift()!;
+    if (cellarRoom2 === to) break;
+    for (const distance of DOORS) {
+      if (distance === SQUARE_DOOR) continue;
+      const other = distance.a === cellarRoom2 ? distance.b : distance.b === cellarRoom2 ? distance.a : null;
+      if (other && !prev.has(other)) { prev.set(other, [cellarRoom2, distance]); cellarRoom.push(other); }
     }
   }
   const out: [CellarRoom, CellarRoom, (typeof DOORS)[number]][] = [];
-  for (let r = to; prev.get(r); r = prev.get(r)![0]) out.unshift([prev.get(r)![0], r, prev.get(r)![1]]);
+  for (let row = to; prev.get(row); row = prev.get(row)![0]) out.unshift([prev.get(row)![0], row, prev.get(row)![1]]);
   return out;
 }
 /** The way from `a` to `b` down here, for someone walking it: through the doorways, room by room, then to `b` (into or
  *  out of the soup square through the hearth room). */
-export function cellarWay(a: XZ, b: XZ): XZ[] {
-  const inA = inSquare(a), inB = inSquare(b), hearth = mouth(SQUARE_DOOR, 'kitchen'), square = mouth(SQUARE_DOOR, 'arena');
-  if (inB && !inA) return [...cellarWay(a, hearth), square, { x: b.x, z: b.z }];
-  if (inA && !inB) return [square, hearth, ...cellarWay(hearth, b)];
+export function cellarWay(point: XZ, second: XZ): XZ[] {
+  const inA = inSquare(point), inB = inSquare(second), hearth = mouth(SQUARE_DOOR, 'kitchen'), square = mouth(SQUARE_DOOR, 'arena');
+  if (inB && !inA) return [...cellarWay(point, hearth), square, { x: second.x, z: second.z }];
+  if (inA && !inB) return [square, hearth, ...cellarWay(hearth, second)];
   const way: XZ[] = [];
-  for (const [r0, r1, d] of doorsBetween(roomAt(a), roomAt(b))) way.push(mouth(d, r0), mouth(d, r1));
-  way.push({ x: b.x, z: b.z });
+  for (const [r0, r1, distance] of doorsBetween(roomAt(point), roomAt(second))) way.push(mouth(distance, r0), mouth(distance, r1));
+  way.push({ x: second.x, z: second.z });
   return way;
 }

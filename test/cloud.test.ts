@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET, type SaveFixture } from './helpers';
 
-const h = vi.hoisted(() => {
+const height = vi.hoisted(() => {
   type User = { uid: string; name: string } | null;
   type Score = { uid: string; name: string; best: number; stage: 1 | 2 | 3 };
   const fake = {
@@ -19,45 +19,45 @@ const h = vi.hoisted(() => {
     offline: false,
     brokenStart: false,
     signInError: null as Error | null,
-    cb: null as ((u: User) => void) | null,
+    cb: null as ((user2: User) => void) | null,
   };
   const backend = {
-    onUser(cb: (u: User) => void) { fake.cb = cb; queueMicrotask(() => cb(fake.signedIn ? fake.user : null)); },
+    onUser(cb: (user2: User) => void) { fake.cb = cb; queueMicrotask(() => cb(fake.signedIn ? fake.user : null)); },
     async signIn() { if (fake.signInError) throw fake.signInError; fake.signedIn = true; fake.cb!(fake.user); },
     async signOut() { fake.signedIn = false; fake.cb!(null); },
     async read(uid: string) { fake.reads++; if (fake.offline) throw new Error('offline'); return fake.store.get(uid) ?? null; },
-    async write(uid: string, s: { data: string; savedAt: number }) {
+    async write(uid: string, scale: { data: string; savedAt: number }) {
       if (fake.offline) throw new Error('offline');
-      fake.writes++; fake.store.set(uid, { ...fake.store.get(uid), ...s });
+      fake.writes++; fake.store.set(uid, { ...fake.store.get(uid), ...scale });
     },
     async hide(uid: string, hidden: boolean) {
       if (fake.offline) throw new Error('offline');
       fake.store.set(uid, { ...fake.store.get(uid)!, hidden });
       if (hidden) { fake.scores.delete(uid); fake.shame.delete(uid); }
     },
-    async postScore(s: Score) {
+    async postScore(score: Score) {
       if (fake.offline) throw new Error('offline');
       fake.scoreWrites++;
-      const was = fake.scores.get(s.uid);
-      fake.scores.set(s.uid, { ...s, best: Math.max(s.best, was?.best ?? 0), stage: Math.max(s.stage, was?.stage ?? 1) as 1 | 2 | 3 });
+      const was = fake.scores.get(score.uid);
+      fake.scores.set(score.uid, { ...score, best: Math.max(score.best, was?.best ?? 0), stage: Math.max(score.stage, was?.stage ?? 1) as 1 | 2 | 3 });
     },
-    async topScores(n: number) {
+    async topScores(count: number) {
       if (fake.offline || fake.boardDown) throw new Error('offline');
-      return [...fake.scores.values()].sort((a, b) => b.best - a.best).slice(0, n);
+      return [...fake.scores.values()].sort((score, second) => second.best - score.best).slice(0, count);
     },
-    async postShame(s: { uid: string; name: string; lost: number }) { fake.shame.set(s.uid, { ...s }); },
+    async postShame(scale: { uid: string; name: string; lost: number }) { fake.shame.set(scale.uid, { ...scale }); },
     async topShame() { return []; },
   };
   const config = { apiKey: 'test-key', authDomain: 'test', projectId: 'test', appId: 'test' };
   return { fake, backend, config };
 });
-vi.mock('../src/cloud.config', () => ({ firebaseConfig: h.config }));
+vi.mock('../src/cloud.config', () => ({ firebaseConfig: height.config }));
 vi.mock('../src/firebase', () => ({
-  createBackend: () => { if (h.fake.brokenStart) throw new Error('no network'); return h.backend; },
+  createBackend: () => { if (height.fake.brokenStart) throw new Error('no network'); return height.backend; },
 }));
 
-const { fake } = h;
-const $ = (id: string) => document.getElementById(id)!;
+const { fake } = height;
+const elementById = (id: string) => document.getElementById(id)!;
 const SAVE_KEY = 'floe-market-v1', LINK_KEY = 'floe-cloud', NOTE_KEY = 'floe-cloud-note';
 const local = () => localStorage.getItem(SAVE_KEY)!;
 const link = () => JSON.parse(localStorage.getItem(LINK_KEY)!) as { uid: string; on: boolean; base: number };
@@ -67,24 +67,24 @@ const link = () => JSON.parse(localStorage.getItem(LINK_KEY)!) as { uid: string;
  * reload: the game from storage, and the cloud's own notes kept (loadGame clears storage otherwise).
  */
 async function start(save?: SaveFixture, again = false) {
-  const kept = again ? [LINK_KEY, NOTE_KEY].map(k => [k, localStorage.getItem(k)] as const) : [];
-  const g = await loadGame(again ? local() : save);
-  for (const [k, v] of kept) if (v !== null) localStorage.setItem(k, v);
-  g.saveMod.save();
-  const c = await import('../src/cloud');
+  const kept = again ? [LINK_KEY, NOTE_KEY].map(key2 => [key2, localStorage.getItem(key2)] as const) : [];
+  const game = await loadGame(again ? local() : save);
+  for (const [key2, value] of kept) if (value !== null) localStorage.setItem(key2, value);
+  game.saveMod.save();
+  const cloud2 = await import('../src/cloud');
   const reload = vi.fn();
-  c.cloud.reload = reload;
-  return { g, c, reload };
+  cloud2.cloud.reload = reload;
+  return { g: game, c: cloud2, reload };
 }
 /** A save with real progress, as another device would have made it. */
 async function otherGame(money: number) {
-  const o = await loadGame({ money, tiles: bought(...MARKET, 'sushi') });
-  o.saveMod.save();
+  const game = await loadGame({ money, tiles: bought(...MARKET, 'sushi') });
+  game.saveMod.save();
   return local();
 }
-const signIn = async (c: Awaited<ReturnType<typeof start>>['c']) => {
-  c.initCloud();
-  $('cloud').click();
+const signIn = async (color: Awaited<ReturnType<typeof start>>['c']) => {
+  color.initCloud();
+  elementById('cloud').click();
 };
 
 beforeEach(() => {
@@ -94,28 +94,28 @@ beforeEach(() => {
   fake.store.clear();
   fake.scores.clear();
   fake.shame.clear();
-  h.config.apiKey = 'test-key';
+  height.config.apiKey = 'test-key';
 });
 
 describe('cloud saves', () => {
   it("stay out of sight until there's a Firebase project to save to", async () => {
-    h.config.apiKey = '';
+    height.config.apiKey = '';
     const { c } = await start();
     c.initCloud();
-    expect($('cloud').hidden).toBe(true);
+    expect(elementById('cloud').hidden).toBe(true);
   });
 
   it("signing in puts this device's game in the cloud when the account has none", async () => {
     const { c } = await start({ money: 120, tiles: bought('pack') });
     await signIn(c);
     await vi.waitFor(() => expect(fake.store.get('u1')?.data).toBe(local()));
-    await vi.waitFor(() => expect($('cloud').dataset.state).toBe('saved'));
-    expect($('cloudName').textContent).toBe('Pat');
+    await vi.waitFor(() => expect(elementById('cloud').dataset.state).toBe('saved'));
+    expect(elementById('cloudName').textContent).toBe('Pat');
     expect(link()).toMatchObject({ uid: 'u1', on: true });
-    $('cloud').click();
-    expect($('cloudMenu').hidden).toBe(false);
-    expect($('cloudWho').textContent).toBe('Signed in as Pat Smith');
-    expect($('cloudStatus').textContent).toBe('Saved to the cloud just now');
+    elementById('cloud').click();
+    expect(elementById('cloudMenu').hidden).toBe(false);
+    expect(elementById('cloudWho').textContent).toBe('Signed in as Pat Smith');
+    expect(elementById('cloudStatus').textContent).toBe('Saved to the cloud just now');
   });
 
   it("a new device picks up the account's game, and says so after the reload", async () => {
@@ -125,12 +125,12 @@ describe('cloud saves', () => {
     await signIn(c);
     await vi.waitFor(() => expect(reload).toHaveBeenCalled());
     expect(local()).toBe(theirs);
-    expect($('cloudPick').hidden).toBe(true); // nothing here worth asking about
+    expect(elementById('cloudPick').hidden).toBe(true); // nothing here worth asking about
     // after the reload: the cloud's game, and a note about it
     const next = await start(undefined, true);
     expect(next.g.wallet.money).toBe(9000);
     next.c.initCloud();
-    expect($('toast').textContent).toBe('Loaded your game from the cloud');
+    expect(elementById('toast').textContent).toBe('Loaded your game from the cloud');
   });
 
   it('asks which game to keep when both have progress, and keeps the one picked', async () => {
@@ -138,13 +138,13 @@ describe('cloud saves', () => {
     fake.store.set('u1', { data: theirs, savedAt: 1000 });
     const { c, reload } = await start({ money: 250, tiles: bought('pack') });
     await signIn(c);
-    await vi.waitFor(() => expect($('cloudPick').hidden).toBe(false));
-    expect(document.activeElement).toBe($('cloudPick').querySelector('button')); // a dialog: focus goes there
-    expect($('cloudHere').textContent).toBe('Stage 1 · $250 · 1 upgrades · played just now');
-    expect($('cloudThere').textContent).toBe('Stage 2 · $9,000 · 9 upgrades · played just now');
-    ($('cloudPick').querySelector('[data-keep="device"]') as HTMLElement).click();
+    await vi.waitFor(() => expect(elementById('cloudPick').hidden).toBe(false));
+    expect(document.activeElement).toBe(elementById('cloudPick').querySelector('button')); // a dialog: focus goes there
+    expect(elementById('cloudHere').textContent).toBe('Stage 1 · $250 · 1 upgrades · played just now');
+    expect(elementById('cloudThere').textContent).toBe('Stage 2 · $9,000 · 9 upgrades · played just now');
+    (elementById('cloudPick').querySelector('[data-keep="device"]') as HTMLElement).click();
     await vi.waitFor(() => expect(fake.store.get('u1')?.data).toBe(local()));
-    expect($('cloudPick').hidden).toBe(true);
+    expect(elementById('cloudPick').hidden).toBe(true);
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -153,10 +153,10 @@ describe('cloud saves', () => {
     fake.store.set('u1', { data: theirs, savedAt: 1000 });
     const { c, reload } = await start({ money: 250, tiles: bought('pack') });
     await signIn(c);
-    await vi.waitFor(() => expect($('cloudPick').hidden).toBe(false));
-    $('cloudPick').click(); // not on a button: still asking
-    expect($('cloudPick').hidden).toBe(false);
-    ($('cloudPick').querySelector('[data-keep="cloud"] span') as HTMLElement).click();
+    await vi.waitFor(() => expect(elementById('cloudPick').hidden).toBe(false));
+    elementById('cloudPick').click(); // not on a button: still asking
+    expect(elementById('cloudPick').hidden).toBe(false);
+    (elementById('cloudPick').querySelector('[data-keep="cloud"] span') as HTMLElement).click();
     await vi.waitFor(() => expect(reload).toHaveBeenCalled());
     expect(local()).toBe(theirs);
   });
@@ -206,15 +206,15 @@ describe('cloud saves', () => {
     next.c.initCloud();
     await vi.waitFor(() => expect(fake.writes).toBe(2));
     expect(JSON.parse(fake.store.get('u1')!.data)).toMatchObject({ money: 0 });
-    expect($('cloudPick').hidden).toBe(true);
+    expect(elementById('cloudPick').hidden).toBe(true);
   });
 
   it("can't reach the cloud: says so, and the game carries on saving here", async () => {
     fake.offline = true;
     const { c } = await start({ money: 120 });
     await signIn(c);
-    await vi.waitFor(() => expect($('cloud').dataset.state).toBe('offline'));
-    expect($('cloudStatus').textContent).toBe("Can't reach the cloud right now. Your game is still saved on this device.");
+    await vi.waitFor(() => expect(elementById('cloud').dataset.state).toBe('offline'));
+    expect(elementById('cloudStatus').textContent).toBe("Can't reach the cloud right now. Your game is still saved on this device.");
     expect(JSON.parse(local()).money).toBe(120);
   });
 
@@ -222,16 +222,16 @@ describe('cloud saves', () => {
     const { g, c } = await start({ money: 120 });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
-    $('cloud').click();
-    $('cloudOut').click();
+    elementById('cloud').click();
+    elementById('cloudOut').click();
     await vi.waitFor(() => expect(c.cloud.user).toBeNull());
-    expect($('cloudName').textContent).toBe('Sign in');
-    expect($('cloudMenu').hidden).toBe(true);
+    expect(elementById('cloudName').textContent).toBe('Sign in');
+    expect(elementById('cloudMenu').hidden).toBe(true);
     expect(link()).toMatchObject({ uid: 'u1', on: false });
     g.wallet.money += 500; g.saveMod.save();
-    $('cloud').click();
+    elementById('cloud').click();
     await vi.waitFor(() => expect(fake.writes).toBe(2));
-    expect($('cloudPick').hidden).toBe(true);
+    expect(elementById('cloudPick').hidden).toBe(true);
     expect(JSON.parse(fake.store.get('u1')!.data).money).toBe(620);
   });
 
@@ -241,11 +241,11 @@ describe('cloud saves', () => {
     const { c } = await start({ money: 120 });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
-    $('cloud').click(); $('cloudOut').click();
+    elementById('cloud').click(); elementById('cloudOut').click();
     await vi.waitFor(() => expect(c.cloud.user).toBeNull());
     fake.user = { uid: 'u2', name: 'Sam' };
-    $('cloud').click();
-    await vi.waitFor(() => expect($('cloudPick').hidden).toBe(false));
+    elementById('cloud').click();
+    await vi.waitFor(() => expect(elementById('cloudPick').hidden).toBe(false));
     fake.user = { uid: 'u1', name: 'Pat Smith' };
   });
 
@@ -257,8 +257,8 @@ describe('cloud saves', () => {
       ['auth/unauthorized-domain', "Sign-in isn't set up for this site yet"], ['auth/network-request-failed', "Couldn't sign in. Try again"],
     ]) {
       fake.signInError = Object.assign(new Error(code), { code });
-      $('cloud').click();
-      await vi.waitFor(() => expect($('toast').textContent).toBe(msg));
+      elementById('cloud').click();
+      await vi.waitFor(() => expect(elementById('toast').textContent).toBe(msg));
     }
   });
 
@@ -273,7 +273,7 @@ describe('cloud saves', () => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.waitFor(() => expect(c.cloud.state).toBe('idle'));
-    expect($('cloudPick').hidden).toBe(true);
+    expect(elementById('cloudPick').hidden).toBe(true);
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
   });
 
@@ -307,7 +307,7 @@ describe('cloud saves', () => {
     const { c } = await start({ money: 120 });
     localStorage.setItem(LINK_KEY, JSON.stringify({ uid: 'u1', on: true, base: 0, sum: '' }));
     c.initCloud();
-    await vi.waitFor(() => expect($('cloud').dataset.state).toBe('offline'));
+    await vi.waitFor(() => expect(elementById('cloud').dataset.state).toBe('offline'));
     fake.brokenStart = false;
     await vi.advanceTimersByTimeAsync(c.SYNC_EVERY * 1000);
     await vi.waitFor(() => expect(fake.store.get('u1')?.data).toBe(local()));
@@ -318,10 +318,10 @@ describe('cloud saves', () => {
     const { c } = await start({ money: 120 });
     localStorage.setItem(LINK_KEY, JSON.stringify({ uid: 'u1', on: true, base: 0, sum: '' }));
     c.initCloud();
-    await vi.waitFor(() => expect($('cloudName').textContent).toBe('Offline'));
+    await vi.waitFor(() => expect(elementById('cloudName').textContent).toBe('Offline'));
     fake.brokenStart = false;
-    $('cloud').click();
-    await vi.waitFor(() => expect($('cloudName').textContent).toBe('Pat'));
+    elementById('cloud').click();
+    await vi.waitFor(() => expect(elementById('cloudName').textContent).toBe('Pat'));
     expect(fake.signedIn).toBe(true); // picked back up, without a second sign-in
   });
 
@@ -336,14 +336,14 @@ describe('cloud saves', () => {
 });
 
 describe('the scoreboard', () => {
-  const rows = () => [...$('scoresList').children].map(li => li.textContent);
+  const rows = () => [...elementById('scoresList').children].map(li => li.textContent);
   /** The game and the cloud module, with the scoreboard button wired up. */
   async function board(save?: SaveFixture) {
     const started = await start(save);
-    const s = await import('../src/scores');
+    const scores2 = await import('../src/scores');
     started.c.initCloud();
-    s.initScores();
-    return { ...started, s };
+    scores2.initScores();
+    return { ...started, s: scores2 };
   }
   const others = () => {
     fake.scores.set('u7', { uid: 'u7', name: 'Mia Kowalski', best: 52_000, stage: 2 });
@@ -351,22 +351,22 @@ describe('the scoreboard', () => {
   };
 
   it("stays out of sight until there's a Firebase project to keep it in", async () => {
-    h.config.apiKey = '';
+    height.config.apiKey = '';
     await board();
-    expect($('board').hidden).toBe(true);
+    expect(elementById('board').hidden).toBe(true);
   });
 
   it('knows a stage 3 game: the ring under the dock', async () => {
     await board({ money: 300, tiles: bought(...MARKET, 'sushi', 'dohyo') });
-    $('cloud').click();
+    elementById('cloud').click();
     await vi.waitFor(() => expect(fake.scores.get('u1')?.stage).toBe(3));
-    $('board').click();
-    await vi.waitFor(() => expect($('scoresList').querySelector('.stage')?.getAttribute('title')).toBe('The Dohyo Below'));
+    elementById('board').click();
+    await vi.waitFor(() => expect(elementById('scoresList').querySelector('.stage')?.getAttribute('title')).toBe('The Dohyo Below'));
   });
 
   it('a signed-in player goes on it as the game syncs: first name and initial, best cash and stage', async () => {
     const { g, c } = await board({ money: 300, tiles: bought(...MARKET, 'sushi') });
-    $('cloud').click();
+    elementById('cloud').click();
     await vi.waitFor(() => expect(fake.scores.get('u1')).toEqual({ uid: 'u1', name: 'Pat S.', best: 300, stage: 2 }));
     // spending doesn't lower it; nothing new, nothing written
     g.wallet.money = 40; g.saveMod.save();
@@ -383,71 +383,71 @@ describe('the scoreboard', () => {
   it('lists the top players, best first, with the player picked out', async () => {
     others();
     const { c } = await board({ money: 5000 });
-    $('cloud').click();
+    elementById('cloud').click();
     await vi.waitFor(() => expect(c.cloud.state).toBe('saved'));
-    $('board').click();
-    expect($('scores').hidden).toBe(false);
-    expect($('board').getAttribute('aria-expanded')).toBe('true');
-    expect(document.activeElement).toBe($('scoresClose'));
+    elementById('board').click();
+    expect(elementById('scores').hidden).toBe(false);
+    expect(elementById('board').getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(elementById('scoresClose'));
     await vi.waitFor(() => expect(rows()).toEqual([
       '1Mia KowalskiStage 2$52k', '2Pat S. (you)Stage 1$5,000', '3OlaStage 1$900',
     ]));
-    expect($('scoresList').children[1].classList.contains('me')).toBe(true);
-    expect($('scoresMe').textContent).toBe('');
-    expect($('scoresJoin').hidden).toBe(true);
-    $('scoresClose').click();
-    expect($('scores').hidden).toBe(true);
-    expect(document.activeElement).toBe($('board'));
+    expect(elementById('scoresList').children[1].classList.contains('me')).toBe(true);
+    expect(elementById('scoresMe').textContent).toBe('');
+    expect(elementById('scoresJoin').hidden).toBe(true);
+    elementById('scoresClose').click();
+    expect(elementById('scores').hidden).toBe(true);
+    expect(document.activeElement).toBe(elementById('board'));
   });
 
   it("closes with Escape, a tap beside it, or the 🏆 button again", async () => {
     const { s } = await board();
     s.openScores();
-    $('scoresClose').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect($('scores').hidden).toBe(true);
+    elementById('scoresClose').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(elementById('scores').hidden).toBe(true);
     s.openScores();
-    $('scores').querySelector('.card')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect($('scores').hidden).toBe(false); // on the card: stays open
-    $('scores').click();
-    expect($('scores').hidden).toBe(true);
-    $('board').click(); $('board').click();
-    expect($('scores').hidden).toBe(true);
+    elementById('scores').querySelector('.card')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(elementById('scores').hidden).toBe(false); // on the card: stays open
+    elementById('scores').click();
+    expect(elementById('scores').hidden).toBe(true);
+    elementById('board').click(); elementById('board').click();
+    expect(elementById('scores').hidden).toBe(true);
   });
 
   it("shows a player who isn't signed in their own best, and a way to join", async () => {
     others();
     const { g } = await board({ money: 2500 });
     g.wallet.money = 100; // spent since
-    $('board').click();
+    elementById('board').click();
     await vi.waitFor(() => expect(rows()).toEqual(['1Mia KowalskiStage 2$52k', '2OlaStage 1$900']));
-    expect($('scoresMe').textContent).toBe('Your best: $2,500 · Stage 1');
-    expect($('scoresJoin').hidden).toBe(false);
-    $('scoresJoin').click();
-    expect($('scores').hidden).toBe(true);
+    expect(elementById('scoresMe').textContent).toBe('Your best: $2,500 · Stage 1');
+    expect(elementById('scoresJoin').hidden).toBe(false);
+    elementById('scoresJoin').click();
+    expect(elementById('scores').hidden).toBe(true);
     await vi.waitFor(() => expect(fake.scores.get('u1')?.best).toBe(2500));
   });
 
   it("shows a signed-in player who isn't in the top their own line", async () => {
     others();
     const { c } = await board({ money: 10 });
-    $('cloud').click();
+    elementById('cloud').click();
     await vi.waitFor(() => expect(c.cloud.state).toBe('saved'));
     const sc = await import('../src/scores');
     for (let i = 0; i < sc.TOP; i++) fake.scores.set(`x${i}`, { uid: `x${i}`, name: `P${i}`, best: 1000 + i, stage: 1 });
-    $('board').click();
+    elementById('board').click();
     await vi.waitFor(() => expect(rows()).toHaveLength(sc.TOP));
-    expect($('scoresMe').textContent).toBe('You: $10 · Stage 1');
+    expect(elementById('scoresMe').textContent).toBe('You: $10 · Stage 1');
   });
 
   it("says so when it's empty, or can't be reached", async () => {
     const { s } = await board();
     s.openScores();
-    await vi.waitFor(() => expect($('scoresMe').textContent).toBe('Nobody on the scoreboard yet.'));
+    await vi.waitFor(() => expect(elementById('scoresMe').textContent).toBe('Nobody on the scoreboard yet.'));
     s.closeScores();
     fake.boardDown = true;
     s.openScores();
-    await vi.waitFor(() => expect($('scoresMe').textContent).toBe("Can't load the scoreboard right now."));
-    expect($('scoresList').hasAttribute('aria-busy')).toBe(false);
+    await vi.waitFor(() => expect(elementById('scoresMe').textContent).toBe("Can't load the scoreboard right now."));
+    expect(elementById('scoresList').hasAttribute('aria-busy')).toBe(false);
   });
 
   it('shows a first name and the initial of the last, never a full name or an email', async () => {
@@ -467,7 +467,7 @@ describe('the scoreboard', () => {
 });
 
 describe('showing on the scoreboards', () => {
-  const toggle = () => $('boardsToggle') as HTMLButtonElement;
+  const toggle = () => elementById('boardsToggle') as HTMLButtonElement;
   /** A signed-in player with a best and a worst bet, both up, and the cloud's menu open. */
   async function onBoth() {
     const started = await start({ money: 300 });
@@ -476,17 +476,17 @@ describe('showing on the scoreboards', () => {
     await signIn(started.c);
     await vi.waitFor(() => expect(fake.shame.get('u1')?.name).toBe('Pat S.'));
     expect(fake.scores.get('u1')?.name).toBe('Pat S.');
-    $('cloud').click();
+    elementById('cloud').click();
     return started;
   }
 
   it('starts on, saying how the player shows, under Privacy in the settings', async () => {
     await onBoth();
-    expect($('privacyCard').contains(toggle())).toBe(true);
-    expect($('boards').hidden).toBe(false);
+    expect(elementById('privacyCard').contains(toggle())).toBe(true);
+    expect(elementById('boards').hidden).toBe(false);
     expect(toggle().getAttribute('aria-checked')).toBe('true');
     expect(toggle().disabled).toBe(false);
-    expect($('boardsNote').textContent).toBe('As Pat S.');
+    expect(elementById('boardsNote').textContent).toBe('As Pat S.');
   });
 
   it('off takes both entries down and puts nothing new up; on puts them back', async () => {
@@ -496,7 +496,7 @@ describe('showing on the scoreboards', () => {
     expect(fake.scores.has('u1')).toBe(false);
     expect(fake.shame.has('u1')).toBe(false);
     expect(fake.store.get('u1')?.hidden).toBe(true);
-    expect($('boardsNote').textContent).toBe('Hidden from other players');
+    expect(elementById('boardsNote').textContent).toBe('Hidden from other players');
     // a new best, synced: still off
     const { addMoney } = await import('../src/wallet');
     addMoney(5000); g.saveMod.save();
@@ -519,7 +519,7 @@ describe('showing on the scoreboards', () => {
     await vi.waitFor(() => expect(c.cloud.state).toBe('saved'));
     expect(fake.scores.has('u1')).toBe(false);
     expect(fake.store.get('u1')?.hidden).toBe(true); // the save went up, the choice stayed
-    $('cloud').click();
+    elementById('cloud').click();
     expect(toggle().getAttribute('aria-checked')).toBe('false');
   });
 
@@ -527,7 +527,7 @@ describe('showing on the scoreboards', () => {
     await onBoth();
     fake.offline = true;
     toggle().click();
-    await vi.waitFor(() => expect($('toast').textContent).toBe("Couldn't reach the cloud. Try again"));
+    await vi.waitFor(() => expect(elementById('toast').textContent).toBe("Couldn't reach the cloud. Try again"));
     expect(toggle().getAttribute('aria-checked')).toBe('true');
     expect(toggle().disabled).toBe(false);
     expect(fake.scores.has('u1')).toBe(true);
@@ -536,8 +536,8 @@ describe('showing on the scoreboards', () => {
   it("isn't there signed out, and can't be switched until the account's been read", async () => {
     const { c } = await start();
     c.initCloud();
-    expect($('boards').hidden).toBe(true);
+    expect(elementById('boards').hidden).toBe(true);
     expect(toggle().disabled).toBe(true);
-    expect($('boardsNote').textContent).toBe('');
+    expect(elementById('boardsNote').textContent).toBe('');
   });
 });

@@ -52,7 +52,7 @@ if (import.meta.env.MODE === 'demo') void import('./demo');
 // the UI kit's showcase, ?ui=kit (uiShowcase.ts): in dev and demo builds only
 if ((import.meta.env.DEV || import.meta.env.MODE === 'demo') && new URLSearchParams(location.search).get('ui') === 'kit') void import('./uiShowcase');
 // Cooking Hazard's greybox, ?arcade=on (hazardPlay.ts): the arcade cabinet's fight, in dev and demo builds only
-if ((import.meta.env.DEV || import.meta.env.MODE === 'demo') && new URLSearchParams(location.search).get('arcade') === 'on') void import('./hazardPlay').then(m => m.openHazard());
+if ((import.meta.env.DEV || import.meta.env.MODE === 'demo') && new URLSearchParams(location.search).get('arcade') === 'on') void import('./hazardPlay').then(model => model.openHazard());
 
 const restartBtn = document.getElementById('restart')!, restartText = document.getElementById('restartText')!;
 let armT: ReturnType<typeof setTimeout> | undefined;
@@ -75,7 +75,7 @@ restartBtn.addEventListener('click', () => {
 
 // ---------- loop ----------
 const camTarget = player.g.position.clone(), look = camTarget.clone(), camOff = OFF.clone(), aim = look.clone();
-const smooth = (k: number) => k * k * (3 - 2 * k);
+const smooth = (factor: number) => factor * factor * (3 - 2 * factor);
 let last = performance.now();
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
 
@@ -98,8 +98,8 @@ function frame(now: number) {
   if (view.snap) { camTarget.copy(player.g.position); view.snap = false; }
   camTarget.lerp(player.g.position, Math.min(1, dt * 6));
   look.copy(camTarget).lerp(view.focus, view.k);
-  const k = cameraScale() * view.zoom * view.close, near = closeUp(dt);
-  camOff.copy(OFF).multiplyScalar(k).lerp(CLOSE, near);
+  const factor = cameraScale() * view.zoom * view.close, near = closeUp(dt);
+  camOff.copy(OFF).multiplyScalar(factor).lerp(CLOSE, near);
   camera.position.copy(look).add(camOff);
   // a little over the player's feet; something else in view, at its middle
   aim.set(look.x, look.y + 0.4 * (1 - view.k) + (CLOSE_AIM - 0.4) * near, look.z);
@@ -108,32 +108,32 @@ function frame(now: number) {
   // Mr. Fugu's offer cuts to its own view of the hatch, and eases back to the player afterwards.
   drawOffer();
   if (offerCam.k > 0) {
-    const b = smooth(offerCam.k), s = offerCam.shake * 0.25;
-    camera.position.lerp(offerCam.pos, b);
-    aim.lerp(offerCam.look, b);
-    if (s) camera.position.add(shakeOffset.set((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, 0));
+    const second = smooth(offerCam.k), scale = offerCam.shake * 0.25;
+    camera.position.lerp(offerCam.pos, second);
+    aim.lerp(offerCam.look, second);
+    if (scale) camera.position.add(shakeOffset.set((Math.random() - 0.5) * scale, (Math.random() - 0.5) * scale, 0));
   }
   // a win's finish, close and low on the pair at the straw (dohyo.ts)
-  if (finishCam.k > 0) { const b = smooth(finishCam.k); camera.position.lerp(finishCam.pos, b); aim.lerp(finishCam.look, b); }
+  if (finishCam.k > 0) { const second2 = smooth(finishCam.k); camera.position.lerp(finishCam.pos, second2); aim.lerp(finishCam.look, second2); }
   // the way south: Mr. Fugu with his matchbook, and the doorman looking you over at his door (southDoor.ts)
-  if (wayCam.k > 0) { const b = smooth(wayCam.k); camera.position.lerp(wayCam.pos, b); aim.lerp(wayCam.look, b); }
+  if (wayCam.k > 0) { const second3 = smooth(wayCam.k); camera.position.lerp(wayCam.pos, second3); aim.lerp(wayCam.look, second3); }
   // one of the Family introducing himself in the Undertow (meet.ts)
   drawMeet();
-  if (meetCam.k > 0) { const b = smooth(meetCam.k); camera.position.lerp(meetCam.pos, b); aim.lerp(meetCam.look, b); }
+  if (meetCam.k > 0) { const second4 = smooth(meetCam.k); camera.position.lerp(meetCam.pos, second4); aim.lerp(meetCam.look, second4); }
   // playing paddle ball on the beach (beach.ts): in on the court from the side
   drawBeach();
-  if (beachCam.k > 0) { const b = smooth(beachCam.k); camera.position.lerp(beachCam.pos, b); aim.lerp(beachCam.look, b); }
+  if (beachCam.k > 0) { const second5 = smooth(beachCam.k); camera.position.lerp(beachCam.pos, second5); aim.lerp(beachCam.look, second5); }
   // the cooking show at the pot: its own camera on the stew (chanko.ts), jolting a little on a chop
   if (showCam.k > 0) {
-    const b = smooth(showCam.k), s = reduceMotion.matches ? 0 : showShake();
-    camera.position.lerp(showCam.pos, b); aim.lerp(showCam.look, b);
-    if (s) camera.position.add(shakeOffset.set(jitter(-s, s), jitter(-s, s), jitter(-s, s)));
+    const second6 = smooth(showCam.k), scale2 = reduceMotion.matches ? 0 : showShake();
+    camera.position.lerp(showCam.pos, second6); aim.lerp(showCam.look, second6);
+    if (scale2) camera.position.add(shakeOffset.set(jitter(-scale2, scale2), jitter(-scale2, scale2), jitter(-scale2, scale2)));
   }
   // tipsy: the view sways and rolls (not for players who'd rather less motion)
   const sway = tipsy.t > 0 && !reduceMotion.matches ? tipsyK() : 0;
   if (sway) { aim.x += Math.sin(now / 760) * 0.45 * sway; aim.z += Math.cos(now / 910) * 0.3 * sway; }
   // a big hit in the ring, seen from the watch spot (not for players who'd rather less motion)
-  if (view.shake && !reduceMotion.matches) { const s = view.shake * 0.35; camera.position.add(shakeOffset.set(jitter(-s, s), jitter(-s, s), jitter(-s, s))); }
+  if (view.shake && !reduceMotion.matches) { const scale3 = view.shake * 0.35; camera.position.add(shakeOffset.set(jitter(-scale3, scale3), jitter(-scale3, scale3), jitter(-scale3, scale3))); }
   camera.lookAt(aim);
   if (sway) camera.rotateZ(Math.sin(now / 580) * 0.09 * sway);
   fog.near = 34 * view.zoom; fog.far = 70 * view.zoom;

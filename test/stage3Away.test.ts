@@ -13,16 +13,16 @@ const LINES = { rice: { n: 6, up: 1 }, fish: { n: 6, up: 1 }, mush: { n: 6, up: 
 const BUSY = { beaten: 4, tier: 3, slide: true, resto: 3, pantry: { rice: 40, fish: 40, mush: 40 }, hires: HANDS, lines: LINES };
 /** A game in stage 3, the player up top (`level` 0) or down in the cellar (1). */
 async function game(level: 0 | 1, ring: object, save: SaveFixture = {}) {
-  const g = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level, reviews: Array(20).fill(5), ring, ...save } as SaveFixture);
+  const game2 = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level, reviews: Array(20).fill(5), ring, ...save } as SaveFixture);
   const [fight, levelCull, render, cellar, layout] = await Promise.all([
     import('../src/fight'), import('../src/levelCull'), import('../src/render'), import('../src/cellar'), import('../src/layout'),
   ]);
-  return { g, fight, levelCull, render, cellar, layout, F: () => fight.currentFight() };
+  return { g: game2, fight, levelCull, render, cellar, layout, F: () => fight.currentFight() };
 }
 /** Chips made over `s` seconds: into the wallet, or piled up on the cellar's floor to be scooped (chipPiles.ts). */
-const chipsOver = ({ g, F }: Awaited<ReturnType<typeof game>>, s: number) => {
+const chipsOver = ({ g, F }: Awaited<ReturnType<typeof game>>, scale: number) => {
   const held = () => g.wallet.money / 1000 + F().piles.bar + F().piles.mama, m0 = held();
-  for (let i = 0; i < s; i++) g.run(1);
+  for (let i = 0; i < scale; i++) g.run(1);
   return held() - m0;
 };
 
@@ -30,11 +30,11 @@ describe('the cellar, with the player upstairs', () => {
   it('holds still, and pays what it makes on its own, as much as it makes running', async () => {
     const running = chipsOver(await game(1, BUSY), 300);
     const up = await game(0, BUSY), { F, fight } = up;
-    const rate = fight.idleRate(), t = F().t, crew = JSON.stringify(F().crew);
+    const rate = fight.idleRate(), time = F().t, crew = JSON.stringify(F().crew);
     expect(rate * 60).toBeGreaterThan(100);
     const paid = chipsOver(up, 300);
     // (nothing moves down there: its clock, its hands)
-    expect([F().t, JSON.stringify(F().crew)]).toEqual([t, crew]);
+    expect([F().t, JSON.stringify(F().crew)]).toEqual([time, crew]);
     // at the rate it worked out, a chip at a time, and within a few percent of the cellar running for those 5 minutes
     expect(paid).toBeCloseTo(rate * 300, -1);
     expect(Math.abs(paid - running) / running).toBeLessThan(0.08);
@@ -52,9 +52,9 @@ describe('the cellar, with the player upstairs', () => {
     const { setLevel } = await import('../src/stage');
     setLevel(false);
     expect(layout.level.down).toBe(false);
-    const t = F().t;
+    const time = F().t;
     g.run(2);
-    expect(F().t).toBeGreaterThan(t + 1.5);
+    expect(F().t).toBeGreaterThan(time + 1.5);
     expect(fight.idleRate()).toBe(0);
   }, 30_000);
 
@@ -64,23 +64,23 @@ describe('the cellar, with the player upstairs', () => {
     const { setLevel } = await import('../src/stage');
     setLevel(false);
     g.run(1);
-    const below = (o: Object3D) => !!o.userData.below;
-    const fans = render.scene.children.filter(o => below(o) && o !== cellar.cellar);
+    const below = (object: Object3D) => !!object.userData.below;
+    const fans = render.scene.children.filter(object => below(object) && object !== cellar.cellar);
     expect(fans.length).toBeGreaterThan(0);
-    const was = render.scene.children.filter(o => o.visible);
+    const was = render.scene.children.filter(object => object.visible);
     expect(cellar.cellar.visible).toBe(true);
     const show = levelCull.hideAbove();
     // (for the render: the cellar, its fans' meshes and whatever's wholly down there, and nothing up in the world)
-    const gone = was.filter(o => !o.visible), box = new Box3();
+    const gone = was.filter(object => !object.visible), box = new Box3();
     expect(gone).toContain(cellar.cellar);
-    expect(fans.every(o => !o.visible)).toBe(true);
-    for (const o of gone) expect(below(o) || box.setFromObject(o).max.y < layout.CELLAR_Y + 15).toBe(true);
+    expect(fans.every(object => !object.visible)).toBe(true);
+    for (const object of gone) expect(below(object) || box.setFromObject(object).max.y < layout.CELLAR_Y + 15).toBe(true);
     show();
-    expect(was.every(o => o.visible)).toBe(true);
+    expect(was.every(object2 => object2.visible)).toBe(true);
     // down the ladder: drawn
     setLevel(true);
     const show2 = levelCull.hideAbove();
-    expect([cellar.cellar.visible, fans.every(o => o.visible)]).toEqual([true, true]);
+    expect([cellar.cellar.visible, fans.every(object2 => object2.visible)]).toEqual([true, true]);
     show2();
   }, 30_000);
 
@@ -90,9 +90,9 @@ describe('the cellar, with the player upstairs', () => {
     const { g, layout } = await game(0, { beaten: 1, lines: { mush: { n: 1 } } });
     g.run(2);
     const { ring } = await import('../src/dohyo');
-    const shown = [ring.champ, ring.rival, ring.partner, ring.gyoji].filter(o => o.visible);
+    const shown = [ring.champ, ring.rival, ring.partner, ring.gyoji].filter(group => group.visible);
     expect(shown.length).toBeGreaterThan(0);
-    for (const o of shown) expect(new Box3().setFromObject(o).max.y).toBeLessThan(layout.CELLAR_Y + 15);
+    for (const group of shown) expect(new Box3().setFromObject(group).max.y).toBeLessThan(layout.CELLAR_Y + 15);
   }, 30_000);
 });
 
@@ -100,9 +100,9 @@ describe('the world up top, with the player down in the cellar', () => {
   it('holds still: the belt, the diners', async () => {
     const { g } = await game(1, BUSY, { plates: 30 });
     g.run(2);
-    const { sushi } = g.restaurant, was = JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(d => d.g.position)]);
+    const { sushi } = g.restaurant, was = JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(diner => diner.g.position)]);
     g.run(30);
-    expect(JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(d => d.g.position)])).toBe(was);
+    expect(JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(diner => diner.g.position)])).toBe(was);
   }, 30_000);
 
   it("pays the player's share of what its tills were taking: none while it's Mr. Fugu's rent, all once he's bought out", async () => {

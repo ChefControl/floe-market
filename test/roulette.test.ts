@@ -3,17 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { colorOf, resultLine, startRound, WHEEL, type Bet } from '../src/roulette';
 
 /** A random number that spins the wheel to pocket `n`. */
-const landOn = (n: number) => () => (WHEEL.indexOf(n as typeof WHEEL[number]) + 0.5) / WHEEL.length;
+const landOn = (count: number) => () => (WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / WHEEL.length;
 /** Plays a round of `stake` on `bet` that lands on pocket `n`, for a player with plenty of cash. */
-const play = (bet: Bet, stake: number, n: number) => startRound(bet, stake, 1000, landOn(n))!;
+const play = (bet: Bet, stake: number, count: number) => startRound(bet, stake, 1000, landOn(count))!;
 
 describe('the wheel', () => {
   it('has 37 distinct pockets: 18 red, 18 black, one green zero', () => {
     expect(new Set(WHEEL).size).toBe(37);
-    expect([...WHEEL].sort((a, b) => a - b)).toEqual([...Array(37).keys()]);
+    expect([...WHEEL].sort((first, second) => first - second)).toEqual([...Array(37).keys()]);
     const colors = WHEEL.map(colorOf);
-    expect(colors.filter(c => c === 'red')).toHaveLength(18);
-    expect(colors.filter(c => c === 'green')).toEqual(['green']);
+    expect(colors.filter(pocketColor => pocketColor === 'red')).toHaveLength(18);
+    expect(colors.filter(pocketColor => pocketColor === 'green')).toEqual(['green']);
     expect(colorOf(0)).toBe('green');
   });
 

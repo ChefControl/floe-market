@@ -64,50 +64,50 @@ let root: Object3D | null = null, drawn: Group, walked = false, lastPass = -1;
  * Draws `o` (and everything in it now) pooled, from now on, and leaves it out of the merging (batch.ts: its pools draw
  * it, standing still or not). For things made over and over that move about; returns it.
  */
-export function pooled<T extends Object3D>(o: T): T {
-  if (items.has(o)) return o;
-  const it: Item = { o, pieces: [], placed: undefined };
-  items.set(o, it);
-  it.pieces = piecesOf(o).map(newPiece);
-  o.userData.noBatch = true;
-  o.addEventListener('added', () => live.add(it));
-  o.addEventListener('removed', () => { live.delete(it); strays.delete(it); });
-  if (o.parent) live.add(it);
-  return o;
+export function pooled<Item2 extends Object3D>(object: Item2): Item2 {
+  if (items.has(object)) return object;
+  const it: Item = { o: object, pieces: [], placed: undefined };
+  items.set(object, it);
+  it.pieces = piecesOf(object).map(newPiece);
+  object.userData.noBatch = true;
+  object.addEventListener('added', () => live.add(it));
+  object.addEventListener('removed', () => { live.delete(it); strays.delete(it); });
+  if (object.parent) live.add(it);
+  return object;
 }
 
 /** The meshes in `o` now (not those of anything pooled itself that's put in it: that draws them), its own and
  *  everything in it watched for what's put in or taken out. */
-function piecesOf(o: Object3D, c: Object3D = o, list: Mesh[] = []) {
-  if (c !== o && items.has(c)) return list;
-  if (watched.get(c) !== o) {
-    if (!watched.has(c)) {
-      c.addEventListener('childadded', heard);
-      c.addEventListener('childremoved', heard);
+function piecesOf(object: Object3D, object2: Object3D = object, list: Mesh[] = []) {
+  if (object2 !== object && items.has(object2)) return list;
+  if (watched.get(object2) !== object) {
+    if (!watched.has(object2)) {
+      object2.addEventListener('childadded', heard);
+      object2.addEventListener('childremoved', heard);
     }
-    watched.set(c, o);
+    watched.set(object2, object);
   }
-  if ((c as Mesh).isMesh) {
-    if (!masks.has(c as Mesh)) masks.set(c as Mesh, c.layers.mask);
-    list.push(c as Mesh);
+  if ((object2 as Mesh).isMesh) {
+    if (!masks.has(object2 as Mesh)) masks.set(object2 as Mesh, object2.layers.mask);
+    list.push(object2 as Mesh);
   }
-  for (const k of c.children) piecesOf(o, k, list);
+  for (const object3 of object2.children) piecesOf(object, object3, list);
   return list;
 }
 function heard(this: Object3D) {
-  const o = watched.get(this);
-  if (!o || !root) return;
+  const object = watched.get(this);
+  if (!object || !root) return;
   // (one taken out of it earlier, and changed since: no longer its)
-  let p: Object3D | null = this.parent;
-  while (p && p !== o) p = p.parent;
-  if (this === o || p) changed.add(o); else watched.delete(this);
+  let point: Object3D | null = this.parent;
+  while (point && point !== object) point = point.parent;
+  if (this === object || point) changed.add(object); else watched.delete(this);
 }
-const newPiece = (m: Mesh): Piece => ({
-  m, pool: null, cast: false, recv: false, order: 0, clear: false, seen: false, cuts: 0, start: 0, count: 0,
+const newPiece = (mesh2: Mesh): Piece => ({
+  m: mesh2, pool: null, cast: false, recv: false, order: 0, clear: false, seen: false, cuts: 0, start: 0, count: 0,
   flipped: false, moved: NaN, placed: undefined,
 });
 /** Draws a piece itself again, as it did before it was pooled. */
-const letGo = (m: Mesh) => { m.layers.mask = masks.get(m)!; };
+const letGo = (mesh2: Mesh) => { mesh2.layers.mask = masks.get(mesh2)!; };
 
 /** Starts drawing what's pooled in `scene`, each time it's drawn (after whatever it does before that already). */
 export function drawPooled(scene: Scene) {
@@ -118,24 +118,24 @@ export function drawPooled(scene: Scene) {
   drawn.matrixAutoUpdate = false;
   scene.add(drawn);
   const before = scene.onBeforeRender;
-  scene.onBeforeRender = function (renderer, s, camera, ...rest) {
-    before.call(this, renderer, s, camera, ...rest);
-    fill(renderer, s, camera);
+  scene.onBeforeRender = function (renderer, scene2, camera, ...rest) {
+    before.call(this, renderer, scene2, camera, ...rest);
+    fill(renderer, scene2, camera);
   };
 }
 
 /** Whether `o` and everything it's in are showing (1) or not (0), in the scene that's drawn; -1 in a group that's out
  *  of it. */
-function inView(o: Object3D) {
-  let p = o, seen = o.visible;
-  for (; p.parent; p = p.parent) seen &&= p.parent.visible;
-  return p !== root ? -1 : seen ? 1 : 0;
+function inView(object: Object3D) {
+  let point = object, seen = object.visible;
+  for (; point.parent; point = point.parent) seen &&= point.parent.visible;
+  return point !== root ? -1 : seen ? 1 : 0;
 }
 /** Whether piece `m` and everything it's in, up to the thing it's part of, `o`, are showing (and it's still in `o`). */
-function showing(m: Object3D, o: Object3D) {
-  let p: Object3D | null = m;
-  for (; p && p !== o; p = p.parent) if (!p.visible) return false;
-  return p === o;
+function showing(object: Object3D, object2: Object3D) {
+  let point: Object3D | null = object;
+  for (; point && point !== object2; point = point.parent) if (!point.visible) return false;
+  return point === object2;
 }
 
 /** How many times a piece's pool has been looked up (for the tests). */
@@ -144,48 +144,48 @@ export const lookups = { n: 0 };
 /** The pool piece `c` is drawn in as it is now, or null if it has to draw itself. `still`: its world matrix hasn't been
  *  worked out since it was last looked at. (A shape's morphs, and a material's being a shader or changing its own, are
  *  looked at only when its shape or material changes: they're set as it's made.) */
-function poolFor(c: Piece, still: boolean) {
-  const m = c.m, mat = m.material as Material, g = m.geometry, r = g.drawRange;
-  if (g !== c.geo || m.material !== c.mat || m.castShadow !== c.cast || m.receiveShadow !== c.recv || m.renderOrder !== c.order
-    || mat.transparent !== c.clear || mat.visible !== c.seen || (mat.clippingPlanes?.length ?? 0) !== c.cuts
-    || m.onBeforeShadow !== c.shadow || m.userData.shadowFrom !== c.from || r.start !== c.start || r.count !== c.count) {
-    c.geo = g; c.mat = m.material; c.cast = m.castShadow; c.recv = m.receiveShadow; c.order = m.renderOrder;
-    c.clear = mat.transparent; c.seen = mat.visible; c.cuts = mat.clippingPlanes?.length ?? 0;
-    c.shadow = m.onBeforeShadow; c.from = m.userData.shadowFrom; c.start = r.start; c.count = r.count;
-    c.pool = poolOf(m);
+function poolFor(piece: Piece, still: boolean) {
+  const mesh2 = piece.m, mat = mesh2.material as Material, geometry2 = mesh2.geometry, drawRange2 = geometry2.drawRange;
+  if (geometry2 !== piece.geo || mesh2.material !== piece.mat || mesh2.castShadow !== piece.cast || mesh2.receiveShadow !== piece.recv || mesh2.renderOrder !== piece.order
+    || mat.transparent !== piece.clear || mat.visible !== piece.seen || (mat.clippingPlanes?.length ?? 0) !== piece.cuts
+    || mesh2.onBeforeShadow !== piece.shadow || mesh2.userData.shadowFrom !== piece.from || drawRange2.start !== piece.start || drawRange2.count !== piece.count) {
+    piece.geo = geometry2; piece.mat = mesh2.material; piece.cast = mesh2.castShadow; piece.recv = mesh2.receiveShadow; piece.order = mesh2.renderOrder;
+    piece.clear = mat.transparent; piece.seen = mat.visible; piece.cuts = mat.clippingPlanes?.length ?? 0;
+    piece.shadow = mesh2.onBeforeShadow; piece.from = mesh2.userData.shadowFrom; piece.start = drawRange2.start; piece.count = drawRange2.count;
+    piece.pool = poolOf(mesh2);
     still = false;
   }
-  if (!c.pool) return null;
+  if (!piece.pool) return null;
   // turned inside out (scaled by a negative amount): three.js winds a mesh's triangles the other way, but not an instance's
   if (!still) {
-    const e = m.matrixWorld.elements;
-    c.flipped = e[0] * (e[5] * e[10] - e[6] * e[9]) - e[4] * (e[1] * e[10] - e[2] * e[9]) + e[8] * (e[1] * e[6] - e[2] * e[5]) < 0;
+    const elements2 = mesh2.matrixWorld.elements;
+    piece.flipped = elements2[0] * (elements2[5] * elements2[10] - elements2[6] * elements2[9]) - elements2[4] * (elements2[1] * elements2[10] - elements2[2] * elements2[9]) + elements2[8] * (elements2[1] * elements2[6] - elements2[2] * elements2[5]) < 0;
   }
-  return c.flipped ? null : c.pool;
+  return piece.flipped ? null : piece.pool;
 }
 
 /** The pool `m` is drawn in as it is now, but for which way it's turned, or null if it has to draw itself. */
-function poolOf(m: Mesh) {
+function poolOf(mesh2: Mesh) {
   lookups.n++;
-  const mat = m.material as Material, g = m.geometry;
-  if (Array.isArray(m.material) || m.constructor !== Mesh || m.renderOrder) return null;
+  const mat = mesh2.material as Material, geometry2 = mesh2.geometry;
+  if (Array.isArray(mesh2.material) || mesh2.constructor !== Mesh || mesh2.renderOrder) return null;
   if (mat.transparent || !mat.visible || mat.clippingPlanes?.length || (mat as ShaderMaterial).isShaderMaterial
     || mat.onBeforeCompile !== Material.prototype.onBeforeCompile) return null;
-  if (m.onBeforeShadow !== plain.onBeforeShadow || m.userData.shadowFrom !== undefined) return null;
-  if (g.drawRange.start || g.drawRange.count !== Infinity || Object.keys(g.morphAttributes).length) return null;
-  let byMat = pools.get(g);
-  if (!byMat) pools.set(g, byMat = new Map<Material, Pool[]>());
+  if (mesh2.onBeforeShadow !== plain.onBeforeShadow || mesh2.userData.shadowFrom !== undefined) return null;
+  if (geometry2.drawRange.start || geometry2.drawRange.count !== Infinity || Object.keys(geometry2.morphAttributes).length) return null;
+  let byMat = pools.get(geometry2);
+  if (!byMat) pools.set(geometry2, byMat = new Map<Material, Pool[]>());
   let four = byMat.get(mat);
   if (!four) byMat.set(mat, four = []);
-  const k = (m.castShadow ? 2 : 0) + (m.receiveShadow ? 1 : 0);
-  return four[k] ??= newPool(g, mat, m.castShadow, m.receiveShadow, ROOM);
+  const factor = (mesh2.castShadow ? 2 : 0) + (mesh2.receiveShadow ? 1 : 0);
+  return four[factor] ??= newPool(geometry2, mat, mesh2.castShadow, mesh2.receiveShadow, ROOM);
 }
 
-function newPool(g: BufferGeometry, mat: Material, cast: boolean, recv: boolean, room: number): Pool {
+function newPool(geometry2: BufferGeometry, mat: Material, cast: boolean, recv: boolean, room: number): Pool {
   const mesh = quietly(() => {
     let copy = copies.get(mat);
     if (!copy) copies.set(mat, copy = mat.clone());
-    return new InstancedMesh(g, copy, room);
+    return new InstancedMesh(geometry2, copy, room);
   }, own);
   mesh.name = 'pooled';
   mesh.castShadow = cast; mesh.receiveShadow = recv;
@@ -196,9 +196,9 @@ function newPool(g: BufferGeometry, mat: Material, cast: boolean, recv: boolean,
   mesh.boundingBox = new Box3(); mesh.boundingSphere = new Sphere();
   // (only the places changed are sent up; three.js forgets which once it's sent them, but not when it sends the
   // whole thing as it's first drawn)
-  const a = mesh.instanceMatrix;
-  a.setUsage(DynamicDrawUsage);
-  a.onUpload(() => a.clearUpdateRanges());
+  const first = mesh.instanceMatrix;
+  first.setUsage(DynamicDrawUsage);
+  first.onUpload(() => first.clearUpdateRanges());
   mesh.raycast = () => {};
   mesh.count = 0; mesh.visible = false;
   drawn.add(mesh);
@@ -206,28 +206,28 @@ function newPool(g: BufferGeometry, mat: Material, cast: boolean, recv: boolean,
 }
 
 /** Makes `p` twice the room, keeping what's in it (sent up whole, as a new mesh is). */
-function grow(p: Pool) {
-  const old = p.mesh, { mesh } = newPool(old.geometry, p.src, old.castShadow, old.receiveShadow, old.instanceMatrix.count * 2);
+function grow(point: Pool) {
+  const old = point.mesh, { mesh } = newPool(old.geometry, point.src, old.castShadow, old.receiveShadow, old.instanceMatrix.count * 2);
   mesh.instanceMatrix.array.set(old.instanceMatrix.array);
   drawn.remove(old);
   old.dispose();
-  p.mesh = mesh;
+  point.mesh = mesh;
 }
 
 /** Each frame, before it's drawn (the world's matrices are up to date): every showing piece into its pool. */
 function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
-  for (const p of used) p.n = 0;
+  for (const point of used) point.n = 0;
   // what's been put in or taken out: looked at again. A piece taken out draws itself (one put in something else
   // that's pooled, and showing, goes back into a pool below, as it's drawn)
-  for (const o of changed) {
-    const it = items.get(o)!, was = new Map(it.pieces.map(c => [c.m, c])), now = piecesOf(o).map(m => {
-      const c = was.get(m);
-      was.delete(m);
-      return c ?? newPiece(m);
+  for (const object of changed) {
+    const it = items.get(object)!, was = new Map(it.pieces.map(piece => [piece.m, piece])), now = piecesOf(object).map(mesh2 => {
+      const piece = was.get(mesh2);
+      was.delete(mesh2);
+      return piece ?? newPiece(mesh2);
     });
-    for (const m of was.keys()) {
-      letGo(m);
-      if (watched.get(m) === o) watched.delete(m);
+    for (const mesh2 of was.keys()) {
+      letGo(mesh2);
+      if (watched.get(mesh2) === object) watched.delete(mesh2);
     }
     it.pieces = now;
   }
@@ -239,52 +239,52 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
   const fast = walked && placementPass() !== lastPass && root!.visible;
   lastPass = placementPass();
   for (const it of live) {
-    const o = it.o, r = fast ? it.placed ??= o.placed : undefined;
-    const v = r && r.walkedAt === placementPass() ? 1 : inView(o);
-    if (v < 0) {
+    const object2 = it.o, placed2 = fast ? it.placed ??= object2.placed : undefined;
+    const value = placed2 && placed2.walkedAt === placementPass() ? 1 : inView(object2);
+    if (value < 0) {
       // (in a group that's out of the scene: let go of after a while, so a group thrown away isn't kept for good)
-      const n = (strays.get(it) ?? 0) + 1;
-      if (n < STRAY) strays.set(it, n);
-      else { strays.delete(it); live.delete(it); for (const c of it.pieces) letGo(c.m); }
+      const count2 = (strays.get(it) ?? 0) + 1;
+      if (count2 < STRAY) strays.set(it, count2);
+      else { strays.delete(it); live.delete(it); for (const piece of it.pieces) letGo(piece.m); }
       continue;
     }
     if (strays.size) strays.delete(it);
-    if (!v) continue;
-    for (const c of it.pieces) {
-      const m = c.m, q = fast ? c.placed ??= m.placed : undefined, marked = q !== undefined && q.walkedAt === placementPass();
-      if (!marked && !showing(m, o)) continue;
+    if (!value) continue;
+    for (const piece2 of it.pieces) {
+      const mesh3 = piece2.m, placed3 = fast ? piece2.placed ??= mesh3.placed : undefined, marked = placed3 !== undefined && placed3.walkedAt === placementPass();
+      if (!marked && !showing(mesh3, object2)) continue;
       // (what it does as it's drawn: its look for the graphics, items.ts, and anything put on top of that)
-      if (m.onBeforeRender !== plain.onBeforeRender) m.onBeforeRender(renderer, scene, camera, m.geometry, m.material as Material, null!);
+      if (mesh3.onBeforeRender !== plain.onBeforeRender) mesh3.onBeforeRender(renderer, scene, camera, mesh3.geometry, mesh3.material as Material, null!);
       // (its world matrix not worked out since it was last looked at: `place`'s marks hold only for what it walked)
-      const p = poolFor(c, marked && q.movedAt === c.moved);
-      c.moved = marked ? q.movedAt : NaN;
-      if (!p) { letGo(m); continue; }
-      m.layers.mask = 0;
-      if (p.n === p.mesh.instanceMatrix.count) grow(p);
+      const pool2 = poolFor(piece2, marked && placed3.movedAt === piece2.moved);
+      piece2.moved = marked ? placed3.movedAt : NaN;
+      if (!pool2) { letGo(mesh3); continue; }
+      mesh3.layers.mask = 0;
+      if (pool2.n === pool2.mesh.instanceMatrix.count) grow(pool2);
       // the same piece in the same place as when it was last put there, and not moved since: it's there already
-      const k = p.n++;
-      used.add(p);
-      if (marked && p.who[k] === m && q.movedAt <= p.at[k]) continue;
-      p.mesh.instanceMatrix.array.set(m.matrixWorld.elements, k * 16);
-      p.who[k] = m; p.at[k] = marked ? placementPass() : -Infinity;
-      if (k < p.lo) p.lo = k;
-      if (k > p.hi) p.hi = k;
+      const factor = pool2.n++;
+      used.add(pool2);
+      if (marked && pool2.who[factor] === mesh3 && placed3.movedAt <= pool2.at[factor]) continue;
+      pool2.mesh.instanceMatrix.array.set(mesh3.matrixWorld.elements, factor * 16);
+      pool2.who[factor] = mesh3; pool2.at[factor] = marked ? placementPass() : -Infinity;
+      if (factor < pool2.lo) pool2.lo = factor;
+      if (factor > pool2.hi) pool2.hi = factor;
     }
   }
-  for (const p of used) {
-    const mesh = p.mesh, a = mesh.instanceMatrix;
-    mesh.count = p.n; mesh.visible = p.n > 0;
+  for (const pool3 of used) {
+    const mesh = pool3.mesh, first = mesh.instanceMatrix;
+    mesh.count = pool3.n; mesh.visible = pool3.n > 0;
     // (three.js clears what's to be sent once it's sent it: one not sent yet, the pool not drawn since, is widened)
-    if (p.hi >= p.lo) {
-      const r = a.updateRanges[0], start = p.lo * 16, end = (p.hi + 1) * 16;
-      if (r) { const was = r.start + r.count; r.start = Math.min(r.start, start); r.count = Math.max(was, end) - r.start; }
-      else a.addUpdateRange(start, end - start);
-      a.needsUpdate = true;
+    if (pool3.hi >= pool3.lo) {
+      const radius = first.updateRanges[0], start = pool3.lo * 16, end = (pool3.hi + 1) * 16;
+      if (radius) { const was = radius.start + radius.count; radius.start = Math.min(radius.start, start); radius.count = Math.max(was, end) - radius.start; }
+      else first.addUpdateRange(start, end - start);
+      first.needsUpdate = true;
     }
-    p.lo = Infinity; p.hi = -1;
+    pool3.lo = Infinity; pool3.hi = -1;
     // (what was in the places not drawn now isn't kept: what's thrown away goes)
-    p.who.length = p.at.length = p.n;
-    if (!p.n) used.delete(p);
+    pool3.who.length = pool3.at.length = pool3.n;
+    if (!pool3.n) used.delete(pool3);
   }
 }
 
@@ -293,7 +293,7 @@ export function poolsNow() {
   const out: { geo: BufferGeometry; mat: Material; cast: boolean; recv: boolean; n: number; mesh: InstancedMesh }[] = [];
   for (const [geo, byMat] of pools) {
     for (const [mat, four] of byMat) {
-      for (const p of four) if (p) out.push({ geo, mat, cast: p.mesh.castShadow, recv: p.mesh.receiveShadow, n: p.mesh.count, mesh: p.mesh });
+      for (const point of four) if (point) out.push({ geo, mat, cast: point.mesh.castShadow, recv: point.mesh.receiveShadow, n: point.mesh.count, mesh: point.mesh });
     }
   }
   return out;

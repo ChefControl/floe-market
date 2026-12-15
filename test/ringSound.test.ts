@@ -6,62 +6,62 @@ import { fake, type FakeNode, type FakeParam, installFakeAudio, level, nameBuses
 import { bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE } from './helpers';
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
-const near = (f: number, want: number) => Math.abs(f - want) < 1;
+const near = (item: number, want: number) => Math.abs(item - want) < 1;
 
 /** A stage 3 game with sound on: down in the cellar (`down`), the cellar as `ring` has it. */
 async function ringWithSound(down = true, ring: Record<string, unknown> = {}) {
   installFakeAudio();
-  const g = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: down ? 1 : 0, reviews: Array(20).fill(5), ring });
+  const game2 = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: down ? 1 : 0, reviews: Array(20).fill(5), ring });
   const [audio, dohyo, music, ringSound] = await Promise.all([import('../src/audio'), import('../src/dohyo'), import('../src/music'), import('../src/ringSound')]);
-  g.press('x'); g.press('x', 'keyup'); nameBuses(audio.buses);
-  const play = (seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) { fake.now += 1 / 60; g.game.tick(1 / 60); } };
-  const since = (fn: () => void) => { const n = fake.played.length; fn(); return fake.played.slice(n); };
-  return { g, audio, dohyo, music, ringSound, play, since };
+  game2.press('x'); game2.press('x', 'keyup'); nameBuses(audio.buses);
+  const play = (seconds: number) => { for (let time = 0; time < seconds; time += 1 / 60) { fake.now += 1 / 60; game2.game.tick(1 / 60); } };
+  const since = (fn: () => void) => { const count = fake.played.length; fn(); return fake.played.slice(count); };
+  return { g: game2, audio, dohyo, music, ringSound, play, since };
 }
-const tunes = (ps: Played[]) => ps.filter(p => p.bus === 'music');
+const tunes = (ps: Played[]) => ps.filter(point => point.bus === 'music');
 
 describe('the gloop ring', () => {
   it('plays down in the cellar as it was made: the soft, sagging bass round C2 to start, then more as the bosses fall', async () => {
     const early = await ringWithSound();
     const start = tunes(early.since(() => early.play(24)));
     expect(early.audio.key.root).toBe(63); // the game's sounds in E-flat major: C minor's pentatonic
-    expect(start.some(p => p.type === 'custom' && near(p.f, hz(36)))).toBe(true); // the gloop on C2
-    expect(start.some(p => p.type === 'sine' && near(p.f, hz(36)))).toBe(true); // and the sine under it
-    expect(start.some(p => p.f === 66)).toBe(false); // the drums come with the bosses
-    expect(start.some(p => p.type === 'custom' && p.f > hz(57) && p.f < hz(76))).toBe(false); // and so does the tune
+    expect(start.some(point => point.type === 'custom' && near(point.f, hz(36)))).toBe(true); // the gloop on C2
+    expect(start.some(point => point.type === 'sine' && near(point.f, hz(36)))).toBe(true); // and the sine under it
+    expect(start.some(point => point.f === 66)).toBe(false); // the drums come with the bosses
+    expect(start.some(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76))).toBe(false); // and so does the tune
 
     const half = await ringWithSound(true, { beaten: 2 });
     const mid = tunes(half.since(() => half.play(24)));
-    expect(mid.some(p => p.f === 66)).toBe(true); // taiko
-    expect(mid.some(p => p.kind === 'noise' && p.f === 1500)).toBe(true); // the wet slap
-    expect(mid.some(p => p.type === 'custom' && p.f > hz(57) && p.f < hz(76))).toBe(false); // not the tune yet
+    expect(mid.some(point => point.f === 66)).toBe(true); // taiko
+    expect(mid.some(point => point.kind === 'noise' && point.f === 1500)).toBe(true); // the wet slap
+    expect(mid.some(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76))).toBe(false); // not the tune yet
 
     const built = await ringWithSound(true, RING_DONE);
     const full = tunes(built.since(() => built.play(24)));
-    expect(full.some(p => p.f === 66)).toBe(true); // taiko
-    expect(full.some(p => p.f === 784)).toBe(true); // the clappers
-    expect(full.some(p => p.type === 'custom' && p.f > hz(57) && p.f < hz(76))).toBe(true); // the shamisen
-    expect(full.some(p => p.type === 'triangle' && p.f < 110)).toBe(true); // the low drone
+    expect(full.some(point => point.f === 66)).toBe(true); // taiko
+    expect(full.some(point => point.f === 784)).toBe(true); // the clappers
+    expect(full.some(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76))).toBe(true); // the shamisen
+    expect(full.some(point => point.type === 'triangle' && point.f < 110)).toBe(true); // the low drone
   // (it plays the ring's whole music through, in a cellar loaded twice: about 30 s on CI under coverage)
   }, 60_000);
 
   it("plays in the cellar's damp room: a reverb and an echo on the drums, the tune and the bubbles, but not on the bass", async () => {
-    const s = await ringWithSound(true, RING_DONE);
+    const scale = await ringWithSound(true, RING_DONE);
     // (the voices kept wired up after they end, to follow where each one goes)
     fake.hold = true;
-    const m = tunes(s.since(() => s.play(12)));
+    const played2 = tunes(scale.since(() => scale.play(12)));
     /** Whether a voice reaches the room's reverb (a convolver) on its way out. */
-    const wet = (p: Played) => {
+    const wet = (point: Played) => {
       const seen = new Set<FakeNode>();
-      const go = (n: FakeNode): boolean => {
-        if (seen.has(n)) return false;
-        seen.add(n);
-        return ('buffer' in n && !('loop' in n)) || n.outs.some(go);
+      const go = (fakeNode: FakeNode): boolean => {
+        if (seen.has(fakeNode)) return false;
+        seen.add(fakeNode);
+        return ('buffer' in fakeNode && !('loop' in fakeNode)) || fakeNode.outs.some(go);
       };
-      return go(p.src);
+      return go(point.src);
     };
-    const taiko = m.filter(p => p.f === 66), shami = m.filter(p => p.type === 'custom' && p.f > hz(57) && p.f < hz(76));
-    const bass = m.filter(p => p.type === 'custom' && near(p.f, hz(36)));
+    const taiko = played2.filter(point => point.f === 66), shami = played2.filter(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76));
+    const bass = played2.filter(point => point.type === 'custom' && near(point.f, hz(36)));
     expect(taiko.length && shami.length && bass.length).toBeTruthy();
     expect(taiko.every(wet)).toBe(true);
     expect(shami.every(wet)).toBe(true);
@@ -70,33 +70,33 @@ describe('the gloop ring', () => {
   }, 60_000);
 
   it('gives way to the café band up on the dock, and comes back down the ladder', async () => {
-    const s = await ringWithSound(false);
-    const up = tunes(s.since(() => s.play(8)));
-    expect(up.some(p => p.type === 'custom')).toBe(false);
-    expect(up.some(p => p.type === 'sine' && p.f > 180 && p.f < 380)).toBe(true); // the electric piano
-    s.g.stage.setLevel(true);
-    const down = tunes(s.since(() => s.play(6)));
-    expect(down.some(p => p.type === 'custom')).toBe(true);
+    const scale = await ringWithSound(false);
+    const up = tunes(scale.since(() => scale.play(8)));
+    expect(up.some(point => point.type === 'custom')).toBe(false);
+    expect(up.some(point => point.type === 'sine' && point.f > 180 && point.f < 380)).toBe(true); // the electric piano
+    scale.g.stage.setLevel(true);
+    const down = tunes(scale.since(() => scale.play(6)));
+    expect(down.some(point => point.type === 'custom')).toBe(true);
   });
 
   it('has no pops: every note starts from silence, and nothing is high-pitched', async () => {
-    const s = await ringWithSound(true, RING_DONE);
-    const m = tunes(s.since(() => s.play(30))).filter(p => !p.loop && p.f >= 20);
-    expect(m.length).toBeGreaterThan(100);
-    expect(m.filter(p => p.from !== 0)).toEqual([]);
-    expect(m.filter(p => p.kind === 'tone' && p.f >= 4000)).toEqual([]);
+    const scale = await ringWithSound(true, RING_DONE);
+    const played2 = tunes(scale.since(() => scale.play(30))).filter(point => !point.loop && point.f >= 20);
+    expect(played2.length).toBeGreaterThan(100);
+    expect(played2.filter(point => point.from !== 0)).toEqual([]);
+    expect(played2.filter(point => point.kind === 'tone' && point.f >= 4000)).toEqual([]);
   }, 30_000);
 
   it("keeps the shamisen low and on the chords: B-flat 3 to E-flat 5, never a half step off the chord's notes", async () => {
     const { music } = await ringWithSound();
     const chords = [[0, 3, 7], [0, 3, 7], [8, 0, 3], [10, 2, 5]];
-    music.GLOOP_TUNE.forEach((bar, b) => {
-      const pcs = chords[b % 4];
-      for (const n of bar) {
-        expect(n.m).toBeGreaterThanOrEqual(58);
-        expect(n.m).toBeLessThanOrEqual(75);
-        if (n.s % 4 === 0) expect(pcs).toContain(n.m % 12);
-        expect(pcs.some(p => [1, 11].includes(((n.m - p) % 12 + 12) % 12))).toBe(false);
+    music.GLOOP_TUNE.forEach((bar, index) => {
+      const pcs = chords[index % 4];
+      for (const note of bar) {
+        expect(note.m).toBeGreaterThanOrEqual(58);
+        expect(note.m).toBeLessThanOrEqual(75);
+        if (note.s % 4 === 0) expect(pcs).toContain(note.m % 12);
+        expect(pcs.some(pc => [1, 11].includes(((note.m - pc) % 12 + 12) % 12))).toBe(false);
       }
     });
   });
@@ -104,94 +104,94 @@ describe('the gloop ring', () => {
 
 describe('the crowd', () => {
   it('reacts to every moment of a bout, in voices: men and women shouting, babbling between, and clapping', async () => {
-    const s = await ringWithSound();
-    const heard = s.since(() => s.play(30)).filter(p => p.bus === 'sfx');
+    const scale = await ringWithSound();
+    const heard = scale.since(() => scale.play(30)).filter(point => point.bus === 'sfx');
     // a voice: the vocal folds' buzz (a custom wave) at a speaking or shouting pitch, through its vowel's formants
-    const voices = heard.filter(p => p.kind === 'tone' && p.type === 'custom' && p.f >= 90 && p.f <= 300);
+    const voices = heard.filter(point => point.kind === 'tone' && point.type === 'custom' && point.f >= 90 && point.f <= 300);
     expect(voices.length).toBeGreaterThan(60);
-    expect(voices.some(p => p.f < 170)).toBe(true); // men
-    expect(voices.some(p => p.f > 185)).toBe(true); // and women
-    expect(heard.some(p => p.kind === 'tone' && p.f === 82)).toBe(true); // the charge's thud
-    expect(heard.filter(p => p.kind === 'noise' && p.f >= 1100 && p.f <= 2300).length).toBeGreaterThan(50); // applause
+    expect(voices.some(point => point.f < 170)).toBe(true); // men
+    expect(voices.some(point => point.f > 185)).toBe(true); // and women
+    expect(heard.some(point => point.kind === 'tone' && point.f === 82)).toBe(true); // the charge's thud
+    expect(heard.filter(point => point.kind === 'noise' && point.f >= 1100 && point.f <= 2300).length).toBeGreaterThan(50); // applause
     // and no more of the old shouts, noise through a formant, that sounded like wind
-    expect(heard.some(p => p.kind === 'noise' && [480, 420, 700, 1000].includes(p.f))).toBe(false);
+    expect(heard.some(point => point.kind === 'noise' && [480, 420, 700, 1000].includes(point.f))).toBe(false);
   }, 30_000);
 
   it('cheers a moment with a dozen people at once, each their own pitch', async () => {
-    const s = await ringWithSound();
-    s.play(0.5);
-    s.ringSound.crowd.size = 1; // (a hall full of them)
-    const cheer = s.since(() => s.ringSound.react('win')).filter(p => p.type === 'custom');
+    const scale = await ringWithSound();
+    scale.play(0.5);
+    scale.ringSound.crowd.size = 1; // (a hall full of them)
+    const cheer = scale.since(() => scale.ringSound.react('win')).filter(point => point.type === 'custom');
     expect(cheer.length).toBeGreaterThanOrEqual(12);
-    expect(new Set(cheer.map(p => Math.round(p.f))).size).toBeGreaterThanOrEqual(10);
+    expect(new Set(cheer.map(point => Math.round(point.f))).size).toBeGreaterThanOrEqual(10);
   });
 
   it('roars down in the cellar, and is only a murmur through the floor from the dock', async () => {
-    const s = await ringWithSound();
+    const scale = await ringWithSound();
     const [cellar, fight] = await Promise.all([import('../src/cellar'), import('../src/fight')]);
-    s.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
+    scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
     while (fight.toStall(false)); // (soup on the bar for the fans, so they stay to watch)
-    s.play(27); // (into the first fight: the fans buy soup for 20 s, sit down for 5, then the charge)
-    const ring = fake.played.find(p => p.loop && p.f === 520)!;
+    scale.play(27); // (into the first fight: the fans buy soup for 20 s, sit down for 5, then the charge)
+    const ring = fake.played.find(point => point.loop && point.f === 520)!;
     const below = level(ring);
     expect(below).toBeGreaterThan(0.2);
-    s.g.stage.setLevel(false);
-    s.play(2);
+    scale.g.stage.setLevel(false);
+    scale.play(2);
     expect(level(ring)).toBeLessThan(below * 0.3);
     // and down there, nothing from outside: no sea
-    s.g.stage.setLevel(true);
-    s.play(3);
-    expect(level(fake.played.find(p => p.loop && p.f === 420)!)).toBe(0);
+    scale.g.stage.setLevel(true);
+    scale.play(3);
+    expect(level(fake.played.find(point => point.loop && point.f === 420)!)).toBe(0);
   }, 30_000);
 
   it("hears nothing from the world above down in the cellar, and nothing from the cellar but the crowd up there", async () => {
-    const s = await ringWithSound();
+    const scale = await ringWithSound();
     const [sfx, cellar] = await Promise.all([import('../src/sfx'), import('../src/cellar')]);
-    s.play(0.1);
+    scale.play(0.1);
     // (a moment apart, as the register only rings so often)
-    const till = (y: number) => { s.play(0.15); return s.since(() => sfx.till({ x: 0, y, z: 3 } as never)).filter(p => p.bus === 'sfx'); };
+    const till = (y: number) => { scale.play(0.15); return scale.since(() => sfx.till({ x: 0, y, z: 3 } as never)).filter(point => point.bus === 'sfx'); };
     expect(till(1)).toEqual([]); // the restaurant's register, overhead
     expect(till(cellar.CY).length).toBeGreaterThan(0); // a till down here
-    s.g.stage.setLevel(false);
-    s.play(0.1);
+    scale.g.stage.setLevel(false);
+    scale.play(0.1);
     expect(till(1).length).toBeGreaterThan(0);
     expect(till(cellar.CY)).toEqual([]);
   });
 
   it('plays the recorded crowd once its recordings are in: one continuous crowd, its layers following the bout', async () => {
-    const s = await ringWithSound();
+    const scale = await ringWithSound();
     const LEN = { murmur: 20, chant: 11, roar: 10, applause: 10, cheer1: 8, cheer2: 11.5, swell: 7 } as const;
-    for (const [k, duration] of Object.entries(LEN)) s.audio.setClip(k as keyof typeof LEN, { duration, name: k } as unknown as AudioBuffer);
-    s.g.player.g.position.set(-3.4, -30, 3.6); // by the ring
-    s.play(0.5);
-    const named = (p: Played) => (p.src as unknown as { buffer?: { name?: string } }).buffer?.name;
-    const loop = (k: string) => fake.played.find(p => p.loop && named(p) === k)!;
+    for (const [key2, duration] of Object.entries(LEN)) scale.audio.setClip(key2 as keyof typeof LEN, { duration, name: key2 } as unknown as AudioBuffer);
+    scale.g.player.g.position.set(-3.4, -30, 3.6); // by the ring
+    scale.play(0.5);
+    const named = (point: Played) => (point.src as unknown as { buffer?: { name?: string } }).buffer?.name;
+    const loop = (key3: string) => fake.played.find(point => point.loop && named(point) === key3)!;
     // the murmur, the chant and the roar loop the whole time: no stopping and starting between moments
-    for (const k of ['murmur', 'chant', 'roar']) expect(loop(k)).toBeTruthy();
+    for (const key3 of ['murmur', 'chant', 'roar']) expect(loop(key3)).toBeTruthy();
     const chant = () => level(loop('chant')), roar = () => level(loop('roar'));
     // from here, only the crowd's own clock runs (the game's own bouts would cheer over this one), with a full hall
-    const run = (secs: number) => { for (let t = 0; t < secs; t += 1 / 60) { fake.now += 1 / 60; s.ringSound.updRingSound(1 / 60); } };
-    s.ringSound.crowd.size = 1; run(4);
+    const run = (secs: number) => { for (let time = 0; time < secs; time += 1 / 60) { fake.now += 1 / 60; scale.ringSound.updRingSound(1 / 60); } };
+    scale.ringSound.crowd.size = 1; run(4);
     // the wrestlers step up: the chant builds, a beat louder on each stamp
-    s.ringSound.react('billing'); run(0.3);
+    scale.ringSound.react('billing'); run(0.3);
     const stepping = chant();
     expect(stepping).toBeGreaterThan(0);
-    s.ringSound.react('stomp'); run(0.1);
+    scale.ringSound.react('stomp'); run(0.1);
     expect(chant()).toBeGreaterThan(stepping);
     // the hush: the chant and the roar fall away
-    s.ringSound.react('crouch'); run(1);
+    scale.ringSound.react('crouch'); run(1);
     expect(chant()).toBeLessThan(0.01);
     expect(roar()).toBeLessThan(0.01);
     // the charge: the roar surges, and stays up through the push
-    s.ringSound.react('charge'); run(0.1);
+    scale.ringSound.react('charge'); run(0.1);
     const surge = roar();
     expect(surge).toBeGreaterThan(0.05);
     run(2);
     expect(roar()).toBeGreaterThan(surge * 0.3);
     // the win: a cheer over it, then the roar drains away gradually, back to the murmur
-    const win = s.since(() => s.ringSound.react('win'));
-    expect(win.map(named).some(n => n === 'cheer1' || n === 'cheer2')).toBe(true);
-    expect(win.some(p => p.type === 'custom')).toBe(false); // no synthesised voices
+    const win = scale.since(() => scale.ringSound.react('win'));
+    expect(win.map(named).some(label => label === 'cheer1' || label === 'cheer2')).toBe(true);
+    expect(win.some(point => point.type === 'custom')).toBe(false); // no synthesised voices
     run(1); const after1 = roar();
     run(1.5); const after2 = roar();
     run(4); const after6 = roar();
@@ -199,42 +199,42 @@ describe('the crowd', () => {
     expect(after2).toBeGreaterThan(after6);
     expect(after6).toBeLessThan(0.01);
     // no synthesised babble with the recorded murmur in
-    expect(s.since(() => s.play(3)).filter(p => p.type === 'custom' && p.bus === 'sfx')).toEqual([]);
+    expect(scale.since(() => scale.play(3)).filter(point => point.type === 'custom' && point.bus === 'sfx')).toEqual([]);
   });
 
   it("is silent in an empty hall but for the wrestlers' thuds, swells as the fans come in, and dies away as they go", async () => {
-    const s = await ringWithSound();
+    const scale = await ringWithSound();
     const [cellar, swarm, fight] = await Promise.all([import('../src/cellar'), import('../src/swarm'), import('../src/fight')]);
-    for (const k of ['murmur', 'chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const) s.audio.setClip(k, { duration: 10, name: k } as unknown as AudioBuffer);
-    s.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
-    const named = (p: Played) => (p.src as unknown as { buffer?: { name?: string } }).buffer?.name;
-    const murmur = () => level(fake.played.find(p => p.loop && named(p) === 'murmur')!);
+    for (const factor of ['murmur', 'chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const) scale.audio.setClip(factor, { duration: 10, name: factor } as unknown as AudioBuffer);
+    scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
+    const named = (point: Played) => (point.src as unknown as { buffer?: { name?: string } }).buffer?.name;
+    const murmur = () => level(fake.played.find(point => point.loop && named(point) === 'murmur')!);
     // the cellar just opened: nobody's in yet, and there's no murmur
-    s.play(0.2);
+    scale.play(0.2);
     expect(swarm.inHall()).toBe(0);
     expect(murmur()).toBeLessThan(0.002);
     // a moment of the fight then is only the ring's own thud: no cheer, no voices
-    expect(s.since(() => s.ringSound.react('win'))).toEqual([]);
-    const charge = s.since(() => s.ringSound.react('charge'));
+    expect(scale.since(() => scale.ringSound.react('win'))).toEqual([]);
+    const charge = scale.since(() => scale.ringSound.react('charge'));
     expect(charge.length).toBeGreaterThan(0);
-    expect(charge.some(p => !!named(p) || p.type === 'custom')).toBe(false);
+    expect(charge.some(point => !!named(point) || point.type === 'custom')).toBe(false);
     // the fans come in: the hall's murmur grows with them
     const levels: number[] = [];
-    for (let i = 0; i < 3; i++) { s.play(3); levels.push(murmur()); }
+    for (let i = 0; i < 3; i++) { scale.play(3); levels.push(murmur()); }
     expect(swarm.inHall()).toBeGreaterThan(0);
     expect(levels[0]).toBeGreaterThan(0.01);
     expect(levels[2]).toBeGreaterThan(levels[0]);
     // nothing on the bar, so once they sit down the hungry ones all go home, and it dies away with them
-    for (let t = 0; t < 60 && !(fight.currentFight().bout.phase !== 'prep' && swarm.inHall() === 0); t += 1) s.play(1);
+    for (let time = 0; time < 60 && !(fight.currentFight().bout.phase !== 'prep' && swarm.inHall() === 0); time += 1) scale.play(1);
     expect(swarm.inHall()).toBe(0);
-    s.play(4);
+    scale.play(4);
     expect(murmur()).toBeLessThan(0.002);
   }, 60_000);
 
   it('carries the crowd by room: all of it at the ringside, half across the arena, low in the kitchen, lower in the prep hall, very low in the office', async () => {
-    const s = await ringWithSound();
+    const scale = await ringWithSound();
     const [cellar, layout, plan] = await Promise.all([import('../src/cellar'), import('../src/layout'), import('../src/cellarPlan')]);
-    const hears = (x: number, z: number, down = true) => s.ringSound.hearsAt({ x, z }, down);
+    const hears = (x: number, z: number, down = true) => scale.ringSound.hearsAt({ x, z }, down);
     const ringside = hears(cellar.RING.x + 1, cellar.RING.z + 5);
     const stands = hears(cellar.RING.x, layout.ARENA.z0 + 1.5); // the back stands
     const farArena = hears(layout.ARENA.x0 + 0.5, layout.ARENA.z1 - 0.5); // the back door's corner
@@ -243,7 +243,7 @@ describe('the crowd', () => {
     const prep = hears(plan.BIN_PADS.rice.x, plan.BIN_PADS.rice.z);
     const office = hears(cellar.OFFICE.x, cellar.OFFICE.z + 1.5);
     const dock = hears(cellar.RING.x, cellar.RING.z, false);
-    const L = layout, undertow = [L.DEN, L.LOANS, L.VIP, L.CARDS].map(r => hears((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2));
+    const loser = layout, undertow = [loser.DEN, loser.LOANS, loser.VIP, loser.CARDS].map(radius => hears((radius.x0 + radius.x1) / 2, (radius.z0 + radius.z1) / 2));
     expect(ringside).toBe(1);
     expect(undertow).toEqual([0, 0, 0, 0]); // none of it behind the Undertow's doors
     expect(stands).toBeGreaterThan(0.95); // among the crowd
@@ -257,51 +257,51 @@ describe('the crowd', () => {
   });
 
   it("plays the recorded crowd's layers at that, easing as the player goes through a doorway", async () => {
-    const s = await ringWithSound();
+    const scale = await ringWithSound();
     const [cellar, plan] = await Promise.all([import('../src/cellar'), import('../src/cellarPlan')]);
-    for (const k of ['murmur', 'chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const) s.audio.setClip(k, { duration: 10, name: k } as unknown as AudioBuffer);
-    const roar = () => level(fake.played.find(p => p.loop && (p.src as unknown as { buffer?: { name?: string } }).buffer?.name === 'roar')!);
-    const run = (secs: number) => { for (let t = 0; t < secs; t += 1 / 60) { fake.now += 1 / 60; s.ringSound.updRingSound(1 / 60); } };
-    s.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5);
+    for (const factor of ['murmur', 'chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const) scale.audio.setClip(factor, { duration: 10, name: factor } as unknown as AudioBuffer);
+    const roar = () => level(fake.played.find(point => point.loop && (point.src as unknown as { buffer?: { name?: string } }).buffer?.name === 'roar')!);
+    const run = (secs: number) => { for (let time = 0; time < secs; time += 1 / 60) { fake.now += 1 / 60; scale.ringSound.updRingSound(1 / 60); } };
+    scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5);
     // (a full hall: the room's the only thing that changes)
-    const full = () => { s.ringSound.crowd.size = 1; };
-    s.play(0.2); full(); run(4); s.ringSound.react('charge'); run(1);
+    const full = () => { scale.ringSound.crowd.size = 1; };
+    scale.play(0.2); full(); run(4); scale.ringSound.react('charge'); run(1);
     const ringside = roar();
     // into the kitchen: it eases down, rather than dropping at once
-    s.g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
-    s.play(1 / 60); full(); s.ringSound.react('charge'); run(0.05);
+    scale.g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
+    scale.play(1 / 60); full(); scale.ringSound.react('charge'); run(0.05);
     expect(roar()).toBeGreaterThan(ringside * 0.4);
-    run(2); s.ringSound.react('charge'); run(0.2);
+    run(2); scale.ringSound.react('charge'); run(0.2);
     expect(roar()).toBeLessThan(ringside * 0.3); // (the hearth room hears about a quarter)
     // the office: next to nothing
-    s.g.player.g.position.set(cellar.OFFICE.x, cellar.CY, cellar.OFFICE.z + 1.5);
-    s.play(2); full(); s.ringSound.react('charge'); run(0.2);
+    scale.g.player.g.position.set(cellar.OFFICE.x, cellar.CY, cellar.OFFICE.z + 1.5);
+    scale.play(2); full(); scale.ringSound.react('charge'); run(0.2);
     expect(roar()).toBeLessThan(ringside * 0.1);
   });
 
   it('moves no filter as it works up (one moved every frame can blow up): its voices fade from a hubbub over to shouts', async () => {
-    const s = await ringWithSound();
+    const scale = await ringWithSound();
     const cellar = await import('../src/cellar');
-    s.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
-    s.play(0.1);
+    scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
+    scale.play(0.1);
     // every filter an endless sound goes through, watched from here on
     const moved: string[] = [];
-    for (const p of fake.played.filter(q => q.loop)) {
-      for (let n: FakeNode | undefined = p.src; n && !fake.buses.has(n); n = n.outs[0]) {
-        const f = (n as FakeNode & { frequency?: FakeParam; Q?: FakeParam }).Q && (n as FakeNode & { frequency: FakeParam }).frequency;
-        if (!f) continue;
-        for (const k of ['setValueAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime', 'setTargetAtTime'] as const) {
-          const was = f[k].bind(f);
-          f[k] = (v: number) => { moved.push(`${p.f} Hz: ${k}(${v})`); return was(v); };
+    for (const point of fake.played.filter(played2 => played2.loop)) {
+      for (let index: FakeNode | undefined = point.src; index && !fake.buses.has(index); index = index.outs[0]) {
+        const fakeParam = (index as FakeNode & { frequency?: FakeParam; Q?: FakeParam }).Q && (index as FakeNode & { frequency: FakeParam }).frequency;
+        if (!fakeParam) continue;
+        for (const factor of ['setValueAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime', 'setTargetAtTime'] as const) {
+          const was = fakeParam[factor].bind(fakeParam);
+          fakeParam[factor] = (value: number) => { moved.push(`${point.f} Hz: ${factor}(${value})`); return was(value); };
         }
       }
     }
     // into the first fight (the fans buy soup for 20 s, sit down for 5, then the charge), the synthesised crowd on
-    const bed = (f: number) => level(fake.played.find(p => p.loop && p.f === f)!);
+    const bed = (item: number) => level(fake.played.find(played2 => played2.loop && played2.f === item)!);
     let hubbub = 0, shouts = 0, excite = 0;
-    for (let t = 0; t < 30; t += 0.5) {
-      s.play(0.5);
-      hubbub = Math.max(hubbub, bed(850)); shouts = Math.max(shouts, bed(1300)); excite = Math.max(excite, s.ringSound.crowd.excite);
+    for (let time = 0; time < 30; time += 0.5) {
+      scale.play(0.5);
+      hubbub = Math.max(hubbub, bed(850)); shouts = Math.max(shouts, bed(1300)); excite = Math.max(excite, scale.ringSound.crowd.excite);
     }
     expect(excite).toBeGreaterThan(0.8);
     expect(hubbub).toBeGreaterThan(0);
@@ -312,17 +312,17 @@ describe('the crowd', () => {
   it("loops the recorded crowd short of each recording's end, where Chrome 152 can stick on a loop", async () => {
     // (left to loop the whole recording, Chrome 152 works out the end as its length ÷ the rate × the rate, which can land
     // a hair past the last frame: it sticks there, and the filter after it rings up into a horn, roomTone.ts's loopable)
-    const s = await ringWithSound();
+    const scale = await ringWithSound();
     const LEN = { murmur: 20, chant: 11, roar: 10, applause: 10, cheer1: 8, cheer2: 11.5, swell: 7 } as const;
-    for (const [k, duration] of Object.entries(LEN)) s.audio.setClip(k as keyof typeof LEN, { duration, name: k } as unknown as AudioBuffer);
-    s.g.player.g.position.set(-3.4, -30, 3.6); // by the ring
-    s.play(0.5);
-    const named = (p: Played) => (p.src as unknown as { buffer?: { name?: string } }).buffer?.name;
-    for (const k of ['murmur', 'chant', 'roar'] as const) {
-      const src = fake.played.find(p => p.loop && named(p) === k)!.src as unknown as { loopStart: number; loopEnd: number };
-      expect(src.loopStart, k).toBeGreaterThan(0);
-      expect(src.loopEnd, k).toBeGreaterThan(src.loopStart);
-      expect(LEN[k] - src.loopEnd, k).toBeGreaterThan(0.05); // thousands of frames short of the end
+    for (const [key2, duration] of Object.entries(LEN)) scale.audio.setClip(key2 as keyof typeof LEN, { duration, name: key2 } as unknown as AudioBuffer);
+    scale.g.player.g.position.set(-3.4, -30, 3.6); // by the ring
+    scale.play(0.5);
+    const named = (point: Played) => (point.src as unknown as { buffer?: { name?: string } }).buffer?.name;
+    for (const factor of ['murmur', 'chant', 'roar'] as const) {
+      const src = fake.played.find(point => point.loop && named(point) === factor)!.src as unknown as { loopStart: number; loopEnd: number };
+      expect(src.loopStart, factor).toBeGreaterThan(0);
+      expect(src.loopEnd, factor).toBeGreaterThan(src.loopStart);
+      expect(LEN[factor] - src.loopEnd, factor).toBeGreaterThan(0.05); // thousands of frames short of the end
     }
   });
 });

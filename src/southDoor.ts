@@ -45,10 +45,10 @@ import { viewSize } from './viewSize';
  *  a little higher than the stall's sides; its middle, `MID`. Built in a frame of its own (`root`), as if it stood along x facing -z:
  *  its `x` along it from the hinge, its front (the restroom's side) to -z; turned so it stands along the wall, its
  *  front to the east. */
-const DX = CLUB_DOOR.x, Z0 = CLUB_DOOR.z0, W = CLUB_DOOR.z1 - CLUB_DOOR.z0, H = 1.8;
-const MID = { x: DX, z: Z0 + W / 2 };
+const DX = CLUB_DOOR.x, Z0 = CLUB_DOOR.z0, winner = CLUB_DOOR.z1 - CLUB_DOOR.z0, height = 1.8;
+const MID = { x: DX, z: Z0 + winner / 2 };
 /** A place `along` the door from its middle (south), `out` in front of it (east, into the restroom), at height `y`. */
-const by = (v: Vector3, along: number, y: number, out: number) => v.set(DX + out, y, MID.z + along);
+const by = (vector: Vector3, along: number, y: number, out: number) => vector.set(DX + out, y, MID.z + along);
 /** Where the player comes to try the stall (just outside its front, while it's taped across), how near, and how far
  *  off to walk before trying it again; and where they step to inside it, in the scene. */
 const FRONT = { x: STALL.x1 + 0.25, z: MID.z }, INSIDE = { x: DX + 0.95, z: MID.z };
@@ -72,45 +72,45 @@ let built: Built | null = null;
 function build(): Built {
   return built ??= apart(() => {
     const root = new Group(); root.position.set(DX, 0, Z0); root.rotation.y = -Math.PI / 2; cellar.add(root);
-    const box = (parent: Object3D, c: number | MeshLambertMaterial, x: number, y: number, z: number, sx: number, sy: number, sz: number, cast = true) => {
-      const m = mesh(G.box, c, x, y, z, cast); m.scale.set(sx, sy, sz); parent.add(m); return m;
+    const box = (parent: Object3D, color2: number | MeshLambertMaterial, x: number, y: number, z: number, sx: number, sy: number, sz: number, cast = true) => {
+      const mesh2 = mesh(G.box, color2, x, y, z, cast); mesh2.scale.set(sx, sy, sz); parent.add(mesh2); return mesh2;
     };
     // its frame, slim posts and a lintel just over it, painted as the stall's partitions, and deep enough to meet the
     // restroom's wall in front and the way through the rock behind
     const PAINT = new MeshLambertMaterial({ color: STALL_PAINT });
-    for (const x of [-0.04, W + 0.04]) box(root, PAINT, x, CY + (H + 0.08) / 2, -0.06, 0.08, H + 0.08, 0.2);
-    box(root, PAINT, W / 2, CY + H + 0.04, -0.06, W + 0.16, 0.08, 0.2);
+    for (const x of [-0.04, winner + 0.04]) box(root, PAINT, x, CY + (height + 0.08) / 2, -0.06, 0.08, height + 0.08, 0.2);
+    box(root, PAINT, winner / 2, CY + height + 0.04, -0.06, winner + 0.16, 0.08, 0.2);
     // the door, hung on its north side and swinging in, west, into the club: on the restroom's side, the stall's back,
     // painted, a hairline round where it opens and a slit at eye height (his slot); on the club's, planks, the planks'
     // seams, three ledges and two braces between them, the hinges' straps along the ledges, and a bolt shot into a keeper
     // on the far post
     const leaf = new Group(); leaf.position.set(0, CY, 0); root.add(leaf);
     const DOOR = new MeshLambertMaterial({ color: 0x3A2418 });
-    box(leaf, DOOR, W / 2, H / 2, 0.01, W - 0.02, H, 0.07);
-    box(leaf, PAINT, W / 2, H / 2, -0.03, W - 0.02, H, 0.012);
+    box(leaf, DOOR, winner / 2, height / 2, 0.01, winner - 0.02, height, 0.07);
+    box(leaf, PAINT, winner / 2, height / 2, -0.03, winner - 0.02, height, 0.012);
     // (the hairline, darker paint just inside its edge, so it reads as a panel that's not quite flush)
-    for (const y of [0.03, H - 0.03]) box(leaf, 0x1F524C, W / 2, y, -0.037, W - 0.06, 0.012, 0.004, false);
-    for (const x of [0.03, W - 0.03]) box(leaf, 0x1F524C, x, H / 2, -0.037, 0.012, H - 0.06, 0.004, false);
+    for (const y of [0.03, height - 0.03]) box(leaf, 0x1F524C, winner / 2, y, -0.037, winner - 0.06, 0.012, 0.004, false);
+    for (const x of [0.03, winner - 0.03]) box(leaf, 0x1F524C, x, height / 2, -0.037, 0.012, height - 0.06, 0.004, false);
     const LEDGE = 0x6A4630;
-    for (let k = 1; k < 6; k++) box(leaf, 0x2A1A12, (W * k) / 6, H / 2, 0.046, 0.012, H - 0.04, 0.004, false);
+    for (let index = 1; index < 6; index++) box(leaf, 0x2A1A12, (winner * index) / 6, height / 2, 0.046, 0.012, height - 0.04, 0.004, false);
     const ledges = [0.3, 0.9, 1.5];
     // (shallow, and clear of the hinge side, so the door opens flat against the club's wall)
-    for (const y of ledges) box(leaf, LEDGE, (0.24 + W - 0.08) / 2, y, 0.057, W - 0.32, 0.13, 0.025);
-    for (let k = 0; k < 2; k++) {
+    for (const y of ledges) box(leaf, LEDGE, (0.24 + winner - 0.08) / 2, y, 0.057, winner - 0.32, 0.13, 0.025);
+    for (let index2 = 0; index2 < 2; index2++) {
       // (each brace from the hinge side low to the far side high, as a ledged door's are)
-      const y0 = ledges[k] + 0.08, y1 = ledges[k + 1] - 0.08, x0 = 0.3, x1 = W - 0.14, len = Math.hypot(x1 - x0, y1 - y0);
+      const y0 = ledges[index2] + 0.08, y1 = ledges[index2 + 1] - 0.08, x0 = 0.3, x1 = winner - 0.14, len = Math.hypot(x1 - x0, y1 - y0);
       box(leaf, LEDGE, (x0 + x1) / 2, (y0 + y1) / 2, 0.055, len, 0.11, 0.022).rotation.z = Math.atan2(y1 - y0, x1 - x0);
     }
     for (const y of [ledges[0], ledges[2]]) {
       box(leaf, IRON, 0.55, y, 0.075, 0.5, 0.05, 0.012);
       const pin = mesh(G.cyl, IRON, -0.01, y, 0.06); pin.scale.set(0.025, 0.14, 0.025); leaf.add(pin);
     }
-    box(leaf, IRON, W - 0.2, ledges[1] + 0.18, 0.06, 0.34, 0.035, 0.03);
-    for (const x of [W - 0.3, W - 0.12]) box(leaf, IRON, x, ledges[1] + 0.18, 0.07, 0.03, 0.07, 0.04);
-    box(root, IRON, W + 0.03, CY + ledges[1] + 0.18, 0.08, 0.05, 0.09, 0.05);
+    box(leaf, IRON, winner - 0.2, ledges[1] + 0.18, 0.06, 0.34, 0.035, 0.03);
+    for (const x of [winner - 0.3, winner - 0.12]) box(leaf, IRON, x, ledges[1] + 0.18, 0.07, 0.03, 0.07, 0.04);
+    box(root, IRON, winner + 0.03, CY + ledges[1] + 0.18, 0.08, 0.05, 0.09, 0.05);
     // the doorman's slot, at his eye height, looking out east, into the stall
     const { slot, says } = doorman;
-    slot.position.set(W * 0.6, 1.5, -0.05); slot.rotation.y = Math.PI / 2; leaf.add(slot);
+    slot.position.set(winner * 0.6, 1.5, -0.05); slot.rotation.y = Math.PI / 2; leaf.add(slot);
     cellar.add(says.sprite);
     // Mr. Fugu's matchbook, on his desk to slide across it to the player, and then up close to look over; and the dark
     // the view goes behind it then
@@ -125,47 +125,47 @@ function build(): Built {
  *  and a gold puffer on its front; on its back the striker and his note in pen; the matches' pink heads along its top
  *  edge. Its front faces up its `y`; a little bigger than life, so it reads on the desk. */
 function bookModel() {
-  const Wd = 0.2, Ht = 0.27, T = 0.035;
-  const face = (draw: (c: CanvasRenderingContext2D, w: number, h: number) => void, w = 256, h = 346) =>
-    new MeshBasicMaterial({ map: canvasTex(w, h, draw).tex });
-  const red = (c: CanvasRenderingContext2D, w: number, h: number) => {
-    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#8E1E2C'); g.addColorStop(1, '#5E1018');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const Wd = 0.2, Ht = 0.27, time = 0.035;
+  const face = (draw: (context: CanvasRenderingContext2D, width: number, height2: number) => void, width = 256, height2 = 346) =>
+    new MeshBasicMaterial({ map: canvasTex(width, height2, draw).tex });
+  const red = (context: CanvasRenderingContext2D, width: number, height2: number) => {
+    const canvasGradient = context.createLinearGradient(0, 0, width, height2); canvasGradient.addColorStop(0, '#8E1E2C'); canvasGradient.addColorStop(1, '#5E1018');
+    context.fillStyle = canvasGradient; context.fillRect(0, 0, width, height2);
   };
   const SCRIPT = '"Snell Roundhand","Brush Script MT","Segoe Script",cursive';
-  const front = face((c, w, h) => {
-    red(c, w, h);
-    c.strokeStyle = '#E8C46A'; c.lineWidth = 6; c.strokeRect(14, 14, w - 28, h - 28);
-    c.lineWidth = 2; c.strokeRect(24, 24, w - 48, h - 48);
-    c.fillStyle = '#E8C46A'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '700 30px Georgia,"Times New Roman",serif'; c.fillText('THE', w / 2, 70); c.fillText('UNDERTOW', w / 2, 104);
-    c.font = `96px ${EMOJI}`; c.fillText('🐡', w / 2, 196);
-    c.font = '700 15px Georgia,serif'; c.fillText('MEMBERS ONLY', w / 2, 268);
+  const front = face((context, width, height2) => {
+    red(context, width, height2);
+    context.strokeStyle = '#E8C46A'; context.lineWidth = 6; context.strokeRect(14, 14, width - 28, height2 - 28);
+    context.lineWidth = 2; context.strokeRect(24, 24, width - 48, height2 - 48);
+    context.fillStyle = '#E8C46A'; context.textAlign = 'center'; context.textBaseline = 'middle';
+    context.font = '700 30px Georgia,"Times New Roman",serif'; context.fillText('THE', width / 2, 70); context.fillText('UNDERTOW', width / 2, 104);
+    context.font = `96px ${EMOJI}`; context.fillText('🐡', width / 2, 196);
+    context.font = '700 15px Georgia,serif'; context.fillText('MEMBERS ONLY', width / 2, 268);
     // (the flap's fold, low down, where the cover tucks in)
-    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(24, h - 52, w - 48, 4);
+    context.fillStyle = 'rgba(0,0,0,.35)'; context.fillRect(24, height2 - 52, width - 48, 4);
   });
-  const back = face((c, w, h) => {
+  const back = face((context, width, height2) => {
     // (turned round: a box's underside lies the other way up to its top, so it reads turned over side to side)
-    c.translate(w, h); c.rotate(Math.PI);
-    red(c, w, h);
+    context.translate(width, height2); context.rotate(Math.PI);
+    red(context, width, height2);
     // the striker, along the bottom
-    c.fillStyle = '#4A2E22'; c.fillRect(18, h - 70, w - 36, 44);
-    for (let i = 0; i < 60; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.2)'; c.fillRect(18 + (i * 37) % (w - 40), h - 66 + (i * 13) % 36, 3, 3); }
+    context.fillStyle = '#4A2E22'; context.fillRect(18, height2 - 70, width - 36, 44);
+    for (let i = 0; i < 60; i++) { context.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.2)'; context.fillRect(18 + (i * 37) % (width - 40), height2 - 66 + (i * 13) % 36, 3, 3); }
     // his note, in pen
-    c.fillStyle = '#F4E6C8'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `italic 600 30px ${SCRIPT}`; c.fillText('Knock twice.', w / 2, 92); c.fillText('Show this.', w / 2, 146);
-    c.font = `italic 600 40px ${SCRIPT}`; c.fillText('— F.', w / 2 + 40, 214);
+    context.fillStyle = '#F4E6C8'; context.textAlign = 'center'; context.textBaseline = 'middle';
+    context.font = `italic 600 30px ${SCRIPT}`; context.fillText('Knock twice.', width / 2, 92); context.fillText('Show this.', width / 2, 146);
+    context.font = `italic 600 40px ${SCRIPT}`; context.fillText('— F.', width / 2 + 40, 214);
   });
   const edge = face(red, 32, 32);
-  const heads = face((c, w, h) => {
-    c.fillStyle = '#E9DCC0'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 10; i++) { c.fillStyle = '#C0304A'; c.beginPath(); c.ellipse(14 + i * 23.5, h / 2, 9, h * 0.38, 0, 0, Math.PI * 2); c.fill(); }
+  const heads = face((context, width, height2) => {
+    context.fillStyle = '#E9DCC0'; context.fillRect(0, 0, width, height2);
+    for (let i = 0; i < 10; i++) { context.fillStyle = '#C0304A'; context.beginPath(); context.ellipse(14 + i * 23.5, height2 / 2, 9, height2 * 0.38, 0, 0, Math.PI * 2); context.fill(); }
   }, 256, 32);
-  const fold = face((c, w, h) => { c.fillStyle = '#5E1018'; c.fillRect(0, 0, w, h); c.fillStyle = '#C9A23A'; c.fillRect(w / 2 - 6, 0, 12, h); }, 256, 32);
+  const fold = face((context, width, height2) => { context.fillStyle = '#5E1018'; context.fillRect(0, 0, width, height2); context.fillStyle = '#C9A23A'; context.fillRect(width / 2 - 6, 0, 12, height2); }, 256, 32);
   // (a box's faces go +x, -x, +y, -y, +z, -z: its front up, its back down, the matches' heads at its far end)
-  const g = new Group();
-  g.add(new Mesh(new BoxGeometry(Wd, T, Ht), [edge, edge, front, back, fold, heads]));
-  return g;
+  const group = new Group();
+  group.add(new Mesh(new BoxGeometry(Wd, time, Ht), [edge, edge, front, back, fold, heads]));
+  return group;
 }
 
 // ---------- sound ----------
@@ -173,25 +173,25 @@ function bookModel() {
 const AT = MID;
 const on = (cue: boolean) => (cue ? { bus: 'cue' as const } : { at: AT });
 const sfx = {
-  knock: (cue: boolean, t = 0) => {
-    for (const d of [0, 0.22]) {
-      noise({ t: t + d, f: 220, q: 1.2, a: 0.008, d: 0.1, v: 0.22, ...on(cue) });
-      tone({ t: t + d, f: 95, f2: 80, a: 0.008, d: 0.12, v: 0.14, ...on(cue) });
+  knock: (cue: boolean, time = 0) => {
+    for (const distance of [0, 0.22]) {
+      noise({ t: time + distance, f: 220, q: 1.2, a: 0.008, d: 0.1, v: 0.22, ...on(cue) });
+      tone({ t: time + distance, f: 95, f2: 80, a: 0.008, d: 0.12, v: 0.14, ...on(cue) });
     }
   },
   slide: (cue: boolean) => noise({ f: 700, f2: 500, q: 2, a: 0.03, d: 0.22, v: 0.05, ...on(cue) }),
   /** The slot slammed shut. */
   slam: () => { noise({ f: 600, f2: 400, q: 1.5, a: 0.012, d: 0.14, v: 0.1, at: AT }); tone({ f: 120, f2: 90, a: 0.008, d: 0.12, v: 0.1, at: AT }); },
-  bolt: (cue: boolean, t = 0) => { noise({ t, f: 900, q: 3, a: 0.008, d: 0.08, v: 0.08, ...on(cue) }); tone({ t, f: 160, f2: 120, a: 0.008, d: 0.1, v: 0.08, ...on(cue) }); },
+  bolt: (cue: boolean, time = 0) => { noise({ t: time, f: 900, q: 3, a: 0.008, d: 0.08, v: 0.08, ...on(cue) }); tone({ t: time, f: 160, f2: 120, a: 0.008, d: 0.1, v: 0.08, ...on(cue) }); },
   creak: (cue: boolean) => tone({ f: 130, f2: 92, type: 'triangle', lp: 700, a: 0.12, d: 0.6, v: 0.05, ...on(cue) }),
   /** The caution tape torn off the stall's front. */
   tear: () => noise({ f: 2600, f2: 1400, q: 0.9, a: 0.01, d: 0.28, v: 0.05, bus: 'cue' }),
   /** The stall's bulb buzzing as it flickers. */
-  buzz: (cue: boolean, d = 0.5) => tone({ f: 100, type: 'sawtooth', lp: 600, a: 0.04, d, v: 0.018, ...on(cue) }),
+  buzz: (cue: boolean, distance = 0.5) => tone({ f: 100, type: 'sawtooth', lp: 600, a: 0.04, d: distance, v: 0.018, ...on(cue) }),
   /** A syllable of a line, and the lower, longer "hm" at the end of a sentence: Mr. Fugu's mumble from the dock
    *  (offer.ts), and (`deep`) the doorman's, lower still, from behind his door. */
-  voice: (deep: boolean, cue: boolean, t = 0) => tone({ t, f: deep ? between(78, 100) : between(105, 140), d: 0.08, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
-  stop: (deep: boolean, cue: boolean, t = 0) => tone({ t, f: deep ? between(66, 72) : between(88, 98), d: 0.16, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
+  voice: (deep: boolean, cue: boolean, time = 0) => tone({ t: time, f: deep ? between(78, 100) : between(105, 140), d: 0.08, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
+  stop: (deep: boolean, cue: boolean, time = 0) => tone({ t: time, f: deep ? between(66, 72) : between(88, 98), d: 0.16, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
   /** The matchbook across the desk. */
   /** Into the pocket. */
   pocket: () => noise({ f: 500, f2: 260, kind: 'lowpass', q: 0.7, a: 0.03, d: 0.22, v: 0.06, bus: 'cue' }),
@@ -235,27 +235,27 @@ export function callFugu() {
 const pointDoor = () => pointAt({ x: MID.x, y: CY + 1, z: MID.z }, '❗', () => currentFight().den.book && !currentFight().den.way && level.down);
 
 // ---------- the page: the "!", the speech bubble, the dark round the edges ----------
-const $ = (id: string) => document.getElementById(id)!;
-const root = $('way'), alertEl = $('wayAlert'), sayEl = $('waySay'), whoEl = $('wayWho'), lineEl = $('wayLine'), liveEl = $('wayLive');
-const flash = $('doorFlash');
+const elementById = (id: string) => document.getElementById(id)!;
+const root = elementById('way'), alertEl = elementById('wayAlert'), sayEl = elementById('waySay'), whoEl = elementById('wayWho'), lineEl = elementById('wayLine'), liveEl = elementById('wayLive');
+const flash = elementById('doorFlash');
 /** Mr. Fugu's line being said, a letter at a time, and what comes after it's read (a tap); and the bubble's place. */
 let sayLine: { text: string; n: number; wait: number; then: () => void } | null = null;
 const sayAt = V(0, 0, 0);
-function say(text: string, p: Vector3, then: () => void) {
-  sayAt.copy(p);
+function say(text: string, vector: Vector3, then: () => void) {
+  sayAt.copy(vector);
   sayLine = { text, n: 0, wait: 0.15, then };
   lineEl.textContent = ''; lineEl.dataset.rest = text;
   sayEl.classList.add('on'); sayEl.classList.remove('done');
   liveEl.textContent = whoEl.textContent + ': ' + text;
 }
 function advance() {
-  const l = sayLine;
-  if (!l) return;
+  const left2 = sayLine;
+  if (!left2) return;
   // (still saying it: the rest of it at once)
-  if (l.n < l.text.length) { l.n = l.text.length; lineEl.textContent = l.text; lineEl.dataset.rest = ''; sayEl.classList.add('done'); return; }
+  if (left2.n < left2.text.length) { left2.n = left2.text.length; lineEl.textContent = left2.text; lineEl.dataset.rest = ''; sayEl.classList.add('done'); return; }
   sayLine = null;
   sayEl.classList.remove('on', 'done');
-  l.then();
+  left2.then();
 }
 const reduce = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -280,13 +280,13 @@ function end(after: () => void) {
 
 /** Mr. Fugu at his desk: the camera on him, his three lines, and his matchbook across the desk. */
 function fuguScene() {
-  const b = build();
+  const second = build();
   calling = false;
   begin('fugu');
   whoEl.textContent = 'Mr. Fugu';
   const head = V(boss.position.x, boss.position.y + 2.5, boss.position.z);
   at(0.8, () => say(LINES.fugu[0], head, () => say(LINES.fugu[1], head, () => {
-    b.book.visible = true; bookT = 0; sfx.slide2(); boss.glint();
+    second.book.visible = true; bookT = 0; sfx.slide2(); boss.glint();
     say(LINES.fugu[2], head, inspect);
   })));
 }
@@ -301,12 +301,12 @@ let bookT = 0;
 let look: { t: number; yaw: number; pitch: number; vy: number; vp: number; drag: { x: number; y: number; at: number } | null; touched: boolean; out: number } | null = null;
 /** Where it was on the desk when it came up (it flies from there). */
 const fromAt = V(0, 0, 0), fromQ = new Quaternion();
-const lookEl = $('wayLook'), pocketEl = $('wayPocket');
+const lookEl = elementById('wayLook'), pocketEl = elementById('wayPocket');
 function inspect() {
-  const b = build();
-  b.book.updateMatrixWorld(); b.book.getWorldPosition(fromAt); b.book.getWorldQuaternion(fromQ);
+  const second = build();
+  second.book.updateMatrixWorld(); second.book.getWorldPosition(fromAt); second.book.getWorldQuaternion(fromQ);
   look = { t: 0, yaw: 0, pitch: 0, vy: 0, vp: 0, drag: null, touched: false, out: -1 };
-  b.dim.visible = true;
+  second.dim.visible = true;
   lookEl.hidden = false;
   sfx.slide2();
 }
@@ -317,26 +317,26 @@ function pocket() {
   lookEl.hidden = true;
   sfx.pocket();
 }
-lookEl.addEventListener('pointerdown', e => {
-  if (!look || e.target === pocketEl || (e.target as Element).closest?.('button')) return;
-  look.drag = { x: e.clientX, y: e.clientY, at: e.timeStamp }; look.touched = true; look.vy = look.vp = 0;
-  lookEl.setPointerCapture?.(e.pointerId);
+lookEl.addEventListener('pointerdown', event => {
+  if (!look || event.target === pocketEl || (event.target as Element).closest?.('button')) return;
+  look.drag = { x: event.clientX, y: event.clientY, at: event.timeStamp }; look.touched = true; look.vy = look.vp = 0;
+  lookEl.setPointerCapture?.(event.pointerId);
 });
-lookEl.addEventListener('pointermove', e => {
+lookEl.addEventListener('pointermove', event => {
   if (!look?.drag) return;
-  const dx = e.clientX - look.drag.x, dy = e.clientY - look.drag.y, secs = Math.max(1 / 120, (e.timeStamp - look.drag.at) / 1000);
-  look.drag = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+  const dx = event.clientX - look.drag.x, dy = event.clientY - look.drag.y, secs = Math.max(1 / 120, (event.timeStamp - look.drag.at) / 1000);
+  look.drag = { x: event.clientX, y: event.clientY, at: event.timeStamp };
   // (a full turn for a drag across about half a phone's width)
-  const k = 6 / Math.max(320, Math.min(viewSize.w, viewSize.h));
-  look.yaw += dx * k; look.pitch = Math.max(-1.3, Math.min(1.3, look.pitch + dy * k));
+  const factor = 6 / Math.max(320, Math.min(viewSize.w, viewSize.h));
+  look.yaw += dx * factor; look.pitch = Math.max(-1.3, Math.min(1.3, look.pitch + dy * factor));
   // (how fast it's going as it's let go, for a flick: never more than a couple of turns a second)
   const most = 12;
-  look.vy = Math.max(-most, Math.min(most, dx * k / secs)); look.vp = Math.max(-most, Math.min(most, dy * k / secs));
+  look.vy = Math.max(-most, Math.min(most, dx * factor / secs)); look.vp = Math.max(-most, Math.min(most, dy * factor / secs));
 });
-const letGo = (e: PointerEvent) => {
+const letGo = (event: PointerEvent) => {
   if (!look?.drag) return;
   // (held still before letting go: no flick)
-  if (e.timeStamp - look.drag.at > 100) look.vy = look.vp = 0;
+  if (event.timeStamp - look.drag.at > 100) look.vy = look.vp = 0;
   look.drag = null;
 };
 lookEl.addEventListener('pointerup', letGo);
@@ -348,57 +348,57 @@ const view = { offset: V(0, 0, 0), fwd: V(0, 0, 0), q: new Quaternion(), turn: n
 export const LOOK_DIM = 0.2;
 const AX = { x: V(1, 0, 0), y: V(0, 1, 0) };
 /** The matchbook, up close, every frame: flying up from the desk, turned as the player turns it, into the pocket. */
-function updLook(dt: number, b: Built) {
-  const l = look!;
-  l.t += dt;
-  if (!l.drag) {
+function updLook(dt: number, second: Built) {
+  const left2 = look!;
+  left2.t += dt;
+  if (!left2.drag) {
     // (after a flick it carries on, slowing; untouched, it sways a little, to show it turns)
-    l.yaw += l.vy * dt; l.pitch = Math.max(-1.3, Math.min(1.3, l.pitch + l.vp * dt));
-    l.vy *= Math.exp(-dt * 3); l.vp *= Math.exp(-dt * 3);
-    if (!l.touched) l.yaw = Math.sin(l.t * 1.1) * 0.45;
+    left2.yaw += left2.vy * dt; left2.pitch = Math.max(-1.3, Math.min(1.3, left2.pitch + left2.vp * dt));
+    left2.vy *= Math.exp(-dt * 3); left2.vp *= Math.exp(-dt * 3);
+    if (!left2.touched) left2.yaw = Math.sin(left2.t * 1.1) * 0.45;
   }
   // in front of the camera, as big as about half the view (or its width, on a phone held upright)
-  const half = Math.tan(camera.fov * Math.PI / 360), d = Math.max(0.27 / (0.5 * 2 * half), 0.2 / (0.55 * 2 * half * camera.aspect));
+  const half = Math.tan(camera.fov * Math.PI / 360), distance = Math.max(0.27 / (0.5 * 2 * half), 0.2 / (0.55 * 2 * half * camera.aspect));
   camera.getWorldDirection(view.fwd);
-  const at = view.offset.copy(camera.position).addScaledVector(view.fwd, d);
+  const at = view.offset.copy(camera.position).addScaledVector(view.fwd, distance);
   // (its front to the camera, the matches' end up; turned about the view's up and across)
-  view.turn.setFromAxisAngle(AX.y, l.yaw); view.tilt.setFromAxisAngle(AX.x, l.pitch); view.up.setFromAxisAngle(AX.x, Math.PI / 2);
+  view.turn.setFromAxisAngle(AX.y, left2.yaw); view.tilt.setFromAxisAngle(AX.x, left2.pitch); view.up.setFromAxisAngle(AX.x, Math.PI / 2);
   view.q.copy(camera.quaternion).multiply(view.turn).multiply(view.tilt).multiply(view.up);
-  const k = ease(Math.min(1, l.t / 0.6));
-  b.book.position.copy(fromAt).lerp(at, k);
-  b.book.quaternion.copy(fromQ).slerp(view.q, k);
-  if (l.out >= 0) {
+  const factor = ease(Math.min(1, left2.t / 0.6));
+  second.book.position.copy(fromAt).lerp(at, factor);
+  second.book.quaternion.copy(fromQ).slerp(view.q, factor);
+  if (left2.out >= 0) {
     // into the pocket: down out of the view, quickly
-    l.out += dt;
-    const o = Math.min(1, l.out / 0.35);
-    b.book.position.addScaledVector(view.offset.set(0, 1, 0).applyQuaternion(camera.quaternion), -o * o * d);
-    b.book.scale.setScalar(1 - 0.5 * o);
-    if (o >= 1) {
+    left2.out += dt;
+    const object = Math.min(1, left2.out / 0.35);
+    second.book.position.addScaledVector(view.offset.set(0, 1, 0).applyQuaternion(camera.quaternion), -object * object * distance);
+    second.book.scale.setScalar(1 - 0.5 * object);
+    if (object >= 1) {
       look = null;
-      b.book.visible = false; b.book.scale.setScalar(1); b.dim.visible = false;
+      second.book.visible = false; second.book.scale.setScalar(1); second.dim.visible = false;
       currentFight().den.book = true;
       end(() => { chime(); pointDoor(); });
       return;
     }
   }
   // the view dimmed behind it
-  const back = d + 0.5;
-  b.dim.position.copy(camera.position).addScaledVector(view.fwd, back);
-  b.dim.quaternion.copy(camera.quaternion);
-  b.dim.scale.set(back * half * 2 * camera.aspect * 1.2, back * half * 2 * 1.2, 1);
-  (b.dim.material as MeshBasicMaterial).opacity = LOOK_DIM * Math.min(1, l.t / 0.4) * (l.out >= 0 ? 1 - Math.min(1, l.out / 0.35) : 1);
+  const back = distance + 0.5;
+  second.dim.position.copy(camera.position).addScaledVector(view.fwd, back);
+  second.dim.quaternion.copy(camera.quaternion);
+  second.dim.scale.set(back * half * 2 * camera.aspect * 1.2, back * half * 2 * 1.2, 1);
+  (second.dim.material as MeshBasicMaterial).opacity = LOOK_DIM * Math.min(1, left2.t / 0.4) * (left2.out >= 0 ? 1 - Math.min(1, left2.out / 0.35) : 1);
 }
 
 /** The doorman says `text` over his door, in blips, his voice low behind it (on the scene's bus, `cue`, or heard from the
  *  door). */
 function doormanSays(text: string, cue: boolean) {
   doorman.says.say(text);
-  let t = 0.1, n = 0;
+  let time = 0.1, count = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i], end = '.!?'.includes(ch) && !'.!?'.includes(text[i + 1] ?? 'x');
-    if (end) { sfx.stop(true, cue, t); t += 0.3; continue; }
-    t += ch === ',' ? 0.09 : 0.045;
-    if (/[a-z]/i.test(ch) && ++n % 2) sfx.voice(true, cue, t);
+    if (end) { sfx.stop(true, cue, time); time += 0.3; continue; }
+    time += ch === ',' ? 0.09 : 0.045;
+    if (/[a-z]/i.test(ch) && ++count % 2) sfx.voice(true, cue, time);
   }
 }
 
@@ -438,41 +438,41 @@ function doorScene() {
 let closeIn = 0, openOut = 0, close = 0, out = 0;
 /** How far the slot's open, and where it's going. */
 let slotK = 0, slotTo = 0;
-const ease = (k: number) => k * k * (3 - 2 * k);
+const ease = (factor: number) => factor * factor * (3 - 2 * factor);
 const near = V(0, 0, 0), slotAt = V(0, 0, 0);
 
 /** The door, every frame (stage 3, from ring.ts): knocking at it, the scenes, and the camera's view of them. */
 export function updSouthDoor(dt: number) {
   if (!built) return;
-  const b = built, p = player.g.position, down = level.down, { says, cover, eyes } = doorman;
-  const d = Math.sqrt(d2xz(p, FRONT)), dDoor = Math.sqrt(d2xz(p, MID)), free = down && !player.held && !staging() && !currentFight().rush && !cardUp();
-  if (d > AWAY) armed = true;
+  const second = built, position2 = player.g.position, down = level.down, { says, cover, eyes } = doorman;
+  const root2 = Math.sqrt(d2xz(position2, FRONT)), dDoor = Math.sqrt(d2xz(position2, MID)), free = down && !player.held && !staging() && !currentFight().rush && !cardUp();
+  if (root2 > AWAY) armed = true;
   if (!scene && free) {
     // Mr. Fugu, with his matchbook to hand over
-    if (currentFight().beaten >= 2 && !currentFight().den.book && d2xz(p, DESK_PAD) < DESK_PAD.r * DESK_PAD.r) fuguScene();
+    if (currentFight().beaten >= 2 && !currentFight().den.book && d2xz(position2, DESK_PAD) < DESK_PAD.r * DESK_PAD.r) fuguScene();
     // the stall: out of order (nobody there, or nobody who'll let you in), the scene, or (once you're in) its back opening
-    else if (!currentFight().den.way && armed && !knock && d < KNOCK) {
+    else if (!currentFight().den.way && armed && !knock && root2 < KNOCK) {
       armed = false;
       if (currentFight().den.book) doorScene();
       else { knock = { t: 0, ask: currentFight().beaten >= 2 }; sfx.knock(false); }
     }
   }
   if (knock) {
-    const k = knock, was = k.t;
-    k.t += dt;
-    const past = (x: number) => was < x && k.t >= x;
-    if (!k.ask && past(1.5)) says.say(LINES.nobody);
-    if (k.ask && past(0.8)) { slotTo = 1; sfx.slide(false); }
-    if (k.ask && past(1.05)) doormanSays(LINES.ask, false);
-    if (k.ask && past(2.6)) doormanSays(LINES.no, false);
-    if (k.ask && past(3.3)) { slotTo = 0; sfx.slam(); }
-    if (k.t > 3.6) knock = null;
+    const factor = knock, was = factor.t;
+    factor.t += dt;
+    const past = (x: number) => was < x && factor.t >= x;
+    if (!factor.ask && past(1.5)) says.say(LINES.nobody);
+    if (factor.ask && past(0.8)) { slotTo = 1; sfx.slide(false); }
+    if (factor.ask && past(1.05)) doormanSays(LINES.ask, false);
+    if (factor.ask && past(2.6)) doormanSays(LINES.no, false);
+    if (factor.ask && past(3.3)) { slotTo = 0; sfx.slam(); }
+    if (factor.t > 3.6) knock = null;
   }
   // once the doorman's let you in: the door opens as you come up to it, from either side, and shuts behind you; from the
   // restroom, the bulb flickering first, and the first time a visit, a good evening through the slot
   if (currentFight().den.way && !scene && down) {
     if (dDoor < 1.5 && want === 0 && evening <= 0) {
-      const front = p.x > DX;
+      const front = position2.x > DX;
       if (front) { stallDoor.flicker = 0.4; sfx.buzz(false, 0.4); }
       if (front && !greeted) { greeted = true; evening = 0.9; slotTo = 1; doormanSays(LINES.evening, false); sfx.slide(false); }
       else { want = 1; sfx.bolt(false); sfx.creak(false); }
@@ -489,7 +489,7 @@ export function updSouthDoor(dt: number) {
   // the door and its slot
   open += (want - open) * Math.min(1, dt * (want ? 4 : 2.5));
   southDoor.shut = open < 0.6; stallDoor.open = open;
-  b.leaf.rotation.y = -open * Math.PI * 0.47;
+  second.leaf.rotation.y = -open * Math.PI * 0.47;
   slotK += (slotTo - slotK) * Math.min(1, dt * 14);
   cover.position.z = -slotK * 0.42; eyes.visible = slotK > 0.3;
   // (just over the slot, his mouth behind it)
@@ -497,28 +497,28 @@ export function updSouthDoor(dt: number) {
   // the matchbook: slid across the desk, in the office; held up to the slot, at the door, out of the pocket with its
   // front to you and then turned round to him (so it's his note on the back you see)
   bookT += dt;
-  if (look) updLook(dt, b);
+  if (look) updLook(dt, second);
   else if (showing) {
     const up = ease(Math.min(1, bookT / 0.35)), turn = ease(Math.min(1, Math.max(0, (bookT - 0.45) / 0.5)));
     // (held up in front of them, toward the stall's back: west, and a little to their left)
-    b.book.position.set(p.x - 0.32, p.y + 1.05 + 0.4 * up, p.z + 0.12);
-    b.book.rotation.set(Math.PI / 2, Math.PI * (1 - turn) - Math.PI / 2, 0, 'YXZ');
-    b.book.scale.setScalar(1.3);
+    second.book.position.set(position2.x - 0.32, position2.y + 1.05 + 0.4 * up, position2.z + 0.12);
+    second.book.rotation.set(Math.PI / 2, Math.PI * (1 - turn) - Math.PI / 2, 0, 'YXZ');
+    second.book.scale.setScalar(1.3);
   }
-  else if (b.book.visible) {
-    const k = ease(Math.min(1, bookT / 0.6));
-    b.book.position.set(OFFICE.x + 0.2, boss.position.y + 0.85, OFFICE.z - 0.3 + 0.7 * k);
-    b.book.rotation.y = 0.3 - 0.25 * k;
+  else if (second.book.visible) {
+    const factor2 = ease(Math.min(1, bookT / 0.6));
+    second.book.position.set(OFFICE.x + 0.2, boss.position.y + 0.85, OFFICE.z - 0.3 + 0.7 * factor2);
+    second.book.rotation.y = 0.3 - 0.25 * factor2;
   }
   if (!scene) { wayCam.k = Math.max(0, wayCam.k - dt / 0.8); }
   else {
-    const s = scene;
-    s.t += dt;
-    for (const c of s.cues.filter(c => c.t <= s.t)) { s.cues.splice(s.cues.indexOf(c), 1); c.run(); }
+    const scale2 = scene;
+    scale2.t += dt;
+    for (const color2 of scale2.cues.filter(cue2 => cue2.t <= scale2.t)) { scale2.cues.splice(scale2.cues.indexOf(color2), 1); color2.run(); }
     wayCam.k = Math.min(1, wayCam.k + dt / 0.7);
-    if (s.kind === 'fugu') boss.talking = !!sayLine && sayLine.n < sayLine.text.length;
+    if (scale2.kind === 'fugu') boss.talking = !!sayLine && sayLine.n < sayLine.text.length;
     // (the club's band through the stall's back, louder and clearer as it swings open); and the step into the stall
-    if (s.kind === 'door') {
+    if (scale2.kind === 'door') {
       club.k = 0.2 + 0.7 * open; club.muffle = 1 - open; club.vol = 1;
       if (walkTo) { const sp = player.speed; player.speed = 1.6; if (moveEnt(player, walkTo, dt)) walkTo = null; player.speed = sp; }
     }
@@ -535,7 +535,7 @@ export function updSouthDoor(dt: number) {
     // looking through into the club)
     by(wayCam.pos, 1.6 * back, CY + 2.6 * back, 3.6 * back);
     by(wayCam.look, 0, CY + 1.1, 0);
-    b.root.updateMatrixWorld(); doorman.slot.getWorldPosition(slotAt);
+    second.root.updateMatrixWorld(); doorman.slot.getWorldPosition(slotAt);
     wayCam.pos.lerp(near.set(DX + 2.9 * back, CY + 2.1, slotAt.z + 0.9), ease(close));
     wayCam.look.lerp(slotAt, ease(close));
     wayCam.pos.lerp(by(near, -0.4 * back, CY + 5.0 * back, 3.6 * back), ease(out));
@@ -563,32 +563,32 @@ export function updSouthDoor(dt: number) {
  *  it's drawn). */
 export function drawWay() {
   const target = !level.down || scene ? null : calling ? V(boss.position.x, boss.position.y + 2.9, boss.position.z)
-    : currentFight().den.book && !currentFight().den.way && built ? V(MID.x, CY + H + 0.75, MID.z) : null;
+    : currentFight().den.book && !currentFight().den.way && built ? V(MID.x, CY + height + 0.75, MID.z) : null;
   if (alertEl.classList.contains('on') !== !!target) alertEl.classList.toggle('on', !!target);
   if (target) {
-    const a = target.project(camera);
-    alertEl.style.visibility = a.z > 1 ? 'hidden' : '';
-    alertEl.style.left = (a.x + 1) / 2 * viewSize.w + 'px'; alertEl.style.top = (1 - a.y) / 2 * viewSize.h + 'px';
+    const vector = target.project(camera);
+    alertEl.style.visibility = vector.z > 1 ? 'hidden' : '';
+    alertEl.style.left = (vector.x + 1) / 2 * viewSize.w + 'px'; alertEl.style.top = (1 - vector.y) / 2 * viewSize.h + 'px';
   }
   if (!scene || !sayLine) return;
-  const v = sayAt.clone().project(camera), hx = (v.x + 1) / 2 * viewSize.w, hy = (1 - v.y) / 2 * viewSize.h;
+  const vector2 = sayAt.clone().project(camera), hx = (vector2.x + 1) / 2 * viewSize.w, hy = (1 - vector2.y) / 2 * viewSize.h;
   // over his head, its tail pointing down at him (kept on the screen)
-  const w = sayEl.offsetWidth, x = Math.max(12, Math.min(hx - w / 2, viewSize.w - w - 12));
+  const offsetWidth2 = sayEl.offsetWidth, x = Math.max(12, Math.min(hx - offsetWidth2 / 2, viewSize.w - offsetWidth2 - 12));
   sayEl.style.left = x + 'px'; sayEl.style.top = Math.max(sayEl.offsetHeight + 16, hy) + 'px';
-  sayEl.style.setProperty('--tail', Math.max(22, Math.min(w - 22, hx - x)) + 'px');
+  sayEl.style.setProperty('--tail', Math.max(22, Math.min(offsetWidth2 - 22, hx - x)) + 'px');
   root.style.setProperty('--fx', hx + 'px'); root.style.setProperty('--fy', hy + 'px');
 }
 
-window.addEventListener('keydown', e => {
+window.addEventListener('keydown', event => {
   if (!scene) return;
-  const go = [' ', 'Enter', 'z', 'Z', 'e', 'E'].includes(e.key);
-  if (sayLine && go) { e.preventDefault(); advance(); }
+  const go = [' ', 'Enter', 'z', 'Z', 'e', 'E'].includes(event.key);
+  if (sayLine && go) { event.preventDefault(); advance(); }
   // (looking the matchbook over: the arrow keys turn it, and the same keys pocket it)
-  else if (look && go) { e.preventDefault(); pocket(); }
-  else if (look && e.key.startsWith('Arrow')) {
+  else if (look && go) { event.preventDefault(); pocket(); }
+  else if (look && event.key.startsWith('Arrow')) {
     look.touched = true;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') look.vy = e.key === 'ArrowLeft' ? -3 : 3;
-    else look.vp = e.key === 'ArrowUp' ? -3 : 3;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') look.vy = event.key === 'ArrowLeft' ? -3 : 3;
+    else look.vp = event.key === 'ArrowUp' ? -3 : 3;
   }
 });
 window.addEventListener('pointerdown', () => { if (scene && sayLine) advance(); });

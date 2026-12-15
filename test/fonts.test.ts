@@ -16,17 +16,17 @@ const PLAIN = ['#reportText', '#errReport', '#err'];
 /** Every font the page's CSS sets (index.html's <style>, src's .css), by rule: its families in order, var()s filled. */
 function fontRules() {
   const page = readFileSync('index.html', 'utf8').split('<style>')[1].split('</style>')[0];
-  const css = [page, ...readdirSync('src').filter(f => f.endsWith('.css')).map(f => readFileSync(`src/${f}`, 'utf8'))]
+  const css = [page, ...readdirSync('src').filter(label => label.endsWith('.css')).map(label => readFileSync(`src/${label}`, 'utf8'))]
     .join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   const vars = new Map([...css.matchAll(/(--[\w-]+):([^;}]+)/g)].map(([, name, value]) => [name, value.trim()]));
-  const fill = (v: string): string => v.replace(/var\((--[\w-]+)\)/g, (_, name: string) => fill(vars.get(name) ?? ''));
+  const fill = (value2: string): string => value2.replace(/var\((--[\w-]+)\)/g, (_, name: string) => fill(vars.get(name) ?? ''));
   const rules: [string, string[]][] = [];
   for (const [, sel, body] of css.matchAll(/([^{};]*)\{([^{}]*)\}/g)) {
     if (sel.trim() === '@font-face') continue;
     for (const [, value] of body.matchAll(/(?:^|[;\s])font(?:-family)?:([^;]+)/g)) {
       // (a font: shorthand's weight, size and line height come before the families)
       const families = fill(value).trim().replace(/^(?:\d{3}\s+)?(?:clamp\([^)]*\)|[\d.]+(?:px|em|rem|%|vw))(?:\/\S+)?\s+/, '')
-        .split(',').map(f => f.trim().replace(/^"(.*)"$/, '$1'));
+        .split(',').map(label => label.trim().replace(/^"(.*)"$/, '$1'));
       if (families[0] !== 'inherit') rules.push([sel.trim(), families]);
     }
   }
@@ -36,40 +36,40 @@ function fontRules() {
 describe('the bundled fonts', () => {
   const texts = sources();
 
-  const bare = (e: string) => e.replace(/\uFE0F/g, '');
+  const bare = (label: string) => label.replace(/\uFE0F/g, '');
 
   it('have a drawing for every emoji the game shows (src/icons; the design book\'s Icons section)', () => {
-    expect(emojiIn(texts).filter(e => !DRAWINGS[bare(e)] && !DRAWINGS[e])).toEqual([]);
+    expect(emojiIn(texts).filter(label => !DRAWINGS[bare(label)] && !DRAWINGS[label])).toEqual([]);
   });
 
   it("have a face of their own for every boss, apart from the menu's and the money's emoji", () => {
-    for (const b of BOSSES) {
-      expect(DRAWINGS[b.face], b.name).toBeDefined();
-      expect(b.face.codePointAt(0)).toBeGreaterThanOrEqual(0xE000); // (private use: the emoji font's own character)
+    for (const boss of BOSSES) {
+      expect(DRAWINGS[boss.face], boss.name).toBeDefined();
+      expect(boss.face.codePointAt(0)).toBeGreaterThanOrEqual(0xE000); // (private use: the emoji font's own character)
     }
   });
 
   it('carry every emoji the game shows (run scripts/fonts/build.py after drawing one)', () => {
-    expect(emojiIn(texts).filter(e => !bundled.emoji.includes(e))).toEqual([]);
+    expect(emojiIn(texts).filter(label => !bundled.emoji.includes(label))).toEqual([]);
   });
 
   it('turn every drawing into a glyph: flat shapes, no text and no fading', () => {
-    for (const e of Object.keys(DRAWINGS).filter(e => e !== 'mrFugu')) {
-      expect(svgOf(e), e).toMatch(/^<svg [^>]*viewBox="0 0 100 100">.*<path /);
+    for (const label of Object.keys(DRAWINGS).filter(label2 => label2 !== 'mrFugu')) {
+      expect(svgOf(label), label).toMatch(/^<svg [^>]*viewBox="0 0 100 100">.*<path /);
     }
     expect(fileOf('🧑‍🍳')).toBe('emoji_u1f9d1_200d_1f373.svg');
     expect(fileOf('❄️')).toBe('emoji_u2744.svg');
   });
 
   it('carry every kanji and kana the game writes (run scripts/fonts/build.py when one is new)', () => {
-    expect([...minchoIn(texts)].filter(c => !bundled.mincho.includes(c))).toEqual([]);
+    expect([...minchoIn(texts)].filter(character => !bundled.mincho.includes(character))).toEqual([]);
   });
 
   it("lead every font on the page with the emoji, ahead of the computer's own fonts (a boss's face in the brush font was a blank box)", () => {
-    const rules = fontRules(), of = (sel: string) => rules.find(([s]) => s === sel)?.[1][0];
+    const rules = fontRules(), of = (sel: string) => rules.find(([text]) => text === sel)?.[1][0];
     const bad = rules.filter(([sel, families]) => {
       const lead = families.indexOf('Floe Emoji');
-      return !PLAIN.includes(sel) && (lead < 0 || families.slice(0, lead).some(f => !BUNDLED.includes(f)));
+      return !PLAIN.includes(sel) && (lead < 0 || families.slice(0, lead).some(label => !BUNDLED.includes(label)));
     });
     expect(bad).toEqual([]);
     // (the boss's face: on the 入場 banner's badge and name, the VS row till his portrait's in, the strip, the gong's chips)
@@ -96,7 +96,7 @@ describe('loadFonts', () => {
   }
   function stub() {
     vi.stubGlobal('FontFace', Face);
-    const fonts = { add: (f: FontFace) => added.push(f), delete: (f: FontFace) => deleted.push(f), load: vi.fn(async (_font: string) => [] as FontFace[]) };
+    const fonts = { add: (fontFace: FontFace) => added.push(fontFace), delete: (fontFace: FontFace) => deleted.push(fontFace), load: vi.fn(async (_font: string) => [] as FontFace[]) };
     Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
     return fonts;
   }
@@ -110,7 +110,7 @@ describe('loadFonts', () => {
     const fonts = stub();
     const { loadFonts } = await import('../src/fonts');
     await loadFonts();
-    expect(fonts.load.mock.calls.map(c => c[0])).toEqual(['600 16px "Baloo 2"', '800 16px "Baloo 2"',
+    expect(fonts.load.mock.calls.map(call => call[0])).toEqual(['600 16px "Baloo 2"', '800 16px "Baloo 2"',
       '800 16px "Shippori Mincho B1"']);
     const [emoji] = added as unknown as Face[];
     expect(emoji.family).toBe('Floe Emoji');

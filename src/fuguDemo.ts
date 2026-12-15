@@ -48,10 +48,10 @@ const STUCK = {
 };
 
 export function marketSave(stage: 1 | 2) {
-  const done = (t: { id: string; stage: number }) => (stage === 2 ? t.stage < 3 && t.id !== 'dohyo' : t.stage === 1 && t.id !== 'sushi');
+  const done = (time: { id: string; stage: number }) => (stage === 2 ? time.stage < 3 && time.id !== 'dohyo' : time.stage === 1 && time.id !== 'sushi');
   return JSON.stringify({
     v: 7, savedAt: Date.now(), money: stage === 2 ? 3_000_000 : 9_000, best: 3_000_000,
-    tiles: tiles.map(t => ({ id: t.id, paid: done(t) ? t.cost : 0, done: done(t), open: true })),
+    tiles: tiles.map(tile => ({ id: tile.id, paid: done(tile) ? tile.cost : 0, done: done(tile), open: true })),
     mods: stage === 2 ? { fillets: 6, marketing: 8, training: 8, specials: 8, promo: 8, crew: 8 } : { fillets: 4, marketing: 5, crew: 3 },
     reviews: Array(20).fill(5), pile: 20, back: 0, backRice: 0, c1: 5, c1c: 0, c2: 4, c2c: 0, fish: 8, rice: 8, plates: 6,
     cash: 0, boxes: 2, tcash: 0, field: 6, season: 0, seasonT: 30, presents: 2, presentPaid: 0,
@@ -62,21 +62,21 @@ export function marketSave(stage: 1 | 2) {
 export function startDemo() {
   // (and the tutorial's lessons from a visit before, which the device keeps apart from the save, and Undo's HOLD tag)
   forgetLessons(); forgetHold();
-  const q = new URLSearchParams(location.search), cellar = q.has('cellar');
-  if (q.has('shame')) fakeWall(SHAMED);
+  const uRLSearchParams = new URLSearchParams(location.search), cellar = uRLSearchParams.has('cellar');
+  if (uRLSearchParams.has('shame')) fakeWall(SHAMED);
   // (?stage=1: a stage 1 market instead, from the 🛠 panel)
-  if (!cellar && q.get('stage') === '1') { deviceStore.write(marketSave(1)); load(); return; }
+  if (!cellar && uRLSearchParams.get('stage') === '1') { deviceStore.write(marketSave(1)); load(); return; }
   // (&chips=0 is broke, as coming down from the buy-in leaves you)
-  const c = q.get('chips'), chips = Math.max(0, c !== null && c !== '' && Number.isFinite(Number(c)) ? Number(c) : 2_000), beaten = Math.max(0, Math.floor(Number(q.get('beaten')) || 0));
-  const south = q.has('south'), full = cellar && q.has('full'), stuck = cellar && q.has('stuck');
+  const character = uRLSearchParams.get('chips'), chips = Math.max(0, character !== null && character !== '' && Number.isFinite(Number(character)) ? Number(character) : 2_000), beaten = Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0));
+  const south = uRLSearchParams.has('south'), full = cellar && uRLSearchParams.has('full'), stuck = cellar && uRLSearchParams.has('stuck');
   // (?upto=ID: Floe Sushi's upgrades after ID still to buy)
-  const sushi: string[] = tiles.filter(t => t.stage === 2).map(t => t.id), upto = cellar ? -1 : sushi.indexOf(q.get('upto') ?? '');
-  const toBuy = (t: { id: string; stage: number }) => upto >= 0 && t.stage === 2 && sushi.indexOf(t.id) > upto;
+  const sushi: string[] = tiles.filter(tile => tile.stage === 2).map(tile => tile.id), upto = cellar ? -1 : sushi.indexOf(uRLSearchParams.get('upto') ?? '');
+  const toBuy = (time: { id: string; stage: number }) => upto >= 0 && time.stage === 2 && sushi.indexOf(time.id) > upto;
   deviceStore.write(JSON.stringify({
     v: 4, savedAt: Date.now(), money: cellar ? chips * 1_000 : 999_900,
     // (stages 1 and 2 built; the ring's own tiles, its $1M buy-in included, wait for his offer)
-    tiles: tiles.filter(t => (t.stage < 3 && t.id !== 'dohyo' && !toBuy(t)) || (cellar && t.id === 'dohyo') || (full && t.stage === 3 && !t.gold))
-      .map(t => ({ id: t.id, paid: t.cost, done: true, open: true })),
+    tiles: tiles.filter(tile => (tile.stage < 3 && tile.id !== 'dohyo' && !toBuy(tile)) || (cellar && tile.id === 'dohyo') || (full && tile.stage === 3 && !tile.gold))
+      .map(tile => ({ id: tile.id, paid: tile.cost, done: true, open: true })),
     mods: { fillets: 6, marketing: 8, training: 8, specials: 8, promo: 8, crew: 8, ...(full ? { bowls: 8, street: 8, cellarcrew: 8 } : {}) },
     reviews: Array(20).fill(5), pile: 20, back: 0, backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0,
     fish: 12, rice: 12, plates: 8, cash: 240, boxes: 3, tcash: 0, field: 10, season: 3, seasonT: 60, fugu: cellar ? 2 : 0, till: 0,
@@ -91,6 +91,6 @@ export function startDemo() {
   // (with a full ledge, so the show can be played again and again)
   // (on the gong's pad, to ring the next boss in)
   else if (stuck) player.g.position.set(machinePad('fish', 0, 2).x, player.g.position.y, machinePad('fish', 0, 2).z);
-  else if (q.has('gong')) player.g.position.set(GONG_PAD.x, player.g.position.y, GONG_PAD.z);
-  else if (q.has('pot')) { player.g.position.set(POT_PAD.x, player.g.position.y, POT_PAD.z); currentFight().pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP }; }
+  else if (uRLSearchParams.has('gong')) player.g.position.set(GONG_PAD.x, player.g.position.y, GONG_PAD.z);
+  else if (uRLSearchParams.has('pot')) { player.g.position.set(POT_PAD.x, player.g.position.y, POT_PAD.z); currentFight().pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP }; }
 }

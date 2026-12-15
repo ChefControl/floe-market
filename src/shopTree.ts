@@ -7,19 +7,19 @@ import type { Tile, UnlockId } from './unlocks';
 
 export interface Gate { face: string; name: string }
 /** The bands' gates: the start (always open), the practice fight, and the five bosses. */
-export const GATES: Gate[] = [{ face: '🏁', name: 'Start' }, { face: PRACTICE.face, name: 'Practice' }, ...BOSSES.map(b => ({ face: b.face, name: b.name }))];
+export const GATES: Gate[] = [{ face: '🏁', name: 'Start' }, { face: PRACTICE.face, name: 'Practice' }, ...BOSSES.map(boss => ({ face: boss.face, name: boss.name }))];
 /** Whether a band is open: the start always, the practice band once that fight's won (a game that's beaten a boss
  *  has), and a boss's once he's beaten. */
-export const gateOpen = (g: number) => g === 0 || (g === 1 ? !practiceDue() : currentFight().beaten >= g - 1);
+export const gateOpen = (group: number) => group === 0 || (group === 1 ? !practiceDue() : currentFight().beaten >= group - 1);
 /** The gate a node waits behind. */
-export const gateOf = (t: Tile) => (t.spar ? 1 : t.beat ? t.beat + 1 : 0);
+export const gateOf = (tile: Tile) => (tile.spar ? 1 : tile.beat ? tile.beat + 1 : 0);
 /** The ring's levels (Pricier bowls, Fix up the arena, Cellar crew) open two at a time: each boss beaten opens the
  *  next two of each, Hakkaku the first two and Samehada the last, so all eight are on sale before Fukure. */
 export const LEVELS_A_BOSS = 2;
 /** The gate a ring level (`n`, from 1) waits behind. */
-export const levelGate = (n: number) => Math.ceil(n / LEVELS_A_BOSS) + 1;
+export const levelGate = (count: number) => Math.ceil(count / LEVELS_A_BOSS) + 1;
 /** The gate still to win next (one past the last band, once every boss is beaten). */
-export const nextGate = () => { const g = GATES.findIndex((_, i) => !gateOpen(i)); return g < 0 ? GATES.length : g; };
+export const nextGate = () => { const group = GATES.findIndex((_, i) => !gateOpen(i)); return group < 0 ? GATES.length : group; };
 
 export type Lane = 'rice' | 'fish' | 'mush' | 'hearth' | 'venue';
 export const LANES: { id: Lane; icon: string; name: string }[] = [

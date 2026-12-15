@@ -48,12 +48,12 @@ describe('sound while testing (flags.ts)', () => {
   /** A game whose sound is started by a key press: its mix's level (what reaches the speakers) and what it played. */
   async function started() {
     installFakeAudio();
-    const g = await loadGame();
+    const game2 = await loadGame();
     const audio = await import('../src/audio');
     localStorage.removeItem('floe-market-sound');
-    g.press('x'); g.press('x', 'keyup');
+    game2.press('x'); game2.press('x', 'keyup');
     nameBuses(audio.buses);
-    for (let t = 0; t < 2; t += 1 / 60) { fake.now += 1 / 60; g.game.tick(1 / 60); }
+    for (let time = 0; time < 2; time += 1 / 60) { fake.now += 1 / 60; game2.game.tick(1 / 60); }
     // every bus goes on into the mix (here, with no worklets, straight), and the mix on to the speakers
     const mix = (audio.buses.sfx as unknown as FakeNode).outs[0] as Gain;
     expect((audio.buses.amb as unknown as FakeNode).outs[0]).toBe(mix);
@@ -69,7 +69,7 @@ describe('sound while testing (flags.ts)', () => {
     expect(mix.gain.before).toBeUndefined(); // set before anything played, never faded down from full
     expect(info).toHaveBeenCalledWith(expect.stringContaining('?sound=on'));
     // the game sounds as ever behind it, and the player's settings are as they were, and not written
-    expect(fake.played.some(p => p.loop)).toBe(true);
+    expect(fake.played.some(point => point.loop)).toBe(true);
     expect(audio.prefs.mute).toEqual({ sfx: false, amb: false, music: false });
     expect(localStorage.getItem('floe-market-sound')).toBeNull();
   });

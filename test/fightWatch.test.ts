@@ -2,21 +2,21 @@
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
-const $ = (id: string) => document.getElementById(id)!;
+const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
 /** A game in stage 3, down in the cellar, at the bar. */
 async function ring() {
-  const g = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
+  const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
   const [cellar, plan, fight, gong, stage] = await Promise.all([
     import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/stage'),
   ]);
-  const at = (p: { x: number; z: number }) => g.player.g.position.set(p.x, cellar.CY, p.z);
-  const F = () => fight.currentFight();
+  const at = (point: { x: number; z: number }) => game.player.g.position.set(point.x, cellar.CY, point.z);
+  const compute = () => fight.currentFight();
   at(plan.BAR_PAD);
-  return { g, plan, fight, gong, stage, at, F };
+  return { g: game, plan, fight, gong, stage, at, F: compute };
 }
-const btn = () => $('watchGo') as HTMLButtonElement;
+const btn = () => elementById('watchGo') as HTMLButtonElement;
 
 describe('the watch button', () => {
   // (a plain win: a grand one's counters keep the camera on the ring, counter.test.ts)

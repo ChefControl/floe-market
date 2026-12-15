@@ -24,8 +24,8 @@ const css = `
 #demo .stats{font-variant-numeric:tabular-nums;color:#5A6B78}`;
 
 /** What this visit was opened as (fuguDemo.ts reads the same address): a stage, and in the cellar, how far in. */
-const q = new URLSearchParams(location.search);
-const now = { stage: q.has('cellar') ? 3 : q.get('stage') === '1' ? 1 : 2, beaten: Math.max(0, Math.floor(Number(q.get('beaten')) || 0)), full: q.has('full') };
+const uRLSearchParams = new URLSearchParams(location.search);
+const now = { stage: uRLSearchParams.has('cellar') ? 3 : uRLSearchParams.get('stage') === '1' ? 1 : 2, beaten: Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0)), full: uRLSearchParams.has('full') };
 /** Money a button adds, as cash up top and in Fugu Chips down in the cellar. */
 const GIFTS = [100_000, 1_000_000];
 
@@ -39,9 +39,9 @@ el.innerHTML = `<style>${css}</style><button type="button" aria-label="Demo tool
     <button data-g="3" ${DEMO ? '' : 'hidden'}>Stage 3</button></div>
   <div class="sub" ${DEMO ? '' : 'hidden'}>Stage 3</div>
   <div class="row" id="demoBeaten" ${DEMO ? '' : 'hidden'}><b>Beaten</b><button data-b="0">0</button>
-    ${BOSSES.map((b, i) => `<button data-b="${i + 1}" title="${b.name}">${i + 1} ${b.face}</button>`).join('')}</div>
+    ${BOSSES.map((boss, i) => `<button data-b="${i + 1}" title="${boss.name}">${i + 1} ${boss.face}</button>`).join('')}</div>
   <div class="row" id="demoKit" ${DEMO ? '' : 'hidden'}><b>Cellar</b><button data-f="0">As won</button><button data-f="1">All bought</button></div>
-  <div class="row" id="demoMoney"><b>Money</b>${GIFTS.map(m => `<button data-m="${m}"></button>`).join('')}</div>
+  <div class="row" id="demoMoney"><b>Money</b>${GIFTS.map(model => `<button data-m="${model}"></button>`).join('')}</div>
 </div>`;
 document.body.appendChild(el);
 const box = el.querySelector<HTMLElement>('.box')!, stats = el.querySelector<HTMLElement>('#demoStats')!;
@@ -49,54 +49,54 @@ el.querySelector('#demo>button')!.addEventListener('click', () => { box.hidden =
 
 /** Lights the buttons for what's on now, and words the money ones for where the player is. */
 function marks() {
-  const on = (sel: string, k: string, v: string) => {
-    for (const b of el.querySelectorAll<HTMLButtonElement>(`${sel} button`)) b.classList.toggle('on', b.dataset[k] === v);
+  const on = (sel: string, key: string, value: string) => {
+    for (const button of el.querySelectorAll<HTMLButtonElement>(`${sel} button`)) button.classList.toggle('on', button.dataset[key] === value);
   };
   on('#demoGfx', 'q', gfx.quality);
   on('#demoGame', 'g', String(now.stage));
   on('#demoBeaten', 'b', now.stage === 3 ? String(now.beaten) : '');
   on('#demoKit', 'f', now.stage === 3 ? (now.full ? '1' : '0') : '');
-  for (const b of el.querySelectorAll<HTMLButtonElement>('#demoMoney button')) {
-    const m = Number(b.dataset.m);
-    b.textContent = level.down ? `+${(m / CHIP).toLocaleString('en-US')} chips` : `+$${m >= 1e6 ? m / 1e6 + 'M' : m / 1e3 + 'k'}`;
+  for (const button of el.querySelectorAll<HTMLButtonElement>('#demoMoney button')) {
+    const model = Number(button.dataset.m);
+    button.textContent = level.down ? `+${(model / CHIP).toLocaleString('en-US')} chips` : `+$${model >= 1e6 ? model / 1e6 + 'M' : model / 1e3 + 'k'}`;
   }
 }
-el.querySelector('#demoGfx')!.addEventListener('click', e => {
-  const q = (e.target as HTMLElement).dataset.q;
-  if (q === 'potato' || q === 'low' || q === 'high') { choose(q); marks(); }
+el.querySelector('#demoGfx')!.addEventListener('click', event => {
+  const label = (event.target as HTMLElement).dataset.q;
+  if (label === 'potato' || label === 'low' || label === 'high') { choose(label); marks(); }
 });
 
 /** Starts over in stage 3's cellar with `beaten` of its bosses beaten, as won or with all of it bought. */
 const toCellar = (beaten: number, full: boolean) => {
   location.search = `?stage3=on&cellar&beaten=${beaten}${full ? '&full' : ''}`;
 };
-el.querySelector('#demoGame')!.addEventListener('click', e => {
-  const g = (e.target as HTMLElement).closest('button')?.dataset.g;
-  if (g === '3') return toCellar(0, false);
-  if (g !== '1' && g !== '2') return;
+el.querySelector('#demoGame')!.addEventListener('click', event => {
+  const label = (event.target as HTMLElement).closest('button')?.dataset.g;
+  if (label === '3') return toCellar(0, false);
+  if (label !== '1' && label !== '2') return;
   // (the playtest build writes its own game each time it loads, from the address; any other demo build keeps this one)
-  if (DEMO) { location.search = g === '1' ? '?stage=1' : ''; return; }
-  replaceSave(marketSave(+g as 1 | 2));
+  if (DEMO) { location.search = label === '1' ? '?stage=1' : ''; return; }
+  replaceSave(marketSave(+label as 1 | 2));
   location.reload();
 });
-el.querySelector('#demoBeaten')!.addEventListener('click', e => {
-  const b = (e.target as HTMLElement).closest('button')?.dataset.b;
-  if (b !== undefined) toCellar(+b, now.stage === 3 && now.full);
+el.querySelector('#demoBeaten')!.addEventListener('click', event => {
+  const second = (event.target as HTMLElement).closest('button')?.dataset.b;
+  if (second !== undefined) toCellar(+second, now.stage === 3 && now.full);
 });
-el.querySelector('#demoKit')!.addEventListener('click', e => {
-  const f = (e.target as HTMLElement).closest('button')?.dataset.f;
-  if (f !== undefined) toCellar(now.stage === 3 ? now.beaten : 0, f === '1');
+el.querySelector('#demoKit')!.addEventListener('click', event => {
+  const label = (event.target as HTMLElement).closest('button')?.dataset.f;
+  if (label !== undefined) toCellar(now.stage === 3 ? now.beaten : 0, label === '1');
 });
-el.querySelector('#demoMoney')!.addEventListener('click', e => {
-  const m = Number((e.target as HTMLElement).closest('button')?.dataset.m);
-  if (m > 0) addMoney(m);
+el.querySelector('#demoMoney')!.addEventListener('click', event => {
+  const model = Number((event.target as HTMLElement).closest('button')?.dataset.m);
+  if (model > 0) addMoney(model);
 });
 
 // the frame rate over the last second, and what the last frame drew
 const draw = renderer.render.bind(renderer);
 let frames = 0, since = performance.now(), calls = 0, tris = 0;
-renderer.render = (s, c) => {
-  draw(s, c);
+renderer.render = (object, camera) => {
+  draw(object, camera);
   calls = renderer.info.render.calls; tris = renderer.info.render.triangles;
   frames++;
   const now = performance.now();

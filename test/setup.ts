@@ -8,9 +8,9 @@ resetDom();
 // an array of numbers into another realm's typed array the slow way, item by item: some 25 times as long. three.js does
 // that for every shape it builds, so it was most of the time it took to load the game. Node's own are put back
 // (structuredClone makes its copy in Node's realm), all of them together so they still go with each other.
-for (const T of [ArrayBuffer, Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array, Int32Array, Uint32Array,
+for (const uint8ArrayConstructor of [ArrayBuffer, Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array, Int32Array, Uint32Array,
   Float32Array, Float64Array]) {
-  Object.defineProperty(globalThis, T.name, { value: structuredClone(new T(0)).constructor, writable: true, configurable: true });
+  Object.defineProperty(globalThis, uint8ArrayConstructor.name, { value: structuredClone(new uint8ArrayConstructor(0)).constructor, writable: true, configurable: true });
 }
 
 // jsdom has no WebGL, so the renderer is a stub. Everything else in three.js is real.
@@ -29,7 +29,7 @@ vi.mock('three', async importOriginal => {
     /** (only for what the chip's called, render.ts `gpu`) */
     getContext() {
       const RENDERER = 0x1F01;
-      return { RENDERER, getParameter: (p: number) => (p === RENDERER ? 'Test GPU' : null), getExtension: () => null };
+      return { RENDERER, getParameter: (point: number) => (point === RENDERER ? 'Test GPU' : null), getExtension: () => null };
     }
   }
   return { ...three, WebGLRenderer };
@@ -40,8 +40,8 @@ const noop = () => {};
 const gradient = () => ({ addColorStop: noop });
 const metrics = () => ({ width: 0, actualBoundingBoxLeft: 0, actualBoundingBoxRight: 0, actualBoundingBoxAscent: 0, actualBoundingBoxDescent: 0 });
 const ctx2d = new Proxy({ createLinearGradient: gradient, createRadialGradient: gradient, measureText: metrics } as Record<PropertyKey, unknown>, {
-  get: (t, k) => (k in t ? t[k] : noop),
-  set: (t, k, v) => { t[k] = v; return true; },
+  get: (record, key) => (key in record ? record[key] : noop),
+  set: (record, key, value2) => { record[key] = value2; return true; },
 });
 HTMLCanvasElement.prototype.getContext = function (type: string) {
   return type === '2d' ? ctx2d : null;
@@ -51,9 +51,9 @@ HTMLCanvasElement.prototype.getContext = function (type: string) {
 export function seeded(seed: number) {
   return () => {
     seed = seed + 0x6D2B79F5 | 0;
-    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    let time = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    time = time + Math.imul(time ^ time >>> 7, 61 | time) ^ time;
+    return ((time ^ time >>> 14) >>> 0) / 4294967296;
   };
 }
 
@@ -61,9 +61,9 @@ export function seeded(seed: number) {
 // cloud's syncs) would carry on behind its back, and could save or sync in the middle of a later test. So whatever
 // a test starts is stopped when it ends.
 const timers = new Set<unknown>();
-for (const k of ['setTimeout', 'setInterval'] as const) {
-  const real = globalThis[k] as (...a: unknown[]) => unknown;
-  (globalThis as Record<string, unknown>)[k] = (...a: unknown[]) => { const id = real(...a); timers.add(id); return id; };
+for (const factor of ['setTimeout', 'setInterval'] as const) {
+  const real = globalThis[factor] as (...first: unknown[]) => unknown;
+  (globalThis as Record<string, unknown>)[factor] = (...first: unknown[]) => { const id = real(...first); timers.add(id); return id; };
 }
 
 beforeEach(() => {

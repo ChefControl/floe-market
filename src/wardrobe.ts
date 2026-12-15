@@ -135,9 +135,9 @@ export const DRESSES = [0x7A1F2B, 0x1B2430, 0x2F4A44, 0x5A2E6B, 0xB8860B, 0x2447
 export function rng(seed: number) {
   return () => {
     seed = seed + 0x6D2B79F5 | 0;
-    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    let time = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    time = time + Math.imul(time ^ time >>> 7, 61 | time) ^ time;
+    return ((time ^ time >>> 14) >>> 0) / 4294967296;
   };
 }
 
@@ -145,44 +145,44 @@ let people = 0;
 /** The next person in the crowd: a man or a woman, mixed from their wardrobe. */
 export const crowd = () => crowdStyle(++people);
 /** Crowd member number `n`, without counting them in (the swarm's looks: swarm.ts). */
-export function crowdStyle(n: number): Style {
-  const r = rng(n * 0x9E3779B9);
-  const one = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)];
-  const woman = r() < 0.5;
-  const W = woman ? WOMEN : MEN;
-  const skin = Math.floor(r() * SKINS.length);
-  const old = r() < 0.12;
-  let cut = one(W.cuts);
-  const winter = one(W.winter);
-  if (old && !woman && r() < 0.5) cut = 'bald';
+export function crowdStyle(count: number): Style {
+  const callback = rng(count * 0x9E3779B9);
+  const one = <Item>(first: readonly Item[]) => first[Math.floor(callback() * first.length)];
+  const woman = callback() < 0.5;
+  const winner = woman ? WOMEN : MEN;
+  const skin = Math.floor(callback() * SKINS.length);
+  const old = callback() < 0.12;
+  let cut = one(winner.cuts);
+  const winter = one(winner.winter);
+  if (old && !woman && callback() < 0.5) cut = 'bald';
   return {
     woman,
     skin: SKINS[skin],
     hair: old ? GREY : one(skin >= 4 ? DARK_HAIR : HAIR),
     cut,
-    face: one(W.faces),
-    glasses: r() < (old ? 0.6 : 0.2) ? one(FRAMES) : null,
-    legs: one(W.legs),
-    skirt: woman && r() < 0.6 ? one(WOMEN.skirts) : null,
-    height: W.height[0] + r() * (W.height[1] - W.height[0]),
+    face: one(winner.faces),
+    glasses: callback() < (old ? 0.6 : 0.2) ? one(FRAMES) : null,
+    legs: one(winner.legs),
+    skirt: woman && callback() < 0.6 ? one(WOMEN.skirts) : null,
+    height: winner.height[0] + callback() * (winner.height[1] - winner.height[0]),
     winter,
-    spring: one(W.spring),
-    summer: one(W.summer),
-    fall: one(W.fall),
+    spring: one(winner.spring),
+    summer: one(winner.summer),
+    fall: one(winner.fall),
     fur: one(FURS),
     winterC: winter === 'trapper' ? one(MEN.trappers) : winter === 'earmuffs' ? one(CAPS) : one(KNITS),
     springC: one(CAPS),
     summerC: one(KNITS),
     fallC: woman ? one(KNITS) : one([...KNITS, ...MEN.caps]),
     scarfC: one(KNITS),
-    hat: one(W.hats),
+    hat: one(winner.hats),
     hatC: one(woman ? WOMEN.hatC : MEN.hatC),
     neck: woman ? 'pearls' : one(MEN.necks),
     neckC: one(MEN.neckC),
-    eyes: one(W.eyes),
+    eyes: one(winner.eyes),
     mouth: one(MOUTHS),
-    shoes: one(W.shoes),
-    cheeks: one(W.cheeks),
+    shoes: one(winner.shoes),
+    cheeks: one(winner.cheeks),
   };
 }
 
@@ -190,11 +190,11 @@ export function crowdStyle(n: number): Style {
  * The plain look of everyone outside the crowd (the player, chefs, farmers, waiters...), as they always were: hair,
  * caps and knits handed out in turn by `n`.
  */
-export function plain(n: number): Style {
+export function plain(count: number): Style {
   return {
-    woman: false, skin: SKINS[1], hair: HAIR[n % 5], cut: 'short', eyes: 'dot', mouth: 'none', cheeks: 'plain', face: 'bare', glasses: null, legs: 0x2C3A47, shoes: 0x3A2E28,
+    woman: false, skin: SKINS[1], hair: HAIR[count % 5], cut: 'short', eyes: 'dot', mouth: 'none', cheeks: 'plain', face: 'bare', glasses: null, legs: 0x2C3A47, shoes: 0x3A2E28,
     skirt: null, height: 1, winter: 'hood', spring: 'cap', summer: 'shades', fall: 'bobble', fur: 0xF8FAFC, winterC: KNITS[0],
-    springC: CAPS[n % CAPS.length], summerC: KNITS[0], fallC: KNITS[(n + 2) % KNITS.length], scarfC: KNITS[(n + 4) % KNITS.length],
+    springC: CAPS[count % CAPS.length], summerC: KNITS[0], fallC: KNITS[(count + 2) % KNITS.length], scarfC: KNITS[(count + 4) % KNITS.length],
     hat: 'top', hatC: 0x1B2430, neck: 'bow', neckC: 0xC0392B,
   };
 }

@@ -38,19 +38,19 @@ export const prefs = {
 };
 /** A slider's step as a volume: 7 is the mix as it was set, and each step is about 2 dB (10 twice as loud, 1 a quarter). */
 export const gainOf = (step: number) => 2 ** ((step - 7) / 3);
-const step = (n: number) => Math.max(1, Math.min(10, Math.round(n)));
+const step = (count: number) => Math.max(1, Math.min(10, Math.round(count)));
 try {
-  const p = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Record<string, unknown>;
-  const level = (p.level ?? {}) as Record<string, unknown>, mute = (p.mute ?? {}) as Record<string, unknown>;
-  const vol = (p.vol ?? {}) as Record<string, unknown>;
-  for (const b of BUSES) {
+  const record = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Record<string, unknown>;
+  const level = (record.level ?? {}) as Record<string, unknown>, mute = (record.mute ?? {}) as Record<string, unknown>;
+  const vol = (record.vol ?? {}) as Record<string, unknown>;
+  for (const second of BUSES) {
     // older settings: volumes as a share of the mix, and sound or music switched off
-    const v = vol[b];
-    if (typeof v === 'number' && v > 0 && v <= 2) prefs.level[b] = step(7 + 3 * Math.log2(v));
-    if (p.sound === false || (b === 'music' && p.music === false)) prefs.mute[b] = true;
-    const l = level[b], m = mute[b];
-    if (typeof l === 'number' && l >= 1 && l <= 10) prefs.level[b] = step(l);
-    if (typeof m === 'boolean') prefs.mute[b] = m;
+    const value2 = vol[second];
+    if (typeof value2 === 'number' && value2 > 0 && value2 <= 2) prefs.level[second] = step(7 + 3 * Math.log2(value2));
+    if (record.sound === false || (second === 'music' && record.music === false)) prefs.mute[second] = true;
+    const left = level[second], model = mute[second];
+    if (typeof left === 'number' && left >= 1 && left <= 10) prefs.level[second] = step(left);
+    if (typeof model === 'boolean') prefs.mute[second] = model;
   }
 } catch { /* storage unavailable or unreadable: the defaults */ }
 
@@ -59,21 +59,21 @@ function keep() {
   level();
 }
 /** Sets how loud a kind of sound is, 1 to 10. */
-export function setLevel(b: Bus, n: number) {
-  prefs.level[b] = step(n);
+export function setLevel(bus2: Bus, count: number) {
+  prefs.level[bus2] = step(count);
   keep();
 }
-export function setMute(b: Bus, on: boolean) {
-  prefs.mute[b] = on;
+export function setMute(bus2: Bus, on: boolean) {
+  prefs.mute[bus2] = on;
   keep();
 }
 /** What a bus's gain is, for its level and mute. */
-const busLevel = (b: Bus) => (prefs.mute[b] ? 0 : LEVEL[b] * gainOf(prefs.level[b]));
+const busLevel = (bus2: Bus) => (prefs.mute[bus2] ? 0 : LEVEL[bus2] * gainOf(prefs.level[bus2]));
 /** A scene has the stage: the world's effects and ambience are silent (the music makes room by itself, music.ts). */
 let hushed = false;
 /** How far the world's effects and ambience step back besides, 0 to 1 (under the cooking game's music: potMusic.ts). */
 let dimmed = 1;
-const worldLevel = (b: Bus) => (hushed ? 0 : busLevel(b) * dimmed);
+const worldLevel = (bus2: Bus) => (hushed ? 0 : busLevel(bus2) * dimmed);
 
 // ---------- randomness ----------
 let seed = 0x2F6B4A1D;
@@ -85,7 +85,7 @@ export function rnd() {
   seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
   return (seed >>> 0) / 4294967296;
 }
-export const between = (a: number, b: number) => a + (b - a) * rnd();
+export const between = (first: number, second2: number) => first + (second2 - first) * rnd();
 
 // ---------- the context ----------
 let ac: AudioContext | null = null;
@@ -106,8 +106,8 @@ const LEVEL: Record<Bus, number> = { sfx: 0.24, amb: 0.063, music: 0.17 };
 
 const ready: (() => void)[] = [];
 /** Runs `f` once sound has started: straight away if it has. */
-export function onAudio(f: () => void) {
-  if (ac) f(); else ready.push(f);
+export function onAudio(callback: () => void) {
+  if (ac) callback(); else ready.push(callback);
 }
 
 /** Starts sound on the first tap or key press, and wakes it again on later ones if the browser put it to sleep. */
@@ -130,9 +130,9 @@ function wake() {
   }
   master.connect(comp);
   musicVol = ac.createGain(); musicVol.connect(master);
-  for (const b of BUSES) {
-    const g = buses[b] = ac.createGain();
-    g.gain.value = b === 'music' ? 1 : worldLevel(b);
+  for (const bus2 of BUSES) {
+    const gain2 = buses[bus2] = ac.createGain();
+    gain2.gain.value = bus2 === 'music' ? 1 : worldLevel(bus2);
   }
   buses.cue = ac.createGain();
   buses.cue.gain.value = busLevel('sfx');
@@ -140,19 +140,19 @@ function wake() {
   buses.scene = ac.createGain();
   guard(ac);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * NOISE_SECS, ac.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+  const values = noiseBuf.getChannelData(0);
+  for (let i = 0; i < values.length; i++) values[i] = rnd() * 2 - 1;
   softBuf = ac.createBuffer(1, ac.sampleRate * NOISE_SECS, ac.sampleRate);
-  const b = softBuf.getChannelData(0), n = b.length;
+  const values2 = softBuf.getChannelData(0), count = values2.length;
   let last = 0;
-  for (let i = 0; i < n; i++) { last = (last + 0.02 * (rnd() * 2 - 1)) / 1.02; b[i] = last * 3.5; }
+  for (let i = 0; i < count; i++) { last = (last + 0.02 * (rnd() * 2 - 1)) / 1.02; values2[i] = last * 3.5; }
   // it loops: lean it so its end meets its start, or the seam would click every few seconds
-  const lean = b[n - 1] - b[0];
-  for (let i = 0; i < n; i++) b[i] -= lean * i / (n - 1);
+  const lean = values2[count - 1] - values2[0];
+  for (let i = 0; i < count; i++) values2[i] -= lean * i / (count - 1);
   musicVol.gain.value = busLevel('music');
   void ac.resume();
   ticker();
-  ready.splice(0).forEach(f => f());
+  ready.splice(0).forEach(callback => callback());
 }
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const) window.addEventListener(ev, wake, true);
 // ---------- keeping time ----------
@@ -162,11 +162,11 @@ for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const) w
 // schedulers also run on a worker's timer, which a browser keeps ticking for a page in the background.
 const ticks: (() => void)[] = [];
 /** Runs `f` every few hundredths of a second while sound is running, between the game's frames as well as on them. */
-export function onTick(f: () => void) { ticks.push(f); }
+export function onTick(callback: () => void) { ticks.push(callback); }
 function ticker() {
   if (typeof Worker === 'undefined') return;
-  const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 40)'], { type: 'text/javascript' })));
-  w.onmessage = () => { if (ac?.state === 'running') ticks.forEach(f => f()); };
+  const worker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 40)'], { type: 'text/javascript' })));
+  worker.onmessage = () => { if (ac?.state === 'running') ticks.forEach(callback => callback()); };
 }
 
 // Asleep while the page is hidden.
@@ -179,7 +179,7 @@ document.addEventListener('visibilitychange', () => {
 function level() {
   if (!ac) return;
   musicVol.gain.setTargetAtTime(busLevel('music'), ac.currentTime, 0.1);
-  for (const b of ['sfx', 'amb'] as Bus[]) buses[b].gain.setTargetAtTime(worldLevel(b), ac.currentTime, 0.05);
+  for (const bus2 of ['sfx', 'amb'] as Bus[]) buses[bus2].gain.setTargetAtTime(worldLevel(bus2), ac.currentTime, 0.05);
   buses.cue.gain.setTargetAtTime(busLevel('sfx'), ac.currentTime, 0.05);
 }
 
@@ -188,13 +188,13 @@ export function hushWorld(on: boolean) {
   if (hushed === on) return;
   hushed = on;
   if (!ac) return;
-  for (const b of ['sfx', 'amb'] as Bus[]) buses[b].gain.setTargetAtTime(worldLevel(b), ac.currentTime, on ? 0.1 : 0.4);
+  for (const bus2 of ['sfx', 'amb'] as Bus[]) buses[bus2].gain.setTargetAtTime(worldLevel(bus2), ac.currentTime, on ? 0.1 : 0.4);
 }
 /** Turns the world's effects and ambience down to `k` of their level (1: back up), over about `secs`. */
-export function dimWorld(k: number, secs: number) {
-  dimmed = k;
+export function dimWorld(factor: number, secs: number) {
+  dimmed = factor;
   if (!ac) return;
-  for (const b of ['sfx', 'amb'] as Bus[]) buses[b].gain.setTargetAtTime(worldLevel(b), ac.currentTime, secs / 3);
+  for (const bus2 of ['sfx', 'amb'] as Bus[]) buses[bus2].gain.setTargetAtTime(worldLevel(bus2), ac.currentTime, secs / 3);
 }
 
 // ---------- the guard ----------
@@ -224,32 +224,32 @@ export const GUARD = `registerProcessor('guard', class extends AudioWorkletProce
 /** Every output, each with a guard of its own: the three buses, and a scene's effects and music. */
 const OUTS: Out[] = [...BUSES, 'cue', 'scene'];
 /** Connects each output on to the mix through its guard; straight on where there are no worklets (an old browser). */
-function guard(c: AudioContext) {
+function guard(audio: AudioContext) {
   // (the music and a scene's music through the music's volume, the rest straight into the mix)
-  const to = (b: Out) => b === 'music' || b === 'scene' ? musicVol : master;
-  const straight = () => OUTS.forEach(b => buses[b].connect(to(b)));
-  if (!c.audioWorklet) { straight(); return; }
-  c.audioWorklet.addModule(URL.createObjectURL(new Blob([GUARD], { type: 'text/javascript' }))).then(() => {
-    for (const b of OUTS) {
-      const n = new AudioWorkletNode(c, 'guard', { outputChannelCount: [2] });
-      n.port.onmessage = () => broken(b);
-      buses[b].connect(n); n.connect(to(b));
+  const to = (out2: Out) => out2 === 'music' || out2 === 'scene' ? musicVol : master;
+  const straight = () => OUTS.forEach(out2 => buses[out2].connect(to(out2)));
+  if (!audio.audioWorklet) { straight(); return; }
+  audio.audioWorklet.addModule(URL.createObjectURL(new Blob([GUARD], { type: 'text/javascript' }))).then(() => {
+    for (const out2 of OUTS) {
+      const audioWorkletNode = new AudioWorkletNode(audio, 'guard', { outputChannelCount: [2] });
+      audioWorkletNode.port.onmessage = () => broken(out2);
+      buses[out2].connect(audioWorkletNode); audioWorkletNode.connect(to(out2));
     }
   }, straight);
 }
 const fixes: ((bus: Out) => void)[] = [];
 /** Runs `f` with the output whenever its guard finds something gone wrong on it, to build its endless sounds again. */
-export function onBroken(f: (bus: Out) => void) { fixes.push(f); }
+export function onBroken(callback: (bus: Out) => void) { fixes.push(callback); }
 /** Something on `bus` has gone wrong (NaN, or a runaway level): its guard has silenced it; build it again. */
-export function broken(bus: Out) { fixes.forEach(f => f(bus)); }
+export function broken(bus: Out) { fixes.forEach(callback => callback(bus)); }
 
 /** Where the music's been faded to (duck), for a hush to bring it back to; and till when a hush holds it down. */
 let ducked = 1, hushTill = 0;
 /** Fades the music down (0) or back up (1): under the songs, and for the stage-up's fanfare. (Not during a hush: it
  *  comes back to this when the hush is over.) */
-export function duck(k: number, secs: number) {
-  ducked = k;
-  if (ac && ac.currentTime >= hushTill) buses.music.gain.setTargetAtTime(k, ac.currentTime, secs / 3);
+export function duck(factor: number, secs: number) {
+  ducked = factor;
+  if (ac && ac.currentTime >= hushTill) buses.music.gain.setTargetAtTime(factor, ac.currentTime, secs / 3);
 }
 /**
  * Everything but the cues (the music, the world's effects and its ambience) drops away almost to nothing for `secs`,
@@ -257,18 +257,18 @@ export function duck(k: number, secs: number) {
  */
 export function hushFor(secs: number) {
   if (!ac) return;
-  const t = ac.currentTime, back = t + secs;
+  const currentTime2 = ac.currentTime, back = currentTime2 + secs;
   // (the music's ducking keeps off till it's swelled most of the way back)
   hushTill = back + 1.2;
-  const dip = (g: GainNode, to: number) => {
+  const dip = (gain2: GainNode, to: number) => {
     // (held where it is, mid-fade or not: Firefox has no cancelAndHoldAtTime, and takes its last value instead)
-    if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t);
-    else { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); }
-    g.gain.setTargetAtTime(to * 0.03, t, 0.04);
-    g.gain.setTargetAtTime(to, back, 0.35);
+    if (gain2.gain.cancelAndHoldAtTime) gain2.gain.cancelAndHoldAtTime(currentTime2);
+    else { gain2.gain.cancelScheduledValues(currentTime2); gain2.gain.setValueAtTime(gain2.gain.value, currentTime2); }
+    gain2.gain.setTargetAtTime(to * 0.03, currentTime2, 0.04);
+    gain2.gain.setTargetAtTime(to, back, 0.35);
   };
   dip(buses.music, ducked);
-  for (const b of ['sfx', 'amb'] as Bus[]) dip(buses[b], worldLevel(b));
+  for (const bus2 of ['sfx', 'amb'] as Bus[]) dip(buses[bus2], worldLevel(bus2));
 }
 
 // ---------- where sounds come from ----------
@@ -277,7 +277,7 @@ export const ear = { x: 0, z: 0, down: false };
 let clock = 0;
 export function audioTime() { return clock; }
 /** Whether a place is down in the cellar (stage 3), under the dock: anywhere without a height is up in the world. */
-const below = (p: XZ & { y?: number }) => (p.y ?? 0) < CELLAR_Y / 2;
+const below = (point: XZ & { y?: number }) => (point.y ?? 0) < CELLAR_Y / 2;
 export function updAudio(dt: number, at: XZ & { y?: number }) {
   clock += dt;
   ear.x = at.x; ear.z = at.z; ear.down = below(at);
@@ -293,9 +293,9 @@ function place(at?: XZ, through = false, flat = false) {
   if (!at) return { v: 1, pan: 0 };
   // the world above and the cellar don't hear each other
   if (!through && below(at) !== ear.down) return null;
-  const d = Math.hypot(at.x - ear.x, at.z - ear.z);
-  if (d > FAR) return null;
-  return { v: flat ? 1 : 1 / (1 + (d / NEAR) ** 2), pan: panOf(at) };
+  const distance = Math.hypot(at.x - ear.x, at.z - ear.z);
+  if (distance > FAR) return null;
+  return { v: flat ? 1 : 1 / (1 + (distance / NEAR) ** 2), pan: panOf(at) };
 }
 
 // ---------- voices ----------
@@ -357,7 +357,7 @@ export interface NoiseVoice extends Voice {
  * ISO 226), where a tone sounds several decibels louder, and sharper, than the same tone lower down. Turned down by
  * up to half there, tunes that climb don't get louder and harsher as they go.
  */
-export const forEar = (f: number) => 1 / (1 + Math.exp(-(Math.log2(f / 3200) ** 2) / 1.6));
+export const forEar = (item: number) => 1 / (1 + Math.exp(-(Math.log2(item / 3200) ** 2) / 1.6));
 
 /** Voices sounding now, capped so a busy moment on a phone can't pile up hundreds. */
 let voices = 0;
@@ -365,81 +365,81 @@ let voices = 0;
 const MAX_VOICES = 64;
 
 /** A voice's envelope, into its bus and placed left or right, at frequency `f`; null when it can't or needn't be heard. */
-function envelope(o: Voice, f: number) {
-  const bus = o.bus ?? 'sfx';
+function envelope(voice: Voice, item: number) {
+  const bus = voice.bus ?? 'sfx';
   if (!ac || ac.state !== 'running' || voices >= MAX_VOICES || prefs.mute[SETTING[bus]]) return null;
   // nobody hears the world while a scene is on: no need to play it, or to spend voices the scene needs
   if (hushed && (bus === 'sfx' || bus === 'amb')) return null;
-  const p = place(o.at, o.through, o.flat);
-  if (!p) return null;
-  const t0 = ac.currentTime + 0.01 + (o.t ?? 0), a = o.a ?? 0.004, top = t0 + a + (o.hold ?? 0), t1 = top + o.d;
-  const g = ac.createGain(), v = (o.v ?? 0.3) * p.v * forEar(f);
+  const point = place(voice.at, voice.through, voice.flat);
+  if (!point) return null;
+  const t0 = ac.currentTime + 0.01 + (voice.t ?? 0), first = voice.a ?? 0.004, top = t0 + first + (voice.hold ?? 0), t1 = top + voice.d;
+  const gain2 = ac.createGain(), value3 = (voice.v ?? 0.3) * point.v * forEar(item);
   // Silent until the envelope starts. A gain starts at 1, and a sound that starts between two samples lets its first
   // sample through at that before the envelope takes over: for noise, which can start anywhere up to full scale, a
   // loud click.
-  g.gain.value = 0;
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.linearRampToValueAtTime(v, t0 + a);
-  g.gain.setValueAtTime(v, top);
-  g.gain.exponentialRampToValueAtTime(0.0001, t1);
-  const nodes: AudioNode[] = [g];
-  const into = o.out ?? buses[bus], pan = o.pan ?? p.pan;
-  let last: AudioNode = g;
+  gain2.gain.value = 0;
+  gain2.gain.setValueAtTime(0.0001, t0);
+  gain2.gain.linearRampToValueAtTime(value3, t0 + first);
+  gain2.gain.setValueAtTime(value3, top);
+  gain2.gain.exponentialRampToValueAtTime(0.0001, t1);
+  const nodes: AudioNode[] = [gain2];
+  const into = voice.out ?? buses[bus], pan = voice.pan ?? point.pan;
+  let last: AudioNode = gain2;
   if (pan) {
-    const s = ac.createStereoPanner();
-    s.pan.value = pan; s.connect(into); g.connect(s);
-    nodes.push(s); last = s;
-  } else g.connect(into);
-  for (const [to, k] of o.sends ?? []) {
-    const s = ac.createGain();
-    s.gain.value = k; last.connect(s); s.connect(to);
-    nodes.push(s);
+    const stereoPannerNode = ac.createStereoPanner();
+    stereoPannerNode.pan.value = pan; stereoPannerNode.connect(into); gain2.connect(stereoPannerNode);
+    nodes.push(stereoPannerNode); last = stereoPannerNode;
+  } else gain2.connect(into);
+  for (const [to, factor] of voice.sends ?? []) {
+    const gain3 = ac.createGain();
+    gain3.gain.value = factor; last.connect(gain3); gain3.connect(to);
+    nodes.push(gain3);
   }
   voices++;
-  return { g, t0, top, t1, nodes };
+  return { g: gain2, t0, top, t1, nodes };
 }
 /** Lets go of a voice's nodes once its source has stopped. */
 function release(src: AudioScheduledSourceNode, nodes: AudioNode[]) {
-  src.onended = () => { voices--; nodes.forEach(n => n.disconnect()); };
+  src.onended = () => { voices--; nodes.forEach(audioNode => audioNode.disconnect()); };
 }
 
 /** A pitched sound: an oscillator through its envelope. */
-export function tone(o: ToneVoice) {
-  const e = envelope(o, o.f);
-  if (!e) return;
-  const c = ac!, osc = c.createOscillator();
-  if (o.wave) osc.setPeriodicWave(o.wave); else osc.type = o.type ?? 'sine';
-  if (o.detune) osc.detune.value = o.detune;
-  osc.frequency.setValueAtTime(o.f * (o.scoop ?? 1), e.t0);
-  if (o.scoop) osc.frequency.linearRampToValueAtTime(o.f, e.t0 + 0.07);
-  if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, e.t1);
+export function tone(toneVoice: ToneVoice) {
+  const entry = envelope(toneVoice, toneVoice.f);
+  if (!entry) return;
+  const audio = ac!, osc = audio.createOscillator();
+  if (toneVoice.wave) osc.setPeriodicWave(toneVoice.wave); else osc.type = toneVoice.type ?? 'sine';
+  if (toneVoice.detune) osc.detune.value = toneVoice.detune;
+  osc.frequency.setValueAtTime(toneVoice.f * (toneVoice.scoop ?? 1), entry.t0);
+  if (toneVoice.scoop) osc.frequency.linearRampToValueAtTime(toneVoice.f, entry.t0 + 0.07);
+  if (toneVoice.f2) osc.frequency.exponentialRampToValueAtTime(toneVoice.f2, entry.t1);
   let out: AudioNode = osc;
-  if (o.lp) {
-    const f = c.createBiquadFilter();
-    if (o.q) f.Q.value = o.q;
-    f.frequency.setValueAtTime(o.lp, e.t0);
-    if (o.lp2) f.frequency.exponentialRampToValueAtTime(o.lp2, e.top + o.d * 0.5);
-    osc.connect(f); out = f; e.nodes.push(f);
+  if (toneVoice.lp) {
+    const biquadFilterNode = audio.createBiquadFilter();
+    if (toneVoice.q) biquadFilterNode.Q.value = toneVoice.q;
+    biquadFilterNode.frequency.setValueAtTime(toneVoice.lp, entry.t0);
+    if (toneVoice.lp2) biquadFilterNode.frequency.exponentialRampToValueAtTime(toneVoice.lp2, entry.top + toneVoice.d * 0.5);
+    osc.connect(biquadFilterNode); out = biquadFilterNode; entry.nodes.push(biquadFilterNode);
   }
-  if (o.vib) {
-    const lfo = c.createOscillator(), depth = c.createGain();
-    lfo.frequency.value = o.vib[0]; depth.gain.value = o.vib[1];
+  if (toneVoice.vib) {
+    const lfo = audio.createOscillator(), depth = audio.createGain();
+    lfo.frequency.value = toneVoice.vib[0]; depth.gain.value = toneVoice.vib[1];
     lfo.connect(depth); depth.connect(osc.frequency);
-    lfo.start(e.t0); lfo.stop(e.t1);
-    e.nodes.push(lfo, depth);
+    lfo.start(entry.t0); lfo.stop(entry.t1);
+    entry.nodes.push(lfo, depth);
   }
-  if (o.trem) {
-    const lfo = c.createOscillator(), depth = c.createGain(), shimmer = c.createGain();
-    lfo.frequency.value = o.trem[0]; depth.gain.value = o.trem[1] / 2; shimmer.gain.value = 1 - o.trem[1] / 2;
+  if (toneVoice.trem) {
+    const lfo = audio.createOscillator(), depth = audio.createGain(), shimmer = audio.createGain();
+    lfo.frequency.value = toneVoice.trem[0]; depth.gain.value = toneVoice.trem[1] / 2; shimmer.gain.value = 1 - toneVoice.trem[1] / 2;
     lfo.connect(depth); depth.connect(shimmer.gain);
     out.connect(shimmer); out = shimmer;
-    lfo.start(e.t0); lfo.stop(e.t1);
-    e.nodes.push(lfo, depth, shimmer);
+    lfo.start(entry.t0); lfo.stop(entry.t1);
+    entry.nodes.push(lfo, depth, shimmer);
   }
-  out.connect(e.g);
-  osc.start(e.t0); osc.stop(e.t1 + 0.02);
-  e.nodes.push(osc);
-  release(osc, e.nodes);
+  out.connect(entry.g);
+  osc.start(entry.t0); osc.stop(entry.t1 + 0.02);
+  entry.nodes.push(osc);
+  release(osc, entry.nodes);
 }
 
 /** The vowels a voice can shout, by their first three formants (Hz) and how loud each is, for a grown man's voice. */
@@ -464,57 +464,57 @@ export interface VocalVoice extends Voice {
 /** A soft sawtooth for the vocal folds' buzz: its first 16 harmonics, falling off gently. */
 let folds: PeriodicWave | null = null;
 onAudio(() => {
-  const n = 16, re = new Float32Array(n + 1), im = new Float32Array(n + 1);
-  for (let k = 1; k <= n; k++) im[k] = 1 / k ** 1.1;
+  const count = 16, re = new Float32Array(count + 1), im = new Float32Array(count + 1);
+  for (let index = 1; index <= count; index++) im[index] = 1 / index ** 1.1;
   folds = ac!.createPeriodicWave(re, im);
 });
 /**
  * A voice: the vocal folds' buzz through the throat's resonances (a band-pass filter at each of a vowel's formants),
  * with vibrato. One person's "hey!" or "ooh"; many at once, each at their own pitch, time and length, are a crowd.
  */
-export function vocal(o: VocalVoice) {
-  const e = envelope(o, 700);
-  if (!e) return;
-  const c = ac!, osc = c.createOscillator(), k = o.throat ?? 1;
+export function vocal(vocalVoice: VocalVoice) {
+  const entry = envelope(vocalVoice, 700);
+  if (!entry) return;
+  const audio = ac!, osc = audio.createOscillator(), factor = vocalVoice.throat ?? 1;
   if (folds) osc.setPeriodicWave(folds); else osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(o.f, e.t0);
-  if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, e.t1);
-  const sum = c.createGain();
+  osc.frequency.setValueAtTime(vocalVoice.f, entry.t0);
+  if (vocalVoice.f2) osc.frequency.exponentialRampToValueAtTime(vocalVoice.f2, entry.t1);
+  const sum = audio.createGain();
   // a narrow formant lets little of the buzz through: made up for, so a voice is about as loud as a tone at its level
   sum.gain.value = 3.2;
-  for (const [f, amp] of VOWELS[o.vowel]) {
-    const bp = c.createBiquadFilter(), g = c.createGain();
-    bp.type = 'bandpass'; bp.frequency.value = f * k; bp.Q.value = (f * k) / 90;
-    g.gain.value = amp;
-    osc.connect(bp); bp.connect(g); g.connect(sum);
-    e.nodes.push(bp, g);
+  for (const [item, amp] of VOWELS[vocalVoice.vowel]) {
+    const bp = audio.createBiquadFilter(), gain2 = audio.createGain();
+    bp.type = 'bandpass'; bp.frequency.value = item * factor; bp.Q.value = (item * factor) / 90;
+    gain2.gain.value = amp;
+    osc.connect(bp); bp.connect(gain2); gain2.connect(sum);
+    entry.nodes.push(bp, gain2);
   }
-  if (o.vib) {
-    const lfo = c.createOscillator(), depth = c.createGain();
-    lfo.frequency.value = o.vib[0]; depth.gain.value = o.vib[1];
+  if (vocalVoice.vib) {
+    const lfo = audio.createOscillator(), depth = audio.createGain();
+    lfo.frequency.value = vocalVoice.vib[0]; depth.gain.value = vocalVoice.vib[1];
     lfo.connect(depth); depth.connect(osc.frequency);
-    lfo.start(e.t0); lfo.stop(e.t1);
-    e.nodes.push(lfo, depth);
+    lfo.start(entry.t0); lfo.stop(entry.t1);
+    entry.nodes.push(lfo, depth);
   }
-  sum.connect(e.g);
-  osc.start(e.t0); osc.stop(e.t1 + 0.02);
-  e.nodes.push(osc, sum);
-  release(osc, e.nodes);
+  sum.connect(entry.g);
+  osc.start(entry.t0); osc.stop(entry.t1 + 0.02);
+  entry.nodes.push(osc, sum);
+  release(osc, entry.nodes);
 }
 
 /** A burst of filtered noise: a splash, a swish, a crunch, a shaker. */
-export function noise(o: NoiseVoice) {
-  const e = envelope(o, o.f);
-  if (!e) return;
-  const c = ac!, src = c.createBufferSource(), f = c.createBiquadFilter();
+export function noise(noiseVoice: NoiseVoice) {
+  const entry = envelope(noiseVoice, noiseVoice.f);
+  if (!entry) return;
+  const audio = ac!, src = audio.createBufferSource(), biquadFilterNode = audio.createBiquadFilter();
   src.buffer = noiseBuf; src.loop = true;
-  f.type = o.kind ?? 'bandpass'; f.Q.value = o.q ?? 1;
-  f.frequency.setValueAtTime(o.f, e.t0);
-  if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, e.t1);
-  src.connect(f); f.connect(e.g);
-  src.start(e.t0, rnd() * (NOISE_SECS - 1)); src.stop(e.t1 + 0.02);
-  e.nodes.push(src, f);
-  release(src, e.nodes);
+  biquadFilterNode.type = noiseVoice.kind ?? 'bandpass'; biquadFilterNode.Q.value = noiseVoice.q ?? 1;
+  biquadFilterNode.frequency.setValueAtTime(noiseVoice.f, entry.t0);
+  if (noiseVoice.f2) biquadFilterNode.frequency.exponentialRampToValueAtTime(noiseVoice.f2, entry.t1);
+  src.connect(biquadFilterNode); biquadFilterNode.connect(entry.g);
+  src.start(entry.t0, rnd() * (NOISE_SECS - 1)); src.stop(entry.t1 + 0.02);
+  entry.nodes.push(src, biquadFilterNode);
+  release(src, entry.nodes);
 }
 
 export interface Bed {
@@ -534,33 +534,33 @@ export interface Bed {
  * A never-ending noise, filtered, starting silent: the ambient beds (ambience.ts) set its level as they go. Its filters
  * stay put: a filter moved on every frame can blow up (see guard), so a sound that changes colour fades between two.
  */
-export function bed(o: Bed) {
-  const c = ac!, src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
-  src.buffer = o.soft ? softBuf : noiseBuf; src.loop = true;
-  fl.type = o.kind; fl.frequency.value = o.f; fl.Q.value = o.q;
-  g.gain.value = 0;
+export function bed(bed2: Bed) {
+  const audio = ac!, src = audio.createBufferSource(), fl = audio.createBiquadFilter(), gain2 = audio.createGain();
+  src.buffer = bed2.soft ? softBuf : noiseBuf; src.loop = true;
+  fl.type = bed2.kind; fl.frequency.value = bed2.f; fl.Q.value = bed2.q;
+  gain2.gain.value = 0;
   src.connect(fl);
   let out: AudioNode = fl;
-  if (o.smooth) {
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = o.smooth;
+  if (bed2.smooth) {
+    const lp = audio.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = bed2.smooth;
     out.connect(lp); out = lp;
   }
   let lfo: OscillatorNode | undefined;
-  if (o.am) {
-    const throb = c.createGain(), depth = c.createGain();
-    lfo = c.createOscillator();
-    throb.gain.value = 1 - o.am[1] / 2;
-    lfo.frequency.value = o.am[0]; depth.gain.value = o.am[1] / 2;
+  if (bed2.am) {
+    const throb = audio.createGain(), depth = audio.createGain();
+    lfo = audio.createOscillator();
+    throb.gain.value = 1 - bed2.am[1] / 2;
+    lfo.frequency.value = bed2.am[0]; depth.gain.value = bed2.am[1] / 2;
     lfo.connect(depth); depth.connect(throb.gain); lfo.start();
     out.connect(throb); out = throb;
   }
-  out.connect(g);
-  g.connect(buses.amb);
-  src.start(0, o.from ?? rnd() * NOISE_SECS);
+  out.connect(gain2);
+  gain2.connect(buses.amb);
+  src.start(0, bed2.from ?? rnd() * NOISE_SECS);
   /** Stops it for good, to make way for a new one. */
-  const stop = () => { src.stop(); lfo?.stop(); g.disconnect(); };
-  return { g, stop };
+  const stop = () => { src.stop(); lfo?.stop(); gain2.disconnect(); };
+  return { g: gain2, stop };
 }
 
 // ---------- recordings ----------
@@ -581,16 +581,16 @@ let fetched = false;
 export function loadClips() {
   if (fetched || !ac || typeof ac.decodeAudioData !== 'function' || typeof fetch !== 'function') return;
   fetched = true;
-  for (const [k, url] of Object.entries(CLIPS) as [Clip, string][]) {
-    fetch(url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => ac!.decodeAudioData(b))
-      .then(buf => { clips[k] = buf; }).catch(() => { /* offline, or no such file: the synthesised crowd plays */ });
+  for (const [factor, url] of Object.entries(CLIPS) as [Clip, string][]) {
+    fetch(url).then(response => (response.ok ? response.arrayBuffer() : Promise.reject())).then(arrayBuffer2 => ac!.decodeAudioData(arrayBuffer2))
+      .then(buf => { clips[factor] = buf; }).catch(() => { /* offline, or no such file: the synthesised crowd plays */ });
   }
 }
 /** Whether a recording's loaded (or, for tests, hands one in). */
-export const hasClip = (k: Clip) => !!clips[k];
+export const hasClip = (factor: Clip) => !!clips[factor];
 /** A loaded recording's length, in seconds (0 till it's in). */
-export const clipLength = (k: Clip) => clips[k]?.duration ?? 0;
-export function setClip(k: Clip, buf: AudioBuffer) { clips[k] = buf; }
+export const clipLength = (factor: Clip) => clips[factor]?.duration ?? 0;
+export function setClip(factor: Clip, buf: AudioBuffer) { clips[factor] = buf; }
 export interface ClipVoice extends Voice {
   clip: Clip;
   /** Seconds into the recording to start from, and how fast to play it (a little slower is a little lower). */
@@ -601,36 +601,36 @@ export interface ClipVoice extends Voice {
  * Plays part of a recording, through an envelope like any other voice: from `from` seconds in, for the envelope's
  * length. False when it isn't loaded (so the caller can play something else).
  */
-export function clip(o: ClipVoice) {
-  const buf = clips[o.clip];
+export function clip(clipVoice: ClipVoice) {
+  const buf = clips[clipVoice.clip];
   if (!buf) return false;
-  const e = envelope(o, 100);
-  if (!e) return true;
+  const entry = envelope(clipVoice, 100);
+  if (!entry) return true;
   const src = ac!.createBufferSource();
-  src.buffer = buf; src.playbackRate.value = o.rate ?? 1;
-  src.connect(e.g);
-  src.start(e.t0, Math.max(0, Math.min(o.from ?? 0, buf.duration - 0.2)));
-  src.stop(e.t1 + 0.02);
-  e.nodes.push(src);
-  release(src, e.nodes);
+  src.buffer = buf; src.playbackRate.value = clipVoice.rate ?? 1;
+  src.connect(entry.g);
+  src.start(entry.t0, Math.max(0, Math.min(clipVoice.from ?? 0, buf.duration - 0.2)));
+  src.stop(entry.t1 + 0.02);
+  entry.nodes.push(src);
+  release(src, entry.nodes);
   return true;
 }
 /** A recording looping endlessly into `bus`, silent until its level's set (like a bed): null till it's loaded.
  *  (Its ends are left off the loop: an MP3 is padded with a moment of silence at each.) */
-export function clipBed(k: Clip, bus: Bus = 'amb') {
-  const buf = clips[k];
+export function clipBed(factor: Clip, bus: Bus = 'amb') {
+  const buf = clips[factor];
   if (!buf || !ac) return null;
-  const src = ac.createBufferSource(), g = ac.createGain();
+  const src = ac.createBufferSource(), gain2 = ac.createGain();
   src.buffer = buf; src.loop = true; src.loopStart = 0.06; src.loopEnd = buf.duration - 0.06;
-  g.gain.value = 0;
-  src.connect(g); g.connect(buses[bus]);
+  gain2.gain.value = 0;
+  src.connect(gain2); gain2.connect(buses[bus]);
   src.start(0, 0.06 + rnd() * (buf.duration - 0.2));
-  return { g };
+  return { g: gain2 };
 }
 
 /** Moves a level or a frequency smoothly towards `v`, over about `k` seconds. */
-export function glide(p: AudioParam, v: number, k = 0.3) {
-  p.setTargetAtTime(v, ac!.currentTime, k);
+export function glide(audioParam: AudioParam, value3: number, factor = 0.3) {
+  audioParam.setTargetAtTime(value3, ac!.currentTime, factor);
 }
 
 // ---------- pacing ----------
@@ -644,10 +644,10 @@ export function every(key: string, gap: number) {
 const runs: Record<string, { n: number; t: number }> = {};
 /** How many `key`s in a row have come less than `gap` seconds apart: a run of pick-ups climbs the scale. */
 export function streak(key: string, gap = 0.45) {
-  const r = runs[key] ??= { n: -1, t: -1e9 };
-  r.n = clock - r.t < gap ? r.n + 1 : 0;
-  r.t = clock;
-  return r.n;
+  const radius = runs[key] ??= { n: -1, t: -1e9 };
+  radius.n = clock - radius.t < gap ? radius.n + 1 : 0;
+  radius.t = clock;
+  return radius.n;
 }
 
 // ---------- pitch ----------
@@ -657,28 +657,28 @@ const PENTA = [0, 2, 4, 7, 9];
 export const key = { root: 62 };
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 /** The n-th note of the scale from the key's root (n can go below 0 or past 4, into other octaves), `oct` up. */
-export function deg(n: number, oct = 0) {
-  const o = Math.floor(n / 5);
-  return hz(key.root + 12 * (o + oct) + PENTA[n - o * 5]);
+export function deg(count: number, oct = 0) {
+  const object = Math.floor(count / 5);
+  return hz(key.root + 12 * (object + oct) + PENTA[count - object * 5]);
 }
 
 // ---------- instruments ----------
 type Play = Partial<Voice>;
 /** A wooden bar, struck softly (the market's marimba): a sine, and a quick overtone two octaves up. */
-export function marimba(f: number, o: Play = {}) {
-  tone({ d: 0.45, ...o, f, a: 0.003 });
-  tone({ ...o, f: f * 4, a: 0.002, d: 0.07, v: (o.v ?? 0.3) * 0.3 });
+export function marimba(item: number, partial: Play = {}) {
+  tone({ d: 0.45, ...partial, f: item, a: 0.003 });
+  tone({ ...partial, f: item * 4, a: 0.002, d: 0.07, v: (partial.v ?? 0.3) * 0.3 });
 }
 /** A plucked string, bright then mellow (the restaurant's koto). */
-export function pluck(f: number, o: Play = {}) {
-  tone({ d: 0.9, ...o, f, type: 'sawtooth', a: 0.003, lp: f * 7, lp2: f * 1.3 });
+export function pluck(item: number, partial: Play = {}) {
+  tone({ d: 0.9, ...partial, f: item, type: 'sawtooth', a: 0.003, lp: item * 7, lp2: item * 1.3 });
 }
 /**
  * A little bell: a few partials out of tune with each other, ringing out. Out-of-tune partials are less easy on the
  * ear than a harmonic tone's, so it's for one-off news, not for tunes.
  */
-export function bell(f: number, o: Play = {}) {
-  tone({ d: 1.1, ...o, f, a: 0.002 });
-  tone({ ...o, f: f * 2.76, a: 0.002, d: 0.45, v: (o.v ?? 0.3) * 0.35 });
-  tone({ ...o, f: f * 5.4, a: 0.002, d: 0.2, v: (o.v ?? 0.3) * 0.15 });
+export function bell(item: number, partial: Play = {}) {
+  tone({ d: 1.1, ...partial, f: item, a: 0.002 });
+  tone({ ...partial, f: item * 2.76, a: 0.002, d: 0.45, v: (partial.v ?? 0.3) * 0.35 });
+  tone({ ...partial, f: item * 5.4, a: 0.002, d: 0.2, v: (partial.v ?? 0.3) * 0.15 });
 }

@@ -21,7 +21,7 @@ import { panel as kitPanel, state } from './uiKit';
 import { d2xz, V } from './util';
 import { wallet } from './wallet';
 
-for (const o of regularParts) parts.den.add(o);
+for (const regularPart of regularParts) parts.den.add(regularPart);
 
 /** What each says, one line each time you come up to them (Al at his pad, Doc and Gus when you speak to them), going round. */
 export const CLUB_LINES: Record<Regular, string[]> = {
@@ -61,20 +61,20 @@ const BAR_MARK = 0.42, BAR_REACH = 0.6;
 
 // ---------- who's talking ----------
 const ALL: Regular[] = ['al', 'gus', 'coat', 'doc', 'velvet', 'inky'];
-const talk = Object.fromEntries(ALL.map(k => [k, { b: bubble(parts.den, k === 'velvet' ? 2.4 : 2.3), next: 0, near: false }])) as
+const talk = Object.fromEntries(ALL.map(regular => [regular, { b: bubble(parts.den, regular === 'velvet' ? 2.4 : 2.3), next: 0, near: false }])) as
   Record<Regular, { b: ReturnType<typeof bubble>; next: number; near: boolean }>;
 /** Each one going through what they say, their head bobbing to it (chatter.ts). */
-const voices = Object.fromEntries(ALL.map(k => [k, chatter()])) as Record<Regular, ReturnType<typeof chatter>>;
+const voices = Object.fromEntries(ALL.map(regular => [regular, chatter()])) as Record<Regular, ReturnType<typeof chatter>>;
 /** Has `k` say `text` in their bubble. */
-const say = (k: Regular, text: string) => { talk[k].b.say(text); voices[k].say(text); };
+const say = (regular: Regular, text: string) => { talk[regular].b.say(text); voices[regular].say(text); };
 /** `k`'s next line. */
-const nextLine = (k: Regular) => CLUB_LINES[k][talk[k].next++ % CLUB_LINES[k].length];
+const nextLine = (regular: Regular) => CLUB_LINES[regular][talk[regular].next++ % CLUB_LINES[regular].length];
 /** What each is saying now ('' while they're quiet), for tests. */
-export const clubSays = (k: Regular) => talk[k].b.text;
+export const clubSays = (regular: Regular) => talk[regular].b.text;
 
 // ---------- the bar ----------
-const $ = (id: string) => document.getElementById(id)!;
-const barPanel = $('denBar'), barMsg = $('denBarMsg'), gusPanel = $('denGus'), gusMsg = $('denGusMsg'), gusBtn = $('buyGus') as HTMLButtonElement;
+const elementById = (id: string) => document.getElementById(id)!;
+const barPanel = elementById('denBar'), barMsg = elementById('denBarMsg'), gusPanel = elementById('denGus'), gusMsg = elementById('denGusMsg'), gusBtn = elementById('buyGus') as HTMLButtonElement;
 const drinkBtns = [...barPanel.querySelectorAll<HTMLButtonElement>('[data-drink]')];
 /** A drink on its way: which, and how long since Al poured it. */
 let pour: { kind: Drink; t: number } | null = null;
@@ -82,10 +82,10 @@ const POUR = { slide: 0.6, drink: 1.6 };
 const afford = (cost: number) => wallet.money >= cost * CHIP;
 
 function refreshBar() {
-  for (const b of drinkBtns) {
-    const d = DRINKS[b.dataset.drink as Drink];
-    b.textContent = `${d.name} · 🐡 ${d.cost}`;
-    state(b, pour ? 'busy' : afford(d.cost) ? 'ok' : 'broke');
+  for (const drinkBtn of drinkBtns) {
+    const distance = DRINKS[drinkBtn.dataset.drink as Drink];
+    drinkBtn.textContent = `${distance.name} · 🐡 ${distance.cost}`;
+    state(drinkBtn, pour ? 'busy' : afford(distance.cost) ? 'ok' : 'broke');
   }
   gusBtn.textContent = `Buy Gus a drink · 🐡 ${GUS_DRINK}`;
   state(gusBtn, afford(GUS_DRINK) ? 'ok' : 'broke');
@@ -93,18 +93,18 @@ function refreshBar() {
 
 /** Orders `kind` at the bar: paid at once, and Al slides it over. */
 export function buyDrink(kind: Drink) {
-  const d = DRINKS[kind];
-  if (pour || !afford(d.cost)) return false;
-  wallet.money -= d.cost * CHIP;
+  const distance = DRINKS[kind];
+  if (pour || !afford(distance.cost)) return false;
+  wallet.money -= distance.cost * CHIP;
   coin();
   pour = { kind, t: 0 };
   glass.visible = true;
-  say('al', d.says);
-  barMsg.textContent = d.says;
+  say('al', distance.says);
+  barMsg.textContent = distance.says;
   refreshBar();
   return true;
 }
-drinkBtns.forEach(b => b.addEventListener('click', () => buyDrink(b.dataset.drink as Drink)));
+drinkBtns.forEach(button => button.addEventListener('click', () => buyDrink(button.dataset.drink as Drink)));
 /** The drink's drunk: its glass goes, and it does what it does. */
 function drunk() {
   const kind = pour!.kind;
@@ -122,9 +122,9 @@ export function buyGus() {
   if (!afford(GUS_DRINK)) return false;
   wallet.money -= GUS_DRINK * CHIP;
   coin();
-  const r = rumour();
-  say('gus', r);
-  gusMsg.textContent = `Gus leans in: "${r}"`;
+  const label = rumour();
+  say('gus', label);
+  gusMsg.textContent = `Gus leans in: "${label}"`;
   refreshBar();
   return true;
 }
@@ -172,40 +172,40 @@ export function updClub(dt: number) {
   // (at Al's pad, or talking to Gus, theirs is the only bubble up: speech.ts)
   onlyVendor('club', atBar ? talk.al.b : gusOpen ? talk.gus.b : null);
   if (!found.den) return;
-  const p = player.g.position, inRoom = level.down && inDen(p);
+  const point = player.g.position, inRoom = level.down && inDen(point);
   if (pour) {
     pour.t += dt;
-    const k = Math.min(1, pour.t / POUR.slide), e = 1 - (1 - k) ** 3;
-    glass.position.set(BARMAN.x + (DRINK_PAD.x - BARMAN.x) * e, CY + DEN_BAR.h + 0.06, DEN_BAR.front - 0.2 + 0.08 * e);
+    const factor = Math.min(1, pour.t / POUR.slide), entry = 1 - (1 - factor) ** 3;
+    glass.position.set(BARMAN.x + (DRINK_PAD.x - BARMAN.x) * entry, CY + DEN_BAR.h + 0.06, DEN_BAR.front - 0.2 + 0.08 * entry);
     if (pour.t >= POUR.drink) drunk();
   }
   // the trench coat, Velvet and Inky, as you come up to them; Doc and Gus only when spoken to (E, or Talk)
-  for (const k of ['coat', 'velvet', 'inky'] as const) {
-    const at = where(k), near = inRoom && d2xz(p, at) < NEAR * NEAR;
-    if (near && !talk[k].near) say(k, nextLine(k));
-    talk[k].near = near;
+  for (const factor2 of ['coat', 'velvet', 'inky'] as const) {
+    const at = where(factor2), near = inRoom && d2xz(point, at) < NEAR * NEAR;
+    if (near && !talk[factor2].near) say(factor2, nextLine(factor2));
+    talk[factor2].near = near;
   }
   // (whichever's nearest, if either's near enough)
-  const by = inRoom ? QUIET.map(k => [k, d2xz(p, where(k))] as const).filter(([, d]) => d < QUIET_NEAR * QUIET_NEAR).sort((a, b) => a[1] - b[1]) : [];
+  const by = inRoom ? QUIET.map(factor3 => [factor3, d2xz(point, where(factor3))] as const).filter(([, distance]) => distance < QUIET_NEAR * QUIET_NEAR).sort((first, second) => first[1] - second[1]) : [];
   const quiet = by[0]?.[0] ?? null, press = buyHeld() && !pressed;
   pressed = buyHeld();
   const free = !!quiet && !talk[quiet].b.text && !(quiet === 'gus' && gusOpen);
   offerTalk(free);
   if (free && press) { say(quiet!, nextLine(quiet!)); if (quiet === 'gus') openGus(true); }
-  if (gusOpen && !(inRoom && d2xz(p, gusFrom) < GUS_OFF * GUS_OFF)) openGus(false);
+  if (gusOpen && !(inRoom && d2xz(point, gusFrom) < GUS_OFF * GUS_OFF)) openGus(false);
   // Velvet's song, a line now and then, while you're in the room
   if (inRoom && !talk.velvet.b.text && (singT -= dt) <= 0) { singT = SING_EVERY; say('velvet', SONG[verse++ % SONG.length]); }
   // (each over its speaker, kept in sight: speech.ts)
-  for (const k of ALL) {
-    const t = talk[k];
-    if (!t.b.upd(dt)) continue;
-    const at = k === 'velvet' ? velvetAt.getWorldPosition(tmp) : where(k), y = BUBBLE_Y[k];
-    t.b.place(at.x, at.y + y, at.z);
+  for (const regular of ALL) {
+    const time = talk[regular];
+    if (!time.b.upd(dt)) continue;
+    const at = regular === 'velvet' ? velvetAt.getWorldPosition(tmp) : where(regular), y = BUBBLE_Y[regular];
+    time.b.place(at.x, at.y + y, at.z);
   }
-  for (const [k, h] of Object.entries(regulars) as [Exclude<Regular, 'velvet'>, (typeof regulars)['al']][]) {
-    if (voices[k].upd(dt)) h.syllable();
-    h.talking = voices[k].talking;
-    h.watch = inRoom && d2xz(p, h.position) < WATCH * WATCH ? p : null;
+  for (const [factor3, hood] of Object.entries(regulars) as [Exclude<Regular, 'velvet'>, (typeof regulars)['al']][]) {
+    if (voices[factor3].upd(dt)) hood.syllable();
+    hood.talking = voices[factor3].talking;
+    hood.watch = inRoom && d2xz(point, hood.position) < WATCH * WATCH ? point : null;
   }
   updRegulars(dt);
 }

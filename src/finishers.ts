@@ -23,9 +23,9 @@ export interface Move {
 /** A boss's finishers (his tight win, his heavy one) and the champion's against him (a tight win, a grand one). */
 export interface Moves { tight: Move; heavy: Move; champTight: Move; champGrand: Move }
 type Anims = Record<keyof Moves | 'epic', FinishMove>;
-const named = (a: Anims, tight: string, heavy: string, champTight: string, champGrand: string): Moves => ({
-  tight: { name: tight, anim: a.tight }, heavy: { name: heavy, anim: a.heavy },
-  champTight: { name: champTight, anim: a.champTight }, champGrand: { name: champGrand, anim: a.champGrand },
+const named = (anims: Anims, tight: string, heavy: string, champTight: string, champGrand: string): Moves => ({
+  tight: { name: tight, anim: anims.tight }, heavy: { name: heavy, anim: anims.heavy },
+  champTight: { name: champTight, anim: anims.champTight }, champGrand: { name: champGrand, anim: anims.champGrand },
 });
 export const MOVES: Record<Kind | 'partner', Moves> = {
   octopus: named(octopus, 'INK ESCAPE', 'EIGHT-ARM WRAP', 'TENTACLE TWIST', 'BELT THROW'),
@@ -41,19 +41,19 @@ export const EPIC: Record<Kind | 'partner', FinishMove> = { octopus: octopus.epi
 export { push as PUSH };
 
 /** The finisher a boss's fight ends with (none for a push-out, or a local's). */
-export function moveOf(R: Rush | null, finish: Finish): Move | null {
-  if (!R || finish === 'push') return null;
-  const k = bossOf(R.boss).kind ?? 'partner', m = MOVES[k];
+export function moveOf(rush: Rush | null, finish: Finish): Move | null {
+  if (!rush || finish === 'push') return null;
+  const kind2 = bossOf(rush.boss).kind ?? 'partner', moves = MOVES[kind2];
   // (the epic for a win's finish pushed all the way, fight.ts's FINISH, which makes it grand; or, from before it, a
   // perfect slam)
-  if (finish === 'grand') return (R.fin ? R.fin.pushed === 2 : R.slam === 2) ? { name: m.champGrand.name, anim: EPIC[k] } : m.champGrand;
-  if (finish === 'heavy') return m.heavy;
-  return R.win ? m.champTight : m.tight;
+  if (finish === 'grand') return (rush.fin ? rush.fin.pushed === 2 : rush.slam === 2) ? { name: moves.champGrand.name, anim: EPIC[kind2] } : moves.champGrand;
+  if (finish === 'heavy') return moves.heavy;
+  return rush.win ? moves.champTight : moves.tight;
 }
 /** How the fight's result plays: its finisher, or the push-out. */
-export const animOf = (R: Rush | null, finish: Finish) => moveOf(R, finish)?.anim ?? push;
+export const animOf = (rush: Rush | null, finish: Finish) => moveOf(rush, finish)?.anim ?? push;
 /** Seconds into the result that the loser's down (the card waits for it). */
-export const landsOf = (R: Rush | null, finish: Finish) => animOf(R, finish).lands;
+export const landsOf = (rush: Rush | null, finish: Finish) => animOf(rush, finish).lands;
 /** Seconds into the result of his big impact (where a win's slam lands, fight.ts's FINISH). */
-export const hitsOf = (R: Rush | null, finish: Finish) => { const a = animOf(R, finish); return a.hits ?? a.lands; };
+export const hitsOf = (rush: Rush | null, finish: Finish) => { const finishMove = animOf(rush, finish); return finishMove.hits ?? finishMove.lands; };
 finishers.hitsOf = hitsOf;

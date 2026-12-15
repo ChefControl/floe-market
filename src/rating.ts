@@ -14,7 +14,7 @@ export function addReview(stars: number) {
 
 /** Average of the last WINDOW reviews, rounded to one decimal (what the HUD shows and tiles compare against). */
 export function rating() {
-  const sum = reviews.reduce((s, r) => s + r, 0) + (WINDOW - reviews.length) * NEUTRAL;
+  const sum = reviews.reduce((total, radius) => total + radius, 0) + (WINDOW - reviews.length) * NEUTRAL;
   return Math.round(sum / WINDOW * 10) / 10;
 }
 

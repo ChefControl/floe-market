@@ -10,18 +10,18 @@ export class FakeParam {
   first?: number;
   /** What it was before anything was scheduled on it. */
   before?: number;
-  constructor(v = 0) { this.value = v; }
-  setValueAtTime(v: number) { this.before ??= this.value; this.first ??= v; this.value = v; return this; }
-  linearRampToValueAtTime(v: number) { this.value = v; return this; }
-  exponentialRampToValueAtTime(v: number) { this.value = v; return this; }
-  setTargetAtTime(v: number) { this.value = v; return this; }
+  constructor(value2 = 0) { this.value = value2; }
+  setValueAtTime(value2: number) { this.before ??= this.value; this.first ??= value2; this.value = value2; return this; }
+  linearRampToValueAtTime(value2: number) { this.value = value2; return this; }
+  exponentialRampToValueAtTime(value2: number) { this.value = value2; return this; }
+  setTargetAtTime(value2: number) { this.value = value2; return this; }
 }
 
 export class FakeNode {
   outs: FakeNode[] = [];
-  connect<T>(n: T) {
-    if (n instanceof FakeNode) this.outs.push(n);
-    return n;
+  connect<Item>(count: Item) {
+    if (count instanceof FakeNode) this.outs.push(count);
+    return count;
   }
   disconnect() { this.outs = []; }
 }
@@ -55,30 +55,30 @@ export const fake = {
 
 /** The level a sound's envelope starts from, before it begins: the first gain on its way out that's scheduled. */
 function startOf(src: FakeNode) {
-  let n: FakeNode | undefined = src;
-  while (n) {
-    const g = (n as FakeNode & { gain?: FakeParam }).gain;
-    if (g?.before !== undefined) return g.before;
-    n = n.outs[0];
+  let fakeNode: FakeNode | undefined = src;
+  while (fakeNode) {
+    const gain2 = (fakeNode as FakeNode & { gain?: FakeParam }).gain;
+    if (gain2?.before !== undefined) return gain2.before;
+    fakeNode = fakeNode.outs[0];
   }
   return undefined;
 }
 
 /** Follows a node's connections out to the bus it plays on, noting any panner on the way. */
-function trace(n: FakeNode, out = { bus: '', pan: 0 }): { bus: string; pan: number } {
-  const named = fake.buses.get(n);
+function trace(fakeNode: FakeNode, out = { bus: '', pan: 0 }): { bus: string; pan: number } {
+  const named = fake.buses.get(fakeNode);
   if (named) { out.bus = named; return out; }
-  if ('pan' in n) out.pan = (n.pan as FakeParam).value;
-  for (const o of n.outs) { trace(o, out); if (out.bus) break; }
+  if ('pan' in fakeNode) out.pan = (fakeNode.pan as FakeParam).value;
+  for (const out2 of fakeNode.outs) { trace(out2, out); if (out.bus) break; }
   return out;
 }
 
 class Source extends FakeNode {
   stopped = false;
   private end: (() => void) | null = null;
-  set onended(f: (() => void) | null) {
-    this.end = f;
-    if (this.stopped && !fake.hold) f?.();
+  set onended(callback: (() => void) | null) {
+    this.end = callback;
+    if (this.stopped && !fake.hold) callback?.();
   }
   get onended() { return this.end; }
   stop() { this.stopped = true; }
@@ -104,7 +104,7 @@ class Buffered extends Source {
   start(when = 0, offset = 0) {
     this.offset = offset;
     const filter = this.outs[0] as FakeNode & { frequency?: FakeParam };
-    const f = filter?.frequency, freq = f ? f.first ?? f.value : 0;
+    const frequency2 = filter?.frequency, freq = frequency2 ? frequency2.first ?? frequency2.value : 0;
     fake.played.push({ kind: 'noise', f: freq, type: '', loop: this.loop, src: this, from: startOf(this), at: when, ...trace(this) });
   }
 }
@@ -131,8 +131,8 @@ export class FakeAudioContext {
     return Object.assign(new FakeNode(), { threshold: new FakeParam(), knee: new FakeParam(), ratio: new FakeParam() });
   }
   createBuffer(_channels: number, length: number) {
-    const d = new Float32Array(length);
-    return { getChannelData: () => d };
+    const values = new Float32Array(length);
+    return { getChannelData: () => values };
   }
 }
 
@@ -143,13 +143,13 @@ export function installFakeAudio() {
 }
 
 /** The level of an endless sound: the gain of the last node before its bus. */
-export function level(p: Played) {
-  let n = p.src;
-  while (n.outs.length && !fake.buses.has(n.outs[0])) n = n.outs[0];
-  return (n as FakeNode & { gain: FakeParam }).gain.value;
+export function level(point: Played) {
+  let src2 = point.src;
+  while (src2.outs.length && !fake.buses.has(src2.outs[0])) src2 = src2.outs[0];
+  return (src2 as FakeNode & { gain: FakeParam }).gain.value;
 }
 
 /** Names the game's buses, once sound has started, so what's played can be told apart: effects, ambience, music. */
 export function nameBuses(buses: Record<string, unknown>) {
-  fake.buses = new Map(Object.entries(buses).map(([k, v]) => [v as FakeNode, k]));
+  fake.buses = new Map(Object.entries(buses).map(([key, value2]) => [value2 as FakeNode, key]));
 }

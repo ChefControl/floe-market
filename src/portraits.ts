@@ -23,13 +23,13 @@ const pics = new Map<Who, string | null>();
 let kit: { scene: Scene; cam: PerspectiveCamera; model: RikishiModel; target: WebGLRenderTarget } | null = null;
 const at = new Vector3(), fwd = new Vector3(), size = new Vector3(), box = new Box3(), part = new Box3();
 /** What shows of `o` and everything on it, boxed (where it stands in the world). */
-function boxOf(o: Object3D) {
+function boxOf(object: Object3D) {
   box.makeEmpty();
-  o.traverseVisible(c => {
-    const g = (c as Mesh).isMesh ? (c as Mesh).geometry : null;
-    if (!g) return;
-    if (!g.boundingBox) g.computeBoundingBox();
-    box.union(part.copy(g.boundingBox!).applyMatrix4(c.matrixWorld));
+  object.traverseVisible(object2 => {
+    const geometry2 = (object2 as Mesh).isMesh ? (object2 as Mesh).geometry : null;
+    if (!geometry2) return;
+    if (!geometry2.boundingBox) geometry2.computeBoundingBox();
+    box.union(part.copy(geometry2.boundingBox!).applyMatrix4(object2.matrixWorld));
   });
   return box;
 }
@@ -66,8 +66,8 @@ function draw(who: Who): string | null {
   // the head (all that's on the neck), filling the picture: the camera straight out in front of it, as far off as the
   // field of view needs
   boxOf(model.neck);
-  const [lo, hi] = FACE[who] ?? [0, 1], y0 = box.min.y, h = box.max.y - y0;
-  box.min.y = y0 + h * lo; box.max.y = y0 + h * hi;
+  const [lo, hi] = FACE[who] ?? [0, 1], y0 = box.min.y, height2 = box.max.y - y0;
+  box.min.y = y0 + height2 * lo; box.max.y = y0 + height2 * hi;
   box.getCenter(at);
   box.getSize(size);
   model.getWorldDirection(fwd);
@@ -89,14 +89,14 @@ function draw(who: Who): string | null {
   renderer.setClearAlpha(alpha);
   renderer.shadowMap.enabled = shadows;
   // (read bottom row first: turned the right way up)
-  const c = document.createElement('canvas');
-  c.width = c.height = SIZE;
-  const g = c.getContext('2d');
-  if (!g) return null;
-  const img = g.createImageData(SIZE, SIZE), row = SIZE * 4;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SIZE;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  const img = context.createImageData(SIZE, SIZE), row = SIZE * 4;
   for (let y = 0; y < SIZE; y++) img.data.set(px.subarray((SIZE - 1 - y) * row, (SIZE - y) * row), y * row);
-  g.putImageData(img, 0, 0);
-  return c.toDataURL('image/png');
+  context.putImageData(img, 0, 0);
+  return canvas.toDataURL('image/png');
 }
 
 /** `who`'s face as a picture's address, rendered the first time it's asked for; null where it can't be. */

@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const load = async () => {
   vi.resetModules();
-  const [W, { wallet }] = await Promise.all([import('../src/worstBet'), import('../src/wallet')]);
-  return { ...W, wallet };
+  const [winner, { wallet }] = await Promise.all([import('../src/worstBet'), import('../src/wallet')]);
+  return { ...winner, wallet };
 };
 
 describe('the worst bet', () => {
@@ -13,7 +13,7 @@ describe('the worst bet', () => {
   it('keeps the round that lost the most, and nothing for a win, a push or a smaller loss', async () => {
     const { scoreBet, worstBet, onWorse, wallet } = await load();
     const seen: number[] = [];
-    onWorse(w => seen.push(w.lost));
+    onWorse(worstBet2 => seen.push(worstBet2.lost));
     wallet.money = 500;
     expect(worstBet()).toBeNull();
     expect(scoreBet('blackjack', 100, 200)).toBe(false); // a win

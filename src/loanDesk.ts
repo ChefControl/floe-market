@@ -19,11 +19,11 @@ import { state } from './uiKit';
 import { V } from './util';
 import { addMoney, wallet } from './wallet';
 
-const $ = (id: string) => document.getElementById(id)!;
-const panel = $('loans'), msg = $('loansMsg'), pick = $('loansPick'), amount = $('loansAmount') as HTMLInputElement;
-const borrowBtn = $('loansBorrow') as HTMLButtonElement, repayBtn = $('loansRepay') as HTMLButtonElement;
+const elementById = (id: string) => document.getElementById(id)!;
+const panel = elementById('loans'), msg = elementById('loansMsg'), pick = elementById('loansPick'), amount = elementById('loansAmount') as HTMLInputElement;
+const borrowBtn = elementById('loansBorrow') as HTMLButtonElement, repayBtn = elementById('loansRepay') as HTMLButtonElement;
 /** Chips, as he counts them: whole ones, rounded up (what's owed can be part of one, once he's taken his share). */
-const fmt = (c: number) => `🐡 ${Math.ceil(c - 1e-6).toLocaleString('en-US')}`;
+const fmt = (color: number) => `🐡 ${Math.ceil(color - 1e-6).toLocaleString('en-US')}`;
 /** His share of the sales, as he'd say it. */
 const CUT = `${Math.round(SHARE * 100)}%`;
 
@@ -46,9 +46,9 @@ function refresh() {
 amount.addEventListener('input', () => refresh());
 
 /** Borrows `n` chips (what's on the slider, if not given): the chips handed over, and his word on it. */
-export function takeLoan(n = wanted()) {
-  if (!canBorrow(n)) return false;
-  const lent = borrow(n);
+export function takeLoan(count = wanted()) {
+  if (!canBorrow(count)) return false;
+  const lent = borrow(count);
   addMoney(lent * CHIP);
   coin();
   popText(`+${fmt(lent)}`, { x: DESKS.harry.x, y: CY + 1.4, z: DESKS.harry.z });
@@ -71,7 +71,7 @@ repayBtn.addEventListener('click', () => payLoan());
 
 /** Something for Harry to say in his bubble (undertow.ts sets it). */
 let say: (text: string) => void = () => {};
-export function harrySays(f: (text: string) => void) { say = f; }
+export function harrySays(callback: (text: string) => void) { say = callback; }
 
 /** What his "i" says he does, for anyone who's forgotten since he introduced himself (report 33): his numbers from
  *  loan.ts, so they can't drift. */
@@ -81,7 +81,7 @@ export const ABOUT = [
   'No deadline. Pay it off any time.',
 ];
 
-const D = DESKS.harry;
+const harry2 = DESKS.harry;
 // (built with dice of its own, so the game's luck, which three.js draws on to name what it makes, is where it was)
 const pad = apart(() => gamePad(BOOTH_PADS.harry, '💰', panel, {
   opened() { refresh(); },
@@ -92,7 +92,7 @@ const pad = apart(() => gamePad(BOOTH_PADS.harry, '💰', panel, {
   away: '',
   info: { who: 'Hammerhead Harry', lines: ABOUT },
 }, {
-  at: V(D.x - 0.35, CY + 1.05, D.z), from: V(0.75, 0.6, 0).normalize(), wide: 1.7, tall: 1.2,
+  at: V(harry2.x - 0.35, CY + 1.05, harry2.z), from: V(0.75, 0.6, 0).normalize(), wide: 1.7, tall: 1.2,
 }, () => level.down && found.den && met('harry')), dice(0x4A221));
 // (its marking's the Undertow's own, undertow.ts's: this one's taken back out of the scene, or it'd lie on the deck up
 // top, on every stage)
@@ -100,7 +100,7 @@ pad.enable();
 pad.mark.removeFromParent();
 
 // ---------- the IOU in the HUD ----------
-const iou = $('iou'), iouN = $('iouN'), iouLeft = $('iouLeft'), iouBar = $('iouBar');
+const iou = elementById('iou'), iouN = elementById('iouN'), iouLeft = elementById('iouLeft'), iouBar = elementById('iouBar');
 /** What the chip and the open panel last showed; whether the player was in the Undertow last frame; and what was owed. */
 let shown = '', shownPanel = '', inside = false, wasOwed = 0;
 

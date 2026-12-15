@@ -38,44 +38,44 @@ export type Entry = Omit<Shame, 'uid'> & { mine: boolean };
 let top: Shame[] | null = null;
 /** A made-up wall, put up instead of the cloud's (the demo build's &shame, fuguDemo.ts; and the tests). */
 let standIn: Shame[] | null = null;
-export function fakeWall(s: Shame[] | null) {
-  standIn = s; top = s;
+export function fakeWall(shame: Shame[] | null) {
+  standIn = shame; top = shame;
   updBoard();
 }
 
 /** The wall as the player sees it: the ten worst, theirs among them if it's bad enough (ahead of the cloud's copy). */
 export function entries(): Entry[] {
   const uid = cloud.user?.uid, mine = worstBet();
-  const list: Entry[] = (top ?? []).filter(s => s.uid !== uid || !mine || s.lost >= mine.lost)
-    .map(({ uid: who, ...s }) => ({ ...s, mine: who === uid }));
-  if (mine && !list.some(e => e.mine)) list.push({ ...mine, name: cloud.user ? publicName(cloud.user.name) : 'You', mine: true });
-  return list.sort((a, b) => b.lost - a.lost).slice(0, TOP);
+  const list: Entry[] = (top ?? []).filter(shame => shame.uid !== uid || !mine || shame.lost >= mine.lost)
+    .map(({ uid: who, ...scale2 }) => ({ ...scale2, mine: who === uid }));
+  if (mine && !list.some(entry => entry.mine)) list.push({ ...mine, name: cloud.user ? publicName(cloud.user.name) : 'You', mine: true });
+  return list.sort((entry, second) => second.lost - entry.lost).slice(0, TOP);
 }
 
 // ---------- the board ----------
 /** Writes `text` centred at `y`, `size` px, shrunk to fit the card's width less `pad` either side. */
-function line(c: CanvasRenderingContext2D, text: string, y: number, size: number, colour: string, weight = 800, pad = 40) {
-  c.font = `${weight} ${size}px ${FONT}`;
-  const k = Math.min(1, (CARD.w - pad * 2) / Math.max(1, c.measureText(text).width));
-  c.save(); c.translate(CARD.w / 2, y); c.scale(k, k);
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = colour; c.fillText(text, 0, 0);
-  c.restore();
+function line(context: CanvasRenderingContext2D, text: string, y: number, size: number, colour: string, weight = 800, pad = 40) {
+  context.font = `${weight} ${size}px ${FONT}`;
+  const factor = Math.min(1, (CARD.w - pad * 2) / Math.max(1, context.measureText(text).width));
+  context.save(); context.translate(CARD.w / 2, y); context.scale(factor, factor);
+  context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillStyle = colour; context.fillText(text, 0, 0);
+  context.restore();
 }
 /** The board's card: the worst bet of all and whose it was; or, with nothing lost yet, nobody's. */
-function drawBoard(c: CanvasRenderingContext2D, w: number, h: number) {
+function drawBoard(context: CanvasRenderingContext2D, width2: number, height: number) {
   const worst = entries()[0], INK = '#2A0F16', RED = '#8E1F2F';
-  c.fillStyle = '#F4EFE6'; c.fillRect(0, 0, w, h);
-  c.strokeStyle = '#E3B23C'; c.lineWidth = 6; c.strokeRect(12, 12, w - 24, h - 24);
-  line(c, 'WALL OF SHAME', 50, 46, RED, 800, 30);
-  line(c, worst ? money(worst.lost) : '$0', 128, 96, INK);
-  line(c, worst ? worst.name : 'Nobody yet', 202, 44, INK, 700);
+  context.fillStyle = '#F4EFE6'; context.fillRect(0, 0, width2, height);
+  context.strokeStyle = '#E3B23C'; context.lineWidth = 6; context.strokeRect(12, 12, width2 - 24, height - 24);
+  line(context, 'WALL OF SHAME', 50, 46, RED, 800, 30);
+  line(context, worst ? money(worst.lost) : '$0', 128, 96, INK);
+  line(context, worst ? worst.name : 'Nobody yet', 202, 44, INK, 700);
 }
 
 /** The board, its card and what's on it now. */
 let board: { card: ReturnType<typeof canvasTex>; says: string } | null = null;
 
 /** Builds the board and the pad into the ship's group `g` (in the ship's own space). */
-export function buildShame(g: Group) {
+export function buildShame(group: Group) {
   const { x, z, w, h, y } = SHAME_WALL, top = y + h / 2;
   const card = canvasTex(CARD.w, CARD.h, drawBoard);
   // a dark wooden board in a gold frame, the card on its window side, hung on two short rods from a gold bracket
@@ -84,13 +84,13 @@ export function buildShame(g: Group) {
   const face = new Mesh(new PlaneGeometry(w, h), new MeshLambertMaterial({ map: card.tex }));
   face.position.set(x, UPPER + y, z + 0.037);
   const arm = mesh(G.box, GOLD, (SALON.x0 + x + w / 2 + 0.1) / 2, UPPER + top + 0.2, z); arm.scale.set(x + w / 2 + 0.1 - SALON.x0, 0.04, 0.04);
-  g.add(back, frame, face, arm);
+  group.add(back, frame, face, arm);
   for (const dx of [-0.5, 0.5]) {
     const rod = mesh(G.cyl, GOLD, x + dx, UPPER + top + 0.11, z); rod.scale.set(0.012, 0.18, 0.012);
-    g.add(rod);
+    group.add(rod);
   }
-  const pad = decal(1.15, (c, cw, ch) => drawPad(c, cw, ch, '💔'));
-  pad.mesh.position.set(SHAME_PAD.x, UPPER + 0.01, SHAME_PAD.z); g.add(pad.mesh);
+  const pad = decal(1.15, (context, cw, ch) => drawPad(context, cw, ch, '💔'));
+  pad.mesh.position.set(SHAME_PAD.x, UPPER + 0.01, SHAME_PAD.z); group.add(pad.mesh);
   board = { card, says: '' };
   // a worse bet goes up on the board at once, and online for a signed-in player; signing in or out changes whose is
   // whose
@@ -115,34 +115,34 @@ function updBoard() {
  *  fetch gets to fill it in. */
 let asked = 0;
 async function fetchWall() {
-  const n = ++asked;
+  const count = ++asked;
   try {
     const got = standIn ?? await topShame(TOP);
-    if (n === asked) top = got;
+    if (count === asked) top = got;
   } catch {
-    if (n === asked) top = null;
+    if (count === asked) top = null;
   }
   updBoard();
   return top !== null;
 }
 
 // ---------- the card and the dialog ----------
-const $ = (id: string) => document.getElementById(id)!;
-const cardEl = $('shameCard'), cardMsg = $('shameCardMsg'), openBtn = $('shameOpen') as HTMLButtonElement;
-const dialog = $('shame'), list = $('shameList'), me = $('shameMe'), join = $('shameJoin') as HTMLButtonElement;
+const elementById = (id: string) => document.getElementById(id)!;
+const cardEl = elementById('shameCard'), cardMsg = elementById('shameCardMsg'), openBtn = elementById('shameOpen') as HTMLButtonElement;
+const dialog = elementById('shame'), list = elementById('shameList'), me = elementById('shameMe'), join = elementById('shameJoin') as HTMLButtonElement;
 const card = kitPanel(cardEl, { place: 'card', skin: 'casino' });
 kitPanel(dialog, { place: 'dialog', skin: 'casino', close: closeWall });
 
 const day = (at: number) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-function row(e: Entry, rank: number) {
+function row(entry: Entry, rank: number) {
   const li = document.createElement('li');
-  li.classList.toggle('me', e.mine);
+  li.classList.toggle('me', entry.mine);
   const span = (cls: string, text: string) => {
-    const s = document.createElement('span'); s.className = cls; s.textContent = text; return s;
+    const hTMLSpanElement = document.createElement('span'); hTMLSpanElement.className = cls; hTMLSpanElement.textContent = text; return hTMLSpanElement;
   };
   li.append(
-    span('rank', String(rank)), span('name', e.mine && cloud.user ? `${e.name} (you)` : e.name), span('lost', money(e.lost)),
-    span('what', `${betOn(e)}${e.broke ? ' · all in' : ''} · ${day(e.at)}`),
+    span('rank', String(rank)), span('name', entry.mine && cloud.user ? `${entry.name} (you)` : entry.name), span('lost', money(entry.lost)),
+    span('what', `${betOn(entry)}${entry.broke ? ' · all in' : ''} · ${day(entry.at)}`),
   );
   return li;
 }
@@ -150,7 +150,7 @@ function row(e: Entry, rank: number) {
 /** Fills the dialog with the wall: the ten worst, and the player's own under them if it's not among them. */
 let showing = 0;
 async function fill() {
-  const n = ++showing;
+  const count = ++showing;
   list.replaceChildren();
   list.setAttribute('aria-busy', 'true');
   me.textContent = 'Loading…';
@@ -158,13 +158,13 @@ async function fill() {
   // so a signed-in player's latest is up before the wall's read
   if (cloud.user) await postShame().catch(() => {});
   const ok = await fetchWall();
-  if (n !== showing) return;
+  if (count !== showing) return;
   const all = entries(), mine = worstBet();
-  list.replaceChildren(...all.map((e, i) => row(e, i + 1)));
+  list.replaceChildren(...all.map((entry, i) => row(entry, i + 1)));
   list.removeAttribute('aria-busy');
   me.textContent = !ok ? "Can't reach the wall right now."
     : !all.length ? 'Nobody on the wall yet.'
-    : mine && !all.some(e => e.mine) ? `Your worst: ${money(mine.lost)} ${betOn(mine)}`
+    : mine && !all.some(entry => entry.mine) ? `Your worst: ${money(mine.lost)} ${betOn(mine)}`
     : !mine ? 'Nothing lost yet. Give it time.' : '';
   // (a made-up wall is the demo's, which never goes online)
   join.hidden = !!cloud.user || !ok || !!standIn;
@@ -172,7 +172,7 @@ async function fill() {
 
 export function openWall() {
   dialog.hidden = false;
-  ($('shameClose') as HTMLButtonElement).focus();
+  (elementById('shameClose') as HTMLButtonElement).focus();
   void fill();
 }
 function closeWall() {
@@ -181,14 +181,14 @@ function closeWall() {
   if (!cardEl.hidden) openBtn.focus();
 }
 openBtn.addEventListener('click', openWall);
-$('shameClose').addEventListener('click', closeWall);
-dialog.addEventListener('click', e => { if (e.target === dialog) closeWall(); });
-join.addEventListener('click', () => { closeWall(); $('cloud').click(); });
+elementById('shameClose').addEventListener('click', closeWall);
+dialog.addEventListener('click', event => { if (event.target === dialog) closeWall(); });
+join.addEventListener('click', () => { closeWall(); elementById('cloud').click(); });
 
 /** Whether the player's on the 💔 pad. */
 export function atTheWall() {
-  const p = player.g.position;
-  return !!board && inSalon(p) && d2xz(p, { x: SHIP.x + SHAME_PAD.x, z: SHIP.z + SHAME_PAD.z }) < REACH * REACH;
+  const point = player.g.position;
+  return !!board && inSalon(point) && d2xz(point, { x: SHIP.x + SHAME_PAD.x, z: SHIP.z + SHAME_PAD.z }) < REACH * REACH;
 }
 
 /** The card's message: the player's own worst, to start them off. */
@@ -202,8 +202,8 @@ function refresh() {
 let fetchT = 0;
 export function updShame(dt: number) {
   if (!board) return;
-  const p = player.g.position;
-  if (inSalon(p)) { if ((fetchT -= dt) <= 0) { fetchT = FETCH_EVERY; void fetchWall(); } }
+  const point = player.g.position;
+  if (inSalon(point)) { if ((fetchT -= dt) <= 0) { fetchT = FETCH_EVERY; void fetchWall(); } }
   else fetchT = 0;
   const near = card.near(atTheWall() && !atTable() && !byTheStall());
   if (near !== !cardEl.hidden) cardEl.hidden = !near;

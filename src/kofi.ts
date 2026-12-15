@@ -29,14 +29,14 @@ function store() {
 function done() { played = -1; store(); }
 
 const link = document.getElementById('kofi') as HTMLAnchorElement | null;
-link?.addEventListener('click', e => {
+link?.addEventListener('click', event => {
   done();
   openSettings(false);
   const left = window.screenX + (window.outerWidth - WIN_W) / 2, top = window.screenY + (window.outerHeight - WIN_H) / 2;
   const win = window.open(link.href, 'kofi', `popup=yes,width=${WIN_W},height=${WIN_H},left=${Math.round(left)},top=${Math.round(top)}`);
   if (win) {
     win.opener = null; // the Ko-fi page can't reach back into the game
-    e.preventDefault();
+    event.preventDefault();
   } // pop-ups blocked: the link opens it in a new tab instead
 });
 

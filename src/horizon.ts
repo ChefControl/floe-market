@@ -17,9 +17,9 @@ const OUT = 160;
 /** The bay's water at its far edge (world.ts' water gradient), which the open sea carries on in. */
 const DEEP = 0x1E8FC0;
 
-const g = quietly(() => new Group());
-g.name = 'horizon';
-scene.add(g);
+const group = quietly(() => new Group());
+group.name = 'horizon';
+scene.add(group);
 
 quietly(() => {
   // ---------- the open sea ----------
@@ -28,10 +28,10 @@ quietly(() => {
   // (faint ripples on it, backdrop.ts, so it isn't one flat colour out to the haze)
   sea.map = seaRipples;
   const sheet = (x0: number, x1: number, z0: number, z1: number) => {
-    const m = new Mesh(flatPlane(x1 - x0, z1 - z0), sea);
-    m.position.set((x0 + x1) / 2, 0.006, (z0 + z1) / 2);
-    m.receiveShadow = true;
-    g.add(m);
+    const mesh = new Mesh(flatPlane(x1 - x0, z1 - z0), sea);
+    mesh.position.set((x0 + x1) / 2, 0.006, (z0 + z1) / 2);
+    mesh.receiveShadow = true;
+    group.add(mesh);
   };
   sheet(BAY.x0, BAY.x1, BAY.z0 - OUT, BAY.z0);
   // (the bay's own sea, world.ts, runs to layout.ts' BAY: west of it, and north of it, the open sea takes over)
@@ -45,27 +45,27 @@ quietly(() => {
     // (the biggest stands clear of the coast, which runs north at BAY.x1: the coast road bends there, backdrop.ts)
     [-26, -62, 11, 2.0], [-14, -66, 6, 1.2], [-44, -58, 8, 1.6], [-3.5, -68, 13, 2.6], [-60, -50, 9, 1.8],
   ];
-  const r = rng(0xB1A5);
-  for (const [x, z, w, h] of islands) {
+  const callback = rng(0xB1A5);
+  for (const [x, z, width, height] of islands) {
     for (let i = 0; i < 4; i++) {
       const hill = new Mesh(new ConeGeometry(1, 1, 6, 1), new MeshLambertMaterial({ color: i % 2 ? PINE : ROCK }));
-      const k = 1 - i * 0.2;
-      hill.scale.set(w * 0.5 * k, h * (0.7 + r() * 0.5) * k, w * 0.28 * k);
-      hill.position.set(x + (r() - 0.5) * w * 0.6, hill.scale.y / 2, z + (r() - 0.5) * 2);
-      hill.rotation.y = r() * Math.PI;
-      g.add(hill);
+      const factor = 1 - i * 0.2;
+      hill.scale.set(width * 0.5 * factor, height * (0.7 + callback() * 0.5) * factor, width * 0.28 * factor);
+      hill.position.set(x + (callback() - 0.5) * width * 0.6, hill.scale.y / 2, z + (callback() - 0.5) * 2);
+      hill.rotation.y = callback() * Math.PI;
+      group.add(hill);
     }
   }
 });
 
 /** A flat plane `w` by `d`, facing up. */
-function flatPlane(w: number, d: number) {
+function flatPlane(width: number, distance: number) {
   const geo = new BufferGeometry();
-  const x = w / 2, z = d / 2;
+  const x = width / 2, z = distance / 2;
   geo.setAttribute('position', new Float32BufferAttribute([-x, 0, -z, -x, 0, z, x, 0, z, x, 0, -z], 3));
   geo.setAttribute('normal', new Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
   // (the open sea's ripples, at their own size whatever the sheet's)
-  geo.setAttribute('uv', new Float32BufferAttribute([-x, -z, -x, z, x, z, x, -z].map(v => v / RIPPLE_TILE), 2));
+  geo.setAttribute('uv', new Float32BufferAttribute([-x, -z, -x, z, x, z, x, -z].map(value => value / RIPPLE_TILE), 2));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
   return geo;
 }
@@ -74,16 +74,16 @@ function flatPlane(w: number, d: number) {
 // on a rock of its own off the biggest island: white with red bands, and at night its lamp sweeps round (a glow that
 // swells and fades)
 const LIGHTHOUSE = { x: -3, z: -63.8, y: 0.9 };
-const glowTex = canvasTex(64, 64, (c, w, h) => {
-  const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+const glowTex = canvasTex(64, 64, (context, width, height) => {
+  const gr = context.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, width / 2);
   gr.addColorStop(0, 'rgba(255,248,220,1)'); gr.addColorStop(0.25, 'rgba(255,224,150,.7)'); gr.addColorStop(1, 'rgba(255,200,120,0)');
-  c.fillStyle = gr; c.fillRect(0, 0, w, h);
+  context.fillStyle = gr; context.fillRect(0, 0, width, height);
 });
 const lamp = quietly(() => new Sprite(new SpriteMaterial({ map: glowTex.tex, blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 })));
 quietly(() => {
   const rock = new Mesh(new ConeGeometry(2.4, 1.6, 7), new MeshLambertMaterial({ color: 0x3F5A58 }));
   rock.position.set(LIGHTHOUSE.x, 0.5, LIGHTHOUSE.z);
-  g.add(rock);
+  group.add(rock);
   const tower = new Group();
   tower.position.set(LIGHTHOUSE.x, LIGHTHOUSE.y, LIGHTHOUSE.z);
   for (let i = 0; i < 4; i++) {
@@ -97,48 +97,48 @@ quietly(() => {
   lamp.position.set(0, 3.75, 0);
   lamp.scale.setScalar(2.4);
   tower.add(lamp);
-  g.add(tower);
+  group.add(tower);
 });
 
 // ---------- the night sky ----------
 // a moon over the sea, out past the islands, where it hangs over Mr. Fugu's left shoulder as he talks (the meeting's
 // close-up looks north out to sea over the chef's shoulder: the moon's a little left of that, and high enough to
 // clear his hat), and stars over all of it
-const moonTex = canvasTex(128, 128, (c, w, h) => {
-  const halo = c.createRadialGradient(w / 2, h / 2, w * 0.16, w / 2, h / 2, w / 2);
+const moonTex = canvasTex(128, 128, (context, width, height) => {
+  const halo = context.createRadialGradient(width / 2, height / 2, width * 0.16, width / 2, height / 2, width / 2);
   halo.addColorStop(0, 'rgba(255,244,214,.55)'); halo.addColorStop(1, 'rgba(255,244,214,0)');
-  c.fillStyle = halo; c.fillRect(0, 0, w, h);
-  c.fillStyle = '#FFF4D6'; c.beginPath(); c.arc(w / 2, h / 2, w * 0.17, 0, Math.PI * 2); c.fill();
-  c.fillStyle = 'rgba(214,200,170,.6)';
+  context.fillStyle = halo; context.fillRect(0, 0, width, height);
+  context.fillStyle = '#FFF4D6'; context.beginPath(); context.arc(width / 2, height / 2, width * 0.17, 0, Math.PI * 2); context.fill();
+  context.fillStyle = 'rgba(214,200,170,.6)';
   for (const [x, y, rr] of [[-0.05, -0.04, 0.04], [0.06, 0.03, 0.03], [-0.02, 0.07, 0.022]]) {
-    c.beginPath(); c.arc(w * (0.5 + x), h * (0.5 + y), w * rr, 0, Math.PI * 2); c.fill();
+    context.beginPath(); context.arc(width * (0.5 + x), height * (0.5 + y), width * rr, 0, Math.PI * 2); context.fill();
   }
 });
 const moon = quietly(() => new Sprite(new SpriteMaterial({ map: moonTex.tex, transparent: true, depthWrite: false, fog: false, opacity: 0 })));
 moon.position.set(-11.4, 28.5, -141);
 moon.scale.setScalar(15);
-g.add(moon);
+group.add(moon);
 
 const stars = quietly(() => {
-  const r = rng(0x57A25), pos: number[] = [];
+  const callback = rng(0x57A25), pos: number[] = [];
   for (let i = 0; i < 420; i++) {
     // over the sea and up the sky, thinning out near the horizon's haze
-    const yaw = (r() - 0.5) * Math.PI * 1.6, up = Math.pow(r(), 0.7) * 1.2 + 0.03, R = 170;
-    pos.push(Math.sin(yaw) * Math.cos(up) * R, Math.sin(up) * R, -Math.cos(yaw) * Math.cos(up) * R - 20);
+    const yaw = (callback() - 0.5) * Math.PI * 1.6, up = Math.pow(callback(), 0.7) * 1.2 + 0.03, right = 170;
+    pos.push(Math.sin(yaw) * Math.cos(up) * right, Math.sin(up) * right, -Math.cos(yaw) * Math.cos(up) * right - 20);
   }
   const geo = new BufferGeometry();
   geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
   return new Points(geo, new PointsMaterial({ color: 0xFFFFFF, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false, opacity: 0 }));
 });
-g.add(stars);
+group.add(stars);
 
 let clock = 0, nightAt = 0;
 /** How far night has fallen (stage.ts' setNight, 0 to 1): the moon, the stars and the lighthouse's lamp with it. */
-export function nightSky(k: number) {
-  nightAt = k;
-  (moon.material as SpriteMaterial).opacity = k;
-  (stars.material as PointsMaterial).opacity = 0.85 * k;
-  backdropNight(k);
+export function nightSky(factor: number) {
+  nightAt = factor;
+  (moon.material as SpriteMaterial).opacity = factor;
+  (stars.material as PointsMaterial).opacity = 0.85 * factor;
+  backdropNight(factor);
 }
 /** Turns the lighthouse's lamp: call every frame. */
 export function updHorizon(dt: number) {

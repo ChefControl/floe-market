@@ -11,8 +11,8 @@ beforeEach(() => {
   panel = document.createElement('div');
   panel.className = 'casino';
   document.body.append(panel);
-  const h = window.innerHeight;
-  panel.getBoundingClientRect = () => ({ top: h * 0.75, bottom: h, left: 0, right: 300, width: 300, height: h * 0.25, x: 0, y: h * 0.75, toJSON() {} });
+  const innerHeight2 = window.innerHeight;
+  panel.getBoundingClientRect = () => ({ top: innerHeight2 * 0.75, bottom: innerHeight2, left: 0, right: 300, width: 300, height: innerHeight2 * 0.25, x: 0, y: innerHeight2 * 0.75, toJSON() {} });
   camera.position.set(0, 0, 10);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld();
@@ -22,36 +22,36 @@ beforeEach(() => {
 afterEach(() => panel.remove());
 
 /** Where a bubble is on the screen (NDC). */
-const onScreen = (b: ReturnType<typeof bubble>) => b.sprite.getWorldPosition(new Vector3()).project(camera);
+const onScreen = (second: ReturnType<typeof bubble>) => second.sprite.getWorldPosition(new Vector3()).project(camera);
 
 it('stays put when placed again, frame after frame, high in the view', () => {
   const room = new Group();
-  const b = bubble(room);
-  b.say('His lot eat fast. Keep that pot going.');
+  const second = bubble(room);
+  second.say('His lot eat fast. Keep that pot going.');
   // (up near the top of the view, with no room for it above its own spot)
-  b.place(0, 3.4, 0);
-  const first = onScreen(b);
+  second.place(0, 3.4, 0);
+  const first = onScreen(second);
   for (let i = 0; i < 5; i++) {
-    b.place(0, 3.4, 0);
-    expect(onScreen(b).y).toBeCloseTo(first.y, 5);
+    second.place(0, 3.4, 0);
+    expect(onScreen(second).y).toBeCloseTo(first.y, 5);
   }
   newBubbleFrame();
-  b.place(0, 3.4, 0);
-  expect(onScreen(b).y).toBeCloseTo(first.y, 5);
+  second.place(0, 3.4, 0);
+  expect(onScreen(second).y).toBeCloseTo(first.y, 5);
 });
 
 it('still keeps clear of another bubble up in the same frame', () => {
   const room = new Group();
-  const a = bubble(room), b = bubble(room);
-  a.say('First.'); b.say('Second.');
-  a.place(0, 0, 0);
-  b.place(0, 0, 0);
-  const pa = onScreen(a), pb = onScreen(b);
+  const first2 = bubble(room), second = bubble(room);
+  first2.say('First.'); second.say('Second.');
+  first2.place(0, 0, 0);
+  second.place(0, 0, 0);
+  const pa = onScreen(first2), pb = onScreen(second);
   expect(Math.abs(pa.y - pb.y)).toBeGreaterThan(0.05);
   // and the next frame, they sit where they did
   newBubbleFrame();
-  a.place(0, 0, 0);
-  b.place(0, 0, 0);
-  expect(onScreen(a).y).toBeCloseTo(pa.y, 5);
-  expect(onScreen(b).y).toBeCloseTo(pb.y, 5);
+  first2.place(0, 0, 0);
+  second.place(0, 0, 0);
+  expect(onScreen(first2).y).toBeCloseTo(pa.y, 5);
+  expect(onScreen(second).y).toBeCloseTo(pb.y, 5);
 });

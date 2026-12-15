@@ -1,7 +1,7 @@
 // The game's colours, by name: the ones that come back again and again across the market, the restaurant and the
 // farm. New art takes its colours from here, so one change retunes them everywhere. (The plainer Low versions keep
 // the literal values they've always had, which are these same colours.)
-export const C = {
+const colors = {
   // woods, light to dark
   deck: 0xC3875D, deck2: 0xCF946A, log: 0xB0724A, plank: 0x9C6644, post: 0x8A5A3B, frame: 0x6B4A35, timber: 0x6B4A2E,
   bark: 0x5E3B24, trunk: 0x7A5236, endGrain: 0xD9A877, rope: 0xC9A66B,
@@ -16,3 +16,5 @@ export const C = {
   // the beach (the paddle beach): dry sand, and wet by the water
   sand: 0xE8D3A2, wetSand: 0xC9AE7C,
 } as const;
+
+export { colors as C };

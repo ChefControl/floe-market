@@ -11,21 +11,21 @@ import diningUrl from './sounds/dining.mp3';
 
 /** The diners at their loudest, and where the drip drips and the boards creak. */
 const DINERS = 0.11, DRIP = { x: -1.6, y: CY + 0.1, z: 10.9 }, CREAK = { x: 6.2, y: CY + 0.2, z: 14.2 };
-const inside = (p: { x: number; z: number }) =>
-  [RESTO, WING, LOO].some(r => p.x > r.x0 - 0.2 && p.x < r.x1 + 0.2 && p.z > r.z0 - 0.2 && p.z < r.z1 + 0.2);
+const inside = (point: { x: number; z: number }) =>
+  [RESTO, WING, LOO].some(radius => point.x > radius.x0 - 0.2 && point.x < radius.x1 + 0.2 && point.z > radius.z0 - 0.2 && point.z < radius.z1 + 0.2);
 
 let diners: { g: GainNode; src: AudioBufferSourceNode } | null = null, loading = false, dripT = 1, creakT = 5;
 
 function load() {
   loading = true;
-  fetch(diningUrl).then(r => r.arrayBuffer()).then(b => audioContext()!.decodeAudioData(b)).then(buf => {
-    const c = audioContext()!, src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain();
+  fetch(diningUrl).then(response => response.arrayBuffer()).then(second => audioContext()!.decodeAudioData(second)).then(buf => {
+    const audio = audioContext()!, src = audio.createBufferSource(), lp = audio.createBiquadFilter(), gain2 = audio.createGain();
     src.buffer = loopable(buf); src.loop = true;
     lp.type = 'lowpass'; lp.frequency.value = 2400;
-    g.gain.value = 0;
-    src.connect(lp); lp.connect(g); g.connect(buses.amb);
+    gain2.gain.value = 0;
+    src.connect(lp); lp.connect(gain2); gain2.connect(buses.amb);
     src.start(0, rnd() * buf.duration);
-    diners = { g, src };
+    diners = { g: gain2, src };
   }).catch(() => { /* offline: a quiet restaurant */ });
 }
 

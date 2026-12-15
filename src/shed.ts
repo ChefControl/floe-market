@@ -46,22 +46,22 @@ detail(lo, hi);
 /** The rounded boxes, baked into one mesh at the end (they're painted, so all one material). */
 const rounded = new Build();
 /** Adds a rounded copy of each box in `parts` (G.box, sized by its scale) to `rounded`, painted `c`. */
-const round = (parts: Part[], c: number, r = 0.03) => quietly(() => {
-  for (const p of parts) rounded.add(rbox(...p.scale!, r), c, ...p.at, p.rot);
+const round = (parts: Part[], color2: number, radius = 0.03) => quietly(() => {
+  for (const part of parts) rounded.add(rbox(...part.scale!, radius), color2, ...part.at, part.rot);
 });
 /** A rounded copy of `parts` baked into one geometry, for a textured mesh. */
-const roundBake = (parts: Part[], r: number) => quietly(() => bake(parts.map(p => ({ ...p, geo: rbox(...p.scale!, r), scale: undefined }))));
+const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.map(part => ({ ...part, geo: rbox(...part.scale!, radius), scale: undefined }))));
 
 // ---------- the deck ----------
 {
-  const w = SHED_YARD.x1 - DECK.x0, d = DECK.z1 - SHED_YARD.z0;
+  const width = SHED_YARD.x1 - DECK.x0, distance = DECK.z1 - SHED_YARD.z0;
   const side = mat(0x8E6440), top = new MeshLambertMaterial({ map: planks('#B98A5C', '#AD7F52', 3, 2) });
   const faces = [side, side, top, side, side, side];
-  lo.add(mesh(new BoxGeometry(w, Y0, d), faces, 0, Y0 / 2, 0, true));
+  lo.add(mesh(new BoxGeometry(width, Y0, distance), faces, 0, Y0 / 2, 0, true));
   // a rim of darker beams along the long sides, standing just proud of the boards
-  const rim: Part[] = [-1, 1].map(s => ({ geo: G.box, at: [0, Y0 + 0.01, s * (d / 2 - 0.06)], scale: [w, 0.04, 0.12] }));
+  const rim: Part[] = [-1, 1].map(scale2 => ({ geo: G.box, at: [0, Y0 + 0.01, scale2 * (distance / 2 - 0.06)], scale: [width, 0.04, 0.12] }));
   lo.add(mesh(bake(rim), 0x7A5434, 0, 0, 0, true));
-  quietly(() => hi.add(mesh(rbox(w, Y0, d, 0.03), faces, 0, Y0 / 2, 0, true)));
+  quietly(() => hi.add(mesh(rbox(width, Y0, distance, 0.03), faces, 0, Y0 / 2, 0, true)));
   round(rim, 0x7A5434, 0.015);
 }
 
@@ -91,23 +91,23 @@ const roundBake = (parts: Part[], r: number) => quietly(() => bake(parts.map(p =
   round(frame, TIMBER, 0.03);
 
   // a thatched roof, its ridge running north to south, with snow on its upper half in winter
-  const rise = 0.6, hd = sw / 2, a = Math.atan2(rise, hd), L = Math.hypot(hd, rise) + 0.14, top = Y0 + h + rise;
+  const rise = 0.6, hd = sw / 2, angle = Math.atan2(rise, hd), distance2 = Math.hypot(hd, rise) + 0.14, top = Y0 + h + rise;
   const thatch: Part[] = [], snow: Part[] = [];
-  for (const s of [-1, 1]) {
+  for (const scale2 of [-1, 1]) {
     // `s` is the slope's side: down to the east (+1) or the west (-1)
-    const dx = s * Math.cos(a), dy = -Math.sin(a), nx = s * Math.sin(a), ny = Math.cos(a);
-    thatch.push({ geo: G.box, at: [cx + dx * L / 2 + nx * 0.08, top + dy * L / 2 + ny * 0.08, cz], rot: [0, 0, -s * a], scale: [L, 0.16, sd + 0.5] });
-    snow.push({ geo: G.box, at: [cx + dx * L * 0.27 + nx * 0.17, top + dy * L * 0.27 + ny * 0.17, cz], rot: [0, 0, -s * a], scale: [L * 0.54, 0.03, sd + 0.52] });
+    const dx = scale2 * Math.cos(angle), dy = -Math.sin(angle), nx = scale2 * Math.sin(angle), ny = Math.cos(angle);
+    thatch.push({ geo: G.box, at: [cx + dx * distance2 / 2 + nx * 0.08, top + dy * distance2 / 2 + ny * 0.08, cz], rot: [0, 0, -scale2 * angle], scale: [distance2, 0.16, sd + 0.5] });
+    snow.push({ geo: G.box, at: [cx + dx * distance2 * 0.27 + nx * 0.17, top + dy * distance2 * 0.27 + ny * 0.17, cz], rot: [0, 0, -scale2 * angle], scale: [distance2 * 0.54, 0.03, sd + 0.52] });
   }
   // layers of straw running along the ridge
-  const straw = canvasTex(128, 128, (c, w, hh) => {
-    c.fillStyle = '#B8894A'; c.fillRect(0, 0, w, hh);
+  const straw = canvasTex(128, 128, (context, width2, hh) => {
+    context.fillStyle = '#B8894A'; context.fillRect(0, 0, width2, hh);
     for (let i = 0; i < 6; i++) {
-      const x = i * w / 6;
-      c.fillStyle = '#9E7239'; c.fillRect(x, 0, 4, hh);
-      c.fillStyle = 'rgba(214,170,98,.55)'; c.fillRect(x + 6, 0, 5, hh);
-      c.strokeStyle = 'rgba(120,84,40,.45)'; c.lineWidth = 2;
-      for (let k = 0; k < 9; k++) { const y = (k * 37 + i * 19) % hh; c.beginPath(); c.moveTo(x + 4, y); c.lineTo(x + w / 6 - 2, y + 6); c.stroke(); }
+      const x = i * width2 / 6;
+      context.fillStyle = '#9E7239'; context.fillRect(x, 0, 4, hh);
+      context.fillStyle = 'rgba(214,170,98,.55)'; context.fillRect(x + 6, 0, 5, hh);
+      context.strokeStyle = 'rgba(120,84,40,.45)'; context.lineWidth = 2;
+      for (let index = 0; index < 9; index++) { const y = (index * 37 + i * 19) % hh; context.beginPath(); context.moveTo(x + 4, y); context.lineTo(x + width2 / 6 - 2, y + 6); context.stroke(); }
     }
   });
   const roof = mesh(bake(thatch), new MeshLambertMaterial({ map: straw.tex }), 0, 0, 0, true);
@@ -135,13 +135,13 @@ const roundBake = (parts: Part[], r: number) => quietly(() => bake(parts.map(p =
   });
 
   // a green noren over the doorway, split in three, with the sprig across it
-  const noren = canvasTex(256, 96, (c, w, hh) => {
-    c.clearRect(0, 0, w, hh);
-    c.fillStyle = '#2F6B3E';
-    for (let i = 0; i < 3; i++) c.fillRect(i * w / 3 + 3, 0, w / 3 - 6, hh);
-    c.fillRect(0, 0, w, 14);
-    c.fillStyle = '#F4EBD6'; c.beginPath(); c.arc(w / 2, hh / 2 + 6, 30, 0, Math.PI * 2); c.fill();
-    farmIcon(c, 'sprig', w / 2, hh / 2 + 6, 46);
+  const noren = canvasTex(256, 96, (context, width2, hh) => {
+    context.clearRect(0, 0, width2, hh);
+    context.fillStyle = '#2F6B3E';
+    for (let i = 0; i < 3; i++) context.fillRect(i * width2 / 3 + 3, 0, width2 / 3 - 6, hh);
+    context.fillRect(0, 0, width2, 14);
+    context.fillStyle = '#F4EBD6'; context.beginPath(); context.arc(width2 / 2, hh / 2 + 6, 30, 0, Math.PI * 2); context.fill();
+    farmIcon(context, 'sprig', width2 / 2, hh / 2 + 6, 46);
   });
   const cloth = new MeshLambertMaterial({ map: noren.tex, transparent: true, alphaTest: 0.5, side: DoubleSide });
   const nh = 0.52;
@@ -149,23 +149,23 @@ const roundBake = (parts: Part[], r: number) => quietly(() => bake(parts.map(p =
   curtain.rotation.y = Math.PI / 2; shed.add(curtain);
 
   // a sign on the south end of the ridge, leaning back to face the camera
-  const sign = canvasTex(256, 96, (c, w, hh) => {
-    c.fillStyle = '#EAD3A6'; c.fillRect(0, 0, w, hh);
-    c.strokeStyle = '#5B3424'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, hh - 8);
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    farmIcon(c, 'sprig', 46, hh / 2 + 2, 58);
-    c.fillStyle = '#4A2A1A'; c.font = `800 40px ${FONT}`; c.fillText('Fertilizer', 150, hh / 2 + 4);
+  const sign = canvasTex(256, 96, (context, width2, hh) => {
+    context.fillStyle = '#EAD3A6'; context.fillRect(0, 0, width2, hh);
+    context.strokeStyle = '#5B3424'; context.lineWidth = 8; context.strokeRect(4, 4, width2 - 8, hh - 8);
+    context.textAlign = 'center'; context.textBaseline = 'middle';
+    farmIcon(context, 'sprig', 46, hh / 2 + 2, 58);
+    context.fillStyle = '#4A2A1A'; context.font = `800 40px ${FONT}`; context.fillText('Fertilizer', 150, hh / 2 + 4);
   });
   const wood = mat(0x6B4A35);
   const board = mesh(new BoxGeometry(1.1, 0.41, 0.05), [wood, wood, wood, wood, new MeshLambertMaterial({ map: sign.tex }), wood], cx, top + 0.42, Z1 - 0.15);
   board.rotation.x = -0.45; lo.add(board);
-  for (const s of [-1, 1]) {
-    const post = mesh(G.box, TIMBER, cx + s * 0.4, top + 0.2, Z1 - 0.1); post.scale.set(0.06, 0.34, 0.06); lo.add(post);
+  for (const scale3 of [-1, 1]) {
+    const post = mesh(G.box, TIMBER, cx + scale3 * 0.4, top + 0.2, Z1 - 0.1); post.scale.set(0.06, 0.34, 0.06); lo.add(post);
   }
   quietly(() => {
-    const b = mesh(rbox(1.1, 0.41, 0.05, 0.02), board.material as Material[], cx, top + 0.42, Z1 - 0.15);
-    b.rotation.x = -0.45; hi.add(b);
-    for (const s of [-1, 1]) rounded.add(tube(0.03, 0.035, 0.34, 8), TIMBER, cx + s * 0.4, top + 0.2, Z1 - 0.1);
+    const second = mesh(rbox(1.1, 0.41, 0.05, 0.02), board.material as Material[], cx, top + 0.42, Z1 - 0.15);
+    second.rotation.x = -0.45; hi.add(second);
+    for (const scale4 of [-1, 1]) rounded.add(tube(0.03, 0.035, 0.34, 8), TIMBER, cx + scale4 * 0.4, top + 0.2, Z1 - 0.1);
   });
 
   // a red paper lantern hung from the south-east corner of the eaves, which glows at dusk like the restaurant's
@@ -173,7 +173,7 @@ const roundBake = (parts: Part[], r: number) => quietly(() => bake(parts.map(p =
   glowMats.push(paper);
   const lX = X1 + 0.16, lY = Y0 + h - 0.3, lZ = Z1 - 0.12;
   const lantern = mesh(G.sphere, paper, lX, lY, lZ, true); lantern.scale.set(0.12, 0.16, 0.12); shed.add(lantern);
-  const caps: Part[] = [-1, 1].map(d => ({ geo: G.cyl, at: [lX, lY + d * 0.15, lZ], scale: [0.065, 0.03, 0.065] }));
+  const caps: Part[] = [-1, 1].map(distance3 => ({ geo: G.cyl, at: [lX, lY + distance3 * 0.15, lZ], scale: [0.065, 0.03, 0.065] }));
   caps.push({ geo: G.cyl, at: [lX, lY + 0.27, lZ], scale: [0.008, 0.2, 0.008] });
   shed.add(mesh(bake(caps), 0x1B2430));
 
@@ -206,19 +206,19 @@ const roundBake = (parts: Part[], r: number) => quietly(() => bake(parts.map(p =
   const heap = mesh(G.sphere, SOIL, 0.05, 0.46, 0, true); heap.scale.set(0.26, 0.1, 0.15); barrow.add(heap);
   const wheel = mesh(G.cyl, 0x2B2F33, 0.42, 0.13, 0, true); wheel.scale.set(0.13, 0.06, 0.13); wheel.rotation.x = Math.PI / 2; barrow.add(wheel);
   const bars: Part[] = [];
-  for (const s of [-1, 1]) {
-    bars.push({ geo: G.box, at: [-0.1, 0.3, s * 0.14], rot: [0, 0, 0.12], scale: [1.0, 0.04, 0.04] });
-    bars.push({ geo: G.box, at: [-0.15, 0.15, s * 0.14], scale: [0.04, 0.3, 0.04] });
+  for (const scale4 of [-1, 1]) {
+    bars.push({ geo: G.box, at: [-0.1, 0.3, scale4 * 0.14], rot: [0, 0, 0.12], scale: [1.0, 0.04, 0.04] });
+    bars.push({ geo: G.box, at: [-0.15, 0.15, scale4 * 0.14], scale: [0.04, 0.3, 0.04] });
   }
   barrowLo.add(mesh(bake(bars), 0x6B4A2E, 0, 0, 0, true));
   // High: the tray rounded with a rolled lip, its bars rounded, with grips on the handles
   const barrowHi = quietly(() => {
-    const b = new Build();
-    b.add(rbox(0.6, 0.18, 0.36, 0.04), 0x4F7F9A, 0.05, 0.36, 0, [0, 0, 0.06]);
-    b.add(rbox(0.64, 0.03, 0.4, 0.015), 0x3F6A82, 0.055, 0.45, 0, [0, 0, 0.06]);
-    for (const p of bars) b.add(rbox(...p.scale!, 0.015), 0x6B4A2E, ...p.at, p.rot);
-    for (const s of [-1, 1]) b.add(tube(0.03, 0.03, 0.14, 8), 0x2B2F33, -0.55, 0.36, s * 0.14, [0, 0, Math.PI / 2 + 0.12]);
-    return b.mesh();
+    const build = new Build();
+    build.add(rbox(0.6, 0.18, 0.36, 0.04), 0x4F7F9A, 0.05, 0.36, 0, [0, 0, 0.06]);
+    build.add(rbox(0.64, 0.03, 0.4, 0.015), 0x3F6A82, 0.055, 0.45, 0, [0, 0, 0.06]);
+    for (const bar of bars) build.add(rbox(...bar.scale!, 0.015), 0x6B4A2E, ...bar.at, bar.rot);
+    for (const scale5 of [-1, 1]) build.add(tube(0.03, 0.03, 0.14, 8), 0x2B2F33, -0.55, 0.36, scale5 * 0.14, [0, 0, Math.PI / 2 + 0.12]);
+    return build.mesh();
   });
   barrow.add(barrowHi);
   detail(barrowLo, barrowHi);
@@ -248,31 +248,31 @@ const SACKS: { color: number; label: FarmIcon }[] = [
 const SACK_AT: [number, number, number][] = [[-0.23, 0.2, 0], [0.23, 0.2, 0.02], [0, 0.4, 0.01]];
 /** A sack for each level of fertilizer bought, lying on the pallet in front of the shed. */
 export const sacks: Object3D[] = SACKS.map(({ color, label }, i) => {
-  const g = new Group();
+  const group = new Group();
   const [dx, y, dz] = SACK_AT[i];
-  g.position.set(PALLET.x + dx, PALLET.y + y - 0.08, PALLET.z + dz);
-  g.rotation.y = [0.08, -0.1, 0.2][i];
-  const body = mesh(G.sphere, color, 0, 0, 0, true); body.scale.set(0.23, 0.12, 0.19); g.add(body);
+  group.position.set(PALLET.x + dx, PALLET.y + y - 0.08, PALLET.z + dz);
+  group.rotation.y = [0.08, -0.1, 0.2][i];
+  const body = mesh(G.sphere, color, 0, 0, 0, true); body.scale.set(0.23, 0.12, 0.19); group.add(body);
   // the tied corners at either end
-  const ears: Part[] = [-1, 1].map(s => ({ geo: G.sphere, at: [s * 0.22, 0.02, 0], scale: [0.06, 0.05, 0.07] }));
-  g.add(mesh(bake(ears), color));
-  const tag = canvasTex(64, 48, (c, w, hh) => {
-    c.fillStyle = '#F4EBD6'; c.fillRect(0, 0, w, hh);
-    farmIcon(c, label, w / 2, hh / 2, 40);
+  const ears: Part[] = [-1, 1].map(scale5 => ({ geo: G.sphere, at: [scale5 * 0.22, 0.02, 0], scale: [0.06, 0.05, 0.07] }));
+  group.add(mesh(bake(ears), color));
+  const tag = canvasTex(64, 48, (context, width2, hh) => {
+    context.fillStyle = '#F4EBD6'; context.fillRect(0, 0, width2, hh);
+    farmIcon(context, label, width2 / 2, hh / 2, 40);
   });
   const sticker = mesh(new PlaneGeometry(0.2, 0.15), new MeshLambertMaterial({ map: tag.tex }), 0, 0.122, 0.01);
-  sticker.rotation.x = -Math.PI / 2; g.add(sticker);
+  sticker.rotation.x = -Math.PI / 2; group.add(sticker);
   // High: twine tied round the sack's corners
   const ties = quietly(() => {
-    const b = new Build();
-    for (const s of [-1, 1]) b.add(K.ring, 0xC9A66B, s * 0.18, 0.02, 0, [0, Math.PI / 2, 0], [0.05, 0.055, 0.3]);
-    return b.mesh(false);
+    const build = new Build();
+    for (const scale5 of [-1, 1]) build.add(K.ring, 0xC9A66B, scale5 * 0.18, 0.02, 0, [0, Math.PI / 2, 0], [0.05, 0.055, 0.3]);
+    return build.mesh(false);
   });
-  g.add(ties);
+  group.add(ties);
   detail(null, ties);
-  g.visible = false;
-  shed.add(g);
-  return g;
+  group.visible = false;
+  shed.add(group);
+  return group;
 });
 
 /** Opens the shed (with the takeout kiosk). Returns it for the pop-in; unless `silent`, points the way to it. */

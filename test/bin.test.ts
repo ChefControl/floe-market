@@ -3,43 +3,43 @@
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
-const $ = (id: string) => document.getElementById(id)!;
+const elementById = (id: string) => document.getElementById(id)!;
 
 describe('the bins', () => {
   it("throw away what you're carrying with a press of E, at the market's bin", async () => {
-    const g = await loadGame({ back: 6 });
+    const game = await loadGame({ back: 6 });
     const { BINS } = await import('../src/bin');
     const market = BINS[0];
-    g.run(0.1);
-    expect(BINS.filter(b => b.g.visible).map(b => b.stage)).toEqual([1]); // the farm's and the cellar's not till later
+    game.run(0.1);
+    expect(BINS.filter(second => second.g.visible).map(second => second.stage)).toEqual([1]); // the farm's and the cellar's not till later
     // away from the bin, E does nothing
-    expect(g.player.back.n).toBe(6);
-    g.press('e'); g.run(0.2); g.press('e', 'keyup');
-    expect(g.player.back.n).toBe(6);
+    expect(game.player.back.count2).toBe(6);
+    game.press('e'); game.run(0.2); game.press('e', 'keyup');
+    expect(game.player.back.count2).toBe(6);
     // at it, the tip says how, and E empties their arms into it, lid open
-    g.placePlayer(market.at.x, market.at.z + 0.95);
-    g.run(0.1);
-    expect($('tip').classList.contains('on')).toBe(true);
-    expect($('tip').textContent).toContain('Bin');
-    g.press('e'); g.run(0.1);
-    expect(g.player.back.n).toBe(0);
+    game.placePlayer(market.at.x, market.at.z + 0.95);
+    game.run(0.1);
+    expect(elementById('tip').classList.contains('on')).toBe(true);
+    expect(elementById('tip').textContent).toContain('Bin');
+    game.press('e'); game.run(0.1);
+    expect(game.player.back.count2).toBe(0);
     expect(market.open).toBeGreaterThan(0.5);
-    g.press('e', 'keyup');
-    g.run(1.5);
+    game.press('e', 'keyup');
+    game.run(1.5);
     expect(market.open).toBeLessThan(0.1);
-    expect($('tip').classList.contains('on')).toBe(false); // nothing left to throw away
+    expect(elementById('tip').classList.contains('on')).toBe(false); // nothing left to throw away
   });
 
   it('has more on the farm path from stage 2, and in the cellar for stage 3, each only on its own level', async () => {
-    const g = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI), back: 4 });
+    const game = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI), back: 4 });
     const { BINS } = await import('../src/bin');
-    const farm = BINS.find(b => b.stage === 2)!;
-    g.run(0.1);
+    const farm = BINS.find(second => second.stage === 2)!;
+    game.run(0.1);
     expect(farm.g.visible).toBe(true);
-    g.player.g.position.set(farm.at.x, farm.at.y, farm.at.z + 0.95);
-    g.run(0.1);
-    g.press('e'); g.run(0.1); g.press('e', 'keyup');
-    expect(g.player.back.n).toBe(0);
+    game.player.g.position.set(farm.at.x, farm.at.y, farm.at.z + 0.95);
+    game.run(0.1);
+    game.press('e'); game.run(0.1); game.press('e', 'keyup');
+    expect(game.player.back.count2).toBe(0);
 
     const ring = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, hands: { bowl: 3 } });
     const bins = await import('../src/bin');
@@ -51,66 +51,66 @@ describe('the bins', () => {
     expect(bins.binAt(below.at)).toBe(below);
     ring.player.g.position.set(below.at.x + 0.95, below.at.y, below.at.z);
     ring.run(0.1);
-    expect(ring.player.back.n).toBe(3);
+    expect(ring.player.back.count2).toBe(3);
     ring.press('e'); ring.run(0.1); ring.press('e', 'keyup');
-    expect(ring.player.back.n).toBe(0);
+    expect(ring.player.back.count2).toBe(0);
   }, 30_000); // 10.8 s of 15 on CI under coverage
 
   it('holding E down at a bin throws away once: what you pick up after stays', async () => {
-    const g = await loadGame({ back: 3 });
+    const game = await loadGame({ back: 3 });
     const { BINS } = await import('../src/bin');
     const items = await import('../src/items');
     const bin = BINS[0];
-    g.placePlayer(bin.at.x, bin.at.z + 0.95);
-    g.press('e'); g.run(0.1);
-    expect(g.player.back.n).toBe(0);
-    g.player.back.put(items.newFillet());
-    g.run(0.5);
-    expect(g.player.back.n).toBe(1);
-    g.press('e', 'keyup');
+    game.placePlayer(bin.at.x, bin.at.z + 0.95);
+    game.press('e'); game.run(0.1);
+    expect(game.player.back.count2).toBe(0);
+    game.player.back.put(items.newFillet());
+    game.run(0.5);
+    expect(game.player.back.count2).toBe(1);
+    game.press('e', 'keyup');
   });
 
   it("what's thrown away by the fish pile doesn't come straight back: picking up waits till they step out and back in", async () => {
-    const g = await loadGame({ back: 6 }); // (arms full: nothing's flying into them as they toss)
+    const game = await loadGame({ back: 6 }); // (arms full: nothing's flying into them as they toss)
     const { BINS } = await import('../src/bin');
     const { PILE, pile } = await import('../src/stations');
     const items = await import('../src/items');
     for (let i = 0; i < 4; i++) pile.put(items.newFillet());
     const bin = BINS[0];
     // in reach of both the bin and the pile
-    g.placePlayer(bin.at.x - 0.2, bin.at.z + 0.95);
-    g.press('e'); g.run(0.1); g.press('e', 'keyup');
-    expect(g.player.back.n).toBe(0);
-    g.run(1);
-    expect(g.player.back.n).toBe(0);
+    game.placePlayer(bin.at.x - 0.2, bin.at.z + 0.95);
+    game.press('e'); game.run(0.1); game.press('e', 'keyup');
+    expect(game.player.back.count2).toBe(0);
+    game.run(1);
+    expect(game.player.back.count2).toBe(0);
     expect(pile.items.length).toBe(4);
     // out of the pile's reach, and back
-    g.placePlayer(PILE.x, PILE.z + 2.2); g.run(0.2);
-    expect(g.player.back.n).toBe(0);
-    g.placePlayer(bin.at.x - 0.2, bin.at.z + 0.95); g.run(0.5);
-    expect(g.player.back.n).toBeGreaterThan(0);
+    game.placePlayer(PILE.x, PILE.z + 2.2); game.run(0.2);
+    expect(game.player.back.count2).toBe(0);
+    game.placePlayer(bin.at.x - 0.2, bin.at.z + 0.95); game.run(0.5);
+    expect(game.player.back.count2).toBeGreaterThan(0);
   });
 
   it('all stand on their own floors, out of the way, and well away from the cellar hatch', async () => {
-    const g = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2 });
+    const game = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2 });
     const { BINS } = await import('../src/bin');
-    const L = g.layout;
-    for (const b of BINS) {
-      L.level.down = b.down;
-      const q = { x: b.at.x, z: b.at.z };
-      L.keepOnFloor(q, L.walkable());
-      expect([q.x, q.z]).toEqual([b.at.x, b.at.z]);
-      expect(L.groundY(b.at, b.down)).toBeCloseTo(b.at.y, 1);
-      if (!b.down) expect(Math.hypot(b.at.x - L.HATCH_AT.x, b.at.z - L.HATCH_AT.z)).toBeGreaterThanOrEqual(3);
+    const layout2 = game.layout;
+    for (const second of BINS) {
+      layout2.level.down = second.down;
+      const other = { x: second.at.x, z: second.at.z };
+      layout2.keepOnFloor(other, layout2.walkable());
+      expect([other.x, other.z]).toEqual([second.at.x, second.at.z]);
+      expect(layout2.groundY(second.at, second.down)).toBeCloseTo(second.at.y, 1);
+      if (!second.down) expect(Math.hypot(second.at.x - layout2.HATCH_AT.x, second.at.z - layout2.HATCH_AT.z)).toBeGreaterThanOrEqual(3);
     }
     // and none where a tile is bought (up top): standing on one never also offers a bin's E
     const { tiles } = await import('../src/unlocks');
-    for (const b of BINS.filter(b => !b.down)) {
-      for (const t of tiles.filter(t => t.stage <= 2 && t.stage >= b.stage && !t.menu)) {
-        const dx = Math.max(0, Math.abs(b.at.x - t.x) - t.half), dz = Math.max(0, Math.abs(b.at.z - t.z) - t.half);
-        expect(Math.hypot(dx, dz), t.id).toBeGreaterThan(1.1);
+    for (const bin2 of BINS.filter(bin3 => !bin3.down)) {
+      for (const tile of tiles.filter(tile2 => tile2.stage <= 2 && tile2.stage >= bin2.stage && !tile2.menu)) {
+        const dx = Math.max(0, Math.abs(bin2.at.x - tile.x) - tile.half), dz = Math.max(0, Math.abs(bin2.at.z - tile.z) - tile.half);
+        expect(Math.hypot(dx, dz), tile.id).toBeGreaterThan(1.1);
       }
     }
-    L.level.down = false;
+    layout2.level.down = false;
   });
 });

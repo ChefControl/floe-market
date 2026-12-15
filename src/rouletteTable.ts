@@ -29,38 +29,38 @@ const TOP = 0.68, HALF = { x: 0.78, z: 0.82 }, WHEEL_AT = { z: -0.3 };
 const SPIN_TIME = 5.6, LAND = 4.3;
 const TAU = Math.PI * 2;
 const SEG = TAU / WHEEL.length;
-const mod = (x: number, m: number) => ((x % m) + m) % m;
+const mod = (x: number, model: number) => ((x % model) + model) % model;
 
 // ---------- the wheel's face ----------
 const POCKET = { red: '#D8394B', black: '#22303C', green: '#2E9E49' };
 
 /** The wheel's face, pocket 0 at the top: the numbers round the outside, and the pockets inside them (their gold
  *  frets and the hub in the middle stand up off it, in 3D). */
-function drawWheel(c: CanvasRenderingContext2D, size: number) {
-  const m = size / 2, R = m - 4;
-  c.clearRect(0, 0, size, size);
-  c.fillStyle = '#6B3E26'; c.beginPath(); c.arc(m, m, R, 0, TAU); c.fill();
-  c.font = `800 ${Math.round(size * 0.048)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const line = (a: number, r0: number, r1: number) => {
-    c.beginPath(); c.moveTo(m + Math.cos(a) * R * r0, m + Math.sin(a) * R * r0);
-    c.lineTo(m + Math.cos(a) * R * r1, m + Math.sin(a) * R * r1); c.stroke();
+function drawWheel(context: CanvasRenderingContext2D, size: number) {
+  const model = size / 2, right = model - 4;
+  context.clearRect(0, 0, size, size);
+  context.fillStyle = '#6B3E26'; context.beginPath(); context.arc(model, model, right, 0, TAU); context.fill();
+  context.font = `800 ${Math.round(size * 0.048)}px ${FONT}`; context.textAlign = 'center'; context.textBaseline = 'middle';
+  const line = (first: number, r0: number, r1: number) => {
+    context.beginPath(); context.moveTo(model + Math.cos(first) * right * r0, model + Math.sin(first) * right * r0);
+    context.lineTo(model + Math.cos(first) * right * r1, model + Math.sin(first) * right * r1); context.stroke();
   };
-  WHEEL.forEach((n, i) => {
-    const a = i * SEG - Math.PI / 2, col = POCKET[colorOf(n)];
-    c.fillStyle = col;
-    c.beginPath(); c.moveTo(m, m); c.arc(m, m, R * 0.97, a - SEG / 2, a + SEG / 2); c.closePath(); c.fill();
+  WHEEL.forEach((count, i) => {
+    const first = i * SEG - Math.PI / 2, col = POCKET[colorOf(count)];
+    context.fillStyle = col;
+    context.beginPath(); context.moveTo(model, model); context.arc(model, model, right * 0.97, first - SEG / 2, first + SEG / 2); context.closePath(); context.fill();
     // the pocket itself, a shade darker: it's down in the wheel
-    c.fillStyle = 'rgba(0,0,0,.28)';
-    c.beginPath(); c.arc(m, m, POCKETS.r1 * R, a - SEG / 2, a + SEG / 2); c.arc(m, m, POCKETS.r0 * R, a + SEG / 2, a - SEG / 2, true); c.closePath(); c.fill();
-    c.strokeStyle = '#E3B23C'; c.lineWidth = size * 0.004;
-    line(a - SEG / 2, POCKETS.r1, 0.97);
-    c.save(); c.translate(m, m); c.rotate(a + Math.PI / 2);
-    c.fillStyle = '#fff'; c.fillText(String(n), 0, -R * 0.87);
-    c.restore();
+    context.fillStyle = 'rgba(0,0,0,.28)';
+    context.beginPath(); context.arc(model, model, POCKETS.r1 * right, first - SEG / 2, first + SEG / 2); context.arc(model, model, POCKETS.r0 * right, first + SEG / 2, first - SEG / 2, true); context.closePath(); context.fill();
+    context.strokeStyle = '#E3B23C'; context.lineWidth = size * 0.004;
+    line(first - SEG / 2, POCKETS.r1, 0.97);
+    context.save(); context.translate(model, model); context.rotate(first + Math.PI / 2);
+    context.fillStyle = '#fff'; context.fillText(String(count), 0, -right * 0.87);
+    context.restore();
   });
-  c.strokeStyle = '#E3B23C'; c.lineWidth = size * 0.006;
-  c.beginPath(); c.arc(m, m, R * 0.97, 0, TAU); c.stroke();
-  c.fillStyle = '#C3875D'; c.beginPath(); c.arc(m, m, R * POCKETS.r0, 0, TAU); c.fill();
+  context.strokeStyle = '#E3B23C'; context.lineWidth = size * 0.006;
+  context.beginPath(); context.arc(model, model, right * 0.97, 0, TAU); context.stroke();
+  context.fillStyle = '#C3875D'; context.beginPath(); context.arc(model, model, right * POCKETS.r0, 0, TAU); context.fill();
 }
 /** The face's radius, and its band of pockets (as fractions of it) between the hub and the ring of numbers. */
 const FACE_R = 0.4, POCKETS = { r0: 0.52, r1: 0.76 };
@@ -76,16 +76,16 @@ const BETS: { bet: Bet; x: number; label: string }[] = [
 const BOX = { w: 0.42, d: 0.3, z: 0.5 };
 const FELT = 512;
 /** The felt, with the three betting boxes along the player's side and what each pays. */
-function drawFelt(c: CanvasRenderingContext2D, w: number, h: number) {
-  const k = w / (2 * HALF.x);
-  c.fillStyle = '#2E7D4F'; c.fillRect(0, 0, w, h);
-  for (const b of BETS) {
-    const x = (b.x + HALF.x - BOX.w / 2) * k, y = (BOX.z + HALF.z - BOX.d / 2) * k;
-    c.fillStyle = POCKET[b.bet]; rr(c, x, y, BOX.w * k, BOX.d * k, 14); c.fill();
-    c.strokeStyle = '#F2C14E'; c.lineWidth = 4; c.stroke();
-    c.fillStyle = '#FFF8EC'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `800 ${b.bet === 'green' ? 46 : 32}px ${FONT}`; c.fillText(b.label, x + BOX.w * k / 2, y + BOX.d * k * 0.38);
-    c.font = `800 22px ${FONT}`; c.fillStyle = '#FFE7A8'; c.fillText(`×${multiplier(b.bet)}`, x + BOX.w * k / 2, y + BOX.d * k * 0.75);
+function drawFelt(context: CanvasRenderingContext2D, width: number, height: number) {
+  const factor = width / (2 * HALF.x);
+  context.fillStyle = '#2E7D4F'; context.fillRect(0, 0, width, height);
+  for (const second of BETS) {
+    const x = (second.x + HALF.x - BOX.w / 2) * factor, y = (BOX.z + HALF.z - BOX.d / 2) * factor;
+    context.fillStyle = POCKET[second.bet]; rr(context, x, y, BOX.w * factor, BOX.d * factor, 14); context.fill();
+    context.strokeStyle = '#F2C14E'; context.lineWidth = 4; context.stroke();
+    context.fillStyle = '#FFF8EC'; context.textAlign = 'center'; context.textBaseline = 'middle';
+    context.font = `800 ${second.bet === 'green' ? 46 : 32}px ${FONT}`; context.fillText(second.label, x + BOX.w * factor / 2, y + BOX.d * factor * 0.38);
+    context.font = `800 22px ${FONT}`; context.fillStyle = '#FFE7A8'; context.fillText(`×${multiplier(second.bet)}`, x + BOX.w * factor / 2, y + BOX.d * factor * 0.75);
   }
 }
 
@@ -94,44 +94,44 @@ const BOARD = { w: 128, h: 256 };
 /** Where the board stands on the felt, its middle's height and its size: by the wheel, and low enough that the camera
  *  at the table keeps it in view. */
 const BOARD_AT = { x: 0.58, y: TOP + 0.36, z: -0.26, w: 0.2, h: 0.42 };
-function drawBoard(c: CanvasRenderingContext2D, w: number, h: number) {
-  c.fillStyle = '#1A0A0F'; c.fillRect(0, 0, w, h);
-  c.strokeStyle = '#E3B23C'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6);
-  c.textBaseline = 'middle';
-  history.slice(0, 7).forEach((n, i) => {
-    const col = colorOf(n), y = 26 + i * 33, x = col === 'red' ? 40 : col === 'black' ? 88 : 64;
-    c.font = `800 ${i ? 26 : 34}px ${FONT}`; c.textAlign = 'center';
-    c.fillStyle = col === 'black' ? '#D8DEE3' : POCKET[col];
-    c.fillText(String(n), x, y);
+function drawBoard(context: CanvasRenderingContext2D, width: number, height: number) {
+  context.fillStyle = '#1A0A0F'; context.fillRect(0, 0, width, height);
+  context.strokeStyle = '#E3B23C'; context.lineWidth = 6; context.strokeRect(3, 3, width - 6, height - 6);
+  context.textBaseline = 'middle';
+  history.slice(0, 7).forEach((count, i) => {
+    const col = colorOf(count), y = 26 + i * 33, x = col === 'red' ? 40 : col === 'black' ? 88 : 64;
+    context.font = `800 ${i ? 26 : 34}px ${FONT}`; context.textAlign = 'center';
+    context.fillStyle = col === 'black' ? '#D8DEE3' : POCKET[col];
+    context.fillText(String(count), x, y);
   });
 }
 
 // ---------- 3D table ----------
 /** The table, its wheel and ball, the board, and the croupier behind it all. */
 function buildTable() {
-  const g = new Group(); g.position.set(TABLE.x, AT.y, TABLE.z);
-  g.add(mesh(new BoxGeometry(1.4, 0.62, 1.5), 0x6B3E26, 0, 0.31, 0, true));
-  g.add(mesh(new BoxGeometry(2 * HALF.x + 0.12, 0.05, 2 * HALF.z + 0.12), 0x8A5A3B, 0, TOP - 0.03, 0, true));
+  const group = new Group(); group.position.set(TABLE.x, AT.y, TABLE.z);
+  group.add(mesh(new BoxGeometry(1.4, 0.62, 1.5), 0x6B3E26, 0, 0.31, 0, true));
+  group.add(mesh(new BoxGeometry(2 * HALF.x + 0.12, 0.05, 2 * HALF.z + 0.12), 0x8A5A3B, 0, TOP - 0.03, 0, true));
   const felt = new Mesh(new PlaneGeometry(2 * HALF.x, 2 * HALF.z).rotateX(-Math.PI / 2),
     new MeshLambertMaterial({ map: canvasTex(FELT, Math.round(FELT * HALF.z / HALF.x), drawFelt).tex }));
   felt.position.y = TOP + 0.001; felt.receiveShadow = true;
-  g.add(felt);
+  group.add(felt);
   // the wheel: a wooden bowl, its track sloping down to the turning face inside a gold rim; on the face, the pockets
   // sit down between raised gold frets, round a raised hub with a gold turret
-  const bowl = new Group(); bowl.position.set(0, TOP, WHEEL_AT.z); g.add(bowl);
+  const bowl = new Group(); bowl.position.set(0, TOP, WHEEL_AT.z); group.add(bowl);
   bowl.add(mesh(new CylinderGeometry(0.5, 0.46, 0.08, 36), 0x6B3E26, 0, 0.04, 0, true));
   const track = new Mesh(new LatheGeometry([new Vector2(0.4, 0.108), new Vector2(0.49, 0.132)], 48),
     new MeshLambertMaterial({ color: 0x3A2014, side: DoubleSide }));
   track.receiveShadow = true; bowl.add(track);
   const rim = mesh(new TorusGeometry(0.49, 0.02, 8, 48), 0xE3B23C, 0, 0.132, 0);
   rim.rotation.x = Math.PI / 2; bowl.add(rim);
-  const faceTex = canvasTex(512, 512, (c, w) => drawWheel(c, w));
+  const faceTex = canvasTex(512, 512, (context, width) => drawWheel(context, width));
   const face = new Mesh(new CylinderGeometry(FACE_R, FACE_R, 0.03, 37), [mat(0x5B3A26), new MeshLambertMaterial({ map: faceTex.tex }), mat(0x5B3A26)]);
   face.position.y = 0.09; face.receiveShadow = true;
-  const up = 0.015, R = FACE_R * 0.984, r0 = POCKETS.r0 * R, r1 = POCKETS.r1 * R, FRET_H = 0.03;
-  const frets: Part[] = WHEEL.map((_, k) => {
-    const b = -(k + 0.5) * SEG, rm = (r0 + r1) / 2;
-    return { geo: G.box, at: [rm * Math.cos(b), up + FRET_H / 2, -rm * Math.sin(b)], rot: [0, b, 0], scale: [r1 - r0, FRET_H, 0.007] };
+  const up = 0.015, right = FACE_R * 0.984, r0 = POCKETS.r0 * right, r1 = POCKETS.r1 * right, FRET_H = 0.03;
+  const frets: Part[] = WHEEL.map((_, index) => {
+    const second = -(index + 0.5) * SEG, rm = (r0 + r1) / 2;
+    return { geo: G.box, at: [rm * Math.cos(second), up + FRET_H / 2, -rm * Math.sin(second)], rot: [0, second, 0], scale: [r1 - r0, FRET_H, 0.007] };
   });
   face.add(mesh(bake(frets), 0xE3B23C, 0, 0, 0, true));
   const wall = mesh(new TorusGeometry(r1, 0.006, 6, 74), 0xE3B23C, 0, up + 0.006, 0);
@@ -148,7 +148,7 @@ function buildTable() {
   ball.visible = false;
   // the board of last numbers on its post, beside the wheel and low enough to stay in view at the table
   const boardTex = canvasTex(BOARD.w, BOARD.h, drawBoard);
-  const board = new Group(); board.position.set(BOARD_AT.x, 0, BOARD_AT.z); g.add(board);
+  const board = new Group(); board.position.set(BOARD_AT.x, 0, BOARD_AT.z); group.add(board);
   const post = BOARD_AT.y - BOARD_AT.h / 2 - TOP;
   board.add(mesh(new CylinderGeometry(0.02, 0.02, post, 8), 0x8A949C, 0, TOP + post / 2, 0));
   board.add(mesh(new CylinderGeometry(0.06, 0.07, 0.02, 12), 0x8A949C, 0, TOP + 0.01, 0, true));
@@ -158,9 +158,9 @@ function buildTable() {
   board.rotation.y = -0.25;
   const croupier = allYear(new Person(SUITS[2], 'fancy')).standStill();
   croupier.position.set(0, 0, -1.15);
-  g.add(croupier);
-  const voice = speaker(g, 2.0);
-  return { g, face, pivot, ball, board, boardTex, voice };
+  group.add(croupier);
+  const voice = speaker(group, 2.0);
+  return { g: group, face, pivot, ball, board, boardTex, voice };
 }
 
 // ---------- state ----------
@@ -179,40 +179,40 @@ let owed = 0;
 const stacks = new Set<Group>();
 
 // ---------- controls ----------
-const $ = (id: string) => document.getElementById(id)!;
-const panel = $('roulette'), msg = $('rouletteMsg'), historyEl = $('history');
-const spinBtn = $('spin') as HTMLButtonElement;
+const elementById = (id: string) => document.getElementById(id)!;
+const panel = elementById('roulette'), msg = elementById('rouletteMsg'), historyEl = elementById('history');
+const spinBtn = elementById('spin') as HTMLButtonElement;
 
 const LABELS: Record<Bet, string> = { red: 'Red', black: 'Black', green: 'Green' };
 const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!spin, () => refresh());
 
 /** Syncs buttons and labels with the current bet, stake and cash. */
 function refresh() {
-  panel.querySelectorAll<HTMLButtonElement>('[data-bet]').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.dataset.bet === bet));
-    b.disabled = !!spin;
+  panel.querySelectorAll<HTMLButtonElement>('[data-bet]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.bet === bet));
+    button.disabled = !!spin;
   });
   stakes.refresh(!!spin);
   state(spinBtn, stakes.play(!!spin));
   spinBtn.textContent = spin ? 'Spinning…' : `Spin · ${stakes.label} on ${LABELS[bet]}`;
 }
 
-$('betKinds').addEventListener('click', e => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-bet]');
-  if (!b || spin) return;
-  bet = b.dataset.bet as Bet;
+elementById('betKinds').addEventListener('click', event => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-bet]');
+  if (!button || spin) return;
+  bet = button.dataset.bet as Bet;
   refresh();
 });
 spinBtn.addEventListener('click', startSpin);
 
-const boxAt = (b: Bet) => V(BETS.find(x => x.bet === b)!.x, TOP, BOX.z);
+const boxAt = (pocketColor: Bet) => V(BETS.find(x => x.bet === pocketColor)!.x, TOP, BOX.z);
 
 /** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win. */
-function apply(m: Moves) {
-  tally(m);
-  if (m.take) wallet.money -= m.take;
-  if (m.owed !== undefined) { wallet.inFlight += m.owed - owed; owed = m.owed; }
-  if (m.pay) addMoney(m.pay);
+function apply(moves2: Moves) {
+  tally(moves2);
+  if (moves2.take) wallet.money -= moves2.take;
+  if (moves2.owed !== undefined) { wallet.inFlight += moves2.owed - owed; owed = moves2.owed; }
+  if (moves2.pay) addMoney(moves2.pay);
 }
 
 function startSpin() {
@@ -221,13 +221,13 @@ function startSpin() {
   if (!started) return;
   const { round } = started;
   apply(started.moves);
-  const k = WHEEL.indexOf(round.pocket as typeof WHEEL[number]);
+  const factor = WHEEL.indexOf(round.pocket as typeof WHEEL[number]);
   // the chips go down on the box first
   const chips = chipStack(round.stake);
   chips.position.copy(boxAt(bet)).setZ(HALF.z + 0.3);
   table.g.add(chips); stacks.add(chips);
   slide(chips, boxAt(bet), 0.35, 0.05);
-  spin = { t: 0, from: angle, to: angle + 5 * TAU + mod(-k * SEG - angle, TAU), round, chips };
+  spin = { t: 0, from: angle, to: angle + 5 * TAU + mod(-factor * SEG - angle, TAU), round, chips };
   table.ball.visible = true;
   msg.textContent = 'No more bets…';
   refresh();
@@ -237,52 +237,52 @@ function startSpin() {
  * The ball, `t` seconds into a spin: it runs round the rim against the wheel, slows, drops in with a few hops, and
  * ends in the winning pocket. Its angle is measured from that pocket, so wherever it's been it lands there.
  */
-function placeBall(s: Spin, t: number) {
-  const b = table!.ball, k = Math.min(1, t / LAND);
+function placeBall(spin2: Spin, time: number) {
+  const second = table!.ball, factor = Math.min(1, time / LAND);
   // the winning pocket's place round the bowl, as the wheel turns: it ends up at the pivot's +x
-  const pocket = -WHEEL.indexOf(s.round.pocket as typeof WHEEL[number]) * SEG - angle;
-  const behind = -9 * TAU * Math.pow(1 - k, 2);
+  const pocket = -WHEEL.indexOf(spin2.round.pocket as typeof WHEEL[number]) * SEG - angle;
+  const behind = -9 * TAU * Math.pow(1 - factor, 2);
   table!.pivot.rotation.y = pocket + behind;
-  const drop = Math.min(1, Math.max(0, (k - 0.62) / 0.38));
+  const drop = Math.min(1, Math.max(0, (factor - 0.62) / 0.38));
   const inward = Math.min(1, drop * 1.6);
-  const r = ON_RIM + (IN_POCKET - ON_RIM) * inward;
+  const radius = ON_RIM + (IN_POCKET - ON_RIM) * inward;
   const hop = Math.abs(Math.sin(drop * Math.PI * 3)) * 0.04 * (1 - drop);
-  b.position.set(r * FACE_R, BALL.rim + (BALL.pocket - BALL.rim) * inward + hop, 0);
+  second.position.set(radius * FACE_R, BALL.rim + (BALL.pocket - BALL.rim) * inward + hop, 0);
   return behind;
 }
 
 function settle() {
-  const s = spin!;
+  const spin2 = spin!;
   spin = null;
-  angle = mod(s.to, TAU);
-  if (table) { table.face.rotation.y = -angle; placeBall(s, SPIN_TIME); }
-  const { pocket, win: won, bet: on } = s.round;
-  apply(s.round.settle());
-  scoreBet('roulette', s.round.stake, won, on);
+  angle = mod(spin2.to, TAU);
+  if (table) { table.face.rotation.y = -angle; placeBall(spin2, SPIN_TIME); }
+  const { pocket, win: won, bet: on } = spin2.round;
+  apply(spin2.round.settle());
+  scoreBet('roulette', spin2.round.stake, won, on);
   if (won > 0) { popText('+' + money(won), TABLE); win(); cheer(); } else lose();
   if (won > 0 && on === 'green') table!.voice.say('Green!');
-  payChips(s);
+  payChips(spin2);
   history.unshift(pocket);
   history.length = Math.min(history.length, 10);
-  historyEl.replaceChildren(...history.map(n => {
+  historyEl.replaceChildren(...history.map(count => {
     const el = document.createElement('span');
-    el.className = 'pocket ' + colorOf(n);
-    el.textContent = String(n);
+    el.className = 'pocket ' + colorOf(count);
+    el.textContent = String(count);
     return el;
   }));
   if (table) { drawBoard(table.boardTex.ctx, BOARD.w, BOARD.h); table.boardTex.tex.needsUpdate = true; }
-  msg.textContent = resultLine(s.round);
+  msg.textContent = resultLine(spin2.round);
   refresh();
 }
 
 /** Lost chips go to the croupier; winnings come out beside them and both slide back to the player. */
-function payChips(s: Spin) {
-  const g = table!.g, chips = s.chips, { win: won, stake } = s.round;
-  const away = (c: Group, z: number) => slide(c, c.position.clone().setZ(z), 0.45, 0.05, () => { g.remove(c); stacks.delete(c); });
+function payChips(spin2: Spin) {
+  const group = table!.g, chips = spin2.chips, { win: won, stake } = spin2.round;
+  const away = (group2: Group, z: number) => slide(group2, group2.position.clone().setZ(z), 0.45, 0.05, () => { group.remove(group2); stacks.delete(group2); });
   stacks.add(chips);
   if (!won) { away(chips, -0.75); return; }
   const paid = chipStack(won - stake);
-  paid.position.set(chips.position.x, TOP, -0.75); g.add(paid); stacks.add(paid);
+  paid.position.set(chips.position.x, TOP, -0.75); group.add(paid); stacks.add(paid);
   slide(paid, chips.position.clone().setX(chips.position.x + 0.12), 0.45, 0.05,
     () => tween(0.5, () => {}, () => { away(paid, HALF.z + 0.3); away(chips, HALF.z + 0.3); }));
 }
@@ -297,7 +297,7 @@ const pad = gamePad(AT, '🎡', panel, {
   live: () => !!spin,
   say: text => table!.voice.say(text),
   away: 'Still rolling!',
-  ask: $('rouletteAsk'),
+  ask: elementById('rouletteAsk'),
 }, {
   at: V(TABLE.x, AT.y + TOP + 0.12, TABLE.z - 0.02), from: V(0, 1.7, 1).normalize(), wide: 1.6, tall: 1.25,
 });
@@ -311,8 +311,8 @@ export function enableRoulette() {
 }
 
 /** Keeps the player out of the table. */
-export function collideRoulette(p: XZ) {
-  if (table) pushOutOfBox(p, TABLE.x, TABLE.z, HALF.x + 0.06 + 0.3, HALF.z + 0.06 + 0.3);
+export function collideRoulette(point: XZ) {
+  if (table) pushOutOfBox(point, TABLE.x, TABLE.z, HALF.x + 0.06 + 0.3, HALF.z + 0.06 + 0.3);
 }
 
 export function updRoulette(dt: number) {
@@ -320,15 +320,15 @@ export function updRoulette(dt: number) {
   pad.upd(dt);
   if (spin) {
     spin.t += dt;
-    const k = Math.min(1, spin.t / SPIN_TIME);
-    angle = spin.from + (spin.to - spin.from) * (1 - Math.pow(1 - k, 3));
+    const factor = Math.min(1, spin.t / SPIN_TIME);
+    angle = spin.from + (spin.to - spin.from) * (1 - Math.pow(1 - factor, 3));
     table.face.rotation.y = -angle;
     // the ball clatters past the pockets, slower and slower, until it's in
     const behind = placeBall(spin, spin.t);
     const pocket = Math.floor(behind / SEG);
     if (spin.t < LAND && pocket !== lastPocket && every('pocket', 0.035)) tick();
     lastPocket = pocket;
-    if (k >= 1) settle();
+    if (factor >= 1) settle();
   }
   table.voice.upd(dt);
 }

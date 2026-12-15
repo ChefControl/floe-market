@@ -103,16 +103,16 @@ interface Step {
 }
 
 /** A game that's been played: it's bought something, or got to stage 2. Its player knows the loop. */
-const played = () => stage.n > 1 || tiles.some(t => t.paid > 0) || MODS.some(m => mods[m.id] > 0);
-const at = (p: XZ, r: number): Spot => ({ x: p.x, y: FY, z: p.z, r });
+const played = () => stage.n > 1 || tiles.some(tile => tile.paid > 0) || MODS.some(mod => mods[mod.id] > 0);
+const at = (point: XZ, radius: number): Spot => ({ x: point.x, y: FY, z: point.z, r: radius });
 /** A tile, as a goal. */
-const tileGoal = (t: Tile | undefined): Goal | null =>
-  t && !t.done ? { icon: t.icon, name: t.name, need: t.cost - t.paid, spot: { x: t.x, y: t.y ?? FY, z: t.z, r: t.half } } : null;
+const tileGoal = (tile: Tile | undefined): Goal | null =>
+  tile && !tile.done ? { icon: tile.icon, name: tile.name, need: tile.cost - tile.paid, spot: { x: tile.x, y: tile.y ?? FY, z: tile.z, r: tile.half } } : null;
 /** The cheapest upgrade on offer that's open (not Korki's statue, which is always there). */
-const cheapest = () => onOffer().filter(t => !t.always && !t.done && !locked(t)).sort((a, b) => a.cost - b.cost)[0];
-const harpoon = () => tiles.find(t => t.id === 'turret')!;
+const cheapest = () => onOffer().filter(tile => !tile.always && !tile.done && !locked(tile)).sort((tile, second) => tile.cost - second.cost)[0];
+const harpoon = () => tiles.find(tile => tile.id === 'turret')!;
 /** A goal's spot, once there's the cash for it. */
-const reached = (g: Goal | null) => (g && wallet.money >= g.need ? g.spot : null);
+const reached = (goal2: Goal | null) => (goal2 && wallet.money >= goal2.need ? goal2.spot : null);
 const firstLocked = () => onOffer().find(locked) ?? null;
 /** How to buy, on this device: the Buy button (🛒 Hold) on a touch screen, or E. */
 const hold = () => touchBuy() ? 'Stand on it and hold 🛒' : buyButtonShown() ? 'Stand on it and hold E or 🛒' : 'Stand on it and hold E';
@@ -121,12 +121,12 @@ let cash0 = 0;
 const from = { x: 0, z: 0 };
 
 // ---------- stage 3: the cellar ----------
-const down = (p: Pad, r = p.r): Spot => ({ x: p.x, y: CELLAR_Y, z: p.z, r });
+const down = (pad: Pad, radius = pad.r): Spot => ({ x: pad.x, y: CELLAR_Y, z: pad.z, r: radius });
 /** How many of a kind the player has in their arms, counting what's still flying into them. */
-const carried = (kind: string) => player.back.all().filter(m => m.userData.kind === kind).length;
-const holding = (...kinds: string[]) => kinds.some(k => carried(k) > 0);
+const carried = (kind: string) => player.back.all().filter(mesh2 => mesh2.userData.kind === kind).length;
+const holding = (...kinds: string[]) => kinds.some(key2 => carried(key2) > 0);
 /** Something bought down here: a level at the shop counter, a machine, a hire, a bigger venue. */
-const boughtBelow = () => MODS.some(m => m.stage === 3 && mods[m.id] > 0) || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1
+const boughtBelow = () => MODS.some(mod => mod.stage === 3 && mods[mod.id] > 0) || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1
   || Object.values(currentFight().hires).some(Boolean) || currentFight().tier > 0;
 /** A cellar that's sold soup: it's beaten a boss, or has chips coming in, bowls about, or a crew working it. */
 const served = () => currentFight().beaten > 0 || currentFight().earned.length > 0 || currentFight().pot.length + currentFight().counter.length + currentFight().stall.length > 0
@@ -136,19 +136,19 @@ const PREP = ['rice', 'fish'] as const;
 type PrepLine = typeof PREP[number];
 const RAW = { rice: 'rice', fish: 'fish' }, READIED = { rice: 'rrice', fish: 'cfish' };
 const LINE = {
-  rice: { put: 'Put the rice on the rack', ready: (s: number) => `It dries in ${s} seconds`, wait: 'Drying', take: 'Take the dried rice' },
-  fish: { put: 'Put the fish in the barrel', ready: (s: number) => `Salt cures it in ${s} seconds`, wait: 'Salting', take: 'Take the salted fish' },
+  rice: { put: 'Put the rice on the rack', ready: (scale2: number) => `It dries in ${scale2} seconds`, wait: 'Drying', take: 'Take the dried rice' },
+  fish: { put: 'Put the fish in the barrel', ready: (scale2: number) => `Salt cures it in ${scale2} seconds`, wait: 'Salting', take: 'Take the salted fish' },
 };
 /** How many of a line's are ready, in the player's arms and on the pot's ledge. */
-const readyOf = (k: PrepLine) => carried(READIED[k]) + currentFight().pantry[k];
+const readyOf = (factor: PrepLine) => carried(READIED[factor]) + currentFight().pantry[factor];
 /** A line's machines: how many are in them still going and ready, and seconds until the next is ready. */
-function inLine(k: PrepLine) {
+function inLine(factor: PrepLine) {
   let going = 0, ready = 0, next = Infinity;
-  const M = mach(k);
-  for (const m of currentFight().lines[k].m) {
-    const d = doneCount(k, m);
-    ready += d; going += m.items.length - d;
-    for (const p of m.items) if (p < 1) next = Math.min(next, (1 - p) * M.time);
+  const machineKind = mach(factor);
+  for (const machine2 of currentFight().lines[factor].m) {
+    const distance = doneCount(factor, machine2);
+    ready += distance; going += machine2.items.length - distance;
+    for (const item of machine2.items) if (item < 1) next = Math.min(next, (1 - item) * machineKind.time);
   }
   return { going, ready, next };
 }
@@ -158,25 +158,25 @@ function inLine(k: PrepLine) {
  * ready ones out of the machines, and while they're still going, how long until they're ready.
  */
 function prepping(): { at: Spot; say: [string, string?] } | null {
-  const short = PREP.filter(k => readyOf(k) < PER_BATCH);
+  const short = PREP.filter(factor => readyOf(factor) < PER_BATCH);
   if (!short.length) return null;
-  const machine = (k: PrepLine) => down(machinePad(k, 0, currentFight().lines[k].n));
-  for (const k of PREP) {
-    if (carried(RAW[k]) && lineRoom(k) > 0) return { at: machine(k), say: [LINE[k].put, LINE[k].ready(mach(k).time)] };
+  const machine = (factor: PrepLine) => down(machinePad(factor, 0, currentFight().lines[factor].n));
+  for (const factor of PREP) {
+    if (carried(RAW[factor]) && lineRoom(factor) > 0) return { at: machine(factor), say: [LINE[factor].put, LINE[factor].ready(mach(factor).time)] };
   }
-  for (const k of short) {
-    const l = inLine(k);
-    if (readyOf(k) + l.going + l.ready + carried(RAW[k]) < PER_BATCH) {
-      const has = (o: PrepLine) => readyOf(o) + inLine(o).going + inLine(o).ready + carried(RAW[o]) > 0;
-      const say: [string, string?] = has(k) ? [`Grab more ${k}`, `The pot needs ${PER_BATCH}`]
-        : has(PREP.find(o => o !== k)!) ? [`Now grab ${k} too`, 'Soup needs both'] : [`Grab ${k} from this tray`, 'Soup needs rice and fish'];
-      return { at: down(BIN_PADS[k]), say };
+  for (const factor2 of short) {
+    const left = inLine(factor2);
+    if (readyOf(factor2) + left.going + left.ready + carried(RAW[factor2]) < PER_BATCH) {
+      const has = (object: PrepLine) => readyOf(object) + inLine(object).going + inLine(object).ready + carried(RAW[object]) > 0;
+      const say: [string, string?] = has(factor2) ? [`Grab more ${factor2}`, `The pot needs ${PER_BATCH}`]
+        : has(PREP.find(object => object !== factor2)!) ? [`Now grab ${factor2} too`, 'Soup needs both'] : [`Grab ${factor2} from this tray`, 'Soup needs rice and fish'];
+      return { at: down(BIN_PADS[factor2]), say };
     }
   }
-  for (const k of short) if (inLine(k).ready) return { at: machine(k), say: [LINE[k].take] };
-  for (const k of short) {
-    const l = inLine(k);
-    if (l.going) return { at: machine(k), say: [`${LINE[k].wait}… ${Math.max(1, Math.ceil(l.next))} s`, 'Then take it out'] };
+  for (const factor3 of short) if (inLine(factor3).ready) return { at: machine(factor3), say: [LINE[factor3].take] };
+  for (const factor4 of short) {
+    const left2 = inLine(factor4);
+    if (left2.going) return { at: machine(factor4), say: [`${LINE[factor4].wait}… ${Math.max(1, Math.ceil(left2.next))} s`, 'Then take it out'] };
   }
   return null;
 }
@@ -185,13 +185,13 @@ let practised = false;
 /** Whether the gong's forecast says the next boss is beaten: worked out once a second, as it runs the whole rush. */
 let readyAt = -Infinity, ready = false;
 function gongReady() {
-  const b = nextBoss();
+  const second = nextBoss();
   // (rung already, the boss waiting on a local fight: fight.ts's F.called)
-  if (!b || currentFight().rush || currentFight().called) return false;
+  if (!second || currentFight().rush || currentFight().called) return false;
   if (currentFight().t < readyAt || currentFight().t - readyAt >= 1) {
     readyAt = currentFight().t;
-    const f = forecast();
-    ready = !!f && f.turned >= toBeat(b);
+    const forecast2 = forecast();
+    ready = !!forecast2 && forecast2.turned >= toBeat(second);
   }
   return ready;
 }
@@ -224,38 +224,38 @@ return (rushNow ? toBeat(bossOf(rushNow.boss), rushNow.n) : 0); };
 const STEPS: Step[] = [
   {
     id: 'fish', at: () => at(PAD, PAD.r), say: () => ['Stand here to fish', 'They get chopped into slices'],
-    done: () => filletsInProgress() > 0 || pile.n > 0, known: played,
+    done: () => filletsInProgress() > 0 || pile.count2 > 0, known: played,
   },
   {
     id: 'pick', after: 'fish', at: () => at(PILE, 1.45), say: () => ['Pick up the fish slices'],
-    done: () => player.back.n > 0, known: played,
+    done: () => player.back.count2 > 0, known: played,
   },
   {
     id: 'sell', after: 'pick', at: () => at(C1.dropPos!, 1), say: () => ['Drop them on the counter', 'Customers buy fish here'],
-    done: () => C1.stock.n > 0 || C1.queue.some(c => c.hands.n > 0), known: played,
+    done: () => C1.stock.count2 > 0 || C1.queue.some(customer => customer.hands.count2 > 0), known: played,
   },
   {
-    id: 'cash', after: 'sell', at: () => (C1.cash.n ? at(C1.cashPos, 1.5) : null), say: () => ['Collect the cash', 'Walk over it'],
+    id: 'cash', after: 'sell', at: () => (C1.cash.count2 ? at(C1.cashPos, 1.5) : null), say: () => ['Collect the cash', 'Walk over it'],
     done: () => wallet.money + wallet.inFlight > cash0, known: played,
   },
   {
     // the first upgrade: Bigger arms, the cheapest
     id: 'buy', after: 'cash', stay: true, goal: () => tileGoal(cheapest()), at: () => reached(tileGoal(cheapest())),
     say: () => [`Buy ${cheapest()?.name ?? 'an upgrade'} here`, hold()],
-    done: () => tiles.some(t => t.paid > 0), known: played,
+    done: () => tiles.some(tile => tile.paid > 0), known: played,
   },
   {
     // a level at the square: learnt by buying it, not just by looking; on the square, the bubble says how
     id: 'shop', after: 'buy', stay: true,
     goal: () => {
-      const need = Math.min(...MODS.filter(m => m.stage === 1 && modOffered(m.id)).map(m => modCost(m.id) ?? Infinity));
+      const need = Math.min(...MODS.filter(mod => mod.stage === 1 && modOffered(mod.id)).map(mod => modCost(mod.id) ?? Infinity));
       return { icon: '📈', name: 'Market upgrade', need, spot: at(SHOPS[0], 0.95) };
     },
-    at: () => reached(STEPS.find(t => t.id === 'shop')!.goal!()),
+    at: () => reached(STEPS.find(step => step.id === 'shop')!.goal!()),
     say: () => atSquare()
       ? ['Pick an upgrade', touchBuy() ? 'Tap one in the list to buy it' : 'Click one in the list to buy it']
       : ['Upgrade square', 'Better fish, more customers, a faster crew'],
-    done: () => MODS.some(m => mods[m.id] > 0), known: () => stage.n > 1 || MODS.some(m => mods[m.id] > 0),
+    done: () => MODS.some(mod => mods[mod.id] > 0), known: () => stage.n > 1 || MODS.some(mod => mods[mod.id] > 0),
   },
   {
     // a machine that works for the player: the last of the basics
@@ -265,9 +265,9 @@ const STEPS: Step[] = [
   },
   {
     id: 'stars', after: 'buy', read: READ, later: true,
-    at: () => { const t = firstLocked(); return t ? { x: t.x, y: t.y ?? FY, z: t.z, r: 0 } : null; },
+    at: () => { const tile = firstLocked(); return tile ? { x: tile.x, y: tile.y ?? FY, z: tile.z, r: 0 } : null; },
     say: () => [`Opens at ★${firstLocked()?.stars?.toFixed(1) ?? ''}`, 'Serve customers quickly for better reviews'],
-    known: () => stage.n > 1 || tiles.some(t => !!t.stars && (t.open || t.done)),
+    known: () => stage.n > 1 || tiles.some(tile => !!tile.stars && (tile.open || tile.done)),
   },
   // stage 3: what's new down in the cellar, in order, done first and explained as it happens
   {
@@ -284,7 +284,7 @@ const STEPS: Step[] = [
   {
     // both lines, until there's a batch's worth of each ready: the pot takes rice and fish
     id: 'prep', stage: 3, after: 'bins', stay: true, at: () => prepping()?.at ?? null, say: () => prepping()?.say ?? [''],
-    done: () => PREP.every(k => readyOf(k) >= PER_BATCH) || currentFight().cooked.length > 0, known: served,
+    done: () => PREP.every(factor => readyOf(factor) >= PER_BATCH) || currentFight().cooked.length > 0, known: served,
   },
   {
     id: 'pot', stage: 3, after: 'prep', stay: true, at: () => down(POT_PAD),
@@ -375,16 +375,16 @@ let saving: Step | null = null;
 let fromDevice = false;
 /** A save from before the tutorial (one with no lessons in it) has just loaded: its player knows what it has done. A
  *  game since keeps its own lessons, so a reload mid-tutorial doesn't skip what's still to come. */
-export function olderGame() { learn(STEPS.filter(s => s.known()).map(s => s.id)); }
+export function olderGame() { learn(STEPS.filter(step => step.known()).map(step => step.id)); }
 /** A save's lessons (or, from before the tutorial, none: what it has done). A save from before the cellar's lessons
  *  (none of them in it) counts what it has done down there, lesson by lesson. */
 export function loadLessons(ids: readonly unknown[] | null) {
   if (!ids) { olderGame(); return; }
   learn(ids);
-  const below = STEPS.filter(s => s.stage === 3);
-  if (!below.some(s => ids.includes(s.id))) learn(below.filter(s => s.known()).map(s => s.id));
+  const below = STEPS.filter(step => step.stage === 3);
+  if (!below.some(step => ids.includes(step.id))) learn(below.filter(step => step.known()).map(step => step.id));
   // (and one from before the arriving and fans cards, which came later, skips them if it's served soup)
-  else if (!NEWER.some(id => ids.includes(id))) learn(STEPS.filter(s => NEWER.includes(s.id) && s.known()).map(s => s.id));
+  else if (!NEWER.some(id => ids.includes(id))) learn(STEPS.filter(step => NEWER.includes(step.id) && step.known()).map(step => step.id));
 }
 
 function store() {
@@ -399,28 +399,28 @@ export function learn(ids: readonly unknown[]) {
     try { mine = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { /* storage unavailable or garbled */ }
     if (Array.isArray(mine)) for (const id of mine) if (typeof id === "string" && LESSONS.includes(id as Lesson)) learnt.add(id as Lesson);
   }
-  const n = learnt.size;
+  const size2 = learnt.size;
   for (const id of ids) if (LESSONS.includes(id as Lesson)) learnt.add(id as Lesson);
-  if (learnt.size !== n) store();
+  if (learnt.size !== size2) store();
 }
 /** What this player has learnt, for the save. */
 export const learntLessons = () => LESSONS.filter(id => learnt.has(id));
 
 /** A lesson still to learn whose turn has come. */
-const due = (s: Step) => !learnt.has(s.id) && (!s.after || learnt.has(s.after));
+const due = (step: Step) => !learnt.has(step.id) && (!step.after || learnt.has(step.after));
 /** A lesson's stage is being played, and not changing: the cellar's down in the cellar. */
-const live = (s: Step) => (s.stage ?? 1) === stage.n && !staging() && (s.stage !== 3 || level.down);
+const live = (step: Step) => (step.stage ?? 1) === stage.n && !staging() && (step.stage !== 3 || level.down);
 /** The first lesson due whose spot is there. */
-const next = () => STEPS.find(s => live(s) && due(s) && s.at()) ?? null;
+const next = () => STEPS.find(step => live(step) && due(step) && step.at()) ?? null;
 /** The cellar's basics are known: its entry needs only a reminder where to start (stage.ts). */
-export const cellarKnown = () => STEPS.every(s => s.stage !== 3 || !!s.later || learnt.has(s.id));
+export const cellarKnown = () => STEPS.every(step => step.stage !== 3 || !!step.later || learnt.has(step.id));
 
 /** Seconds left of the banner saying the tutorial's complete. */
 let cheer = 0;
 /** The banner for the last of the basics learnt: only ever by playing, never for a game that knew them already. */
-function complete(n: number) {
-  if (n === 3 && currentFight().beaten === 0) banner('Well done', 'Tutorial complete', `Now take on ${BOSSES[0].name} ${BOSSES[0].face}`);
-  else if (n === 3) banner('Well done', 'Tutorial complete', 'Four more bosses to go');
+function complete(count: number) {
+  if (count === 3 && currentFight().beaten === 0) banner('Well done', 'Tutorial complete', `Now take on ${BOSSES[0].name} ${BOSSES[0].face}`);
+  else if (count === 3) banner('Well done', 'Tutorial complete', 'Four more bosses to go');
   else banner('Well done', 'Tutorial complete', 'The rest is up to you. Go make it big!');
   confetti();
   unlock();
@@ -428,13 +428,13 @@ function complete(n: number) {
 }
 
 /** Learns a lesson by playing: the last of a stage's basics completes its tutorial. */
-function finish(s: Step) {
-  learn([s.id]);
-  const n = s.stage ?? 1;
-  if (!s.later && STEPS.every(t => (t.stage ?? 1) !== n || !!t.later || learnt.has(t.id))) complete(n);
+function finish(step: Step) {
+  learn([step.id]);
+  const count = step.stage ?? 1;
+  if (!step.later && STEPS.every(step2 => (step2.stage ?? 1) !== count || !!step2.later || learnt.has(step2.id))) complete(count);
 }
 /** A price, in the goal's money (rounded up; what's saved so far, `held`, rounded down). */
-const cost = (g: Goal, v: number, held = false) => (g.inChips ? chips(v, !held) : price(v));
+const cost = (goal2: Goal, value: number, held = false) => (goal2.inChips ? chips(value, !held) : price(value));
 
 /** Each tick: learns what's been done, and picks the lesson to show. */
 export function updTutorial(dt: number) {
@@ -445,24 +445,24 @@ export function updTutorial(dt: number) {
   else if (inFight) { inFight = false; lost = !(currentFight().beaten > 0 || (practised && !currentFight().practice)); }
   // (the stage-up has the banner to itself)
   if (cheer > 0 && (cheer -= dt) <= 0 && !staging()) banner(null);
-  const s = lesson.now;
-  if (s && (s.done?.() || (s.read && lesson.viewed >= s.read))) finish(s);
+  const now2 = lesson.now;
+  if (now2 && (now2.done?.() || (now2.read && lesson.viewed >= now2.read))) finish(now2);
   // anything bought before its turn counts when its turn comes, in order (and anything done in the cellar, down there)
-  for (const t of STEPS) if ((t.goal || (t.stage === 3 && live(t))) && t.done && due(t) && t.done()) finish(t);
+  for (const step of STEPS) if ((step.goal || (step.stage === 3 && live(step))) && step.done && due(step) && step.done()) finish(step);
   // what's to save up for next: said once as it starts, and shown by the cash
-  const g = STEPS.find(t => t.goal && due(t) && live(t)) ?? null;
-  lesson.goal = g?.goal!() ?? null;
-  if (g !== saving) {
-    saving = g;
-    if (g && lesson.goal && wallet.money < lesson.goal.need) {
+  const step2 = STEPS.find(step3 => step3.goal && due(step3) && live(step3)) ?? null;
+  lesson.goal = step2?.goal!() ?? null;
+  if (step2 !== saving) {
+    saving = step2;
+    if (step2 && lesson.goal && wallet.money < lesson.goal.need) {
       toast(`Next goal: ${lesson.goal.name}, ${cost(lesson.goal, lesson.goal.need)}`, 'goal', 3000);
     }
   }
-  const n = next();
-  if (n !== lesson.now) {
-    lesson.now = n; lesson.viewed = 0;
+  const step3 = next();
+  if (step3 !== lesson.now) {
+    lesson.now = step3; lesson.viewed = 0;
     from.x = player.g.position.x; from.z = player.g.position.z;
-    if (n?.id === 'cash') cash0 = wallet.money + wallet.inFlight;
+    if (step3?.id === 'cash') cash0 = wallet.money + wallet.inFlight;
   }
 }
 
@@ -483,13 +483,13 @@ export const guide = new Group();
  * arrow and the ring are each a group holding both versions, about the same point, so they bob, spin and pulse as one.
  */
 const [arrow, ring, ringHiMat] = quietly(() => {
-  const a = new Group(), r = new Group(), m = new MeshBasicMaterial({ color: GOLD, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false });
-  const ah = guideArrow(GOLD).mesh(false), rh = new Mesh(softRing(), m);
-  a.add(arrowLo, ah);
-  r.add(ringLo, rh);
+  const group = new Group(), group2 = new Group(), material = new MeshBasicMaterial({ color: GOLD, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false });
+  const ah = guideArrow(GOLD).mesh(false), rh = new Mesh(softRing(), material);
+  group.add(arrowLo, ah);
+  group2.add(ringLo, rh);
   detail(arrowLo, ah);
   detail(ringLo, rh);
-  return [a, r, m] as const;
+  return [group, group2, material] as const;
 });
 ring.rotation.x = -Math.PI / 2;
 ring.position.y = 0.03;
@@ -502,7 +502,7 @@ const TIP = 1.2, OVER = 2.1;
 const bubble = document.getElementById('coach')!, head = bubble.querySelector('b')!, more = bubble.querySelector('small')!;
 const dir = bubble.querySelector<HTMLElement>('.dir')!, stars = document.getElementById('stars')!, power = document.getElementById('power')!;
 /** The bubble's size (grows in), how long it's been up, and which lesson it was drawn for. */
-let k = 0, t = 0, drawn: Step | null = null, said = '';
+let factor = 0, time2 = 0, drawn: Step | null = null, said = '';
 const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const goalEl = document.getElementById('goal')!, goalIc = document.getElementById('goalIc')!;
@@ -511,69 +511,69 @@ const goalBar = document.getElementById('goalBar')!;
 let goalShown = '';
 /** The goal by the cash: what's being saved up for, how much so far, and a bar filling up; gold once it's there. */
 function drawGoal() {
-  const g = lesson.goal, have = Math.max(0, Math.floor(wallet.money));
-  const key = g ? `${g.icon}${g.name}${g.need}|${Math.min(have, g.need)}` : '';
+  const goal2 = lesson.goal, have = Math.max(0, Math.floor(wallet.money));
+  const key = goal2 ? `${goal2.icon}${goal2.name}${goal2.need}|${Math.min(have, goal2.need)}` : '';
   if (key === goalShown) return;
   goalShown = key;
-  goalEl.hidden = !g;
-  if (!g) return;
-  const ready = have >= g.need;
-  goalIc.textContent = g.icon;
-  goalName.textContent = g.name;
-  goalN.textContent = ready ? `${cost(g, g.need)} ✓` : `${cost(g, have, true)} / ${cost(g, g.need)}`;
-  goalBar.style.width = Math.round(Math.min(1, have / Math.max(1, g.need)) * 100) + '%';
+  goalEl.hidden = !goal2;
+  if (!goal2) return;
+  const ready = have >= goal2.need;
+  goalIc.textContent = goal2.icon;
+  goalName.textContent = goal2.name;
+  goalN.textContent = ready ? `${cost(goal2, goal2.need)} ✓` : `${cost(goal2, have, true)} / ${cost(goal2, goal2.need)}`;
+  goalBar.style.width = Math.round(Math.min(1, have / Math.max(1, goal2.need)) * 100) + '%';
   goalEl.classList.toggle('ready', ready);
-  goalEl.setAttribute('aria-label', ready ? `${g.name}: you can buy it now` : `Saving up for ${g.name}: ${cost(g, have, true)} of ${cost(g, g.need)}`);
+  goalEl.setAttribute('aria-label', ready ? `${goal2.name}: you can buy it now` : `Saving up for ${goal2.name}: ${cost(goal2, have, true)} of ${cost(goal2, goal2.need)}`);
 }
 
 /** A stage 3 panel's open (the gong's, Eddie's, Tommy's, Harry's), Eddie's coin's up, a fight's card, the cooking game,
  *  or a scene (on the way south, or one of the Family introducing himself): the bubble keeps out of its way. */
 const PANELS = ['gong', 'eddie', 'monte', 'loans', 'coin', 'fightCard', 'show', 'way', 'meet'].map(id => document.getElementById(id));
-const panelUp = () => PANELS.some(p => p && !p.hidden);
+const panelUp = () => PANELS.some(element => element && !element.hidden);
 
 /** Each frame: places the arrow, ring and bubble for the lesson showing (main.ts; it needs the camera). */
 export function drawTutorial(dt: number) {
   drawGoal();
-  const s = lesson.now, spot = s?.at();
-  if (s !== drawn) { drawn = s; k = 0; }
+  const now2 = lesson.now, spot = now2?.at();
+  if (now2 !== drawn) { drawn = now2; factor = 0; }
   // standing there doing it, the arrow and the bubble step aside, unless what to do there needs saying
-  const there = !!s && !!spot && !s.stay && d2xz(player.g.position, spot) < spot.r * spot.r;
-  const on = !!s && !!spot && !there && !panelUp();
-  k = on ? Math.min(1, k + dt * 4) : 0;
-  t += dt;
-  guide.visible = on && !s.plain;
+  const there = !!now2 && !!spot && !now2.stay && d2xz(player.g.position, spot) < spot.r * spot.r;
+  const on = !!now2 && !!spot && !there && !panelUp();
+  factor = on ? Math.min(1, factor + dt * 4) : 0;
+  time2 += dt;
+  guide.visible = on && !now2.plain;
   bubble.hidden = !on;
-  stars.classList.toggle('teach', on && s.id === 'stars');
-  power.classList.toggle('teach', on && s.id === 'fed');
+  stars.classList.toggle('teach', on && now2.id === 'stars');
+  power.classList.toggle('teach', on && now2.id === 'fed');
   if (!on) return;
-  const calm = still(), bob = calm ? 0 : Math.sin(t * 4) * 0.12;
+  const calm = still(), bob = calm ? 0 : Math.sin(time2 * 4) * 0.12;
   // easing out with a little overshoot, like the pop-in (pop.ts)
-  const pop = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
+  const pop = 1 + 2.7 * (factor - 1) ** 3 + 1.7 * (factor - 1) ** 2;
   guide.position.set(spot.x, spot.y, spot.z);
-  const tip = s.stay ? OVER : TIP;
+  const tip = now2.stay ? OVER : TIP;
   arrow.position.y = tip + bob;
-  arrow.rotation.y = calm ? 0 : t * 1.5;
+  arrow.rotation.y = calm ? 0 : time2 * 1.5;
   arrow.scale.setScalar(Math.max(0.01, pop));
   ring.visible = spot.r > 0;
-  ring.scale.setScalar(spot.r * (calm ? 1 : 1 + Math.sin(t * 4) * 0.06));
-  ringMat.opacity = ringHiMat.opacity = calm ? 0.7 : 0.55 + Math.sin(t * 4) * 0.2;
+  ring.scale.setScalar(spot.r * (calm ? 1 : 1 + Math.sin(time2 * 4) * 0.06));
+  ringMat.opacity = ringHiMat.opacity = calm ? 0.7 : 0.55 + Math.sin(time2 * 4) * 0.2;
 
-  const [title, line = ''] = s.say();
+  const [title, line = ''] = now2.say();
   if (title + line !== said) { said = title + line; head.textContent = title; more.textContent = line; more.hidden = !line; }
-  const o = onScreen({ x: spot.x, y: spot.y + tip + 1.1, z: spot.z });
-  if (o.inView && (!s.moved || d2xz(player.g.position, from) > 0.3 * 0.3)) lesson.viewed += dt;
-  bubble.classList.toggle('edge', !o.inView);
+  const object = onScreen({ x: spot.x, y: spot.y + tip + 1.1, z: spot.z });
+  if (object.inView && (!now2.moved || d2xz(player.g.position, from) > 0.3 * 0.3)) lesson.viewed += dt;
+  bubble.classList.toggle('edge', !object.inView);
   // the whole bubble stays on the screen (at the edge, with room for its badge)
-  const bw = bubble.offsetWidth / 2, bh = bubble.offsetHeight / 2, m = o.inView ? 8 : 22;
-  const x = Math.min(Math.max(o.x, bw + m), viewSize.w - bw - m);
-  let y = o.y;
-  if (o.inView) y = Math.max(y, bh * 2 + m); // over the arrow, it sits above the point
+  const bw = bubble.offsetWidth / 2, bh = bubble.offsetHeight / 2, model = object.inView ? 8 : 22;
+  const x = Math.min(Math.max(object.x, bw + model), viewSize.w - bw - model);
+  let y = object.y;
+  if (object.inView) y = Math.max(y, bh * 2 + model); // over the arrow, it sits above the point
   else {
-    y = Math.min(Math.max(y, bh + m), viewSize.h - bh - m);
+    y = Math.min(Math.max(y, bh + model), viewSize.h - bh - model);
     // the badge goes where the way out of the bubble meets its rim
-    const c = Math.cos(o.angle), sn = Math.sin(o.angle);
-    const r = Math.min(bw / Math.max(Math.abs(c), 1e-6), bh / Math.max(Math.abs(sn), 1e-6));
-    dir.style.transform = `translate(${Math.round(c * r)}px, ${Math.round(sn * r)}px) rotate(${o.angle}rad)`;
+    const cosine = Math.cos(object.angle), sn = Math.sin(object.angle);
+    const radius = Math.min(bw / Math.max(Math.abs(cosine), 1e-6), bh / Math.max(Math.abs(sn), 1e-6));
+    dir.style.transform = `translate(${Math.round(cosine * radius)}px, ${Math.round(sn * radius)}px) rotate(${object.angle}rad)`;
   }
-  bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, ${o.inView ? '-100%' : '-50%'}) scale(${pop.toFixed(3)})`;
+  bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, ${object.inView ? '-100%' : '-50%'}) scale(${pop.toFixed(3)})`;
 }

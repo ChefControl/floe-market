@@ -46,7 +46,7 @@ export function startRound(stake: number, cash: number, limit: number, rng: () =
   if (!(stake > 0 && stake <= cash && stake <= limit)) return null;
   const swaps = Array.from({ length: swapsFor(stake, limit) }, () => PAIRS[Math.min(2, Math.floor(rng() * 3))]);
   let queen = START;
-  for (const [a, b] of swaps) queen = queen === a ? b : queen === b ? a : queen;
+  for (const [first, second] of swaps) queen = queen === first ? second : queen === second ? first : queen;
   let picked = -1;
   const round: MonteRound = {
     stake, swaps, queen,
@@ -62,11 +62,11 @@ export function startRound(stake: number, cash: number, limit: number, rng: () =
 }
 
 /** Where each card is after the first `n` swaps: `at[c]` is card c's place (card 1 is the queen; all start in order). */
-export function placesAfter(swaps: readonly (readonly [number, number])[], n: number) {
+export function placesAfter(swaps: readonly (readonly [number, number])[], count: number) {
   const at = [0, 1, 2];
-  for (const [a, b] of swaps.slice(0, n)) {
-    const ca = at.indexOf(a), cb = at.indexOf(b);
-    at[ca] = b; at[cb] = a;
+  for (const [first, second] of swaps.slice(0, count)) {
+    const ca = at.indexOf(first), cb = at.indexOf(second);
+    at[ca] = second; at[cb] = first;
   }
   return at;
 }

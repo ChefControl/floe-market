@@ -52,14 +52,14 @@ describe('the wall of shame', () => {
 
   it('turns away a bet that is missing something, has something extra, or is wrong', async () => {
     const db = player(), { broke: _, ...noBroke } = bet();
-    for (const b of [
+    for (const second of [
       noBroke, bet({ cheat: true }), bet({ lost: 0 }), bet({ lost: '9' }), bet({ game: 'poker' }), bet({ on: 'a'.repeat(13) }),
       bet({ name: 'x'.repeat(41) }), bet({ broke: 'yes' }), bet({ at: 'today' }),
-    ]) await expect(setDoc(shame(db), b)).rejects.toMatchObject({ code: 'permission-denied' });
+    ]) await expect(setDoc(shame(db), second)).rejects.toMatchObject({ code: 'permission-denied' });
   });
 
   it('anyone can read it, the top 50 at most at a time', async () => {
-    await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore() as unknown as Firestore, 'shame', 'u1'), bet()));
+    await env.withSecurityRulesDisabled(rulesTestContext => setDoc(doc(rulesTestContext.firestore() as unknown as Firestore, 'shame', 'u1'), bet()));
     const db = nobody();
     await assertSucceeds(getDoc(shame(db)));
     await assertSucceeds(getDocs(query(collection(db, 'shame'), orderBy('lost', 'desc'), limit(10))));

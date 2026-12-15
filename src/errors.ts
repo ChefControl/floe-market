@@ -6,28 +6,28 @@ const errBox = document.getElementById('err')!, errMsg = document.getElementById
 const KEEP = 10;
 /** The latest errors this visit, oldest first. */
 export const recentErrors: string[] = [];
-function note(m: string) {
-  recentErrors.push(m.slice(0, 300));
+function note(message2: string) {
+  recentErrors.push(message2.slice(0, 300));
   if (recentErrors.length > KEEP) recentErrors.shift();
 }
 
-export function showErr(m: string) {
+export function showErr(message2: string) {
   // (with the 3D view gone, its dialog says what's wrong: what breaks without it is no news)
   if (view3d.down) return;
   errBox.style.display = 'block';
-  errMsg.textContent = m;
+  errMsg.textContent = message2;
 }
 
-window.addEventListener('error', e => {
-  const m = 'Something broke: ' + (e.message ? e.message : e.type);
-  note(m + (e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : ''));
+window.addEventListener('error', errorEvent => {
+  const message2 = 'Something broke: ' + (errorEvent.message ? errorEvent.message : errorEvent.type);
+  note(message2 + (errorEvent.filename ? ` (${errorEvent.filename.split('/').pop()}:${errorEvent.lineno})` : ''));
   // another site's script failing (one the browser or an extension puts in the page): the browser hides
   // what went wrong and the game carries on, so a report keeps it, but there's no box (reports#8)
-  if (e.message === 'Script error.' && !e.filename) return;
-  showErr(m);
+  if (errorEvent.message === 'Script error.' && !errorEvent.filename) return;
+  showErr(message2);
 });
 // a promise that failed with nothing to catch it: no box (the game carries on), but a report should know
-window.addEventListener('unhandledrejection', e => { note('Unhandled: ' + String((e.reason as Error | undefined)?.message ?? e.reason)); });
+window.addEventListener('unhandledrejection', promiseRejectionEvent => { note('Unhandled: ' + String((promiseRejectionEvent.reason as Error | undefined)?.message ?? promiseRejectionEvent.reason)); });
 
 /** When this tab last reloaded to catch up with a deploy (index.html's inline script uses it too). */
 export const RELOAD_KEY = 'floe-market-reload';
@@ -45,7 +45,7 @@ export function reloadOnce() {
 
 // A deploy removes the last one's files, so a tab open from before it can't fetch Firebase (loaded on demand) any more.
 // Reloading gets the new page; the game saves on the way out. Otherwise cloud saves just show as offline.
-window.addEventListener('vite:preloadError', e => { if (reloadOnce()) e.preventDefault(); });
+window.addEventListener('vite:preloadError', vitePreloadErrorEvent => { if (reloadOnce()) vitePreloadErrorEvent.preventDefault(); });
 
 // ---------- the 3D view ----------
 // A phone can refuse the game its 3D view, or take it back mid-game: it's low on memory, or its graphics chip has

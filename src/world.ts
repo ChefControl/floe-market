@@ -21,30 +21,30 @@ import { FY, rand } from './util';
 const SNOWY: Swatch = [1, 0, 0, 0], FALLEN: Swatch = [0, 0, 0, 1], PETALS: Swatch = [0, 1, 0, 0];
 /** Adds what's drawn only on High (graphics.ts) to `to`, built off the game's luck, with its Low version (if any). */
 function high(to: Object3D, build: () => Object3D, low?: Object3D | null) {
-  const g = quietly(build);
-  to.add(g);
-  detail(low ?? null, g);
-  return g;
+  const object = quietly(build);
+  to.add(object);
+  detail(low ?? null, object);
+  return object;
 }
 
 // ---------- textures ----------
-export function planks(a: string, b: string, rx: number, ry: number) {
-  const t = canvasTex(256, 256, (c, w) => {
+export function planks(first: string, second: string, rx: number, ry: number) {
+  const canvasTex2 = canvasTex(256, 256, (context, width) => {
     for (let i = 0; i < 8; i++) {
-      c.fillStyle = i % 2 ? a : b; c.fillRect(0, i * 32, w, 32);
-      c.fillStyle = 'rgba(95,52,30,.35)'; c.fillRect(0, i * 32, w, 2);
-      c.fillRect((i * 97 + 40) % 256, i * 32, 2, 32);
+      context.fillStyle = i % 2 ? first : second; context.fillRect(0, i * 32, width, 32);
+      context.fillStyle = 'rgba(95,52,30,.35)'; context.fillRect(0, i * 32, width, 2);
+      context.fillRect((i * 97 + 40) % 256, i * 32, 2, 32);
     }
   });
-  t.tex.wrapS = t.tex.wrapT = RepeatWrapping;
-  t.tex.repeat.set(rx, ry);
-  return t.tex;
+  canvasTex2.tex.wrapS = canvasTex2.tex.wrapT = RepeatWrapping;
+  canvasTex2.tex.repeat.set(rx, ry);
+  return canvasTex2.tex;
 }
 
-const waterTex = canvasTex(4, 256, (c, w, h) => {
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#1E8FC0'); g.addColorStop(.75, '#36BEDB'); g.addColorStop(1, '#86E3F0');
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
+const waterTex = canvasTex(4, 256, (context, width, height) => {
+  const canvasGradient = context.createLinearGradient(0, 0, 0, height);
+  canvasGradient.addColorStop(0, '#1E8FC0'); canvasGradient.addColorStop(.75, '#36BEDB'); canvasGradient.addColorStop(1, '#86E3F0');
+  context.fillStyle = canvasGradient; context.fillRect(0, 0, width, height);
 });
 
 // ---------- ground and water ----------
@@ -57,44 +57,44 @@ ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground);
 const GROUND_TILE = 11;
 apart(() => {
   const roll = dice(0x6A0D);
-  const t = canvasTex(256, 256, (c, w, h) => {
-    c.fillStyle = '#fff'; c.fillRect(0, 0, w, h);
+  const angle = canvasTex(256, 256, (context, width, height) => {
+    context.fillStyle = '#fff'; context.fillRect(0, 0, width, height);
     // (each mark drawn again across the edges it runs over, so the tile meets itself)
-    const wrap = (x: number, y: number, r: number, f: (x: number, y: number) => void) => {
-      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) if (x + dx > -r && x + dx < w + r && y + dy > -r && y + dy < h + r) f(x + dx, y + dy);
+    const wrap = (x: number, y: number, radius: number, callback: (x: number, y: number) => void) => {
+      for (const dx of [-width, 0, width]) for (const dy of [-height, 0, height]) if (x + dx > -radius && x + dx < width + radius && y + dy > -radius && y + dy < height + radius) callback(x + dx, y + dy);
     };
     for (let i = 0; i < 70; i++) {
-      const x = roll() * w, y = roll() * h, r = 8 + roll() * 26, a = 0.025 + roll() * 0.04;
-      wrap(x, y, r, (px, py) => {
-        const g = c.createRadialGradient(px, py, 0, px, py, r);
-        g.addColorStop(0, `rgba(70,62,40,${a})`); g.addColorStop(1, 'rgba(70,62,40,0)');
-        c.fillStyle = g; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+      const x = roll() * width, y = roll() * height, radius = 8 + roll() * 26, first = 0.025 + roll() * 0.04;
+      wrap(x, y, radius, (px, py) => {
+        const canvasGradient = context.createRadialGradient(px, py, 0, px, py, radius);
+        canvasGradient.addColorStop(0, `rgba(70,62,40,${first})`); canvasGradient.addColorStop(1, 'rgba(70,62,40,0)');
+        context.fillStyle = canvasGradient; context.beginPath(); context.arc(px, py, radius, 0, Math.PI * 2); context.fill();
       });
     }
     // tufts: short strokes leaning this way and that
-    c.lineCap = 'round';
+    context.lineCap = 'round';
     for (let i = 0; i < 420; i++) {
-      const x = roll() * w, y = roll() * h, l = 2 + roll() * 4, lean = (roll() - 0.5) * 1.2;
-      c.strokeStyle = `rgba(40,58,30,${0.05 + roll() * 0.08})`; c.lineWidth = 1 + roll();
-      wrap(x, y, 6, (px, py) => { c.beginPath(); c.moveTo(px, py); c.lineTo(px + Math.sin(lean) * l, py - Math.cos(lean) * l); c.stroke(); });
+      const x = roll() * width, y = roll() * height, left = 2 + roll() * 4, lean = (roll() - 0.5) * 1.2;
+      context.strokeStyle = `rgba(40,58,30,${0.05 + roll() * 0.08})`; context.lineWidth = 1 + roll();
+      wrap(x, y, 6, (px, py) => { context.beginPath(); context.moveTo(px, py); context.lineTo(px + Math.sin(lean) * left, py - Math.cos(lean) * left); context.stroke(); });
     }
   });
-  t.tex.wrapS = t.tex.wrapT = RepeatWrapping;
-  t.tex.repeat.set(220 / GROUND_TILE, 220 / GROUND_TILE);
-  t.tex.anisotropy = 4;
-  const m = ground.material as MeshLambertMaterial;
-  m.map = t.tex;
-  m.vertexColors = true;
+  angle.tex.wrapS = angle.tex.wrapT = RepeatWrapping;
+  angle.tex.repeat.set(220 / GROUND_TILE, 220 / GROUND_TILE);
+  angle.tex.anisotropy = 4;
+  const material2 = ground.material as MeshLambertMaterial;
+  material2.map = angle.tex;
+  material2.vertexColors = true;
   // the broad drifts: a coarse grid of heights, smoothed, as how light or dark the ground is at each corner
-  const geo = ground.geometry, pos = geo.attributes.position, n = 12, grid = Array.from({ length: (n + 1) ** 2 }, () => roll());
-  const at = (i: number, j: number) => grid[Math.min(n, i) * (n + 1) + Math.min(n, j)];
+  const geo = ground.geometry, pos = geo.attributes.position, count2 = 12, grid = Array.from({ length: (count2 + 1) ** 2 }, () => roll());
+  const at = (i: number, j: number) => grid[Math.min(count2, i) * (count2 + 1) + Math.min(count2, j)];
   const col: number[] = [];
-  for (let v = 0; v < pos.count; v++) {
-    const u = (pos.getX(v) / 220 + 0.5) * n, w = (pos.getY(v) / 220 + 0.5) * n, i = Math.floor(u), j = Math.floor(w);
-    const fu = u - i, fw = w - j, su = fu * fu * (3 - 2 * fu), sw = fw * fw * (3 - 2 * fw);
-    const k = (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sw) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sw;
-    const b = 0.93 + k * 0.07;
-    col.push(b, b, b * 0.985);
+  for (let index = 0; index < pos.count; index++) {
+    const progress = (pos.getX(index) / 220 + 0.5) * count2, width = (pos.getY(index) / 220 + 0.5) * count2, i = Math.floor(progress), j = Math.floor(width);
+    const fu = progress - i, fw = width - j, su = fu * fu * (3 - 2 * fu), sw = fw * fw * (3 - 2 * fw);
+    const factor = (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sw) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sw;
+    const second = 0.93 + factor * 0.07;
+    col.push(second, second, second * 0.985);
   }
   geo.setAttribute('color', new Float32BufferAttribute(col, 3));
 }, dice(0x6A0E));
@@ -106,11 +106,11 @@ apart(() => {
 /** The bay as it always was. */
 const SEA = { ...BAY.sea, x1: BAY.x1, z1: BAY.shore }, SHADE = 34;
 /** A piece of the bay from z0 to z1 (north to south), its colour pinned to where it lies: deep beyond SHADE. */
-function pinned(g: PlaneGeometry, z0: number, z1: number) {
-  const p = g.attributes.position, uv = g.attributes.uv, cz = (z0 + z1) / 2;
+function pinned(planeGeometry: PlaneGeometry, z0: number, z1: number) {
+  const point = planeGeometry.attributes.position, uv = planeGeometry.attributes.uv, cz = (z0 + z1) / 2;
   // (lying flat, its own y runs north: the shore's at v 0)
-  for (let i = 0; i < p.count; i++) uv.setY(i, (SEA.z1 - (cz - p.getY(i))) / SHADE);
-  return g;
+  for (let i = 0; i < point.count; i++) uv.setY(i, (SEA.z1 - (cz - point.getY(i))) / SHADE);
+  return planeGeometry;
 }
 // Low: a flat sea with a strip of foam along the shore and down the dock's side.
 const flatSea = quietly(() => new Group());
@@ -128,63 +128,63 @@ sideFoam.rotation.x = -Math.PI / 2; sideFoam.position.set(SEA.x1, 0.02, (BAY.z0 
 const SEA_Y = 0.045;
 /** A rolling piece of the bay from (x0, z0) to (x1, z1) (the bay as it always was is pinned as it's made). */
 function rolling(x0: number, x1: number, z0: number, z1: number) {
-  const g = seaGeometry(x1 - x0, z1 - z0), sea = new Mesh(z0 === SEA.z0 && x0 === SEA.x0 ? g : pinned(g, z0, z1), seaMaterial(waterTex.tex));
+  const planeGeometry = seaGeometry(x1 - x0, z1 - z0), sea = new Mesh(z0 === SEA.z0 && x0 === SEA.x0 ? planeGeometry : pinned(planeGeometry, z0, z1), seaMaterial(waterTex.tex));
   sea.rotation.x = -Math.PI / 2; sea.position.set((x0 + x1) / 2, SEA_Y, (z0 + z1) / 2); sea.receiveShadow = true;
   return sea;
 }
 high(scene, () => {
-  const g = new Group();
-  g.add(rolling(SEA.x0, SEA.x1, SEA.z0, SEA.z1));
+  const group = new Group();
+  group.add(rolling(SEA.x0, SEA.x1, SEA.z0, SEA.z1));
   // (the rest of the bay on dice of its own, so nothing built after it changes: west of it, and out to sea beyond both)
-  g.add(...apart(() => [rolling(BAY.x0, SEA.x0, SEA.z0, SEA.z1), rolling(BAY.x0, SEA.x1, BAY.z0, SEA.z0)], dice(0xBA7)));
+  group.add(...apart(() => [rolling(BAY.x0, SEA.x0, SEA.z0, SEA.z1), rolling(BAY.x0, SEA.x1, BAY.z0, SEA.z0)], dice(0xBA7)));
   for (const lap of [0, 0.32]) {
     const shore = foamStrip(bayW, 0.3, lap); shore.position.set((BAY.x0 + SEA.x1) / 2, SEA_Y + 0.07 + lap * 0.02, -6.62);
     shore.rotation.z = Math.PI; // its wobbling edge out to sea
     const side = foamStrip(bayD, 0.3, lap); side.position.set(SEA.x1, SEA_Y + 0.07 + lap * 0.02, (BAY.z0 + SEA.z1) / 2);
     side.rotation.z = -Math.PI / 2;
-    g.add(shore, side);
+    group.add(shore, side);
   }
-  g.add(cloudShadows(FY + 0.013));
-  return g;
+  group.add(cloudShadows(FY + 0.013));
+  return group;
 }, flatSea);
 
 // Low: flat white discs. High: slabs of ice with rounded edges and snow on top, rocking on the swell in a ring of foam.
 const floes: { m: Mesh; hi: Group; ph: number; sx: number; sz: number }[] = [];
 for (let i = 0; i < 9; i++) {
-  const m = mesh(G.cyl, 0xFFFFFF, rand(-20, 5), 0.03, rand(-30, -16));
-  m.scale.set(rand(.5, 1.4), 0.12, rand(.4, 1.1));
-  scene.add(m);
-  const f = { m, hi: quietly(() => new Group()), ph: rand(0, 6), sx: m.scale.x, sz: m.scale.z };
+  const mesh2 = mesh(G.cyl, 0xFFFFFF, rand(-20, 5), 0.03, rand(-30, -16));
+  mesh2.scale.set(rand(.5, 1.4), 0.12, rand(.4, 1.1));
+  scene.add(mesh2);
+  const item = { m: mesh2, hi: quietly(() => new Group()), ph: rand(0, 6), sx: mesh2.scale.x, sz: mesh2.scale.z };
   high(scene, () => {
     // the outer group shows on High, the inner one melts away with the seasons
-    const g = new Group();
-    g.position.copy(m.position);
-    g.rotation.y = jitter(0, 6);
+    const group = new Group();
+    group.position.copy(mesh2.position);
+    group.rotation.y = jitter(0, 6);
     const ice = FLOES[i % FLOES.length].mesh(false);
-    ice.scale.set(f.sx, 1, f.sz);
-    const ring = foamRing(Math.max(f.sx, f.sz) * 1.05); ring.position.y = 0.03;
-    f.hi.add(ice, ring);
-    g.add(f.hi);
-    return g;
-  }, m);
-  floes.push(f);
+    ice.scale.set(item.sx, 1, item.sz);
+    const ring = foamRing(Math.max(item.sx, item.sz) * 1.05); ring.position.y = 0.03;
+    item.hi.add(ice, ring);
+    group.add(item.hi);
+    return group;
+  }, mesh2);
+  floes.push(item);
 }
 // the floes melt away by summer and start to form again in autumn (season.ts FLOE_SIZE)
 onBlend(() => {
-  const k = amount(FLOE_SIZE);
-  for (const f of floes) {
-    f.m.scale.x = f.sx * k; f.m.scale.z = f.sz * k; f.m.visible = k > 0.01;
-    f.hi.scale.set(k, 1, k); f.hi.visible = k > 0.01;
+  const factor = amount(FLOE_SIZE);
+  for (const floe of floes) {
+    floe.m.scale.x = floe.sx * factor; floe.m.scale.z = floe.sz * factor; floe.m.visible = factor > 0.01;
+    floe.hi.scale.set(factor, 1, factor); floe.hi.visible = factor > 0.01;
   }
 });
 /** Floes bob on the water (and on High rock with the swell, the foam round them breathing); `at` is where the camera looks. */
 export function updFloes(time: number, at: Vector3) {
-  for (const f of floes) {
-    const bob = Math.sin(time * 1.3 + f.ph);
-    f.m.position.y = 0.03 + bob * 0.03;
-    f.hi.position.y = SEA_Y + 0.03 + bob * 0.03;
-    f.hi.rotation.x = Math.sin(time * 0.9 + f.ph * 2) * 0.05;
-    f.hi.rotation.z = Math.cos(time * 1.1 + f.ph) * 0.05;
+  for (const floe of floes) {
+    const bob = Math.sin(time * 1.3 + floe.ph);
+    floe.m.position.y = 0.03 + bob * 0.03;
+    floe.hi.position.y = SEA_Y + 0.03 + bob * 0.03;
+    floe.hi.rotation.x = Math.sin(time * 0.9 + floe.ph * 2) * 0.05;
+    floe.hi.rotation.z = Math.cos(time * 1.1 + floe.ph) * 0.05;
   }
   updSea(time, at);
 }
@@ -194,19 +194,19 @@ export function updFloes(time: number, at: Vector3) {
 // autumn and petals in spring; rounded pilings lashed with rope, snow-capped in winter, in rings of foam; iron
 // bollards, a coil of rope and a life ring along the water's edge.
 const deckSide = mat(0x9C6644);
-function deck(w: number, d: number, z: number, rx: number, ry: number) {
-  const g = quietly(() => new Group()); g.position.z = z; scene.add(g);
+function deck(width: number, distance: number, z: number, rx: number, ry: number) {
+  const group = quietly(() => new Group()); group.position.z = z; scene.add(group);
   const top = new MeshLambertMaterial({ map: planks('#C3875D', '#CF946A', rx, ry) });
-  const m = new Mesh(new BoxGeometry(w, 0.3, d), [deckSide, deckSide, top, deckSide, deckSide, deckSide]);
-  m.receiveShadow = true; g.add(m);
-  high(g, () => {
+  const mesh3 = new Mesh(new BoxGeometry(width, 0.3, distance), [deckSide, deckSide, top, deckSide, deckSide, deckSide]);
+  mesh3.receiveShadow = true; group.add(mesh3);
+  high(group, () => {
     const hi = new Group();
-    hi.add(deckBoards(w, d, FY, rx, ry).mesh(false));
-    hi.add(seasonLayer(scatter(w - 0.5, d - 0.5, FY + 0.004, Math.round(w * d / 1.1), [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C]).mesh(false), FALLEN));
-    hi.add(seasonLayer(scatter(w - 0.5, d - 0.5, FY + 0.004, Math.round(w * d / 1.6), [0xFF9EC4, 0xFFB7D3, 0xF78FB3]).mesh(false), PETALS));
+    hi.add(deckBoards(width, distance, FY, rx, ry).mesh(false));
+    hi.add(seasonLayer(scatter(width - 0.5, distance - 0.5, FY + 0.004, Math.round(width * distance / 1.1), [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C]).mesh(false), FALLEN));
+    hi.add(seasonLayer(scatter(width - 0.5, distance - 0.5, FY + 0.004, Math.round(width * distance / 1.6), [0xFF9EC4, 0xFFB7D3, 0xF78FB3]).mesh(false), PETALS));
     return hi;
-  }, m);
-  return g;
+  }, mesh3);
+  return group;
 }
 /** The stage 1 dock, and the stage 2 dock (its north half; the restaurant takes the rest). Only one shows at a time. */
 const deck1 = deck(16, 14.5, 0.75, 4, 4);
@@ -215,23 +215,23 @@ deck2.visible = false;
 const posts = quietly(() => new Group());
 scene.add(posts);
 for (let x = -7.5; x <= 7.5; x += 2.5) {
-  const p = mesh(G.cyl, 0x8A5A3B, x, -0.1, -6.65, true);
-  p.scale.set(0.18, 0.6, 0.18); posts.add(p);
+  const point = mesh(G.cyl, 0x8A5A3B, x, -0.1, -6.65, true);
+  point.scale.set(0.18, 0.6, 0.18); posts.add(point);
 }
 high(scene, () => {
-  const g = new Group(), wood = new Build(), snow = new Build(), PH = 0.52;
+  const group = new Group(), wood = new Build(), snow = new Build(), PH = 0.52;
   for (let x = -7.5; x <= 7.5; x += 2.5) {
     wood.addAll(piling(PH), atXZ(x, -0.3, -6.65));
     snow.addAll(pilingSnow(PH), atXZ(x, -0.3, -6.65));
-    const ring = foamRing(0.32); ring.position.set(x, SEA_Y + 0.05, -6.65); g.add(ring);
+    const ring = foamRing(0.32); ring.position.set(x, SEA_Y + 0.05, -6.65); group.add(ring);
   }
-  g.add(wood.mesh(), seasonLayer(snow.mesh(false), SNOWY));
+  group.add(wood.mesh(), seasonLayer(snow.mesh(false), SNOWY));
   const deco = new Build();
   for (const x of [-2.6, 5.3, 6.9]) deco.addAll(bollard(), atXZ(x, FY, -6.38));
   deco.addAll(ropeCoil(), atXZ(4.85, FY, -6.0));
   deco.addAll(lifeRing(), atXZ(7.6, FY + 0.62, -4.6, Math.PI / 2));
-  g.add(deco.mesh());
-  return g;
+  group.add(deco.mesh());
+  return group;
 }, posts);
 
 // ---------- the pier ----------
@@ -240,30 +240,30 @@ high(scene, () => {
 // in autumn and petals in spring; rounded pilings lashed with rope, snow-capped in winter, in rings of foam; and two
 // bollards along the arm's far edge.
 {
-  const { x0, x1, edge, ramp, row, arm } = PIER, W = x1 - x0, SLAB = 0.15;
+  const { x0, x1, edge, ramp, row, arm } = PIER, winner = x1 - x0, SLAB = 0.15;
   /** A stretch of it, `w` by `d` (`d / row` rows of boards), its top's middle at (x, y, z), tilted `tilt` up to the north. */
-  const stretch = (x: number, z: number, w: number, d: number, y: number, tilt: number, leaves: boolean) => {
-    const g = quietly(() => new Group());
-    g.position.set(x, y, z); g.rotation.x = tilt;
-    scene.add(g);
-    const rx = w / 4, ry = Math.round(d / row) / 8;
+  const stretch = (x: number, z: number, width: number, distance: number, y: number, tilt: number, leaves: boolean) => {
+    const group = quietly(() => new Group());
+    group.position.set(x, y, z); group.rotation.x = tilt;
+    scene.add(group);
+    const rx = width / 4, ry = Math.round(distance / row) / 8;
     const top = new MeshLambertMaterial({ map: planks('#C3875D', '#CF946A', rx, ry) });
-    const m = new Mesh(new BoxGeometry(w, SLAB, d), [deckSide, deckSide, top, deckSide, deckSide, deckSide]);
-    m.position.y = -SLAB / 2; m.receiveShadow = true; g.add(m);
-    high(g, () => {
+    const mesh3 = new Mesh(new BoxGeometry(width, SLAB, distance), [deckSide, deckSide, top, deckSide, deckSide, deckSide]);
+    mesh3.position.y = -SLAB / 2; mesh3.receiveShadow = true; group.add(mesh3);
+    high(group, () => {
       const hi = new Group();
       // the clouds' shadows pass over it as over the dock (their sheet over the dock lies under its boards)
-      hi.add(deckBoards(w, d, 0, rx, ry).mesh(false), cloudShadows(0.013, { w, d }));
+      hi.add(deckBoards(width, distance, 0, rx, ry).mesh(false), cloudShadows(0.013, { w: width, d: distance }));
       if (leaves) {
-        hi.add(seasonLayer(scatter(w - 0.3, d - 0.3, 0.004, Math.round(w * d / 1.1), [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C]).mesh(false), FALLEN));
-        hi.add(seasonLayer(scatter(w - 0.3, d - 0.3, 0.004, Math.round(w * d / 1.6), [0xFF9EC4, 0xFFB7D3, 0xF78FB3]).mesh(false), PETALS));
+        hi.add(seasonLayer(scatter(width - 0.3, distance - 0.3, 0.004, Math.round(width * distance / 1.1), [0xE0812E, 0xC2562B, 0xF2B640, 0xB8642C]).mesh(false), FALLEN));
+        hi.add(seasonLayer(scatter(width - 0.3, distance - 0.3, 0.004, Math.round(width * distance / 1.6), [0xFF9EC4, 0xFFB7D3, 0xF78FB3]).mesh(false), PETALS));
       }
       return hi;
-    }, m);
+    }, mesh3);
   };
   const cx = (x0 + x1) / 2, rise = PIER.y - FY, stem = edge - ramp - arm.z1;
-  stretch(cx, edge - ramp / 2, W, Math.hypot(ramp, rise), (FY + PIER.y) / 2, Math.atan2(rise, ramp), false);
-  stretch(cx, edge - ramp - stem / 2, W, stem, PIER.y, 0, true);
+  stretch(cx, edge - ramp / 2, winner, Math.hypot(ramp, rise), (FY + PIER.y) / 2, Math.atan2(rise, ramp), false);
+  stretch(cx, edge - ramp - stem / 2, winner, stem, PIER.y, 0, true);
   stretch((arm.x0 + x1) / 2, (arm.z1 + arm.z0) / 2, x1 - arm.x0, arm.z1 - arm.z0, PIER.y, 0, true);
   // its pilings: down both sides of the stem, round the arm's corners and along it
   const out = 0.05, at: [number, number][] = [
@@ -273,21 +273,21 @@ high(scene, () => {
   const posts = quietly(() => new Group());
   scene.add(posts);
   for (const [x, z] of at) {
-    const p = mesh(G.cyl, 0x8A5A3B, x, -0.1 + rise, z, true);
-    p.scale.set(0.18, 0.6, 0.18); posts.add(p);
+    const mesh3 = mesh(G.cyl, 0x8A5A3B, x, -0.1 + rise, z, true);
+    mesh3.scale.set(0.18, 0.6, 0.18); posts.add(mesh3);
   }
   high(scene, () => {
-    const g = new Group(), wood = new Build(), snow = new Build(), PH = 0.52 + rise;
+    const group = new Group(), wood = new Build(), snow = new Build(), PH = 0.52 + rise;
     for (const [x, z] of at) {
       wood.addAll(piling(PH), atXZ(x, -0.3, z));
       snow.addAll(pilingSnow(PH), atXZ(x, -0.3, z));
-      const ring = foamRing(0.32); ring.position.set(x, SEA_Y + 0.05, z); g.add(ring);
+      const ring = foamRing(0.32); ring.position.set(x, SEA_Y + 0.05, z); group.add(ring);
     }
-    g.add(wood.mesh(), seasonLayer(snow.mesh(false), SNOWY));
+    group.add(wood.mesh(), seasonLayer(snow.mesh(false), SNOWY));
     const deco = new Build();
     for (const x of [0.95, 3.4]) deco.addAll(bollard(), atXZ(x, PIER.y, arm.z0 + 0.13));
-    g.add(deco.mesh());
-    return g;
+    group.add(deco.mesh());
+    return group;
   }, posts);
 }
 
@@ -305,14 +305,14 @@ const logs: Part[] = [], logs1: Part[] = [];
 /** Each log on High, in order along its stretch of fence, and which mesh it's baked into ('gap' ones stand alone). */
 const hiLogs: { x: number; z: number; h: number; into: Part[] | Object3D; along: 'x' | 'z' }[] = [];
 function log(x: number, z: number, into: Part[] | null, along: 'x' | 'z') {
-  const h = rand(.78, .98);
-  const at: Part['at'] = [x, FY + h / 2 - 0.05, z];
-  if (into) { into.push({ geo: G.log, at, scale: [1, h, 1] }); hiLogs.push({ x, z, h, into, along }); return null; }
-  const g = quietly(() => new Group()); scene.add(g);
-  const l = mesh(G.log, 0xB0724A, ...at, true);
-  l.scale.y = h; g.add(l);
-  hiLogs.push({ x, z, h, into: g, along });
-  return g;
+  const height = rand(.78, .98);
+  const at: Part['at'] = [x, FY + height / 2 - 0.05, z];
+  if (into) { into.push({ geo: G.log, at, scale: [1, height, 1] }); hiLogs.push({ x, z, h: height, into, along }); return null; }
+  const group = quietly(() => new Group()); scene.add(group);
+  const left = mesh(G.log, 0xB0724A, ...at, true);
+  left.scale.y = height; group.add(left);
+  hiLogs.push({ x, z, h: height, into: group, along });
+  return group;
 }
 for (let z = -6.2; z <= 8; z += 0.5) {
   if (z > QUAY.z0 && z < QUAY.z1 + 0.15) quayLogs.push(log(-7.85, z, null, 'z')!);
@@ -325,8 +325,8 @@ for (let x = -7.35; x <= 7.9; x += 0.5) {
 for (let z = -6.2; z < 7.6; z += 0.5) {
   if (Math.abs(z - HOUSE_PATH_Z) < 0.5) continue; // the gap for the path to her house
   const gap = z > -2.3 && z < 0.3;
-  const l = log(7.85, z, gap ? null : z > 1.3 ? logs1 : logs, 'z');
-  if (l) gapLogs.push(l);
+  const group = log(7.85, z, gap ? null : z > 1.3 ? logs1 : logs, 'z');
+  if (group) gapLogs.push(group);
 }
 const lowFence = mesh(bake(logs), 0xB0724A, 0, 0, 0, true), lowFence1 = mesh(bake(logs1), 0xB0724A, 0, 0, 0, true);
 scene.add(lowFence);
@@ -334,22 +334,22 @@ fence1.add(lowFence1);
 {
   // lashed to the next log along, if it's in the same mesh and right beside it
   const wood = new Map<Part[] | Object3D, Build>(), snow = new Map<Part[] | Object3D, Build>();
-  hiLogs.forEach((l, i) => {
-    const n = hiLogs[i + 1], next = n && n.into === l.into && n.along === l.along && Math.hypot(n.x - l.x, n.z - l.z) < 0.6;
-    const m = atXZ(l.x, FY - 0.05, l.z);
-    if (!wood.has(l.into)) { wood.set(l.into, new Build()); snow.set(l.into, new Build()); }
+  hiLogs.forEach((hiLog, i) => {
+    const count2 = hiLogs[i + 1], next = count2 && count2.into === hiLog.into && count2.along === hiLog.along && Math.hypot(count2.x - hiLog.x, count2.z - hiLog.z) < 0.6;
+    const matrix = atXZ(hiLog.x, FY - 0.05, hiLog.z);
+    if (!wood.has(hiLog.into)) { wood.set(hiLog.into, new Build()); snow.set(hiLog.into, new Build()); }
     quietly(() => {
-      wood.get(l.into)!.addAll(fenceLog(l.h, next ? 0.5 : 0, l.along), m);
-      snow.get(l.into)!.addAll(logSnow(l.h), m);
+      wood.get(hiLog.into)!.addAll(fenceLog(hiLog.h, next ? 0.5 : 0, hiLog.along), matrix);
+      snow.get(hiLog.into)!.addAll(logSnow(hiLog.h), matrix);
     });
   });
   const lowOf = (into: Part[] | Object3D) => into === logs ? lowFence : into === logs1 ? lowFence1 : (into as Object3D).children[0];
   const parentOf = (into: Part[] | Object3D) => into === logs ? scene : into === logs1 ? fence1 : into as Object3D;
-  for (const [into, b] of wood) {
+  for (const [into, second] of wood) {
     high(parentOf(into), () => {
-      const g = new Group();
-      g.add(b.mesh(), seasonLayer(snow.get(into)!.mesh(false), SNOWY));
-      return g;
+      const group2 = new Group();
+      group2.add(second.mesh(), seasonLayer(snow.get(into)!.mesh(false), SNOWY));
+      return group2;
     }, lowOf(into));
   }
 }
@@ -362,21 +362,21 @@ const dashGeo = new PlaneGeometry(0.12, 0.9), dashMat = new MeshBasicMaterial({ 
  * her house crosses, and snow ploughed up against the kerbs in winter.
  */
 function road(x: number) {
-  const g = new Group(); g.position.x = x; scene.add(g);
-  const r = mesh(new PlaneGeometry(ROAD_HALF * 2, 130), 0x6B7785);
-  r.rotation.x = -Math.PI / 2; g.add(r);
+  const group2 = new Group(); group2.position.x = x; scene.add(group2);
+  const mesh4 = mesh(new PlaneGeometry(ROAD_HALF * 2, 130), 0x6B7785);
+  mesh4.rotation.x = -Math.PI / 2; group2.add(mesh4);
   const dashes: Part[] = [];
   for (let z = -64; z < 64; z += 2.2) dashes.push({ geo: dashGeo, at: [0, 0.01, z], rot: [-Math.PI / 2, 0, 0] });
   const lines = new Mesh(bake(dashes), dashMat);
-  g.add(lines);
+  group2.add(lines);
   const low = quietly(() => new Group());
-  low.add(r, lines); g.add(low);
-  high(g, () => {
+  low.add(mesh4, lines); group2.add(low);
+  high(group2, () => {
     const hi = new Group(), { road: tar, snow } = roadProp(130, ROAD_HALF, [HOUSE_PATH_Z]);
     hi.add(tar.mesh(false), seasonLayer(snow.mesh(false), SNOWY));
     return hi;
   }, low);
-  return g;
+  return group2;
 }
 /** The road past the sled window, and in stage 2 the one past the takeout kiosk, east of the restaurant. */
 export const ROAD1_X = 9.75, ROAD2_X = 14.2;
@@ -392,7 +392,7 @@ road2.add(roadOn(ROAD2_X));
 // ---------- trees and snow ----------
 // Trees are baked into a few big meshes per stage (one per material), which is far cheaper to draw than
 // hundreds of little ones. Each group sits at ground level, so scaling it vertically grows or sinks its trees.
-const TIERS: [r: number, h: number, y: number][] = [[0.75, 0.9, 0.75], [0.58, 0.8, 1.3], [0.4, 0.7, 1.8]];
+const TIERS: [radius: number, height: number, y: number][] = [[0.75, 0.9, 0.75], [0.58, 0.8, 1.3], [0.4, 0.7, 1.8]];
 /**
  * Trunks, the needles' two shades, the snow on them and the snow mounds. The needles turn in autumn, the snow turns
  * to blossom in spring, leaves in summer and gold in autumn, and the mounds are bushes out of winter.
@@ -403,15 +403,15 @@ export const TREE_MATS: Material[] = [
 type Batch = Part[][];
 const newBatch = (): Batch => TREE_MATS.map(() => []);
 
-function addTree(b: Batch, x: number, z: number, s: number, r = rand(0, 6)) {
-  b[0].push({ geo: G.cyl, at: [x, 0.25 * s, z], scale: [.12 * s, .5 * s, .12 * s] });
-  TIERS.forEach(([rad, h, y], i) => {
-    b[1 + i % 2].push({ geo: G.cone, at: [x, y * s, z], rot: [0, r, 0], scale: [rad * s, h * s, rad * s] });
-    b[3].push({ geo: G.cone, at: [x, (y + h * .28) * s, z], rot: [0, r, 0], scale: [rad * .62 * s, h * .46 * s, rad * .62 * s] });
+function addTree(batch: Batch, x: number, z: number, scale2: number, radius = rand(0, 6)) {
+  batch[0].push({ geo: G.cyl, at: [x, 0.25 * scale2, z], scale: [.12 * scale2, .5 * scale2, .12 * scale2] });
+  TIERS.forEach(([rad, height, y], i) => {
+    batch[1 + i % 2].push({ geo: G.cone, at: [x, y * scale2, z], rot: [0, radius, 0], scale: [rad * scale2, height * scale2, rad * scale2] });
+    batch[3].push({ geo: G.cone, at: [x, (y + height * .28) * scale2, z], rot: [0, radius, 0], scale: [rad * .62 * scale2, height * .46 * scale2, rad * .62 * scale2] });
   });
 }
-function addMound(b: Batch, x: number, z: number) {
-  b[4].push({ geo: G.sphere, at: [x, 0, z], scale: [rand(.6, 1.6), rand(.25, .5), rand(.6, 1.4)] });
+function addMound(batch: Batch, x: number, z: number) {
+  batch[4].push({ geo: G.sphere, at: [x, 0, z], scale: [rand(.6, 1.6), rand(.25, .5), rand(.6, 1.4)] });
 }
 /**
  * A batch's trees (and mounds) baked into one mesh per material. On High they're the same trees from the same parts,
@@ -419,45 +419,45 @@ function addMound(b: Batch, x: number, z: number) {
  */
 /** How big a patch of High trees is baked together (metres each way). */
 const TREE_PATCH = 14;
-function batchGroup(b: Batch) {
-  const g = new Group();
-  b.forEach((parts, i) => {
+function batchGroup(batch: Batch) {
+  const group2 = new Group();
+  batch.forEach((parts, i) => {
     if (!parts.length) return;
-    const m = mesh(bake(parts), TREE_MATS[i], 0, 0, 0, i < 3);
-    g.add(m);
+    const mesh4 = mesh(bake(parts), TREE_MATS[i], 0, 0, 0, i < 3);
+    group2.add(mesh4);
   });
   const low = quietly(() => new Group());
   // (a batch the luck left with no trees has nothing to move, and three.js logs an error for an empty add)
-  if (g.children.length) low.add(...g.children);
-  g.add(low);
-  high(g, () => {
+  if (group2.children.length) low.add(...group2.children);
+  group2.add(low);
+  high(group2, () => {
     // baked in patches of ground, so the ones off screen (and outside the sun's shadow) aren't drawn at all
     const hi = new Group(), patches = new Map<string, { trunks: Build; needles: Build[]; drift: Build; bushes: Build }>();
-    const patch = (p: Part) => {
-      const k = `${Math.floor(p.at[0] / TREE_PATCH)},${Math.floor(p.at[2] / TREE_PATCH)}`;
-      let t = patches.get(k);
-      if (!t) patches.set(k, t = { trunks: new Build(), needles: [new Build(), new Build()], drift: new Build(), bushes: new Build() });
-      return t;
+    const patch = (part: Part) => {
+      const key = `${Math.floor(part.at[0] / TREE_PATCH)},${Math.floor(part.at[2] / TREE_PATCH)}`;
+      let time2 = patches.get(key);
+      if (!time2) patches.set(key, time2 = { trunks: new Build(), needles: [new Build(), new Build()], drift: new Build(), bushes: new Build() });
+      return time2;
     };
-    for (const p of b[0]) pineTrunk(patch(p).trunks, p);
-    for (const i of [1, 2]) for (const p of b[i]) { const t = patch(p); pineTier(t.needles[i - 1], t.drift, p, i === 2); }
-    for (const p of b[4]) bush(patch(p).bushes, p);
+    for (const part of batch[0]) pineTrunk(patch(part).trunks, part);
+    for (const i of [1, 2]) for (const part2 of batch[i]) { const time2 = patch(part2); pineTier(time2.needles[i - 1], time2.drift, part2, i === 2); }
+    for (const part3 of batch[4]) bush(patch(part3).bushes, part3);
     for (const { trunks, needles, drift, bushes } of patches.values()) {
       if (!trunks.empty) hi.add(trunks.mesh());
-      needles.forEach((n, i) => { if (!n.empty) hi.add(n.mesh(true, TREE_MATS[1 + i] as MeshLambertMaterial)); });
+      needles.forEach((build2, i) => { if (!build2.empty) hi.add(build2.mesh(true, TREE_MATS[1 + i] as MeshLambertMaterial)); });
       if (!drift.empty) hi.add(drift.mesh(false, TREE_MATS[3] as MeshLambertMaterial));
       if (!bushes.empty) hi.add(bushes.mesh(false, TREE_MATS[4] as MeshLambertMaterial));
     }
     return hi;
   }, low);
-  return g;
+  return group2;
 }
 
 /** Snowy pines at the given spots (x, z, size, and optionally which way they're turned), baked into one group. */
-export function treeGroup(spots: [x: number, z: number, s: number, r?: number][]) {
-  const b = newBatch();
-  for (const [x, z, s, r] of spots) addTree(b, x, z, s, r);
-  return batchGroup(b);
+export function treeGroup(spots: [x: number, z: number, scale: number, radius?: number][]) {
+  const batch = newBatch();
+  for (const [x, z, scale2, radius] of spots) addTree(batch, x, z, scale2, radius);
+  return batchGroup(batch);
 }
 
 /** Neither stage has trees on the path to her house or round her yard. */
@@ -490,16 +490,16 @@ const both = newBatch(), only1 = newBatch(), only2 = newBatch();
 export const treeSpots: { x: number; z: number; one: boolean; two: boolean }[] = [];
 for (let i = 0, placed = 0; i < 900 && placed < 96; i++) {
   const x = rand(-44, 34), z = rand(-8, 40);
-  const a = treeOK1(x, z), b = treeOK2(x, z);
-  if (!a && !b) continue;
-  addTree(a && b ? both : a ? only1 : only2, x, z, rand(.8, 1.3));
-  treeSpots.push({ x, z, one: a, two: b });
+  const enabled = treeOK1(x, z), enabled2 = treeOK2(x, z);
+  if (!enabled && !enabled2) continue;
+  addTree(enabled && enabled2 ? both : enabled ? only1 : only2, x, z, rand(.8, 1.3));
+  treeSpots.push({ x, z, one: enabled, two: enabled2 });
   placed++;
 }
 for (let i = 0; i < 40; i++) {
   const x = rand(-36, 30), z = rand(-6, 34);
-  const a = treeOK1(x, z), b = treeOK2(x, z);
-  if (a || b) addMound(a && b ? both : a ? only1 : only2, x, z);
+  const first = treeOK1(x, z), enabled3 = treeOK2(x, z);
+  if (first || enabled3) addMound(first && enabled3 ? both : first ? only1 : only2, x, z);
 }
 const trees1 = batchGroup(only1), trees2 = batchGroup(only2);
 scene.add(batchGroup(both), trees1, trees2);
@@ -517,7 +517,7 @@ export function swapDecks() {
 }
 
 /** The casino harbor's gap in the west fence, onto its quay. */
-export const openQuayGap = () => quayLogs.forEach(l => { l.visible = false; });
+export const openQuayGap = () => quayLogs.forEach(object => { object.visible = false; });
 
 /** Back to a full fence on the east side: the sled window's gap closes in stage 2. */
-export const closeGap = () => gapLogs.forEach(l => { l.visible = true; });
+export const closeGap = () => gapLogs.forEach(object => { object.visible = true; });

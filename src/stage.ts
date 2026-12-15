@@ -49,50 +49,50 @@ const DUSK = {
 /** Night, for Mr. Fugu's meeting (offer.ts): moonlight from high over the sea, a dark sky, the lanterns lit. The same
  *  whatever the season. */
 const NIGHT = { bg: 0x0B1426, sky: 0x4A5A86, grd: 0x14161F, sun: 0xA8BCFF, hemi: 0.4, sunI: 0.36, off: V(-4, 15, -9), glow: 1.0 };
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+const lerp = (first: number, second: number, factor: number) => first + (second - first) * factor;
 const dayC = new Color(), duskC = new Color(), nightC = new Color();
 /** Mixes a sky colour for the season and the time of day `k` into `out`. */
-const tone = (day: Swatch, dusk: Swatch, k: number, out: Color) => out.lerpColors(mix(day, dayC), mix(dusk, duskC), k);
+const tone = (day: Swatch, dusk: Swatch, factor: number, out: Color) => out.lerpColors(mix(day, dayC), mix(dusk, duskC), factor);
 /** How far it is from day to dusk, and how far night has fallen over that (0 none, 1 full night). */
 let mood = 0, night = 0;
 
 /** Blends the light from day (0) to stage 2's dusk (1): warmer, lower sun, lanterns and lamps on. Down in the cellar,
  *  its own light instead (the dusk waits for the player to come back up). */
-function setMood(k: number) {
-  mood = k;
+function setMood(factor: number) {
+  mood = factor;
   if (level.down) { cellarSky(); return; }
   // the clear-weather sky the rain at her house greys out from
-  tone(DAY.bg, DUSK.bg, k, sky.bg);
-  sky.hemi = lerp(DAY.hemi, DUSK.hemi, k) * Math.PI;
-  sky.sun = lerp(DAY.sunI, DUSK.sunI, k) * Math.PI;
+  tone(DAY.bg, DUSK.bg, factor, sky.bg);
+  sky.hemi = lerp(DAY.hemi, DUSK.hemi, factor) * Math.PI;
+  sky.sun = lerp(DAY.sunI, DUSK.sunI, factor) * Math.PI;
   (scene.background as Color).copy(sky.bg);
   fog.color.copy(sky.bg);
-  tone(DAY.sky, DUSK.sky, k, hemi.color);
-  tone(DAY.grd, DUSK.grd, k, hemi.groundColor);
+  tone(DAY.sky, DUSK.sky, factor, hemi.color);
+  tone(DAY.grd, DUSK.grd, factor, hemi.groundColor);
   hemi.intensity = sky.hemi;
-  tone(DAY.sun, DUSK.sun, k, sun.color);
+  tone(DAY.sun, DUSK.sun, factor, sun.color);
   sun.intensity = sky.sun;
-  sunOff.lerpVectors(DAY.off, DUSK.off, k);
+  sunOff.lerpVectors(DAY.off, DUSK.off, factor);
   if (night > 0) {
-    const n = night;
-    for (const [c, hex] of [[sky.bg, NIGHT.bg], [hemi.color, NIGHT.sky], [hemi.groundColor, NIGHT.grd], [sun.color, NIGHT.sun]] as const) c.lerp(nightC.setHex(hex), n);
-    sky.hemi = lerp(sky.hemi, NIGHT.hemi * Math.PI, n);
-    sky.sun = lerp(sky.sun, NIGHT.sunI * Math.PI, n);
+    const count = night;
+    for (const [color2, hex] of [[sky.bg, NIGHT.bg], [hemi.color, NIGHT.sky], [hemi.groundColor, NIGHT.grd], [sun.color, NIGHT.sun]] as const) color2.lerp(nightC.setHex(hex), count);
+    sky.hemi = lerp(sky.hemi, NIGHT.hemi * Math.PI, count);
+    sky.sun = lerp(sky.sun, NIGHT.sunI * Math.PI, count);
     (scene.background as Color).copy(sky.bg);
     fog.color.copy(sky.bg);
     hemi.intensity = sky.hemi;
     sun.intensity = sky.sun;
-    sunOff.lerp(NIGHT.off, n);
+    sunOff.lerp(NIGHT.off, count);
   }
-  const lit = Math.max(k, night);
-  glowMats.forEach(m => { m.emissiveIntensity = lerp(DAY.glow, DUSK.glow, lit); });
-  [...lamps, springLamp].forEach(l => { l.intensity = 9 * lit; });
+  const lit = Math.max(factor, night);
+  glowMats.forEach(material => { material.emissiveIntensity = lerp(DAY.glow, DUSK.glow, lit); });
+  [...lamps, springLamp].forEach(pointLight => { pointLight.intensity = 9 * lit; });
   nightSky(night);
 }
 
 /** Lets night fall (`k` up to 1) or lift (back to 0) over the day or dusk: for Mr. Fugu's meeting (offer.ts). */
-export function setNight(k: number) {
-  night = Math.max(0, Math.min(1, k));
+export function setNight(factor: number) {
+  night = Math.max(0, Math.min(1, factor));
   setMood(mood);
 }
 export const nightK = () => night;
@@ -122,7 +122,7 @@ export function setLevel(down: boolean) {
   player.g.wear();
   cellarLights(down);
   // the lamps above are off down here (every light costs every material in the scene)
-  [...lamps, springLamp].forEach(l => { l.visible = !down; });
+  [...lamps, springLamp].forEach(pointLight => { pointLight.visible = !down; });
   setMood(mood);
   view.zoom = down ? CELLAR_ZOOM : stage.n >= 2 ? STAGE2_ZOOM : 1;
   view.snap = true;
@@ -163,8 +163,8 @@ export function updLadder(dt: number) {
     return;
   }
   if (stage.n !== 3 || staging() || player.held) return;
-  const p = player.g.position;
-  const on = level.down ? d2xz(p, LADDER_PAD) < LADDER_PAD.r ** 2 : d2xz(p, HATCH_AT) < HATCH_R ** 2;
+  const point = player.g.position;
+  const on = level.down ? d2xz(point, LADDER_PAD) < LADDER_PAD.r ** 2 : d2xz(point, HATCH_AT) < HATCH_R ** 2;
   // once off the ladder (or out from under the hatch), stepping back on climbs again
   if (!on) { armed = true; linger = 0; return; }
   if (!armed) return;
@@ -177,41 +177,41 @@ export const STAGE2_ZOOM = 1.2;
 const OVERVIEW = 2.6;
 
 // ---------- timeline ----------
-const ease = (k: number) => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-const back = (k: number) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
-const clamp01 = (k: number) => Math.min(1, Math.max(0, k));
+const ease = (factor: number) => factor < .5 ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
+const back = (factor: number) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(factor - 1, 3) + c1 * Math.pow(factor - 1, 2); };
+const clamp01 = (factor: number) => Math.min(1, Math.max(0, factor));
 const OUT_DUR = 0.45, IN_DUR = 0.55, END = 6.6, END3 = 6.2;
 
-function setScale(o: Object3D, s: number, axis: Axis) {
-  s = Math.max(0.001, s);
-  if (axis === 'all') o.scale.setScalar(s);
-  else if (axis === 'y') o.scale.y = s;
-  else o.scale.x = s;
+function setScale(object: Object3D, scale2: number, axis: Axis) {
+  scale2 = Math.max(0.001, scale2);
+  if (axis === 'all') object.scale.setScalar(scale2);
+  else if (axis === 'y') object.scale.y = scale2;
+  else object.scale.x = scale2;
 }
 
 /** Advances the stage-up, if one is playing. */
 export function updStage(dt: number) {
   if (!transition.active) return;
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const t = transition.active.t += reduce ? dt * 3 : dt;
-  for (const a of transition.active.anims) {
-    const k = clamp01((t - a.t0) / (a.out ? OUT_DUR : IN_DUR));
-    setScale(a.o, a.out ? 1 - ease(k) : back(k), a.axis);
-    if (a.out && k >= 1) a.o.visible = false;
+  const time = transition.active.t += reduce ? dt * 3 : dt;
+  for (const anim of transition.active.anims) {
+    const factor = clamp01((time - anim.t0) / (anim.out ? OUT_DUR : IN_DUR));
+    setScale(anim.o, anim.out ? 1 - ease(factor) : back(factor), anim.axis);
+    if (anim.out && factor >= 1) anim.o.visible = false;
   }
-  const cues = transition.active.cues.filter(c => t >= c.t);
-  transition.active.cues = transition.active.cues.filter(c => t < c.t);
-  for (const c of cues) c.run();
+  const cues = transition.active.cues.filter(cue => time >= cue.t);
+  transition.active.cues = transition.active.cues.filter(cue => time < cue.t);
+  for (const cue of cues) cue.run();
   if (transition.active.kind === 3) {
-    if (t >= END3) transition.active = null;
+    if (time >= END3) transition.active = null;
     return;
   }
-  setMood(ease(clamp01((t - 1.4) / 2.6)));
+  setMood(ease(clamp01((time - 1.4) / 2.6)));
   // pull back over the map, hold, then come back down to the player
-  const pull = t < 4.4 ? ease(clamp01((t - 0.3) / 2.0)) : 1 - ease(clamp01((t - 4.4) / 2.0));
+  const pull = time < 4.4 ? ease(clamp01((time - 0.3) / 2.0)) : 1 - ease(clamp01((time - 4.4) / 2.0));
   view.k = pull;
-  view.zoom = lerp(t < 2.2 ? 1 : STAGE2_ZOOM, OVERVIEW, pull);
-  if (t >= END) { transition.active = null; view.k = 0; view.zoom = STAGE2_ZOOM; }
+  view.zoom = lerp(time < 2.2 ? 1 : STAGE2_ZOOM, OVERVIEW, pull);
+  if (time >= END) { transition.active = null; view.k = 0; view.zoom = STAGE2_ZOOM; }
 }
 
 /** A wider, sharper shadow map for stage 2's bigger view. */
@@ -235,44 +235,44 @@ export function enterStage2(silent: boolean, onMove = () => {}) {
   const staff = openRestaurant(silent);
   const patch = plantPatch();
   // Korki's statue goes out with the old stage and comes back in its new spot.
-  const movers = [korkiStatue()].filter((o): o is Group => o !== null);
+  const movers = [korkiStatue()].filter((group): group is Group => group !== null);
   const move = () => { moveKorki(); onMove(); };
   // (the market's runners stay on: in the restaurant they carry its fish, and its rice once there's a farmer; and the
   // sled window stays up, shut, with a sign for the takeout to come)
   const sign = shutSledWindow();
   const outs: [Object3D, Axis][] = [
-    ...[...C1.meshes, ...SLED.meshes].filter(m => m.visible && m !== SLED.meshes[0]).map((m): [Object3D, Axis] => [m, 'all']),
+    ...[...C1.meshes, ...SLED.meshes].filter(object => object.visible && object !== SLED.meshes[0]).map((object): [Object3D, Axis] => [object, 'all']),
     [marketLooks, 'y'], [stage1Only.fence, 'y'], [stage1Only.road, 'x'], [stage1Only.trees, 'y'],
-    ...movers.map((o): [Object3D, Axis] => [o, 'all']),
+    ...movers.map((group): [Object3D, Axis] => [group, 'all']),
   ];
   const swap = () => { swapDecks(); closeGap(); houseStage2(); };
   stage2Only.road.visible = true; stage2Only.trees.visible = true;
   if (silent) {
-    outs.forEach(([o]) => { o.visible = false; });
-    movers.forEach(o => { o.visible = true; });
+    outs.forEach(([object]) => { object.visible = false; });
+    movers.forEach(group => { group.visible = true; });
     swap(); move();
     handOver(marketLeftovers());
     setMood(1);
     view.zoom = STAGE2_ZOOM;
     return;
   }
-  const anims: Anim[] = outs.map(([o, axis], i) => ({ o, t0: 0.6 + i * 0.06, out: true, axis }));
+  const anims: Anim[] = outs.map(([object, axis], i) => ({ o: object, t0: 0.6 + i * 0.06, out: true, axis }));
   // in order: the floor and furniture, the building round them, the staff and stools, the front, then the farm
   const [floor, ...shell] = hallPieces;
   const ins: [Object3D, Axis, number][] = [
-    ...[floor, ...furniture, ...shell.slice(0, 3)].map((o): [Object3D, Axis, number] => [o, 'all', 0.12]),
-    ...staff.map((o): [Object3D, Axis, number] => [o, 'all', 0.04]),
-    ...shell.slice(3).map((o): [Object3D, Axis, number] => [o, 'all', 0.1]),
+    ...[floor, ...furniture, ...shell.slice(0, 3)].map((group): [Object3D, Axis, number] => [group, 'all', 0.12]),
+    ...staff.map((object): [Object3D, Axis, number] => [object, 'all', 0.04]),
+    ...shell.slice(3).map((group): [Object3D, Axis, number] => [group, 'all', 0.1]),
     [stage2Only.road, 'x', 0.1],
-    ...farmPieces.map((o): [Object3D, Axis, number] => [o, 'all', 0.14]),
-    ...patch.map((o): [Object3D, Axis, number] => [o, 'all', 0.05]),
+    ...farmPieces.map((group): [Object3D, Axis, number] => [group, 'all', 0.14]),
+    ...patch.map((group): [Object3D, Axis, number] => [group, 'all', 0.05]),
     ...(sign ? [[sign, 'all', 0.05] as [Object3D, Axis, number]] : []),
     [stage2Only.trees, 'y', 0],
   ];
   let t0 = 1.5;
-  for (const [o, axis, step] of ins) {
-    setScale(o, 0, axis);
-    anims.push({ o, t0, out: false, axis });
+  for (const [object, axis, step] of ins) {
+    setScale(object, 0, axis);
+    anims.push({ o: object, t0, out: false, axis });
     t0 += step;
   }
   transition.active = {
@@ -283,8 +283,8 @@ export function enterStage2(silent: boolean, onMove = () => {}) {
       {
         t: 1.4, run: () => {
           swap(); move();
-          transition.active!.anims = transition.active!.anims.filter(a => !(movers as Object3D[]).includes(a.o));
-          for (const o of movers) { o.visible = true; setScale(o, 0, 'all'); transition.active!.anims.push({ o, t0: 3.2, out: false, axis: 'all' }); }
+          transition.active!.anims = transition.active!.anims.filter(anim => !(movers as Object3D[]).includes(anim.o));
+          for (const mover of movers) { mover.visible = true; setScale(mover, 0, 'all'); transition.active!.anims.push({ o: mover, t0: 3.2, out: false, axis: 'all' }); }
         },
       },
       { t: 1.7, run: () => banner(null) },
@@ -340,9 +340,9 @@ export function enterStage3(silent: boolean) {
 /** What the player had in their arms upstairs goes back where it came from (fish to the pile, rice to the terraces'
  *  stack): going down, they start the cellar with empty hands. */
 function emptyArms() {
-  for (const m of player.back.items.splice(0)) {
-    const to = kindOf(m) === 'rice' ? fieldStack : pile;
-    if (to.hasRoom()) to.put(m); else scene.remove(m);
+  for (const mesh of player.back.items.splice(0)) {
+    const to = kindOf(mesh) === 'rice' ? fieldStack : pile;
+    if (to.hasRoom()) to.put(mesh); else scene.remove(mesh);
   }
 }
 

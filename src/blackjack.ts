@@ -12,8 +12,8 @@ export interface Card { rank: number; suit: Suit }
 
 const SUITS: Suit[] = ['♠', '♥', '♦', '♣'];
 const FACES: Record<number, string> = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' };
-export const rankName = (c: Card) => FACES[c.rank] ?? String(c.rank);
-export const isRed = (c: Card) => c.suit === '♥' || c.suit === '♦';
+export const rankName = (card: Card) => FACES[card.rank] ?? String(card.rank);
+export const isRed = (card: Card) => card.suit === '♥' || card.suit === '♦';
 
 /** How many decks the shoe holds. */
 export const DECKS = 6;
@@ -26,7 +26,7 @@ export const PLAYER_CUT = { min: 52, max: DECKS * 52 - 52 };
 /** A fresh shoe's cards, shuffled, the next one out last. */
 function shuffled(rng: () => number): Card[] {
   const cards: Card[] = [];
-  for (let d = 0; d < DECKS; d++) for (const suit of SUITS) for (let rank = 1; rank <= 13; rank++) cards.push({ rank, suit });
+  for (let distance = 0; distance < DECKS; distance++) for (const suit of SUITS) for (let rank = 1; rank <= 13; rank++) cards.push({ rank, suit });
   for (let i = cards.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [cards[i], cards[j]] = [cards[j], cards[i]];
@@ -37,13 +37,13 @@ function shuffled(rng: () => number): Card[] {
 /** A hand's best total, and whether an ace in it is still counting 11 (soft). */
 export function handValue(cards: Card[]) {
   let total = 0, aces = 0;
-  for (const c of cards) { total += Math.min(10, c.rank); if (c.rank === 1) aces++; }
+  for (const card of cards) { total += Math.min(10, card.rank); if (card.rank === 1) aces++; }
   const soft = aces > 0 && total + 10 <= 21;
   return { total: soft ? total + 10 : total, soft };
 }
 export const total = (cards: Card[]) => handValue(cards).total;
 /** A card's count, aces as 1: two cards that count the same (a king and a ten too) are a pair you can split. */
-const count = (c: Card) => Math.min(10, c.rank);
+const count = (card: Card) => Math.min(10, card.rank);
 const isPair = (cards: Card[]) => cards.length === 2 && count(cards[0]) === count(cards[1]);
 /** What insurance costs for a stake: half, in whole dollars. */
 export const insuranceCost = (stake: number) => Math.floor(stake / 2);
@@ -59,12 +59,12 @@ export interface Result { outcome: Outcome; payout: number }
  * split (`split`) can make 21 but never blackjack.
  */
 function score(player: Card[], dealer: Card[], stake: number, split: boolean): Result {
-  const p = total(player), d = total(dealer), natural = isBlackjack(player) && !split;
+  const point = total(player), distance = total(dealer), natural = isBlackjack(player) && !split;
   if (natural && !isBlackjack(dealer)) return { outcome: 'blackjack', payout: stake + Math.floor(stake * 1.5) };
-  if (p > 21) return { outcome: 'bust', payout: 0 };
+  if (point > 21) return { outcome: 'bust', payout: 0 };
   if (isBlackjack(dealer) && !natural) return { outcome: 'lose', payout: 0 };
-  if (d > 21 || p > d) return { outcome: 'win', payout: stake * 2 };
-  if (p === d) return { outcome: 'push', payout: stake };
+  if (distance > 21 || point > distance) return { outcome: 'win', payout: stake * 2 };
+  if (point === distance) return { outcome: 'push', payout: stake };
   return { outcome: 'lose', payout: 0 };
 }
 
@@ -86,9 +86,9 @@ export class Shoe {
 
   /** A shoe that deals exactly `cards`, in that order, as if it had just been shuffled and cut. */
   static of(cards: Card[], rng: () => number = Math.random) {
-    const s = new Shoe(rng, [...cards].reverse());
-    s.due = null;
-    return s;
+    const shoe2 = new Shoe(rng, [...cards].reverse());
+    shoe2.due = null;
+    return shoe2;
   }
 
   /** The cards left, the next one out last. */
@@ -104,11 +104,11 @@ export class Shoe {
    * Cuts `k` cards from the top, kept at least a deck in from either end: those go to the bottom, so the card under
    * them is the next one out. Returns where it was cut.
    */
-  cut(k: number) {
-    k = Math.min(PLAYER_CUT.max, Math.max(PLAYER_CUT.min, Math.round(k)));
-    const at = this.cards.length - k;
+  cut(factor: number) {
+    factor = Math.min(PLAYER_CUT.max, Math.max(PLAYER_CUT.min, Math.round(factor)));
+    const at = this.cards.length - factor;
     this.cards = [...this.cards.slice(at), ...this.cards.slice(0, at)];
-    return k;
+    return factor;
   }
 
   /** Where the dealer cuts when the player's walked off: anywhere they're allowed to. */
@@ -179,9 +179,9 @@ export class BlackjackRound {
   /** What insurance costs on this round. */
   get insuranceCost() { return insuranceCost(this.hands[0].stake); }
   /** Everything the player put down: each hand's stake, and insurance. */
-  get staked() { return this.hands.reduce((s, h) => s + h.stake, 0) + this.insurance; }
+  get staked() { return this.hands.reduce((total2, hand) => total2 + hand.stake, 0) + this.insurance; }
   /** What the round returns once the dealer's played, stakes included. */
-  get paid() { return this.results.reduce((s, x) => s + x.payout, 0) + this.insured; }
+  get paid() { return this.results.reduce((total2, x) => total2 + x.payout, 0) + this.insured; }
 
   /**
    * Once the cards are out: with an ace showing, the dealer offers insurance (even money on a blackjack) if the player
@@ -205,22 +205,22 @@ export class BlackjackRound {
 
   /** Whether the hand being played can double with `cash`: on its first two cards, and not split aces. */
   canDouble(cash: number) {
-    const h = this.hands[this.active];
-    return this.phase === 'player' && h.cards.length === 2 && cash >= h.stake && !(h.split && h.cards[0].rank === 1);
+    const hand = this.hands[this.active];
+    return this.phase === 'player' && hand.cards.length === 2 && cash >= hand.stake && !(hand.split && hand.cards[0].rank === 1);
   }
 
   /** Whether the player can split with `cash`: a pair, not split already. */
   canSplit(cash: number) {
-    const h = this.hands[0];
-    return this.phase === 'player' && this.hands.length === 1 && isPair(h.cards) && cash >= h.stake;
+    const hand = this.hands[0];
+    return this.phase === 'player' && this.hands.length === 1 && isPair(hand.cards) && cash >= hand.stake;
   }
 
   /** A card for the hand being played: on a bust or 21 it's done, and play moves on. */
   hit(): Moves {
     if (this.phase !== 'player') return {};
-    const h = this.hands[this.active];
-    h.cards.push(this.shoe.draw());
-    return isBust(h.cards) || total(h.cards) === 21 ? this.next() : { owed: this.owed() };
+    const hand = this.hands[this.active];
+    hand.cards.push(this.shoe.draw());
+    return isBust(hand.cards) || total(hand.cards) === 21 ? this.next() : { owed: this.owed() };
   }
 
   /** Stands on the hand being played. */
@@ -232,19 +232,19 @@ export class BlackjackRound {
   /** Doubles the stake on the hand being played for one more card, face down on 10 or 11, and moves on. */
   double(cash: number): Moves {
     if (!this.canDouble(cash)) return {};
-    const h = this.hands[this.active], take = h.stake, t = total(h.cards);
-    h.stake *= 2;
-    h.cards.push(this.shoe.draw());
-    h.down = t === 10 || t === 11;
+    const hand = this.hands[this.active], take = hand.stake, time = total(hand.cards);
+    hand.stake *= 2;
+    hand.cards.push(this.shoe.draw());
+    hand.down = time === 10 || time === 11;
     return { take, ...this.next() };
   }
 
   /** The pair becomes two hands, each with the stake on it, and each gets a second card; split aces get only that. */
   split(cash: number): Moves {
     if (!this.canSplit(cash)) return {};
-    const [a, b] = this.hands[0].cards, stake = this.hands[0].stake;
-    this.hands = [a, b].map(c => ({ cards: [c, this.shoe.draw()], stake, split: true }));
-    if (a.rank === 1) return { take: stake, ...this.finish() };
+    const [card, second] = this.hands[0].cards, stake = this.hands[0].stake;
+    this.hands = [card, second].map(card2 => ({ cards: [card2, this.shoe.draw()], stake, split: true }));
+    if (card.rank === 1) return { take: stake, ...this.finish() };
     this.active = -1;
     return { take: stake, ...this.next() };
   }
@@ -282,12 +282,12 @@ export class BlackjackRound {
 
   /** The player's done: the dealer draws to 17 (if a hand's still in it), straight off the shoe, and it's settled. */
   private finish(): Moves {
-    const o = this.outcome(() => this.shoe.draw());
+    const object = this.outcome(() => this.shoe.draw());
     this.phase = 'dealer';
-    this.draws = o.draws;
-    this.dealer.push(...o.draws);
-    this.results = o.results;
-    this.insured = o.insured;
+    this.draws = object.draws;
+    this.dealer.push(...object.draws);
+    this.results = object.results;
+    this.insured = object.insured;
     return { owed: this.owed() };
   }
 
@@ -295,8 +295,8 @@ export class BlackjackRound {
   private owed() {
     if (this.phase === 'dealer') return this.paid;
     if (this.phase === 'done') return 0;
-    const left = this.shoe.left, o = this.outcome(() => left.pop()!);
-    return o.results.reduce((s, x) => s + x.payout, 0) + o.insured;
+    const left = this.shoe.left, object = this.outcome(() => left.pop()!);
+    return object.results.reduce((total2, x) => total2 + x.payout, 0) + object.insured;
   }
 
   /**
@@ -306,12 +306,12 @@ export class BlackjackRound {
    */
   private outcome(draw: () => Card) {
     const dealerBJ = isBlackjack(this.dealer);
-    const inIt = this.hands.some(h => !isBust(h.cards) && !(isBlackjack(h.cards) && !h.split));
+    const inIt = this.hands.some(hand => !isBust(hand.cards) && !(isBlackjack(hand.cards) && !hand.split));
     const draws: Card[] = [];
     if (!dealerBJ && !this.even && inIt) while (total([...this.dealer, ...draws]) < 17) draws.push(draw());
     const dealer = [...this.dealer, ...draws];
     const results: Result[] = this.even ? [{ outcome: 'even', payout: this.hands[0].stake * 2 }]
-      : this.hands.map(h => score(h.cards, dealer, h.stake, h.split));
+      : this.hands.map(hand => score(hand.cards, dealer, hand.stake, hand.split));
     return { draws, results, insured: dealerBJ ? this.insurance * 3 : 0 };
   }
 }
@@ -319,22 +319,22 @@ export class BlackjackRound {
 const VERB = { win: 'wins', push: 'pushes', bust: 'busts', lose: 'loses', blackjack: 'wins', even: 'wins' } as const;
 
 /** What the table says once a round's settled: how a single hand came out, or each hand's after a split. */
-export function resultLine(r: BlackjackRound) {
-  const d = r.dealer, back = r.paid;
-  const lead = isBust(d) ? `Dealer busts with ${total(d)}` : isBlackjack(d) ? 'Dealer has blackjack' : `Dealer has ${total(d)}`;
-  if (r.hands.length > 1) {
-    const each = r.results.map((x, i) => `hand ${i + 1} ${VERB[x.outcome]}`).join(', ');
+export function resultLine(blackjackRound: BlackjackRound) {
+  const dealer2 = blackjackRound.dealer, back = blackjackRound.paid;
+  const lead = isBust(dealer2) ? `Dealer busts with ${total(dealer2)}` : isBlackjack(dealer2) ? 'Dealer has blackjack' : `Dealer has ${total(dealer2)}`;
+  if (blackjackRound.hands.length > 1) {
+    const each = blackjackRound.results.map((x, i) => `hand ${i + 1} ${VERB[x.outcome]}`).join(', ');
     return `${lead}: ${each}. ${back > 0 ? `${money(back)} back.` : 'The house wins.'}`;
   }
-  if (r.insured) return `Dealer has blackjack: insurance pays ${money(r.insured)}.`;
-  const h = r.hands[0], x = r.results[0];
+  if (blackjackRound.insured) return `Dealer has blackjack: insurance pays ${money(blackjackRound.insured)}.`;
+  const hand = blackjackRound.hands[0], x = blackjackRound.results[0];
   switch (x.outcome) {
     case 'blackjack': return `Blackjack! You win ${money(x.payout)}!`;
     case 'even': return `Even money: you win ${money(x.payout)}!`;
-    case 'win': return isBust(d) ? `Dealer busts with ${total(d)}: you win ${money(x.payout)}!`
-      : `${total(h.cards)} beats ${total(d)}: you win ${money(x.payout)}!`;
-    case 'push': return `${total(h.cards)} each: a push, your ${money(h.stake)} back.`;
-    case 'bust': return `Bust with ${total(h.cards)}: the house wins.`;
-    case 'lose': return isBlackjack(d) ? 'Dealer has blackjack: the house wins.' : `Dealer has ${total(d)}: the house wins.`;
+    case 'win': return isBust(dealer2) ? `Dealer busts with ${total(dealer2)}: you win ${money(x.payout)}!`
+      : `${total(hand.cards)} beats ${total(dealer2)}: you win ${money(x.payout)}!`;
+    case 'push': return `${total(hand.cards)} each: a push, your ${money(hand.stake)} back.`;
+    case 'bust': return `Bust with ${total(hand.cards)}: the house wins.`;
+    case 'lose': return isBlackjack(dealer2) ? 'Dealer has blackjack: the house wins.' : `Dealer has ${total(dealer2)}: the house wins.`;
   }
 }

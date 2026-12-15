@@ -50,7 +50,7 @@ const CHEF_DROPS: Drop[] = [
 // (down in the cellar, the player's work is cellarHands.ts's)
 const drops = (): Drop[] => level.down ? [] : sushi.built
   ? CHEF_DROPS
-  : COUNTERS.filter(C => C.enabled && C.dropPos).map(C => ({ pos: C.dropPos!, r: 1.0, stock: C.stock, kind: 'fish' }));
+  : COUNTERS.filter(counter => counter.enabled && counter.dropPos).map(counter => ({ pos: counter.dropPos!, r: 1.0, stock: counter.stock, kind: 'fish' }));
 
 const STATION_TIPS: { pos: XZ; r: number; tip: TipContent }[] = [
   { pos: PATCH_AT, r: 1.6, tip: { name: 'Rice', desc: 'Wade through gold, ripe rice to harvest it, then carry it to the 🍚 pad at the kitchen line' } },
@@ -58,134 +58,134 @@ const STATION_TIPS: { pos: XZ; r: number; tip: TipContent }[] = [
   { pos: RICE_DROP, r: DROP_R, tip: { name: 'Rice for the chefs', desc: 'Drop bags of rice here' } },
 ];
 /** What's said about where the player's standing: a station upstairs, or down in the cellar. */
-function stationTip(p: XZ): TipContent | null {
-  if (level.down) return cellarTip(p);
-  if (!sushi.built) return null; return STATION_TIPS.find(s => d2xz(p, s.pos) < s.r * s.r)?.tip ?? null;
+function stationTip(point: XZ): TipContent | null {
+  if (level.down) return cellarTip(point);
+  if (!sushi.built) return null; return STATION_TIPS.find(scale => d2xz(point, scale.pos) < scale.r * scale.r)?.tip ?? null;
 }
 
 /** Where cash piles up. A closed counter's cash stays collectable until it's all picked up. */
 function cashSpots() {
   // (down in the cellar, chips pile up apart: chipPiles.ts)
   if (level.down) return [];
-  const s = COUNTERS.filter(C => C.enabled || C.cash.n).map(C => ({ pos: C.cashPos as XZ, cash: C.cash }));
-  if (sushi.built) s.push({ pos: REGISTER, cash: register });
-  return s;
+  const scale = COUNTERS.filter(counter => counter.enabled || counter.cash.count2).map(counter => ({ pos: counter.cashPos as XZ, cash: counter.cash }));
+  if (sushi.built) scale.push({ pos: REGISTER, cash: register });
+  return scale;
 }
 
 export function updPlayer(dt: number) {
   tipsy.t = Math.max(0, tipsy.t - dt);
-  const p = player.g.position, mv = player.held ? null : inputVec(), b = player.booped;
-  if (b) {
+  const point = player.g.position, mv = player.held ? null : inputVec(), second = player.booped;
+  if (second) {
     // booped: a hop backwards, easing out, whatever's pressed
-    b.t = Math.min(1, b.t + dt / BOOP_SECS);
-    const k = 1 - (1 - b.t) ** 2;
-    p.x = b.x0 + (b.x1 - b.x0) * k; p.z = b.z0 + (b.z1 - b.z0) * k;
+    second.t = Math.min(1, second.t + dt / BOOP_SECS);
+    const factor = 1 - (1 - second.t) ** 2;
+    point.x = second.x0 + (second.x1 - second.x0) * factor; point.z = second.z0 + (second.z1 - second.z0) * factor;
     player.moving = false;
-    if (b.t >= 1) player.booped = null;
+    if (second.t >= 1) player.booped = null;
   } else if (mv) {
     // after too much champagne the player weaves from side to side
     tipsy.clock += dt;
     if (tipsy.t > 0) {
-      const a = Math.sin(tipsy.clock * 5.5) * 0.9 * tipsyK(), c = Math.cos(a), s = Math.sin(a);
-      mv.set(mv.x * c - mv.z * s, 0, mv.x * s + mv.z * c);
+      const sine = Math.sin(tipsy.clock * 5.5) * 0.9 * tipsyK(), cosine = Math.cos(sine), sine2 = Math.sin(sine);
+      mv.set(mv.x * cosine - mv.z * sine2, 0, mv.x * sine2 + mv.z * cosine);
     }
-    const v = player.speed * player.stride * dt;
-    p.x += mv.x * v; p.z += mv.z * v;
+    const value = player.speed * player.stride * dt;
+    point.x += mv.x * value; point.z += mv.z * value;
     const target = Math.atan2(mv.x, mv.z);
-    let d = target - player.h; d = Math.atan2(Math.sin(d), Math.cos(d));
-    player.h += d * Math.min(1, dt * 14);
+    let distance = target - player.h; distance = Math.atan2(Math.sin(distance), Math.cos(distance));
+    player.h += distance * Math.min(1, dt * 14);
     player.moving = true;
   } else if (!player.held) player.moving = false;
-  keepOnFloor(p, walkable());
-  if (level.down) collideCellar(p, { rice: currentFight().lines.rice.n, fish: currentFight().lines.fish.n, mush: currentFight().lines.mush.n });
+  keepOnFloor(point, walkable());
+  if (level.down) collideCellar(point, { rice: currentFight().lines.rice.n, fish: currentFight().lines.fish.n, mush: currentFight().lines.mush.n });
   else {
-    collide(p);
-    collideGarden(p);
-    collidePresents(p);
-    collideBeach(p);
-    collideBins(p);
-    collideCasino(p);
-    if (stage.n >= 2 && korkiStatue()) pushOutOfBox(p, STATUE.x, STATUE.z, 1.25, 0.8);
+    collide(point);
+    collideGarden(point);
+    collidePresents(point);
+    collideBeach(point);
+    collideBins(point);
+    collideCasino(point);
+    if (stage.n >= 2 && korkiStatue()) pushOutOfBox(point, STATUE.x, STATUE.z, 1.25, 0.8);
     // chopper block collision (to the dock's edge behind it: not out on the pier)
-    if (p.x > CHOP.x - 1.0 && p.x < CHOP.x + 1.0 && p.z < CHOP.z + 0.8 && p.z > CHOP.z - 0.8) {
-      const ex = p.x < CHOP.x ? CHOP.x - 1.0 : CHOP.x + 1.0;
-      if (Math.abs(p.x - ex) < Math.abs(p.z - (CHOP.z + 0.8))) p.x = ex; else p.z = CHOP.z + 0.8;
+    if (point.x > CHOP.x - 1.0 && point.x < CHOP.x + 1.0 && point.z < CHOP.z + 0.8 && point.z > CHOP.z - 0.8) {
+      const ex = point.x < CHOP.x ? CHOP.x - 1.0 : CHOP.x + 1.0;
+      if (Math.abs(point.x - ex) < Math.abs(point.z - (CHOP.z + 0.8))) point.x = ex; else point.z = CHOP.z + 0.8;
     }
   }
   // step smoothly up and down terraces, bridges and the gate (and straight down or up the ladder)
-  const gy = groundY(p, level.down);
-  p.y = Math.abs(gy - p.y) > 5 ? gy : p.y + (gy - p.y) * Math.min(1, dt * 14);
-  if (player.booped) p.y = gy + Math.sin(Math.PI * player.booped.t) * 0.45;
-  if (level.down) cellarWork(p, dt);
-  else upstairsWork(p, dt);
-  updPileFull(dt, !level.down && d2xz(p, PAD) < PAD.r * PAD.r);
+  const gy = groundY(point, level.down);
+  point.y = Math.abs(gy - point.y) > 5 ? gy : point.y + (gy - point.y) * Math.min(1, dt * 14);
+  if (player.booped) point.y = gy + Math.sin(Math.PI * player.booped.t) * 0.45;
+  if (level.down) cellarWork(point, dt);
+  else upstairsWork(point, dt);
+  updPileFull(dt, !level.down && d2xz(point, PAD) < PAD.r * PAD.r);
 
   // drop fish at the counters, or fish and rice off for the chefs
   player.tDrop -= dt;
-  for (const s of drops()) {
-    if (d2xz(p, s.pos) >= s.r * s.r) continue;
-    while (player.tDrop <= 0 && s.stock.hasRoom() && player.back.count(s.kind)) {
+  for (const drop of drops()) {
+    if (d2xz(point, drop.pos) >= drop.r * drop.r) continue;
+    while (player.tDrop <= 0 && drop.stock.hasRoom() && player.back.count(drop.kind)) {
       player.tDrop += 0.06;
-      s.stock.receive(player.back.takeKind(s.kind)!, 0.25, 0.8);
+      drop.stock.receive(player.back.takeKind(drop.kind)!, 0.25, 0.8);
       put();
     }
   }
   if (player.tDrop < 0) player.tDrop = 0;
   // collect cash
   // (down in the cellar, the piles of chips: chipPiles.ts)
-  if (level.down) scoop(p, dt);
-  for (const s of cashSpots()) {
-    if (d2xz(p, s.pos) >= 1.5 * 1.5) continue;
+  if (level.down) scoop(point, dt);
+  for (const scale of cashSpots()) {
+    if (d2xz(point, scale.pos) >= 1.5 * 1.5) continue;
     player.tCash -= dt;
-    while (player.tCash <= 0 && s.cash.items.length) {
+    while (player.tCash <= 0 && scale.cash.items.length) {
       player.tCash += 0.025;
-      const b = s.cash.take()!, v = billValue(b);
-      wallet.inFlight += v;
-      fly(b, () => V(p.x, p.y + 0.75, p.z), 0.22, 0.6, () => { scene.remove(b); wallet.inFlight -= v; addMoney(v); coin(); coinsFx(V(p.x, p.y + 1.1, p.z)); });
+      const mesh = scale.cash.take()!, value2 = billValue(mesh);
+      wallet.inFlight += value2;
+      fly(mesh, () => V(point.x, point.y + 0.75, point.z), 0.22, 0.6, () => { scene.remove(mesh); wallet.inFlight -= value2; addMoney(value2); coin(); coinsFx(V(point.x, point.y + 1.1, point.z)); });
     }
     if (player.tCash < 0) player.tCash = 0;
   }
 
   // unlock tiles (the ones on this level)
   let on: Tile | null = null;
-  for (const t of visibleTiles()) {
-    if (Math.abs((t.y ?? FY) - p.y) > 2) continue;
-    if (Math.abs(p.x - t.x) < t.half && Math.abs(p.z - t.z) < t.half) { on = t; break; }
+  for (const tile of visibleTiles()) {
+    if (Math.abs((tile.y ?? FY) - point.y) > 2) continue;
+    if (Math.abs(point.x - tile.x) < tile.half && Math.abs(point.z - tile.z) < tile.half) { on = tile; break; }
   }
   player.onTile = on;
   // The present tile at her house is never done, and needs no holding: standing on it, each $100 leaves another
   // present at her door (so no Buy button comes up there, and no ring).
-  const gift = !on && !level.down && onPresentTile(p);
-  setTip(on ? on.tip : gift ? PRESENT.tip : binTip(p) ?? stationTip(p));
+  const gift = !on && !level.down && onPresentTile(point);
+  setTip(on ? on.tip : gift ? PRESENT.tip : binTip(point) ?? stationTip(point));
   const forSale = !!on && !locked(on) && !on.done;
   updBuy(forSale, dt, forSale ? on!.paid / on!.cost : 0);
   updBins(dt);
   if (gift) payInto(PRESENT, dt, redrawPresentTile, () => { PRESENT.paid = 0; givePresents(); save(); });
   else if (forSale && buyHeld()) {
-    const t = on!;
-    payInto(t, dt, () => redrawTile(t), () => { applyUnlock(t.id); player.onTile = null; setTip(null); save(); });
+    const tile2 = on!;
+    payInto(tile2, dt, () => redrawTile(tile2), () => { applyUnlock(tile2.id); player.onTile = null; setTip(null); save(); });
   }
 
   updLook(dt);
   player.g.rotation.y = player.h;
-  animPerson(player.g, player.moving, dt, player.back.n > 0);
+  animPerson(player.g, player.moving, dt, player.back.count2 > 0);
   footsteps();
   player.back.layout(player.h);
 }
 
 /** Up in the world: fishing, the pile, the rice. */
-function upstairsWork(p: Vector3, dt: number) {
+function upstairsWork(vector: Vector3, dt: number) {
   // catch fish on the pad
-  const onPad = d2xz(p, PAD) < PAD.r * PAD.r;
+  const onPad = d2xz(vector, PAD) < PAD.r * PAD.r;
   player.tCatch -= dt;
   if (onPad && player.tCatch <= 0) {
-    const f = tryCatch(() => V(p.x, FY + 0.85, p.z), 'player');
-    if (f) { player.tCatch = 0.7 / boost('training'); player.h = Math.atan2(f.g.position.x - p.x, f.g.position.z - p.z); }
+    const fish2 = tryCatch(() => V(vector.x, FY + 0.85, vector.z), 'player');
+    if (fish2) { player.tCatch = 0.7 / boost('training'); player.h = Math.atan2(fish2.g.position.x - vector.x, fish2.g.position.z - vector.z); }
   }
 
   // pick up fish slices
   player.tPick -= dt;
-  if (mayPick(d2xz(p, PILE) < 1.45 * 1.45)) {
+  if (mayPick(d2xz(vector, PILE) < 1.45 * 1.45)) {
     while (player.tPick <= 0 && player.back.hasRoom() && pile.items.length) {
       player.tPick += 0.06;
       player.back.receive(pile.take()!, 0.22, 0.7);
@@ -193,7 +193,7 @@ function upstairsWork(p: Vector3, dt: number) {
     }
   }
   // take bags off the farmer's stack on the path
-  if (mayPick(field.built && d2xz(p, STACK_AT) < 0.9 * 0.9)) {
+  if (mayPick(field.built && d2xz(vector, STACK_AT) < 0.9 * 0.9)) {
     while (player.tPick <= 0 && player.back.hasRoom() && fieldStack.items.length) {
       player.tPick += 0.06;
       player.back.receive(fieldStack.take()!, 0.22, 0.7);
@@ -204,27 +204,27 @@ function upstairsWork(p: Vector3, dt: number) {
   // harvest the terraces. Fish the kitchen has no room for go back to the pile as you wade into ripe rice, to make
   // room for it: arms full of fish it can't cook without rice would otherwise be stuck for good.
   if (field.built) {
-    if (!fishTray.hasRoom() && player.back.count('fish') && ripeNear(p)) {
-      const f = player.back.takeKind('fish')!;
-      if (pile.hasRoom()) pile.receive(f, 0.6, 3);
-      else scene.remove(f);
+    if (!fishTray.hasRoom() && player.back.count('fish') && ripeNear(vector)) {
+      const mesh = player.back.takeKind('fish')!;
+      if (pile.hasRoom()) pile.receive(mesh, 0.6, 3);
+      else scene.remove(mesh);
     }
-    harvestNear(p, player.back, dt, mayPick(ripeNear(p)));
+    harvestNear(vector, player.back, dt, mayPick(ripeNear(vector)));
   }
 }
 
 /** A footstep each time a foot comes down: on boards (at deck height), or on the ground in its season. */
 let stepsTaken = 0;
 function footsteps() {
-  const n = player.moving ? Math.floor(player.g.phase / Math.PI) : 0;
+  const count2 = player.moving ? Math.floor(player.g.phase / Math.PI) : 0;
   // boards (and the harbor's), or the cellar's packed earth (which sounds much the same), or the ground in its season
-  if (n > stepsTaken) step(level.down || Math.abs(player.g.position.y - FY) < 0.05 || onHarbor(player.g.position) ? 'wood' : current());
-  stepsTaken = n;
+  if (count2 > stepsTaken) step(level.down || Math.abs(player.g.position.y - FY) < 0.05 || onHarbor(player.g.position) ? 'wood' : current());
+  stepsTaken = count2;
 }
 
 /** Drains money into a tile while the player holds buy on it; `paidOff` runs when it's paid off. */
 function payInto(on: Payable, dt: number, redraw: () => void, paidOff: () => void) {
-  const p = player.g.position;
+  const point = player.g.position;
   player.tPay -= dt;
   let paidNow = false;
   while (wallet.money > 0 && player.tPay <= 0 && !on.done) {
@@ -233,8 +233,8 @@ function payInto(on: Payable, dt: number, redraw: () => void, paidOff: () => voi
     wallet.money -= chunk; on.paid += chunk;
     pay(on.paid / on.cost);
     if (Math.random() < 0.5) {
-      const b = newBill(0); b.position.set(p.x, p.y + 0.75, p.z); scene.add(b);
-      fly(b, () => V(on.x, (on.y ?? FY) + 0.05, on.z), 0.22, 0.6, () => scene.remove(b));
+      const mesh = newBill(0); mesh.position.set(point.x, point.y + 0.75, point.z); scene.add(mesh);
+      fly(mesh, () => V(on.x, (on.y ?? FY) + 0.05, on.z), 0.22, 0.6, () => scene.remove(mesh));
     }
     if (on.paid >= on.cost) paidOff();
   }

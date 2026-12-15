@@ -3,12 +3,12 @@ import { LineSegments, Mesh, type Color, type MeshLambertMaterial } from 'three'
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame } from './helpers';
 
-const $ = (id: string) => document.getElementById(id)!;
+const elementById = (id: string) => document.getElementById(id)!;
 
 async function house() {
-  const g = await loadGame();
+  const game = await loadGame();
   const rain = await import('../src/rain');
-  return { g, rain, toPad: () => g.placePlayer(rain.RAIN_PAD.x, rain.RAIN_PAD.z) };
+  return { g: game, rain, toPad: () => game.placePlayer(rain.RAIN_PAD.x, rain.RAIN_PAD.z) };
 }
 
 describe('her house', () => {
@@ -28,22 +28,22 @@ describe('her house', () => {
   });
 
   it('keeps the path open once the sushi restaurant is built', async () => {
-    const g = await loadGame({ tiles: bought('sushi') });
+    const game = await loadGame({ tiles: bought('sushi') });
     const { RAIN_PAD } = await import('../src/rain');
-    g.placePlayer(RAIN_PAD.x, RAIN_PAD.z);
-    g.run(0.05);
-    expect(g.player.g.position.x).toBeCloseTo(RAIN_PAD.x);
+    game.placePlayer(RAIN_PAD.x, RAIN_PAD.z);
+    game.run(0.05);
+    expect(game.player.g.position.x).toBeCloseTo(RAIN_PAD.x);
   });
 
   it('rains, greys the sky, and makes the player cry while standing in the circle', async () => {
     const { g, rain, toPad } = await house();
     const bg = () => g.render.scene.background as Color;
     const sky = bg().clone();
-    const tears = g.player.g.body.children.filter(c => !c.visible && c.scale.y === 1.6);
+    const tears = g.player.g.body.children.filter(object => !object.visible && object.scale.y === 1.6);
     /** Colour of the shirt or parka the player is wearing. */
     const top = () => {
-      const own = g.player.g.worn().find(w => w.geo === g.render.G.body);
-      const jacket = g.player.g.body.children.find(c => c.visible && c instanceof Mesh && c.geometry === g.render.G.body) as Mesh | undefined;
+      const own = g.player.g.worn().find(piece => piece.geo === g.render.G.body);
+      const jacket = g.player.g.body.children.find(object => object.visible && object instanceof Mesh && object.geometry === g.render.G.body) as Mesh | undefined;
       expect(!own !== !jacket).toBe(true); // one or the other, never both
       return own ? own.c : (jacket!.material as MeshLambertMaterial).color.getHex();
     };
@@ -51,7 +51,7 @@ describe('her house', () => {
     (await import('../src/graphics')).choose('low');
     expect(top()).toBe(0xFF6B4A);
     expect(tears).toHaveLength(4);
-    expect($('rain').hidden).toBe(true);
+    expect(elementById('rain').hidden).toBe(true);
     g.run(1);
     expect(rain.rainIntensity()).toBe(0);
 
@@ -62,10 +62,10 @@ describe('her house', () => {
     toPad();
     g.run(1);
     expect(rain.isCrying()).toBe(true);
-    expect($('rain').hidden).toBe(false);
+    expect(elementById('rain').hidden).toBe(false);
     expect(rain.rainIntensity()).toBeGreaterThan(0.3);
     expect(rain.rainIntensity()).toBeLessThan(0.5);
-    expect(tears.every(t => t.visible)).toBe(true);
+    expect(tears.every(object => object.visible)).toBe(true);
     expect(top()).toBe(0xF4F6F8); // in the crooner's chef's whites
     expect(document.querySelector('.pop')!.textContent).toBe('😢');
     g.run(2);
@@ -80,8 +80,8 @@ describe('her house', () => {
     g.placePlayer(15, rain.RAIN_PAD.z);
     g.run(0.1);
     expect(rain.isCrying()).toBe(false);
-    expect($('rain').hidden).toBe(true);
-    expect(tears.some(t => t.visible)).toBe(false);
+    expect(elementById('rain').hidden).toBe(true);
+    expect(tears.some(object => object.visible)).toBe(false);
     expect(top()).toBe(0xFF6B4A);
     expect(g.player.g.arms[0].rotation.z).toBe(-g.player.g.arms[1].rotation.z); // hanging again, like the other
     expect(rain.rainIntensity()).toBeGreaterThan(0.5);
@@ -95,7 +95,7 @@ describe('her house', () => {
     const { g, toPad } = await house();
     toPad();
     g.run(1);
-    const rain = g.render.scene.children.find(o => o instanceof LineSegments)!;
+    const rain = g.render.scene.children.find(object => object instanceof LineSegments)!;
     const xs = () => Array.from((rain.geometry.attributes.position.array as Float32Array).filter((_, i) => i % 6 === 0));
     const before = xs();
     g.placePlayer(g.player.g.position.x - 0.5, g.player.g.position.z);
@@ -136,15 +136,15 @@ describe('her house', () => {
       const { g, rain, toPad } = await house();
       toPad();
       g.run(0.5);
-      expect($('rain').hidden).toBe(false);
-      expect($('rain').textContent!.trim()).toBe('♪ Caesarea');
-      expect($('rain').querySelector('a, button')).toBeNull();
+      expect(elementById('rain').hidden).toBe(false);
+      expect(elementById('rain').textContent!.trim()).toBe('♪ Caesarea');
+      expect(elementById('rain').querySelector('a, button')).toBeNull();
       // (the one frame in the game is the privacy notice's, our own page, shown only when asked for)
       expect(document.querySelector('iframe:not(#privacyFrame), script[src*="youtube"]')).toBeNull();
-      expect(($('privacyFrame') as HTMLIFrameElement).getAttribute('src')).toBeNull();
+      expect((elementById('privacyFrame') as HTMLIFrameElement).getAttribute('src')).toBeNull();
       g.placePlayer(15, rain.RAIN_PAD.z);
       g.run(0.1);
-      expect($('rain').hidden).toBe(true);
+      expect(elementById('rain').hidden).toBe(true);
     });
   });
 });

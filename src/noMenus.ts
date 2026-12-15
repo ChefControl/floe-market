@@ -12,21 +12,21 @@ const SURFACES = '#game, #wayLook, #showPlay, #drawCanvas';
 /** Controls inside those surfaces, which still get their taps (clicks). */
 const CONTROLS = 'button, a, input, textarea, select, label';
 
-const el = (t: EventTarget | null) => (t instanceof Element ? t : t instanceof Node ? t.parentElement : null);
-const free = (t: EventTarget | null) => !!el(t)?.closest(FREE);
+const el = (eventTarget: EventTarget | null) => (eventTarget instanceof Element ? eventTarget : eventTarget instanceof Node ? eventTarget.parentElement : null);
+const free = (eventTarget: EventTarget | null) => !!el(eventTarget)?.closest(FREE);
 
-document.addEventListener('contextmenu', e => { if (!free(e.target)) e.preventDefault(); });
-document.addEventListener('selectstart', e => { if (!free(e.target)) e.preventDefault(); });
+document.addEventListener('contextmenu', event => { if (!free(event.target)) event.preventDefault(); });
+document.addEventListener('selectstart', event => { if (!free(event.target)) event.preventDefault(); });
 // A touch that starts on a play surface is the game's: taking its default stops iOS's long-press, loupe and menu
 // there. The game reads pointer events, which still come; only the click after a tap doesn't, and nothing on these
 // surfaces but their buttons wants one.
-document.addEventListener('touchstart', e => {
-  const t = el(e.target);
-  if (t?.closest(SURFACES) && !t.closest(CONTROLS)) e.preventDefault();
+document.addEventListener('touchstart', event => {
+  const element = el(event.target);
+  if (element?.closest(SURFACES) && !element.closest(CONTROLS)) event.preventDefault();
 }, { passive: false });
 // and should a selection start anyway, it's let go at once, so no menu has anything to show
 document.addEventListener('selectionchange', () => {
-  const s = document.getSelection();
-  if (!s || s.isCollapsed || free(s.anchorNode) || free(document.activeElement)) return;
-  s.removeAllRanges();
+  const selection = document.getSelection();
+  if (!selection || selection.isCollapsed || free(selection.anchorNode) || free(document.activeElement)) return;
+  selection.removeAllRanges();
 });

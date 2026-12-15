@@ -14,7 +14,7 @@ describe('the gong', () => {
     expect($('gong').hidden).toBe(false);
     // Chunkos against him, what he brings (his crowd, his bell, his prize), and your chances in a word
     expect($('gongBoss').textContent).toBe('Hakkaku');
-    expect([...$('gongCrowd').children].map(c => c.textContent)).toEqual(['👥 100', '💪 51', '🔔 30 s', '🐡 100']);
+    expect([...$('gongCrowd').children].map(element => element.textContent)).toEqual(['👥 100', '💪 51', '🔔 30 s', '🐡 100']);
     const said = gong.VERDICT[gong.verdict(fight.BOSSES[0], fight.forecast()!)];
     expect($('gongCast').textContent).toBe(`Your chances${said}`);
     expect($('gongCast').querySelector('.seal')!.className).toMatch(/^seal v-/);
@@ -58,7 +58,7 @@ describe('the gong', () => {
     // (all of them round the bar by then, on the floor, but the one just turned, off to a spot at the bar for
     // their bowl, and only yours once they've got it; and a few waiting fans stepping along the bar to make room)
     expect(swarm.ways().length).toBe(100);
-    expect(swarm.ways().filter(w => w.length === 1).length).toBeGreaterThanOrEqual(96);
+    expect(swarm.ways().filter(point => point.length === 1).length).toBeGreaterThanOrEqual(96);
     expect(swarm.swarm()).toMatchObject({ n: 100, ours: 0 });
     g.runUntil(() => swarm.swarm().ours > 0, 3);
     expect(swarm.swarm().ours).toBeGreaterThan(0);
@@ -66,58 +66,58 @@ describe('the gong', () => {
 
   it('the forecast is what the rush does, with the crew working', async () => {
     const { fight } = await ring({ level: 0 });
-    const f = fight;
-    f.resetFight();
-    for (const k of ['rice', 'fish'] as const) for (let i = 0; i < 3; i++) f.addMachine(k);
-    for (const r of ['washer', 'salter', 'cook', 'attendant'] as const) f.hire(r);
-    for (let t = 0; t < 90; t += 0.05) f.step(0.05);
-    const fc = f.forecast()!;
+    const item = fight;
+    item.resetFight();
+    for (const factor of ['rice', 'fish'] as const) for (let i = 0; i < 3; i++) item.addMachine(factor);
+    for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const) item.hire(radius);
+    for (let time = 0; time < 90; time += 0.05) item.step(0.05);
+    const fc = item.forecast()!;
     expect(fc.boss.name).toBe('Hakkaku');
-    expect(f.ringGong()).toBe(true);
+    expect(item.ringGong()).toBe(true);
     // (a local fight on: he walks in once it's over, and the forecast knew)
-    expect(f.currentFight().called).toBe(true);
-    while (f.currentFight().called) f.step(0.05);
-    for (let n = 0; n < 4000 && !f.currentFight().rush!.done; n++) f.step(0.05);
-    expect(f.currentFight().rush!.turned).toBe(fc.turned);
-    expect(f.currentFight().rush!.win).toBe(fc.turned >= f.toBeat(fc.boss));
+    expect(item.currentFight().called).toBe(true);
+    while (item.currentFight().called) item.step(0.05);
+    for (let index = 0; index < 4000 && !item.currentFight().rush!.done; index++) item.step(0.05);
+    expect(item.currentFight().rush!.turned).toBe(fc.turned);
+    expect(item.currentFight().rush!.win).toBe(fc.turned >= item.toBeat(fc.boss));
   });
 
   it("the faces are rendered once from each wrestler's own model, close up, and never touch the luck", async () => {
     await ring({ level: 0 });
-    const { renderer } = await import('../src/render'), P = await import('../src/portraits');
+    const { renderer } = await import('../src/render'), portraits = await import('../src/portraits');
     // (a renderer that can draw off the screen and read it back, as a real one can)
     const shots: number[] = [];
     Object.assign(renderer, {
       getRenderTarget: () => null, getClearAlpha: () => 1, setRenderTarget() {}, setClearAlpha() {}, clear() {},
-      readRenderTargetPixels: (_t: unknown, _x: number, _y: number, w: number, _h: number, px: Uint8Array) => { shots.push(w); px.fill(200); },
+      readRenderTargetPixels: (_t: unknown, _x: number, _y: number, width: number, _h: number, px: Uint8Array) => { shots.push(width); px.fill(200); },
     });
     const ctx = document.createElement('canvas').getContext('2d') as unknown as Record<string, unknown>;
-    ctx.createImageData = (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) });
+    ctx.createImageData = (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) });
     const url = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FACE');
     const luck = Math.random;
     let drawn = 0;
     Math.random = () => { drawn++; return luck(); };
     try {
       const who = ['champ', 'local', 'octopus', 'crab', 'catfish', 'shark', 'puffer'] as const;
-      expect(who.map(w => P.portrait(w))).toEqual(who.map(() => 'data:image/png;base64,FACE'));
+      expect(who.map(width => portraits.portrait(width))).toEqual(who.map(() => 'data:image/png;base64,FACE'));
       // once each, sharp (192 pixels across), and kept
       expect(shots).toEqual(who.map(() => 192));
-      P.portrait('crab');
+      portraits.portrait('crab');
       expect(shots).toHaveLength(who.length);
     } finally { Math.random = luck; url.mockRestore(); }
     expect(drawn).toBe(0);
     // on the page: the picture, and no emoji
     const el = document.createElement('i');
-    P.showFace(el, 'shark', '🦈');
+    portraits.showFace(el, 'shark', '🦈');
     expect(el.style.backgroundImage).toBe('url("data:image/png;base64,FACE")');
     expect(el.textContent).toBe('');
   });
 
   it("your chances are a word, by how many the forecast turns of the more than half that beats him", async () => {
     const { fight, gong } = await ring({ level: 0 });
-    const boss = fight.BOSSES[0], at = (turned: number, n?: number) => gong.verdict(boss, { boss, turned, worst: null, at: 0 }, n);
+    const boss = fight.BOSSES[0], at = (turned: number, count?: number) => gong.verdict(boss, { boss, turned, worst: null, at: 0 }, count);
     // a crowd of 220: 111 beat him
-    expect([134, 133, 111, 110, 95, 94, 67, 66, 0].map(t => at(t, 220))).toEqual(
+    expect([134, 133, 111, 110, 95, 94, 67, 66, 0].map(time => at(time, 220))).toEqual(
       ['win', 'likelywin', 'likelywin', 'maybe', 'maybe', 'likelylose', 'likelylose', 'lose', 'lose']);
     // (with a fix holding, 66 of them kept home: 78 of 154 beat him)
     expect(at(78, 154)).toBe('likelywin');
@@ -162,10 +162,10 @@ describe('the gong', () => {
     expect(g.layout.found.grow).toBe(true);
     expect(cellar.lights[7].intensity).toBeGreaterThan(0);
     expect(cellar.parts.grow.visible).toBe(true);
-    const { x0, x1, z0, z1 } = g.layout.DOORS.find(d => d.b === 'grow')!;
-    const q = { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
-    g.layout.keepOnFloor(q, g.layout.walkable());
-    expect(q).toEqual({ x: (x0 + x1) / 2, z: (z0 + z1) / 2 });
+    const { x0, x1, z0, z1 } = g.layout.DOORS.find(distance => distance.b === 'grow')!;
+    const other = { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
+    g.layout.keepOnFloor(other, g.layout.walkable());
+    expect(other).toEqual({ x: (x0 + x1) / 2, z: (z0 + z1) / 2 });
     expect(F().lines.mush.n).toBe(1);
     expect(F().hires.picker).toBeUndefined();
     expect(fight.inPot()).toEqual(['rice', 'fish', 'mush']);
@@ -208,12 +208,12 @@ describe('the finishers', () => {
     expect(fight.toBeat(dobu)).toBe(399);
     // (a fix's fans kept home: the same share of the rest)
     expect(fight.toBeat(dobu, 349)).toBe(280);
-    const R = (turned: number) => ({ boss: 2, n: 498, turned, win: turned >= 399, slam: -1 }) as import('../src/fight').Rush;
-    expect([fight.grand(R(464)), fight.grand(R(465))]).toEqual([false, true]);
+    const compute = (turned: number) => ({ boss: 2, n: 498, turned, win: turned >= 399, slam: -1 }) as import('../src/fight').Rush;
+    expect([fight.grand(compute(464)), fight.grand(compute(465))]).toEqual([false, true]);
     // (a win's room, 399 to 498, in thirds: tight, push-out, grand)
-    expect([R(432), R(433), R(464)].map(fight.finishOf)).toEqual(['tight', 'push', 'push']);
-    expect(fight.finishOf(R(300))).toBe('push');
-    expect(fight.finishOf(R(398))).toBe('tight');
+    expect([compute(432), compute(433), compute(464)].map(fight.finishOf)).toEqual(['tight', 'push', 'push']);
+    expect(fight.finishOf(compute(300))).toBe('push');
+    expect(fight.finishOf(compute(398))).toBe('tight');
   });
 
   it("how a boss's fight ends goes by his vote: a grand win, a heavy loss, a tight one, or a push-out", async () => {
@@ -221,9 +221,9 @@ describe('the finishers', () => {
     const F2 = await import('../src/finishers');
     // Hakkaku: 💪 51 of his 100; a loss is tight within 5 of that
     const end = (turned: number, boss = 0) => {
-      const R = { boss, n: fight.bossOf(boss).crowd, turned, win: turned >= fight.toBeat(fight.bossOf(boss)), slam: -1 } as import('../src/fight').Rush;
-      const f = fight.finishOf(R);
-      return [f, F2.moveOf(R, f)?.name ?? null];
+      const right = { boss, n: fight.bossOf(boss).crowd, turned, win: turned >= fight.toBeat(fight.bossOf(boss)), slam: -1 } as import('../src/fight').Rush;
+      const finish2 = fight.finishOf(right);
+      return [finish2, F2.moveOf(right, finish2)?.name ?? null];
     };
     // (a win by thirds of the way from his 💪 to all of them: 51 to 67 tight, 68 to 83 a push-out, 84 on grand)
     expect(end(84)).toEqual(['grand', 'BELT THROW']);
@@ -237,10 +237,10 @@ describe('the finishers', () => {
     expect(end(26)).toEqual(['push', null]);
     expect(end(25)).toEqual(['heavy', 'EIGHT-ARM WRAP']);
     // every boss has his own, and the champion his own against each
-    for (const k of ['octopus', 'crab', 'catfish', 'shark', 'puffer'] as const) {
-      const m = F2.MOVES[k];
-      expect(new Set([m.tight.name, m.heavy.name, m.champTight.name, m.champGrand.name]).size).toBe(4);
-      for (const mv of Object.values(m)) expect(mv.name.split(' ').length).toBeLessThanOrEqual(3);
+    for (const factor of ['octopus', 'crab', 'catfish', 'shark', 'puffer'] as const) {
+      const moves = F2.MOVES[factor];
+      expect(new Set([moves.tight.name, moves.heavy.name, moves.champTight.name, moves.champGrand.name]).size).toBe(4);
+      for (const mv of Object.values(moves)) expect(mv.name.split(' ').length).toBeLessThanOrEqual(3);
     }
     expect(end(0, 4)).toEqual(['heavy', 'PUFF BOUNCE']);
     expect(end(1050, 4)).toEqual(['grand', 'BIG SQUEEZE']);
@@ -249,9 +249,9 @@ describe('the finishers', () => {
   });
 
   /** Whether he's down: his middle low over the ground under him (lying, or sat). */
-  const down = (r: import('../src/rikishi').RikishiModel, c: typeof import('../src/cellar')) => {
-    const v = r.hips.getWorldPosition(new Vector3()), rg = makeRing(c.RING_TOP, c.RING_HALF, c.RING_R, c.PIT_STEPS);
-    return v.y - c.CY - rg.ground(v.x - c.RING.x, v.z - c.RING.z) < 0.45;
+  const down = (rikishiModel: import('../src/rikishi').RikishiModel, color: typeof import('../src/cellar')) => {
+    const vector = rikishiModel.hips.getWorldPosition(new Vector3()), rg = makeRing(color.RING_TOP, color.RING_HALF, color.RING_R, color.PIT_STEPS);
+    return vector.y - color.CY - rg.ground(vector.x - color.RING.x, vector.z - color.RING.z) < 0.45;
   };
   it('a tight win goes the wrong way first, then the champion turns it at his own straw', async () => {
     const { g, fight, dohyo, cellar, F } = await ring();
@@ -279,10 +279,10 @@ describe('the finishers', () => {
   it("the crab's own: under half needed, his heavy finisher; just short, his tight one", async () => {
     const { g, fight, dohyo, cellar, F } = await ring({ ring: { beaten: 1, lines: { mush: { n: 1 } } } });
     const { landsOf } = await import('../src/finishers');
-    const lose = async (n: number) => {
+    const lose = async (count: number) => {
       g.runUntil(() => !F().rush, 30);
       expect(fight.ringGong()).toBe(true);
-      g.runUntil(() => { while (F().rush!.turned + F().stall.length < n && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
+      g.runUntil(() => { while (F().rush!.turned + F().stall.length < count && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
       g.runUntil(() => F().bout.phase === 'pay' && F().bout.t >= 0.6, 25);
     };
     // under half of his 💪 104: Crab shuffle
@@ -325,7 +325,7 @@ describe('the gong during a local fight', () => {
   it('waits for it: the champion finishes it there and then, and the boss walks in as its fans go home', async () => {
     const { g, plan, fight, at, F } = await ring();
     g.runUntil(() => F().bout.phase === 'fight' && F().bout.t > 4, 50);
-    const n = F().bout.n, t0 = F().t;
+    const count = F().bout.n, t0 = F().t;
     at(plan.GONG_PAD);
     g.press('e');
     g.run(0.05);
@@ -333,7 +333,7 @@ describe('the gong during a local fight', () => {
     // no boss yet: the local's result at once, the champion's, and the gong can't be rung twice
     expect(F().rush).toBeNull();
     expect(F().called).toBe(true);
-    expect(F().bout).toMatchObject({ phase: 'pay', win: true, n: n + 1 });
+    expect(F().bout).toMatchObject({ phase: 'pay', win: true, n: count + 1 });
     expect(fight.ringGong()).toBe(false);
     expect(fight.forecast()).toBeNull();
     expect($('gongCast').textContent).toBe('He walks in after this fight');
@@ -349,7 +349,7 @@ describe('the gong during a local fight', () => {
     // then he walks in, banner and all, and his rush starts from the top
     expect(F().called).toBe(false);
     expect(F().rush).toMatchObject({ boss: 0, n: 100, turned: 0, walk: fight.WALK_IN });
-    expect(F().bout).toMatchObject({ phase: 'prep', n: n + 1 });
+    expect(F().bout).toMatchObject({ phase: 'prep', n: count + 1 });
     expect($('fightBanner').hidden).toBe(false);
     expect($('fightBanner').textContent).toBe(`入場${FACE.octopus}BOSS 1Hakkaku · 100\u00a0fans💪 51 TO WIN`);
   });

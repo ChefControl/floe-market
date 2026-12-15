@@ -53,23 +53,23 @@ on.gong = () => {
   gong({ x: GONG.x, y: CY, z: GONG.z });
   rangAt = currentFight().t;
 };
-on.rush = r => {
+on.rush = rush2 => {
   // (the crowd roars once it's in: the gong's banner says who, gong.ts, after Eddie's coin if he's in on it; walking
   // in after a local fight, the gong's long since rung out)
   roarT = Math.max(0.05, 1.1 - (currentFight().t - rangAt));
-  walkIn(r);
+  walkIn(rush2);
 };
-on.rushEnd = r => {
+on.rushEnd = rush2 => {
   // (its fanfare comes with the card, once the loser's down)
-  showCard(r, () => { if (r.win) { fanfare(3); chime(); } else levelUp(); });
+  showCard(rush2, () => { if (rush2.win) { fanfare(3); chime(); } else levelUp(); });
   // a boss beaten: one more on the stage chip, and what he opened on offer (quietly: the card says what's new)
-  if (r.win) { showProgress(); visibleTiles(true); }
+  if (rush2.win) { showProgress(); visibleTiles(true); }
   requestSave();
 };
 on.grow = () => {
   showGrowRoom(true);
   popIn(parts.grow);
-  const door = DOORS.find(d => d.b === 'grow')!;
+  const door = DOORS.find(distance => distance.b === 'grow')!;
   // (no toast: Hakkaku's card says it, "🔓 New: grow room, mushroom bowls…")
   pointAt({ x: (door.x0 + door.x1) / 2, y: CY, z: PREP.z0 - 0.3 }, '🍄', () => level.down);
 };
@@ -139,8 +139,8 @@ function upstairs(dt: number) {
   }
   if ((popT -= dt) > 0) return;
   popT = POP_EVERY;
-  const p = player.g.position;
-  if (paid >= 1 && Math.hypot(p.x - HATCH_AT.x, p.z - HATCH_AT.z) < POP_NEAR) popText(`+🐡 ${Math.round(paid).toLocaleString('en-US')}`, { x: HATCH_AT.x, y: FY + 1.4, z: HATCH_AT.z });
+  const point = player.g.position;
+  if (paid >= 1 && Math.hypot(point.x - HATCH_AT.x, point.z - HATCH_AT.z) < POP_NEAR) popText(`+🐡 ${Math.round(paid).toLocaleString('en-US')}`, { x: HATCH_AT.x, y: FY + 1.4, z: HATCH_AT.z });
   paid = 0;
 }
 

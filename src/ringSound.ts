@@ -28,12 +28,12 @@ const ROOMS_HEAR = { landing: 0.3, kitchen: 0.24, craft: 0.12, prep: 0.13, grow:
 /** In the arena, all of it at the ringside and in the front of the stands, half of it by the far walls. */
 const RINGSIDE = 6.5, ARENA_FAR = 12.5, ARENA_LOW = 0.45;
 /** How much of the crowd the player hears where they are now, before smoothing. */
-export function hearsAt(p: { x: number; z: number }, down: boolean) {
-  const d = Math.hypot(p.x - RING.x, p.z - RING.z);
-  if (!down) return MUFFLED / (1 + (d / 7) ** 2);
-  const room = roomAt(p);
+export function hearsAt(point: { x: number; z: number }, down: boolean) {
+  const distance = Math.hypot(point.x - RING.x, point.z - RING.z);
+  if (!down) return MUFFLED / (1 + (distance / 7) ** 2);
+  const room = roomAt(point);
   if (room !== 'arena') return ROOMS_HEAR[room];
-  return 1 - (1 - ARENA_LOW) * Math.min(1, Math.max(0, (d - RINGSIDE) / (ARENA_FAR - RINGSIDE)));
+  return 1 - (1 - ARENA_LOW) * Math.min(1, Math.max(0, (distance - RINGSIDE) / (ARENA_FAR - RINGSIDE)));
 }
 /** That, eased as the player walks (through a doorway it fades rather than jumps): what the ring's sounds play at. */
 let hears = 1;
@@ -43,20 +43,20 @@ let loud = 0;
 /** How much of the crowd the player hears now: where they are, and how many fans are in (for ambience.ts's murmur). */
 export const ringHears = () => hears * loud;
 const at = { x: RING.x, z: RING.z };
-const near = <T extends { v?: number }>(o: T) => ({ ...o, at, through: true, flat: true, v: (o.v ?? 0.3) * hears * loud });
-const n = (o: NoiseVoice) => noise(near(o));
-const say = (o: VocalVoice) => vocal(near(o));
+const near = <Item extends { v?: number }>(object: Item) => ({ ...object, at, through: true, flat: true, v: (object.v ?? 0.3) * hears * loud });
+const compute = (noiseVoice: NoiseVoice) => noise(near(noiseVoice));
+const say = (vocalVoice: VocalVoice) => vocal(near(vocalVoice));
 /** The recordings are a whole stadium at full tilt: brought down to sit about 10 dB over the murmur (measured). */
 const RECORDED = 0.3;
-const rec = (o: ClipVoice) => clip(near({ ...o, v: (o.v ?? 0.3) * RECORDED }));
+const rec = (clipVoice: ClipVoice) => clip(near({ ...clipVoice, v: (clipVoice.v ?? 0.3) * RECORDED }));
 /** A stretch `len` seconds long of a recording, from somewhere different in it each time, faded in over `fade` and
  *  out over `release`. */
-function slice(c: Clip, len: number, v: number, dt = 0, fade = 0.06, rate = between(0.95, 1.05), release = 0.3) {
-  rec({ clip: c, t: dt, from: between(0, Math.max(0, clipLength(c) - len * rate)), a: fade, hold: Math.max(0, len - fade - release), d: release, v, rate });
+function slice(color: Clip, len: number, value2: number, dt = 0, fade = 0.06, rate = between(0.95, 1.05), release = 0.3) {
+  rec({ clip: color, t: dt, from: between(0, Math.max(0, clipLength(color) - len * rate)), a: fade, hold: Math.max(0, len - fade - release), d: release, v: value2, rate });
 }
 /** A whole cheer, the crowd erupting and dying away (eased in, so it grows out of the roar under it). */
-const cheer = (c: 'cheer1' | 'cheer2', v: number, dt = 0, rate = between(0.96, 1.04)) =>
-  rec({ clip: c, t: dt, from: 0, a: 0.15, hold: clipLength(c) / rate - 0.6, d: 0.45, v, rate });
+const cheer = (color: 'cheer1' | 'cheer2', value2: number, dt = 0, rate = between(0.96, 1.04)) =>
+  rec({ clip: color, t: dt, from: 0, a: 0.15, hold: clipLength(color) / rate - 0.6, d: 0.45, v: value2, rate });
 /** The recordings are in, to play instead of the synthesised crowd. */
 const recorded = () => (['chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const).every(hasClip);
 
@@ -79,12 +79,12 @@ function person() {
  * `count` people shouting at once, one of `vowels` each, starting within a moment of `dt`, about `d` long, their
  * pitch going `rise` times up (or down, under 1) as they shout: "hey!", "ooh", "ohhh".
  */
-function shout(vowels: Vowel[], count: number, d: number, v: number, rise = 1, dt = 0) {
+function shout(vowels: Vowel[], count: number, distance: number, value2: number, rise = 1, dt = 0) {
   for (let i = 0; i < count; i++) {
-    const p = person(), f2 = p.f * rise * between(0.92, 1.08);
+    const point = person(), f2 = point.f * rise * between(0.92, 1.08);
     say({
-      t: dt + between(0, 0.14), f: p.f, f2, vowel: vowels[Math.floor(rnd() * vowels.length)], throat: p.throat,
-      a: between(0.03, 0.09), d: d * between(0.7, 1.3), v: (v / Math.sqrt(count)) * between(0.6, 1), vib: [between(4.5, 6.5), p.f * 0.03],
+      t: dt + between(0, 0.14), f: point.f, f2, vowel: vowels[Math.floor(rnd() * vowels.length)], throat: point.throat,
+      a: between(0.03, 0.09), d: distance * between(0.7, 1.3), v: (value2 / Math.sqrt(count)) * between(0.6, 1), vib: [between(4.5, 6.5), point.f * 0.03],
     });
   }
 }
@@ -101,14 +101,14 @@ export function updRingSound(dt: number) {
   layers();
   // (the recorded murmur, when it's in, is ambience.ts's)
   if (hasClip('murmur')) return;
-  const e = crowd.excite, rate = loud > 0.02 ? 12 * e + (e > 0.15 ? 2 : 0) : 0;
+  const excite2 = crowd.excite, rate = loud > 0.02 ? 12 * excite2 + (excite2 > 0.15 ? 2 : 0) : 0;
   chatter -= dt * rate;
   while (chatter <= 0 && rate > 0) {
     chatter += between(0.5, 1.5);
-    const p = person();
+    const point = person();
     say({
-      f: p.f, f2: p.f * between(0.85, 1.05), vowel: SYLLABLES[Math.floor(rnd() * SYLLABLES.length)], throat: p.throat,
-      a: 0.03, d: between(0.1, 0.24), v: 0.03 * (0.5 + e), vib: [between(4, 6), p.f * 0.02],
+      f: point.f, f2: point.f * between(0.85, 1.05), vowel: SYLLABLES[Math.floor(rnd() * SYLLABLES.length)], throat: point.throat,
+      a: 0.03, d: between(0.1, 0.24), v: 0.03 * (0.5 + excite2), vib: [between(4, 6), point.f * 0.02],
     });
   }
 }
@@ -119,7 +119,7 @@ let chantBed: { g: GainNode } | null = null, roarBed: { g: GainNode } | null = n
 /** Their levels at full: a whole stadium, brought down to sit with the rest of the game (measured). */
 const CHANT_V = 0.2, ROAR_V = 0.22;
 /** Glides a layer to `v`: up quickly (a surge), down slowly (a crowd doesn't stop at once). */
-function toward(p: AudioParam, v: number) { glide(p, v, v > p.value ? 0.12 : 0.6); }
+function toward(audioParam: AudioParam, value2: number) { glide(audioParam, value2, value2 > audioParam.value ? 0.12 : 0.6); }
 /** How loud the roar is, from how worked up they are: nothing chatting, full at a roar. */
 export const roarLevel = () => Math.min(1.3, Math.max(0, (crowd.excite - 0.45) / 0.6));
 function layers() {
@@ -127,37 +127,37 @@ function layers() {
   chantBed ??= clipBed('chant', 'sfx');
   roarBed ??= clipBed('roar', 'sfx');
   if (!chantBed || !roarBed) return;
-  const k = hears * loud;
-  toward(chantBed.g.gain, CHANT_V * crowd.chant * k);
-  toward(roarBed.g.gain, ROAR_V * roarLevel() * k);
+  const factor = hears * loud;
+  toward(chantBed.g.gain, CHANT_V * crowd.chant * factor);
+  toward(roarBed.g.gain, ROAR_V * roarLevel() * factor);
 }
 
 /** Clapping: `per` hands a second for `secs`, each a short crack of filtered noise, thinning out as it goes. */
-function applause(secs: number, per: number, v: number, dt = 0) {
+function applause(secs: number, per: number, value2: number, dt = 0) {
   const count = Math.round(secs * per);
   for (let i = 0; i < count; i++) {
     const when = dt + between(0, secs), fade = 1 - (when - dt) / secs * 0.7;
-    n({ t: when, f: between(1100, 2300), q: 1.6, a: 0.003, d: between(0.025, 0.05), v: v * fade * between(0.5, 1) });
+    compute({ t: when, f: between(1100, 2300), q: 1.6, a: 0.003, d: between(0.025, 0.05), v: value2 * fade * between(0.5, 1) });
   }
 }
 /** A low thud: a foot coming down, two wrestlers meeting (the ring's own, heard full or empty), a cushion landing. */
-function thud(v = 0.3, dt = 0, f = 70, ring = false) {
-  const k = ring ? hears : hears * loud, o = { at, through: true, flat: true };
-  tone({ ...o, t: dt, f, f2: f * 0.7, a: 0.008, d: 0.22, v: v * k });
-  noise({ ...o, t: dt, f: 260, kind: 'lowpass', a: 0.006, d: 0.08, v: v * 0.4 * k });
+function thud(value2 = 0.3, dt = 0, item = 70, ring = false) {
+  const factor = ring ? hears : hears * loud, object = { at, through: true, flat: true };
+  tone({ ...object, t: dt, f: item, f2: item * 0.7, a: 0.008, d: 0.22, v: value2 * factor });
+  noise({ ...object, t: dt, f: 260, kind: 'lowpass', a: 0.006, d: 0.08, v: value2 * 0.4 * factor });
 }
 
 export type Moment = 'billing' | 'stomp' | 'crouch' | 'charge' | 'edge' | 'win' | 'upset' | 'bow';
 /** The crowd reacts to `m`, a moment in the bout: recorded, once the recordings are in. With nobody in the hall, only
  *  the wrestlers' own thuds. */
-export function react(m: Moment) {
+export function react(moment: Moment) {
   if (!someone()) {
-    if (m === 'stomp') thud(0.35, 0, 62, true);
-    if (m === 'charge') thud(0.5, 0, 82, true);
+    if (moment === 'stomp') thud(0.35, 0, 62, true);
+    if (moment === 'charge') thud(0.5, 0, 82, true);
     return;
   }
-  if (recorded()) { live(m); return; }
-  switch (m) {
+  if (recorded()) { live(moment); return; }
+  switch (moment) {
     case 'billing': excited(0.5); break;
     case 'stomp': // a foot comes down: "yoisho!" and a few claps
       thud(0.35, 0, 62, true);
@@ -185,8 +185,8 @@ export function react(m: Moment) {
 
 /** The recorded crowd's reaction to `m`: mostly a change in where its layers are heading, with the moments that stand
  *  out on top. */
-function live(m: Moment) {
-  switch (m) {
+function live(moment: Moment) {
+  switch (moment) {
     case 'billing': // the wrestlers step up: the chant starts up
       crowd.chantRest = 0.5; crowd.chant = Math.max(crowd.chant, 0.5);
       excited(0.5); break;

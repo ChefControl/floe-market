@@ -6,14 +6,14 @@ import { play, ringModules, STYLE } from './bot';
 import { bought as tiles, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 async function run(headless: boolean) {
-  const g = await loadGame({
+  const game = await loadGame({
     tiles: tiles(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(4.6),
     ring: { sparred: false, practice: true, quiet: true },
   });
   (await import('../src/headless')).headless.on = headless;
   try {
-    const { bought, fights } = play(g, 6 * 60, 0.05, await ringModules(), STYLE);
-    return { bought: bought.map(b => `${b.t.toFixed(2)} ${b.id}`), fights: fights.map(f => `${f.t.toFixed(2)} ${f.boss} ${f.turned}/${f.n} ${f.win}`) };
+    const { bought, fights } = play(game, 6 * 60, 0.05, await ringModules(), STYLE);
+    return { bought: bought.map(purchase => `${purchase.t.toFixed(2)} ${purchase.id}`), fights: fights.map(fought => `${fought.t.toFixed(2)} ${fought.boss} ${fought.turned}/${fought.n} ${fought.win}`) };
   } finally {
     (await import('../src/headless')).headless.on = false;
   }

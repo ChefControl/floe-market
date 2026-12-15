@@ -12,67 +12,67 @@ import { mixPose, type Pose, pose } from '../rikishi';
 
 // ---------- his size, and the two of them chest to chest ----------
 /** Fukure's model, and the champion's. */
-const fukure = (c: Ctx) => (c.w === 1 ? c.W : c.L);
-const champ = (c: Ctx) => (c.w === 1 ? c.L : c.W);
+const fukure = (context: Ctx) => (context.w === 1 ? context.W : context.L);
+const champ = (context: Ctx) => (context.w === 1 ? context.L : context.W);
 /** Chest to chest with Fukure `p` blown up (dohyo.ts's contact()). */
-const contact = (c: Ctx, p: number) => 0.5 * (champ(c).f + fukure(c).f * (1 + 0.32 * p)) * 1.08 * SIZE;
+const contact = (context: Ctx, point: number) => 0.5 * (champ(context).item + fukure(context).item * (1 + 0.32 * point)) * 1.08 * SIZE;
 /** How blown up he was when the fight ended (kept from the first frame, before the move changes it). */
-function puff0(c: Ctx) {
-  let p = c.keep.get('puff0') as number | undefined;
-  if (p === undefined) { p = fukure(c).puff; c.keep.set('puff0', p); }
-  return p;
+function puff0(context: Ctx) {
+  let point = context.keep.get('puff0') as number | undefined;
+  if (point === undefined) { point = fukure(context).puff; context.keep.set('puff0', point); }
+  return point;
 }
 /** Their distance chest to chest with him `p` blown up: from where the fight left them, grown or shrunk with him. */
-const gap = (c: Ctx, p: number) => c.D + contact(c, p) - contact(c, puff0(c));
+const gap = (context: Ctx, point: number) => context.D + contact(context, point) - contact(context, puff0(context));
 /** Pressed in for a belt grip. */
 const IN = 0.85;
 /** Belly to his ball, blown up (the ball's rounder than his girth says). */
 const BALL_IN = 0.74;
 /** Their distance with the champion's arms round him `p` blown up, `k` of the way in from chest to chest. */
-const hugD = (c: Ctx, p: number, k = 1) => gap(c, p) * lerp(1, lerp(IN, BALL_IN, p), k);
+const hugD = (context: Ctx, point: number, factor = 1) => gap(context, point) * lerp(1, lerp(IN, BALL_IN, point), factor);
 /** From the pose the fight left a man in, into `p`, over the first moments. */
-const from0 = (c: Ctx, s: At, p: Pose) => mixPose(s.p, p, ease(seg(c.t, 0, 0.18)));
+const from0 = (context: Ctx, at2: At, point: Pose) => mixPose(at2.p, point, ease(seg(context.t, 0, 0.18)));
 /** The real time a move's clock reaches `T` (for its `lands`). */
-function realAt(keys: [number, number][], T: number) {
-  let a = 0, b = 12;
-  for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (warp(m, keys) < T) a = m; else b = m; }
-  return b;
+function realAt(keys: [number, number][], time: number) {
+  let first = 0, second = 12;
+  for (let i = 0; i < 60; i++) { const model = (first + second) / 2; if (warp(model, keys) < time) first = model; else second = model; }
+  return second;
 }
 const bump = (x: number, len: number) => (x > 0 && x < len ? Math.sin((x / len) * Math.PI) : 0);
-const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const add = (v3: V3, second: V3, factor = 1): V3 => [v3[0] + second[0] * factor, v3[1] + second[1] * factor, v3[2] + second[2] * factor];
 /** A smooth path from p0 going v0 to p1 going v1, `d` seconds long, `u` (0 to 1) of the way. */
-function herm(p0: V3, v0: V3, p1: V3, v1: V3, d: number, u: number): V3 {
-  const u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
-  return [0, 1, 2].map(i => p0[i] * h00 + v0[i] * d * h10 + p1[i] * h01 + v1[i] * d * h11) as V3;
+function herm(p0: V3, v0: V3, p1: V3, v1: V3, distance: number, progress: number): V3 {
+  const u2 = progress * progress, u3 = u2 * progress, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + progress, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+  return [0, 1, 2].map(i => p0[i] * h00 + v0[i] * distance * h10 + p1[i] * h01 + v1[i] * distance * h11) as V3;
 }
 
 // ---------- a let-go balloon ----------
 // The air jetting out of him pushes him (`a`), the push fading to nothing as the air runs out at `te`; under gravity.
 /** How far the fading push has taken him by `tau` (per unit of push). */
 const jetS = (tau: number, te: number) => (tau < te ? tau * tau / 2 - tau ** 3 / (6 * te) : te * te / 3 + (te / 2) * (tau - te));
-const jet = (p0: V3, v0: V3, a: V3, te: number, tau: number, g: number): V3 => {
-  const J = jetS(tau, te);
-  return [p0[0] + v0[0] * tau + a[0] * J, p0[1] + v0[1] * tau + a[1] * J - 0.5 * g * tau * tau, p0[2] + v0[2] * tau + a[2] * J];
+const jet = (p0: V3, v0: V3, v3: V3, te: number, tau: number, group: number): V3 => {
+  const joint = jetS(tau, te);
+  return [p0[0] + v0[0] * tau + v3[0] * joint, p0[1] + v0[1] * tau + v3[1] * joint - 0.5 * group * tau * tau, p0[2] + v0[2] * tau + v3[2] * joint];
 };
 /** The shot out of the arms (v0) that, with the push `a`, brings him down on p1 at T. */
-function jetAim(p0: V3, p1: V3, a: V3, te: number, T: number, g: number): V3 {
-  const J = jetS(T, te);
-  return [(p1[0] - p0[0] - a[0] * J) / T, (p1[1] - p0[1] - a[1] * J + 0.5 * g * T * T) / T, (p1[2] - p0[2] - a[2] * J) / T];
+function jetAim(p0: V3, p1: V3, v3: V3, te: number, time: number, group: number): V3 {
+  const joint = jetS(time, te);
+  return [(p1[0] - p0[0] - v3[0] * joint) / time, (p1[1] - p0[1] - v3[1] * joint + 0.5 * group * time * time) / time, (p1[2] - p0[2] - v3[2] * joint) / time];
 }
 /** The shot (v0) and the push (a) that bring him to p1, going v1, just as the air runs out at te. */
-function jetFit(p0: V3, p1: V3, v1: V3, te: number, g: number) {
-  const D: V3 = [p1[0] - p0[0], p1[1] - p0[1] + 0.5 * g * te * te, p1[2] - p0[2]], V: V3 = [v1[0], v1[1] + g * te, v1[2]];
-  const a = [0, 1, 2].map(i => (6 * (V[i] * te - D[i])) / (te * te)) as V3;
-  return { a, v0: [0, 1, 2].map(i => V[i] - (a[i] * te) / 2) as V3 };
+function jetFit(p0: V3, p1: V3, v1: V3, te: number, group: number) {
+  const v3: V3 = [p1[0] - p0[0], p1[1] - p0[1] + 0.5 * group * te * te, p1[2] - p0[2]], v32: V3 = [v1[0], v1[1] + group * te, v1[2]];
+  const first = [0, 1, 2].map(i => (6 * (v32[i] * te - v3[i])) / (te * te)) as V3;
+  return { a: first, v0: [0, 1, 2].map(i => v32[i] - (first[i] * te) / 2) as V3 };
 }
 
 // ---------- his ball ----------
 /** A point on his ball (creatures.ts's trunk, blown up `p`), `side` across and `hy` over his hips, on the side he
  *  faces; his hips at `hips`, facing `yaw`, standing upright, squashed `sq`. */
-function onBall(c: Ctx, hips: V3, yaw: number, p: number, side: number, hy: number, sq = 1): V3 {
-  const f = fukure(c).f, wide = 1 + (1 - sq) * 0.6;
-  const cy = (0.07 + lerp(0.38, 0.6, p)) * SIZE * sq, cz = lerp(0.03, 0.06, p) * SIZE * wide;
-  const rx = lerp(0.465, 0.6, p) * f * SIZE * wide, ry = lerp(0.52, 0.74, p) * SIZE * sq, rz = lerp(0.425, 0.56, p) * f * SIZE * wide;
+function onBall(context: Ctx, hips: V3, yaw: number, point: number, side: number, hy: number, sq = 1): V3 {
+  const item = fukure(context).item, wide = 1 + (1 - sq) * 0.6;
+  const cy = (0.07 + lerp(0.38, 0.6, point)) * SIZE * sq, cz = lerp(0.03, 0.06, point) * SIZE * wide;
+  const rx = lerp(0.465, 0.6, point) * item * SIZE * wide, ry = lerp(0.52, 0.74, point) * SIZE * sq, rz = lerp(0.425, 0.56, point) * item * SIZE * wide;
   const y = hy - cy, z = cz + rz * Math.sqrt(Math.max(0.05, 1 - (side / rx) ** 2 - (y / ry) ** 2));
   const cs = Math.cos(yaw), sn = Math.sin(yaw);
   return [hips[0] + side * cs + z * sn, hips[1] + hy, hips[2] - side * sn + z * cs];
@@ -86,7 +86,7 @@ const BALL_LOW = { ...BALL, l0x: 0.65, l0k: 1.15, l1x: 0.65, l1k: 1.15, head: -0
 /** In the air: knees up under the ball. */
 const TUCK = { ...BALL, l0x: 1.1, l0k: 1.7, l1x: 1.1, l1k: 1.7, a0z: 1.25, a1z: 1.25, a0x: 0.8, a1x: 0.8 };
 /** His arms beating at the air (he's a fish). */
-const flap = (p: Pose, t: number, k = 1): Pose => ({ ...p, a0z: p.a0z + 0.28 * k * Math.sin(t * 15), a1z: p.a1z + 0.28 * k * Math.sin(t * 15 + 0.6), a0x: p.a0x + 0.2 * k * Math.cos(t * 15), a1x: p.a1x + 0.2 * k * Math.cos(t * 15 + 0.6) });
+const flap = (point: Pose, time: number, factor = 1): Pose => ({ ...point, a0z: point.a0z + 0.28 * factor * Math.sin(time * 15), a1z: point.a1z + 0.28 * factor * Math.sin(time * 15 + 0.6), a0x: point.a0x + 0.2 * factor * Math.cos(time * 15), a1x: point.a1x + 0.2 * factor * Math.cos(time * 15 + 0.6) });
 /** Locked on, turning on his heels. */
 const PIVOT = { ...GRIP, pitch: -0.08, twist: 0.3, bend: 0.45, a0x: 0.8, a0z: 0.85, a0e: 0.5, a1x: 0.8, a1z: 0.85, a1e: 0.5 };
 /** The big breath in: chest up, chin up, taller. */
@@ -110,8 +110,8 @@ const SPLAT = { ...LIE, a0z: 1.35, a1z: 1.35, a0x: 1.9, a1x: 1.9, l0z: 0.6, l1z:
 /** Flying spent and limp, face down. */
 const FLOP = { ...LIMP, a0x: 2.4, a1x: 2.6, a0z: 0.9, a1z: 1.0, l0x: 0.75, l1x: 0.5, l0k: 0.4, l1k: 0.6, bend: -0.1, head: 0.3 };
 /** Lying from a man's landing, his bounce on the clay. */
-const bounce = (p: Pose, b: number, sq = 0.16): Pose => (b < 0.14 ? { ...p, sq: 1 - sq * Math.sin((b / 0.14) * Math.PI) } : p);
-const hop = (b: number, h = 0.07) => (b < 0.22 ? h * Math.sin((b / 0.22) * Math.PI) : 0);
+const bounce = (point: Pose, second: number, sq = 0.16): Pose => (second < 0.14 ? { ...point, sq: 1 - sq * Math.sin((second / 0.14) * Math.PI) } : point);
+const hop = (second: number, height = 0.07) => (second < 0.22 ? height * Math.sin((second / 0.22) * Math.PI) : 0);
 
 // =====================================================================================================================
 // LAST PUFF (his tight win): driven back to his own straw, spent and gone soft, the champion's hands on his belt, he
@@ -120,80 +120,80 @@ const hop = (b: number, h = 0.07) => (b < 0.22 ? h * Math.sin((b / 0.22) * Math.
 // springs the champion off him and out over the straw, onto his back off the mound. The puffer, pushed back a step by
 // it, rocks on his round bottom like a toy and bristles.
 const LP_K: [number, number][] = [[1.36, 0.35], [1.8, 1]];
-const lpT = (t: number) => warp(t, LP_K);
+const lpT = (time: number) => warp(time, LP_K);
 const LP = { drive: 0.5, turn: 1.15, breath: 1.38, puff: 1.58, fly: 0.55, recoil: 0.08 };
 const LP_LAND = LP.puff + LP.fly;
 
-function lastPuff(c: Ctx): Frame {
-  const T = lpT(c.t), s = -c.lSide, w = c.w, l = c.l;
-  const zk = 1 - ease(seg(c.t, 0, 0.5)), press = lerp(1, IN, ease(seg(c.t, 0, 0.25)));
+function lastPuff(context: Ctx): Frame {
+  const time = lpT(context.t), scale = -context.lSide, width = context.w, left = context.l;
+  const zk = 1 - ease(seg(context.t, 0, 0.5)), press = lerp(1, IN, ease(seg(context.t, 0, 0.25)));
   // (the straw under his heels; how far apart they are, locked on with him gone soft)
-  const E = s * (c.ring.r + 0.02), dLow = gap(c, 0.2) * IN, d32 = gap(c, 0.32) * IN, B0 = E - s * dLow;
-  const W = at(w, c.W0.x, GRIP, { z: c.W0.z * zk }), L = at(l, c.L0.x, DRIVE, { z: c.L0.z * zk });
-  const puff = T < 0.45 ? lerp(puff0(c), 0.2, ease(seg(T, 0, 0.45))) : T < LP.breath - 0.16 ? 0.2
-    : T < LP.breath ? lerp(0.2, 0.32, ease(seg(T, LP.breath - 0.16, LP.breath))) : lerp(0.32, 1, easeIn(seg(T, LP.breath, LP.puff)));
-  const f: Frame = { W, L, grip: 0, hold: ease(seg(c.t, 0, 0.18)), puff, agitate: 1 };
+  const environment = scale * (context.ring.r + 0.02), dLow = gap(context, 0.2) * IN, d32 = gap(context, 0.32) * IN, B0 = environment - scale * dLow;
+  const at2 = at(width, context.W0.x, GRIP, { z: context.W0.z * zk }), at3 = at(left, context.L0.x, DRIVE, { z: context.L0.z * zk });
+  const puff = time < 0.45 ? lerp(puff0(context), 0.2, ease(seg(time, 0, 0.45))) : time < LP.breath - 0.16 ? 0.2
+    : time < LP.breath ? lerp(0.2, 0.32, ease(seg(time, LP.breath - 0.16, LP.breath))) : lerp(0.32, 1, easeIn(seg(time, LP.breath, LP.puff)));
+  const frame2: Frame = { W: at2, L: at3, grip: 0, hold: ease(seg(context.t, 0, 0.18)), puff, agitate: 1 };
   // (the champion launched: where from, and where he comes down)
-  const Dc = gap(c, 1) - d32 + 0.04 - LP.recoil;
+  const Dc = gap(context, 1) - d32 + 0.04 - LP.recoil;
   const launchP: Pose = { ...ROCKED, pitch: -0.5, bend: 0.15 };
-  const launch: At = { x: B0 + s * (d32 + Dc), z: 0, yaw: face(l) + s * Math.PI, p: launchP, air: 0.1 };
-  const land: At = { ...launch, x: s * 4.95, p: LIE, air: 0 };
-  if (T < LP.drive) {
+  const launch: At = { x: B0 + scale * (d32 + Dc), z: 0, yaw: face(left) + scale * Math.PI, p: launchP, air: 0.1 };
+  const land: At = { ...launch, x: scale * 4.95, p: LIE, air: 0 };
+  if (time < LP.drive) {
     // heels on the straw, giving ground; the air going out of him with the effort
-    W.x = lerp(c.W0.x, E, ease(T / LP.drive)); L.x = W.x - s * gap(c, puff) * press;
-    W.p = from0(c, c.W0, { ...BRACE, pitch: -0.1 - 0.05 * Math.sin(T * 13), bend: 0.4 }); L.p = from0(c, c.L0, steps(DRIVE, T * 16, 0.12));
-  } else if (T < LP.turn) {
+    at2.x = lerp(context.W0.x, environment, ease(time / LP.drive)); at3.x = at2.x - scale * gap(context, puff) * press;
+    at2.p = from0(context, context.W0, { ...BRACE, pitch: -0.1 - 0.05 * Math.sin(time * 13), bend: 0.4 }); at3.p = from0(context, context.L0, steps(DRIVE, time * 16, 0.12));
+  } else if (time < LP.turn) {
     // the turn: on his heels, the two of them round each other, the champion carried round on his own drive
-    const ph = Math.PI * ease(seg(T, LP.drive, LP.turn)), M = E - (s * dLow) / 2;
-    const ox = -s * (dLow / 2) * Math.cos(ph), oz = (dLow / 2) * Math.sin(ph);
-    L.x = M + ox; L.z = oz; W.x = M - ox; W.z = -oz;
-    L.yaw = face(l) + s * ph; W.yaw = face(w) + s * ph;
-    W.p = steps(mixPose(BRACE, PIVOT, ease(seg(T, LP.drive, LP.drive + 0.2))), T * 15, 0.1); L.p = steps(DRIVE, T * 15 + 1, 0.14);
-  } else if (T < LP.breath) {
+    const ph = Math.PI * ease(seg(time, LP.drive, LP.turn)), matrix = environment - (scale * dLow) / 2;
+    const ox = -scale * (dLow / 2) * Math.cos(ph), oz = (dLow / 2) * Math.sin(ph);
+    at3.x = matrix + ox; at3.z = oz; at2.x = matrix - ox; at2.z = -oz;
+    at3.yaw = face(left) + scale * ph; at2.yaw = face(width) + scale * ph;
+    at2.p = steps(mixPose(BRACE, PIVOT, ease(seg(time, LP.drive, LP.drive + 0.2))), time * 15, 0.1); at3.p = steps(DRIVE, time * 15 + 1, 0.14);
+  } else if (time < LP.breath) {
     // the champion's heels at the straw now; the puffer takes a breath
-    const k = ease(seg(T, LP.turn, LP.breath));
-    W.x = B0; L.x = B0 + s * gap(c, puff) * IN; L.yaw = face(l) + s * Math.PI; W.yaw = face(w) + s * Math.PI;
-    W.p = mixPose(PIVOT, INHALE, k); L.p = { ...mixPose(DRIVE, { ...BRACE, bend: 0.6 }, 0.5 * k), pitch: -0.08 * k - 0.03 * Math.sin(T * 14) };
+    const factor = ease(seg(time, LP.turn, LP.breath));
+    at2.x = B0; at3.x = B0 + scale * gap(context, puff) * IN; at3.yaw = face(left) + scale * Math.PI; at2.yaw = face(width) + scale * Math.PI;
+    at2.p = mixPose(PIVOT, INHALE, factor); at3.p = { ...mixPose(DRIVE, { ...BRACE, bend: 0.6 }, 0.5 * factor), pitch: -0.08 * factor - 0.03 * Math.sin(time * 14) };
   } else {
-    W.yaw = L.yaw = face(w) + s * Math.PI; L.yaw = face(l) + s * Math.PI;
-    if (T < LP.puff) {
+    at2.yaw = at3.yaw = face(width) + scale * Math.PI; at3.yaw = face(left) + scale * Math.PI;
+    if (time < LP.puff) {
       // PUFF! he blows up to the full: the belly swells into the champion and springs him off, the boss rocked back
-      const u = seg(T, LP.breath, LP.puff), u2 = u * u;
-      W.x = B0 - s * LP.recoil * u2; L.x = B0 + s * d32 + s * Dc * u2; L.air = 0.1 * u2;
-      L.p = mixPose({ ...mixPose(DRIVE, { ...BRACE, bend: 0.6 }, 0.5), pitch: -0.08 }, launchP, ease(u));
-      W.p = mixPose(INHALE, BALL, ease(u));
-      f.hold = 1 - ease(seg(u, 0, 0.3));
+      const progress = seg(time, LP.breath, LP.puff), u2 = progress * progress;
+      at2.x = B0 - scale * LP.recoil * u2; at3.x = B0 + scale * d32 + scale * Dc * u2; at3.air = 0.1 * u2;
+      at3.p = mixPose({ ...mixPose(DRIVE, { ...BRACE, bend: 0.6 }, 0.5), pitch: -0.08 }, launchP, ease(progress));
+      at2.p = mixPose(INHALE, BALL, ease(progress));
+      frame2.hold = 1 - ease(seg(progress, 0, 0.3));
     } else {
       // off him, out over the straw, and down on his back off the mound
-      const b = T - LP.puff;
-      f.grip = f.hold = 0;
-      W.x = B0 - s * (LP.recoil + 0.2 * easeOut(seg(T, LP.puff, LP.puff + 0.45)));
-      const rock = Math.exp(-b * 2.5);
-      W.p = flap({ ...steps(BALL, b * 16, 0.12 * (1 - seg(b, 0, 0.45))), pitch: -0.12 * Math.sin(b * 9) * rock, roll: 0.08 * Math.sin(b * 7) * rock }, T, rock);
-      if (b < LP.fly) {
-        const k = b / LP.fly;
-        L.x = lerp(launch.x, land.x, k);
-        L.p = k < 0.5 ? mixPose(launchP, SPRAWL, ease(k * 2)) : mixPose(SPRAWL, LIE, ease(k * 2 - 1));
-        f.lHips = fly(hipsAt(launch, c.ring), hipsAt(land, c.ring), LP.fly, b);
+      const second = time - LP.puff;
+      frame2.grip = frame2.hold = 0;
+      at2.x = B0 - scale * (LP.recoil + 0.2 * easeOut(seg(time, LP.puff, LP.puff + 0.45)));
+      const rock = Math.exp(-second * 2.5);
+      at2.p = flap({ ...steps(BALL, second * 16, 0.12 * (1 - seg(second, 0, 0.45))), pitch: -0.12 * Math.sin(second * 9) * rock, roll: 0.08 * Math.sin(second * 7) * rock }, time, rock);
+      if (second < LP.fly) {
+        const factor2 = second / LP.fly;
+        at3.x = lerp(launch.x, land.x, factor2);
+        at3.p = factor2 < 0.5 ? mixPose(launchP, SPRAWL, ease(factor2 * 2)) : mixPose(SPRAWL, LIE, ease(factor2 * 2 - 1));
+        frame2.lHips = fly(hipsAt(launch, context.ring), hipsAt(land, context.ring), LP.fly, second);
       } else {
-        const d = b - LP.fly;
-        L.x = land.x; L.p = bounce(LIE, d); L.air = hop(d);
+        const distance = second - LP.fly;
+        at3.x = land.x; at3.p = bounce(LIE, distance); at3.air = hop(distance);
       }
     }
   }
-  return f;
+  return frame2;
 }
 export const tight: FinishMove = {
   lands: realAt(LP_K, LP_LAND), done: realAt(LP_K, LP_LAND) + 0.6, nameAt: 1.45, frame: lastPuff,
-  beats(c, fx, t0, t1) {
-    const a = lpT(t0), b = lpT(t1);
-    for (let x = 0.1; x < LP.drive; x += 0.15) if (crossed(a, b, x)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
-    if (crossed(a, b, LP.drive - 0.05)) fx.react('edge');
-    if (crossed(a, b, LP.drive + 0.3)) fx.dust(fx.at('W', 'foot1'), 5, 0.8);
-    if (crossed(a, b, LP.breath + 0.02)) { const h = fx.at('W', 'head'); fx.word('PUFF!', [h[0], h[1] + 0.9, h[2]], { size: 1.3, fill: '#FFE07A' }); fx.kick('W', 4); }
-    if (crossed(a, b, LP.puff - 0.03)) { fx.burst(fx.at('L', 'chest'), 1.2); fx.kick('L', 4); fx.hit(0.25, 0, 1.0); }
-    if (crossed(a, b, LP.puff + 0.1)) fx.kick('W', 3);
-    void c;
+  beats(context, fx, t0, t1) {
+    const first = lpT(t0), second = lpT(t1);
+    for (let x = 0.1; x < LP.drive; x += 0.15) if (crossed(first, second, x)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
+    if (crossed(first, second, LP.drive - 0.05)) fx.react('edge');
+    if (crossed(first, second, LP.drive + 0.3)) fx.dust(fx.at('W', 'foot1'), 5, 0.8);
+    if (crossed(first, second, LP.breath + 0.02)) { const v3 = fx.at('W', 'head'); fx.word('PUFF!', [v3[0], v3[1] + 0.9, v3[2]], { size: 1.3, fill: '#FFE07A' }); fx.kick('W', 4); }
+    if (crossed(first, second, LP.puff - 0.03)) { fx.burst(fx.at('L', 'chest'), 1.2); fx.kick('L', 4); fx.hit(0.25, 0, 1.0); }
+    if (crossed(first, second, LP.puff + 0.1)) fx.kick('W', 3);
+    void context;
   },
 };
 
@@ -203,7 +203,7 @@ export const tight: FinishMove = {
 // a step; again, harder, and he's teetering on the edge; then a big one, up high and down on him with the whole ball:
 // the champion's sent flying off the mound onto his back, and the ball bounces back off him, and again, and settles.
 const PB_K: [number, number][] = [[1.5, 0.3], [1.8, 1]];
-const pbT = (t: number) => warp(t, PB_K);
+const pbT = (time: number) => warp(time, PB_K);
 /** His hops: off the clay at t0, into the champion at tc (rise: how high his middle's gone), down again at t1, `back`
  *  short of where he hit him; `close`: how near, against chest to chest, he hits. */
 const HOPS = [
@@ -214,93 +214,93 @@ const HOPS = [
 const PB = { fly: 0.6, knock: [0.13, 0.15], last: { t0: 1.96, t1: 2.2, fwd: 0.12 }, settle: 2.45 };
 const PB_LAND = HOPS[2].tc + PB.fly;
 
-function puffBounce(c: Ctx): Frame {
-  const T = pbT(c.t), s = c.lSide, w = c.w, l = c.l, ring = c.ring;
-  const zk = 1 - ease(seg(c.t, 0, 0.4));
-  const puff = lerp(puff0(c), 1, ease(seg(T, 0, 0.2))), touch = lerp(1, BALL_IN, ease(seg(c.t, 0, 0.2))), G1 = gap(c, 1) * BALL_IN;
-  const W = at(w, c.W0.x, BALL, { z: c.W0.z * zk }), L = at(l, c.L0.x, BRACE, { z: c.L0.z * zk });
-  const f: Frame = { W, L, grip: 0, hold: 0, puff, agitate: 1 };
+function puffBounce(context: Ctx): Frame {
+  const time = pbT(context.t), lSide2 = context.lSide, width = context.w, left = context.l, ring = context.ring;
+  const zk = 1 - ease(seg(context.t, 0, 0.4));
+  const puff = lerp(puff0(context), 1, ease(seg(time, 0, 0.2))), touch = lerp(1, BALL_IN, ease(seg(context.t, 0, 0.2))), G1 = gap(context, 1) * BALL_IN;
+  const at2 = at(width, context.W0.x, BALL, { z: context.W0.z * zk }), at3 = at(left, context.L0.x, BRACE, { z: context.L0.z * zk });
+  const frame2: Frame = { W: at2, L: at3, grip: 0, hold: 0, puff, agitate: 1 };
   // the champion: knocked back a step a bounce
-  const cX = (t: number) => c.L0.x + s * (PB.knock[0] * easeOut(seg(t, HOPS[0].tc, HOPS[0].tc + 0.32)) + PB.knock[1] * easeOut(seg(t, HOPS[1].tc, HOPS[1].tc + 0.3)));
-  const cP = (t: number): Pose => {
-    const j = 0.3 * bump(t - HOPS[0].tc, 0.4) + 0.38 * bump(t - HOPS[1].tc, 0.45), wild = seg(t, HOPS[0].tc, HOPS[0].tc + 0.1);
-    const p = steps({ ...BRACE, twist: 0, side: 0, bend: 0.5, head: -0.25, pitch: -0.1 - j - 0.05 * Math.sin(t * 13) }, (t - HOPS[0].tc) * 18, 0.12 * (bump(t - HOPS[0].tc, 0.32) + bump(t - HOPS[1].tc, 0.3)));
-    const arms = { a0x: 2.2 + Math.sin(t * 17) * 0.6, a0z: 1.1, a0e: 0.25, a1x: 2.3 + Math.cos(t * 17) * 0.6, a1z: 1.1, a1e: 0.25 };
-    return mixPose(p, { ...p, ...arms }, wild);
+  const cX = (time2: number) => context.L0.x + lSide2 * (PB.knock[0] * easeOut(seg(time2, HOPS[0].tc, HOPS[0].tc + 0.32)) + PB.knock[1] * easeOut(seg(time2, HOPS[1].tc, HOPS[1].tc + 0.3)));
+  const cP = (time2: number): Pose => {
+    const j = 0.3 * bump(time2 - HOPS[0].tc, 0.4) + 0.38 * bump(time2 - HOPS[1].tc, 0.45), wild = seg(time2, HOPS[0].tc, HOPS[0].tc + 0.1);
+    const point = steps({ ...BRACE, twist: 0, side: 0, bend: 0.5, head: -0.25, pitch: -0.1 - j - 0.05 * Math.sin(time2 * 13) }, (time2 - HOPS[0].tc) * 18, 0.12 * (bump(time2 - HOPS[0].tc, 0.32) + bump(time2 - HOPS[1].tc, 0.3)));
+    const arms = { a0x: 2.2 + Math.sin(time2 * 17) * 0.6, a0z: 1.1, a0e: 0.25, a1x: 2.3 + Math.cos(time2 * 17) * 0.6, a1z: 1.1, a1e: 0.25 };
+    return mixPose(point, { ...point, ...arms }, wild);
   };
   // the puffer: where he stands between hops, and his middle in the air
-  const gx: number[] = [c.L0.x - s * G1];
+  const gx: number[] = [context.L0.x - lSide2 * G1];
   const hitAt: V3[] = [];
-  const ground = (x: number, p: Pose) => hipsAt({ ...W, x, z: 0, p, air: 0 }, ring);
-  HOPS.forEach((h, i) => {
-    const x = cX(h.tc) - s * G1 * h.close, y = ground(gx[i], BALL_LOW)[1] + h.rise;
-    hitAt.push([x, y, 0]); gx.push(x - s * h.back);
+  const ground = (x: number, point: Pose) => hipsAt({ ...at2, x, z: 0, p: point, air: 0 }, ring);
+  HOPS.forEach((height, i) => {
+    const x = cX(height.tc) - lSide2 * G1 * height.close, y = ground(gx[i], BALL_LOW)[1] + height.rise;
+    hitAt.push([x, y, 0]); gx.push(x - lSide2 * height.back);
   });
-  const lastX = gx[3] + s * PB.last.fwd;
-  L.x = cX(T); L.p = cP(T);
+  const lastX = gx[3] + lSide2 * PB.last.fwd;
+  at3.x = cX(time); at3.p = cP(time);
   let hips: V3 | null = null;
-  const i = HOPS.findIndex(h => T >= h.t0 && T < h.t1);
-  if (T < HOPS[0].t0) {
+  const i = HOPS.findIndex(height => time >= height.t0 && time < height.t1);
+  if (time < HOPS[0].t0) {
     // (a quick waddle in, till his ball's on him)
-    W.x = c.L0.x - s * gap(c, puff) * touch; W.p = from0(c, c.W0, steps(mixPose(BALL, BALL_LOW, ease(seg(T, 0.08, HOPS[0].t0))), T * 32, 0.16 * (1 - seg(T, 0.12, 0.2))));
+    at2.x = context.L0.x - lSide2 * gap(context, puff) * touch; at2.p = from0(context, context.W0, steps(mixPose(BALL, BALL_LOW, ease(seg(time, 0.08, HOPS[0].t0))), time * 32, 0.16 * (1 - seg(time, 0.12, 0.2))));
   } else if (i >= 0) {
     // a hop: up into him, and back off him (a bounce: his speed turned round where he hits)
-    const h = HOPS[i], g0 = ground(gx[i], BALL_LOW), g1 = ground(gx[i + 1], BALL_LOW);
-    hips = T < h.tc ? fly(g0, hitAt[i], h.tc - h.t0, T - h.t0) : fly(hitAt[i], g1, h.t1 - h.tc, T - h.tc);
-    const u = seg(T, h.t0, h.t1);
-    W.x = hips[0]; W.p = flap({ ...mixPose(BALL_LOW, TUCK, Math.sin(u * Math.PI)), sq: 1 + 0.05 * Math.sin(u * Math.PI), pitch: i === 2 ? 0.35 * Math.sin(u * Math.PI) : 0 }, T, 0.6);
-  } else if (T < PB.last.t0) {
+    const height = HOPS[i], g0 = ground(gx[i], BALL_LOW), g1 = ground(gx[i + 1], BALL_LOW);
+    hips = time < height.tc ? fly(g0, hitAt[i], height.tc - height.t0, time - height.t0) : fly(hitAt[i], g1, height.t1 - height.tc, time - height.tc);
+    const progress = seg(time, height.t0, height.t1);
+    at2.x = hips[0]; at2.p = flap({ ...mixPose(BALL_LOW, TUCK, Math.sin(progress * Math.PI)), sq: 1 + 0.05 * Math.sin(progress * Math.PI), pitch: i === 2 ? 0.35 * Math.sin(progress * Math.PI) : 0 }, time, 0.6);
+  } else if (time < PB.last.t0) {
     // down between hops: squashed on the clay, and up again
-    const j = HOPS.findIndex((h, k) => T >= h.t1 && T < (HOPS[k + 1]?.t0 ?? PB.last.t0));
-    W.x = gx[j + 1]; W.p = { ...BALL_LOW, sq: 1 - 0.15 * Math.sin(seg(T, HOPS[j].t1, HOPS[j + 1]?.t0 ?? PB.last.t0) * Math.PI) };
-  } else if (T < PB.last.t1) {
+    const j = HOPS.findIndex((height2, index) => time >= height2.t1 && time < (HOPS[index + 1]?.t0 ?? PB.last.t0));
+    at2.x = gx[j + 1]; at2.p = { ...BALL_LOW, sq: 1 - 0.15 * Math.sin(seg(time, HOPS[j].t1, HOPS[j + 1]?.t0 ?? PB.last.t0) * Math.PI) };
+  } else if (time < PB.last.t1) {
     // and a last little bounce, on the spot
-    const u = seg(T, PB.last.t0, PB.last.t1);
-    hips = fly(ground(gx[3], BALL_LOW), ground(lastX, BALL_LOW), PB.last.t1 - PB.last.t0, T - PB.last.t0);
-    W.x = hips[0]; W.p = { ...BALL_LOW, sq: 1 + 0.04 * Math.sin(u * Math.PI) };
+    const progress2 = seg(time, PB.last.t0, PB.last.t1);
+    hips = fly(ground(gx[3], BALL_LOW), ground(lastX, BALL_LOW), PB.last.t1 - PB.last.t0, time - PB.last.t0);
+    at2.x = hips[0]; at2.p = { ...BALL_LOW, sq: 1 + 0.04 * Math.sin(progress2 * Math.PI) };
   } else {
-    W.x = lastX; W.p = flap(mixPose(BALL_LOW, BALL, ease(seg(T, PB.last.t1, PB.settle))), T, 0.5);
+    at2.x = lastX; at2.p = flap(mixPose(BALL_LOW, BALL, ease(seg(time, PB.last.t1, PB.settle))), time, 0.5);
   }
-  if (hips) f.wHips = hips;
+  if (hips) frame2.wHips = hips;
   // the champion's hands spread on the ball, till the first bounce knocks them off it
-  const k = ease(seg(c.t, 0, 0.2)) - ease(seg(T, HOPS[0].tc - 0.05, HOPS[0].tc + 0.05));
-  if (k > 0) {
-    const bh = hips ?? hipsAt(W, ring), ch = hipsAt(L, ring);
-    f.reach = ([0, 1] as const).map(arm => ['L', arm, onBall(c, bh, W.yaw, puff, (arm ? 1 : -1) * 0.3, ch[1] + 0.45 - bh[1], W.p.sq), k] as ['L', 0 | 1, V3, number]);
+  const factor = ease(seg(context.t, 0, 0.2)) - ease(seg(time, HOPS[0].tc - 0.05, HOPS[0].tc + 0.05));
+  if (factor > 0) {
+    const bh = hips ?? hipsAt(at2, ring), ch = hipsAt(at3, ring);
+    frame2.reach = ([0, 1] as const).map(arm => ['L', arm, onBall(context, bh, at2.yaw, puff, (arm ? 1 : -1) * 0.3, ch[1] + 0.45 - bh[1], at2.p.sq), factor] as ['L', 0 | 1, V3, number]);
   }
   // the last one, down on him: off the mound, onto his back
   const tc = HOPS[2].tc;
-  if (T >= tc) {
-    const launch: At = { ...L, x: cX(tc), p: cP(tc), z: 0 }, land: At = { ...launch, x: s * 4.95, p: LIE };
-    const b = T - tc;
-    if (b < PB.fly) {
-      const q = b / PB.fly;
-      L.x = lerp(launch.x, land.x, q);
-      L.p = q < 0.45 ? mixPose(launch.p, SPRAWL, ease(q / 0.45)) : mixPose(SPRAWL, LIE, ease((q - 0.45) / 0.55));
-      f.lHips = fly(hipsAt(launch, ring), hipsAt(land, ring), PB.fly, b);
+  if (time >= tc) {
+    const launch: At = { ...at3, x: cX(tc), p: cP(tc), z: 0 }, land: At = { ...launch, x: lSide2 * 4.95, p: LIE };
+    const second = time - tc;
+    if (second < PB.fly) {
+      const other = second / PB.fly;
+      at3.x = lerp(launch.x, land.x, other);
+      at3.p = other < 0.45 ? mixPose(launch.p, SPRAWL, ease(other / 0.45)) : mixPose(SPRAWL, LIE, ease((other - 0.45) / 0.55));
+      frame2.lHips = fly(hipsAt(launch, ring), hipsAt(land, ring), PB.fly, second);
     } else {
-      const d = b - PB.fly;
-      L.x = land.x; L.p = bounce(LIE, d); L.air = hop(d);
+      const distance = second - PB.fly;
+      at3.x = land.x; at3.p = bounce(LIE, distance); at3.air = hop(distance);
     }
   }
-  return f;
+  return frame2;
 }
 export const heavy: FinishMove = {
   lands: realAt(PB_K, PB_LAND), done: realAt(PB_K, PB.settle) + 0.25, frame: puffBounce,
-  beats(c, fx, t0, t1) {
-    const a = pbT(t0), b = pbT(t1);
-    if (puff0(c) < 0.85 && crossed(a, b, 0.05)) { const h = fx.at('W', 'head'); fx.word('PUFF!', [h[0], h[1] + 0.8, h[2]], { size: 1.1, fill: '#FFE07A' }); }
-    HOPS.forEach((h, i) => {
-      if (crossed(a, b, h.t0)) fx.dust(fx.at('W', 'foot0'), 4, 0.7);
-      if (crossed(a, b, h.tc)) {
-        const m = fx.at('L', 'chest');
-        fx.word('POMF!', [m[0], m[1] + 0.6, m[2]], { size: 0.9 + 0.25 * i, fill: '#FFE07A' });
-        fx.burst(m, 0.8 + 0.4 * i); fx.kick('L', 3 + 3 * i); fx.kick('W', 4); fx.hit(0.1 + 0.15 * i, 0, 0.5 + 0.3 * i);
+  beats(context, fx, t0, t1) {
+    const first = pbT(t0), second = pbT(t1);
+    if (puff0(context) < 0.85 && crossed(first, second, 0.05)) { const v3 = fx.at('W', 'head'); fx.word('PUFF!', [v3[0], v3[1] + 0.8, v3[2]], { size: 1.1, fill: '#FFE07A' }); }
+    HOPS.forEach((height, i) => {
+      if (crossed(first, second, height.t0)) fx.dust(fx.at('W', 'foot0'), 4, 0.7);
+      if (crossed(first, second, height.tc)) {
+        const v32 = fx.at('L', 'chest');
+        fx.word('POMF!', [v32[0], v32[1] + 0.6, v32[2]], { size: 0.9 + 0.25 * i, fill: '#FFE07A' });
+        fx.burst(v32, 0.8 + 0.4 * i); fx.kick('L', 3 + 3 * i); fx.kick('W', 4); fx.hit(0.1 + 0.15 * i, 0, 0.5 + 0.3 * i);
         if (i === 1) fx.react('edge');
       }
-      if (crossed(a, b, h.t1)) { fx.dust(fx.at('W', 'foot0'), 6, 0.9); fx.dust(fx.at('W', 'foot1'), 6, 0.9); fx.kick('W', 3); }
+      if (crossed(first, second, height.t1)) { fx.dust(fx.at('W', 'foot0'), 6, 0.9); fx.dust(fx.at('W', 'foot1'), 6, 0.9); fx.kick('W', 3); }
     });
-    if (crossed(a, b, PB.last.t1)) { fx.dust(fx.at('W', 'foot1'), 4, 0.6); fx.kick('W', 2); }
+    if (crossed(first, second, PB.last.t1)) { fx.dust(fx.at('W', 'foot1'), 4, 0.6); fx.kick('W', 2); }
   },
 };
 
@@ -310,86 +310,86 @@ export const heavy: FinishMove = {
 // face). Fukure shoots backwards out of his arms like a let-go balloon, spinning and wobbling across the ring with the
 // air rushing out of him, runs out, and flops down flat on his back out past the straw in the far corner, skidding.
 const PO_K: [number, number][] = [[0.9, 0], [0.97, 1]];
-const poT = (t: number) => warp(t, PO_K);
+const poT = (time: number) => warp(time, PO_K);
 const PO = { drive: 0.5, pop: 0.9, te: 0.7, fly: 1.1, skid: 0.35, spin: 19, push: [9, 15] as [number, number] };
 const PO_LAND = PO.pop + PO.fly;
 /** The squeezed ball: taller and narrower in the champion's arms. */
 const SQUEEZED = { ...BRACE, bend: 0.35, head: -0.3, pitch: 0.05, a0x: 0.7, a0z: 1.1, a1x: 0.7, a1z: 1.1 };
 const LURCH = { ...DRIVE, bend: 0.85, head: -0.4, a0x: 1.5, a1x: 1.5, a0z: 0.25, a1z: 0.25, a0e: 0.3, a1e: 0.3 };
 
-function popFlight(c: Ctx, rel: At) {
-  const s = -c.lSide, ring = c.ring;
+function popFlight(context: Ctx, rel: At) {
+  const scale = -context.lSide, ring = context.ring;
   const p0 = hipsAt(rel, ring);
   // (the far corner behind him, past the straw, on the ring's top)
-  const aim = { x: -s * 2.38, z: -2.28 };
-  const dx = aim.x - p0[0], dz = aim.z - p0[2], dl = Math.hypot(dx, dz), h = [dx / dl, dz / dl];
+  const aim = { x: -scale * 2.38, z: -2.28 };
+  const dx = aim.x - p0[0], dz = aim.z - p0[2], dl = Math.hypot(dx, dz), height = [dx / dl, dz / dl];
   const yawAt = (tau: number) => rel.yaw + PO.spin * (tau < PO.te ? tau - (0.35 * tau * tau) / PO.te : 0.65 * PO.te + 0.3 * (tau - PO.te));
   const land: At = { x: aim.x, z: aim.z, yaw: yawAt(PO.fly), p: SPLAT, air: 0 };
-  const p1 = hipsAt(land, ring), a: V3 = [h[0] * PO.push[0], PO.push[1], h[1] * PO.push[0]];
-  return { p0, p1, a, v0: jetAim(p0, p1, a, PO.te, PO.fly, G), h, land, yawAt };
+  const p1 = hipsAt(land, ring), v3: V3 = [height[0] * PO.push[0], PO.push[1], height[1] * PO.push[0]];
+  return { p0, p1, a: v3, v0: jetAim(p0, p1, v3, PO.te, PO.fly, G), h: height, land, yawAt };
 }
-function pop(c: Ctx): Frame {
-  const T = poT(c.t), s = -c.lSide, w = c.w, l = c.l;
-  const zk = 1 - ease(seg(c.t, 0, 0.5)), press = ease(seg(c.t, 0, 0.25));
-  const pk = Math.max(puff0(c), 0.85), E = s * (c.ring.r + 0.02);
-  const W = at(w, c.W0.x, BRACE, { z: c.W0.z * zk }), L = at(l, c.L0.x, DRIVE, { z: c.L0.z * zk });
-  const f: Frame = { W, L, grip: ease(seg(c.t, 0.05, 0.32)), hold: 0, agitate: 1 };
+function pop(context: Ctx): Frame {
+  const time = poT(context.t), scale = -context.lSide, width = context.w, left = context.l;
+  const zk = 1 - ease(seg(context.t, 0, 0.5)), press = ease(seg(context.t, 0, 0.25));
+  const pk = Math.max(puff0(context), 0.85), environment = scale * (context.ring.r + 0.02);
+  const at2 = at(width, context.W0.x, BRACE, { z: context.W0.z * zk }), at3 = at(left, context.L0.x, DRIVE, { z: context.L0.z * zk });
+  const frame2: Frame = { W: at2, L: at3, grip: ease(seg(context.t, 0.05, 0.32)), hold: 0, agitate: 1 };
   // the drive, and the squeeze
-  const sqz = ease(seg(T, PO.drive, PO.pop - 0.1)), shake = sqz * Math.sin(T * 47) * 0.025;
-  const puff = T < PO.drive ? lerp(puff0(c), pk, ease(seg(T, 0, 0.45))) : T < PO.pop ? pk + shake : pk * (1 - easeOut(seg(T, PO.pop, PO.pop + 0.3)));
-  f.puff = puff;
-  const wx = (t: number) => lerp(c.W0.x, E, ease(seg(t, 0, PO.drive)));
-  const relAt = (t: number): At => {
-    const k = ease(seg(t, PO.drive, PO.pop - 0.1));
-    return { x: wx(t) - s * hugD(c, t < PO.drive ? lerp(puff0(c), pk, ease(seg(t, 0, 0.45))) : pk, lerp(press * 1.1, 1.15, k)), z: c.L0.z * zk, yaw: face(l),
-      p: { ...mixPose(flap(steps({ ...DRIVE, a0x: 0.6, a0z: 1.0, a1x: 0.6, a1z: 1.0 }, t * 15, 0.1), t, 0.5), SQUEEZED, k), sq: 1 + 0.1 * k }, air: 0 };
+  const sqz = ease(seg(time, PO.drive, PO.pop - 0.1)), shake = sqz * Math.sin(time * 47) * 0.025;
+  const puff = time < PO.drive ? lerp(puff0(context), pk, ease(seg(time, 0, 0.45))) : time < PO.pop ? pk + shake : pk * (1 - easeOut(seg(time, PO.pop, PO.pop + 0.3)));
+  frame2.puff = puff;
+  const wx = (time2: number) => lerp(context.W0.x, environment, ease(seg(time2, 0, PO.drive)));
+  const relAt = (time2: number): At => {
+    const factor = ease(seg(time2, PO.drive, PO.pop - 0.1));
+    return { x: wx(time2) - scale * hugD(context, time2 < PO.drive ? lerp(puff0(context), pk, ease(seg(time2, 0, 0.45))) : pk, lerp(press * 1.1, 1.15, factor)), z: context.L0.z * zk, yaw: face(left),
+      p: { ...mixPose(flap(steps({ ...DRIVE, a0x: 0.6, a0z: 1.0, a1x: 0.6, a1z: 1.0 }, time2 * 15, 0.1), time2, 0.5), SQUEEZED, factor), sq: 1 + 0.1 * factor }, air: 0 };
   };
-  W.x = wx(T);
-  if (T < PO.pop) {
+  at2.x = wx(time);
+  if (time < PO.pop) {
     // heels at the straw, his arms round the swelling ball; then he sinks and squeezes, shaking with it
-    const B = relAt(T); L.x = B.x; L.z = B.z; L.p = c.t < 0.18 ? mixPose(c.L0.p, B.p, ease(c.t / 0.18)) : B.p;
-    W.p = from0(c, c.W0, { ...mixPose({ ...BRACE, twist: 0, side: 0, pitch: -0.05 - 0.03 * Math.sin(T * 13), bend: 0.55 }, HUG, sqz), bend: 0.5 + shake });
+    const at4 = relAt(time); at3.x = at4.x; at3.z = at4.z; at3.p = context.t < 0.18 ? mixPose(context.L0.p, at4.p, ease(context.t / 0.18)) : at4.p;
+    at2.p = from0(context, context.W0, { ...mixPose({ ...BRACE, twist: 0, side: 0, pitch: -0.05 - 0.03 * Math.sin(time * 13), bend: 0.55 }, HUG, sqz), bend: 0.5 + shake });
   } else {
     // POP! out of his arms, backwards, the air rushing out of him
-    const tau = T - PO.pop, rel = relAt(PO.pop), F = popFlight(c, rel);
-    f.grip = 1 - ease(seg(tau, 0, 0.05));
-    const lurch = easeOut(seg(T, PO.pop, PO.pop + 0.45)), back = ease(seg(T, PO.pop + 0.4, PO.pop + 0.9));
-    W.x = wx(PO.pop) - s * 0.3 * lurch;
-    W.p = mixPose(mixPose(HUG, steps(LURCH, tau * 16, 0.15 * (1 - lurch)), ease(seg(tau, 0, 0.12))), { ...teeter(T), bend: 0.2, l0x: 0.2, l1x: 0.1 }, back);
-    W.p = { ...W.p, head: W.p.head - 0.55 * bump(tau, 0.3) };
-    W.yaw = lerp(face(w), Math.atan2(F.land.x - W.x, F.land.z - W.z), ease(seg(T, PO.pop + 0.5, PO.pop + 1.1)));
+    const tau = time - PO.pop, rel = relAt(PO.pop), fight = popFlight(context, rel);
+    frame2.grip = 1 - ease(seg(tau, 0, 0.05));
+    const lurch = easeOut(seg(time, PO.pop, PO.pop + 0.45)), back = ease(seg(time, PO.pop + 0.4, PO.pop + 0.9));
+    at2.x = wx(PO.pop) - scale * 0.3 * lurch;
+    at2.p = mixPose(mixPose(HUG, steps(LURCH, tau * 16, 0.15 * (1 - lurch)), ease(seg(tau, 0, 0.12))), { ...teeter(time), bend: 0.2, l0x: 0.2, l1x: 0.1 }, back);
+    at2.p = { ...at2.p, head: at2.p.head - 0.55 * bump(tau, 0.3) };
+    at2.yaw = lerp(face(width), Math.atan2(fight.land.x - at2.x, fight.land.z - at2.z), ease(seg(time, PO.pop + 0.5, PO.pop + 1.1)));
     if (tau < PO.fly) {
-      const k = tau / PO.fly, e = Math.min(tau, PO.te) / PO.te;
-      const zig = tau < PO.te ? 0.45 * Math.sin(tau * 21) * (1 - e) * (1 - e) : 0;
-      const hp = jet(F.p0, F.v0, F.a, PO.te, tau, G);
-      f.lHips = [hp[0] - F.h[1] * zig, hp[1], hp[2] + F.h[0] * zig];
-      L.x = f.lHips[0]; L.z = f.lHips[2]; L.yaw = F.yawAt(tau);
-      const body = mixPose(mixPose(rel.p, FLOP, ease(seg(k, 0, 0.45))), SPLAT, ease(seg(k, 0.55, 1)));
-      L.p = { ...body, pitch: lerp(rel.p.pitch, SPLAT.pitch, ease(k)), roll: 0.45 * Math.sin(tau * 11) * (1 - k) };
+      const factor = tau / PO.fly, entry = Math.min(tau, PO.te) / PO.te;
+      const zig = tau < PO.te ? 0.45 * Math.sin(tau * 21) * (1 - entry) * (1 - entry) : 0;
+      const hp = jet(fight.p0, fight.v0, fight.a, PO.te, tau, G);
+      frame2.lHips = [hp[0] - fight.h[1] * zig, hp[1], hp[2] + fight.h[0] * zig];
+      at3.x = frame2.lHips[0]; at3.z = frame2.lHips[2]; at3.yaw = fight.yawAt(tau);
+      const body = mixPose(mixPose(rel.p, FLOP, ease(seg(factor, 0, 0.45))), SPLAT, ease(seg(factor, 0.55, 1)));
+      at3.p = { ...body, pitch: lerp(rel.p.pitch, SPLAT.pitch, ease(factor)), roll: 0.45 * Math.sin(tau * 11) * (1 - factor) };
     } else {
       // flat on his back, skidding on
-      const d = tau - PO.fly, sk = 0.28 * easeOut(seg(d, 0, PO.skid));
-      L.x = F.land.x + F.h[0] * sk; L.z = F.land.z + F.h[1] * sk; L.yaw = F.land.yaw;
-      L.p = bounce(SPLAT, d, 0.25); L.air = hop(d, 0.05);
+      const distance = tau - PO.fly, sk = 0.28 * easeOut(seg(distance, 0, PO.skid));
+      at3.x = fight.land.x + fight.h[0] * sk; at3.z = fight.land.z + fight.h[1] * sk; at3.yaw = fight.land.yaw;
+      at3.p = bounce(SPLAT, distance, 0.25); at3.air = hop(distance, 0.05);
     }
   }
-  return f;
+  return frame2;
 }
 export const champTight: FinishMove = {
   lands: realAt(PO_K, PO_LAND), done: realAt(PO_K, PO_LAND) + 0.55, nameAt: 0.95, frame: pop,
-  beats(c, fx, t0, t1) {
-    const a = poT(t0), b = poT(t1);
-    if (puff0(c) < 0.75 && crossed(a, b, 0.12)) { const h = fx.at('L', 'head'); fx.word('PUFF!', [h[0], h[1] + 0.8, h[2]], { size: 1.0, fill: '#FFE07A' }); }
-    for (let x = 0.1; x < PO.drive; x += 0.15) if (crossed(a, b, x)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
-    if (crossed(a, b, PO.drive)) fx.react('edge');
-    if (c.t >= PO_K[0][0] && t0 < PO_K[0][0]) {
-      const h = fx.at('L', 'head');
-      fx.word('POP!', [h[0], h[1] + 0.7, h[2]], { size: 1.5, fill: '#FFFFFF', life: 1.0 });
+  beats(context, fx, t0, t1) {
+    const first = poT(t0), second = poT(t1);
+    if (puff0(context) < 0.75 && crossed(first, second, 0.12)) { const v3 = fx.at('L', 'head'); fx.word('PUFF!', [v3[0], v3[1] + 0.8, v3[2]], { size: 1.0, fill: '#FFE07A' }); }
+    for (let x = 0.1; x < PO.drive; x += 0.15) if (crossed(first, second, x)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
+    if (crossed(first, second, PO.drive)) fx.react('edge');
+    if (context.t >= PO_K[0][0] && t0 < PO_K[0][0]) {
+      const v32 = fx.at('L', 'head');
+      fx.word('POP!', [v32[0], v32[1] + 0.7, v32[2]], { size: 1.5, fill: '#FFFFFF', life: 1.0 });
       fx.burst(fx.at('L', 'chest'), 1.6); fx.hit(0.3, 0.4, 1.0); fx.kick('W', 4);
     }
-    if (crossed(a, b, PO.pop + 0.04)) { const h = fx.at('W', 'head'); fx.word('PFFFT', [h[0], h[1] + 0.5, h[2]], { size: 0.9, fill: '#F7EFD6', life: 0.9 }); }
-    if (crossed(a, b, PO.pop + 0.5)) { const h = fx.at('L', 'head'); fx.word('PFFFT', [h[0], h[1] + 0.4, h[2]], { size: 0.8, fill: '#F7EFD6', life: 0.8 }); }
-    if (crossed(a, b, PO_LAND + 0.15)) fx.dust(fx.at('L', 'belly'), 10, 1.2);
+    if (crossed(first, second, PO.pop + 0.04)) { const v33 = fx.at('W', 'head'); fx.word('PFFFT', [v33[0], v33[1] + 0.5, v33[2]], { size: 0.9, fill: '#F7EFD6', life: 0.9 }); }
+    if (crossed(first, second, PO.pop + 0.5)) { const v34 = fx.at('L', 'head'); fx.word('PFFFT', [v34[0], v34[1] + 0.4, v34[2]], { size: 0.8, fill: '#F7EFD6', life: 0.8 }); }
+    if (crossed(first, second, PO_LAND + 0.15)) fx.dust(fx.at('L', 'belly'), 10, 1.2);
   },
 };
 
@@ -400,81 +400,81 @@ export const champTight: FinishMove = {
 // nothing left but a limp bag of a fish; sinks under him, lifts him off his feet, carries him a step to the straw and
 // heaves him out over it: Fukure turns over in the air and lands flat on his back off the mound.
 const BS_K: [number, number][] = [[2.15, 0.45], [2.5, 1]];
-const bsT = (t: number) => warp(t, BS_K);
+const bsT = (time: number) => warp(time, BS_K);
 const BS = { close: 0.35, swell: 0.7, squeeze: 1.4, lift: 1.8, carry: 2.12, heave: 2.4, fly: 0.5, up: 0.38, step: 0.38 };
 const BS_LAND = BS.heave + BS.fly;
 
-function bigSqueeze(c: Ctx): Frame {
-  const T = bsT(c.t), s = c.lSide, w = c.w, l = c.l, ring = c.ring;
-  const zk = 1 - ease(seg(c.t, 0, 0.5)), press = ease(seg(c.t, 0, 0.3));
-  const E = s * (c.ring.r + 0.02);
-  const puff = T < BS.close ? puff0(c) : T < BS.swell ? lerp(puff0(c), 1, easeOut(seg(T, BS.close, BS.swell - 0.05))) : 1 - ease(seg(T, BS.swell + 0.05, BS.squeeze - 0.05));
-  const W = at(w, c.W0.x, DRIVE, { z: c.W0.z * zk }), L = at(l, c.L0.x, BRACE, { z: c.L0.z * zk });
-  const f: Frame = { W, L, grip: ease(seg(c.t, 0.04, 0.3)), hold: 0, puff, agitate: T < BS.squeeze ? 1 : 0 };
-  const lx = lerp(c.L0.x, E, ease(seg(T, 0, BS.close)));
-  const carry = s * BS.step * ease(seg(T, BS.lift, BS.carry));
-  L.x = lx + carry; W.x = lx + carry - s * hugD(c, puff, press);
-  const lift = ease(seg(T, BS.lift - 0.28, BS.lift)), sink = bump(T - (BS.lift - 0.4), 0.16);
-  const heldP = (t: number): Pose => ({ ...steps({ ...LIFT, pitch: -0.1 }, (t - BS.lift) * 14, 0.13 * bump(t - BS.lift, BS.carry - BS.lift)) });
-  const bossHeld = (t: number): At => ({ ...L, x: lx + s * BS.step * ease(seg(t, BS.lift, BS.carry)), z: 0, air: BS.up + 0.03 * Math.sin((t - BS.lift) * 14), p: DANGLE });
-  if (T < BS.close) {
-    W.p = from0(c, c.W0, mixPose(DRIVE, HUG, ease(seg(T, 0, BS.close)))); L.p = from0(c, c.L0, { ...BRACE, pitch: -0.1 - 0.04 * Math.sin(T * 13) });
-  } else if (T < BS.swell) {
+function bigSqueeze(context: Ctx): Frame {
+  const time = bsT(context.t), lSide2 = context.lSide, width = context.w, left = context.l, ring = context.ring;
+  const zk = 1 - ease(seg(context.t, 0, 0.5)), press = ease(seg(context.t, 0, 0.3));
+  const environment = lSide2 * (context.ring.r + 0.02);
+  const puff = time < BS.close ? puff0(context) : time < BS.swell ? lerp(puff0(context), 1, easeOut(seg(time, BS.close, BS.swell - 0.05))) : 1 - ease(seg(time, BS.swell + 0.05, BS.squeeze - 0.05));
+  const at2 = at(width, context.W0.x, DRIVE, { z: context.W0.z * zk }), at3 = at(left, context.L0.x, BRACE, { z: context.L0.z * zk });
+  const frame2: Frame = { W: at2, L: at3, grip: ease(seg(context.t, 0.04, 0.3)), hold: 0, puff, agitate: time < BS.squeeze ? 1 : 0 };
+  const lx = lerp(context.L0.x, environment, ease(seg(time, 0, BS.close)));
+  const carry = lSide2 * BS.step * ease(seg(time, BS.lift, BS.carry));
+  at3.x = lx + carry; at2.x = lx + carry - lSide2 * hugD(context, puff, press);
+  const lift = ease(seg(time, BS.lift - 0.28, BS.lift)), sink = bump(time - (BS.lift - 0.4), 0.16);
+  const heldP = (time2: number): Pose => ({ ...steps({ ...LIFT, pitch: -0.1 }, (time2 - BS.lift) * 14, 0.13 * bump(time2 - BS.lift, BS.carry - BS.lift)) });
+  const bossHeld = (time2: number): At => ({ ...at3, x: lx + lSide2 * BS.step * ease(seg(time2, BS.lift, BS.carry)), z: 0, air: BS.up + 0.03 * Math.sin((time2 - BS.lift) * 14), p: DANGLE });
+  if (time < BS.close) {
+    at2.p = from0(context, context.W0, mixPose(DRIVE, HUG, ease(seg(time, 0, BS.close)))); at3.p = from0(context, context.L0, { ...BRACE, pitch: -0.1 - 0.04 * Math.sin(time * 13) });
+  } else if (time < BS.swell) {
     // he blows up against it, and the champion braces, his feet working
-    const k = seg(T, BS.close, BS.swell);
-    W.p = steps({ ...HUG, bend: 0.5 + 0.1 * k }, T * 18, 0.1); L.p = flap(mixPose(BRACE, { ...BALL, a0x: 0.9, a1x: 0.9 }, ease(k)), T, k);
-  } else if (T < BS.squeeze) {
+    const factor = seg(time, BS.close, BS.swell);
+    at2.p = steps({ ...HUG, bend: 0.5 + 0.1 * factor }, time * 18, 0.1); at3.p = flap(mixPose(BRACE, { ...BALL, a0x: 0.9, a1x: 0.9 }, ease(factor)), time, factor);
+  } else if (time < BS.squeeze) {
     // the squeeze: the air comes out, the champion steps in as the ball goes down, and he goes limp
-    const k = ease(seg(T, BS.swell, BS.squeeze)), shake = Math.sin(T * 41) * 0.03 * (1 - k);
-    W.p = { ...steps(HUG, T * 12, 0.08 * (1 - k)), bend: 0.55 + shake, l0k: HUG.l0k + 0.15, l1k: HUG.l1k + 0.15 };
-    L.p = { ...mixPose(flap({ ...BALL, a0x: 0.9, a1x: 0.9 }, T, 1 - k), LIMP, k), sq: 1 + 0.06 * Math.sin(Math.PI * k) };
-  } else if (T < BS.lift) {
+    const factor2 = ease(seg(time, BS.swell, BS.squeeze)), shake = Math.sin(time * 41) * 0.03 * (1 - factor2);
+    at2.p = { ...steps(HUG, time * 12, 0.08 * (1 - factor2)), bend: 0.55 + shake, l0k: HUG.l0k + 0.15, l1k: HUG.l1k + 0.15 };
+    at3.p = { ...mixPose(flap({ ...BALL, a0x: 0.9, a1x: 0.9 }, time, 1 - factor2), LIMP, factor2), sq: 1 + 0.06 * Math.sin(Math.PI * factor2) };
+  } else if (time < BS.lift) {
     // sinks under him, and lifts him off his feet
-    W.p = { ...mixPose(HUG, { ...LIFT, pitch: -0.1 }, lift), l0k: lerp(HUG.l0k, LIFT.l0k, lift) + 0.4 * sink, l1k: lerp(HUG.l1k, LIFT.l1k, lift) + 0.4 * sink };
-    L.p = mixPose(LIMP, DANGLE, lift); L.air = BS.up * lift;
-  } else if (T < BS.carry) {
+    at2.p = { ...mixPose(HUG, { ...LIFT, pitch: -0.1 }, lift), l0k: lerp(HUG.l0k, LIFT.l0k, lift) + 0.4 * sink, l1k: lerp(HUG.l1k, LIFT.l1k, lift) + 0.4 * sink };
+    at3.p = mixPose(LIMP, DANGLE, lift); at3.air = BS.up * lift;
+  } else if (time < BS.carry) {
     // a step out to the straw with him
-    W.p = heldP(T); const B = bossHeld(T); L.p = B.p; L.air = B.air;
+    at2.p = heldP(time); const at4 = bossHeld(time); at3.p = at4.p; at3.air = at4.air;
   } else {
     // the heave: out over the straw, he's let go and turns over onto his back, flat off the mound
-    const B = bossHeld(BS.carry), pa = hipsAt(B, ring), land: At = { ...B, x: s * 4.95, air: 0, p: LIE };
-    const pr: V3 = [pa[0] + s * 0.4, pa[1] + 0.18, pa[2]], p1 = hipsAt(land, ring);
+    const at5 = bossHeld(BS.carry), pa = hipsAt(at5, ring), land: At = { ...at5, x: lSide2 * 4.95, air: 0, p: LIE };
+    const pr: V3 = [pa[0] + lSide2 * 0.4, pa[1] + 0.18, pa[2]], p1 = hipsAt(land, ring);
     const vr: V3 = [(p1[0] - pr[0]) / BS.fly, (p1[1] - pr[1]) / BS.fly + 0.5 * G * BS.fly, 0];
-    const hk = seg(T, BS.carry, BS.heave);
-    W.x = lx + s * BS.step - s * hugD(c, 0) + s * 0.15 * ease(hk);
-    if (T < BS.heave) {
-      f.lHips = herm(pa, [0, 0, 0], pr, vr, BS.heave - BS.carry, hk);
-      L.x = f.lHips[0]; L.p = { ...DANGLE, pitch: -0.45 * ease(hk), l0x: 0.35 + 0.5 * hk };
-      W.p = mixPose({ ...LIFT, pitch: -0.1, l0k: LIFT.l0k + 0.3, l1k: LIFT.l1k + 0.3 }, THROW, ease(seg(hk, 0.25, 1)));
-      f.grip = 1 - ease(seg(hk, 0.3, 0.7));
+    const hk = seg(time, BS.carry, BS.heave);
+    at2.x = lx + lSide2 * BS.step - lSide2 * hugD(context, 0) + lSide2 * 0.15 * ease(hk);
+    if (time < BS.heave) {
+      frame2.lHips = herm(pa, [0, 0, 0], pr, vr, BS.heave - BS.carry, hk);
+      at3.x = frame2.lHips[0]; at3.p = { ...DANGLE, pitch: -0.45 * ease(hk), l0x: 0.35 + 0.5 * hk };
+      at2.p = mixPose({ ...LIFT, pitch: -0.1, l0k: LIFT.l0k + 0.3, l1k: LIFT.l1k + 0.3 }, THROW, ease(seg(hk, 0.25, 1)));
+      frame2.grip = 1 - ease(seg(hk, 0.3, 0.7));
     } else {
-      const b = T - BS.heave;
-      f.grip = 0;
-      W.p = mixPose(THROW, teeter(T), ease(seg(b, 0, 0.3)));
-      W.x -= s * 0.15 * ease(seg(b, 0.4, 0.9));
-      if (b < BS.fly) {
-        const q = b / BS.fly, from = { ...DANGLE, pitch: -0.45, l0x: 0.85 };
-        L.x = lerp(pr[0], land.x, q);
-        L.p = q < 0.5 ? mixPose(from, { ...SPRAWL, pitch: -0.9 }, ease(q * 2)) : mixPose({ ...SPRAWL, pitch: -0.9 }, LIE, ease(q * 2 - 1));
-        f.lHips = fly(pr, p1, BS.fly, b);
+      const second = time - BS.heave;
+      frame2.grip = 0;
+      at2.p = mixPose(THROW, teeter(time), ease(seg(second, 0, 0.3)));
+      at2.x -= lSide2 * 0.15 * ease(seg(second, 0.4, 0.9));
+      if (second < BS.fly) {
+        const other = second / BS.fly, from = { ...DANGLE, pitch: -0.45, l0x: 0.85 };
+        at3.x = lerp(pr[0], land.x, other);
+        at3.p = other < 0.5 ? mixPose(from, { ...SPRAWL, pitch: -0.9 }, ease(other * 2)) : mixPose({ ...SPRAWL, pitch: -0.9 }, LIE, ease(other * 2 - 1));
+        frame2.lHips = fly(pr, p1, BS.fly, second);
       } else {
-        const d = b - BS.fly;
-        L.x = land.x; L.p = bounce(d < 0.14 ? LIE : mixPose(LIE, SPLAT, ease(seg(d, 0.14, 0.4))), d, 0.25); L.air = hop(d, 0.05);
+        const distance = second - BS.fly;
+        at3.x = land.x; at3.p = bounce(distance < 0.14 ? LIE : mixPose(LIE, SPLAT, ease(seg(distance, 0.14, 0.4))), distance, 0.25); at3.air = hop(distance, 0.05);
       }
     }
   }
-  return f;
+  return frame2;
 }
 export const champGrand: FinishMove = {
   lands: realAt(BS_K, BS_LAND), done: realAt(BS_K, BS_LAND) + 0.5, nameAt: 0.9, frame: bigSqueeze,
-  beats(c, fx, t0, t1) {
-    const a = bsT(t0), b = bsT(t1);
-    if (crossed(a, b, BS.close + 0.02)) { const h = fx.at('L', 'head'); fx.word('PUFF!', [h[0], h[1] + 0.9, h[2]], { size: 1.2, fill: '#FFE07A' }); fx.kick('L', 4); }
-    if (crossed(a, b, BS.swell + 0.12)) { const h = fx.at('L', 'head'); fx.word('PFFFT', [h[0], h[1] + 0.8, h[2]], { size: 1.2, fill: '#F7EFD6', life: 1.2 }); fx.react('edge'); }
-    if (crossed(a, b, BS.lift - 0.1)) { fx.kick('W', 2); fx.dust(fx.at('W', 'foot0'), 4, 0.7); }
-    for (const x of [BS.lift + 0.12, BS.lift + 0.26]) if (crossed(a, b, x)) fx.dust(fx.at('W', 'foot1'), 4, 0.7);
-    if (crossed(a, b, BS.carry + 0.15)) { fx.hit(0, 0, 1.0); fx.kick('W', 3); }
-    void c;
+  beats(context, fx, t0, t1) {
+    const first = bsT(t0), second = bsT(t1);
+    if (crossed(first, second, BS.close + 0.02)) { const v3 = fx.at('L', 'head'); fx.word('PUFF!', [v3[0], v3[1] + 0.9, v3[2]], { size: 1.2, fill: '#FFE07A' }); fx.kick('L', 4); }
+    if (crossed(first, second, BS.swell + 0.12)) { const v32 = fx.at('L', 'head'); fx.word('PFFFT', [v32[0], v32[1] + 0.8, v32[2]], { size: 1.2, fill: '#F7EFD6', life: 1.2 }); fx.react('edge'); }
+    if (crossed(first, second, BS.lift - 0.1)) { fx.kick('W', 2); fx.dust(fx.at('W', 'foot0'), 4, 0.7); }
+    for (const x of [BS.lift + 0.12, BS.lift + 0.26]) if (crossed(first, second, x)) fx.dust(fx.at('W', 'foot1'), 4, 0.7);
+    if (crossed(first, second, BS.carry + 0.15)) { fx.hit(0, 0, 1.0); fx.kick('W', 3); }
+    void context;
   },
 };
 
@@ -495,100 +495,100 @@ const EP_LAND = EP.pop + EP.te + EP_DROP;
 const EP_K0: [number, number][] = [[EP.pop, 0], [EP.pop + 0.18, 1], [EP.pop + 0.18 + EP.te - 0.05, 0.25], [EP.pop + 0.18 + EP.te - 0.05 + 0.6, 1]];
 const EP_LANDR = realAt(EP_K0, EP_LAND);
 const EP_K: [number, number][] = [...EP_K0, [EP_LANDR, 0], [EP_LANDR + 0.16, 1]];
-const epT = (t: number) => warp(t, EP_K);
+const epT = (time: number) => warp(time, EP_K);
 const SHIELD = pose({ bend: -0.1, head: -0.35, a0x: 2.3, a0z: 0.5, a0e: 1.3, a1x: 2.1, a1z: 0.6, a1e: 1.4, l0x: 0.5, l0z: 0.5, l0k: 0.8, l1x: -0.2, l1z: 0.35, l1k: 0.2 });
 const LOOK_UP = pose({ bend: -0.22, head: -0.75, a0x: 0.3, a0z: 0.4, a0e: 0.4, a1x: 0.3, a1z: 0.4, a1e: 0.4, l0x: 0.3, l0z: 0.5, l0k: 0.5, l1x: 0.3, l1z: 0.5, l1k: 0.5 });
 
-function epicFlight(c: Ctx, rel: At) {
-  const s = c.lSide, ring = c.ring;
-  const p0 = hipsAt(rel, ring), land: At = { x: s * 5.05, z: 0.25, yaw: face(c.l), p: SPLAT, air: 0 }, p1 = hipsAt(land, ring);
-  const pe: V3 = [s * 4.55, EP.top, 0.15];
+function epicFlight(context: Ctx, rel: At) {
+  const lSide2 = context.lSide, ring = context.ring;
+  const p0 = hipsAt(rel, ring), land: At = { x: lSide2 * 5.05, z: 0.25, yaw: face(context.l), p: SPLAT, air: 0 }, p1 = hipsAt(land, ring);
+  const pe: V3 = [lSide2 * 4.55, EP.top, 0.15];
   const ve: V3 = [(p1[0] - pe[0]) / EP_DROP, EP.vTop, (p1[2] - pe[2]) / EP_DROP];
   return { p0, p1, pe, ve, land, ...jetFit(p0, pe, ve, EP.te, GE) };
 }
-function epicMove(c: Ctx): Frame {
-  const T = epT(c.t), s = c.lSide, w = c.w, l = c.l;
-  const zk = 1 - ease(seg(c.t, 0, 0.4)), press = ease(seg(c.t, 0, 0.25));
-  const E = s * (c.ring.r + 0.02);
-  const strain = ease(seg(T, EP.swell, EP.pop)), quiver = Math.sin(T * 53) * 0.03 * strain;
-  const puff = T < EP.close ? puff0(c) : T < EP.pop ? lerp(puff0(c), 1, easeOut(seg(T, EP.close, EP.swell))) : 1 - easeOut(seg(T, EP.pop, EP.pop + EP.te * 0.8));
-  const W = at(w, c.W0.x, DRIVE, { z: c.W0.z * zk }), L = at(l, c.L0.x, BRACE, { z: c.L0.z * zk });
-  const f: Frame = { W, L, grip: ease(seg(c.t, 0.03, 0.26)), hold: 0, puff, agitate: 1, cam: { take: true, y: 0.3 * strain, wide: 0.1 * strain } };
-  const lx = lerp(c.L0.x, E, ease(seg(T, 0, EP.close)));
-  const relAt = (t: number): At => {
-    const k = seg(t, EP.close, EP.swell), st = ease(seg(t, EP.swell, EP.pop));
-    return { ...L, x: lx, z: 0, air: 0, p: { ...flap(mixPose(BRACE, { ...BALL, a0x: 0.9, a1x: 0.9 }, ease(k)), t, k), sq: 1 + 0.12 * st + Math.sin(t * 53) * 0.03 * st } };
+function epicMove(context: Ctx): Frame {
+  const time = epT(context.t), lSide2 = context.lSide, width = context.w, left = context.l;
+  const zk = 1 - ease(seg(context.t, 0, 0.4)), press = ease(seg(context.t, 0, 0.25));
+  const environment = lSide2 * (context.ring.r + 0.02);
+  const strain = ease(seg(time, EP.swell, EP.pop)), quiver = Math.sin(time * 53) * 0.03 * strain;
+  const puff = time < EP.close ? puff0(context) : time < EP.pop ? lerp(puff0(context), 1, easeOut(seg(time, EP.close, EP.swell))) : 1 - easeOut(seg(time, EP.pop, EP.pop + EP.te * 0.8));
+  const at2 = at(width, context.W0.x, DRIVE, { z: context.W0.z * zk }), at3 = at(left, context.L0.x, BRACE, { z: context.L0.z * zk });
+  const frame2: Frame = { W: at2, L: at3, grip: ease(seg(context.t, 0.03, 0.26)), hold: 0, puff, agitate: 1, cam: { take: true, y: 0.3 * strain, wide: 0.1 * strain } };
+  const lx = lerp(context.L0.x, environment, ease(seg(time, 0, EP.close)));
+  const relAt = (time2: number): At => {
+    const factor = seg(time2, EP.close, EP.swell), st = ease(seg(time2, EP.swell, EP.pop));
+    return { ...at3, x: lx, z: 0, air: 0, p: { ...flap(mixPose(BRACE, { ...BALL, a0x: 0.9, a1x: 0.9 }, ease(factor)), time2, factor), sq: 1 + 0.12 * st + Math.sin(time2 * 53) * 0.03 * st } };
   };
-  const wAt = (t: number) => lx - s * hugD(c, t < EP.pop ? lerp(puff0(c), 1, easeOut(seg(t, EP.close, EP.swell))) : 1, press);
-  if (T < EP.pop) {
+  const wAt = (time2: number) => lx - lSide2 * hugD(context, time2 < EP.pop ? lerp(puff0(context), 1, easeOut(seg(time2, EP.close, EP.swell))) : 1, press);
+  if (time < EP.pop) {
     // the hug; he blows up as big as he's ever been; the squeeze, the ball quivering, the champion sunk deep
-    const B = relAt(T); L.x = B.x; L.p = c.t < 0.18 ? mixPose(c.L0.p, B.p, ease(c.t / 0.18)) : B.p;
-    W.x = wAt(T);
-    W.p = T < EP.swell ? from0(c, c.W0, steps(mixPose(DRIVE, HUG, ease(seg(T, 0, EP.close))), T * 18, 0.1 * seg(T, EP.close, EP.swell))) : { ...mixPose(HUG, POWER, strain), bend: POWER.bend + quiver };
-    return f;
+    const at4 = relAt(time); at3.x = at4.x; at3.p = context.t < 0.18 ? mixPose(context.L0.p, at4.p, ease(context.t / 0.18)) : at4.p;
+    at2.x = wAt(time);
+    at2.p = time < EP.swell ? from0(context, context.W0, steps(mixPose(DRIVE, HUG, ease(seg(time, 0, EP.close))), time * 18, 0.1 * seg(time, EP.close, EP.swell))) : { ...mixPose(HUG, POWER, strain), bend: POWER.bend + quiver };
+    return frame2;
   }
   // POP: up and away
-  const tau = T - EP.pop, rel = relAt(EP.pop), F = epicFlight(c, rel);
-  f.grip = 1 - ease(seg(tau, 0, 0.04));
+  const tau = time - EP.pop, rel = relAt(EP.pop), fight = epicFlight(context, rel);
+  frame2.grip = 1 - ease(seg(tau, 0, 0.04));
   // the champion: blown back a step by the jet, staring up after him; then the stamp, landing with him
   const blown = easeOut(seg(tau, 0, 0.45)), up = ease(seg(tau, 0.3, 0.8));
-  W.x = wAt(EP.pop) - s * 0.42 * blown;
-  const legUp = ease(seg(T, EP_LAND - 0.62, EP_LAND - 0.2)), stamp = ease(seg(T, EP_LAND - 0.1, EP_LAND));
+  at2.x = wAt(EP.pop) - lSide2 * 0.42 * blown;
+  const legUp = ease(seg(time, EP_LAND - 0.62, EP_LAND - 0.2)), stamp = ease(seg(time, EP_LAND - 0.1, EP_LAND));
   let wp = mixPose(mixPose(POWER, steps(SHIELD, tau * 16, 0.14 * (1 - blown)), ease(seg(tau, 0, 0.1))), LOOK_UP, up);
   if (legUp > 0) wp = mixPose(wp, mixPose(shikoUp(0), SHIKO_LOW, stamp), legUp);
-  W.p = wp;
-  const climb = T < EP_LAND ? 1 : 1 - ease(seg(T, EP_LAND, EP_LAND + 0.5));
+  at2.p = wp;
+  const climb = time < EP_LAND ? 1 : 1 - ease(seg(time, EP_LAND, EP_LAND + 0.5));
   if (tau < EP.te) {
     // the rocket: flipped head down, the air jetting out of his mouth, spinning, zigzagging up under the beams
-    const e = tau / EP.te, env = (1 - e) * (1 - e), hp = jet(F.p0, F.v0, F.a, EP.te, tau, GE);
-    f.lHips = [hp[0] + 0.55 * Math.sin(tau * 17) * env, hp[1], hp[2] + 0.75 * Math.sin(tau * 11 + 0.5) * env];
-    L.x = f.lHips[0]; L.z = f.lHips[2];
-    L.yaw = face(l) + 16 * (tau - (0.4 * tau * tau) / EP.te);
+    const entry = tau / EP.te, env = (1 - entry) * (1 - entry), hp = jet(fight.p0, fight.v0, fight.a, EP.te, tau, GE);
+    frame2.lHips = [hp[0] + 0.55 * Math.sin(tau * 17) * env, hp[1], hp[2] + 0.75 * Math.sin(tau * 11 + 0.5) * env];
+    at3.x = frame2.lHips[0]; at3.z = frame2.lHips[2];
+    at3.yaw = face(left) + 16 * (tau - (0.4 * tau * tau) / EP.te);
     const flip = ease(seg(tau, 0.04, 0.32));
-    L.p = { ...mixPose(rel.p, flap(TUCK, T, 1 - e), ease(seg(tau, 0, 0.2))), sq: lerp(rel.p.sq, 1.06, e), pitch: 2.85 * flip + 0.25 * Math.sin(tau * 13) * env, roll: 0.3 * Math.sin(tau * 9) * env };
-    f.cam = { take: true, y: lerp(0.3, 4.2, ease(seg(tau, 0, 0.7))), wide: lerp(0.1, 0.7, ease(seg(tau, 0, 0.6))) };
-  } else if (T < EP_LAND) {
+    at3.p = { ...mixPose(rel.p, flap(TUCK, time, 1 - entry), ease(seg(tau, 0, 0.2))), sq: lerp(rel.p.sq, 1.06, entry), pitch: 2.85 * flip + 0.25 * Math.sin(tau * 13) * env, roll: 0.3 * Math.sin(tau * 9) * env };
+    frame2.cam = { take: true, y: lerp(0.3, 4.2, ease(seg(tau, 0, 0.7))), wide: lerp(0.1, 0.7, ease(seg(tau, 0, 0.6))) };
+  } else if (time < EP_LAND) {
     // spent: he hangs up there, empty... and drops like a stone, turning over onto his back as he falls
-    const d = tau - EP.te, k = d / EP_DROP;
-    f.lHips = add(add(F.pe, F.ve, d), [0, -0.5 * GE * d * d, 0]);
-    L.x = f.lHips[0]; L.z = f.lHips[2];
-    L.yaw = face(l) + 16 * (EP.te - 0.4 * EP.te) + 1.5 * d;
-    L.yaw = lerp(L.yaw, F.land.yaw + Math.PI * 2 * Math.round((L.yaw - F.land.yaw) / (Math.PI * 2)), ease(k));
-    const flat = mixPose({ ...LIMP, a0x: 2.5, a1x: 2.4, a0z: 1.2, a1z: 1.2, l0x: 0.9, l1x: 1.1 }, SPLAT, ease(seg(k, 0.5, 1)));
-    L.p = { ...flat, pitch: lerp(2.85, 2 * Math.PI + SPLAT.pitch, ease(seg(k, 0.0, 0.85))), seat: lerp(0.3, 1, ease(seg(k, 0.4, 1))) };
-    const hy = f.lHips[1] - 0.6;
-    f.cam = { take: true, y: Math.max(0.6, Math.min(4.4, hy * 0.85)), wide: lerp(0.7, 0.45, ease(k)) };
+    const distance = tau - EP.te, factor = distance / EP_DROP;
+    frame2.lHips = add(add(fight.pe, fight.ve, distance), [0, -0.5 * GE * distance * distance, 0]);
+    at3.x = frame2.lHips[0]; at3.z = frame2.lHips[2];
+    at3.yaw = face(left) + 16 * (EP.te - 0.4 * EP.te) + 1.5 * distance;
+    at3.yaw = lerp(at3.yaw, fight.land.yaw + Math.PI * 2 * Math.round((at3.yaw - fight.land.yaw) / (Math.PI * 2)), ease(factor));
+    const flat = mixPose({ ...LIMP, a0x: 2.5, a1x: 2.4, a0z: 1.2, a1z: 1.2, l0x: 0.9, l1x: 1.1 }, SPLAT, ease(seg(factor, 0.5, 1)));
+    at3.p = { ...flat, pitch: lerp(2.85, 2 * Math.PI + SPLAT.pitch, ease(seg(factor, 0.0, 0.85))), seat: lerp(0.3, 1, ease(seg(factor, 0.4, 1))) };
+    const hy = frame2.lHips[1] - 0.6;
+    frame2.cam = { take: true, y: Math.max(0.6, Math.min(4.4, hy * 0.85)), wide: lerp(0.7, 0.45, ease(factor)) };
   } else {
     // into the floor: flat in a crater, squashed, a little bounce
-    const d = T - EP_LAND;
-    L.x = F.land.x; L.z = F.land.z; L.yaw = F.land.yaw;
-    L.p = d < 0.2 ? { ...SPLAT, sq: 1 - 0.3 * Math.sin((d / 0.2) * Math.PI) } : SPLAT; L.air = d < 0.26 ? 0.06 * Math.sin((d / 0.26) * Math.PI) * (d > 0.2 ? 1 : 0.3) : 0;
-    f.cam = { take: true, y: 0.6 * climb, wide: 0.45 * climb };
+    const distance2 = time - EP_LAND;
+    at3.x = fight.land.x; at3.z = fight.land.z; at3.yaw = fight.land.yaw;
+    at3.p = distance2 < 0.2 ? { ...SPLAT, sq: 1 - 0.3 * Math.sin((distance2 / 0.2) * Math.PI) } : SPLAT; at3.air = distance2 < 0.26 ? 0.06 * Math.sin((distance2 / 0.26) * Math.PI) * (distance2 > 0.2 ? 1 : 0.3) : 0;
+    frame2.cam = { take: true, y: 0.6 * climb, wide: 0.45 * climb };
   }
-  return f;
+  return frame2;
 }
 export const epic: FinishMove = {
   lands: EP_LANDR, done: EP_LANDR + 0.16 + 0.95, nameAt: EP.pop + 0.06, frame: epicMove,
-  beats(c, fx, t0, t1) {
-    const a = epT(t0), b = epT(t1);
-    if (crossed(a, b, EP.close + 0.02)) { const h = fx.at('L', 'head'); fx.word('PUFF!', [h[0], h[1] + 1.0, h[2]], { size: 1.5, fill: '#FFE07A' }); fx.kick('L', 6); fx.hit(0.15, 0, 0.6); }
-    if (crossed(a, b, EP.swell + 0.1)) { fx.screen({ lines: 0.45, for: 0.9 }); fx.burst(fx.at('W', 'chest'), 0.9); fx.react('edge'); }
-    for (const x of [EP.swell + 0.35, EP.swell + 0.6, EP.swell + 0.8]) if (crossed(a, b, x)) { fx.kick('L', 3); fx.dust(fx.at('W', 'foot0'), 4, 0.8); }
+  beats(context, fx, t0, t1) {
+    const first = epT(t0), second = epT(t1);
+    if (crossed(first, second, EP.close + 0.02)) { const v3 = fx.at('L', 'head'); fx.word('PUFF!', [v3[0], v3[1] + 1.0, v3[2]], { size: 1.5, fill: '#FFE07A' }); fx.kick('L', 6); fx.hit(0.15, 0, 0.6); }
+    if (crossed(first, second, EP.swell + 0.1)) { fx.screen({ lines: 0.45, for: 0.9 }); fx.burst(fx.at('W', 'chest'), 0.9); fx.react('edge'); }
+    for (const x of [EP.swell + 0.35, EP.swell + 0.6, EP.swell + 0.8]) if (crossed(first, second, x)) { fx.kick('L', 3); fx.dust(fx.at('W', 'foot0'), 4, 0.8); }
     // the POP, frozen: an impact frame
-    if (c.t >= EP.pop && t0 < EP.pop) {
-      const h = fx.at('L', 'head');
+    if (context.t >= EP.pop && t0 < EP.pop) {
+      const v32 = fx.at('L', 'head');
       fx.screen({ impact: true, flash: 'white', lines: 1, for: 0.9 });
-      fx.word('POP!', [h[0], h[1] + 0.8, h[2]], { size: 2.0, fill: '#FFFFFF', life: 1.2 });
+      fx.word('POP!', [v32[0], v32[1] + 0.8, v32[2]], { size: 2.0, fill: '#FFFFFF', life: 1.2 });
       fx.burst(fx.at('L', 'chest'), 2.4); fx.hit(0.6, 0.8, 1.3); fx.dust(fx.at('W', 'foot0'), 14, 1.6);
     }
-    if (crossed(a, b, EP.pop + 0.25)) { const h = fx.at('L', 'head'); fx.word('PFFFT', [h[0], h[1] - 0.4, h[2]], { size: 1.3, fill: '#F7EFD6', life: 1.0 }); fx.react('charge'); }
-    if (crossed(a, b, EP.pop + EP.te - 0.02)) { const h = fx.at('L', 'head'); fx.word('pfft...', [h[0], h[1] + 0.3, h[2]], { size: 0.7, fill: '#F7EFD6', life: 1.2 }); }
-    if (crossed(a, b, EP.pop + EP.te + EP_DROP * 0.55)) fx.screen({ lines: 1, for: 0.5 });
-    if (c.t >= EP_LANDR && t0 < EP_LANDR) {
-      const m = fx.at('L', 'belly'), g: V3 = [m[0], 0.05, m[2]];
+    if (crossed(first, second, EP.pop + 0.25)) { const v33 = fx.at('L', 'head'); fx.word('PFFFT', [v33[0], v33[1] - 0.4, v33[2]], { size: 1.3, fill: '#F7EFD6', life: 1.0 }); fx.react('charge'); }
+    if (crossed(first, second, EP.pop + EP.te - 0.02)) { const v34 = fx.at('L', 'head'); fx.word('pfft...', [v34[0], v34[1] + 0.3, v34[2]], { size: 0.7, fill: '#F7EFD6', life: 1.2 }); }
+    if (crossed(first, second, EP.pop + EP.te + EP_DROP * 0.55)) fx.screen({ lines: 1, for: 0.5 });
+    if (context.t >= EP_LANDR && t0 < EP_LANDR) {
+      const v35 = fx.at('L', 'belly'), v36: V3 = [v35[0], 0.05, v35[2]];
       fx.screen({ impact: true, flash: 'white', lines: 1, for: 0.7 });
-      fx.hit(1.2, 1, 1.6); fx.burst(g, 3); fx.dust(g, 60, 3.2); fx.kick('L', 12); fx.react('win');
-      for (let i = 0; i < 10; i++) { const r = 1.3, q = (i / 10) * Math.PI * 2; fx.dust([g[0] + Math.cos(q) * r, 0.05, g[2] + Math.sin(q) * r], 6, 1.6); }
+      fx.hit(1.2, 1, 1.6); fx.burst(v36, 3); fx.dust(v36, 60, 3.2); fx.kick('L', 12); fx.react('win');
+      for (let i = 0; i < 10; i++) { const radius = 1.3, angle = (i / 10) * Math.PI * 2; fx.dust([v36[0] + Math.cos(angle) * radius, 0.05, v36[2] + Math.sin(angle) * radius], 6, 1.6); }
       fx.dust(fx.at('W', 'foot0'), 12, 1.4);
     }
   },

@@ -8,13 +8,13 @@ const { scene } = render;
 const place = () => scene.updateMatrixWorld();
 
 /** Its world matrix worked out from scratch, from every pose it's in. */
-function truth(o: Object3D) {
-  const m = new Matrix4();
-  for (let p: Object3D | null = o; p; p = p.parent) m.premultiply(new Matrix4().compose(p.position, p.quaternion, p.scale));
-  return m;
+function truth(object: Object3D) {
+  const matrix2 = new Matrix4();
+  for (let index: Object3D | null = object; index; index = index.parent) matrix2.premultiply(new Matrix4().compose(index.position, index.quaternion, index.scale));
+  return matrix2;
 }
-const near = (a: Matrix4, b: Matrix4) => a.elements.every((v, i) => Math.abs(v - b.elements[i]) < 1e-9);
-const right = (o: Object3D) => expect(near(o.matrixWorld, truth(o)), o.name).toBe(true);
+const near = (first: Matrix4, second: Matrix4) => first.elements.every((element, i) => Math.abs(element - second.elements[i]) < 1e-9);
+const right = (object: Object3D) => expect(near(object.matrixWorld, truth(object)), object.name).toBe(true);
 
 /** A group with a child and a grandchild, each a step off its parent, in the scene. */
 function tree() {
@@ -26,21 +26,21 @@ function tree() {
   return { root, mid, leaf };
 }
 const made: Object3D[] = [];
-afterEach(() => { for (const o of made.splice(0)) o.removeFromParent(); });
-const fresh = () => { const t = tree(); made.push(t.root); return t; };
+afterEach(() => { for (const object of made.splice(0)) object.removeFromParent(); });
+const fresh = () => { const time = tree(); made.push(time.root); return time; };
 
 describe('placing what shows (render.ts place)', () => {
   it('places everything that shows, right, the first time', () => {
     const { root, mid, leaf } = fresh();
-    for (const o of [root, mid, leaf]) { right(o); expect(o.placed!.walkedAt).toBe(render.placementPass()); expect(o.placed!.movedAt).toBe(render.placementPass()); }
+    for (const group of [root, mid, leaf]) { right(group); expect(group.placed!.walkedAt).toBe(render.placementPass()); expect(group.placed!.movedAt).toBe(render.placementPass()); }
   });
 
   it('counts each placing of the scene, and marks what it walks every time', () => {
     const { leaf } = fresh();
-    const n = render.placementPass();
+    const count = render.placementPass();
     place(); place();
-    expect(render.placementPass()).toBe(n + 2);
-    expect(leaf.placed!.walkedAt).toBe(n + 2);
+    expect(render.placementPass()).toBe(count + 2);
+    expect(leaf.placed!.walkedAt).toBe(count + 2);
   });
 
   it('leaves what stands still alone: no matrix built, no world matrix worked out', () => {
@@ -48,13 +48,13 @@ describe('placing what shows (render.ts place)', () => {
     const at = render.placementPass(), before = leaf.matrixWorld.clone();
     let built = 0;
     const compose = Matrix4.prototype.compose;
-    Matrix4.prototype.compose = function (this: Matrix4, ...a: Parameters<Matrix4['compose']>) {
+    Matrix4.prototype.compose = function (this: Matrix4, ...first: Parameters<Matrix4['compose']>) {
       if (this === root.matrix || this === mid.matrix || this === leaf.matrix) built++;
-      return compose.apply(this, a);
+      return compose.apply(this, first);
     };
     try { place(); place(); } finally { Matrix4.prototype.compose = compose; }
     expect(built).toBe(0);
-    for (const o of [root, mid, leaf]) expect(o.placed!.movedAt).toBe(at);
+    for (const group of [root, mid, leaf]) expect(group.placed!.movedAt).toBe(at);
     expect(leaf.matrixWorld.equals(before)).toBe(true);
   });
 
@@ -66,19 +66,19 @@ describe('placing what shows (render.ts place)', () => {
     place();
     // every write of a mark three.js keeps on the thing itself, counted, and no mark of place's own added to it
     let writes = 0;
-    const keys = [root, mid, leaf, hidden].map(o => Object.keys(o).join());
-    const kept = [root, mid, leaf, hidden].map(o => {
-      let v = o.matrixWorldNeedsUpdate;
-      Object.defineProperty(o, 'matrixWorldNeedsUpdate', { get: () => v, set: (x: boolean) => { writes++; v = x; }, configurable: true, enumerable: true });
-      return () => Object.defineProperty(o, 'matrixWorldNeedsUpdate', { value: v, writable: true, configurable: true, enumerable: true });
+    const keys = [root, mid, leaf, hidden].map(group => Object.keys(group).join());
+    const kept = [root, mid, leaf, hidden].map(group => {
+      let matrixWorldNeedsUpdate2 = group.matrixWorldNeedsUpdate;
+      Object.defineProperty(group, 'matrixWorldNeedsUpdate', { get: () => matrixWorldNeedsUpdate2, set: (x: boolean) => { writes++; matrixWorldNeedsUpdate2 = x; }, configurable: true, enumerable: true });
+      return () => Object.defineProperty(group, 'matrixWorldNeedsUpdate', { value: matrixWorldNeedsUpdate2, writable: true, configurable: true, enumerable: true });
     });
-    const was = [root, mid, leaf].map(o => ({ ...o.placed! }));
+    const was = [root, mid, leaf].map(group => ({ ...group.placed! }));
     try { place(); place(); } finally { for (const put of kept) put(); }
     expect(writes).toBe(0);
-    expect([root, mid, leaf, hidden].map(o => Object.keys(o).join())).toEqual(keys);
-    [root, mid, leaf].forEach((o, i) => {
-      expect({ ...o.placed!, walkedAt: was[i].walkedAt }).toEqual(was[i]);
-      expect(o.placed!.in).toBe(was[i].in);
+    expect([root, mid, leaf, hidden].map(group => Object.keys(group).join())).toEqual(keys);
+    [root, mid, leaf].forEach((group, i) => {
+      expect({ ...group.placed!, walkedAt: was[i].walkedAt }).toEqual(was[i]);
+      expect(group.placed!.in).toBe(was[i].in);
     });
   });
 
@@ -88,7 +88,7 @@ describe('placing what shows (render.ts place)', () => {
       () => mid.quaternion.set(0, 0, Math.sin(0.2), Math.cos(0.2)), () => leaf.position.z = -1]) {
       change();
       place();
-      for (const o of [root, mid, leaf]) right(o);
+      for (const group of [root, mid, leaf]) right(group);
       expect(leaf.placed!.movedAt).toBe(render.placementPass());
     }
     // only what moved, and what's in it
@@ -108,7 +108,7 @@ describe('placing what shows (render.ts place)', () => {
     expect(leaf.placed!.walkedAt).toBe(seen); // hidden: not walked
     mid.visible = true;
     place();
-    for (const o of [root, mid, leaf]) right(o);
+    for (const group of [root, mid, leaf]) right(group);
   });
 
   it('places what is moved into another parent, or taken out and put back after its parent moved', () => {
@@ -165,31 +165,31 @@ describe('placing what shows (render.ts place)', () => {
 
   it('places a matrix set by hand whenever it changes, marked or not, and placed by three.js itself or not', () => {
     const { mid } = fresh();
-    const o = new Object3D(), want = () => new Matrix4().multiplyMatrices(mid.matrixWorld, o.matrix);
-    o.matrixAutoUpdate = false;
-    o.matrix.makeTranslation(0, 0, 3);
-    mid.add(o);
+    const object = new Object3D(), want = () => new Matrix4().multiplyMatrices(mid.matrixWorld, object.matrix);
+    object.matrixAutoUpdate = false;
+    object.matrix.makeTranslation(0, 0, 3);
+    mid.add(object);
     place();
-    expect(near(o.matrixWorld, want())).toBe(true);
+    expect(near(object.matrixWorld, want())).toBe(true);
     // changed, not marked (the old place built everything each frame, and so placed it)
-    o.matrix.makeTranslation(0, 0, 6);
+    object.matrix.makeTranslation(0, 0, 6);
     place();
-    expect(near(o.matrixWorld, want())).toBe(true);
-    expect(o.placed!.movedAt).toBe(render.placementPass());
+    expect(near(object.matrixWorld, want())).toBe(true);
+    expect(object.placed!.movedAt).toBe(render.placementPass());
     // changed, marked, and placed by three.js before the frame: right, and marked as moved for batch.ts
-    o.matrix.makeTranslation(0, 0, 9);
-    o.matrixWorldNeedsUpdate = true;
-    o.updateMatrixWorld();
+    object.matrix.makeTranslation(0, 0, 9);
+    object.matrixWorldNeedsUpdate = true;
+    object.updateMatrixWorld();
     place();
-    expect(near(o.matrixWorld, want())).toBe(true);
-    expect(o.placed!.movedAt).toBe(render.placementPass());
+    expect(near(object.matrixWorld, want())).toBe(true);
+    expect(object.placed!.movedAt).toBe(render.placementPass());
     // left alone, it stands still
     place();
-    expect(o.placed!.movedAt).toBe(render.placementPass() - 1);
+    expect(object.placed!.movedAt).toBe(render.placementPass() - 1);
     // and built from its pose again once it builds its own
-    o.matrixAutoUpdate = true;
+    object.matrixAutoUpdate = true;
     place();
-    right(o);
+    right(object);
   });
 
   it('builds a matrix with a pivot, and without it once it is taken away', () => {
@@ -218,7 +218,7 @@ describe('placing what shows (render.ts place)', () => {
     root.updateMatrixWorld(true);
     mid.rotation.y = 0.5; root.scale.setScalar(1);
     place();
-    for (const o of [root, mid, leaf]) right(o);
+    for (const group of [root, mid, leaf]) right(group);
     // and asked where it is, through getWorldPosition, from another pose
     leaf.position.x = 8;
     leaf.getWorldPosition(new Vector3());
