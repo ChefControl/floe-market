@@ -20,7 +20,7 @@ describe('which licences can ship', () => {
 });
 
 describe('the build', () => {
-  /** A little game that imports these packages, built for real: what reaches the bundle is what gets credited. */
+  
   async function buildWith(packages: Record<string, string>, opts?: Parameters<typeof licences>[0]) {
     const root = realpathSync(mkdtempSync(`${tmpdir()}/floe-licences-`));
     writeFileSync(`${root}/index.html`, '<ul>\n<!-- licences: listed by the build (scripts/licences.ts) -->\n</ul>\n<script type="module" src="./main.js"></script>\n');

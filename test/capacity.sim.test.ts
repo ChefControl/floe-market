@@ -1,7 +1,7 @@
-// The gong's ceilings (stage 3): for each step along the cellar's upgrade path, how many of a boss's crowd the
-// kitchen turns at best in his bell, ready for him (the pot, the counter and the stall full, the ledge stocked, the
-// player at the gong), with the cooking show's bonus or without. What each boss's crowd is set against. On demand:
-//   SIM=1 SIM_OUT=caps.txt npx vitest run test/capacity.sim.test.ts
+
+
+
+
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
@@ -10,11 +10,11 @@ import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 type Lines = [number, number, number, 0 | 1, 0 | 1, 0 | 1];
 interface Step {
   name: string; beaten: number; lines: Lines; hires: string[]; crew: number; slide?: boolean; fast?: boolean;
-  /** Not ready for him: the pot, counter and stall empty (`front`), or the ledge and the machines (`ledge`). */
+  
   empty?: 'front' | 'ledge';
-  /** The first of a boss's rows (factors): print his heading over it. */
+  
   head?: boolean;
-  /** A bell of this many seconds instead of his own. */
+  // A bell of this many seconds instead of his own.
   bell?: number;
 }
 const STEPS: Step[] = [
@@ -35,16 +35,14 @@ const STEPS: Step[] = [
   { name: '+ crew 8', beaten: 4, lines: [6, 6, 6, 1, 1, 1], hires: ['washer', 'salter', 'picker', 'attendant', 'cook'], crew: 8 },
 ];
 
-/** SIM_STEPS=crew: the attendant's ceiling at each level of Cellar crew instead (all three lines hired, six of each). */
+// SIM_STEPS=crew: the attendant's ceiling at each level of Cellar crew instead (all three lines hired, six of each).
 const ALL = ['washer', 'salter', 'picker', 'attendant'];
 const CREW: Step[] = [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap(color => [
   { name: `attendant, crew ${color}`, beaten: 2, lines: [6, 6, 6, 0, 0, 0] as Lines, hires: ALL, crew: color },
   { name: `  + shelves, cook`, beaten: 4, lines: [6, 6, 6, 1, 1, 1] as Lines, hires: [...ALL, 'cook'], crew: color },
 ]);
 
-/** SIM_STEPS=bosses: each boss against everything beating the one before him has opened (every machine, line upgrade,
- *  hire and the bowl slide), at every level of Cellar crew, in his own bell: what turns with no cooking show and with a
- *  perfect one (SIM_BONUS, 0 and 50 by default), beside his crowd and the half of it that wins. */
+
 const OPEN: Omit<Step, 'name' | 'crew'>[] = [
   { beaten: 0, lines: [6, 6, 0, 0, 0, 0], hires: ['washer', 'salter'] },
   { beaten: 1, lines: [6, 6, 6, 0, 0, 0], hires: ['washer', 'salter', 'picker', 'attendant'] },
@@ -54,8 +52,7 @@ const OPEN: Omit<Step, 'name' | 'crew'>[] = [
 ];
 const BOSS_STEPS: Step[] = OPEN.flatMap(omit => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(color => ({ ...omit, name: `crew ${color}`, crew: color })));
 
-/** SIM_STEPS=factors: what decides each boss's fight. From everything open at him (the Cellar crew levels his gate
- *  allows: two a boss beaten), one thing at a time taken away or added, so each row says what that thing is worth. */
+
 function factors(): Step[] {
   return OPEN.flatMap((omit, index) => {
     const base: Step = { ...omit, name: 'everything open', crew: 2 * index, head: true }, out: Step[] = [base];
@@ -78,10 +75,7 @@ function factors(): Step[] {
   });
 }
 
-/** SIM_STEPS=window: where each boss's win line can go. Everything open at him (his gate's crew) against the kitchen
- *  the boss before him left (that boss's open things and crew): the line wants to be above the second's best, so what
- *  beating the last boss opened has to be bought, and under the first with no show, so it's won without the cooking
- *  show. SIM_BELLS2=4:60,75,90 tries other bells for a boss (his index). */
+
 function windows(): Step[] {
   const extra = new Map((process.env.SIM_BELLS2 ?? '').split(';').filter(Boolean).map(text => { const [key, second] = text.split(':'); return [Number(key), second.split(',').map(Number)] as const; }));
   return OPEN.slice(1).flatMap((omit, i) => {

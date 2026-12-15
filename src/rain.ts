@@ -1,7 +1,7 @@
-// Her house, far out past the road, at the end of a path from the market's east fence (in stage 2, from the
-// restaurant's east door). Standing in the circle out
-// front makes it rain: the sky goes grey, the player turns into a heartbroken chef and cries facing her window,
-// and the song fades in (rainTune.ts; music.ts plays it). Walking off lets the rain stop and the song fade out.
+
+
+
+
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, Group, LineBasicMaterial, LineSegments,
   type Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Shape, SphereGeometry,
@@ -19,26 +19,25 @@ import { popText } from './ui';
 import { d2xz, FY, V } from './util';
 import { ROAD1_X, ROAD2_X, ROAD_HALF, treeGroup } from './world';
 
-// ---------- layout ----------
-/** Her house: front wall faces west, toward the market. */
+const BUILD_THRESHOLD = 0.6;
+const FREE_THRESHOLD = 0.1;
+
+
+
+
 const HOUSE = { x: 26.4, z: HOUSE_PATH_Z, w: 4, d: 5.6, h: 2.5 };
 const FRONT = HOUSE.x - HOUSE.w / 2;
-/** Where her lawn starts, west of the fence; and the deck's east edge, where stage 1's path starts. */
+
 const LAWN_X0 = YARD.x0 - 0.6, DECK_X1 = 8;
-/** The circle out front, where the player stands in the rain. */
+
 export const RAIN_PAD = { x: 21.6, z: HOUSE_PATH_Z, r: 0.95 };
 // The front yard (behind a low picket fence with a gate where the path comes in) and the path are in layout.ts.
 
-/** The path (packed snow in winter, earth the rest of the year), her lawn, and the snow on her roof. */
+
 const pathMat = seasonal(PAL.path), lawnMat = seasonal(PAL.lawn);
 const roofMat = seasonal([0xF7FAFC, 0xB0574F, 0xB0574F, 0xB0574F]);
 
-/**
- * Packed-snow path from `x0` to the yard, level with the deck, with a zebra crossing where it meets the road at
- * `roadX`. Stage 1's starts at the deck's east edge and crosses the first road; stage 2's starts at the
- * restaurant's east door and crosses the road past the takeout kiosk. It stops where her lawn starts: level with
- * it, the two would flicker where they overlapped.
- */
+
 function path(x0: number, roadX: number) {
   const group = new Group(); scene.add(group);
   const road = { x0: roadX - ROAD_HALF, x1: roadX + ROAD_HALF }, x1 = LAWN_X0;
@@ -62,7 +61,7 @@ function path(x0: number, roadX: number) {
 const path1 = path(DECK_X1, ROAD1_X), path2 = path(HALL_BOX.x1 + 0.15, ROAD2_X);
 path2.visible = false;
 
-/** Stage 2 moves the path's start to the restaurant's east door and its crossing to the new road. */
+
 export function houseStage2() {
   path1.visible = false;
   path2.visible = true;
@@ -82,7 +81,7 @@ function build() {
   // baked: the pickets (which cast shadows) in one mesh, the rails (which don't) in another
   const pickets: Part[] = [], rails: Part[] = [], picketGeo = new BoxGeometry(0.08, 0.6, 0.08);
   const picket = (x: number, z: number) => pickets.push({ geo: picketGeo, at: [x, FY + 0.3, z] });
-  for (let z = fz0; z <= fz1 + 0.01; z += 0.35) if (Math.abs(z - HOUSE_PATH_Z) > 0.6) picket(fx, z);
+  for (let z = fz0; z <= fz1 + 0.01; z += 0.35) if (Math.abs(z - HOUSE_PATH_Z) > BUILD_THRESHOLD) picket(fx, z);
   for (let x = fx + 0.35; x < FRONT; x += 0.35) { picket(x, fz0); picket(x, fz1); }
   for (const [z0, z1] of [[fz0, HOUSE_PATH_Z - 0.6], [HOUSE_PATH_Z + 0.6, fz1]]) {
     rails.push({ geo: new BoxGeometry(0.05, 0.06, z1 - z0), at: [fx, FY + 0.42, (z0 + z1) / 2] });
@@ -145,7 +144,7 @@ function build() {
     place(mailbox(FY + 1.03), at({ x: mx, y: 0, z: mz }));
     // the fence: its three stretches (the west one in two either side of the gate), posts at the corners and the gate
     const gate = [HOUSE_PATH_Z - 0.55, HOUSE_PATH_Z + 0.55], posts: [number, number][] = [[fx, fz0], [fx, fz1], [fx, gate[0]], [fx, gate[1]]];
-    const free = ([px, pz]: [number, number]) => posts.every(([qx, qz]) => Math.hypot(px - qx, pz - qz) > 0.1);
+    const free = ([px, pz]: [number, number]) => posts.every(([qx, qz]) => Math.hypot(px - qx, pz - qz) > FREE_THRESHOLD);
     const along = (pts: [number, number][]) => pts.filter(free);
     const west = pickets.map(part => [part.at[0], part.at[2]] as [number, number]).filter(([px]) => px === fx);
     const xs: number[] = [];
@@ -172,15 +171,12 @@ shelter({ x0: FRONT - 0.4, x1: FRONT + HOUSE.w + 0.4, z0: HOUSE.z - HOUSE.d / 2 
 const pad = decal(1.9, (context, width, height) => drawPad({ context, width, height, icon: '💔' }));
 pad.mesh.position.set(RAIN_PAD.x, FY + 0.01, RAIN_PAD.z);
 
-// ---------- rain ----------
-/**
- * Raindrops fill a box this many metres either side of the player, up to TOP high. They stay put in the world as the
- * player walks (only falling): a drop that ends up more than SPREAD behind comes back in ahead.
- */
+
+
 const SPREAD = 15, TOP = 12, FALL = 13, DROP = 0.6, DROPS = 1800;
-/** Wraps an offset from the player into the box round them. */
+
 const wrap = (value: number) => value - 2 * SPREAD * Math.floor((value + SPREAD) / (2 * SPREAD));
-/** Seconds for the rain to set in, and to clear once the player walks off. */
+
 const RAIN_IN = 2.5, RAIN_OUT = 3;
 const drops = new Float32Array(DROPS * 3);
 // Spread evenly with a low-discrepancy sequence: no Math.random, so the rest of the game's randomness is untouched.
@@ -198,10 +194,10 @@ rain.frustumCulled = false;
 rain.visible = false;
 scene.add(rain);
 
-/** The sky in the rain; the clear sky (day, or stage 2's dusk) is `sky` in render.ts. */
+
 const storm = new Color(0x5E6B77);
 
-/** How hard it's raining, 0 (clear) to 1. */
+
 let rainK = 0;
 export function rainIntensity() { return rainK; }
 
@@ -226,8 +222,8 @@ function updRain(dt: number, on: boolean) {
   rainGeo.attributes.position.needsUpdate = true;
 }
 
-// ---------- crying ----------
-/** Tears run from the corners of the player's eyes down their cheeks, two per eye, out of step. */
+
+
 const tearGeo = new SphereGeometry(0.022, 8, 6);
 const tearMat = new MeshLambertMaterial({ color: 0x8FD8FF, emissive: 0x1A4A66 });
 const tears = [0, 1, 2, 3].map(i => {
@@ -237,12 +233,12 @@ const tears = [0, 1, 2, 3].map(i => {
   player.g.body.add(mesh2);
   return { m: mesh2, side: i % 2 ? 1 : -1, ph: i < 2 ? 0 : 0.5 };
 });
-/** Seconds for a tear to run down a cheek. */
+
 const TEAR = 0.8;
 let cryT = 0, sobT = 0;
 let crying = false;
 export function isCrying() { return crying; }
-/** In the rain he becomes a heartbroken chef: his whites, a red neckerchief, a toque and a bunch of wilting flowers. */
+
 const dressAsSinger = singerLook(player.g);
 
 function updCrying(dt: number) {
@@ -267,17 +263,17 @@ function updCrying(dt: number) {
   if (sobT <= 0) { sobT = 3; popText('😢', { x: point.x, y: 0.4, z: point.z }); }
 }
 
-// ---------- the song ----------
-/** Seconds for the song to fade in; it fades out with the rain. It comes in from the top whenever it had faded right out. */
+
+
 const SONG_IN = 2;
-/** How far the song has faded in, 0 to 1. */
+
 let songK = 0;
-/** How far the song has faded in, 0 to 1, for music.ts. */
+
 export const rainSongK = () => songK;
-/** The banner naming the song, while the player stands in the rain. */
+// The banner naming the song, while the player stands in the rain.
 const panel = document.getElementById('rain')!;
 
-/** Rain, tears and the song while the player stands in the circle in front of her house. */
+// Rain, tears and the song while the player stands in the circle in front of her house.
 export function updHouse(dt: number) {
   const on = d2xz(player.g.position, RAIN_PAD) < RAIN_PAD.r * RAIN_PAD.r;
   if (on !== crying) {

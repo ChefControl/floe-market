@@ -1,5 +1,5 @@
-// render.ts `place`: each frame, world matrices are worked out only for what shows and only for what's moved, and the
-// marks it leaves on each thing's record (`placed.walkedAt`, `placed.movedAt`, with `placePass`) say which, for batch.ts.
+
+
 import { Box3, BoxGeometry, Group, Matrix4, Mesh, Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as render from '../src/render';
@@ -7,7 +7,7 @@ import * as render from '../src/render';
 const { scene } = render;
 const place = () => scene.updateMatrixWorld();
 
-/** Its world matrix worked out from scratch, from every pose it's in. */
+
 function truth(object: Object3D) {
   const matrix2 = new Matrix4();
   for (let index: Object3D | null = object; index; index = index.parent) matrix2.premultiply(new Matrix4().compose(index.position, index.quaternion, index.scale));
@@ -16,7 +16,7 @@ function truth(object: Object3D) {
 const near = (first: Matrix4, second: Matrix4) => first.elements.every((element, i) => Math.abs(element - second.elements[i]) < 1e-9);
 const right = (object: Object3D) => expect(near(object.matrixWorld, truth(object)), object.name).toBe(true);
 
-/** A group with a child and a grandchild, each a step off its parent, in the scene. */
+
 function tree() {
   const root = new Group(), mid = new Group(), leaf = new Mesh(new BoxGeometry());
   root.name = 'root'; mid.name = 'mid'; leaf.name = 'leaf';

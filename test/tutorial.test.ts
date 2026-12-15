@@ -1,12 +1,12 @@
-// The stage 1 tutorial: a gold arrow and a bubble lead a new player round the market's loop one idea at a time, then
-// point out the upgrade square and the star ratings, and never show the same player an idea twice.
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const KEY = 'floe-market-tutorial';
 
-/** A game (fresh unless saved), the tutorial, and a camera that looks at a spot from the usual angle. */
+
 async function setup(save?: Parameters<typeof loadGame>[0]) {
   const game = await loadGame(save);
   const tut = await import('../src/tutorial');
@@ -17,7 +17,7 @@ async function setup(save?: Parameters<typeof loadGame>[0]) {
     camera.updateMatrixWorld();
   };
   const now = () => tut.lesson.now?.id ?? null;
-  /** Looks at the player and draws a frame of the tutorial. */
+  
   const draw = (dt = 0.1) => { const point = game.player.g.position; look(point.x, point.z); tut.drawTutorial(dt); };
   const said = () => elementById('coach').querySelector('b')!.textContent + ' / ' + elementById('coach').querySelector('small')!.textContent;
   return { g: game, tut, look, now, draw, said };
@@ -169,8 +169,8 @@ describe('the tutorial', () => {
     expect(now()).toBe('shop');
     g.placePlayer(g.shop.SHOPS[0].x, g.shop.SHOPS[0].z);
     g.run(0.1);
-    expect(elementById('banner').classList.contains('on')).toBe(false); // not for just visiting
-    // on a touch screen (here, a laptop's first touch), it says tap, as the Buy button comes up
+    expect(elementById('banner').classList.contains('on')).toBe(false); 
+    
     const touch = new MouseEvent('pointerdown');
     Object.defineProperty(touch, 'pointerType', { value: 'touch' });
     window.dispatchEvent(touch);
@@ -208,7 +208,7 @@ describe('the tutorial', () => {
     expect(x).toBeLessThan(100);
     const turn = Number((elementById('coach').querySelector('.dir') as HTMLElement).style.transform.match(/rotate\((-?[\d.]+)/)![1]);
     expect(Math.abs(turn)).toBeGreaterThan(2); // pointing left
-    expect(tut.lesson.viewed).toBe(0); // not seen yet
+    expect(tut.lesson.viewed).toBe(0); 
   });
 
   it("isn't shown again to a player who has learnt it on this device, even in a new game", async () => {
@@ -229,8 +229,8 @@ describe('the tutorial', () => {
   it("counts what a game from before the tutorial has done, and stays out of stage 2", async () => {
     const old = await setup({ tiles: bought('pack'), money: 100 });
     old.g.run(0.1);
-    expect(old.now()).toBe('shop'); // the loop, buying and the harpoon are known; the upgrade square isn't
-    // a game since keeps its own lessons: reloaded mid-tutorial, nothing still to come is skipped
+    expect(old.now()).toBe('shop'); 
+    
     const since = await setup({ tiles: bought('pack'), money: 100, learnt: ['fish', 'pick', 'sell', 'cash', 'buy'] });
     since.g.run(0.1);
     expect(since.now()).toBe('shop');

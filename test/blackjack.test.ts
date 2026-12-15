@@ -1,27 +1,24 @@
-// Blackjack without the table: the cards, the shoe (shuffle, cut, burn, the cut card), and a round, from the deal to
-// the payout, with the money it moves.
+
+
 import { describe, expect, it } from 'vitest';
 import {
   BlackjackRound, CUT_CARD, handValue, insuranceCost, isBlackjack, PLAYER_CUT, resultLine, Shoe, type Card, type Suit,
 } from '../src/blackjack';
 
-/** A card: 1 is an ace, 11 to 13 the faces. */
+
 const makeColor = (rank: number, suit: Suit = '♠'): Card => ({ rank, suit });
-/** A random number generator that always gives the same sequence. */
+
 const seeded = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-/** Fives to fill the shoe out under the cards a test deals, so the cut card stays in. */
+// Fives to fill the shoe out under the cards a test deals, so the cut card stays in.
 const FILL = Array.from({ length: 60 }, () => makeColor(5, '♣'));
 
-/**
- * Deals a round of `stake` for a player holding `cash`: their two cards, the dealer's two, then `rest` to draw. Returns
- * the round, the shoe, and the money dealing moved.
- */
+
 function deal({ player, dealer, rest = [], stake = 10, cash = 100 }: { player: Card[]; dealer: Card[]; rest?: Card[]; stake?: number; cash?: number }) {
   const shoe = Shoe.of([player[0], dealer[0], player[1], dealer[1], ...rest, ...FILL]);
   const { round, moves } = BlackjackRound.deal(shoe, stake, cash)!;
   return { round, shoe, moves };
 }
-/** Deals, checks the deal (no insurance asked), and stands on the hand. */
+
 function stood({ player, dealer, rest = [], stake = 10 }: { player: Card[]; dealer: Card[]; rest?: Card[]; stake?: number }) {
   const { round } = deal({ player, dealer, rest, stake });
   round.afterDeal(100);
@@ -176,7 +173,7 @@ describe('a blackjack round', () => {
   it('checks for blackjack under an ace before the player plays', () => {
     const { round } = deal({ player: [makeColor(7), makeColor(7)], dealer: [makeColor(1), makeColor(10)], rest: [makeColor(7)] });
     round.afterDeal(0); // nothing to insure with
-    expect(round.phase).toBe('dealer'); // the dealer checks for blackjack before the player plays
+    expect(round.phase).toBe('dealer'); 
     expect(round.results[0].outcome).toBe('lose');
   });
 
@@ -298,7 +295,7 @@ describe('a blackjack round', () => {
 });
 
 describe('what the table says once a round is settled', () => {
-  /** A round of $25, dealt, played with `play`, and settled; what the table says about it. */
+  
   const said = ({ player, dealer, rest, play }: { player: Card[]; dealer: Card[]; rest: Card[]; play: (blackjackRound: BlackjackRound) => void }) => {
     const { round } = deal({ player, dealer, rest, stake: 25 });
     play(round);

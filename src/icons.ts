@@ -1,9 +1,9 @@
-// Little vector drawings for the icons painted into canvas textures (the markings on the deck, the menu tags, the
-// price board, the mood faces), in place of emoji: emoji look different on every phone, and some not at all. They're
-// drawn the way the order bubbles' fish, box, rice and sushi are (bubble.ts): a few bold, flat shapes in the game's
-// own colours, here with a dark outline so they read at a glance on a white badge or a wooden tag.
-// Each is keyed by the emoji it replaces, so the tiles and squares keep their emoji for the page (the tip, the arrows
-// at the edge of the screen) and the canvas draws the picture instead.
+
+
+
+
+
+
 import {
   type Ctx, type Drawing, BLUE, CREAM, DARK_WOOD, DEEP_GOLD, DEEP_GREEN, DEEP_RED, GOLD, GREEN, INK, NIGHT, OUT, PINK,
   RED, SKIN, SKY, STEEL, TAU, WOOD,
@@ -18,9 +18,20 @@ import { WORKS } from './icons/works';
 import { ARCADE } from './icons/arcade';
 import { BOSS } from './icons/bosses';
 
+const PATH_X_LIMIT = 40;
+const SHEAF_STEP_COUNT = 5;
+const PATH_X_LIMIT_2 = 30;
+const PATH_Y_LIMIT = 21;
+const CAP_PTS_COUNT = 8;
+const PUFFER_STEP_COUNT = 11;
+const MR_FUGU_STEP_COUNT = 18;
+const NARUTO_STEP_COUNT = 96;
+const PATH_STEP_COUNT = 80;
+
+
 // ---------- the bubbles' own icons (shared with bubble.ts, drawn in its coordinates) ----------
 
-/** A blue fish with a yellow fin, like the ones in the water. */
+
 export function fishIcon(context: Ctx) {
   context.fillStyle = BLUE;
   context.beginPath(); context.moveTo(24, 58); context.lineTo(10, 46); context.lineTo(10, 70); context.closePath(); context.fill();
@@ -31,13 +42,13 @@ export function fishIcon(context: Ctx) {
   context.fillStyle = INK; context.beginPath(); context.arc(56, 55, 1.8, 0, 7); context.fill();
 }
 
-/** Takeout box: black with a red lid band. */
+
 export function boxIcon(context: Ctx) {
   context.fillStyle = NIGHT; context.beginPath(); box({ context, x: 20, y: 44, width: 48, height: 30, radius: 6 }); context.fill();
   context.fillStyle = DEEP_RED; context.beginPath(); box({ context, x: 18, y: 40, width: 52, height: 10, radius: 4 }); context.fill();
 }
 
-/** A sack of rice, as the bags look: cream, with a red band and 米 on it. */
+
 export function riceIcon(context: Ctx) {
   context.fillStyle = '#E6DBC0'; context.beginPath(); box({ context, x: 18, y: 38, width: 52, height: 38, radius: 9 }); context.fill();
   context.fillStyle = DEEP_RED; context.fillRect(18, 50, 52, 14);
@@ -55,7 +66,7 @@ export function sushiIcon(context: Ctx) {
 
 // ---------- the market: pads, squares and stage 1's tiles ----------
 
-/** 🎣 A rod with its reel, the line hanging from its tip to a red and white float. */
+
 function rod(context: Ctx) {
   line({ context, color: INK, width: 2.5, path: () => { context.moveTo(30, -40); context.lineTo(30, 16); } });
   bar({ context, color: WOOD, width: 7, path: () => { context.moveTo(-38, 40); context.lineTo(30, -40); } });
@@ -67,9 +78,9 @@ function rod(context: Ctx) {
   context.beginPath(); dot({ context, x: 30, y: 26, radius: 10 }); context.stroke();
 }
 
-/** 🐟 The bubbles' fish. */
+
 const fish = boxed(fishIcon, [10, 38, 54, 32], 88);
-/** 🍚 A sack of rice as it's carried: one cloth sack, gathered and tied at the neck with a red cord, 米 on a red seal. */
+
 function rice(context: Ctx) {
   solid(context, '#E6DBC0', () => {
     // the frilled top, the neck, then the full body (one sack, one outline)
@@ -89,7 +100,7 @@ function rice(context: Ctx) {
     context.moveTo(0, 17); context.lineTo(-8, 25); context.moveTo(4, 17); context.lineTo(12, 25);
   } });
 }
-/** 🥡 The takeout kiosk's box: a white folded pail, wider at the top, its flaps closed into a roof, a wire handle and a red stripe. */
+
 function takeout(context: Ctx) {
   context.save(); context.translate(2, 3);
   // a small wire loop, rising out of the ridge
@@ -110,7 +121,7 @@ function takeout(context: Ctx) {
   context.restore();
 }
 
-/** 🚗 A little red car, side on. */
+
 function car(context: Ctx) {
   solid(context, RED, () => poly(context, -26, 0, -16, -24, 14, -24, 26, 0));
   flat(context, '#BFE3F2', () => { poly(context, -18, -2, -11, -18, -3, -18, -3, -2); poly(context, 2, -2, 2, -18, 11, -18, 18, -2); });
@@ -123,7 +134,7 @@ function car(context: Ctx) {
   }
 }
 
-/** 🎰 The roulette wheel from above: red and black pockets round a wooden middle, and the ball. */
+
 function roulette(context: Ctx) {
   solid(context, '#6B3E26', () => dot({ context, x: 0, y: 0, radius: 44 }));
   const count = 14, seg = TAU / count;
@@ -138,7 +149,7 @@ function roulette(context: Ctx) {
   solid(context, '#fff', () => dot({ context, x: 22, y: -22, radius: 5 }));
 }
 
-/** 🛴 Korki: a kick scooter, in gold like the statue. */
+
 function scooter(context: Ctx) {
   bar({ context, color: GOLD, width: 8, path: () => { context.moveTo(-30, 26); context.lineTo(22, 26); } });
   bar({ context, color: GOLD, width: 7, path: () => { context.moveTo(30, 30); context.lineTo(20, -36); } });
@@ -150,7 +161,7 @@ function scooter(context: Ctx) {
   }
 }
 
-/** 💔 A red heart, cracked in two. */
+
 function brokenHeart(context: Ctx) {
   const crack = [0, -26, -7, -12, 5, 0, -5, 14, 2, 25, 0, 38];
   for (const side of [-1, 1]) {
@@ -172,7 +183,7 @@ function brokenHeart(context: Ctx) {
   }
 }
 
-/** 🍳 The cookware shop's square: a black frying pan at a slant, its wooden handle, an egg frying in it. */
+
 function pan(context: Ctx) {
   context.save(); context.rotate(-Math.PI / 7);
   solid(context, WOOD, () => box({ context, x: 22, y: -7, width: 32, height: 14, radius: 6 }));
@@ -185,14 +196,14 @@ function pan(context: Ctx) {
   context.restore();
 }
 
-/** 📈 The upgrade square: rising bars, and a green arrow climbing over them. */
+
 function upgrade(context: Ctx) {
   [[-40, 18], [-14, 32], [12, 48]].forEach(([x, height2]) => solid(context, SKY, () => box({ context, x, y: 40 - height2, width: 20, height: height2, radius: 4 })));
   bar({ context, color: GREEN, width: 9, path: () => { context.moveTo(-40, 6); context.lineTo(-16, -10); context.lineTo(2, -2); context.lineTo(30, -28); } });
   solid(context, GREEN, () => poly(context, 44, -42, 39, -14, 18, -35));
 }
 
-/** 🌿 A sprig of green leaves, for fertilizer. */
+
 function sprig(context: Ctx) {
   bar({ context, color: DEEP_GREEN, width: 5, path: () => { context.moveTo(-22, 42); context.quadraticCurveTo(-6, 0, 18, -36); } });
   leaf({ context, color: GREEN, x: -14, y: 22, first: -2.6, len: 30, width: 11 });
@@ -202,7 +213,7 @@ function sprig(context: Ctx) {
   leaf({ context, color: GREEN, x: 12, y: -24, first: -1.4, len: 26, width: 10 });
 }
 
-/** 🎒 A red backpack with its flap, buckle and front pocket. */
+
 function backpack(context: Ctx) {
   bar({ context, color: '#7A2A22', width: 6, path: () => context.arc(0, -30, 11, Math.PI, TAU) });
   solid(context, RED, () => box({ context, x: -32, y: -30, width: 64, height: 74, radius: 16 }));
@@ -212,7 +223,7 @@ function backpack(context: Ctx) {
   solid(context, GOLD, () => box({ context, x: -7, y: 4, width: 14, height: 10, radius: 2 }));
 }
 
-/** 🎯 The auto harpoon: a target with a dart in the bull. */
+
 function target(context: Ctx) {
   [[42, RED], [32, CREAM], [22, RED], [12, CREAM]].forEach(([label, col]) => solid(context, col as string, () => dot({ context, x: 0, y: 0, radius: label as number })));
   solid(context, RED, () => dot({ context, x: 0, y: 0, radius: 5 }));
@@ -220,7 +231,7 @@ function target(context: Ctx) {
   solid(context, GREEN, () => { poly(context, 30, -30, 34, -46, 40, -40); poly(context, 30, -30, 46, -34, 40, -40); });
 }
 
-/** 🏃 A runner in a blue jacket, leaning into it. */
+
 function runner(context: Ctx) {
   const PANTS = '#22303C', JACKET = '#2F6FD0';
   line({ context, color: '#8FB3C9', width: 4, path: () => { context.moveTo(-46, -14); context.lineTo(-32, -14); context.moveTo(-48, -2); context.lineTo(-30, -2); context.moveTo(-44, 10); context.lineTo(-32, 10); } });
@@ -233,7 +244,7 @@ function runner(context: Ctx) {
   flat(context, '#3B2A20', () => { context.moveTo(3, -33); context.arc(14, -32, 11, Math.PI, TAU * 0.86); context.closePath(); });
 }
 
-/** 🥾 A snow boot: brown leather, a woolly cuff and a thick sole. */
+
 function boot(context: Ctx) {
   solid(context, '#3B2A20', () => box({ context, x: -32, y: 30, width: 72, height: 11, radius: 5 }));
   solid(context, WOOD, () => {
@@ -245,11 +256,11 @@ function boot(context: Ctx) {
   solid(context, CREAM, () => box({ context, x: -34, y: -40, width: 46, height: 17, radius: 8 }));
 }
 
-/** 🥅 The ice net: a net strung between two posts, orange floats along its top rope. */
+
 function net(context: Ctx) {
   inside(context, () => context.rect(-38, -26, 76, 62), () => {
     line({ context, color: '#5B7A8C', width: 2.5, path: () => {
-      for (let x = -80; x <= 40; x += 12) { context.moveTo(x, 36); context.lineTo(x + 62, -26); context.moveTo(x + 40, 36); context.lineTo(x - 22, -26); }
+      for (let x = -80; x <= PATH_X_LIMIT; x += 12) { context.moveTo(x, 36); context.lineTo(x + 62, -26); context.moveTo(x + 40, 36); context.lineTo(x - 22, -26); }
     } });
   });
   bar({ context, color: '#E6DBC0', width: 4, path: () => { context.moveTo(-38, -26); context.lineTo(38, -26); } });
@@ -257,7 +268,7 @@ function net(context: Ctx) {
   for (const x of [-18, 0, 18]) solid(context, '#F08A24', () => dot({ context, x, y: -26, radius: 6 }));
 }
 
-/** 🏯 Open Floe Sushi: the red torii gate at the restaurant's door. */
+
 function torii(context: Ctx) {
   for (const x of [-26, 26]) {
     solid(context, DEEP_RED, () => context.rect(x - 5, -26, 10, 64));
@@ -272,13 +283,13 @@ function torii(context: Ctx) {
   });
 }
 
-/** 🌾 A sheaf of ripe rice, tied with red. */
+
 function sheaf(context: Ctx) {
   const stalks: [number, number][] = [[-22, -30], [0, -40], [22, -30]];
   for (const [x, y] of stalks) bar({ context, color: DEEP_GOLD, width: 3, path: () => { context.moveTo(0, 42); context.quadraticCurveTo(x * 0.2, 0, x, y); } });
   for (const [x, y] of stalks) {
     const angle = Math.atan2(y - 10, x), along = [Math.cos(angle), Math.sin(angle)], across = [-along[1], along[0]];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < SHEAF_STEP_COUNT; i++) {
       const scale2 = i % 2 ? 1 : -1, distance = -i * 7;
       solid(context, GOLD, () => oval({ context, x: x + along[0] * distance + across[0] * scale2 * 5, y: y + along[1] * distance + across[1] * scale2 * 5, rx: 6, ry: 3.5, rot: angle + scale2 * 0.5 }));
     }
@@ -288,7 +299,7 @@ function sheaf(context: Ctx) {
 
 // ---------- the restaurant's tiles ----------
 
-/** 🪑 More seats: a red bar stool like the ones round the belt. */
+
 function stool(context: Ctx) {
   drum({ context, x: 0, top: 32, rx: 22, ry: 7, height: 6, side: '#3B4652', lid: '#55636F' });
   bar({ context, color: '#3B4652', width: 8, path: () => { context.moveTo(0, -10); context.lineTo(0, 32); } });
@@ -296,7 +307,7 @@ function stool(context: Ctx) {
   drum({ context, x: 0, top: -26, rx: 32, ry: 11, height: 12, side: DEEP_RED, lid: RED });
 }
 
-/** 🔪 A chef's knife: a broad steel blade on a wooden handle. */
+
 function knife(context: Ctx) {
   context.save(); context.rotate(-Math.PI / 4); context.scale(1.12, 1.12);
   solid(context, DARK_WOOD, () => box({ context, x: -44, y: -7, width: 32, height: 14, radius: 5 }));
@@ -307,7 +318,7 @@ function knife(context: Ctx) {
   context.restore();
 }
 
-/** 🧑‍🌾 The farmer: a smiling face under a wide straw hat. */
+
 function farmer(context: Ctx) {
   solid(context, DEEP_GREEN, () => { context.moveTo(-32, 46); context.quadraticCurveTo(-30, 18, 0, 18); context.quadraticCurveTo(30, 18, 32, 46); context.closePath(); });
   solid(context, SKIN, () => dot({ context, x: 0, y: 0, radius: 19 }));
@@ -319,20 +330,20 @@ function farmer(context: Ctx) {
   flat(context, DEEP_RED, () => context.rect(-18, -22, 36, 6));
 }
 
-/** 🧺 The porter's woven basket. */
+
 function basket(context: Ctx) {
   bar({ context, color: DARK_WOOD, width: 6, path: () => context.arc(0, -8, 30, Math.PI, TAU) });
   const body = () => poly(context, -40, -6, 40, -6, 30, 40, -30, 40);
   solid(context, '#C3875D', body);
   inside(context, body, () => line({ context, color: '#8A5A3B', width: 3, path: () => {
     for (const y of [8, 22]) { context.moveTo(-40, y); context.lineTo(40, y); }
-    for (let x = -30; x <= 30; x += 12) { context.moveTo(x, -6); context.lineTo(x * 0.8, 40); }
+    for (let x = -30; x <= PATH_X_LIMIT_2; x += 12) { context.moveTo(x, -6); context.lineTo(x * 0.8, 40); }
   } }));
   context.beginPath(); body(); context.stroke();
   solid(context, '#A86B44', () => box({ context, x: -44, y: -14, width: 88, height: 11, radius: 5 }));
 }
 
-/** 🌱 A seedling: two leaves up out of a mound of earth. */
+
 function seedling(context: Ctx) {
   bar({ context, color: DEEP_GREEN, width: 6, path: () => { context.moveTo(0, 30); context.lineTo(0, -2); } });
   leaf({ context, color: GREEN, x: 0, y: -2, first: -2.6, len: 36, width: 15 });
@@ -340,7 +351,7 @@ function seedling(context: Ctx) {
   solid(context, WOOD, () => { context.moveTo(-38, 40); context.quadraticCurveTo(0, 10, 38, 40); context.closePath(); });
 }
 
-/** ⛱️ Garden tables: a red tea-house parasol. */
+
 function parasol(context: Ctx) {
   bar({ context, color: DARK_WOOD, width: 5, path: () => { context.moveTo(0, -30); context.lineTo(0, 40); } });
   solid(context, NIGHT, () => oval({ context, x: 0, y: 42, rx: 14, ry: 4 }));
@@ -354,20 +365,20 @@ function parasol(context: Ctx) {
   solid(context, RED, () => dot({ context, x: 0, y: -46, radius: 4 }));
 }
 
-/** 🏮 The premium menu: a red paper lantern with black caps and a gold tassel. */
+
 function lantern(context: Ctx) {
   line({ context, color: INK, width: 3, path: () => { context.moveTo(0, -48); context.lineTo(0, -38); } });
   bar({ context, color: GOLD, width: 5, path: () => { context.moveTo(0, 36); context.lineTo(0, 48); } });
   const body = () => oval({ context, x: 0, y: 0, rx: 30, ry: 34 });
   solid(context, RED, body);
-  inside(context, body, () => line({ context, color: DEEP_RED, width: 3, path: () => { for (let y = -21; y <= 21; y += 10.5) { context.moveTo(-30, y); context.lineTo(30, y); } } }));
+  inside(context, body, () => line({ context, color: DEEP_RED, width: 3, path: () => { for (let y = -21; y <= PATH_Y_LIMIT; y += 10.5) { context.moveTo(-30, y); context.lineTo(30, y); } } }));
   flat(context, 'rgba(255,255,255,.28)', () => oval({ context, x: -14, y: -8, rx: 6, ry: 15 }));
   context.beginPath(); body(); context.stroke();
   solid(context, NIGHT, () => box({ context, x: -15, y: -40, width: 30, height: 9, radius: 3 }));
   solid(context, NIGHT, () => box({ context, x: -15, y: 31, width: 30, height: 9, radius: 3 }));
 }
 
-/** 🎁 A present: a red box, its lid and a gold ribbon tied in a bow. */
+
 function present(context: Ctx) {
   solid(context, RED, () => box({ context, x: -34, y: -8, width: 68, height: 48, radius: 5 }));
   solid(context, '#F06A6E', () => box({ context, x: -39, y: -20, width: 78, height: 16, radius: 5 }));
@@ -376,7 +387,7 @@ function present(context: Ctx) {
   solid(context, DEEP_GOLD, () => dot({ context, x: 0, y: -25, radius: 6 }));
 }
 
-/** 🔒 The padlock on a tile whose rating hasn't been reached yet. */
+
 function lock(context: Ctx) {
   bar({ context, color: '#9AA7B0', width: 7, path: () => { context.moveTo(-14, -2); context.lineTo(-14, -18); context.arc(0, -18, 14, Math.PI, TAU); context.lineTo(14, -2); } });
   solid(context, GOLD, () => box({ context, x: -25, y: -6, width: 50, height: 42, radius: 8 }));
@@ -385,14 +396,14 @@ function lock(context: Ctx) {
 
 // ---------- faces ----------
 
-/** 😐 A customer fed up with waiting. */
+
 function meh(context: Ctx) {
   solid(context, '#F7D038', () => dot({ context, x: 0, y: 0, radius: 44 }));
   flat(context, INK, () => { oval({ context, x: -15, y: -8, rx: 5, ry: 7.5 }); oval({ context, x: 15, y: -8, rx: 5, ry: 7.5 }); });
   bar({ context, color: INK, width: 4, path: () => { context.moveTo(-15, 20); context.lineTo(15, 20); } });
 }
 
-/** 😠 One that's had enough: redder, brows down, and a frown. */
+
 function angry(context: Ctx) {
   solid(context, '#F08A3C', () => dot({ context, x: 0, y: 0, radius: 44 }));
   flat(context, INK, () => { oval({ context, x: -15, y: -2, rx: 5, ry: 6.5 }); oval({ context, x: 15, y: -2, rx: 5, ry: 6.5 }); });
@@ -402,13 +413,9 @@ function angry(context: Ctx) {
 
 // ---------- chef's specials: the dishes on the menu tags ----------
 
-/** A spine that bends as it goes: its points, each with its heading `th` and half-width `w`. */
+
 type Spine = { x: number; y: number; th: number; w: number }[];
-/**
- * The spine of a tapering, bending thing (a leg curling at its tip, a prawn's back): from (x, y) heading `a`, `len`
- * long, turning `curl` radians by its end (more of the turn near the end as `p` grows), `w0` wide at the start and `w1`
- * at the end.
- */
+
 function spine({ x, y, first, len, curl, w0, w1, point = 2 }: { x: number; y: number; first: number; len: number; curl: number; w0: number; w1: number; point?: number }): Spine {
   const count = 32, spine2: Spine = [];
   for (let i = 0; i <= count; i++) {
@@ -418,13 +425,13 @@ function spine({ x, y, first, len, curl, w0, w1, point = 2 }: { x: number; y: nu
   }
   return spine2;
 }
-/** A point beside spine point `q`: `f` along it and `g` across it (positive to its right as it goes). */
+
 const along = (other: Spine[number], item: number, group: number) =>
   [other.x + Math.cos(other.th) * item - Math.sin(other.th) * group, other.y + Math.sin(other.th) * item + Math.cos(other.th) * group];
-/** Adds a spine's shape to the path, round at both ends, always wound the same way (so blob can join several). */
+// Adds a spine's shape to the path, round at both ends, always wound the same way (so blob can join several).
 function spinePath(context: Ctx, spine2: Spine) {
   const pts: number[][] = [], cap = (other: Spine[number], from: number) => {
-    for (let index = 1; index < 8; index++) { const second = from - index * Math.PI / 8; pts.push([other.x + Math.cos(second) * other.w, other.y + Math.sin(second) * other.w]); }
+    for (let index = 1; index < CAP_PTS_COUNT; index++) { const second = from - index * Math.PI / 8; pts.push([other.x + Math.cos(second) * other.w, other.y + Math.sin(second) * other.w]); }
   };
   for (const other of spine2) pts.push(along(other, 0, other.w));
   cap(spine2[spine2.length - 1], spine2[spine2.length - 1].th + Math.PI / 2);
@@ -435,7 +442,7 @@ function spinePath(context: Ctx, spine2: Spine) {
   if (area < 0) pts.reverse();
   poly(context, ...pts.flat());
 }
-/** A prawn's tail fan, two lobes spread out past the end of spine `s`, `k` big. */
+
 function tailFan(context: Ctx, spine2: Spine, factor = 1) {
   const entry = spine2[spine2.length - 1];
   const place = (item: number, group: number) => along(entry, item * factor, group * factor);
@@ -443,7 +450,7 @@ function tailFan(context: Ctx, spine2: Spine, factor = 1) {
   line({ context, color: DEEP_RED, width: 3, path: () => { const [x0, y0] = place(2, 0), [x1, y1] = place(16, 0); context.moveTo(x0, y0); context.lineTo(x1, y1); } });
 }
 
-/** 🍤 A tempura prawn: a long, gently curved body in crunchy golden batter, its red tail fanned out of one end. */
+
 function tempura(context: Ctx) {
   const spine2 = spine({ x: -30, y: 27, first: -0.15, len: 62, curl: -1.25, w0: 26, w1: 13, point: 1.2 });
   tailFan(context, spine2, 1.1);
@@ -451,15 +458,15 @@ function tempura(context: Ctx) {
     spinePath(context, spine2);
     for (let i = 2; i < spine2.length - 2; i += 4) {
       const other = spine2[i], radius = 4 + (i % 8 ? 1.5 : 0);
-      dot({ context, ...pointAt((along(other, 0, other.w) as [number, number])), radius });
-      dot({ context, ...pointAt((along(other, 2, -other.w) as [number, number])), radius: 9.5 - radius });
+      dot({ context, ...pointAt((along(other, 0, other.w))), radius });
+      dot({ context, ...pointAt((along(other, 2, -other.w))), radius: 9.5 - radius });
     }
   });
   flat(context, '#D9922A', () => { for (const [i, group] of [[5, -6], [11, 5], [17, -3], [23, 4], [27, -4], [8, 1]]) { const [x, y] = along(spine2[i], 0, group); dot({ context, x, y, radius: 2.6 }); } });
   flat(context, 'rgba(255,255,255,.4)', () => { for (const [i, group] of [[6, -10], [14, -8]]) { const [x, y] = along(spine2[i], 0, group); oval({ context, x, y, rx: 6, ry: 3.5, rot: spine2[i].th }); } });
 }
 
-/** 🍙 A rice ball, a soft rounded triangle with puffy sides, wrapped at the bottom in its strip of nori. */
+
 function onigiri(context: Ctx) {
   const ball = () => {
     context.moveTo(-9, -36); context.quadraticCurveTo(0, -46, 9, -36);
@@ -474,11 +481,11 @@ function onigiri(context: Ctx) {
   flat(context, '#E9E2CF', () => { dot({ context, x: -24, y: 18, radius: 2.5 }); dot({ context, x: 22, y: 8, radius: 2.5 }); dot({ context, x: -6, y: -18, radius: 2.5 }); });
 }
 
-/** 🦐 A pink prawn curled up, head high on the right, its tail fan tucked in under its chin. */
+
 function prawn(context: Ctx) {
   const position = '#FF8A5C', LIGHT = '#FFD2BC';
-  // the back runs from the head (upper right) up over the top, down the left and round under, the tail fan tucked
-  // in pointing back up at the head; its legs on the inside of the curl (to its left as it goes)
+  
+  
   const spine2 = spine({ x: 10, y: -20, first: -2.62, len: 92, curl: -4.1, w0: 24, w1: 10, point: 1.25 }), height2 = spine2[0];
   tailFan(context, spine2, 0.8);
   solid(context, position, () => spinePath(context, spine2));
@@ -495,7 +502,7 @@ function prawn(context: Ctx) {
   } });
 }
 
-/** 🐙 An octopus: a big round head with its eyes low on it, over eight legs curling out, suckers showing. */
+
 function octopus(context: Ctx) {
   const BACK = '#C0475E', SUCK = '#F7B3C0';
   const leg = ({ x, y, first, len, curl, width: width2 }: { x: number; y: number; first: number; len: number; curl: number; width: number }) => [spine({ x, y, first, len, curl, w0: width2, w1: 4, point: 2.5 }), spine({ x: -x, y, first: Math.PI - first, len, curl: -curl, w0: width2, w1: 4, point: 2.5 })];
@@ -509,7 +516,7 @@ function octopus(context: Ctx) {
   eye({ context, x: -10, y: -6, radius: 6.5, dx: 1 }); eye({ context, x: 10, y: -6, radius: 6.5, dx: -1 });
 }
 
-/** 🦑 A squid: its long body narrowing up to the fin it ends in, big eyes, and its legs and two long arms. */
+
 function squid(context: Ctx) {
   const state = '#F2A7B8', DEEP = '#E07A92';
   // the two long arms with their club tips, then the eight short legs
@@ -532,7 +539,7 @@ function squid(context: Ctx) {
   eye({ context, x: -8, y: 12, radius: 6 }); eye({ context, x: 8, y: 12, radius: 6 });
 }
 
-/** 🦀 A red crab, claws up. */
+
 function crab(context: Ctx) {
   for (const scale2 of [-1, 1]) {
     for (const [y, dy] of [[4, 10], [12, 18], [20, 26]]) bar({ context, color: RED, width: 5, path: () => { context.moveTo(scale2 * 20, y); context.lineTo(scale2 * 38, y + 4); context.lineTo(scale2 * 44, dy + 12); } });
@@ -545,7 +552,7 @@ function crab(context: Ctx) {
   line({ context, color: INK, width: 3, path: () => context.arc(0, 8, 8, 0.2 * Math.PI, 0.8 * Math.PI) });
 }
 
-/** 🍱 A bento box from above: rice with a plum in it, salmon, greens and egg. */
+
 function bento(context: Ctx) {
   solid(context, NIGHT, () => box({ context, x: -44, y: -34, width: 88, height: 68, radius: 8 }));
   flat(context, DEEP_RED, () => box({ context, x: -39, y: -29, width: 78, height: 58, radius: 5 }));
@@ -557,15 +564,12 @@ function bento(context: Ctx) {
   solid(context, '#F7D038', () => box({ context, x: 21, y: 3, width: 14, height: 22, radius: 4 }));
 }
 
-/**
- * 🐡 Fugu Chips, the cellar's money: a round gold puffer, spikes out all round, one mean eye under a heavy brow, teeth
- * bared. Kept to big shapes, since it mostly sits on a HUD pill at 18 pixels.
- */
+
 function puffer(context: Ctx) {
   const cx = 2, cy = 2, right = 30;
   solid(context, DEEP_GOLD, () => { context.moveTo(-24, 2); context.lineTo(-45, -15); context.quadraticCurveTo(-39, 2, -45, 19); context.closePath(); });
   solid(context, DEEP_GOLD, () => {
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < PUFFER_STEP_COUNT; i++) {
       const angle = (i / 11) * TAU - Math.PI / 2, second = 0.25;
       if (Math.cos(angle) < -0.8) continue;
       context.moveTo(cx + Math.cos(angle - second) * (right - 4), cy + Math.sin(angle - second) * (right - 4));
@@ -585,16 +589,12 @@ function puffer(context: Ctx) {
   line({ context, color: INK, width: 3, path: () => { context.moveTo(16, 11); context.lineTo(16, 22); context.moveTo(24, 10); context.lineTo(24, 21); } });
 }
 
-/**
- * Mr. Fugu meaning business, for the tile that buys into his ring (the menu's 🐡 is the dish): puffed up, his spines
- * out, under his fedora, behind shades set in a glare, a scar down over one eye, and a scowl with a gold tooth and his
- * toothpick in the corner of it.
- */
+
 function mrFugu(context: Ctx) {
   const FISH = '#E3B448', HAT = '#2E2B33', SHADES = '#15181D', SCAR = '#B5364A', cy = 10;
   // spines all round, long and sharp, the ones on top hidden under the hat
   solid(context, '#F6E7B4', () => {
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < MR_FUGU_STEP_COUNT; i++) {
       const angle = (i / 18) * TAU + 0.17, second = 0.13;
       if (Math.sin(angle) < -0.55) continue;
       context.moveTo(Math.cos(angle - second) * 27, cy + Math.sin(angle - second) * 27);
@@ -628,24 +628,24 @@ function mrFugu(context: Ctx) {
   context.restore();
 }
 
-/** 🍥 A slice of naruto: a scalloped white fishcake with its pink swirl. */
+
 function naruto(context: Ctx) {
   solid(context, CREAM, () => {
-    for (let i = 0; i <= 96; i++) {
+    for (let i = 0; i <= NARUTO_STEP_COUNT; i++) {
       const angle = (i / 96) * TAU, radius = 40 + 3 * Math.cos(angle * 12);
       if (i) context.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius); else context.moveTo(radius, 0);
     }
     context.closePath();
   });
   line({ context, color: PINK, width: 6, path: () => {
-    for (let i = 0; i <= 80; i++) {
+    for (let i = 0; i <= PATH_STEP_COUNT; i++) {
       const angle = (i / 80) * 4 * Math.PI, radius = 2 + angle * 2.3;
       if (i) context.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius); else context.moveTo(2, 0);
     }
   } });
 }
 
-/** 🍢 Oden on a skewer: konjac, a fishcake ball and tofu. */
+
 function oden(context: Ctx) {
   context.save(); context.rotate(0.35);
   bar({ context, color: '#C3875D', width: 4, path: () => { context.moveTo(0, -48); context.lineTo(0, 48); } });
@@ -656,7 +656,7 @@ function oden(context: Ctx) {
   context.restore();
 }
 
-/** 🍵 Green tea in a yunomi: a cream cup with no handle, gently tapered, a green band round it, the tea at the brim and steam. */
+
 function tea(context: Ctx) {
   line({ context, color: STEEL, width: 4, path: () => {
     context.moveTo(-8, -24); context.quadraticCurveTo(-15, -31, -8, -38); context.quadraticCurveTo(-1, -44, -7, -48);
@@ -678,7 +678,7 @@ function tea(context: Ctx) {
   flat(context, '#9BD15A', () => oval({ context, x: 0, y: -15, rx: 23, ry: 5 }));
 }
 
-/** 🍶 Sake: a tokkuri flask (narrow neck, round body) with a blue band, and its little ochoko cup beside it. */
+
 function sake(context: Ctx) {
   const x = -12;
   const flask = () => {
@@ -703,7 +703,7 @@ function sake(context: Ctx) {
   solid(context, '#E3EAF0', () => oval({ context, x: 31, y: 22, rx: 13, ry: 3.5 }));
 }
 
-/** 🍲 Chanko: an iron pot of orange stew, with a bit of fish, a slice of carrot and greens, and steam over it. */
+
 function chanko(context: Ctx) {
   line({ context, color: STEEL, width: 4, path: () => {
     context.moveTo(-12, -24); context.quadraticCurveTo(-20, -32, -12, -40); context.quadraticCurveTo(-4, -46, -10, -52);
@@ -718,14 +718,14 @@ function chanko(context: Ctx) {
   flat(context, GREEN, () => oval({ context, x: 2, y: -14, rx: 7, ry: 3, rot: 0.4 }));
 }
 
-/** 🍄 A mushroom: a round brown cap with pale spots on a thick cream stalk. */
+
 function mushroom(context: Ctx) {
   solid(context, CREAM, () => box({ context, x: -12, y: -6, width: 24, height: 40, radius: 8 }));
   solid(context, '#9C6A3E', () => { context.moveTo(-40, 0); context.quadraticCurveTo(-40, -42, 0, -42); context.quadraticCurveTo(40, -42, 40, 0); context.closePath(); });
   flat(context, '#E8D6B8', () => { dot({ context, x: -16, y: -22, radius: 6 }); dot({ context, x: 12, y: -28, radius: 5 }); dot({ context, x: 22, y: -12, radius: 4 }); });
 }
 
-/** Every drawing, by the emoji it stands in for. */
+
 export const DRAWINGS: Record<string, Drawing> = {
   '🎣': rod, '🐟': fish, '🍚': rice, '🚗': car, '🎰': roulette, '🛴': scooter, '💔': brokenHeart,
   '📈': upgrade, '🍳': pan, '🌿': sprig,
@@ -740,16 +740,13 @@ export const DRAWINGS: Record<string, Drawing> = {
   // (the rest, drawn by theme: src/icons/*.ts)
   ...HUD, ...NATURE, ...FOOD, ...CASINO, ...PEOPLE, ...WORKS, ...ARCADE, ...BOSS,
 };
-/** The emoji that have a drawing (the contact sheet goes through them all). */
+
 export const DRAWN = Object.keys(DRAWINGS);
 
-/** A spare canvas, for drawing an icon see-through as a whole rather than shape by shape. */
+
 let spare: HTMLCanvasElement | null = null;
 
-/**
- * Draws `icon`'s picture centred on (x, y), `size` across (the size the emoji's font was), in the context's current
- * transform and opacity. An emoji with no picture is written as it was.
- */
+
 export function drawIcon({ context, icon, x, y, size }: { context: Ctx; icon: string; x: number; y: number; size: number }) {
   const draw = DRAWINGS[icon] ?? DRAWINGS[icon.replace(/\uFE0F/g, '')];
   if (!draw) {
@@ -768,7 +765,7 @@ export function drawIcon({ context, icon, x, y, size }: { context: Ctx; icon: st
   paint({ context, draw, x, y, size });
 }
 
-/** Draws a drawing centred on (x, y), `size` across. */
+
 function paint({ context, draw, x, y, size }: { context: Ctx; draw: Drawing; x: number; y: number; size: number }) {
   context.save();
   context.translate(x, y); context.scale(size / 100, size / 100);

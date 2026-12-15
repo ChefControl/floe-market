@@ -1,5 +1,5 @@
-// The intake (intake/, run from the private reports repo): turning reports into issues, with stand-ins for Firestore,
-// GitHub and the files branch. A player's words must never become markup, a mention or a link.
+
+
 import { describe, expect, it } from 'vitest';
 import { body, DAY, defang, expired, fenced, jpeg, keepDays, marker, reporter, title, type StoredReport } from '../intake/src/issue.ts';
 import { run, type Files, type Issues, type Store } from '../intake/src/run.ts';
@@ -13,7 +13,7 @@ const report = (over: Partial<StoredReport> = {}): StoredReport => ({
   status: 'new', ...over,
 });
 
-/** Stand-ins that keep everything in memory. */
+// Stand-ins that keep everything in memory.
 function services(reports: StoredReport[], old: { id: string; issue?: number; keep?: number }[] = []) {
   const db = new Map(reports.map(storedReport => [storedReport.id, { ...storedReport }]));
   const filed = new Map<string, { issue: number; at: number; until: number }>(), removed: string[] = [];

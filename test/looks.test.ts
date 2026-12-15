@@ -7,7 +7,7 @@ type Game = Awaited<ReturnType<typeof loadGame>>;
 const shown = (os: { visible: boolean }[]) => os.filter(object => object.visible).length;
 const beltColor = (game: Game) => game.player.g.bandOn;
 const hatTop = (game: Game) => new Box3().setFromObject(game.restaurant.sushi.chefs[0].g).max.y;
-/** How far the camera's spotlight is from the middle of `os`. */
+
 const offFrom = (game: Game, os: Object3D[]) => {
   const mid = os.reduce((vector, object) => vector.add(new Box3().setFromObject(object).getCenter(new Vector3())), new Vector3()).divideScalar(os.length);
   return game.stage.view.focus.distanceTo(mid);
@@ -158,8 +158,8 @@ describe('upgrade looks', () => {
     expect(game.player.g.band?.visible ?? false).toBe(false); // the market's headband stays with the market
     const top = hatTop(game);
     game.run(0.5);
-    expect(hatTop(game)).toBe(top); // already at full height, not still growing
-    // the market's ad boards went with the market
+    expect(hatTop(game)).toBe(top); 
+    
     expect(game.looks.marketLooks.visible).toBe(false);
   });
 

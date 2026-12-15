@@ -10,7 +10,7 @@ describe('terraces', () => {
     const { field } = game.rice;
     expect(field.cells).toHaveLength(6);
     expect(field.cells.every(cell => cell.x > -15 && cell.z > 1)).toBe(true); // the bottom terrace's corner nearest the door
-    game.unlocks.applyUnlock({ id: 'paddy' }); // the rest of the bottom terrace, round the patch
+    game.unlocks.applyUnlock({ id: 'paddy' }); 
     expect(field.cells).toHaveLength(18);
     expect(field.cells.every(cell => cell.g.position.y === game.layout.TERRACES[0].top)).toBe(true);
     game.unlocks.applyUnlock({ id: 'plot2' });

@@ -1,10 +1,10 @@
-// The Undertow's club (stage 3), round the Family's booths: its barman and regulars (regulars.ts) talking, and the two
-// things to do with them. Walk up to the trench coat, Velvet or Inky (Harry's bookkeeper, in his office) and they have a
-// word for you, a new one each time; Doc Murk and Gus keep to themselves till you speak to them (E, or Talk). Velvet
-// sings a line of her song now and then while you're in the room. Step up to the bar and Angler Al pours
-// you a drink for a few Fugu Chips: a kelp tonic clears your head, the house special leaves you tipsy for a while (as
-// the yacht's champagne does). Speak to Gus, the blobfish on the stool in the bar's far corner, and buy him a drink, and he tells you what
-// he's heard about the next boss.
+
+
+
+
+
+
+
 import { offerTalk } from './buy';
 import { gamePad, leaveSeat, takeSeat, tipsy } from './casinoKit';
 import { chatter } from './chatter';
@@ -23,7 +23,7 @@ import { wallet } from './wallet';
 
 for (const regularPart of regularParts) parts.den.add(regularPart);
 
-/** What each says, one line each time you come up to them (Al at his pad, Doc and Gus when you speak to them), going round. */
+
 export const CLUB_LINES: Record<Regular, string[]> = {
   al: ['Angler Al. I keep the light on.', "Don't mind Gus. He's been sinking lately.", 'What can I get you?'],
   gus: ['*sigh*', "It's always last call somewhere, kid.", 'Buy a fish a drink? I hear things.'],
@@ -32,9 +32,9 @@ export const CLUB_LINES: Record<Regular, string[]> = {
   velvet: ['Request? Honey, I only know the one song.', 'Stay a while. The tide never hurries.'],
   inky: ["Inky. I keep Harry's books, all eight.", 'Interest compounds, friend. So do I.', 'Shh. Counting what everybody owes.'],
 };
-/** Velvet's song, a line at a time. */
+
 export const SONG = ["♪ Down where the light don't reach... ♪", '♪ Every chip runs out, baby... ♪', '♪ The undertow keeps what it takes... ♪', '♪ ...and it never gives it back ♪'];
-/** What Gus has heard about each boss in turn, for the price of a drink: just the hint. */
+
 export const RUMOURS = [
   "Hakkaku's lot are impatient. Have bowls out before you ring.",
   "The crab's crowd comes starving. Fill the stall first.",
@@ -43,40 +43,39 @@ export const RUMOURS = [
   "Mr. Fugu's own: a thousand mouths. Bring everything.",
 ];
 const ALL_BEATEN = 'You beat the lot. They whisper about you.';
-/** Al's drinks: what each is called, its price in chips, and what he says pouring it. */
+
 export const DRINKS = {
   tonic: { name: 'Kelp tonic', cost: 2, says: 'Kelp tonic. Clears the head.' },
   house: { name: 'The Undertow', cost: 10, says: "The house special. Don't stand up too fast." },
 } as const;
 export type Drink = keyof typeof DRINKS;
-/** Gus's drink, and how long the house special leaves you tipsy. */
+
 export const GUS_DRINK = 5, TIPSY = 12;
-/** How near you have to be for one of them to talk to you, and to watch you; and how far you can step before Gus's
- *  panel closes (barely at all: it closes the moment you move off). */
+
 const NEAR = 1.9, WATCH = 4.5, SING_EVERY = 7, GUS_OFF = 0.05;
-/** How near Doc or Gus you have to be to speak to them (closer than the others come up to you: they keep to themselves). */
+// How near Doc or Gus you have to be to speak to them (closer than the others come up to you: they keep to themselves).
 const QUIET_NEAR = 1.1;
-/** The bar's marking, small (its size against a game's pad), and how near it you have to be to order. */
+
 const BAR_MARK = 0.42, BAR_REACH = 0.6;
 
 // ---------- who's talking ----------
 const ALL: Regular[] = ['al', 'gus', 'coat', 'doc', 'velvet', 'inky'];
 const talk = Object.fromEntries(ALL.map(regular => [regular, { b: bubble(parts.den, regular === 'velvet' ? 2.4 : 2.3), next: 0, near: false }])) as
   Record<Regular, { b: ReturnType<typeof bubble>; next: number; near: boolean }>;
-/** Each one going through what they say, their head bobbing to it (chatter.ts). */
+
 const voices = Object.fromEntries(ALL.map(regular => [regular, chatter()])) as Record<Regular, ReturnType<typeof chatter>>;
-/** Has `k` say `text` in their bubble. */
+
 const say = (regular: Regular, text: string) => { talk[regular].b.say(text); voices[regular].say(text); };
-/** `k`'s next line. */
+
 const nextLine = (regular: Regular) => CLUB_LINES[regular][talk[regular].next++ % CLUB_LINES[regular].length];
-/** What each is saying now ('' while they're quiet), for tests. */
+// What each is saying now ('' while they're quiet), for tests.
 export const clubSays = (regular: Regular) => talk[regular].b.text;
 
 // ---------- the bar ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const barPanel = elementById('denBar'), barMsg = elementById('denBarMsg'), gusPanel = elementById('denGus'), gusMsg = elementById('denGusMsg'), gusBtn = elementById('buyGus') as HTMLButtonElement;
 const drinkBtns = [...barPanel.querySelectorAll<HTMLButtonElement>('[data-drink]')];
-/** A drink on its way: which, and how long since Al poured it. */
+// A drink on its way: which, and how long since Al poured it.
 let pour: { kind: Drink; t: number } | null = null;
 const POUR = { slide: 0.6, drink: 1.6 };
 const afford = (cost: number) => wallet.money >= cost * CHIP;
@@ -91,7 +90,7 @@ function refreshBar() {
   state(gusBtn, afford(GUS_DRINK) ? 'ok' : 'broke');
 }
 
-/** Orders `kind` at the bar: paid at once, and Al slides it over. */
+
 export function buyDrink(kind: Drink) {
   const distance = DRINKS[kind];
   if (pour || !afford(distance.cost)) return false;
@@ -105,7 +104,7 @@ export function buyDrink(kind: Drink) {
   return true;
 }
 drinkBtns.forEach(button => button.addEventListener('click', () => buyDrink(button.dataset.drink as Drink)));
-/** The drink's drunk: its glass goes, and it does what it does. */
+
 function drunk() {
   const kind = pour!.kind;
   pour = null;
@@ -115,9 +114,9 @@ function drunk() {
   refreshBar();
 }
 
-/** What Gus has heard about the next boss. */
+
 export const rumour = () => (currentFight().beaten < BOSSES.length ? `${BOSSES[currentFight().beaten].face} ${RUMOURS[currentFight().beaten]}` : ALL_BEATEN);
-/** Buys Gus a drink: paid at once, and he tells you what he's heard. */
+
 export function buyGus() {
   if (!afford(GUS_DRINK)) return false;
   wallet.money -= GUS_DRINK * CHIP;
@@ -139,8 +138,8 @@ const barPad = gamePad({ at: DRINK_PAD, icon: '🍸', panel: barPanel, height: {
   say: text => say('al', text),
   away: 'Hey, your drink!',
 }, view: { at: V(BARMAN.x, CY + 1.55, DEN_BAR.front - 0.35), from: V(0, 0.5, 1).normalize(), wide: 2.4, tall: 1.9 }, here, reach: BAR_REACH });
-// Gus has no pad: speak to him (E, or Talk) and his panel opens, the camera coming in on him from the side, till you
-// move (from `gusFrom`, where you stood to speak to him)
+
+
 const gus = BAR_STOOLS[3], gusView = { at: V(gus.x, CY + 1.2, gus.z + 0.1), from: V(0.7, 0.55, 0.75).normalize(), wide: 1.8, tall: 1.6 };
 let gusOpen = false;
 // (Esc, as moving off: he turns back to his mug)
@@ -159,14 +158,13 @@ barPad.mark.scale.setScalar(BAR_MARK); barPad.mark.position.set(DRINK_PAD.x, CY 
 parts.den.add(barPad.mark);
 
 const inDen = inUndertow;
-/** The regulars who wait to be spoken to; and whether E (or Talk) was down last frame. */
+
 const QUIET = ['doc', 'gus'] as const;
 let pressed = false;
 let singT = SING_EVERY, verse = 0;
 const tmp = V(0, 0, 0);
 
-/** The club, every frame (once the Undertow's found): the bar's and Gus's pads, a drink on its way, the regulars
- *  talking to whoever comes near and watching them, and Velvet's song. */
+
 export function updClub(dt: number) {
   const atBar = barPad.upd(dt);
   // (at Al's pad, or talking to Gus, theirs is the only bubble up: speech.ts)
@@ -191,7 +189,7 @@ export function updClub(dt: number) {
   pressed = buyHeld();
   const free = !!quiet && !talk[quiet].b.text && !(quiet === 'gus' && gusOpen);
   offerTalk({ on: free });
-  if (free && press) { say(quiet!, nextLine(quiet!)); if (quiet === 'gus') openGus({ open: true }); }
+  if (free && press) { say(quiet, nextLine(quiet)); if (quiet === 'gus') openGus({ open: true }); }
   if (gusOpen && !(inRoom && d2xz(point, gusFrom) < GUS_OFF * GUS_OFF)) openGus({ open: false });
   // Velvet's song, a line now and then, while you're in the room
   if (inRoom && !talk.velvet.b.text && (singT -= dt) <= 0) { singT = SING_EVERY; say('velvet', SONG[verse++ % SONG.length]); }

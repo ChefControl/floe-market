@@ -1,28 +1,29 @@
-// The wrestlers (stage 3): the player's champion, who fights every bout; his sparring partner, who slaps the teppo post
-// in the corner; the nameless locals he takes on between boss nights; and the bosses, each a sea creature built on the
-// same body (creatures.ts).
-// Each is built on joints, so he can stamp, squat, crouch, grip, slap and fall: hips that tilt (the belt on them, so it
-// follows the body), a spine that bends, a neck, and legs and arms that bend at the knee and the elbow. Every bone is
-// one mesh, its shapes baked together (kit.ts), and rebaked when he's dressed as someone else. He's posed with a Pose
-// (dohyo.ts): a set of joint angles, mixed one into another as he moves.
+
+
+
+
+
+
+
 import { Group, type Mesh, type Object3D, SphereGeometry } from 'three';
 import { type Beast, BEASTS, type Kit, type Look } from './creatures';
 import { isHigh, onQuality } from './graphics';
 import { Build, dice, K, letGo, quietly, shade } from './kit';
 
+const RIKISHI_MODEL_BUILD_COUNT = 7;
+const FINER_BUILD_COUNT = 4;
+const SET_WEIGHT_THRESHOLD = 1e-6;
+const DRESS_AS_THRESHOLD = 1e-6;
+
+
 const SKIN = 0xF3C9A4, HAIR = 0x15130F;
-/** The champion's name, and his belt: the player's colour. */
+
 export const CHAMP = 'Chunkos', CHAMP_BELT = 0xE0552F;
-/** The locals' belts, one a bout in turn. */
+
 export const LOCAL_BELTS = [0x2C3A6B, 0x2F6B4F, 0x6B4A2C, 0x3A6B7A, 0x8A3A6B];
 
-// ---------- poses ----------
-/**
- * How he stands: the spine's bend forward, twist and lean to his left (radians); the head tipped forward; each leg
- * (0 his left, 1 his right) raised forward at the hip (`x`), out to the side (`z`) and bent at the knee (`k`); each arm
- * raised forward (`x`), out (`z`) and bent at the elbow (`e`); how far he's lifted off his feet (`up`), squashed (`sq`,
- * 1 his own shape), tipped over backwards (`pitch`, negative) or sideways (`roll`), and sat down (`seat`, 0 to 1).
- */
+
+
 export interface Pose {
   bend: number; twist: number; side: number; head: number;
   l0x: number; l0z: number; l0k: number; l1x: number; l1z: number; l1k: number;
@@ -33,61 +34,59 @@ const P0: Pose = {
   bend: 0.06, twist: 0, side: 0, head: 0, l0x: 0, l0z: 0.14, l0k: 0, l1x: 0, l1z: 0.14, l1k: 0,
   a0x: 0, a0z: 0, a0e: 0.15, a1x: 0, a1z: 0, a1e: 0.15, up: 0, sq: 1, pitch: 0, roll: 0, seat: 0,
 };
-/** A pose: standing, but for what `o` says. */
+
 export const pose = (partial: Partial<Pose> = {}): Pose => ({ ...P0, ...partial });
-/** `a` turned `k` of the way into `b`. */
+
 export function mixPose(first: Pose, second: Pose, factor: number): Pose {
   const radius = { ...first };
   for (const key in P0) { const count = key as keyof Pose; radius[count] = first[count] + (second[count] - first[count]) * factor; }
   return radius;
 }
 
-/** The bones' lengths: thigh and shin, and the ankle's height off the ground. */
+
 export const THIGH = 0.26, SHIN = 0.24, ANKLE = 0.07;
 const ROUND = quietly(() => new SphereGeometry(1, 16, 12));
 const add = <Item extends Object3D>(object: Object3D, object2: Item) => { object.add(object2); return object2; };
-/** The dice High's finer things are made on: their own, so the scenery's are drawn as they always were. */
+// The dice High's finer things are made on: their own, so the scenery's are drawn as they always were.
 const fineDice = dice(0xF1E5);
 const bone = ({ object, x, y, z }: { object: Object3D; x: number; y: number; z: number }) => { const group = add(object, new Group()); group.position.set(x, y, z); return group; };
-/** A baked part: the bone it's on, how it's made, and the mesh made. */
+
 interface Part { at: Object3D; make: (build: Build) => void; m?: Mesh }
 type Recipe = (options: { build: Build; skin: number; belt: number; item: number }) => void;
 
-/** A wrestler: legs, hips with the belt (its knot behind, its fringe hanging in front), a round body that bends over
- *  them, arms, and a head with the topknot folded over the crown. */
+
 export class RikishiModel extends Group {
-  /** Each leg: the hip, the knee and the ankle. */
+  
   readonly legs: { s: number; hip: Group; knee: Group; foot: Group }[] = [];
-  /** Each arm: the shoulder, the elbow, and the hand on its end. */
+  
   readonly arms: { s: number; sh: Group; el: Group; hand: Group }[] = [];
   readonly hips: Group;
   readonly spine: Group;
   readonly neck: Group;
-  /** Everything but where he stands: squashed, tipped and lifted as a whole. */
+  
   private body: Group;
-  /** The belt's fringe (sagari), hanging plumb from under its front, whatever the hips do. */
+  
   private fringe: Group;
-  /** The belly, which wobbles on a spring (and a puffer swells), and the chest over it. */
+  
   readonly bellyAt: Group;
   readonly chestAt: Group;
   private parts: { at: Group; make: Recipe; m?: Mesh }[] = [];
-  /** High's finer things (graphics.ts), each bone's in a mesh of its own: shown on High only. */
+  // High's finer things (graphics.ts), each bone's in a mesh of its own: shown on High only.
   private fines: { at: Group; make: Recipe; m?: Mesh }[] = [];
   private skin: number;
   private belt: number;
-  /** How he looks: his skin and belt, and the creature he is, if he's a boss. */
+  
   private look: Look;
-  /** The creature's own bones and parts (gone when he changes), and what moves them. */
+  // The creature's own bones and parts (gone when he changes), and what moves them.
   private bones: Group[] = [];
   private extra: Part[] = [];
   private beast: Beast | null = null;
   private clock = 0;
-  /** A creature's temper, from 0 to 1 (dohyo.ts): how blown up the puffer is, and wants to be, and how wild he is (in
-   *  the fight). */
+  
   puff = 0;
   puffTo = 0;
   agitate = 0;
-  /** How stout he is, 1 for a middling 150 kg or so. */
+  
   item = 1;
   private jig = 0;
   private jv = 0;
@@ -108,8 +107,8 @@ export class RikishiModel extends Group {
       this.part(foot, ({ build, skin: sk }) => build.add({ geo: ROUND, color: sk, x: 0, y: -0.035, z: 0.05, rot: null, scale: [0.1, 0.045, 0.15] }));
       this.legs.push({ s: scale2, hip, knee, foot });
     }
-    // the belt: wound tight round the hips and his backside, under the belly; the flap down the front, the knot
-    // and the strip flat behind
+    
+    
     this.part(this.hips, ({ build, skin: sk, belt: bl, item: item2 }) => {
       const height = 0.19 + 0.06 * (item2 - 1);
       for (const scale3 of [-1, 1]) build.add({ geo: ROUND, color: sk, x: scale3 * 0.12 * item2, y: -0.09, z: -0.13 * item2, rot: null, scale: [0.2 * item2, 0.2, 0.17 * item2] });
@@ -121,7 +120,7 @@ export class RikishiModel extends Group {
       build.add({ geo: ROUND, color: bl, x: 0, y: -0.13, z: -0.31 * item2, rot: null, scale: [0.085, 0.2, 0.05] });
     });
     this.fringe = bone({ object: this.hips, x: 0, y: -0.07, z: 0.36 });
-    this.part(this.fringe, ({ build, belt: bl }) => { for (let i = 0; i < 7; i++) build.add({ geo: K.post, color: shade(bl, 0.9), x: (i - 3) * 0.045, y: -0.135, z: 0, rot: null, scale: [0.012, 0.27, 0.012] }); });
+    this.part(this.fringe, ({ build, belt: bl }) => { for (let i = 0; i < RIKISHI_MODEL_BUILD_COUNT; i++) build.add({ geo: K.post, color: shade(bl, 0.9), x: (i - 3) * 0.045, y: -0.135, z: 0, rot: null, scale: [0.012, 0.27, 0.012] }); });
     this.spine = bone({ object: this.hips, x: 0, y: 0.07, z: 0 });
     this.bellyAt = bone({ object: this.spine, x: 0, y: 0.23, z: 0.1 });
     this.part(this.bellyAt, ({ build, skin: sk, item: item2 }) => build.add({ geo: ROUND, color: this.look.under ?? sk, x: 0, y: 0, z: 0, rot: null, scale: [0.42 * item2, 0.31, 0.38 * item2] }));
@@ -131,9 +130,9 @@ export class RikishiModel extends Group {
     this.part(this.spine, ({ build, skin: sk }) => { for (const scale3 of [-1, 1]) build.add({ geo: ROUND, color: chest(sk), x: scale3 * 0.17, y: 0.5, z: 0.2, rot: null, scale: [0.16, 0.12, 0.12] }); });
     this.neck = bone({ object: this.spine, x: 0, y: 0.74, z: 0.03 });
     this.part(this.neck, ({ build, skin: sk }) => {
-      if (this.look.kind) return; // a creature brings his own head
-      // (the champion, in the player's colour, is his own man: strong, level brows and an easy smile, where a
-      // local looks worried; and his topknot tied in orange)
+      if (this.look.kind) return; 
+      
+      
       const champ = this.belt === CHAMP_BELT;
       build.add({ geo: ROUND, color: sk, x: 0, y: 0.13, z: 0, rot: null, scale: [0.21, 0.205, 0.2] });
       build.add({ geo: ROUND, color: HAIR, x: 0, y: 0.18, z: -0.035, rot: null, scale: [0.212, 0.18, 0.19] });
@@ -173,8 +172,7 @@ export class RikishiModel extends Group {
   }
   private part(at: Group, make: Recipe) { this.parts.push({ at, make }); }
   private fine(at: Group, make: Recipe) { this.fines.push({ at, make }); }
-  /** High's finer things on a man: ears, a nose and a glint in each eye, a navel, a thumb on each hand, toes, and a
-   *  darker cord round his belt (a creature has his own head, hands and feet, and only the cord). */
+  
   private finer() {
     const man = () => !this.look.kind;
     this.fine(this.neck, ({ build, skin: sk }) => {
@@ -189,13 +187,13 @@ export class RikishiModel extends Group {
     this.fine(this.hips, ({ build, belt: bl, item: item2 }) => { build.add({ geo: K.post, color: shade(bl, 0.7), x: 0, y: -0.06, z: 0, rot: null, scale: [0.41 * item2, 0.016, 0.33 * item2] }); });
     for (const leg of this.legs) this.fine(leg.foot, ({ build, skin: sk }) => {
       if (!man()) return;
-      for (let i = 0; i < 4; i++) build.add({ geo: K.dot, color: shade(sk, 0.97), x: (i - 1.5) * 0.04 * leg.s, y: -0.055, z: 0.185 - Math.abs(i - 1.5) * 0.01, rot: null, scale: [0.022, 0.02, 0.026] });
+      for (let i = 0; i < FINER_BUILD_COUNT; i++) build.add({ geo: K.dot, color: shade(sk, 0.97), x: (i - 1.5) * 0.04 * leg.s, y: -0.055, z: 0.185 - Math.abs(i - 1.5) * 0.01, rot: null, scale: [0.022, 0.02, 0.026] });
     });
     for (const arm of this.arms) this.fine(arm.el, ({ build, skin: sk }) => { if (this.hands) build.add({ geo: K.ball, color: sk, x: -arm.s * 0.045, y: -0.23, z: 0.06, rot: null, scale: [0.03, 0.04, 0.03] }); });
   }
-  /** Whether he has hands (an octopus has tentacles, a crab claws). */
+  
   private hands = true;
-  /** Bakes every bone's meshes afresh, in his skin and belt, at his weight, and builds the creature he is on them. */
+  
   private bakeAll() {
     quietly(() => {
       // the last creature's bones and parts go, and he stands as a man again
@@ -236,14 +234,14 @@ export class RikishiModel extends Group {
       }
     }, fineDice);
   }
-  /** The creature he is, if he's a boss. */
+  
   get kind() { return this.look.kind; }
-  /** How wide he is, against a middling wrestler: his weight, and a puffer blown up. */
+  
   get girth() { return this.item * (1 + 0.32 * this.puff); }
-  /** Fills him out for his weight, from a stocky 110 kg to a vast 200. */
+  
   setWeight(kg: number) {
     const item2 = 0.9 + (kg - 110) / 140;
-    if (Math.abs(item2 - this.item) < 1e-6 && this.parts[0].m) return;
+    if (Math.abs(item2 - this.item) < SET_WEIGHT_THRESHOLD && this.parts[0].m) return;
     this.weigh(item2);
     this.bakeAll();
   }
@@ -253,19 +251,19 @@ export class RikishiModel extends Group {
     this.fringe.position.z = 0.35 * item2 + 0.01;
     this.bellyAt.position.z = 0.05 + 0.05 * item2;
   }
-  /** Dresses him in another skin and belt (a local). */
+  
   dress(belt: number, skin = SKIN) { this.dressAs({ skin, belt }); }
-  /** Dresses him as `look`, a local or a boss's creature, at `kg` if it's given. */
+  
   dressAs(look: Look, kg?: number) {
     const item2 = kg === undefined ? this.item : 0.9 + (kg - 110) / 140;
-    if (look.kind === this.look.kind && look.skin === this.skin && look.belt === this.belt && Math.abs(item2 - this.item) < 1e-6) return;
+    if (look.kind === this.look.kind && look.skin === this.skin && look.belt === this.belt && Math.abs(item2 - this.item) < DRESS_AS_THRESHOLD) return;
     this.look = look; this.skin = look.skin; this.belt = look.belt; this.puff = this.puffTo = 0;
     if (kg !== undefined) this.weigh(item2);
     this.bakeAll();
   }
-  /** A knock: sets his belly wobbling, `v` hard. */
+  
   kick(value: number) { this.jv += value; }
-  /** Stands him in pose `p`, his feet on the ground (wherever his root is), and wobbles his belly on by `dt`. */
+  
   apply(point: Pose, dt: number) {
     // the pelvis takes part of the bend, lean and turn, and the belt with it; the legs are set against it
     const tilt = Math.max(-0.3, Math.min(0.55, point.bend * 0.5)), lean = point.side * 0.4, turn = point.twist * 0.4;
@@ -300,8 +298,7 @@ export class RikishiModel extends Group {
     if (this.beast) this.beast.anim?.(this.clock, dt, point);
     else this.idle(this.clock);
   }
-  /** A man's own life, as a creature's soft parts move: he breathes, chest and belly rising, his head turns slowly as
-   *  he looks about, and his arms sway with his breath. */
+  
   private idle(time: number) {
     const sine = Math.sin(time * 1.7);
     this.chestAt.scale.set(1 + 0.012 * sine, 1 + 0.035 * sine, 1 + 0.025 * sine);

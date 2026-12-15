@@ -1,22 +1,22 @@
-// What the cellar's three repeatable upgrades (economy.ts) look like down there (stage 3): every level bought shows, and
-// each track climbs from the slum Mr. Fugu's cellar starts as to an elegant hall, in the arena's own language at the top
-// (dark wood, thin gold, purple). Nothing's put on the floor where anyone walks or anything's built later, nothing in
-// front of a doorway, a pad or the soup square's flap, and nothing moves. Each level puts what it changed in the
-// spotlight (spotlight.ts), as a level bought upstairs does (looks.ts).
-//   Fix up the arena: 1 scrap tin on the back walls, a hand-painted ARENA board, bare bulbs on a wire;
-//     2 sawdust, pallets and cardboard on the dirt, the ring mended with rope, plank scraps, a sack of salt; 3 fixed up:
-//     fresh plank walls, a plank walkway to the ring, navy cushions, a salt box; 4 nobori banners along the walls and a
-//     scroll over the tunnel; 5 a stone floor, a polished walkway and a deck round the ring; 6 dark panelled walls with
-//     thin gold trim, the banners purple and gold; 7 purple cushions; 8 a tournament dohyo: ochre clay, golden bales with
-//     the four bulges, clay steps, red salt boxes and a wooden water bucket.
-//   Pricier bowls, the soup square: 1 rags on its bamboo, bare bulbs in tin shades, a cardboard sign; 2 fixed up: white
-//     paper lanterns and a small wooden sign; 3 slim dark wooden posts and rails, an indigo noren on the ring side; 4 gold
-//     bands on the posts, a gold line round the counters' tops, a fugu lantern by the queue. (It has no last level: the
-//     looks stop at 4.)
-//   Cellar crew, the prep hall and the hires: 1 rags; 2 clean grey work clothes and white headscarves; 3 white plaster
-//     panels framed in dark wood on the hall's walls; 4 two indigo crest hangings; 5 three warm pendant lamps; 6 chef
-//     whites with indigo trim; 7 the arena's stone floor with a wood border; 8 dark wood panels with gold trim, round the
-//     hearth room and the cookware shop too, and purple collars with a gold crest.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { AdditiveBlending, type BufferGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, DoubleSide, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { barFrame, cellar, CY, parts, PIT_STEPS, type Place, places, RING, RING_HALF, RING_R, RING_TOP, WALL } from './cellar';
@@ -32,17 +32,39 @@ import { canvasTex, type CanvasTex, type Draw, FONT, G, MINCHO, mesh } from './r
 import { dressCrew } from './ringKitchen';
 import { spotlight } from './spotlight';
 import { staging } from './stageView';
+
+const TIN_STEP_COUNT = 26;
+const PLANKS_STEP_COUNT = 4;
+const PANELS_STEP_COUNT = 40;
+const SAWDUST_STEP_COUNT = 700;
+const BACK_THRESHOLD = 0.4;
+const PALLET_BUILD_COUNT = 5;
+const BUILD_STREET_SIDE_LIMIT = 4;
+const TOP_STEP_COUNT = 0.6;
+const BUILD_STREET_BUILD4_COUNT = 4;
+const BUILD_BOWLS_BUILD_COUNT = 3;
+const STRINGS_STEP_COUNT = 10;
+const BUILD_BOWLS_SECOND_COUNT = 4;
+const ALONG_X_THRESHOLD = 0.1;
+const BUILD_BOWLS_LIT_COUNT = 3;
+const BUILD_BOWLS_FINS_COUNT = 14;
+const UNIFORM_COUNT = 6;
+const BANDCOLLAR_COUNT = 8;
+const UNIFORM_COUNT_2 = 8;
+const DRESSED_AT_COUNT = 6;
+const DRESSED_AT_COUNT_2 = 8;
+const UPD_CELLAR_LOOKS_STAGE_N_VALUE = 3;
+
 const COUNTERCLOCKWISE = true;
 
 
-/** Everything here, in the cellar from the start (so it's no furniture of the cellar's to bake: cellar.ts), but empty
- *  until stage 3's first wanted. */
+
 export const cellarLooks = apart(() => new Group(), dice(0x100C4));
 cellar.add(cellarLooks);
 
 const compute = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const glow = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1 });
-/** A texture drawn once, repeating every `w` by `h` metres where it's laid. */
+
 function tiles(px: number, draw: Draw) {
   let canvasTex2: CanvasTex | null = null;
   return (width: number, height: number) => {
@@ -51,18 +73,18 @@ function tiles(px: number, draw: Draw) {
     return tex;
   };
 }
-/** The same number for the same i, between 0 and 1 (never the game's luck). */
+// The same number for the same i, between 0 and 1 (never the game's luck).
 const hash = (i: number) => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
 
-// ---------- the levels ----------
-/** A look: shown from level `from` up to (not at) `to`; positioned at its foot, so it pops in from there. */
+
+
 interface Look { o: Group; from: number; to: number }
 interface Track {
   id: 'street' | 'bowls' | 'cellarcrew';
   looks: Look[];
-  /** The level it's dressed for (-1: not yet). */
+  
   at: number;
-  /** How close the camera comes for level n. */
+  
   close: (count: number) => number;
 }
 const tracks: Record<Track['id'], Track> = {
@@ -70,10 +92,9 @@ const tracks: Record<Track['id'], Track> = {
   bowls: { id: 'bowls', looks: [], at: -1, close: () => 0.45 },
   cellarcrew: { id: 'cellarcrew', looks: [], at: -1, close: count => [0.6, 0.55, 0.55, 0.65, 0.55, 0.65, 0.55, 0.7, 0.65][count] ?? 0.6 },
 };
-/** Each track's looks, and the levels each shows at (for tests). */
+
 export const looksOf = (id: Track['id']): readonly Readonly<Look>[] => tracks[id].looks;
-/** A new look for `t` from level `from` to `to`, at (x, y, z): what goes in it goes in in the cellar's own coordinates
- *  (the group returned). */
+
 function look({ track, from, to, x, y, z }: { track: Track; from: number; to: number; x: number; y: number; z: number }) {
   const group = new Group(); group.position.set(x, y, z); group.visible = false;
   const inner = new Group(); inner.position.set(-x, -y, -z);
@@ -83,51 +104,51 @@ function look({ track, from, to, x, y, z }: { track: Track; from: number; to: nu
   return inner;
 }
 const add = <Item extends Object3D>(object: Object3D, object2: Item) => { object.add(object2); return object2; };
-/** A flat picture facing +z (or turned `ry`), `w` by `h`, its middle at (x, y, z). */
+
 function sheet({ object, material, x, y, z, width, height, ry = 0, rz = 0 }: { object: Object3D; material: Material; x: number; y: number; z: number; width: number; height: number; ry?: number; rz?: number }) {
   const mesh2 = add(object, new Mesh(new PlaneGeometry(width, height), material));
   mesh2.position.set(x, y, z); mesh2.rotation.set(0, ry, rz); mesh2.receiveShadow = true;
   return mesh2;
 }
-/** Many flat pictures in one material, merged into one mesh: each (x, y, z, w, h, ry, rz). */
+
 function sheets(object: Object3D, material: Material, list: [number, number, number, number, number, number?, number?][]) {
   const m4 = new Matrix4(), geos = list.map(([x, y, z, width, height, ry = 0, rz = 0]) => {
     const geometry = new PlaneGeometry(width, height);
     geometry.applyMatrix4(m4.makeRotationZ(rz)); geometry.applyMatrix4(m4.makeRotationY(ry)); geometry.translate(x, y, z);
     return geometry;
   });
-  const mesh2 = add(object, new Mesh(mergeGeometries(geos)!, material));
+  const mesh2 = add(object, new Mesh(mergeGeometries(geos), material));
   mesh2.receiveShadow = true;
   geos.forEach(planeGeometry => planeGeometry.dispose());
   return mesh2;
 }
-/** Pictures lying flat on the floor at height `y`, in one material, merged: each (x, z, w, d). */
+
 function flat({ object, material, list, y }: { object: Object3D; material: Material; list: [number, number, number, number][]; y: number }) {
   const geos = list.map(([x, z, width, distance]) => { const geometry = new PlaneGeometry(width, distance); geometry.rotateX(-Math.PI / 2); geometry.translate(x, y, z); return geometry; });
-  const mesh2 = add(object, new Mesh(mergeGeometries(geos)!, material));
+  const mesh2 = add(object, new Mesh(mergeGeometries(geos), material));
   mesh2.receiveShadow = true;
   geos.forEach(planeGeometry => planeGeometry.dispose());
   return mesh2;
 }
-/** Small round things in one glowing material, merged: each a ball at (x, y, z), `r` across. */
+
 function balls({ object, material, at, radius, ry = radius }: { object: Object3D; material: Material; at: Vector3[]; radius: number; ry?: number }) {
   const geos = at.map(vector => { const sphereGeometry = K.ball.clone(); sphereGeometry.scale(radius, ry, radius); sphereGeometry.translate(vector.x, vector.y, vector.z); return sphereGeometry; });
-  const mesh2 = add(object, new Mesh(mergeGeometries(geos)!, material));
+  const mesh2 = add(object, new Mesh(mergeGeometries(geos), material));
   geos.forEach(sphereGeometry => sphereGeometry.dispose());
   return mesh2;
 }
-/** A point every 1/`n` of the way along a string hung from `a` to `b`, sagging `drop` in the middle. */
+
 const sag = ({ vector, second, drop, count }: { vector: Vector3; second: Vector3; drop: number; count: number }) => Array.from({ length: count + 1 }, (_, i) => {
   const time = i / count, vector2 = vector.clone().lerp(second, time); vector2.y -= drop * 4 * time * (1 - time); return vector2;
 });
 const wire = ({ object, pts, radius, color: color2 }: { object: Object3D; pts: Vector3[]; radius: number; color: number }) => add(object, mesh({ geo: new TubeGeometry(new CatmullRomCurve3(pts), pts.length * 2, radius, 4), material: color2 }));
 
-// ---------- the pictures ----------
-/** Rusty corrugated tin: ribs down it, rust running from its rivets. */
+
+
 const tin = (base: string, rust: string) => tiles(128, (context, width, height) => {
   context.fillStyle = base; context.fillRect(0, 0, width, height);
   for (let x = 0; x < width; x += 8) { context.fillStyle = 'rgba(255,255,255,.14)'; context.fillRect(x, 0, 3, height); context.fillStyle = 'rgba(0,0,0,.18)'; context.fillRect(x + 5, 0, 2, height); }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < TIN_STEP_COUNT; i++) {
     context.fillStyle = rust; context.globalAlpha = 0.25 + hash(i) * 0.45;
     context.beginPath(); context.ellipse(hash(i + 50) * width, hash(i + 90) * height, 3 + hash(i + 7) * 10, 6 + hash(i + 3) * 22, 0, 0, Math.PI * 2); context.fill();
   }
@@ -135,27 +156,27 @@ const tin = (base: string, rust: string) => tiles(128, (context, width, height) 
   for (let x = 6; x < width; x += 20) { context.fillRect(x, 4, 3, 3); context.fillRect(x, height - 7, 3, 3); }
 });
 const TIN = [tin('#8A9096', '#8E4A22'), tin('#9A7A5E', '#6E3416')];
-/** Fresh plank boards, standing up, a batten across. */
+
 const planks = tiles(256, (context, width, height) => {
   const count = 8, tones = ['#C9A06A', '#BF955F', '#D1A872', '#C49A64'];
   for (let i = 0; i < count; i++) {
     context.fillStyle = tones[i % 4]; context.fillRect(i * width / count, 0, width / count, height);
-    context.fillStyle = 'rgba(120,80,40,.12)'; for (let index = 0; index < 4; index++) context.fillRect(i * width / count + 4 + hash(i * 9 + index) * (width / count - 8), 0, 1.5, height);
+    context.fillStyle = 'rgba(120,80,40,.12)'; for (let index = 0; index < PLANKS_STEP_COUNT; index++) context.fillRect(i * width / count + 4 + hash(i * 9 + index) * (width / count - 8), 0, 1.5, height);
     context.fillStyle = 'rgba(70,40,20,.55)'; context.fillRect(i * width / count, 0, 2, height);
   }
   context.fillStyle = '#A57A48'; context.fillRect(0, height * 0.46, width, height * 0.06);
   context.fillStyle = 'rgba(70,40,20,.4)'; context.fillRect(0, height * 0.52, width, 2);
   context.fillStyle = '#5B3424'; for (let i = 0; i < count; i++) { context.fillRect(i * width / count + 8, height * 0.48, 3, 3); context.fillRect((i + 1) * width / count - 11, height * 0.48, 3, 3); }
 });
-/** Dark wood panelling, two panels a tile, each framed in a thin gold line. */
+
 const panels = tiles(256, (context, width, height) => {
   context.fillStyle = '#4A2618'; context.fillRect(0, 0, width, height);
-  for (let i = 0; i < 40; i++) { context.fillStyle = i % 2 ? 'rgba(20,8,4,.18)' : 'rgba(120,60,30,.10)'; context.fillRect(hash(i) * width, 0, 1.5 + hash(i + 3) * 2, height); }
+  for (let i = 0; i < PANELS_STEP_COUNT; i++) { context.fillStyle = i % 2 ? 'rgba(20,8,4,.18)' : 'rgba(120,60,30,.10)'; context.fillRect(hash(i) * width, 0, 1.5 + hash(i + 3) * 2, height); }
   context.fillStyle = '#3A1C12'; context.fillRect(0, 0, width, 10); context.fillRect(0, height - 10, width, 10); context.fillRect(0, 0, 8, height); context.fillRect(width / 2 - 6, 0, 12, height);
   context.strokeStyle = '#D2AA4A'; context.lineWidth = 3;
   for (const x of [0, width / 2]) context.strokeRect(x + 22, 26, width / 2 - 44, height - 52);
 });
-/** Big grey stone tiles, a metre each, in a few tones. */
+
 const stoneTiles = tiles(256, (context, width, height) => {
   context.fillStyle = '#3A3836'; context.fillRect(0, 0, width, height);
   const count = 4, scale2 = width / count;
@@ -165,16 +186,16 @@ const stoneTiles = tiles(256, (context, width, height) => {
     context.fillStyle = 'rgba(255,255,255,.06)'; context.fillRect(i * scale2 + 4, j * scale2 + 4, scale2 - 8, 4);
   }
 });
-/** Sawdust spilled on the dirt: pale shavings, thinning out at the edge. */
+
 let sawdustTex: CanvasTex | null = null;
 const sawdust = () => (sawdustTex ??= canvasTex(128, 128, (context, width, height) => {
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < SAWDUST_STEP_COUNT; i++) {
     const angle = hash(i) * Math.PI * 2, root = Math.sqrt(hash(i + 900)) * width * 0.48;
     context.fillStyle = i % 3 ? 'rgba(226,196,140,.85)' : 'rgba(190,150,96,.8)';
     context.fillRect(width / 2 + Math.cos(angle) * root, height / 2 + Math.sin(angle) * root, 2 + hash(i + 3) * 3, 1.5);
   }
 }));
-/** A nobori banner: a coloured field, a band across the top, 相撲 brushed down it. */
+
 const banner = (field: string, band: string, ink: string) => canvasTex(64, 256, (context, width, height) => {
   context.fillStyle = field; context.fillRect(0, 0, width, height);
   context.fillStyle = band; context.fillRect(0, 0, width, 22); context.fillRect(0, height - 10, width, 10);
@@ -182,9 +203,9 @@ const banner = (field: string, band: string, ink: string) => canvasTex(64, 256, 
   ['相', '撲'].forEach((ch, i) => context.fillText(ch, width / 2, 70 + i * 66));
   context.font = `800 22px ${MINCHO}`; context.fillText('撲', width / 2, 206);
 });
-/** A board with `text` on it, as `draw` paints it. */
+
 const board = (width: number, height: number, draw: Draw) => new MeshLambertMaterial({ map: canvasTex(width, height, draw).tex });
-/** A round crest: a puffer fish in a ring, `ink` on the cloth. */
+
 function crest({ context, x, y, radius, ink }: { context: CanvasRenderingContext2D; x: number; y: number; radius: number; ink: string }) {
   context.strokeStyle = ink; context.fillStyle = ink; context.lineWidth = radius * 0.12;
   context.beginPath(); context.arc(x, y, radius, 0, Math.PI * 2); context.stroke();
@@ -192,7 +213,7 @@ function crest({ context, x, y, radius, ink }: { context: CanvasRenderingContext
   context.beginPath(); context.moveTo(x + radius * 0.35, y); context.lineTo(x + radius * 0.72, y - radius * 0.3); context.lineTo(x + radius * 0.72, y + radius * 0.3); context.fill();
 }
 let indigoCloth: MeshLambertMaterial | null = null;
-/** Indigo cloth with a white crest, both sides. */
+
 const crestCloth = () => (indigoCloth ??= new MeshLambertMaterial({
   side: DoubleSide,
   map: canvasTex(128, 160, (context, width, height) => {
@@ -204,18 +225,17 @@ const crestCloth = () => (indigoCloth ??= new MeshLambertMaterial({
 
 // ---------- Fix up the arena ----------
 const right = RING_TOP;
-/** The arena's tall back walls, north and west: the stretches each side of its fans' tunnel, and over the tunnel (from
- *  its frame up). `face` is where a sheet on it hangs, just in front of its piles' beams. */
+
 const BACK = (['n', 'w'] as const).flatMap(side => {
   const time = TUNNELS.find(progress => progress.side === side)!, g0 = time.at - TUNNEL_W / 2 - 0.35, g1 = time.at + TUNNEL_W / 2 + 0.35;
   const [a0, a1] = side === 'n' ? [ARENA.x0 - 0.3, ARENA.x1 + 0.3] : [ARENA.z0 - 0.3, ARENA.z1 + 0.3];
   const face = side === 'n' ? ARENA.z0 - 0.135 : ARENA.x0 - 0.135;
-  return [{ side, a0, a1: g0, y0: 0.5, face }, { side, a0: g0, a1: g1, y0: 2.15, face: face + 0.045 }, { side, a0: g1, a1, y0: 0.5, face }].filter(scale2 => scale2.a1 - scale2.a0 > 0.4);
+  return [{ side, a0, a1: g0, y0: 0.5, face }, { side, a0: g0, a1: g1, y0: 2.15, face: face + 0.045 }, { side, a0: g1, a1, y0: 0.5, face }].filter(scale2 => scale2.a1 - scale2.a0 > BACK_THRESHOLD);
 });
-/** A spot on a back wall: `a` along it, `y` up, `out` from its face; and which way a sheet there faces. */
+
 const onBack = ({ side, first2, y, out }: { side: 'n' | 'w'; first2: number; y: number; out: number }): [number, number, number, number] =>
   side === 'n' ? [first2, CY + y, ARENA.z0 - 0.135 + out, 0] : [ARENA.x0 - 0.135 + out, CY + y, first2, Math.PI / 2];
-/** Covers the back walls from their footings to under their caps in `tex` (a tile every 2 m). */
+
 function clad(object: Object3D, tex: (width: number, height: number) => MeshLambertMaterial['map']) {
   for (const scale2 of BACK) {
     const width = scale2.a1 - scale2.a0, height = 6.1 - scale2.y0, material = new MeshLambertMaterial({ map: tex(width / 2, height / 2) });
@@ -223,17 +243,17 @@ function clad(object: Object3D, tex: (width: number, height: number) => MeshLamb
     sheet({ object, material, x, y, z, width, height, ry });
   }
 }
-/** Where the arena's wall lanterns hang (cellar.ts): along the north wall, and the west. */
+
 const LANTERNS = {
   n: Array.from({ length: Math.floor((ARENA.x1 - 1 - ARENA.x0 - 1.5) / 2.4) + 1 }, (_, i) => ARENA.x0 + 1.5 + i * 2.4),
   w: Array.from({ length: Math.floor((ARENA.z1 - 1 - ARENA.z0 - 1.5) / 2.4) + 1 }, (_, i) => ARENA.z0 + 1.5 + i * 2.4),
 };
-/** Where the banners hang: between the lanterns, clear of the RING sign, the tunnel and the corners. */
+
 const BANNERS: { side: 'n' | 'w'; a: number }[] = [
   ...[-10.75, -8.4, -3.45, -1.2, 1.2, 3.1].map(first2 => ({ side: 'n' as const, a: first2 })),
   ...[-6.8, -4.4, -2.0, 0.4, 2.8].map(first2 => ({ side: 'w' as const, a: first2 })),
 ];
-/** The seats' cushions, a part of the stands each, shown with it (cellar.ts' parts). */
+
 const seatGroups: { g: Object3D; part: Place['part'] }[] = [];
 
 function buildStreet() {
@@ -283,17 +303,17 @@ function buildStreet() {
     for (const bulb of bulbs) caps.add({ geo: tube({ top: 0.025, bottom: 0.025, height: 0.06, sides: 6 }), color: 0x2A2420, x: bulb.x, y: bulb.y + 0.08, z: bulb.z });
     add(group2, caps.mesh({ cast: false }));
   }
-  // 2: sawdust over the dirt, pallets and flattened cardboard laid down to the ring, plank scraps leaning on it, a sack of
-  // salt by its west steps
+  
+  
   {
     const group3 = look({ track: street2, from: 2, to: 3, x: RING.x - 4.5, y: CY, z: RING.z + 3.5 });
     const dust = new MeshLambertMaterial({ map: sawdust().tex, transparent: true, depthWrite: false });
     flat({ object: group3, material: dust, list: [[-9.6, -3.2, 2.0, 1.6], [-9.2, 2.6, 2.4, 1.8], [-6.2, 3.6, 2.2, 1.4], [-2.6, 3.4, 1.8, 1.4], [-0.2, -2.0, 1.8, 1.6], [-6.6, -6.2, 2.0, 1.4]], y: CY + 0.006 });
     const build = new Build(), PAL = [0xA88760, 0x9A7A52, 0xB0906A];
-    /** A pallet, its slats along z, at (x, z). */
+    
     const pallet = (x: number, z: number, factor: number) => {
       for (const dx of [-0.5, 0, 0.5]) build.add({ geo: G.box, color: 0x6A4E32, x: x + dx, y: CY + 0.04, z, rot: null, scale: [0.1, 0.08, 1.1] });
-      for (let j = 0; j < 5; j++) build.add({ geo: G.box, color: PAL[(j + factor) % 3], x, y: CY + 0.09, z: z - 0.48 + j * 0.24, rot: null, scale: [1.2, 0.025, 0.16] });
+      for (let j = 0; j < PALLET_BUILD_COUNT; j++) build.add({ geo: G.box, color: PAL[(j + factor) % 3], x, y: CY + 0.09, z: z - 0.48 + j * 0.24, rot: null, scale: [1.2, 0.025, 0.16] });
     };
     pallet(-9.6, 4.6, 0); pallet(-9.6, 3.2, 1); pallet(-9.4, 1.9, 2);
     for (const [x, z, radius] of [[-8.0, 4.2, 0.3], [-7.0, 5.0, -0.2], [-8.6, 5.6, 0.5]]) build.add({ geo: G.box, color: 0xB8936A, x, y: CY + 0.01, z, rot: [0, radius, 0], scale: [1.0, 0.012, 0.8] });
@@ -309,7 +329,7 @@ function buildStreet() {
   // 2–7: the ring's bales mended, a rope tied round them here and there (High: its loose ends)
   {
     const group4 = look({ track: street2, from: 2, to: 8, x: RING.x, y: CY, z: RING.z }), second = new Build(), ends = new Build(), out = RING_HALF - 0.08;
-    for (let side = 0; side < 4; side++) {
+    for (let side = 0; side < BUILD_STREET_SIDE_LIMIT; side++) {
       const angle = (side * Math.PI) / 2, nx = Math.cos(angle), nz = Math.sin(angle), alongZ = side % 2 === 0;
       for (const scale3 of [-1.6, 0.5, 2.3]) {
         const x = RING.x + nx * out - nz * scale3, z = RING.z + nz * out + nx * scale3;
@@ -353,8 +373,8 @@ function buildStreet() {
     for (const [part, build4] of byPart) { const mesh2 = add(group6, build4.mesh({ cast: false })); seatGroups.push({ g: mesh2, part }); }
   };
   cushions({ from: 3, to: 7, color: 0x2B3A67, piping: 0x3E5088 });
-  // 4: nobori banners between the lanterns, and a scroll over the north tunnel: white and indigo (4–5), then purple and
-  // gold (6–)
+  
+  
   const banners = (from: number, to: number, mats: MeshLambertMaterial[]) => {
     const group6 = look({ track: street2, from, to, x: NX, y: CY + 3, z: NZ }), build3 = new Build();
     mats.forEach((material, index) => sheets(group6, material, BANNERS.filter((_, i) => i % 2 === index).map(({ side, a }) => {
@@ -402,9 +422,9 @@ function buildStreet() {
   clad(look({ track: street2, from: 6, to: 99, x: NX, y: CY, z: NZ }), panels);
   // 7: purple cushions
   cushions({ from: 7, to: 99, color: 0x5B2A86, piping: 0xC9A23A });
-  // 8: a tournament dohyo, built over the pit: a mound of ochre clay with sloping sides, golden straw bales round the
-  // ring with the four bulges out at north, south, east and west, more along the top's edge, steps cut into the clay,
-  // raked sand round the ring, red lacquer salt boxes on two corners and a wooden water bucket on another
+  
+  
+  
   {
     const group8 = look({ track: street2, from: 8, to: 99, x: RING.x, y: CY, z: RING.z }), build4 = new Build(), TOP = RING_HALF + 0.12, FOOT = RING_HALF + 0.32;
     const CLAY = 0xC98A4E, STRAW = 0xE2C064;
@@ -419,18 +439,18 @@ function buildStreet() {
       // the band of raked sand round the ring, combed in rings
       context.fillStyle = '#E6CFA2'; context.beginPath(); context.arc(cx, cx, radius2 + 0.6 * px, 0, Math.PI * 2); context.arc(cx, cx, radius2 + 0.12 * px, 0, Math.PI * 2, COUNTERCLOCKWISE); context.fill();
       context.strokeStyle = 'rgba(150,110,60,.35)'; context.lineWidth = 1.5;
-      for (let index = 0.18; index < 0.6; index += 0.07) { context.beginPath(); context.arc(cx, cx, radius2 + index * px, 0, Math.PI * 2); context.stroke(); }
+      for (let index = 0.18; index < TOP_STEP_COUNT; index += 0.07) { context.beginPath(); context.arc(cx, cx, radius2 + index * px, 0, Math.PI * 2); context.stroke(); }
     });
     const face = add(group8, new Mesh(new PlaneGeometry(TOP * 2, TOP * 2), new MeshLambertMaterial({ map: top.tex })));
     face.rotation.x = -Math.PI / 2; face.position.set(RING.x, CY + right + 0.006, RING.z); face.receiveShadow = true;
     // the ring of bales over the hawser, and the four bulges just out from it
     build4.add({ geo: new TorusGeometry(RING_R, 0.15, 6, 64), color: STRAW, x: RING.x, y: CY + right + 0.07, z: RING.z, rot: [Math.PI / 2, 0, 0] });
-    for (let index = 0; index < 4; index++) {
+    for (let index = 0; index < BUILD_STREET_BUILD4_COUNT; index++) {
       const angle3 = (index * Math.PI) / 2;
       build4.add({ geo: new TorusGeometry(RING_R + 0.3, 0.12, 6, 10, 0.24), color: STRAW, x: RING.x, y: CY + right + 0.07, z: RING.z, rot: [Math.PI / 2, 0, angle3 - 0.12] });
     }
     // bales along the top's four edges, and a band of rope on each
-    for (let index2 = 0; index2 < 4; index2++) {
+    for (let index2 = 0; index2 < BUILD_STREET_BUILD4_COUNT; index2++) {
       const alongX = index2 % 2 === 0, scale4 = index2 < 2 ? -1 : 1, x = RING.x + (alongX ? 0 : scale4 * (TOP - 0.16)), z = RING.z + (alongX ? scale4 * (TOP - 0.16) : 0);
       build4.add({ geo: G.cyl, color: STRAW, x, y: CY + right + 0.09, z, rot: alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0], scale: [0.1, TOP * 2 - 0.4, 0.1] });
     }
@@ -455,15 +475,14 @@ function buildStreet() {
   }
 }
 
-// ---------- Pricier bowls: the soup square ----------
-/** The square's corner posts (where its bamboo poles stand: cellar.ts), how high they stand, and where its back and
- *  sides hang their things. */
+
+
 const POST = (() => {
   const { x0, x1, z0, z1 } = BAR;
   return [compute(x0 + 0.08, 0, z0 + 0.08), compute(x1 - 0.14, 0, z0 + 0.08), compute(x1 - 0.14, 0, z1 - 0.12), compute(x0 + 0.08, 0, z1 - 0.12)];
 })();
 const POLE = 2.7;
-/** The square's three hung sides, post to post (none across the front, the camera's): west, back, east. */
+
 const SIDES: [number, number][] = [[3, 0], [0, 1], [1, 2]];
 
 function buildBowls() {
@@ -472,19 +491,19 @@ function buildBowls() {
   // 1–2: its bamboo poles and the crossbar along its back, as they were
   {
     const group = look({ track: bowls2, from: 1, to: 3, x: MX, y: CY, z: BAR.z }), build = new Build(), SEG = POLE / 3;
-    for (const vector of POST) for (let index = 0; index < 3; index++) {
+    for (const vector of POST) for (let index = 0; index < BUILD_BOWLS_BUILD_COUNT; index++) {
       build.add({ geo: G.cyl, color: index % 2 ? 0x8FA552 : 0x7E9446, x: vector.x, y: CY + (index + 0.5) * SEG, z: vector.z, rot: null, scale: [0.06, SEG, 0.06] });
       build.add({ geo: G.cyl, color: 0x5E6E30, x: vector.x, y: CY + (index + 1) * SEG, z: vector.z, rot: null, scale: [0.072, 0.04, 0.072] });
     }
     build.add({ geo: G.cyl, color: 0x7E9446, x: MX, y: CY + POLE - 0.04, z: z0 + 0.08, rot: [0, 0, Math.PI / 2], scale: [0.05, x1 - x0 - 0.1, 0.05] });
     add(group, build.mesh({ cast: true }));
   }
-  /** Strings sagging between the poles, round the three sides, and what hangs off them: `hang(b, at, side, k)`. */
+  
   const strings = (object: Object3D, hang: (at: Vector3, side: number, factor: number) => void) => {
     SIDES.forEach(([i, j], side) => {
       const along = sag({ vector: tops[i], second: tops[j], drop: 0.3, count: 10 });
       wire({ object, pts: along, radius: 0.012, color: 0x1A1614 });
-      for (let index2 = 2; index2 < 10; index2 += 2) hang(along[index2], side, index2 / 2);
+      for (let index2 = 2; index2 < STRINGS_STEP_COUNT; index2 += 2) hang(along[index2], side, index2 / 2);
     });
   };
   // 1: rags on the frame, bare bulbs in tin-can shades on the strings, and a scrap of cardboard for a sign
@@ -498,7 +517,7 @@ function buildBowls() {
       } else second.add({ geo: G.box, color: RAG[(factor + side) % 4], x: point.x, y: point.y - 0.26, z: point.z, rot: [0, side === 1 ? 0 : Math.PI / 2, (factor % 2 ? 1 : -1) * 0.12], scale: [0.26, 0.52, 0.015] });
     });
     // (rags over the crossbar too, between where the strings hang)
-    for (let i = 0; i < 4; i++) second.add({ geo: G.box, color: RAG[(i + 1) % 4], x: x0 + 0.55 + i * 0.85, y: CY + POLE - 0.36, z: z0 + 0.11, rot: [0, 0, (i % 2 ? 1 : -1) * 0.07], scale: [0.46, 0.62, 0.015] });
+    for (let i = 0; i < BUILD_BOWLS_SECOND_COUNT; i++) second.add({ geo: G.box, color: RAG[(i + 1) % 4], x: x0 + 0.55 + i * 0.85, y: CY + POLE - 0.36, z: z0 + 0.11, rot: [0, 0, (i % 2 ? 1 : -1) * 0.07], scale: [0.46, 0.62, 0.015] });
     balls({ object: group2, material: glow(0xFFF6D8, 0xFFD27A), at: bulbs, radius: 0.085, ry: 0.11 });
     add(group2, second.mesh({ cast: true }));
     const card = board(128, 64, (context, width, height) => {
@@ -509,7 +528,7 @@ function buildBowls() {
     });
     sheet({ object: group2, material: card, x: MX, y: CY + POLE + 0.2, z: z0 + 0.13, width: 1.05, height: 0.52, ry: 0, rz: 0.07 });
   }
-  /** The small plain wooden sign, standing over the back. */
+  
   const woodSign = () => board(128, 48, (context, width, height) => {
     context.fillStyle = '#C9A877'; context.fillRect(0, 0, width, height);
     context.fillStyle = 'rgba(120,80,40,.18)'; for (let y = 4; y < height; y += 7) context.fillRect(0, y, width, 1.5);
@@ -528,16 +547,16 @@ function buildBowls() {
     add(group3, build2.mesh({ cast: false }));
     sheet({ object: group3, material: woodSign(), x: MX, y: CY + POLE + 0.12, z: z0 + 0.1, width: 0.8, height: 0.3 });
   }
-  // 3–: slim dark wooden posts, rails along the back and sides, lanterns hung from the side rails, the sign on the back
-  // one, and a short indigo noren under it, high over the counter
+  
+  
   {
     const group4 = look({ track: bowls2, from: 3, to: 99, x: MX, y: CY, z: BAR.z }), build3 = new Build(), lit: Vector3[] = [], RAIL = CY + POLE - 0.06;
     for (const point of POST) build3.add({ geo: rbox({ width: 0.1, height: POLE, depth: 0.1, radius: 0.015 }), color: 0x3A2116, x: point.x, y: CY + POLE / 2, z: point.z });
     for (const [i, j] of SIDES) {
-      const vector2 = POST[i], vector3 = POST[j], alongX = Math.abs(vector2.x - vector3.x) > 0.1, len = alongX ? Math.abs(vector2.x - vector3.x) : Math.abs(vector2.z - vector3.z);
+      const vector2 = POST[i], vector3 = POST[j], alongX = Math.abs(vector2.x - vector3.x) > ALONG_X_THRESHOLD, len = alongX ? Math.abs(vector2.x - vector3.x) : Math.abs(vector2.z - vector3.z);
       build3.add({ geo: rbox({ width: alongX ? len + 0.1 : 0.08, height: 0.08, depth: alongX ? 0.08 : len + 0.1, radius: 0.01 }), color: 0x3A2116, x: (vector2.x + vector3.x) / 2, y: RAIL, z: (vector2.z + vector3.z) / 2 });
       if (alongX) continue;
-      for (let index2 = 1; index2 <= 3; index2++) {
+      for (let index2 = 1; index2 <= BUILD_BOWLS_LIT_COUNT; index2++) {
         const z = vector2.z + (vector3.z - vector2.z) * (index2 / 4);
         lit.push(compute(vector2.x, RAIL - 0.3, z));
         build3.add({ geo: G.cyl, color: 0x1B2430, x: vector2.x, y: RAIL - 0.1, z, rot: null, scale: [0.006, 0.16, 0.006] });
@@ -550,8 +569,8 @@ function buildBowls() {
     const span = POST[1].x - POST[0].x - 0.16, width = span / 3;
     sheets(group4, crestCloth(), [0, 1, 2].map(factor => [POST[0].x + 0.08 + width * (factor + 0.5), RAIL - 0.33, z0 + 0.08, width - 0.04, 0.54] as [number, number, number, number, number]));
   }
-  // 4: gold bands on the posts, a thin gold line round the counters' tops (not the flap's: it lifts), and a fugu
-  // lantern hung out from the front corner post over the queue, high over their heads and clear of the flap
+  
+  
   {
     const group5 = look({ track: bowls2, from: 4, to: 99, x: MX, y: CY + TOP, z: BAR.z }), build4 = new Build(), GOLD = 0xD2AA4A, y = CY + TOP + 0.009;
     for (const vector4 of POST) for (const height of [0.12, POLE - 0.2]) build4.add({ geo: G.box, color: GOLD, x: vector4.x, y: CY + height, z: vector4.z, rot: null, scale: [0.11, 0.05, 0.11] });
@@ -570,7 +589,7 @@ function buildBowls() {
     body.scale.set(0.26, 0.22, 0.22);
     // (High: its spines, its tail and fins)
     const fins = new Build();
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < BUILD_BOWLS_FINS_COUNT; i++) {
       const angle = (i / 14) * Math.PI * 2, entry = (i % 2 ? 0.5 : -0.3);
       fins.add({ geo: G.cone, color: 0xE8A23A, x: fx + Math.cos(angle) * 0.25, y: fy + Math.sin(entry) * 0.12, z: fz + Math.sin(angle) * 0.21, rot: [Math.sin(angle) * 1.3, 0, -Math.cos(angle) * 1.3], scale: [0.025, 0.07, 0.025] });
     }
@@ -580,11 +599,8 @@ function buildBowls() {
   }
 }
 
-// ---------- Cellar crew: the prep hall and the hires ----------
-/** The walls the camera sees the inside of, where the crew's panelling goes: the prep hall's north one (stone till the
- *  grow room's found, then planks), up to the grow room's gate's frame, and its west one, the hearth room's, either side
- *  of the doorway; and (`hall` false: the panelling only, not the plaster) the hearth room's and the cookware shop's
- *  north and west walls, round their doorways. `face` is where a panel on it stands. */
+
+
 const WALLS = (() => {
   const door = (first2: string, second: string) => DOORS.find(object => object.a === first2 && object.b === second)!;
   const gate = door('prep', 'grow'), prep = door('kitchen', 'prep'), landing = door('landing', 'kitchen'), arena = door('kitchen', 'arena'), shop = door('kitchen', 'craft');
@@ -601,8 +617,7 @@ const WALLS = (() => {
     { hall: false, side: 'w' as const, a0: CRAFT.z0 - 0.3, a1: CRAFT.z1 + 0.1, face: CRAFT.x0 },
   ];
 })();
-/** Panels along the hall's walls (or `all` of WALLS), below their rails: `fill` in a frame of `frame`, a post every metre
- *  or so, and (if `trim`) a thin line of it inset round each. */
+
 function wainscot({ object, fill, frame, trim, all = false }: { object: Object3D; fill: number; frame: number; trim?: number; all?: boolean }) {
   const build = new Build(), y0 = 0.2, y1 = WALL - 0.08, height = y1 - y0;
   for (const scale2 of WALLS.filter(width => all || width.hall)) {
@@ -622,17 +637,17 @@ function wainscot({ object, fill, frame, trim, all = false }: { object: Object3D
   }
   return add(object, build.mesh({ cast: false }));
 }
-/** The three pendant lamps, high over the middle of the hall, clear of the racks and barrels. */
+
 const LAMPS = [13.8, 16.1, 18.4].map(x => compute(x, CY + 2.7, (PREP.z0 + PREP.z1) / 2 + 0.2));
 
 function buildCrew() {
   const cellarcrew2 = tracks.cellarcrew, NX = (PREP.x0 + PREP.x1) / 2;
-  // 3–7: white plaster panels framed in dark wood; 8–: dark wood panels with thin gold trim, round the hearth room and
-  // the cookware shop too
+  
+  
   wainscot({ object: look({ track: cellarcrew2, from: 3, to: 8, x: NX, y: CY, z: PREP.z0 }), fill: 0xEFEBE2, frame: 0x3A2116 });
   wainscot({ object: look({ track: cellarcrew2, from: 8, to: 99, x: KITCHEN.x1, y: CY, z: KITCHEN.z1 }), fill: 0x4A2618, frame: 0x2E160E, trim: 0xD2AA4A, all: true });
-  // 4–: two indigo hangings with the crest, standing on the north wall's rail beside the PREP sign (above the rice racks
-  // that'll stand along it)
+  
+  
   {
     const group = look({ track: cellarcrew2, from: 4, to: 99, x: NX, y: CY + WALL, z: PREP.z0 - 0.3 }), z = PREP.z0 - 0.3, build = new Build();
     const at = [PREP.x0 + 1.5, PREP.x0 + 4.5];
@@ -680,19 +695,18 @@ function buildCrew() {
   }
 }
 
-/** What the hires wear at each level of Cellar crew, if anything but their own. */
+
 const RAGS: Record<Role, [number, number]> = {
   washer: [0x7A6650, 0x9A8A6A], salter: [0x6B6F5E, 0xA8977A], picker: [0x857257, 0x8A7A62],
   cook: [0x6E5E52, 0x9C8A6A], attendant: [0x7C6A5C, 0xA8977A],
 };
-/** Something worn on a hire's body (it moves with them): a mesh of `geo` in `c`, sewn on (baked in with the rest of
- *  them; made as a mesh still, so the luck it's made on draws as it did). */
+
 const wear = ({ person, geo, color: color2, x, y, z, scale: scale2, rx = 0 }: { person: Person; geo: BufferGeometry; color: number; x: number; y: number; z: number; scale: [number, number, number]; rx?: number }) => {
   const mesh2 = mesh({ geo, material: color2, x, y, z }); mesh2.scale.set(...scale2); mesh2.rotation.x = rx; person.sew(mesh2); return mesh2;
 };
 let collarGeo: TorusGeometry | null = null;
 const COLLAR = () => (collarGeo ??= new TorusGeometry(0.19, 0.035, 5, 14));
-/** Clothes for level `n` (from the outfit before, in the levels that change no clothes), or null for their own. */
+
 function uniform(count: number): ((role: Role) => Person) | null {
   if (count <= 0) return null;
   if (count === 1) {
@@ -705,30 +719,29 @@ function uniform(count: number): ((role: Role) => Person) | null {
       return person;
     };
   }
-  if (count < 6) return () => { const person = belowGround(new Person(0x6A7A8C)); person.headband(0xF4F1EA); return person; };
-  const [band, collar] = count < 8 ? [0x2B3A67, 0x2B3A67] : [0x5B2A86, 0x5B2A86];
+  if (count < UNIFORM_COUNT) return () => { const person = belowGround(new Person(0x6A7A8C)); person.headband(0xF4F1EA); return person; };
+  const [band, collar] = count < BANDCOLLAR_COUNT ? [0x2B3A67, 0x2B3A67] : [0x5B2A86, 0x5B2A86];
   return () => {
     const person = belowGround(new Person(0xF4F6F8));
     person.headband(band);
     wear({ person, geo: G.cyl, color: 0xF4F6F8, x: 0, y: 1.21, z: 0.02, scale: [0.18, 0.12, 0.18] });
     wear({ person, geo: COLLAR(), color: collar, x: 0, y: 0.9, z: 0.02, scale: [1, 1, 1], rx: Math.PI / 2 });
-    if (count >= 8) wear({ person, geo: K.dot, color: 0xD2AA4A, x: 0.08, y: 0.72, z: 0.265, scale: [0.035, 0.035, 0.012] });
+    if (count >= UNIFORM_COUNT_2) wear({ person, geo: K.dot, color: 0xD2AA4A, x: 0.08, y: 0.72, z: 0.265, scale: [0.035, 0.035, 0.012] });
     return person;
   };
 }
-/** The levels at which the hires' clothes change. */
-const dressedAt = (count: number) => (count <= 0 ? 0 : count === 1 ? 1 : count < 6 ? 2 : count < 8 ? 6 : 8);
+
+const dressedAt = (count: number) => (count <= 0 ? 0 : count === 1 ? 1 : count < DRESSED_AT_COUNT ? 2 : count < DRESSED_AT_COUNT_2 ? 6 : 8);
 let dressed = -1;
 
 // ---------- keeping them in step ----------
 let made = false;
-/** Not with a boss in, nor while a scene has the player: then what's new just pops in (as for the cellar's tiles). */
+// Not with a boss in, nor while a scene has the player: then what's new just pops in (as for the cellar's tiles).
 const free = () => !currentFight().rush && !player.held && !staging();
 
-/** Shows each of the cellar's upgrades as it is, the first time quietly (just loaded), and puts what a level bought
- *  changed in the spotlight. Stage 3 only. */
+
 export function updCellarLooks() {
-  if (stage.n !== 3) return;
+  if (stage.n !== UPD_CELLAR_LOOKS_STAGE_N_VALUE) return;
   if (!made) {
     made = true;
     apart(() => { buildStreet(); buildBowls(); buildCrew(); }, dice(0x100C5));

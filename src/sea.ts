@@ -1,6 +1,6 @@
-// The water and the weather on the ground, on High graphics (graphics.ts): a low-poly sea whose facets roll and glint,
-// foam that laps the shore and rings the floes and posts, and the shadows of clouds drifting over everything. Low
-// keeps the flat sea and its two strips of foam (world.ts).
+
+
+
 import {
   Color, CustomBlending, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D,
   PlaneGeometry, RepeatWrapping, RingGeometry, ShaderMaterial, SrcColorFactor, type Texture, Vector3, ZeroFactor,
@@ -8,29 +8,31 @@ import {
 import { dice, jitter, quietly } from './kit';
 import { canvasTex, scene } from './render';
 
-/** Seconds of play, shared by every shader here. */
+const EDGE_X_THRESHOLD = 1e-3;
+const EDGE_Y_THRESHOLD = 1e-3;
+const FOAM_RING_STEP_COUNT = 4;
+const CLOUD_TEX_STEP_COUNT = 9;
+
+
+
 const time = { value: 0 };
-/** How high the waves roll either side of the sea's level. */
+
 export const WAVE = 0.06;
 
-// The sea's height at a point, in the vertex shader: three swells of different lengths crossing, the shortest giving
-// the facets their tilt. (World x and z; `t` is the time.)
-const SWELL = /* glsl */`
+
+
+const SWELL = `
 float swell(vec2 p, float t) {
   return sin(p.x * 0.8 + t * 1.1) * 0.45 + sin(p.y * 1.25 - t * 0.9 + p.x * 0.5) * 0.35
     + sin((p.x - p.y) * 2.6 + t * 1.9) * 0.2;
 }`;
 
-/**
- * The sea's surface: a plane cut into small triangles, nudged off the grid so they don't line up, that rolls with the
- * swell. Its edges stay straight, so it meets the shore and the dock where the flat sea did, and the points along them
- * stay on the grid, so another piece of sea cut the same size meets it point to point (world.ts: the bay's in pieces).
- */
+
 export function seaGeometry(width2: number, distance: number) {
   const geometry = new PlaneGeometry(width2, distance, Math.round(width2 / 0.9), Math.round(distance / 0.9));
   const point = geometry.attributes.position, sx = width2 / Math.round(width2 / 0.9), sy = distance / Math.round(distance / 0.9);
   for (let i = 0; i < point.count; i++) {
-    const x = point.getX(i), y = point.getY(i), edgeX = Math.abs(Math.abs(x) - width2 / 2) <= 1e-3, edgeY = Math.abs(Math.abs(y) - distance / 2) <= 1e-3;
+    const x = point.getX(i), y = point.getY(i), edgeX = Math.abs(Math.abs(x) - width2 / 2) <= EDGE_X_THRESHOLD, edgeY = Math.abs(Math.abs(y) - distance / 2) <= EDGE_Y_THRESHOLD;
     // (the dice are thrown for a point on an edge all the same, so the scenery after it comes out as it always has)
     if (!edgeX) { const count2 = jitter(-0.3, 0.3) * sx; if (!edgeY) point.setX(i, x + count2); }
     if (!edgeY) { const count3 = jitter(-0.3, 0.3) * sy; if (!edgeX) point.setY(i, y + count3); }
@@ -38,10 +40,7 @@ export function seaGeometry(width2: number, distance: number) {
   return geometry;
 }
 
-/**
- * The sea's material: the flat sea's colours (`map`), shaded facet by facet as the swell tilts them, and a glint off
- * the facets that catch the light. The plane lies flat (turned -90° about x), so its own z is up.
- */
+
 export function seaMaterial(map: Texture) {
   const material = new MeshPhongMaterial({ map, flatShading: true, shininess: 30, specular: 0x203038 });
   material.onBeforeCompile = scale2 => {
@@ -59,10 +58,7 @@ export function seaMaterial(map: Texture) {
   return material;
 }
 
-/**
- * A strip of foam `len` long, lying flat: its edge wobbles along its length, and with `lap` it slides out and back
- * like a wave washing up the shore, fading as it goes.
- */
+
 export function foamStrip(len: number, width: number, lap = 0) {
   const material = new MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: lap ? 0.5 : 0.85, depthWrite: false });
   material.onBeforeCompile = scale2 => {
@@ -81,9 +77,9 @@ export function foamStrip(len: number, width: number, lap = 0) {
   return strip;
 }
 
-// ---------- rings of foam ----------
-// Every ring is drawn at once, one copy each of the same ring (they'd be a draw call apiece): each where its marker
-// stands, swelling and fading on its own beat, its fade carried in the copy's colour.
+
+
+
 const RINGS = 64;
 const rings: { at: Object3D; r: number; ph: number }[] = [];
 const ringGeo = quietly(() => new RingGeometry(0.86, 1, 22, 1));
@@ -102,25 +98,22 @@ const ringMesh = quietly(() => {
   scene.add(instancedMesh);
   return instancedMesh;
 }, dice(0xF0A3));
-/**
- * A ring of foam round something standing in the water, `r` across; it swells and fades with the swell. Returns its
- * marker, to place where the ring goes: it shows while the marker does.
- */
+
 export function foamRing(radius: number) {
   const at = new Object3D();
   // the scenery's dice, as many as the ring's own mesh and material once took, so what's built after looks the same
-  for (let i = 0; i < 4; i++) Math.random();
+  for (let i = 0; i < FOAM_RING_STEP_COUNT; i++) Math.random();
   rings.push({ at, r: radius, ph: jitter(0, 6) });
   return at;
 }
 const flat = new Matrix4().makeRotationX(-Math.PI / 2), m4 = new Matrix4(), size = new Vector3(), fade = new Color();
 const showing = (object: Object3D) => { for (let index: Object3D | null = object; index; index = index.parent) if (!index.visible) return false; return object.parent !== null; };
 
-// ---------- cloud shadows ----------
-/** Soft blobs of shade, tiling seamlessly, for the clouds' shadows. */
+
+
 const cloudTex = quietly(() => canvasTex(256, 256, (context, width2, height) => {
   context.fillStyle = '#fff'; context.fillRect(0, 0, width2, height);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < CLOUD_TEX_STEP_COUNT; i++) {
     const x = jitter(0, width2), y = jitter(0, height), radius = jitter(34, 70);
     for (const dx of [-width2, 0, width2]) for (const dy of [-height, 0, height]) {
       const canvasGradient = context.createRadialGradient(x + dx, y + dy, radius * 0.2, x + dx, y + dy, radius);
@@ -130,22 +123,19 @@ const cloudTex = quietly(() => canvasTex(256, 256, (context, width2, height) => 
   }
 }));
 cloudTex.tex.wrapS = cloudTex.tex.wrapT = RepeatWrapping;
-/** Where the camera looks: the shadows fade out a way from it, before the fog. */
+
 const focus = { value: new Vector3() };
 const drift = { value: new Vector3() };
 const strength = { value: 0.3 };
 const sheets: Mesh[] = [];
-/**
- * The clouds' shadows, laid over the ground at height `y`: a sheet that darkens what's under it where the clouds are,
- * sliding with the wind. It follows the camera (updSea), so it only has to cover what's on screen.
- */
+
 export function cloudShadows(y: number, size?: { w: number; d: number }) {
   const material = new ShaderMaterial({
     uniforms: { map: { value: cloudTex.tex }, focus, drift, strength },
-    vertexShader: /* glsl */`
+    vertexShader: `
       varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */`
+    fragmentShader: `
       uniform sampler2D map; uniform vec3 focus; uniform vec3 drift; uniform float strength;
       varying vec3 vW;
       void main() {
@@ -165,7 +155,7 @@ export function cloudShadows(y: number, size?: { w: number; d: number }) {
   return sheet;
 }
 
-/** Moves the water and the clouds on: `t` is seconds of play, `at` where the camera looks. */
+
 export function updSea(time2: number, at: Vector3) {
   time.value = time2;
   let count2 = 0;

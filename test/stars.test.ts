@@ -37,7 +37,7 @@ describe('rating', () => {
 });
 
 describe('patience', () => {
-  /** The sled window, which (unlike the walk-up counter) gets its first customer within seconds. */
+  
   const sledWindow = (c2: number) => loadGame({ tiles: bought('sled'), c2 });
 
   it('a customer served straight away leaves a 5★ review', async () => {

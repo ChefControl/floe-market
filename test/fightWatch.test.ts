@@ -5,7 +5,7 @@ import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
-/** A game in stage 3, down in the cellar, at the bar. */
+
 async function ring() {
   const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
   const [cellar, plan, fight, gong, stage] = await Promise.all([

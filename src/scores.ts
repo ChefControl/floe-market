@@ -1,12 +1,12 @@
-// The scoreboard: the 🏆 button in the corner opens the players who have held the most cash at once, with the
-// furthest stage each has reached. Signed-in players get on it as their game syncs (cloud.ts); everyone else sees
-// their own best under the list and a way to sign in. It only shows when cloud saves are set up.
+
+
+
 import { cloud, cloudEnabled, connect, postScore, type Score } from './cloud';
 import { stage } from './layout';
 import { money } from './util';
 import { wallet } from './wallet';
 
-/** How many players the scoreboard lists. */
+
 export const TOP = 20;
 
 const elementById = (id: string) => document.getElementById(id)!;
@@ -31,10 +31,10 @@ function row(score: Score, rank: number, mine: boolean) {
   return li;
 }
 
-/** This device's game, for the line under the list. */
+
 const here = () => `${money(Math.max(wallet.best, wallet.money))} · Stage ${stage.n}`;
 
-/** Each opening fetches the list again; only the latest fetch gets to fill it in. */
+// Each opening fetches the list again; only the latest fetch gets to fill it in.
 let asked = 0;
 async function fill() {
   const count = ++asked;
@@ -77,7 +77,7 @@ export function closeScores() {
   btn.focus();
 }
 
-/** Shows the scoreboard button, when cloud saves are set up. */
+// Shows the scoreboard button, when cloud saves are set up.
 export function initScores() {
   if (!cloudEnabled()) return;
   btn.hidden = false;

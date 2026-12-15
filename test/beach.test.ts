@@ -1,22 +1,22 @@
-// The paddle beach, from stage 2: sand between the sea and the road, through the old drive-up window's gap in the
-// dock's fence, and in spring and summer a rally of paddle ball with the regular there, the best of it saved.
+
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
-/** A key pressed (the kit goes by where it is on the keyboard). */
+
 const key = (code: string, key2: string) => {
   window.dispatchEvent(new KeyboardEvent('keydown', { code, key: key2 }));
   window.dispatchEvent(new KeyboardEvent('keyup', { code, key: key2 }));
 };
 const compute = () => key('KeyE', 'e');
-/** A summer's day, local noon. */
+
 const DAY = new Date(2026, 6, 15, 12);
 const STAGE2 = bought(...MARKET, 'sushi', ...FLOE_SUSHI);
-/** The seasons, as saved. */
+
 const WINTER = 0, SUMMER = 2, AUTUMN = 3;
 
-/** Loads a game on `date` (in stage 2 in summer unless the save says otherwise), and runs it a moment. */
+// Loads a game on `date` (in stage 2 in summer unless the save says otherwise), and runs it a moment.
 async function loadOn(date: Date, save: Parameters<typeof loadGame>[0] = { tiles: STAGE2, season: SUMMER }) {
   vi.useFakeTimers({ toFake: ['Date'], now: date });
   const game = await loadGame(save);
@@ -55,7 +55,7 @@ describe('the paddle beach', () => {
   it('looks the same every day: its card says Paddle, and a save from the election-day boat still loads', async () => {
     // (the boat and its flags are gone: a save with anything of theirs in it loads as ever, the rest of it kept)
     const old = { tiles: STAGE2, season: SUMMER, matkot: 5, vote: 'on', voted: true, sticker: true, voteBoat: { open: true } };
-    const { g, beach, layout } = await loadOn(new Date(2026, 9, 27, 12), old as Parameters<typeof loadGame>[0]);
+    const { g, beach, layout } = await loadOn(new Date(2026, 9, 27, 12), old);
     expect(layout.beach.best).toBe(5);
     expect([beach.beachScene()!.g.visible, beach.beachScene()!.fair.visible]).toEqual([true, true]);
     expect(layout.onBeach(beach.PAD)).toBe(true);

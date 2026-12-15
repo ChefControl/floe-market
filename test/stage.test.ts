@@ -1,5 +1,5 @@
-// The stage-up from the fish market to Floe Sushi: the show when the gold tile is bought, and the stage 2 world
-// a saved game loads straight into.
+
+
 import { Color } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';

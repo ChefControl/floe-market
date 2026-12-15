@@ -40,7 +40,7 @@ describe('her house', () => {
     const bg = () => g.render.scene.background as Color;
     const sky = bg().clone();
     const tears = g.player.g.body.children.filter(object => !object.visible && object.scale.y === 1.6);
-    /** Colour of the shirt or parka the player is wearing. */
+    
     const top = () => {
       const own = g.player.g.worn().find(piece => piece.geo === g.render.G.body);
       const jacket = g.player.g.body.children.find(object => object.visible && object instanceof Mesh && object.geometry === g.render.G.body) as Mesh | undefined;
@@ -137,7 +137,7 @@ describe('her house', () => {
       toPad();
       g.run(0.5);
       expect(elementById('rain').hidden).toBe(false);
-      expect(elementById('rain').textContent!.trim()).toBe('♪ Caesarea');
+      expect(elementById('rain').textContent.trim()).toBe('♪ Caesarea');
       expect(elementById('rain').querySelector('a, button')).toBeNull();
       // (the one frame in the game is the privacy notice's, our own page, shown only when asked for)
       expect(document.querySelector('iframe:not(#privacyFrame), script[src*="youtube"]')).toBeNull();

@@ -1,13 +1,13 @@
-// What the repeatable upgrades (shop.ts) look like in the world: every level bought shows somewhere.
-//   Fine fillets: the price board over the walk-up counter shows the new price, and gains a star.
-//   Marketing: each campaign for real (ads.ts): posters, a radio, a billboard, a TV commercial, lanterns, a food critic...
-//   Crew training: the player's headband, coloured like a judo belt, from white to black (stage 1 only).
-//   Chef's specials: a wooden menu tag over the kitchen line for each, a new dish on every one.
-//   Kitchen crew: the chefs' and cooks' toques grow taller.
-//   Rice fertilizer: a labelled sack of each kind on a pallet by the fertilizer shed (shed.ts).
-//   And stage 3's three, down in the cellar, from a slum to a hall: the arena, the soup square, and the prep hall and
-//   its hires (cellarLooks.ts).
-// A level bought puts what it changed in the spotlight (spotlight.ts): the camera goes over and in close on it.
+
+
+
+
+
+
+
+
+
+
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type Object3D } from 'three';
 import { type Ad, marketAds, restaurantAds, updAds } from './ads';
 import { updCellarLooks } from './cellarLooks';
@@ -25,15 +25,18 @@ import { spotlight } from './spotlight';
 import { canvasTex, FONT, G, mat, mesh, rr, scene } from './render';
 import { FY } from './util';
 
+const DRAW_PRICE_LEVEL_LIMIT = 5;
+
+
 export { marketAds, restaurantAds };
 
-/** Stage 1's looks (the price board and the market's campaigns), which go with the market at the stage-up. */
+
 export const marketLooks = new Group();
-/** Stage 2's: the menu tags and the restaurant's campaigns. */
+
 const restaurantLooks = new Group();
 scene.add(marketLooks, restaurantLooks);
 
-/** A board with `draw` on its front face and wood round the edges. */
+
 function board({ width: width2, height: height2, depth: distance, px, draw }: { width: number; height: number; depth: number; px: number; draw: (context: CanvasRenderingContext2D, width3: number, height3: number) => void }) {
   const canvasTex2 = canvasTex(px, Math.round(px * height2 / width2), draw);
   const wood = mat(0x6B4A35);
@@ -58,18 +61,18 @@ export const priceBoard = board({ width: 2.3, height: 0.58, depth: 0.06, px: 512
   group.add(sign);
   detail(posts, sign);
 }
-/** Redraws the price board: today's price, and a star a level (gold-rimmed from five). */
+
 function drawPrice(price: number, level: number) {
   const { ctx: ctx2, canvas, tex } = priceBoard.t, width2 = canvas.width, height2 = canvas.height;
   ctx2.clearRect(0, 0, width2, height2);
   ctx2.fillStyle = '#23384A'; ctx2.fillRect(0, 0, width2, height2);
-  ctx2.strokeStyle = level >= 5 ? '#F2C14E' : '#8FB3C9'; ctx2.lineWidth = 8; rr({ context: ctx2, x: 10, y: 10, width: width2 - 20, height: height2 - 20, radius: 12 }); ctx2.stroke();
+  ctx2.strokeStyle = level >= DRAW_PRICE_LEVEL_LIMIT ? '#F2C14E' : '#8FB3C9'; ctx2.lineWidth = 8; rr({ context: ctx2, x: 10, y: 10, width: width2 - 20, height: height2 - 20, radius: 12 }); ctx2.stroke();
   // the fish on a cream badge, as it would be lost on the dark board
   ctx2.fillStyle = '#FFF4E6'; ctx2.beginPath(); ctx2.arc(70, height2 / 2, 42, 0, 7); ctx2.fill();
   drawIcon({ context: ctx2, icon: '🐟', x: 70, y: height2 / 2, size: 70 });
   ctx2.fillStyle = '#FFF4E6'; ctx2.font = `800 70px ${FONT}`; ctx2.textAlign = 'left'; ctx2.textBaseline = 'middle'; ctx2.fillText('$' + price, 122, height2 / 2 + 6);
   ctx2.fillStyle = '#F2C14E'; ctx2.font = `800 46px ${FONT}`; ctx2.textAlign = 'right';
-  ctx2.fillText('★'.repeat(Math.min(level, 5)) + (level > 5 ? '+' : ''), width2 - 34, height2 / 2 + 4);
+  ctx2.fillText('★'.repeat(Math.min(level, 5)) + (level > DRAW_PRICE_LEVEL_LIMIT ? '+' : ''), width2 - 34, height2 / 2 + 4);
   tex.needsUpdate = true;
 }
 
@@ -81,12 +84,12 @@ restaurantAds.forEach(ad => restaurantLooks.add(ad.g));
 const DISHES = ['🍤', '🍙', '🦐', '🐙', '🦑', '🦀', '🍱', '🐡', '🍥', '🍢', '🍵', '🍶'];
 const TAG_Y = FY + 2.75;
 export const rail = new Group();
-/** Where tag `i` hangs along the rail: they fill in from the middle outwards, so any number of them hangs evenly. */
+
 const tagX = (i: number) => (i % 2 ? 1 : -1) * (0.21 + Math.floor(i / 2) * 0.42);
 {
   rail.position.set(KITCHEN.x, 0, KITCHEN.z);
-  // Low: a square bar on two cords. High: a round pole with knobs on its ends, the cords wrapped round it, and a
-  // brass pin for each tag.
+  
+  
   const low = quietly(() => new Group()); rail.add(low);
   const bar = mesh({ geo: G.box, material: 0x4A2418, x: 0, y: TAG_Y, z: 0, cast: true }); bar.scale.set(5.4, 0.06, 0.06); low.add(bar);
   for (const scale3 of [-1, 1]) { const cord = mesh({ geo: G.box, material: 0x2B1A14, x: scale3 * 2.5, y: TAG_Y + 0.3, z: 0 }); cord.scale.set(0.02, 0.6, 0.02); low.add(cord); }
@@ -106,7 +109,7 @@ const tagX = (i: number) => (i % 2 ? 1 : -1) * (0.21 + Math.floor(i / 2) * 0.42)
   rail.visible = false;
   restaurantLooks.add(rail);
 }
-/** The tags, one for each level: Low a plain board, High the same board with its edges rounded. */
+
 export const tags = DISHES.map((dish, i) => {
   const { mesh: mesh2 } = board({ width: 0.34, height: 0.62, depth: 0.03, px: 96, draw: (context, width2, height2) => {
     context.fillStyle = '#EAD3A6'; context.fillRect(0, 0, width2, height2);
@@ -124,16 +127,16 @@ export const tags = DISHES.map((dish, i) => {
   return group2;
 });
 
-// ---------- Crew training: the player's headband ----------
-/** Judo belt colours, from the first level to the last. */
+
+
 export const BELTS = [0xF4F4F0, 0xF7D038, 0xF08A24, 0x3FA34D, 0x2F6FD0, 0x7E4CC2, 0x7A4A2A, 0x1E1E1E];
 
 // ---------- keeping them in step ----------
 let synced = false, priceKey = '', belt = -1, hat = 0, fillets = 0, crew = 0;
 const groupOf = (ad: Ad) => ad.g;
-/** What a level bought this frame changed, for the spotlight. */
+
 const fresh: Object3D[] = [];
-/** Shows the first `n` of `items`; the newly shown ones pop in unless `quiet`. */
+
 function showFirst(items: Object3D[], count: number, quiet: boolean) {
   items.forEach((object, i) => {
     const want = i < count;
@@ -142,7 +145,7 @@ function showFirst(items: Object3D[], count: number, quiet: boolean) {
   });
 }
 
-/** Brings every upgrade's look up to date. The first call (just after loading) sets them without any pop-ins. */
+// Brings every upgrade's look up to date. The first call (just after loading) sets them without any pop-ins.
 export function updLooks(dt: number) {
   const quiet = !synced;
   synced = true;

@@ -1,6 +1,6 @@
-// The game's colours, by name: the ones that come back again and again across the market, the restaurant and the
-// farm. New art takes its colours from here, so one change retunes them everywhere. (The plainer Low versions keep
-// the literal values they've always had, which are these same colours.)
+
+
+
 const colors = {
   // woods, light to dark
   deck: 0xC3875D, deck2: 0xCF946A, log: 0xB0724A, plank: 0x9C6644, post: 0x8A5A3B, frame: 0x6B4A35, timber: 0x6B4A2E,

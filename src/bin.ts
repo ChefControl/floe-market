@@ -1,6 +1,6 @@
-// The bins, beside the places things are picked up: walk up to one with your arms full and press E (or tap Toss, on a
-// touch screen) to throw away everything you're carrying. Up in the world, steel kitchen bins that flip their lids open
-// to take it all, with a clunk; down in the cellar's kitchen, old oil drums, open at the top.
+
+
+
 import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, TorusGeometry, type Vector3 } from 'three';
 import { cellar, KITCHEN_BINS } from './cellar';
 import { isTouch } from './hint';
@@ -15,29 +15,29 @@ import { d2xz, FY, V, type XZ } from './util';
 
 interface Bin {
   at: Vector3;
-  /** From which stage it's there, and whether it's down in the cellar. */
+  
   stage: StageN;
   down: boolean;
   g: Group;
-  /** The lid, hinged at the back, and how open it is (0 shut, 1 open), and for how long more it stays open. */
+  
   lid: Group;
   open: number;
   hold: number;
 }
 
-/** How close to stand to a bin to use it. */
+
 const NEAR = 1.1;
 
 const part = ({ group, geo, color: color2, x, y, z, sx, sy, sz }: { group: Group; geo: Parameters<typeof mesh>[0]['geo']; color: number; x: number; y: number; z: number; sx: number; sy: number; sz: number }) => {
   const mesh2 = mesh({ geo, material: color2, x, y, z, cast: true }); mesh2.scale.set(sx, sy, sz); group.add(mesh2); return mesh2;
 };
-/** A lid hinged at the back edge, `d` deep, at height `y`: what goes in it is placed from the hinge, forward. */
+
 function hinge(group: Group, y: number, distance: number) {
   const lid = new Group(); lid.position.set(0, y, -distance / 2); group.add(lid);
   return lid;
 }
 
-/** A restaurant's kitchen bin: brushed steel, a pedal at the front, a lid that flips up. */
+
 function pedal(group: Group) {
   const STEEL = 0xB8C0C8;
   group.add(mesh({ geo: new CylinderGeometry(0.27, 0.25, 0.72, 16), material: STEEL, x: 0, y: 0.36, z: 0, cast: true }));
@@ -48,8 +48,7 @@ function pedal(group: Group) {
   part({ group: lid, geo: G.cyl, color: 0x8A939C, x: 0, y: 0.05, z: 0.27, sx: 0.06, sy: 0.03, sz: 0.06 });
   return lid;
 }
-/** The cellar's: an old oil drum, rusty, with two ribs, open at the top (dark inside, rubbish at the bottom), its lid
- *  long gone to lean against it. (Nothing to flip open, so its `lid` is an empty hinge.) */
+
 function drum(group: Group) {
   const RUST = 0x8E4A2E, right = 0.32, height = 0.9;
   group.add(mesh({ geo: new CylinderGeometry(right, right, height, 18, 1, true), material: new MeshLambertMaterial({ color: RUST, side: FrontSide }), x: 0, y: height / 2, z: 0, cast: true }));
@@ -76,36 +75,31 @@ function bin({ at, stageN, down, make, turn }: { at: Vector3; stageN: StageN; do
   (down ? cellar : scene).add(group);
   return { at, stage: stageN, down, g: group, lid, open: 0, hold: 0 };
 }
-/** Beside the places things are picked up: on the dock, the fish pile (behind it, by the water, just short of the
- *  pier's foot: out of the way to the counter and onto the pier, well away from Mr. Fugu's hatch, and none by the
- *  harpoon at the fishing spot); on the farm path (stage 2), the farmer's stack of rice and the patch; in the cellar's kitchen (stage
- *  3), old oil drums by the arena's door and the dumbwaiter's crate. Each far enough from its
- *  station that the station's own tip still shows there. */
+
 export const BINS: Bin[] = [
   bin({ at: V(2.65, FY, -5.95), stageN: 1, down: false, make: pedal, turn: -0.4 }),
   bin({ at: V(-11.7, 0.06, -2.6), stageN: 2, down: false, make: pedal, turn: Math.PI / 2 }),
-  // (the patch's: on the corner of the bottom terrace by the path, past the patch's last clump, so the path stays clear
-  // to the fertilizer shed's yard)
+  
+  
   bin({ at: V(-12.65, TERRACES[0].top, 4.7), stageN: 2, down: false, make: pedal, turn: Math.PI / 2 }),
   ...KITCHEN_BINS.map((at, i) => bin({ at, stageN: 3, down: true, make: drum, turn: 0.6 + i })),
 ];
 
-/** The bin the player's standing at, if any (on their level, and there in this stage). */
+
 export const binAt = (point: XZ) => BINS.find(second => second.down === level.down && stage.n >= second.stage && d2xz(point, second.at) < NEAR * NEAR) ?? null;
 
-// ---------- no picking straight back up ----------
-// Each bin stands by a place things are picked up (the dock's right by the fish pile), so what's thrown away would come
-// straight back into the player's arms: after a toss, nothing's picked up till the player's stepped out of the place's
-// reach, and back in.
+
+
+
+
 let tossed = false, inReach = false;
-/** Whether the player, `inside` the reach of a place things are picked up, may pick up there: not since a toss, till
- *  they've been out of every such place's reach. */
+
 export function mayPick({ inside }: { inside: boolean }) {
   if (inside) inReach = true;
   return inside && !tossed;
 }
 
-/** Throws everything the player's carrying into `b`. */
+
 export function toss(second: Bin) {
   let i = 0;
   while (player.back.items.length) {
@@ -121,10 +115,10 @@ export function toss(second: Bin) {
 }
 
 const TIP: TipContent = { name: 'Bin', desc: isTouch() ? "Tap Toss to throw away what you're carrying" : "Press E to throw away what you're carrying" };
-/** The bin's tip, when the player's at one with something in their arms. */
+// The bin's tip, when the player's at one with something in their arms.
 export const binTip = (point: XZ) => (player.back.count2 && binAt(point) ? TIP : null);
 
-/** Keeps the player out of the bins up in the world (the cellar's is one of cellar.ts's boxes). */
+
 export function collideBins(point: XZ) {
   for (const second of BINS) if (!second.down && stage.n >= second.stage) pushOutOfBox({ point, cx: second.at.x, cz: second.at.z, hx: 0.6, hz: 0.6 });
 }

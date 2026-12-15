@@ -1,19 +1,22 @@
-// A belt under the cellar's floor (stage 3): the bowl line's, from the pot to the soup square and on to Mama Moray's
-// (bowlLine.ts). Like a mine's (or a factory game's) underground belt, all that shows of it is where it's on the floor:
-// a stretch of belt, worn rubber over steel rollers in a dark steel frame, coming up out of a steel hood like a chute's
-// mouth (a brass edge on its lip) that slopes away into the floor, or going down into one; under the floor between,
-// out of sight. The bowls on it show on its stretches, rising out of a hood and dipping into the next. It's all low,
-// nothing anyone bumps into.
+
+
+
+
+
+
 import { ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Shape, type Texture } from 'three';
 import { newBowl } from './items';
 import { canvasTex, G, mat, mesh } from './render';
 import type { XZ } from './util';
 
+const RUBBER_TOP_THRESHOLD = 0.5;
+const SEND_WAITING_LENGTH = 40;
+
+
 const STEEL = 0x5E676E, STEEL_DARK = 0x33393D, HOLE = 0x0B0C0D, ROLLER = 0x6C7378, BRASS = 0xB8923A;
-/** The belt's width and how high its top stands, and a hood's: how wide, how tall at its mouth, and how far back it
- *  slopes into the floor. */
+
 const BELT = { w: 0.48, top: 0.075 }, HOOD = { w: 0.7, h: 0.38, d: 0.62 };
-/** A hood's cheek: a wedge, its mouth's height at the front, down to the floor at the back (made once). */
+
 let cheekGeo: ExtrudeGeometry | null = null;
 const cheek = () => cheekGeo ??= (() => {
   const sh = new Shape(); sh.moveTo(0, 0); sh.lineTo(HOOD.d, 0); sh.lineTo(0, HOOD.h); sh.closePath();
@@ -21,35 +24,31 @@ const cheek = () => cheekGeo ??= (() => {
   geometry.translate(0, 0, -0.025); geometry.rotateY(-Math.PI / 2);
   return geometry;
 })();
-/** How far from a hood a bowl's dipped right into it. And the metres of belt (along the floor) to one run of the
- *  rubber's pattern, and between a climbing stretch's cleats. */
+
 const DIP = 0.18, TILE = 1, CLEAT = 0.22, cleatAt = new Matrix4();
 
-/** A stretch of it on the floor, `from` and `to` metres along it (on one straight leg of its path): `up` out of a hood
- *  at its start, `down` into one at its end (or else a roller there); and, with `rise`, climbing that high by its end,
- *  cleated, railed and on legs (up onto a counter). */
+
 export interface Stretch { from: number; to: number; up?: boolean; down?: boolean; rise?: number }
 
 export interface UnderBelt {
-  /** Its stretches on the floor, and the bowls on them. */
+  
   group: Group;
-  /** Each stretch's own: where it is, its belt's rubber, and its hoods (to show or not as the caller has it). */
+  
   parts: { s: Stretch; g: Group; belt: Mesh; up: Group | null; down: Group | null }[];
-  /** A bowl set down on it at its start (the caller has it land there), taken off `leave` metres along (or at its end),
-   *  `off` then called. */
+  
   send(mush: boolean, leave: number | undefined, off: (mush: boolean) => void): void;
   update(dt: number): void;
-  /** Where `d` metres along it is. */
+  
   at(distance: number): { x: number; z: number; ry: number };
-  /** How long it is, how high a bowl rides on it (over the floor), and how fast (metres a second along the floor). */
+  
   length: number;
   ride: number;
   speed: number;
-  /** How many bowls are on it (on show or under the floor): of those taken off `past` metres along or further, or all. */
+  
   riding(past?: number): number;
 }
 
-/** The belt's rubber: dark, with a slat across every so often and, now and then, a faint arrow the way it runs. */
+// The belt's rubber: dark, with a slat across every so often and, now and then, a faint arrow the way it runs.
 let rubber: Texture | null = null;
 function rubberTex() {
   if (rubber) return rubber;
@@ -64,19 +63,14 @@ function rubberTex() {
   return rubber;
 }
 
-/** A stretch's rubber (a box, its top face drawn with the pattern) for `run` metres along the floor: the pattern's
- *  running along the belt, the way it goes (a box's own top runs the other way), once every TILE of the floor it
- *  covers, so it keeps pace with the bowls on a climbing stretch too. */
+
 function rubberTop(run: number) {
   const boxGeometry = G.box.clone(), uv = boxGeometry.getAttribute('uv'), pos = boxGeometry.getAttribute('position'), nor = boxGeometry.getAttribute('normal');
-  for (let i = 0; i < uv.count; i++) if (nor.getY(i) > 0.5) uv.setY(i, (pos.getZ(i) + 0.5) * run / TILE);
+  for (let i = 0; i < uv.count; i++) if (nor.getY(i) > RUBBER_TOP_THRESHOLD) uv.setY(i, (pos.getZ(i) + 0.5) * run / TILE);
   return boxGeometry;
 }
 
-/**
- * A belt along `path`, at `y` (the floor's height), on the floor at its `stretches` and under it everywhere else:
- * `speed` metres a second, at least `gap` between bowls (the ones sent closer than that wait at the start).
- */
+
 export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stretches }: {
   speed?: number; gap?: number; stretches: Stretch[];
 }): UnderBelt {
@@ -96,8 +90,7 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
   const tex = rubberTex().clone();
   tex.needsUpdate = true;
   const rubberMat = new MeshLambertMaterial({ map: tex }), steelMat = new MeshLambertMaterial({ color: STEEL });
-  /** A hood at `hz` along a stretch's group, its mouth to the belt, the belt under the floor behind it: further on
-   *  (`back` 1, going down) or before (-1, coming up). */
+  
   const hood = (point: Group, hz: number, back: 1 | -1) => {
     const group2 = new Group(); point.add(group2);
     const box = ({ color: color2, x, height, z, sx, sy, sz, shadow = true }: { color: number; x: number; height: number; z: number; sx: number; sy: number; sz: number; shadow?: boolean }) => {
@@ -116,7 +109,7 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
     box({ color: STEEL_DARK, x: 0, height: 0.015, z: hz + back * (HOOD.d + 0.02), sx: HOOD.w + 0.03, sy: 0.03, sz: 0.06 });
     return group2;
   };
-  /** The climbing stretches' cleats, how long each stretch's belt is and how far it runs along the floor. */
+  
   const cleats: { cl: InstancedMesh; len: number; run: number }[] = [];
   let moved = 0;
   const placeCleats = () => {
@@ -149,8 +142,8 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
       const mesh2 = mesh({ geo: G.cyl, material: ROLLER, x: 0, y: BELT.top - 0.03, z, cast: false }); mesh2.scale.set(0.05, BELT.w + 0.04, 0.05); mesh2.rotation.z = Math.PI / 2; tilt.add(mesh2);
     }
     if (rise) {
-      // cleats across it to hold the bowls, going round with the rubber (in one draw: they never stand still to be
-      // merged, batch.ts), rails along its sides, and legs down to the floor
+      
+      
       const cl = new InstancedMesh(G.box, mat(STEEL_DARK), Math.max(1, Math.floor((len - 0.2) / CLEAT)));
       cl.castShadow = cl.receiveShadow = true; cl.frustumCulled = false; tilt.add(cl);
       cleats.push({ cl, len, run });
@@ -171,7 +164,7 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
   }));
   type Rider = { d: number; mush: boolean; leave: number; off: (mush: boolean) => void };
   const riders: Rider[] = [], waiting: Rider[] = [];
-  /** How far a bowl `d` along has dipped under the floor: 0 out on a stretch, 1 out of sight. */
+  
   const dip = (distance: number) => {
     const stretch = stretches.find(stretch2 => distance >= stretch2.from && distance <= stretch2.to);
     if (!stretch) return 1;
@@ -181,7 +174,7 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
   };
   return {
     group, parts, at, length, ride, speed,
-    send(mush, leave, off) { waiting.push({ d: 0, mush, leave: Math.min(leave ?? length, length), off }); if (waiting.length > 40) waiting.shift()!.off(false); },
+    send(mush, leave, off) { waiting.push({ d: 0, mush, leave: Math.min(leave ?? length, length), off }); if (waiting.length > SEND_WAITING_LENGTH) waiting.shift()!.off(false); },
     riding: past => [...riders, ...waiting].filter(rider => past === undefined || rider.leave >= past).length,
     update(dt) {
       // the rubber (and a climbing stretch's cleats) going along at the bowls' pace: `speed` along the floor

@@ -1,5 +1,5 @@
-// The fertilizer shed (stage 2): it opens with the takeout kiosk, on a deck by the water wheel, and its square sells
-// rice fertilizer, which makes the terraces ripen faster.
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame } from './helpers';
 
@@ -18,7 +18,7 @@ describe('the fertilizer shed', () => {
     expect(elementById('shop').hidden).toBe(true);
     expect(game.shop.buyMod('fertilizer')).toBe(false);
     stand(game, game.shop.SHOPS[1]);
-    expect(rowsText().some(label => label!.includes('fertilizer'))).toBe(false); // not on the upgrade square either
+    expect(rowsText().some(label => label.includes('fertilizer'))).toBe(false); // not on the upgrade square either
   });
 
   it('opens with the kiosk, says so, and sells fertilizer on a deck off the end of the path', async () => {

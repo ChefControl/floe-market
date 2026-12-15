@@ -11,11 +11,11 @@ import { FY, V } from './util';
 export const PAD = { x: -4.5, z: -5.2, r: 1.05 };
 decal(2.3, (context, width, height) => drawPad({ context, width, height, icon: '🎣' })).mesh.position.set(PAD.x, FY + 0.01, PAD.z);
 
-// ---------- the chopping block ----------
-// A wooden workbench with a thick end-grain board on it, a cleaver that chops the fish across into slices
-// (fishing.ts), and a bucket beside it for the heads.
+
+
+
 export const CHOP = { x: 0.5, z: -5.6 };
-/** Where a fish lies on the board. */
+
 export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
 {
   // Low: a plain bench and board. High: a rounded bench (props.ts) with a towel over it, and the board's edges rounded.
@@ -61,13 +61,13 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
   scene.add(bucket, tinHigh);
   detail(bucket, tinHigh);
 }
-/** The cleaver: up over the board at BLADE_Y, resting at BLADE_HOME between fish. Its edge runs along z. */
+
 export const BLADE_Y = FY + 1.25;
 export const BLADE_HOME = V(CHOP.x + 0.45, BLADE_Y, CHOP.z);
 export const blade = new Group();
 {
-  // Low: a plain blade and handle. High: honed, with a bolster and a riveted handle (propsMachines.ts). Both ride the
-  // cleaver's group, which fishing.ts moves to chop.
+  
+  
   const low = quietly(() => new Group());
   low.add(mesh({ geo: new BoxGeometry(0.025, 0.24, 0.4), material: 0xD9E2E8, x: 0, y: 0, z: 0, cast: true }));
   low.add(mesh({ geo: new BoxGeometry(0.035, 0.03, 0.4), material: 0x9AA9B4, x: 0, y: 0.12, z: 0 }));
@@ -93,5 +93,5 @@ export const pile = new Holder(i => {
   scene.add(low, high);
   detail(low, high);
 }
-/** Where the runner stands to load up from the pile. */
+
 export const PILE_STAND = V(PILE.x, FY, PILE.z + 1.35);

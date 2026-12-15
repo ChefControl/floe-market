@@ -1,11 +1,11 @@
-// The hot spring over the terraces (farm.ts, propsSpring.ts): a hillside with banks that slope and wander instead of a
-// box, a pool with an uneven shore in a ring of boulders of all sizes, a dry-stone wall over the top terrace, a bamboo
-// pipe, and a stone lantern that glows at dusk. All of it stands where it stood on the last visit.
-import { type Group, Mesh, type MeshLambertMaterial, Sprite, Vector3 } from 'three';
+
+
+
+import { Mesh, type MeshLambertMaterial, Sprite, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame } from './helpers';
 
-/** The hillside and its spring, as farm.ts has them. */
+
 const HILL = { x0: -37, x1: -24.95, z0: -6, z1: 12, y: 2.4 }, SPRING = { x: -29.6, z: 0.8 }, RX = 1.85, RZ = 1.5;
 const where = (point: { m: { elements: number[] } }) => new Vector3(point.m.elements[12], point.m.elements[13], point.m.elements[14]);
 const key = (point: { m: { elements: number[] } }) => point.m.elements.map(element => element.toFixed(5)).join();
@@ -93,8 +93,8 @@ describe('the terrace spring', () => {
       expect(Math.abs(Math.atan2(vector.z / RZ, vector.x / RX))).toBeGreaterThan(gap.w);
     }
 
-    // the wall: no stone higher than the hill behind it; and the ones the top terrace stands in front of left out,
-    // without moving the rest
+    
+    
     const heightAt = (zz: number) => hillHeight(HILL, HILL.x1, zz), behind = (zz: number) => zz > -3.15 && zz < 4.75 ? 1.0 : 0;
     const all = new Build(), cut = new Build(), grass = new Build();
     dryWall({ build: all, green: grass, z0: HILL.z0 - 0.4, z1: HILL.z1 + 0.95, callback: heightAt, callback2: dice(0x5916) });
@@ -123,7 +123,7 @@ describe('the terrace spring', () => {
   it('steams, and glows from its lantern at dusk; Low has it plainer', async () => {
     const game = await loadGame({ tiles: bought('pack', 'turret', 'net', 'sushi', 'paddy') });
     const { choose } = await import('../src/graphics');
-    const hill = game.farm.farmPieces[4] as Group, lamp = game.farm.springLamp;
+    const hill = game.farm.farmPieces[4], lamp = game.farm.springLamp;
     expect(game.layout.stage.n).toBe(2);
     expect(hill.visible).toBe(true);
     // the glow comes from over the lantern beside the pool, not from over the water

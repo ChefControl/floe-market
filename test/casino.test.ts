@@ -1,6 +1,6 @@
-// The casino boat: the boat and the way out to it, and each game as the player plays it. A roulette
-// round's rules, money and result messages are in roulette.test.ts, a slots round's in slots.test.ts, and blackjack's
-// (the shoe too) in blackjack.test.ts; these tests are about what the player sees at the table.
+
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { rankName, Shoe, type Card, type Suit } from '../src/blackjack';
 import { GRACE } from '../src/casinoKit';
@@ -12,14 +12,14 @@ const UPDATE_ALL = true;
 const elementById = (id: string) => document.getElementById(id)!;
 const click = (sel: string) => document.querySelector<HTMLButtonElement>(sel)!.click();
 const button = (sel: string) => document.querySelector<HTMLButtonElement>(sel)!;
-/** Whether a button's greyed: the player can't afford it (a tap only shakes the cash, uiKit.ts). */
+// Whether a button's greyed: the player can't afford it (a tap only shakes the cash, uiKit.ts).
 const greyed = (second: HTMLButtonElement) => second.dataset.state === 'broke' && !second.disabled;
-/** A card: 1 is an ace, 11 to 13 the faces. */
+
 const makeColor = (rank: number, suit: Suit = '♠'): Card => ({ rank, suit });
 const saved = () => JSON.parse(localStorage.getItem('floe-market-v1')!).money;
 
 type Game = Awaited<ReturnType<typeof loadGame>>;
-/** Stands the player on a game's pad and presses Play, on a save with the boat (and `more` games) bought. */
+
 async function at(game: 'roulette' | 'blackjack' | 'slots', money: number, ...more: string[]) {
   const game2 = await loadGame({ money, tiles: bought('roulette', ...more) });
   const point = game2.layout.GAMES[game];
@@ -154,8 +154,8 @@ describe('the casino boat', () => {
     expect([boat.position.x, boat.position.z, boat.rotation.y]).toEqual([SHIP.x, SHIP.z, 0]);
     expect(casinoBoat.docked).toBe(true);
     back.run(0.1);
-    expect(back.stage.view.k).toBe(0); // no show
-    // bought just before the stage-up: the stage-up's show finds it moored
+    expect(back.stage.view.k).toBe(0); 
+    
     const up = await loadGame({ tiles: bought('pack', 'turret', 'runner', 'boots', 'sled', 'runner2', 'net') });
     up.unlocks.applyUnlock({ id: 'roulette' });
     up.run(2);
@@ -453,7 +453,7 @@ describe('the casino boat', () => {
   });
 });
 
-/** Makes the next spin land on pocket `n`. */
+
 const rig = (count: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
 
 describe('the roulette table', () => {
@@ -547,14 +547,14 @@ describe('the roulette table', () => {
     expect([chip('1').dataset.n, chip('2').dataset.n, chip('3').dataset.n]).toEqual(['×1', '×3', undefined]);
     expect(chip('2').getAttribute('aria-pressed')).toBe('true');
     expect(greyed(chip('3'))).toBe(true); // another $500 would be more than the player has
-    rig(32); // red
+    rig(32); 
     click('#spin');
     expect(game2.wallet.money).toBe(375);
     expect(chip('2').disabled).toBe(true); // no changing it mid-spin
     game2.run(6);
     expect(game2.wallet.money).toBe(1025);
-    expect(elementById('spin').textContent).toBe('Spin · $325 on Red'); // it stays down for the next spin
-    // all in, then a chip starts again from that chip
+    expect(elementById('spin').textContent).toBe('Spin · $325 on Red'); 
+    
     click('#roulette [data-stake="all"]');
     expect(elementById('spin').textContent).toBe('Spin · $1,025 on Red');
     expect(chip('2').dataset.n).toBeUndefined();
@@ -616,8 +616,8 @@ describe('the roulette table', () => {
       expect(elementById('spin').textContent).toBe('Spin · $1,925 on Red');
       expect(greyed(chip)).toBe(true);
       press(chip, 'pointerup');
-      // a tap on Undo takes back one chip; held, it takes the whole stake back at once (reports#19). Till the player's
-      // done that once, a HOLD tag on it says they can.
+      
+      
       expect(undo.dataset.hold).toBe('Hold');
       press(undo, 'pointerdown'); press(undo, 'pointerup'); tap(undo); vi.advanceTimersByTime(5000);
       expect(undo.dataset.hold).toBe('Hold');
@@ -703,30 +703,29 @@ describe('the roulette table', () => {
 });
 
 describe('the blackjack table', () => {
-  /** At the table with the next cards stacked: the player's two, then the dealer's two, then any to draw. */
+  
   async function table({ money, player, dealer, rest = [] }: { money: number; player: Card[]; dealer: Card[]; rest?: Card[] }) {
     const game2 = await at('blackjack', money, 'blackjack');
     const { stackShoe } = await import('../src/blackjackTable');
     stackShoe([player[0], dealer[0], player[1], dealer[1], ...rest]);
     return game2;
   }
-  /** What's on the felt: the cards ('?' face down), the totals over them, the hand being played. */
+  
   const felt = async () => (await import('../src/blackjackTable')).onFelt();
   const inShoe = async () => (await import('../src/blackjackTable')).inShoe();
   const name = (x: Card) => rankName(x) + x.suit;
   const says = async () => (await import('../src/blackjackTable')).dealerSays();
-  /** Seconds for the four cards of the deal to come out and turn over. */
+  
   const DEALT = 3.5;
-  /** Plays the deal out, till the player's to act or the dealer's offering insurance. */
+  
   const dealt = (game2: Game) => game2.runUntil(() => !elementById('bjActs').hidden || !elementById('bjAsk').hidden, DEALT + 1);
-  /** Seconds for the dealer to turn over their card and settle up, with no cards to draw; and for each card they draw. */
+  
   const STOOD = 2, DRAW = 1.4;
-  /** Seconds from stepping up to a fresh shoe to the stack being down for the player's cut, and from the cut to the
-   *  stack being in the shoe with its top card burned. */
+  
   const SHUFFLE = 6, LOAD = 3.5;
-  /** `cards` (the next one out last) cut `k` from the top, as the shoe cuts them. */
+  
   const cutShoe = (cards: Card[], factor: number) => { const shoe = Shoe.of([...cards].reverse()); shoe.cut(factor); return shoe.left; };
-  /** Moves the cut card in the stack, `k` cards from the top. */
+  
   const slideCut = (factor: number) => {
     const hTMLInputElement = elementById('cutAt') as HTMLInputElement;
     hTMLInputElement.value = String(factor);
@@ -1146,7 +1145,7 @@ describe('the blackjack table', () => {
 });
 
 describe('the slot machine', () => {
-  /** Makes the next pull stop the reels at these places on the strip. */
+  
   const rigReels = (...stops: number[]) => {
     const mock = vi.spyOn(Math, 'random');
     stops.forEach(stop => mock.mockReturnValueOnce((stop + 0.5) / 20));

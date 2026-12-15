@@ -1,12 +1,12 @@
-// The land, sea and sky past the playable area, for the wide shots (the store's screenshots and trailer, the stage-up's
-// overview): rolling hills all round the land side, pines on them in groves, a dip where each road runs off between
-// them, two rows of far mountains behind, a village east past her house (village.ts), and out at sea icebergs (melting
-// with the floes) and, in summer, a few far sailboats; overhead a sky that deepens from the horizon up, with flat-bottomed clouds low
-// in it. All of it sits well past where anyone walks or the game's camera looks, and the fog turns the land to haze
-// with the distance. It's built once on dice of its own (`apart`), at fixed places, so it looks the same every visit
-// and never moves the game's luck or the rest of the scenery's dice. Few draw calls: each part is one merged mesh
-// (vertex colours where it has several), with no shadows, and nothing moves but the sky and the clouds keeping round
-// the camera, the clouds' fade at night and the icebergs' size with the seasons.
+
+
+
+
+
+
+
+
+
 import {
   BackSide, BufferGeometry, Color, ConeGeometry, DoubleSide, Euler, Float32BufferAttribute, Group, IcosahedronGeometry,
   InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, RepeatWrapping, SphereGeometry, Vector3,
@@ -19,24 +19,37 @@ import { canvasTex, scene, sky } from './render';
 import { amount, FLOE_SIZE, onBlend, PAL, seasonal, type Swatch } from './season';
 import { village } from './village';
 
-/** Where the hills ring is centred, and the angles (degrees, atan2(z, x) from it: 0 east, 90 south, 180 west) the land
- *  side spans, from the north-east coast round to the west shore, where the ring runs down into the sea. */
+const ROAD_ON_LINE_PTS_COUNT = 6;
+const LANE_ROLL_THRESHOLD = 0.5;
+const WEAR_FROM_THRESHOLD = 2.5;
+const WEAR_FROM_THRESHOLD_2 = 10.5;
+const WEAR_KIND_THRESHOLD = 0.55;
+const WEAR_ROLL_THRESHOLD = 0.6;
+const WEAR_STEP_COUNT = 4;
+const BACKDROP_Y_THRESHOLD = 0.5;
+const TRI_COL_COUNT = 3;
+const BACKDROP_STEP_COUNT = 11;
+const ANGLE_STEP_COUNT = 46;
+const PLACE_BERGS_FACTOR_THRESHOLD = 0.01;
+const BACKDROP_NIGHT_FACTOR_THRESHOLD = 0.5;
+const BACKDROP_NIGHT_FACTOR_THRESHOLD_2 = 0.99;
+
+
+
 const MID = { x: 0, z: 8 }, FROM = -92, TO = 202;
-/** The roads (world.ts ROAD1_X, ROAD2_X) run north and south between the hills: the land dips to nothing round them. */
+
 const ROADS_X = 12, ROAD_GAP = 5;
-/** Where each gull wheels: the middle of its circle, how wide it is and how high, how fast it goes round (a turn in
- *  so many seconds, the sign which way) and where in the turn it starts. */
+
 const GULLS = [
   { x: -10, z: -25, r: 7, y: 9.5, turn: 19, at: 0 }, { x: -25, z: -35, r: 9, y: 11.5, turn: -24, at: 2.1 },
   { x: 1, z: -37, r: 6, y: 8.5, turn: 16, at: 4.0 }, { x: -41, z: -23, r: 8, y: 10.5, turn: -21, at: 5.2 },
 ];
-/** The sailboats are out in summer only. */
+// The sailboats are out in summer only.
 const SUMMER: Swatch = [0, 0, 1, 0];
-/** How high over the world the sky's dome and the clouds are kept (they're drawn round the camera). */
+
 const PARKED = 400;
 
-/** Each part in a group of its own, so each can be shown or hidden. (The road behind the hills is in the mountains'
- *  mesh.) */
+// Each part in a group of its own, so each can be shown or hidden. (The road behind the hills is in the mountains' mesh.)
 export const backdrop = apart(() => ({
   sky: new Group(), hills: new Group(), pines: new Group(), peaks: new Group(), town: new Group(), bergs: new Group(), boats: new Group(),
   clouds: new Group(), gulls: new Group(),
@@ -44,17 +57,16 @@ export const backdrop = apart(() => ({
 
 const smooth = (first: number, second: number, x: number) => { const factor = Math.max(0, Math.min(1, (x - first) / (second - first))); return factor * factor * (3 - 2 * factor); };
 const rad = (deg: number) => deg * Math.PI / 180;
-/** Some waves summed: a smooth line that rises and falls round the ring, the same every time. */
+
 const waves = (first: number, list: [amp: number, freq: number, phase: number][]) =>
   list.reduce((total, [amp, item, ph]) => total + amp * Math.sin(rad(first) * item + ph), 0);
-/** How much of the land's height is left along the angle `a`: none at the ring's ends, where it runs down into the sea. */
+
 const ends = (first: number) => smooth(FROM, FROM + 14, first) * smooth(TO, TO - 14, first);
-/** And at `x` along it: none where a road runs through the hills, north and south, nor out in the bay at the hills'
- *  north-east end (the coast there runs straight north, world.ts: the hills stop at it). */
+
 const stands = (first: number, x: number) =>
   ends(first) * smooth(ROAD_GAP, ROAD_GAP + 9, Math.abs(x - ROADS_X)) * (first < -60 ? smooth(BAY.x1 - 0.5, BAY.x1 + 3.5, x) : 1);
 
-/** Triangles with flat facets (the islands' low-poly look), from a list of corners and, optionally, a colour each. */
+
 function facets(pos: number[], col?: number[]) {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(pos, 3));
@@ -63,36 +75,28 @@ function facets(pos: number[], col?: number[]) {
   return geometry;
 }
 
-// ---------- the hills ----------
-/** Where the hills' foot is (how far out from MID), how deep they are from there to their far side, and how many
- *  steps round and across they're made of. */
+
+
 const footR = (first: number) => 50 + waves(first, [[3.5, 3, 1.1], [2, 7, 0.4]]), HILL_DEPTH = 31, ROUND = 150, ACROSS = 7;
-/** How high the main ridge is: gentle hills, rising higher in the west, behind the rice terraces climbing that way. */
+
 const ridgeH = (first: number) => (6.2 + waves(first, [[2.2, 5, 0.3], [1.6, 11, 2.0], [1.0, 17, 4.1]])) * (1 + 0.7 * smooth(120, 180, first));
-/** How far across (0 the foot, 1 the far side) the ridge's crest lies: it wanders. */
+
 const crestAt = (first: number) => 0.5 + 0.09 * Math.sin(rad(first) * 5 + 0.8);
 const bump = (x: number) => Math.exp(-x * x);
-/**
- * The hills' height `t` of the way across them (0 to 1) along the angle `a`: foothills low in front, in lumps; the main
- * ridge behind them; a second, lower fold behind that; down to the ground at the foot and the far side.
- */
+
 function hillY(first: number, time2: number) {
   const front = Math.max(0, 1.5 + waves(first, [[1.5, 19, 0.6], [1.1, 31, 2.9]])) * bump((time2 - 0.17) / 0.1);
   const main = ridgeH(first) * bump((time2 - crestAt(first)) / 0.27);
   const back = 0.55 * ridgeH(first + 9) * bump((time2 - 0.86) / 0.1);
   return (front + main + back) * smooth(0, 0.07, time2) * smooth(1, 0.93, time2);
 }
-/** A place on the hills: where it is, and how high the ground is there. */
+
 function onHills(first: number, time2: number): [number, number, number] {
   const radius = footR(first) + time2 * HILL_DEPTH, x = MID.x + Math.cos(rad(first)) * radius;
   return [x, hillY(first, time2) * stands(first, x) - 0.05, MID.z + Math.sin(rad(first)) * radius];
 }
 
-/**
- * A ridge of far mountains round MID from FROM to TO, into `pos` and `col`: in cross-section a foot `depth` in front of
- * its crest, two shoulders, the crest at `r(a)` and `h(a)` high, and a back slope; `seg` steps along, each corner
- * pushed about a little so no two facets match. `tint` colours a facet by how high it is (its snow).
- */
+
 function ridge({ pos, col, seg, callback, callback2, depth, tint }: { pos: number[]; col: number[]; seg: number; callback: (first: number) => number; callback2: (first: number) => number; depth: number; tint: (factor: number, count2: number) => Color }) {
   const rows = (first: number, i: number) => {
     const right = callback(first), cos = Math.cos(rad(first)), sin = Math.sin(rad(first)), height = callback2(first) * ends(first);
@@ -117,21 +121,19 @@ function ridge({ pos, col, seg, callback, callback2, depth, tint }: { pos: numbe
   }
 }
 
-// ---------- the roads, carried on ----------
-// Both roads (world.ts) stop 65 m out, north and south, in the dips between the hills. From there each carries on,
-// bends east and joins one road that runs behind the hills, in the valley between them and the mountains, from the
-// north dip round to the south one: so the road out one way is the road back the other, and it ends nowhere. Flat, like
-// the roads on Low: asphalt, a kerb's pale strip and a white line along each edge, dashes down the middle.
-/** How far out from MID the road behind the hills runs: just past their far side, short of the mountains' foot. */
+
+
+
+
+
+
 const ringR = (first: number) => footR(first) + HILL_DEPTH + 2.3;
 const ringAt = (first: number): [number, number] => [MID.x + Math.cos(rad(first)) * ringR(first), MID.z + Math.sin(rad(first)) * ringR(first)];
-/** Where a road's own end joins the road behind the hills (degrees either side of east), how far out the roads stop,
- *  how tight they bend, and how wide they are either side of the middle (world.ts ROAD_HALF). */
+
 const JOIN = 62, ROAD_END = 65, BEND = 6, ROAD_HALF = 1.3;
-/** How far round a road's end bends (degrees) before it's on the road behind the hills: a little past a quarter turn,
- *  as that road runs slightly back towards the market there. */
+
 const SWEEP = 98;
-/** A line through `pts`, its corners cut round `rounds` times (its two ends stay where they are). */
+
 function rounded(pts: [number, number][], rounds: number) {
   for (let index2 = 0; index2 < rounds; index2++) {
     const out: [number, number][] = [pts[0]];
@@ -144,7 +146,7 @@ function rounded(pts: [number, number][], rounds: number) {
   }
   return pts;
 }
-/** `pts` again as points `step` apart along the same line (its two ends stay where they are). */
+
 function evenly(pts: [number, number][], step: number) {
   const out: [number, number][] = [pts[0]];
   let need = step;
@@ -160,13 +162,9 @@ function evenly(pts: [number, number][], step: number) {
   out.push([ex, ez]);
   return out;
 }
-/** A dash's length: a third of the 2.2 m from one of the roads' dashes to the next, so every third stretch is a dash. */
+// A dash's length: a third of the 2.2 m from one of the roads' dashes to the next, so every third stretch is a dash.
 const DASH = 2.2 / 3;
-/**
- * Paints a road along `line` (its points a dash apart, `evenly`) into `pos` and `col`, `dx` off in x (for a mesh that
- * hangs on a road's own group). `startDir` and `endDir`: which way the road runs at its two ends, where it meets
- * another piece, so the two pieces' ends are cut along the same line.
- */
+
 function pave({ pos, col, line, dx = 0, startDir, endDir }: { pos: number[]; col: number[]; line: [number, number][]; dx?: number; startDir?: [number, number]; endDir?: [number, number] }) {
   const tar = new Color(0x6B7785), kerb = new Color(0xB4BEC8), white = new Color(0xE8EEF2), last = line.length - 1;
   // each point's left-hand side, across the road
@@ -178,7 +176,7 @@ function pave({ pos, col, line, dx = 0, startDir, endDir }: { pos: number[]; col
     const distance = Math.hypot(tx, tz) || 1;
     return [tz / distance, -tx / distance];
   });
-  /** A strip from `a` to `b` across the road (metres from its middle), `y` up, between points `i` and `j`. */
+  
   const strip = ({ index: i, offset: j, first, second, y, color: color2 }: { index: number; offset: number; first: number; second: number; y: number; color: Color }) => {
     const at = (factor: number, object: number) => [line[factor][0] + side[factor][0] * object - dx, y, line[factor][1] + side[factor][1] * object];
     const p0 = at(i, first), p1 = at(i, second), p2 = at(j, first), p3 = at(j, second);
@@ -197,13 +195,12 @@ function pave({ pos, col, line, dx = 0, startDir, endDir }: { pos: number[]; col
     if (i % 3 === 1) strip({ index: i, offset: i + 1, first: -0.06, second: 0.06, y: 0.01, color: white });
   }
 }
-/** Which way the road behind the hills runs at the angle `a`, towards greater angles. */
+
 function ringDir(first: number): [number, number] {
   const [ax, az] = ringAt(first - 0.2), [bx, bz] = ringAt(first + 0.2);
   return [bx - ax, bz - az];
 }
-/** The line a road at `x` carries on along from its end, north (`s` -1) or south (1): straight on to where the road
- *  behind the hills is, round a bend to the east onto it, and along it to where the two roads' ends join it. */
+
 function roadOnLine(x: number, scale: -1 | 1) {
   const end = (zc: number, time2: number): [number, number] => [x + BEND * (1 - Math.cos(time2)), scale * (zc + BEND * Math.sin(time2))];
   // how far straight on before the bend, so the bend comes out on the road behind the hills
@@ -214,17 +211,13 @@ function roadOnLine(x: number, scale: -1 | 1) {
   }
   const pts: [number, number][] = [];
   for (let z = ROAD_END; z < zc; z += 2) pts.push([x, scale * z]);
-  for (let index2 = 0; index2 <= 6; index2++) pts.push(end(zc, rad(SWEEP * index2 / 6)));
+  for (let index2 = 0; index2 <= ROAD_ON_LINE_PTS_COUNT; index2++) pts.push(end(zc, rad(SWEEP * index2 / 6)));
   const [lx, lz] = pts[pts.length - 1], from = Math.abs(Math.atan2(lz - MID.z, lx - MID.x) * 180 / Math.PI) - 4;
   for (let angle = from; angle > JOIN; angle -= 3) pts.push(ringAt(scale * angle));
   pts.push(ringAt(scale * JOIN));
   return evenly(rounded(pts, 3), DASH);
 }
-/**
- * The wear on a road's own length (between its two ends, about its middle at x 0), into `pos` and `col`: patches where
- * it's been mended, darker or paler than the rest, and cracks across a lane, at fixed places, off the crossing to her
- * house (layout.ts HOUSE_PATH_Z), clear of the dashes down the middle and the lines along the edges.
- */
+
 function wear(pos: number[], col: number[], roll: () => number) {
   const tar = 0x6B7785, y = 0.0075, color2 = new Color();
   const quad = ({ x0, z0, x1, z1, x2, z2, x3, z3, colour }: { x0: number; z0: number; x1: number; z1: number; x2: number; z2: number; x3: number; z3: number; colour: number }) => {
@@ -233,16 +226,16 @@ function wear(pos: number[], col: number[], roll: () => number) {
     for (const [px, pz] of [[x0, z0], [x3, z3], [x1, z1], [x1, z1], [x3, z3], [x2, z2]]) { pos.push(px, y, pz); col.push(color2.r, color2.g, color2.b); }
   };
   for (let z = -ROAD_END + 6; z < ROAD_END - 6; z += 9 + roll() * 7) {
-    const lane = roll() < 0.5 ? -1 : 1, kind = roll(), from = z + roll() * 3;
-    if (from > 2.5 && from < 10.5) continue;
-    if (kind < 0.55) {
+    const lane = roll() < LANE_ROLL_THRESHOLD ? -1 : 1, kind = roll(), from = z + roll() * 3;
+    if (from > WEAR_FROM_THRESHOLD && from < WEAR_FROM_THRESHOLD_2) continue;
+    if (kind < WEAR_KIND_THRESHOLD) {
       // a mended patch: a rectangle in one lane, not quite square to the road
       const x0 = lane * (0.2 + roll() * 0.15), x1 = lane * (0.78 + roll() * 0.17), len = 1.2 + roll() * 1.8, skew = (roll() - 0.5) * 0.25;
-      quad({ x0, z0: from, x1, z1: from + skew, x2: x1, z2: from + len + skew, x3: x0, z3: from + len, colour: shade(tar, roll() < 0.6 ? 0.83 : 1.1) });
+      quad({ x0, z0: from, x1, z1: from + skew, x2: x1, z2: from + len + skew, x3: x0, z3: from + len, colour: shade(tar, roll() < WEAR_ROLL_THRESHOLD ? 0.83 : 1.1) });
     } else {
       // a crack: a thin dark line wandering across the lane
       let px = lane * 0.16, pz = from;
-      for (let index2 = 0; index2 < 4; index2++) {
+      for (let index2 = 0; index2 < WEAR_STEP_COUNT; index2++) {
         const nx = lane * (0.16 + (index2 + 1) * 0.2), nz = pz + (roll() - 0.5) * 0.7;
         quad({ x0: px, z0: pz - 0.018, x1: nx, z1: nz - 0.018, x2: nx, z2: nz + 0.018, x3: px, z3: pz + 0.018, colour: shade(tar, 0.6) });
         px = nx; pz = nz;
@@ -250,16 +243,13 @@ function wear(pos: number[], col: number[], roll: () => number) {
     }
   }
 }
-/**
- * What a road at `x` carries on as past its two ends, to hang on the road's own group (world.ts `road`: it's shown,
- * hidden and popped in with its road), with the wear on the road's own length: one mesh, on dice of its own.
- */
+
 export function roadOn(x: number) {
   return apart(() => {
     const pos: number[] = [], col: number[] = [];
     for (const scale of [-1, 1] as const) {
-      // (it leaves its road heading straight on, and meets the road behind the hills running the way that does there:
-      // the north one towards greater angles, the south one towards lesser)
+      
+      
       const [dx, dz] = ringDir(scale * JOIN);
       pave({ pos, col, line: roadOnLine(x, scale), dx: x, startDir: [0, scale], endDir: [-scale * dx, -scale * dz] });
     }
@@ -275,9 +265,9 @@ export function roadOn(x: number) {
 apart(() => {
   const matrix = new Matrix4(), rotation = new Quaternion(), up = new Vector3(0, 1, 0), point = new Vector3(), vector = new Vector3(), tmp = new Color();
 
-  // ---------- the sky ----------
-  // a dome round the camera, drawn first and behind everything: the game's own sky colour at the horizon (where the
-  // fog meets it) and a deeper, bluer shade of it overhead, whatever the season, the hour or the weather
+  
+  
+  
   {
     const right = 150, geo = new SphereGeometry(right, 24, 9, 0, Math.PI * 2, 0, Math.PI * 0.58), at = geo.attributes.position, col: number[] = [];
     const zenith = new Color(0.66, 0.83, 1), white = new Color(1, 1, 1);
@@ -290,8 +280,8 @@ apart(() => {
     const dome = new Mesh(geo, mat);
     dome.renderOrder = -1000;
     dome.frustumCulled = false;
-    // (it's drawn round the camera, wherever that is; where it's kept is high over the world, so that down in the cellar
-    // it's hidden with the rest of the world above, levelCull.ts)
+    
+    
     dome.position.y = PARKED;
     dome.onBeforeRender = (_r, sc, cam) => {
       if (sc.background instanceof Color) mat.color.copy(sc.background);
@@ -300,8 +290,8 @@ apart(() => {
     backdrop.sky.add(dome);
   }
 
-  // ---------- the hills ----------
-  // the ground's own colour (snow, grass), so their foot runs into it with no line, shaded lighter and darker in patches
+  
+  
   {
     const pos: number[] = [], col: number[] = [];
     const corner = (i: number, j: number) => {
@@ -322,13 +312,13 @@ apart(() => {
     backdrop.hills.add(new Mesh(facets(pos, col), mat));
   }
 
-  // ---------- pines ----------
-  // two tiers each, like the trees nearer in (world.ts), in their two shades, turning with them in autumn; on the hills
-  // in groves, with open slopes between
+  
+  
+  
   const roll = dice(0xB1C4D);
   const tiers = [0, 1].map(() => new ConeGeometry(1, 1, 5, 1, true).toNonIndexed());
   const parts: BufferGeometry[][] = [[], []];
-  /** A pine at (x, y, z), `size` its scale; `turn` (0 to 1) which way it's turned, `shadeOf` which shade leads. */
+  
   const pine = ({ x, y, z, size, turn, shadeOf }: { x: number; y: number; z: number; size: number; turn: number; shadeOf: number }) => {
     // (none on a load that starts on Potato, which leaves the far pines out: below)
     if (!highBuilt) return;
@@ -338,16 +328,16 @@ apart(() => {
       parts[(shadeOf + time2) % 2].push(tiers[time2].clone().applyMatrix4(matrix));
     }
   };
-  /** How thick the pines stand along the angle `a`: groves a few dozen metres across, thin between them. */
+  
   const grove = (first2: number) => 0.07 + 0.93 * smooth(0.4, 0.62, 0.5 + 0.35 * Math.sin(rad(first2) * 9 + 0.7) + 0.2 * Math.sin(rad(first2) * 23 + 2.1));
   for (let angle = FROM + 8, index2 = 0; angle < TO - 8; angle += 0.16, index2++) {
     if (roll() > grove(angle) * 0.8) continue;
     // somewhere up the slopes, more of them low down; none where the land's flat (the roads' dips, the foot)
     const time2 = 0.1 + Math.pow(roll(), 1.3) * 0.82, aa = angle + (roll() - 0.5) * 0.6, [x, y, z] = onHills(aa, time2), size = 0.5 + roll() * roll() * 0.9;
-    if (y < 0.5) continue;
+    if (y < BACKDROP_Y_THRESHOLD) continue;
     pine({ x, y: y - 0.1, z, size, turn: roll(), shadeOf: index2 });
     // (and often a smaller one beside it)
-    if (index2 % 3 === 0) { const [x2, y2, z2] = onHills(aa + 0.5, time2 + 0.03); if (y2 > 0.5) pine({ x: x2, y: y2 - 0.1, z: z2, size: size * 0.7, turn: (index2 * 0.37) % 1, shadeOf: index2 + 1 }); }
+    if (index2 % 3 === 0) { const [x2, y2, z2] = onHills(aa + 0.5, time2 + 0.03); if (y2 > BACKDROP_Y_THRESHOLD) pine({ x: x2, y: y2 - 0.1, z: z2, size: size * 0.7, turn: (index2 * 0.37) % 1, shadeOf: index2 + 1 }); }
   }
 
   // ---------- the village, east past her house (village.ts) ----------
@@ -356,9 +346,9 @@ apart(() => {
   // (the pines' own seasonal colours, as world.ts' trees: their needles turn red and orange in autumn)
   [PAL.pine, PAL.pine2].forEach((color3, i) => { if (parts[i].length) backdrop.pines.add(new Mesh(merge(parts[i]), seasonal(color3))); });
 
-  // ---------- far mountains ----------
-  // two rows, the far one taller and paler with the distance, snow on their tops down to a ragged line; the road
-  // behind the hills is painted into the same mesh (one draw for both)
+  
+  
+  
   {
     const pos: number[] = [], col: number[] = [];
     const snow = new Color(C.ice), near = new Color(C.steel), far = new Color(C.steel).lerp(snow, 0.45);
@@ -374,13 +364,13 @@ apart(() => {
     backdrop.peaks.add(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })));
   }
 
-  // ---------- far sailboats ----------
-  // out on the bay in summer only (when the icebergs have melted): a mesh of their own, there for the season
+  
+  
   {
     const pos: number[] = [], col: number[] = [];
-    const tri = ({ first2, second2, color: color3, cc }: { first2: number[]; second2: number[]; color: number[]; cc: Color }) => { pos.push(...first2, ...second2, ...color3); for (let i = 0; i < 3; i++) col.push(cc.r, cc.g, cc.b); };
+    const tri = ({ first2, second2, color: color3, cc }: { first2: number[]; second2: number[]; color: number[]; cc: Color }) => { pos.push(...first2, ...second2, ...color3); for (let i = 0; i < TRI_COL_COUNT; i++) col.push(cc.r, cc.g, cc.b); };
     const paper = new Color(C.paper), wood = new Color(C.timber);
-    /** A sailboat at (x, z), its bow turned `turn`, `k` its size, `hc` its hull's colour; `gaff` a second, smaller mast. */
+    
     const boat = ({ x, z, turn, factor, hc, gaff = false }: { x: number; z: number; turn: number; factor: number; hc: Color; gaff?: boolean }) => {
       const cs = Math.cos(turn), sn = Math.sin(turn);
       const compute = (progress: number, y: number, width: number) => [x + (progress * cs - width * sn) * factor, y * factor, z + (progress * sn + width * cs) * factor];
@@ -409,9 +399,9 @@ apart(() => {
     backdrop.boats.add(seasonLayer(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })), SUMMER));
   }
 
-  // ---------- icebergs ----------
-  // out past the boats' way in, between the islands: one jagged berg, turned and sized differently at each place, a
-  // few with smaller pieces broken off beside them, melting with the floes
+  
+  
+  
   {
     const roll3 = dice(0x1CEB6);
     const geometry = new IcosahedronGeometry(1, 0);
@@ -435,10 +425,10 @@ apart(() => {
     backdrop.bergs.add(bergs);
   }
 
-  // ---------- clouds ----------
-  // low in the sky all round, keeping round the camera like the sky itself (they're far off: they don't slide by as it
-  // moves): flat underneath, heaped on top, big banks and small wisps at different heights; they keep their own white
-  // (a little of the sky's in it), and fade out as night falls
+  
+  
+  
+  
   if (highBuilt) {
     const roll4 = dice(0xC10D5);
     const list: BufferGeometry[] = [];
@@ -448,7 +438,7 @@ apart(() => {
       for (let i = 0; i < at.count; i++) if (at.getY(i) < -0.3) at.setY(i, -0.3);
       list.push(geometry2.applyMatrix4(matrix.compose(point.set(x, y, z), rotation.setFromAxisAngle(up, yaw), vector.set(width, height, distance2))));
     };
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < BACKDROP_STEP_COUNT; i++) {
       const angle3 = rad(i * 360 / 11 + roll4() * 16), right2 = 128 + roll4() * 24, cx = Math.cos(angle3) * right2, cz = Math.sin(angle3) * right2;
       // every third a big bank, lower; the rest small, some higher up
       const bank = i % 3 === 0, y = bank ? 11 + roll4() * 4 : 15 + roll4() * 16, size = bank ? 9 + roll4() * 3 : 4 + roll4() * 3, count2 = bank ? 4 : 2;
@@ -466,9 +456,9 @@ apart(() => {
     backdrop.clouds.add(clouds);
   }
 
-  // ---------- gulls ----------
-  // four of them wheeling over the bay, high over anything that sails on it: one shape drawn four times, its wings
-  // raised and lowered by how tall it's drawn (updBackdrop)
+  
+  
+  
   {
     const span = 0.6, lift = 0.2;
     // two wings up from the body to their tips, swept back a little, and a stub of a tail
@@ -481,9 +471,9 @@ apart(() => {
     backdrop.gulls.add(gulls);
   }
 
-  // ---------- Potato ----------
-  // the far pines, the clouds (and the beach's grass, beachEdge.ts) are left out on Potato: most of the backdrop's
-  // triangles. Never built on a load that starts there (`highBuilt`), hidden on one that goes there
+  
+  
+  
   const lean = () => { backdrop.pines.visible = backdrop.clouds.visible = !isPotato(); };
   lean();
   onQuality(lean);
@@ -496,7 +486,7 @@ apart(() => {
   scene.add(all);
 }, dice(0xBAC4D));
 
-/** One geometry from many, positions and normals only, its facets flat. */
+// One geometry from many, positions and normals only, its facets flat.
 function merge(list: BufferGeometry[]) {
   const pos: number[] = [], nrm: number[] = [];
   for (const g0 of list) {
@@ -511,15 +501,14 @@ function merge(list: BufferGeometry[]) {
   return out;
 }
 
-/** How far the open sea's ripples run before they repeat (metres). */
+
 export const RIPPLE_TILE = 18;
-/** Ripples for the open sea past the bay (horizon.ts' flat sheets): long faint streaks, darker than the water, on white
- *  (the sea's own colour does the rest), the same every visit. */
+
 export const seaRipples = apart(() => {
   const roll = dice(0x51AEA);
   const angle = canvasTex(256, 256, (context, width, height) => {
     context.fillStyle = '#fff'; context.fillRect(0, 0, width, height);
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < ANGLE_STEP_COUNT; i++) {
       const x = roll() * width, y = roll() * height, len = 26 + roll() * 60, thick = 1.2 + roll() * 2.2;
       context.fillStyle = `rgba(8,44,74,${0.07 + roll() * 0.1})`;
       // (drawn again across the edges it runs over, so the tile meets itself)
@@ -530,7 +519,7 @@ export const seaRipples = apart(() => {
   return angle.tex;
 }, dice(0x51AEB));
 
-/** Sizes the icebergs for the season: they melt away with the floes in spring and come back in autumn. */
+
 function placeBergs() {
   const factor = amount(FLOE_SIZE), bergs = backdrop.bergs.children[0] as InstancedMesh;
   (bergs.userData.spots as { x: number; z: number; sz: number; turn: number }[]).forEach(({ x, z, sz, turn }, i) => {
@@ -539,28 +528,26 @@ function placeBergs() {
   });
   bergs.instanceMatrix.needsUpdate = true;
   bergs.computeBoundingSphere();
-  backdrop.bergs.visible = factor > 0.01;
+  backdrop.bergs.visible = factor > PLACE_BERGS_FACTOR_THRESHOLD;
 }
 const m2 = new Matrix4(), q2 = new Quaternion(), p2 = new Vector3(), s2 = new Vector3(), UP = new Vector3(0, 1, 0);
 placeBergs();
 onBlend(placeBergs);
 
-/** The clouds take on a little of the sky's colour (stage 2's dusk, the rain's grey), and fade out as night falls
- *  (horizon.ts nightSky, whenever the light changes). */
+
 export function backdropNight(factor: number) {
-  backdrop.gulls.visible = factor < 0.5;
+  backdrop.gulls.visible = factor < BACKDROP_NIGHT_FACTOR_THRESHOLD;
   const clouds = backdrop.clouds.children[0] as Mesh | undefined;
   if (!clouds) return;
   const mat = clouds.material as MeshLambertMaterial;
   mat.color.setHex(C.snow).lerp(sky.bg, 0.3);
   mat.emissive.copy(mat.color);
   mat.opacity = 0.9 * (1 - factor);
-  clouds.visible = factor < 0.99;
+  clouds.visible = factor < BACKDROP_NIGHT_FACTOR_THRESHOLD_2;
 }
 
 const e2 = new Euler();
-/** The gulls on their rounds, `time` seconds in (horizon.ts updHorizon, every frame the world above is live): each
- *  banks into its turn, flaps for a few beats and glides for a few. */
+
 export function updBackdrop(time: number) {
   const gulls = backdrop.gulls.children[0] as InstancedMesh;
   GULLS.forEach((group, i) => {

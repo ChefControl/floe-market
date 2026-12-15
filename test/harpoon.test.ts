@@ -1,11 +1,11 @@
-// How a catch is seen: the rope that hangs (rope.ts), the auto harpoon's shot (machines.ts) and the fish's flight to
-// the block (fishing.ts). What's caught and when is economy.test.ts'; none of this changes it.
+
+
 import type { Group, Mesh, Object3D } from 'three';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame } from './helpers';
 
-/** The middle of the rope's `i`th ring (of 15, five corners each). */
+
 function ring(geometry2: Mesh['geometry'], i: number) {
   const point = geometry2.attributes.position, vector = new Vector3();
   for (let j = 0; j < 5; j++) vector.add(new Vector3(point.getX(i * 5 + j), point.getY(i * 5 + j), point.getZ(i * 5 + j)));
@@ -43,12 +43,12 @@ describe('a rope', () => {
 });
 
 describe('the auto harpoon', () => {
-  /** The gun on the dock, its head, and the harpoon that leaves it. */
+  
   function gun(game2: Awaited<ReturnType<typeof loadGame>>) {
     const root = game2.render.scene.children.find(object => Math.abs(object.position.x + 6.9) < 1e-6 && Math.abs(object.position.z + 5.9) < 1e-6) as Group;
     const head = root.children.find(object => object.rotation.order === 'YXZ') as Group;
     const dart = root.children.find(object => object.userData.noBatch) as Group;
-    /** How far the harpoon is from where it sits loaded, just inside the muzzle. */
+    
     const away = () => { head.updateMatrix(); return dart.position.distanceTo(new Vector3(0, 0.04, 0.77).applyMatrix4(head.matrix)); };
     return { head, away };
   }
@@ -78,7 +78,7 @@ describe('the auto harpoon', () => {
       }
       expect(shots).toBeGreaterThan(3);
       expect(far).toBeGreaterThan(1); // it went out to the fish
-      expect(roped).toBeGreaterThan(shots * 10); // on a rope that showed while it was out
+      expect(roped).toBeGreaterThan(shots * 10); 
     }
   });
 

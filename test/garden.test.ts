@@ -4,16 +4,16 @@ import { bought, loadGame } from './helpers';
 
 type Game = Awaited<ReturnType<typeof loadGame>>;
 
-/** Loads a game and the garden module that goes with it. */
+
 async function setup(...ids: string[]) {
   const game = await loadGame({ tiles: bought('sushi', ...ids), mods: { crew: 8 } });
   const garden = await import('../src/garden');
   return { g: game, garden };
 }
-/** Fills the bar's seats, so the next diners go to the garden. */
+// Fills the bar's seats, so the next diners go to the garden.
 const fillBar = (game: Game) => game.restaurant.sushi.seats.filter(seat2 => !seat2.garden).forEach(seat2 => { seat2.diner = {} as never; });
 
-/** Brings in `n` diners, one after another, and stops any more coming. */
+
 function spawn(game: Game, count = 1) {
   const { sushi } = game.restaurant;
   for (let i = 0; i < count; i++) { sushi.spawnT = 0; game.run(0.05); }

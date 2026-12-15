@@ -1,12 +1,9 @@
-// The fertilizer shed (stage 2): a little storehouse like the farmhouse beside it (cream plaster, dark timber and a
-// thatched roof), on a plank deck off the south end of the path, by the water wheel. It opens with the takeout
-// kiosk, when all three terraces may be planted and the kiosk's drivers eat into the rice: its square sells rice
-// fertilizer (shop.ts), each kind making the terraces ripen faster (rice.ts) and each a sack on the pallet beside
-// the shed (looks.ts).
-import {
-  BoxGeometry, DoubleSide, ExtrudeGeometry, Group, type Material, MeshLambertMaterial, PlaneGeometry, Shape, Vector2,
-  type Object3D,
-} from 'three';
+
+
+
+
+
+import { BoxGeometry, DoubleSide, ExtrudeGeometry, Group, MeshLambertMaterial, PlaneGeometry, Shape, Vector2, type Object3D } from 'three';
 import { glowMats } from './hall';
 import { Build, detail, K, quietly, rbox, tube } from './kit';
 import { farmIcon, type FarmIcon } from './propsFarm';
@@ -16,40 +13,45 @@ import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render'
 import { seasonal } from './season';
 import { planks } from './world';
 
-/** The middle of the shed's square, on the deck in front of it. */
+const STRAW_STEP_COUNT = 6;
+const STRAW_STEP_COUNT_2 = 9;
+const NOREN_STEP_COUNT = 3;
+const SHED_HEAD_COUNT = 6;
+const SHED_SHOOTS_COUNT = 5;
+const SHED_SLATS_COUNT = 3;
+
+
+
 export const SHED_AT = { x: -13.6, z: 7.25 };
-/**
- * The storehouse: open to the east, toward the square and the camera, and clear of the farmhouse's roof and the
- * water wheel. `h` is its walls' height. The deck's walkable part starts east of it and its pallet of sacks.
- */
+
 const SHED = { x0: -16.45, x1: -14.95, z0: 5.85, z1: 7.5, h: 1.2 };
-/** The deck runs on under the shed to the west, and past the walkable part to the south, under the planters. */
+
 const DECK = { x0: SHED.x0 - 0.15, z1: 8.85 };
 const Y0 = SHED_YARD.y;
 
 const XC = (DECK.x0 + SHED_YARD.x1) / 2, ZC = (SHED_YARD.z0 + DECK.z1) / 2;
-/** Everything here, hidden until the shed opens. */
+// Everything here, hidden until the shed opens.
 export const shed = new Group();
 shed.position.set(XC, 0, ZC);
 shed.visible = false;
 scene.add(shed);
-/** World x, z to the group's own. */
+
 const lx = (x: number) => x - XC, lz = (z: number) => z - ZC;
 
 const PLASTER = 0xEDE2CB, TIMBER = 0x5B3A26, THATCH = 0xB8894A, SOIL = 0x4A3322;
 
-// Low: the shed as it was. High: the same, its boxes rounded off (graphics.ts). What's the same on both (the cloth,
-// the gables, the pots, the lantern, the seedlings, the rake) stays in `shed`.
+
+
 const [lo, hi] = quietly(() => [new Group(), new Group()]);
 shed.add(lo, hi);
 detail(lo, hi);
-/** The rounded boxes, baked into one mesh at the end (they're painted, so all one material). */
+// The rounded boxes, baked into one mesh at the end (they're painted, so all one material).
 const rounded = new Build();
-/** Adds a rounded copy of each box in `parts` (G.box, sized by its scale) to `rounded`, painted `c`. */
+
 const round = (parts: Part[], color2: number, radius = 0.03) => quietly(() => {
   for (const part of parts) rounded.add({ geo: rbox({ width: part.scale![0], height: part.scale![1], depth: part.scale![2], radius }), color: color2, x: part.at[0], y: part.at[1], z: part.at[2], rot: part.rot });
 });
-/** A rounded copy of `parts` baked into one geometry, for a textured mesh. */
+
 const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.map(part => ({ ...part, geo: rbox({ width: part.scale![0], height: part.scale![1], depth: part.scale![2], radius }), scale: undefined }))));
 
 // ---------- the deck ----------
@@ -94,7 +96,7 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
   const rise = 0.6, hd = sw / 2, angle = Math.atan2(rise, hd), distance2 = Math.hypot(hd, rise) + 0.14, top = Y0 + h + rise;
   const thatch: Part[] = [], snow: Part[] = [];
   for (const scale2 of [-1, 1]) {
-    // `s` is the slope's side: down to the east (+1) or the west (-1)
+    
     const dx = scale2 * Math.cos(angle), dy = -Math.sin(angle), nx = scale2 * Math.sin(angle), ny = Math.cos(angle);
     thatch.push({ geo: G.box, at: [cx + dx * distance2 / 2 + nx * 0.08, top + dy * distance2 / 2 + ny * 0.08, cz], rot: [0, 0, -scale2 * angle], scale: [distance2, 0.16, sd + 0.5] });
     snow.push({ geo: G.box, at: [cx + dx * distance2 * 0.27 + nx * 0.17, top + dy * distance2 * 0.27 + ny * 0.17, cz], rot: [0, 0, -scale2 * angle], scale: [distance2 * 0.54, 0.03, sd + 0.52] });
@@ -102,12 +104,12 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
   // layers of straw running along the ridge
   const straw = canvasTex(128, 128, (context, width2, hh) => {
     context.fillStyle = '#B8894A'; context.fillRect(0, 0, width2, hh);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < STRAW_STEP_COUNT; i++) {
       const x = i * width2 / 6;
       context.fillStyle = '#9E7239'; context.fillRect(x, 0, 4, hh);
       context.fillStyle = 'rgba(214,170,98,.55)'; context.fillRect(x + 6, 0, 5, hh);
       context.strokeStyle = 'rgba(120,84,40,.45)'; context.lineWidth = 2;
-      for (let index = 0; index < 9; index++) { const y = (index * 37 + i * 19) % hh; context.beginPath(); context.moveTo(x + 4, y); context.lineTo(x + width2 / 6 - 2, y + 6); context.stroke(); }
+      for (let index = 0; index < STRAW_STEP_COUNT_2; index++) { const y = (index * 37 + i * 19) % hh; context.beginPath(); context.moveTo(x + 4, y); context.lineTo(x + width2 / 6 - 2, y + 6); context.stroke(); }
     }
   });
   const roof = mesh({ geo: bake(thatch), material: new MeshLambertMaterial({ map: straw.tex }), x: 0, y: 0, z: 0, cast: true });
@@ -138,7 +140,7 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
   const noren = canvasTex(256, 96, (context, width2, hh) => {
     context.clearRect(0, 0, width2, hh);
     context.fillStyle = '#2F6B3E';
-    for (let i = 0; i < 3; i++) context.fillRect(i * width2 / 3 + 3, 0, width2 / 3 - 6, hh);
+    for (let i = 0; i < NOREN_STEP_COUNT; i++) context.fillRect(i * width2 / 3 + 3, 0, width2 / 3 - 6, hh);
     context.fillRect(0, 0, width2, 14);
     context.fillStyle = '#F4EBD6'; context.beginPath(); context.arc(width2 / 2, hh / 2 + 6, 30, 0, Math.PI * 2); context.fill();
     farmIcon({ context, kind: 'sprig', x: width2 / 2, y: hh / 2 + 6, scale: 46 });
@@ -163,7 +165,7 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
     const post = mesh({ geo: G.box, material: TIMBER, x: cx + scale3 * 0.4, y: top + 0.2, z: Z1 - 0.1 }); post.scale.set(0.06, 0.34, 0.06); lo.add(post);
   }
   quietly(() => {
-    const second = mesh({ geo: rbox({ width: 1.1, height: 0.41, depth: 0.05, radius: 0.02 }), material: board.material as Material[], x: cx, y: top + 0.42, z: Z1 - 0.15 });
+    const second = mesh({ geo: rbox({ width: 1.1, height: 0.41, depth: 0.05, radius: 0.02 }), material: board.material, x: cx, y: top + 0.42, z: Z1 - 0.15 });
     second.rotation.x = -0.45; hi.add(second);
     for (const scale4 of [-1, 1]) rounded.add({ geo: tube({ top: 0.03, bottom: 0.035, height: 0.34, sides: 8 }), color: TIMBER, x: cx + scale4 * 0.4, y: top + 0.2, z: Z1 - 0.1 });
   });
@@ -181,7 +183,7 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
   const rake = new Group(); rake.position.set(lx(-16.0), Y0, Z1 + 0.1); rake.rotation.x = -0.16; shed.add(rake);
   const handle = mesh({ geo: G.cyl, material: 0x9A7A4E, x: 0, y: 0.62, z: 0, cast: true }); handle.scale.set(0.022, 1.24, 0.022); rake.add(handle);
   const head: Part[] = [{ geo: G.box, at: [0, 1.24, 0], scale: [0.34, 0.04, 0.04] }];
-  for (let i = 0; i < 6; i++) head.push({ geo: G.box, at: [-0.15 + i * 0.06, 1.24, 0.04], scale: [0.015, 0.015, 0.08] });
+  for (let i = 0; i < SHED_HEAD_COUNT; i++) head.push({ geo: G.box, at: [-0.15 + i * 0.06, 1.24, 0.04], scale: [0.015, 0.015, 0.08] });
   rake.add(mesh({ geo: bake(head), material: 0x6E7378, x: 0, y: 0, z: 0, cast: true }));
 }
 
@@ -192,7 +194,7 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
   for (const x of [-13.55, -12.35]) {
     boxes.push({ geo: G.box, at: [lx(x), Y0 + 0.12, lz(8.68)], scale: [0.62, 0.24, 0.28] });
     soil.push({ geo: G.box, at: [lx(x), Y0 + 0.235, lz(8.68)], scale: [0.56, 0.02, 0.22] });
-    for (let i = 0; i < 5; i++) shoots.push({ geo: G.cone, at: [lx(x) - 0.22 + i * 0.11, Y0 + 0.31, lz(8.68) + (i % 2 ? 0.04 : -0.04)], scale: [0.045, 0.16, 0.045] });
+    for (let i = 0; i < SHED_SHOOTS_COUNT; i++) shoots.push({ geo: G.cone, at: [lx(x) - 0.22 + i * 0.11, Y0 + 0.31, lz(8.68) + (i % 2 ? 0.04 : -0.04)], scale: [0.045, 0.16, 0.045] });
   }
   lo.add(mesh({ geo: bake(boxes), material: 0x8A6240, x: 0, y: 0, z: 0, cast: true }));
   round(boxes, 0x8A6240, 0.03);
@@ -224,29 +226,26 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
   detail(barrowLo, barrowHi);
 }
 
-// ---------- the sacks ----------
-/**
- * Where the pallet stands: on the ground just north of the deck, by the shed's north-east corner, where neither its
- * eaves nor the water wheel hide it from the camera.
- */
+
+
 const PALLET = { x: lx(-14.1), z: lz(5.42), y: 0 };
 {
   const slats: Part[] = [];
-  for (let i = 0; i < 3; i++) slats.push({ geo: G.box, at: [PALLET.x, PALLET.y + 0.07, PALLET.z - 0.16 + i * 0.16], scale: [0.95, 0.03, 0.12] });
+  for (let i = 0; i < SHED_SLATS_COUNT; i++) slats.push({ geo: G.box, at: [PALLET.x, PALLET.y + 0.07, PALLET.z - 0.16 + i * 0.16], scale: [0.95, 0.03, 0.12] });
   for (const dx of [-0.4, 0, 0.4]) slats.push({ geo: G.box, at: [PALLET.x + dx, PALLET.y + 0.03, PALLET.z], scale: [0.08, 0.06, 0.46] });
   lo.add(mesh({ geo: bake(slats), material: 0xA27A4E, x: 0, y: 0, z: 0, cast: true }));
   round(slats, 0xA27A4E, 0.012);
 }
 quietly(() => hi.add(rounded.mesh()));
-/** Each fertilizer, in order: its sack's colour and the drawing on its label. */
+
 const SACKS: { color: number; label: FarmIcon }[] = [
   { color: 0x7A5230, label: 'leaves' }, // compost
-  { color: 0x4F7FA6, label: 'fish' }, // fish meal
+  { color: 0x4F7FA6, label: 'fish' }, 
   { color: 0xEDE3CC, label: 'spring' }, // spring minerals
 ];
-/** Two side by side on the pallet, the third on top of them. */
+
 const SACK_AT: [number, number, number][] = [[-0.23, 0.2, 0], [0.23, 0.2, 0.02], [0, 0.4, 0.01]];
-/** A sack for each level of fertilizer bought, lying on the pallet in front of the shed. */
+
 export const sacks: Object3D[] = SACKS.map(({ color, label }, i) => {
   const group = new Group();
   const [dx, y, dz] = SACK_AT[i];
@@ -275,7 +274,7 @@ export const sacks: Object3D[] = SACKS.map(({ color, label }, i) => {
   return group;
 });
 
-/** Opens the shed (with the takeout kiosk). Returns it for the pop-in; unless `silent`, points the way to it. */
+
 export function openShed({ silent = false }: { silent?: boolean } = {}): Object3D[] {
   shedYard.open = true;
   shed.visible = true;

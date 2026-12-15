@@ -1,9 +1,9 @@
-// The village east past her house (backdrop.ts), for the wide shots: a dozen houses like hers, as her house is drawn on
-// Low (rain.ts) with a little more on it, along a lane that runs north and south past the end of her path, and a
-// white chapel facing down her path at the junction. Each house has a plinth, corner boards, a gable roof with eaves,
-// a ridge and a chimney, a door under a little hood, lit windows in white frames and a white picket fence like hers along
-// its front; snow on the roofs in winter. Her house's own colours (propsWorld.ts) and the palette's.
-// Four meshes: the houses and their fences, their lit windows, the snow and the lane. Fixed places, the same every visit.
+
+
+
+
+
+
 import {
   BoxGeometry, BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, Quaternion, Vector3,
@@ -14,20 +14,25 @@ import { C } from './palette';
 import { DOOR, FASCIA, SHUTTER, TILE, TRIM, WALL } from './propsWorld';
 import { PAL, seasonal, type Swatch } from './season';
 
-/** The lane's line (x along it, by z), how far it runs, and where her path meets it. */
+const HOUSE_ROW_LIMIT = 5;
+const HOUSE_DISTANCE_THRESHOLD = 3.2;
+const VILLAGE_STEP_COUNT = 4;
+
+
+
 const LANE = { x: 43, z0: -14, z1: 26, w: 2.4 };
 const laneX = (z: number) => LANE.x + 1.2 * Math.sin(z / 9);
-/** Where her path (rain.ts) carries on as a lane to the village's, from behind her yard. */
+
 const LINK = { x0: 25.2, z: HOUSE_PATH_Z, w: 1.6 };
 const SNOWY: Swatch = [1, 0, 0, 0];
 
-/** Coloured triangles, gathered into one mesh: boxes and gable ends, placed by a house's own matrix. */
+
 class Paint {
   pos: number[] = []; col: number[] = [];
   private unit = new BoxGeometry(1, 1, 1).toNonIndexed();
   private matrix = new Matrix4(); private rotation = new Quaternion(); private angles = new Euler(); private vector = new Vector3(); private color2 = new Color();
   constructor(public at = new Matrix4()) {}
-  /** A box `w` × `h` × `d` with its middle at (x, y, z) in the house's space, turned `rz` about its length. */
+  
   box({ width, height, depth: distance, colour, x, y, z, rz = 0 }: { width: number; height: number; depth: number; colour: number; x: number; y: number; z: number; rz?: number }) {
     this.matrix.compose(this.vector.set(x, y, z), this.rotation.setFromEuler(this.angles.set(0, 0, rz)), new Vector3(width, height, distance)).premultiply(this.at);
     const point = this.unit.attributes.position;
@@ -37,7 +42,7 @@ class Paint {
       this.pos.push(this.vector.x, this.vector.y, this.vector.z); this.col.push(this.color2.r, this.color2.g, this.color2.b);
     }
   }
-  /** One triangle, its corners in the house's space. */
+  
   tri(colour: number, ...corners: [number, number, number][]) {
     this.color2.setHex(colour);
     for (const [x, y, z] of corners) {
@@ -60,10 +65,7 @@ const LOOKS: Look[] = [
   { wall: C.enamel, roof: FASCIA, door: DOOR }, { wall: TRIM, roof: C.navy, door: C.timber }, { wall: C.paper, roof: TILE, door: C.slate },
 ];
 
-/**
- * A house like hers, `w` across its front (which faces -x in its own space), `d` along it and its walls `h` tall, put
- * in place by `at`, into the houses, the lit windows, the snow and the fences.
- */
+
 function house({ at, width, depth: distance, height, look, into }: { at: Matrix4; width: number; depth: number; height: number; look: Look; into: { body: Paint; glow: Paint; snow: Paint; fence: Paint } }) {
   const { body, glow, snow, fence } = into;
   for (const paint of [body, glow, snow, fence]) paint.at = at;
@@ -80,7 +82,7 @@ function house({ at, width, depth: distance, height, look, into }: { at: Matrix4
     const nx = scale2 * Math.sin(angle), ny = Math.cos(angle), mx = scale2 * span / 2, my = height + rise / 2;
     body.box({ width: slope + 0.14, height: 0.12, depth: deep + 0.1, colour: look.roof, x: mx + nx * 0.06, y: my + ny * 0.06, z: 0, rz: -scale2 * angle });
     // the tiles' rows, as lines across the slope
-    for (let row = 1; row < 5; row++) {
+    for (let row = 1; row < HOUSE_ROW_LIMIT; row++) {
       const along = -slope / 2 + row * slope / 5;
       body.box({ width: 0.05, height: 0.03, depth: deep + 0.1, colour: shade(look.roof, 0.82), x: mx + scale2 * Math.cos(angle) * along + nx * 0.13, y: my - Math.sin(angle) * along + ny * 0.13, z: 0, rz: -scale2 * angle });
     }
@@ -104,7 +106,7 @@ function house({ at, width, depth: distance, height, look, into }: { at: Matrix4
     glow.box({ width: gx, height: 0.8, depth: gz, colour: 0xFFD98A, x: across ? x : x - 0.01, y: 1.35, z: across ? z + Math.sign(z) * 0.01 : z });
     body.box({ width: across ? 0.05 : 0.08, height: 0.82, depth: across ? 0.08 : 0.05, colour: TRIM, x: across ? x : x - 0.02, y: 1.35, z: across ? z + Math.sign(z) * 0.02 : z });
   };
-  for (const scale4 of [-1, 1]) if (distance > 3.2) pane({ x: x0 - 0.03, z: scale4 * (distance / 2 - 0.9), across: false });
+  for (const scale4 of [-1, 1]) if (distance > HOUSE_DISTANCE_THRESHOLD) pane({ x: x0 - 0.03, z: scale4 * (distance / 2 - 0.9), across: false });
   for (const scale5 of [-1, 1]) pane({ x: 0, z: scale5 * (distance / 2 + 0.03), across: true });
   // a white picket fence along the front garden, like her yard's, open at the gate
   const fx = x0 - 1.7;
@@ -116,7 +118,7 @@ function house({ at, width, depth: distance, height, look, into }: { at: Matrix4
   }
 }
 
-/** The village, and the pines among its houses (added through `pine`: the hills' own, backdrop.ts). */
+
 export function village(pine: (x: number, z: number, size: number) => void) {
   // (the fences are painted in with the houses: one mesh for both)
   const body = new Paint(), into = { body, glow: new Paint(), snow: new Paint(), fence: body };
@@ -172,7 +174,7 @@ export function village(pine: (x: number, z: number, size: number) => void) {
     // the spire: four faces up to a point
     const sy = th + 0.08, sh = 3.2, radius = tw / 2 + 0.12;
     const c4: [number, number][] = [[-radius, -radius], [radius, -radius], [radius, radius], [-radius, radius]];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < VILLAGE_STEP_COUNT; i++) {
       const [ax, az] = c4[i], [bx, bz] = c4[(i + 1) % 4];
       body.tri(C.slate, [tx + ax, sy, az], [tx, sy + sh, 0], [tx + bx, sy, bz]);
     }

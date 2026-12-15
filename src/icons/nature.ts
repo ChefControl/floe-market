@@ -1,16 +1,22 @@
-// Icons for seasons, weather and marks, keyed by the emoji they stand for (icons.ts gathers them). Drawn with the kit (kit.ts), the
-// design book's Icons section has the rules.
+
+
 import {
   type Ctx, type Drawing, CREAM, DEEP_GOLD, DEEP_RED, GOLD, PINK, RED, SKIN, TAU,
   bar, blob, box, dot, flat, heartPath, inside, line, oval, poly, solid,
 } from './kit';
+
+const SUN_STEP_COUNT = 8;
+const BLOSSOM_STEP_COUNT = 5;
+const PATH_STEP_COUNT = 5;
+const PATH_STEP_COUNT_2 = 6;
+
 const COUNTERCLOCKWISE = true;
 
 
-// colours of their own: an orange for flames and autumn leaves, ice for frost, blossom pink (and its deeper base), and a hand's shading
+
 const ORANGE = '#F08A3C', DEEP_ORANGE = '#D9622B', ICE = '#BFE8F7', BLOSSOM = '#F9B4C6', PETAL_BASE = '#F38BA6', SKIN_LINE = '#C98E62';
 
-/** A star with `n` points, from radius `r` to `ri` between them, its first point at angle `a0`. */
+
 function starPath({ context, x, y, count, radius, ri, a0 = -Math.PI / 2 }: { context: Ctx; x: number; y: number; count: number; radius: number; ri: number; a0?: number }) {
   for (let i = 0; i < count * 2; i++) {
     const angle = a0 + (i * Math.PI) / count, factor = i % 2 ? ri : radius;
@@ -21,10 +27,10 @@ function starPath({ context, x, y, count, radius, ri, a0 = -Math.PI / 2 }: { con
 
 // ---------- the seasons ----------
 
-/** ☀ Summer: a gold sun, its rays all round. */
+
 function sun(context: Ctx) {
   solid(context, GOLD, () => {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < SUN_STEP_COUNT; i++) {
       const angle = (i * TAU) / 8, sine = Math.sin(angle), cosine = Math.cos(angle);
       context.moveTo(cosine * 46, sine * 46);
       context.lineTo(cosine * 30 - sine * 10, sine * 30 + cosine * 10); context.lineTo(cosine * 30 + sine * 10, sine * 30 - cosine * 10); context.closePath();
@@ -34,7 +40,7 @@ function sun(context: Ctx) {
   flat(context, 'rgba(255,255,255,.45)', () => oval({ context, x: -10, y: -11, rx: 9, ry: 6, rot: -0.7 }));
 }
 
-/** 🌸 Spring: a cherry blossom, five round pink petals apart, each with its notch, round a deep-pink heart and stamens. */
+
 function blossom(context: Ctx) {
   context.translate(0, 3); context.rotate(-0.12);
   const petal = () => {
@@ -45,7 +51,7 @@ function blossom(context: Ctx) {
     context.bezierCurveTo(27, -30, 16, -10, 0, -4);
     context.closePath();
   };
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < BLOSSOM_STEP_COUNT; i++) {
     context.save(); context.rotate((i * TAU) / 5);
     solid(context, BLOSSOM, petal);
     inside(context, petal, () => flat(context, PETAL_BASE, () => oval({ context, x: 0, y: -8, rx: 9, ry: 14 })));
@@ -54,14 +60,14 @@ function blossom(context: Ctx) {
   }
   solid(context, PINK, () => dot({ context, x: 0, y: 0, radius: 12 }));
   line({ context, color: DEEP_RED, width: 3, path: () => {
-    for (let i = 0; i < 5; i++) { const angle = -Math.PI / 2 + ((i + 0.5) * TAU) / 5; context.moveTo(Math.cos(angle) * 6, Math.sin(angle) * 6); context.lineTo(Math.cos(angle) * 19, Math.sin(angle) * 19); }
+    for (let i = 0; i < PATH_STEP_COUNT; i++) { const angle = -Math.PI / 2 + ((i + 0.5) * TAU) / 5; context.moveTo(Math.cos(angle) * 6, Math.sin(angle) * 6); context.lineTo(Math.cos(angle) * 19, Math.sin(angle) * 19); }
   } });
-  flat(context, DEEP_GOLD, () => { for (let i = 0; i < 5; i++) { const angle = -Math.PI / 2 + ((i + 0.5) * TAU) / 5; dot({ context, x: Math.cos(angle) * 19, y: Math.sin(angle) * 19, radius: 4 }); } });
+  flat(context, DEEP_GOLD, () => { for (let i = 0; i < BLOSSOM_STEP_COUNT; i++) { const angle = -Math.PI / 2 + ((i + 0.5) * TAU) / 5; dot({ context, x: Math.cos(angle) * 19, y: Math.sin(angle) * 19, radius: 4 }); } });
   flat(context, DEEP_RED, () => dot({ context, x: 0, y: 0, radius: 5 }));
   flat(context, 'rgba(255,255,255,.45)', () => oval({ context, x: -9, y: -30, rx: 4, ry: 7, rot: -0.5 }));
 }
 
-/** One fallen leaf, `len` long, its stalk at (x, y), pointing at `a`. */
+
 function autumnLeaf({ context, color, vein, x, y, first, len, width }: { context: Ctx; color: string; vein: string; x: number; y: number; first: number; len: number; width: number }) {
   context.save(); context.translate(x, y); context.rotate(first);
   bar({ context, color: vein, width: 4, path: () => { context.moveTo(-10, 0); context.lineTo(4, 0); } });
@@ -73,16 +79,16 @@ function autumnLeaf({ context, color, vein, x, y, first, len, width }: { context
   context.restore();
 }
 
-/** 🍂 Autumn: two fallen leaves, one orange, one rusty red. */
+
 function fallenLeaves(context: Ctx) {
   autumnLeaf({ context, color: RED, vein: DEEP_RED, x: -36, y: 28, first: -0.12, len: 80, width: 26 });
   autumnLeaf({ context, color: ORANGE, vein: DEEP_ORANGE, x: -36, y: 28, first: -0.88, len: 86, width: 26 });
 }
 
-/** ❄ Winter (and the arcade's Freeze): an icy snowflake, six branched arms. */
+
 function snowflake(context: Ctx) {
   bar({ context, color: ICE, width: 7, path: () => {
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < PATH_STEP_COUNT_2; i++) {
       const angle = -Math.PI / 2 + (i * TAU) / 6;
       const at = (radius: number, da = 0) => [Math.cos(angle + da) * radius, Math.sin(angle + da) * radius];
       context.moveTo(0, 0); context.lineTo(...(at(39) as [number, number]));
@@ -98,7 +104,7 @@ function snowflake(context: Ctx) {
 
 // ---------- weather and light ----------
 
-/** 🌙 Nightfall: a gold crescent moon, a little star in its hollow. */
+
 function moon(context: Ctx) {
   context.save(); context.translate(6, 2);
   // the big circle, less a smaller one bitten out of its upper right
@@ -118,7 +124,7 @@ function moon(context: Ctx) {
   context.restore();
 }
 
-/** 🔥 Fire (the pot's heat, the arcade's Fire): an orange flame round a gold heart. */
+
 function flame(context: Ctx) {
   solid(context, ORANGE, () => {
     context.moveTo(0, 46);
@@ -141,7 +147,7 @@ function flame(context: Ctx) {
   flat(context, 'rgba(255,255,255,.35)', () => oval({ context, x: -24, y: 10, rx: 5, ry: 11, rot: 0.2 }));
 }
 
-/** ⚡ The arcade's Electric: a gold lightning bolt. */
+
 function bolt(context: Ctx) {
   solid(context, GOLD, () => poly(context, 4, -46, 32, -46, 14, -12, 34, -12, -16, 46, -4, 2, -28, 2));
   flat(context, 'rgba(255,255,255,.45)', () => poly(context, 9, -40, 22, -40, 6, -10, -1, -10));
@@ -149,7 +155,7 @@ function bolt(context: Ctx) {
 
 // ---------- marks ----------
 
-/** ❗ Look here: a red exclamation mark (over a hatch or a door). */
+
 function exclaim(context: Ctx) {
   solid(context, RED, () => {
     context.moveTo(-15, -32); context.arc(0, -32, 15, Math.PI, TAU);
@@ -159,7 +165,7 @@ function exclaim(context: Ctx) {
   flat(context, 'rgba(255,255,255,.4)', () => oval({ context, x: -6, y: -32, rx: 4, ry: 9, rot: 0.1 }));
 }
 
-/** 💥 The Slam: a red impact burst, a gold flash inside. */
+
 function burst(context: Ctx) {
   const ring = (radius: number[], factor: number) => {
     radius.forEach((value, i) => {
@@ -176,7 +182,7 @@ function burst(context: Ctx) {
   flat(context, CREAM, () => dot({ context, x: 0, y: 0, radius: 8 }));
 }
 
-/** ✋ Press (an arcade move): a friendly open palm facing us, fingers a little spread, thumb out, in the chef's white cuff. */
+
 function hand(context: Ctx) {
   context.save(); context.translate(3, -2);
   blob(context, SKIN, () => {
@@ -192,7 +198,7 @@ function hand(context: Ctx) {
   context.restore();
 }
 
-/** 👆 The touch hint: a fist from the back, three knuckles and the thumb folded across, its index finger up to tap. */
+
 function pointUp(context: Ctx) {
   context.save(); context.translate(2, 0); context.rotate(-0.12);
   blob(context, SKIN, () => {
@@ -209,7 +215,7 @@ function pointUp(context: Ctx) {
   context.restore();
 }
 
-/** ❤ The arcade's health: a red heart. */
+
 function heart(context: Ctx) {
   context.save(); context.translate(0, 3);
   solid(context, RED, () => heartPath(context));

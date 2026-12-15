@@ -1,5 +1,5 @@
-// Icons for the HUD, settings and the buttons, keyed by the emoji they stand for (icons.ts gathers them). Drawn with the kit (kit.ts), the
-// design book's Icons section has the rules.
+
+
 import {
   type Ctx, type Drawing, BLUE, CREAM, DEEP_GOLD, DEEP_RED, GOLD, INK, NIGHT, RED, SKY, STEEL, TAU, WOOD,
   bar, blob, box, dot, flat, inside, line, oval, poly, solid,
@@ -9,7 +9,7 @@ const COUNTERCLOCKWISE = true;
 
 const SHINE = 'rgba(255,255,255,.4)';
 
-/** ⚙️ The settings button: a steel gear with eight teeth and a hole through its middle. */
+
 function gear(context: Ctx) {
   const teeth = 8, right = 44, radius = 33, hole = 12;
   const path = () => {
@@ -31,7 +31,7 @@ function gear(context: Ctx) {
   flat(context, SHINE, () => oval({ context, x: -20, y: -18, rx: 6, ry: 9, rot: 0.8 }));
 }
 
-/** 🏆 The scoreboard button: a gold cup with two handles on a wooden plinth. */
+
 function trophy(context: Ctx) {
   bar({ context, color: DEEP_GOLD, width: 6, path: () => {
     context.moveTo(-24, -32); context.bezierCurveTo(-46, -32, -44, -4, -18, 0);
@@ -44,13 +44,13 @@ function trophy(context: Ctx) {
   flat(context, GOLD, () => box({ context, x: -10, y: 30, width: 20, height: 7, radius: 2 }));
 }
 
-/** The speaker that 🔊 and 🔇 share: a steel box and its cone, facing right. */
+
 function speaker(context: Ctx) {
   blob(context, STEEL, () => { box({ context, x: -44, y: -14, width: 20, height: 28, radius: 4 }); poly(context, -28, -14, -4, -34, -4, 34, -28, 14); });
   flat(context, SHINE, () => box({ context, x: -40, y: -10, width: 6, height: 12, radius: 3 }));
 }
 
-/** 🔊 Sound on: the speaker, two sound waves coming out of it. */
+
 function loud(context: Ctx) {
   context.translate(2, 0);
   speaker(context);
@@ -60,13 +60,13 @@ function loud(context: Ctx) {
   } });
 }
 
-/** 🔇 Muted: the speaker with a red cross where its sound was. */
+
 function muted(context: Ctx) {
   speaker(context);
   bar({ context, color: RED, width: 7, path: () => { context.moveTo(12, -16); context.lineTo(40, 16); context.moveTo(40, -16); context.lineTo(12, 16); } });
 }
 
-/** ☁️ Cloud save: a white puffy cloud. */
+
 function cloud(context: Ctx) {
   const shape = () => {
     dot({ context, x: -22, y: 8, radius: 18 }); dot({ context, x: -2, y: -8, radius: 24 }); dot({ context, x: 22, y: 2, radius: 18 });
@@ -77,7 +77,7 @@ function cloud(context: Ctx) {
   flat(context, SHINE, () => oval({ context, x: -10, y: -18, rx: 8, ry: 5, rot: -0.5 }));
 }
 
-/** A four-pointed sparkle at (x, y), `r` from the middle to each point. */
+
 function sparkle({ context, x, y, radius }: { context: Ctx; x: number; y: number; radius: number }) {
   const factor = radius * 0.16;
   solid(context, GOLD, () => {
@@ -89,14 +89,14 @@ function sparkle({ context, x, y, radius }: { context: Ctx; x: number; y: number
     context.closePath();
   });
 }
-/** ✨ Graphics: three gold sparkles, one big and two small. */
+
 function sparkles(context: Ctx) {
   sparkle({ context, x: -8, y: 8, radius: 36 });
   sparkle({ context, x: 28, y: -26, radius: 17 });
   sparkle({ context, x: 30, y: 30, radius: 12 });
 }
 
-/** 🕹️ Controls (and the arcade): a red-topped joystick on a dark base with a gold button. */
+
 function joystick(context: Ctx) {
   solid(context, '#55636F', () => { context.moveTo(-42, 42); context.lineTo(-34, 14); context.lineTo(34, 14); context.lineTo(42, 42); context.closePath(); });
   flat(context, '#7A8894', () => poly(context, -32, 18, 32, 18, 34, 25, -34, 25));
@@ -107,7 +107,7 @@ function joystick(context: Ctx) {
   solid(context, GOLD, () => oval({ context, x: -22, y: 31, rx: 8, ry: 4 }));
 }
 
-/** 👕 Your look: a T-shirt from the wardrobe, sky blue with a darker collar. */
+
 function tshirt(context: Ctx) {
   solid(context, SKY, () => {
     context.moveTo(-12, -38); context.quadraticCurveTo(0, -28, 12, -38);
@@ -119,7 +119,7 @@ function tshirt(context: Ctx) {
   flat(context, SHINE, () => box({ context, x: -20, y: -12, width: 7, height: 28, radius: 3.5 }));
 }
 
-/** 🎲 Surprise me: a white die, three of its faces showing, the red one-spot on top. */
+
 function die(context: Ctx) {
   solid(context, CREAM, () => box({ context, x: -36, y: -12, width: 54, height: 52, radius: 6 }));
   solid(context, '#E6DBC0', () => poly(context, 18, -12, 40, -30, 40, 20, 18, 40));
@@ -129,7 +129,7 @@ function die(context: Ctx) {
   flat(context, INK, () => { oval({ context, x: 29, y: -12, rx: 3, ry: 4 }); oval({ context, x: 29, y: 18, rx: 3, ry: 4 }); });
 }
 
-/** 🐞 Report a bug: a chubby red ladybird from above, a big black head with two friendly eyes, four big spots. */
+
 function ladybird(context: Ctx) {
   // stubby legs and two curled feelers, under everything
   line({ context, color: INK, width: 5, path: () => {
@@ -151,7 +151,7 @@ function ladybird(context: Ctx) {
   flat(context, 'rgba(232,96,122,.75)', () => { oval({ context, x: -15, y: -11, rx: 4, ry: 2.6 }); oval({ context, x: 15, y: -11, rx: 4, ry: 2.6 }); });
 }
 
-/** 🖍️ Draw-a-Bug: a red crayon at a slant, its paper wrapper banded dark. */
+
 function crayon(context: Ctx) {
   context.save(); context.rotate(-Math.PI / 4);
   solid(context, RED, () => { context.moveTo(20, -12); context.lineTo(43, -4); context.quadraticCurveTo(47, 0, 43, 4); context.lineTo(20, 12); context.closePath(); });
@@ -165,7 +165,7 @@ function crayon(context: Ctx) {
   context.restore();
 }
 
-/** 🗑️ Toss: a steel bin with its lid and handle, ribs down its side. */
+
 function bin(context: Ctx) {
   const body = () => poly(context, -30, -22, 30, -22, 24, 42, -24, 42);
   solid(context, STEEL, body);
@@ -176,7 +176,7 @@ function bin(context: Ctx) {
   solid(context, STEEL, () => box({ context, x: -38, y: -32, width: 76, height: 11, radius: 5 }));
 }
 
-/** 🛒 Buy: a shopping trolley, its red wire basket on a steel frame, the handle up the back and two black wheels. */
+
 function trolley(context: Ctx) {
   context.save(); context.translate(2, -1); context.scale(0.92, 0.92);
   // the basket: its back edge runs along the frame, its floor level with the bottom rail
@@ -200,7 +200,7 @@ function trolley(context: Ctx) {
   context.restore();
 }
 
-/** 💬 Talk: a white speech bubble, its tail down to the left, three dots inside: bubble and tail one outlined shape. */
+
 function talk(context: Ctx) {
   const loser = -44, right = 44, time = -36, end = 22, radius = 20;
   solid(context, CREAM, () => {
@@ -217,7 +217,7 @@ function talk(context: Ctx) {
   flat(context, SHINE, () => oval({ context, x: -26, y: -25, rx: 9, ry: 4, rot: -0.2 }));
 }
 
-/** 🛡️ The privacy notice: a blue shield, its left half lighter, with a gold tick across it. */
+
 function shield(context: Ctx) {
   const path = () => {
     context.moveTo(0, -44);

@@ -1,13 +1,13 @@
-// A win's last moment, the player's (fight.ts's FINISH, gong.ts, dohyo.ts): a scene at the straw, the ring held,
-// where presses shove the boss back over it; then his finisher slows to a crawl and holds just before he lands, for a
-// flick down to slam him.
+
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
-/** A rush on Hakkaku won with `n` of his 100 turned, up to the fight, the player at the bar. */
+
 async function wonBy(count: number) {
   const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
   const [cellar, plan, fight, gong, dohyo] = await Promise.all([
@@ -20,12 +20,12 @@ async function wonBy(count: number) {
   expect(compute().rush).toMatchObject({ turned: count, win: true });
   game.runUntil(() => compute().bout.phase === 'fight', 10);
   const key = (key2: string) => { game.press(key2); game.run(1 / 60); game.press(key2, 'keyup'); };
-  /** Presses `n` times, `rate` a second. */
+  
   const mash = (count2: number, rate: number) => { for (let i = 0; i < count2; i++) { key(' '); game.run(1 / rate - 1 / 60); } };
   return { g: game, fight, gong, dohyo, F: compute, key, mash };
 }
 
-/** A rush on Hakkaku lost with `n` of his 100 turned, up to the fight. */
+
 async function lostBy(count: number) {
   const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
   const [cellar, plan, fight] = await Promise.all([import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight')]);
@@ -76,8 +76,8 @@ describe('the finish', () => {
     // (↓ in the push: nothing)
     key('ArrowDown');
     expect(fin2.step).toBe('push');
-    // the push: five a second (one finger's mashing) drives him over before it runs out, and the fight's over: his
-    // finisher, the epic
+    
+    
     const money = g.wallet.money;
     mash(17, 5);
     g.runUntil(() => fin2.step !== 'push', 1);
@@ -137,8 +137,8 @@ describe('the finish', () => {
     expect(f2.held).toBeGreaterThan(fINISH.holdFor);
     radius.g.runUntil(() => !radius.fight.finish(), 3);
     expect(radius.F().bout.phase).toBe('pay');
-    // (a move's slam is on its big impact: the catfish's epic, the crash into the ring before his skips, not the last
-    // skip, where he's down for good)
+    
+    
     const { animOf, hitsOf, landsOf, EPIC } = await import('../src/finishers');
     expect(hitsOf(null, 'push')).toBe(landsOf(null, 'push'));
     expect(EPIC.catfish.hits).toBeLessThan(EPIC.catfish.lands - 0.5);

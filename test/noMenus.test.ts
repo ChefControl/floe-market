@@ -4,7 +4,7 @@ import indexHtml from '../index.html?raw';
 import '../src/noMenus';
 
 const elementById = (id: string) => document.getElementById(id)!;
-/** Sends a cancellable event at an element, and says whether the game took its default. */
+
 const stopped = (target: EventTarget, type: string) => {
   const event = new Event(type, { bubbles: true, cancelable: true });
   target.dispatchEvent(event);

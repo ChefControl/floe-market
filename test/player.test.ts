@@ -72,7 +72,7 @@ describe('stations', () => {
     const game = await loadGame({ tiles: bought('sushi'), back: 3, backRice: 2, cash: 20 });
     const { fishTray, ricePot, FISH_DROP, RICE_DROP, REGISTER, register, sushi } = game.restaurant;
     sushi.chefs[0].state = 'fetch'; // keep the chef from using them
-    game.placePlayer(RICE_DROP.x - 0.9, RICE_DROP.z); // near the pad's edge is near enough
+    game.placePlayer(RICE_DROP.x - 0.9, RICE_DROP.z); 
     game.run(1);
     expect(ricePot.items).toHaveLength(2);
     expect(game.player.back.items).toHaveLength(3); // the fish stays in the arms
@@ -102,7 +102,7 @@ describe('stations', () => {
     const point = game.player.g.position;
     const at = (x: number, z: number) => { game.placePlayer(x, z); game.run(0.02); return [point.x, point.z]; };
     expect(at(0, 9.0)[1]).toBeCloseTo(11.25); // dead centre of the bar: out the front
-    expect(at(-5.0, 9.0)[0]).toBeCloseTo(-6.45); // round its end
+    expect(at(-5.0, 9.0)[0]).toBeCloseTo(-6.45); 
     expect(at(0, 2.4)[1]).toBeCloseTo(1.8); // kitchen line: out the shallow side
     expect(at(-6.1, 2.6)[0]).toBeCloseTo(-6.3);
     expect(at(6.5, 14.0)[1]).toBeCloseTo(13.7); // the register desk
@@ -137,7 +137,7 @@ describe('stations', () => {
     game.press('d');
     game.run(2);
     expect(point.x).toBeCloseTo(11.5); // the back of the counter
-    expect(point.y).toBeCloseTo(0.15, 2); // level with the restaurant's floor
+    expect(point.y).toBeCloseTo(0.15, 2); 
     game.press('d', 'keyup');
     const at = (x: number, z: number) => { game.placePlayer(x, z); game.run(0.02); return [point.x, point.z]; };
     // its north wall, in line with the restaurant's (the beach's sand, beach.ts, starts a step beyond it)
@@ -265,8 +265,8 @@ describe('buying', () => {
     const tile = game.player.onTile!;
     expect(buy.textContent).toBe('🛒Hold');
     expect(buy.getAttribute('aria-label')).toBe('Hold to buy');
-    expect(buy.style.getPropertyValue('--paid')).toBe('0'); // nothing paid yet: an empty ring
-    // a short tap pays a little, and the ring shows it
+    expect(buy.style.getPropertyValue('--paid')).toBe('0'); 
+    
     buy.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'mouse' }));
     game.run(0.1);
     buy.dispatchEvent(new Event('pointerup'));
@@ -410,8 +410,8 @@ describe('buying', () => {
     expect(part).toBeLessThan(35);
     buy.dispatchEvent(new Event('pointerup'));
     game.run(0.5);
-    expect(game.wallet.money).toBe(part); // let go: it stops
-    // walking off with it held lets go too
+    expect(game.wallet.money).toBe(part); 
+    
     buy.dispatchEvent(new Event('pointerdown'));
     game.placePlayer(0, -3);
     game.run(0.1);

@@ -1,6 +1,6 @@
-// The demo build's tool panel (`vite build --mode demo`), for trying the game on a phone: the frame rate and how much
-// is drawn, Potato, Low or High, a stage 1, 2 or 3 game to jump into (stage 3 with as many of its bosses beaten as you
-// like, and the cellar as won or all bought), and money to spend. The game itself never loads this (main.ts).
+
+
+
 import { CHIP, BOSSES } from './fight';
 import { DEMO, marketSave } from './fuguDemo';
 import { choose, gfx } from './graphics';
@@ -8,6 +8,12 @@ import { level } from './layout';
 import { renderer } from './render';
 import { replaceSave } from './save';
 import { addMoney } from './wallet';
+
+const MARKS_NOW_STAGE_VALUE = 3;
+const MARKS_MODEL_LIMIT = 1e6;
+const DEMO_NOW_STAGE_VALUE = 3;
+const DEMO_THRESHOLD_LIMIT = 1000;
+
 
 const css = `
 #demo{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:60;
@@ -23,10 +29,10 @@ const css = `
 #demo .sub{border-top:1px solid #E8F1F6;padding-top:6px;color:#5A6B78}
 #demo .stats{font-variant-numeric:tabular-nums;color:#5A6B78}`;
 
-/** What this visit was opened as (fuguDemo.ts reads the same address): a stage, and in the cellar, how far in. */
+
 const uRLSearchParams = new URLSearchParams(location.search);
 const now = { stage: uRLSearchParams.has('cellar') ? 3 : uRLSearchParams.get('stage') === '1' ? 1 : 2, beaten: Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0)), full: uRLSearchParams.has('full') };
-/** Money a button adds, as cash up top and in Fugu Chips down in the cellar. */
+
 const GIFTS = [100_000, 1_000_000];
 
 const el = document.createElement('div');
@@ -47,18 +53,18 @@ document.body.appendChild(el);
 const box = el.querySelector<HTMLElement>('.box')!, stats = el.querySelector<HTMLElement>('#demoStats')!;
 el.querySelector('#demo>button')!.addEventListener('click', () => { box.hidden = !box.hidden; });
 
-/** Lights the buttons for what's on now, and words the money ones for where the player is. */
+
 function marks() {
   const on = (sel: string, key: string, value: string) => {
     for (const button of el.querySelectorAll<HTMLButtonElement>(`${sel} button`)) button.classList.toggle('on', button.dataset[key] === value);
   };
   on('#demoGfx', 'q', gfx.quality);
   on('#demoGame', 'g', String(now.stage));
-  on('#demoBeaten', 'b', now.stage === 3 ? String(now.beaten) : '');
-  on('#demoKit', 'f', now.stage === 3 ? (now.full ? '1' : '0') : '');
+  on('#demoBeaten', 'b', now.stage === MARKS_NOW_STAGE_VALUE ? String(now.beaten) : '');
+  on('#demoKit', 'f', now.stage === MARKS_NOW_STAGE_VALUE ? (now.full ? '1' : '0') : '');
   for (const button of el.querySelectorAll<HTMLButtonElement>('#demoMoney button')) {
     const model = Number(button.dataset.m);
-    button.textContent = level.down ? `+${(model / CHIP).toLocaleString('en-US')} chips` : `+$${model >= 1e6 ? model / 1e6 + 'M' : model / 1e3 + 'k'}`;
+    button.textContent = level.down ? `+${(model / CHIP).toLocaleString('en-US')} chips` : `+$${model >= MARKS_MODEL_LIMIT ? model / 1e6 + 'M' : model / 1e3 + 'k'}`;
   }
 }
 el.querySelector('#demoGfx')!.addEventListener('click', event => {
@@ -66,7 +72,7 @@ el.querySelector('#demoGfx')!.addEventListener('click', event => {
   if (label === 'potato' || label === 'low' || label === 'high') { choose(label); marks(); }
 });
 
-/** Starts over in stage 3's cellar with `beaten` of its bosses beaten, as won or with all of it bought. */
+
 const toCellar = ({ beaten, full }: { beaten: number; full: boolean }) => {
   location.search = `?stage3=on&cellar&beaten=${beaten}${full ? '&full' : ''}`;
 };
@@ -81,11 +87,11 @@ el.querySelector('#demoGame')!.addEventListener('click', event => {
 });
 el.querySelector('#demoBeaten')!.addEventListener('click', event => {
   const second = (event.target as HTMLElement).closest('button')?.dataset.b;
-  if (second !== undefined) toCellar({ beaten: +second, full: now.stage === 3 && now.full });
+  if (second !== undefined) toCellar({ beaten: +second, full: now.stage === DEMO_NOW_STAGE_VALUE && now.full });
 });
 el.querySelector('#demoKit')!.addEventListener('click', event => {
   const label = (event.target as HTMLElement).closest('button')?.dataset.f;
-  if (label !== undefined) toCellar({ beaten: now.stage === 3 ? now.beaten : 0, full: label === '1' });
+  if (label !== undefined) toCellar({ beaten: now.stage === DEMO_NOW_STAGE_VALUE ? now.beaten : 0, full: label === '1' });
 });
 el.querySelector('#demoMoney')!.addEventListener('click', event => {
   const model = Number((event.target as HTMLElement).closest('button')?.dataset.m);
@@ -100,7 +106,7 @@ renderer.render = (object, camera) => {
   calls = renderer.info.render.calls; tris = renderer.info.render.triangles;
   frames++;
   const now = performance.now();
-  if (now - since >= 1000) {
+  if (now - since >= DEMO_THRESHOLD_LIMIT) {
     stats.textContent = `${Math.round(frames * 1000 / (now - since))} fps · ${calls} draw calls · ${Math.round(tris / 1000)}k triangles · ${gfx.picked ? gfx.quality : 'auto ' + gfx.quality}`;
     frames = 0; since = now; marks();
   }

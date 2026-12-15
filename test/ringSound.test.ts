@@ -1,6 +1,6 @@
-// Stage 3's sound: the gloop ring band down in the cellar (and the café band still up on the dock), and the crowd
-// following every moment of a bout, loud below and muffled through the floor above. Heard through the Web Audio
-// stand-in (fakeAudio.ts), as in sound.test.ts.
+
+
+
 import { describe, expect, it } from 'vitest';
 import { fake, type FakeNode, type FakeParam, installFakeAudio, level, nameBuses, type Played } from './fakeAudio';
 import { bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE } from './helpers';
@@ -8,7 +8,7 @@ import { bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE } from './helpers';
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const near = (item: number, want: number) => Math.abs(item - want) < 1;
 
-/** A stage 3 game with sound on: down in the cellar (`down`), the cellar as `ring` has it. */
+
 async function ringWithSound({ down = true, ring = {} }: { down?: boolean; ring?: Record<string, unknown> } = {}) {
   installFakeAudio();
   const game2 = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: down ? 1 : 0, reviews: Array(20).fill(5), ring });
@@ -25,24 +25,24 @@ describe('the gloop ring', () => {
     const early = await ringWithSound();
     const start = tunes(early.since(() => early.play(24)));
     expect(early.audio.key.root).toBe(63); // the game's sounds in E-flat major: C minor's pentatonic
-    expect(start.some(point => point.type === 'custom' && near(point.f, hz(36)))).toBe(true); // the gloop on C2
+    expect(start.some(point => point.type === 'custom' && near(point.f, hz(36)))).toBe(true); 
     expect(start.some(point => point.type === 'sine' && near(point.f, hz(36)))).toBe(true); // and the sine under it
-    expect(start.some(point => point.f === 66)).toBe(false); // the drums come with the bosses
+    expect(start.some(point => point.f === 66)).toBe(false); 
     expect(start.some(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76))).toBe(false); // and so does the tune
 
     const half = await ringWithSound({ down: true, ring: { beaten: 2 } });
     const mid = tunes(half.since(() => half.play(24)));
     expect(mid.some(point => point.f === 66)).toBe(true); // taiko
-    expect(mid.some(point => point.kind === 'noise' && point.f === 1500)).toBe(true); // the wet slap
+    expect(mid.some(point => point.kind === 'noise' && point.f === 1500)).toBe(true); 
     expect(mid.some(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76))).toBe(false); // not the tune yet
 
     const built = await ringWithSound({ down: true, ring: RING_DONE });
     const full = tunes(built.since(() => built.play(24)));
     expect(full.some(point => point.f === 66)).toBe(true); // taiko
-    expect(full.some(point => point.f === 784)).toBe(true); // the clappers
+    expect(full.some(point => point.f === 784)).toBe(true); 
     expect(full.some(point => point.type === 'custom' && point.f > hz(57) && point.f < hz(76))).toBe(true); // the shamisen
-    expect(full.some(point => point.type === 'triangle' && point.f < 110)).toBe(true); // the low drone
-  // (it plays the ring's whole music through, in a cellar loaded twice: about 30 s on CI under coverage)
+    expect(full.some(point => point.type === 'triangle' && point.f < 110)).toBe(true); 
+  
   }, 60_000);
 
   it("plays in the cellar's damp room: a reverb and an echo on the drums, the tune and the bubbles, but not on the bass", async () => {
@@ -50,7 +50,7 @@ describe('the gloop ring', () => {
     // (the voices kept wired up after they end, to follow where each one goes)
     fake.hold = true;
     const played2 = tunes(scale.since(() => scale.play(12)));
-    /** Whether a voice reaches the room's reverb (a convolver) on its way out. */
+    
     const wet = (point: Played) => {
       const seen = new Set<FakeNode>();
       const go = (fakeNode: FakeNode): boolean => {
@@ -110,10 +110,10 @@ describe('the crowd', () => {
     const voices = heard.filter(point => point.kind === 'tone' && point.type === 'custom' && point.f >= 90 && point.f <= 300);
     expect(voices.length).toBeGreaterThan(60);
     expect(voices.some(point => point.f < 170)).toBe(true); // men
-    expect(voices.some(point => point.f > 185)).toBe(true); // and women
+    expect(voices.some(point => point.f > 185)).toBe(true); 
     expect(heard.some(point => point.kind === 'tone' && point.f === 82)).toBe(true); // the charge's thud
-    expect(heard.filter(point => point.kind === 'noise' && point.f >= 1100 && point.f <= 2300).length).toBeGreaterThan(50); // applause
-    // and no more of the old shouts, noise through a formant, that sounded like wind
+    expect(heard.filter(point => point.kind === 'noise' && point.f >= 1100 && point.f <= 2300).length).toBeGreaterThan(50); 
+    
     expect(heard.some(point => point.kind === 'noise' && [480, 420, 700, 1000].includes(point.f))).toBe(false);
   }, 30_000);
 
@@ -130,7 +130,7 @@ describe('the crowd', () => {
     const scale = await ringWithSound();
     const [cellar, fight] = await Promise.all([import('../src/cellar'), import('../src/fight')]);
     scale.g.player.g.position.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
-    while (fight.toStall(false)); // (soup on the bar for the fans, so they stay to watch)
+    while (fight.toStall(false)); 
     scale.play(27); // (into the first fight: the fans buy soup for 20 s, sit down for 5, then the charge)
     const ring = fake.played.find(point => point.loop && point.f === 520)!;
     const below = level(ring);
@@ -151,7 +151,7 @@ describe('the crowd', () => {
     // (a moment apart, as the register only rings so often)
     const till = (y: number) => { scale.play(0.15); return scale.since(() => sfx.till({ x: 0, y, z: 3 } as never)).filter(point => point.bus === 'sfx'); };
     expect(till(1)).toEqual([]); // the restaurant's register, overhead
-    expect(till(cellar.CY).length).toBeGreaterThan(0); // a till down here
+    expect(till(cellar.CY).length).toBeGreaterThan(0); 
     scale.g.stage.setLevel(false);
     scale.play(0.1);
     expect(till(1).length).toBeGreaterThan(0);
@@ -237,7 +237,7 @@ describe('the crowd', () => {
     const hears = ({ x, z, down = true }: { x: number; z: number; down?: boolean }) => scale.ringSound.hearsAt({ point: { x, z }, down });
     const ringside = hears({ x: cellar.RING.x + 1, z: cellar.RING.z + 5 });
     const stands = hears({ x: cellar.RING.x, z: layout.ARENA.z0 + 1.5 }); // the back stands
-    const farArena = hears({ x: layout.ARENA.x0 + 0.5, z: layout.ARENA.z1 - 0.5 }); // the back door's corner
+    const farArena = hears({ x: layout.ARENA.x0 + 0.5, z: layout.ARENA.z1 - 0.5 }); 
     const landing = hears({ x: cellar.LADDER_FOOT.x, z: cellar.LADDER_FOOT.z });
     const kitchen = hears({ x: plan.POT_PAD.x, z: plan.POT_PAD.z });
     const prep = hears({ x: plan.BIN_PADS.rice.x, z: plan.BIN_PADS.rice.z });
@@ -246,7 +246,7 @@ describe('the crowd', () => {
     const loser = layout, undertow = [loser.DEN, loser.LOANS, loser.VIP, loser.CARDS].map(radius => hears({ x: (radius.x0 + radius.x1) / 2, z: (radius.z0 + radius.z1) / 2 }));
     expect(ringside).toBe(1);
     expect(undertow).toEqual([0, 0, 0, 0]); // none of it behind the Undertow's doors
-    expect(stands).toBeGreaterThan(0.95); // among the crowd
+    expect(stands).toBeGreaterThan(0.95); 
     expect(farArena).toBeGreaterThan(0.4); expect(farArena).toBeLessThan(0.7);
     expect(landing).toBeLessThan(farArena);
     expect(kitchen).toBeLessThan(landing);
@@ -272,8 +272,8 @@ describe('the crowd', () => {
     scale.play(1 / 60); full(); scale.ringSound.react('charge'); run(0.05);
     expect(roar()).toBeGreaterThan(ringside * 0.4);
     run(2); scale.ringSound.react('charge'); run(0.2);
-    expect(roar()).toBeLessThan(ringside * 0.3); // (the hearth room hears about a quarter)
-    // the office: next to nothing
+    expect(roar()).toBeLessThan(ringside * 0.3); 
+    
     scale.g.player.g.position.set(cellar.OFFICE.x, cellar.CY, cellar.OFFICE.z + 1.5);
     scale.play(2); full(); scale.ringSound.react('charge'); run(0.2);
     expect(roar()).toBeLessThan(ringside * 0.1);
@@ -310,8 +310,8 @@ describe('the crowd', () => {
   }, 30_000);
 
   it("loops the recorded crowd short of each recording's end, where Chrome 152 can stick on a loop", async () => {
-    // (left to loop the whole recording, Chrome 152 works out the end as its length ÷ the rate × the rate, which can land
-    // a hair past the last frame: it sticks there, and the filter after it rings up into a horn, roomTone.ts's loopable)
+    
+    
     const scale = await ringWithSound();
     const LEN = { murmur: 20, chant: 11, roar: 10, applause: 10, cheer1: 8, cheer2: 11.5, swell: 7 } as const;
     for (const [key2, duration] of Object.entries(LEN)) scale.audio.setClip(key2 as keyof typeof LEN, { duration, name: key2 } as unknown as AudioBuffer);

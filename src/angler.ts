@@ -1,8 +1,8 @@
-// Angler Al, the Undertow's barman (stage 3): an old-school speakeasy barman who happens to be an anglerfish, built like
-// the Family (family.ts) from the same plain shapes in flat colours. A sleek slate head, a wide closed knowing smile with
-// a neat row of small fang tips over the lip, big half-lidded eyes, pale freckles, a handlebar of fleshy barbels; a crisp
-// white shirt with sleeve garters, a burgundy waistcoat with a watch chain, a bow tie; his lure a thin curved stalk with a
-// small bright bulb hanging off it like the pendant lamp over his bar. regulars.ts stands him behind it.
+
+
+
+
+
 import {
   AdditiveBlending, CatmullRomCurve3, CylinderGeometry, Euler, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial,
   type Object3D, Quaternion, RepeatWrapping, SphereGeometry, TorusGeometry, TubeGeometry, Vector3,
@@ -11,19 +11,22 @@ import { Hood } from './family';
 import { apart, dice } from './kit';
 import { bake, canvasTex, G, mat, mesh, type Part } from './render';
 
+const ANGLER_STEP_COUNT = 3;
+const ANGLER_FANGS_COUNT = 9;
+
+
 const put = <Item extends Object3D>(parent: Object3D, model: Item) => { parent.add(model); return model; };
 const UP = new Vector3(0, 1, 0), FRONT = new Vector3(0, 0, 1);
 const glowing = (color: number, emissive: number, opacity = 1) =>
   new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1, transparent: opacity < 1, opacity });
-/** The top half of a ball, for lids. */
+
 const halfBall = new SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-/** A brow ridge round the top of a lid: an arc of the lid's own size (scaled up to it), its tube 0.011 thick there. */
+
 const browGeo = new TorusGeometry(0.05, 0.05 * 0.011 / 0.084, 6, 16, Math.PI * 0.6);
 const GLINT = new MeshBasicMaterial({ color: 0xFFFFFF });
-/** A smoother ball for his big sleek head. */
+
 const smooth = new SphereGeometry(1, 36, 22);
-/** A small ball, for the specks baked together (his freckles, nostrils, buttons): a few sides is round enough at a
- *  centimetre across. (On dice of its own: the game's luck is drawn as it was.) */
+
 const DOT = apart(() => new SphereGeometry(1, 6, 4), dice(0xD07));
 
 const SKIN = 0x667C90, DARK = 0x4A5D71, BELLY = 0xD3DAD8, LIP = 0x56697D, MOUTH = 0x231820, FRECKLE = 0xB4C6D3;
@@ -33,7 +36,7 @@ const SHIRT = 0xF3EFE6, VEST = 0x7E2236, VEST_DARK = 0x5A1726, BOW = 0x1D1A22, G
 interface Egg { c: Vector3; r: Vector3 }
 const SKULL: Egg = { c: new Vector3(0, 0.255, 0), r: new Vector3(0.28, 0.235, 0.26) };
 const CHIN: Egg = { c: new Vector3(0, 0.145, 0.05), r: new Vector3(0.205, 0.13, 0.225) };
-/** How far out from his head's axis, at height `y`, egg `e`'s skin is in the direction `a` round from the front. */
+
 function reach(egg: Egg, angle: number, y: number) {
   const right = 1 - ((y - egg.c.y) / egg.r.y) ** 2;
   if (right <= 0) return 0;
@@ -42,7 +45,7 @@ function reach(egg: Egg, angle: number, y: number) {
   const distance = end2 * end2 - 4 * start * colors;
   return distance < 0 ? 0 : (-end2 + Math.sqrt(distance)) / (2 * start);
 }
-/** The point on his head's skin `a` round from the front at height `y`, pushed `out` along its normal. */
+
 function skin(angle: number, y: number, out = 0) {
   const t1 = reach(SKULL, angle, y), t2 = reach(CHIN, angle, y), egg = t1 >= t2 ? SKULL : CHIN, time = Math.max(t1, t2);
   const point = new Vector3(Math.sin(angle) * time, y, Math.cos(angle) * time);
@@ -50,7 +53,7 @@ function skin(angle: number, y: number, out = 0) {
   return { p: point.addScaledVector(vector, out), n: vector };
 }
 
-/** A tube through `pts`, `r0` thick at its start tapering to `r1` at its end. */
+
 function tube({ parent, material: model, pts, r0, r1, seg = 18, radial = 6, cast = false }: { parent: Object3D; material: number | MeshLambertMaterial; pts: Vector3[]; r0: number; r1: number; seg?: number; radial?: number; cast?: boolean }) {
   const curve = new CatmullRomCurve3(pts), geo = new TubeGeometry(curve, seg, 1, radial, false);
   const pos = geo.attributes.position, vector = new Vector3(), vector2 = new Vector3();
@@ -65,14 +68,13 @@ function tube({ parent, material: model, pts, r0, r1, seg = 18, radial = 6, cast
   }
   return put(parent, mesh({ geo, material: model, x: 0, y: 0, z: 0, cast }));
 }
-/** A baking part for `geo`, centred at `at`, its y axis turned to `dir`, scaled `scale`. */
+
 function aimed({ geo, at, dir, scale, from = UP }: { geo: Part['geo']; at: Vector3; dir: Vector3; scale: [number, number, number]; from?: Vector3 }): Part {
   const angles = new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(from, dir.clone().normalize()));
   return { geo, at: [at.x, at.y, at.z], rot: [angles.x, angles.y, angles.z], scale };
 }
 
-/** One big eye in its own socket group (facing +z): a white, an amber iris, a pupil looking a touch down, a glint, a
- *  heavy upper lid half down over it and a lower lid, both a little bigger than the eye. */
+
 function eye({ object, scale: scale2, at, radius, lid }: { object: Object3D; scale: number; at: Vector3; radius: number; lid: number }) {
   const group = put(object, new Group()); group.position.copy(at); group.rotation.set(-0.26, scale2 * 0.34, 0);
   const look = -0.04 * radius;
@@ -85,7 +87,7 @@ function eye({ object, scale: scale2, at, radius, lid }: { object: Object3D; sca
   return { e: group, up };
 }
 
-/** Angler Al, the Gentleman. */
+
 export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] } {
   const hood = new Hood({ coat: VEST, lapel: VEST_DARK, shirt: SHIRT, hand: SKIN });
   const second = hood.body, kids = second.children;
@@ -93,7 +95,7 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] } {
   (kids[1] as Mesh).material = mat(SHIRT);
   (kids[4] as Mesh).material = mat(SHIRT);
   (kids[7] as Mesh).material = mat(SHIRT);
-  for (const arm of hood.arms) for (let i = 0; i < 3; i++) (arm.children[i] as Mesh).material = mat(SHIRT);
+  for (const arm of hood.arms) for (let i = 0; i < ANGLER_STEP_COUNT; i++) (arm.children[i] as Mesh).material = mat(SHIRT);
   // a fuller shirt front in the waistcoat's V
   put(second, mesh({ geo: G.sphere, material: SHIRT, x: 0, y: 0.8, z: 0.19 })).scale.set(0.1, 0.13, 0.055);
   // sleeve garters round each upper arm
@@ -101,10 +103,10 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] } {
 
   // the waistcoat's buttons, two welt pockets, and the watch chain draped from a button into the right-hand pocket
   const vz = (y: number) => (0.22 + (0.9 - y) / 0.6 * 0.08) * 1.05, vx = (y: number) => (0.22 + (0.9 - y) / 0.6 * 0.08) * 1.12;
-  /** A point on the waistcoat's front, `a` round from the middle, at height `y`, `out` off it. */
+  
   const facet = (first2: number) => Math.cos(Math.PI / 10) / Math.cos(((first2 % (Math.PI / 5)) + Math.PI / 5) % (Math.PI / 5) - Math.PI / 10);
   const onVest = (angle: number, y: number, out = 0) => new Vector3(Math.sin(angle) * (vx(y) * facet(angle) + out), y, Math.cos(angle) * (vz(y) * facet(angle) + out));
-  const buttons = bake([0.42, 0.5, 0.58].map(y => ({ geo: DOT, at: onVest(0, y, 0.004).toArray() as [number, number, number], scale: [0.016, 0.016, 0.01] as [number, number, number] })));
+  const buttons = bake([0.42, 0.5, 0.58].map(y => ({ geo: DOT, at: onVest(0, y, 0.004).toArray(), scale: [0.016, 0.016, 0.01] as [number, number, number] })));
   put(second, mesh({ geo: buttons, material: GOLD }));
   const welts = bake([-1, 1].map(scale2 => aimed({ geo: DOT, at: onVest(scale2 * 0.6, 0.5, 0.002), dir: new Vector3(Math.sin(scale2 * 0.6), 0, Math.cos(scale2 * 0.6)), scale: [0.055, 0.011, 0.012], from: FRONT })));
   put(second, mesh({ geo: welts, material: VEST_DARK }));
@@ -121,19 +123,19 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] } {
   for (const scale2 of [-1, 1]) { const wing = put(second, mesh({ geo: G.sphere, material: BOW, x: scale2 * 0.045, y: 0.875, z: 0.232 })); wing.scale.set(0.05, 0.03, 0.013); wing.rotation.z = scale2 * 0.12; }
   put(second, mesh({ geo: G.sphere, material: 0x2C2733, x: 0, y: 0.875, z: 0.244 })).scale.set(0.017, 0.021, 0.013);
 
-  // ---------- the head ----------
-  // (his head held a little back, chin up, so his face reads from the player's camera up high)
+  
+  
   const group = put(hood.head, new Group()); group.rotation.x = -0.1;
   put(group, mesh({ geo: smooth, material: SKIN, x: SKULL.c.x, y: SKULL.c.y, z: SKULL.c.z, cast: true })).scale.copy(SKULL.r);
   put(group, mesh({ geo: smooth, material: BELLY, x: CHIN.c.x, y: CHIN.c.y, z: CHIN.c.z, cast: true })).scale.copy(CHIN.r);
-  // the smile: wide and closed, the corners turned up (the right one a touch more, knowingly), a slate upper lip over a
-  // dark line, a neat row of small fang tips from the lower jaw showing over it
+  
+  
   const smileY = (first2: number) => 0.205 + 0.05 * Math.abs(first2 / 1.1) ** 2.6 + (first2 > 0 ? 0.012 * (first2 / 1.1) ** 3 : 0);
   const along = ({ count, a0, a1, callback }: { count: number; a0: number; a1: number; callback: (first2: number) => Vector3 }) => Array.from({ length: count }, (_, i) => callback(a0 + (a1 - a0) * i / (count - 1)));
   tube({ parent: group, material: MOUTH, pts: along({ count: 13, a0: -1.1, a1: 1.1, callback: first2 => skin(first2, smileY(first2), 0.0).p }), r0: 0.0085, r1: 0.0085, seg: 40, radial: 6 });
   tube({ parent: group, material: LIP, pts: along({ count: 13, a0: -1.06, a1: 1.06, callback: first2 => skin(first2, smileY(first2) + 0.017, 0.0).p }), r0: 0.012, r1: 0.012, seg: 40, radial: 6 });
   const fangs: Part[] = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < ANGLER_FANGS_COUNT; i++) {
     const first2 = -0.74 + 1.48 * i / 8, { p, n } = skin(first2, smileY(first2) - 0.02, 0.005), len = 0.026;
     const dir = UP.clone().multiplyScalar(0.92).addScaledVector(n, 0.3).normalize();
     fangs.push(aimed({ geo: G.cone, at: p.clone().addScaledVector(dir, len / 2), dir, scale: [0.0068, len, 0.0068] }));
@@ -168,7 +170,7 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] } {
   // gill slits, and small rounded pectoral fins low on each side of his head
   put(group, mesh({ geo: bake([-1, 1].map(scale6 => {
     const { p } = skin(scale6 * 1.55, 0.2, -0.004);
-    return { geo: new TorusGeometry(0.05, 0.007, 5, 12, Math.PI * 0.8), at: p.toArray() as [number, number, number], rot: [0, scale6 * Math.PI / 2, Math.PI * 0.6], scale: [1, 1, 1] as [number, number, number] };
+    return { geo: new TorusGeometry(0.05, 0.007, 5, 12, Math.PI * 0.8), at: p.toArray(), rot: [0, scale6 * Math.PI / 2, Math.PI * 0.6], scale: [1, 1, 1] as [number, number, number] };
   })), material: DARK }));
   for (const scale6 of [-1, 1]) {
     const { p } = skin(scale6 * 1.75, 0.13, -0.02);
@@ -176,8 +178,8 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] } {
     const edge = put(group, mesh({ geo: G.sphere, material: LIP, x: p.x + scale6 * 0.01, y: p.y, z: p.z - 0.005 })); edge.scale.set(0.075, 0.045, 0.02); edge.rotation.copy(fin.rotation);
   }
 
-  // ---------- the lure: a thin stalk from his crown, arching up and forward, a small bright bulb hanging off its end
-  // under a little shade, like the pendant lamp over his bar ----------
+  
+  
   const lure = put(group, new Group()); lure.position.set(0, SKULL.c.y + SKULL.r.y * Math.sqrt(1 - (0.08 / SKULL.r.z) ** 2) - 0.01, 0.08);
   put(lure, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0, z: 0 })).scale.set(0.028, 0.02, 0.028);
   const tip = new Vector3(0, 0.335, 0.24);

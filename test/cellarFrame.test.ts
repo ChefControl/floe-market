@@ -1,12 +1,12 @@
-// A frame in the cellar's rush, for what it costs (profile fix 5): it never asks the page how big the window is (the
-// browser lays the page out again to answer), the strip's names are measured only when they change, and the level cull
-// judges what's up top and down below just as three.js' Box3 would, stopping as soon as it knows.
+
+
+
 import { Box3, type InstancedMesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, overHall } from './helpers';
 import { $, ring, SUSHI } from './stage3Ring';
 
-/** Counts reads of `name` on `on` (an own getter over whatever it had), until `undo()`. */
+// Counts reads of `name` on `on` (an own getter over whatever it had), until `undo()`.
 function countReads(on: object, name: string, value?: () => number) {
   let count = 0, proto: object | null = on;
   while (proto && !Object.getOwnPropertyDescriptor(proto, name)) proto = Object.getPrototypeOf(proto);
@@ -106,8 +106,8 @@ describe('a frame in the cellar', () => {
       if (below && !object.userData.below) seen.measuredBelow++;
       if (!up && !below) seen.neither++;
     }
-    // (the scene has some of each: the world up top, the cellar's own, things measured to be down there, and the
-    // instanced meshes and anything reaching both ways, judged neither)
+    
+    
     expect(seen.up).toBeGreaterThan(5);
     expect(seen.below).toBeGreaterThan(5);
     expect(seen.measuredBelow).toBeGreaterThan(0);

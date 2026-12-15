@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { lineMultiplier, REEL, resultLine, startRound, type Sym } from '../src/slots';
 
-/** Random numbers that stop the reels, left to right, at these places on the strip. */
+
 const stopAt = (...stops: number[]) => { let i = 0; return () => (stops[i++] + 0.5) / REEL.length; };
-/** Plays a round of `stake` that stops the reels at `stops`, for a player with plenty of cash. */
+
 const play = (stake: number, ...stops: number[]) => startRound(stake, 10_000, stopAt(...stops))!;
 
 describe('the reel and what pays', () => {
@@ -41,7 +41,7 @@ describe('a slots round', () => {
     expect(fish.line).toEqual(['🐟', '🐟', '🐟']);
     expect(fish.win).toBe(625);
     expect(play(25, 8, 8, 8).round.win).toBe(2500); // the jackpot
-    expect(play(25, 0, 1, 3).round.win).toBe(50); // two cherries
+    expect(play(25, 0, 1, 3).round.win).toBe(50); 
     expect(play(25, 0, 1, 2).round.win).toBe(0);
   });
 

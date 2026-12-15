@@ -1,12 +1,12 @@
-// The paddle beach, from stage 2 (layout.ts BEACH: in stage 1 the road runs a step from the water): a strip of sand
-// between the sea and the road, along the water north of the dock and east of its fence, through the old drive-up
-// window's gap in it, with a lifeguard's tower at the north end; snow lies on it in winter. In spring and summer
-// there are umbrellas by the water with towels under them and two beachgoers sitting it out, and a cool box; the
-// umbrellas and the tower's roof are canvas and straw. By the water a beach regular, tanned, in a sun hat, bounces a
-// ball on his paddle: step on the pad in front of him and Play, and the two of you knock it back and forth, the
-// camera in from the side. Press Hit (E) as the ball reaches you: each one counts and the ball comes back faster, and
-// a miss (too soon or too late) ends the rally. In autumn and winter he's gone, and the umbrellas and everyone with him (a rally under way plays out
-// first). The best rally is saved (layout.ts beach.best); nothing else of it is.
+
+
+
+
+
+
+
+
+
 import {
   BoxGeometry, ConeGeometry, CylinderGeometry, Group, type Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Vector3,
 } from 'three';
@@ -27,57 +27,64 @@ import { d2xz, V, type XZ } from './util';
 import { crowdStyle } from './wardrobe';
 import { gapLogs, treeSpots } from './world';
 
-// ---------- the plan ----------
-/** The court: the regular stands at `HIM`, facing south down the beach to the pad (`PAD`), where the player stands. */
+const UMBRELLA_BUILD2_COUNT = 8;
+const TEX_STEP_COUNT = 1400;
+const TEX_THRESHOLD = 0.5;
+const SMALL_TIME_THRESHOLD = 0.02;
+const BUILD_ROW_LIMIT = 5;
+const MISS_RALLY_N_LIMIT = 15;
+const MISS_RALLY_N_LIMIT_2 = 5;
+
+
+
+
 const COURT_X = 10.6;
 export const HIM = { x: COURT_X, z: -15.3 }, PAD = { x: COURT_X, z: -11.3 };
-/** How far from the pad's middle the player can stand and still be at it. */
+
 const REACH = 0.95;
-/** The umbrellas, by the water (their towels before them, to the east), and who's sitting under them. */
+
 const UMBRELLAS: XZ[] = [{ x: 8.75, z: -9.3 }, { x: 8.65, z: -16.7 }];
-/** The lifeguard's tower at the north end, and the cool box by the court. */
+
 const TOWER = { x: 11.0, z: -18.1 }, COOL = { x: 9.35, z: -15.9 };
-/** The regular's sun hat and the cool box: a bright blue. */
+
 const BLUE = 0x0038B8;
-/** The paddle's angle in the arm at its ready pose, so it stands upright there (a paddle held up in front). */
+// The paddle's angle in the arm at its ready pose, so it stands upright there (a paddle held up in front).
 const READY = -0.9;
-/** How much snow lies on the sand in each season. */
+
 const SNOWY: Swatch = [1, 0, 0, 0];
-/** Whether it's the season for the beach: the regular's out, and you can play. */
+
 export const beachSeason = () => current() === 'spring' || current() === 'summer';
 
-// ---------- the rally ----------
-/** Seconds the ball takes from paddle to paddle at the first serve, at its fastest, and how much quicker each hit of
- *  the player's sends it back. */
+
+
 const T0 = 1.15, T_MIN = 0.5, FASTER = 0.94;
-/** How early before the ball reaches the player a hit counts (from slow to fast), and how late after. */
+
 const EARLY = [0.28, 0.12], LATE = 0.07;
-/** Seconds: his serve after Play, a swing, the ball dropping in the sand after a miss and lying there. */
+
 const SERVE = 0.8, SWING = 0.25, DROP = 0.6, OVER = 1.4;
 
 type Rally = 'idle' | 'serve' | 'toYou' | 'toHim' | 'missed';
-/** The rally, for tests too: what's happening, the hits so far, how long the ball's flight is and how far into it. */
+// The rally, for tests too: what's happening, the hits so far, how long the ball's flight is and how far into it.
 export const rally = { state: 'idle' as Rally, n: 0, T: T0, t: 0, over: 0 };
-/** How early a hit counts, at the ball's speed now. */
+
 export const early = (time = rally.T) => EARLY[1] + (EARLY[0] - EARLY[1]) * (time - T_MIN) / (T0 - T_MIN);
 
 // ---------- the beach ----------
 interface Built {
-  /** All year: the sand and the tower. */
+  
   g: Group;
-  /** In spring and summer: the umbrellas, the towels, the cool box, the beachgoers, the regular and his pad. */
+  
   fair: Group;
-  /** The snow on the sand, in winter. */
+  
   snow: Mesh;
   him: Person;
-  /** His paddle and the player's (in their right hands), the ball and its shadow on the sand. */
+  
   his: Group; yours: Group; ball: Mesh; shadow: Mesh; shadowMat: MeshBasicMaterial;
   pad: Mesh;
   says: ReturnType<typeof bubble>;
 }
 
-/** A beach paddle for a right hand: a wooden blade on a taped handle, at the hand, standing upright at `READY`, its
- *  face turned `turn` from straight ahead (towards the road, where the camera watches from). */
+
 function paddle(blade: number, turn: number) {
   const group = new Group();
   group.position.set(0, -0.315, 0.004);
@@ -90,24 +97,24 @@ function paddle(blade: number, turn: number) {
   return group;
 }
 
-/** A beach umbrella at (x, z): eight panels, `a` and `b` in turn, on a pole leaning a little. */
+
 function umbrella({ build2, x, z, first, second }: { build2: Build; x: number; z: number; first: number; second: number }) {
   build2.add({ geo: K.post, color: C.snow, x, y: 1.0, z, rot: [0, 0, 0.06], scale: [0.025, 2.0, 0.025] });
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < UMBRELLA_BUILD2_COUNT; i++) {
     const panel = new ConeGeometry(1.05, 0.42, 1, 1, true, i * Math.PI / 4, Math.PI / 4);
     build2.add({ geo: panel, color: i % 2 ? second : first, x: x + 0.12, y: 2.02, z, rot: [0, 0, 0.06] });
   }
   build2.add({ geo: K.ball, color: second, x: x + 0.13, y: 2.24, z, rot: null, scale: 0.04 });
 }
 
-/** The sand: plain on Low; on High, grains and soft ripples, its far edges ragged into the ground. */
+
 function sand(width: number, distance: number) {
   const lo = mesh({ geo: new PlaneGeometry(width, distance), material: C.sand });
   const css = (color2: number, first = 1) => `rgba(${color2 >> 16},${color2 >> 8 & 255},${color2 & 255},${first})`;
   const tex = canvasTex(128, 512, (context, cw, ch) => {
     context.fillStyle = css(C.sand); context.fillRect(0, 0, cw, ch);
-    for (let i = 0; i < 1400; i++) {
-      context.fillStyle = jitter(0, 1) < 0.5 ? css(C.wetSand, 0.35) : css(C.snow, 0.35);
+    for (let i = 0; i < TEX_STEP_COUNT; i++) {
+      context.fillStyle = jitter(0, 1) < TEX_THRESHOLD ? css(C.wetSand, 0.35) : css(C.snow, 0.35);
       context.fillRect(jitter(0, cw), jitter(0, ch), 1.2, 1.2);
     }
     context.strokeStyle = css(C.wetSand, 0.28); context.lineWidth = 2;
@@ -123,9 +130,8 @@ function sand(width: number, distance: number) {
   return [lo, hi];
 }
 
-// ---------- building it: blocks drawn plain on Low and bevelled on High ----------
-/** A block, `w` by `h` by `d`, painted `c`, its middle at (x, y, z) (y from the ground), turned `ry` about the vertical
- *  and `rz` across. */
+
+
 interface Block { w: number; h: number; d: number; c: number; x: number; y: number; z: number; ry: number; rz: number }
 type Add = (options: { width: number; height: number; depth: number; color: number; x: number; y: number; z: number; ry?: number; rz?: number }) => void;
 function blocks(callback: (add2: Add) => void) {
@@ -133,16 +139,15 @@ function blocks(callback: (add2: Add) => void) {
   callback(({ width, height: height2, depth: distance, color: color2, x, y, z, ry = 0, rz = 0 }) => out.push({ w: width, h: height2, d: distance, c: color2, x, y, z, ry, rz }));
   return out;
 }
-/** The unit box every block is drawn with, made with the beach. */
+
 let BOX: BoxGeometry;
-/** `bs` as a Low mesh (plain boxes, `painted`) and a High one (the kit's bevelled boxes, the thin ones plain), shown by
- *  the setting, in `g`. */
+
 function twin(group: Group, bs: Block[]) {
   if (!BOX) BOX = new BoxGeometry(1, 1, 1);
   const lo = mesh({ geo: bakePainted(bs.map(block => ({ geo: BOX, c: block.c, at: [block.x, block.y, block.z], rot: [0, block.ry, block.rz], scale: [block.w, block.h, block.d] }))), material: painted, x: 0, y: 0, z: 0, cast: true });
   const hi = new Build();
   for (const block of bs) {
-    const time = Math.min(block.w, block.h, block.d), small = time < 0.02;
+    const time = Math.min(block.w, block.h, block.d), small = time < SMALL_TIME_THRESHOLD;
     hi.add({ geo: small ? BOX : rbox({ width: block.w, height: block.h, depth: block.d, radius: Math.min(0.015, time / 3) }), color: block.c, x: block.x, y: block.y, z: block.z, rot: [0, block.ry, block.rz], scale: small ? [block.w, block.h, block.d] : undefined });
   }
   const high = hi.mesh({ cast: true, material: painted });
@@ -182,8 +187,8 @@ function build(): Built {
     add2({ width: 0.57, height: 0.08, depth: 0.4, color: C.snow, x: COOL.x, y: 0.39, z: COOL.z });
   }));
   twin(group, blocks((add2: Add) => {
-    // the lifeguard's tower: four legs, a deck, a hut with its window to the sea and a roof (straw, like the
-    // umbrellas), a ladder up its south side
+    
+    
     const { x, z } = TOWER, top = 1.5, roof = C.rope;
     for (const [dx, dz] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) add2({ width: 0.1, height: top, depth: 0.1, color: C.post, x: x + dx, y: top / 2, z: z + dz });
     add2({ width: 1.4, height: 0.08, depth: 1.4, color: C.plank, x, y: top, z });
@@ -193,7 +198,7 @@ function build(): Built {
     add2({ width: 0.06, height: 0.3, depth: 1.2, color: C.snow, x: x - 0.6, y: top + 0.18, z });
     add2({ width: 1.55, height: 0.08, depth: 1.55, color: roof, x, y: top + 1.0, z });
     add2({ width: 0.9, height: 0.12, depth: 0.1, color: roof, x: x + 0.05, y: top + 0.85, z: z + 0.64 });
-    for (let row2 = 0; row2 < 5; row2++) add2({ width: 0.5, height: 0.04, depth: 0.06, color: C.post, x, y: 0.25 + row2 * 0.3, z: z + 0.95 - row2 * 0.03 });
+    for (let row2 = 0; row2 < BUILD_ROW_LIMIT; row2++) add2({ width: 0.5, height: 0.04, depth: 0.06, color: C.post, x, y: 0.25 + row2 * 0.3, z: z + 0.95 - row2 * 0.03 });
     for (const factor of [-1, 1]) add2({ width: 0.05, height: top + 0.1, depth: 0.05, color: C.post, x: x + factor * 0.26, y: (top + 0.1) / 2, z: z + 0.92, ry: 0, rz: 0 });
   }));
 
@@ -234,20 +239,19 @@ function build(): Built {
   const pad = decal(1.9, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '🏓' })).mesh;
   pad.position.set(PAD.x, 0.012, PAD.z);
   fair.add(pad);
-  // where the sand meets the land: its edge cut to a wandering line, soft sand over that, and the coast's sand running
-  // on north (beachEdge.ts)
+  
+  
   group.add(apart(() => sandEdge(sandy[0], sandy[1], wet), dice(0x5A4DF)));
   const says = bubble(scene, 2.0);
   return { g: group, fair, snow, him, his, yours, ball, shadow, shadowMat, pad, says };
 }
 
-/** The beach, built the first time it's up (from stage 2, up top: a game that never gets there never pays for it),
- *  off the game's luck, on dice of its own for the scenery's too, so neither moves on for it. */
+
 let sands: Built | null = null;
 export function beachScene() { return sands; }
 
-// ---------- the card ----------
-/** The card at the pad: what's up (the best, the rally so far), and Play, or Hit while the ball's in play. */
+
+
 function card() {
   const el = document.createElement('div');
   el.id = 'matkot'; el.hidden = true;
@@ -266,7 +270,7 @@ function card() {
   return { el, msg, play, hit, kit: kitPanel(el, { place: 'card', close: () => { stop(); court!.kit.shut = true; } }) };
 }
 let court: ReturnType<typeof card> | null = null;
-/** Builds the beach and its card, once. */
+
 function lay() {
   if (sands) return;
   sands = apart(build, dice(0xBEAC4));
@@ -275,13 +279,13 @@ function lay() {
   court.hit.addEventListener('click', () => swing());
 }
 
-// ---------- playing ----------
-/** The ball's flight: from where it was hit, to the other paddle; and after a miss, which way it was going. */
+
+
 const from = new Vector3(), to = new Vector3(), on = new Vector3();
-/** Seconds since each of them last swung. */
+// Seconds since each of them last swung.
 let mine = SWING, theirs = SWING, idle = 0;
 
-/** Sends the ball from where it is to the other paddle. */
+
 function send(toYou: boolean) {
   const built = sands!, at = toYou ? built.yours : built.his;
   from.copy(built.ball.position);
@@ -301,7 +305,7 @@ function start() {
   sands.says.say('Here it comes!');
 }
 
-/** The player swings: a hit if the ball's reaching them, a miss if it's still on its way. */
+
 function swing() {
   if (!sands || rally.state === 'idle' || rally.state === 'missed') return;
   mine = 0;
@@ -321,17 +325,17 @@ function miss() {
   from.copy(sands!.ball.position);
   const best = beach.best;
   if (rally.n > best) { beach.best = rally.n; save(); }
-  sands!.says.say(rally.n > best && best > 0 ? 'New best!' : rally.n >= 15 ? 'What a rally!' : rally.n >= 5 ? 'Nice rally!' : 'Again! Watch the ball.');
+  sands!.says.say(rally.n > best && best > 0 ? 'New best!' : rally.n >= MISS_RALLY_N_LIMIT ? 'What a rally!' : rally.n >= MISS_RALLY_N_LIMIT_2 ? 'Nice rally!' : 'Again! Watch the ball.');
 }
 
-/** Ends the rally there and then (Esc), as a miss. */
+
 function stop() {
   if (rally.state === 'serve' || rally.state === 'toYou' || rally.state === 'toHim') miss();
   if (rally.state === 'missed') rally.over = OVER;
 }
 
-// ---------- every frame ----------
-/** The camera on the court from the side while they play, in from the road. */
+
+
 export const beachCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0) };
 
 export function updBeach(dt: number) {
@@ -413,8 +417,7 @@ export function drawBeach() {
   beachCam.look.set(mx - 0.3, 1.2, mz - 0.1);
 }
 
-/** Keeps the player out of the tower and any trees standing on the sand, and in season the
- *  regular, the umbrellas' poles, the cool box and the beachgoers. */
+
 export function collideBeach(point: XZ) {
   if (!sands || stage.n < 2 || level.down || point.x < BEACH.x0) return;
   if (sands.fair.visible) {

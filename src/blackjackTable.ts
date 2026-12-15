@@ -1,18 +1,18 @@
-// The casino boat's blackjack table: a dealer behind a half-moon of green felt. Standing on its pad brings the camera
-// in over the felt and opens the controls: put a stake down and deal, then hit, stand, double or split. Everything
-// happens on the table, as in a casino, and takes its time: each card is drawn out of the shoe's mouth, slid across
-// the felt and turned over (the next card in the shoe moving up to the mouth behind it), the
-// dealer's second card waits face down, and when the dealer plays they turn it over slowly, then draw. A double on 10
-// or 11 gets its card face down, turned over once the dealer's done. When the dealer shows an ace they offer insurance
-// (or even money on a blackjack). Walking off mid-hand, the dealer holds your seat for a few seconds (casinoKit.ts's
-// gamePad); stay away and they turn down insurance, stand on what you have and settle.
-//
-// A fresh shoe is shuffled in front of the player: the dealer gathers the tray and the shoe into one stack, riffles it
-// three times, and puts it down for the player to cut, sliding a yellow cut card into the stack where they choose. The
-// cards above it go to the bottom, the dealer sets the cut card a deck from the back, the stack goes in the shoe, and
-// the dealer burns its top card into the tray, as casinos do. That's the only card ever burned: in play, every card
-// comes straight off the shoe. When the cut card comes out, the round finishes, the dealer slides the card across the
-// felt to the player, then shuffles again.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import {
   BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshLambertMaterial, PlaneGeometry, Shape, Vector2, Vector3,
   type Object3D,
@@ -32,42 +32,42 @@ import { money, V, type XZ } from './util';
 import { addMoney, wallet } from './wallet';
 import { scoreBet } from './worstBet';
 
+const LABEL_VALUE2_TOTAL_LIMIT = 21;
+
+
 const AT = GAMES.blackjack;
 const TABLE = { x: AT.x, z: AT.z - 1.75 };
-/** The felt's height, and where its flat edge (the dealer's side) is; it curves out towards the player. */
+
 const TOP = 0.68, EDGE = -0.45, right = 0.98;
-/** Seconds: a card coming out of the shoe and across the felt, turning over, and the dealer turning one over slowly. */
+
 const SLIDE = 0.4, FLIP = 0.3, SLOW_FLIP = 0.65;
-/** Of a card's SLIDE, the seconds it takes to be drawn down out of the shoe's mouth and onto the felt; then it glides. */
+
 const PULL = 0.18;
-/** From one card to the next on the deal. */
+
 const CARD_GAP = SLIDE + FLIP + 0.05;
 
 // ---------- 3D table ----------
 const CARD = { w: 0.17, h: 0.24 };
 const cardGeo = new PlaneGeometry(CARD.w, CARD.h).rotateX(-Math.PI / 2);
-/**
- * The shoe, as a casino's: a wedge, tall at the back, its top sloping down to a low lip at the mouth. It stands on the
- * dealer's left, its mouth turned to the middle of the table. Its shape side on (along it, and up), and the slope.
- */
+
 const SHOE_AT = V(0.62, TOP, -0.26), SHOE_YAW = -Math.PI / 2 + 0.35;
 const SHOE_SIDE: [number, number][] = [[-0.16, 0], [0.16, 0], [0.16, 0.028], [0.135, 0.045], [-0.1, 0.15], [-0.16, 0.15]];
 const SLOPE = Math.atan2(0.15 - 0.045, 0.135 + 0.1);
-/** Down the slope, and out from it, in the shoe's own space. */
+
 const DOWNHILL = V(0, -Math.sin(SLOPE), Math.cos(SLOPE)), OFF_SLOPE = V(0, Math.cos(SLOPE), Math.sin(SLOPE));
-/** Where the next card lies on the slope, in the shoe's space, and where one drawn out of it touches down on the felt. */
+
 const NEXT = V(0, 0.0975, 0.0175).addScaledVector(OFF_SLOPE, 0.004), DOWN = V(0, 0.003, 0.3);
-/** A place in the shoe's space, on the table. */
+
 const shoeAt = (vector: Vector3) => vector.clone().applyAxisAngle(V(0, 1, 0), SHOE_YAW).add(SHOE_AT);
-/** Where stacks leave the shoe for a shuffle, and the discard tray they're swept into. */
+
 const SHOE = shoeAt(V(0, 0.09, -0.02)), TRAY = V(-0.64, TOP + 0.02, -0.27);
-/** How thick a card is in a stack: the six decks stand about 12 cm tall. */
+
 const CARD_T = 0.0004;
-/** Where the dealer shuffles, where they put the stack down for the player's cut, and inside the shoe. */
+
 const PACK = V(0, TOP, -0.02), CUT_SPOT = V(0, TOP, 0.14), IN_SHOE = shoeAt(V(0, 0.01, -0.03));
-/** Where the cut card lands once it's come out of the shoe, and where the dealer slides it across to, by the player. */
+
 const CUT_OUT = V(0.6, TOP + 0.003, 0.03), TO_PLAYER = V(0.4, TOP + 0.012, 0.26);
-/** Where the dealer's chips are: lost stakes go there and winnings come from there. */
+
 const RACK = V(0, TOP, -0.36);
 
 const drawCardFace = (card: Card) => (context: CanvasRenderingContext2D, width2: number, height: number) => {
@@ -87,7 +87,7 @@ function faceMat(card: Card) {
   if (!material) faces.set(key, material = new MeshLambertMaterial({ map: canvasTex(128, 180, drawCardFace(card)).tex, alphaTest: 0.5 }));
   return material;
 }
-/** The burgundy lattice on the cards' backs. */
+
 function drawBack(context: CanvasRenderingContext2D, width2: number, height: number) {
   context.fillStyle = '#8E1F2F'; context.fillRect(0, 0, width2, height);
   context.strokeStyle = '#B0283A'; context.lineWidth = 6;
@@ -103,7 +103,7 @@ const backMat = new MeshLambertMaterial({
   }).tex,
 });
 
-/** A stack of cards face down, its bottom at its position: white edges, a card's back on top. */
+
 const stackGeo = new BoxGeometry(CARD.w, 1, CARD.h).translate(0, 0.5, 0);
 const edgeMat = new MeshLambertMaterial({ color: 0xF4EEE2 });
 const stackMats = [edgeMat, edgeMat, new MeshLambertMaterial({
@@ -113,17 +113,17 @@ const stackMats = [edgeMat, edgeMat, new MeshLambertMaterial({
   }).tex,
 }), edgeMat, edgeMat, edgeMat];
 type Stack = Mesh & { userData: { n: number } };
-/** Makes a stack `n` cards tall (hidden when there are none). */
+
 function setCount(stack2: Stack, count: number) {
   count = Math.max(0, Math.round(count));
   stack2.userData.n = count;
   stack2.scale.y = Math.max(1e-4, count * CARD_T);
   stack2.visible = count > 0;
 }
-/** The top of a stack, where a card comes off it or goes on. */
+
 const topOf = (stack2: Stack) => stack2.position.clone().setY(stack2.position.y + stack2.userData.n * CARD_T);
 
-/** A card on the table: face down until it's turned over. */
+// A card on the table: face down until it's turned over.
 type CardMesh = Group & { userData: { card: Card; up: boolean } };
 function cardMesh(card: Card) {
   const cardMesh2 = new Group() as CardMesh;
@@ -135,7 +135,7 @@ function cardMesh(card: Card) {
   return cardMesh2;
 }
 
-/** What's printed on the felt: the betting spots and, round the middle, what pays. */
+
 const FELT_PX = 1024;
 function drawFelt(context: CanvasRenderingContext2D, width2: number, height: number) {
   context.clearRect(0, 0, width2, height);
@@ -161,7 +161,7 @@ function drawFelt(context: CanvasRenderingContext2D, width2: number, height: num
   for (const x of [0]) { context.beginPath(); context.arc(cx + x * factor, (0.42 - EDGE) * factor, 0.075 * factor, 0, Math.PI * 2); context.stroke(); }
 }
 
-/** A half-moon of felt on a wooden base, its curve towards the player, with the dealer behind, a shoe and a tray. */
+
 function buildTable() {
   const group = new Group(); group.position.set(TABLE.x, AT.y, TABLE.z);
   const half = ({ radius, height, color: color2, y }: { radius: number; height: number; color: number; y: number }) =>
@@ -209,7 +209,7 @@ function buildTable() {
   return { g: group, voice, next, pile, cutCard, dealerTotal: badge(group), totals: [badge(group), badge(group)], ring: activeRing(group) };
 }
 
-/** The gold outline round the hand being played, after a split. */
+
 function activeRing(on: Object3D) {
   const canvasTex2 = canvasTex(128, 64, (context, width2, height) => {
     context.strokeStyle = '#F2C14E'; context.lineWidth = 6; rr({ context, x: 4, y: 4, width: width2 - 8, height: height - 8, radius: 12 }); context.stroke();
@@ -222,34 +222,27 @@ function activeRing(on: Object3D) {
 
 // ---------- state ----------
 let table: ReturnType<typeof buildTable> | null = null;
-/** The game's luck, read at each draw (so the shoe shuffles with whatever Math.random is then). */
+// The game's luck, read at each draw (so the shoe shuffles with whatever Math.random is then).
 const luck = () => Math.random();
 let shoe = new Shoe(luck);
-/** Seconds until the dealer starts shuffling, once it's due and the player's at the table with cash to play. */
+// Seconds until the dealer starts shuffling, once it's due and the player's at the table with cash to play.
 let shuffleIn = 0;
-/** The dealer is sliding the cut card across to the player: the shuffle waits till it's there. */
+
 let presenting = false;
-/**
- * The shuffle going on: the stack on the felt, whether it's waiting for the player to cut it, and while it is, the cards
- * above the cut card, held up off the rest so the player can see where they're cutting.
- */
+
 let prep: { phase: 'shuffle' | 'cut' | 'load'; pack: Stack; over?: Stack } | null = null;
 let round: BlackjackRound | null = null;
-/**
- * How much of the round is face up on the felt: the dealer's cards and each hand's that have come out and turned over
- * (the dealer's second counts once it's down, face down), whether that second card has been turned, and the hands whose
- * double card still lies face down.
- */
+
 let seen = { dealer: 0, hole: false, hands: [0], down: new Set<number>() };
-/** Cards are still coming out (or the deal's being checked): the player can't act till they're down. */
+
 let waiting = false;
-/** The dealer's turn is being played out on the felt. */
+
 let ending = false;
-/** Things to happen in turn, each after its wait: the cards coming out, the dealer's draws. */
+
 let queue: { wait: number; run: () => void }[] = [];
-/** What the round in play owes, as counted in the wallet's in-flight cash (what standing now would win). */
+
 let owed = 0;
-/** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-hand keeps it. */
+// Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-hand keeps it.
 function apply(moves2: Moves) {
   tally(moves2);
   if (moves2.take) wallet.money -= moves2.take;
@@ -257,8 +250,7 @@ function apply(moves2: Moves) {
   if (moves2.pay) addMoney(moves2.pay);
 }
 
-/** What's on the felt: the cards (the dealer's, and each hand's), the chips on each hand and insurance, and how many
- *  cards are in the discard tray. */
+
 const felt = { dealer: [] as CardMesh[], hands: [[]] as CardMesh[][], bets: [] as Group[], insurance: null as Group | null, discards: 0 };
 
 // ---------- controls ----------
@@ -271,28 +263,28 @@ const cutEl = elementById('bjCut'), cutIn = elementById('cutAt') as HTMLInputEle
 cutIn.min = String(PLAYER_CUT.min); cutIn.max = String(PLAYER_CUT.max);
 
 const live = () => !!round && round.phase !== 'done';
-/** The dealer is shuffling, or about to: no dealing till it's done. */
+
 const busy = () => !!prep || (!!shoe.due && wallet.money > 0);
 const stakes = new Stakes({ el: panel.querySelector<HTMLElement>('.stakes')!, busy: live, picked: () => refresh() });
 
 const label = (cards: Card[]) => {
   const value2 = handValue(cards);
-  return value2.soft && value2.total < 21 && cards.length > 1 ? `soft ${value2.total}` : String(value2.total);
+  return value2.soft && value2.total < LABEL_VALUE2_TOTAL_LIMIT && cards.length > 1 ? `soft ${value2.total}` : String(value2.total);
 };
-/** It's the player's turn, and their cards are down. */
+
 const turn = () => round?.phase === 'player' && !waiting;
-/** The hand being played, while it's the player's turn. */
+// The hand being played, while it's the player's turn.
 const playing = () => turn() ? round!.hands[round!.active] : null;
 
 // ---------- where things go on the felt ----------
 const STEP = 0.11;
-/** Where a hand's cards start, and how far apart they go: two hands share the player's side after a split. */
+
 const handRow = (i: number, count: number) => count > 1 ? { x: i ? 0.1 : -0.5, z: 0.2, step: 0.09 } : { x: -0.2, z: 0.2, step: STEP };
 const DEALER_ROW = { x: -0.2, z: -0.13, step: STEP };
 const cardAt = (row: { x: number; z: number; step: number }, j: number) => V(row.x + j * row.step, TOP + 0.003 + j * 0.002, row.z);
 const betAt = (i: number, count: number) => count > 1 ? V(i ? 0.3 : -0.32, TOP, 0.42) : V(0, TOP, 0.42);
 
-/** Updates the totals over the hands and the outline round the hand being played. */
+
 function refresh() {
   const blackjackRound = round;
   if (table) {
@@ -332,19 +324,15 @@ function refresh() {
   }
 }
 
-/** Puts things on the queue, `gap` seconds apart. */
+
 const later = (gap: number, ...steps: (() => void)[]) => steps.forEach(run => queue.push({ wait: gap, run }));
 
 const easeIn = (factor: number) => factor * factor * factor;
-/** Eases out past where it's going, by a little, and back. */
+
 const easeOutBack = (factor: number, scale2 = 1.2) => 1 + (scale2 + 1) * Math.pow(factor - 1, 3) + scale2 * Math.pow(factor - 1, 2);
-/** The way out of the shoe, on the table: the next card's place, a little way down the slope past the lip, the felt. */
+
 const PATH = [NEXT, NEXT.clone().addScaledVector(DOWNHILL, 0.2), DOWN].map(shoeAt);
-/**
- * Draws `o` out of the shoe as a dealer does, and across the felt to `to`, turned `yaw`: it slides down the slope and
- * out of the mouth, quicker as it comes, tipping flat onto the felt; then it's slid across to its place, turning square
- * to the table as it goes, a touch past and back. Behind it, the next card slides down to the mouth.
- */
+
 function drawOut({ object, to, yaw = 0, done }: { object: Object3D; to: Vector3; yaw?: number; done?: () => void }) {
   const time = table!, [from, lip, down] = PATH;
   object.rotation.order = 'YXZ';
@@ -371,14 +359,14 @@ function drawOut({ object, to, yaw = 0, done }: { object: Object3D; to: Vector3;
     }, () => { object.position.copy(to); object.rotation.y = yaw; cardLand(); done?.(); });
   });
 }
-/** A card out of the shoe to `to`, face down, turned `yaw` (a double goes sideways). */
+
 function fromShoe({ card, to, done, yaw = 0 }: { card: Card; to: Vector3; done?: () => void; yaw?: number }) {
   const cardMesh2 = cardMesh(card);
   table!.g.add(cardMesh2);
   drawOut({ object: cardMesh2, to, yaw, done });
   return cardMesh2;
 }
-/** Turns a card face up, slowly or not, with a little lift, and a snap as it goes over. */
+
 function turnOver(cardMesh2: CardMesh, dur: number, done?: () => void) {
   const y = cardMesh2.position.y;
   dealSound();
@@ -388,19 +376,16 @@ function turnOver(cardMesh2: CardMesh, dur: number, done?: () => void) {
     cardMesh2.position.y = y + Math.sin(Math.PI * entry) * 0.07;
   }, () => { cardMesh2.userData.up = true; done?.(); });
 }
-/** Shows the tray holding the cards it has. */
+
 const showPile = () => setCount(table!.pile, felt.discards);
-/** The top card off the shoe and into the tray face down, unseen: the burn after a shuffle. */
+
 function burn() {
   const card = shoe.draw();
   felt.discards++;
   const cardMesh2 = fromShoe({ card, to: TRAY.clone().setY(TOP + 0.05 + felt.discards * CARD_T), done: () => { table!.g.remove(cardMesh2); showPile(); } });
 }
 
-/**
- * The next of a hand's cards (or the dealer's) out on the table and turned over; `sideways` for a double, and left
- * face down for a double on 10 or 11.
- */
+
 const show = ({ index: i, sideways = false, down = false }: { index: number | 'dealer'; sideways?: boolean; down?: boolean }) => () => {
   const blackjackRound = round!, dealer = i === 'dealer', row = dealer ? felt.dealer : felt.hands[i];
   const j = row.length;
@@ -413,12 +398,12 @@ const show = ({ index: i, sideways = false, down = false }: { index: number | 'd
   }), yaw: sideways ? Math.PI / 2 : 0 });
   row.push(cardMesh2);
 };
-/** The dealer's second card: face down, until they play. */
+// The dealer's second card: face down, until they play.
 function holeCard() {
   felt.dealer.push(fromShoe({ card: round!.dealer[1], to: cardAt(DEALER_ROW, 1), done: () => { seen.dealer++; refresh(); } }));
 }
 
-/** Last round's cards into the tray. Returns how long they take to get there. */
+
 function sweep() {
   const ms = [...felt.dealer, ...felt.hands.flat()];
   ms.forEach((cardMesh2, i) => slide({ object: cardMesh2, to: TRAY.clone().setY(TOP + 0.05 + i * 0.002), dur: 0.35 + i * 0.03, lift: 0.06, done: () => table!.g.remove(cardMesh2) }));
@@ -428,7 +413,7 @@ function sweep() {
   return ms.length ? 0.35 + ms.length * 0.03 : 0;
 }
 
-/** Puts `stake` down on the betting spot for hand `i` of `n`. */
+
 function putDown(amount: number, at: Vector3) {
   const group = chipStack(amount);
   group.position.set(at.x, at.y, 0.75);
@@ -458,7 +443,7 @@ function deal() {
   refresh();
 }
 
-/** The cards are down: with an ace showing, the dealer offers insurance (even money on a blackjack) first. */
+
 function afterDeal() {
   const blackjackRound = round!;
   apply(blackjackRound.afterDeal(wallet.money));
@@ -471,7 +456,7 @@ function afterDeal() {
   refresh();
 }
 
-/** Once the cards are down: the player's turn, or the dealer's once the player's done. */
+
 function carryOn() {
   waiting = false;
   if (round!.phase === 'dealer' && !ending) finish(); else refresh();
@@ -517,7 +502,7 @@ function double() {
   refresh();
 }
 
-/** The pair moves apart into two hands, the stake matched on the second, and each gets its second card. */
+
 function split() {
   const blackjackRound = round!;
   if (!playing() || !blackjackRound.canSplit(wallet.money)) return;
@@ -536,10 +521,7 @@ function split() {
   refresh();
 }
 
-/**
- * The player's done, and the dealer has played: they turn over their card, slowly, then their draws come out of the
- * shoe one at a time, then any double that went down face down is turned over. Then it's settled.
- */
+
 function finish() {
   const blackjackRound = round!;
   ending = true;
@@ -570,8 +552,7 @@ function finish() {
   refresh();
 }
 
-/** The chips on the felt settle up: lost ones go to the rack, winnings come out beside the stake, and what's the
- *  player's slides back to them. */
+
 function payChips(blackjackRound: BlackjackRound) {
   const group = table!.g, toPlayer = (group2: Group) => slide({ object: group2, to: group2.position.clone().setZ(0.9), dur: 0.45, lift: 0.05, done: () => group.remove(group2) });
   const toRack = (group2: Group) => slide({ object: group2, to: RACK, dur: 0.45, lift: 0.05, done: () => group.remove(group2) });
@@ -608,13 +589,10 @@ function payOut() {
   refresh();
 }
 
-// ---------- the shuffle and the cut ----------
-/** Seconds: the cut card slid across to the player, once it's out of the shoe, and left there for them to see. */
+
+
 const ACROSS = 1.1, SHOWN = 1.2;
-/**
- * The cut card came out with this round's cards: it comes out of the shoe onto the felt, and the dealer slides it
- * smoothly across the table to the player, flat on the felt, and leaves it there a moment before they shuffle.
- */
+
 function cutCardOut() {
   const cutCard2 = table!.cutCard;
   presenting = true;
@@ -629,7 +607,7 @@ function cutCardOut() {
 
 const dueMsg = () => shoe.due === 'out' ? "The cut card's out: the dealer shuffles…" : 'A fresh shoe: the dealer shuffles…';
 
-/** A new stack of `n` cards on the table at `at`. */
+
 function stackOf(count: number, at: Vector3) {
   const stack2 = mesh({ geo: stackGeo, material: stackMats, x: at.x, y: at.y, z: at.z, cast: true }) as Stack;
   setCount(stack2, count);
@@ -637,7 +615,7 @@ function stackOf(count: number, at: Vector3) {
   return stack2;
 }
 
-/** The dealer sweeps up the last hand, and gathers the tray and what's left in the shoe into one stack. */
+
 function startShuffle() {
   msg.textContent = dueMsg();
   round = null;
@@ -662,9 +640,9 @@ function gather() {
   } });
 }
 
-/** Seconds a riffle takes once the stack's in two halves, and how many cards are seen flicking in. */
+
 const RIFFLE = 0.8, FLICKS = 12;
-/** The stack in two halves, riffled back together in the middle; `left` riffles to go, then the cut. */
+
 function riffle(left: number) {
   const group = table!.g, pack = prep!.pack, count = pack.userData.n, height = Math.floor(count / 2);
   const stack2 = stackOf(height, PACK), stack3 = stackOf(count - height, PACK.clone().setY(TOP + height * CARD_T));
@@ -689,7 +667,7 @@ function flick(from: Stack) {
   slide({ object: mesh2, to: topOf(pack).setY(topOf(pack).y + 0.004), dur: 0.12, lift: 0.03, done: () => group.remove(mesh2) });
 }
 
-/** The stack goes down in front of the player, for them to cut. */
+
 function offerCut() {
   const pack = prep!.pack;
   cutIn.value = String(Math.round((PLAYER_CUT.min + PLAYER_CUT.max) / 2));
@@ -703,11 +681,11 @@ function offerCut() {
     refresh();
   } });
 }
-/** How far the cards above the cut card are held up off the rest. */
+
 const GAP = 0.016;
-/** Where the cut card goes in a stack standing at `at`, `y` up: it sticks out of the side, where it can be seen. */
+
 const inStack = (at: Vector3, y: number) => V(at.x + 0.05, y, at.z + 0.01);
-/** Puts the cut card in the stack where the slider says, that many cards from the top, with a gap opened there. */
+
 function placeCutCard() {
   if (prep?.phase !== 'cut') return;
   const pr = prep, count = DECKS * 52, factor = Number(cutIn.value), point = pr.pack.position, below = point.y + (count - factor) * CARD_T;
@@ -718,10 +696,7 @@ function placeCutCard() {
   table!.cutCard.position.copy(inStack(point, below + GAP / 2));
 }
 
-/**
- * The cut, `k` cards from the top: those come off and go to the bottom. Then the dealer takes the cut card out and
- * sets it a deck from the back (when it comes out, it's time to shuffle), and loads the stack into the shoe.
- */
+
 function cutAt(factor: number) {
   const pr = prep;
   if (pr?.phase !== 'cut') return;
@@ -761,10 +736,7 @@ function cutAt(factor: number) {
   refresh();
 }
 
-/**
- * Plays everything out straight away, turning down insurance and standing: the player walked off. A shuffle under way
- * is finished too, with the dealer cutting; one that's only due waits for them to come back and cut it themselves.
- */
+
 function finishNow() {
   while (live() || prep) {
     if (!waiting && (round?.phase === 'ask' || round?.phase === 'player')) { apply(round.walkAway()); carryOn(); }
@@ -801,7 +773,7 @@ const pad = gamePad({ at: AT, icon: '🃏', panel, height: {
   at: V(TABLE.x, AT.y + TOP + 0.3, TABLE.z - 0.12), from: V(0, 1.05, 1).normalize(), wide: 1.45, tall: 1.2,
 } });
 
-/** The 'blackjack' unlock: puts the table on the boat. Returns it for the pop-in. */
+
 export function enableBlackjack() {
   table = buildTable();
   scene.add(table.g);
@@ -809,7 +781,7 @@ export function enableBlackjack() {
   return table.g;
 }
 
-/** Keeps the player out of the table. */
+
 export function collideBlackjack(point: XZ) {
   if (table) pushOutOfBox({ point, cx: TABLE.x, cz: TABLE.z - 0.2, hx: 1.08 + 0.3, hz: 0.6 + 0.3 });
 }
@@ -831,14 +803,10 @@ export function updBlackjack(dt: number) {
   }
 }
 
-/** What the dealer is saying, for tests. */
+
 export const dealerSays = () => table?.voice.text ?? '';
 
-/**
- * For tests: the cards on the felt ('?' face down), the totals over them, the hand being played, the tray's count, and
- * the shuffle: where it's got to ('due' before it starts), how many cards are in the stack on the felt, whether the
- * yellow cut card is out, and whether the dealer's sliding it across.
- */
+
 export function onFelt() {
   const name = (cardMesh2: CardMesh) => cardMesh2.userData.up ? rankName(cardMesh2.userData.card) + cardMesh2.userData.card.suit : '?';
   return {
@@ -851,12 +819,9 @@ export function onFelt() {
   };
 }
 
-/** For tests: the cards in the shoe, the next one out last. */
+
 export const inShoe = () => shoe.left;
-/**
- * For tests: the cards to deal next, in order, on top of `under` shuffled ones (a full shoe's worth by default), as if
- * the shoe had been shuffled and cut.
- */
+
 export function stackShoe(cards: Card[], under = DECKS * 52) {
   shoe = Shoe.of([...cards, ...new Shoe(luck).left.slice(0, under).reverse()], luck);
   msg.textContent = greeting('Put a stake down and deal');

@@ -1,11 +1,11 @@
-// The settings menu, behind the gear in the top corner, in four groups: You (signing in for cloud saves, cloud.ts, and
-// your look), Graphics & sound (graphics.ts, audio.ts), Game (how to walk, hint.ts, and Restart, main.ts), and About
-// (Report a bug or idea, report.ts; Ko-fi, kofi.ts, only in builds with it on; Privacy; and last, the Credits & Copyrights for the music and sound). Controls, Graphics, Sound, Privacy and the credits each
-// open with a click: Controls into How to play and a switch for the Buy button on a computer; Graphics into Auto,
-// Potato, Low or High; Sound into the effects, the ambience and the music, each with a mute button
-// and a 0 to 10 slider, big enough for a finger; Privacy into, signed in, the switch for showing on the scoreboards
-// (cloud.ts), then the notice's short version, with a button for the whole notice in a dialog over the game; and the
-// credits into the notices.
+
+
+
+
+
+
+
+
 import { every, prefs, setLevel, setMute, type Bus } from './audio';
 import { choose, gfx, onQuality, type Choice } from './graphics';
 import { touchBuy } from './buy';
@@ -35,10 +35,7 @@ window.addEventListener('keydown', event => {
   gear.focus();
 });
 
-/**
- * The categories, Graphics, Sound and Credits & Copyrights: a click opens each into its panel under it, and another
- * closes it again. On a short screen the menu scrolls, so a panel that opens is brought into view.
- */
+
 function category(row: HTMLElement, panel: HTMLElement) {
   row.addEventListener('click', () => {
     const open = panel.hidden;
@@ -53,10 +50,7 @@ category(elementById('soundCat'), elementById('soundPanel'));
 category(elementById('privacyBtn'), elementById('privacyCard'));
 category(elementById('creditsBtn'), elementById('creditsCard'));
 
-/**
- * The whole privacy notice (public/privacy.html), in a dialog over the paused game rather than a page of its own, so
- * reading it never takes the player out of the game. It's fetched the first time it's opened.
- */
+
 const frame = elementById('privacyFrame') as HTMLIFrameElement;
 export function openNotice() {
   if (!frame.getAttribute('src')) frame.src = 'privacy.html';
@@ -73,11 +67,7 @@ elementById('privacyFull').addEventListener('click', openNotice);
 elementById('privacyClose').addEventListener('click', closeNotice);
 notice.addEventListener('click', event => { if (event.target === notice) closeNotice(); });
 
-/**
- * A kind of sound's row: its mute button, and its slider with the level beside it. Muted, the slider sits at 0, and
- * sliding it to 0 mutes; the level from before comes back when it's unmuted, and sliding it up unmutes at the new
- * level. The effects' slider plays a coin as it moves, to hear the level by.
- */
+
 function soundRow(bus: Bus, id: string) {
   const input = elementById('vol' + id) as HTMLInputElement, out = elementById('vol' + id + 'N'), mute = elementById('mute' + id);
   const row = input.closest('.vol')!;
@@ -104,9 +94,9 @@ soundRow('sfx', 'Sfx');
 soundRow('amb', 'Amb');
 soundRow('music', 'Music');
 
-// Graphics: Auto, Potato, Low or High, shown on the row while it's closed. On Auto, which one the game is using shows
-// under the choices. A pick into or out of Potato offers a reload to finish it (graphics.ts), and when Auto drops to
-// Potato by itself, a toast says so, once.
+
+
+
 const gfxButtons = [...elementById('gfx').querySelectorAll<HTMLButtonElement>('.seg button')], gfxNow = elementById('gfxNow'), gfxPick = elementById('gfxPick');
 const gfxReload = elementById('gfxReload') as HTMLButtonElement;
 const GFX_NAMES: Record<Choice, string> = { auto: 'Auto', potato: 'Potato', low: 'Low', high: 'High' };

@@ -1,22 +1,29 @@
-// Icons for the casino, the Undertow and fight night, keyed by the emoji they stand for (icons.ts gathers them). Drawn with the kit (kit.ts), the
-// design book's Icons section has the rules.
+
+
 import {
   type Ctx, type Drawing, CREAM, DARK_WOOD, DEEP_GOLD, DEEP_GREEN, DEEP_RED, GOLD, INK, NIGHT, RED, TAU,
   bar, box, dot, drum, flat, heartPath, inside, line, oval, poly, solid,
 } from './kit';
+
+const STAR_STEP_COUNT = 10;
+const TICKET_Y_LIMIT = 17;
+const PATH_STEP_COUNT = 5;
+const TAIKO_STEP_COUNT = 8;
+const FLAG_STEP_COUNT = 24;
+
 const COUNTERCLOCKWISE = true;
 
 
-/** A five-pointed star, `r` out to its points. */
+
 function star({ context, x, y, radius }: { context: Ctx; x: number; y: number; radius: number }) {
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < STAR_STEP_COUNT; i++) {
     const angle = -Math.PI / 2 + (i * Math.PI) / 5, factor = i % 2 ? radius * 0.45 : radius;
     if (i) context.lineTo(x + Math.cos(angle) * factor, y + Math.sin(angle) * factor); else context.moveTo(x + Math.cos(angle) * factor, y + Math.sin(angle) * factor);
   }
   context.closePath();
 }
 
-/** 🃏 The blackjack table: two cards fanned, a red back behind the ace of spades. */
+
 function cards(context: Ctx) {
   context.save(); context.translate(-12, -3); context.rotate(-0.24);
   solid(context, RED, () => box({ context, x: -24, y: -34, width: 48, height: 68, radius: 6 }));
@@ -34,7 +41,7 @@ function cards(context: Ctx) {
   context.restore();
 }
 
-/** 🎡 The roulette table: the wheel seen from the side, its pockets round a gold spindle, the ball in a pocket. */
+
 function rouletteWheel(context: Ctx) {
   const y = 0, rx = 46, ry = 30;
   drum({ context, x: 0, top: y, rx, ry, height: 10, side: DARK_WOOD, lid: '#8A5A3B' });
@@ -53,7 +60,7 @@ function rouletteWheel(context: Ctx) {
   solid(context, '#fff', () => dot({ context, x: 27, y: y + 16, radius: 6 }));
 }
 
-/** 🎟 The casino boat's ticket: red, a notch each side, a gold star and the tear-off stub. */
+
 function ticket(context: Ctx) {
   context.save(); context.rotate(-0.32);
   const body = () => {
@@ -65,14 +72,14 @@ function ticket(context: Ctx) {
   };
   solid(context, RED, body);
   inside(context, body, () => flat(context, DEEP_RED, () => context.rect(18, -30, 30, 60)));
-  flat(context, CREAM, () => { for (let y = -17; y <= 17; y += 8.5) dot({ context, x: 18, y, radius: 2.5 }); });
+  flat(context, CREAM, () => { for (let y = -17; y <= TICKET_Y_LIMIT; y += 8.5) dot({ context, x: 18, y, radius: 2.5 }); });
   context.beginPath(); body(); context.stroke();
   solid(context, GOLD, () => star({ context, x: -10, y: 1, radius: 16 }));
   flat(context, 'rgba(255,255,255,.35)', () => box({ context, x: -34, y: -17, width: 16, height: 5, radius: 2.5 }));
   context.restore();
 }
 
-/** 💎 The slots' gem: a cut diamond, its facets in two blues. */
+
 function gem(context: Ctx) {
   const loser = '#C4ECF8', matrix = '#7FD0EE', distance = '#3E9CC4';
   const shape = () => poly(context, -22, -32, 22, -32, 44, -10, 0, 38, -44, -10);
@@ -86,7 +93,7 @@ function gem(context: Ctx) {
   flat(context, 'rgba(255,255,255,.6)', () => poly(context, -24, -24, -16, -24, -26, -14, -34, -14));
 }
 
-/** 💰 Harry's loan booth: a tied sack of money, a green $ on it. */
+
 function moneyBag(context: Ctx) {
   const BAG = '#D8B074', BAG_DEEP = '#B08648';
   solid(context, BAG, () => poly(context, -12, -24, -26, -44, -8, -36, 0, -46, 8, -36, 26, -44, 12, -24));
@@ -105,7 +112,7 @@ function moneyBag(context: Ctx) {
   flat(context, 'rgba(255,255,255,.35)', () => oval({ context, x: -24, y: 0, rx: 6, ry: 12, rot: 0.3 }));
 }
 
-/** 🦈 Samehada, and Harry the loan shark: a mean grey shark, thick fins, a heavy brow over one narrowed eye, a wide grin of teeth. */
+
 function shark(context: Ctx) {
   const state = '#6E8798', S_DEEP = '#4F6575';
   context.save(); context.translate(-1, 3); context.rotate(-0.1);
@@ -125,7 +132,7 @@ function shark(context: Ctx) {
   solid(context, '#fff', () => { context.moveTo(44, 3); context.quadraticCurveTo(30, 9, 10, 7); context.quadraticCurveTo(28, 34, 44, 3); context.closePath(); });
   line({ context, color: INK, width: 3.5, path: () => {
     context.moveTo(12, 9);
-    for (let i = 1; i <= 5; i++) { const x = 12 + i * 6.2; context.lineTo(x, (i % 2 ? 18 : 9) - i * 0.9); }
+    for (let i = 1; i <= PATH_STEP_COUNT; i++) { const x = 12 + i * 6.2; context.lineTo(x, (i % 2 ? 18 : 9) - i * 0.9); }
   } });
   // one eye, narrowed under a heavy brow slanting down to the snout
   solid(context, '#fff', () => { context.moveTo(11, -15); context.lineTo(35, -7); context.quadraticCurveTo(22, 12, 11, -15); context.closePath(); });
@@ -134,7 +141,7 @@ function shark(context: Ctx) {
   context.restore();
 }
 
-/** 🔔 The gong's bell: a gold bell with its clapper, hung from a red cord. */
+
 function bell(context: Ctx) {
   bar({ context, color: DEEP_RED, width: 5, path: () => { context.moveTo(0, -46); context.lineTo(0, -34); } });
   solid(context, GOLD, () => { context.moveTo(-34, 24); context.quadraticCurveTo(-30, -36, 0, -36); context.quadraticCurveTo(30, -36, 34, 24); context.closePath(); });
@@ -143,7 +150,7 @@ function bell(context: Ctx) {
   flat(context, 'rgba(255,255,255,.4)', () => oval({ context, x: -14, y: -12, rx: 6, ry: 14, rot: 0.2 }));
 }
 
-/** 🥁 The ring's second tier: a red taiko drum with its tacks, two sticks crossed on its head. */
+
 function taiko(context: Ctx) {
   const body = () => {
     context.moveTo(-34, -14); context.quadraticCurveTo(-50, 8, -34, 30); context.ellipse(0, 30, 34, 10, 0, Math.PI, 0, COUNTERCLOCKWISE);
@@ -153,7 +160,7 @@ function taiko(context: Ctx) {
   inside(context, body, () => flat(context, DEEP_RED, () => oval({ context, x: 26, y: 8, rx: 14, ry: 40 })));
   context.beginPath(); body(); context.stroke();
   flat(context, NIGHT, () => {
-    for (let i = 0; i <= 8; i++) {
+    for (let i = 0; i <= TAIKO_STEP_COUNT; i++) {
       const angle = (i / 8) * Math.PI;
       dot({ context, x: Math.cos(angle) * 36, y: -6 + Math.sin(angle) * 9, radius: 2.5 });
       dot({ context, x: Math.cos(angle) * 36, y: 22 + Math.sin(angle) * 9, radius: 2.5 });
@@ -163,7 +170,7 @@ function taiko(context: Ctx) {
   bar({ context, color: '#C3875D', width: 6, path: () => { context.moveTo(-38, -42); context.lineTo(18, -12); context.moveTo(38, -42); context.lineTo(-18, -12); } });
 }
 
-/** ⛩ The ring's third tier: a grand stone shrine gate, its posts leaning in, a dark cap on its swept-up top beam, a gold plaque. */
+
 function shrineGate(context: Ctx) {
   const STONE = '#A9B4BC', STONE_DEEP = '#8996A0';
   for (const scale2 of [-1, 1]) {
@@ -180,14 +187,14 @@ function shrineGate(context: Ctx) {
   });
 }
 
-/** 🏁 The tech tree's Start: a chequered flag waving from its pole. */
+
 function chequered(context: Ctx) {
   const x0 = -30, x1 = 44, top = -40, height = 40, cols = 6, rows = 4;
   const wave = (x: number) => -6 * Math.sin(((x - x0) / (x1 - x0)) * TAU);
   const at = (x: number, factor: number) => top + wave(x) + factor * height;
   const flag = () => {
     context.moveTo(x0, at(x0, 0));
-    for (let i = 1; i <= 24; i++) { const x = x0 + ((x1 - x0) * i) / 24; context.lineTo(x, at(x, 0)); }
+    for (let i = 1; i <= FLAG_STEP_COUNT; i++) { const x = x0 + ((x1 - x0) * i) / 24; context.lineTo(x, at(x, 0)); }
     for (let i = 24; i >= 0; i--) { const x = x0 + ((x1 - x0) * i) / 24; context.lineTo(x, at(x, 1)); }
     context.closePath();
   };
@@ -205,7 +212,7 @@ function chequered(context: Ctx) {
   solid(context, GOLD, () => dot({ context, x: -36, y: -44, radius: 5 }));
 }
 
-/** 🔓 What a beaten boss opens: the padlock again (🔒's), its shackle up and swung open. */
+
 function unlocked(context: Ctx) {
   context.save(); context.translate(0, 4);
   bar({ context, color: '#9AA7B0', width: 7, path: () => { context.moveTo(-14, -2); context.lineTo(-14, -30); context.arc(0, -30, 14, Math.PI, TAU); context.lineTo(14, -20); } });

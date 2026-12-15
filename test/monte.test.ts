@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { placesAfter, ROUNDS, START, startRound, SWAPS, swapsFor, WIN } from '../src/monte';
 
-/** Random numbers that pick these swaps in turn (0 left and middle, 1 middle and right, 2 the ends). */
+
 const swapsOf = (...pairs: number[]) => { let i = 0; return () => (pairs[i++ % pairs.length] + 0.5) / 3; };
 
 describe("Tommy's monte", () => {

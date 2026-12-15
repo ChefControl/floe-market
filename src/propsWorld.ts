@@ -1,7 +1,7 @@
-// The countryside's props on High graphics (graphics.ts), built with the kit (kit.ts) the way the people are: the pines'
-// rounded, drooping tiers and the bushes, the roads' kerbs, her house and its yard, the presents at her door and the
-// tutorial's gold arrow. Each builds a `Build` around its own middle (or base); the module that owns the prop puts it in
-// place beside its Low version. Call these inside `quietly` (kit.ts), so building them never touches the game's luck.
+
+
+
+
 import {
   BufferAttribute, type BufferGeometry, CylinderGeometry, Euler, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry,
   Matrix4, Quaternion, RingGeometry, Shape, TorusGeometry, Vector2, Vector3,
@@ -9,21 +9,29 @@ import {
 import { at, Build, K, quietly, rbox, shade, tube } from './kit';
 import type { Part } from './render';
 
+const TURNED_DISTANCE_THRESHOLD = 1e-6;
+const PINE_TRUNK_BUILD2_COUNT = 3;
+const ROAD_Z_LIMIT = 64;
+const FRAMED_TRIM_COUNT = 5;
+const HOUSE_THRESHOLD = 0.05;
+const HOUSE_WALL_VALUE = 3;
+const HOUSE_BODY_COUNT = 12;
+const HOUSE_TRIM_COUNT = 6;
+const STREET_LAMP_TRIM_COUNT = 4;
+const FACTOR_DISTANCE_THRESHOLD = 1.14;
+
+
 const SNOW = 0xFFFFFF;
 
-// ---------- shapes ----------
-/**
- * A shape turned on a lathe from `profile` ([radius, y] pairs, from the bottom up so it faces outward), its outer edge
- * rippled into `lumps` tufts that stick out and droop a little (`out`, `droop`), more the further out they are past
- * `from`. Its normals are smoothed across the seam, so it reads as one rounded thing.
- */
+
+
 function turned({ profile, seg, lumps = 0, out = 0, droop = 0, from = 0.45 }: { profile: [number, number][]; seg: number; lumps?: number; out?: number; droop?: number; from?: number }) {
   const geometry = new LatheGeometry(profile.map(([radius, y]) => new Vector2(radius, y)), seg);
   const position2 = geometry.attributes.position;
   if (lumps) {
     for (let i = 0; i < position2.count; i++) {
       const x = position2.getX(i), z = position2.getZ(i), distance = Math.hypot(x, z);
-      if (distance < 1e-6) continue;
+      if (distance < TURNED_DISTANCE_THRESHOLD) continue;
       const wave = Math.cos(lumps * Math.atan2(x, z)), factor = Math.max(0, Math.min(1, (distance - from) / (1 - from))) ** 1.5;
       const scale2 = 1 + out * wave * factor;
       position2.setXYZ(i, x * scale2, position2.getY(i) - droop * (1 + wave) / 2 * factor, z * scale2);
@@ -41,39 +49,39 @@ function turned({ profile, seg, lumps = 0, out = 0, droop = 0, from = 0.45 }: { 
 }
 
 const rotation = new Quaternion(), angles = new Euler(), p3 = new Vector3(), s3 = new Vector3();
-/** Where a `bake` part (render.ts) puts its shape, as a matrix. */
+
 export const partMatrix = (part: Part) => new Matrix4().compose(
   p3.set(...part.at), rotation.setFromEuler(angles.set(...(part.rot ?? [0, 0, 0]))), s3.set(...(part.scale ?? [1, 1, 1])));
 
-// ---------- the pines ----------
-// Each shape is made the size of the Low tree's (render.ts G.cone and G.cyl, a unit tall and a unit across, about their
-// middle), so the High tree is built from the very same parts, moved and sized the same.
+
+
+
 const TUFTS = 6;
 const PINE = quietly(() => ({
-  /** A tier of branches: rounded, its edge in six drooping tufts, hollow underneath. */
+  
   tier: turned({ profile: [[0.2, -0.42], [0.86, -0.56], [1.0, -0.47], [0.62, -0.08], [0, 0.52]], seg: TUFTS * 2, lumps: TUFTS, out: 0.1, droop: 0.08 }),
-  /** The snow on a tier (blossom, leaves or gold out of winter): a cushion over its top, in lumps over its tufts. */
+  
   drift: turned({ profile: [[0.6, -0.24], [0.8, -0.3], [0.7, -0.15], [0.32, 0.26], [0, 0.575]], seg: TUFTS * 2, lumps: TUFTS, out: 0.1, droop: 0.08 }),
-  /** The trunk, flaring out where it meets the ground, and running up into the tiers. */
+  
   trunk: turned({ profile: [[1.5, -0.5], [1.05, -0.35], [0.9, 0.1], [0.8, 0.9]], seg: 6 }),
-  /** A softer ball than the kit's, for bushes. */
+  
   lump: new IcosahedronGeometry(1, 1),
 }));
-/** The middle tier is turned half a tuft, so its tufts sit between the ones above and below it. */
+// The middle tier is turned half a tuft, so its tufts sit between the ones above and below it.
 const STAGGER = new Matrix4().makeRotationY(Math.PI / TUFTS);
 
-/** A pine's tier (a part of the Low tree's needles), and the drift on it. `stagger`: the middle tier. */
+
 export function pineTier({ needles, drift, part, stagger }: { needles: Build; drift: Build; part: Part; stagger: boolean }) {
   const matrix = partMatrix(part);
   if (stagger) matrix.multiply(STAGGER);
   needles.pieces.push({ geo: PINE.tier, c: 0xFFFFFF, m: matrix });
   drift.pieces.push({ geo: PINE.drift, c: 0xFFFFFF, m: matrix });
 }
-/** A pine's trunk (the Low tree's trunk part), flared at its foot, with roots showing. */
+
 export function pineTrunk(build: Build, part: Part) {
   const build2 = new Build(), bark = 0x7A5236;
   build2.add({ geo: PINE.trunk, color: bark, x: 0, y: 0, z: 0 });
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < PINE_TRUNK_BUILD2_COUNT; i++) {
     const angle = i * 2.1 + 0.4;
     build2.add({ geo: K.dot, color: shade(bark, 0.88), x: Math.sin(angle) * 1.15, y: -0.48, z: Math.cos(angle) * 1.15, rot: [0, angle, 0], scale: [0.5, 0.09, 0.75] });
   }
@@ -83,10 +91,7 @@ const BUSH: [x: number, y: number, z: number, radius: number][] = [
   [0, 0.05, 0, 0.85],
   ...[0, 1, 2].map(i => [Math.sin(i * 2.1) * 0.55, 0.02, Math.cos(i * 2.1) * 0.55, 0.55 - (i % 2) * 0.06] as [number, number, number, number]),
 ];
-/**
- * A bush (the Low snow mound, a part sized like a ball half in the ground): a cluster of soft lumps. It's the mounds'
- * material, so it's a drift of snow in winter.
- */
+
 export function bush(build: Build, part: Part) {
   const matrix = partMatrix(part), build2 = new Build();
   // turned by where it stands, so they don't all look alike
@@ -98,16 +103,12 @@ export function bush(build: Build, part: Part) {
   build.addAll(build2, matrix);
 }
 
-// ---------- the roads ----------
-/**
- * A road `len` long (along z) and `half` wide either side of its middle, on High: rounded asphalt, a kerb along each
- * edge, white edge lines and rounded centre dashes (where the Low ones are). The kerbs stop either side of `gaps`
- * (crossings, by z). Returns the road and the winter's snow, ploughed up against the kerbs.
- */
+
+
 export function road(len: number, half: number, gaps: number[]) {
   const build = new Build(), snow = new Build(), tar = 0x6B7785, kerb = 0xB4BEC8;
   build.add({ geo: rbox({ width: half * 2, height: 0.04, depth: len, radius: 0.015 }), color: tar, x: 0, y: -0.015, z: 0 });
-  for (let z = -64; z < 64; z += 2.2) build.add({ geo: rbox({ width: 0.12, height: 0.012, depth: 0.9, radius: 0.005 }), color: 0xE8EEF2, x: 0, y: 0.007, z });
+  for (let z = -64; z < ROAD_Z_LIMIT; z += 2.2) build.add({ geo: rbox({ width: 0.12, height: 0.012, depth: 0.9, radius: 0.005 }), color: 0xE8EEF2, x: 0, y: 0.007, z });
   // stretches between the crossings
   const cuts = [-len / 2, ...gaps.flatMap(gap => [gap - 0.85, gap + 0.85]), len / 2];
   for (let index = 0; index + 1 < cuts.length; index += 2) {
@@ -125,18 +126,15 @@ export function road(len: number, half: number, gaps: number[]) {
 export const WALL = 0xE7B3AC, TRIM = 0xF6EEEA, FASCIA = 0x8E4B45, TILE = 0xB0574F, DOOR = 0x8E2B2B, SHUTTER = 0x9C5A50;
 const IRON = 0x2C3A47;
 
-/** What a High prop of the house is made of: the shapes that cast shadows, small trims that don't, the lit glass and winter's snow. */
+
 export interface Lit { body: Build; trim: Build; glow: Build; snow: Build }
 const lit = (): Lit => ({ body: new Build(), trim: new Build(), glow: new Build(), snow: new Build() });
-/** Adds one Lit's builds to another's, moved by `m`. */
+
 function place(to: Lit, from: Lit, matrix: Matrix4) {
   to.body.addAll(from.body, matrix); to.trim.addAll(from.trim, matrix); to.glow.addAll(from.glow, matrix); to.snow.addAll(from.snow, matrix);
 }
 
-/**
- * A window `w` wide and `h` tall in a wall that faces -x (its face at x = 0, its middle at 0, 0): a white frame and
- * glazing bars over the lit glass, a sill with snow on it in winter, and louvred shutters `sh` wide each side.
- */
+
 function framed(width: number, height2: number, sh: number) {
   const lit2 = lit(), item = 0.08;
   lit2.glow.add({ geo: rbox({ width: 0.03, height: height2 - 0.1, depth: width - 0.1, radius: 0.01 }), color: 0, x: -0.02, y: 0, z: 0 });
@@ -152,18 +150,13 @@ function framed(width: number, height2: number, sh: number) {
     for (const scale3 of [-1, 1]) {
       const z = scale3 * (width / 2 + sh / 2 + 0.01);
       lit2.body.add({ geo: rbox({ width: 0.04, height: height2, depth: sh, radius: 0.015 }), color: SHUTTER, x: -0.025, y: 0, z });
-      for (let index = 0; index < 5; index++) lit2.trim.add({ geo: rbox({ width: 0.02, height: 0.03, depth: sh - 0.08, radius: 0.008 }), color: shade(SHUTTER, 0.8), x: -0.05, y: -height2 / 2 + 0.16 + index * (height2 - 0.32) / 4, z });
+      for (let index = 0; index < FRAMED_TRIM_COUNT; index++) lit2.trim.add({ geo: rbox({ width: 0.02, height: 0.03, depth: sh - 0.08, radius: 0.008 }), color: shade(SHUTTER, 0.8), x: -0.05, y: -height2 / 2 + 0.16 + index * (height2 - 0.32) / 4, z });
     }
   }
   return lit2;
 }
 
-/**
- * Her house on High, `w` wide (x, its front at -w/2 facing west), `d` deep and its walls `h` tall, about the middle of
- * its floor: lap siding over a plinth, white corner boards and window frames, louvred shutters, a panelled door with a
- * frame, knob and step, a lantern by the door, a tiled gable roof with eaves, a ridge and barge boards, the chimney
- * with a cap and a pot, and the round attic window. The lit glass is laid exactly where the Low windows' glow is.
- */
+
 export function house({ width, depth: distance, height: height2, chimney }: { width: number; depth: number; height: number; chimney: [x: number, z: number] }) {
   const lit2 = lit(), { body, trim, snow } = lit2, x0 = -width / 2;
   body.add({ geo: rbox({ width, height: height2, depth: distance, radius: 0.05 }), color: WALL, x: 0, y: height2 / 2, z: 0 });
@@ -183,10 +176,10 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
         cuts.splice(i, 1, [first, color - hw], [color + hw, second]);
       }
       for (const [first2, second2] of cuts) {
-        if (second2 - first2 < 0.05) continue;
+        if (second2 - first2 < HOUSE_THRESHOLD) continue;
         const left = +(second2 - first2).toFixed(3), model = (first2 + second2) / 2;
         if (wall < 2) trim.add({ geo: rbox({ width: 0.025, height: 0.04, depth: left, radius: 0.012 }), color: lap, x: (wall ? 1 : -1) * (width / 2 + 0.005), y, z: model });
-        else trim.add({ geo: rbox({ width: left, height: 0.04, depth: 0.025, radius: 0.012 }), color: lap, x: model, y, z: (wall === 3 ? 1 : -1) * (distance / 2 + 0.005) });
+        else trim.add({ geo: rbox({ width: left, height: 0.04, depth: 0.025, radius: 0.012 }), color: lap, x: model, y, z: (wall === HOUSE_WALL_VALUE ? 1 : -1) * (distance / 2 + 0.005) });
       }
     }
   }
@@ -210,9 +203,9 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
     const tw = (deep + 0.06) / 11;
     for (let row = 0; row < rows; row++) {
       const along = -len / 2 + (row + 0.5) * len / rows, lift = time + 0.035, z0 = -(deep + 0.06) / 2;
-      for (let index = 0; index < 12; index++) {
+      for (let index = 0; index < HOUSE_BODY_COUNT; index++) {
         const a0 = Math.max(z0, z0 + (index - (row % 2) * 0.5) * tw), a1 = Math.min(-z0, z0 + (index + 1 - (row % 2) * 0.5) * tw);
-        if (a1 - a0 < 0.05) continue;
+        if (a1 - a0 < HOUSE_THRESHOLD) continue;
         body.add({ geo: rbox({ width: len / rows + 0.06, height: 0.05, depth: +(a1 - a0 - 0.025).toFixed(3), radius: 0.022 }), color: row % 2 ? TILE : shade(TILE, 1.05),
           x: mx + dx * along + nx * lift, y: my + dy * along + ny * lift, z: (a0 + a1) / 2, rot: [0, 0, rz + scale2 * 0.06] });
       }
@@ -264,7 +257,7 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
   lit2.glow.add({ geo: tube({ top: 0.065, bottom: 0.065, height: 0.15, sides: 6 }), color: 0, x: lx, y: ly, z: lz });
   trim.add({ geo: tube({ top: 0.02, bottom: 0.1, height: 0.07, sides: 6 }), color: IRON, x: lx, y: ly + 0.11, z: lz });
   trim.add({ geo: tube({ top: 0.075, bottom: 0.05, height: 0.03, sides: 6 }), color: IRON, x: lx, y: ly - 0.09, z: lz });
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < HOUSE_TRIM_COUNT; i++) {
     const angle2 = i * Math.PI / 3 + Math.PI / 6;
     trim.add({ geo: rbox({ width: 0.012, height: 0.15, depth: 0.012, radius: 0.004 }), color: IRON, x: lx + Math.sin(angle2) * 0.066, y: ly, z: lz + Math.cos(angle2) * 0.066 });
   }
@@ -273,7 +266,7 @@ export function house({ width, depth: distance, height: height2, chimney }: { wi
   return lit2;
 }
 
-/** A picket's shape: a board with a rounded point, its edges softened, standing on its foot, facing ±z. */
+
 const PICKET = quietly(() => {
   const shape = new Shape(), hw = 0.035;
   shape.moveTo(-hw, 0); shape.lineTo(hw, 0); shape.lineTo(hw, 0.5);
@@ -282,12 +275,7 @@ const PICKET = quietly(() => {
   geometry.translate(0, 0, -0.015);
   return geometry;
 });
-/**
- * Her picket fence on High: pointed, rounded pickets where the Low ones stand, two rails behind them, posts with ball
- * tops at the corners and either side of the gate, and snow along the rails in winter. `runs` are its straight
- * stretches, [x0, z0, x1, z1] in the order Low draws them, with the pickets along each; `posts` where the posts go;
- * `inward` which way the yard is from each run (the rails go on that side).
- */
+
 export function picketFence(runs: { from: [number, number]; to: [number, number]; pickets: [number, number][]; inward: [number, number] }[], posts: [number, number][], y: number) {
   const build = new Build(), snow = new Build(), white = 0xFFFFFF;
   for (const run of runs) {
@@ -310,14 +298,11 @@ export function picketFence(runs: { from: [number, number]; to: [number, number]
   return { fence: build, snow };
 }
 
-/** A quarter circle of iron, from straight down round to +z (about its middle, a unit across), to brace an arm. */
+
 const SCROLL = quietly(() => new TorusGeometry(1, 0.11, 4, 8, Math.PI / 2));
 const BRACE = new Euler().setFromRotationMatrix(new Matrix4().makeBasis(
   new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(-1, 0, 0))).toArray().slice(0, 3) as [number, number, number];
-/**
- * The street lamp on High, about the foot of its post: a stepped base, a fluted post with collars, a scrolled arm
- * reaching `reach` along +z, and a lantern hanging from it, its glass lit (where the Low bulb glows, `bulb` up).
- */
+
 export function streetLamp(height: number, reach: number, bulb: number) {
   const lit2 = lit(), { body, trim, snow } = lit2;
   body.add({ geo: rbox({ width: 0.3, height: 0.1, depth: 0.3, radius: 0.03 }), color: IRON, x: 0, y: 0.05, z: 0 });
@@ -333,7 +318,7 @@ export function streetLamp(height: number, reach: number, bulb: number) {
   const ly = bulb - 0.1;
   body.add({ geo: tube({ top: 0.03, bottom: 0.17, height: 0.1, sides: 8 }), color: IRON, x: 0, y: ly + 0.13, z: reach });
   lit2.glow.add({ geo: tube({ top: 0.12, bottom: 0.085, height: 0.17, sides: 8 }), color: 0, x: 0, y: ly - 0.01, z: reach });
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < STREET_LAMP_TRIM_COUNT; i++) {
     const angle = i * Math.PI / 2 + Math.PI / 4;
     trim.add({ geo: rbox({ width: 0.014, height: 0.18, depth: 0.014, radius: 0.005 }), color: IRON, x: Math.sin(angle) * 0.105, y: ly - 0.01, z: reach + Math.cos(angle) * 0.105, rot: [Math.cos(angle) * 0.2, 0, -Math.sin(angle) * 0.2] });
   }
@@ -344,12 +329,9 @@ export function streetLamp(height: number, reach: number, bulb: number) {
   return lit2;
 }
 
-/** Half a log along z, its flat side down: the mailbox's rounded top. */
+
 const ARCH = quietly(() => new CylinderGeometry(1, 1, 1, 10, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2));
-/**
- * Her mailbox on High, about the foot of its post: a rounded red box on a post with a bracket, its door toward -z
- * (the path) with a latch, and its flag up on the side.
- */
+
 export function mailbox(top: number) {
   const lit2 = lit(), { body, trim, snow } = lit2, red = 0xD8394B, wood = 0x7A5236, y = top - 0.19;
   body.add({ geo: rbox({ width: 0.09, height: y - 0.07, depth: 0.09, radius: 0.025 }), color: wood, x: 0, y: (y - 0.07) / 2, z: 0 });
@@ -367,7 +349,7 @@ export function mailbox(top: number) {
   return lit2;
 }
 
-/** Stones edging a path either side, from `x0` to `x1` (its middle at z = 0), `y` high: blocks, butted end to end. */
+
 export function pathEdging({ x0, x1, half, y }: { x0: number; x1: number; half: number; y: number }) {
   const build = new Build(), count2 = Math.max(1, Math.round((x1 - x0) / 0.55)), left = (x1 - x0) / count2;
   for (const scale2 of [-1, 1]) {
@@ -379,8 +361,8 @@ export function pathEdging({ x0, x1, half, y }: { x0: number; x1: number; half: 
   return build;
 }
 
-// ---------- the presents ----------
-/** A present `w` by `h` by `d`, about the middle of its bottom: a box with rounded edges, ribbon each way round, a bow with two loops and tails. */
+
+
 export function present({ build, width, height: height2, depth: distance, wrap, ribbon, matrix }: { build: Build; width: number; height: number; depth: number; wrap: number; ribbon: number; matrix: Matrix4 }) {
   const point = new Build(), rib = 0.045, rd = shade(ribbon, 0.86);
   point.add({ geo: rbox({ width, height: height2, depth: distance, radius: 0.02 }), color: wrap, x: 0, y: height2 / 2, z: 0 });
@@ -394,11 +376,8 @@ export function present({ build, width, height: height2, depth: distance, wrap, 
   build.addAll(point, matrix);
 }
 
-// ---------- the tutorial's arrow ----------
-/**
- * The arrow on High, about its tip: a cut-gold point (eight facets, so its spin catches the light, as the Low cone's
- * do) with a rounded tip and a bead round its rim, on a round shaft with a domed top.
- */
+
+
 export function guideArrow(gold: number) {
   const head = turned({ profile: [[0, 0], [0.05, 0.02], [0.12, 0.09], [0.3, 0.3], [0.41, 0.44], [0.4, 0.5], [0.3, 0.53], [0.15, 0.545]], seg: 8 })
     .toNonIndexed();
@@ -409,13 +388,13 @@ export function guideArrow(gold: number) {
     .add({ geo: K.ring, color: shade(gold, 0.88), x: 0, y: 0.475, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.4, 0.4, 0.3] })
     .add({ geo: K.ring, color: shade(gold, 0.88), x: 0, y: 0.56, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.155, 0.155, 0.25] });
 }
-/** The ring under the arrow on High: a gold band with soft edges, fading out inside and out (in its colours' alpha). */
+
 export function softRing() {
   const geometry = new RingGeometry(0.94, 1.24, 48, 10), position2 = geometry.attributes.position, values = new Float32Array(position2.count * 4);
   for (let i = 0; i < position2.count; i++) {
     const distance = Math.hypot(position2.getX(i), position2.getY(i));
     // solid across the Low ring's band (1 to 1.14), fading to nothing either side
-    const factor = distance < 1 ? (distance - 0.94) / 0.06 : distance > 1.14 ? 1 - (distance - 1.14) / 0.1 : 1;
+    const factor = distance < 1 ? (distance - 0.94) / 0.06 : distance > FACTOR_DISTANCE_THRESHOLD ? 1 - (distance - 1.14) / 0.1 : 1;
     values.set([1, 1, 1, Math.max(0, Math.min(1, factor))], i * 4);
   }
   geometry.setAttribute('color', new BufferAttribute(values, 4));

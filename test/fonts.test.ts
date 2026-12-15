@@ -1,5 +1,5 @@
-// The game's fonts come with it (#148): none from the web, every emoji it shows one of its own drawings (the Floe Emoji
-// font), every kanji in the brush font, and the game waits for them before it paints anything.
+
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fileOf, svgOf } from '../scripts/icons/svg';
 import { emojiIn, minchoIn, sources } from '../scripts/fonts/used';
@@ -8,12 +8,12 @@ import { DRAWINGS } from '../src/icons';
 import bundled from '../src/fonts.json';
 import { readdirSync, readFileSync } from 'node:fs';
 
-/** The fonts that come with the game: cut down to what it writes, so none of them draws an emoji of its own. */
+// The fonts that come with the game: cut down to what it writes, so none of them draws an emoji of its own.
 const BUNDLED = ['Floe Emoji', 'Baloo 2', 'Bungee', 'Shippori Mincho B1'];
-/** Rules in the computer's own font, with no emoji in them: the player's words in a report, and the crash message. */
+
 const PLAIN = ['#reportText', '#errReport', '#err'];
 
-/** Every font the page's CSS sets (index.html's <style>, src's .css), by rule: its families in order, var()s filled. */
+
 function fontRules() {
   const page = readFileSync('index.html', 'utf8').split('<style>')[1].split('</style>')[0];
   const css = [page, ...readdirSync('src').filter(label => label.endsWith('.css')).map(label => readFileSync(`src/${label}`, 'utf8'))]

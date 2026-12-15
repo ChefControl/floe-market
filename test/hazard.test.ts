@@ -7,13 +7,13 @@ import {
 } from '../src/hazard';
 
 const still: Input = { move: { x: 0, y: 0 }, aim: { x: W, y: H / 2 }, fire: false };
-/** A run with nothing coming for a while: the horde and the specials are held off. */
+// A run with nothing coming for a while: the horde and the specials are held off.
 function quiet(loadout: Loadout = { gun: 'spud', dishes: ['chiliPot', 'syrup'] }) {
   const run = newRun(loadout, () => 0.5);
   run.spawnT = 1e9; run.specialT = 1e9;
   return run;
 }
-/** A zombie of the horde standing at (x, y). */
+
 function zombie({ run, x, y, more = {} }: { run: Run; x: number; y: number; more?: Partial<Zombie> }): Zombie {
   const z: Zombie = {
     id: run.nextId++, x, y, r: 16, hp: 100, maxHp: 100, speed: 0,

@@ -1,8 +1,8 @@
-// Fukure's finishers (the puffer, stage 3's last and biggest boss): everything turns on his swelling. Blown up he's a
-// spiky ball half as big again, too round to get his arms round anyone, so he bounces people with his belly; squeezed,
-// the air comes out of him, all at once (POP!, and he shoots off like a let-go balloon) or slowly (PFFFT). His girth
-// grows and shrinks with his `puff` (rikishi.ts), so wherever the two are chest to chest the distance between them is
-// worked out from it, frame by frame (`gap`), from where the fight left them.
+
+
+
+
+
 import {
   type At, at, type Ctx, crossed, ease, easeIn, easeOut, face, type FinishMove, fly, type Frame, G, hipsAt,
   lerp, type Ring, seg, SIZE, type V3, warp,
@@ -10,65 +10,81 @@ import {
 import { BRACE, DRIVE, GRIP, LIE, LIFT, SHIKO_LOW, SHOVE, shikoUp, steps, teeter, TIPPED } from '../poses';
 import { mixPose, type Pose, pose } from '../rikishi';
 
-// ---------- his size, and the two of them chest to chest ----------
-/** Fukure's model, and the champion's. */
+const REAL_AT_STEP_COUNT = 60;
+const BOUNCE_SECOND_THRESHOLD = 0.14;
+const HOP_SECOND_THRESHOLD = 0.22;
+const PUFF_TIME_THRESHOLD = 0.45;
+const LAST_PUFF_FACTOR_THRESHOLD = 0.5;
+const PUFF_BOUNCE_OTHER_THRESHOLD = 0.45;
+const BEATS_THRESHOLD = 0.85;
+const POP_CONTEXT_T_THRESHOLD = 0.18;
+const BEATS_THRESHOLD_2 = 0.75;
+const BIG_SQUEEZE_OTHER_THRESHOLD = 0.5;
+const BIG_SQUEEZE_DISTANCE_THRESHOLD = 0.14;
+const EPIC_MOVE_CONTEXT_T_THRESHOLD = 0.18;
+const EPIC_MOVE_DISTANCE_THRESHOLD = 0.2;
+const EPIC_MOVE_DISTANCE_THRESHOLD_2 = 0.26;
+const BEATS_STEP_COUNT = 10;
+
+
+
+
 const fukure = (context: Ctx) => (context.w === 1 ? context.W : context.L);
 const champ = (context: Ctx) => (context.w === 1 ? context.L : context.W);
-/** Chest to chest with Fukure `p` blown up (dohyo.ts's contact()). */
+
 const contact = (context: Ctx, point: number) => 0.5 * (champ(context).item + fukure(context).item * (1 + 0.32 * point)) * 1.08 * SIZE;
-/** How blown up he was when the fight ended (kept from the first frame, before the move changes it). */
+// How blown up he was when the fight ended (kept from the first frame, before the move changes it).
 function puff0(context: Ctx) {
   let point = context.keep.get('puff0') as number | undefined;
   if (point === undefined) { point = fukure(context).puff; context.keep.set('puff0', point); }
   return point;
 }
-/** Their distance chest to chest with him `p` blown up: from where the fight left them, grown or shrunk with him. */
+
 const gap = (context: Ctx, point: number) => context.D + contact(context, point) - contact(context, puff0(context));
-/** Pressed in for a belt grip. */
+
 const IN = 0.85;
-/** Belly to his ball, blown up (the ball's rounder than his girth says). */
+
 const BALL_IN = 0.74;
-/** Their distance with the champion's arms round him `p` blown up, `k` of the way in from chest to chest. */
+
 const hugD = (context: Ctx, point: number, factor = 1) => gap(context, point) * lerp(1, lerp(IN, BALL_IN, point), factor);
-/** From the pose the fight left a man in, into `p`, over the first moments. */
+
 const from0 = (context: Ctx, at2: At, point: Pose) => mixPose(at2.p, point, ease(seg(context.t, 0, 0.18)));
-/** The real time a move's clock reaches `T` (for its `lands`). */
+
 function realAt(keys: [number, number][], time: number) {
   let first = 0, second = 12;
-  for (let i = 0; i < 60; i++) { const model = (first + second) / 2; if (warp(model, keys) < time) first = model; else second = model; }
+  for (let i = 0; i < REAL_AT_STEP_COUNT; i++) { const model = (first + second) / 2; if (warp(model, keys) < time) first = model; else second = model; }
   return second;
 }
 const bump = (x: number, len: number) => (x > 0 && x < len ? Math.sin((x / len) * Math.PI) : 0);
 const add = (v3: V3, second: V3, factor = 1): V3 => [v3[0] + second[0] * factor, v3[1] + second[1] * factor, v3[2] + second[2] * factor];
-/** A smooth path from p0 going v0 to p1 going v1, `d` seconds long, `u` (0 to 1) of the way. */
+
 function herm({ p0, v0, p1, v1, distance, progress }: { p0: V3; v0: V3; p1: V3; v1: V3; distance: number; progress: number }): V3 {
   const u2 = progress * progress, u3 = u2 * progress, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + progress, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
   return [0, 1, 2].map(i => p0[i] * h00 + v0[i] * distance * h10 + p1[i] * h01 + v1[i] * distance * h11) as V3;
 }
 
-// ---------- a let-go balloon ----------
-// The air jetting out of him pushes him (`a`), the push fading to nothing as the air runs out at `te`; under gravity.
-/** How far the fading push has taken him by `tau` (per unit of push). */
+
+
+
 const jetS = (tau: number, te: number) => (tau < te ? tau * tau / 2 - tau ** 3 / (6 * te) : te * te / 3 + (te / 2) * (tau - te));
 const jet = ({ p0, v0, v3, te, tau, group }: { p0: V3; v0: V3; v3: V3; te: number; tau: number; group: number }): V3 => {
   const joint = jetS(tau, te);
   return [p0[0] + v0[0] * tau + v3[0] * joint, p0[1] + v0[1] * tau + v3[1] * joint - 0.5 * group * tau * tau, p0[2] + v0[2] * tau + v3[2] * joint];
 };
-/** The shot out of the arms (v0) that, with the push `a`, brings him down on p1 at T. */
+
 function jetAim({ p0, p1, v3, te, time, group }: { p0: V3; p1: V3; v3: V3; te: number; time: number; group: number }): V3 {
   const joint = jetS(time, te);
   return [(p1[0] - p0[0] - v3[0] * joint) / time, (p1[1] - p0[1] - v3[1] * joint + 0.5 * group * time * time) / time, (p1[2] - p0[2] - v3[2] * joint) / time];
 }
-/** The shot (v0) and the push (a) that bring him to p1, going v1, just as the air runs out at te. */
+
 function jetFit({ p0, p1, v1, te, group }: { p0: V3; p1: V3; v1: V3; te: number; group: number }) {
   const v3: V3 = [p1[0] - p0[0], p1[1] - p0[1] + 0.5 * group * te * te, p1[2] - p0[2]], v32: V3 = [v1[0], v1[1] + group * te, v1[2]];
   const first = [0, 1, 2].map(i => (6 * (v32[i] * te - v3[i])) / (te * te)) as V3;
   return { a: first, v0: [0, 1, 2].map(i => v32[i] - (first[i] * te) / 2) as V3 };
 }
 
-// ---------- his ball ----------
-/** A point on his ball (creatures.ts's trunk, blown up `p`), `side` across and `hy` over his hips, on the side he
- *  faces; his hips at `hips`, facing `yaw`, standing upright, squashed `sq`. */
+
+
 function onBall({ context, hips, yaw, point, side, hy, sq = 1 }: { context: Ctx; hips: V3; yaw: number; point: number; side: number; hy: number; sq?: number }): V3 {
   const item = fukure(context).item, wide = 1 + (1 - sq) * 0.6;
   const cy = (0.07 + lerp(0.38, 0.6, point)) * SIZE * sq, cz = lerp(0.03, 0.06, point) * SIZE * wide;
@@ -78,47 +94,47 @@ function onBall({ context, hips, yaw, point, side, hy, sq = 1 }: { context: Ctx;
   return [hips[0] + side * cs + z * sn, hips[1] + hy, hips[2] - side * sn + z * cs];
 }
 
-// ---------- the poses ----------
-/** Blown up: his short arms stuck out from the sides of the ball, his legs set wide under it. */
-const BALL = pose({ bend: 0, head: -0.1, a0x: 0.45, a0z: 1.0, a0e: 0.45, a1x: 0.45, a1z: 1.0, a1e: 0.45, l0x: 0.25, l0z: 0.42, l0k: 0.45, l1x: 0.25, l1z: 0.42, l1k: 0.45 });
-/** The ball sunk on its knees, for a hop. */
-const BALL_LOW = { ...BALL, l0x: 0.65, l0k: 1.15, l1x: 0.65, l1k: 1.15, head: -0.2 };
-/** In the air: knees up under the ball. */
-const TUCK = { ...BALL, l0x: 1.1, l0k: 1.7, l1x: 1.1, l1k: 1.7, a0z: 1.25, a1z: 1.25, a0x: 0.8, a1x: 0.8 };
-/** His arms beating at the air (he's a fish). */
-const flap = (point: Pose, time: number, factor = 1): Pose => ({ ...point, a0z: point.a0z + 0.28 * factor * Math.sin(time * 15), a1z: point.a1z + 0.28 * factor * Math.sin(time * 15 + 0.6), a0x: point.a0x + 0.2 * factor * Math.cos(time * 15), a1x: point.a1x + 0.2 * factor * Math.cos(time * 15 + 0.6) });
-/** Locked on, turning on his heels. */
-const PIVOT = { ...GRIP, pitch: -0.08, twist: 0.3, bend: 0.45, a0x: 0.8, a0z: 0.85, a0e: 0.5, a1x: 0.8, a1z: 0.85, a1e: 0.5 };
-/** The big breath in: chest up, chin up, taller. */
-const INHALE = { ...PIVOT, twist: 0, bend: 0.05, head: -0.45, sq: 1.05, pitch: -0.06, a0z: 1.1, a1z: 1.1, a0x: 0.6, a1x: 0.6 };
-/** Squeezed out: limp, sagging, his arms hanging. */
-const LIMP = pose({ bend: 0.35, head: 0.35, a0x: 0.15, a0z: 0.25, a0e: 0.35, a1x: 0.1, a1z: 0.3, a1e: 0.4, l0x: 0.2, l0z: 0.3, l0k: 0.35, l1x: 0.25, l1z: 0.3, l1k: 0.4 });
-/** ...and hanging in the champion's arms, his feet dangling. */
-const DANGLE = { ...LIMP, l0x: 0.35, l0k: 0.6, l1x: 0.15, l1k: 0.35, bend: 0.25 };
-/** The champion's bear hug, sunk in his stance to squeeze. */
-const HUG = { ...GRIP, l0x: 0.75, l1x: 0.75, l0k: 1.15, l1k: 1.15, l0z: 0.55, l1z: 0.55, bend: 0.5, side: 0, twist: 0 };
-/** The champion's power stance (the epic): sunk deep, straining. */
-const POWER = { ...HUG, l0k: 1.4, l1k: 1.4, l0x: 0.95, l1x: 0.95, l0z: 0.7, l1z: 0.7, bend: 0.42 };
-/** Thrown back through the air, arms and legs flung up. */
-const SPRAWL = { ...TIPPED, pitch: -1.0, bend: -0.05, head: 0.35, a0x: 2.6, a0z: 1.3, a0e: 0.2, a1x: 2.4, a1z: 1.2, a1e: 0.3, l0x: 1.0, l0k: 0.5, l1x: 0.7, l1k: 0.9, seat: 0.3 };
-/** Knocked back on his heels, arms thrown wide. */
-const ROCKED = { ...TIPPED, a0x: 2.1, a0z: 1.1, a0e: 0.3, a1x: 2.2, a1z: 1.1, a1e: 0.3 };
-/** The champion's follow-through, thrown forward, his arms out after him. */
-const THROW = { ...SHOVE, a0x: 1.9, a1x: 1.9, a0z: 0.1, a1z: 0.1, bend: 0.65 };
-/** Down flat, a squeezed-out bag. */
-const SPLAT = { ...LIE, a0z: 1.35, a1z: 1.35, a0x: 1.9, a1x: 1.9, l0z: 0.6, l1z: 0.6 };
-/** Flying spent and limp, face down. */
-const FLOP = { ...LIMP, a0x: 2.4, a1x: 2.6, a0z: 0.9, a1z: 1.0, l0x: 0.75, l1x: 0.5, l0k: 0.4, l1k: 0.6, bend: -0.1, head: 0.3 };
-/** Lying from a man's landing, his bounce on the clay. */
-const bounce = (point: Pose, second: number, sq = 0.16): Pose => (second < 0.14 ? { ...point, sq: 1 - sq * Math.sin((second / 0.14) * Math.PI) } : point);
-const hop = (second: number, height = 0.07) => (second < 0.22 ? height * Math.sin((second / 0.22) * Math.PI) : 0);
 
-// =====================================================================================================================
-// LAST PUFF (his tight win): driven back to his own straw, spent and gone soft, the champion's hands on his belt, he
-// twists on his heels, his little arms out, and turns the two of them round (the champion carried round on his own
-// drive), so the champion's the one with the straw at his heels; takes a breath, and blows up to the full in a heartbeat: the swelling belly
-// springs the champion off him and out over the straw, onto his back off the mound. The puffer, pushed back a step by
-// it, rocks on his round bottom like a toy and bristles.
+
+const BALL = pose({ bend: 0, head: -0.1, a0x: 0.45, a0z: 1.0, a0e: 0.45, a1x: 0.45, a1z: 1.0, a1e: 0.45, l0x: 0.25, l0z: 0.42, l0k: 0.45, l1x: 0.25, l1z: 0.42, l1k: 0.45 });
+
+const BALL_LOW = { ...BALL, l0x: 0.65, l0k: 1.15, l1x: 0.65, l1k: 1.15, head: -0.2 };
+
+const TUCK = { ...BALL, l0x: 1.1, l0k: 1.7, l1x: 1.1, l1k: 1.7, a0z: 1.25, a1z: 1.25, a0x: 0.8, a1x: 0.8 };
+
+const flap = (point: Pose, time: number, factor = 1): Pose => ({ ...point, a0z: point.a0z + 0.28 * factor * Math.sin(time * 15), a1z: point.a1z + 0.28 * factor * Math.sin(time * 15 + 0.6), a0x: point.a0x + 0.2 * factor * Math.cos(time * 15), a1x: point.a1x + 0.2 * factor * Math.cos(time * 15 + 0.6) });
+
+const PIVOT = { ...GRIP, pitch: -0.08, twist: 0.3, bend: 0.45, a0x: 0.8, a0z: 0.85, a0e: 0.5, a1x: 0.8, a1z: 0.85, a1e: 0.5 };
+
+const INHALE = { ...PIVOT, twist: 0, bend: 0.05, head: -0.45, sq: 1.05, pitch: -0.06, a0z: 1.1, a1z: 1.1, a0x: 0.6, a1x: 0.6 };
+
+const LIMP = pose({ bend: 0.35, head: 0.35, a0x: 0.15, a0z: 0.25, a0e: 0.35, a1x: 0.1, a1z: 0.3, a1e: 0.4, l0x: 0.2, l0z: 0.3, l0k: 0.35, l1x: 0.25, l1z: 0.3, l1k: 0.4 });
+
+const DANGLE = { ...LIMP, l0x: 0.35, l0k: 0.6, l1x: 0.15, l1k: 0.35, bend: 0.25 };
+
+const HUG = { ...GRIP, l0x: 0.75, l1x: 0.75, l0k: 1.15, l1k: 1.15, l0z: 0.55, l1z: 0.55, bend: 0.5, side: 0, twist: 0 };
+
+const POWER = { ...HUG, l0k: 1.4, l1k: 1.4, l0x: 0.95, l1x: 0.95, l0z: 0.7, l1z: 0.7, bend: 0.42 };
+
+const SPRAWL = { ...TIPPED, pitch: -1.0, bend: -0.05, head: 0.35, a0x: 2.6, a0z: 1.3, a0e: 0.2, a1x: 2.4, a1z: 1.2, a1e: 0.3, l0x: 1.0, l0k: 0.5, l1x: 0.7, l1k: 0.9, seat: 0.3 };
+
+const ROCKED = { ...TIPPED, a0x: 2.1, a0z: 1.1, a0e: 0.3, a1x: 2.2, a1z: 1.1, a1e: 0.3 };
+
+const THROW = { ...SHOVE, a0x: 1.9, a1x: 1.9, a0z: 0.1, a1z: 0.1, bend: 0.65 };
+
+const SPLAT = { ...LIE, a0z: 1.35, a1z: 1.35, a0x: 1.9, a1x: 1.9, l0z: 0.6, l1z: 0.6 };
+
+const FLOP = { ...LIMP, a0x: 2.4, a1x: 2.6, a0z: 0.9, a1z: 1.0, l0x: 0.75, l1x: 0.5, l0k: 0.4, l1k: 0.6, bend: -0.1, head: 0.3 };
+
+const bounce = (point: Pose, second: number, sq = 0.16): Pose => (second < BOUNCE_SECOND_THRESHOLD ? { ...point, sq: 1 - sq * Math.sin((second / 0.14) * Math.PI) } : point);
+const hop = (second: number, height = 0.07) => (second < HOP_SECOND_THRESHOLD ? height * Math.sin((second / 0.22) * Math.PI) : 0);
+
+
+
+
+
+
+
 const LP_K: [number, number][] = [[1.36, 0.35], [1.8, 1]];
 const lpT = (time: number) => warp(time, LP_K);
 const LP = { drive: 0.5, turn: 1.15, breath: 1.38, puff: 1.58, fly: 0.55, recoil: 0.08 };
@@ -130,7 +146,7 @@ function lastPuff(context: Ctx): Frame {
   // (the straw under his heels; how far apart they are, locked on with him gone soft)
   const environment = scale * (context.ring.r + 0.02), dLow = gap(context, 0.2) * IN, d32 = gap(context, 0.32) * IN, B0 = environment - scale * dLow;
   const at2 = at({ who: width, x: context.W0.x, pose: GRIP, partial: { z: context.W0.z * zk } }), at3 = at({ who: left, x: context.L0.x, pose: DRIVE, partial: { z: context.L0.z * zk } });
-  const puff = time < 0.45 ? lerp(puff0(context), 0.2, ease(seg(time, 0, 0.45))) : time < LP.breath - 0.16 ? 0.2
+  const puff = time < PUFF_TIME_THRESHOLD ? lerp(puff0(context), 0.2, ease(seg(time, 0, 0.45))) : time < LP.breath - 0.16 ? 0.2
     : time < LP.breath ? lerp(0.2, 0.32, ease(seg(time, LP.breath - 0.16, LP.breath))) : lerp(0.32, 1, easeIn(seg(time, LP.breath, LP.puff)));
   const frame2: Frame = { W: at2, L: at3, grip: 0, hold: ease(seg(context.t, 0, 0.18)), puff, agitate: 1 };
   // (the champion launched: where from, and where he comes down)
@@ -173,7 +189,7 @@ function lastPuff(context: Ctx): Frame {
       if (second < LP.fly) {
         const factor2 = second / LP.fly;
         at3.x = lerp(launch.x, land.x, factor2);
-        at3.p = factor2 < 0.5 ? mixPose(launchP, SPRAWL, ease(factor2 * 2)) : mixPose(SPRAWL, LIE, ease(factor2 * 2 - 1));
+        at3.p = factor2 < LAST_PUFF_FACTOR_THRESHOLD ? mixPose(launchP, SPRAWL, ease(factor2 * 2)) : mixPose(SPRAWL, LIE, ease(factor2 * 2 - 1));
         frame2.lHips = fly({ p0: hipsAt(launch, context.ring), p1: hipsAt(land, context.ring), time: LP.fly, tau: second });
       } else {
         const distance = second - LP.fly;
@@ -197,15 +213,14 @@ export const tight: FinishMove = {
   },
 };
 
-// =====================================================================================================================
-// PUFF BOUNCE (his heavy win): blown up to the full, the champion at his own straw with his hands spread on the ball,
-// Fukure sinks on his knees and bounces into him like a beach ball: once, rolling up his belly and knocking him back
-// a step; again, harder, and he's teetering on the edge; then a big one, up high and down on him with the whole ball:
-// the champion's sent flying off the mound onto his back, and the ball bounces back off him, and again, and settles.
+
+
+
+
+
 const PB_K: [number, number][] = [[1.5, 0.3], [1.8, 1]];
 const pbT = (time: number) => warp(time, PB_K);
-/** His hops: off the clay at t0, into the champion at tc (rise: how high his middle's gone), down again at t1, `back`
- *  short of where he hit him; `close`: how near, against chest to chest, he hits. */
+
 const HOPS = [
   { t0: 0.2, tc: 0.32, t1: 0.58, rise: 0.2, close: 1.0, back: 0.3 },
   { t0: 0.64, tc: 0.8, t1: 1.04, rise: 0.32, close: 0.97, back: 0.3 },
@@ -276,7 +291,7 @@ function puffBounce(context: Ctx): Frame {
     if (second < PB.fly) {
       const other = second / PB.fly;
       at3.x = lerp(launch.x, land.x, other);
-      at3.p = other < 0.45 ? mixPose(launch.p, SPRAWL, ease(other / 0.45)) : mixPose(SPRAWL, LIE, ease((other - 0.45) / 0.55));
+      at3.p = other < PUFF_BOUNCE_OTHER_THRESHOLD ? mixPose(launch.p, SPRAWL, ease(other / 0.45)) : mixPose(SPRAWL, LIE, ease((other - 0.45) / 0.55));
       frame2.lHips = fly({ p0: hipsAt(launch, ring), p1: hipsAt(land, ring), time: PB.fly, tau: second });
     } else {
       const distance = second - PB.fly;
@@ -289,7 +304,7 @@ export const heavy: FinishMove = {
   lands: realAt(PB_K, PB_LAND), done: realAt(PB_K, PB.settle) + 0.25, frame: puffBounce,
   beats({ context, fx, t0, t1 }) {
     const first = pbT(t0), second = pbT(t1);
-    if (puff0(context) < 0.85 && crossed(first, second, 0.05)) { const v3 = fx.at('W', 'head'); fx.word('PUFF!', [v3[0], v3[1] + 0.8, v3[2]], { size: 1.1, fill: '#FFE07A' }); }
+    if (puff0(context) < BEATS_THRESHOLD && crossed(first, second, 0.05)) { const v3 = fx.at('W', 'head'); fx.word('PUFF!', [v3[0], v3[1] + 0.8, v3[2]], { size: 1.1, fill: '#FFE07A' }); }
     HOPS.forEach((height, i) => {
       if (crossed(first, second, height.t0)) fx.dust(fx.at('W', 'foot0'), 4, 0.7);
       if (crossed(first, second, height.tc)) {
@@ -304,16 +319,16 @@ export const heavy: FinishMove = {
   },
 };
 
-// =====================================================================================================================
-// POP! (the champion's tight win): driven to his own straw by a swelling belly, heels in, the champion gets his arms
-// round the ball, sinks, and squeezes, harder, till the air bursts out of him: POP! (and PFFFT, in the champion's
-// face). Fukure shoots backwards out of his arms like a let-go balloon, spinning and wobbling across the ring with the
-// air rushing out of him, runs out, and flops down flat on his back out past the straw in the far corner, skidding.
+
+
+
+
+
 const PO_K: [number, number][] = [[0.9, 0], [0.97, 1]];
 const poT = (time: number) => warp(time, PO_K);
 const PO = { drive: 0.5, pop: 0.9, te: 0.7, fly: 1.1, skid: 0.35, spin: 19, push: [9, 15] as [number, number] };
 const PO_LAND = PO.pop + PO.fly;
-/** The squeezed ball: taller and narrower in the champion's arms. */
+
 const SQUEEZED = { ...BRACE, bend: 0.35, head: -0.3, pitch: 0.05, a0x: 0.7, a0z: 1.1, a1x: 0.7, a1z: 1.1 };
 const LURCH = { ...DRIVE, bend: 0.85, head: -0.4, a0x: 1.5, a1x: 1.5, a0z: 0.25, a1z: 0.25, a0e: 0.3, a1e: 0.3 };
 
@@ -347,7 +362,7 @@ function pop(context: Ctx): Frame {
   at2.x = wx(time);
   if (time < PO.pop) {
     // heels at the straw, his arms round the swelling ball; then he sinks and squeezes, shaking with it
-    const at4 = relAt(time); at3.x = at4.x; at3.z = at4.z; at3.p = context.t < 0.18 ? mixPose(context.L0.p, at4.p, ease(context.t / 0.18)) : at4.p;
+    const at4 = relAt(time); at3.x = at4.x; at3.z = at4.z; at3.p = context.t < POP_CONTEXT_T_THRESHOLD ? mixPose(context.L0.p, at4.p, ease(context.t / 0.18)) : at4.p;
     at2.p = from0(context, context.W0, { ...mixPose({ ...BRACE, twist: 0, side: 0, pitch: -0.05 - 0.03 * Math.sin(time * 13), bend: 0.55 }, HUG, sqz), bend: 0.5 + shake });
   } else {
     // POP! out of his arms, backwards, the air rushing out of him
@@ -379,7 +394,7 @@ export const champTight: FinishMove = {
   lands: realAt(PO_K, PO_LAND), done: realAt(PO_K, PO_LAND) + 0.55, nameAt: 0.95, frame: pop,
   beats({ context, fx, t0, t1 }) {
     const first = poT(t0), second = poT(t1);
-    if (puff0(context) < 0.75 && crossed(first, second, 0.12)) { const v3 = fx.at('L', 'head'); fx.word('PUFF!', [v3[0], v3[1] + 0.8, v3[2]], { size: 1.0, fill: '#FFE07A' }); }
+    if (puff0(context) < BEATS_THRESHOLD_2 && crossed(first, second, 0.12)) { const v3 = fx.at('L', 'head'); fx.word('PUFF!', [v3[0], v3[1] + 0.8, v3[2]], { size: 1.0, fill: '#FFE07A' }); }
     for (let x = 0.1; x < PO.drive; x += 0.15) if (crossed(first, second, x)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
     if (crossed(first, second, PO.drive)) fx.react('edge');
     if (context.t >= PO_K[0][0] && t0 < PO_K[0][0]) {
@@ -393,12 +408,12 @@ export const champTight: FinishMove = {
   },
 };
 
-// =====================================================================================================================
-// BIG SQUEEZE (the champion's grand win): Fukure backed to his straw, the champion wraps him up in a bear hug; the
-// puffer blows himself up to burst out of it (PUFF!), the champion's hands kept on his belt round the swelling, his
-// feet bracing; then he squeezes it all back out of him (PFFFT), stepping in as the ball goes down, till there's
-// nothing left but a limp bag of a fish; sinks under him, lifts him off his feet, carries him a step to the straw and
-// heaves him out over it: Fukure turns over in the air and lands flat on his back off the mound.
+
+
+
+
+
+
 const BS_K: [number, number][] = [[2.15, 0.45], [2.5, 1]];
 const bsT = (time: number) => warp(time, BS_K);
 const BS = { close: 0.35, swell: 0.7, squeeze: 1.4, lift: 1.8, carry: 2.12, heave: 2.4, fly: 0.5, up: 0.38, step: 0.38 };
@@ -455,11 +470,11 @@ function bigSqueeze(context: Ctx): Frame {
       if (second < BS.fly) {
         const other = second / BS.fly, from = { ...DANGLE, pitch: -0.45, l0x: 0.85 };
         at3.x = lerp(pr[0], land.x, other);
-        at3.p = other < 0.5 ? mixPose(from, { ...SPRAWL, pitch: -0.9 }, ease(other * 2)) : mixPose({ ...SPRAWL, pitch: -0.9 }, LIE, ease(other * 2 - 1));
+        at3.p = other < BIG_SQUEEZE_OTHER_THRESHOLD ? mixPose(from, { ...SPRAWL, pitch: -0.9 }, ease(other * 2)) : mixPose({ ...SPRAWL, pitch: -0.9 }, LIE, ease(other * 2 - 1));
         frame2.lHips = fly({ p0: pr, p1, time: BS.fly, tau: second });
       } else {
         const distance = second - BS.fly;
-        at3.x = land.x; at3.p = bounce(distance < 0.14 ? LIE : mixPose(LIE, SPLAT, ease(seg(distance, 0.14, 0.4))), distance, 0.25); at3.air = hop(distance, 0.05);
+        at3.x = land.x; at3.p = bounce(distance < BIG_SQUEEZE_DISTANCE_THRESHOLD ? LIE : mixPose(LIE, SPLAT, ease(seg(distance, 0.14, 0.4))), distance, 0.25); at3.air = hop(distance, 0.05);
       }
     }
   }
@@ -478,17 +493,17 @@ export const champGrand: FinishMove = {
   },
 };
 
-// =====================================================================================================================
-// BIG SQUEEZE, the perfect slam (the epic): the bear hug, and Fukure blows himself up as big as he's ever been; the
-// champion sinks into his stance and squeezes, the ball straining and quivering in his arms, till it goes: POP! Frozen;
-// then the puffer rockets straight up out of his arms like a let-go balloon, flipped head down with the air jetting out
-// of his mouth, spinning and zigzagging up under the beams, the champion blown back a step and staring up after him.
-// The air runs out: he hangs up there, a limp empty bag, in slow motion... and drops like a stone, flat on his back
-// into the cellar's floor off the mound, a crater of dust and a shockwave; the champion's stamp lands with him.
-/** The epic's gravity: an anime's, heavier than life (the same through the move). */
+
+
+
+
+
+
+
+
 const GE = 16;
 const EP = { close: 0.3, swell: 0.7, pop: 1.62, te: 1.0, top: 5.3, vTop: 0.9 };
-/** Where his middle lies at the bottom, on the floor (lying on his back). */
+
 const LIE_Y = hipsAt({ x: 0, z: 0, yaw: 0, p: LIE, air: 0 }, { ground: () => 0 } as unknown as Ring)[1];
 const EP_DROP = (EP.vTop + Math.sqrt(EP.vTop ** 2 + 2 * GE * (EP.top - LIE_Y))) / GE;
 const EP_LAND = EP.pop + EP.te + EP_DROP;
@@ -522,7 +537,7 @@ function epicMove(context: Ctx): Frame {
   const wAt = (time2: number) => lx - lSide2 * hugD(context, time2 < EP.pop ? lerp(puff0(context), 1, easeOut(seg(time2, EP.close, EP.swell))) : 1, press);
   if (time < EP.pop) {
     // the hug; he blows up as big as he's ever been; the squeeze, the ball quivering, the champion sunk deep
-    const at4 = relAt(time); at3.x = at4.x; at3.p = context.t < 0.18 ? mixPose(context.L0.p, at4.p, ease(context.t / 0.18)) : at4.p;
+    const at4 = relAt(time); at3.x = at4.x; at3.p = context.t < EPIC_MOVE_CONTEXT_T_THRESHOLD ? mixPose(context.L0.p, at4.p, ease(context.t / 0.18)) : at4.p;
     at2.x = wAt(time);
     at2.p = time < EP.swell ? from0(context, context.W0, steps(mixPose(DRIVE, HUG, ease(seg(time, 0, EP.close))), time * 18, 0.1 * seg(time, EP.close, EP.swell))) : { ...mixPose(HUG, POWER, strain), bend: POWER.bend + quiver };
     return frame2;
@@ -562,7 +577,7 @@ function epicMove(context: Ctx): Frame {
     // into the floor: flat in a crater, squashed, a little bounce
     const distance2 = time - EP_LAND;
     at3.x = fight.land.x; at3.z = fight.land.z; at3.yaw = fight.land.yaw;
-    at3.p = distance2 < 0.2 ? { ...SPLAT, sq: 1 - 0.3 * Math.sin((distance2 / 0.2) * Math.PI) } : SPLAT; at3.air = distance2 < 0.26 ? 0.06 * Math.sin((distance2 / 0.26) * Math.PI) * (distance2 > 0.2 ? 1 : 0.3) : 0;
+    at3.p = distance2 < EPIC_MOVE_DISTANCE_THRESHOLD ? { ...SPLAT, sq: 1 - 0.3 * Math.sin((distance2 / 0.2) * Math.PI) } : SPLAT; at3.air = distance2 < EPIC_MOVE_DISTANCE_THRESHOLD_2 ? 0.06 * Math.sin((distance2 / 0.26) * Math.PI) * (distance2 > EPIC_MOVE_DISTANCE_THRESHOLD ? 1 : 0.3) : 0;
     frame2.cam = { take: true, y: 0.6 * climb, wide: 0.45 * climb };
   }
   return frame2;
@@ -588,7 +603,7 @@ export const epic: FinishMove = {
       const v35 = fx.at('L', 'belly'), v36: V3 = [v35[0], 0.05, v35[2]];
       fx.screen({ impact: true, flash: 'white', lines: 1, for: 0.7 });
       fx.hit(1.2, 1, 1.6); fx.burst(v36, 3); fx.dust(v36, 60, 3.2); fx.kick('L', 12); fx.react('win');
-      for (let i = 0; i < 10; i++) { const radius = 1.3, angle = (i / 10) * Math.PI * 2; fx.dust([v36[0] + Math.cos(angle) * radius, 0.05, v36[2] + Math.sin(angle) * radius], 6, 1.6); }
+      for (let i = 0; i < BEATS_STEP_COUNT; i++) { const radius = 1.3, angle = (i / 10) * Math.PI * 2; fx.dust([v36[0] + Math.cos(angle) * radius, 0.05, v36[2] + Math.sin(angle) * radius], 6, 1.6); }
       fx.dust(fx.at('W', 'foot0'), 12, 1.4);
     }
   },

@@ -1,5 +1,5 @@
-// Sound: silent until a tap or a key press, then the effects, the ambient beds and the music, all synthesised. The
-// tests listen through a stand-in for Web Audio (fakeAudio.ts) that logs what's played, on which bus, panned where.
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { fake, FakeAudioContext, FakeNode, installFakeAudio, level, nameBuses, type Played } from './fakeAudio';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
@@ -9,7 +9,7 @@ const elementById = (id: string) => document.getElementById(id)!;
 const near = (item: number, want: number) => Math.abs(item - want) < 1;
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
-/** A game with the Web Audio stand-in, started by a key press unless `start` is false. */
+
 async function withSound({ save, start = true }: { save?: SaveFixture; start?: boolean } = {}) {
   installFakeAudio();
   const game2 = await loadGame(save);
@@ -17,19 +17,19 @@ async function withSound({ save, start = true }: { save?: SaveFixture; start?: b
     import('../src/audio'), import('../src/sfx'), import('../src/ambience'), import('../src/season'), import('../src/rain'),
   ]);
   if (start) { game2.press('x'); game2.press('x', 'keyup'); nameBuses(audio.buses); }
-  /** Plays `seconds` of the game, the audio clock keeping time with it. */
+  
   const play = (seconds: number) => {
     for (let time = 0; time < seconds; time += 1 / 60) { fake.now += 1 / 60; game2.game.tick(1 / 60); }
   };
-  /** What `fn` played. */
+  
   const since = (fn: () => void) => {
     const count = fake.played.length;
     fn();
     return fake.played.slice(count);
   };
-  /** How loud the endless bed filtered at `f` is now (the latest, if it's been laid again). */
+  
   const bed = (item: number) => level(fake.played.filter(point => point.loop && point.f === item).pop()!);
-  /** The wind: the low bed and the high one, together. */
+  
   const wind = () => Math.hypot(bed(330), bed(650));
   return { g: game2, audio, sfx, ambience, season, rain, play, since, bed, wind };
 }
@@ -44,8 +44,8 @@ describe('sound', () => {
     window.dispatchEvent(new Event('pointerdown'));
     expect(fake.made).toBe(1);
     expect(scale.audio.audioContext()!.state).toBe('running');
-    // the sea, its wash, wind (low and high), rain, diners, cicadas, and the ring's crowd (its rumble, and its voices low
-    // and high)
+    
+    
     expect(fake.played.filter(point => point.loop)).toHaveLength(10);
     window.dispatchEvent(new Event('pointerdown'));
     expect(fake.made).toBe(1); // one for good
@@ -75,7 +75,7 @@ describe('sound', () => {
     expect(said).toHaveLength(2);
     now = 5; run([0.1, -0.1, 0.2, -0.2, 0]);
     expect(said).toHaveLength(2); // all's well
-    expect(run(null)).toEqual([[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]); // nothing playing into it
+    expect(run(null)).toEqual([[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]); 
     vi.unstubAllGlobals();
   });
 
@@ -85,7 +85,7 @@ describe('sound', () => {
     const made: Guard[] = [];
     vi.stubGlobal('AudioWorkletNode', class extends FakeNode {
       port = { onmessage: null as (() => void) | null };
-      constructor() { super(); made.push(this as Guard); }
+      constructor() { super(); made.push(this); }
     });
     const url = URL.createObjectURL;
     URL.createObjectURL = () => 'blob:guard';
@@ -139,15 +139,15 @@ describe('sound', () => {
     g.placePlayer(PAD.x, PAD.z);
     const fishing = since(() => g.runUntil(() => g.stations.pile.count2 >= 3));
     expect(fishing.some(point => point.kind === 'noise' && point.f === 700)).toBe(true); // the line whipping out
-    expect(fishing.some(point => point.kind === 'noise' && point.f === 2400)).toBe(true); // the splash
+    expect(fishing.some(point => point.kind === 'noise' && point.f === 2400)).toBe(true); 
     expect(fishing.some(point => point.type === 'sine' && point.f === 240)).toBe(true); // onto the board
     expect(tones(fishing).filter(point => point.type === 'triangle' && [190, 215, 240].includes(point.f)).map(point => point.f).slice(0, 3)).toEqual([190, 215, 240]);
     // picking slices up climbs the scale
     g.placePlayer(PILE.x, PILE.z);
     const picks = since(() => g.runUntil(() => g.player.back.count2 >= 3));
     const up = tones(picks).filter(point => point.f > 500 && point.f < 900).map(point => Math.round(point.f));
-    expect(up.slice(0, 3)).toEqual([698, 784, 880]); // F, G, A: up the major pentatonic of the market's music
-    // putting them down steps back down it
+    expect(up.slice(0, 3)).toEqual([698, 784, 880]); 
+    
     const { C1 } = g.counters;
     g.placePlayer(C1.dropPos!.x, C1.dropPos!.z);
     const puts = since(() => g.runUntil(() => g.player.back.count2 === 0));
@@ -211,8 +211,8 @@ describe('sound', () => {
     expect(since(() => sfx.cast(at, 'net'))).toHaveLength(0);
     play(0.6);
     sfx.coin();
-    expect(since(sfx.coin)).toHaveLength(0); // too soon after the last
-    // a button pressed anywhere clicks
+    expect(since(sfx.coin)).toHaveLength(0); 
+    
     expect(since(() => elementById('gear').click()).length).toBeGreaterThan(0);
   });
 
@@ -291,14 +291,14 @@ describe('sound', () => {
     };
     expect(elementById('volSfxN').textContent).toBe('7');
     expect(audio.buses.sfx.gain.value).toBeCloseTo(0.24); // the mix
-    expect(slide('volSfx', 4).length).toBeGreaterThan(0); // a coin to hear the new level by
+    expect(slide('volSfx', 4).length).toBeGreaterThan(0); 
     expect(elementById('volSfxN').textContent).toBe('4');
     expect(audio.buses.sfx.gain.value).toBeCloseTo(0.24 / 2); // three steps down: half
     expect((elementById('volSfx') as HTMLInputElement).style.getPropertyValue('--fill')).toBe('40%');
     expect(slide('volSfx', 3)).toHaveLength(0); // not a coin for every step
     slide('volAmb', 10);
-    expect(audio.buses.amb.gain.value).toBeCloseTo(0.063 * 2); // the top: twice the mix
-    // moving a muted slider unmutes it
+    expect(audio.buses.amb.gain.value).toBeCloseTo(0.063 * 2); 
+    
     elementById('muteMusic').click();
     slide('volMusic', 5);
     expect(audio.prefs.mute.music).toBe(false);
@@ -337,23 +337,23 @@ describe('sound', () => {
 describe('music', () => {
   const music = (ps: Played[]) => ps.filter(point => point.bus === 'music');
   const bass = (point: Played) => point.type === 'triangle' && point.f >= hz(36) - 1 && point.f <= hz(47) + 1;
-  /** The café's tune: in winter the celesta's overtone is the only thing in the music above 1.5 kHz. */
+  // The café's tune: in winter the celesta's overtone is the only thing in the music above 1.5 kHz.
   const lead = (ps: Played[]) => music(ps).filter(point => point.kind === 'tone' && point.f > 1500);
-  /** Stage 2's upgrades. */
+  
   const CAFE = ['paddy', 'seats', 'chef', 'farmer', 'porter', 'plot2', 'tables', 'chef3', 'tables2', 'plot3', 'kiosk', 'premium'];
 
   it('plays a kalimba at the market, and brings in the drum, a shaker, the tune and a bass line as it grows', async () => {
     const early = await withSound();
     const start = music(early.since(() => early.play(8)));
     expect(early.audio.key.root).toBe(65); // the game's sounds in F major: the notes of D minor's pentatonic
-    expect(start.some(point => point.type === 'sine' && near(point.f, hz(62)))).toBe(true); // the kalimba, on D
+    expect(start.some(point => point.type === 'sine' && near(point.f, hz(62)))).toBe(true); 
     expect(start.some(point => point.kind === 'noise' || point.f === 95)).toBe(false); // no drum or shaker yet
-    expect(start.some(point => point.type === 'sawtooth' || bass(point))).toBe(false); // nothing of the café
+    expect(start.some(point => point.type === 'sawtooth' || bass(point))).toBe(false); 
 
     const built = await withSound({ save: { tiles: bought(...MARKET) } });
     const full = music(built.since(() => built.play(8)));
     expect(full.some(point => point.f === 95)).toBe(true); // the frame drum
-    expect(full.some(point => point.kind === 'noise' && point.f === 7000)).toBe(true); // the shaker
+    expect(full.some(point => point.kind === 'noise' && point.f === 7000)).toBe(true); 
     expect(full.some(point => point.type === 'sine' && near(point.f, hz(50)))).toBe(true); // the bass line, an octave under
     expect(full.filter(point => point.type === 'sine').length).toBeGreaterThan(start.filter(point => point.type === 'sine').length * 2);
   });
@@ -370,15 +370,15 @@ describe('music', () => {
     const built = await withSound({ save: { tiles: bought('sushi', ...CAFE) } });
     const full = music(built.since(() => built.play(8)));
     expect(full.some(point => point.kind === 'noise' && point.f === 3200)).toBe(true); // brushes
-    expect(full.filter(bass).length).toBeGreaterThan(start.filter(bass).length * 1.5); // walking
+    expect(full.filter(bass).length).toBeGreaterThan(start.filter(bass).length * 1.5); 
   });
 
   it("takes each season's key, feel and band in the restaurant", async () => {
     const want: [number, (ps: Played[]) => boolean][] = [
       [62, ps => ps.some(point => point.kind === 'noise' && point.f === 5200)], // sleigh bells
-      [65, ps => ps.some(point => point.f === 880 && point.type === 'triangle')], // the bossa's cross-stick
+      [65, ps => ps.some(point => point.f === 880 && point.type === 'triangle')], 
       [67, ps => ps.some(point => point.kind === 'noise' && point.f === 6500)], // the ride cymbal
-      [63, ps => ps.some(point => point.type === 'square')], // the reed
+      [63, ps => ps.some(point => point.type === 'square')], 
     ];
     for (const [i, [root, heard]] of want.entries()) {
       const scale = await withSound({ save: { tiles: bought('sushi', ...CAFE), season: i } });
@@ -444,7 +444,7 @@ describe('music', () => {
   it('keeps its beat when the game is held up (a window in the background gets few frames): no notes late, none off the beat', async () => {
     const scale = await withSound({ save: { tiles: bought('sushi', ...CAFE) } });
     const eighth = 60 / 84 / 2;
-    /** Where in its eighth a note falls: on it, or late by the swing. */
+    
     const phase = (point: Played) => (((point.at % eighth) + eighth) % eighth).toFixed(4);
     const beat = new Set(music(scale.since(() => scale.play(4))).map(phase));
     expect(beat.size).toBe(2); // the beats and the swung off-beats
@@ -475,9 +475,9 @@ describe('music', () => {
     scale.play(2);
     expect(rt.rainMix()).toBeCloseTo(1, 3);
     expect(music2.musicMix().stage).toBeLessThan(0.001);
-    expect(scale.audio.key.root).toBe(68); // A♭ major pentatonic: F minor's notes
-    // away and back: from the top, the strings held on F minor (A♭, C, F) alone for a bar, then the band's theme, its
-    // first notes F, G, A♭ in unison; nothing shrill
+    expect(scale.audio.key.root).toBe(68); 
+    
+    
     scale.g.placePlayer(15, scale.rain.RAIN_PAD.z);
     scale.play(4);
     expect(rt.rainMix()).toBeLessThan(0.001);
@@ -538,8 +538,8 @@ describe('music', () => {
     scale.play(4);
     expect(kt.korkiMix()).toBeCloseTo(1, 3);
     expect(music2.musicMix().stage).toBeLessThan(0.001);
-    expect(scale.audio.key.root).toBe(62); // D major pentatonic: B minor's notes
-    // away and back: from the top, the felt piano on B2 and the tune's first notes (D, C#, B), nothing shrill
+    expect(scale.audio.key.root).toBe(62); 
+    
     scale.g.placePlayer(0, 0);
     scale.play(3);
     expect(kt.korkiMix()).toBeLessThan(0.001);
@@ -599,8 +599,7 @@ describe('music', () => {
     const music2 = await import('../src/music'), { CY } = await import('../src/cellar'), plan = await import('../src/cellarPlan');
     const { club, eighth, NOIR_STEPS } = await import('../src/noir'), { DEN, LOO } = scale.g.layout;
     const at = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z), mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
-    /** How far the band's got from `from`, against how far it should have by the clock since `t` (in eighths, round its
-     *  sixteen bars): 0 when it's played on without a break. */
+    
     const drift = (from: number, time: number) => {
       const distance = (music2.noirHeard()! - from - (fake.now - time) / eighth()) % NOIR_STEPS;
       return Math.min(Math.abs(distance), NOIR_STEPS - Math.abs(distance));
@@ -693,7 +692,7 @@ describe('music', () => {
     scale.play(0.2);
     const lv = () => Object.fromEntries((['dining', 'bar'] as const).map(factor => [factor, +roomTones[factor]!.g.gain.value.toFixed(3)]));
     expect(lv()).toEqual({ dining: 0, bar: 0 }); // on the quay
-    scale.g.placePlayer(SHIP.x + 6, SHIP.z + 0.3); // aboard, on the foredeck at the foot of the stairs
+    scale.g.placePlayer(SHIP.x + 6, SHIP.z + 0.3); 
     scale.play(0.5);
     expect(lv()).toEqual({ dining: 0.08, bar: 0 });
     // up at the bar: the guests at the slot machines by the door are too far off to hear
@@ -710,8 +709,8 @@ describe('music', () => {
     const heard = spins(scale.since(() => scale.play(16)));
     expect(heard.length).toBeGreaterThanOrEqual(3);
     const at = heard.map(point => (point.src as unknown as { offset: number }).offset);
-    expect(new Set(at)).toEqual(new Set(SPINS.map(factor => factor.at))); // the machines go through all three
-    // (each through its low-pass to its gain, set as it starts)
+    expect(new Set(at)).toEqual(new Set(SPINS.map(factor => factor.at))); 
+    
     const loud = (point: Played) => (point.src.outs[0].outs[0] as unknown as { gain: { first: number } }).gain.first;
     for (const point of heard) expect(loud(point)).toBeCloseTo(0.15, 1);
     // if the ambience's guard finds something wrong, each loop plays again from a new source, as loud as before
@@ -803,7 +802,7 @@ describe('ambience', () => {
     scale.audio.broken('amb');
     expect(old.every(point => (point.src as unknown as { stopped: boolean }).stopped)).toBe(true);
     expect(fake.played.filter(point => point.loop)).toHaveLength(20); // ten new ones in their place
-    expect(scale.bed(420)).toBe(0); // starting silent
+    expect(scale.bed(420)).toBe(0); 
     at(0, -6);
     expect(scale.bed(420)).toBeCloseTo(sea, 1);
   });

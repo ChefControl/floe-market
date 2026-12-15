@@ -1,6 +1,6 @@
-// The Undertow (stage 3): the Family's club, behind the out-of-order stall in Mama Moray's restroom, through its back,
-// the doorman's door, found when the second boss is beaten; the Family's three spread round the room,
-// each with a word for whoever steps up to his pad.
+
+
+
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/icons/bosses';
 import { bought, FLOE_SUSHI, loadGame, MARKET, overHall, type SaveFixture } from './helpers';
@@ -8,7 +8,7 @@ import { bought, FLOE_SUSHI, loadGame, MARKET, overHall, type SaveFixture } from
 const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
-/** A game in stage 3 (the ring bought), down in the cellar. */
+
 async function ring(save: SaveFixture = {}) {
   const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ...save });
   const [cellar, plan, fight, undertow, office] = await Promise.all([
@@ -17,7 +17,7 @@ async function ring(save: SaveFixture = {}) {
   const at = (point: { x: number; z: number }) => game.player.g.position.set(point.x, cellar.CY, point.z);
   return { g: game, cellar, plan, fight, undertow, office, at, F: () => fight.currentFight() };
 }
-/** Whether a walker can stand at `p` (the floor's there and nothing's in the way). */
+
 const standable = (game: Awaited<ReturnType<typeof loadGame>>, cellar: typeof import('../src/cellar'), point: { x: number; z: number }) => {
   const other = { ...point };
   game.layout.keepOnFloor(other, game.layout.walkable());
@@ -25,8 +25,7 @@ const standable = (game: Awaited<ReturnType<typeof loadGame>>, cellar: typeof im
   return Math.hypot(other.x - point.x, other.z - point.z) < 1e-6;
 };
 const middle = (radius: { x0: number; x1: number; z0: number; z1: number }) => ({ x: (radius.x0 + radius.x1) / 2, z: (radius.z0 + radius.z1) / 2 });
-/** Where the doorman's door stands, the out-of-order stall's back; where to try the stall from, just outside its front;
- *  and a step inside it. */
+
 const doorAt = (plan: typeof import('../src/cellarPlan')) => ({ x: plan.CLUB_DOOR.x, z: (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2 });
 const front = (plan: typeof import('../src/cellarPlan')) => ({ x: plan.STALLS.x + 0.25, z: doorAt(plan).z });
 const inside = (plan: typeof import('../src/cellarPlan')) => ({ x: plan.STALLS.x - 0.5, z: doorAt(plan).z });
@@ -117,8 +116,8 @@ describe('the Undertow', () => {
     expect(F().den.book).toBe(true);
     expect(southDoor.wayState().scene).toBeNull();
     expect(g.player.held).toBe(false);
-    // back at the stall: the tape torn away, a step in, the slot, "Password?", the matchbook, and in; the club's smoke
-    // rolling back off it
+    
+    
     at(front(plan));
     g.run(0.1);
     expect(southDoor.wayState().scene).toBe('door');
@@ -192,8 +191,8 @@ describe('the Undertow', () => {
     at(middle(layout2.DEN));
     g.run(0.2);
     expect(club).toEqual({ k: 1, muffle: 0, vol: 1 });
-    // in Harry's office, Tommy's card room and Eddie's room, through their doorways, a little quieter and duller; and the
-    // stage's music still all gone, right into each one's corners
+    
+    
     for (const radius of [layout2.LOANS, layout2.CARDS, layout2.VIP]) {
       for (const [px, pz] of [[radius.x0 + 0.25, radius.z0 + 0.25], [radius.x1 - 0.25, radius.z0 + 0.25], [radius.x0 + 0.25, radius.z1 - 0.25], [radius.x1 - 0.25, radius.z1 - 0.25], [(radius.x0 + radius.x1) / 2, (radius.z0 + radius.z1) / 2]]) {
         at({ x: px, z: pz });
@@ -469,8 +468,8 @@ describe('the Undertow', () => {
   it("lets you walk along the bandstand's front past Velvet's stage, never thrown to its far end (report 29)", async () => {
     const { g, cellar } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
     const layout2 = g.layout;
-    // (walking west from the corner where the bandstand, her half-round and the east dancers meet, drifting a little
-    // into the bandstand, then away from it into the dancers, a step a frame as the player's update takes it)
+    
+    
     for (const dz of [-0.1, 0.3]) {
       const point = { x: -5.1, z: 12.9 }, distance = Math.hypot(1, dz);
       layout2.keepOnFloor(point, layout2.walkable());
@@ -493,7 +492,7 @@ describe('the Undertow', () => {
     const { band, bandState } = await import('../src/band'), { eighth } = await import('../src/noir');
     // all five up on the stand
     for (const hood of Object.values(band)) expect(hood.position.y).toBeCloseTo(g.layout.CELLAR_Y + plan.BANDSTAND.h, 2);
-    /** Plays on to `bar` (sixteen to a round), and how far the sax and the vibes arms are in there. */
+    
     const at = (bar: number) => {
       g.runUntil(() => bandState().bar === bar, 60);
       g.run(eighth() * 6);
@@ -609,7 +608,7 @@ describe('the Undertow', () => {
     const { g, at, plan } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
     const club = await import('../src/club'), right = await import('../src/regulars');
     const layout2 = g.layout, mid = { x: (layout2.DEN.x0 + layout2.DEN.x1) / 2, z: (layout2.DEN.z0 + layout2.DEN.z1) / 2 };
-    /** A step from `k` towards the middle of the club. */
+    
     const beside = (factor: 'inky' | 'coat' | 'doc' | 'gus') => {
       const vector = right.where(factor), distance = Math.hypot(mid.x - vector.x, mid.z - vector.z);
       return { x: vector.x + (mid.x - vector.x) / distance * 1.1, z: vector.z + (mid.z - vector.z) / distance * 1.1 };
@@ -812,7 +811,7 @@ describe('the Undertow', () => {
       i.click();
       expect(box.hidden).toBe(false);
       expect(i.getAttribute('aria-expanded')).toBe('true');
-      const said = [...box.querySelectorAll('p')].map(hTMLParagraphElement => hTMLParagraphElement.textContent!);
+      const said = [...box.querySelectorAll('p')].map(hTMLParagraphElement => hTMLParagraphElement.textContent);
       expect(said).toEqual(vendor.lines);
       for (const label of said) {
         expect(label.split(/\s+/).length, label).toBeLessThanOrEqual(8);

@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { colorOf, resultLine, startRound, WHEEL, type Bet } from '../src/roulette';
 
-/** A random number that spins the wheel to pocket `n`. */
+
 const landOn = (count: number) => () => (WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / WHEEL.length;
-/** Plays a round of `stake` on `bet` that lands on pocket `n`, for a player with plenty of cash. */
+
 const play = (bet: Bet, stake: number, count: number) => startRound({ bet, stake, cash: 1000, rng: landOn(count) })!;
 
 describe('the wheel', () => {

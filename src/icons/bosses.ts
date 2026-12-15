@@ -1,30 +1,34 @@
-// The fight-night faces: the five bosses (fight.ts' BOSSES) and the sparring partner before them (PRACTICE), apart from
-// the emoji the game uses for the same creatures elsewhere: 🐙 and 🦀 on the sushi menu, 🐟 the fish, 🐡 Fugu Chips, 🦈
-// Harry's loan. Each is a character of its own in the emoji font, from Unicode's private use area, so the page and the
-// canvas write it like any emoji.
-// The bosses are one set, the fight poster's villains: each faces you head-on, fills the box, glares out from under a
-// heavy ink brow slanting down to the middle and bares its teeth. Only Samehada carries an old fight on him, a stitched
-// scar across his eye. The sparring partner is the friendly one: a sumo trainee in his head guard, ready for the
-// warm-up. Colours from each one's 3D look (creatures.ts).
+
+
+
+
+
+
+
+
 import {
   type Ctx, type Drawing, BLUE, CREAM, DEEP_RED, GOLD, INK, NIGHT, SKIN, TAU,
   bar, blob, box, dot, flat, inside, line, oval, poly, solid,
 } from './kit';
+
+const DOBU_STEP_COUNT = 7;
+const SAMEHADA_STEP_COUNT = 7;
+const SAMEHADA_STEP_COUNT_2 = 6;
+
 const COUNTERCLOCKWISE = true;
 
 
-/** The fight-night characters, by kind (`practice`: the sparring partner). */
+
 export const FACE = {
   octopus: '', crab: '', catfish: '', shark: '', puffer: '', practice: '',
 } as const;
 
-/** An old scar: pale, healed, stitched across. */
+
 const SCAR = '#F3D3CB';
 
 // ---------- the set's shared parts ----------
 
-/** The brow over an eye at (x, y): ink, thick at the middle, thinning out to the side, cutting the eye's top on the
- *  slant (`s` is the side: -1 left, 1 right). */
+
 function brow({ context, scale, x, y, rx, ry }: { context: Ctx; scale: number; x: number; y: number; rx: number; ry: number }) {
   solid(context, INK, () => poly(context,
     scale * (x + rx * 1.25), y - ry * 1.15,
@@ -33,14 +37,14 @@ function brow({ context, scale, x, y, rx, ry }: { context: Ctx; scale: number; x
     scale * (x + rx * 1.15), y - ry * 0.55));
 }
 
-/** A narrowed eye at (x, y): its white (or `iris`), the pupil turned in at you, and the brow over it. */
+
 function glare({ context, scale, x, y, rx, ry, iris = '#fff' }: { context: Ctx; scale: number; x: number; y: number; rx: number; ry: number; iris?: string }) {
   solid(context, iris, () => oval({ context, x: scale * x, y, rx, ry }));
   flat(context, INK, () => dot({ context, x: scale * (x - rx * 0.25), y: y + ry * 0.2, radius: Math.min(rx, ry) * 0.5 }));
   brow({ context, scale, x, y, rx, ry });
 }
 
-/** Gritted teeth in a frown: a cream band from x0 to x1, its corners pulled down, ink gaps between `n` teeth. */
+
 function grit({ context, x0, x1, y, height, count, bow = 6 }: { context: Ctx; x0: number; x1: number; y: number; height: number; count: number; bow?: number }) {
   const mid = (x0 + x1) / 2;
   const shape = () => {
@@ -57,8 +61,7 @@ function grit({ context, x0, x1, y, height, count, bow = 6 }: { context: Ctx; x0
   } });
 }
 
-/** A healed scar: one pale curve from (x0, y0) bowed through (cx, cy) to (x1, y1), a neat stitch across it at each
- *  of `ts` (0 to 1 along it). */
+
 function scar(context: Ctx, [x0, y0, cx, cy, x1, y1]: number[], ts: number[]) {
   line({ context, color: SCAR, width: 4.5, path: () => { context.moveTo(x0, y0); context.quadraticCurveTo(cx, cy, x1, y1); } });
   line({ context, color: SCAR, width: 3, path: () => {
@@ -71,8 +74,7 @@ function scar(context: Ctx, [x0, y0, cx, cy, x1, y1]: number[], ts: number[]) {
   } });
 }
 
-/** A whisker: a tapering shape along a curve from (x0, y0) by (ax, ay) and (bx, by) to (x1, y1), `w0` wide at the root
- *  and `w1` at the tip. */
+
 function whisker({ context, color, coordinates: [x0, y0, ax, ay, bx, by, x1, y1], w0, w1, paint = solid }: { context: Ctx; color: string; coordinates: number[]; w0: number; w1: number; paint?: (context: Ctx, color: string, path: () => void) => void }) {
   const count = 16, left: number[] = [], radius: number[] = [];
   for (let i = 0; i <= count; i++) {
@@ -89,8 +91,7 @@ function whisker({ context, color, coordinates: [x0, y0, ax, ay, bx, by, x1, y1]
 
 // ---------- the bosses ----------
 
-/** Hakkaku, the octopus: a big mauve mantle, gold eyes with an octopus's flat bar of a pupil glaring under his brow,
- *  teeth gritted, and thick tentacles curled out under him. */
+
 function hakkaku(context: Ctx) {
   const SK = '#C9739F', DK = '#9E5079';
   for (const [x0, cx, x1, factor] of [[-22, -38, -30, -1], [-8, -16, -16, -1], [8, 16, 16, 1], [22, 38, 30, 1]]) {
@@ -108,9 +109,7 @@ function hakkaku(context: Ctx) {
   grit({ context, x0: -15, x1: 15, y: 12, height: 10, count: 4, bow: 3 });
 }
 
-/** Yokobashiri, the crab: a dark red shell spiked round its rim, eyes on stalks glaring under their brows, gritted
- *  teeth, and one huge fiddler's claw up beside a small one. Drawn back to front, each piece's outline clear of the
- *  next: legs, arms, claws, then the shell and its eye stalks as one. */
+
 function yokobashiri(context: Ctx) {
   const SH = DEEP_RED, TIP = '#F4E2C8';
   for (const scale of [-1, 1]) {
@@ -127,8 +126,8 @@ function yokobashiri(context: Ctx) {
   claw({ x: -33, y: -29, radius: 12, a0: -Math.PI / 2 - 0.05, a1: -Math.PI / 2 + 0.45 });
   claw({ x: 31, y: -28, radius: 16, a0: -Math.PI / 2 - 0.5, a1: -Math.PI / 2 + 0.05 });
   flat(context, TIP, () => { dot({ context, x: 24, y: -41, radius: 3 }); dot({ context, x: 33, y: -42, radius: 3 }); dot({ context, x: -36, y: -39, radius: 2.5 }); dot({ context, x: -28, y: -39, radius: 2.5 }); });
-  // the shell, spiked round its rim, and the eye stalks standing up out of it: one shape traced round in a single
-  // line, so no seam of an inner oval shows through the red
+  
+  
   const RX = 34, RY = 22, CY = 14, at = (angle: number) => [Math.cos(angle) * RX, CY + Math.sin(angle) * RY];
   type Bump = [number, number, () => void];
   const bumps: Bump[] = [];
@@ -158,9 +157,7 @@ function yokobashiri(context: Ctx) {
   grit({ context, x0: -14, x1: 14, y: 16, height: 10, count: 4, bow: 3 });
 }
 
-/** Dobu, the catfish: a wide, flat, murky olive head, thick pale lips from ear to ear drawn back off small teeth,
- *  little gold eyes set wide on top under their brows, and long dark whiskers sweeping out from the corners of his
- *  mouth. */
+
 function dobu(context: Ctx) {
   const SK = '#6B6748', DK = '#4C4931', UNDER = '#CFC29C';
   // the low fin down his back, behind his head, and his side fins
@@ -178,7 +175,7 @@ function dobu(context: Ctx) {
   solid(context, UNDER, () => { context.moveTo(-33, 4); context.quadraticCurveTo(0, -18, 33, 4); context.quadraticCurveTo(0, 28, -33, 4); context.closePath(); });
   solid(context, '#2A1E1A', () => { context.moveTo(-25, 4); context.quadraticCurveTo(0, -6, 25, 4); context.quadraticCurveTo(0, 14, -25, 4); context.closePath(); });
   flat(context, CREAM, () => {
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < DOBU_STEP_COUNT; i++) {
       const x = -15 + i * 5, time = x / 25, y = 4 - 5 * (1 - time * time) + 1;
       context.moveTo(x - 2.5, y - 1); context.lineTo(x, y + 4); context.lineTo(x + 2.5, y - 1); context.closePath();
     }
@@ -188,8 +185,7 @@ function dobu(context: Ctx) {
   for (const scale3 of [-1, 1]) glare({ context, scale: scale3, x: 21, y: -15, rx: 6.5, ry: 6, iris: GOLD });
 }
 
-/** Samehada, the shark: a blue-grey head coming straight at you, jaws wide on two rows of teeth, eyes narrowed under a
- *  hard brow, a scar across his left eye, and a bite out of the fin behind. */
+
 function samehada(context: Ctx) {
   const SK = '#6F88A0', DK = '#4F6575', UNDER = '#EEF0F0';
   // the fin on his back behind his head, a bite out of its edge
@@ -206,23 +202,22 @@ function samehada(context: Ctx) {
   solid(context, '#5A1E26', mouth);
   inside(context, mouth, () => {
     flat(context, '#fff', () => {
-      for (let i = 0; i < 7; i++) { const x = -24 + i * 8, y = 2 + Math.abs(x) * 0.12 + 1; context.moveTo(x - 4.5, y); context.lineTo(x, y + 11); context.lineTo(x + 4.5, y); context.closePath(); }
-      for (let i = 0; i < 6; i++) { const x = -20 + i * 8, y = 40 - Math.abs(x) * 0.25; context.moveTo(x - 4, y); context.lineTo(x, y - 10); context.lineTo(x + 4, y); context.closePath(); }
+      for (let i = 0; i < SAMEHADA_STEP_COUNT; i++) { const x = -24 + i * 8, y = 2 + Math.abs(x) * 0.12 + 1; context.moveTo(x - 4.5, y); context.lineTo(x, y + 11); context.lineTo(x + 4.5, y); context.closePath(); }
+      for (let i = 0; i < SAMEHADA_STEP_COUNT_2; i++) { const x = -20 + i * 8, y = 40 - Math.abs(x) * 0.25; context.moveTo(x - 4, y); context.lineTo(x, y - 10); context.lineTo(x + 4, y); context.closePath(); }
     });
   });
   context.beginPath(); mouth(); context.stroke();
   for (const scale3 of [-1, 1]) glare({ context, scale: scale3, x: 20, y: -14, rx: 8, ry: 6.5 });
-  // the old scar down through his left brow, cutting a notch in it, over the eye's rim but not the eye itself, and on
-  // down his cheek
+  
+  
   inside(context, () => {
     context.rect(-50, -50, 100, 100);
     context.moveTo(28, -14); context.ellipse(20, -14, 8, 6.5, 0, 0, TAU, COUNTERCLOCKWISE); // the eye's white, left out…
-    poly(context, 29.2, -15.6, 10.4, -10.7, 10.4, -16.3, 30, -21.5); // …but not where the brow lies over it
+    poly(context, 29.2, -15.6, 10.4, -10.7, 10.4, -16.3, 30, -21.5); 
   }, () => scar(context, [13, -31, 25, -19, 27, -1], [0.16, 0.87]));
 }
 
-/** Fukure, the pufferfish, blown up for the fight: a big olive ball with a rim of thick spines, darker over his back,
- *  pale under, big gold eyes under angry brows and a wide set of gritted teeth. */
+
 function fukure(context: Ctx) {
   const SK = '#8E8358', UNDER = '#F2EEE2', IRIS = '#E8C640', cy = 2, right = 32, count = 12;
   const ball = () => {
@@ -247,8 +242,7 @@ function fukure(context: Ctx) {
   grit({ context, x0: -17, x1: 17, y: 17, height: 12, count: 4, bow: 4 });
 }
 
-/** The sparring partner: a round, friendly sumo trainee in a blue padded head guard over his black hair and topknot,
- *  brows set and grinning, ready for the warm-up. */
+
 function sparring(context: Ctx) {
   const PAD = BLUE, SEAM = '#24447A', MOUTH = '#5A1E26', cy = 8;
   const face = () => oval({ context, x: 0, y: cy, rx: 37, ry: 36 });

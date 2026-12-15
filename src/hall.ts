@@ -1,6 +1,6 @@
-// The Floe Sushi building for stage 2: its floor, posts and tiled roof ring, shoji and low walls, lanterns under
-// the eaves, the red front gate and the garden before it, and the takeout kiosk's booth by the road.
-// All scenery; the bar, kitchen line and register (things people use) are in restaurant.ts.
+
+
+
 import {
   BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, PointLight, RepeatWrapping,
   type Object3D,
@@ -16,18 +16,30 @@ import { FY, rand, type XZ } from './util';
 import { amount, shelter, type Swatch } from './season';
 import { planks, TREE_MATS } from './world';
 
+const SHOJI_STEP_COUNT = 4;
+const HALL_STEP_COUNT = 6;
+const NEAR_POINT_Z_THRESHOLD = 7.5;
+const NEAR_POINT_Z_LIMIT = 10;
+const NEAR_POINT_Z_LIMIT_2 = 18;
+const NEAR_POINT_X_LIMIT = 6;
+const NOREN_STEP_COUNT = 4;
+const HALL_STONES_COUNT = 8;
+const NEAR_POINT2_X_THRESHOLD = 5.5;
+const NEAR_POINT2_Z_LIMIT = 12;
+const UPD_ROOF_M_OPACITY_THRESHOLD = 0.95;
+const FADE_FACTOR_THRESHOLD = 0.95;
+const FADE_FACTOR_THRESHOLD_2 = 0.01;
+
+
 const { x0: X0, x1: X1, z0: Z0, z1: Z1 } = HALL_BOX;
 const MID = (Z0 + Z1) / 2;
-/**
- * The takeout kiosk's counter, along the far side of its booth (off the east wall at its north end, clear of the path
- * to her house), and how long it is: the booth's depth inside its kerbs.
- */
+
 export const KIOSK = { x: 12.2, z: (KIOSK_BOOTH.z0 + KIOSK_BOOTH.z1) / 2, len: KIOSK_BOOTH.z1 - KIOSK_BOOTH.z0 - 0.3 };
 
-/** How high the stone kerb the walls stand on is. */
+
 const KERB_H = 0.36;
 
-/** A group at (x, z) that pops in about its own centre; `put` places things in it by world position. */
+
 function piece(x: number, z: number) {
   const group = new Group(); group.position.set(x, 0, z); group.visible = false; scene.add(group);
   return group;
@@ -36,12 +48,7 @@ function put<Item extends Object3D>({ group, object, x, y, z }: { group: Group; 
   object.position.set(x - group.position.x, y, z - group.position.z); group.add(object);
   return object;
 }
-/**
- * Splits a piece into Low and High (graphics.ts): what's in it so far (except `keep`, which both show) moves into a
- * group shown on Low, and the group `build` makes, off the game's luck, is shown on High beside it. Both stay in the
- * piece, so it still pops in about its own centre. Unless `wrap`, the Low things stay where they are, each shown on
- * Low only.
- */
+
 function hiLo({ group, build, keep = [], wrap = true }: { group: Group; build: () => Object3D; keep?: Object3D[]; wrap?: boolean }) {
   const lows = group.children.filter(object => !keep.includes(object));
   const [low, high] = quietly(() => {
@@ -54,13 +61,13 @@ function hiLo({ group, build, keep = [], wrap = true }: { group: Group; build: (
   if (low) detail(low, high);
   else { lows.forEach(object => detail(object, null)); detail(null, high); }
 }
-/** Snow shows in winter and melts away in spring. */
+
 const SNOWY: Swatch = [1, 0, 0, 0];
 
 // ---------- textures ----------
 const shoji = canvasTex(128, 128, (context, width, height) => {
   context.fillStyle = '#F7F1E3'; context.fillRect(0, 0, width, height); context.strokeStyle = '#5B3424'; context.lineWidth = 4;
-  for (let i = 1; i < 4; i++) {
+  for (let i = 1; i < SHOJI_STEP_COUNT; i++) {
     context.beginPath(); context.moveTo(i * width / 4, 0); context.lineTo(i * width / 4, height); context.stroke();
     context.beginPath(); context.moveTo(0, i * height / 4); context.lineTo(width, i * height / 4); context.stroke();
   }
@@ -74,7 +81,7 @@ const roofTiles = canvasTex(128, 128, (context, width, height) => {
 roofTiles.tex.wrapS = roofTiles.tex.wrapT = RepeatWrapping;
 const roofMat = new MeshLambertMaterial({ map: roofTiles.tex });
 
-/** A sign: light text on a coloured board with a gold rim. */
+
 function signTex({ width, height, bg, text, size }: { width: number; height: number; bg: string; text: string; size: number }) {
   return canvasTex(width, height, context => {
     context.fillStyle = bg; rr({ context, x: 4, y: 4, width: width - 8, height: height - 8, radius: 18 }); context.fill();
@@ -84,8 +91,8 @@ function signTex({ width, height, bg, text, size }: { width: number; height: num
   }).tex;
 }
 
-// ---------- glow ----------
-/** Lantern materials, which light up as the stage-up turns day to dusk. */
+
+
 export const glowMats: MeshLambertMaterial[] = [];
 function glow(color: number, emissive: number) {
   const material = new MeshLambertMaterial({ color, emissive, emissiveIntensity: 0.12 });
@@ -93,13 +100,13 @@ function glow(color: number, emissive: number) {
   return material;
 }
 const RED = glow(0xE0392B, 0xB0250F), PAPER = glow(0xFFF1D6, 0xFFC46A), STONE_LAMP = glow(0xFFE2A8, 0xFFB050);
-/** High's shoji paper, which warms a little at dusk with the lanterns. */
+
 const SHOJI_PAPER = quietly(() => glow(HALL.paper, 0x4A3010));
-/** Warm lights over the bar and the gate, off until dusk. */
+// Warm lights over the bar and the gate, off until dusk.
 export const lamps = [new PointLight(0xFFB46A, 0, 13, 1.4), new PointLight(0xFFB46A, 0, 13, 1.4)];
 lamps[0].position.set(0, 3.2, 9); lamps[1].position.set(0, 3.2, 16.8);
 
-/** Paper lanterns at the given spots, baked into three meshes (red bodies, cream bodies, black caps). */
+
 function lanterns(group: Group, at: [x: number, y: number, z: number, scale: number, red: boolean][]) {
   const bodies: [Part[], Part[]] = [[], []], caps: Part[] = [];
   for (const [x, y, z, scale2, red] of at) {
@@ -110,7 +117,7 @@ function lanterns(group: Group, at: [x: number, y: number, z: number, scale: num
   bodies.forEach((part, i) => { if (part.length) group.add(mesh({ geo: bake(part), material: i ? PAPER : RED, x: 0, y: 0, z: 0, cast: true })); });
   group.add(mesh({ geo: bake(caps), material: 0x1B2430 }));
 }
-/** High's paper lanterns at the same spots, in piece `g`'s frame: ribbed bodies, caps, hoops and tassels (propsHall.ts). */
+
 function lanternsHigh(group: Group, to: Group, at: [x: number, y: number, z: number, scale: number, red: boolean][]) {
   const red = new Build(), cream = new Build(), trim = new Build();
   for (const [x, y, z, scale2, enabled] of at) chochin({ body: enabled ? red : cream, trim, scale: scale2, x: x - group.position.x, y, z: z - group.position.z, red: enabled });
@@ -119,8 +126,8 @@ function lanternsHigh(group: Group, to: Group, at: [x: number, y: number, z: num
   to.add(trim.mesh({ cast: false }));
 }
 
-// ---------- the building ----------
-/** High's shoji in piece `g`: paper (lit at dusk) and the wooden frames and lattice, two meshes for all its walls. */
+
+
 function shojiHigh(group: Group, to: Group) {
   const paper = new Build(), wood = new Build();
   for (const shojiRun of shojiRuns) {
@@ -129,15 +136,15 @@ function shojiHigh(group: Group, to: Group) {
   }
   to.add(paper.mesh({ cast: false, material: SHOJI_PAPER }), wood.mesh());
 }
-/** Stone kerb runs (w, d, x, z in the piece's frame), for High. */
+
 type Run = [width: number, depth: number, x: number, z: number];
 
-/** Floorboards' tops, the same size whatever the floor's (5 by 4 over the restaurant's), and their sides. */
+
 const boards = (width: number, distance: number) => new MeshLambertMaterial({ map: planks({ first: '#7A4A30', second: '#86533A', rx: width * 5 / (X1 - X0), ry: distance * 4 / (Z1 - Z0) }) });
 const BOARD_SIDE = mat(0x6B4130);
-/** Every run of shoji, for High's version of each piece. */
+
 const shojiRuns: { g: Group; w: number; h: number; d: number; x: number; z: number }[] = [];
-/** A run of shoji wall `h` high in `g`, standing on the kerb. */
+
 function shojiWall({ group, width, height, depth: distance, x, z }: { group: Group; width: number; height: number; depth: number; x: number; z: number }) {
   shojiRuns.push({ g: group, w: width, h: height, d: distance, x, z });
   const canvasTexture = shoji.tex.clone(); canvasTexture.wrapS = canvasTexture.wrapT = RepeatWrapping; canvasTexture.repeat.set(Math.max(width, distance) / 2, height / 2.4); canvasTexture.needsUpdate = true;
@@ -181,7 +188,7 @@ const frame = piece(0, MID);
     spots.push([x, z - MID]);
   };
   for (const x of [X0, -7.9, 7.9, X1]) post(x, Z0);
-  for (let i = 0; i <= 6; i++) { const x = X0 + i * (X1 - X0) / 6; if (Math.abs(x) > GATE_W + 0.4) post(x, Z1); }
+  for (let i = 0; i <= HALL_STEP_COUNT; i++) { const x = X0 + i * (X1 - X0) / 6; if (Math.abs(x) > GATE_W + 0.4) post(x, Z1); }
   for (const z of [5.0, 8.5, 12.0]) { post(X0, z); post(X1, z); }
   frame.add(mesh({ geo: bake(posts), material: 0x6B2E22, x: 0, y: 0, z: 0, cast: true }));
   const beams: Part[] = [
@@ -191,8 +198,8 @@ const frame = piece(0, MID);
     { geo: G.box, at: [X1, FY + 3.4, 0], scale: [0.24, 0.3, Z1 - Z0 + 0.3] },
   ];
   frame.add(mesh({ geo: bake(beams), material: 0x4A2418, x: 0, y: 0, z: 0, cast: true }));
-  // High: posts on base stones in black iron feet, capped where they meet the beams, with bracket arms under the
-  // beams; the beams' ends stand proud past the corners
+  
+  
   hiLo({ group: frame, build: () => {
     const second = new Build(), z0 = Z0 - MID, z1 = Z1 - MID, top = FY + 3.25;
     for (const [x, z] of spots) {
@@ -208,20 +215,14 @@ const frame = piece(0, MID);
   } });
 }
 
-/**
- * Roof slopes, each with the stretch of ground where standing would put it between the player and the camera
- * (which looks in from the south-east, high up). They fade out while the player is there.
- */
+
 type Slab = { s: Mesh; m: MeshLambertMaterial; near: (point: XZ) => boolean; hi: Fader[] };
-/** A mesh on High that fades with a Low slope (or tip): the High roof's tiles, and its snow, which fades with winter too. */
+
 type Fader = { s: Mesh; m: MeshLambertMaterial; snow?: boolean };
 const slabs: Slab[] = [];
-/** The roof's corner tips, and the two slopes each one joins. */
+
 const tips: { t: Mesh; m: MeshLambertMaterial; of: [Slab, Slab]; hi: Fader[] }[] = [];
-/**
- * High's tiled slope in place of Low slab `slab` in piece `g`: `len` along its length, `depth` down it, turned `ry` so
- * its eave faces out, its ridge from `ridge[0]` to `ridge[1]` along it, and its ends swept up by `lift`.
- */
+
 function slopeHigh({ to, slab, len, depth, ry, ridge, lift }: { to: Group; slab: Slab; len: number; depth: number; ry: number; ridge: [number, number]; lift: number }) {
   const holder = new Group();
   holder.position.copy(slab.s.position); holder.rotation.copy(slab.s.rotation);
@@ -233,10 +234,10 @@ function slopeHigh({ to, slab, len, depth, ry, ridge, lift }: { to: Group; slab:
   slab.hi.push({ s: mesh2, m: material }, { s: mesh3, m: sm, snow: true });
   to.add(holder);
 }
-/** The courtyard's inner edges, where the slopes' ridges run: west, east, north and south. */
+
 const cosine = Math.cos(0.42), INNER = { x0: X0 + 0.1 + 1.5 * cosine, x1: X1 + 0.55 - 0.85 * cosine, z0: Z0 + 0.1 + 1.5 * cosine - MID, z1: Z1 + 0.55 - 0.85 * cosine - MID };
 const roof = piece(0, MID);
-/** The lanterns under the eaves. */
+
 const hung: [number, number, number, number, boolean][] = [];
 {
   // Tiled slopes round an open courtyard; the south and east ones are narrow.
@@ -246,10 +247,10 @@ const hung: [number, number, number, number, boolean][] = [];
     mesh2.rotation.set(rx, 0, rz); put({ group: roof, object: mesh2, x, y: FY + 3.85, z });
     slabs.push({ s: mesh2, m: material, near, hi: [] });
   };
-  slab({ width: 22.6, distance: 3.0, x: 0, z: Z0 + 0.1, rx: -0.42, rz: 0, near: point => point.z < 7.5 && point.z > -7.5 && point.x > -13 });
-  slab({ width: 22.6, distance: 1.7, x: 0, z: Z1 + 0.55, rx: 0.42, rz: 0, near: point => point.z > 10 && point.x > -13 });
-  slab({ width: 3.0, distance: 16.6, x: X0 + 0.1, z: MID, rx: 0, rz: 0.42, near: point => point.x < -6.5 && point.z > -1 && point.z < 18 });
-  slab({ width: 1.7, distance: 16.6, x: X1 + 0.55, z: MID, rx: 0, rz: -0.42, near: point => point.x > 6 && point.z > -1 && point.z < 18 });
+  slab({ width: 22.6, distance: 3.0, x: 0, z: Z0 + 0.1, rx: -0.42, rz: 0, near: point => point.z < NEAR_POINT_Z_THRESHOLD && point.z > -7.5 && point.x > -13 });
+  slab({ width: 22.6, distance: 1.7, x: 0, z: Z1 + 0.55, rx: 0.42, rz: 0, near: point => point.z > NEAR_POINT_Z_LIMIT && point.x > -13 });
+  slab({ width: 3.0, distance: 16.6, x: X0 + 0.1, z: MID, rx: 0, rz: 0.42, near: point => point.x < -6.5 && point.z > -1 && point.z < NEAR_POINT_Z_LIMIT_2 });
+  slab({ width: 1.7, distance: 16.6, x: X1 + 0.55, z: MID, rx: 0, rz: -0.42, near: point => point.x > NEAR_POINT_X_LIMIT && point.z > -1 && point.z < NEAR_POINT_Z_LIMIT_2 });
   // upturned tips on the corners, each fading with the slopes it joins (north 0, south 1, west 2, east 3)
   for (const [x, z, first, second] of [[X0 - 1.1, Z0 - 1.1, 0, 2], [X1 + 1.1, Z0 - 1.1, 0, 3], [X0 - 1.1, Z1 + 1.1, 1, 2], [X1 + 1.1, Z1 + 1.1, 1, 3]]) {
     const material = new MeshLambertMaterial({ color: 0x2B333B, transparent: true });
@@ -264,9 +265,9 @@ const hung: [number, number, number, number, boolean][] = [];
   for (let x = X0 + 1.2; x <= X1 - 1.0; x += 2.2) { at.push([x, FY + 3.0, Z0, 0.8, i++ % 2 === 0]); at.push([x, FY + 3.0, Z1, 0.8, i % 2 === 0]); }
   for (let z = Z0 + 1.8; z <= Z1 - 1.0; z += 2.2) { at.push([X0, FY + 3.0, z, 0.8, i++ % 2 === 0]); at.push([X1, FY + 3.0, z, 0.8, i % 2 === 0]); }
   lanterns(roof, at);
-  // High: the slopes in rows of round tiles under a capped ridge, their eaves sweeping up into curled corner tips,
-  // with snow on them in winter; the lanterns ribbed, capped and tasselled. Low's slopes stay in the piece, so
-  // whatever looks for them there still finds them
+  
+  
+  
   hiLo({ group: roof, build: () => {
     const group = new Group(), { x0, x1, z0, z1 } = INNER;
     slopeHigh({ to: group, slab: slabs[0], len: 22.6, depth: 3.0, ry: Math.PI, ridge: [-x1, -x0], lift: 0.3 });
@@ -329,16 +330,16 @@ const gate = piece(0, Z1 + 0.4);
   const sign = new Mesh(new PlaneGeometry(3.4, 0.85), new MeshBasicMaterial({ map: signTex({ width: 512, height: 128, bg: '#8E2B2B', text: '鮨  Floe Sushi', size: 66 }), transparent: true }));
   put({ group: gate, object: sign, x: 0, y: FY + 3.0, z: z + 0.22 });
   const noren = canvasTex(256, 128, (context, width, height) => {
-    for (let i = 0; i < 4; i++) { context.fillStyle = '#1F3A5F'; context.fillRect(i * 64 + 2, 0, 60, height); }
+    for (let i = 0; i < NOREN_STEP_COUNT; i++) { context.fillStyle = '#1F3A5F'; context.fillRect(i * 64 + 2, 0, 60, height); }
     context.fillStyle = '#F7F1E3'; context.font = `800 64px ${FONT}`; context.textAlign = 'center'; context.textBaseline = 'middle';
     context.fillText('すし', width / 2, height / 2 + 6);
   });
   const cloth = put({ group: gate, object: new Mesh(new PlaneGeometry(GATE_W * 2 - 0.2, 0.9), new MeshLambertMaterial({ map: noren.tex, transparent: true, side: DoubleSide })), x: 0, y: FY + 2.4, z });
   const big: [number, number, number, number, boolean][] = [[-(GATE_W + 0.95), FY + 2.4, z + 0.3, 2.1, true], [GATE_W + 0.95, FY + 2.4, z + 0.3, 2.1, true]];
   lanterns(gate, big);
-  // High: a torii, its posts in black sleeves on base stones, the nuki wedged through them and the kasagi sweeping
-  // up at its ends (snow on it in winter); a board behind the sign, a rod for the noren, and the big lanterns hung
-  // from the kasagi on cords
+  
+  
+  
   hiLo({ group: gate, build: () => {
     const group = new Group(), snow = new Build(), build2 = torii((GATE_W + 0.15) * 2, FY, snow);
     build2.addAll(signBoard(3.25, 0.72), at({ x: 0, y: FY + 3.0, z: 0.22 }));
@@ -366,7 +367,7 @@ const garden = piece(0, GARDEN_Z);
     const mesh3 = mesh({ geo: G.cone, material: 0x8A949C, x: 0, y: 1.62, z: 0, cast: true }); mesh3.scale.set(0.62, 0.42, 0.62); mesh3.rotation.y = Math.PI / 4; group.add(mesh3);
   }
   const stones: Part[] = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < HALL_STONES_COUNT; i++) {
     stones.push({ geo: G.cyl, at: [rand(-0.3, 0.3), 0.04, Z1 + 1.4 + i * 0.95 - GARDEN_Z], rot: [0, rand(0, 3), 0], scale: [rand(.42, .55), 0.08, rand(.38, .5)] });
   }
   garden.add(mesh({ geo: bake(stones), material: 0xB9C2C9, x: 0, y: 0, z: 0, cast: true }));
@@ -378,8 +379,8 @@ const garden = piece(0, GARDEN_Z);
   }
   garden.add(mesh({ geo: bake(pines), material: TREE_MATS[1], x: 0, y: 0, z: 0, cast: true }));
   garden.add(mesh({ geo: bake(snow), material: TREE_MATS[3] }));
-  // High: stone lanterns with all a tōrō's parts, their fireboxes lit; rounded stepping stones where the flat ones
-  // lie; and the pines pruned into pads on crooked trunks, dressed for the season like the big ones
+  
+  
   hiLo({ group: garden, build: () => {
     const group2 = new Group(), stone = new Build(), glowing = new Build(), cap = new Build();
     for (const x of [-3.4, 3.4]) {
@@ -401,8 +402,8 @@ const garden = piece(0, GARDEN_Z);
 const { x0: KX0, x1: KX1, z0: KZ0, z1: KZ1 } = KIOSK_BOOTH;
 const kiosk = piece(11.4, KIOSK.z);
 {
-  // the restaurant's floorboards carry on through the east wall, and its kerb and low wall carry on round the booth's
-  // north and south sides; the counter closes its far side
+  
+  
   const side = BOARD_SIDE, width = KX1 - KX0, distance = KZ1 - KZ0;
   put({ group: kiosk, object: new Mesh(new BoxGeometry(width, 0.3, distance), [side, side, boards(width, distance), side, side, side]), x: (KX0 + KX1) / 2, y: 0, z: KIOSK.z }).receiveShadow = true;
   const kerb: Part[] = [];
@@ -415,7 +416,7 @@ const kiosk = piece(11.4, KIOSK.z);
   const material2 = roofMat.clone(); material2.transparent = true;
   const mesh4 = mesh({ geo: new BoxGeometry(3.0, 0.12, distance + 0.4), material: material2, x: 0, y: 0, z: 0, cast: true }); mesh4.rotation.z = -0.25;
   put({ group: kiosk, object: mesh4, x: 11.4, y: FY + 2.7, z: KIOSK.z });
-  slabs.push({ s: mesh4, m: material2, near: point2 => point2.x > 5.5 && point2.z > 1 && point2.z < 12, hi: [] });
+  slabs.push({ s: mesh4, m: material2, near: point2 => point2.x > NEAR_POINT2_X_THRESHOLD && point2.z > 1 && point2.z < NEAR_POINT2_Z_LIMIT, hi: [] });
   const posts: Part[] = [];
   for (const z of [KZ0, KZ1]) posts.push({ geo: G.cyl, at: [1.3, FY + 1.25, z - KIOSK.z], scale: [0.12, 2.5, 0.12] });
   kiosk.add(mesh({ geo: bake(posts), material: 0x6B2E22, x: 0, y: 0, z: 0, cast: true }));
@@ -441,46 +442,43 @@ const kiosk = piece(11.4, KIOSK.z);
 shelter({ x0: X0 - 0.6, x1: X1 + 0.6, z0: Z0 - 0.6, z1: Z1 + 0.6, top: FY + 4.3, on: () => roof.visible });
 shelter({ x0: 9.9, x1: 12.9, z0: KZ0 - 0.2, z1: KZ1 + 0.2, top: FY + 2.8, on: () => kiosk.visible });
 
-/** The building, for the stage-up: shown, then popped in one by one. Lamps light up separately. */
+
 export const hallPieces = [floor, frame, walls, roof, gate, garden];
 
-/** The 'kiosk' unlock puts up the takeout kiosk's booth. Returns it for the pop-in. */
+
 export function showKiosk() {
   kiosk.visible = true; kioskBooth.open = true;
   return [kiosk];
 }
 
-/** Fades the roof slopes that would hide the player's surroundings from the camera; `all` shows every one. */
+
 export function updRoof(dt: number, point2: XZ, all: boolean) {
   if (!roof.visible) return;
   for (const slab2 of slabs) {
     const want = !all && slab2.near(point2) ? 0.12 : 1;
     slab2.m.opacity += (want - slab2.m.opacity) * Math.min(1, dt * 8);
-    slab2.m.depthWrite = slab2.s.castShadow = slab2.m.opacity > 0.95;
+    slab2.m.depthWrite = slab2.s.castShadow = slab2.m.opacity > UPD_ROOF_M_OPACITY_THRESHOLD;
     fade(slab2.hi, slab2.m.opacity);
   }
   for (const tip2 of tips) {
     tip2.m.opacity = Math.min(tip2.of[0].m.opacity, tip2.of[1].m.opacity);
-    tip2.m.depthWrite = tip2.t.castShadow = tip2.m.opacity > 0.95;
+    tip2.m.depthWrite = tip2.t.castShadow = tip2.m.opacity > UPD_ROOF_M_OPACITY_THRESHOLD;
     fade(tip2.hi, tip2.m.opacity);
   }
 }
-/**
- * Fades High's roof with its Low slope (it's hidden on Low, so this does nothing there); the snow fades with winter
- * too. Its tiles lie in layers that would add up to more than the Low slab's one face, so it fades a little further.
- */
+
 function fade(hi: Fader[], object: number) {
   const winter = amount(SNOWY), oh = Math.pow(object, 1.5);
   for (const fader of hi) {
     const factor = fader.snow ? oh * winter : oh;
     fader.m.opacity = factor;
-    fader.m.depthWrite = factor > 0.95;
-    if (fader.snow) fader.s.visible = factor > 0.01;
-    else fader.s.castShadow = factor > 0.95;
+    fader.m.depthWrite = factor > FADE_FACTOR_THRESHOLD;
+    if (fader.snow) fader.s.visible = factor > FADE_FACTOR_THRESHOLD_2;
+    else fader.s.castShadow = factor > FADE_FACTOR_THRESHOLD;
   }
 }
 
-/** Builds the restaurant's shell (stage 2). */
+
 export function showHall() {
   hallPieces.forEach(group2 => { group2.visible = true; });
   lamps.forEach(pointLight => scene.add(pointLight));

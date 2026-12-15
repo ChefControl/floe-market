@@ -1,5 +1,5 @@
-// The upgrade squares: repeatable upgrades for prices, customers (marketing) and speed (the crew), and the
-// overview of every modifier in the HUD.
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame } from './helpers';
 

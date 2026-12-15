@@ -1,6 +1,6 @@
-// firestore.rules for the scoreboard and the choice to keep off it, against the Firestore emulator: `npm run test:rules`
-// (needs Java). Anyone can read the scoreboard; a signed-in player can only put up their own line and take it down. Their
-// save says whether they keep off the scoreboards, and only they can change that.
+
+
+
 import { readFileSync } from 'node:fs';
 import {
   assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
@@ -17,7 +17,7 @@ beforeEach(() => env.clearFirestore());
 
 const player = (uid = 'u1') => env.authenticatedContext(uid).firestore() as unknown as Firestore;
 const nobody = () => env.unauthenticatedContext().firestore() as unknown as Firestore;
-/** A line on the scoreboard, the way firebase.ts puts it up. */
+
 const line = { name: 'Pat S.', best: 52_000, stage: 2, updated: serverTimestamp() };
 const save = { data: '{"v":7}', savedAt: 1_790_000_000_000, updated: serverTimestamp() };
 

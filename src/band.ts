@@ -1,11 +1,11 @@
-// The Undertow's house band (stage 3), The Low Tide, on the bandstand behind Velvet, built like the Family (family.ts)
-// and playing the club's music (noir.ts) along with it, eighth by eighth, as it's heard (music.ts): a seahorse in a
-// maroon jacket on the muted trumpet, its mouthpiece at the end of his snout, the tune all the way through; a grouper
-// in a pinstripe and a fedora with the tenor sax on its strap, raising it for the last A and lowering it again; a sea
-// turtle in a tux and round spectacles at the grand, his hands coming down on each chord; a crab in a beret slapping
-// the upright bass on every beat, his other claw up its neck; and an octopus behind the drums swirling his brushes round
-// the snare, tapping on the backbeat, and for the bridge reaching two more arms over to the vibes, a mallet in each.
-// Each nods along on the beat. Out of the music (muted, say), they keep playing to their own count.
+
+
+
+
+
+
+
+
 import { CylinderGeometry, Group, MeshLambertMaterial, type Object3D, SphereGeometry, TorusGeometry } from 'three';
 import { CY, parts } from './cellar';
 import { BAND, BANDSTAND } from './cellarPlan';
@@ -15,15 +15,22 @@ import { eighth, NOIR_STEPS, noirScore } from './noir';
 import { eye } from './regulars';
 import { G, mesh } from './render';
 
+const SEAHORSE_SCALE_COUNT = 4;
+const SAX_SCALE_COUNT = 5;
+const CRAB_SCALE_COUNT = 5;
+const SINCE_BACK_LIMIT = 10;
+const TAP_X_S_VALUE = 6;
+
+
 const put = <Item extends Object3D>(parent: Object3D, model: Item) => { parent.add(model); return model; };
 const halfBall = new SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
 const BRASS = new MeshLambertMaterial({ color: 0xD9A93A, emissive: 0x3A2808 });
 const TOP = CY + BANDSTAND.h;
-/** Each one standing (or sat) at his place on the bandstand, turned out to the room as the plan has him. */
+
 const place = (group: Group, at: { x: number; z: number; face: number }) => { group.position.set(at.x, TOP, at.z); group.rotation.y = at.face; parts.den.add(group); return group; };
 
-// ---------- the trumpet: a seahorse ----------
-/** A trumpet, along +z from its mouthpiece at (0, 0, 0): the lead pipe, three valves, the bell, and a harmon mute in it. */
+
+
 function trumpet() {
   const group = new Group();
   const pipe = put(group, mesh({ geo: G.cyl, material: BRASS, x: 0, y: 0, z: 0.22 })); pipe.scale.set(0.012, 0.44, 0.012); pipe.rotation.x = Math.PI / 2;
@@ -45,7 +52,7 @@ function seahorse() {
   const snout = put(head2, mesh({ geo: G.cyl, material: SKIN, x: 0, y: 0.18, z: 0.2, cast: true })); snout.scale.set(0.045, 0.24, 0.045); snout.rotation.x = Math.PI / 2 - 0.15;
   put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.162, z: 0.32 })).scale.set(0.05, 0.045, 0.02);
   for (const [x, y, z] of [[0, 0.42, -0.02], [-0.05, 0.39, -0.06], [0.05, 0.39, -0.06], [0, 0.37, -0.11]]) put(head2, mesh({ geo: G.cone, material: DEEP, x, y, z })).scale.set(0.025, 0.07, 0.025);
-  for (let i = 0; i < 4; i++) put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.3 - i * 0.08, z: -0.17 + i * 0.01 })).scale.set(0.03, 0.025, 0.025);
+  for (let i = 0; i < SEAHORSE_SCALE_COUNT; i++) put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.3 - i * 0.08, z: -0.17 + i * 0.01 })).scale.set(0.03, 0.025, 0.025);
   for (const sx of [-1, 1]) eye({ object: head2, x: sx * 0.1, y: 0.26, z: 0.1, radius: 0.045, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x2E5A3A, lid: 0.1, tilt: 0.2 } });
   // (his cheeks, puffed out as he blows)
   const cheeks = [-1, 1].map(sx => { const mesh2 = put(head2, mesh({ geo: G.sphere, material: SKIN, x: sx * 0.09, y: 0.14, z: 0.1 })); mesh2.scale.setScalar(0.05); return mesh2; });
@@ -54,9 +61,8 @@ function seahorse() {
   return { g: hood, horn, cheeks };
 }
 
-// ---------- the tenor sax: a grouper ----------
-/** A tenor sax, its mouthpiece at (0, 0, 0): the neck down and forward to the body, the body down to the bend, and the
- *  bell up out of it at the front; its keys down the body. */
+
+
 function sax() {
   const group = new Group();
   put(group, mesh({ geo: G.sphere, material: 0x1A1A1E, x: 0, y: 0, z: 0 })).scale.set(0.015, 0.02, 0.03);
@@ -65,7 +71,7 @@ function sax() {
   const bend = put(group, mesh({ geo: new TorusGeometry(0.075, 0.05, 8, 14, Math.PI), material: BRASS, x: 0, y: -0.58, z: 0.195 })); bend.rotation.set(0, Math.PI / 2, Math.PI);
   put(group, mesh({ geo: new CylinderGeometry(0.075, 0.055, 0.24, 14), material: BRASS, x: 0, y: -0.46, z: 0.27 }));
   put(group, mesh({ geo: new CylinderGeometry(0.11, 0.075, 0.06, 16, 1, true), material: BRASS, x: 0, y: -0.32, z: 0.27 }));
-  for (let i = 0; i < 5; i++) put(group, mesh({ geo: G.sphere, material: 0xF2E2B0, x: 0, y: -0.18 - i * 0.07, z: 0.17 })).scale.set(0.018, 0.018, 0.01);
+  for (let i = 0; i < SAX_SCALE_COUNT; i++) put(group, mesh({ geo: G.sphere, material: 0xF2E2B0, x: 0, y: -0.18 - i * 0.07, z: 0.17 })).scale.set(0.018, 0.018, 0.01);
   return group;
 }
 function grouper() {
@@ -118,9 +124,8 @@ function turtle() {
   return hood;
 }
 
-// ---------- the upright bass: a crab ----------
-/** An upright bass, standing on its spike at (0, 0, 0): its body (the two bouts and the waist), the neck and its
- *  fingerboard up to the scroll, the strings, the bridge and the tailpiece. */
+
+
 function upright() {
   const group = new Group(), WOOD = 0x8A3E1A, DARK = 0x4A1E0C;
   put(group, mesh({ geo: G.cyl, material: 0x9A9EA4, x: 0, y: 0.1, z: 0 })).scale.set(0.01, 0.2, 0.01);
@@ -141,7 +146,7 @@ function crab() {
   const head2 = hood.head;
   // a wide flat shell for a head, bumps along its front edge, eyes up on stalks, little mouthparts working under it
   put(head2, mesh({ geo: G.sphere, material: SHELL, x: 0, y: 0.16, z: 0, cast: true })).scale.set(0.3, 0.13, 0.22);
-  for (let i = 0; i < 5; i++) put(head2, mesh({ geo: G.sphere, material: DEEP, x: -0.2 + i * 0.1, y: 0.17, z: 0.2 - Math.abs(i - 2) * 0.03 })).scale.set(0.03, 0.025, 0.025);
+  for (let i = 0; i < CRAB_SCALE_COUNT; i++) put(head2, mesh({ geo: G.sphere, material: DEEP, x: -0.2 + i * 0.1, y: 0.17, z: 0.2 - Math.abs(i - 2) * 0.03 })).scale.set(0.03, 0.025, 0.025);
   put(head2, mesh({ geo: G.sphere, material: 0x8A2A14, x: 0, y: 0.08, z: 0.17 })).scale.set(0.07, 0.03, 0.04);
   for (const sx of [-1, 1]) {
     const stalk = put(head2, mesh({ geo: G.cyl, material: SHELL, x: sx * 0.07, y: 0.31, z: 0.1 })); stalk.scale.set(0.018, 0.14, 0.018); stalk.rotation.z = -sx * 0.2;
@@ -162,8 +167,8 @@ function crab() {
   return { g: hood, bass };
 }
 
-// ---------- the drums and the vibes: an octopus ----------
-/** One of his arms: a tapering run of suckered lumps out along +x from (0, 0, 0), `n` of them, `len` long. */
+
+
 function tentacle(skin: number, len: number, count = 10) {
   const group = new Group();
   for (let j = 0; j < count; j++) {
@@ -196,8 +201,8 @@ function octopus() {
   hood.arms[0].rotation.set(-0.85, 0, 0.1);
   hood.arms[1].rotation.set(-0.85, 0, -0.75);
   hood.sit(0.5);
-  // his other six: two that reach over to the vibes for the bridge, a mallet at each tip; four hanging down off his
-  // stool, curling (one on the hi-hat's pedal)
+  
+  
   const drums2 = BAND.drums, vibes2 = BAND.vibes, face2 = drums2.face;
   const reach = [-0.17, 0.17].map(dz => {
     const wx = vibes2.x - drums2.x, wz = vibes2.z + dz - drums2.z, lx = wx * Math.cos(face2) - wz * Math.sin(face2), lz = wx * Math.sin(face2) + wz * Math.cos(face2);
@@ -227,32 +232,29 @@ for (const radius of drummer.reach) flatten(radius.t);
 for (const group of drummer.hang) flatten(group);
 settle({ hood: drummer.g, walks: false, keep: [...drummer.reach.map(radius2 => radius2.arm), ...drummer.hang] });
 place(horn.g, BAND.trumpet); place(tenor.g, BAND.sax); place(keys, BAND.piano); place(bassist.g, BAND.bass); place(drummer.g, BAND.drums);
-/** Everyone in the band, for the tests. */
+
 export const band = { trumpet: horn.g, sax: tenor.g, piano: keys, bass: bassist.g, drums: drummer.g };
 
-/** Where the band's got to, in eighths: the music's own place while it's heard, or their own count. */
+// Where the band's got to, in eighths: the music's own place while it's heard, or their own count.
 let own = 0;
-/** How far the sax and the vibes arms are in, and how puffed the trumpet's cheeks are (easing). */
+
 const ease = { blow: 0, sax: 0, vibes: 0 };
-/** What's due on this eighth, for the tests. */
+
 const state = { bar: 0, s: 0, trumpet: false, sax: false, bridge: false };
 export const bandState = () => ({ ...state, sax: ease.sax, vibes: ease.vibes });
-/** The music's count, for the room to move to (crowd.ts): `beat` 1 on each beat and 0 between, `sway` round once a bar
- *  (-1 to 1), and which bar of the sixteen. */
+
 export const groove = { beat: 0, sway: 0, bar: 0 };
 
-/** Seconds since the last eighth (this one or up to a bar back) that `has` what's asked for: Infinity if none. */
+// Seconds since the last eighth (this one or up to a bar back) that `has` what's asked for: Infinity if none.
 function since(has: (sc: ReturnType<typeof noirScore>) => boolean) {
   const i = Math.floor(own);
-  for (let back = 0; back < 10; back++) if (has(noirScore((i - back + NOIR_STEPS) % NOIR_STEPS))) return (own - i + back) * eighth();
+  for (let back = 0; back < SINCE_BACK_LIMIT; back++) if (has(noirScore((i - back + NOIR_STEPS) % NOIR_STEPS))) return (own - i + back) * eighth();
   return Infinity;
 }
-/** A hit, from a stroke `secs` ago: 1 on it, dying away fast. */
+
 const struck = (secs: number) => Math.exp(-secs * 14);
 
-/** The band, every frame (once the club's found and it's being drawn). Everything they do is on the music's count:
- *  their heads down on every beat and up between (the beats of the 3 + 2, an eighth apart from each other's), their
- *  sway once a bar, each stroke as it's played. */
+
 export function updBand(dt: number) {
   const heard = noirHeard();
   own = heard ?? (own + dt / eighth()) % NOIR_STEPS;
@@ -268,7 +270,7 @@ export function updBand(dt: number) {
   const beat = (Math.cos(Math.PI * (own % 2)) + 1) / 2, sway = Math.sin(Math.PI * 2 * own / 10);
   Object.assign(groove, { beat, sway, bar: sc.bar });
   const nod = (hood2: Hood, factor: number) => { hood2.head.rotation.x += beat * factor; hood2.body.rotation.x = beat * factor * 0.25; };
-  const note = struck(since(x => x.trumpet)), chord = struck(since(x => x.chord)), tap = struck(since(x => x.chick || (x.swirl && x.s === 6)));
+  const note = struck(since(x => x.trumpet)), chord = struck(since(x => x.chord)), tap = struck(since(x => x.chick || (x.swirl && x.s === TAP_X_S_VALUE)));
   const pluck = struck(since(x => x.beat)), mallet = struck(since(x => x.vibes));
 
   // the trumpet: up at his snout, its bell lifting on each note, his cheeks puffed while he blows
@@ -289,8 +291,8 @@ export function updBand(dt: number) {
   bassist.g.arms[1].rotation.x = -1.1 - pluck * 0.45;
   bassist.bass.rotation.z = 0.1 + sway * 0.03;
   nod(bassist.g, 0.1);
-  // the drums: a brush round the snare (twice a bar, as the swirls go), the other tapping the backbeat; for the bridge,
-  // two arms over to the vibes, a mallet coming down on each note
+  
+  
   const round = Math.PI * 2 * own / 5;
   drummer.g.arms[0].rotation.set(-0.85 + Math.sin(round) * 0.1, Math.cos(round) * 0.18, 0.1);
   drummer.g.arms[1].rotation.x = -0.85 - tap * 0.35;

@@ -1,20 +1,23 @@
-// Slick Eddie's two bodyguards in the Undertow (stage 3), standing either side of him in his private room: built like the
-// Family (family.ts), and nobody asks their names. Two sharks, big in the shoulder, in black suits and narrow black ties,
-// wraparound sunglasses, a dorsal fin standing up off the back of the head, gill slits down the neck, a wide flat mouth
-// with a row of teeth showing; their hands clasped in front of them. One has an earpiece, its wire curling down into his collar; the other
-// a scar across his snout.
+
+
+
+
+
 import { CatmullRomCurve3, Group, MeshBasicMaterial, MeshLambertMaterial, TorusGeometry, TubeGeometry, Vector3 } from 'three';
 import { Hood } from './family';
 import { bake, G, mesh, type Part } from './render';
 
+const BRUTE_TEETH_COUNT = 9;
+
+
 const SUIT = 0x24272D, LAPEL = 0x16181C, SHIRT = 0xF2F0EA, TIE = 0x111214, SHADES = 0x0F1114;
 const put = <Item extends Group | ReturnType<typeof mesh>>(parent: Group, model: Item) => { parent.add(model); return model; };
-/** Their sunglasses: a band of black glass wrapped round the front of the head, at the eyes. */
+
 const wrapGeo = new TorusGeometry(0.205, 0.034, 6, 24, Math.PI * 0.62);
 const GLASS = new MeshLambertMaterial({ color: SHADES, emissive: 0x0A0C10 });
 const GLINT = new MeshBasicMaterial({ color: 0xBFD3E0 });
 
-/** One of them: `n` 0 (the earpiece) or 1 (the scar). */
+
 export function brute(count: 0 | 1) {
   const SKIN = [0x7D90A2, 0x8797A6][count], BELLY = 0xE4E9EC, DARK = 0x46535F;
   const hood = new Hood({ coat: SUIT, lapel: LAPEL, shirt: SHIRT, hand: SKIN });
@@ -41,7 +44,7 @@ export function brute(count: 0 | 1) {
   mouth.rotation.set(Math.PI / 2 - 0.25, 0, Math.PI * 0.15);
   mouth.scale.set(1, 0.95, 1);
   const teeth: Part[] = [];
-  for (let index = 0; index < 9; index++) {
+  for (let index = 0; index < BRUTE_TEETH_COUNT; index++) {
     const angle = -0.95 + 1.9 * index / 8, x = Math.sin(angle) * 0.148, z = 0.11 + Math.cos(angle) * 0.142;
     teeth.push({ geo: G.cone, at: [x, 0.16, z], rot: [Math.PI, 0, 0], scale: [0.011, 0.026, 0.011] });
   }
@@ -74,5 +77,5 @@ export function brute(count: 0 | 1) {
   return hood;
 }
 
-/** Eddie's two, one each side of him. */
+
 export const guards = [brute(0), brute(1)];

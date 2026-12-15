@@ -1,6 +1,6 @@
-// The balance sims play the cellar headless (src/headless.ts: what only draws, moves or sounds left out of the tick).
-// That's only worth it while it's the same game: the bot's first minutes down there, played both ways, buy the same
-// things at the same moments and fight the same fights.
+
+
+
 import { describe, expect, it } from 'vitest';
 import { play, ringModules, STYLE } from './bot';
 import { bought as tiles, FLOE_SUSHI, loadGame, MARKET } from './helpers';

@@ -1,6 +1,6 @@
-// The eye candy update: on High, the world is drawn the way the people are (kit.ts), with a rolling sea, cloud
-// shadows and little effects; on Low, everything is drawn exactly as before, and the renderer is lighter. Neither
-// touches the game's luck.
+
+
+
 import {
   Box3, BoxGeometry, type BufferGeometry, CylinderGeometry, ExtrudeGeometry, InstancedMesh, Mesh, MeshLambertMaterial,
   type Object3D, Shape, ShapeGeometry, SphereGeometry,
@@ -8,12 +8,12 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { loadGame } from './helpers';
 
-/** Whether `o` and everything it's in are showing. */
+
 const shown = (object: Object3D) => { for (let point: Object3D | null = object; point; point = point.parent) if (!point.visible) return false; return true; };
-/** Baked the new way (kit.ts pack): a byte per normal. */
+
 const packed = (geometry2: BufferGeometry) => geometry2.attributes.normal?.array instanceof Int8Array;
 
-/** The same seeded luck as setup.ts. */
+
 function seeded(seed: number) {
   return () => {
     seed = seed + 0x6D2B79F5 | 0;
@@ -23,7 +23,7 @@ function seeded(seed: number) {
   };
 }
 
-/** Loads the game with the graphics already chosen on this device. */
+
 async function loadWith(other: 'potato' | 'low' | 'high') {
   const get = Storage.prototype.getItem;
   const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
@@ -66,7 +66,7 @@ describe('eye candy', () => {
   });
 
   it('draws on Potato exactly what Low draws, but for the far pines and the clouds', async () => {
-    /** Each showing mesh's shape: its corners and where it is (but for what's under one of `less`). */
+    
     const drawn = (scene: Object3D, less: Object3D[] = []) => {
       const out: string[] = [];
       scene.updateMatrixWorld(true);
@@ -90,7 +90,7 @@ describe('eye candy', () => {
 
   it("copies the shapes it bakes without building a spare one first, taking the luck three.js' own copy took", async () => {
     const { copyGeo } = await import('../src/render');
-    /** How many numbers `f` draws from the luck. */
+    
     const draws = (callback: () => unknown) => {
       const luck = Math.random;
       let count2 = 0;
@@ -118,16 +118,16 @@ describe('eye candy', () => {
     const { choose } = await import('../src/graphics');
     const seas: Mesh[] = [];
     game.render.scene.traverse(object => { if (object instanceof Mesh && (object.material as { customProgramCacheKey?: () => string }).customProgramCacheKey?.() === 'sea') seas.push(object); });
-    // the bay as it always was, and the rest of it west and out to sea, far enough that the casino yacht sailing in
-    // never shows its edge
+    
+    
     expect(seas).toHaveLength(3);
     expect(seas.every(shown)).toBe(true);
     const box = new Box3();
     for (const sea of seas) box.union(new Box3().setFromObject(sea));
     expect(box.min.x).toBeLessThan(-90);
     expect(box.min.z).toBeLessThan(-62);
-    // its edges stay straight, so it meets the shore where the flat sea did, and the points along them on the grid, so
-    // the pieces meet point to point
+    
+    
     const { seaGeometry } = await import('../src/sea');
     const geo = seaGeometry(9, 5.4), point = geo.attributes.position;
     for (let i = 0; i < point.count; i++) {
@@ -176,7 +176,7 @@ describe('eye candy', () => {
     game.run(0.1);
     expect(bits()).toBeGreaterThan(40);
     expect(game.render.scene.children.length).toBe(before); // nothing new made while playing
-    fx.coinsFx(V(0, 1, 0)); // a moment later, more bills: no more coins yet
+    fx.coinsFx(V(0, 1, 0)); 
     game.run(4);
     // only the chimneys' and the pot's puffs now: a few seconds' worth each (smoke every ~0.2 s, steam every ~0.3 s)
     const steady = bits();
@@ -250,7 +250,7 @@ describe('eye candy', () => {
       const mesh2 = new Mesh(box, material2); mesh2.position.set(1000 + i * 2, 0, 1000); scene.add(mesh2); return mesh2;
     });
     const person = new Person(0x4A90D9); person.position.set(1000, 0, 1003); scene.add(person);
-    /** The merged meshes out there (away from the game's own). */
+    
     const merged = () => (scene.getObjectByName('batches')!.children as Mesh[]).filter(mesh2 => {
       mesh2.geometry.computeBoundingBox();
       return mesh2.geometry.boundingBox!.min.x > 990;
@@ -258,9 +258,9 @@ describe('eye candy', () => {
     const paint = () => merged().filter(mesh2 => mesh2.geometry.attributes.color);
     const before = batchInfo().rebuilds;
     frame();
-    expect(merged()).toHaveLength(0); // not until they've stood still a moment
-    // (what isn't merged is looked at one frame in eight, so it's merged a few frames after its second's up: which
-    // frames are theirs depends on how many meshes the rest of the scene has, so this looks just short of the second)
+    expect(merged()).toHaveLength(0); 
+    
+    
     for (let i = 0; i < 16; i++) frame();
     expect(merged()).toHaveLength(0);
     for (let i = 0; i < 24; i++) frame();

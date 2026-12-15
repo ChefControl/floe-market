@@ -1,6 +1,6 @@
-// Mr. Fugu's offer: once Floe Sushi is fully built (every stage 2 upgrade), a hatch turns up in the dock. Walk up
-// to it and he peeks out from under the lid ("come back tonight"); wait for nightfall, and he climbs out with a short
-// pitch, and the player answers.
+
+
+
 import type { PointLight } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { fake, installFakeAudio, nameBuses } from './fakeAudio';
@@ -17,15 +17,15 @@ async function setup(save: Parameters<typeof loadGame>[0] = {}) {
   game2.run(0.1);
   game2.placePlayer(offer.HATCH.x, offer.HATCH.z + 1.2);
   const elementById = (id: string) => document.getElementById(id)!;
-  /** Taps through his lines until the answers are up. */
+  // Taps through his lines until the answers are up.
   const hearHimOut = () => game2.runUntil(() => { game2.press('z'); return !elementById('offerPick').hidden; }, 30, 0.1);
   const answer = (label: string) => {
-    const button = [...elementById('offerPick').querySelectorAll('button')].find(x => x.textContent!.includes(label));
+    const button = [...elementById('offerPick').querySelectorAll('button')].find(x => x.textContent.includes(label));
     if (!button) throw new Error('no answer ' + label);
     button.click();
   };
-  const answers = () => [...elementById('offerPick').querySelectorAll('button')].map(button => button.textContent!.slice(2));
-  /** Through his peek from under the lid, and the night, to his pitch and its answers. */
+  const answers = () => [...elementById('offerPick').querySelectorAll('button')].map(button => button.textContent.slice(2));
+  
   const pitch = () => { hearHimOut(); answer('Wait for nightfall'); hearHimOut(); };
   return { g: game2, offer, $: elementById, hearHimOut, answer, answers, pitch };
 }
@@ -282,7 +282,7 @@ describe("Mr. Fugu's offer", () => {
   });
   it('types slowly enough to read, holding at each full stop', async () => {
     const { g, $ } = await setup({ money: 1_000_000 });
-    const line = () => $('offerLine').textContent!;
+    const line = () => $('offerLine').textContent;
     g.runUntil(() => line() === 'Psst.', 10);
     g.run(0.6);
     expect(line()).toBe('Psst.'); // a beat to read it

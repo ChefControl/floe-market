@@ -1,12 +1,12 @@
 import { goal, offered, tiles, redrawTile, showProgress, locked, tipOf, type UnlockId, type Tile } from './upgradeTiles';
 export * from './upgradeTiles';
-// Purchasable upgrades: pay-in tiles and what they build. Stage 1 has the fish market's upgrades, then the gold tile
-// that opens Floe Sushi (stage 2), which has upgrades of its own; then, once Mr. Fugu's offer is taken, the gold tile
-// at his hatch that buys into the ring under the dock (stage 3). Down there they're priced in Fugu Chips 🐡 (still the
-// same wallet): another machine for a line (up to six, each dearer), the big machine upgrades, the hires and the
-// venue's tiers, all sold at the cookware shop as a tree whose bands open boss by boss (the practice fight opens the two
-// hires, then each boss the next band), some needing another bought first; and once all five are beaten, the gold tile in
-// Mr. Fugu's office: buying him out.
+
+
+
+
+
+
+
 import type { Group, Object3D, Vector3 } from 'three';
 import { enableBlackjack } from './blackjackTable';
 import { enableCasino } from './casino';
@@ -39,7 +39,11 @@ import { FY, V } from './util';
 import { MAX_MACHINES } from './cellarPlan';
 import { wallet } from './wallet';
 
-/** Buys a menu's upgrade outright, if it's on sale and there are the chips for it. Returns whether it did. */
+const APPLY_UNLOCK_TILE_STAGE_VALUE = 3;
+const SYNC_RING_TILES_TILE_STAGE_VALUE = 3;
+
+
+
 export function buyFromMenu(tile: Tile) {
   if (!tile.menu || tile.done || !offered(tile) || wallet.money < tile.cost) return false;
   wallet.money -= tile.cost;
@@ -48,7 +52,7 @@ export function buyFromMenu(tile: Tile) {
 }
 
 let shownRating = -1;
-/** Opens star-locked tiles once the rating reaches them, and keeps locked tiles' tips current. */
+
 export function updStars({ silent = false }: { silent?: boolean } = {}) {
   const radius = rating();
   if (radius === shownRating) return;
@@ -66,18 +70,18 @@ export function updStars({ silent = false }: { silent?: boolean } = {}) {
 // ---------- machines ----------
 const turretOrigin = V(0, 0, 0);
 let turret: Turret & { t: number } | null = null;
-/** Seconds before it fires that the harpoon draws back. */
+
 const WIND = 0.2;
 let net: { g: Group; t: number; src: Vector3 } | null = null;
 
-/** Korki's tile follows the statue's spot to the garden in stage 2, if it's still for sale. */
+
 function moveKorkiTile() {
   const tile = tiles.find(x => x.id === 'korki')!;
   tile.x = KORKI.x; tile.z = KORKI.z; tile.y = KORKI.y;
   tile.d.mesh.position.set(tile.x, tile.y + 0.012, tile.z);
 }
 
-/** Applies an upgrade's effect. `silent` skips animations and toasts (used when loading a save). */
+// Applies an upgrade's effect. `silent` skips animations and toasts (used when loading a save).
 export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boolean }) {
   const tile = tiles.find(x => x.id === id)!;
   tile.done = true; tile.d.mesh.visible = false;
@@ -109,7 +113,7 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
   if (id === 'korki') pop(enableKorki());
   if (id === 'dohyo') enterStage3({ silent });
   // (the cellar's own: loading a save, the cellar's state comes back by itself, ring.ts's loadCellar)
-  if (tile.stage === 3 && !tile.gold) {
+  if (tile.stage === APPLY_UNLOCK_TILE_STAGE_VALUE && !tile.gold) {
     if (silent) return;
     ringUnlock(tile);
     if (!tile.done) return;
@@ -122,15 +126,14 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
   if (id === 'runner') toast('New at the Upgrade square: Crew training');
   unlock();
   unlockFx(tile, 1.1, (tile.y ?? FY) + 0.05);
-  // a moment on camera for what it built, or for the player with nothing new to see (boots, bigger arms); the casino
-  // boat has its own, following the ship as it sails in, and the cellar's have theirs (ring.ts's on.built)
-  if (id !== 'roulette' && tile.stage !== 3) spotlight(shown.length ? shown : [player.g]);
+  
+  
+  if (id !== 'roulette' && tile.stage !== APPLY_UNLOCK_TILE_STAGE_VALUE) spotlight(shown.length ? shown : [player.g]);
   if (tile.always || !goal(tile.stage).every(x => x.done)) return;
   toast(tile.stage === 1 ? 'Floe Sushi is ready to open' : 'Floe Sushi is fully built');
 }
 
-/** A cellar tile bought: what it does to the cellar, and its moment on camera (ring.ts's on.built). Another machine
- *  leaves the tile there for the next, dearer one, until the line has six. */
+
 function ringUnlock(tile: Tile) {
   const id = tile.id;
   if (tile.line) {
@@ -163,8 +166,7 @@ function ringUnlock(tile: Tile) {
     on.built({ tier: count });
   }
 }
-/** Puts a cellar tile in line with the cellar: a line's tile at its next machine's price, or gone once it has six;
- *  the rest bought or not as the cellar says (after loading a save). */
+
 function syncRingTile(tile: Tile) {
   if (tile.line) {
     const full = currentFight().lines[tile.line].n >= MAX_MACHINES;
@@ -181,9 +183,9 @@ function syncRingTile(tile: Tile) {
   if (tile.done) tile.d.mesh.visible = false;
   redrawTile(tile);
 }
-/** All the cellar's tiles, in line with it (a fresh cellar, or one loaded from a save). */
+
 export function syncRingTiles() {
-  for (const tile of tiles) if (tile.stage === 3 && !tile.gold) syncRingTile(tile);
+  for (const tile of tiles) if (tile.stage === SYNC_RING_TILES_TILE_STAGE_VALUE && !tile.gold) syncRingTile(tile);
   showProgress();
 }
 

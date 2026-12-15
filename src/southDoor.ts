@@ -1,20 +1,20 @@
-// The way in (stage 3). Mama Moray's restroom, out front, has two stalls; the far one's out of order, taped across, its
-// toilet taped up, and its back is a door: the doorman's, tiled over on this side as the stall's own back. Try the stall
-// and it's out of order. Really.
-//
-// Beat Yokobashiri (his card says there's a way in) and Mr. Fugu wants a word: a "!" over him at his desk. Step up
-// to it and the camera comes in on him while the cellar holds still: "Nice work on the crab, Chef." "Some friends want
-// to meet you." He slides his matchbook across the desk: "Out-of-order stall. Show 'em this." Then it's yours to look
-// over, up close: turn it about with the mouse or a finger (the club's name on the front, his note on the back), and
-// pocket it. (Try the stall before that, and a slot in its back slides open on a pair of eyes: "Password?" … "Beat it.")
-// Both of them talk in blips, as Mr. Fugu does on the dock (offer.ts): his a low mumble, the doorman's lower still.
-//
-// With his matchbook, a "!" over the stall. Go up to it, and the scene: the tape torn away, a step into the stall, its
-// bulb flickering, the camera in on the slot, the eyes, "Password?", the matchbook held up, "...Fugu's book. Go on in."
-// The slot shuts, the bolts go, and the stall's back swings in on the club in a burst of its light, its band coming
-// through, its smoke rolling back off the room. After that the door opens as you come up to it, from either side (the
-// bulb giving a flicker first), and shuts behind you; now and then a good evening through the slot first. The doorman
-// and his things, and the dark closing in in the stall, are doorway.ts's; the restroom and its stalls resto.ts's.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import {
   BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Quaternion, Vector3,
 } from 'three';
@@ -41,49 +41,58 @@ import { shot } from './swarm';
 import { d2xz, V } from './util';
 import { viewSize } from './viewSize';
 
-/** The door: the out-of-order stall's back, in the restroom's west wall, from `Z0` (its hinge, north) `W` along it,
- *  a little higher than the stall's sides; its middle, `MID`. Built in a frame of its own (`root`), as if it stood along x facing -z:
- *  its `x` along it from the hinge, its front (the restroom's side) to -z; turned so it stands along the wall, its
- *  front to the east. */
+const BUILD_STEP_COUNT = 6;
+const BACK_STEP_COUNT = 60;
+const HEADS_STEP_COUNT = 10;
+const LET_GO_DRAG_AT_LIMIT = 100;
+const UPD_SOUTH_DOOR_FACTOR_T_THRESHOLD = 3.6;
+const UPD_SOUTH_DOOR_D_DOOR_THRESHOLD = 1.5;
+const UPD_SOUTH_DOOR_D_DOOR_THRESHOLD_2 = 2.2;
+const UPD_SOUTH_DOOR_D_DOOR_LIMIT = 6;
+const UPD_SOUTH_DOOR_D_DOOR_LIMIT_2 = 4;
+const UPD_SOUTH_DOOR_OPEN_THRESHOLD = 0.6;
+const UPD_SOUTH_DOOR_SLOT_K_THRESHOLD = 0.3;
+
+
+
 const DX = CLUB_DOOR.x, Z0 = CLUB_DOOR.z0, winner = CLUB_DOOR.z1 - CLUB_DOOR.z0, height = 1.8;
 const MID = { x: DX, z: Z0 + winner / 2 };
-/** A place `along` the door from its middle (south), `out` in front of it (east, into the restroom), at height `y`. */
+
 const by = ({ vector, along, y, out }: { vector: Vector3; along: number; y: number; out: number }) => vector.set(DX + out, y, MID.z + along);
-/** Where the player comes to try the stall (just outside its front, while it's taped across), how near, and how far
- *  off to walk before trying it again; and where they step to inside it, in the scene. */
+
 const FRONT = { x: STALL.x1 + 0.25, z: MID.z }, INSIDE = { x: DX + 0.95, z: MID.z };
 const KNOCK = 0.7, AWAY = 2.0;
-/** What's said: lines of a few words. */
+
 export const LINES = {
   nobody: 'Out of order. Really.', ask: 'Password?', no: 'Beat it.', ok: "...Fugu's book. Go on in.", evening: 'Evening.',
   fugu: ['Nice work on the crab, Chef.', 'Some friends want to meet you.', "Out-of-order stall. Show 'em this."],
 };
 
-/** The camera's view of a scene here, blended in by `k` (main.ts). */
+
 export const wayCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0) };
 
 // ---------- the door ----------
 const IRON = 0x23282C;
-/** The stall's partitions' paint, which its back's painted to match on the restroom's side (resto.ts). */
+
 export const STALL_PAINT = 0x2A7068;
 interface Built { root: Group; leaf: Group; book: Group; dim: Mesh }
 let built: Built | null = null;
-/** Built the first time the cellar's dressed (on dice of its own, so the game's luck never moves for it). */
+// Built the first time the cellar's dressed (on dice of its own, so the game's luck never moves for it).
 function build(): Built {
   return built ??= apart(() => {
     const root = new Group(); root.position.set(DX, 0, Z0); root.rotation.y = -Math.PI / 2; cellar.add(root);
     const box = ({ parent, color: color2, x, y, z, sx, sy, sz, cast = true }: { parent: Object3D; color: number | MeshLambertMaterial; x: number; y: number; z: number; sx: number; sy: number; sz: number; cast?: boolean }) => {
       const mesh2 = mesh({ geo: G.box, material: color2, x, y, z, cast }); mesh2.scale.set(sx, sy, sz); parent.add(mesh2); return mesh2;
     };
-    // its frame, slim posts and a lintel just over it, painted as the stall's partitions, and deep enough to meet the
-    // restroom's wall in front and the way through the rock behind
+    
+    
     const PAINT = new MeshLambertMaterial({ color: STALL_PAINT });
     for (const x of [-0.04, winner + 0.04]) box({ parent: root, color: PAINT, x, y: CY + (height + 0.08) / 2, z: -0.06, sx: 0.08, sy: height + 0.08, sz: 0.2 });
     box({ parent: root, color: PAINT, x: winner / 2, y: CY + height + 0.04, z: -0.06, sx: winner + 0.16, sy: 0.08, sz: 0.2 });
-    // the door, hung on its north side and swinging in, west, into the club: on the restroom's side, the stall's back,
-    // painted, a hairline round where it opens and a slit at eye height (his slot); on the club's, planks, the planks'
-    // seams, three ledges and two braces between them, the hinges' straps along the ledges, and a bolt shot into a keeper
-    // on the far post
+    
+    
+    
+    
     const leaf = new Group(); leaf.position.set(0, CY, 0); root.add(leaf);
     const DOOR = new MeshLambertMaterial({ color: 0x3A2418 });
     box({ parent: leaf, color: DOOR, x: winner / 2, y: height / 2, z: 0.01, sx: winner - 0.02, sy: height, sz: 0.07 });
@@ -92,7 +101,7 @@ function build(): Built {
     for (const y of [0.03, height - 0.03]) box({ parent: leaf, color: 0x1F524C, x: winner / 2, y, z: -0.037, sx: winner - 0.06, sy: 0.012, sz: 0.004, cast: false });
     for (const x of [0.03, winner - 0.03]) box({ parent: leaf, color: 0x1F524C, x, y: height / 2, z: -0.037, sx: 0.012, sy: height - 0.06, sz: 0.004, cast: false });
     const LEDGE = 0x6A4630;
-    for (let index = 1; index < 6; index++) box({ parent: leaf, color: 0x2A1A12, x: (winner * index) / 6, y: height / 2, z: 0.046, sx: 0.012, sy: height - 0.04, sz: 0.004, cast: false });
+    for (let index = 1; index < BUILD_STEP_COUNT; index++) box({ parent: leaf, color: 0x2A1A12, x: (winner * index) / 6, y: height / 2, z: 0.046, sx: 0.012, sy: height - 0.04, sz: 0.004, cast: false });
     const ledges = [0.3, 0.9, 1.5];
     // (shallow, and clear of the hinge side, so the door opens flat against the club's wall)
     for (const y of ledges) box({ parent: leaf, color: LEDGE, x: (0.24 + winner - 0.08) / 2, y, z: 0.057, sx: winner - 0.32, sy: 0.13, sz: 0.025 });
@@ -112,8 +121,8 @@ function build(): Built {
     const { slot, says } = doorman;
     slot.position.set(winner * 0.6, 1.5, -0.05); slot.rotation.y = Math.PI / 2; leaf.add(slot);
     cellar.add(says.sprite);
-    // Mr. Fugu's matchbook, on his desk to slide across it to the player, and then up close to look over; and the dark
-    // the view goes behind it then
+    
+    
     const book = bookModel(); book.visible = false; cellar.add(book);
     const dim = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: 0x0B1620, transparent: true, opacity: 0, depthWrite: false }));
     dim.visible = false; cellar.add(dim);
@@ -121,9 +130,7 @@ function build(): Built {
   }, dice(0xD00A));
 }
 
-/** Mr. Fugu's matchbook (the club on it is the Family's): a red card cover folded over a book of matches, the club's name
- *  and a gold puffer on its front; on its back the striker and his note in pen; the matches' pink heads along its top
- *  edge. Its front faces up its `y`; a little bigger than life, so it reads on the desk. */
+
 function bookModel() {
   const Wd = 0.2, Ht = 0.27, time = 0.035;
   const face = (draw: (context: CanvasRenderingContext2D, width: number, height2: number) => void, width = 256, height2 = 346) =>
@@ -150,7 +157,7 @@ function bookModel() {
     red(context, width, height2);
     // the striker, along the bottom
     context.fillStyle = '#4A2E22'; context.fillRect(18, height2 - 70, width - 36, 44);
-    for (let i = 0; i < 60; i++) { context.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.2)'; context.fillRect(18 + (i * 37) % (width - 40), height2 - 66 + (i * 13) % 36, 3, 3); }
+    for (let i = 0; i < BACK_STEP_COUNT; i++) { context.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.2)'; context.fillRect(18 + (i * 37) % (width - 40), height2 - 66 + (i * 13) % 36, 3, 3); }
     // his note, in pen
     context.fillStyle = '#F4E6C8'; context.textAlign = 'center'; context.textBaseline = 'middle';
     context.font = `italic 600 30px ${SCRIPT}`; context.fillText('Knock twice.', width / 2, 92); context.fillText('Show this.', width / 2, 146);
@@ -159,7 +166,7 @@ function bookModel() {
   const edge = face(red, 32, 32);
   const heads = face((context, width, height2) => {
     context.fillStyle = '#E9DCC0'; context.fillRect(0, 0, width, height2);
-    for (let i = 0; i < 10; i++) { context.fillStyle = '#C0304A'; context.beginPath(); context.ellipse(14 + i * 23.5, height2 / 2, 9, height2 * 0.38, 0, 0, Math.PI * 2); context.fill(); }
+    for (let i = 0; i < HEADS_STEP_COUNT; i++) { context.fillStyle = '#C0304A'; context.beginPath(); context.ellipse(14 + i * 23.5, height2 / 2, 9, height2 * 0.38, 0, 0, Math.PI * 2); context.fill(); }
   }, 256, 32);
   const fold = face((context, width, height2) => { context.fillStyle = '#5E1018'; context.fillRect(0, 0, width, height2); context.fillStyle = '#C9A23A'; context.fillRect(width / 2 - 6, 0, 12, height2); }, 256, 32);
   // (a box's faces go +x, -x, +y, -y, +z, -z: its front up, its back down, the matches' heads at its far end)
@@ -168,8 +175,8 @@ function bookModel() {
   return group;
 }
 
-// ---------- sound ----------
-/** At the door, heard from where the player is; or (`cue`) on the scene's own bus, heard while the world's hushed. */
+
+
 const AT = MID;
 const on = (cue: boolean) => (cue ? { bus: 'cue' as const } : { at: AT });
 const sfx = {
@@ -180,45 +187,42 @@ const sfx = {
     }
   },
   slide: (cue: boolean) => noise({ f: 700, f2: 500, q: 2, a: 0.03, d: 0.22, v: 0.05, ...on(cue) }),
-  /** The slot slammed shut. */
+  
   slam: () => { noise({ f: 600, f2: 400, q: 1.5, a: 0.012, d: 0.14, v: 0.1, at: AT }); tone({ f: 120, f2: 90, a: 0.008, d: 0.12, v: 0.1, at: AT }); },
   bolt: ({ cue, time = 0 }: { cue: boolean; time?: number }) => { noise({ t: time, f: 900, q: 3, a: 0.008, d: 0.08, v: 0.08, ...on(cue) }); tone({ t: time, f: 160, f2: 120, a: 0.008, d: 0.1, v: 0.08, ...on(cue) }); },
   creak: (cue: boolean) => tone({ f: 130, f2: 92, type: 'triangle', lp: 700, a: 0.12, d: 0.6, v: 0.05, ...on(cue) }),
-  /** The caution tape torn off the stall's front. */
+  
   tear: () => noise({ f: 2600, f2: 1400, q: 0.9, a: 0.01, d: 0.28, v: 0.05, bus: 'cue' }),
-  /** The stall's bulb buzzing as it flickers. */
+  
   buzz: ({ cue, distance = 0.5 }: { cue: boolean; distance?: number }) => tone({ f: 100, type: 'sawtooth', lp: 600, a: 0.04, d: distance, v: 0.018, ...on(cue) }),
-  /** A syllable of a line, and the lower, longer "hm" at the end of a sentence: Mr. Fugu's mumble from the dock
-   *  (offer.ts), and (`deep`) the doorman's, lower still, from behind his door. */
+  
   voice: ({ deep, cue, time = 0 }: { deep: boolean; cue: boolean; time?: number }) => tone({ t: time, f: deep ? between(78, 100) : between(105, 140), d: 0.08, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
   stop: ({ deep, cue, time = 0 }: { deep: boolean; cue: boolean; time?: number }) => tone({ t: time, f: deep ? between(66, 72) : between(88, 98), d: 0.16, type: 'triangle', a: 0.008, v: 0.34, ...on(cue) }),
-  /** The matchbook across the desk. */
-  /** Into the pocket. */
+  
+  
   pocket: () => noise({ f: 500, f2: 260, kind: 'lowpass', q: 0.7, a: 0.03, d: 0.22, v: 0.06, bus: 'cue' }),
   slide2: () => noise({ f: 800, f2: 450, kind: 'lowpass', q: 0.7, a: 0.06, d: 0.3, v: 0.05, bus: 'cue' }),
 };
 
-// ---------- the state ----------
-/** How far open the door is, 0 to 1, and where it's going; whether the player's walked off since the last knock; the
- *  short scene at it when nobody lets you in (seconds into it, and whether he's there to ask); a good evening through
- *  the slot (seconds left), and whether he's said it this visit. */
+
+
 let open = 0, want = 0, armed = true, knock: { t: number; ask: boolean } | null = null, evening = 0, greeted = false;
-/** Whether Mr. Fugu's "!" is up: once Yokobashiri's card is away (ring.ts). */
+
 let calling = false;
-/** A scene, while it plays: which, seconds into it, and what's to happen when. */
+// A scene, while it plays: which, seconds into it, and what's to happen when.
 let scene: { kind: 'fugu' | 'door'; t: number; cues: { t: number; run: () => void }[] } | null = null;
-/** Whose shot the camera's on, kept as it eases back to the player after the scene. */
+
 let shotOf: 'fugu' | 'door' = 'door';
 const at = (dt: number, run: () => void) => { scene?.cues.push({ t: scene.t + dt, run }); };
-/** True while a scene plays: the cellar holds still (ring.ts), and the world's sounds go quiet (game.ts). */
+// True while a scene plays: the cellar holds still (ring.ts), and the world's sounds go quiet (game.ts).
 export const wayPlaying = () => !!scene;
-/** The door's state and what's being said, for tests. */
+
 export const wayState = () => ({
   open, scene: scene?.kind ?? null, says: doorman.says.text ? doorman.says.text : sayLine?.text ?? '', calling,
   dim: built?.dim.visible ? (built.dim.material as MeshBasicMaterial).opacity : 0,
 });
 
-/** Puts the door as things stand, for a game loading or the ring opening: Mr. Fugu calling if the matchbook's due. */
+
 export function dressDoor() {
   build();
   calling = currentFight().beaten >= 2 && !currentFight().den.book;
@@ -227,7 +231,7 @@ export function dressDoor() {
   if (calling) callFugu();
   else if (currentFight().den.book && !currentFight().den.way) pointDoor();
 }
-/** Yokobashiri's card is away and the player's down here: Mr. Fugu wants a word. */
+
 export function callFugu() {
   calling = true;
   pointAt({ x: OFFICE.x, y: CY + 1, z: OFFICE.z }, '❗', () => calling && level.down);
@@ -238,7 +242,7 @@ const pointDoor = () => pointAt({ x: MID.x, y: CY + 1, z: MID.z }, '❗', () => 
 const elementById = (id: string) => document.getElementById(id)!;
 const root = elementById('way'), alertEl = elementById('wayAlert'), sayEl = elementById('waySay'), whoEl = elementById('wayWho'), lineEl = elementById('wayLine'), liveEl = elementById('wayLive');
 const flash = elementById('doorFlash');
-/** Mr. Fugu's line being said, a letter at a time, and what comes after it's read (a tap); and the bubble's place. */
+
 let sayLine: { text: string; n: number; wait: number; then: () => void } | null = null;
 const sayAt = V(0, 0, 0);
 function say(text: string, vector: Vector3, then: () => void) {
@@ -278,7 +282,7 @@ function end(after: () => void) {
   after();
 }
 
-/** Mr. Fugu at his desk: the camera on him, his three lines, and his matchbook across the desk. */
+
 function fuguScene() {
   const second = build();
   calling = false;
@@ -290,16 +294,15 @@ function fuguScene() {
     say(LINES.fugu[2], head, inspect);
   })));
 }
-/** Whether the matchbook's held up to the doorman's slot. */
+
 let showing = false;
-/** Seconds the matchbook's been sliding across the desk, or held up to the slot. */
+
 let bookT = 0;
 
-// ---------- looking his matchbook over ----------
-/** The matchbook up close: seconds since it came up; how it's turned (about the view's up and across, and how fast,
- *  after a flick); whether it's being dragged, and from where; and once pocketed, seconds since. */
+
+
 let look: { t: number; yaw: number; pitch: number; vy: number; vp: number; drag: { x: number; y: number; at: number } | null; touched: boolean; out: number } | null = null;
-/** Where it was on the desk when it came up (it flies from there). */
+// Where it was on the desk when it came up (it flies from there).
 const fromAt = V(0, 0, 0), fromQ = new Quaternion();
 const lookEl = elementById('wayLook'), pocketEl = elementById('wayPocket');
 function inspect() {
@@ -310,7 +313,7 @@ function inspect() {
   lookEl.hidden = false;
   sfx.slide2();
 }
-/** Into the pocket: it drops out of view, and the scene's over. */
+
 function pocket() {
   if (!look || look.out >= 0) return;
   look.out = 0;
@@ -336,18 +339,17 @@ lookEl.addEventListener('pointermove', event => {
 const letGo = (event: PointerEvent) => {
   if (!look?.drag) return;
   // (held still before letting go: no flick)
-  if (event.timeStamp - look.drag.at > 100) look.vy = look.vp = 0;
+  if (event.timeStamp - look.drag.at > LET_GO_DRAG_AT_LIMIT) look.vy = look.vp = 0;
   look.drag = null;
 };
 lookEl.addEventListener('pointerup', letGo);
 lookEl.addEventListener('pointercancel', letGo);
 pocketEl.addEventListener('click', pocket);
 const view = { offset: V(0, 0, 0), fwd: V(0, 0, 0), q: new Quaternion(), turn: new Quaternion(), tilt: new Quaternion(), up: new Quaternion() };
-/** How dark the view goes behind the matchbook up close (it was 0.7: too dark, the owner said twice; and the scene's
- *  dark round the edges is halved while it's up, index.html's #wayShade). */
+
 export const LOOK_DIM = 0.2;
 const AX = { x: V(1, 0, 0), y: V(0, 1, 0) };
-/** The matchbook, up close, every frame: flying up from the desk, turned as the player turns it, into the pocket. */
+
 function updLook(dt: number, second: Built) {
   const left2 = look!;
   left2.t += dt;
@@ -389,8 +391,7 @@ function updLook(dt: number, second: Built) {
   (second.dim.material as MeshBasicMaterial).opacity = LOOK_DIM * Math.min(1, left2.t / 0.4) * (left2.out >= 0 ? 1 - Math.min(1, left2.out / 0.35) : 1);
 }
 
-/** The doorman says `text` over his door, in blips, his voice low behind it (on the scene's bus, `cue`, or heard from the
- *  door). */
+
 function doormanSays({ text, cue }: { text: string; cue: boolean }) {
   doorman.says.say(text);
   let time = 0.1, count = 0;
@@ -402,10 +403,9 @@ function doormanSays({ text, cue }: { text: string; cue: boolean }) {
   }
 }
 
-/** Where the player's walked to in the scene, if anywhere. */
+
 let walkTo: { x: number; z: number } | null = null;
-/** At the stall with Mr. Fugu's matchbook: the tape torn away, a step in, the bulb flickering, the knock, the slot, the
- *  password, and the stall's back swinging in on the club. */
+
 function doorScene() {
   begin('door');
   // (the fans and diners standing where it's filmed kept out of the shot, and the crowd hushed)
@@ -433,15 +433,15 @@ function doorScene() {
   at(9.3, () => end(() => pointAt({ x: DEN.x1 - 2.5, y: CY, z: MID.z }, '🃏', () => level.down)));
 }
 
-// ---------- every frame ----------
-/** The camera: in close on the slot, and up over the stall once the door's open (0 to 1, eased). */
+
+
 let closeIn = 0, openOut = 0, close = 0, out = 0;
-/** How far the slot's open, and where it's going. */
+
 let slotK = 0, slotTo = 0;
 const ease = (factor: number) => factor * factor * (3 - 2 * factor);
 const near = V(0, 0, 0), slotAt = V(0, 0, 0);
 
-/** The door, every frame (stage 3, from ring.ts): knocking at it, the scenes, and the camera's view of them. */
+
 export function updSouthDoor(dt: number) {
   if (!built) return;
   const second = built, position2 = player.g.position, down = level.down, { says, cover, eyes } = doorman;
@@ -466,12 +466,12 @@ export function updSouthDoor(dt: number) {
     if (factor.ask && past(1.05)) doormanSays({ text: LINES.ask, cue: false });
     if (factor.ask && past(2.6)) doormanSays({ text: LINES.no, cue: false });
     if (factor.ask && past(3.3)) { slotTo = 0; sfx.slam(); }
-    if (factor.t > 3.6) knock = null;
+    if (factor.t > UPD_SOUTH_DOOR_FACTOR_T_THRESHOLD) knock = null;
   }
-  // once the doorman's let you in: the door opens as you come up to it, from either side, and shuts behind you; from the
-  // restroom, the bulb flickering first, and the first time a visit, a good evening through the slot
+  
+  
   if (currentFight().den.way && !scene && down) {
-    if (dDoor < 1.5 && want === 0 && evening <= 0) {
+    if (dDoor < UPD_SOUTH_DOOR_D_DOOR_THRESHOLD && want === 0 && evening <= 0) {
       const front = position2.x > DX;
       if (front) { stallDoor.flicker = 0.4; sfx.buzz({ cue: false, distance: 0.4 }); }
       if (front && !greeted) { greeted = true; evening = 0.9; slotTo = 1; doormanSays({ text: LINES.evening, cue: false }); sfx.slide(false); }
@@ -480,22 +480,22 @@ export function updSouthDoor(dt: number) {
     if (evening > 0 && (evening -= dt) <= 0) { slotTo = 0; if (want === 0) { want = 1; sfx.bolt({ cue: false }); sfx.creak(false); } }
     // (a game let in before the club's smoke rolled back off it the first time: it does now)
     if (want === 1 && !currentFight().den.door) { currentFight().den.door = true; liftFog(); }
-    if (dDoor > 2.2) { if (want === 1) sfx.creak(false); want = 0; }
-    if (dDoor > 6) greeted = false;
+    if (dDoor > UPD_SOUTH_DOOR_D_DOOR_THRESHOLD_2) { if (want === 1) sfx.creak(false); want = 0; }
+    if (dDoor > UPD_SOUTH_DOOR_D_DOOR_LIMIT) greeted = false;
   }
   stallDoor.flicker = Math.max(0, stallDoor.flicker - dt);
   // with his matchbook, the club's band, just, through the stall's back, close to it
-  if (down && currentFight().den.book && !currentFight().den.way && !scene && dDoor < 4) { club.k = Math.max(club.k, 0.2 * (1 - dDoor / 4)); club.muffle = 1; club.vol = 1; }
+  if (down && currentFight().den.book && !currentFight().den.way && !scene && dDoor < UPD_SOUTH_DOOR_D_DOOR_LIMIT_2) { club.k = Math.max(club.k, 0.2 * (1 - dDoor / 4)); club.muffle = 1; club.vol = 1; }
   // the door and its slot
   open += (want - open) * Math.min(1, dt * (want ? 4 : 2.5));
-  southDoor.shut = open < 0.6; stallDoor.open = open;
+  southDoor.shut = open < UPD_SOUTH_DOOR_OPEN_THRESHOLD; stallDoor.open = open;
   second.leaf.rotation.y = -open * Math.PI * 0.47;
   slotK += (slotTo - slotK) * Math.min(1, dt * 14);
-  cover.position.z = -slotK * 0.42; eyes.visible = slotK > 0.3;
+  cover.position.z = -slotK * 0.42; eyes.visible = slotK > UPD_SOUTH_DOOR_SLOT_K_THRESHOLD;
   // (just over the slot, his mouth behind it)
   if (says.upd(dt)) says.place({ x: DX + 0.1, y: CY + 1.85, z: MID.z });
-  // the matchbook: slid across the desk, in the office; held up to the slot, at the door, out of the pocket with its
-  // front to you and then turned round to him (so it's his note on the back you see)
+  
+  
   bookT += dt;
   if (look) updLook(dt, second);
   else if (showing) {
@@ -531,8 +531,8 @@ export function updSouthDoor(dt: number) {
   } else if (shooting === 'door') {
     close += (closeIn - close) * Math.min(1, dt * 1.6);
     out += (openOut - out) * Math.min(1, dt * 1.2);
-    // (from the restroom, off to the south-east as the game's own camera is; in on the slot; then up over the stall,
-    // looking through into the club)
+    
+    
     by({ vector: wayCam.pos, along: 1.6 * back, y: CY + 2.6 * back, out: 3.6 * back });
     by({ vector: wayCam.look, along: 0, y: CY + 1.1, out: 0 });
     second.root.updateMatrixWorld(); doorman.slot.getWorldPosition(slotAt);
@@ -559,8 +559,7 @@ export function updSouthDoor(dt: number) {
   }
 }
 
-/** Puts the "!" (over Mr. Fugu, or over the door) and the speech bubble on the screen for this frame (main.ts, once
- *  it's drawn). */
+
 export function drawWay() {
   const target = !level.down || scene ? null : calling ? V(boss.position.x, boss.position.y + 2.9, boss.position.z)
     : currentFight().den.book && !currentFight().den.way && built ? V(MID.x, CY + height + 0.75, MID.z) : null;

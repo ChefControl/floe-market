@@ -1,15 +1,15 @@
-// Stage 3's graphics (the cellar), Low and High: High is the cellar as it was drawn, with the Undertow's figures and
-// the wrestlers finer; Low is the same place for less: four lamps standing in for fourteen, no shadows from the small
-// things or the fans, the figures a notch plainer. Down there the sun's shadows are cast only over what's on screen.
-// Neither touches the game's luck.
+
+
+
+
 import { BoxGeometry, type InstancedMesh, Mesh, type Object3D, type PointLight } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
 
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
-/** Whether `o` and everything it's in are showing. */
+
 const shown = (object: Object3D) => { for (let point: Object3D | null = object; point; point = point.parent) if (!point.visible) return false; return true; };
-/** The same seeded luck as setup.ts. */
+
 function seeded(seed: number) {
   return () => {
     seed = seed + 0x6D2B79F5 | 0;
@@ -18,7 +18,7 @@ function seeded(seed: number) {
     return ((time ^ time >>> 14) >>> 0) / 4294967296;
   };
 }
-/** A game down in the cellar (the second boss beaten: the Undertow's open), the graphics already chosen on the device. */
+
 async function cellar(other: 'potato' | 'low' | 'high', save: SaveFixture = {}) {
   const get = Storage.prototype.getItem;
   const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
@@ -33,8 +33,7 @@ async function cellar(other: 'potato' | 'low' | 'high', save: SaveFixture = {}) 
     import('../src/cellar'), import('../src/graphics'), import('../src/family'), import('../src/levelCull'), import('../src/render'),
     import('../src/cellarPlan'),
   ]);
-  /** Draws a frame as main.ts does: the camera and the sun over the player, what's up top hidden and the cellar's own
-   *  work done (levelCull.ts), then shown again. */
+  
   const draw = () => {
     const point = game.player.g.position, { camera, sun, OFF } = render;
     camera.position.copy(point).add(OFF); camera.lookAt(point); camera.updateMatrixWorld();
@@ -85,8 +84,8 @@ describe('stage 3, Low and High', () => {
       expect(pointLight2.intensity).toBeGreaterThan(0);
       expect(four).toContain(pointLight2.position.toArray().join());
     }
-    // walking off to the far end and back: each time the two shown hand over to the lamps there, all the way faded in
-    // (the two not shown take none of them, or the ones shown would be left waiting with nothing)
+    
+    
     const two = cellar2.standIns.slice(0, 2).map(pointLight3 => pointLight3.position.toArray().join()).sort();
     const at = render.sun.target.position.clone(), far = cellar2.lights.filter(pointLight3 => pointLight3.intensity > 0)
       .sort((first, second) => second.position.distanceTo(at) - first.position.distanceTo(at))[0].position;
@@ -105,8 +104,7 @@ describe('stage 3, Low and High', () => {
   }, 30_000);
 
   it("keeps the figures small: each corner once, normals and colours in bytes, and none of High's on Potato", async () => {
-    /** The figures' merged meshes in the cellar (family.ts flatten), the bytes of their shapes, and what those would
-     *  take with every corner of every triangle as floats (position, normal and colour), as they once were. */
+    
     const figures = (colors: typeof import('../src/cellar')) => {
       const out: Mesh[] = [], seen = new Set<unknown>();
       let bytes = 0, floats = 0;
@@ -129,8 +127,8 @@ describe('stage 3, Low and High', () => {
       const geometry2 = mesh.geometry;
       expect(geometry2.index).not.toBeNull();
       expect([geometry2.attributes.normal.array.constructor, geometry2.attributes.color.array.constructor]).toEqual([Int8Array, Uint8Array]);
-      expect(geometry2.attributes.position.count).toBeLessThan(geometry2.index!.count); // corners shared
-      // its shadow's copy after its own triangles: drawn only in the shadow pass
+      expect(geometry2.attributes.position.count).toBeLessThan(geometry2.index!.count); 
+      
       if (mesh.castShadow) {
         const own = geometry2.drawRange.count;
         expect(own).toBeLessThan(geometry2.index!.count);
@@ -181,8 +179,8 @@ describe('stage 3, Low and High', () => {
     expect(casting.every(instancedMesh => instancedMesh.geometry.attributes.position.count > instancedMesh.userData.shadowFrom)).toBe(true);
     // (the trim, the small things on them, never casts)
     expect(fans().filter(instancedMesh => !instancedMesh.userData.casts).every(instancedMesh => !instancedMesh.castShadow)).toBe(true);
-    // their own materials, not the plain meshes' painted, one for shirts coloured each and one for the rest, so three.js
-    // never switches a material's shader between them
+    
+    
     const mats = (shirts: boolean) => new Set(fans().filter(instancedMesh => !!instancedMesh.instanceColor === shirts).map(instancedMesh => instancedMesh.material));
     expect([mats(true).size, mats(false).size]).toEqual([1, 1]);
     expect([...mats(true), ...mats(false)]).not.toContain(render.painted);

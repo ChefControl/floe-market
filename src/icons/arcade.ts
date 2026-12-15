@@ -1,5 +1,5 @@
-// Icons for the arcade, ads and the beach, keyed by the emoji they stand for (icons.ts gathers them). Drawn with the kit (kit.ts), the
-// design book's Icons section has the rules.
+
+
 import {
   type Ctx, type Drawing, BLUE, SKY, CREAM, DEEP_RED, GOLD, INK, NIGHT, PINK, RED, STEEL, TAU,
   bar, blob, box, dot, flat, heartPath, inside, line, oval, poly, solid,
@@ -7,15 +7,15 @@ import {
 const COUNTERCLOCKWISE = true;
 
 
-/** The arcade's Acid green (hazard.ts' sour), light and deep. */
+
 const LIME = '#A3D94A', DEEP_LIME = '#6FA83A';
-/** The reef fish's yellow and orange. */
+
 const YELLOW = '#F7D038', ORANGE = '#F08A24';
 const SHINE = 'rgba(255,255,255,.4)';
-/** A beach paddle's light wood (the beach's paddles, C.endGrain). */
+
 const BLADE = '#D9A877', GRAIN = '#B9875A';
 
-/** ☠ Poison: a friendly cartoon skull, big round eyes with a glint, over two crossed bones. */
+
 function skull(context: Ctx) {
   for (const scale2 of [-1, 1]) {
     context.save(); context.translate(0, 20); context.rotate(scale2 * 0.42);
@@ -29,7 +29,7 @@ function skull(context: Ctx) {
   line({ context, color: INK, width: 3, path: () => { for (const x of [-7, 0, 7]) { context.moveTo(x, 15); context.lineTo(x, 23); } } });
 }
 
-/** ☣ BIOHAZARD, the strip's top danger level: the black biohazard sign on a gold warning disc. */
+
 function biohazard(context: Ctx) {
   const disc = () => dot({ context, x: 0, y: 0, radius: 45 });
   const start = 1.3, cy = 4;
@@ -46,7 +46,7 @@ function biohazard(context: Ctx) {
   context.beginPath(); disc(); context.stroke();
 }
 
-/** 🧪 Acid: a glass test tube at a slant, half full of bubbling green acid, bubbles rising out of it. */
+
 function testTube(context: Ctx) {
   context.save(); context.translate(-6, 8); context.rotate(0.55);
   const tube = () => { context.moveTo(-17, -30); context.lineTo(-17, 22); context.arc(0, 22, 17, Math.PI, 0, COUNTERCLOCKWISE); context.lineTo(17, -30); context.closePath(); };
@@ -64,7 +64,7 @@ function testTube(context: Ctx) {
   solid(context, LIME, () => dot({ context, x: 38, y: -42, radius: 5 }));
 }
 
-/** 🧲 Lure: a red horseshoe magnet, its steel poles pulling down to the right. */
+
 function magnet(context: Ctx) {
   context.save(); context.translate(-2, -2); context.rotate(-0.55);
   context.lineCap = 'butt';
@@ -75,7 +75,7 @@ function magnet(context: Ctx) {
   context.restore();
 }
 
-/** 🎵 Music from an ad or a radio: two sky-blue quavers joined by their beam. */
+
 function notes(context: Ctx) {
   const shape = () => {
     oval({ context, x: -24, y: 28, rx: 14, ry: 10.5, rot: -0.35 });
@@ -88,7 +88,7 @@ function notes(context: Ctx) {
   flat(context, SHINE, () => { oval({ context, x: -28, y: 24, rx: 5, ry: 3, rot: -0.35 }); oval({ context, x: 18, y: 14, rx: 5, ry: 3, rot: -0.35 }); });
 }
 
-/** A four-pointed sparkle at (x, y), `r` out. */
+
 function sparkle({ context, x, y, radius }: { context: Ctx; x: number; y: number; radius: number }) {
   const factor = radius * 0.28;
   context.moveTo(x, y - radius);
@@ -97,7 +97,7 @@ function sparkle({ context, x, y, radius }: { context: Ctx; x: number; y: number
   context.closePath();
 }
 
-/** 💗 A like on an ad: a pink heart in a soft pink glow, a sparkle at its shoulder. */
+
 function glowHeart(context: Ctx) {
   context.save(); context.translate(-2, 4);
   solid(context, '#F9B8C6', () => heartPath(context));
@@ -109,7 +109,7 @@ function glowHeart(context: Ctx) {
   solid(context, CREAM, () => sparkle({ context, x: 33, y: -32, radius: 14 }));
 }
 
-/** 🐠 A tropical fish: a deep yellow body with blue stripes, an orange tail and fin. */
+
 function reefFish(context: Ctx) {
   solid(context, ORANGE, () => poly(context, -20, 0, -46, -24, -38, 0, -46, 24));
   solid(context, ORANGE, () => { context.moveTo(-16, -20); context.quadraticCurveTo(-2, -46, 22, -22); context.closePath(); });
@@ -122,10 +122,7 @@ function reefFish(context: Ctx) {
   flat(context, INK, () => dot({ context, x: 31, y: -6, radius: 3.2 }));
 }
 
-/**
- * 🏓 Matkot: two flat plywood beach paddles, face-on, and the ball: a red-painted one behind and a plain wooden one in
- * front, each a flat disc with a thin rim line on a short, straight, flat handle.
- */
+
 function matkot(context: Ctx) {
   const paddle = ({ x, y, first, radius, face, rim, grain }: { x: number; y: number; first: number; radius: number; face: string; rim: string; grain: boolean }) => {
     context.save(); context.translate(x, y); context.rotate(first);

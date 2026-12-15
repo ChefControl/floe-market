@@ -1,32 +1,35 @@
-// Floe Sushi's furniture and its dishes on High graphics (graphics.ts), built with the kit (kit.ts) the way the people
-// are: the bar with its wood lip and kick plate, the belt's chain of slats, the steel kitchen line with its doors and
-// handles, the rice cookers, the register, the stools and the chefs' boards, and the rounder slices, sacks, boxes and
-// plates that get passed around. Each builds around its own middle (or, for the big pieces, around its group's origin);
-// restaurant.ts and items.ts put them beside their Low versions. Call these inside `quietly` (kit.ts), so building
-// them never touches the game's luck.
+
+
+
+
+
+
 import {
   BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Shape, SphereGeometry,
   Vector2, Vector3, type Path,
 } from 'three';
 import type { Person } from './characters';
 import { Build, K, mix, quietly, rbox, shade, tube } from './kit';
+
+const KITCHEN_LINE_COLOR_VALUE = 0xFFD24A;
+const REGISTER_DESK_BUILD_COUNT = 4;
+const REGISTER_DESK_BUILD_COUNT_2 = 3;
+const COLOR_BUILD_COUNT = 3;
+
 const CLOCKWISE = true;
 
 
 const STEEL = 0xB8C4CC, STEEL_TOP = 0xE9EEF2, CHROME = 0xD5DEE5, WOOD = 0xB5774A, HINOKI = 0xE9D9C0, KNIFE_GRIP = 0x4A2F22;
 
-// ---------- the bar ----------
-/** A stadium (straights `L` either side of the middle, joined by half circles) of radius `r`, on `p`. */
+
+
 function stadium(path: Path, loser: number, radius: number) {
   path.moveTo(-loser, -radius); path.lineTo(loser, -radius);
   path.absarc(loser, 0, radius, -Math.PI / 2, Math.PI / 2, !CLOCKWISE);
   path.lineTo(-loser, radius);
   path.absarc(-loser, 0, radius, Math.PI / 2, Math.PI * 1.5, !CLOCKWISE);
 }
-/**
- * The band between stadiums of radius r0 and r1, from y0 up to y1, its edges rounded off by `bevel` without
- * growing past r0 and r1. Lies flat (in x-z) once added with `flat`.
- */
+
 function ring({ loser, r0, r1, y0, y1, bevel = 0 }: { loser: number; r0: number; r1: number; y0: number; y1: number; bevel?: number }) {
   const shape = new Shape(); stadium(shape, loser, r1);
   const hole = new Shape(); stadium(hole, loser, r0); shape.holes.push(hole);
@@ -37,11 +40,7 @@ function ring({ loser, r0, r1, y0, y1, bevel = 0 }: { loser: number; r0: number;
 }
 const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
 
-/**
- * The sushi bar round the belt, around its middle, the floor at `fy`: a lacquered body on a dark kick plate, panelled
- * between the seats, a cream counter top with a wood lip on its outer edge, and the belt's steel channel. `L` and the
- * radii are the bar's (restaurant.ts); the counter top is `h` up, exactly where the Low one's is.
- */
+
 export function sushiBar({ loser, rIn, rOut, height, beltR, beltHalf, fy }: { loser: number; rIn: number; rOut: number; height: number; beltR: number; beltHalf: number; fy: number }) {
   const build = new Build(), body = 0x7A3B2E, top = HINOKI;
   const add = ({ r0, r1, y0, y1, color, bevel = 0 }: { r0: number; r1: number; y0: number; y1: number; color: number; bevel?: number }) =>
@@ -71,7 +70,7 @@ export function sushiBar({ loser, rIn, rOut, height, beltR, beltHalf, fy }: { lo
   return build;
 }
 
-/** One slat of the belt's chain, `len` along it and `w` across, its ends riding on steel links. */
+
 export function beltSlat(len: number, width: number) {
   const build = new Build();
   build.add({ geo: rbox({ width: len, height: 0.01, depth: width - 0.03, radius: 0.004 }), color: 0x3C4C58, x: 0, y: 0, z: 0 });
@@ -81,14 +80,8 @@ export function beltSlat(len: number, width: number) {
   return build;
 }
 
-// ---------- the kitchen line ----------
-/**
- * The steel kitchen line, `w` long and `d` deep, its top `h` up from the floor at `fy`, around its middle: a cabinet on
- * a dark plinth, its doors on both long sides with bar handles, a rounded top with a drip lip, and on it the glass
- * case's steel frame and bed of ice with six blocks of fish (salmon and tuna with their fat lines, tamago in a band of
- * nori), two rice cookers with their buttons and lid handles, and the chopping board under the tuna with a knife.
- * The glass itself is drawn apart from this (see-through). Returns what casts a shadow, and the small things that don't.
- */
+
+
 export function kitchenLine({ width, depth: distance, height, fy }: { width: number; depth: number; height: number; fy: number }) {
   const build = new Build(), fine = new Build();
   build.add({ geo: rbox({ width: width - 0.1, height: 0.08, depth: distance - 0.1, radius: 0.02 }), color: shade(STEEL, 0.55), x: 0, y: fy + 0.04, z: 0 });
@@ -116,7 +109,7 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
   [0xFF8A5C, 0xD8394B, 0xFFD24A, 0xFF8A5C, 0xD8394B, 0xFFD24A].forEach((color, i) => {
     const x = -0.95 + i * 0.38, y = fy + height + 0.07;
     build.add({ geo: rbox({ width: 0.32, height: 0.06, depth: 0.24, radius: 0.015 }), color, x, y, z: 0 });
-    if (color === 0xFFD24A) fine.add({ geo: rbox({ width: 0.07, height: 0.064, depth: 0.244, radius: 0.012 }), color: 0x1F3A2A, x, y, z: 0 });
+    if (color === KITCHEN_LINE_COLOR_VALUE) fine.add({ geo: rbox({ width: 0.07, height: 0.064, depth: 0.244, radius: 0.012 }), color: 0x1F3A2A, x, y, z: 0 });
     else for (const factor of [-1, 0, 1]) {
       fine.add({ geo: rbox({ width: 0.01, height: 0.004, depth: 0.2, radius: 0.002 }), color: mix(color, 0xFFFFFF, 0.45), x: x + factor * 0.085, y: y + 0.03, z: 0, rot: [0, 0.4, 0] });
     }
@@ -155,12 +148,8 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
   return { b: build, fine };
 }
 
-// ---------- the register desk ----------
-/**
- * The register desk, `w` by `d` and 0.8 tall from the floor at `fy`, around its middle: a lacquered desk on a dark
- * plinth with two raised panels each side, its gold top, and the till where the Low block stands (`tx` along it):
- * a cash drawer, a sloping keypad and a little screen, turned to the room's front.
- */
+
+
 export function registerDesk({ width, distance, fy, tx }: { width: number; distance: number; fy: number; tx: number }) {
   const build = new Build(), red = 0x8E2B2B, gold = 0xF2C14E, till = 0x22303C;
   build.add({ geo: rbox({ width: width - 0.06, height: 0.08, depth: distance - 0.06, radius: 0.02 }), color: shade(red, 0.55), x: 0, y: fy + 0.04, z: 0 });
@@ -176,8 +165,8 @@ export function registerDesk({ width, distance, fy, tx }: { width: number; dista
   build.add({ geo: rbox({ width: 0.36, height: 0.006, depth: 0.01, radius: 0.003 }), color: shade(till, 1.8), x: tx, y: y + 0.05, z: 0.151 });
   build.add({ geo: rbox({ width: 0.08, height: 0.016, depth: 0.014, radius: 0.006 }), color: CHROME, x: tx, y: y + 0.075, z: 0.156 });
   build.add({ geo: rbox({ width: 0.34, height: 0.05, depth: 0.15, radius: 0.015 }), color: shade(till, 1.25), x: tx, y: y + 0.15, z: 0.05, rot: [0.35, 0, 0] });
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-    const color = i === 3 && j === 2 ? 0x5BC26B : i === 3 && j === 0 ? 0xE0392B : 0xE8EEF2;
+  for (let i = 0; i < REGISTER_DESK_BUILD_COUNT; i++) for (let j = 0; j < REGISTER_DESK_BUILD_COUNT_2; j++) {
+    const color = i === COLOR_BUILD_COUNT && j === 2 ? 0x5BC26B : i === COLOR_BUILD_COUNT && j === 0 ? 0xE0392B : 0xE8EEF2;
     // laid on the keypad's slope: its top is 0.025 over its middle, and falls 0.365 for each step toward the front
     const kz = -0.045 + j * 0.045;
     build.add({ geo: rbox({ width: 0.045, height: 0.012, depth: 0.03, radius: 0.004 }), color, x: tx - 0.07 + i * 0.047, y: y + 0.15 + 0.029 - kz * 0.365, z: 0.05 + kz, rot: [0.35, 0, 0] });
@@ -189,8 +178,8 @@ export function registerDesk({ width, distance, fy, tx }: { width: number; dista
   return build;
 }
 
-// ---------- seats and boards ----------
-/** A bar stool, standing on the floor at its middle: a round foot, a steel post with a footrest ring, a padded red seat. */
+
+
 export function stool() {
   const build = new Build(), leg = 0x2C3A47, red = 0xC0392B;
   build.add({ geo: tube({ top: 0.15, bottom: 0.18, height: 0.03, sides: 14 }), color: leg, x: 0, y: 0.015, z: 0 });
@@ -205,7 +194,7 @@ export function stool() {
   return build;
 }
 
-/** A chef's chopping board, around its middle: rounded hinoki, darker at the ends, a knife lying along its near edge. */
+
 export function chefBoard() {
   const build = new Build();
   build.add({ geo: rbox({ width: 0.5, height: 0.04, depth: 0.22, radius: 0.012 }), color: HINOKI, x: 0, y: 0, z: 0 });
@@ -215,8 +204,8 @@ export function chefBoard() {
   return build;
 }
 
-// ---------- the chefs' toques ----------
-/** A toque's band, pleated all round: a unit cylinder (as the Low band's) with every other edge drawn in. */
+
+
 const PLEATED = quietly(() => {
   const count2 = 20, geometry = new CylinderGeometry(1, 1, 1, count2, 1, true), point = geometry.attributes.position;
   for (let i = 0; i < point.count; i++) {
@@ -226,7 +215,7 @@ const PLEATED = quietly(() => {
   geometry.computeVertexNormals();
   return geometry;
 });
-/** The puff on top, in lobes where the pleats gather: a unit ball (as the Low puff's). */
+
 const PUFF = quietly(() => {
   const geometry = new SphereGeometry(1, 20, 9), point = geometry.attributes.position, vector = new Vector3();
   for (let i = 0; i < point.count; i++) {
@@ -237,15 +226,11 @@ const PUFF = quietly(() => {
   geometry.computeVertexNormals();
   return geometry;
 });
-/** Pleats a chef's toque on High (the band and puff keep their size, place and growing: only their shape changes). */
+// Pleats a chef's toque on High (the band and puff keep their size, place and growing: only their shape changes).
 export function pleatToque(person: Person) { person.pleat(PLEATED, PUFF); }
 
-// ---------- the dishes ----------
-/**
- * A round slice `r` across and `h` thick, its edges rounded off by `b`, made like three.js' cylinder: the side, then
- * the top, then the bottom as its three groups, with the cylinder's texture coordinates (the caps' picture running out
- * over the rounding, to 0.47 of the way to the edge). For items.ts to texture as it does the Low slice.
- */
+
+
 export function roundSlice({ radius, height, second, seg = 14 }: { radius: number; height: number; second: number; seg?: number }) {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [];
   const vert = ({ x, y, z, nx, ny, nz, progress, value }: { x: number; y: number; z: number; nx: number; ny: number; nz: number; progress: number; value: number }) => {
@@ -298,13 +283,10 @@ export function roundSlice({ radius, height, second, seg = 14 }: { radius: numbe
   return geo;
 }
 
-/** Turns a profile (radius, height pairs, from the middle underneath round to the middle on top) into a lathed ring. */
+
 const lathe = (pts: number[][], seg = 16) => new LatheGeometry(pts.map(([radius, y]) => new Vector2(radius, y)), seg);
 
-/**
- * A sushi plate in `c`, 0.4 across and 0.035 thick around its middle like the Low one: a foot ring underneath, a
- * shallow well, and a rim with a coloured line round it (`line`), the way a sushi bar marks its plates.
- */
+
 export function plate(color: number, line: number) {
   const build = new Build(), y0 = -0.0175, y1 = 0.0175;
   build.add({ geo: lathe([[0, y0 + 0.006], [0.118, y0 + 0.006], [0.12, y0], [0.14, y0], [0.15, y0 + 0.008]]), color: shade(color, 0.9), x: 0, y: 0, z: 0 });
@@ -314,9 +296,9 @@ export function plate(color: number, line: number) {
   build.add({ geo: lathe([[0.18, y1], [0.16, y1 - 0.004], [0.14, y1 - 0.007], [0, y1 - 0.007]]), color, x: 0, y: 0, z: 0 });
   return build;
 }
-/** A slice of fish for nigiri: a ball flattened to a slice, with enough sides to keep its outline smooth. */
+// A slice of fish for nigiri: a ball flattened to a slice, with enough sides to keep its outline smooth.
 const SLICE = quietly(() => new SphereGeometry(1, 12, 4));
-/** Nigiri on a plate, in a row across it (as the Low blocks are): a rounded mound of rice under each draped slice. */
+
 export function nigiri(tops: number[]) {
   const build = new Build();
   tops.forEach((top2, i) => {
@@ -327,12 +309,9 @@ export function nigiri(tops: number[]) {
   return build;
 }
 
-/** A takeout box's tray, its edges rounded, as big as the Low one. */
+
 export const boxTray = () => new Build().add({ geo: rbox({ width: 0.34, height: 0.08, depth: 0.26, radius: 0.014 }), color: 0x22262B, x: 0, y: 0, z: 0 });
-/**
- * A takeout box's lid in `c`, around its middle, with a paper band (`band`) round the box over it and down both sides,
- * sealed with a dot: the box sits under it, the lid's middle 0.045 above the box's.
- */
+
 export function boxLid(color: number, band: number, seal: number) {
   const build = new Build();
   build.add({ geo: rbox({ width: 0.35, height: 0.025, depth: 0.27, radius: 0.009 }), color, x: 0, y: 0, z: 0 });

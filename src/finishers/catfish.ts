@@ -1,10 +1,10 @@
-// Dobu the catfish's finishers (stage 3): a namazu, slimy and heavy, whose stamps shake the earth. His own: the
-// slippery escape (the champion's hands slide off him at his straw, he slithers round behind him and bumps him out
-// from behind) and the earthquake (one huge stamp, and the ring shakes the champion off his feet and out). The
-// champion's against him: the mud roll (both topple sideways at the champion's straw and roll over together, the
-// catfish onto his back, the champion over on top) and the belly bomb (a run and a belly driven into his, which
-// launches him off the clay on an arc to land out and slide on his slime); the epic's belly bomb sends him up to the
-// beams spinning flat like a skimmed stone, down so hard the ring quakes, and skipping off the mound.
+
+
+
+
+
+
+
 import {
   at, clamp01, crossed, DOWN_FRONT, ease, easeIn, easeOut, type At, type Ctx, face, type FinishMove, fly, flyV, type Frame,
   G, hipsAt, lerp, lerpV, seg, type V3, warp, yawTo,
@@ -12,13 +12,41 @@ import {
 import { BRACE, CHARGE, DRIVE, GETUP, GRIP, LIE, SHIKO_LOW, shikoUp, STAND, STANDOFF, steps, teeter, walk } from '../poses';
 import { mixPose, type Pose, pose } from '../rikishi';
 
-// ---------- small helpers ----------
-/** A cubic from `p0` to `p1` over `dur` seconds, leaving at speed `v0` and arriving at `v1`, `k` of the way. */
+const ESCAPE_FACTOR_THRESHOLD = 0.15;
+const COIL_FACTOR_THRESHOLD = 0.5;
+const ESCAPE_FACTOR_THRESHOLD_2 = 0.6;
+const BEATS_SCALE_THRESHOLD = 0.3;
+const BEATS_THRESHOLD = 0.09;
+const QUAKE_FACTOR_THRESHOLD = 0.7;
+const QUAKE_TIME_THRESHOLD = 1.8;
+const QUAKE_TIME_THRESHOLD_2 = 2.4;
+const QUAKE_FACTOR_THRESHOLD_2 = 0.55;
+const BEATS_CONTEXT_T_THRESHOLD = 1.28;
+const BEATS_T_THRESHOLD = 1.28;
+const BEATS_STEP_COUNT = 12;
+const BEATS_THRESHOLD_2 = 0.1;
+const BOMB_FACTOR_THRESHOLD = 0.7;
+const BOMB_FACTOR_THRESHOLD_2 = 0.5;
+const BOMB_FACTOR_THRESHOLD_3 = 0.12;
+const BOMB_FACTOR_THRESHOLD_4 = 0.55;
+const BOMB_FACTOR_THRESHOLD_5 = 0.08;
+const BEATS_SCALE_THRESHOLD_2 = 0.7;
+const EPIC_FRAME_FACTOR_THRESHOLD = 0.72;
+const EPIC_FRAME_FACTOR_THRESHOLD_2 = 0.6;
+const EPIC_FRAME_FACTOR_THRESHOLD_3 = 0.06;
+const EPIC_FRAME_FACTOR_THRESHOLD_4 = 0.3;
+const BEATS_SCALE_THRESHOLD_3 = 0.15;
+const BEATS_SCALE_THRESHOLD_4 = 0.25;
+const BEATS_STEP_COUNT_2 = 10;
+
+
+
+
 function herm({ p0, p1, v0, v1, dur, factor }: { p0: number; p1: number; v0: number; v1: number; dur: number; factor: number }) {
   const k2 = factor * factor, k3 = k2 * factor;
   return (2 * k3 - 3 * k2 + 1) * p0 + (k3 - 2 * k2 + factor) * v0 * dur + (-2 * k3 + 3 * k2) * p1 + (k3 - k2) * v1 * dur;
 }
-/** The real time a warped clock (`warp`'s keys) reaches `T` (its first moment there, if it's frozen on it). */
+
 function realAt(keys: [number, number][], time: number) {
   let out = 0, at0 = 0, rate = 1;
   for (const [factor, radius] of keys) {
@@ -27,82 +55,82 @@ function realAt(keys: [number, number][], time: number) {
   }
   return at0 + (time - out) / rate;
 }
-/** A hop of `d` seconds under gravity: how high he is `u` seconds into it. */
+
 const hop = (progress: number, distance: number) => (progress > 0 && progress < distance ? 0.5 * G * progress * (distance - progress) : 0);
-/** A cubic Bézier through four points (x, z), `k` of the way. */
+
 function bez(point: [number, number][], factor: number): [number, number] {
   const first = (1 - factor) ** 3, second = 3 * (1 - factor) ** 2 * factor, color = 3 * (1 - factor) * factor * factor, distance = factor ** 3;
   return [first * point[0][0] + second * point[1][0] + color * point[2][0] + distance * point[3][0], first * point[0][1] + second * point[1][1] + color * point[2][1] + distance * point[3][1]];
 }
-/** An angle brought to within half a turn of `ref` (so a turn goes on round, not back). */
+// An angle brought to within half a turn of `ref` (so a turn goes on round, not back).
 const near = (first: number, ref: number) => first + 2 * Math.PI * Math.round((ref - first) / (2 * Math.PI));
-/** The squash and the little bounce of a body landing, `b` seconds after. */
+
 const squash = (second: number, distance = 0.16, factor = 0.16) => (second < distance ? 1 - factor * Math.sin((second / distance) * Math.PI) : 1);
 const rebound = (second: number, height = 0.07, distance = 0.22) => (second < distance ? height * Math.sin((second / distance) * Math.PI) : 0);
 
-// ---------- his poses ----------
-/** Low and slippery, sliding round on his slime: knees deep, bent over, arms low in front. */
+
+
 const SLITHER = pose({ l0x: 0.85, l0z: 0.5, l0k: 1.25, l1x: 0.85, l1z: 0.5, l1k: 1.25, bend: 0.8, head: -0.5, a0x: 0.95, a0z: 0.3, a0e: 0.7, a1x: 0.95, a1z: 0.3, a1e: 0.7 });
-/** Belly first into a man's back: upright, tipped forward into it, the back leg pushing. */
+
 const BUMP = pose({ l0x: 0.75, l0z: 0.35, l0k: 0.9, l1x: -0.4, l1z: 0.3, l1k: 0.2, bend: 0.25, head: -0.25, pitch: 0.12, a0x: 1.3, a1x: 1.3, a0z: -0.1, a1z: -0.1, a0e: 0.6, a1e: 0.6 });
-/** The champion lurching into nothing: all his drive and no one there, his arms after the belt that went. */
+
 const LURCH = { ...DRIVE, bend: 0.95, pitch: 0.14, head: -0.35, a0x: 1.75, a1x: 1.65, a0z: -0.15, a1z: -0.05, a0e: 0.15, a1e: 0.25 };
-/** Teetering forward over a straw, windmilling. */
+
 const teeterF = (first: number) => ({ ...teeter(first), pitch: 0.1 + 0.05 * Math.sin(first * 9), head: -0.1 });
-/** Face down, his legs out straight behind him. */
+
 const PRONE = { ...DOWN_FRONT, pitch: Math.PI / 2, l0x: -0.05, l1x: 0.15, l0k: 0.3, l1k: 0.5 }, PRONE_AIR = 0.26;
-/** Diving face first: his arms out ahead to break the fall. */
+
 const DIVE = { ...DOWN_FRONT, pitch: 0.8, seat: 0.4, a0x: 2.6, a1x: 2.5, a0z: 0.5, a1z: 0.5, a0e: 0.2, a1e: 0.2, head: 0.3, l0x: 0.2, l1x: -0.1, l0k: 0.3, l1k: 0.5 };
-/** A leg up high for the earthquake stamp, higher than any shiko. */
+
 const LEGUP = { ...shikoUp(1), l1z: 1.45, l1x: 0.65, a0x: 0.3, a1x: 0.3, a0z: 0.75, a1z: 0.75 };
-/** Shaken off his feet: arms flung up and whirling, leaning back, off balance. */
+
 const shaken = (first: number, factor: number) => {
   const sine = Math.sin(first * 13);
   return pose({ bend: 0.22, head: 0.2, pitch: -0.1 - 0.05 * Math.sin(first * 7), a0x: 2.3 + 0.6 * Math.sin(first * 16), a0z: 1.0, a0e: 0.3, a1x: 2.3 + 0.6 * Math.cos(first * 16), a1z: 1.0, a1e: 0.3,
     l0x: 0.25 + 0.35 * sine * factor, l0z: 0.3, l0k: 0.35 + 0.3 * Math.max(0, sine), l1x: 0.25 - 0.35 * sine * factor, l1z: 0.3, l1k: 0.35 + 0.3 * Math.max(0, -sine) });
 };
-/** Toppling backwards, his arms thrown up. */
+
 const FALLB = { ...LIE, pitch: -0.75, seat: 0.4, a0x: 2.7, a1x: 2.5, a0z: 0.8, a1z: 0.8, l0x: 0.7, l1x: 0.4, l0k: 0.3, l1k: 0.5, head: 0.1 };
-/** Heels on his straw, braced against the drive, his hands on the other's belt. */
+
 const HELD = { ...GRIP, pitch: -0.1, l0x: 0.45, l1x: 0.45, l0k: 0.75, l1k: 0.75, bend: 0.62, side: 0, twist: 0 };
-/** The champion sunk under the catfish's weight, his heels on the straw. */
+
 const SUNK = { ...HELD, l0x: 0.75, l1x: 0.75, l0k: 1.25, l1k: 1.25, bend: 0.62, pitch: -0.06 };
-/** Crouched beside a man down, a hand on his chest. */
-/** Twisting him over: sunk low, the hips turned, the shoulders rolling him. */
+
+
 const TWIST = { ...SUNK, twist: 0.55, side: -0.25, bend: 0.75, head: -0.4 };
-/** Up over him, a fist raised: the winner. */
+
 const STOOD = { ...STAND, l0z: 0.3, l1z: 0.3, a0x: 2.95, a0z: 0.12, a0e: 0.15, bend: -0.04, head: 0.15 };
 const OVER = { ...GETUP, bend: 0.75, head: -0.35, pitch: 0.1, a0x: 1.2, a0z: 0.1, a0e: 0.3, a1x: 0.4, a1z: 0.3, a1e: 0.6 };
-/** Reared back for the belly bomb: belly out, arms swung back, knees bent. */
+
 const WINDUP = pose({ l0x: 0.5, l0z: 0.5, l0k: 1.0, l1x: 0.5, l1z: 0.5, l1k: 1.0, bend: -0.22, head: 0.1, pitch: -0.08, a0x: -0.55, a0z: 0.6, a0e: 0.3, a1x: -0.55, a1z: 0.6, a1e: 0.3 });
-/** The belly bomb itself: belly thrust ahead, tipped into it, arms flung back, the back leg driving. */
+
 const BOMB = pose({ l0x: 0.85, l0z: 0.35, l0k: 0.7, l1x: -0.5, l1z: 0.3, l1k: 0.1, bend: -0.3, head: -0.1, pitch: 0.2, a0x: -0.35, a0z: 1.0, a0e: 0.2, a1x: -0.35, a1z: 1.0, a1e: 0.2 });
-/** Bombed: doubled over round his belly, arms and legs thrown forward. */
+
 const BOMBED = { ...BRACE, bend: 0.85, head: -0.5, a0x: 1.5, a1x: 1.5, a0z: 0.2, a1z: 0.2, a0e: 0.3, a1e: 0.3, l0x: 0.5, l1x: 0.5 };
-/** Flying folded, the way a belly blow folds a man: his legs and arms up ahead of him. */
+
 const FOLDED = { ...LIE, pitch: -0.6, seat: 0.3, bend: 0.7, head: -0.3, l0x: 1.5, l1x: 1.3, l0k: 0.35, l1k: 0.5, a0x: 1.7, a1x: 1.5, a0z: 0.6, a1z: 0.6, a0e: 0.3, a1e: 0.3 };
-/** Flat on his back, spread like a starfish (a skimmed stone). */
+
 const FLAT = { ...LIE, pitch: -Math.PI / 2, bend: 0, head: 0.25, l0x: 0.45, l0z: 0.65, l0k: 0.2, l1x: 0.45, l1z: 0.65, l1k: 0.2, a0x: 1.6, a0z: 1.35, a0e: 0.2, a1x: 1.6, a1z: 1.35, a1e: 0.2 };
-/** The champion's stance after the epic's bomb: low, wide, arms out. */
+
 const POSED = pose({ l0x: 0.55, l0z: 0.65, l0k: 0.95, l1x: 0.55, l1z: 0.65, l1k: 0.95, bend: 0.35, head: -0.15, a0x: 0.95, a0z: 0.95, a0e: 0.35, a1x: 0.95, a1z: 0.95, a1e: 0.35 });
-/** Backing off for the run-up: a step backwards on the spot's rhythm. */
+
 const backstep = (ph: number) => ({ ...walk(-ph, 0.38), bend: 0.4, head: -0.2, l0k: 0.5 + 0.4 * Math.max(0, Math.sin(-ph)), l1k: 0.5 + 0.4 * Math.max(0, -Math.sin(-ph)) });
-/** Running at him, low. */
+
 const run = (ph: number) => {
   const sine = Math.sin(ph);
   return { ...CHARGE, l0x: 0.35 + 0.55 * sine, l0k: 0.5 + 0.6 * Math.max(0, sine), l1x: 0.35 - 0.55 * sine, l1k: 0.5 + 0.6 * Math.max(0, -sine), a0x: 0.6 - 0.5 * sine, a1x: 0.6 + 0.5 * sine, a0z: 0.5, a1z: 0.5, a0e: 0.8, a1e: 0.8, bend: 0.55, head: -0.35 };
 };
 
-// ======================================================================================================
-// SLIPPERY ESCAPE (the catfish's tight win): driven to his own straw, his heels on it, the champion's hands on his
-// belt slide off his slime as he twists away; the champion lurches on into nothing and stumbles to the straw while the
-// catfish slithers round behind him, and bumps him out, belly first, his hands on the back of his belt; the champion
-// goes over the straw face first.
-// ======================================================================================================
-/** Slowed while his hands slide off (real 0.45 to 1.05), and as he's bumped (1.6 to 1.9). */
+
+
+
+
+
+
+
 const EE: [number, number][] = [[0.45, 0.5], [1.05, 1], [1.78, 0.4], [2.08, 1]];
 const tauE = (time: number) => warp(time, EE);
-/** On its clock: the slip, the champion at the straw, the catfish behind him, the bump, the champion down. */
+
 const SLIP0 = 0.45, SLIP1 = 0.75, AT_STRAW = 1.1, SET = 1.42, BUMPED = 1.54, DOWN_E = 1.92, ROLL_OVER = 0.3;
 
 function escape(context: Ctx): Frame {
@@ -124,8 +152,8 @@ function escape(context: Ctx): Frame {
     at4.x = context.W0.x + object * 0.04 * ease(factor); at5.x = lx(time);
     at4.p = { ...HELD, pitch: -0.1 - 0.04 * Math.sin(time * 13) }; at5.p = steps(DRIVE, time * 16, 0.12);
   } else if (time < SLIP1) {
-    // the slip: he twists his hips away and slides aside on his slime; the champion's hands go round the belt with
-    // him and off it, one then the other, and he lurches on into the space
+    
+    
     const factor2 = seg(time, SLIP0, SLIP1);
     at4.x = xA - object * 0.04 * ease(factor2); at4.z = 0.95 * ease(factor2); at4.yaw = face(width) - object * 0.75 * ease(factor2);
     at4.p = mixPose(HELD, SLITHER, ease(factor2));
@@ -139,14 +167,14 @@ function escape(context: Ctx): Frame {
     if (time < AT_STRAW) {
       const factor3 = seg(time, SLIP1, AT_STRAW);
       at5.p = mixPose({ ...walk(time * 24, 0.5), pitch: 0.12, bend: 0.65, a0x: 1.9, a1x: 2.1, a0z: 0.6, a1z: 0.6 }, teeterF(time), ease(factor3));
-      if (factor3 < 0.15) at5.p = mixPose(LURCH, at5.p, factor3 / 0.15);
+      if (factor3 < ESCAPE_FACTOR_THRESHOLD) at5.p = mixPose(LURCH, at5.p, factor3 / 0.15);
     } else if (time < BUMPED) at5.p = teeterF(time);
     // the catfish: round behind him, low and quick on his slime, facing him all the way; set, then the bump
     if (time < SET) {
       const factor4 = seg(time, SLIP1, SET), [x, z] = bez(path, 0.5 * (factor4 + ease(factor4)));
       at4.x = x; at4.z = z; at4.p = steps(SLITHER, time * 30, 0.14);
     } else if (time < BUMPED) {
-      const factor5 = seg(time, SET, BUMPED), coil = Math.sin(Math.PI * seg(factor5, 0, 0.5)) * (factor5 < 0.5 ? 1 : 0);
+      const factor5 = seg(time, SET, BUMPED), coil = Math.sin(Math.PI * seg(factor5, 0, 0.5)) * (factor5 < COIL_FACTOR_THRESHOLD ? 1 : 0);
       at4.x = lerp(xSet, xCon, easeIn(seg(factor5, 0.35, 1))); at4.z = lerp(0.18, 0.04, ease(factor5));
       at4.p = mixPose({ ...SLITHER, l0k: SLITHER.l0k + 0.3 * coil, l1k: SLITHER.l1k + 0.3 * coil }, BUMP, ease(seg(factor5, 0.35, 1)));
       frame2.grip = ease(seg(factor5, 0.5, 0.95));
@@ -154,8 +182,8 @@ function escape(context: Ctx): Frame {
       // the bump's follow-through: on a step after him, catching his balance at the straw, then standing over him
       const factor6 = seg(time, BUMPED, BUMPED + 0.5);
       at4.x = xCon + object * 0.3 * easeOut(factor6); at4.z = 0.04;
-      at4.p = mixPose(BUMP, factor6 < 0.6 ? { ...teeter(time), bend: 0.4 } : STAND, ease(seg(factor6, 0.2, 1)));
-      if (factor6 >= 0.6) at4.p = mixPose({ ...teeter(BUMPED + 0.3), bend: 0.4 }, STAND, ease(seg(time, BUMPED + 0.3, BUMPED + 0.9)));
+      at4.p = mixPose(BUMP, factor6 < ESCAPE_FACTOR_THRESHOLD_2 ? { ...teeter(time), bend: 0.4 } : STAND, ease(seg(factor6, 0.2, 1)));
+      if (factor6 >= ESCAPE_FACTOR_THRESHOLD_2) at4.p = mixPose({ ...teeter(BUMPED + 0.3), bend: 0.4 }, STAND, ease(seg(time, BUMPED + 0.3, BUMPED + 0.9)));
       frame2.grip = 1 - ease(seg(time, BUMPED, BUMPED + 0.12));
     }
     if (time < BUMPED + 0.5) at4.yaw = near(yawTo(at4, at5), face(width) - object * Math.PI * clamp01((time - SLIP0) / (SET - SLIP0)));
@@ -167,11 +195,11 @@ function escape(context: Ctx): Frame {
       if (time < DOWN_E) {
         const factor7 = seg(time, BUMPED, DOWN_E);
         at5.x = lerp(xS, to.x, factor7);
-        at5.p = factor7 < 0.6 ? mixPose(from.p, DIVE, ease(factor7 / 0.6)) : mixPose(DIVE, PRONE, ease((factor7 - 0.6) / 0.4));
+        at5.p = factor7 < ESCAPE_FACTOR_THRESHOLD_2 ? mixPose(from.p, DIVE, ease(factor7 / 0.6)) : mixPose(DIVE, PRONE, ease((factor7 - 0.6) / 0.4));
         frame2.lHips = fly({ p0, p1, time: DOWN_E - BUMPED, tau: time - BUMPED });
       } else {
-        // down on his face; then, sliding on the slime, he rolls over onto his back (over his left side, towards the
-        // camera), groaning. (Flat on his face his yaw and roll are one turn, so the roll goes on about his length.)
+        
+        
         const second = time - DOWN_E, factor8 = ease(seg(second, ROLL_OVER, ROLL_OVER + 0.5)), y0 = at5.yaw;
         at5.x = to.x; at5.p = { ...PRONE, sq: squash(second) }; at5.air = PRONE_AIR + rebound(second, 0.05);
         frame2.lHips = p1;
@@ -192,11 +220,11 @@ export const tight: FinishMove = {
   beats({ context, fx, t0, t1 }) {
     const first = tauE(t0), second = tauE(t1);
     // his slime on the champion's hands, slipping, and off them as they go
-    for (const scale of [0.12, 0.26, 0.4]) if (crossed(first, second, scale)) { fx.slime(fx.at('L', scale < 0.3 ? 'hand0' : 'hand1')); fx.kick('W', 0.6); }
+    for (const scale of [0.12, 0.26, 0.4]) if (crossed(first, second, scale)) { fx.slime(fx.at('L', scale < BEATS_SCALE_THRESHOLD ? 'hand0' : 'hand1')); fx.kick('W', 0.6); }
     if (crossed(first, second, 0.52)) { fx.slime(fx.at('L', 'hand0')); fx.slime(fx.at('W', 'belly')); fx.word('SHLUP!', lerpV(fx.at('L', 'hand0'), fx.at('W', 'head'), 0.5), { fill: '#C9D28A', size: 0.8, life: 0.8 }); }
     if (crossed(first, second, 0.62)) { fx.slime(fx.at('L', 'hand1')); fx.slime(fx.at('W', 'hips')); fx.kick('L', 2); }
     // the slither round, a trail of slime; the champion's stumbling feet
-    for (let step = 0.8; step < SET; step += 0.09) if (crossed(first, second, step)) fx.slime(fx.at('W', step % 0.18 < 0.09 ? 'foot0' : 'foot1'));
+    for (let step = 0.8; step < SET; step += 0.09) if (crossed(first, second, step)) fx.slime(fx.at('W', step % 0.18 < BEATS_THRESHOLD ? 'foot0' : 'foot1'));
     for (const scale2 of [0.86, 0.98, 1.08]) if (crossed(first, second, scale2)) fx.dust(fx.at('L', 'foot0'), 3, 0.6);
     if (crossed(first, second, AT_STRAW)) { fx.react('edge'); fx.dust(fx.at('L', 'foot1'), 4, 0.7); }
     // the bump
@@ -209,17 +237,17 @@ export const tight: FinishMove = {
   },
 };
 
-// ======================================================================================================
-// EARTHQUAKE (the catfish's heavy win): he lets go and steps back off the champion at the champion's straw, lifts a leg
-// higher than any shiko, holds it (slowed), and stamps: a hit-stop, the camera shaken, ゴゴゴ, dust all round the ring;
-// the ring shakes the champion off his feet, hop by hop, staggering backwards out over his straw and down the pallets,
-// and he topples onto his back on the floor.
-// ======================================================================================================
-/** Slowed as the leg's held up (real 0.7 to 1.2), frozen a beat as it lands (1.28 to 1.35). */
+
+
+
+
+
+
+
 const EQ: [number, number][] = [[0.7, 0.5], [1.2, 1], [1.28, 0], [1.35, 1]];
 const tauQ = (time: number) => warp(time, EQ);
 const OFF = 0.35, LEG_UP = 0.72, STAMP0 = 0.95, STAMP = 1.03, TOPPLE = 2.2, DOWN_Q = 2.6;
-/** The champion's hops as the ring shakes (their lengths). */
+
 const HOPS = [0.32, 0.27, 0.22, 0.19, 0.17];
 
 function quake(context: Ctx): Frame {
@@ -232,7 +260,7 @@ function quake(context: Ctx): Frame {
   if (time < OFF) {
     const factor = seg(time, 0, OFF);
     at5.x = herm({ p0: context.L0.x - dir * distance, p1: xW1, v0: 0, v1: 0, dur: OFF, factor }); at5.p = mixPose(DRIVE, { ...walk(-factor * Math.PI * 2, 0.35), bend: 0.3 }, ease(seg(factor, 0, 0.3)));
-    if (factor > 0.7) at5.p = mixPose(at5.p, STAND, ease(seg(factor, 0.7, 1)));
+    if (factor > QUAKE_FACTOR_THRESHOLD) at5.p = mixPose(at5.p, STAND, ease(seg(factor, 0.7, 1)));
     frame2.grip = 1 - ease(seg(factor, 0, 0.3)); frame2.hold = 0.7 * (1 - ease(seg(factor, 0, 0.3)));
   } else if (time < STAMP0) {
     at5.x = xW1;
@@ -245,12 +273,12 @@ function quake(context: Ctx): Frame {
     const second = time - STAMP;
     at5.x = xW1 + dir * 0.45 * ease(seg(time, 1.8, 2.5));
     const low = { ...SHIKO_LOW, sq: 0.86 + 0.14 * ease(clamp01(second / 0.18)), bend: SHIKO_LOW.bend + 0.04 * Math.sin(second * 30) * Math.max(0, 1 - second) };
-    at5.p = time < 1.8 ? low : mixPose(low, { ...walk(time * 14, 0.3), bend: 0.2 }, ease(seg(time, 1.8, 2.0)));
-    if (time > 2.4) at5.p = mixPose(at5.p, STAND, ease(seg(time, 2.4, 2.7)));
+    at5.p = time < QUAKE_TIME_THRESHOLD ? low : mixPose(low, { ...walk(time * 14, 0.3), bend: 0.2 }, ease(seg(time, 1.8, 2.0)));
+    if (time > QUAKE_TIME_THRESHOLD_2) at5.p = mixPose(at5.p, STAND, ease(seg(time, 2.4, 2.7)));
     frame2.agitate = 1 - 0.7 * seg(time, 1.6, 2.6);
   }
-  // the champion: let go, a stumble forward, crouched watching the leg; shaken off his feet, hop by hop, backwards
-  // out and down the pallets; then over onto his back
+  
+  
   if (time < OFF) {
     const factor3 = seg(time, 0, OFF);
     at4.x = lerp(context.L0.x, xL1, ease(factor3)); at4.p = mixPose({ ...BRACE, pitch: -0.1 }, { ...walk(factor3 * 4, 0.3), bend: 0.4 }, ease(factor3));
@@ -269,7 +297,7 @@ function quake(context: Ctx): Frame {
     if (time < DOWN_Q) {
       const factor5 = seg(time, TOPPLE, DOWN_Q);
       at4.x = lerp(from.x, to.x, factor5);
-      at4.p = factor5 < 0.55 ? mixPose(from.p, FALLB, ease(factor5 / 0.55)) : mixPose(FALLB, LIE, ease((factor5 - 0.55) / 0.45));
+      at4.p = factor5 < QUAKE_FACTOR_THRESHOLD_2 ? mixPose(from.p, FALLB, ease(factor5 / 0.55)) : mixPose(FALLB, LIE, ease((factor5 - 0.55) / 0.45));
       frame2.lHips = fly({ p0, p1, time: DOWN_Q - TOPPLE, tau: time - TOPPLE });
     } else {
       const second2 = time - DOWN_Q;
@@ -287,12 +315,12 @@ export const heavy: FinishMove = {
     if (crossed(first, second, OFF + 0.1)) fx.react('charge');
     if (crossed(first, second, LEG_UP)) fx.slime(fx.at('W', 'foot1'));
     // the stamp: the whole ring shakes
-    if (context.t >= 1.28 && t0 < 1.28) {
+    if (context.t >= BEATS_CONTEXT_T_THRESHOLD && t0 < BEATS_T_THRESHOLD) {
       const foot = fx.at('W', 'foot1');
       fx.hit(0.9, 0.2, 1.0); fx.react('stomp'); fx.kick('W', 5); fx.kick('L', 4);
       fx.dust(foot, 30, 2.2);
       fx.word('ゴゴゴ', [foot[0], foot[1] + 1.9, foot[2]], { size: 1.6, fill: '#C9D28A', life: 1.5 });
-      for (let i = 0; i < 12; i++) { const angle = (i / 12) * Math.PI * 2; fx.dust([Math.cos(angle) * 2.5, context.ring.top + 0.02, Math.sin(angle) * 2.5], 5, 1.3); }
+      for (let i = 0; i < BEATS_STEP_COUNT; i++) { const angle = (i / 12) * Math.PI * 2; fx.dust([Math.cos(angle) * 2.5, context.ring.top + 0.02, Math.sin(angle) * 2.5], 5, 1.3); }
     }
     // it rumbles on, and the champion lands each hop
     for (const [scale, factor] of [[1.2, 0.4], [1.38, 0.3], [1.56, 0.22], [1.74, 0.15], [1.92, 0.1]]) if (crossed(first, second, scale)) {
@@ -305,14 +333,14 @@ export const heavy: FinishMove = {
   },
 };
 
-// ======================================================================================================
-// MUD ROLL (the champion's tight win): the catfish drives him to his own straw, his feet slithering on the clay; the
-// champion sinks under the slippery weight, twists, and rolls him: still holding the belt he turns the catfish over
-// sideways into the mud, lets go as he goes down, and the catfish rolls on over onto his back in his own slime; the
-// champion, on his feet the whole time, straightens over him and throws a fist up. (On his feet: so there's no doubt
-// who won.)
-// ======================================================================================================
-/** Slowed through the roll (real 0.95 to 1.75). */
+
+
+
+
+
+
+
+
 const ER: [number, number][] = [[0.95, 0.6], [1.75, 1]];
 const tauR = (time: number) => warp(time, ER);
 const SINK = 0.4, TOPPLE_R = 0.62, SIDE = 1.0, ROLLED = 1.42, UP_R = 2.0;
@@ -346,8 +374,8 @@ function roll(context: Ctx): Frame {
     at5.x = xW - entry * distance * (1 - 0.1 * ease(factor3)); at5.p = sideL(factor3); at5.air = AIR * easeIn(factor3);
     frame2.grip = 1; frame2.hold = 0.9 * (1 - ease(seg(factor3, 0, 0.3)));
   } else {
-    // the roll: on their sides, then over, as one, the catfish onto his back (rolling the way his back is) and the
-    // champion up and over on top of him; then up off him
+    
+    
     const L1: At = { ...at5, x: xW - entry * distance * 0.9, p: sideL(1), air: AIR };
     const hL = hipsAt(L1, context.ring);
     const rollBy = 0.5, factor4 = ease(seg(time, SIDE, ROLLED));
@@ -379,7 +407,7 @@ export const champTight: FinishMove = {
   beats({ context, fx, t0, t1 }) {
     const first = tauR(t0), second = tauR(t1);
     // his feet slithering as he drives
-    for (let step = 0.08; step < SINK; step += 0.1) if (crossed(first, second, step)) fx.slime(fx.at('L', step % 0.2 < 0.1 ? 'foot0' : 'foot1'));
+    for (let step = 0.08; step < SINK; step += 0.1) if (crossed(first, second, step)) fx.slime(fx.at('L', step % 0.2 < BEATS_THRESHOLD_2 ? 'foot0' : 'foot1'));
     if (crossed(first, second, SINK + 0.05)) { fx.kick('W', 2); fx.kick('L', 2); fx.react('edge'); }
     // down on their sides in the mud, and the roll
     if (crossed(first, second, SIDE)) {
@@ -393,11 +421,11 @@ export const champTight: FinishMove = {
   },
 };
 
-// ======================================================================================================
-// BELLY BOMB (the champion's grand win): at the catfish's straw the champion lets go and backs off a step, rears back,
-// and runs at him, belly first; the bellies meet (a hit-stop), and the catfish, folded round his, is launched off the
-// clay on an arc, turning onto his back, over the pallets, to land on the floor and slide on his slime.
-// ======================================================================================================
+
+
+
+
+
 const EB: [number, number][] = [[0.84, 0], [0.92, 0.5], [1.36, 1]];
 const tauB = (time: number) => warp(time, EB);
 const BACK = 0.5, HIT_B = 0.84, DOWN_B = 1.66;
@@ -424,13 +452,13 @@ function bomb(context: Ctx): Frame {
   } else if (time < HIT_B) {
     const factor3 = seg(time, BACK, HIT_B);
     at5.x = herm({ p0: xBack, p1: xHit, v0: 0, v1: -dir * 3.2, dur: HIT_B - BACK, factor: factor3 });
-    at5.p = factor3 < 0.7 ? mixPose(WINDUP, run(factor3 * 9), ease(seg(factor3, 0, 0.3))) : mixPose(run(0.7 * 9), BOMB, ease(seg(factor3, 0.7, 1)));
+    at5.p = factor3 < BOMB_FACTOR_THRESHOLD ? mixPose(WINDUP, run(factor3 * 9), ease(seg(factor3, 0, 0.3))) : mixPose(run(0.7 * 9), BOMB, ease(seg(factor3, 0.7, 1)));
     at5.air = hop(time - (HIT_B - 0.14), 0.14) * 0.6;
   } else {
     const factor4 = seg(time, HIT_B, HIT_B + 0.55);
     // (his belly rebounds off the other's: back a touch, then forward over his feet)
     at5.x = xHit - dir * (0.12 * Math.sin(Math.PI * clamp01(factor4 * 1.4)) - 0.18 * ease(factor4));
-    at5.p = mixPose(BOMB, factor4 < 0.5 ? { ...STANDOFF, bend: 0.2, head: 0 } : STAND, ease(factor4));
+    at5.p = mixPose(BOMB, factor4 < BOMB_FACTOR_THRESHOLD_2 ? { ...STANDOFF, bend: 0.2, head: 0 } : STAND, ease(factor4));
     if (time > HIT_B + 0.55) at5.p = mixPose({ ...STANDOFF, bend: 0.2 }, { ...STAND, bend: -0.1, head: 0.15 }, ease(seg(time, HIT_B + 0.55, HIT_B + 0.9)));
   }
   if (time >= HIT_B) {
@@ -439,12 +467,12 @@ function bomb(context: Ctx): Frame {
     if (time < DOWN_B) {
       const factor5 = seg(time, HIT_B, DOWN_B);
       at4.x = lerp(from.x, to.x, factor5);
-      at4.p = factor5 < 0.12 ? mixPose(at4.p, BOMBED, factor5 / 0.12) : factor5 < 0.55 ? mixPose(BOMBED, FOLDED, ease((factor5 - 0.12) / 0.43)) : mixPose(FOLDED, LIE, ease((factor5 - 0.55) / 0.45));
-      at4.p = { ...at4.p, sq: factor5 < 0.08 ? 1 - 0.1 * Math.sin((factor5 / 0.08) * Math.PI) : 1 };
+      at4.p = factor5 < BOMB_FACTOR_THRESHOLD_3 ? mixPose(at4.p, BOMBED, factor5 / 0.12) : factor5 < BOMB_FACTOR_THRESHOLD_4 ? mixPose(BOMBED, FOLDED, ease((factor5 - 0.12) / 0.43)) : mixPose(FOLDED, LIE, ease((factor5 - 0.55) / 0.45));
+      at4.p = { ...at4.p, sq: factor5 < BOMB_FACTOR_THRESHOLD_5 ? 1 - 0.1 * Math.sin((factor5 / 0.08) * Math.PI) : 1 };
       frame2.lHips = fly({ p0, p1, time: DOWN_B - HIT_B, tau: time - HIT_B });
     } else {
-      // sliding on his slime, slowing, a bounce as he comes down
-      // (his speed off the flight, run down over 0.22 m of slime)
+      
+      
       const second = time - DOWN_B, value = flyV({ p0, p1, time: DOWN_B - HIT_B, tau: DOWN_B - HIT_B })[0], state = (2 * 0.22) / Math.abs(value), slide = Math.min(second, state);
       at4.x = to.x + value * (slide - (slide * slide) / (2 * state));
       at4.p = { ...LIE, sq: squash(second) }; at4.air = rebound(second, 0.06);
@@ -459,7 +487,7 @@ export const champGrand: FinishMove = {
     const first = tauB(t0), second = tauB(t1);
     if (crossed(first, second, 0.1)) fx.kick('L', 2);
     // the run's steps, and the bomb
-    for (const scale of [0.62, 0.73]) if (crossed(first, second, scale)) fx.dust(fx.at('W', scale < 0.7 ? 'foot0' : 'foot1'), 4, 0.8);
+    for (const scale of [0.62, 0.73]) if (crossed(first, second, scale)) fx.dust(fx.at('W', scale < BEATS_SCALE_THRESHOLD_2 ? 'foot0' : 'foot1'), 4, 0.8);
     if (context.t >= HIT_B && t0 < HIT_B) {
       const v3 = lerpV(fx.at('W', 'belly'), fx.at('L', 'belly'), 0.5);
       fx.kick('L', 10); fx.kick('W', 6); fx.burst(v3, 1.3); fx.hit(0.5, 0.25, 1.1); fx.slime(v3); fx.slime(fx.at('L', 'belly'));
@@ -471,20 +499,19 @@ export const champGrand: FinishMove = {
   },
 };
 
-// ======================================================================================================
-// BELLY BOMB, the epic (a perfect slam): the champion backs off across the clay for a run-up, crouches, and charges;
-// the bellies meet in a frozen impact frame, and the catfish goes up to the beams on his back, spinning flat like a
-// skimmed stone, hanging there in slow motion while the camera looks up after him; then he comes down so hard the
-// ring quakes (his own earthquake, on him: a freeze, the shockwave of dust running out across the clay, ゴゴゴ), and
-// skips off it like a stone on water, once over the pallets and once on the floor, and slides to a stop, spinning
-// down.
-// ======================================================================================================
-/** Its clock: frozen on the impact (real 1.42 to 1.64), slowed through the climb and the hang, at speed down, frozen
- *  as he hits the clay, slowed through the first skip. */
+
+
+
+
+
+
+
+
+
 const EK: [number, number][] = [[1.42, 0], [1.64, 1], [1.94, 0.36], [3.6, 1], [4.23, 0], [4.37, 0.75], [5.15, 1]];
 const tauX = (time: number) => warp(time, EK);
-/** On its clock: backed off, the charge, the impact; skip 1 (the quake), skip 2, skip 3 (down for good). */
-/** Real times of the impact and the quake (the freezes). */
+
+
 const HIT_REAL = 1.42, QUAKE_REAL = 4.23;
 const BACKED = 0.9, CHARGE_X = 1.1, HIT_X = tauX(HIT_REAL), QUAKE = tauX(QUAKE_REAL), SKIP2 = QUAKE + 0.65, SKIP3 = SKIP2 + 0.38;
 
@@ -512,7 +539,7 @@ function epicFrame(context: Ctx): Frame {
   } else if (time < HIT_X) {
     const factor3 = seg(time, CHARGE_X, HIT_X);
     at5.x = herm({ p0: xBack, p1: xHit, v0: 0, v1: -dir * 5.5, dur: HIT_X - CHARGE_X, factor: factor3 });
-    at5.p = factor3 < 0.72 ? mixPose(WINDUP, run(factor3 * 13), ease(seg(factor3, 0, 0.2))) : mixPose(run(0.72 * 13), BOMB, ease(seg(factor3, 0.72, 1)));
+    at5.p = factor3 < EPIC_FRAME_FACTOR_THRESHOLD ? mixPose(WINDUP, run(factor3 * 13), ease(seg(factor3, 0, 0.2))) : mixPose(run(0.72 * 13), BOMB, ease(seg(factor3, 0.72, 1)));
     at5.air = hop(time - (HIT_X - 0.16), 0.16) * 0.8;
   } else {
     // the follow-through: carried on a step, then into his stance, watching him go up; jolted off his feet by the quake
@@ -529,7 +556,7 @@ function epicFrame(context: Ctx): Frame {
     const factor5 = seg(time, 0, HIT_X);
     at4.x = lerp(context.L0.x, xL1, ease(seg(factor5, 0.05, 0.6)));
     at4.p = mixPose({ ...BRACE, pitch: -0.1 }, { ...walk(factor5 * 6, 0.3), bend: 0.4, head: -0.15 }, ease(seg(factor5, 0, 0.25)));
-    if (factor5 > 0.6) at4.p = mixPose(at4.p, { ...BRACE, bend: 0.5 }, ease(seg(factor5, 0.6, 0.9)));
+    if (factor5 > EPIC_FRAME_FACTOR_THRESHOLD_2) at4.p = mixPose(at4.p, { ...BRACE, bend: 0.5 }, ease(seg(factor5, 0.6, 0.9)));
     frame2.hold = 0.7 * (1 - ease(seg(time, 0, 0.1)));
   } else {
     // up he goes, spinning flat, and down; skips; slides
@@ -539,7 +566,7 @@ function epicFrame(context: Ctx): Frame {
       const progress = time - HIT_X, factor6 = progress / T1;
       hp = fly({ p0: h0, p1: h1, time: T1, tau: progress });
       // (folded by the bomb, then laid out flat on his back by the top, spinning faster as he opens out)
-      point = factor6 < 0.06 ? mixPose(at4.p, BOMBED, factor6 / 0.06) : factor6 < 0.3 ? mixPose(BOMBED, FOLDED, ease((factor6 - 0.06) / 0.24)) : mixPose(FOLDED, FLAT, ease(seg(factor6, 0.3, 0.6)));
+      point = factor6 < EPIC_FRAME_FACTOR_THRESHOLD_3 ? mixPose(at4.p, BOMBED, factor6 / 0.06) : factor6 < EPIC_FRAME_FACTOR_THRESHOLD_4 ? mixPose(BOMBED, FOLDED, ease((factor6 - 0.06) / 0.24)) : mixPose(FOLDED, FLAT, ease(seg(factor6, 0.3, 0.6)));
       yaw = spin(9 * easeIn(seg(factor6, 0.15, 1)) * 1.0);
     } else if (time < SKIP2) {
       const progress2 = time - QUAKE, factor7 = progress2 / (SKIP2 - QUAKE);
@@ -576,7 +603,7 @@ export const epic: FinishMove = {
     // the run-up: set, then the charge, the screen streaking
     if (crossed(first, second, BACKED + 0.05)) { fx.dust(fx.at('W', 'foot0'), 5, 0.9); fx.react('charge'); }
     if (crossed(first, second, CHARGE_X)) fx.screen({ lines: 0.8, for: 0.4 });
-    for (const scale of [0.1, 0.19, 0.28]) if (crossed(first, second, CHARGE_X + scale)) fx.dust(fx.at('W', scale < 0.15 || scale > 0.25 ? 'foot0' : 'foot1'), 5, 1.0);
+    for (const scale of [0.1, 0.19, 0.28]) if (crossed(first, second, CHARGE_X + scale)) fx.dust(fx.at('W', scale < BEATS_SCALE_THRESHOLD_3 || scale > BEATS_SCALE_THRESHOLD_4 ? 'foot0' : 'foot1'), 5, 1.0);
     // the impact frame
     if (crossed(t0, t1, HIT_REAL)) {
       const v3 = lerpV(fx.at('W', 'belly'), fx.at('L', 'belly'), 0.5);
@@ -585,7 +612,7 @@ export const epic: FinishMove = {
       fx.dust(fx.at('W', 'foot1'), 12, 1.6); fx.react('upset');
     }
     // the climb and the hang: slime spun off him, speed lines
-    for (const scale2 of [0.2, 0.4, 0.6, 0.8, 1.0, 1.2]) if (crossed(first, second, HIT_X + scale2)) fx.slime(fx.at('L', scale2 < 0.7 ? 'belly' : 'hand0'));
+    for (const scale2 of [0.2, 0.4, 0.6, 0.8, 1.0, 1.2]) if (crossed(first, second, HIT_X + scale2)) fx.slime(fx.at('L', scale2 < BEATS_SCALE_THRESHOLD_2 ? 'belly' : 'hand0'));
     if (crossed(first, second, HIT_X + 0.5)) fx.screen({ lines: 0.6, for: 1.4 });
     // the quake: a freeze on the impact, ゴゴゴ, and the shockwave running out over the clay
     if (crossed(t0, t1, QUAKE_REAL)) {
@@ -597,7 +624,7 @@ export const epic: FinishMove = {
     }
     for (const [scale3, radius] of [[QUAKE + 0.03, 0.7], [QUAKE + 0.1, 1.4], [QUAKE + 0.18, 2.1], [QUAKE + 0.27, 2.8]] as const) if (crossed(first, second, scale3)) {
       const v32 = fx.at('L', 'hips');
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < BEATS_STEP_COUNT_2; i++) {
         const angle = (i / 10) * Math.PI * 2, x = v32[0] + Math.cos(angle) * radius, z = v32[2] + Math.sin(angle) * radius;
         if (Math.max(Math.abs(x), Math.abs(z)) < context.ring.half) fx.dust([x, context.ring.top + 0.02, z], 4, 1.2);
       }

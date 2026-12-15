@@ -3,6 +3,9 @@ import { Mesh, Object3D, Vector3 } from 'three';
 import { scene } from './render';
 import { fwd, V } from './util';
 
+const ENTRY_FACTOR_THRESHOLD = .5;
+
+
 // ---------- flights ----------
 interface Flight {
   m: Object3D;
@@ -23,20 +26,20 @@ export function updFlights(dt: number) {
   // Forward, so flights that finish on the same frame land in launch order (and in their reserved slots).
   for (let i = 0; i < flights.length; i++) {
     const flight = flights[i]; flight.t += dt;
-    const factor = Math.min(1, flight.t / flight.dur), entry = factor < .5 ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
+    const factor = Math.min(1, flight.t / flight.dur), entry = factor < ENTRY_FACTOR_THRESHOLD ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
     flight.m.position.lerpVectors(flight.from, flight.toFn(), entry);
     flight.m.position.y += flight.arc * 4 * factor * (1 - factor);
     if (factor >= 1) { flights.splice(i--, 1); if (flight.done) flight.done(); }
   }
 }
 
-// ---------- holders ----------
-/** Position of the i-th item in a stack. */
+
+
 export type Slot = (i: number) => Vector3;
 
 export class Holder {
   items: Mesh[] = [];
-  /** Items currently flying in; they already count toward capacity. */
+  
   inbound: Mesh[] = [];
   slot: Slot;
   cap: number;
@@ -49,7 +52,7 @@ export class Holder {
   get incoming() { return this.inbound.length; }
   get count2() { return this.items.length + this.inbound.length; }
   hasRoom() { return this.count2 < this.cap; }
-  /** Everything held, including items still flying in. */
+  
   all() { return this.items.concat(this.inbound); }
 
   receive({ mesh, dur = 0.3, arc = 0.9, cb }: { mesh: Mesh; dur?: number; arc?: number; cb?: (mesh2: Mesh) => void }) {
@@ -70,7 +73,7 @@ export class Holder {
 
   take() { return this.items.pop() ?? null; }
 
-  /** Takes the top-most landed item of a kind, out of a mixed stack. */
+  
   takeKind(kind: string) {
     for (let i = this.items.length - 1; i >= 0; i--) {
       if (this.items[i].userData.kind === kind) return this.items.splice(i, 1)[0];
@@ -78,7 +81,7 @@ export class Holder {
     return null;
   }
 
-  /** How many landed items there are of a kind. */
+  
   count(kind: string) {
     return this.items.filter(mesh => mesh.userData.kind === kind).length;
   }
@@ -97,7 +100,7 @@ export class Holder {
   }
 }
 
-/** Stack slot in front of a walking character's chest. */
+
 export function carrySlot(ent: { g: Object3D; h: number }, i: number) {
   const vector = fwd(ent.h);
   return V(ent.g.position.x + vector.x * 0.42, ent.g.position.y + 0.5 + i * 0.085, ent.g.position.z + vector.z * 0.42);

@@ -1,12 +1,12 @@
-// What stage 3's upgrades look like in the cellar: every level shows, from a slum to a hall, nothing in anyone's way,
-// and each level's close-up is on what it changed.
+
+
 import { Box3, Mesh, type Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE, type SaveFixture } from './helpers';
 
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
-/** A game in stage 3, down in the cellar, with every hire in, and the money for any upgrade. */
+
 async function cellar(save: SaveFixture = {}) {
   const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), money: 1e9, ring: RING_DONE, ...save });
   const looks = await import('../src/cellarLooks');
@@ -15,14 +15,13 @@ async function cellar(save: SaveFixture = {}) {
   const kitchen = await import('../src/ringKitchen');
   const { SPOT, SPOT_WAIT } = await import('../src/spotlight');
   game.run(0.1);
-  /** The levels the looks shown now start at. */
+  
   const shown = (id: 'street' | 'bowls' | 'cellarcrew') => looks.looksOf(id).filter(left => left.o.visible).map(left => left.from).sort((first, second) => first - second);
   const buy = (id: 'street' | 'bowls' | 'cellarcrew', count2 = 1) => { for (let i = 0; i < count2; i++) expect(game.shop.buyMod(id)).toBe(true); game.run(0.05); };
   return { g: game, looks, cellar: cellarMod, plan, kitchen, shown, buy, SPOT, SPOT_WAIT };
 }
 const mid = (os: Object3D[]) => os.reduce((vector, object) => vector.add(new Box3().setFromObject(object).getCenter(new Vector3())), new Vector3()).divideScalar(os.length);
-/** Every corner of every shape shown in `os`, where it is (shapes are baked together, so their boxes would be the
- *  whole lot's). */
+
 const corners = (os: Object3D[]) => {
   const out: Vector3[] = [];
   for (const object of os) {
@@ -125,8 +124,8 @@ describe('the cellar upgrades\' looks', () => {
     const { CY } = await import('../src/cellar');
     const { DOORS, PREP } = await import('../src/layout');
     const all = (id: 'street' | 'bowls' | 'cellarcrew') => looks.looksOf(id).filter(left => left.o.visible).map(left => left.o);
-    // the flap: its lid swings up a metre over the counter's end, and the player walks through under it (short of the
-    // corner post by the wall, which has always stood there)
+    
+    
     const flap = new Box3(new Vector3(BAR.x0 - 0.05, CY + 0.05, FLAP.z0), new Vector3(BAR.x0 + BAR.d + 0.05, CY + BAR.top + 1.1, FLAP.z1 - 0.2));
     // where the bowls are set out on the counters
     const places = BAR_PLACES.map(point => new Box3(new Vector3(point.x - 0.04, CY + BAR.top, point.z - 0.04), new Vector3(point.x + 0.04, CY + BAR.top + 0.2, point.z + 0.04)));

@@ -1,26 +1,26 @@
-// The cooking show at the pot (chanko.ts): the Cook button at the pot, the game holding still while it's on, its four
-// steps (cut, throw, season, stir) and their stars, and the bonus the stars buy the pot (fight.ts): bigger batches for
-// a while, the cook's too, and no new show until it's run out. It's a bonus game alone (it takes nothing
-// and cooks nothing), every piece that's cut is thrown in, the stir starts on the soup, a show left half way carries
-// on where it was (saved with the game too), and nothing stands in the camera's way.
+
+
+
+
+
 import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 
-/** A game down in the cellar (the first three bosses beaten, so the grow room's open), the player at the pot. */
+// A game down in the cellar (the first three bosses beaten, so the grow room's open), the player at the pot.
 async function atPot() {
   const game2 = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } });
   const [plan, cellar, fight, show, render] = await Promise.all([
     import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/render'),
   ]);
   game2.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
-  // (eight of each on the ledge: the show's batch takes four; and the player's own turn at the pot put off, or a game
-  // left running would cook from it too)
+  
+  
   fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 }; fight.currentFight().cookT = 1e9;
   game2.run(0.1);
-  /** The camera where the show has it (main.ts does this every frame). */
+  
   const film = () => {
     if (show.showCam.k <= 0) return;
     render.camera.position.copy(show.showCam.pos); render.camera.lookAt(show.showCam.look); render.camera.updateMatrixWorld();
@@ -28,23 +28,23 @@ async function atPot() {
   const run = (scale2: number) => { for (let time = 0; time < scale2 - 1e-9; time += 1 / 60) { game2.game.tick(1 / 60); film(); } };
   const key = (type: 'keydown' | 'keyup') => window.dispatchEvent(new KeyboardEvent(type, { code: 'Space', cancelable: true }));
   const ptr = ({ type, x, y, on = 'showPlay' }: { type: string; x: number; y: number; on?: string }) => elementById(on).dispatchEvent(new PointerEvent(type, { pointerId: 5, clientX: x, clientY: y, bubbles: true }));
-  /** Where a point in the world is on the screen. */
+  
   const onScreen = (x: number, y: number, z: number) => {
     const vector = new Vector3(x, y, z).project(render.camera);
     return { x: (vector.x + 1) / 2 * innerWidth, y: (1 - vector.y) / 2 * innerHeight };
   };
-  /** Runs on until the show is playing `step`. */
+  // Runs on until the show is playing `step`.
   const until = (step: string) => { for (let i = 0; i < 1200 && !(show.showState()?.step === step && show.showState()?.phase === 'play'); i++) run(1 / 60); };
   const pOT = plan.POT, CY = cellar.CY;
-  /** Opens the show from the Cook button, and starts (or carries on) from its card. */
+  
   const open = () => { elementById('cook').click(); run(0.6); elementById('showGo').click(); };
-  /** The cut, from its start: a tap as each line meets the knife, or none for the lines `skip`ped. */
+  
   const cut = (skip: number[] = []) => {
     until('Cut');
     let at = 0;
     show.cutTimes().forEach((when, j) => { run(when - at); at = when; if (!skip.includes(j)) { key('keydown'); key('keyup'); } });
   };
-  /** One throw: dragged up from the board and let go, aimed at the pot's middle. */
+  
   const throwOne = () => {
     // (the next piece hops up onto the board first)
     run(0.45);
@@ -54,16 +54,16 @@ async function atPot() {
     ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
     run(1.1);
   };
-  /** Throws until the throw's done (and the basket's tipped in); how many throws it took. */
+  // Throws until the throw's done (and the basket's tipped in); how many throws it took.
   const throwAll = () => {
     until('Throw');
     const was = show.showState()!.run.got[1].length;
     for (let index2 = 0; index2 < 16 && show.showState()?.step === 'Throw' && show.showState()?.phase === 'play'; index2++) throwOne();
     return show.showState()!.run.got[1].length - was;
   };
-  /** Three pours, held a while. */
+  // Three pours, held a while.
   const season = () => { until('Season'); for (let i = 0; i < 3; i++) { run(0.1); key('keydown'); run(0.7); key('keyup'); run(0.8); } };
-  /** Circles round the pot at a steady pace for `s` seconds, from a first press at `x, y` (on the soup, if not given). */
+  
   const stir = (scale2 = 6, at?: { x: number; y: number }) => {
     until('Stir');
     const color2 = onScreen(pOT.x, CY + 1.37, pOT.z), point = at ?? { x: color2.x + 120, y: color2.y };
@@ -146,15 +146,15 @@ describe('the cooking show at the pot', () => {
   it('the stew\'s cabbage, carrot and tofu are cut with the fish; a piece off each is thrown in, one by one: six throws', async () => {
     const { show, open, cut, throwAll, until } = await atPot();
     open(); cut();
-    // five clean cuts (one each through the cabbage, the carrot and the tofu, two through the tuna, in three): a piece
-    // off each thrown on its own, then the mushroom and the rice
+    
+    
     expect(show.showState()!.run.got[0]).toEqual([1, 1, 1, 1, 1]);
     expect(throwAll()).toBe(6);
     until('Season');
     const got = show.showState()!.run.got;
     expect(got[1]).toHaveLength(6);
-    // (the four pieces, the mushroom and the rice went in, and then what was left of each thing, tipped in from the
-    // basket: the rest of the cabbage, carrot and tofu, and two tuna slices)
+    
+    
     expect(show.showState()!.stew.in).toHaveLength(6 + 5);
     expect(show.showState()!.stars[1]).toBe(Math.round(got[1].reduce((first, second) => first + second, 0) / 6 * 3));
   }, 60_000);
@@ -267,7 +267,7 @@ describe('the cooking show at the pot', () => {
     expect(state.bubbles[0].geometry.attributes.position.count).toBe(60);
     const patch = state.fat[0].geometry.attributes.position;
     for (let index3 = 0; index3 < patch.count; index3++) expect(patch.getY(index3)).toBe(0);
-    // a throw, let go at the pot's middle, and `s` seconds on (it lands 0.55 s after it's let go)
+    
     const toss = (scale2: number) => {
       run(0.45);
       const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38), to = onScreen(pOT.x, CY + 1.37, pOT.z);

@@ -1,5 +1,5 @@
-// The bowl line's belts (underBelt.ts): on every stretch the rubber goes the way its bowls do, as fast, so they ride it
-// rather than slide over it (a box's own top face runs its texture the other way, so it once ran backwards).
+
+
 import { describe, expect, it } from 'vitest';
 import { InstancedMesh, Matrix4, type MeshLambertMaterial, Vector3 } from 'three';
 import { belts } from '../src/bowlLine';
@@ -7,7 +7,7 @@ import { type UnderBelt, underBelt } from '../src/underBelt';
 const WITH_MUSHROOMS = true;
 
 
-/** How the rubber on stretch `i` moves (metres a second, in the world), and how a bowl riding the middle of it does. */
+
 function motion(second: UnderBelt, i: number, dt = 0.02) {
   const { s, belt } = second.parts[i], tex = (belt.material as MeshLambertMaterial).map!, geo = belt.geometry;
   // which way, in the world, the texture's v runs along the rubber's top face, and how far for each unit of it

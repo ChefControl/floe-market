@@ -6,7 +6,7 @@ import { ring } from './stage3Ring';
 
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
-/** Walks the player through the rice patch, clump by clump. */
+
 function wade(game: Awaited<ReturnType<typeof loadGame>>) {
   for (const cell of game.rice.field.cells) { game.placePlayer(cell.x, cell.z); game.run(0.3); }
 }
@@ -27,7 +27,7 @@ describe('no way to get stuck', () => {
     game.run(1);
     expect(game.player.back.count('rice')).toBe(0);
     expect(ricePot.count2 + game.restaurant.sushiStock().plates).toBeGreaterThan(bags - 2); // and the chefs are already on it
-    game.runUntil(() => game.cashAt({ cash: game.restaurant.register }) > 0, 90); // plates sold
+    game.runUntil(() => game.cashAt({ cash: game.restaurant.register }) > 0, 90); 
   });
 
   it('throws away fish the kitchen and the pile have no room for', async () => {
@@ -73,8 +73,8 @@ describe('no way to get stuck', () => {
   it('a player broke after buying into the ring earns their way back: the rack, the barrel and the pot are enough', async () => {
     const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1 });
     expect(game.wallet.money).toBe(0);
-    // by hand alone, with nothing bought: rice and fish through the machines, the pot, and bowls out to the fans
-    // (played headless, the same game without its looks: headless.test.ts)
+    
+    
     const { headless } = await import('../src/headless');
     const ring = await ringModules();
     headless.on = true;
@@ -98,7 +98,7 @@ describe('no way to get stuck', () => {
     at(plan.COUNTER_PAD);
     g.run(2);
     expect(back.count('rrice')).toBe(0); // in the bin...
-    expect(back.count('bowl')).toBe(back.cap); // ...for an armful of bowls
+    expect(back.count('bowl')).toBe(back.cap); 
     expect(F().pot.length + F().counter.length).toBe(31 + 40 - back.cap); // (the pot ladles more onto the counter)
     at(plan.BAR_PAD);
     g.run(2);

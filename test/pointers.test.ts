@@ -1,12 +1,12 @@
-// Pointing out new upgrades: a message saying what's on offer now, and an arrow at the edge of the screen that
-// leads the way to it until the player has seen it.
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 type Game = Awaited<ReturnType<typeof loadGame>>;
 
-/** Loads a game, with the arrows' module and a camera that looks at a spot from the usual angle. */
+
 async function setup(save: Parameters<typeof loadGame>[0]) {
   const game = await loadGame(save);
   vi.useFakeTimers();
@@ -43,7 +43,7 @@ describe('new upgrades', () => {
     expect(element.textContent).toBe('🎟️');
     const [x] = element.style.transform.match(/-?[\d.]+/g)!.map(Number);
     expect(x).toBe(34); // on the left edge
-    expect(Math.abs(Number((element.firstChild as HTMLElement).style.transform.match(/-?[\d.]+/)![0]))).toBeGreaterThan(2); // pointing left
+    expect(Math.abs(Number((element.firstChild as HTMLElement).style.transform.match(/-?[\d.]+/)![0]))).toBeGreaterThan(2); 
 
     look(roulette.x, roulette.z); // in view: no arrow, and after a moment it's seen
     upd(0.6);
@@ -68,7 +68,7 @@ describe('new upgrades', () => {
     const [element] = arrows();
     const [, y] = element.style.transform.match(/-?[\d.]+/g)!.map(Number);
     expect(y).toBeGreaterThan(400); // the bottom of the screen, towards the camera's back
-    look(roulette.x, roulette.z + 40); // now it's off the top, where the HUD is
+    look(roulette.x, roulette.z + 40); 
     upd(0.1);
     expect(Number(element.style.transform.match(/-?[\d.]+/g)![1])).toBe(120 + 34); // just under the HUD
   });
@@ -97,7 +97,7 @@ describe('new upgrades', () => {
     expect(elementById('toast').textContent).toBe('Floe Sushi is ready to open');
     vi.advanceTimersByTime(2000);
     expect(elementById('toast').classList.contains('on')).toBe(false); // nothing more: the gold tile isn't "new upgrade" news
-    expect(arrows().map(element => element.textContent)).toEqual(['🏯']); // but it's pointed to
+    expect(arrows().map(element => element.textContent)).toEqual(['🏯']); 
 
     g.unlocks.applyUnlock({ id: 'sushi', silent: true });
     g.run(0.1);

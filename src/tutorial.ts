@@ -1,27 +1,27 @@
-// The tutorial for stage 1: the market's ideas one at a time, each the first time it matters. A gold arrow bobs over
-// where to go, with a ring on the ground under it and a bubble saying what to do there; while that's off-screen, the
-// bubble waits at the edge of the screen and points the way. First the market's loop, in order: fish on the 🎣 pad,
-// pick up the slices, drop them on the counter, collect the cash. Then buying, cheapest first: Bigger arms, a level at
-// the 📈 Upgrade square, and the auto harpoon. Each is a goal to save up for, shown by the cash in the HUD with how
-// close it is, so there's always something to do; once there's the cash, the arrow leads to where it's bought. One
-// bought ahead of its turn counts. The star rating some tiles need is a tip for when it comes up.
-// Each idea is learnt by doing it (the rating by reading about it), and isn't shown to the same player again: what's
-// learnt is kept on the device, so Restart doesn't bring it back, and in the save, so it follows a signed-in player to
-// their other devices. A save from before the tutorial counts what it has done already. Learning the last of the basics
-// (the harpoon, usually) brings up a banner saying the tutorial's complete, and that the rest is up to the player; the
-// rating, which only comes up after a few more upgrades, is a tip for later, outside the tutorial proper.
-// Stage 3 has a tutorial of its own, the same way, for what's new down in the cellar (nothing stage 1 already taught),
-// done first and explained as it happens: a card on arriving saying what it's all about (no arrow: it's read where the
-// player stands); then the dumbwaiter's bins, the racks and barrels, the pot, the bowls from the counter out to the
-// stall; once the first fan's eaten, what fans and 💪 are, then collecting their 🐡 chips off the floor (and a tip that
-// Fugu keeps 30%); then the fight: the loop's next job (whatever fills the stall) till the gong's forecast says it's
-// won, the cooking game at the pot just before it (played once, a bonus game, so not one of the basics), the gong, and
-// during the fight what wins it, back on the loop; a lost one says to fill the stall and try again. It's the practice
-// fight against the champion's sparring partner (fight.ts), for any game that's beaten no boss and never won it, older
-// ones too (fight.ts, owedPractice); a game without one, a test's, has the first boss instead. Winning it, its prize is
-// spent at the shop counter, and that's the end of it. Then tips for later: the grow room's beds, and Mama Moray's
-// chips in her hall. A save from before the cellar's lessons counts what it has done down there already, and one from
-// before the arriving and fans cards skips them if it's served soup.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { Group, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { buyButtonShown, touchBuy } from './buy';
 import { BAR_PAD, BENCH_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, MAMA_CHIPS, POT_PAD, type Pad, WATCH } from './cellarPlan';
@@ -48,6 +48,14 @@ import { chips, d2xz, FY, price, type XZ } from './util';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 
+const BOUGHT_BELOW_MOD_STAGE_VALUE = 3;
+const BELOW_STEP_STAGE_VALUE = 3;
+const LIVE_STEP_STAGE_VALUE = 3;
+const CELLAR_KNOWN_STEP_STAGE_VALUE = 3;
+const COMPLETE_COUNT = 3;
+const UPD_TUTORIAL_STEP_STAGE_VALUE = 3;
+
+
 export type Lesson = 'fish' | 'pick' | 'sell' | 'cash' | 'buy' | 'shop' | 'harpoon' | 'stars'
   | 'arrive' | 'bins' | 'prep' | 'pot' | 'bowls' | 'fed' | 'cook' | 'gong' | 'bench' | 'chips' | 'power' | 'grow'
   | 'scoop' | 'mamaChips';
@@ -56,82 +64,83 @@ const LESSONS: Lesson[] = [
   'fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon', 'stars',
   'arrive', 'bins', 'prep', 'pot', 'bowls', 'fed', 'cook', 'gong', 'bench', 'chips', 'power', 'grow', 'scoop', 'mamaChips',
 ];
-/** Device storage for what's been learnt (the save keeps a copy too). */
+
 const KEY = 'floe-market-tutorial';
-/** Forgets what this device has learnt (the demo build, which keeps nothing, so every visit starts over). */
+// Forgets what this device has learnt (the demo build, which keeps nothing, so every visit starts over).
 export function forgetLessons() {
-  try { localStorage.removeItem(KEY); } catch { /* storage unavailable: there's nothing kept */ }
+  try { localStorage.removeItem(KEY); } catch { 
+// storage unavailable: there's nothing kept
+ }
 }
-/** Seconds a lesson that's learnt by reading stays in view first (long enough for a slow reader). */
+
 const READ = 9;
-/** Seconds the cellar's fans card stays in view; and the arriving one, once the player's started moving (a grace for
- *  them to find their feet before the first job). */
+
 const GLANCE = 7, SETTLE = 7;
-/** Seconds the banner saying it's all done stays up. */
+
 const CHEER = 4;
 
-/** Where a lesson points: a spot on the ground, and how near counts as being there. */
+
 interface Spot extends XZ { y: number; r: number }
-/** Something to save up for, and where it's bought: what it is, and what's left to pay. */
+
 export interface Goal { icon: string; name: string; need: number; spot: Spot; inChips?: boolean }
 interface Step {
   id: Lesson;
-  /** The stage it's taught on (1 unless it says). */
+  
   stage?: 3;
-  /** Shown once this one's learnt: the loop goes in order. */
+  
   after?: Lesson;
-  /** Where to go, or null while there's nothing there yet (no cash to collect, nothing to afford). */
+  // Where to go, or null while there's nothing there yet (no cash to collect, nothing to afford).
   at: () => Spot | null;
-  /** The bubble: what to do, and a line more. */
+  
   say: () => [string, string?];
-  /** Done it: learnt. */
+  
   done?: () => boolean;
-  /** Learnt by having it in view this long instead. */
+  // Learnt by having it in view this long instead.
   read?: number;
-  /** No arrow: just the bubble, over the player where they stand (`at` follows them). */
+  
   plain?: boolean;
-  /** (with `read`) Its time counts only once the player's moved from where they were when it came up. */
+  // (with `read`) Its time counts only once the player's moved from where they were when it came up.
   moved?: boolean;
-  /** A tip for later, when it comes up: not one of the basics the tutorial is complete without. */
+  // A tip for later, when it comes up: not one of the basics the tutorial is complete without.
   later?: boolean;
-  /** Stays up while the player stands there (buying needs holding there); the others step aside for the player. */
+  // Stays up while the player stands there (buying needs holding there); the others step aside for the player.
   stay?: boolean;
-  /** A game from before the tutorial has done it already. */
+  
   known: () => boolean;
-  /** Buying lessons: what's being saved up for. The arrow shows the way once there's the cash. */
+  
   goal?: () => Goal | null;
 }
 
-/** A game that's been played: it's bought something, or got to stage 2. Its player knows the loop. */
+
 const played = () => stage.n > 1 || tiles.some(tile => tile.paid > 0) || MODS.some(mod => mods[mod.id] > 0);
 const at = (point: XZ, radius: number): Spot => ({ x: point.x, y: FY, z: point.z, r: radius });
-/** A tile, as a goal. */
+
 const tileGoal = (tile: Tile | undefined): Goal | null =>
   tile && !tile.done ? { icon: tile.icon, name: tile.name, need: tile.cost - tile.paid, spot: { x: tile.x, y: tile.y ?? FY, z: tile.z, r: tile.half } } : null;
-/** The cheapest upgrade on offer that's open (not Korki's statue, which is always there). */
+
 const cheapest = () => onOffer().filter(tile => !tile.always && !tile.done && !locked(tile)).sort((tile, second) => tile.cost - second.cost)[0];
 const harpoon = () => tiles.find(tile => tile.id === 'turret')!;
-/** A goal's spot, once there's the cash for it. */
+
 const reached = (goal2: Goal | null) => (goal2 && wallet.money >= goal2.need ? goal2.spot : null);
 const firstLocked = () => onOffer().find(locked) ?? null;
-/** How to buy, on this device: the Buy button (🛒 Hold) on a touch screen, or E. */
+
 const hold = () => touchBuy() ? 'Stand on it and hold 🛒' : buyButtonShown() ? 'Stand on it and hold E or 🛒' : 'Stand on it and hold E';
-/** Cash at the start of the cash lesson, to see it go up; and where the player stood as the lesson showing came up. */
+
 let cash0 = 0;
 const from = { x: 0, z: 0 };
 
 // ---------- stage 3: the cellar ----------
 const down = (pad: Pad, radius = pad.r): Spot => ({ x: pad.x, y: CELLAR_Y, z: pad.z, r: radius });
-/** How many of a kind the player has in their arms, counting what's still flying into them. */
+
 const carried = (kind: string) => player.back.all().filter(mesh2 => mesh2.userData.kind === kind).length;
 const holding = (...kinds: string[]) => kinds.some(key2 => carried(key2) > 0);
-/** Something bought down here: a level at the shop counter, a machine, a hire, a bigger venue. */
-const boughtBelow = () => MODS.some(mod => mod.stage === 3 && mods[mod.id] > 0) || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1
+
+const boughtBelow = () => MODS.some(mod => mod.stage === BOUGHT_BELOW_MOD_STAGE_VALUE && mods[mod.id] > 0) || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1
   || Object.values(currentFight().hires).some(Boolean) || currentFight().tier > 0;
-/** A cellar that's sold soup: it's beaten a boss, or has chips coming in, bowls about, or a crew working it. */
+
 const served = () => currentFight().beaten > 0 || currentFight().earned.length > 0 || currentFight().pot.length + currentFight().counter.length + currentFight().stall.length > 0
   || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1 || Object.values(currentFight().hires).some(Boolean);
-/** The prep hall's two lines, and what each one's raw and ready in the player's arms. */
+
 const PREP = ['rice', 'fish'] as const;
 type PrepLine = typeof PREP[number];
 const RAW = { rice: 'rice', fish: 'fish' }, READIED = { rice: 'rrice', fish: 'cfish' };
@@ -139,9 +148,9 @@ const LINE = {
   rice: { put: 'Put the rice on the rack', ready: (scale2: number) => `It dries in ${scale2} seconds`, wait: 'Drying', take: 'Take the dried rice' },
   fish: { put: 'Put the fish in the barrel', ready: (scale2: number) => `Salt cures it in ${scale2} seconds`, wait: 'Salting', take: 'Take the salted fish' },
 };
-/** How many of a line's are ready, in the player's arms and on the pot's ledge. */
+
 const readyOf = (factor: PrepLine) => carried(READIED[factor]) + currentFight().pantry[factor];
-/** A line's machines: how many are in them still going and ready, and seconds until the next is ready. */
+// A line's machines: how many are in them still going and ready, and seconds until the next is ready.
 function inLine(factor: PrepLine) {
   let going = 0, ready = 0, next = Infinity;
   const machineKind = mach(factor);
@@ -152,11 +161,7 @@ function inLine(factor: PrepLine) {
   }
   return { going, ready, next };
 }
-/**
- * Where the prep hall's lesson points, and what it says, until there's a batch's worth of rice and fish ready: raw
- * ones in the player's arms into their machines (and how long they take), then a line that's short to its bin, then the
- * ready ones out of the machines, and while they're still going, how long until they're ready.
- */
+
 function prepping(): { at: Spot; say: [string, string?] } | null {
   const short = PREP.filter(factor => readyOf(factor) < PER_BATCH);
   if (!short.length) return null;
@@ -180,9 +185,9 @@ function prepping(): { at: Spot; say: [string, string?] } | null {
   }
   return null;
 }
-/** The practice fight's been due in this game (so its being over means it was won). */
+// The practice fight's been due in this game (so its being over means it was won).
 let practised = false;
-/** Whether the gong's forecast says the next boss is beaten: worked out once a second, as it runs the whole rush. */
+
 let readyAt = -Infinity, ready = false;
 function gongReady() {
   const second = nextBoss();
@@ -195,15 +200,15 @@ function gongReady() {
   }
   return ready;
 }
-/** The card after a boss's fight is up (gong.ts). */
+
 const cardUp = () => document.getElementById('fightCard')?.hidden === false;
-/** The cellar's lessons that came later than the rest, which a save from before them counts on their own (loadLessons). */
+
 const NEWER: Lesson[] = ['arrive', 'fed'];
-/** Standing at the pot. */
+
 const atPot = () => d2xz(player.g.position, POT_PAD) < POT_PAD.r * POT_PAD.r;
-/** How to start the cooking game, on this device. */
+
 const cookKey = () => (touchBuy() ? 'Tap Cook' : 'Press E or Cook');
-/** The bowls in the kitchen, on their way to the stall: in the player's arms, on the counter, or still in the pot. */
+
 function bowling(): { at: Spot; say: [string, string?] } | null {
   if (holding('bowl')) return { at: down(BAR_PAD), say: ['Set the bowls out here', 'Walk in through the kitchen door'] };
   if (currentFight().slide) return null;
@@ -211,13 +216,13 @@ function bowling(): { at: Spot; say: [string, string?] } | null {
   if (currentFight().pot.length) return { at: down(COUNTER_PAD), say: ['Bowls come out here'] };
   return null;
 }
-/** The next job filling the stall: bowls to carry out, a batch to cook, or the prep hall's next. */
+
 const loop = () => bowling() ?? (canCook() ? { at: down(POT_PAD), say: ['Bring it all to the pot', 'Stay here while it cooks'] as [string, string?] } : prepping());
-/** The tutorial's fight is won (the practice fight, or for a game from before it the first boss), once its card's away. */
+
 const wonFight = () => (currentFight().beaten > 0 || (practised && !currentFight().practice)) && !cardUp();
-/** Its fight was lost (seen as its rush ends with it still to win): the stall's to fill again before another go. */
+
 let inFight = false, lost = false;
-/** The fight on now: its target, as the strip shows it. */
+
 const target = () => { const rushNow = currentFight().rush;
 return (rushNow ? toBeat(bossOf(rushNow.boss), rushNow.n) : 0); };
 
@@ -271,8 +276,8 @@ const STEPS: Step[] = [
   },
   // stage 3: what's new down in the cellar, in order, done first and explained as it happens
   {
-    // (no arrow: read where they stand, as they come down)
-    // (up till they first move, then a few seconds more)
+    
+    
     id: 'arrive', stage: 3, read: SETTLE, moved: true, plain: true, stay: true,
     at: () => ({ x: player.g.position.x, y: CELLAR_Y, z: player.g.position.z, r: 0 }),
     say: () => ['Cook soup, feed fans, win fights', 'Follow the gold arrow'], known: served,
@@ -302,9 +307,9 @@ const STEPS: Step[] = [
     say: () => ['Fans eat, then cheer your wrestler', '💪 up top counts them'], known: served,
   },
   {
-    // the fans' chips, piled up on the hearth room's floor: walked over, they're collected (as cash is up top); never
-    // pointed at while a boss's fight is on. A tip, so it never brings the banner back: a game from before the piles
-    // has never seen them, so it learns it too.
+    
+    
+    
     id: 'scoop', stage: 3, after: 'fed', later: true,
     at: () => (currentFight().piles.bar > 0 && !currentFight().rush && !currentFight().called ? down({ ...CHIP_SPOT, r: PILE_REACH }) : null),
     say: () => ['Collect your 🐡 chips', 'Walk over the pile'], done: () => scooped.bar > 0, known: () => false,
@@ -314,15 +319,15 @@ const STEPS: Step[] = [
     say: () => ['Fans pay in 🐡 chips', 'Fugu keeps 30%'], known: served,
   },
   {
-    // Mama Moray's cut, piled up on her hall's floor the first time (once her place is bought): in another room, so
-    // easily missed
+    
+    
     id: 'mamaChips', stage: 3, after: 'scoop', later: true,
     at: () => (currentFight().piles.mama > 0 && !currentFight().rush && !currentFight().called ? down({ ...MAMA_CHIPS, r: PILE_REACH }) : null),
     say: () => ['Mama pays your cut here', 'Walk over it to collect'], done: () => scooped.mama > 0, known: () => false,
   },
   {
-    // the cooking game at the pot, played through once, just before the fight so its bonus helps: a bonus game, so not
-    // one of the basics (nor its banner); nothing to point at while its bonus runs, and its own panel's up while it's on
+    
+    
     id: 'cook', stage: 3, after: 'fed', stay: true, later: true,
     at: () => (canShow() && !currentFight().rush && (gongReady() || !!currentFight().show) ? down(POT_PAD) : null),
     say: () => (!atPot() ? ['Cook a bonus pot first', `Bigger pots for ${BONUS_S} seconds`]
@@ -331,9 +336,9 @@ const STEPS: Step[] = [
     done: () => showsDone.n > 0, known: () => currentFight().bonus.t > 0 || !!currentFight().show,
   },
   {
-    // the first fight (the practice one, or for a game from before it the first boss): the loop's next job till the
-    // forecast says it's won, then the gong; while his fans are coming and eating, what wins it, back on the loop; once
-    // his bell's rung, off to watch the fight; learnt by winning it (rung while a local fight's on, he walks in after it)
+    
+    
+    
     id: 'gong', stage: 3, after: 'fed',
     at: () => { const rushNow = currentFight().rush;
 return (rushNow?.done ? down(WATCH) : !rushNow && gongReady() ? down(GONG_PAD) : loop()?.at ?? (rushNow ? down(BAR_PAD) : null)); },
@@ -367,76 +372,78 @@ if (rushNow?.done) return ['Go watch the fight', 'Stand on the 👁️ spot'];
 ];
 
 const learnt = new Set<Lesson>();
-/** The lesson showing and how long it's been in view, and what's being saved up for. */
+
 export const lesson = { now: null as Step | null, viewed: 0, goal: null as Goal | null };
-/** The buying lesson whose goal it is, to say so when a new one starts. */
+// The buying lesson whose goal it is, to say so when a new one starts.
 let saving: Step | null = null;
-/** What the device knows has been read in. */
+
 let fromDevice = false;
-/** A save from before the tutorial (one with no lessons in it) has just loaded: its player knows what it has done. A
- *  game since keeps its own lessons, so a reload mid-tutorial doesn't skip what's still to come. */
+
 export function olderGame() { learn(STEPS.filter(step => step.known()).map(step => step.id)); }
-/** A save's lessons (or, from before the tutorial, none: what it has done). A save from before the cellar's lessons
- *  (none of them in it) counts what it has done down there, lesson by lesson. */
+
 export function loadLessons(ids: readonly unknown[] | null) {
   if (!ids) { olderGame(); return; }
   learn(ids);
-  const below = STEPS.filter(step => step.stage === 3);
+  const below = STEPS.filter(step => step.stage === BELOW_STEP_STAGE_VALUE);
   if (!below.some(step => ids.includes(step.id))) learn(below.filter(step => step.known()).map(step => step.id));
   // (and one from before the arriving and fans cards, which came later, skips them if it's served soup)
   else if (!NEWER.some(id => ids.includes(id))) learn(STEPS.filter(step => NEWER.includes(step.id) && step.known()).map(step => step.id));
 }
 
 function store() {
-  try { localStorage.setItem(KEY, JSON.stringify([...learnt])); } catch { /* storage unavailable: the save still has it */ }
+  try { localStorage.setItem(KEY, JSON.stringify([...learnt])); } catch { 
+// storage unavailable: the save still has it
+ }
 }
-/** Marks lessons learnt (from the device, a save, or doing them). */
+
 export function learn(ids: readonly unknown[]) {
   if (!fromDevice) {
     // read on first use, so a save's lessons (loaded before the first tick) add to the device's rather than replace them
     fromDevice = true;
     let mine: unknown = [];
-    try { mine = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { /* storage unavailable or garbled */ }
+    try { mine = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { 
+// storage unavailable or garbled
+ }
     if (Array.isArray(mine)) for (const id of mine) if (typeof id === "string" && LESSONS.includes(id as Lesson)) learnt.add(id as Lesson);
   }
   const size2 = learnt.size;
   for (const id of ids) if (LESSONS.includes(id as Lesson)) learnt.add(id as Lesson);
   if (learnt.size !== size2) store();
 }
-/** What this player has learnt, for the save. */
+
 export const learntLessons = () => LESSONS.filter(id => learnt.has(id));
 
-/** A lesson still to learn whose turn has come. */
-const due = (step: Step) => !learnt.has(step.id) && (!step.after || learnt.has(step.after));
-/** A lesson's stage is being played, and not changing: the cellar's down in the cellar. */
-const live = (step: Step) => (step.stage ?? 1) === stage.n && !staging() && (step.stage !== 3 || level.down);
-/** The first lesson due whose spot is there. */
-const next = () => STEPS.find(step => live(step) && due(step) && step.at()) ?? null;
-/** The cellar's basics are known: its entry needs only a reminder where to start (stage.ts). */
-export const cellarKnown = () => STEPS.every(step => step.stage !== 3 || !!step.later || learnt.has(step.id));
 
-/** Seconds left of the banner saying the tutorial's complete. */
+const due = (step: Step) => !learnt.has(step.id) && (!step.after || learnt.has(step.after));
+
+const live = (step: Step) => (step.stage ?? 1) === stage.n && !staging() && (step.stage !== LIVE_STEP_STAGE_VALUE || level.down);
+
+const next = () => STEPS.find(step => live(step) && due(step) && step.at()) ?? null;
+// The cellar's basics are known: its entry needs only a reminder where to start (stage.ts).
+export const cellarKnown = () => STEPS.every(step => step.stage !== CELLAR_KNOWN_STEP_STAGE_VALUE || !!step.later || learnt.has(step.id));
+
+
 let cheer = 0;
-/** The banner for the last of the basics learnt: only ever by playing, never for a game that knew them already. */
+// The banner for the last of the basics learnt: only ever by playing, never for a game that knew them already.
 function complete(count: number) {
-  if (count === 3 && currentFight().beaten === 0) banner('Well done', 'Tutorial complete', `Now take on ${BOSSES[0].name} ${BOSSES[0].face}`);
-  else if (count === 3) banner('Well done', 'Tutorial complete', 'Four more bosses to go');
+  if (count === COMPLETE_COUNT && currentFight().beaten === 0) banner('Well done', 'Tutorial complete', `Now take on ${BOSSES[0].name} ${BOSSES[0].face}`);
+  else if (count === COMPLETE_COUNT) banner('Well done', 'Tutorial complete', 'Four more bosses to go');
   else banner('Well done', 'Tutorial complete', 'The rest is up to you. Go make it big!');
   confetti();
   unlock();
   cheer = CHEER;
 }
 
-/** Learns a lesson by playing: the last of a stage's basics completes its tutorial. */
+
 function finish(step: Step) {
   learn([step.id]);
   const count = step.stage ?? 1;
   if (!step.later && STEPS.every(step2 => (step2.stage ?? 1) !== count || !!step2.later || learnt.has(step2.id))) complete(count);
 }
-/** A price, in the goal's money (rounded up; what's saved so far, `held`, rounded down). */
+// A price, in the goal's money (rounded up; what's saved so far, `held`, rounded down).
 const cost = ({ goal2, value, held = false }: { goal2: Goal; value: number; held?: boolean }) => (goal2.inChips ? chips({ dollars: value, up: !held }) : price(value));
 
-/** Each tick: learns what's been done, and picks the lesson to show. */
+
 export function updTutorial(dt: number) {
   if (!fromDevice) learn([]); // reads in what the device knows
   if (currentFight().practice) practised = true;
@@ -448,7 +455,7 @@ export function updTutorial(dt: number) {
   const now2 = lesson.now;
   if (now2 && (now2.done?.() || (now2.read && lesson.viewed >= now2.read))) finish(now2);
   // anything bought before its turn counts when its turn comes, in order (and anything done in the cellar, down there)
-  for (const step of STEPS) if ((step.goal || (step.stage === 3 && live(step))) && step.done && due(step) && step.done()) finish(step);
+  for (const step of STEPS) if ((step.goal || (step.stage === UPD_TUTORIAL_STEP_STAGE_VALUE && live(step))) && step.done && due(step) && step.done()) finish(step);
   // what's to save up for next: said once as it starts, and shown by the cash
   const step2 = STEPS.find(step3 => step3.goal && due(step3) && live(step3)) ?? null;
   lesson.goal = step2?.goal!() ?? null;
@@ -468,7 +475,7 @@ export function updTutorial(dt: number) {
 
 // ---------- what it looks like ----------
 const GOLD = 0xFFC34A;
-/** The arrow: a gold point and shaft, baked as one mesh, pointing down at the spot. */
+
 const arrowLo = new Mesh(bakePainted([
   { geo: G.cone, at: [0, 0.25, 0], rot: [Math.PI, 0, 0], scale: [0.42, 0.5, 0.42], c: GOLD },
   { geo: G.cyl, at: [0, 0.75, 0], scale: [0.16, 0.5, 0.16], c: GOLD },
@@ -476,12 +483,9 @@ const arrowLo = new Mesh(bakePainted([
 const ringMat = new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.7, depthWrite: false });
 // just outside the spot's edge, a little over the deck's markings
 const ringLo = new Mesh(new RingGeometry(1, 1.14, 40), ringMat);
-/** The arrow and its ring. */
+
 export const guide = new Group();
-/**
- * On High, a rounded arrow with a rim and fins (so its spin shows), and a ring with soft edges (propsWorld.ts). The
- * arrow and the ring are each a group holding both versions, about the same point, so they bob, spin and pulse as one.
- */
+
 const [arrow, ring, ringHiMat] = quietly(() => {
   const group = new Group(), group2 = new Group(), material = new MeshBasicMaterial({ color: GOLD, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false });
   const ah = guideArrow(GOLD).mesh({ cast: false }), rh = new Mesh(softRing(), material);
@@ -496,12 +500,12 @@ ring.position.y = 0.03;
 guide.add(arrow, ring);
 guide.visible = false;
 scene.add(guide);
-/** How high the arrow's tip floats over the spot: low, or over the player's head where they stand on it. */
+
 const TIP = 1.2, OVER = 2.1;
 
 const bubble = document.getElementById('coach')!, head = bubble.querySelector('b')!, more = bubble.querySelector('small')!;
 const dir = bubble.querySelector<HTMLElement>('.dir')!, stars = document.getElementById('stars')!, power = document.getElementById('power')!;
-/** The bubble's size (grows in), how long it's been up, and which lesson it was drawn for. */
+
 let factor = 0, time2 = 0, drawn: Step | null = null, said = '';
 const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -509,7 +513,7 @@ const goalEl = document.getElementById('goal')!, goalIc = document.getElementByI
 const goalName = document.getElementById('goalName')!, goalN = document.getElementById('goalN')!;
 const goalBar = document.getElementById('goalBar')!;
 let goalShown = '';
-/** The goal by the cash: what's being saved up for, how much so far, and a bar filling up; gold once it's there. */
+// The goal by the cash: what's being saved up for, how much so far, and a bar filling up; gold once it's there.
 function drawGoal() {
   const goal2 = lesson.goal, have = Math.max(0, Math.floor(wallet.money));
   const key = goal2 ? `${goal2.icon}${goal2.name}${goal2.need}|${Math.min(have, goal2.need)}` : '';
@@ -526,12 +530,11 @@ function drawGoal() {
   goalEl.setAttribute('aria-label', ready ? `${goal2.name}: you can buy it now` : `Saving up for ${goal2.name}: ${cost({ goal2, value: have, held: true })} of ${cost({ goal2, value: goal2.need })}`);
 }
 
-/** A stage 3 panel's open (the gong's, Eddie's, Tommy's, Harry's), Eddie's coin's up, a fight's card, the cooking game,
- *  or a scene (on the way south, or one of the Family introducing himself): the bubble keeps out of its way. */
+
 const PANELS = ['gong', 'eddie', 'monte', 'loans', 'coin', 'fightCard', 'show', 'way', 'meet'].map(id => document.getElementById(id));
 const panelUp = () => PANELS.some(element => element && !element.hidden);
 
-/** Each frame: places the arrow, ring and bubble for the lesson showing (main.ts; it needs the camera). */
+
 export function drawTutorial(dt: number) {
   drawGoal();
   const now2 = lesson.now, spot = now2?.at();

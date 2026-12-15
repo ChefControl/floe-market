@@ -1,6 +1,6 @@
-// The land, sea and sky past the playable area (backdrop.ts, village.ts), the roads carried on past their ends, and
-// the beach's blended edges (beachEdge.ts): there for the wide shots, never over where anyone walks, cheap, the same
-// every visit, and in step with the seasons, the night and the graphics setting.
+
+
+
 import { type InstancedMesh, Matrix4, Mesh, type MeshLambertMaterial, type Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
@@ -9,7 +9,7 @@ type Game = Awaited<ReturnType<typeof loadGame>>;
 const STAGE2 = bought(...MARKET, 'sushi', ...FLOE_SUSHI);
 const WINTER = 0, SPRING = 1, SUMMER = 2, AUTUMN = 3;
 const meshes = (object: Object3D) => { const all: Mesh[] = []; object.traverse(object2 => { if (object2 instanceof Mesh) all.push(object2); }); return all; };
-/** Every corner of a group's meshes, in the world (one drawn many times: each of its copies' corners). */
+
 function corners(object: Object3D) {
   const out: Vector3[] = [], at = new Matrix4();
   object.updateWorldMatrix(true, true);
@@ -24,7 +24,7 @@ function corners(object: Object3D) {
   return out;
 }
 const named = (game: Game, name: string) => game.render.scene.getObjectByName(name)!;
-/** Loads the game with the graphics already chosen on this device. */
+
 async function loadWith(other: 'potato' | 'low' | 'high', save?: Parameters<typeof loadGame>[0]) {
   const get = Storage.prototype.getItem;
   const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
@@ -134,8 +134,8 @@ describe('the backdrop', () => {
     let { backdrop } = await import('../src/backdrop');
     expect([backdrop.pines.children.length, backdrop.clouds.children.length]).toEqual([0, 0]);
     expect((named(point, 'beachEdge').children[2] as Mesh).geometry.attributes.position.count).toBe(0);
-    point.stage.setNight(1); // (nothing to fade)
-    // one that goes there hides them, and Low and High show them
+    point.stage.setNight(1); 
+    
     const game = await loadWith('high', { tiles: STAGE2, season: SUMMER });
     game.run(0.1);
     ({ backdrop } = await import('../src/backdrop'));

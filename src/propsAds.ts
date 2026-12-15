@@ -1,8 +1,8 @@
-// The marketing campaigns' props on High graphics (graphics.ts), built with the kit (kit.ts) the way the people are:
-// rounded cases and frames, knobs, grilles, bolts, hinges, cables and tripod joints, painted and baked. Each builds a
-// `Build` in its ad's own space (ads.ts), around the Low parts it stands in for; the canvas faces (the screens, the
-// posters, the covers) stay as they are and these frame them. Call them inside `quietly` (kit.ts).
-// Also the little drawings that replace the emoji painted into the campaigns' canvases, on Low and High alike.
+
+
+
+
+
 import {
   Euler, ExtrudeGeometry, type BufferGeometry, Matrix4, Quaternion, type Shape, TorusGeometry, TubeGeometry, Vector3,
   CatmullRomCurve3,
@@ -10,35 +10,43 @@ import {
 import { drawIcon } from './icons';
 import { Build, K, quietly, rbox, shade, tube } from './kit';
 
+const FLYER_STACK_STEP_COUNT = 5;
+const CRITIC_TABLE_FINE_COUNT = 5;
+const CRITIC_TABLE_FINE_COUNT_2 = 7;
+const GUIDE_PEDESTAL_FINE_COUNT = 4;
+const XZ_FINE_COUNT = 3;
+const STAR_PATH_STEP_COUNT = 10;
+
+
 type V3 = [x: number, y: number, z: number];
 
 const INK = 0x1B2430, NAVY = 0x23384A, SLATE = 0x2C3A47, CHROME = 0xC9D3DA, STEEL = 0x8A98A4, GOLD = 0xF2C14E;
 const RUBBER = 0x161C24, GLASS = 0x2B4A6A, CREAM = 0xF4F1E8, SNOW = 0xFFFFFF;
 
-// ---------- helpers ----------
-/** Thin rings and half rings (a handle's arch), shared. */
+
+
 const RIM = quietly(() => new TorusGeometry(1, 0.03, 4, 24));
 const BAND = quietly(() => new TorusGeometry(1, 0.08, 5, 24));
 const ARCH = quietly(() => new TorusGeometry(1, 0.1, 5, 12, Math.PI));
 const HOUSING = quietly(() => new TorusGeometry(1, 0.1, 6, 28));
 
-/** Adds `sub` to `b`, moved to (x, y, z) and turned by (rx, ry, rz). */
+
 function put({ build, sub, x, y, z, rx = 0, ry = 0, rz = 0 }: { build: Build; sub: Build; x: number; y: number; z: number; rx?: number; ry?: number; rz?: number }) {
   return build.addAll(sub, new Matrix4().makeRotationFromEuler(new Euler(rx, ry, rz)).setPosition(x, y, z));
 }
 const UP = new Vector3(0, 1, 0);
-/** A round rod `r` thick from `a` to `z`. */
+
 function rod({ build, radius, color: color2, v3, z, sides = 6 }: { build: Build; radius: number; color: number; v3: V3; z: V3; sides?: number }) {
   const vector = new Vector3(z[0] - v3[0], z[1] - v3[1], z[2] - v3[2]), len = vector.length();
   const angles = new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(UP, vector.normalize()));
   return build.add({ geo: tube({ top: radius, bottom: radius, height: len, sides }), color: color2, x: (v3[0] + z[0]) / 2, y: (v3[1] + z[1]) / 2, z: (v3[2] + z[2]) / 2, rot: [angles.x, angles.y, angles.z] });
 }
-/** Where a point `p` of a part ends up once the part is at `at` and turned by Euler `rot`. */
+
 const moved = (v3: V3, at: V3, rot: V3): V3 => {
   const vector = new Vector3(...v3).applyEuler(new Euler(...rot));
   return [vector.x + at[0], vector.y + at[1], vector.z + at[2]];
 };
-/** Four strips framing a `w` by `h` opening centred on (x, y), `t` wide and `d` deep, its middle `z` out. */
+
 function frame({ build, color: color2, x, y, z, width, height, time, depth: distance, radius = 0.008 }: { build: Build; color: number; x: number; y: number; z: number; width: number; height: number; time: number; depth: number; radius?: number }) {
   build.add({ geo: rbox({ width: width + time * 2, height: time, depth: distance, radius }), color: color2, x, y: y + height / 2 + time / 2, z });
   build.add({ geo: rbox({ width: width + time * 2, height: time, depth: distance, radius }), color: color2, x, y: y - height / 2 - time / 2, z });
@@ -46,13 +54,13 @@ function frame({ build, color: color2, x, y, z, width, height, time, depth: dist
   build.add({ geo: rbox({ width: time, height, depth: distance, radius }), color: color2, x: x + width / 2 + time / 2, y, z });
   return build;
 }
-/** A knob facing +z: a short ridged drum with a cap. */
+
 function knob({ build, color: color2, x, y, z, radius }: { build: Build; color: number; x: number; y: number; z: number; radius: number }) {
   build.add({ geo: tube({ top: radius, bottom: radius * 1.08, height: radius * 0.8, sides: 12 }), color: color2, x, y, z: z + radius * 0.4, rot: [Math.PI / 2, 0, 0] });
   build.add({ geo: K.dot, color: shade(color2, 1.3), x, y: y + radius * 0.45, z: z + radius * 0.85, rot: null, scale: radius * 0.18 });
   return build;
 }
-/** A High prop as one mesh casting shadows, and its small details as another that doesn't. */
+
 export function twoMeshes({ b, fine }: { b: Build; fine?: Build }) {
   const mesh2 = b.mesh({ cast: true });
   if (fine && !fine.empty) mesh2.add(fine.mesh({ cast: false }));
@@ -61,7 +69,7 @@ export function twoMeshes({ b, fine }: { b: Build; fine?: Build }) {
 
 // ======================= the market (stage 1) =======================
 
-/** Tape over the posters' top corners and a tack in each bottom one; `at` is each poster's middle and tilt. */
+
 export function posterTape(at: [x: number, y: number, rz: number][], width: number, height: number) {
   const build = new Build();
   for (const [x, y, rz] of at) {
@@ -75,7 +83,7 @@ export function posterTape(at: [x: number, y: number, rz: number][], width: numb
   return build;
 }
 
-/** A flyer `w` by `d`, lying flat on its middle: white paper with the market's band and a fish printed on top. */
+
 export function flyerSheet({ width = 0.2, distance = 0.28, time = 0.01, ink = 0x2EC4B6 }: { width?: number; distance?: number; time?: number; ink?: number } = {}) {
   return new Build()
     .add({ geo: rbox({ width, height: time, depth: distance, radius: Math.min(0.004, time / 2) }), color: 0xFFFFFF, x: 0, y: 0, z: 0 })
@@ -84,14 +92,14 @@ export function flyerSheet({ width = 0.2, distance = 0.28, time = 0.01, ink = 0x
     .add({ geo: rbox({ width: width - 0.06, height: 0.003, depth: 0.012, radius: 0.001 }), color: 0xB8C4CC, x: 0, y: time / 2, z: 0.08 })
     .add({ geo: rbox({ width: width - 0.09, height: 0.003, depth: 0.012, radius: 0.001 }), color: 0xB8C4CC, x: 0, y: time / 2, z: 0.105 });
 }
-/** The stack of flyers in the promoter's hand. */
+
 export function flyerStack() {
   const build = new Build();
-  for (let i = 0; i < 5; i++) put({ build, sub: flyerSheet({ width: 0.2, distance: 0.28, time: 0.014 }), x: (i % 2) * 0.006, y: -0.39 + i * 0.015, z: 0.05 - (i % 3) * 0.004, rx: 0, ry: (i % 2 - 0.5) * 0.04 });
+  for (let i = 0; i < FLYER_STACK_STEP_COUNT; i++) put({ build, sub: flyerSheet({ width: 0.2, distance: 0.28, time: 0.014 }), x: (i % 2) * 0.006, y: -0.39 + i * 0.015, z: 0.05 - (i % 3) * 0.004, rx: 0, ry: (i % 2 - 0.5) * 0.04 });
   return build;
 }
 
-/** The crate the radio stands on (0.55 by 0.4 by 0.45, its base at 0): slats, corner posts and a lid of boards. */
+
 export function radioCrate() {
   const build = new Build(), wood = 0x9C6644, dark = shade(wood, 0.62), fine = new Build();
   build.add({ geo: rbox({ width: 0.5, height: 0.37, depth: 0.4, radius: 0.01 }), color: dark, x: 0, y: 0.19, z: 0 });
@@ -107,10 +115,7 @@ export function radioCrate() {
   return { b: build, fine };
 }
 
-/**
- * The retro radio (in the bouncing `set`, its base at 0): a rounded red case with a chrome trim round its front, a
- * chrome ring and bars over the speaker, knobs over the painted ones, an arched handle and a telescopic antenna.
- */
+
 export function radioSet() {
   const build = new Build(), fine = new Build(), red = 0xC0392B, cy = 0.18, fz = 0.131;
   build.add({ geo: rbox({ width: 0.62, height: 0.36, depth: 0.26, radius: 0.06 }), color: red, x: 0, y: cy, z: 0 });
@@ -136,10 +141,7 @@ export function radioSet() {
   return { b: build, fine };
 }
 
-/**
- * The giant phone on its stand: a rounded base on rubber feet, a pole with a collar, a cradle the phone sits in, and
- * the phone itself, rounded, with its front camera, speaker, home bar, side buttons and a camera bump on the back.
- */
+
 export function bigPhone() {
   const build = new Build(), fine = new Build(), body = INK, stand = NAVY;
   build.add({ geo: rbox({ width: 0.5, height: 0.05, depth: 0.32, radius: 0.02 }), color: stand, x: 0, y: 0.03, z: 0 });
@@ -160,13 +162,10 @@ export function bigPhone() {
   for (const [x, y] of [[-0.21, 1.54], [-0.21, 1.46], [-0.13, 1.54]]) fine.add({ geo: tube({ top: 0.025, bottom: 0.025, height: 0.012, sides: 12 }), color: RUBBER, x, y, z: -0.047, rot: [Math.PI / 2, 0, 0] });
   return { b: build, fine };
 }
-/** Snow along the phone's top, for winter. */
+
 export const phoneSnow = () => new Build().add({ geo: rbox({ width: 0.58, height: 0.03, depth: 0.06, radius: 0.012 }), color: SNOW, x: 0, y: 1.69, z: 0 });
 
-/**
- * The billboard: its cream backing with a raised, bolted frame round the art, rails across its back, posts on concrete
- * footings braced with a cross of timbers, and lamps on arms over the top.
- */
+
 export function billboardFrame() {
   const build = new Build(), fine = new Build(), wood = 0x6B4A35, cy = 2.05;
   build.add({ geo: rbox({ width: 2.85, height: 1.5, depth: 0.06, radius: 0.02 }), color: CREAM, x: 0, y: cy, z: 0 });
@@ -190,17 +189,14 @@ export function billboardFrame() {
   build.add({ geo: rbox({ width: 2.3, height: 0.06, depth: 0.05, radius: 0.015 }), color: shade(wood, 0.9), x: 0, y: 1.24, z: -0.12 });
   return { b: build, fine };
 }
-/** Snow along the billboard's top and on its lamps, for winter. */
+
 export function billboardSnow() {
   const build = new Build().add({ geo: rbox({ width: 2.85, height: 0.05, depth: 0.09, radius: 0.02 }), color: SNOW, x: 0, y: 2.825, z: 0 });
   for (const scale2 of [-1, 1]) build.add({ geo: rbox({ width: 0.2, height: 0.03, depth: 0.12, radius: 0.012 }), color: SNOW, x: scale2 * 0.7, y: 2.9, z: 0.2, rot: [0.5, 0, 0] });
   return build;
 }
 
-/**
- * The newspaper box: a rounded blue body with a dark frame round its window, a hinge along the window's top and a pull
- * handle under it, the return slot, the coin box on top with its slot and price plate, on legs with foot pads.
- */
+
 export function newsBox() {
   const build = new Build(), fine = new Build(), blue = 0x2F6FD0, rim = shade(blue, 0.62);
   build.add({ geo: rbox({ width: 0.56, height: 0.84, depth: 0.46, radius: 0.04 }), color: blue, x: 0, y: 0.58, z: 0 });
@@ -221,15 +217,12 @@ export function newsBox() {
   fine.add({ geo: rbox({ width: 0.14, height: 0.035, depth: 0.004, radius: 0.002 }), color: GOLD, x: -0.08, y: 1.03, z: 0.181 });
   return { b: build, fine };
 }
-/** Snow on the newspaper box, for winter. */
+
 export const newsSnow = () => new Build()
   .add({ geo: rbox({ width: 0.54, height: 0.03, depth: 0.44, radius: 0.015 }), color: SNOW, x: 0, y: 1.01, z: 0 })
   .add({ geo: rbox({ width: 0.4, height: 0.03, depth: 0.3, radius: 0.015 }), color: SNOW, x: 0, y: 1.072, z: 0.02 });
 
-/**
- * The TV out in the snow: a rounded case with a lip round the screen, a badge and a power light, a bulge at the back,
- * on posts with collars and rubber-capped feet, and its power cable down to a box on the ground.
- */
+
 export function bigTV() {
   const build = new Build(), fine = new Build(), cy = 1.6;
   build.add({ geo: rbox({ width: 2.0, height: 1.18, depth: 0.1, radius: 0.04 }), color: INK, x: 0, y: cy, z: 0 });
@@ -251,13 +244,10 @@ export function bigTV() {
   fine.add({ geo: rbox({ width: 0.12, height: 0.07, depth: 0.09, radius: 0.02 }), color: 0x56636F, x: 1.22, y: 0.035, z: -0.36 });
   return { b: build, fine };
 }
-/** Snow along the TV's top, for winter. */
+
 export const tvSnow = () => new Build().add({ geo: rbox({ width: 1.98, height: 0.035, depth: 0.1, radius: 0.015 }), color: SNOW, x: 0, y: 2.205, z: 0 });
 
-/**
- * The blogger's camera (in the person's own space, held up to their face): a rounded body with a grip, a prism hump,
- * a flash on the hot shoe, a mode dial and shutter, and a lens with a focus ring and glass.
- */
+
 export function bloggerCamera() {
   const build = new Build(), fine = new Build();
   build.add({ geo: rbox({ width: 0.28, height: 0.18, depth: 0.12, radius: 0.03 }), color: INK, x: 0, y: 1.06, z: 0.36 });
@@ -277,10 +267,7 @@ export function bloggerCamera() {
 
 // ======================= the restaurant (stage 2) =======================
 
-/**
- * The chalk A-frame: each board (`s` 1 the front, -1 the back, turned as the plain ones) a wooden panel with a raised
- * frame round its chalkboard, a chalk tray with chalk on the front one, a hinge along the top and chains between.
- */
+
 export function aFrame() {
   const build = new Build(), fine = new Build(), wood = 0x8A5A3B, chalk = 0x2D3B36;
   for (const scale2 of [-1, 1]) {
@@ -305,13 +292,10 @@ export function aFrame() {
   for (const x of [-0.33, 0.33]) rod({ build: fine, radius: 0.006, color: STEEL, v3: [x, 0.3, -0.165], z: [x, 0.3, 0.165], sides: 5 });
   return { b: build, fine };
 }
-/** Snow along the A-frame's top, for winter. */
+
 export const aFrameSnow = () => new Build().add({ geo: rbox({ width: 0.74, height: 0.05, depth: 0.13, radius: 0.022 }), color: SNOW, x: 0, y: 1.06, z: 0 });
 
-/**
- * A paper lantern's trimmings (in its own swaying space, the paper's middle at 0): ribs round the paper, rounded caps
- * with rims, a brass knob, a hook and the cord it hangs by, and a knot and tassel under it.
- */
+
 export function lanternTrim() {
   const build = new Build(), dark = INK, rib = shade(0xD63A2A, 0.62);
   for (const y of [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3]) {
@@ -331,7 +315,7 @@ export function lanternTrim() {
   return build;
 }
 
-/** The ring light's stand: tripod legs (`legs`: where each plain leg sits and its tilt) with feet and a hub, a two-part pole with a clamp, a housing behind the ring, and the phone in its holder. */
+
 export function ringStand(legs: { at: V3; rot: V3 }[]) {
   const build = new Build(), fine = new Build(), metal = SLATE;
   for (const { at, rot } of legs) {
@@ -358,7 +342,7 @@ export function ringStand(legs: { at: V3; rot: V3 }[]) {
   return { b: build, fine };
 }
 
-/** The critic's table: a round top with a rim on a pedestal, a plate of nigiri with chopsticks, the notebook and a pen. */
+
 export function criticTable() {
   const build = new Build(), fine = new Build(), wood = 0x7A4A30, dark = 0x5B3424;
   build.add({ geo: tube({ top: 0.38, bottom: 0.38, height: 0.05, sides: 18 }), color: wood, x: 0.15, y: 0.74, z: 0 });
@@ -376,12 +360,12 @@ export function criticTable() {
   for (const dz of [0, 0.018]) fine.add({ geo: tube({ top: 0.004, bottom: 0.006, height: 0.24, sides: 5 }), color: 0xC9A66B, x: 0.27, y: 0.79, z: 0.235 + dz, rot: [0, 0, Math.PI / 2] });
   // the notebook, its spiral and lines, and a pen
   fine.add({ geo: rbox({ width: 0.16, height: 0.02, depth: 0.22, radius: 0.004 }), color: CREAM, x: 0.12, y: 0.775, z: -0.16 });
-  for (let i = 0; i < 5; i++) fine.add({ geo: rbox({ width: 0.1, height: 0.002, depth: 0.008, radius: 0.001 }), color: 0xA8B2BA, x: 0.13, y: 0.786, z: -0.22 + i * 0.03 });
-  for (let i = 0; i < 7; i++) fine.add({ geo: RIM, color: SLATE, x: 0.045, y: 0.786, z: -0.25 + i * 0.03, rot: [0, Math.PI / 2, 0], scale: 0.012 });
+  for (let i = 0; i < CRITIC_TABLE_FINE_COUNT; i++) fine.add({ geo: rbox({ width: 0.1, height: 0.002, depth: 0.008, radius: 0.001 }), color: 0xA8B2BA, x: 0.13, y: 0.786, z: -0.22 + i * 0.03 });
+  for (let i = 0; i < CRITIC_TABLE_FINE_COUNT_2; i++) fine.add({ geo: RIM, color: SLATE, x: 0.045, y: 0.786, z: -0.25 + i * 0.03, rot: [0, Math.PI / 2, 0], scale: 0.012 });
   fine.add({ geo: tube({ top: 0.007, bottom: 0.007, height: 0.15, sides: 6 }), color: NAVY, x: 0.24, y: 0.775, z: -0.14, rot: [Math.PI / 2, 0, 0.5] });
   return { b: build, fine };
 }
-/** The critic's chair (the seat's top 0.5 up, where they sit): a seat on four legs, its back with posts and slats. */
+
 export function criticChair() {
   const build = new Build(), wood = 0x5B3424;
   build.add({ geo: rbox({ width: 0.38, height: 0.08, depth: 0.38, radius: 0.025 }), color: wood, x: -0.5, y: 0.46, z: 0 });
@@ -393,10 +377,7 @@ export function criticChair() {
   return build;
 }
 
-/**
- * The magazine rack: rounded sides with knobs on top and feet, shelves with a lip along the front, rails at the back,
- * and pages behind each cover (`covers`: each cover's middle, tilted back as the plain ones).
- */
+
 export function rack(covers: V3[]) {
   const build = new Build(), fine = new Build(), wood = 0x7A4A30;
   for (const scale2 of [-1, 1]) {
@@ -415,10 +396,7 @@ export function rack(covers: V3[]) {
   return { b: build, fine };
 }
 
-/**
- * The cooking show's tripod (the plain legs' places and tilts): legs with clamps and rubber feet, a spreader, and the
- * pan base the camera sits on.
- */
+
 export function tripod(legs: { at: V3; rot: V3 }[], len: number, top: number) {
   const build = new Build(), fine = new Build(), metal = SLATE;
   for (const { at, rot } of legs) {
@@ -431,10 +409,7 @@ export function tripod(legs: { at: V3; rot: V3 }[], len: number, top: number) {
   build.add({ geo: tube({ top: 0.07, bottom: 0.07, height: 0.04, sides: 12 }), color: metal, x: 0, y: top - 0.015, z: 0 });
   return { b: build, fine };
 }
-/**
- * The TV camera (in its panning head, its base at -0.03): a rounded body with a control panel, a lens with a focus
- * ring, a hood and glass, a viewfinder with an eyecup, a carry handle, a seat under the tally light, and the pan handle.
- */
+
 export function tvCamera() {
   const build = new Build(), fine = new Build(), body = 0x3C4C58;
   build.add({ geo: rbox({ width: 0.3, height: 0.3, depth: 0.55, radius: 0.045 }), color: body, x: 0, y: 0.12, z: 0 });
@@ -456,10 +431,7 @@ export function tvCamera() {
   rod({ build: fine, radius: 0.022, color: RUBBER, v3: [-0.15, -0.11, -0.59], z: [-0.18, -0.135, -0.68] });
   return { b: build, fine };
 }
-/**
- * The studio light (around the plain one at `x`, `z`): a weighted base and pole, a housing behind the glowing panel
- * with barn doors, and the ON AIR sign's box (turned `signY`, at `signAt`) on a rod over it.
- */
+
 export function studioLight({ x, z, signAt, signY }: { x: number; z: number; signAt: V3; signY: number }) {
   const build = new Build(), fine = new Build(), dark = INK;
   build.add({ geo: tube({ top: 0.17, bottom: 0.2, height: 0.04, sides: 14 }), color: SLATE, x, y: 0.02, z: z - 0.08 });
@@ -477,18 +449,15 @@ export function studioLight({ x, z, signAt, signY }: { x: number; z: number; sig
   return { b: build, fine };
 }
 
-/**
- * The gourmet guide's pedestal and book: a plinth, a fluted column with a gold band, a moulding under the gold cap, and
- * the red book (turned as the plain one) with its pages, spine, a gold star on the cover and a ribbon.
- */
+
 export function guidePedestal(star: Shape) {
   const build = new Build(), fine = new Build(), stone = CREAM;
   build.add({ geo: rbox({ width: 0.54, height: 0.08, depth: 0.54, radius: 0.02 }), color: shade(stone, 0.9), x: 0, y: 0.04, z: 0 });
   build.add({ geo: rbox({ width: 0.44, height: 0.8, depth: 0.44, radius: 0.03 }), color: stone, x: 0, y: 0.48, z: 0 });
   build.add({ geo: rbox({ width: 0.46, height: 0.03, depth: 0.46, radius: 0.01 }), color: GOLD, x: 0, y: 0.15, z: 0 });
-  for (let index = 0; index < 4; index++) {
+  for (let index = 0; index < GUIDE_PEDESTAL_FINE_COUNT; index++) {
     for (const object of [-0.12, 0, 0.12]) {
-      const [x, z] = index < 2 ? [object, (index ? 1 : -1) * 0.221] : [(index === 3 ? 1 : -1) * 0.221, object];
+      const [x, z] = index < 2 ? [object, (index ? 1 : -1) * 0.221] : [(index === XZ_FINE_COUNT ? 1 : -1) * 0.221, object];
       fine.add({ geo: rbox({ width: index < 2 ? 0.03 : 0.006, height: 0.62, depth: index < 2 ? 0.006 : 0.03, radius: 0.002 }), color: shade(stone, 0.86), x, y: 0.52, z });
     }
   }
@@ -508,7 +477,7 @@ export function guidePedestal(star: Shape) {
   return { b: build, fine };
 }
 
-/** The flags' pegs on the string (`at`: each flag's top middle), and a bracket on the wall at each end (`X`, at `y`). */
+
 export function flagPegs({ at, offsetX, y, wall }: { at: [x: number, y: number][]; offsetX: number; y: number; wall: number }) {
   const build = new Build();
   for (const [x, top] of at) for (const scale2 of [-1, 1]) build.add({ geo: rbox({ width: 0.022, height: 0.05, depth: 0.022, radius: 0.006 }), color: 0xC9A66B, x: x + scale2 * 0.12, y: top + 0.005, z: 0 });
@@ -520,7 +489,7 @@ export function flagPegs({ at, offsetX, y, wall }: { at: [x: number, y: number][
   return build;
 }
 
-/** A flag's plane `w` by `h`, rippled as if it had a breeze through it (for the waving flags on High). */
+
 export function rippled<Item extends BufferGeometry>(point: Item, width: number) {
   const pos = point.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -531,9 +500,9 @@ export function rippled<Item extends BufferGeometry>(point: Item, width: number)
   return point;
 }
 
-// ======================= drawings for the canvases =======================
-// Drawn the way icons.ts draws its icons (bold flat shapes, an ink outline), in a box from -50 to 50 each way; icons.ts
-// has most of the campaigns' emoji already, and these are the rest.
+
+
+
 type Ctx = CanvasRenderingContext2D;
 const OUTLINE = '#1B2733', TAU = Math.PI * 2;
 function solid(context: Ctx, color: string, path: () => void) {
@@ -544,9 +513,9 @@ function flat(context: Ctx, color: string, path: () => void) {
 }
 const dot = ({ context, x, y, radius }: { context: Ctx; x: number; y: number; radius: number }) => { context.moveTo(x + radius, y); context.arc(x, y, radius, 0, TAU); };
 
-/** A five-pointed star of radius `r`. */
+
 function starPath({ context, x, y, radius }: { context: Ctx; x: number; y: number; radius: number }) {
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < STAR_PATH_STEP_COUNT; i++) {
     const angle = -Math.PI / 2 + i * Math.PI / 5, factor = i % 2 ? radius * 0.45 : radius;
     if (i) context.lineTo(x + Math.cos(angle) * factor, y + Math.sin(angle) * factor); else context.moveTo(x + Math.cos(angle) * factor, y + Math.sin(angle) * factor);
   }
@@ -554,7 +523,7 @@ function starPath({ context, x, y, radius }: { context: Ctx; x: number; y: numbe
 }
 
 const OWN: Record<string, (context: Ctx) => void> = {
-  /** 🐠 A yellow reef fish with blue stripes and an orange tail. */
+  
   '🐠': context => {
     solid(context, '#F08A24', () => { context.moveTo(-18, 0); context.lineTo(-46, -22); context.lineTo(-38, 0); context.lineTo(-46, 22); context.closePath(); });
     solid(context, '#F08A24', () => { context.moveTo(-14, -18); context.quadraticCurveTo(0, -46, 22, -20); context.closePath(); });
@@ -567,7 +536,7 @@ const OWN: Record<string, (context: Ctx) => void> = {
     solid(context, '#FFFFFF', () => dot({ context, x: 26, y: -6, radius: 6.5 }));
     flat(context, OUTLINE, () => dot({ context, x: 28, y: -6, radius: 3.2 }));
   },
-  /** 💗 A pink heart with a shine. */
+  
   '💗': context => {
     solid(context, '#FF5C8A', () => {
       context.moveTo(0, 38);
@@ -578,7 +547,7 @@ const OWN: Record<string, (context: Ctx) => void> = {
     });
     flat(context, 'rgba(255,255,255,.7)', () => context.ellipse(-24, -20, 8, 12, -0.6, 0, TAU));
   },
-  /** 🎵 A quaver: a round head, its stem and flag, outlined in white so it reads over anything. */
+  // 🎵 A quaver: a round head, its stem and flag, outlined in white so it reads over anything.
   '🎵': context => {
     const note = () => {
       context.moveTo(-6, 26); context.ellipse(-18, 26, 16, 11, -0.4, 0, TAU);
@@ -591,7 +560,7 @@ const OWN: Record<string, (context: Ctx) => void> = {
     context.fillStyle = '#23384A'; context.beginPath(); context.ellipse(-18, 26, 14, 10, -0.4, 0, TAU); context.fill();
     context.strokeStyle = OUTLINE; context.lineWidth = 4;
   },
-  /** 😋 A happy face licking its lips. */
+  
   '😋': context => {
     solid(context, '#FFD24A', () => dot({ context, x: 0, y: 0, radius: 44 }));
     context.lineWidth = 6;
@@ -601,7 +570,7 @@ const OWN: Record<string, (context: Ctx) => void> = {
     solid(context, '#E85D75', () => { context.moveTo(18, 24); context.ellipse(10, 24, 9, 8, 0.3, 0, TAU); });
     flat(context, 'rgba(242,120,90,.45)', () => { dot({ context, x: -28, y: 10, radius: 7 }); dot({ context, x: 28, y: 8, radius: 7 }); });
   },
-  /** 🍣 A piece of nigiri: rice under a slice of salmon. */
+  
   '🍣': context => {
     solid(context, '#FFFDF5', () => { context.moveTo(-34, 4); context.roundRect(-34, -2, 68, 30, 12); });
     solid(context, '#FF8A5C', () => { context.moveTo(-40, -20); context.roundRect(-40, -22, 80, 26, 13); });
@@ -611,7 +580,7 @@ const OWN: Record<string, (context: Ctx) => void> = {
   },
 };
 
-/** Draws the picture for `icon` (an emoji) centred on (x, y), `size` across, as icons.ts does for the rest. */
+
 export function adIcon({ context, icon, x, y, size }: { context: Ctx; icon: string; x: number; y: number; size: number }) {
   const own = OWN[icon];
   if (!own) { drawIcon({ context, icon, x, y, size }); return; }
@@ -622,7 +591,7 @@ export function adIcon({ context, icon, x, y, size }: { context: Ctx; icon: stri
   context.restore();
 }
 
-/** A row of `n` gold stars, centred on (x, y), each `size` across: the five-star ratings. */
+
 export function starRow({ context, x, y, size, count: count2 = 5, color = '#F2A81D' }: { context: Ctx; x: number; y: number; size: number; count?: number; color?: string }) {
   context.save();
   context.fillStyle = color; context.strokeStyle = shadeCss(color); context.lineWidth = Math.max(1, size / 14); context.lineJoin = 'round';
@@ -631,7 +600,7 @@ export function starRow({ context, x, y, size, count: count2 = 5, color = '#F2A8
   }
   context.restore();
 }
-/** A darker edge for the stars. */
+
 const shadeCss = (hex: string) => '#' + shade(parseInt(hex.slice(1), 16), 0.72).toString(16).padStart(6, '0');
 
 function positionAt([x, y, z]: number[]) { return { x, y, z }; }

@@ -1,25 +1,25 @@
-// Mama Moray's Honest Chanko (stage 3): the Family's chanko restaurant out front, through the arena's south doorway.
-// What the pot can't hold, once the ledge is stocked, goes to her (fight.ts, toResto): the bowls ride the hearth
-// room's bowl line (bowlLine.ts; she gets none till it's bought) past the stall, under the arena's wall, and come up
-// through a slot in her counter, and loop round it, and the fans on its stools take them as they pass; she keeps the till, and pays a cut of
-// each bowl (the Family keeps the rest). The fans eat at the counter and at tables down the hall and its dining wing,
-// each table's nabe on its burner, as many of them in as there's been chanko lately.
-//
-// It starts a wreck, and is put right level by level of Fix up the arena (stageOf, lookOf, dress): at 0 and 1 toppled
-// tables, rubble, gaps in the floor, cobwebs and a torn curtain, shut; from 2 to 4 being cleared, still shut: the
-// rubble stacked, a broom and a bucket, then the floor patched and the tables up, then the stools; at 5 patched and
-// open, Mama at her till ("Open for business, dear."), and only then does she take her cut. She opens with the bowl
-// slide (beating the second boss opens it), however fixed up the arena, and her place is dressed to match
-// (fight.ts's restoLevel: 5 at least once she's open, 4 at most till then); then its looks: at 6 a back-street joint, plank walls,
-// paper lanterns and a plain counter; at 7 Mama's touch, framed sumo photos and the family's portrait, red lanterns strung
-// along the walls and checked cloths on the tables; at 8 the Family's front, dark panelling with a thin gold line, slim
-// purple banners with a gold fish, a lacquered board and a dark counter. Shut or open, its hall's always walkable, to
-// the restroom. Each level's close-up waits for the arena's (spotlight.ts, spotBusy). Its sound is restoSound.ts.
-//
-// Its restroom, off the wing, has two stalls: the first's in use, the second's out of order at every level, taped
-// across, its toilet taped up, a bare bulb over it on a wire; and its back is the doorman's door into the Undertow
-// (southDoor.ts, which tears the tape and flickers the bulb). Once the second boss is beaten, a pink light leaks under
-// it. Everything's made on dice of its own (never the game's luck), the first time stage 3's dressed.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import {
   AdditiveBlending, CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, type Material, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, type Object3D, PlaneGeometry, RepeatWrapping, TorusGeometry, TubeGeometry, Vector3,
@@ -46,49 +46,78 @@ import { bubble } from './speech';
 import { popText } from './ui';
 import { crowdStyle } from './wardrobe';
 
-/** Everything here: in the cellar from the start, empty till stage 3's first dressed. */
+const GINGHAM_STEP_COUNT = 4;
+const PANELLING_STEP_COUNT = 18;
+const NOREN_OF_STEP_COUNT = 6;
+const SHOP_NOREN_OF_STEP_COUNT = 7;
+const BUILD_ROTATION_COUNT = 5;
+const BUILD_STEP_COUNT = 6;
+const BUILD_STEP_COUNT_2 = 12;
+const BUILD_RUIN_ROTATION_COUNT = 5;
+const BUILD_RUIN_STEP_COUNT = 3;
+const BUILD_RUIN_STEP_COUNT_2 = 5;
+const WEB_ANGLE_LIMIT = 8;
+const WEB_FIRST_LIMIT = 8;
+const TILES_STEP_COUNT = 4;
+const STAGE_OF_COUNT = 6;
+const STAGE_OF_COUNT_2 = 5;
+const LOOK_OF_COUNT = 8;
+const LOOK_OF_COUNT_2 = 7;
+const DRESS_ST_LIMIT = 3;
+const DRESS_CLEARED_LIMIT = 3;
+const UPD_RESTO_STAGE_N_VALUE = 3;
+const TAKER_THRESHOLD = 0.01;
+const TAKER_THRESHOLD_2 = 0.12;
+const EATING_DINER_EAT_THRESHOLD = 8.5;
+const UPD_RESTO_THRESHOLD_LIMIT = 3;
+const UPD_RESTO_CHIPS_LIMIT = 10;
+const LIT_THRESHOLD = 0.6;
+const UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD = 0.5;
+
+
+
 export const resto = apart(() => new Group(), dice(0x4E570));
 cellar.add(resto);
 
 const compute = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const lam = (color: number, emissive = 0) => new MeshLambertMaterial({ color, emissive });
 const add = <Item extends Object3D>(object: Object3D, object2: Item) => { object.add(object2); return object2; };
-/** A box `sx` by `sy` by `sz` with its middle at (x, y, z), y up from the cellar's floor. */
+
 function box({ object, material: model, x, y, z, sx, sy, sz, cast = true }: { object: Object3D; material: number | Material; x: number; y: number; z: number; sx: number; sy: number; sz: number; cast?: boolean }) {
   const mesh2 = add(object, mesh({ geo: G.box, material: model, x, y: CY + y, z, cast })); mesh2.scale.set(sx, sy, sz); return mesh2;
 }
-/** A round thing `r` in radius and `h` high, its middle at (x, y, z). */
+
 function cyl({ object, material: model, x, y, z, radius, height, cast = true }: { object: Object3D; material: number | Material; x: number; y: number; z: number; radius: number; height: number; cast?: boolean }) {
   const mesh2 = add(object, mesh({ geo: G.cyl, material: model, x, y: CY + y, z, cast })); mesh2.scale.set(radius, height, radius); return mesh2;
 }
 function ball({ object, material: model, x, y, z, sx, sy = sx, sz = sx }: { object: Object3D; material: number | Material; x: number; y: number; z: number; sx: number; sy?: number; sz?: number }) {
   const mesh2 = add(object, mesh({ geo: G.sphere, material: model, x, y: CY + y, z })); mesh2.scale.set(sx, sy, sz); return mesh2;
 }
-/** A picture `w` by `h` facing +z (turned `ry`), its middle at (x, y, z), as `draw` paints it. */
+
 function sign({ object, x, y, z, width, height, ry, draw, px = 220 }: { object: Object3D; x: number; y: number; z: number; width: number; height: number; ry: number; draw: (context: CanvasRenderingContext2D, width2: number, height2: number) => void; px?: number }) {
   const material2 = new MeshLambertMaterial({ map: canvasTex(Math.round(width * px), Math.round(height * px), draw).tex, side: DoubleSide });
   const mesh2 = add(object, new Mesh(new PlaneGeometry(width, height), material2));
   mesh2.position.set(x, CY + y, z); mesh2.rotation.y = ry; mesh2.receiveShadow = true;
   return mesh2;
 }
-/** A flat sheet of `m`, `w` by `h`, facing +z (turned `ry`), its middle at (x, y, z). */
+
 function plane({ object, material: material2, x, y, z, width, height, ry = 0 }: { object: Object3D; material: Material; x: number; y: number; z: number; width: number; height: number; ry?: number }) {
   const mesh2 = add(object, new Mesh(new PlaneGeometry(width, height), material2));
   mesh2.position.set(x, CY + y, z); mesh2.rotation.y = ry; mesh2.receiveShadow = true;
   return mesh2;
 }
-/** A texture drawn once, repeating `rx` by `ry` times where it's laid. */
+
 function repeat(px: number, draw: (context: CanvasRenderingContext2D, width: number, height: number) => void) {
   const tex2 = canvasTex(px, px, draw).tex;
   return (rx: number, ry: number) => { const canvasTexture = tex2.clone(); canvasTexture.wrapS = canvasTexture.wrapT = RepeatWrapping; canvasTexture.repeat.set(rx, ry); canvasTexture.needsUpdate = true; return canvasTexture; };
 }
-/** A paper lantern hung at (x, y, z): white, or red. */
+
 function lantern({ object, material: material2, x, y, z, cord = 0.4 }: { object: Object3D; material: Material; x: number; y: number; z: number; cord?: number }) {
   ball({ object, material: material2, x, y, z, sx: 0.15, sy: 0.2, sz: 0.15 });
   for (const scale2 of [-1, 1]) cyl({ object, material: 0x1B1A1E, x, y: y + scale2 * 0.19, z, radius: 0.07, height: 0.035, cast: false });
   cyl({ object, material: 0x1B1A1E, x, y: y + 0.2 + cord / 2, z, radius: 0.008, height: cord, cast: false });
 }
-/** A string hung from `a` to `b`, sagging `drop` in the middle: a point every 1/`n` of the way. */
+
 const sag = ({ vector, second, drop, count }: { vector: Vector3; second: Vector3; drop: number; count: number }) => Array.from({ length: count + 1 }, (_, i) => {
   const time = i / count, vector2 = vector.clone().lerp(second, time); vector2.y -= drop * 4 * time * (1 - time); return vector2;
 });
@@ -106,23 +135,23 @@ const matrix = {
   steam: new MeshLambertMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.2, depthWrite: false }),
   lacquer: lam(0x22140F), purple: lam(0x5B2A86), gold: lam(0xD2AA4A, 0x3A2A00),
 };
-/** The belt's steel slats, across it. */
+
 const slats = repeat(64, (context, width, height) => {
   context.fillStyle = '#9AA0A6'; context.fillRect(0, 0, width, height);
   for (let x = 0; x < width; x += 16) { context.fillStyle = '#5A6066'; context.fillRect(x, 0, 3, height); context.fillStyle = 'rgba(255,255,255,.25)'; context.fillRect(x + 4, 0, 2, height); }
 });
-/** Red and white gingham, for the tables at level 3. */
+
 const gingham = repeat(64, (context, width, height) => {
   context.fillStyle = '#F4EFE6'; context.fillRect(0, 0, width, height);
-  context.fillStyle = 'rgba(190,40,40,.55)'; for (let i = 0; i < 4; i++) { context.fillRect(i * 16, 0, 8, height); context.fillRect(0, i * 16, width, 8); }
+  context.fillStyle = 'rgba(190,40,40,.55)'; for (let i = 0; i < GINGHAM_STEP_COUNT; i++) { context.fillRect(i * 16, 0, 8, height); context.fillRect(0, i * 16, width, 8); }
 });
-/** Dark panelling, a panel a tile, framed in a thin gold line. */
+
 const panelling = repeat(128, (context, width, height) => {
   context.fillStyle = '#3E2016'; context.fillRect(0, 0, width, height);
-  for (let i = 0; i < 18; i++) { context.fillStyle = i % 2 ? 'rgba(20,8,4,.2)' : 'rgba(120,60,30,.1)'; context.fillRect((i * 37) % width, 0, 2, height); }
+  for (let i = 0; i < PANELLING_STEP_COUNT; i++) { context.fillStyle = i % 2 ? 'rgba(20,8,4,.2)' : 'rgba(120,60,30,.1)'; context.fillRect((i * 37) % width, 0, 2, height); }
   context.strokeStyle = '#D2AA4A'; context.lineWidth = 3; context.strokeRect(12, 14, width - 24, height - 28);
 });
-/** Caution tape: yellow, black bands across it, the word along it. */
+
 const tapeMat = () => new MeshLambertMaterial({
   side: DoubleSide, emissive: 0x2A2000,
   map: canvasTex(256, 24, (context, width, height) => {
@@ -132,8 +161,8 @@ const tapeMat = () => new MeshLambertMaterial({
   }).tex,
 });
 
-// ---------- the pieces ----------
-/** A nabe on a burner, its broth with what goes in the cellar's: tofu, cabbage, carrot, cured tuna, mushrooms. */
+
+
 function nabe({ object, x, y, z, scale: scale2 = 1 }: { object: Object3D; x: number; y: number; z: number; scale?: number }) {
   const group = add(object, new Group()); group.position.set(x, CY + y, z); group.scale.setScalar(scale2);
   const second = ({ material: material2, bx, by, bz, sx, sy, sz }: { material: Material; bx: number; by: number; bz: number; sx: number; sy: number; sz: number }) => { const mesh2 = add(group, mesh({ geo: G.box, material: material2, x: bx, y: by, z: bz })); mesh2.scale.set(sx, sy, sz); return mesh2; };
@@ -147,7 +176,7 @@ function nabe({ object, x, y, z, scale: scale2 = 1 }: { object: Object3D; x: num
     [matrix.carrot, 0.13, -0.08, 0.05], [matrix.tuna, -0.02, 0.02, 0.09], [matrix.mush, 0.08, 0.14, 0.06], [matrix.mush, -0.15, 0.06, 0.05]] as const) second({ material: material2, bx, by: 0.295, bz, sx: radius, sy: 0.035, sz: radius * 0.8 }).rotation.y = bx * 9;
   return group;
 }
-/** A bowl of chanko on its little plate, at its foot's middle (for the belt). */
+
 function bowlModel() {
   const group = new Group();
   const plate = add(group, mesh({ geo: G.cyl, material: matrix.bowl, x: 0, y: 0.008, z: 0 })); plate.scale.set(0.1, 0.016, 0.1);
@@ -158,18 +187,17 @@ function bowlModel() {
   const leaf = add(group, mesh({ geo: G.box, material: matrix.cabbage, x: -0.025, y: 0.088, z: -0.01 })); leaf.scale.set(0.04, 0.012, 0.03);
   return group;
 }
-/** A stool, its top `h` up. */
+
 function stool({ object, x, z, height }: { object: Object3D; x: number; z: number; height: number }) { cyl({ object, material: matrix.woodDark, x, y: height, z, radius: 0.17, height: 0.05 }); cyl({ object, material: matrix.iron, x, y: height / 2, z, radius: 0.03, height }); }
 
-// ---------- the belt ----------
-/** The belt's path: up out of the slot in the counter's top (from under the floor), onto the loop, then round it (west
- *  along its back, along its front, and back up its east end to where it came on), and its length along the way. */
+
+
 const TOP = kitShapes.h + 0.065, LX0 = kitShapes.x0 + 0.2, LX1 = kitShapes.x1 - 0.2, LZ0 = kitShapes.z0 + 0.2, LZ1 = kitShapes.z1 - 0.2;
 const MOUTH = compute(RISE.x, CY + TOP - 0.3, RISE.z), FOOT = compute(RISE.x, CY + TOP, LZ0);
 const LOOP = [FOOT, compute(LX0, CY + TOP, LZ0), compute(LX0, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ1), compute(LX1, CY + TOP, LZ0), FOOT];
 const CHUTE = MOUTH.distanceTo(FOOT);
 const LAP = LOOP.slice(1).reduce((total, vector, i) => total + vector.distanceTo(LOOP[i]), 0);
-/** Where a bowl `d` along the belt is: down the chute, then round and round. */
+
 function along(distance: number, out: Vector3) {
   if (distance < CHUTE) return out.copy(MOUTH).lerp(FOOT, distance / CHUTE);
   let radius = (distance - CHUTE) % LAP;
@@ -180,8 +208,7 @@ function along(distance: number, out: Vector3) {
   }
   return out.copy(FOOT);
 }
-/** How fast the belt runs (metres a second), how close the bowls ride, and how many laps one goes round before someone
- *  at a table's had it sent over. */
+
 const BELT_V = 0.32, GAP = 0.34, LAPS = 2;
 
 // ---------- the diners ----------
@@ -193,7 +220,7 @@ const SEATS: Seat[] = [
     { x: point.x + TABLE_SEAT, z: point.z, face: -Math.PI / 2, top: 0.48, counter: false },
   ]),
 ];
-/** The order the seats fill in: a couple at the counter, then the hall's table, then down the wing, the rest after. */
+
 const ORDER = [1, 3, 5, 6, 0, 2, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 interface Diner { p: Person; seat: Seat; eat: number; t: number }
 
@@ -204,10 +231,10 @@ interface Built {
   
   tables: { g: Group; set: Group }[]; stools: Group; noren: Mesh; norens: Material[]; shopNoren: Mesh; shopNorens: Material[]; ruin: Ruin;
   says: ReturnType<typeof bubble>; opened: boolean;
-  /** Where its close-up looks: the middle of the hall and its wing. */
+  
   middle: Object3D;
 }
-/** What she says as she opens. */
+
 export const OPENING = 'Open for business, dear.';
 let built: Built | null = null;
 
@@ -227,7 +254,7 @@ function build(): Built {
       // a ragged hem, one strip half gone
       const end = i === 1 ? height * 0.45 : height * (0.78 + 0.08 * i);
       context.beginPath(); context.moveTo(i * sw + 3, 0); context.lineTo(i * sw + sw - 3, 0);
-      for (let index = 0; index <= 6; index++) context.lineTo(i * sw + sw - 3 - index * (sw - 6) / 6, end - ((index * 7 + i * 3) % 5) * height * 0.035);
+      for (let index = 0; index <= NOREN_OF_STEP_COUNT; index++) context.lineTo(i * sw + sw - 3 - index * (sw - 6) / 6, end - ((index * 7 + i * 3) % 5) * height * 0.035);
       context.closePath(); context.fill();
     }
     context.fillStyle = '#1A2444'; context.fillRect(0, 0, width, height * 0.14);
@@ -244,8 +271,8 @@ function build(): Built {
   const noren = sign({ object: base, x: DX, y: 1.68, z: RESTO.z0 - 0.02, width: NW, height: 0.62, ry: 0, draw: norenOf({ torn: false, open: false }) });
   const norens = [norenOf({ torn: true, open: false }), norenOf({ torn: true, open: true }), null].map(callback => callback ? new MeshLambertMaterial({ map: canvasTex(Math.round(NW * 220), Math.round(0.62 * 220), callback).tex, side: DoubleSide, alphaTest: 0.5 }) : noren.material as Material);
   for (const x of [DOOR.x0 - 0.35, DOOR.x1 + 0.35]) lantern({ object: base, material: matrix.red, x, y: 1.75, z: RESTO.z0 + 0.12, cord: 0.25 });
-  // ---- the cookware shop's back door, from the dining wing: a long noren, the shop's own (道具, tools), on the wing's
-  // side of its lintel; in rags, faded and torn, while she's shut, and whole once she's open ----
+  
+  
   const SD = DOORS.find(distance => distance.a === 'wing' && distance.b === 'craft')!, SW = SD.x1 - SD.x0 + 0.5, SH = 1.4;
   const shopNorenOf = (torn: boolean) => (context: CanvasRenderingContext2D, width: number, height: number) => {
     const count = 3, sw = width / count;
@@ -255,7 +282,7 @@ function build(): Built {
       // a ragged hem, each strip torn off at its own length, the middle one shortest
       const end = height * [0.82, 0.5, 0.68][i];
       context.beginPath(); context.moveTo(i * sw + 3, 0); context.lineTo(i * sw + sw - 3, 0);
-      for (let index = 0; index <= 7; index++) context.lineTo(i * sw + sw - 3 - index * (sw - 6) / 7, end - ((index * 5 + i * 3) % 4) * height * 0.04);
+      for (let index = 0; index <= SHOP_NOREN_OF_STEP_COUNT; index++) context.lineTo(i * sw + sw - 3 - index * (sw - 6) / 7, end - ((index * 5 + i * 3) % 4) * height * 0.04);
       context.closePath(); context.fill();
     }
     context.fillStyle = torn ? '#2A3048' : '#1A2444'; context.fillRect(0, 0, width, height * 0.08);
@@ -282,7 +309,7 @@ function build(): Built {
     context.fillStyle = lacquer ? '#C9A23A' : '#E0B860'; context.font = `700 ${Math.round(height * 0.15)}px ${FONT}`; context.fillText("MAMA MORAY'S · SINCE YESTERDAY", width / 2, height * 0.79);
   };
   const BW = 1.65, board = sign({ object: base, x: (kitShapes.x0 + RISE.x - 0.32) / 2, y: WALL + 0.42, z: BZ + 0.066, width: BW, height: 0.48, ry: 0, draw: nameBoard(false), px: 300 });
-  const boards: [Material, Material] = [board.material as Material, new MeshLambertMaterial({ map: canvasTex(Math.round(BW * 300), 144, nameBoard(true)).tex })];
+  const boards: [Material, Material] = [board.material, new MeshLambertMaterial({ map: canvasTex(Math.round(BW * 300), 144, nameBoard(true)).tex })];
   // the menu: a chalkboard on its stand in the corner by the door
   const menu = sign({ object: base, x: RESTO.x0 + 0.42, y: 0.62, z: RESTO.z0 + 0.35, width: 0.6, height: 0.78, ry: 0.55, draw: (context, width, height) => {
     context.fillStyle = '#1F2A24'; context.fillRect(0, 0, width, height); context.strokeStyle = '#6A4630'; context.lineWidth = 12; context.strokeRect(0, 0, width, height);
@@ -313,8 +340,8 @@ function build(): Built {
   box({ object: still, material: matrix.brass, x: TILL.x, y: kitShapes.h + 0.16, z: TILL.z, sx: 0.34, sy: 0.24, sz: 0.26 });
   box({ object: still, material: matrix.brass, x: TILL.x, y: kitShapes.h + 0.31, z: TILL.z - 0.03, sx: 0.3, sy: 0.06, sz: 0.18 }).rotation.x = -0.4;
   const NOTES = lam(0x7AA65E);
-  for (let i = 0; i < 5; i++) { const mesh2 = box({ object: still, material: NOTES, x: TILL.x - 0.08 + i * 0.04, y: kitShapes.h + 0.3 + (i % 2) * 0.02, z: TILL.z + 0.1, sx: 0.06, sy: 0.012, sz: 0.12, cast: false }); mesh2.rotation.set(0.5, 0, (i - 2) * 0.2); }
-  for (let i = 0; i < 6; i++) cyl({ object: still, material: matrix.bowl, x: LX0 + 0.45, y: kitShapes.h + 0.07 + i * 0.045, z: TILL.z, radius: 0.08 - i * 0.002, height: 0.05 });
+  for (let i = 0; i < BUILD_ROTATION_COUNT; i++) { const mesh2 = box({ object: still, material: NOTES, x: TILL.x - 0.08 + i * 0.04, y: kitShapes.h + 0.3 + (i % 2) * 0.02, z: TILL.z + 0.1, sx: 0.06, sy: 0.012, sz: 0.12, cast: false }); mesh2.rotation.set(0.5, 0, (i - 2) * 0.2); }
+  for (let i = 0; i < BUILD_STEP_COUNT; i++) cyl({ object: still, material: matrix.bowl, x: LX0 + 0.45, y: kitShapes.h + 0.07 + i * 0.045, z: TILL.z, radius: 0.08 - i * 0.002, height: 0.05 });
   nabe({ object: base, x: LX1 - 0.55, y: kitShapes.h + 0.04, z: TILL.z, scale: 0.6 });
   // Mama Moray, behind her counter
   const mm = mama(); mm.position.set(MAMA.x, CY, MAMA.z); settle({ hood: mm }); base.add(mm);
@@ -349,7 +376,7 @@ function build(): Built {
       context.fillStyle = '#F2EEE2'; context.fillRect(0, 0, width, height);
       context.fillStyle = '#B0202E'; context.textAlign = 'center'; context.textBaseline = 'middle'; context.font = `800 ${Math.round(height * 0.5)}px ${FONT}`; context.fillText('OUT OF ORDER', width / 2, height / 2 + 2);
     } });
-    (oo.material as MeshLambertMaterial).emissive.setHex(0x404040);
+    (oo.material).emissive.setHex(0x404040);
     box({ object: stallB, material: matrix.steel, x: 0.04, y: 0.95 - CY, z: winner - 0.08, sx: 0.04, sy: 0.12, sz: 0.03, cast: false });
   }
   const material2 = tapeMat(), tapeWhole = add(base, new Group()), tapeTorn = add(base, new Group());
@@ -398,7 +425,7 @@ function build(): Built {
     for (const vector2 of [vector, second]) cyl({ object: l2, material: matrix.woodDark, x: vector2.x, y: (vector2.y - CY + WALL) / 2, z: vector2.z, radius: 0.025, height: vector2.y - CY - WALL + 0.1, cast: false });
     const pts = sag({ vector, second, drop: 0.18, count: 12 });
     wire({ object: l2, pts, radius: 0.008, color: 0x1B1A1E });
-    for (let i = 1; i < 12; i += 1.5) { const vector3 = sag({ vector, second, drop: 0.18, count: 24 })[Math.round(i * 2)]; lantern({ object: l2, material: matrix.red, x: vector3.x, y: vector3.y - CY - 0.24, z: vector3.z, cord: 0.05 }); }
+    for (let i = 1; i < BUILD_STEP_COUNT_2; i += 1.5) { const vector3 = sag({ vector, second, drop: 0.18, count: 24 })[Math.round(i * 2)]; lantern({ object: l2, material: matrix.red, x: vector3.x, y: vector3.y - CY - 0.24, z: vector3.z, cord: 0.05 }); }
   }
   for (const point2 of TABLES) { const mesh4 = cyl({ object: l2, material: new MeshLambertMaterial({ map: gingham(3, 1) }), x: point2.x, y: 0.735, z: point2.z, radius: 0.47, height: 0.06 }); mesh4.castShadow = false; }
 
@@ -451,15 +478,10 @@ function build(): Built {
   return { middle, says, opened: false, diners, mama: mm, bowls, looks, board, boards, counter, counters, stallB, tapeWhole, tapeTorn, bulb, bulbOn, bulbOff, leak, tables, stools, noren, norens, shopNoren, shopNorens, ruin };
 }
 
-// ---------- before it opens (Fix up the arena 0 to 2) ----------
-/** What's out front before Mama Moray's opens, and as it does, by Fix up the arena's level: at 0 a wreck (its tables
- *  and stools knocked over where they stood, broken planks along the walls, boards up out of the floor, cobwebs in the
- *  corners, the restroom's floor cracked); at 1 being cleared (the tables stood back up, the rubble in neat stacks by
- *  the walls, a broom and a bucket, new pale boards in the floor and nailed over the walls, tape round the broken
- *  tables); at 2 open on a shoestring (crates for a couple of tables, bare bulbs on wires, the new boards and the tape
- *  still there). Dust sheets cover her counter till it opens. Nothing of it on the walkways or in front of a door. */
+
+
 interface Ruin { wreck: Group; clearing: Group; patched: Group; mended: Group; closed: Group; crates: number[] }
-/** The tables that are crates when it reopens. */
+// The tables that are crates when it reopens.
 const CRATES = [3, 5, 7];
 function buildRuin(base: Object3D): Ruin {
   const [wreck, clearing, patched, mended, closed] = [0, 0, 0, 0, 0].map(() => { const group = add(base, new Group()); group.visible = false; return group; });
@@ -467,8 +489,8 @@ function buildRuin(base: Object3D): Ruin {
   const floor = ({ object, material: material2, x, z, width, distance, ry = 0 }: { object: Object3D; material: Material; x: number; z: number; width: number; distance: number; ry?: number }) => {
     const mesh2 = add(object, new Mesh(new PlaneGeometry(width, distance), material2)); mesh2.rotation.set(-Math.PI / 2, 0, ry); mesh2.position.set(x, CY + 0.022, z); mesh2.receiveShadow = true; return mesh2;
   };
-  // the tables and stools knocked over where they stood, and the counter's stools; each on the floor, a soft shadow
-  // under it (contact.ts)
+  
+  
   const smudges: Record<'wreck' | 'clearing' | 'patched', Smudge[]> = { wreck: [], clearing: [], patched: [] };
   TABLES.forEach((point, i) => {
     // (its top down on one edge, the other propped on its pedestal, fallen under it)
@@ -477,8 +499,8 @@ function buildRuin(base: Object3D): Ruin {
     const leg = cyl({ object: wreck, material: matrix.woodDark, x: point.x + 0.42 * scale2, y: 0.06, z: point.z + 0.05, radius: 0.06, height: 0.6 }); leg.rotation.x = Math.PI / 2;
     smudges.wreck.push({ x: point.x + 0.12 * scale2, z: point.z, rx: 0.55, rz: 0.48 });
     for (const factor of [-1, 1]) {
-      // (a stool on its side: its seat's rim and its little foot on the floor, the leg sloping between, turned any which
-      // way)
+      
+      
       const st = add(wreck, new Group()), yaw = i * 1.7 + factor * 0.9, TIP = 0.2;
       st.position.set(point.x + factor * TABLE_SEAT, CY + 0.15, point.z + (factor === scale2 ? 0.15 : -0.1)); st.rotation.order = 'YXZ'; st.rotation.set(Math.PI / 2 - TIP, yaw, 0);
       cyl({ object: st, material: matrix.woodDark, x: 0, y: 0.2 - CY, z: 0, radius: 0.19, height: 0.07 }); cyl({ object: st, material: matrix.iron, x: 0, y: -CY, z: 0, radius: 0.03, height: 0.4 }); cyl({ object: st, material: matrix.iron, x: 0, y: -0.2 - CY, z: 0, radius: 0.11, height: 0.02 });
@@ -498,15 +520,15 @@ function buildRuin(base: Object3D): Ruin {
   // (twice what a real plank is, so it reads at the game's distance)
   WALLS.forEach((width, i) => {
     const ax = Math.cos(width.ry), az = -Math.sin(width.ry);
-    for (let index = 0; index < 5; index++) {
+    for (let index = 0; index < BUILD_RUIN_ROTATION_COUNT; index++) {
       const mesh2 = box({ object: wreck, material: index % 2 ? PLANK : matrix.woodDark, x: width.x + ax * (index - 2) * 0.2, y: 0.05 + (index % 3) * 0.05, z: width.z + az * (index - 2) * 0.2, sx: 0.9 - index * 0.09, sy: 0.07, sz: 0.14 });
       mesh2.rotation.set((index % 2) * 0.15, width.ry + (index - 2) * 0.55 + i, 0);
     }
-    for (let index2 = 0; index2 < 3; index2++) box({ object: wreck, material: PLASTER, x: width.x + ax * (index2 - 1) * 0.3 + 0.1, y: 0.07, z: width.z + az * (index2 - 1) * 0.3 + 0.1, sx: 0.22 - index2 * 0.04, sy: 0.14 - index2 * 0.03, sz: 0.18 }).rotation.y = i + index2;
+    for (let index2 = 0; index2 < BUILD_RUIN_STEP_COUNT; index2++) box({ object: wreck, material: PLASTER, x: width.x + ax * (index2 - 1) * 0.3 + 0.1, y: 0.07, z: width.z + az * (index2 - 1) * 0.3 + 0.1, sx: 0.22 - index2 * 0.04, sy: 0.14 - index2 * 0.03, sz: 0.18 }).rotation.y = i + index2;
     smudges.wreck.push({ x: width.x, z: width.z, rx: 0.65, rz: 0.4, ry: width.ry });
   });
   for (const width of [WALLS[1], WALLS[4], WALLS[8]]) {
-    for (let index = 0; index < 5; index++) box({ object: clearing, material: index % 2 ? PLANK : matrix.woodDark, x: width.x, y: 0.04 + index * 0.07, z: width.z, sx: 0.9, sy: 0.07, sz: 0.14 }).rotation.y = width.ry + Math.PI / 2 + (index % 2) * 0.06;
+    for (let index = 0; index < BUILD_RUIN_STEP_COUNT_2; index++) box({ object: clearing, material: index % 2 ? PLANK : matrix.woodDark, x: width.x, y: 0.04 + index * 0.07, z: width.z, sx: 0.9, sy: 0.07, sz: 0.14 }).rotation.y = width.ry + Math.PI / 2 + (index % 2) * 0.06;
     smudges.clearing.push({ x: width.x, z: width.z, rx: 0.2, rz: 0.55, ry: width.ry });
   }
   // a broom against the wing's east wall, a bucket by it
@@ -538,8 +560,8 @@ function buildRuin(base: Object3D): Ruin {
       // (fanned out from its top middle, where the corner is)
       context.strokeStyle = 'rgba(240,240,236,.85)'; context.lineWidth = 3;
       const fan = (time: number, other: number): [number, number] => [width2 / 2 + Math.cos(time) * other, Math.sin(time) * other];
-      for (let angle = 0; angle <= 8; angle++) { const angle2 = angle / 8 * Math.PI; context.beginPath(); context.moveTo(width2 / 2, 0); context.lineTo(...fan(angle2, width2)); context.stroke(); }
-      for (let row = 14; row < width2 * 0.7; row += 14) { context.beginPath(); for (let first = 0; first <= 8; first++) { const angle3 = first / 8 * Math.PI, other = row + ((first * 7) % 5); if (first) context.lineTo(...fan(angle3, other)); else context.moveTo(...fan(angle3, other)); } context.stroke(); }
+      for (let angle = 0; angle <= WEB_ANGLE_LIMIT; angle++) { const angle2 = angle / 8 * Math.PI; context.beginPath(); context.moveTo(width2 / 2, 0); context.lineTo(...fan(angle2, width2)); context.stroke(); }
+      for (let row = 14; row < width2 * 0.7; row += 14) { context.beginPath(); for (let first = 0; first <= WEB_FIRST_LIMIT; first++) { const angle3 = first / 8 * Math.PI, other = row + ((first * 7) % 5); if (first) context.lineTo(...fan(angle3, other)); else context.moveTo(...fan(angle3, other)); } context.stroke(); }
     }).tex,
   });
   for (const [x, z, ry] of [[RESTO.x0, RESTO.z1, Math.PI * 0.75], [WING.x1, WING.z1, -Math.PI * 0.75], [WING.x1, WING.z0, -Math.PI * 0.25], [WING.x0, WING.z1, Math.PI * 0.75]] as const) {
@@ -559,12 +581,11 @@ function buildRuin(base: Object3D): Ruin {
   return { wreck, clearing, patched, mended, closed, crates: CRATES };
 }
 
-/** The restroom: a tiled face along its north wall, a mirror and two basins on it, the WC sign by its door; the two
- *  stalls along its west wall, the first shut (someone's feet under it), the second out of order. */
+
 function buildLoo(base: Object3D, still: Object3D) {
   const tiles = repeat(128, (context, width, height) => {
     context.fillStyle = '#E8E6DE'; context.fillRect(0, 0, width, height);
-    context.fillStyle = 'rgba(70,80,70,.35)'; for (let index = 0; index <= 4; index++) { context.fillRect(index * width / 4 - 1, 0, 2, height); context.fillRect(0, index * height / 4 - 1, width, 2); }
+    context.fillStyle = 'rgba(70,80,70,.35)'; for (let index = 0; index <= TILES_STEP_COUNT; index++) { context.fillRect(index * width / 4 - 1, 0, 2, height); context.fillRect(0, index * height / 4 - 1, width, 2); }
     context.strokeStyle = 'rgba(40,40,30,.5)'; context.lineWidth = 1.5; context.beginPath(); context.moveTo(width * 0.6, height * 0.25); context.lineTo(width * 0.68, height * 0.42); context.lineTo(width * 0.62, height * 0.5); context.stroke();
     context.fillStyle = '#2E8A7E'; context.fillRect(0, height - 10, width, 10);
   });
@@ -602,7 +623,7 @@ function buildLoo(base: Object3D, still: Object3D) {
     context.fillStyle = '#2A1A10'; context.textAlign = 'center'; context.textBaseline = 'middle'; context.font = `800 ${Math.round(height2 * 0.26)}px ${FONT}`;
     context.fillText('OUT OF', width / 2, height2 * 0.34); context.fillText('ORDER!!', width / 2, height2 * 0.68);
   } });
-  card.rotation.z = 0.18; (card.material as MeshLambertMaterial).emissive.setHex(0x302418);
+  card.rotation.z = 0.18; (card.material).emissive.setHex(0x302418);
   // the toilets: the first's against the wall, the second's against its south side, taped across
   const toilet = ({ x, z, ry, taped }: { x: number; z: number; ry: number; taped: boolean }) => {
     const group = add(base, new Group()); group.position.set(x, CY, z); group.rotation.y = ry;
@@ -617,8 +638,7 @@ function buildLoo(base: Object3D, still: Object3D) {
 
 // ---------- keeping it in step ----------
 let made = false, time = 0;
-/** Bowls waiting to come down the chute, chips taken at the till since the last pop over it, how busy it's been lately
- *  (bowls, wearing off), and the look it's dressed in (-1: not yet). */
+
 let due = 0, sending = 0, sendT = 0, chips = 0, chipsT = 0, busy = 0, dressed = -1;
 on.resto = (bowls, got) => {
   // (a bowl down the belt for every few sold: ladled across from the pot onto it, under the floor to her counter)
@@ -626,24 +646,19 @@ on.resto = (bowls, got) => {
   chips += got;
   busy += bowls;
 };
-/** Where it is, for Fix up the arena's level: 0 a wreck (levels 0 and 1), 1 being cleared (2 to 4, a bit more each
- *  level: the rubble stacked, then the floor patched and the tables stood up, then the stools), 2 open on a shoestring
- *  (5, Mama's in: fight.ts' RESTO_OPENS), 3 on its looks; and that look: 0 the back-street joint (6), 1 Mama's touch
- *  (7), 2 the Family's front (8). */
-const stageOf = (count: number) => (count >= 6 ? 3 : count >= 5 ? 2 : count >= 2 ? 1 : 0);
-const lookOf = (count: number) => (count >= 8 ? 2 : count >= 7 ? 1 : 0);
-/** Her light's brightness, as made (none while it's a wreck, a little as it's cleared). */
+
+const stageOf = (count: number) => (count >= STAGE_OF_COUNT ? 3 : count >= STAGE_OF_COUNT_2 ? 2 : count >= 2 ? 1 : 0);
+const lookOf = (count: number) => (count >= LOOK_OF_COUNT ? 2 : count >= LOOK_OF_COUNT_2 ? 1 : 0);
+// Her light's brightness, as made (none while it's a wreck, a little as it's cleared).
 let LIGHT = -1;
 const tmp = compute(0, 0, 0);
 
-/** How it is, as drawn, for tests: how far it's come (stageOf), whether Mama's in, what she's saying, the diners in,
- *  the wreck, whether the bowl line's way on to her is laid, and the bowls on it for her. */
+
 export const restoShows = () => built && ({
   stage: stageOf(dressed), mama: built.mama.visible, says: built.says.text, diners: built.diners.filter(diner => diner.p.visible).length,
   wreck: built.ruin.wreck.visible, belt: mamaLeg(), under: lineShows(true),
 });
-/** Dresses it for Fix up the arena's level `n`: from a wreck to the Family's front. `up`: bought just now (not just
- *  loaded), so what's new pops in. */
+
 function dress({ second, count, up }: { second: Built; count: number; up: boolean }) {
   const st = stageOf(count), look = lookOf(count), ruin2 = second.ruin;
   const lit: Object3D[] = [];
@@ -651,8 +666,8 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
   // (being cleared, a step a level: the rubble stacked; then the floor patched and the tables up; then the stools)
   const cleared = st === 1 ? count - 1 : st > 1 ? 3 : 0;
   show({ object: ruin2.wreck, on: st === 0 }); show({ object: ruin2.clearing, on: st === 1 }); show({ object: ruin2.patched, on: st === 2 }); show({ object: ruin2.mended, on: cleared >= 2 && st <= 2 }); ruin2.closed.visible = st < 2;
-  second.tables.forEach((table, i) => { show({ object: table.g, on: cleared >= 2 && !(st === 2 && ruin2.crates.includes(i)) }); table.set.visible = st >= 3; });
-  show({ object: second.stools, on: cleared >= 3 });
+  second.tables.forEach((table, i) => { show({ object: table.g, on: cleared >= 2 && !(st === 2 && ruin2.crates.includes(i)) }); table.set.visible = st >= DRESS_ST_LIMIT; });
+  show({ object: second.stools, on: cleared >= DRESS_CLEARED_LIMIT });
   second.mama.visible = st >= 2;
   second.noren.material = second.norens[st < 2 ? 0 : st === 2 ? 1 : 2];
   second.shopNoren.material = second.shopNorens[st < 2 ? 0 : 1];
@@ -662,24 +677,23 @@ function dress({ second, count, up }: { second: Built; count: number; up: boolea
   matrix.paper.color.setHex(st < 2 ? 0x6E675A : 0xFFF1D6); matrix.red.color.setHex(st < 2 ? 0x5A2620 : 0xE0392B);
   if (LIGHT < 0) LIGHT = lights[13].intensity;
   lights[13].intensity = st === 0 ? 0 : st === 1 ? LIGHT * (0.15 + 0.15 * cleared) : LIGHT;
-  second.looks.forEach((group, i) => { show({ object: group, on: st >= 3 && i <= look }); });
-  second.board.material = second.boards[st >= 3 && look >= 2 ? 1 : 0];
-  second.counter.material = second.counters[st >= 3 && look >= 2 ? 1 : 0];
+  second.looks.forEach((group, i) => { show({ object: group, on: st >= DRESS_ST_LIMIT && i <= look }); });
+  second.board.material = second.boards[st >= DRESS_ST_LIMIT && look >= 2 ? 1 : 0];
+  second.counter.material = second.counters[st >= DRESS_ST_LIMIT && look >= 2 ? 1 : 0];
   // (and the moment she opens, with the bowl line in to bring her bowls: a word from her)
   if (st >= 2 && !up) second.opened = true;
   if (up && st === 2 && !second.opened) { second.opened = true; second.says.say(OPENING); }
   // its own close-up, once the arena's is over (two goes, the arena first: cellarLooks.ts)
   if (lit.length) spotNext = { on: [second.middle], t: 0, seen: false };
 }
-/** The close-up waiting on the arena's: what changed. */
+
 let spotNext: { on: Object3D[]; t: number; seen: boolean } | null = null;
-/** Not with a boss in, nor while a scene has the player (as for the arena's). */
+// Not with a boss in, nor while a scene has the player (as for the arena's).
 const free = () => !currentFight().rush && !player.held && !staging();
 
-/** Mama Moray's, every frame (stage 3): the belt and its bowls, the diners, Mama, the stall's tape and bulb, and the
- *  look. */
+
 export function updResto(dt: number) {
-  if (stage.n !== 3) return;
+  if (stage.n !== UPD_RESTO_STAGE_N_VALUE) return;
   if (!made) { made = true; built = apart(build, dice(0x4E571)); }
   const second = built!;
   time += dt;
@@ -704,7 +718,7 @@ export function updResto(dt: number) {
     if (bowl2.d > CHUTE) {
       const at = (distance: number) => along(distance, compute(0, 0, 0));
       const p0 = at(was), p1 = at(bowl2.d);
-      const taker = Math.abs(p1.z - LZ1) < 0.01 && second.diners.find(diner => diner.p.visible && diner.seat.counter && diner.eat <= 0 && Math.abs(diner.seat.x - p1.x) < 0.12 && Math.sign(diner.seat.x - p0.x) !== Math.sign(diner.seat.x - p1.x));
+      const taker = Math.abs(p1.z - LZ1) < TAKER_THRESHOLD && second.diners.find(diner => diner.p.visible && diner.seat.counter && diner.eat <= 0 && Math.abs(diner.seat.x - p1.x) < TAKER_THRESHOLD_2 && Math.sign(diner.seat.x - p0.x) !== Math.sign(diner.seat.x - p1.x));
       if (taker) { taker.eat = 9; bowl2.d = -1; bowl2.o.visible = false; continue; }
     }
     if (bowl2.d > CHUTE + LAP * LAPS) { bowl2.d = -1; bowl2.o.visible = false; }
@@ -717,14 +731,14 @@ export function updResto(dt: number) {
     if (!want) return;
     if (!diner.p.upToDate) { diner.p.redress(); for (const left of diner.p.legs) left.rotation.x = -1.45; }
     diner.t += dt; diner.eat -= dt;
-    const eating = diner.eat > 0 && (!diner.seat.counter || diner.eat < 8.5);
+    const eating = diner.eat > 0 && (!diner.seat.counter || diner.eat < EATING_DINER_EAT_THRESHOLD);
     diner.p.arms[0].rotation.x = eating ? -1.9 + Math.sin(diner.t * 9) * 0.3 : -0.7;
     diner.p.arms[1].rotation.x = -0.7;
     diner.p.body.scale.y = 1 + Math.sin(diner.t * 2.4) * 0.012;
   });
   // Mama: breathing, an eye on whoever's at her counter
   const pp = player.g.position;
-  second.mama.watch = level.down && Math.abs(pp.x - MAMA.x) < 3 && pp.z > RESTO.z0 && pp.z < RESTO.z1 + 0.5 ? pp : null;
+  second.mama.watch = level.down && Math.abs(pp.x - MAMA.x) < UPD_RESTO_THRESHOLD_LIMIT && pp.z > RESTO.z0 && pp.z < RESTO.z1 + 0.5 ? pp : null;
   second.mama.update(dt);
   second.says.upd(dt);
   updRestoSound({ dt, open: stageOf(restoLevel()) >= 2, busy: Math.min(1, busy / 60) });
@@ -737,18 +751,18 @@ export function updResto(dt: number) {
   chipsT -= dt;
   if (chipsT <= 0) {
     chipsT = 1;
-    if (chips > 0 && level.down) popText(`+🐡 ${chips < 10 ? chips.toFixed(1).replace(/\.0$/, '') : Math.round(chips)}`, { x: TILL.x, y: CY + kitShapes.h + 0.6, z: TILL.z });
+    if (chips > 0 && level.down) popText(`+🐡 ${chips < UPD_RESTO_CHIPS_LIMIT ? chips.toFixed(1).replace(/\.0$/, '') : Math.round(chips)}`, { x: TILL.x, y: CY + kitShapes.h + 0.6, z: TILL.z });
     chips = 0;
   }
-  // the out-of-order stall: taped across till the scene tears it (its door swung wide then), its bulb flickering when
-  // southDoor.ts says, and the pink light under its back once the second boss is beaten (not while it's open)
+  
+  
   const torn = currentFight().den.way || stallDoor.torn;
   second.tapeWhole.visible = !torn; second.tapeTorn.visible = torn;
   stallTape.up = !torn;
   const swing = torn ? 1.25 : 0.55;
   second.stallB.rotation.y += (swing - second.stallB.rotation.y) * Math.min(1, dt * 5);
-  const lit = stallDoor.flicker <= 0 || Math.floor(time * 14) % 3 === 0 || Math.sin(time * 61) > 0.6;
+  const lit = stallDoor.flicker <= 0 || Math.floor(time * 14) % 3 === 0 || Math.sin(time * 61) > LIT_THRESHOLD;
   second.bulb.material = lit ? second.bulbOn : second.bulbOff;
-  second.leak.visible = currentFight().beaten >= 2 && stallDoor.open < 0.5;
+  second.leak.visible = currentFight().beaten >= 2 && stallDoor.open < UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD;
   (second.leak.material as MeshBasicMaterial).opacity = 0.3 + 0.12 * Math.sin(time * 2.1);
 }

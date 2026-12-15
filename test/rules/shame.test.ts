@@ -1,5 +1,5 @@
-// firestore.rules for the wall of shame, against the Firestore emulator: `npm run test:rules` (needs Java). Anyone can
-// read it; a signed-in player can only put up their own worst bet, only ever swap it for a worse one, and take it down.
+
+
 import { readFileSync } from 'node:fs';
 import {
   assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
@@ -18,7 +18,7 @@ beforeEach(() => env.clearFirestore());
 
 const player = (uid = 'u1') => env.authenticatedContext(uid).firestore() as unknown as Firestore;
 const nobody = () => env.unauthenticatedContext().firestore() as unknown as Firestore;
-/** A worst bet, the way firebase.ts puts it up. */
+
 const bet = (over: Record<string, unknown> = {}) => ({
   name: 'Pat Smith', lost: 9_900_000, game: 'roulette', on: 'black', broke: true, at: 1_790_000_000_000,
   updated: serverTimestamp(), ...over,

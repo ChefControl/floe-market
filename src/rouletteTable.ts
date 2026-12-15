@@ -1,8 +1,8 @@
-// The casino boat's roulette table: bet on red, black or green, and watch the ball. Standing on its pad brings the
-// camera in over the table and opens the controls. The chips go down on the felt, the wheel spins one way and the
-// ball runs round its rim the other, slows, drops in, rattles about and settles in a pocket as the wheel comes to a
-// stop. A board by the wheel shows the last numbers, and a croupier stands behind it all. Walking off mid-spin, the
-// croupier calls after you and the ball rolls on (casinoKit.ts's gamePad waits for you to come back).
+
+
+
+
+
 import {
   BoxGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, Object3D, PlaneGeometry, TorusGeometry, Vector2,
@@ -25,9 +25,9 @@ const COUNTERCLOCKWISE = true;
 
 const AT = GAMES.roulette;
 const TABLE = { x: AT.x, y: AT.y + 0.5, z: AT.z - 1.65 };
-/** The felt's height, how far it runs each way, and the wheel's middle (towards the croupier). */
+
 const TOP = 0.68, HALF = { x: 0.78, z: 0.82 }, WHEEL_AT = { z: -0.3 };
-/** Seconds: the whole spin, and when the ball has dropped into its pocket (it rides there while the wheel stops). */
+// Seconds: the whole spin, and when the ball has dropped into its pocket (it rides there while the wheel stops).
 const SPIN_TIME = 5.6, LAND = 4.3;
 const TAU = Math.PI * 2;
 const SEG = TAU / WHEEL.length;
@@ -36,8 +36,7 @@ const mod = (x: number, model: number) => ((x % model) + model) % model;
 // ---------- the wheel's face ----------
 const POCKET = { red: '#D8394B', black: '#22303C', green: '#2E9E49' };
 
-/** The wheel's face, pocket 0 at the top: the numbers round the outside, and the pockets inside them (their gold
- *  frets and the hub in the middle stand up off it, in 3D). */
+
 function drawWheel(context: CanvasRenderingContext2D, size: number) {
   const model = size / 2, right = model - 4;
   context.clearRect(0, 0, size, size);
@@ -64,11 +63,11 @@ function drawWheel(context: CanvasRenderingContext2D, size: number) {
   context.beginPath(); context.arc(model, model, right * 0.97, 0, TAU); context.stroke();
   context.fillStyle = '#C3875D'; context.beginPath(); context.arc(model, model, right * POCKETS.r0, 0, TAU); context.fill();
 }
-/** The face's radius, and its band of pockets (as fractions of it) between the hub and the ring of numbers. */
+
 const FACE_R = 0.4, POCKETS = { r0: 0.52, r1: 0.76 };
-/** Where the ball sits in a pocket, and runs round the track, as a fraction of the face's radius. */
+
 const IN_POCKET = (POCKETS.r0 + POCKETS.r1) / 2, ON_RIM = 1.13;
-/** The ball's size, and its height over its pivot on the track and down in a pocket. */
+
 const BALL = { r: 0.026, rim: 0.045, pocket: 0.03 };
 
 // ---------- the layout on the felt ----------
@@ -77,7 +76,7 @@ const BETS: { bet: Bet; x: number; label: string }[] = [
 ];
 const BOX = { w: 0.42, d: 0.3, z: 0.5 };
 const FELT = 512;
-/** The felt, with the three betting boxes along the player's side and what each pays. */
+
 function drawFelt(context: CanvasRenderingContext2D, width: number, height: number) {
   const factor = width / (2 * HALF.x);
   context.fillStyle = '#2E7D4F'; context.fillRect(0, 0, width, height);
@@ -93,8 +92,7 @@ function drawFelt(context: CanvasRenderingContext2D, width: number, height: numb
 
 // ---------- the board of last numbers ----------
 const BOARD = { w: 128, h: 256 };
-/** Where the board stands on the felt, its middle's height and its size: by the wheel, and low enough that the camera
- *  at the table keeps it in view. */
+
 const BOARD_AT = { x: 0.58, y: TOP + 0.36, z: -0.26, w: 0.2, h: 0.42 };
 function drawBoard(context: CanvasRenderingContext2D, width: number, height: number) {
   context.fillStyle = '#1A0A0F'; context.fillRect(0, 0, width, height);
@@ -108,8 +106,8 @@ function drawBoard(context: CanvasRenderingContext2D, width: number, height: num
   });
 }
 
-// ---------- 3D table ----------
-/** The table, its wheel and ball, the board, and the croupier behind it all. */
+
+
 function buildTable() {
   const group = new Group(); group.position.set(TABLE.x, AT.y, TABLE.z);
   group.add(mesh({ geo: new BoxGeometry(1.4, 0.62, 1.5), material: 0x6B3E26, x: 0, y: 0.31, z: 0, cast: true }));
@@ -118,8 +116,8 @@ function buildTable() {
     new MeshLambertMaterial({ map: canvasTex(FELT, Math.round(FELT * HALF.z / HALF.x), drawFelt).tex }));
   felt.position.y = TOP + 0.001; felt.receiveShadow = true;
   group.add(felt);
-  // the wheel: a wooden bowl, its track sloping down to the turning face inside a gold rim; on the face, the pockets
-  // sit down between raised gold frets, round a raised hub with a gold turret
+  
+  
   const bowl = new Group(); bowl.position.set(0, TOP, WHEEL_AT.z); group.add(bowl);
   bowl.add(mesh({ geo: new CylinderGeometry(0.5, 0.46, 0.08, 36), material: 0x6B3E26, x: 0, y: 0.04, z: 0, cast: true }));
   const track = new Mesh(new LatheGeometry([new Vector2(0.4, 0.108), new Vector2(0.49, 0.132)], 48),
@@ -168,16 +166,16 @@ function buildTable() {
 // ---------- state ----------
 let table: ReturnType<typeof buildTable> | null = null;
 let bet: Bet = 'red';
-/** Current wheel rotation (radians). */
+
 let angle = 0;
 interface Spin { t: number; from: number; to: number; round: RouletteRound; chips: Group }
 let spin: Spin | null = null;
-/** The pocket the ball was last over, for its clicks. */
+
 let lastPocket = 0;
 const history: number[] = [];
-/** What the round in play owes, as counted in the wallet's in-flight cash. */
+
 let owed = 0;
-/** The stacks of chips on the felt. */
+
 const stacks = new Set<Group>();
 
 // ---------- controls ----------
@@ -188,7 +186,7 @@ const spinBtn = elementById('spin') as HTMLButtonElement;
 const LABELS: Record<Bet, string> = { red: 'Red', black: 'Black', green: 'Green' };
 const stakes = new Stakes({ el: panel.querySelector<HTMLElement>('.stakes')!, busy: () => !!spin, picked: () => refresh() });
 
-/** Syncs buttons and labels with the current bet, stake and cash. */
+
 function refresh() {
   panel.querySelectorAll<HTMLButtonElement>('[data-bet]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.bet === bet));
@@ -209,7 +207,7 @@ spinBtn.addEventListener('click', startSpin);
 
 const boxAt = (pocketColor: Bet) => V(BETS.find(x => x.bet === pocketColor)!.x, TOP, BOX.z);
 
-/** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win. */
+// Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win.
 function apply(moves2: Moves) {
   tally(moves2);
   if (moves2.take) wallet.money -= moves2.take;
@@ -235,10 +233,7 @@ function startSpin() {
   refresh();
 }
 
-/**
- * The ball, `t` seconds into a spin: it runs round the rim against the wheel, slows, drops in with a few hops, and
- * ends in the winning pocket. Its angle is measured from that pocket, so wherever it's been it lands there.
- */
+
 function placeBall(spin2: Spin, time: number) {
   const second = table!.ball, factor = Math.min(1, time / LAND);
   // the winning pocket's place round the bowl, as the wheel turns: it ends up at the pivot's +x
@@ -277,7 +272,7 @@ function settle() {
   refresh();
 }
 
-/** Lost chips go to the croupier; winnings come out beside them and both slide back to the player. */
+
 function payChips(spin2: Spin) {
   const group = table!.g, chips = spin2.chips, { win: won, stake } = spin2.round;
   const away = (group2: Group, z: number) => slide({ object: group2, to: group2.position.clone().setZ(z), dur: 0.45, lift: 0.05, done: () => { group.remove(group2); stacks.delete(group2); } });
@@ -304,7 +299,7 @@ const pad = gamePad({ at: AT, icon: '🎡', panel, height: {
   at: V(TABLE.x, AT.y + TOP + 0.12, TABLE.z - 0.02), from: V(0, 1.7, 1).normalize(), wide: 1.6, tall: 1.25,
 } });
 
-/** Sets the table up on the boat. Returns it and its pad's marking, for the pop-in. */
+
 export function enableRoulette() {
   table = buildTable();
   scene.add(table.g);
@@ -312,7 +307,7 @@ export function enableRoulette() {
   return [table.g, pad.mark];
 }
 
-/** Keeps the player out of the table. */
+
 export function collideRoulette(point: XZ) {
   if (table) pushOutOfBox({ point, cx: TABLE.x, cz: TABLE.z, hx: HALF.x + 0.06 + 0.3, hz: HALF.z + 0.06 + 0.3 });
 }
@@ -335,11 +330,11 @@ export function updRoulette(dt: number) {
   table.voice.upd(dt);
 }
 
-/** What the croupier is saying, for tests. */
+
 export const croupierSays = () => table?.voice.text ?? '';
-/** For tests: how far round the bowl the ball is from the last result's pocket (0 when it's in it). */
+// For tests: how far round the bowl the ball is from the last result's pocket (0 when it's in it).
 export const ballOff = () => table ? mod(table.pivot.rotation.y + angle + WHEEL.indexOf(history[0] as typeof WHEEL[number]) * SEG + Math.PI, TAU) - Math.PI : 0;
-/** For tests: how many stacks of chips are on the felt. */
+
 export const chipsOnFelt = () => stacks.size;
-/** For tests: the board of last numbers. */
+
 export const lastNumbers = () => table?.board;

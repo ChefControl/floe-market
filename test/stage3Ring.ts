@@ -1,12 +1,12 @@
-// The stage 3 tests' game: the ring bought and the player down in the cellar (stage3*.test.ts). Stage 3's tests are in
-// four files so CI can run them side by side: each one loads the game for every test, and in one file they took over
-// eight minutes.
+
+
+
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
 
 export const elementById = (id: string) => document.getElementById(id)!;
 export const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
-/** A game in stage 3 (the ring bought), down in the cellar unless `level` says otherwise. */
+// A game in stage 3 (the ring bought), down in the cellar unless `level` says otherwise.
 export async function ring(save: SaveFixture = {}) {
   const game = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ...save });
   const [cellar, plan, fight, dohyo, gong, swarm, front, stage, ringSound] = await Promise.all([
@@ -14,10 +14,9 @@ export async function ring(save: SaveFixture = {}) {
     import('../src/swarm'), import('../src/front'), import('../src/stage'), import('../src/ringSound'),
   ]);
   const at = (point: { x: number; z: number }) => game.player.g.position.set(point.x, cellar.CY, point.z);
-  /** The cellar now (fight.ts swaps its state object, so always read it fresh). */
+  // The cellar now (fight.ts swaps its state object, so always read it fresh).
   const compute = () => fight.currentFight();
-  /** Stands on a tile with the money for it until it's bought (or, for a room's upgrade, at the crafting bench, and
-   *  taps it in its room's tab). */
+  
   const buy = (id: string) => {
     const tile = game.unlocks.tiles.find(x => x.id === id)!;
     if (tile.menu) {
@@ -45,7 +44,7 @@ export async function ring(save: SaveFixture = {}) {
   };
   return { g: game, cellar, plan, fight, dohyo, gong, swarm, front, stage, ringSound, at, F: compute, buy };
 }
-/** The stage 3 upgrades on offer now: on tiles, and in the rooms' menus. */
+
 export const offered = (game: Awaited<ReturnType<typeof loadGame>>) =>
   [...game.unlocks.visibleTiles().filter(tile => tile.stage === 3), ...game.unlocks.menuOffer()].map(tile => tile.id);
 

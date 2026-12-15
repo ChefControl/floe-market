@@ -1,12 +1,12 @@
-// The casino harbor: the dock carries on west as a stone-walled quay with bollards, lamp posts and a ticket booth,
-// and a casino yacht is moored along it, bow towards the dock: a navy hull with a raked bow, bulwarks that sweep up
-// towards it and its name in gold, a lower deck banded in dark glass, and the salon on top (casinoSalon.ts: walled in
-// glass under a hardtop with a wheelhouse, a radar mast, a hot tub, loungers and the CASINO sign; guests, a bar and
-// more machines inside, the wall of shame behind the bar (wallOfShame.ts), and a restroom stall in the corner by the
-// door, to cry in: casinoRestroom.ts). A gangway takes you aboard through a gap in the bulwark onto the foredeck,
-// where a staircase climbs to the salon's door. The 'roulette' unlock is a ticket aboard (the casino isn't the
-// player's): the quay comes in at once and the yacht sails in to it, once, with the roulette table; the blackjack table
-// and the slot machines are passes of their own, bought in the salon. It stays put through the stage-up. The games themselves are in rouletteTable.ts, blackjackTable.ts and slotMachine.ts.
+
+
+
+
+
+
+
+
+
 import {
   BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2,
@@ -30,12 +30,18 @@ import { staging } from './stageView';
 import { FY, V, type XZ } from './util';
 import { openQuayGap, planks } from './world';
 
+const BUILD_QUAY_STEP_COUNT = 6;
+const RIM_POINTS_STEP_COUNT = 10;
+const RIM_POINTS_STEP_COUNT_2 = 24;
+const BUILD_SHIP_X_THRESHOLD = 1.6;
+
+
 const GOLD = 0xE3B23C, RED = 0xB0283A, STONE = 0x9AA3AA, IRON = 0x2B2F33;
 const glowMat = new MeshBasicMaterial({ color: 0xFFD98A });
-/** The upper deck's height above the main deck. */
+
 const UP = UPPER - FY;
 
-/** A group at (x, z) that pops in about its own centre; `put` places things in it by world position. */
+
 function piece(x: number, z: number) {
   const group = new Group(); group.position.set(x, 0, z); scene.add(group);
   return group;
@@ -52,14 +58,14 @@ const BOOTH_SIGN = canvasTex(256, 64, (context, width, height) => {
 
 // ---------- the quay ----------
 const LAMPS_X = [-10.6, -16.4, -22.2];
-/** The ticket booth and the pile of crates on the quay, which the player walks round. */
-/** The bollards along the kerb, every 2.8 m, leaving the gangway's foot clear. */
+
+
 const BOLLARDS_X = Array.from({ length: 6 }, (_, i) => QUAY.x0 + 1.0 + i * 2.8)
   .filter(x => Math.abs(x - (SHIP.x + DECKS.gangway)) > 1.0);
 const BOOTH = { x: -12.6, z: -4.35, w: 1.3, d: 0.9 };
 const CRATES = { x: -23.3, z: -4.45, w: 1.9, d: 1.0 };
 
-/** The quay: a stone wall into the water, plank-topped like the dock, a kerb with bollards, lamps, a booth and crates. */
+
 function buildQuay() {
   const { x0, x1, z0, z1 } = QUAY, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, width = x1 - x0, distance = z1 - z0;
   const group = piece(cx, cz);
@@ -96,7 +102,7 @@ function buildQuay() {
   second.add(mesh({ geo: new BoxGeometry(BOOTH.w - 0.3, 0.6, 0.04), material: 0x2A3F4C, x: 0, y: 1.05, z: -BOOTH.d / 2 - 0.01 }));
   second.add(mesh({ geo: new BoxGeometry(BOOTH.w + 0.1, 0.1, 0.4), material: RED, x: 0, y: 0.7, z: -BOOTH.d / 2 - 0.15, cast: true }));
   const red: Part[] = [], white: Part[] = [];
-  for (let i = 0; i < 6; i++) (i % 2 ? white : red).push({ geo: G.box, at: [-BOOTH.w / 2 + 0.11 + i * 0.22, 1.62, 0], scale: [0.22, 0.12, BOOTH.d + 0.3] });
+  for (let i = 0; i < BUILD_QUAY_STEP_COUNT; i++) (i % 2 ? white : red).push({ geo: G.box, at: [-BOOTH.w / 2 + 0.11 + i * 0.22, 1.62, 0], scale: [0.22, 0.12, BOOTH.d + 0.3] });
   second.add(mesh({ geo: bake(red), material: RED, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(white), material: 0xFFF8EC, x: 0, y: 0, z: 0, cast: true }));
   second.add(mesh({ geo: new BoxGeometry(BOOTH.w + 0.1, 0.34, 0.06), material: 0x8E1F2F, x: 0, y: 1.86, z: -BOOTH.d / 2 - 0.12 }));
   const sign = new Mesh(new PlaneGeometry(1.1, 0.28), new MeshBasicMaterial({ map: BOOTH_SIGN.tex }));
@@ -116,22 +122,21 @@ function buildQuay() {
 // ---------- the yacht ----------
 const half2 = SHIP.half, beam2 = SHIP.beam, BOW = SHIP.bow;
 const NAVY = 0x1F3D66, TEAK = 0xA8693F;
-/** The main deck's planking, and the top of the bulwarks round it: level along the sides, sweeping up to the bow. */
+
 const DECK_Y = FY + 0.135;
 const sheer = (x: number) => FY + 0.85 + 0.5 * Math.max(0, (x - SHIP.sides) / (BOW - SHIP.sides)) ** 2;
-/** The gap in the quay-side bulwark where the gangway comes aboard. */
+
 const GAP = { x0: DECKS.gangway - 0.5, x1: DECKS.gangway + 0.5 };
-/** How round the transom's corners are, and how thick the bulwarks. */
+
 const CORNER = 0.6, WALL = 0.07;
 
-/** A point round the hull's edge, the bulwark's top there, and which way is out. */
+
 interface Rim { x: number; z: number; top: number; nx: number; nz: number }
-/** The hull's edge at deck level, all the way round: up the quay side to the stem, back down the far side and across
- *  the transom. The gap's ends come twice, the bulwark's top dropping to the deck between them. */
+
 function rimPoints(): Rim[] {
   const xs = [GAP.x0, GAP.x1];
-  for (let i = 0; i <= 10; i++) xs.push(-half2 + CORNER + (SHIP.sides + half2 - CORNER) * i / 10);
-  for (let i = 1; i < 24; i++) xs.push(SHIP.sides + (BOW - SHIP.sides) * i / 24);
+  for (let i = 0; i <= RIM_POINTS_STEP_COUNT; i++) xs.push(-half2 + CORNER + (SHIP.sides + half2 - CORNER) * i / 10);
+  for (let i = 1; i < RIM_POINTS_STEP_COUNT_2; i++) xs.push(SHIP.sides + (BOW - SHIP.sides) * i / 24);
   xs.sort((first, second) => first - second);
   const near: [number, number, number][] = [], far: [number, number, number][] = [];
   for (const x of xs) {
@@ -160,7 +165,7 @@ function rimPoints(): Rim[] {
   });
 }
 
-/** A band round the hull through `rings` of points, one point per rim point in each, facing out (or in, `flip`). */
+
 function band({ rings, material, flip = false }: { rings: Vector3[][]; material: Material; flip?: boolean }) {
   const count = rings[0].length, pos: number[] = [], idx: number[] = [];
   for (const ring of rings) for (const vector of ring) pos.push(vector.x, vector.y, vector.z);
@@ -186,8 +191,8 @@ const ledMat = new MeshBasicMaterial({ color: 0xFFD98A });
 
 function buildShip() {
   const group = new Group(); group.position.set(SHIP.x, 0, SHIP.z); scene.add(group);
-  // the hull: navy, raked forward at the stem and drawing in below the water, with bulwarks round the deck that sweep
-  // up towards the bow, white on the inside, capped in teak; a gold line at the deck and a white one at the water
+  
+  
   const rim = rimPoints();
   const at = (y: number, out = 0) => rim.map(rim2 => V(rim2.x + rim2.nx * out, y, rim2.z + rim2.nz * out));
   const keel = rim.map(rim2 => V(rim2.x > SHIP.sides ? SHIP.sides + (rim2.x - SHIP.sides) * 0.86 : rim2.x * 0.98, -0.55, rim2.z * 0.84));
@@ -206,7 +211,7 @@ function buildShip() {
   deck.rotation.x = -Math.PI / 2; deck.position.y = DECK_Y; deck.receiveShadow = true; group.add(deck);
   // long hull windows in gold frames along both sides, and the yacht's name in gold on the bow
   const panes: Part[] = [], frames: Part[] = [];
-  for (let x = -7.6; x < 1.6; x += 1.4) for (const scale2 of [-1, 1]) {
+  for (let x = -7.6; x < BUILD_SHIP_X_THRESHOLD; x += 1.4) for (const scale2 of [-1, 1]) {
     panes.push({ geo: G.box, at: [x, FY + 0.42, scale2 * (beam2 + 0.012)], scale: [1.0, 0.16, 0.02] });
     frames.push({ geo: G.box, at: [x, FY + 0.42, scale2 * (beam2 + 0.006)], scale: [1.08, 0.24, 0.02] });
   }
@@ -221,8 +226,8 @@ function buildShip() {
   }
   // a teak swim platform across the transom
   group.add(mesh({ geo: new BoxGeometry(0.6, 0.08, beam2 * 2 - 1.0), material: TEAK, x: -half2 - 0.28, y: 0.1, z: 0, cast: true }));
-  // the lower deck under the salon: white, with a band of dark glass all the way round, and the salon's floor above
-  // it, carpeted, an LED line glowing under its edge
+  
+  
   const c0 = DECKS.stern + 0.15, c1 = DECKS.front - 0.1, cw = beam2 - 0.38;
   group.add(slab({ shape: oblong({ x0: c0, x1: c1, half: cw, rb: 0.4, rf: 0.9 }), height: FY + 0.95 - DECK_Y, y: DECK_Y, material: 0xFFFFFF }));
   group.add(slab({ shape: oblong({ x0: c0 + 0.04, x1: c1 - 0.04, half: cw - 0.04, rb: 0.38, rf: 0.86 }), height: 0.78, y: FY + 0.95, material: glassMat }));
@@ -257,8 +262,7 @@ function buildShip() {
   return { g: group };
 }
 
-/** The gangway from the quay over the bulwark's gap onto the foredeck, and the mooring ropes from the quay's bollards
- *  to the bulwarks. The plank's in a group of its own at the ship's end, to run out from there (`plank.scale.z`). */
+
 function buildGangway() {
   const x = SHIP.x + DECKS.gangway, z0 = SHIP.z + hullHalf(DECKS.gangway) - 0.2, z1 = QUAY.z0 + 0.4, cz = (z0 + z1) / 2;
   const group = piece(x, cz), plank = put({ group, object: new Group(), x, y: 0, z: z0 });
@@ -286,30 +290,26 @@ function buildGangway() {
 let ship: ReturnType<typeof buildShip> | null = null;
 let gangway: ReturnType<typeof buildGangway> | null = null;
 let pieces: Object3D[] = [];
-/** The quay, the gangway and the ship, once they're in. */
+
 export const casinoPieces = () => pieces;
 
-// ---------- the ship sailing in ----------
-/** Seconds: sailing in from the open sea, edging sideways onto the quay, and running the gangway out. */
+
+
 const ARRIVE = 9, EDGE_T = 3, PLANK_T = 0.8;
-/** How far off the quay it lines up before edging onto it. */
+
 const OFF = 3;
-/** In from the open sea to the north-west: heading south, then round to face the dock, lined up off the quay. */
+
 const IN = course([V(SHIP.x - 18, 0, -27), V(SHIP.x - 18, 0, SHIP.z - OFF - 3), V(SHIP.x - 9, 0, SHIP.z - OFF), V(SHIP.x, 0, SHIP.z - OFF)]);
-/** When it sounds its horn coming in (how far in); a short one as it moors. */
+// When it sounds its horn coming in (how far in); a short one as it moors.
 const HORN_IN = 0.6;
-/** The spotlight on the ship (spotlight.ts), following it in till the gangway's out: further out than usual, not in
- *  close, as big as it is, to see the sea round it and the quay it's making for. Walking hands the camera back; the ship
- *  sails on in all the same. */
+
 const SHOW = { close: 1.3 };
 const smooth = (factor: number) => factor * factor * (3 - 2 * factor);
 
-/** The ship coming in, once, right after the ticket's bought: seconds since it set off, or null once it's moored (and
- *  straight away when loading a save, so a game saved or left mid-arrival comes back with it moored). What else is
- *  aboard but built in the world's space (the roulette table and its pad) rides along in the ship's group meanwhile. */
+
 let sailing: { t: number; riders: Object3D[] } | null = null;
 
-/** Puts the ship where it is `t` seconds into sailing in, and the gangway as far out as it's got. */
+
 function place(time: number) {
   const group = ship!.g, { plank } = gangway!;
   if (time < ARRIVE) {
@@ -326,7 +326,7 @@ function place(time: number) {
   gangway!.ropes.visible = time >= ARRIVE + EDGE_T;
 }
 
-/** Moored at the quay, the gangway out, and aboard open to the player. */
+
 function moor() {
   place(Infinity);
   ship!.g.updateMatrixWorld(true);
@@ -346,12 +346,7 @@ function sail(dt: number) {
   if (past(ARRIVE + EDGE_T)) shipHorn({ at: ship!.g.position, long: false });
 }
 
-/**
- * The 'roulette' unlock, the ticket to the casino boat: the quay comes in at once, and the ship with the roulette
- * table. Returns what pops in (the quay). Unless `silent` (loading a save: it's moored), the ship then sails in from
- * the open sea, the camera following it, and moors at the quay, sounding its horn, and the gangway runs out to it;
- * with reduced motion (or in the balance sims) it all pops in moored instead.
- */
+
 export function enableCasino({ silent = false }: { silent?: boolean } = {}): Object3D[] {
   casinoBoat.open = true;
   openQuayGap();
@@ -370,7 +365,7 @@ export function enableCasino({ silent = false }: { silent?: boolean } = {}): Obj
   return [quay];
 }
 
-/** Whether the player was aboard last frame: stepping off starts a new visit, so the games greet them again next time. */
+// Whether the player was aboard last frame: stepping off starts a new visit, so the games greet them again next time.
 let wasAboard = false;
 function updVisit() {
   const on = aboard(player.g.position);
@@ -378,7 +373,7 @@ function updVisit() {
   wasAboard = on;
 }
 
-/** Keeps the player out of the games' tables and machines, and the quay's booth and crates. */
+
 export function collideCasino(point: XZ) {
   if (!ship) return;
   collideRoulette(point); collideBlackjack(point); collideSlots(point); collideSalon(point); collideRestroom(point);

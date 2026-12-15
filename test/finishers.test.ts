@@ -1,8 +1,8 @@
-// The finishers (stage 3, finishers/ on finishRig.ts), each played through on two wrestlers, frame by frame, as
-// dohyo.ts plays them, without the game: from where the fight leaves them, through the move and the aftermath to the
-// end of the result. Each must be believable on the clay: no jumps, nobody through the ground, a hand that grips a
-// belt is on it, the loser down from when he lands, inside the arena, and done in time for the getting up and the bow.
-// (One boss's: npx vitest run test/finishers.test.ts -t octopus)
+
+
+
+
+
 import { Vector3 } from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Kind } from '../src/creatures';
@@ -14,14 +14,14 @@ import {
 import { GRIP } from '../src/poses';
 import { RikishiModel } from '../src/rikishi';
 
-/** The ring's numbers (cellar.ts's: stage3Gong.test.ts checks they're the same). */
+
 export const DOHYO = { top: 0.6, half: 3.3, r: 2.6, steps: [{ out: 0.28, top: 0.42 }, { out: 0.74, top: 0.22 }] };
 const rig = makeRing({ top: DOHYO.top, half: DOHYO.half, radius: DOHYO.r, steps: DOHYO.steps });
 const ORIGIN = new Vector3();
 const DT = 1 / 60;
-/** How far the fight drives them from the middle (dohyo.ts's PUSH). */
+
 const PUSHED = DOHYO.r - 0.6;
-/** How far two bodies may press into each other (soft bellies give), metres. */
+
 const INTO = 0.6;
 const OVERLAP: string[] = [];
 const BOSS: Record<Kind, number> = { octopus: 0, crab: 1, catfish: 2, shark: 3, puffer: 4 };
@@ -36,7 +36,7 @@ const CASES: Case[] = [
   { move: 'epic', w: 0, tight: false, len: EPIC_PAY, slam: 2 },
 ];
 
-/** The champion and his opponent, dressed as they are in the ring. */
+
 function pair(who: Who, puffed: number) {
   const champ = new RikishiModel(0xE0552F), rival = new RikishiModel(0x2C3A6B);
   champ.setWeight(170);
@@ -48,7 +48,7 @@ function pair(who: Who, puffed: number) {
   return { champ, rival };
 }
 
-/** Plays a move through; returns what was wrong with it (empty: nothing). */
+
 function play(who: Who, mv: FinishMove, cs: Case) {
   const { champ, rival } = pair(who, cs.w === 1 ? 1 : 0.3);
   const width = cs.w, left2: 0 | 1 = width ? 0 : 1, distance = 0.5 * (champ.girth + rival.girth) * 1.08 * SIZE;

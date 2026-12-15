@@ -1,9 +1,9 @@
-// Floe Sushi (stage 2): the conveyor-belt sushi bar. Fish slices and bags of rice are dropped off at the kitchen
-// line facing the dock; the prep cooks there toss one of each to a chef standing inside the bar, who makes a
-// plate and puts it on the belt circling them. Well-dressed diners come in through the front gate, sit at the
-// bar, take plates as they pass, and pay at the register on the way out. Chefs also pack boxes for the takeout
-// kiosk. Plates for diners at the garden tables go on a serving counter out front instead, and the waiters
-// (garden.ts) carry them over.
+
+
+
+
+
+
 import {
   BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshPhongMaterial, Quaternion,
   Shape, ShapeGeometry, Sprite, SpriteMaterial, Vector3 as V3, type Object3D, type Path, type Vector3,
@@ -29,45 +29,48 @@ import { pile } from './stations';
 import { popStars, popText } from './ui';
 import { d2xz, FY, money, pick, rand, randi, V, type XZ } from './util';
 import { crowd, DRESSES } from './wardrobe';
+
+const COLLIDE_DISTANCE_THRESHOLD = 1e-6;
+
 const CLOCKWISE = true;
 
 
-// ---------- layout ----------
-/** The bar is a stadium (two straights joined by half circles); R is the radius of the plate belt's centre line. */
+
+
 const BAR = { x: 0, z: 9.0, L: 4.2, R: 1.25 };
-/** The counter's inner edge (chefs stand inside it) and outer edge, its height and the belt's half-width. */
+
 const BAR_IN = 0.7, BAR_OUT = 1.95, BAR_H = 0.85, BELT_HALF = 0.22;
-/** Where diners sit, and where their empty plates stack, as distances from the bar's centre line. */
+
 const SEAT_R = 2.45, LEDGE_R = 1.7;
-/** The kitchen line along the north side, facing the dock: fish on its east half, rice on the west half. */
+
 export const KITCHEN = { x: 0, z: 2.6, w: 12, d: 1.0, h: 0.8 };
 export const FISH_DROP = V(2.6, FY, 1.05);
 export const RICE_DROP = V(-2.6, FY, 1.05);
-/** How near the chefs' pads things are dropped off, as at the stage 1 counters: up to the kitchen line's front. */
+
 export const DROP_R = 1.0;
-/** Where diners' bills land, by the gate; the register desk is behind it. */
-// Between two of the south wall's posts, so that neither they nor the beam over them hides the cash from the camera.
+
+
 export const REGISTER = V(5.0, 0, 13.7);
 const DESK = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
 const STREET = V(0.5, 0, 34);
 const GARDEN = V(0.4, 0, 18.6), GATE = V(0.2, 0, 15.6), ENTRANCE = V(0, 0, 14.0);
 const HOME = [V(-0.4, 0, 18.6), V(-0.6, 0, 34)];
-/** Plate slots around the belt, and seconds for the belt to move one slot along. */
+
 export const SLOTS = 30;
 const STEP = 1.0;
 const PERIM = 4 * BAR.L + 2 * Math.PI * BAR.R;
 const SP = PERIM / SLOTS;
 const SLICE = 0.8, EAT = 1.5;
-/** Seconds between diners coming in, before the rating and marketing bring them faster. */
+
 export const SPAWN_EVERY = 3.5;
-/** A bag of rice makes this many plates. */
+
 export const PLATES_PER_BAG = 2;
-/** Seconds a seated diner waits for plates, in total, before giving up. */
+
 export const PATIENCE = 40;
-/** Rice delivered with the restaurant, so the first plates can be made before there's money for more. */
+// Rice delivered with the restaurant, so the first plates can be made before there's money for more.
 export const STARTER_RICE = 6;
 
-/** Point on the belt's centre line, `s` metres along it (from the north-west corner, clockwise seen from above). */
+
 function barPoint(scale2: number) {
   const { x, z, L, R } = BAR;
   scale2 = ((scale2 % PERIM) + PERIM) % PERIM;
@@ -80,7 +83,7 @@ function barPoint(scale2: number) {
   return V(x - L + R * Math.cos(first), 0, z + R * Math.sin(first));
 }
 
-/** Index of the slot position nearest a point. */
+
 export function slotNear(point: XZ) {
   let best = 0, bd = Infinity;
   for (let index = 0; index < SLOTS; index++) {
@@ -92,25 +95,22 @@ export function slotNear(point: XZ) {
 
 const axisX = (x: number) => Math.min(BAR.x + BAR.L, Math.max(BAR.x - BAR.L, x));
 
-/**
- * The serving counter out in the garden, against the front wall east of the gate: the chefs put the garden tables'
- * plates there, the way they pack boxes for the kiosk, and the waiters carry them over.
- */
+
 export const PASS = { x: 5.2, z: 15.95, w: 1.7, d: 0.5, h: 0.9 };
 
 // ---------- state ----------
 export interface Seat {
-  /** Where the diner sits (y raised onto the stool). */
+  
   pos: Vector3;
   h: number;
-  /** Slot position in front of the seat. */
+  
   q: number;
-  /** Spot on the counter where the diner's plates stack up. */
+  
   ledge: Vector3;
-  /** Walking route from the entrance (from the garden path, for a garden table). */
+  
   via: Vector3[];
   diner: Diner | null;
-  /** At a garden table: a waiter brings the plates instead of the belt. */
+  // At a garden table: a waiter brings the plates instead of the belt.
   garden?: boolean;
 }
 
@@ -120,13 +120,13 @@ interface Chef {
   board: Vector3;
   state: 'idle' | 'fetch' | 'slice' | 'ready';
   t: number;
-  /** Fish and rice on their way to (or on) the board. */
+  
   parts: Mesh[];
   landed: number;
   plate: Mesh | null;
 }
 
-/** A cook at the kitchen line, who tosses fish or rice to the chefs. */
+
 interface Cook { g: Person; t: number }
 
 export interface Diner extends Walker {
@@ -134,16 +134,16 @@ export interface Diner extends Walker {
   seat: Seat;
   state: 'walk' | 'wait' | 'eat' | 'leave';
   want: number;
-  /** Prices of the plates eaten so far, paid on the way out. */
+  // Prices of the plates eaten so far, paid on the way out.
   bill: number[];
-  /** Seconds spent waiting for plates. */
+  
   wait: number;
   t: number;
   path: Vector3[];
   plate: Mesh | null;
-  /** Empty plates stacked on the counter. */
+  
   stack: Mesh[];
-  /** Plates a waiter has set down, not started yet, and how many more are made for them and on the way. */
+  
   served: Mesh[];
   coming: number;
   bubble: Sprite;
@@ -152,12 +152,12 @@ export interface Diner extends Walker {
 }
 
 export const sushi = {
-  /** The restaurant is open (stage 2). */
+  
   built: false,
   premium: false,
-  /** Plates riding the belt, by slot. */
+  
   slots: Array<Mesh | null>(SLOTS).fill(null),
-  /** Slots moved so far (mod SLOTS), and time into the current move. */
+  // Slots moved so far (mod SLOTS), and time into the current move.
   offset: 0,
   t: 0,
   seats: [] as Seat[],
@@ -165,24 +165,24 @@ export const sushi = {
   cooks: [] as Cook[],
   diners: [] as Diner[],
   spawnT: 3,
-  /** Alternates plates and takeout boxes, and the belt and the serving counter. */
+  
   flip: false,
   passFlip: false,
-  /** Plates' worth of rice left in the bag the chefs have open: a bag makes two. */
+  
   portions: 0,
 };
 
-/** Fish slices waiting on the kitchen line's east half. */
+
 export const fishTray = new Holder(i => {
   const j = i % 12;
   return V(FISH_DROP.x + ((j % 4) - 1.5) * 0.42, FY + KITCHEN.h + 0.04 + Math.floor(i / 12) * 0.085, KITCHEN.z + (Math.floor(j / 4) - 1) * 0.28);
 }, 48);
-/** Rice bags on the west half. */
+
 export const ricePot = new Holder(i => {
   const j = i % 8;
   return V(RICE_DROP.x + ((j % 4) - 1.5) * 0.34, FY + KITCHEN.h + 0.04 + Math.floor(i / 8) * 0.085, KITCHEN.z + (Math.floor(j / 4) - 0.5) * 0.3);
 }, 48);
-/** Plates on the serving counter, five along it and stacking up, each for a diner at a garden table. */
+
 export const servingPass = new Holder(i => V(PASS.x + ((i % 5) - 2) * 0.34, 0.02 + PASS.h + 0.035 + Math.floor(i / 5) * 0.05, PASS.z), 15);
 export const register = new Holder(i => {
   const j = i % 6;
@@ -197,13 +197,13 @@ pads.forEach((decal2, i) => {
   decal2.mesh.position.set(at.x, FY + 0.01, at.z); decal2.mesh.visible = false;
 });
 
-/** How much more sushi sells for: Chef's specials, and the premium menu. */
+
 export const sushiBoost = () => boost('specials') * (sushi.premium ? PREMIUM : 1);
-/** What a plate made now sells for. */
+
 export const platePrice = () => priced(SUSHI_PRICE.plate, sushiBoost());
-/** Updates the takeout boxes' price to match. */
+
 export const repriceSushi = () => { TAKEOUT.price = priced(SUSHI_PRICE.box, sushiBoost()); };
-/** Which belt slot is passing position `q` right now. */
+
 const slotAt = (other: number) => (((other - sushi.offset) % SLOTS) + SLOTS) % SLOTS;
 function slotPos(j: number) {
   const vector = barPoint((j + sushi.offset + sushi.t / STEP) * SP);
@@ -229,10 +229,7 @@ function group(x: number, z: number) {
   return group2;
 }
 
-/**
- * Where the belt's centre line is `s` metres along (as barPoint, around the bar's middle), and which way it runs
- * there (a turn about the vertical), into `out`, without making anything: the belt's slats move every frame.
- */
+
 function beltAt(scale2: number, out: { x: number; z: number; ry: number }) {
   const { L, R } = BAR;
   scale2 = ((scale2 % PERIM) + PERIM) % PERIM;
@@ -250,11 +247,11 @@ function beltAt(scale2: number, out: { x: number; z: number; ry: number }) {
   out.ry = -Math.atan2(Math.cos(angle), -Math.sin(angle));
 }
 
-/** The belt's slats on High, a chain of them that runs round with the plates. */
+
 const SLATS = Math.round(PERIM / 0.2);
 let slats: InstancedMesh | null = null;
 
-/** The bar with its belt. Low: a plain ring and a flat belt. High: the bar in detail (propsKitchen.ts), and the belt's slats. */
+
 const bar = group(BAR.x, BAR.z);
 {
   const counter = new Mesh(
@@ -282,7 +279,7 @@ const bar = group(BAR.x, BAR.z);
 }
 
 const slat = { x: 0, z: 0, ry: 0 }, slatM = new Matrix4(), slatQ = new Quaternion(), slatP = new V3(), ONE = new V3(1, 1, 1), UP = new V3(0, 1, 0);
-/** Moves the belt's slats on with the plates (High only: on Low the belt is flat). */
+// Moves the belt's slats on with the plates (High only: on Low the belt is flat).
 function moveBelt() {
   if (!slats || !isHigh()) return;
   slats.count = SLATS;
@@ -295,8 +292,8 @@ function moveBelt() {
   slats.instanceMatrix.needsUpdate = true;
 }
 
-/** The kitchen line: a long steel counter with a glass case of fish in the middle, rice cookers and a whole tuna. */
-// Low: plain blocks. High: steel doors and handles, a framed case on ice, rice cookers with their buttons (propsKitchen.ts).
+
+
 const kitchen = group(KITCHEN.x, KITCHEN.z);
 {
   const low: Object3D[] = [];
@@ -325,7 +322,7 @@ const kitchen = group(KITCHEN.x, KITCHEN.z);
   for (const x of [-5.3, -4.4]) steamer(V(KITCHEN.x + x + 0.2, FY + KITCHEN.h + 0.66, KITCHEN.z - 0.06), () => stage.n === 2);
 }
 
-/** The register desk. */
+
 const desk = group(DESK.x, DESK.z);
 {
   const low = [
@@ -341,7 +338,7 @@ const desk = group(DESK.x, DESK.z);
   });
 }
 
-/** High's stool and chef's board, shared by them all. */
+
 const ROUND = quietly(() => ({ stool: pack(roundStool().pieces), board: pack(chefBoard().pieces) }));
 
 function stool(x: number, z: number) {
@@ -358,18 +355,18 @@ function stool(x: number, z: number) {
   return group2;
 }
 
-// ---------- seats ----------
-/** Stools along both sides of the bar; the restaurant opens with the middle ten. */
+
+
 const SEAT_X = [-4.2, -3.15, -2.1, -1.05, 0, 1.05, 2.1, 3.15, 4.2];
 const AISLE = 7.4, NORTH_WALK = 5.3;
-/** The walkway between the bar's south seats and the entrance. */
+
 const SOUTH_WALK = 12.9;
 type SeatSpec = [x: number, side: -1 | 1];
 const rows = (xs: number[]): SeatSpec[] => xs.flatMap((x): SeatSpec[] => [[x, 1], [x, -1]]);
 const FIRST_SEATS = rows(SEAT_X.slice(2, 7));
 const MORE_SEATS = rows([...SEAT_X.slice(0, 2), ...SEAT_X.slice(7)]);
 
-/** A seat facing the bar (side -1 is the north row), its stool, and the way there from the entrance. */
+
 function addSeat([x, side]: SeatSpec) {
   const z = BAR.z + side * SEAT_R, aisle = x < 0 ? -AISLE : AISLE;
   const via = side > 0 ? [V(x, 0, SOUTH_WALK)] : [V(aisle, 0, SOUTH_WALK), V(aisle, 0, NORTH_WALK), V(x, 0, NORTH_WALK)];
@@ -382,8 +379,8 @@ function addSeat([x, side]: SeatSpec) {
   return stool(x, z);
 }
 
-// ---------- kitchen staff ----------
-/** Chefs stand inside the bar; the first faces the kitchen line, the others the front. */
+
+
 const CHEF_SPOTS = [{ x: 0, side: -1 }, { x: -2.4, side: 1 }, { x: 2.4, side: 1 }];
 
 function addChef() {
@@ -407,7 +404,7 @@ function addChef() {
   return person;
 }
 
-/** The two cooks behind the kitchen line, one at the fish and one at the rice. */
+
 function addCooks() {
   return [FISH_DROP, RICE_DROP].map(at => {
     const person = new Person(0xF4F6F8, 'chef');
@@ -426,24 +423,17 @@ function updCook(cook: Cook, dt: number) {
   cook.g.arms[0].rotation.x = -0.9;
 }
 
-/**
- * Boxes the kiosk could use: what the snowmobiles queuing there still want, plus a few in stock for the next one,
- * less what's there. Chefs pack boxes (every other order) only while it's short, so plates keep coming for diners.
- */
+
 function boxesWanted() {
   if (!TAKEOUT.enabled || !TAKEOUT.stock.hasRoom()) return 0;
   return TAKEOUT.queue.reduce((total, customer) => total + customer.want - customer.got, 0) + 4 - TAKEOUT.stock.count2;
 }
 
 const seated = (diner2: Diner) => diner2.state === 'wait' || diner2.state === 'eat';
-/** Plates a diner at a garden table still needs made: not eaten, not in front of them, not on their way. */
+
 export const owed = (diner2: Diner) => diner2.want - diner2.bill.length - (diner2.plate ? 1 : 0) - diner2.served.length - diner2.coming;
 
-/**
- * The garden diner a plate a chef has made should go to, if any: whoever has waited longest with nothing on the way.
- * When diners at the bar are short of plates too, the belt and the serving counter take turns (`share`); a plate
- * that's waiting for room on the belt goes to the garden whenever anyone there needs one.
- */
+
 function gardenOrder({ share }: { share: boolean }) {
   if (!servingPass.hasRoom()) return null;
   const want = sushi.diners.filter(diner2 => diner2.seat.garden && seated(diner2) && owed(diner2) > 0);
@@ -453,14 +443,14 @@ function gardenOrder({ share }: { share: boolean }) {
   return want.sort((first, second) => +(first.coming > 0) - +(second.coming > 0) || second.wait - first.wait)[0];
 }
 
-/** Sends a chef's plate out to the serving counter for diner `d`. */
+
 function toPass(chef: Chef, point: Mesh, diner2: Diner) {
   diner2.coming++; point.userData.diner = diner2;
   servingPass.receive({ mesh: point, dur: 1.0, arc: 2.6, cb: mesh2 => clink(mesh2.position) });
   chef.plate = null; chef.state = 'idle';
 }
 
-/** Gets a fish slice and a bag of rice tossed over when both are there, and slices them into a plate (or a box). */
+// Gets a fish slice and a bag of rice tossed over when both are there, and slices them into a plate (or a box).
 function updChef(chef: Chef, dt: number) {
   if (chef.state === 'idle' && fishTray.items.length && (sushi.portions || ricePot.items.length)) {
     // a bag of rice makes two plates: the cooks only toss a new one when the open bag is used up
@@ -539,7 +529,7 @@ export function take(diner2: Diner, point: Mesh) {
   fly({ object: point, toFn: () => ledgeAt(diner2, i), dur: 0.35, arc: 0.5 });
 }
 
-/** Done with a plate: it joins the stack of empties. Returns true if that was the last one and they've left. */
+
 function finishPlate(diner2: Diner) {
   const point = diner2.plate!;
   diner2.plate = null;
@@ -551,7 +541,7 @@ function finishPlate(diner2: Diner) {
   return true;
 }
 
-/** Bills for each plate fly from the diner to the register (in stage 3, only what Mr. Fugu's rent leaves of them). */
+// Bills for each plate fly from the diner to the register (in stage 3, only what Mr. Fugu's rent leaves of them).
 function payBills(all: number[], from: Vector3) {
   const values = toTill(all);
   if (!values.length) return;
@@ -568,7 +558,7 @@ function payBills(all: number[], from: Vector3) {
   till(REGISTER);
 }
 
-/** Pays for what was eaten, reviews the place and heads home. */
+
 function leave(diner2: Diner, stars: number) {
   diner2.state = 'leave'; diner2.seat.diner = null; diner2.bubble.visible = false;
   if (diner2.bill.length) payBills(diner2.bill, diner2.g.position);
@@ -615,8 +605,8 @@ function updDiner(diner2: Diner, dt: number) {
   person.arms[1].rotation.x = -0.6;
 }
 
-// ---------- belt ----------
-/** Moves the belt one slot; diners take plates passing in front of them. */
+
+
 function stepBelt() {
   sushi.offset = (sushi.offset + 1) % SLOTS;
   for (const diner2 of sushi.diners) {
@@ -642,14 +632,11 @@ export function updRestaurant(dt: number) {
   [...sushi.diners].forEach(diner2 => updDiner(diner2, dt));
 }
 
-// ---------- opening, and upgrades ----------
-/** The bar, kitchen line and register desk, for the stage-up to pop in. */
+
+
 export const furniture = [kitchen, bar, desk];
 
-/**
- * Opens the restaurant (stage 2): its furniture, ten seats, a chef and the two cooks at the kitchen line. A fresh
- * opening (not a reload) comes with a delivery of rice. Returns the staff and stools for the pop-in.
- */
+
 export function openRestaurant({ silent }: { silent: boolean }): Object3D[] {
   sushi.built = true;
   furniture.forEach(group2 => { group2.visible = true; });
@@ -664,39 +651,39 @@ export function openRestaurant({ silent }: { silent: boolean }): Object3D[] {
   return built;
 }
 
-/** Takes over what the stage 1 counters had left: fillets go to the fish tray (or the pile), cash to the register. */
+
 export function handOver(left: { fillets: Mesh[]; bills: Mesh[] }) {
   for (const fillet of left.fillets) (fishTray.hasRoom() ? fishTray : pile).receive({ mesh: fillet, dur: 0.6, arc: 1.6 });
   for (const second of left.bills) register.receive({ mesh: second, dur: 0.7, arc: 1.6 });
 }
 
-/** The 'seats' unlock: eight more seats at the ends of the bar. Returns the stools for the pop-in. */
+
 export const addSeats = (): Object3D[] => MORE_SEATS.map(addSeat);
 
-/** The 'chef' and 'chef3' unlocks: another chef inside the bar. */
+
 export const hireChef = () => addChef();
 
-/** The 'premium' unlock: new plates and boxes are the premium menu. */
+
 export function setPremium() {
   sushi.premium = true;
   repriceSushi();
 }
 
-// ---------- player ----------
-/** Keeps the player out of the bar, the kitchen line and the register desk. */
+
+
 export function collide(vector: Vector3) {
   if (!sushi.built) return;
   const ax = axisX(vector.x), dx = vector.x - ax, dz = vector.z - BAR.z, distance = Math.hypot(dx, dz), radius = BAR_OUT + 0.3;
   if (distance < radius) {
-    if (distance < 1e-6) vector.z = BAR.z + radius;
+    if (distance < COLLIDE_DISTANCE_THRESHOLD) vector.z = BAR.z + radius;
     else { vector.x = ax + dx / distance * radius; vector.z = BAR.z + dz / distance * radius; }
   }
   pushOutOfBox({ point: vector, cx: KITCHEN.x, cz: KITCHEN.z, hx: KITCHEN.w / 2 + 0.3, hz: KITCHEN.d / 2 + 0.3 });
   pushOutOfBox({ point: vector, cx: DESK.x, cz: DESK.z, hx: DESK.w / 2 + 0.3, hz: DESK.d / 2 + 0.3 });
 }
 
-// ---------- saving ----------
-/** For saving: fish and rice waiting for a chef, plates made, and cash owed (register plus diners' unpaid bills). */
+
+
 export function sushiStock() {
   const parts = sushi.chefs.flatMap(chef => chef.parts);
   return {
@@ -708,7 +695,7 @@ export function sushiStock() {
   };
 }
 
-/** Puts saved plates back on the belt, one per slot. Returns how many didn't fit. */
+
 export function loadPlates(count2: number) {
   const factor = Math.min(count2, SLOTS);
   for (let j = 0; j < factor; j++) {

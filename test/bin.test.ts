@@ -1,5 +1,5 @@
-// The bins, beside the places things are picked up, where E (or the Toss button on a touch screen) throws away
-// everything the player's carrying.
+
+
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
@@ -11,8 +11,8 @@ describe('the bins', () => {
     const { BINS } = await import('../src/bin');
     const market = BINS[0];
     game.run(0.1);
-    expect(BINS.filter(second => second.g.visible).map(second => second.stage)).toEqual([1]); // the farm's and the cellar's not till later
-    // away from the bin, E does nothing
+    expect(BINS.filter(second => second.g.visible).map(second => second.stage)).toEqual([1]); 
+    
     expect(game.player.back.count2).toBe(6);
     game.press('e'); game.run(0.2); game.press('e', 'keyup');
     expect(game.player.back.count2).toBe(6);

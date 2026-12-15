@@ -1,5 +1,5 @@
-// Mr. Fugu at his desk (stage 3): step up in front of it and he has a word for you, in a bubble over his head, by how
-// the ring's doing, his mouth going as he says it; step away and come back for the next one. And his fish tank's fish, swimming.
+
+
 import { boss, cellar, CY, OFFICE, swimTank } from './cellar';
 import { decal, drawPad } from './decals';
 import { currentFight, nextBoss } from './fight';
@@ -8,13 +8,13 @@ import { player } from './player';
 import { bubble } from './speech';
 import { d2xz } from './util';
 
-/** Where to stand to talk to him: on the rug in front of the visitors' chairs, inside the door. */
+
 export const DESK_PAD = { x: OFFICE.x, z: OFFICE.z + 2.35, r: 0.8 };
 const mark = decal(1.3, (context, width, height) => drawPad({ context, width, height, icon: '💬' }));
 mark.mesh.position.set(DESK_PAD.x, CY + 0.035, DESK_PAD.z);
 cellar.add(mark.mesh);
 
-/** What he says, by how things stand: a few for now, one each time you step up. */
+
 export function fuguLines(): string[] {
   if (currentFight().boughtOut) return [
     'Your house now, Chef. I just sit here.',
@@ -36,8 +36,7 @@ export function fuguLines(): string[] {
 const talk = bubble(cellar);
 
 let near = false, next = 0, shown = '';
-/** His mouth going through the line as on the dock (offer.ts): a letter at a time, a breath at a comma, a beat at a
- *  full stop. How far he's got, and how long until the next. */
+
 let upTo = 0, beat = 0;
 const LETTER = 0.042, COMMA = 0.09, STOP = 0.75;
 function mouth(dt: number) {
@@ -48,7 +47,7 @@ function mouth(dt: number) {
     else { beat += ch === ',' || ch === ':' ? COMMA : LETTER; if (ch.trim()) boss.syllable(); else boss.word(); }
   }
 }
-/** What he's saying now ('' while he's quiet), for tests. */
+// What he's saying now ('' while he's quiet), for tests.
 export const fuguSays = () => shown;
 
 export function updOffice(dt: number) {

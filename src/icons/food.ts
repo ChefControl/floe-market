@@ -1,23 +1,26 @@
-// Icons for food and drink, keyed by the emoji they stand for (icons.ts gathers them). Drawn with the kit (kit.ts), the
-// design book's Icons section has the rules.
+
+
 import {
   type Ctx, type Drawing, CREAM, DARK_WOOD, DEEP_GOLD, DEEP_GREEN, DEEP_RED, GOLD, GREEN, INK, PINK, RED, SKY, STEEL, WOOD,
   bar, blob, box, dot, flat, inside, leaf, line, oval, poly, solid,
 } from './kit';
 
-/** Lemon yellow and its shadow (no kit colour is a lemon's). */
+const PATH_X_LIMIT = 40;
+
+
+
 const LEMON = '#F7D038', DEEP_LEMON = '#D9B21F';
-/** Glass: a pale blue-white. */
+
 const GLASS = '#E3EAF0';
-/** Darker, runny honey (the pot itself is GOLD). */
+
 const HONEY = '#E8952A';
-/** Potato skin and its eyes. */
+
 const SPUD = '#D2A064', DEEP_SPUD = '#A9773F';
 const SHINE = 'rgba(255,255,255,.4)';
-/** Ramen noodles: a pale wheat yellow. */
+
 const NOODLE = '#FBE7A1';
 
-/** ☕ A cup of coffee on its saucer, steam rising (the bitter taste; Ko-fi's "buy me a coffee"). */
+
 function coffee(context: Ctx) {
   line({ context, color: STEEL, width: 5, path: () => {
     context.moveTo(-10, -24); context.bezierCurveTo(-18, -32, -2, -38, -10, -46);
@@ -32,10 +35,10 @@ function coffee(context: Ctx) {
   flat(context, SHINE, () => oval({ context, x: -24, y: 6, rx: 4, ry: 10, rot: 0.15 }));
 }
 
-/** 🌶️ A red chili, its tip curling, under a green cap and stalk (the spicy taste; the Chili Sprayer). */
+
 function chili(context: Ctx) {
-  // the pod is one smooth width swept along a hooked spine (a cubic curve): plump under the cap, tapering to a fine
-  // tip that lifts at the end
+  
+  
   const position = [-24, -17, -20, 14, 4, 42, 44, 19];
   const at = (time: number) => {
     const progress = 1 - time, first = progress * progress * progress, second = 3 * progress * progress * time, distance = 3 * progress * time * time, entry = time * time * time;
@@ -72,7 +75,7 @@ function chili(context: Ctx) {
   context.restore();
 }
 
-/** 🍋 A lemon with its stalk and a leaf (the sour taste; a slot reel's symbol). */
+
 function lemon(context: Ctx) {
   context.save(); context.translate(-3, 7); context.rotate(-0.42);
   const fruit = () => {
@@ -91,7 +94,7 @@ function lemon(context: Ctx) {
   leaf({ context, color: GREEN, x: 36, y: -19, first: -2.45, len: 30, width: 12 });
 }
 
-/** 🍒 Two cherries on their stalks, joined at the top where a leaf sprouts (a slot reel's symbol). */
+
 function cherries(context: Ctx) {
   bar({ context, color: DEEP_GREEN, width: 4, path: () => {
     context.moveTo(-21, 10); context.quadraticCurveTo(-14, -20, 12, -32);
@@ -103,7 +106,7 @@ function cherries(context: Ctx) {
   flat(context, SHINE, () => { oval({ context, x: -29, y: 17, rx: 5, ry: 7, rot: 0.5 }); oval({ context, x: 13, y: 20, rx: 5, ry: 7, rot: 0.5 }); });
 }
 
-/** 🍜 Mama Moray's: a red bowl of ramen with an egg and a naruto slice, chopsticks lifting wavy noodles. */
+
 function noodles(context: Ctx) {
   // the bowl: its foot, its red side, then the rim with the broth sitting just below it
   solid(context, DEEP_RED, () => box({ context, x: -16, y: 30, width: 32, height: 9, radius: 3 }));
@@ -113,7 +116,7 @@ function noodles(context: Ctx) {
   const broth = () => oval({ context, x: 0, y: -4, rx: 40, ry: 9 });
   flat(context, '#E8B45A', broth);
   inside(context, broth, () => line({ context, color: NOODLE, width: 3.5, path: () => {
-    for (const y of [-6, 1]) { context.moveTo(-40, y); for (let x = -40; x < 40; x += 10) context.quadraticCurveTo(x + 5, y - 4, x + 10, y); }
+    for (const y of [-6, 1]) { context.moveTo(-40, y); for (let x = -40; x < PATH_X_LIMIT; x += 10) context.quadraticCurveTo(x + 5, y - 4, x + 10, y); }
   } }));
   solid(context, CREAM, () => oval({ context, x: -24, y: -4, rx: 9, ry: 5 }));
   flat(context, GOLD, () => oval({ context, x: -23, y: -4, rx: 4, ry: 3 }));
@@ -126,7 +129,7 @@ function noodles(context: Ctx) {
   bar({ context, color: WOOD, width: 4, path: () => { context.moveTo(-7, -21); context.lineTo(20, -39); context.moveTo(-1, -19); context.lineTo(38, -32); } });
 }
 
-/** 🍣 Nigiri: a slice of salmon draped over a block of rice, like the restaurant's. */
+
 function nigiri(context: Ctx) {
   context.save(); context.translate(0, -2);
   solid(context, CREAM, () => box({ context, x: -36, y: -2, width: 72, height: 30, radius: 13 }));
@@ -141,7 +144,7 @@ function nigiri(context: Ctx) {
   context.restore();
 }
 
-/** 🍬 A pink sweet in its twisted wrapper (the sweet taste). */
+
 function candy(context: Ctx) {
   context.save(); context.rotate(-0.35);
   solid(context, '#F59AB0', () => poly(context, -18, 0, -46, -20, -38, -7, -44, 0, -38, 7, -46, 20));
@@ -155,7 +158,7 @@ function candy(context: Ctx) {
   context.restore();
 }
 
-/** 🍯 Syrup Spill: a jar of bright gold honey, a red cloth tied over its mouth with string, honey dripping down its side. */
+
 function honey(context: Ctx) {
   solid(context, GOLD, () => {
     context.moveTo(-24, -20); context.lineTo(24, -20); context.quadraticCurveTo(40, -16, 40, 2); context.lineTo(40, 34);
@@ -178,7 +181,7 @@ function honey(context: Ctx) {
   flat(context, CREAM, () => { dot({ context, x: -12, y: -35, radius: 2.5 }); dot({ context, x: 6, y: -36, radius: 2.5 }); dot({ context, x: 16, y: -21, radius: 2.5 }); dot({ context, x: -14, y: -19, radius: 2.5 }); });
 }
 
-/** 🍸 The Undertow's bar: a cocktail glass, an olive on a pick. */
+
 function cocktail(context: Ctx) {
   bar({ context, color: GLASS, width: 5, path: () => { context.moveTo(0, 6); context.lineTo(0, 38); } });
   solid(context, GLASS, () => oval({ context, x: 0, y: 40, rx: 22, ry: 5 }));
@@ -190,7 +193,7 @@ function cocktail(context: Ctx) {
   flat(context, SHINE, () => poly(context, -30, -27, -20, -27, -8, -6));
 }
 
-/** One champagne flute, standing at (x, 42) and leaning `a`. */
+
 function flute(context: Ctx, x: number, first: number) {
   context.save(); context.translate(x, 42); context.rotate(first);
   bar({ context, color: GLASS, width: 4, path: () => { context.moveTo(0, -2); context.lineTo(0, -30); } });
@@ -205,13 +208,13 @@ function flute(context: Ctx, x: number, first: number) {
   context.restore();
 }
 
-/** 🥂 Cheers: two flutes of champagne clinking. */
+
 function cheers(context: Ctx) {
   flute(context, -24, 0.3);
   flute(context, 24, -0.3);
 }
 
-/** 🥔 The Spud Rifle's ammo: a lumpy brown potato with its eyes. */
+
 function potato(context: Ctx) {
   context.save(); context.rotate(-0.3);
   blob(context, SPUD, () => { oval({ context, x: -8, y: -2, rx: 36, ry: 28 }); oval({ context, x: 18, y: 4, rx: 26, ry: 24 }); });
@@ -220,7 +223,7 @@ function potato(context: Ctx) {
   context.restore();
 }
 
-/** 🧂 The pot's Season move (the salty taste): a glass salt shaker, its steel cap pricked with holes. */
+
 function salt(context: Ctx) {
   const body = () => { context.moveTo(-22, -18); context.lineTo(22, -18); context.lineTo(30, 38); context.quadraticCurveTo(30, 44, 24, 44); context.lineTo(-24, 44); context.quadraticCurveTo(-30, 44, -30, 38); context.closePath(); };
   solid(context, GLASS, body);
@@ -231,7 +234,7 @@ function salt(context: Ctx) {
   flat(context, INK, () => { dot({ context, x: -8, y: -32, radius: 2.8 }); dot({ context, x: 6, y: -36, radius: 2.8 }); dot({ context, x: 6, y: -26, radius: 2.8 }); });
 }
 
-/** 🥄 The pot's Stir move: a steel spoon at a slant. */
+
 function spoon(context: Ctx) {
   context.save(); context.rotate(-Math.PI / 4);
   solid(context, STEEL, () => { context.moveTo(-14, -3); context.lineTo(48, -6); context.quadraticCurveTo(58, -6, 58, 0); context.quadraticCurveTo(58, 6, 48, 6); context.lineTo(-14, 3); context.closePath(); });

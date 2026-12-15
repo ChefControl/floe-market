@@ -1,16 +1,16 @@
-// Balance simulation: a bot plays a fresh game and reports when it could afford each upgrade, how money and
-// earnings grow. Slow, so it only runs on demand, writing its report to SIM_OUT (or a temp file):
-//   SIM=1 SIM_MINUTES=60 SIM_OUT=sim.txt npx vitest run test/balance.sim.test.ts
-// SIM_STAGE=3 plays the ring instead, from just after buying in (broke, with stage 2's rating, the doors shut and the
-// practice fight to come, as openCellar leaves it).
-//   SIM=1 SIM_STAGE=3 SIM_MINUTES=40 SIM_OUT=sim3.txt npx vitest run test/balance.sim.test.ts
-// How the bot plays the cellar (bot.ts's STYLE): SIM_SHOW=0..12 the cooking show's stars it earns (0: never
-// plays it), SIM_SHOW_SECS its real seconds, SIM_SLAM=0 never slams, SIM_HELP=0 never helps a hired line,
-// SIM_RICE=0 (stage 2) leaves the rice to the farmer and the runners once there's a farmer;
-// SIM_SKIP=cellarcrew,street5,tier3 never buys those (a level's id with the level it stops at), SIM_TRY=1 plays to win
-// as fast as it can (bot.ts's Style.tryhard: buys by the numbers, the show aced before every boss; SIM_DEBUG=1 logs
-// its sums). The cellar's played
-// headless (src/headless.ts) unless SIM_FULL=1, and stops ten seconds after the buyout.
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
@@ -48,8 +48,8 @@ describe.runIf(process.env.SIM)('balance', () => {
       log(`  spent: ${Object.entries(books.spent).sort((first, second) => second[1] - first[1]).map(([key, value]) => `${key} ${Math.round(value)}`).join(', ')}`);
       log(`  cooking shows: ${books.shows} (${books.showSecs} s of real time); till the buyout, stood by the pot ${Math.round(books.wait)} s, ${Math.round(books.idle)} s of it with the pot unable to cook`);
       for (const line of books.lines) log('  ' + line);
-      // each stretch, from one boss beaten (or the buy-in) to the next (or the buyout): how long, chips a minute from
-      // bowls, spent a minute, what was held at its end, and the share of it stood by the pot with the pot unable to cook
+      
+      
       const ends = bought.filter(second => second.id.startsWith('beat ') || second.id === 'buyout');
       const at = (time: number) => samples.reduce((sample, sample2) => (sample2.t <= time + 1e-6 ? sample2 : sample), samples[0]);
       log('\nSTRETCHES: to, minutes, bowls 🐡/min, spent 🐡/min, held at the end 🐡, stood idle; its local fights: how many, fans each, share fed, bowls left over');

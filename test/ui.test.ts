@@ -185,7 +185,7 @@ describe('how to walk', () => {
     expect(isTouch({ ua: MAC, touchPoints: 0 })).toBe(false);
     expect(isTouch({ ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', touchPoints: 0 })).toBe(false);
     expect(isTouch()).toBe(false); // jsdom
-    expect(isTouch({ ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', touchPoints: 10, coarse: true })).toBe(true); // a Windows tablet, finger first
+    expect(isTouch({ ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', touchPoints: 10, coarse: true })).toBe(true); 
   });
 
   it('shows once on a first game, then shrinks away into the settings gear once the player has walked a little', async () => {
@@ -305,7 +305,7 @@ describe('settings', () => {
     expect(elementById('soundPanel').hidden).toBe(false);
     expect(elementById('soundCat').getAttribute('aria-expanded')).toBe('true');
     expect([...elementById('soundPanel').querySelectorAll('label')].map(hTMLLabelElement => hTMLLabelElement.textContent)).toEqual(['Effects', 'Ambience', 'Music']);
-    expect([...elementById('soundPanel').querySelectorAll('input')].map(i => [(i as HTMLInputElement).min, (i as HTMLInputElement).max])).toEqual([['0', '10'], ['0', '10'], ['0', '10']]);
+    expect([...elementById('soundPanel').querySelectorAll('input')].map(i => [(i).min, (i).max])).toEqual([['0', '10'], ['0', '10'], ['0', '10']]);
     elementById('soundCat').click();
     expect(elementById('soundPanel').hidden).toBe(true);
   });
@@ -443,7 +443,7 @@ describe('Ko-fi', () => {
     for (let i = 0; i < 59 * 20; i++) kofi.updKofi(0.05);
     expect(elementById('toast').classList.contains('on')).toBe(false);
     expect(Number(localStorage.getItem('floe-market-kofi'))).toBeGreaterThan(9 * 60 + 45); // saved as it goes
-    elementById('settings').hidden = false; // waits while the menu is open
+    elementById('settings').hidden = false; 
     kofi.updKofi(2);
     expect(elementById('toast').classList.contains('on')).toBe(false);
     elementById('settings').hidden = true;

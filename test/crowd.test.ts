@@ -6,12 +6,12 @@ import { bought, loadGame } from './helpers';
 
 const wardrobe = () => import('../src/wardrobe');
 const characters = () => import('../src/characters');
-/** What a person's showing of their seasonal clothes, hair and the like (baked into them, so read from what they wear). */
+// What a person's showing of their seasonal clothes, hair and the like (baked into them, so read from what they wear).
 const worn = (person: Person) => person.worn().filter(piece => piece.seasons);
 const hex = (piece: Piece) => piece.c;
-/** The colour of the piece of `p` in `geo` (the head, a leg, the body). */
+
 const colourOf = (person: Person, geo: unknown) => person.worn().find(piece => piece.geo === geo)!.c;
-/** How someone looks at a glance. */
+
 const look = (style2: import('../src/wardrobe').Style) => [style2.woman, style2.skin, style2.hair, style2.cut, style2.face, style2.glasses, style2.legs, style2.skirt].join();
 
 describe('the crowd', () => {

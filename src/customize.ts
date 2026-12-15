@@ -1,8 +1,8 @@
-// Your look: the player dresses themselves from the crowd's wardrobe (wardrobe.ts): a man's or a woman's build, skin,
-// hair colour and cut, cartoon eyes and a mouth (as in PEAK), a moustache, beard, goatee or earrings, glasses, and the colours of their top, trousers and
-// skirt. The 👕 row in the settings opens it; the camera comes in close, the player turns to face it, and they change
-// as each thing is picked. The season still decides what goes over it (the hood, a cap, sunglasses...). The look goes
-// with the save, and so to the cloud, and is kept on the device too, so a Restart doesn't undo it.
+
+
+
+
+
 import { isHigh, onQuality } from './graphics';
 import { openSettings } from './settings';
 import { level } from './layout';
@@ -11,6 +11,12 @@ import { Mesh, type Object3D, Raycaster, type Vector3 } from 'three';
 import { CAM_YAW, camera, OFF, scene } from './render';
 import { V } from './util';
 import { FRAMES, GREY, HAIR, LEGS, rng, SHOES, SKINS, SKIRTS, type Cheeks, type Cut, type Eyes, type Face, type Mouth } from './wardrobe';
+
+const WOMAN_DICE_THRESHOLD = 0.5;
+const CUSTOMIZE_DICE_THRESHOLD = 0.25;
+const CUSTOMIZE_DICE_THRESHOLD_2 = 0.6;
+const CLOSE_UP_NEAR_THRESHOLD = 0.01;
+
 const INCLUDE_CHILDREN = true;
 
 
@@ -23,19 +29,19 @@ export interface Choice {
   mouth: Mouth;
   cheeks: Cheeks;
   face: Face;
-  /** Frame colour, or null for none. */
+  
   glasses: number | null;
-  /** The parka in winter, a jacket in spring and autumn, a T-shirt in summer. */
+  
   top: number;
   legs: number;
-  /** Worn in spring and summer, or null for trousers all year. */
+  
   skirt: number | null;
-  /** Shoes, and snow boots in winter. */
+  
   shoes: number;
 }
 type Key = keyof Choice;
 
-/** Everything there is to pick from, in the order it's shown: up to 8 colours, a row of them. Anyone can wear anything. */
+
 export const OPTIONS: { [Item in Key]: readonly Choice[Item][] } = {
   woman: [false, true],
   skin: SKINS,
@@ -52,16 +58,16 @@ export const OPTIONS: { [Item in Key]: readonly Choice[Item][] } = {
   cheeks: ['plain', 'rosy', 'freckles'],
 };
 
-/** The plain look the player always had: what everything not picked yet falls back to. */
+
 const BASE = { ...player.g.style };
 export const DEFAULT: Choice = {
   woman: false, skin: BASE.skin, hair: BASE.hair, cut: BASE.cut, eyes: BASE.eyes, mouth: BASE.mouth, cheeks: BASE.cheeks, face: BASE.face,
   glasses: BASE.glasses, top: player.g.color, legs: BASE.legs, skirt: BASE.skirt, shoes: BASE.shoes,
 };
-/** What the player is wearing. */
+
 export const choice: Choice = { ...DEFAULT };
 
-/** A saved look, with anything unknown (a colour from an older game, a typo) back to the default. Null if it isn't one. */
+
 export function readLook(raw: unknown): Choice | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const record = raw as Record<string, unknown>, record2 = { ...DEFAULT } as Record<Key, unknown>;
@@ -69,13 +75,10 @@ export function readLook(raw: unknown): Choice | null {
   return record2 as unknown as Choice;
 }
 
-/** The device's copy, which outlives a Restart. */
+
 const KEY = 'floe-market-look';
 
-/**
- * Dresses the player in what they've picked. While they're picking, they're in spring clothes with nothing on their
- * head, whatever the season, so the hood or a hat doesn't hide their hair and glasses.
- */
+
 function dressPlayer() {
   // (and done picking, back in summer clothes if they're down in the cellar, where it's hot: stage.ts's setLevel)
   const { top, ...st } = choice, trying = !panel.hidden;
@@ -83,11 +86,13 @@ function dressPlayer() {
   player.g.restyle(top, { ...BASE, ...st, spring: trying ? 'bare' : BASE.spring });
 }
 
-/** Dresses the player in `c` (all of it, or the parts given), and keeps it on the device. */
+
 export function setLook(partial: Partial<Choice>) {
   Object.assign(choice, partial);
   dressPlayer();
-  try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch { /* storage unavailable: it lasts the session */ }
+  try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch { 
+// storage unavailable: it lasts the session
+ }
   if (!panel.hidden) render();
 }
 
@@ -101,20 +106,20 @@ const TABS: { name: string; rows: Key[] }[] = [
   { name: 'Extras', rows: ['face', 'glasses'] },
   { name: 'Clothes', rows: ['top', 'legs', 'skirt', 'shoes'] },
 ];
-/** What only High graphics draw (graphics.ts): on Low, these rows aren't offered. */
+// What only High graphics draw (graphics.ts): on Low, these rows aren't offered.
 const HIGH_ONLY: Key[] = ['cheeks', 'shoes'];
 const LABELS: Record<Key, string> = {
   woman: 'Build', skin: 'Skin', cut: 'Cut', hair: 'Colour', eyes: 'Eyes', mouth: 'Mouth', face: 'Beard, moustache or earrings', glasses: 'Glasses',
   top: 'Top', legs: 'Trousers', skirt: 'Skirt, in spring and summer', shoes: 'Shoes', cheeks: 'Cheeks',
 };
-/** Names for the options that are words rather than colours. */
+
 const WORDS: Partial<Record<string, string>> = {
   false: 'Man', true: 'Woman',
   short: 'Short', quiff: 'Quiff', curly: 'Curls', bald: 'Bald', long: 'Long', ponytail: 'Ponytail', bun: 'Bun', bob: 'Bob',
   bare: 'None', mustache: 'Moustache', beard: 'Beard', goatee: 'Goatee', earrings: 'Earrings',
   plain: 'Plain', rosy: 'Rosy', freckles: 'Freckles',
 };
-/** Little drawings of the eyes and mouths (32 across, in the text colour), and what each is called. */
+
 const svg = (inner: string) => `<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 const dots = ({ active = true, active2 = true }: { active?: boolean; active2?: boolean } = {}) => (active ? '<circle cx="10" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '') + (active2 ? '<circle cx="22" cy="16" r="2.6" fill="currentColor" stroke="none"/>' : '');
 const big = (shine: boolean) => [10, 22].map(x => `<circle cx="${x}" cy="16" r="5.4" stroke-width="2"/><circle cx="${x}" cy="16.6" r="2.8" fill="currentColor" stroke="none"/>`
@@ -177,7 +182,7 @@ function render() {
   }));
 }
 
-/** Opens or closes the panel (the settings menu closes as it opens). */
+
 export function openLook({ open }: { open: boolean }) {
   panel.hidden = !open;
   dressPlayer();
@@ -198,24 +203,24 @@ tabsEl.addEventListener('keydown', event => {
 window.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) openLook({ open: false }); });
 onQuality(() => { if (!panel.hidden) render(); });
 
-/** Its own dice, seeded like the crowd's (wardrobe.ts). */
+
 const dice = rng(Date.now());
 const any = <Item2>(first: readonly Item2[]) => first[Math.floor(dice() * first.length)];
-/** A whole new look, mixed the way the crowd's are: a man's or a woman's cut and face, and glasses now and then. */
+
 elementById('lookDice').addEventListener('click', () => {
-  const woman = dice() < 0.5;
+  const woman = dice() < WOMAN_DICE_THRESHOLD;
   setLook({
     woman, skin: any(OPTIONS.skin), hair: any(HAIR), top: any(OPTIONS.top), legs: any(OPTIONS.legs),
     eyes: any(OPTIONS.eyes.filter(eyes2 => woman || eyes2 !== 'lashes')), mouth: any(OPTIONS.mouth),
     cut: any<Cut>(woman ? ['long', 'ponytail', 'bun', 'bob', 'curly'] : ['short', 'quiff', 'curly', 'bald']),
     face: any<Face>(woman ? ['bare', 'earrings'] : ['bare', 'mustache', 'beard', 'goatee']),
-    glasses: dice() < 0.25 ? any(FRAMES) : null,
-    skirt: woman && dice() < 0.6 ? any(SKIRTS) : null,
+    glasses: dice() < CUSTOMIZE_DICE_THRESHOLD ? any(FRAMES) : null,
+    skirt: woman && dice() < CUSTOMIZE_DICE_THRESHOLD_2 ? any(SKIRTS) : null,
     shoes: any(OPTIONS.shoes), cheeks: any(OPTIONS.cheeks),
   });
 });
 
-/** Each frame, with the panel open: the player turns round to face the camera, and walking off closes it. */
+
 export function updLook(dt: number) {
   if (panel.hidden) return;
   if (player.moving) { openLook({ open: false }); return; }
@@ -224,21 +229,21 @@ export function updLook(dt: number) {
   player.h += distance * Math.min(1, dt * 8);
 }
 
-/** The camera's place to see the look from, by the player: in close, face on at first (CLOSE_LOW), and how far up them it looks. */
+
 export const CLOSE = V(0, 0, 0), CLOSE_AIM = 0.6;
-/** Lower than usual and the same way round, to see their face rather than the top of their head. */
+
 const CLOSE_LOW = V(2.2, 3.1, 5.4);
-/** The game's own angle, as close: nothing stands in the way from there (the world's built to be seen from it). */
+
 const CLOSE_HIGH = OFF.clone().setLength(CLOSE_LOW.length());
 CLOSE.copy(CLOSE_LOW);
 const ray = Object.assign(new Raycaster(), { camera }), face = V(0, 0, 0), tryAt = V(0, 0, 0), want = V(0, 0, 0);
-/** Seen, and not part of the player. */
+
 function inTheWay(object2: Object3D | null) {
   if (!(object2 instanceof Mesh)) return false;
   for (; object2; object2 = object2.parent) if (!object2.visible || object2 === player.g) return false;
   return true;
 }
-/** The lowest of a few angles, from face on up to the game's own, with nothing between the camera and their face. */
+
 function clearView(into: Vector3) {
   face.copy(player.g.position); face.y += 1.05;
   for (const time of [0, 0.3, 0.6, 0.85]) {
@@ -250,12 +255,12 @@ function clearView(into: Vector3) {
   return into.copy(CLOSE_HIGH);
 }
 
-/** How far the camera has come in to see the look, from 0 (its usual place) to 1 (CLOSE), easing in and back out. */
+
 let near = 0, lookAgain = 0;
 export function closeUp(dt: number) {
   const open = !panel.hidden;
   if (open && (lookAgain -= dt) <= 0) {
-    if (near < 0.01) CLOSE.copy(clearView(want)); // straight there on the way in
+    if (near < CLOSE_UP_NEAR_THRESHOLD) CLOSE.copy(clearView(want)); // straight there on the way in
     else clearView(want);
     lookAgain = 0.3;
   }
@@ -268,4 +273,6 @@ export function closeUp(dt: number) {
 try {
   const kept = readLook(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   if (kept) setLook(kept);
-} catch { /* nothing kept, or storage unavailable */ }
+} catch { 
+// nothing kept, or storage unavailable
+ }

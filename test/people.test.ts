@@ -1,12 +1,12 @@
-// How people are drawn and move: rounded limbs with hands and shoes, faces with ears and a nose, clothes with their
-// details, a walk that bounces with both feet on the ground, and breathing while they stand.
+
+
 import { Box3, BoxGeometry, Mesh, SkinnedMesh, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { Person } from '../src/characters';
 import { bought, loadGame } from './helpers';
 
 const characters = () => import('../src/characters');
-/** How many pieces in `geo` they have on, and in which colours. */
+
 const pieces = (person: Person, geo: unknown) => person.worn().filter(piece => piece.geo === geo);
 
 describe('people', () => {
@@ -23,7 +23,7 @@ describe('people', () => {
     }
     const farmer = new Person(0x7A9E3B, 'farmer');
     expect(pieces(farmer, LIMBS.boot)).toHaveLength(2); // wellies, all year
-    expect(pieces(farmer, LIMBS.trouser).every(piece => piece.c === 0x3D5A80)).toBe(true); // denim
+    expect(pieces(farmer, LIMBS.trouser).every(piece => piece.c === 0x3D5A80)).toBe(true); 
     game.run(0.1);
   });
 
@@ -32,7 +32,7 @@ describe('people', () => {
     const { Person, shade } = await characters();
     const parka = new Person(0x5B8DEF);
     expect(parka.worn().filter(piece => piece.c === shade(0x5B8DEF, 0.86))).toHaveLength(2); // pockets
-    expect(parka.worn().some(piece => piece.c === shade(0x5B8DEF, 0.68))).toBe(true); // the zip
+    expect(parka.worn().some(piece => piece.c === shade(0x5B8DEF, 0.68))).toBe(true); 
     const chef = new Person(0xF4F6F8, 'chef');
     expect(chef.worn().filter(piece => piece.c === 0xB8C0C8)).toHaveLength(6);
     const suit = new Person(0x22303C, 'fancy');
@@ -112,7 +112,7 @@ describe('people', () => {
     game.run(6);
     const worn = bakesKept();
     expect(worn).toBeGreaterThan(start + 15); // still worn
-    game.render.scene.remove(...crowdOf); // they've all gone home
+    game.render.scene.remove(...crowdOf); 
     game.run(6);
     expect(bakesKept()).toBeLessThan(worn - 15);
     // and someone who comes back is drawn as before
@@ -132,7 +132,7 @@ describe('people', () => {
     expect([first.color.normalized, first.normal.normalized]).toEqual([true, true]);
   });
 
-  /** The one mesh someone who moves is drawn in. */
+  
   const jointOf = (person: Person) => person.body.children.find((object): object is SkinnedMesh => object instanceof SkinnedMesh && object.visible)!;
 
   it('draws someone who moves in one mesh, each corner hung from the body, an arm or a leg, swung by its pivot', async () => {
@@ -198,8 +198,8 @@ describe('people', () => {
       j.onAfterShadow(null!, null!, null!, null!, geo, null!, null!);
       return radius;
     };
-    // (what casts none first: the face, the hood; an arm's or leg's all cast, as each did as a mesh of its own, the
-    // stripes down a hooligan's sleeves too)
+    
+    
     const limb = (width: { bone: number }) => width.bone >= 1 && width.bone <= 4;
     const off = count(piece => !piece.o.castShadow && !limb(piece)), limbs = count(limb);
     expect(person.worn().some(piece => limb(piece) && !piece.o.castShadow)).toBe(true);

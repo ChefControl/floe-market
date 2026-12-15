@@ -1,6 +1,6 @@
-// ?ui=kit (dev and demo builds only, main.ts): every piece of the UI kit (uiKit.ts) in each of its four skins, over the
-// game, so the standard can be seen at a glance rather than read about. The cards here sit still in the page; the
-// "Open a dialog" button opens a real one of the kit, which pauses the game behind it.
+
+
+
 import { info, panel, state, type Skin } from './uiKit';
 
 const SKINS: { skin: Skin; name: string; main: string; choices: string[]; plain: string[] }[] = [
@@ -10,7 +10,7 @@ const SKINS: { skin: Skin; name: string; main: string; choices: string[]; plain:
   { skin: 'cooking', name: 'Cooking', main: 'Cook', choices: ['Fish', 'Rice', 'Leeks'], plain: ['Stir', 'Taste'] },
 ];
 
-/** The rules, each a line: what the skill (.claude/skills/game-ui/SKILL.md) says in full. */
+
 const RULES = [
   'One main button a panel: E presses it',
   'Rows are numbered 1–9, left to right',
@@ -33,7 +33,7 @@ const el = <Item extends keyof HTMLElementTagNameMap>(tag: Item, cls = '', text 
 };
 const btn = (cls: string, text: string) => { const button = el('button', `k-btn ${cls}`, text); button.type = 'button'; return button; };
 
-/** A card in `skin`, as a walk-up panel would be: a headline, a row to pick from, plain buttons, the states, the main. */
+
 function card(scale: (typeof SKINS)[number]) {
   const element = el('div', 'k-panel k-card k-demo');
   element.dataset.skin = scale.skin;
@@ -70,7 +70,7 @@ function card(scale: (typeof SKINS)[number]) {
   return element;
 }
 
-/** A real dialog of the kit in `skin`: it pauses the game, ✕ or Esc closes it. */
+
 function dialog(skin: Skin) {
   const element = el('div');
   element.hidden = true;

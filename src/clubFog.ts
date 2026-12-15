@@ -1,10 +1,10 @@
-// The fog over the Undertow's club (stage 3), until its door first opens: from the restroom and the arena, the room
-// behind them is a bank of dark, slowly drifting smoke, the band heard through it but nothing seen. When the doorman
-// lets you in, it rolls back from the doors across the room and is gone for good (a game loaded after that never sees
-// it). It's a stack of flat sheets one over another, up to the back wall's height, each a cloud of its own with soft,
-// ragged edges out over the rock round the room, so from the camera's slant it reads as a bank of smoke; on the
-// restroom's side it stops short at the door, so it and the restroom stay in plain sight. (The camera looks down from
-// the south-east, so a sheet hides what's under it and behind it, never the restroom in front of it.)
+
+
+
+
+
+
+
 import { Color, DataTexture, Group, LinearFilter, Mesh, PlaneGeometry, RepeatWrapping, RGBAFormat, ShaderMaterial, Vector2, Vector4 } from 'three';
 import { CY, parts } from './cellar';
 import { CLUB_DOOR } from './cellarPlan';
@@ -12,17 +12,14 @@ import { currentFight } from './fight';
 import { DEN, LOANS, VIP } from './layout';
 
 const distance = CLUB_DOOR;
-/** What it covers: the room, Harry's office through its west wall, Eddie's through its south one, and the way in from
- *  the doors, out over the rock round them, but not past the doors. */
+
 const RECT = { x0: LOANS.x0 - 1.1, x1: distance.x - 0.12, z0: DEN.z0 - 0.5, z1: VIP.z1 + 1.1 };
-/** The sheets' heights, from the floor to just over the back wall. */
+
 const SHEETS = [0.15, 0.6, 1.1, 1.6, 2.15, 2.65, 3.05];
-/** Seconds it takes to roll back off the room (most of it once the camera's back from the doors), and how far it has
- *  to go from the doors to the far corner. */
+
 const LIFT = 5, FAR = Math.hypot(distance.x - RECT.x0, Math.max(distance.z0 - RECT.z0, RECT.z1 - distance.z1)) + 2;
 
-/** A cloud that tiles: a few layers of smooth noise, coarse to fine, from a seed of its own (the game's random numbers
- *  are left alone). */
+
 function cloudTex(count = 128) {
   let color = 0x2F6B3A1;
   const rnd = () => {
@@ -47,7 +44,7 @@ function cloudTex(count = 128) {
   return tex;
 }
 
-/** What every sheet shares: the cloud, the time it drifts by, and how far it's cleared from the doors (metres). */
+
 const shared = {
   uCloud: { value: cloudTex() }, uTime: { value: 0 }, uClear: { value: -2 },
   uDoor: { value: new Vector2(distance.x, (distance.z0 + distance.z1) / 2) }, uRect: { value: new Vector4(RECT.x0, RECT.z0, RECT.x1, RECT.z1) },
@@ -60,8 +57,8 @@ void main() {
   vXZ = w.xz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
-// Two drifts of the cloud make its billows; they also rag its edges (soft out over the rock, short on the doors' side and
-// along the back wall, so it covers the wall to its top without spilling over the arena) and the edge of the clearing as it rolls back.
+
+
 const fragmentShader = `
 uniform sampler2D uCloud;
 uniform float uTime, uClear, uAlpha, uHi;
@@ -95,15 +92,14 @@ SHEETS.forEach((height, i) => {
 });
 parts.den.add(fog);
 
-/** How far it's rolled back, 0 (over the whole room) to 1 (gone), and whether it's rolling back now. */
+
 let factor = 0, lifting = false;
-/** The doors are open for the first time: the fog rolls back off the room. */
+
 export function liftFog() { lifting = true; }
-/** How much of the fog's left, 1 to 0, for tests. */
+
 export const fogLeft = () => (fog.visible ? 1 - factor : 0);
 
-/** The fog, every frame: drifting, and rolling back once the doors are open (gone at once on loading a game in which
- *  they've been opened). */
+
 export function updFog(dt: number) {
   if (lifting) { factor = Math.min(1, factor + dt / LIFT); if (factor >= 1) lifting = false; }
   else factor = currentFight().den.door ? 1 : 0;

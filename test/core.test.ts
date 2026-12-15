@@ -119,7 +119,7 @@ describe('characters', () => {
     expect(person.arms[0].rotation.x).toBe(-1.25);
   });
 
-  /** The meshes drawn of `o` (what shows, and everything it's in, within it). */
+  
   const drawn = (object: Object3D, skip: (object2: Object3D) => boolean = () => false) => {
     const out: Mesh[] = [];
     object.traverseVisible(object2 => { if (object2 instanceof Mesh && !skip(object2)) out.push(object2); });
@@ -165,7 +165,7 @@ describe('characters', () => {
     }
   });
 
-  /** A sled's own meshes (not its driver's, shared by whoever dresses alike). */
+  
   const ofSled = (object: Object3D) => drawn(object, object2 => { for (let point: Object3D | null = object2; point; point = point.parent) if (point instanceof Person) return true; return false; });
 
   it('draws a sled in one mesh and its windscreen, shared with every sled of its colour, on either setting', async () => {
@@ -221,7 +221,7 @@ describe('characters', () => {
     const { setSeason } = await import('../src/season');
     const sled = makeSled(0xff0000, 0x00ff00);
     scene.add(sled);
-    /** Low's body and High's. */
+    
     const bodies = () => { const mesh: Mesh[] = []; sled.traverse(object => { if (object instanceof Mesh && object.userData.bySeason) mesh.push(object); }); return mesh; };
     expect(bodies()).toHaveLength(2);
     const winter = bodies().map(mesh => mesh.geometry), sizes = () => bodies().map(mesh => mesh.geometry.attributes.position.count);

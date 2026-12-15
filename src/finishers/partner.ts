@@ -1,10 +1,10 @@
-// The sparring partner's finishers (stage 3): the practice fight before the first boss, a plain man like the champion,
-// so real sumo, and the most believable of all. Utchari, both ways: the man driven back to his own straw sinks, gets
-// his belly under the other, lifts him onto it by the belt, both men gripping, arches back and pivots on his heels,
-// swinging him round and out over the straw, and nearly goes out after him. Oshidashi: no belt, hands to the chest,
-// thrust after thrust, the champion's feet scraping back over his straw till he goes off the mound. The belt throw
-// (uwatenage): the champion's arm over, on the far side of the belt, a step back and a pivot, wheeling him over onto
-// his back. And the epic: the same throw as a training montage's finale, a giant swing.
+
+
+
+
+
+
+
 import {
   type At, clamp01, crossed, type Ctx, ease, easeIn, easeOut, type FinishMove, fly, type Frame, hipsAt, lerp,
   seg, type V3, warp,
@@ -13,13 +13,28 @@ import { BRACE, GRIP, LIE, SHIKO_LOW, shikoUp, STAND, steps, teeter } from '../p
 import { ANKLE, mixPose, type Pose, pose, SHIN, THIGH } from '../rikishi';
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 
-/** A point `fwd` ahead of `p` the way `yaw` faces, `side` to his left, `up` over it. */
+const REAL_AT_TIME_LIMIT = 20;
+const UTCHARI_FACTOR_THRESHOLD = 0.5;
+const UTCHARI_SECOND_THRESHOLD = 0.14;
+const UTCHARI_SECOND_THRESHOLD_2 = 0.22;
+const UTCHARI_TT_THRESHOLD = 0.55;
+const OSHIDASHI_SECOND_THRESHOLD = 0.14;
+const OSHIDASHI_SECOND_THRESHOLD_2 = 0.22;
+const PP_FACTOR_THRESHOLD = 0.5;
+const BELT_THROW_SECOND_THRESHOLD = 0.14;
+const BELT_THROW_SECOND_THRESHOLD_2 = 0.22;
+const X_SPUN_FACTOR_THRESHOLD = 0.7;
+const DENT_SECOND_THRESHOLD = 0.3;
+const GIANT_SWING_ST_THRESHOLD = 0.7;
+const X_BEATS_THRESHOLD = 0.25;
+
+
+
 const ahead = ({ v3, yaw, fwd, up = 0, side = 0 }: { v3: V3; yaw: number; fwd: number; up?: number; side?: number }): V3 =>
   [v3[0] + Math.sin(yaw) * fwd + Math.cos(yaw) * side, v3[1] + up, v3[2] + Math.cos(yaw) * fwd - Math.sin(yaw) * side];
-/** The real time a move's clock (`tau`) reaches `T`. */
-const realAt = (tau: (time: number) => number, time: number) => { let time2 = 0; while (tau(time2) < time && time2 < 20) time2 += 1 / 240; return +time2.toFixed(3); };
-/** Where a point on his upper body is (in his spine's own space, as rikishi.ts builds him: the chest's middle is
- *  0.5 up it) when he's at `s`, worked out as the model's apply() sets the bones. */
+
+const realAt = (tau: (time: number) => number, time: number) => { let time2 = 0; while (tau(time2) < time && time2 < REAL_AT_TIME_LIMIT) time2 += 1 / 240; return +time2.toFixed(3); };
+
 const SCALE = 0.92;
 const compute = () => new Matrix4();
 const Rm = (x: number, y: number, z: number) => compute().makeRotationFromEuler(new Euler(x, y, z));
@@ -36,36 +51,36 @@ function bodyPt(at2: At, ring: { ground: (x: number, z?: number) => number }, lo
   const vector = new Vector3(...local).applyMatrix4(matrix);
   return [vector.x, vector.y, vector.z];
 }
-/** A body's turn as one rotation (its yaw, then its pitch and roll about his feet, as the model sets them), and back. */
+
 const orient = (yaw: number, pitch: number, roll: number) => new Quaternion().setFromEuler(new Euler(pitch, yaw, roll, 'YXZ'));
 const deorient = (rotation: Quaternion) => { const angles = new Euler().setFromQuaternion(rotation, 'YXZ'); return { yaw: angles.y, pitch: angles.x, roll: angles.z }; };
-/** Turned `k` of the way from one way of lying (or standing) to another, the shortest way round. */
+
 const turnBetween = (first: { yaw: number; pitch: number; roll: number }, second: { yaw: number; pitch: number; roll: number }, factor: number) =>
   deorient(orient(first.yaw, first.pitch, first.roll).slerp(orient(second.yaw, second.pitch, second.roll), factor));
 const mk = ({ x, z, yaw, point, air = 0 }: { x: number; z: number; yaw: number; point: Pose; air?: number }): At => ({ x, z, yaw, p: point, air });
 
-// ---------- UTCHARI: the backward pivot throw at the straw ----------
-/** The man at the straw, sunk under the other: knees deep, his belly forward under the other's. */
+
+
 const U_SINK = { ...GRIP, l0x: 0.85, l1x: 0.85, l0k: 1.45, l1k: 1.45, l0z: 0.55, l1z: 0.55, bend: 0.25, head: -0.15, side: 0.3, twist: 0, pitch: 0 };
-/** Up through his legs and arched back, the other on his belly, his heels on the straw. */
+
 const U_ARCH = pose({ l0x: 0.3, l1x: 0.3, l0k: 0.4, l1k: 0.4, l0z: 0.5, l1z: 0.5, bend: -0.12, head: -0.45, pitch: -0.3, side: 0.3 });
-/** The man lifted: leaning onto the other's belly, his legs hanging. */
+
 const U_LIFTED = { ...BRACE, pitch: 0.12, bend: 0.5, head: -0.1, side: 0.15, twist: 0, l0x: -0.1, l0k: 0.75, l1x: 0.15, l1k: 0.5, l0z: 0.3, l1z: 0.3 };
-/** Flung off: falling back, his arms thrown out. */
+
 const U_FLUNG = { ...U_LIFTED, pitch: -0.6, bend: 0.1, head: 0.3, l0x: 0.7, l0k: 0.5, l1x: 0.4, l1k: 0.3, a0x: 2.4, a0z: 1.2, a1x: 2.2, a1z: 1.1, a0e: 0.2, a1e: 0.2 };
 
-/** The utchari's clock: slowed for the pivot and the release. */
+
 const uTau = (time: number) => warp(time, [[0.9, 0.45], [2.55, 1]]);
 const upper = { PRESS: 0.35, LIFT: 0.8, TURN: 1.9, REL: 1.38, FLY: 0.4, TH: 2.5 };
-/** He's down (on the move's clock): let go, and his flight. */
+
 const U_LANDS = upper.REL + upper.FLY;
-/** How far apart their hips are, pressed at the straw and with him up on the other's belly (of c.D), and how high. */
+
 const UPF = 0.8, UF = 0.76, UP = 0.32;
 
 function utchari(context: Ctx): Frame {
   const time = uTau(context.t), scale = -context.lSide;
   const zk = 1 - ease(seg(context.t, 0, 0.4));
-  // he gives the last inch: his heels back on the straw (and as he turns his feet stay inside: he steps in off the straw as his stance comes round across it)
+  
   const wxAt = (yaw: number) => lerp(context.W0.x, scale * Math.min(context.ring.r - 0.18, context.ring.r + 0.06 - 0.44 * Math.abs(Math.cos(yaw))), ease(seg(time, 0, upper.PRESS)));
   const wz = context.W0.z * zk;
   // the pivot: on his heels, swinging the other round to the south (towards the camera), on and past the release
@@ -115,18 +130,18 @@ function utchari(context: Ctx): Frame {
       const factor2 = (time - upper.REL) / upper.FLY;
       frame2.lHips = fly({ p0, p1, time: upper.FLY, tau: time - upper.REL, group: 9.8 });
       frame2.L = { ...landAt, yaw: lerp(yr, landYaw, factor2), p: LIE };
-      frame2.L.p = factor2 < 0.5 ? mixPose(U_LIFTED, U_FLUNG, ease(factor2 * 2)) : mixPose(U_FLUNG, LIE, ease(factor2 * 2 - 1));
+      frame2.L.p = factor2 < UTCHARI_FACTOR_THRESHOLD ? mixPose(U_LIFTED, U_FLUNG, ease(factor2 * 2)) : mixPose(U_FLUNG, LIE, ease(factor2 * 2 - 1));
       frame2.grip = 1 - ease(seg(factor2, 0, 0.35)); frame2.hold = 1 - ease(seg(factor2, 0, 0.25));
     } else {
       const second = time - U_LANDS;
-      frame2.L = { ...landAt, p: second < 0.14 ? { ...LIE, sq: 1 - 0.16 * Math.sin((second / 0.14) * Math.PI) } : LIE, air: second < 0.22 ? 0.06 * Math.sin((second / 0.22) * Math.PI) : 0 };
+      frame2.L = { ...landAt, p: second < UTCHARI_SECOND_THRESHOLD ? { ...LIE, sq: 1 - 0.16 * Math.sin((second / 0.14) * Math.PI) } : LIE, air: second < UTCHARI_SECOND_THRESHOLD_2 ? 0.06 * Math.sin((second / 0.22) * Math.PI) : 0 };
       frame2.grip = 0; frame2.hold = 0;
     }
     // the winner, turned on past it, teeters on the straw and catches himself, and steps back in
     const tt = seg(time, upper.REL, upper.REL + 1.3);
     const out = Math.sin(Math.PI * Math.min(1, tt * 1.4));
     at2.x = wx + scale * 0.04 * out;
-    if (tt > 0.55) at2.p = mixPose(teeter(time), { ...STAND, bend: 0.25, l0z: 0.3, l1z: 0.3 }, ease(seg(tt, 0.55, 1)));
+    if (tt > UTCHARI_TT_THRESHOLD) at2.p = mixPose(teeter(time), { ...STAND, bend: 0.25, l0z: 0.3, l1z: 0.3 }, ease(seg(tt, 0.55, 1)));
     // (leaning out over the straw, and back)
     at2.p = { ...at2.p, pitch: at2.p.pitch + 0.16 * out };
   }
@@ -140,17 +155,17 @@ const uBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t
   if (crossed(first, second, upper.REL)) { fx.kick('L', 3); fx.react('upset'); }
   if (crossed(first, second, upper.REL + 0.5)) fx.dust(fx.at('W', 'foot0'), 5, 0.7);
 };
-/** Both ways: the partner's tight win and the champion's. */
+
 const utchariMove: FinishMove = { lands: realAt(uTau, U_LANDS), done: 3.9, frame: utchari, beats: uBeats };
 
-// ---------- OSHIDASHI: the frontal push-out, no belt ----------
-/** The pusher, low, his weight on the front foot; his hands are put on the other's chest by `reach`. */
+
+
 const O_PUSH = pose({ l0x: 0.85, l0z: 0.4, l0k: 1.05, l1x: -0.35, l1z: 0.32, l1k: 0.2, bend: 0.62, head: -0.35, a0x: 1.3, a0z: -0.1, a0e: 0.5, a1x: 1.3, a1z: -0.1, a1e: 0.5 });
-/** The man pushed, upright, his heels dug in, his hands up at the other's arms. */
+
 const O_TAKE = pose({ l0x: 0.45, l0z: 0.5, l0k: 0.75, l1x: 0.3, l1z: 0.5, l1k: 0.6, bend: 0.25, head: 0.05, pitch: -0.08, a0x: 1.2, a0z: 0.25, a0e: 1.1, a1x: 1.1, a1z: 0.3, a1e: 1.2 });
-/** The cocked arm, drawn back for the next thrust. */
+
 const cock = (point: Pose, i: number, factor: number): Pose => (i ? { ...point, a1x: lerp(point.a1x, 0.75, factor), a1z: lerp(point.a1z, 0.25, factor), a1e: lerp(point.a1e, 1.7, factor) } : { ...point, a0x: lerp(point.a0x, 0.75, factor), a0z: lerp(point.a0z, 0.25, factor), a0e: lerp(point.a0e, 1.7, factor) });
-/** The thrusts (on the move's clock) and the hand each is with: left, right, left; then both, the last one. */
+
 const O_HITS: [number, number][] = [[0.34, 1], [0.62, 0], [0.9, 1]];
 const O_LAST = 1.22, O_SLIDE = 0.15, O_GO = 0.8, O_FALL = 0.36;
 const oTau = (time: number) => warp(time, [[1.2, 0.5], [1.5, 1]]);
@@ -218,17 +233,17 @@ function oshidashi(context: Ctx): Frame {
       if (factor2 < 1) at2.p = mixPose(at2.p, LIE, easeIn(factor2));
       else {
         const second = progress - O_GO - O_FALL;
-        at2.p = second < 0.14 ? { ...LIE, sq: 1 - 0.16 * Math.sin((second / 0.14) * Math.PI) } : LIE;
-        at2.air = second < 0.22 ? 0.05 * Math.sin((second / 0.22) * Math.PI) : 0;
+        at2.p = second < OSHIDASHI_SECOND_THRESHOLD ? { ...LIE, sq: 1 - 0.16 * Math.sin((second / 0.14) * Math.PI) } : LIE;
+        at2.air = second < OSHIDASHI_SECOND_THRESHOLD_2 ? 0.05 * Math.sin((second / 0.22) * Math.PI) : 0;
       }
     }
   }
   for (const i of [0, 1] as const) if (ks[i] > 0) frame2.reach!.push(['W', i, tgt(i), ks[i]]);
   return frame2;
 }
-/** Arms thrown up, flailing for balance. */
+
 const arms = (time: number) => ({ a0x: 2.2 + Math.sin(time * 15) * 0.5, a0z: 1.0, a0e: 0.3, a1x: 2.0 + Math.cos(time * 15) * 0.5, a1z: 1.0, a1e: 0.3 });
-/** Stepping backwards, `d` metres gone. */
+
 const walkBack = (distance: number) => {
   const ph = -Math.PI * distance / 0.42, sine = Math.sin(ph);
   return pose({ l0x: sine * 0.4, l0k: Math.max(0, sine) * 0.5 + 0.15, l1x: -sine * 0.4, l1k: Math.max(0, -sine) * 0.5 + 0.15, l0z: 0.3, l1z: 0.3, bend: 0.05, pitch: -0.2, head: 0.35 });
@@ -246,16 +261,16 @@ const oshidashiMove: FinishMove = { lands: realAt(oTau, O_LANDS), done: 0, frame
 oshidashiMove.done = Math.min(4.1, oshidashiMove.lands + 0.8);
 
 
-// ---------- BELT THROW (uwatenage): the overarm throw ----------
-/** The thrower, sunk, his weight back. */
+
+
 const T_SINK = pose({ l0x: 0.7, l0z: 0.55, l0k: 1.25, l1x: 0.7, l1z: 0.55, l1k: 1.25, bend: 0.35, head: -0.2, side: 0.12 });
-/** Turning: his left leg stepped back, low, his shoulder driving down and round. */
+
 const T_TURN = pose({ l0x: -0.25, l0z: 0.45, l0k: 0.55, l1x: 0.85, l1z: 0.5, l1k: 1.3, bend: 0.55, head: -0.3, side: 0.3, twist: 0.35 });
-/** Down after him, on a knee nearly. */
+
 const T_LOW = pose({ l0x: 0.2, l0z: 0.55, l0k: 1.5, l1x: 1.2, l1z: 0.5, l1k: 1.7, bend: 0.75, head: -0.4, side: 0.15 });
-/** The man thrown: pulled forward off his feet. */
+
 const T_PULLED = { ...BRACE, bend: 0.55, pitch: 0.1, head: -0.35, side: 0.15, twist: 0 };
-/** Over in the air: legs coming over, arms out. */
+
 const T_OVER = pose({ l0x: 1.1, l0k: 0.6, l1x: 0.7, l1k: 0.4, l0z: 0.35, l1z: 0.35, bend: 0.35, head: 0.2, a0x: 2.4, a0z: 1.1, a1x: 2.0, a1z: 1.3, a0e: 0.3, a1e: 0.3, seat: 0.5 });
 const end = { SET: 0.3, WIND: 0.55, TURN: 1.2, FALL: 0.42, TH: 2.0 };
 const bTau = (time: number) => warp(time, [[1.0, 0.45], [2.4, 1]]);
@@ -319,12 +334,12 @@ function beltThrow(context: Ctx): Frame {
     if (time < B_LANDS) {
       const factor = (time - end.TURN) / end.FALL, object = turnBetween(fromO, toO, ease(factor));
       frame2.lHips = fly({ p0, p1, time: end.FALL, tau: time - end.TURN });
-      const pp = factor < 0.5 ? mixPose(T_PULLED, T_OVER, ease(factor * 2)) : mixPose(T_OVER, LIE, ease(factor * 2 - 1));
+      const pp = factor < PP_FACTOR_THRESHOLD ? mixPose(T_PULLED, T_OVER, ease(factor * 2)) : mixPose(T_OVER, LIE, ease(factor * 2 - 1));
       frame2.L = { ...land, yaw: object.yaw, p: { ...pp, pitch: object.pitch, roll: object.roll } };
       frame2.grip = 1 - ease(seg(factor, 0.55, 0.95)); frame2.hold = 0;
     } else {
       const second = time - B_LANDS;
-      frame2.L = { ...land, p: second < 0.14 ? { ...LIE, sq: 1 - 0.16 * Math.sin((second / 0.14) * Math.PI) } : LIE, air: second < 0.22 ? 0.05 * Math.sin((second / 0.22) * Math.PI) : 0 };
+      frame2.L = { ...land, p: second < BELT_THROW_SECOND_THRESHOLD ? { ...LIE, sq: 1 - 0.16 * Math.sin((second / 0.14) * Math.PI) } : LIE, air: second < BELT_THROW_SECOND_THRESHOLD_2 ? 0.05 * Math.sin((second / 0.22) * Math.PI) : 0 };
       frame2.grip = 0; frame2.hold = 0;
     }
   }
@@ -340,29 +355,29 @@ const beltThrowMove: FinishMove = { lands: realAt(bTau, B_LANDS), done: 0, frame
 beltThrowMove.done = Math.min(4.1, beltThrowMove.lands + 1.0);
 
 
-// ---------- the epic: the belt throw as a training montage's finale ----------
-// He lifts him by the belt, presses him up over his head, flat, and spins with him up there, once, twice, the man
-// wheeling round overhead like a propeller; dips, and hurls him straight up at the beams, turning over and over, hung
-// at the top in slow motion; down he comes into the middle of the ring, and the champion stamps the clay as he hits.
-/** The spinner: up tall under him, arms up, knees soft. */
+
+
+
+
+
 const X_SPIN = pose({ l0x: 0.35, l0z: 0.5, l0k: 0.6, l1x: 0.35, l1z: 0.5, l1k: 0.6, bend: 0.0, head: -0.35, pitch: -0.05 });
-/** The man overhead: stretched out flat on the air, arms and legs flung wide. */
+
 const X_FLAG = pose({ l0x: -0.1, l0k: 0.15, l1x: 0.1, l1k: 0.25, l0z: 0.35, l1z: 0.3, bend: -0.15, head: -0.3, a0x: 1.5, a0z: 1.35, a0e: 0.2, a1x: 1.6, a1z: 1.3, a1e: 0.2 });
-/** Tumbling in the air. */
+
 const X_TUMBLE = pose({ l0x: 0.9, l0k: 1.2, l1x: 0.6, l1k: 1.4, l0z: 0.4, l1z: 0.4, bend: 0.6, head: 0.3, a0x: 2.2, a0z: 1.0, a0e: 0.9, a1x: 2.0, a1z: 1.1, a1e: 0.9 });
-/** On the move's clock: the grip, the lift, the press overhead, the spin (with the dip at its end), the flight. */
+
 const offsetX = { SET: 0.3, LIFT: 0.7, PRESS: 1.2, SWING: 2.65, TURNS: 2, UP: 1.37, FWD: 0.05, UPV: 8.6, FLY: 1.92, FLAT: 1.45 };
 const X_LAND = offsetX.SWING + offsetX.FLY;
-/** Slowed to a crawl at the top of his flight, then faster than life down into the clay. */
+
 const xTau = (time: number) => warp(time, [[offsetX.SWING + 0.55, 0.3], [offsetX.SWING + 0.55 + 1.6, 1.35]]);
 const X_LANDS = realAt(xTau, X_LAND);
-/** After he lands: the frozen beat (real seconds), then the clock runs on. */
+
 const X_FREEZE = 0.4;
 const xClock = (time: number) => (time < X_LANDS ? xTau(time) : time < X_LANDS + X_FREEZE ? X_LAND : X_LAND + (time - X_LANDS - X_FREEZE));
-/** How far round he's spun by `T`: gathering speed, the last of it slower as he dips for the throw. */
+
 const xSpun = (time: number) => {
   const factor = seg(time, offsetX.PRESS, offsetX.SWING);
-  return Math.PI * 2 * offsetX.TURNS * (factor < 0.7 ? easeIn(factor / 0.7) * 0.75 : 0.75 + 0.25 * easeOut((factor - 0.7) / 0.3));
+  return Math.PI * 2 * offsetX.TURNS * (factor < X_SPUN_FACTOR_THRESHOLD ? easeIn(factor / 0.7) * 0.75 : 0.75 + 0.25 * easeOut((factor - 0.7) / 0.3));
 };
 
 function giantSwing(context: Ctx): Frame {
@@ -433,7 +448,7 @@ function giantSwing(context: Ctx): Frame {
     } else {
       // in the crater: driven in, the clay giving under him, and he settles in it
       const second = time - X_LAND;
-      const dent = second < 0.3 ? 0.1 * Math.sin((second / 0.3) * Math.PI) : 0;
+      const dent = second < DENT_SECOND_THRESHOLD ? 0.1 * Math.sin((second / 0.3) * Math.PI) : 0;
       frame2.L = { ...land, p: { ...LIE, sq: 1 - 0.25 * Math.sin(Math.min(1, second / 0.3) * Math.PI) }, air: -dent };
       frame2.sink = true;
       frame2.grip = 0; frame2.hold = 0;
@@ -442,7 +457,7 @@ function giantSwing(context: Ctx): Frame {
     // the champion: follows his throw up, watches him go, and as he comes down stamps the clay, as at the shiko
     if (time > X_LAND - 0.6) {
       const st = seg(time, X_LAND - 0.6, X_LAND);
-      at2.p = time < X_LAND ? (st < 0.7 ? mixPose(at2.p, shikoUp(0), ease(st / 0.7)) : mixPose(shikoUp(0), SHIKO_LOW, easeIn(seg(st, 0.7, 1)))) : SHIKO_LOW;
+      at2.p = time < X_LAND ? (st < GIANT_SWING_ST_THRESHOLD ? mixPose(at2.p, shikoUp(0), ease(st / 0.7)) : mixPose(shikoUp(0), SHIKO_LOW, easeIn(seg(st, 0.7, 1)))) : SHIKO_LOW;
     }
   }
   return frame2;
@@ -453,7 +468,7 @@ const xBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t
   if (crossed(first, second, offsetX.PRESS)) { fx.hit(0.15, 0, 0.8); fx.react('edge'); }
   if (crossed(first, second, offsetX.PRESS + 0.3)) fx.screen({ lines: 0.6, for: 0.8 });
   if (crossed(first, second, offsetX.PRESS + 0.8)) fx.screen({ lines: 1, for: 0.8 });
-  for (let step = offsetX.PRESS + 0.2; step < offsetX.SWING; step += 0.25) if (crossed(first, second, step)) fx.dust(fx.at('W', step % 0.5 < 0.25 ? 'foot0' : 'foot1'), 4, 0.6);
+  for (let step = offsetX.PRESS + 0.2; step < offsetX.SWING; step += 0.25) if (crossed(first, second, step)) fx.dust(fx.at('W', step % 0.5 < X_BEATS_THRESHOLD ? 'foot0' : 'foot1'), 4, 0.6);
   if (crossed(first, second, offsetX.SWING)) { fx.screen({ flash: 'white', lines: 1, for: 0.4 }); fx.hit(0.3, 0.4, 0.6); fx.kick('L', 5); fx.react('upset'); }
   if (crossed(first, second, X_LAND - 0.3)) fx.screen({ lines: 1, for: 0.35 });
   if (crossed(t0, t1, X_LANDS)) {

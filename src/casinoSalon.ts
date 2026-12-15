@@ -1,15 +1,15 @@
-// The casino salon on the yacht's upper deck: walls of tall windows between slim gold mullions (white outside,
-// burgundy inside) round a red carpet, under a hardtop with an LED line under its edge. On top, behind a glass
-// windbreak: a sky lounge wrapped in dark glass with a radar turning and a flag flying from its mast, and aft of it a
-// teak sundeck with a jacuzzi (two guests soaking to their shoulders) and sun loungers. A CASINO sign hangs on
-// each side of the ship below the salon, its bulbs chasing round it. As in the restaurant, the roof lifts away and the
-// walls on the camera's side fade while the player is inside. The games stand along the back wall, leaving the floor
-// open from the door to them, and round them it's full of life: a long bar across the stern with two bartenders and
-// guests on the stools (and the wall of shame hung over its window end, wallOfShame.ts), a short row of slot machines
-// by the door with guests playing them (now and then one wins), a
-// palm (in the restroom stall in the corner by the door, casinoRestroom.ts), a guest at the roulette table who cheers when the player wins, and a waiter carrying champagne along the
-// windows, who doesn't block the way and stops to toast with the player over a glass. None of it touches the game's
-// luck: the guests run on their own dice.
+
+
+
+
+
+
+
+
+
+
+
+
 import {
   BoxGeometry, CanvasTexture, CylinderGeometry, Euler, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Quaternion, Shape, ShapeGeometry, Vector3,
@@ -31,27 +31,41 @@ import { wallet } from './wallet';
 import { crowd, DRESSES, rng } from './wardrobe';
 import { planks } from './world';
 
+const MINUS_THRESHOLD = 0.01;
+const WALL_THRESHOLD = 0.3;
+const BUILD_ROOF_STRINGS_COUNT = 18;
+const BUILD_BAR_PALMS_COUNT = 7;
+const HOLD_GLASS_TIP_THRESHOLD = 0.5;
+const UPD_POUR_POUR2_T_THRESHOLD = 0.05;
+const FADE_FACTOR_THRESHOLD = 0.95;
+const FADE_STEP_COUNT = 3;
+const UPD_SALON_SCALE2_ROOF_K_THRESHOLD = 0.995;
+const UPD_SALON_SCALE2_ROOF_K_THRESHOLD_2 = 0.02;
+const UPD_SALON_SCALE2_ROOF_K_THRESHOLD_3 = 0.95;
+const UPD_SALON_SCALE2_ROOF_K_THRESHOLD_4 = 0.5;
+const UPD_SALON_WALL_K_THRESHOLD = 0.95;
+const WIN_DICE_THRESHOLD = 0.18;
+const UPD_CROWD_DICE_THRESHOLD = 0.25;
+const UPD_CROWD_GM_T_THRESHOLD = 0.4;
+
+
 const GOLD = 0xE3B23C, WHITE = 0xFFFFFF, PAPER = 0x6E1A26;
-/** The windows: how far apart, how wide, and their sill and head above the deck. */
+
 const WIN = { pitch: 1.3, w: 1.2, sill: 0.45, head: 2.0 };
-/** The door at the top of the stairs. */
+
 const DOOR = DECKS.stairs.half + 0.2;
-/** The salon's layout, in the ship's own space. The games stand along the back (north) wall (layout.ts). The bar runs
- *  the length of the stern, its counter at `x`, the back bar against the wall and stools out front; a short row of
- *  the guests' slot machines stands against the bow wall beside the door, facing aft; the waiter walks along the
- *  windows. */
+
 export const BAR = { x: SALON.x0 + 1.1, z0: -2.75, z1: 2.55, stools: [-2.1, -1.05, 0, 1.05, 2.1] };
 const STOOL_X = BAR.x + 0.55;
 export const ROW = { x: SALON.x1 - 0.42, zs: [-2.55, -1.7] };
-/** A little potted palm in the corner by the door on the windows' side, beside the toilet in the restroom stall there
- *  (casinoRestroom.ts). */
+
 const PALMS = [[SALON.x1 - 0.26, SALON.side - 0.24]];
 
-/** Draws a guest's or the bartender's dice: their own sequence, so the game's luck is left alone. */
+// Draws a guest's or the bartender's dice: their own sequence, so the game's luck is left alone.
 const dice = rng(0xCA5170);
 
-// ---------- materials ----------
-/** A wall's materials: those of the walls on the camera's side fade (each wall its own), the others never do. */
+
+
 function wallMats(fades: boolean) {
   const makeMesh = (color2: number) => new MeshLambertMaterial({ color: color2, transparent: fades });
   return { out: makeMesh(WHITE), in: makeMesh(PAPER), trim: makeMesh(GOLD), glass: new MeshLambertMaterial({ color: 0x8FB4C6, transparent: true, opacity: 0.32, depthWrite: false }) };
@@ -63,7 +77,7 @@ const carpetTex = canvasTex(128, 128, (context, width) => {
   context.fillStyle = '#C9A24A'; context.beginPath(); context.arc(width / 2, width / 2, 7, 0, Math.PI * 2); context.fill();
   context.fillStyle = '#6E1A26'; for (const [x, y] of [[0, 0], [width, 0], [0, width], [width, width]]) { context.beginPath(); context.arc(x, y, 14, 0, Math.PI * 2); context.fill(); }
 });
-/** The salon's carpet, for the upper deck's floor (casino.ts). */
+
 export function carpet(len: number, wide: number) {
   const canvasTexture = carpetTex.tex.clone();
   canvasTexture.wrapS = canvasTexture.wrapT = RepeatWrapping;
@@ -74,14 +88,13 @@ export function carpet(len: number, wide: number) {
 
 // ---------- walls ----------
 type Span = [number, number];
-/** What's left of `[a, b]` once `holes` are cut out of it. */
+
 function minus([first, second]: Span, holes: Span[]): Span[] {
   let out: Span[] = [[first, second]];
-  for (const [h0, h1] of holes) out = out.flatMap(([s0, s1]) => h1 <= s0 || h0 >= s1 ? [[s0, s1] as Span] : [[s0, h0] as Span, [h1, s1] as Span].filter(([x, y]) => y - x > 0.01));
+  for (const [h0, h1] of holes) out = out.flatMap(([s0, s1]) => h1 <= s0 || h0 >= s1 ? [[s0, s1] as Span] : [[s0, h0] as Span, [h1, s1] as Span].filter(([x, y]) => y - x > MINUS_THRESHOLD));
   return out;
 }
-/** A wall `along` x or z from `a` to `b` at `at` (the other way), its outside towards `out` (+1 or -1), with windows
- *  and `doors`. Its parts go into the white, burgundy, gold and glass lists. */
+
 function wall({ along, first, second, at, out, doors, point }: { along: 'x' | 'z'; first: number; second: number; at: number; out: number; doors: Span[]; point: { out: Part[]; in: Part[]; trim: Part[]; glass: Part[] } }) {
   const count = Math.floor((second - first) / WIN.pitch), off = (second - first - count * WIN.pitch) / 2;
   const wins: Span[] = [];
@@ -103,7 +116,7 @@ function wall({ along, first, second, at, out, doors, point }: { along: 'x' | 'z
   minus([first, second], doors).forEach(span => solid(span, 0, WIN.sill));
   // slim gold mullions between the windows, so the glass reads as one band
   minus([first, second], [...doors, ...wins]).forEach(span => {
-    if (span[1] - span[0] < 0.3) { box({ into: point.trim, s0: span[0], s1: span[1], y0: WIN.sill, y1: WIN.head, depth: 0.1, shift: 0.02 }); box({ into: point.in, s0: span[0], s1: span[1], y0: WIN.sill, y1: WIN.head, depth: 0.02, shift: -0.05 }); }
+    if (span[1] - span[0] < WALL_THRESHOLD) { box({ into: point.trim, s0: span[0], s1: span[1], y0: WIN.sill, y1: WIN.head, depth: 0.1, shift: 0.02 }); box({ into: point.in, s0: span[0], s1: span[1], y0: WIN.sill, y1: WIN.head, depth: 0.02, shift: -0.05 }); }
     else solid(span, WIN.sill, WIN.head);
   });
   solid([first, second], doorTop, SALON.h);
@@ -113,8 +126,7 @@ function wall({ along, first, second, at, out, doors, point }: { along: 'x' | 'z
   box({ into: point.trim, s0: first, s1: second, y0: SALON.h - 0.08, y1: SALON.h, depth: 0.05, shift: 0.09 });
 }
 
-/** The salon's walls, each with its own materials so the near ones can fade, and the ground where standing puts each
- *  between the player and the camera (which looks in from the south-east, high up). */
+
 interface Fader { meshes: Mesh[]; mats: Material[]; near: boolean; base: number[] }
 function buildWalls(group: Group) {
   const faders: Fader[] = [];
@@ -136,14 +148,13 @@ function buildWalls(group: Group) {
 
 // ---------- shapes ----------
 const UP_AXIS = new Vector3(0, 1, 0), tmpQ = new Quaternion(), tmpE = new Euler();
-/** A rope, rail or beam from `a` to `b`, as a thin cylinder. */
+
 export function strut(vector: Vector3, second: Vector3, radius: number): Part {
   const vector2 = second.clone().sub(vector), len = vector2.length();
   tmpE.setFromQuaternion(tmpQ.setFromUnitVectors(UP_AXIS, vector2.normalize()));
   return { geo: G.cyl, at: [(vector.x + second.x) / 2, (vector.y + second.y) / 2, (vector.z + second.z) / 2], rot: [tmpE.x, tmpE.y, tmpE.z], scale: [radius, len, radius] };
 }
-/** An oblong from above, `x0` to `x1` along the ship and `half` either side, its back corners rounded by `rb` and its
- *  front ones by `rf`. */
+
 export function oblong({ x0, x1, half, rb, rf }: { x0: number; x1: number; half: number; rb: number; rf: number }) {
   const shape2 = new Shape();
   shape2.moveTo(x0 + rb, -half);
@@ -157,7 +168,7 @@ export function oblong({ x0, x1, half, rb, rf }: { x0: number; x1: number; half:
   shape2.quadraticCurveTo(x0, -half, x0 + rb, -half);
   return shape2;
 }
-/** A shape lying flat, extruded `h` up from `y`. */
+
 export function slab({ shape, height, y, material: model }: { shape: Shape; height: number; y: number; material: number | Material }) {
   const mesh2 = mesh({ geo: new ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 8 }), material: model, x: 0, y, z: 0, cast: true });
   mesh2.rotation.x = -Math.PI / 2;
@@ -172,17 +183,16 @@ const SIGN_TEX = canvasTex(512, 160, (context, width, height) => {
   context.lineJoin = 'round'; context.lineWidth = 14; context.strokeStyle = '#2A0F16'; context.strokeText('CASINO', width / 2, height / 2 + 6);
   context.fillStyle = '#FFD24A'; context.fillText('CASINO', width / 2, height / 2 + 6);
 });
-/** The marquee's bulbs, in two sets that take turns to light: the chase round the CASINO sign. Flat colours, so a
- *  bulb a few pixels across is a dot whatever its shape: the kit's small ball (56 triangles, not 252). */
+
 const bulbsOn = new MeshBasicMaterial({ color: 0xFFE08A }), bulbsOff = new MeshBasicMaterial({ color: 0xB07A2A });
-/** The top of the jackstaff at the bow (casino.ts), which the strings of lights run down to from the mast. */
+
 export const JACK = { x: SHIP.bow - 0.55, y: FY + 3.0 };
-/** The sky lounge on the hardtop, at the front, and the mast on its roof; the sundeck aft of it, with the jacuzzi. */
+
 const BRIDGE = { x0: -0.8, x1: 2.9, half: 1.85 };
 const MAST = { x: 1.4, spread: 0.7 };
 const SUNDECK = { x1: -1.2 };
 const TUB = { x: -3.3, z: -0.5, r: 0.8 };
-/** The CASINO signs on both sides of the lower deck, under the salon, facing out: where along, how big, how high. */
+
 const SIGN = { x: -2.3, w: 3.04, h: 0.95, y: FY + 1.4, out: SHIP.beam - 0.38 + 0.07 };
 
 function buildRoof() {
@@ -213,8 +223,8 @@ function buildRoof() {
   const rx0 = x0 - 0.1, rx1 = x1 + 0.2, rz = side + 0.02;
   run({ ax: rx0, az: -rz, bx: rx1, bz: -rz }); run({ ax: rx0, az: rz, bx: rx1, bz: rz }); run({ ax: rx0, az: -rz, bx: rx0, bz: rz });
   group.add(mesh({ geo: bake(panes), material: own(new MeshLambertMaterial({ color: 0xCDEBF5, depthWrite: false }), 0.3) }), mesh({ geo: bake(rail), material: gold }));
-  // the sky lounge: rounded at the front, wrapped in dark glass under a white roof that reaches out over it, with the
-  // mast and a turning radar on top
+  
+  
   const { x0: b0, x1: b1, half: bh } = BRIDGE;
   group.add(slab({ shape: oblong({ x0: b0, x1: b1, half: bh, rb: 0.4, rf: 1.6 }), height: 0.2, y: deckY, material: white }));
   group.add(slab({ shape: oblong({ x0: b0 + 0.05, x1: b1 - 0.05, half: bh - 0.05, rb: 0.36, rf: 1.55 }), height: 0.62, y: deckY + 0.2, material: glass }));
@@ -233,8 +243,8 @@ function buildRoof() {
   radar.add(mesh({ geo: new BoxGeometry(0.1, 0.07, 0.9), material: white }));
   const flag = new Group(); flag.position.set(MAST.x, mastTop - 0.05, 0); group.add(flag);
   flag.add(mesh({ geo: new BoxGeometry(0.6, 0.36, 0.02), material: lam(0xB0283A), x: -0.32, y: -0.15, z: 0 }));
-  // the jacuzzi: a rounded square of bubbling water set in a raised teak surround under a white rim, with a step up
-  // to it; two guests sit in it against opposite sides, hatless, their shoulders just out of the water
+  
+  
   const right = TUB.r, lip = deckY + 0.5, water = lip + 0.03;
   group.add(slab({ shape: oblong({ x0: TUB.x - right - 0.12, x1: TUB.x + right + 0.12, half: right + 0.12, rb: 0.4, rf: 0.4 }), height: 0.5, y: deckY, material: own(new MeshLambertMaterial({ color: 0x8A5A3B })) }));
   const ring = oblong({ x0: TUB.x - right - 0.16, x1: TUB.x + right + 0.16, half: right + 0.16, rb: 0.42, rf: 0.42 });
@@ -278,7 +288,7 @@ function buildRoof() {
   // the strings of lights from the bow up to the mast's spreader
   const strings: Part[] = [];
   for (const scale2 of [-1, 1]) {
-    for (let index = 1; index < 18; index++) {
+    for (let index = 1; index < BUILD_ROOF_STRINGS_COUNT; index++) {
       const time = index / 18, tx = MAST.x + 0.07, ty = mastTop - 0.4;
       strings.push({ geo: K.ball, at: [JACK.x + (tx - JACK.x) * time, JACK.y + (ty - JACK.y) * time - Math.sin(Math.PI * time) * 0.1, scale2 * MAST.spread * time], scale: [0.06, 0.06, 0.06] });
     }
@@ -288,8 +298,8 @@ function buildRoof() {
   return { g: group, mats, base, lights, soakers, steam, foam, radar, flag };
 }
 
-// ---------- the signs ----------
-/** The CASINO sign on each side of the ship, its bulbs chasing round it: out of the way of the view into the salon. */
+
+
 function buildSigns(group: Group) {
   const sets: Part[][] = [[], []], frames: Part[] = [];
   const signMat = new MeshBasicMaterial({ map: SIGN_TEX.tex });
@@ -345,7 +355,7 @@ function buildBar(group: Group) {
   for (const [px, pz] of PALMS) {
     palms.push({ geo: G.cyl, at: [px, UPPER + 0.1, pz], scale: [0.11, 0.2, 0.11], c: GOLD });
     palms.push({ geo: G.cyl, at: [px, UPPER + 0.32, pz], scale: [0.025, 0.44, 0.025], c: 0x7A5634 });
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < BUILD_BAR_PALMS_COUNT; i++) {
       const angle = i / 7 * Math.PI * 2;
       palms.push({ geo: G.box, at: [px + Math.cos(angle) * 0.13, UPPER + 0.52, pz + Math.sin(angle) * 0.13], rot: [0, -angle, 0.5], scale: [0.26, 0.02, 0.07], c: 0x2F7D3E });
     }
@@ -353,8 +363,8 @@ function buildBar(group: Group) {
   group.add(mesh({ geo: bakePainted(palms), material: new MeshLambertMaterial({ vertexColors: true }), x: 0, y: 0, z: 0, cast: true }));
 }
 
-// ---------- the guests ----------
-/** A well-dressed guest, a man in a suit or a woman in an evening dress. */
+
+
 function guest({ index: i, hatless = false }: { index: number; hatless?: boolean }) {
   const who = crowd();
   if (hatless) who.hat = 'bare';
@@ -362,19 +372,14 @@ function guest({ index: i, hatless = false }: { index: number; hatless?: boolean
   return allYear(new Person(who.woman ? DRESSES[i % DRESSES.length] : SUITS[i % SUITS.length], 'fancy', who)).standStill();
 }
 
-/** One of the salon's slot machines (`i` along the row), its reels spinning when a guest plays it: for `len` seconds,
- *  and which of the recording's spins it plays next. */
+
 interface Machine { i: number; lever: Group; ctx: CanvasRenderingContext2D; tex: CanvasTexture; from: number[]; to: number[]; spin: number; len: number; next: number }
-/**
- * The guests' spins, as recorded (src/sounds/slots.mp3, which roomTone.ts plays from the machine as its lever's pulled):
- * where each starts in the recording, at the chime as the lever comes down, and how long till its sound ends, which is
- * when the last reel stops. The reels stop left to right, at these shares of that.
- */
+
 export const SPINS = [{ at: 0.35, len: 3.8 }, { at: 5.35, len: 3.55 }, { at: 9.75, len: 3.7 }];
 const STOPS = [0.56, 0.78, 1];
-/** Called as a guest pulls a lever, with the machine along the row and the spin it plays (roomTone.ts plays it). */
+
 export const onGuestPull: ((machine: number, spin: number) => void)[] = [];
-/** A guest at a slot machine: pulls the lever every few seconds, the reels spin, and now and then they win. */
+
 interface Gambler { p: Person; m: Machine; wait: number; t: number; joy: number; say: ReturnType<typeof speaker> }
 
 function buildCrowd(group: Group) {
@@ -438,16 +443,15 @@ function buildCrowd(group: Group) {
   });
   return crowdState;
 }
-/** The waiter's beat along the windows, short of the restroom's door, and the fan's spot at the roulette table's far
- *  end: both off the player's way from the door to the games. */
+
 const WAITER = { x0: SALON.x0 + 2.4, x1: STALL.x0 - 1.1, z: SALON.side - 0.9 };
 const FAN = { x: -5.85, z: -1.55 };
-/** How far forward the waiter holds the tray arm: level with the shoulder. */
+
 const TRAY_ARM = 1.6;
 
 // ---------- champagne ----------
 const glassMat = new MeshLambertMaterial({ color: 0xE8F4F8, transparent: true, opacity: 0.45, depthWrite: false });
-/** A champagne flute: its bowl, the champagne in it (which goes down as it's drunk, from the top), its stem and foot. */
+
 function flute() {
   const group = new Group();
   const wine = mesh({ geo: new CylinderGeometry(0.03, 0.013, 0.1, 10).translate(0, 0.05, 0), material: 0xF2D27A });
@@ -461,15 +465,11 @@ function flute() {
   return { g: group, wine };
 }
 
-/** What a glass costs: the second chip of the stage. */
+
 const price = () => CHIPS[stage.n][1];
-/** How close the player comes for the waiter to stop and offer a glass, and how far they go for him to carry on. */
+
 const NEAR = 1.2, AWAY = 2.4;
-/**
- * A glass served and drunk, as keyframes of where each glass is: on the `tray`, `held` at the chest, raised for the
- * `toast` (the glasses touching between the two of them) or at the `lips`, tipping as it empties. The waiter takes a
- * glass too: they clink, both drink, the player twice, and the empties go back on the tray.
- */
+
 type Spot = 'tray' | 'held' | 'toast' | 'lips';
 const PLAYER_KEYS: [number, Spot][] = [
   [0, 'tray'], [0.6, 'held'], [0.85, 'held'], [1.2, 'toast'], [1.4, 'toast'], [1.7, 'held'], [2.0, 'lips'], [2.9, 'lips'],
@@ -479,21 +479,20 @@ const WAITER_KEYS: [number, Spot][] = [
   [0, 'tray'], [0.6, 'held'], [0.85, 'held'], [1.2, 'toast'], [1.4, 'toast'], [1.7, 'held'], [2.0, 'lips'], [2.9, 'lips'],
   [3.2, 'held'], [4.65, 'held'], [5.1, 'tray'],
 ];
-/** When the glasses clink, when each sip is at the lips (and how much of the glass it drinks), and when it's over. */
+// When the glasses clink, when each sip is at the lips (and how much of the glass it drinks), and when it's over.
 const DRINK = { clink: 1.3, sips: [[2.0, 2.9, 0.5], [3.45, 4.35, 0.47]], done: 5.1 };
-/** Glasses in a row that make the player tipsy (within half a minute or so: each wears off over a minute), and how
- *  long they stagger. */
+
 const TOO_MANY = 3, SOBER_RATE = 1 / 60, TIPSY_SECS = 5;
-/** A glass being served: how long it's been, and what the camera looks at. */
+
 interface Pour { t: number; at: Vector3; clinked: boolean }
 const bubbly = document.getElementById('bubbly')!, bubblyMsg = document.getElementById('bubblyMsg')!;
 const sipBtn = document.getElementById('sip') as HTMLButtonElement;
 const tmpA = new Vector3(), tmpB = new Vector3(), tmpC = new Vector3(), UP = new Vector3(0, 1, 0);
 
-/** Where the waiter is, in the world. */
+
 const waiterAt = (color2: ReturnType<typeof buildCrowd>) => tmpB.set(SHIP.x + color2.waiter.position.x, UPPER, SHIP.z + color2.waiter.position.z);
 
-/** Buys the player a glass from the waiter, if they're by him and can pay: the camera comes in close while they drink. */
+// Buys the player a glass from the waiter, if they're by him and can pay: the camera comes in close while they drink.
 function buyChampagne() {
   const crowd2 = salon?.crowd;
   if (!crowd2 || crowd2.pour || bubbly.hidden || wallet.money < price()) return;
@@ -511,7 +510,7 @@ sipBtn.addEventListener('click', buyChampagne);
 const card = kitPanel(bubbly, { place: 'card', skin: 'casino', busy: () => !!salon?.crowd.pour });
 
 let shown = '';
-/** The panel's message and button, set only when they change. */
+// The panel's message and button, set only when they change.
 function refreshBubbly() {
   const crowd2 = salon!.crowd, text = crowd2.pour ? 'Cheers! 🥂' : `Champagne · ${money(price())}`;
   const say = crowd2.pour ? 'Bottoms up!' : wallet.money < price() ? `A glass is ${money(price())}`
@@ -522,7 +521,7 @@ function refreshBubbly() {
   sipBtn.textContent = text; bubblyMsg.textContent = say;
 }
 
-/** Where someone's glass is at a keyframe: its foot, and how far it's tipped towards their face (back, if less than 0). */
+
 function spot({ color: color2, who, arm, spot2, other, level }: { color: ReturnType<typeof buildCrowd>; who: Person; arm: Group; spot2: Spot; other: Person; level: number }) {
   const vector = who.getWorldDirection(tmpA).setY(0).normalize();
   if (spot2 === 'tray') return { foot: color2.tray.getWorldPosition(V(0, 0, 0)).add(V(0, 0.03, 0)), tip: 0 };
@@ -539,10 +538,7 @@ function spot({ color: color2, who, arm, spot2, other, level }: { color: ReturnT
   return { foot: mouth.addScaledVector(vector3, -0.27), tip };
 }
 
-/**
- * Puts `glass` at `foot`, tipped by `tip` towards `who`'s face, and points their `arm` at its stem, so the hand's on it.
- * Leans them back a little as they drink.
- */
+
 function holdGlass({ who, arm, glass, foot, tip }: { who: Person; arm: Group; glass: Group; foot: Vector3; tip: number }) {
   const vector = who.getWorldDirection(tmpA).setY(0).normalize(), axis = tmpC.crossVectors(vector, UP).normalize();
   glass.position.copy(foot);
@@ -550,10 +546,10 @@ function holdGlass({ who, arm, glass, foot, tip }: { who: Person; arm: Group; gl
   const stem = UP.clone().applyQuaternion(glass.quaternion).multiplyScalar(0.06).add(foot);
   const vector2 = arm.parent!.worldToLocal(stem).sub(arm.position).normalize();
   arm.rotation.set(Math.atan2(-vector2.z, -vector2.y), 0, Math.asin(Math.max(-1, Math.min(1, vector2.x))));
-  if (tip > 0.5) who.body.rotation.x = -0.1 * Math.min(1, tip - 0.5);
+  if (tip > HOLD_GLASS_TIP_THRESHOLD) who.body.rotation.x = -0.1 * Math.min(1, tip - 0.5);
 }
 
-/** Where a glass is at `t`, eased between keyframes. */
+
 function along({ color: color2, keys, time, who, arm, other, level }: { color: ReturnType<typeof buildCrowd>; keys: [number, Spot][]; time: number; who: Person; arm: Group; other: Person; level: number }) {
   let i = 0;
   while (i < keys.length - 2 && time >= keys[i + 1][0]) i++;
@@ -562,13 +558,13 @@ function along({ color: color2, keys, time, who, arm, other, level }: { color: R
   return { foot: start.foot.lerp(end.foot, factor), tip: start.tip + (end.tip - start.tip) * factor };
 }
 
-/** How much of a glass is left at `t`, with `sips` of it drunk. */
+
 const left = (time: number, sips: number) =>
   1 - DRINK.sips.slice(0, sips).reduce((total, [first, second, much]) => total + much * Math.max(0, Math.min(1, (time - first) / (second - first))), 0);
 
-/** The toast: the waiter hands the player a glass and takes one, they clink, both drink, and the empties go back. */
+
 function updPour(color2: ReturnType<typeof buildCrowd>, dt: number) {
-  const pour2 = color2.pour!, vector = waiterAt(color2), pp = player.g.position, me = player.g as Person;
+  const pour2 = color2.pour!, vector = waiterAt(color2), pp = player.g.position, me = player.g;
   pour2.t += dt;
   // walking off leaves the glasses with the waiter
   if (pour2.t > DRINK.done || Math.hypot(pp.x - vector.x, pp.z - vector.z) > AWAY) {
@@ -585,7 +581,7 @@ function updPour(color2: ReturnType<typeof buildCrowd>, dt: number) {
     player.h += dh * Math.min(1, dt * 8);
     player.g.rotation.y = player.h;
   }
-  color2.trayGlasses[0].visible = color2.trayGlasses[1].visible = pour2.t < 0.05;
+  color2.trayGlasses[0].visible = color2.trayGlasses[1].visible = pour2.t < UPD_POUR_POUR2_T_THRESHOLD;
   color2.glass.g.visible = color2.his.g.visible = true;
   me.updateMatrixWorld(true); color2.waiter.updateMatrixWorld(true);
   const mine = left(pour2.t, 2), his = left(pour2.t, 1);
@@ -600,7 +596,7 @@ function updPour(color2: ReturnType<typeof buildCrowd>, dt: number) {
   }
 }
 
-/** A glass drunk: one more makes the player tipsy for a few seconds, zigzagging with the camera swaying; else a hic. */
+
 function drank(color2: ReturnType<typeof buildCrowd>) {
   color2.buzz += 1;
   if (color2.buzz >= TOO_MANY - 0.5) { color2.buzz = 1; tipsy.t = TIPSY_SECS; color2.hic.say('Hic!'); color2.hicT = 2.2; }
@@ -613,7 +609,7 @@ let salon: {
   roofK: number; chase: Mesh[];
 } | null = null;
 
-/** Builds the salon into the ship's group `g` (in the ship's own space). */
+
 export function buildSalon(group: Group) {
   const faders = buildWalls(group);
   const roof = buildRoof();
@@ -622,30 +618,27 @@ export function buildSalon(group: Group) {
   salon = { roof, faders, crowd: buildCrowd(group), clock: 0, roofK: 1, chase: buildSigns(group) };
 }
 
-/** Fades between `want` and opaque, for a set of materials. */
+
 function fade(mats: Material[], base: number[], factor: number) {
   mats.forEach((material2, i) => {
     material2.opacity = base[i] * factor;
-    material2.depthWrite = factor > 0.95 && i < 3;
+    material2.depthWrite = factor > FADE_FACTOR_THRESHOLD && i < FADE_STEP_COUNT;
   });
 }
 
-/**
- * Lifts the roof away and fades the walls on the camera's side while the player's inside (`all` keeps everything up,
- * for the stage-up), and runs the guests: the marquee chases, the machines spin, the bar and the waiter carry on.
- */
+
 export function updSalon(dt: number, point: XZ & { y: number }, all: boolean) {
   if (!salon) return;
   const scale2 = salon, inside = !all && inSalon(point);
   scale2.clock += dt;
   scale2.roofK += ((inside ? 0 : 1) - scale2.roofK) * Math.min(1, dt * 8);
-  if (!inside && scale2.roofK > 0.995) scale2.roofK = 1;
-  scale2.roof.g.visible = scale2.roofK > 0.02;
+  if (!inside && scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD) scale2.roofK = 1;
+  scale2.roof.g.visible = scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD_2;
   scale2.roof.mats.forEach((material2, i) => {
     material2.opacity = scale2.roof.base[i] * scale2.roofK;
-    material2.depthWrite = scale2.roofK > 0.95 && scale2.roof.base[i] === 1;
+    material2.depthWrite = scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD_3 && scale2.roof.base[i] === 1;
   });
-  scale2.roof.lights.visible = scale2.roof.soakers.visible = scale2.roofK > 0.5;
+  scale2.roof.lights.visible = scale2.roof.soakers.visible = scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD_4;
   scale2.roof.radar.rotation.y += dt * 1.6;
   for (const point2 of scale2.roof.steam) {
     point2.t = (point2.t + dt / 2.6) % 1;
@@ -663,7 +656,7 @@ export function updSalon(dt: number, point: XZ & { y: number }, all: boolean) {
   const wallK = 0.12 + 0.88 * scale2.roofK;
   for (const fader of scale2.faders) {
     fade(fader.mats, fader.base, wallK);
-    fader.meshes[0].castShadow = wallK > 0.95;
+    fader.meshes[0].castShadow = wallK > UPD_SALON_WALL_K_THRESHOLD;
   }
   // the bulbs chase round the signs
   const on = Math.floor(scale2.clock * 3) % 2;
@@ -685,7 +678,7 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
       machine2.spin = machine2.len = SPINS[next2].len; gm.t = 0;
       onGuestPull.forEach(callback => callback(machine2.i, next2));
       // where the reels will stop: now and then three of a kind, a win
-      const win = dice() < 0.18, same = Math.floor(dice() * 20);
+      const win = dice() < WIN_DICE_THRESHOLD, same = Math.floor(dice() * 20);
       machine2.from = machine2.to.map(Math.round);
       machine2.to = machine2.from.map((item, i) => item + 20 * (2 + i) + (((win ? same : Math.floor(dice() * 20)) - item) % 20 + 20) % 20);
       gm.joy = win ? -1 : 0;
@@ -697,10 +690,10 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
       // each reel slows to a stop, left to right
       const shown = machine2.from.map((item, i) => item + (machine2.to[i] - item) * (1 - Math.pow(1 - Math.min(1, gm.t / (STOPS[i] * machine2.len)), 3)));
       if (Math.floor(clock * 20) % 2 === 0 || machine2.spin <= 0) { drawReels(machine2.ctx, shown); machine2.tex.needsUpdate = true; }
-      if (machine2.spin <= 0 && gm.joy < 0) { gm.joy = 1.4; gm.say.say(dice() < 0.25 ? 'Jackpot!' : 'Yes!'); }
+      if (machine2.spin <= 0 && gm.joy < 0) { gm.joy = 1.4; gm.say.say(dice() < UPD_CROWD_DICE_THRESHOLD ? 'Jackpot!' : 'Yes!'); }
     }
     // pulling with the right arm; both arms up for a win
-    person.arms[1].rotation.x = gm.t < 0.4 && machine2.spin > 0 ? -1.4 : -0.5;
+    person.arms[1].rotation.x = gm.t < UPD_CROWD_GM_T_THRESHOLD && machine2.spin > 0 ? -1.4 : -0.5;
     if (gm.joy > 0) { gm.joy -= dt; person.arms[0].rotation.x = person.arms[1].rotation.x = -2.8; }
     else person.arms[0].rotation.x = -0.4;
   }
@@ -755,8 +748,7 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
   }
 }
 
-/** Keeps the player out of the bar, the row of machines and the guests at them, the palm and the fan. The waiter
- *  doesn't block: walk up to him for a glass, or past him. */
+
 export function collideSalon(point: XZ) {
   if (!salon) return;
   const x = (value: number) => SHIP.x + value, z = (value: number) => SHIP.z + value;
@@ -769,11 +761,10 @@ export function collideSalon(point: XZ) {
   for (const scale2 of [-1, 1]) pushOutOfBox({ point, cx: x(SALON.x1), cz: z(scale2 * (DOOR + SALON.side) / 2), hx: 0.08 + 0.3, hz: (SALON.side - DOOR) / 2 });
 }
 
-/** For tests: jumps the glass being served to `t` seconds in. */
+
 export const pourTo = (time: number) => { if (salon?.crowd.pour) salon.crowd.pour.t = time; };
 
-/** For tests: how far the roof is up (1) or lifted away (0), what the fan by the tables is saying, how many guests
- *  there are, how far the radar has turned, and where the fan and the waiter are (in the ship's own space). */
+
 export const salonView = () => ({
   roof: salon?.roofK ?? 1, fan: salon?.crowd.fanSay.text ?? '', guests: salon ? 2 + 3 + 2 + 1 + 1 + 2 : 0,
   waiter: salon?.crowd.waiterSay.text ?? '', drinking: !!salon?.crowd.pour, says: salon?.crowd.hic.text ?? '',

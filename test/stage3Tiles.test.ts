@@ -1,5 +1,5 @@
-// Stage 3: what the cellar buys with Fugu Chips: its tiles (machines again and again, hires, tiers), the cookware
-// shop's tree, and the workshop's crafting bench.
+
+
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/icons/bosses';
 import indexHtml from '../index.html?raw';
@@ -136,8 +136,8 @@ describe("the cellar's tiles", () => {
   });
 
   it("an older game keeps all it bought on the tree, even what it couldn't buy that way now", async () => {
-    // from before the practice fight and the tree's lines: steam baskets and a smokehouse with no hands, a cook with
-    // no attendant, the second tier, a ring level or two, and more racks
+    
+    
     const { g, plan, at } = await ring({
       money: 1_000_000, mods: { street: 3, bowls: 1 },
       ring: { sparred: false, beaten: 3, tier: 2, hires: { cook: true }, lines: { rice: { n: 4, up: 1 }, fish: { n: 2, up: 1 } } },
@@ -523,7 +523,7 @@ describe("the workshop's crafting bench", () => {
     for (const key of keys) {
       $('shopRows').querySelector<HTMLElement>(`.node[data-key="${key}"]`)!.dispatchEvent(new Event('pointerover', { bubbles: true }));
       g.run(0.05);
-      const line = $('shopPick').querySelector('.what')!.children[1].textContent!, buy = $('shopPick').querySelector('.buy')!.textContent!;
+      const line = $('shopPick').&!.children[1].textContent, buy = $('shopPick').&!.textContent;
       expect(words(line), `${key}: ${line}`).toBeLessThanOrEqual(8);
       // (no fight in the line: that's on the button, the boss's face)
       expect(line, key).not.toMatch(/first:|Beat /);
@@ -600,7 +600,7 @@ describe("the workshop's crafting bench", () => {
     const { view } = g.stage, focus = view.focus.clone();
     const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
     type SceneObject = import('three').Object3D;
-    /** How far the camera's spotlight is from the middle of `os`. */
+    
     const off = (os: SceneObject[]) => {
       const mid = os.reduce((vector, object2) => vector.add(new Box3().setFromObject(object2).getCenter(new Vector3())), new Vector3()).divideScalar(os.length);
       return view.focus.distanceTo(mid);

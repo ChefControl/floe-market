@@ -1,5 +1,5 @@
-// firestore.rules for bug reports, against the Firestore emulator: `npm run test:rules` (needs Java). Players signed in
-// with Google can add up to 20 reports an hour, a second apart, and nobody can read one back.
+
+
 import { readFileSync } from 'node:fs';
 import {
   assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
@@ -29,9 +29,9 @@ const report = (over: Record<string, unknown> = {}) => ({
   device: '{"fps":60}', errors: '[]', live: '{"x":1}', save: '{"v":4}', shot: 'data:image/jpeg;base64,/9j/4AAQ',
   ui: 'data:image/jpeg;base64,/9j/4AAR', ...over,
 });
-/** A report and the player's count, as firebase.ts sends them. */
+
 let next = 0;
-/** A report's name, the way the game makes them: 20 letters and digits. */
+
 const newId = () => ('r' + String(++next)).padEnd(20, 'x');
 function send({ db, record = report(), lim = { last: serverTimestamp(), since: serverTimestamp(), n: 1 }, uid = 'u1', id = newId() }: { db: Firestore; record?: Record<string, unknown>; lim?: Record<string, unknown> | null; uid?: string; id?: string }) {
   const second = writeBatch(db);

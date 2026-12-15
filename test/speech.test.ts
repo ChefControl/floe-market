@@ -1,5 +1,5 @@
-// Speech bubbles in close at someone's table: one keeps clear of another put up the same frame, never of itself (it used
-// to see its own spot from the frame before, on a fast screen, and jump under it and back, many times a second).
+
+
 import { Group, Vector3 } from 'three';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { camera } from '../src/render';
@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 afterEach(() => panel.remove());
 
-/** Where a bubble is on the screen (NDC). */
+
 const onScreen = (second: ReturnType<typeof bubble>) => second.sprite.getWorldPosition(new Vector3()).project(camera);
 
 it('stays put when placed again, frame after frame, high in the view', () => {

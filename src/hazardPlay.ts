@@ -1,8 +1,8 @@
-// ?arcade=on (dev and demo builds only, main.ts): the greybox of Cooking Hazard's fight, the arcade cabinet's game, on
-// the UI kit's full screen over the game, which waits behind it. Pick a gun and two dishes, then hold the street till the
-// horde gets you; Esc leaves. The rules are hazard.ts; this draws a run on a canvas and feeds it the keys and mouse.
-// Mouse and keyboard only, for now: WASD to walk, the mouse to aim, hold the button to fire, F to shove, R to reload.
-// Hold 1 or 2 to serve a dish: the chef stops while its code goes in on WASD or the arrows; let go, then click to throw.
+
+
+
+
+
 import './hazard.css';
 import {
   DISHES, GUNS, H, LEVELS, MOVES, TASTES, W, letGo, newRun, press, reload, shove, startServe, step, stripPos, throwDish,
@@ -84,7 +84,7 @@ function mode(model: 'pick' | 'play' | 'over') {
   pick.hidden = model !== 'pick'; play.hidden = model !== 'play'; over.hidden = model !== 'over';
 }
 
-/** The current run, if one's under way or just over (for the tests). */
+
 export const hazardRun = () => run;
 
 export function openHazard() {
@@ -114,9 +114,13 @@ function startRun() {
 function finish(run2: Run) {
   lose();
   let best = 0;
-  try { best = Number(localStorage.getItem(BEST)) || 0; } catch { /* no storage: no best */ }
+  try { best = Number(localStorage.getItem(BEST)) || 0; } catch { 
+// no storage: no best
+ }
   const time = Math.floor(run2.t), isBest = time > best;
-  if (isBest) try { localStorage.setItem(BEST, String(time)); } catch { /* kept for this visit only */ }
+  if (isBest) try { localStorage.setItem(BEST, String(time)); } catch { 
+// kept for this visit only
+ }
   const chip = (text2: string) => `<span class="pill">${text2}</span>`;
   elementById('.hz-stats').innerHTML = [
     chip(`⏱️ ${clock(time)} · ${LEVELS[Math.min(3, Math.floor(stripPos(run2.t)))]}`),
@@ -135,7 +139,7 @@ const aim = { x: W / 2, y: H / 2 };
 const DIRS: Record<string, Dir> = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
 };
-/** A dish slot's key (1 to 4), or -1. */
+
 const slotKey = (code: string) => { const regExpExecArray = /^(?:Digit|Numpad)([1-4])$/.exec(code); return regExpExecArray ? Number(regExpExecArray[1]) - 1 : -1; };
 
 window.addEventListener('keydown', event => {
@@ -159,7 +163,7 @@ window.addEventListener('keyup', event => {
 });
 window.addEventListener('blur', () => { held.clear(); firing = false; });
 
-/** Where the mouse is, in the street's own units. */
+
 function toStreet(entry: { clientX: number; clientY: number }) {
   const rect = canvas.getBoundingClientRect(), { s, ox, oy } = fit();
   aim.x = (entry.clientX - rect.left - ox) / s; aim.y = (entry.clientY - rect.top - oy) / s;
@@ -190,7 +194,7 @@ function frame(now: number) {
   raf = requestAnimationFrame(frame);
 }
 
-/** One frame: the run moves on `dt` seconds and the screen catches up. */
+
 export function advance(dt: number) {
   if (!run || root.dataset.mode !== 'play') return;
   step(run, dt, input());
@@ -233,8 +237,8 @@ function dishBar() {
   }).join('');
 }
 
-// ---------- drawing ----------
-/** How the street fits the screen: its scale and where it starts. */
+
+
 function fit() {
   const cw = canvas.clientWidth || W, ch = canvas.clientHeight || H, scale = Math.min(cw / W, ch / H);
   return { s: scale, ox: (cw - W * scale) / 2, oy: (ch - H * scale) / 2, cw, ch };
@@ -336,7 +340,7 @@ function draw(run2: Run) {
   }
 }
 
-/** The recipe ticket over the chef while a dish's code goes in: done steps filled, a slip smudges it. */
+// The recipe ticket over the chef while a dish's code goes in: done steps filled, a slip smudges it.
 function serveTicket(run2: Run) {
   const serving2 = run2.serving!, code = DISHES[run2.loadout.dishes[serving2.slot]].code, point = run2.player;
   const width2 = code.length * 34 + 12, x0 = point.x - width2 / 2, y0 = point.y - 84;

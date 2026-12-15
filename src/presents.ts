@@ -1,6 +1,6 @@
-// Presents for her: a $100 tile in her front yard, bought again and again just by standing on it (no holding E).
-// Each one is left by her door, and she never takes them in, so they pile up against the front wall and spill out
-// into the yard.
+
+
+
 import { BoxGeometry, Group, type Mesh } from 'three';
 import { decal, drawTile } from './decals';
 import { highBuilt, isHigh, onQuality } from './graphics';
@@ -9,13 +9,13 @@ import { HOUSE_PATH_Z, pushOutOfBox } from './layout';
 import { popIn } from './pop';
 import { present } from './propsWorld';
 import { bake, mesh, scene, type Part } from './render';
-import { toast, type TipContent } from './ui';
+import { toast } from './ui';
 import { FY, type XZ } from './util';
 
-/** The tile, on her lawn on the gate side of the circle. */
+
 export const PRESENT = {
   x: 20.3, z: 7.6, half: 0.7, cost: 100, paid: 0, icon: '🎁',
-  tip: { name: 'A present for her', desc: "Maybe she will take me back (she won't)" } as TipContent,
+  tip: { name: 'A present for her', desc: "Maybe she will take me back (she won't)" },
 };
 const tile = decal(PRESENT.half * 2, (context, width, height) => drawTile({ context, width, height, progress: PRESENT }));
 tile.mesh.position.set(PRESENT.x, FY + 0.012, PRESENT.z);
@@ -26,35 +26,30 @@ export function redrawPresentTile() {
 }
 document.fonts?.ready?.then(redrawPresentTile).catch(() => {});
 
-/** Standing on the tile. */
+
 export const onPresentTile = (point: XZ) => Math.abs(point.x - PRESENT.x) < PRESENT.half && Math.abs(point.z - PRESENT.z) < PRESENT.half;
 
-// ---------- the pile ----------
-/**
- * Her front wall, and the spots on the ground the pile grows from: along the wall from just beside the door to the
- * corner of the house, and out into the yard. (Right in front of the door is hidden under the eaves from where the
- * camera looks, so the pile starts beside it, on the camera's side.)
- */
+
+
 const WALL = 24.4, CELL = 0.3;
 const COLS = [0, 1, 2, 3, 4].map(i => WALL - 0.2 - i * CELL); // against the wall first
-const ROWS = [0, 1, 2, 3, 4, 5].map(i => HOUSE_PATH_Z + 0.85 + i * CELL); // nearest the door first
-/** Where the pile starts, and grows up and out from. */
+const ROWS = [0, 1, 2, 3, 4, 5].map(i => HOUSE_PATH_Z + 0.85 + i * CELL); 
+
 const HEART = { c: 1.6, r: 2 };
-/** How high the pile gets before new presents stop showing (they're still counted): about up to the eaves. */
+
 const TOP = 2.1;
 const WRAPS = [0xD8394B, 0x2E9E8F, 0xF2C14E, 0xE58FB4, 0x7B5EA7, 0x3D7CC9, 0xF4F1EA];
 const RIBBONS = [0xF2C14E, 0xFFFFFF, 0xD8394B];
 
 interface Gift { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number; wrap: number; ribbon: number }
-/** Presents left so far (once the pile's up to the eaves, more are counted but not drawn). */
+// Presents left so far (once the pile's up to the eaves, more are counted but not drawn).
 export const presents = { n: 0 };
 const gifts: Gift[] = [];
 const heights = COLS.map(() => ROWS.map(() => 0));
-/** The ground the pile covers, for keeping the player out of it. */
+
 const covers = { x0: WALL, z0: Infinity, z1: -Infinity };
 
-/** Where the `i`th present goes: the lowest spot, nearest where the pile started, so it grows as a mound. Null once
- *  it's up to the eaves everywhere. */
+
 function nextGift(i: number): Gift | null {
   let color = -1, radius = -1, bestScore = Infinity;
   for (let ci = 0; ci < COLS.length; ci++) {
@@ -79,7 +74,7 @@ function nextGift(i: number): Gift | null {
 }
 
 const BOX = new BoxGeometry(1, 1, 1);
-/** A present's parts, by colour, around its base at `o`: the box, a ribbon each way round it, and a bow. */
+
 function parts(gift: Gift, object: [number, number, number]): [colour: number, Part][] {
   const [x, y, z] = object, rot: [number, number, number] = [0, gift.yaw, 0];
   const cosine = Math.cos(gift.yaw), sine = Math.sin(gift.yaw);
@@ -92,15 +87,11 @@ function parts(gift: Gift, object: [number, number, number]): [colour: number, P
   ];
 }
 
-/** Everything but the newest present, baked into one mesh per colour; the newest pops in on its own. */
+
 const pile = new Group();
 scene.add(pile);
 let newest: Group | null = null;
-/**
- * High: the same presents with rounded edges and proper bows (propsWorld.ts), the whole pile one mesh. The newest has
- * its own High version in its group, beside its Low one. On a load that didn't build High (Potato) they're still baked,
- * to keep the scenery's dice in step, but not kept.
- */
+
 const pileHi = quietly(() => new Group());
 scene.add(pileHi);
 let newestLo: Group | null = null, newestHi: Mesh | null = null;
@@ -112,7 +103,7 @@ function showPile() {
 }
 showPile();
 onQuality(showPile);
-/** The presents `gs` as one High mesh, each at its spot less `o`. */
+
 function bakeHigh(gs: Gift[], object: [number, number, number]) {
   const build = new Build();
   for (const gift of gs) present({ build, width: gift.w, height: gift.h, depth: gift.d, wrap: gift.wrap, ribbon: gift.ribbon, matrix: at({ x: gift.x - object[0], y: gift.y - object[1], z: gift.z - object[2], ry: gift.yaw }) });
@@ -137,7 +128,7 @@ function rebuild(upTo: number) {
   if (highBuilt) pileHi.add(hi);
 }
 
-/** Snubs, in turn, for every present after the first. */
+
 const SNUBS = [
   "She didn't come to the door",
   "The curtains moved. Then they didn't",
@@ -146,7 +137,7 @@ const SNUBS = [
   'Another one for the pile',
 ];
 
-/** Leaves `n` more presents at her door. `silent` (loading a save) skips the pop-in and the toast. */
+
 export function givePresents({ count = 1, silent = false }: { count?: number; silent?: boolean } = {}) {
   let added = false;
   for (let index = 0; index < count; index++) {
@@ -185,7 +176,7 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
   if (!silent) toast(presents.n === 1 ? 'You left a present at her door' : SNUBS[(presents.n - 2) % SNUBS.length], 'present');
 }
 
-/** Keeps the player out of the pile. */
+
 export function collidePresents(point: XZ) {
   if (!gifts.length) return;
   const { x0, z0, z1 } = covers;

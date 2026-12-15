@@ -1,5 +1,5 @@
-// The seasons: they come round every few minutes of play, recolour the scenery, change what falls from the sky and
-// what everyone wears, and are saved with the game.
+
+
 import { Mesh, type MeshLambertMaterial } from 'three';
 import type { Person } from '../src/characters';
 import { describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ const groundHex = (game2: Game) => {
     && (object.geometry as unknown as { parameters: { width: number } }).parameters.width === 220) as Mesh;
   return (ground.material as MeshLambertMaterial).color.getHex();
 };
-/** The season's clothes someone is wearing, piece by piece (on the body, arms and legs). */
+
 const worn = (person: Person) => person.worn().filter(piece => piece.seasons);
 const hoodShowing = (game2: Game) => game2.player.g.worn().some(piece => piece.geo === game2.render.G.hood);
 
@@ -32,7 +32,7 @@ describe('seasons', () => {
     expect(elementById('season').dataset.season).toBe('spring');
     expect(elementById('toast').textContent).toContain('Spring');
     expect(hoodShowing(game2)).toBe(false); // everyone changes at once
-    expect(groundHex(game2)).not.toBe(scale.PAL.ground[1]); // the snow takes a few seconds to melt
+    expect(groundHex(game2)).not.toBe(scale.PAL.ground[1]); 
     game2.run(scale.BLEND, 0.05);
     expect(groundHex(game2)).toBe(scale.PAL.ground[1]);
 
@@ -61,8 +61,8 @@ describe('seasons', () => {
     scale.setSeason({ index: 3 });
     game2.run(scale.BLEND);
     expect(scale.weather.visible).toBe(true); // leaves
-    expect(floes.every(object => object.visible)).toBe(true); // forming again
-    // the rain at her house clears it
+    expect(floes.every(object => object.visible)).toBe(true); 
+    
     game2.placePlayer(21.6, game2.layout.HOUSE_PATH_Z);
     game2.run(4);
     expect(scale.weather.visible).toBe(false);
@@ -77,7 +77,7 @@ describe('seasons', () => {
     const diner = new Person(0x22303C, 'fancy');
     const chef = new Person(0xF4F6F8, 'chef');
     game2.render.scene.add(person, diner, chef);
-    /** How many pieces in `geo` they have on for the season. */
+    
     const on = (person2: InstanceType<typeof Person>, geo: unknown) => worn(person2).filter(piece => piece.geo === geo).length;
     const hands = () => worn(person).filter(piece => piece.geo === LIMBS.hand);
     // winter: the hood up, long sleeves, mittens in a knit and snow boots
@@ -95,8 +95,8 @@ describe('seasons', () => {
     scale.setSeason({ index: 3 });
     expect([on(person, LIMBS.sleeve), on(person, LIMBS.shin)]).toEqual([2, 0]);
     expect(worn(diner)).toHaveLength(2);
-    expect(worn(chef)).toHaveLength(0); // chefs wear whites all year
-    // new people come dressed for the season
+    expect(worn(chef)).toHaveLength(0); 
+    
     expect(worn(new Person(0xF2B33D))).toHaveLength(worn(person).length);
   });
 

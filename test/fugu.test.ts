@@ -1,10 +1,10 @@
-// Mr. Fugu's model: rounded arms like everyone else's, with a fist on the end of each sleeve, joined to it, that goes
-// wherever the arm goes.
+
+
 import { Box3, BoxGeometry, Color, type Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadGame } from './helpers';
 
-/** The colours an arm's mesh is painted in, as hex. */
+
 const colours = (mesh: Mesh) => {
   const first = mesh.geometry.attributes.color, color2 = new Color(), out = new Set<number>();
   for (let i = 0; i < first.count; i++) out.add(color2.setRGB(first.getX(i), first.getY(i), first.getZ(i)).getHex());

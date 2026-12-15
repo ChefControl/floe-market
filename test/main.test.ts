@@ -1,5 +1,5 @@
-// Boot sequence, render loop, autosave triggers and restart. One test: main.ts registers window-level
-// listeners that would otherwise pile up across tests.
+
+
 import { expect, it, vi } from 'vitest';
 import { loadGame } from './helpers';
 
@@ -9,7 +9,7 @@ const stored = () => localStorage.getItem('floe-market-v1') ?? '';
 it('boots from a save, renders, autosaves and restarts', async () => {
   const game = await loadGame({ money: 7 }, { main: true });
   expect(elementById('hint').hidden).toBe(false); // how to walk, the first time on this device
-  expect(stored()).toContain('"v":7'); // claims the save at once, so older tabs step aside
+  expect(stored()).toContain('"v":7'); 
 
   // render loop
   const render = vi.spyOn(game.render.renderer, 'render');

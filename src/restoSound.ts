@@ -1,7 +1,7 @@
-// Mama Moray's, heard (stage 3), while the player's in it (its hall, its dining wing or its restroom). Shut, a wreck
-// or being cleared, it's all but silent: water dripping somewhere by the counter, and now and then the old boards
-// creaking. Open, the drip's gone and its diners are heard: the casino yacht's dining room recording (roomTone.ts),
-// looped, louder the busier it's been. Fetched the first time the player walks in.
+
+
+
+
 import { audioContext, buses, noise, prefs, rnd, tone } from './audio';
 import { CY } from './cellar';
 import { level, LOO, RESTO, WING } from './layout';
@@ -9,7 +9,7 @@ import { player } from './player';
 import { loopable } from './roomTone';
 import diningUrl from './sounds/dining.mp3';
 
-/** The diners at their loudest, and where the drip drips and the boards creak. */
+
 const DINERS = 0.11, DRIP = { x: -1.6, y: CY + 0.1, z: 10.9 }, CREAK = { x: 6.2, y: CY + 0.2, z: 14.2 };
 const inside = (point: { x: number; z: number }) =>
   [RESTO, WING, LOO].some(radius => point.x > radius.x0 - 0.2 && point.x < radius.x1 + 0.2 && point.z > radius.z0 - 0.2 && point.z < radius.z1 + 0.2);
@@ -26,10 +26,12 @@ function load() {
     src.connect(lp); lp.connect(gain2); gain2.connect(buses.amb);
     src.start(0, rnd() * buf.duration);
     diners = { g: gain2, src };
-  }).catch(() => { /* offline: a quiet restaurant */ });
+  }).catch(() => { 
+// offline: a quiet restaurant
+ });
 }
 
-/** Every frame, from resto.ts: `open`, whether Mama Moray's is, and `busy`, how busy it's been (0 to 1). */
+
 export function updRestoSound({ dt, open, busy }: { dt: number; open: boolean; busy: number }) {
   const context = audioContext();
 if (!context || prefs.mute.amb) return;

@@ -1,10 +1,10 @@
-// The cellar's kitchen, drawn (stage 3): fight.ts runs it, and this shows it as it is each frame. The prep hall's
-// drying racks and salt barrels (and the steam baskets and smokehouses they're swapped for), the grow room's beds and
-// glowing shelves, each with what's in it, wet rice drying white and fish going brown; the ledge in front of the hearth
-// with what's waiting to go in; the pot, its stew the colour of what's in it, steaming as it cooks; the bowls on the
-// counter and in the soup square's counters, steaming while there are any; the dumbwaiter's trays going round;
-// the hires at their work, carrying what they carry; and a bubble over the pot when it waits on something (🌾? 🐟?
-// 🍄?), or over the bar when fans wait at it with nothing to eat, like the cooks upstairs.
+
+
+
+
+
+
+
 import { CanvasTexture, Color, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { cellar, CY, LIFT_LOOP, parts, POT_TOP, potMesh, potStew } from './cellar';
 import { BAR, BAR_PLACES, BAR_PAD, BIN_PADS, BINS, CHUTE, chuteY, COUNTER, COUNTER_PAD, HEARTH, type Ing, LEDGE, LIFTS, machineAt, machinePad, MAX_MACHINES, MOTOR_AT, POT, POT_PAD, STORES } from './cellarPlan';
@@ -19,6 +19,16 @@ import { ctx2d, FONT, G, mesh } from './render';
 import { fanAt, heading, turnedAt } from './swarm';
 import { V, type XZ } from './util';
 
+const SPOTS_FOR_STEP_COUNT = 5;
+const RICE_LOOKS_BUILD_COUNT = 4;
+const RICE_LOOKS_Y_LIMIT = 3;
+const FISH_LOOKS_BUILD_COUNT = 12;
+const FISH_LOOKS_BUILD_COUNT_2 = 5;
+const DRAW_POT_STEW_K_THRESHOLD = 0.002;
+const HOT_THRESHOLD_LIMIT = 3;
+const DRAW_CREW_THRESHOLD = 0.3;
+
+
 const add = <Item extends Object3D>(object: Object3D, object2: Item) => { object.add(object2); return object2; };
 const box = ({ object, color: color2, x, y, z, sx, sy, sz, cast = true }: { object: Object3D; color: number | MeshLambertMaterial; x: number; y: number; z: number; sx: number; sy: number; sz: number; cast?: boolean }) => {
   const mesh2 = add(object, mesh({ geo: G.box, material: color2, x, y, z, cast })); mesh2.scale.set(sx, sy, sz); return mesh2;
@@ -26,10 +36,10 @@ const box = ({ object, color: color2, x, y, z, sx, sy, sz, cast = true }: { obje
 const WOOD = 0x8A5A3B, WOOD_DARK = 0x5B3424, BAMBOO = 0xC9A86A, IRON = 0x2E2E33;
 const glow = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1 });
 
-// ---------- the machines ----------
-/** One machine in its slot: both its looks (built and upgraded), and the meshes for what's in it, placed for each. */
+
+
 interface Slot { k: Ing; i: number; g: Group; looks: [Group, Group]; items: Object3D[]; spots: [Vector3[], Vector3[]]; steam: Mesh[] }
-/** Where in a machine its items sit, and how many (as many as it holds): the first look's, then the upgraded one's. */
+
 function spotsFor(ing: Ing): [Vector3[], Vector3[]] {
   const ring = ({ count, radius, y, a0 = 0 }: { count: number; radius: number; y: number; a0?: number }) => Array.from({ length: count }, (_, j) => V(Math.sin(a0 + j / count * Math.PI * 2) * radius, y, Math.cos(a0 + j / count * Math.PI * 2) * radius));
   if (ing === 'rice') {
@@ -38,22 +48,20 @@ function spotsFor(ing: Ing): [Vector3[], Vector3[]] {
   }
   if (ing === 'fish') {
     // six slices laid in the salt, round the barrel's dome; ten hanging in the smokehouse's front, two staggered rows
-    return [ring({ count: 6, radius: 0.22, y: 1.11, a0: 0.3 }), Array.from({ length: 10 }, (_, j) => j < 5 ? V(-0.38 + j * 0.19, 1.0, 0.52) : V(-0.29 + (j - 5) * 0.19, 0.74, 0.54))];
+    return [ring({ count: 6, radius: 0.22, y: 1.11, a0: 0.3 }), Array.from({ length: 10 }, (_, j) => j < SPOTS_FOR_STEP_COUNT ? V(-0.38 + j * 0.19, 1.0, 0.52) : V(-0.29 + (j - 5) * 0.19, 0.74, 0.54))];
   }
   return [[0, 1, 2, 3, 4, 5].map(j => V(-0.8 + j * 0.32, 0.36, j % 2 ? -0.18 : 0.18)),
     [...[0, 1, 2, 3, 4].map(j => V(-0.8 + j * 0.4, 0.42, 0.05)), ...[0, 1, 2, 3].map(j => V(-0.6 + j * 0.4, 1.02, 0))]];
 }
-/** One look of a machine, baked into a single mesh (shared by every slot of the line). */
+
 const shape = (draw: (build: Build) => void) => { const build = new Build(); draw(build); return build; };
 const looksOnce = new Map<string, Build>();
 const look = (key: string, draw: (build: Build) => void) => { let build = looksOnce.get(key); if (!build) looksOnce.set(key, build = shape(draw)); return build.mesh({ cast: true }); };
 const BAMBOO_DARK = 0xA88850, HOOP = 0x3A3A40, SALT = 0xF4F4EE, WATER = 0x5E9EC0;
-/** A drying rack (where the washed rice drains and dries): an open timber shelf, three tiers of zaru (the shallow bamboo
- *  baskets a kitchen drains and dries food in) heaped with washed rice, a fourth open to the air on top, and a drip
- *  trough at its foot. Steam baskets: three banded bamboo steamers on an iron brazier, the lid off beside them. */
+
 function riceLooks(group: Group): [Group, Group] {
   const first = add(group, new Group()), second = add(group, new Group());
-  /** A zaru, oval to fit the shelf, its woven floor (two tones, ringed), its rim bound in darker cane. */
+  
   const zaru = ({ build, y, width: width2, distance }: { build: Build; y: number; width: number; distance: number }) => {
     build.add({ geo: tube({ top: width2, bottom: width2 * 0.9, height: 0.05, sides: 18 }), color: BAMBOO, x: 0, y: y + 0.025, z: 0, rot: null, scale: [1, 1, distance / width2] });
     for (const factor of [0.75, 0.45]) build.add({ geo: K.ring, color: BAMBOO_DARK, x: 0, y: y + 0.052, z: 0, rot: [Math.PI / 2, 0, 0], scale: [width2 * factor, distance * factor, 0.05] });
@@ -61,13 +69,13 @@ function riceLooks(group: Group): [Group, Group] {
   };
   // (built off the game's luck, kit.ts' quietly, as new scenery is)
   add(first, look('rack', build => quietly(() => {
-    // the frame: four square posts, rails front and back and across the ends at each tier, the top rails a little
-    // proud, and slats across each tier for the basket to sit on
+    
+    
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) build.add({ geo: rbox({ width: 0.06, height: 1.3, depth: 0.06, radius: 0.012 }), color: WOOD_DARK, x: x * 0.41, y: 0.65, z: z * 0.25 });
     for (const y of [0.32, 0.68, 1.04, 1.28]) {
       for (const z of [-0.25, 0.25]) build.add({ geo: rbox({ width: 0.88, height: 0.045, depth: 0.04, radius: 0.01 }), color: WOOD_DARK, x: 0, y, z });
       for (const x of [-0.41, 0.41]) build.add({ geo: rbox({ width: 0.04, height: 0.045, depth: 0.54, radius: 0.01 }), color: WOOD_DARK, x, y, z: 0 });
-      for (let j = 0; j < 4; j++) build.add({ geo: rbox({ width: 0.03, height: 0.02, depth: 0.5, radius: 0.006 }), color: BAMBOO_DARK, x: -0.27 + j * 0.18, y: y + 0.03, z: 0 });
+      for (let j = 0; j < RICE_LOOKS_BUILD_COUNT; j++) build.add({ geo: rbox({ width: 0.03, height: 0.02, depth: 0.5, radius: 0.006 }), color: BAMBOO_DARK, x: -0.27 + j * 0.18, y: y + 0.03, z: 0 });
     }
     // three tiers of zaru, each heaped with washed rice
     for (const y of [0.34, 0.7, 1.06]) {
@@ -85,7 +93,7 @@ function riceLooks(group: Group): [Group, Group] {
   add(second, look('steam', build => {
     build.add({ geo: rbox({ width: 0.8, height: 0.5, depth: 0.6, radius: 0.05 }), color: IRON, x: 0, y: 0.25, z: 0 });
     for (const x of [-0.3, 0.3]) for (const z of [-0.22, 0.22]) build.add({ geo: K.post, color: IRON, x, y: 0.02, z, rot: null, scale: [0.05, 0.04, 0.05] });
-    for (let y = 0; y < 3; y++) {
+    for (let y = 0; y < RICE_LOOKS_Y_LIMIT; y++) {
       build.add({ geo: tube({ top: 0.36, bottom: 0.36, height: 0.17, sides: 14 }), color: y % 2 ? 0xB8955A : BAMBOO, x: 0, y: 0.6 + y * 0.18, z: 0 });
       build.add({ geo: K.ring, color: BAMBOO_DARK, x: 0, y: 0.6 + y * 0.18 + 0.07, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.365, 0.365, 0.2] });
     }
@@ -96,14 +104,13 @@ function riceLooks(group: Group): [Group, Group] {
   box({ object: second, color: glow(0xFF7A2A, 0xFF5A10), x: 0, y: 0.22, z: 0.31, sx: 0.4, sy: 0.12, sz: 0.02, cast: false });
   return [first, second];
 }
-/** A salt barrel: banded staves, a heap of salt to the brim with the fish tails-up in it, the lid leaning against it
- *  and a scoop in the salt. A smokehouse: a little plank hut with a chimney, fish hanging under its eave. */
+
 function fishLooks(group: Group): [Group, Group] {
   const first = add(group, new Group()), second = add(group, new Group());
   add(first, look('barrel', build => {
     build.add({ geo: tube({ top: 0.42, bottom: 0.38, height: 0.96, sides: 16 }), color: WOOD, x: 0, y: 0.48, z: 0 });
     // the staves' joints, round it
-    for (let j = 0; j < 12; j++) {
+    for (let j = 0; j < FISH_LOOKS_BUILD_COUNT; j++) {
       const angle = j / 12 * Math.PI * 2;
       build.add({ geo: rbox({ width: 0.012, height: 0.94, depth: 0.02, radius: 0.004 }), color: WOOD_DARK, x: Math.sin(angle) * 0.405, y: 0.48, z: Math.cos(angle) * 0.405, rot: [0, angle, 0] });
     }
@@ -118,7 +125,7 @@ function fishLooks(group: Group): [Group, Group] {
   }));
   add(second, look('smoke', build => {
     build.add({ geo: rbox({ width: 0.86, height: 1.2, depth: 0.7, radius: 0.03 }), color: 0x6B4130, x: 0, y: 0.6, z: -0.05 });
-    for (let j = 0; j < 5; j++) build.add({ geo: rbox({ width: 0.87, height: 0.012, depth: 0.71, radius: 0.004 }), color: 0x4E2F22, x: 0, y: 0.18 + j * 0.24, z: -0.05 });
+    for (let j = 0; j < FISH_LOOKS_BUILD_COUNT_2; j++) build.add({ geo: rbox({ width: 0.87, height: 0.012, depth: 0.71, radius: 0.004 }), color: 0x4E2F22, x: 0, y: 0.18 + j * 0.24, z: -0.05 });
     build.add({ geo: rbox({ width: 1.0, height: 0.08, depth: 0.95, radius: 0.02 }), color: WOOD_DARK, x: 0, y: 1.25, z: 0.05 });
     build.add({ geo: rbox({ width: 0.5, height: 0.7, depth: 0.02, radius: 0.005 }), color: 0x3A2A20, x: 0, y: 0.6, z: 0.31 });
     build.add({ geo: rbox({ width: 0.18, height: 0.6, depth: 0.18, radius: 0.02 }), color: 0x4E4A46, x: 0.3, y: 1.55, z: -0.2 });
@@ -126,7 +133,7 @@ function fishLooks(group: Group): [Group, Group] {
   }));
   return [first, second];
 }
-/** A mushroom bed: a raised box of dark soil with logs in it. Glowing shelves: two shelves of soil under a soft glow. */
+
 function mushLooks(group: Group): [Group, Group] {
   const first = add(group, new Group()), second = add(group, new Group());
   box({ object: first, color: WOOD_DARK, x: 0, y: 0.15, z: 0, sx: 2.2, sy: 0.3, sz: 1.0 });
@@ -144,19 +151,18 @@ function mushLooks(group: Group): [Group, Group] {
 const LOOKS = { rice: riceLooks, fish: fishLooks, mush: mushLooks };
 const RAW: Record<Ing, Color> = { rice: new Color(0xC8B48A), fish: new Color(0xD8394B), mush: new Color(0x8C6542) };
 const DONE: Record<Ing, Color> = { rice: new Color(0xFFFBEF), fish: new Color(0xB8743E), mush: new Color(0x8C6542) };
-/** A slice of fish, the market's own fillet as it comes down from upstairs, laid in the salt and hung in the
- *  smokehouse: fresh until it's cured, then the cured one (both in a group, shown in turn). */
+
 function fishSlice() {
   const group = new Group();
   group.add(newFillet(), newCuredFish());
   return group;
 }
-/** An item in a machine: a mound of rice, a slice of fish, a mushroom cap; each with its own material, to colour as it goes. */
+
 function itemMesh(ing: Ing): Object3D {
   const group = ing === 'rice' ? mesh({ geo: K.dome, material: new MeshLambertMaterial({ color: RAW.rice }) }) : ing === 'fish' ? fishSlice() : mesh({ geo: G.cone, material: new MeshLambertMaterial({ color: RAW.mush }) });
   return group;
 }
-/** Steam and smoke: soft white puffs. */
+
 const smoke = new MeshLambertMaterial({ color: 0xF4F1EA, transparent: true, opacity: 0.22, depthWrite: false });
 const slots: Slot[] = [];
 for (const factor of ['rice', 'fish', 'mush'] as const) {
@@ -173,10 +179,10 @@ for (const factor of ['rice', 'fish', 'mush'] as const) {
   }
 }
 
-// ---------- where to stand ----------
-// A round marker on the floor at every station, so each is easy to find: what the dumbwaiter hands out, each rack 🌾,
-// barrel 🐟 and bed 🍄 (shown with its machine), the pot and the bowl counter 🍲, the soup square's floor 🏮. A little
-// smaller than the ground that counts as standing there, so the markers along a line don't run into each other.
+
+
+
+
 const MARK = 0.9;
 function marker(at: XZ, icon: string, parent: Object3D = cellar) {
   const decal2 = decal(MARK, (context, width2, height2) => drawPad({ context, width: width2, height: height2, icon }));
@@ -186,11 +192,11 @@ function marker(at: XZ, icon: string, parent: Object3D = cellar) {
 }
 for (const factor2 of ['rice', 'fish'] as const) marker(BIN_PADS[factor2], factor2 === 'rice' ? '🍚' : '🐟');
 marker(POT_PAD, '🍲').name = 'potPad'; marker(BAR_PAD, '🏮');
-/** The counter's spot, to pick its bowls up at: gone once the bowl line's in, in its place (bowlLine.ts). */
+
 const counterPad = marker(COUNTER_PAD, '🍲');
 const MARK_ICON: Record<Ing, string> = { rice: '🌾', fish: '🐟', mush: '🍄' };
-// (a marker by each of the grow room's beds; one for all the racks, and one for all the barrels, which moves along the
-// row as it grows: cellarPlan.ts's machinePad)
+
+
 const machineMarks = (['rice', 'fish', 'mush'] as const).flatMap(factor3 => Array.from({ length: factor3 === 'mush' ? MAX_MACHINES : 1 }, (_, i) => {
   const mesh2 = marker(machinePad(factor3, i), MARK_ICON[factor3], factor3 === 'mush' ? parts.grow : cellar);
   mesh2.visible = false;
@@ -238,18 +244,15 @@ function drawSlot(slot2: Slot, dt: number) {
 
 // ---------- the ledge, the counter and the soup bar ----------
 const MAKE: Record<Ing, () => Mesh> = { rice: newReadyRice, fish: newCuredFish, mush: newMushroom };
-/** How each ingredient's laid out in its tray on the ledge, square to it: so many across, so many deep, layer on layer
- *  (`w`, `d` and `h` apart), lying the long way (`turn`) or not. Fish fillets are two piles of four, laid along the tray. */
+
 const TRAY: Record<Ing, { across: number; deep: number; w: number; d: number; h: number; turn: number }> = {
   rice: { across: 2, deep: 2, w: 0.25, d: 0.22, h: 0.09, turn: 0 },
   fish: { across: 2, deep: 1, w: 0.33, d: 0, h: 0.08, turn: Math.PI / 2 },
   mush: { across: 4, deep: 2, w: 0.13, d: 0.18, h: 0.08, turn: 0 },
 };
-/** The top of the ledge's trays, and the middle of them front to back (cellar.ts lays them in front of the hearth). */
+
 const TRAY_TOP = HEARTH.h * 0.75 + 0.055, TRAY_Z = HEARTH.z + HEARTH.d / 2 + 0.3;
-/** The ledge's things a shade darker than anywhere else: they sit right under the hearth's lamp, and lit full by it,
- *  they glared. A darker copy of each material (made once, off the game's luck), put back on after the item changes its
- *  look for the graphics (items.ts) as well. */
+
 const dimmed = new Map<Material, Material>(), dark = new Set<Material>();
 function dimOne(mesh2: Mesh) {
   const was = mesh2.material as Material;
@@ -265,7 +268,7 @@ const dim = (object: Object3D) => object.traverse(object2 => {
   const wear = mesh2.onBeforeRender;
   mesh2.onBeforeRender = function (...first) { wear.apply(this, first); dimOne(mesh2); };
 });
-/** What's on the ledge: up to eight of each, in its own tray, the bottom layer filled first. */
+
 const ledge = Object.fromEntries((['rice', 'fish', 'mush'] as const).map(factor3 => [factor3, Array.from({ length: 8 }, (_, j) => {
   const mesh2 = add(cellar, MAKE[factor3]()), time = TRAY[factor3], count = time.across * time.deep, i = j % count;
   dim(mesh2);
@@ -275,19 +278,17 @@ const ledge = Object.fromEntries((['rice', 'fish', 'mush'] as const).map(factor3
   mesh2.visible = false;
   return mesh2;
 })])) as Record<Ing, Mesh[]>;
-/** Bowls set out somewhere: a grid of them, plain and mushroom, `cap` of each, `scale` their size, shown as the line
- *  says. */
+
 function bowlRows(cap: number, at: (j: number) => Vector3, scale = 1) {
   return [false, true].map(mush => Array.from({ length: cap }, (_, j) => {
     const second = add(cellar, newBowl({ mush })); second.position.copy(at(j)); second.scale.setScalar(scale); second.visible = false; return second;
   }));
 }
 const counterBowls = bowlRows(COUNTER_CAP, j => V(COUNTER.x - 0.25 + (j % 3) * 0.3, CY + 0.85 + Math.floor(j / 12) * 0.11, COUNTER.z - 0.55 + (Math.floor(j / 3) % 4) * 0.33));
-/** The bowls out on the soup square: each in its place on the counters' tops, in the order they're filled (standing
- *  on the top: a bowl's half its height, at this size, over it). */
+
 const ON_TOP = 0.045;
 const barBowls = bowlRows(STALL_CAP, j => V(BAR_PLACES[j].x, CY + BAR.top + ON_TOP, BAR_PLACES[j].z), 0.78);
-/** Steam off the bowls out on the square: a wisp over each of a few of them, spread along the line. */
+
 const barSteam = Array.from({ length: 3 }, (_, j) => { const mesh2 = add(cellar, mesh({ geo: G.sphere, material: smoke, x: BAR.x, y: CY + BAR.top, z: BAR.z })); mesh2.userData.t = j / 3; return mesh2; });
 function drawBarSteam(dt: number) {
   const count = currentFight().stall.length;
@@ -302,8 +303,7 @@ function drawBarSteam(dt: number) {
     mesh2.scale.setScalar(0.05 + progress * 0.15);
   });
 }
-/** Bowls ladled out of the pot (fight.ts' `poured`) and still flying to the counter: the newest of its line, hidden
- *  there until they land. */
+
 let seen = -1, inAir = 0;
 function serveBowls() {
   const count = currentFight().counter.length;
@@ -323,12 +323,10 @@ function serveBowls() {
   inAir = Math.min(inAir, count);
   showBowls(counterBowls, currentFight().slide ? [] : currentFight().counter.slice(0, count - inAir));
 }
-// ---------- the bowl slide ----------
-/** The bowl slide (once it's bought) is the hearth room's bowl line (bowlLine.ts), in place of the counter: the bowls
- *  it sends (fight.ts' `slid`) ride it from the hopper by the hearth, under the floor, up along the soup square's north
- *  counter, and up onto it. */
+
+
 export const slideParts = lineParts;
-/** The bowls on the line, for tests. */
+
 export const slideShows = () => lineShows();
 let slidSeen = -1, dropT = 0;
 function drawSlide(dt: number) {
@@ -341,10 +339,7 @@ function drawSlide(dt: number) {
   updLine(dt);
 }
 
-/** The bowls out on the soup square, each in its own place on the counters: a mushroom bowl or a plain one, and whether
- *  it's sold (waiting there for the fan who bought it, on their way to the bar). When the fan gets there, the bowl
- *  nearest them hops into their hands. (A boss's big crowd is drawn a figure for a few fans: each who comes takes the
- *  bowls nobody else is coming for.) */
+
 const onBar: ({ mush: boolean; sold: boolean } | null)[] = Array<null>(STALL_CAP).fill(null);
 let soldSeen = -1;
 function drawBar() {
@@ -352,8 +347,8 @@ function drawBar() {
   if (soldSeen < 0 || sold.n < soldSeen) soldSeen = sold.n; // (a game just loaded: nothing's owed)
   let bought = sold.n - soldSeen;
   soldSeen = sold.n;
-  // bowls gone from the stall: the ones bought wait for their fan (the oldest out first, as the stall sells them);
-  // any other way (a game loaded), they just go
+  
+  
   let gone = kept - currentFight().stall.length;
   for (let j = 0; j < onBar.length && gone > 0; j++) {
     const second = onBar[j];
@@ -385,7 +380,7 @@ function drawBar() {
   barBowls.forEach(mesh2 => mesh2.forEach(mesh3 => { mesh3.visible = false; }));
   onBar.forEach((second2, j) => { if (second2) barBowls[second2.mush ? 1 : 0][j].visible = true; });
 }
-/** A bowl hopping from its place on the counter into fan `key`'s hands, `wait` seconds from now. */
+
 function hop({ mush, offset: j, key, wait }: { mush: boolean; offset: number; key: number; wait: number }) {
   const second = add(cellar, newBowl({ mush })), to = V(0, 0, 0);
   second.position.copy(barBowls[0][j].position); second.scale.setScalar(0.78);
@@ -401,14 +396,14 @@ function showBowls(rows: Mesh[][], line: boolean[]) {
 // ---------- the pot ----------
 const SOUP: Record<Ing, [number, number, number]> = { rice: [239, 230, 207], fish: [233, 138, 107], mush: [140, 101, 66] };
 const steam = Array.from({ length: 6 }, (_, j) => { const mesh2 = add(cellar, mesh({ geo: G.sphere, material: smoke, x: POT.x, y: CY + POT_TOP, z: POT.z })); mesh2.userData.t = j / 6; mesh2.name = 'potSteam'; return mesh2; });
-/** The stew: the bowls in the pot, cooked and not yet ladled out; empty once they're all out, brimming when it's full. */
+// The stew: the bowls in the pot, cooked and not yet ladled out; empty once they're all out, brimming when it's full.
 const potFill = potMesh.getObjectByName('potFill')!;
-/** Where the stew stands with none left: on the pot's floor, so the last bowl's worth sinks away rather than vanishing. */
+// Where the stew stands with none left: on the pot's floor, so the last bowl's worth sinks away rather than vanishing.
 const POT_LOW = HEARTH.h + 0.115;
-/** How high the stew's drawn (0 to 1): up at once as a batch goes in, down no faster than this a second. */
+
 let stewK = 0;
 const STEW_FALL = 0.3;
-/** The tally tag hung on the pot's front, saying how many bowls are in it (unlit, so the fire can't wash it out). */
+// The tally tag hung on the pot's front, saying how many bowls are in it (unlit, so the fire can't wash it out).
 const tallyCv = document.createElement('canvas'); tallyCv.width = 192; tallyCv.height = 96;
 const tallyTex = new CanvasTexture(tallyCv);
 const tally = add(potMesh, new Mesh(new PlaneGeometry(0.62, 0.31), new MeshBasicMaterial({ map: tallyTex, transparent: true })));
@@ -431,7 +426,7 @@ function drawTally(count: number) {
 function drawPot(dt: number) {
   const ready = currentFight().pot.length;
   stewK = Math.max(Math.min(1, ready / POT_CAP), stewK - STEW_FALL * dt);
-  potFill.visible = stewK > 0.002;
+  potFill.visible = stewK > DRAW_POT_STEW_K_THRESHOLD;
   const y = POT_LOW + (POT_TOP - POT_LOW) * stewK;
   // the pot narrows towards its foot, so the stew does too
   const radius = 0.66 + 0.2 * (y - HEARTH.h - 0.08) / 0.56 - 0.05;
@@ -441,7 +436,7 @@ function drawPot(dt: number) {
   const mix = [0, 1, 2].map(i => ks.reduce((total, ing) => total + SOUP[ing][i] / 255 / ks.length, 0));
   potStew.color.setRGB(mix[0], mix[1], mix[2]);
   // steaming for a while after each batch
-  const hot = currentFight().cooked.length > 0 && currentFight().t - currentFight().cooked[currentFight().cooked.length - 1] < 3;
+  const hot = currentFight().cooked.length > 0 && currentFight().t - currentFight().cooked[currentFight().cooked.length - 1] < HOT_THRESHOLD_LIMIT;
   for (const mesh2 of steam) {
     mesh2.visible = hot;
     if (!hot) continue;
@@ -452,14 +447,14 @@ function drawPot(dt: number) {
   }
 }
 
-// ---------- the dumbwaiter ----------
-// Each dumbwaiter's trays go round and round a loop: down the front, across the bottom, up the back and across the
-// top, loaded with a sack of rice (or a fish) as they come over the top. At the bottom of the front, its hatch, each
-// tips over a quarter turn towards the hall and drops its load onto the chute under the hatch, then rights itself on
-// its way round; the load slides down the chute, faster as it goes, and off its lip into the store by the wall. (It
-// never stops: what comes down is endless, and the stores and their trays never empty or fill.)
+
+
+
+
+
+
 const LL = LIFT_LOOP, DOWN = LL.top - LL.bottom, ACROSS = LL.front - LL.back, LOOP = 2 * (DOWN + ACROSS), TRAYS = 4;
-/** How much of the loop the tip takes, after it reaches the bottom: over, the drop, and back. */
+
 const TIP = 0.5;
 function loopAt(scale2: number) {
   scale2 = ((scale2 % LOOP) + LOOP) % LOOP;
@@ -526,15 +521,14 @@ function drawLift(dt: number) {
     }
   }
 }
-/** The chutes' slope, and how high off a chute's bed what slides down it lies (its middle). */
+
 const SLOPE = Math.atan2(CHUTE.y0 - CHUTE.y1, CHUTE.from - CHUTE.to), LIE = 0.045;
-/** How fast what's on a chute picks up speed down it (gravity, less the boards' rub), the most it gets to, and
- *  what's sliding. */
+
 const SLIDE_PULL = 2.2, SLIDE_MAX = 1.8;
 const sliding: { m: Object3D; k: 'rice' | 'fish'; v: number }[] = [];
 
-// ---------- the crew ----------
-/** How each hire looks. */
+
+
 const DRESS: Record<Role, () => Person> = {
   washer: () => { const person = belowGround(new Person(0xD8B65A)); person.headband(0xFFFFFF); return person; },
   salter: () => { const person = belowGround(new Person(0xC9774F)); person.headband(0x2B3A67); return person; },
@@ -544,10 +538,9 @@ const DRESS: Record<Role, () => Person> = {
 };
 interface Hand { p: Person; key: string; load: Mesh[] }
 const hands = new Map<Role, Hand>();
-/** The cellar crew's clothes for the level bought, worn by every hire in place of their own (cellarLooks.ts), if any. */
+
 let uniform: ((role: Role) => Person) | null = null;
-/** Dresses every hire in what `make` makes (null: their own clothes again), there and then, where they stand: the hires
- *  as they now look, for the spotlight. */
+
 export function dressCrew(make: ((role: Role) => Person) | null): Object3D[] {
   uniform = make;
   return [...hands].map(([role, hand]) => {
@@ -559,7 +552,7 @@ export function dressCrew(make: ((role: Role) => Person) | null): Object3D[] {
     return person;
   });
 }
-/** What a hire's carrying, as meshes in their arms: up to eight of it. */
+
 function loadFor(worker: Worker): [string, () => Mesh, number] {
   const carry2 = worker.carry;
   if (!carry2) return ['', newRice, 0];
@@ -567,7 +560,7 @@ function loadFor(worker: Worker): [string, () => Mesh, number] {
   const make = carry2.ready ? MAKE[carry2.k] : carry2.k === 'rice' ? newRice : newFillet;
   return [`${carry2.k}${carry2.ready}${carry2.n}`, make, Math.min(8, carry2.n)];
 }
-/** A hire as drawn: made the first time they're wanted, where they stand. */
+
 function handOf(worker: Worker) {
   const role = worker.role as Role;
   let hand = hands.get(role);
@@ -594,19 +587,18 @@ function drawCrew(dt: number) {
     }
     animPerson({ person, moving: worker.moving, dt, carrying: count > 0 });
     if (worker.cooking > 0) person.arms[1].rotation.x = -1.4 + Math.sin(currentFight().t * 8) * 0.4;
-    // (the attendant at the bowl line's motor: facing its flywheel, a hand on its rim, the other now and then on the
-    // box, easing it along)
-    if (worker.role === 'attendant' && currentFight().slide && !worker.moving && Math.hypot(worker.x - MOTOR_AT.x, worker.z - MOTOR_AT.z) < 0.3) {
+    
+    
+    if (worker.role === 'attendant' && currentFight().slide && !worker.moving && Math.hypot(worker.x - MOTOR_AT.x, worker.z - MOTOR_AT.z) < DRAW_CREW_THRESHOLD) {
       person.rotation.y = Math.PI / 2;
       person.arms[1].rotation.x = -1.25 + Math.sin(currentFight().t * 5) * 0.22;
       person.arms[0].rotation.x = -0.7 - Math.max(0, Math.sin(currentFight().t * 0.9)) * 0.6;
     }
   }
 }
-/** The Person for a hire, if they're in (for tests and pointing at them). */
+
 export const crewPerson = (role: Role) => hands.get(role)?.p ?? null;
-/** What a cellar upgrade's just built, as drawn, for its moment on camera (ring.ts): a line's newest machine (or, `all`,
- *  every one it has: an upgrade swaps them all), or a new hire, there at once where they start. */
+
 export function built(what: { line: Ing; all?: boolean } | { role: Role }): Object3D[] {
   if ('role' in what) {
     const fight = currentFight().crew.find(worker => worker.role === what.role);
@@ -616,8 +608,8 @@ export function built(what: { line: Ing; all?: boolean } | { role: Role }): Obje
   return slots.filter(slot2 => slot2.k === what.line && (what.all ? slot2.i < fight2 : slot2.i === fight2 - 1)).map(slot2 => slot2.g);
 }
 
-// ---------- bubbles ----------
-/** A white speech bubble with `text` in it (an emoji and a question mark). */
+
+
 function bubble(text: string) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
   const context = ctx2d(cv);
@@ -632,7 +624,7 @@ function bubble(text: string) {
 }
 const potAsks: Record<Ing, Sprite> = { rice: bubble('🌾?'), fish: bubble('🐟?'), mush: bubble('🍄?') };
 const barAsk = bubble('🍲?');
-/** Seconds the pot has waited on what it's waiting on, and the bar stood empty with fans at it. */
+
 let waitT = 0, dryT = 0;
 const SHOW_AFTER = 1.5;
 function drawBubbles(dt: number) {
@@ -649,16 +641,15 @@ const hungry = currentFight().bout.phase === 'prep' && (rushNow ? !rushNow.done 
   barAsk.visible = dryT > SHOW_AFTER;
   barAsk.position.set(BAR.x, CY + 3.3, BAR.z);
 }
-/** The pot as drawn, for tests: how high the stew stands (0 empty, 1 brimming), the number on its tag (0: none up),
- *  and how many bowls have landed on the counter (the rest still in the air). */
+
 export const potShows = () => ({
   stew: potFill.visible ? (potFill.position.y + POT_TOP - POT_LOW) / (POT_TOP - POT_LOW) : 0,
   tag: tally.visible ? tallyN : 0,
   landed: currentFight().counter.length - inAir,
 });
-/** The bowls out on the soup square, for tests: the ones for sale, and the ones sold and waiting for their fan. */
+
 export const barShows = () => ({ out: onBar.filter(second => second && !second.sold).length, waiting: onBar.filter(second => second?.sold).length });
-/** Which bubbles are up, for tests: the pot's ask, and whether the bar's asking. */
+
 export const bubbles = () => ({ pot: (Object.keys(potAsks) as Ing[]).find(ing => potAsks[ing].visible) ?? null, bar: barAsk.visible });
 
 // ---------- every frame ----------
@@ -680,8 +671,7 @@ export function updRingKitchen(dt: number) {
   drawCrew(dt);
   drawBubbles(dt);
 }
-/** Where a ready ingredient lands on the ledge, and the `j`-th bowl out on the soup square (in its place), for things
- *  flying there. */
+
 export const ledgeAt = (ing: Ing) => V(LEDGE[ing].x, CY + TRAY_TOP + 0.1, TRAY_Z);
 export const barAt = (j: number) => { const point = BAR_PLACES[Math.max(0, Math.min(j, STALL_CAP - 1))]; return V(point.x, CY + BAR.top + 0.1, point.z); };
 export const counterAt = () => V(COUNTER.x, CY + 0.9, COUNTER.z);

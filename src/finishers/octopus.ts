@@ -1,6 +1,6 @@
-// Hakkaku the octopus's finishers (stage 3), and the champion's against him. He's soft and has eight arms: he slips
-// out of a grip boneless behind a cloud of ink, and wraps a man up and swings him; the champion, to beat him, has to
-// get a hold through the tentacles and throw him, over his hip, or by the belt.
+
+
+
 import { type Object3D, Euler, Quaternion, Vector3 } from 'three';
 import {
   type At, clamp01, crossed, type Ctx, DOWN, ease, easeIn, easeOut, face, type FinishMove, fly, type Frame,
@@ -9,11 +9,24 @@ import {
 import { BRACE, DRIVE, GRIP, SHIKO_LOW, steps, walk } from '../poses';
 import { mixPose, pose, type Pose, type RikishiModel } from '../rikishi';
 
+const SETTLE_SECOND_THRESHOLD = 0.14;
+const SETTLE_SECOND_THRESHOLD_2 = 0.26;
+const FACING_CONTEXT_T_THRESHOLD = 0.02;
+const BEATS_STEP_THRESHOLD = 0.55;
+const ARMS_CONTEXT_T_THRESHOLD = 0.02;
+const BEATS_SCALE_VALUE = 1.8;
+const WP_SCALE_THRESHOLD = 0.5;
+const EPIC_FRAME_PROGRESS_THRESHOLD = 0.1;
+const EPIC_FRAME_SECOND_THRESHOLD = 0.16;
+const EPIC_FRAME_SECOND_THRESHOLD_2 = 0.5;
+const EPIC_FRAME_PROGRESS_THRESHOLD_2 = 0.5;
+const BEATS_STEP_COUNT = 10;
+
+
 // ---------- helpers ----------
 const TAU = Math.PI * 2;
 const _a = new Vector3(), _b = new Vector3();
-/** A point on `r` (in his `bone`'s own space) as he is now: where it was against his middle last frame, put on his
- *  middle as this frame has it (so a hand laid on him stays on him, whatever the game's origin). */
+
 function on({ rikishiModel, bone, local, hips, dyaw = 0 }: { rikishiModel: RikishiModel; bone: Object3D; local: V3; hips: V3; dyaw?: number }): V3 {
   rikishiModel.updateMatrixWorld(true);
   bone.localToWorld(_a.set(local[0], local[1], local[2])); rikishiModel.hips.getWorldPosition(_b);
@@ -21,28 +34,28 @@ function on({ rikishiModel, bone, local, hips, dyaw = 0 }: { rikishiModel: Rikis
   const dx = _a.x - _b.x, dz = _a.z - _b.z, cosine = Math.cos(dyaw), sine = Math.sin(dyaw);
   return [hips[0] + dx * cosine + dz * sine, hips[1] + _a.y - _b.y, hips[2] - dx * sine + dz * cosine];
 }
-/** How far he's turned since the last frame (kept under `key`). */
+// How far he's turned since the last frame (kept under `key`).
 function turned(context: Ctx, key: string, yaw: number) {
   const was = context.keep.get(key) as number | undefined;
   context.keep.set(key, yaw);
   return was === undefined ? 0 : yaw - was;
 }
-/** His shoulder's top (arm `i`), a little behind it: where a hand lies over it. */
+
 const shoulderTop = ({ rikishiModel, index: i, hips, dyaw = 0 }: { rikishiModel: RikishiModel; index: number; hips: V3; dyaw?: number }) => {
   const sh = rikishiModel.arms[i].sh;
   return on({ rikishiModel, bone: sh.parent!, local: [sh.position.x, sh.position.y + 0.1, sh.position.z - 0.08], hips, dyaw });
 };
-/** A whole man's turn (yaw, then his pitch and roll about his feet, as rikishi.ts sets them) as one rotation, and back. */
+
 const _e = new Euler();
 const toQ = (yaw: number, pitch: number, roll: number) => new Quaternion().setFromEuler(_e.set(pitch, yaw, roll, 'YXZ'));
 function fromQ(rotation: Quaternion) { _e.setFromQuaternion(rotation, 'YXZ'); return { yaw: _e.y, pitch: _e.x, roll: _e.z }; }
-/** A turn from `a` to `b`, `k` of the way, the short way round. */
+
 const turn = (rotation: Quaternion, second: Quaternion, factor: number) => rotation.clone().slerp(second, factor);
-/** Down on the clay: squashed on the knock, and a little bounce. */
+
 function settle(point: Pose, second: number, big = 1): { p: Pose; air: number } {
-  return { p: second < 0.14 ? { ...point, sq: 1 - 0.18 * big * Math.sin((second / 0.14) * Math.PI) } : point, air: second < 0.26 ? 0.08 * big * Math.sin((second / 0.26) * Math.PI) : 0 };
+  return { p: second < SETTLE_SECOND_THRESHOLD ? { ...point, sq: 1 - 0.18 * big * Math.sin((second / 0.14) * Math.PI) } : point, air: second < SETTLE_SECOND_THRESHOLD_2 ? 0.08 * big * Math.sin((second / 0.26) * Math.PI) : 0 };
 }
-/** The real time a move's clock (bent by `warp` with `keys`) reaches `T`. */
+
 function unwarp(time: number, keys: [number, number][]) {
   let out = 0, at0 = 0, rate = 1;
   for (const [factor, radius] of keys) {
@@ -52,44 +65,42 @@ function unwarp(time: number, keys: [number, number][]) {
   }
   return at0 + (time - out) / rate;
 }
-/** Which of `of`'s arms each of `by`'s faces (the nearest shoulder to each of his), worked out once, as they stand
- *  when it's first wanted. */
+
 function facing({ context, key, by, of }: { context: Ctx; key: string; by: RikishiModel; of: RikishiModel }): [number, number] {
   let model = context.keep.get(key) as [number, number] | undefined;
   if (!model) {
     by.updateMatrixWorld(true); of.updateMatrixWorld(true);
     const s0 = by.arms[0].sh.getWorldPosition(new Vector3()), vector = of.arms.map(arm => arm.sh.getWorldPosition(new Vector3()));
     model = s0.distanceTo(vector[0]) <= s0.distanceTo(vector[1]) ? [0, 1] : [1, 0];
-    if (context.t > 0.02) context.keep.set(key, model);
+    if (context.t > FACING_CONTEXT_T_THRESHOLD) context.keep.set(key, model);
   }
   return model;
 }
-/** Feet stepping on the spot while a man turns (`turned` radians so far): a step every quarter turn or so. */
+// Feet stepping on the spot while a man turns (`turned` radians so far): a step every quarter turn or so.
 const pivot = (point: Pose, turned: number, amp = 0.16) => steps(point, Math.abs(turned) * 4, amp);
 
-// ---------- the octopus's own poses ----------
-/** Driven to his straw: heels dug in, leaning back into it. */
+
+
 const HEELS: Pose = { ...BRACE, pitch: -0.05, bend: 0.62, head: -0.3 };
-/** Boneless: everything gives, he sags into a squashed puddle of himself, low and sideways. */
+
 const BONELESS = pose({ l0x: 0.95, l0z: 0.75, l0k: 1.7, l1x: 0.7, l1z: 0.85, l1k: 1.45, bend: 0.35, side: -0.32, head: -0.25, sq: 0.74, a0x: 0.7, a0z: 0.95, a0e: 0.4, a1x: 0.9, a1z: 0.75, a1e: 0.5 });
-/** The champion tipping over backwards: his legs going, his arms up. */
+
 const TOPPLE = pose({ l0x: 0.5, l0k: 0.6, l1x: -0.2, l1k: 0.3, bend: 0.1, head: 0.2, a0x: 2.4, a0z: 1.0, a0e: 0.2, a1x: 2.4, a1z: 1.0, a1e: 0.2 });
-/** Watching, a little crouched, his arms out. */
+
 const WATCH = pose({ l0x: 0.35, l0z: 0.45, l0k: 0.55, l1x: 0.3, l1z: 0.45, l1k: 0.5, bend: 0.25, head: -0.1, a0x: 0.5, a0z: 0.8, a0e: 0.5, a1x: 0.5, a1z: 0.8, a1e: 0.5 });
 
-// ---------- INK ESCAPE (tight: he wins it at his own straw) ----------
-// Driven back to his straw, heels on it, the champion's whole weight on him: he gathers himself, his mantle swells,
-// and he squirts a cloud of ink in the champion's face. Slowed: the champion's head snaps back, a hand to his eyes;
-// the octopus goes boneless, sags, and slips out sideways from the grip. The champion's drive, with nothing in front
-// of it, carries him on, stumbling blind past him (a tentacle slaps him on as he goes); his toes catch the straw, he
-// twists round windmilling, and goes over backwards off the mound onto the floor. The octopus gathers himself up and
-// watches him go.
+
+
+
+
+
+
+
 const inkKeys: [number, number][] = [[0.84, 0.32], [1.3, 1]];
 const inkT = (time: number) => warp(time, inkKeys);
-/** On its clock: the squirt, the let-go, the trip over the straw, and he lands; where he trips. */
+
 const INK = { SQUIRT: 0.82, LET: 0.9, TRIP: 1.62, LAND: 2.2, AT: 2.75 };
-/** The champion's run on, after the octopus lets go: how much of the way to the straw he's gone, `k` of the time
- *  (gathering speed, nothing in front of him). */
+
 const lurch = (factor: number) => Math.pow(factor, 1.7);
 function inkEscape(context: Ctx): Frame {
   const time = inkT(context.t), dir = -context.lSide, width = context.w, left = context.l;
@@ -131,8 +142,8 @@ function inkEscape(context: Ctx): Frame {
       const by = clamp01(0.5 + (dir * (at3.x - at2.x) - 0.1) / 0.9), slap = Math.sin(by * Math.PI) * (time < Ttrip - 0.05 ? 1 : 0);
       if (slap > 0) frame2.reach = [['W', 1, on({ rikishiModel: context.L, bone: context.L.spine, local: [0.3 * dir, 0.3, -0.3], hips: hipsAt(at3, context.ring) }), slap]];
     } else {
-      // his toes catch the straw: he twists round, windmilling, trying to catch himself, and goes over backwards off
-      // the mound, onto his back on the floor
+      
+      
       const from = blind(trip, (run / 0.5) * Math.PI, 1), to: At = { x: dir * (context.ring.half + 1.75), z: 0.3, yaw: face(left) - dir * Math.PI, p: DOWN, air: 0 };
       const p0 = hipsAt(from, context.ring), p1 = hipsAt(to, context.ring);
       if (time < Tland) {
@@ -153,7 +164,7 @@ export const tight: FinishMove = {
   lands: unwarp(INK.LAND, inkKeys), done: unwarp(INK.LAND, inkKeys) + 0.36, frame: inkEscape,
   beats({ context, fx, t0, t1 }) {
     const first = inkT(t0), second = inkT(t1);
-    for (let step = 0.1; step < 0.55; step += 0.15) if (crossed(first, second, step)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
+    for (let step = 0.1; step < BEATS_STEP_THRESHOLD; step += 0.15) if (crossed(first, second, step)) { fx.dust(fx.at('W', 'foot0'), 3, 0.6); fx.kick('W', 0.8); }
     if (crossed(first, second, INK.SQUIRT)) {
       const v3 = fx.at('L', 'head'), v32 = fx.at('W', 'head');
       fx.ink(lerpV3(v32, v3, 0.7), 46); fx.ink(v3, 20); fx.kick('W', 3); fx.hit(0.25, 0, 1.15);
@@ -169,24 +180,23 @@ export const tight: FinishMove = {
 };
 const lerpV3 = (v3: V3, second: V3, factor: number): V3 => [lerp(v3[0], second[0], factor), lerp(v3[1], second[1], factor), lerp(v3[2], second[2], factor)];
 
-// ---------- EIGHT-ARM WRAP (heavy: he wins it big) ----------
-// He has the champion at his own straw. He steps in tight and wraps him up: his two arms leave the belt and coil up
-// over the champion's shoulders, the four under his belt thrash round his legs, the champion's arms pinned to him. He
-// sinks, and heaves him up off the clay, chest to chest, the champion's legs kicking; then he turns with him, faster
-// and faster, the champion's legs flung out by the swing, half a turn round, and lets him go: slowed a moment as he
-// flies, rolling over, off the mound to the south, down on his back on the floor. The octopus, spun on by his own
-// throw, catches his feet.
+
+
+
+
+
+
+
 const WRAP = { IN: 0.5, SINK: 0.72, UP: 1.05, SWING: 1.05, GO: 2.15, FLY: 0.68 };
-/** The swing: how far his legs fly out (his middle out from the octopus), how far he trails behind it, how far he tips
- *  over flat (all at full speed), and how far the octopus leans back against him. */
+
 const FLING = 0.15, LAG = 0.1, PIT = 1.0, WP = 0.1;
 const wrapKeys: [number, number][] = [[2.05, 0.42], [2.36, 1]];
 const wrapT = (time: number) => warp(time, wrapKeys);
-/** The octopus, wrapped round him: leaning in over him, his knees bent. */
+
 const WRAPPED = pose({ l0x: 0.6, l0z: 0.5, l0k: 0.95, l1x: 0.35, l1z: 0.5, l1k: 0.7, bend: 0.85, head: -0.45, a0x: 1.6, a0z: 0.1, a0e: 0.6, a1x: 1.6, a1z: 0.1, a1e: 0.6 });
-/** Heaving him up: arched back under him, his legs driving straight. */
+
 const HEAVE = pose({ l0x: 0.3, l0z: 0.55, l0k: 0.35, l1x: 0.15, l1z: 0.55, l1k: 0.3, bend: 0.3, head: -0.5, pitch: -0.12, a0x: 1.9, a0z: 0.1, a0e: 0.8, a1x: 1.9, a1z: 0.1, a1e: 0.8 });
-/** The champion lifted: draped over him, his legs hanging and kicking. */
+
 const hung = (time: number, factor: number) => pose({ l0x: 0.25 + 0.35 * Math.sin(time * 11) * factor, l0k: 0.5 + 0.3 * Math.max(0, Math.sin(time * 11)) * factor, l1x: 0.2 - 0.35 * Math.sin(time * 11) * factor, l1k: 0.4 + 0.3 * Math.max(0, -Math.sin(time * 11)) * factor, l0z: 0.25, l1z: 0.25, bend: 0.3, head: -0.3, pitch: 0.14 * factor, a0x: 1.2, a0z: 0.2, a0e: 1.1, a1x: 1.2, a1z: 0.2, a1e: 1.1 });
 function eightArm(context: Ctx): Frame {
   const time = wrapT(context.t), dir = context.lSide, width = context.w, left = context.l;
@@ -195,7 +205,7 @@ function eightArm(context: Ctx): Frame {
   const at2: At = { x: Lx - dir * gap, z: context.W0.z * zk, yaw: face(width), p: WRAPPED, air: 0 };
   const at3: At = { x: Lx, z: context.L0.z * zk, yaw: face(left), p: BRACE, air: 0 };
   const frame2: Frame = { W: at2, L: at3, agitate: lerp(0.6, 1, seg(time, 0, 0.3)), hold: 0.85 };
-  const arms = context.t > 0.02 ? facing({ context, key: 'wrap', by: context.W, of: context.L }) : [0, 1];
+  const arms = context.t > ARMS_CONTEXT_T_THRESHOLD ? facing({ context, key: 'wrap', by: context.W, of: context.L }) : [0, 1];
   const onShoulders = (factor: number, hips: V3) => {
     const dy = turned(context, 'wrapYaw', at3.yaw);
     frame2.reach = [0, 1].map(i => ['W', i, shoulderTop({ rikishiModel: context.L, index: arms[i], hips, dyaw: dy }), factor] as ['W', 0 | 1, V3, number]);
@@ -264,24 +274,24 @@ export const heavy: FinishMove = {
     if (crossed(first, second, 0.3)) { fx.word('SHLUCK!', fx.at('L', 'chest'), { size: 0.7, fill: '#C9739F' }); fx.kick('L', 2); }
     if (crossed(first, second, WRAP.SINK + 0.05)) { fx.dust(fx.at('W', 'foot0'), 5, 0.8); fx.dust(fx.at('W', 'foot1'), 5, 0.8); fx.kick('W', 3); }
     if (crossed(first, second, WRAP.UP)) { fx.hit(0.15, 0, 1.12); fx.react('charge'); }
-    for (const scale of [1.5, 1.8, 2.0]) if (crossed(first, second, scale)) fx.dust(fx.at('W', scale === 1.8 ? 'foot1' : 'foot0'), 4, 0.8);
+    for (const scale of [1.5, 1.8, 2.0]) if (crossed(first, second, scale)) fx.dust(fx.at('W', scale === BEATS_SCALE_VALUE ? 'foot1' : 'foot0'), 4, 0.8);
     if (crossed(first, second, WRAP.GO)) { fx.hit(0.3, 0, 1.15); fx.react('edge'); }
     void context;
   },
 };
-// ---------- TENTACLE TWIST (champTight: the champion turns it at his own straw) ----------
-// The octopus drives him to his straw, all eight arms going. Heels on it, the champion works his hands in through the
-// tentacles onto the belt, sinks, and turns his hip in under him; then twists, rising: the octopus's own drive carries
-// him up onto the champion's hip, his feet leave the clay, slowed over the top, wheeled over it, his tentacles flailing,
-// and thrown down out past the straw behind the champion, on his back. The champion follows through, bent over him.
+
+
+
+
+
 const TWIST = { EDGE: 0.6, LOAD: 0.85, GO: 1.32, LAND: 1.66 };
 const twistKeys: [number, number][] = [[1.0, 0.42], [1.4, 1]];
 const twistT = (time: number) => warp(time, twistKeys);
-/** The champion loaded: sunk low, his hip turned in under him. */
+
 const LOADED = pose({ l0x: 0.85, l0z: 0.6, l0k: 1.45, l1x: 0.55, l1z: 0.6, l1k: 1.1, bend: 0.55, head: -0.35, twist: 0.35, side: 0.15, a0x: 1.1, a0z: -0.25, a0e: 0.9, a1x: 1.0, a1z: -0.2, a1e: 1.0 });
-/** And the throw's follow-through: bent over, his legs driven straight. */
+
 const OVER = pose({ l0x: 0.55, l0z: 0.5, l0k: 0.6, l1x: -0.1, l1z: 0.45, l1k: 0.2, bend: 1.05, head: -0.4, twist: 0.5, side: 0.25, a0x: 1.3, a0z: 0.1, a0e: 0.3, a1x: 1.0, a1z: 0.3, a1e: 0.6 });
-/** The octopus going over: his legs gone from under him, kicking, his arms flung out. */
+
 const flailing = (time: number) => pose({ l0x: 0.7 + 0.5 * Math.sin(time * 13), l0k: 0.6 + 0.4 * Math.sin(time * 9), l1x: 0.4 - 0.5 * Math.sin(time * 13), l1k: 0.8, l0z: 0.4, l1z: 0.5, bend: 0.25, head: 0.2, a0x: 2.3 + 0.6 * Math.sin(time * 17), a0z: 1.1, a0e: 0.3, a1x: 2.1 + 0.6 * Math.cos(time * 15), a1z: 1.2, a1e: 0.3 });
 function tentacleTwist(context: Ctx): Frame {
   const time = twistT(context.t), entry = -context.lSide, width = context.w, left = context.l, spin = -entry;
@@ -311,7 +321,7 @@ function tentacleTwist(context: Ctx): Frame {
     const orient = (first: number, factor2: number) => fromQ(new Quaternion().setFromEuler(_e.set(0, first, 0, 'YXZ')).multiply(turn(qA, qB, factor2)));
     const Wyaw = (factor2: number) => face(width) + spin * (0.45 + 1.6 * ease(factor2));
     at2.x = position2; at2.yaw = Wyaw(scale);
-    const wp = scale < 0.5 ? mixPose(LOADED, OVER, ease(scale / 0.5)) : OVER;
+    const wp = scale < WP_SCALE_THRESHOLD ? mixPose(LOADED, OVER, ease(scale / 0.5)) : OVER;
     at2.p = pivot(wp, 1.6 * ease(scale), 0.15);
     if (time < TWIST.GO) {
       const object = orbit(scale, position2), other = orient(object.a, ease(seg(scale, 0.15, 1)) * 0.8);
@@ -351,20 +361,19 @@ export const champTight: FinishMove = {
     void context;
   },
 };
-// ---------- BELT THROW (champGrand: the champion's grand win) ----------
-// An overarm belt throw (uwatenage). The octopus is at his own straw; the champion, pressed in, gets his hand over
-// the tentacles onto the far side of the belt, sinks, steps back and pivots: he pulls the octopus off the straw and
-// round him, the octopus's feet running to keep up, leaning further and further, his tentacles flailing; then his feet
-// go, and the champion's arm wheels him over and down: he twists half round as he goes, and lands on his back. The
-// champion follows it through, low, his arm out over him.
+
+
+
+
+
+
 interface Uwate { GRIP: number; WIND: number; RUN: number; turnBy: number; r1: number }
 const UWATE: Uwate = { GRIP: 0.4, WIND: 0.65, RUN: 1.5, turnBy: 2.2, r1: 1.18 };
-/** The champion pivoting: low, leaning back against the pull, his hips turned. */
+
 const PIVOT = pose({ l0x: 0.75, l0z: 0.55, l0k: 1.25, l1x: 0.35, l1z: 0.6, l1k: 0.8, bend: 0.45, head: -0.3, twist: 0.3, side: 0.1, pitch: -0.06, a0x: 1.2, a0z: -0.2, a0e: 0.7, a1x: 1.5, a1z: 0.05, a1e: 0.5 });
-/** The octopus pulled round him: running, falling forward, his arms out. */
+
 const pulled = (ph: number, factor: number) => ({ ...walk(ph, 0.55), bend: lerp(0.45, 0.75, factor), head: -0.45, pitch: 0.05 + 0.25 * factor, side: -0.15 * factor, a0x: 1.6 + 0.6 * Math.sin(ph * 0.7), a0z: 0.9, a0e: 0.3, a1x: 1.9 + 0.6 * Math.cos(ph * 0.8), a1z: 0.8, a1e: 0.3 });
-/** The belt throw's first half, the same for the grand win and the epic: the grip, the pivot, and the octopus pulled
- *  round on his feet, up to U.RUN. Returns the frame, and the run as it is (for what comes after). */
+
 function uwateRun(context: Ctx, time: number, uwate: Uwate) {
   const dir = context.lSide, width = context.w, left = context.l, spin = 1;
   const straw = dir * (context.ring.r - 0.05), zk = 1 - ease(seg(time, 0, 0.4));
@@ -397,7 +406,7 @@ function uwateRun(context: Ctx, time: number, uwate: Uwate) {
 const GRAND = { FLY: 0.42 };
 const grandKeys: [number, number][] = [[1.45, 0.45], [1.75, 1]];
 const grandT = (time: number) => warp(time, grandKeys);
-/** The thrower's finish: low, his throwing arm out down over the man he threw. */
+
 const THREW = pose({ l0x: 0.9, l0z: 0.6, l0k: 1.4, l1x: 0.1, l1z: 0.55, l1k: 0.3, bend: 0.9, head: -0.5, twist: 0.45, side: 0.2, a0x: 0.6, a0z: 0.5, a0e: 0.6, a1x: 1.1, a1z: 0.2, a1e: 0.1 });
 function beltThrow(context: Ctx): Frame {
   const time = grandT(context.t), uwate = UWATE;
@@ -435,29 +444,29 @@ export const champGrand: FinishMove = {
     void context;
   },
 };
-// ---------- the epic: BELT THROW gone wild (a perfect slam) ----------
-// It starts as the belt throw: the hand over onto the far side of the belt, the pivot, the octopus pulled round on his
-// feet. But the champion doesn't let him fall: he keeps turning, faster, and the octopus's feet leave the clay; he's
-// whirled round flat at the end of the champion's arms like a hammer, ink spraying off him, faster and faster; then
-// the champion dips and heaves him up, his arms over his head, and lets go. The octopus goes up into the dark,
-// tumbling, trailing ink, slowed at the top under the beams; the champion, below, sets his feet, raises his leg, and as
-// the octopus comes down, stamps: a frozen frame of the impact, and he hits the clay in a crater of ink and dust.
+
+
+
+
+
+
+
 const EP = { GRIP: 0.35, WIND: 0.55, RUN: 1.0, WHIRL: 2.0, REL: 2.3, FLY: 1.98, OM: 10, SLOW: 0.4, FREEZE: 0.25 };
 const UE: Uwate = { GRIP: EP.GRIP, WIND: EP.WIND, RUN: EP.RUN, turnBy: 1.3, r1: 0.9 };
 const EP_LAND = EP.REL + EP.FLY;
-/** Slowed round the top of his flight, and frozen a moment just before he hits. */
+
 const epicKeys: [number, number][] = (() => {
   const s0 = EP.REL + 0.6, s1 = EP.REL + 1.25, fz = EP_LAND - 0.03;
   const r0 = s0, r1 = r0 + (s1 - s0) / EP.SLOW, r2 = r1 + (fz - s1);
   return [[r0, EP.SLOW], [r1, 1], [r2, 0], [r2 + EP.FREEZE, 1]];
 })();
 const epicT = (time: number) => warp(time, epicKeys);
-/** Cubic from (p0, v0) to (p1, v1) over `T` seconds, at `u` of the way: a hand-off that keeps the speed. */
+
 function hermite({ p0, v0, p1, v1, time, progress }: { p0: V3; v0: V3; p1: V3; v1: V3; time: number; progress: number }): V3 {
   const u2 = progress * progress, u3 = u2 * progress, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + progress, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
   return [0, 1, 2].map(i => h00 * p0[i] + h10 * time * v0[i] + h01 * p1[i] + h11 * time * v1[i]) as V3;
 }
-/** The champion's stamp: his leg up high to the side, leaning over the other, or down. */
+
 const STAMP_UP = pose({ bend: 0.35, head: -0.35, side: -0.4, a0x: 0.5, a1x: 0.5, a0z: 0.5, a1z: 0.5, a0e: 0.5, a1e: 0.5, l1x: 0.6, l1z: 1.35, l1k: 0.6, l0x: 0.2, l0z: 0.3, l0k: 0.35 });
 const HAMMER = pose({ l0x: 0.6, l0z: 0.55, l0k: 1.0, l1x: 0.3, l1z: 0.55, l1k: 0.6, bend: 0.5, head: -0.3, pitch: 0, a0x: 1.4, a0z: 0, a0e: 0.2, a1x: 1.4, a1z: 0, a1e: 0.2 });
 const OVERHEAD = pose({ l0x: 0.2, l0z: 0.45, l0k: 0.3, l1x: 0.1, l1z: 0.45, l1k: 0.2, bend: -0.15, head: -0.6, pitch: -0.05, a0x: 2.8, a0z: 0.1, a0e: 0.1, a1x: 2.8, a1z: 0.1, a1e: 0.1 });
@@ -503,7 +512,7 @@ function epicFrame(context: Ctx): Frame {
     Object.assign(L, { x: f.lHips[0], z: f.lHips[2], yaw: angle2.yaw, air: 0, p: { ...flailing(time), pitch: angle2.pitch, roll: angle2.roll } });
     W.yaw = first; W.p = { ...mixPose(HAMMER, OVERHEAD, ease(progress)), l0k: lerp(HAMMER.l0k, OVERHEAD.l0k, ease(progress)) + 0.5 * dip * (1 - progress), l1k: lerp(HAMMER.l1k, OVERHEAD.l1k, ease(progress)) + 0.5 * dip * (1 - progress) };
     // (his hands opening as he heaves, and he lets go at the top)
-    f.grip = progress < 0.1 ? 1 : lerp(0.92, 0.6, seg(progress, 0.1, 1));
+    f.grip = progress < EPIC_FRAME_PROGRESS_THRESHOLD ? 1 : lerp(0.92, 0.6, seg(progress, 0.1, 1));
     f.cam = { wide: 0.5, y: 1.0 * progress, take: true };
     return f;
   }
@@ -524,20 +533,20 @@ function epicFrame(context: Ctx): Frame {
     // the crater: squashed into the clay, a bounce, and still
     const second = progress2 - EP.FLY;
     L.x = state.land.x; L.z = state.land.z; L.yaw = state.land.yaw;
-    L.p = second < 0.16 ? { ...DOWN, sq: 1 - 0.38 * Math.sin((second / 0.16) * Math.PI) } : DOWN;
-    L.air = second < 0.16 ? -0.05 * Math.sin((second / 0.16) * Math.PI) : second < 0.5 ? 0.2 * Math.sin(((second - 0.16) / 0.34) * Math.PI) : 0;
-    f.sink = second < 0.16;
+    L.p = second < EPIC_FRAME_SECOND_THRESHOLD ? { ...DOWN, sq: 1 - 0.38 * Math.sin((second / 0.16) * Math.PI) } : DOWN;
+    L.air = second < EPIC_FRAME_SECOND_THRESHOLD ? -0.05 * Math.sin((second / 0.16) * Math.PI) : second < EPIC_FRAME_SECOND_THRESHOLD_2 ? 0.2 * Math.sin(((second - 0.16) / 0.34) * Math.PI) : 0;
+    f.sink = second < EPIC_FRAME_SECOND_THRESHOLD;
     f.agitate = lerp(1, 0.2, seg(second, 0.3, 0.8));
     f.cam = { wide: 0.45 * (1 - seg(second, 0.3, 0.9)), take: true };
   }
-  // the champion: follows the heave through, turns to face where he'll come down, sets his feet, raises his leg, and
-  // stamps as he hits
+  
+  
   const face2 = Math.atan2(state.land.x - P, state.land.z), aR2 = aR, kT = ease(seg(progress2, 0, 0.5));
   const onBy = ((face2 - aR2) * spin + 4 * TAU) % TAU;
   W.yaw = aR2 + spin * onBy * kT;
   const up = ease(seg(progress2, 0.7, EP.FLY - 0.35)), down = easeIn(seg(progress2, EP.FLY - 0.12, EP.FLY));
-  W.p = progress2 < 0.5 ? mixPose(OVERHEAD, SHIKO_LOW, ease(seg(progress2, 0.05, 0.5))) : mixPose(mixPose(SHIKO_LOW, STAMP_UP, up), SHIKO_LOW, down);
-  if (progress2 < 0.5) W.p = pivot(W.p, onBy * kT, 0.15);
+  W.p = progress2 < EPIC_FRAME_PROGRESS_THRESHOLD_2 ? mixPose(OVERHEAD, SHIKO_LOW, ease(seg(progress2, 0.05, 0.5))) : mixPose(mixPose(SHIKO_LOW, STAMP_UP, up), SHIKO_LOW, down);
+  if (progress2 < EPIC_FRAME_PROGRESS_THRESHOLD_2) W.p = pivot(W.p, onBy * kT, 0.15);
   return f;
 }
 export const epic: FinishMove = {
@@ -557,7 +566,7 @@ export const epic: FinishMove = {
     if (crossed(t0, t1, unwarp(EP_LAND, epicKeys) - 0.01)) {
       const at = fx.at('L', 'hips'), v3: V3 = [at[0], context.ring.top, at[2]];
       fx.ink(v3, 90); fx.dust(v3, 60, 3); fx.burst(v3, 3.2); fx.hit(1.2, 1, 1.6); fx.kick('L', 12); fx.react('win');
-      for (let i = 0; i < 10; i++) { const an = (i / 10) * TAU; fx.dust([v3[0] + 1.1 * Math.sin(an), v3[1], v3[2] + 1.1 * Math.cos(an)], 6, 2); }
+      for (let i = 0; i < BEATS_STEP_COUNT; i++) { const an = (i / 10) * TAU; fx.dust([v3[0] + 1.1 * Math.sin(an), v3[1], v3[2] + 1.1 * Math.cos(an)], 6, 2); }
       fx.dust(fx.at('W', 'foot1'), 10, 1.4);
     }
   },

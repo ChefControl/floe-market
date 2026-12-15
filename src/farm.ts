@@ -1,8 +1,8 @@
-// Stage 2's farm scenery west of the restaurant: three rice terraces stepping up to a snowy hillside with a hot
-// spring that feeds them, a farmhouse with a water wheel, drying racks, the irrigation channel along the
-// restaurant, and the stepping-stone path and bridge to the farm door. The rice itself is in rice.ts.
-// Every walking surface here is either raised off the ground or kept clear of its neighbours, so no two of them
-// share a plane (overlapping flat surfaces at the same height flicker).
+
+
+
+
+
 import {
   BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, Group,
   Matrix4, Mesh, MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, PointLight, Sprite, SpriteMaterial, TorusGeometry,
@@ -21,24 +21,36 @@ import { amount, PAL, seasonal, shelter, type Swatch } from './season';
 import { FY, rand, V } from './util';
 import { treeGroup } from './world';
 
+const FARM_PLAIN_COUNT = 14;
+const FARM_STEP_COUNT = 9;
+const FARM_STEP_COUNT_2 = 4;
+const FARM_STEAM_COUNT = 14;
+const FARM_STEP_COUNT_3 = 76;
+const FARM_STEP_COUNT_4 = 26;
+const FARM_THRESHOLD = 2.6;
+const FARM_WHEEL_LO_COUNT = 8;
+const FARM_WHEEL_LO_COUNT_2 = 4;
+const FARM_SHEAVES_COUNT = 6;
+
+
 const ZC = (TERRACE_Z.z0 + TERRACE_Z.z1) / 2, DEPTH = TERRACE_Z.z1 - TERRACE_Z.z0;
 
 function piece(x: number, z: number) {
   const group = new Group(); group.position.set(x, 0, z); group.visible = false; scene.add(group);
   return group;
 }
-/** Puts `o` at world (x, y, z) in piece `g` (or in `into`, a group of `g`'s at its origin). */
+
 function put<Item extends Object3D>({ group, object, x, y, z, into = group }: { group: Group; object: Item; x: number; y: number; z: number; into?: Object3D }) {
   object.position.set(x - group.position.x, y, z - group.position.z); into.add(object);
   return object;
 }
-/** A group for a piece's Low meshes, beside its High ones (graphics.ts). */
+
 function lowOf(group: Group) {
   const lo = quietly(() => new Group());
   group.add(lo);
   return lo;
 }
-/** Adds what's drawn only on High to `to`, built off the game's luck, and shows it instead of `low`. */
+// Adds what's drawn only on High to `to`, built off the game's luck, and shows it instead of `low`.
 function high(to: Object3D, build: () => Object3D, low: Object3D | null) {
   const object = quietly(build);
   to.add(object);
@@ -46,7 +58,7 @@ function high(to: Object3D, build: () => Object3D, low: Object3D | null) {
   return object;
 }
 const SNOWY: Swatch = [1, 0, 0, 0];
-/** How thick the spring's steam is through the year: thickest in the cold. */
+
 const STEAMY: Swatch = [1.5, 1, 0.75, 1.1];
 const WHITE = new Color(0xFFFFFF);
 
@@ -58,15 +70,15 @@ const [pondRipple, streamRipple] = quietly(() => [
   rippleMaterial({ color: 0x5FB1B4, specular: 0xFFFFFF, shininess: 80, transparent: true, opacity: .92 }),
   rippleMaterial({ color: 0x8FD3E8, emissive: 0x204050, specular: 0x203038, shininess: 30 }, 0.008),
 ]);
-/** A rippling sheet of water `w` by `d` lying flat in `m`. */
+
 function sheet({ width, distance, meshPhongMaterial, cell = 0.4 }: { width: number; distance: number; meshPhongMaterial: MeshPhongMaterial; cell?: number }) {
   const mesh2 = new Mesh(rippleSheet(width, distance, cell), meshPhongMaterial);
   mesh2.rotation.x = -Math.PI / 2; mesh2.receiveShadow = true;
   return mesh2;
 }
 
-// ---------- terraces ----------
-/** Each terrace: an earth step with a stone face, mud ridges, and the flooded paddy on top. */
+
+
 const terracePieces = TERRACES.map((time, i) => {
   const width = time.x1 - time.x0, cx = (time.x0 + time.x1) / 2, below = i ? TERRACES[i - 1].top : 0;
   const group = piece(cx, ZC), lo = lowOf(group);
@@ -96,27 +108,27 @@ const terracePieces = TERRACES.map((time, i) => {
 // ---------- hillside and hot spring ----------
 const HILL = { x0: -37, x1: TERRACES[2].x0 - 0.05, z0: -6.0, z1: 12.0, y: 2.4 };
 const SPRING = { x: -29.6, z: 0.8 };
-/** How far the spring's pool reaches each way (before its shore wanders, propsSpring.ts). */
+
 const POOL = { rx: 1.85, rz: 1.5 };
-/** The stone lantern by the pool, north-west of it: where the glow at dusk comes from. */
+
 const LANTERN = { x: SPRING.x + Math.cos(2.3) * (POOL.rx + 0.8), z: SPRING.z + Math.sin(2.3) * (POOL.rz + 0.75) };
 const hill = piece((HILL.x0 + HILL.x1) / 2, (HILL.z0 + HILL.z1) / 2), hillLo = lowOf(hill);
-/** Wisps of steam rising off the spring: each from its own place on the water (`a` round it, `r` out). */
+
 const steam: { s: Sprite; t: number; a: number; r: number }[] = [];
 const STEAM_LIFE = 4.2;
-/** A warm glow over the spring at dusk: from over its lantern, high enough to lie soft on the rocks and the water. */
+
 export const springLamp = new PointLight(0xFFB46A, 0, 12, 1.7);
 springLamp.position.set(LANTERN.x, HILL.y + 2.4, LANTERN.z);
-/** The lantern's paper panes, which light up with the glow (updFarm). */
+
 const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emissive: 0xFFB46A, emissiveIntensity: 0.12 }), dice(0x5910));
 {
   const cx = hill.position.x, cz = hill.position.z, height = HILL, sx = SPRING.x - cx, sz = SPRING.z - cz, { rx: RX, rz: RZ } = POOL;
-  /** How high the wall over the top terrace stands at `z` (as high as the hill behind it), and where its ends are. */
+  
   const wallH = (z: number) => hillHeight(height, height.x1, z), ZA = height.z0 - 0.4, ZB = height.z1 + 0.95;
   const callback = dice(0x5912);
-  // The hill was a box once, with a ring of rocks on it. What's made here on the game's luck is what that made, one
-  // for one (a ground, a wall, fourteen rocks, a pool, a pipe, falling water, the pines, the steam), so the luck's
-  // where it was afterwards. Everything else is built apart, further down.
+  
+  
+  
 
   // the hillside itself: banks that slope and wander, a top that's never quite flat or one colour
   const lawn = seasonal(PAL.lawn);
@@ -126,7 +138,7 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
   hillLo.add(mesh({ geo: wallSlab({ z0: ZA, z1: ZB, zc: cz, thick: 0.25, callback: wallH }), material: 0xA9B3BA, x: height.x1 - cx, y: 0, z: 0, cast: true }));
   // Low: fourteen plain rocks along the pool's shore, big and small
   const plain: Part[] = [], rock = new DodecahedronGeometry(0.42), ld = dice(0x5913);
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < FARM_PLAIN_COUNT; i++) {
     const angle = 0.32 + (i + ld() * 0.5) / 14 * (Math.PI * 2 - 0.6), factor = 0.65 + ld() * 0.85, radius = shore(angle) + 0.07 * factor;
     plain.push({ geo: rock, at: [sx + Math.cos(angle) * RX * radius, height.y + 0.1 * factor, sz + Math.sin(angle) * RZ * radius], rot: [0, ld() * 6, 0], scale: [factor, 0.6 * factor, factor * (0.8 + ld() * 0.3)] });
   }
@@ -146,8 +158,8 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
   hill.add(mesh({ geo: new TubeGeometry(new CatmullRomCurve3(drop), 10, 0.035, 5), material: fallMat }));
   // the pines, at the back of the hill and by the shore
   const sp: [number, number, number][] = [];
-  for (let i = 0; i < 9; i++) sp.push([rand(HILL.x0 + 1, HILL.x0 + 4.5) - cx, rand(HILL.z0 + 1, HILL.z1 - 1) - cz, rand(.8, 1.2)]);
-  for (let i = 0; i < 4; i++) sp.push([rand(-33.5, -32) - cx, rand(HILL.z0 + 1, HILL.z0 + 3) - cz, rand(.8, 1.1)]);
+  for (let i = 0; i < FARM_STEP_COUNT; i++) sp.push([rand(HILL.x0 + 1, HILL.x0 + 4.5) - cx, rand(HILL.z0 + 1, HILL.z1 - 1) - cz, rand(.8, 1.2)]);
+  for (let i = 0; i < FARM_STEP_COUNT_2; i++) sp.push([rand(-33.5, -32) - cx, rand(HILL.z0 + 1, HILL.z0 + 3) - cz, rand(.8, 1.1)]);
   const pines = treeGroup(sp); pines.position.y = HILL.y; hill.add(pines);
   // the steam: soft puffs, from all over the water
   const puff = canvasTex(64, 64, (context, width, height2) => {
@@ -155,13 +167,13 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
     gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     context.fillStyle = gr; context.fillRect(0, 0, width, height2);
   });
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < FARM_STEAM_COUNT; i++) {
     const sprite = new Sprite(new SpriteMaterial({ map: puff.tex, transparent: true, depthWrite: false, opacity: 0 }));
     put({ group: hill, object: sprite, x: SPRING.x, y: HILL.y, z: SPRING.z });
     steam.push({ s: sprite, t: i / 14 * STEAM_LIFE, a: callback() * Math.PI * 2, r: Math.sqrt(callback()) * 0.8 });
   }
   // (the scenery's dice, as many as the old hill's High took, so what's built after looks the same)
-  quietly(() => { for (let i = 0; i < 76; i++) Math.random(); });
+  quietly(() => { for (let i = 0; i < FARM_STEP_COUNT_3; i++) Math.random(); });
 
   apart(() => {
     const lamp = at({ x: LANTERN.x - cx, y: height.y - 0.02, z: LANTERN.z - cz, ry: 0.5 });
@@ -179,17 +191,17 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
     second.addAll(pool.rock, at({ x: sx, y: 0, z: sz })); snow.addAll(pool.snow, at({ x: sx, y: 0, z: sz }));
     // a dry-stone wall holding the hill up over the top terrace, long grass on its cap and in its joints
     const face = at({ x: height.x1 + 0.055 - cx, y: 0, z: -cz }), wall = new Build(), wallGreen = new Build();
-    /** How much of the wall's foot the top terrace stands in front of, at `z`. */
+    
     const behind = (z: number) => z > TERRACE_Z.z0 + 0.25 && z < TERRACE_Z.z1 - 0.25 ? TERRACES[2].top - 0.05 : 0;
     dryWall({ build: wall, green: wallGreen, z0: ZA, z1: ZB, callback: wallH, callback2: dice(0x5916), hidden: behind });
     second.addAll(wall, face); green.addAll(wallGreen, face);
     // tufts of long grass here and there on top, and round the pool
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < FARM_STEP_COUNT_4; i++) {
       const x = height.x0 + 0.6 + callback() * (height.x1 - height.x0 - 1.2), z = height.z0 + 0.8 + callback() * (height.z1 - height.z0 - 1.4);
-      if (Math.hypot(x - SPRING.x, z - SPRING.z) < 2.6) continue;
+      if (Math.hypot(x - SPRING.x, z - SPRING.z) < FARM_THRESHOLD) continue;
       tuft({ build: green, x: x - cx, y: hillHeight(height, x, z) - 0.02, z: z - cz, height: 0.24 + callback() * 0.2, callback });
     }
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < FARM_STEP_COUNT; i++) {
       const first = 0.5 + callback() * 5.3, factor2 = shore(first) + 0.32 + callback() * 0.35;
       tuft({ build: green, x: sx + Math.cos(first) * RX * factor2, y: height.y - 0.02, z: sz + Math.sin(first) * RZ * factor2, height: 0.3 + callback() * 0.3, callback });
     }
@@ -228,17 +240,17 @@ let wheel: Group;
   thatch.rotation.y = Math.PI / 4; thatch.scale.set(1.05, 1, 0.8); houseLo.add(thatch);
   const cap = mesh({ geo: new CylinderGeometry(0, 1.5, 0.95, 4), material: seasonal([0xFFFFFF, 0xB8894A, 0xB8894A, 0xB8894A]), x: 0, y: 3.33, z: 0 });
   cap.rotation.y = Math.PI / 4; cap.scale.set(1.05, 1, 0.8); houseLo.add(cap);
-  // The water wheel stands in the stream where it leaves the house (the stream runs east from under it, to the
-  // channel), its axle on a post either side, and turns with the water: paddles standing out from the rim, spokes
-  // and a hub.
+  
+  
+  
   wheel = new Group(); wheel.position.set(3.3, 1.05, -0.4); house.add(wheel);
   const wheelLo = lowOf(wheel);
   wheelLo.add(mesh({ geo: new TorusGeometry(1.0, 0.07, 6, 20), material: 0x6B4A2E, x: 0, y: 0, z: 0, cast: true }));
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < FARM_WHEEL_LO_COUNT; i++) {
     const first = i / 8 * Math.PI * 2;
     const point = mesh({ geo: new BoxGeometry(0.5, 0.08, 0.42), material: 0x7A5A3A, x: Math.cos(first) * 1.02, y: Math.sin(first) * 1.02, z: 0, cast: true });
     point.rotation.z = first; wheelLo.add(point);
-    if (i < 4) { const mesh2 = mesh({ geo: G.box, material: 0x6B4A2E, x: 0, y: 0, z: 0, cast: true }); mesh2.scale.set(2, 0.07, 0.07); mesh2.rotation.z = first; wheelLo.add(mesh2); }
+    if (i < FARM_WHEEL_LO_COUNT_2) { const mesh2 = mesh({ geo: G.box, material: 0x6B4A2E, x: 0, y: 0, z: 0, cast: true }); mesh2.scale.set(2, 0.07, 0.07); mesh2.rotation.z = first; wheelLo.add(mesh2); }
   }
   const hub = mesh({ geo: new CylinderGeometry(0.16, 0.16, 0.5, 10), material: 0x5B3A26, x: 0, y: 0, z: 0, cast: true }); hub.rotation.x = Math.PI / 2; wheelLo.add(hub);
   const axle = mesh({ geo: new CylinderGeometry(0.06, 0.06, 1.0, 8), material: 0x3C2A1C, x: 3.3, y: 1.05, z: -0.4 }); axle.rotation.x = Math.PI / 2; houseLo.add(axle);
@@ -246,8 +258,8 @@ let wheel: Group;
     const post = mesh({ geo: G.box, material: 0x5B3A26, x: 3.3, y: 0.55, z: -0.4 + scale2 * 0.45, cast: true });
     post.scale.set(0.12, 1.1, 0.12); houseLo.add(post);
   }
-  // High: board walls in a timber frame, a door and paper windows, a thick thatch laid in tiers (snow on its top in
-  // winter), and the water wheel rimmed, with blades and buckets, turning on the same pivot as the Low one
+  
+  
   high(house, () => {
     const hi = new Group();
     const stand = wheelStand(1.05).mesh(); stand.position.set(3.3, 0, -0.4);
@@ -264,7 +276,7 @@ const racks = piece(-14.5, 12.4), racksLo = lowOf(racks);
   for (const z of [-1.4, 0, 1.4]) {
     for (const x of [-1.1, 1.1]) wood.push({ geo: G.cyl, at: [x, 0.8, z], scale: [0.06, 1.6, 0.06] });
     wood.push({ geo: G.cyl, at: [0, 1.4, z], rot: [0, 0, Math.PI / 2], scale: [0.05, 2.4, 0.05] });
-    for (let i = 0; i < 6; i++) sheaves.push({ geo: new CylinderGeometry(0.12, 0.2, 0.9, 7), at: [-0.9 + i * 0.36, 1.0, z] });
+    for (let i = 0; i < FARM_SHEAVES_COUNT; i++) sheaves.push({ geo: new CylinderGeometry(0.12, 0.2, 0.9, 7), at: [-0.9 + i * 0.36, 1.0, z] });
   }
   racksLo.add(mesh({ geo: bake(wood), material: 0x6B4A2E, x: 0, y: 0, z: 0, cast: true }));
   racksLo.add(mesh({ geo: bake(sheaves), material: 0xE0B84A, x: 0, y: 0, z: 0, cast: true }));
@@ -280,18 +292,14 @@ const racks = piece(-14.5, 12.4), racksLo = lowOf(racks);
 const DOOR_Z = (FARM_DOOR.z0 + FARM_DOOR.z1) / 2;
 const STREAM_Z = HOUSE.z - 0.4;
 const ways = piece(CHANNEL_X, DOOR_Z), waysLo = lowOf(ways);
-/** Where the land ends and the sea begins (and the quay's wall, when it's there), along the channel. */
+// Where the land ends and the sea begins (and the quay's wall, when it's there), along the channel.
 const SHORE_Z = QUAY.z0;
-/** How high the channel's stone edges stand: under the quay's planks (their top at FY), which run over the channel. */
+
 const KERB_H = FY - 0.01;
-/** The dark openings in the casino's quay, where the channel runs under it: only while the quay's there. */
+// The dark openings in the casino's quay, where the channel runs under it: only while the quay's there.
 let culvert: Group;
 
-/**
- * Where the channel runs out into the sea: a fan of its paler water, flaring out and fading away as it goes, with a
- * few faint streaks along it where it flows. It's only a tint on the water, nothing standing up out of it, so it never
- * looks like it's in the yacht's way, and it fades out short of the yacht's bow.
- */
+
 const MOUTH = { len: 1.5, w0: 0.6, w1: 1.9 };
 const mouthMat = quietly(() => new MeshLambertMaterial({
   color: 0xBFEFF5, emissive: 0x204050, transparent: true, depthWrite: false,
@@ -326,8 +334,8 @@ function mouth() {
 }
 {
   const z0 = SHORE_Z, z1 = STREAM_Z + 0.3, len = z1 - z0, zc = (z0 + z1) / 2;
-  // the channel along the restaurant's west wall, out to the sea, with stone edges (under the casino's quay, when
-  // it's there: the quay's planks hide it, and it comes out through the quay's wall into the sea)
+  
+  
   put({ group: ways, object: mesh({ geo: new BoxGeometry(0.6, 0.06, len), material: streamMat }), x: CHANNEL_X, y: 0.03, z: zc, into: waysLo });
   const edges: Part[] = [];
   for (const scale3 of [-1, 1]) edges.push({ geo: G.box, at: [scale3 * 0.37, KERB_H / 2, zc - DOOR_Z], scale: [0.14, KERB_H, len] });
@@ -351,8 +359,8 @@ function mouth() {
   waysLo.add(mesh({ geo: bake(rails), material: 0x8A5A3B, x: 0, y: 0, z: 0, cast: true }));
   // where it runs out into the sea: a faint fan of its paler water on the flat sea (on High, over the swell)
   put({ group: ways, object: mouth(), x: CHANNEL_X, y: 0.016, z: SHORE_Z, into: waysLo });
-  // High: the water rippling, kerbs of rounded stone blocks, pebbles along the stream, rounded stepping stones in the
-  // same places, and a bridge of boards with rounded rails and capped posts
+  
+  
   high(ways, () => {
     const hi = new Group(), second = new Build(), small = new Build();
     const channel = sheet({ width: 0.6, distance: len, meshPhongMaterial: streamRipple, cell: 0.3 }); channel.position.set(0, 0.055, zc - DOOR_Z);
@@ -367,8 +375,8 @@ function mouth() {
     hi.add(second.mesh(), small.mesh({ cast: false }), channel, stream, put({ group: ways, object: mouth(), x: CHANNEL_X, y: 0.112, z: SHORE_Z, into: hi }));
     return hi;
   }, waysLo);
-  // with the casino's quay over it: dark openings in the quay where the water goes under, from the land and out to the
-  // sea, between the channel's edges
+  
+  
   culvert = quietly(() => {
     const group = new Group(), dark = new MeshLambertMaterial({ color: 0x1B2A31 });
     group.add(new Mesh(new BoxGeometry(0.6, 0.075, 0.01), dark), new Mesh(new BoxGeometry(0.6, 0.1, 0.01), dark));
@@ -380,22 +388,22 @@ function mouth() {
   ways.add(culvert);
 }
 
-/** Everything above, for the stage-up (terraces first, in order up the slope). */
+
 export const farmPieces = [ways, ...terracePieces, hill, house, racks];
 
-/** Shows the farm (stage 2). */
+
 export function showFarm() {
   farmPieces.forEach(group => { group.visible = true; });
   scene.add(springLamp);
 }
 
-/** Turns the water wheel and lets steam rise off the spring. */
+
 export function updFarm(dt: number) {
   if (!hill.visible) return;
   culvert.visible = casinoBoat.open;
   updRipples(dt);
-  wheel.rotation.z += dt * 0.8; // its bottom moves east, with the stream
-  // wisps that rise from all over the water, thin as they leave it, then spread, drift east and fade; thicker in the cold
+  wheel.rotation.z += dt * 0.8; 
+  
   const thick = amount(STEAMY), lit = springLamp.intensity / 9;
   for (const point2 of steam) {
     point2.t = (point2.t + dt) % STEAM_LIFE;

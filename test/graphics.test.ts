@@ -1,5 +1,5 @@
-// Graphics, Auto, Low or High: Low draws people as they were before the detail, Auto (the default) has the game pick by
-// the frame rate and its stutters, and the player's choice in the settings is kept for the device.
+
+
 import { InstancedMesh, Mesh, type Object3D } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { Person } from '../src/characters';
@@ -7,17 +7,17 @@ import { loadGame } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const graphics = () => import('../src/graphics');
-/** The vertices someone is drawn with. */
+
 const vertices = (person: Person) => {
   let count2 = 0;
   person.traverse(object => { if (object instanceof Mesh) count2 += object.geometry.attributes.position?.count ?? 0; });
   return count2;
 };
-/** Frames drawn `sec` apart for `seconds`. */
+
 const frames = (frameDrawn: (scale: number) => void, sec: number, seconds: number) => {
   for (let time = 0; time < seconds; time += sec) frameDrawn(sec);
 };
-/** Frames at 60 a second for `seconds`, with a 0.1 s hitch every `every` seconds. */
+
 const stutter = (frameDrawn: (scale: number) => void, every: number, seconds: number) => {
   for (let time = 0, next = every; time < seconds;) {
     const sec = time >= next ? (next += every, 0.1) : 1 / 60;
@@ -25,7 +25,7 @@ const stutter = (frameDrawn: (scale: number) => void, every: number, seconds: nu
   }
 };
 
-/** Loads the game with the graphics already chosen on this device. */
+
 async function loadWith(other: 'potato' | 'low' | 'high') {
   const get = Storage.prototype.getItem;
   const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
@@ -78,7 +78,7 @@ describe('graphics', () => {
     game.render.scene.add(chef);
     chef.toque({ level: 2 });
     const offstage = new Person(0x5B8DEF, 'fancy');
-    /** Where the toque's band and puff are. */
+    
     const toque = () => chef.body.children.filter(object => object.position.y > 1.2).map(object => object.position.y);
     const before = vertices(chef), tall = toque();
     expect(tall).toHaveLength(2);
@@ -133,8 +133,8 @@ describe('graphics', () => {
   it('on Auto, drops to Low for stutters at a smooth frame rate, and a hitch along the way starts nothing over', async () => {
     await loadGame();
     const { frameDrawn, gfx } = await graphics();
-    frames(frameDrawn, 1 / 60, 3.05); // settling
-    // 60 a second, but a hitch every half second: the slowest frame in 100 is slow. Three looks of it
+    frames(frameDrawn, 1 / 60, 3.05); 
+    
     stutter(frameDrawn, 0.5, 6.5);
     expect(gfx.quality).toBe('high');
     frameDrawn(0.6); // loading something: a slow frame, not a pause
@@ -247,8 +247,8 @@ describe('Potato', () => {
     potatoB.click();
     expect(gfx).toEqual({ quality: 'potato', choice: 'potato', picked: true, reload: true });
     expect([potatoB.getAttribute('aria-pressed'), elementById('gfxPick').textContent, elementById('gfxReload').hidden]).toEqual(['true', 'Potato', false]);
-    expect(elementById('toast').textContent).not.toContain('Potato'); // the player knows: they picked it
-    // no shadows, one pixel a point
+    expect(elementById('toast').textContent).not.toContain('Potato'); 
+    
     const ratio = vi.spyOn(game.render.renderer, 'setPixelRatio');
     choose('low');
     expect(game.render.sun.castShadow).toBe(true);
@@ -268,7 +268,7 @@ describe('Potato', () => {
   });
 
   it('draws the floor markings at half size on Low and Potato loads, the same drawing scaled', async () => {
-    /** The floor markings' canvas sizes (decals.ts). */
+    
     const sizes = async (other: 'potato' | 'low' | 'high') => {
       const game = await loadWith(other), out = new Set<number>();
       game.render.scene.traverse(object => {
@@ -312,8 +312,7 @@ describe('Potato', () => {
   });
 
   it('never builds High: its baked shapes are let go, the effects have no room, and leaving it takes a reload', async () => {
-    /** The kit's baked meshes, how many of them hold no shape, and how many have shadow hooks of their own (which hold
-     *  the shape they swap the drawing of: `baked`, family.ts `castAs`). */
+    
     const baked = (scene: Object3D) => {
       let all = 0, empty = 0, hooked = 0, emptyHooked = 0;
       scene.traverse(object => {

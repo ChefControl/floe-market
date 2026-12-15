@@ -1,15 +1,15 @@
-// The wall of shame behind the casino boat's bar (report 12): a 💔 pad by the bar opens a card, and the card the wall:
-// the ten worst bets ever made at the boat's games, everyone's, the player's own among them if it's bad enough.
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { WHEEL } from '../src/roulette';
 import { bought, loadGame } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
-/** The next spin lands on `n`. */
+
 const rig = (count: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
 const rows = () => [...elementById('shameList').querySelectorAll('li')].map(li => li.textContent);
 
-/** The boat bought, `money` to play with, and the wall's module (with the game's own copy of the cloud). */
+
 async function aboard(money: number) {
   const game2 = await loadGame({ money, tiles: bought('roulette') });
   const wall = await import('../src/wallOfShame'), { cloud } = await import('../src/cloud');
@@ -18,7 +18,7 @@ async function aboard(money: number) {
   const toRoulette = () => { game2.placePlayer(game2.layout.GAMES.roulette.x, game2.layout.GAMES.roulette.z); game2.run(0.05); };
   return { g: game2, wall, cloud, toPad, toRoulette };
 }
-/** Ten other players' worst bets, $10k to $100k. */
+
 const others = Array.from({ length: 10 }, (_, i) => ({
   uid: `p${i}`, name: `Player ${i + 1}`, lost: (10 - i) * 10_000, game: 'slots' as const, broke: false, at: Date.UTC(2026, 9, 20),
 }));
@@ -57,7 +57,7 @@ describe('the wall of shame', () => {
     toPad();
     elementById('shameOpen').click();
     await vi.waitFor(() => expect(elementById('shameMe').textContent).toBe('Your worst: $5,000 on Red'));
-    expect(rows().some(label => label!.startsWith('10You'))).toBe(false);
+    expect(rows().some(label => label.startsWith('10You'))).toBe(false);
     elementById('shameClose').click();
     // $55k at the slots: sixth
     scoreBet({ game: 'slots', staked: 55_000, paid: 0 });

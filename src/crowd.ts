@@ -1,11 +1,11 @@
-// The Undertow's locals (stage 3): the fish who fill the club of an evening, there to make it feel alive. None of them
-// has a word for you (the regulars and the Family do the talking). A dozen in the audience at the little tables fanned
-// round the stage, in twos and threes, watching the show, nodding along on the beat, now and then a sip of their drink
-// or a word with whoever they're with, and a round of applause at the end of each time through the tune; pairs in the
-// booths round the walls, talking across their tables, taking turns; three on the bar stools; two talking at the high
-// table by the bar; two couples dancing slowly on the dance floor in front of the band; and a shrimp of
-// a waiter in a white jacket doing the rounds with a tray, from the bar to the tables and the booths and back. Built like the Family (family.ts),
-// each from one of a few fish heads in its own colours, and each figure's still parts merged into a few meshes.
+
+
+
+
+
+
+
+
 import { CylinderGeometry, Group, MeshLambertMaterial, type Object3D, TorusGeometry } from 'three';
 import { groove } from './band';
 import { CY, parts } from './cellar';
@@ -13,6 +13,14 @@ import { AUDIENCE_CHAIRS, BAR_STOOLS, BOOTH_SEATS, CHAT, DANCERS, STAGE, WAITER_
 import { Hood, settle } from './family';
 import { eye } from './regulars';
 import { G, mesh } from './render';
+
+const LOCAL_STEP_COUNT = 5;
+const LOCAL_STEP_COUNT_2 = 9;
+const SHRIMP_SCALE_COUNT = 4;
+const CROWD_THRESHOLD = 1.1;
+const UPD_CROWD_LAST_BAR_VALUE = 15;
+const UPD_CROWD_DISTANCE_THRESHOLD = 0.05;
+
 
 const put = <Item extends Object3D>(parent: Object3D, model: Item) => { parent.add(model); return model; };
 const glowing = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive });
@@ -26,9 +34,7 @@ interface Fish {
   hat?: 'fedora' | 'cloche' | 'cap'; hatColor?: number; band?: number;
   pearls?: boolean; monocle?: boolean; stripes?: number; lips?: number;
 }
-/** A stripe round a fish's head (`r` round `at`, its radii), `d` from its middle along its length and `w` wide, tipped
- *  forward `tilt`: a slice of the head's own shape, a shade bigger, so it hugs the head instead of standing out of it
- *  like a card; with `arch`, only over the top (a stripe across the back). */
+
 function band({ object, color: color2, at, radius, distance, width, tilt = 0, arch = false }: { object: Object3D; color: number; at: readonly number[]; radius: readonly number[]; distance: number; width: number; tilt?: number; arch?: boolean }) {
   const slice = (z: number) => Math.sqrt(Math.max(0.04, 1 - (z / radius[2]) ** 2)) * 1.03;
   const geo = new CylinderGeometry(slice(distance + width / 2), slice(distance - width / 2), 1, 16, 1, false, arch ? Math.PI / 2 : 0, arch ? Math.PI : Math.PI * 2);
@@ -36,7 +42,7 @@ function band({ object, color: color2, at, radius, distance, width, tilt = 0, ar
   second.scale.set(radius[0], width, radius[1]); second.rotation.x = Math.PI / 2 + tilt;
   return second;
 }
-/** One of the locals: a Hood in its coat, and a fish's head on it, `f`'s shape and colours, its hat and its trimmings. */
+
 function local(fish2: Fish) {
   const hood = new Hood({ coat: fish2.coat, lapel: fish2.lapel, shirt: fish2.shirt, hand: fish2.skin }), head2 = hood.head;
   const eyes = ({ x, y, z, radius }: { x: number; y: number; z: number; radius: number }) => { for (const sx of [-1, 1]) eye({ object: head2, x: sx * x, y, z, radius, object2: { skin: fish2.skin, white: 0xF2EEE2, iris: fish2.iris ?? 0x2A2A2E, lid: fish2.lid ?? -0.1 } }); };
@@ -63,7 +69,7 @@ function local(fish2: Fish) {
     for (let i = 0; i < (fish2.stripes ?? 0); i++) band({ object: head2, color: fish2.fin, at: [0, 0.22, 0.03], radius: [0.13, 0.24, 0.2], distance: -0.15 + i * 0.09, width: 0.03 });
     eyes({ x: 0.08, y: 0.27, z: 0.15, radius: 0.045 });
     put(head2, mesh({ geo: G.sphere, material: fish2.lips ?? 0x2A2A30, x: 0, y: 0.12, z: 0.21 })).scale.set(0.035, 0.02, 0.015);
-    if (fish2.shape === 'spiky') for (let i = 0; i < 5; i++) fin({ x: 0, y: 0.44 + (i % 2) * 0.03, z: -0.12 + i * 0.06, sx: 0.012, sy: 0.2, sz: 0.012, rx: -0.35 + i * 0.12 });
+    if (fish2.shape === 'spiky') for (let i = 0; i < LOCAL_STEP_COUNT; i++) fin({ x: 0, y: 0.44 + (i % 2) * 0.03, z: -0.12 + i * 0.06, sx: 0.012, sy: 0.2, sz: 0.012, rx: -0.35 + i * 0.12 });
     else { fin({ x: 0, y: 0.52, z: -0.06, sx: 0.018, sy: 0.22, sz: 0.1, rx: -0.5 }); fin({ x: 0, y: -0.02, z: -0.06, sx: 0.018, sy: 0.18, sz: 0.08, rx: Math.PI + 0.5 }); }
     top = 0.44;
   } else {
@@ -89,18 +95,17 @@ function local(fish2: Fish) {
     put(hat, mesh({ geo: G.sphere, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.02, z: -0.02 })).scale.set(0.18, 0.06, 0.2);
     put(hat, mesh({ geo: G.box, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.0, z: 0.17 })).scale.set(0.2, 0.015, 0.12);
   }
-  if (fish2.pearls) for (let i = 0; i < 9; i++) { const angle = -1.2 + 2.4 * i / 8; put(hood.body, mesh({ geo: G.sphere, material: 0xF4F0E4, x: Math.sin(angle) * 0.17, y: 0.9 - Math.cos(angle) * 0.05, z: 0.12 + Math.cos(angle) * 0.1 })).scale.setScalar(0.022); }
+  if (fish2.pearls) for (let i = 0; i < LOCAL_STEP_COUNT_2; i++) { const angle = -1.2 + 2.4 * i / 8; put(hood.body, mesh({ geo: G.sphere, material: 0xF4F0E4, x: Math.sin(angle) * 0.17, y: 0.9 - Math.cos(angle) * 0.05, z: 0.12 + Math.cos(angle) * 0.1 })).scale.setScalar(0.022); }
   if (fish2.monocle) { const mesh3 = put(head2, mesh({ geo: new TorusGeometry(0.05, 0.007, 5, 16), material: 0xC9A23A, x: 0.1, y: fish2.shape === 'long' ? 0.24 : 0.25, z: 0.2 })); mesh3.rotation.y = 0.3; }
   return hood;
 }
 
-/** A shrimp of a waiter: a long pink head curling forward to a spike, its shell in bands, eyes on stalks, long feelers
- *  swept back; a short white jacket and a black bow tie, a tray of drinks held up on one hand. */
+
 function shrimp() {
   const PINK = 0xF08A6A, PALE = 0xF8C8B0, hood = new Hood({ coat: 0xF2EEE6, lapel: 0xDCD6CA, shirt: 0xF2EEE6, hand: PINK }), head2 = hood.head;
   put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: -0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
   put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
-  for (let i = 0; i < 4; i++) put(head2, mesh({ geo: G.sphere, material: i % 2 ? PINK : PALE, x: 0, y: 0.12 + i * 0.07, z: 0.04 - i * 0.03, cast: true })).scale.set(0.16 - i * 0.015, 0.06, 0.18 - i * 0.02);
+  for (let i = 0; i < SHRIMP_SCALE_COUNT; i++) put(head2, mesh({ geo: G.sphere, material: i % 2 ? PINK : PALE, x: 0, y: 0.12 + i * 0.07, z: 0.04 - i * 0.03, cast: true })).scale.set(0.16 - i * 0.015, 0.06, 0.18 - i * 0.02);
   const spike = put(head2, mesh({ geo: G.cone, material: PINK, x: 0, y: 0.36, z: 0.2 })); spike.scale.set(0.02, 0.2, 0.02); spike.rotation.x = 1.3;
   for (const sx of [-1, 1]) {
     const stalk = put(head2, mesh({ geo: G.cyl, material: PINK, x: sx * 0.07, y: 0.36, z: 0.1 })); stalk.scale.set(0.012, 0.08, 0.012);
@@ -114,11 +119,11 @@ function shrimp() {
   return { g: hood, tray };
 }
 
-/** A drink in a hand: on the hand at the end of arm `a`. */
+
 const holding = (group: Group, mat: MeshLambertMaterial) => put(group, mesh({ geo: new CylinderGeometry(0.03, 0.025, 0.09, 10), material: mat, x: 0, y: -0.42, z: 0.04 }));
 
-// ---------- who's in ----------
-/** Their colours: a fish's skin, belly and fins. */
+
+
 const KIND = {
   goldfish: [0xF29A3A, 0xF8D08A, 0xE0602A], mackerel: [0x5A7A9A, 0xD8E0E8, 0x2A3A4E], angel: [0xE8E2C0, 0xF4F0E0, 0x1E1E22],
   carp: [0xB89A5A, 0xE0CC98, 0x8A6A34], flounder: [0x9A8A6A, 0xD8CCA8, 0x6A5A3E], tuna: [0x2E3E5E, 0xC8D0D8, 0xE8C43A],
@@ -126,7 +131,7 @@ const KIND = {
   cod: [0x7A8A5A, 0xC8CCA0, 0x4E5A34], parrot: [0x3AB8A0, 0xA8E8D8, 0x2A7A9A], tang: [0x2A5AC8, 0x8AB0F0, 0xF2C83A],
   yellow: [0xF2D03A, 0xF8E890, 0xC8A020], wrasse: [0x6AC86A, 0xC8F0C0, 0x2A6A3A], clown: [0xF07A2A, 0xF8B070, 0x1E1E22],
 } as const;
-/** Their clothes: coat, lapels, shirt. */
+
 const DRESS = {
   plum: [0x7A1E3A, 0x5A1028, 0xF2E2D0], charcoal: [0x2E3440, 0x22272F, 0xE8E2D4], teal: [0x2A4A5A, 0x1E3844, 0xF2EEE2],
   tweed: [0x4A3A2A, 0x3A2C1E, 0xE8E0CC], navy: [0x1E2A3A, 0x141C28, 0xF2EEE2], moss: [0x3A4A3A, 0x2A382A, 0xE8E2D0],
@@ -137,8 +142,7 @@ const fish = ({ shape, kind, dress, more = {} }: { shape: Shape; kind: keyof typ
   const [skin, belly, fin] = KIND[kind], [coat, lapel, shirt] = DRESS[dress];
   return { shape, skin, belly, fin, coat, lapel, shirt, ...more };
 };
-/** Someone sat down: who they look at (the stage, or whoever they're with), how often they drink, how much they nod,
- *  whether they clap at the end of the tune; and, if they're with someone, who, and when it's their turn to talk. */
+
 interface Sitter { g: Hood; sip: number; every: number; nod: number; claps: boolean; watch: { x: number; z: number } | null; mate?: Hood; turn: number }
 const sitters: Sitter[] = [];
 const watchStage = { x: STAGE.x, z: STAGE.z + 0.3 };
@@ -167,7 +171,7 @@ AUDIENCE_FISH.forEach((fish2, i) => { if (fish2) audience.push(seat({ fish2, at:
 // (those sat at the same table are together: now and then one turns to the other for a word)
 for (const sitter of audience) {
   const mate = audience.filter(second => second !== sitter).sort((x, y) => x.g.position.distanceTo(sitter.g.position) - y.g.position.distanceTo(sitter.g.position))[0];
-  if (mate && mate.g.position.distanceTo(sitter.g.position) < 1.1) sitter.mate = mate.g;
+  if (mate && mate.g.position.distanceTo(sitter.g.position) < CROWD_THRESHOLD) sitter.mate = mate.g;
 }
 // (in the booths round the walls, facing each other across their tables, talking; the first booth's Doc Murk's)
 const BOOTH_FISH: [Fish | null, Fish | null][] = [
@@ -201,8 +205,8 @@ talkers.forEach((hood, index) => {
   settle({ hood }); parts.den.add(hood);
 });
 
-// (two couples on the dance floor in front of the band: a lionfish in red with a sailfish in a white dinner jacket, and
-// a goldfish in green with a tuna in a dark suit)
+
+
 const dancers = [
   local({ shape: 'spiky', skin: 0xF2E2D0, belly: 0xF8F0E4, fin: 0xC83A2A, stripes: 4, coat: 0xA81E2E, lapel: 0x7A1020, shirt: 0xF2E2D0, lips: 0xC8243A, pearls: true }),
   local({ shape: 'long', skin: 0x2A4A8A, belly: 0xD0D8E8, fin: 0x1A2A5A, stripes: 0, coat: 0xF2EEE6, lapel: 0xDCD6CA, shirt: 0x1A1A20 }),
@@ -219,15 +223,15 @@ parts.den.add(waiter.g);
 waiter.g.arms[0].rotation.set(-1.45, 0, 0.2);
 let leg = 0, next = 1, pause = 0;
 
-/** Everyone, for the tests. */
+
 export const crowd = { audience: audience.map(sitter2 => sitter2.g), booths: sitters.filter(sitter2 => !sitter2.claps && !bar.includes(sitter2)).map(sitter2 => sitter2.g), bar: bar.map(sitter2 => sitter2.g), talkers, dancers, waiter: waiter.g };
 
 let time = 0, clap = 0, lastBar = 0, turn = 0;
-/** The locals, every frame (once the club's found). */
+
 export function updCrowd(dt: number) {
   time += dt;
   // the end of the tune, each time round: a round of applause from the audience
-  if (lastBar === 15 && groove.bar === 0) clap = 2.6;
+  if (lastBar === UPD_CROWD_LAST_BAR_VALUE && groove.bar === 0) clap = 2.6;
   lastBar = groove.bar;
   clap = Math.max(0, clap - dt);
   for (const sitter2 of sitters) {
@@ -274,7 +278,7 @@ export function updCrowd(dt: number) {
   // the waiter: from the bar round the tables and the booths, a pause at each
   const hood = waiter.g, to = WAITER_ROUND[next], dx = to.x - hood.position.x, dz = to.z - hood.position.z, distance = Math.hypot(dx, dz);
   if (pause > 0) { pause -= dt; leg *= 0.8; }
-  else if (distance < 0.05) { pause = WAITER_ROUND[next].stop ? 1.6 : 0.3; next = (next + 1) % WAITER_ROUND.length; }
+  else if (distance < UPD_CROWD_DISTANCE_THRESHOLD) { pause = WAITER_ROUND[next].stop ? 1.6 : 0.3; next = (next + 1) % WAITER_ROUND.length; }
   else {
     const step = Math.min(distance, 0.85 * dt);
     hood.position.x += dx / distance * step; hood.position.z += dz / distance * step;

@@ -1,26 +1,24 @@
-// A bot that plays the game the way a reasonable player would, for balance simulations (test/balance.sim.test.ts):
-// it fishes, carries, sells, collects cash and buys the next upgrade as soon as it can afford it. It walks at the
-// player's speed and goes round obstacles by fixed waypoints, so its timings are close to a human's. Down in the
-// cellar (stage 3) it runs whichever lines have no hire yet (rice and fish from the bins into the racks and barrels,
-// ready ones to the pot), cooks, carries bowls to the bar, and rings the gong once it says the boss is beaten (playing
-// the cooking show at the pot first when only its bonus would do it, and playing a grand win's finish well); it needs
-// the cellar's modules for that (`ring`, see ringModules). Or, as a try-hard (Style.tryhard), it plays the cellar to
-// win as fast as it can: it buys by the numbers and rings as soon as the gong says it wins with the show aced.
+
+
+
+
+
+
+
+
 import type { loadGame } from './helpers';
 
 type Game = Awaited<ReturnType<typeof loadGame>>;
-/** What each boss needs bought before his strength (💪) can be reached, by how many are beaten: what beating the boss
- *  before him opened (test/capacity.sim.test.ts, SIM_STEPS=window). A player sees it at the gong: "Lose" with the
- *  kitchen full, and that boss's card said what's new. */
+
 const KEY: Record<number, string[]> = { 1: ['attendant'], 2: ['slide', 'mama'], 3: ['cook', 'smoke'], 4: ['fastslide'], 5: ['hall'] };
-/** Seconds the try-hard's walk to Harry's desk and back takes (through the doorman's door and the club). */
+
 const LOAN_WALK = 40;
-/** What each of the cellar's upgrades does to the fight, for the try-hard's sums (a line's machines aside: addMachine). */
+
 const BOSS_UP: Record<string, (item: Ring['fight']) => void> = {
   washer: item => item.hire('washer'), salter: item => item.hire('salter'), picker: item => item.hire('picker'), attendant: item => item.hire('attendant'), cook: item => item.hire('cook'),
   steam: item => item.upgradeLine('rice'), smoke: item => item.upgradeLine('fish'), shelves: item => item.upgradeLine('mush'), slide: item => item.buySlide(), fastslide: item => item.buyFastSlide(),
 };
-/** The modules the bot plays the ring with. */
+
 export async function ringModules() {
   const [cellar, plan, fight, loan, loanDesk, piles] = await Promise.all([
     import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/loan'), import('../src/loanDesk'), import('../src/chipPiles'),
@@ -33,33 +31,21 @@ const CASINO_GAMES = ['blackjack', 'slots'];
 
 export interface Purchase { t: number; id: string; cost: number; money: number; rating: number }
 export interface Sample { t: number; money: number; earned: number; rating: number; stage: number; idle: number; wait: number; bowls: number; prize: number; spent: number; fc: string }
-/** A boss's rush (stage 3): when his bell ended, who, his crowd and the more-than-half to turn, how many were turned
- *  (and what the gong forecast as it was rung), the bell's seconds used, and how long the soup bar stood empty. */
+
 export interface Fought { t: number; boss: string; n: number; need: number; turned: number; forecast: number; win: boolean; bell: number; dry: number; waited: boolean; bonus: number; slam: number }
-/** How the bot plays the cellar: the cooking show's stars it earns, of 12 (0: it never plays it) and the
- *  seconds of real time a show takes (the game holds still meanwhile, so they're added to the clock), and whether it
- *  plays a grand win's finish (FINISH), and lends the hired lines a hand when there's nothing else to do; `skip`, what it
- *  never buys (an upgrade's id, or a level's with how many it stops at: `street5`), to see what they're worth. */
+
 export interface Style { show: number; showSecs: number; slam: boolean; help: boolean; skip?: string[]
-  /** Plays to win as fast as it can (SIM_TRY=1): the cooking show aced (+50%) before every boss, the gong rung as soon as
-   *  its forecast with that says Win, a perfect finish, and down in the cellar it buys by the numbers, not the gong's
-   *  word: the cheapest way to a Win (each upgrade tried in a copy of the cellar, its kitchen stocked, with the gong's
-   *  own forecast), and an upgrade that brings in more chips only when it pays for itself before that way's afforded
-   *  (or, with nothing in the way of the next boss, inside five minutes). */
+  
   tryhard?: boolean
-  /** Up in stage 2, false: it leaves the rice to the farmer and the runners once there's a farmer (SIM_RICE=0), to see
-   *  whether the restaurant gets its rice without the player's hands. */
+  
   riceHands?: boolean }
 export const STYLE: Style = { show: 9, showSecs: 40, slam: true, help: true };
-/** Stage 3's books: chips earned from bowls and prizes, spent by kind, the cooking shows played (and their seconds),
- *  and the seconds the bot stood about by the pot: cooking there as it does (`wait`), or with nothing at all to do
- *  (`idle`: the pot can't cook). */
+
 export interface Books { bowls: number; prize: number; resto: number; spent: Record<string, number>; shows: number; showSecs: number; idle: number; wait: number; lines: string[]
-  /** Each local fight as its fans sat down: when, how many came, how many ate, and the bowls left over in the pot, on the counter and on the stall. */
+  
   locals: { t: number; crowd: number; fed: number; left: number }[] }
 
-/** Plays `g` for `seconds` of game time. Returns what it bought when, and samples of money and earnings. `onTick`, if
- *  given, is called after every tick with the game time, to measure what's going on (a sim's bottlenecks). */
+
 export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }: { game2: Game; seconds: number; dt?: number; ring?: Ring; style?: Style; onTick?: (time: number) => void }) {
   const { player, wallet } = game2;
   const point = player.g.position;
@@ -72,30 +58,29 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     const was = ring.fight.on.earn;
     ring.fight.on.earn = (color, why) => { if (!ring.fight.currentFight().boughtOut) books[why] += color; was(color, why); };
   }
-  /** Machines on each line so far (stage 3: a line's tile is bought again and again). */
+  // Machines on each line so far (stage 3: a line's tile is bought again and again).
   const machines = ring ? { rice: ring.fight.currentFight().lines.rice.n, fish: ring.fight.currentFight().lines.fish.n, mush: ring.fight.currentFight().lines.mush.n } : null;
-  /** The best the gong's forecast has said, for each boss (by name), whether rung or not. */
+  
   const best = new Map<string, number>();
   let rushBonus = 0, pushes = 0;
-  /** Where to walk to scoop each pile of chips (chipPiles.ts): onto it, on the hearth room's floor or by Mama Moray's
-   *  counter. */
+  
   const PILE_STAND = ring ? { bar: ring.plan.CHIP_SPOT, mama: ring.plan.MAMA_CHIPS } : { bar: { x: 0, z: 0 }, mama: { x: 0, z: 0 } };
-  /** The try-hard's takings, a second apart over the last two minutes: chips from the stall and from Mama Moray's. */
+  
   const takings: { t: number; stall: number; resto: number }[] = [];
-  /** What the gong said last, for the samples: the boss, turned of needed. */
+  
   let lastFc = '';
   let time = 0, earned = 0, lastMoney = wallet.money, nextSample = 0, beaten = ring ? ring.fight.currentFight().beaten : 0;
   let plan: { path: position2[]; until: () => boolean; maxT: number; buy?: boolean } | null = null;
-  /** Holding E, to buy the tile it's standing on. */
+  
   let holding = false;
   const hold = (on: boolean) => { if (on !== holding) { holding = on; game2.press('e', on ? 'keydown' : 'keyup'); } };
 
-  /** Adds money earned (not spent) to the running total. */
+  
   const track = () => {
     if (wallet.money > lastMoney) earned += wallet.money - lastMoney;
     lastMoney = wallet.money;
   };
-  /** Upgrades bought so far (by id, with how many times, for upgrades that can be bought again). */
+  // Upgrades bought so far (by id, with how many times, for upgrades that can be bought again).
   const seen = new Map<string, number>([...game2.unlocks.tiles.map(x => [x.id, x.done ? 1 : 0] as [string, number]),
     ...game2.economy.MODS.map(mod2 => [mod2.id, game2.economy.mods[mod2.id]] as [string, number])]);
   const step = () => {
@@ -140,8 +125,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     }
     // (the bonus the pot had as a boss walked in)
     if (ring && right && !right.done && right.walk === ring.fight.WALK_IN) rushBonus = ring.fight.currentFight().bonus.t > 0 ? ring.fight.currentFight().bonus.pct : 0;
-    // a grand win's finish, played well: shoves at five a second, one finger's mashing, all the way (the try-hard's at
-    // ten), and the slam a little after his finisher holds (the try-hard's, on it)
+    
+    
     const fin = ring && style.slam ? ring.fight.finish() : null;
     if (fin && ring) {
       if (fin.step === 'push' && fin.t * (style.tryhard ? 10 : 5) >= pushes + 1) { pushes++; ring.fight.push(); }
@@ -171,7 +156,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
   // ---------- navigation ----------
   const inS = (other: position2) => game2.layout.stage.n === 2 && other.z > 3.3 && other.x > -10.2 && other.z < 15.5;
   const inFarm = (other: position2) => game2.layout.stage.n === 2 && other.x < -10.2;
-  /** Waypoints from where the player is to `to`, round the kitchen line, the bar and through the farm door. */
+  
   function route(to: position2): position2[] {
     if (game2.layout.level.down && ring) {
       // through the doorways, room by room, and round the furniture (and the ladder's foot) in each
@@ -224,7 +209,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     out.push(to);
     return out;
   }
-  /** The latest plans, for debugging. */
+  
   const trace: string[] = [];
   function go({ to, until, maxT = 30, buy = false }: { to: position2; until: () => boolean; maxT?: number; buy?: boolean }) {
     plan = { path: route(to), until, maxT: time + maxT, buy };
@@ -252,8 +237,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
       if (value2 > 0) out.push({ pos, v: value2 });
     };
     for (const counter2 of game2.counters.COUNTERS) if (counter2.enabled || counter2.cash.count2) add(counter2.cashPos, counter2.cash.items);
-    // (down in the cellar, the piles of chips: where to walk to scoop each, on the hearth room's floor or by Mama
-    // Moray's counter; never in a boss's rush, when the kitchen wants every hand)
+    
+    
     if (game2.layout.level.down) {
       if (!ring || ring.fight.currentFight().rush || ring.fight.currentFight().called) return [];
       const fight2 = ring.fight.currentFight();
@@ -265,16 +250,15 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
   // it doesn't gamble: the casino boat's other games are fun extras, out of the balance (docs/balance.md)
   const nextTile = () => game2.unlocks.visibleTiles().filter(x => !game2.unlocks.locked(x) && !CASINO_GAMES.includes(x.id) && Math.abs((x.y ?? 0.15) - point.y) < 2)
     .sort((first, second) => (first.cost - first.paid) - (second.cost - second.paid))[0];
-  // ---------- the try-hard's sums (style.tryhard) ----------
-  /** Something to buy in the cellar: a menu's upgrade, or a level of the ring's (its price in chips). */
+  
+  
   interface Up { id: string; cost: number; tile?: (typeof game2.unlocks.tiles)[number]; mod?: (typeof game2.economy.MODS)[number]['id']; apply?: () => void; gain?: number }
-  /** Chips a minute from the stall and from Mama Moray's, over the last two minutes. */
+  
   const rates = () => {
     const first = takings[0], second = takings[takings.length - 1], model = first && second && second.t > first.t ? (second.t - first.t) / 60 : 0;
     return model > 0.25 ? { stall: (second.stall - first.stall) / model, resto: (second.resto - first.resto) / model } : { stall: 0, resto: 0 };
   };
-  /** `read` with `ups` bought, in the cellar as it is but its kitchen stocked (as the kitchen holds the rush, once it's
-   *  restocked); then everything put back as it was. */
+  
   function whatIf<Item>(item: Ring['fight'], ups: Up[], read: () => Item): Item {
     const fight2 = item.currentFight(), mods = { ...game2.economy.mods };
     const keep = {
@@ -294,12 +278,11 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
       Object.assign(game2.economy.mods, mods);
     }
   }
-  /** (each forecast asked a little differently, so the gong's never hands back one it worked out for another cellar) */
+  // (each forecast asked a little differently, so the gong's never hands back one it worked out for another cellar)
   let asked = 0;
-  /** How many of the next boss's crowd the gong says turn, with the cooking show aced, given `ups`. */
+  
   const turnedWith = (item: Ring['fight'], ups: Up[]) => whatIf(item, ups, () => item.forecast(0, { bonus: 50, need: item.toBeat(item.nextBoss()!) + ++asked * 1e-9 })?.turned ?? 0);
-  /** What there is to buy that could help in a boss's rush: the menus' upgrades, every machine still to come on each
-   *  line (the next first, as they'd be bought), and the Cellar crew levels open now. */
+  
   function forBoss(item: Ring['fight']): Up[] {
     const fight2 = item.currentFight(), out: Up[] = [];
     for (const x of game2.unlocks.menuOffer()) {
@@ -321,9 +304,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     } finally { economy2.mods.cellarcrew = lv; }
     return out;
   }
-  /** The cheapest way to a Win over the next boss: everything there is to buy for it, then (dearest first) whatever
-   *  can be left out with the gong still saying Win; and what it all costs. If even everything won't do, all of it,
-   *  cheapest first. */
+  
   function wayToWin(item: Ring['fight']) {
     const need = item.toBeat(item.nextBoss()!);
     if (turnedWith(item, []) >= need) return { ups: [] as Up[], cost: 0, wins: true };
@@ -338,8 +319,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     if (process.env.SIM_DEBUG) process.stdout.write(`\n${mmss(time)} way to ${need}: ${wins ? 'wins' : "won't"} with ${ups.map(up3 => up3.id).join(', ')}`);
     return { ups, cost: ups.reduce((total, up3) => total + up3.cost, 0), wins };
   }
-  /** What brings in more chips, and how many more a minute: Pricier bowls, Fix up the arena (while every fan's fed),
-   *  the venue's next tier, Mama Moray's and her dining hall. */
+  
   function forChips(item: Ring['fight']): Up[] {
     const fight2 = item.currentFight(), radius = rates(), out: Up[] = [], economy2 = game2.economy, fedAll = lastLocal.fed >= lastLocal.crowd - 1;
     const crowd = (seats: number, street: number) => Math.round(seats * Math.min(1, 0.45 * economy2.MOD.street.per ** street));
@@ -354,9 +334,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     }
     return out.filter(up2 => up2.gain! > 0 && !style.skip?.includes(up2.id));
   }
-  /** The try-hard's next buy, or null to save (for the buyout, with every boss beaten): the next step of the way to a
-   *  Win, unless something that brings in more chips pays for itself before that's afforded. Worked out again every ten
-   *  seconds, or once anything's bought or a boss beaten. */
+  
   let dbgAt = 0;
   let way: { at: number; key: string; ups: Up[]; cost: number } | null = null;
   function tryWant(item: Ring['fight']): Up | null {
@@ -366,9 +344,9 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     // (what's piled up to be scooped counts: it's a walk away)
     const model = (wallet.money + cashSpots().reduce((total, color) => total + color.v, 0)) / 1000, radius = rates(), rate = radius.stall + radius.resto;
     if (way.ups.length && model >= way.ups[0].cost) return way.ups[0];
-    // (Harry's bridge, once the Undertow's open: a loan, when it buys the rest of the way at once; a walk to his desk
-    // and back)
-    // (his limit's worked out as you walk in: freezeLimit)
+    
+    
+    
     const loan2 = ring!.loan, short = way.cost - model, max = way.ups.length && fight2.beaten >= 2 && loan2.owed() <= 0 && short > 0 ? loan2.freezeLimit() : 0;
     if (short <= max) {
       const count2 = Math.min(max, Math.max(loan2.LOAN_FLOOR, Math.ceil(short / loan2.LOAN_STEP) * loan2.LOAN_STEP));
@@ -379,29 +357,27 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         return way.ups[0];
       }
     }
-    // (an upgrade that brings in more chips, if it gets everything still to buy afforded sooner: the way and the
-    // buyout, a minute's takings at a time; of those, the one that pays for itself soonest)
+    
+    
     const left = way.cost + item.BUYOUT, soon = (color: number, more: number) => (color > model ? (color - model) / rate : 0) + (left - Math.max(0, model - color)) / (rate + more);
     const chips = rate > 0 ? forChips(item).map(up2 => ({ u: up2, at: soon(up2.cost, up2.gain!) })).filter(x => x.at < (left - model) / rate).sort((first, second) => first.u.cost / first.u.gain! - second.u.cost / second.u.gain!)[0] : undefined;
     if (process.env.SIM_DEBUG && time >= dbgAt) { dbgAt = time + 30; process.stdout.write(`\n${mmss(time)} m ${model.toFixed(0)} rate ${rate.toFixed(0)} left ${left.toFixed(0)} A ${((left - model) / rate).toFixed(1)} | ${forChips(item).map(up2 => `${up2.id} ${up2.cost.toFixed(0)}/${up2.gain!.toFixed(0)} → ${soon(up2.cost, up2.gain!).toFixed(1)}`).join(' ')} | way ${way.ups.map(up2 => up2.id).join(',')} → ${(chips?.u ?? way.ups[0])?.id}`); }
     return chips?.u ?? way.ups[0] ?? null;
   }
-  /** Down in the cellar, the upgrade to save for at the crafting bench's menus (none while a boss is in): what the next
-   *  boss needs first, as a player reads it off the gong (KEY), then the cheapest on sale. */
+  
   const nextMenu = () => {
     if (!ring || !game2.layout.level.down || ring.fight.currentFight().rush) return undefined;
     const on = game2.unlocks.menuOffer().filter(x => !style.skip?.includes(x.id)), keys = KEY[ring.fight.currentFight().beaten] ?? [];
     const key = keys.map(key2 => on.find(x => x.id === key2)).find(Boolean);
-    // (with all the bosses beaten, the buyout's what's next: it saves for that, not what's left in the shop, past
-    // Mama's dining hall, which pays its way towards it)
+    
+    
     return ring.fight.currentFight().beaten >= ring.fight.BOSSES.length ? key : key ?? on.sort((first, second) => first.cost - second.cost)[0];
   };
-  /** The cheapest repeatable upgrade of this stage that isn't fully upgraded. */
+  
   const nextMod = () => game2.economy.MODS.filter(mod2 => mod2.stage === game2.layout.stage.n && game2.economy.modCost(mod2.id) !== null && game2.shop.modOffered(mod2.id) && game2.shop.modOpen(mod2.id) && useful(mod2.id))
     .sort((first, second) => game2.economy.modCost(first.id)! - game2.economy.modCost(second.id)!)[0];
 
-  /** Down in the cellar, a reasonable player doesn't speed up hires they haven't got, or bring in more fans while the
-   *  last local fight's already sent some home hungry. */
+  
   let lastLocal = { crowd: 0, fed: 0 };
   const useful = (id: string) => {
     if (!ring || !game2.layout.level.down) return true;
@@ -445,8 +421,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     // (with a gold tile in sight, it saves up for that rather than buying more levels)
     let modCost = mod && !(tile?.gold) ? game2.economy.modCost(mod.id)! : Infinity;
     const menu = nextMenu();
-    // (down in the cellar, the shop's tree comes first: it saves up for its next node, and only buys a level of the
-    // ring's on the way if it's a small one next to it)
+    
+    
     if (ring && menu && game2.layout.level.down && modCost > menu.cost * 0.3) modCost = Infinity;
     if (ring && menu && wallet.money >= menu.cost && menu.cost <= modCost) {
       const at = ring.plan.ROOM_MENUS[menu.menu!];
@@ -476,14 +452,13 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     decide2();
   }
 
-  /** The cellar: the gong when it says the boss is beaten, bowls to the soup bar, ready ones to the pot, the lines that
-   *  have no hire, and otherwise waiting by the pot. */
+  
   function decide3({ cellar, plan: plan2, fight: fight2 }: Ring) {
     const fight3 = fight2.currentFight(), back = player.back, room = () => back.cap - back.count2;
     const READY = { rice: 'rrice', fish: 'cfish', mush: 'mush' } as const, HIRE = { rice: 'washer', fish: 'salter', mush: 'picker' } as const;
-    // the try-hard: as soon as the gong says he's beaten with the cooking show aced, the show (with none running) and
-    // the gong; with one running, the gong as it is (what's left of the bonus, and of a local fight he'd wait out), and
-    // if that's short now, the show again once it's run out
+    
+    
+    
     if (style.tryhard && !fight3.rush && !fight3.called && fight2.nextBoss()) {
       const need = fight2.toBeat(fight2.nextBoss()!), running = fight3.bonus.t > 0, fc = fight2.forecast(0, running ? { need } : { bonus: 50, need });
       if (fc) { best.set(fc.boss.name, Math.max(best.get(fc.boss.name) ?? 0, fc.turned)); lastFc = `${fc.boss.face} ${fc.turned}/${need}`; }
@@ -541,9 +516,9 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     }
     // (with the pot full and the ledge too, a batch goes up the belt to Mama Moray's)
     if (!fight3.hires.cook && fight2.canCookNow()) { go({ to: plan2.POT_PAD, until: () => !fight2.canCookNow(), maxT: 15 }); return; }
-    // the lines with no hire, the one the pot's shortest of first: ready ones out, raw ones in; and with nothing else
-    // to do, a hand on the lines that have one (a player wouldn't stand about)
-    // (not in a boss's rush, though: then the pot's theirs)
+    
+    
+    
     const help = style.help && !back.count('bowl') && !fight3.rush;
     for (const ing of [...fight2.inPot()].sort((first, second) => fight3.pantry[first] - fight3.pantry[second]).flatMap(ing2 => (help ? [[ing2, 0], [ing2, 1]] : [[ing2, 0]]) as [typeof ing2, number][])
       .sort((first, second) => first[1] - second[1]).map(([ing2, pass]) => (pass && fight3.hires[HIRE[ing2]] && fight3.pantry[ing2] < fight2.LEDGE_CAP - 8 ? ing2 : !pass && !fight3.hires[HIRE[ing2]] ? ing2 : null))) {
@@ -558,8 +533,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
       const open = free.reduce((sum, [, count2]) => sum + count2, 0);
       if (open > raw && room()) { go({ to: plan2.BIN_PADS[ing], until: () => back.count(ing) >= open || !back.hasRoom(), maxT: 10 }); return; }
     }
-    // arms full of raw ones there's nowhere for: into the bin too (not ready ones: they wait at the pot for room on
-    // the ledge; unless bowls on the counter want carrying to the stall, with the ledge full and nobody else to)
+    
+    
     const ready = () => fight2.inPot().some(ing2 => back.count(READY[ing2]));
     const bowlsWait = !fight3.hires.attendant && fight3.counter.length > 0 && fight3.stall.length < 6;
     if (!room() && !back.count('bowl') && !carrying() && (!ready() || bowlsWait)) { toss(); return; }
@@ -572,7 +547,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
   }
 
   const { pile, PILE, PAD } = game2.stations;
-  /** Where to stand to use the bin on the dock, by its east fence (bin.ts). */
+  
   const DOCK_BIN = { x: 6.0, z: 1.2 };
   const fishFrom = () => {
     if (pile.items.length >= Math.min(6, player.back.cap - player.back.count2) && player.back.hasRoom()) {
@@ -639,14 +614,11 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
   return { bought, samples, earned, trace, fights, best, books };
 }
 
-/**
- * The shortest way across the cellar from `a` to `b` round its boxes: a path along the boxes' corners (a little out from
- * them) that never cuts through one, and (given the room's `walls`) never leaves the room.
- */
+
 export function cellarRoute({ boxes, first, second, walls }: { boxes: [number, number, number, number][]; first: position2; second: position2; walls?: { x0: number; x1: number; z0: number; z1: number } }): position2[] {
   const PAD = 0.12, out = boxes.map(([cx, cz, hx, hz]) => [cx - hx - PAD, cx + hx + PAD, cz - hz - PAD, cz + hz + PAD]);
   const inside = (other: position2) => out.some(([x0, x1, z0, z1]) => other.x > x0 + 0.01 && other.x < x1 - 0.01 && other.z > z0 + 0.01 && other.z < z1 - 0.01);
-  /** Whether the segment from p to q passes through a box (Liang–Barsky clipping against each). */
+  
   const blocked = (point: position2, other: position2) => out.some(([x0, x1, z0, z1]) => {
     let t0 = 0.001, t1 = 0.999;
     const dx = other.x - point.x, dz = other.z - point.z;
@@ -679,5 +651,5 @@ export function cellarRoute({ boxes, first, second, walls }: { boxes: [number, n
   return path;
 }
 
-/** Formats seconds as m:ss. */
+
 export const mmss = (scale: number) => `${Math.floor(scale / 60)}:${String(Math.floor(scale % 60)).padStart(2, '0')}`;

@@ -1,9 +1,9 @@
-// Floe Sushi (stage 2): the kitchen line, chefs making plates from fish and rice, diners, the register, and its
-// upgrades.
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, type SaveFixture } from './helpers';
 
-/** A stage 2 game; the takeout kiosk is kept out of the way unless a test wants it. */
+
 async function open(save: SaveFixture = {}) {
   const game = await loadGame({ tiles: bought('sushi'), ...save });
   game.counters.TAKEOUT.stock.cap = 0;
@@ -31,7 +31,7 @@ describe('opening the restaurant', () => {
     game.run(2.5);
     const ss = sushiStock(), boxes = game.counters.TAKEOUT.stock.count2;
     expect(ss.fish + ss.plates + boxes).toBe(3 - customer.got + 2); // everything left on the counters, as fish or made up
-    expect(game.cashAt({ cash: register })).toBe(12 + 6 + customer.got * 4); // the queue paid for what it held
+    expect(game.cashAt({ cash: register })).toBe(12 + 6 + customer.got * 4); 
     expect(game.rating.reviews).toHaveLength(0); // closing up isn't the customers' fault
     expect([C1.stock.count2, C1.cash.count2, SLED.stock.count2, SLED.cash.count2]).toEqual([0, 0, 0, 0]);
   });

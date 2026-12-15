@@ -1,6 +1,6 @@
-// Stage 3, Fight Night: Mr. Fugu's sumo ring in the cellar under the dock. Buying in, the ladder, the rooms (and the
-// grow room behind the prep hall's wall), and the kitchen worked by hand (the dumbwaiter's bins, the racks and barrels,
-// the pot, the counter, the soup bar). The rest of stage 3 is in stage3Gong, stage3Tiles and stage3Arena.test.ts.
+
+
+
 import { BufferGeometry, ExtrudeGeometry, ShapeGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, RING_DONE } from './helpers';
@@ -113,8 +113,8 @@ describe('the ladder', () => {
     const { TAKEOUT } = g.counters, { HOUSE_PATH_Z } = await import('../src/layout'), { setLevel } = await import('../src/stage');
     for (let i = 0; i < 12; i++) TAKEOUT.stock.put(g.items.newBox({ value: 30, premium: false }));
     g.runUntil(() => TAKEOUT.queue[0]?.got > 0, 40);
-    // (right under the road on a takeout driver's way home, where they'd be held up and get out to boop them; but up
-    // top holds still while the player's down: game.ts)
+    
+    
     setLevel(true);
     const customer = TAKEOUT.queue[0], at = customer.g.position.clone();
     g.player.g.position.set(g.world.ROAD2_X, cellar.CY, HOUSE_PATH_Z + 0.4);
@@ -191,7 +191,7 @@ describe('the ladder', () => {
     expect(stage.view.zoom).toBe(stage.CELLAR_ZOOM);
     // it's hot down there: the player's in summer clothes, whatever the season up top
     const { setSeason, current } = await import('../src/season');
-    /** Whether all the player has on is worn in `s`. */
+    
     const dressedFor = (text: string) => g.player.g.worn().every(piece => !piece.seasons || piece.seasons.includes(text as never));
     expect(dressedFor('summer')).toBe(true);
     // a season's turn doesn't bring the sky into the cellar, or change anyone's clothes down there
@@ -243,7 +243,7 @@ describe('the rooms', () => {
   it('keeps the arena, the hearth room, the prep hall and the office apart, through doorways', async () => {
     const { g, cellar, plan } = await ring();
     const layout2 = g.layout, floorAt = (x: number, z: number) => { const other2 = { x, z }; layout2.keepOnFloor(other2, layout2.walkable()); return Math.hypot(other2.x - x, other2.z - z) < 1e-6; };
-    // a wall between the rooms, and a way through each doorway (but the grow room's and the Undertow's and its side rooms', not yet found)
+    
     expect(floorAt((layout2.ARENA.x1 + layout2.KITCHEN.x0) / 2, 2)).toBe(false);
     expect(floorAt((layout2.KITCHEN.x1 + layout2.PREP.x0) / 2, 2)).toBe(false);
     for (const distance2 of layout2.DOORS) expect(floorAt((distance2.x0 + distance2.x1) / 2, (distance2.z0 + distance2.z1) / 2)).toBe(distance2.b !== 'grow' && distance2.b !== 'den' && distance2.b !== 'loans' && distance2.b !== 'vip' && distance2.b !== 'cards');
@@ -256,8 +256,8 @@ describe('the rooms', () => {
     expect(cellar.roomAt(plan.POT_PAD)).toBe('kitchen');
     expect(cellar.roomAt(plan.COUNTER_PAD)).toBe('kitchen');
     expect(cellar.roomAt(plan.BIN_PADS.rice)).toBe('prep');
-    // (the dumbwaiters, their chutes and the stores are in the lift room behind the prep hall's east wall, where nobody
-    // walks: a step towards one stops at the wall; each store's tray is in the hall, against it)
+    
+    
     const { LIFT_ROOM, PREP } = g.layout;
     for (const factor of ['rice', 'fish'] as const) {
       for (const at of [plan.LIFTS[factor], plan.STORES[factor]]) {
@@ -317,8 +317,8 @@ describe('the rooms', () => {
     const { g, cellar, plan, F, at } = await ring();
     const { cellarRoute } = await import('./bot');
     const cOUNTER_PAD = plan.COUNTER_PAD, boxes = cellar.cellarBoxes(), back = g.player.back;
-    // every way through the hearth room, round its furniture, between its doorways (from the landing, the arena, the
-    // prep hall and the workshop) and from each to the pot, passes the circle more than a body's width wide of it
+    
+    
     const ends = [cellar.LADDER_FOOT, plan.BAR_PAD, plan.BIN_PADS.rice, plan.BENCH_PAD, plan.POT_PAD];
     for (const end of ends) for (const second of ends) {
       if (end === second) continue;
@@ -359,10 +359,10 @@ describe('the rooms', () => {
     type V3 = import('three').Vector3;
     type P3 = { x: number; y: number; z: number };
     const shown = (object2: SceneObject) => { for (let index2: SceneObject | null = object2; index2; index2 = index2.parent) if (!index2.visible) return false; return true; };
-    // (thousands of rays go at the earth, a mesh of tens of thousands of triangles; three.js tries every one of them
-    // for each ray, too slow for CI's coverage run, so a plain mesh's triangles are sorted once into a grid over the
-    // ground, in the world, and a ray only tries the ones in the cells it crosses; what each ray hits is as three.js
-    // would find it, sides and all)
+    
+    
+    
+    
     const CELL = 2;
     type Grid = { tri: Float32Array; cells: Map<string, number[]>; lo: V3; hi: V3; cull: boolean };
     const grids = new Map<Mesh, { key: string; grid: Grid }>();
@@ -397,7 +397,7 @@ describe('the rooms', () => {
       grids.set(mesh, { key, grid });
       return grid;
     };
-    /** The nearest of a plain mesh's triangles along a ray (`dir` of length 1) closer than `far`, as three.js finds it. */
+    
     const cast = ({ mesh, from, dir, far }: { mesh: Mesh; from: P3; dir: P3; far: number }) => {
       const { tri, cells, lo, hi, cull } = gridOf(mesh);
       // (only where the ray's inside the mesh's box)
@@ -441,7 +441,7 @@ describe('the rooms', () => {
       return best < Infinity ? { distance: best, point: new Vector3(from.x + dir.x * best, from.y + dir.y * best, from.z + dir.z * best) } : null;
     };
     const plain = (object2: SceneObject): object2 is Mesh => object2.type === 'Mesh' && !Array.isArray((object2 as Mesh).material);
-    /** What's first in the way of a ray, of the meshes shown in `o`. */
+    
     const first = ({ from, dir, object: object2, far = Infinity }: { from: P3; dir: P3; object: SceneObject; far?: number }) => {
       const vector = new Vector3(dir.x, dir.y, dir.z).normalize(), meshes: SceneObject[] = [];
       const hits: { distance: number; point: V3 }[] = [];
@@ -455,15 +455,15 @@ describe('the rooms', () => {
       const other = meshes.length ? new Raycaster(new Vector3(from.x, from.y, from.z), vector, 0, far).intersectObjects(meshes, !INCLUDE_CHILDREN)[0] : undefined;
       return other && (!best || other.distance < best.distance) ? other : best;
     };
-    /** How high over the floor the first thing straight down at (x, z) is (null: nothing). */
+    
     const down = (x: number, z: number, cellar2: SceneObject = cellar.cellar) => {
       const hit = first({ from: { x, y: CY + 20, z }, dir: { x: 0, y: -1, z: 0 }, object: cellar2 });
       return hit ? hit.point.y - CY : null;
     };
-    // the walls' tops: every low one's rail at one height, just over the earth's cut (between rooms and round the
-    // outside, the prep hall's stone back wall too); every tall one's cap at one height, just over the bank behind it
-    // (the arena's piles, north and west, and the office's own wall); and every doorway's lintel at one height (but
-    // Mama Moray's hall's wide way into its dining wing, which has none)
+    
+    
+    
+    
     const low = [[-5, layout2.ARENA.z1 + 0.1], [layout2.ARENA.x1 + 0.3, 2], [layout2.KITCHEN.x1 + 0.3, 2], [layout2.CRAFT.x0 + 0.5, layout2.WING.z1 + 0.1], [16, layout2.PREP.z1 + 0.1],
       [layout2.LIFT_ROOM.x1 + 0.1, 4.9], [13, layout2.PREP.z0 - 0.3], [layout2.OFFICE_ROOM.x1 + 0.3, -6]].map(([x, z]) => down(x, z)!);
     const tall = [[-5, layout2.ARENA.z0 - 0.75], [layout2.ARENA.x0 - 0.75, 0], [7, layout2.OFFICE_ROOM.z0 - 0.25]].map(([x, z]) => down(x, z)!);
@@ -479,9 +479,9 @@ describe('the rooms', () => {
     expect(tall[0] - GROUND.bank).toBeLessThan(0.05);
     expect(lintels[0]).toBeGreaterThan(low[0] + 0.5);
     expect(lintels[0]).toBeLessThan(tall[0] - 3);
-    // every room's floor open (but the grow room's and the Undertow's places, earth like the rest while they're secrets),
-    // every doorway, and the lift room behind the prep hall (the earth by the Undertow is drawn twice, lit and not: what
-    // shows of it while it's a secret is `nearDenShut`)
+    
+    
+    
     const earthAt = (x: number, z: number) => down(x, z, ground.open) ?? down(x, z, ground.nearDenShut);
     const open = (radius: { x0: number; x1: number; z0: number; z1: number }) => {
       const out: [number, number][] = [];
@@ -500,8 +500,8 @@ describe('the rooms', () => {
       expect(height3, `${x}, ${z}`).toBeGreaterThan(GROUND.cut - 0.45);
       expect(height3, `${x}, ${z}`).toBeLessThan(GROUND.cut + 0.85);
     }
-    // out past the walls, broken ground about the cut (level with it right at the walls, lumpy further out); behind the
-    // back walls, banked up; and no edge to it anywhere the camera sees
+    
+    
     for (const [x, z] of [[-5, layout2.ARENA.z1 + 0.35], [7.5, layout2.WING.z1 + 0.35], [16, layout2.PREP.z1 + 0.35]]) {
       expect(earthAt(x, z), `${x}, ${z}`).toBeCloseTo(GROUND.cut, 2);
     }
@@ -521,8 +521,8 @@ describe('the rooms', () => {
       // (the west one's far end is near enough Harry's office for its earth to be drawn with the Undertow's)
       expect(earthAt(time2.deep.x, time2.deep.z)).toBeCloseTo(GROUND.bank, 5);
     }
-    // none of it is lit by the rooms' lights (its light's drawn into it), and a kerb of stone runs along the earth's
-    // edge round every room, just past the low walls' rails (round the grow room's own walls, only once it's found)
+    
+    
     for (const mesh2 of [ground.open, ground.hidden, ground.denHidden, ground.nearDen, ground.nearDenShut, ground.rocks, ground.kerb, ground.growKerb, ground.denKerb, ground.shutKerb]) expect((mesh2.material as import('three').Material).type).toBe('MeshBasicMaterial');
     for (const [x, z] of [[-5, layout2.ARENA.z1 + 0.35], [7.5, layout2.WING.z1 + 0.35], [16, layout2.PREP.z1 + 0.35], [layout2.LIFT_ROOM.x1 + 0.35, 5]]) {
       const height5 = down(x, z, ground.kerb)!;
@@ -533,9 +533,9 @@ describe('the rooms', () => {
     // in front of the rooms, toward the camera, the rock rises a few metres out, with crags on it ...
     expect(down(-7, layout2.VIP.z1 + 6, ground.open)! - GROUND.cut).toBeGreaterThan(2);
     expect(down(16, layout2.PREP.z1 + 6, ground.open)! - GROUND.cut).toBeGreaterThan(2);
-    // ... but never into the camera's sight of a room's floor: from wherever the player stands, in a wide screen and a
-    // phone's, nothing of it is in the way of anything in a room on the screen that shows over the walls (every spot
-    // of every floor, as high as their rails)
+    
+    
+    
     const { OFF } = await import('../src/render'), { CELLAR_ZOOM } = await import('../src/stage');
     const { Frustum, Matrix4, PerspectiveCamera } = await import('three');
     const floorsOf = [...Object.values(layout2.ROOMS), layout2.LIFT_ROOM].flatMap(radius => open(radius).filter(([x, z]) => Math.round((x - radius.x0) / 0.5) % 2 === 0 && Math.round((z - radius.z0) / 0.5) % 2 === 0));
@@ -568,8 +568,8 @@ describe('the rooms', () => {
     expect(down(layout2.GROW.x1 + 0.1, -5)).toBeCloseTo(low[0], 5);
     expect(down(13, layout2.PREP.z0 - 0.3)).toBeCloseTo(low[0], 5);
     expect(down(layout2.GROW.x1 + 0.35, -5, ground.growKerb)! - low[0]).toBeGreaterThan(0);
-    // and while the Undertow's a secret, the doorman's door stands as the out-of-order stall's back, in the restroom's
-    // west wall (its lintel up over the low wall: southDoor.ts); when it's found, the room is dug out, lit, kerbed round
+    
+    
     const stall = { x: plan.CLUB_DOOR.x, z: (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2 };
     expect(down(stall.x, stall.z)).toBeGreaterThan(low[0] + 0.6);
     cellar.showDen();
@@ -641,7 +641,7 @@ describe('the rooms', () => {
   it('slides what the dumbwaiters bring down their wooden chutes, faster as it goes, and off the lip into the store', async () => {
     const { g, cellar, plan } = await ring();
     const cHUTE = plan.CHUTE, z = plan.LIFTS.fish.z;
-    /** The fish lying on the fish line's chute, on its bed (not hopping on or off it), by where it is. */
+    
     const onChute = () => cellar.cellar.children.filter(object => object.userData.kind === 'fish' && Math.abs(object.position.z - z) < 1e-6
       && object.position.x > cHUTE.to && object.position.x < cHUTE.from && Math.abs(object.position.y - (cellar.CY + plan.chuteY(object.position.x) + 0.045)) < 1e-6);
     let fish = onChute()[0];
@@ -700,8 +700,8 @@ describe('the kitchen, by hand', () => {
     at(plan.machinePad('fish', 0));
     g.run(1 + fight.MACH.fish[0].time);
     expect(back.count('cfish')).toBe(fight.MACH.fish[0].cap);
-    // the pot cooks a batch, four of each, while the player stands at it: its bowls go into the pot, which ladles them
-    // out onto the counter a bowl at a time
+    
+    
     at(plan.POT_PAD);
     g.runUntil(() => F().pot.length > 0, 5);
     g.run(0.2);
@@ -711,8 +711,8 @@ describe('the kitchen, by hand', () => {
     g.run(3);
     expect(F().pot).toHaveLength(0);
     expect(F().counter).toHaveLength(fight.BATCH);
-    expect(fight.potWaits()).toBe('rice'); // (two of each left: not enough for another)
-    // bowls from the counter to the soup bar, an armful
+    expect(fight.potWaits()).toBe('rice'); 
+    
     for (const mesh of back.all()) { back.takeKind(mesh.userData.kind); g.render.scene.remove(mesh); }
     at(plan.COUNTER_PAD);
     g.run(2);
@@ -722,8 +722,8 @@ describe('the kitchen, by hand', () => {
     at(plan.BAR_PAD);
     g.run(2);
     expect(back.count('bowl')).toBe(0);
-    // the fans walk in and eat: each bowl's chips, less Mr. Fugu's 30%, pile up on the hearth room's floor, and walking
-    // over them scoops them up into the wallet
+    
+    
     g.runUntil(() => F().stall.length === 0, 200);
     g.run(0.1);
     expect(g.wallet.money).toBe(money);
@@ -833,7 +833,7 @@ describe('the kitchen, by hand', () => {
     expect(F().queue.length).toBeGreaterThan(0);
     expect(fight.potWaits()).toBe('rice');
     expect(bubbles().pot).toBe('rice'); // 🌾?
-    expect(bubbles().bar).toBe(true); // 🍲?: fans waiting, nothing out
+    expect(bubbles().bar).toBe(true); 
     F().pantry.rice = fight.PER_BATCH;
     g.run(0.2);
     expect(bubbles().pot).toBe('fish');

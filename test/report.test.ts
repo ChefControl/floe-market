@@ -1,5 +1,5 @@
-// Reporting a bug or an idea from the settings: the form, what it tells the player, what it sends, and the reports
-// that wait on the device when the cloud can't be reached. Firebase is a fake that keeps reports in memory.
+
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
 
@@ -49,7 +49,7 @@ const write = (text2: string) => {
   ta.dispatchEvent(new Event('input'));
 };
 
-/** The game (`save`'s), with cloud saves and reports started, signed in unless `out`. */
+
 async function start({ out = false, save = { money: 50, tiles: bought('pack') } }: { out?: boolean; save?: SaveFixture } = {}) {
   fake.signedIn = false;
   const game = await loadGame(save);
@@ -467,7 +467,7 @@ describe('Draw-a-Bug', () => {
   it('keeps the lines to change later; Escape puts it away without the new ones, and Clear takes them all', async () => {
     await start();
     elementById('reportCat').click();
-    (elementById('reportShot') as HTMLElement).click(); // the picture opens it too
+    (elementById('reportShot')).click(); // the picture opens it too
     at('pointerdown', 5, 5); at('pointerup', 5, 5);
     btn('drawDone').click();
     await vi.waitFor(() => expect(elementById('draw').hidden).toBe(true));
@@ -499,7 +499,7 @@ describe('Draw-a-Bug', () => {
     btn('drawDone').click();
     tick('reportShotOn', { checked: false });
     expect(btn('reportDraw').disabled).toBe(true);
-    (elementById('reportShot') as HTMLElement).click();
+    (elementById('reportShot')).click();
     expect(elementById('draw').hidden).toBe(true);
   });
 
@@ -507,7 +507,7 @@ describe('Draw-a-Bug', () => {
     await start();
     const { paint } = await import('../src/sketch');
     const calls: string[] = [];
-    const ctx = new Proxy({} as Record<PropertyKey, unknown>, {
+    const ctx = new Proxy<Record<PropertyKey, unknown>>({}, {
       get: (record, key2) => (key2 in record ? record[key2] : (...first2: unknown[]) => { calls.push(`${String(key2)}(${first2.map(arg => arg === base ? "base canvas" : String(arg)).join(',')})`); }),
       set: (record, key2, value2) => { record[key2] = value2; return true; },
     });

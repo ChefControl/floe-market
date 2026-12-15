@@ -1,5 +1,5 @@
-// Stage 3: the arena's bouts and the fans who pay for bowls, the crowd's bubbles, the swarm on the floor and the watch
-// spot, the wrestlers, the buyout and the restaurant upstairs as the front, Mr. Fugu's office, and saving it all.
+
+
 import { describe, expect, it } from 'vitest';
 import { loadGame, overHall, RING_DONE } from './helpers';
 import { $, ring } from './stage3Ring';
@@ -11,8 +11,8 @@ describe('a bout', () => {
     const { g, fight, swarm, F } = await ring();
     const crowd = fight.crowdNow(), mine = Math.ceil((crowd + 1) / 2);
     for (let i = 0; i < mine; i++) fight.toStall(false);
-    // the preparation: they come in and crowd round the soup bar, and the ones who eat go and sit on the champion's
-    // side (a local's the free show, told by the arena alone: no tug of war at the top of the screen)
+    
+    
     g.run(3);
     g.ui.hud(0);
     expect(F().bout.phase).toBe('prep');
@@ -49,8 +49,8 @@ describe('a bout', () => {
     expect(F().bout.phase).toBe('pay');
     expect(F().bout.win).toBe(true);
     expect($('rush').hidden).toBe(true);
-    // then they go home, and the next bout's fans come in; with nothing on the bar they all go home hungry, and the
-    // champion still wins
+    
+    
     F().stall.length = 0;
     g.run(fight.BOUT.pay + 0.1);
     expect(F().bout).toMatchObject({ phase: 'prep', fed: 0 });
@@ -253,8 +253,8 @@ describe('the swarm and the watch spot', () => {
     point.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z + plan.BAR_PAD.r * 0.9);
     g.run(1);
     expect(cellar.flapK()).toBe(0);
-    // walked up to from the arena, it's open by the time the player reaches the counter (it holds them there till it
-    // is), and lets them into the square
+    
+    
     point.set(BAR.x0 - 3, cellar.CY, z);
     g.run(1);
     let held = 0;

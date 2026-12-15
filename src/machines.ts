@@ -1,5 +1,5 @@
-// The fishing machines' models: the auto harpoon on the dock (the 'turret' unlock) and the ice net out in the water
-// (the 'net' unlock). What they do is in unlocks.ts.
+
+
 import {
   CatmullRomCurve3, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshLambertMaterial, PlaneGeometry,
   Quaternion, TorusGeometry, TubeGeometry, BoxGeometry, type Vector3,
@@ -11,27 +11,28 @@ import { canvasTex, G, mesh, painted, scene } from './render';
 import { lay, ropeGeometry, sagOf } from './rope';
 import { FY, V } from './util';
 
+const AIM_FLAT_THRESHOLD = 0.3;
+const BUILD_NET_LOW_COUNT = 7;
+
+
 const STEEL = 0x5B6B78, DARK = 0x3C4C58, CORAL = 0xFF6B4A, WOOD = 0x8A5A3B, ROPE = 0xE3C26B;
 
-/** Where the harpoon sits loaded (its tail, where the rope's tied on), in the head's frame: just inside the muzzle. */
+
 const SEAT = V(0, 0.04, 0.77);
-/** How high the head's pivot is over the platform's foot. */
+
 const HEAD_Y = 0.72;
-/** The barrel's tilt at rest, down toward the water (radians). */
+
 const REST = 0.07;
 
-/** The auto harpoon, as unlocks.ts works it. */
+
 export interface Turret {
   g: Group;
   head: Group;
-  /** Its line, for its catches (fishing.ts tryCatch): the harpoon out on its rope, and back. */
+  
   line: Line;
-  /**
-   * Between shots: turns toward `target` (the fish it'll go for next, if there is one), and as `wind` goes from 0 to
-   * 1, draws back to fire.
-   */
+  
   ready(dt: number, target: Vector3 | null, wind: number): void;
-  /** It has just fired at `fish`, and fires again in `next` seconds: the harpoon's back in the barrel before then. */
+  
   fired(fish: Vector3, next: number): void;
 }
 
@@ -40,17 +41,7 @@ const aimQ = new Quaternion();
 const wrap = (first: number) => first - Math.round(first / (Math.PI * 2)) * Math.PI * 2;
 const smooth = (factor: number) => { const color2 = Math.max(0, Math.min(1, factor)); return color2 * color2 * (3 - 2 * color2); };
 
-/**
- * The auto harpoon: a harpoon gun on a swivel, on a round wooden platform. `head` turns to aim (its barrel points
- * along +z), with a harpoon loaded, a reel of rope on the side and handles at the back. Low and High (propsMachines.ts)
- * stand side by side in `g`, and in `head`, so the pop-in and the aiming move both.
- *
- * A shot, as it's seen (what it catches and when is fishing.ts' and unlocks.ts', and no different): the head turns to
- * the next fish as it waits, and draws back a moment before it fires; it kicks, and the harpoon flies out with the rope
- * whipping after it; the rope snaps taut as it strikes, and hauls the fish up out of the water, the barrel following
- * it; then it lets go, the fish sails on to the block by itself, and the harpoon's reeled back in on a slack rope and
- * seats in the muzzle before the next shot.
- */
+
 export function buildTurret(): Turret {
   const group = new Group(); group.position.set(-6.9, FY, -5.9);
   const [low, lowHead] = quietly(() => [new Group(), new Group()]);
@@ -71,8 +62,8 @@ export function buildTurret(): Turret {
     const band = mesh({ geo: new CylinderGeometry(0.095, 0.095, 0.07, 14), material: CORAL, x: 0, y: 0.04, z, cast: true }); band.rotation.x = Math.PI / 2;
     lowHead.add(band);
   }
-  // the harpoon, loaded: a wooden shaft out of the muzzle, a steel point and two barbs (by itself, as it leaves the
-  // barrel when it's fired)
+  
+  
   const shaft = mesh({ geo: new CylinderGeometry(0.022, 0.022, 0.42, 8), material: WOOD, x: 0, y: 0.04, z: 0.98 }); shaft.rotation.x = Math.PI / 2; lowDart.add(shaft);
   const tip = mesh({ geo: new ConeGeometry(0.05, 0.18, 10), material: 0xD9E2E8, x: 0, y: 0.04, z: 1.27, cast: true }); tip.rotation.x = Math.PI / 2; lowDart.add(tip);
   for (const scale3 of [-1, 1]) {
@@ -87,8 +78,8 @@ export function buildTurret(): Turret {
   }
   const parts = quietly(() => {
     const high = turretBase().mesh(), point = turretHead();
-    // (the harpoon's shadow shapes were made here with the head's, when it was part of it: they still are, so the
-    // scenery's dice go on from here as they did)
+    
+    
     shadowsOf(point.dart.pieces[0].geo, point.dart.pieces[2].geo);
     const highHead = point.head.mesh();
     group.add(high); head.add(highHead);
@@ -96,8 +87,8 @@ export function buildTurret(): Turret {
     detail(lowHead, highHead);
     return point;
   });
-  // The harpoon stands in the platform's frame, so it can leave the head: both models of it built in the head's frame,
-  // moved so its tail's at its own middle. And the rope, which is the scene's.
+  
+  
   const rope = apart(() => {
     // (it casts its shadow as itself: it's a handful of triangles, and the kit's plainer copy of a cone is no cone)
     const highDart = baked({ pieces: parts.dart.pieces, cast: false });
@@ -113,14 +104,12 @@ export function buildTurret(): Turret {
   }, dice(0x4A29));
   scene.add(group);
 
-  // ---------- how it moves ----------
-  /** Where it's turned and tilted to, how far it's drawn back to fire (0 to 1), and its kick as it fires or as the
-   *  harpoon seats (1, dying away). */
+  
+  
   let yaw = 0, pitch = REST, wind = 0, kick = 0, seat = 0;
-  /** Whether the harpoon's out on its rope; when it lets go of the fish, and when it's back in the barrel (seconds
-   *  into the catch). */
+  
   let out = false, lets = REACH + 0.24, back = 0.8, held = false;
-  /** Puts the head where all that says, and the harpoon in its muzzle if it's loaded. */
+  
   const pose = () => {
     const slide = 0.09 * kick + 0.05 * wind + 0.025 * seat;
     head.rotation.set(pitch - 0.16 * kick + 0.05 * wind, yaw, 0);
@@ -129,14 +118,14 @@ export function buildTurret(): Turret {
     muzzle.copy(SEAT).applyMatrix4(head.matrix);
     if (!out) { dart.position.copy(muzzle); dart.quaternion.copy(head.quaternion); }
   };
-  /** Turns and tilts the barrel `k` of the way to point at `p` (in the platform's frame). */
+  
   const aim = (point: Vector3, factor: number) => {
     const dx = point.x, dz = point.z, flat = Math.hypot(dx, dz);
-    if (flat < 0.3) return;
+    if (flat < AIM_FLAT_THRESHOLD) return;
     yaw += wrap(Math.atan2(dx, dz) - yaw) * factor;
     pitch += (Math.max(-0.9, Math.min(0.6, Math.atan2(HEAD_Y + SEAT.y - point.y, flat))) - pitch) * factor;
   };
-  /** The lowest the rope hangs, in the platform's frame. */
+  
   const floor = (x: number, z: number) => lineFloor(x + group.position.x, z + group.position.z) - group.position.y;
   const line: Line = {
     geo: rope, material: painted,
@@ -222,15 +211,12 @@ export function buildTurret(): Turret {
   };
 }
 
-/**
- * The ice net: a fishing net hung between two wooden poles out in the water, sagging between them, with cork floats
- * along its top rope and a buoy at each end. Fish swim into it (unlocks.ts) from `src`.
- */
+
 export function buildNet() {
   const group = new Group(); group.position.set(-1.2, 0, -10.8);
   const winner = 3.5, TOP = 1.45, BOTTOM = 0.12, SAG = 0.16;
-  // Low: the poles, ropes and floats as plain shapes. High: rigged with lashings, a lead line and striped buoys
-  // (propsMachines.ts). The net itself is the same on both.
+  
+  
   const low = quietly(() => new Group());
   group.add(low);
   for (const scale2 of [-1, 1]) {
@@ -265,7 +251,7 @@ export function buildNet() {
     return V((progress2 - 0.5) * (winner + 0.1), TOP - Math.sin(progress2 * Math.PI) * SAG, Math.sin(progress2 * Math.PI) * 0.05);
   }));
   low.add(new Mesh(new TubeGeometry(top, 24, 0.025, 6), new MeshLambertMaterial({ color: ROPE })));
-  for (let i = 1; i < 7; i++) {
+  for (let i = 1; i < BUILD_NET_LOW_COUNT; i++) {
     const point = top.getPoint(i / 7);
     const cork = mesh({ geo: new CylinderGeometry(0.07, 0.07, 0.14, 10), material: 0xD9A441, x: point.x, y: point.y, z: point.z, cast: true }); cork.rotation.z = Math.PI / 2;
     low.add(cork);

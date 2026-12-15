@@ -1,8 +1,8 @@
-// The machines, the roulette table, the chopping block's bucket and cleaver, and the drive-up snowmobiles on High
-// graphics (graphics.ts), built with the kit (kit.ts) the way the people are: rounded, with small details (rivets,
-// lashings, a crank on the reel, headlights), painted and baked. Each one builds a `Build` around its own middle, in
-// the same frame as the Low model it stands beside. Call these inside `quietly` (kit.ts), so building them never
-// touches the game's luck.
+
+
+
+
+
 import {
   BufferAttribute, BufferGeometry, CatmullRomCurve3, ConeGeometry, Euler, FrontSide, Group, type Material, Matrix4, Mesh,
   MeshLambertMaterial, type Object3D, Quaternion, TorusGeometry, TubeGeometry, Vector3,
@@ -11,11 +11,19 @@ import { isHigh, onQuality } from './graphics';
 import { baked, Build, dice, K, letGo, type Piece, quietly, rbox, shade, tube } from './kit';
 import { painted, scene } from './render';
 
+const TURRET_HEAD_BUILD_COUNT = 4;
+const NET_RIG_BUILD_COUNT = 7;
+const NET_RIG_BUILD_COUNT_2 = 8;
+const ROULETTE_TABLE_BUILD_COUNT = 8;
+const ROULETTE_TURRET_BUILD_COUNT = 4;
+const SLED_PARTS_WHEELS_COUNT = 5;
+
+
 const ROPE = 0xE3C26B, SNOW = 0xFFFFFF, BRASS = 0xC9A04A;
 
 type V3 = [x: number, y: number, z: number];
 const qq = new Quaternion(), ee = new Euler(), pp = new Vector3(), ss = new Vector3();
-/** Adds `geo` to `b` turned by `rot` in the given Euler order (Build.add turns in XYZ only). */
+
 export function addTurned({ build, geo, color: color2, pos, rot, order, scale = [1, 1, 1] }: { build: Build; geo: BufferGeometry; color: number; pos: V3; rot: V3; order: 'XYZ' | 'YXZ'; scale?: V3 }) {
   qq.setFromEuler(ee.set(rot[0], rot[1], rot[2], order));
   build.pieces.push({ geo, c: color2, m: new Matrix4().compose(pp.set(...pos), qq, ss.set(...scale)) });
@@ -23,7 +31,7 @@ export function addTurned({ build, geo, color: color2, pos, rot, order, scale = 
 }
 
 const hoops = new Map<string, TorusGeometry>();
-/** A thin flat ring `r` across with a tube `t` thick (K.ring thickens as it's scaled up), shared by size. */
+
 function hoop(radius: number, time: number) {
   const key = `${radius},${time}`;
   let torusGeometry = hoops.get(key);
@@ -31,7 +39,7 @@ function hoop(radius: number, time: number) {
   return torusGeometry;
 }
 
-/** The same shape turned inside out: its faces wound the other way and its normals flipped, to see into a bucket. */
+
 function inside(geo: BufferGeometry) {
   const geometry2 = geo.clone(), bufferAttribute = geometry2.index!, bufferAttribute2 = geometry2.attributes.normal as BufferAttribute;
   for (let i = 0; i < bufferAttribute.count; i += 3) { const first = bufferAttribute.getX(i + 1); bufferAttribute.setX(i + 1, bufferAttribute.getX(i + 2)); bufferAttribute.setX(i + 2, first); }
@@ -41,17 +49,14 @@ function inside(geo: BufferGeometry) {
 
 // ---------- the auto harpoon ----------
 const STEEL = 0x5B6B78, DARK = 0x3C4C58, CORAL = 0xFF6B4A, WOOD = 0x8A5A3B, TIP = 0xD9E2E8;
-/** A flat ring of `n` dots (rivets, bolts) `r` out at height `y`. */
+
 function rivets({ build, count: count2, radius, y, color: color2, size = 0.016, from = 0 }: { build: Build; count: number; radius: number; y: number; color: number; size?: number; from?: number }) {
   for (let i = 0; i < count2; i++) {
     const angle = from + i / count2 * Math.PI * 2;
     build.add({ geo: K.dot, color: color2, x: Math.cos(angle) * radius, y, z: Math.sin(angle) * radius, rot: null, scale: [size, size * 0.7, size] });
   }
 }
-/**
- * The harpoon's stand, around its foot (the Low model's group): a round platform of planks with an iron band, the
- * post on a bolted flange, and the coral swivel ring with rivets that the head turns on.
- */
+
 export function turretBase() {
   const build = new Build();
   build.add({ geo: tube({ top: 0.5, bottom: 0.55, height: 0.12, sides: 18 }), color: WOOD, x: 0, y: 0.06, z: 0 });
@@ -71,12 +76,7 @@ export function turretBase() {
   rivets({ build, count: 10, radius: 0.243, y: 0.56, color: 0xF4E3D7, size: 0.012 });
   return build;
 }
-/**
- * The harpoon's head, which turns to aim (its barrel along +z, about the head's pivot as on Low): the yoke with its
- * pivot bolts, the barrel with coral bands, a sight and a muzzle, a reel of rope with a crank, the rope's end led
- * forward along the barrel to an eye at the muzzle, and rubber grips at the back. And apart from it, in the same
- * frame, the harpoon it's loaded with (`dart`), which leaves it on the rope when it fires (machines.ts).
- */
+
 export function turretHead() {
   const build = new Build(), dart = new Build(), offsetX = Math.PI / 2;
   // the yoke: two arms on a plate, the barrel pivoting between them on bolts
@@ -106,14 +106,14 @@ export function turretHead() {
   // a reel of rope on the side: a drum between two flanges, the rope wound round it, and a crank
   for (const x of [0.17, 0.27]) build.add({ geo: tube({ top: 0.135, bottom: 0.135, height: 0.018, sides: 16 }), color: DARK, x, y: 0.02, z: -0.05, rot: [0, 0, offsetX] });
   build.add({ geo: tube({ top: 0.1, bottom: 0.1, height: 0.085, sides: 14 }), color: ROPE, x: 0.22, y: 0.02, z: -0.05, rot: [0, 0, offsetX] });
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < TURRET_HEAD_BUILD_COUNT; i++) {
     build.add({ geo: K.ring, color: i % 2 ? shade(ROPE, 0.9) : ROPE, x: 0.188 + i * 0.021, y: 0.02, z: -0.05, rot: [0, offsetX, 0], scale: [0.104, 0.104, 0.16] });
   }
   build.add({ geo: tube({ top: 0.025, bottom: 0.025, height: 0.16, sides: 8 }), color: STEEL, x: 0.23, y: 0.02, z: -0.05, rot: [0, 0, offsetX] });
   build.add({ geo: rbox({ width: 0.018, height: 0.12, depth: 0.024, radius: 0.008 }), color: STEEL, x: 0.305, y: -0.03, z: -0.05 });
   build.add({ geo: tube({ top: 0.016, bottom: 0.016, height: 0.06, sides: 8 }), color: 0x1E262E, x: 0.335, y: -0.08, z: -0.05, rot: [0, 0, offsetX] });
-  // the rope's end, off the top of the reel and forward along the barrel to an eye beside the muzzle (the kit's own
-  // shapes, sized: nothing new is made for them)
+  
+  
   const lead = [0.2, 0.125, -0.04], eye = [0.1, 0.085, 0.76], run = Math.hypot(eye[0] - lead[0], eye[1] - lead[1], eye[2] - lead[2]);
   addTurned({ build, geo: K.post, color: ROPE, pos: [(lead[0] + eye[0]) / 2, (lead[1] + eye[1]) / 2, (lead[2] + eye[2]) / 2],
     rot: [Math.acos((eye[1] - lead[1]) / run), Math.atan2(eye[0] - lead[0], eye[2] - lead[2]), 0], order: 'YXZ', scale: [0.011, run, 0.011] });
@@ -131,11 +131,7 @@ export function turretHead() {
 
 // ---------- the ice net ----------
 const POLE = 0x7A5236, CAP = 0xE9D9C0, CORK = 0xD9A441;
-/**
- * Everything round the ice net (its sheet stays as on Low): two poles with rope lashings and capped tops, the top rope
- * and its egg-shaped cork floats, a lead line along the bottom with weights, and a striped buoy tied off at each end.
- * `W` wide, the top rope at `top` and the bottom at `bottom`, sagging `sag` in the middle.
- */
+
 export function netRig({ winner, top, bottom, sag }: { winner: number; top: number; bottom: number; sag: number }) {
   const build = new Build();
   for (const scale2 of [-1, 1]) {
@@ -159,7 +155,7 @@ export function netRig({ winner, top, bottom, sag }: { winner: number; top: numb
     return new Vector3((progress - 0.5) * (winner + 0.1), top - Math.sin(progress * Math.PI) * sag, Math.sin(progress * Math.PI) * 0.05);
   }));
   build.add({ geo: new TubeGeometry(topRope, 24, 0.025, 6), color: ROPE, x: 0, y: 0, z: 0 });
-  for (let i = 1; i < 7; i++) {
+  for (let i = 1; i < NET_RIG_BUILD_COUNT; i++) {
     const vector = topRope.getPoint(i / 7);
     build.add({ geo: K.ball, color: CORK, x: vector.x, y: vector.y, z: vector.z, rot: null, scale: [0.085, 0.068, 0.068] });
     build.add({ geo: tube({ top: 0.07, bottom: 0.07, height: 0.02, sides: 8, open: true }), color: shade(CORK, 0.8), x: vector.x, y: vector.y, z: vector.z, rot: [0, 0, Math.PI / 2] });
@@ -169,13 +165,13 @@ export function netRig({ winner, top, bottom, sag }: { winner: number; top: numb
     return new Vector3((progress - 0.5) * winner, bottom, Math.sin(progress * Math.PI) * 0.18);
   }));
   build.add({ geo: new TubeGeometry(lead, 24, 0.016, 5), color: shade(ROPE, 0.85), x: 0, y: 0, z: 0 });
-  for (let i = 1; i < 8; i++) {
+  for (let i = 1; i < NET_RIG_BUILD_COUNT_2; i++) {
     const point = lead.getPoint(i / 8);
     build.add({ geo: K.ball, color: 0x4A5560, x: point.x, y: point.y, z: point.z, rot: null, scale: [0.04, 0.03, 0.03] });
   }
   return build;
 }
-/** Snow on the net's pole tops, for winter. */
+
 export function netSnow(winner: number) {
   const build = new Build();
   for (const scale2 of [-1, 1]) build.add({ geo: K.dome, color: SNOW, x: scale2 * (winner / 2 + 0.05), y: 1.66, z: 0, rot: null, scale: [0.12, 0.07, 0.12] });
@@ -184,11 +180,7 @@ export function netSnow(winner: number) {
 
 // ---------- the roulette table ----------
 const FELT = 0x2E7D4F, BODY = 0x6B3E26, BOWL = 0x8A5A3B;
-/**
- * The roulette table round its wheel (the spinning face stays its own textured mesh): a cabinet with panelled sides
- * on a dark plinth, a felt top with a padded rail, a row of betting squares and stacks of chips, and the wooden bowl
- * with a brass rim and the diamonds the ball bounces off.
- */
+
 export function rouletteTable() {
   const build = new Build();
   build.add({ geo: rbox({ width: 1.32, height: 0.07, depth: 1.02, radius: 0.025 }), color: shade(BODY, 0.7), x: 0, y: 0.035, z: 0 });
@@ -221,19 +213,19 @@ export function rouletteTable() {
   build.add({ geo: tube({ top: 0.46, bottom: 0.4, height: 0.12, sides: 28 }), color: BOWL, x: 0, y: 0.74, z: 0 });
   build.add({ geo: hoop(0.405, 0.018), color: shade(BOWL, 0.8), x: 0, y: 0.69, z: 0, rot: [Math.PI / 2, 0, 0] });
   build.add({ geo: new TorusGeometry(0.455, 0.014, 5, 32), color: BRASS, x: 0, y: 0.8, z: 0, rot: [Math.PI / 2, 0, 0] });
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < ROULETTE_TABLE_BUILD_COUNT; i++) {
     const angle = i / 8 * Math.PI * 2 + Math.PI / 8;
     build.add({ geo: K.dot, color: BRASS, x: Math.cos(angle) * 0.433, y: 0.792, z: Math.sin(angle) * 0.433, rot: [0, -angle, 0], scale: [0.018, 0.008, 0.01] });
   }
   return build;
 }
-/** The wheel's turret in its middle, which spins with the face: a brass spindle with a cross of four handles. */
+
 export function rouletteTurret() {
   const build = new Build();
   build.add({ geo: tube({ top: 0.03, bottom: 0.05, height: 0.05, sides: 10 }), color: 0xF2C14E, x: 0, y: 0.04, z: 0 });
   build.add({ geo: tube({ top: 0.016, bottom: 0.016, height: 0.08, sides: 8 }), color: 0xF2C14E, x: 0, y: 0.09, z: 0 });
   build.add({ geo: K.ball, color: 0xF2C14E, x: 0, y: 0.14, z: 0, rot: null, scale: 0.025 });
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < ROULETTE_TURRET_BUILD_COUNT; i++) {
     const angle = i * Math.PI / 2;
     build.add({ geo: K.post, color: 0xE3B23C, x: Math.cos(angle) * 0.035, y: 0.1, z: Math.sin(angle) * 0.035, rot: [0, -angle, Math.PI / 2], scale: [0.008, 0.07, 0.008] });
     build.add({ geo: K.ball, color: 0xF2C14E, x: Math.cos(angle) * 0.072, y: 0.1, z: Math.sin(angle) * 0.072, rot: null, scale: 0.014 });
@@ -243,7 +235,7 @@ export function rouletteTurret() {
 
 // ---------- the chopping block's bucket and cleaver ----------
 const TIN = 0x7F98A8, TIN_DARK = 0x5B6B78;
-/** A tin bucket for the fish heads (its foot at 0): ribbed, a rolled rim, a wire handle, and a head poking out of the water. */
+
 export function headBucket() {
   const build = new Build(), random = (y: number) => 0.2 + 0.04 * y / 0.42, wall = tube({ top: 0.24, bottom: 0.2, height: 0.42, sides: 14, open: true });
   build.add({ geo: wall, color: TIN, x: 0, y: 0.21, z: 0 });
@@ -262,10 +254,7 @@ export function headBucket() {
   build.add({ geo: K.dot, color: 0x1B2733, x: 0.079, y: 0.428, z: 0.043, rot: null, scale: 0.009 });
   return build;
 }
-/**
- * The cleaver, about the same middle as on Low (its edge along z, the handle out the back): a blade with a bright
- * honed edge and a hole to hang it by, a darker spine, a steel bolster and a wooden handle with brass rivets.
- */
+
 export function cleaver() {
   const build = new Build(), offsetX = Math.PI / 2;
   build.add({ geo: rbox({ width: 0.022, height: 0.24, depth: 0.4, radius: 0.009 }), color: 0xD9E2E8, x: 0, y: 0, z: 0 });
@@ -279,20 +268,12 @@ export function cleaver() {
   return build;
 }
 
-// ---------- the drive-up snowmobiles ----------
-/**
- * Sleds are made all through the game, so they're made off dice of their own: neither the game's luck nor the
- * scenery's (whose `jitter` shapes what's built later) depends on how many have driven by.
- */
+
+
 const sledDice = dice(0x51ED);
 export const sledQuietly = <Item>(callback: () => Item) => quietly(callback, sledDice);
 const RUBBER = 0x1F262E, CHROME = 0xC9D1D8, SKI = 0x2C3A47, SEAT = 0x5B4636;
-/**
- * A snowmobile's parts on High, shared by every sled, as pieces to bake (characters.ts makeSled bakes them into one, for
- * each colour and season): `paint` is the bodywork in shades of white, tinted the sled's colour; `trim` the seat,
- * bumpers, lights and handlebars; `skis` for winter, `wheels` for the rest of the year; and `screen`, the rounded
- * windscreen's shape.
- */
+
 export const sledParts = (() => {
   let parts: { paint: Piece[]; trim: Piece[]; skis: Piece[]; wheels: Piece[]; screen: BufferGeometry } | null = null;
   return () => parts ??= sledQuietly(() => {
@@ -333,7 +314,7 @@ export const sledParts = (() => {
         for (const dx of [-0.06, 0.06]) wheels.add({ geo: K.ring, color: 0x2A323B, x: scale5 * 0.46 + dx, y: 0.17, z, rot: [0, offsetX, 0], scale: [0.155, 0.155, 0.2] });
         wheels.add({ geo: tube({ top: 0.09, bottom: 0.09, height: 0.13, sides: 10 }), color: CHROME, x: scale5 * 0.46, y: 0.17, z, rot: [0, 0, offsetX] });
         wheels.add({ geo: K.dome, color: 0xE4E9ED, x: scale5 * 0.525, y: 0.17, z, rot: [0, 0, -scale5 * offsetX], scale: [0.06, 0.025, 0.06] });
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < SLED_PARTS_WHEELS_COUNT; i++) {
           const angle = i / 5 * Math.PI * 2;
           wheels.add({ geo: K.dot, color: 0x8A96A0, x: scale5 * 0.528, y: 0.17 + Math.cos(angle) * 0.065, z: z + Math.sin(angle) * 0.065, rot: null, scale: 0.012 });
         }
@@ -345,12 +326,8 @@ export const sledParts = (() => {
     };
   });
 })();
-// ---------- baking a model as it is ----------
-/**
- * The meshes under `root` baked as they stand, for High: everything in one plain material (each colour of `mat`, or
- * one shared material like the statue's gold) into one mesh, each placed where it is under `root`. Meshes with more
- * than one material (a box with a picture on one face) are copied as they are. Returns a group to stand beside `root`.
- */
+
+
 export function bakeByMaterial(root: Object3D) {
   const out = new Group(), groups = new Map<Material, { pieces: { geo: BufferGeometry; c: number; m: Matrix4 }[]; cast: boolean }>();
   root.updateMatrixWorld(true);
@@ -378,11 +355,8 @@ export function bakeByMaterial(root: Object3D) {
   return out;
 }
 
-// ---------- Low and High for things that come and go ----------
-/**
- * `detail` (kit.ts) for things made over and over (the drive-up sleds): rather than a listener each, which would keep
- * every sled that ever drove by, they're marked, and one listener finds the ones on the scene.
- */
+
+
 export function detailMarked(low: Object3D, high: Object3D) {
   low.userData.gfx = 'low'; high.userData.gfx = 'high';
   letGo(high);

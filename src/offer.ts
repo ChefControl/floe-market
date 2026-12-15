@@ -1,14 +1,14 @@
 import { offer, pitchScene } from './offerState';
 export { offer, offerPlaying } from './offerState';
-// Mr. Fugu's offer. Once Floe Sushi is fully built (every stage 2 upgrade bought), a hatch turns up in the dock with a
-// "!" over it, knocking, and an arrow at the edge of the screen points the way. Walking up to it, the screen blinks,
-// the lid lifts a crack, and a pair of shades in the dark under it asks the chef to come back at night. Waiting for
-// nightfall, night falls over the dock, and then the encounter, staged as the stage 3 teaser is: shoves at the lid
-// from below, the hatch bursting open in smoke and a blaze of light, and him rising out of it, a shape against the
-// light until the light from above finds him. He makes a short pitch for the sumo ring under the dock (stage 3), and
-// makes it clear it's not legal. The player answers with a tap. Saying yes puts his price on a gold tile by the hatch
-// (unlocks.ts): buying into the ring, and the way down to it. Turning him down leaves the hatch on the dock: stand on
-// it to hear him out again (that night). Either way, the night lifts after.
+
+
+
+
+
+
+
+
+
 import { Vector3 } from 'three';
 import { audioContext, between, noise, onAudio, onTick, tone } from './audio';
 import { stage3On } from './flags';
@@ -26,16 +26,20 @@ import { stageBuilt, tiles } from './upgradeTiles';
 import { d2xz, FY, money, V, type XZ } from './util';
 import { viewSize } from './viewSize';
 
-/** The hatch in the dock planks, and where the player stands to hear him out, facing it: on the restaurant's side. */
+const GLOW_SECOND_THRESHOLD = 0.25;
+const SHOVE_CURVE_FIRST_THRESHOLD = 0.07;
+const UPD_OFFER_STAND_T_THRESHOLD = 0.8;
+const ENTRY_FACTOR_THRESHOLD = 0.5;
+
+
+
 export const HATCH = V(HATCH_AT.x, FY, HATCH_AT.z);
 const STAND = V(HATCH_AT.x - 0.5, FY, HATCH_AT.z + 2.1);
 
-/** The player's answer so far: 0 hasn't met him, 1 not now, 2 in. Saved. */
-/** The camera's view of the meeting, blended in by `k` (main.ts), a shake for the big moments, and how far it's moved
- *  in: on the crack under the lid (`close`, for the peek), round over the chef's shoulder on him (`near`, for the
- *  reveal), and creeping in on him from there as he talks (`creep`). */
+
+
 export const offerCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0), shake: 0, close: 0, near: 0, creep: 0 };
-/** Where `close` is going. */
+
 let closeTo = 0;
 
 let hatch: Hatch | null = null;
@@ -45,16 +49,16 @@ let fx: HatchFx | null = null;
 // ---------- the page ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const root = elementById('offer'), alertEl = elementById('offerAlert'), blinkEl = elementById('offerBlink'), sayEl = elementById('offerSay');
-/** The name on his speech bubble: nobody knows who's under the lid till he's out. */
+
 const nameEl = sayEl.querySelector('b')!;
 const named = (who: string) => { nameEl.textContent = who; };
 const lineEl = elementById('offerLine'), pickEl = elementById('offerPick'), liveEl = elementById('offerLive'), captionEl = elementById('offerCaption');
 
-// ---------- sound ----------
-// Through the game's sound engine (audio.ts). The knocking comes from the hatch, out in the world; once he's on, the
-// world goes quiet (its effects, its ambience and its music) and only his sounds play: his effects at the effects'
-// volume, and his bass at the music's.
-/** A note at the old mix's volume (`vol`), his (`cue`) unless it's out in the world (`at`), sliding to `to`. */
+
+
+
+
+
 const note = ({ item, distance, vol, object = {} }: { item: number; distance: number; vol: number; object?: { t?: number; to?: number; type?: OscillatorType; at?: XZ } }) =>
   tone({ f: item, f2: object.to, d: distance, t: object.t, at: object.at, bus: object.at ? 'sfx' : 'cue', type: object.type ?? 'triangle', a: 0.008, v: Math.min(1, vol * 2) });
 const hiss = ({ distance, vol, kind, item, time = 0 }: { distance: number; vol: number; kind: BiquadFilterType; item: number; time?: number }) =>
@@ -67,21 +71,21 @@ const sfx = {
   climb: () => [0, 0.12, 0.24, 0.36].forEach(time => note({ item: 220, distance: 0.05, vol: 0.08, object: { t: time } })),
   // a low mumble rather than a beep
   voice: () => note({ item: between(105, 140), distance: 0.08, vol: 0.17 }),
-  /** The end of a sentence: a lower "hm", a little longer. */
+  
   stop: () => note({ item: between(88, 98), distance: 0.16, vol: 0.17 }),
   puff: () => note({ item: 180, distance: 0.28, vol: 0.1, object: { to: 760 } }),
   calm: () => { note({ item: 620, distance: 0.35, vol: 0.06, object: { to: 140 } }); hiss({ distance: 0.3, vol: 0.03, kind: 'bandpass', item: 900 }); },
   pick: () => { note({ item: 523, distance: 0.07, vol: 0.07 }); note({ item: 784, distance: 0.12, vol: 0.07, object: { t: 0.06 } }); },
   taiko: () => { note({ item: 120, distance: 0.55, vol: 0.6, object: { to: 42, type: 'sine' } }); hiss({ distance: 0.14, vol: 0.3, kind: 'lowpass', item: 420 }); },
-  /** The lid lifted a crack: a creak of old hinges. */
+  
   creak: () => { note({ item: 310, distance: 0.5, vol: 0.05, object: { to: 240, type: 'sawtooth' } }); hiss({ distance: 0.45, vol: 0.03, kind: 'bandpass', item: 1400 }); },
-  /** A shove at the lid from below, or the lid dropping back: a heavy thud, `v` loud. */
+  
   thud: (value: number) => { note({ item: 110, distance: 0.22, vol: 0.4 * value, object: { to: 48, type: 'sine' } }); hiss({ distance: 0.16, vol: 0.18 * value, kind: 'lowpass', item: 700 }); },
-  /** Two thuds from under the hatch, heard from where the player stands. */
+  
   knock: () => { for (const time of [0, 0.16]) note({ item: 150, distance: 0.12, vol: 0.3, object: { t: time, to: 90, type: 'sine', at: HATCH } }); },
 };
 
-/** A sleazy little walking bass from under the dock while he talks, scheduled a moment ahead on the audio clock. */
+// A sleazy little walking bass from under the dock while he talks, scheduled a moment ahead on the audio clock.
 const BASS = [55, 0, 55, 65.41, 0, 73.42, 77.78, 82.41, 98, 0, 82.41, 73.42, 0, 65.41, 55, 0];
 const BASS_STEP = 60 / 92 / 2;
 let bass: { next: number; i: number } | null = null;
@@ -101,7 +105,7 @@ if (!bass || !context || context.state !== 'running') return;
   }
 }
 onAudio(() => onTick(updBass));
-/** True while he's on: the game's music makes room (music.ts). */
+// True while he's on: the game's music makes room (music.ts).
 
 // ---------- what he says ----------
 type Fx = 'puff' | 'calm' | 'shake' | 'glint';
@@ -139,33 +143,30 @@ function answers(asked: boolean): Choice[] {
   ];
 }
 
-// ---------- the scene ----------
-/** The meeting in progress: its clock, what's coming up, and when the hatch burst open (the smoke and light go by it). */
-/** What the player is doing: watching, reading a line, or picking an answer. */
+
+
+
 let mode: 'watch' | 'line' | 'pick' = 'watch';
-/** He climbs out of the hatch and drops back in: his height over time. */
+
 let climb: { from: number; to: number; t: number; dur: number } | null = null;
-/** Night falling, or lifting again after the meeting: from and to, over `dur` seconds (stage.ts setNight). */
+
 let dusk: { from: number; to: number; t: number; dur: number } | null = null;
-/** A shove from under the lid: how hard, and how long ago. */
+
 let shoveAt: { amp: number; t: number } | null = null;
 let standT = 0;
-/** The hatch is out with its "!", waiting for the player to come over; and whether coming to it now brings him out:
- *  once a visit (after any answer, the player has to walk off and come back: before he's met, out of `CLEAR`; after
- *  "Not today", off the hatch, which is where he's called up from then). */
+
 let waiting = false, armed = true;
 let knockT = 0;
-/** How close the player has to come to the hatch for him to come out, and how far off to walk before he'll come out
- *  again (past where the scene leaves the player standing); after "Not today", standing on the hatch (`ON`) calls him. */
+
 const RANGE = 1.7, CLEAR = 2.6, ON = 0.6;
-/** Where he waits under the lid to peek out: his shades just under the lid's edge, in the middle of the ladder as the camera sees it. */
+
 const PEEK = V(HATCH_AT.x - 0.095, FY - 1.085, HATCH_AT.z + 0.12);
-/** The scene's beats, from the first shove (the encounter): the shoves, the blast, him rising, the reveal, his line. */
+
 const SHOVES = [0.6, 2.0], BLAST = 3.4, RISE = BLAST + 0.7, REVEAL = BLAST + 2.6, TALK = BLAST + 5.0;
 
 const at = (dt: number, run: () => void) => { pitchScene.show?.cues.push({ t: pitchScene.show.t + dt, run }); };
 
-/** Can he turn up now? Not in the middle of something else on screen. */
+
 const free = () => stage.n === 2 && !staging() && rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => elementById(id).hidden);
 
 function blink({ on, slow = false }: { on: boolean; slow?: boolean }) {
@@ -173,14 +174,14 @@ function blink({ on, slow = false }: { on: boolean; slow?: boolean }) {
   blinkEl.classList.toggle('on', on);
   if (on) sfx.blink();
 }
-/** A warm flash from the hole as it bursts open, fading. */
+
 function flash() {
   blinkEl.classList.remove('slow');
   blinkEl.classList.add('flash', 'on');
   at(0.05, () => { blinkEl.classList.add('slow'); blinkEl.classList.remove('on'); });
   at(0.6, () => blinkEl.classList.remove('flash'));
 }
-/** A caption over the scene, as in a film. */
+
 function caption(text: string | null) {
   captionEl.classList.toggle('on', !!text);
   if (text) { captionEl.textContent = text; liveEl.textContent = text; }
@@ -197,7 +198,7 @@ function placeHatch() {
   return hatch;
 }
 
-/** Someone's knocking under the hatch, with a "!" over it and an arrow pointing the way. */
+
 function summon() {
   waiting = true;
   placeHatch();
@@ -207,7 +208,7 @@ function summon() {
   toast('Something is knocking under the dock');
 }
 
-/** Knocks from under the lid every couple of seconds, heard from nearby. */
+
 function knock(dt: number) {
   knockT -= dt;
   if (knockT > 0) return;
@@ -216,8 +217,7 @@ function knock(dt: number) {
   sfx.knock();
 }
 
-/** Starts a scene: the blinks, and behind the last of them the player before the hatch, the camera on it, its lights
- *  on, and him, out of sight under it. */
+
 function begin(then: () => void) {
   pitchScene.show = { t: 0, cues: [], blast: null };
   waiting = false;
@@ -252,10 +252,7 @@ function begin(then: () => void) {
   at(1.2, then);
 }
 
-/**
- * The first time, by day: the lid lifts a crack, and in the dark under it a pair of shades catches the light. He
- * wants the chef back tonight. Waiting for nightfall brings him out (the encounter); "Not now" leaves him knocking.
- */
+
 function peek() {
   begin(() => {
     fugu!.visible = true;
@@ -286,7 +283,7 @@ function peek() {
   });
 }
 
-/** He ducks back down out of the crack, and only then the lid drops shut after him (thud, `v` loud). */
+
 function duck(value: number) {
   climb = { from: fugu!.position.y, to: -1.9, t: 0, dur: 0.3 };
   closeTo = 0;
@@ -295,7 +292,7 @@ function duck(value: number) {
   at(0.7, () => sfx.thud(value));
 }
 
-/** He ducks back under, the lid drops, and night falls over the dock; then the encounter. */
+
 function nightfall(again: boolean) {
   mode = 'watch';
   pickEl.hidden = true;
@@ -305,11 +302,7 @@ function nightfall(again: boolean) {
   at(4.2, () => encounter(again));
 }
 
-/**
- * The encounter, at night: two shoves at the lid from below, dust squeezed out round it and the glow through the
- * cracks; the third bursts it open in a flash, with a wall of smoke; he rises out of it on his lift, a black shape
- * against the light from the hole, and as the smoke clears and the light from above finds him, he's himself.
- */
+
 function encounter(again: boolean) {
   const fugu2 = fugu!;
   fugu2.position.set(HATCH.x, -1.9, HATCH.z + 0.05);
@@ -338,12 +331,12 @@ function encounter(again: boolean) {
   at(TALK, () => { startMusic(); say(pitch(again), () => ask(answers(false))); });
 }
 
-/** Standing on his hatch again, after "Not today": night falls, and he comes back up. */
+
 export function meet(again = false) {
   begin(() => nightfall(again));
 }
 
-/** The light out of the hole, the shaft of light over it, his colour and the light from above, through the scene. */
+
 function light(dt: number) {
   const hatch2 = hatch!, time = pitchScene.show!.t, second = pitchScene.show!.blast === null ? -1 : time - pitchScene.show!.blast;
   if (shoveAt) shoveAt.t += dt;
@@ -351,7 +344,7 @@ function light(dt: number) {
   hatch2.jolt = second < 0 ? scale : 0;
   const flick = 1 + 0.12 * Math.sin(time * 23) + 0.08 * Math.sin(time * 61);
   // before the blast, a glow through the cracks as the lid's thrown up; after, a blaze dying back to a glow
-  const glow = second < 0 ? 0.06 * nightK() + (scale / 0.36) * 1.1 : (second < 0.25 ? 4 - 9.6 * second : Math.max(0.75, 1.6 - 0.28 * (second - 0.25))) * flick;
+  const glow = second < 0 ? 0.06 * nightK() + (scale / 0.36) * 1.1 : (second < GLOW_SECOND_THRESHOLD ? 4 - 9.6 * second : Math.max(0.75, 1.6 - 0.28 * (second - 0.25))) * flick;
   const reveal = second < 0 ? 0 : ease((second - (REVEAL - BLAST)) / 2.2);
   const dim = 1 - 0.55 * reveal;
   hatch2.light.intensity = glow * 7 * dim;
@@ -362,9 +355,9 @@ function light(dt: number) {
   offerCam.near = second < 0 ? 0 : ease((second - (REVEAL - BLAST)) / 4);
   offerCam.creep = second < 0 ? 0 : ease((second - (REVEAL - BLAST) - 4) / 14);
 }
-/** How far the lid's thrown up by a shove: up fast, slammed back down, a bounce or two. */
+
 function shoveCurve(first: number, amp: number) {
-  if (first < 0.07) return amp * Math.sin(first / 0.07 * Math.PI / 2);
+  if (first < SHOVE_CURVE_FIRST_THRESHOLD) return amp * Math.sin(first / 0.07 * Math.PI / 2);
   const second = first - 0.07;
   return amp * Math.exp(-second * 9) * Math.abs(Math.cos(second * 15));
 }
@@ -373,7 +366,7 @@ const ease = (factor: number) => { factor = Math.min(1, Math.max(0, factor)); re
 // ---------- talking ----------
 let lines: Line[] = [];
 let then: (() => void) | null = null;
-/** The line being typed out: how many letters are showing, and how long until the next. */
+// The line being typed out: how many letters are showing, and how long until the next.
 let typing: { text: string; n: number; wait: number } | null = null;
 
 function say(ls: Line[], next: () => void) {
@@ -403,9 +396,9 @@ function nextLine() {
   fugu!.talking = true;
 }
 
-/** Seconds per letter, and the pauses: only a breath at a comma (a list rattles off), and a beat at a full stop. */
+// Seconds per letter, and the pauses: only a breath at a comma (a list rattles off), and a beat at a full stop.
 const LETTER = 0.042, COMMA = 0.09, STOP = 0.75;
-/** Types the line out a letter at a time, with a blip of his voice, pausing at commas and coming down on full stops. */
+
 function typeOn(dt: number) {
   if (!typing || typing.n >= typing.text.length) return;
   typing.wait -= dt;
@@ -427,13 +420,13 @@ function typeOn(dt: number) {
   if (typing.n >= typing.text.length) { sayEl.classList.add('done'); fugu!.talking = false; }
 }
 
-/** The line so far, and the rest of it held in place unseen (so the centred line doesn't shift as it types). */
+// The line so far, and the rest of it held in place unseen (so the centred line doesn't shift as it types).
 function shown(said: string, rest: string) {
   lineEl.textContent = said;
   lineEl.dataset.rest = rest;
 }
 
-/** A tap or a key: shows the whole line, or moves on to the next. */
+
 function advance() {
   if (mode !== 'line' || !typing) return;
   if (typing.n < typing.text.length) {
@@ -458,7 +451,7 @@ function ask(cs: Choice[]) {
   (pickEl.firstChild as HTMLElement).focus({ preventScroll: true });
 }
 
-/** His answer to the player's: into the ring with a bang, or back down the hatch. */
+
 function finish(answer: 1 | 2) {
   mode = 'watch';
   offer.answer = Math.max(offer.answer, answer) as 1 | 2;
@@ -475,7 +468,7 @@ function finish(answer: 1 | 2) {
   }
 }
 
-/** Back to the game. */
+
 function leave(news: string) {
   closeTo = 0;
   pitchScene.show = null; mode = 'watch'; climb = null; shoveAt = null;
@@ -526,7 +519,7 @@ export function updOffer(dt: number) {
     } else if (offer.answer === 1 && armed && free() && distance < ON * ON) {
       // standing on the hatch for a moment brings him back up (once he's in, it's the way down to the ring: stage.ts)
       standT += dt;
-      if (standT > 0.8) meet(true);
+      if (standT > UPD_OFFER_STAND_T_THRESHOLD) meet(true);
     } else standT = 0;
     return;
   }
@@ -539,7 +532,7 @@ export function updOffer(dt: number) {
     climb.t += dt;
     const factor2 = Math.min(1, climb.t / climb.dur);
     // smoothly, on the lift: easing off, rising, and slowing to a stop
-    const entry = factor2 < 0.5 ? 2 * factor2 * factor2 : 1 - 2 * (1 - factor2) * (1 - factor2);
+    const entry = factor2 < ENTRY_FACTOR_THRESHOLD ? 2 * factor2 * factor2 : 1 - 2 * (1 - factor2) * (1 - factor2);
     fugu.position.y = climb.from + (climb.to - climb.from) * entry;
     if (factor2 >= 1) climb = null;
   }
@@ -550,14 +543,14 @@ export function updOffer(dt: number) {
   typeOn(dt);
 }
 
-// The camera looks out across the dock from the restaurant's side, past the player's shoulder at him, north-west
-// over the water, with the sea behind him; it pulls back a little on a phone held upright.
+
+
 const toScreen = (vector: Vector3) => {
   const vector2 = vector.clone().project(camera);
   return { x: (vector2.x + 1) / 2 * viewSize.w, y: (1 - vector2.y) / 2 * viewSize.h };
 };
 const near = V(0, 0, 0), ots = V(0, 0, 0);
-/** Puts the camera's view and the "!", speech bubble and spotlight in place for this frame (main.ts). */
+
 export function drawOffer() {
   const back = cameraScale() > 1 ? 1.35 : 1;
   // (pulling back up and aside more than back, which would put it in the restaurant's front beam)
@@ -569,9 +562,9 @@ export function drawOffer() {
     offerCam.pos.lerp(near.set(HATCH.x + 1.45 * back, HATCH.y + 1.3 * back, HATCH.z + 0.1 + 2.45 * back), close2);
     offerCam.look.lerp(near.set(HATCH.x - 0.1, HATCH.y + 0.1, HATCH.z - 0.1), close2);
   }
-  // the reveal: a slow move round behind the chef, low over their right shoulder and looking up at him: him on the
-  // right third, eye to eye with the chef, the sea and the moon behind him (on a phone, further back and nearer the
-  // middle); then creeping in on him as he talks
+  
+  
+  
   const near2 = offerCam.near;
   if (near2 > 0) {
     const phone = cameraScale() > 1;
@@ -595,7 +588,7 @@ export function drawOffer() {
   sayEl.style.setProperty('--tail', Math.max(22, Math.min(offsetWidth2 - 22, head.x - x)) + 'px');
 }
 
-/** Restores a saved answer: the hatch is shut till the player's in, then open. */
+
 export function loadOffer(answer: number) {
   offer.answer = (Math.min(2, Math.max(0, answer)) | 0) as 0 | 1 | 2;
   if (!stage3On()) return;
@@ -604,8 +597,8 @@ export function loadOffer(answer: number) {
   hatch2.light.visible = hatch2.openTo > 0;
   hatch2.update(0);
 }
-// The hatch is always in the dock, shut, from the very start: nobody knocks on it till the restaurant's all built
-// (stage 2). Until stage 3 is open (flags.ts), there's no hatch at all.
+
+
 if (stage3On()) placeHatch();
 
 window.addEventListener('keydown', event => {

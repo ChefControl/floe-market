@@ -1,4 +1,4 @@
-// The fish side of the chain (fish -> slices -> counters or the chefs), the runner, the sled window and the takeout kiosk.
+
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
 

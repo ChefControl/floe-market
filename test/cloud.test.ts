@@ -1,5 +1,5 @@
-// Cloud saves: signing in with Google, and keeping this device's game and the account's in line. Firebase is
-// replaced by a fake account service that keeps saves in memory.
+
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET, type SaveFixture } from './helpers';
 
@@ -62,10 +62,7 @@ const SAVE_KEY = 'floe-market-v1', LINK_KEY = 'floe-cloud', NOTE_KEY = 'floe-clo
 const local = () => localStorage.getItem(SAVE_KEY)!;
 const link = () => JSON.parse(localStorage.getItem(LINK_KEY)!) as { uid: string; on: boolean; base: number };
 
-/**
- * Loads a game (saved once, as the autosave would), and the cloud module with page reloads caught. `again` is a
- * reload: the game from storage, and the cloud's own notes kept (loadGame clears storage otherwise).
- */
+
 async function start({ save, again = false }: { save?: SaveFixture; again?: boolean } = {}) {
   const kept = again ? [LINK_KEY, NOTE_KEY].map(key2 => [key2, localStorage.getItem(key2)] as const) : [];
   const game = await loadGame(again ? local() : save);
@@ -76,7 +73,7 @@ async function start({ save, again = false }: { save?: SaveFixture; again?: bool
   cloud2.cloud.reload = reload;
   return { g: game, c: cloud2, reload };
 }
-/** A save with real progress, as another device would have made it. */
+
 async function otherGame(money: number) {
   const game = await loadGame({ money, tiles: bought(...MARKET, 'sushi') });
   game.saveMod.save();
@@ -125,8 +122,8 @@ describe('cloud saves', () => {
     await signIn(c);
     await vi.waitFor(() => expect(reload).toHaveBeenCalled());
     expect(local()).toBe(theirs);
-    expect(elementById('cloudPick').hidden).toBe(true); // nothing here worth asking about
-    // after the reload: the cloud's game, and a note about it
+    expect(elementById('cloudPick').hidden).toBe(true); 
+    
     const next = await start({ save: undefined, again: true });
     expect(next.g.wallet.money).toBe(9000);
     next.c.initCloud();
@@ -337,7 +334,7 @@ describe('cloud saves', () => {
 
 describe('the scoreboard', () => {
   const rows = () => [...elementById('scoresList').children].map(li => li.textContent);
-  /** The game and the cloud module, with the scoreboard button wired up. */
+  
   async function board(save?: SaveFixture) {
     const started = await start({ save });
     const scores2 = await import('../src/scores');
@@ -468,7 +465,7 @@ describe('the scoreboard', () => {
 
 describe('showing on the scoreboards', () => {
   const toggle = () => elementById('boardsToggle') as HTMLButtonElement;
-  /** A signed-in player with a best and a worst bet, both up, and the cloud's menu open. */
+  
   async function onBoth() {
     const started = await start({ save: { money: 300 } });
     const { scoreBet } = await import('../src/worstBet');

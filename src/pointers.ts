@@ -1,30 +1,30 @@
-// Arrows at the edge of the screen pointing the way to something new (an upgrade tile that has just appeared) while
-// it's off-screen. Each goes once the player has had it in view for a moment, or once it's gone. The tutorial
-// (tutorial.ts) uses the same edge of the screen.
+
+
+
 import { camera } from './render';
 import { V } from './util';
 import { viewSize } from './viewSize';
 
 interface Mark {
   at: { x: number; y: number; z: number };
-  /** False once there's nothing to point to any more (the tile was bought). */
+  
   alive: () => boolean;
   el: HTMLElement;
   arrow: HTMLElement;
-  /** Seconds it's been in view. */
+  
   seen: number;
 }
 
-/** Seconds something must be in view before it no longer needs pointing to. */
+// Seconds something must be in view before it no longer needs pointing to.
 const SEEN = 1;
-/** How far the arrows keep in from the edges of the screen. */
+// How far the arrows keep in from the edges of the screen.
 const EDGE = 34;
 
 const marks: Mark[] = [];
 const box = document.getElementById('pointers')!;
 const blockers = ['hud', 'corner'].map(id => document.getElementById(id)!);
 
-/** Points to `at` (labelled with `icon`) until the player has seen it, or until `alive` says it's gone. */
+// Points to `at` (labelled with `icon`) until the player has seen it, or until `alive` says it's gone.
 export function pointAt(at: { x: number; y: number; z: number }, icon: string, alive: () => boolean) {
   const el = document.createElement('div');
   el.className = 'ptr';
@@ -35,8 +35,7 @@ export function pointAt(at: { x: number; y: number; z: number }, icon: string, a
   marks.push({ at, alive, el, arrow: el.firstChild as HTMLElement, seen: 0 });
 }
 
-/** Where something in the world is on screen: `x`, `y` in pixels if it's `inView`, or else at the edge of the screen
- *  towards it, clear of the HUD; `angle` is the way to it from the middle of the screen. */
+
 export function onScreen(at: { x: number; y: number; z: number }) {
   const width = viewSize.w, height = viewSize.h, cx = width / 2, cy = height / 2;
   const vector = V(at.x, at.y, at.z).project(camera);

@@ -1,18 +1,16 @@
-// Stage 2's pacing: the balance bot plays a fresh game, and every minute of Floe Sushi says what it earned and what held
-// the restaurant up (docs/balance.md, "Reading the bottleneck"). Slow, so it only runs on demand:
-//   SIM=1 SIM_OUT=s2.txt npx vitest run test/stage2.sim.test.ts
-// SIM_MINUTES (default 50) to play longer; SIM_RICE=0 leaves the rice to the farmer and the runners once there's a farmer;
-// to try a price list without editing it, S2_SET='{"farmer":{"cost":6000}}' changes tiles (`stars: 0` drops a rating
-// requirement) and S2_ORDER=paddy,farmer,... puts stage 2's tiles in that order.
+
+
+
+
+
+
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { mmss, play, STYLE } from './bot';
 import { loadGame } from './helpers';
 
-/** Each minute's ticks, and how many of them saw: chefs idle and diners waiting with no rice in the kitchen, every seat
- *  taken, a chef idle, the player carrying rice or out on the farm; runner-ticks, and of those, a runner with nothing
- *  to do (at a full tray, or at the pile with nothing to fetch); and diners waiting, summed. */
+
 interface Minute { n: number; rice: number; seats: number; chef: number; hands: number; runN: number; runIdle: number; waiting: number }
 
 describe.runIf(process.env.SIM)('stage 2 pacing', () => {

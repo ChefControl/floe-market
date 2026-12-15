@@ -1,33 +1,35 @@
-// The referee (gyoji) in the cellar's ring (stage 3), built as the game's people are (characters.ts): a 0.2 head at
-// 1.03 with their dot eyes, ears and nose, arms on pivots at the shoulders. Dressed as a gyoji is: a tall black
-// lacquered eboshi tied under the chin, a robe crossed over at the front with a white collar and the wide square
-// sleeves hanging from the arms, a sash, the hakama flaring to his feet and white tabi under its hem; tassels (kikuto)
-// on his chest and sleeves; and his war fan (gunbai), lacquered, gold-rimmed, a cord and tassel off its handle, in his
-// right hand. He's Mr. Fugu's own: his crest, a puffer, is on the robe and on the fan. The hakama is on its own, so it can shorten and spread as he crouches (dohyo.ts).
+
+
+
+
+
+
 import { CylinderGeometry, Group, Matrix4, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three';
 import { Build, detail, dice, K, quietly, rbox, shade, tube } from './kit';
 import { G } from './render';
 
-/** Mr. Fugu's own referee: in indigo with a white pattern, gold tassels and trim, the house's crest (a puffer in a white
- *  ring) on his chest and sleeves and a gold puffer, spines out, on the black lacquer of his fan. */
+const GYOJI_MODEL_ROW_LIMIT = 3;
+const ARMS_STEP_COUNT = 8;
+
+
+
 const ROBE_C = 0x24325E, PATTERN = 0xF2EEE2, GOLD = 0xF2C14E, FAN = 0x15141A;
-/** How far down the arm his sleeves hang (to a little above the knee). */
+
 const SLEEVE = 0.4;
 const SKIN = 0xF0C6A0, INK = 0x1B2733, LACQUER = 0x111014, WHITE = 0xF4F1EA;
-/** The head, as the people's: a 0.2 ball at (0, 1.03, 0.05), +z the face. */
+
 const HEAD = { y: 1.03, z: 0.05 };
-/** A shape placed by a matrix, for what's turned about two axes in an order Build.add's Euler can't give. */
+
 const put = ({ build, geo, color, matrix }: { build: Build; geo: BufferGeometry; color: number; matrix: Matrix4 }) => build.pieces.push({ geo, c: color, m: matrix });
 const turned = ({ x, y, z, ry, rx, sx, sy, sz }: { x: number; y: number; z: number; ry: number; rx: number; sx: number; sy: number; sz: number }) =>
   new Matrix4().makeTranslation(x, y, z).multiply(new Matrix4().makeRotationY(ry)).multiply(new Matrix4().makeRotationX(rx)).multiply(new Matrix4().makeScale(sx, sy, sz));
 
-/** The hakama: from the waist (0.58 up) flaring to the floor, its pleats down the front, and the tabi under its hem. */
+
 const HAKAMA = { top: 0.58, rt: 0.25, rb: 0.36 };
-/** The robe: from inside the hakama up to the shoulders, a little fuller than a person's body. */
+
 const ROBE = { y0: 0.42, y1: 0.92, rb: 0.27, rt: 0.235 };
 
-/** The referee: `root` stands him (its feet at 0, facing +z), `body` bends him, `hakama` crouches, and
- *  `arms` are his left and right (the fan's in the right, arms[1]). */
+
 export function gyojiModel() {
   const root = new Group(), body = new Group(), hakama = new Group();
   const crownGeo = new SphereGeometry(0.21, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.3), dotGeo = new SphereGeometry(1, 6, 4);
@@ -53,14 +55,14 @@ export function gyojiModel() {
   second.add({ geo: tube({ top: ROBE.rt, bottom: ROBE.rb, height: ROBE.y1 - ROBE.y0, sides: 10 }), color: robe, x: 0, y: (ROBE.y0 + ROBE.y1) / 2, z: 0 });
   second.add({ geo: K.dome, color: robe, x: 0, y: ROBE.y1, z: 0, rot: null, scale: [ROBE.rt, 0.09, ROBE.rt] });
   const lean = Math.atan2(ROBE.rb - ROBE.rt, ROBE.y1 - ROBE.y0);
-  /** On the robe's front, `x` across at `y` up, turned `rz` in its plane. */
+  
   const front = ({ geo, color, x, y, rz, sx, sy, sz, out = 0.006 }: { geo: BufferGeometry; color: number; x: number; y: number; rz: number; sx: number; sy: number; sz: number; out?: number }) => {
     const radius2 = ROBE.rt + (ROBE.y1 - y) / (ROBE.y1 - ROBE.y0) * (ROBE.rb - ROBE.rt), z = Math.sqrt(Math.max(0, radius2 * radius2 - x * x)) + out;
     put({ build: second, geo, color, matrix: new Matrix4().makeTranslation(x, y, z).multiply(new Matrix4().makeRotationY(Math.asin(x / radius2))).multiply(new Matrix4().makeRotationX(-lean))
       .multiply(new Matrix4().makeRotationZ(rz)).multiply(new Matrix4().makeScale(sx, sy, sz)) });
   };
-  // the collar: white, crossed left over right down to the sash
-  // (in short lengths, each lying on the robe where it is, from the neck down to where the two cross)
+  
+  
   for (const scale2 of [-1, 1]) {
     const x0 = scale2 * 0.11, y0 = 0.91, x1 = -scale2 * 0.02, y1 = 0.6, count = 4, len = Math.hypot(x1 - x0, y1 - y0) / count, rz = Math.atan2(x0 - x1, y0 - y1);
     for (let i = 0; i < count; i++) {
@@ -69,7 +71,7 @@ export function gyojiModel() {
     }
   }
   // the pattern over it: small diamonds, in rows
-  for (let row = 0; row < 3; row++) for (const x of [-0.16, 0.16]) front({ geo: G.box, color: PATTERN, x: x + (row % 2 ? 0.04 : -0.04), y: 0.84 - row * 0.12, rz: Math.PI / 4, sx: 0.03, sy: 0.03, sz: 0.008 });
+  for (let row = 0; row < GYOJI_MODEL_ROW_LIMIT; row++) for (const x of [-0.16, 0.16]) front({ geo: G.box, color: PATTERN, x: x + (row % 2 ? 0.04 : -0.04), y: 0.84 - row * 0.12, rz: Math.PI / 4, sx: 0.03, sy: 0.03, sz: 0.008 });
   // the sash at the waist, and the hakama's tie knotted at the front
   second.add({ geo: tube({ top: ROBE.rb - 0.012, bottom: ROBE.rb - 0.008, height: 0.07, sides: 10, open: true }), color: PATTERN, x: 0, y: HAKAMA.top + 0.02, z: 0, rot: null, scale: [1.06, 1, 1.06] });
   second.add({ geo: rbox({ width: 0.1, height: 0.05, depth: 0.04, radius: 0.012 }), color: shade(PATTERN, 0.8), x: 0, y: HAKAMA.top + 0.02, z: 0.27 });
@@ -97,8 +99,8 @@ export function gyojiModel() {
   put({ build: second, geo: G.box, color: 0x2E2C34, matrix: turned({ x: 0, y: HEAD.y + 0.27, z: HEAD.z - 0.012, ry: 0, rx: -0.36, sx: 0.012, sy: 0.24, sz: 0.01 }) });
   put({ build: second, geo: cordGeo, color: shade(robe, 0.6), matrix: turned({ x: 0, y: HEAD.y - 0.03, z: HEAD.z + 0.02, ry: 0, rx: Math.PI, sx: 1.04, sy: 1.12, sz: 1 }) });
   body.add(second.mesh({ cast: true }));
-  // High's finer things (graphics.ts), on dice of their own: the bow his sash is tied in, its ends hanging, and a pleat
-  // of white at his collar's back
+  
+  
   const fine = quietly(() => {
     const build2 = new Build();
     for (const scale5 of [-1, 1]) {
@@ -135,7 +137,7 @@ export function gyojiModel() {
       ab.add({ geo: gourdGeo, color: FAN, x: 0, y: -0.71, z: 0.03, rot: [Math.PI / 2, 0, 0], scale: [0.118, 0.028, 0.133] });
       // (the house's puffer on its face, spines out)
       ab.add({ geo: dotGeo, color: GOLD, x: 0, y: -0.71, z: 0.048, rot: null, scale: [0.06, 0.055, 0.01] });
-      for (let index = 0; index < 8; index++) { const angle = index / 8 * Math.PI * 2; ab.add({ geo: dotGeo, color: GOLD, x: Math.cos(angle) * 0.075, y: -0.71 + Math.sin(angle) * 0.07, z: 0.046, rot: null, scale: 0.011 }); }
+      for (let index = 0; index < ARMS_STEP_COUNT; index++) { const angle = index / 8 * Math.PI * 2; ab.add({ geo: dotGeo, color: GOLD, x: Math.cos(angle) * 0.075, y: -0.71 + Math.sin(angle) * 0.07, z: 0.046, rot: null, scale: 0.011 }); }
       // the cord off the handle, and its tassel
       ab.add({ geo: tube({ top: 0.005, bottom: 0.005, height: 0.16, sides: 4 }), color: GOLD, x: 0.03, y: -0.62, z: -0.02, rot: [0, 0, 0.25] });
       ab.add({ geo: tube({ top: 0.012, bottom: 0.025, height: 0.07, sides: 6 }), color: GOLD, x: 0.05, y: -0.72, z: -0.02 });

@@ -1,5 +1,5 @@
-// One simulation step for everything in the world. main.ts adds the camera and rendering on top;
-// tests call tick() directly to drive the game without a render loop.
+
+
 import { updAmbience } from './ambience';
 import { hushWorld, updAudio } from './audio';
 import { updCasino } from './casino';
@@ -46,6 +46,10 @@ import { updAuto, updStars } from './unlocks';
 import { updBeach } from './beach';
 import { updFloes } from './world';
 
+const AWAY_STAGE_N_VALUE = 3;
+const TICK_STAGE_N_VALUE = 3;
+
+
 let time = 0;
 
 export function tick(dt: number) {
@@ -54,17 +58,17 @@ export function tick(dt: number) {
   // a dialog of the UI kit over the game, dimming it (uiKit.ts): everything waits for the player
   if (paused()) return;
   time += dt;
-  // Through Mr. Fugu's scenes (offer.ts) the world holds still around him: nobody hauls, fishes, drives, eats or
-  // grows, and the seasons wait. Only the light, the sea and its fish (and any catch already in the air, which lands),
-  // the sound and the scene itself go on.
-  // (as they do while Slick Eddie's coin is up at the gong, gong.ts: the boss's crowd waits at the door, and his bell)
+  
+  
+  
+  
   const coin = coinUp(), held = offerPlaying() || coin;
   // (the balance sims leave out what only draws, moves or sounds: headless.ts)
   const live = !headless.on;
-  // Down in the cellar in stage 3, the world up top holds still: nobody sees it (levelCull.ts), so its fishing, boats,
-  // customers, crew, counters and farm wait where they are, and what its tills would take comes in at a steady rate
-  // instead (front.ts). As the cellar does while the player's up there (ring.ts).
-  const away = stage.n === 3 && level.down && !staging(), world = live && !away;
+  
+  
+  
+  const away = stage.n === AWAY_STAGE_N_VALUE && level.down && !staging(), world = live && !away;
   updTills({ dt, away });
   if (coin) updCoin(dt);
   updPlayer(dt);
@@ -83,15 +87,15 @@ export function tick(dt: number) {
     if (world) updNeeds(dt);
     if (world) updGarden(dt);
     // stage 3: the ring under the dock, and the ladder down to it
-    if (stage.n === 3) {
+    if (stage.n === TICK_STAGE_N_VALUE) {
       updRing(dt);
       if (live) updRingSound(dt);
       updLadder(dt);
       updCookButton();
     }
   }
-  // While he's on, the world winds down rather than stopping dead: what's in the air lands, and the cars finish their
-  // drive (nobody new pulls in, or passes by, and nobody waiting loses patience); everyone else holds still.
+  
+  
   calm.on = held;
   if (world) COUNTERS.forEach(counter => updCounter(counter, dt));
   if (world) updLeaving(dt);
@@ -103,8 +107,8 @@ export function tick(dt: number) {
   if (world) updHorizon(dt);
   if (world) updFloes(time, player.g.position);
   if (!held) {
-    // (nothing falls in the cellar)
-    // the seasons turn up in the world; down in the cellar, nobody hears about it
+    
+    
     if (updSeason(dt, player.g.position, level.down ? 1 : rainIntensity()) && !level.down) { toast(SEASON_INFO[current()].news, 'season'); seasonSting(current()); }
     if (world) updFarm(dt);
   }
@@ -117,8 +121,8 @@ export function tick(dt: number) {
   if (live) updBakes(dt);
   if (world) updRoof(dt, player.g.position, staging());
   updOffer(dt);
-  // (and through his scenes, the scenes on the way south in the cellar (southDoor.ts), and the Family introducing
-  // themselves (meet.ts), the world's own sounds go quiet)
+  
+  
   hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
   if (live) updAudio(dt, player.g.position);
   if (live) updAmbience();

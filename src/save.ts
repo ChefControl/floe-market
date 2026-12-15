@@ -1,8 +1,8 @@
 import { SAVE_KEY, deviceStore, isStale, markStale, onSaveRequest } from './deviceSave';
 export { SAVE_KEY, deviceStore, isStale, replaceSave, wipeSave } from './deviceSave';
-// Progress persistence on the device (cloud.ts syncs it with an account, for players who sign in). Saves are
-// versioned so game updates never reset progress, and a second tab can't overwrite newer progress with an older
-// copy of the game.
+
+
+
 import { C1, repriceFish, SLED, TAKEOUT, type Counter } from './counters';
 import { choice, readLook, setLook, type Choice } from './customize';
 import { MODS, mods, type ModId } from './economy';
@@ -31,95 +31,98 @@ import { learntLessons, loadLessons } from './tutorial';
 import { applyUnlock, redrawTile, syncRingTiles, tiles, updStars } from './unlocks';
 import { wallet } from './wallet';
 
-/** An unreadable save is copied here before starting over, so it can still be recovered by hand. */
+const BASE_RADIUS_LIMIT = 5;
+const BASE_THRESHOLD_LIMIT = 6;
+const MIGRATE_THRESHOLD_LIMIT = 4;
+const FACTOR_THRESHOLD_LIMIT = 7;
+const DATA_STAGE_N_VALUE = 3;
+const FILL_CASH_ITEMS_LENGTH = 60;
+const LOAD_STAGE_N_VALUE = 3;
+
+
+// An unreadable save is copied here before starting over, so it can still be recovered by hand.
 export const BACKUP_KEY = 'floe-market-backup';
 const VERSION = 7;
 
 export interface SaveData {
   v: number;
-  /** When it was written (ms since epoch). */
+  // When it was written (ms since epoch).
   savedAt: number;
   money: number;
-  /** The most cash this game has held at once. */
+  
   best: number;
-  /** Upgrades: paid in so far, bought, and whether the star requirement was met. */
+  // Upgrades: paid in so far, bought, and whether the star requirement was met.
   tiles: { id: string; paid: number; done: boolean; open: boolean }[];
-  /** Levels bought of the repeatable upgrades (price, marketing, crew), by id. */
+  
   mods: Partial<Record<ModId, number>>;
-  /** Latest customer reviews (1–5★), oldest first. */
+  
   reviews: number[];
-  /** Fish slices (fillets) on the pile and in the player's arms, and bags of rice in the player's arms. */
+  
   pile: number;
   back: number;
   backRice: number;
-  /** Stage 1: fillets on the walk-up counter and the sled window, and their uncollected cash. */
+  
   c1: number;
   c1c: number;
   c2: number;
   c2c: number;
-  /** Stage 2: fish slices and bags of rice waiting on the kitchen line. */
+  
   fish: number;
   rice: number;
-  /** Sushi plates made and not yet eaten. */
+  
   plates: number;
-  /** Uncollected cash at the register (including diners' unpaid bills). */
+  
   cash: number;
-  /** Boxes at the takeout kiosk, and its uncollected cash. */
+  
   boxes: number;
   tcash: number;
-  /** Bags of rice harvested and not yet in the rice pot. */
+  
   field: number;
-  /** The season (0 winter, 1 spring, 2 summer, 3 autumn), and how many seconds into it. */
+  
   season: number;
   seasonT: number;
-  /** Presents left at her door, and what's been paid toward the next one. */
+  
   presents: number;
   presentPaid: number;
-  /** Mr. Fugu's offer: 0 not met yet, 1 turned down for now, 2 in. */
+  
   fugu: number;
-  /** Stage 3: down in the cellar (1) or up in the world (0), what the player's carrying down there, by kind (raw and
-   *  ready rice and fish, mushrooms, bowls and mushroom bowls), and the cellar itself (fight.ts's, read back by its
-   *  fightFrom: anything that doesn't read back starts it fresh). */
+  
   level: number;
   hands: Hands;
   ring: unknown;
-  /** Stage 3: the cash from upstairs waiting in the restaurant's till until the buyout (front.ts); null in a save from
-   *  before it, which brought that cash down into the cellar as chips. */
+  
   till: number | null;
-  /** How the player looks (customize.ts). Older saves have none, and keep the device's. */
+  // How the player looks (customize.ts). Older saves have none, and keep the device's.
   look?: Choice;
-  /** What the tutorial has shown this player (tutorial.ts), so it isn't shown again on another device; null in a save
-   *  from before the tutorial, whose lessons are counted from what it has done. */
+  
   learnt: string[] | null;
-  /** The best paddle rally on the beach (beach.ts), saved as `matkot`; none in a save from before it. */
+  
   matkot?: number;
 }
 export type Hands = Record<'rice' | 'fish' | 'rrice' | 'cfish' | 'mush' | 'bowl' | 'mbowl', number>;
 const HANDS: (keyof Hands)[] = ['rice', 'fish', 'rrice', 'cfish', 'mush', 'bowl', 'mbowl'];
-/** What the player carries down in the cellar, whatever came out of storage. */
+
 function handsFrom(raw: unknown): Hands {
   const record = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>;
   return Object.fromEntries(HANDS.map(factor => [factor, num(record[factor])])) as Hands;
 }
 
 
-/** The market's upgrades, and v3's restaurant and its upgrades, for migrating old saves. */
+
 const MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 'net'];
-/** The market's upgrades added since then. Saves that had finished the market before get them free. (The third runner
- *  was one too, till it moved to stage 2.) */
+
 const LATER = ['runner2'];
-/** Stage 2's upgrades, and what v7 multiplied all stage 2's money by: a save from before, in the middle of stage 2,
- *  has its cash (and what it's paid toward a tile) multiplied too, so it keeps its place. */
+
 const STAGE2 = ['paddy', 'farmer', 'seats', 'chef', 'tables', 'plot2', 'runner3', 'chef3', 'tables2', 'plot3', 'kiosk', 'porter', 'premium', 'dohyo'];
 const STAGE2_RAISE = 10;
 const OLD_SUSHI = ['sushi', 'seats', 'chef', 'premium'];
-/** What v3's restaurant charged for a plate. */
+
 const OLD_PLATE = 12;
 
-/** Non-negative whole number, whatever came out of storage. */
+
 const num = (value: unknown) => Math.max(0, Math.floor(Number(value))) || 0;
 
-/** Brings a save from any version up to the current format. Throws if it isn't a save at all. */
+
 export function migrate(raw: unknown): SaveData {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('not a save');
   const record = raw as Record<string, unknown>;
@@ -137,21 +140,21 @@ export function migrate(raw: unknown): SaveData {
   const base = {
     v: VERSION,
     savedAt: num(record.savedAt),
-    reviews: (Array.isArray(record.reviews) ? record.reviews : []).map(Number).filter(radius => radius >= 1 && radius <= 5).map(Math.round).slice(-WINDOW),
+    reviews: (Array.isArray(record.reviews) ? record.reviews : []).map(Number).filter(radius => radius >= 1 && radius <= BASE_RADIUS_LIMIT).map(Math.round).slice(-WINDOW),
     pile: num(record.pile), back: num(record.back), mods: modLevels,
     // saves from before the seasons start in winter, the way the game always looked
     season: num(record.season) % SEASONS.length, seasonT: Math.min(num(record.seasonT), SEASON_LEN - 1),
     fugu: Math.min(num(record.fugu), 2),
     // (v5's ring was the first design's, the stable and the book: it starts over as fight night's)
-    level: Math.min(num(record.level), 1), hands: handsFrom(record.hands ?? { bowl: record.backBowls }), ring: num(record.v) >= 6 ? record.ring : null,
+    level: Math.min(num(record.level), 1), hands: handsFrom(record.hands ?? { bowl: record.backBowls }), ring: num(record.v) >= BASE_THRESHOLD_LIMIT ? record.ring : null,
     presents: num(record.presents), presentPaid: Math.min(num(record.presentPaid), PRESENT.cost - 1),
     look: readLook(record.look) ?? undefined,
     learnt: Array.isArray(record.learnt) ? record.learnt.map(String) : null,
     matkot: num(record.matkot),
     till: record.till == null ? null : num(record.till),
   };
-  if (num(record.v) >= 4) {
-    const factor = num(record.v) < 7 && done('sushi') && !done('dohyo') ? STAGE2_RAISE : 1;
+  if (num(record.v) >= MIGRATE_THRESHOLD_LIMIT) {
+    const factor = num(record.v) < FACTOR_THRESHOLD_LIMIT && done('sushi') && !done('dohyo') ? STAGE2_RAISE : 1;
     return {
       ...base, money: num(record.money) * factor, best: Math.max(num(record.best), num(record.money)) * factor,
       tiles: factor === 1 ? tileList : tileList.map(time => (STAGE2.includes(time.id) && !time.done ? { ...time, paid: time.paid * factor } : time)), backRice: num(record.backRice),
@@ -160,10 +163,10 @@ export function migrate(raw: unknown): SaveData {
       boxes: num(record.boxes), tcash: num(record.tcash) * factor, field: num(record.field),
     };
   }
-  // v1–v3 were the fish market, with (v3) an optional restaurant west of the dock and its upgrades. Players who
-  // had that restaurant and every market upgrade go straight to stage 2 and keep its upgrades: the old kitchen's
-  // fillets and the counters' leftovers become fish for the chefs, and the cash moves to the register. Everyone
-  // else stays in stage 1 and gets back what they spent on the old restaurant, its cash and its unsold plates.
+  
+  
+  
+  
   const oldSushi = (time: { id: string }) => OLD_SUSHI.includes(time.id);
   const factor2 = num(record.k), kp = num(record.kp), rc = num(record.rc);
   const empty = { backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0, fish: 0, rice: 0, plates: 0, cash: 0, boxes: 0, tcash: 0, field: 0 };
@@ -184,11 +187,11 @@ export function migrate(raw: unknown): SaveData {
   };
 }
 
-// ---------- one writer at a time ----------
-/** The save exactly as this tab last read or wrote it. Anything else in storage means another tab saved since. */
+
+
 let lastSeen: string | null = null;
 
-/** Asks the browser not to evict our storage when space runs low. Some browsers ask the player. */
+// Asks the browser not to evict our storage when space runs low. Some browsers ask the player.
 let askedPersist = false;
 function requestPersistentStorage() {
   askedPersist = true;
@@ -198,14 +201,14 @@ function requestPersistentStorage() {
 
 // ---------- save / load ----------
 const cashSum = (cash: Holder) => cash.all().reduce((total, mesh) => total + billValue(mesh), 0);
-/** Fillets on an open counter, counting what its customers are holding but haven't paid for yet. */
+
 const onCounter = (counter: Counter) => counter.enabled ? counter.stock.count2 + counter.queue.reduce((total, customer) => total + customer.hands.count2, 0) : 0;
 
 export function save() {
   if (isStale()) return;
   if (deviceStore.read() !== lastSeen) { markStale(); return; }
-  // Count everything mid-air too (flying bills and slices, fish being reeled in, workers' loads, what the chefs
-  // are holding, diners' plates), so closing the page at any moment loses nothing.
+  
+  
   const ss = sushiStock(), carried = player.back.all();
   const kinds = (key2: string) => carried.filter(mesh => kindOf(mesh) === key2);
   // (down in the cellar, everything carried is the cellar's: raw rice and fish from its bins too)
@@ -246,7 +249,7 @@ export function save() {
     fugu: offer.answer,
     level: level.down ? 1 : 0,
     hands,
-    ring: stage.n === 3 ? saveFight() : null,
+    ring: stage.n === DATA_STAGE_N_VALUE ? saveFight() : null,
     till: front.till,
     presents: presents.n,
     presentPaid: PRESENT.paid,
@@ -259,10 +262,10 @@ export function save() {
   if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0)) requestPersistentStorage();
 }
 
-/** Rebuilds a cash stack worth `sum` in bills of `unit`, capped at 60 bills (extra value goes on the top bill). */
+
 function fillCash(cash: Holder, unit: number, sum: number) {
   let left = sum;
-  while (left > 0 && cash.items.length < 60) {
+  while (left > 0 && cash.items.length < FILL_CASH_ITEMS_LENGTH) {
     const value = Math.min(unit, left);
     cash.put(newBill(value));
     left -= value;
@@ -276,7 +279,7 @@ const fill = (holder: Holder, count: number, make: () => import('three').Mesh) =
   return count - factor;
 };
 
-/** Restores saved progress; returns false when starting fresh. */
+// Restores saved progress; returns false when starting fresh.
 export function load() {
   const raw = deviceStore.read();
   lastSeen = raw;
@@ -309,8 +312,8 @@ export function load() {
   fill(player.back, saveData.backRice, newRice);
   let riceLeft = 0;
   if (sushi.built) {
-    // Plates that don't fit on the belt go back to the kitchen line as fish and rice; fish it can't hold goes on
-    // the pile, and rice onto the terraces' stack.
+    
+    
     const extraPlates = loadPlates(saveData.plates);
     fill(pile, fill(fishTray, saveData.fish + extraPlates, newFillet) + saveData.pile, newFillet);
     riceLeft = fill(ricePot, saveData.rice + extraPlates, newRice);
@@ -332,17 +335,15 @@ export function load() {
   if (saveData.fugu) keepStage3();
   loadOffer(saveData.fugu);
   front.till = saveData.till ?? 0;
-  if (stage.n === 3) loadRing(saveData);
-  if (saveData.till === null && stage.n === 3 && !currentFight().boughtOut) tillWhatCameDown();
+  if (stage.n === LOAD_STAGE_N_VALUE) loadRing(saveData);
+  if (saveData.till === null && stage.n === LOAD_STAGE_N_VALUE && !currentFight().boughtOut) tillWhatCameDown();
   // the tutorial: this player's lessons, or for a save from before it, what it has done (now it's all in place)
   loadLessons(saveData.learnt);
   beach.best = saveData.matkot ?? 0;
   return true;
 }
 
-/** A stage 3 save from before the till brought its stage 2 cash down as chips, and could buy the whole stage with
- *  them. What the cellar can have paid it stays, the prizes won so far and the next one (room for the bowls sold
- *  between fights); the rest goes into the till, to come back at the buyout. */
+
 function tillWhatCameDown() {
   const won = (currentFight().practice ? 0 : PRACTICE.prize) + BOSSES.slice(0, currentFight().beaten).reduce((total, boss) => total + boss.prize, 0);
   const keep = (won + (nextBoss()?.prize ?? 0)) * CHIP;
@@ -351,12 +352,11 @@ function tillWhatCameDown() {
   wallet.money = keep;
 }
 
-/** Puts the cellar back as it was, what the player was carrying down there, and the player too, if that's where they
- *  were. */
+
 function loadRing(saveData: SaveData) {
   loadCellar(saveData.ring);
-  // (a game that's beaten no boss and never won the practice fight has it to come, one from before it too; one whose
-  // tutorial learnt the gong on it won it before that was kept)
+  
+  
   owedPractice({ won: !!saveData.learnt?.includes('gong') });
   syncRingTiles();
   const hands2 = saveData.hands;
@@ -368,7 +368,7 @@ function loadRing(saveData: SaveData) {
   if (saveData.level) goBelow();
 }
 
-/** Saves on a timer and whenever the page may be going away, and watches for other tabs taking over. */
+
 export function startAutosave() {
   setInterval(save, 2500);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -379,8 +379,8 @@ export function startAutosave() {
     if ((storageEvent.key === SAVE_KEY || storageEvent.key === null) && storageEvent.newValue !== lastSeen) markStale();
   });
   document.querySelector('#stale button')?.addEventListener('click', () => location.reload());
-  // Claim the save right away: the tab opened most recently is the one the player is looking at,
-  // so any older tab steps aside now rather than whenever its own timer fires.
+  
+  
   save();
 }
 

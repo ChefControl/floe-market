@@ -1,23 +1,23 @@
-// Samehada's finishers (the shark): fast, and everything he does turns. His own two are a crocodile's death roll and a
-// charge, head down; the champion's against him go by the fin on his back and by the spin.
-//  - tight (DEATH ROLL): driven to his own straw, he clamps on to the champion's belt, coils, and throws himself over
-//    sideways: the two of them topple onto their sides together, still locked, and the roll carries on, the shark
-//    rolling up over the top of him and the champion slammed onto his back; the shark rolls on over him and off the far
-//    side, gets his knees under him and comes up in a crouch.
-//  - heavy (SHARK RUSH): he lets go and backs off a step, sinks to his knuckles with his tail lashing, then explodes
-//    into him head down: CHOMP! (a hit-stop), and the champion's bowled off his feet backwards, out over his straw and
-//    off the mound onto his back on the floor; the shark's run carries him on to the straw, where he teeters, and grins.
-//  - champTight (FIN GRAB): driven to his own straw, the champion lets go with his right hand, reaches over the
-//    shark's bent back and takes him by the dorsal fin; he sets his feet and swings him round by it, the shark's feet
-//    scrambling, a third of a turn, and lets go: the shark flies on out past him over the straw, tipping onto his back,
-//    and lands on the floor; the champion's own turn carries him round after him.
-//  - champGrand (SPIN THROW): both hands on the belt, he sinks, lifts the shark off his feet and turns on his heel,
-//    faster and faster, the shark's legs and tail swinging out behind him; three quarters round he lets him fly, flat
-//    out on a low arc off the mound, spinning, face down onto the floor; the champion, dizzy, turns on after him.
-//  - epic (SHARKNADO): the spin throw gone mad: the spin won't stop, the shark streams out flat like a flag, the dust
-//    goes up round them in a tornado; at the top of it a flash and a freeze, and the champion heaves him straight up
-//    to the beams, spinning like a thrown star; slow motion at the top; he comes down face first into the middle of the
-//    ring, a crater, a freeze on the impact, while the champion stamps down into his stance.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { Euler, Quaternion, Vector3 } from 'three';
 import {
   type At, at, clamp01, crossed, type Ctx, DOWN_FRONT, ease, easeOut, face, type FinishMove, type Frame, fly, hipsAt,
@@ -26,38 +26,52 @@ import {
 import { BRACE, CHARGE, CROUCH, DRIVE, GETUP, GRIP, LIE, LIFT, SHIKO_LOW, STANDOFF, steps, teeter, TIPPED } from '../poses';
 import { mixPose, type Pose, pose } from '../rikishi';
 
+const STAND_AT_STEP_COUNT = 3;
+const REAL_OF_STEP_COUNT = 50;
+const SQUASH_SECOND_THRESHOLD = 0.14;
+const HOP_SECOND_THRESHOLD = 0.24;
+const POINT_TIME_THRESHOLD = 0.5;
+const POSE_SCALE_THRESHOLD = 0.45;
+const SHARK_RUSH_SCALE_THRESHOLD = 0.45;
+const FIN_GRAB_SCALE_THRESHOLD = 0.5;
+const BEATS_THRESHOLD = 0.2;
+const SPIN_THROW_SCALE_THRESHOLD = 0.55;
+const SHARKNADO_SCALE_THRESHOLD = 0.3;
+const SHARKNADO_SCALE_THRESHOLD_2 = 0.95;
+const BEATS_FACTOR_THRESHOLD = 0.5;
+const BEATS_STEP_COUNT = 12;
+
+
 const PI = Math.PI;
-/** Hugging: bent in over each other, and how close that has them (closer, and the bodies are in each other: the arms
- *  stretch to the belts instead, finishRig.ts). */
+
 const BENT = 0.8, HUG = 0.9;
 
 // ---------- a body turning about his middle ----------
 const add = (first: V3, second: V3): V3 => [first[0] + second[0], first[1] + second[1], first[2] + second[2]];
 const sub = (first: V3, second: V3): V3 => [first[0] - second[0], first[1] - second[1], first[2] - second[2]];
 const v3 = (vector: Vector3): V3 => [vector.x, vector.y, vector.z];
-/** His whole turn: the yaw, then the pitch and the roll (as the rig sets them: the root's yaw, the body's x and z). */
+
 const qYXZ = (yaw: number, pitch: number, roll = 0) => new Quaternion().setFromEuler(new Euler(pitch, yaw, roll, 'YXZ'));
 const qAx = ({ x, y, z, first }: { x: number; y: number; z: number; first: number }) => new Quaternion().setFromAxisAngle(new Vector3(x, y, z).normalize(), first);
 const qOf = (at2: At) => qYXZ(at2.yaw, at2.p.pitch, at2.p.roll);
 const rot = (rotation: Quaternion, v32: V3): V3 => v3(new Vector3(v32[0], v32[1], v32[2]).applyQuaternion(rotation));
-/** `s` turned to `q` (his yaw, pitch and roll from it), stood (for the pin) under `hips`. */
+
 function turned(at2: At, rotation: Quaternion, hips?: V3): At {
   const angles = new Euler().setFromQuaternion(rotation, 'YXZ');
   return { ...at2, ...(hips ? { x: hips[0], z: hips[2] } : {}), yaw: angles.y, p: { ...at2.p, pitch: angles.x, roll: angles.z } };
 }
-/** `s` stood so that his hips are at `hips` (feet off the ground by what it takes). */
+
 function standAt(at2: At, hips: V3, ring: Ring): At {
   let at3: At = { ...at2, air: 0 };
-  for (let i = 0; i < 3; i++) { const v32 = hipsAt(at3, ring); at3 = { ...at3, x: at3.x + hips[0] - v32[0], z: at3.z + hips[2] - v32[2] }; }
+  for (let i = 0; i < STAND_AT_STEP_COUNT; i++) { const v32 = hipsAt(at3, ring); at3 = { ...at3, x: at3.x + hips[0] - v32[0], z: at3.z + hips[2] - v32[2] }; }
   return { ...at3, air: hips[1] - hipsAt(at3, ring)[1] };
 }
-/** `s` turned about a vertical line through `piv` by `th` (his root moves round it, his facing turns with it). */
+
 function spun(at2: At, piv: V3, th: number): At {
   const dx = at2.x - piv[0], dz = at2.z - piv[2], cosine = Math.cos(th), sn = Math.sin(th);
   return { ...at2, x: piv[0] + dx * cosine + dz * sn, z: piv[2] - dx * sn + dz * cosine, yaw: at2.yaw + th };
 }
-/** A point on his spine (its own space: x his left, y up it, z out of his front) where it is when he's at `s`, his
- *  hips at `hips` (rikishi.ts's apply, worked through without the model). */
+
 function spinePt(at2: At, hips: V3, local: V3): V3 {
   const point = at2.p, tilt = Math.max(-0.3, Math.min(0.55, point.bend * 0.5)), lean = point.side * 0.4, turn = point.twist * 0.4;
   const qh = new Quaternion().setFromEuler(new Euler(tilt, turn, lean)), qs = new Quaternion().setFromEuler(new Euler(point.bend - tilt, point.twist - turn, point.side - lean));
@@ -66,47 +80,45 @@ function spinePt(at2: At, hips: V3, local: V3): V3 {
     .multiply(new Vector3(wide, point.sq, wide)).multiplyScalar(SIZE).applyQuaternion(qOf(at2));
   return add(hips, v3(vector));
 }
-/** Where a hand takes his dorsal fin (on his spine, standing up off his back and swept back: creatures.ts), halfway up
- *  its leading edge. */
+
 const FIN = (item: number): V3 => [0, 0.99, -0.12 - 0.21 * item];
-/** The real time a move's clock reaches `T`. */
+
 function realOf(tau: (time: number) => number, time: number) {
   let first = 0, second = 12;
-  for (let i = 0; i < 50; i++) { const model = (first + second) / 2; if (tau(model) < time) first = model; else second = model; }
+  for (let i = 0; i < REAL_OF_STEP_COUNT; i++) { const model = (first + second) / 2; if (tau(model) < time) first = model; else second = model; }
   return Math.round(second * 1000) / 1000;
 }
-/** A landing's squash and bounce, `b` seconds after he hits. */
-const squash = (second: number, factor = 0.16) => (second < 0.14 ? 1 - factor * Math.sin((second / 0.14) * PI) : 1);
-const hop = (second: number, height = 0.07) => (second < 0.24 ? height * Math.sin((second / 0.24) * PI) : 0);
-/** The shortest turn from `a` to `b`. */
+
+const squash = (second: number, factor = 0.16) => (second < SQUASH_SECOND_THRESHOLD ? 1 - factor * Math.sin((second / 0.14) * PI) : 1);
+const hop = (second: number, height = 0.07) => (second < HOP_SECOND_THRESHOLD ? height * Math.sin((second / 0.24) * PI) : 0);
+
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
-// ---------- poses of his own ----------
-/** Bowled over backwards in the air: flat out, legs kicked up, arms flung. */
+
+
 const AIRBACK: Pose = { ...LIE, pitch: -1.45, l0x: 1.35, l0k: 0.5, l1x: 0.95, l1k: 0.9, a0x: 2.7, a0z: 1.2, a1x: 2.3, a1z: 1.0, head: 0.35 };
-/** Swung off his feet by the belt: knees up a little, legs trailing, arms out flailing. */
+
 const SWUNG: Pose = { ...TIPPED, pitch: 0, bend: 0.35, l0x: -0.25, l0k: 0.55, l1x: 0.1, l1k: 0.8, l0z: 0.3, l1z: 0.3, a0x: 1.6, a0z: 1.1, a0e: 0.4, a1x: 1.3, a1z: 1.3, a1e: 0.5, head: 0.15 };
-/** Flat out in the air face first: arms and legs spread like a starfish. */
+
 const STAR: Pose = { ...DOWN_FRONT, bend: 0.05, l0x: -0.15, l0z: 0.7, l0k: 0.25, l1x: -0.05, l1z: 0.7, l1k: 0.2, a0x: 1.5, a0z: 1.4, a1x: 1.5, a1z: 1.4, head: 0.25 };
-/** The heave: both arms straight up over his head, up on his toes, looking up. */
+
 const HEAVE: Pose = pose({ a0x: 2.95, a0z: 0.25, a0e: 0.05, a1x: 2.95, a1z: 0.25, a1e: 0.05, bend: -0.12, head: 0.5, l0z: 0.35, l1z: 0.35, up: 0.04 });
-/** Watching him go up, one finger at the beams. */
+
 const POINT: Pose = pose({ a1x: 2.85, a1z: 0.15, a1e: 0.05, a0x: 0.4, a0z: 0.35, bend: -0.08, head: 0.45, l0z: 0.4, l1z: 0.4 });
 
 // ================= DEATH ROLL (tight: he wins at his own straw) =================
 const drT = (time: number) => warp(time, [[1.12, 0.42], [1.82, 1]]);
-/** On its clock: the clamp's done (the throw), they're down on their sides, the roll starts, the champion's back hits,
- *  the shark's over him, on his knees, up. */
+
 const DR = { tip: 0.55, side: 0.97, roll: 0.88, down: 1.42, over: 2.1, knee: 2.42, up: 2.72, end: 2.78 };
-/** How the tip and the roll come on: off with a shove, gathering. */
+
 const tipK = (progress: number) => 0.3 * progress + 0.7 * progress * progress, rollK = (progress: number) => 0.4 * progress + 0.6 * progress * progress;
 
 function deathRoll(context: Ctx): Frame {
   const time = drT(context.t), lSide2 = context.lSide, group = context.D * HUG, ring = context.ring, top = ring.top, width = context.w, left = context.l;
   const zk = (time2: number) => 1 - ease(seg(time2, 0, 0.4));
-  // the clamp: heels on his straw, the champion driving; the shark's hands go on to the belt, he coils and sinks
-  // (both bent in over each other, chest to chest, so the hands are on the belts: the lean is in their poses, so it
-  // stays as they go over)
+  
+  
+  
   const compute = (time2: number): At => {
     const factor = ease(seg(time2, 0.22, DR.tip)), second = ease(seg(time2, 0, 0.22));
     return at({ who: width, x: context.W0.x - lSide2 * 0.06 * ease(seg(time2, 0, DR.tip)), pose: {
@@ -121,8 +133,8 @@ function deathRoll(context: Ctx): Frame {
   const frame2: Frame = { W: compute(time), L: compute2(time), grip: ease(seg(time, 0, 0.2)), hold: ease(seg(time, 0.05, 0.25)), agitate: 0.4 * ease(seg(time, 0.3, DR.tip)) };
   if (time < DR.tip) return frame2;
 
-  // the throw: he throws himself over sideways, the two of them locked, toppling onto their sides (about a line along
-  // the ground at their feet), and the roll carries on about the champion's middle: the shark goes up over the top
+  
+  
   const S1 = compute(DR.tip), C1 = compute2(DR.tip), hS = hipsAt(S1, ring), hC = hipsAt(C1, ring);
   const v32: V3 = [0, top + 0.25, -0.2];
   const tipAt = (time2: number) => -PI / 2 * tipK(seg(time2, DR.tip, DR.side));
@@ -206,7 +218,7 @@ function sharkRush(context: Ctx): Frame {
   const guard: Pose = { ...STANDOFF, bend: 0.4, a0x: 0.95, a1x: 0.95, a0z: 0.1, a1z: 0.1, a0e: 1.25, a1e: 1.25 };
   const cPre = (time2: number): At => {
     const factor = ease(seg(time2, 0.12, 0.45));
-    const point = time2 < 0.5 ? steps(mixPose(GRIP, { ...STANDOFF, bend: 0.6, a0x: 1.2, a1x: 1.2 }, factor), seg(time2, 0.12, 0.45) * PI, 0.18) : mixPose({ ...STANDOFF, bend: 0.6, a0x: 1.2, a1x: 1.2 }, guard, ease(seg(time2, 0.5, 0.85)));
+    const point = time2 < POINT_TIME_THRESHOLD ? steps(mixPose(GRIP, { ...STANDOFF, bend: 0.6, a0x: 1.2, a1x: 1.2 }, factor), seg(time2, 0.12, 0.45) * PI, 0.18) : mixPose({ ...STANDOFF, bend: 0.6, a0x: 1.2, a1x: 1.2 }, guard, ease(seg(time2, 0.5, 0.85)));
     return at({ who: left, x: lerp(xc0, xc1, factor), pose: point, partial: { z: context.L0.z * zk } });
   };
   // the shark: off a step, down to his knuckles, and the charge, head down
@@ -238,8 +250,8 @@ function sharkRush(context: Ctx): Frame {
   }
   // and the shark's run carries him on to the straw: he teeters there, and grins
   const factor4 = easeOut(seg(scale, 0, 0.45)), x = xi + lSide2 * 0.5 * factor4;
-  const pose2 = scale < 0.45 ? mixPose(CHARGE, teeter(time), ease(seg(scale, 0.05, 0.4))) : mixPose(teeter(time), { ...STANDOFF, bend: 0.05, head: 0.3 }, ease(seg(scale, 0.7, 1.15)));
-  frame2.W = at({ who: width, x, pose: scale < 0.45 ? steps(pose2, scale * 14, 0.15) : pose2 });
+  const pose2 = scale < POSE_SCALE_THRESHOLD ? mixPose(CHARGE, teeter(time), ease(seg(scale, 0.05, 0.4))) : mixPose(teeter(time), { ...STANDOFF, bend: 0.05, head: 0.3 }, ease(seg(scale, 0.7, 1.15)));
+  frame2.W = at({ who: width, x, pose: scale < SHARK_RUSH_SCALE_THRESHOLD ? steps(pose2, scale * 14, 0.15) : pose2 });
   frame2.agitate = 1 - 0.7 * ease(seg(scale, 0.4, 1.2));
   return frame2;
 }
@@ -263,7 +275,7 @@ export const heavy: FinishMove = {
 
 // ================= FIN GRAB (champTight: the champion at his own straw) =================
 const FG = { reach0: 0.42, reach1: 0.78, set1: 0.98, rel: 1.85, fly: 0.53, end: 2.85 };
-/** The swing: a third of a turn, gathering. */
+
 const FG_TURN = 2.1, swingK = (progress: number) => 0.3 * progress + 0.7 * progress * progress;
 const fgT = (time: number) => warp(time, [[FG.rel, 0.5], [FG.rel + FG.fly / 0.5, 1]]);
 
@@ -271,8 +283,8 @@ function finGrab(context: Ctx): Frame {
   const time = fgT(context.t), lSide2 = context.lSide, group = context.D * 0.88, ring = context.ring, width = context.w, left = context.l, sf = context.L.item;
   const zk = 1 - ease(seg(time, 0, 0.4));
   const xc = (time2: number) => context.W0.x - lSide2 * 0.07 * ease(seg(time2, 0, 0.5));
-  // the shark drives low, head down into his chest, his right hand on the belt; the champion, heels on his straw, has
-  // his hands flat on the shark's back; his right slides up it to the fin and takes it; he sets his feet
+  
+  
   const cP = (time2: number): Pose => {
     const scale = ease(seg(time2, FG.reach1, FG.set1));
     return { ...BRACE, twist: 0, side: 0, pitch: -0.1 - 0.06 * scale, bend: 0.6, head: -0.25, l0k: BRACE.l0k + 0.3 * scale, l1k: BRACE.l1k + 0.3 * scale };
@@ -282,7 +294,7 @@ function finGrab(context: Ctx): Frame {
   const Cst = (time2: number) => at({ who: width, x: xc(time2), pose: mixPose(GRIP, cP(time2), into(time2)), partial: { z: context.W0.z * zk } });
   const Sst = (time2: number) => at({ who: left, x: lerp(context.L0.x, xc(time2) + lSide2 * group, into(time2)), pose: steps(mixPose(GRIP, sP, into(time2)), time2 * 14, 0.1), partial: { z: context.L0.z * zk } });
   const reachK = ease(seg(time, FG.reach0, FG.reach1));
-  /** The champion's hands: his left flat on the shark's back, his right on it and then on the fin. */
+  
   const hands = (at2: At, factor: number): NonNullable<Frame['reach']> => {
     const v32 = hipsAt(at2, ring), back = (x: number) => spinePt(at2, v32, [x, 0.48, -0.45]);
     return [['W', 0, back(-0.3), 1], ['W', 1, lerpV(back(0.3), spinePt(at2, v32, FIN(sf)), factor), 1]];
@@ -322,7 +334,7 @@ function finGrab(context: Ctx): Frame {
   // the champion: his turn carries him on round after him, his arm flung out, and he finds his balance
   const wc = wRel * 0.9, dec = 0.5, sc = Math.min(scale, dec), at3 = spun(Cset, piv, th(FG.rel) + wc * (sc - sc * sc / (2 * dec)));
   const pEnd = { ...Cset.p, pitch: -0.2 };
-  frame2.W = { ...at3, p: scale < 0.5 ? steps(mixPose(pEnd, { ...teeter(time), a1x: 2.6 }, ease(seg(scale, 0, 0.3))), scale * 12, 0.14) : mixPose({ ...teeter(time), a1x: 2.6 }, STANDOFF, ease(seg(scale, 0.5, 0.95))) };
+  frame2.W = { ...at3, p: scale < FIN_GRAB_SCALE_THRESHOLD ? steps(mixPose(pEnd, { ...teeter(time), a1x: 2.6 }, ease(seg(scale, 0, 0.3))), scale * 12, 0.14) : mixPose({ ...teeter(time), a1x: 2.6 }, STANDOFF, ease(seg(scale, 0.5, 0.95))) };
   const off = 0.94 * (1 - ease(seg(scale, 0, 0.1)));
   frame2.reach = hands(Srel, 1).map(([model, i, point]) => [model, i, point, off] as const);
   frame2.agitate = 1 - ease(seg(scale, 0.5, 1.2));
@@ -335,7 +347,7 @@ export const champTight: FinishMove = {
     const first = fgT(t0), second = fgT(t1);
     if (crossed(first, second, 0.2)) fx.dust(fx.at('W', 'foot0'), 4, 0.6);
     if (crossed(first, second, FG.reach1)) { fx.kick('L', 3); fx.react('edge'); }
-    for (let step = FG.set1 + 0.15; step < FG.rel; step += 0.2) if (crossed(first, second, step)) fx.dust(fx.at('L', step % 0.4 < 0.2 ? 'foot0' : 'foot1'), 4, 0.8);
+    for (let step = FG.set1 + 0.15; step < FG.rel; step += 0.2) if (crossed(first, second, step)) fx.dust(fx.at('L', step % 0.4 < BEATS_THRESHOLD ? 'foot0' : 'foot1'), 4, 0.8);
     if (crossed(first, second, FG.rel)) { fx.kick('L', 5); fx.hit(0, 0, 1.1); }
     void context;
   },
@@ -343,14 +355,13 @@ export const champTight: FinishMove = {
 
 // ================= the spin (champGrand, and the epic gone mad) =================
 interface Spin {
-  /** On its clock: locked on, the lift's top, let go. */
+  
   lock: number; lift: number; rel: number;
-  /** How far round he turns (radians, past the wind-up), how it comes on (0 all gathering), how far the shark's swung
-   *  out flat (his pitch at full speed), how high he's lifted, and how far the champion leans back against him. */
+  
   turn: number; a: number; tilt: number; rise: number; lean: number;
 }
 const WIND = 0.3;
-/** The spin at `T` (up to its `rel`): the champion, the shark (his hips pinned), how far round, how fast. */
+
 function spinAt(context: Ctx, time: number, spin2: Spin) {
   const lSide2 = context.lSide, group = context.D * HUG, ring = context.ring, width = context.w, left = context.l;
   const zk = 1 - ease(seg(time, 0, 0.4));
@@ -409,7 +420,7 @@ function spinThrow(context: Ctx): Frame {
   // the champion: dizzy, his turn carries him on round, and he staggers to a stop facing where the shark went
   const dec = 0.55, sc = Math.min(scale2, dec), th = radius.th + radius.om * (sc - sc * sc / (2 * dec));
   const at2 = spun(radius.C0, radius.piv, th);
-  frame2.W = { ...at2, p: scale2 < 0.55 ? steps(mixPose(radius.C.p, teeter(time), ease(seg(scale2, 0, 0.3))), th * 4.5, 0.14) : mixPose(teeter(time), STANDOFF, ease(seg(scale2, 0.55, 1.0))) };
+  frame2.W = { ...at2, p: scale2 < SPIN_THROW_SCALE_THRESHOLD ? steps(mixPose(radius.C.p, teeter(time), ease(seg(scale2, 0, 0.3))), th * 4.5, 0.14) : mixPose(teeter(time), STANDOFF, ease(seg(scale2, 0.55, 1.0))) };
   frame2.agitate = 1 - ease(seg(scale2, 0.5, 1.2));
   return frame2;
 }
@@ -429,15 +440,14 @@ export const champGrand: FinishMove = {
 
 // ---------- SHARKNADO (epic) ----------
 const NADO: Spin = { lock: 0.28, lift: 0.55, rel: 2.35, turn: 3.5 * PI, a: 0.1, tilt: 1.2, rise: 0.15, lean: 0.03 };
-/** The heave's flight: how long (on its clock), its gravity (heightened), and where he comes down (from the ring's
- *  middle, on the champion's side of it: the far side from his own straw). */
+
 const EP = { stop: 0.12, fly: 1.9, g: 16, slow0: 0.45, slow1: 0.95, end: 2.75 };
 const epT = (time: number) => {
   const r0 = NADO.rel + EP.stop, sl0 = r0 + EP.slow0, sl1 = sl0 + (EP.slow1 - EP.slow0) / 0.32;
   const hit = sl1 + (EP.fly - EP.slow1);
   return warp(time, [[NADO.rel, 0], [r0, 1], [sl0, 0.32], [sl1, 1], [hit, 0], [hit + 0.16, 1]]);
 };
-/** On its clock: the release (the freeze is in the clock), and he hits. */
+
 const EP_HIT = NADO.rel + EP.fly;
 
 function sharknado(context: Ctx): Frame {
@@ -466,13 +476,13 @@ function sharknado(context: Ctx): Frame {
     frame2.L = { ...a0, p: { ...mixPose(STAR, DOWN_FRONT, ease(seg(second, 0, 0.12))), sq: squash(second, 0.3) } }; frame2.lHips = add(p1, [0, hop(second, 0.12), 0]);
     frame2.cam = { y: 0.4 * (1 - ease(seg(second, 0.2, 0.9))), wide: 0.95 - 0.6 * ease(seg(second, 0.1, 0.9)), take: true };
   }
-  // the champion: stops dead on the heave, arms up; watches him go, a finger at the beams; turns to where he'll come
-  // down, and stamps into his stance as he hits
+  
+  
   const C0 = radius.C, look = yawTo(C0, { x: spot[0], z: spot[2] }), turnK = ease(seg(scale2, 0.35, 0.95));
   const yaw = C0.yaw + wrap(look - C0.yaw) * turnK;
   let point: Pose;
-  if (scale2 < 0.3) point = mixPose(C0.p, HEAVE, ease(seg(scale2, 0, 0.08)));
-  else if (scale2 < 0.95) point = steps(mixPose(HEAVE, POINT, ease(seg(scale2, 0.3, 0.6))), turnK * 3 * PI, 0.12);
+  if (scale2 < SHARKNADO_SCALE_THRESHOLD) point = mixPose(C0.p, HEAVE, ease(seg(scale2, 0, 0.08)));
+  else if (scale2 < SHARKNADO_SCALE_THRESHOLD_2) point = steps(mixPose(HEAVE, POINT, ease(seg(scale2, 0.3, 0.6))), turnK * 3 * PI, 0.12);
   else if (scale2 < EP.fly - 0.35) point = POINT;
   else if (scale2 < EP.fly) point = mixPose(POINT, { ...SHIKO_LOW, l1x: 0.55, l1z: 1.2, l1k: 0.6, l0x: 0.3, l0k: 0.4, side: 0.3 }, ease(seg(scale2, EP.fly - 0.35, EP.fly - 0.12)));
   else point = mixPose({ ...SHIKO_LOW, l1x: 0.55, l1z: 1.2, l1k: 0.6, l0x: 0.3, l0k: 0.4, side: 0.3 }, SHIKO_LOW, ease(seg(scale2, EP.fly, EP.fly + 0.06)));
@@ -493,7 +503,7 @@ export const epic: FinishMove = {
         const factor = seg(step, NADO.lift, NADO.rel), hp = fx.at('W', 'hips'), ang = step * 23;
         const rr = 0.9 + 1.1 * factor;
         fx.dust([hp[0] + Math.cos(ang) * rr, context.ring.top + 0.05, hp[2] + Math.sin(ang) * rr], 2 + Math.round(6 * factor), 0.6 + 1.4 * factor);
-        if (factor > 0.5) fx.screen({ lines: factor, for: 0.12 });
+        if (factor > BEATS_FACTOR_THRESHOLD) fx.screen({ lines: factor, for: 0.12 });
       }
     }
     if (crossed(first, second, NADO.rel - 0.7)) { const v32 = fx.at('W', 'head'); fx.word('SHARKNADO!', [v32[0], v32[1] + 1.6, v32[2]], { size: 1.6, fill: '#8FD3FF', life: 1.2 }); fx.react('charge'); }
@@ -505,7 +515,7 @@ export const epic: FinishMove = {
       const v33 = fx.at('L', 'hips'), y = context.ring.top + 0.05;
       fx.screen({ impact: true, flash: 'white', for: 0.16 }); fx.hit(1.0, 0.8, 1.5); fx.kick('L', 12); fx.kick('W', 4);
       fx.burst([v33[0], y, v33[2]], 2.6);
-      for (let i = 0; i < 12; i++) { const ang = (i / 12) * PI * 2; fx.dust([v33[0] + Math.cos(ang) * 1.2, y, v33[2] + Math.sin(ang) * 1.2], 6, 2.0); }
+      for (let i = 0; i < BEATS_STEP_COUNT; i++) { const ang = (i / 12) * PI * 2; fx.dust([v33[0] + Math.cos(ang) * 1.2, y, v33[2] + Math.sin(ang) * 1.2], 6, 2.0); }
       fx.word('KA-BOOM!', [v33[0], v33[1] + 1.4, v33[2]], { size: 1.6, fill: '#FFD34A', life: 1.2 });
       fx.dust(fx.at('W', 'foot1'), 10, 1.4); fx.react('win');
     }

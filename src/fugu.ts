@@ -1,6 +1,6 @@
-// Mr. Fugu, the shady pufferfish who runs a sumo ring under the dock, and the hatch in the dock he climbs out of.
-// He's built like everyone else (the same legs, body and arms) with a pufferfish for a head: spines that stand up
-// when he puffs, a pout, shades, a toothpick and a fedora, over a trench coat with a gold chain.
+
+
+
 import {
   AlwaysDepth, AlwaysStencilFunc, BoxGeometry, ConeGeometry, CylinderGeometry, EqualStencilFunc, Group, Mesh,
   MeshLambertMaterial, type Object3D, PlaneGeometry, PointLight, Quaternion, ReplaceStencilOp, RepeatWrapping, ShaderMaterial,
@@ -9,12 +9,21 @@ import {
 import { dice, quietly } from './kit';
 import { bakePainted, canvasTex, G, mesh, painted } from './render';
 
+const FUGU_HEAD_COUNT = 26;
+const FUGU_LON_THRESHOLD = 0.75;
+const UPDATE_OPEN_THRESHOLD = 0.05;
+const BOARDS_STEP_COUNT = 6;
+const BOARDS_STEP_COUNT_2 = 40;
+const HATCH_THIS_COUNT = 7;
+const UPDATE_OPEN_THRESHOLD_2 = 0.1;
+
+
 const COAT = 0xC49A5A, COAT_DARK = 0x9C7840, TROUSERS = 0x2C3A47;
 const FISH = 0xEBD38E, BELLY = 0xFFF6E0, SPOT = 0x8A6A3A, SPINE = 0xF6E7B4, FIN = 0xD9B866, LIPS = 0xF08A7E;
 const HAT = 0x2E2B33, BAND = 0xA8322D, GOLD = 0xF2C14E, SHADES = 0x15181D;
 
 const HEAD_R = 0.3;
-/** How much bigger his head gets when he puffs up. */
+// How much bigger his head gets when he puffs up.
 const PUFF = 0.38;
 const bellyGeo = new SphereGeometry(HEAD_R * 1.01, 14, 8, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44);
 const spineGeo = new ConeGeometry(0.028, 0.1, 4);
@@ -27,9 +36,7 @@ const lensGeo = new BoxGeometry(0.13, 0.075, 0.03);
 const brimGeo = new CylinderGeometry(0.37, 0.37, 0.025, 16);
 const crownGeo = new CylinderGeometry(0.2, 0.23, 0.2, 14);
 const bandGeo = new CylinderGeometry(0.233, 0.233, 0.05, 14);
-/** An arm, rounded like everyone else's (characters.ts): a ball of a shoulder, an eight-sided sleeve that tapers to
- *  the wrist, a turned-back cuff and a low-poly ball of a fist, baked into one mesh. (Made with dice of its own, so
- *  it draws nothing from the game's luck or the scenery's.) */
+
 const armGeo = quietly(() => {
   const ball = new SphereGeometry(1, 7, 5);
   return bakePainted([
@@ -41,7 +48,7 @@ const armGeo = quietly(() => {
 }, dice(0xF0A2));
 
 
-/** The light on his shades: a little all over, and a streak across the glass (it sweeps over them when they glint). */
+// The light on his shades: a little all over, and a streak across the glass (it sweeps over them when they glint).
 const shine = canvasTex(64, 32, (context, width, height) => {
   context.fillStyle = '#3A3A3A'; context.fillRect(0, 0, width, height);
   const canvasGradient = context.createLinearGradient(0, 0, width, 0);
@@ -54,45 +61,43 @@ const shine = canvasTex(64, 32, (context, width, height) => {
 // (round and round: a glint carries the streak out one side of the glass and back in the other)
 shine.wrapS = RepeatWrapping;
 
-/** Where the streak on his shades rests: across the middle of the glass. */
+
 const SHINE_REST = 0.05;
-/** How long a glint takes to sweep across. */
+
 const GLINT = 0.6;
 
 const UP = new Vector3(0, 1, 0);
-/** Adds `m` to `parent` and hands back `m` (Object3D.add returns the parent). */
+
 const put = <Item extends Object3D>(parent: Object3D, model: Item) => { parent.add(model); return model; };
 
 export class Fugu extends Group {
   readonly legs: Group[] = [];
   readonly arms: Group[] = [];
-  /** The pufferfish: everything in it grows when he puffs up. */
+  // The pufferfish: everything in it grows when he puffs up.
   readonly head = new Group();
   readonly hat = new Group();
   private readonly spines: Mesh[] = [];
   private readonly fins: Mesh[] = [];
-  /** His pout, the dark of his open mouth inside it, and the toothpick in the corner. */
+  
   private readonly lips: Mesh;
   private readonly gape: Mesh;
   private readonly pick: Mesh;
   private readonly lens = new MeshLambertMaterial({ color: SHADES, emissive: 0xFFFFFF, emissiveMap: shine, emissiveIntensity: 0 });
-  /** Only his shades showing, catching the light in the dark (see stare()). */
+  // Only his shades showing, catching the light in the dark (see stare()).
   private staring = false;
-  /** 0 to 1: how puffed up he is, and how puffed up he's getting. */
+  
   puff = 0;
   puffTo = 0;
   talking = false;
-  /** Looking someone in the eye: how far his head tips down to them (radians), and his idle sway nearly stilled so
-   *  his gaze stays on them. */
+  
   gaze = 0;
   steady = false;
   private time = 0;
   private shakeT = 0;
   private glintT = 0;
-  /** How far his hand is out of his pocket. */
+  
   private armT = 0;
-  /** How much he's saying right now (it dies away in pauses), where his mouth is in its open-and-shut, how open it
-   *  is, and how far his head's nodding (once a word). */
+  
   private voice = 0;
   private jaw = 0;
   private open = 0;
@@ -132,9 +137,9 @@ export class Fugu extends Group {
       this.head.add(spot);
     }
     // spines all over, except his face and under the hat
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < FUGU_HEAD_COUNT; i++) {
       const lat = -0.75 + (i % 6) * 0.25, lon = (i * 2.399) % (Math.PI * 2) - Math.PI;
-      if (Math.abs(lon) < 0.75 && lat > -0.45) continue;
+      if (Math.abs(lon) < FUGU_LON_THRESHOLD && lat > -0.45) continue;
       const vector2 = onHead(lat, lon, 1);
       const sp = mesh({ geo: spineGeo, material: SPINE, x: vector2.x * HEAD_R, y: vector2.y * HEAD_R, z: vector2.z * HEAD_R });
       sp.quaternion.copy(new Quaternion().setFromUnitVectors(UP, vector2));
@@ -160,9 +165,9 @@ export class Fugu extends Group {
     this.update(0);
   }
 
-  /** His own colours, taken the first time he's shaded (mesh() hands everyone of a colour the same material). */
+  
   private own: { m: MeshLambertMaterial; c: number }[] | null = null;
-  /** How much of his colour shows, 0 (a black shape against the light: rising out of the smoke) to 1 (himself). */
+  
   shade(factor: number) {
     if (!this.own) {
       this.own = [];
@@ -176,24 +181,24 @@ export class Fugu extends Group {
     }
     for (const { m, c } of this.own) m.color.setHex(c).multiplyScalar(0.03 + 0.97 * factor);
   }
-  /** Just his shades, catching the light in the dark (peeking out from under the hatch): the rest of him isn't drawn. */
+  
   stare(on: boolean) {
     this.shade(1);
     for (const { m } of this.own!) m.visible = !on;
     this.staring = on;
   }
-  /** Shakes him for a moment (he's furious). */
+  
   shake(scale2 = 0.45) { this.shakeT = scale2; }
-  /** The light catches his shades. */
+  
   glint() {
     if (this.glintT > 0) return; // (one at a time: a second never cuts the first short)
     this.glintT = GLINT;
   }
-  /** A letter said: keeps his mouth going. */
+  
   syllable() { this.voice = 0.16; }
-  /** A word said: his head bobs with it. */
+  
   word() { this.nod = Math.min(1, this.nod + 0.5); }
-  /** A full stop: his mouth shuts and his head dips firmly, to make the point. */
+  
   point() { this.voice = 0; this.nod = 1.6; }
 
   update(dt: number) {
@@ -208,8 +213,8 @@ export class Fugu extends Group {
       const vector = sp.userData.n as Vector3;
       sp.position.copy(vector).multiplyScalar(HEAD_R + 0.035 * (1 + 1.4 * puff2));
     }
-    // talking: the mouth flaps with each syllable, the head nods along and tilts as he makes his point
-    // the mouth opens and shuts about four or five times a second while he's talking, and eases shut in a pause
+    
+    
     this.voice = Math.max(0, this.voice - dt);
     if (this.voice > 0) this.jaw += dt * 4.5 * Math.PI * 2;
     else this.jaw = 0;
@@ -219,7 +224,7 @@ export class Fugu extends Group {
     const open2 = this.open;
     this.lips.scale.set(1 + 0.15 * open2, 1 + 0.75 * open2, 1);
     this.gape.scale.set(0.035 * (0.3 + 0.9 * open2), 0.02 + 0.045 * open2, 0.012);
-    this.gape.visible = open2 > 0.05;
+    this.gape.visible = open2 > UPDATE_OPEN_THRESHOLD;
     this.pick.position.y = -0.12 - 0.03 * open2;
     this.pick.rotation.z = 1.25 + Math.sin(this.time * 3) * 0.12 - 0.15 * open2;
     // (peeking from under the lid, he keeps his head still: only the faintest of it)
@@ -239,8 +244,8 @@ export class Fugu extends Group {
     this.armT += (talkArm - this.armT) * Math.min(1, dt * 8);
     right.rotation.set(0.25 - this.armT * (1.25 + Math.sin(this.time * 5) * 0.25), 0, 0.12 + 0.75 * puff2);
     left.rotation.set(0.25 - 0.6 * puff2, 0, -0.12 - 0.75 * puff2);
-    // a glint: the glass lights up, and the streak sweeps from the middle out across it, round, and back to rest in
-    // the middle
+    
+    
     const group = this.glintT > 0 ? 1 - this.glintT / GLINT : -1;
     shine.offset.x = SHINE_REST - (group >= 0 ? group * group * (3 - 2 * group) : 0);
     // peeking, the shades shine faintly in the dark
@@ -248,28 +253,28 @@ export class Fugu extends Group {
   }
 }
 
-// The hole under the hatch is real: a shaft of rough planks going down to a furnace glow, with the ladder down one
-// side. The deck is solid over it, so the hole is cut in the drawing: where the hatch's opening is the nearest thing
-// on screen (nobody standing in front of it), a plane marks the stencil and pushes the depth back to the far plane,
-// and the shaft (and whatever's in it) is drawn after that, through the gap.
+
+
+
+
 const OPEN = 1.1, DEEP = 2.6;
 const boards = canvasTex(128, 256, (context, width, height) => {
   context.fillStyle = '#5A3A24'; context.fillRect(0, 0, width, height);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < BOARDS_STEP_COUNT; i++) {
     context.fillStyle = ['#4E321F', '#5F3E27', '#553622'][i % 3]; context.fillRect(i * 21.3 + 1, 0, 19.3, height);
     context.fillStyle = '#1E120A'; context.fillRect(i * 21.3, 0, 1.5, height);
   }
-  for (let j = 0; j < 40; j++) { context.fillStyle = 'rgba(20,10,4,0.25)'; context.fillRect((j * 37) % width, (j * 71) % height, 1, 8 + (j * 13) % 30); }
+  for (let j = 0; j < BOARDS_STEP_COUNT_2; j++) { context.fillStyle = 'rgba(20,10,4,0.25)'; context.fillRect((j * 37) % width, (j * 71) % height, 1, 8 + (j * 13) % 30); }
 });
 boards.tex.wrapS = boards.tex.wrapT = RepeatWrapping; boards.tex.repeat.set(1, 2);
-/** Marks the opening in the stencil, where it's in sight (the deck's depth still in place: it's tested against it). */
+
 const markMat = new ShaderMaterial({
   vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }',
   colorWrite: false, depthWrite: false,
   stencilWrite: true, stencilRef: 1, stencilFunc: AlwaysStencilFunc, stencilZPass: ReplaceStencilOp,
 });
-/** Then, only there, pushes the depth back to the far plane, so the shaft under the deck can be drawn through it. */
+// Then, only there, pushes the depth back to the far plane, so the shaft under the deck can be drawn through it.
 const clearMat = new ShaderMaterial({
   vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); gl_FragDepth = 1.0; }',
@@ -277,32 +282,31 @@ const clearMat = new ShaderMaterial({
   stencilWrite: true, stencilRef: 1, stencilFunc: EqualStencilFunc,
 });
 
-/** A trapdoor in the dock planks, with a ladder going down to a glow, a roar and a lot of steam. */
+
 export class Hatch extends Group {
-  /** Swings up on its far edge (+z, before offer.ts turns the hatch round), away from whoever's in front of it. */
+  
   readonly lid = new Group();
-  /** The lift he rides up and down on: a plank platform on a timber frame, its top where his feet are (offer.ts moves it). */
+  
   readonly lift = new Group();
   readonly light = new PointLight(0xFF5A2A, 0, 7, 1.6);
-  /** A light from high in front, on his head and shoulders (his legs stay in the dark), for Mr. Fugu's reveal. Off,
-   *  like `light`, till offer.ts switches them on behind a blink (see lit()). */
+  
   readonly spot = new SpotLight(0xFFE6CC, 0, 9, 0.17, 0.7, 1.0);
-  /** The furnace glow at the bottom of the shaft. */
+  
   private readonly pit = new MeshLambertMaterial({ color: 0x2A1208, emissive: 0xFF5A1C, emissiveIntensity: 0 });
-  /** The shaft's planks and its ladder (its own, to go dark in: see update()). */
+  
   private readonly wall = new MeshLambertMaterial({ map: boards.tex });
   private readonly rail = new MeshLambertMaterial({ color: 0x6E4B2E });
-  /** How far the lid's lifted a crack (0 to 1): someone peeking out from under it. */
+  
   peek = 0;
   peekTo = 0;
-  /** A shove from underneath (offer.ts): how far the lid's thrown up, on top of the rest. */
+  
   jolt = 0;
   private readonly puffMat = new MeshLambertMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0, depthWrite: false });
   private readonly steam: { m: Mesh; t: number }[] = [];
-  /** 0 shut to 1 wide open, and where it's going (fast). */
+  
   open = 0;
   openTo = 0;
-  /** A knock from underneath: the lid jumps. */
+  
   private bumpT = 0;
 
   constructor() {
@@ -345,26 +349,26 @@ export class Hatch extends Group {
     this.lift.visible = false;
     this.add(this.lift);
     this.light.position.set(0, 0.5, 0);
-    // (off till the lid opens: a new light recompiles every material in the scene, so offer.ts switches it on
-    // behind a blink)
+    
+    
     this.light.visible = false;
     this.add(this.light);
     this.spot.position.set(0.5, 4.4, -1.9);
     this.spot.target.position.set(0, 1.45, 0);
     this.spot.visible = false;
     this.add(this.spot, this.spot.target);
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < HATCH_THIS_COUNT; i++) {
       const mesh4 = mesh({ geo: G.sphere, material: this.puffMat.clone(), x: 0, y: 0, z: 0 }); mesh4.visible = false;
       this.add(mesh4); this.steam.push({ m: mesh4, t: i / 7 * 1.6 });
     }
     this.through();
   }
 
-  /** Someone knocks from underneath. */
+  
   knock() { this.bumpT = 0.32; }
-  /** Switches its lights on or off (do it out of sight: it recompiles every material in the scene). */
+  
   lit(on: boolean) { this.light.visible = this.spot.visible = on; }
-  /** Draws everything of the hatch's (and `also`'s: him, rising out of it) through the hole, after it's cut. */
+  
   through(...also: Object3D[]) { for (const object of [this, ...also]) object.traverse(object2 => { if (object2.renderOrder === 0) object2.renderOrder = 2; }); }
 
   update(dt: number) {
@@ -384,7 +388,7 @@ export class Hatch extends Group {
     for (const scale2 of this.steam) {
       scale2.t = (scale2.t + dt) % 1.6;
       const progress = scale2.t / 1.6;
-      scale2.m.visible = open2 > 0.1;
+      scale2.m.visible = open2 > UPDATE_OPEN_THRESHOLD_2;
       // wisps curling up round the edge of the hole, not over whoever's standing in it
       const ang = scale2.m.id * 2.1 + scale2.t * 0.6;
       scale2.m.position.set(Math.cos(ang) * 0.5, 0.05 + progress * 0.7, Math.sin(ang) * 0.5);

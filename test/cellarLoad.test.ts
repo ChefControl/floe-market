@@ -1,12 +1,12 @@
-// The cellar (stage 3) is built the first time it's needed, not as the game loads. Loading still draws from the luck and
-// the scenery's dice just what building it then did, so every seeded game plays as it did, and everything up in the
-// world looks as it did; and building it later draws on neither.
+
+
+
 import { type Mesh, type Object3D } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { loadGame } from './helpers';
 import { seeded } from './setup';
 
-/** How many throws of the scenery's dice (kit.ts) there were between seeing `a` and seeing `b`. */
+
 async function throwsBetween(first: number, second: number) {
   const { dice } = await import('../src/kit');
   const callback = dice(0x5CE4E);
@@ -18,12 +18,12 @@ async function throwsBetween(first: number, second: number) {
   }
   throw new Error('not thrown by the scenery dice');
 }
-/** The next numbers from the luck, and from the scenery's dice. */
+
 async function next() {
   const { jitter } = await import('../src/kit');
   return { luck: [Math.random(), Math.random()], scenery: [jitter(0, 1), jitter(0, 1)] };
 }
-/** Everything drawn in `root`: each mesh's shape, where it is, and its colour, in a set. */
+
 function drawn(root: Object3D) {
   const out: string[] = [];
   root.updateMatrixWorld(true);
@@ -67,7 +67,7 @@ describe('the cellar, built when stage 3 is reached', () => {
   });
 
   it("looks the same whenever it's built", async () => {
-    /** What building it puts in the cellar (not what the kitchen's lines and the rest put in it as they loaded). */
+    
     const build = async () => {
       const { cellar, parts, buildCellar } = await import('../src/cellar');
       const theirs = new Set([cellar, ...Object.values(parts)].flatMap(group => group.children));

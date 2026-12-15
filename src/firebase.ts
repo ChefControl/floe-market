@@ -1,8 +1,8 @@
-// Cloud saves on Firebase: Google sign-in, and each player's save as one Firestore document, saves/{uid}, which also
-// says whether they keep off the scoreboards (`hidden`). The scoreboard is one more document per player, scores/{uid},
-// which anyone can read, and so is the wall of shame, shame/{uid}. A bug report is a document in
-// reports/, which no player can read back; limits/{uid} counts each player's reports, 20 an hour (firestore.rules).
-// The loading screen downloads this with the game (index.html); cloud.ts starts it only once cloud saves are in use.
+
+
+
+
+
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import {
@@ -10,15 +10,18 @@ import {
   writeBatch, type Timestamp,
 } from 'firebase/firestore';
 import type { CloudBackend } from './cloud';
-/** An hour: how long a player's count of reports runs before it starts again (firestore.rules allows 20 in it). */
+
 const WINDOW = 3_600_000;
 import { firebaseConfig } from './cloud.config';
 import type { StageN } from './layout';
 
+const TOP_SCORES_DOCUMENT_DATA_STAGE_VALUE = 3;
+
+
 export function createBackend(): CloudBackend {
   const app = initializeApp(firebaseConfig);
-  // Long-polling, every time: left to choose its connection itself, Firestore sometimes picks one Safari (iPhones,
-  // Brave there too) holds an answer back on until the request times out, and a read took 30s instead of 0.2s
+  
+  
   const auth = getAuth(app), db = initializeFirestore(app, { experimentalForceLongPolling: true });
   const ref = (uid: string) => doc(db, 'saves', uid);
   const scoreRef = (uid: string) => doc(db, 'scores', uid);
@@ -56,7 +59,7 @@ export function createBackend(): CloudBackend {
       const querySnapshot = await getDocs(query(collection(db, 'scores'), orderBy('best', 'desc'), limit(count)));
       return querySnapshot.docs.map(queryDocumentSnapshot => {
         const documentData = queryDocumentSnapshot.data();
-        return { uid: queryDocumentSnapshot.id, name: String(documentData.name), best: Number(documentData.best) || 0, stage: documentData.stage === 3 ? 3 : documentData.stage === 2 ? 2 : 1 };
+        return { uid: queryDocumentSnapshot.id, name: String(documentData.name), best: Number(documentData.best) || 0, stage: documentData.stage === TOP_SCORES_DOCUMENT_DATA_STAGE_VALUE ? 3 : documentData.stage === 2 ? 2 : 1 };
       });
     },
     async postShame({ uid, ...scale }) {

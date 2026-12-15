@@ -17,11 +17,11 @@ describe('the worst bet', () => {
     wallet.money = 500;
     expect(worstBet()).toBeNull();
     expect(scoreBet({ game: 'blackjack', staked: 100, paid: 200 })).toBe(false); // a win
-    expect(scoreBet({ game: 'blackjack', staked: 100, paid: 100 })).toBe(false); // a push
+    expect(scoreBet({ game: 'blackjack', staked: 100, paid: 100 })).toBe(false); 
     expect(worstBet()).toBeNull();
     expect(scoreBet({ game: 'roulette', staked: 300, paid: 0, on: 'red' })).toBe(true);
     expect(scoreBet({ game: 'slots', staked: 50, paid: 0 })).toBe(false); // less than that
-    expect(scoreBet({ game: 'blackjack', staked: 400, paid: 50 })).toBe(true); // lost 350
+    expect(scoreBet({ game: 'blackjack', staked: 400, paid: 50 })).toBe(true); 
     expect(worstBet()).toMatchObject({ lost: 350, game: 'blackjack', broke: false });
     expect(worstBet()!.on).toBeUndefined();
     expect(seen).toEqual([300, 350]);

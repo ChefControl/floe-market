@@ -1,6 +1,6 @@
-// The 3D view gone (errors.ts, render.ts): the browser wouldn't make one, or took it back mid-game (a phone short of
-// graphics memory, its graphics chip restarting). A dialog says so with a way to reload, not a blank world or the error
-// box; one taken while playing puts Auto on Low for good.
+
+
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDom } from './dom';
 

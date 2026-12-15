@@ -1,5 +1,5 @@
-// A page cached from before a deploy asks for files the deploy removed: it reloads once to catch up, and no more
-// often than once a minute. index.html handles the game's own script; errors.ts handles Firebase, fetched later.
+
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import indexHtml from '../index.html?raw';
 
@@ -10,7 +10,7 @@ afterEach(() => { elementById('err').style.display = ''; elementById('err').text
 
 describe("index.html, when the game's script is missing", () => {
   const src = /<script>([\s\S]*?)<\/script>/.exec(indexHtml)![1];
-  /** Runs the inline script with its listener and the reload caught, and returns a way to fail a file. */
+  
   function boot() {
     let onError: (event: Event) => void = () => {};
     const reload = vi.fn();

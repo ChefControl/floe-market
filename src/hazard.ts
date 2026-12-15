@@ -1,22 +1,28 @@
-// Cooking Hazard, the arcade cabinet's game: a greybox prototype of its fight (?arcade=on in dev and demo builds,
-// hazardPlay.ts). These are its rules, free of the screen, so they're easy to test; hazardPlay.ts draws a run and feeds
-// it the player's keys and mouse.
-//
-// The zombie is the dish. The chef's gun seasons zombies with a taste, and a dish thrown on top cooks them: a second,
-// different taste on a coated zombie pops a technique (🔥 on ❄️ is Brûléed), which jumps once to the zombies around it
-// wearing the same coat and drops a garnish that boosts the gun's next shots. Each taste is an element: three stick on
-// the first hit (Fire, Poison, Acid) and three fill a ring at the zombie's feet until it goes off (Freeze, Electric,
-// Lure). The horde only has HP, which grows with the clock (Fresh, Stale, Expired, BIOHAZARD); a special zombie has four
-// times as much, and shows an order ticket of two tastes: shots wear it down like any zombie, but its ticket, hit in
-// order, cooks it on the spot.
+
+
+const HIT_DMG_LIMIT = 15;
+const FACTOR_DISTANCE_LIMIT = 420;
+const STEP_ZN_ACC_THRESHOLD = 0.5;
+const STEP_THRESHOLD_LIMIT = 30;
+
+
+
+
+
+
+
+
+
+
+
 
 export type Taste = 'spicy' | 'bitter' | 'sour' | 'salty' | 'sweet' | 'umami';
 
 export interface TasteInfo {
-  /** The food it comes from and the element it is, as the player sees them. */
+  
   food: string; icon: string; element: string;
   color: string;
-  /** Fills a ring at the zombie's feet over several hits, and goes off once full (otherwise it sticks on the first). */
+  // Fills a ring at the zombie's feet over several hits, and goes off once full (otherwise it sticks on the first).
   builds: boolean;
 }
 
@@ -30,16 +36,16 @@ export const TASTES: Record<Taste, TasteInfo> = {
 };
 export const TASTE_LIST = Object.keys(TASTES) as Taste[];
 
-// ---------- tuning ----------
-/** The arena: one street, in its own units (the screen scales it to fit). */
+
+
 const fieldWidth = 1280, height = 720;
-/** How long a taste stays on a zombie without being topped up. */
+// How long a taste stays on a zombie without being topped up.
 export const COAT_TIME = 4;
-/** How long a zombie can't be cooked again after a technique pops on it. */
+
 export const IMMUNE_TIME = 1;
-/** How near a zombie wearing the same coat has to be for a technique to jump to it. */
+
 export const SPREAD_R = 140;
-/** Each difficulty word lasts this long (a prototype's minute; the real game would take longer). */
+
 export const LEVEL_TIME = 60;
 export const LEVELS = ['Fresh', 'Stale', 'Expired', 'BIOHAZARD'] as const;
 const LURE_R = 220, BITE_DPS = 6, CONTACT_DPS = 12, POP_DMG = 12, GARNISH_SHOTS = 5, GARNISH_K = 1.5;
@@ -49,7 +55,7 @@ const PLAYER_SPEED = 230, PLAYER_HP = 100;
 export type GunId = 'spud' | 'salt' | 'chili';
 export interface Gun {
   name: string; emoji: string; taste: Taste | null;
-  /** Shots a second, damage a pellet, pellets a shot, spread (radians), pellet speed, how far a pellet flies. */
+  
   rate: number; dmg: number; pellets: number; spread: number; speed: number; range: number;
   mag: number; reload: number;
 }
@@ -59,14 +65,14 @@ export const GUNS: Record<GunId, Gun> = {
   chili: { name: 'Chili Sprayer', emoji: '🌶️', taste: 'spicy', rate: 14, dmg: 2.5, pellets: 1, spread: 0.18, speed: 520, range: 260, mag: 60, reload: 1.8 },
 };
 
-/** A step of a recipe code: an arrow, shown as a cooking move (← chop, → stir, ↑ flip, ↓ press). */
+
 export type Dir = 'left' | 'right' | 'up' | 'down';
 export const MOVES: Record<Dir, string> = { left: '🔪', right: '🥄', up: '🍳', down: '✋' };
 
 export type DishId = 'chiliPot' | 'syrup' | 'lemon' | 'bait';
 export interface Dish {
   name: string; emoji: string; taste: Taste;
-  /** A bomb hits everything where it lands; a zone lingers there; bait lures. */
+  
   kind: 'bomb' | 'zone' | 'bait';
   code: Dir[]; servings: number;
   r: number; dmg: number;
@@ -84,12 +90,12 @@ export interface Loadout { gun: GunId; dishes: DishId[] }
 export interface Zombie {
   id: number; x: number; y: number; r: number;
   hp: number; maxHp: number; speed: number;
-  /** The taste it wears, how long that lasts, and (for the tastes that build) how full its ring is, 0 to 1. */
+  
   coat: Taste | null; coatT: number; meter: number;
   burnT: number; burnSpreads: boolean; poison: number; poisonT: number; poisonFast: number;
   meltT: number; freezeT: number; twitchT: number; lureT: number; marinateT: number;
   immuneT: number; hasteT: number;
-  /** A special zombie's order ticket, and how much of it's done. */
+  
   ticket: Taste[] | null; step: number;
   dead: boolean;
 }
@@ -102,7 +108,7 @@ export interface Garnish { x: number; y: number; t: number }
 
 export interface Serving {
   slot: number;
-  /** How many steps of its code are in, whether it's all in (in hand, to throw), and a slip's smudge, fading. */
+  
   typed: number; ready: boolean; smudge: number;
 }
 
@@ -140,12 +146,12 @@ export function newRun(loadout: Loadout, rng: () => number = Math.random): Run {
   };
 }
 
-/** The difficulty word for `t` seconds in (it stays on BIOHAZARD from then on), 0 to 3. */
+
 export const level = (time: number) => Math.min(LEVELS.length - 1, Math.floor(time / LEVEL_TIME));
-/** How far along the strip of words the clock is, in words: 1.5 is halfway through Stale. It stops at BIOHAZARD. */
+
 export const stripPos = (time: number) => Math.min(LEVELS.length - 1, time / LEVEL_TIME);
 
-/** A horde zombie's HP, `t` seconds in: it only gets tougher. */
+
 export const hordeHp = (time: number) => Math.round(30 * (1 + 0.6 * time / LEVEL_TIME));
 const hordeSpeed = (time: number) => Math.min(120, 55 + 0.25 * time);
 const spawnGap = (time: number) => Math.max(0.35, 1.6 - 0.008 * time);
@@ -176,7 +182,7 @@ function spawn({ run, special }: { run: Run; special: boolean }) {
 
 // ---------- hits ----------
 const dist = (first: { x: number; y: number }, second: { x: number; y: number }) => Math.hypot(first.x - second.x, first.y - second.y);
-/** How far `p` is from the segment (x0, y0)–(x1, y1). */
+
 function toSegment({ point, x0, y0, x1, y1 }: { point: { x: number; y: number }; x0: number; y0: number; x1: number; y1: number }) {
   const dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy;
   const factor = len2 ? Math.max(0, Math.min(1, ((point.x - x0) * dx + (point.y - y0) * dy) / len2)) : 0;
@@ -184,11 +190,11 @@ function toSegment({ point, x0, y0, x1, y1 }: { point: { x: number; y: number };
 }
 const near = ({ run, at, radius, but }: { run: Run; at: { x: number; y: number }; radius: number; but?: Zombie }) =>
   run.zombies.filter(z => !z.dead && z !== but && dist(z, at) <= radius + z.r);
-/** The `n` nearest living zombies to `z`, within `r`. */
+
 const nearest = ({ run, z, count, radius }: { run: Run; z: Zombie; count: number; radius: number }) =>
   near({ run, at: z, radius, but: z }).sort((zombie, second) => dist(zombie, z) - dist(second, z)).slice(0, count);
 
-/** Takes `dmg` off `z`: half again with its armour melted (Acid). Down at 0. */
+
 function hurt(run: Run, z: Zombie, dmg: number) {
   if (z.dead) return;
   if (z.meltT > 0) dmg *= 1.35;
@@ -196,18 +202,15 @@ function hurt(run: Run, z: Zombie, dmg: number) {
   if (z.hp <= 0) { z.dead = true; run.kills++; }
 }
 
-/** How much damage fills a zombie's ring: tougher zombies take more. One good gun shot is about half of a fresh one's. */
+
 export const ringNeed = (z: Zombie) => 12 + 0.25 * z.maxHp;
 
-/**
- * A hit on `z` for `dmg`, in `taste` (none for a plain shot). `fill` is how much of a building taste's ring it fills
- * (a dish fills it at once; a shot by its damage). Returns the technique it popped, if any.
- */
+
 export function hit({ run, z, dmg, taste, fill = dmg / ringNeed(z) }: { run: Run; z: Zombie; dmg: number; taste: Taste | null; fill?: number }): string | null {
   if (z.dead) return null;
   if (z.ticket) return ticketHit({ run, z, dmg, taste });
   // a big hit on a candied zombie shatters it
-  if (z.freezeT > 0 && dmg >= 15) { z.freezeT = 0; hurt(run, z, dmg * 1.5); }
+  if (z.freezeT > 0 && dmg >= HIT_DMG_LIMIT) { z.freezeT = 0; hurt(run, z, dmg * 1.5); }
   else hurt(run, z, dmg);
   if (!taste || z.dead) return null;
   if (z.coat && z.coat !== taste) {
@@ -226,7 +229,7 @@ export function hit({ run, z, dmg, taste, fill = dmg / ringNeed(z) }: { run: Run
   return null;
 }
 
-/** A building taste's ring is full: candied solid, a twitch that jumps to two more, or bait for the crowd. */
+
 function goOff(run: Run, z: Zombie, taste: Taste) {
   if (taste === 'sweet') z.freezeT = 2.5;
   else if (taste === 'salty') {
@@ -235,10 +238,7 @@ function goOff(run: Run, z: Zombie, taste: Taste) {
   } else z.lureT = 3;
 }
 
-/**
- * A hit on a special zombie: it hurts as on any zombie (it just has a lot more to get through), and the next taste on
- * its ticket ticks that off: the whole ticket cooks it on the spot. A taste that isn't next makes it hurry.
- */
+
 function ticketHit({ run, z, dmg, taste }: { run: Run; z: Zombie; dmg: number; taste: Taste | null }) {
   const ticket = z.ticket!;
   hurt(run, z, dmg);
@@ -260,7 +260,7 @@ const blast = ({ run, z, radius, dmg, then }: { run: Run; z: Zombie; radius: num
 const zone = ({ run, z, kind, radius, time }: { run: Run; z: Zombie; kind: Zone['kind']; radius: number; time: number }) =>
   run.zones.push({ x: z.x, y: z.y, r: radius, t: time, kind, acc: 0 });
 
-/** The 15 techniques, one for each pair of tastes, either way round, keyed by the pair in TASTE_LIST's order. */
+
 export const TECHNIQUES: Record<string, Technique> = {
   'spicy+bitter': { name: 'SMOKED!', does: (run, z) => zone({ run, z, kind: 'smoke', radius: 110, time: 3 }) },
   'spicy+sour': { name: 'FLAMBÉED!', does: (run, z) => blast({ run, z, radius: 120, dmg: 25, then: zombie => { zombie.burnT = Math.max(zombie.burnT, 2); } }) },
@@ -285,16 +285,13 @@ export const TECHNIQUES: Record<string, Technique> = {
     z.freezeT = 2;
   } },
 };
-/** The key of a pair of tastes in TECHNIQUES, either way round. */
+
 export const pair = (first: Taste, second: Taste) =>
   TASTE_LIST.indexOf(first) < TASTE_LIST.indexOf(second) ? `${first}+${second}` : `${second}+${first}`;
-/** The technique two tastes make, either way round. */
+
 export const technique = (first: Taste, second: Taste) => TECHNIQUES[pair(first, second)];
 
-/**
- * `b` lands on `z` wearing `a`: the technique pops. It hurts the zombie, does its thing, spends the coat, stamps its
- * name, drops a garnish and (if `spreads`) jumps once to the zombies nearby wearing `a` too.
- */
+
 function cook({ run, z, first, second, spreads }: { run: Run; z: Zombie; first: Taste; second: Taste; spreads: boolean }): string {
   const tech = technique(first, second);
   hurt(run, z, POP_DMG);
@@ -309,8 +306,8 @@ function cook({ run, z, first, second, spreads }: { run: Run; z: Zombie; first: 
   return tech.name;
 }
 
-// ---------- serving a dish ----------
-/** Starts serving the dish in `slot` (hold its key): the chef stops while its code goes in. */
+
+
 export function startServe(run: Run, slot: number) {
   if (run.over || slot >= run.servings.length || run.servings[slot] <= 0) return false;
   if (run.serving?.ready) return false;
@@ -318,7 +315,7 @@ export function startServe(run: Run, slot: number) {
   return true;
 }
 
-/** An arrow while serving: the next step of the code, or a slip that smudges the ticket and starts it over. */
+// An arrow while serving: the next step of the code, or a slip that smudges the ticket and starts it over.
 export function press(run: Run, dir: Dir): 'step' | 'done' | 'slip' | null {
   const serving2 = run.serving;
   if (!serving2 || serving2.ready) return null;
@@ -330,16 +327,16 @@ export function press(run: Run, dir: Dir): 'step' | 'done' | 'slip' | null {
   return 'done';
 }
 
-/** The dish's key is let go: a dish not all typed in is put back. */
+
 export function letGo(run: Run) {
   if (run.serving && !run.serving.ready) run.serving = null;
 }
 
-/** Throws the dish in hand at `at` (as far as an arm reaches). */
+
 export function throwDish(run: Run, at: { x: number; y: number }) {
   const serving2 = run.serving;
   if (!serving2?.ready) return false;
-  const point = run.player, distance = Math.hypot(at.x - point.x, at.y - point.y), factor = distance > 420 ? 420 / distance : 1;
+  const point = run.player, distance = Math.hypot(at.x - point.x, at.y - point.y), factor = distance > FACTOR_DISTANCE_LIMIT ? 420 / distance : 1;
   run.thrown.push({ x: point.x + (at.x - point.x) * factor, y: point.y + (at.y - point.y) * factor, fromX: point.x, fromY: point.y, t: 0.5, dish: run.loadout.dishes[serving2.slot] });
   run.servings[serving2.slot]--;
   run.serving = null;
@@ -352,8 +349,8 @@ function land(run: Run, th: Thrown) {
   for (const z of near({ run, at: th, radius: dish.r })) hit({ run, z, dmg: dish.dmg, taste: dish.taste, fill: 1 });
 }
 
-// ---------- a step of the run ----------
-/** The chef's melee (F): zombies close by are shoved off and hurt a little. */
+
+
 export function shove(run: Run) {
   const point = run.player;
   for (const z of near({ run, at: point, radius: 60 })) {
@@ -363,7 +360,7 @@ export function shove(run: Run) {
   }
 }
 
-/** Reload (R), unless the magazine's full or it's already reloading. */
+
 export function reload(run: Run) {
   if (run.reloadT > 0 || run.ammo === GUNS[run.loadout.gun].mag) return;
   run.reloadT = GUNS[run.loadout.gun].reload;
@@ -410,8 +407,8 @@ export function step(run: Run, dt: number, input: Input) {
   run.specialT -= dt;
   if (run.specialT <= 0) { spawn({ run, special: true }); run.specialT = 40; }
 
-  // shots fly till they hit something or run out of range (checked along the whole way they went this step, so a fast
-  // one can't skip over a zombie between frames)
+  
+  
   for (const shot of run.shots) {
     const x0 = shot.x, y0 = shot.y;
     shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt;
@@ -427,7 +424,7 @@ export function step(run: Run, dt: number, input: Input) {
   // zones linger: a smoke cloud poisons, the burnt caramel burns, the pickle battery zaps, the syrup candies
   for (const zn of run.zones) {
     zn.t -= dt; zn.acc += dt;
-    if (zn.acc < 0.5) continue;
+    if (zn.acc < STEP_ZN_ACC_THRESHOLD) continue;
     zn.acc -= 0.5;
     const inside = near({ run, at: zn, radius: zn.r });
     if (zn.kind === 'smoke') for (const zombie of inside) { zombie.poison = Math.min(8, zombie.poison + 1); zombie.poisonT = 5; }
@@ -473,7 +470,7 @@ export function step(run: Run, dt: number, input: Input) {
   run.zombies = run.zombies.filter(z => !z.dead);
 
   // garnishes wait to be picked up; stamps fade
-  for (const garnishe of run.garnishes) { garnishe.t -= dt; if (dist(garnishe, point) < 30) { garnishe.t = 0; run.boost = GARNISH_SHOTS; } }
+  for (const garnishe of run.garnishes) { garnishe.t -= dt; if (dist(garnishe, point) < STEP_THRESHOLD_LIMIT) { garnishe.t = 0; run.boost = GARNISH_SHOTS; } }
   run.garnishes = run.garnishes.filter(garnish => garnish.t > 0);
   for (const stamp of run.stamps) stamp.t -= dt;
   run.stamps = run.stamps.filter(stamp2 => stamp2.t > 0);

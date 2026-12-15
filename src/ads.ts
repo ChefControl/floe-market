@@ -1,13 +1,13 @@
-// The marketing campaigns, built for real: looks.ts puts one up for each level of marketing bought. They're spread
-// round the market (the dock, the customers' path, across the road) and round the restaurant (inside, the front).
-//   Market: posters on the fence, a promoter handing out flyers, a radio playing the jingle, a giant phone with the
-//   market's post collecting likes, a billboard, a food blogger taking photos, a newspaper box with the market on
-//   the front page, and a TV playing the market's commercial.
-//   Restaurant: a chalk menu board, big paper lanterns, a phone on a ring light filming the bar, a food critic at
-//   a table, a magazine rack with the restaurant on the covers, a TV camera filming the chefs, the gourmet guide's
-//   stars over a pedestal, and flags from all over the world strung across the room (Israel's in the middle).
-// On High graphics (graphics.ts) each one's frame or body is drawn the way the people are (propsAds.ts): its plain Low
-// parts sit in a group of their own beside it, while the canvas faces, the glowing parts and whatever moves are shared.
+
+
+
+
+
+
+
+
+
+
 import {
   type BufferGeometry, CatmullRomCurve3, DoubleSide, ExtrudeGeometry, Group, type Material, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, type Object3D, PlaneGeometry, Shape, Sprite, SpriteMaterial, TorusGeometry, TubeGeometry,
@@ -25,9 +25,24 @@ import {
 import { bake, CAM_YAW, canvasTex, type Draw, FONT, G, mesh, type Part, rr } from './render';
 import { FY, V } from './util';
 
+const FLOATERS_GROUP_COUNT = 4;
+const DRAW_STEP_COUNT = 5;
+const UPD_THRESHOLD = 0.9;
+const UPD_THRESHOLD_2 = 0.12;
+const DRAW_STEP_COUNT_2 = 6;
+const RING_LIGHT_ROTATION_COUNT = 3;
+const SHOW_THRESHOLD = 3.6;
+const COOKING_SHOW_ROTATION_COUNT = 3;
+const NOW_THRESHOLD = 0.8;
+const GOURMET_GUIDE_STEP_COUNT = 10;
+const FLAGS_STEP_COUNT = 7;
+const FLAGS_STEP_COUNT_2 = 3;
+const ITEM_X_THRESHOLD = 0.22;
+
+
 export interface Ad {
   g: Group;
-  /** Animates it while it's up. */
+  // Animates it while it's up.
   upd?: (dt: number, time2: number) => void;
 }
 
@@ -36,7 +51,7 @@ function part({ object, geo, color: color2, x, y, z, sx = 1, sy = 1, sz = 1 }: {
   const mesh2 = mesh({ geo, material: color2, x, y, z, cast: true }); mesh2.scale.set(sx, sy, sz); object.add(mesh2);
   return mesh2;
 }
-/** A picture drawn on a canvas `px` wide; a screen (`lit`) glows instead of taking the light. */
+// A picture drawn on a canvas `px` wide; a screen (`lit`) glows instead of taking the light.
 function picture({ width: width2, height: height2, px, draw, lit = false }: { width: number; height: number; px: number; draw: Draw; lit?: boolean }) {
   const canvasTex2 = canvasTex(px, Math.round(px * height2 / width2), draw);
   const mesh2 = new Mesh(new PlaneGeometry(width2, height2), lit ? new MeshBasicMaterial({ map: canvasTex2.tex }) : new MeshLambertMaterial({ map: canvasTex2.tex }));
@@ -45,27 +60,27 @@ function picture({ width: width2, height: height2, px, draw, lit = false }: { wi
 function write({ context, text, x, y, size, color, font = FONT }: { context: CanvasRenderingContext2D; text: string; x: number; y: number; size: number; color: string; font?: string }) {
   context.fillStyle = color; context.font = `800 ${size}px ${font}`; context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillText(text, x, y);
 }
-/** A group standing at (x, y, z), turned to the camera unless it's given a heading. Hidden until bought. */
+// A group standing at (x, y, z), turned to the camera unless it's given a heading. Hidden until bought.
 function spot({ x, y, z, height: height2 = CAM_YAW }: { x: number; y: number; z: number; height?: number }) {
   const group = new Group(); group.position.set(x, y, z); group.rotation.y = height2; group.visible = false;
   return group;
 }
-/** A group in `to` for the plain parts that show on Low only, made off the game's luck (kit.ts). */
+// A group in `to` for the plain parts that show on Low only, made off the game's luck (kit.ts).
 function lowIn(to: Object3D) {
   const group = quietly(() => new Group());
   to.add(group);
   return group;
 }
-/** Adds what `build` makes (off the game's luck) to `to`, shown on High, with `low` shown in its place on Low. */
+
 function highIn(to: Object3D, low: Object3D | null, build: () => Object3D) {
   const object = quietly(build);
   to.add(object);
   detail(low, object);
   return object;
 }
-/** Snow that shows in winter and melts away in spring. */
+
 const SNOWY: [number, number, number, number] = [1, 0, 0, 0];
-/** A High prop with snow on it in winter. */
+
 function snowy(object: Object3D, snow: Build) {
   object.add(seasonLayer(snow.mesh({ cast: false }), SNOWY));
   return object;
@@ -76,7 +91,7 @@ const glowTex = canvasTex(64, 64, (context, width2) => {
   context.fillStyle = canvasGradient; context.fillRect(0, 0, width2, width2);
 }).tex;
 
-/** Little icons (music notes, hearts) rising from a spot and fading, one every `every` seconds. */
+
 class Floaters {
   private readonly ps: { s: Sprite; age: number }[] = [];
   private time2 = 0;
@@ -90,7 +105,7 @@ this.y = y;
 this.x = x;
 
     const tex = canvasTex(64, 64, context => adIcon({ context, icon, x: 32, y: 34, size: 50 })).tex;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < FLOATERS_GROUP_COUNT; i++) {
       const sprite = new Sprite(new SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
       sprite.scale.setScalar(0.3); sprite.visible = false; group.add(sprite);
       this.ps.push({ s: sprite, age: -1 });
@@ -113,7 +128,7 @@ this.x = x;
 
 // ======================= the market (stage 1) =======================
 
-/** Posters pasted on the fence west of the walk-up counter, facing the street. High: taped and tacked up. */
+
 function posters(): Ad {
   const group = spot({ x: 0.4, y: 0, z: 8.07, height: 0 });
   const designs: Draw[] = [
@@ -131,7 +146,7 @@ function posters(): Ad {
   return { g: group };
 }
 
-/** A promoter in a bright parka down the customers' path, waving a flyer at everyone coming up it. High: printed flyers. */
+
 function flyers(): Ad {
   const group = spot({ x: 3.6, y: 0, z: 15.4, height: Math.atan2(2.9, 2.6) });
   const person = new Person(0x2EC4B6); group.add(person);
@@ -154,7 +169,7 @@ function flyers(): Ad {
   return { g: group, upd: (_dt, time3) => { person.arms[1].rotation.x = -1.5 + Math.sin(time3 * 6) * 0.35; } };
 }
 
-/** A big retro radio on a crate in the dock's far corner, playing the market's jingle. */
+
 function radio(): Ad {
   const group = spot({ x: 6.4, y: FY, z: -5.4 });
   const crate = lowIn(group);
@@ -165,7 +180,7 @@ function radio(): Ad {
   const { m: front } = picture({ width: 0.56, height: 0.3, px: 128, draw: (context, width2, height2) => {
     context.fillStyle = '#E9D9C0'; context.fillRect(0, 0, width2, height2);
     context.fillStyle = '#5B3424'; context.beginPath(); context.arc(height2 / 2, height2 / 2, height2 * 0.38, 0, 7); context.fill();
-    context.fillStyle = '#8A5A3B'; for (let i = 0; i < 5; i++) context.fillRect(height2 * 0.2, height2 * 0.28 + i * height2 * 0.1, height2 * 0.6, 2);
+    context.fillStyle = '#8A5A3B'; for (let i = 0; i < DRAW_STEP_COUNT; i++) context.fillRect(height2 * 0.2, height2 * 0.28 + i * height2 * 0.1, height2 * 0.6, 2);
     context.fillStyle = '#23384A'; rr({ context, x: width2 * 0.52, y: height2 * 0.25, width: width2 * 0.4, height: height2 * 0.22, radius: 4 }); context.fill();
     context.fillStyle = '#FFD24A'; context.fillRect(width2 * 0.62, height2 * 0.27, 3, height2 * 0.18);
     context.fillStyle = '#5B3424'; for (const x of [0.6, 0.82]) { context.beginPath(); context.arc(width2 * x, height2 * 0.72, height2 * 0.12, 0, 7); context.fill(); }
@@ -174,13 +189,13 @@ function radio(): Ad {
   part({ object: box, geo: G.box, color: 0x2B1A14, x: 0, y: 0.4, z: 0, sx: 0.36, sy: 0.04, sz: 0.04 });
   part({ object: box, geo: G.cyl, color: 0xB8C4CC, x: 0.24, y: 0.6, z: 0, sx: 0.012, sy: 0.5, sz: 0.012 }).rotation.z = -0.4;
   const notes = new Floaters({ group, x: 0, y: 1.0, z: 0.1, icon: '🎵', every: 0.6 });
-  // High: a slatted crate, and a rounded radio with chrome trim, knobs, a handle and a telescopic antenna that bounce with it
+  
   highIn(group, crate, () => twoMeshes(radioCrate()));
   highIn(set, box, () => twoMeshes(radioSet()));
   return { g: group, upd: (dt, time3) => { notes.update(dt); set.scale.y = 1 + Math.max(0, Math.sin(time3 * 13)) * 0.05; } };
 }
 
-/** A giant phone on a stand on the west side of the dock, showing the market's post, which keeps getting likes. */
+
 function socialPhone(): Ad {
   const group = spot({ x: -6.9, y: FY, z: -1.5 });
   const stand = lowIn(group);
@@ -210,12 +225,12 @@ function socialPhone(): Ad {
   return {
     g: group, upd: (dt, time3) => {
       hearts.update(dt);
-      if (time3 - t0 > 0.9) { t0 = time3; likes += 7 + Math.floor((time3 * 13) % 9); draw(); }
+      if (time3 - t0 > UPD_THRESHOLD) { t0 = time3; likes += 7 + Math.floor((time3 * 13) % 9); draw(); }
     },
   };
 }
 
-/** The billboard: the market's ad on a big board across the road. */
+
 function billboard(): Ad {
   const group = spot({ x: 13.4, y: 0, z: 8.8 });
   const { m: art } = picture({ width: 2.7, height: 1.35, px: 512, draw: (context, width2, height2) => {
@@ -239,7 +254,7 @@ function billboard(): Ad {
   return { g: group };
 }
 
-/** A food blogger photographing the counter from out in the snow, flash and all. */
+
 function blogger(): Ad {
   const group = spot({ x: -0.9, y: 0, z: 11.2, height: Math.atan2(3.9, -3.25) });
   const person = new Person(0x9B5DE5); group.add(person);
@@ -250,10 +265,10 @@ function blogger(): Ad {
   const flash = new Sprite(new SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false }));
   flash.position.set(0.04, 1.08, 0.55); flash.scale.setScalar(0.9); flash.visible = false; group.add(flash);
   highIn(person, camera, () => twoMeshes(bloggerCamera()));
-  return { g: group, upd: (_dt, time3) => { flash.visible = time3 % 2.6 < 0.12; } };
+  return { g: group, upd: (_dt, time3) => { flash.visible = time3 % 2.6 < UPD_THRESHOLD_2; } };
 }
 
-/** A newspaper box by the crossing to her house, with the market on the front page. */
+
 function newspaper(): Ad {
   const group = spot({ x: 11.5, y: 0, z: 4.6 });
   const box = lowIn(group);
@@ -266,7 +281,7 @@ function newspaper(): Ad {
     context.fillStyle = '#1B2430'; context.fillRect(6, 26, width2 - 12, 2);
     write({ context, text: 'BEST FISH', x: width2 / 2, y: 44, size: 20, color: '#1B2430' }); write({ context, text: 'IN TOWN!', x: width2 / 2, y: 64, size: 20, color: '#1B2430' });
     context.fillStyle = '#7FB8D6'; context.fillRect(8, 78, width2 * 0.55, 56); adIcon({ context, icon: '🐟', x: 8 + width2 * 0.275, y: 106, size: 38 });
-    context.fillStyle = '#B8BEC4'; for (let i = 0; i < 6; i++) context.fillRect(width2 * 0.62, 80 + i * 9, width2 * 0.32, 4);
+    context.fillStyle = '#B8BEC4'; for (let i = 0; i < DRAW_STEP_COUNT_2; i++) context.fillRect(width2 * 0.62, 80 + i * 9, width2 * 0.32, 4);
     for (let i = 0; i < 2; i++) context.fillRect(8, 140 + i * 8, width2 - 16, 4);
   } });
   page.position.set(0, 0.66, 0.231); group.add(page);
@@ -275,7 +290,7 @@ function newspaper(): Ad {
   return { g: group };
 }
 
-/** A big TV out in the snow playing the market's commercial: a slideshow of fish, prices and happy customers. */
+
 function tvAd(): Ad {
   const group = spot({ x: -3.8, y: 0, z: 14.6 });
   const set = lowIn(group);
@@ -331,16 +346,16 @@ function tvAd(): Ad {
   };
 }
 
-/** In the order of the market's campaigns (MOD.marketing.levels). */
+
 export const marketAds: Ad[] = [posters(), flyers(), radio(), socialPhone(), billboard(), blogger(), newspaper(), tvAd()];
 
-// ======================= the restaurant (stage 2) =======================
-/** The west aisle, between the wall and the path diners take to their seats. */
+
+
 const WEST = HALL_BOX.x0 + 1.4;
-/** The way to face from (x, z) to film the chef at the bar's east end. */
+
 const filming = (x: number, z: number) => Math.atan2(2.4 - x, 9.0 - z);
 
-/** A chalk A-frame menu board out in the front garden, by the path to the gate. */
+
 function menuBoard(): Ad {
   const group = spot({ x: -1.7, y: 0.02, z: 17.2 });
   const boards = lowIn(group);
@@ -361,7 +376,7 @@ function menuBoard(): Ad {
   return { g: group };
 }
 
-/** Big red paper lanterns with the restaurant's name, hung from the front eaves either side of the gate; they glow at dusk. */
+
 function lanternSigns(): Ad {
   const group = spot({ x: 0, y: 0, z: HALL_BOX.z1 + 1.0, height: 0 });
   const tex = canvasTex(256, 128, (context, width2, height2) => {
@@ -390,11 +405,11 @@ function lanternSigns(): Ad {
   return { g: group, upd: (_dt, time3) => lanterns.forEach((group2, i) => { group2.rotation.z = Math.sin(time3 * 1.3 + i) * 0.05; }) };
 }
 
-/** A phone on a ring light in the east aisle, filming the chefs for the restaurant's feed. */
+
 function ringLight(): Ad {
   const group = spot({ x: 8.9, y: FY, z: 10.4, height: filming(8.9, 10.4) });
   const stand = lowIn(group), legs: Mesh[] = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < RING_LIGHT_ROTATION_COUNT; i++) {
     const angle = i * Math.PI * 2 / 3;
     const leg = part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: Math.sin(angle) * 0.18, y: 0.3, z: Math.cos(angle) * 0.18, sx: 0.015, sy: 0.64, sz: 0.015 });
     leg.rotation.set(-Math.cos(angle) * 0.5, 0, Math.sin(angle) * 0.5);
@@ -409,7 +424,7 @@ function ringLight(): Ad {
   return { g: group, upd: dt => hearts.update(dt) };
 }
 
-/** A food critic at a table of their own in the west aisle: scribbling notes, and now and then holding up five stars. */
+
 function critic(): Ad {
   const group = spot({ x: WEST, y: FY, z: 11.2, height: 0 });
   const table = lowIn(group);
@@ -439,7 +454,7 @@ function critic(): Ad {
   });
   return {
     g: group, upd: (_dt, time3) => {
-      const show = time3 % 5 > 3.6;
+      const show = time3 % 5 > SHOW_THRESHOLD;
       card.visible = show;
       person.arms[0].rotation.x = show ? -2.7 : -1.0;
       person.arms[1].rotation.x = -1.15 + Math.sin(time3 * 14) * 0.08;
@@ -447,7 +462,7 @@ function critic(): Ad {
   };
 }
 
-/** A magazine rack by the entrance, with the restaurant on the covers. */
+
 function magazines(): Ad {
   const group = spot({ x: -4.9, y: FY, z: 14.9 });
   const shelves = lowIn(group);
@@ -472,11 +487,11 @@ function magazines(): Ad {
   return { g: group };
 }
 
-/** A TV camera on a tripod by the kitchen line, filming the chefs for a cooking show, with a studio light and an ON AIR sign. */
+
 function cookingShow(): Ad {
   const group = spot({ x: 6.7, y: FY, z: 4.3, height: filming(6.7, 4.3) });
   const stand = lowIn(group), legs: Mesh[] = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < COOKING_SHOW_ROTATION_COUNT; i++) {
     const angle = i * Math.PI * 2 / 3;
     const leg = part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: Math.sin(angle) * 0.22, y: 0.55, z: Math.cos(angle) * 0.22, sx: 0.02, sy: 1.15, sz: 0.02 });
     leg.rotation.set(-Math.cos(angle) * 0.38, 0, Math.sin(angle) * 0.38);
@@ -500,8 +515,8 @@ function cookingShow(): Ad {
   };
   drawSign(true);
   sign.position.set(-0.75, 2.05, -0.42); sign.rotation.y = CAM_YAW - group.rotation.y; group.add(sign);
-  // High: a tripod with clamps, feet and a spreader; the camera itself (it pans with the head); the light's housing,
-  // barn doors and stand, and a box behind the sign
+  
+  
   highIn(group, stand, () => {
     const mesh2 = twoMeshes(tripod(legs.map(left => ({ at: left.position.toArray(), rot: [left.rotation.x, left.rotation.y, left.rotation.z] })), 1.15, 1.17));
     mesh2.add(twoMeshes(studioLight({ x: -0.75, z: -0.42, signAt: sign.position.toArray(), signY: sign.rotation.y })));
@@ -511,14 +526,14 @@ function cookingShow(): Ad {
   let lit = true;
   return {
     g: group, upd: (_dt, time3) => {
-      const now = time3 % 1.2 < 0.8;
+      const now = time3 % 1.2 < NOW_THRESHOLD;
       if (now !== lit) { lit = now; tally.material = now ? on : off; drawSign(now); }
       head.rotation.y = Math.sin(time3 * 0.5) * 0.12;
     },
   };
 }
 
-/** The gourmet guide: its red book on a pedestal by the register, and its gold stars turning above. */
+
 function gourmetGuide(): Ad {
   const group = spot({ x: 9.2, y: FY, z: 14.6 });
   const plain = lowIn(group);
@@ -527,7 +542,7 @@ function gourmetGuide(): Ad {
   const book = part({ object: plain, geo: G.box, color: 0xC0392B, x: 0, y: 1.03, z: 0, sx: 0.32, sy: 0.07, sz: 0.42 }); book.rotation.x = -0.2;
   const gold = new MeshLambertMaterial({ color: 0xF2C14E, emissive: 0x6A4A00, emissiveIntensity: 0.6 });
   const shape = new Shape();
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < GOURMET_GUIDE_STEP_COUNT; i++) {
     const angle = Math.PI / 2 + i * Math.PI / 5, radius = i % 2 ? 0.055 : 0.13;
     if (i) shape.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius); else shape.moveTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
   }
@@ -553,7 +568,7 @@ function gourmetGuide(): Ad {
   };
 }
 
-/** Flags from all over the world, strung across the dining room, eight round and round, and Israel's in the middle. */
+
 function worldFlags(): Ad {
   const group = spot({ x: 0, y: FY, z: 13.0, height: 0 });
   const winner = 64, height2 = 42;
@@ -568,7 +583,7 @@ function worldFlags(): Ad {
       context.fillStyle = '#1F4E9C'; context.beginPath(); context.arc(winner / 2, height2 / 2, 9, 0, 7); context.fill();
     },
     context => {
-      for (let i = 0; i < 7; i++) { context.fillStyle = i % 2 ? '#FFFFFF' : '#C0392B'; context.fillRect(0, i * height2 / 7, winner, height2 / 7 + 1); }
+      for (let i = 0; i < FLAGS_STEP_COUNT; i++) { context.fillStyle = i % 2 ? '#FFFFFF' : '#C0392B'; context.fillRect(0, i * height2 / 7, winner, height2 / 7 + 1); }
       context.fillStyle = '#1F3A7A'; context.fillRect(0, 0, winner * 0.42, height2 * 0.57);
     },
     context => { context.fillStyle = '#D63A2A'; context.fillRect(0, 0, winner, height2); context.fillStyle = '#FFFFFF'; context.fillRect(winner / 4, 0, winner / 2, height2); context.fillStyle = '#D63A2A'; context.fillRect(winner / 2 - 6, height2 / 2 - 8, 12, 16); },
@@ -580,12 +595,12 @@ function worldFlags(): Ad {
       context.lineWidth = height2 * 0.045; context.lineJoin = 'miter';
       for (const turn of [0, Math.PI]) {
         context.beginPath();
-        for (let i = 0; i < 3; i++) { const angle = turn - Math.PI / 2 + i * Math.PI * 2 / 3; context.lineTo(winner / 2 + Math.cos(angle) * height2 * 0.2, height2 / 2 + Math.sin(angle) * height2 * 0.2); }
+        for (let i = 0; i < FLAGS_STEP_COUNT_2; i++) { const angle = turn - Math.PI / 2 + i * Math.PI * 2 / 3; context.lineTo(winner / 2 + Math.cos(angle) * height2 * 0.2, height2 / 2 + Math.sin(angle) * height2 * 0.2); }
         context.closePath(); context.stroke();
       }
     },
   ];
-  /** The eight strung round and round; Israel's is the last. */
+  
   const ROUND = 8, ISRAEL = 8;
   const atlas = canvasTex(winner * 4, height2 * 3, context => flags.forEach((draw2, i) => {
     context.save(); context.translate((i % 4) * winner, Math.floor(i / 4) * height2); context.beginPath(); context.rect(0, 0, winner, height2); context.clip(); draw2(context, winner, height2); context.restore();
@@ -600,10 +615,10 @@ function worldFlags(): Ad {
   const offsetX = HALL_BOX.x1 - 0.3, y = (x: number) => 3.2 - 0.5 * (1 - (x / offsetX) ** 2);
   const parts: Part[] = [];
   let i = 0;
-  /** Which flag hangs at each place on the string. */
+  
   const order: number[] = [];
   for (let x = -offsetX + 0.3; x < offsetX - 0.2; x += 0.44, i++) {
-    const item = Math.abs(x) < 0.22 ? ISRAEL : (i * 3) % ROUND;
+    const item = Math.abs(x) < ITEM_X_THRESHOLD ? ISRAEL : (i * 3) % ROUND;
     order.push(item);
     parts.push({ geo: cells[item], at: [x, y(x) - 0.12, 0] });
   }
@@ -621,11 +636,11 @@ function worldFlags(): Ad {
   return { g: group };
 }
 
-/** In the order of the restaurant's campaigns (MOD.promo.levels). */
+
 export const restaurantAds: Ad[] = [menuBoard(), lanternSigns(), ringLight(), critic(), magazines(), cookingShow(), gourmetGuide(), worldFlags()];
 
 let time = 0;
-/** Animates the campaigns that are up. */
+
 export function updAds(dt: number) {
   time += dt;
   for (const ad of [...marketAds, ...restaurantAds]) if (ad.upd && ad.g.visible && ad.g.parent?.visible) ad.upd(dt, time);

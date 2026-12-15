@@ -1,5 +1,5 @@
-// Static scenery: ground, water, the dock, fences, roads, trees. Some of it belongs to one stage only: stage 2
-// shrinks the dock to its north half, takes down the south fence and moves the road east of the restaurant.
+
+
 import {
   BoxGeometry, Float32BufferAttribute, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry,
   RepeatWrapping, type Vector3,
@@ -17,9 +17,48 @@ import { amount, FLOE_SIZE, onBlend, PAL, seasonal, type Swatch } from './season
 export { FLOE_SIZE };
 import { FY, rand } from './util';
 
-/** Snow caps show in winter and melt away in spring; leaves lie in autumn, petals in spring. */
+const CANVAS_TEX_STEP_COUNT = 8;
+const ANGLE_STEP_COUNT = 70;
+const ANGLE_STEP_COUNT_2 = 420;
+const WORLD_SCALE_COUNT = 9;
+const WORLD_FACTOR_THRESHOLD = 0.01;
+const WORLD_X_THRESHOLD = 7.5;
+const WORLD_Z_LIMIT = 8;
+const WORLD_Z_THRESHOLD = 1.3;
+const WORLD_X_THRESHOLD_2 = 7.9;
+const WORLD_X_THRESHOLD_3 = 1.7;
+const WORLD_X_THRESHOLD_4 = 4.3;
+const WORLD_Z_THRESHOLD_2 = 7.6;
+const WORLD_THRESHOLD = 0.5;
+const GAP_Z_THRESHOLD = 0.3;
+const GROUP_Z_THRESHOLD = 1.3;
+const NEXT_THRESHOLD = 0.6;
+const ROAD_Z_LIMIT = 64;
+const MESH_STEP_COUNT = 3;
+const HOUSE_PATH_X_THRESHOLD = 8.2;
+const TREE_OK_X_THRESHOLD = 8.8;
+const TREE_OK_Z_THRESHOLD = 8.8;
+const TREE_OK_X_THRESHOLD_2 = 8.2;
+const TREE_OK_X_THRESHOLD_3 = 11.4;
+const TREE_OK_X_THRESHOLD_4 = 8.6;
+const TREE_OK_Z_THRESHOLD_2 = 8.4;
+const TREE_OK_Z_LIMIT = 20;
+const TREE_OK_X_THRESHOLD_5 = 13.2;
+const TREE_OK_Z_THRESHOLD_3 = 0.5;
+const TREE_OK_Z_THRESHOLD_4 = 23.4;
+const TREE_OK_X_THRESHOLD_6 = 12.6;
+const TREE_OK_X_THRESHOLD_7 = 15.8;
+const TREE_OK_X_LIMIT = 3;
+const TREE_OK_Z_LIMIT_2 = 46;
+const TREE_OK_Z_THRESHOLD_5 = 13.4;
+const WORLD_TREE_SPOTS_COUNT = 900;
+const WORLD_PLACED_LIMIT = 96;
+const WORLD_STEP_COUNT = 40;
+
+
+
 const SNOWY: Swatch = [1, 0, 0, 0], FALLEN: Swatch = [0, 0, 0, 1], PETALS: Swatch = [0, 1, 0, 0];
-/** Adds what's drawn only on High (graphics.ts) to `to`, built off the game's luck, with its Low version (if any). */
+// Adds what's drawn only on High (graphics.ts) to `to`, built off the game's luck, with its Low version (if any).
 function high(to: Object3D, build: () => Object3D, low?: Object3D | null) {
   const object = quietly(build);
   to.add(object);
@@ -30,7 +69,7 @@ function high(to: Object3D, build: () => Object3D, low?: Object3D | null) {
 // ---------- textures ----------
 export function planks({ first, second, rx, ry }: { first: string; second: string; rx: number; ry: number }) {
   const canvasTex2 = canvasTex(256, 256, (context, width) => {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < CANVAS_TEX_STEP_COUNT; i++) {
       context.fillStyle = i % 2 ? first : second; context.fillRect(0, i * 32, width, 32);
       context.fillStyle = 'rgba(95,52,30,.35)'; context.fillRect(0, i * 32, width, 2);
       context.fillRect((i * 97 + 40) % 256, i * 32, 2, 32);
@@ -47,13 +86,13 @@ const waterTex = canvasTex(4, 256, (context, width, height) => {
   context.fillStyle = canvasGradient; context.fillRect(0, 0, width, height);
 });
 
-// ---------- ground and water ----------
-// Snow in winter, grass the rest of the year (season.ts), never quite even: worn patches and tufts in a tile that
-// repeats every GROUND_TILE metres, and over that, broad drifts of lighter and darker ground (a few metres across, the
-// same every visit) so the tile's repeat doesn't show from afar.
+
+
+
+
 const ground = mesh({ geo: new PlaneGeometry(220, 220, 55, 55), material: seasonal(PAL.ground) });
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground);
-/** How far the ground's tile of patches and tufts runs before it repeats (metres). */
+
 const GROUND_TILE = 11;
 apart(() => {
   const roll = dice(0x6A0D);
@@ -63,7 +102,7 @@ apart(() => {
     const wrap = ({ x, y, radius, callback }: { x: number; y: number; radius: number; callback: (x: number, y: number) => void }) => {
       for (const dx of [-width, 0, width]) for (const dy of [-height, 0, height]) if (x + dx > -radius && x + dx < width + radius && y + dy > -radius && y + dy < height + radius) callback(x + dx, y + dy);
     };
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < ANGLE_STEP_COUNT; i++) {
       const x = roll() * width, y = roll() * height, radius = 8 + roll() * 26, first = 0.025 + roll() * 0.04;
       wrap({ x, y, radius, callback: (px, py) => {
         const canvasGradient = context.createRadialGradient(px, py, 0, px, py, radius);
@@ -73,7 +112,7 @@ apart(() => {
     }
     // tufts: short strokes leaning this way and that
     context.lineCap = 'round';
-    for (let i = 0; i < 420; i++) {
+    for (let i = 0; i < ANGLE_STEP_COUNT_2; i++) {
       const x = roll() * width, y = roll() * height, left = 2 + roll() * 4, lean = (roll() - 0.5) * 1.2;
       context.strokeStyle = `rgba(40,58,30,${0.05 + roll() * 0.08})`; context.lineWidth = 1 + roll();
       wrap({ x, y, radius: 6, callback: (px, py) => { context.beginPath(); context.moveTo(px, py); context.lineTo(px + Math.sin(lean) * left, py - Math.cos(lean) * left); context.stroke(); } });
@@ -99,13 +138,13 @@ apart(() => {
   geo.setAttribute('color', new Float32BufferAttribute(col, 3));
 }, dice(0x6A0E));
 
-// The bay runs from far west of the farm to just past the dock's east edge; the roads stay on land. It goes on west and
-// out to sea well past what the game's camera sees (layout.ts BAY), so the casino yacht sailing in from out at sea
-// (casino.ts) never shows its edge; its colour runs from the shore out to deep water over the first SHADE metres, as
-// it always has, wherever it ends (pinned).
-/** The bay as it always was. */
+
+
+
+
+
 const SEA = { ...BAY.sea, x1: BAY.x1, z1: BAY.shore }, SHADE = 34;
-/** A piece of the bay from z0 to z1 (north to south), its colour pinned to where it lies: deep beyond SHADE. */
+
 function pinned(planeGeometry: PlaneGeometry, z0: number, z1: number) {
   const point = planeGeometry.attributes.position, uv = planeGeometry.attributes.uv, cz = (z0 + z1) / 2;
   // (lying flat, its own y runs north: the shore's at v 0)
@@ -123,10 +162,10 @@ const foam = new Mesh(new PlaneGeometry(bayW, 0.35), foamMat);
 foam.rotation.x = -Math.PI / 2; foam.position.set((BAY.x0 + SEA.x1) / 2, 0.02, -6.62); flatSea.add(foam);
 const sideFoam = new Mesh(new PlaneGeometry(0.35, bayD), foamMat);
 sideFoam.rotation.x = -Math.PI / 2; sideFoam.position.set(SEA.x1, 0.02, (BAY.z0 + SEA.z1) / 2); flatSea.add(sideFoam);
-// High: the sea rolls, its facets glinting; foam laps the shore and the dock's side; clouds' shadows drift over it all.
-/** The level the sea rolls about on High: high enough that its troughs stay over the ground under it. */
+
+
 const SEA_Y = 0.045;
-/** A rolling piece of the bay from (x0, z0) to (x1, z1) (the bay as it always was is pinned as it's made). */
+
 function rolling({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) {
   const planeGeometry = seaGeometry(x1 - x0, z1 - z0), sea = new Mesh(z0 === SEA.z0 && x0 === SEA.x0 ? planeGeometry : pinned(planeGeometry, z0, z1), seaMaterial(waterTex.tex));
   sea.rotation.x = -Math.PI / 2; sea.position.set((x0 + x1) / 2, SEA_Y, (z0 + z1) / 2); sea.receiveShadow = true;
@@ -150,7 +189,7 @@ high(scene, () => {
 
 // Low: flat white discs. High: slabs of ice with rounded edges and snow on top, rocking on the swell in a ring of foam.
 const floes: { m: Mesh; hi: Group; ph: number; sx: number; sz: number }[] = [];
-for (let i = 0; i < 9; i++) {
+for (let i = 0; i < WORLD_SCALE_COUNT; i++) {
   const mesh2 = mesh({ geo: G.cyl, material: 0xFFFFFF, x: rand(-20, 5), y: 0.03, z: rand(-30, -16) });
   mesh2.scale.set(rand(.5, 1.4), 0.12, rand(.4, 1.1));
   scene.add(mesh2);
@@ -173,11 +212,11 @@ for (let i = 0; i < 9; i++) {
 onBlend(() => {
   const factor = amount(FLOE_SIZE);
   for (const floe of floes) {
-    floe.m.scale.x = floe.sx * factor; floe.m.scale.z = floe.sz * factor; floe.m.visible = factor > 0.01;
-    floe.hi.scale.set(factor, 1, factor); floe.hi.visible = factor > 0.01;
+    floe.m.scale.x = floe.sx * factor; floe.m.scale.z = floe.sz * factor; floe.m.visible = factor > WORLD_FACTOR_THRESHOLD;
+    floe.hi.scale.set(factor, 1, factor); floe.hi.visible = factor > WORLD_FACTOR_THRESHOLD;
   }
 });
-/** Floes bob on the water (and on High rock with the swell, the foam round them breathing); `at` is where the camera looks. */
+
 export function updFloes(time: number, at: Vector3) {
   for (const floe of floes) {
     const bob = Math.sin(time * 1.3 + floe.ph);
@@ -189,10 +228,10 @@ export function updFloes(time: number, at: Vector3) {
   updSea(time, at);
 }
 
-// ---------- dock ----------
-// Low: a box with planks painted on top, on round posts. High: real boards with gaps between them, leaves on them in
-// autumn and petals in spring; rounded pilings lashed with rope, snow-capped in winter, in rings of foam; iron
-// bollards, a coil of rope and a life ring along the water's edge.
+
+
+
+
 const deckSide = mat(0x9C6644);
 function deck({ width, distance, z, rx, ry }: { width: number; distance: number; z: number; rx: number; ry: number }) {
   const group = quietly(() => new Group()); group.position.z = z; scene.add(group);
@@ -208,19 +247,19 @@ function deck({ width, distance, z, rx, ry }: { width: number; distance: number;
   }, mesh3);
   return group;
 }
-/** The stage 1 dock, and the stage 2 dock (its north half; the restaurant takes the rest). Only one shows at a time. */
+// The stage 1 dock, and the stage 2 dock (its north half; the restaurant takes the rest). Only one shows at a time.
 const deck1 = deck({ width: 16, distance: 14.5, z: 0.75, rx: 4, ry: 4 });
 const deck2 = deck({ width: 16, distance: 8, z: -2.5, rx: 4, ry: 2 });
 deck2.visible = false;
 const posts = quietly(() => new Group());
 scene.add(posts);
-for (let x = -7.5; x <= 7.5; x += 2.5) {
+for (let x = -7.5; x <= WORLD_X_THRESHOLD; x += 2.5) {
   const point = mesh({ geo: G.cyl, material: 0x8A5A3B, x, y: -0.1, z: -6.65, cast: true });
   point.scale.set(0.18, 0.6, 0.18); posts.add(point);
 }
 high(scene, () => {
   const group = new Group(), wood = new Build(), snow = new Build(), PH = 0.52;
-  for (let x = -7.5; x <= 7.5; x += 2.5) {
+  for (let x = -7.5; x <= WORLD_X_THRESHOLD; x += 2.5) {
     wood.addAll(piling(PH), atXZ({ x, y: -0.3, z: -6.65 }));
     snow.addAll(pilingSnow(PH), atXZ({ x, y: -0.3, z: -6.65 }));
     const ring = foamRing(0.32); ring.position.set(x, SEA_Y + 0.05, -6.65); group.add(ring);
@@ -234,14 +273,14 @@ high(scene, () => {
   return group;
 }, posts);
 
-// ---------- the pier ----------
-// An upside-down L of the dock's own boards, the same size, out over the water a step up from the dock (layout.ts
-// PIER): its stem north from the dock's edge, its first two rows a ramp, and its arm west along the water. Low: boxes with the dock's planks painted on, on round posts. High: the dock's boards, with leaves
-// in autumn and petals in spring; rounded pilings lashed with rope, snow-capped in winter, in rings of foam; and two
-// bollards along the arm's far edge.
+
+
+
+
+
 {
   const { x0, x1, edge, ramp, row, arm } = PIER, winner = x1 - x0, SLAB = 0.15;
-  /** A stretch of it, `w` by `d` (`d / row` rows of boards), its top's middle at (x, y, z), tilted `tilt` up to the north. */
+  
   const stretch = ({ x, z, width, distance, y, tilt, leaves }: { x: number; z: number; width: number; distance: number; y: number; tilt: number; leaves: boolean }) => {
     const group = quietly(() => new Group());
     group.position.set(x, y, z); group.rotation.x = tilt;
@@ -291,18 +330,18 @@ high(scene, () => {
   }, posts);
 }
 
-// ---------- fences ----------
-// Low: plain logs. High: rounded logs, their end grain on top (snow on it in winter), lashed together with rope.
-/** Fence logs that get removed when the sled window opens. */
+
+
+
 export const gapLogs: Object3D[] = [];
-/** Fence logs at the north end of the west fence that make way for the casino harbor's quay. */
+
 export const quayLogs: Object3D[] = [];
-/** Fence south of the restaurant's line: gone in stage 2. Logs stand on the deck, so the group shrinks into it. */
+// Fence south of the restaurant's line: gone in stage 2. Logs stand on the deck, so the group shrinks into it.
 const fence1 = new Group();
 scene.add(fence1);
 // The logs that stay put are baked into one mesh for the whole fence and one for fence1 (two draw calls, not ~80).
 const logs: Part[] = [], logs1: Part[] = [];
-/** Each log on High, in order along its stretch of fence, and which mesh it's baked into ('gap' ones stand alone). */
+
 const hiLogs: { x: number; z: number; h: number; into: Part[] | Object3D; along: 'x' | 'z' }[] = [];
 function log({ x, z, into, along }: { x: number; z: number; into: Part[] | null; along: 'x' | 'z' }) {
   const height = rand(.78, .98);
@@ -314,18 +353,18 @@ function log({ x, z, into, along }: { x: number; z: number; into: Part[] | null;
   hiLogs.push({ x, z, h: height, into: group, along });
   return group;
 }
-for (let z = -6.2; z <= 8; z += 0.5) {
+for (let z = -6.2; z <= WORLD_Z_LIMIT; z += 0.5) {
   if (z > QUAY.z0 && z < QUAY.z1 + 0.15) quayLogs.push(log({ x: -7.85, z, into: null, along: 'z' })!);
-  else log({ x: -7.85, z, into: z > 1.3 ? logs1 : logs, along: 'z' });
+  else log({ x: -7.85, z, into: z > WORLD_Z_THRESHOLD ? logs1 : logs, along: 'z' });
 }
-for (let x = -7.35; x <= 7.9; x += 0.5) {
-  if (x > 1.7 && x < 4.3) continue;
+for (let x = -7.35; x <= WORLD_X_THRESHOLD_2; x += 0.5) {
+  if (x > WORLD_X_THRESHOLD_3 && x < WORLD_X_THRESHOLD_4) continue;
   log({ x, z: 7.85, into: logs1, along: 'x' });
 }
-for (let z = -6.2; z < 7.6; z += 0.5) {
-  if (Math.abs(z - HOUSE_PATH_Z) < 0.5) continue; // the gap for the path to her house
-  const gap = z > -2.3 && z < 0.3;
-  const group = log({ x: 7.85, z, into: gap ? null : z > 1.3 ? logs1 : logs, along: 'z' });
+for (let z = -6.2; z < WORLD_Z_THRESHOLD_2; z += 0.5) {
+  if (Math.abs(z - HOUSE_PATH_Z) < WORLD_THRESHOLD) continue; // the gap for the path to her house
+  const gap = z > -2.3 && z < GAP_Z_THRESHOLD;
+  const group = log({ x: 7.85, z, into: gap ? null : z > GROUP_Z_THRESHOLD ? logs1 : logs, along: 'z' });
   if (group) gapLogs.push(group);
 }
 const lowFence = mesh({ geo: bake(logs), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true }), lowFence1 = mesh({ geo: bake(logs1), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true });
@@ -335,7 +374,7 @@ fence1.add(lowFence1);
   // lashed to the next log along, if it's in the same mesh and right beside it
   const wood = new Map<Part[] | Object3D, Build>(), snow = new Map<Part[] | Object3D, Build>();
   hiLogs.forEach((hiLog, i) => {
-    const count2 = hiLogs[i + 1], next = count2 && count2.into === hiLog.into && count2.along === hiLog.along && Math.hypot(count2.x - hiLog.x, count2.z - hiLog.z) < 0.6;
+    const count2 = hiLogs[i + 1], next = count2 && count2.into === hiLog.into && count2.along === hiLog.along && Math.hypot(count2.x - hiLog.x, count2.z - hiLog.z) < NEXT_THRESHOLD;
     const matrix = atXZ({ x: hiLog.x, y: FY - 0.05, z: hiLog.z });
     if (!wood.has(hiLog.into)) { wood.set(hiLog.into, new Build()); snow.set(hiLog.into, new Build()); }
     quietly(() => {
@@ -356,17 +395,13 @@ fence1.add(lowFence1);
 
 // ---------- roads ----------
 const dashGeo = new PlaneGeometry(0.12, 0.9), dashMat = new MeshBasicMaterial({ color: 0xE8EEF2 });
-/**
- * A road running north-south at `x`, with its centre line. Grouped at its own x so it can pop in sideways.
- * Low: a flat strip with dashes painted on. High: rounded asphalt with kerbs and edge lines, broken where the path to
- * her house crosses, and snow ploughed up against the kerbs in winter.
- */
+
 function road(x: number) {
   const group2 = new Group(); group2.position.x = x; scene.add(group2);
   const mesh4 = mesh({ geo: new PlaneGeometry(ROAD_HALF * 2, 130), material: 0x6B7785 });
   mesh4.rotation.x = -Math.PI / 2; group2.add(mesh4);
   const dashes: Part[] = [];
-  for (let z = -64; z < 64; z += 2.2) dashes.push({ geo: dashGeo, at: [0, 0.01, z], rot: [-Math.PI / 2, 0, 0] });
+  for (let z = -64; z < ROAD_Z_LIMIT; z += 2.2) dashes.push({ geo: dashGeo, at: [0, 0.01, z], rot: [-Math.PI / 2, 0, 0] });
   const lines = new Mesh(bake(dashes), dashMat);
   group2.add(lines);
   const low = quietly(() => new Group());
@@ -378,9 +413,9 @@ function road(x: number) {
   }, low);
   return group2;
 }
-/** The road past the sled window, and in stage 2 the one past the takeout kiosk, east of the restaurant. */
+
 export const ROAD1_X = 9.75, ROAD2_X = 14.2;
-/** How far a road runs either side of its centre line: a lane each way. */
+
 export const ROAD_HALF = 1.3;
 const road1 = road(ROAD1_X);
 const road2 = road(ROAD2_X);
@@ -389,14 +424,11 @@ road2.visible = false;
 road1.add(roadOn(ROAD1_X));
 road2.add(roadOn(ROAD2_X));
 
-// ---------- trees and snow ----------
-// Trees are baked into a few big meshes per stage (one per material), which is far cheaper to draw than
-// hundreds of little ones. Each group sits at ground level, so scaling it vertically grows or sinks its trees.
+
+
+
 const TIERS: [radius: number, height: number, y: number][] = [[0.75, 0.9, 0.75], [0.58, 0.8, 1.3], [0.4, 0.7, 1.8]];
-/**
- * Trunks, the needles' two shades, the snow on them and the snow mounds. The needles turn in autumn, the snow turns
- * to blossom in spring, leaves in summer and gold in autumn, and the mounds are bushes out of winter.
- */
+
 export const TREE_MATS: Material[] = [
   mat(0x7A5236), seasonal(PAL.pine), seasonal(PAL.pine2), seasonal(PAL.drift), seasonal(PAL.bush),
 ];
@@ -413,17 +445,14 @@ function addTree({ batch, x, z, scale: scale2, radius = rand(0, 6) }: { batch: B
 function addMound(batch: Batch, x: number, z: number) {
   batch[4].push({ geo: G.sphere, at: [x, 0, z], scale: [rand(.6, 1.6), rand(.25, .5), rand(.6, 1.4)] });
 }
-/**
- * A batch's trees (and mounds) baked into one mesh per material. On High they're the same trees from the same parts,
- * rounder: tiers in drooping tufts with the snow lying on them, trunks that flare into roots, and the mounds as bushes.
- */
-/** How big a patch of High trees is baked together (metres each way). */
+
+
 const TREE_PATCH = 14;
 function batchGroup(batch: Batch) {
   const group2 = new Group();
   batch.forEach((parts, i) => {
     if (!parts.length) return;
-    const mesh4 = mesh({ geo: bake(parts), material: TREE_MATS[i], x: 0, y: 0, z: 0, cast: i < 3 });
+    const mesh4 = mesh({ geo: bake(parts), material: TREE_MATS[i], x: 0, y: 0, z: 0, cast: i < MESH_STEP_COUNT });
     group2.add(mesh4);
   });
   const low = quietly(() => new Group());
@@ -453,42 +482,42 @@ function batchGroup(batch: Batch) {
   return group2;
 }
 
-/** Snowy pines at the given spots (x, z, size, and optionally which way they're turned), baked into one group. */
+
 export function treeGroup(spots: [x: number, z: number, scale: number, radius?: number][]) {
   const batch = newBatch();
   for (const [x, z, scale2, radius] of spots) addTree({ batch, x, z, scale: scale2, radius });
   return batchGroup(batch);
 }
 
-/** Neither stage has trees on the path to her house or round her yard. */
-const housePath = (x: number, z: number) => x > 8.2 && z > HOUSE_PATH_Z - 4 && z < HOUSE_PATH_Z + 4.5;
-/** Neither stage has trees on the casino harbor's quay along the shore. */
+
+const housePath = (x: number, z: number) => x > HOUSE_PATH_X_THRESHOLD && z > HOUSE_PATH_Z - 4 && z < HOUSE_PATH_Z + 4.5;
+
 const quay = (x: number, z: number) => x > QUAY.x0 - 1.5 && x < -7 && z < QUAY.z1 + 1.2;
-/** Stage 1 keeps trees off the deck, the road, the customers' path and the water. */
+
 function treeOK1(x: number, z: number) {
-  if (x > -8.8 && x < 8.8 && z > -7.2 && z < 8.8) return false;
+  if (x > -8.8 && x < TREE_OK_X_THRESHOLD && z > -7.2 && z < TREE_OK_Z_THRESHOLD) return false;
   if (quay(x, z)) return false;
-  if (x > 8.2 && x < 11.4) return false;
+  if (x > TREE_OK_X_THRESHOLD_2 && x < TREE_OK_X_THRESHOLD_3) return false;
   if (housePath(x, z)) return false;
-  if (x > -5 && x < 8.6 && z > 8.4 && z < 20) return false;
+  if (x > -5 && x < TREE_OK_X_THRESHOLD_4 && z > TREE_OK_Z_THRESHOLD_2 && z < TREE_OK_Z_LIMIT) return false;
   return z > -6.2;
 }
-/** Stage 2 also keeps them off the restaurant, its garden, the kiosk's road, the diners' path and the farm. */
+
 function treeOK2(x: number, z: number) {
-  if (x > -8.8 && x < 8.8 && z > -7.2 && z < 2) return false;
+  if (x > -8.8 && x < TREE_OK_X_THRESHOLD && z > -7.2 && z < 2) return false;
   if (quay(x, z)) return false;
   if (housePath(x, z)) return false;
-  if (x > -11.6 && x < 13.2 && z > 0.5 && z < 23.4) return false;
-  if (x > 12.6 && x < 15.8) return false;
-  if (x > -3 && x < 3 && z > 20 && z < 46) return false;
-  if (x > -40 && x < -10.2 && z > -7 && z < 13.4) return false;
+  if (x > -11.6 && x < TREE_OK_X_THRESHOLD_5 && z > TREE_OK_Z_THRESHOLD_3 && z < TREE_OK_Z_THRESHOLD_4) return false;
+  if (x > TREE_OK_X_THRESHOLD_6 && x < TREE_OK_X_THRESHOLD_7) return false;
+  if (x > -3 && x < TREE_OK_X_LIMIT && z > TREE_OK_Z_LIMIT && z < TREE_OK_Z_LIMIT_2) return false;
+  if (x > -40 && x < -10.2 && z > -7 && z < TREE_OK_Z_THRESHOLD_5) return false;
   return z > -6.2;
 }
 
 const both = newBatch(), only1 = newBatch(), only2 = newBatch();
-/** Where the trees stand, and in which stages (the paddle beach, beach.ts, keeps the player out of those on its sand). */
+
 export const treeSpots: { x: number; z: number; one: boolean; two: boolean }[] = [];
-for (let i = 0, placed = 0; i < 900 && placed < 96; i++) {
+for (let i = 0, placed = 0; i < WORLD_TREE_SPOTS_COUNT && placed < WORLD_PLACED_LIMIT; i++) {
   const x = rand(-44, 34), z = rand(-8, 40);
   const enabled = treeOK1(x, z), enabled2 = treeOK2(x, z);
   if (!enabled && !enabled2) continue;
@@ -496,7 +525,7 @@ for (let i = 0, placed = 0; i < 900 && placed < 96; i++) {
   treeSpots.push({ x, z, one: enabled, two: enabled2 });
   placed++;
 }
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < WORLD_STEP_COUNT; i++) {
   const x = rand(-36, 30), z = rand(-6, 34);
   const first = treeOK1(x, z), enabled3 = treeOK2(x, z);
   if (first || enabled3) addMound(first && enabled3 ? both : first ? only1 : only2, x, z);
@@ -505,19 +534,19 @@ const trees1 = batchGroup(only1), trees2 = batchGroup(only2);
 scene.add(batchGroup(both), trees1, trees2);
 trees2.visible = false;
 
-// ---------- stages ----------
-/** What stage 2 removes (in the order they go) and adds, for the stage-up; the decks swap separately. */
+
+
 export const stage1Only = { fence: fence1, road: road1, trees: trees1 };
 export const stage2Only = { road: road2, trees: trees2 };
 
-/** Swaps the stage 1 dock for the stage 2 one. */
+
 export function swapDecks() {
   deck1.visible = false;
   deck2.visible = true;
 }
 
-/** The casino harbor's gap in the west fence, onto its quay. */
+
 export const openQuayGap = () => quayLogs.forEach(object => { object.visible = false; });
 
-/** Back to a full fence on the east side: the sled window's gap closes in stage 2. */
+
 export const closeGap = () => gapLogs.forEach(object => { object.visible = true; });

@@ -1,17 +1,26 @@
-// The Undertow's barman and regulars (stage 3), built like the Family (family.ts) from the same plain shapes in flat
-// colours: Angler Al, an anglerfish behind the bar in a waistcoat and bow tie, his lure lit over the counter, polishing
-// a glass; Gus, a blobfish slumped on the stool in the bar's far corner; three sardines in one trench coat, lurking in the lounge's corner,
-// one head out of the collar under a fedora and one out of each sleeve; Doc Murk, a squid in a lab coat and brass
-// goggles, sitting in the regulars' booth with a flask of something green bubbling; and Velvet, a jellyfish glowing
-// pink over the stage by the microphone, her ribbons swaying; and in Harry's office, Inky, his bookkeeper, an octopus in
-// shirtsleeves and a green eyeshade at his little desk, keeping the books with every arm he's got. Each breathes, and those with a head turn it to whoever's
-// near; club.ts has them talk.
+
+
+
+
+
+
+
+
 import { CylinderGeometry, DoubleSide, Group, MeshBasicMaterial, MeshLambertMaterial, type Object3D, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { CY } from './cellar';
 import { BAR_STOOLS, BARMAN, COAT_SPOT, DEN_BAR, LEDGER, SNUG, STAGE } from './cellarPlan';
 import { angler } from './angler';
 import { flatten, Hood, settle } from './family';
 import { G, mesh } from './render';
+
+const SQUID_SCALE_COUNT = 6;
+const OCTOPUS_POSITION_COUNT = 6;
+const OCTOPUS_SCALE_COUNT = 10;
+const OCTOPUS_SCALE_COUNT_2 = 9;
+const JELLY_STEP_COUNT = 18;
+const JELLY_POSITION_COUNT = 8;
+const JELLY_SCALE_COUNT = 5;
+
 
 export type Regular = 'al' | 'gus' | 'coat' | 'doc' | 'velvet' | 'inky';
 
@@ -20,7 +29,7 @@ const glowing = (color: number, emissive: number, opacity = 1) =>
   new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1, transparent: opacity < 1, opacity });
 const halfBall = new SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
 const frown = new TorusGeometry(0.07, 0.013, 5, 12, Math.PI);
-/** A pair of eyes on a head: yellowish whites, black pupils looking out along +z. */
+
 function eyes({ object, x, y, z, radius, white = 0xEDE3B0 }: { object: Object3D; x: number; y: number; z: number; radius: number; white?: number }) {
   for (const scale2 of [-1, 1]) {
     put(object, mesh({ geo: G.sphere, material: white, x: scale2 * x, y, z })).scale.setScalar(radius);
@@ -29,8 +38,7 @@ function eyes({ object, x, y, z, radius, white = 0xEDE3B0 }: { object: Object3D;
 }
 
 const GLINT = new MeshBasicMaterial({ color: 0xFFFFFF });
-/** One eye, as the Family's are made: its white, an iris, a pupil (`look` down a little, or up) and a glint, under a lid
- *  of `skin` turned `lid` forward over it (0: shut to halfway; negative: open wider) and tilted `tilt` at its outer end. */
+
 export function eye({ object, x, y, z, radius, object2 }: { object: Object3D; x: number; y: number; z: number; radius: number; object2: { skin: number; white?: number; iris?: number; lid?: number; tilt?: number; look?: number; bar?: boolean } }) {
   const scale2 = Math.sign(x) || 1, ly = y + (object2.look ?? 0) * radius;
   put(object, mesh({ geo: G.sphere, material: object2.white ?? 0xF2EEE2, x, y, z })).scale.setScalar(radius);
@@ -41,8 +49,7 @@ export function eye({ object, x, y, z, radius, object2 }: { object: Object3D; x:
   const lid = put(object, mesh({ geo: halfBall, material: object2.skin, x, y, z })); lid.scale.setScalar(radius * 1.18); lid.rotation.set(object2.lid ?? -0.4, 0, -scale2 * (object2.tilt ?? 0));
 }
 const FRONT = new Vector3(0, 0, 1);
-/** Small spots over a head, each laid flat on its skin, at (angle round, height) on the egg `r` round about `c` (the
- *  head's own shape, so each sits right on it). */
+
 function speckle({ object, color, vector, vector2, at, size }: { object: Object3D; color: number; vector: Vector3; vector2: Vector3; at: [number, number][]; size: number }) {
   for (const [angle, y] of at) {
     const root = Math.sqrt(Math.max(0, 1 - ((y - vector.y) / vector2.y) ** 2)), x = vector.x + Math.sin(angle) * vector2.x * root, z = vector.z + Math.cos(angle) * vector2.z * root;
@@ -52,11 +59,7 @@ function speckle({ object, color, vector, vector2, at, size }: { object: Object3
   }
 }
 
-/** Gus, a blobfish: a sagging pink head gone to jowls, the nose hanging down over a thick downturned lip, sad little
- *  eyes under heavy lids slanting down at their ends, bags under them, his brows up in the middle, a crease or two in his
- *  brow, a battered bowler
- *  pushed back; a shabby coat with a patch at the elbow and a stain, his tie pulled loose; a beer in his hand. Sat on a
- *  bar stool with his back to the counter, slumped. */
+
 function blob() {
   const hood = new Hood({ coat: 0x6B5A48, lapel: 0x544636, shirt: 0xC9B8A0, hand: 0xE3A39C });
   const SKIN = 0xE8A6A0, DEEP = 0xD88C86, PALE = 0xF4C8C0, LIP = 0xB86A6A, HAT = 0x3A3430;
@@ -103,9 +106,7 @@ function blob() {
   return hood;
 }
 
-/** A sardine's head, `r` round, pointing up out of whatever it's in: silver with a blue-green back, a pale belly, a
- *  little open mouth at its snout, big round eyes with gold irises, a gill cover, and the row of dark spots along each
- *  side every sardine has. */
+
 function sardine(parent: Object3D, at: Vector3, radius: number) {
   const SILVER = 0xB8C4CC, BACK = 0x4E7A8E, BELLY = 0xE8EEF2, group = put(parent, new Group());
   group.position.copy(at); group.scale.setScalar(radius);
@@ -125,9 +126,7 @@ function sardine(parent: Object3D, at: Vector3, radius: number) {
   return group;
 }
 
-/** Three sardines in a trench coat: a long tan coat, double-breasted, belted at the waist with a buckle, its collar turned
- *  up high, pocket flaps and epaulettes; one sardine standing up out of the collar under a fedora, a false moustache
- *  stuck on under his eyes, and one peeking out of each sleeve; a forked tail out under the hem. */
+
 function trenchCoat() {
   const SILVER = 0xB8C4CC, COAT = 0xA88E5E, TRIM = 0x8E7548, BUTTON = 0x4A3A26;
   const hood = new Hood({ coat: COAT, lapel: TRIM, shirt: 0x5E5A50, hand: SILVER });
@@ -169,8 +168,7 @@ function trenchCoat() {
   return hood;
 }
 
-/** Doc Murk, a squid: a tall pink mantle with fins at its top, big eyes behind brass goggles, short tentacles for a
- *  beard; a stained lab coat; sat at his table with a flask of green glowing in front of him, bubbling. */
+
 function squid() {
   const SKIN = 0xC77FA6, SPOT = 0x9E5A80;
   const hood = new Hood({ coat: 0xD8DDD2, lapel: 0xC2C8BC, shirt: 0x3A6A4A, hand: SKIN });
@@ -185,26 +183,22 @@ function squid() {
     put(head2, mesh({ geo: new CylinderGeometry(0.055, 0.055, 0.01, 14), material: glowing(0x9BE8D8, 0x1A4A44, 0.45), x: scale3 * 0.085, y: 0.2, z: 0.165 })).rotation.x = Math.PI / 2;
   }
   put(head2, mesh({ geo: G.box, material: 0x5A4A2A, x: 0, y: 0.22, z: -0.05 })).scale.set(0.36, 0.025, 0.2);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < SQUID_SCALE_COUNT; i++) {
     const angle = (i / 5 - 0.5) * 1.6, mesh2 = put(head2, mesh({ geo: G.cone, material: SKIN, x: Math.sin(angle) * 0.1, y: -0.02, z: 0.08 + Math.cos(angle) * 0.04 }));
     mesh2.scale.set(0.025, 0.18, 0.025); mesh2.rotation.set(Math.PI + 0.25, 0, angle * 0.3);
   }
   return hood;
 }
 
-/** Inky, Harry's bookkeeper, an octopus: a tall, soft mantle leaning back over his head, freckled, big bulging eyes
- *  low down either side with a bar for each pupil, a siphon at his side, a pencil tucked behind it; a big green
- *  celluloid eyeshade on a band round his head. In shirtsleeves held up by garters, a buttoned brown waistcoat with a
- *  watch chain across it, a tie, dark trousers; and six more arms out over his desk, tapering to their tips, suckers
- *  along them, a pencil in two, each at a ledger of its own (they wriggle as he works). */
+
 function octopus() {
   const SKIN = 0xD9774A, SPOT = 0xEC9A6C, SUCKER = 0xF0C0A0, SHIRT = 0xEDEAE0, VEST = 0x5A3E28, VEST_EDGE = 0x4A3220;
   const hood = new Hood({ coat: SHIRT, lapel: SHIRT, shirt: SHIRT, hand: SKIN });
   // shirtsleeves, and the garters holding them up
   for (const arm of hood.arms) { const garter = put(arm, mesh({ geo: G.cyl, material: 0x2E3A5A, x: 0, y: -0.1, z: 0 })); garter.scale.set(0.066, 0.025, 0.066); }
-  // dark trousers below, a belt, and the waistcoat over the shirt: its points at the front, its edges up to the collar,
-  // four buttons, a watch chain across; the shirt and a tie in the V
-  // (each just outside the shirt's own shape, which flares out from his shoulders: render.ts G.body)
+  
+  
+  
   put(hood.body, mesh({ geo: new CylinderGeometry(0.31, 0.345, 0.23, 16), material: 0x34343C, x: 0, y: 0.4, z: 0, cast: true })).scale.set(1, 1, 0.96);
   const belt = put(hood.body, mesh({ geo: new TorusGeometry(0.29, 0.016, 4, 24), material: 0x1E1E22, x: 0, y: 0.515, z: 0 })); belt.rotation.x = Math.PI / 2; belt.scale.set(1.1, 1.06, 1);
   put(hood.body, mesh({ geo: new CylinderGeometry(0.262, 0.318, 0.42, 16), material: VEST, x: 0, y: 0.72, z: 0, cast: true })).scale.set(1, 1, 0.95);
@@ -215,7 +209,7 @@ function octopus() {
     const edge = put(hood.body, mesh({ geo: G.sphere, material: VEST_EDGE, x: sx * 0.06, y: 0.81, z: 0.262 })); edge.scale.set(0.02, 0.12, 0.012); edge.rotation.z = -sx * 0.32;
     const point = put(hood.body, mesh({ geo: G.cone, material: VEST, x: sx * 0.07, y: 0.47, z: 0.315 })); point.scale.set(0.07, 0.08, 0.02); point.rotation.x = Math.PI;
   }
-  /** How far out the waistcoat's front is at height `y`. */
+  
   const front = (y: number) => 0.95 * (0.262 + (0.93 - y) / 0.42 * 0.056);
   for (const y of [0.56, 0.62, 0.68, 0.74]) put(hood.body, mesh({ geo: G.sphere, material: 0xC9A23A, x: 0, y, z: front(y) + 0.004 })).scale.setScalar(0.012);
   const chain = put(hood.body, mesh({ geo: new TorusGeometry(0.075, 0.005, 4, 14, Math.PI), material: 0xE0B040, x: 0.075, y: 0.66, z: front(0.64) + 0.004 })); chain.rotation.z = Math.PI;
@@ -233,23 +227,23 @@ function octopus() {
   put(head2, mesh({ geo: G.sphere, material: 0x8A3A22, x: 0.225, y: 0.14, z: 0.0 })).scale.set(0.02, 0.012, 0.02);
   const pencil = put(head2, mesh({ geo: G.cyl, material: 0xE8B83A, x: 0.2, y: 0.32, z: 0.0 })); pencil.scale.set(0.009, 0.16, 0.009); pencil.rotation.set(0.15, 0, 1.25);
   const tip = put(head2, mesh({ geo: G.cone, material: 0xE8D2A8, x: 0.277, y: 0.348, z: 0.012 })); tip.scale.set(0.009, 0.03, 0.009); tip.rotation.set(0.15, 0, 1.25 - Math.PI);
-  // the eyeshade: a band round his head, and a wide green celluloid brim out over his eyes
-  // (on his brow, over his eyes, not in front of them)
+  
+  
   const band = put(head2, mesh({ geo: new TorusGeometry(1, 0.06, 5, 28), material: 0x1E5A34, x: 0, y: 0.35, z: -0.03 })); band.rotation.x = Math.PI / 2 - 0.12; band.scale.set(0.215, 0.215, 0.3);
   const brim = put(head2, mesh({ geo: new CylinderGeometry(0.31, 0.31, 0.012, 24, 1, false, -Math.PI / 2, Math.PI), material: glowing(0x6ADB8A, 0x0E4A24, 0.72), x: 0, y: 0.35, z: 0.0 }));
   brim.rotation.x = 0.18;
   put(head2, mesh({ geo: new TorusGeometry(0.31, 0.008, 4, 24, Math.PI), material: 0x2E7A44, x: 0, y: 0.35, z: 0 })).rotation.set(Math.PI / 2 + 0.18, 0, 0);
   // the six arms out over his desk: tapering, curling up at their tips, a row of suckers under each
   const arms: Group[] = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < OCTOPUS_POSITION_COUNT; i++) {
     const group = put(hood.body, new Group()), scale2 = i % 2 ? 1 : -1, factor = Math.floor(i / 2);
     group.position.set(scale2 * (0.12 + factor * 0.06), 0.56, 0.24);
     group.rotation.set(-1.2 + factor * 0.12, scale2 * (0.25 + factor * 0.3), 0);
     const curl = put(group, new Group());
-    for (let j = 0; j < 10; j++) {
+    for (let j = 0; j < OCTOPUS_SCALE_COUNT; j++) {
       const time = j / 9, radius = 0.042 * (1 - 0.72 * time), y = -0.42 * time, z = 0.07 * Math.sin(Math.PI * time * 0.9) + 0.06 * time * time;
       put(curl, mesh({ geo: G.sphere, material: SKIN, x: 0, y, z })).scale.set(radius, radius * 1.4, radius);
-      if (j % 2 && j < 9) put(curl, mesh({ geo: G.sphere, material: SUCKER, x: 0, y, z: z - radius * 0.85 })).scale.set(radius * 0.45, radius * 0.45, radius * 0.2);
+      if (j % 2 && j < OCTOPUS_SCALE_COUNT_2) put(curl, mesh({ geo: G.sphere, material: SUCKER, x: 0, y, z: z - radius * 0.85 })).scale.set(radius * 0.45, radius * 0.45, radius * 0.2);
     }
     if (factor === 0) { const pen = put(curl, mesh({ geo: G.cyl, material: 0xE8B83A, x: 0, y: -0.42, z: 0.11 })); pen.scale.set(0.008, 0.12, 0.008); pen.rotation.x = 0.6; }
     arms.push(group);
@@ -258,23 +252,22 @@ function octopus() {
 }
 
 const RIBBON = glowing(0xFFC8E0, 0xB03070, 0.7);
-/** Velvet, a jellyfish: a glowing pink bell with a frilled rim, a brighter heart, sleepy eyes and red lips, a string of
- *  pearls round her rim, and ribbons hanging down that sway. */
+
 function jelly() {
   const group = new Group(), bell = put(group, new Group());
   put(bell, mesh({ geo: halfBall, material: glowing(0xFFB0D2, 0xC23A7A, 0.82), x: 0, y: 0, z: 0 })).scale.set(0.34, 0.3, 0.34);
   put(bell, mesh({ geo: G.sphere, material: glowing(0xFFE0EE, 0xFF7AB8), x: 0, y: 0.08, z: 0 })).scale.set(0.16, 0.12, 0.16);
   const rim = put(bell, mesh({ geo: new TorusGeometry(0.33, 0.035, 6, 28), material: glowing(0xFF9AC8, 0xE0458E), x: 0, y: 0, z: 0 })); rim.rotation.x = Math.PI / 2;
-  for (let i = 0; i < 18; i++) { const angle = i / 18 * Math.PI * 2; put(bell, mesh({ geo: G.sphere, material: 0xF6F0E6, x: Math.sin(angle) * 0.36, y: -0.03, z: Math.cos(angle) * 0.36 })).scale.setScalar(0.022); }
+  for (let i = 0; i < JELLY_STEP_COUNT; i++) { const angle = i / 18 * Math.PI * 2; put(bell, mesh({ geo: G.sphere, material: 0xF6F0E6, x: Math.sin(angle) * 0.36, y: -0.03, z: Math.cos(angle) * 0.36 })).scale.setScalar(0.022); }
   for (const scale2 of [-1, 1]) {
     put(bell, mesh({ geo: G.sphere, material: 0x2A1020, x: scale2 * 0.09, y: 0.12, z: 0.29 })).scale.set(0.028, 0.012, 0.012);
     const lash = put(bell, mesh({ geo: G.box, material: 0x2A1020, x: scale2 * 0.12, y: 0.13, z: 0.285 })); lash.scale.set(0.03, 0.006, 0.006); lash.rotation.z = -scale2 * 0.5;
   }
   put(bell, mesh({ geo: G.sphere, material: 0xD0203E, x: 0, y: 0.05, z: 0.31 })).scale.set(0.04, 0.018, 0.012);
   const ribbons: Group[] = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < JELLY_POSITION_COUNT; i++) {
     const first = i / 8 * Math.PI * 2, group2 = put(group, new Group()); group2.position.set(Math.sin(first) * 0.22, -0.02, Math.cos(first) * 0.22);
-    for (let index = 0; index < 5; index++) {
+    for (let index = 0; index < JELLY_SCALE_COUNT; index++) {
       const seg = put(group2, mesh({ geo: G.box, material: RIBBON, x: 0, y: -0.1 - index * 0.18, z: 0 })); seg.scale.set(0.05 - index * 0.006, 0.18, 0.012);
       seg.rotation.y = first;
     }
@@ -286,16 +279,16 @@ function jelly() {
 // ---------- in the room ----------
 const al = angler(), gus = blob(), coat = trenchCoat(), doc = squid(), velvet = jelly(), inky = octopus();
 const STOOL_TOP = 0.85;
-/** How high Velvet floats, over her stage's boards. */
+
 const SING_Y = STAGE.h + 1.05;
-/** Al stands on the duckboard behind his bar (cellar.ts), so he's seen over his counter; and he's a big fish. */
+// Al stands on the duckboard behind his bar (cellar.ts), so he's seen over his counter; and he's a big fish.
 export const DUCKBOARD = 0.22;
 al.g.position.set(BARMAN.x, CY + DUCKBOARD, BARMAN.z); al.g.scale.setScalar(1.1);
 gus.position.set(BAR_STOOLS[3].x, CY, BAR_STOOLS[3].z); gus.sit(STOOL_TOP);
 coat.position.set(COAT_SPOT.x, CY, COAT_SPOT.z); coat.rotation.y = COAT_SPOT.face;
 doc.position.set(SNUG.x, CY, SNUG.z); doc.rotation.y = SNUG.face; doc.sit(0.51);
 velvet.g.position.set(STAGE.x, CY + SING_Y, STAGE.z + 0.3);
-/** Inky sits at his desk on a swivel stool, facing it (east, as Harry does). */
+
 inky.g.position.set(LEDGER.clerk.x, CY, LEDGER.clerk.z); inky.g.rotation.y = Math.PI / 2; inky.g.sit(0.5);
 const swivel = new Group();
 swivel.position.set(LEDGER.clerk.x, CY, LEDGER.clerk.z);
@@ -309,7 +302,7 @@ for (const arm of inky.arms) flatten(arm.children[0]);
 settle({ hood: inky.g, walks: false, keep: inky.arms });
 flatten(velvet.bell);
 for (const ribbon of velvet.ribbons) flatten(ribbon);
-/** Doc Murk's flask on his table, and the bubbles rising out of it. */
+
 const flask = new Group();
 flask.position.set(SNUG.table.x + 0.12, CY + 0.75, SNUG.table.z - 0.18);
 put(flask, mesh({ geo: G.sphere, material: glowing(0x9CFFB0, 0x2EC050, 0.85), x: 0, y: 0.07, z: 0 })).scale.setScalar(0.07);
@@ -319,28 +312,27 @@ const bubbles = Array.from({ length: 4 }, (_, i) => {
   second.userData.t = i / 4;
   return second;
 });
-/** A glass the barman slides along the counter to whoever ordered (club.ts moves it). */
+
 export const glass = mesh({ geo: new CylinderGeometry(0.04, 0.035, 0.11, 10), material: glowing(0xFFC86A, 0x7A4010, 0.85), x: 0, y: 0, z: 0 });
 glass.visible = false;
 glass.position.set(BARMAN.x, CY + DEN_BAR.h + 0.06, DEN_BAR.front - 0.2);
 
-/** Everyone, as the room's Hood figures (those that turn and nod), and what to add to the room. */
+
 export const regulars: Record<Exclude<Regular, 'velvet'>, Hood> = { al: al.g, gus, coat, doc, inky: inky.g };
 export const regularParts: Object3D[] = [al.g, gus, coat, doc, velvet.g, flask, glass, inky.g, swivel];
-/** How high over each one's feet their bubble goes. */
+
 export const BUBBLE_Y: Record<Regular, number> = { al: 2.1, gus: 1.85, coat: 2.4, doc: 2.0, velvet: 0.75, inky: 1.95 };
-/** Where each one is (for who's near). */
+
 export const where = (regular: Regular) => (regular === 'velvet' ? velvet.g : regulars[regular]).position;
-/** Velvet's bubble goes on her, over her bell. */
+
 export const velvetAt = velvet.g;
 
-/** Al's blinks: how long one takes, and the gaps between them (a few seconds, never quite the same, going round). */
+// Al's blinks: how long one takes, and the gaps between them (a few seconds, never quite the same, going round).
 const BLINK = 0.18, BLINK_GAPS = [3.4, 5.1, 2.6, 6.2, 4.0, 1.1, 4.6];
-/** His lids as they're set open, and where he's got to in his blinks. */
+
 const lidOpen = al.lids.map(object => object.rotation.x);
 let time = 0, blinkIn = BLINK_GAPS[0], blinkN = 0;
-/** The regulars, every frame: breathing and looking (their Hoods), Al's lure bobbing, his arm polishing and his blinks, Velvet
- *  floating and her ribbons swaying, the bubbles out of Doc's flask, and Inky's arms at his books. */
+
 export function updRegulars(dt: number) {
   time += dt;
   for (const hood of Object.values(regulars)) hood.update(dt);

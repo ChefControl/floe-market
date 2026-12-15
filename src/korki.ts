@@ -1,6 +1,6 @@
-// Korki's golden statue: a memorial to a NAMI Klima One, bought on a $10 tile.
-// Standing on its pad opens the memoir panel; walking off closes it, and so does its ✕ (until the player steps back on).
-// Lingering there fades in his tune (korkiTune.ts; music.ts plays it).
+
+
+
 import {
   BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Group, Material, Mesh, MeshPhongMaterial, Shape, TorusGeometry,
 } from 'three';
@@ -12,22 +12,20 @@ import { bakeByMaterial } from './propsMachines';
 import { CAM_YAW, canvasTex, FONT, mat, mesh, rr, scene } from './render';
 import { d2xz, FY } from './util';
 
-/**
- * Statue centre, out on the snow past the bottom fence where no one walks, and its heading:
- * turned a little so the camera sees the side and a bit of the front. Stage 2 moves it to the restaurant's garden.
- */
+const SHOCK_GROUP_COUNT = 7;
+const WHEEL_GROUP_COUNT = 5;
+
+
+
 export const STATUE = { x: -3.7, y: FY, z: 10.3, h: CAM_YAW - 0.35 };
-/**
- * Where the player stands to read the memoir (and where the $10 tile sits until it's bought):
- * on the deck just inside the fence, clear of every upgrade tile. In stage 2, on the garden path beside it.
- */
+
 export const KORKI = { x: -3.7, y: FY, z: 6.75 };
-/** The statue's and pad's spots in the restaurant's front garden (stage 2). */
+
 export const GARDEN_SPOT = { statue: { x: -6.6, z: 18.7 }, pad: { x: -5.0, z: 17.3 } };
 
 // ---------- materials ----------
 const gold = new MeshPhongMaterial({ color: 0xC99A22, specular: 0xFFE8A0, shininess: 90, emissive: 0x140C00 });
-/** Darker gold for the "rubber" parts (tires, grips) so the shape still reads in one metal. */
+// Darker gold for the "rubber" parts (tires, grips) so the shape still reads in one metal.
 const deepGold = new MeshPhongMaterial({ color: 0x8E6414, specular: 0xC9A04A, shininess: 40, emissive: 0x0A0600 });
 
 function part({ geo, material = gold, x = 0, y = 0, z = 0 }: { geo: BufferGeometry; material?: Material | Material[]; x?: number; y?: number; z?: number }) {
@@ -39,21 +37,21 @@ function part({ geo, material = gold, x = 0, y = 0, z = 0 }: { geo: BufferGeomet
 }
 
 type position2 = [x: number, y: number];
-/** Flat bar between two side-view points. */
+
 function strut({ first, second, time, width, z = 0 }: { first: position2; second: position2; time: number; width: number; z?: number }) {
   const dx = second[0] - first[0], dy = second[1] - first[1];
   const mesh2 = part({ geo: new BoxGeometry(Math.hypot(dx, dy), time, width), material: gold, x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2, z });
   mesh2.rotation.z = Math.atan2(dy, dx);
   return mesh2;
 }
-/** Round tube between two side-view points. */
+
 function rod({ first, second, radius, z = 0, meshPhongMaterial = gold }: { first: position2; second: position2; radius: number; z?: number; meshPhongMaterial?: MeshPhongMaterial }) {
   const dx = second[0] - first[0], dy = second[1] - first[1];
   const mesh2 = part({ geo: new CylinderGeometry(radius, radius, Math.hypot(dx, dy), 12), material: meshPhongMaterial, x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2, z });
   mesh2.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
   return mesh2;
 }
-/** Coil-over shock absorber from `a` to `b`. */
+
 function shock(first: position2, second: position2, z = 0) {
   const dx = second[0] - first[0], dy = second[1] - first[1], len = Math.hypot(dx, dy);
   const group = new Group();
@@ -62,7 +60,7 @@ function shock(first: position2, second: position2, z = 0) {
   group.add(part({ geo: new CylinderGeometry(0.012, 0.012, len, 8), material: gold, x: 0, y: len / 2, z: 0 }));
   group.add(part({ geo: new CylinderGeometry(0.024, 0.024, 0.03, 12), material: gold, x: 0, y: len * 0.1, z: 0 }));
   const coil = new TorusGeometry(0.022, 0.006, 6, 14);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < SHOCK_GROUP_COUNT; i++) {
     const mesh2 = part({ geo: coil, material: gold, x: 0, y: len * (0.22 + i * 0.1), z: 0 });
     mesh2.rotation.x = Math.PI / 2;
     group.add(mesh2);
@@ -70,14 +68,14 @@ function shock(first: position2, second: position2, z = 0) {
   return group;
 }
 
-/** 10-inch wheel: fat tire, split five-spoke rim, disc brake; the rear has the hub motor. */
+
 const right = 0.132;
 function wheel({ x, rear }: { x: number; rear: boolean }) {
   const group = new Group();
   group.position.set(x, right, 0);
   group.add(part({ geo: new TorusGeometry(0.095, 0.037, 10, 28), material: deepGold }));
   group.add(part({ geo: new TorusGeometry(0.07, 0.012, 6, 24) }));
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < WHEEL_GROUP_COUNT; i++) {
     const angle = i * Math.PI * 2 / 5;
     const mesh2 = part({ geo: new BoxGeometry(0.07, 0.014, 0.05), material: gold, x: Math.cos(angle) * 0.04, y: Math.sin(angle) * 0.04, z: 0 });
     mesh2.rotation.z = angle;
@@ -92,7 +90,7 @@ function wheel({ x, rear }: { x: number; rear: boolean }) {
   return group;
 }
 
-/** Fender: a flattened ring arc over a wheel, from angle `a0` sweeping `arc` (radians, 0 = forward). */
+
 function fender(x: number, a0: number, arc: number) {
   const mesh2 = part({ geo: new TorusGeometry(0.15, 0.018, 6, 20, arc), material: gold, x, y: right, z: 0 });
   mesh2.rotation.z = a0;
@@ -100,7 +98,7 @@ function fender(x: number, a0: number, arc: number) {
   return mesh2;
 }
 
-/** NAMI deck grip plate with the logo. */
+
 const logo = canvasTex(512, 192, (context, width, height) => {
   context.fillStyle = '#D9A13A'; context.fillRect(0, 0, width, height);
   context.fillStyle = 'rgba(120,80,15,.25)';
@@ -110,10 +108,7 @@ const logo = canvasTex(512, 192, (context, width, height) => {
 });
 const logoMat = new MeshPhongMaterial({ map: logo.tex, specular: 0xFFF0B0, shininess: 60 });
 
-/**
- * The scooter itself, modelled in metres from the Klima One's side profile (wheelbase ~0.95 m,
- * bars ~1.33 m high, 62 cm wide). +x is forward, the deck runs along x, the axles along z.
- */
+
 function buildScooter() {
   const group = new Group();
 
@@ -169,8 +164,8 @@ function buildScooter() {
     group.add(shock([0.47, 0.44], [0.49, 0.2], z));
   }
 
-  // Rear: swingarms pivoting at the deck's end, the coil-over standing under the kick-tail,
-  // the folding hook sticking out back.
+  
+  
   const rearAxle: position2 = [-0.47, right];
   for (const z of [-0.055, 0.055]) group.add(strut({ first: [-0.27, 0.25], second: rearAxle, time: 0.045, width: 0.016, z }));
   group.add(shock([-0.36, 0.2], [-0.35, 0.39]));
@@ -186,7 +181,7 @@ function buildScooter() {
   return group;
 }
 
-/** Plaque on the pedestal's front. */
+
 const plaque = canvasTex(512, 128, (context, width, height) => {
   context.fillStyle = '#2B3A46'; rr({ context, x: 0, y: 0, width, height, radius: 18 }); context.fill();
   context.strokeStyle = '#E3A92B'; context.lineWidth = 6; rr({ context, x: 8, y: 8, width: width - 16, height: height - 16, radius: 12 }); context.stroke();
@@ -195,11 +190,7 @@ const plaque = canvasTex(512, 128, (context, width, height) => {
   context.font = `600 24px ${FONT}`; context.fillText('NAMI Klima One · 5,000 km · Tel Aviv', width / 2, 98);
 });
 
-/**
- * The statue on its pedestal. It's some seventy shapes; on High they're baked, a mesh for each material (the gold, the
- * darker gold, the pedestal) and the two textured ones (the deck's logo, the plaque) as they are, so it looks the same
- * for a handful of draw calls. Low keeps the shapes as they were.
- */
+
 function buildStatue() {
   const group = new Group();
   group.position.set(STATUE.x, STATUE.y, STATUE.z);
@@ -230,14 +221,14 @@ const panel = document.getElementById('korki')!;
 const memo = panel.querySelector('.memo')!;
 let statue: Group | null = null;
 let open = false;
-/** The player closed the memoir with its ✕ while on the pad: it stays shut until they step off and back on. */
+// The player closed the memoir with its ✕ while on the pad: it stays shut until they step off and back on.
 let shut = false;
 document.getElementById('korkiClose')!.addEventListener('click', () => { shut = true; open = false; panel.hidden = true; });
 
-/** The statue, once it's built. */
+
 export const korkiStatue = () => statue;
 
-/** Moves the statue and its pad to the restaurant's garden (stage 2). */
+
 export function moveKorki() {
   Object.assign(STATUE, GARDEN_SPOT.statue, { y: 0 });
   Object.assign(KORKI, GARDEN_SPOT.pad, { y: 0.02 });
@@ -245,29 +236,26 @@ export function moveKorki() {
   statue?.position.set(STATUE.x, STATUE.y, STATUE.z);
 }
 
-/** The 'korki' unlock: raises the statue and its pad. Returns the statue for the pop-in. */
+
 export function enableKorki() {
   statue = buildStatue();
   pad.mesh.visible = true;
   return statue;
 }
 
-// ---------- music ----------
-/** Seconds on the pad before his tune starts. */
+
+
 const LINGER = 3;
-/**
- * Seconds for his tune to fade in, and out. The fade out is shorter than LINGER, so stepping back on the pad always
- * lets it fade all the way out before it comes in again, from the top.
- */
+
 const FADE_IN = 6, FADE_OUT = 2.5;
-/** Seconds the player has been on the pad. */
+
 let stood = 0;
-/** How far his tune has faded in, 0 to 1. */
+
 let tuneK = 0;
-/** How far his tune has faded in, 0 to 1, for music.ts. */
+
 export const korkiK = () => tuneK;
 
-/** Shows the memoir while the player stands on the pad, and plays his tune if they stay. */
+// Shows the memoir while the player stands on the pad, and plays his tune if they stay.
 export function updKorki(dt: number) {
   if (!statue) return;
   const near = !level.down && d2xz(player.g.position, KORKI) < 0.95 * 0.95;

@@ -1,29 +1,32 @@
-// Icons for machines, buildings and tools, keyed by the emoji they stand for (icons.ts gathers them). Drawn with the kit (kit.ts), the
-// design book's Icons section has the rules.
+
+
 import {
   type Ctx, type Drawing, CREAM, DARK_WOOD, DEEP_GOLD, DEEP_GREEN, DEEP_RED, GOLD, GREEN, INK, NIGHT, RED, STEEL, TAU,
   WOOD, bar, blob, box, dot, flat, inside, line, oval, poly, solid,
 } from './kit';
 
+const PATH_STEP_COUNT = 4;
+
+
 const SHINE = 'rgba(255,255,255,.4)';
-/** Bamboo, for the steamer. */
+
 const BAMBOO = '#E3B87A', DEEP_BAMBOO = '#C3875D';
-/** Smoke and the darker steel of tools. */
+
 const SMOKE = '#9AA7B0', IRON = '#55636F';
-/** A newspaper's inside pages, a shade darker than the front. */
+
 const NEWSPRINT = '#E6DDC4';
 
-/** A drawing scaled by `k` and moved by (dx, dy), to sit it inside the box. */
+
 const fit = ({ draw, factor, dx = 0, dy = 0 }: { draw: Drawing; factor: number; dx?: number; dy?: number }): Drawing => context => { context.translate(dx, dy); context.scale(factor, factor); draw(context); };
 
-/** ⏩ The faster belt: two bold green fast-forward arrows. */
+
 function fastForward(context: Ctx) {
   solid(context, DEEP_GREEN, () => poly(context, -44, -34, 2, 0, -44, 34));
   solid(context, GREEN, () => poly(context, -4, -34, 44, 0, -4, 34));
   flat(context, SHINE, () => poly(context, 2, -22, 18, -10, 2, -10));
 }
 
-/** ♨️ Steam baskets: a stacked bamboo steamer, its lid on, steam curling up out of it. */
+
 function steamer(context: Ctx) {
   bar({ context, color: CREAM, width: 5, path: () => {
     for (const x of [-18, 0, 18]) {
@@ -40,7 +43,7 @@ function steamer(context: Ctx) {
   flat(context, SHINE, () => box({ context, x: -36, y: 1, width: 10, height: 6, radius: 3 }));
 }
 
-/** 🏚️ The smokehouse: a little plank shack, its chimney puffing grey smoke. */
+
 function smokehouse(context: Ctx) {
   blob(context, SMOKE, () => { dot({ context, x: 20, y: -30, radius: 9 }); dot({ context, x: 30, y: -38, radius: 10 }); dot({ context, x: 40, y: -32, radius: 7 }); });
   solid(context, DARK_WOOD, () => context.rect(12, -24, 12, 20));
@@ -52,7 +55,7 @@ function smokehouse(context: Ctx) {
   solid(context, DEEP_RED, () => poly(context, -46, 2, 0, -30, 46, 2, 40, 8, 0, -20, -40, 8));
 }
 
-/** 🛢️ Another salt barrel: a wooden barrel, its hoops, and white salt heaped on top. */
+
 function barrel(context: Ctx) {
   const body = () => {
     context.moveTo(-28, -30); context.quadraticCurveTo(-42, 4, -28, 40); context.lineTo(28, 40);
@@ -68,7 +71,7 @@ function barrel(context: Ctx) {
   solid(context, CREAM, () => { context.moveTo(-28, -30); context.quadraticCurveTo(-20, -48, 0, -46); context.quadraticCurveTo(20, -48, 28, -30); context.quadraticCurveTo(0, -24, -28, -30); context.closePath(); });
 }
 
-/** 🛝 The bowl slide: a ladder up to a red chute curving down, a bowl riding off its end. */
+
 function slide(context: Ctx) {
   bar({ context, color: STEEL, width: 5, path: () => { for (const y of [-14, 2, 18, 34]) { context.moveTo(-38, y); context.lineTo(-22, y); } } });
   bar({ context, color: STEEL, width: 6, path: () => { context.moveTo(-38, -34); context.lineTo(-38, 42); context.moveTo(-22, -34); context.lineTo(-22, 42); } });
@@ -78,7 +81,7 @@ function slide(context: Ctx) {
   solid(context, GOLD, () => oval({ context, x: 29, y: 6, rx: 13, ry: 3.5 }));
 }
 
-/** 🍽️ Mama's dining hall: a white plate between a fork and a knife. */
+
 function place(context: Ctx) {
   solid(context, CREAM, () => dot({ context, x: 0, y: 2, radius: 30 }));
   line({ context, color: '#E3E6E0', width: 3, path: () => context.arc(0, 2, 20, 0, TAU) });
@@ -91,7 +94,7 @@ function place(context: Ctx) {
   bar({ context, color: STEEL, width: 7, path: () => { context.moveTo(40, 4); context.lineTo(40, 42); } });
 }
 
-/** A claw hammer, along +x from its handle's end to its head (its face to -y, its claw to +y), in its own frame. */
+
 function hammerAt(context: Ctx) {
   solid(context, WOOD, () => box({ context, x: -48, y: -7, width: 82, height: 14, radius: 7 }));
   flat(context, DARK_WOOD, () => box({ context, x: -48, y: -7, width: 20, height: 14, radius: 7 }));
@@ -102,14 +105,14 @@ function hammerAt(context: Ctx) {
   flat(context, 'rgba(255,255,255,.3)', () => context.rect(30, -26, 5, 26));
 }
 
-/** 🔨 Fix up the arena: a claw hammer, raised to strike. */
+
 function hammer(context: Ctx) {
   context.save(); context.translate(-4, 4); context.scale(0.88, 0.88); context.rotate(-Math.PI / 4); context.translate(-2, 4);
   hammerAt(context);
   context.restore();
 }
 
-/** 🛠️ The demo's tools: a hammer and a spanner, crossed. */
+
 function tools(context: Ctx) {
   context.save(); context.translate(0, 3); context.rotate(-3 * Math.PI / 4); context.scale(0.92, 0.92);
   const radius = 13, angle = 0.55;
@@ -126,7 +129,7 @@ function tools(context: Ctx) {
   context.restore();
 }
 
-/** 🏷️ The price of a bowl: a gold price tag on its string. */
+
 function tag(context: Ctx) {
   line({ context, color: INK, width: 3, path: () => { context.moveTo(-14, -14); context.bezierCurveTo(-30, -30, -40, -20, -44, -40); } });
   context.save(); context.rotate(Math.PI / 4);
@@ -138,7 +141,7 @@ function tag(context: Ctx) {
   context.restore();
 }
 
-/** 📣 Marketing: a red megaphone calling out, its sound lines spreading. */
+
 function megaphone(context: Ctx) {
   line({ context, color: INK, width: 4, path: () => {
     context.arc(30, -8, 12, -0.7, 0.7);
@@ -154,8 +157,7 @@ function megaphone(context: Ctx) {
   context.restore();
 }
 
-/** 🗞️ The fix made the papers: a folded newspaper at a slant, the inside pages peeking out behind its front page:
- * a big black headline, a photo and columns of grey lines. */
+
 function paper(context: Ctx) {
   context.save(); context.translate(-1, 1); context.rotate(-0.16);
   // the pages under it, their edges showing to the right and below
@@ -174,7 +176,7 @@ function paper(context: Ctx) {
   context.restore();
 }
 
-/** ⏱️ The arcade's round timer: a steel stopwatch, its red hand sweeping round. */
+
 function stopwatch(context: Ctx) {
   solid(context, IRON, () => box({ context, x: -8, y: -46, width: 16, height: 10, radius: 3 }));
   bar({ context, color: IRON, width: 6, path: () => { context.moveTo(0, -36); context.lineTo(0, -30); } });
@@ -184,7 +186,7 @@ function stopwatch(context: Ctx) {
   solid(context, STEEL, () => dot({ context, x: 0, y: 6, radius: 38 }));
   solid(context, CREAM, () => dot({ context, x: 0, y: 6, radius: 29 }));
   line({ context, color: INK, width: 3.5, path: () => {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < PATH_STEP_COUNT; i++) {
       const angle = i * Math.PI / 2;
       context.moveTo(Math.cos(angle) * 21, 6 + Math.sin(angle) * 21); context.lineTo(Math.cos(angle) * 26, 6 + Math.sin(angle) * 26);
     }

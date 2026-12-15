@@ -1,7 +1,7 @@
-// Stage 3, one level at a time: with the player upstairs, the cellar holds still and isn't drawn, and what it would
-// make on its own (its hands, its fans, Mama Moray's) comes in at a steady rate instead, worked out from a copy of it
-// run ahead (fight.ts, idleRate; ring.ts). Down in the cellar, the world up top holds still in its turn, and its tills
-// pay the player's share of what they were taking (front.ts). Each is as it was left when the player's back.
+
+
+
+
 import { Box3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
@@ -9,9 +9,9 @@ import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helper
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 const HANDS = { washer: true, salter: true, picker: true, attendant: true, cook: true };
 const LINES = { rice: { n: 6, up: 1 }, fish: { n: 6, up: 1 }, mush: { n: 6, up: 1 } };
-/** A cellar with everything bought, four bosses down. */
+
 const BUSY = { beaten: 4, tier: 3, slide: true, resto: 3, pantry: { rice: 40, fish: 40, mush: 40 }, hires: HANDS, lines: LINES };
-/** A game in stage 3, the player up top (`level` 0) or down in the cellar (1). */
+
 async function game(level: 0 | 1, ring: object, save: SaveFixture = {}) {
   const game2 = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level, reviews: Array(20).fill(5), ring, ...save } as SaveFixture);
   const [fight, levelCull, render, cellar, layout] = await Promise.all([
@@ -19,7 +19,7 @@ async function game(level: 0 | 1, ring: object, save: SaveFixture = {}) {
   ]);
   return { g: game2, fight, levelCull, render, cellar, layout, F: () => fight.currentFight() };
 }
-/** Chips made over `s` seconds: into the wallet, or piled up on the cellar's floor to be scooped (chipPiles.ts). */
+
 const chipsOver = ({ g, F }: Awaited<ReturnType<typeof game>>, scale: number) => {
   const held = () => g.wallet.money / 1000 + F().piles.bar + F().piles.mama, m0 = held();
   for (let i = 0; i < scale; i++) g.run(1);
@@ -85,8 +85,8 @@ describe('the cellar, with the player upstairs', () => {
   }, 30_000);
 
   it('keeps its wrestlers down in it, loaded with the player up top', async () => {
-    // (they're only moved to the ring by its frames, which don't run while it holds still: shown where they were made,
-    // they stood in the middle of the restaurant)
+    
+    
     const { g, layout } = await game(0, { beaten: 1, lines: { mush: { n: 1 } } });
     g.run(2);
     const { ring } = await import('../src/dohyo');

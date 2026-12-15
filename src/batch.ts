@@ -1,10 +1,10 @@
-// Draw calls for things that stand still. The scenery is made of many small meshes (Low's especially: every post,
-// plank and lantern is its own), and a phone pays for each one it draws, twice if it casts a shadow. So whatever has
-// stood still for a moment is drawn merged with its neighbours: one mesh per material in each patch of the map, made
-// of copies of them where they stand, while they're left out of the drawing. Anything that moves, hides, changes
-// material or is taken away drops back out at once and is drawn by itself again; what keeps doing that stays out.
-// Nothing is changed but how many calls it takes: the same shapes, in the same materials, in the same places, casting
-// the same shadows (a baked mesh's plainer shadow copy, kit.ts, goes along with it).
+
+
+
+
+
+
+
 import {
   BufferAttribute, BufferGeometry, Color, FrontSide, Group, Material, Mesh, MeshLambertMaterial, type Object3D,
   type ShaderMaterial, Vector3,
@@ -12,32 +12,30 @@ import {
 import { quietly } from './kit';
 import { painted, type Placed as PlaceRecord, placementPass, scene as drawnScene } from './render';
 
-/** Metres across a patch of the map: merged meshes are still left out where they're off screen, a patch at a time. */
+const MOVED_STEP_COUNT = 16;
+const INDEX_VERTS_LIMIT = 65535;
+
+
+
 const CELL = 12;
-/** Seconds something has to stand still before it's merged; longer once it's been seen to move. */
+
 const STILL = 1, SETTLED = 20;
-/** Vertices merged a frame for things joining (things leaving are always taken out at once). */
+
 const BUDGET = 40000;
-/** Times out (fading over half a minute each) before something's left out (it keeps moving or blinking). */
+
 const RESTLESS = 2;
-/** What isn't merged is looked at in turns, one frame in this many (its own frame, a few frames apart from the rest):
- *  thousands of things stand about unmerged (the world up top, hidden while the player's in the cellar; what moves),
- *  and all that's lost is a few frames before something that's stood still a second is merged. What's merged is
- *  looked at every frame: it has to drop out the moment it moves or hides. That's cheap for what render.ts `place`
- *  walked: it shows, and it can only have moved if `place` worked out its world matrix since it was last looked at
- *  (`placed.movedAt`); only then are its 16 numbers compared. Anything `place` didn't walk is looked at the long way. */
+
 const TURNS = 8;
 
 type State = 'out' | 'joining' | 'in';
 interface Member {
   o: Mesh; geo: BufferGeometry; mat: Material; cast: boolean; recv: boolean; ver: number; at: number[];
-  /** Its material's colour, if it has one: as a hex, and the three numbers it was last seen as. */
+  
   colour: number; r: number; g: number; b: number;
   still: number; moves: number; strikes: number; state: State; batch: Batch | null; mask: number;
-  /** Its turn (of TURNS), and the seconds since it was last looked at. */
+  // Its turn (of TURNS), and the seconds since it was last looked at.
   turn: number; since: number;
-  /** The `placePass` it was last looked at in, and `place`'s record of it (kept here once it's made: it's never
-   *  replaced, and reading it off the mesh, of many kinds, is slow). */
+  
   pass: number; placed: PlaceRecord | undefined;
 }
 interface Batch { key: string; mat: Material; cast: boolean; recv: boolean; members: Set<Member>; mesh: Mesh | null; now: boolean }
@@ -45,10 +43,10 @@ interface Batch { key: string; mat: Material; cast: boolean; recv: boolean; memb
 const members = new Set<Member>(), known = new WeakSet<Object3D>(), batches = new Map<string, Batch>(), dirty = new Set<Batch>();
 const plain = Mesh.prototype, centre = new Vector3(), tint = new Color();
 let root: Object3D, drawn: Group, last = 0, scan = 0, rebuilds = 0, frame = 0, turns = 0, looks = 0, lastPass = -1;
-/** Whether it merges what render.ts `place` walks (in the game it does), so `place`'s marks hold. */
+
 let walked = false;
 
-/** Starts merging what stands still in `scene`, before each time it's drawn. */
+
 export function batchStill(scene: Object3D) {
   root = scene;
   walked = scene === drawnScene;
@@ -59,35 +57,32 @@ export function batchStill(scene: Object3D) {
   scene.onBeforeRender = sync;
 }
 
-/** A plain mesh, drawn the ordinary way, that nothing has said must be left alone. */
+// A plain mesh, drawn the ordinary way, that nothing has said must be left alone.
 function fits(object: Object3D): object is Mesh {
   if (object.constructor !== Mesh) return false; // not instanced, skinned or anything else that draws its own way
   const mesh2 = object as Mesh, geometry2 = mesh2.geometry;
   if (Array.isArray(mesh2.material) || !mesh2.frustumCulled || mesh2.renderOrder) return false;
   // a shader of its own may work from the mesh's own coordinates (the sea's swell), which merging would move
-  const mat = mesh2.material as Material;
+  const mat = mesh2.material;
   if ((mat as ShaderMaterial).isShaderMaterial || mat.onBeforeCompile !== Material.prototype.onBeforeCompile) return false;
   // the kit's baked meshes draw their own shape, and their shadow as a plainer copy after it (kit.ts baked)
   const copy: number | undefined = mesh2.userData.shadowFrom as number | undefined;
   if (mesh2.onBeforeRender !== plain.onBeforeRender || (copy === undefined && mesh2.onBeforeShadow !== plain.onBeforeShadow)) return false;
   if (geometry2.drawRange.start || geometry2.drawRange.count !== (copy ?? Infinity) || Object.keys(geometry2.morphAttributes).length) return false;
-  for (let point: Object3D | null = object as Object3D; point; point = point.parent) if (point.userData.noBatch) return false;
+  for (let point: Object3D | null = mesh2; point; point = point.parent) if (point.userData.noBatch) return false;
   return true;
 }
-/**
- * A plain colour (render.ts' `mat`, one material a colour): merged with every other plain colour, each painted on as
- * vertex colours, which shade exactly like the material's colour (render.ts' `painted`).
- */
+
 function plainColour(mat: Material) {
   if (!(mat instanceof MeshLambertMaterial) || mat.constructor !== MeshLambertMaterial || mat.vertexColors) return false;
-  const left = mat as MeshLambertMaterial;
+  const left = mat;
   return !left.map && !left.lightMap && !left.aoMap && !left.emissiveMap && !left.specularMap && !left.alphaMap && !left.envMap && !left.bumpMap
     && !left.normalMap && !left.displacementMap && left.emissive.getHex() === 0 && left.side === FrontSide && !left.flatShading
     && !left.wireframe && left.fog && left.depthTest && left.depthWrite && left.colorWrite && !left.polygonOffset && !left.alphaTest
     && left.onBeforeCompile === Material.prototype.onBeforeCompile;
 }
 const colourOf = (mat: Material) => (mat as MeshLambertMaterial).color?.getHex() ?? -1;
-/** The attributes its material draws with, or null if one of them can't be merged. */
+
 function attributes(member: Member) {
   const first = member.mat as Material & { map?: unknown; vertexColors?: boolean };
   const names = ['position', 'normal', ...(first.map ? ['uv'] : []), ...(first.vertexColors ? ['color'] : [])];
@@ -113,7 +108,7 @@ function discover() {
 }
 declare module 'three' {
   interface BufferGeometry {
-    /** Its `version`, worked out once a look however many things share it: the look it was (`looks`), and what. */
+    
     verAt?: number; verNow?: number;
   }
 }
@@ -129,7 +124,7 @@ function snap(member: Member) {
   member.ver = version(member.geo); member.at = [...mesh2.matrixWorld.elements]; member.colour = colourOf(member.mat);
   if (color2) { member.r = color2.r; member.g = color2.g; member.b = color2.b; }
 }
-/** Whether its shape, material or colour has changed (its colour as a hex: a change too small to show isn't one). */
+
 function changed(member: Member) {
   const mesh2 = member.o, color2 = (member.mat as MeshLambertMaterial).color;
   if (mesh2.geometry !== member.geo || mesh2.material !== member.mat || version(member.geo) !== member.ver) return true;
@@ -138,13 +133,13 @@ function changed(member: Member) {
   member.r = color2.r; member.g = color2.g; member.b = color2.b;
   return false;
 }
-/** Whether it's been moved (its world matrix isn't what it was). */
+
 function moved(member: Member) {
   const elements2 = member.o.matrixWorld.elements, at = member.at;
-  for (let i = 0; i < 16; i++) if (elements2[i] !== at[i]) return true;
+  for (let i = 0; i < MOVED_STEP_COUNT; i++) if (elements2[i] !== at[i]) return true;
   return false;
 }
-/** Whether it's in the scene and showing: null when it's been taken out of the scene. */
+// Whether it's in the scene and showing: null when it's been taken out of the scene.
 function shown(object: Object3D) {
   let seen = object.visible, point = object;
   for (; point.parent; point = point.parent) seen &&= point.parent.visible;
@@ -175,7 +170,7 @@ function join(member: Member) {
   dirty.add(second);
 }
 
-/** A copy of its shape where it stands, in the attributes its material uses; `own` of its indices are its own shape. */
+
 interface Placed { g: BufferGeometry; own: number; copy: boolean }
 function placed(member: Member): Placed {
   const geometry2 = new BufferGeometry(), count2 = member.geo.attributes.position.count;
@@ -197,10 +192,7 @@ function placed(member: Member): Placed {
   const copy: number | undefined = member.o.userData.shadowFrom as number | undefined;
   return { g: geometry2, own: copy ?? geometry2.index!.count, copy: copy !== undefined };
 }
-/**
- * The parts in one geometry: all their own shapes, then (if it casts) all their shadows, each part's plainer copy or,
- * without one, its shape again; drawn up to `own`, and only the shadows in the shadow pass (as kit.ts baked).
- */
+
 function merge({ parts, cast }: { parts: Placed[]; cast: boolean }) {
   let verts = 0, own = 0, shadow = 0;
   for (const part of parts) { verts += part.g.attributes.position.count; own += part.own; if (cast) shadow += part.copy ? part.g.index!.count - part.own : part.own; }
@@ -211,7 +203,7 @@ function merge({ parts, cast }: { parts: Placed[]; cast: boolean }) {
     for (const point of parts) { const first = point.g.attributes[label].array; out.set(first, at); at += first.length; }
     geometry2.setAttribute(label, new BufferAttribute(out, a0.itemSize, a0.normalized));
   }
-  const index = verts > 65535 ? new Uint32Array(own + shadow) : new Uint16Array(own + shadow);
+  const index = verts > INDEX_VERTS_LIMIT ? new Uint32Array(own + shadow) : new Uint16Array(own + shadow);
   let base = 0, i = 0, j = own;
   for (const part2 of parts) {
     const ix = part2.g.index!.array;
@@ -222,7 +214,7 @@ function merge({ parts, cast }: { parts: Placed[]; cast: boolean }) {
   geometry2.setIndex(new BufferAttribute(index, 1));
   return { g: geometry2, own, shadow };
 }
-/** Merges a batch's members afresh; returns how many vertices that took. */
+
 function rebuild(second: Batch) {
   second.now = false;
   rebuilds++;
@@ -243,7 +235,7 @@ function rebuild(second: Batch) {
   return geo.attributes.position.count;
 }
 
-/** Each frame, before it's drawn (the world's matrices are up to date): who's still, who's moved, and the merging. */
+
 function sync() {
   const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -259,9 +251,9 @@ function sync() {
       const step = dt + member.since, mesh2 = member.o;
       member.since = 0;
       member.strikes = Math.max(0, member.strikes - step / 30);
-      // walked by `place` just now: it shows, and it's moved only if its world matrix was worked out since it was last
-      // looked at (and comes out different: a false alarm costs the compare, never a merge). Not walked: it's hidden,
-      // taken away, or in something that places itself its own way, so it's looked at the long way.
+      
+      
+      
       let seen: boolean | null = true, move: boolean;
       const placed2 = fast ? member.placed ??= mesh2.placed : undefined;
       if (placed2 && placed2.walkedAt === placementPass()) move = changed(member) || (placed2.movedAt > member.pass && moved(member));
@@ -271,15 +263,15 @@ function sync() {
         move = changed(member) || moved(member);
       }
       member.pass = placementPass();
-      // (its shadow put out or back, as Low does the small things' in the cellar: into a batch that casts or doesn't,
-      // as soon as it's looked at again, with no strike against it: it hasn't moved)
+      
+      
       if (!move && seen && (member.o.castShadow !== member.cast || member.o.receiveShadow !== member.recv)) {
         if (member.state !== 'out') { leave(member); member.strikes--; }
         snap(member);
         member.still = member.moves ? SETTLED : STILL;
         continue;
       }
-      if (move || !seen || (member.mat as Material).transparent || !member.mat.visible) {
+      if (move || !seen || (member.mat).transparent || !member.mat.visible) {
         if (member.state !== 'out') leave(member);
         if (move) { snap(member); member.moves++; }
         member.still = 0;
@@ -297,7 +289,7 @@ function sync() {
   });
 }
 
-/** How much is merged, and how often it's been merged afresh (for the tests). */
+
 export function batchInfo() {
   const count2 = { out: 0, joining: 0, in: 0, restless: 0, batches: batches.size, rebuilds };
   for (const member of members) { count2[member.state]++; if (member.strikes >= RESTLESS) count2.restless++; }

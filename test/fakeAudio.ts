@@ -1,14 +1,14 @@
-// A stand-in for the Web Audio API, which jsdom doesn't have. Every node takes whatever it's given and remembers what
-// it's connected to; every sound started is logged with its pitch (or its filter's frequency, for noise), the bus it
-// plays on and where it's panned, so a test can see what the game would have played. Time stands still unless the
-// test moves `fake.now` on.
+
+
+
+
 import { vi } from 'vitest';
 
 export class FakeParam {
   value: number;
-  /** The first value set: a sound's starting pitch, before any glide. */
+  
   first?: number;
-  /** What it was before anything was scheduled on it. */
+  
   before?: number;
   constructor(value2 = 0) { this.value = value2; }
   setValueAtTime(value2: number) { this.before ??= this.value; this.first ??= value2; this.value = value2; return this; }
@@ -28,32 +28,32 @@ export class FakeNode {
 
 export interface Played {
   kind: 'tone' | 'noise';
-  /** The pitch, or the noise filter's frequency. */
+  
   f: number;
   type: string;
   bus: string;
   pan: number;
   loop: boolean;
-  /** The source itself: an endless one stays connected, so its level can be read (see level()). */
+  // The source itself: an endless one stays connected, so its level can be read (see level()).
   src: FakeNode;
-  /** The level its envelope started from, before the sound began (see startLevel()). */
+  
   from?: number;
-  /** When it starts, on the audio clock. */
+  // When it starts, on the audio clock.
   at: number;
 }
 
 export const fake = {
-  /** The audio clock. */
+  
   now: 0,
-  /** AudioContexts made. */
+  
   made: 0,
-  /** Keep sources from ever ending (to fill up the voices). */
+  // Keep sources from ever ending (to fill up the voices).
   hold: false,
   played: [] as Played[],
   buses: new Map<FakeNode, string>(),
 };
 
-/** The level a sound's envelope starts from, before it begins: the first gain on its way out that's scheduled. */
+
 function startOf(src: FakeNode) {
   let fakeNode: FakeNode | undefined = src;
   while (fakeNode) {
@@ -64,7 +64,7 @@ function startOf(src: FakeNode) {
   return undefined;
 }
 
-/** Follows a node's connections out to the bus it plays on, noting any panner on the way. */
+
 function trace(fakeNode: FakeNode, out = { bus: '', pan: 0 }): { bus: string; pan: number } {
   const named = fake.buses.get(fakeNode);
   if (named) { out.bus = named; return out; }
@@ -85,7 +85,7 @@ class Source extends FakeNode {
 }
 class Osc extends Source {
   type = 'sine';
-  /** A custom waveform (the gloop band's soft sawtooths, a reed's) shows as type 'custom', as in the browser. */
+  
   setPeriodicWave() { this.type = 'custom'; }
   frequency = new FakeParam(440);
   detune = new FakeParam();
@@ -99,7 +99,7 @@ class Buffered extends Source {
   loopStart = 0;
   loopEnd = 0;
   playbackRate = new FakeParam(1);
-  /** Where in its buffer it started playing, in seconds. */
+  
   offset = 0;
   start(when = 0, offset = 0) {
     this.offset = offset;
@@ -123,9 +123,9 @@ export class FakeAudioContext {
   createBufferSource() { return new Buffered(); }
   createBiquadFilter() { return Object.assign(new FakeNode(), { type: 'lowpass', frequency: new FakeParam(350), Q: new FakeParam(1) }); }
   createStereoPanner() { return Object.assign(new FakeNode(), { pan: new FakeParam() }); }
-  createConvolver() { return Object.assign(new FakeNode(), { buffer: null as unknown }); }
+  createConvolver() { return Object.assign(new FakeNode(), { buffer: null }); }
   createDelay() { return Object.assign(new FakeNode(), { delayTime: new FakeParam() }); }
-  /** Any recording "decodes" to a minute of silence. */
+  
   decodeAudioData() { return Promise.resolve({ duration: 60 }); }
   createDynamicsCompressor() {
     return Object.assign(new FakeNode(), { threshold: new FakeParam(), knee: new FakeParam(), ratio: new FakeParam() });
@@ -136,20 +136,20 @@ export class FakeAudioContext {
   }
 }
 
-/** Puts the stand-in in place of the browser's Web Audio, fresh. */
+
 export function installFakeAudio() {
   Object.assign(fake, { now: 0, made: 0, hold: false, played: [], buses: new Map() });
   vi.stubGlobal('AudioContext', FakeAudioContext);
 }
 
-/** The level of an endless sound: the gain of the last node before its bus. */
+
 export function level(point: Played) {
   let src2 = point.src;
   while (src2.outs.length && !fake.buses.has(src2.outs[0])) src2 = src2.outs[0];
   return (src2 as FakeNode & { gain: FakeParam }).gain.value;
 }
 
-/** Names the game's buses, once sound has started, so what's played can be told apart: effects, ambience, music. */
+// Names the game's buses, once sound has started, so what's played can be told apart: effects, ambience, music.
 export function nameBuses(buses: Record<string, unknown>) {
   fake.buses = new Map(Object.entries(buses).map(([key, value2]) => [value2 as FakeNode, key]));
 }

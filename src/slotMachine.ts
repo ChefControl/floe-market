@@ -1,7 +1,7 @@
-// The casino boat's slot machines: a bank of three along the back of the deck, the middle one yours to play. Standing
-// on its pad brings the camera in on its front and opens the controls: pick a stake and pull. The lever goes down,
-// and the reels on the machine's screen spin and stop left to right; what pays is printed on the cabinet under them.
-// Walking off mid-spin, the reels spin on and pay as usual.
+
+
+
+
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { every } from './audio';
 import { cheer, gamePad, greeting, speaker, Stakes, tally } from './casinoKit';
@@ -16,20 +16,25 @@ import { money, V, type XZ } from './util';
 import { addMoney, wallet } from './wallet';
 import { scoreBet } from './worstBet';
 
+const SIGN_STEP_COUNT = 16;
+const UPD_SLOTS_SPIN2_STOPPED_LIMIT = 3;
+const UPD_SLOTS_SPIN2_STOPPED_VALUE = 3;
+
+
 const AT = GAMES.slots;
-/** The middle machine; the other two stand either side of it. */
+
 export const BANK = { x: AT.x, z: AT.z - 2.25, gap: 0.85 };
-/** Seconds until each reel stops. */
+// Seconds until each reel stops.
 const STOP = [1.0, 1.4, 1.8];
 const count = REEL.length;
 const mod = (x: number, model: number) => ((x % model) + model) % model;
 
 // ---------- the reels ----------
 const winner = 270, height = 180, CELL = 60, REEL_W = 80, GAP = 15;
-/** The reels' canvas size, for other machines' screens (the salon's, casinoSalon.ts). */
+
 export const REELS_PX = { w: winner, h: height };
 
-/** Three reels at positions `pos` (in symbols down the strip), with the pay line across the middle. */
+
 export function drawReels(context: CanvasRenderingContext2D, pos: readonly number[], lit = false) {
   context.fillStyle = '#5A1420'; context.fillRect(0, 0, winner, height);
   pos.forEach((po, index) => {
@@ -58,9 +63,8 @@ export function drawReels(context: CanvasRenderingContext2D, pos: readonly numbe
   }
 }
 
-// ---------- 3D machines ----------
-/** A cabinet with `screen` on its front, a lit sign on top and a lever on its right, standing on the floor facing +z.
- *  Returns it and its lever. */
+
+
 export function slotCabinet(screen: MeshBasicMaterial) {
   const group = new Group();
   group.add(mesh({ geo: new BoxGeometry(0.72, 0.5, 0.6), material: 0x3A1A22, x: 0, y: 0.25, z: 0, cast: true }));
@@ -79,11 +83,7 @@ export function slotCabinet(screen: MeshBasicMaterial) {
   const knob = mesh({ geo: G.sphere, material: 0xD8394B, x: 0, y: 0.44, z: 0, cast: true }); knob.scale.setScalar(0.06); lever.add(knob);
   return { g: group, lever };
 }
-/**
- * A row of cabinets like `slotCabinet` at `xs` along x, standing on the floor facing +z, one screen each: drawn in a
- * handful of meshes (the bodies baked into one, the signs into another...), however many there are. Returns the row and
- * each machine's lever.
- */
+
 export function slotRow(xs: number[], screens: MeshBasicMaterial[]) {
   const group = new Group(), body: (Part & { c: number })[] = [], signs: Part[] = [], pays: Part[] = [];
   const box = (width: number, height2: number, distance: number) => new BoxGeometry(width, height2, distance);
@@ -109,12 +109,12 @@ const SIGN_PLANE = new PlaneGeometry(0.66, 0.24), PAYS_PLANE = new PlaneGeometry
 const SIGN = canvasTex(256, 96, (context, width, height2) => {
   context.fillStyle = '#2A0F16'; context.fillRect(0, 0, width, height2);
   context.fillStyle = '#FFD24A';
-  for (let i = 0; i < 16; i++) { context.beginPath(); context.arc(8 + i * 16, 7, 4, 0, Math.PI * 2); context.arc(8 + i * 16, height2 - 7, 4, 0, Math.PI * 2); context.fill(); }
+  for (let i = 0; i < SIGN_STEP_COUNT; i++) { context.beginPath(); context.arc(8 + i * 16, 7, 4, 0, Math.PI * 2); context.arc(8 + i * 16, height2 - 7, 4, 0, Math.PI * 2); context.fill(); }
   context.font = `800 58px ${FONT}`; context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillStyle = '#FF6B4A';
   context.fillText('7 7 7', width / 2, height2 / 2 + 4);
 });
 
-/** What pays, from the rules, for the glass under the reels. */
+
 const PAYTABLE = [...Object.entries(THREE).map(([text2, model]) => [[text2, text2, text2], model] as const), [['🍒', '🍒'], TWO_CHERRIES] as const];
 const PAYS = canvasTex(330, 120, (context, width, height2) => {
   context.fillStyle = '#2A0F16'; context.fillRect(0, 0, width, height2);
@@ -145,9 +145,9 @@ let bank: ReturnType<typeof buildBank> | null = null;
 let pos = [0, 7, 13];
 interface Spin { t: number; from: number[]; to: number[]; round: SlotsRound; stopped: number }
 let spin: Spin | null = null;
-/** What the round in play owes, as counted in the wallet's in-flight cash. */
+
 let owed = 0;
-/** The symbols last under the middle of each reel, for the clacks as they go round. */
+
 let lastSym = [0, 0, 0];
 
 // ---------- panel ----------
@@ -176,7 +176,7 @@ function refresh() {
   pullBtn.textContent = spin ? 'Spinning…' : `Pull · ${stakes.label}`;
 }
 
-/** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win. */
+// Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win.
 function apply(moves2: Moves) {
   tally(moves2);
   if (moves2.take) wallet.money -= moves2.take;
@@ -198,7 +198,7 @@ function startSpin() {
 }
 pullBtn.addEventListener('click', startSpin);
 
-/** Whether the player has pulled yet: until then the panel greets them. */
+// Whether the player has pulled yet: until then the panel greets them.
 let played = false;
 
 function settle() {
@@ -235,7 +235,7 @@ const pad = gamePad({ at: AT, icon: '🎰', panel, height: {
   at: V(BANK.x + 0.08, AT.y + 1.1, BANK.z + 0.3), from: V(0, 0.4, 1).normalize(), wide: 1.0, tall: 1.35,
 } });
 
-/** The 'slots' unlock: puts the bank of machines on the boat. Returns it for the pop-in. */
+
 export function enableSlots() {
   bank = buildBank();
   scene.add(bank.g);
@@ -244,10 +244,10 @@ export function enableSlots() {
   return bank.g;
 }
 
-/** What the machine's sign is calling out, for tests. */
+
 export const signSays = () => bank?.sign.text ?? '';
 
-/** Keeps the player out of the machines. */
+
 export function collideSlots(point: XZ) {
   if (bank) pushOutOfBox({ point, cx: BANK.x, cz: BANK.z, hx: BANK.gap + 0.37 + 0.3, hz: 0.3 + 0.3 });
 }
@@ -268,6 +268,6 @@ export function updSlots(dt: number) {
   const syms = pos.map(Math.floor);
   if (syms.some((sym, i) => sym !== lastSym[i]) && every('reel', 0.05)) clack();
   lastSym = syms;
-  while (spin2.stopped < 3 && spin2.t >= STOP[spin2.stopped]) { spin2.stopped++; reelStop(); }
-  if (spin2.stopped === 3) settle(); else redraw();
+  while (spin2.stopped < UPD_SLOTS_SPIN2_STOPPED_LIMIT && spin2.t >= STOP[spin2.stopped]) { spin2.stopped++; reelStop(); }
+  if (spin2.stopped === UPD_SLOTS_SPIN2_STOPPED_VALUE) settle(); else redraw();
 }

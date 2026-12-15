@@ -1,5 +1,5 @@
-// Stage 3: the gong and its forecast, a boss's rush and the card after it, how his fight ends (the finishers), and the
-// gong rung while a local bout is on.
+
+
 import { Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { FACE } from '../src/icons/bosses';
@@ -55,8 +55,8 @@ describe('the gong', () => {
     expect($('rushThem').textContent).toBe('99 Hakkaku');
     // (and the banner's gone by then)
     expect($('fightBanner').hidden).toBe(true);
-    // (all of them round the bar by then, on the floor, but the one just turned, off to a spot at the bar for
-    // their bowl, and only yours once they've got it; and a few waiting fans stepping along the bar to make room)
+    
+    
     expect(swarm.ways().length).toBe(100);
     expect(swarm.ways().filter(point => point.length === 1).length).toBeGreaterThanOrEqual(96);
     expect(swarm.swarm()).toMatchObject({ n: 100, ours: 0 });
@@ -189,7 +189,7 @@ describe('the gong', () => {
     expect(F().rush!.win).toBe(false);
     expect(F().beaten).toBe(0);
     expect(g.wallet.money).toBe(money);
-    const card = $('fightCard').textContent!;
+    const card = $('fightCard').textContent;
     expect($('fightCard').className).toBe('lose');
     expect(card).toBe('負SHORT BY 51🍚 Pot waited on riceTap to close');
     // his crowd clears, and the gong's ready again; a tie (50 of 100) still loses
@@ -248,7 +248,7 @@ describe('the finishers', () => {
     expect(end(35, -1)).toEqual(['grand', 'BELT THROW']);
   });
 
-  /** Whether he's down: his middle low over the ground under him (lying, or sat). */
+  
   const down = (rikishiModel: import('../src/rikishi').RikishiModel, color: typeof import('../src/cellar')) => {
     const vector = rikishiModel.hips.getWorldPosition(new Vector3()), rg = makeRing({ top: color.RING_TOP, half: color.RING_HALF, radius: color.RING_R, steps: color.PIT_STEPS });
     return vector.y - color.CY - rg.ground(vector.x - color.RING.x, vector.z - color.RING.z) < 0.45;
@@ -373,7 +373,7 @@ describe('the gong during a local fight', () => {
     el.textContent = 'Sparring partner';
     let box = 150;
     Object.defineProperty(el, 'clientWidth', { get: () => box });
-    Object.defineProperty(el, 'scrollWidth', { get: () => el.textContent!.length * (parseFloat(el.style.fontSize) || 16) * 0.6 });
+    Object.defineProperty(el, 'scrollWidth', { get: () => el.textContent.length * (parseFloat(el.style.fontSize) || 16) * 0.6 });
     gong.fit(el);
     expect(parseFloat(el.style.fontSize)).toBeLessThan(16);
     expect(el.scrollWidth).toBeLessThanOrEqual(150);
@@ -396,7 +396,7 @@ describe('the gong during a local fight', () => {
       el.textContent = 'Sparring partner';
       const natural = 'Sparring partner'.length * 16 * 0.6;
       Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => natural * squeeze });
-      Object.defineProperty(el, 'scrollWidth', { configurable: true, get: () => el.textContent!.length * (parseFloat(el.style.fontSize) || 16) * 0.6 });
+      Object.defineProperty(el, 'scrollWidth', { configurable: true, get: () => el.textContent.length * (parseFloat(el.style.fontSize) || 16) * 0.6 });
     }
     window.dispatchEvent(new Event('resize'));
     for (const el of names) {

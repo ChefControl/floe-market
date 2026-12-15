@@ -162,7 +162,7 @@ describe('the spotlight on a new upgrade', () => {
     expect(view.k).toBeCloseTo(1);
     expect(view.close).toBeCloseTo(0.6);
     expect(Math.hypot(view.focus.x + 6.9, view.focus.z + 5.9)).toBeLessThan(0.6); // the harpoon by the north fence
-    expect(view.focus.y).toBeGreaterThan(0.5); // its middle, not its foot
+    expect(view.focus.y).toBeGreaterThan(0.5); 
     game.run(1.2);
     expect(view.close).toBeCloseTo(0.6); // still holding on it
     game.run(1);

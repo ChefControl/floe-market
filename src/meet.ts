@@ -1,9 +1,9 @@
-// Meeting the Family (stage 3, the Undertow). The first time the player steps up to each of them, Slick Eddie at his
-// booth, Hammerhead Harry at his desk or Three-Card Tommy at his card table, he introduces himself, staged as Mr. Fugu
-// is at his desk (southDoor.ts): the cellar holds still, the camera eases in on him over the table and creeps closer
-// as he talks, and his lines come one at a time in a speech bubble with his name on it, a tap (or Space) for the next,
-// in blips of his own voice. Then his panel opens as it always does. Once a game (F.den.met, saved): never again. A
-// save from before this counts a vendor met when it shows he's been used (fight.ts's fightFrom).
+
+
+
+
+
+
 import { between, tone } from './audio';
 import { CY } from './cellar';
 import { type Booth, BOOTH_PADS, BOOTHS } from './cellarPlan';
@@ -19,7 +19,10 @@ import { wayPlaying } from './southDoor';
 import { d2xz, V } from './util';
 import { viewSize } from './viewSize';
 
-/** What each says, a line at a time (a few words each: his panel has the numbers). */
+const UPD_MEET_SCALE_T_THRESHOLD = 0.8;
+
+
+
 export const INTRO: Record<Booth, string[]> = {
   eddie: [
     "Well, well. Fugu's new chef.",
@@ -44,16 +47,13 @@ export const INTRO: Record<Booth, string[]> = {
   ],
 };
 const NAME: Record<Booth, string> = { eddie: 'Slick Eddie', harry: 'Hammerhead Harry', tommy: 'Three-Card Tommy' };
-/** How high his face is (each sits: Eddie in his booth, Harry behind his desk, Tommy on his stool), how far over it
- *  his bubble goes, and how high the camera's held (low enough to see under Tommy's cap). */
+
 const FACE: Record<Booth, number> = { eddie: 1.35, harry: 1.15, tommy: 1.3 };
 const CAM_Y: Record<Booth, number> = { eddie: 2.15, harry: 2.1, tommy: 1.6 };
 const OVER = 0.45;
 
-// ---------- their voices ----------
-/** A syllable and the end of a sentence, in each one's own voice: Eddie's smooth and quick, a little higher than Mr.
- *  Fugu's mumble; Harry's low and gravelly, slower; Tommy's bright and fast. On the scene's bus, heard while the world's
- *  hushed. */
+
+
 const VOICE: Record<Booth, { syl: () => void; stop: () => void; letter: number }> = {
   eddie: {
     syl: () => tone({ f: between(150, 185), d: 0.07, type: 'triangle', a: 0.008, v: 0.32, bus: 'cue' }),
@@ -72,20 +72,20 @@ const VOICE: Record<Booth, { syl: () => void; stop: () => void; letter: number }
   },
 };
 
-// ---------- the state ----------
-/** Whether he's been met (and so his table's open). */
+
+
 export const met = (booth: Booth) => currentFight().den.met[booth];
-/** The meeting under way: whose, seconds into it, and the line being said (a letter at a time) and which. */
+
 let scene: { k: Booth; t: number; line: number; text: string; n: number; wait: number } | null = null;
-/** True while one's on: the cellar holds still (ring.ts), and the world's sounds go quiet (game.ts). */
+// True while one's on: the cellar holds still (ring.ts), and the world's sounds go quiet (game.ts).
 export const meetPlaying = () => !!scene;
-/** Whose he is talking, for his head bobbing (undertow.ts). */
+
 export const meetTalking = (booth: Booth) => !!scene && scene.k === booth && scene.line >= 0 && scene.n < scene.text.length;
-/** What's going on, for tests. */
+
 export const meetState = () => ({ who: scene?.k ?? null, says: scene && scene.line >= 0 ? scene.text : '', line: scene?.line ?? -1 });
-/** The camera's view of the meeting, blended in by `k` (main.ts), and how far it's crept in. */
+
 export const meetCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0) };
-/** Whose shot the camera's on, kept as it eases back to the player after. */
+
 let shotOf: Booth = 'eddie', creep = 0;
 
 // ---------- the page ----------
@@ -121,7 +121,7 @@ function end() {
   family[booth].talking = false;
   requestSave();
 }
-/** A tap or a key: the rest of the line at once, or on to the next (or, after the last, back to the game). */
+
 export function advanceMeet() {
   const scale = scene;
   if (!scale || scale.line < 0) return;
@@ -130,12 +130,11 @@ export function advanceMeet() {
   else end();
 }
 
-/** On his pad and free to talk: the player down here, not held by anything else, and no fight's card up. */
+
 const free = () => level.down && found.den && !player.held && !staging() && !wayPlaying() && !cardUp();
 
-// ---------- every frame ----------
-/** The meetings, every frame (from undertow.ts, while the club's found): starting one on a pad whose host's not been
- *  met, and the one under way. */
+
+
 export function updMeet(dt: number) {
   if (!scene) {
     meetCam.k = Math.max(0, meetCam.k - dt / 0.8);
@@ -151,7 +150,7 @@ export function updMeet(dt: number) {
   scale.t += dt;
   meetCam.k = Math.min(1, meetCam.k + dt / 0.7);
   creep = Math.min(1, creep + dt / 14);
-  if (scale.line < 0 && scale.t >= 0.8) sayLine(0);
+  if (scale.line < 0 && scale.t >= UPD_MEET_SCALE_T_THRESHOLD) sayLine(0);
   // the line, a letter at a time, his head bobbing with it
   if (scale.line >= 0 && scale.n < scale.text.length) {
     const value = VOICE[scale.k], host = family[scale.k];
@@ -171,9 +170,7 @@ export function updMeet(dt: number) {
 }
 
 const near = V(0, 0, 0);
-/** Puts the camera's view and the speech bubble in place for this frame (main.ts, before the camera's drawn). The shot
- *  is across his table from the player's side, a little to his left and up, him in the middle; creeping in as he
- *  talks; further back on a phone held upright. */
+
 export function drawMeet() {
   if (meetCam.k <= 0) return;
   const point = BOOTHS[shotOf], back = cameraScale() > 1 ? 1.35 : 1, face = CY + FACE[shotOf];

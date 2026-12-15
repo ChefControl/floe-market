@@ -1,6 +1,6 @@
-// The UI kit (src/uiKit.ts), as the player meets it at the casino's tables: Esc shuts a table's panel as stepping off
-// does, E presses its main button, 1–9 the buttons along its rows, and a tap on what they can't afford only shakes the
-// cash. A dialog of the kit holds the game still.
+
+
+
 import { describe, expect, it, vi } from 'vitest';
 import { GRACE } from '../src/casinoKit';
 import { WHEEL } from '../src/roulette';
@@ -10,10 +10,10 @@ const elementById = (id: string) => document.getElementById(id)!;
 const button = (sel: string) => document.querySelector<HTMLButtonElement>(sel)!;
 const key = ({ code, key2 = code, repeat = false }: { code: string; key2?: string; repeat?: boolean }) => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: key2, repeat, cancelable: true }));
 const esc = () => key({ code: 'Escape' });
-/** Makes the next spin land on pocket `n`. */
+
 const rig = (count: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
 
-/** Stands the player at the roulette table with `money`. */
+
 async function atRoulette(money: number) {
   const game = await loadGame({ money, tiles: bought('roulette') });
   const point = game.layout.GAMES.roulette;
@@ -87,7 +87,7 @@ describe('the UI kit at a casino table', () => {
     expect(ui.numbered(elementById('roulette')).map(second => second.dataset.bet ?? second.dataset.stake)).toEqual(['red', 'black', 'green', '0', '1', '2', '3', 'all', 'undo']);
     expect(ui.mainOf(elementById('roulette'))).toBe(elementById('spin'));
     key({ code: 'Digit2', key2: '2' }); // black
-    key({ code: 'Digit6', key2: '6' }); key({ code: 'Digit6', key2: '6', repeat: true }); // a $100 chip, held: another
+    key({ code: 'Digit6', key2: '6' }); key({ code: 'Digit6', key2: '6', repeat: true }); 
     expect(elementById('spin').textContent).toBe('Spin · $225 on Black');
     key({ code: 'Digit9', key2: '9' }); // Undo
     expect(elementById('spin').textContent).toBe('Spin · $125 on Black');

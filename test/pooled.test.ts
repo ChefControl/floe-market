@@ -1,31 +1,30 @@
-// What comes and goes by the hundred (the items carried and stacked, the chips, the fish) is drawn a call for each
-// kind of piece (pooled.ts): every piece that shows copied, where it is, into one instanced mesh for its shape and
-// material, while the piece itself isn't drawn. Tests use a stub renderer, so these check what would be drawn, not pixels.
+
+
+
 import { Box3, BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, type Object3D, Plane, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { loadGame } from './helpers';
 
-/** Out of the way of the game's own things: only instances past here are the test's. */
+// Out of the way of the game's own things: only instances past here are the test's.
 const FAR = 900;
 
-/** A game loaded, with what's pooled drawn each frame (and before that, if `merging`, what stands still merged, as
- *  main.ts has it). */
+
 async function setUp({ merging = false }: { merging?: boolean } = {}) {
   const game = await loadGame();
   const { drawPooled, poolsNow } = await import('../src/pooled');
   const { scene, camera, renderer } = game.render;
   if (merging) (await import('../src/batch')).batchStill(scene);
   drawPooled(scene);
-  /** A frame drawn: the world's matrices, then what's done just before drawing. */
+  
   const frame = () => { scene.updateMatrixWorld(); scene.onBeforeRender(renderer, scene, camera, null!, null!, null!); };
-  /** Where the test's instances of `m`'s pool are (m as it is now). */
+  
   const placesOf = (mesh2: Mesh) => {
     const point = poolsNow().find(point2 => point2.geo === mesh2.geometry && point2.mat === mesh2.material && point2.cast === mesh2.castShadow && point2.recv === mesh2.receiveShadow);
     return point ? instances(point.mesh).filter(vector => vector.x > FAR - 50) : [];
   };
   return { g: game, scene, frame, placesOf, poolsNow };
 }
-/** Where each of a pool's instances is. */
+
 function instances(mesh: InstancedMesh) {
   const out: Vector3[] = [], matrix = new Matrix4();
   for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, matrix); out.push(new Vector3().setFromMatrixPosition(matrix)); }
@@ -50,11 +49,11 @@ describe('pooled drawing', () => {
     }
     // the two plain plates share their plate's call and their nigiri's
     const [first, second] = things;
-    expect(placesOf(first as Mesh)).toHaveLength(2);
+    expect(placesOf(first)).toHaveLength(2);
     expect(placesOf(first.children[0] as Mesh)).toHaveLength(2);
-    // the pools draw the same shapes, in copies of the same materials (three.js keys a shader on instancing), with the
-    // same shadows, the whole matrix (turned, too)
-    const plate = poolsNow().find(point => point.geo === (second as Mesh).geometry && point.mat === (second as Mesh).material)!;
+    
+    
+    const plate = poolsNow().find(point => point.geo === (second).geometry && point.mat === (second).material)!;
     expect(plate.mesh.material).not.toBe(plate.mat);
     expect(plate.mesh.material).toBeInstanceOf(MeshLambertMaterial);
     expect((plate.mesh.material as MeshLambertMaterial).color.getHex()).toBe((plate.mat as MeshLambertMaterial).color.getHex());
@@ -74,7 +73,7 @@ describe('pooled drawing', () => {
     const { g, scene, frame, placesOf } = await setUp();
     const { Holder, updFlights } = await import('../src/holder');
     const { choose } = await import('../src/graphics');
-    const plate = g.items.newPlate({ value: 10, premium: false }) as Mesh, nigiri = plate.children[0] as Mesh;
+    const plate = g.items.newPlate({ value: 10, premium: false }), nigiri = plate.children[0] as Mesh;
     plate.position.set(FAR, 1, 0);
     scene.add(plate);
     frame();
@@ -121,8 +120,8 @@ describe('pooled drawing', () => {
   it("lets go of a piece taken out (a plate's sushi, eaten), and pools one put in", async () => {
     const { g, scene, frame, placesOf } = await setUp();
     const { renderer, camera } = g.render;
-    const plate = g.items.newPlate({ value: 10, premium: false }) as Mesh, nigiri = plate.children[0] as Mesh;
-    const other = g.items.newPlate({ value: 10, premium: false }) as Mesh;
+    const plate = g.items.newPlate({ value: 10, premium: false }), nigiri = plate.children[0] as Mesh;
+    const other = g.items.newPlate({ value: 10, premium: false });
     plate.position.set(FAR, 1, 0); other.position.set(FAR + 2, 1, 0);
     scene.add(plate, other);
     frame();
@@ -166,7 +165,7 @@ describe('pooled drawing', () => {
 
   it('draws a piece moved from one to another once, whichever was changed first, on the layers it had', async () => {
     const { g, scene, frame, placesOf } = await setUp();
-    const first = g.items.newPlate({ value: 10, premium: false }) as Mesh, second = g.items.newPlate({ value: 10, premium: false }) as Mesh, nigiri = first.children[0] as Mesh;
+    const first = g.items.newPlate({ value: 10, premium: false }), second = g.items.newPlate({ value: 10, premium: false }), nigiri = first.children[0] as Mesh;
     first.position.set(FAR, 1, 0); second.position.set(FAR + 2, 1, 0);
     scene.add(first, second);
     frame();
@@ -207,14 +206,14 @@ describe('pooled drawing', () => {
     const tail = fish.tail.children[0] as Mesh;
     expect(placesOf(tail)[0].distanceTo(at(tail))).toBeLessThan(1e-4);
     // on the chopping block, cut with a clipping plane (fishing.ts): drawn by itself
-    const was = fish.body.material, cut = (was as MeshLambertMaterial).clone();
+    const was = fish.body.material, cut = (was).clone();
     cut.clippingPlanes = [new Plane(new Vector3(1, 0, 0), 0)];
     fish.body.material = cut; frame();
     expect([fish.body.layers.mask, placesOf(fish.body).length]).toEqual([1, 0]);
     fish.body.material = was; frame();
     expect(fish.body.layers.mask).toBe(0);
     // see-through, or turned inside out
-    const bowl = g.items.newBowl({ mush: false }) as Mesh;
+    const bowl = g.items.newBowl({ mush: false });
     bowl.position.set(FAR + 2, 1, 0);
     scene.add(bowl);
     const clear = (bowl.material as MeshLambertMaterial).clone(); clear.transparent = true; clear.opacity = 0.5;
@@ -229,10 +228,10 @@ describe('pooled drawing', () => {
 
   it('sends up only the places that changed, and nothing when nothing moved', async () => {
     const { g, scene, frame, placesOf, poolsNow } = await setUp();
-    const bowls = [0, 1, 2].map(i => { const second = g.items.newBowl({ mush: false }) as Mesh; second.position.set(FAR + i, 1, 0); scene.add(second); return second; });
+    const bowls = [0, 1, 2].map(i => { const second = g.items.newBowl({ mush: false }); second.position.set(FAR + i, 1, 0); scene.add(second); return second; });
     frame(); frame();
     const pool = poolsNow().find(point => point.geo === bowls[0].geometry && point.mat === bowls[0].material)!.mesh, first = pool.instanceMatrix;
-    /** As three.js does once it's sent them. */
+    
     const sent = () => first.clearUpdateRanges();
     sent();
     const version2 = first.version;
@@ -268,7 +267,7 @@ describe('pooled drawing', () => {
   it('keeps every place right where it sends nothing: grown, through Low and back, emptied and filled', async () => {
     const { g, scene, frame, poolsNow } = await setUp();
     const { choose } = await import('../src/graphics');
-    /** Every showing piece of these is in its pool, as it is now. */
+    
     const right = (things: Object3D[]) => {
       for (const mesh2 of things.flatMap(meshesIn)) {
         if (mesh2.layers.mask) continue;
@@ -304,7 +303,7 @@ describe('pooled drawing', () => {
   it("looks up a piece's pool again only when what it's drawn with changes", async () => {
     const { g, scene, frame } = await setUp();
     const { lookups } = await import('../src/pooled');
-    const plate = g.items.newPlate({ value: 10, premium: false }) as Mesh;
+    const plate = g.items.newPlate({ value: 10, premium: false });
     plate.position.set(FAR, 1, 0); scene.add(plate);
     frame();
     const count2 = lookups.n;
@@ -339,7 +338,7 @@ describe('pooled drawing', () => {
   it('lets go of what was in a group thrown away, and it draws itself if that group comes back', async () => {
     const { g, scene, frame, placesOf } = await setUp();
     const carrier = new Group(); scene.add(carrier);
-    const bowl = g.items.newBowl({ mush: false }) as Mesh;
+    const bowl = g.items.newBowl({ mush: false });
     bowl.position.set(FAR, 1, 0);
     carrier.add(bowl);
     frame();
@@ -356,7 +355,7 @@ describe('pooled drawing', () => {
 
   it("gives the cellar's rice balls one shape for their nori, taking the luck each one's own shape took", async () => {
     const { g } = await setUp();
-    /** How many numbers `f` draws from the luck. */
+    
     const draws = (callback: () => unknown) => {
       const luck = Math.random;
       let count2 = 0;

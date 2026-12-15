@@ -33,8 +33,11 @@ import { V } from './util';
 const shakeOffset = V(0, 0, 0);
 import { beachCam, drawBeach } from './beach';
 
-// ---------- save / restart ----------
-// The Mr. Fugu demo build (VITE_FUGU_DEMO=1) starts from a game that's one bill short of meeting him, and keeps nothing.
+const MAIN_THRESHOLD_LIMIT = 600;
+
+
+
+
 if (DEMO) startDemo();
 else {
   load();
@@ -68,7 +71,7 @@ restartBtn.addEventListener('click', () => {
     return;
   }
   // Both taps of a double-tap land within a few hundred ms; that shouldn't erase everything.
-  if (performance.now() - armedAt < 600) return;
+  if (performance.now() - armedAt < MAIN_THRESHOLD_LIMIT) return;
   wipeSave();
   location.reload();
 });
@@ -79,8 +82,7 @@ const smooth = (factor: number) => factor * factor * (3 - 2 * factor);
 let last = performance.now();
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
 
-/** Potato draws at most 30 frames a second (graphics.ts): steadier on a phone that can't hold 60, and cooler. A frame
- *  comes a little early now and then, so it allows a couple of milliseconds. */
+
 const POTATO_MS = 1000 / 30 - 2;
 
 function frame(now: number) {
@@ -91,10 +93,10 @@ function frame(now: number) {
   newBubbleFrame();
   if (!isStale()) { tick(dt); updKofi(dt); updReports(dt); }
 
-  // Follow the player; the stage-up pulls back to look over the whole map for a moment, a new upgrade has the camera
-  // come in close on it for a couple of seconds, picking a look comes in close, and so does playing a game on the
-  // casino boat, over its table. Up or down the ladder, the camera goes straight there (behind the fade) rather than
-  // gliding through the floor.
+  
+  
+  
+  
   if (view.snap) { camTarget.copy(player.g.position); view.snap = false; }
   camTarget.lerp(player.g.position, Math.min(1, dt * 6));
   look.copy(camTarget).lerp(view.focus, view.k);
@@ -158,6 +160,6 @@ function frame(now: number) {
   }
   requestAnimationFrame(frame);
 }
-/** The loading screen (index.html), until the first frame is drawn. */
+// The loading screen (index.html), until the first frame is drawn.
 let loading = document.getElementById('loading');
 requestAnimationFrame(frame);

@@ -5,11 +5,11 @@ import { loadGame } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const customize = () => import('../src/customize');
-/** The colour of the piece of `p` in `geo` (the head, a leg, the body). */
+
 const colourOf = (person: Person, geo: unknown) => person.worn().find(piece => piece.geo === geo)?.c;
-/** The game's shared shapes, from this load of it. */
+
 const shapes = async () => (await import('../src/render')).G;
-/** The panel's buttons for the option row labelled `label`. */
+
 const row = (label: string) => {
   const lab = [...document.querySelectorAll('#lookRows .lab')].find(element => element.textContent === label)!;
   return [...lab.nextElementSibling!.querySelectorAll('button')];
@@ -56,7 +56,7 @@ describe('your look', () => {
     openLook({ open: true });
     expect(hood()).toBe(false);
     expect(person.worn().filter(piece => piece.c === 0x1F1F1F).length).toBeGreaterThan(0); // glasses on show
-    expect(person.worn().some(piece => piece.geo === geometries.sphere && piece.o.position.z < -0.1)).toBe(true); // the bun
+    expect(person.worn().some(piece => piece.geo === geometries.sphere && piece.o.position.z < -0.1)).toBe(true); 
     openLook({ open: false });
     expect(hood()).toBe(true);
   });
