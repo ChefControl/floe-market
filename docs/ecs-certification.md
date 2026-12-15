@@ -1,10 +1,10 @@
 # ECS release checks
 
-The simulation entry point is [createGame](../src/game.ts). It creates one session per game. The browser attaches its input, presentation and platform adapters through [browserGame](../src/browserGame.ts). Both use the scheduler in game.ts. Never keep a handle across a stop or use an entity ID as a save key.
+The simulation entry point is [createGame](../src/game.ts). It creates one session per game. The browser attaches its input, presentation and platform adapters through [browserGame](../src/browserGame.ts). Both run the same [simulation step](../src/ecs/simulation.ts). Never keep a handle across a stop or use an entity ID as a save key.
 
 ## Scope of these checks
 
-The replay fixtures cover controlled routes. The browser and numeric game register different callbacks on the shared scheduler. Live order randomness, passing traffic, reduced-motion stage timing, activity controls and purchases can differ. The table below lists relevant modules and tests. It does not certify that every game rule has a single implementation.
+The frozen replay fixtures cover controlled routes. [Live market tests](../test/ecsLiveMarket.test.ts) also run the browser and standalone game with autonomous traffic, kitchen service, growing crops, worker deliveries and late handover. [Node checks](../test/ecsLiveNode.test.ts) repeat the crosswalk scenario without DOM fixtures. [Commerce tests](../test/ecsCommerce.test.ts) exercise the half-dollar payout, payment commitment, proximity and both transition speeds. [Encounter tests](../test/ecsActivities.test.ts) drive timed cooking, rallies, club access and casino settlement. These are targeted comparisons. They cannot establish equivalence for every possible input sequence.
 
 ## Reproduce the comparisons
 
@@ -23,7 +23,8 @@ SIM=1 SIM_OUT=/tmp/capacity.txt npx vitest run test/capacity.sim.test.ts
 - [Live checks](../test/ecsCertification.test.ts) run normal browser traffic separately from the matched routes. At each route stop both drivers receive the same positions and mixed steps. The comparison covers all 33 [V7 fields](ecs-v7.md) and normalized player coordinates. Failure output includes the prefix of route positions and the step. Controlled routes hold new arrivals outside the comparison. The [Node](../test/ecsTraceNode.test.ts) and [browser adapter](../test/ecsTraceBrowser.test.ts) tests independently execute [one route script](../test/ecsTrace.ts) per stage using seed 1 and the same initial V7 records. The [checked trace](../test/ecsDecisions.json) records every post-tick pose and save as a SHA-256 digest, plus the ordered changes of wallet, cargo, floor and lessons. The browser adapter uses the test DOM. The separate GPU probes use Chromium. Keep the trace fixed when diagnosing differences. Inspect the first reported tick with its input prefix. The routes exercise a bar collision, fresh tutorial progress and both ladder directions. [Service checks](../test/ecsIntegration.test.ts) supply an explicit customer, seat and order. [Stage checks](../test/ecsSnapshot.test.ts) exercise purchase, handover, floor changes and restart.
 - Keep the original 22 replay hashes in [ecsGolden](../test/ecsGolden.json). Preserve the V7 runner pickup exception until its separate decision. Runner stock still arriving in a pack is excluded. The porter counts incoming bags.
 - On one exclusive RX 9070 XT worker, alternate five original and candidate pairs with the same seeded desktop scene and GPU readback. Warm up 600 ticks, measure 3,600, collect garbage twice. Compare medians of run p95 against +0.10 ms for workers and +1.00 ms for frames. Allow +4 MiB for the median retained heap. Check the 36,000-tick lifetime trend, context recovery and teardown separately. Compare 240 crew ticks and 279 porter ticks at 1280 × 720 and 1920 × 1080. Review captures for pickup, crossing, entry, unloading, blocked wait and return.
-- The browser keeps a page-lifetime scene. After teardown the next game can run numerically in the same module graph. A fresh page builds the full scene again. Autonomous traffic and decorative random draws are deliberately outside the controlled route assertions. The numeric driver estimates driver knockback from distance. Browser random draws use the seeded scene stream in the tests. Read-only tutorial prompts need an acknowledgement from their host. Its absence of cosmetic traffic and its own random stream limit claims of unrestricted replay equivalence.
+- [Lifecycle tests](../test/main.test.ts) cover both pagehide modes and a failing frame. A page may resume after either event. Only explicit session shutdown destroys the world. Read-only tutorial prompts require acknowledgement from the host.
+- Run a shard serially on a memory-constrained worker with `--maxWorkers=1` or `FLOE_SERIAL_TESTS=1`. Merge all three coverage reports before applying the repository thresholds.
 
 ## Regression index
 
@@ -43,13 +44,13 @@ SIM=1 SIM_OUT=/tmp/capacity.txt npx vitest run test/capacity.sim.test.ts
 
 ## Ownership and test index
 
-The first column follows Appendix C of the completion plan. Each row links the source of the operation and a focused test. The final six rows are presentation, platform and tooling boundaries.
+Each row links the source of the operation and a focused test. The final six rows are presentation, platform and tooling boundaries.
 
 | Area | Code | Operation | Coverage |
 | --- | --- | --- | --- |
-| 1. Session and clock | [session](../src/ecs/session.ts), [game](../src/game.ts) | Start, order and stop the session clock | [ecsSession](../test/ecsSession.test.ts) |
-| 2. Paused play and scene holds | [game](../src/game.ts), [personal](../src/ecs/personal.ts), [activity](../src/ecs/activity.ts) | Gate ticks on offer, coin, pause and cooking state | [ecsActivities](../test/ecsActivities.test.ts), [offer](../test/offer.test.ts), [chanko](../test/chanko.test.ts) |
-| 3. Time, luck and effects | [session](../src/ecs/session.ts), [fight](../src/ecs/fight.ts) | Use per-world numeric randomness and copy rehearsals. The browser retains its seeded scene draw order. | [ecsSession](../test/ecsSession.test.ts), [balance.sim](../test/balance.sim.test.ts) |
+| 1. Session and clock | [session](../src/ecs/session.ts), [simulation](../src/ecs/simulation.ts) | Start, order and stop the session clock | [ecsSession](../test/ecsSession.test.ts) |
+| 2. Paused play and scene holds | [simulation](../src/ecs/simulation.ts), [personal](../src/ecs/personal.ts), [activity](../src/ecs/activity.ts) | Gate ticks on offer, coin, pause and cooking state | [ecsActivities](../test/ecsActivities.test.ts), [offer](../test/offer.test.ts), [chanko](../test/chanko.test.ts) |
+| 3. Time, luck and effects | [session](../src/ecs/session.ts), [fight](../src/ecs/fight.ts) | Isolate gameplay streams by session and keep rehearsals on copies. | [ecsSession](../test/ecsSession.test.ts), [balance.sim](../test/balance.sim.test.ts) |
 | 4. Entry, save and cloud replacement | [snapshot](../src/ecs/snapshot.ts), [save](../src/save.ts) | Migrate, project and guard replacement callbacks | [ecsProjection](../test/ecsProjection.test.ts), [cloud](../test/cloud.test.ts), [persist](../test/persist.test.ts) |
 | 5. Level and stage changes | [restore](../src/ecs/restore.ts), [personal](../src/ecs/personal.ts) | Change stage, move between floors and reopen | [ecsSnapshot](../test/ecsSnapshot.test.ts), [stage](../test/stage.test.ts) |
 | 6. Location, capacity and slot order | [inventory](../src/ecs/inventory.ts) | Index a single holder and enforce capacity | [ecsTransfers](../test/ecsTransfers.test.ts) |
@@ -70,7 +71,7 @@ The first column follows Appendix C of the completion plan. Each row links the s
 | 21. Rod, catch and chopping | [fishing](../src/ecs/fishing.ts) | Hook, land and cut a fish into three portions | [ecsService](../test/ecsService.test.ts), [ecsIntegration](../test/ecsIntegration.test.ts) |
 | 22. Automatic fishing gear | [fishing](../src/ecs/fishing.ts), [machines](../src/machines.ts) | Run gear cooldowns and commit catches | [harpoon](../test/harpoon.test.ts), [ecsService](../test/ecsService.test.ts) |
 | 23. Market windows and kiosk | [production](../src/ecs/production.ts), [service](../src/ecs/service.ts) | Enable windows, enqueue patrons and settle the till | [ecsService](../test/ecsService.test.ts) |
-| 24. Customers, drivers and passersby | [production](../src/ecs/production.ts), [service](../src/ecs/service.ts) | Manage demand, seats, driver collisions and departure. Ambient pedestrians remain visual. | [ecsService](../test/ecsService.test.ts), [crowd](../test/crowd.test.ts) |
+| 24. Customers, drivers and passersby | [traffic](../src/ecs/traffic.ts), [service](../src/ecs/service.ts) | Run demand, passing traffic, driver collisions and departures | [ecsLiveMarket](../test/ecsLiveMarket.test.ts) |
 | 25. Kitchen trays, pass and register | [service](../src/ecs/service.ts), [production](../src/ecs/production.ts) | Move actual stock to the kitchen and preserve overflow | [ecsService](../test/ecsService.test.ts), [ecsIntegration](../test/ecsIntegration.test.ts) |
 | 26. Chef, cook and recipe | [service](../src/ecs/service.ts) | Check recipes before detaching ingredients | [ecsService](../test/ecsService.test.ts) |
 | 27. Belt, plates and takeout boxes | [service](../src/ecs/service.ts), [production](../src/ecs/production.ts) | Assign plates and package orders | [ecsService](../test/ecsService.test.ts), [sushi](../test/sushi.test.ts) |
