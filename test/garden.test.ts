@@ -11,12 +11,20 @@ async function setup(...ids: string[]) {
   return { g: game, garden };
 }
 // Fills the bar's seats, so the next diners go to the garden.
-const fillBar = (game: Game) => { for (const seat2 of game.restaurant.sushi.seats.filter(seat2 => !seat2.garden)) { { seat2.diner = {} as never; }; } };
+const fillBar = (game: Game) => { 
+for (const seat2 of game.restaurant.sushi.seats.filter(seat2 => !seat2.garden)) { { 
+seat2.diner = {} as never; 
+}; 
+} 
+};
 
 
 function spawn(game: Game, count = 1) {
   const { sushi } = game.restaurant;
-  for (let i = 0; i < count; i++) { sushi.spawnT = 0; game.run(0.05); }
+  for (let i = 0; i < count; i++) { 
+sushi.spawnT = 0; 
+game.run(0.05); 
+}
   sushi.spawnT = Infinity;
   return sushi.diners.slice(-count);
 }
@@ -33,7 +41,9 @@ describe('garden tables', () => {
     expect(seats.filter(seat2 => seat2.garden)).toHaveLength(16);
     expect(garden.waiters).toHaveLength(2);
     const { PASS } = g.restaurant;
-    for (const waiter of garden.waiters) expect(Math.hypot(waiter.home.x - PASS.x, waiter.home.z - PASS.z)).toBeLessThan(1.5);
+    for (const waiter of garden.waiters) {
+expect(Math.hypot(waiter.home.x - PASS.x, waiter.home.z - PASS.z)).toBeLessThan(1.5);
+}
   });
 
   it('chefs put garden orders on the serving counter, and the waiter carries them out to diners who eat and pay', async () => {
@@ -44,7 +54,9 @@ describe('garden tables', () => {
     expect(diner2.seat.garden).toBe(true);
     g.runUntil(() => diner2.state === 'wait', 30);
     g.restaurant.handOver({ fillets: [...Array(12)].map(() => g.items.newFillet()), bills: [] });
-    for (let i = 0; i < 6; i++) g.restaurant.ricePot.put(g.items.newRice());
+    for (let i = 0; i < 6; i++) {
+g.restaurant.ricePot.put(g.items.newRice());
+}
     g.runUntil(() => servingPass.count2 > 0, 30);
     expect(sushi.slots.filter(Boolean)).toHaveLength(0); // not on the belt
     expect(servingPass.all()[0].userData.diner).toBe(diner2);
@@ -71,7 +83,9 @@ describe('garden tables', () => {
     const { g } = await setup('tables');
     g.restaurant.loadPlates(30);
     g.restaurant.handOver({ fillets: [...Array(12)].map(() => g.items.newFillet()), bills: [] });
-    for (let i = 0; i < 6; i++) g.restaurant.ricePot.put(g.items.newRice());
+    for (let i = 0; i < 6; i++) {
+g.restaurant.ricePot.put(g.items.newRice());
+}
     fillBar(g);
     const [diner2] = spawn(g);
     g.runUntil(() => diner2.state === 'leave', 60);
@@ -81,11 +95,14 @@ describe('garden tables', () => {
   it('a diner stops waiting once their plate is made, so the waiter costs them nothing', async () => {
     const { g, garden } = await setup('tables');
     g.restaurant.handOver({ fillets: [...Array(12)].map(() => g.items.newFillet()), bills: [] });
-    for (let i = 0; i < 6; i++) g.restaurant.ricePot.put(g.items.newRice());
+    for (let i = 0; i < 6; i++) {
+g.restaurant.ricePot.put(g.items.newRice());
+}
     fillBar(g);
     const [diner2] = spawn(g);
     g.runUntil(() => diner2.coming > 0, 30);
-    const waited = diner2.wait, waiter = garden.waiters[0];
+    const waited = diner2.wait;
+const  waiter = garden.waiters[0];
     waiter.home.set(40, 0, 40); // a waiter who wanders off before picking it up
     g.run(5);
     expect(diner2.wait).toBe(waited);
@@ -99,7 +116,9 @@ describe('garden tables', () => {
     // everyone sits down before the kitchen gets anything, so the chefs' plates come out together
     g.runUntil(() => diners.every(diner2 => diner2.state === 'wait'), 30);
     g.restaurant.handOver({ fillets: [...Array(24)].map(() => g.items.newFillet()), bills: [] });
-    for (let i = 0; i < 12; i++) g.restaurant.ricePot.put(g.items.newRice());
+    for (let i = 0; i < 12; i++) {
+g.restaurant.ricePot.put(g.items.newRice());
+}
     const waiter = garden.waiters[0];
     g.runUntil(() => waiter.state === 'out', 30);
     expect(waiter.tray.count2).toBeGreaterThan(1);
@@ -109,7 +128,9 @@ describe('garden tables', () => {
   it('counts plates on the serving counter and the trays when saving', async () => {
     const { g, garden } = await setup('tables');
     g.restaurant.handOver({ fillets: [...Array(12)].map(() => g.items.newFillet()), bills: [] });
-    for (let i = 0; i < 6; i++) g.restaurant.ricePot.put(g.items.newRice());
+    for (let i = 0; i < 6; i++) {
+g.restaurant.ricePot.put(g.items.newRice());
+}
     fillBar(g);
     spawn(g, 3);
     g.runUntil(() => g.restaurant.servingPass.count2 + garden.waiterPlates() > 0, 30);

@@ -191,15 +191,25 @@ const MENU_OF: Partial<Record<UnlockId, MenuRoom>> = {
 const NEEDS: Partial<Record<UnlockId, UnlockId>> = { steam: 'washer', smoke: 'salter', shelves: 'picker', slide: 'attendant', cook: 'attendant', fastslide: 'slide', mama: 'slide', hall: 'mama' };
 for (const unlock of UNLOCKS) {
   const room = MENU_OF[unlock.id];
-  if (room) Object.assign(unlock, { menu: room, ...below(ROOM_MENUS[room].x, ROOM_MENUS[room].z) });
-  if (NEEDS[unlock.id]) unlock.needs = NEEDS[unlock.id];
-  if (unlock.id === 'washer' || unlock.id === 'salter') unlock.spar = true;
+  if (room) {
+Object.assign(unlock, { menu: room, ...below(ROOM_MENUS[room].x, ROOM_MENUS[room].z) });
+}
+  if (NEEDS[unlock.id]) {
+unlock.needs = NEEDS[unlock.id];
+}
+  if (unlock.id === 'washer' || unlock.id === 'salter') {
+unlock.spar = true;
+}
 }
 
 export const locked = (tile: Tile) => !!tile.stars && !tile.open;
 export function tipOf(tile: Tile): TipContent {
-  if (locked(tile)) return { name: tile.name, desc: `Needs a ★${tile.stars!.toFixed(1)} rating (now ★${rating().toFixed(1)}) · ${price(tile.cost)}` };
-  if (tile.line) return { name: tile.name, desc: `${tile.desc} (${currentFight().lines[tile.line].n} of ${MAX_MACHINES}) · ${chips({ dollars: tile.cost, up: true })}` };
+  if (locked(tile)) {
+return { name: tile.name, desc: `Needs a ★${tile.stars!.toFixed(1)} rating (now ★${rating().toFixed(1)}) · ${price(tile.cost)}` };
+}
+  if (tile.line) {
+return { name: tile.name, desc: `${tile.desc} (${currentFight().lines[tile.line].n} of ${MAX_MACHINES}) · ${chips({ dollars: tile.cost, up: true })}` };
+}
   return tile.stage === TIP_OF_TILE_STAGE_VALUE ? { name: tile.name, desc: `${tile.desc} · ${chips({ dollars: tile.cost, up: true })}` } : tile;
 }
 
@@ -230,14 +240,20 @@ export const stageBuilt = built;
 
 export function offered(tile: Tile) {
   // down in the cellar, once the bosses that reveal them are beaten (the buyout too)
-  if (tile.stage === OFFERED_TILE_STAGE_VALUE) return stage.n === OFFERED_STAGE_N_VALUE && !staging() && currentFight().beaten >= (tile.beat ?? 0) && (!tile.spar || !practiceDue()) && (!tile.needs || isDone(tile.needs));
+  if (tile.stage === OFFERED_TILE_STAGE_VALUE) {
+return stage.n === OFFERED_STAGE_N_VALUE && !staging() && currentFight().beaten >= (tile.beat ?? 0) && (!tile.spar || !practiceDue()) && (!tile.needs || isDone(tile.needs));
+}
   // the gold tiles, once their stage is built: stage 2's only once Mr. Fugu's offer has been taken
   if (tile.gold) {
-    if (tile.stage !== stage.n || staging() || !built(tile.stage)) return false;
+    if (tile.stage !== stage.n || staging() || !built(tile.stage)) {
+return false;
+}
     return tile.stage !== 2 || offer.answer === 2;
   }
   // a new stage's tiles wait for the stage-up's show to finish
-  if (tile.stage !== stage.n || staging()) return false;
+  if (tile.stage !== stage.n || staging()) {
+return false;
+}
   return !tile.needs || isDone(tile.needs);
 }
 
@@ -255,10 +271,14 @@ export const onOffer = () => [...before ?? []];
 export function visibleTiles(quiet = false) {
   const next = tiles.filter(tile => !tile.done && !tile.always && !tile.shown && tile.stage !== NEXT_TILE_STAGE_VALUE && offered(tile)).slice(0, 2);
   const tile = tiles.filter(tile2 => !tile2.done && !tile2.menu && (always(tile2) || ((!!tile2.shown || tile2.stage === TILE_TILE2_STAGE_VALUE) && offered(tile2)) || next.includes(tile2)));
-  tiles.forEach(tile2 => { tile2.d.mesh.visible = tile.includes(tile2); });
+  tiles.forEach(tile2 => { 
+tile2.d.mesh.visible = tile.includes(tile2); 
+});
   // (and what's on the rooms' menus, for saying what's new)
   const all = [...tile, ...menuOffer()];
-  if (before) announce({ fresh: all.filter(tile2 => !before!.has(tile2)), quiet });
+  if (before) {
+announce({ fresh: all.filter(tile2 => !before!.has(tile2)), quiet });
+}
   before = new Set(all);
   return tile;
 }
@@ -275,28 +295,40 @@ function announce({ fresh, quiet = false }: { fresh: Tile[]; quiet?: boolean }) 
       const room = tile.menu;
       menuSeen.delete(room);
       pointAt({ x: tile.x, y: tile.y ?? FY, z: tile.z }, tile.icon, () => !tile.done && !menuSeen.has(room) && offered(tile));
-    } else pointAt({ x: tile.x, y: tile.y ?? FY, z: tile.z }, tile.icon, () => tile.d.mesh.visible);
+    } else {
+pointAt({ x: tile.x, y: tile.y ?? FY, z: tile.z }, tile.icon, () => tile.d.mesh.visible);
+}
   }
   // the gold tile has its own message ("Floe Sushi is ready to open")
   const collectMap = () => {
 const result = [];
-for (const tile2 of fresh.filter(tile2 => !tile2.gold)) { result.push(tile2.name); }
+for (const tile2 of fresh.filter(tile2 => !tile2.gold)) { 
+result.push(tile2.name); 
+}
 return result;
 };
 const named = collectMap();
-  if (named.length && !quiet) { toast(named.length === 1 ? `New upgrade: ${named[0]}` : `New upgrades: ${named.join(', ')}`); chime(); }
+  if (named.length && !quiet) { 
+toast(named.length === 1 ? `New upgrade: ${named[0]}` : `New upgrades: ${named.join(', ')}`); 
+chime(); 
+}
 }
 
 
 export function stageProgress() {
-  if (stage.n === STAGE_PROGRESS_STAGE_N_VALUE) return currentFight().beaten / BOSSES.length;
+  if (stage.n === STAGE_PROGRESS_STAGE_N_VALUE) {
+return currentFight().beaten / BOSSES.length;
+}
   const tile = goal(stage.n);
   return tile.filter(tile2 => tile2.done).length / tile.length;
 }
 
 
 export function showProgress() {
-  if (stage.n === SHOW_PROGRESS_STAGE_N_VALUE) { showStage(3, currentFight().beaten, BOSSES.length); return; }
+  if (stage.n === SHOW_PROGRESS_STAGE_N_VALUE) { 
+showStage(3, currentFight().beaten, BOSSES.length); 
+return; 
+}
   const tile = goal(stage.n);
   showStage(stage.n, tile.filter(tile2 => tile2.done).length, tile.length);
 }

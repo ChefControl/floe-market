@@ -16,28 +16,60 @@ const report = (over: Partial<StoredReport> = {}): StoredReport => ({
 // Stand-ins that keep everything in memory.
 function services(reports: StoredReport[], old: { id: string; issue?: number; keep?: number }[] = []) {
   const db = new Map(reports.map(storedReport => [storedReport.id, { ...storedReport }]));
-  const filed = new Map<string, { issue: number; at: number; until: number }>(), removed: string[] = [];
+  const filed = new Map<string, { issue: number; at: number; until: number }>();
+const  removed: string[] = [];
   const store: Store = {
-    async pending() { return [...db.values()].filter(radius => radius.status !== 'filed'); },
-    async filing(id) { db.get(id)!.status = 'filing'; },
-    async filed(...[id, issue, at, until]) { Object.assign(db.get(id)!, { status: 'filed', issue, save: undefined, shot: undefined, ui: undefined }); filed.set(id, { issue, at, until }); },
-    async expired() { return old; },
-    async remove(id) { db.delete(id); removed.push(id); },
+    async pending() { 
+return [...db.values()].filter(radius => radius.status !== 'filed'); 
+},
+    async filing(id) { 
+db.get(id)!.status = 'filing'; 
+},
+    async filed(...[id, issue, at, until]) { 
+Object.assign(db.get(id)!, { status: 'filed', issue, save: undefined, shot: undefined, ui: undefined }); 
+filed.set(id, { issue, at, until }); 
+},
+    async expired() { 
+return old; 
+},
+    async remove(id) { 
+db.delete(id); 
+removed.push(id); 
+},
   };
-  const made: { title: string; body: string; labels: string[] }[] = [], edits = new Map<number, string>();
+  const made: { title: string; body: string; labels: string[] }[] = [];
+const  edits = new Map<number, string>();
   const existing = new Map<number, string>([[3, 'old issue ' + '![x](u) <!-- shot -->']]);
   const issues: Issues = {
-    async find(text) { return [...existing].find(([, second]) => second.includes(text))?.[0] ?? null; },
-    async create(text2, second, labels) { made.push({ title: text2, body: second, labels }); existing.set(100 + made.length, second); return 100 + made.length; },
-    async read(count) { return existing.get(count) ?? null; },
-    async edit(count, second) { edits.set(count, second); },
+    async find(text) { 
+return [...existing].find(([, second]) => second.includes(text))?.[0] ?? null; 
+},
+    async create(text2, second, labels) { 
+made.push({ title: text2, body: second, labels }); 
+existing.set(100 + made.length, second); 
+return 100 + made.length; 
+},
+    async read(count) { 
+return existing.get(count) ?? null; 
+},
+    async edit(count, second) { 
+edits.set(count, second); 
+},
   };
-  const put: string[] = [], log: string[] = [];
+  const put: string[] = [];
+const  log: string[] = [];
   const files: Files = {
-    put(...[id, name, data, until]) { put.push(`${id}/${name}:${typeof data === 'string' ? data : data.length + ' bytes'}`); log.push('put ' + until); },
-    prune(now) { log.push('prune ' + now); },
+    put(...[id, name, data, until]) { 
+put.push(`${id}/${name}:${typeof data === 'string' ? data : data.length + ' bytes'}`); 
+log.push('put ' + until); 
+},
+    prune(now) { 
+log.push('prune ' + now); 
+},
     url: (id, name) => `https://github.com/o/r/blob/files/${id}/${name}?raw=true`,
-    async save() { log.push('save'); },
+    async save() { 
+log.push('save'); 
+},
   };
   return { store, issues, files, db, filed, removed, made, edits, existing, put, log };
 }

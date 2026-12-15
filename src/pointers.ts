@@ -37,12 +37,19 @@ export function pointAt(at: { x: number; y: number; z: number }, icon: string, a
 
 
 export function onScreen(at: { x: number; y: number; z: number }) {
-  const width = viewSize.w, height = viewSize.h, cx = width / 2, cy = height / 2;
+  const width = viewSize.w;
+const  height = viewSize.h;
+const  cx = width / 2;
+const  cy = height / 2;
   const vector = V(at.x, at.y, at.z).project(camera);
   // behind the camera, the projection comes out mirrored
   const scale = vector.z > 1 ? -1 : 1;
-  const dx = scale * vector.x * cx, dy = -scale * vector.y * cy, angle = Math.atan2(dy, dx);
-  if (scale > 0 && Math.abs(dx) < cx - EDGE && Math.abs(dy) < cy - EDGE) return { inView: true, x: cx + dx, y: cy + dy, angle };
+  const dx = scale * vector.x * cx;
+const  dy = -scale * vector.y * cy;
+const  angle = Math.atan2(dy, dx);
+  if (scale > 0 && Math.abs(dx) < cx - EDGE && Math.abs(dy) < cy - EDGE) {
+return { inView: true, x: cx + dx, y: cy + dy, angle };
+}
   // where the line from the middle of the screen towards it meets the edge
   const factor = Math.min((cx - EDGE) / Math.max(Math.abs(dx), 1e-6), (cy - EDGE) / Math.max(Math.abs(dy), 1e-6));
   const x = cx + dx * factor;
@@ -50,13 +57,16 @@ export function onScreen(at: { x: number; y: number; z: number }) {
   // keep clear of the HUD and the buttons in the corner
   for (const blocker of blockers) {
     const dOMRect = blocker.getBoundingClientRect();
-    if (x > dOMRect.left - EDGE && x < dOMRect.right + EDGE && y < dOMRect.bottom + EDGE) y = dOMRect.bottom + EDGE;
+    if (x > dOMRect.left - EDGE && x < dOMRect.right + EDGE && y < dOMRect.bottom + EDGE) {
+y = dOMRect.bottom + EDGE;
+}
   }
   return { inView: false, x, y, angle };
 }
 
 export function updPointers(dt: number) {
-  for (let i = marks.length - 1; i >= 0; i--) { const mark = marks[i];
+  for (let i = marks.length - 1; i >= 0; i--) { 
+const mark = marks[i];
     if (!mark.alive() || mark.seen >= SEEN) {
       mark.el.remove();
       marks.splice(i, 1);

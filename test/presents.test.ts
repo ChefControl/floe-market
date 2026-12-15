@@ -37,7 +37,8 @@ describe('presents for her', () => {
     expect(elementById('toast').textContent).toBe("She didn't come to the door");
     g.run(0.3);
     g.placePlayer(0, 0);
-    const paid = presents.PRESENT.paid, money = g.wallet.money;
+    const paid = presents.PRESENT.paid;
+const  money = g.wallet.money;
     expect(paid).toBeGreaterThan(0);
     g.run(10);
     expect([presents.presents.n, presents.PRESENT.paid, g.wallet.money]).toEqual([2, paid, money]);
@@ -75,8 +76,10 @@ describe('presents for her', () => {
 
   it("doesn't rebuild a full pile for presents that only get counted", async () => {
     const { g, presents } = await atHerDoor({ presents: 2000 });
-    const geos = () => { const selected = g.render.scene.children.filter(object => object.type === 'Group');
-return selected.flatMap(object => object.children.map(object2 => (object2 as Mesh).geometry)); };
+    const geos = () => { 
+const selected = g.render.scene.children.filter(object => object.type === 'Group');
+return selected.flatMap(object => object.children.map(object2 => (object2 as Mesh).geometry)); 
+};
     const before = geos();
     presents.givePresents({ count: 3 });
     expect(presents.presents.n).toBe(2003);

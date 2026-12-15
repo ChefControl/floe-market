@@ -3,13 +3,24 @@ export const SAVE_KEY = 'floe-market-v1';
 
 export const deviceStore = {
   read(key = SAVE_KEY) {
-    try { return localStorage.getItem(key); } catch { return null; }
+    try { 
+return localStorage.getItem(key); 
+} catch { 
+return null; 
+}
   },
   write(data: string, key = SAVE_KEY) {
-    try { localStorage.setItem(key, data); return true; } catch { return false; }
+    try { 
+localStorage.setItem(key, data); 
+return true; 
+} catch { 
+return false; 
+}
   },
   remove(key = SAVE_KEY) {
-    try { localStorage.removeItem(key); } catch { 
+    try { 
+localStorage.removeItem(key); 
+} catch { 
 // storage unavailable
  }
   },
@@ -19,7 +30,9 @@ export const isStale = () => stale;
 
 
 export function markStale() {
-  if (stale) return;
+  if (stale) {
+return;
+}
   stale = true;
   document.getElementById('stale')?.removeAttribute('hidden');
   document.querySelector<HTMLElement>('#stale button')?.focus(); // it's a dialog: keyboards and screen readers go there
@@ -37,5 +50,9 @@ export function wipeSave() {
 }
 
 let writeSave: (() => void) | undefined;
-export function onSaveRequest(write: () => void) {writeSave = write;}
-export function requestSave() {writeSave?.();}
+export function onSaveRequest(write: () => void) {
+writeSave = write;
+}
+export function requestSave() {
+writeSave?.();
+}

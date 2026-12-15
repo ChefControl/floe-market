@@ -100,7 +100,11 @@ describe('stations', () => {
   it('is kept out of the bar, the kitchen line and the register desk', async () => {
     const game = await loadGame({ tiles: bought('sushi') });
     const point = game.player.g.position;
-    const at = (x: number, z: number) => { game.placePlayer(x, z); game.run(0.02); return [point.x, point.z]; };
+    const at = (x: number, z: number) => { 
+game.placePlayer(x, z); 
+game.run(0.02); 
+return [point.x, point.z]; 
+};
     expect(at(0, 9.0)[1]).toBeCloseTo(11.25); // dead centre of the bar: out the front
     expect(at(-5.0, 9.0)[0]).toBeCloseTo(-6.45); 
     expect(at(0, 2.4)[1]).toBeCloseTo(1.8); // kitchen line: out the shallow side
@@ -139,7 +143,11 @@ describe('stations', () => {
     expect(point.x).toBeCloseTo(11.5); // the back of the counter
     expect(point.y).toBeCloseTo(0.15, 2); 
     game.press('d', 'keyup');
-    const at = (x: number, z: number) => { game.placePlayer(x, z); game.run(0.02); return [point.x, point.z]; };
+    const at = (x: number, z: number) => { 
+game.placePlayer(x, z); 
+game.run(0.02); 
+return [point.x, point.z]; 
+};
     // its north wall, in line with the restaurant's (the beach's sand, beach.ts, starts a step beyond it)
     expect(at(11, 1.6)[1]).toBeCloseTo(KIOSK_BOOTH.z0 + 0.45);
     expect(at(11, 4.9)[1]).toBeCloseTo(KIOSK_BOOTH.z1 - 0.45); // and its south wall
@@ -259,7 +267,8 @@ describe('buying', () => {
 
   it('says Hold on the button, and its ring fills with what the tile under you has been paid', async () => {
     const game = await loadGame({ money: 35 });
-    const buy = elementById('buy'), ring = () => Number(buy.style.getPropertyValue('--paid'));
+    const buy = elementById('buy');
+const  ring = () => Number(buy.style.getPropertyValue('--paid'));
     game.placePlayer(PACK.x, PACK.z);
     game.run(0.1);
     const tile = game.player.onTile!;

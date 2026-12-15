@@ -18,15 +18,24 @@ async function setup(save: Parameters<typeof loadGame>[0] = {}) {
   game2.placePlayer(offer.HATCH.x, offer.HATCH.z + 1.2);
   const elementById = (id: string) => document.getElementById(id)!;
   // Taps through his lines until the answers are up.
-  const hearHimOut = () => game2.runUntil(() => { game2.press('z'); return !elementById('offerPick').hidden; }, 30, 0.1);
+  const hearHimOut = () => game2.runUntil(() => { 
+game2.press('z'); 
+return !elementById('offerPick').hidden; 
+}, 30, 0.1);
   const answer = (label: string) => {
     const button = [...elementById('offerPick').querySelectorAll('button')].find(x => x.textContent.includes(label));
-    if (!button) throw new Error('no answer ' + label);
+    if (!button) {
+throw new Error('no answer ' + label);
+}
     button.click();
   };
   const answers = () => [...elementById('offerPick').querySelectorAll('button')].map(button => button.textContent.slice(2));
   
-  const pitch = () => { hearHimOut(); answer('Wait for nightfall'); hearHimOut(); };
+  const pitch = () => { 
+hearHimOut(); 
+answer('Wait for nightfall'); 
+hearHimOut(); 
+};
   return { g: game2, offer, $: elementById, hearHimOut, answer, answers, pitch };
 }
 
@@ -36,7 +45,15 @@ describe("Mr. Fugu's offer", () => {
     const first = await loadGame({ money: 5_000_000 });
     const { Hatch } = await import('../src/fugu');
     const { scene: world } = await import('../src/render');
-    const hatches = () => { const hs: InstanceType<typeof Hatch>[] = []; world.traverseVisible(object => { if (object instanceof Hatch) hs.push(object); }); return hs; };
+    const hatches = () => { 
+const hs: InstanceType<typeof Hatch>[] = []; 
+world.traverseVisible(object => { 
+if (object instanceof Hatch) {
+hs.push(object);
+} 
+}); 
+return hs; 
+};
     expect(hatches()).toHaveLength(1);
     expect(hatches()[0].openTo).toBe(0);
     first.run(3);
@@ -55,7 +72,15 @@ describe("Mr. Fugu's offer", () => {
     g.run(3);
     expect($('offerAlert').classList.contains('on')).toBe(false);
     const { scene } = await import('../src/render');
-    const lit = () => { let count = 0; scene.traverseVisible(object => { if ((object as PointLight).isPointLight) count++; }); return count; };
+    const lit = () => { 
+let count = 0; 
+scene.traverseVisible(object => { 
+if ((object as PointLight).isPointLight) {
+count++;
+} 
+}); 
+return count; 
+};
     const lights = lit();
     g.unlocks.applyUnlock({ id: 'premium' });
     g.run(0.1);
@@ -84,7 +109,10 @@ describe("Mr. Fugu's offer", () => {
     const { nightK } = await import('../src/stage');
     expect(nightK()).toBe(0); // (by day)
     answer('Not now');
-    g.runUntil(() => { g.press('z'); return !g.player.held; }, 15, 0.1);
+    g.runUntil(() => { 
+g.press('z'); 
+return !g.player.held; 
+}, 15, 0.1);
     expect(offer.offer.answer).toBe(0);
     expect($('offerAlert').classList.contains('on')).toBe(true);
     // standing about doesn't bring him straight back up, even right by the hatch (once a visit)...
@@ -110,11 +138,15 @@ describe("Mr. Fugu's offer", () => {
     expect(nightK()).toBe(1);
     expect(offer.offer.answer).toBe(0);
     answer('Not today');
-    g.runUntil(() => { g.press('z'); return !g.player.held; }, 15, 0.1);
+    g.runUntil(() => { 
+g.press('z'); 
+return !g.player.held; 
+}, 15, 0.1);
     g.run(6);
     expect(nightK()).toBe(0);
     // walking off and back onto his hatch brings him back up, at night again, without the peek
-    g.placePlayer(offer.HATCH.x - 4, offer.HATCH.z + 2); g.run(0.3);
+    g.placePlayer(offer.HATCH.x - 4, offer.HATCH.z + 2); 
+g.run(0.3);
     g.placePlayer(offer.HATCH.x, offer.HATCH.z);
     g.run(1);
     expect(g.player.held).toBe(true);
@@ -127,14 +159,18 @@ describe("Mr. Fugu's offer", () => {
     pitch();
     expect(answers()).toEqual(['Deal me in', 'Is this legal?', 'Not today']);
     // keys run through the answers
-    g.press('ArrowRight'); g.press('ArrowRight', 'keyup');
+    g.press('ArrowRight'); 
+g.press('ArrowRight', 'keyup');
     expect(document.activeElement).toBe($('offerPick').children[1]);
     answer('Is this legal?');
     expect($('offerLine').textContent).toBe('');
     hearHimOut();
     expect(answers()).toEqual(['Deal me in', 'Not today']); // he's answered that one
     answer('Not today');
-    g.runUntil(() => { g.press('z'); return !g.player.held; }, 15, 0.1);
+    g.runUntil(() => { 
+g.press('z'); 
+return !g.player.held; 
+}, 15, 0.1);
     expect(offer.offer.answer).toBe(1);
     expect($('offer').hidden).toBe(true);
     expect(document.body.classList.contains('offer')).toBe(false);
@@ -147,11 +183,16 @@ describe("Mr. Fugu's offer", () => {
     g.run(1);
     expect(g.player.held).toBe(true);
     // and once a visit: answered again, staying on it doesn't bring him straight back up; stepping off and on does
-    hearHimOut(); answer('Not today');
-    g.runUntil(() => { g.press('z'); return !g.player.held; }, 15, 0.1);
+    hearHimOut(); 
+answer('Not today');
+    g.runUntil(() => { 
+g.press('z'); 
+return !g.player.held; 
+}, 15, 0.1);
     g.placePlayer(offer.HATCH.x, offer.HATCH.z);
     expect(() => g.runUntil(() => g.player.held, 3)).toThrow();
-    g.placePlayer(offer.HATCH.x + 1.2, offer.HATCH.z + 0.5); g.run(0.3);
+    g.placePlayer(offer.HATCH.x + 1.2, offer.HATCH.z + 0.5); 
+g.run(0.3);
     g.placePlayer(offer.HATCH.x, offer.HATCH.z);
     g.run(1);
     expect(g.player.held).toBe(true);
@@ -163,9 +204,13 @@ describe("Mr. Fugu's offer", () => {
     // a tap shows the rest of a line at once
     g.press('z');
     answer('Deal me in');
-    g.run(0.05); g.press('z');
+    g.run(0.05); 
+g.press('z');
     expect($('offerLine').textContent).toBe('Smart chef. Bring cash. Tell nobody.');
-    g.runUntil(() => { g.press('z'); return !g.player.held; }, 10, 0.1);
+    g.runUntil(() => { 
+g.press('z'); 
+return !g.player.held; 
+}, 10, 0.1);
     expect(offer.offer.answer).toBe(2);
     // the buy-in is on offer, gold, beside the hatch
     const buyIn = g.unlocks.tiles.find(tile => tile.id === 'dohyo')!;
@@ -200,12 +245,16 @@ describe("Mr. Fugu's offer", () => {
     g.run(0.05);
     expect(counters.calm.on).toBe(true);
     // a fillet thrown just as he came up lands instead of hanging in the air
-    const mesh = items.newFillet(); scene.add(mesh); mesh.position.set(0, 3, 0);
+    const mesh = items.newFillet(); 
+scene.add(mesh); 
+mesh.position.set(0, 3, 0);
     fly({ object: mesh, toFn: () => mesh.position.clone().set(2, 1, 0), dur: 0.5, arc: 1 });
     g.run(0.6);
     expect(mesh.position.distanceTo(mesh.position.clone().set(2, 1, 0))).toBeLessThan(1e-6);
     // the cars already there drive on to where they were going; nobody new pulls in or passes, and nobody waiting sulks
-    const cars = [...tAKEOUT.queue], waits = cars.map(customer => customer.wait), spawn = tAKEOUT.spawnT;
+    const cars = [...tAKEOUT.queue];
+const  waits = cars.map(customer => customer.wait);
+const  spawn = tAKEOUT.spawnT;
     const at = cars.map(customer => customer.g.position.clone());
     g.run(20);
     expect(tAKEOUT.queue.every(customer => cars.includes(customer))).toBe(true);
@@ -219,7 +268,10 @@ describe("Mr. Fugu's offer", () => {
     const { g, $, hearHimOut } = await setup({ money: 1_000_000 });
     g.runUntil(() => $('offerSay').classList.contains('on'), 10);
     const first = $('offerLine').textContent;
-    for (let i = 0; i < 2; i++) { window.dispatchEvent(new Event('pointerdown')); g.run(0.05); }
+    for (let i = 0; i < 2; i++) { 
+window.dispatchEvent(new Event('pointerdown')); 
+g.run(0.05); 
+}
     expect($('offerLine').textContent).not.toBe(first);
     hearHimOut();
     window.dispatchEvent(new Event('pointerdown'));
@@ -229,10 +281,20 @@ describe("Mr. Fugu's offer", () => {
     installFakeAudio();
     const { g, offer, hearHimOut, answer } = await setup({ money: 1_000_000 });
     const [audio, sfx] = await Promise.all([import('../src/audio'), import('../src/sfx')]);
-    g.press('x'); g.press('x', 'keyup');
+    g.press('x'); 
+g.press('x', 'keyup');
     nameBuses(audio.buses);
-    const play = (seconds: number) => { for (let time = 0; time < seconds; time += 1 / 60) { fake.now += 1 / 60; g.game.tick(1 / 60); } };
-    const since = (fn: () => void) => { const count = fake.played.length; fn(); return fake.played.slice(count); };
+    const play = (seconds: number) => { 
+for (let time = 0; time < seconds; time += 1 / 60) { 
+fake.now += 1 / 60; 
+g.game.tick(1 / 60); 
+} 
+};
+    const since = (fn: () => void) => { 
+const count = fake.played.length; 
+fn(); 
+return fake.played.slice(count); 
+};
 
     // knocking, off to the side of a player along the dock; the café band plays on
     g.placePlayer(offer.HATCH.x - 4, offer.HATCH.z);
@@ -247,14 +309,24 @@ describe("Mr. Fugu's offer", () => {
     play(1);
     expect(audio.buses.sfx.gain.value).toBe(0);
     expect(audio.buses.amb.gain.value).toBe(0);
-    expect(since(() => { sfx.coin(); sfx.splash(offer.HATCH); })).toEqual([]);
+    expect(since(() => { 
+sfx.coin(); 
+sfx.splash(offer.HATCH); 
+})).toEqual([]);
     // (past his peek: choosing "Wait for nightfall" clicks, like any button)
-    play(3); hearHimOut(); answer('Wait for nightfall');
-    heard = since(() => { hearHimOut(); play(3); });
+    play(3); 
+hearHimOut(); 
+answer('Wait for nightfall');
+    heard = since(() => { 
+hearHimOut(); 
+play(3); 
+});
     // (the band's last notes play into its fade, which is down to nothing: see the music's bus below)
     const collectMap = (): (string | number)[][] => {
 const result = [];
-for (const point of heard.filter(point => point.f >= 20 && !['cue', 'scene', 'music'].includes(point.bus))) { result.push([point.kind, point.bus, Math.round(point.f)]); }
+for (const point of heard.filter(point => point.f >= 20 && !['cue', 'scene', 'music'].includes(point.bus))) { 
+result.push([point.kind, point.bus, Math.round(point.f)]); 
+}
 return result;
 };
 expect(collectMap()).toEqual([]);
@@ -267,14 +339,19 @@ expect(collectMap()).toEqual([]);
     expect(audio.buses.music.gain.value).toBe(0);
     const collectMap2 = (): (string | number | undefined)[][] => {
 const result = [];
-for (const point of heard.filter(point => point.f >= 20 && !(point.from === 0 && (point.kind === 'noise' || point.f < 4000)))) { result.push([point.kind, point.bus, point.type, Math.round(point.f), point.from]); }
+for (const point of heard.filter(point => point.f >= 20 && !(point.from === 0 && (point.kind === 'noise' || point.f < 4000)))) { 
+result.push([point.kind, point.bus, point.type, Math.round(point.f), point.from]); 
+}
 return result;
 };
 expect(collectMap2()).toEqual([]);
 
     // turned down, the band comes back
     answer('Not today');
-    for (let time = 0; time < 30 && g.player.held; time += 0.1) { g.press('z'); play(0.1); }
+    for (let time = 0; time < 30 && g.player.held; time += 0.1) { 
+g.press('z'); 
+play(0.1); 
+}
     play(5);
     expect(audio.buses.music.gain.value).toBe(1);
     expect(audio.buses.sfx.gain.value).toBeCloseTo(0.24);
@@ -283,10 +360,15 @@ expect(collectMap2()).toEqual([]);
     expect(since(() => play(4)).some(point => point.bus === 'scene')).toBe(false);
 
     // the settings' mutes reach him: no bass with the music muted, no mumble with the effects muted
-    audio.setMute({ bus2: 'music', on: true }); audio.setMute({ bus2: 'sfx', on: true });
-    g.placePlayer(offer.HATCH.x - 4, offer.HATCH.z + 2); play(0.3);
+    audio.setMute({ bus2: 'music', on: true }); 
+audio.setMute({ bus2: 'sfx', on: true });
+    g.placePlayer(offer.HATCH.x - 4, offer.HATCH.z + 2); 
+play(0.3);
     g.placePlayer(offer.HATCH.x, offer.HATCH.z);
-    heard = since(() => { play(5); hearHimOut(); });
+    heard = since(() => { 
+play(5); 
+hearHimOut(); 
+});
     expect(g.player.held).toBe(true);
     expect(heard.filter(point => point.bus === 'scene' || point.bus === 'cue')).toEqual([]);
   });
@@ -311,7 +393,11 @@ describe('stage 3 behind its flag (flags.ts)', () => {
         const { Hatch } = await import('../src/fugu');
         const { scene } = await import('../src/render');
         let count = 0;
-        scene.traverse(object => { if (object instanceof Hatch) count++; });
+        scene.traverse(object => { 
+if (object instanceof Hatch) {
+count++;
+} 
+});
         return count;
       };
       // the restaurant built and millions in the till: on main's own terms, all quiet

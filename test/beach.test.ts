@@ -14,7 +14,9 @@ const compute = () => key('KeyE', 'e');
 const DAY = new Date(2026, 6, 15, 12);
 const STAGE2 = bought(...MARKET, 'sushi', ...FLOE_SUSHI);
 
-const WINTER = 0, SUMMER = 2, AUTUMN = 3;
+const WINTER = 0;
+const  SUMMER = 2;
+const  AUTUMN = 3;
 
 // Loads a game on `date` (in stage 2 in summer unless the save says otherwise), and runs it a moment.
 async function loadOn(date: Date, save: Parameters<typeof loadGame>[0] = { tiles: STAGE2, season: SUMMER }) {
@@ -25,7 +27,9 @@ async function loadOn(date: Date, save: Parameters<typeof loadGame>[0] = { tiles
   return { g: game, beach, layout: game.layout };
 }
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { 
+vi.useRealTimers(); 
+});
 
 describe('the paddle beach', () => {
   it('is there from stage 2, and walked onto through the gap in the dock\'s east fence', async () => {
@@ -34,7 +38,11 @@ describe('the paddle beach', () => {
     const { world } = g;
     expect(world.gapLogs.every(object => !object.visible)).toBe(true);
     // off the dock through the gap, onto the sand and up along the water to the pad
-    const walk = (x: number, z: number) => { const other = { x, z }; layout.keepOnFloor(other, layout.walkable()); return other; };
+    const walk = (x: number, z: number) => { 
+const other = { x, z }; 
+layout.keepOnFloor(other, layout.walkable()); 
+return other; 
+};
     expect(walk(7.9, -1.2)).toEqual({ x: 7.9, z: -1.2 });
     expect(walk(10, -3)).toEqual({ x: 10, z: -3 });
     expect(walk(beach.PAD.x, beach.PAD.z)).toEqual(beach.PAD);

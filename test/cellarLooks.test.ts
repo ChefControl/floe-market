@@ -16,13 +16,22 @@ async function cellar(save: SaveFixture = {}) {
   const { SPOT, SPOT_WAIT } = await import('../src/spotlight');
   game.run(0.1);
   
-  const shown = (id: 'street' | 'bowls' | 'cellarcrew') => { const collectMap = () => {
+  const shown = (id: 'street' | 'bowls' | 'cellarcrew') => { 
+const collectMap = () => {
 const result = [];
-for (const left of looks.looksOf(id).filter(left => left.o.visible)) { result.push(left.from); }
+for (const left of looks.looksOf(id).filter(left => left.o.visible)) { 
+result.push(left.from); 
+}
 return result;
 };
-return collectMap().sort((first, second) => first - second); };
-  const buy = (id: 'street' | 'bowls' | 'cellarcrew', count2 = 1) => { for (let i = 0; i < count2; i++) expect(game.shop.buyMod(id)).toBe(true); game.run(0.05); };
+return collectMap().sort((first, second) => first - second); 
+};
+  const buy = (id: 'street' | 'bowls' | 'cellarcrew', count2 = 1) => { 
+for (let i = 0; i < count2; i++) {
+expect(game.shop.buyMod(id)).toBe(true);
+} 
+game.run(0.05); 
+};
   return { g: game, looks, cellar: cellarMod, plan, kitchen, shown, buy, SPOT, SPOT_WAIT };
 }
 const mid = (os: Object3D[]) => os.reduce((vector, object) => vector.add(new Box3().setFromObject(object).getCenter(new Vector3())), new Vector3()).divideScalar(os.length);
@@ -32,9 +41,14 @@ const corners = (os: Object3D[]) => {
   for (const object of os) {
     object.updateMatrixWorld(true);
     object.traverseVisible(object2 => {
-      if (!(object2 instanceof Mesh)) return;
-      const point = object2.geometry.attributes.position, count2 = object2.geometry.drawRange.count === Infinity ? point.count : Math.min(point.count, object2.geometry.drawRange.count);
-      for (let i = 0; i < count2; i++) out.push(new Vector3().fromBufferAttribute(point, i).applyMatrix4(object2.matrixWorld));
+      if (!(object2 instanceof Mesh)) {
+return;
+}
+      const point = object2.geometry.attributes.position;
+const  count2 = object2.geometry.drawRange.count === Infinity ? point.count : Math.min(point.count, object2.geometry.drawRange.count);
+      for (let i = 0; i < count2; i++) {
+out.push(new Vector3().fromBufferAttribute(point, i).applyMatrix4(object2.matrixWorld));
+}
     });
   }
   return out;
@@ -92,9 +106,13 @@ describe('the cellar upgrades\' looks', () => {
   it('puts each level in the spotlight: the new dohyo, the noren stall, the crest hangings', async () => {
     const { g, looks, buy, SPOT, SPOT_WAIT } = await cellar();
     const { view } = g.stage;
-    const level = (id: 'street' | 'bowls' | 'cellarcrew', count2: number) => { const result = [];
-for (const left of looks.looksOf(id).filter(left => left.from === count2)) { result.push(left.o); }
-return result; };
+    const level = (id: 'street' | 'bowls' | 'cellarcrew', count2: number) => { 
+const result = [];
+for (const left of looks.looksOf(id).filter(left => left.from === count2)) { 
+result.push(left.o); 
+}
+return result; 
+};
     for (const [id, count2] of [['street', 8], ['bowls', 3], ['cellarcrew', 4]] as const) {
       // (the levels before it bought first, and their close-up let play out)
       buy(id, count2 - 1);
@@ -125,27 +143,36 @@ return result; };
 
   it('keeps clear of the soup square\'s flap and its counters\' bowls, the rice racks\' row and the doorways', async () => {
     const { g, looks, plan, buy } = await cellar();
-    buy('bowls', 4); buy('cellarcrew', 8); buy('street', 8);
+    buy('bowls', 4); 
+buy('cellarcrew', 8); 
+buy('street', 8);
     g.run(1); // (popped in)
     const { BAR, FLAP, BAR_PLACES, machineAt, MAX_MACHINES } = plan;
     const { CY } = await import('../src/cellar');
     const { DOORS, PREP } = await import('../src/layout');
-    const all = (id: 'street' | 'bowls' | 'cellarcrew') => { const result = [];
-for (const left of looks.looksOf(id).filter(left => left.o.visible)) { result.push(left.o); }
-return result; };
+    const all = (id: 'street' | 'bowls' | 'cellarcrew') => { 
+const result = [];
+for (const left of looks.looksOf(id).filter(left => left.o.visible)) { 
+result.push(left.o); 
+}
+return result; 
+};
     
     
     const flap = new Box3(new Vector3(BAR.x0 - 0.05, CY + 0.05, FLAP.z0), new Vector3(BAR.x0 + BAR.d + 0.05, CY + BAR.top + 1.1, FLAP.z1 - 0.2));
     // where the bowls are set out on the counters
     const places = BAR_PLACES.map(point => new Box3(new Vector3(point.x - 0.04, CY + BAR.top, point.z - 0.04), new Vector3(point.x + 0.04, CY + BAR.top + 0.2, point.z + 0.04)));
     // the row the rice racks are built along, as tall as they stand
-    const point = machineAt('rice', 0), second = machineAt('rice', MAX_MACHINES - 1);
+    const point = machineAt('rice', 0);
+const  second = machineAt('rice', MAX_MACHINES - 1);
     const racks = new Box3(new Vector3(point.x - 0.5, CY + 0.02, point.z - 0.35), new Vector3(second.x + 0.5, CY + 1.4, point.z + 0.35));
     // every doorway, to a doorframe's height (the floors lie under them)
     const doors = DOORS.map(distance => new Box3(new Vector3(distance.x0, CY + 0.05, distance.z0), new Vector3(distance.x1, CY + 2.0, distance.z1)));
     const pts = corners([...all('bowls'), ...all('cellarcrew'), ...all('street')]);
     expect(pts.length).toBeGreaterThan(1000);
-    for (const box of [flap, ...places, racks, ...doors]) expect(pts.filter(vector => box.containsPoint(vector))).toEqual([]);
+    for (const box of [flap, ...places, racks, ...doors]) {
+expect(pts.filter(vector => box.containsPoint(vector))).toEqual([]);
+}
     expect(PREP.x0).toBeLessThan(point.x);
   }, 60_000);
 });

@@ -45,7 +45,8 @@ describe('people', () => {
     const person = new Person(0x5B8DEF);
     game.render.scene.add(person);
     const foot = new Vector3();
-    let lowest = Infinity, dipped = 0;
+    let lowest = Infinity;
+let  dipped = 0;
     for (let i = 0; i < 60; i++) {
       animPerson({ person, moving: true, dt: 1 / 60, carrying: false });
       person.updateMatrixWorld(true);
@@ -64,12 +65,16 @@ describe('people', () => {
   it('breathes standing still, out of step with the person next to them', async () => {
     await loadGame();
     const { Person, animPerson } = await characters();
-    const person = new Person(0x5B8DEF), second = new Person(0x5B8DEF);
+    const person = new Person(0x5B8DEF);
+const  second = new Person(0x5B8DEF);
     const seen = new Set<string>();
     for (let i = 0; i < 90; i++) {
-      animPerson({ person, moving: false, dt: 1 / 60, carrying: false }); animPerson({ person: second, moving: false, dt: 1 / 60, carrying: false });
+      animPerson({ person, moving: false, dt: 1 / 60, carrying: false }); 
+animPerson({ person: second, moving: false, dt: 1 / 60, carrying: false });
       seen.add(person.body.scale.y.toFixed(3));
-      if (i === 45) expect(person.body.scale.y).not.toBeCloseTo(second.body.scale.y, 4);
+      if (i === 45) {
+expect(person.body.scale.y).not.toBeCloseTo(second.body.scale.y, 4);
+}
     }
     expect(seen.size).toBeGreaterThan(10);
   });
@@ -86,12 +91,14 @@ describe('people', () => {
     const random = vi.spyOn(Math, 'random');
     random.mockClear(); // (the tests' seeded luck is a spy already, with the game's loading on it)
     const person = new Person(0x5B8DEF, 'parka', crowd());
-    new Person(0xF4F6F8, 'chef'); new Person(0x22303C, 'fancy', crowd());
+    new Person(0xF4F6F8, 'chef'); 
+new Person(0x22303C, 'fancy', crowd());
     person.restyle(0xFF6B4A, crowd());
     person.headband(0xF7D038);
     const chef = new Person(0xF4F6F8, 'chef');
     chef.toque({ level: 3 });
-    chef.standStill(); chef.toque({ level: 1 });
+    chef.standStill(); 
+chef.toque({ level: 1 });
     person.sew(patch);
     person.baked();
     setSeason({ index: 2 });
@@ -140,21 +147,30 @@ describe('people', () => {
     const { Person, animPerson, LIMBS } = await characters();
     const person = new Person(0x5B8DEF);
     game.render.scene.add(person);
-    const j = jointOf(person), geo = j.geometry, bone = geo.attributes.skinIndex, pos = geo.attributes.position;
+    const j = jointOf(person);
+const  geo = j.geometry;
+const  bone = geo.attributes.skinIndex;
+const  pos = geo.attributes.position;
     expect(geo.attributes.skinWeight.normalized).toBe(true);
     const used = new Set<number>();
-    for (let i = 0; i < bone.count; i++) used.add(bone.getX(i));
+    for (let i = 0; i < bone.count; i++) {
+used.add(bone.getX(i));
+}
     expect([...used].sort()).toEqual([0, 1, 2, 3, 4]);
     // the hands hang from the arms and the shoes from the legs, each kept in its own pivot's space
     const collectMap = (): Iterable<number> | null | undefined => {
 const result = [];
-for (const piece of person.worn().filter(piece => piece.geo === LIMBS.hand)) { result.push(piece.bone); }
+for (const piece of person.worn().filter(piece => piece.geo === LIMBS.hand)) { 
+result.push(piece.bone); 
+}
 return result;
 };
 expect(new Set(collectMap())).toEqual(new Set([1, 2]));
     const collectMap2 = () => {
 const result = [];
-for (const piece of person.worn().filter(piece => piece.geo === LIMBS.shoe)) { result.push(piece.bone); }
+for (const piece of person.worn().filter(piece => piece.geo === LIMBS.shoe)) { 
+result.push(piece.bone); 
+}
 return result;
 };
 expect(collectMap2().sort()).toEqual([3, 4]);
@@ -175,7 +191,9 @@ expect(collectMap2().sort()).toEqual([3, 4]);
     const { Person, animPerson } = await characters();
     const person = new Person(0x5B8DEF);
     game.render.scene.add(person);
-    const j = jointOf(person), tex = j.skeleton.boneTexture!, frame = (moving: boolean) => {
+    const j = jointOf(person);
+const  tex = j.skeleton.boneTexture!;
+const  frame = (moving: boolean) => {
       animPerson({ person, moving, dt: 1 / 60, carrying: false });
       game.render.scene.updateMatrixWorld();
       j.skeleton.update();
@@ -183,7 +201,9 @@ expect(collectMap2().sort()).toEqual([3, 4]);
     frame(false);
     const version2 = tex.version;
     // standing and breathing: the body rises and falls, the arms and legs hang as they were
-    for (let i = 0; i < 30; i++) frame(false);
+    for (let i = 0; i < 30; i++) {
+frame(false);
+}
     expect(tex.version).toBe(version2);
     frame(true);
     expect(tex.version).toBeGreaterThan(version2);
@@ -200,9 +220,12 @@ expect(collectMap2().sort()).toEqual([3, 4]);
     await loadGame();
     const { Person } = await characters();
     const person = new Person(0x5B8DEF, 'hooligan');
-    const j = jointOf(person), geo = j.geometry;
-    const count = (callback: (piece: ReturnType<Person['worn']>[number]) => boolean) => { const selected = person.worn().filter(callback);
-return selected.reduce((total, piece) => total + piece.geo.index!.count, 0); };
+    const j = jointOf(person);
+const  geo = j.geometry;
+    const count = (callback: (piece: ReturnType<Person['worn']>[number]) => boolean) => { 
+const selected = person.worn().filter(callback);
+return selected.reduce((total, piece) => total + piece.geo.index!.count, 0); 
+};
     const shadow = () => {
       j.onBeforeShadow(null!, null!, null!, null!, geo, null!, null!);
       const radius = [geo.drawRange.start, geo.drawRange.count];
@@ -212,7 +235,8 @@ return selected.reduce((total, piece) => total + piece.geo.index!.count, 0); };
     
     
     const limb = (width: { bone: number }) => width.bone >= 1 && width.bone <= 4;
-    const off = count(piece => !piece.o.castShadow && !limb(piece)), limbs = count(limb);
+    const off = count(piece => !piece.o.castShadow && !limb(piece));
+const  limbs = count(limb);
     expect(person.worn().some(piece => limb(piece) && !piece.o.castShadow)).toBe(true);
     expect(off).toBeGreaterThan(0);
     expect(shadow()).toEqual([off, Infinity]);
@@ -227,7 +251,9 @@ return selected.reduce((total, piece) => total + piece.geo.index!.count, 0); };
     const { Person } = await characters();
     const chef = new Person(0xF4F6F8, 'chef');
     game.render.scene.add(chef);
-    const j = jointOf(chef), was = j.geometry, top = () => new Box3().setFromObject(chef).max.y;
+    const j = jointOf(chef);
+const  was = j.geometry;
+const  top = () => new Box3().setFromObject(chef).max.y;
     expect(chef.body.children.filter(object => object instanceof Mesh && object.visible)).toEqual([j]);
     const low = top();
     chef.toque({ level: 2 });
@@ -238,7 +264,9 @@ return selected.reduce((total, piece) => total + piece.geo.index!.count, 0); };
     expect(chef.worn().find(piece => piece.bone === 6)!.o.scale.toArray()).toEqual([0.25, 0.16, 0.25]);
     const collectMap3 = (): number[] => {
 const result = [];
-for (const object of chef.body.children.filter(object => object.position.y > 1.2)) { result.push(object.scale.x); }
+for (const object of chef.body.children.filter(object => object.position.y > 1.2)) { 
+result.push(object.scale.x); 
+}
 return result;
 };
 expect(collectMap3()).toEqual([0.19, 1]);
@@ -247,7 +275,8 @@ expect(collectMap3()).toEqual([0.19, 1]);
 const selected = chef.worn().filter(piece => piece.bone === 5);
 return selected.reduce((total, piece) => total + piece.geo.index!.count, 0);
 };
-const geo = j.geometry, band = collectReduce();
+const geo = j.geometry;
+const  band = collectReduce();
     chef.limbShadows = false;
     j.onBeforeShadow(null!, null!, null!, null!, geo, null!, null!);
     const from = geo.drawRange.start;
@@ -284,20 +313,27 @@ expect(from - geo.userData.casts).toBe(band + collectReduce2());
     const game = await loadGame({ tiles: bought('sushi') });
     const { Person } = await characters();
     const { choose } = await import('../src/graphics');
-    const { G } = game.render, { sushi } = game.restaurant;
+    const { G } = game.render;
+const  { sushi } = game.restaurant;
     const toque = (person: Person) => [5, 6].map(second => person.worn().find(piece => piece.bone === second)!.geo);
     const chefs = [...sushi.chefs.map(chef2 => chef2.g), ...sushi.cooks.map(cook => cook.g)];
     expect(chefs).toHaveLength(3);
     const [band, puff] = toque(chefs[0]);
     expect([band, puff]).not.toContain(G.cyl);
     expect([band, puff]).not.toContain(G.sphere);
-    for (const point of chefs) expect(toque(point)).toEqual([band, puff]);
+    for (const point of chefs) {
+expect(toque(point)).toEqual([band, puff]);
+}
     // (anyone else in whites keeps the plain one: the cellar's cook)
     expect(toque(new Person(0xF4F6F8, 'chef'))).toEqual([G.cyl, G.sphere]);
     choose('low');
-    for (const chef2 of chefs) expect(toque(chef2)).toEqual([G.cyl, G.sphere]);
+    for (const chef2 of chefs) {
+expect(toque(chef2)).toEqual([G.cyl, G.sphere]);
+}
     choose('high');
-    for (const chef3 of chefs) expect(toque(chef3)).toEqual([band, puff]);
+    for (const chef3 of chefs) {
+expect(toque(chef3)).toEqual([band, puff]);
+}
   });
 
   it('boxes someone drawn as one where they stand: an arm held out reaches further', async () => {

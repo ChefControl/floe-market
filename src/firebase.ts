@@ -22,22 +22,35 @@ export function createBackend(): CloudBackend {
   const app = initializeApp(firebaseConfig);
   
   
-  const auth = getAuth(app), db = initializeFirestore(app, { experimentalForceLongPolling: true });
+  const auth = getAuth(app);
+const  db = initializeFirestore(app, { experimentalForceLongPolling: true });
   const ref = (uid: string) => doc(db, 'saves', uid);
   const scoreRef = (uid: string) => doc(db, 'scores', uid);
   const shameRef = (uid: string) => doc(db, 'shame', uid);
   return {
-    onUser: cb => { onAuthStateChanged(auth, user => { const chooseName = (): string => {
-if (user?.displayName) { return user.displayName; }
-if (user?.email) { return user.email; }
+    onUser: cb => { 
+onAuthStateChanged(auth, user => { 
+const chooseName = (): string => {
+if (user?.displayName) { 
+return user.displayName; 
+}
+if (user?.email) { 
+return user.email; 
+}
 return 'you';
 };
-return cb(user && { uid: user.uid, name: chooseName() }); }); },
-    signIn: async () => { await signInWithPopup(auth, new GoogleAuthProvider()); },
+return cb(user && { uid: user.uid, name: chooseName() }); 
+}); 
+},
+    signIn: async () => { 
+await signInWithPopup(auth, new GoogleAuthProvider()); 
+},
     signOut: () => signOut(auth),
     async read(uid) {
       const documentSnapshot = await getDoc(ref(uid));
-      if (!documentSnapshot.exists()) return null;
+      if (!documentSnapshot.exists()) {
+return null;
+}
       const documentData = documentSnapshot.data();
       return { data: String(documentData.data), savedAt: Number(documentData.savedAt), hidden: documentData.hidden === true };
     },
@@ -47,7 +60,10 @@ return cb(user && { uid: user.uid, name: chooseName() }); }); },
       // the choice and taking the entries down go together: both, or neither
       const second = writeBatch(db);
       second.set(ref(uid), { hidden, updated: serverTimestamp() }, { merge: true });
-      if (hidden) { second.delete(scoreRef(uid)); second.delete(shameRef(uid)); }
+      if (hidden) { 
+second.delete(scoreRef(uid)); 
+second.delete(shameRef(uid)); 
+}
       await second.commit();
     },
     async postScore(score) {
@@ -65,8 +81,12 @@ return cb(user && { uid: user.uid, name: chooseName() }); }); },
       return querySnapshot.docs.map(queryDocumentSnapshot => {
         const documentData = queryDocumentSnapshot.data();
         const chooseStage = (): 1 | 2 | 3 => {
-if (documentData.stage === TOP_SCORES_DOCUMENT_DATA_STAGE_VALUE) { return 3; }
-if (documentData.stage === 2) { return 2; }
+if (documentData.stage === TOP_SCORES_DOCUMENT_DATA_STAGE_VALUE) { 
+return 3; 
+}
+if (documentData.stage === 2) { 
+return 2; 
+}
 return 1;
 };
 return { uid: queryDocumentSnapshot.id, name: String(documentData.name), best: Number(documentData.best) || 0, stage: chooseStage() };
@@ -75,14 +95,17 @@ return { uid: queryDocumentSnapshot.id, name: String(documentData.name), best: N
     async postShame({ uid, ...scale }) {
       // a worse bet on another device stays up
       await runTransaction(db, async tx => {
-        if (Number((await tx.get(shameRef(uid))).data()?.lost) >= scale.lost) return;
+        if (Number((await tx.get(shameRef(uid))).data()?.lost) >= scale.lost) {
+return;
+}
         tx.set(shameRef(uid), { ...Object.fromEntries(Object.entries(scale).filter(([, value]) => value !== undefined)), updated: serverTimestamp() });
       });
     },
     async topShame(count) {
       const querySnapshot = await getDocs(query(collection(db, 'shame'), orderBy('lost', 'desc'), limit(count)));
       return querySnapshot.docs.map(queryDocumentSnapshot => {
-        const documentData = queryDocumentSnapshot.data(), game = (['roulette', 'blackjack', 'slots'] as const).find(group => group === documentData.game) ?? 'slots';
+        const documentData = queryDocumentSnapshot.data();
+const  game = (['roulette', 'blackjack', 'slots'] as const).find(group => group === documentData.game) ?? 'slots';
         return {
           uid: queryDocumentSnapshot.id, name: String(documentData.name), lost: Number(documentData.lost) || 0, game, ...(typeof documentData.on === 'string' ? { on: documentData.on } : {}),
           broke: documentData.broke === true, at: Number(documentData.at) || 0,
@@ -91,8 +114,10 @@ return { uid: queryDocumentSnapshot.id, name: String(documentData.name), best: N
     },
     async sendReport(uid, { id, ...radius }) {
       // the report and the player's count go together, so the rules can turn away one over the hour's quota
-      const lim = doc(db, 'limits', uid), was = (await getDoc(lim)).data();
-      const since = was?.since as Timestamp | undefined, now = serverTimestamp();
+      const lim = doc(db, 'limits', uid);
+const  was = (await getDoc(lim)).data();
+      const since = was?.since as Timestamp | undefined;
+const  now = serverTimestamp();
       const fresh = !since || Date.now() - since.toMillis() > WINDOW;
       const fields = Object.fromEntries(Object.entries(radius).filter(([, value]) => value !== undefined));
       const second = writeBatch(db);

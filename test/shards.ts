@@ -12,11 +12,15 @@ export class ShardSequencer extends BaseSequencer {
 
   constructor(ctx: Vitest) {
     super(ctx);
-    try { this.times = JSON.parse(readFileSync(`${ctx.config.root}/test/times.json`, 'utf8')); } catch { 
+    try { 
+this.times = JSON.parse(readFileSync(`${ctx.config.root}/test/times.json`, 'utf8')); 
+} catch { 
 // none yet: all count the same
  }
     const known = Object.values(this.times).sort((first, second) => first - second);
-    if (known.length) this.middling = known[known.length >> 1];
+    if (known.length) {
+this.middling = known[known.length >> 1];
+}
   }
 
   private seconds(spec: TestSpecification) {
@@ -31,11 +35,14 @@ export class ShardSequencer extends BaseSequencer {
   // Each file in turn, slowest first, goes to the shard with the least to do so far.
   override async shard(files: TestSpecification[]) {
     const { index, count } = this.ctx.config.shard!;
-    const load = Array<number>(count).fill(0), mine: TestSpecification[] = [];
+    const load = Array<number>(count).fill(0);
+const  mine: TestSpecification[] = [];
     for (const testSpecification of this.slowestFirst(files)) {
       const i = load.indexOf(Math.min(...load));
       load[i] += this.seconds(testSpecification);
-      if (i === index - 1) mine.push(testSpecification);
+      if (i === index - 1) {
+mine.push(testSpecification);
+}
     }
     return mine;
   }
@@ -49,7 +56,9 @@ export class ShardSequencer extends BaseSequencer {
 
 export default class TimesReporter implements Reporter {
   private root = '';
-  onInit(ctx: Vitest) { this.root = ctx.config.root; }
+  onInit(ctx: Vitest) { 
+this.root = ctx.config.root; 
+}
   onTestRunEnd(modules: ReadonlyArray<TestModule>) {
     const times = Object.fromEntries(modules
       .map(testModule => [testModule.moduleId.slice(this.root.length + 1), Math.round(testModule.diagnostic().duration / 1000)] as const)

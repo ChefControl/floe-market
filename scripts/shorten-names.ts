@@ -14,7 +14,9 @@ const PROJECT = 'flow-market-6f550';
 const DOCS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const write = process.argv.includes('--write');
 let token = '';
-try { token = execFileSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' }).trim(); } catch {
+try { 
+token = execFileSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' }).trim(); 
+} catch {
   console.error('Needs the Google Cloud CLI, signed in as a project owner: install it, then `gcloud auth login`.');
   process.exit(1);
 }
@@ -24,11 +26,14 @@ interface Doc { name: string; fields?: { name?: { stringValue?: string } } }
 
 async function call(url: string, init: RequestInit = {}) {
   const r = await fetch(url, { ...init, headers });
-  if (!r.ok) throw new Error(`${init.method ?? 'GET'} ${url}: ${r.status} ${await r.text()}`);
+  if (!r.ok) {
+throw new Error(`${init.method ?? 'GET'} ${url}: ${r.status} ${await r.text()}`);
+}
   return r.json() as Promise<{ documents?: Doc[]; nextPageToken?: string }>;
 }
 
-let changed = 0, seen = 0;
+let changed = 0;
+let  seen = 0;
 for (const col of ['scores', 'shame']) {
   let page = '';
   do {
@@ -37,7 +42,9 @@ for (const col of ['scores', 'shame']) {
       seen++;
       const was = d.fields?.name?.stringValue ?? '';
       const now = publicName(was);
-      if (was === NO_NAME || now === was) continue;
+      if (was === NO_NAME || now === was) {
+continue;
+}
       changed++;
       console.log(`${col}/${d.name.split('/').pop()}: ${JSON.stringify(was)} → ${JSON.stringify(now)}`);
       if (write) {

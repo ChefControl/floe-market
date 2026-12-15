@@ -39,22 +39,36 @@ export interface MonteRound {
 
 
 export function startRound({ stake, cash, limit, rng = Math.random }: { stake: number; cash: number; limit: number; rng?: () => number }): { round: MonteRound; moves: Moves } | null {
-  if (!(stake > 0 && stake <= cash && stake <= limit)) return null;
+  if (!(stake > 0 && stake <= cash && stake <= limit)) {
+return null;
+}
   const swaps = Array.from({ length: swapsFor(stake, limit) }, () => PAIRS[Math.min(2, Math.floor(rng() * 3))]);
   let queen = START;
   const chooseQueen = (first: number, second: number): number => {
-if (queen === first) { return second; }
-if (queen === second) { return first; }
+if (queen === first) { 
+return second; 
+}
+if (queen === second) { 
+return first; 
+}
 return queen;
 };
-for (const [first, second] of swaps) queen = chooseQueen(first, second);
+for (const [first, second] of swaps) {
+queen = chooseQueen(first, second);
+}
   let picked = -1;
   const round: MonteRound = {
     stake, swaps, queen,
-    get picked() { return picked; },
-    get won() { return picked === queen; },
+    get picked() { 
+return picked; 
+},
+    get won() { 
+return picked === queen; 
+},
     pick(i) {
-      if (picked >= 0 || !(i >= 0 && i <= 2)) return {};
+      if (picked >= 0 || !(i >= 0 && i <= 2)) {
+return {};
+}
       picked = Math.floor(i);
       return { pay: picked === queen ? stake * WIN : 0 };
     },
@@ -66,8 +80,10 @@ for (const [first, second] of swaps) queen = chooseQueen(first, second);
 export function placesAfter(swaps: readonly (readonly [number, number])[], count: number) {
   const at = [0, 1, 2];
   for (const [first, second] of swaps.slice(0, count)) {
-    const ca = at.indexOf(first), cb = at.indexOf(second);
-    at[ca] = second; at[cb] = first;
+    const ca = at.indexOf(first);
+const  cb = at.indexOf(second);
+    at[ca] = second; 
+at[cb] = first;
   }
   return at;
 }

@@ -124,10 +124,14 @@ const num = (value: unknown) => Math.max(0, Math.floor(Number(value))) || 0;
 
 
 export function migrate(raw: unknown): SaveData {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('not a save');
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+throw new Error('not a save');
+}
   const record = raw as Record<string, unknown>;
-  const entries: unknown[] = Array.isArray(record.tiles) ? record.tiles : []; const records = entries
-    .filter((entrie): entrie is Record<string, unknown> => typeof entrie === 'object' && entrie !== null); const listed = records.map(record2 => ({ id: String(record2.id), paid: num(record2.paid), done: record2.done === true, open: record2.open === true }));
+  const entries: unknown[] = Array.isArray(record.tiles) ? record.tiles : []; 
+const records = entries
+    .filter((entrie): entrie is Record<string, unknown> => typeof entrie === 'object' && entrie !== null); 
+const listed = records.map(record2 => ({ id: String(record2.id), paid: num(record2.paid), done: record2.done === true, open: record2.open === true }));
   const done = (id: string) => listed.some(time => time.id === id && time.done);
   const gifts = done('sushi') && MARKET.every(done) ? LATER.filter(id => !done(id)) : [];
   const tileList = [...listed.filter(time => !gifts.includes(time.id)), ...gifts.map(id => ({ id, paid: 0, done: true, open: true }))];
@@ -135,11 +139,20 @@ export function migrate(raw: unknown): SaveData {
   const modLevels: Partial<Record<ModId, number>> = {};
   // test builds had the price upgrades as tiles with levels
   const tileLevel = (id: string) => num(records.find(record2 => record2.id === id)?.level);
-  saved.fillets ??= tileLevel('steak'); saved.specials ??= tileLevel('menu');
-  for (const mod of MODS) if (num(saved[mod.id])) modLevels[mod.id] = Math.min(num(saved[mod.id]), mod.max ?? Infinity);
+  saved.fillets ??= tileLevel('steak'); 
+saved.specials ??= tileLevel('menu');
+  for (const mod of MODS) {
+if (num(saved[mod.id])) {
+modLevels[mod.id] = Math.min(num(saved[mod.id]), mod.max ?? Infinity);
+}
+}
   const collectFilter = () => {
 const result = [];
-for (const radius of (Array.isArray(record.reviews) ? record.reviews : []).map(Number)) { if (radius >= 1 && radius <= BASE_RADIUS_LIMIT) { result.push(radius); } }
+for (const radius of (Array.isArray(record.reviews) ? record.reviews : []).map(Number)) { 
+if (radius >= 1 && radius <= BASE_RADIUS_LIMIT) { 
+result.push(radius); 
+} 
+}
 return result;
 };
 const base = {
@@ -173,7 +186,9 @@ const base = {
   
   
   const oldSushi = (time: { id: string }) => OLD_SUSHI.includes(time.id);
-  const factor2 = num(record.k), kp = num(record.kp), rc = num(record.rc);
+  const factor2 = num(record.k);
+const  kp = num(record.kp);
+const  rc = num(record.rc);
   const empty = { backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0, fish: 0, rice: 0, plates: 0, cash: 0, boxes: 0, tcash: 0, field: 0 };
   if (done('sushi') && MARKET.every(done)) {
     const collectReduce = () => {
@@ -209,7 +224,9 @@ let askedPersist = false;
 function requestPersistentStorage() {
   askedPersist = true;
   const storage2 = navigator.storage;
-  if (storage2?.persisted && storage2.persist) storage2.persisted().then(point => point || storage2.persist()).catch(() => {});
+  if (storage2?.persisted && storage2.persist) {
+storage2.persisted().then(point => point || storage2.persist()).catch(() => {});
+}
 }
 
 // ---------- save / load ----------
@@ -218,22 +235,33 @@ const cashSum = (cash: Holder) => cash.all().reduce((total, mesh) => total + bil
 const onCounter = (counter: Counter) => counter.enabled ? counter.stock.count2 + counter.queue.reduce((total, customer) => total + customer.hands.count2, 0) : 0;
 
 export function save() {
-  if (isStale()) return;
-  if (deviceStore.read() !== lastSeen) { markStale(); return; }
+  if (isStale()) {
+return;
+}
+  if (deviceStore.read() !== lastSeen) { 
+markStale(); 
+return; 
+}
   
   
-  const ss = sushiStock(), carried = player.back.all();
+  const ss = sushiStock();
+const  carried = player.back.all();
   const kinds = (key2: string) => carried.filter(mesh => kindOf(mesh) === key2);
   // (down in the cellar, everything carried is the cellar's: raw rice and fish from its bins too)
   const hands = Object.fromEntries(HANDS.map(factor => [factor, 0])) as Hands;
   if (level.down) {
     for (const mesh of carried) {
       const kind = kindOf(mesh);
-      if (kind === 'bowl') hands[mesh.userData.mush ? 'mbowl' : 'bowl']++;
-      else if (kind && kind in hands) hands[kind as keyof Hands]++;
+      if (kind === 'bowl') {
+hands[mesh.userData.mush ? 'mbowl' : 'bowl']++;
+}
+      else if (kind && kind in hands) {
+hands[kind as keyof Hands]++;
+}
     }
   }
-  const rice = level.down ? 0 : kinds('rice').length, back = level.down ? 0 : carried.length - rice;
+  const rice = level.down ? 0 : kinds('rice').length;
+const  back = level.down ? 0 : carried.length - rice;
   // In stage 2, anything still on the closed stage 1 counters belongs to the restaurant.
   const left = sushi.built ? { fillets: C1.stock.count2 + SLED.stock.count2, cash: cashSum(C1.cash) + cashSum(SLED.cash) } : { fillets: 0, cash: 0 };
   const data: SaveData = {
@@ -271,8 +299,12 @@ export function save() {
     matkot: beach.best,
   };
   const raw = JSON.stringify(data);
-  if (deviceStore.write(raw)) lastSeen = raw;
-  if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0)) requestPersistentStorage();
+  if (deviceStore.write(raw)) {
+lastSeen = raw;
+}
+  if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0)) {
+requestPersistentStorage();
+}
 }
 
 
@@ -283,12 +315,16 @@ function fillCash(cash: Holder, unit: number, sum: number) {
     cash.put(newBill(value));
     left -= value;
   }
-  if (left > 0 && cash.items.length) addBillValue(cash.items[cash.items.length - 1], left);
+  if (left > 0 && cash.items.length) {
+addBillValue(cash.items[cash.items.length - 1], left);
+}
 }
 
 const fill = (holder: Holder, count: number, make: () => import('three').Mesh) => {
   const factor = Math.min(count, holder.cap - holder.count2);
-  for (let i = 0; i < factor; i++) holder.put(make());
+  for (let i = 0; i < factor; i++) {
+holder.put(make());
+}
   return count - factor;
 };
 
@@ -298,12 +334,21 @@ export function load() {
   lastSeen = raw;
   let saveData: SaveData | null = null;
   if (raw !== null) {
-    try { saveData = migrate(JSON.parse(raw)); } catch { deviceStore.write(raw, BACKUP_KEY); }
+    try { 
+saveData = migrate(JSON.parse(raw)); 
+} catch { 
+deviceStore.write(raw, BACKUP_KEY); 
+}
   }
-  if (!saveData) { tiles.forEach(redrawTile); return false; }
+  if (!saveData) { 
+tiles.forEach(redrawTile); 
+return false; 
+}
   wallet.money = saveData.money;
   wallet.best = saveData.best;
-  if (saveData.look) setLook(saveData.look);
+  if (saveData.look) {
+setLook(saveData.look);
+}
   setSeason({ index: saveData.season, time: saveData.seasonT, silent: true });
   givePresents({ count: saveData.presents, silent: true });
   PRESENT.paid = saveData.presentPaid;
@@ -312,13 +357,18 @@ export function load() {
   // In the game's order, so the stage-up is in place before stage 2's upgrades.
   for (const tile of tiles) {
     const object = saveData.tiles.find(x => x.id === tile.id);
-    if (!object) continue;
+    if (!object) {
+continue;
+}
     tile.paid = object.paid;
     tile.open = object.open;
-    if (object.done) applyUnlock({ id: tile.id, silent: true });
+    if (object.done) {
+applyUnlock({ id: tile.id, silent: true });
+}
   }
   Object.assign(mods, saveData.mods);
-  repriceFish(); repriceSushi();
+  repriceFish(); 
+repriceSushi();
   updStars({ silent: true });
   tiles.forEach(redrawTile);
   fill(player.back, saveData.back, newFillet);
@@ -340,16 +390,26 @@ export function load() {
     if (SLED.enabled) {
       fill(SLED.stock, saveData.c2, newFillet);
       fillCash(SLED.cash, SLED.price, saveData.c2c);
-    } else wallet.money += saveData.c2c;
+    } else {
+wallet.money += saveData.c2c;
+}
     wallet.money += saveData.tcash;
   }
-  if (field.built) fill(fieldStack, saveData.field + riceLeft, newRice);
+  if (field.built) {
+fill(fieldStack, saveData.field + riceLeft, newRice);
+}
   // (a game that's met Mr. Fugu keeps stage 3 open on this device, flag or no flag: flags.ts)
-  if (saveData.fugu) keepStage3();
+  if (saveData.fugu) {
+keepStage3();
+}
   loadOffer(saveData.fugu);
   front.till = saveData.till ?? 0;
-  if (stage.n === LOAD_STAGE_N_VALUE) loadRing(saveData);
-  if (saveData.till === null && stage.n === LOAD_STAGE_N_VALUE && !currentFight().boughtOut) tillWhatCameDown();
+  if (stage.n === LOAD_STAGE_N_VALUE) {
+loadRing(saveData);
+}
+  if (saveData.till === null && stage.n === LOAD_STAGE_N_VALUE && !currentFight().boughtOut) {
+tillWhatCameDown();
+}
   // the tutorial: this player's lessons, or for a save from before it, what it has done (now it's all in place)
   loadLessons(saveData.learnt);
   beach.best = saveData.matkot ?? 0;
@@ -360,7 +420,9 @@ export function load() {
 function tillWhatCameDown() {
   const won = (currentFight().practice ? 0 : PRACTICE.prize) + BOSSES.slice(0, currentFight().beaten).reduce((total, boss) => total + boss.prize, 0);
   const keep = (won + (nextBoss()?.prize ?? 0)) * CHIP;
-  if (wallet.money <= keep) return;
+  if (wallet.money <= keep) {
+return;
+}
   front.till = wallet.money - keep;
   wallet.money = keep;
 }
@@ -377,19 +439,29 @@ function loadRing(saveData: SaveData) {
     ['rice', newRice], ['fish', newFillet], ['rrice', newReadyRice], ['cfish', newCuredFish], ['mush', newMushroom],
     ['bowl', () => newBowl({ mush: false })], ['mbowl', () => newBowl({ mush: true })],
   ];
-  for (const [factor, make] of makers) fill(player.back, hands2[factor], make);
-  if (saveData.level) goBelow();
+  for (const [factor, make] of makers) {
+fill(player.back, hands2[factor], make);
+}
+  if (saveData.level) {
+goBelow();
+}
 }
 
 
 export function startAutosave() {
   setInterval(save, 2500);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  document.addEventListener('visibilitychange', () => { 
+if (document.hidden) {
+save();
+} 
+});
   // pagehide is the reliable "leaving" signal on iOS; beforeunload covers older desktop browsers.
   window.addEventListener('pagehide', save);
   window.addEventListener('beforeunload', save);
   window.addEventListener('storage', storageEvent => {
-    if ((storageEvent.key === SAVE_KEY || storageEvent.key === null) && storageEvent.newValue !== lastSeen) markStale();
+    if ((storageEvent.key === SAVE_KEY || storageEvent.key === null) && storageEvent.newValue !== lastSeen) {
+markStale();
+}
   });
   document.querySelector('#stale button')?.addEventListener('click', () => location.reload());
   

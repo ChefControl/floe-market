@@ -12,7 +12,9 @@ describe('the stage-up', () => {
     const { runners } = game.runner;
     expect(runners).toHaveLength(2);
     const second = runners[1];
-    for (let i = 0; i < 3; i++) second.back.put(game.items.newFillet());
+    for (let i = 0; i < 3; i++) {
+second.back.put(game.items.newFillet());
+}
     const gold = game.unlocks.tiles.find(tile => tile.id === 'sushi')!;
     game.placePlayer(gold.x, gold.z);
     game.press('e');
@@ -32,7 +34,8 @@ describe('the stage-up', () => {
   it('plays when the gold tile is paid off: banner, camera pull-back, the old counters out and the restaurant in', async () => {
     const game = await loadGame({ tiles: bought(...MARKET, 'korki'), money: 12000, c1: 4, c1c: 12 });
     const boat = game.casino.casinoPieces();
-    const { staging, view, STAGE2_ZOOM } = game.stage, { stage1Only, stage2Only } = game.world;
+    const { staging, view, STAGE2_ZOOM } = game.stage;
+const  { stage1Only, stage2Only } = game.world;
     const gold = game.unlocks.tiles.find(tile => tile.id === 'sushi')!;
     const statue = game.korki.korkiStatue()!;
     game.placePlayer(gold.x, gold.z);
@@ -53,7 +56,9 @@ describe('the stage-up', () => {
     expect(game.korki.STATUE.z).toBe(game.korki.GARDEN_SPOT.statue.z);
     game.ui.hud(0.016); // confetti falling
     expect(elementById('confetti').hidden).toBe(false);
-    for (let i = 0; i < 100 && !elementById('confetti').hidden; i++) game.ui.hud(0.05);
+    for (let i = 0; i < 100 && !elementById('confetti').hidden; i++) {
+game.ui.hud(0.05);
+}
     expect(elementById('confetti').hidden).toBe(true); // all fallen: the canvas goes, so it isn't drawn over the game
     game.run(5);
     expect(staging()).toBe(false);
@@ -70,7 +75,8 @@ describe('the stage-up', () => {
 
   it('leaves the sled window up, shut, with a sign for the takeout to come, till the takeout kiosk opens', async () => {
     const game = await loadGame({ tiles: bought(...MARKET), money: 12000 });
-    const { SLED } = game.counters, [stall, pad] = SLED.meshes;
+    const { SLED } = game.counters;
+const  [stall, pad] = SLED.meshes;
     const parts = stall.children.length;
     const gold = game.unlocks.tiles.find(tile => tile.id === 'sushi')!;
     game.placePlayer(gold.x, gold.z);
@@ -120,7 +126,9 @@ describe('a stage 2 save', () => {
   it("leads out to her house through a door in the east wall, and rains over the dusk, then clears back to it", async () => {
     const game = await loadGame({ tiles: bought('sushi') });
     const { RAIN_PAD } = await import('../src/rain');
-    const point = game.player.g.position, bg = game.render.scene.background as Color, dusk = bg.clone();
+    const point = game.player.g.position;
+const  bg = game.render.scene.background as Color;
+const  dusk = bg.clone();
     expect(dusk.equals(new Color(0xCFEAF5))).toBe(false);
     game.placePlayer(10.0, RAIN_PAD.z);
     game.run(0.05);

@@ -3,14 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { placesAfter, ROUNDS, START, startRound, SWAPS, swapsFor, WIN } from '../src/monte';
 
 
-const swapsOf = (...pairs: number[]) => { let i = 0; return () => (pairs[i++ % pairs.length] + 0.5) / 3; };
+const swapsOf = (...pairs: number[]) => { 
+let i = 0; 
+return () => (pairs[i++ % pairs.length] + 0.5) / 3; 
+};
 
 describe("Tommy's monte", () => {
   it('swaps 4 times for a little, 12 at the limit, and more the more is staked', () => {
     expect(swapsFor(1, 100)).toBe(SWAPS.min);
     expect(swapsFor(100, 100)).toBe(SWAPS.max);
     expect(swapsFor(50, 100)).toBe(8);
-    for (let step = 1; step < 100; step++) expect(swapsFor(step + 1, 100)).toBeGreaterThanOrEqual(swapsFor(step, 100));
+    for (let step = 1; step < 100; step++) {
+expect(swapsFor(step + 1, 100)).toBeGreaterThanOrEqual(swapsFor(step, 100));
+}
     expect(startRound({ stake: 1, cash: 1000, limit: 100, rng: swapsOf(0) })!.round.swaps).toHaveLength(4);
     expect(startRound({ stake: 100, cash: 1000, limit: 100, rng: swapsOf(0) })!.round.swaps).toHaveLength(12);
   });

@@ -31,7 +31,8 @@ export const onPresentTile = (point: XZ) => Math.abs(point.x - PRESENT.x) < PRES
 
 
 
-const WALL = 24.4, CELL = 0.3;
+const WALL = 24.4;
+const  CELL = 0.3;
 const COLS = [0, 1, 2, 3, 4].map(i => WALL - 0.2 - i * CELL); // against the wall first
 const ROWS = [0, 1, 2, 3, 4, 5].map(i => HOUSE_PATH_Z + 0.85 + i * CELL); 
 
@@ -51,17 +52,28 @@ const covers = { x0: WALL, z0: Infinity, z1: -Infinity };
 
 
 function nextGift(i: number): Gift | null {
-  let color = -1, radius = -1, bestScore = Infinity;
+  let color = -1;
+let  radius = -1;
+let  bestScore = Infinity;
   for (let ci = 0; ci < COLS.length; ci++) {
     for (let ri = 0; ri < ROWS.length; ri++) {
-      const height = heights[ci][ri], score = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
-      if (height <= TOP && score < bestScore) { bestScore = score; color = ci; radius = ri; }
+      const height = heights[ci][ri];
+const  score = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
+      if (height <= TOP && score < bestScore) { 
+bestScore = score; 
+color = ci; 
+radius = ri; 
+}
     }
   }
-  if (color < 0) return null;
+  if (color < 0) {
+return null;
+}
   // Sizes, turns and colours from low-discrepancy sequences: the same pile every load, and no Math.random.
   const apply = (factor: number) => (i * factor) % 1;
-  const width = 0.22 + apply(0.618034) * 0.12, distance = 0.22 + apply(0.754878) * 0.12, height2 = 0.15 + apply(0.569840) * 0.15;
+  const width = 0.22 + apply(0.618034) * 0.12;
+const  distance = 0.22 + apply(0.754878) * 0.12;
+const  height2 = 0.15 + apply(0.569840) * 0.15;
   const gift: Gift = {
     x: COLS[color] + (apply(0.414214) - 0.5) * 0.06, y: FY + heights[color][radius], z: ROWS[radius] + (apply(0.302776) - 0.5) * 0.06,
     w: width, h: height2, d: distance, yaw: (apply(0.7236068) - 0.5) * 0.9, wrap: WRAPS[i % WRAPS.length], ribbon: RIBBONS[(i * 2 + (i >> 2)) % RIBBONS.length],
@@ -76,8 +88,10 @@ function nextGift(i: number): Gift | null {
 const BOX = new BoxGeometry(1, 1, 1);
 
 function parts(gift: Gift, object: [number, number, number]): [colour: number, Part][] {
-  const [x, y, z] = object, rot: [number, number, number] = [0, gift.yaw, 0];
-  const cosine = Math.cos(gift.yaw), sine = Math.sin(gift.yaw);
+  const [x, y, z] = object;
+const  rot: [number, number, number] = [0, gift.yaw, 0];
+  const cosine = Math.cos(gift.yaw);
+const  sine = Math.sin(gift.yaw);
   const bow = (factor: number): Part => ({ geo: BOX, at: [x + factor * 0.035 * cosine, y + gift.h + 0.03, z - factor * 0.035 * sine], rot: [0, gift.yaw, factor * 0.6], scale: [0.07, 0.05, 0.035] });
   return [
     [gift.wrap, { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [gift.w, gift.h, gift.d] }],
@@ -94,19 +108,27 @@ let newest: Group | null = null;
 
 const pileHi = quietly(() => new Group());
 scene.add(pileHi);
-let newestLo: Group | null = null, newestHi: Mesh | null = null;
+let newestLo: Group | null = null;
+let  newestHi: Mesh | null = null;
 function showPile() {
   const enabled = isHigh();
-  pile.visible = !enabled; pileHi.visible = enabled;
-  if (newestLo) newestLo.visible = !enabled;
-  if (newestHi) newestHi.visible = enabled;
+  pile.visible = !enabled; 
+pileHi.visible = enabled;
+  if (newestLo) {
+newestLo.visible = !enabled;
+}
+  if (newestHi) {
+newestHi.visible = enabled;
+}
 }
 showPile();
 onQuality(showPile);
 
 function bakeHigh(gs: Gift[], object: [number, number, number]) {
   const build = new Build();
-  for (const gift of gs) present({ build, width: gift.w, height: gift.h, depth: gift.d, wrap: gift.wrap, ribbon: gift.ribbon, matrix: at({ x: gift.x - object[0], y: gift.y - object[1], z: gift.z - object[2], ry: gift.yaw }) });
+  for (const gift of gs) {
+present({ build, width: gift.w, height: gift.h, depth: gift.d, wrap: gift.wrap, ribbon: gift.ribbon, matrix: at({ x: gift.x - object[0], y: gift.y - object[1], z: gift.z - object[2], ry: gift.yaw }) });
+}
   return build.mesh();
 }
 
@@ -116,16 +138,24 @@ function rebuild(upTo: number) {
   const byColour = new Map<number, Part[]>();
   for (const gift of gifts.slice(0, upTo)) {
     for (const [colour, part] of parts(gift, [gift.x, gift.y, gift.z])) {
-      if (!byColour.has(colour)) byColour.set(colour, []);
+      if (!byColour.has(colour)) {
+byColour.set(colour, []);
+}
       byColour.get(colour)!.push(part);
     }
   }
-  for (const [colour, ps] of byColour) pile.add(mesh({ geo: bake(ps), material: colour, x: 0, y: 0, z: 0, cast: true }));
+  for (const [colour, ps] of byColour) {
+pile.add(mesh({ geo: bake(ps), material: colour, x: 0, y: 0, z: 0, cast: true }));
+}
   pileHi.children.forEach(object => (object as Mesh).geometry.dispose());
   pileHi.clear();
-  if (!upTo) return;
+  if (!upTo) {
+return;
+}
   const hi = quietly(() => bakeHigh(gifts.slice(0, upTo), [0, 0, 0]));
-  if (highBuilt) pileHi.add(hi);
+  if (highBuilt) {
+pileHi.add(hi);
+}
 }
 
 
@@ -144,8 +174,13 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
     presents.n++;
     const gift = nextGift(presents.n);
     added = !!gift;
-    if (gift) gifts.push(gift);
-    else { presents.n += count - index - 1; break; } // the pile's full: the rest are only counted
+    if (gift) {
+gifts.push(gift);
+}
+    else { 
+presents.n += count - index - 1; 
+break; 
+} // the pile's full: the rest are only counted
   }
   const folding = !!newest;
   if (newest) {
@@ -155,7 +190,11 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
     newest = newestLo = newestHi = null;
   }
   // a full pile only needs baking again to fold the last one to pop in back into it
-  if (silent || !added) { if (silent || folding) rebuild(gifts.length); }
+  if (silent || !added) { 
+if (silent || folding) {
+rebuild(gifts.length);
+} 
+}
   else {
     // the newest is its own group, at its base so it grows up out of the pile
     rebuild(gifts.length - 1);
@@ -163,22 +202,32 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
     newest = new Group();
     newest.position.set(gift2.x, gift2.y, gift2.z);
     const lo: Mesh[] = [];
-    for (const [colour, part] of parts(gift2, [0, 0, 0])) lo.push(mesh({ geo: bake([part]), material: colour, x: 0, y: 0, z: 0, cast: true }));
+    for (const [colour, part] of parts(gift2, [0, 0, 0])) {
+lo.push(mesh({ geo: bake([part]), material: colour, x: 0, y: 0, z: 0, cast: true }));
+}
     [newestLo, newestHi] = quietly(() => [new Group(), bakeHigh([gift2], [gift2.x, gift2.y, gift2.z])]);
-    if (!highBuilt) newestHi = null;
+    if (!highBuilt) {
+newestHi = null;
+}
     newestLo.add(...lo);
     newest.add(newestLo);
-    if (newestHi) newest.add(newestHi);
+    if (newestHi) {
+newest.add(newestHi);
+}
     showPile();
     scene.add(newest);
     popIn(newest);
   }
-  if (!silent) toast(presents.n === 1 ? 'You left a present at her door' : SNUBS[(presents.n - 2) % SNUBS.length], 'present');
+  if (!silent) {
+toast(presents.n === 1 ? 'You left a present at her door' : SNUBS[(presents.n - 2) % SNUBS.length], 'present');
+}
 }
 
 
 export function collidePresents(point: XZ) {
-  if (!gifts.length) return;
+  if (!gifts.length) {
+return;
+}
   const { x0, z0, z1 } = covers;
   pushOutOfBox({ point, cx: (x0 + WALL) / 2, cz: (z0 + z1) / 2, hx: (WALL - x0) / 2 + 0.25, hz: (z1 - z0) / 2 + 0.25 });
 }

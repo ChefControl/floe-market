@@ -33,7 +33,10 @@ describe('the build', () => {
     }
     const out = await build({ root, configFile: false, logLevel: 'silent', build: { write: false, modulePreload: false }, plugins: [licences(opts)] });
     const files = (out as Rolldown.RolldownOutput).output;
-    const text = (name: string) => { const outputChunk = files.find(outputChunk2 => outputChunk2.fileName === name); return outputChunk?.type === 'asset' ? String(outputChunk.source) : ''; };
+    const text = (name: string) => { 
+const outputChunk = files.find(outputChunk2 => outputChunk2.fileName === name); 
+return outputChunk?.type === 'asset' ? String(outputChunk.source) : ''; 
+};
     return { page: text('index.html'), licences: text('licences.txt') };
   }
 

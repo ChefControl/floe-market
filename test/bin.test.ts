@@ -13,20 +13,25 @@ describe('the bins', () => {
     game.run(0.1);
     const collectMap = () => {
 const result = [];
-for (const second of BINS.filter(second => second.g.visible)) { result.push(second.stage); }
+for (const second of BINS.filter(second => second.g.visible)) { 
+result.push(second.stage); 
+}
 return result;
 };
 expect(collectMap()).toEqual([1]); 
     
     expect(game.player.back.count2).toBe(6);
-    game.press('e'); game.run(0.2); game.press('e', 'keyup');
+    game.press('e'); 
+game.run(0.2); 
+game.press('e', 'keyup');
     expect(game.player.back.count2).toBe(6);
     // at it, the tip says how, and E empties their arms into it, lid open
     game.placePlayer(market.at.x, market.at.z + 0.95);
     game.run(0.1);
     expect(elementById('tip').classList.contains('on')).toBe(true);
     expect(elementById('tip').textContent).toContain('Bin');
-    game.press('e'); game.run(0.1);
+    game.press('e'); 
+game.run(0.1);
     expect(game.player.back.count2).toBe(0);
     expect(market.open).toBeGreaterThan(0.5);
     game.press('e', 'keyup');
@@ -43,7 +48,9 @@ expect(collectMap()).toEqual([1]);
     expect(farm.g.visible).toBe(true);
     game.player.g.position.set(farm.at.x, farm.at.y, farm.at.z + 0.95);
     game.run(0.1);
-    game.press('e'); game.run(0.1); game.press('e', 'keyup');
+    game.press('e'); 
+game.run(0.1); 
+game.press('e', 'keyup');
     expect(game.player.back.count2).toBe(0);
 
     const ring = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, hands: { bowl: 3 } });
@@ -57,7 +64,9 @@ expect(collectMap()).toEqual([1]);
     ring.player.g.position.set(below.at.x + 0.95, below.at.y, below.at.z);
     ring.run(0.1);
     expect(ring.player.back.count2).toBe(3);
-    ring.press('e'); ring.run(0.1); ring.press('e', 'keyup');
+    ring.press('e'); 
+ring.run(0.1); 
+ring.press('e', 'keyup');
     expect(ring.player.back.count2).toBe(0);
   }, 30_000); // 10.8 s of 15 on CI under coverage
 
@@ -67,7 +76,8 @@ expect(collectMap()).toEqual([1]);
     const items = await import('../src/items');
     const bin = BINS[0];
     game.placePlayer(bin.at.x, bin.at.z + 0.95);
-    game.press('e'); game.run(0.1);
+    game.press('e'); 
+game.run(0.1);
     expect(game.player.back.count2).toBe(0);
     game.player.back.put(items.newFillet());
     game.run(0.5);
@@ -80,19 +90,25 @@ expect(collectMap()).toEqual([1]);
     const { BINS } = await import('../src/bin');
     const { PILE, pile } = await import('../src/stations');
     const items = await import('../src/items');
-    for (let i = 0; i < 4; i++) pile.put(items.newFillet());
+    for (let i = 0; i < 4; i++) {
+pile.put(items.newFillet());
+}
     const bin = BINS[0];
     // in reach of both the bin and the pile
     game.placePlayer(bin.at.x - 0.2, bin.at.z + 0.95);
-    game.press('e'); game.run(0.1); game.press('e', 'keyup');
+    game.press('e'); 
+game.run(0.1); 
+game.press('e', 'keyup');
     expect(game.player.back.count2).toBe(0);
     game.run(1);
     expect(game.player.back.count2).toBe(0);
     expect(pile.items.length).toBe(4);
     // out of the pile's reach, and back
-    game.placePlayer(PILE.x, PILE.z + 2.2); game.run(0.2);
+    game.placePlayer(PILE.x, PILE.z + 2.2); 
+game.run(0.2);
     expect(game.player.back.count2).toBe(0);
-    game.placePlayer(bin.at.x - 0.2, bin.at.z + 0.95); game.run(0.5);
+    game.placePlayer(bin.at.x - 0.2, bin.at.z + 0.95); 
+game.run(0.5);
     expect(game.player.back.count2).toBeGreaterThan(0);
   });
 
@@ -106,13 +122,16 @@ expect(collectMap()).toEqual([1]);
       layout2.keepOnFloor(other, layout2.walkable());
       expect([other.x, other.z]).toEqual([second.at.x, second.at.z]);
       expect(layout2.groundY({ point: second.at, down: second.down })).toBeCloseTo(second.at.y, 1);
-      if (!second.down) expect(Math.hypot(second.at.x - layout2.HATCH_AT.x, second.at.z - layout2.HATCH_AT.z)).toBeGreaterThanOrEqual(3);
+      if (!second.down) {
+expect(Math.hypot(second.at.x - layout2.HATCH_AT.x, second.at.z - layout2.HATCH_AT.z)).toBeGreaterThanOrEqual(3);
+}
     }
     // and none where a tile is bought (up top): standing on one never also offers a bin's E
     const { tiles } = await import('../src/unlocks');
     for (const bin2 of BINS.filter(bin3 => !bin3.down)) {
       for (const tile of tiles.filter(tile2 => tile2.stage <= 2 && tile2.stage >= bin2.stage && !tile2.menu)) {
-        const dx = Math.max(0, Math.abs(bin2.at.x - tile.x) - tile.half), dz = Math.max(0, Math.abs(bin2.at.z - tile.z) - tile.half);
+        const dx = Math.max(0, Math.abs(bin2.at.x - tile.x) - tile.half);
+const  dz = Math.max(0, Math.abs(bin2.at.z - tile.z) - tile.half);
         expect(Math.hypot(dx, dz), tile.id).toBeGreaterThan(1.1);
       }
     }

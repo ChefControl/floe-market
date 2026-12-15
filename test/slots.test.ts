@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { lineMultiplier, REEL, resultLine, startRound, type Sym } from '../src/slots';
 
 
-const stopAt = (...stops: number[]) => { let i = 0; return () => (stops[i++] + 0.5) / REEL.length; };
+const stopAt = (...stops: number[]) => { 
+let i = 0; 
+return () => (stops[i++] + 0.5) / REEL.length; 
+};
 
 const play = (stake: number, ...stops: number[]) => startRound(stake, 10_000, stopAt(...stops))!;
 
@@ -24,7 +27,13 @@ describe('the reel and what pays', () => {
 
   it('returns about 97% of what goes in, like the roulette wheel', () => {
     let back = 0;
-    for (let angle = 0; angle < 20; angle++) for (let index = 0; index < 20; index++) for (let distance = 0; distance < 20; distance++) back += lineMultiplier([REEL[angle], REEL[index], REEL[distance]]);
+    for (let angle = 0; angle < 20; angle++) {
+for (let index = 0; index < 20; index++) {
+for (let distance = 0; distance < 20; distance++) {
+back += lineMultiplier([REEL[angle], REEL[index], REEL[distance]]);
+}
+}
+}
     expect(back / 8000).toBeCloseTo(0.973, 3);
   });
 });
@@ -65,7 +74,10 @@ describe('a slots round', () => {
 
   it("won't start for nothing, or for more than the player has; all in is fine, and nothing spins for a refused stake", () => {
     let spun = 0;
-    const rng = () => { spun++; return 0; };
+    const rng = () => { 
+spun++; 
+return 0; 
+};
     expect(startRound(0, 100, rng)).toBeNull();
     expect(startRound(101, 100, rng)).toBeNull();
     expect(spun).toBe(0);

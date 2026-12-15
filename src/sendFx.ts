@@ -48,7 +48,16 @@ export function celebrate(kind: 'bug' | 'idea') {
   box.className = kind;
   box.hidden = false;
   const at = player.g.position;
-  if (kind === 'idea') setTimeout(chime, 520);
-  else { setTimeout(() => swish(at), 620); setTimeout(() => chop(at, 2), 900); }
-  done = setTimeout(() => { box.hidden = true; box.className = ''; box.innerHTML = ''; }, FX_MS);
+  if (kind === 'idea') {
+setTimeout(chime, 520);
+}
+  else { 
+setTimeout(() => swish(at), 620); 
+setTimeout(() => chop(at, 2), 900); 
+}
+  done = setTimeout(() => { 
+box.hidden = true; 
+box.className = ''; 
+box.innerHTML = ''; 
+}, FX_MS);
 }

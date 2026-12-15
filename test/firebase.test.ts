@@ -23,7 +23,9 @@ vi.mock('firebase/firestore', () => ({
   initializeFirestore: vi.fn(() => ({ name: 'db' })),
   doc: vi.fn((_db: unknown, col: string, id: string) => ({ path: `${col}/${id}` })),
   getDoc: vi.fn(async () => ({ exists: () => sdk.doc !== null, data: () => sdk.doc })),
-  setDoc: vi.fn(async (ref: unknown, data: unknown, opts?: unknown) => { sdk.set.push(opts ? [ref, data, opts] : [ref, data]); }),
+  setDoc: vi.fn(async (ref: unknown, data: unknown, opts?: unknown) => { 
+sdk.set.push(opts ? [ref, data, opts] : [ref, data]); 
+}),
   serverTimestamp: vi.fn(() => 'server-time'),
   collection: vi.fn((_db: unknown, col: string) => ({ col })),
   orderBy: vi.fn((field: string, dir: string) => ({ orderBy: [field, dir] })),
@@ -33,18 +35,32 @@ vi.mock('firebase/firestore', () => ({
   writeBatch: vi.fn(() => {
     const sets: unknown[] = [];
     return {
-      set: (ref: unknown, data: unknown, opts?: unknown) => { sets.push(opts ? [ref, data, opts] : [ref, data]); },
-      delete: (ref: unknown) => { sets.push([ref, 'deleted']); },
-      commit: async () => { sdk.batch.push(sets); },
+      set: (ref: unknown, data: unknown, opts?: unknown) => { 
+sets.push(opts ? [ref, data, opts] : [ref, data]); 
+},
+      delete: (ref: unknown) => { 
+sets.push([ref, 'deleted']); 
+},
+      commit: async () => { 
+sdk.batch.push(sets); 
+},
     };
   }),
   runTransaction: vi.fn(async (_db: unknown, fn: (tx: unknown) => Promise<void>) => fn({
     get: async () => ({ data: () => sdk.score }),
-    set: (ref: unknown, data: unknown) => { sdk.set.push([ref, data]); },
+    set: (ref: unknown, data: unknown) => { 
+sdk.set.push([ref, data]); 
+},
   })),
 }));
 
-beforeEach(() => { sdk.doc = null; sdk.set = []; sdk.score = undefined; sdk.scores = []; sdk.batch = []; });
+beforeEach(() => { 
+sdk.doc = null; 
+sdk.set = []; 
+sdk.score = undefined; 
+sdk.scores = []; 
+sdk.batch = []; 
+});
 
 describe('the Firebase backend', () => {
   it('signs in with Google and reports who is signed in', async () => {

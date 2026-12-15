@@ -9,8 +9,11 @@ const WITH_MUSHROOMS = true;
 describe('a bout', () => {
   it('the fans buy soup and sit down round the ring, the hungry go home, and the champion wins the local', async () => {
     const { g, fight, swarm, F } = await ring();
-    const crowd = fight.crowdNow(), mine = Math.ceil((crowd + 1) / 2);
-    for (let i = 0; i < mine; i++) fight.toStall(false);
+    const crowd = fight.crowdNow();
+const  mine = Math.ceil((crowd + 1) / 2);
+    for (let i = 0; i < mine; i++) {
+fight.toStall(false);
+}
     
     
     g.run(3);
@@ -28,7 +31,9 @@ describe('a bout', () => {
     const { BAR_SPOTS } = await import('../src/cellarPlan');
     for (let i = 0; i < 200 && swarm.swarm().ours < mine; i++) {
       g.run(0.1);
-      for (const point of swarm.turnedAt()) expect(Math.min(...BAR_SPOTS.map(point2 => Math.hypot(point.x - point2.x, point.z - point2.z)))).toBeLessThan(0.05);
+      for (const point of swarm.turnedAt()) {
+expect(Math.min(...BAR_SPOTS.map(point2 => Math.hypot(point.x - point2.x, point.z - point2.z)))).toBeLessThan(0.05);
+}
     }
     expect(swarm.swarm().ours).toBe(mine);
     expect(F().bout.fed).toBe(mine);
@@ -63,15 +68,22 @@ describe('a bout', () => {
   it('the fans go home at a walk, the hungry ones and the rest after the bout, never in a jump', async () => {
     const { g, fight, swarm, F } = await ring();
     const crowd = fight.crowdNow();
-    for (let i = 0; i < Math.ceil(crowd / 2); i++) fight.toStall(false);
+    for (let i = 0; i < Math.ceil(crowd / 2); i++) {
+fight.toStall(false);
+}
     const was = new Map<number, { x: number; z: number }>();
-    let fastest = 0, leaving = 0;
-    const DT = 0.05, end = F().bout.n + 1;
+    let fastest = 0;
+let  leaving = 0;
+    const DT = 0.05;
+const  end = F().bout.n + 1;
     for (let i = 0; i < 4000 && F().bout.n <= end; i++) {
       g.run(DT);
       for (const item of swarm.whereabouts()) {
         const point = was.get(item.key);
-        if (item.out && point) { fastest = Math.max(fastest, Math.hypot(item.x - point.x, item.z - point.z) / DT); leaving++; }
+        if (item.out && point) { 
+fastest = Math.max(fastest, Math.hypot(item.x - point.x, item.z - point.z) / DT); 
+leaving++; 
+}
         was.set(item.key, { x: item.x, z: item.z });
       }
     }
@@ -87,28 +99,43 @@ describe('the crowd', () => {
     F().stall.length = 0;
     await overHall();
     const heard = new Set<string>();
-    for (let i = 0; i < 120 && F().bout.phase === 'prep'; i++) { g.run(0.1); swarm.said().forEach(text => heard.add(text)); }
+    for (let i = 0; i < 120 && F().bout.phase === 'prep'; i++) { 
+g.run(0.1); 
+swarm.said().forEach(text => heard.add(text)); 
+}
     expect([...heard].some(text => /chanko|soup|starving|chef/i.test(text))).toBe(true);
     expect(swarm.said().length).toBeLessThanOrEqual(4);
     // fed, they're happier about it
-    for (let i = 0; i < 30; i++) fight.toStall(false);
+    for (let i = 0; i < 30; i++) {
+fight.toStall(false);
+}
     g.runUntil(() => F().bout.phase === 'prep' && F().bout.fed > 5, 60);
     heard.clear();
-    for (let i = 0; i < 100 && F().bout.phase === 'prep'; i++) { g.run(0.1); swarm.said().forEach(text => heard.add(text)); }
+    for (let i = 0; i < 100 && F().bout.phase === 'prep'; i++) { 
+g.run(0.1); 
+swarm.said().forEach(text => heard.add(text)); 
+}
     expect(heard.size).toBeGreaterThan(0);
   });
 
   it("only fans you can see say anything: with the view turned away from the hall, no bubbles", async () => {
     const { g, swarm, F } = await ring();
     F().stall.length = 0;
-    const { camera } = await import('../src/render'), { RING } = await import('../src/cellar');
+    const { camera } = await import('../src/render');
+const  { RING } = await import('../src/cellar');
     camera.position.set(RING.x + 500, RING.y + 70, RING.z);
     camera.lookAt(RING.x + 600, RING.y, RING.z);
     camera.updateMatrixWorld();
-    for (let i = 0; i < 60; i++) { g.run(0.1); expect(swarm.said()).toEqual([]); }
+    for (let i = 0; i < 60; i++) { 
+g.run(0.1); 
+expect(swarm.said()).toEqual([]); 
+}
     await overHall();
     const heard = new Set<string>();
-    for (let i = 0; i < 80 && !heard.size; i++) { g.run(0.1); swarm.said().forEach(text => heard.add(text)); }
+    for (let i = 0; i < 80 && !heard.size; i++) { 
+g.run(0.1); 
+swarm.said().forEach(text => heard.add(text)); 
+}
     expect(heard.size).toBeGreaterThan(0);
   });
 });
@@ -122,7 +149,9 @@ describe('the swarm and the watch spot', () => {
     expect(swarm.swarm().shadows).toBe(true);
     const collectMap = () => {
 const result = [];
-for (const [point] of swarm.ways().filter(point => point.length === 1)) { result.push(point); }
+for (const [point] of swarm.ways().filter(point => point.length === 1)) { 
+result.push(point); 
+}
 return result;
 };
 const stood = collectMap();
@@ -142,14 +171,17 @@ const stood = collectMap();
       hires: { washer: true, salter: true, picker: true, attendant: true, cook: true },
       lines: { rice: { n: 6, up: 1 }, fish: { n: 6, up: 1 }, mush: { n: 6, up: 1 } },
     } });
-    const dt = 1 / 60, was = new Map<number, { x: number; z: number; seen: number }>();
+    const dt = 1 / 60;
+const  was = new Map<number, { x: number; z: number; seen: number }>();
     let fastest = 0;
     for (let i = 0; i < 20 / dt; i++) {
       g.run(dt, dt);
       for (const item of swarm.whereabouts()) {
         const point = was.get(item.key);
         // (from half a second after they're first seen: a new fan is set in place in their tunnel before they set off)
-        if (point && point.seen > 0.5) fastest = Math.max(fastest, Math.hypot(item.x - point.x, item.z - point.z) / dt);
+        if (point && point.seen > 0.5) {
+fastest = Math.max(fastest, Math.hypot(item.x - point.x, item.z - point.z) / dt);
+}
         was.set(item.key, { x: item.x, z: item.z, seen: (point?.seen ?? 0) + dt });
       }
     }
@@ -160,7 +192,9 @@ const stood = collectMap();
   it('a bowl sold waits on the soup square for the fan who bought it, and hops to them when they get there', async () => {
     const { g, swarm, fight, F } = await ring();
     const { barShows } = await import('../src/ringKitchen');
-    for (let i = 0; i < 10; i++) fight.toStall(false);
+    for (let i = 0; i < 10; i++) {
+fight.toStall(false);
+}
     // (sold: it stays out on its counter while its fan walks up)
     g.runUntil(() => fight.sold.n > 0 && swarm.heading() > 0, 20);
     g.run(1 / 60);
@@ -175,8 +209,11 @@ const stood = collectMap();
 
   it('each fan served steps up to a free spot of their own round the soup square, walking round it, never through it', async () => {
     const { g, swarm, plan, fight, F } = await ring();
-    for (let i = 0; i < fight.STALL_CAP; i++) fight.toStall(false);
-    const { BAR, BAR_SPOTS } = plan, at = new Set<number>();
+    for (let i = 0; i < fight.STALL_CAP; i++) {
+fight.toStall(false);
+}
+    const { BAR, BAR_SPOTS } = plan;
+const  at = new Set<number>();
     const inBar = (x: number, z: number) => x > BAR.x0 + 0.02 && x < BAR.x1 - 0.02 && z > BAR.z0 + 0.02 && z < BAR.z1 - 0.02;
     for (let i = 0; i < 900 && F().bout.phase === 'prep'; i++) {
       g.run(1 / 30, 1 / 30);
@@ -188,9 +225,11 @@ const stood = collectMap();
       // (round the square to their spot and on to their seat, never across its counters nor into it)
       for (const way of swarm.ways()) {
         for (let j = 1; j < way.length; j++) {
-          const first = way[j - 1], second = way[j];
+          const first = way[j - 1];
+const  second = way[j];
           for (let time = 0; time <= 20; time++) {
-            const x = first.x + (second.x - first.x) * time / 20, z = first.z + (second.z - first.z) * time / 20;
+            const x = first.x + (second.x - first.x) * time / 20;
+const  z = first.z + (second.z - first.z) * time / 20;
             expect(inBar(x, z), `${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
           }
         }
@@ -201,12 +240,16 @@ const stood = collectMap();
     expect(at.size).toBeGreaterThanOrEqual(5);
     const collectMap2 = () => {
 const result: ("n" | "w")[] = [];
-for (const point2 of [...at].map(factor2 => BAR_SPOTS[factor2])) { result.push(point2.z < BAR.z0 ? 'n' : 'w'); }
+for (const point2 of [...at].map(factor2 => BAR_SPOTS[factor2])) { 
+result.push(point2.z < BAR.z0 ? 'n' : 'w'); 
+}
 return result;
 };
 const sides = new Set(collectMap2());
     expect(sides.size).toBeGreaterThanOrEqual(2);
-    for (const point2 of BAR_SPOTS) expect(plan.fromBar(point2)).toBeCloseTo(0.35, 5);
+    for (const point2 of BAR_SPOTS) {
+expect(plan.fromBar(point2)).toBeCloseTo(0.35, 5);
+}
   });
 
   it('the soup square closes in the hearth room\'s doorway: you serve from inside it and leave through the hearth room', async () => {
@@ -217,13 +260,21 @@ const sides = new Set(collectMap2());
     for (const point of BAR_PLACES) {
       expect(plan.fromBar(point)).toBe(0);
       expect(plan.inSquare(point)).toBe(false);
-      for (const point2 of BAR_PLACES) if (point2 !== point) expect(Math.hypot(point.x - point2.x, point.z - point2.z)).toBeGreaterThan(0.25);
+      for (const point2 of BAR_PLACES) {
+if (point2 !== point) {
+expect(Math.hypot(point.x - point2.x, point.z - point2.z)).toBeGreaterThan(0.25);
+}
+}
     }
     // the pad's inside it; walking out west or north stops at the counters, and south at the arena's wall
     expect(plan.inSquare(BAR_PAD)).toBe(true);
     for (const [dx, dz] of [[-1, 0], [0, -1], [0, 1]]) {
       g.player.g.position.set(BAR_PAD.x, cellar.CY, BAR_PAD.z);
-      for (let i = 0; i < 90; i++) { g.player.g.position.x += dx * 0.05; g.player.g.position.z += dz * 0.05; g.run(1 / 60); }
+      for (let i = 0; i < 90; i++) { 
+g.player.g.position.x += dx * 0.05; 
+g.player.g.position.z += dz * 0.05; 
+g.run(1 / 60); 
+}
       const position2 = g.player.g.position;
       expect(position2.x).toBeGreaterThan(BAR.x0 + BAR.d);
       expect(position2.z).toBeGreaterThan(BAR.z0 + BAR.d);
@@ -231,7 +282,10 @@ const sides = new Set(collectMap2());
     }
     // and in from the hearth room through its doorway
     g.player.g.position.set(g.layout.KITCHEN.x0 + 0.6, cellar.CY, 5.5);
-    for (let i = 0; i < 120 && !plan.inSquare({ x: g.player.g.position.x, z: g.player.g.position.z }); i++) { g.player.g.position.x -= 0.05; g.run(1 / 60); }
+    for (let i = 0; i < 120 && !plan.inSquare({ x: g.player.g.position.x, z: g.player.g.position.z }); i++) { 
+g.player.g.position.x -= 0.05; 
+g.run(1 / 60); 
+}
     expect(plan.inSquare({ x: g.player.g.position.x, z: g.player.g.position.z })).toBe(true);
     // the crew's way from it to the ring's gong goes back through the hearth room and round by the landing
     const way = cellar.cellarWay(BAR_PAD, plan.GONG_PAD).map(point3 => cellar.roomAt(point3));
@@ -244,10 +298,17 @@ const sides = new Set(collectMap2());
 
   it('the flap at the west counter\'s south end lifts for the player, right up at it, lets them through, and shuts after them', async () => {
     const { g, cellar, plan } = await ring();
-    const { BAR, FLAP } = plan, point = g.player.g.position, z = (FLAP.z0 + FLAP.z1) / 2 + 0.1, edge = BAR.x0 - 0.22;
+    const { BAR, FLAP } = plan;
+const  point = g.player.g.position;
+const  z = (FLAP.z0 + FLAP.z1) / 2 + 0.1;
+const  edge = BAR.x0 - 0.22;
     // nothing's set out on it, and no fan steps up to buy at it
-    for (const point2 of plan.BAR_PLACES) expect(point2.x > BAR.x0 + BAR.d || point2.z < FLAP.z0).toBe(true);
-    for (const point3 of plan.BAR_SPOTS) expect(point3.z).toBeLessThan(FLAP.z0);
+    for (const point2 of plan.BAR_PLACES) {
+expect(point2.x > BAR.x0 + BAR.d || point2.z < FLAP.z0).toBe(true);
+}
+    for (const point3 of plan.BAR_SPOTS) {
+expect(point3.z).toBeLessThan(FLAP.z0);
+}
     // a couple of steps away from it, it stays shut
     point.set(BAR.x0 - cellar.FLAP_REACH.out - 0.3, cellar.CY, z);
     g.run(1);
@@ -271,12 +332,20 @@ const sides = new Set(collectMap2());
     for (let i = 0; i < 120 && !plan.inSquare(point); i++) {
       point.x += 0.05;
       g.run(1 / 60);
-      if (!cellar.flapOpen()) { expect(point.x).toBeLessThanOrEqual(edge + 1e-6); if (point.x >= edge - 1e-6) held++; }
+      if (!cellar.flapOpen()) { 
+expect(point.x).toBeLessThanOrEqual(edge + 1e-6); 
+if (point.x >= edge - 1e-6) {
+held++;
+} 
+}
     }
     expect(held).toBe(0);
     expect(plan.inSquare(point)).toBe(true);
     // and back out the same way
-    for (let i = 0; i < 90 && point.x > BAR.x0 - 0.5; i++) { point.x -= 0.05; g.run(1 / 60); }
+    for (let i = 0; i < 90 && point.x > BAR.x0 - 0.5; i++) { 
+point.x -= 0.05; 
+g.run(1 / 60); 
+}
     expect(point.x).toBeLessThanOrEqual(BAR.x0 - 0.5);
     // even open, it's never a way through for the fans or the crew; and it shuts once the player's away
     point.set(BAR.x0 + BAR.d / 2, cellar.CY, z);
@@ -291,19 +360,29 @@ const sides = new Set(collectMap2());
   it('a boss\'s crowd walks round the ring, the stands and the soup bar to its seats, never through them', async () => {
     const { g, fight, swarm, cellar, F } = await ring({ ring: { tier: 2 } });
     expect(fight.ringGong()).toBe(true);
-    g.runUntil(() => { while (F().rush!.turned + F().stall.length < 51 && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
+    g.runUntil(() => { 
+while (F().rush!.turned + F().stall.length < 51 && fight.toStall(false)){
+;
+} 
+return F().rush!.done; 
+}, 31 + fight.WALK_IN);
     g.run(0.3);
-    const aRENA = g.layout.ARENA, boxes = cellar.cellarBoxes().filter(([cx, cz, hx, hz]) => cx + hx > aRENA.x0 && cx - hx < aRENA.x1 && cz + hz > aRENA.z0 && cz - hz < aRENA.z1);
+    const aRENA = g.layout.ARENA;
+const  boxes = cellar.cellarBoxes().filter(([cx, cz, hx, hz]) => cx + hx > aRENA.x0 && cx - hx < aRENA.x1 && cz + hz > aRENA.z0 && cz - hz < aRENA.z1);
     const inside = (x: number, z: number) => boxes.some(([cx, cz, hx, hz]) => Math.abs(x - cx) < hx - 0.02 && Math.abs(z - cz) < hz - 0.02);
     let legs = 0;
     for (const way of swarm.ways()) {
       for (let i = 1; i < way.length; i++) {
-        const point = way[i - 1], second = way[i];
+        const point = way[i - 1];
+const  second = way[i];
         // (stepping down off a bench, or up onto one, is the only way into a stand's footprint)
-        if (inside(point.x, point.z) || inside(second.x, second.z)) continue;
+        if (inside(point.x, point.z) || inside(second.x, second.z)) {
+continue;
+}
         legs++;
         for (let index = 0; index <= 30; index++) {
-          const x = point.x + (second.x - point.x) * index / 30, z = point.z + (second.z - point.z) * index / 30;
+          const x = point.x + (second.x - point.x) * index / 30;
+const  z = point.z + (second.z - point.z) * index / 30;
           expect(inside(x, z), `${x.toFixed(2)}, ${z.toFixed(2)} on ${JSON.stringify(way.map(point2 => [+point2.x.toFixed(2), +point2.z.toFixed(2)]))}`).toBe(false);
           expect(x > aRENA.x0 && x < aRENA.x1 && z > aRENA.z0 && z < aRENA.z1).toBe(true);
         }
@@ -323,7 +402,8 @@ const sides = new Set(collectMap2());
     expect(gong.watching()).toBe(true);
     expect(stage.view.zoom).toBeLessThan(stage.CELLAR_ZOOM);
     // aimed as ever, 0.4 m up: main.ts aims a little over the player's feet, and at the middle of anything else
-    const { k, focus } = stage.view, feet = g.player.g.position.y;
+    const { k, focus } = stage.view;
+const  feet = g.player.g.position.y;
     expect(feet + (focus.y - feet) * k + 0.4 * (1 - k)).toBeCloseTo(cellar.CY + 0.4, 5);
     // (and the strip along the top, the champion against tonight's local)
     expect($('rush').hidden).toBe(false);
@@ -338,7 +418,10 @@ const sides = new Set(collectMap2());
   it('bouts go on between boss nights: the fans buy soup, sit, the fight, and the result', async () => {
     const { g, fight, F } = await ring();
     const seen = new Set<string>();
-    g.runUntil(() => { seen.add(F().bout.phase); return F().bout.n >= 1 && F().bout.phase === 'prep'; }, fight.BOUT.prep + fight.BOUT.sit + fight.BOUT.fight + fight.BOUT.pay + 5);
+    g.runUntil(() => { 
+seen.add(F().bout.phase); 
+return F().bout.n >= 1 && F().bout.phase === 'prep'; 
+}, fight.BOUT.prep + fight.BOUT.sit + fight.BOUT.fight + fight.BOUT.pay + 5);
     expect([...seen]).toEqual(['prep', 'sit', 'fight', 'pay']);
   });
 });
@@ -503,7 +586,10 @@ describe('the wrestlers', () => {
     // (today's pair stood 0.9 apart, inside each other: these meet chest to chest and no closer)
     g.runUntil(() => F().bout.phase === 'fight', 2);
     let closest = Infinity;
-    for (let time = 0; time < fight.BOUT.fight - 0.1; time += 0.05) { g.run(0.05); closest = Math.min(closest, apart()); }
+    for (let time = 0; time < fight.BOUT.fight - 0.1; time += 0.05) { 
+g.run(0.05); 
+closest = Math.min(closest, apart()); 
+}
     expect(closest).toBeGreaterThan(1);
     // the local goes over the hawser on the west and down off the ring by the pallets; the champion stays up on it
     g.runUntil(() => F().bout.phase === 'pay', 1);
@@ -518,12 +604,24 @@ describe('the wrestlers', () => {
     const { LOOKS } = await import('../src/creatures');
     const { pose } = await import('../src/rikishi');
     const { rival } = dohyo.ring;
-    const meshes = () => { let count2 = 0; rival.traverse(object => { if ((object as { isMesh?: boolean }).isMesh) count2++; }); return count2; };
-    rival.dress(0x2C3A6B); rival.setWeight(150);
+    const meshes = () => { 
+let count2 = 0; 
+rival.traverse(object => { 
+if ((object as { isMesh?: boolean }).isMesh) {
+count2++;
+} 
+}); 
+return count2; 
+};
+    rival.dress(0x2C3A6B); 
+rival.setWeight(150);
     const man = meshes();
     const luck = Math.random;
     let rolled = 0;
-    Math.random = () => { rolled++; return luck(); };
+    Math.random = () => { 
+rolled++; 
+return luck(); 
+};
     try {
       for (const second of fight.BOSSES) {
         rival.dressAs(LOOKS[second.kind!], 180);
@@ -531,16 +629,21 @@ describe('the wrestlers', () => {
         // his own head, claws, tentacles, fins: more parts than a man's
         expect(meshes()).toBeGreaterThan(man);
       }
-    } finally { Math.random = luck; }
+    } finally { 
+Math.random = luck; 
+}
     expect(rolled).toBe(0);
     // Fukure blows up a third bigger when he's angry
     rival.dressAs(LOOKS.puffer, 200);
     rival.puffTo = 1;
-    for (let i = 0; i < 30; i++) rival.apply(pose(), 1 / 30);
+    for (let i = 0; i < 30; i++) {
+rival.apply(pose(), 1 / 30);
+}
     expect(rival.chestAt.scale.x).toBeGreaterThan(1.25);
     expect(rival.girth).toBeGreaterThan(rival.item * 1.25);
     // and a local is a plain wrestler again
-    rival.dress(0x2C3A6B); rival.setWeight(150);
+    rival.dress(0x2C3A6B); 
+rival.setWeight(150);
     expect(rival.kind).toBeUndefined();
     expect(meshes()).toBe(man);
     expect(rival.chestAt.scale.x).toBe(1);

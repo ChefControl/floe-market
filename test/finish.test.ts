@@ -16,12 +16,26 @@ async function wonBy(count: number) {
   game.player.g.position.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
   const compute = () => fight.currentFight();
   expect(fight.ringGong()).toBe(true);
-  game.runUntil(() => { while (compute().rush!.turned + compute().stall.length < count && fight.toStall(false)); return compute().rush!.done; }, 31 + fight.WALK_IN);
+  game.runUntil(() => { 
+while (compute().rush!.turned + compute().stall.length < count && fight.toStall(false)){
+;
+} 
+return compute().rush!.done; 
+}, 31 + fight.WALK_IN);
   expect(compute().rush).toMatchObject({ turned: count, win: true });
   game.runUntil(() => compute().bout.phase === 'fight', 10);
-  const key = (key2: string) => { game.press(key2); game.run(1 / 60); game.press(key2, 'keyup'); };
+  const key = (key2: string) => { 
+game.press(key2); 
+game.run(1 / 60); 
+game.press(key2, 'keyup'); 
+};
   
-  const mash = (count2: number, rate: number) => { for (let i = 0; i < count2; i++) { key(' '); game.run(1 / rate - 1 / 60); } };
+  const mash = (count2: number, rate: number) => { 
+for (let i = 0; i < count2; i++) { 
+key(' '); 
+game.run(1 / rate - 1 / 60); 
+} 
+};
   return { g: game, fight, gong, dohyo, F: compute, key, mash };
 }
 
@@ -32,7 +46,12 @@ async function lostBy(count: number) {
   game.player.g.position.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
   const compute = () => fight.currentFight();
   expect(fight.ringGong()).toBe(true);
-  game.runUntil(() => { while (compute().rush!.turned + compute().stall.length < count && fight.toStall(false)); return compute().rush!.done; }, 31 + fight.WALK_IN);
+  game.runUntil(() => { 
+while (compute().rush!.turned + compute().stall.length < count && fight.toStall(false)){
+;
+} 
+return compute().rush!.done; 
+}, 31 + fight.WALK_IN);
   expect(compute().rush).toMatchObject({ turned: count, win: false });
   return { g: game, fight, F: compute };
 }
@@ -157,15 +176,19 @@ describe('the finish', () => {
     expect(elementById('finIcon').className).toBe('push finger');
     ev('pointerdown', 500, elementById('watchGo'));
     expect(fin2.n).toBe(0);
-    ev('pointerdown', 500); ev('pointerup', 500);
+    ev('pointerdown', 500); 
+ev('pointerup', 500);
     expect(fin2.n).toBeGreaterThan(0.9);
     g.runUntil(() => fight.slamOn(), fight.FINISH.settle + fight.FINISH.push + 6);
     expect(elementById('finIcon').className).toBe('slam finger');
     // (a swipe up: nothing)
-    ev('pointerdown', 500); ev('pointermove', 420); ev('pointerup', 420);
+    ev('pointerdown', 500); 
+ev('pointermove', 420); 
+ev('pointerup', 420);
     expect(fin2.step).toBe('move');
     g.runUntil(() => fin2.held >= 0, 2);
-    ev('pointerdown', 400); ev('pointermove', 480);
+    ev('pointerdown', 400); 
+ev('pointermove', 480);
     expect(fin2.slam).toBe(2);
   }, 30_000);
 });

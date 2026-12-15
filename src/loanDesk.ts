@@ -24,8 +24,12 @@ const UPD_LOANS_STAGE_N_VALUE = 3;
 
 
 const elementById = (id: string) => document.getElementById(id)!;
-const panel = elementById('loans'), msg = elementById('loansMsg'), pick = elementById('loansPick'), amount = elementById('loansAmount') as HTMLInputElement;
-const borrowBtn = elementById('loansBorrow') as HTMLButtonElement, repayBtn = elementById('loansRepay') as HTMLButtonElement;
+const panel = elementById('loans');
+const  msg = elementById('loansMsg');
+const  pick = elementById('loansPick');
+const  amount = elementById('loansAmount') as HTMLInputElement;
+const borrowBtn = elementById('loansBorrow') as HTMLButtonElement;
+const  repayBtn = elementById('loansRepay') as HTMLButtonElement;
 
 const fmt = (color: number) => `🐡 ${Math.ceil(color - 1e-6).toLocaleString('en-US')}`;
 
@@ -34,12 +38,15 @@ const CUT = `${Math.round(SHARE * 100)}%`;
 
 const wanted = () => Number(amount.value);
 function refresh() {
-  const out = owed() > 0, max = maxLoan();
+  const out = owed() > 0;
+const  max = maxLoan();
   pick.hidden = borrowBtn.hidden = out;
   repayBtn.hidden = !out;
   if (amount.max !== String(max)) {
     // (a new limit: the slider goes up to it, and starts there)
-    amount.min = String(LOAN_FLOOR); amount.step = String(LOAN_STEP); amount.max = String(max);
+    amount.min = String(LOAN_FLOOR); 
+amount.step = String(LOAN_STEP); 
+amount.max = String(max);
     amount.value = String(max);
   }
   borrowBtn.textContent = `Borrow ${fmt(wanted())} · Return ${fmt(payBack(wanted()))}`;
@@ -51,7 +58,9 @@ amount.addEventListener('input', () => refresh());
 
 
 export function takeLoan(count = wanted()) {
-  if (!canBorrow(count)) return false;
+  if (!canBorrow(count)) {
+return false;
+}
   const lent = borrow(count);
   addMoney(lent * CHIP);
   coin();
@@ -63,7 +72,9 @@ export function takeLoan(count = wanted()) {
 
 export function payLoan() {
   const paid = repay(wallet.money / CHIP);
-  if (!paid) return false;
+  if (!paid) {
+return false;
+}
   wallet.money -= paid * CHIP;
   coin();
   say('Paid in full. Always a pleasure.');
@@ -75,7 +86,9 @@ repayBtn.addEventListener('click', () => payLoan());
 
 
 let say: (text: string) => void = () => {};
-export function harrySays(callback: (text: string) => void) { say = callback; }
+export function harrySays(callback: (text: string) => void) { 
+say = callback; 
+}
 
 
 export const ABOUT = [
@@ -87,7 +100,9 @@ export const ABOUT = [
 const harry2 = DESKS.harry;
 // (built with dice of its own, so the game's luck, which three.js draws on to name what it makes, is where it was)
 const pad = apart(() => gamePad({ at: BOOTH_PADS.harry, icon: '💰', panel, height: {
-  opened() { refresh(); },
+  opened() { 
+refresh(); 
+},
   closed() {},
   greet() {},
   live: () => false,
@@ -103,19 +118,30 @@ pad.enable();
 pad.mark.removeFromParent();
 
 // ---------- the IOU in the HUD ----------
-const iou = elementById('iou'), iouN = elementById('iouN'), iouLeft = elementById('iouLeft'), iouBar = elementById('iouBar');
+const iou = elementById('iou');
+const  iouN = elementById('iouN');
+const  iouLeft = elementById('iouLeft');
+const  iouBar = elementById('iouBar');
 
-let shown = '', shownPanel = '', inside = false, wasOwed = 0;
+let shown = '';
+let  shownPanel = '';
+let  inside = false;
+let  wasOwed = 0;
 
 
 export function updLoans(dt: number) {
   const inNow = level.down && found.den && inUndertow(player.g.position);
-  if (inNow && !inside) freezeLimit();
+  if (inNow && !inside) {
+freezeLimit();
+}
   inside = inNow;
   if (pad.upd(dt) && !panel.hidden) {
     // (what's owed goes down as he takes his share, and the wallet changes as the stall sells)
     const key = `${maxLoan()}|${Math.ceil(owed())}|${Math.floor(wallet.money / CHIP)}`;
-    if (key !== shownPanel) { shownPanel = key; refresh(); }
+    if (key !== shownPanel) { 
+shownPanel = key; 
+refresh(); 
+}
   }
   const out = stage.n === OUT_STAGE_N_VALUE && owed() > 0;
   const key = out ? `${Math.ceil(owed())}|${owedAtFirst()}` : '';

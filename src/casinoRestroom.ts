@@ -28,7 +28,9 @@ const WAILING_WIDTH_THRESHOLD = 0.5;
 const UPD_CRY_TIME_THRESHOLD = 0.25;
 
 
-const GOLD = 0xE3B23C, PANEL = 0xF4EFE6, PORCELAIN = 0xFBFBF8;
+const GOLD = 0xE3B23C;
+const  PANEL = 0xF4EFE6;
+const  PORCELAIN = 0xFBFBF8;
 
 export const STALL = { x0: 2.0, x1: SALON.x1 - 0.06, z0: 1.45, z1: SALON.side - 0.06, h: 1.7 };
 
@@ -54,30 +56,42 @@ const SAY_EVERY = 1.1;
 
 const PUDDLE = { r: 0.62, seepAt: 2.5, dry: 25 };
 // Tears in flight at most, and how often they come while wailing and while the hands are over the face.
-const DROPS = 32, GRAVITY = 9.8, WAIL_EVERY = 0.035, DRIP_EVERY = 0.22;
+const DROPS = 32;
+const  GRAVITY = 9.8;
+const  WAIL_EVERY = 0.035;
+const  DRIP_EVERY = 0.22;
 
 
 function build(group: Group) {
   const { x0, x1, z0, z1, h } = STALL;
   // the partitions: cream panels capped in gold, the west one with a gap for the door and a header over it
-  const panels: Part[] = [], trim: Part[] = [];
+  const panels: Part[] = [];
+const  trim: Part[] = [];
   const along = ({ xa, xb, z, y0, y1 }: { xa: number; xb: number; z: number; y0: number; y1: number }) =>
     panels.push({ geo: G.box, at: [(xa + xb) / 2, UPPER + (y0 + y1) / 2, z], scale: [xb - xa, y1 - y0, 0.06] });
   const across = ({ za, zb, x, y0, y1 }: { za: number; zb: number; x: number; y0: number; y1: number }) =>
     panels.push({ geo: G.box, at: [x, UPPER + (y0 + y1) / 2, (za + zb) / 2], scale: [0.06, y1 - y0, zb - za] });
   along({ xa: x0 - 0.03, xb: x1, z: z0, y0: 0, y1: h });
-  across({ za: z0, zb: DOOR.z0, x: x0, y0: 0, y1: h }); across({ za: DOOR.z1, zb: z1, x: x0, y0: 0, y1: h }); across({ za: DOOR.z0, zb: DOOR.z1, x: x0, y0: DOOR.h + 0.03, y1: h });
+  across({ za: z0, zb: DOOR.z0, x: x0, y0: 0, y1: h }); 
+across({ za: DOOR.z1, zb: z1, x: x0, y0: 0, y1: h }); 
+across({ za: DOOR.z0, zb: DOOR.z1, x: x0, y0: DOOR.h + 0.03, y1: h });
   trim.push({ geo: G.box, at: [(x0 + x1) / 2 - 0.02, UPPER + h + 0.02, z0], scale: [x1 - x0 + 0.05, 0.04, 0.09] });
   trim.push({ geo: G.box, at: [x0, UPPER + h + 0.02, (z0 + z1) / 2], scale: [0.09, 0.04, z1 - z0 + 0.05] });
   group.add(mesh({ geo: bake(panels), material: PANEL, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(trim), material: GOLD }));
   // the tiled floor inside
   const { tex: tex2 } = canvasTex(64, 64, (context, scale2) => {
-    context.fillStyle = '#F4F7F8'; context.fillRect(0, 0, scale2, scale2);
-    context.fillStyle = '#C9D9DF'; context.fillRect(0, 0, scale2 / 2, scale2 / 2); context.fillRect(scale2 / 2, scale2 / 2, scale2 / 2, scale2 / 2);
+    context.fillStyle = '#F4F7F8'; 
+context.fillRect(0, 0, scale2, scale2);
+    context.fillStyle = '#C9D9DF'; 
+context.fillRect(0, 0, scale2 / 2, scale2 / 2); 
+context.fillRect(scale2 / 2, scale2 / 2, scale2 / 2, scale2 / 2);
   });
-  tex2.wrapS = tex2.wrapT = RepeatWrapping; tex2.repeat.set((x1 - x0) / 0.5, (z1 - z0) / 0.5);
+  tex2.wrapS = tex2.wrapT = RepeatWrapping; 
+tex2.repeat.set((x1 - x0) / 0.5, (z1 - z0) / 0.5);
   const floor = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), new MeshLambertMaterial({ map: tex2 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set((x0 + x1) / 2, UPPER + 0.004, (z0 + z1) / 2); floor.receiveShadow = true;
+  floor.rotation.x = -Math.PI / 2; 
+floor.position.set((x0 + x1) / 2, UPPER + 0.004, (z0 + z1) / 2); 
+floor.receiveShadow = true;
   group.add(floor);
   
   
@@ -100,23 +114,36 @@ function build(group: Group) {
   group.add(mesh({ geo: bake(white), material: PORCELAIN, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(gold), material: GOLD }));
   group.add(mesh({ geo: bake([{ geo: G.cyl, at: [SINK.x, UPPER + 1.3, z0 + 0.042], rot: [Math.PI / 2, 0, 0], scale: [0.18, 0.01, 0.18] }]), material: 0xBFD4DC }));
   // the door, on its hinge, with a gold knob each side and the 😢 on the outside
-  const door = new Group(); door.position.set(x0, UPPER, DOOR.z1); group.add(door);
+  const door = new Group(); 
+door.position.set(x0, UPPER, DOOR.z1); 
+group.add(door);
   const width = DOOR.z1 - DOOR.z0 - 0.02;
   door.add(mesh({ geo: bake([{ geo: G.box, at: [0, 0.04 + DOOR.h / 2, -width / 2 - 0.01], scale: [0.04, DOOR.h - 0.04, width] }]), material: PANEL, x: 0, y: 0, z: 0, cast: true }));
   door.add(mesh({ geo: bake([-1, 1].map(scale2 => ({ geo: G.sphere, at: [scale2 * 0.04, 0.85, -width + 0.08] as Part['at'], scale: [0.03, 0.03, 0.03] as Part['scale'] }))), material: GOLD }));
   const sign = new Mesh(new PlaneGeometry(0.22, 0.22), new MeshBasicMaterial({ map: badge(), transparent: true }));
-  sign.position.set(-0.025, 1.25, -width / 2 - 0.01); sign.rotation.y = -Math.PI / 2; door.add(sign);
+  sign.position.set(-0.025, 1.25, -width / 2 - 0.01); 
+sign.rotation.y = -Math.PI / 2; 
+door.add(sign);
   // the pad in front of the door
   const pad = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '😢' }));
-  pad.mesh.position.set(PAD.x, UPPER + 0.01, PAD.z); group.add(pad.mesh);
+  pad.mesh.position.set(PAD.x, UPPER + 0.01, PAD.z); 
+group.add(pad.mesh);
   // the puddle: on the floor in front of the toilet, and the bit that seeps out under the door
   const wet = new MeshLambertMaterial({ color: 0x8FD6F5, transparent: true, opacity: 0, depthWrite: false });
   const disc = new CircleGeometry(1, 20);
-  const pool = mesh({ geo: disc, material: wet, x: SIT.x - 0.35, y: UPPER + 0.012, z: TOILET.z }), seep = mesh({ geo: disc, material: wet, x: x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });
-  for (const mesh2 of [pool, seep]) { mesh2.rotation.x = -Math.PI / 2; mesh2.visible = false; mesh2.receiveShadow = false; group.add(mesh2); }
+  const pool = mesh({ geo: disc, material: wet, x: SIT.x - 0.35, y: UPPER + 0.012, z: TOILET.z });
+const  seep = mesh({ geo: disc, material: wet, x: x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });
+  for (const mesh2 of [pool, seep]) { 
+mesh2.rotation.x = -Math.PI / 2; 
+mesh2.visible = false; 
+mesh2.receiveShadow = false; 
+group.add(mesh2); 
+}
   // the tears: one mesh for them all, drawn where each is
   const tears = new InstancedMesh(new SphereGeometry(0.038, 6, 4), new MeshBasicMaterial({ color: 0x6FD0FF }), DROPS);
-  tears.count = 0; tears.frustumCulled = false; tears.userData.noBatch = true;
+  tears.count = 0; 
+tears.frustumCulled = false; 
+tears.userData.noBatch = true;
   scene.add(tears);
   return { door, pad, wet, pool, seep, tears, sobs: speaker(player.g, 1.75) };
 }
@@ -124,7 +151,10 @@ function build(group: Group) {
 
 function badge(): CanvasTexture {
   const { tex } = canvasTex(64, 64, (context, width) => {
-    context.fillStyle = '#E3B23C'; context.beginPath(); context.arc(width / 2, width / 2, width / 2 - 1, 0, Math.PI * 2); context.fill();
+    context.fillStyle = '#E3B23C'; 
+context.beginPath(); 
+context.arc(width / 2, width / 2, width / 2 - 1, 0, Math.PI * 2); 
+context.fill();
     drawIcon({ context, icon: '😢', x: width / 2, y: width / 2, size: 50 });
   });
   return tex;
@@ -135,7 +165,8 @@ let room: ReturnType<typeof build> | null = null;
 
 const cry = { on: false, t: 0, from: V(0, 0, 0), lost: 0, said: 0, tear: 0, eye: 0, n: 0, drops: [] as Drop[], dry: 0 };
 
-const panel = document.getElementById('tears')!, msg = document.getElementById('tearsMsg')!;
+const panel = document.getElementById('tears')!;
+const  msg = document.getElementById('tearsMsg')!;
 const cryBtn = document.getElementById('cry') as HTMLButtonElement;
 
 
@@ -154,7 +185,9 @@ export function byTheStall() {
 
 
 function startCry() {
-  if (!room || cry.on || panel.hidden || losses.down <= 0) return;
+  if (!room || cry.on || panel.hidden || losses.down <= 0) {
+return;
+}
   Object.assign(cry, { on: true, t: 0, lost: losses.down, said: 0, tear: 0, dry: 0 });
   Object.assign(pose, { lift: 0, tuck: 0, lean: 0, drop: 0, rock: 0 });
   cry.from.copy(player.g.position);
@@ -175,16 +208,23 @@ let shown = '';
 function refresh() {
   const down = losses.down;
   const chooseSay = () => {
-if (cry.on) { return 'Let it all out… 😢'; }
-if (down > 0) { return `Down ${money(down)} 😢`; }
+if (cry.on) { 
+return 'Let it all out… 😢'; 
+}
+if (down > 0) { 
+return `Down ${money(down)} 😢`; 
+}
 return 'Nothing to cry about… yet';
 };
 const say = chooseSay();
   const text = cry.on ? 'Sniff…' : 'Cry it out 😢';
   cryBtn.disabled = cry.on || down <= 0;
-  if (shown === say + text + cryBtn.disabled) return;
+  if (shown === say + text + cryBtn.disabled) {
+return;
+}
   shown = say + text + cryBtn.disabled;
-  msg.textContent = say; cryBtn.textContent = text;
+  msg.textContent = say; 
+cryBtn.textContent = text;
 }
 
 
@@ -200,18 +240,30 @@ function turn(height: number, dt: number, rate = 10) {
 
 function walk(path: XZ[], factor: number, dt: number) {
   const legs = path.slice(1).map((point, i) => Math.hypot(point.x - path[i].x, point.z - path[i].z));
-  let distance = factor * legs.reduce((total, second) => total + second, 0), i = 0;
-  while (i < legs.length - 1 && distance > legs[i]) distance -= legs[i++];
-  const point = path[i], second = path[i + 1], item = Math.min(1, distance / (legs[i] || 1));
+  let distance = factor * legs.reduce((total, second) => total + second, 0);
+let  i = 0;
+  while (i < legs.length - 1 && distance > legs[i]) {
+distance -= legs[i++];
+}
+  const point = path[i];
+const  second = path[i + 1];
+const  item = Math.min(1, distance / (legs[i] || 1));
   player.g.position.set(SHIP.x + lerp(point.x, second.x, item), UPPER, SHIP.z + lerp(point.z, second.z, item));
-  if (legs[i] > WALK_LEGS_THRESHOLD) turn(Math.atan2(second.x - point.x, second.z - point.z), dt, 14);
+  if (legs[i] > WALK_LEGS_THRESHOLD) {
+turn(Math.atan2(second.x - point.x, second.z - point.z), dt, 14);
+}
 }
 
-const tmpM = new Matrix4(), tmpS = new Vector3(), tmpF = new Vector3(), tmpE = new Vector3();
+const tmpM = new Matrix4();
+const  tmpS = new Vector3();
+const  tmpF = new Vector3();
+const  tmpE = new Vector3();
 // Lets a tear go from one eye or the other: a squirt out sideways while wailing, a drip while the hands are over it.
 function tear(wailing: boolean) {
-  const radius = room!, person = player.g;
-  cry.eye = 1 - cry.eye; cry.n++;
+  const radius = room!;
+const  person = player.g;
+  cry.eye = 1 - cry.eye; 
+cry.n++;
   const scale2 = cry.eye ? 1 : -1;
   person.updateMatrixWorld(true);
   const from = person.body.localToWorld(tmpE.set(scale2 * 0.085, 1.05, wailing ? 0.19 : 0.25));
@@ -219,7 +271,9 @@ function tear(wailing: boolean) {
   tmpF.set(Math.sin(player.h), 0, Math.cos(player.h));
   const vector = wailing ? tmpS.clone().multiplyScalar(1.1 + (cry.n * 0.618 % 1) * 0.4).addScaledVector(tmpF, 0.35).setY(1.2)
     : tmpS.clone().multiplyScalar(0.15).addScaledVector(tmpF, 0.3);
-  if (cry.drops.length >= DROPS) cry.drops.shift();
+  if (cry.drops.length >= DROPS) {
+cry.drops.shift();
+}
   cry.drops.push({ at: from.clone(), v: vector });
   radius.tears.count = cry.drops.length;
 }
@@ -248,21 +302,34 @@ function puddle(factor: number, seep: number, opacity: number) {
 }
 
 
-const smooth = (first: number, second: number, x: number) => { const factor = within(x, first, second); return factor * factor * (3 - 2 * factor); };
+const smooth = (first: number, second: number, x: number) => { 
+const factor = within(x, first, second); 
+return factor * factor * (3 - 2 * factor); 
+};
 
 const pose = { lift: 0, tuck: 0, lean: 0, drop: 0, rock: 0 };
 
-const HIDE = { lift: 2.2, tuck: 0.62, lean: 0.22 }, WAIL = { lift: 0.75, tuck: -0.55, lean: -0.18 }, REST = { lift: 0, tuck: 0, lean: 0 };
+const HIDE = { lift: 2.2, tuck: 0.62, lean: 0.22 };
+const  WAIL = { lift: 0.75, tuck: -0.55, lean: -0.18 };
+const  REST = { lift: 0, tuck: 0, lean: 0 };
 
 const EASE = 7;
 
 
 function hold({ to, drop, rock, dt }: { to: { lift: number; tuck: number; lean: number }; drop: number; rock: number; dt: number }) {
-  const factor = 1 - Math.exp(-EASE * dt), person = player.g, second = person.body;
-  pose.lift += (to.lift - pose.lift) * factor; pose.tuck += (to.tuck - pose.tuck) * factor; pose.lean += (to.lean - pose.lean) * factor;
-  pose.drop += (drop - pose.drop) * factor; pose.rock += (rock - pose.rock) * factor;
-  person.arms[0].rotation.set(-pose.lift, 0, pose.tuck); person.arms[1].rotation.set(-pose.lift, 0, -pose.tuck);
-  second.rotation.x = pose.lean; second.position.y = pose.drop; second.rotation.z = pose.rock;
+  const factor = 1 - Math.exp(-EASE * dt);
+const  person = player.g;
+const  second = person.body;
+  pose.lift += (to.lift - pose.lift) * factor; 
+pose.tuck += (to.tuck - pose.tuck) * factor; 
+pose.lean += (to.lean - pose.lean) * factor;
+  pose.drop += (drop - pose.drop) * factor; 
+pose.rock += (rock - pose.rock) * factor;
+  person.arms[0].rotation.set(-pose.lift, 0, pose.tuck); 
+person.arms[1].rotation.set(-pose.lift, 0, -pose.tuck);
+  second.rotation.x = pose.lean; 
+second.position.y = pose.drop; 
+second.rotation.z = pose.rock;
 }
 
 
@@ -275,7 +342,11 @@ function sob(scale2: number, dt: number) {
   const heave = Math.sin(Math.PI * 3 * factor / SOB.hide) ** 2 * (1 - width);
   hold({ to, drop: -0.02 + 0.03 * heave + 0.03 * width, rock: Math.sin(scale2 * 11) * 0.02 * (1 - width), dt });
   cry.tear -= dt;
-  while (cry.tear <= 0) { const wailing = width > WAILING_WIDTH_THRESHOLD; cry.tear += wailing ? WAIL_EVERY : DRIP_EVERY; tear(wailing); }
+  while (cry.tear <= 0) { 
+const wailing = width > WAILING_WIDTH_THRESHOLD; 
+cry.tear += wailing ? WAIL_EVERY : DRIP_EVERY; 
+tear(wailing); 
+}
   if (scale2 >= cry.said * SAY_EVERY + 0.2) {
     const line = SOBS[cry.said % SOBS.length];
     room!.sobs.say(line.replace('$', money(cry.lost)));
@@ -287,30 +358,47 @@ function sob(scale2: number, dt: number) {
 function sit(factor: number) {
   const person = player.g;
   person.position.y = UPPER + SIT.y * easeInOut(factor);
-  for (const leg of person.legs) leg.rotation.x = -1.45 * easeInOut(factor);
+  for (const leg of person.legs) {
+leg.rotation.x = -1.45 * easeInOut(factor);
+}
 }
 
 
 function updCry(dt: number) {
-  const radius = room!, time2 = (cry.t += dt), person = player.g;
+  const radius = room!;
+const  time2 = (cry.t += dt);
+const  person = player.g;
   // moving gets them up and out
-  if (time2 > time.shut && time2 < time.sobbed && inputVec()) cry.t = time.sobbed;
-  const pad: XZ = { x: cry.from.x - SHIP.x, z: cry.from.z - SHIP.z }, out: XZ = { x: PAD.x, z: PAD.z };
-  const doorway: XZ = { x: STALL.x0 + 0.3, z: DOOR_Z }, front: XZ = { x: SIT.x - 0.3, z: TOILET.z };
+  if (time2 > time.shut && time2 < time.sobbed && inputVec()) {
+cry.t = time.sobbed;
+}
+  const pad: XZ = { x: cry.from.x - SHIP.x, z: cry.from.z - SHIP.z };
+const  out: XZ = { x: PAD.x, z: PAD.z };
+  const doorway: XZ = { x: STALL.x0 + 0.3, z: DOOR_Z };
+const  front: XZ = { x: SIT.x - 0.3, z: TOILET.z };
   const seat: XZ = { x: SIT.x, z: TOILET.z };
   player.moving = false;
   if (time2 < time.inside) {
     // the door opens, and in they go
-    if (time2 < UPD_CRY_TIME_THRESHOLD) turn(Math.PI / 2, dt);
-    else { walk([pad, { x: STALL.x0 - 0.3, z: DOOR_Z }, doorway, front], easeInOut(within(time2, 0.25, time.inside)), dt); player.moving = true; }
+    if (time2 < UPD_CRY_TIME_THRESHOLD) {
+turn(Math.PI / 2, dt);
+}
+    else { 
+walk([pad, { x: STALL.x0 - 0.3, z: DOOR_Z }, doorway, front], easeInOut(within(time2, 0.25, time.inside)), dt); 
+player.moving = true; 
+}
   } else if (time2 < time.sobbed) {
     // turned round to face the door, sitting down on the lid, and sobbing once it's shut
     const factor = within(time2, time.inside, time.sat);
     person.position.set(SHIP.x + lerp(front.x, seat.x, easeOut(factor)), UPPER, SHIP.z + seat.z);
     turn(-Math.PI / 2, dt, 12);
     sit(factor);
-    if (time2 > time.shut) sob(time2 - time.shut, dt);
-    else hold({ to: REST, drop: 0, rock: 0, dt });
+    if (time2 > time.shut) {
+sob(time2 - time.shut, dt);
+}
+    else {
+hold({ to: REST, drop: 0, rock: 0, dt });
+}
   } else if (time2 < time.up) {
     // up off the lid, the door opening
     const factor2 = within(time2, time.sobbed, time.up);
@@ -320,7 +408,9 @@ function updCry(dt: number) {
   } else if (time2 < time.out) {
     walk([front, doorway, { x: STALL.x0 - 0.3, z: DOOR_Z }, out], easeInOut(within(time2, time.up, time.out)), dt);
     player.moving = true;
-  } else person.position.set(SHIP.x + out.x, UPPER, SHIP.z + out.z);
+  } else {
+person.position.set(SHIP.x + out.x, UPPER, SHIP.z + out.z);
+}
   person.rotation.y = player.h;
   // the door: open to let them in, shut while they cry, open to let them out, shut behind them
   const open = time2 < time.shut ? within(time2, 0, time.open) * (1 - within(time2, time.sat - 0.2, time.shut))
@@ -340,23 +430,38 @@ function updCry(dt: number) {
 
 
 export function updRestroom(dt: number) {
-  if (!room) return;
+  if (!room) {
+return;
+}
   const near = cry.on || card.near(byTheStall() && !atTable());
-  if (near !== !panel.hidden) { panel.hidden = !near; if (near) shown = ''; }
-  if (near) refresh();
+  if (near !== !panel.hidden) { 
+panel.hidden = !near; 
+if (near) {
+shown = '';
+} 
+}
+  if (near) {
+refresh();
+}
   room.sobs.upd(dt);
-  if (cry.on) updCry(dt);
+  if (cry.on) {
+updCry(dt);
+}
   else if (cry.dry > 0) {
     cry.dry = Math.max(0, cry.dry - dt);
     const factor = cry.dry / PUDDLE.dry;
     puddle(0.75 + 0.25 * factor, 0.6 + 0.4 * factor, 0.6 * Math.min(1, factor * 3));
   }
-  if (cry.drops.length) updTears(dt);
+  if (cry.drops.length) {
+updTears(dt);
+}
 }
 
 
 export function collideRestroom(point: XZ) {
-  if (!room || cry.on) return;
+  if (!room || cry.on) {
+return;
+}
   const { x0, x1, z0, z1 } = STALL;
   pushOutOfBox({ point, cx: SHIP.x + (x0 + x1) / 2, cz: SHIP.z + (z0 + z1) / 2, hx: (x1 - x0) / 2 + 0.3, hz: (z1 - z0) / 2 + 0.3 });
 }

@@ -39,9 +39,13 @@ const CLOCKWISE = true;
 
 const BAR = { x: 0, z: 9.0, L: 4.2, R: 1.25 };
 
-const BAR_IN = 0.7, BAR_OUT = 1.95, BAR_H = 0.85, BELT_HALF = 0.22;
+const BAR_IN = 0.7;
+const  BAR_OUT = 1.95;
+const  BAR_H = 0.85;
+const  BELT_HALF = 0.22;
 
-const SEAT_R = 2.45, LEDGE_R = 1.7;
+const SEAT_R = 2.45;
+const  LEDGE_R = 1.7;
 
 export const KITCHEN = { x: 0, z: 2.6, w: 12, d: 1.0, h: 0.8 };
 export const FISH_DROP = V(2.6, FY, 1.05);
@@ -53,14 +57,17 @@ export const DROP_R = 1.0;
 export const REGISTER = V(5.0, 0, 13.7);
 const DESK = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
 const STREET = V(0.5, 0, 34);
-const GARDEN = V(0.4, 0, 18.6), GATE = V(0.2, 0, 15.6), ENTRANCE = V(0, 0, 14.0);
+const GARDEN = V(0.4, 0, 18.6);
+const  GATE = V(0.2, 0, 15.6);
+const  ENTRANCE = V(0, 0, 14.0);
 const HOME = [V(-0.4, 0, 18.6), V(-0.6, 0, 34)];
 
 export const SLOTS = 30;
 const STEP = 1.0;
 const PERIM = 4 * BAR.L + 2 * Math.PI * BAR.R;
 const SP = PERIM / SLOTS;
-const SLICE = 0.8, EAT = 1.5;
+const SLICE = 0.8;
+const  EAT = 1.5;
 
 export const SPAWN_EVERY = 3.5;
 
@@ -74,21 +81,32 @@ export const STARTER_RICE = 6;
 function barPoint(scale2: number) {
   const { x, z, L, R } = BAR;
   scale2 = ((scale2 % PERIM) + PERIM) % PERIM;
-  if (scale2 < 2 * L) return V(x - L + scale2, 0, z - R);
+  if (scale2 < 2 * L) {
+return V(x - L + scale2, 0, z - R);
+}
   scale2 -= 2 * L;
-  if (scale2 < Math.PI * R) { const angle = -Math.PI / 2 + scale2 / R; return V(x + L + R * Math.cos(angle), 0, z + R * Math.sin(angle)); }
+  if (scale2 < Math.PI * R) { 
+const angle = -Math.PI / 2 + scale2 / R; 
+return V(x + L + R * Math.cos(angle), 0, z + R * Math.sin(angle)); 
+}
   scale2 -= Math.PI * R;
-  if (scale2 < 2 * L) return V(x + L - scale2, 0, z + R);
+  if (scale2 < 2 * L) {
+return V(x + L - scale2, 0, z + R);
+}
   const first = Math.PI / 2 + (scale2 - 2 * L) / R;
   return V(x - L + R * Math.cos(first), 0, z + R * Math.sin(first));
 }
 
 
 export function slotNear(point: XZ) {
-  let best = 0, bd = Infinity;
+  let best = 0;
+let  bd = Infinity;
   for (let index = 0; index < SLOTS; index++) {
     const distance = d2xz(barPoint(index * SP), point);
-    if (distance < bd) { bd = distance; best = index; }
+    if (distance < bd) { 
+bd = distance; 
+best = index; 
+}
   }
   return best;
 }
@@ -194,7 +212,8 @@ const pads = [
 ];
 pads.forEach((decal2, i) => {
   const at = i ? RICE_DROP : FISH_DROP;
-  decal2.mesh.position.set(at.x, FY + 0.01, at.z); decal2.mesh.visible = false;
+  decal2.mesh.position.set(at.x, FY + 0.01, at.z); 
+decal2.mesh.visible = false;
 });
 
 
@@ -202,7 +221,9 @@ export const sushiBoost = () => boost('specials') * (sushi.premium ? PREMIUM : 1
 
 export const platePrice = () => priced(SUSHI_PRICE.plate, sushiBoost());
 
-export const repriceSushi = () => { TAKEOUT.price = priced(SUSHI_PRICE.box, sushiBoost()); };
+export const repriceSushi = () => { 
+TAKEOUT.price = priced(SUSHI_PRICE.box, sushiBoost()); 
+};
 
 const slotAt = (other: number) => (((other - sushi.offset) % SLOTS) + SLOTS) % SLOTS;
 function slotPos(j: number) {
@@ -214,18 +235,25 @@ function slotPos(j: number) {
 // ---------- furniture ----------
 function stadium(point: Path, radius: number) {
   const { L } = BAR;
-  point.moveTo(-L, -radius); point.lineTo(L, -radius);
+  point.moveTo(-L, -radius); 
+point.lineTo(L, -radius);
   point.absarc(L, 0, radius, -Math.PI / 2, Math.PI / 2, !CLOCKWISE);
   point.lineTo(-L, radius);
   point.absarc(-L, 0, radius, Math.PI / 2, Math.PI * 1.5, !CLOCKWISE);
 }
 function ring(r0: number, r1: number) {
-  const shape = new Shape(); stadium(shape, r1);
-  const hole = new Shape(); stadium(hole, r0); shape.holes.push(hole);
+  const shape = new Shape(); 
+stadium(shape, r1);
+  const hole = new Shape(); 
+stadium(hole, r0); 
+shape.holes.push(hole);
   return shape;
 }
 function group(x: number, z: number) {
-  const group2 = new Group(); group2.position.set(x, 0, z); group2.visible = false; scene.add(group2);
+  const group2 = new Group(); 
+group2.position.set(x, 0, z); 
+group2.visible = false; 
+scene.add(group2);
   return group2;
 }
 
@@ -233,16 +261,31 @@ function group(x: number, z: number) {
 function beltAt(scale2: number, out: { x: number; z: number; ry: number }) {
   const { L, R } = BAR;
   scale2 = ((scale2 % PERIM) + PERIM) % PERIM;
-  let angle: number, cx = L;
-  if (scale2 < 2 * L) { out.x = -L + scale2; out.z = -R; out.ry = 0; return; }
+  let angle: number;
+let  cx = L;
+  if (scale2 < 2 * L) { 
+out.x = -L + scale2; 
+out.z = -R; 
+out.ry = 0; 
+return; 
+}
   scale2 -= 2 * L;
-  if (scale2 < Math.PI * R) angle = -Math.PI / 2 + scale2 / R;
+  if (scale2 < Math.PI * R) {
+angle = -Math.PI / 2 + scale2 / R;
+}
   else {
     scale2 -= Math.PI * R;
-    if (scale2 < 2 * L) { out.x = L - scale2; out.z = R; out.ry = Math.PI; return; }
-    angle = Math.PI / 2 + (scale2 - 2 * L) / R; cx = -L;
+    if (scale2 < 2 * L) { 
+out.x = L - scale2; 
+out.z = R; 
+out.ry = Math.PI; 
+return; 
+}
+    angle = Math.PI / 2 + (scale2 - 2 * L) / R; 
+cx = -L;
   }
-  out.x = cx + R * Math.cos(angle); out.z = R * Math.sin(angle);
+  out.x = cx + R * Math.cos(angle); 
+out.z = R * Math.sin(angle);
   // running clockwise seen from above: along (-sin a, cos a)
   out.ry = -Math.atan2(Math.cos(angle), -Math.sin(angle));
 }
@@ -258,16 +301,22 @@ const bar = group(BAR.x, BAR.z);
     new ExtrudeGeometry(ring(BAR_IN, BAR_OUT), { depth: BAR_H, bevelEnabled: false, curveSegments: 18 }),
     [mat(0xE9D9C0), mat(0x7A3B2E)],
   );
-  counter.rotation.x = -Math.PI / 2; counter.position.y = FY;
-  counter.castShadow = counter.receiveShadow = true; bar.add(counter);
+  counter.rotation.x = -Math.PI / 2; 
+counter.position.y = FY;
+  counter.castShadow = counter.receiveShadow = true; 
+bar.add(counter);
   const belt = new Mesh(new ShapeGeometry(ring(BAR.R - BELT_HALF, BAR.R + BELT_HALF), 18), mat(0x3C4C58));
-  belt.rotation.x = -Math.PI / 2; belt.position.y = FY + BAR_H + 0.005; bar.add(belt);
+  belt.rotation.x = -Math.PI / 2; 
+belt.position.y = FY + BAR_H + 0.005; 
+bar.add(belt);
   quietly(() => {
-    const low = new Group(), high = new Group();
+    const low = new Group();
+const  high = new Group();
     low.add(counter, belt);
     high.add(sushiBar({ loser: BAR.L, rIn: BAR_IN, rOut: BAR_OUT, height: BAR_H, beltR: BAR.R, beltHalf: BELT_HALF, fy: FY }).mesh());
     slats = new InstancedMesh(pack(beltSlat(PERIM / SLATS - 0.03, BELT_HALF * 2).pieces), painted, SLATS);
-    slats.position.y = FY + BAR_H + 0.008; slats.receiveShadow = true;
+    slats.position.y = FY + BAR_H + 0.008; 
+slats.receiveShadow = true;
     // it moves its slats itself, every frame, so it's never left out for where they were when it was first drawn
     slats.frustumCulled = false;
     // none laid out until the restaurant opens (moveBelt)
@@ -278,12 +327,20 @@ const bar = group(BAR.x, BAR.z);
   });
 }
 
-const slat = { x: 0, z: 0, ry: 0 }, slatM = new Matrix4(), slatQ = new Quaternion(), slatP = new V3(), ONE = new V3(1, 1, 1), UP = new V3(0, 1, 0);
+const slat = { x: 0, z: 0, ry: 0 };
+const  slatM = new Matrix4();
+const  slatQ = new Quaternion();
+const  slatP = new V3();
+const  ONE = new V3(1, 1, 1);
+const  UP = new V3(0, 1, 0);
 // Moves the belt's slats on with the plates (High only: on Low the belt is flat).
 function moveBelt() {
-  if (!slats || !isHigh()) return;
+  if (!slats || !isHigh()) {
+return;
+}
   slats.count = SLATS;
-  const run = (sushi.offset + sushi.t / STEP) * SP, gap = PERIM / SLATS;
+  const run = (sushi.offset + sushi.t / STEP) * SP;
+const  gap = PERIM / SLATS;
   for (let index = 0; index < SLATS; index++) {
     beltAt(run + index * gap, slat);
     slatM.compose(slatP.set(slat.x, 0, slat.z), slatQ.setFromAxisAngle(UP, slat.ry), ONE);
@@ -310,16 +367,23 @@ const kitchen = group(KITCHEN.x, KITCHEN.z);
   }
   low.push(mesh({ geo: new BoxGeometry(1.5, 0.05, 0.6), material: 0xE9D9C0, x: 4.9, y: FY + KITCHEN.h + 0.05, z: 0, cast: true }));
   // lying on its side on the board
-  const tuna = newFish().g; tuna.position.set(5.0, FY + KITCHEN.h + 0.2, 0); tuna.rotation.x = Math.PI / 2; kitchen.add(tuna);
+  const tuna = newFish().g; 
+tuna.position.set(5.0, FY + KITCHEN.h + 0.2, 0); 
+tuna.rotation.x = Math.PI / 2; 
+kitchen.add(tuna);
   quietly(() => {
-    const lo = new Group(), hi = new Group(), { b, fine } = kitchenLine({ width: KITCHEN.w, depth: KITCHEN.d, height: KITCHEN.h, fy: FY });
+    const lo = new Group();
+const  hi = new Group();
+const  { b, fine } = kitchenLine({ width: KITCHEN.w, depth: KITCHEN.d, height: KITCHEN.h, fy: FY });
     lo.add(...low);
     hi.add(b.mesh(), fine.mesh({ cast: false }), mesh({ geo: rbox({ width: 2.4, height: 0.42, depth: 0.7, radius: 0.03 }), material: glass, x: 0, y: FY + KITCHEN.h + 0.25, z: 0 }));
     kitchen.add(lo, hi);
     detail(lo, hi);
   });
   // steam from the rice cookers' vents (fx.ts, on High), while the restaurant's open
-  for (const x of [-5.3, -4.4]) steamer(V(KITCHEN.x + x + 0.2, FY + KITCHEN.h + 0.66, KITCHEN.z - 0.06), () => stage.n === 2);
+  for (const x of [-5.3, -4.4]) {
+steamer(V(KITCHEN.x + x + 0.2, FY + KITCHEN.h + 0.66, KITCHEN.z - 0.06), () => stage.n === 2);
+}
 }
 
 
@@ -331,7 +395,8 @@ const desk = group(DESK.x, DESK.z);
     mesh({ geo: new BoxGeometry(0.4, 0.3, 0.3), material: 0x22303C, x: 0.2, y: FY + 1.0, z: 0, cast: true }),
   ];
   quietly(() => {
-    const lo = new Group(), hi = registerDesk({ width: DESK.w, distance: DESK.d, fy: FY, tx: 0.2 }).mesh();
+    const lo = new Group();
+const  hi = registerDesk({ width: DESK.w, distance: DESK.d, fy: FY, tx: 0.2 }).mesh();
     lo.add(...low);
     desk.add(lo, hi);
     detail(lo, hi);
@@ -342,11 +407,17 @@ const desk = group(DESK.x, DESK.z);
 const ROUND = quietly(() => ({ stool: pack(roundStool().pieces), board: pack(chefBoard().pieces) }));
 
 function stool(x: number, z: number) {
-  const group2 = new Group(); group2.position.set(x, FY, z);
-  const leg = mesh({ geo: G.cyl, material: 0x2C3A47, x: 0, y: 0.23, z: 0, cast: true }); leg.scale.set(0.06, 0.46, 0.06); group2.add(leg);
-  const top = mesh({ geo: G.cyl, material: 0xC0392B, x: 0, y: 0.49, z: 0, cast: true }); top.scale.set(0.22, 0.07, 0.22); group2.add(top);
+  const group2 = new Group(); 
+group2.position.set(x, FY, z);
+  const leg = mesh({ geo: G.cyl, material: 0x2C3A47, x: 0, y: 0.23, z: 0, cast: true }); 
+leg.scale.set(0.06, 0.46, 0.06); 
+group2.add(leg);
+  const top = mesh({ geo: G.cyl, material: 0xC0392B, x: 0, y: 0.49, z: 0, cast: true }); 
+top.scale.set(0.22, 0.07, 0.22); 
+group2.add(top);
   quietly(() => {
-    const low = new Group(), high = mesh({ geo: ROUND.stool, material: painted, x: 0, y: 0, z: 0, cast: true });
+    const low = new Group();
+const  high = mesh({ geo: ROUND.stool, material: painted, x: 0, y: 0, z: 0, cast: true });
     low.add(leg, top);
     group2.add(low, high);
     detail(low, high);
@@ -358,7 +429,8 @@ function stool(x: number, z: number) {
 
 
 const SEAT_X = [-4.2, -3.15, -2.1, -1.05, 0, 1.05, 2.1, 3.15, 4.2];
-const AISLE = 7.4, NORTH_WALK = 5.3;
+const AISLE = 7.4;
+const  NORTH_WALK = 5.3;
 
 const SOUTH_WALK = 12.9;
 type SeatSpec = [x: number, side: -1 | 1];
@@ -368,7 +440,8 @@ const MORE_SEATS = rows([...SEAT_X.slice(0, 2), ...SEAT_X.slice(7)]);
 
 
 function addSeat([x, side]: SeatSpec) {
-  const z = BAR.z + side * SEAT_R, aisle = x < 0 ? -AISLE : AISLE;
+  const z = BAR.z + side * SEAT_R;
+const  aisle = x < 0 ? -AISLE : AISLE;
   const via = side > 0 ? [V(x, 0, SOUTH_WALK)] : [V(aisle, 0, SOUTH_WALK), V(aisle, 0, NORTH_WALK), V(x, 0, NORTH_WALK)];
   sushi.seats.push({
     pos: V(x, FY + 0.25, z), h: side > 0 ? Math.PI : 0,
@@ -386,8 +459,11 @@ const CHEF_SPOTS = [{ x: 0, side: -1 }, { x: -2.4, side: 1 }, { x: 2.4, side: 1 
 function addChef() {
   const { x, side } = CHEF_SPOTS[sushi.chefs.length];
   const person = new Person(0xF4F6F8, 'chef');
-  person.position.set(x, FY, BAR.z); person.rotation.y = side < 0 ? Math.PI : 0;
-  for (const arm of person.arms) arm.rotation.x = -0.9;
+  person.position.set(x, FY, BAR.z); 
+person.rotation.y = side < 0 ? Math.PI : 0;
+  for (const arm of person.arms) {
+arm.rotation.x = -0.9;
+}
   const board = mesh({ geo: new BoxGeometry(0.5, 0.04, 0.22), material: 0xE9D9C0, x: 0, y: BAR_H + 0.02, z: 0.86, cast: true });
   person.add(board);
   quietly(() => {
@@ -408,7 +484,8 @@ function addChef() {
 function addCooks() {
   return [FISH_DROP, RICE_DROP].map(at => {
     const person = new Person(0xF4F6F8, 'chef');
-    person.position.set(at.x, FY, KITCHEN.z + KITCHEN.d / 2 + 0.65); person.rotation.y = Math.PI;
+    person.position.set(at.x, FY, KITCHEN.z + KITCHEN.d / 2 + 0.65); 
+person.rotation.y = Math.PI;
     pleatToque(person);
     scene.add(person);
     sushi.cooks.push({ g: person, t: 0 });
@@ -425,7 +502,9 @@ function updCook(cook: Cook, dt: number) {
 
 
 function boxesWanted() {
-  if (!TAKEOUT.enabled || !TAKEOUT.stock.hasRoom()) return 0;
+  if (!TAKEOUT.enabled || !TAKEOUT.stock.hasRoom()) {
+return 0;
+}
   return TAKEOUT.queue.reduce((total, customer) => total + customer.want - customer.got, 0) + 4 - TAKEOUT.stock.count2;
 }
 
@@ -435,19 +514,27 @@ export const owed = (diner2: Diner) => diner2.want - diner2.bill.length - (diner
 
 
 function gardenOrder({ share }: { share: boolean }) {
-  if (!servingPass.hasRoom()) return null;
+  if (!servingPass.hasRoom()) {
+return null;
+}
   const want = sushi.diners.filter(diner2 => diner2.seat.garden && seated(diner2) && owed(diner2) > 0);
-  if (!want.length) return null;
+  if (!want.length) {
+return null;
+}
   const barShort = sushi.diners.filter(diner2 => !diner2.seat.garden && diner2.state === 'wait').length > sushi.slots.filter(Boolean).length;
-  if (share && barShort && !(sushi.passFlip = !sushi.passFlip)) return null;
+  if (share && barShort && !(sushi.passFlip = !sushi.passFlip)) {
+return null;
+}
   return want.sort((first, second) => +(first.coming > 0) - +(second.coming > 0) || second.wait - first.wait)[0];
 }
 
 
 function toPass(chef: Chef, point: Mesh, diner2: Diner) {
-  diner2.coming++; point.userData.diner = diner2;
+  diner2.coming++; 
+point.userData.diner = diner2;
   servingPass.receive({ mesh: point, dur: 1.0, arc: 2.6, cb: mesh2 => clink(mesh2.position) });
-  chef.plate = null; chef.state = 'idle';
+  chef.plate = null; 
+chef.state = 'idle';
 }
 
 // Gets a fish slice and a bag of rice tossed over when both are there, and slices them into a plate (or a box).
@@ -455,40 +542,65 @@ function updChef(chef: Chef, dt: number) {
   if (chef.state === 'idle' && fishTray.items.length && (sushi.portions || ricePot.items.length)) {
     // a bag of rice makes two plates: the cooks only toss a new one when the open bag is used up
     chef.parts = [fishTray.take()!];
-    if (!sushi.portions) { chef.parts.push(ricePot.take()!); sushi.portions = PLATES_PER_BAG; }
+    if (!sushi.portions) { 
+chef.parts.push(ricePot.take()!); 
+sushi.portions = PLATES_PER_BAG; 
+}
     sushi.portions--;
-    chef.landed = 0; chef.state = 'fetch';
-    sushi.cooks.forEach(cook => { cook.t = 0.35; });
+    chef.landed = 0; 
+chef.state = 'fetch';
+    sushi.cooks.forEach(cook => { 
+cook.t = 0.35; 
+});
     // the kitchen crew upgrade makes the toss and the slicing quicker
     const quick = boost('crew');
     chef.parts.forEach((mesh2, i) => fly({ object: mesh2, toFn: () => chef.board, dur: (0.75 + i * 0.08) / quick, arc: 2.2, done: () => {
-      if (++chef.landed === chef.parts.length) { chef.state = 'slice'; chef.t = SLICE / quick; }
+      if (++chef.landed === chef.parts.length) { 
+chef.state = 'slice'; 
+chef.t = SLICE / quick; 
+}
     } }));
   } else if (chef.state === 'slice') {
     chef.t -= dt;
     if (chef.t <= 0) {
-      chef.parts.forEach(mesh2 => scene.remove(mesh2)); chef.parts = [];
+      chef.parts.forEach(mesh2 => scene.remove(mesh2)); 
+chef.parts = [];
       if (boxesWanted() > 0 && (sushi.flip = !sushi.flip)) {
         const second = newBox({ value: TAKEOUT.price, premium: sushi.premium });
         second.position.copy(chef.board);
         TAKEOUT.stock.receive({ mesh: second, dur: 1.0, arc: 2.6 });
         chef.state = 'idle';
       } else {
-        const point = newPlate({ value: platePrice(), premium: sushi.premium }), diner2 = gardenOrder({ share: true });
+        const point = newPlate({ value: platePrice(), premium: sushi.premium });
+const  diner2 = gardenOrder({ share: true });
         point.position.copy(chef.board);
-        if (diner2) toPass(chef, point, diner2);
-        else { scene.add(point); chef.plate = point; chef.state = 'ready'; }
+        if (diner2) {
+toPass(chef, point, diner2);
+}
+        else { 
+scene.add(point); 
+chef.plate = point; 
+chef.state = 'ready'; 
+}
       }
     }
   } else if (chef.state === 'ready') {
     // Onto the belt as soon as the slot passing in front is free, or out to the garden if it's wanted there first.
-    const j = slotAt(chef.q), diner3 = gardenOrder({ share: false });
-    if (diner3) toPass(chef, chef.plate!, diner3);
+    const j = slotAt(chef.q);
+const  diner3 = gardenOrder({ share: false });
+    if (diner3) {
+toPass(chef, chef.plate!, diner3);
+}
     else if (!sushi.slots[j]) {
       const mesh2 = chef.plate!;
-      chef.plate = null; chef.state = 'idle';
-      sushi.slots[j] = mesh2; mesh2.userData.flying = true;
-      fly({ object: mesh2, toFn: () => slotPos(j), dur: 0.3, arc: 0.5, done: () => { mesh2.userData.flying = false; clink(mesh2.position); } });
+      chef.plate = null; 
+chef.state = 'idle';
+      sushi.slots[j] = mesh2; 
+mesh2.userData.flying = true;
+      fly({ object: mesh2, toFn: () => slotPos(j), dur: 0.3, arc: 0.5, done: () => { 
+mesh2.userData.flying = false; 
+clink(mesh2.position); 
+} });
     }
   }
   chef.g.arms[1].rotation.x = chef.state === 'slice' ? -0.9 - Math.abs(Math.sin(chef.t * 18)) * 0.7 : -0.9;
@@ -497,15 +609,21 @@ function updChef(chef: Chef, dt: number) {
 // ---------- diners ----------
 function spawnDiner() {
   const free = sushi.seats.filter(seat2 => !seat2.diner);
-  if (!free.length) return;
+  if (!free.length) {
+return;
+}
   const seat = pick(free);
   const who = crowd();
   const person = new Person(pick(who.woman ? DRESSES : SUITS), 'fancy', who);
-  person.position.copy(STREET); scene.add(person);
+  person.position.copy(STREET); 
+scene.add(person);
   const want = randi(1, 3);
   const bt = canvasTex(128, 128, (context, width, height) => drawBubble({ context, width, height, count: want, left: 1, icon: 'sushi' }));
   const sp = new Sprite(new SpriteMaterial({ map: bt.tex, depthTest: false }));
-  sp.scale.set(0.8, 0.8, 1); sp.position.set(0, 1.95, 0); sp.renderOrder = 5; sp.visible = false;
+  sp.scale.set(0.8, 0.8, 1); 
+sp.position.set(0, 1.95, 0); 
+sp.renderOrder = 5; 
+sp.visible = false;
   person.add(sp);
   const diner2: Diner = {
     g: person, h: Math.PI, speed: 2.4, moving: false, seat, state: 'walk', want, bill: [], wait: 0, t: 0,
@@ -519,12 +637,16 @@ function spawnDiner() {
 const ledgeAt = (diner2: Diner, i: number) => V(diner2.seat.ledge.x, diner2.seat.ledge.y + i * 0.04, diner2.seat.ledge.z);
 
 function sit(diner2: Diner) {
-  diner2.state = 'wait'; diner2.moving = false;
-  diner2.g.position.copy(diner2.seat.pos); diner2.h = diner2.seat.h;
+  diner2.state = 'wait'; 
+diner2.moving = false;
+  diner2.g.position.copy(diner2.seat.pos); 
+diner2.h = diner2.seat.h;
 }
 
 export function take(diner2: Diner, point: Mesh) {
-  diner2.plate = point; diner2.state = 'eat'; diner2.t = EAT;
+  diner2.plate = point; 
+diner2.state = 'eat'; 
+diner2.t = EAT;
   const i = diner2.stack.length;
   fly({ object: point, toFn: () => ledgeAt(diner2, i), dur: 0.35, arc: 0.5 });
 }
@@ -536,7 +658,10 @@ function finishPlate(diner2: Diner) {
   point.clear();
   diner2.bill.push(billValue(point));
   diner2.stack.push(point);
-  if (diner2.bill.length < diner2.want) { diner2.state = 'wait'; return false; }
+  if (diner2.bill.length < diner2.want) { 
+diner2.state = 'wait'; 
+return false; 
+}
   leave(diner2, starsFor(1 - diner2.wait / PATIENCE));
   return true;
 }
@@ -544,14 +669,24 @@ function finishPlate(diner2: Diner) {
 // Bills for each plate fly from the diner to the register (in stage 3, only what Mr. Fugu's rent leaves of them).
 function payBills(all: number[], from: Vector3) {
   const values = toTill(all);
-  if (!values.length) return;
-  const at = from.clone(); at.y = 1.3;
+  if (!values.length) {
+return;
+}
+  const at = from.clone(); 
+at.y = 1.3;
   values.forEach((value, i) => {
-    const second = newBill(value); second.position.copy(at);
-    if (register.hasRoom()) register.receive({ mesh: second, dur: 0.6 + i * 0.05, arc: 1.6 });
+    const second = newBill(value); 
+second.position.copy(at);
+    if (register.hasRoom()) {
+register.receive({ mesh: second, dur: 0.6 + i * 0.05, arc: 1.6 });
+}
     else {
       const top = register.items[register.items.length - 1];
-      if (top) addBillValue(top, value); else register.receive({ mesh: second, dur: 0.6, arc: 1.6 });
+      if (top) {
+addBillValue(top, value);
+} else {
+register.receive({ mesh: second, dur: 0.6, arc: 1.6 });
+}
     }
   });
   popText('+' + money(values.reduce((total, value) => total + value, 0)), REGISTER);
@@ -560,11 +695,18 @@ function payBills(all: number[], from: Vector3) {
 
 
 function leave(diner2: Diner, stars: number) {
-  diner2.state = 'leave'; diner2.seat.diner = null; diner2.bubble.visible = false;
-  if (diner2.bill.length) payBills(diner2.bill, diner2.g.position);
-  frontReview(stars); popStars(stars, diner2.g.position); review(stars, diner2.g.position);
+  diner2.state = 'leave'; 
+diner2.seat.diner = null; 
+diner2.bubble.visible = false;
+  if (diner2.bill.length) {
+payBills(diner2.bill, diner2.g.position);
+}
+  frontReview(stars); 
+popStars(stars, diner2.g.position); 
+review(stars, diner2.g.position);
   diner2.stack.forEach(point => scene.remove(point));
-  diner2.stack = []; diner2.bill = [];
+  diner2.stack = []; 
+diner2.bill = [];
   const out = diner2.seat.garden ? [] : [ENTRANCE.clone(), GATE.clone()];
   diner2.path = [...diner2.seat.via].reverse().map(vector => vector.clone()).concat([...out, ...HOME.map(vector => vector.clone())]);
 }
@@ -572,22 +714,39 @@ function leave(diner2: Diner, stars: number) {
 function updDiner(diner2: Diner, dt: number) {
   const person = diner2.g;
   if (diner2.state === 'walk' || diner2.state === 'leave') {
-    if (moveEnt(diner2, diner2.path[0], dt)) diner2.path.shift();
+    if (moveEnt(diner2, diner2.path[0], dt)) {
+diner2.path.shift();
+}
     person.position.y = inHall(person.position) ? FY : 0;
     person.rotation.y = diner2.h;
     animPerson({ person, moving: diner2.moving, dt, carrying: false });
     if (!diner2.path.length) {
-      if (diner2.state === 'walk') sit(diner2);
-      else { scene.remove(person); diner2.bt.tex.dispose(); diner2.bubble.material.dispose(); sushi.diners.splice(sushi.diners.indexOf(diner2), 1); }
+      if (diner2.state === 'walk') {
+sit(diner2);
+}
+      else { 
+scene.remove(person); 
+diner2.bt.tex.dispose(); 
+diner2.bubble.material.dispose(); 
+sushi.diners.splice(sushi.diners.indexOf(diner2), 1); 
+}
     }
     return;
   }
-  if (diner2.state === 'wait' && diner2.served.length) take(diner2, diner2.served.shift()!);
+  if (diner2.state === 'wait' && diner2.served.length) {
+take(diner2, diner2.served.shift()!);
+}
   if (diner2.state === 'wait') {
     // Once their plates are made, the wait's over as far as they're concerned: the waiter is only bringing them.
-    if (!diner2.coming) diner2.wait += dt;
-    if (diner2.wait >= PATIENCE) { leave(diner2, 1); return; }
-    const left = 1 - diner2.wait / PATIENCE, key = (diner2.want - diner2.bill.length) * 100 + patienceStep(left);
+    if (!diner2.coming) {
+diner2.wait += dt;
+}
+    if (diner2.wait >= PATIENCE) { 
+leave(diner2, 1); 
+return; 
+}
+    const left = 1 - diner2.wait / PATIENCE;
+const  key = (diner2.want - diner2.bill.length) * 100 + patienceStep(left);
     if (key !== diner2.drawn) {
       diner2.drawn = key;
       drawBubble({ context: diner2.bt.ctx, width: 128, height: 128, count: diner2.want - diner2.bill.length, left, icon: 'sushi' });
@@ -595,12 +754,16 @@ function updDiner(diner2: Diner, dt: number) {
     }
   } else {
     diner2.t -= dt;
-    if (diner2.t <= 0 && finishPlate(diner2)) return;
+    if (diner2.t <= 0 && finishPlate(diner2)) {
+return;
+}
   }
   // seated: legs forward, hands on the counter, or fork-to-mouth while eating
   person.rotation.y = diner2.h;
   diner2.bubble.visible = diner2.state === 'wait';
-  for (const leg2 of person.legs) leg2.rotation.x = -1.45;
+  for (const leg2 of person.legs) {
+leg2.rotation.x = -1.45;
+}
   person.arms[0].rotation.x = diner2.state === 'eat' ? -1.9 + Math.sin(diner2.t * 14) * 0.35 : -0.6;
   person.arms[1].rotation.x = -0.6;
 }
@@ -610,22 +773,37 @@ function updDiner(diner2: Diner, dt: number) {
 function stepBelt() {
   sushi.offset = (sushi.offset + 1) % SLOTS;
   for (const diner2 of sushi.diners) {
-    if (diner2.state !== 'wait' || diner2.seat.garden) continue;
-    const j = slotAt(diner2.seat.q), point = sushi.slots[j];
-    if (point && !point.userData.flying) { sushi.slots[j] = null; take(diner2, point); }
+    if (diner2.state !== 'wait' || diner2.seat.garden) {
+continue;
+}
+    const j = slotAt(diner2.seat.q);
+const  point = sushi.slots[j];
+    if (point && !point.userData.flying) { 
+sushi.slots[j] = null; 
+take(diner2, point); 
+}
   }
 }
 
 export function updRestaurant(dt: number) {
-  if (!sushi.built) return;
+  if (!sushi.built) {
+return;
+}
   sushi.spawnT -= dt;
   if (sushi.spawnT <= 0) {
     sushi.spawnT = SPAWN_EVERY * rand(.7, 1.3) / demand() / boost('promo');
     spawnDiner();
   }
   sushi.t += dt;
-  while (sushi.t >= STEP) { sushi.t -= STEP; stepBelt(); }
-  sushi.slots.forEach((point, j) => { if (point && !point.userData.flying) point.position.copy(slotPos(j)); });
+  while (sushi.t >= STEP) { 
+sushi.t -= STEP; 
+stepBelt(); 
+}
+  sushi.slots.forEach((point, j) => { 
+if (point && !point.userData.flying) {
+point.position.copy(slotPos(j));
+} 
+});
   moveBelt();
   sushi.cooks.forEach(cook => updCook(cook, dt));
   sushi.chefs.forEach(chef => updChef(chef, dt));
@@ -639,12 +817,17 @@ export const furniture = [kitchen, bar, desk];
 
 export function openRestaurant({ silent }: { silent: boolean }): Object3D[] {
   sushi.built = true;
-  furniture.forEach(group2 => { group2.visible = true; });
-  pads.forEach(decal2 => { decal2.mesh.visible = true; });
+  furniture.forEach(group2 => { 
+group2.visible = true; 
+});
+  pads.forEach(decal2 => { 
+decal2.mesh.visible = true; 
+});
   const built = [...FIRST_SEATS.map(addSeat), addChef(), ...addCooks()];
   if (!silent) {
     for (let i = 0; i < STARTER_RICE; i++) {
-      const mesh2 = newRice(); mesh2.position.set(RICE_DROP.x, 6, KITCHEN.z);
+      const mesh2 = newRice(); 
+mesh2.position.set(RICE_DROP.x, 6, KITCHEN.z);
       ricePot.receive({ mesh: mesh2, dur: 1.2 + i * 0.1, arc: 0.5 });
     }
   }
@@ -653,8 +836,12 @@ export function openRestaurant({ silent }: { silent: boolean }): Object3D[] {
 
 
 export function handOver(left: { fillets: Mesh[]; bills: Mesh[] }) {
-  for (const fillet of left.fillets) (fishTray.hasRoom() ? fishTray : pile).receive({ mesh: fillet, dur: 0.6, arc: 1.6 });
-  for (const second of left.bills) register.receive({ mesh: second, dur: 0.7, arc: 1.6 });
+  for (const fillet of left.fillets) {
+(fishTray.hasRoom() ? fishTray : pile).receive({ mesh: fillet, dur: 0.6, arc: 1.6 });
+}
+  for (const second of left.bills) {
+register.receive({ mesh: second, dur: 0.7, arc: 1.6 });
+}
 }
 
 
@@ -672,11 +859,22 @@ export function setPremium() {
 
 
 export function collide(vector: Vector3) {
-  if (!sushi.built) return;
-  const ax = axisX(vector.x), dx = vector.x - ax, dz = vector.z - BAR.z, distance = Math.hypot(dx, dz), radius = BAR_OUT + 0.3;
+  if (!sushi.built) {
+return;
+}
+  const ax = axisX(vector.x);
+const  dx = vector.x - ax;
+const  dz = vector.z - BAR.z;
+const  distance = Math.hypot(dx, dz);
+const  radius = BAR_OUT + 0.3;
   if (distance < radius) {
-    if (distance < COLLIDE_DISTANCE_THRESHOLD) vector.z = BAR.z + radius;
-    else { vector.x = ax + dx / distance * radius; vector.z = BAR.z + dz / distance * radius; }
+    if (distance < COLLIDE_DISTANCE_THRESHOLD) {
+vector.z = BAR.z + radius;
+}
+    else { 
+vector.x = ax + dx / distance * radius; 
+vector.z = BAR.z + dz / distance * radius; 
+}
   }
   pushOutOfBox({ point: vector, cx: KITCHEN.x, cz: KITCHEN.z, hx: KITCHEN.w / 2 + 0.3, hz: KITCHEN.d / 2 + 0.3 });
   pushOutOfBox({ point: vector, cx: DESK.x, cz: DESK.z, hx: DESK.w / 2 + 0.3, hz: DESK.d / 2 + 0.3 });
@@ -700,7 +898,8 @@ export function loadPlates(count2: number) {
   const factor = Math.min(count2, SLOTS);
   for (let j = 0; j < factor; j++) {
     const point = newPlate({ value: platePrice(), premium: sushi.premium });
-    point.position.copy(slotPos(j)); scene.add(point);
+    point.position.copy(slotPos(j)); 
+scene.add(point);
     sushi.slots[j] = point;
   }
   return count2 - factor;

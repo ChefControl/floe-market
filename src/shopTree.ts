@@ -11,18 +11,27 @@ export const GATES: Gate[] = [{ face: '🏁', name: 'Start' }, { face: PRACTICE.
 
 export const gateOpen = (group: number) => group === 0 || (group === 1 ? !practiceDue() : currentFight().beaten >= group - 1);
 
-export const gateOf = (tile: Tile) => { const chooseGateOf = () => {
-if (tile.spar) { return 1; }
-if (tile.beat) { return tile.beat + 1; }
+export const gateOf = (tile: Tile) => { 
+const chooseGateOf = () => {
+if (tile.spar) { 
+return 1; 
+}
+if (tile.beat) { 
+return tile.beat + 1; 
+}
 return 0;
 };
-return (chooseGateOf()); };
+return (chooseGateOf()); 
+};
 
 export const LEVELS_A_BOSS = 2;
 
 export const levelGate = (count: number) => Math.ceil(count / LEVELS_A_BOSS) + 1;
 
-export const nextGate = () => { const group = GATES.findIndex((_, i) => !gateOpen(i)); return group < 0 ? GATES.length : group; };
+export const nextGate = () => { 
+const group = GATES.findIndex((_, i) => !gateOpen(i)); 
+return group < 0 ? GATES.length : group; 
+};
 
 export type Lane = 'rice' | 'fish' | 'mush' | 'hearth' | 'venue';
 export const LANES: { id: Lane; icon: string; name: string }[] = [

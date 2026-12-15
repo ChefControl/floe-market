@@ -80,12 +80,16 @@ describe('the shoe', () => {
     const cards = [makeColor(10), makeColor(10), makeColor(9), makeColor(7)];
     const out = Shoe.of([...cards, ...FILL.slice(0, CUT_CARD - 1)]);
     const round2 = BlackjackRound.deal(out, 10, 100)!.round;
-    round2.afterDeal(100); round2.stand(); round2.settle();
+    round2.afterDeal(100); 
+round2.stand(); 
+round2.settle();
     expect(out.due).toBe('out');
     expect(BlackjackRound.deal(out, 10, 100)).toBeNull(); // no dealing till it's shuffled
     const plenty = Shoe.of([...cards, ...FILL]);
     const round3 = BlackjackRound.deal(plenty, 10, 100)!.round;
-    round3.afterDeal(100); round3.stand(); round3.settle();
+    round3.afterDeal(100); 
+round3.stand(); 
+round3.settle();
     expect(plenty.due).toBeNull();
   });
 });
@@ -302,29 +306,54 @@ describe('what the table says once a round is settled', () => {
     round.settle();
     return resultLine(round);
   };
-  const stand = (blackjackRound: BlackjackRound) => { blackjackRound.afterDeal(100); blackjackRound.stand(); };
+  const stand = (blackjackRound: BlackjackRound) => { 
+blackjackRound.afterDeal(100); 
+blackjackRound.stand(); 
+};
 
   it('says how a single hand came out', () => {
     expect(said({ player: [makeColor(10), makeColor(9)], dealer: [makeColor(10), makeColor(7)], rest: [], play: stand })).toBe('19 beats 17: you win $50!');
     expect(said({ player: [makeColor(10), makeColor(8)], dealer: [makeColor(10), makeColor(6)], rest: [makeColor(9)], play: stand })).toBe('Dealer busts with 25: you win $50!');
     expect(said({ player: [makeColor(10), makeColor(7)], dealer: [makeColor(10), makeColor(9)], rest: [], play: stand })).toBe('Dealer has 19: the house wins.');
     expect(said({ player: [makeColor(10), makeColor(8)], dealer: [makeColor(9), makeColor(9)], rest: [], play: stand })).toBe('18 each: a push, your $25 back.');
-    expect(said({ player: [makeColor(10), makeColor(6)], dealer: [makeColor(10), makeColor(5)], rest: [makeColor(13)], play: blackjackRound => { blackjackRound.afterDeal(100); blackjackRound.hit(); } })).toBe('Bust with 26: the house wins.');
+    expect(said({ player: [makeColor(10), makeColor(6)], dealer: [makeColor(10), makeColor(5)], rest: [makeColor(13)], play: blackjackRound => { 
+blackjackRound.afterDeal(100); 
+blackjackRound.hit(); 
+} })).toBe('Bust with 26: the house wins.');
   });
 
   it("calls blackjacks, the dealer's too, even money and insurance", () => {
     expect(said({ player: [makeColor(1), makeColor(13)], dealer: [makeColor(9), makeColor(7)], rest: [], play: blackjackRound => blackjackRound.afterDeal(100) })).toBe('Blackjack! You win $62!');
     expect(said({ player: [makeColor(10), makeColor(9)], dealer: [makeColor(12), makeColor(1)], rest: [], play: blackjackRound => blackjackRound.afterDeal(100) })).toBe('Dealer has blackjack: the house wins.');
-    expect(said({ player: [makeColor(1), makeColor(13)], dealer: [makeColor(1), makeColor(9)], rest: [], play: blackjackRound => { blackjackRound.afterDeal(100); blackjackRound.answer({ yes: true }); } })).toBe('Even money: you win $50!');
-    expect(said({ player: [makeColor(10), makeColor(9)], dealer: [makeColor(1), makeColor(13)], rest: [], play: blackjackRound => { blackjackRound.afterDeal(100); blackjackRound.answer({ yes: true }); } })).toBe('Dealer has blackjack: insurance pays $36.');
+    expect(said({ player: [makeColor(1), makeColor(13)], dealer: [makeColor(1), makeColor(9)], rest: [], play: blackjackRound => { 
+blackjackRound.afterDeal(100); 
+blackjackRound.answer({ yes: true }); 
+} })).toBe('Even money: you win $50!');
+    expect(said({ player: [makeColor(10), makeColor(9)], dealer: [makeColor(1), makeColor(13)], rest: [], play: blackjackRound => { 
+blackjackRound.afterDeal(100); 
+blackjackRound.answer({ yes: true }); 
+} })).toBe('Dealer has blackjack: insurance pays $36.');
   });
 
   it('gives each hand after a split, and what came back', () => {
-    expect(said({ player: [makeColor(8), makeColor(8, '♥')], dealer: [makeColor(10), makeColor(7)], rest: [makeColor(3), makeColor(10), makeColor(10)], play: blackjackRound => { blackjackRound.afterDeal(100); blackjackRound.split(100); blackjackRound.double(100); blackjackRound.stand(); } }))
+    expect(said({ player: [makeColor(8), makeColor(8, '♥')], dealer: [makeColor(10), makeColor(7)], rest: [makeColor(3), makeColor(10), makeColor(10)], play: blackjackRound => { 
+blackjackRound.afterDeal(100); 
+blackjackRound.split(100); 
+blackjackRound.double(100); 
+blackjackRound.stand(); 
+} }))
       .toBe('Dealer has 17: hand 1 wins, hand 2 wins. $150 back.');
-    expect(said({ player: [makeColor(1), makeColor(1, '♦')], dealer: [makeColor(10), makeColor(8)], rest: [makeColor(13), makeColor(5)], play: blackjackRound => { blackjackRound.afterDeal(100); blackjackRound.split(100); } }))
+    expect(said({ player: [makeColor(1), makeColor(1, '♦')], dealer: [makeColor(10), makeColor(8)], rest: [makeColor(13), makeColor(5)], play: blackjackRound => { 
+blackjackRound.afterDeal(100); 
+blackjackRound.split(100); 
+} }))
       .toBe('Dealer has 18: hand 1 wins, hand 2 loses. $50 back.');
-    expect(said({ player: [makeColor(8), makeColor(8, '♥')], dealer: [makeColor(10), makeColor(9)], rest: [makeColor(2), makeColor(2)], play: blackjackRound => { blackjackRound.afterDeal(100); blackjackRound.split(100); blackjackRound.stand(); blackjackRound.stand(); } }))
+    expect(said({ player: [makeColor(8), makeColor(8, '♥')], dealer: [makeColor(10), makeColor(9)], rest: [makeColor(2), makeColor(2)], play: blackjackRound => { 
+blackjackRound.afterDeal(100); 
+blackjackRound.split(100); 
+blackjackRound.stand(); 
+blackjackRound.stand(); 
+} }))
       .toBe('Dealer has 19: hand 1 loses, hand 2 loses. The house wins.');
   });
 });

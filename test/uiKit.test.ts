@@ -28,17 +28,22 @@ describe('the UI kit at a casino table', () => {
     const { g, p } = await atRoulette(100);
     const kit = await import('../src/casinoKit');
     expect(elementById('roulette').hidden).toBe(false);
-    esc(); g.run(0.05);
+    esc(); 
+g.run(0.05);
     expect(elementById('roulette').hidden).toBe(true);
     expect(kit.atTable()).toBe(false);
     g.run(1);
     expect(elementById('roulette').hidden).toBe(true); // still on the pad, but it stays shut
-    key({ code: 'KeyE', key2: 'e' }); g.run(0.05);
+    key({ code: 'KeyE', key2: 'e' }); 
+g.run(0.05);
     expect(elementById('roulette').hidden).toBe(false);
-    esc(); g.run(0.05);
-    g.placePlayer(-15.7, -4.4); g.run(0.05);
+    esc(); 
+g.run(0.05);
+    g.placePlayer(-15.7, -4.4); 
+g.run(0.05);
     // back on the pad, it asks again before the player's sat down
-    g.placePlayer(p.x, p.z); g.run(0.05);
+    g.placePlayer(p.x, p.z); 
+g.run(0.05);
     expect(elementById('roulette').hidden).toBe(true);
     expect(elementById('rouletteAsk').hidden).toBe(false);
     g.play();
@@ -49,20 +54,24 @@ describe('the UI kit at a casino table', () => {
     const game = await loadGame({ money: 100, tiles: bought('roulette') });
     const kit = await import('../src/casinoKit');
     const point = game.layout.GAMES.roulette;
-    game.placePlayer(point.x, point.z); game.run(0.05);
+    game.placePlayer(point.x, point.z); 
+game.run(0.05);
     expect(elementById('rouletteAsk').hidden).toBe(false);
     expect(elementById('rouletteAsk').textContent).toContain('Roulette');
     expect(elementById('roulette').hidden).toBe(true);
     expect(kit.atTable()).toBe(false);
     game.run(2);
     expect(kit.atTable()).toBe(false); // standing there doesn't sit them down
-    esc(); game.run(0.05);
+    esc(); 
+game.run(0.05);
     expect(elementById('rouletteAsk').hidden).toBe(true);
     game.run(1);
     expect(elementById('rouletteAsk').hidden).toBe(true);
-    key({ code: 'KeyE', key2: 'e' }); game.run(0.05);
+    key({ code: 'KeyE', key2: 'e' }); 
+game.run(0.05);
     expect(elementById('rouletteAsk').hidden).toBe(false);
-    key({ code: 'KeyE', key2: 'e' }); game.run(0.05);
+    key({ code: 'KeyE', key2: 'e' }); 
+game.run(0.05);
     expect(elementById('rouletteAsk').hidden).toBe(true);
     expect(elementById('roulette').hidden).toBe(false);
     expect(kit.atTable()).toBe(true);
@@ -73,7 +82,8 @@ describe('the UI kit at a casino table', () => {
     rig(32); // red
     button('#spin').click();
     g.run(0.5);
-    esc(); g.run(0.05);
+    esc(); 
+g.run(0.05);
     expect(elementById('roulette').hidden).toBe(true);
     expect((await import('../src/rouletteTable')).croupierSays()).toBe('Still rolling!');
     g.run(GRACE);
@@ -87,7 +97,8 @@ describe('the UI kit at a casino table', () => {
     expect(ui.numbered(elementById('roulette')).map(second => second.dataset.bet ?? second.dataset.stake)).toEqual(['red', 'black', 'green', '0', '1', '2', '3', 'all', 'undo']);
     expect(ui.mainOf(elementById('roulette'))).toBe(elementById('spin'));
     key({ code: 'Digit2', key2: '2' }); // black
-    key({ code: 'Digit6', key2: '6' }); key({ code: 'Digit6', key2: '6', repeat: true }); 
+    key({ code: 'Digit6', key2: '6' }); 
+key({ code: 'Digit6', key2: '6', repeat: true }); 
     expect(elementById('spin').textContent).toBe('Spin · $225 on Black');
     key({ code: 'Digit9', key2: '9' }); // Undo
     expect(elementById('spin').textContent).toBe('Spin · $125 on Black');

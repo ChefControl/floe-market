@@ -79,23 +79,29 @@ export const found = { grow: false, den: false };
 const shown = (cellarRoom: CellarRoom) => (cellarRoom !== 'grow' || found.grow) && ((cellarRoom !== 'den' && cellarRoom !== 'loans' && cellarRoom !== 'vip' && cellarRoom !== 'cards') || found.den);
 // How far a walker's middle keeps from a cellar wall: about their width, so they stop at its face, not halfway in.
 const BODY = 0.2;
-const cellarFloors = () => { const doorwayFloors = () => {
+const cellarFloors = () => { 
+const doorwayFloors = () => {
 const result = [];
-for (const distance of DOORS.filter(distance => shown(distance.a) && shown(distance.b))) { result.push(distance.x1 - distance.x0 < distance.z1 - distance.z0
+for (const distance of DOORS.filter(distance => shown(distance.a) && shown(distance.b))) { 
+result.push(distance.x1 - distance.x0 < distance.z1 - distance.z0
     ? { x0: distance.x0 - BODY, x1: distance.x1 + BODY, z0: distance.z0, z1: distance.z1 }
-    : { x0: distance.x0, x1: distance.x1, z0: distance.z0 - BODY, z1: distance.z1 + BODY }); }
+    : { x0: distance.x0, x1: distance.x1, z0: distance.z0 - BODY, z1: distance.z1 + BODY }); 
+}
 return result;
 };
 const roomFloors = () => {
 const result = [];
-for (const [, radius] of (Object.entries(ROOMS) as [CellarRoom, typeof ARENA][]).filter(([cellarRoom]) => shown(cellarRoom))) { result.push(({ x0: radius.x0 + BODY, x1: radius.x1 - BODY, z0: radius.z0 + BODY, z1: radius.z1 - BODY })); }
+for (const [, radius] of (Object.entries(ROOMS) as [CellarRoom, typeof ARENA][]).filter(([cellarRoom]) => shown(cellarRoom))) { 
+result.push(({ x0: radius.x0 + BODY, x1: radius.x1 - BODY, z0: radius.z0 + BODY, z1: radius.z1 - BODY })); 
+}
 return result;
 };
 return [
   ...roomFloors(),
   // a doorway reaches that far into the rooms either side (across the wall it's in: its narrow way), to meet them
   ...doorwayFloors(),
-].map(radius => ({ ...radius, y: CELLAR_Y })); };
+].map(radius => ({ ...radius, y: CELLAR_Y })); 
+};
 
 export interface Area { x0: number; x1: number; z0: number; z1: number; y: number }
 const area = ({ x0, x1, z0, z1, y = FY }: { x0: number; x1: number; z0: number; z1: number; y?: number }): Area => ({ x0, x1, z0, z1, y });
@@ -171,7 +177,8 @@ export const DECKS = { stern: -8.3, front: 3.6, stairs: { x0: 3.6, x1: 5.6, half
 export const SALON = { x0: DECKS.stern + 0.05, x1: DECKS.front - 0.05, side: SHIP.beam - 0.18, h: 2.35 };
 
 export const casinoBoat = { open: false, docked: false };
-const along = (x: number) => SHIP.x + x, across = (z: number) => SHIP.z + z;
+const along = (x: number) => SHIP.x + x;
+const  across = (z: number) => SHIP.z + z;
 
 export const GAMES = {
   roulette: { x: along(-4.8), y: UPPER, z: across(0) },
@@ -185,15 +192,29 @@ const GANGWAY = area({ x0: along(DECKS.gangway) - 0.35, x1: along(DECKS.gangway)
 const FOREDECK = area({ x0: along(DECKS.stairs.x1 - 0.2), x1: along(DECKS.gangway + 0.4), z0: across(-0.7), z1: across(FOREDECK_EDGE) });
 const STAIRS = area({ x0: along(DECKS.stairs.x0), x1: along(DECKS.stairs.x1), z0: across(-DECKS.stairs.half), z1: across(DECKS.stairs.half), y: UPPER });
 const UPPER_DECK = area({ x0: along(DECKS.stern), x1: along(DECKS.front), z0: across(-SHIP.beam + 0.5), z1: across(SHIP.beam - 0.5), y: UPPER });
-const casinoAreas = () => { if (!casinoBoat.open) { return []; }
-if (casinoBoat.docked) { return [QUAY_FLOOR, GANGWAY, FOREDECK, STAIRS, UPPER_DECK]; }
-return [QUAY_FLOOR]; };
+const casinoAreas = () => { 
+if (!casinoBoat.open) { 
+return []; 
+}
+if (casinoBoat.docked) { 
+return [QUAY_FLOOR, GANGWAY, FOREDECK, STAIRS, UPPER_DECK]; 
+}
+return [QUAY_FLOOR]; 
+};
 
 function casinoY(point: XZ) {
-  if (!casinoBoat.open) return null;
-  if (!casinoBoat.docked) return inside(QUAY_FLOOR, point) ? FY : null;
-  if (inside(STAIRS, point)) return FY + (UPPER - FY) * (STAIRS.x1 - point.x) / (STAIRS.x1 - STAIRS.x0);
-  if (inside(UPPER_DECK, point)) return UPPER;
+  if (!casinoBoat.open) {
+return null;
+}
+  if (!casinoBoat.docked) {
+return inside(QUAY_FLOOR, point) ? FY : null;
+}
+  if (inside(STAIRS, point)) {
+return FY + (UPPER - FY) * (STAIRS.x1 - point.x) / (STAIRS.x1 - STAIRS.x0);
+}
+  if (inside(UPPER_DECK, point)) {
+return UPPER;
+}
   return [QUAY_FLOOR, GANGWAY, FOREDECK].some(first => inside(first, point)) ? FY : null;
 }
 
@@ -239,24 +260,46 @@ const housePath = () => area({ x0: stage.n === 1 ? 7.3 : HALL.x1 - 0.2, x1: YARD
 
 
 export const walkable = (): Area[] =>
-  { if (level.down) { return cellarFloors(); }
-if (stage.n === 1) { return [DECK, ...PIER_AREAS, ...casinoAreas(), housePath(), YARD]; }
+  { 
+if (level.down) { 
+return cellarFloors(); 
+}
+if (stage.n === 1) { 
+return [DECK, ...PIER_AREAS, ...casinoAreas(), housePath(), YARD]; 
+}
 return [DOCK2, ...PIER_AREAS, ...casinoAreas(), HALL, GATEWAY, GARDEN, BRIDGE, PATH, ...FIELDS, ...(shedYard.open ? [SHED_YARD] : []),
-    ...(kioskBooth.open ? [BOOTH] : []), housePath(), YARD, ...beachAreas()]; };
+    ...(kioskBooth.open ? [BOOTH] : []), housePath(), YARD, ...beachAreas()]; 
+};
 
 const inside = (first: Area, point: XZ) => point.x >= first.x0 && point.x <= first.x1 && point.z >= first.z0 && point.z <= first.z1;
 
 
 export function groundY({ point, down = false }: { point: XZ; down?: boolean }) {
-  if (down) return CELLAR_Y;
+  if (down) {
+return CELLAR_Y;
+}
   const casino = casinoY(point);
-  if (casino !== null) return casino;
-  if (onPier(point)) return pierY(point);
+  if (casino !== null) {
+return casino;
+}
+  if (onPier(point)) {
+return pierY(point);
+}
   const house = inside(housePath(), point) || inside(YARD, point);
-  if (stage.n === 1) return inside(DECK, point) || house ? FY : 0;
-  for (const first of FIELDS) if (inside(first, point)) return first.y;
-  if (shedYard.open && inside(SHED_YARD, point)) return SHED_YARD.y;
-  if (inHall(point) || inside(DOCK2, point) || inside(BRIDGE, point) || house || (kioskBooth.open && inside(BOOTH, point))) return FY;
+  if (stage.n === 1) {
+return inside(DECK, point) || house ? FY : 0;
+}
+  for (const first of FIELDS) {
+if (inside(first, point)) {
+return first.y;
+}
+}
+  if (shedYard.open && inside(SHED_YARD, point)) {
+return SHED_YARD.y;
+}
+  if (inHall(point) || inside(DOCK2, point) || inside(BRIDGE, point) || house || (kioskBooth.open && inside(BOOTH, point))) {
+return FY;
+}
   return inside(PATH, point) ? PATH.y : 0;
 }
 
@@ -266,19 +309,34 @@ export const inHall = (point: XZ) =>
 
 
 export function keepOnFloor(point: XZ, areas: Area[]) {
-  let bx = point.x, bz = point.z, bd = Infinity;
+  let bx = point.x;
+let  bz = point.z;
+let  bd = Infinity;
   for (const first of areas) {
-    const x = Math.max(first.x0, Math.min(first.x1, point.x)), z = Math.max(first.z0, Math.min(first.z1, point.z));
+    const x = Math.max(first.x0, Math.min(first.x1, point.x));
+const  z = Math.max(first.z0, Math.min(first.z1, point.z));
     const distance = (x - point.x) ** 2 + (z - point.z) ** 2;
-    if (distance < bd) { bd = distance; bx = x; bz = z; }
+    if (distance < bd) { 
+bd = distance; 
+bx = x; 
+bz = z; 
+}
   }
-  point.x = bx; point.z = bz;
+  point.x = bx; 
+point.z = bz;
 }
 
 
 export function pushOutOfBox({ point, cx, cz, hx, hz }: { point: XZ; cx: number; cz: number; hx: number; hz: number }) {
-  const px = hx - Math.abs(point.x - cx), pz = hz - Math.abs(point.z - cz);
-  if (px <= 0 || pz <= 0) return;
-  if (px < pz) point.x = cx + Math.sign(point.x - cx || 1) * hx;
-  else point.z = cz + Math.sign(point.z - cz || 1) * hz;
+  const px = hx - Math.abs(point.x - cx);
+const  pz = hz - Math.abs(point.z - cz);
+  if (px <= 0 || pz <= 0) {
+return;
+}
+  if (px < pz) {
+point.x = cx + Math.sign(point.x - cx || 1) * hx;
+}
+  else {
+point.z = cz + Math.sign(point.z - cz || 1) * hz;
+}
 }

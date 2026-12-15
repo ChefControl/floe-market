@@ -17,7 +17,8 @@ const RECT = { x0: LOANS.x0 - 1.1, x1: distance.x - 0.12, z0: DEN.z0 - 0.5, z1: 
 
 const SHEETS = [0.15, 0.6, 1.1, 1.6, 2.15, 2.65, 3.05];
 
-const LIFT = 5, FAR = Math.hypot(distance.x - RECT.x0, Math.max(distance.z0 - RECT.z0, RECT.z1 - distance.z1)) + 2;
+const LIFT = 5;
+const  FAR = Math.hypot(distance.x - RECT.x0, Math.max(distance.z0 - RECT.z0, RECT.z1 - distance.z1)) + 2;
 
 
 function cloudTex(count = 128) {
@@ -28,19 +29,34 @@ function cloudTex(count = 128) {
     time = time + Math.imul(time ^ time >>> 7, 61 | time) ^ time;
     return ((time ^ time >>> 14) >>> 0) / 4294967296;
   };
-  const values = new Float32Array(count * count), ease = (time: number) => time * time * (3 - 2 * time);
+  const values = new Float32Array(count * count);
+const  ease = (time: number) => time * time * (3 - 2 * time);
   for (const [cells, width] of [[4, 0.5], [8, 0.25], [16, 0.15], [32, 0.1]]) {
-    const group = Array.from({ length: cells * cells }, rnd), at = (i: number, j: number) => group[(j % cells) * cells + (i % cells)];
-    for (let y = 0; y < count; y++) for (let x = 0; x < count; x++) {
-      const fx = x / count * cells, fy = y / count * cells, i = Math.floor(fx), j = Math.floor(fy), tx = ease(fx - i), ty = ease(fy - j);
-      const top = at(i, j) + (at(i + 1, j) - at(i, j)) * tx, bottom = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * tx;
+    const group = Array.from({ length: cells * cells }, rnd);
+const  at = (i: number, j: number) => group[(j % cells) * cells + (i % cells)];
+    for (let y = 0; y < count; y++) {
+for (let x = 0; x < count; x++) {
+      const fx = x / count * cells;
+const  fy = y / count * cells;
+const  i = Math.floor(fx);
+const  j = Math.floor(fy);
+const  tx = ease(fx - i);
+const  ty = ease(fy - j);
+      const top = at(i, j) + (at(i + 1, j) - at(i, j)) * tx;
+const  bottom = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * tx;
       values[y * count + x] += width * (top + (bottom - top) * ty);
     }
+}
   }
   const data = new Uint8Array(count * count * 4);
-  for (let index = 0; index < count * count; index++) { const color2 = Math.round(Math.min(1, values[index]) * 255); data.set([color2, color2, color2, 255], index * 4); }
+  for (let index = 0; index < count * count; index++) { 
+const color2 = Math.round(Math.min(1, values[index]) * 255); 
+data.set([color2, color2, color2, 255], index * 4); 
+}
   const tex = new DataTexture(data, count, count, RGBAFormat);
-  tex.wrapS = tex.wrapT = RepeatWrapping; tex.magFilter = tex.minFilter = LinearFilter; tex.needsUpdate = true;
+  tex.wrapS = tex.wrapT = RepeatWrapping; 
+tex.magFilter = tex.minFilter = LinearFilter; 
+tex.needsUpdate = true;
   return tex;
 }
 
@@ -93,18 +109,30 @@ SHEETS.forEach((height, i) => {
 parts.den.add(fog);
 
 
-let factor = 0, lifting = false;
+let factor = 0;
+let  lifting = false;
 
-export function liftFog() { lifting = true; }
+export function liftFog() { 
+lifting = true; 
+}
 
 export const fogLeft = () => (fog.visible ? 1 - factor : 0);
 
 
 export function updFog(dt: number) {
-  if (lifting) { factor = Math.min(1, factor + dt / LIFT); if (factor >= 1) lifting = false; }
-  else factor = currentFight().den.door ? 1 : 0;
+  if (lifting) { 
+factor = Math.min(1, factor + dt / LIFT); 
+if (factor >= 1) {
+lifting = false;
+} 
+}
+  else {
+factor = currentFight().den.door ? 1 : 0;
+}
   fog.visible = factor < 1;
-  if (!fog.visible) return;
+  if (!fog.visible) {
+return;
+}
   shared.uTime.value += dt;
   // (easing off the doors and across the room, slowing at the far wall)
   shared.uClear.value = -2 + factor * factor * (3 - 2 * factor) * (FAR + 2);

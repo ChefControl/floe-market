@@ -51,7 +51,12 @@ describe("the cellar's tutorial", () => {
     // (just come down: the doors shut till the first soup's out, and the practice fight still to come)
     const { g, tut, plan, fight, CY, at, F, draw, now, said, goal, carrying } = await cellar({ money: 0, ring: { practice: true, quiet: true } });
     
-    const wait = (scale: number) => { for (let time = 0; time < scale; time += 0.1) { draw(); g.run(0.1); } };
+    const wait = (scale: number) => { 
+for (let time = 0; time < scale; time += 0.1) { 
+draw(); 
+g.run(0.1); 
+} 
+};
     at({ x: plan.BIN_PADS.rice.x - 3, z: plan.BIN_PADS.rice.z });
     g.run(0.1);
     // nothing from stage 1 again: first a card saying what it's all about, read where they stand, no arrow
@@ -80,7 +85,8 @@ describe("the cellar's tutorial", () => {
     at(plan.BIN_PADS.rice);
     g.runUntil(() => now() === 'prep');
     draw();
-    const rack = plan.machinePad('rice', 0, F().lines.rice.n), barrel = plan.machinePad('fish', 0, F().lines.fish.n);
+    const rack = plan.machinePad('rice', 0, F().lines.rice.n);
+const  barrel = plan.machinePad('fish', 0, F().lines.fish.n);
     expect(tut.guide.position.x).toBe(rack.x);
     expect(said()).toBe('Put the rice on the rack / It dries in 8 seconds');
     g.run(1); // (an armful: as much as the rack has room for)
@@ -187,14 +193,18 @@ describe("the cellar's tutorial", () => {
     expect(said()).toMatch(/^Fill the stall for a fight \/ /);
     expect(said().split(' / ')[1]).toMatch(JOB);
     // with it full, the cooking game first, so its bonus helps (played to the end, bland, it's learnt)
-    while (fight.toStall(false));
+    while (fight.toStall(false)){
+;
+}
     g.run(1.1);
     expect(now()).toBe('cook');
     fight.showResult(0);
     g.run(0.1);
     expect(tut.learntLessons()).toContain('cook');
     // then the gong
-    while (fight.toStall(false));
+    while (fight.toStall(false)){
+;
+}
     g.run(1.1);
     expect(now()).toBe('gong');
     draw();
@@ -216,7 +226,12 @@ describe("the cellar's tutorial", () => {
     draw();
     expect(now()).toBe('gong');
     expect(said()).toBe('Feed his fans to win them / Win 21 before the 🔔 rings');
-    g.runUntil(() => { while (F().rush!.turned + F().stall.length < 21 && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
+    g.runUntil(() => { 
+while (F().rush!.turned + F().stall.length < 21 && fight.toStall(false)){
+;
+} 
+return F().rush!.done; 
+}, 31 + fight.WALK_IN);
     expect(F().rush!.win).toBe(true);
     // his bell's rung: nothing more to feed, so off to watch the fight
     g.run(0.1);
@@ -286,7 +301,12 @@ describe("the cellar's tutorial", () => {
     expect(ring.partner.visible).toBe(false); // (in the ring, not at the teppo post)
     expect(elementById('fightBanner').textContent).toBe(`入場${PRACTICE.face}PRACTICESparring partner · 40\u00a0fans💪 21 TO WIN`);
     // 21 of his 40, by the bell
-    g.runUntil(() => { while (F().rush!.turned + F().stall.length < 21 && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
+    g.runUntil(() => { 
+while (F().rush!.turned + F().stall.length < 21 && fight.toStall(false)){
+;
+} 
+return F().rush!.done; 
+}, 31 + fight.WALK_IN);
     expect(F().rush!.win).toBe(true);
     const money = g.wallet.money;
     g.runUntil(() => !F().practice, 30);
@@ -331,8 +351,14 @@ describe("the cellar's tutorial", () => {
     draw();
     expect(said()).toMatch(/^Fill the stall for a fight \/ /);
     // a kitchen that would win it
-    for (const factor of ['rice', 'fish'] as const) for (let i = 0; i < 3; i++) fight.addMachine(factor);
-    for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const) fight.hire(radius);
+    for (const factor of ['rice', 'fish'] as const) {
+for (let i = 0; i < 3; i++) {
+fight.addMachine(factor);
+}
+}
+    for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const) {
+fight.hire(radius);
+}
     // (asking the lesson what it says, not drawing every step: a forecast a second is slow enough)
     g.runUntil(() => tut.lesson.now?.say()[0].startsWith('Ring the gong') ?? false, 120);
     const forecast2 = fight.forecast()!;
@@ -348,7 +374,12 @@ describe("the cellar's tutorial", () => {
     expect(elementById('gong').hidden).toBe(false);
     expect(elementById('coach').hidden).toBe(true);
     expect(fight.ringGong()).toBe(true);
-    g.runUntil(() => { while (F().rush!.turned + F().stall.length < 71 && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
+    g.runUntil(() => { 
+while (F().rush!.turned + F().stall.length < 71 && fight.toStall(false)){
+;
+} 
+return F().rush!.done; 
+}, 31 + fight.WALK_IN);
     g.runUntil(() => F().beaten === 1, 30);
     // the fight's card first; then, once it's away, the tutorial's done
     expect(elementById('fightCard').hidden).toBe(false);
@@ -370,7 +401,8 @@ describe("the cellar's tutorial", () => {
     expect(older.fight.nextBoss()).toBe(older.fight.PRACTICE);
     expect(older.F().quiet).toBe(false); 
     
-    older.F().practice = false; older.F().sparred = true;
+    older.F().practice = false; 
+older.F().sparred = true;
     older.g.saveMod.save();
     expect(JSON.parse(localStorage.getItem('floe-market-v1')!).ring).toMatchObject({ practice: false, sparred: true });
     const past = await cellar({ ring: { sparred: undefined, beaten: 1 } });
@@ -458,7 +490,9 @@ describe("the cellar's tutorial", () => {
     g.run(1.1);
     // (an empty stall: the loop first)
     expect(now()).toBe('gong');
-    while (fight.toStall(false));
+    while (fight.toStall(false)){
+;
+}
     g.run(1.1);
     expect(now()).toBe('cook');
     draw();

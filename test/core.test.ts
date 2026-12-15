@@ -6,7 +6,11 @@ import { carrySlot, fly, Holder, updFlights } from '../src/holder';
 import { painted, scene } from '../src/render';
 import { amount, d2xz, fwd, money, pick, price, rand, randi, V } from '../src/util';
 
-const settle = () => { for (let i = 0; i < 120; i++) updFlights(1 / 60); };
+const settle = () => { 
+for (let i = 0; i < 120; i++) {
+updFlights(1 / 60);
+} 
+};
 
 describe('util', () => {
   it('keeps random helpers in range', () => {
@@ -42,7 +46,9 @@ describe('util', () => {
 describe('Holder', () => {
   it('counts in-flight items toward capacity and lands them in order', () => {
     const holder = new Holder(i => V(i, 0, 0), 2);
-    const mesh = new Mesh(), second = new Mesh(), landed = vi.fn();
+    const mesh = new Mesh();
+const  second = new Mesh();
+const  landed = vi.fn();
     holder.receive({ mesh, dur: 0.3, arc: 0.9, cb: landed });
     holder.receive({ mesh: second });
     expect(holder.count2).toBe(2);
@@ -58,8 +64,10 @@ describe('Holder', () => {
 
   it('puts, takes, lays out and clears items', () => {
     const holder = new Holder(i => V(0, i, 0), 5);
-    const mesh = new Mesh(), second = new Mesh();
-    holder.put(mesh); holder.put(second);
+    const mesh = new Mesh();
+const  second = new Mesh();
+    holder.put(mesh); 
+holder.put(second);
     second.position.set(9, 9, 9);
     holder.layout(1.5);
     expect(second.position.y).toBe(1);
@@ -75,7 +83,12 @@ describe('Holder', () => {
 describe('mixed stacks', () => {
   it('takes and counts items of one kind out of a mixed stack', () => {
     const holder = new Holder(i => V(0, i, 0), 5);
-    const kinds = ['fish', 'rice', 'fish'].map(kind => { const mesh = new Mesh(); mesh.userData.kind = kind; holder.put(mesh); return mesh; });
+    const kinds = ['fish', 'rice', 'fish'].map(kind => { 
+const mesh = new Mesh(); 
+mesh.userData.kind = kind; 
+holder.put(mesh); 
+return mesh; 
+});
     expect(holder.count('fish')).toBe(2);
     expect(holder.takeKind('rice')).toBe(kinds[1]);
     expect(holder.takeKind('rice')).toBeNull();
@@ -86,7 +99,8 @@ describe('mixed stacks', () => {
 
 describe('fly', () => {
   it('arcs above the straight line, then lands on the target', () => {
-    const mesh = new Mesh(), done = vi.fn();
+    const mesh = new Mesh();
+const  done = vi.fn();
     fly({ object: mesh, toFn: () => V(10, 0, 0), dur: 1, arc: 2, done });
     updFlights(0.5);
     expect(mesh.position.x).toBeCloseTo(5);
@@ -122,13 +136,18 @@ describe('characters', () => {
   
   const drawn = (object: Object3D, skip: (object2: Object3D) => boolean = () => false) => {
     const out: Mesh[] = [];
-    object.traverseVisible(object2 => { if (object2 instanceof Mesh && !skip(object2)) out.push(object2); });
+    object.traverseVisible(object2 => { 
+if (object2 instanceof Mesh && !skip(object2)) {
+out.push(object2);
+} 
+});
     return out;
   };
 
   it('draws someone who moves in one mesh, shared with anyone dressed the same, and redresses them with the season', async () => {
     const { setSeason } = await import('../src/season');
-    const person = new Person(0x123456), second = new Person(0x123456, 'fancy');
+    const person = new Person(0x123456);
+const  second = new Person(0x123456, 'fancy');
     scene.add(person, second);
     expect(drawn(person)).toHaveLength(1);
     const [one] = drawn(person);
@@ -166,19 +185,32 @@ describe('characters', () => {
   });
 
   
-  const ofSled = (object: Object3D) => drawn(object, object2 => { for (let point: Object3D | null = object2; point; point = point.parent) if (point instanceof Person) return true; return false; });
+  const ofSled = (object: Object3D) => drawn(object, object2 => { 
+for (let point: Object3D | null = object2; point; point = point.parent) {
+if (point instanceof Person) {
+return true;
+}
+} 
+return false; 
+});
 
   it('draws a sled in one mesh and its windscreen, shared with every sled of its colour, on either setting', async () => {
     const { choose } = await import('../src/graphics');
     for (const other2 of ['high', 'low'] as const) {
       choose(other2);
-      const one = makeSled(1, 2), two = makeSled(1, 4), other = makeSled(3, 4);
+      const one = makeSled(1, 2);
+const  two = makeSled(1, 4);
+const  other = makeSled(3, 4);
       expect(ofSled(one)).toHaveLength(2);
       expect(ofSled(two).map(mesh => mesh.geometry)).toEqual(ofSled(one).map(mesh => mesh.geometry));
       // (another colour's body is its own; the windscreen's shared by all)
       const collectFilter = () => {
 const result = [];
-for (const geometry2 of ofSled(other).map(mesh => mesh.geometry)) { if (ofSled(one).some(mesh => mesh.geometry === geometry2)) { result.push(geometry2); } }
+for (const geometry2 of ofSled(other).map(mesh => mesh.geometry)) { 
+if (ofSled(one).some(mesh => mesh.geometry === geometry2)) { 
+result.push(geometry2); 
+} 
+}
 return result;
 };
 expect(collectFilter()).toHaveLength(1);
@@ -211,7 +243,11 @@ expect(collectFilter()).toHaveLength(1);
     // its bodywork painted the sled's colour (white paint, in red)
     const col = high.geometry.attributes.color.array;
     let red = 0;
-    for (let i = 0; i < col.length; i += 3) if (col[i] === 255 && col[i + 1] === 0 && col[i + 2] === 0) red++;
+    for (let i = 0; i < col.length; i += 3) {
+if (col[i] === 255 && col[i + 1] === 0 && col[i + 2] === 0) {
+red++;
+}
+}
     expect(red).toBeGreaterThan(50);
   });
 
@@ -227,9 +263,18 @@ expect(collectFilter()).toHaveLength(1);
     const sled = makeSled(0xff0000, 0x00ff00);
     scene.add(sled);
     
-    const bodies = () => { const mesh: Mesh[] = []; sled.traverse(object => { if (object instanceof Mesh && object.userData.bySeason) mesh.push(object); }); return mesh; };
+    const bodies = () => { 
+const mesh: Mesh[] = []; 
+sled.traverse(object => { 
+if (object instanceof Mesh && object.userData.bySeason) {
+mesh.push(object);
+} 
+}); 
+return mesh; 
+};
     expect(bodies()).toHaveLength(2);
-    const winter = bodies().map(mesh => mesh.geometry), sizes = () => bodies().map(mesh => mesh.geometry.attributes.position.count);
+    const winter = bodies().map(mesh => mesh.geometry);
+const  sizes = () => bodies().map(mesh => mesh.geometry.attributes.position.count);
     const onSkis = sizes();
     setSeason({ index: 2 });
     expect(bodies().map(mesh => mesh.geometry).some(geometry2 => winter.includes(geometry2))).toBe(false);
@@ -242,7 +287,8 @@ expect(collectFilter()).toHaveLength(1);
 
   it('stacks carried items in front of the carrier', () => {
     const entry = { g: new Person(0), h: 0 };
-    const s0 = carrySlot(entry, 0), s1 = carrySlot(entry, 1);
+    const s0 = carrySlot(entry, 0);
+const  s1 = carrySlot(entry, 1);
     expect(s0.z).toBeCloseTo(0.42);
     expect(s1.y).toBeGreaterThan(s0.y);
   });

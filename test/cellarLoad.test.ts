@@ -13,8 +13,12 @@ async function throwsBetween(first: number, second: number) {
   let at = -1;
   for (let i = 0; i < 1e6; i++) {
     const value = callback();
-    if (at < 0 && value === first) at = i;
-    else if (at >= 0 && value === second) return i - at - 1;
+    if (at < 0 && value === first) {
+at = i;
+}
+    else if (at >= 0 && value === second) {
+return i - at - 1;
+}
   }
   throw new Error('not thrown by the scenery dice');
 }
@@ -29,10 +33,14 @@ function drawn(root: Object3D) {
   root.updateMatrixWorld(true);
   root.traverse(object => {
     const mesh = object as Mesh;
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh) {
+return;
+}
     const point = mesh.geometry.attributes.position;
     let sum = 0;
-    for (let i = 0; i < point.array.length; i++) sum += point.array[i] * ((i % 7) + 1);
+    for (let i = 0; i < point.array.length; i++) {
+sum += point.array[i] * ((i % 7) + 1);
+}
     const colour = [mesh.material].flat().map(x => (x as { color?: { getHex(): number } }).color?.getHex()).join('/');
     out.push(`${point.count} ${sum.toFixed(2)} ${mesh.matrixWorld.elements.map(element => element.toFixed(3)).join()} ${colour} ${mesh.visible}`);
   });
@@ -59,9 +67,16 @@ describe('the cellar, built when stage 3 is reached', () => {
     const { jitter } = await import('../src/kit');
     const luck = Math.random;
     let drawn = 0;
-    Math.random = () => { drawn++; return luck(); };
+    Math.random = () => { 
+drawn++; 
+return luck(); 
+};
     const before = jitter(0, 1);
-    try { await import('../src/cellar'); } finally { Math.random = luck; }
+    try { 
+await import('../src/cellar'); 
+} finally { 
+Math.random = luck; 
+}
     expect(drawn).toBe(16616);
     expect(await throwsBetween(before, jitter(0, 1))).toBe(376);
   });
@@ -94,9 +109,16 @@ return collectFlatMap().sort();
     const [cellar, { jitter }] = await Promise.all([import('../src/cellar'), import('../src/kit')]);
     const luck = Math.random;
     let drawn = 0;
-    Math.random = () => { drawn++; return luck(); };
+    Math.random = () => { 
+drawn++; 
+return luck(); 
+};
     const before = jitter(0, 1);
-    try { cellar.buildCellar(); } finally { Math.random = luck; }
+    try { 
+cellar.buildCellar(); 
+} finally { 
+Math.random = luck; 
+}
     expect(drawn).toBe(0);
     expect(await throwsBetween(before, jitter(0, 1))).toBe(0);
     // (and only the once)

@@ -123,7 +123,9 @@ describe('seasons', () => {
     game2.game.tick(0.0001);
     let still = 0;
     for (let i = 0; i < 100; i++) {
-      if (Math.abs(pos[i * 3] - before[i * 3]) < 0.01 && Math.abs(pos[i * 3 + 2] - before[i * 3 + 2]) < 0.01) still++;
+      if (Math.abs(pos[i * 3] - before[i * 3]) < 0.01 && Math.abs(pos[i * 3 + 2] - before[i * 3 + 2]) < 0.01) {
+still++;
+}
     }
     expect(still).toBeGreaterThan(90); // a few at the box's edge come back in on the far side
     expect(scale.weather.position.x).toBe(0);
@@ -139,15 +141,25 @@ describe('seasons', () => {
     const pos = scale.weather.geometry.attributes.position.array as Float32Array;
     const count2 = scale.weather.geometry.drawRange.count;
     const over = (x: number, z: number) => x > HALL_BOX.x0 && x < HALL_BOX.x1 && z > HALL_BOX.z0 && z < HALL_BOX.z1;
-    let inside = 0, inView = 0, outside = 0;
+    let inside = 0;
+let  inView = 0;
+let  outside = 0;
     for (let i = 0; i < count2; i++) {
       const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
-      if (y < 0) continue; // hidden
-      if (over(x, z) && y < 4) inside++;
+      if (y < 0) {
+continue;
+} // hidden
+      if (over(x, z) && y < 4) {
+inside++;
+}
       // seen against the floor inside, from the camera
       const time = (cam.y - game2.util.FY) / (cam.y - y);
-      if (over(cam.x + (x - cam.x) * time, cam.z + (z - cam.z) * time)) inView++;
-      else outside++;
+      if (over(cam.x + (x - cam.x) * time, cam.z + (z - cam.z) * time)) {
+inView++;
+}
+      else {
+outside++;
+}
     }
     expect(inside).toBe(0);
     expect(inView).toBe(0);

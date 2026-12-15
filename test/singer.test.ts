@@ -18,7 +18,8 @@ it('swaps the parka for the singer and back, arms set wider for his build', () =
   const all = [...person.body.children.slice(before), ...person.arms.flatMap(group => group.children.slice(1))];
   
   const baked = (object: Object3D) => object instanceof Mesh && object.geometry.attributes.normal?.array instanceof Int8Array;
-  const look = all.filter(object => !baked(object)), high = all.filter(baked);
+  const look = all.filter(object => !baked(object));
+const  high = all.filter(baked);
   expect(own()).toHaveLength(4);
   expect(look.length).toBeGreaterThan(10);
   expect(high.length).toBeGreaterThan(2);

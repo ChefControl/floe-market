@@ -38,7 +38,9 @@ describe('what is on offer', () => {
     game.unlocks.applyUnlock({ id: 'farmer' });
     expect(offer(game)).toEqual(['seats', 'tables', 'chef3', 'korki']);
     // the porter waits for the kiosk, whose fertilizer outgrows the runners
-    for (const id of ['seats', 'tables', 'plot2', 'runner3', 'tables2', 'plot3'] as UnlockId[]) game.unlocks.applyUnlock({ id });
+    for (const id of ['seats', 'tables', 'plot2', 'runner3', 'tables2', 'plot3'] as UnlockId[]) {
+game.unlocks.applyUnlock({ id });
+}
     expect(offer(game)).toEqual(['chef3', 'kiosk', 'premium', 'korki']);
     game.unlocks.applyUnlock({ id: 'kiosk' });
     expect(offer(game)).toEqual(['chef3', 'porter', 'premium', 'korki']);
@@ -55,7 +57,9 @@ describe('what is on offer', () => {
     game.unlocks.applyUnlock({ id: 'net' });
     expect(offer(game)).toEqual(['sushi']);
     game.unlocks.applyUnlock({ id: 'sushi', silent: true });
-    for (const id of ['paddy', 'farmer', 'seats', 'tables', 'plot2'] as UnlockId[]) game.unlocks.applyUnlock({ id, silent: true });
+    for (const id of ['paddy', 'farmer', 'seats', 'tables', 'plot2'] as UnlockId[]) {
+game.unlocks.applyUnlock({ id, silent: true });
+}
     expect(offer(game)).toContain('runner3');
     game.unlocks.applyUnlock({ id: 'runner3' });
     expect(game.runner.runners).toHaveLength(3);
@@ -156,7 +160,8 @@ describe('the spotlight on a new upgrade', () => {
   it('has the camera go over to what it built and come in close for a couple of seconds, then back to the player', async () => {
     const game = await loadGame({ tiles: bought('pack') });
     const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
-    const { view } = game.stage, focus = view.focus.clone();
+    const { view } = game.stage;
+const  focus = view.focus.clone();
     game.unlocks.applyUnlock({ id: 'turret' });
     game.run(SPOT_WAIT2 + 0.8);
     expect(view.k).toBeCloseTo(1);
@@ -183,7 +188,8 @@ describe('the spotlight on a new upgrade', () => {
 
   it('goes straight on to a second upgrade bought while it is still showing', async () => {
     const game = await loadGame({ tiles: bought('pack') });
-    const { view } = game.stage, focus = view.focus.clone();
+    const { view } = game.stage;
+const  focus = view.focus.clone();
     const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
     game.unlocks.applyUnlock({ id: 'turret' });
     game.run(SPOT_WAIT2 + 1);

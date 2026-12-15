@@ -20,7 +20,8 @@ describe('the crowd', () => {
     const random = vi.spyOn(Math, 'random');
     const people = Array.from({ length: 60 }, crowd);
     expect(random).not.toHaveBeenCalled();
-    const women = people.filter(point => point.woman), men = people.filter(point => !point.woman);
+    const women = people.filter(point => point.woman);
+const  men = people.filter(point => !point.woman);
     expect(women.length).toBeGreaterThan(15);
     expect(men.length).toBeGreaterThan(15);
     for (const style2 of women) {
@@ -52,7 +53,9 @@ describe('the crowd', () => {
     const { Person } = await characters();
     const { crowd } = await wardrobe();
     let st = crowd();
-    while (!(st.woman && st.skirt !== null && st.cut === 'long' && st.winter === 'bobble')) st = crowd();
+    while (!(st.woman && st.skirt !== null && st.cut === 'long' && st.winter === 'bobble')) {
+st = crowd();
+}
     const person = new Person(0x5B8DEF, 'parka', st);
     game.render.scene.add(person);
     expect(colourOf(person, game.render.G.head)).toBe(st.skin);
@@ -80,7 +83,9 @@ describe('the crowd', () => {
     const { Person } = await characters();
     const { crowd } = await wardrobe();
     let st = crowd();
-    while (!(!st.woman && st.face === 'beard' && st.glasses !== null && st.summer === 'shades')) st = crowd();
+    while (!(!st.woman && st.face === 'beard' && st.glasses !== null && st.summer === 'shades')) {
+st = crowd();
+}
     const person = new Person(0xF2B33D, 'parka', st);
     game.render.scene.add(person);
     const frames = () => worn(person).filter(piece => hex(piece) === st.glasses);
@@ -100,8 +105,10 @@ describe('the crowd', () => {
     const { Person, SUITS } = await characters();
     const { crowd, DRESSES } = await wardrobe();
     const people = Array.from({ length: 20 }, crowd);
-    const woman = people.find(point => point.woman)!, man = people.find(point => !point.woman)!;
-    const her = new Person(DRESSES[0], 'fancy', woman), him = new Person(SUITS[0], 'fancy', man);
+    const woman = people.find(point => point.woman)!;
+const  man = people.find(point => !point.woman)!;
+    const her = new Person(DRESSES[0], 'fancy', woman);
+const  him = new Person(SUITS[0], 'fancy', man);
     const pearls = (person: Person) => person.worn().some(piece => piece.geo.type === 'TorusGeometry' && hex(piece) === 0xF8F4EC);
     const shirt = (person: Person) => person.worn().some(piece => piece.geo.type === 'BoxGeometry' && hex(piece) === 0xFFFFFF);
     expect(pearls(her) && !shirt(her)).toBe(true);
@@ -111,7 +118,10 @@ describe('the crowd', () => {
   it('sends a mixed crowd to the counter, the road and the sushi bar', async () => {
     const game = await loadGame({ tiles: bought('sushi', 'kiosk'), mods: { crew: 8 } });
     const { sushi } = game.restaurant;
-    for (let i = 0; i < 10; i++) { sushi.spawnT = 0; game.run(0.05); }
+    for (let i = 0; i < 10; i++) { 
+sushi.spawnT = 0; 
+game.run(0.05); 
+}
     const { Person, SUITS } = await characters();
     const { DRESSES } = await wardrobe();
     expect(new Set(sushi.diners.map(diner => diner.g.style.woman)).size).toBe(2);

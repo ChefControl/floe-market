@@ -18,7 +18,9 @@ function fontRules() {
   const page = readFileSync('index.html', 'utf8').split('<style>')[1].split('</style>')[0];
   const collectMap = () => {
 const result = [];
-for (const label of readdirSync('src').filter(label => label.endsWith('.css'))) { result.push(readFileSync(`src/${label}`, 'utf8')); }
+for (const label of readdirSync('src').filter(label => label.endsWith('.css'))) { 
+result.push(readFileSync(`src/${label}`, 'utf8')); 
+}
 return result;
 };
 const css = [page, ...collectMap()]
@@ -27,12 +29,16 @@ const css = [page, ...collectMap()]
   const fill = (value2: string): string => value2.replace(/var\((--[\w-]+)\)/g, (_, name: string) => fill(vars.get(name) ?? ''));
   const rules: [string, string[]][] = [];
   for (const [, sel, body] of css.matchAll(/([^{};]*)\{([^{}]*)\}/g)) {
-    if (sel.trim() === '@font-face') continue;
+    if (sel.trim() === '@font-face') {
+continue;
+}
     for (const [, value] of body.matchAll(/(?:^|[;\s])font(?:-family)?:([^;]+)/g)) {
       // (a font: shorthand's weight, size and line height come before the families)
       const families = fill(value).trim().replace(/^(?:\d{3}\s+)?(?:clamp\([^)]*\)|[\d.]+(?:px|em|rem|%|vw))(?:\/\S+)?\s+/, '')
         .split(',').map(label => label.trim().replace(/^"(.*)"$/, '$1'));
-      if (families[0] !== 'inherit') rules.push([sel.trim(), families]);
+      if (families[0] !== 'inherit') {
+rules.push([sel.trim(), families]);
+}
     }
   }
   return rules;
@@ -71,14 +77,17 @@ describe('the bundled fonts', () => {
   });
 
   it("lead every font on the page with the emoji, ahead of the computer's own fonts (a boss's face in the brush font was a blank box)", () => {
-    const rules = fontRules(), of = (sel: string) => rules.find(([text]) => text === sel)?.[1][0];
+    const rules = fontRules();
+const  of = (sel: string) => rules.find(([text]) => text === sel)?.[1][0];
     const bad = rules.filter(([sel, families]) => {
       const lead = families.indexOf('Floe Emoji');
       return !PLAIN.includes(sel) && (lead < 0 || families.slice(0, lead).some(label => !BUNDLED.includes(label)));
     });
     expect(bad).toEqual([]);
     // (the boss's face: on the 入場 banner's badge and name, the VS row till his portrait's in, the strip, the gong's chips)
-    for (const sel of ['#fightBanner b', '#fightBanner .face', '#gong .you, #gong .them', '#rush .row', '.fchip']) expect(of(sel), sel).toBe('Floe Emoji');
+    for (const sel of ['#fightBanner b', '#fightBanner .face', '#gong .you, #gong .them', '#rush .row', '.fchip']) {
+expect(of(sel), sel).toBe('Floe Emoji');
+}
   });
 
   it('come with the game: nothing is fetched from Google Fonts', () => {
@@ -92,12 +101,18 @@ describe('the bundled fonts', () => {
 });
 
 describe('loadFonts', () => {
-  const added: FontFace[] = [], deleted: FontFace[] = [];
-  let status = 'loaded', load = () => Promise.resolve();
+  const added: FontFace[] = [];
+const  deleted: FontFace[] = [];
+  let status = 'loaded';
+let  load = () => Promise.resolve();
   class Face {
     constructor(public family: string, public source: string, public descriptors: FontFaceDescriptors) {}
-    get status() { return status; }
-    load() { return load(); }
+    get status() { 
+return status; 
+}
+    load() { 
+return load(); 
+}
   }
   function stub() {
     vi.stubGlobal('FontFace', Face);
@@ -106,7 +121,9 @@ describe('loadFonts', () => {
     return fonts;
   }
   afterEach(() => {
-    added.length = deleted.length = 0; status = 'loaded'; load = () => Promise.resolve();
+    added.length = deleted.length = 0; 
+status = 'loaded'; 
+load = () => Promise.resolve();
     Object.defineProperty(document, 'fonts', { value: undefined, configurable: true });
     vi.useRealTimers();
   });
@@ -128,10 +145,13 @@ describe('loadFonts', () => {
   it("starts anyway when a font doesn't come, and leaves the emoji out so they don't change halfway", async () => {
     vi.useFakeTimers();
     stub();
-    status = 'loading'; load = () => new Promise(() => {});
+    status = 'loading'; 
+load = () => new Promise(() => {});
     const { loadFonts, WAIT } = await import('../src/fonts');
     let done = false;
-    void loadFonts().then(() => { done = true; });
+    void loadFonts().then(() => { 
+done = true; 
+});
     await vi.advanceTimersByTimeAsync(WAIT - 1);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
@@ -146,19 +166,30 @@ describe('loadFonts', () => {
 });
 
 describe('boot', () => {
-  afterEach(() => { vi.doUnmock('../src/fonts'); vi.doUnmock('../src/main'); vi.resetModules(); });
+  afterEach(() => { 
+vi.doUnmock('../src/fonts'); 
+vi.doUnmock('../src/main'); 
+vi.resetModules(); 
+});
 
   it('starts the game once the fonts are in', async () => {
     const order: string[] = [];
-    vi.doMock('../src/fonts', () => ({ loadFonts: async () => { order.push('fonts'); } }));
-    vi.doMock('../src/main', () => { order.push('main'); return {}; });
+    vi.doMock('../src/fonts', () => ({ loadFonts: async () => { 
+order.push('fonts'); 
+} }));
+    vi.doMock('../src/main', () => { 
+order.push('main'); 
+return {}; 
+});
     await (await import('../src/boot')).started;
     expect(order).toEqual(['fonts', 'main']);
   });
 
   it("says so when the game can't start", async () => {
     vi.doMock('../src/fonts', () => ({ loadFonts: async () => {} }));
-    vi.doMock('../src/main', () => { throw new Error('boom'); });
+    vi.doMock('../src/main', () => { 
+throw new Error('boom'); 
+});
     await (await import('../src/boot')).started;
     expect(document.getElementById('errMsg')!.textContent).toContain('Something broke');
   });

@@ -41,7 +41,10 @@ const gradient = () => ({ addColorStop: noop });
 const metrics = () => ({ width: 0, actualBoundingBoxLeft: 0, actualBoundingBoxRight: 0, actualBoundingBoxAscent: 0, actualBoundingBoxDescent: 0 });
 const ctx2d = new Proxy<Record<PropertyKey, unknown>>({ createLinearGradient: gradient, createRadialGradient: gradient, measureText: metrics }, {
   get: (record, key) => (key in record ? record[key] : noop),
-  set: (record, key, value2) => { record[key] = value2; return true; },
+  set: (record, key, value2) => { 
+record[key] = value2; 
+return true; 
+},
 });
 HTMLCanvasElement.prototype.getContext = function (type: string) {
   return type === '2d' ? ctx2d : null;
@@ -63,7 +66,11 @@ export function seeded(seed: number) {
 const timers = new Set<unknown>();
 for (const factor of ['setTimeout', 'setInterval'] as const) {
   const real = globalThis[factor] as (...first: unknown[]) => unknown;
-  (globalThis as Record<string, unknown>)[factor] = (...first: unknown[]) => { const id = real(...first); timers.add(id); return id; };
+  (globalThis as Record<string, unknown>)[factor] = (...first: unknown[]) => { 
+const id = real(...first); 
+timers.add(id); 
+return id; 
+};
 }
 
 beforeEach(() => {
@@ -76,6 +83,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  for (const id of timers) clearTimeout(id as number);
+  for (const id of timers) {
+clearTimeout(id as number);
+}
   timers.clear();
 });

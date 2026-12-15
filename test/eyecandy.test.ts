@@ -9,7 +9,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadGame } from './helpers';
 
 
-const shown = (object: Object3D) => { for (let point: Object3D | null = object; point; point = point.parent) if (!point.visible) return false; return true; };
+const shown = (object: Object3D) => { 
+for (let point: Object3D | null = object; point; point = point.parent) {
+if (!point.visible) {
+return false;
+}
+} 
+return true; 
+};
 
 const packed = (geometry2: BufferGeometry) => geometry2.attributes.normal?.array instanceof Int8Array;
 
@@ -39,10 +46,21 @@ describe('eye candy', () => {
     const game = await loadGame();
     const { Person } = await import('../src/characters');
     const { choose } = await import('../src/graphics');
-    const inPerson = (object: Object3D) => { for (let point: Object3D | null = object; point; point = point.parent) if (point instanceof Person) return true; return false; };
+    const inPerson = (object: Object3D) => { 
+for (let point: Object3D | null = object; point; point = point.parent) {
+if (point instanceof Person) {
+return true;
+}
+} 
+return false; 
+};
     const newKind = () => {
       const found: Object3D[] = [];
-      game.render.scene.traverse(object => { if (object instanceof Mesh && !inPerson(object) && shown(object) && packed(object.geometry)) found.push(object); });
+      game.render.scene.traverse(object => { 
+if (object instanceof Mesh && !inPerson(object) && shown(object) && packed(object.geometry)) {
+found.push(object);
+} 
+});
       return found;
     };
     expect(newKind().length).toBeGreaterThan(5); // the deck, the fences, the counter, the sign, the bench...
@@ -71,14 +89,21 @@ describe('eye candy', () => {
       const out: string[] = [];
       scene.updateMatrixWorld(true);
       scene.traverse(object => {
-        if (!(object instanceof Mesh) || !shown(object)) return;
-        for (let up: Object3D | null = object; up; up = up.parent) if (less.includes(up)) return;
+        if (!(object instanceof Mesh) || !shown(object)) {
+return;
+}
+        for (let up: Object3D | null = object; up; up = up.parent) {
+if (less.includes(up)) {
+return;
+}
+}
         out.push(`${object.geometry.attributes.position?.count} ${object.matrixWorld.elements.map(element => element.toFixed(3))}`);
       });
       return out.sort();
     };
     vi.spyOn(Math, 'random').mockImplementation(seeded(1));
-    const lowGame = await loadWith('low'), far = (await import('../src/backdrop')).backdrop;
+    const lowGame = await loadWith('low');
+const  far = (await import('../src/backdrop')).backdrop;
     // (Potato leaves these out, backdrop.ts: three meshes, most of the backdrop's triangles)
     const low = drawn(lowGame.render.scene, [far.pines, far.clouds]);
     expect(drawn(lowGame.render.scene).length - low.length).toBe(3);
@@ -94,8 +119,15 @@ describe('eye candy', () => {
     const draws = (callback: () => unknown) => {
       const luck = Math.random;
       let count2 = 0;
-      Math.random = () => { count2++; return luck(); };
-      try { callback(); } finally { Math.random = luck; }
+      Math.random = () => { 
+count2++; 
+return luck(); 
+};
+      try { 
+callback(); 
+} finally { 
+Math.random = luck; 
+}
       return count2;
     };
     // clone() would build a 32-sided cylinder first, then copy this one over it
@@ -105,7 +137,8 @@ describe('eye candy', () => {
     for (const geo of shapes) {
       // one name each, and a Shape's geometry a second, for the shape its clone() makes first
       expect(draws(() => copyGeo(geo))).toBe(draws(() => geo.clone()));
-      const copy = copyGeo(geo), x = geo.attributes.position.getX(0);
+      const copy = copyGeo(geo);
+const  x = geo.attributes.position.getX(0);
       expect(copy.attributes.position.array).toEqual(geo.attributes.position.array);
       expect(copy.index?.array).toEqual(geo.index?.array);
       copy.translate(5, 0, 0); // a copy: moving it leaves the shape alone
@@ -117,24 +150,36 @@ describe('eye candy', () => {
     const game = await loadGame();
     const { choose } = await import('../src/graphics');
     const seas: Mesh[] = [];
-    game.render.scene.traverse(object => { if (object instanceof Mesh && (object.material as { customProgramCacheKey?: () => string }).customProgramCacheKey?.() === 'sea') seas.push(object); });
+    game.render.scene.traverse(object => { 
+if (object instanceof Mesh && (object.material as { customProgramCacheKey?: () => string }).customProgramCacheKey?.() === 'sea') {
+seas.push(object);
+} 
+});
     
     
     expect(seas).toHaveLength(3);
     expect(seas.every(shown)).toBe(true);
     const box = new Box3();
-    for (const sea of seas) box.union(new Box3().setFromObject(sea));
+    for (const sea of seas) {
+box.union(new Box3().setFromObject(sea));
+}
     expect(box.min.x).toBeLessThan(-90);
     expect(box.min.z).toBeLessThan(-62);
     
     
     const { seaGeometry } = await import('../src/sea');
-    const geo = seaGeometry(9, 5.4), point = geo.attributes.position;
+    const geo = seaGeometry(9, 5.4);
+const  point = geo.attributes.position;
     for (let i = 0; i < point.count; i++) {
-      const x = point.getX(i), y = point.getY(i);
+      const x = point.getX(i);
+const  y = point.getY(i);
       expect(Math.abs(x) <= 4.5001 && Math.abs(y) <= 2.7001).toBe(true);
-      if (Math.abs(Math.abs(x) - 4.5) < 1e-3) expect((y + 2.7) / 0.9).toBeCloseTo(Math.round((y + 2.7) / 0.9), 5);
-      if (Math.abs(Math.abs(y) - 2.7) < 1e-3) expect((x + 4.5) / 0.9).toBeCloseTo(Math.round((x + 4.5) / 0.9), 5);
+      if (Math.abs(Math.abs(x) - 4.5) < 1e-3) {
+expect((y + 2.7) / 0.9).toBeCloseTo(Math.round((y + 2.7) / 0.9), 5);
+}
+      if (Math.abs(Math.abs(y) - 2.7) < 1e-3) {
+expect((x + 4.5) / 0.9).toBeCloseTo(Math.round((x + 4.5) / 0.9), 5);
+}
     }
     choose('low');
     expect(seas.some(shown)).toBe(false);
@@ -162,7 +207,11 @@ describe('eye candy', () => {
     const { V } = game.util;
     const bits = () => {
       let count2 = 0;
-      game.render.scene.traverse(object => { if (object instanceof InstancedMesh && object.name === 'fx') count2 += object.count; });
+      game.render.scene.traverse(object => { 
+if (object instanceof InstancedMesh && object.name === 'fx') {
+count2 += object.count;
+} 
+});
       return count2;
     };
     const before = game.render.scene.children.length;
@@ -220,7 +269,8 @@ describe('eye candy', () => {
     const luck = Math.random;
     expect(kit.quietly(() => Math.random === luck)).toBe(false);
     expect(Math.random).toBe(luck);
-    const low = new Mesh(), high = new Mesh();
+    const low = new Mesh();
+const  high = new Mesh();
     kit.detail(low, high);
     expect([low.visible, high.visible]).toEqual([false, true]);
     choose('low');
@@ -242,14 +292,24 @@ describe('eye candy', () => {
     const { Person } = await import('../src/characters');
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const frame = (scale = 0.05) => { now += scale * 1000; scene.updateMatrixWorld(); scene.onBeforeRender(null!, null!, null!, null!, null!, null!); };
+    const frame = (scale = 0.05) => { 
+now += scale * 1000; 
+scene.updateMatrixWorld(); 
+scene.onBeforeRender(null!, null!, null!, null!, null!, null!); 
+};
     batchStill(scene);
-    const box = new BoxGeometry(1, 1, 1), lamp = new MeshLambertMaterial({ color: 0xFFEEAA, emissive: 0x332200 });
+    const box = new BoxGeometry(1, 1, 1);
+const  lamp = new MeshLambertMaterial({ color: 0xFFEEAA, emissive: 0x332200 });
     // three plain colours and a lamp, side by side in one patch of the map, and someone standing there
     const parts = [mat(0xC3875D), mat(0x8A5A3B), mat(0xC3875D), lamp].map((material2, i) => {
-      const mesh2 = new Mesh(box, material2); mesh2.position.set(1000 + i * 2, 0, 1000); scene.add(mesh2); return mesh2;
+      const mesh2 = new Mesh(box, material2); 
+mesh2.position.set(1000 + i * 2, 0, 1000); 
+scene.add(mesh2); 
+return mesh2;
     });
-    const person = new Person(0x4A90D9); person.position.set(1000, 0, 1003); scene.add(person);
+    const person = new Person(0x4A90D9); 
+person.position.set(1000, 0, 1003); 
+scene.add(person);
     
     const merged = () => (scene.getObjectByName('batches')!.children as Mesh[]).filter(mesh2 => {
       mesh2.geometry.computeBoundingBox();
@@ -261,9 +321,13 @@ describe('eye candy', () => {
     expect(merged()).toHaveLength(0); 
     
     
-    for (let i = 0; i < 16; i++) frame();
+    for (let i = 0; i < 16; i++) {
+frame();
+}
     expect(merged()).toHaveLength(0);
-    for (let i = 0; i < 24; i++) frame();
+    for (let i = 0; i < 24; i++) {
+frame();
+}
     // the plain colours in one mesh, painted; the lamp (it glows) in its own; the person not at all
     expect(merged()).toHaveLength(2);
     expect(parts.map(point => point.layers.mask)).toEqual([0, 0, 0, 0]);
@@ -281,7 +345,9 @@ describe('eye candy', () => {
     expect([parts[0].layers.mask, parts[2].layers.mask]).toEqual([1, 1]);
     expect(paint()).toHaveLength(0);
     expect(batchInfo().rebuilds).toBeGreaterThan(before);
-    for (const person2 of [...parts, person]) scene.remove(person2);
+    for (const person2 of [...parts, person]) {
+scene.remove(person2);
+}
     frame();
   });
 });

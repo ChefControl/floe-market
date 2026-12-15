@@ -29,7 +29,9 @@ const THAW_FACTOR_THRESHOLD = 0.01;
 
 const SNOWY: Swatch = [1, 0, 0, 0];
 
-const STEP = 0.3, NORTH = BEACH.z0 - 46, FADE = 1.1;
+const STEP = 0.3;
+const  NORTH = BEACH.z0 - 46;
+const  FADE = 1.1;
 
 const KERB = 14.2 - 1.3 - 0.15;
 
@@ -41,7 +43,10 @@ function smoothed(dataTexture: DataTexture) {
   dataTexture.needsUpdate = true;
   return dataTexture;
 }
-const smooth = (first: number, second: number, x: number) => { const factor = Math.max(0, Math.min(1, (x - first) / (second - first))); return factor * factor * (3 - 2 * factor); };
+const smooth = (first: number, second: number, x: number) => { 
+const factor = Math.max(0, Math.min(1, (x - first) / (second - first))); 
+return factor * factor * (3 - 2 * factor); 
+};
 
 
 export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh) {
@@ -49,7 +54,10 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh) {
   // a line that wanders: offsets a couple of metres apart, smoothed between (-0.5 to 0.5)
   const wob = Array.from({ length: 96 }, () => roll() - 0.5);
   const wander = (z: number, every: number, from = 0) => {
-    const progress = (z - NORTH) / every, i = Math.floor(progress), item = progress - i, scale = item * item * (3 - 2 * item);
+    const progress = (z - NORTH) / every;
+const  i = Math.floor(progress);
+const  item = progress - i;
+const  scale = item * item * (3 - 2 * item);
     return wob[(i + from) % 96] * (1 - scale) + wob[(i + 1 + from) % 96] * scale;
   };
   
@@ -63,21 +71,27 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh) {
   const sand = (x: number, z: number) => (1 - smooth(-FADE * 0.25, FADE * 0.75, x - edgeX(z))) * (1 - smooth(KERB - 0.25, KERB, x));
 
   // ---- the beach's own sand, cut to that line: where there's less than CUT of it, it's not drawn ----
-  const width = BEACH.x1 - BEACH.x0, distance = BEACH.z1 - BEACH.z0;
+  const width = BEACH.x1 - BEACH.x0;
+const  distance = BEACH.z1 - BEACH.z0;
   
   
-  const CW = 64, CH = 256, cutData = new Uint8Array(CW * CH * 4);
+  const CW = 64;
+const  CH = 256;
+const  cutData = new Uint8Array(CW * CH * 4);
   for (let row = 0; row < CH; row++) {
     for (let px = 0; px < CW; px++) {
-      const first = Math.round(sand(BEACH.x0 + (px + 0.5) / CW * width, BEACH.z1 - (row + 0.5) / CH * distance) * 255), i = (row * CW + px) * 4;
-      cutData[i] = cutData[i + 1] = cutData[i + 2] = first; cutData[i + 3] = 255;
+      const first = Math.round(sand(BEACH.x0 + (px + 0.5) / CW * width, BEACH.z1 - (row + 0.5) / CH * distance) * 255);
+const  i = (row * CW + px) * 4;
+      cutData[i] = cutData[i + 1] = cutData[i + 2] = first; 
+cutData[i + 3] = 255;
     }
   }
   const cut = smoothed(new DataTexture(cutData, CW, CH, RGBAFormat));
   for (const mesh of [lo, hi]) {
     // (a copy: Low's sand is the palette's shared colour)
     const mat = (mesh.material as MeshLambertMaterial).clone();
-    mat.alphaMap = cut; mat.alphaTest = CUT;
+    mat.alphaMap = cut; 
+mat.alphaTest = CUT;
     mesh.material = mat;
   }
   // the beach's High picture carries on north in the soft sand (its ripples and grains at the same size)
@@ -86,19 +100,30 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh) {
   picture.needsUpdate = true;
 
   // ---- the soft sand: a grid of little squares, each corner as sandy as the place says, wet by the water ----
-  const pos: number[] = [], col: number[] = [], uv: number[] = [];
+  const pos: number[] = [];
+const  col: number[] = [];
+const  uv: number[] = [];
   const inBeach = (x: number, z: number) => x > BEACH.x0 && x < BEACH.x1 && z > BEACH.z0 && z < BEACH.z1;
   const corner = (x: number, z: number) => {
-    pos.push(x, 0, z); col.push(1, 1, 1, sand(x, z)); uv.push((x - BEACH.x0) / width, 1 - (z - BEACH.z0) / distance);
+    pos.push(x, 0, z); 
+col.push(1, 1, 1, sand(x, z)); 
+uv.push((x - BEACH.x0) / width, 1 - (z - BEACH.z0) / distance);
   };
   for (let z = NORTH; z < BEACH.z1; z += STEP) {
     for (let x = BAY.x1; x < KERB; x += STEP) {
-      const x1 = Math.min(KERB, x + STEP), z1 = Math.min(BEACH.z1, z + STEP);
+      const x1 = Math.min(KERB, x + STEP);
+const  z1 = Math.min(BEACH.z1, z + STEP);
       const scale = [sand(x, z), sand(x1, z), sand(x, z1), sand(x1, z1)];
-      if (Math.max(...scale) < SAND_EDGE_THRESHOLD) continue;
+      if (Math.max(...scale) < SAND_EDGE_THRESHOLD) {
+continue;
+}
       // (not where the beach's own sand lies whole over it)
-      if (Math.min(...scale) > SAND_EDGE_THRESHOLD_2 && inBeach(x, z) && inBeach(x1, z1)) continue;
-      for (const [px, pz] of [[x, z], [x, z1], [x1, z1], [x, z], [x1, z1], [x1, z]]) corner(px, pz);
+      if (Math.min(...scale) > SAND_EDGE_THRESHOLD_2 && inBeach(x, z) && inBeach(x1, z1)) {
+continue;
+}
+      for (const [px, pz] of [[x, z], [x, z1], [x1, z1], [x, z], [x1, z1], [x1, z]]) {
+corner(px, pz);
+}
     }
   }
   const geo = new BufferGeometry();
@@ -124,18 +149,26 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh) {
 
   
   
-  const WET_W = 2.0, wetLen = BEACH.shore - NORTH;
+  const WET_W = 2.0;
+const  wetLen = BEACH.shore - NORTH;
   
   const lap = (z: number) => 1.0 + wander(z, 1.9, 60) * 0.6 + Math.abs(Math.sin(z * 0.9 + wander(z, 4.3, 10) * 3)) * 0.3;
-  const WW = 32, WH = 1024, wetData = new Uint8Array(WW * WH * 4);
+  const WW = 32;
+const  WH = 1024;
+const  wetData = new Uint8Array(WW * WH * 4);
   for (let row = 0; row < WH; row++) {
     // (rows from the south end up, as above)
-    const z = BEACH.shore - (row + 0.5) / WH * wetLen, reach = lap(z);
+    const z = BEACH.shore - (row + 0.5) / WH * wetLen;
+const  reach = lap(z);
     for (let px = 0; px < WW; px++) {
-      const out = (px + 0.5) / WW * WET_W, i = (row * WW + px) * 4;
+      const out = (px + 0.5) / WW * WET_W;
+const  i = (row * WW + px) * 4;
       // wet through by the water, drying out over the last stretch of its reach; and only where there's sand
       const first2 = (1 - smooth(reach * 0.55, reach, out)) * sand(BAY.x1 + out, z) * smooth(NORTH, NORTH + 4, z);
-      wetData[i] = C.wetSand >> 16; wetData[i + 1] = C.wetSand >> 8 & 255; wetData[i + 2] = C.wetSand & 255; wetData[i + 3] = Math.round(first2 * 255);
+      wetData[i] = C.wetSand >> 16; 
+wetData[i + 1] = C.wetSand >> 8 & 255; 
+wetData[i + 2] = C.wetSand & 255; 
+wetData[i + 3] = Math.round(first2 * 255);
     }
   }
   const wetTex = smoothed(new DataTexture(wetData, WW, WH, RGBAFormat));
@@ -153,12 +186,23 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh) {
   
   const blades: number[] = [];
   for (let i = 0; highBuilt && i < SAND_EDGE_BLADES_COUNT; i++) {
-    const z = NORTH + 4 + roll() * (BEACH.z1 - NORTH - 5), x = edgeX(z) + (roll() - 0.3) * 1.1, scale2 = sand(x, z);
-    if (x < BAY.x1 + 0.7 || x > KERB - 0.1 || scale2 < SAND_EDGE_SCALE_THRESHOLD || scale2 > SAND_EDGE_SCALE_THRESHOLD_2) continue;
+    const z = NORTH + 4 + roll() * (BEACH.z1 - NORTH - 5);
+const  x = edgeX(z) + (roll() - 0.3) * 1.1;
+const  scale2 = sand(x, z);
+    if (x < BAY.x1 + 0.7 || x > KERB - 0.1 || scale2 < SAND_EDGE_SCALE_THRESHOLD || scale2 > SAND_EDGE_SCALE_THRESHOLD_2) {
+continue;
+}
     for (let index = 0; index < SAND_EDGE_BLADES_COUNT_2; index++) {
-      const angle = roll() * Math.PI * 2, lean = 0.12 + roll() * 0.12, height = 0.28 + roll() * 0.22, wdt = 0.035;
-      const bx = x + Math.cos(angle) * 0.06, bz = z + Math.sin(angle) * 0.06, tx = bx + Math.cos(angle) * lean, tz = bz + Math.sin(angle) * lean;
-      const px = -Math.sin(angle) * wdt, pz = Math.cos(angle) * wdt;
+      const angle = roll() * Math.PI * 2;
+const  lean = 0.12 + roll() * 0.12;
+const  height = 0.28 + roll() * 0.22;
+const  wdt = 0.035;
+      const bx = x + Math.cos(angle) * 0.06;
+const  bz = z + Math.sin(angle) * 0.06;
+const  tx = bx + Math.cos(angle) * lean;
+const  tz = bz + Math.sin(angle) * lean;
+      const px = -Math.sin(angle) * wdt;
+const  pz = Math.cos(angle) * wdt;
       // both faces, so it shows from either side
       blades.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, height, tz, bx + px, 0, bz + pz, bx - px, 0, bz - pz, tx, height, tz);
     }
@@ -172,8 +216,12 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh) {
   const group = new Group();
   group.name = 'beachEdge';
   group.add(soft, wet, grass);
-  for (const mesh2 of [soft, wet, grass]) mesh2.raycast = () => {};
-  const lean = () => { grass.visible = !isPotato(); };
+  for (const mesh2 of [soft, wet, grass]) {
+mesh2.raycast = () => {};
+}
+  const lean = () => { 
+grass.visible = !isPotato(); 
+};
   lean();
   onQuality(lean);
   // under the snow in winter, like the rest of the ground

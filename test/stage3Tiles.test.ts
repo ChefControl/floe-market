@@ -16,7 +16,10 @@ describe("the cellar's tiles", () => {
     expect(tile2.done).toBe(false);
     expect(g.unlocks.menuOffer()).toContain(tile2);
     expect(tile2.cost).toBe(Math.round(fight.MACH_COST.rice * fight.MACH_STEP) * fight.CHIP);
-    for (let index = 3; index <= 6; index++) { buy('rack'); expect(F().lines.rice.n).toBe(index); }
+    for (let index = 3; index <= 6; index++) { 
+buy('rack'); 
+expect(F().lines.rice.n).toBe(index); 
+}
     expect(tile2.done).toBe(true);
     expect(offered(g)).not.toContain('rack');
   });
@@ -96,7 +99,9 @@ describe("the cellar's tiles", () => {
     // E buys the one under the mouse
     const barrels = F().lines.fish.n;
     node('barrel').querySelector('b')!.dispatchEvent(new Event('pointerover', { bubbles: true }));
-    g.press('e'); g.run(0.1); g.press('e', 'keyup');
+    g.press('e'); 
+g.run(0.1); 
+g.press('e', 'keyup');
     expect(F().lines.fish.n).toBe(barrels + 1);
     // and walking off the bench puts it away, off the screen as well as hidden
     const css = document.head.appendChild(document.createElement('style'));
@@ -118,7 +123,8 @@ describe("the cellar's tiles", () => {
     expect(offered(g)).not.toContain('salter');
     // (the tutorial's shop lesson points at the cheapest thing there: the drying rack, still at the start)
     expect([...g.unlocks.menuOffer()].sort((first, second) => first.cost - second.cost)[0].id).toBe('rack');
-    F().practice = false; F().sparred = true;
+    F().practice = false; 
+F().sparred = true;
     g.run(0.1);
     expect(offered(g)).toEqual(expect.arrayContaining(['washer', 'salter']));
     // two bosses on: the steam baskets wait for the washer, the cook for the attendant
@@ -145,7 +151,9 @@ describe("the cellar's tiles", () => {
     at(plan.BENCH_PAD);
     g.run(0.1);
     const node = (id: string) => $('shopRows').querySelector<HTMLElement>(`[data-tile="${id}"]`)!;
-    for (const id of ['steam', 'smoke', 'cook', 'tier1', 'tier2']) expect(node(id).classList.contains('done')).toBe(true);
+    for (const id of ['steam', 'smoke', 'cook', 'tier1', 'tier2']) {
+expect(node(id).classList.contains('done')).toBe(true);
+}
     expect(node('rack').querySelector('.pips')!.getAttribute('aria-label')).toBe('4 of 6');
     expect(node('barrel').querySelector('.pips')!.getAttribute('aria-label')).toBe('2 of 6');
     // (its levels too)
@@ -159,7 +167,9 @@ describe("the cellar's tiles", () => {
 
   it('hires the crew, who run their lines and the pot by themselves', async () => {
     const { g, buy, F } = await ring({ money: 10_000_000, ring: { beaten: 3, hires: { picker: true }, lines: { mush: { n: 3 } } } });
-    for (const id of ['washer', 'salter', 'attendant', 'cook']) buy(id);
+    for (const id of ['washer', 'salter', 'attendant', 'cook']) {
+buy(id);
+}
     expect(F().crew.map(worker => worker.role).sort()).toEqual(['attendant', 'cook', 'picker', 'salter', 'washer']);
     g.placePlayer(0, 0);
     g.player.g.position.y = (await import('../src/cellar')).CY;
@@ -218,7 +228,15 @@ describe("the cellar's tiles", () => {
     g.run(0.1);
     expect(offered(g)).toContain('fastslide');
     // a second of it, with the counter full and room at the bar: SLIDE bowls down, then FAST_SLIDE once it's bought
-    const sent = () => { F().counter = Array(fight.COUNTER_CAP).fill(true); F().stall = []; F().slideAcc = 0; for (let i = 0; i < 20; i++) fight.step(0.05); return F().stall.length; };
+    const sent = () => { 
+F().counter = Array(fight.COUNTER_CAP).fill(true); 
+F().stall = []; 
+F().slideAcc = 0; 
+for (let i = 0; i < 20; i++) {
+fight.step(0.05);
+} 
+return F().stall.length; 
+};
     F().quiet = true;
     const slow = sent();
     g.unlocks.buyFromMenu(g.unlocks.tiles.find(tile2 => tile2.id === 'fastslide')!);
@@ -292,12 +310,20 @@ describe("the cellar's tiles", () => {
     const { g, plan, fight, at, F } = await ring({ ring: { beaten: 3 } });
     at(plan.WATCH);
     // the pot ladled out onto the counter, a bowl every LADLE seconds, with nobody else there
-    const ladled = () => { F().pot = Array(fight.BATCH).fill(true); F().counter = []; F().pantry = { rice: 0, fish: 0, mush: 0 }; g.run(fight.LADLE * 8 + 0.01); return F().counter.length; };
+    const ladled = () => { 
+F().pot = Array(fight.BATCH).fill(true); 
+F().counter = []; 
+F().pantry = { rice: 0, fish: 0, mush: 0 }; 
+g.run(fight.LADLE * 8 + 0.01); 
+return F().counter.length; 
+};
     const alone = ladled();
     expect(alone).toBeGreaterThan(4);
     // (the cook walks over to the pot, and cooks a batch: as many bowls as the player's)
     fight.hire('cook');
-    F().pot = []; F().counter = []; F().cooked = [];
+    F().pot = []; 
+F().counter = []; 
+F().cooked = [];
     F().pantry = { rice: 4, fish: 4, mush: 4 };
     g.runUntil(() => F().cooked.length > 0, 20);
     expect(F().pot.length + F().counter.length).toBe(fight.BATCH);
@@ -307,11 +333,16 @@ describe("the cellar's tiles", () => {
 
   it("once Mama Moray's is open and the bowl line's in, what the pot can't hold, with the ledge stocked, goes there for her cut; never while a boss is in", async () => {
     const { g, fight, F } = await ring({ ring: { beaten: 1 } });
-    F().quiet = false; F().resto = 0;
-    const stock = () => { F().pot = Array(fight.POT_CAP).fill(true); F().pantry = { rice: fight.LEDGE_CAP, fish: fight.LEDGE_CAP, mush: fight.LEDGE_CAP }; };
+    F().quiet = false; 
+F().resto = 0;
+    const stock = () => { 
+F().pot = Array(fight.POT_CAP).fill(true); 
+F().pantry = { rice: fight.LEDGE_CAP, fish: fight.LEDGE_CAP, mush: fight.LEDGE_CAP }; 
+};
     stock();
     // (shut out front till she's bought, however fixed up the arena; then open, however little)
-    F().slide = true; F().mama = false;
+    F().slide = true; 
+F().mama = false;
     g.economy.mods.street = fight.RESTO_OPENS;
     expect(fight.restoWants()).toBe(false);
     F().mama = true;
@@ -327,7 +358,9 @@ describe("the cellar's tiles", () => {
     // a boss in: the pot keeps it all for his crowd
     stock();
     expect(fight.ringGong()).toBe(true);
-    while (F().called) fight.step(0.05);
+    while (F().called) {
+fight.step(0.05);
+}
     stock();
     expect(fight.restoWants()).toBe(false);
   }, 30_000);
@@ -336,20 +369,24 @@ describe("the cellar's tiles", () => {
     const { g, fight, F } = await ring({ ring: { beaten: 1 } });
     const rs = await import('../src/resto');
     for (const count of [0, 1]) {
-      g.economy.mods.street = count; g.run(0.2);
+      g.economy.mods.street = count; 
+g.run(0.2);
       expect(rs.restoShows()).toMatchObject({ stage: 0, mama: false, diners: 0, wreck: true, belt: false });
     }
     for (let index = 2; index < fight.RESTO_OPENS; index++) {
-      g.economy.mods.street = index; g.run(0.2);
+      g.economy.mods.street = index; 
+g.run(0.2);
       expect(rs.restoShows()).toMatchObject({ stage: 1, mama: false, diners: 0, wreck: false, belt: false });
     }
     // (and no further till she's bought, however fixed up the arena, the slide in or not)
     F().slide = true;
-    g.economy.mods.street = fight.RESTO_OPENS + 1; g.run(0.2);
+    g.economy.mods.street = fight.RESTO_OPENS + 1; 
+g.run(0.2);
     expect(rs.restoShows()).toMatchObject({ stage: 1, mama: false, diners: 0, wreck: false });
     // bought, she's open for business, however little the arena's fixed up, and the line runs on past the stall to her
     g.economy.mods.street = 0;
-    F().mama = true; g.run(0.2);
+    F().mama = true; 
+g.run(0.2);
     expect(rs.restoShows()).toMatchObject({ stage: 2, mama: true, says: rs.OPENING, belt: true });
     expect(rs.restoShows()!.diners).toBeGreaterThan(0);
     // and a batch for her goes along the line, from the hopper by the pot
@@ -362,9 +399,18 @@ describe("the cellar's tiles", () => {
   it('the bowl slide is a bowl line in place of the counter, the pot to the soup square by itself, under the floor', async () => {
     const { g, plan, fight, at, F, cellar } = await ring({ ring: { beaten: 1 } });
     const rk = await import('../src/ringKitchen');
-    const table = () => { let up = false; cellar.bowlTable.g!.traverse(object => { if ((object as import('three').Mesh).isMesh && object.visible) up = true; }); return up; };
+    const table = () => { 
+let up = false; 
+cellar.bowlTable.g!.traverse(object => { 
+if ((object as import('three').Mesh).isMesh && object.visible) {
+up = true;
+} 
+}); 
+return up; 
+};
     at(plan.WATCH);
-    F().counter = Array(10).fill(false); F().stall = [];
+    F().counter = Array(10).fill(false); 
+F().stall = [];
     g.run(1);
     expect(F().stall.length).toBe(0);
     expect(rk.slideParts.visible).toBe(false);
@@ -381,7 +427,8 @@ describe("the cellar's tiles", () => {
     expect(F().stall.length).toBe(10);
     // (the attendant, who carried them, goes over to work the line's motor, and carries no more)
     fight.hire('attendant');
-    F().counter = Array(10).fill(false); F().stall = [];
+    F().counter = Array(10).fill(false); 
+F().stall = [];
     g.run(8);
     const point = rk.crewPerson('attendant')!.position;
     expect(Math.hypot(point.x - plan.MOTOR_AT.x, point.z - plan.MOTOR_AT.z)).toBeLessThan(0.3);
@@ -391,15 +438,30 @@ describe("the cellar's tiles", () => {
   it("with the player at the pot all through the rush, it turns at least what the gong promised", async () => {
     const { fight: fight2, plan, at } = await ring({ level: 0 });
     fight2.resetFight();
-    for (const factor of ['rice', 'fish'] as const) for (let i = 0; i < 3; i++) fight2.addMachine(factor);
-    for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const) fight2.hire(radius);
-    for (let time = 0; time < 90; time += 0.05) fight2.step(0.05);
+    for (const factor of ['rice', 'fish'] as const) {
+for (let i = 0; i < 3; i++) {
+fight2.addMachine(factor);
+}
+}
+    for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const) {
+fight2.hire(radius);
+}
+    for (let time = 0; time < 90; time += 0.05) {
+fight2.step(0.05);
+}
     at(plan.POT_PAD);
     const fc = fight2.forecast()!;
     expect(fight2.ringGong()).toBe(true);
-    const tick = () => { fight2.step(0.05); fight2.playerAtPot(0.05); };
-    while (fight2.currentFight().called) tick();
-    for (let index = 0; index < 4000 && !fight2.currentFight().rush!.done; index++) tick();
+    const tick = () => { 
+fight2.step(0.05); 
+fight2.playerAtPot(0.05); 
+};
+    while (fight2.currentFight().called) {
+tick();
+}
+    for (let index = 0; index < 4000 && !fight2.currentFight().rush!.done; index++) {
+tick();
+}
     expect(fight2.currentFight().rush!.turned).toBeGreaterThanOrEqual(fc.turned);
   });
 
@@ -444,7 +506,10 @@ describe("the workshop's crafting bench", () => {
 
   it("is through a doorway by the bench, at the west end of the hearth room's south wall, that opens onto its square", async () => {
     const { g, cellar, plan, at } = await ring({ money: 10_000_000 });
-    const layout2 = g.layout, distance = layout2.DOORS.find(time => time.b === 'craft')!, bENCH_PAD = plan.BENCH_PAD, HALF = 0.95;
+    const layout2 = g.layout;
+const  distance = layout2.DOORS.find(time => time.b === 'craft')!;
+const  bENCH_PAD = plan.BENCH_PAD;
+const  HALF = 0.95;
     // the doorway's in the west half of the wall, with the bench's square straight ahead through it
     expect(distance.x1).toBeLessThan((layout2.CRAFT.x0 + layout2.CRAFT.x1) / 2);
     expect(bENCH_PAD.x + HALF).toBeGreaterThan(distance.x0 + 0.3);
@@ -457,7 +522,10 @@ describe("the workshop's crafting bench", () => {
     // walking straight in from the hearth room: through the doorway and onto the square, which opens the bench's menu
     const x = (distance.x0 + distance.x1) / 2;
     at({ x, z: distance.z0 - 1 });
-    for (let i = 0; i < 60; i++) { g.player.g.position.z += 0.05; g.run(1 / 60); }
+    for (let i = 0; i < 60; i++) { 
+g.player.g.position.z += 0.05; 
+g.run(1 / 60); 
+}
     expect(g.player.g.position.z).toBeCloseTo(distance.z0 + 2, 5);
     expect(g.player.g.position.x).toBeCloseTo(x, 5);
     expect($('shop').hidden).toBe(false);
@@ -523,18 +591,24 @@ describe("the workshop's crafting bench", () => {
     for (const key of keys) {
       $('shopRows').querySelector<HTMLElement>(`.node[data-key="${key}"]`)!.dispatchEvent(new Event('pointerover', { bubbles: true }));
       g.run(0.05);
-      const line = $('shopPick').querySelector('.what')!.children[1].textContent, buy = $('shopPick').querySelector('.buy')!.textContent;
+      const line = $('shopPick').querySelector('.what')!.children[1].textContent;
+const  buy = $('shopPick').querySelector('.buy')!.textContent;
       expect(words(line), `${key}: ${line}`).toBeLessThanOrEqual(8);
       // (no fight in the line: that's on the button, the boss's face)
       expect(line, key).not.toMatch(/first:|Beat /);
-      if (key === 'tile:steam') expect(buy).toBe(`🔒 Beat ${FACE.crab}`);
-      if (key === 'tile:mama') expect(line).toBe('Sells spare bowls out front, 12% to you');
+      if (key === 'tile:steam') {
+expect(buy).toBe(`🔒 Beat ${FACE.crab}`);
+}
+      if (key === 'tile:mama') {
+expect(line).toBe('Sells spare bowls out front, 12% to you');
+}
     }
   });
 
   it("opens the ring's levels two at a time, a boss beaten each, all eight before Fukure; a save past that keeps its levels", async () => {
     const { g, F } = await ring({ money: 100_000_000 });
-    const shop = g.shop, eco = g.economy;
+    const shop = g.shop;
+const  eco = g.economy;
     for (const id of ['bowls', 'street', 'cellarcrew'] as const) {
       // (nothing before Hakkaku)
       expect(shop.buyMod(id)).toBe(false);
@@ -575,8 +649,11 @@ describe("the workshop's crafting bench", () => {
     g.run(0.5);
     const near = g.player.g.position.clone();
     // laid out from the world's middle (its foot's 30 m over the cellar), and only just starting to pop in
-    const group = new Group(), mesh = new Mesh(new BoxGeometry(0.5, 0.5, 0.5), new MeshBasicMaterial());
-    mesh.position.set(near.x + 1.5, near.y, near.z); group.add(mesh); group.scale.setScalar(0.001);
+    const group = new Group();
+const  mesh = new Mesh(new BoxGeometry(0.5, 0.5, 0.5), new MeshBasicMaterial());
+    mesh.position.set(near.x + 1.5, near.y, near.z); 
+group.add(mesh); 
+group.scale.setScalar(0.001);
     cellar.cellar.add(group);
     expect(sp.spotlight([group])).toBe(true);
     g.run(sp.SPOT_WAIT + sp.SPOT.over + 0.3);
@@ -586,7 +663,8 @@ describe("the workshop's crafting bench", () => {
     g.run(sp.SPOT.hold + sp.SPOT.back + 0.3);
     // something far off from the player: no close-up at all
     const far = new Mesh(new BoxGeometry(0.5, 0.5, 0.5), new MeshBasicMaterial());
-    far.position.set(near.x, near.y + 60, near.z); cellar.cellar.add(far);
+    far.position.set(near.x, near.y + 60, near.z); 
+cellar.cellar.add(far);
     sp.spotlight([far]);
     g.run(sp.SPOT_WAIT + sp.SPOT.over + 0.3);
     expect(view.close).toBe(1);
@@ -597,7 +675,8 @@ describe("the workshop's crafting bench", () => {
     const { g, plan, at, buy } = await ring({ money: 10_000_000, ring: { beaten: 2 } });
     const { Box3, Vector3 } = await import('three');
     const kitchen = await import('../src/ringKitchen');
-    const { view } = g.stage, focus = view.focus.clone();
+    const { view } = g.stage;
+const  focus = view.focus.clone();
     const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
     type SceneObject = import('three').Object3D;
     
@@ -698,7 +777,10 @@ describe("the workshop's crafting bench", () => {
     // and only the one: it ends, and the camera stays on the player after
     g.run(SPOT.hold + SPOT.back);
     expect(view.close).toBe(1);
-    for (let i = 0; i < 20; i++) { g.run(0.2); expect(view.k).toBe(0); }
+    for (let i = 0; i < 20; i++) { 
+g.run(0.2); 
+expect(view.k).toBe(0); 
+}
     // things bought in a row that are far apart (a rack in the prep hall, the attendant by the pot): on the last
     buy('rack');
     buy('attendant');

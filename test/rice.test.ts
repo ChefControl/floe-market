@@ -36,7 +36,8 @@ describe('terraces', () => {
 describe('the starting patch', () => {
   it('grows just fast enough for the first customers, and terraces at a set pace, upgrades or not', async () => {
     const game = await loadGame({ tiles: bought('sushi'), mods: { crew: 8 } });
-    const { field } = game.rice, { SPAWN_EVERY, PLATES_PER_BAG } = game.restaurant;
+    const { field } = game.rice;
+const  { SPAWN_EVERY, PLATES_PER_BAG } = game.restaurant;
     // six bags of two plates each, ripening as fast as diners eat them at five stars: one every 3.5s / 1.4, two plates each
     const grow = field.cells.length * PLATES_PER_BAG / (2 * 1.4 / SPAWN_EVERY);
     expect(grow).toBeCloseTo(15);
@@ -62,7 +63,9 @@ describe('farmer', () => {
   it('works the upper terraces too, standing on them', async () => {
     const game = await loadGame({ tiles: bought('sushi', 'paddy', 'plot2', 'farmer') });
     const farmer = game.rice.riceFarmer()!;
-    game.rice.field.cells.slice(0, 18).forEach(cell => { cell.grow = -2; }); // the bottom terrace won't be ripe for a while
+    game.rice.field.cells.slice(0, 18).forEach(cell => { 
+cell.grow = -2; 
+}); // the bottom terrace won't be ripe for a while
     ripen(game);
     game.runUntil(() => farmer.state === 'cut', 20);
     expect(farmer.g.position.y).toBeCloseTo(game.layout.TERRACES[1].top);
@@ -87,7 +90,9 @@ describe('farmer', () => {
     expect(game.rice.fieldStack.items).toHaveLength(40);
     game.rice.fieldStack.take();
     game.runUntil(() => farmer.state === 'seek');
-    game.rice.field.cells.forEach(cell => { cell.grow = 0; });
+    game.rice.field.cells.forEach(cell => { 
+cell.grow = 0; 
+});
     game.run(6);
     expect(farmer.g.position.distanceTo(game.util.V(game.rice.FARM_HOME.x, farmer.g.position.y, game.rice.FARM_HOME.z))).toBeLessThan(0.1);
   });
@@ -101,7 +106,10 @@ describe('rice porter', () => {
     game.restaurant.sushi.chefs[0].state = 'fetch'; // keep the chef from using it
     const porter = game.rice.ricePorter()!;
     let indoors = false;
-    game.runUntil(() => { indoors ||= game.layout.inHall(porter.g.position); return ricePot.items.length === 3; }, 40);
+    game.runUntil(() => { 
+indoors ||= game.layout.inHall(porter.g.position); 
+return ricePot.items.length === 3; 
+}, 40);
     expect(indoors).toBe(true);
     game.runUntil(() => porter.state === 'load', 40); // and heads back for more
   });

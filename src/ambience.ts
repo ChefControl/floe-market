@@ -28,7 +28,9 @@ type Bed = ReturnType<typeof bed>;
 let beds: Record<'sea' | 'wash' | 'wind' | 'gust' | 'rain' | 'crowd' | 'cicadas' | 'ring' | 'voices' | 'shouts', Bed> | null = null;
 
 function lay() {
-  if (beds) Object.values(beds).forEach(second => second.stop());
+  if (beds) {
+Object.values(beds).forEach(second => second.stop());
+}
   beds = {
     sea: bed({ kind: 'lowpass', f: 420, q: 0.5, soft: true, smooth: 800 }),
     wash: bed({ kind: 'bandpass', f: 800, q: 0.5, soft: true, smooth: 1600 }),
@@ -46,7 +48,11 @@ function lay() {
   };
 }
 onAudio(lay);
-onBroken(bus => { if (bus === 'amb') lay(); });
+onBroken(bus => { 
+if (bus === 'amb') {
+lay();
+} 
+});
 
 
 const WIND: Record<Season, number> = { winter: 0.27, spring: 0.1, summer: 0.04, fall: 0.19 };
@@ -77,12 +83,17 @@ function gulls() {
 }
 
 function chirps(at: XZ) {
-  const count = 2 + Math.floor(rnd() * 3), item = between(2600, 3400);
-  for (let i = 0; i < count; i++) tone({ at, bus: 'amb', t: i * 0.09, f: item, f2: item * 1.4, d: 0.05, v: 0.05 });
+  const count = 2 + Math.floor(rnd() * 3);
+const  item = between(2600, 3400);
+  for (let i = 0; i < count; i++) {
+tone({ at, bus: 'amb', t: i * 0.09, f: item, f2: item * 1.4, d: 0.05, v: 0.05 });
+}
 }
 
 function cricket(at: XZ) {
-  for (let i = 0; i < CRICKET_STEP_COUNT; i++) tone({ at, bus: 'amb', t: i * 0.05, f: 4400, a: 0.005, d: 0.025, v: 0.03 });
+  for (let i = 0; i < CRICKET_STEP_COUNT; i++) {
+tone({ at, bus: 'amb', t: i * 0.05, f: 4400, a: 0.005, d: 0.025, v: 0.03 });
+}
 }
 const nearby = () => ({ x: ear.x + between(-12, 12), z: ear.z + between(-9, 9) });
 
@@ -91,11 +102,18 @@ const next = { gull: 4, bird: 3, cricket: 2 };
 let murmur: { g: GainNode } | null = null;
 
 export function updAmbience() {
-  if (!beds || prefs.mute.amb) return;
+  if (!beds || prefs.mute.amb) {
+return;
+}
   // down in the cellar, nothing from up in the world: not the sea, the sky or the restaurant's diners
-  const season = current(), dusk = stage.n >= 2, out = level.down ? 0 : 1, dry = (1 - rainIntensity()) * out;
+  const season = current();
+const  dusk = stage.n >= 2;
+const  out = level.down ? 0 : 1;
+const  dry = (1 - rainIntensity()) * out;
   // the sea, wave after wave, and a soft wash as each one breaks
-  const sea = nearSea() * out, width = swell(), group = gust();
+  const sea = nearSea() * out;
+const  width = swell();
+const  group = gust();
   glide(beds.sea.g.gain, 0.22 * sea * width, 0.25);
   glide(beds.wash.g.gain, 0.3 * sea * Math.max(0, width - 0.75), 0.2);
   // the wind, in gusts, a little higher as it blows harder: from the low wind over to the high one, as loud all along
@@ -109,27 +127,39 @@ export function updAmbience() {
   glide(beds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
   
   
-  const entry = stage.n === ENTRY_STAGE_N_VALUE ? ring.excite : 0, factor = ringHears();
+  const entry = stage.n === ENTRY_STAGE_N_VALUE ? ring.excite : 0;
+const  factor = ringHears();
   // the recorded murmur of the crowd, once it's loaded, louder as they're worked up (and the rumble under it quieter)
-  if (stage.n === UPD_AMBIENCE_STAGE_N_VALUE) murmur ??= clipBed('murmur');
-  if (murmur) glide(murmur.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (0.15 + 0.5 * entry) * factor : 0, 0.3);
+  if (stage.n === UPD_AMBIENCE_STAGE_N_VALUE) {
+murmur ??= clipBed('murmur');
+}
+  if (murmur) {
+glide(murmur.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (0.15 + 0.5 * entry) * factor : 0, 0.3);
+}
   glide(beds.ring.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (murmur ? 0.08 + 0.1 * entry : 0.22 + 0.3 * entry) * factor : 0, 0.25);
   // (the synthesised voices, till it is: higher as they're worked up, from the hubbub over to the shouts)
-  const voices = stage.n === VOICES_STAGE_N_VALUE && !murmur ? 0.08 * entry * entry * factor : 0, up = Math.min(1, entry) * Math.PI / 2;
+  const voices = stage.n === VOICES_STAGE_N_VALUE && !murmur ? 0.08 * entry * entry * factor : 0;
+const  up = Math.min(1, entry) * Math.PI / 2;
   glide(beds.voices.g.gain, voices * Math.cos(up), 0.2);
   glide(beds.shouts.g.gain, voices * Math.sin(up), 0.2);
   glide(beds.cicadas.g.gain, season === 'summer' ? 0.03 * dry : 0, 1.5);
 
   if (audioTime() > next.gull) {
     next.gull = audioTime() + between(7, 18);
-    if (sea > UPD_AMBIENCE_SEA_THRESHOLD && dry > UPD_AMBIENCE_DRY_THRESHOLD) gulls();
+    if (sea > UPD_AMBIENCE_SEA_THRESHOLD && dry > UPD_AMBIENCE_DRY_THRESHOLD) {
+gulls();
+}
   }
   if (audioTime() > next.bird) {
     next.bird = audioTime() + between(2.5, 7);
-    if (!dusk && (season === 'spring' || season === 'summer') && dry > UPD_AMBIENCE_DRY_THRESHOLD) chirps(nearby());
+    if (!dusk && (season === 'spring' || season === 'summer') && dry > UPD_AMBIENCE_DRY_THRESHOLD) {
+chirps(nearby());
+}
   }
   if (audioTime() > next.cricket) {
     next.cricket = audioTime() + between(1.2, 3);
-    if (dusk && (season === 'summer' || season === 'fall') && dry > UPD_AMBIENCE_DRY_THRESHOLD) cricket(nearby());
+    if (dusk && (season === 'summer' || season === 'fall') && dry > UPD_AMBIENCE_DRY_THRESHOLD) {
+cricket(nearby());
+}
   }
 }

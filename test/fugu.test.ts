@@ -6,8 +6,12 @@ import { loadGame } from './helpers';
 
 
 const colours = (mesh: Mesh) => {
-  const first = mesh.geometry.attributes.color, color2 = new Color(), out = new Set<number>();
-  for (let i = 0; i < first.count; i++) out.add(color2.setRGB(first.getX(i), first.getY(i), first.getZ(i)).getHex());
+  const first = mesh.geometry.attributes.color;
+const  color2 = new Color();
+const  out = new Set<number>();
+  for (let i = 0; i < first.count; i++) {
+out.add(color2.setRGB(first.getX(i), first.getY(i), first.getZ(i)).getHex());
+}
   return out;
 };
 
@@ -34,10 +38,15 @@ describe('Mr. Fugu', () => {
     await loadGame();
     const { Fugu } = await import('../src/fugu');
     const fugu = new Fugu();
-    const fist = () => { fugu.updateMatrixWorld(true); return fugu.arms[1].localToWorld(new Vector3(0, -0.345, 0.005)); };
+    const fist = () => { 
+fugu.updateMatrixWorld(true); 
+return fugu.arms[1].localToWorld(new Vector3(0, -0.345, 0.005)); 
+};
     const down = fist();
     fugu.talking = true;
-    for (let i = 0; i < 30; i++) fugu.update(1 / 30);
+    for (let i = 0; i < 30; i++) {
+fugu.update(1 / 30);
+}
     const out = fist();
     // out of his pocket: up off his hip and forward, in front of the coat
     expect(out.y).toBeGreaterThan(down.y + 0.05);

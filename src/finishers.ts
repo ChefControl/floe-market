@@ -42,12 +42,19 @@ export { push as PUSH };
 
 
 export function moveOf(rush: Rush | null, finish: Finish): Move | null {
-  if (!rush || finish === 'push') return null;
-  const kind2 = bossOf(rush.boss).kind ?? 'partner', moves = MOVES[kind2];
+  if (!rush || finish === 'push') {
+return null;
+}
+  const kind2 = bossOf(rush.boss).kind ?? 'partner';
+const  moves = MOVES[kind2];
   
   
-  if (finish === 'grand') return (rush.fin ? rush.fin.pushed === 2 : rush.slam === 2) ? { name: moves.champGrand.name, anim: EPIC[kind2] } : moves.champGrand;
-  if (finish === 'heavy') return moves.heavy;
+  if (finish === 'grand') {
+return (rush.fin ? rush.fin.pushed === 2 : rush.slam === 2) ? { name: moves.champGrand.name, anim: EPIC[kind2] } : moves.champGrand;
+}
+  if (finish === 'heavy') {
+return moves.heavy;
+}
   return rush.win ? moves.champTight : moves.tight;
 }
 
@@ -55,5 +62,8 @@ export const animOf = (rush: Rush | null, finish: Finish) => moveOf(rush, finish
 
 export const landsOf = (rush: Rush | null, finish: Finish) => animOf(rush, finish).lands;
 
-export const hitsOf = (rush: Rush | null, finish: Finish) => { const finishMove = animOf(rush, finish); return finishMove.hits ?? finishMove.lands; };
+export const hitsOf = (rush: Rush | null, finish: Finish) => { 
+const finishMove = animOf(rush, finish); 
+return finishMove.hits ?? finishMove.lands; 
+};
 finishers.hitsOf = hitsOf;

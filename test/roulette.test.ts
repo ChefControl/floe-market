@@ -63,7 +63,10 @@ describe('a roulette round', () => {
 
   it("doesn't spin the wheel for a stake it won't take", () => {
     let spun = 0;
-    startRound({ bet: 'red', stake: 101, cash: 100, rng: () => { spun++; return 0; } });
+    startRound({ bet: 'red', stake: 101, cash: 100, rng: () => { 
+spun++; 
+return 0; 
+} });
     expect(spun).toBe(0);
   });
 });

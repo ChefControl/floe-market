@@ -28,7 +28,9 @@ describe('sound while testing (flags.ts)', () => {
     expect(testSilent({ at: at('https://chefcontrol.github.io/floe-market/'), driven: true })).toBe(true);
     // the demo build: silent at localhost (the agents' previews, the emulators), playing at the Wi-Fi address (a phone)
     vi.stubEnv('VITE_FUGU_DEMO', '1');
-    for (const host of ['localhost:5177', '127.0.0.1:5177', '[::1]:5177']) expect(testSilent({ at: at(`http://${host}/`), driven: false })).toBe(true);
+    for (const host of ['localhost:5177', '127.0.0.1:5177', '[::1]:5177']) {
+expect(testSilent({ at: at(`http://${host}/`), driven: false })).toBe(true);
+}
     expect(testSilent({ at: at('http://192.168.1.20:5190/'), driven: false })).toBe(false);
     vi.unstubAllEnvs();
     vi.stubEnv('MODE', 'demo');
@@ -51,9 +53,13 @@ describe('sound while testing (flags.ts)', () => {
     const game2 = await loadGame();
     const audio = await import('../src/audio');
     localStorage.removeItem('floe-market-sound');
-    game2.press('x'); game2.press('x', 'keyup');
+    game2.press('x'); 
+game2.press('x', 'keyup');
     nameBuses(audio.buses);
-    for (let time = 0; time < 2; time += 1 / 60) { fake.now += 1 / 60; game2.game.tick(1 / 60); }
+    for (let time = 0; time < 2; time += 1 / 60) { 
+fake.now += 1 / 60; 
+game2.game.tick(1 / 60); 
+}
     // every bus goes on into the mix (here, with no worklets, straight), and the mix on to the speakers
     const mix = (audio.buses.sfx as unknown as FakeNode).outs[0] as Gain;
     expect((audio.buses.amb as unknown as FakeNode).outs[0]).toBe(mix);
@@ -63,7 +69,8 @@ describe('sound while testing (flags.ts)', () => {
 
   it('starts a tested game with its mix at nothing, before a sound is made, and keeps nothing of it', async () => {
     driven();
-    const info = vi.fn(); vi.stubGlobal('performance', { now: performance.now.bind(performance), mark: info });
+    const info = vi.fn(); 
+vi.stubGlobal('performance', { now: performance.now.bind(performance), mark: info });
     const { audio, mix } = await started();
     expect(mix.gain.value).toBe(0);
     expect(mix.gain.before).toBeUndefined(); // set before anything played, never faded down from full

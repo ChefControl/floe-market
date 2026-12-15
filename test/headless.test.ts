@@ -21,7 +21,8 @@ async function run(headless: boolean) {
 
 describe('the headless sims', () => {
   it('play the cellar just as the whole game does', async () => {
-    const full = await run(false), headless = await run(true);
+    const full = await run(false);
+const  headless = await run(true);
     expect(full.fights.length).toBeGreaterThan(0);
     expect(headless).toEqual(full);
   }, 120_000);

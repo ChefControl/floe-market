@@ -43,14 +43,16 @@ export const RING_DONE = { beaten: 5, tier: 3, slide: true, fast: true, hires: {
 export const bought = (...ids: string[]) => ids.map(id => ({ id, paid: 999, done: true }));
 
 export async function overHall() {
-  const { camera } = await import('../src/render'), { RING } = await import('../src/cellar');
+  const { camera } = await import('../src/render');
+const  { RING } = await import('../src/cellar');
   camera.position.set(RING.x, RING.y + 70, RING.z + 45);
   camera.lookAt(RING);
   camera.updateMatrixWorld();
 }
 
 export async function resizeTo(width: number, height: number) {
-  vi.stubGlobal('innerWidth', width); vi.stubGlobal('innerHeight', height);
+  vi.stubGlobal('innerWidth', width); 
+vi.stubGlobal('innerHeight', height);
   Object.assign((await import('../src/viewSize')).viewSize, { w: width, h: height });
 }
 
@@ -61,7 +63,9 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
   vi.resetModules();
   resetDom();
   localStorage.clear();
-  if (typeof save === 'string') localStorage.setItem('floe-market-v1', save);
+  if (typeof save === 'string') {
+localStorage.setItem('floe-market-v1', save);
+}
   else if (save) {
     const empty = {
       v: 7, money: 0, tiles: [], reviews: [], pile: 0, back: 0, backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0, fish: 0, rice: 0,
@@ -75,7 +79,10 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
   }
   let frame: FrameRequestCallback | undefined;
   if (opts.main) {
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { frame = cb; return 1; });
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { 
+frame = cb; 
+return 1; 
+});
     await import('../src/main');
   }
   
@@ -108,19 +115,25 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
   const economy = await import('../src/economy');
   const looks = await import('../src/looks');
   const shed = await import('../src/shed');
-  if (!opts.main) saveMod.load();
+  if (!opts.main) {
+saveMod.load();
+}
 
   const { player } = playerMod;
   const { wallet } = walletMod;
 
   
   const run = (seconds: number, dt = 1 / 60) => {
-    for (let time = 0; time < seconds; time += dt) game.tick(dt);
+    for (let time = 0; time < seconds; time += dt) {
+game.tick(dt);
+}
   };
   // Advances until `cond` holds; fails the test if it doesn't within `maxSeconds`.
   const runUntil = (cond: () => boolean, maxSeconds = 30, dt = 1 / 60) => {
     for (let time = 0; time < maxSeconds; time += dt) {
-      if (cond()) return time;
+      if (cond()) {
+return time;
+}
       game.tick(dt);
     }
     throw new Error(`condition not met within ${maxSeconds}s`);
@@ -140,7 +153,11 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
   };
 
   
-  const rate = (stars: number) => { for (let i = 0; i < rating.WINDOW; i++) rating.addReview(stars); };
+  const rate = (stars: number) => { 
+for (let i = 0; i < rating.WINDOW; i++) {
+rating.addReview(stars);
+} 
+};
 
   return {
     game, saveMod, stations, counters, fishing, runner, unlocks, ui, input, render, items, util,

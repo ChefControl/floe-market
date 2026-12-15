@@ -8,7 +8,9 @@ const load = async () => {
 };
 
 describe('the worst bet', () => {
-  afterEach(() => { localStorage.clear(); });
+  afterEach(() => { 
+localStorage.clear(); 
+});
 
   it('keeps the round that lost the most, and nothing for a win, a push or a smaller loss', async () => {
     const { scoreBet, worstBet, onWorse, wallet } = await load();

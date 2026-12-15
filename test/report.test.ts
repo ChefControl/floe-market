@@ -14,18 +14,37 @@ const height2 = vi.hoisted(() => {
     cb: null as ((user2: User) => void) | null,
   };
   const backend = {
-    onUser(cb: (user2: User) => void) { fake.cb = cb; queueMicrotask(() => cb(fake.signedIn ? fake.user : null)); },
-    async signIn() { fake.signedIn = true; fake.cb!(fake.user); },
-    async signOut() { fake.signedIn = false; fake.cb!(null); },
-    async read() { return null; },
+    onUser(cb: (user2: User) => void) { 
+fake.cb = cb; 
+queueMicrotask(() => cb(fake.signedIn ? fake.user : null)); 
+},
+    async signIn() { 
+fake.signedIn = true; 
+fake.cb!(fake.user); 
+},
+    async signOut() { 
+fake.signedIn = false; 
+fake.cb!(null); 
+},
+    async read() { 
+return null; 
+},
     async write() {},
     async postScore() {},
-    async topScores() { return []; },
+    async topScores() { 
+return []; 
+},
     async postShame() {},
-    async topShame() { return []; },
+    async topShame() { 
+return []; 
+},
     async sendReport(uid: string, record: Record<string, unknown>) {
-      if (fake.hang) return new Promise<void>(() => {});
-      if (fake.fail) throw fake.fail;
+      if (fake.hang) {
+return new Promise<void>(() => {});
+}
+      if (fake.fail) {
+throw fake.fail;
+}
       fake.reports.push({ uid, r: record });
     },
   };
@@ -42,7 +61,10 @@ const { fake } = height2;
 const elementById = (id: string) => document.getElementById(id)!;
 const SHOT = 'data:image/jpeg;base64,/9j/AAAA';
 const box = (id: string) => elementById(id) as HTMLInputElement;
-const tick = (id: string, { checked }: {checked: boolean}) => { box(id).checked = checked; box(id).dispatchEvent(new Event('change')); };
+const tick = (id: string, { checked }: {checked: boolean}) => { 
+box(id).checked = checked; 
+box(id).dispatchEvent(new Event('change')); 
+};
 const write = (text2: string) => {
   const ta = elementById('reportText') as HTMLTextAreaElement;
   ta.value = text2;
@@ -53,7 +75,8 @@ const write = (text2: string) => {
 async function start({ out = false, save = { money: 50, tiles: bought('pack') } }: { out?: boolean; save?: SaveFixture } = {}) {
   fake.signedIn = false;
   const game = await loadGame(save);
-  const cloud2 = await import('../src/cloud'), report = await import('../src/report');
+  const cloud2 = await import('../src/cloud');
+const  report = await import('../src/report');
   cloud2.initCloud();
   report.initReports();
   elementById('gear').click(); // the settings, where the row is
@@ -128,9 +151,13 @@ describe('reporting a bug or an idea', () => {
     expect(elementById('reportShot').hidden).toBe(false);
     expect(box('reportShotOn').checked && box('reportStateOn').checked).toBe(true);
     expect(elementById('reportWhat').querySelector('summary')!.textContent).toBe("What's sent: your note, this picture and your game state");
-    const what = () => { const result = [];
-for (const hTMLLIElement of [...elementById('reportWhat').querySelectorAll('li')].filter(hTMLLIElement => !hTMLLIElement.hidden)) { result.push(hTMLLIElement.textContent); }
-return result; };
+    const what = () => { 
+const result = [];
+for (const hTMLLIElement of [...elementById('reportWhat').querySelectorAll('li')].filter(hTMLLIElement => !hTMLLIElement.hidden)) { 
+result.push(hTMLLIElement.textContent); 
+}
+return result; 
+};
     expect(what()).toEqual([
       "Your note, and whether it's a bug or an idea.",
       'This picture: the game as it was when you opened this, and anything you drew on it. It goes twice: as you saw it, and once more without the panels and buttons over the game.',
@@ -177,7 +204,8 @@ return result; };
     expect(elementById('whatKept').textContent).toMatch(/^Kept 30 days: the picture is deleted/);
     expect(elementById('reportWarn').textContent).not.toContain('picture');
     // both start ticked again the next time it opens
-    elementById('reportClose').click(); elementById('reportCat').click();
+    elementById('reportClose').click(); 
+elementById('reportCat').click();
     expect(box('reportStateOn').checked).toBe(true);
     expect(elementById('reportWarn').hidden).toBe(true);
   });
@@ -189,7 +217,9 @@ return result; };
       'rouletteAsk', 'roulette', 'blackjackAsk', 'blackjack', 'slotsAsk', 'slots', 'eddie', 'monteAsk', 'monte', 'denBar', 'loans',
       'denGus', 'bubbly', 'shameCard', 'shame', 'tears',
     ]);
-    casino.forEach(element => { element.hidden = false; });
+    casino.forEach(element => { 
+element.hidden = false; 
+});
     elementById('reportCat').click();
     write('Stuck on the boat');
     elementById('reportSend').click();
@@ -200,7 +230,9 @@ return result; };
   it("says when it's stage 3 and the player's down in the cellar, with the gong, a fight card or Mr. Fugu's offer open", async () => {
     await start({ out: false, save: { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1 } });
     const panels = ['gong', 'fightCard', 'offer'];
-    panels.forEach(id => { elementById(id).hidden = false; });
+    panels.forEach(id => { 
+elementById(id).hidden = false; 
+});
     elementById('reportCat').click();
     write('The gong rang twice');
     elementById('reportSend').click();
@@ -215,11 +247,13 @@ return result; };
     // (only browsers built on Chrome say how much memory a device has: jsdom doesn't)
     Object.defineProperty(navigator, 'deviceMemory', { value: 4, configurable: true });
     try {
-      const canvas = elementById('game'), lose = () => {
+      const canvas = elementById('game');
+const  lose = () => {
         canvas.dispatchEvent(new Event('webglcontextlost'));
         canvas.dispatchEvent(new Event('webglcontextrestored'));
       };
-      lose(); lose();
+      lose(); 
+lose();
       // and once with the tab put away, which the player never saw
       const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
       lose();
@@ -295,7 +329,9 @@ return result; };
       write('Slow');
       elementById('reportSend').click();
       await vi.advanceTimersByTimeAsync(report.UI_WAIT + report.GAP);
-    } finally { vi.useRealTimers(); }
+    } finally { 
+vi.useRealTimers(); 
+}
     await vi.waitFor(() => expect(fake.reports).toHaveLength(2));
     expect(fake.reports[1].r).toMatchObject({ text: 'Slow', shot: SHOT });
     expect(fake.reports[1].r.ui).toBeUndefined();
@@ -427,7 +463,9 @@ return result; };
     event.reason = new Error('lost');
     window.dispatchEvent(event);
     expect(errors.recentErrors.slice(-1)).toEqual(['Unhandled: lost']);
-    for (let i = 0; i < 12; i++) window.dispatchEvent(new ErrorEvent('error', { message: 'e' + i }));
+    for (let i = 0; i < 12; i++) {
+window.dispatchEvent(new ErrorEvent('error', { message: 'e' + i }));
+}
     expect(errors.recentErrors).toHaveLength(10);
   });
 });
@@ -470,19 +508,22 @@ describe('Draw-a-Bug', () => {
     await start();
     elementById('reportCat').click();
     (elementById('reportShot')).click(); // the picture opens it too
-    at('pointerdown', 5, 5); at('pointerup', 5, 5);
+    at('pointerdown', 5, 5); 
+at('pointerup', 5, 5);
     btn('drawDone').click();
     await vi.waitFor(() => expect(elementById('draw').hidden).toBe(true));
     btn('reportDraw').click();
     expect(btn('drawUndo').disabled).toBe(false); // the line from before
-    at('pointerdown', 50, 50); at('pointerup', 50, 50);
+    at('pointerdown', 50, 50); 
+at('pointerup', 50, 50);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(elementById('draw').hidden).toBe(true);
     expect(elementById('report').hidden).toBe(false); // Escape closed the drawing, not the report window
     btn('reportDraw').click();
     btn('drawUndo').click();
     expect(btn('drawUndo').disabled).toBe(true); // only the one kept line was there
-    at('pointerdown', 9, 9); at('pointerup', 9, 9);
+    at('pointerdown', 9, 9); 
+at('pointerup', 9, 9);
     btn('drawClear').click();
     expect(btn('drawClear').disabled).toBe(true);
     btn('drawDone').click();
@@ -510,8 +551,13 @@ describe('Draw-a-Bug', () => {
     const { paint } = await import('../src/sketch');
     const calls: string[] = [];
     const ctx = new Proxy<Record<PropertyKey, unknown>>({}, {
-      get: (record, key2) => (key2 in record ? record[key2] : (...first2: unknown[]) => { calls.push(`${String(key2)}(${first2.map(arg => arg === base ? "base canvas" : String(arg)).join(',')})`); }),
-      set: (record, key2, value2) => { record[key2] = value2; return true; },
+      get: (record, key2) => (key2 in record ? record[key2] : (...first2: unknown[]) => { 
+calls.push(`${String(key2)}(${first2.map(arg => arg === base ? "base canvas" : String(arg)).join(',')})`); 
+}),
+      set: (record, key2, value2) => { 
+record[key2] = value2; 
+return true; 
+},
     });
     const out = document.createElement('canvas');
     out.getContext = (() => ctx) as unknown as typeof out.getContext;
@@ -532,7 +578,8 @@ describe('Draw-a-Bug', () => {
     await start();
     elementById('reportCat').click();
     btn('reportDraw').click();
-    at('pointerdown', 5, 5); at('pointerup', 5, 5);
+    at('pointerdown', 5, 5); 
+at('pointerup', 5, 5);
     btn('drawDone').click();
     await vi.waitFor(() => expect(btn('reportDraw').classList.contains('drawn')).toBe(true));
     const encodes = vi.mocked(HTMLCanvasElement.prototype.toDataURL).mock.calls.length;

@@ -44,7 +44,8 @@ quietly(() => {
 
   
   
-  const ROCK = 0x3F5A58, PINE = 0x2F4A40;
+  const ROCK = 0x3F5A58;
+const  PINE = 0x2F4A40;
   const islands: [number, number, number, number][] = [
     
     
@@ -66,7 +67,8 @@ quietly(() => {
 
 function flatPlane(width: number, distance: number) {
   const geo = new BufferGeometry();
-  const x = width / 2, z = distance / 2;
+  const x = width / 2;
+const  z = distance / 2;
   geo.setAttribute('position', new Float32BufferAttribute([-x, 0, -z, -x, 0, z, x, 0, z, x, 0, -z], 3));
   geo.setAttribute('normal', new Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
   // (the open sea's ripples, at their own size whatever the sheet's)
@@ -81,8 +83,11 @@ function flatPlane(width: number, distance: number) {
 const LIGHTHOUSE = { x: -3, z: -63.8, y: 0.9 };
 const glowTex = canvasTex(64, 64, (context, width, height) => {
   const gr = context.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, width / 2);
-  gr.addColorStop(0, 'rgba(255,248,220,1)'); gr.addColorStop(0.25, 'rgba(255,224,150,.7)'); gr.addColorStop(1, 'rgba(255,200,120,0)');
-  context.fillStyle = gr; context.fillRect(0, 0, width, height);
+  gr.addColorStop(0, 'rgba(255,248,220,1)'); 
+gr.addColorStop(0.25, 'rgba(255,224,150,.7)'); 
+gr.addColorStop(1, 'rgba(255,200,120,0)');
+  context.fillStyle = gr; 
+context.fillRect(0, 0, width, height);
 });
 const lamp = quietly(() => new Sprite(new SpriteMaterial({ map: glowTex.tex, blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 })));
 quietly(() => {
@@ -111,12 +116,19 @@ quietly(() => {
 
 const moonTex = canvasTex(128, 128, (context, width, height) => {
   const halo = context.createRadialGradient(width / 2, height / 2, width * 0.16, width / 2, height / 2, width / 2);
-  halo.addColorStop(0, 'rgba(255,244,214,.55)'); halo.addColorStop(1, 'rgba(255,244,214,0)');
-  context.fillStyle = halo; context.fillRect(0, 0, width, height);
-  context.fillStyle = '#FFF4D6'; context.beginPath(); context.arc(width / 2, height / 2, width * 0.17, 0, Math.PI * 2); context.fill();
+  halo.addColorStop(0, 'rgba(255,244,214,.55)'); 
+halo.addColorStop(1, 'rgba(255,244,214,0)');
+  context.fillStyle = halo; 
+context.fillRect(0, 0, width, height);
+  context.fillStyle = '#FFF4D6'; 
+context.beginPath(); 
+context.arc(width / 2, height / 2, width * 0.17, 0, Math.PI * 2); 
+context.fill();
   context.fillStyle = 'rgba(214,200,170,.6)';
   for (const [x, y, rr] of [[-0.05, -0.04, 0.04], [0.06, 0.03, 0.03], [-0.02, 0.07, 0.022]]) {
-    context.beginPath(); context.arc(width * (0.5 + x), height * (0.5 + y), width * rr, 0, Math.PI * 2); context.fill();
+    context.beginPath(); 
+context.arc(width * (0.5 + x), height * (0.5 + y), width * rr, 0, Math.PI * 2); 
+context.fill();
   }
 });
 const moon = quietly(() => new Sprite(new SpriteMaterial({ map: moonTex.tex, transparent: true, depthWrite: false, fog: false, opacity: 0 })));
@@ -125,10 +137,13 @@ moon.scale.setScalar(15);
 group.add(moon);
 
 const stars = quietly(() => {
-  const callback = rng(0x57A25), pos: number[] = [];
+  const callback = rng(0x57A25);
+const  pos: number[] = [];
   for (let i = 0; i < STARS_POS_COUNT; i++) {
     // over the sea and up the sky, thinning out near the horizon's haze
-    const yaw = (callback() - 0.5) * Math.PI * 1.6, up = Math.pow(callback(), 0.7) * 1.2 + 0.03, right = 170;
+    const yaw = (callback() - 0.5) * Math.PI * 1.6;
+const  up = Math.pow(callback(), 0.7) * 1.2 + 0.03;
+const  right = 170;
     pos.push(Math.sin(yaw) * Math.cos(up) * right, Math.sin(up) * right, -Math.cos(yaw) * Math.cos(up) * right - 20);
   }
   const geo = new BufferGeometry();
@@ -137,7 +152,8 @@ const stars = quietly(() => {
 });
 group.add(stars);
 
-let clock = 0, nightAt = 0;
+let clock = 0;
+let  nightAt = 0;
 
 export function nightSky(factor: number) {
   nightAt = factor;
@@ -150,7 +166,8 @@ export function updHorizon(dt: number) {
   clock += dt;
   updBackdrop(clock);
   // a beam sweeping round once every six seconds: bright as it faces this way, faint the rest of the turn
-  const turn = (clock / 6) % 1, face = Math.pow(Math.max(0, Math.cos(turn * Math.PI * 2)), 6);
+  const turn = (clock / 6) % 1;
+const  face = Math.pow(Math.max(0, Math.cos(turn * Math.PI * 2)), 6);
   (lamp.material).opacity = nightAt * (0.25 + 0.75 * face);
   lamp.scale.setScalar(2.4 + 3.5 * face);
 }

@@ -22,43 +22,84 @@ const height = vi.hoisted(() => {
     cb: null as ((user2: User) => void) | null,
   };
   const backend = {
-    onUser(cb: (user2: User) => void) { fake.cb = cb; queueMicrotask(() => cb(fake.signedIn ? fake.user : null)); },
-    async signIn() { if (fake.signInError) throw fake.signInError; fake.signedIn = true; fake.cb!(fake.user); },
-    async signOut() { fake.signedIn = false; fake.cb!(null); },
-    async read(uid: string) { fake.reads++; if (fake.offline) throw new Error('offline'); return fake.store.get(uid) ?? null; },
+    onUser(cb: (user2: User) => void) { 
+fake.cb = cb; 
+queueMicrotask(() => cb(fake.signedIn ? fake.user : null)); 
+},
+    async signIn() { 
+if (fake.signInError) {
+throw fake.signInError;
+} 
+fake.signedIn = true; 
+fake.cb!(fake.user); 
+},
+    async signOut() { 
+fake.signedIn = false; 
+fake.cb!(null); 
+},
+    async read(uid: string) { 
+fake.reads++; 
+if (fake.offline) {
+throw new Error('offline');
+} 
+return fake.store.get(uid) ?? null; 
+},
     async write(uid: string, scale: { data: string; savedAt: number }) {
-      if (fake.offline) throw new Error('offline');
-      fake.writes++; fake.store.set(uid, { ...fake.store.get(uid), ...scale });
+      if (fake.offline) {
+throw new Error('offline');
+}
+      fake.writes++; 
+fake.store.set(uid, { ...fake.store.get(uid), ...scale });
     },
     async hide({ uid, hidden }: { uid: string; hidden: boolean }) {
-      if (fake.offline) throw new Error('offline');
+      if (fake.offline) {
+throw new Error('offline');
+}
       fake.store.set(uid, { ...fake.store.get(uid)!, hidden });
-      if (hidden) { fake.scores.delete(uid); fake.shame.delete(uid); }
+      if (hidden) { 
+fake.scores.delete(uid); 
+fake.shame.delete(uid); 
+}
     },
     async postScore(score: Score) {
-      if (fake.offline) throw new Error('offline');
+      if (fake.offline) {
+throw new Error('offline');
+}
       fake.scoreWrites++;
       const was = fake.scores.get(score.uid);
       fake.scores.set(score.uid, { ...score, best: Math.max(score.best, was?.best ?? 0), stage: Math.max(score.stage, was?.stage ?? 1) as 1 | 2 | 3 });
     },
     async topScores(count: number) {
-      if (fake.offline || fake.boardDown) throw new Error('offline');
+      if (fake.offline || fake.boardDown) {
+throw new Error('offline');
+}
       return [...fake.scores.values()].sort((score, second) => second.best - score.best).slice(0, count);
     },
-    async postShame(scale: { uid: string; name: string; lost: number }) { fake.shame.set(scale.uid, { ...scale }); },
-    async topShame() { return []; },
+    async postShame(scale: { uid: string; name: string; lost: number }) { 
+fake.shame.set(scale.uid, { ...scale }); 
+},
+    async topShame() { 
+return []; 
+},
   };
   const config = { apiKey: 'test-key', authDomain: 'test', projectId: 'test', appId: 'test' };
   return { fake, backend, config };
 });
 vi.mock('../src/cloud.config', () => ({ firebaseConfig: height.config }));
 vi.mock('../src/firebase', () => ({
-  createBackend: () => { if (height.fake.brokenStart) throw new Error('no network'); return height.backend; },
+  createBackend: () => { 
+if (height.fake.brokenStart) {
+throw new Error('no network');
+} 
+return height.backend; 
+},
 }));
 
 const { fake } = height;
 const elementById = (id: string) => document.getElementById(id)!;
-const SAVE_KEY = 'floe-market-v1', LINK_KEY = 'floe-cloud', NOTE_KEY = 'floe-cloud-note';
+const SAVE_KEY = 'floe-market-v1';
+const  LINK_KEY = 'floe-cloud';
+const  NOTE_KEY = 'floe-cloud-note';
 const local = () => localStorage.getItem(SAVE_KEY)!;
 const link = () => JSON.parse(localStorage.getItem(LINK_KEY)!) as { uid: string; on: boolean; base: number };
 
@@ -66,7 +107,11 @@ const link = () => JSON.parse(localStorage.getItem(LINK_KEY)!) as { uid: string;
 async function start({ save, again = false }: { save?: SaveFixture; again?: boolean } = {}) {
   const kept = again ? [LINK_KEY, NOTE_KEY].map(key2 => [key2, localStorage.getItem(key2)] as const) : [];
   const game = await loadGame(again ? local() : save);
-  for (const [key2, value] of kept) if (value !== null) localStorage.setItem(key2, value);
+  for (const [key2, value] of kept) {
+if (value !== null) {
+localStorage.setItem(key2, value);
+}
+}
   game.saveMod.save();
   const cloud2 = await import('../src/cloud');
   const reload = vi.fn();
@@ -164,7 +209,8 @@ describe('cloud saves', () => {
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     // played on here: the cloud catches up
-    g.wallet.money += 50; g.saveMod.save();
+    g.wallet.money += 50; 
+g.saveMod.save();
     await c.sync();
     expect(fake.writes).toBe(2);
     expect(fake.store.get('u1')!.data).toBe(local());
@@ -189,7 +235,8 @@ describe('cloud saves', () => {
     await vi.waitFor(() => expect(next.c.cloud.user?.uid).toBe('u1'));
     await vi.waitFor(() => expect(next.c.cloud.state).toBe('saved'));
     const writes = fake.writes;
-    next.g.wallet.money += 10; next.g.saveMod.save();
+    next.g.wallet.money += 10; 
+next.g.saveMod.save();
     await vi.advanceTimersByTimeAsync(next.c.SYNC_EVERY * 1000);
     expect(fake.writes).toBe(writes + 1);
   });
@@ -225,7 +272,8 @@ describe('cloud saves', () => {
     expect(elementById('cloudName').textContent).toBe('Sign in');
     expect(elementById('cloudMenu').hidden).toBe(true);
     expect(link()).toMatchObject({ uid: 'u1', on: false });
-    g.wallet.money += 500; g.saveMod.save();
+    g.wallet.money += 500; 
+g.saveMod.save();
     elementById('cloud').click();
     await vi.waitFor(() => expect(fake.writes).toBe(2));
     expect(elementById('cloudPick').hidden).toBe(true);
@@ -238,7 +286,8 @@ describe('cloud saves', () => {
     const { c } = await start({ save: { money: 120 } });
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
-    elementById('cloud').click(); elementById('cloudOut').click();
+    elementById('cloud').click(); 
+elementById('cloudOut').click();
     await vi.waitFor(() => expect(c.cloud.user).toBeNull());
     fake.user = { uid: 'u2', name: 'Sam' };
     elementById('cloud').click();
@@ -265,7 +314,8 @@ describe('cloud saves', () => {
     await signIn(c);
     await vi.waitFor(() => expect(fake.writes).toBe(1));
     // both sides have moved on since
-    g.wallet.money += 50; g.saveMod.save();
+    g.wallet.money += 50; 
+g.saveMod.save();
     fake.store.set('u1', { data: theirs, savedAt: Date.now() + 5000 });
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -300,7 +350,8 @@ describe('cloud saves', () => {
 
   it("a signed-in device that couldn't reach Firebase at the start connects later", async () => {
     vi.useFakeTimers();
-    fake.signedIn = true; fake.brokenStart = true;
+    fake.signedIn = true; 
+fake.brokenStart = true;
     const { c } = await start({ save: { money: 120 } });
     localStorage.setItem(LINK_KEY, JSON.stringify({ uid: 'u1', on: true, base: 0, sum: '' }));
     c.initCloud();
@@ -311,7 +362,8 @@ describe('cloud saves', () => {
   });
 
   it('shows a signed-in device as offline until it reaches Firebase, and a tap tries again', async () => {
-    fake.signedIn = true; fake.brokenStart = true;
+    fake.signedIn = true; 
+fake.brokenStart = true;
     const { c } = await start({ save: { money: 120 } });
     localStorage.setItem(LINK_KEY, JSON.stringify({ uid: 'u1', on: true, base: 0, sum: '' }));
     c.initCloud();
@@ -366,13 +418,15 @@ describe('the scoreboard', () => {
     elementById('cloud').click();
     await vi.waitFor(() => expect(fake.scores.get('u1')).toEqual({ uid: 'u1', name: 'Pat S.', best: 300, stage: 2 }));
     // spending doesn't lower it; nothing new, nothing written
-    g.wallet.money = 40; g.saveMod.save();
+    g.wallet.money = 40; 
+g.saveMod.save();
     await c.sync();
     expect(fake.scoreWrites).toBe(1);
     expect(fake.scores.get('u1')!.best).toBe(300);
     // a new best is
     const { addMoney } = await import('../src/wallet');
-    addMoney(1000); g.saveMod.save();
+    addMoney(1000); 
+g.saveMod.save();
     await c.sync();
     expect(fake.scores.get('u1')!.best).toBe(1040);
   });
@@ -407,7 +461,8 @@ describe('the scoreboard', () => {
     expect(elementById('scores').hidden).toBe(false); // on the card: stays open
     elementById('scores').click();
     expect(elementById('scores').hidden).toBe(true);
-    elementById('board').click(); elementById('board').click();
+    elementById('board').click(); 
+elementById('board').click();
     expect(elementById('scores').hidden).toBe(true);
   });
 
@@ -430,7 +485,9 @@ describe('the scoreboard', () => {
     elementById('cloud').click();
     await vi.waitFor(() => expect(c.cloud.state).toBe('saved'));
     const sc = await import('../src/scores');
-    for (let i = 0; i < sc.TOP; i++) fake.scores.set(`x${i}`, { uid: `x${i}`, name: `P${i}`, best: 1000 + i, stage: 1 });
+    for (let i = 0; i < sc.TOP; i++) {
+fake.scores.set(`x${i}`, { uid: `x${i}`, name: `P${i}`, best: 1000 + i, stage: 1 });
+}
     elementById('board').click();
     await vi.waitFor(() => expect(rows()).toHaveLength(sc.TOP));
     expect(elementById('scoresMe').textContent).toBe('You: $10 · Stage 1');
@@ -496,9 +553,11 @@ describe('showing on the scoreboards', () => {
     expect(elementById('boardsNote').textContent).toBe('Hidden from other players');
     // a new best, synced: still off
     const { addMoney } = await import('../src/wallet');
-    addMoney(5000); g.saveMod.save();
+    addMoney(5000); 
+g.saveMod.save();
     await c.sync();
-    await c.postScore(); await c.postShame();
+    await c.postScore(); 
+await c.postShame();
     expect(fake.scores.has('u1')).toBe(false);
     expect(fake.shame.has('u1')).toBe(false);
     // and back on

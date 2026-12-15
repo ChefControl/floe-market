@@ -26,7 +26,12 @@ describe('the watch button', () => {
     // (not while his crowd's eating: the player's at the kitchen)
     g.run(1);
     expect(btn().hidden).toBe(true);
-    g.runUntil(() => { while (F().rush!.turned + F().stall.length < 70 && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
+    g.runUntil(() => { 
+while (F().rush!.turned + F().stall.length < 70 && fight.toStall(false)){
+;
+} 
+return F().rush!.done; 
+}, 31 + fight.WALK_IN);
     g.run(0.1);
     expect(F().bout.phase).toBe('sit');
     expect(btn().hidden).toBe(false);
@@ -47,9 +52,16 @@ describe('the watch button', () => {
   it('V does it too, and once the fight is over the camera comes back on its own', async () => {
     const { g, fight, gong, F } = await ring();
     fight.ringGong();
-    g.runUntil(() => { while (F().rush!.turned + F().stall.length < 70 && fight.toStall(false)); return F().rush!.done; }, 31 + fight.WALK_IN);
+    g.runUntil(() => { 
+while (F().rush!.turned + F().stall.length < 70 && fight.toStall(false)){
+;
+} 
+return F().rush!.done; 
+}, 31 + fight.WALK_IN);
     g.run(0.1);
-    g.press('v'); g.run(1 / 30); g.press('v', 'keyup');
+    g.press('v'); 
+g.run(1 / 30); 
+g.press('v', 'keyup');
     g.runUntil(() => F().bout.phase === 'fight', 10);
     expect(gong.watching()).toBe(true);
     // (the fight, its result, and the fans go home)

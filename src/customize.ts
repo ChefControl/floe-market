@@ -69,9 +69,16 @@ export const choice: Choice = { ...DEFAULT };
 
 
 export function readLook(raw: unknown): Choice | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const record = raw as Record<string, unknown>, record2 = { ...DEFAULT } as Record<Key, unknown>;
-  for (const factor of Object.keys(OPTIONS) as Key[]) if ((OPTIONS[factor] as readonly unknown[]).includes(record[factor])) record2[factor] = record[factor];
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+return null;
+}
+  const record = raw as Record<string, unknown>;
+const  record2 = { ...DEFAULT } as Record<Key, unknown>;
+  for (const factor of Object.keys(OPTIONS) as Key[]) {
+if ((OPTIONS[factor] as readonly unknown[]).includes(record[factor])) {
+record2[factor] = record[factor];
+}
+}
   return record2 as unknown as Choice;
 }
 
@@ -81,10 +88,15 @@ const KEY = 'floe-market-look';
 
 function dressPlayer() {
   // (and done picking, back in summer clothes if they're down in the cellar, where it's hot: stage.ts's setLevel)
-  const { top, ...st } = choice, trying = !panel.hidden;
+  const { top, ...st } = choice;
+const  trying = !panel.hidden;
   const chooseSeason = () => {
-if (trying) { return 'spring'; }
-if (level.down) { return 'summer'; }
+if (trying) { 
+return 'spring'; 
+}
+if (level.down) { 
+return 'summer'; 
+}
 return null;
 };
 player.g.season = chooseSeason();
@@ -95,15 +107,21 @@ player.g.season = chooseSeason();
 export function setLook(partial: Partial<Choice>) {
   Object.assign(choice, partial);
   dressPlayer();
-  try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch { 
+  try { 
+localStorage.setItem(KEY, JSON.stringify(choice)); 
+} catch { 
 // storage unavailable: it lasts the session
  }
-  if (!panel.hidden) render();
+  if (!panel.hidden) {
+render();
+}
 }
 
 // ---------- the panel ----------
 const elementById = (id: string) => document.getElementById(id)!;
-const panel = elementById('look'), tabsEl = elementById('lookTabs'), rowsEl = elementById('lookRows');
+const panel = elementById('look');
+const  tabsEl = elementById('lookTabs');
+const  rowsEl = elementById('lookRows');
 const TABS: { name: string; rows: Key[] }[] = [
   { name: 'Body', rows: ['woman', 'skin'] },
   { name: 'Face', rows: ['eyes', 'mouth', 'cheeks'] },
@@ -167,20 +185,39 @@ return selected.map(factor => {
     const row = document.createElement('div');
     row.className = 'lrow';
     const label = document.createElement('span');
-    label.className = 'lab'; label.id = 'look-' + factor; label.textContent = LABELS[factor];
+    label.className = 'lab'; 
+label.id = 'look-' + factor; 
+label.textContent = LABELS[factor];
     const opts = document.createElement('div');
     const icons = factor === 'eyes' || factor === 'mouth' ? ICONS[factor] as Record<string, [string, string]> : null;
-    opts.className = icons || typeof OPTIONS[factor][1] === 'number' ? 'opts swatches' : 'opts'; opts.setAttribute('role', 'radiogroup'); opts.setAttribute('aria-labelledby', label.id);
+    opts.className = icons || typeof OPTIONS[factor][1] === 'number' ? 'opts swatches' : 'opts'; 
+opts.setAttribute('role', 'radiogroup'); 
+opts.setAttribute('aria-labelledby', label.id);
     OPTIONS[factor].forEach((value, i) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.setAttribute('role', 'radio');
       button.setAttribute('aria-checked', String(choice[factor] === value));
-      const word = WORDS[String(value)], icon = icons?.[String(value)];
-      if (icon) { button.className = icon[1] ? 'sw icon' : 'sw none'; button.innerHTML = icon[1] && svg(icon[1]); button.setAttribute('aria-label', icon[0]); }
-      else if (word) { button.className = 'word'; button.textContent = word; }
-      else if (value === null) { button.className = 'sw none'; button.setAttribute('aria-label', 'None'); }
-      else { button.className = 'sw'; button.style.background = hex(value as number); button.setAttribute('aria-label', `${LABELS[factor]} ${i + 1}`); }
+      const word = WORDS[String(value)];
+const  icon = icons?.[String(value)];
+      if (icon) { 
+button.className = icon[1] ? 'sw icon' : 'sw none'; 
+button.innerHTML = icon[1] && svg(icon[1]); 
+button.setAttribute('aria-label', icon[0]); 
+}
+      else if (word) { 
+button.className = 'word'; 
+button.textContent = word; 
+}
+      else if (value === null) { 
+button.className = 'sw none'; 
+button.setAttribute('aria-label', 'None'); 
+}
+      else { 
+button.className = 'sw'; 
+button.style.background = hex(value as number); 
+button.setAttribute('aria-label', `${LABELS[factor]} ${i + 1}`); 
+}
       button.addEventListener('click', () => setLook({ [factor]: value }));
       opts.append(button);
     });
@@ -195,27 +232,48 @@ rowsEl.replaceChildren(...collectMap());
 export function openLook({ open }: { open: boolean }) {
   panel.hidden = !open;
   dressPlayer();
-  if (open) { openSettings({ open: false }); render(); lookAgain = 0; }
+  if (open) { 
+openSettings({ open: false }); 
+render(); 
+lookAgain = 0; 
+}
 }
 
 elementById('lookOpen').addEventListener('click', () => openLook({ open: true }));
 elementById('lookDone').addEventListener('click', () => openLook({ open: false }));
-tabsEl.querySelectorAll('button').forEach((button, i) => button.addEventListener('click', () => { tab = i; render(); }));
+tabsEl.querySelectorAll('button').forEach((button, i) => button.addEventListener('click', () => { 
+tab = i; 
+render(); 
+}));
 // arrow keys move along the tabs, as in any tab list
 tabsEl.addEventListener('keydown', event => {
   const chooseDistance = () => {
-if (event.key === 'ArrowRight') { return 1; }
-if (event.key === 'ArrowLeft') { return -1; }
+if (event.key === 'ArrowRight') { 
+return 1; 
+}
+if (event.key === 'ArrowLeft') { 
+return -1; 
+}
 return 0;
 };
 const distance = chooseDistance();
-  if (!distance) return;
+  if (!distance) {
+return;
+}
   tab = (tab + distance + TABS.length) % TABS.length;
   render();
   tabsEl.querySelectorAll('button')[tab].focus();
 });
-window.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) openLook({ open: false }); });
-onQuality(() => { if (!panel.hidden) render(); });
+window.addEventListener('keydown', event => { 
+if (event.key === 'Escape' && !panel.hidden) {
+openLook({ open: false });
+} 
+});
+onQuality(() => { 
+if (!panel.hidden) {
+render();
+} 
+});
 
 
 const dice = rng(Date.now());
@@ -236,49 +294,76 @@ elementById('lookDice').addEventListener('click', () => {
 
 
 export function updLook(dt: number) {
-  if (panel.hidden) return;
-  if (player.moving) { openLook({ open: false }); return; }
+  if (panel.hidden) {
+return;
+}
+  if (player.moving) { 
+openLook({ open: false }); 
+return; 
+}
   let distance = CAM_YAW - player.h;
   distance = Math.atan2(Math.sin(distance), Math.cos(distance));
   player.h += distance * Math.min(1, dt * 8);
 }
 
 
-export const CLOSE = V(0, 0, 0), CLOSE_AIM = 0.6;
+export const CLOSE = V(0, 0, 0);
+export const  CLOSE_AIM = 0.6;
 
 const CLOSE_LOW = V(2.2, 3.1, 5.4);
 
 const CLOSE_HIGH = OFF.clone().setLength(CLOSE_LOW.length());
 CLOSE.copy(CLOSE_LOW);
-const ray = Object.assign(new Raycaster(), { camera }), face = V(0, 0, 0), tryAt = V(0, 0, 0), want = V(0, 0, 0);
+const ray = Object.assign(new Raycaster(), { camera });
+const  face = V(0, 0, 0);
+const  tryAt = V(0, 0, 0);
+const  want = V(0, 0, 0);
 
 function inTheWay(object2: Object3D | null) {
-  if (!(object2 instanceof Mesh)) return false;
-  for (; object2; object2 = object2.parent) if (!object2.visible || object2 === player.g) return false;
+  if (!(object2 instanceof Mesh)) {
+return false;
+}
+  for (; object2; object2 = object2.parent) {
+if (!object2.visible || object2 === player.g) {
+return false;
+}
+}
   return true;
 }
 
 function clearView(into: Vector3) {
-  face.copy(player.g.position); face.y += 1.05;
+  face.copy(player.g.position); 
+face.y += 1.05;
   for (const time of [0, 0.3, 0.6, 0.85]) {
     tryAt.lerpVectors(CLOSE_LOW, CLOSE_HIGH, time);
     // starting a little way out, past what they're carrying
-    ray.set(face, tryAt.clone().normalize()); ray.near = 0.7; ray.far = tryAt.length();
-    if (!ray.intersectObject(scene, INCLUDE_CHILDREN).some(intersection => inTheWay(intersection.object))) return into.copy(tryAt);
+    ray.set(face, tryAt.clone().normalize()); 
+ray.near = 0.7; 
+ray.far = tryAt.length();
+    if (!ray.intersectObject(scene, INCLUDE_CHILDREN).some(intersection => inTheWay(intersection.object))) {
+return into.copy(tryAt);
+}
   }
   return into.copy(CLOSE_HIGH);
 }
 
 
-let near = 0, lookAgain = 0;
+let near = 0;
+let  lookAgain = 0;
 export function closeUp(dt: number) {
   const open = !panel.hidden;
   if (open && (lookAgain -= dt) <= 0) {
-    if (near < CLOSE_UP_NEAR_THRESHOLD) CLOSE.copy(clearView(want)); // straight there on the way in
-    else clearView(want);
+    if (near < CLOSE_UP_NEAR_THRESHOLD) {
+CLOSE.copy(clearView(want));
+} // straight there on the way in
+    else {
+clearView(want);
+}
     lookAgain = 0.3;
   }
-  if (open) CLOSE.lerp(want, Math.min(1, dt * 4));
+  if (open) {
+CLOSE.lerp(want, Math.min(1, dt * 4));
+}
   near += ((open ? 1 : 0) - near) * Math.min(1, dt * 5);
   return near * near * (3 - 2 * near);
 }
@@ -286,7 +371,9 @@ export function closeUp(dt: number) {
 // The device's look, until a save brings its own (save.ts).
 try {
   const kept = readLook(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
-  if (kept) setLook(kept);
+  if (kept) {
+setLook(kept);
+}
 } catch { 
 // nothing kept, or storage unavailable
  }

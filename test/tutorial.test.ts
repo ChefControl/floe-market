@@ -18,7 +18,11 @@ async function setup(save?: Parameters<typeof loadGame>[0]) {
   };
   const now = () => tut.lesson.now?.id ?? null;
   
-  const draw = (dt = 0.1) => { const point = game.player.g.position; look(point.x, point.z); tut.drawTutorial(dt); };
+  const draw = (dt = 0.1) => { 
+const point = game.player.g.position; 
+look(point.x, point.z); 
+tut.drawTutorial(dt); 
+};
   const said = () => elementById('coach').querySelector('b')!.textContent + ' / ' + elementById('coach').querySelector('small')!.textContent;
   return { g: game, tut, look, now, draw, said };
 }
@@ -26,7 +30,8 @@ async function setup(save?: Parameters<typeof loadGame>[0]) {
 describe('the tutorial', () => {
   it("leads a new player round the market's loop, one step at a time", async () => {
     const { g, tut, now, draw, said } = await setup();
-    const { PAD, PILE } = g.stations, { C1 } = g.counters;
+    const { PAD, PILE } = g.stations;
+const  { C1 } = g.counters;
     g.run(0.1);
     expect(now()).toBe('fish');
     draw();
@@ -155,7 +160,10 @@ describe('the tutorial', () => {
     expect(said()).toBe('Opens at ★3.5 / Serve customers quickly for better reviews');
     expect(elementById('stars').classList.contains('teach')).toBe(true);
     expect(tut.guide.children[1].visible).toBe(false); // no ring: there's nothing to do on the tile yet
-    for (let i = 0; i < 110; i++) { tut.drawTutorial(0.1); g.run(0.1); }
+    for (let i = 0; i < 110; i++) { 
+tut.drawTutorial(0.1); 
+g.run(0.1); 
+}
     expect(now()).toBe(null);
     tut.drawTutorial(0.1);
     expect(elementById('stars').classList.contains('teach')).toBe(false);
@@ -187,7 +195,8 @@ describe('the tutorial', () => {
     expect(elementById('banner').classList.contains('on')).toBe(false);
 
     // the rating's tip, later, doesn't bring it back
-    g.unlocks.applyUnlock({ id: 'turret', silent: true }); g.unlocks.applyUnlock({ id: 'roulette', silent: true });
+    g.unlocks.applyUnlock({ id: 'turret', silent: true }); 
+g.unlocks.applyUnlock({ id: 'roulette', silent: true });
     g.placePlayer(0, 0);
     g.run(0.1);
     expect(now()).toBe('stars');
@@ -246,8 +255,12 @@ describe('the tutorial', () => {
 
   it('works without storage', async () => {
     const { g, now } = await setup();
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { 
+throw new Error('denied'); 
+});
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { 
+throw new Error('denied'); 
+});
     g.run(0.1);
     expect(now()).toBe('fish');
     g.placePlayer(g.stations.PAD.x, g.stations.PAD.z);

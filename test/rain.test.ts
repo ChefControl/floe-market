@@ -100,7 +100,8 @@ describe('her house', () => {
     const before = xs();
     g.placePlayer(g.player.g.position.x - 0.5, g.player.g.position.z);
     g.run(1 / 60);
-    const after = xs(), moved = after.filter((x, i) => Math.abs(x - before[i]) > 1e-4).length;
+    const after = xs();
+const  moved = after.filter((x, i) => Math.abs(x - before[i]) > 1e-4).length;
     expect(rain.position.x).toBe(0);
     expect(moved / after.length).toBeLessThan(0.05); // only those that wrapped round to the far side
   });

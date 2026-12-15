@@ -19,10 +19,15 @@ const ROULETTE_TURRET_BUILD_COUNT = 4;
 const SLED_PARTS_WHEELS_COUNT = 5;
 
 
-const ROPE = 0xE3C26B, SNOW = 0xFFFFFF, BRASS = 0xC9A04A;
+const ROPE = 0xE3C26B;
+const  SNOW = 0xFFFFFF;
+const  BRASS = 0xC9A04A;
 
 type V3 = [x: number, y: number, z: number];
-const qq = new Quaternion(), ee = new Euler(), pp = new Vector3(), ss = new Vector3();
+const qq = new Quaternion();
+const  ee = new Euler();
+const  pp = new Vector3();
+const  ss = new Vector3();
 
 export function addTurned({ build, geo, color: color2, pos, rot, order, scale = [1, 1, 1] }: { build: Build; geo: BufferGeometry; color: number; pos: V3; rot: V3; order: 'XYZ' | 'YXZ'; scale?: V3 }) {
   qq.setFromEuler(ee.set(rot[0], rot[1], rot[2], order));
@@ -35,20 +40,35 @@ const hoops = new Map<string, TorusGeometry>();
 function hoop(radius: number, time: number) {
   const key = `${radius},${time}`;
   let torusGeometry = hoops.get(key);
-  if (!torusGeometry) { torusGeometry = new TorusGeometry(radius, time, 5, 28); hoops.set(key, torusGeometry); }
+  if (!torusGeometry) { 
+torusGeometry = new TorusGeometry(radius, time, 5, 28); 
+hoops.set(key, torusGeometry); 
+}
   return torusGeometry;
 }
 
 
 function inside(geo: BufferGeometry) {
-  const geometry2 = geo.clone(), bufferAttribute = geometry2.index!, bufferAttribute2 = geometry2.attributes.normal as BufferAttribute;
-  for (let i = 0; i < bufferAttribute.count; i += 3) { const first = bufferAttribute.getX(i + 1); bufferAttribute.setX(i + 1, bufferAttribute.getX(i + 2)); bufferAttribute.setX(i + 2, first); }
-  for (let i = 0; i < bufferAttribute2.count; i++) bufferAttribute2.setXYZ(i, -bufferAttribute2.getX(i), -bufferAttribute2.getY(i), -bufferAttribute2.getZ(i));
+  const geometry2 = geo.clone();
+const  bufferAttribute = geometry2.index!;
+const  bufferAttribute2 = geometry2.attributes.normal as BufferAttribute;
+  for (let i = 0; i < bufferAttribute.count; i += 3) { 
+const first = bufferAttribute.getX(i + 1); 
+bufferAttribute.setX(i + 1, bufferAttribute.getX(i + 2)); 
+bufferAttribute.setX(i + 2, first); 
+}
+  for (let i = 0; i < bufferAttribute2.count; i++) {
+bufferAttribute2.setXYZ(i, -bufferAttribute2.getX(i), -bufferAttribute2.getY(i), -bufferAttribute2.getZ(i));
+}
   return geometry2;
 }
 
 // ---------- the auto harpoon ----------
-const STEEL = 0x5B6B78, DARK = 0x3C4C58, CORAL = 0xFF6B4A, WOOD = 0x8A5A3B, TIP = 0xD9E2E8;
+const STEEL = 0x5B6B78;
+const  DARK = 0x3C4C58;
+const  CORAL = 0xFF6B4A;
+const  WOOD = 0x8A5A3B;
+const  TIP = 0xD9E2E8;
 
 function rivets({ build, count: count2, radius, y, color: color2, size = 0.016, from = 0 }: { build: Build; count: number; radius: number; y: number; color: number; size?: number; from?: number }) {
   for (let i = 0; i < count2; i++) {
@@ -72,13 +92,17 @@ export function turretBase() {
   rivets({ build, count: 8, radius: 0.25, y: 0.165, color: STEEL, size: 0.018, from: Math.PI / 8 });
   build.add({ geo: tube({ top: 0.185, bottom: 0.185, height: 0.04, sides: 12 }), color: STEEL, x: 0, y: 0.51, z: 0 });
   build.add({ geo: tube({ top: 0.24, bottom: 0.24, height: 0.06, sides: 16 }), color: CORAL, x: 0, y: 0.56, z: 0 });
-  for (const y of [0.535, 0.585]) build.add({ geo: K.ring, color: shade(CORAL, 0.8), x: 0, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.24, 0.24, 0.12] });
+  for (const y of [0.535, 0.585]) {
+build.add({ geo: K.ring, color: shade(CORAL, 0.8), x: 0, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.24, 0.24, 0.12] });
+}
   rivets({ build, count: 10, radius: 0.243, y: 0.56, color: 0xF4E3D7, size: 0.012 });
   return build;
 }
 
 export function turretHead() {
-  const build = new Build(), dart = new Build(), offsetX = Math.PI / 2;
+  const build = new Build();
+const  dart = new Build();
+const  offsetX = Math.PI / 2;
   // the yoke: two arms on a plate, the barrel pivoting between them on bolts
   for (const scale2 of [-1, 1]) {
     build.add({ geo: rbox({ width: 0.05, height: 0.28, depth: 0.22, radius: 0.018 }), color: DARK, x: scale2 * 0.13, y: -0.04, z: 0 });
@@ -90,21 +114,29 @@ export function turretHead() {
   build.add({ geo: tube({ top: 0.075, bottom: 0.085, height: 1.1, sides: 14 }), color: STEEL, x: 0, y: 0.04, z: 0.25, rot: [offsetX, 0, 0] });
   for (const z of [0.78, -0.22]) {
     build.add({ geo: tube({ top: 0.095, bottom: 0.095, height: 0.07, sides: 14 }), color: CORAL, x: 0, y: 0.04, z, rot: [offsetX, 0, 0] });
-    for (const dz of [-0.035, 0.035]) build.add({ geo: K.ring, color: shade(CORAL, 0.78), x: 0, y: 0.04, z: z + dz, rot: null, scale: [0.095, 0.095, 0.15] });
+    for (const dz of [-0.035, 0.035]) {
+build.add({ geo: K.ring, color: shade(CORAL, 0.78), x: 0, y: 0.04, z: z + dz, rot: null, scale: [0.095, 0.095, 0.15] });
+}
   }
   build.add({ geo: K.ring, color: DARK, x: 0, y: 0.04, z: 0.81, rot: null, scale: [0.08, 0.08, 0.25] });
   build.add({ geo: tube({ top: 0.06, bottom: 0.06, height: 0.006, sides: 12 }), color: 0x1E262E, x: 0, y: 0.04, z: 0.802, rot: [offsetX, 0, 0] });
   build.add({ geo: K.dome, color: DARK, x: 0, y: 0.04, z: -0.3, rot: [-offsetX, 0, 0], scale: [0.085, 0.05, 0.085] });
   build.add({ geo: rbox({ width: 0.018, height: 0.05, depth: 0.03, radius: 0.006 }), color: DARK, x: 0, y: 0.135, z: 0.66 });
   build.add({ geo: K.dot, color: 0xF2C14E, x: 0, y: 0.162, z: 0.66, rot: null, scale: 0.011 });
-  for (const scale3 of [-1, 1]) build.add({ geo: rbox({ width: 0.016, height: 0.045, depth: 0.025, radius: 0.006 }), color: DARK, x: scale3 * 0.022, y: 0.13, z: -0.12 });
+  for (const scale3 of [-1, 1]) {
+build.add({ geo: rbox({ width: 0.016, height: 0.045, depth: 0.025, radius: 0.006 }), color: DARK, x: scale3 * 0.022, y: 0.13, z: -0.12 });
+}
   // the harpoon, loaded: a wooden shaft out of the muzzle, a steel collar, the point and two barbs
   dart.add({ geo: tube({ top: 0.022, bottom: 0.022, height: 0.42, sides: 8 }), color: WOOD, x: 0, y: 0.04, z: 0.98, rot: [offsetX, 0, 0] });
   dart.add({ geo: tube({ top: 0.03, bottom: 0.026, height: 0.05, sides: 8 }), color: TIP, x: 0, y: 0.04, z: 1.19, rot: [offsetX, 0, 0] });
   dart.add({ geo: new ConeGeometry(0.05, 0.18, 10), color: TIP, x: 0, y: 0.04, z: 1.27, rot: [offsetX, 0, 0] });
-  for (const scale4 of [-1, 1]) dart.add({ geo: new ConeGeometry(0.02, 0.1, 6), color: TIP, x: scale4 * 0.05, y: 0.04, z: 1.17, rot: [-offsetX, 0, scale4 * 0.6] });
+  for (const scale4 of [-1, 1]) {
+dart.add({ geo: new ConeGeometry(0.02, 0.1, 6), color: TIP, x: scale4 * 0.05, y: 0.04, z: 1.17, rot: [-offsetX, 0, scale4 * 0.6] });
+}
   // a reel of rope on the side: a drum between two flanges, the rope wound round it, and a crank
-  for (const x of [0.17, 0.27]) build.add({ geo: tube({ top: 0.135, bottom: 0.135, height: 0.018, sides: 16 }), color: DARK, x, y: 0.02, z: -0.05, rot: [0, 0, offsetX] });
+  for (const x of [0.17, 0.27]) {
+build.add({ geo: tube({ top: 0.135, bottom: 0.135, height: 0.018, sides: 16 }), color: DARK, x, y: 0.02, z: -0.05, rot: [0, 0, offsetX] });
+}
   build.add({ geo: tube({ top: 0.1, bottom: 0.1, height: 0.085, sides: 14 }), color: ROPE, x: 0.22, y: 0.02, z: -0.05, rot: [0, 0, offsetX] });
   for (let i = 0; i < TURRET_HEAD_BUILD_COUNT; i++) {
     build.add({ geo: K.ring, color: i % 2 ? shade(ROPE, 0.9) : ROPE, x: 0.188 + i * 0.021, y: 0.02, z: -0.05, rot: [0, offsetX, 0], scale: [0.104, 0.104, 0.16] });
@@ -114,23 +146,32 @@ export function turretHead() {
   build.add({ geo: tube({ top: 0.016, bottom: 0.016, height: 0.06, sides: 8 }), color: 0x1E262E, x: 0.335, y: -0.08, z: -0.05, rot: [0, 0, offsetX] });
   
   
-  const lead = [0.2, 0.125, -0.04], eye = [0.1, 0.085, 0.76], run = Math.hypot(eye[0] - lead[0], eye[1] - lead[1], eye[2] - lead[2]);
+  const lead = [0.2, 0.125, -0.04];
+const  eye = [0.1, 0.085, 0.76];
+const  run = Math.hypot(eye[0] - lead[0], eye[1] - lead[1], eye[2] - lead[2]);
   addTurned({ build, geo: K.post, color: ROPE, pos: [(lead[0] + eye[0]) / 2, (lead[1] + eye[1]) / 2, (lead[2] + eye[2]) / 2],
     rot: [Math.acos((eye[1] - lead[1]) / run), Math.atan2(eye[0] - lead[0], eye[2] - lead[2]), 0], order: 'YXZ', scale: [0.011, run, 0.011] });
   build.add({ geo: K.ring, color: STEEL, x: eye[0], y: eye[1], z: eye[2] + 0.01, rot: null, scale: [0.022, 0.022, 0.06] });
   // rubber grips on steel handles at the back
   for (const scale5 of [-1, 1]) {
-    const v3: V3 = [0.5, 0, 0], up = [0, Math.cos(0.5), Math.sin(0.5)];
+    const v3: V3 = [0.5, 0, 0];
+const  up = [0, Math.cos(0.5), Math.sin(0.5)];
     build.add({ geo: tube({ top: 0.028, bottom: 0.028, height: 0.16, sides: 8 }), color: 0x22292F, x: scale5 * 0.09, y: 0.04, z: -0.38, rot: v3 });
-    for (const factor of [-0.04, 0.04]) build.add({ geo: K.ring, color: 0x2E373F, x: scale5 * 0.09, y: 0.04 + up[1] * factor, z: -0.38 + up[2] * factor, rot: [0.5 - offsetX, 0, 0], scale: [0.028, 0.028, 0.1] });
-    for (const factor2 of [-1, 1]) build.add({ geo: K.dome, color: STEEL, x: scale5 * 0.09, y: 0.04 + up[1] * factor2 * 0.08, z: -0.38 + up[2] * factor2 * 0.08, rot: [0.5 + (factor2 < 0 ? Math.PI : 0), 0, 0], scale: [0.03, 0.015, 0.03] });
+    for (const factor of [-0.04, 0.04]) {
+build.add({ geo: K.ring, color: 0x2E373F, x: scale5 * 0.09, y: 0.04 + up[1] * factor, z: -0.38 + up[2] * factor, rot: [0.5 - offsetX, 0, 0], scale: [0.028, 0.028, 0.1] });
+}
+    for (const factor2 of [-1, 1]) {
+build.add({ geo: K.dome, color: STEEL, x: scale5 * 0.09, y: 0.04 + up[1] * factor2 * 0.08, z: -0.38 + up[2] * factor2 * 0.08, rot: [0.5 + (factor2 < 0 ? Math.PI : 0), 0, 0], scale: [0.03, 0.015, 0.03] });
+}
     build.add({ geo: rbox({ width: 0.02, height: 0.02, depth: 0.1, radius: 0.006 }), color: STEEL, x: scale5 * 0.06, y: 0.04, z: -0.31, rot: [0, -scale5 * 0.5, 0] });
   }
   return { head: build, dart };
 }
 
 // ---------- the ice net ----------
-const POLE = 0x7A5236, CAP = 0xE9D9C0, CORK = 0xD9A441;
+const POLE = 0x7A5236;
+const  CAP = 0xE9D9C0;
+const  CORK = 0xD9A441;
 
 export function netRig({ winner, top, bottom, sag }: { winner: number; top: number; bottom: number; sag: number }) {
   const build = new Build();
@@ -139,14 +180,20 @@ export function netRig({ winner, top, bottom, sag }: { winner: number; top: numb
     build.add({ geo: tube({ top: 0.085, bottom: 0.1, height: 2.1, sides: 8 }), color: POLE, x, y: 0.55, z: 0 });
     build.add({ geo: tube({ top: 0.11, bottom: 0.09, height: 0.06, sides: 10 }), color: CAP, x, y: 1.62, z: 0 });
     build.add({ geo: K.dome, color: CAP, x, y: 1.65, z: 0, rot: null, scale: [0.11, 0.03, 0.11] });
-    for (const y of [top - 0.06, top - 0.02, top + 0.02]) build.add({ geo: K.ring, color: ROPE, x, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.098, 0.098, 0.3] });
-    for (const y of [bottom + 0.02, bottom + 0.06]) build.add({ geo: K.ring, color: ROPE, x, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.1, 0.1, 0.3] });
+    for (const y of [top - 0.06, top - 0.02, top + 0.02]) {
+build.add({ geo: K.ring, color: ROPE, x, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.098, 0.098, 0.3] });
+}
+    for (const y of [bottom + 0.02, bottom + 0.06]) {
+build.add({ geo: K.ring, color: ROPE, x, y, z: 0, rot: [Math.PI / 2, 0, 0], scale: [0.1, 0.1, 0.3] });
+}
     // the buoy: red with a white band, an eye on top, tied back to the pole's foot
     const bx = scale2 * (winner / 2 + 0.45);
     build.add({ geo: K.ball, color: CORAL, x: bx, y: 0.06, z: 0.2, rot: null, scale: [0.16, 0.15, 0.16] });
     build.add({ geo: tube({ top: 0.163, bottom: 0.163, height: 0.06, sides: 10, open: true }), color: 0xFFFFFF, x: bx, y: 0.06, z: 0.2 });
     build.add({ geo: K.ring, color: DARK, x: bx, y: 0.22, z: 0.2, rot: null, scale: [0.03, 0.03, 0.3] });
-    const dx = x - bx, dz = -0.2, len = Math.hypot(dx, dz);
+    const dx = x - bx;
+const  dz = -0.2;
+const  len = Math.hypot(dx, dz);
     addTurned({ build, geo: K.post, color: ROPE, pos: [(x + bx) / 2, 0.1, 0.1], rot: [Math.PI / 2, Math.atan2(dx, dz), 0], order: 'YXZ', scale: [0.012, len, 0.012] });
   }
   // the top rope with its floats, and the bottom (lead) line with its weights, both following the net's shape
@@ -174,12 +221,16 @@ export function netRig({ winner, top, bottom, sag }: { winner: number; top: numb
 
 export function netSnow(winner: number) {
   const build = new Build();
-  for (const scale2 of [-1, 1]) build.add({ geo: K.dome, color: SNOW, x: scale2 * (winner / 2 + 0.05), y: 1.66, z: 0, rot: null, scale: [0.12, 0.07, 0.12] });
+  for (const scale2 of [-1, 1]) {
+build.add({ geo: K.dome, color: SNOW, x: scale2 * (winner / 2 + 0.05), y: 1.66, z: 0, rot: null, scale: [0.12, 0.07, 0.12] });
+}
   return build;
 }
 
 // ---------- the roulette table ----------
-const FELT = 0x2E7D4F, BODY = 0x6B3E26, BOWL = 0x8A5A3B;
+const FELT = 0x2E7D4F;
+const  BODY = 0x6B3E26;
+const  BOWL = 0x8A5A3B;
 
 export function rouletteTable() {
   const build = new Build();
@@ -234,17 +285,24 @@ export function rouletteTurret() {
 }
 
 // ---------- the chopping block's bucket and cleaver ----------
-const TIN = 0x7F98A8, TIN_DARK = 0x5B6B78;
+const TIN = 0x7F98A8;
+const  TIN_DARK = 0x5B6B78;
 
 export function headBucket() {
-  const build = new Build(), random = (y: number) => 0.2 + 0.04 * y / 0.42, wall = tube({ top: 0.24, bottom: 0.2, height: 0.42, sides: 14, open: true });
+  const build = new Build();
+const  random = (y: number) => 0.2 + 0.04 * y / 0.42;
+const  wall = tube({ top: 0.24, bottom: 0.2, height: 0.42, sides: 14, open: true });
   build.add({ geo: wall, color: TIN, x: 0, y: 0.21, z: 0 });
   build.add({ geo: inside(wall), color: shade(TIN, 0.78), x: 0, y: 0.21, z: 0, rot: null, scale: [0.97, 1, 0.97] });
   build.add({ geo: tube({ top: 0.2, bottom: 0.2, height: 0.02, sides: 14 }), color: TIN_DARK, x: 0, y: 0.01, z: 0 });
-  for (const y of [0.1, 0.3]) build.add({ geo: hoop(+(random(y) + 0.002).toFixed(3), 0.012), color: shade(TIN, 0.9), x: 0, y, z: 0, rot: [Math.PI / 2, 0, 0] });
+  for (const y of [0.1, 0.3]) {
+build.add({ geo: hoop(+(random(y) + 0.002).toFixed(3), 0.012), color: shade(TIN, 0.9), x: 0, y, z: 0, rot: [Math.PI / 2, 0, 0] });
+}
   build.add({ geo: new TorusGeometry(0.24, 0.02, 6, 18), color: TIN_DARK, x: 0, y: 0.42, z: 0, rot: [Math.PI / 2, 0, 0] });
   // the handle lies tipped back over one side, on two lugs
-  for (const scale2 of [-1, 1]) build.add({ geo: K.dot, color: TIN_DARK, x: scale2 * 0.235, y: 0.36, z: 0, rot: null, scale: [0.02, 0.03, 0.03] });
+  for (const scale2 of [-1, 1]) {
+build.add({ geo: K.dot, color: TIN_DARK, x: scale2 * 0.235, y: 0.36, z: 0, rot: null, scale: [0.02, 0.03, 0.03] });
+}
   build.add({ geo: new TorusGeometry(0.235, 0.007, 4, 14, Math.PI), color: 0x9AA9B4, x: 0, y: 0.36, z: 0, rot: [-1.1, 0, 0] });
   // water inside, and a fish head in it
   build.add({ geo: tube({ top: 0.22, bottom: 0.22, height: 0.01, sides: 14 }), color: 0x4F7286, x: 0, y: 0.32, z: 0 });
@@ -256,7 +314,8 @@ export function headBucket() {
 }
 
 export function cleaver() {
-  const build = new Build(), offsetX = Math.PI / 2;
+  const build = new Build();
+const  offsetX = Math.PI / 2;
   build.add({ geo: rbox({ width: 0.022, height: 0.24, depth: 0.4, radius: 0.009 }), color: 0xD9E2E8, x: 0, y: 0, z: 0 });
   build.add({ geo: rbox({ width: 0.024, height: 0.035, depth: 0.392, radius: 0.008 }), color: 0xF4F8FA, x: 0, y: -0.1, z: 0 });
   build.add({ geo: rbox({ width: 0.035, height: 0.03, depth: 0.405, radius: 0.01 }), color: 0x9AA9B4, x: 0, y: 0.12, z: 0 });
@@ -264,7 +323,11 @@ export function cleaver() {
   build.add({ geo: tube({ top: 0.03, bottom: 0.03, height: 0.035, sides: 8 }), color: 0x9AA9B4, x: 0, y: 0.07, z: 0.215, rot: [offsetX, 0, 0] });
   build.add({ geo: tube({ top: 0.034, bottom: 0.038, height: 0.24, sides: 8 }), color: 0x5E3B24, x: 0, y: 0.07, z: 0.35, rot: [offsetX, 0, 0] });
   build.add({ geo: K.dome, color: 0x4A2E1C, x: 0, y: 0.07, z: 0.47, rot: [offsetX, 0, 0], scale: [0.034, 0.02, 0.034] });
-  for (const z of [0.27, 0.35, 0.43]) for (const scale2 of [-1, 1]) build.add({ geo: K.dot, color: BRASS, x: scale2 * 0.035, y: 0.07, z, rot: null, scale: [0.006, 0.012, 0.012] });
+  for (const z of [0.27, 0.35, 0.43]) {
+for (const scale2 of [-1, 1]) {
+build.add({ geo: K.dot, color: BRASS, x: scale2 * 0.035, y: 0.07, z, rot: null, scale: [0.006, 0.012, 0.012] });
+}
+}
   return build;
 }
 
@@ -272,12 +335,19 @@ export function cleaver() {
 
 const sledDice = dice(0x51ED);
 export const sledQuietly = <Item>(callback: () => Item) => quietly(callback, sledDice);
-const RUBBER = 0x1F262E, CHROME = 0xC9D1D8, SKI = 0x2C3A47, SEAT = 0x5B4636;
+const RUBBER = 0x1F262E;
+const  CHROME = 0xC9D1D8;
+const  SKI = 0x2C3A47;
+const  SEAT = 0x5B4636;
 
 export const sledParts = (() => {
   let parts: { paint: Piece[]; trim: Piece[]; skis: Piece[]; wheels: Piece[]; screen: BufferGeometry } | null = null;
   return () => parts ??= sledQuietly(() => {
-    const paint = new Build(), trim = new Build(), skis = new Build(), wheels = new Build(), offsetX = Math.PI / 2;
+    const paint = new Build();
+const  trim = new Build();
+const  skis = new Build();
+const  wheels = new Build();
+const  offsetX = Math.PI / 2;
     // the bodywork: a rounded hull, the nose, a cowl sloping down to it, and a darker skirt along the bottom
     paint.add({ geo: rbox({ width: 0.9, height: 0.38, depth: 1.5, radius: 0.09 }), color: 0xFFFFFF, x: 0, y: 0.34, z: 0 });
     paint.add({ geo: rbox({ width: 0.86, height: 0.24, depth: 0.5, radius: 0.08 }), color: 0xFFFFFF, x: 0, y: 0.28, z: 0.95 });
@@ -288,7 +358,9 @@ export const sledParts = (() => {
     trim.add({ geo: rbox({ width: 0.82, height: 0.08, depth: 0.62, radius: 0.035 }), color: SEAT, x: 0, y: 0.56, z: -0.52 });
     trim.add({ geo: rbox({ width: 0.84, height: 0.02, depth: 0.64, radius: 0.01 }), color: shade(SEAT, 0.75), x: 0, y: 0.525, z: -0.52 });
     trim.add({ geo: K.post, color: CHROME, x: 0, y: 0.67, z: -0.79, rot: [0, 0, offsetX], scale: [0.018, 0.78, 0.018] });
-    for (const scale2 of [-1, 1]) trim.add({ geo: K.post, color: CHROME, x: scale2 * 0.39, y: 0.6, z: -0.79, rot: null, scale: [0.018, 0.14, 0.018] });
+    for (const scale2 of [-1, 1]) {
+trim.add({ geo: K.post, color: CHROME, x: scale2 * 0.39, y: 0.6, z: -0.79, rot: null, scale: [0.018, 0.14, 0.018] });
+}
     // bumpers, headlights in chrome rings, a grille, and tail lights
     trim.add({ geo: rbox({ width: 0.9, height: 0.08, depth: 0.08, radius: 0.035 }), color: SKI, x: 0, y: 0.2, z: 1.22 });
     trim.add({ geo: rbox({ width: 0.94, height: 0.08, depth: 0.08, radius: 0.035 }), color: SKI, x: 0, y: 0.2, z: -0.77 });
@@ -298,20 +370,28 @@ export const sledParts = (() => {
       trim.add({ geo: rbox({ width: 0.12, height: 0.06, depth: 0.02, radius: 0.01 }), color: 0xE0392B, x: scale3 * 0.33, y: 0.42, z: -0.755 });
     }
     trim.add({ geo: rbox({ width: 0.3, height: 0.09, depth: 0.02, radius: 0.01 }), color: SKI, x: 0, y: 0.29, z: 1.205 });
-    for (const y of [0.265, 0.29, 0.315]) trim.add({ geo: rbox({ width: 0.26, height: 0.008, depth: 0.01, radius: 0.003 }), color: CHROME, x: 0, y, z: 1.215 });
+    for (const y of [0.265, 0.29, 0.315]) {
+trim.add({ geo: rbox({ width: 0.26, height: 0.008, depth: 0.01, radius: 0.003 }), color: CHROME, x: 0, y, z: 1.215 });
+}
     // the windscreen's frame, and handlebars for the driver's hands
     trim.add({ geo: rbox({ width: 0.8, height: 0.03, depth: 0.06, radius: 0.012 }), color: SKI, x: 0, y: 0.53, z: 0.7 });
     trim.add({ geo: tube({ top: 0.025, bottom: 0.03, height: 0.32, sides: 8 }), color: SKI, x: 0, y: 0.66, z: 0.45, rot: [-0.35, 0, 0] });
     trim.add({ geo: K.post, color: SKI, x: 0, y: 0.8, z: 0.4, rot: [0, 0, offsetX], scale: [0.018, 0.52, 0.018] });
-    for (const scale4 of [-1, 1]) trim.add({ geo: tube({ top: 0.028, bottom: 0.028, height: 0.1, sides: 8 }), color: RUBBER, x: scale4 * 0.24, y: 0.8, z: 0.4, rot: [0, 0, offsetX] });
+    for (const scale4 of [-1, 1]) {
+trim.add({ geo: tube({ top: 0.028, bottom: 0.028, height: 0.1, sides: 8 }), color: RUBBER, x: scale4 * 0.24, y: 0.8, z: 0.4, rot: [0, 0, offsetX] });
+}
     // skis, their tips turned up, on struts; wheels with chrome hubs and wheel nuts
     for (const scale5 of [-1, 1]) {
       skis.add({ geo: rbox({ width: 0.1, height: 0.05, depth: 1.9, radius: 0.02 }), color: SKI, x: scale5 * 0.38, y: 0.05, z: 0.05 });
       skis.add({ geo: rbox({ width: 0.1, height: 0.05, depth: 0.26, radius: 0.02 }), color: SKI, x: scale5 * 0.38, y: 0.1, z: 1.08, rot: [-0.5, 0, 0] });
-      for (const z of [-0.45, 0.6]) skis.add({ geo: rbox({ width: 0.04, height: 0.12, depth: 0.07, radius: 0.012 }), color: CHROME, x: scale5 * 0.38, y: 0.13, z });
+      for (const z of [-0.45, 0.6]) {
+skis.add({ geo: rbox({ width: 0.04, height: 0.12, depth: 0.07, radius: 0.012 }), color: CHROME, x: scale5 * 0.38, y: 0.13, z });
+}
       for (const z of [-0.5, 0.85]) {
         wheels.add({ geo: tube({ top: 0.17, bottom: 0.17, height: 0.12, sides: 14 }), color: RUBBER, x: scale5 * 0.46, y: 0.17, z, rot: [0, 0, offsetX] });
-        for (const dx of [-0.06, 0.06]) wheels.add({ geo: K.ring, color: 0x2A323B, x: scale5 * 0.46 + dx, y: 0.17, z, rot: [0, offsetX, 0], scale: [0.155, 0.155, 0.2] });
+        for (const dx of [-0.06, 0.06]) {
+wheels.add({ geo: K.ring, color: 0x2A323B, x: scale5 * 0.46 + dx, y: 0.17, z, rot: [0, offsetX, 0], scale: [0.155, 0.155, 0.2] });
+}
         wheels.add({ geo: tube({ top: 0.09, bottom: 0.09, height: 0.13, sides: 10 }), color: CHROME, x: scale5 * 0.46, y: 0.17, z, rot: [0, 0, offsetX] });
         wheels.add({ geo: K.dome, color: 0xE4E9ED, x: scale5 * 0.525, y: 0.17, z, rot: [0, 0, -scale5 * offsetX], scale: [0.06, 0.025, 0.06] });
         for (let i = 0; i < SLED_PARTS_WHEELS_COUNT; i++) {
@@ -329,16 +409,20 @@ export const sledParts = (() => {
 
 
 export function bakeByMaterial(root: Object3D) {
-  const out = new Group(), groups = new Map<Material, { pieces: { geo: BufferGeometry; c: number; m: Matrix4 }[]; cast: boolean }>();
+  const out = new Group();
+const  groups = new Map<Material, { pieces: { geo: BufferGeometry; c: number; m: Matrix4 }[]; cast: boolean }>();
   root.updateMatrixWorld(true);
   const toRoot = new Matrix4().copy(root.matrixWorld).invert();
   root.traverse(object => {
-    if (!(object instanceof Mesh)) return;
+    if (!(object instanceof Mesh)) {
+return;
+}
     const matrix = toRoot.clone().multiply(object.matrixWorld);
     if (Array.isArray(object.material)) {
       const copy = new Mesh(object.geometry, object.material);
       matrix.decompose(copy.position, copy.quaternion, copy.scale);
-      copy.castShadow = object.castShadow; copy.receiveShadow = object.receiveShadow;
+      copy.castShadow = object.castShadow; 
+copy.receiveShadow = object.receiveShadow;
       out.add(copy);
       return;
     }
@@ -347,19 +431,29 @@ export function bakeByMaterial(root: Object3D) {
     const key = mat instanceof MeshLambertMaterial && !mat.map && mat.side === FrontSide ? painted : mat;
     const color2 = mat instanceof MeshLambertMaterial ? mat.color.getHex() : 0xFFFFFF;
     let group = groups.get(key);
-    if (!group) groups.set(key, group = { pieces: [], cast: false });
+    if (!group) {
+groups.set(key, group = { pieces: [], cast: false });
+}
     group.pieces.push({ geo: (object as Mesh).geometry, c: color2, m: matrix });
     group.cast ||= object.castShadow;
   });
-  for (const [material, { pieces, cast }] of groups) out.add(baked({ pieces, cast, material }));
+  for (const [material, { pieces, cast }] of groups) {
+out.add(baked({ pieces, cast, material }));
+}
   return out;
 }
 
 
 
 export function detailMarked(low: Object3D, high: Object3D) {
-  low.userData.gfx = 'low'; high.userData.gfx = 'high';
+  low.userData.gfx = 'low'; 
+high.userData.gfx = 'high';
   letGo(high);
-  low.visible = !isHigh(); high.visible = isHigh();
+  low.visible = !isHigh(); 
+high.visible = isHigh();
 }
-onQuality(() => scene.traverse(object => { if (object.userData.gfx) object.visible = (object.userData.gfx === 'high') === isHigh(); }));
+onQuality(() => scene.traverse(object => { 
+if (object.userData.gfx) {
+object.visible = (object.userData.gfx === 'high') === isHigh();
+} 
+}));

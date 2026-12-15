@@ -7,18 +7,37 @@ import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 type Game = Awaited<ReturnType<typeof loadGame>>;
 const STAGE2 = bought(...MARKET, 'sushi', ...FLOE_SUSHI);
-const WINTER = 0, SPRING = 1, SUMMER = 2, AUTUMN = 3;
-const meshes = (object: Object3D) => { const all: Mesh[] = []; object.traverse(object2 => { if (object2 instanceof Mesh) all.push(object2); }); return all; };
+const WINTER = 0;
+const  SPRING = 1;
+const  SUMMER = 2;
+const  AUTUMN = 3;
+const meshes = (object: Object3D) => { 
+const all: Mesh[] = []; 
+object.traverse(object2 => { 
+if (object2 instanceof Mesh) {
+all.push(object2);
+} 
+}); 
+return all; 
+};
 
 function corners(object: Object3D) {
-  const out: Vector3[] = [], at = new Matrix4();
+  const out: Vector3[] = [];
+const  at = new Matrix4();
   object.updateWorldMatrix(true, true);
   for (const mesh of meshes(object)) {
-    const point = mesh.geometry.attributes.position, copies = (mesh as InstancedMesh).isInstancedMesh ? (mesh as InstancedMesh).count : 1;
+    const point = mesh.geometry.attributes.position;
+const  copies = (mesh as InstancedMesh).isInstancedMesh ? (mesh as InstancedMesh).count : 1;
     for (let index = 0; index < copies; index++) {
-      if ((mesh as InstancedMesh).isInstancedMesh) (mesh as InstancedMesh).getMatrixAt(index, at); else at.identity();
+      if ((mesh as InstancedMesh).isInstancedMesh) {
+(mesh as InstancedMesh).getMatrixAt(index, at);
+} else {
+at.identity();
+}
       at.premultiply(mesh.matrixWorld);
-      for (let i = 0; i < point.count; i++) out.push(new Vector3().fromBufferAttribute(point, i).applyMatrix4(at));
+      for (let i = 0; i < point.count; i++) {
+out.push(new Vector3().fromBufferAttribute(point, i).applyMatrix4(at));
+}
     }
   }
   return out;
@@ -45,7 +64,9 @@ describe('the backdrop', () => {
     for (const part of [backdrop.hills, backdrop.peaks, backdrop.pines]) {
       const collectMap = () => {
 const result = [];
-for (const vector of corners(part).filter(vector => vector.y > 0.3)) { result.push(Math.hypot(vector.x, vector.z - 8)); }
+for (const vector of corners(part).filter(vector => vector.y > 0.3)) { 
+result.push(Math.hypot(vector.x, vector.z - 8)); 
+}
 return result;
 };
 const near = Math.min(...collectMap());
@@ -64,7 +85,11 @@ const near = Math.min(...collectMap());
     expect(all.length).toBeLessThanOrEqual(15);
     expect(all.every(mesh => !mesh.castShadow && !mesh.receiveShadow)).toBe(true);
     // and none of it is in a ray's way (the wardrobe's camera looks for what's between it and the player)
-    for (const mesh of all) { const hits: never[] = []; mesh.raycast(null as never, hits); expect(hits).toEqual([]); }
+    for (const mesh of all) { 
+const hits: never[] = []; 
+mesh.raycast(null as never, hits); 
+expect(hits).toEqual([]); 
+}
   });
 
   it('is the same every visit', async () => {
@@ -78,8 +103,10 @@ const near = Math.min(...collectMap());
   it('keeps its sky and clouds round the camera, in the sky\'s own colour', async () => {
     const game = await loadGame();
     const { backdrop } = await import('../src/backdrop');
-    const cam = new PerspectiveCamera(); cam.position.set(30, 20, -10);
-    const dome = backdrop.sky.children[0] as Mesh, clouds = backdrop.clouds.children[0] as Mesh;
+    const cam = new PerspectiveCamera(); 
+cam.position.set(30, 20, -10);
+    const dome = backdrop.sky.children[0] as Mesh;
+const  clouds = backdrop.clouds.children[0] as Mesh;
     for (const mesh of [dome, clouds]) {
       mesh.onBeforeRender(null as never, game.render.scene, cam, mesh.geometry, mesh.material as MeshLambertMaterial, null as never);
       expect(new Vector3().setFromMatrixPosition(mesh.matrixWorld)).toEqual(cam.position);
@@ -118,7 +145,11 @@ const near = Math.min(...collectMap());
     const game = await loadGame();
     const { backdrop } = await import('../src/backdrop');
     const gulls = backdrop.gulls.children[0] as InstancedMesh;
-    const where = () => [...Array(gulls.count)].map((_, i) => { const matrix = new Matrix4(); gulls.getMatrixAt(i, matrix); return new Vector3().setFromMatrixPosition(matrix); });
+    const where = () => [...Array(gulls.count)].map((_, i) => { 
+const matrix = new Matrix4(); 
+gulls.getMatrixAt(i, matrix); 
+return new Vector3().setFromMatrixPosition(matrix); 
+});
     game.run(0.5);
     const before = where();
     game.run(2);
@@ -157,9 +188,14 @@ const near = Math.min(...collectMap());
 describe('the roads', () => {
   it('carry on past their ends, round a bend and onto the road behind the hills', async () => {
     const game = await loadGame();
-    const { world } = game, { roadOn } = await import('../src/backdrop');
+    const { world } = game;
+const  { roadOn } = await import('../src/backdrop');
     const ons: Mesh[] = [];
-    game.render.scene.traverse(object => { if (object.name === 'roadOn') ons.push(object as Mesh); });
+    game.render.scene.traverse(object => { 
+if (object.name === 'roadOn') {
+ons.push(object as Mesh);
+} 
+});
     expect(ons.length).toBe(2);
     // each hangs on its own road: stage 1's shows, stage 2's waits with its road
     expect(ons.map(mesh => mesh.parent!.visible)).toEqual([true, false]);
@@ -167,7 +203,9 @@ describe('the roads', () => {
     for (const [i, x] of [world.ROAD1_X, world.ROAD2_X].entries()) {
       const at = corners(ons[i]);
       // from the road's own ends, 65 m out north and south
-      for (const scale2 of [-1, 1]) expect(at.some(vector => Math.abs(vector.x - x) < 1.4 && Math.abs(vector.z - scale2 * 65) < 0.01)).toBe(true);
+      for (const scale2 of [-1, 1]) {
+expect(at.some(vector => Math.abs(vector.x - x) < 1.4 && Math.abs(vector.z - scale2 * 65) < 0.01)).toBe(true);
+}
       // east, to behind the hills
       expect(Math.max(...at.map(vector => vector.x))).toBeGreaterThan(35);
       // and the wear on the road itself keeps off the crossing to her house
@@ -190,7 +228,9 @@ describe('the roads', () => {
     // (the coast runs north at BAY.x1, and stage 1's road a step inside it)
     expect(tower.position.x).toBeLessThan(game.layout.BAY.x1 - 5);
     const rocks = horizon.children.filter(object => object instanceof Mesh && object.geometry.type === 'ConeGeometry') as Mesh[];
-    for (const rock of rocks) expect(rock.position.x + Math.max(rock.scale.x, rock.scale.z) * (rock.geometry as unknown as { parameters: { radius: number } }).parameters.radius).toBeLessThan(game.layout.BAY.x1);
+    for (const rock of rocks) {
+expect(rock.position.x + Math.max(rock.scale.x, rock.scale.z) * (rock.geometry as unknown as { parameters: { radius: number } }).parameters.radius).toBeLessThan(game.layout.BAY.x1);
+}
     // and the open sea round them has ripples on it
     const sheet = horizon.children.find(object => object instanceof Mesh && object.geometry.attributes.uv) as Mesh;
     expect((sheet.material as MeshLambertMaterial).map).toBeTruthy();
@@ -227,7 +267,11 @@ describe('the beach\'s edges', () => {
     // flat, and out of any ray's way
     expect(at.every(vector => Math.abs(vector.y - 0.0035) < 1e-6)).toBe(true);
     expect(corners(grass).length).toBeGreaterThan(100);
-    for (const mesh of [soft, wet, grass]) { const hits: never[] = []; mesh.raycast(null as never, hits); expect(hits).toEqual([]); }
+    for (const mesh of [soft, wet, grass]) { 
+const hits: never[] = []; 
+mesh.raycast(null as never, hits); 
+expect(hits).toEqual([]); 
+}
     // drawn before anything else see-through, so a pad or a shadow on the sand is drawn over it
     expect(soft.renderOrder).toBeLessThan(wet.renderOrder);
     expect(wet.renderOrder).toBeLessThan(0);
@@ -236,7 +280,8 @@ describe('the beach\'s edges', () => {
   it('take the beach\'s look on each setting, and go under the snow in winter', async () => {
     const summer = await load(SUMMER);
     const { choose } = await import('../src/graphics');
-    const soft = summer.edge.children[0] as Mesh, mat = soft.material as MeshLambertMaterial;
+    const soft = summer.edge.children[0] as Mesh;
+const  mat = soft.material as MeshLambertMaterial;
     expect(mat.map).toBeTruthy();
     choose('low');
     expect([mat.map, mat.color.getHex()]).toEqual([null, (await import('../src/palette')).C.sand]);

@@ -150,9 +150,13 @@ describe('loading', () => {
   it('gives the market\'s later runners to saves that had finished the market before', async () => {
     const { saveMod } = await loadGame();
     const OLD_MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 'net'];
-    const ids = (tiles: { id: string }[]) => { const result = [];
-for (const time of saveMod.migrate({ v: 4, tiles }).tiles.filter(tile => tile.done)) { result.push(time.id); }
-return result; };
+    const ids = (tiles: { id: string }[]) => { 
+const result = [];
+for (const time of saveMod.migrate({ v: 4, tiles }).tiles.filter(tile => tile.done)) { 
+result.push(time.id); 
+}
+return result; 
+};
     expect(ids(bought(...OLD_MARKET, 'sushi', 'paddy'))).toEqual([...OLD_MARKET, 'sushi', 'paddy', 'runner2']);
     // (the third runner's a stage 2 upgrade now: it's bought there, not given)
     expect(ids([...bought(...OLD_MARKET, 'runner2', 'sushi'), { id: 'runner3', paid: 900, done: false }]))
@@ -214,9 +218,15 @@ return result; };
 
   it('keeps going when storage is unavailable', async () => {
     const game = await loadGame({ money: 3 });
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('denied'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { 
+throw new Error('denied'); 
+});
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { 
+throw new Error('quota'); 
+});
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { 
+throw new Error('denied'); 
+});
     expect(() => game.saveMod.save()).not.toThrow();
     expect(() => game.saveMod.wipeSave()).not.toThrow();
     expect(game.saveMod.load()).toBe(false);

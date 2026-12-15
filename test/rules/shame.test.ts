@@ -51,11 +51,14 @@ describe('the wall of shame', () => {
   });
 
   it('turns away a bet that is missing something, has something extra, or is wrong', async () => {
-    const db = player(), { broke: _, ...noBroke } = bet();
+    const db = player();
+const  { broke: _, ...noBroke } = bet();
     for (const second of [
       noBroke, bet({ cheat: true }), bet({ lost: 0 }), bet({ lost: '9' }), bet({ game: 'poker' }), bet({ on: 'a'.repeat(13) }),
       bet({ name: 'x'.repeat(41) }), bet({ broke: 'yes' }), bet({ at: 'today' }),
-    ]) await expect(setDoc(shame(db), second)).rejects.toMatchObject({ code: 'permission-denied' });
+    ]) {
+await expect(setDoc(shame(db), second)).rejects.toMatchObject({ code: 'permission-denied' });
+}
   });
 
   it('anyone can read it, the top 50 at most at a time', async () => {

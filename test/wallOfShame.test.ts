@@ -12,10 +12,17 @@ const rows = () => [...elementById('shameList').querySelectorAll('li')].map(li =
 
 async function aboard(money: number) {
   const game2 = await loadGame({ money, tiles: bought('roulette') });
-  const wall = await import('../src/wallOfShame'), { cloud } = await import('../src/cloud');
+  const wall = await import('../src/wallOfShame');
+const  { cloud } = await import('../src/cloud');
   const { SHIP } = game2.layout;
-  const toPad = () => { game2.placePlayer(SHIP.x + wall.SHAME_PAD.x, SHIP.z + wall.SHAME_PAD.z); game2.run(0.1); };
-  const toRoulette = () => { game2.placePlayer(game2.layout.GAMES.roulette.x, game2.layout.GAMES.roulette.z); game2.run(0.05); };
+  const toPad = () => { 
+game2.placePlayer(SHIP.x + wall.SHAME_PAD.x, SHIP.z + wall.SHAME_PAD.z); 
+game2.run(0.1); 
+};
+  const toRoulette = () => { 
+game2.placePlayer(game2.layout.GAMES.roulette.x, game2.layout.GAMES.roulette.z); 
+game2.run(0.05); 
+};
   return { g: game2, wall, cloud, toPad, toRoulette };
 }
 
@@ -32,11 +39,13 @@ describe('the wall of shame', () => {
     toRoulette();
     expect(elementById('shameCard').hidden).toBe(true);
     rig(0);
-    document.querySelector<HTMLButtonElement>('#spin')!.click(); g.run(7);
+    document.querySelector<HTMLButtonElement>('#spin')!.click(); 
+g.run(7);
     expect(g.wallet.money).toBe(75);
     toPad();
     expect(elementById('shameCardMsg').textContent).toBe('Your worst: $25');
-    g.placePlayer(-15.7, -4.4); g.run(0.05);
+    g.placePlayer(-15.7, -4.4); 
+g.run(0.05);
     expect(elementById('shameCard').hidden).toBe(true);
   });
 

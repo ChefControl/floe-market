@@ -43,13 +43,42 @@ export function verdict(expr: string): Verdict {
   const one = (): Verdict => {
     const t = tokens[i++] ?? '';
     let v: Verdict;
-    if (t === '(') { v = any(); if (tokens[i++] !== ')') return 'unknown'; }
-    else v = PERMISSIVE.has(t) ? 'ok' : /GPL/i.test(t) ? 'copyleft' : 'unknown';
-    if (tokens[i] === 'WITH') i += 2; // an exception ("GPL-2.0 WITH Classpath-exception-2.0") is still that licence
+    if (t === '(') { 
+v = any(); 
+if (tokens[i++] !== ')') {
+return 'unknown';
+} 
+}
+    else {
+v = PERMISSIVE.has(t) ? 'ok' : /GPL/i.test(t) ? 'copyleft' : 'unknown';
+}
+    if (tokens[i] === 'WITH') {
+i += 2;
+} // an exception ("GPL-2.0 WITH Classpath-exception-2.0") is still that licence
     return v;
   };
-  const all = (): Verdict => { let v = one(); while (tokens[i] === 'AND') { i++; const w = one(); if (RANK.indexOf(w) > RANK.indexOf(v)) v = w; } return v; };
-  const any = (): Verdict => { let v = all(); while (tokens[i] === 'OR') { i++; const w = all(); if (RANK.indexOf(w) < RANK.indexOf(v)) v = w; } return v; };
+  const all = (): Verdict => { 
+let v = one(); 
+while (tokens[i] === 'AND') { 
+i++; 
+const w = one(); 
+if (RANK.indexOf(w) > RANK.indexOf(v)) {
+v = w;
+} 
+} 
+return v; 
+};
+  const any = (): Verdict => { 
+let v = all(); 
+while (tokens[i] === 'OR') { 
+i++; 
+const w = all(); 
+if (RANK.indexOf(w) < RANK.indexOf(v)) {
+v = w;
+} 
+} 
+return v; 
+};
   const v = any();
   return i === tokens.length ? v : 'unknown';
 }
@@ -78,7 +107,9 @@ export function readPackage(dir: string): Notice {
   const standard = new URL(`./licences/${licence}.txt`, import.meta.url);
   let text = files.length ? files.map(f => tidy(readFileSync(`${dir}/${f}`, 'utf8'))).join('\n\n')
     : existsSync(standard) ? readFileSync(standard, 'utf8') : '';
-  if (CUT[pkg.name]) text = text.split(CUT[pkg.name])[0];
+  if (CUT[pkg.name]) {
+text = text.split(CUT[pkg.name])[0];
+}
   const repo = repoUrl(pkg.repository);
   return { name: pkg.name, version: pkg.version, licence, text: tidy(text), url: pkg.homepage ?? repo, repo };
 }
@@ -87,16 +118,21 @@ export function readPackage(dir: string): Notice {
  *  The bundler's own helpers (Vite's preload helper, Rolldown's runtime) are virtual modules, credited to their tool. */
 function packageDir(id: string, root: string) {
   const at = id.lastIndexOf('/node_modules/');
-  if (at >= 0) return id.slice(0, at + 14) + /^(@[^/]+\/)?[^/?]+/.exec(id.slice(at + 14))![0];
+  if (at >= 0) {
+return id.slice(0, at + 14) + /^(@[^/]+\/)?[^/?]+/.exec(id.slice(at + 14))![0];
+}
   const tool = /^\0?(vite|rolldown)\//.exec(id)?.[1];
-  if (tool) return `${root}/node_modules/${tool}`;
+  if (tool) {
+return `${root}/node_modules/${tool}`;
+}
   return id.startsWith(`${root}/`) ? '' : undefined;
 }
 
 /** Why each notice can't ship as it is: a copyleft or unreadable licence the owner hasn't approved, or no licence text. */
 export function refusals(notices: Notice[], approved = APPROVED) {
   return notices.flatMap(n => {
-    const v = verdict(n.licence), ok = v === 'ok' || approved[n.name]?.licence === n.licence;
+    const v = verdict(n.licence);
+const  ok = v === 'ok' || approved[n.name]?.licence === n.licence;
     const why = !ok ? (v === 'copyleft' ? `${n.licence} is copyleft` : `can't read its licence "${n.licence}"`)
       : !n.text ? 'no licence text found' : '';
     return why ? [`${n.name} ${n.version}: ${why}`] : [];
@@ -145,29 +181,48 @@ export function licences({ extra = [] as Notice[], approved = APPROVED } = {}): 
   let root = '';
   return {
     name: 'floe-licences',
-    configResolved(c) { root = c.root; },
+    configResolved(c) { 
+root = c.root; 
+},
     transformIndexHtml: { order: 'pre', handler(page, ctx) {
-      if (!page.includes(MARK)) throw new Error('index.html: no place for the open-source licences');
+      if (!page.includes(MARK)) {
+throw new Error('index.html: no place for the open-source licences');
+}
       return ctx.server ? page.replace(MARK, '<li>Listed in the built game.</li>') : page;
     } },
     generateBundle: { order: 'post', handler(_, bundle) {
-      const dirs = new Set<string>(), strays: string[] = [];
+      const dirs = new Set<string>();
+const  strays: string[] = [];
       for (const chunk of Object.values(bundle)) {
-        if (chunk.type !== 'chunk') continue;
+        if (chunk.type !== 'chunk') {
+continue;
+}
         for (const [id, m] of Object.entries(chunk.modules)) {
-          if (!m.renderedLength) continue;
+          if (!m.renderedLength) {
+continue;
+}
           const dir = packageDir(id, root);
-          if (dir) dirs.add(dir);
-          else if (dir === undefined) strays.push(id.replace('\0', '\\0'));
+          if (dir) {
+dirs.add(dir);
+}
+          else if (dir === undefined) {
+strays.push(id.replace('\0', '\\0'));
+}
         }
       }
-      if (strays.length) this.error(`can't tell which package this code comes from, to credit it:\n  ${strays.join('\n  ')}`);
+      if (strays.length) {
+this.error(`can't tell which package this code comes from, to credit it:\n  ${strays.join('\n  ')}`);
+}
       const notices = [...[...dirs].map(readPackage), ...extra];
       const refused = refusals(notices, approved);
-      if (refused.length) this.error(`these can't ship until the owner approves them (APPROVED in scripts/licences.ts):\n  ${refused.join('\n  ')}`);
+      if (refused.length) {
+this.error(`these can't ship until the owner approves them (APPROVED in scripts/licences.ts):\n  ${refused.join('\n  ')}`);
+}
       this.emitFile({ type: 'asset', fileName: 'licences.txt', source: licencesText(notices) });
       const html = bundle['index.html'];
-      if (html?.type === 'asset') html.source = String(html.source).replace(MARK, licencesList(notices));
+      if (html?.type === 'asset') {
+html.source = String(html.source).replace(MARK, licencesList(notices));
+}
     } },
   };
 }

@@ -155,10 +155,16 @@ export function crowdStyle(count: number): Style {
   const old = callback() < OLD_CALLBACK_THRESHOLD;
   let cut = one(winner.cuts);
   const winter = one(winner.winter);
-  if (old && !woman && callback() < CROWD_STYLE_CALLBACK_THRESHOLD) cut = 'bald';
+  if (old && !woman && callback() < CROWD_STYLE_CALLBACK_THRESHOLD) {
+cut = 'bald';
+}
   const chooseWinterC = (): number => {
-if (winter === 'trapper') { return one(MEN.trappers); }
-if (winter === 'earmuffs') { return one(CAPS); }
+if (winter === 'trapper') { 
+return one(MEN.trappers); 
+}
+if (winter === 'earmuffs') { 
+return one(CAPS); 
+}
 return one(KNITS);
 };
 return {

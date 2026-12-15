@@ -14,7 +14,9 @@ export const reviews: number[] = [];
 
 export function addReview(stars: number) {
   reviews.push(stars);
-  if (reviews.length > WINDOW) reviews.shift();
+  if (reviews.length > WINDOW) {
+reviews.shift();
+}
 }
 
 
@@ -28,8 +30,16 @@ export const demand = () => 0.6 + 0.2 * (rating() - 1);
 
 
 export function starsFor(left: number) {
-  { if (left >= STARS_FOR_LEFT_THRESHOLD) { return 5; }
-if (left >= STARS_FOR_LEFT_THRESHOLD_2) { return 4; }
-if (left > STARS_FOR_LEFT_THRESHOLD_3) { return 3; }
-return 2; }
+  { 
+if (left >= STARS_FOR_LEFT_THRESHOLD) { 
+return 5; 
+}
+if (left >= STARS_FOR_LEFT_THRESHOLD_2) { 
+return 4; 
+}
+if (left > STARS_FOR_LEFT_THRESHOLD_3) { 
+return 3; 
+}
+return 2; 
+}
 }

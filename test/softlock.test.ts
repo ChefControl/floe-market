@@ -8,13 +8,17 @@ const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
 
 function wade(game: Awaited<ReturnType<typeof loadGame>>) {
-  for (const cell of game.rice.field.cells) { game.placePlayer(cell.x, cell.z); game.run(0.3); }
+  for (const cell of game.rice.field.cells) { 
+game.placePlayer(cell.x, cell.z); 
+game.run(0.3); 
+}
 }
 
 describe('no way to get stuck', () => {
   it('no rice anywhere, arms full of fish the tray has no room for: wading into ripe rice sends fish back to the pile', async () => {
     const game = await loadGame({ tiles: bought('pack', 'sushi'), back: 14, fish: 48 });
-    const { RICE_DROP, ricePot } = game.restaurant, { pile } = game.stations;
+    const { RICE_DROP, ricePot } = game.restaurant;
+const  { pile } = game.stations;
     expect(game.wallet.money).toBe(0);
     game.run(15.1); // the patch ripens
     wade(game);
@@ -55,7 +59,8 @@ describe('no way to get stuck', () => {
 
   it('the chefs pack only a few boxes ahead for the kiosk, so plates keep coming for diners', async () => {
     const game = await loadGame({ tiles: bought('sushi', 'kiosk', 'chef'), fish: 20, rice: 20 });
-    const { TAKEOUT } = game.counters, { sushi } = game.restaurant;
+    const { TAKEOUT } = game.counters;
+const  { sushi } = game.restaurant;
     TAKEOUT.maxQ = 0;
     sushi.spawnT = Infinity;
     game.run(30);
@@ -79,7 +84,11 @@ describe('no way to get stuck', () => {
     const ring = await ringModules();
     headless.on = true;
     let earned = 0;
-    try { earned = play({ game2: game, seconds: 4 * 60, dt: 0.05, ring }).earned; } finally { headless.on = false; }
+    try { 
+earned = play({ game2: game, seconds: 4 * 60, dt: 0.05, ring }).earned; 
+} finally { 
+headless.on = false; 
+}
     expect(earned).toBeGreaterThanOrEqual(10_000); // the first rack's price, ten chips
   });
 
@@ -107,7 +116,8 @@ describe('no way to get stuck', () => {
 
   it('the cellar: ready ones the ledge still has room for stay in your arms at the counter', async () => {
     const { g, plan, at, F } = await ring({ hands: { rrice: 40 }, ring: { pantry: { rice: 10, fish: 15 }, counter: Array(40).fill(false) } });
-    const back = g.player.back, count2 = back.count('rrice');
+    const back = g.player.back;
+const  count2 = back.count('rrice');
     at(plan.COUNTER_PAD);
     g.run(2);
     expect(back.count('rrice')).toBe(count2);

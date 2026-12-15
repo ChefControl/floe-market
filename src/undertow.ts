@@ -48,26 +48,44 @@ const ICONS: Record<Booth, string> = { eddie: '🤝', harry: '💰', tommy: '�
 const WATCH = 4.5;
 
 const booths = (Object.keys(BOOTHS) as Booth[]).map(booth => {
-  const pad = BOOTH_PADS[booth], mark = decal(1.2, (context, width, height) => drawPad({ context, width, height, icon: ICONS[booth] }));
+  const pad = BOOTH_PADS[booth];
+const  mark = decal(1.2, (context, width, height) => drawPad({ context, width, height, icon: ICONS[booth] }));
   mark.mesh.position.set(pad.x, CY + 0.035, pad.z);
   parts.den.add(mark.mesh);
   
   
-  const point = BOOTHS[booth], host = family[booth], talk = bubble(parts.den, 2.3);
-  host.position.set(point.x, CY, point.z); host.rotation.y = point.face;
-  if (booth === 'eddie') host.sit(0.51);
-  if (booth === 'tommy') host.sit(0.5);
+  const point = BOOTHS[booth];
+const  host = family[booth];
+const  talk = bubble(parts.den, 2.3);
+  host.position.set(point.x, CY, point.z); 
+host.rotation.y = point.face;
+  if (booth === 'eddie') {
+host.sit(0.51);
+}
+  if (booth === 'tommy') {
+host.sit(0.5);
+}
   settle({ hood: host });
   parts.den.add(host);
   const voice = chatter();
-  return { k: booth, pad, host, talk, voice, near: false, next: 0, say(text: string) { talk.say(text); voice.say(text); } };
+  return { k: booth, pad, host, talk, voice, near: false, next: 0, say(text: string) { 
+talk.say(text); 
+voice.say(text); 
+} };
 });
 
 
 
-guards.forEach((hood, i) => { hood.position.set(GUARDS[i].x, CY, GUARDS[i].z); hood.rotation.y = GUARDS[i].face; settle({ hood }); parts.den.add(hood); });
-const guardTalk = bubble(parts.den, 2.3), guardVoice = chatter();
-let inVip = false, guardNext = 0;
+guards.forEach((hood, i) => { 
+hood.position.set(GUARDS[i].x, CY, GUARDS[i].z); 
+hood.rotation.y = GUARDS[i].face; 
+settle({ hood }); 
+parts.den.add(hood); 
+});
+const guardTalk = bubble(parts.den, 2.3);
+const  guardVoice = chatter();
+let inVip = false;
+let  guardNext = 0;
 
 // What each is saying now ('' while he's quiet), for tests.
 export const undertowSays = (booth: Booth) => booths.find(second => second.k === booth)!.talk.text;
@@ -93,32 +111,47 @@ export function updUndertow({ dt, held = false }: { dt: number; held?: boolean }
     updLoans(dt);
   }
   updClub(dt);
-  if (!found.den) return;
+  if (!found.den) {
+return;
+}
   updMeet(dt);
   updBand(dt);
   updCrowd(dt);
-  const point = player.g.position, here = level.down && inDen(point);
+  const point = player.g.position;
+const  here = level.down && inDen(point);
   // (sat at a host's table, his controls open, his bubble's the only one up: speech.ts)
   onlyVendor('family', booths.find(booth => !PANELS[booth.k].hidden)?.talk ?? null);
   for (const booth of booths) {
     const on = level.down && d2xz(point, booth.pad) < booth.pad.r * booth.pad.r;
-    if (on && !booth.near && !held && met(booth.k)) booth.say(LINES[booth.k][booth.next++ % LINES[booth.k].length]);
+    if (on && !booth.near && !held && met(booth.k)) {
+booth.say(LINES[booth.k][booth.next++ % LINES[booth.k].length]);
+}
     booth.near = on;
     if (booth.talk.upd(dt)) {
       const { x, y, z } = booth.host.position;
       const face = FACE[booth.k];
       booth.talk.place({ x, y: y + TALK_Y[booth.k], z, faceY: face === undefined ? undefined : y + face });
     }
-    if (booth.voice.upd(dt)) booth.host.syllable();
+    if (booth.voice.upd(dt)) {
+booth.host.syllable();
+}
     booth.host.talking = booth.voice.talking || meetTalking(booth.k);
     booth.host.watch = here && d2xz(point, booth.host.position) < WATCH * WATCH ? point : null;
     booth.host.update(dt);
   }
   const vip = level.down && point.x > VIP.x0 && point.x < VIP.x1 && point.z > VIP.z0 && point.z < VIP.z1;
-  if (vip && !inVip) { const line = GUARD_LINES[guardNext++ % GUARD_LINES.length]; guardTalk.say(line); guardVoice.say(line); }
+  if (vip && !inVip) { 
+const line = GUARD_LINES[guardNext++ % GUARD_LINES.length]; 
+guardTalk.say(line); 
+guardVoice.say(line); 
+}
   inVip = vip;
-  if (guardTalk.upd(dt)) guardTalk.place({ x: guards[0].position.x, y: guards[0].position.y + 2.2, z: guards[0].position.z });
-  if (guardVoice.upd(dt)) guards[0].syllable();
+  if (guardTalk.upd(dt)) {
+guardTalk.place({ x: guards[0].position.x, y: guards[0].position.y + 2.2, z: guards[0].position.z });
+}
+  if (guardVoice.upd(dt)) {
+guards[0].syllable();
+}
   guards[0].talking = guardVoice.talking;
   for (const guard of guards) {
     guard.watch = vip ? point : null;

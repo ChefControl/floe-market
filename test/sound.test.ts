@@ -16,10 +16,17 @@ async function withSound({ save, start = true }: { save?: SaveFixture; start?: b
   const [audio, sfx, ambience, season, rain] = await Promise.all([
     import('../src/audio'), import('../src/sfx'), import('../src/ambience'), import('../src/season'), import('../src/rain'),
   ]);
-  if (start) { game2.press('x'); game2.press('x', 'keyup'); nameBuses(audio.buses); }
+  if (start) { 
+game2.press('x'); 
+game2.press('x', 'keyup'); 
+nameBuses(audio.buses); 
+}
   
   const play = (seconds: number) => {
-    for (let time = 0; time < seconds; time += 1 / 60) { fake.now += 1 / 60; game2.game.tick(1 / 60); }
+    for (let time = 0; time < seconds; time += 1 / 60) { 
+fake.now += 1 / 60; 
+game2.game.tick(1 / 60); 
+}
   };
   
   const since = (fn: () => void) => {
@@ -60,8 +67,11 @@ describe('sound', () => {
     let Guard: new () => { process(i: Float32Array[][], values2: Float32Array[][]): boolean } = null!;
     vi.stubGlobal('currentTime', 0);
     Object.defineProperty(globalThis, 'currentTime', { get: () => now, configurable: true });
-    new Function('registerProcessor', 'AudioWorkletProcessor', GUARD)((_: string, color: typeof Guard) => { Guard = color; }, AudioWorkletProcessor);
-    const game2 = new Guard(), run = (input: number[] | null) => {
+    new Function('registerProcessor', 'AudioWorkletProcessor', GUARD)((_: string, color: typeof Guard) => { 
+Guard = color; 
+}, AudioWorkletProcessor);
+    const game2 = new Guard();
+const  run = (input: number[] | null) => {
       const out = [new Float32Array(5), new Float32Array(5)];
       expect(game2.process([input ? [Float32Array.from(input)] : []], [out])).toBe(true);
       return out.map(values2 => [...values2]);
@@ -69,11 +79,14 @@ describe('sound', () => {
     // a filter blowing up: a runaway level, then Infinity, then NaN, all silenced; the rest let through, in both ears
     expect(run([0.25, 5, Infinity, NaN, -0.5])).toEqual([[0.25, 0, 0, 0, -0.5], [0.25, 0, 0, 0, -0.5]]);
     expect(said).toEqual(['bad']);
-    now = 0.5; run([NaN, 0, 0, 0, 0]);
+    now = 0.5; 
+run([NaN, 0, 0, 0, 0]);
     expect(said).toHaveLength(1); // at most once a second
-    now = 1.6; run([NaN, 0, 0, 0, 0]);
+    now = 1.6; 
+run([NaN, 0, 0, 0, 0]);
     expect(said).toHaveLength(2);
-    now = 5; run([0.1, -0.1, 0.2, -0.2, 0]);
+    now = 5; 
+run([0.1, -0.1, 0.2, -0.2, 0]);
     expect(said).toHaveLength(2); // all's well
     expect(run(null)).toEqual([[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]); 
     vi.unstubAllGlobals();
@@ -85,7 +98,10 @@ describe('sound', () => {
     const made: Guard[] = [];
     vi.stubGlobal('AudioWorkletNode', class extends FakeNode {
       port = { onmessage: null as (() => void) | null };
-      constructor() { super(); made.push(this); }
+      constructor() { 
+super(); 
+made.push(this); 
+}
     });
     const url = URL.createObjectURL;
     URL.createObjectURL = () => 'blob:guard';
@@ -143,7 +159,9 @@ describe('sound', () => {
     expect(fishing.some(point => point.type === 'sine' && point.f === 240)).toBe(true); // onto the board
     const collectMap = () => {
 const result = [];
-for (const point of tones(fishing).filter(point => point.type === 'triangle' && [190, 215, 240].includes(point.f))) { result.push(point.f); }
+for (const point of tones(fishing).filter(point => point.type === 'triangle' && [190, 215, 240].includes(point.f))) { 
+result.push(point.f); 
+}
 return result;
 };
 expect(collectMap().slice(0, 3)).toEqual([190, 215, 240]);
@@ -152,7 +170,9 @@ expect(collectMap().slice(0, 3)).toEqual([190, 215, 240]);
     const picks = since(() => g.runUntil(() => g.player.back.count2 >= 3));
     const collectMap2 = () => {
 const result = [];
-for (const point of tones(picks).filter(point => point.f > 500 && point.f < 900)) { result.push(Math.round(point.f)); }
+for (const point of tones(picks).filter(point => point.f > 500 && point.f < 900)) { 
+result.push(Math.round(point.f)); 
+}
 return result;
 };
 const up = collectMap2();
@@ -163,12 +183,16 @@ const up = collectMap2();
     const puts = since(() => g.runUntil(() => g.player.back.count2 === 0));
     const collectMap3 = () => {
 const result = [];
-for (const point of tones(puts).filter(point => point.f > 600 && point.f < 900)) { result.push(Math.round(point.f)); }
+for (const point of tones(puts).filter(point => point.f > 600 && point.f < 900)) { 
+result.push(Math.round(point.f)); 
+}
 return result;
 };
 expect(collectMap3().slice(0, 2)).toEqual([880, 784]);
     // cash: a coin and its fifth
-    for (let i = 0; i < 3; i++) C1.cash.put(g.items.newBill(4));
+    for (let i = 0; i < 3; i++) {
+C1.cash.put(g.items.newBill(4));
+}
     g.placePlayer(C1.cashPos.x, C1.cashPos.z);
     const cash = since(() => g.run(0.5));
     expect(cash.some(point => point.type === 'triangle' && near(point.f, hz(84)))).toBe(true); // C6
@@ -234,18 +258,32 @@ expect(collectMap3().slice(0, 2)).toEqual([880, 784]);
   it('keeps runs of coins and pick-ups out of the shrill, and turns high notes down for the ear', async () => {
     const { sfx, since, audio } = await withSound();
     const wait = () => audio.updAudio(0.05, { x: 0, z: 0 }); // the sound clock only: nothing else in the game plays
-    const coins = since(() => { for (let i = 0; i < 30; i++) { wait(); sfx.coin(); } });
+    const coins = since(() => { 
+for (let i = 0; i < 30; i++) { 
+wait(); 
+sfx.coin(); 
+} 
+});
     const collectMap4 = () => {
 const result = [];
-for (const point of coins.filter(point => point.type === 'triangle')) { result.push(point.f); }
+for (const point of coins.filter(point => point.type === 'triangle')) { 
+result.push(point.f); 
+}
 return result;
 };
 expect(Math.max(...collectMap4())).toBeLessThan(1600);
-    const picks = since(() => { for (let i = 0; i < 30; i++) { wait(); sfx.pick(); } });
+    const picks = since(() => { 
+for (let i = 0; i < 30; i++) { 
+wait(); 
+sfx.pick(); 
+} 
+});
     // each pick-up is a note and a soft octave over it
     const collectMap5 = () => {
 const result = [];
-for (const point of picks.filter((_, i) => i % 2 === 0)) { result.push(point.f); }
+for (const point of picks.filter((_, i) => i % 2 === 0)) { 
+result.push(point.f); 
+}
 return result;
 };
 expect(Math.max(...collectMap5())).toBeLessThan(1600);
@@ -258,12 +296,17 @@ expect(Math.max(...collectMap5())).toBeLessThan(1600);
     const scale = await withSound({ save: { tiles: bought(...MARKET), season: 1 } }); // spring: a hi-hat on every eighth
     const all = scale.since(() => {
       scale.play(10);
-      scale.sfx.step('winter'); scale.sfx.splash({ x: 0, z: -3 }); scale.sfx.tick(); scale.sfx.unlock();
+      scale.sfx.step('winter'); 
+scale.sfx.splash({ x: 0, z: -3 }); 
+scale.sfx.tick(); 
+scale.sfx.unlock();
     }).filter(point => !point.loop && point.f >= 20); // not the vibrato and tremolo, which shape sounds rather than play
     expect(all.length).toBeGreaterThan(50);
     const collectMap6 = (): string[] => {
 const result = [];
-for (const point of all.filter(point => point.from !== 0)) { result.push(point.kind + ' ' + Math.round(point.f)); }
+for (const point of all.filter(point => point.from !== 0)) { 
+result.push(point.kind + ' ' + Math.round(point.f)); 
+}
 return result;
 };
 expect(collectMap6()).toEqual([]);
@@ -272,7 +315,11 @@ expect(collectMap6()).toEqual([]);
   it("can't pile up more than 64 voices at once (a crowd's shout's worth, over everything else)", async () => {
     const { sfx, since } = await withSound();
     fake.hold = true;
-    expect(since(() => { for (let i = 0; i < 90; i++) sfx.tick(); })).toHaveLength(64);
+    expect(since(() => { 
+for (let i = 0; i < 90; i++) {
+sfx.tick();
+} 
+})).toHaveLength(64);
   });
 
   it('mutes the effects, the ambience or the music from the settings, and remembers levels and mutes on this device', async () => {
@@ -441,7 +488,8 @@ describe('music', () => {
     await withSound();
     const music2 = await import('../src/music');
     const held = (bar: { s: number; m: number }[], pcs: Set<number>) => bar.filter((count, j) => {
-      const pc = count.m % 12, passing = count.s % 2 === 1 && bar[j + 1]?.s === count.s + 1;
+      const pc = count.m % 12;
+const  passing = count.s % 2 === 1 && bar[j + 1]?.s === count.s + 1;
       return !passing && !pcs.has(pc) && (pcs.has((pc + 11) % 12) || pcs.has((pc + 1) % 12));
     });
     for (const band of Object.values(music2.BANDS)) {
@@ -454,7 +502,8 @@ describe('music', () => {
           const pcs = music2.classes(band.key, band.chords[second]);
           // over the café's chords, only a note a half step above one clashes (one below is a seventh or a ninth)
           expect(bar.filter((note, j) => {
-            const pc = note.m % 12, passing = note.s % 2 === 1 && bar[j + 1]?.s === note.s + 1;
+            const pc = note.m % 12;
+const  passing = note.s % 2 === 1 && bar[j + 1]?.s === note.s + 1;
             return !passing && !pcs.has(pc) && pcs.has((pc + 11) % 12);
           })).toEqual([]);
         });
@@ -486,14 +535,16 @@ describe('music', () => {
     }
     // nothing scheduled in the past, crammed in late
     fake.now += 0.5;
-    const count = fake.played.length, at = fake.now;
+    const count = fake.played.length;
+const  at = fake.now;
     scale.g.game.tick(1 / 60);
     expect(music(fake.played.slice(count)).filter(point => point.at < at)).toEqual([]);
   });
 
   it("plays the song in the rain at her house, from the top, the stage's music going out under it, and comes back after", async () => {
     const scale = await withSound();
-    const music2 = await import('../src/music'), rt = await import('../src/rainTune');
+    const music2 = await import('../src/music');
+const  rt = await import('../src/rainTune');
     scale.play(2);
     expect(rt.rainMix()).toBe(0);
     // a second in the circle: coming in, the market's music still under it
@@ -513,7 +564,9 @@ describe('music', () => {
     expect(rt.rainMix()).toBeLessThan(0.001);
     scale.g.placePlayer(scale.rain.RAIN_PAD.x, scale.rain.RAIN_PAD.z);
     const heard = music(scale.since(() => scale.play(4)));
-    for (const count of [56, 60, 65, 77, 79, 80]) expect(heard.some(point => near(point.f, hz(count))), `note ${count}`).toBe(true);
+    for (const count of [56, 60, 65, 77, 79, 80]) {
+expect(heard.some(point => near(point.f, hz(count))), `note ${count}`).toBe(true);
+}
     expect(heard.filter(point => point.kind === 'tone').every(point => point.f < 4000)).toBe(true);
     // walking off: it fades with the rain and the market's music comes back
     scale.g.placePlayer(15, scale.rain.RAIN_PAD.z);
@@ -525,7 +578,8 @@ describe('music', () => {
 
   it('brings the lounge band in up the quay to the casino yacht, in a key of its own, and gives it the music aboard', async () => {
     const scale = await withSound({ save: { tiles: bought(...MARKET) } });
-    const music2 = await import('../src/music'), { GAMES, SHIP } = scale.g.layout;
+    const music2 = await import('../src/music');
+const  { GAMES, SHIP } = scale.g.layout;
     scale.g.placePlayer(0, -3);
     scale.play(2);
     expect(music2.musicMix()).toEqual({ stage: 1, lounge: 0, noir: 0 });
@@ -555,7 +609,9 @@ describe('music', () => {
 
   it("plays Korki's tune once the player lingers on his statue's pad, from the top, the stage's music going out under it", async () => {
     const scale = await withSound({ save: { tiles: bought('korki') } });
-    const music2 = await import('../src/music'), kt = await import('../src/korkiTune'), { KORKI } = await import('../src/korki');
+    const music2 = await import('../src/music');
+const  kt = await import('../src/korkiTune');
+const  { KORKI } = await import('../src/korki');
     scale.g.placePlayer(KORKI.x, KORKI.z);
     scale.play(2.5);
     expect(kt.korkiMix()).toBe(0);
@@ -575,7 +631,9 @@ describe('music', () => {
     expect(kt.korkiMix()).toBeLessThan(0.001);
     scale.g.placePlayer(KORKI.x, KORKI.z);
     const heard = music(scale.since(() => scale.play(6)));
-    for (const count of [47, 74, 73, 71]) expect(heard.some(point => near(point.f, hz(count))), `note ${count}`).toBe(true);
+    for (const count of [47, 74, 73, 71]) {
+expect(heard.some(point => near(point.f, hz(count))), `note ${count}`).toBe(true);
+}
     expect(heard.filter(point => point.kind === 'tone').every(point => point.f < 4000)).toBe(true);
     // walking off: it fades away and the market's music comes back
     scale.g.placePlayer(0, 0);
@@ -589,9 +647,13 @@ describe('music', () => {
       tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5),
       ring: { beaten: 2, lines: { mush: { n: 1 } }, den: { door: true } },
     } });
-    const music2 = await import('../src/music'), { CY } = await import('../src/cellar'), plan = await import('../src/cellarPlan');
-    const { club } = await import('../src/noir'), { DEN, LOO } = scale.g.layout;
-    const at = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z), mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
+    const music2 = await import('../src/music');
+const  { CY } = await import('../src/cellar');
+const  plan = await import('../src/cellarPlan');
+    const { club } = await import('../src/noir');
+const  { DEN, LOO } = scale.g.layout;
+    const at = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z);
+const  mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
     at(plan.GONG_PAD.x, plan.GONG_PAD.z);
     scale.play(2);
     expect(music2.musicMix().noir).toBe(0);
@@ -626,9 +688,13 @@ describe('music', () => {
       tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5),
       ring: { beaten: 2, lines: { mush: { n: 1 } }, den: { door: true } },
     } });
-    const music2 = await import('../src/music'), { CY } = await import('../src/cellar'), plan = await import('../src/cellarPlan');
-    const { club, eighth, NOIR_STEPS } = await import('../src/noir'), { DEN, LOO } = scale.g.layout;
-    const at = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z), mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
+    const music2 = await import('../src/music');
+const  { CY } = await import('../src/cellar');
+const  plan = await import('../src/cellarPlan');
+    const { club, eighth, NOIR_STEPS } = await import('../src/noir');
+const  { DEN, LOO } = scale.g.layout;
+    const at = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z);
+const  mid = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
     
     const drift = (from: number, time: number) => {
       const distance = (music2.noirHeard()! - from - (fake.now - time) / eighth()) % NOIR_STEPS;
@@ -637,7 +703,8 @@ describe('music', () => {
     // in the out-of-order stall, at its back: the band through it
     at(LOO.x0 + 0.3, mid);
     scale.play(2);
-    const h0 = music2.noirHeard()!, t0 = fake.now;
+    const h0 = music2.noirHeard()!;
+const  t0 = fake.now;
     expect(club.k).toBeGreaterThan(0.5);
     // through the stall's back a step a frame: heard all the way, and on into the club without starting again
     for (let x = LOO.x0 + 0.3; x > DEN.x1 - 1.5; x -= 0.02) {
@@ -661,7 +728,9 @@ describe('music', () => {
   it("plays the cooking game its own music at the pot: in as the show starts, the cellar's music and the crowd making room, and away after", async () => {
     // (the game holds still while the show's on: the music goes on on the audio's timer, a worker's, run here by hand)
     const workers: { onmessage: (() => void) | null }[] = [];
-    vi.stubGlobal('Worker', class { onmessage = null; constructor() { workers.push(this); } });
+    vi.stubGlobal('Worker', class { onmessage = null; constructor() { 
+workers.push(this); 
+} });
     const url = URL.createObjectURL;
     URL.createObjectURL = () => 'blob:tick';
     try {
@@ -670,12 +739,18 @@ describe('music', () => {
         import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
       ]);
       scale.g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
-      fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 }; fight.currentFight().cookT = 1e9;
+      fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 }; 
+fight.currentFight().cookT = 1e9;
       scale.play(2);
       const amb = scale.audio.buses.amb.gain.value;
       expect(model.musicMix().stage).toBeGreaterThan(0.9);
       expect(pot.potState()).toMatchObject({ on: false, level: 0 });
-      const wait = (secs: number) => { for (let time = 0; time < secs; time += 0.04) { fake.now += 0.04; workers.forEach(worker => worker.onmessage?.()); } };
+      const wait = (secs: number) => { 
+for (let time = 0; time < secs; time += 0.04) { 
+fake.now += 0.04; 
+workers.forEach(worker => worker.onmessage?.()); 
+} 
+};
       expect(show.startShow()).toBe(true);
       const heard = music(scale.since(() => wait(4)));
       expect(pot.potState()).toMatchObject({ on: true, playing: true });
@@ -710,15 +785,19 @@ describe('music', () => {
     const fetch = vi.fn(() => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }));
     vi.stubGlobal('fetch', fetch);
     const scale = await withSound({ save: { tiles: bought('roulette') } });
-    const { roomTones } = await import('../src/roomTone'), { BAR, ROW, SPINS } = await import('../src/casinoSalon');
-    const { GAMES, SHIP } = scale.g.layout, settle = () => new Promise(callback => setTimeout(callback, 0));
+    const { roomTones } = await import('../src/roomTone');
+const  { BAR, ROW, SPINS } = await import('../src/casinoSalon');
+    const { GAMES, SHIP } = scale.g.layout;
+const  settle = () => new Promise(callback => setTimeout(callback, 0));
     scale.g.placePlayer(0, -3);
     scale.play(1);
     expect(fetch).not.toHaveBeenCalled(); // nothing downloaded until the player heads out to the yacht
     scale.g.placePlayer(-12, -4.5);
     scale.play(0.2);
     expect(fetch).toHaveBeenCalledTimes(3);
-    for (let i = 0; i < 4; i++) await settle();
+    for (let i = 0; i < 4; i++) {
+await settle();
+}
     scale.play(0.2);
     const lv = () => Object.fromEntries((['dining', 'bar'] as const).map(factor => [factor, +roomTones[factor]!.g.gain.value.toFixed(3)]));
     expect(lv()).toEqual({ dining: 0, bar: 0 }); // on the quay
@@ -742,9 +821,12 @@ describe('music', () => {
     expect(new Set(at)).toEqual(new Set(SPINS.map(factor => factor.at))); 
     
     const loud = (point: Played) => (point.src.outs[0].outs[0] as unknown as { gain: { first: number } }).gain.first;
-    for (const point of heard) expect(loud(point)).toBeCloseTo(0.15, 1);
+    for (const point of heard) {
+expect(loud(point)).toBeCloseTo(0.15, 1);
+}
     // if the ambience's guard finds something wrong, each loop plays again from a new source, as loud as before
-    const was = lv(), old = roomTones.bar!.src as unknown as { stopped: boolean };
+    const was = lv();
+const  old = roomTones.bar!.src as unknown as { stopped: boolean };
     scale.audio.broken('amb');
     expect(old.stopped).toBe(true);
     expect(roomTones.bar!.src).not.toBe(old);
@@ -758,12 +840,15 @@ describe('music', () => {
     const { loopable } = await import('../src/roomTone');
     const recording = (length: number, sampleRate: number) => {
       const values2 = new Float32Array(length);
-      for (let i = 0; i < length; i++) values2[i] = (i % 997) / 997;
+      for (let i = 0; i < length; i++) {
+values2[i] = (i % 997) / 997;
+}
       return { length, sampleRate, numberOfChannels: 1, duration: length / sampleRate, getChannelData: () => values2 } as unknown as AudioBuffer;
     };
     // Chrome 152 puts the end of this one's loop a hair past its last frame, and sticks there
     expect((4_111_488 / 48_000) * 48_000).toBeGreaterThan(4_111_488);
-    const dining = recording(4_111_488, 48_000), cut = loopable(dining).getChannelData(0);
+    const dining = recording(4_111_488, 48_000);
+const  cut = loopable(dining).getChannelData(0);
     expect(cut).toHaveLength(4_111_487);
     expect([cut[0], cut[1234], cut[4_111_486]]).toEqual([0, 1234 % 997 / 997, 4_111_486 % 997 / 997].map(Math.fround));
     // the bar's loops as it is, so it's kept as it is
@@ -786,7 +871,10 @@ describe('music', () => {
 describe('ambience', () => {
   it('follows the player and the season: the sea on the dock, wind in winter, cicadas in summer', async () => {
     const scale = await withSound();
-    const at = (x: number, z: number) => { scale.audio.updAudio(0, { x, z }); scale.ambience.updAmbience(); };
+    const at = (x: number, z: number) => { 
+scale.audio.updAudio(0, { x, z }); 
+scale.ambience.updAmbience(); 
+};
     at(0, -6);
     expect(scale.bed(420)).toBeGreaterThan(0.03);
     at(0, 30);
@@ -807,11 +895,15 @@ describe('ambience', () => {
 
   it('brings the sea in as waves, with calm between, and the wind in gusts, on soft brown noise', async () => {
     const scale = await withSound();
-    const sea: number[] = [], wind: number[] = [], high: number[] = [];
+    const sea: number[] = [];
+const  wind: number[] = [];
+const  high: number[] = [];
     for (let i = 0; i < 240; i++) {
       scale.audio.updAudio(0.25, { x: 0, z: -6 });
       scale.ambience.updAmbience();
-      sea.push(scale.bed(420)); wind.push(scale.wind()); high.push(scale.bed(650) / scale.wind());
+      sea.push(scale.bed(420)); 
+wind.push(scale.wind()); 
+high.push(scale.bed(650) / scale.wind());
     }
     expect(Math.min(...sea)).toBeLessThan(0.35 * Math.max(...sea));
     expect(Math.min(...wind)).toBeLessThan(0.5 * Math.max(...wind));
@@ -823,7 +915,10 @@ describe('ambience', () => {
 
   it("lays its beds again if the ambience's guard finds something gone wrong, and carries on as before", async () => {
     const scale = await withSound();
-    const at = (x: number, z: number) => { scale.audio.updAudio(0.25, { x, z }); scale.ambience.updAmbience(); };
+    const at = (x: number, z: number) => { 
+scale.audio.updAudio(0.25, { x, z }); 
+scale.ambience.updAmbience(); 
+};
     at(0, -6);
     const old = fake.played.filter(point => point.loop);
     const sea = scale.bed(420);

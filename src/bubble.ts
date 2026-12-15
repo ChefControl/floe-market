@@ -11,9 +11,15 @@ const MOOD_COLOR_LEFT_THRESHOLD_2 = 0.35;
 export type OrderIcon = 'fish' | 'sushi' | 'box' | 'rice';
 
 
-export const moodColor = (left: number) => { if (left > MOOD_COLOR_LEFT_THRESHOLD) { return '#49C25B'; }
-if (left > MOOD_COLOR_LEFT_THRESHOLD_2) { return '#F2B33D'; }
-return '#E5484D'; };
+export const moodColor = (left: number) => { 
+if (left > MOOD_COLOR_LEFT_THRESHOLD) { 
+return '#49C25B'; 
+}
+if (left > MOOD_COLOR_LEFT_THRESHOLD_2) { 
+return '#F2B33D'; 
+}
+return '#E5484D'; 
+};
 
 // Patience in 5% steps, so a bubble is only redrawn when its ring visibly changes.
 export const patienceStep = (left: number) => Math.ceil(Math.max(0, left) * 20);
@@ -26,22 +32,37 @@ const ICONS: Record<OrderIcon, { draw: (context: CanvasRenderingContext2D) => vo
   rice: { draw: riceIcon, box: [18, 38, 52, 38] },
 };
 
-const ICON_K = 0.8, GAP = 6, ROOM = 72;
+const ICON_K = 0.8;
+const  GAP = 6;
+const  ROOM = 72;
 
 
 function balloon(context: CanvasRenderingContext2D, width: number, height: number) {
   context.clearRect(0, 0, width, height);
-  context.fillStyle = '#fff'; context.beginPath(); context.arc(64, 58, 52, 0, 7); context.fill();
-  context.beginPath(); context.moveTo(52, 104); context.lineTo(64, 124); context.lineTo(76, 104); context.fill();
+  context.fillStyle = '#fff'; 
+context.beginPath(); 
+context.arc(64, 58, 52, 0, 7); 
+context.fill();
+  context.beginPath(); 
+context.moveTo(52, 104); 
+context.lineTo(64, 124); 
+context.lineTo(76, 104); 
+context.fill();
 }
 
 export function drawBubble({ context, width, height, count, left, icon }: { context: CanvasRenderingContext2D; width: number; height: number; count: number; left: number; icon: OrderIcon }) {
   balloon(context, width, height);
-  context.lineWidth = 7; context.lineCap = 'round';
-  context.strokeStyle = 'rgba(23,48,66,.12)'; context.beginPath(); context.arc(64, 58, 46, 0, 7); context.stroke();
+  context.lineWidth = 7; 
+context.lineCap = 'round';
+  context.strokeStyle = 'rgba(23,48,66,.12)'; 
+context.beginPath(); 
+context.arc(64, 58, 46, 0, 7); 
+context.stroke();
   if (left > 0) {
     context.strokeStyle = moodColor(left);
-    context.beginPath(); context.arc(64, 58, 46, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); context.stroke();
+    context.beginPath(); 
+context.arc(64, 58, 46, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); 
+context.stroke();
   }
   pair(context, icon, '×' + count);
 }
@@ -55,13 +76,22 @@ export function drawNeed({ context, width, height, icon, label }: { context: Can
 
 function pair(context: CanvasRenderingContext2D, icon: OrderIcon, label: string) {
   const { draw, box: [bx, by, bw, bh] } = ICONS[icon];
-  context.font = '800 34px ' + FONT; context.textAlign = 'left'; context.textBaseline = 'alphabetic';
+  context.font = '800 34px ' + FONT; 
+context.textAlign = 'left'; 
+context.textBaseline = 'alphabetic';
   const textMetrics = context.measureText(label);
-  const iw = bw * ICON_K, tw = textMetrics.actualBoundingBoxLeft + textMetrics.actualBoundingBoxRight;
-  const wide = iw + GAP + tw, factor = Math.min(1, ROOM / wide);
+  const iw = bw * ICON_K;
+const  tw = textMetrics.actualBoundingBoxLeft + textMetrics.actualBoundingBoxRight;
+  const wide = iw + GAP + tw;
+const  factor = Math.min(1, ROOM / wide);
   context.save();
-  context.translate(64 - wide * factor / 2, 58); context.scale(factor, factor);
-  context.save(); context.scale(ICON_K, ICON_K); context.translate(-bx, -(by + bh / 2)); draw(context); context.restore();
+  context.translate(64 - wide * factor / 2, 58); 
+context.scale(factor, factor);
+  context.save(); 
+context.scale(ICON_K, ICON_K); 
+context.translate(-bx, -(by + bh / 2)); 
+draw(context); 
+context.restore();
   context.fillStyle = '#173042';
   context.fillText(label, iw + GAP + textMetrics.actualBoundingBoxLeft, (textMetrics.actualBoundingBoxAscent - textMetrics.actualBoundingBoxDescent) / 2);
   context.restore();
@@ -83,6 +113,9 @@ export function moodMat(mood: Mood) {
 
 export function newMoodSprite(y: number) {
   const sprite = new Sprite(moodMat('meh'));
-  sprite.scale.set(0.45, 0.45, 1); sprite.position.set(0, y, 0); sprite.renderOrder = 5; sprite.visible = false;
+  sprite.scale.set(0.45, 0.45, 1); 
+sprite.position.set(0, y, 0); 
+sprite.renderOrder = 5; 
+sprite.visible = false;
   return sprite;
 }

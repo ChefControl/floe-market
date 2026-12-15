@@ -123,7 +123,9 @@ describe('runner', () => {
     const runner2 = game.runner.hireRunner();
     game.runUntil(() => runner2.state === 'toTarget');
     const { fishTray } = game.restaurant;
-    while (fishTray.hasRoom()) fishTray.put(game.items.newFillet());
+    while (fishTray.hasRoom()) {
+fishTray.put(game.items.newFillet());
+}
     game.runUntil(() => runner2.state === 'unload');
     game.run(3);
     expect(runner2.back.count2).toBe(8);
@@ -168,7 +170,8 @@ describe('takeout kiosk', () => {
 
   it('the chefs pack every other order into a box while the kiosk has room', async () => {
     const game = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 4, rice: 4 });
-    const { TAKEOUT } = game.counters, { sushi } = game.restaurant;
+    const { TAKEOUT } = game.counters;
+const  { sushi } = game.restaurant;
     TAKEOUT.maxQ = 0;
     sushi.spawnT = Infinity; // no diners to eat the plates
     game.runUntil(() => TAKEOUT.stock.items.length === 2 && sushi.slots.filter(Boolean).length === 2, 20);

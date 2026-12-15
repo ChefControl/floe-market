@@ -49,8 +49,13 @@ describe('HUD', () => {
 
   it('slides the view so an open panel never covers the player', async () => {
     const game = await loadGame(); // a 1024x768 window
-    const cam = game.render.camera, shop = elementById('shop');
-    const settle = () => { for (let i = 0; i < 60; i++) game.ui.keepInSight(0.05); };
+    const cam = game.render.camera;
+const  shop = elementById('shop');
+    const settle = () => { 
+for (let i = 0; i < 60; i++) {
+game.ui.keepInSight(0.05);
+} 
+};
     settle();
     expect(cam.view?.enabled ?? false).toBe(false); // nothing open: the view stays put
     shop.hidden = false;
@@ -63,7 +68,9 @@ describe('HUD', () => {
     at.mockReturnValue({ left: 302, right: 722, top: 600 } as DOMRect);
     settle(); // low enough already, and centred along the bottom of a wide screen rather than down the side
     expect(cam.view?.enabled).toBe(false);
-    for (let i = 0; i < 60; i++) game.ui.keepInSight(0.05, 1);
+    for (let i = 0; i < 60; i++) {
+game.ui.keepInSight(0.05, 1);
+}
     // a new upgrade in the spotlight goes in the middle of what the panel leaves, under the HUD
     const hud = game.ui.topOfView(768);
     expect([cam.view!.offsetX, cam.view!.offsetY]).toEqual([expect.closeTo(0), expect.closeTo(768 / 2 - (hud + 600) / 2)]);
@@ -76,8 +83,13 @@ describe('HUD', () => {
 
   it("leaves the player be beside a still panel (the crafting bench's menu), but puts a spotlight in the middle of what it leaves", async () => {
     const game = await loadGame(); // a 1024x768 window
-    const cam = game.render.camera, shop = elementById('shop');
-    const settle = (away = 0) => { for (let i = 0; i < 60; i++) game.ui.keepInSight(0.05, away); };
+    const cam = game.render.camera;
+const  shop = elementById('shop');
+    const settle = (away = 0) => { 
+for (let i = 0; i < 60; i++) {
+game.ui.keepInSight(0.05, away);
+} 
+};
     shop.hidden = false;
     shop.dataset.still = '1';
     // docked down the right-hand side on a computer: the view stays put for the player
@@ -166,7 +178,8 @@ describe('controls', () => {
     expect(vector.length()).toBeCloseTo(1); // diagonal is normalised
     game.press('ArrowRight', 'keyup');
     game.press('s', 'keyup');
-    game.press('a'); game.press('d');
+    game.press('a'); 
+game.press('d');
     expect(game.input.inputVec()).toBeNull(); // opposite keys cancel
   });
 
@@ -198,7 +211,8 @@ describe('how to walk', () => {
     expect(elementById('hint').textContent).toContain('To throw away what you carry, stand at a bin and press E');
     hint.updHint({ dt: 5, walking: false });
     expect(elementById('hint').hidden).toBe(false); // waits for the player to walk
-    hint.updHint({ dt: 0.7, walking: true }); hint.updHint({ dt: 0.7, walking: true });
+    hint.updHint({ dt: 0.7, walking: true }); 
+hint.updHint({ dt: 0.7, walking: true });
     expect(elementById('hint').style.opacity).toBe('0');
     expect(elementById('hint').style.transform).toContain('scale(0.1)');
     hint.updHint({ dt: 1, walking: true }); // already going
@@ -253,8 +267,12 @@ describe('how to walk', () => {
     await loadGame();
     const hint = await import('../src/hint');
     vi.useFakeTimers();
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { 
+throw new Error('blocked'); 
+});
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { 
+throw new Error('blocked'); 
+});
     hint.initHint();
     expect(elementById('hint').hidden).toBe(false);
     hint.updHint({ dt: 6, walking: true });
@@ -325,7 +343,8 @@ describe('settings', () => {
   it("ends with Credits & Copyrights, which opens with a click like Sound into the music's and the sounds' notices", async () => {
     await loadGame();
     await import('../src/settings');
-    const card = elementById('creditsCard'), row = elementById('creditsBtn');
+    const card = elementById('creditsCard');
+const  row = elementById('creditsBtn');
     elementById('gear').click();
     expect(elementById('settings').lastElementChild).toBe(card);
     expect([card.hidden, row.getAttribute('aria-expanded')]).toEqual([true, 'false']);
@@ -348,7 +367,10 @@ describe('settings', () => {
     await loadGame();
     await import('../src/settings');
     const { paused } = await import('../src/uiKit');
-    const row = elementById('privacyBtn'), card = elementById('privacyCard'), dialog = elementById('privacyDialog'), frame = elementById('privacyFrame') as HTMLIFrameElement;
+    const row = elementById('privacyBtn');
+const  card = elementById('privacyCard');
+const  dialog = elementById('privacyDialog');
+const  frame = elementById('privacyFrame') as HTMLIFrameElement;
     // in About, before Credits & Copyrights, which opens at the menu's foot; nothing in the menu leaves the game
     expect(row.compareDocumentPosition(elementById('reportCat')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(row.compareDocumentPosition(elementById('creditsBtn')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -385,8 +407,12 @@ describe('settings', () => {
 
 describe('Ko-fi', () => {
   // on only where the game's built with it on, as the live web game is (flags.ts)
-  beforeEach(() => { vi.stubEnv('VITE_KOFI', 'on'); });
-  afterEach(() => { vi.unstubAllEnvs(); });
+  beforeEach(() => { 
+vi.stubEnv('VITE_KOFI', 'on'); 
+});
+  afterEach(() => { 
+vi.unstubAllEnvs(); 
+});
 
   it('is off unless the build says on (the Steam build): no row or link in the page, and no nudge', async () => {
     const page = withoutKofi(indexHtml);
@@ -396,7 +422,9 @@ describe('Ko-fi', () => {
     expect(() => withoutKofi(page)).toThrow(/no Ko-fi row/); // the markup moved: the build stops, not ships the link
     for (const env of [undefined, 'off']) {
       vi.unstubAllEnvs();
-      if (env) vi.stubEnv('VITE_KOFI', env);
+      if (env) {
+vi.stubEnv('VITE_KOFI', env);
+}
       await loadGame();
       elementById('kofi').remove(); // as the page is built
       const kofi = await import('../src/kofi');
@@ -431,7 +459,10 @@ describe('Ko-fi', () => {
     vi.spyOn(window, 'open').mockReturnValue(null);
     const hTMLAnchorElement = elementById('kofi') as HTMLAnchorElement;
     expect([hTMLAnchorElement.target, hTMLAnchorElement.rel]).toEqual(['_blank', 'noopener']);
-    hTMLAnchorElement.addEventListener('click', ev => { expect(ev.defaultPrevented).toBe(false); ev.preventDefault(); }); // jsdom can't open tabs
+    hTMLAnchorElement.addEventListener('click', ev => { 
+expect(ev.defaultPrevented).toBe(false); 
+ev.preventDefault(); 
+}); // jsdom can't open tabs
     hTMLAnchorElement.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   });
 
@@ -440,7 +471,9 @@ describe('Ko-fi', () => {
     localStorage.setItem('floe-market-kofi', String(9 * 60)); // played 9 minutes on an earlier visit
     const kofi = await import('../src/kofi');
     vi.useFakeTimers();
-    for (let i = 0; i < 59 * 20; i++) kofi.updKofi(0.05);
+    for (let i = 0; i < 59 * 20; i++) {
+kofi.updKofi(0.05);
+}
     expect(elementById('toast').classList.contains('on')).toBe(false);
     expect(Number(localStorage.getItem('floe-market-kofi'))).toBeGreaterThan(9 * 60 + 45); // saved as it goes
     elementById('settings').hidden = false; 
@@ -465,8 +498,12 @@ describe('Ko-fi', () => {
   });
 
   it("doesn't nudge players who found the link themselves, and copes with storage being unavailable", async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { 
+throw new Error('blocked'); 
+});
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { 
+throw new Error('blocked'); 
+});
     await loadGame();
     const kofi = await import('../src/kofi');
     vi.spyOn(window, 'open').mockReturnValue({} as Window);

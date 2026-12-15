@@ -5,8 +5,14 @@ import indexHtml from '../index.html?raw';
 
 const elementById = (id: string) => document.getElementById(id)!;
 
-beforeEach(() => { sessionStorage.clear(); vi.resetModules(); });
-afterEach(() => { elementById('err').style.display = ''; elementById('err').textContent = ''; });
+beforeEach(() => { 
+sessionStorage.clear(); 
+vi.resetModules(); 
+});
+afterEach(() => { 
+elementById('err').style.display = ''; 
+elementById('err').textContent = ''; 
+});
 
 describe("index.html, when the game's script is missing", () => {
   const src = /<script>([\s\S]*?)<\/script>/.exec(indexHtml)![1];
@@ -15,7 +21,10 @@ describe("index.html, when the game's script is missing", () => {
     let onError: (event: Event) => void = () => {};
     const reload = vi.fn();
     new Function('addEventListener', 'location', src)(
-      (type: string, cb: (event: Event) => void, capture: boolean) => { expect([type, capture]).toEqual(['error', true]); onError = cb; },
+      (type: string, cb: (event: Event) => void, capture: boolean) => { 
+expect([type, capture]).toEqual(['error', true]); 
+onError = cb; 
+},
       { reload },
     );
     const fail = (target: unknown) => onError({ target } as unknown as Event);
@@ -70,7 +79,9 @@ describe("errors.ts, when Firebase's file is missing", () => {
 
   it("doesn't reload when it can't remember having done so", async () => {
     const { reload, fail } = await boot();
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { 
+throw new Error('blocked'); 
+});
     expect(fail()).toBe(false);
     expect(reload).not.toHaveBeenCalled();
   });

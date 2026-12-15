@@ -13,7 +13,9 @@ const [out, ...named] = process.argv.slice(2);
 const asked = named.map(a => /^U\+[0-9A-F]+$/i.test(a) ? String.fromCodePoint(parseInt(a.slice(2), 16)) : a);
 const list = asked.length ? asked : Object.keys(DRAWINGS).filter(e => e !== 'mrFugu');
 const missing = list.filter(e => !DRAWINGS[e]);
-if (missing.length) console.error('no drawing yet:', missing.join(' '));
+if (missing.length) {
+console.error('no drawing yet:', missing.join(' '));
+}
 
 const img = (e: string, px: number) => `<img width="${px}" height="${px}" src="data:image/svg+xml,${encodeURIComponent(svgOf(e))}">`;
 const rows = list.filter(e => DRAWINGS[e]).map(e => `<div class="row"><b>${e}</b>

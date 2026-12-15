@@ -8,7 +8,14 @@ import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helper
 
 const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
-const shown = (object: Object3D) => { for (let point: Object3D | null = object; point; point = point.parent) if (!point.visible) return false; return true; };
+const shown = (object: Object3D) => { 
+for (let point: Object3D | null = object; point; point = point.parent) {
+if (!point.visible) {
+return false;
+}
+} 
+return true; 
+};
 
 function seeded(seed: number) {
   return () => {
@@ -35,8 +42,11 @@ async function cellar(other: 'potato' | 'low' | 'high', save: SaveFixture = {}) 
   ]);
   
   const draw = () => {
-    const point = game.player.g.position, { camera, sun, OFF } = render;
-    camera.position.copy(point).add(OFF); camera.lookAt(point); camera.updateMatrixWorld();
+    const point = game.player.g.position;
+const  { camera, sun, OFF } = render;
+    camera.position.copy(point).add(OFF); 
+camera.lookAt(point); 
+camera.updateMatrixWorld();
     sun.target.position.copy(point);
     render.scene.updateMatrixWorld();
     levelCull.hideAbove()();
@@ -59,7 +69,15 @@ describe('stage 3, Low and High', () => {
 
   it('lights the cellar with all fourteen lamps on High, four standing in for the nearest on Low, and two on Potato', async () => {
     const { cellar: cellar2, graphics, draw, render } = await cellar('high');
-    const shownLights = () => { let count2 = 0; cellar2.cellar.parent!.traverseVisible(object => { if ((object as PointLight).isPointLight && object.parent && shown(object)) count2++; }); return count2; };
+    const shownLights = () => { 
+let count2 = 0; 
+cellar2.cellar.parent!.traverseVisible(object => { 
+if ((object as PointLight).isPointLight && object.parent && shown(object)) {
+count2++;
+} 
+}); 
+return count2; 
+};
     expect(cellar2.lights.every(pointLight => pointLight.visible)).toBe(true);
     expect(cellar2.standIns.every(pointLight => !pointLight.visible)).toBe(true);
     const onHigh = shownLights();
@@ -87,10 +105,13 @@ describe('stage 3, Low and High', () => {
     
     
     const two = cellar2.standIns.slice(0, 2).map(pointLight3 => pointLight3.position.toArray().join()).sort();
-    const at = render.sun.target.position.clone(), far = cellar2.lights.filter(pointLight3 => pointLight3.intensity > 0)
+    const at = render.sun.target.position.clone();
+const  far = cellar2.lights.filter(pointLight3 => pointLight3.intensity > 0)
       .sort((first, second) => second.position.distanceTo(at) - first.position.distanceTo(at))[0].position;
     for (const to of [far, at]) {
-      for (let i = 0; i < 30; i++) cellar2.updLamps({ x: to.x, z: to.z }, 0.1);
+      for (let i = 0; i < 30; i++) {
+cellar2.updLamps({ x: to.x, z: to.z }, 0.1);
+}
       expect(cellar2.standIns.slice(2).map(pointLight3 => pointLight3.intensity)).toEqual([0, 0]);
       for (const pointLight3 of cellar2.standIns.slice(0, 2)) {
         const pointLight4 = cellar2.lights.find(x => x.position.equals(pointLight3.position))!;
@@ -106,15 +127,23 @@ describe('stage 3, Low and High', () => {
   it("keeps the figures small: each corner once, normals and colours in bytes, and none of High's on Potato", async () => {
     
     const figures = (colors: typeof import('../src/cellar')) => {
-      const out: Mesh[] = [], seen = new Set<unknown>();
-      let bytes = 0, floats = 0;
+      const out: Mesh[] = [];
+const  seen = new Set<unknown>();
+      let bytes = 0;
+let  floats = 0;
       colors.cellar.traverse(object => {
         const mesh = object as Mesh;
-        if (!mesh.isMesh || !mesh.userData.baked || !mesh.userData.noBatch) return;
+        if (!mesh.isMesh || !mesh.userData.baked || !mesh.userData.noBatch) {
+return;
+}
         out.push(mesh);
-        if (seen.has(mesh.geometry)) return;
+        if (seen.has(mesh.geometry)) {
+return;
+}
         seen.add(mesh.geometry);
-        for (const bufferAttribute of Object.values(mesh.geometry.attributes)) bytes += (bufferAttribute.array as ArrayLike<number> & { byteLength: number }).byteLength;
+        for (const bufferAttribute of Object.values(mesh.geometry.attributes)) {
+bytes += (bufferAttribute.array as ArrayLike<number> & { byteLength: number }).byteLength;
+}
         bytes += mesh.geometry.index?.array.byteLength ?? 0;
         floats += (mesh.geometry.index?.count ?? 0) * 36;
       });
@@ -151,8 +180,24 @@ describe('stage 3, Low and High', () => {
 
   it('casts no shadow from the small things or the fans on Low, and every one of them again on High', async () => {
     const { cellar: cellar2, graphics, g, render } = await cellar('high');
-    const casters = () => { let count2 = 0; cellar2.cellar.traverse(object => { if ((object as Mesh).isMesh && (object as Mesh).castShadow) count2++; }); return count2; };
-    const slight = () => { let count2 = 0; cellar2.cellar.traverse(object => { if (object.userData.slight) count2++; }); return count2; };
+    const casters = () => { 
+let count2 = 0; 
+cellar2.cellar.traverse(object => { 
+if ((object as Mesh).isMesh && (object as Mesh).castShadow) {
+count2++;
+} 
+}); 
+return count2; 
+};
+    const slight = () => { 
+let count2 = 0; 
+cellar2.cellar.traverse(object => { 
+if (object.userData.slight) {
+count2++;
+} 
+}); 
+return count2; 
+};
     // someone down there drawn as one (characters.ts): their arms and legs, as slight as anything, cast with the body's
     const { Person } = await import('../src/characters');
     const hire = new Person(0x8E6BB5);
@@ -172,7 +217,15 @@ describe('stage 3, Low and High', () => {
     const { ringGong } = await import('../src/fight');
     ringGong();
     g.run(8);
-    const fans = () => { const out: InstancedMesh[] = []; render.scene.traverse(object => { if ((object as InstancedMesh).isInstancedMesh && object.userData.casts !== undefined) out.push(object as InstancedMesh); }); return out; };
+    const fans = () => { 
+const out: InstancedMesh[] = []; 
+render.scene.traverse(object => { 
+if ((object as InstancedMesh).isInstancedMesh && object.userData.casts !== undefined) {
+out.push(object as InstancedMesh);
+} 
+}); 
+return out; 
+};
     expect(fans().length).toBeGreaterThan(0);
     const casting = fans().filter(instancedMesh => instancedMesh.userData.casts);
     expect(casting.every(instancedMesh => instancedMesh.castShadow && instancedMesh.userData.shadowFrom === instancedMesh.geometry.drawRange.count)).toBe(true);
@@ -181,12 +234,16 @@ describe('stage 3, Low and High', () => {
     expect(fans().filter(instancedMesh => !instancedMesh.userData.casts).every(instancedMesh => !instancedMesh.castShadow)).toBe(true);
     
     
-    const mats = (shirts: boolean) => { const collectMap = () => {
+    const mats = (shirts: boolean) => { 
+const collectMap = () => {
 const result = [];
-for (const instancedMesh of fans().filter(instancedMesh => !!instancedMesh.instanceColor === shirts)) { result.push(instancedMesh.material); }
+for (const instancedMesh of fans().filter(instancedMesh => !!instancedMesh.instanceColor === shirts)) { 
+result.push(instancedMesh.material); 
+}
 return result;
 };
-return new Set(collectMap()); };
+return new Set(collectMap()); 
+};
     expect([mats(true).size, mats(false).size]).toEqual([1, 1]);
     expect([...mats(true), ...mats(false)]).not.toContain(render.painted);
     expect([...mats(true)][0]).not.toBe([...mats(false)][0]);
@@ -206,7 +263,9 @@ return new Set(collectMap()); };
     crumb.castShadow = true;
     crumb.position.set(cellar2.RING.x, cellar2.CY, cellar2.RING.z);
     cellar2.cellar.add(crumb);
-    for (let time = 0; time < 5; time += 0.1) cellar2.updLamps(cellar2.RING, 0.1); // (each frame the player's down there)
+    for (let time = 0; time < 5; time += 0.1) {
+cellar2.updLamps(cellar2.RING, 0.1);
+} // (each frame the player's down there)
     expect(crumb.castShadow).toBe(true);
     graphics.choose('low');
     expect([crumb.castShadow, crumb.userData.slight]).toEqual([false, true]);
@@ -218,11 +277,16 @@ return new Set(collectMap()); };
     const meshes = (other: 'low' | 'high') => {
       graphics.choose(other);
       const out: Mesh[] = [];
-      eddie.traverse(object => { if ((object as Mesh).isMesh && shown(object)) out.push(object as Mesh); });
+      eddie.traverse(object => { 
+if ((object as Mesh).isMesh && shown(object)) {
+out.push(object as Mesh);
+} 
+});
       return out;
     };
     const tris = (ms: Mesh[]) => ms.reduce((total, mesh) => total + Math.min(mesh.geometry.drawRange.count, mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3, 0);
-    const high = meshes('high'), low = meshes('low');
+    const high = meshes('high');
+const  low = meshes('low');
     // (each moving part merged: a handful of meshes, on either)
     expect(high.length).toBeLessThan(20);
     expect(low.length).toBe(high.length);
@@ -230,14 +294,24 @@ return new Set(collectMap()); };
     expect(tris(high)).toBeGreaterThan(tris(low));
     expect(tris(high)).toBeLessThan(12000);
     // and each casts its shadow from a plainer copy after its own triangles
-    for (const mesh of [...high, ...low].filter(x => x.castShadow && x.userData.noBatch)) expect(mesh.geometry.index!.count).toBeGreaterThan(mesh.geometry.drawRange.count);
+    for (const mesh of [...high, ...low].filter(x => x.castShadow && x.userData.noBatch)) {
+expect(mesh.geometry.index!.count).toBeGreaterThan(mesh.geometry.drawRange.count);
+}
   }, 30_000);
 
   it('dresses the wrestlers finer on High only: ears, a nose, toes, thumbs', async () => {
     const { graphics } = await cellar('high');
     const { RikishiModel } = await import('../src/rikishi');
     const rikishiModel = new RikishiModel(0xE0552F);
-    const visible = () => { let count2 = 0; rikishiModel.traverse(object => { if ((object as Mesh).isMesh && shown(object)) count2++; }); return count2; };
+    const visible = () => { 
+let count2 = 0; 
+rikishiModel.traverse(object => { 
+if ((object as Mesh).isMesh && shown(object)) {
+count2++;
+} 
+}); 
+return count2; 
+};
     const onHigh = visible();
     graphics.choose('low');
     expect(visible()).toBeLessThan(onHigh);

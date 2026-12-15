@@ -7,8 +7,11 @@ import { bought, loadGame } from './helpers';
 
 
 function ring(geometry2: Mesh['geometry'], i: number) {
-  const point = geometry2.attributes.position, vector = new Vector3();
-  for (let j = 0; j < 5; j++) vector.add(new Vector3(point.getX(i * 5 + j), point.getY(i * 5 + j), point.getZ(i * 5 + j)));
+  const point = geometry2.attributes.position;
+const  vector = new Vector3();
+  for (let j = 0; j < 5; j++) {
+vector.add(new Vector3(point.getX(i * 5 + j), point.getY(i * 5 + j), point.getZ(i * 5 + j)));
+}
   return vector.multiplyScalar(1 / 5);
 }
 
@@ -22,7 +25,8 @@ describe('a rope', () => {
     expect(ring(geometry2, 14).distanceTo(new Vector3(4, 1, 2))).toBeLessThan(1e-6);
     expect(ring(geometry2, 7).y).toBeCloseTo(0.5, 5);
     // every ring is as thick as the rope
-    const point = geometry2.attributes.position, mid = ring(geometry2, 7);
+    const point = geometry2.attributes.position;
+const  mid = ring(geometry2, 7);
     expect(new Vector3(point.getX(35), point.getY(35), point.getZ(35)).distanceTo(mid)).toBeCloseTo(0.02, 5);
     // taut with no slack, and deeper the more of it there is
     expect(sagOf(4, 0)).toBe(0);
@@ -34,7 +38,9 @@ describe('a rope', () => {
     const { lay, ropeGeometry } = await import('../src/rope');
     const geometry2 = ropeGeometry(0.02, 0xE3C26B);
     lay({ geometry: geometry2, from: new Vector3(0, 1, 0), to: new Vector3(6, 1, 0), hang: { sag: 3, floor: () => 0.3 } });
-    for (let i = 1; i < 14; i++) expect(ring(geometry2, i).y).toBeGreaterThanOrEqual(0.3 - 1e-6);
+    for (let i = 1; i < 14; i++) {
+expect(ring(geometry2, i).y).toBeGreaterThanOrEqual(0.3 - 1e-6);
+}
     lay({ geometry: geometry2, from: new Vector3(0, 1, 0), to: new Vector3(6, 1, 0), hang: { wave: 0.2, phase: -Math.PI / 2 } });
     expect(Math.abs(ring(geometry2, 7).z)).toBeCloseTo(0.2, 5);
     // painted in two shades for its strands
@@ -49,7 +55,10 @@ describe('the auto harpoon', () => {
     const head = root.children.find(object => object.rotation.order === 'YXZ') as Group;
     const dart = root.children.find(object => object.userData.noBatch) as Group;
     
-    const away = () => { head.updateMatrix(); return dart.position.distanceTo(new Vector3(0, 0.04, 0.77).applyMatrix4(head.matrix)); };
+    const away = () => { 
+head.updateMatrix(); 
+return dart.position.distanceTo(new Vector3(0, 0.04, 0.77).applyMatrix4(head.matrix)); 
+};
     return { head, away };
   }
   const ropes = (game2: Awaited<ReturnType<typeof loadGame>>) =>
@@ -61,7 +70,10 @@ describe('the auto harpoon', () => {
       game2.economy.mods.training = training;
       game2.stations.pile.cap = 9999;
       const { away } = gun(game2);
-      let shots = 0, was = 0, far = 0, roped = 0;
+      let shots = 0;
+let  was = 0;
+let  far = 0;
+let  roped = 0;
       for (let i = 0; i < 60 * 12; i++) {
         game2.game.tick(1 / 60);
         const now = game2.fishing.filletsInProgress();
@@ -74,7 +86,9 @@ describe('the auto harpoon', () => {
         far = Math.max(far, away());
         const out = ropes(game2);
         expect(out.length).toBeLessThanOrEqual(1);
-        if (out.length && out[0].visible) roped++;
+        if (out.length && out[0].visible) {
+roped++;
+}
       }
       expect(shots).toBeGreaterThan(3);
       expect(far).toBeGreaterThan(1); // it went out to the fish

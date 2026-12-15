@@ -10,19 +10,28 @@ const graphics = () => import('../src/graphics');
 
 const vertices = (person: Person) => {
   let count2 = 0;
-  person.traverse(object => { if (object instanceof Mesh) count2 += object.geometry.attributes.position?.count ?? 0; });
+  person.traverse(object => { 
+if (object instanceof Mesh) {
+count2 += object.geometry.attributes.position?.count ?? 0;
+} 
+});
   return count2;
 };
 
 const frames = (frameDrawn: (scale: number) => void, sec: number, seconds: number) => {
-  for (let time = 0; time < seconds; time += sec) frameDrawn(sec);
+  for (let time = 0; time < seconds; time += sec) {
+frameDrawn(sec);
+}
 };
 
 const stutter = (frameDrawn: (scale: number) => void, every: number, seconds: number) => {
-  for (let time = 0, next = every; time < seconds;) {
+  { let time = 0;
+for (let  next = every; time < seconds;) {
     const sec = time >= next ? (next += every, 0.1) : 1 / 60;
-    frameDrawn(sec); time += sec;
+    frameDrawn(sec); 
+time += sec;
   }
+}
 };
 
 
@@ -79,10 +88,15 @@ describe('graphics', () => {
     chef.toque({ level: 2 });
     const offstage = new Person(0x5B8DEF, 'fancy');
     
-    const toque = () => { const result = [];
-for (const object of chef.body.children.filter(object => object.position.y > 1.2)) { result.push(object.position.y); }
-return result; };
-    const before = vertices(chef), tall = toque();
+    const toque = () => { 
+const result = [];
+for (const object of chef.body.children.filter(object => object.position.y > 1.2)) { 
+result.push(object.position.y); 
+}
+return result; 
+};
+    const before = vertices(chef);
+const  tall = toque();
     expect(tall).toHaveLength(2);
     choose('low');
     expect(vertices(chef)).toBeLessThan(before);
@@ -181,7 +195,9 @@ return result; };
     vi.resetModules();
     expect((await graphics()).gfx).toMatchObject({ quality: 'high', picked: false });
     // and a blocked storage just means Auto, and a choice for this visit only
-    const blocked = () => { throw new Error('blocked'); };
+    const blocked = () => { 
+throw new Error('blocked'); 
+};
     const spies = (['getItem', 'setItem', 'removeItem'] as const).map(factor => vi.spyOn(Storage.prototype, factor).mockImplementation(blocked));
     vi.resetModules();
     const fresh = await graphics();
@@ -272,12 +288,15 @@ describe('Potato', () => {
   it('draws the floor markings at half size on Low and Potato loads, the same drawing scaled', async () => {
     
     const sizes = async (other: 'potato' | 'low' | 'high') => {
-      const game = await loadWith(other), out = new Set<number>();
+      const game = await loadWith(other);
+const  out = new Set<number>();
       game.render.scene.traverse(object => {
         const mesh = object as Mesh;
         if (mesh.isMesh && mesh.renderOrder === 1 && mesh.geometry.type === 'PlaneGeometry') {
           const img = (mesh.material as { map?: { image?: HTMLCanvasElement } }).map?.image;
-          if (img instanceof HTMLCanvasElement) out.add(img.width);
+          if (img instanceof HTMLCanvasElement) {
+out.add(img.width);
+}
         }
       });
       return [...out];
@@ -294,18 +313,22 @@ describe('Potato', () => {
       const shapes = () => {
         let count2 = 0;
         game.render.scene.traverse(object => {
-          if (object instanceof Mesh && object.userData.baked && object.geometry.attributes.position.count) count2++;
+          if (object instanceof Mesh && object.userData.baked && object.geometry.attributes.position.count) {
+count2++;
+}
         });
         return count2;
       };
-      const before = shapes(), baking = vi.spyOn(Build.prototype, 'mesh');
+      const before = shapes();
+const  baking = vi.spyOn(Build.prototype, 'mesh');
       givePresents({ count: 3, silent: true });
       givePresents({ count: 1 });
       const baked = baking.mock.calls.length;
       baking.mockRestore();
       return { kept: shapes() - before, baked };
     };
-    const high = await pile('high'), potato = await pile('potato');
+    const high = await pile('high');
+const  potato = await pile('potato');
     expect(high.kept).toBe(2); // the pile, and the newest popping in
     expect(potato.kept).toBe(0);
     // (baked all the same, so the scenery's dice roll as they would on High)
@@ -316,12 +339,27 @@ describe('Potato', () => {
   it('never builds High: its baked shapes are let go, the effects have no room, and leaving it takes a reload', async () => {
     
     const baked = (scene: Object3D) => {
-      let all = 0, empty = 0, hooked = 0, emptyHooked = 0;
+      let all = 0;
+let  empty = 0;
+let  hooked = 0;
+let  emptyHooked = 0;
       scene.traverse(object => {
-        if (!(object instanceof Mesh && object.userData.baked)) return;
-        const none = !object.geometry.attributes.position.count, hook = object.onBeforeShadow !== Mesh.prototype.onBeforeShadow
+        if (!(object instanceof Mesh && object.userData.baked)) {
+return;
+}
+        const none = !object.geometry.attributes.position.count;
+const  hook = object.onBeforeShadow !== Mesh.prototype.onBeforeShadow
           || object.onAfterShadow !== Mesh.prototype.onAfterShadow;
-        all++; if (none) empty++; if (hook) hooked++; if (none && hook) emptyHooked++;
+        all++; 
+if (none) {
+empty++;
+} 
+if (hook) {
+hooked++;
+} 
+if (none && hook) {
+emptyHooked++;
+}
       });
       return { all, empty, hooked, emptyHooked };
     };

@@ -3,7 +3,8 @@
 const RELOAD_ONCE_THRESHOLD_LIMIT = 60_000;
 
 
-const errBox = document.getElementById('err')!, errMsg = document.getElementById('errMsg')!;
+const errBox = document.getElementById('err')!;
+const  errMsg = document.getElementById('errMsg')!;
 
 
 const KEEP = 10;
@@ -11,12 +12,16 @@ const KEEP = 10;
 export const recentErrors: string[] = [];
 function note(message2: string) {
   recentErrors.push(message2.slice(0, 300));
-  if (recentErrors.length > KEEP) recentErrors.shift();
+  if (recentErrors.length > KEEP) {
+recentErrors.shift();
+}
 }
 
 export function showErr(message2: string) {
   // (with the 3D view gone, its dialog says what's wrong: what breaks without it is no news)
-  if (view3d.down) return;
+  if (view3d.down) {
+return;
+}
   errBox.style.display = 'block';
   errMsg.textContent = message2;
 }
@@ -26,11 +31,15 @@ window.addEventListener('error', errorEvent => {
   note(message2 + (errorEvent.filename ? ` (${errorEvent.filename.split('/').pop()}:${errorEvent.lineno})` : ''));
   
   
-  if (errorEvent.message === 'Script error.' && !errorEvent.filename) return;
+  if (errorEvent.message === 'Script error.' && !errorEvent.filename) {
+return;
+}
   showErr(message2);
 });
 // a promise that failed with nothing to catch it: no box (the game carries on), but a report should know
-window.addEventListener('unhandledrejection', promiseRejectionEvent => { note('Unhandled: ' + String((promiseRejectionEvent.reason as Error | undefined)?.message ?? promiseRejectionEvent.reason)); });
+window.addEventListener('unhandledrejection', promiseRejectionEvent => { 
+note('Unhandled: ' + String((promiseRejectionEvent.reason as Error | undefined)?.message ?? promiseRejectionEvent.reason)); 
+});
 
 // When this tab last reloaded to catch up with a deploy (index.html's inline script uses it too).
 export const RELOAD_KEY = 'floe-market-reload';
@@ -39,22 +48,31 @@ export const page = { reload: () => location.reload() };
 
 export function reloadOnce() {
   try {
-    if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY)) < RELOAD_ONCE_THRESHOLD_LIMIT) return false;
+    if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY)) < RELOAD_ONCE_THRESHOLD_LIMIT) {
+return false;
+}
     sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
-  } catch { return false; }
+  } catch { 
+return false; 
+}
   page.reload();
   return true;
 }
 
 
 
-window.addEventListener('vite:preloadError', vitePreloadErrorEvent => { if (reloadOnce()) vitePreloadErrorEvent.preventDefault(); });
+window.addEventListener('vite:preloadError', vitePreloadErrorEvent => { 
+if (reloadOnce()) {
+vitePreloadErrorEvent.preventDefault();
+} 
+});
 
 
 
 
 
-const glDialog = document.getElementById('glLost')!, glWhy = document.getElementById('glLostWhy')!;
+const glDialog = document.getElementById('glLost')!;
+const  glWhy = document.getElementById('glLostWhy')!;
 
 export const GL_SAYS = { start: 'Restart your browser to bring back the 3D', lost: 'The 3D view stopped. Your game is saved.' };
 

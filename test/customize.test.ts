@@ -79,16 +79,25 @@ describe('your look', () => {
     const { OPTIONS, setLook } = await customize();
     const geometries = await shapes();
     const person = game.player.g;
-    const face = () => { const collectMap = () => {
+    const face = () => { 
+const collectMap = () => {
 const result = [];
-for (const piece of person.worn().filter(piece => piece.o.position.y > 0.93 && piece.o.position.y < 1.12 && piece.o.position.z > 0.22)) { result.push([piece.geo.id, piece.c, piece.o.position.toArray(), piece.o.scale.toArray()]); }
+for (const piece of person.worn().filter(piece => piece.o.position.y > 0.93 && piece.o.position.y < 1.12 && piece.o.position.z > 0.22)) { 
+result.push([piece.geo.id, piece.c, piece.o.position.toArray(), piece.o.scale.toArray()]); 
+}
 return result;
 };
-return JSON.stringify(collectMap()); };
+return JSON.stringify(collectMap()); 
+};
     const dots = () => person.worn().filter(piece => piece.geo === geometries.eye).length;
     expect(dots()).toBe(2);
     const seen = new Set<string>();
-    for (const eyes of OPTIONS.eyes) for (const mouth of OPTIONS.mouth) { setLook({ eyes, mouth }); seen.add(face()); }
+    for (const eyes of OPTIONS.eyes) {
+for (const mouth of OPTIONS.mouth) { 
+setLook({ eyes, mouth }); 
+seen.add(face()); 
+}
+}
     expect(seen.size).toBe(OPTIONS.eyes.length * OPTIONS.mouth.length); // every pair looks different
     setLook({ eyes: 'round', mouth: 'grin' });
     expect(dots()).toBe(0);
@@ -141,12 +150,15 @@ return JSON.stringify(collectMap()); };
     closeUp(1 / 60);
     const low = CLOSE.y;
     openLook({ open: false });
-    for (let i = 0; i < 120; i++) closeUp(1 / 60);
+    for (let i = 0; i < 120; i++) {
+closeUp(1 / 60);
+}
     // a wall between the player and the camera, from the floor to well over their head
     const wall = new Mesh(new BoxGeometry(6, 2.6, 0.2), new MeshBasicMaterial());
     const point = game.player.g.position;
     wall.position.set(point.x + 0.6, point.y + 1.3, point.z + 1.6);
-    game.render.scene.add(wall); wall.updateMatrixWorld();
+    game.render.scene.add(wall); 
+wall.updateMatrixWorld();
     openLook({ open: true });
     closeUp(1 / 60);
     expect(CLOSE.y).toBeGreaterThan(low + 0.5);
@@ -158,10 +170,14 @@ return JSON.stringify(collectMap()); };
     expect(closeUp(1 / 60)).toBe(0);
     openLook({ open: true });
     let near = 0;
-    for (let i = 0; i < 60; i++) near = closeUp(1 / 60);
+    for (let i = 0; i < 60; i++) {
+near = closeUp(1 / 60);
+}
     expect(near).toBeGreaterThan(0.99);
     openLook({ open: false });
-    for (let i = 0; i < 60; i++) near = closeUp(1 / 60);
+    for (let i = 0; i < 60; i++) {
+near = closeUp(1 / 60);
+}
     expect(near).toBeLessThan(0.01);
   });
 
@@ -183,7 +199,10 @@ return JSON.stringify(collectMap()); };
     await loadGame();
     const { choice } = await customize();
     const looks = new Set<string>();
-    for (let i = 0; i < 20; i++) { elementById('lookDice').click(); looks.add(JSON.stringify(choice)); }
+    for (let i = 0; i < 20; i++) { 
+elementById('lookDice').click(); 
+looks.add(JSON.stringify(choice)); 
+}
     expect(looks.size).toBeGreaterThan(15);
   });
 

@@ -26,7 +26,9 @@ it('boots from a save, renders, autosaves and restarts', async () => {
   const { choose } = await import('../src/graphics');
   choose('potato');
   render.mockClear();
-  for (let time = 48; time <= 176; time += 16) game.frame()!(time);
+  for (let time = 48; time <= 176; time += 16) {
+game.frame()!(time);
+}
   expect(render).toHaveBeenCalledTimes(4); // at 64, 96, 128 and 160
   choose('auto');
 

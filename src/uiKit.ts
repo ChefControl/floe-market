@@ -46,14 +46,20 @@ export function panel(el: HTMLElement, opts: PanelOpts): Panel {
   el.dataset.skin = opts.skin ?? 'base';
   if (opts.place !== 'card' && !el.querySelector('.k-paused')) {
     const tag = document.createElement('span');
-    tag.className = 'k-paused'; tag.textContent = 'Game paused';
+    tag.className = 'k-paused'; 
+tag.textContent = 'Game paused';
     el.prepend(tag);
   }
   const point: Panel = {
     el, opts, shut: false,
     near(near) {
-      if (!near) { this.shut = false; reopenable.delete(this); }
-      else if (this.shut) reopenable.add(this);
+      if (!near) { 
+this.shut = false; 
+reopenable.delete(this); 
+}
+      else if (this.shut) {
+reopenable.add(this);
+}
       return near && !this.shut;
     },
   };
@@ -81,10 +87,18 @@ export const numbered = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonE
 
 
 export function shut(point: Panel) {
-  if (point.opts.forced || point.opts.busy?.()) return false;
-  if (point.opts.close) point.opts.close();
-  else if (point.opts.place === 'card') point.shut = true;
-  else point.el.hidden = true;
+  if (point.opts.forced || point.opts.busy?.()) {
+return false;
+}
+  if (point.opts.close) {
+point.opts.close();
+}
+  else if (point.opts.place === 'card') {
+point.shut = true;
+}
+  else {
+point.el.hidden = true;
+}
   return true;
 }
 
@@ -93,9 +107,19 @@ export type State = 'ok' | 'busy' | 'broke' | 'locked';
 
 export function state(second: HTMLButtonElement, state2: State, hint = '') {
   second.disabled = state2 === 'busy';
-  if (state2 === 'broke' || state2 === 'locked') { second.dataset.state = state2; second.setAttribute('aria-disabled', 'true'); }
-  else { delete second.dataset.state; second.removeAttribute('aria-disabled'); }
-  if (state2 === 'locked' && hint) second.dataset.hint = hint; else delete second.dataset.hint;
+  if (state2 === 'broke' || state2 === 'locked') { 
+second.dataset.state = state2; 
+second.setAttribute('aria-disabled', 'true'); 
+}
+  else { 
+delete second.dataset.state; 
+second.removeAttribute('aria-disabled'); 
+}
+  if (state2 === 'locked' && hint) {
+second.dataset.hint = hint;
+} else {
+delete second.dataset.hint;
+}
 }
 
 export const usable = (second: HTMLButtonElement) => !second.disabled && !second.dataset.state;
@@ -103,7 +127,9 @@ export const usable = (second: HTMLButtonElement) => !second.disabled && !second
 
 export function shakeCash() {
   const cash = document.getElementById('cash');
-  if (!cash) return;
+  if (!cash) {
+return;
+}
   cash.classList.remove('nope');
   void cash.offsetWidth; // (so the shake starts over)
   cash.classList.add('nope');
@@ -115,9 +141,14 @@ const blocked = (event: Event) => (event.target as Element | null)?.closest?.<HT
 for (const type of ['pointerdown', 'click'] as const) {
   document.addEventListener(type, event => {
     const element = blocked(event);
-    if (!element) return;
-    event.stopPropagation(); event.preventDefault();
-    if (type === 'click' && element.dataset.state === 'broke') shakeCash();
+    if (!element) {
+return;
+}
+    event.stopPropagation(); 
+event.preventDefault();
+    if (type === 'click' && element.dataset.state === 'broke') {
+shakeCash();
+}
   }, true);
 }
 
@@ -136,26 +167,42 @@ const infos = new Map<HTMLElement, Info>();
 
 export function info(el: HTMLElement, about: string, lines: readonly string[]): Info {
   const box = document.createElement('div');
-  box.className = 'k-info-box'; box.id = `${el.id || `k${infos.size}`}Info`; box.hidden = true;
-  box.setAttribute('role', 'note'); box.setAttribute('aria-label', about);
+  box.className = 'k-info-box'; 
+box.id = `${el.id || `k${infos.size}`}Info`; 
+box.hidden = true;
+  box.setAttribute('role', 'note'); 
+box.setAttribute('aria-label', about);
   const x = document.createElement('button');
-  x.type = 'button'; x.className = 'k-btn k-plain k-x'; x.setAttribute('aria-label', 'Close');
+  x.type = 'button'; 
+x.className = 'k-btn k-plain k-x'; 
+x.setAttribute('aria-label', 'Close');
   x.innerHTML = '<span aria-hidden="true">✕</span>';
   box.append(x, ...lines.map(label => Object.assign(document.createElement('p'), { textContent: label })));
   const button = document.createElement('button');
-  button.type = 'button'; button.className = 'k-info';
-  button.setAttribute('aria-label', about); button.setAttribute('aria-controls', box.id); button.setAttribute('aria-expanded', 'false');
+  button.type = 'button'; 
+button.className = 'k-info';
+  button.setAttribute('aria-label', about); 
+button.setAttribute('aria-controls', box.id); 
+button.setAttribute('aria-expanded', 'false');
   button.innerHTML = '<span aria-hidden="true">i</span>';
   // (after everything else in the panel, so its first line stays its first)
   el.append(box, button);
   el.classList.add('k-has-info');
   const i: Info = {
     button, box,
-    get open() { return !box.hidden; },
-    show(on) { box.hidden = !on; button.setAttribute('aria-expanded', String(on)); },
+    get open() { 
+return !box.hidden; 
+},
+    show(on) { 
+box.hidden = !on; 
+button.setAttribute('aria-expanded', String(on)); 
+},
   };
   button.addEventListener('click', () => i.show(!i.open));
-  x.addEventListener('click', () => { i.show(false); button.focus(); });
+  x.addEventListener('click', () => { 
+i.show(false); 
+button.focus(); 
+});
   infos.set(el, i);
   return i;
 }
@@ -164,29 +211,54 @@ export function info(el: HTMLElement, about: string, lines: readonly string[]): 
 
 const typing = (event: KeyboardEvent) => !!(event.target as Element | null)?.closest?.('textarea, input:not([type="range"]), select');
 // A digit key's number (by where it is on the keyboard, so any layout), or 0.
-const digit = (event: KeyboardEvent) => { const regExpExecArray = /^(?:Digit|Numpad)([1-9])$/.exec(event.code ?? ''); return regExpExecArray ? Number(regExpExecArray[1]) : 0; };
+const digit = (event: KeyboardEvent) => { 
+const regExpExecArray = /^(?:Digit|Numpad)([1-9])$/.exec(event.code ?? ''); 
+return regExpExecArray ? Number(regExpExecArray[1]) : 0; 
+};
 
 // Shows the keys on the buttons while Shift is held (and hides them once it's let go, or the window's left).
 const showKeys = (on: boolean) => document.documentElement.classList.toggle('k-keys-on', on);
-window.addEventListener('keyup', event => { if (event.key === 'Shift') showKeys(false); });
+window.addEventListener('keyup', event => { 
+if (event.key === 'Shift') {
+showKeys(false);
+} 
+});
 window.addEventListener('blur', () => showKeys(false));
 
 window.addEventListener('keydown', event => {
-  if (event.key === 'Shift') showKeys(true);
-  if (event.defaultPrevented || typing(event) || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key === 'Shift') {
+showKeys(true);
+}
+  if (event.defaultPrevented || typing(event) || event.metaKey || event.ctrlKey || event.altKey) {
+return;
+}
   const point = topPanel();
   if (event.key === 'Escape') {
     // (an "i"'s lines showing go first, and the panel stays)
     const i = point && infos.get(point.el);
-    if (i?.open) { i.show(false); event.preventDefault(); return; }
-    if (point && shut(point)) event.preventDefault();
+    if (i?.open) { 
+i.show(false); 
+event.preventDefault(); 
+return; 
+}
+    if (point && shut(point)) {
+event.preventDefault();
+}
     return;
   }
   if (event.code === 'KeyE') {
-    if (event.repeat) return;
-    if (point) { mainOf(point.el)?.click(); return; }
+    if (event.repeat) {
+return;
+}
+    if (point) { 
+mainOf(point.el)?.click(); 
+return; 
+}
     // (E where a card was shut with Esc opens it again)
-    for (const panel2 of reopenable) { panel2.shut = false; reopenable.delete(panel2); }
+    for (const panel2 of reopenable) { 
+panel2.shut = false; 
+reopenable.delete(panel2); 
+}
     return;
   }
   const count = digit(event);
@@ -196,6 +268,9 @@ window.addEventListener('keydown', event => {
     if (second && event.repeat && second.dataset.stake === 'undo') {
       second.dispatchEvent(new Event('k-hold', { bubbles: true }));
       event.preventDefault();
-    } else if (second && (!event.repeat || second.dataset.stake)) { second.click(); event.preventDefault(); }
+    } else if (second && (!event.repeat || second.dataset.stake)) { 
+second.click(); 
+event.preventDefault(); 
+}
   }
 });

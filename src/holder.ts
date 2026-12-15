@@ -25,11 +25,18 @@ export function fly({ object, toFn, dur, arc, done }: { object: Object3D; toFn: 
 export function updFlights(dt: number) {
   // Forward, so flights that finish on the same frame land in launch order (and in their reserved slots).
   for (let i = 0; i < flights.length; i++) {
-    const flight = flights[i]; flight.t += dt;
-    const factor = Math.min(1, flight.t / flight.dur), entry = factor < ENTRY_FACTOR_THRESHOLD ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
+    const flight = flights[i]; 
+flight.t += dt;
+    const factor = Math.min(1, flight.t / flight.dur);
+const  entry = factor < ENTRY_FACTOR_THRESHOLD ? 2 * factor * factor : 1 - Math.pow(-2 * factor + 2, 2) / 2;
     flight.m.position.lerpVectors(flight.from, flight.toFn(), entry);
     flight.m.position.y += flight.arc * 4 * factor * (1 - factor);
-    if (factor >= 1) { flights.splice(i--, 1); if (flight.done) flight.done(); }
+    if (factor >= 1) { 
+flights.splice(i--, 1); 
+if (flight.done) {
+flight.done();
+} 
+}
   }
 }
 
@@ -49,19 +56,33 @@ export class Holder {
     this.cap = cap;
   }
 
-  get incoming() { return this.inbound.length; }
-  get count2() { return this.items.length + this.inbound.length; }
-  hasRoom() { return this.count2 < this.cap; }
+  get incoming() { 
+return this.inbound.length; 
+}
+  get count2() { 
+return this.items.length + this.inbound.length; 
+}
+  hasRoom() { 
+return this.count2 < this.cap; 
+}
   
-  all() { return this.items.concat(this.inbound); }
+  all() { 
+return this.items.concat(this.inbound); 
+}
 
   receive({ mesh, dur = 0.3, arc = 0.9, cb }: { mesh: Mesh; dur?: number; arc?: number; cb?: (mesh2: Mesh) => void }) {
-    const idx = this.count2; this.inbound.push(mesh);
-    if (!mesh.parent) scene.add(mesh);
+    const idx = this.count2; 
+this.inbound.push(mesh);
+    if (!mesh.parent) {
+scene.add(mesh);
+}
     fly({ object: mesh, toFn: () => this.slot(idx), dur, arc, done: () => {
-      this.inbound.splice(this.inbound.indexOf(mesh), 1); this.items.push(mesh);
+      this.inbound.splice(this.inbound.indexOf(mesh), 1); 
+this.items.push(mesh);
       mesh.position.copy(this.slot(this.items.length - 1));
-      if (cb) cb(mesh);
+      if (cb) {
+cb(mesh);
+}
     } });
   }
 
@@ -71,12 +92,16 @@ export class Holder {
     scene.add(mesh);
   }
 
-  take() { return this.items.pop() ?? null; }
+  take() { 
+return this.items.pop() ?? null; 
+}
 
   
   takeKind(kind: string) {
     for (let i = this.items.length - 1; i >= 0; i--) {
-      if (this.items[i].userData.kind === kind) return this.items.splice(i, 1)[0];
+      if (this.items[i].userData.kind === kind) {
+return this.items.splice(i, 1)[0];
+}
     }
     return null;
   }
@@ -90,7 +115,9 @@ export class Holder {
     for (let i = 0; i < this.items.length; i++) {
       const mesh = this.items[i];
       mesh.position.copy(this.slot(i));
-      if (rotY !== undefined) mesh.rotation.y = rotY;
+      if (rotY !== undefined) {
+mesh.rotation.y = rotY;
+}
     }
   }
 

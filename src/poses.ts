@@ -37,8 +37,22 @@ export const teeter = (first: number) => pose({ bend: 0.5 + 0.12 * Math.sin(firs
 
 export function slap(i: number, factor: number, base: Pose): Pose {
   const object = { ...base, twist: (i ? 1 : -1) * 0.25 * factor, side: 0, bend: 0.42, head: -0.3 };
-  if (i) { object.a1x = lerp(0.9, 1.6, factor); object.a1z = lerp(0.2, -0.12, factor); object.a1e = lerp(1.5, 0, factor); object.a0x = 0.85; object.a0z = 0.15; object.a0e = 1.6; }
-  else { object.a0x = lerp(0.9, 1.6, factor); object.a0z = lerp(0.2, -0.12, factor); object.a0e = lerp(1.5, 0, factor); object.a1x = 0.85; object.a1z = 0.15; object.a1e = 1.6; }
+  if (i) { 
+object.a1x = lerp(0.9, 1.6, factor); 
+object.a1z = lerp(0.2, -0.12, factor); 
+object.a1e = lerp(1.5, 0, factor); 
+object.a0x = 0.85; 
+object.a0z = 0.15; 
+object.a0e = 1.6; 
+}
+  else { 
+object.a0x = lerp(0.9, 1.6, factor); 
+object.a0z = lerp(0.2, -0.12, factor); 
+object.a0e = lerp(1.5, 0, factor); 
+object.a1x = 0.85; 
+object.a1z = 0.15; 
+object.a1e = 1.6; 
+}
   return object;
 }
 

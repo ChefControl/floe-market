@@ -19,7 +19,8 @@ describe('upgrade looks', () => {
     const adBoards = game.looks.marketAds.map(ad => ad.g);
     game.run(0.05);
     expect(shown(adBoards)).toBe(0);
-    game.shop.buyMod('marketing'); game.shop.buyMod('marketing');
+    game.shop.buyMod('marketing'); 
+game.shop.buyMod('marketing');
     game.run(0.05);
     expect(shown(adBoards)).toBe(2);
     expect(adBoards[1].scale.x).toBeLessThan(1); // still popping in
@@ -35,7 +36,9 @@ describe('upgrade looks', () => {
     const version2 = map!.version;
     game.run(1);
     expect(map!.version).toBe(version2); // not bought yet
-    for (let i = 0; i < 8; i++) game.shop.buyMod('marketing');
+    for (let i = 0; i < 8; i++) {
+game.shop.buyMod('marketing');
+}
     game.run(3);
     expect(tv.visible).toBe(true);
     expect(map!.version).toBeGreaterThan(version2 + 10); // a few frames a second, across slides
@@ -60,7 +63,9 @@ describe('upgrade looks', () => {
     game.shop.buyMod('training');
     game.run(0.05);
     expect(beltColor(game)).toBe(game.looks.BELTS[0]);
-    for (let i = 0; i < 7; i++) game.shop.buyMod('training');
+    for (let i = 0; i < 7; i++) {
+game.shop.buyMod('training');
+}
     game.run(0.05);
     expect(beltColor(game)).toBe(0x1E1E1E);
   });
@@ -84,7 +89,9 @@ describe('upgrade looks', () => {
     const game = await loadGame({ tiles: bought('sushi'), money: 1e9 });
     game.run(0.05);
     expect(game.looks.rail.visible).toBe(false);
-    for (let i = 0; i < 3; i++) game.shop.buyMod('specials');
+    for (let i = 0; i < 3; i++) {
+game.shop.buyMod('specials');
+}
     game.run(0.05);
     expect(game.looks.rail.visible).toBe(true);
     expect(shown(game.looks.tags)).toBe(3);
@@ -92,7 +99,8 @@ describe('upgrade looks', () => {
 
   it("puts the restaurant's campaigns up along its west aisle", async () => {
     const game = await loadGame({ tiles: bought('sushi'), money: 1e9 });
-    game.shop.buyMod('promo'); game.shop.buyMod('promo');
+    game.shop.buyMod('promo'); 
+game.shop.buyMod('promo');
     game.run(0.05);
     expect(shown(game.looks.restaurantAds.map(ad => ad.g))).toBe(2);
   });
@@ -101,7 +109,8 @@ describe('upgrade looks', () => {
     const game = await loadGame({ tiles: bought('sushi'), money: 1e9 });
     game.run(0.05);
     const before = hatTop(game);
-    game.shop.buyMod('crew'); game.shop.buyMod('crew');
+    game.shop.buyMod('crew'); 
+game.shop.buyMod('crew');
     game.run(0.3);
     const growing = hatTop(game);
     game.run(1);
@@ -112,7 +121,8 @@ describe('upgrade looks', () => {
 
   it('puts a new marketing campaign in the spotlight: the camera goes over and in close, then back', async () => {
     const game = await loadGame({ money: 1e9 });
-    const { view } = game.stage, focus = view.focus.clone();
+    const { view } = game.stage;
+const  focus = view.focus.clone();
     const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
     game.run(0.05);
     game.shop.buyMod('marketing');

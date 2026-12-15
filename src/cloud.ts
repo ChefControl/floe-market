@@ -88,7 +88,11 @@ export const cloud = {
 export const cloudEnabled = () => !!firebaseConfig.apiKey;
 
 const readLink = (): Link | null => {
-  try { return JSON.parse(deviceStore.read(LINK_KEY) ?? 'null') as Link | null; } catch { return null; }
+  try { 
+return JSON.parse(deviceStore.read(LINK_KEY) ?? 'null') as Link | null; 
+} catch { 
+return null; 
+}
 };
 const writeLink = (left: Link) => deviceStore.write(JSON.stringify(left), LINK_KEY);
 
@@ -96,7 +100,9 @@ const writeLink = (left: Link) => deviceStore.write(JSON.stringify(left), LINK_K
 function digest(raw: string) {
   const text2 = raw.replace(/"savedAt":\d+,?/, '');
   let height = 5381;
-  for (let i = 0; i < text2.length; i++) height = (height * 33 + text2.charCodeAt(i)) | 0;
+  for (let i = 0; i < text2.length; i++) {
+height = (height * 33 + text2.charCodeAt(i)) | 0;
+}
   return (height >>> 0).toString(36) + '.' + text2.length;
 }
 
@@ -104,13 +110,20 @@ function digest(raw: string) {
 interface Facts { stage: StageN; money: number; best: number; upgrades: number; savedAt: number; progress: boolean }
 function facts(raw: string): Facts {
   let partial: Partial<SaveData> = {};
-  try { partial = JSON.parse(raw) as Partial<SaveData>; } catch { 
+  try { 
+partial = JSON.parse(raw) as Partial<SaveData>; 
+} catch { 
 // unreadable: nothing worth keeping
  }
-  const tiles = partial.tiles ?? [], money = partial.money ?? 0;
+  const tiles = partial.tiles ?? [];
+const  money = partial.money ?? 0;
   const chooseStage = (): StageN => {
-if (tiles.some(tile => tile.id === 'dohyo' && tile.done)) { return 3; }
-if (tiles.some(tile => tile.id === 'sushi' && tile.done)) { return 2; }
+if (tiles.some(tile => tile.id === 'dohyo' && tile.done)) { 
+return 3; 
+}
+if (tiles.some(tile => tile.id === 'sushi' && tile.done)) { 
+return 2; 
+}
 return 1;
 };
 return {
@@ -124,8 +137,12 @@ return {
 }
 function ago(time: number) {
   const model = Math.round((Date.now() - time) / 60_000);
-  if (model < 1) return 'just now';
-  if (model < AGO_MODEL_LIMIT) return `${model} min ago`;
+  if (model < 1) {
+return 'just now';
+}
+  if (model < AGO_MODEL_LIMIT) {
+return `${model} min ago`;
+}
   const height = Math.round(model / 60);
   return height < AGO_HEIGHT_LIMIT ? `${height} h ago` : `${Math.round(height / 24)} days ago`;
 }
@@ -139,19 +156,27 @@ let loading: Promise<CloudBackend> | null = null;
 export function connect() {
   loading ??= import('./firebase').then(model => {
     const cloudBackend = model.createBackend();
-    cloudBackend.onUser(cloudUser => { void onUser(cloudUser); });
+    cloudBackend.onUser(cloudUser => { 
+void onUser(cloudUser); 
+});
     return (backend = cloudBackend);
-  }).catch((entry: unknown) => { loading = null; throw entry; });
+  }).catch((entry: unknown) => { 
+loading = null; 
+throw entry; 
+});
   return loading;
 }
 
 async function onUser(cloudUser: CloudUser | null) {
-  cloud.user = cloudUser; cloud.hidden = null;
+  cloud.user = cloudUser; 
+cloud.hidden = null;
   const link = readLink();
   if (cloudUser) {
     writeLink({ ...(link?.uid === cloudUser.uid ? link : { uid: cloudUser.uid, base: 0, sum: '' }), on: true });
     await sync();
-  } else if (link?.on) writeLink({ ...link, on: false });
+  } else if (link?.on) {
+writeLink({ ...link, on: false });
+}
   render();
 }
 
@@ -159,28 +184,57 @@ async function onUser(cloudUser: CloudUser | null) {
 let busy = false;
 // Brings this device and the account into line. `ask`: may ask the player which game to keep, if it comes to that.
 export async function sync({ ask = true }: { ask?: boolean } = {}) {
-  const user2 = cloud.user, cloudBackend = backend, raw = deviceStore.read(), link = readLink();
-  if (!user2 || !cloudBackend || busy || isStale() || raw === null || link?.uid !== user2.uid) return;
+  const user2 = cloud.user;
+const  cloudBackend = backend;
+const  raw = deviceStore.read();
+const  link = readLink();
+  if (!user2 || !cloudBackend || busy || isStale() || raw === null || link?.uid !== user2.uid) {
+return;
+}
   busy = true;
-  cloud.state = 'syncing'; render();
+  cloud.state = 'syncing'; 
+render();
   try {
-    const asked = chose, remote = await cloudBackend.read(user2.uid);
+    const asked = chose;
+const  remote = await cloudBackend.read(user2.uid);
     // (unless the player switched it while this read was on its way)
-    if (asked === chose) cloud.hidden = !!remote?.hidden;
-    const sum = digest(raw), moved = sum !== link.sum;
+    if (asked === chose) {
+cloud.hidden = !!remote?.hidden;
+}
+    const sum = digest(raw);
+const  moved = sum !== link.sum;
     if (!remote || remote.savedAt === link.base) {
       // nobody else has saved to the account since this device last synced
-      if (moved || !remote) await push(cloudBackend, user2, raw);
-    } else if (digest(remote.data) === sum) writeLink({ ...link, base: remote.savedAt, sum });
+      if (moved || !remote) {
+await push(cloudBackend, user2, raw);
+}
+    } else if (digest(remote.data) === sum) {
+writeLink({ ...link, base: remote.savedAt, sum });
+}
     else {
-      const here = facts(raw), there = facts(remote.data);
-      if (!moved || !here.progress) { adopt(link, remote); return; }
-      if (!there.progress) await push(cloudBackend, user2, raw);
-      else if (!ask) { cloud.state = 'idle'; return; }
-      else if (await pick(here, there) === 'cloud') { adopt(link, remote); return; }
-      else await push(cloudBackend, user2, deviceStore.read() ?? raw);
+      const here = facts(raw);
+const  there = facts(remote.data);
+      if (!moved || !here.progress) { 
+adopt(link, remote); 
+return; 
+}
+      if (!there.progress) {
+await push(cloudBackend, user2, raw);
+}
+      else if (!ask) { 
+cloud.state = 'idle'; 
+return; 
+}
+      else if (await pick(here, there) === 'cloud') { 
+adopt(link, remote); 
+return; 
+}
+      else {
+await push(cloudBackend, user2, deviceStore.read() ?? raw);
+}
     }
-    cloud.state = 'saved'; cloud.syncedAt = Date.now();
+    cloud.state = 'saved'; 
+cloud.syncedAt = Date.now();
     await postScore().catch(() => { 
 // the scoreboard can wait for the next sync
  });
@@ -190,7 +244,8 @@ export async function sync({ ask = true }: { ask?: boolean } = {}) {
   } catch {
     cloud.state = 'offline';
   } finally {
-    busy = false; render();
+    busy = false; 
+render();
   }
 }
 
@@ -207,12 +262,18 @@ export { NAME_MAX, publicName } from './publicName';
 let posted = '';
 
 export async function postScore() {
-  const user2 = cloud.user, cloudBackend = backend, raw = deviceStore.read();
-  if (!user2 || !cloudBackend || raw === null || cloud.hidden !== false) return;
+  const user2 = cloud.user;
+const  cloudBackend = backend;
+const  raw = deviceStore.read();
+  if (!user2 || !cloudBackend || raw === null || cloud.hidden !== false) {
+return;
+}
   const facts2 = facts(raw);
   const score: Score = { uid: user2.uid, name: publicName(user2.name), best: facts2.best, stage: facts2.stage };
   const key = JSON.stringify(score);
-  if (key === posted) return;
+  if (key === posted) {
+return;
+}
   await cloudBackend.postScore(score);
   posted = key;
 }
@@ -221,11 +282,17 @@ export async function postScore() {
 let shamed = '';
 
 export async function postShame() {
-  const user2 = cloud.user, cloudBackend = backend, worstBet2 = worstBet();
-  if (!user2 || !cloudBackend || !worstBet2 || cloud.hidden !== false) return;
+  const user2 = cloud.user;
+const  cloudBackend = backend;
+const  worstBet2 = worstBet();
+  if (!user2 || !cloudBackend || !worstBet2 || cloud.hidden !== false) {
+return;
+}
   const shame: Shame = { uid: user2.uid, name: publicName(user2.name), ...worstBet2 };
   const key = JSON.stringify(shame);
-  if (key === shamed) return;
+  if (key === shamed) {
+return;
+}
   await cloudBackend.postShame(shame);
   shamed = key;
 }
@@ -236,18 +303,27 @@ export const topShame = (count: number) => backend?.topShame(count) ?? Promise.r
 let chose = 0;
 
 export async function showOnBoards({ on }: { on: boolean }) {
-  const user2 = cloud.user, cloudBackend = backend, was = cloud.hidden;
-  if (!user2 || !cloudBackend) return;
+  const user2 = cloud.user;
+const  cloudBackend = backend;
+const  was = cloud.hidden;
+  if (!user2 || !cloudBackend) {
+return;
+}
   chose++;
   // nothing more goes up from the moment they say no
-  if (!on) cloud.hidden = true;
+  if (!on) {
+cloud.hidden = true;
+}
   try {
     await cloudBackend.hide(user2.uid, !on);
   } catch (error) {
-    chose++; cloud.hidden = was; render();
+    chose++; 
+cloud.hidden = was; 
+render();
     throw error;
   }
-  cloud.hidden = !on; posted = shamed = '';
+  cloud.hidden = !on; 
+posted = shamed = '';
   render();
   if (on) {
     await postScore().catch(() => { 
@@ -274,8 +350,11 @@ export type Sent = 'sent' | 'refused' | 'offline';
 export const SEND_WAIT = 20;
 
 export async function sendReport(report: Report): Promise<Sent> {
-  const user2 = cloud.user, cloudBackend = backend;
-  if (!user2 || !cloudBackend) return 'offline';
+  const user2 = cloud.user;
+const  cloudBackend = backend;
+  if (!user2 || !cloudBackend) {
+return 'offline';
+}
   try {
     await Promise.race([
       cloudBackend.sendReport(user2.uid, report),
@@ -291,16 +370,24 @@ export async function sendReport(report: Report): Promise<Sent> {
 const elementById = (id: string) => document.getElementById(id)!;
 const watchers: (() => void)[] = [];
 
-export const onCloud = (callback: () => void) => { watchers.push(callback); };
-const btn = elementById('cloud'), menu = elementById('cloudMenu'), chooser = elementById('cloudPick');
+export const onCloud = (callback: () => void) => { 
+watchers.push(callback); 
+};
+const btn = elementById('cloud');
+const  menu = elementById('cloudMenu');
+const  chooser = elementById('cloudPick');
 
 function render() {
   const user2 = cloud.user;
   // signed in on this device, but Firebase couldn't be reached to pick the sign-in back up
   const away = !user2 && cloud.state === 'offline' && !!readLink()?.on;
   const chooseTextContent = (): string | null => {
-if (user2) { return user2.name.split(' ')[0]; }
-if (away) { return 'Offline'; }
+if (user2) { 
+return user2.name.split(' ')[0]; 
+}
+if (away) { 
+return 'Offline'; 
+}
 return 'Sign in';
 };
 elementById('cloudName').textContent = chooseTextContent();
@@ -310,24 +397,35 @@ elementById('cloudName').textContent = chooseTextContent();
   btn.setAttribute('aria-label', user2 ? `Cloud saves: signed in as ${user2.name}` : 'Sign in with Google to save to the cloud');
   elementById('cloudWho').textContent = user2 ? `Signed in as ${user2.name}` : '';
   const chooseTextContent2 = (): string | null => {
-if (cloud.state === 'offline') { return "Can't reach the cloud right now. Your game is still saved on this device."; }
-if (cloud.syncedAt) { return `Saved to the cloud ${ago(cloud.syncedAt)}`; }
+if (cloud.state === 'offline') { 
+return "Can't reach the cloud right now. Your game is still saved on this device."; 
+}
+if (cloud.syncedAt) { 
+return `Saved to the cloud ${ago(cloud.syncedAt)}`; 
+}
 return 'Syncing with the cloud…';
 };
 elementById('cloudStatus').textContent = chooseTextContent2();
   // under Privacy in the settings, for a signed-in player
   elementById('boards').hidden = !user2;
-  const boards = elementById('boardsToggle') as HTMLButtonElement, shown = cloud.hidden === false;
+  const boards = elementById('boardsToggle') as HTMLButtonElement;
+const  shown = cloud.hidden === false;
   boards.setAttribute('aria-checked', String(shown));
   // not known until the account's been read
   boards.disabled = cloud.hidden === null;
   const chooseTextContent3 = (): string | null => {
-if (!user2 || cloud.hidden === null) { return ''; }
-if (shown) { return `As ${publicName(user2.name)}`; }
+if (!user2 || cloud.hidden === null) { 
+return ''; 
+}
+if (shown) { 
+return `As ${publicName(user2.name)}`; 
+}
 return 'Hidden from other players';
 };
 elementById('boardsNote').textContent = chooseTextContent3();
-  if (!user2) menu.hidden = true;
+  if (!user2) {
+menu.hidden = true;
+}
   watchers.forEach(callback => callback());
 }
 
@@ -340,8 +438,11 @@ function pick(here: Facts, there: Facts) {
   return new Promise<'device' | 'cloud'>(resolve => {
     chooser.onclick = event => {
       const keep = (event.target as HTMLElement).closest<HTMLElement>('[data-keep]')?.dataset.keep;
-      if (keep !== 'device' && keep !== 'cloud') return;
-      chooser.hidden = true; chooser.onclick = null;
+      if (keep !== 'device' && keep !== 'cloud') {
+return;
+}
+      chooser.hidden = true; 
+chooser.onclick = null;
       resolve(keep);
     };
   });
@@ -349,21 +450,36 @@ function pick(here: Facts, there: Facts) {
 
 function signInError(entry: unknown) {
   const code = (entry as { code?: string } | null)?.code ?? '';
-  if (code.includes('popup-blocked')) return 'Allow pop-ups to sign in';
-  if (code.includes('popup-closed') || code.includes('cancelled')) return 'Sign-in cancelled';
+  if (code.includes('popup-blocked')) {
+return 'Allow pop-ups to sign in';
+}
+  if (code.includes('popup-closed') || code.includes('cancelled')) {
+return 'Sign-in cancelled';
+}
   // the site's domain isn't in Firebase's authorized domains (see docs/game.md)
-  if (code.includes('unauthorized-domain')) return "Sign-in isn't set up for this site yet";
+  if (code.includes('unauthorized-domain')) {
+return "Sign-in isn't set up for this site yet";
+}
   return "Couldn't sign in. Try again";
 }
 
 async function tap() {
-  if (cloud.user) { menu.hidden = !menu.hidden; render(); return; }
+  if (cloud.user) { 
+menu.hidden = !menu.hidden; 
+render(); 
+return; 
+}
   try {
     // already signed in here: reaching Firebase picks the sign-in back up
-    if (!backend && readLink()?.on) { await connect(); return; }
+    if (!backend && readLink()?.on) { 
+await connect(); 
+return; 
+}
     const cloudBackend = backend ?? await connect();
     await cloudBackend.signIn();
-  } catch (error) { toast(signInError(error), 'cloud'); }
+  } catch (error) { 
+toast(signInError(error), 'cloud'); 
+}
 }
 
 async function signOut() {
@@ -374,10 +490,16 @@ async function signOut() {
 
 // Shows the sign-in button (when cloud saves are set up) and starts syncing for a device that's signed in.
 export function initCloud() {
-  if (!cloudEnabled()) return;
+  if (!cloudEnabled()) {
+return;
+}
   btn.hidden = false;
-  btn.addEventListener('click', () => { void tap(); });
-  elementById('cloudOut').addEventListener('click', () => { void signOut(); });
+  btn.addEventListener('click', () => { 
+void tap(); 
+});
+  elementById('cloudOut').addEventListener('click', () => { 
+void signOut(); 
+});
   const boards = elementById('boardsToggle') as HTMLButtonElement;
   boards.addEventListener('click', () => {
     boards.disabled = true;
@@ -386,16 +508,38 @@ export function initCloud() {
       .finally(render);
   });
   const note = deviceStore.read(NOTE_KEY);
-  if (note) { deviceStore.remove(NOTE_KEY); toast(note); }
-  if (readLink()?.on) connect().catch(() => { cloud.state = 'offline'; render(); });
-  else setTimeout(() => { connect().catch(() => {}); }, 4000);
+  if (note) { 
+deviceStore.remove(NOTE_KEY); 
+toast(note); 
+}
+  if (readLink()?.on) {
+connect().catch(() => { 
+cloud.state = 'offline'; 
+render(); 
+});
+}
+  else {
+setTimeout(() => { 
+connect().catch(() => {}); 
+}, 4000);
+}
   setInterval(() => {
     // nothing changes while the page is hidden (it synced on the way out), so don't spend a cloud read on it
-    if (document.hidden) return;
+    if (document.hidden) {
+return;
+}
     // a signed-in device that started offline fetches Firebase once it can
-    if (!backend && readLink()?.on) connect().catch(() => {});
-    else void sync();
+    if (!backend && readLink()?.on) {
+connect().catch(() => {});
+}
+    else {
+void sync();
+}
   }, SYNC_EVERY * 1000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) void sync({ ask: false }); });
+  document.addEventListener('visibilitychange', () => { 
+if (document.hidden) {
+void sync({ ask: false });
+} 
+});
   render();
 }

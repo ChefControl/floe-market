@@ -24,14 +24,22 @@ export const chuteY = (x: number) => CHUTE.y1 + ((x - CHUTE.to) / (CHUTE.from - 
 
 export const MAX_MACHINES = 6;
 export function machineAt(ing: Ing, i: number): XZ {
-  if (ing === 'rice') return { x: PREP.x0 + 1.0 + i * 1.0, z: PREP.z0 + 0.7 };
-  if (ing === 'fish') return { x: PREP.x0 + 1.0 + i * 1.0, z: PREP.z1 - 0.7 };
+  if (ing === 'rice') {
+return { x: PREP.x0 + 1.0 + i * 1.0, z: PREP.z0 + 0.7 };
+}
+  if (ing === 'fish') {
+return { x: PREP.x0 + 1.0 + i * 1.0, z: PREP.z1 - 0.7 };
+}
   return { x: GROW.x0 + 1.7 + (i % 3) * 2.8, z: GROW.z1 - 2.7 - Math.floor(i / 3) * 4.0 };
 }
 
 export function machinePad(ing: Ing, i: number, count = 1): Pad {
-  if (ing === 'mush') { const point = machineAt(ing, i); return pad(point.x, point.z + 0.95, 0.75); }
-  const first = machineAt(ing, 0), x = first.x + (Math.min(MAX_MACHINES, Math.max(1, count)) - 1) / 2;
+  if (ing === 'mush') { 
+const point = machineAt(ing, i); 
+return pad(point.x, point.z + 0.95, 0.75); 
+}
+  const first = machineAt(ing, 0);
+const  x = first.x + (Math.min(MAX_MACHINES, Math.max(1, count)) - 1) / 2;
   return pad(x, ing === 'rice' ? first.z + 1.0 : first.z - 1.0, 0.8);
 }
 
@@ -54,7 +62,10 @@ export const CHIP_SPOT = { x: KITCHEN.x0 + 0.5, z: KITCHEN.z0 + 2.0 };
 
 
 export const BAR = (() => {
-  const x0 = 0.2, x1 = ARENA.x1 + 0.2, z0 = 3.65, z1 = ARENA.z1 + 0.04;
+  const x0 = 0.2;
+const  x1 = ARENA.x1 + 0.2;
+const  z0 = 3.65;
+const  z1 = ARENA.z1 + 0.04;
   return { x0, x1, z0, z1, d: 0.7, top: 0.95, x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
 })();
 
@@ -69,7 +80,11 @@ export const nearBar = (point: XZ): XZ => ({ x: Math.min(BAR.x1, Math.max(BAR.x0
 export const inSquare = (point: XZ) => point.x > BAR.x0 + BAR.d - 0.1 && point.x < KITCHEN.x0 - 0.05 && point.z > BAR.z0 + BAR.d - 0.1 && point.z < BAR.z1 + 0.1;
 
 export const BAR_PLACES: XZ[] = (() => {
-  const { x0, x1, z0, d } = BAR, ROWS = 0.17, GAP = 0.4, WEST = 7, from = FLAP.z0 - 0.15;
+  const { x0, x1, z0, d } = BAR;
+const  ROWS = 0.17;
+const  GAP = 0.4;
+const  WEST = 7;
+const  from = FLAP.z0 - 0.15;
   
   const rows = ({ count, first2, dir, gap, at }: { count: number; first2: number; dir: number; gap: number; at: (time: number, side: number) => XZ }) =>
     Array.from({ length: count * 2 }, (_, i) => at(first2 + dir * (Math.floor(i / 2) * gap + (i % 2) * gap / 2), i % 2 ? 1 : -1));
@@ -81,7 +96,8 @@ export const BAR_PLACES: XZ[] = (() => {
 
 export const BAR_SPOTS: XZ[] = (() => {
   // (none on the north side's east end: the sake barrels stand there; and none outside the flap, to keep it clear)
-  const { x0, z0 } = BAR, OUT = 0.35;
+  const { x0, z0 } = BAR;
+const  OUT = 0.35;
   return [
     ...[0.75, 1.45, 2.15].map(x => ({ x, z: z0 - OUT })),
     ...[4.25, 4.9, 5.55, 6.2].map(z => ({ x: x0 - OUT, z })),
@@ -99,7 +115,8 @@ export const WATCH = pad(0.7, -5.6, 0.7);
 export const TEPPO = { x: 2.6, z: -8.5 };
 export const CORNER = { x: 1.0, z: -0.4 };
 
-export const TUNNEL_W = 1.3, TUNNEL_D = 5;
+export const TUNNEL_W = 1.3;
+export const  TUNNEL_D = 5;
 export const TUNNELS = [
   { side: 'w' as const, at: 6.2, mouth: { x: ARENA.x0 + 0.5, z: 6.2 }, deep: { x: ARENA.x0 - TUNNEL_D + 0.6, z: 6.2 } },
   { side: 'n' as const, at: -11.9, mouth: { x: -11.9, z: ARENA.z0 + 0.5 }, deep: { x: -11.9, z: ARENA.z0 - TUNNEL_D + 0.6 } },
@@ -157,7 +174,8 @@ export const WALL_BOOTHS = [
   { x: DEN.x0 + 2.3, z: DEN.z1, into: Math.PI }, { x: DEN.x0 + 4.45, z: DEN.z1, into: Math.PI }, { x: DEN.x1 - 3.1, z: DEN.z1, into: Math.PI },
 ];
 
-export const BOOTH_TABLE = 0.55, BOOTH_SEAT = 0.62;
+export const BOOTH_TABLE = 0.55;
+export const  BOOTH_SEAT = 0.62;
 
 export const inBooth = (second: (typeof WALL_BOOTHS)[number], across: number, out: number) =>
   ({ x: second.x + across * Math.cos(second.into) + out * Math.sin(second.into), z: second.z - across * Math.sin(second.into) + out * Math.cos(second.into) });
@@ -185,7 +203,8 @@ export const AUDIENCE = [
   ...[-0.95, -0.32, 0.3, 0.8].map(first2 => ({ a: first2, d: 3.0, seats: 2 })), ...[-0.62, -0.05, 0.5].map(first2 => ({ a: first2, d: 4.3, seats: 3 })),
 ].map(({ a, d, seats }) => ({ x: STAGE.x - 0.8 + Math.sin(a) * d, z: STAGE.z + Math.cos(a) * d, r: seats === 2 ? 0.28 : 0.34, h: 0.72, a, seats }));
 export const AUDIENCE_CHAIRS = AUDIENCE.flatMap(time => (time.seats === 2 ? [-0.95, 0.95] : [-1.15, 0, 1.15]).map(distance => {
-  const x = time.x + Math.sin(time.a + distance) * (time.r + 0.27), z = time.z + Math.cos(time.a + distance) * (time.r + 0.27);
+  const x = time.x + Math.sin(time.a + distance) * (time.r + 0.27);
+const  z = time.z + Math.cos(time.a + distance) * (time.r + 0.27);
   return { x, z, face: Math.atan2(STAGE.x - x, STAGE.z - z) };
 }));
 
@@ -209,7 +228,10 @@ export const DEN_TABLES = {
 export const COAT_SPOT = { x: DEN.x1 - 1.45, z: DEN.z1 - 0.55, face: Math.PI + 0.6 };
 export const BARRELS = { x: DEN.x1 - 0.6, z: DEN.z1 - 0.8 };
 
-export const CLUB_DOOR = (() => { const distance = DOORS.find(time => time.b === 'den')!; return { x: (distance.x0 + distance.x1) / 2, z0: distance.z0, z1: distance.z1 }; })();
+export const CLUB_DOOR = (() => { 
+const distance = DOORS.find(time => time.b === 'den')!; 
+return { x: (distance.x0 + distance.x1) / 2, z0: distance.z0, z1: distance.z1 }; 
+})();
 export const CLUB_WAY = { x0: DEN.x1, x1: LOO.x0, z0: CLUB_DOOR.z0, z1: CLUB_DOOR.z1 };
 
 
@@ -256,16 +278,22 @@ export const homeOf = (role: keyof typeof HOME, slide: boolean) => (role === 'at
 type Rect = typeof ARENA;
 
 export function roomAt(point: XZ): CellarRoom {
-  let best: CellarRoom = 'arena', bd = Infinity;
+  let best: CellarRoom = 'arena';
+let  bd = Infinity;
   for (const [cellarRoom, radius] of Object.entries(ROOMS) as [CellarRoom, Rect][]) {
-    const dx = Math.max(radius.x0 - point.x, 0, point.x - radius.x1), dz = Math.max(radius.z0 - point.z, 0, point.z - radius.z1);
-    if (dx * dx + dz * dz < bd) { bd = dx * dx + dz * dz; best = cellarRoom; }
+    const dx = Math.max(radius.x0 - point.x, 0, point.x - radius.x1);
+const  dz = Math.max(radius.z0 - point.z, 0, point.z - radius.z1);
+    if (dx * dx + dz * dz < bd) { 
+bd = dx * dx + dz * dz; 
+best = cellarRoom; 
+}
   }
   return best;
 }
 
 function mouth(time: (typeof DOORS)[number], room: CellarRoom): XZ {
-  const radius = ROOMS[room], cl = (value: number, first2: number, second: number) => Math.max(first2 + 0.5, Math.min(second - 0.5, value));
+  const radius = ROOMS[room];
+const  cl = (value: number, first2: number, second: number) => Math.max(first2 + 0.5, Math.min(second - 0.5, value));
   return { x: cl((time.x0 + time.x1) / 2, radius.x0, radius.x1), z: cl((time.z0 + time.z1) / 2, radius.z0, radius.z1) };
 }
 // The hearth room's doorway into the soup square: the only way in or out of it, and no way into the rest of the arena.
@@ -276,29 +304,51 @@ function doorsBetween(from: CellarRoom, to: CellarRoom) {
   const cellarRoom: CellarRoom[] = [from];
   while (cellarRoom.length) {
     const cellarRoom2 = cellarRoom.shift()!;
-    if (cellarRoom2 === to) break;
+    if (cellarRoom2 === to) {
+break;
+}
     for (const distance of DOORS) {
-      if (distance === SQUARE_DOOR) continue;
+      if (distance === SQUARE_DOOR) {
+continue;
+}
       const chooseOther = () => {
-if (distance.a === cellarRoom2) { return distance.b; }
-if (distance.b === cellarRoom2) { return distance.a; }
+if (distance.a === cellarRoom2) { 
+return distance.b; 
+}
+if (distance.b === cellarRoom2) { 
+return distance.a; 
+}
 return null;
 };
 const other = chooseOther();
-      if (other && !prev.has(other)) { prev.set(other, [cellarRoom2, distance]); cellarRoom.push(other); }
+      if (other && !prev.has(other)) { 
+prev.set(other, [cellarRoom2, distance]); 
+cellarRoom.push(other); 
+}
     }
   }
   const out: [CellarRoom, CellarRoom, (typeof DOORS)[number]][] = [];
-  for (let row = to; prev.get(row); row = prev.get(row)![0]) out.unshift([prev.get(row)![0], row, prev.get(row)![1]]);
+  for (let row = to; prev.get(row); row = prev.get(row)![0]) {
+out.unshift([prev.get(row)![0], row, prev.get(row)![1]]);
+}
   return out;
 }
 
 export function cellarWay(point: XZ, second: XZ): XZ[] {
-  const inA = inSquare(point), inB = inSquare(second), hearth = mouth(SQUARE_DOOR, 'kitchen'), square = mouth(SQUARE_DOOR, 'arena');
-  if (inB && !inA) return [...cellarWay(point, hearth), square, { x: second.x, z: second.z }];
-  if (inA && !inB) return [square, hearth, ...cellarWay(hearth, second)];
+  const inA = inSquare(point);
+const  inB = inSquare(second);
+const  hearth = mouth(SQUARE_DOOR, 'kitchen');
+const  square = mouth(SQUARE_DOOR, 'arena');
+  if (inB && !inA) {
+return [...cellarWay(point, hearth), square, { x: second.x, z: second.z }];
+}
+  if (inA && !inB) {
+return [square, hearth, ...cellarWay(hearth, second)];
+}
   const way: XZ[] = [];
-  for (const [r0, r1, distance] of doorsBetween(roomAt(point), roomAt(second))) way.push(mouth(distance, r0), mouth(distance, r1));
+  for (const [r0, r1, distance] of doorsBetween(roomAt(point), roomAt(second))) {
+way.push(mouth(distance, r0), mouth(distance, r1));
+}
   way.push({ x: second.x, z: second.z });
   return way;
 }

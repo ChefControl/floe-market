@@ -55,20 +55,37 @@ const BOSS_STEPS: Step[] = OPEN.flatMap(omit => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
 
 function factors(): Step[] {
   return OPEN.flatMap((omit, index) => {
-    const base: Step = { ...omit, name: 'everything open', crew: 2 * index, head: true }, out: Step[] = [base];
+    const base: Step = { ...omit, name: 'everything open', crew: 2 * index, head: true };
+const  out: Step[] = [base];
     const vector = (name: string, partial: Partial<Step>) => out.push({ ...base, head: false, name, ...partial });
-    if (base.crew > 0) vector('crew -2', { crew: base.crew - 2 });
-    if (base.crew < 8) vector('crew +2', { crew: base.crew + 2 });
+    if (base.crew > 0) {
+vector('crew -2', { crew: base.crew - 2 });
+}
+    if (base.crew < 8) {
+vector('crew +2', { crew: base.crew + 2 });
+}
     vector('crew 8', { crew: 8 });
     vector('3 of each machine', { lines: omit.lines.map((line, i) => (i < 3 ? Math.min(line, 3) : line)) as Lines });
     vector('1 of each machine', { lines: omit.lines.map((line, i) => (i < 3 ? Math.min(line, 1) : line)) as Lines });
-    if (omit.lines.slice(3).some(Boolean)) vector('no line upgrades', { lines: [...omit.lines.slice(0, 3), 0, 0, 0] as Lines });
+    if (omit.lines.slice(3).some(Boolean)) {
+vector('no line upgrades', { lines: [...omit.lines.slice(0, 3), 0, 0, 0] as Lines });
+}
     vector('no line hands', { hires: omit.hires.filter(label => !['washer', 'salter', 'picker'].includes(label)) });
-    if (omit.hires.includes('cook')) vector('no cook', { hires: omit.hires.filter(label => label !== 'cook') });
-    if (omit.fast) vector('no faster belt', { fast: false });
-    if (omit.slide) vector('no slide', { slide: false, fast: false });
-    if (omit.hires.includes('attendant')) vector(omit.slide ? 'no slide, no attendant' : 'no attendant', { slide: false, hires: omit.hires.filter(label => label !== 'attendant') });
-    if (!omit.slide && index < 4) vector('+ the slide', { slide: true, hires: [...new Set([...omit.hires, 'attendant'])] });
+    if (omit.hires.includes('cook')) {
+vector('no cook', { hires: omit.hires.filter(label => label !== 'cook') });
+}
+    if (omit.fast) {
+vector('no faster belt', { fast: false });
+}
+    if (omit.slide) {
+vector('no slide', { slide: false, fast: false });
+}
+    if (omit.hires.includes('attendant')) {
+vector(omit.slide ? 'no slide, no attendant' : 'no attendant', { slide: false, hires: omit.hires.filter(label => label !== 'attendant') });
+}
+    if (!omit.slide && index < 4) {
+vector('+ the slide', { slide: true, hires: [...new Set([...omit.hires, 'attendant'])] });
+}
     vector('pot, counter, stall empty', { empty: 'front' });
     vector('ledge and machines empty', { empty: 'ledge' });
     return out;
@@ -79,7 +96,10 @@ function factors(): Step[] {
 function windows(): Step[] {
   const collectMap = (): Iterable<readonly [number, number[]]> | null | undefined => {
 const selected = (process.env.SIM_BELLS2 ?? '').split(';').filter(Boolean);
-return selected.map(text => { const [key, second] = text.split(':'); return [Number(key), second.split(',').map(Number)] as const; });
+return selected.map(text => { 
+const [key, second] = text.split(':'); 
+return [Number(key), second.split(',').map(Number)] as const; 
+});
 };
 const extra = new Map(collectMap());
   return OPEN.slice(1).flatMap((omit, i) => {
@@ -93,18 +113,31 @@ const extra = new Map(collectMap());
 
 describe.runIf(process.env.SIM)('capacity', () => {
   it('measures what the kitchen turns at best', async () => {
-    const win = process.env.SIM_STEPS === 'window', fac = process.env.SIM_STEPS === 'factors' || win, bosses = process.env.SIM_STEPS === 'bosses' || fac;
-    const BELLS = (process.env.SIM_BELLS ?? '30,45,60,90').split(',').map(Number), BONUS = (process.env.SIM_BONUS ?? (bosses ? '0,50' : '0,35')).split(',').map(Number);
+    const win = process.env.SIM_STEPS === 'window';
+const  fac = process.env.SIM_STEPS === 'factors' || win;
+const  bosses = process.env.SIM_STEPS === 'bosses' || fac;
+    const BELLS = (process.env.SIM_BELLS ?? '30,45,60,90').split(',').map(Number);
+const  BONUS = (process.env.SIM_BONUS ?? (bosses ? '0,50' : '0,35')).split(',').map(Number);
     const out = bosses
       ? [fac ? `WHAT DECIDES EACH BOSS: fans turned in his bell, from everything open at him, a thing at a time; the cooking show's bonus at ${BONUS.join(' / ')}%`
         : `EACH BOSS, everything before him bought: fans turned at best in his bell, with the cooking show's bonus at ${BONUS.join(' / ')}%`, '']
       : [`THE GONG'S CEILINGS: fans turned at best in a bell of ${BELLS.join(' / ')} s, with the cooking show's bonus at ${BONUS.join(' / ')}%`, ''];
-    if (!bosses) out.push('step'.padEnd(28) + BONUS.map(second => `+${second}%`.padStart(4 + 6 * BELLS.length)).join(''));
+    if (!bosses) {
+out.push('step'.padEnd(28) + BONUS.map(second => `+${second}%`.padStart(4 + 6 * BELLS.length)).join(''));
+}
     const chooseIt = () => {
-if (win) { return windows(); }
-if (fac) { return factors(); }
-if (bosses) { return BOSS_STEPS; }
-if (process.env.SIM_STEPS === 'crew') { return CREW; }
+if (win) { 
+return windows(); 
+}
+if (fac) { 
+return factors(); 
+}
+if (bosses) { 
+return BOSS_STEPS; 
+}
+if (process.env.SIM_STEPS === 'crew') { 
+return CREW; 
+}
 return STEPS;
 };
 for (const step of chooseIt()) {
@@ -121,12 +154,29 @@ for (const step of chooseIt()) {
       const fight = await import('../src/fight');
       const plan = await import('../src/cellarPlan');
       game2.game.tick(0.05);
-      const fight2 = fight.currentFight(), mush = step.beaten > 0;
+      const fight2 = fight.currentFight();
+const  mush = step.beaten > 0;
       // (ready for him: everything full, every machine's ready ones waiting)
-      if (step.empty !== 'front') { fight2.pot = Array(fight.POT_CAP).fill(mush); fight2.counter = Array(fight.COUNTER_CAP).fill(mush); fight2.stall = Array(fight.STALL_CAP).fill(mush); }
-      if (step.empty !== 'ledge') for (const ing of fight.ING) for (const mc of fight2.lines[ing].m) { if (ing === 'mush') mc.ready = fight.mach(ing).cap; else mc.items = Array(fight.mach(ing).cap).fill(1); }
-      game2.player.g.position.x = plan.GONG_PAD.x; game2.player.g.position.z = plan.GONG_PAD.z;
-      const boss = fight.BOSSES[step.beaten], was = { crowd: boss.crowd, bell: boss.bell };
+      if (step.empty !== 'front') { 
+fight2.pot = Array(fight.POT_CAP).fill(mush); 
+fight2.counter = Array(fight.COUNTER_CAP).fill(mush); 
+fight2.stall = Array(fight.STALL_CAP).fill(mush); 
+}
+      if (step.empty !== 'ledge') {
+for (const ing of fight.ING) {
+for (const mc of fight2.lines[ing].m) { 
+if (ing === 'mush') {
+mc.ready = fight.mach(ing).cap;
+} else {
+mc.items = Array(fight.mach(ing).cap).fill(1);
+} 
+}
+}
+}
+      game2.player.g.position.x = plan.GONG_PAD.x; 
+game2.player.g.position.z = plan.GONG_PAD.z;
+      const boss = fight.BOSSES[step.beaten];
+const  was = { crowd: boss.crowd, bell: boss.bell };
       const cells: string[] = [];
       if (bosses && (fac ? step.head : step.crew === 0)) {
         out.push('', `${boss.face} ${boss.name}: ${boss.crowd} fans, ${Math.floor(boss.crowd / 2) + 1} to win, ${boss.bell} s bell${fac ? `; open: crew ${step.crew}` : ''}`);
@@ -136,7 +186,9 @@ for (const step of chooseIt()) {
         const got: number[] = [];
         for (const bell of bosses ? [step.bell ?? was.bell] : BELLS) {
           // (a second on each time: the gong keeps its forecasts for half a second)
-          boss.crowd = 5000; boss.bell = bell; fight2.t += 1;
+          boss.crowd = 5000; 
+boss.bell = bell; 
+fight2.t += 1;
           got.push(fight.forecast(0, { bonus })!.turned);
         }
         cells.push(bosses ? String(got[0]).padStart(8) : got.map(count => String(count).padStart(6)).join('').padStart(4 + 6 * BELLS.length));

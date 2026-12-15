@@ -8,8 +8,15 @@ const dialog = () => document.getElementById('glLost')!;
 const says = () => document.getElementById('glLostWhy')!.textContent;
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
-beforeEach(() => { vi.resetModules(); resetDom(); localStorage.clear(); });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+beforeEach(() => { 
+vi.resetModules(); 
+resetDom(); 
+localStorage.clear(); 
+});
+afterEach(() => { 
+vi.useRealTimers(); 
+vi.restoreAllMocks(); 
+});
 
 describe('the dialog', () => {
   it("says the 3D view couldn't start, in place of the error box, and Reload reloads", async () => {
@@ -38,14 +45,18 @@ describe('the dialog', () => {
 
   it('keeps to one caption of 8 words or fewer', async () => {
     const { GL_SAYS } = await import('../src/errors');
-    for (const text of Object.values(GL_SAYS)) expect(words(text)).toBeLessThanOrEqual(8);
+    for (const text of Object.values(GL_SAYS)) {
+expect(words(text)).toBeLessThanOrEqual(8);
+}
   });
 });
 
 describe('the renderer', () => {
   it("shows the dialog when the browser won't make a 3D view", async () => {
     const three = await import('three');
-    vi.spyOn(three, 'WebGLRenderer').mockImplementation(() => { throw new Error('Error creating WebGL context.'); });
+    vi.spyOn(three, 'WebGLRenderer').mockImplementation(() => { 
+throw new Error('Error creating WebGL context.'); 
+});
     await expect(import('../src/render')).rejects.toThrow('Error creating WebGL context');
     expect(dialog().hidden).toBe(false);
     expect(says()).toBe((await import('../src/errors')).GL_SAYS.start);

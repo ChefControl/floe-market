@@ -23,13 +23,19 @@ export async function ring(save: SaveFixture = {}) {
       at(plan.ROOM_MENUS[tile.menu]);
       game.run(0.1);
       // (the bench's menu opens folded, as its Craft button: tap it open, then the room's tab)
-      if (document.getElementById('shop')!.hidden) document.getElementById('craft')!.click();
+      if (document.getElementById('shop')!.hidden) {
+document.getElementById('craft')!.click();
+}
       document.querySelector<HTMLButtonElement>(`#shopTabs [data-tab="${tile.menu}"]`)?.click();
       // (a computer's list: its price button; a touch screen's cards: pick its card, then buy it)
       const price = document.querySelector<HTMLButtonElement>(`#shopRows [data-tile="${id}"] button.cost`);
-      if (!price) document.querySelector<HTMLButtonElement>(`#shopRows [data-tile="${id}"]`)?.click();
+      if (!price) {
+document.querySelector<HTMLButtonElement>(`#shopRows [data-tile="${id}"]`)?.click();
+}
       const button = price ?? document.querySelector<HTMLButtonElement>('#shopPick .buy');
-      if (!button || button.disabled || (!price && !document.querySelector(`#shopRows [data-tile="${id}"][aria-pressed="true"]`))) throw new Error(`${id} isn't on sale in its menu`);
+      if (!button || button.disabled || (!price && !document.querySelector(`#shopRows [data-tile="${id}"][aria-pressed="true"]`))) {
+throw new Error(`${id} isn't on sale in its menu`);
+}
       button.click();
       game.run(0.1);
       return tile;

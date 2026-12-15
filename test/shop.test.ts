@@ -61,14 +61,17 @@ describe('the upgrade square', () => {
     game.shop.buyMod('training');
     game.run(0.05);
     expect(game.runner.runners[0].speed).toBeCloseTo(3.3 * 1.15);
-    for (let i = 0; i < 7; i++) game.shop.buyMod('training');
+    for (let i = 0; i < 7; i++) {
+game.shop.buyMod('training');
+}
     game.run(0.05);
     expect(game.runner.runners[0].speed).toBeCloseTo(6.6);
   });
 
   it('buys a level with a tap: better products sell for more', async () => {
     const game = await loadGame({ money: 50 });
-    const [at] = game.shop.SHOPS, { C1, SLED } = game.counters;
+    const [at] = game.shop.SHOPS;
+const  { C1, SLED } = game.counters;
     game.placePlayer(at.x, at.z);
     game.run(0.05);
     (elementById('shopRows').children[0] as HTMLButtonElement).click();
@@ -84,7 +87,9 @@ describe('the upgrade square', () => {
   it('marketing brings customers in faster and makes room for more in the queue, up to a limit', async () => {
     const game = await loadGame({ money: 1e9 });
     const { C1 } = game.counters;
-    for (let i = 0; i < 8; i++) expect(game.shop.buyMod('marketing')).toBe(true);
+    for (let i = 0; i < 8; i++) {
+expect(game.shop.buyMod('marketing')).toBe(true);
+}
     expect(game.shop.buyMod('marketing')).toBe(false);
     expect(elementById('toast').textContent).toBe('Marketing: TV ad');
     C1.patience = 1e9;
@@ -97,7 +102,9 @@ describe('the upgrade square', () => {
   it('crew training makes fishing and chopping faster', async () => {
     const slices = async (levels: number) => {
       const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
-      for (let i = 0; i < levels; i++) game.shop.buyMod('training');
+      for (let i = 0; i < levels; i++) {
+game.shop.buyMod('training');
+}
       game.placePlayer(-4.5, -5.2);
       game.run(6);
       return game.stations.pile.count2;
@@ -115,7 +122,9 @@ describe('the upgrade square', () => {
     game.shop.buyMod('specials');
     expect(game.restaurant.platePrice()).toBe(Math.round(300 * 1.25 * 1.6));
     expect(game.counters.TAKEOUT.price).toBe(Math.round(350 * 1.25 * 1.6));
-    for (let i = 0; i < 8; i++) game.shop.buyMod('promo');
+    for (let i = 0; i < 8; i++) {
+game.shop.buyMod('promo');
+}
     expect(elementById('toast').textContent).toBe('Marketing: World famous');
     game.run(0.05);
     expect(rowsText()[1]).toBe('📣Marketing · World famousCustomers +330% · fully upgradedMax');
@@ -123,7 +132,9 @@ describe('the upgrade square', () => {
 
   it('the kitchen crew speeds up the runner too, once the restaurant is open', async () => {
     const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
-    for (let i = 0; i < 8; i++) game.shop.buyMod('crew');
+    for (let i = 0; i < 8; i++) {
+game.shop.buyMod('crew');
+}
     game.run(0.05);
     expect(game.runner.runners[0].speed).toBe(3.3); // not in the market: crew training is the market's
     game.unlocks.applyUnlock({ id: 'sushi', silent: true });
@@ -133,7 +144,9 @@ describe('the upgrade square', () => {
 
   it('the kitchen crew makes the chefs faster, but not the rice: more of that takes more terraces', async () => {
     const game = await loadGame({ tiles: bought('sushi', 'paddy'), money: 1e9, fish: 1, rice: 1 });
-    for (let i = 0; i < 8; i++) game.shop.buyMod('crew');
+    for (let i = 0; i < 8; i++) {
+game.shop.buyMod('crew');
+}
     game.restaurant.sushi.spawnT = Infinity;
     game.runUntil(() => game.restaurant.sushi.slots.some(Boolean), 1.2);
     game.run(16 / 1.15 ** 8 + 0.1);
@@ -145,7 +158,8 @@ describe('the modifier overview', () => {
   it('lists every modifier in play, as a percentage, with the rating counted into customers', async () => {
     const game = await loadGame({ money: 1e9 });
     game.rate(5);
-    game.shop.buyMod('fillets'); game.shop.buyMod('fillets');
+    game.shop.buyMod('fillets'); 
+game.shop.buyMod('fillets');
     game.run(0.05);
     expect([...elementById('mods').children].map(element => element.textContent)).toEqual([
       '🐟Prices+56%', '📣Customers+40%', '💪Speed+0%', // ★5 brings them in ×1.4
@@ -171,7 +185,8 @@ describe('the modifier overview', () => {
 
   it('keeps upgrade levels across a reload, and converts test builds that had price tiles', async () => {
     const g1 = await loadGame({ tiles: bought('runner'), money: 1e9 });
-    g1.shop.buyMod('marketing'); g1.shop.buyMod('training');
+    g1.shop.buyMod('marketing'); 
+g1.shop.buyMod('training');
     const g2 = await loadGame(localStorage.getItem('floe-market-v1')!);
     expect(g2.economy.mods).toMatchObject({ marketing: 1, training: 1 });
     const old = g2.saveMod.migrate({ v: 4, tiles: [{ id: 'steak', level: 3 }, { id: 'menu', level: 2 }], mods: { crew: 99 } });

@@ -68,14 +68,17 @@ const LESSONS: Lesson[] = [
 const KEY = 'floe-market-tutorial';
 // Forgets what this device has learnt (the demo build, which keeps nothing, so every visit starts over).
 export function forgetLessons() {
-  try { localStorage.removeItem(KEY); } catch { 
+  try { 
+localStorage.removeItem(KEY); 
+} catch { 
 // storage unavailable: there's nothing kept
  }
 }
 
 const READ = 9;
 
-const GLANCE = 7, SETTLE = 7;
+const GLANCE = 7;
+const  SETTLE = 7;
 
 const CHEER = 4;
 
@@ -124,9 +127,15 @@ const harpoon = () => tiles.find(tile => tile.id === 'turret')!;
 const reached = (goal2: Goal | null) => (goal2 && wallet.money >= goal2.need ? goal2.spot : null);
 const firstLocked = () => onOffer().find(locked) ?? null;
 
-const hold = () => { if (touchBuy()) { return 'Stand on it and hold 🛒'; }
-if (buyButtonShown()) { return 'Stand on it and hold E or 🛒'; }
-return 'Stand on it and hold E'; };
+const hold = () => { 
+if (touchBuy()) { 
+return 'Stand on it and hold 🛒'; 
+}
+if (buyButtonShown()) { 
+return 'Stand on it and hold E or 🛒'; 
+}
+return 'Stand on it and hold E'; 
+};
 
 let cash0 = 0;
 const from = { x: 0, z: 0 };
@@ -145,7 +154,8 @@ const served = () => currentFight().beaten > 0 || currentFight().earned.length >
 
 const PREP = ['rice', 'fish'] as const;
 type PrepLine = typeof PREP[number];
-const RAW = { rice: 'rice', fish: 'fish' }, READIED = { rice: 'rrice', fish: 'cfish' };
+const RAW = { rice: 'rice', fish: 'fish' };
+const  READIED = { rice: 'rrice', fish: 'cfish' };
 const LINE = {
   rice: { put: 'Put the rice on the rack', ready: (scale2: number) => `It dries in ${scale2} seconds`, wait: 'Drying', take: 'Take the dried rice' },
   fish: { put: 'Put the fish in the barrel', ready: (scale2: number) => `Salt cures it in ${scale2} seconds`, wait: 'Salting', take: 'Take the salted fish' },
@@ -154,51 +164,75 @@ const LINE = {
 const readyOf = (factor: PrepLine) => carried(READIED[factor]) + currentFight().pantry[factor];
 // A line's machines: how many are in them still going and ready, and seconds until the next is ready.
 function inLine(factor: PrepLine) {
-  let going = 0, ready = 0, next = Infinity;
+  let going = 0;
+let  ready = 0;
+let  next = Infinity;
   const machineKind = mach(factor);
   for (const machine2 of currentFight().lines[factor].m) {
     const distance = doneCount(factor, machine2);
-    ready += distance; going += machine2.items.length - distance;
-    for (const item of machine2.items) if (item < 1) next = Math.min(next, (1 - item) * machineKind.time);
+    ready += distance; 
+going += machine2.items.length - distance;
+    for (const item of machine2.items) {
+if (item < 1) {
+next = Math.min(next, (1 - item) * machineKind.time);
+}
+}
   }
   return { going, ready, next };
 }
 
 function prepping(): { at: Spot; say: [string, string?] } | null {
   const short = PREP.filter(factor => readyOf(factor) < PER_BATCH);
-  if (!short.length) return null;
+  if (!short.length) {
+return null;
+}
   const machine = (factor: PrepLine) => down(machinePad(factor, 0, currentFight().lines[factor].n));
   for (const factor of PREP) {
-    if (carried(RAW[factor]) && lineRoom(factor) > 0) return { at: machine(factor), say: [LINE[factor].put, LINE[factor].ready(mach(factor).time)] };
+    if (carried(RAW[factor]) && lineRoom(factor) > 0) {
+return { at: machine(factor), say: [LINE[factor].put, LINE[factor].ready(mach(factor).time)] };
+}
   }
   for (const factor2 of short) {
     const left = inLine(factor2);
     if (readyOf(factor2) + left.going + left.ready + carried(RAW[factor2]) < PER_BATCH) {
       const has = (object: PrepLine) => readyOf(object) + inLine(object).going + inLine(object).ready + carried(RAW[object]) > 0;
       const chooseSay = (): [string, (string | undefined)?] => {
-if (has(factor2)) { return [`Grab more ${factor2}`, `The pot needs ${PER_BATCH}`]; }
-if (has(PREP.find(object => object !== factor2)!)) { return [`Now grab ${factor2} too`, 'Soup needs both']; }
+if (has(factor2)) { 
+return [`Grab more ${factor2}`, `The pot needs ${PER_BATCH}`]; 
+}
+if (has(PREP.find(object => object !== factor2)!)) { 
+return [`Now grab ${factor2} too`, 'Soup needs both']; 
+}
 return [`Grab ${factor2} from this tray`, 'Soup needs rice and fish'];
 };
 const say: [string, string?] = chooseSay();
       return { at: down(BIN_PADS[factor2]), say };
     }
   }
-  for (const factor3 of short) if (inLine(factor3).ready) return { at: machine(factor3), say: [LINE[factor3].take] };
+  for (const factor3 of short) {
+if (inLine(factor3).ready) {
+return { at: machine(factor3), say: [LINE[factor3].take] };
+}
+}
   for (const factor4 of short) {
     const left2 = inLine(factor4);
-    if (left2.going) return { at: machine(factor4), say: [`${LINE[factor4].wait}… ${Math.max(1, Math.ceil(left2.next))} s`, 'Then take it out'] };
+    if (left2.going) {
+return { at: machine(factor4), say: [`${LINE[factor4].wait}… ${Math.max(1, Math.ceil(left2.next))} s`, 'Then take it out'] };
+}
   }
   return null;
 }
 // The practice fight's been due in this game (so its being over means it was won).
 let practised = false;
 
-let readyAt = -Infinity, ready = false;
+let readyAt = -Infinity;
+let  ready = false;
 function gongReady() {
   const second = nextBoss();
   // (rung already, the boss waiting on a local fight: fight.ts's F.called)
-  if (!second || currentFight().rush || currentFight().called) return false;
+  if (!second || currentFight().rush || currentFight().called) {
+return false;
+}
   if (currentFight().t < readyAt || currentFight().t - readyAt >= 1) {
     readyAt = currentFight().t;
     const forecast2 = forecast();
@@ -216,10 +250,18 @@ const atPot = () => d2xz(player.g.position, POT_PAD) < POT_PAD.r * POT_PAD.r;
 const cookKey = () => (touchBuy() ? 'Tap Cook' : 'Press E or Cook');
 
 function bowling(): { at: Spot; say: [string, string?] } | null {
-  if (holding('bowl')) return { at: down(BAR_PAD), say: ['Set the bowls out here', 'Walk in through the kitchen door'] };
-  if (currentFight().slide) return null;
-  if (currentFight().counter.length) return { at: down(COUNTER_PAD), say: ['Pick up the bowls'] };
-  if (currentFight().pot.length) return { at: down(COUNTER_PAD), say: ['Bowls come out here'] };
+  if (holding('bowl')) {
+return { at: down(BAR_PAD), say: ['Set the bowls out here', 'Walk in through the kitchen door'] };
+}
+  if (currentFight().slide) {
+return null;
+}
+  if (currentFight().counter.length) {
+return { at: down(COUNTER_PAD), say: ['Pick up the bowls'] };
+}
+  if (currentFight().pot.length) {
+return { at: down(COUNTER_PAD), say: ['Bowls come out here'] };
+}
   return null;
 }
 
@@ -227,10 +269,13 @@ const loop = () => bowling() ?? (canCook() ? { at: down(POT_PAD), say: ['Bring i
 
 const wonFight = () => (currentFight().beaten > 0 || (practised && !currentFight().practice)) && !cardUp();
 
-let inFight = false, lost = false;
+let inFight = false;
+let  lost = false;
 
-const target = () => { const rushNow = currentFight().rush;
-return (rushNow ? toBeat(bossOf(rushNow.boss), rushNow.n) : 0); };
+const target = () => { 
+const rushNow = currentFight().rush;
+return (rushNow ? toBeat(bossOf(rushNow.boss), rushNow.n) : 0); 
+};
 
 const STEPS: Step[] = [
   {
@@ -261,7 +306,9 @@ const STEPS: Step[] = [
     goal: () => {
       const collectMap = () => {
 const result = [];
-for (const mod of MODS.filter(mod => mod.stage === 1 && modOffered(mod.id))) { result.push(modCost(mod.id) ?? Infinity); }
+for (const mod of MODS.filter(mod => mod.stage === 1 && modOffered(mod.id))) { 
+result.push(modCost(mod.id) ?? Infinity); 
+}
 return result;
 };
 const need = Math.min(...collectMap());
@@ -281,7 +328,10 @@ const need = Math.min(...collectMap());
   },
   {
     id: 'stars', after: 'buy', read: READ, later: true,
-    at: () => { const tile = firstLocked(); return tile ? { x: tile.x, y: tile.y ?? FY, z: tile.z, r: 0 } : null; },
+    at: () => { 
+const tile = firstLocked(); 
+return tile ? { x: tile.x, y: tile.y ?? FY, z: tile.z, r: 0 } : null; 
+},
     say: () => [`Opens at ★${firstLocked()?.stars?.toFixed(1) ?? ''}`, 'Serve customers quickly for better reviews'],
     known: () => stage.n > 1 || tiles.some(tile => !!tile.stars && (tile.open || tile.done)),
   },
@@ -341,12 +391,18 @@ const need = Math.min(...collectMap());
     
     id: 'cook', stage: 3, after: 'fed', stay: true, later: true,
     at: () => (canShow() && !currentFight().rush && (gongReady() || !!currentFight().show) ? down(POT_PAD) : null),
-    say: () => { const chooseSay2 = (): [string, (string | undefined)?] => {
-if (!atPot()) { return ['Cook a bonus pot first', `Bigger pots for ${BONUS_S} seconds`]; }
-if (currentFight().show) { return ['Carry on your cooking game', cookKey()]; }
+    say: () => { 
+const chooseSay2 = (): [string, (string | undefined)?] => {
+if (!atPot()) { 
+return ['Cook a bonus pot first', `Bigger pots for ${BONUS_S} seconds`]; 
+}
+if (currentFight().show) { 
+return ['Carry on your cooking game', cookKey()]; 
+}
 return [touchBuy() ? 'Tap Cook to start' : 'Press E to start', 'Good cooking makes bigger pots'];
 };
-return (chooseSay2()); },
+return (chooseSay2()); 
+},
     done: () => showsDone.n > 0, known: () => currentFight().bonus.t > 0 || !!currentFight().show,
   },
   {
@@ -354,20 +410,34 @@ return (chooseSay2()); },
     
     
     id: 'gong', stage: 3, after: 'fed',
-    at: () => { const rushNow = currentFight().rush;
+    at: () => { 
+const rushNow = currentFight().rush;
 const chooseAt = (): Spot | null => {
-if (rushNow?.done) { return down(WATCH); }
-if (!rushNow && gongReady()) { return down(GONG_PAD); }
+if (rushNow?.done) { 
+return down(WATCH); 
+}
+if (!rushNow && gongReady()) { 
+return down(GONG_PAD); 
+}
 return loop()?.at ?? (rushNow ? down(BAR_PAD) : null);
 };
-return (chooseAt()); },
+return (chooseAt()); 
+},
     say: () => {
       const rushNow = currentFight().rush;
-if (rushNow?.done) return ['Go watch the fight', 'Stand on the 👁️ spot'];
-      if (rushNow) return ['Feed his fans to win them', `Win ${target()} before the 🔔 rings`];
+if (rushNow?.done) {
+return ['Go watch the fight', 'Stand on the 👁️ spot'];
+}
+      if (rushNow) {
+return ['Feed his fans to win them', `Win ${target()} before the 🔔 rings`];
+}
       // (rung during a local fight: he walks in once it's over)
-      if (currentFight().called) return ['He walks in after this fight', loop()?.say[0] ?? 'Keep the stall full'];
-      if (gongReady()) return ['Ring the gong for a fight', 'A rival brings his own fans'];
+      if (currentFight().called) {
+return ['He walks in after this fight', loop()?.say[0] ?? 'Keep the stall full'];
+}
+      if (gongReady()) {
+return ['Ring the gong for a fight', 'A rival brings his own fans'];
+}
       return [lost ? 'Fill the stall, then try again' : 'Fill the stall for a fight', loop()?.say[0]];
     },
     done: wonFight, known: () => currentFight().beaten > 0,
@@ -376,9 +446,13 @@ if (rushNow?.done) return ['Go watch the fight', 'Stand on the 👁️ spot'];
     // its prize spent at the shop counter (the hands its card says to hire): the last of the basics
     id: 'bench', stage: 3, after: 'gong', stay: true, at: () => down({ ...BENCH_PAD, r: 0.95 }),
     say: () => {
-      if (!atSquare()) return ['Spend your prize here', currentFight().hires.washer || currentFight().hires.salter ? 'At the shop counter' : 'Hire a washer and salter'];
+      if (!atSquare()) {
+return ['Spend your prize here', currentFight().hires.washer || currentFight().hires.salter ? 'At the shop counter' : 'Hire a washer and salter'];
+}
       // (on a touch screen the shop's tree opens folded, as its Shop button, and folds there with its ✕ on a computer too)
-      if (document.getElementById('craft')?.hidden === false) return [touchBuy() ? 'Tap Shop' : 'Click Shop', 'Then pick an upgrade'];
+      if (document.getElementById('craft')?.hidden === false) {
+return [touchBuy() ? 'Tap Shop' : 'Click Shop', 'Then pick an upgrade'];
+}
       return ['Pick an upgrade', touchBuy() ? 'Tap one, then Buy' : 'Click a lit one to buy it'];
     },
     done: boughtBelow, known: boughtBelow,
@@ -398,34 +472,51 @@ let saving: Step | null = null;
 
 let fromDevice = false;
 
-export function olderGame() { const collectMap2 = () => {
+export function olderGame() { 
+const collectMap2 = () => {
 const result = [];
-for (const step of STEPS.filter(step => step.known())) { result.push(step.id); }
+for (const step of STEPS.filter(step => step.known())) { 
+result.push(step.id); 
+}
 return result;
 };
-learn(collectMap2()); }
+learn(collectMap2()); 
+}
 
 export function loadLessons(ids: readonly unknown[] | null) {
-  if (!ids) { olderGame(); return; }
+  if (!ids) { 
+olderGame(); 
+return; 
+}
   learn(ids);
   const below = STEPS.filter(step => step.stage === BELOW_STEP_STAGE_VALUE);
   const collectMap4 = () => {
 const result = [];
-for (const step of STEPS.filter(step => NEWER.includes(step.id) && step.known())) { result.push(step.id); }
+for (const step of STEPS.filter(step => NEWER.includes(step.id) && step.known())) { 
+result.push(step.id); 
+}
 return result;
 };
 const collectMap3 = () => {
 const result = [];
-for (const step of below.filter(step => step.known())) { result.push(step.id); }
+for (const step of below.filter(step => step.known())) { 
+result.push(step.id); 
+}
 return result;
 };
-if (!below.some(step => ids.includes(step.id))) learn(collectMap3());
+if (!below.some(step => ids.includes(step.id))) {
+learn(collectMap3());
+}
   // (and one from before the arriving and fans cards, which came later, skips them if it's served soup)
-  else if (!NEWER.some(id => ids.includes(id))) learn(collectMap4());
+  else if (!NEWER.some(id => ids.includes(id))) {
+learn(collectMap4());
+}
 }
 
 function store() {
-  try { localStorage.setItem(KEY, JSON.stringify([...learnt])); } catch { 
+  try { 
+localStorage.setItem(KEY, JSON.stringify([...learnt])); 
+} catch { 
 // storage unavailable: the save still has it
  }
 }
@@ -435,14 +526,28 @@ export function learn(ids: readonly unknown[]) {
     // read on first use, so a save's lessons (loaded before the first tick) add to the device's rather than replace them
     fromDevice = true;
     let mine: unknown = [];
-    try { mine = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { 
+    try { 
+mine = JSON.parse(localStorage.getItem(KEY) ?? '[]'); 
+} catch { 
 // storage unavailable or garbled
  }
-    if (Array.isArray(mine)) for (const id of mine) if (typeof id === "string" && LESSONS.includes(id as Lesson)) learnt.add(id as Lesson);
+    if (Array.isArray(mine)) {
+for (const id of mine) {
+if (typeof id === "string" && LESSONS.includes(id as Lesson)) {
+learnt.add(id as Lesson);
+}
+}
+}
   }
   const size2 = learnt.size;
-  for (const id of ids) if (LESSONS.includes(id as Lesson)) learnt.add(id as Lesson);
-  if (learnt.size !== size2) store();
+  for (const id of ids) {
+if (LESSONS.includes(id as Lesson)) {
+learnt.add(id as Lesson);
+}
+}
+  if (learnt.size !== size2) {
+store();
+}
 }
 
 export const learntLessons = () => LESSONS.filter(id => learnt.has(id));
@@ -460,9 +565,15 @@ export const cellarKnown = () => STEPS.every(step => step.stage !== CELLAR_KNOWN
 let cheer = 0;
 // The banner for the last of the basics learnt: only ever by playing, never for a game that knew them already.
 function complete(count: number) {
-  if (count === COMPLETE_COUNT && currentFight().beaten === 0) banner('Well done', 'Tutorial complete', `Now take on ${BOSSES[0].name} ${BOSSES[0].face}`);
-  else if (count === COMPLETE_COUNT) banner('Well done', 'Tutorial complete', 'Four more bosses to go');
-  else banner('Well done', 'Tutorial complete', 'The rest is up to you. Go make it big!');
+  if (count === COMPLETE_COUNT && currentFight().beaten === 0) {
+banner('Well done', 'Tutorial complete', `Now take on ${BOSSES[0].name} ${BOSSES[0].face}`);
+}
+  else if (count === COMPLETE_COUNT) {
+banner('Well done', 'Tutorial complete', 'Four more bosses to go');
+}
+  else {
+banner('Well done', 'Tutorial complete', 'The rest is up to you. Go make it big!');
+}
   confetti();
   unlock();
   cheer = CHEER;
@@ -472,24 +583,43 @@ function complete(count: number) {
 function finish(step: Step) {
   learn([step.id]);
   const count = step.stage ?? 1;
-  if (!step.later && STEPS.every(step2 => (step2.stage ?? 1) !== count || !!step2.later || learnt.has(step2.id))) complete(count);
+  if (!step.later && STEPS.every(step2 => (step2.stage ?? 1) !== count || !!step2.later || learnt.has(step2.id))) {
+complete(count);
+}
 }
 // A price, in the goal's money (rounded up; what's saved so far, `held`, rounded down).
 const cost = ({ goal2, value, held = false }: { goal2: Goal; value: number; held?: boolean }) => (goal2.inChips ? chips({ dollars: value, up: !held }) : price(value));
 
 
 export function updTutorial(dt: number) {
-  if (!fromDevice) learn([]); // reads in what the device knows
-  if (currentFight().practice) practised = true;
+  if (!fromDevice) {
+learn([]);
+} // reads in what the device knows
+  if (currentFight().practice) {
+practised = true;
+}
   // (the tutorial's fight ending, still to win: lost)
-  if (currentFight().rush) inFight = true;
-  else if (inFight) { inFight = false; lost = !(currentFight().beaten > 0 || (practised && !currentFight().practice)); }
+  if (currentFight().rush) {
+inFight = true;
+}
+  else if (inFight) { 
+inFight = false; 
+lost = !(currentFight().beaten > 0 || (practised && !currentFight().practice)); 
+}
   // (the stage-up has the banner to itself)
-  if (cheer > 0 && (cheer -= dt) <= 0 && !staging()) banner(null);
+  if (cheer > 0 && (cheer -= dt) <= 0 && !staging()) {
+banner(null);
+}
   const now2 = lesson.now;
-  if (now2 && (now2.done?.() || (now2.read && lesson.viewed >= now2.read))) finish(now2);
+  if (now2 && (now2.done?.() || (now2.read && lesson.viewed >= now2.read))) {
+finish(now2);
+}
   // anything bought before its turn counts when its turn comes, in order (and anything done in the cellar, down there)
-  for (const step of STEPS) if ((step.goal || (step.stage === UPD_TUTORIAL_STEP_STAGE_VALUE && live(step))) && step.done && due(step) && step.done()) finish(step);
+  for (const step of STEPS) {
+if ((step.goal || (step.stage === UPD_TUTORIAL_STEP_STAGE_VALUE && live(step))) && step.done && due(step) && step.done()) {
+finish(step);
+}
+}
   // what's to save up for next: said once as it starts, and shown by the cash
   const step2 = STEPS.find(step3 => step3.goal && due(step3) && live(step3)) ?? null;
   lesson.goal = step2?.goal!() ?? null;
@@ -501,9 +631,13 @@ export function updTutorial(dt: number) {
   }
   const step3 = next();
   if (step3 !== lesson.now) {
-    lesson.now = step3; lesson.viewed = 0;
-    from.x = player.g.position.x; from.z = player.g.position.z;
-    if (step3?.id === 'cash') cash0 = wallet.money + wallet.inFlight;
+    lesson.now = step3; 
+lesson.viewed = 0;
+    from.x = player.g.position.x; 
+from.z = player.g.position.z;
+    if (step3?.id === 'cash') {
+cash0 = wallet.money + wallet.inFlight;
+}
   }
 }
 
@@ -521,8 +655,11 @@ const ringLo = new Mesh(new RingGeometry(1, 1.14, 40), ringMat);
 export const guide = new Group();
 
 const [arrow, ring, ringHiMat] = quietly(() => {
-  const group = new Group(), group2 = new Group(), material = new MeshBasicMaterial({ color: GOLD, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false });
-  const ah = guideArrow(GOLD).mesh({ cast: false }), rh = new Mesh(softRing(), material);
+  const group = new Group();
+const  group2 = new Group();
+const  material = new MeshBasicMaterial({ color: GOLD, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false });
+  const ah = guideArrow(GOLD).mesh({ cast: false });
+const  rh = new Mesh(softRing(), material);
   group.add(arrowLo, ah);
   group2.add(ringLo, rh);
   detail(arrowLo, ah);
@@ -535,26 +672,41 @@ guide.add(arrow, ring);
 guide.visible = false;
 scene.add(guide);
 
-const TIP = 1.2, OVER = 2.1;
+const TIP = 1.2;
+const  OVER = 2.1;
 
-const bubble = document.getElementById('coach')!, head = bubble.querySelector('b')!, more = bubble.querySelector('small')!;
-const dir = bubble.querySelector<HTMLElement>('.dir')!, stars = document.getElementById('stars')!, power = document.getElementById('power')!;
+const bubble = document.getElementById('coach')!;
+const  head = bubble.querySelector('b')!;
+const  more = bubble.querySelector('small')!;
+const dir = bubble.querySelector<HTMLElement>('.dir')!;
+const  stars = document.getElementById('stars')!;
+const  power = document.getElementById('power')!;
 
-let factor = 0, time2 = 0, drawn: Step | null = null, said = '';
+let factor = 0;
+let  time2 = 0;
+let  drawn: Step | null = null;
+let  said = '';
 const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-const goalEl = document.getElementById('goal')!, goalIc = document.getElementById('goalIc')!;
-const goalName = document.getElementById('goalName')!, goalN = document.getElementById('goalN')!;
+const goalEl = document.getElementById('goal')!;
+const  goalIc = document.getElementById('goalIc')!;
+const goalName = document.getElementById('goalName')!;
+const  goalN = document.getElementById('goalN')!;
 const goalBar = document.getElementById('goalBar')!;
 let goalShown = '';
 // The goal by the cash: what's being saved up for, how much so far, and a bar filling up; gold once it's there.
 function drawGoal() {
-  const goal2 = lesson.goal, have = Math.max(0, Math.floor(wallet.money));
+  const goal2 = lesson.goal;
+const  have = Math.max(0, Math.floor(wallet.money));
   const key = goal2 ? `${goal2.icon}${goal2.name}${goal2.need}|${Math.min(have, goal2.need)}` : '';
-  if (key === goalShown) return;
+  if (key === goalShown) {
+return;
+}
   goalShown = key;
   goalEl.hidden = !goal2;
-  if (!goal2) return;
+  if (!goal2) {
+return;
+}
   const ready = have >= goal2.need;
   goalIc.textContent = goal2.icon;
   goalName.textContent = goal2.name;
@@ -571,8 +723,12 @@ const panelUp = () => PANELS.some(element => element && !element.hidden);
 
 export function drawTutorial(dt: number) {
   drawGoal();
-  const now2 = lesson.now, spot = now2?.at();
-  if (now2 !== drawn) { drawn = now2; factor = 0; }
+  const now2 = lesson.now;
+const  spot = now2?.at();
+  if (now2 !== drawn) { 
+drawn = now2; 
+factor = 0; 
+}
   // standing there doing it, the arrow and the bubble step aside, unless what to do there needs saying
   const there = !!now2 && !!spot && !now2.stay && d2xz(player.g.position, spot) < spot.r * spot.r;
   const on = !!now2 && !!spot && !there && !panelUp();
@@ -582,8 +738,11 @@ export function drawTutorial(dt: number) {
   bubble.hidden = !on;
   stars.classList.toggle('teach', on && now2.id === 'stars');
   power.classList.toggle('teach', on && now2.id === 'fed');
-  if (!on) return;
-  const calm = still(), bob = calm ? 0 : Math.sin(time2 * 4) * 0.12;
+  if (!on) {
+return;
+}
+  const calm = still();
+const  bob = calm ? 0 : Math.sin(time2 * 4) * 0.12;
   // easing out with a little overshoot, like the pop-in (pop.ts)
   const pop = 1 + 2.7 * (factor - 1) ** 3 + 1.7 * (factor - 1) ** 2;
   guide.position.set(spot.x, spot.y, spot.z);
@@ -596,19 +755,31 @@ export function drawTutorial(dt: number) {
   ringMat.opacity = ringHiMat.opacity = calm ? 0.7 : 0.55 + Math.sin(time2 * 4) * 0.2;
 
   const [title, line = ''] = now2.say();
-  if (title + line !== said) { said = title + line; head.textContent = title; more.textContent = line; more.hidden = !line; }
+  if (title + line !== said) { 
+said = title + line; 
+head.textContent = title; 
+more.textContent = line; 
+more.hidden = !line; 
+}
   const object = onScreen({ x: spot.x, y: spot.y + tip + 1.1, z: spot.z });
-  if (object.inView && (!now2.moved || d2xz(player.g.position, from) > 0.3 * 0.3)) lesson.viewed += dt;
+  if (object.inView && (!now2.moved || d2xz(player.g.position, from) > 0.3 * 0.3)) {
+lesson.viewed += dt;
+}
   bubble.classList.toggle('edge', !object.inView);
   // the whole bubble stays on the screen (at the edge, with room for its badge)
-  const bw = bubble.offsetWidth / 2, bh = bubble.offsetHeight / 2, model = object.inView ? 8 : 22;
+  const bw = bubble.offsetWidth / 2;
+const  bh = bubble.offsetHeight / 2;
+const  model = object.inView ? 8 : 22;
   const x = Math.min(Math.max(object.x, bw + model), viewSize.w - bw - model);
   let y = object.y;
-  if (object.inView) y = Math.max(y, bh * 2 + model); // over the arrow, it sits above the point
+  if (object.inView) {
+y = Math.max(y, bh * 2 + model);
+} // over the arrow, it sits above the point
   else {
     y = Math.min(Math.max(y, bh + model), viewSize.h - bh - model);
     // the badge goes where the way out of the bubble meets its rim
-    const cosine = Math.cos(object.angle), sn = Math.sin(object.angle);
+    const cosine = Math.cos(object.angle);
+const  sn = Math.sin(object.angle);
     const radius = Math.min(bw / Math.max(Math.abs(cosine), 1e-6), bh / Math.max(Math.abs(sn), 1e-6));
     dir.style.transform = `translate(${Math.round(cosine * radius)}px, ${Math.round(sn * radius)}px) rotate(${object.angle}rad)`;
   }

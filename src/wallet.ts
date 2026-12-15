@@ -11,5 +11,7 @@ export const wallet = {
 export function addMoney(value: number) {
   wallet.money += value;
   wallet.bumpT = 0.12;
-  if (wallet.money > wallet.best) wallet.best = wallet.money;
+  if (wallet.money > wallet.best) {
+wallet.best = wallet.money;
+}
 }

@@ -30,12 +30,27 @@ float swell(vec2 p, float t) {
 
 export function seaGeometry(width2: number, distance: number) {
   const geometry = new PlaneGeometry(width2, distance, Math.round(width2 / 0.9), Math.round(distance / 0.9));
-  const point = geometry.attributes.position, sx = width2 / Math.round(width2 / 0.9), sy = distance / Math.round(distance / 0.9);
+  const point = geometry.attributes.position;
+const  sx = width2 / Math.round(width2 / 0.9);
+const  sy = distance / Math.round(distance / 0.9);
   for (let i = 0; i < point.count; i++) {
-    const x = point.getX(i), y = point.getY(i), edgeX = Math.abs(Math.abs(x) - width2 / 2) <= EDGE_X_THRESHOLD, edgeY = Math.abs(Math.abs(y) - distance / 2) <= EDGE_Y_THRESHOLD;
+    const x = point.getX(i);
+const  y = point.getY(i);
+const  edgeX = Math.abs(Math.abs(x) - width2 / 2) <= EDGE_X_THRESHOLD;
+const  edgeY = Math.abs(Math.abs(y) - distance / 2) <= EDGE_Y_THRESHOLD;
     // (the dice are thrown for a point on an edge all the same, so the scenery after it comes out as it always has)
-    if (!edgeX) { const count2 = jitter(-0.3, 0.3) * sx; if (!edgeY) point.setX(i, x + count2); }
-    if (!edgeY) { const count3 = jitter(-0.3, 0.3) * sy; if (!edgeX) point.setY(i, y + count3); }
+    if (!edgeX) { 
+const count2 = jitter(-0.3, 0.3) * sx; 
+if (!edgeY) {
+point.setX(i, x + count2);
+} 
+}
+    if (!edgeY) { 
+const count3 = jitter(-0.3, 0.3) * sy; 
+if (!edgeX) {
+point.setY(i, y + count3);
+} 
+}
   }
   return geometry;
 }
@@ -102,24 +117,46 @@ const ringMesh = quietly(() => {
 export function foamRing(radius: number) {
   const at = new Object3D();
   // the scenery's dice, as many as the ring's own mesh and material once took, so what's built after looks the same
-  for (let i = 0; i < FOAM_RING_STEP_COUNT; i++) Math.random();
+  for (let i = 0; i < FOAM_RING_STEP_COUNT; i++) {
+Math.random();
+}
   rings.push({ at, r: radius, ph: jitter(0, 6) });
   return at;
 }
-const flat = new Matrix4().makeRotationX(-Math.PI / 2), m4 = new Matrix4(), size = new Vector3(), fade = new Color();
-const showing = (object: Object3D) => { for (let index: Object3D | null = object; index; index = index.parent) if (!index.visible) return false; return object.parent !== null; };
+const flat = new Matrix4().makeRotationX(-Math.PI / 2);
+const  m4 = new Matrix4();
+const  size = new Vector3();
+const  fade = new Color();
+const showing = (object: Object3D) => { 
+for (let index: Object3D | null = object; index; index = index.parent) {
+if (!index.visible) {
+return false;
+}
+} 
+return object.parent !== null; 
+};
 
 
 
 const cloudTex = quietly(() => canvasTex(256, 256, (context, width2, height) => {
-  context.fillStyle = '#fff'; context.fillRect(0, 0, width2, height);
+  context.fillStyle = '#fff'; 
+context.fillRect(0, 0, width2, height);
   for (let i = 0; i < CLOUD_TEX_STEP_COUNT; i++) {
-    const x = jitter(0, width2), y = jitter(0, height), radius = jitter(34, 70);
-    for (const dx of [-width2, 0, width2]) for (const dy of [-height, 0, height]) {
+    const x = jitter(0, width2);
+const  y = jitter(0, height);
+const  radius = jitter(34, 70);
+    for (const dx of [-width2, 0, width2]) {
+for (const dy of [-height, 0, height]) {
       const canvasGradient = context.createRadialGradient(x + dx, y + dy, radius * 0.2, x + dx, y + dy, radius);
-      canvasGradient.addColorStop(0, 'rgba(0,0,0,.55)'); canvasGradient.addColorStop(0.6, 'rgba(0,0,0,.35)'); canvasGradient.addColorStop(1, 'rgba(0,0,0,0)');
-      context.fillStyle = canvasGradient; context.beginPath(); context.ellipse(x + dx, y + dy, radius * 1.4, radius, 0.4, 0, 7); context.fill();
+      canvasGradient.addColorStop(0, 'rgba(0,0,0,.55)'); 
+canvasGradient.addColorStop(0.6, 'rgba(0,0,0,.35)'); 
+canvasGradient.addColorStop(1, 'rgba(0,0,0,0)');
+      context.fillStyle = canvasGradient; 
+context.beginPath(); 
+context.ellipse(x + dx, y + dy, radius * 1.4, radius, 0.4, 0, 7); 
+context.fill();
     }
+}
   }
 }));
 cloudTex.tex.wrapS = cloudTex.tex.wrapT = RepeatWrapping;
@@ -151,7 +188,9 @@ export function cloudShadows(y: number, size?: { w: number; d: number }) {
   sheet.position.y = y;
   sheet.renderOrder = 5;
   sheet.frustumCulled = false;
-  if (!size) sheets.push(sheet); // the big one follows the camera; one `size` across stays over what it's laid on
+  if (!size) {
+sheets.push(sheet);
+} // the big one follows the camera; one `size` across stays over what it's laid on
   return sheet;
 }
 
@@ -160,8 +199,11 @@ export function updSea(time2: number, at: Vector3) {
   time.value = time2;
   let count2 = 0;
   for (const ring of rings) {
-    if (count2 === RINGS || !showing(ring.at)) continue;
-    const sine = Math.sin(time2 * 1.4 + ring.ph), scale2 = ring.r * (1.06 + 0.07 * sine);
+    if (count2 === RINGS || !showing(ring.at)) {
+continue;
+}
+    const sine = Math.sin(time2 * 1.4 + ring.ph);
+const  scale2 = ring.r * (1.06 + 0.07 * sine);
     ring.at.updateWorldMatrix(true, false);
     ringMesh.setMatrixAt(count2, m4.copy(ring.at.matrixWorld).multiply(flat).scale(size.setScalar(scale2)));
     ringMesh.setColorAt(count2++, fade.setScalar(0.45 + 0.25 * sine));
@@ -172,6 +214,9 @@ export function updSea(time2: number, at: Vector3) {
   ringMesh.instanceColor!.needsUpdate = true;
   focus.value.copy(at);
   drift.value.set(time2 * 0.006, time2 * 0.0035, 0);
-  for (const sheet2 of sheets) { sheet2.position.x = at.x; sheet2.position.z = at.z; }
+  for (const sheet2 of sheets) { 
+sheet2.position.x = at.x; 
+sheet2.position.z = at.z; 
+}
 }
 

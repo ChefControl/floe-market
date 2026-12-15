@@ -18,14 +18,24 @@ async function atPot() {
   game2.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
   
   
-  fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 }; fight.currentFight().cookT = 1e9;
+  fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 }; 
+fight.currentFight().cookT = 1e9;
   game2.run(0.1);
   
   const film = () => {
-    if (show.showCam.k <= 0) return;
-    render.camera.position.copy(show.showCam.pos); render.camera.lookAt(show.showCam.look); render.camera.updateMatrixWorld();
+    if (show.showCam.k <= 0) {
+return;
+}
+    render.camera.position.copy(show.showCam.pos); 
+render.camera.lookAt(show.showCam.look); 
+render.camera.updateMatrixWorld();
   };
-  const run = (scale2: number) => { for (let time = 0; time < scale2 - 1e-9; time += 1 / 60) { game2.game.tick(1 / 60); film(); } };
+  const run = (scale2: number) => { 
+for (let time = 0; time < scale2 - 1e-9; time += 1 / 60) { 
+game2.game.tick(1 / 60); 
+film(); 
+} 
+};
   const key = (type: 'keydown' | 'keyup') => window.dispatchEvent(new KeyboardEvent(type, { code: 'Space', cancelable: true }));
   const ptr = ({ type, x, y, on = 'showPlay' }: { type: string; x: number; y: number; on?: string }) => elementById(on).dispatchEvent(new PointerEvent(type, { pointerId: 5, clientX: x, clientY: y, bubbles: true }));
   
@@ -34,21 +44,38 @@ async function atPot() {
     return { x: (vector.x + 1) / 2 * innerWidth, y: (1 - vector.y) / 2 * innerHeight };
   };
   // Runs on until the show is playing `step`.
-  const until = (step: string) => { for (let i = 0; i < 1200 && !(show.showState()?.step === step && show.showState()?.phase === 'play'); i++) run(1 / 60); };
-  const pOT = plan.POT, CY = cellar.CY;
+  const until = (step: string) => { 
+for (let i = 0; i < 1200 && !(show.showState()?.step === step && show.showState()?.phase === 'play'); i++) {
+run(1 / 60);
+} 
+};
+  const pOT = plan.POT;
+const  CY = cellar.CY;
   
-  const open = () => { elementById('cook').click(); run(0.6); elementById('showGo').click(); };
+  const open = () => { 
+elementById('cook').click(); 
+run(0.6); 
+elementById('showGo').click(); 
+};
   
   const cut = (skip: number[] = []) => {
     until('Cut');
     let at = 0;
-    show.cutTimes().forEach((when, j) => { run(when - at); at = when; if (!skip.includes(j)) { key('keydown'); key('keyup'); } });
+    show.cutTimes().forEach((when, j) => { 
+run(when - at); 
+at = when; 
+if (!skip.includes(j)) { 
+key('keydown'); 
+key('keyup'); 
+} 
+});
   };
   
   const throwOne = () => {
     // (the next piece hops up onto the board first)
     run(0.45);
-    const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38), to = onScreen(pOT.x, CY + 1.37, pOT.z);
+    const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38);
+const  to = onScreen(pOT.x, CY + 1.37, pOT.z);
     ptr({ type: 'pointerdown', x: from.x, y: from.y });
     ptr({ type: 'pointermove', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
     ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
@@ -58,18 +85,35 @@ async function atPot() {
   const throwAll = () => {
     until('Throw');
     const was = show.showState()!.run.got[1].length;
-    for (let index2 = 0; index2 < 16 && show.showState()?.step === 'Throw' && show.showState()?.phase === 'play'; index2++) throwOne();
+    for (let index2 = 0; index2 < 16 && show.showState()?.step === 'Throw' && show.showState()?.phase === 'play'; index2++) {
+throwOne();
+}
     return show.showState()!.run.got[1].length - was;
   };
   // Three pours, held a while.
-  const season = () => { until('Season'); for (let i = 0; i < 3; i++) { run(0.1); key('keydown'); run(0.7); key('keyup'); run(0.8); } };
+  const season = () => { 
+until('Season'); 
+for (let i = 0; i < 3; i++) { 
+run(0.1); 
+key('keydown'); 
+run(0.7); 
+key('keyup'); 
+run(0.8); 
+} 
+};
   
   const stir = (scale2 = 6, at?: { x: number; y: number }) => {
     until('Stir');
-    const color2 = onScreen(pOT.x, CY + 1.37, pOT.z), point = at ?? { x: color2.x + 120, y: color2.y };
-    ptr({ type: 'pointerdown', x: point.x, y: point.y }); ptr({ type: 'pointerup', x: point.x, y: point.y });
+    const color2 = onScreen(pOT.x, CY + 1.37, pOT.z);
+const  point = at ?? { x: color2.x + 120, y: color2.y };
+    ptr({ type: 'pointerdown', x: point.x, y: point.y }); 
+ptr({ type: 'pointerup', x: point.x, y: point.y });
     let angle = 0;
-    for (let i = 0; i < 60 * scale2; i++) { angle += Math.PI * 2 * 0.8 / 60; ptr({ type: 'pointermove', x: color2.x + Math.cos(angle) * 120, y: color2.y + Math.sin(angle) * 120, on: i >= 60 ? 'showSteps' : 'showPlay' }); run(1 / 60); }
+    for (let i = 0; i < 60 * scale2; i++) { 
+angle += Math.PI * 2 * 0.8 / 60; 
+ptr({ type: 'pointermove', x: color2.x + Math.cos(angle) * 120, y: color2.y + Math.sin(angle) * 120, on: i >= 60 ? 'showSteps' : 'showPlay' }); 
+run(1 / 60); 
+}
     ptr({ type: 'pointerup', x: color2.x, y: color2.y });
   };
   return { g: game2, plan, cellar, fight, show, run, key, ptr, onScreen, until, open, cut, throwOne, throwAll, season, stir, F: () => fight.currentFight() };
@@ -90,17 +134,28 @@ describe('the cooking show at the pot', () => {
     // it's saved (a made-up one isn't), and it runs out
     expect(fight.fightFrom(fight.saveFight()).bonus).toEqual({ pct: 50, t: fight.BONUS_S });
     expect(fight.fightFrom({ bonus: { pct: 999, t: 40 } }).bonus).toEqual({ pct: 0, t: 0 });
-    for (let time = 0; time < fight.BONUS_S + 0.5; time += 0.5) fight.step(0.5);
+    for (let time = 0; time < fight.BONUS_S + 0.5; time += 0.5) {
+fight.step(0.5);
+}
     expect(F().bonus).toEqual({ pct: 0, t: 0 });
     expect(fight.batchBowls()).toBe(20);
   });
 
   it('the gong can forecast as if a bonus started now (gong.ts\'s verdict)', async () => {
     const { fight, F } = await atPot();
-    for (const factor of ['rice', 'fish'] as const) for (let i = 0; i < 3; i++) fight.addMachine(factor);
-    for (const radius of ['washer', 'salter', 'picker', 'cook', 'attendant'] as const) fight.hire(radius);
-    for (let time = 0; time < 60; time += 0.05) fight.step(0.05);
-    const base = fight.forecast()!, boosted = fight.forecast(0, { bonus: 50 })!;
+    for (const factor of ['rice', 'fish'] as const) {
+for (let i = 0; i < 3; i++) {
+fight.addMachine(factor);
+}
+}
+    for (const radius of ['washer', 'salter', 'picker', 'cook', 'attendant'] as const) {
+fight.hire(radius);
+}
+    for (let time = 0; time < 60; time += 0.05) {
+fight.step(0.05);
+}
+    const base = fight.forecast()!;
+const  boosted = fight.forecast(0, { bonus: 50 })!;
     expect(boosted.turned).toBeGreaterThanOrEqual(base.turned);
     // (the real cellar's left as it was)
     expect(F().bonus).toEqual({ pct: 0, t: 0 });
@@ -111,7 +166,8 @@ describe('the cooking show at the pot', () => {
     await atPot();
     const [fight, gong] = await Promise.all([import('../src/fight'), import('../src/gong')]);
     // a crowd of 220: 111 beat him (Hakkaku: more than half)
-    const boss = fight.BOSSES[0], apply = (turned: number) => ({ boss, turned, worst: null, at: 0 });
+    const boss = fight.BOSSES[0];
+const  apply = (turned: number) => ({ boss, turned, worst: null, at: 0 });
     const vector = (base: number, at35: number, at50: number) => gong.verdict({ boss, forecast2: apply(base), crowd2: 220, cooked: { at35: apply(at35), at50: apply(at50) } });
     expect(vector(134, 140, 150)).toBe('win');
     expect(vector(111, 130, 140)).toBe('likelywin');
@@ -123,7 +179,8 @@ describe('the cooking show at the pot', () => {
   it('the player standing at the pot cooks the bigger batch while the bonus lasts', async () => {
     const { g, fight, F } = await atPot();
     fight.showResult(12);
-    F().pantry = { rice: 4, fish: 4, mush: 4 }; F().cookT = 0;
+    F().pantry = { rice: 4, fish: 4, mush: 4 }; 
+F().cookT = 0;
     g.runUntil(() => F().cooked.length > 0, 3);
     expect(F().pot.length + F().counter.length).toBe(30);
   });
@@ -135,7 +192,11 @@ describe('the cooking show at the pot', () => {
     expect((elementById('cook') as HTMLButtonElement).disabled).toBe(false);
     expect(elementById('cook').textContent).toContain('Cook');
     expect(elementById('showIntro').textContent).not.toContain('×4');
-    open(); cut(); throwAll(); season(); stir();
+    open(); 
+cut(); 
+throwAll(); 
+season(); 
+stir();
     run(1.2);
     expect(show.showState()!.phase).toBe('result');
     expect(F().pantry).toEqual({ rice: 0, fish: 0, mush: 0 });
@@ -145,7 +206,8 @@ describe('the cooking show at the pot', () => {
 
   it('the stew\'s cabbage, carrot and tofu are cut with the fish; a piece off each is thrown in, one by one: six throws', async () => {
     const { show, open, cut, throwAll, until } = await atPot();
-    open(); cut();
+    open(); 
+cut();
     
     
     expect(show.showState()!.run.got[0]).toEqual([1, 1, 1, 1, 1]);
@@ -162,7 +224,8 @@ describe('the cooking show at the pot', () => {
   it('a missed line counts against the cut; before the grow room\'s open, no mushroom', async () => {
     const { show, open, cut, throwAll, until, F } = await atPot();
     F().beaten = 0;
-    open(); cut([1]);
+    open(); 
+cut([1]);
     until('Throw');
     expect(show.showState()!.run.got[0]).toEqual([1, 0, 1, 1, 1]);
     expect(show.showState()!.stars[0]).toBe(Math.round(4 / 5 * 3));
@@ -174,10 +237,14 @@ describe('the cooking show at the pot', () => {
 
   it('aiming a throw draws a dotted arc to where it\'ll land: cream into the pot, red off it, gone once it\'s let go', async () => {
     const { show, run, ptr, onScreen, plan, cellar, open, cut, until } = await atPot();
-    open(); cut();
+    open(); 
+cut();
     until('Throw');
     run(0.45);
-    const pOT = plan.POT, CY = cellar.CY, from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38), mid = onScreen(pOT.x, CY + 1.37, pOT.z);
+    const pOT = plan.POT;
+const  CY = cellar.CY;
+const  from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38);
+const  mid = onScreen(pOT.x, CY + 1.37, pOT.z);
     ptr({ type: 'pointerdown', x: from.x, y: from.y });
     expect(show.showState()!.aim.dots).toBe(0);
     // aimed at the pot's middle
@@ -196,15 +263,20 @@ describe('the cooking show at the pot', () => {
 
   it('what\'s thrown in sinks into the stew, and the stir brings it back up', async () => {
     const { show, run, open, cut, throwOne, throwAll, season, stir, until } = await atPot();
-    open(); cut();
+    open(); 
+cut();
     until('Throw');
     throwOne();
     run(1.5);
     // (the first piece of cabbage, down under the top)
     const sunk = show.showState()!.stew.in;
     expect(sunk).toHaveLength(1);
-    for (const y of sunk) expect(y).toBeLessThan(-0.08);
-    throwAll(); season(); stir();
+    for (const y of sunk) {
+expect(y).toBeLessThan(-0.08);
+}
+    throwAll(); 
+season(); 
+stir();
     run(1.2);
     expect(show.showState()!.phase).toBe('result');
     // (all back up at the top but the rice)
@@ -214,11 +286,19 @@ describe('the cooking show at the pot', () => {
 
   it('each seasoning turns the stew its colour, soy darkest', async () => {
     const { show, run, key, open, cut, throwAll, until } = await atPot();
-    open(); cut(); throwAll();
+    open(); 
+cut(); 
+throwAll();
     until('Season');
     const lum = (hex: number) => ((hex >> 16) & 255) * 0.3 + ((hex >> 8) & 255) * 0.59 + (hex & 255) * 0.11;
     const dashi = show.showState()!.stew.colour;
-    const pour = () => { run(0.1); key('keydown'); run(1.1); key('keyup'); run(0.8); };
+    const pour = () => { 
+run(0.1); 
+key('keydown'); 
+run(1.1); 
+key('keyup'); 
+run(0.8); 
+};
     pour();
     const salted = show.showState()!.stew.colour;
     pour();
@@ -232,13 +312,21 @@ describe('the cooking show at the pot', () => {
   it('the stew\'s drawn by hand: a flat matte top with a paler line of foam, chunky bubbles and flat fat, a ring where a piece goes under, streaks as it\'s stirred', async () => {
     const { show, run, key, ptr, onScreen, open, cut, stir, until, plan, cellar } = await atPot();
     const graphics = await import('../src/graphics');
-    open(); cut();
+    open(); 
+cut();
     until('Throw');
-    const state = show.stewParts()!, pOT = plan.POT, CY = cellar.CY;
+    const state = show.stewParts()!;
+const  pOT = plan.POT;
+const  CY = cellar.CY;
     // no shine on any of it
-    for (const mesh of [state.top, ...state.bubbles, ...state.fat]) expect('shininess' in (mesh.material as object)).toBe(false);
+    for (const mesh of [state.top, ...state.bubbles, ...state.fat]) {
+expect('shininess' in (mesh.material as object)).toBe(false);
+}
     // the top: under 300 triangles, lit as one level face, out to the pot's own circle
-    const geo = state.top.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, col = geo.attributes.color;
+    const geo = state.top.geometry;
+const  pos = geo.attributes.position;
+const  nor = geo.attributes.normal;
+const  col = geo.attributes.color;
     const tris = pos.count / 3;
     expect(geo.index).toBeNull();
     expect(tris).toBeLessThan(300);
@@ -257,7 +345,13 @@ describe('the cooking show at the pot', () => {
     expect(Math.max(...areas) / Math.min(...areas)).toBeGreaterThan(2);
     // each triangle one flat colour: the stew's all one, and the foam round its rim paler
     const lum = (time: number) => col.getX(time * 3) * 0.3 + col.getY(time * 3) * 0.59 + col.getZ(time * 3) * 0.11;
-    const flat = () => { for (let time = 0; time < tris; time++) for (const factor of [1, 2]) expect(col.getX(time * 3 + factor)).toBe(col.getX(time * 3)); };
+    const flat = () => { 
+for (let time = 0; time < tris; time++) {
+for (const factor of [1, 2]) {
+expect(col.getX(time * 3 + factor)).toBe(col.getX(time * 3));
+}
+} 
+};
     const shades = (from: number, to: number) => new Set(Array.from({ length: to - from }, (_, time) => lum(from + time).toFixed(4))).size;
     flat();
     expect(shades(0, state.foamFrom)).toBe(1);
@@ -266,11 +360,14 @@ describe('the cooking show at the pot', () => {
     // chunky bubbles of twenty flat faces, and the fat in flat patches
     expect(state.bubbles[0].geometry.attributes.position.count).toBe(60);
     const patch = state.fat[0].geometry.attributes.position;
-    for (let index3 = 0; index3 < patch.count; index3++) expect(patch.getY(index3)).toBe(0);
+    for (let index3 = 0; index3 < patch.count; index3++) {
+expect(patch.getY(index3)).toBe(0);
+}
     
     const toss = (scale2: number) => {
       run(0.45);
-      const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38), to = onScreen(pOT.x, CY + 1.37, pOT.z);
+      const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38);
+const  to = onScreen(pOT.x, CY + 1.37, pOT.z);
       ptr({ type: 'pointerdown', x: from.x, y: from.y });
       ptr({ type: 'pointermove', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
       ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
@@ -283,7 +380,8 @@ describe('the cooking show at the pot', () => {
     expect(rings()).toHaveLength(0);
     run(0.5);
     expect(rings()).toHaveLength(1);
-    const ring = rings()[0], was = ring.scale.x;
+    const ring = rings()[0];
+const  was = ring.scale.x;
     expect(Math.hypot(ring.position.x - pOT.x, ring.position.z - pOT.z)).toBeLessThan(0.7);
     run(0.2);
     expect(ring.scale.x).toBeGreaterThan(was);
@@ -295,16 +393,29 @@ describe('the cooking show at the pot', () => {
     expect(rings()).toHaveLength(1);
     graphics.choose('high');
     run(2);
-    for (let index4 = 0; index4 < 16 && show.showState()?.step === 'Throw' && show.showState()?.phase === 'play'; index4++) toss(1.1);
+    for (let index4 = 0; index4 < 16 && show.showState()?.step === 'Throw' && show.showState()?.phase === 'play'; index4++) {
+toss(1.1);
+}
     // a seasoning spreads a triangle at a time: half way, some have turned and some haven't, each still one flat colour
     until('Season');
-    run(0.1); key('keydown'); run(0.7); key('keyup'); run(0.8);
-    run(0.1); key('keydown'); run(0.9);
+    run(0.1); 
+key('keydown'); 
+run(0.7); 
+key('keyup'); 
+run(0.8);
+    run(0.1); 
+key('keydown'); 
+run(0.9);
     flat();
     expect(shades(0, state.foamFrom)).toBeGreaterThan(3);
-    key('keyup'); run(4);
+    key('keyup'); 
+run(4);
     expect(shades(0, state.foamFrom)).toBe(1);
-    run(0.1); key('keydown'); run(0.7); key('keyup'); run(0.8);
+    run(0.1); 
+key('keydown'); 
+run(0.7); 
+key('keyup'); 
+run(0.8);
     // the streaks show only while it's stirred, and go round with it
     until('Stir');
     expect(state.streaks.visible).toBe(false);
@@ -320,7 +431,10 @@ describe('the cooking show at the pot', () => {
 
   it('the stir starts with the first press on the soup, not anywhere on the screen', async () => {
     const { show, run, until, open, cut, throwAll, season, stir } = await atPot();
-    open(); cut(); throwAll(); season();
+    open(); 
+cut(); 
+throwAll(); 
+season();
     until('Stir');
     // a press down in the corner, and circling: the ladle's not taken up, and the clock doesn't start
     stir(7, { x: 4, y: innerHeight - 4 });
@@ -335,7 +449,8 @@ describe('the cooking show at the pot', () => {
 
   it('left half way, it carries on from the same step with its stars, nothing played again', async () => {
     const { show, run, key, open, cut, throwOne, throwAll, until, F } = await atPot();
-    open(); cut([2]);
+    open(); 
+cut([2]);
     until('Throw');
     const cutStars = show.showState()!.stars[0];
     throwOne();
@@ -349,7 +464,8 @@ describe('the cooking show at the pot', () => {
     // no fresh show: Cook carries it on, at the throw, the cut's stars as they were
     run(0.1);
     expect((elementById('cook') as HTMLButtonElement).disabled).toBe(false);
-    elementById('cook').click(); run(0.6);
+    elementById('cook').click(); 
+run(0.6);
     expect(elementById('showGo').textContent).toBe('Carry on');
     expect(elementById('showIntro').textContent).toContain(`★ ${cutStars} so far · Throw next`);
     elementById('showGo').click();
@@ -360,7 +476,9 @@ describe('the cooking show at the pot', () => {
     expect(throwAll()).toBe(6 - 1);
     // ✕ half way through a pour: the pour stops where it is, and counts
     until('Season');
-    run(0.1); key('keydown'); run(0.3);
+    run(0.1); 
+key('keydown'); 
+run(0.3);
     elementById('showShut').click();
     key('keyup');
     run(0.6);
@@ -377,10 +495,12 @@ describe('the cooking show at the pot', () => {
 
   it('✕ with a throw in the air: it lands, and counts', async () => {
     const { show, run, ptr, onScreen, plan, cellar, open, cut, until, F } = await atPot();
-    open(); cut();
+    open(); 
+cut();
     until('Throw');
     run(0.1);
-    const from = onScreen(plan.POT.x, cellar.CY + 0.99, plan.POT.z + 1.38), to = onScreen(plan.POT.x, cellar.CY + 1.37, plan.POT.z);
+    const from = onScreen(plan.POT.x, cellar.CY + 0.99, plan.POT.z + 1.38);
+const  to = onScreen(plan.POT.x, cellar.CY + 1.37, plan.POT.z);
     ptr({ type: 'pointerdown', x: from.x, y: from.y });
     ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
     run(0.1);
@@ -391,10 +511,13 @@ describe('the cooking show at the pot', () => {
 
   it('a show left half way is saved with the game, and carries on after loading', async () => {
     const { show, run, open, cut, throwAll, until, fight, F } = await atPot();
-    open(); cut(); throwAll();
+    open(); 
+cut(); 
+throwAll();
     until('Season');
     const throwStars = show.showState()!.stars[1];
-    elementById('showShut').click(); run(0.6);
+    elementById('showShut').click(); 
+run(0.6);
     const saved = fight.saveFight();
     expect(saved.show).toMatchObject({ step: 2 });
     expect(fight.fightFrom(saved).show).toEqual(saved.show);
@@ -414,14 +537,17 @@ describe('the cooking show at the pot', () => {
     const { show, run, open, until, F } = await atPot();
     // (a show with every step played, all misses)
     F().show = { step: 4, got: [[0, 0, 0, 0, 0], [0, 0], [0, 0, 0], [5.6, 0]], lines: [0.5, 0.5, 0.5] };
-    open(); run(0.1);
+    open(); 
+run(0.1);
     expect(show.showState()!.phase).toBe('result');
     expect(elementById('showCard').textContent).toContain('Cook again any time');
     expect(F().show).toBeNull();
     expect(F().bonus.t).toBe(0);
-    elementById('showBack').click(); run(0.7);
+    elementById('showBack').click(); 
+run(0.7);
     expect((elementById('cook') as HTMLButtonElement).disabled).toBe(false);
-    elementById('cook').click(); run(0.6);
+    elementById('cook').click(); 
+run(0.6);
     expect(elementById('showGo').textContent).toBe('Start');
     elementById('showGo').click();
     until('Cut');
@@ -450,7 +576,8 @@ describe('the cooking show at the pot', () => {
     const put = cellar.cellar.children.filter(object => before.includes(object) && !object.visible && !['potPad', 'potSteam', 'potFlight'].includes(object.name));
     expect(put).toHaveLength(show.showState()!.hidden);
     for (const object of put) {
-      const box = new Box3().setFromObject(object), vector = box.getCenter(new Vector3());
+      const box = new Box3().setFromObject(object);
+const  vector = box.getCenter(new Vector3());
       expect(Math.hypot(vector.x - plan.POT.x, vector.z - plan.POT.z)).toBeLessThan(4);
       expect(Math.max(...box.getSize(new Vector3()).toArray())).toBeLessThan(2.7);
     }
@@ -465,7 +592,9 @@ describe('the cooking show at the pot', () => {
     // (twelve bowls in the player's arms, as with the bigger pack)
     const back = g.player.back;
     back.cap = 14;
-    for (let i = 0; i < 12; i++) back.put(g.items.newBowl({ mush: true }));
+    for (let i = 0; i < 12; i++) {
+back.put(g.items.newBowl({ mush: true }));
+}
     const held = back.all();
     expect(held).toHaveLength(12);
     elementById('cook').click();
@@ -519,7 +648,8 @@ describe('the cooking show at the pot', () => {
     const st = show.showState()!;
     expect(st.phase).toBe('result');
     expect(st.stars[3]).toBeGreaterThanOrEqual(2);
-    const total = st.stars.reduce((first, second) => first + second, 0), tier = fight.BONUS_TIERS.find(x => total >= x.min)!;
+    const total = st.stars.reduce((first, second) => first + second, 0);
+const  tier = fight.BONUS_TIERS.find(x => total >= x.min)!;
     expect(F().bonus.pct).toBe(tier.pct);
     // nothing off the ledge, nothing cooked: it's played for the bonus alone, and nothing's kept to carry on
     expect(F().pantry).toEqual({ rice: 8, fish: 8, mush: 8 });

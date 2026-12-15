@@ -23,12 +23,17 @@ export const fwd = (heading: number) => vector(Math.sin(heading), 0, Math.cos(he
 const UNITS = [[1e3, 'k'], [1e6, 'M'], [1e9, 'B']] as const;
 
 export function amount({ value, up = false }: { value: number; up?: boolean }) {
-  if (value < SHORT_FORMAT_THRESHOLD) return value.toLocaleString('en-US');
+  if (value < SHORT_FORMAT_THRESHOLD) {
+return value.toLocaleString('en-US');
+}
   for (let i = 0; i < UNITS.length; i++) {
-    const [unit, sym] = UNITS[i], step = value < WHOLE_UNIT_THRESHOLD * unit ? unit / 10 : unit;
+    const [unit, sym] = UNITS[i];
+const  step = value < WHOLE_UNIT_THRESHOLD * unit ? unit / 10 : unit;
     const x = (up ? Math.ceil(value / step) : Math.floor(value / step)) * step / unit;
     // rounding up can carry into the next unit: 999,950 is $1M, not $1,000k
-    if (x >= UNITS_PER_MAGNITUDE && i < UNITS.length - 1) continue;
+    if (x >= UNITS_PER_MAGNITUDE && i < UNITS.length - 1) {
+continue;
+}
     return (x < WHOLE_UNIT_THRESHOLD ? x.toFixed(1).replace(/\.0$/, '') : x.toLocaleString('en-US')) + sym;
   }
   return '';
@@ -41,7 +46,8 @@ export const price = (value: number) => '$' + amount({ value, up: true });
 export const chips = ({ dollars, up = false }: { dollars: number; up?: boolean }) => '🐡 ' + amount({ value: (up ? Math.ceil : Math.floor)(dollars / 1000 - 1e-9 * (up ? 1 : -1)), up });
 
 export const d2xz = (point: XZ, second: XZ) => {
-  const dx = point.x - second.x, dz = point.z - second.z;
+  const dx = point.x - second.x;
+const  dz = point.z - second.z;
   return dx * dx + dz * dz;
 };
 

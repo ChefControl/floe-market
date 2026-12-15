@@ -60,33 +60,55 @@ const rock = (chord: Chord, scale: number) => chord.tones[scale % 2 ? 2 : 1] + 1
 function under(chord: Chord, count: number) {
   const pcs = [chord.root, ...chord.tones].map(point => point % 12);
   let model = count - 14;
-  while (!pcs.includes(((model % 12) + 12) % 12)) model--;
+  while (!pcs.includes(((model % 12) + 12) % 12)) {
+model--;
+}
   return model;
 }
 
 
 
-let level: GainNode | null = null, dry: GainNode, wet: GainNode, saw: PeriodicWave, reed: PeriodicWave;
+let level: GainNode | null = null;
+let  dry: GainNode;
+let  wet: GainNode;
+let  saw: PeriodicWave;
+let  reed: PeriodicWave;
 function mix() {
   const audio = audioContext()!;
-  level = audio.createGain(); level.gain.value = 0;
+  level = audio.createGain(); 
+level.gain.value = 0;
   const lp = audio.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.5;
-  level.connect(lp); lp.connect(buses.music);
-  dry = audio.createGain(); dry.connect(level);
-  wet = audio.createGain(); wet.connect(dry);
-  const room = audio.createConvolver(), count = Math.floor(audio.sampleRate * 3), ir = audio.createBuffer(2, count, audio.sampleRate);
+  lp.type = 'lowpass'; 
+lp.frequency.value = 3200; 
+lp.Q.value = 0.5;
+  level.connect(lp); 
+lp.connect(buses.music);
+  dry = audio.createGain(); 
+dry.connect(level);
+  wet = audio.createGain(); 
+wet.connect(dry);
+  const room = audio.createConvolver();
+const  count = Math.floor(audio.sampleRate * 3);
+const  ir = audio.createBuffer(2, count, audio.sampleRate);
   for (let index = 0; index < 2; index++) {
     const values = ir.getChannelData(index);
-    for (let i = 0; i < count; i++) values[i] = (rnd() * 2 - 1) * (1 - i / count) ** 2;
+    for (let i = 0; i < count; i++) {
+values[i] = (rnd() * 2 - 1) * (1 - i / count) ** 2;
+}
   }
   room.buffer = ir;
-  const send = audio.createGain(); send.gain.value = 0.4;
-  wet.connect(send); send.connect(room); room.connect(level);
+  const send = audio.createGain(); 
+send.gain.value = 0.4;
+  wet.connect(send); 
+send.connect(room); 
+room.connect(level);
   // soft waveforms with only their first few harmonics: a plain sawtooth clicks at its peaks
   const wave = (height: number[]) => {
-    const re = new Float32Array(height.length + 1), im = new Float32Array(height.length + 1);
-    height.forEach((value2, index2) => { im[index2 + 1] = value2; });
+    const re = new Float32Array(height.length + 1);
+const  im = new Float32Array(height.length + 1);
+    height.forEach((value2, index2) => { 
+im[index2 + 1] = value2; 
+});
     return audio.createPeriodicWave(re, im);
   };
   saw = wave([1, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6, 1 / 7, 1 / 8]);
@@ -107,14 +129,18 @@ const pad = ({ model, time, hold, value2 }: { model: number; time: number; hold:
 
 function strings({ model, time, hold, value2, first = 0.4 }: { model: number; time: number; hold: number; value2: number; first?: number }) {
   const item = hz(model);
-  for (const detune of [-7, 7]) tone({ ...into(), t: time, f: item, wave: saw, detune, a: first, hold, d: 0.9, v: value2 / 2, lp: Math.min(1800, item * 4), vib: [5, item * 0.003] });
+  for (const detune of [-7, 7]) {
+tone({ ...into(), t: time, f: item, wave: saw, detune, a: first, hold, d: 0.9, v: value2 / 2, lp: Math.min(1800, item * 4), vib: [5, item * 0.003] });
+}
 }
 
 function piano({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) {
   const item = hz(model);
   tone({ ...into(), t: time, f: item, a: 0.008, d: distance, v: value2 });
   tone({ ...into(), t: time, f: item, type: 'triangle', detune: 5, a: 0.008, d: distance * 0.6, v: value2 * 0.4, lp: 2200 });
-  if (item < PIANO_ITEM_LIMIT) tone({ ...into(), t: time, f: item * 2, a: 0.008, d: distance * 0.25, v: value2 * 0.15 });
+  if (item < PIANO_ITEM_LIMIT) {
+tone({ ...into(), t: time, f: item * 2, a: 0.008, d: distance * 0.25, v: value2 * 0.15 });
+}
 }
 
 function bass({ model, time, value2, distance }: { model: number; time: number; value2: number; distance: number }) {
@@ -141,35 +167,74 @@ function snare(time: number, value2: number) {
 
 
 export function playKorki(i: number, time: number) {
-  if (!level) mix();
-  const bar = Math.floor(i / 8) % TUNE.length, scale = i % 8, chord = HARMONY[bar], entry = eighth(), hero = bar >= HERO_BAR_LIMIT;
+  if (!level) {
+mix();
+}
+  const bar = Math.floor(i / 8) % TUNE.length;
+const  scale = i % 8;
+const  chord = HARMONY[bar];
+const  entry = eighth();
+const  hero = bar >= HERO_BAR_LIMIT;
   const factor = bar >= FACTOR_BAR_LIMIT ? 1.15 : 1;
   if (!hero) {
     // the felt piano alone: the bass note, the two rocking notes, a soft pad from the second half
-    if (scale === 0) felt({ model: chord.root, time, value2: 0.06, distance: 2.4 });
+    if (scale === 0) {
+felt({ model: chord.root, time, value2: 0.06, distance: 2.4 });
+}
     felt({ model: rock(chord, scale), time, value2: scale % 2 ? 0.016 : 0.022, distance: 0.7 });
-    if (scale === 0 && bar >= PLAY_KORKI_BAR_LIMIT) for (const tone2 of chord.tones) pad({ model: tone2, time, hold: 8 * entry - 0.5, value2: 0.008 });
+    if (scale === 0 && bar >= PLAY_KORKI_BAR_LIMIT) {
+for (const tone2 of chord.tones) {
+pad({ model: tone2, time, hold: 8 * entry - 0.5, value2: 0.008 });
+}
+}
     // into the good times: the timpani swelling through the last bar
-    if (bar === PLAY_KORKI_BAR_VALUE && scale >= PLAY_KORKI_SCALE_LIMIT) timp(time, 0.03 + (scale - 4) * 0.015);
+    if (bar === PLAY_KORKI_BAR_VALUE && scale >= PLAY_KORKI_SCALE_LIMIT) {
+timp(time, 0.03 + (scale - 4) * 0.015);
+}
   } else {
-    if (scale === 0) for (const tone3 of chord.tones) strings({ model: tone3, time, hold: 8 * entry - 0.4, value2: 0.012 * factor });
-    if (scale % 2 === 0) for (const tone4 of chord.tones) piano({ model: tone4, time, value2: (scale ? 0.014 : 0.02) * factor, distance: 0.8 });
-    if (scale % 2 === 0) bass({ model: chord.root + (scale === PLAY_KORKI_SCALE_VALUE ? 7 : 0), time, value2: (scale % 4 ? 0.07 : 0.11) * factor, distance: 0.6 });
-    if (scale === 0) horn({ model: chord.tones[1] - 12, time, hold: 8 * entry - 0.6, value2: 0.03 * factor });
-    if (scale === 0 || scale === PLAY_KORKI_SCALE_VALUE) timp(time, (scale ? 0.05 : 0.08) * factor);
-    if (scale === 2 || scale === PLAY_KORKI_SCALE_VALUE_2) snare(time, 0.022 * factor);
+    if (scale === 0) {
+for (const tone3 of chord.tones) {
+strings({ model: tone3, time, hold: 8 * entry - 0.4, value2: 0.012 * factor });
+}
+}
+    if (scale % 2 === 0) {
+for (const tone4 of chord.tones) {
+piano({ model: tone4, time, value2: (scale ? 0.014 : 0.02) * factor, distance: 0.8 });
+}
+}
+    if (scale % 2 === 0) {
+bass({ model: chord.root + (scale === PLAY_KORKI_SCALE_VALUE ? 7 : 0), time, value2: (scale % 4 ? 0.07 : 0.11) * factor, distance: 0.6 });
+}
+    if (scale === 0) {
+horn({ model: chord.tones[1] - 12, time, hold: 8 * entry - 0.6, value2: 0.03 * factor });
+}
+    if (scale === 0 || scale === PLAY_KORKI_SCALE_VALUE) {
+timp(time, (scale ? 0.05 : 0.08) * factor);
+}
+    if (scale === 2 || scale === PLAY_KORKI_SCALE_VALUE_2) {
+snare(time, 0.022 * factor);
+}
     // a little ruff into the next bar
-    if (scale === PLAY_KORKI_SCALE_VALUE_3) { snare(time, 0.01 * factor); snare(time + entry / 2, 0.014 * factor); }
+    if (scale === PLAY_KORKI_SCALE_VALUE_3) { 
+snare(time, 0.01 * factor); 
+snare(time + entry / 2, 0.014 * factor); 
+}
   }
   for (const [on, model, len] of TUNE[bar]) {
-    if (on !== scale) continue;
+    if (on !== scale) {
+continue;
+}
     const hold = len * entry - 0.08;
-    if (!hero) felt({ model, time, value2: 0.07, distance: Math.min(2.6, len * entry + 0.8) });
+    if (!hero) {
+felt({ model, time, value2: 0.07, distance: Math.min(2.6, len * entry + 0.8) });
+}
     else {
       // the strings take the tune in octaves; the second time a horn sings under it
       strings({ model, time, hold, value2: 0.028 * factor, first: 0.06 });
       strings({ model: model - 12, time, hold, value2: 0.022 * factor, first: 0.06 });
-      if (bar >= PLAY_KORKI_BAR_LIMIT_2) horn({ model: under(chord, model), time, hold, value2: 0.018 });
+      if (bar >= PLAY_KORKI_BAR_LIMIT_2) {
+horn({ model: under(chord, model), time, hold, value2: 0.018 });
+}
     }
   }
 }
@@ -183,8 +248,12 @@ const FULL = 0.35;
 
 export function korkiLevel(factor: number) {
   const context = audioContext();
-if (!context || (!level && factor < KORKI_LEVEL_FACTOR_THRESHOLD)) return;
-  if (!level) mix();
+if (!context || (!level && factor < KORKI_LEVEL_FACTOR_THRESHOLD)) {
+return;
+}
+  if (!level) {
+mix();
+}
   level!.gain.setTargetAtTime(factor * FULL, context.currentTime, 0.15);
 }
 

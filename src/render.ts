@@ -40,18 +40,31 @@ export const renderer = (() => {
 
 const LOST_WAIT = 3;
 let lostT: ReturnType<typeof setTimeout> | undefined;
-const waitForIt = () => { lostT = setTimeout(() => (document.hidden ? waitForIt() : glGone('lost')), LOST_WAIT * 1000); };
+const waitForIt = () => { 
+lostT = setTimeout(() => (document.hidden ? waitForIt() : glGone('lost')), LOST_WAIT * 1000); 
+};
 canvas.addEventListener('webglcontextlost', () => {
-  if (document.hidden) view3d.lostHidden++;
-  else { view3d.lost++; lowAfterLoss(); }
+  if (document.hidden) {
+view3d.lostHidden++;
+}
+  else { 
+view3d.lost++; 
+lowAfterLoss(); 
+}
   clearTimeout(lostT);
   waitForIt();
 });
-canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); glBack(); });
+canvas.addEventListener('webglcontextrestored', () => { 
+clearTimeout(lostT); 
+glBack(); 
+});
 
 export const gpu = (() => {
-  const gl = renderer.getContext(), plain = String(gl.getParameter(gl.RENDERER) ?? '');
-  if (plain && plain !== 'WebKit WebGL') return plain.slice(0, 120);
+  const gl = renderer.getContext();
+const  plain = String(gl.getParameter(gl.RENDERER) ?? '');
+  if (plain && plain !== 'WebKit WebGL') {
+return plain.slice(0, 120);
+}
   const ext = gl.getExtension('WEBGL_debug_renderer_info');
   return String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) ?? plain).slice(0, 120);
 })();
@@ -94,23 +107,41 @@ declare module 'three' {
 }
 
 let placePass = 0;
-export function placementPass() { return placePass; }
-const placeAll = Object3D.prototype.updateMatrixWorld, buildMatrix = Object3D.prototype.updateMatrix;
+export function placementPass() { 
+return placePass; 
+}
+const placeAll = Object3D.prototype.updateMatrixWorld;
+const  buildMatrix = Object3D.prototype.updateMatrix;
 const posedAs = (object: Object3D, placed2: Placed) => {
-  const first = object.position, quaternion2 = object.quaternion, scale2 = object.scale;
+  const first = object.position;
+const  quaternion2 = object.quaternion;
+const  scale2 = object.scale;
   return placed2.px === first.x && placed2.py === first.y && placed2.pz === first.z && placed2.qx === quaternion2.x && placed2.qy === quaternion2.y && placed2.qz === quaternion2.z && placed2.qw === quaternion2.w
     && placed2.sx === scale2.x && placed2.sy === scale2.y && placed2.sz === scale2.z;
 };
 const pose = (object: Object3D, placed2: Placed) => {
-  const first = object.position, quaternion2 = object.quaternion, scale2 = object.scale;
-  placed2.px = first.x; placed2.py = first.y; placed2.pz = first.z; placed2.qx = quaternion2.x; placed2.qy = quaternion2.y; placed2.qz = quaternion2.z; placed2.qw = quaternion2.w; placed2.sx = scale2.x; placed2.sy = scale2.y; placed2.sz = scale2.z;
+  const first = object.position;
+const  quaternion2 = object.quaternion;
+const  scale2 = object.scale;
+  placed2.px = first.x; 
+placed2.py = first.y; 
+placed2.pz = first.z; 
+placed2.qx = quaternion2.x; 
+placed2.qy = quaternion2.y; 
+placed2.qz = quaternion2.z; 
+placed2.qw = quaternion2.w; 
+placed2.sx = scale2.x; 
+placed2.sy = scale2.y; 
+placed2.sz = scale2.z;
 };
 
 
 
 Object3D.prototype.updateMatrix = function (this: Object3D) {
   const placed2 = this.placed;
-  if (placed2 && (this.parent?.placed !== placed2.in || !posedAs(this, placed2))) placed2.px = NaN;
+  if (placed2 && (this.parent?.placed !== placed2.in || !posedAs(this, placed2))) {
+placed2.px = NaN;
+}
   buildMatrix.call(this);
 };
 
@@ -118,32 +149,63 @@ function place({ object, force, up }: { object: Object3D; force: boolean; up: Pl
   const placed2 = object.placed ??= new Placed();
   placed2.walkedAt = placePass;
   if (object.matrixAutoUpdate) {
-    if (!posedAs(object, placed2)) { buildMatrix.call(object); pose(object, placed2); }
+    if (!posedAs(object, placed2)) { 
+buildMatrix.call(object); 
+pose(object, placed2); 
+}
     // (three.js's pivot moves the matrix too, unseen: one with a pivot is built again next time)
-    if (object.pivot !== null) placed2.px = NaN;
+    if (object.pivot !== null) {
+placed2.px = NaN;
+}
   } else {
     // a matrix set by hand: placed whenever it's changed, marked or not (as it was when everything was placed)
-    const elements2 = object.matrix.elements, float64Array = placed2.held ??= new Float64Array(16).fill(NaN);
+    const elements2 = object.matrix.elements;
+const  float64Array = placed2.held ??= new Float64Array(16).fill(NaN);
     placed2.px = NaN;
-    for (let i = 0; i < PLACE_FLOAT64_ARRAY_COUNT; i++) if (elements2[i] !== float64Array[i]) { float64Array.set(elements2); object.matrixWorldNeedsUpdate = true; break; }
+    for (let i = 0; i < PLACE_FLOAT64_ARRAY_COUNT; i++) {
+if (elements2[i] !== float64Array[i]) { 
+float64Array.set(elements2); 
+object.matrixWorldNeedsUpdate = true; 
+break; 
+}
+}
   }
   const marked = object.matrixWorldNeedsUpdate;
   if (marked || force || placed2.in !== up || (up && up.movedAt > placed2.movedAt)) {
     const point = object.parent;
-    if (point) object.matrixWorld.multiplyMatrices(point.matrixWorld, object.matrix);
-    else object.matrixWorld.copy(object.matrix);
-    if (marked) object.matrixWorldNeedsUpdate = false;
+    if (point) {
+object.matrixWorld.multiplyMatrices(point.matrixWorld, object.matrix);
+}
+    else {
+object.matrixWorld.copy(object.matrix);
+}
+    if (marked) {
+object.matrixWorldNeedsUpdate = false;
+}
     placed2.in = up;
     placed2.movedAt = placePass;
   }
   for (const object2 of object.children) {
-    if (!object2.matrixWorldAutoUpdate) continue;
-    if (!object2.visible) { if (!object2.matrixWorldNeedsUpdate) object2.matrixWorldNeedsUpdate = true; }
-    else if (object2.updateMatrixWorld !== placeAll) object2.updateMatrixWorld(placed2.movedAt === placePass); // one that places itself its own way
-    else place({ object: object2, force, up: placed2 });
+    if (!object2.matrixWorldAutoUpdate) {
+continue;
+}
+    if (!object2.visible) { 
+if (!object2.matrixWorldNeedsUpdate) {
+object2.matrixWorldNeedsUpdate = true;
+} 
+}
+    else if (object2.updateMatrixWorld !== placeAll) {
+object2.updateMatrixWorld(placed2.movedAt === placePass);
+} // one that places itself its own way
+    else {
+place({ object: object2, force, up: placed2 });
+}
   }
 }
-scene.updateMatrixWorld = (force = false) => { placePass++; place({ object: scene, force, up: undefined }); };
+scene.updateMatrixWorld = (force = false) => { 
+placePass++; 
+place({ object: scene, force, up: undefined }); 
+};
 export const fog = new Fog(0xCFEAF5, 34, 70);
 scene.fog = fog;
 
@@ -153,10 +215,13 @@ export const OFF = V(5, 15, 12);
 export const CAM_YAW = Math.atan2(OFF.x, OFF.z);
 
 let camK = 1;
-export function cameraScale() { return camK; }
+export function cameraScale() { 
+return camK; 
+}
 
 function resize() {
-  const width2 = viewSize.w, height2 = viewSize.h;
+  const width2 = viewSize.w;
+const  height2 = viewSize.h;
   renderer.setSize(width2, height2, !UPDATE_STYLE);
   camera.aspect = width2 / height2;
   const portrait = camera.aspect < PORTRAIT_CAMERA_ASPECT_THRESHOLD;
@@ -170,10 +235,13 @@ resize();
 
 export function slideView(x: number, y: number) {
   if (Math.abs(x) < SLIDE_VIEW_X_THRESHOLD && Math.abs(y) < SLIDE_VIEW_Y_THRESHOLD) {
-    if (camera.view?.enabled) camera.clearViewOffset();
+    if (camera.view?.enabled) {
+camera.clearViewOffset();
+}
     return;
   }
-  const width2 = viewSize.w, height2 = viewSize.h;
+  const width2 = viewSize.w;
+const  height2 = viewSize.h;
   camera.setViewOffset(width2, height2, x, y, width2, height2);
 }
 
@@ -197,10 +265,16 @@ scene.add(sun.target);
 export const shadowSize = { px: 1024 };
 
 export function fitRenderer() {
-  const high = isHigh(), potato = isPotato(), px = high ? shadowSize.px : shadowSize.px / 2;
+  const high = isHigh();
+const  potato = isPotato();
+const  px = high ? shadowSize.px : shadowSize.px / 2;
   const chooseMin = (): number => {
-if (high) { return 2; }
-if (potato) { return 1; }
+if (high) { 
+return 2; 
+}
+if (potato) { 
+return 1; 
+}
 return 1.5;
 };
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, chooseMin()));
@@ -280,7 +354,11 @@ export interface Part {
   rot?: [x: number, y: number, z: number];
   scale?: [x: number, y: number, z: number];
 }
-const tmpM = new Matrix4(), tmpQ = new Quaternion(), tmpE = new Euler(), tmpP = new Vector3(), tmpS = new Vector3();
+const tmpM = new Matrix4();
+const  tmpQ = new Quaternion();
+const  tmpE = new Euler();
+const  tmpP = new Vector3();
+const  tmpS = new Vector3();
 
 export const copyGeo = (geo: BufferGeometry) =>
   geo instanceof ShapeGeometry || geo instanceof ExtrudeGeometry ? geo.clone() : new BufferGeometry().copy(geo);
@@ -299,8 +377,11 @@ const tmpC = new Color();
 
 export function paint<Item extends BufferGeometry>(geo: Item, color2: number) {
   tmpC.setHex(color2);
-  const count2 = geo.attributes.position.count, values = new Float32Array(count2 * 3);
-  for (let i = 0; i < count2; i++) values.set([tmpC.r, tmpC.g, tmpC.b], i * 3);
+  const count2 = geo.attributes.position.count;
+const  values = new Float32Array(count2 * 3);
+  for (let i = 0; i < count2; i++) {
+values.set([tmpC.r, tmpC.g, tmpC.b], i * 3);
+}
   geo.setAttribute('color', new BufferAttribute(values, 3));
   return geo;
 }
