@@ -1,4 +1,6 @@
-// Frozen b0d14420 observations. Compare every byte, including random draw counts and save projections.
+// The original saves and per-frame runner states stay frozen. Reproduce the restaurant's
+// historical demand without coupling this test to the number of decorative Math.random calls.
+import inputs from './ecsDiningInputs.json';
 import { createHash } from 'node:crypto';
 import golden from './ecsGolden.json';
 function compare(path, body) {
@@ -36,12 +38,22 @@ function observe(g) {
   ];
   return sample;
 }
-function watch(g, name) {
+async function loadRoute(name, save) {
+  const tape = inputs[name];
+  let cursor = 0;
+  const g = await loadGame(save, {
+    diningDraw() {
+      if (cursor >= tape.length) throw Error(name + ' exhausted dining inputs');
+      return tape[cursor++];
+    },
+  });
+  return { g, w: watch(g, name, () => expect(cursor).toBe(tape.length)) };
+}
+function watch(g, name, verifyDraws) {
   const sample = observe(g),
     h = createHash('sha256'),
     states = new Set(),
-    samples = [],
-    rand = Math.random;
+    samples = [];
   let frames = 0;
   return {
     step(dt) {
@@ -63,8 +75,8 @@ function watch(g, name) {
         states: [...states],
         samples,
         hash: h.digest('hex'),
-        draws: rand.mock.calls.length,
       };
+      verifyDraws();
       compare('../' + name + '.json', JSON.stringify(result));
     },
   };
@@ -73,10 +85,11 @@ for (let n = 1; n <= 3; n++)
   for (let k = 0; k < 3; k++)
     it('crew' + n + 'clock' + k, async () => {
       const ids = ['runner', 'runner2', 'runner3'].slice(0, n);
-      const g = await loadGame({ tiles: bought(...ids, 'sled'), c1: 0, c2: 0, pile: 36, money: 1e8 });
+      const { g, w } = await loadRoute('crew' + n + 'clock' + k, {
+        tiles: bought(...ids, 'sled'), c1: 0, c2: 0, pile: 36, money: 1e8,
+      });
       expect(g.runner.runners.length).toBe(n);
-      const w = watch(g, 'crew' + n + 'clock' + k),
-        steps = tracks[k];
+      const steps = tracks[k];
       for (let i = 0; i < 960; i++) {
         if (i === 30) g.buyAtShop('training');
         if (i === 110) {
@@ -96,15 +109,14 @@ for (let n = 1; n <= 3; n++)
     });
 for (const rice of [false, true])
   it('blocked return ' + rice, async () => {
-    const g = await loadGame({
+    const { g, w } = await loadRoute(rice ? 'blockedRice' : 'blockedFish', {
       tiles: bought('runner', 'sushi', 'paddy', 'farmer'),
       pile: rice ? 0 : 8,
       fish: rice ? 48 : 0,
       field: rice ? 16 : 0,
       rice: 0,
     });
-    const w = watch(g, rice ? 'blockedRice' : 'blockedFish'),
-      r = g.runner.runners[0];
+    const r = g.runner.runners[0];
     const src = rice ? g.rice.fieldStack : g.stations.pile,
       dest = rice ? g.restaurant.ricePot : g.restaurant.fishTray;
     let blocked = false,
@@ -128,14 +140,13 @@ for (const rice of [false, true])
   });
 for (const mode of ['pause', 'headless', 'offer', 'cellar'])
   it('freeze ' + mode, async () => {
-    const g = await loadGame({
+    const { g, w } = await loadRoute(mode, {
       tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, ...(mode === 'cellar' ? ['dohyo'] : [])),
       money: 999950,
       pile: 30,
       field: 16,
       ...(mode === 'cellar' ? { fugu: 2, level: 1, ring: { beaten: 1 } } : {}),
     });
-    const w = watch(g, mode);
     const { headless } = await import('../src/headless');
     if (mode === 'cellar') expect(g.layout.level.down).toBe(true);
     if (mode === 'offer') {

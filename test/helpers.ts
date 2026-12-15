@@ -63,7 +63,7 @@ export const MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 
  * Loads a fresh copy of the whole game (new module instances, fresh DOM), optionally from a save.
  * With `main`, boots through src/main.ts and captures its animation-frame callback instead.
  */
-export async function loadGame(save?: SaveFixture | string, opts: { main?: boolean } = {}) {
+export async function loadGame(save?: SaveFixture | string, opts: { main?: boolean; diningDraw?: () => number } = {}) {
   vi.resetModules();
   resetDom();
   localStorage.clear();
@@ -78,6 +78,12 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     const ring: Record<string, unknown> = { sparred: true, ...save?.ring };
     ring.den = { met: { eddie: true, harry: true, tommy: true }, ...(ring.den as object | undefined) };
     localStorage.setItem('floe-market-v1', JSON.stringify({ ...empty, ...save, ring }));
+  }
+  if (opts.diningDraw) {
+    const session = (await import('../src/ecs/session')).gameSession();
+    const stream = session.stream;
+    const draw = opts.diningDraw;
+    vi.spyOn(session, 'stream').mockImplementation(key => key === 'dining' ? draw : stream(key));
   }
   let frame: FrameRequestCallback | undefined;
   if (opts.main) {

@@ -12,6 +12,7 @@ const rows = () => [...$('shameList').querySelectorAll('li')].map(li => li.textC
 /** The boat bought, `money` to play with, and the wall's module (with the game's own copy of the cloud). */
 async function aboard(money: number) {
   const g = await loadGame({ money, tiles: bought('roulette') });
+  (await import('../src/ecs/session')).gameSession().useRandomSource(() => Math.random());
   const wall = await import('../src/wallOfShame'), { cloud } = await import('../src/cloud');
   const { SHIP } = g.layout;
   const toPad = () => { g.placePlayer(SHIP.x + wall.SHAME_PAD.x, SHIP.z + wall.SHAME_PAD.z); g.run(0.1); };
@@ -31,6 +32,10 @@ describe('the wall of shame', () => {
     expect($('shameCardMsg').textContent).toBe('The worst bets ever made here');
     toRoulette();
     expect($('shameCard').hidden).toBe(true);
+    // A hidden table must reject a scripted spin until the player accepts Play.
+    document.querySelector<HTMLButtonElement>('#spin')!.click();
+    expect(g.wallet.money).toBe(100);
+    g.play();
     rig(0);
     document.querySelector<HTMLButtonElement>('#spin')!.click(); g.run(7);
     expect(g.wallet.money).toBe(75);
