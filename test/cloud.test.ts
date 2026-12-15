@@ -1,7 +1,8 @@
+import type { CloudBackend } from '../src/cloud';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET, type SaveFixture } from './helpers';
 
-const height = vi.hoisted(() =>
+const mocks = vi.hoisted(() =>
 {
     type User = { uid: string; name: string } | null;
     type Score = { uid: string; name: string; best: number; stage: 1 | 2 | 3 };
@@ -20,7 +21,7 @@ const height = vi.hoisted(() =>
         signInError: null as Error | null,
         cb:          null as ((user2: User) => void) | null,
     };
-    const backend = {
+    const backend: Omit<CloudBackend, 'sendReport'> = {
         onUser(cb: (user2: User) => void)
         {
             fake.cb = cb;
@@ -62,7 +63,7 @@ const height = vi.hoisted(() =>
             fake.writes++;
             fake.store.set(uid, { ...fake.store.get(uid), ...scale });
         },
-        async hide({ uid, hidden }: { uid: string; hidden: boolean })
+        async hide(uid, hidden)
         {
             if (fake.offline)
             {
@@ -110,20 +111,20 @@ const height = vi.hoisted(() =>
 
     return { fake, backend, config };
 });
-vi.mock('../src/cloud.config', () => ({ firebaseConfig: height.config }));
+vi.mock('../src/cloud.config', () => ({ firebaseConfig: mocks.config }));
 vi.mock('../src/firebase', () => ({
     createBackend: () =>
     {
-        if (height.fake.brokenStart)
+        if (mocks.fake.brokenStart)
         {
             throw new Error('no network');
         }
 
-        return height.backend;
+        return mocks.backend;
     },
 }));
 
-const { fake }    = height;
+const { fake }    = mocks;
 const elementById = (id: string) => document.getElementById(id)!;
 const SAVE_KEY    = 'floe-market-v1';
 const LINK_KEY    = 'floe-cloud';
@@ -174,14 +175,14 @@ beforeEach(() =>
     fake.store.clear();
     fake.scores.clear();
     fake.shame.clear();
-    height.config.apiKey = 'test-key';
+    mocks.config.apiKey = 'test-key';
 });
 
 describe('cloud saves', () =>
 {
     it("stay out of sight until there's a Firebase project to save to", async () =>
     {
-        height.config.apiKey = '';
+        mocks.config.apiKey = '';
         const { c } = await start();
         c.initCloud();
         expect(elementById('cloud').hidden).toBe(true);
@@ -465,7 +466,7 @@ describe('the scoreboard', () =>
 
     it("stays out of sight until there's a Firebase project to keep it in", async () =>
     {
-        height.config.apiKey = '';
+        mocks.config.apiKey = '';
         await board();
         expect(elementById('board').hidden).toBe(true);
     });
