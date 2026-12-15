@@ -308,7 +308,8 @@ export function blank(): Fight {
   };
 }
 /** The cellar now (a forecast swaps a copy in for a moment). */
-export let F: Fight = blank();
+let F: Fight = blank();
+export function currentFight() { return F; }
 /** False while a forecast runs its copy: nothing it does is real, so nothing's paid or shown. */
 let real = true;
 
@@ -799,7 +800,7 @@ export function idleRate() {
 }
 /** Whether the crew does everything without the player: both lines hired, the mushrooms too once they grow, and the
  *  bowls carried out (or slid) to the soup square. */
-const handsFree = () => !!(F.hires.washer && F.hires.salter && (F.hires.attendant || F.slide) && (!growOpen() || F.hires.picker));
+const handsFree = () => !!(F.hires.washer && F.hires.salter && (!!F.hires.attendant || F.slide) && (!growOpen() || F.hires.picker));
 /** One go at the rush in a copy of the cellar: `me`, the player (or nobody), working where they're needed, or (`atPot`)
  *  gone to the pot to stay. */
 function rehearse(boss: Boss, kept: number, bonus: number, me: You | null, atPot: boolean): Forecast {
@@ -1035,7 +1036,7 @@ function updBout(dt: number) {
   } else if (B.phase === 'fight' && !R?.fin) {
     // the pair lean the way the crowd does (against the boss's line: past it, the champion's way), and wrestle it out
     // to the winner's side
-    const { yours, theirs } = sides(), all = Math.max(1, yours + theirs), line = all * ((R && bossOf(R.boss).share) || 0.5);
+    const { yours, theirs } = sides(), all = Math.max(1, yours + theirs), line = all * (R ? bossOf(R.boss).share ?? 0.5 : 0.5);
     const lean = (yours - line) / all * 0.7;
     // (a tight one goes the other way first: the winner's driven back to his own straw, and turns it there at the end)
     const k = B.t / BOUT.fight, target = (B.win ? 1 : -1) * (B.finish === 'tight' ? -0.85 : 1), wobble = Math.sin(B.t * 1.7 + B.noise) * 0.4 * (1 - k);

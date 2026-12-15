@@ -2,7 +2,7 @@
 // read it; a signed-in player can only put up their own worst bet, only ever swap it for a worse one, and take it down.
 import { readFileSync } from 'node:fs';
 import {
-  assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
+  assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
   collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, type Firestore,
@@ -27,26 +27,26 @@ const shame = (db: Firestore, uid = 'u1') => doc(db, 'shame', uid);
 
 describe('the wall of shame', () => {
   it("a signed-in player can put up their own worst bet, with or without what it was on, but nobody else's", async () => {
-    await assertSucceeds(setDoc(shame(player()), bet()));
+    await expect(setDoc(shame(player()), bet())).resolves.toBeUndefined();
     const { on: _, ...bare } = bet({ game: 'slots' });
-    await assertSucceeds(setDoc(shame(player('u2'), 'u2'), bare));
-    await assertFails(setDoc(shame(player('u2'), 'u1'), bet({ lost: 1e12 })));
-    await assertFails(setDoc(shame(nobody(), 'u3'), bet()));
+    await expect(setDoc(shame(player('u2'), 'u2'), bare)).resolves.toBeUndefined();
+    await expect(setDoc(shame(player('u2'), 'u1'), bet({ lost: 1e12 }))).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(setDoc(shame(nobody(), 'u3'), bet())).rejects.toMatchObject({ code: 'permission-denied' });
   });
 
   it('only ever swaps it for a worse one', async () => {
     const db = player();
-    await assertSucceeds(setDoc(shame(db), bet({ lost: 500 })));
-    await assertFails(setDoc(shame(db), bet({ lost: 499 })));
-    await assertSucceeds(setDoc(shame(db), bet({ lost: 500, name: 'Pat' })));
-    await assertSucceeds(setDoc(shame(db), bet({ lost: 2_000 })));
+    await expect(setDoc(shame(db), bet({ lost: 500 }))).resolves.toBeUndefined();
+    await expect(setDoc(shame(db), bet({ lost: 499 }))).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(setDoc(shame(db), bet({ lost: 500, name: 'Pat' }))).resolves.toBeUndefined();
+    await expect(setDoc(shame(db), bet({ lost: 2_000 }))).resolves.toBeUndefined();
   });
 
   it("a signed-in player can take their own down, but nobody else's", async () => {
-    await assertSucceeds(setDoc(shame(player()), bet()));
-    await assertFails(deleteDoc(shame(player('u2'), 'u1')));
-    await assertFails(deleteDoc(shame(nobody(), 'u1')));
-    await assertSucceeds(deleteDoc(shame(player())));
+    await expect(setDoc(shame(player()), bet())).resolves.toBeUndefined();
+    await expect(deleteDoc(shame(player('u2'), 'u1'))).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(deleteDoc(shame(nobody(), 'u1'))).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(deleteDoc(shame(player()))).resolves.toBeUndefined();
     expect((await getDoc(shame(nobody()))).exists()).toBe(false);
   });
 
@@ -55,7 +55,7 @@ describe('the wall of shame', () => {
     for (const b of [
       noBroke, bet({ cheat: true }), bet({ lost: 0 }), bet({ lost: '9' }), bet({ game: 'poker' }), bet({ on: 'a'.repeat(13) }),
       bet({ name: 'x'.repeat(41) }), bet({ broke: 'yes' }), bet({ at: 'today' }),
-    ]) await assertFails(setDoc(shame(db), b));
+    ]) await expect(setDoc(shame(db), b)).rejects.toMatchObject({ code: 'permission-denied' });
   });
 
   it('anyone can read it, the top 50 at most at a time', async () => {
@@ -63,6 +63,6 @@ describe('the wall of shame', () => {
     const db = nobody();
     await assertSucceeds(getDoc(shame(db)));
     await assertSucceeds(getDocs(query(collection(db, 'shame'), orderBy('lost', 'desc'), limit(10))));
-    await assertFails(getDocs(query(collection(db, 'shame'), orderBy('lost', 'desc'), limit(51))));
+    await expect(getDocs(query(collection(db, 'shame'), orderBy('lost', 'desc'), limit(51)))).rejects.toMatchObject({ code: 'permission-denied' });
   });
 });

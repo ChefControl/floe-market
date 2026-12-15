@@ -25,7 +25,7 @@ import { TEPPO } from './cellarPlan';
 import { belowGround, Person } from './characters';
 import { gyojiModel } from './gyoji';
 import { headless } from './headless';
-import { bossOf, BOUT, epic, F, FINISH, finish, payLen, slamLanded, slamOn } from './fight';
+import { bossOf, BOUT, epic, currentFight, FINISH, finish, payLen, slamLanded, slamOn } from './fight';
 import { animOf, moveOf } from './finishers';
 import { aftermath, UP, type Ctx, drive as driveRig, type FinishMove, type Frame, type Fx, makeRing, type V3 } from './finishRig';
 import { epicOff, epicScreen, updEpic } from './epicFx';
@@ -155,7 +155,7 @@ let footPh = 0;
 let lastTug = 0, drive = 0;
 function locked(u: number, cx: number, D: number): [At, At] {
   // circling as they push: the pair turns about the middle between them
-  const w = Math.sin(u * 0.75) * 0.32 + Math.sin(u * 1.9) * 0.08, tug = F.bout.tug;
+  const w = Math.sin(u * 0.75) * 0.32 + Math.sin(u * 1.9) * 0.08, tug = currentFight().bout.tug;
   const c = at(0, cx + Math.cos(w) * D / 2, GRIP, { z: Math.sin(w) * D / 2, yaw: -Math.PI / 2 - w });
   const o = at(1, cx - Math.cos(w) * D / 2, GRIP, { z: -Math.sin(w) * D / 2, yaw: Math.PI / 2 - w });
   const hard = Math.min(1, Math.abs(drive) * 1.6), mine = drive > 0;
@@ -170,7 +170,7 @@ function locked(u: number, cx: number, D: number): [At, At] {
 }
 function standOff(u: number, cx: number, D: number): [At, At] {
   const b = bump(u), gap = lerp(D - 0.05, D + 0.45 * SIZE, ease(clamp01((u - 0.36) / 0.35))) - b * 0.55 * SIZE;
-  const mine = drive > 0, tug = F.bout.tug, hard = Math.min(1, Math.abs(drive) * 1.6);
+  const mine = drive > 0, tug = currentFight().bout.tug, hard = Math.min(1, Math.abs(drive) * 1.6);
   const pair = [at(0, cx + gap / 2 + sl[0].recoil), at(1, cx - gap / 2 - sl[1].recoil)] as [At, At];
   pair.forEach((s, i) => {
     const ours = (i === 0) === mine, ext = Math.max(0, Math.sin(sl[i].arm * Math.PI));
@@ -185,7 +185,7 @@ function standOff(u: number, cx: number, D: number): [At, At] {
   return pair;
 }
 function fightAt(u: number): [At, At] {
-  const D = contact(), cx = -F.bout.tug * PUSH;
+  const D = contact(), cx = -currentFight().bout.tug * PUSH;
   if (u < 0.36) {
     // the charge, out of the crouch and into each other
     const k = ease(u / 0.36), p = mixPose(CROUCH, CHARGE, Math.min(1, k * 1.6));
@@ -206,13 +206,14 @@ let end: [At, At] | null = null;
 /** The result on: its move, what the move knows, and where the move left the winner and the loser (once it's done). */
 let res: { mv: FinishMove; name: string; epic: boolean; c: Ctx; left: [At, At] | null; last: [At, At] } | null = null;
 function startResult() {
-  const B = F.bout, mv = moveOf(F.rush, B.finish), w: 0 | 1 = B.win ? 0 : 1, l: 0 | 1 = B.win ? 1 : 0;
+  const rushNow = currentFight().rush;
+const B = currentFight().bout, mv = moveOf(rushNow, B.finish), w: 0 | 1 = B.win ? 0 : 1, l: 0 | 1 = B.win ? 1 : 0;
   const [c0, o0] = end ?? fightAt(BOUT.fight), W0 = w ? o0 : c0, L0 = w ? c0 : o0;
   const c: Ctx = {
-    t: 0, w, l, lSide: l ? -1 : 1, W0, L0, D: contact(), kind: rival.kind, slam: Math.max(0, F.rush?.slam ?? 0),
+    t: 0, w, l, lSide: l ? -1 : 1, W0, L0, D: contact(), kind: rival.kind, slam: Math.max(0, rushNow?.slam ?? 0),
     ring: rig, W: w ? rival : champ, L: w ? champ : rival, keep: new Map(),
   };
-  res = { mv: animOf(F.rush, B.finish), name: mv?.name ?? '', epic: epic(), c, left: null, last: [W0, L0] };
+  res = { mv: animOf(rushNow, B.finish), name: mv?.name ?? '', epic: epic(), c, left: null, last: [W0, L0] };
 }
 /** The result at `t`: the pair placed (their hands on the belts), and where each stands, the champion first. */
 function resultAt(t: number, dt: number): [At, At] {
@@ -365,7 +366,7 @@ function finishFx(dt: number) {
     // his finisher: the camera stays in close and goes with him as he's thrown, both of them in it, his side nearer the
     // middle; in the slow motion it comes round onto him alone, and creeps in
     const c = where(champ.chestAt), b = where(rival.chestAt), m = onHim ? b.clone() : c.clone().lerp(b, 0.65);
-    const slow = slamOn(f) ? 1 - Math.max(0, f.holdAt - F.bout.t) / FINISH.slowFor : onHim ? 1 : 0;
+    const slow = slamOn(f) ? 1 - Math.max(0, f.holdAt - currentFight().bout.t) / FINISH.slowFor : onHim ? 1 : 0;
     const base = camera.aspect < 1 ? 6.2 : 4.6;
     const far = (onHim ? base * (1 - 0.2 * slow) : Math.max(base, c.distanceTo(b) * (camera.aspect < 1 ? 1.5 : 1.1) + 2));
     // (on him, from higher up and looking down on him: thrown out among the crowd, the front rows aren't in the way)
@@ -393,7 +394,7 @@ function finishFx(dt: number) {
   }
   // his finisher's last moment: a ring closing on him in the slow motion, white as it holds
   if (slamOn(f)) {
-    const left = Math.max(0, f.holdAt - F.bout.t) / FINISH.slowFor;
+    const left = Math.max(0, f.holdAt - currentFight().bout.t) / FINISH.slowFor;
     mark.visible = true;
     mark.position.copy(where(rival.bellyAt));
     mark.scale.setScalar(1 + 1.6 * left);
@@ -426,23 +427,26 @@ function drums() {
     }
   }
   const loud = crowd.excite > 0.5;
-  drummers.forEach((d, i) => { d.arms.forEach((a, j) => { a.rotation.x = loud ? -1.4 + Math.sin(F.t * 11 + i + j * Math.PI) * 0.6 : -0.4; }); });
+  drummers.forEach((d, i) => { d.arms.forEach((a, j) => { a.rotation.x = loud ? -1.4 + Math.sin(currentFight().t * 11 + i + j * Math.PI) * 0.6 : -0.4; }); });
 }
 
 // ---------- the bout ----------
 /** Who the champion's up against: the boss whose rush it is, or tonight's local. */
-const bossOn = () => (F.rush ? bossOf(F.rush.boss) : null);
+const bossOn = () => { const rushNow = currentFight().rush;
+return (rushNow ? bossOf(rushNow.boss) : null); };
 /** The sparring partner's in the ring for his practice fight (and so not at the teppo post). */
-const sparring = () => !!F.rush && F.rush.boss < 0;
+const sparring = () => { const rushNow = currentFight().rush;
+return !!rushNow && rushNow.boss < 0; };
 let dressedAs = '';
 function dressRival() {
-  const b = bossOn(), key = b ? b.name : 'local' + (F.bout.n % LOCAL_BELTS.length);
+  const b = bossOn(), key = b ? b.name : 'local' + (currentFight().bout.n % LOCAL_BELTS.length);
   if (key === dressedAs) return;
   dressedAs = key;
   // (the three last bosses at full weight, the first two a little lighter)
-  if (b?.kind) rival.dressAs(LOOKS[b.kind], F.rush!.boss >= 2 ? 200 : 160 + F.rush!.boss * 8);
+  const rushNow = currentFight().rush;
+if (b?.kind) rival.dressAs(LOOKS[b.kind], rushNow!.boss >= 2 ? 200 : 160 + rushNow!.boss * 8);
   else if (b) { rival.dress(PARTNER_BELT); rival.setWeight(140); }
-  else { rival.dress(LOCAL_BELTS[F.bout.n % LOCAL_BELTS.length]); rival.setWeight(130 + (F.bout.n * 13) % 30); }
+  else { rival.dress(LOCAL_BELTS[currentFight().bout.n % LOCAL_BELTS.length]); rival.setWeight(130 + (currentFight().bout.n * 13) % 30); }
 }
 /** What was happening last frame, to catch the moments as the clock passes them; and where each wrestler was shown
  *  as the phase changed (they go on from there, so a bout cut short never jumps). */
@@ -454,12 +458,12 @@ const call = (text: string, life = 1.1) => word(text, v3.set(gyoji.root.position
 
 function moments(ph: string, t: number) {
   const crossed = (a: number) => ph === was.phase && was.t < a && t >= a;
-  const B = F.bout;
+  const B = currentFight().bout;
   if (ph !== was.phase) {
     if (ph === 'prep') dressRival();
     if (ph === 'sit') react('crouch');
     if (ph === 'fight') { react('charge'); edged = false; dressRival(); sl.forEach(s => { s.arm = 0; s.n = 0; s.recoil = 0; s.snap = 0; }); }
-    if (ph === 'pay') { react(F.rush ? (B.win ? 'upset' : 'win') : 'win'); startResult(); }
+    if (ph === 'pay') { react(currentFight().rush ? (B.win ? 'upset' : 'win') : 'win'); startResult(); }
     else { res = null; epicOff(); }
   }
   if (ph === 'prep') {
@@ -531,7 +535,7 @@ const FX: Fx = {
 };
 /** The slapping and the heaves, as the fight goes. */
 function fightBeats(u: number, dt: number) {
-  const tug = F.bout.tug;
+  const tug = currentFight().bout.tug;
   // how fast the push is going, and which way (smoothed): a turn of it is a heave, while they're locked on
   const before = drive;
   drive += ((tug - lastTug) / Math.max(dt, 1e-3) - drive) * Math.min(1, dt * 8);
@@ -567,8 +571,8 @@ function place(r: RikishiModel, s: At, dt: number) {
 function temper(ph: string, t: number) {
   if (ph === 'prep') { const b = (t - 0.4 - 6.5) % BLOCK; return t > 6.9 && b > 6.8 && b < 9.6 ? 1 : 0; }
   if (ph === 'sit') return t > 4.2 ? 0.7 : 0;
-  if (ph === 'fight') return t < 1.2 || F.bout.tug < -0.25 ? 1 : 0.3;
-  return !F.bout.win ? (t < 4 ? 1 : 0) : t < 1.6 ? 0.8 : 0;
+  if (ph === 'fight') return t < 1.2 || currentFight().bout.tug < -0.25 ? 1 : 0.3;
+  return !currentFight().bout.win ? (t < 4 ? 1 : 0) : t < 1.6 ? 0.8 : 0;
 }
 let puffed = false;
 /** Where the champion trains while the doors are shut: by the teppo post, on the open floor just west of his sparring
@@ -582,12 +586,12 @@ function warmUp(t: number): At {
   return { ...WARM_UP, yaw: 0, p, air: 0 };
 }
 function pose2(dt: number) {
-  const B = F.bout, t = B.t;
+  const B = currentFight().bout, t = B.t;
   // the doors still shut (a player who's just come down, before their first soup): no fight yet, nobody in the ring,
   // and the champion training by the teppo post
-  rival.visible = !F.quiet || !!F.rush;
+  rival.visible = !currentFight().quiet || !!currentFight().rush;
   if (!rival.visible) {
-    const w = warmUp(F.t);
+    const w = warmUp(currentFight().t);
     place(champ, w, dt);
     shown[0] = w;
     return;
@@ -625,10 +629,10 @@ function pose2(dt: number) {
   const crouching = (ph === 'sit' && t > 0.6) || (ph === 'fight' && t < 0.4) ? 1 : 0, pointing = ph === 'pay' && t > 0.25 && t < 3.5;
   gyoji.body.position.y = -0.18 * crouching; gyoji.body.rotation.x = 0.25 * crouching;
   gyoji.hakama.scale.set(1 + 0.12 * crouching, 1 - 0.3 * crouching, 1 + 0.12 * crouching);
-  gyoji.root.rotation.y = pointing ? (B.win ? 0.9 : -0.9) : ph === 'fight' ? Math.sin(F.t * 0.8) * 0.2 : 0;
-  gyoji.arms[1].rotation.set(pointing ? -1.4 : crouching ? -1.5 : ph === 'fight' ? -1.2 + Math.sin(F.t * 4) * 0.25 : -0.9, 0, pointing ? (B.win ? -0.6 : 0.6) : 0);
+  gyoji.root.rotation.y = pointing ? (B.win ? 0.9 : -0.9) : ph === 'fight' ? Math.sin(currentFight().t * 0.8) * 0.2 : 0;
+  gyoji.arms[1].rotation.set(pointing ? -1.4 : crouching ? -1.5 : ph === 'fight' ? -1.2 + Math.sin(currentFight().t * 4) * 0.25 : -0.9, 0, pointing ? (B.win ? -0.6 : 0.6) : 0);
   gyoji.arms[0].rotation.x = crouching ? -0.6 : -0.15;
-  if (ph === 'fight') gyoji.root.position.y += Math.abs(Math.sin(F.t * 6)) * 0.03;
+  if (ph === 'fight') gyoji.root.position.y += Math.abs(Math.sin(currentFight().t * 6)) * 0.03;
 }
 
 /** The sparring partner, slapping the teppo post with one hand and the other. */
@@ -638,7 +642,7 @@ function spar(dt: number) {
   partner.visible = !sparring();
   partner.position.set(TEPPO.x - 0.75, CY, TEPPO.z);
   partner.rotation.y = Math.PI / 2;
-  const s = Math.sin(F.t * 5);
+  const s = Math.sin(currentFight().t * 5);
   partner.apply({ ...TEPPO_SLAP, a0x: 1.45 - Math.max(0, s) * 0.5, a0e: 0.2 + Math.max(0, s) * 0.9, a1x: 1.45 - Math.max(0, -s) * 0.5, a1e: 0.2 + Math.max(0, -s) * 0.9 }, dt);
 }
 
@@ -659,7 +663,7 @@ export function openRing() {
 let shut = false;
 export function updDohyo(dt: number) {
   if (!gyoji.root.visible) return;
-  const ph = F.bout.phase, t = F.bout.t, quiet = F.quiet && !F.rush;
+  const ph = currentFight().bout.phase, t = currentFight().bout.t, quiet = currentFight().quiet && !currentFight().rush;
   if (ph !== was.phase || (shut && !quiet)) {
     from = was.phase ? [{ ...shown[0] }, { ...shown[1] }] : null; since = 0;
     blend = shut && !quiet ? 1.8 : BLEND;

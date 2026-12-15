@@ -374,7 +374,7 @@ function shapeFor(geo: BufferGeometry, detail: Detail, across: number) {
   if (!(geo instanceof SphereGeometry || geo instanceof TorusGeometry || geo instanceof CylinderGeometry)) return geo;
   const t = tier(across), key = `${detail}${t}`;
   let all = shapes.get(geo);
-  if (!all) shapes.set(geo, all = new Map());
+  if (!all) shapes.set(geo, all = new Map<string, BufferGeometry>());
   let p = all.get(key);
   if (p) return p;
   p = quietly(() => {

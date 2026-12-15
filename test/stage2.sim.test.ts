@@ -6,7 +6,7 @@
 // requirement) and S2_ORDER=paddy,farmer,... puts stage 2's tiles in that order.
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { mmss, play, STYLE } from './bot';
 import { loadGame } from './helpers';
 
@@ -42,7 +42,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () => {
       if (g.player.back.count('rice') > 0 || p.x < -10.2) x.hands++;
       for (const k of runners) { x.runN++; if ((k.state === 'unload' && !r.fishTray.hasRoom()) || (k.state === 'load' && k.wait > 0.5)) x.runIdle++; }
     };
-    const minutes = Number(E.SIM_MINUTES || 50);
+    const minutes = Number(E.SIM_MINUTES ?? 50);
     const { bought, samples } = play(g, minutes * 60, 0.05, undefined, { ...STYLE, riceHands: E.SIM_RICE !== '0' }, onTick);
     const out: string[] = [], open = bought.find(b => b.id === 'sushi')?.t ?? 0;
     out.push(`TILES: when, since the one before, what, price, rating (Floe Sushi opened at ${mmss(open)})`);
@@ -61,6 +61,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () => {
         `  ${buys}`);
       last = s.earned;
     }
-    writeFileSync(E.SIM_OUT || `${tmpdir()}/floe-sim2.txt`, out.join('\n') + '\n');
+    expect(out.length).toBeGreaterThan(0);
+    writeFileSync(E.SIM_OUT ?? `${tmpdir()}/floe-sim2.txt`, out.join('\n') + '\n');
   }, 3_600_000);
 });

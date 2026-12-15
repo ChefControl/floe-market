@@ -3,7 +3,7 @@
 // boards underfoot, little bells for money and news, and filtered noise for water, snow and swishing rice. Sounds out
 // in the world (a customer paying, a driver's horn) are placed where they happen, and fade with distance.
 import type { StageN } from './layout';
-import { ac, bell, between, buses, deg, every, hushFor, marimba, noise, onAudio, onBroken, pluck, rnd, streak, tone } from './audio';
+import { audioContext, bell, between, buses, deg, every, hushFor, marimba, noise, onAudio, onBroken, pluck, rnd, streak, tone } from './audio';
 import type { Season } from './season';
 import type { XZ } from './util';
 
@@ -167,7 +167,7 @@ export function tick() {
 let hall: ConvolverNode | null = null;
 function gongHall() {
   if (hall) return hall;
-  const c = ac!, n = Math.floor(c.sampleRate * 4.5), ir = c.createBuffer(2, n, c.sampleRate);
+  const c = audioContext()!, n = Math.floor(c.sampleRate * 4.5), ir = c.createBuffer(2, n, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch);
     let lp = 0;
@@ -187,7 +187,7 @@ const GONG_PARTIALS = [[1, 0.16, 6.5, 0.01], [1.48, 0.1, 5.2, 0.01], [2.02, 0.08
  *  (hushFor), and coming back. `at` is down in the cellar: without its height it'd be up in the world, unheard down
  *  there. */
 export function gong(at: XZ & { y: number }) {
-  const sends: [AudioNode, number][] | undefined = ac ? [[gongHall(), 0.55]] : undefined, F0 = 73;
+  const sends: [AudioNode, number][] | undefined = audioContext() ? [[gongHall(), 0.55]] : undefined, F0 = 73;
   for (const [k, v, d, a] of GONG_PARTIALS) {
     const f = F0 * k;
     // each partial a pair a hair apart, beating slowly against itself
@@ -286,7 +286,7 @@ export function honk(at: XZ, cross = false) {
  *  buzz (a soft sawtooth's first 14 harmonics) that scoops up onto its pitch, swells, holds and dies away, echoing off
  *  the water; a prolonged blast, or a short one. */
 export function shipHorn(at: XZ, long = true) {
-  if (!ac || !brass) return;
+  if (!audioContext() || !brass) return;
   const sends: [AudioNode, number][] = [[waterEcho(), 0.35]], hold = long ? 1.4 : 0.35;
   for (const [f, v] of [[110, 0.08], [130.8, 0.065]]) for (const detune of [-7, 7]) {
     tone({ at, sends, f, wave: brass, scoop: 0.95, detune, lp: 1000, q: 0.7, a: 0.09, hold, d: 0.6, v: v * 0.7 });
@@ -296,13 +296,13 @@ let brass: PeriodicWave | null = null;
 onAudio(() => {
   const n = 14, re = new Float32Array(n + 1), im = new Float32Array(n + 1);
   for (let k = 1; k <= n; k++) im[k] = 1 / k ** 0.9;
-  brass = ac!.createPeriodicWave(re, im);
+  brass = audioContext()!.createPeriodicWave(re, im);
 });
 /** The horn's echo off the water: a soft tail, with a slap back off the shore a third of a second on. */
 let echo: ConvolverNode | null = null;
 function waterEcho() {
   if (echo) return echo;
-  const c = ac!, n = Math.floor(c.sampleRate * 2.6), ir = c.createBuffer(2, n, c.sampleRate);
+  const c = audioContext()!, n = Math.floor(c.sampleRate * 2.6), ir = c.createBuffer(2, n, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch), slap = Math.floor(c.sampleRate * (0.32 + ch * 0.03));
     let lp = 0;

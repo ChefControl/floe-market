@@ -30,7 +30,7 @@ afterEach(() => { vi.useRealTimers(); });
 describe('the paddle beach', () => {
   it('is there from stage 2, and walked onto through the gap in the dock\'s east fence', async () => {
     const { g, beach, layout } = await loadOn(DAY);
-    expect(beach.sands!.g.visible).toBe(true);
+    expect(beach.beachScene()!.g.visible).toBe(true);
     const { world } = g;
     expect(world.gapLogs.every(l => !l.visible)).toBe(true);
     // off the dock through the gap, onto the sand and up along the water to the pad
@@ -47,7 +47,7 @@ describe('the paddle beach', () => {
 
   it('is not there in stage 1 (the road runs by the water)', async () => {
     const one = await loadOn(DAY, { tiles: bought(...MARKET), season: SUMMER });
-    expect(one.beach.sands).toBeNull(); // not even built
+    expect(one.beach.beachScene()).toBeNull(); // not even built
     expect(document.getElementById('matkot')).toBeNull();
     expect(one.layout.onBeach({ x: 10, z: -10 })).toBe(false);
   });
@@ -57,7 +57,7 @@ describe('the paddle beach', () => {
     const old = { tiles: STAGE2, season: SUMMER, matkot: 5, vote: 'on', voted: true, sticker: true, voteBoat: { open: true } };
     const { g, beach, layout } = await loadOn(new Date(2026, 9, 27, 12), old as Parameters<typeof loadGame>[0]);
     expect(layout.beach.best).toBe(5);
-    expect([beach.sands!.g.visible, beach.sands!.fair.visible]).toEqual([true, true]);
+    expect([beach.beachScene()!.g.visible, beach.beachScene()!.fair.visible]).toEqual([true, true]);
     expect(layout.onBeach(beach.PAD)).toBe(true);
     g.placePlayer(beach.PAD.x, beach.PAD.z);
     g.run(0.1);
@@ -68,7 +68,7 @@ describe('the paddle beach', () => {
   it('has the regular and his game in spring and summer only; the sand stays, under snow in winter', async () => {
     for (const season of [WINTER, AUTUMN]) {
       const { g, beach, layout } = await loadOn(DAY, { tiles: STAGE2, season });
-      expect([beach.sands!.g.visible, beach.sands!.fair.visible, beach.sands!.ball.visible]).toEqual([true, false, false]);
+      expect([beach.beachScene()!.g.visible, beach.beachScene()!.fair.visible, beach.beachScene()!.ball.visible]).toEqual([true, false, false]);
       // still there to walk on, through the gap in the fence, but no game on the pad
       expect(layout.onBeach(beach.PAD)).toBe(true);
       g.placePlayer(beach.PAD.x, beach.PAD.z);
@@ -78,7 +78,7 @@ describe('the paddle beach', () => {
       g.run(0.1);
       expect([beach.rally.state, g.player.held]).toEqual(['idle', false]);
       // the snow on the sand: in winter only
-      expect(beach.sands!.snow.visible).toBe(season === WINTER);
+      expect(beach.beachScene()!.snow.visible).toBe(season === WINTER);
     }
   });
 
@@ -93,11 +93,11 @@ describe('the paddle beach', () => {
     expect(rally.state).toBe('toYou');
     setSeason(AUTUMN);
     g.run(0.1);
-    expect([beach.sands!.fair.visible, $('matkot').hidden]).toEqual([true, false]);
+    expect([beach.beachScene()!.fair.visible, $('matkot').hidden]).toEqual([true, false]);
     // let it go by: the rally's over, he has his word on it, and then he's gone and the player's free
-    g.runUntil(() => rally.state === 'idle' && beach.sands!.says.text === '', 10);
+    g.runUntil(() => rally.state === 'idle' && beach.beachScene()!.says.text === '', 10);
     g.run(0.1);
-    expect([beach.sands!.fair.visible, $('matkot').hidden, g.player.held]).toEqual([false, true, false]);
+    expect([beach.beachScene()!.fair.visible, $('matkot').hidden, g.player.held]).toEqual([false, true, false]);
   }, 30_000);
 
   it('plays a rally with the regular: Hit as the ball comes counts, too soon misses, and the best is saved', async () => {
@@ -131,7 +131,7 @@ describe('the paddle beach', () => {
     E();
     expect(rally.state).toBe('missed');
     expect(g.layout.beach.best).toBe(3);
-    expect(beach.sands!.says.text).not.toBe('');
+    expect(beach.beachScene()!.says.text).not.toBe('');
     g.saveMod.save();
     expect(JSON.parse(localStorage.getItem('floe-market-v1')!).matkot).toBe(3);
     // the ball lies in the sand a moment, then the player's free and it's Play again, with the best on the card

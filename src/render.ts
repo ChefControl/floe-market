@@ -47,7 +47,7 @@ export const gpu = (() => {
   const gl = renderer.getContext(), plain = String(gl.getParameter(gl.RENDERER) ?? '');
   if (plain && plain !== 'WebKit WebGL') return plain.slice(0, 120);
   const ext = gl.getExtension('WEBGL_debug_renderer_info');
-  return String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || plain).slice(0, 120);
+  return String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) ?? plain).slice(0, 120);
 })();
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = LinearSRGBColorSpace;
@@ -89,7 +89,8 @@ declare module 'three' {
   }
 }
 /** How many times the scene's been placed: once each time it's drawn, and again whenever something asks. */
-export let placePass = 0;
+let placePass = 0;
+export function placementPass() { return placePass; }
 const placeAll = Object3D.prototype.updateMatrixWorld, buildMatrix = Object3D.prototype.updateMatrix;
 const posedAs = (o: Object3D, r: Placed) => {
   const a = o.position, q = o.quaternion, s = o.scale;
@@ -147,7 +148,8 @@ export const camera = new PerspectiveCamera(40, 1, 0.1, 200);
 export const OFF = V(5, 15, 12);
 export const CAM_YAW = Math.atan2(OFF.x, OFF.z);
 /** Camera distance multiplier; the camera pulls back in portrait. */
-export let camK = 1;
+let camK = 1;
+export function cameraScale() { return camK; }
 
 function resize() {
   const w = viewSize.w, h = viewSize.h;

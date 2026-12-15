@@ -6,7 +6,7 @@ import { CY, parts, showDen, showGrowRoom, showVenue, updBarFlap } from './cella
 import { pileUp, updPiles } from './chipPiles';
 import { BAR, GONG } from './cellarPlan';
 import { openRing, updDohyo } from './dohyo';
-import { CHIP, F, fightFrom, idleRate, on, resetFight, step } from './fight';
+import { CHIP, currentFight, fightFrom, idleRate, on, resetFight, step } from './fight';
 import { front } from './front';
 import { cardUp, showCard, updGong, walkIn } from './gong';
 import { DOORS, HATCH_AT, level, PREP, stage } from './layout';
@@ -51,12 +51,12 @@ on.earn = (chips, why) => {
 let roarT = 0, rangAt = -Infinity;
 on.gong = () => {
   gong({ x: GONG.x, y: CY, z: GONG.z });
-  rangAt = F.t;
+  rangAt = currentFight().t;
 };
 on.rush = r => {
   // (the crowd roars once it's in: the gong's banner says who, gong.ts, after Eddie's coin if he's in on it; walking
   // in after a local fight, the gong's long since rung out)
-  roarT = Math.max(0.05, 1.1 - (F.t - rangAt));
+  roarT = Math.max(0.05, 1.1 - (currentFight().t - rangAt));
   walkIn(r);
 };
 on.rushEnd = r => {
@@ -86,25 +86,25 @@ on.built = what => {
   const os = 'tier' in what ? [what.tier === 1 ? parts.bleachers : what.tier === 2 ? parts.tier : parts.vip] : 'slide' in what ? [slideParts] : built(what);
   os.forEach(popIn);
   // (asked again as the close-up starts: it waits till the player's stopped buying, spotlight.ts)
-  const free = () => !F.rush && !player.held && !staging();
+  const free = () => !currentFight().rush && !player.held && !staging();
   if (free()) spotlight(os, { when: free });
 };
 
 /** Puts the cellar's look in line with its state: the venue's tier, the grow room, Mr. Fugu bought out or not. */
 function dress() {
-  showVenue(F.tier);
-  showGrowRoom(F.beaten >= 1);
-  showDen(F.beaten >= 2 && F.den.way);
+  showVenue(currentFight().tier);
+  showGrowRoom(currentFight().beaten >= 1);
+  showDen(currentFight().beaten >= 2 && currentFight().den.way);
   dressDoor();
   denDue = false;
-  front.boughtOut = F.boughtOut;
+  front.boughtOut = currentFight().boughtOut;
 }
 /** The 'dohyo' stage-up: a fresh cellar, the ring open. */
 export function openCellar() {
   resetFight();
   // (just come down: the doors shut till the first soup's out, and a practice fight before the first boss)
-  F.quiet = true;
-  F.practice = true;
+  currentFight().quiet = true;
+  currentFight().practice = true;
   dress();
   openRing();
 }
@@ -128,7 +128,7 @@ const POP_EVERY = 3, POP_NEAR = 10;
 // (and isn't drawn, a boss in or not, unless the stage-up's show is taking the player down)
 cellarAway.now = () => stage.n === 3 && !level.down && !staging();
 /** Whether the cellar's holding still for the player being upstairs. */
-export const restingUp = () => !level.down && !staging() && !F.rush && !F.called;
+export const restingUp = () => !level.down && !staging() && !currentFight().rush && !currentFight().called;
 function upstairs(dt: number) {
   if (idle < 0) { idle = idleRate(); popT = POP_EVERY; }
   owed += idle * dt;
@@ -178,7 +178,7 @@ export function updRing(dt: number) {
   updBarFlap(dt, level.down ? player.g.position : null);
   if (!headless.on) updDohyo(dt);
   updOffice(dt);
-  if (denDue && !F.rush && !cardUp() && level.down && !player.held && !staging()) { denDue = false; callFugu(); }
+  if (denDue && !currentFight().rush && !cardUp() && level.down && !player.held && !staging()) { denDue = false; callFugu(); }
   updUndertow(dt);
   updSouthDoor(dt);
   updResto(dt);

@@ -15,7 +15,7 @@
 // major pentatonic (the same notes as F minor pentatonic). It plays into a mix of its own, through a wide room's
 // reverb, and music.ts fades it in as the rain starts. As with the rest of the music: every note starts over at least
 // 8 ms, nothing is bright above about 4 kHz, and nothing drops fast.
-import { ac, buses, hz, noise, rnd, tone, type ToneVoice } from './audio';
+import { audioContext, buses, hz, noise, rnd, tone, type ToneVoice } from './audio';
 import { type Bar, bars, type Note } from './score';
 
 export const RAIN_TUNE = { sounds: 68, bpm: 75 };
@@ -68,7 +68,7 @@ const RUNS: Record<number, number[]> = { 10: [72, 73, 76, 77], 22: [73, 74, 76, 
 /** `level` fades it in and out; `dry` plays straight in, `wet` through a wide room's reverb as well. */
 let level: GainNode | null = null, dry: GainNode, wet: GainNode, saw: PeriodicWave;
 function mix() {
-  const c = ac!;
+  const c = audioContext()!;
   level = c.createGain(); level.gain.value = 0; level.connect(buses.music);
   dry = c.createGain(); dry.connect(level);
   wet = c.createGain(); wet.connect(dry);
@@ -193,9 +193,10 @@ export const RAIN_STEPS = HARMONY.length * 8;
 const FULL = 0.87;
 /** Fades the mix to `k` (0 to 1). Nothing's made until it's first heard. */
 export function rainLevel(k: number) {
-  if (!ac || (!level && k < 0.001)) return;
+  const context = audioContext();
+if (!context || (!level && k < 0.001)) return;
   if (!level) mix();
-  level!.gain.setTargetAtTime(k * FULL, ac.currentTime, 0.15);
+  level!.gain.setTargetAtTime(k * FULL, context.currentTime, 0.15);
 }
 /** How far the mix is faded in, 0 to 1, for the tests. */
 export const rainMix = () => (level?.gain.value ?? 0) / FULL;

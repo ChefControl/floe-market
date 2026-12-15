@@ -220,7 +220,7 @@ export function updBakes(dt: number) {
   const worn = new Set<BufferGeometry>(), here = new Set<Skeleton>();
   scene.traverse(o => {
     if (!(o instanceof Mesh)) return;
-    worn.add(o.geometry);
+    worn.add((o as Mesh).geometry);
     if (o instanceof Jointed) here.add(o.skeleton);
   });
   for (const [k, g] of bakes) if (!worn.has(g)) { g.dispose(); bakes.delete(k); }
@@ -283,7 +283,7 @@ class Jointed extends SkinnedMesh {
     this.boundingSphere = new Sphere(new Vector3(0, 1, 0), 1.4);
     // placed as anything else is (render.ts place): its bind matrices never change, so it needn't invert one each frame
     this.updateMatrixWorld = Object3D.prototype.updateMatrixWorld;
-    this.onBeforeShadow = (_r, _s, _c, _l, g) => { g.setDrawRange(this.limbShadows ? g.userData.casts : g.userData.bodyCasts, Infinity); };
+    this.onBeforeShadow = (_r, _s, _c, _l, g) => { g.setDrawRange(Number(this.limbShadows ? g.userData.casts : g.userData.bodyCasts), Infinity); };
     this.onAfterShadow = (_r, _s, _c, _l, g) => { g.setDrawRange(0, Infinity); };
   }
   /** Where corner `index` is, in the mesh's own space (for a ray, three.js Raycaster). */
@@ -826,7 +826,7 @@ export class Person extends Group {
     const s = this.season ?? current();
     return [...this.pieces, ...(this.disguised ? this.limbPieces.slice(2) : this.limbPieces).flat()].filter(p => p.o.userData.disguise
       ? this.disguised
-      : !(this.disguised && (p.o.userData.own || p.seasons)) && (!p.seasons || p.seasons.includes(s)));
+      : !(this.disguised && (!!p.o.userData.own || p.seasons)) && (!p.seasons || p.seasons.includes(s)));
   }
 
   /**
@@ -915,7 +915,7 @@ export class Person extends Group {
       this.bones[TOQUE] = band; this.bones[PUFF] = puff;
       this.toque(this.toqueLevel, true);
     }
-    const [cyl, ball] = this.high && this.pleats || [G.cyl, G.sphere];
+    const [cyl, ball] = this.high && this.pleats ? this.pleats : [G.cyl, G.sphere];
     this.piece(cyl, 0xFFFFFF, 0, 0, 0, true, this.bones[TOQUE]);
     // (the puff squashed as a piece, not by what it hangs from: the graphics chip turns a bone's corners' normals by its
     // matrix as it is, which would lean a squashed ball's sideways; the band's straight sides and flat ends don't mind)
@@ -1001,7 +1001,7 @@ function onlyIn(o: Object3D, seasons: Season[]) {
 // Everyone changes clothes when the season does, and the snowmobiles swap their skis for wheels and back.
 onSeason(() => scene.traverse(o => {
   if (o instanceof Person) o.wear();
-  else if (o.userData.bySeason) o.userData.bySeason();
+  else if (o.userData.bySeason) (o.userData.bySeason as () => void)();
   else if (o.userData.seasons) o.visible = (o.userData.seasons as Season[]).includes(current());
 }));
 // Everyone on the scene redrawn in the new graphics' detail; anyone off it is when they're next walked (animPerson).
@@ -1101,7 +1101,7 @@ function solidsOf(low: Object3D, winter: boolean) {
     for (let p: Object3D | null = o; p && p !== low; p = p.parent) {
       if ((p.userData.seasons as Season[] | undefined)?.includes(winter ? 'winter' : 'summer') === false) return;
     }
-    (o.castShadow ? out.cast : out.off).push({ geo: o.geometry, c: (o.material as MeshLambertMaterial).color.getHex(), m: o.matrixWorld.clone() });
+    (o.castShadow ? out.cast : out.off).push({ geo: (o as Mesh).geometry, c: (o.material as MeshLambertMaterial).color.getHex(), m: o.matrixWorld.clone() });
   });
   return out;
 }
@@ -1125,15 +1125,15 @@ function sledBake(key: string, pieces: KitPiece[] | { cast: KitPiece[]; off: Kit
 function sledBody(bake: (winter: boolean) => BufferGeometry) {
   const m = new Mesh(NOTHING, painted);
   m.castShadow = m.receiveShadow = true;
-  m.userData.bySeason = () => {
+  const bySeason = () => {
     // (baked on the sleds' own dice: a season changing never draws on the luck)
-    const g = m.geometry = sledQuietly(() => bake(current() === 'winter')), own: number | undefined = g.userData.own;
+    const g = m.geometry = sledQuietly(() => bake(current() === 'winter')), own = g.userData.own as number | undefined;
     if (own === undefined) return;
     m.userData.shadowFrom = own; // (where its shadow's copy starts, as kit.ts has it)
     m.onBeforeShadow = () => g.setDrawRange(own, Infinity);
     m.onAfterShadow = () => g.setDrawRange(0, own);
   };
-  m.userData.bySeason();
+  m.userData.bySeason = bySeason; bySeason();
   return m;
 }
 /**

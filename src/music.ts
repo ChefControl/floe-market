@@ -25,7 +25,7 @@
 // Each tune plays twice, and after every two tunes a verse leaves the tune out, for a rest (not the gloop ring's). The music fades away
 // under the stage-up's fanfare. The game's own sounds are on the
 // major pentatonic of the music's key (F for stage 1's D minor: the same notes), so they ring along with it.
-import { ac, buses, duck, ear, hz, key, noise, onAudio, onBroken, onTick, prefs, rnd, tone, type Voice } from './audio';
+import { audioContext, buses, duck, ear, hz, key, noise, onAudio, onBroken, onTick, prefs, rnd, tone, type Voice } from './audio';
 import { korkiK } from './korki';
 import { eighth as korkiEighth, KORKI_STEPS, KORKI_TUNE, korkiLevel, playKorki } from './korkiTune';
 import { aboard, casinoBoat, level, SHIP, stage } from './layout';
@@ -68,7 +68,7 @@ const M: Partial<Voice> = { bus: 'music' };
 /** The stage's music goes through a level of its own, so the lounge band can take over from it. */
 let stageMix: GainNode | null = null;
 onAudio(() => {
-  stageMix = ac!.createGain(); stageMix.connect(buses.music);
+  stageMix = audioContext()!.createGain(); stageMix.connect(buses.music);
   M.out = stageMix;
 });
 /** Electric piano: a sine with a shimmer, a soft overtone an octave up, and a second voice a hair out of tune. */
@@ -280,7 +280,7 @@ let saw24: PeriodicWave, saw6: PeriodicWave;
 function softSaw(n: number) {
   const re = new Float32Array(n + 1), im = new Float32Array(n + 1);
   for (let k = 1; k <= n; k++) im[k] = 1 / k;
-  return ac!.createPeriodicWave(re, im);
+  return audioContext()!.createPeriodicWave(re, im);
 }
 onAudio(() => { saw24 = softSaw(24); saw6 = softSaw(6); });
 /**
@@ -290,7 +290,7 @@ onAudio(() => { saw24 = softSaw(24); saw6 = softSaw(6); });
 let room: { rev: GainNode; dly: GainNode; outs: AudioNode[] } | null = null;
 function cellarRoom() {
   if (room) return room;
-  const c = ac!, to = stageMix ?? buses.music;
+  const c = audioContext()!, to = stageMix ?? buses.music;
   const n = Math.floor(c.sampleRate * 2.6), ir = c.createBuffer(2, n, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (rnd() * 2 - 1) * (1 - i / n) ** 2.4; }
   const verb = c.createConvolver(), rev = c.createGain(), dly = c.createGain(), echo = c.createDelay(2), back = c.createGain(), wet = c.createGain();
@@ -494,9 +494,10 @@ function updNoir(k: number, muffle: number, vol: number, now: number) {
 /** Where the club's band is in its sixteen bars as it's heard now, in eighths (fractional), or null while it isn't
  *  playing (band.ts has the band on the stand play along to it). */
 export const noirHeard = () => {
-  if (!ac || !noir.on) return null;
+  const context = audioContext();
+if (!context || !noir.on) return null;
   // (what's coming out of the speakers now went in a little before: the output's own delay)
-  const out = ac.currentTime - (ac.outputLatency || 0) - (ac.baseLatency || 0);
+  const out = context.currentTime - (context.outputLatency || 0) - (context.baseLatency || 0);
   return (((noir.step - (noir.next - out) / noirEighth()) % NOIR_STEPS) + NOIR_STEPS) % NOIR_STEPS;
 };
 
@@ -505,7 +506,7 @@ export const musicMix = () => ({ stage: stageMix?.gain.value ?? 1, lounge: loung
 
 /** Keeps the music going: call every frame. It schedules a fraction of a second ahead, on the audio clock. */
 export function updMusic(dt: number) {
-  if (!ac) return;
+  if (!audioContext()) return;
   const hush = staging() || offerPlaying();
   duck(hush ? 0 : 1, hush ? 1.5 : 3);
   hushed = hush ? hushed + dt : 0;
@@ -516,9 +517,10 @@ export function updMusic(dt: number) {
 }
 /** Queues the music's next steps on the audio clock: on every frame, and on the timer between them (onTick). */
 function schedule() {
-  if (!ac) return;
-  if (prefs.mute.music || ac.state !== 'running') { on = false; lounge.on = false; noir.on = false; statue.on = false; house.on = false; return; }
-  const now = ac.currentTime, harbor = harborK(), den = club.k, korki = korkiK(), rain = rainSongK(), pot = potPlaying();
+  const context = audioContext();
+if (!context) return;
+  if (prefs.mute.music || context.state !== 'running') { on = false; lounge.on = false; noir.on = false; statue.on = false; house.on = false; return; }
+  const now = context.currentTime, harbor = harborK(), den = club.k, korki = korkiK(), rain = rainSongK(), pot = potPlaying();
   const away = Math.max(harbor, den, korki, rain);
   // the stage's music and the lounge band's crossfading up the quay,
   // or Korki's tune's on his statue's pad, or the song's in the rain at her house, or

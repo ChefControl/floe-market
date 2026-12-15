@@ -18,7 +18,7 @@ async function atPot() {
   g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
   // (eight of each on the ledge: the show's batch takes four; and the player's own turn at the pot put off, or a game
   // left running would cook from it too)
-  fight.F.pantry = { rice: 8, fish: 8, mush: 8 }; fight.F.cookT = 1e9;
+  fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 }; fight.currentFight().cookT = 1e9;
   g.run(0.1);
   /** The camera where the show has it (main.ts does this every frame). */
   const film = () => {
@@ -72,7 +72,7 @@ async function atPot() {
     for (let i = 0; i < 60 * s; i++) { a += Math.PI * 2 * 0.8 / 60; ptr('pointermove', c.x + Math.cos(a) * 120, c.y + Math.sin(a) * 120, i >= 60 ? 'showSteps' : 'showPlay'); run(1 / 60); }
     ptr('pointerup', c.x, c.y);
   };
-  return { g, plan, cellar, fight, show, run, key, ptr, onScreen, until, open, cut, throwOne, throwAll, season, stir, F: () => fight.F };
+  return { g, plan, cellar, fight, show, run, key, ptr, onScreen, until, open, cut, throwOne, throwAll, season, stir, F: () => fight.currentFight() };
 }
 
 describe('the cooking show at the pot', () => {

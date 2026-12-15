@@ -10,7 +10,7 @@ import { cellar, CY, LIFT_LOOP, parts, POT_TOP, potMesh, potStew } from './cella
 import { BAR, BAR_PLACES, BAR_PAD, BIN_PADS, BINS, CHUTE, chuteY, COUNTER, COUNTER_PAD, HEARTH, type Ing, LEDGE, LIFTS, machineAt, machinePad, MAX_MACHINES, MOTOR_AT, POT, POT_PAD, STORES } from './cellarPlan';
 import { decal, drawPad } from './decals';
 import { animPerson, belowGround, Person } from './characters';
-import { COUNTER_CAP, F, inPot, POT_CAP, poured, slid, sold, type Machine, mach, potWaits, type Role, STALL_CAP, type Worker } from './fight';
+import { COUNTER_CAP, currentFight, inPot, POT_CAP, poured, slid, sold, type Machine, mach, potWaits, type Role, STALL_CAP, type Worker } from './fight';
 import { fly } from './holder';
 import { newBowl, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
 import { Build, K, quietly, rbox, tube } from './kit';
@@ -198,7 +198,7 @@ const machineMarks = (['rice', 'fish', 'mush'] as const).flatMap(k => Array.from
 }));
 
 function drawSlot(s: Slot, dt: number) {
-  const L = F.lines[s.k], m: Machine | undefined = L.m[s.i];
+  const L = currentFight().lines[s.k], m: Machine | undefined = L.m[s.i];
   s.g.visible = s.i < L.n;
   if (!s.g.visible || !m) return;
   const up = L.up;
@@ -290,7 +290,7 @@ const barBowls = bowlRows(STALL_CAP, j => V(BAR_PLACES[j].x, CY + BAR.top + ON_T
 /** Steam off the bowls out on the square: a wisp over each of a few of them, spread along the line. */
 const barSteam = Array.from({ length: 3 }, (_, j) => { const s = add(cellar, mesh(G.sphere, smoke, BAR.x, CY + BAR.top, BAR.z)); s.userData.t = j / 3; return s; });
 function drawBarSteam(dt: number) {
-  const n = F.stall.length;
+  const n = currentFight().stall.length;
   barSteam.forEach((s, j) => {
     // (the j-th wisp over the bowl a third of the way further along those out)
     const over = BAR_PLACES[Math.floor(((j + 0.5) / barSteam.length) * n)];
@@ -306,22 +306,22 @@ function drawBarSteam(dt: number) {
  *  there until they land. */
 let seen = -1, inAir = 0;
 function serveBowls() {
-  const n = F.counter.length;
+  const n = currentFight().counter.length;
   if (seen < 0 || poured.n < seen) seen = poured.n; // (a game just loaded, or a new cellar: nothing in the air)
   const fresh = Math.min(poured.n - seen, n);
   for (let t = 0; t < fresh; t++) {
-    const j = n - fresh + t, m = F.counter[j], slot = counterBowls[m ? 1 : 0][j];
+    const j = n - fresh + t, m = currentFight().counter[j], slot = counterBowls[m ? 1 : 0][j];
     if (!slot) continue;
     const b = add(cellar, newBowl(m));
     b.position.set(POT.x + (j % 3 - 1) * 0.2, CY + POT_TOP + 0.1, POT.z);
     b.name = 'potFlight';
     inAir++;
     // (into the bowl line's hopper, once it's in: bowlLine.ts)
-    fly(b, F.slide ? hopperAt : () => slot.position, 0.5, 1.1, () => { cellar.remove(b); inAir = Math.max(0, inAir - 1); });
+    fly(b, currentFight().slide ? hopperAt : () => slot.position, 0.5, 1.1, () => { cellar.remove(b); inAir = Math.max(0, inAir - 1); });
   }
   seen = poured.n;
   inAir = Math.min(inAir, n);
-  showBowls(counterBowls, F.slide ? [] : F.counter.slice(0, n - inAir));
+  showBowls(counterBowls, currentFight().slide ? [] : currentFight().counter.slice(0, n - inAir));
 }
 // ---------- the bowl slide ----------
 /** The bowl slide (once it's bought) is the hearth room's bowl line (bowlLine.ts), in place of the counter: the bowls
@@ -333,11 +333,11 @@ export const slideShows = () => lineShows();
 let slidSeen = -1, dropT = 0;
 function drawSlide(dt: number) {
   if (slidSeen < 0 || slid.n < slidSeen) slidSeen = slid.n; // (a game just loaded: nothing on it)
-  const fresh = Math.min(slid.n - slidSeen, F.stall.length);
+  const fresh = Math.min(slid.n - slidSeen, currentFight().stall.length);
   slidSeen = slid.n;
   // (more go along it a second, at its best, than there's room to draw: one in a while is shown setting off)
   dropT -= dt;
-  if (fresh && dropT <= 0) { dropT = 0.3; lineToStall(F.stall[F.stall.length - 1]); }
+  if (fresh && dropT <= 0) { dropT = 0.3; lineToStall(currentFight().stall[currentFight().stall.length - 1]); }
   updLine(dt);
 }
 
@@ -345,7 +345,7 @@ function drawSlide(dt: number) {
  *  it's sold (waiting there for the fan who bought it, on their way to the bar). When the fan gets there, the bowl
  *  nearest them hops into their hands. (A boss's big crowd is drawn a figure for a few fans: each who comes takes the
  *  bowls nobody else is coming for.) */
-const onBar: ({ mush: boolean; sold: boolean } | null)[] = Array(STALL_CAP).fill(null);
+const onBar: ({ mush: boolean; sold: boolean } | null)[] = Array<null>(STALL_CAP).fill(null);
 let soldSeen = -1;
 function drawBar() {
   const kept = onBar.filter(b => b && !b.sold).length;
@@ -354,18 +354,18 @@ function drawBar() {
   soldSeen = sold.n;
   // bowls gone from the stall: the ones bought wait for their fan (the oldest out first, as the stall sells them);
   // any other way (a game loaded), they just go
-  let gone = kept - F.stall.length;
+  let gone = kept - currentFight().stall.length;
   for (let j = 0; j < onBar.length && gone > 0; j++) {
     const b = onBar[j];
     if (!b || b.sold) continue;
-    if (bought > 0 && F.bout.phase === 'prep') { b.sold = true; bought--; } else onBar[j] = null;
+    if (bought > 0 && currentFight().bout.phase === 'prep') { b.sold = true; bought--; } else onBar[j] = null;
     gone--;
   }
   // and bowls put out on the stall go in the first free places, in the order they were put out
-  for (let k = Math.min(kept, F.stall.length); k < F.stall.length; k++) {
+  for (let k = Math.min(kept, currentFight().stall.length); k < currentFight().stall.length; k++) {
     const j = onBar.indexOf(null);
     if (j < 0) break;
-    onBar[j] = { mush: F.stall[k], sold: false };
+    onBar[j] = { mush: currentFight().stall[k], sold: false };
   }
   // the fans just at the bar: each takes the sold bowl nearest them, and any no one else is coming for
   const owed = () => onBar.reduce((n, b) => n + (b?.sold ? 1 : 0), 0);
@@ -381,7 +381,7 @@ function drawBar() {
     }
   }
   // (once the stall shuts, anything still waiting is cleared away)
-  if (F.bout.phase !== 'prep') onBar.forEach((b, j) => { if (b?.sold) onBar[j] = null; });
+  if (currentFight().bout.phase !== 'prep') onBar.forEach((b, j) => { if (b?.sold) onBar[j] = null; });
   barBowls.forEach(r => r.forEach(b => { b.visible = false; }));
   onBar.forEach((b, j) => { if (b) barBowls[b.mush ? 1 : 0][j].visible = true; });
 }
@@ -429,7 +429,7 @@ function drawTally(n: number) {
   tallyTex.needsUpdate = true;
 }
 function drawPot(dt: number) {
-  const ready = F.pot.length;
+  const ready = currentFight().pot.length;
   stewK = Math.max(Math.min(1, ready / POT_CAP), stewK - STEW_FALL * dt);
   potFill.visible = stewK > 0.002;
   const y = POT_LOW + (POT_TOP - POT_LOW) * stewK;
@@ -441,7 +441,7 @@ function drawPot(dt: number) {
   const mix = [0, 1, 2].map(i => ks.reduce((v, k) => v + SOUP[k][i] / 255 / ks.length, 0));
   potStew.color.setRGB(mix[0], mix[1], mix[2]);
   // steaming for a while after each batch
-  const hot = F.cooked.length > 0 && F.t - F.cooked[F.cooked.length - 1] < 3;
+  const hot = currentFight().cooked.length > 0 && currentFight().t - currentFight().cooked[currentFight().cooked.length - 1] < 3;
   for (const s of steam) {
     s.visible = hot;
     if (!hot) continue;
@@ -580,7 +580,7 @@ function handOf(w: Worker) {
   return h;
 }
 function drawCrew(dt: number) {
-  for (const w of F.crew) {
+  for (const w of currentFight().crew) {
     if (w.role === 'you') continue;
     const h = handOf(w), p = h.p;
     p.position.set(w.x, CY, w.z);
@@ -593,13 +593,13 @@ function drawCrew(dt: number) {
       h.load = Array.from({ length: n }, (_, j) => { const m = add(p, make()); m.position.set(0, 0.5 + j * 0.085, 0.42); return m; });
     }
     animPerson(p, w.moving, dt, n > 0);
-    if (w.cooking > 0) p.arms[1].rotation.x = -1.4 + Math.sin(F.t * 8) * 0.4;
+    if (w.cooking > 0) p.arms[1].rotation.x = -1.4 + Math.sin(currentFight().t * 8) * 0.4;
     // (the attendant at the bowl line's motor: facing its flywheel, a hand on its rim, the other now and then on the
     // box, easing it along)
-    if (w.role === 'attendant' && F.slide && !w.moving && Math.hypot(w.x - MOTOR_AT.x, w.z - MOTOR_AT.z) < 0.3) {
+    if (w.role === 'attendant' && currentFight().slide && !w.moving && Math.hypot(w.x - MOTOR_AT.x, w.z - MOTOR_AT.z) < 0.3) {
       p.rotation.y = Math.PI / 2;
-      p.arms[1].rotation.x = -1.25 + Math.sin(F.t * 5) * 0.22;
-      p.arms[0].rotation.x = -0.7 - Math.max(0, Math.sin(F.t * 0.9)) * 0.6;
+      p.arms[1].rotation.x = -1.25 + Math.sin(currentFight().t * 5) * 0.22;
+      p.arms[0].rotation.x = -0.7 - Math.max(0, Math.sin(currentFight().t * 0.9)) * 0.6;
     }
   }
 }
@@ -609,10 +609,10 @@ export const crewPerson = (role: Role) => hands.get(role)?.p ?? null;
  *  every one it has: an upgrade swaps them all), or a new hire, there at once where they start. */
 export function built(what: { line: Ing; all?: boolean } | { role: Role }): Object3D[] {
   if ('role' in what) {
-    const w = F.crew.find(c => c.role === what.role);
+    const w = currentFight().crew.find(c => c.role === what.role);
     return w ? [handOf(w).p] : [];
   }
-  const n = F.lines[what.line].n;
+  const n = currentFight().lines[what.line].n;
   return slots.filter(s => s.k === what.line && (what.all ? s.i < n : s.i === n - 1)).map(s => s.g);
 }
 
@@ -642,7 +642,8 @@ function drawBubbles(dt: number) {
     s.visible = k === want && waitT > SHOW_AFTER;
     s.position.set(POT.x, CY + 2.6, POT.z);
   }
-  const hungry = F.bout.phase === 'prep' && (F.rush ? !F.rush.done : F.queue.length > 0) && !F.stall.length;
+  const rushNow = currentFight().rush;
+const hungry = currentFight().bout.phase === 'prep' && (rushNow ? !rushNow.done : currentFight().queue.length > 0) && !currentFight().stall.length;
   dryT = hungry ? dryT + dt : 0;
   // (over the square's middle, by its name board)
   barAsk.visible = dryT > SHOW_AFTER;
@@ -653,7 +654,7 @@ function drawBubbles(dt: number) {
 export const potShows = () => ({
   stew: potFill.visible ? (potFill.position.y + POT_TOP - POT_LOW) / (POT_TOP - POT_LOW) : 0,
   tag: tally.visible ? tallyN : 0,
-  landed: F.counter.length - inAir,
+  landed: currentFight().counter.length - inAir,
 });
 /** The bowls out on the soup square, for tests: the ones for sale, and the ones sold and waiting for their fan. */
 export const barShows = () => ({ out: onBar.filter(b => b && !b.sold).length, waiting: onBar.filter(b => b?.sold).length });
@@ -664,12 +665,12 @@ export const bubbles = () => ({ pot: (Object.keys(potAsks) as Ing[]).find(k => p
 export function updRingKitchen(dt: number) {
   for (const s of slots) drawSlot(s, dt);
   for (const mk of machineMarks) {
-    const n = F.lines[mk.k].n, at = machinePad(mk.k, mk.i, n);
+    const n = currentFight().lines[mk.k].n, at = machinePad(mk.k, mk.i, n);
     mk.m.visible = mk.i < n;
     mk.m.position.x = at.x; mk.m.position.z = at.z;
   }
-  for (const k of ['rice', 'fish', 'mush'] as const) ledge[k].forEach((m, j) => { m.visible = j < F.pantry[k]; });
-  counterPad.visible = !F.slide;
+  for (const k of ['rice', 'fish', 'mush'] as const) ledge[k].forEach((m, j) => { m.visible = j < currentFight().pantry[k]; });
+  counterPad.visible = !currentFight().slide;
   serveBowls();
   drawSlide(dt);
   drawBar();

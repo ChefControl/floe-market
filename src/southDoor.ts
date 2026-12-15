@@ -23,7 +23,7 @@ import { boss, cellar, CY, OFFICE, showDen, southDoor } from './cellar';
 import { CLUB_DOOR, STALL } from './cellarPlan';
 import { liftFog } from './clubFog';
 import { doorman, stallDoor } from './doorway';
-import { F } from './fight';
+import { currentFight } from './fight';
 import { dustFx } from './fx';
 import { cardUp } from './gong';
 import { moveEnt } from './characters';
@@ -33,7 +33,7 @@ import { club } from './noir';
 import { DESK_PAD } from './office';
 import { player } from './player';
 import { pointAt } from './pointers';
-import { camera, camK, canvasTex, EMOJI, G, mesh } from './render';
+import { camera, cameraScale, canvasTex, EMOJI, G, mesh } from './render';
 import { save } from './save';
 import { chime } from './sfx';
 import { staging } from './stage';
@@ -214,25 +214,25 @@ const at = (dt: number, run: () => void) => { scene?.cues.push({ t: scene.t + dt
 export const wayPlaying = () => !!scene;
 /** The door's state and what's being said, for tests. */
 export const wayState = () => ({
-  open, scene: scene?.kind ?? null, says: doorman.says.text || sayLine?.text || '', calling,
+  open, scene: scene?.kind ?? null, says: doorman.says.text ? doorman.says.text : sayLine?.text ?? '', calling,
   dim: built?.dim.visible ? (built.dim.material as MeshBasicMaterial).opacity : 0,
 });
 
 /** Puts the door as things stand, for a game loading or the ring opening: Mr. Fugu calling if the matchbook's due. */
 export function dressDoor() {
   build();
-  calling = F.beaten >= 2 && !F.den.book;
+  calling = currentFight().beaten >= 2 && !currentFight().den.book;
   open = want = 0;
   southDoor.shut = true;
   if (calling) callFugu();
-  else if (F.den.book && !F.den.way) pointDoor();
+  else if (currentFight().den.book && !currentFight().den.way) pointDoor();
 }
 /** Yokobashiri's card is away and the player's down here: Mr. Fugu wants a word. */
 export function callFugu() {
   calling = true;
   pointAt({ x: OFFICE.x, y: CY + 1, z: OFFICE.z }, '❗', () => calling && level.down);
 }
-const pointDoor = () => pointAt({ x: MID.x, y: CY + 1, z: MID.z }, '❗', () => F.den.book && !F.den.way && level.down);
+const pointDoor = () => pointAt({ x: MID.x, y: CY + 1, z: MID.z }, '❗', () => currentFight().den.book && !currentFight().den.way && level.down);
 
 // ---------- the page: the "!", the speech bubble, the dark round the edges ----------
 const $ = (id: string) => document.getElementById(id)!;
@@ -342,7 +342,7 @@ const letGo = (e: PointerEvent) => {
 lookEl.addEventListener('pointerup', letGo);
 lookEl.addEventListener('pointercancel', letGo);
 pocketEl.addEventListener('click', pocket);
-const view = { fwd: V(0, 0, 0), q: new Quaternion(), turn: new Quaternion(), tilt: new Quaternion(), up: new Quaternion() };
+const view = { offset: V(0, 0, 0), fwd: V(0, 0, 0), q: new Quaternion(), turn: new Quaternion(), tilt: new Quaternion(), up: new Quaternion() };
 /** How dark the view goes behind the matchbook up close (it was 0.7: too dark, the owner said twice; and the scene's
  *  dark round the edges is halved while it's up, index.html's #wayShade). */
 export const LOOK_DIM = 0.2;
@@ -360,7 +360,7 @@ function updLook(dt: number, b: Built) {
   // in front of the camera, as big as about half the view (or its width, on a phone held upright)
   const half = Math.tan(camera.fov * Math.PI / 360), d = Math.max(0.27 / (0.5 * 2 * half), 0.2 / (0.55 * 2 * half * camera.aspect));
   camera.getWorldDirection(view.fwd);
-  const at = camera.position.clone().addScaledVector(view.fwd, d);
+  const at = view.offset.copy(camera.position).addScaledVector(view.fwd, d);
   // (its front to the camera, the matches' end up; turned about the view's up and across)
   view.turn.setFromAxisAngle(AX.y, l.yaw); view.tilt.setFromAxisAngle(AX.x, l.pitch); view.up.setFromAxisAngle(AX.x, Math.PI / 2);
   view.q.copy(camera.quaternion).multiply(view.turn).multiply(view.tilt).multiply(view.up);
@@ -371,12 +371,12 @@ function updLook(dt: number, b: Built) {
     // into the pocket: down out of the view, quickly
     l.out += dt;
     const o = Math.min(1, l.out / 0.35);
-    b.book.position.addScaledVector(V(0, 1, 0).applyQuaternion(camera.quaternion), -o * o * d);
+    b.book.position.addScaledVector(view.offset.set(0, 1, 0).applyQuaternion(camera.quaternion), -o * o * d);
     b.book.scale.setScalar(1 - 0.5 * o);
     if (o >= 1) {
       look = null;
       b.book.visible = false; b.book.scale.setScalar(1); b.dim.visible = false;
-      F.den.book = true;
+      currentFight().den.book = true;
       end(() => { chime(); pointDoor(); });
       return;
     }
@@ -426,7 +426,7 @@ function doorScene() {
     if (!reduce()) { flash.style.transition = 'none'; flash.style.opacity = '0.75'; void flash.offsetWidth; flash.style.transition = 'opacity 1.1s ease-out'; flash.style.opacity = '0'; }
     dustFx(V(DX - 0.4, CY + 0.9, MID.z), 14, 1.4, [0x8A7A90, 0xC8A0B8]);
     showDen(true);
-    F.den.way = F.den.door = true;
+    currentFight().den.way = currentFight().den.door = true;
     liftFog();
     openOut = 1;
   });
@@ -445,16 +445,16 @@ const near = V(0, 0, 0), slotAt = V(0, 0, 0);
 export function updSouthDoor(dt: number) {
   if (!built) return;
   const b = built, p = player.g.position, down = level.down, { says, cover, eyes } = doorman;
-  const d = Math.sqrt(d2xz(p, FRONT)), dDoor = Math.sqrt(d2xz(p, MID)), free = down && !player.held && !staging() && !F.rush && !cardUp();
+  const d = Math.sqrt(d2xz(p, FRONT)), dDoor = Math.sqrt(d2xz(p, MID)), free = down && !player.held && !staging() && !currentFight().rush && !cardUp();
   if (d > AWAY) armed = true;
   if (!scene && free) {
     // Mr. Fugu, with his matchbook to hand over
-    if (F.beaten >= 2 && !F.den.book && d2xz(p, DESK_PAD) < DESK_PAD.r * DESK_PAD.r) fuguScene();
+    if (currentFight().beaten >= 2 && !currentFight().den.book && d2xz(p, DESK_PAD) < DESK_PAD.r * DESK_PAD.r) fuguScene();
     // the stall: out of order (nobody there, or nobody who'll let you in), the scene, or (once you're in) its back opening
-    else if (!F.den.way && armed && !knock && d < KNOCK) {
+    else if (!currentFight().den.way && armed && !knock && d < KNOCK) {
       armed = false;
-      if (F.den.book) doorScene();
-      else { knock = { t: 0, ask: F.beaten >= 2 }; sfx.knock(false); }
+      if (currentFight().den.book) doorScene();
+      else { knock = { t: 0, ask: currentFight().beaten >= 2 }; sfx.knock(false); }
     }
   }
   if (knock) {
@@ -470,7 +470,7 @@ export function updSouthDoor(dt: number) {
   }
   // once the doorman's let you in: the door opens as you come up to it, from either side, and shuts behind you; from the
   // restroom, the bulb flickering first, and the first time a visit, a good evening through the slot
-  if (F.den.way && !scene && down) {
+  if (currentFight().den.way && !scene && down) {
     if (dDoor < 1.5 && want === 0 && evening <= 0) {
       const front = p.x > DX;
       if (front) { stallDoor.flicker = 0.4; sfx.buzz(false, 0.4); }
@@ -479,13 +479,13 @@ export function updSouthDoor(dt: number) {
     }
     if (evening > 0 && (evening -= dt) <= 0) { slotTo = 0; if (want === 0) { want = 1; sfx.bolt(false); sfx.creak(false); } }
     // (a game let in before the club's smoke rolled back off it the first time: it does now)
-    if (want === 1 && !F.den.door) { F.den.door = true; liftFog(); }
+    if (want === 1 && !currentFight().den.door) { currentFight().den.door = true; liftFog(); }
     if (dDoor > 2.2) { if (want === 1) sfx.creak(false); want = 0; }
     if (dDoor > 6) greeted = false;
   }
   stallDoor.flicker = Math.max(0, stallDoor.flicker - dt);
   // with his matchbook, the club's band, just, through the stall's back, close to it
-  if (down && F.den.book && !F.den.way && !scene && dDoor < 4) { club.k = Math.max(club.k, 0.2 * (1 - dDoor / 4)); club.muffle = 1; club.vol = 1; }
+  if (down && currentFight().den.book && !currentFight().den.way && !scene && dDoor < 4) { club.k = Math.max(club.k, 0.2 * (1 - dDoor / 4)); club.muffle = 1; club.vol = 1; }
   // the door and its slot
   open += (want - open) * Math.min(1, dt * (want ? 4 : 2.5));
   southDoor.shut = open < 0.6; stallDoor.open = open;
@@ -524,7 +524,7 @@ export function updSouthDoor(dt: number) {
     }
   }
   // the camera
-  const back = camK > 1 ? 1.35 : 1, shooting = scene || wayCam.k > 0 ? shotOf : null;
+  const back = cameraScale() > 1 ? 1.35 : 1, shooting = scene || wayCam.k > 0 ? shotOf : null;
   if (shooting === 'fugu') {
     wayCam.pos.set(OFFICE.x + 1.1 * back, CY + 2.4 * back, OFFICE.z + 4.2 * back);
     wayCam.look.set(OFFICE.x, CY + 1.45, OFFICE.z - 0.2);
@@ -563,7 +563,7 @@ export function updSouthDoor(dt: number) {
  *  it's drawn). */
 export function drawWay() {
   const target = !level.down || scene ? null : calling ? V(boss.position.x, boss.position.y + 2.9, boss.position.z)
-    : F.den.book && !F.den.way && built ? V(MID.x, CY + H + 0.75, MID.z) : null;
+    : currentFight().den.book && !currentFight().den.way && built ? V(MID.x, CY + H + 0.75, MID.z) : null;
   if (alertEl.classList.contains('on') !== !!target) alertEl.classList.toggle('on', !!target);
   if (target) {
     const a = target.project(camera);

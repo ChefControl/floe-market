@@ -68,7 +68,7 @@ export class Holder {
     scene.add(m);
   }
 
-  take() { return this.items.pop() || null; }
+  take() { return this.items.pop() ?? null; }
 
   /** Takes the top-most landed item of a kind, out of a mixed stack. */
   takeKind(kind: string) {

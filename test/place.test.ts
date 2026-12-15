@@ -32,20 +32,20 @@ const fresh = () => { const t = tree(); made.push(t.root); return t; };
 describe('placing what shows (render.ts place)', () => {
   it('places everything that shows, right, the first time', () => {
     const { root, mid, leaf } = fresh();
-    for (const o of [root, mid, leaf]) { right(o); expect(o.placed!.walkedAt).toBe(render.placePass); expect(o.placed!.movedAt).toBe(render.placePass); }
+    for (const o of [root, mid, leaf]) { right(o); expect(o.placed!.walkedAt).toBe(render.placementPass()); expect(o.placed!.movedAt).toBe(render.placementPass()); }
   });
 
   it('counts each placing of the scene, and marks what it walks every time', () => {
     const { leaf } = fresh();
-    const n = render.placePass;
+    const n = render.placementPass();
     place(); place();
-    expect(render.placePass).toBe(n + 2);
+    expect(render.placementPass()).toBe(n + 2);
     expect(leaf.placed!.walkedAt).toBe(n + 2);
   });
 
   it('leaves what stands still alone: no matrix built, no world matrix worked out', () => {
     const { root, mid, leaf } = fresh();
-    const at = render.placePass, before = leaf.matrixWorld.clone();
+    const at = render.placementPass(), before = leaf.matrixWorld.clone();
     let built = 0;
     const compose = Matrix4.prototype.compose;
     Matrix4.prototype.compose = function (this: Matrix4, ...a: Parameters<Matrix4['compose']>) {
@@ -89,13 +89,13 @@ describe('placing what shows (render.ts place)', () => {
       change();
       place();
       for (const o of [root, mid, leaf]) right(o);
-      expect(leaf.placed!.movedAt).toBe(render.placePass);
+      expect(leaf.placed!.movedAt).toBe(render.placementPass());
     }
     // only what moved, and what's in it
     leaf.position.y = 4;
     place();
-    expect(leaf.placed!.movedAt).toBe(render.placePass);
-    expect(mid.placed!.movedAt).toBeLessThan(render.placePass);
+    expect(leaf.placed!.movedAt).toBe(render.placementPass());
+    expect(mid.placed!.movedAt).toBeLessThan(render.placementPass());
   });
 
   it('places something again the moment it shows, if it or what it is in moved while hidden', () => {
@@ -130,7 +130,7 @@ describe('placing what shows (render.ts place)', () => {
     place();
     mid.add(leaf);
     place();
-    right(leaf);
+    right(leaf); expect(leaf.parent).toBe(mid);
   });
 
   it('places again what is taken out, placed by three.js somewhere else, and put back where it was', () => {
@@ -141,7 +141,7 @@ describe('placing what shows (render.ts place)', () => {
     mid.add(leaf);
     place();
     right(leaf);
-    expect(leaf.placed!.movedAt).toBe(render.placePass);
+    expect(leaf.placed!.movedAt).toBe(render.placementPass());
     // a frame in a hidden group, asked where it is there
     const shed = new Group();
     shed.position.set(50, 0, 0); shed.visible = false;
@@ -175,17 +175,17 @@ describe('placing what shows (render.ts place)', () => {
     o.matrix.makeTranslation(0, 0, 6);
     place();
     expect(near(o.matrixWorld, want())).toBe(true);
-    expect(o.placed!.movedAt).toBe(render.placePass);
+    expect(o.placed!.movedAt).toBe(render.placementPass());
     // changed, marked, and placed by three.js before the frame: right, and marked as moved for batch.ts
     o.matrix.makeTranslation(0, 0, 9);
     o.matrixWorldNeedsUpdate = true;
     o.updateMatrixWorld();
     place();
     expect(near(o.matrixWorld, want())).toBe(true);
-    expect(o.placed!.movedAt).toBe(render.placePass);
+    expect(o.placed!.movedAt).toBe(render.placementPass());
     // left alone, it stands still
     place();
-    expect(o.placed!.movedAt).toBe(render.placePass - 1);
+    expect(o.placed!.movedAt).toBe(render.placementPass() - 1);
     // and built from its pose again once it builds its own
     o.matrixAutoUpdate = true;
     place();
@@ -224,7 +224,7 @@ describe('placing what shows (render.ts place)', () => {
     leaf.getWorldPosition(new Vector3());
     leaf.position.x = 2;
     place();
-    right(leaf);
+    right(leaf); expect(leaf.parent).toBe(mid);
   });
 
   it('places what places itself its own way (a camera) when what it is in moves', () => {

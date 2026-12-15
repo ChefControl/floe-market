@@ -12,7 +12,7 @@ import { CY, showVenue } from './cellar';
 import { openSled, openTakeout } from './counters';
 import { decal, drawTile, type Decal } from './decals';
 import { boost } from './economy';
-import { addMachine, BOSSES, BUYOUT, buyFastSlide, buyHall, buyMama, buySlide, CHIP, FAST_BEAT, FAST_COST, FAST_SLIDE, F, HALL_COST, HALL_SHARE, hire, HIRES, type Ing, MACH, MACH_COST, machineCost, MAMA_BEAT, MAMA_COST, on, practiceDue, RESTO_SHARE, setTier, SLIDE, SLIDE_BEAT, SLIDE_COST, TIER_BEAT, TIER_COST, TIERS, upgradeLine, UPS } from './fight';
+import { addMachine, BOSSES, BUYOUT, buyFastSlide, buyHall, buyMama, buySlide, CHIP, FAST_BEAT, FAST_COST, FAST_SLIDE, currentFight, HALL_COST, HALL_SHARE, hire, HIRES, type Ing, MACH, MACH_COST, machineCost, MAMA_BEAT, MAMA_COST, on, practiceDue, RESTO_SHARE, setTier, SLIDE, SLIDE_BEAT, SLIDE_COST, TIER_BEAT, TIER_COST, TIERS, upgradeLine, UPS } from './fight';
 import { nearestFish, pileHasRoom, tryCatch } from './fishing';
 import { addTables } from './garden';
 import { enableKorki, KORKI } from './korki';
@@ -191,7 +191,7 @@ for (const u of UNLOCKS) {
 export const locked = (t: Tile) => !!t.stars && !t.open;
 function tipOf(t: Tile): TipContent {
   if (locked(t)) return { name: t.name, desc: `Needs a ★${t.stars!.toFixed(1)} rating (now ★${rating().toFixed(1)}) · ${price(t.cost)}` };
-  if (t.line) return { name: t.name, desc: `${t.desc} (${F.lines[t.line].n} of ${MAX_MACHINES}) · ${chips(t.cost, true)}` };
+  if (t.line) return { name: t.name, desc: `${t.desc} (${currentFight().lines[t.line].n} of ${MAX_MACHINES}) · ${chips(t.cost, true)}` };
   return t.stage === 3 ? { name: t.name, desc: `${t.desc} · ${chips(t.cost, true)}` } : t;
 }
 
@@ -210,7 +210,7 @@ export function redrawTile(t: Tile) {
   t.d.tex.needsUpdate = true;
 }
 // Tiles drawn before the web font loaded fall back to a system font; redraw once it's ready.
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => tiles.forEach(redrawTile));
+document.fonts?.ready?.then(() => tiles.forEach(redrawTile)).catch(() => {});
 
 /** Whether an upgrade tile has been bought. */
 export const isDone = (id: UnlockId) => tiles.some(t => t.id === id && t.done);
@@ -222,7 +222,7 @@ export const stageBuilt = built;
 
 export function offered(t: Tile) {
   // down in the cellar, once the bosses that reveal them are beaten (the buyout too)
-  if (t.stage === 3) return stage.n === 3 && !staging() && F.beaten >= (t.beat ?? 0) && (!t.spar || !practiceDue()) && (!t.needs || isDone(t.needs));
+  if (t.stage === 3) return stage.n === 3 && !staging() && currentFight().beaten >= (t.beat ?? 0) && (!t.spar || !practiceDue()) && (!t.needs || isDone(t.needs));
   // the gold tiles, once their stage is built: stage 2's only once Mr. Fugu's offer has been taken
   if (t.gold) {
     if (t.stage !== stage.n || staging() || !built(t.stage)) return false;
@@ -235,7 +235,7 @@ export function offered(t: Tile) {
 
 /** Upgrades on offer all through the current stage (or every stage), once the stage-up's show is over and what they need is bought
  *  (the casino boat's games: and it's sailed in, as their tiles are on its deck). */
-const always = (t: Tile) => t.always && !staging() && (!t.needs || isDone(t.needs)) && (t.everywhere || t.stage === stage.n)
+const always = (t: Tile) => !!t.always && !staging() && (!t.needs || isDone(t.needs)) && (!!t.everywhere || t.stage === stage.n)
   && (t.needs !== 'roulette' || casinoBoat.docked);
 
 /** The tiles on offer last time, to spot new ones; null before the first look (at a fresh start or a loaded save). */
@@ -248,7 +248,7 @@ export const onOffer = () => [...before ?? []];
 /** `quiet`: point the way to what's new, but say nothing (a boss's win card has said it already: gong.ts). */
 export function visibleTiles(quiet = false) {
   const next = tiles.filter(t => !t.done && !t.always && !t.shown && t.stage !== 3 && offered(t)).slice(0, 2);
-  const v = tiles.filter(t => !t.done && !t.menu && (always(t) || ((t.shown || t.stage === 3) && offered(t)) || next.includes(t)));
+  const v = tiles.filter(t => !t.done && !t.menu && (always(t) || ((!!t.shown || t.stage === 3) && offered(t)) || next.includes(t)));
   tiles.forEach(t => { t.d.mesh.visible = v.includes(t); });
   // (and what's on the rooms' menus, for saying what's new)
   const all = [...v, ...menuOffer()];
@@ -288,14 +288,14 @@ function announce(fresh: Tile[], quiet = false) {
 /** How much of this stage's upgrades are bought, 0 to 1 (the music brings in more parts as it grows). Down in the
  *  cellar, how many of the bosses are beaten. */
 export function stageProgress() {
-  if (stage.n === 3) return F.beaten / BOSSES.length;
+  if (stage.n === 3) return currentFight().beaten / BOSSES.length;
   const g = goal(stage.n);
   return g.filter(t => t.done).length / g.length;
 }
 
 /** Updates the stage chip: upgrades built, or (stage 3) bosses beaten. */
 export function showProgress() {
-  if (stage.n === 3) { showStage(3, F.beaten, BOSSES.length); return; }
+  if (stage.n === 3) { showStage(3, currentFight().beaten, BOSSES.length); return; }
   const g = goal(stage.n);
   showStage(stage.n, g.filter(t => t.done).length, g.length);
 }
@@ -318,6 +318,7 @@ export function updStars(silent = false) {
 }
 
 // ---------- machines ----------
+const turretOrigin = V(0, 0, 0);
 let turret: Turret & { t: number } | null = null;
 /** Seconds before it fires that the harpoon draws back. */
 const WIND = 0.2;
@@ -389,7 +390,7 @@ function ringUnlock(t: Tile) {
   if (t.line) {
     addMachine(t.line);
     syncRingTile(t);
-    toast(`${t.name.replace('Another', 'A new')}: ${F.lines[t.line].n} of ${MAX_MACHINES}`);
+    toast(`${t.name.replace('Another', 'A new')}: ${currentFight().lines[t.line].n} of ${MAX_MACHINES}`);
     unlock();
     on.built({ line: t.line });
     return;
@@ -420,15 +421,15 @@ function ringUnlock(t: Tile) {
  *  the rest bought or not as the cellar says (after loading a save). */
 function syncRingTile(t: Tile) {
   if (t.line) {
-    const full = F.lines[t.line].n >= MAX_MACHINES;
+    const full = currentFight().lines[t.line].n >= MAX_MACHINES;
     t.done = full;
     if (!full) { const c = machineCost(t.line) * CHIP; if (c !== t.cost) { t.cost = c; t.paid = Math.min(t.paid, c - 1); } }
     if (t.done || t.paid >= t.cost) t.paid = 0;
   } else if (!t.gold) {
     const id = t.id;
-    t.done = id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant' ? !!F.hires[id]
-      : id === 'steam' ? F.lines.rice.up === 1 : id === 'smoke' ? F.lines.fish.up === 1 : id === 'shelves' ? F.lines.mush.up === 1
-      : id === 'slide' ? F.slide : id === 'fastslide' ? F.fast : id === 'mama' ? F.mama : id === 'hall' ? F.hall : id.startsWith('tier') ? F.tier >= Number(id.slice(4)) : t.done;
+    t.done = id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant' ? !!currentFight().hires[id]
+      : id === 'steam' ? currentFight().lines.rice.up === 1 : id === 'smoke' ? currentFight().lines.fish.up === 1 : id === 'shelves' ? currentFight().lines.mush.up === 1
+      : id === 'slide' ? currentFight().slide : id === 'fastslide' ? currentFight().fast : id === 'mama' ? currentFight().mama : id === 'hall' ? currentFight().hall : id.startsWith('tier') ? currentFight().tier >= Number(id.slice(4)) : t.done;
   }
   t.tip = tipOf(t);
   if (t.done) t.d.mesh.visible = false;
@@ -445,7 +446,7 @@ export function updAuto(dt: number) {
     const tr = turret;
     tr.t -= dt;
     if (tr.t <= 0) {
-      const src = V(tr.g.position.x, FY + 0.6, tr.g.position.z);
+      const src = turretOrigin.set(tr.g.position.x, FY + 0.6, tr.g.position.z);
       const f = tryCatch(() => src, 'turret', tr.line);
       tr.t = (f ? 2.0 : 0.5) / boost('training');
       if (f) tr.fired(f.g.position, tr.t);

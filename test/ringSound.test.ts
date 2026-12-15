@@ -217,7 +217,7 @@ describe('the crowd', () => {
     expect(s.since(() => s.ringSound.react('win'))).toEqual([]);
     const charge = s.since(() => s.ringSound.react('charge'));
     expect(charge.length).toBeGreaterThan(0);
-    expect(charge.some(p => named(p) || p.type === 'custom')).toBe(false);
+    expect(charge.some(p => !!named(p) || p.type === 'custom')).toBe(false);
     // the fans come in: the hall's murmur grows with them
     const levels: number[] = [];
     for (let i = 0; i < 3; i++) { s.play(3); levels.push(murmur()); }
@@ -225,7 +225,7 @@ describe('the crowd', () => {
     expect(levels[0]).toBeGreaterThan(0.01);
     expect(levels[2]).toBeGreaterThan(levels[0]);
     // nothing on the bar, so once they sit down the hungry ones all go home, and it dies away with them
-    for (let t = 0; t < 60 && !(fight.F.bout.phase !== 'prep' && swarm.inHall() === 0); t += 1) s.play(1);
+    for (let t = 0; t < 60 && !(fight.currentFight().bout.phase !== 'prep' && swarm.inHall() === 0); t += 1) s.play(1);
     expect(swarm.inHall()).toBe(0);
     s.play(4);
     expect(murmur()).toBeLessThan(0.002);

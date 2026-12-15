@@ -339,7 +339,7 @@ describe('the buyout, and the front', () => {
     // the cash from upstairs comes out of the till
     expect(front.front.till).toBe(0);
     expect(g.wallet.money).toBe(300_500_000);
-    expect(fight.F.boughtOut).toBe(true);
+    expect(fight.currentFight().boughtOut).toBe(true);
     expect(fight.bowlPrice(false)).toBe(fight.listPrice(false));
     expect(cellar.boss.visible).toBe(false);
     expect($('banner').textContent).toBe('Stage 3 completeThe Dohyo Below');

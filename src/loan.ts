@@ -4,7 +4,7 @@
 // quarter again on top, and he takes it out of your sales as they come in: three chips
 // in every ten the stall takes (ring.ts), till it's paid. No deadline; pay off what's left at his desk any time. One
 // loan at a time. The balance bot never borrows, so none of this touches its run.
-import { F } from './fight';
+import { currentFight } from './fight';
 import { heldStake, holdStake } from './stake';
 
 /** What's paid back for each chip lent; the share of the stall's sales he takes till it's paid; and how many stakes
@@ -13,7 +13,7 @@ export const INTEREST = 1.25, SHARE = 0.3, STAKES = 5;
 /** The least he lends, and the steps a loan goes up in (in chips). */
 export const LOAN_FLOOR = 10, LOAN_STEP = 5;
 
-const L = () => F.den.loan;
+const L = () => currentFight().den.loan;
 /** What's owed now, in chips (0: nothing), and what was owed when the loan was made. */
 export const owed = () => L().owed;
 export const owedAtFirst = () => L().total;

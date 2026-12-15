@@ -8,7 +8,7 @@ import { carrySlot, Holder } from './holder';
 import { scene } from './render';
 import { groundY } from './layout';
 import { FISH_DROP, fishTray, ricePot, sushi } from './restaurant';
-import { farmer, fieldStack, stackStand, TO_POT } from './rice';
+import { riceFarmer, fieldStack, stackStand, TO_POT } from './rice';
 import { PILE_STAND, pile } from './stations';
 import { FY, V, type XZ } from './util';
 
@@ -82,7 +82,7 @@ const fishRoom = (me: Runner) => fishTray.cap - fishTray.n - runners.reduce((n, 
  * each), or the tray has no room for a load of fish.
  */
 const riceWanted = (r: Runner) => {
-  if (!sushi.built || !farmer || fieldStack.items.length < 4 || riceRoom() < 4) return false;
+  if (!sushi.built || !riceFarmer() || fieldStack.items.length < 4 || riceRoom() < 4) return false;
   const fish = fishRoom(r);
   return fish < r.back.cap || riceRoom() / ricePot.cap > fish / fishTray.cap;
 };

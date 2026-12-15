@@ -66,13 +66,13 @@ describe('belts under the floor', () => {
   it('runs every stretch with its bowls: each way across the floor, and climbing', () => {
     // round a square the four ways (east, south, west, north), a stretch on each leg, and then one climbing north
     const path = [{ x: 0, z: 0 }, { x: 3, z: 0 }, { x: 3, z: 3 }, { x: 0, z: 3 }, { x: 0, z: 0.5 }, { x: 0, z: -2 }];
-    expectCarried(underBelt(path, 0, {
+    const belt = underBelt(path, 0, {
       speed: 2,
       stretches: [
         { from: 0.5, to: 2.5 }, { from: 3.5, to: 5.5, up: true }, { from: 6.5, to: 8.5, down: true }, { from: 9.5, to: 11 },
         { from: 11.6, to: 13.4, up: true, rise: 0.9 },
       ],
-    }));
+    }); expect(belt.parts).toHaveLength(5); expectCarried(belt);
   });
 
   it("runs the bowl line's with its bowls: into the hood by the hopper, and up the ramp onto the stall's counter", () => {

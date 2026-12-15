@@ -23,7 +23,7 @@ import { barFrame, cellar, CY, parts, PIT_STEPS, type Place, places, RING, RING_
 import { BAR, FLAP, TUNNEL_W, TUNNELS } from './cellarPlan';
 import { belowGround, Person } from './characters';
 import { mods } from './economy';
-import { F, type Role } from './fight';
+import { currentFight, type Role } from './fight';
 import { apart, Build, detail, dice, K, quietly, rbox, tube } from './kit';
 import { ARENA, CRAFT, DOORS, KITCHEN, PREP, stage } from './layout';
 import { player } from './player';
@@ -721,7 +721,7 @@ let dressed = -1;
 // ---------- keeping them in step ----------
 let made = false;
 /** Not with a boss in, nor while a scene has the player: then what's new just pops in (as for the cellar's tiles). */
-const free = () => !F.rush && !player.held && !staging();
+const free = () => !currentFight().rush && !player.held && !staging();
 
 /** Shows each of the cellar's upgrades as it is, the first time quietly (just loaded), and puts what a level bought
  *  changed in the spotlight. Stage 3 only. */

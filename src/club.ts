@@ -10,7 +10,7 @@ import { gamePad, leaveSeat, takeSeat, tipsy } from './casinoKit';
 import { chatter } from './chatter';
 import { CY, parts } from './cellar';
 import { BAR_STOOLS, BARMAN, DEN_BAR, DRINK_PAD } from './cellarPlan';
-import { BOSSES, CHIP, F } from './fight';
+import { BOSSES, CHIP, currentFight } from './fight';
 import { buyHeld } from './input';
 import { found, inUndertow, level } from './layout';
 import { player } from './player';
@@ -116,7 +116,7 @@ function drunk() {
 }
 
 /** What Gus has heard about the next boss. */
-export const rumour = () => (F.beaten < BOSSES.length ? `${BOSSES[F.beaten].face} ${RUMOURS[F.beaten]}` : ALL_BEATEN);
+export const rumour = () => (currentFight().beaten < BOSSES.length ? `${BOSSES[currentFight().beaten].face} ${RUMOURS[currentFight().beaten]}` : ALL_BEATEN);
 /** Buys Gus a drink: paid at once, and he tells you what he's heard. */
 export function buyGus() {
   if (!afford(GUS_DRINK)) return false;

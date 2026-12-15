@@ -63,7 +63,7 @@ describe('sound while testing (flags.ts)', () => {
 
   it('starts a tested game with its mix at nothing, before a sound is made, and keeps nothing of it', async () => {
     driven();
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const info = vi.fn(); vi.stubGlobal('performance', { now: performance.now.bind(performance), mark: info });
     const { audio, mix } = await started();
     expect(mix.gain.value).toBe(0);
     expect(mix.gain.before).toBeUndefined(); // set before anything played, never faded down from full

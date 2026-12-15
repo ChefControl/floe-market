@@ -23,7 +23,7 @@ async function cellar(save: SaveFixture = {}) {
   ]);
   const CY = layout.CELLAR_Y;
   const at = (p: { x: number; z: number }) => g.player.g.position.set(p.x, CY, p.z);
-  const F = () => fight.F;
+  const F = () => fight.currentFight();
   const { camera, OFF } = g.render;
   /** Looks at the player and draws a frame of the tutorial. */
   const draw = (dt = 0.1) => {
@@ -42,7 +42,7 @@ async function cellar(save: SaveFixture = {}) {
 }
 
 /** The cooking game left half way, if it was. */
-const F_show = (fight: typeof import('../src/fight')) => fight.F.show;
+const F_show = (fight: typeof import('../src/fight')) => fight.currentFight().show;
 /** Any of the lines the loop's next job says (the fight's lesson borrows it). */
 const JOB = /^(Grab|Now grab|Put|Drying|Salting|Take|Bring|Pick|Bowls|Set)/;
 

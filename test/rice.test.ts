@@ -56,12 +56,12 @@ describe('farmer', () => {
     const g = await loadGame({ tiles: bought('sushi', 'paddy', 'plot2', 'farmer') });
     ripen(g);
     g.runUntil(() => g.rice.fieldStack.items.length >= 3, 20);
-    expect(g.rice.farmer!.g.parent).not.toBeNull();
+    expect(g.rice.riceFarmer()!.g.parent).not.toBeNull();
   });
 
   it('works the upper terraces too, standing on them', async () => {
     const g = await loadGame({ tiles: bought('sushi', 'paddy', 'plot2', 'farmer') });
-    const f = g.rice.farmer!;
+    const f = g.rice.riceFarmer()!;
     g.rice.field.cells.slice(0, 18).forEach(c => { c.grow = -2; }); // the bottom terrace won't be ripe for a while
     ripen(g);
     g.runUntil(() => f.state === 'cut', 20);
@@ -70,7 +70,7 @@ describe('farmer', () => {
 
   it('sweeps the ripe clumps either side of the one they came for in the same cut', async () => {
     const g = await loadGame({ tiles: bought('sushi', 'paddy', 'farmer') });
-    const f = g.rice.farmer!;
+    const f = g.rice.riceFarmer()!;
     ripen(g);
     g.runUntil(() => f.state === 'cut', 20);
     g.runUntil(() => f.state === 'seek', 2);
@@ -79,7 +79,7 @@ describe('farmer', () => {
 
   it('waits by the last plant when the stack is full, and goes home when nothing is ripe', async () => {
     const g = await loadGame({ tiles: bought('sushi', 'paddy', 'farmer'), field: 40 });
-    const f = g.rice.farmer!;
+    const f = g.rice.riceFarmer()!;
     ripen(g);
     g.runUntil(() => f.state === 'cut', 20);
     g.run(2);
@@ -99,7 +99,7 @@ describe('rice porter', () => {
     const { ricePot } = g.restaurant;
     g.restaurant.sushi.spawnT = Infinity;
     g.restaurant.sushi.chefs[0].state = 'fetch'; // keep the chef from using it
-    const p = g.rice.porter!;
+    const p = g.rice.ricePorter()!;
     let indoors = false;
     g.runUntil(() => { indoors ||= g.layout.inHall(p.g.position); return ricePot.items.length === 3; }, 40);
     expect(indoors).toBe(true);
@@ -108,14 +108,14 @@ describe('rice porter', () => {
 
   it('carries up to 18 bags a trip', async () => {
     const g = await loadGame({ tiles: bought('sushi', 'paddy', 'porter'), field: 30 });
-    const p = g.rice.porter!;
+    const p = g.rice.ricePorter()!;
     g.runUntil(() => p.state === 'toPot', 10);
     expect(p.back.n).toBe(18);
   });
 
   it('waits with its load while the pot is full', async () => {
     const g = await loadGame({ tiles: bought('sushi', 'paddy', 'porter'), field: 8, rice: 48 });
-    const p = g.rice.porter!;
+    const p = g.rice.ricePorter()!;
     g.restaurant.sushi.chefs[0].state = 'fetch';
     g.runUntil(() => p.state === 'unload', 40);
     g.run(2);

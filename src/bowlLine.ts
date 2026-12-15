@@ -10,7 +10,7 @@
 import { Group, type Mesh, type Object3D, type Vector3 } from 'three';
 import { bowlTable, cellar, CY, lineRamp, POT_TOP } from './cellar';
 import { BAR, BAR_PLACES, COUNTER, MAMA_COUNTER, POT, RISE } from './cellarPlan';
-import { F, restoOpen } from './fight';
+import { currentFight, restoOpen } from './fight';
 import { fly } from './holder';
 import { newBowl } from './items';
 import { apart, dice } from './kit';
@@ -132,14 +132,14 @@ export const mamaLeg = () => lineParts.visible && restoOpen();
 /** Every frame, from ringKitchen.ts: the line shown once it's bought (the counter gone), its way on to Mama's once
  *  she's open; its flywheel turning, the hopper's bowls, and the bowls along it. */
 export function updLine(dt: number) {
-  lineParts.visible = F.slide;
+  lineParts.visible = currentFight().slide;
   // (and the ramp's in the way once it's there: cellar.ts)
-  lineRamp.up = F.slide;
+  lineRamp.up = currentFight().slide;
   // (the counter's meshes hidden one by one, not its group: hidden, each drops out of the scenery's merged draws)
-  if (bowlTable.g && tableUp !== !F.slide) { tableUp = !F.slide; bowlTable.g.traverse(o => { if ((o as Mesh).isMesh) o.visible = tableUp; }); }
-  if (!F.slide) return;
+  if (bowlTable.g && tableUp !== !currentFight().slide) { tableUp = !currentFight().slide; bowlTable.g.traverse(o => { if ((o as Mesh).isMesh) o.visible = tableUp; }); }
+  if (!currentFight().slide) return;
   if (wheel) wheel.rotation.x -= dt * 5;
-  const n = Math.min(F.counter.length, waitBowls.length);
+  const n = Math.min(currentFight().counter.length, waitBowls.length);
   waitBowls.forEach((b, i) => { b.visible = i < n; });
   line.update(dt);
   toMama.update(dt);

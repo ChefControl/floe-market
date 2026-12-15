@@ -12,7 +12,7 @@
 // Nothing is kept, so every visit starts over, the tutorial included.
 import { forgetHold } from './casinoKit';
 import { GONG_PAD, machinePad, MAX_MACHINES, POT_PAD } from './cellarPlan';
-import { F, LEDGE_CAP } from './fight';
+import { currentFight, LEDGE_CAP } from './fight';
 import { player } from './player';
 import { REGISTER } from './restaurant';
 import { deviceStore, load } from './save';
@@ -92,5 +92,5 @@ export function startDemo() {
   // (on the gong's pad, to ring the next boss in)
   else if (stuck) player.g.position.set(machinePad('fish', 0, 2).x, player.g.position.y, machinePad('fish', 0, 2).z);
   else if (q.has('gong')) player.g.position.set(GONG_PAD.x, player.g.position.y, GONG_PAD.z);
-  else if (q.has('pot')) { player.g.position.set(POT_PAD.x, player.g.position.y, POT_PAD.z); F.pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP }; }
+  else if (q.has('pot')) { player.g.position.set(POT_PAD.x, player.g.position.y, POT_PAD.z); currentFight().pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP }; }
 }

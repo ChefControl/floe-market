@@ -4,7 +4,7 @@
 //   SIM=1 SIM_OUT=caps.txt npx vitest run test/capacity.sim.test.ts
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 type Lines = [number, number, number, 0 | 1, 0 | 1, 0 | 1];
@@ -116,7 +116,7 @@ describe.runIf(process.env.SIM)('capacity', () => {
       const fight = await import('../src/fight');
       const plan = await import('../src/cellarPlan');
       g.game.tick(0.05);
-      const F = fight.F, mush = s.beaten > 0;
+      const F = fight.currentFight(), mush = s.beaten > 0;
       // (ready for him: everything full, every machine's ready ones waiting)
       if (s.empty !== 'front') { F.pot = Array(fight.POT_CAP).fill(mush); F.counter = Array(fight.COUNTER_CAP).fill(mush); F.stall = Array(fight.STALL_CAP).fill(mush); }
       if (s.empty !== 'ledge') for (const k of fight.ING) for (const mc of F.lines[k].m) { if (k === 'mush') mc.ready = fight.mach(k).cap; else mc.items = Array(fight.mach(k).cap).fill(1); }
@@ -139,6 +139,7 @@ describe.runIf(process.env.SIM)('capacity', () => {
       Object.assign(boss, was);
       out.push(bosses ? '  ' + s.name.padEnd(fac ? 28 : 10) + cells.join('') : s.name.padEnd(28) + cells.join(''));
     }
-    writeFileSync(process.env.SIM_OUT || `${tmpdir()}/floe-caps.txt`, out.join('\n') + '\n');
+    expect(out.length).toBeGreaterThan(0);
+    writeFileSync(process.env.SIM_OUT ?? `${tmpdir()}/floe-caps.txt`, out.join('\n') + '\n');
   }, 600_000);
 });

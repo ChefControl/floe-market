@@ -2,7 +2,7 @@
 // the ring's doing, his mouth going as he says it; step away and come back for the next one. And his fish tank's fish, swimming.
 import { boss, cellar, CY, OFFICE, swimTank } from './cellar';
 import { decal, drawPad } from './decals';
-import { F, nextBoss } from './fight';
+import { currentFight, nextBoss } from './fight';
 import { level } from './layout';
 import { player } from './player';
 import { bubble } from './speech';
@@ -16,7 +16,7 @@ cellar.add(mark.mesh);
 
 /** What he says, by how things stand: a few for now, one each time you step up. */
 export function fuguLines(): string[] {
-  if (F.boughtOut) return [
+  if (currentFight().boughtOut) return [
     'Your house now, Chef. I just sit here.',
     "Fans ask for me? Say I'm on holiday.",
     'No cut, no boss. Just you and stew.',
@@ -24,11 +24,11 @@ export function fuguLines(): string[] {
   const next = nextBoss();
   const out = ['30% of every bowl, Chef. House eats first.'];
   // (once the Undertow's found: he answers to the Family too)
-  if (F.beaten >= 2) out.unshift('Met the Family? Guess who I pay.');
-  if (F.beaten === 0) out.push('Hungry fans cheer for the other guy.');
+  if (currentFight().beaten >= 2) out.unshift('Met the Family? Guess who I pay.');
+  if (currentFight().beaten === 0) out.push('Hungry fans cheer for the other guy.');
   else out.push("Mushroom bowls pay double. Don't spread it around.");
   out.push(next ? `${next.name} ${next.face} is next. His fans come hungry.` : 'Every champion beaten. Afford my chair yet?');
-  out.push(F.tier > 0 ? 'Bigger stands, bigger crowds. I like it.' : 'Build stands, Chef. Seated fans pay better.');
+  out.push(currentFight().tier > 0 ? 'Bigger stands, bigger crowds. I like it.' : 'Build stands, Chef. Seated fans pay better.');
   return out;
 }
 
@@ -55,7 +55,7 @@ export function updOffice(dt: number) {
   swimTank(dt);
   const here = level.down && d2xz(player.g.position, DESK_PAD) < DESK_PAD.r * DESK_PAD.r;
   // (Mr. Fugu with his matchbook for the doorman has more to say than a line: southDoor.ts)
-  if (here && !near && !(F.beaten >= 2 && !F.den.book)) {
+  if (here && !near && !(currentFight().beaten >= 2 && !currentFight().den.book)) {
     const all = fuguLines();
     shown = all[next % all.length]; next++;
     upTo = 0; beat = 0;

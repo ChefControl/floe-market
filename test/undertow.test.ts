@@ -15,7 +15,7 @@ async function ring(save: SaveFixture = {}) {
     import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/undertow'), import('../src/office'),
   ]);
   const at = (p: { x: number; z: number }) => g.player.g.position.set(p.x, cellar.CY, p.z);
-  return { g, cellar, plan, fight, undertow, office, at, F: () => fight.F };
+  return { g, cellar, plan, fight, undertow, office, at, F: () => fight.currentFight() };
 }
 /** Whether a walker can stand at `p` (the floor's there and nothing's in the way). */
 const standable = (g: Awaited<ReturnType<typeof loadGame>>, cellar: typeof import('../src/cellar'), p: { x: number; z: number }) => {
@@ -268,7 +268,7 @@ describe('the Undertow', () => {
 
   it("can't hear the fans in the arena from in the club: none of their bubbles show while you're in the Undertow", async () => {
     const { g, plan, cellar, at } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
-    const swarm = await import('../src/swarm'), { F } = await import('../src/fight'), L = g.layout;
+    const swarm = await import('../src/swarm'), F = (await import('../src/fight')).currentFight(), L = g.layout;
     F.stall.length = 0;
     // in the club and in Eddie's room, all through the bout's preparation, while the fans go hungry
     for (const p of [{ x: (L.DEN.x0 + L.DEN.x1) / 2, z: (L.DEN.z0 + L.DEN.z1) / 2 }, plan.BOOTH_PADS.eddie]) {
@@ -383,7 +383,7 @@ describe('the Undertow', () => {
     expect($('monte').hidden).toBe(true);
     // (and a reload keeps who's been met)
     const again = await ring(JSON.parse(localStorage.getItem('floe-market-v1')!));
-    expect(again.fight.F.den.met.eddie).toBe(true);
+    expect(again.fight.currentFight().den.met.eddie).toBe(true);
     void fight;
   }, 30_000);
 
@@ -539,7 +539,7 @@ describe('the Undertow', () => {
     const max = Lo.maxLoan();
     expect(max).toBe(350);
     // ...and held while you're in, whatever happens in the arena meanwhile
-    fight.F.beaten++;
+    fight.currentFight().beaten++;
     expect((await import('../src/stake')).stakeNow()).toBe(300);
     at(plan.BOOTH_PADS.harry);
     g.run(0.2);
@@ -561,14 +561,14 @@ describe('the Undertow', () => {
     expect($('iou').hidden).toBe(false);
     expect($('iouLeft').textContent).toBe('30% of sales');
     // he takes three chips in ten of what the stall sells, not of a prize
-    const due = Lo.owed(), before = fight.F.piles.bar;
+    const due = Lo.owed(), before = fight.currentFight().piles.bar;
     fight.on.earn(10, 'bowls');
-    expect(fight.F.piles.bar).toBeCloseTo(before + 7);
+    expect(fight.currentFight().piles.bar).toBeCloseTo(before + 7);
     expect(Lo.owed()).toBeCloseTo(due - 3);
     fight.on.earn(10, 'prize');
     expect(Lo.owed()).toBeCloseTo(due - 3);
     // it's still owed after a reload
-    expect(fight.fightFrom(fight.saveFight()).den.loan).toEqual(fight.F.den.loan);
+    expect(fight.fightFrom(fight.saveFight()).den.loan).toEqual(fight.currentFight().den.loan);
     // pay off the rest at his desk
     expect(D.payLoan()).toBe(true);
     expect(Lo.owed()).toBe(0);
@@ -576,10 +576,10 @@ describe('the Undertow', () => {
     expect($('iou').hidden).toBe(true);
     // or let the sales pay it: he never takes more than's owed
     expect(D.takeLoan(10)).toBe(true);
-    const owing = Lo.owed(), had = fight.F.piles.bar;
+    const owing = Lo.owed(), had = fight.currentFight().piles.bar;
     fight.on.earn(100, 'bowls');
     expect(Lo.owed()).toBe(0);
-    expect(fight.F.piles.bar).toBeCloseTo(had + 100 - owing);
+    expect(fight.currentFight().piles.bar).toBeCloseTo(had + 100 - owing);
   });
 
   it("Gus, the blobfish at the bar, tells you what he's heard about the next boss for a drink", async () => {
@@ -761,12 +761,12 @@ describe('the Undertow', () => {
     expect(fc.turned).toBeGreaterThan(0);
     expect(f.ringGong()).toBe(true);
     // (a local fight on: he walks in once it's over, and the forecast knew)
-    expect(f.F.called).toBe(true);
-    while (f.F.called) f.step(0.05);
-    expect(f.F.rush!.n).toBe(boss.crowd - kept);
-    for (let n = 0; n < 4000 && !f.F.rush!.done; n++) f.step(0.05);
-    expect(f.F.rush!.turned).toBe(fc.turned);
-    expect(f.F.rush!.win).toBe(fc.turned >= f.toBeat(boss, boss.crowd - kept));
+    expect(f.currentFight().called).toBe(true);
+    while (f.currentFight().called) f.step(0.05);
+    expect(f.currentFight().rush!.n).toBe(boss.crowd - kept);
+    for (let n = 0; n < 4000 && !f.currentFight().rush!.done; n++) f.step(0.05);
+    expect(f.currentFight().rush!.turned).toBe(fc.turned);
+    expect(f.currentFight().rush!.win).toBe(fc.turned >= f.toBeat(boss, boss.crowd - kept));
     expect(all.turned).toBeGreaterThanOrEqual(fc.turned);
     for (const den of [{ eddie: { boss: 9, cut: 'x' } }, { eddie: { cut: 99, boss: 1 }, scandal: { cut: -3, bouts: 40 } }]) {
       const back = f.fightFrom({ ...f.saveFight(), den }).den;

@@ -12,7 +12,7 @@ async function ring() {
     import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/stage'),
   ]);
   const at = (p: { x: number; z: number }) => g.player.g.position.set(p.x, cellar.CY, p.z);
-  const F = () => fight.F;
+  const F = () => fight.currentFight();
   at(plan.BAR_PAD);
   return { g, plan, fight, gong, stage, at, F };
 }

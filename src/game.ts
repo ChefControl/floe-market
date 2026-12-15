@@ -25,7 +25,7 @@ import { offerPlaying, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
 import { updNeeds } from './needs';
 import { updPlayer } from './playerUpdate';
-import { rainK, updHouse } from './rain';
+import { rainIntensity, updHouse } from './rain';
 import { updRestaurant } from './restaurant';
 import { updRice } from './rice';
 import { updRing } from './ring';
@@ -105,7 +105,7 @@ export function tick(dt: number) {
   if (!held) {
     // (nothing falls in the cellar)
     // the seasons turn up in the world; down in the cellar, nobody hears about it
-    if (updSeason(dt, player.g.position, level.down ? 1 : rainK) && !level.down) { toast(SEASON_INFO[current()].news, 'season'); seasonSting(current()); }
+    if (updSeason(dt, player.g.position, level.down ? 1 : rainIntensity()) && !level.down) { toast(SEASON_INFO[current()].news, 'season'); seasonSting(current()); }
     if (world) updFarm(dt);
   }
   updStage(dt);

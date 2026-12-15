@@ -24,7 +24,7 @@ export function redrawPresentTile() {
   drawTile(tile.ctx, 256, 256, PRESENT);
   tile.tex.needsUpdate = true;
 }
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawPresentTile);
+document.fonts?.ready?.then(redrawPresentTile).catch(() => {});
 
 /** Standing on the tile. */
 export const onPresentTile = (p: XZ) => Math.abs(p.x - PRESENT.x) < PRESENT.half && Math.abs(p.z - PRESENT.z) < PRESENT.half;

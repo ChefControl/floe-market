@@ -8,7 +8,7 @@
 // hires and big upgrades and the venue's tiers, in bands that open fight by fight (the practice fight, then each boss).
 import { touchBuy } from './buy';
 import { BENCH_PAD, type MenuRoom } from './cellarPlan';
-import { F, MACH, NAME, practiceDue } from './fight';
+import { currentFight, MACH, NAME, practiceDue } from './fight';
 import { repriceFish } from './counters';
 import { decal, drawMenu } from './decals';
 import { boost, MOD, modCost, MODS, mods, type ModId } from './economy';
@@ -146,7 +146,7 @@ function modItem(m: (typeof MODS)[number]): Item {
   };
 }
 function tileItem(t: Tile): Item {
-  const place = PLACES[t.id] ?? {}, gate = gateOf(t), n = t.line ? F.lines[t.line].n : 0, label = place.label ?? t.name;
+  const place = PLACES[t.id] ?? {}, gate = gateOf(t), n = t.line ? currentFight().lines[t.line].n : 0, label = place.label ?? t.name;
   const state: NodeState = t.done ? 'done' : !gateOpen(gate) ? 'boss' : t.needs && !isDone(t.needs) ? 'needs' : offered(t) ? 'open' : 'boss';
   const need = t.needs ? tiles.find(x => x.id === t.needs) : undefined, needName = need ? PLACES[need.id]?.label ?? need.name : '';
   const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -426,7 +426,7 @@ craftEl.addEventListener('click', () => fold(true));
 shutEl.addEventListener('click', () => fold(false));
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && on?.bench && unfolded) fold(false); });
 /** What the tree shows: each node's state and price, and the gates won (for rebuilding it). */
-const treeKey = () => treeTiles().map(t => `${t.id}${t.done ? '+' : offered(t) ? '' : '-'}${t.cost}`).join() + F.beaten + practiceDue() + MACH.rice[0].cap;
+const treeKey = () => treeTiles().map(t => `${t.id}${t.done ? '+' : offered(t) ? '' : '-'}${t.cost}`).join() + currentFight().beaten + practiceDue() + MACH.rice[0].cap;
 
 // ---------- panel ----------
 /** One row per upgrade sold on square `q`: what the next level does, and its price on a button. */

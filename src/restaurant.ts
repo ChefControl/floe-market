@@ -542,7 +542,7 @@ function finishPlate(d: Diner) {
   const p = d.plate!;
   d.plate = null;
   p.clear();
-  d.bill.push(p.userData.value);
+  d.bill.push(billValue(p));
   d.stack.push(p);
   if (d.bill.length < d.want) { d.state = 'wait'; return false; }
   leave(d, starsFor(1 - d.wait / PATIENCE));

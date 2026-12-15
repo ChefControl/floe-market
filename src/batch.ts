@@ -10,7 +10,7 @@ import {
   type ShaderMaterial, Vector3,
 } from 'three';
 import { quietly } from './kit';
-import { painted, type Placed as PlaceRecord, placePass, scene as drawnScene } from './render';
+import { painted, type Placed as PlaceRecord, placementPass, scene as drawnScene } from './render';
 
 /** Metres across a patch of the map: merged meshes are still left out where they're off screen, a patch at a time. */
 const CELL = 12;
@@ -68,7 +68,7 @@ function fits(o: Object3D): o is Mesh {
   const mat = m.material as Material;
   if ((mat as ShaderMaterial).isShaderMaterial || mat.onBeforeCompile !== Material.prototype.onBeforeCompile) return false;
   // the kit's baked meshes draw their own shape, and their shadow as a plainer copy after it (kit.ts baked)
-  const copy: number | undefined = m.userData.shadowFrom;
+  const copy: number | undefined = m.userData.shadowFrom as number | undefined;
   if (m.onBeforeRender !== plain.onBeforeRender || (copy === undefined && m.onBeforeShadow !== plain.onBeforeShadow)) return false;
   if (g.drawRange.start || g.drawRange.count !== (copy ?? Infinity) || Object.keys(g.morphAttributes).length) return false;
   for (let p: Object3D | null = o as Object3D; p; p = p.parent) if (p.userData.noBatch) return false;
@@ -194,7 +194,7 @@ function placed(m: Member): Placed {
     const ix = g.index!;
     for (let i = 0; i + 2 < ix.count; i += 3) { const t = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, t); }
   }
-  const copy: number | undefined = m.o.userData.shadowFrom;
+  const copy: number | undefined = m.o.userData.shadowFrom as number | undefined;
   return { g, own: copy ?? g.index!.count, copy: copy !== undefined };
 }
 /**
@@ -251,8 +251,8 @@ function sync() {
   if ((scan -= dt) <= 0) { scan = 0.5; discover(); }
   frame = (frame + 1) % TURNS;
   // (`place`'s marks hold only if the scene's just been placed, as it always is before it's drawn, and is showing)
-  const fast = walked && placePass !== lastPass && root.visible;
-  lastPass = placePass;
+  const fast = walked && placementPass() !== lastPass && root.visible;
+  lastPass = placementPass();
   quietly(() => {
     for (const m of members) {
       if (m.state === 'out' && m.turn !== frame) { m.since += dt; continue; }
@@ -264,13 +264,13 @@ function sync() {
       // taken away, or in something that places itself its own way, so it's looked at the long way.
       let seen: boolean | null = true, move: boolean;
       const r = fast ? m.placed ??= o.placed : undefined;
-      if (r && r.walkedAt === placePass) move = changed(m) || (r.movedAt > m.pass && moved(m));
+      if (r && r.walkedAt === placementPass()) move = changed(m) || (r.movedAt > m.pass && moved(m));
       else {
         seen = shown(o);
         if (seen === null) { leave(m); members.delete(m); known.delete(o); continue; }
         move = changed(m) || moved(m);
       }
-      m.pass = placePass;
+      m.pass = placementPass();
       // (its shadow put out or back, as Low does the small things' in the cellar: into a batch that casts or doesn't,
       // as soon as it's looked at again, with no strike against it: it hasn't moved)
       if (!move && seen && (m.o.castShadow !== m.cast || m.o.receiveShadow !== m.recv)) {

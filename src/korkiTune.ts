@@ -11,7 +11,7 @@
 // a gentle low-pass (nothing much over 3 kHz), and music.ts fades it in as the player lingers on the statue's pad. As
 // with the rest of the music: every note starts over at least 8 ms, nothing is bright above about 4 kHz, and nothing
 // drops fast.
-import { ac, buses, hz, noise, rnd, tone, type ToneVoice } from './audio';
+import { audioContext, buses, hz, noise, rnd, tone, type ToneVoice } from './audio';
 import { type Bar, bars } from './score';
 
 export const KORKI_TUNE = { sounds: 62, bpm: 72 };
@@ -55,7 +55,7 @@ function under(c: Chord, n: number) {
 /** `level` fades it in and out (through a gentle low-pass); `dry` plays straight in, `wet` through a room's reverb as well. */
 let level: GainNode | null = null, dry: GainNode, wet: GainNode, saw: PeriodicWave, reed: PeriodicWave;
 function mix() {
-  const c = ac!;
+  const c = audioContext()!;
   level = c.createGain(); level.gain.value = 0;
   const lp = c.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.5;
@@ -170,9 +170,10 @@ export const KORKI_STEPS = TUNE.length * 8;
 const FULL = 0.35;
 /** Fades the mix to `k` (0 to 1). Nothing's made until it's first heard. */
 export function korkiLevel(k: number) {
-  if (!ac || (!level && k < 0.001)) return;
+  const context = audioContext();
+if (!context || (!level && k < 0.001)) return;
   if (!level) mix();
-  level!.gain.setTargetAtTime(k * FULL, ac.currentTime, 0.15);
+  level!.gain.setTargetAtTime(k * FULL, context.currentTime, 0.15);
 }
 /** How far the mix is faded in, 0 to 1, for the tests. */
 export const korkiMix = () => (level?.gain.value ?? 0) / FULL;

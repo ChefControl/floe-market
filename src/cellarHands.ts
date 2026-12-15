@@ -7,7 +7,7 @@ import { mayPick } from './bin';
 import { BAR_PAD, BIN_PADS, BINS, COUNTER_PAD, type Ing, machineAt, machinePad, type Pad, POT_PAD, WATCH } from './cellarPlan';
 import { CY, KITCHEN_BINS } from './cellar';
 import {
-  batchBowls, bowlPrice, COUNTER_CAP, LEDGE_CAP, PER_BATCH, POT_CAP, F, fillMachine, ICON, inPot, lineRoom, mach, playerAtPot, STALL_CAP, takeBowl, takeReady,
+  batchBowls, bowlPrice, COUNTER_CAP, LEDGE_CAP, PER_BATCH, POT_CAP, currentFight, fillMachine, ICON, inPot, lineRoom, mach, playerAtPot, STALL_CAP, takeBowl, takeReady,
   toLedge, toStall, doneCount,
 } from './fight';
 import { fly } from './holder';
@@ -31,7 +31,7 @@ const at = (p: XZ, pad: Pad) => d2xz(p, pad) < pad.r * pad.r;
 function machineHere(p: XZ): { k: Ing; i: number } | null {
   let best: { k: Ing; i: number } | null = null, bd = Infinity;
   for (const k of inPot()) {
-    const n = F.lines[k].n;
+    const n = currentFight().lines[k].n;
     for (let i = 0; i < n; i++) {
       const pad = machinePad(k, i, n), d = d2xz(p, pad);
       if (d < pad.r * pad.r && d < bd) { bd = d; best = { k, i }; }
@@ -44,7 +44,7 @@ function machineHere(p: XZ): { k: Ing; i: number } | null {
 const REACH = 1.6;
 /** The machines in reach of the player on `here`'s pad, nearest first. */
 function machinesNear(p: XZ, here: { k: Ing; i: number }) {
-  const { k } = here, n = F.lines[k].n, out: number[] = [];
+  const { k } = here, n = currentFight().lines[k].n, out: number[] = [];
   for (let i = 0; i < n; i++) if (k !== 'mush' || d2xz(p, machinePad(k, i, n)) < REACH * REACH) out.push(i);
   return out.sort((a, b) => d2xz(p, machineAt(k, a)) - d2xz(p, machineAt(k, b)));
 }
@@ -60,7 +60,7 @@ let clunk = 0;
 /** Throws one ready ingredient the ledge has no room for from the player's arms into the hearth room's bin, if they
  *  have one. */
 function binSpare() {
-  const k = (Object.keys(READY) as Ing[]).find(i => F.pantry[i] >= LEDGE_CAP && player.back.count(READY[i]));
+  const k = (Object.keys(READY) as Ing[]).find(i => currentFight().pantry[i] >= LEDGE_CAP && player.back.count(READY[i]));
   if (!k) return false;
   const m = player.back.takeKind(READY[k])!, b = KITCHEN_BINS[0];
   fly(m, () => V(b.x, b.y + 0.8, b.z), 0.28, 0.6, () => scene.remove(m));
@@ -92,7 +92,7 @@ export function cellarWork(p: XZ, dt: number) {
     const { k } = here;
     const take = mayPick(true);
     for (const i of machinesNear(p, here)) {
-      const m = F.lines[k].m[i];
+      const m = currentFight().lines[k].m[i];
       while (take && player.tPick <= 0 && m && doneCount(k, m) > 0) {
         const swap = !back.hasRoom();
         if (swap && (k === 'mush' || !back.count(RAW[k as 'rice' | 'fish']))) break;
@@ -119,8 +119,8 @@ export function cellarWork(p: XZ, dt: number) {
   }
   // the counter: bowls (till the bowl line's in, in its place); with full arms, what the ledge has no room for goes
   // in the hearth room's bin, one for each bowl, so a full ledge and a full counter never leave them stuck
-  if (!F.slide && mayPick(at(p, COUNTER_PAD))) {
-    while (player.tPick <= 0 && F.counter.length && (back.hasRoom() || binSpare())) {
+  if (!currentFight().slide && mayPick(at(p, COUNTER_PAD))) {
+    while (player.tPick <= 0 && currentFight().counter.length && (back.hasRoom() || binSpare())) {
       player.tPick += STEP;
       const m = newBowl(takeBowl()!); m.position.copy(counterAt());
       back.receive(m, 0.22, 0.7);
@@ -129,11 +129,11 @@ export function cellarWork(p: XZ, dt: number) {
   }
   // the soup square: bowls out in the counters' holes for the fans, each flying to its own
   if (at(p, BAR_PAD)) {
-    while (player.tDrop <= 0 && back.count('bowl') && F.stall.length < STALL_CAP) {
+    while (player.tDrop <= 0 && back.count('bowl') && currentFight().stall.length < STALL_CAP) {
       const m = back.items.find(x => x.userData.kind === 'bowl');
       if (!m || !toStall(!!m.userData.mush)) break;
       player.tDrop += STEP;
-      const hole = barAt(F.stall.length - 1);
+      const hole = barAt(currentFight().stall.length - 1);
       handIn('bowl', () => hole);
     }
   }
@@ -146,7 +146,7 @@ export function cellarWork(p: XZ, dt: number) {
 export function stowCarried() {
   for (const m of player.back.items.splice(0)) {
     const k = m.userData.kind as Kind;
-    if (k === 'bowl') { if (F.counter.length < COUNTER_CAP) F.counter.unshift(!!m.userData.mush); }
+    if (k === 'bowl') { if (currentFight().counter.length < COUNTER_CAP) currentFight().counter.unshift(!!m.userData.mush); }
     else {
       const ing = (Object.keys(READY) as Ing[]).find(i => READY[i] === k);
       if (ing) toLedge(ing);
@@ -169,18 +169,18 @@ export function cellarTip(p: XZ): TipContent | null {
   }
   const here = machineHere(p);
   if (here) {
-    const { k, i } = here, M = mach(k), m = F.lines[k].m[i];
+    const { k, i } = here, M = mach(k), m = currentFight().lines[k].m[i];
     const ready = m ? doneCount(k, m) : 0, going = k === 'mush' ? 0 : (m?.items.length ?? 0) - ready;
     return { name: `${M.name} ${i + 1} ${ICON[k]}`, desc: `${ready} ready${k === 'mush' ? '' : ` · ${going} in`} · ${M.cap} per ${M.time} s` };
   }
   if (at(p, POT_PAD)) {
-    const ledge = inPot().map(k => `${ICON[k]} ${F.pantry[k]}/${PER_BATCH}`).join(' · ');
-    const show = F.bonus.t > 0 ? ` · 🔥 +${F.bonus.pct}%` : '';
-    return { name: 'The pot · stand here to cook', desc: `${ledge} → 🍲 ${batchBowls()}${show} · ${F.pot.length}/${POT_CAP} in the pot` };
+    const ledge = inPot().map(k => `${ICON[k]} ${currentFight().pantry[k]}/${PER_BATCH}`).join(' · ');
+    const show = currentFight().bonus.t > 0 ? ` · 🔥 +${currentFight().bonus.pct}%` : '';
+    return { name: 'The pot · stand here to cook', desc: `${ledge} → 🍲 ${batchBowls()}${show} · ${currentFight().pot.length}/${POT_CAP} in the pot` };
   }
-  if (!F.slide && at(p, COUNTER_PAD)) return { name: 'Bowls 🍲', desc: `${F.counter.length}/${COUNTER_CAP} → the soup bar` };
+  if (!currentFight().slide && at(p, COUNTER_PAD)) return { name: 'Bowls 🍲', desc: `${currentFight().counter.length}/${COUNTER_CAP} → the soup bar` };
   if (at(p, BAR_PAD)) {
-    return { name: 'The soup bar', desc: `${F.stall.length}/${STALL_CAP} out · ${F.queue.length} waiting · a bowl pays 🐡 ${chips(bowlPrice(F.beaten >= 1))}` };
+    return { name: 'The soup bar', desc: `${currentFight().stall.length}/${STALL_CAP} out · ${currentFight().queue.length} waiting · a bowl pays 🐡 ${chips(bowlPrice(currentFight().beaten >= 1))}` };
   }
   if (at(p, WATCH)) return { name: 'The watch spot 👁️', desc: 'Watch the fight up close' };
   return null;

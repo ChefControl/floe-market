@@ -398,9 +398,9 @@ describe("the cellar's tiles", () => {
     const fc = f.forecast()!;
     expect(f.ringGong()).toBe(true);
     const tick = () => { f.step(0.05); f.playerAtPot(0.05); };
-    while (f.F.called) tick();
-    for (let n = 0; n < 4000 && !f.F.rush!.done; n++) tick();
-    expect(f.F.rush!.turned).toBeGreaterThanOrEqual(fc.turned);
+    while (f.currentFight().called) tick();
+    for (let n = 0; n < 4000 && !f.currentFight().rush!.done; n++) tick();
+    expect(f.currentFight().rush!.turned).toBeGreaterThanOrEqual(fc.turned);
   });
 
   it('opens with the bosses: the tiers build the venue up and bring more fans', async () => {

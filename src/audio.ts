@@ -88,7 +88,8 @@ export function rnd() {
 export const between = (a: number, b: number) => a + (b - a) * rnd();
 
 // ---------- the context ----------
-export let ac: AudioContext | null = null;
+let ac: AudioContext | null = null;
+export function audioContext() { return ac; }
 /** Where each kind of sound goes: every voice connects to its bus. */
 export const buses = {} as Record<Out, GainNode>;
 let master: GainNode, musicVol: GainNode;
@@ -125,7 +126,7 @@ function wake() {
   // out (flags.ts); the player's own sound settings are left as they are
   if (testSilent()) {
     master.gain.value = 0;
-    console.info('Sound is off for testing: add ?sound=on to the address to hear it.');
+    performance.mark?.('Sound is off for testing: add ?sound=on to the address to hear it.');
   }
   master.connect(comp);
   musicVol = ac.createGain(); musicVol.connect(master);
@@ -273,7 +274,8 @@ export function hushFor(secs: number) {
 // ---------- where sounds come from ----------
 /** Where the ears are (the player, and whether down in the cellar), and the game's clock for sound; kept by updAudio. */
 export const ear = { x: 0, z: 0, down: false };
-export let clock = 0;
+let clock = 0;
+export function audioTime() { return clock; }
 /** Whether a place is down in the cellar (stage 3), under the dock: anywhere without a height is up in the world. */
 const below = (p: XZ & { y?: number }) => (p.y ?? 0) < CELLAR_Y / 2;
 export function updAudio(dt: number, at: XZ & { y?: number }) {

@@ -9,7 +9,7 @@
 // They're fetched the first time the player walks out towards the yacht, and play on the ambience bus (the loops built
 // again if its guard finds something gone wrong there, as the beds are). Credits (the slot machines' recording asks for
 // one) are under Credits & Copyrights in the settings, and in docs/game.md.
-import { ac, buses, onBroken, panOf, prefs, rnd } from './audio';
+import { audioContext, buses, onBroken, panOf, prefs, rnd } from './audio';
 import { BAR, onGuestPull, ROW, SPINS } from './casinoSalon';
 import { harborK } from './music';
 import { player } from './player';
@@ -47,14 +47,14 @@ export function loopable(buf: AudioBuffer) {
   let n = length;
   while (n > 1 && (n / rate) * rate !== n) n--;
   if (n === length) return buf;
-  const cut = ac!.createBuffer(channels, n, rate);
+  const cut = audioContext()!.createBuffer(channels, n, rate);
   for (let c = 0; c < channels; c++) cut.getChannelData(c).set(buf.getChannelData(c).subarray(0, n));
   return cut;
 }
 
 /** Plays `name`'s recording, `buf`, on a loop into the ambience, silent till set() turns it up. */
 function play(name: Room, buf: AudioBuffer) {
-  const c = ac!, src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner();
+  const c = audioContext()!, src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner();
   src.buffer = buf; src.loop = true;
   lp.type = 'lowpass'; lp.frequency.value = ROOMS[name].lp;
   g.gain.value = 0;
@@ -67,10 +67,10 @@ function play(name: Room, buf: AudioBuffer) {
 function load() {
   loading = true;
   for (const [name, r] of Object.entries(ROOMS) as [Room, typeof ROOMS[Room]][]) {
-    fetch(r.url).then(res => res.arrayBuffer()).then(b => ac!.decodeAudioData(b)).then(buf => play(name, loopable(buf)))
+    fetch(r.url).then(res => res.arrayBuffer()).then(b => audioContext()!.decodeAudioData(b)).then(buf => play(name, loopable(buf)))
       .catch(() => { /* offline, or no such file: the yacht without its room tone */ });
   }
-  fetch(slotsUrl).then(res => res.arrayBuffer()).then(b => ac!.decodeAudioData(b)).then(buf => { slots = buf; })
+  fetch(slotsUrl).then(res => res.arrayBuffer()).then(b => audioContext()!.decodeAudioData(b)).then(buf => { slots = buf; })
     .catch(() => { /* the guests' machines spin without it */ });
 }
 onBroken(bus => {
@@ -101,13 +101,14 @@ const upstairs = (p: { x: number; y: number; z: number }) => aboard(p) && p.y > 
 function set(name: Room, k: number, from?: XZ) {
   const r = roomTones[name];
   if (!r) return;
-  r.g.gain.setTargetAtTime(ROOMS[name].v * k, ac!.currentTime, 0.4);
-  if (from) r.pan.pan.setTargetAtTime(panOf(from), ac!.currentTime, 0.2);
+  const context = audioContext();
+r.g.gain.setTargetAtTime(ROOMS[name].v * k, context!.currentTime, 0.4);
+  if (from) r.pan.pan.setTargetAtTime(panOf(from), context!.currentTime, 0.2);
 }
 
 /** Follows the player round the yacht: call every frame. */
 export function updRoomTone() {
-  if (!ac || !casinoBoat.open || prefs.mute.amb) return;
+  if (!audioContext() || !casinoBoat.open || prefs.mute.amb) return;
   if (!loading && harborK() > 0) load();
   const p = player.g.position;
   set('dining', aboard(p) ? 1 : 0);
@@ -118,11 +119,12 @@ export function updRoomTone() {
 /** A guest pulls the lever of `machine` along the row: its spin `k` from the recording, from that machine, as loud as
  *  the player's close to it, for as long as its reels go round. */
 function spin(machine: number, k: number) {
-  if (!ac || !slots || prefs.mute.amb) return;
+  const context = audioContext();
+if (!context || !slots || prefs.mute.amb) return;
   const p = player.g.position, at = { x: SHIP.x + ROW.x, z: SHIP.z + ROW.zs[machine] };
   const v = upstairs(p) ? SLOTS_V * closeness(dist(p, at)) : 0;
   if (v <= 0) return;
-  const c = ac, { at: from, len } = SPINS[k], t = c.currentTime;
+  const c = context, { at: from, len } = SPINS[k], t = c.currentTime;
   const src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner();
   src.buffer = slots;
   lp.type = 'lowpass'; lp.frequency.value = 6000;

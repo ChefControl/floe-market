@@ -9,7 +9,7 @@
 import { gamePad } from './casinoKit';
 import { CY } from './cellar';
 import { BOOTH_PADS, BOOTHS } from './cellarPlan';
-import { CHIP, F, FIX, fixFee, fixOn, keptHome, nextBoss, setFix } from './fight';
+import { CHIP, currentFight, FIX, fixFee, fixOn, keptHome, nextBoss, setFix } from './fight';
 import { apart, dice } from './kit';
 import { found, level } from './layout';
 import { met } from './meet';
@@ -38,7 +38,7 @@ const riskColour = (c: number) => RISK[c - 1];
  *  under them the one button saying the rest, the fans kept home and the chance the papers get it (his coin, at the
  *  gong; "caught" in the picked size's colour); all in one place, under the row the player's picking from. */
 function refresh() {
-  const b = nextBoss(), on = fixOn(), busy = !b || !!F.rush || !!on;
+  const b = nextBoss(), on = fixOn(), busy = !b || !!currentFight().rush || !!on;
   msg.textContent = 'Fix a fight'; msg.hidden = false; odds.hidden = true;
   for (const el of cuts) {
     const c = Number(el.dataset.cut);
@@ -51,7 +51,7 @@ function refresh() {
   }
   if (!b) { odds.textContent = 'Nobody left to fix.'; odds.hidden = false; shake.hidden = true; return; }
   shake.hidden = false;
-  if (F.rush) { state(shake, 'busy'); shake.textContent = 'Not during a fight'; return; }
+  if (currentFight().rush) { state(shake, 'busy'); shake.textContent = 'Not during a fight'; return; }
   if (on) {
     odds.textContent = "You'll know at the gong."; odds.hidden = false;
     state(shake, 'busy'); shake.textContent = `Fixed 🤝 ${b.face} −${n(keptHome(b, on.cut))} fans`;
@@ -74,7 +74,7 @@ export function eddieSays(f: (text: string) => void) { say = f; }
  *  he's caught is rolled now (`rng`), and it's saved, so a reload changes nothing. */
 export function payEddie(c = cut, rng: () => number = Math.random) {
   const b = nextBoss();
-  if (!b || F.rush || fixOn() || !afford(c)) return false;
+  if (!b || currentFight().rush || fixOn() || !afford(c)) return false;
   if (!setFix(c, rng() < FIX.caught[c - 1])) return false;
   wallet.money -= fixFee(b, c) * CHIP;
   coin();
@@ -119,6 +119,6 @@ let drawn = '';
 /** Eddie's table, every frame (once the Undertow's found): his pad, and the panel kept up with the cellar. */
 export function updEddie(dt: number) {
   if (!pad.upd(dt)) { drawn = ''; return; }
-  const key = [F.beaten, !!F.rush, !!fixOn(), cut, afford(cut)].join('|');
+  const key = [currentFight().beaten, !!currentFight().rush, !!fixOn(), cut, afford(cut)].join('|');
   if (key !== drawn) { drawn = key; refresh(); }
 }

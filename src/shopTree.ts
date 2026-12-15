@@ -2,7 +2,7 @@
 // through the practice fight and the five bosses, each opening once it's won; the rooms' lines run across them (on a
 // computer, a wide board of columns, one a gate; on a touch screen, a ladder of bands, a column a room). What a node
 // needs first is drawn as a line to it (unlocks.ts's `needs`, and the line's first machine before its hand).
-import { BOSSES, F, PRACTICE, practiceDue } from './fight';
+import { BOSSES, currentFight, PRACTICE, practiceDue } from './fight';
 import type { Tile, UnlockId } from './unlocks';
 
 export interface Gate { face: string; name: string }
@@ -10,7 +10,7 @@ export interface Gate { face: string; name: string }
 export const GATES: Gate[] = [{ face: '🏁', name: 'Start' }, { face: PRACTICE.face, name: 'Practice' }, ...BOSSES.map(b => ({ face: b.face, name: b.name }))];
 /** Whether a band is open: the start always, the practice band once that fight's won (a game that's beaten a boss
  *  has), and a boss's once he's beaten. */
-export const gateOpen = (g: number) => g === 0 || (g === 1 ? !practiceDue() : F.beaten >= g - 1);
+export const gateOpen = (g: number) => g === 0 || (g === 1 ? !practiceDue() : currentFight().beaten >= g - 1);
 /** The gate a node waits behind. */
 export const gateOf = (t: Tile) => (t.spar ? 1 : t.beat ? t.beat + 1 : 0);
 /** The ring's levels (Pricier bowls, Fix up the arena, Cellar crew) open two at a time: each boss beaten opens the

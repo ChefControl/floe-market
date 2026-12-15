@@ -371,7 +371,7 @@ export function bakeByMaterial(root: Object3D) {
     const c = mat instanceof MeshLambertMaterial ? mat.color.getHex() : 0xFFFFFF;
     let g = groups.get(key);
     if (!g) groups.set(key, g = { pieces: [], cast: false });
-    g.pieces.push({ geo: o.geometry, c, m });
+    g.pieces.push({ geo: (o as Mesh).geometry, c, m });
     g.cast ||= o.castShadow;
   });
   for (const [material, { pieces, cast }] of groups) out.add(baked(pieces, cast, material));

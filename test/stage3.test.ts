@@ -44,13 +44,13 @@ describe('buying into the ring', () => {
     expect(g.player.held).toBe(false);
     expect(g.stage.staging()).toBe(false);
     // a fresh cellar: a rack and a barrel, nothing on the ledge
-    expect(fight.F.lines.rice.n).toBe(1);
-    expect(fight.F.lines.fish.n).toBe(1);
-    expect(fight.F.lines.mush.n).toBe(0);
-    expect(fight.F.beaten).toBe(0);
+    expect(fight.currentFight().lines.rice.n).toBe(1);
+    expect(fight.currentFight().lines.fish.n).toBe(1);
+    expect(fight.currentFight().lines.mush.n).toBe(0);
+    expect(fight.currentFight().beaten).toBe(0);
     // the doors shut till the first soup's out, and a practice fight before the first boss (the cellar's tutorial)
-    expect(fight.F.quiet).toBe(true);
-    expect(fight.F.practice).toBe(true);
+    expect(fight.currentFight().quiet).toBe(true);
+    expect(fight.currentFight().practice).toBe(true);
     expect(fight.nextBoss()).toBe(fight.PRACTICE);
     // the HUD: bosses beaten on the stage chip, 💪 in the season's place, and the wallet in chips
     g.ui.hud(0);

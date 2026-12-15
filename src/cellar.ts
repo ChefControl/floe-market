@@ -655,7 +655,7 @@ later(() => {
     const seen = new Map<number, Map<number, number>>();
     return (x: number, z: number) => {
       let row = seen.get(x);
-      if (!row) seen.set(x, row = new Map());
+      if (!row) seen.set(x, row = new Map<number, number>());
       let v = row.get(z);
       if (v === undefined) row.set(z, v = f(x, z));
       return v;
@@ -1421,7 +1421,8 @@ later(() => {
  *  it's struck). */
 export const gongDisc = new Group();
 /** Its bronze (made with it, not as the cellar loads: a material's id takes numbers from the luck). */
-export let gongBronze: MeshLambertMaterial | null = null;
+let gongBronze: MeshLambertMaterial | null = null;
+export function gongMaterial() { return gongBronze; }
 later(() => {
   gongBronze = new MeshLambertMaterial({ color: 0xC9A23A, emissive: 0x5A3A0A });
   const g = add(cellar, new Group()); g.position.set(GONG.x, CY, GONG.z);
@@ -2770,7 +2771,7 @@ let swimT = 0;
 export function swimTank(dt: number) {
   swimT += dt;
   for (const f of FISH) {
-    const u = f.userData, a = swimT * u.pace + u.phase, dz = Math.cos(a);
+    const u = f.userData as { tail: Object3D; x: number; y: number; pace: number; phase: number }, a = swimT * u.pace + u.phase, dz = Math.cos(a);
     f.position.set(u.x, u.y + Math.sin(a * 2.3) * 0.02, Math.sin(a) * 0.55);
     f.rotation.y += ((dz >= 0 ? 0 : Math.PI) - f.rotation.y) * Math.min(1, dt * 6);
     u.tail.rotation.y = Math.sin(swimT * 11 + u.phase) * 0.5;
@@ -2999,7 +3000,7 @@ function showLamps() {
 onQuality(showLamps);
 /** On Low, the four lit lamps nearest `at` (where the camera looks; two on Potato), every frame the player's down there. */
 export function updLamps(at: XZ, dt: number) {
-  sweepNowAndThen(dt);
+  sweepPeriodically(dt);
   if (isHigh() || !lit) return;
   // (the ones that light the spot most, their strength falling off over their reach, and a little light still from
   // those it's out of reach of, nearest first; the lamps held now count a fifth more, so two about as bright there
@@ -3061,7 +3062,7 @@ function sweepShadows() {
 onQuality(sweepShadows);
 /** On Low, now and then, for what's come into the cellar since (bowls, the machines bought). Not on Potato, which casts
  *  no shadows: the sweep when it changes to Low catches up. */
-function sweepNowAndThen(dt: number) {
+function sweepPeriodically(dt: number) {
   if (isHigh() || isPotato() || (sweepT -= dt) > 0) return;
   sweepT = 2;
   sweepShadows();

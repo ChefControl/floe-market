@@ -7,12 +7,12 @@
 import { between, tone } from './audio';
 import { CY } from './cellar';
 import { type Booth, BOOTH_PADS, BOOTHS } from './cellarPlan';
-import { F } from './fight';
+import { currentFight } from './fight';
 import { family } from './family';
 import { cardUp } from './gong';
 import { found, level } from './layout';
 import { player } from './player';
-import { camera, camK } from './render';
+import { camera, cameraScale } from './render';
 import { save } from './save';
 import { staging } from './stage';
 import { wayPlaying } from './southDoor';
@@ -74,7 +74,7 @@ const VOICE: Record<Booth, { syl: () => void; stop: () => void; letter: number }
 
 // ---------- the state ----------
 /** Whether he's been met (and so his table's open). */
-export const met = (k: Booth) => F.den.met[k];
+export const met = (k: Booth) => currentFight().den.met[k];
 /** The meeting under way: whose, seconds into it, and the line being said (a letter at a time) and which. */
 let scene: { k: Booth; t: number; line: number; text: string; n: number; wait: number } | null = null;
 /** True while one's on: the cellar holds still (ring.ts), and the world's sounds go quiet (game.ts). */
@@ -113,7 +113,7 @@ function sayLine(i: number) {
 function end() {
   const k = scene!.k;
   scene = null;
-  F.den.met[k] = true;
+  currentFight().den.met[k] = true;
   player.held = false;
   sayEl.classList.remove('on', 'done');
   root.hidden = true;
@@ -176,7 +176,7 @@ const near = V(0, 0, 0);
  *  talks; further back on a phone held upright. */
 export function drawMeet() {
   if (meetCam.k <= 0) return;
-  const b = BOOTHS[shotOf], back = camK > 1 ? 1.35 : 1, face = CY + FACE[shotOf];
+  const b = BOOTHS[shotOf], back = cameraScale() > 1 ? 1.35 : 1, face = CY + FACE[shotOf];
   // (out along the way he faces, and a little to the side)
   const fx = Math.sin(b.face), fz = Math.cos(b.face);
   meetCam.pos.set(b.x + fx * 2.7 * back - fz * 0.9 * back, CY + CAM_Y[shotOf] * back, b.z + fz * 2.7 * back + fx * 0.9 * back);

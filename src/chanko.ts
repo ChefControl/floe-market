@@ -22,7 +22,7 @@ import {
 } from 'three';
 import { cellar, CY, lights, POT_TOP, potMesh } from './cellar';
 import { POT, POT_PAD } from './cellarPlan';
-import { batchBowls, BONUS_S, BONUS_TIERS, canShow, F, growOpen, showResult, type ShowRun } from './fight';
+import { batchBowls, BONUS_S, BONUS_TIERS, canShow, currentFight, growOpen, showResult, type ShowRun } from './fight';
 import { chipsFx, pourFx, splashFx, steamFx, updFx } from './fx';
 import { isHigh } from './graphics';
 import { keyHeld } from './input';
@@ -45,6 +45,7 @@ const STIR_BAND = 0.15;
 /** The stew's top during the show (just under the pot's rim), and how far from the pot's middle the stew reaches. */
 const STEW_Y = CY + POT_TOP - 0.06, STEW_R = 0.78;
 /** The prep board's middle, in front of the hearth's ledge. */
+const effectOrigin = V(0, 0, 0);
 const BOARD = V(POT.x, CY + 0.92, POT.z + 1.3);
 /** How far apart a cut's ends must be from the knife (metres along the board) for a clean cut, a good one, a ragged one. */
 const CLEAN = 0.024, GOOD = 0.05, RAGGED = 0.075;
@@ -424,7 +425,7 @@ function updStew(dt: number) {
   const lv = B.boil;
   s.bubbles.forEach((b, j) => {
     b.userData.t += dt * (0.6 + lv * 2.5);
-    const k = b.userData.t % 1, a = j * 2.4 + Math.floor(b.userData.t) * 1.7, r = 0.15 + ((j * 0.37 + Math.floor(b.userData.t) * 0.23) % 0.55);
+    const k = b.userData.t % 1, a = j * 2.4 + Math.floor(Number(b.userData.t)) * 1.7, r = 0.15 + ((j * 0.37 + Math.floor(Number(b.userData.t)) * 0.23) % 0.55);
     const x = POT.x + Math.cos(a) * r, z = POT.z + Math.sin(a) * r;
     b.visible = j < 2 + lv * 10;
     b.position.set(x, STEW_Y + stewH(x, z) + 0.01, z);
@@ -435,7 +436,7 @@ function updStew(dt: number) {
     if (b.visible && k < (b.userData.k ?? 1)) wave(x, z, 0.003 + lv * 0.004);
     b.userData.k = k;
   });
-  if ((B.puff -= dt) <= 0) { B.puff = 0.45 - lv * 0.3; steamFx(V(POT.x, STEW_Y + 0.1, POT.z), lv > 0.85 ? 3 : 1); }
+  if ((B.puff -= dt) <= 0) { B.puff = 0.45 - lv * 0.3; steamFx(effectOrigin.set(POT.x, STEW_Y + 0.1, POT.z), lv > 0.85 ? 3 : 1); }
   if (!stirring) { B.whirl *= Math.exp(-dt * 1.5); B.boil += (0.15 - B.boil) * Math.min(1, dt * 2); }
 }
 let stirring = false;
@@ -471,7 +472,7 @@ function aimArc(a: Vector3 | null, b: Vector3 | null, t = 0, inPot = true) {
     if (!a || !b) return;
     const k = (j + (t * 1.6) % 1) / AIM_DOTS;
     arcAt(a, b, k, d.position);
-    d.material = inPot ? d.userData.in : d.userData.out;
+    d.material = (inPot ? d.userData.in : d.userData.out) as MeshBasicMaterial;
     // (smaller at the hand, bigger coming down onto the stew)
     d.scale.setScalar(0.015 + 0.01 * k);
   });
@@ -546,12 +547,12 @@ function build(): Set {
   };
   const pieces = PIECES.map(p => {
     const r = ROW[p.item], o = add(row, piece(r.k, p.n, p.len, r.d, fish, r.lens.slice(0, p.n).reduce((a, l) => a + l, 0)));
-    o.position.set(p.x, o.userData.y, 0);
+    o.position.set(p.x, Number(o.userData.y), 0);
     return o as Object3D;
   });
   const guides = LINES.map(l => {
     const r = ROW[PIECES[l.i].item], gl = add(row, new Group());
-    gl.position.set(l.x, pieces[l.i].userData.top + 0.003, 0);
+    gl.position.set(l.x, Number(pieces[l.i].userData.top) + 0.003, 0);
     // (each line its own paint: it lights up while it's under the knife)
     const paint = unlit(0xE8B84A);
     for (const z of [-r.d / 3, 0, r.d / 3]) add(gl, mesh(G.box, paint, 0, 0, z)).scale.set(0.012, 0.004, r.d / 4);
@@ -694,7 +695,7 @@ function cutStep(s: Set, got: number[]): Step {
     name: 'Cut', kanji: '切', cap: 'Tap when a gold line lights up', shot: 'cut', stars: 0, done: false,
     start() {
       s.row.visible = s.knife.visible = true;
-      s.pieces.forEach((p, i) => { s.row.add(p); p.visible = true; p.position.set(pieceX(got, i), p.userData.y, 0); p.rotation.set(0, 0, 0); });
+      s.pieces.forEach((p, i) => { s.row.add(p); p.visible = true; p.position.set(pieceX(got, i), Number(p.userData.y), 0); p.rotation.set(0, 0, 0); });
       s.guides.forEach((l, j) => { l.visible = !cuts[j].done; });
       s.row.position.set(rowX(), BOARD.y, BOARD.z);
       s.knife.position.set(knifeX, BOARD.y + 0.2, BOARD.z);
@@ -903,7 +904,7 @@ function seasonStep(s: Set, got: number[], lines: number[]): Step {
       if (st === 'pour') {
         held += dt;
         k.level = Math.min(1, k.level + (0.16 + 0.6 * held) * dt);
-        const mouth = V(0, 0.13, 0).applyEuler(m.rotation).add(m.position);
+        const mouth = effectOrigin.set(0, 0.13, 0).applyEuler(m.rotation).add(m.position);
         pourFx(mouth, k.color, k.name === 'Salt' ? 3 : 2, k.size);
         // (where it goes in, the stew rings and takes its colour, the more the more's poured)
         seasoned(kinds.map(q => q.level), B.now);
@@ -920,7 +921,7 @@ function seasonStep(s: Set, got: number[], lines: number[]): Step {
       if (st !== 'ready') return;
       st = 'pour'; held = 0;
       // (the colour spreads out from under the pour: what it was so far is what it is now)
-      const mouth = V(0, 0.13, 0).applyEuler(s.shakers[i].rotation).add(s.shakers[i].position);
+      const mouth = effectOrigin.set(0, 0.13, 0).applyEuler(s.shakers[i].rotation).add(s.shakers[i].position);
       if (B.dye) B.was.copy(B.now);
       B.dye = { x: mouth.x - 0.05, z: mouth.z, t: B.t };
     },
@@ -970,7 +971,7 @@ function stirStep(s: Set, got: number[]): Step {
       if (lv > 0.05 && (wake -= dt) <= 0) { wake = 0.12; wave(lx, lz, 0.004 + lv * 0.008); }
       if (t >= STIR_GRACE + STIR_S) {
         this_.stars = STARS[3](got);
-        callout(`${Math.round(got[1] / STIR_S * 100)}% in the band`, V(POT.x, STEW_Y + 0.4, POT.z), this_.stars / 3, this_.stars === 3);
+        callout(`${Math.round(got[1] / STIR_S * 100)}% in the band`, effectOrigin.set(POT.x, STEW_Y + 0.4, POT.z), this_.stars / 3, this_.stars === 3);
         this_.done = true; boil(null); stirring = false; B.rise = 1;
       }
     },
@@ -1068,11 +1069,11 @@ export function startShow() {
   [s.knife, s.target, s.ladle, ...s.shakers, ...s.dots].forEach(o => { o.visible = false; });
   // the row back on the board, whole, and the stew plain dashi with nothing in it (or as it was left)
   s.row.visible = true;
-  s.pieces.forEach((p, i) => { s.row.add(p); p.visible = true; p.position.set(PIECES[i].x, p.userData.y, 0); p.rotation.set(0, 0, 0); });
-  for (const o of [s.mush, s.rice]) { o.visible = false; o.rotation.set(0, o.userData.ry, 0); o.scale.copy(o.userData.sc); }
+  s.pieces.forEach((p, i) => { s.row.add(p); p.visible = true; p.position.set(PIECES[i].x, Number(p.userData.y), 0); p.rotation.set(0, 0, 0); });
+  for (const o of [s.mush, s.rice]) { o.visible = false; o.rotation.set(0, Number(o.userData.ry), 0); o.scale.copy(o.userData.sc as Vector3); }
   bits.length = 0; waves.length = 0; hops.length = 0;
   drawn.rings.forEach(r => { r.visible = false; });
-  const was = F.show, run = was ?? freshRun(), g = run.got;
+  const was = currentFight().show, run = was ?? freshRun(), g = run.got;
   Object.assign(B, { whirl: 0, swirl: 0, boil: 0.15, dye: null, rise: run.step > 3 ? 1 : clamp((g[3]?.[0] ?? 0) / (STIR_GRACE + STIR_S) * 1.4, 0, 1) });
   seasoned([0, 1, 2].map(j => (j < g[2].length ? run.lines[j] : 0)), B.was); B.now.copy(B.was);
   stirring = false;
@@ -1112,7 +1113,7 @@ export function startShow() {
 function begin() {
   if (!S) return;
   // (it's kept from here on: leaving now carries on later from where it was left)
-  F.show = S.run;
+  currentFight().show = S.run;
   if (S.i >= S.steps.length) { S.i = S.steps.length - 1; finish(); return; }
   const st = S.steps[S.i];
   S.phase = 'banner'; S.t = 0; S.downSent = false;
@@ -1204,14 +1205,14 @@ export function updCookButton() {
   if (here) {
     ui.btn.disabled = !ready;
     // (waiting out the bonus)
-    ui.btn.querySelector('b')!.textContent = ready ? 'Cook' : mmss(F.bonus.t);
+    ui.btn.querySelector('b')!.textContent = ready ? 'Cook' : mmss(currentFight().bonus.t);
   }
   const e = keyHeld('e');
   if (here && ready && e && !eWas) startShow();
   eWas = e;
-  const on = stage.n === 3 && F.bonus.t > 0;
+  const on = stage.n === 3 && currentFight().bonus.t > 0;
   ui.bonus.hidden = !on;
-  if (on) ui.bonus.querySelector('.v')!.textContent = `+${F.bonus.pct}% · ${mmss(F.bonus.t)}`;
+  if (on) ui.bonus.querySelector('.v')!.textContent = `+${currentFight().bonus.pct}% · ${mmss(currentFight().bonus.t)}`;
 }
 ui.btn.addEventListener('click', () => { if (atPot()) startShow(); });
 

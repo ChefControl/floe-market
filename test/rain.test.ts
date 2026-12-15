@@ -53,7 +53,7 @@ describe('her house', () => {
     expect(tears).toHaveLength(4);
     expect($('rain').hidden).toBe(true);
     g.run(1);
-    expect(rain.rainK).toBe(0);
+    expect(rain.rainIntensity()).toBe(0);
 
     const cam = g.render.camera;
     cam.position.set(rain.RAIN_PAD.x + 5, 15, rain.RAIN_PAD.z + 12);
@@ -61,15 +61,15 @@ describe('her house', () => {
     cam.updateMatrixWorld();
     toPad();
     g.run(1);
-    expect(rain.crying).toBe(true);
+    expect(rain.isCrying()).toBe(true);
     expect($('rain').hidden).toBe(false);
-    expect(rain.rainK).toBeGreaterThan(0.3);
-    expect(rain.rainK).toBeLessThan(0.5);
+    expect(rain.rainIntensity()).toBeGreaterThan(0.3);
+    expect(rain.rainIntensity()).toBeLessThan(0.5);
     expect(tears.every(t => t.visible)).toBe(true);
     expect(top()).toBe(0xF4F6F8); // in the crooner's chef's whites
     expect(document.querySelector('.pop')!.textContent).toBe('😢');
     g.run(2);
-    expect(rain.rainK).toBe(1);
+    expect(rain.rainIntensity()).toBe(1);
     expect(bg().equals(sky)).toBe(false);
     expect(g.render.hemi.intensity).toBeLessThan(0.78 * Math.PI);
     // turned to face her window, a hand up to wipe the tears
@@ -79,14 +79,14 @@ describe('her house', () => {
 
     g.placePlayer(15, rain.RAIN_PAD.z);
     g.run(0.1);
-    expect(rain.crying).toBe(false);
+    expect(rain.isCrying()).toBe(false);
     expect($('rain').hidden).toBe(true);
     expect(tears.some(t => t.visible)).toBe(false);
     expect(top()).toBe(0xFF6B4A);
     expect(g.player.g.arms[0].rotation.z).toBe(-g.player.g.arms[1].rotation.z); // hanging again, like the other
-    expect(rain.rainK).toBeGreaterThan(0.5);
+    expect(rain.rainIntensity()).toBeGreaterThan(0.5);
     g.run(3);
-    expect(rain.rainK).toBe(0);
+    expect(rain.rainIntensity()).toBe(0);
     expect(bg().equals(sky)).toBe(true);
     expect(g.render.hemi.intensity).toBeCloseTo(0.78 * Math.PI);
   });

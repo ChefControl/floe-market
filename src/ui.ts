@@ -203,7 +203,7 @@ export function setTip(t: TipContent | null) {
 
 /** Floating text that rises from a world position. */
 export function popText(txt: string, wp: { x: number; y?: number; z: number }, cls?: string) {
-  const v = V(wp.x, (wp.y || 0) + 1.2, wp.z).project(camera);
+  const v = V(wp.x, (wp.y ?? 0) + 1.2, wp.z).project(camera);
   if (v.z > 1) return;
   const el = document.createElement('div');
   el.className = cls ? 'pop ' + cls : 'pop';
@@ -216,5 +216,5 @@ export function popText(txt: string, wp: { x: number; y?: number; z: number }, c
 
 /** A customer's review rising over their head: stars, or an angry face for a 1★. */
 export function popStars(stars: number, wp: { x: number; y?: number; z: number }) {
-  popText(stars > 1 ? '★'.repeat(stars) : '😠', { x: wp.x, y: (wp.y || 0) + 0.6, z: wp.z }, 'review');
+  popText(stars > 1 ? '★'.repeat(stars) : '😠', { x: wp.x, y: (wp.y ?? 0) + 0.6, z: wp.z }, 'review');
 }

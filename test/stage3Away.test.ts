@@ -17,7 +17,7 @@ async function game(level: 0 | 1, ring: object, save: SaveFixture = {}) {
   const [fight, levelCull, render, cellar, layout] = await Promise.all([
     import('../src/fight'), import('../src/levelCull'), import('../src/render'), import('../src/cellar'), import('../src/layout'),
   ]);
-  return { g, fight, levelCull, render, cellar, layout, F: () => fight.F };
+  return { g, fight, levelCull, render, cellar, layout, F: () => fight.currentFight() };
 }
 /** Chips made over `s` seconds: into the wallet, or piled up on the cellar's floor to be scooped (chipPiles.ts). */
 const chipsOver = ({ g, F }: Awaited<ReturnType<typeof game>>, s: number) => {

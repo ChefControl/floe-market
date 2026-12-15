@@ -10,7 +10,7 @@ import { gamePad, type StakeRules, Stakes } from './casinoKit';
 import { CY, parts } from './cellar';
 import { BOOTH_PADS, BOOTHS, DESKS } from './cellarPlan';
 import { QUEEN } from './family';
-import { CHIP, F } from './fight';
+import { CHIP, currentFight } from './fight';
 import { found, level } from './layout';
 import { met } from './meet';
 import { type MonteRound, placesAfter, ROUNDS, START, startRound, SWAPS, WIN } from './monte';
@@ -125,7 +125,7 @@ const stakes = new Stakes(panel.querySelector<HTMLElement>('.stakes')!, () => !!
 /** His table's limit now, in dollars. */
 const limit = () => heldStake() * CHIP;
 /** Rounds he'll still play this bout. */
-export const roundsLeft = () => ROUNDS - (F.den.monte.bout === F.bout.n ? F.den.monte.played : 0);
+export const roundsLeft = () => ROUNDS - (currentFight().den.monte.bout === currentFight().bout.n ? currentFight().den.monte.played : 0);
 
 function refresh() {
   stakes.refresh(!!play);
@@ -148,8 +148,8 @@ export function dealMonte(rng: () => number = Math.random) {
   const started = startRound(stakes.value, wallet.money, limit(), rng);
   if (!started) return false;
   wallet.money -= started.moves.take!;
-  const m = F.den.monte;
-  if (m.bout !== F.bout.n) { m.bout = F.bout.n; m.played = 0; }
+  const m = currentFight().den.monte;
+  if (m.bout !== currentFight().bout.n) { m.bout = currentFight().bout.n; m.played = 0; }
   m.played++;
   const r = started.round;
   play = { round: r, phase: 'gather', t: 0, dur: T.swapSlow, from: [...lie], up: [...upNow] };

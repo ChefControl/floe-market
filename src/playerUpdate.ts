@@ -14,7 +14,7 @@ import { collideGarden } from './garden';
 import { coinsFx } from './fx';
 import { fly, type Holder } from './holder';
 import type { Vector3 } from 'three';
-import { F } from './fight';
+import { currentFight } from './fight';
 import { billValue, newBill, type Kind } from './items';
 import { boost } from './economy';
 import { buyHeld, inputVec } from './input';
@@ -60,7 +60,7 @@ const STATION_TIPS: { pos: XZ; r: number; tip: TipContent }[] = [
 /** What's said about where the player's standing: a station upstairs, or down in the cellar. */
 function stationTip(p: XZ): TipContent | null {
   if (level.down) return cellarTip(p);
-  return (sushi.built && STATION_TIPS.find(s => d2xz(p, s.pos) < s.r * s.r)?.tip) || null;
+  if (!sushi.built) return null; return STATION_TIPS.find(s => d2xz(p, s.pos) < s.r * s.r)?.tip ?? null;
 }
 
 /** Where cash piles up. A closed counter's cash stays collectable until it's all picked up. */
@@ -97,7 +97,7 @@ export function updPlayer(dt: number) {
     player.moving = true;
   } else if (!player.held) player.moving = false;
   keepOnFloor(p, walkable());
-  if (level.down) collideCellar(p, { rice: F.lines.rice.n, fish: F.lines.fish.n, mush: F.lines.mush.n });
+  if (level.down) collideCellar(p, { rice: currentFight().lines.rice.n, fish: currentFight().lines.fish.n, mush: currentFight().lines.mush.n });
   else {
     collide(p);
     collideGarden(p);

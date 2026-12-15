@@ -203,14 +203,14 @@ describe('the beach\'s edges', () => {
   it('are cut to a wandering line, with soft sand, wet sand and grass over it', async () => {
     const { g, beach, edge } = await load(SUMMER);
     const { BEACH, BAY } = g.layout;
-    expect(edge.parent).toBe(beach.sands!.g);
+    expect(edge.parent).toBe(beach.beachScene()!.g);
     const [soft, wet, grass] = edge.children as Mesh[];
     // the beach's own sand, both versions, is cut where there's less of it
-    const sandy = meshes(beach.sands!.g).filter(m => (m.material as MeshLambertMaterial).alphaMap);
+    const sandy = meshes(beach.beachScene()!.g).filter(m => (m.material as MeshLambertMaterial).alphaMap);
     expect(sandy.length).toBe(2);
     expect(sandy.every(m => (m.material as MeshLambertMaterial).alphaTest > 0.5)).toBe(true);
     // its straight strip of wet sand has given way to the lapping one
-    const strips = meshes(beach.sands!.g).filter(m => (m.geometry as unknown as { parameters?: { width: number } }).parameters?.width === 0.6);
+    const strips = meshes(beach.beachScene()!.g).filter(m => (m.geometry as unknown as { parameters?: { width: number } }).parameters?.width === 0.6);
     expect(strips.map(m => m.visible)).toEqual([false]);
     expect(wet.visible).toBe(true);
     // the soft sand runs from the water to short of the road's kerb, and on up the coast past the beach's north end

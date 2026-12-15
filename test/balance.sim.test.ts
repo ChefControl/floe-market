@@ -13,7 +13,7 @@
 // headless (src/headless.ts) unless SIM_FULL=1, and stops ten seconds after the buyout.
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { mmss, play, ringModules, STYLE } from './bot';
 import { bought as tiles, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
@@ -24,7 +24,7 @@ describe.runIf(process.env.SIM)('balance', () => {
       tiles: tiles(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(4.6),
       ring: { sparred: false, practice: true, quiet: true },
     } : undefined);
-    const minutes = Number(process.env.SIM_MINUTES || 60), E = process.env;
+    const minutes = Number(process.env.SIM_MINUTES ?? 60), E = process.env;
     // (the cellar's played without its looks, the same game many times faster: headless.ts; SIM_FULL=1 draws it all)
     if (ring && E.SIM_FULL !== '1') (await import('../src/headless')).headless.on = true;
     const tryhard = E.SIM_TRY === '1';
@@ -76,6 +76,7 @@ describe.runIf(process.env.SIM)('balance', () => {
       `register ${r.register.n}, chefs ${r.sushi.chefs.map(c => c.state).join('/')}, belt ${r.sushi.slots.filter(Boolean).length}, ` +
       `diners ${r.sushi.diners.length}, takeout stock ${g.counters.TAKEOUT.stock.n}, player at ${pl.g.position.x.toFixed(1)},${pl.g.position.z.toFixed(1)}`);
     log('LAST PLANS\n' + trace.join('\n'));
-    writeFileSync(process.env.SIM_OUT || `${tmpdir()}/floe-sim.txt`, out.join('\n') + '\n');
+    expect(out.length).toBeGreaterThan(0);
+    writeFileSync(process.env.SIM_OUT ?? `${tmpdir()}/floe-sim.txt`, out.join('\n') + '\n');
   }, 3_600_000);
 });

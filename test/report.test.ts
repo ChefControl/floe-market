@@ -9,7 +9,7 @@ const h = vi.hoisted(() => {
     signedIn: true,
     user: { uid: 'u1', name: 'Pat Smith' },
     reports: [] as { uid: string; r: Record<string, unknown> }[],
-    fail: null as unknown,
+    fail: null as Error | null,
     hang: false,
     cb: null as ((u: User) => void) | null,
   };
@@ -360,7 +360,7 @@ describe('reporting a bug or an idea', () => {
 
   it('says so when the cloud turns it away, and keeps nothing to send again', async () => {
     const { r } = await start();
-    fake.fail = { code: 'permission-denied' };
+    fake.fail = Object.assign(new Error('permission-denied'), { code: 'permission-denied' });
     $('reportCat').click();
     write('Too soon');
     $('reportSend').click();
@@ -393,7 +393,7 @@ describe('reporting a bug or an idea', () => {
     await vi.waitFor(() => expect(JSON.parse(localStorage.getItem(r.QUEUE_KEY)!).map((w: { text: string }) => w.text)).toEqual(['b', 'c']));
     await r.flush(); // still offline: nothing goes
     expect(JSON.parse(localStorage.getItem(r.QUEUE_KEY)!)).toHaveLength(2);
-    fake.fail = { code: 'permission-denied' }; // it got through last time after all
+    fake.fail = Object.assign(new Error('permission-denied'), { code: 'permission-denied' }); // it got through last time after all
     await r.flush();
     expect(localStorage.getItem(r.QUEUE_KEY)).toBeNull();
   });
@@ -508,7 +508,7 @@ describe('Draw-a-Bug', () => {
     const { paint } = await import('../src/sketch');
     const calls: string[] = [];
     const ctx = new Proxy({} as Record<PropertyKey, unknown>, {
-      get: (t, k) => (k in t ? t[k] : (...a: unknown[]) => { calls.push(`${String(k)}(${a.join(',')})`); }),
+      get: (t, k) => (k in t ? t[k] : (...a: unknown[]) => { calls.push(`${String(k)}(${a.map(arg => arg === base ? "base canvas" : String(arg)).join(',')})`); }),
       set: (t, k, v) => { t[k] = v; return true; },
     });
     const out = document.createElement('canvas');
@@ -522,7 +522,7 @@ describe('Draw-a-Bug', () => {
     expect(ctx.strokeStyle).toBe('#FF2D2D');
     expect(ctx.lineWidth).toBeCloseTo(640 / 110);
     expect(calls.filter(c => !c.startsWith('beginPath'))).toEqual([
-      `drawImage(${base},0,0)`, `arc(1,2,${640 / 110 / 2},0,${Math.PI * 2})`, 'fill()', 'moveTo(10,10)', 'lineTo(20,30)', 'stroke()',
+      `drawImage(base canvas,0,0)`, `arc(1,2,${640 / 110 / 2},0,${Math.PI * 2})`, 'fill()', 'moveTo(10,10)', 'lineTo(20,30)', 'stroke()',
     ]);
   });
 

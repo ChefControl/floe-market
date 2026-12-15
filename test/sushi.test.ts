@@ -129,6 +129,6 @@ describe('restaurant upgrades', () => {
     g.runUntil(() => {
       for (const s of extra) if (s.diner && s.diner.state !== 'walk' && s.diner.g.position.distanceTo(s.pos) < 0.01) reached.add(s);
       return reached.size === extra.length;
-    }, 120);
+    }, 120); expect(reached.size).toBe(extra.length);
   });
 });

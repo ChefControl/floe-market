@@ -15,7 +15,7 @@ import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Instanced
 import { CY, cellarBoxes, lineRamp, parts, placeBuilt, places, RING } from './cellar';
 import { BAR, BAR_PAD, BAR_SPOTS, FLOOR, fromBar, GONG_PAD, nearBar, TUNNELS, WATCH } from './cellarPlan';
 import { crowdModel, PARKAS, SHIRT } from './characters';
-import { bossOf, F, finish, REACH } from './fight';
+import { bossOf, currentFight, finish, REACH } from './fight';
 import { isHigh, onQuality } from './graphics';
 import { dice, quietly } from './kit';
 import { ARENA, inUndertow, level, pushOutOfBox } from './layout';
@@ -89,8 +89,8 @@ function withShadow(g: BufferGeometry) {
   const m = p.length / 3, out = new BufferGeometry();
   const all = (a: { array: ArrayLike<number> }, extra: number[]) => { const f = new Float32Array(n * 3 + m * 3); f.set(a.array as Float32Array); f.set(extra, n * 3); return f; };
   out.setAttribute('position', new Float32BufferAttribute(all(pos, p), 3));
-  out.setAttribute('color', new Float32BufferAttribute(all(col, new Array(m * 3).fill(0)), 3));
-  out.setAttribute('normal', new Float32BufferAttribute(all(nor, new Array(m * 3).fill(0)), 3));
+  out.setAttribute('color', new Float32BufferAttribute(all(col, new Array<number>(m * 3).fill(0)), 3));
+  out.setAttribute('normal', new Float32BufferAttribute(all(nor, new Array<number>(m * 3).fill(0)), 3));
   out.setDrawRange(0, n);
   g.dispose();
   return out;
@@ -331,7 +331,7 @@ const tunnelOf = (k: number) => TUNNELS[Math.floor(hash(k, 10) * TUNNELS.length)
  *  champion's side and the rest wait round the bar; once the fans sit down, a boss's sit on the other side, and a
  *  local's hungry ones go home. */
 function sync() {
-  const R = F.rush, B = F.bout, prep = B.phase === 'prep';
+  const R = currentFight().rush, B = currentFight().bout, prep = B.phase === 'prep';
   const want = new Map<number, { c: Color; seat: Seat | null; spot: XZ; due: number }>();
   // (`at` is their place on the floor: a local's queue moves up as the ones ahead are served, a boss's crowd stays put)
   // (the seats and spots for a crowd of `n`, looked up once for them all: each lookup builds its key)
@@ -355,7 +355,7 @@ function sync() {
     if (out > 0) crowdOf(n);
     for (let i = 0; i < out; i++) {
       const mine = i < B.fed;
-      const due = mine ? -1 : (F.queue[i - B.fed] ?? -1) + REACH;
+      const due = mine ? -1 : (currentFight().queue[i - B.fed] ?? -1) + REACH;
       place(B.n * 10000 + i, i, mine, i - B.fed, mine ? OURS : PALETTE[(i * 7) % PALETTE.length], i - B.fed, due);
     }
   }
@@ -461,7 +461,7 @@ export function updSwarm(dt: number) {
   sync();
   const on = level.down;
   if (on && fans.size && !looks) makeLooks();
-  const R = F.rush, B = F.bout, counts = Array<number>(LOOKS).fill(0);
+  const R = currentFight().rush, B = currentFight().bout, counts = Array<number>(LOOKS).fill(0);
   // (a boss's crowd floods in, and everyone hurries to their seats when the bout's about to start)
   const pace = B.phase === 'sit' ? 5 : R || B.phase !== 'prep' ? 4.2 : 2.6;
   // who's on their feet: everyone for the charge, then the side that's ahead the most (and the winners after)
@@ -479,7 +479,7 @@ export function updSwarm(dt: number) {
       if (f.out) { /* (at a walk) */ } else if (R && R.walk > 0 && !f.seat) v = Math.max(v, (d + wayLeft(f)) / Math.max(dt, R.walk) * dt);
       // (and so does a local fan who'd get to the bar after they're due at it, or one with their bowl waiting: at a run,
       // never faster, however late)
-      else if (!R && !f.seat && f.due > 0) v = Math.max(v, Math.min(RUN * dt, (d + wayLeft(f)) / Math.max(dt, f.due - F.t) * dt));
+      else if (!R && !f.seat && f.due > 0) v = Math.max(v, Math.min(RUN * dt, (d + wayLeft(f)) / Math.max(dt, f.due - currentFight().t) * dt));
       else if (f.via) v = Math.max(v, 3.2 * f.speed * dt);
       // (the last step onto a bench climbs it)
       const last = f.way.length === 1, ty = last && f.seat ? f.seat.y : 0;
@@ -497,24 +497,24 @@ export function updSwarm(dt: number) {
     } else f.step = 0;
     const sat = !moving && f.routed && !!f.seat && !f.out;
     const mine = f.c === OURS, onFeet = sat && (B.phase === 'fight' || B.phase === 'pay') && (
-      (charge && B.t > f.react) || Math.sin(F.t * (0.7 + f.beat * 0.05) + f.ph * 5) > (mine === ahead ? -0.3 : 0.75));
-    const cheer = onFeet && Math.sin(F.t * f.beat * 0.35 + f.ph) > -0.6;
+      (charge && B.t > f.react) || Math.sin(currentFight().t * (0.7 + f.beat * 0.05) + f.ph * 5) > (mine === ahead ? -0.3 : 0.75));
+    const cheer = onFeet && Math.sin(currentFight().t * f.beat * 0.35 + f.ph) > -0.6;
     f.sit += Math.sign((sat && !onFeet ? 1 : 0) - f.sit) * Math.min(Math.abs((sat && !onFeet ? 1 : 0) - f.sit), dt * SIT_RATE);
     // how they hold themselves: walking's bob, the queue's shuffle and looking about, sitting still, jumping up
     let bounce = 0, turn: number;
     if (moving) { bounce = Math.abs(Math.sin(f.step)) * 0.04; turn = f.h; }
     else if (f.seat && sat) {
-      bounce = onFeet ? Math.abs(Math.sin(F.t * f.beat + f.ph)) * 0.14 : 0;
-      turn = f.seat.face + Math.sin(F.t * 0.5 + f.ph * 3) * 0.3 * Math.max(0, Math.sin(F.t * 0.21 + f.ph));
+      bounce = onFeet ? Math.abs(Math.sin(currentFight().t * f.beat + f.ph)) * 0.14 : 0;
+      turn = f.seat.face + Math.sin(currentFight().t * 0.5 + f.ph * 3) * 0.3 * Math.max(0, Math.sin(currentFight().t * 0.21 + f.ph));
     } else {
-      const look = Math.sin(F.t * 0.4 * f.speed + f.ph * 2);
-      bounce = R ? Math.abs(Math.sin(F.t * f.beat * 0.8 + f.ph)) * 0.07 : Math.max(0, Math.sin(F.t * 1.3 + f.ph)) * 0.03;
+      const look = Math.sin(currentFight().t * 0.4 * f.speed + f.ph * 2);
+      bounce = R ? Math.abs(Math.sin(currentFight().t * f.beat * 0.8 + f.ph)) * 0.07 : Math.max(0, Math.sin(currentFight().t * 1.3 + f.ph)) * 0.03;
       // (towards the nearest of the square's counters)
       const at = nearBar(f);
       turn = Math.atan2(at.x - f.x, at.z - f.z) + (look > 0.6 ? (look - 0.6) * 2.2 : 0) * (f.ph > 3.14 ? 1 : -1);
     }
     if (!looks || shot.hide?.(f.x, f.z)) continue;
-    const arms = cheer || (!f.seat && R && Math.sin(F.t * 0.8 + f.ph * 4) > 0.3);
+    const arms = cheer || (!f.seat && R && Math.sin(currentFight().t * 0.8 + f.ph * 4) > 0.3);
     // a look with room for them (a crowd's looks are uneven, so one can fill up)
     let k = f.look;
     for (let n = 0; n < LOOKS && counts[k] >= PER; n++) k = (k + 1) % LOOKS;
@@ -529,7 +529,7 @@ export function updSwarm(dt: number) {
     for (let side = 0; side < 2; side++) {
       const s = side ? 1 : -1;
       // arms: swinging with the stride, up in the air cheering (waving), or on the knees sat down
-      const a = arms ? -2.7 + Math.sin(F.t * f.beat * 0.9 + f.ph + side * 1.3) * 0.25 : moving ? -s * swing * 0.5 : -0.35 * f.sit;
+      const a = arms ? -2.7 + Math.sin(currentFight().t * f.beat * 0.9 + f.ph + side * 1.3) * 0.25 : moving ? -s * swing * 0.5 : -0.35 * f.sit;
       out.multiplyMatrices(m4, limb.makeRotationX(a).setPosition(L.armAt[side]));
       for (const p of L.parts.arm) { p.im.setMatrixAt(j * 2 + side, out); if (p.shirt) p.im.setColorAt(j * 2 + side, f.c); }
       const l = moving ? s * swing * 0.7 : SIT_LEGS * f.sit;
@@ -555,7 +555,7 @@ export function updSwarm(dt: number) {
 }
 function setShadows(on: boolean) {
   shadows = on;
-  allMeshes().forEach(im => { im.castShadow = on && im.userData.casts && isHigh(); });
+  allMeshes().forEach(im => { im.castShadow = on && !!im.userData.casts && isHigh(); });
 }
 // ---------- what they say ----------
 // Now and then someone in the crowd shouts something, in a speech bubble over their head that goes where they go: the
@@ -576,12 +576,12 @@ const LINES: Record<string, string[]> = {
 };
 /** What a fan would say now, by where they are and whose side they're on. */
 function lineFor(f: Fan): string {
-  const R = F.rush, B = F.bout, mine = f.c === OURS;
+  const R = currentFight().rush, B = currentFight().bout, mine = f.c === OURS;
   if (f.out) return B.phase === 'sit' ? 'leaving' : 'won';
   if (B.phase === 'prep') {
     if (f.seat && !f.via && mine) return R ? 'turned' : 'fed';
     if (R && R.walk > 0) return 'boss';
-    return !F.stall.length ? 'hungry' : R && rnd() < 0.4 ? 'boss' : 'queue';
+    return !currentFight().stall.length ? 'hungry' : R && rnd() < 0.4 ? 'boss' : 'queue';
   }
   if (B.phase === 'sit') return 'sit';
   if (B.phase === 'fight') return mine ? 'ours' : 'theirs';
@@ -630,12 +630,13 @@ function talk(dt: number) {
   // win's finish, its scene: they'd be over the pair)
   const on = level.down && fans.size > 0 && !inUndertow(player.g.position) && !shot.quiet && !finish();
   nextSay -= dt;
-  if (on && nextSay <= 0) {
+  const rushNow = currentFight().rush;
+if (on && nextSay <= 0) {
     // busier when the crowd's bigger, and in the fight
-    nextSay = (F.bout.phase === 'fight' ? 0.5 : 1) * (0.6 + rnd() * 0.9) * (fans.size > 60 ? 0.7 : 1);
+    nextSay = (currentFight().bout.phase === 'fight' ? 0.5 : 1) * (0.6 + rnd() * 0.9) * (fans.size > 60 ? 0.7 : 1);
     const free = speech.find(sp => !sp.fan), all = [...fans.values()].filter(f => f.t > 0 && !speech.some(sp => sp.fan === f) && inView(f));
     if (free && all.length) {
-      const f = all[Math.floor(rnd() * all.length)], boss = F.rush ? bossOf(F.rush.boss).name : 'the local';
+      const f = all[Math.floor(rnd() * all.length)], boss = rushNow ? bossOf(rushNow.boss).name : 'the local';
       // (never the same thing twice on screen at once)
       const lines = LINES[lineFor(f)].map(l => l.split('{boss}').join(boss)).filter(l => !speech.some(sp => sp.fan && sp.text === l));
       if (lines.length) { draw(free, lines[Math.floor(rnd() * lines.length)]); free.fan = f; free.t = 0; }

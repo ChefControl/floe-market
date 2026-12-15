@@ -29,7 +29,7 @@ import { PILE_REACH, scooped } from './chipPiles';
 import { C1 } from './counters';
 import { modCost, MODS, mods } from './economy';
 import {
-  BONUS_S, bossOf, BOSSES, canCook, canShow, doneCount, F, forecast, growOpen, lineRoom, mach, nextBoss, PER_BATCH, showsDone, sold, toBeat,
+  BONUS_S, bossOf, BOSSES, canCook, canShow, doneCount, currentFight, forecast, growOpen, lineRoom, mach, nextBoss, PER_BATCH, showsDone, sold, toBeat,
 } from './fight';
 import { filletsInProgress } from './fishing';
 import { detail, quietly } from './kit';
@@ -126,11 +126,11 @@ const down = (p: Pad, r = p.r): Spot => ({ x: p.x, y: CELLAR_Y, z: p.z, r });
 const carried = (kind: string) => player.back.all().filter(m => m.userData.kind === kind).length;
 const holding = (...kinds: string[]) => kinds.some(k => carried(k) > 0);
 /** Something bought down here: a level at the shop counter, a machine, a hire, a bigger venue. */
-const boughtBelow = () => MODS.some(m => m.stage === 3 && mods[m.id] > 0) || F.lines.rice.n > 1 || F.lines.fish.n > 1
-  || Object.values(F.hires).some(Boolean) || F.tier > 0;
+const boughtBelow = () => MODS.some(m => m.stage === 3 && mods[m.id] > 0) || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1
+  || Object.values(currentFight().hires).some(Boolean) || currentFight().tier > 0;
 /** A cellar that's sold soup: it's beaten a boss, or has chips coming in, bowls about, or a crew working it. */
-const served = () => F.beaten > 0 || F.earned.length > 0 || F.pot.length + F.counter.length + F.stall.length > 0
-  || F.lines.rice.n > 1 || F.lines.fish.n > 1 || Object.values(F.hires).some(Boolean);
+const served = () => currentFight().beaten > 0 || currentFight().earned.length > 0 || currentFight().pot.length + currentFight().counter.length + currentFight().stall.length > 0
+  || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1 || Object.values(currentFight().hires).some(Boolean);
 /** The prep hall's two lines, and what each one's raw and ready in the player's arms. */
 const PREP = ['rice', 'fish'] as const;
 type PrepLine = typeof PREP[number];
@@ -140,12 +140,12 @@ const LINE = {
   fish: { put: 'Put the fish in the barrel', ready: (s: number) => `Salt cures it in ${s} seconds`, wait: 'Salting', take: 'Take the salted fish' },
 };
 /** How many of a line's are ready, in the player's arms and on the pot's ledge. */
-const readyOf = (k: PrepLine) => carried(READIED[k]) + F.pantry[k];
+const readyOf = (k: PrepLine) => carried(READIED[k]) + currentFight().pantry[k];
 /** A line's machines: how many are in them still going and ready, and seconds until the next is ready. */
 function inLine(k: PrepLine) {
   let going = 0, ready = 0, next = Infinity;
   const M = mach(k);
-  for (const m of F.lines[k].m) {
+  for (const m of currentFight().lines[k].m) {
     const d = doneCount(k, m);
     ready += d; going += m.items.length - d;
     for (const p of m.items) if (p < 1) next = Math.min(next, (1 - p) * M.time);
@@ -160,7 +160,7 @@ function inLine(k: PrepLine) {
 function prepping(): { at: Spot; say: [string, string?] } | null {
   const short = PREP.filter(k => readyOf(k) < PER_BATCH);
   if (!short.length) return null;
-  const machine = (k: PrepLine) => down(machinePad(k, 0, F.lines[k].n));
+  const machine = (k: PrepLine) => down(machinePad(k, 0, currentFight().lines[k].n));
   for (const k of PREP) {
     if (carried(RAW[k]) && lineRoom(k) > 0) return { at: machine(k), say: [LINE[k].put, LINE[k].ready(mach(k).time)] };
   }
@@ -187,9 +187,9 @@ let readyAt = -Infinity, ready = false;
 function gongReady() {
   const b = nextBoss();
   // (rung already, the boss waiting on a local fight: fight.ts's F.called)
-  if (!b || F.rush || F.called) return false;
-  if (F.t < readyAt || F.t - readyAt >= 1) {
-    readyAt = F.t;
+  if (!b || currentFight().rush || currentFight().called) return false;
+  if (currentFight().t < readyAt || currentFight().t - readyAt >= 1) {
+    readyAt = currentFight().t;
     const f = forecast();
     ready = !!f && f.turned >= toBeat(b);
   }
@@ -206,19 +206,20 @@ const cookKey = () => (touchBuy() ? 'Tap Cook' : 'Press E or Cook');
 /** The bowls in the kitchen, on their way to the stall: in the player's arms, on the counter, or still in the pot. */
 function bowling(): { at: Spot; say: [string, string?] } | null {
   if (holding('bowl')) return { at: down(BAR_PAD), say: ['Set the bowls out here', 'Walk in through the kitchen door'] };
-  if (F.slide) return null;
-  if (F.counter.length) return { at: down(COUNTER_PAD), say: ['Pick up the bowls'] };
-  if (F.pot.length) return { at: down(COUNTER_PAD), say: ['Bowls come out here'] };
+  if (currentFight().slide) return null;
+  if (currentFight().counter.length) return { at: down(COUNTER_PAD), say: ['Pick up the bowls'] };
+  if (currentFight().pot.length) return { at: down(COUNTER_PAD), say: ['Bowls come out here'] };
   return null;
 }
 /** The next job filling the stall: bowls to carry out, a batch to cook, or the prep hall's next. */
 const loop = () => bowling() ?? (canCook() ? { at: down(POT_PAD), say: ['Bring it all to the pot', 'Stay here while it cooks'] as [string, string?] } : prepping());
 /** The tutorial's fight is won (the practice fight, or for a game from before it the first boss), once its card's away. */
-const wonFight = () => (F.beaten > 0 || (practised && !F.practice)) && !cardUp();
+const wonFight = () => (currentFight().beaten > 0 || (practised && !currentFight().practice)) && !cardUp();
 /** Its fight was lost (seen as its rush ends with it still to win): the stall's to fill again before another go. */
 let inFight = false, lost = false;
 /** The fight on now: its target, as the strip shows it. */
-const target = () => (F.rush ? toBeat(bossOf(F.rush.boss), F.rush.n) : 0);
+const target = () => { const rushNow = currentFight().rush;
+return (rushNow ? toBeat(bossOf(rushNow.boss), rushNow.n) : 0); };
 
 const STEPS: Step[] = [
   {
@@ -283,17 +284,17 @@ const STEPS: Step[] = [
   {
     // both lines, until there's a batch's worth of each ready: the pot takes rice and fish
     id: 'prep', stage: 3, after: 'bins', stay: true, at: () => prepping()?.at ?? null, say: () => prepping()?.say ?? [''],
-    done: () => PREP.every(k => readyOf(k) >= PER_BATCH) || F.cooked.length > 0, known: served,
+    done: () => PREP.every(k => readyOf(k) >= PER_BATCH) || currentFight().cooked.length > 0, known: served,
   },
   {
     id: 'pot', stage: 3, after: 'prep', stay: true, at: () => down(POT_PAD),
     say: () => ['Bring it all to the pot', 'Stay here while it cooks'],
-    done: () => F.cooked.length > 0 || F.pot.length + F.counter.length + F.stall.length > 0, known: served,
+    done: () => currentFight().cooked.length > 0 || currentFight().pot.length + currentFight().counter.length + currentFight().stall.length > 0, known: served,
   },
   {
     // the bowls out of the pot, off the counter, out on the stall (whose first bowl opens the doors)
     id: 'bowls', stage: 3, after: 'pot', at: () => bowling()?.at ?? null, say: () => bowling()?.say ?? [''],
-    done: () => F.stall.length > 0 || sold.n > 0, known: served,
+    done: () => currentFight().stall.length > 0 || sold.n > 0, known: served,
   },
   {
     // the first fan fed: what fans and 💪 are (and the 💪 by the cash glows)
@@ -305,7 +306,7 @@ const STEPS: Step[] = [
     // pointed at while a boss's fight is on. A tip, so it never brings the banner back: a game from before the piles
     // has never seen them, so it learns it too.
     id: 'scoop', stage: 3, after: 'fed', later: true,
-    at: () => (F.piles.bar > 0 && !F.rush && !F.called ? down({ ...CHIP_SPOT, r: PILE_REACH }) : null),
+    at: () => (currentFight().piles.bar > 0 && !currentFight().rush && !currentFight().called ? down({ ...CHIP_SPOT, r: PILE_REACH }) : null),
     say: () => ['Collect your 🐡 chips', 'Walk over the pile'], done: () => scooped.bar > 0, known: () => false,
   },
   {
@@ -316,40 +317,42 @@ const STEPS: Step[] = [
     // Mama Moray's cut, piled up on her hall's floor the first time (once her place is bought): in another room, so
     // easily missed
     id: 'mamaChips', stage: 3, after: 'scoop', later: true,
-    at: () => (F.piles.mama > 0 && !F.rush && !F.called ? down({ ...MAMA_CHIPS, r: PILE_REACH }) : null),
+    at: () => (currentFight().piles.mama > 0 && !currentFight().rush && !currentFight().called ? down({ ...MAMA_CHIPS, r: PILE_REACH }) : null),
     say: () => ['Mama pays your cut here', 'Walk over it to collect'], done: () => scooped.mama > 0, known: () => false,
   },
   {
     // the cooking game at the pot, played through once, just before the fight so its bonus helps: a bonus game, so not
     // one of the basics (nor its banner); nothing to point at while its bonus runs, and its own panel's up while it's on
     id: 'cook', stage: 3, after: 'fed', stay: true, later: true,
-    at: () => (canShow() && !F.rush && (gongReady() || !!F.show) ? down(POT_PAD) : null),
+    at: () => (canShow() && !currentFight().rush && (gongReady() || !!currentFight().show) ? down(POT_PAD) : null),
     say: () => (!atPot() ? ['Cook a bonus pot first', `Bigger pots for ${BONUS_S} seconds`]
-      : F.show ? ['Carry on your cooking game', cookKey()]
+      : currentFight().show ? ['Carry on your cooking game', cookKey()]
       : [touchBuy() ? 'Tap Cook to start' : 'Press E to start', 'Good cooking makes bigger pots']),
-    done: () => showsDone.n > 0, known: () => F.bonus.t > 0 || !!F.show,
+    done: () => showsDone.n > 0, known: () => currentFight().bonus.t > 0 || !!currentFight().show,
   },
   {
     // the first fight (the practice one, or for a game from before it the first boss): the loop's next job till the
     // forecast says it's won, then the gong; while his fans are coming and eating, what wins it, back on the loop; once
     // his bell's rung, off to watch the fight; learnt by winning it (rung while a local fight's on, he walks in after it)
     id: 'gong', stage: 3, after: 'fed',
-    at: () => (F.rush?.done ? down(WATCH) : !F.rush && gongReady() ? down(GONG_PAD) : loop()?.at ?? (F.rush ? down(BAR_PAD) : null)),
+    at: () => { const rushNow = currentFight().rush;
+return (rushNow?.done ? down(WATCH) : !rushNow && gongReady() ? down(GONG_PAD) : loop()?.at ?? (rushNow ? down(BAR_PAD) : null)); },
     say: () => {
-      if (F.rush?.done) return ['Go watch the fight', 'Stand on the 👁️ spot'];
-      if (F.rush) return ['Feed his fans to win them', `Win ${target()} before the 🔔 rings`];
+      const rushNow = currentFight().rush;
+if (rushNow?.done) return ['Go watch the fight', 'Stand on the 👁️ spot'];
+      if (rushNow) return ['Feed his fans to win them', `Win ${target()} before the 🔔 rings`];
       // (rung during a local fight: he walks in once it's over)
-      if (F.called) return ['He walks in after this fight', loop()?.say[0] ?? 'Keep the stall full'];
+      if (currentFight().called) return ['He walks in after this fight', loop()?.say[0] ?? 'Keep the stall full'];
       if (gongReady()) return ['Ring the gong for a fight', 'A rival brings his own fans'];
       return [lost ? 'Fill the stall, then try again' : 'Fill the stall for a fight', loop()?.say[0]];
     },
-    done: wonFight, known: () => F.beaten > 0,
+    done: wonFight, known: () => currentFight().beaten > 0,
   },
   {
     // its prize spent at the shop counter (the hands its card says to hire): the last of the basics
     id: 'bench', stage: 3, after: 'gong', stay: true, at: () => down({ ...BENCH_PAD, r: 0.95 }),
     say: () => {
-      if (!atSquare()) return ['Spend your prize here', F.hires.washer || F.hires.salter ? 'At the shop counter' : 'Hire a washer and salter'];
+      if (!atSquare()) return ['Spend your prize here', currentFight().hires.washer || currentFight().hires.salter ? 'At the shop counter' : 'Hire a washer and salter'];
       // (on a touch screen the shop's tree opens folded, as its Shop button, and folds there with its ✕ on a computer too)
       if (document.getElementById('craft')?.hidden === false) return [touchBuy() ? 'Tap Shop' : 'Click Shop', 'Then pick an upgrade'];
       return ['Pick an upgrade', touchBuy() ? 'Tap one, then Buy' : 'Click a lit one to buy it'];
@@ -358,8 +361,8 @@ const STEPS: Step[] = [
   },
   {
     id: 'grow', stage: 3, after: 'gong', read: READ, later: true,
-    at: () => (growOpen() && F.lines.mush.n > 0 ? down(machinePad('mush', 0, F.lines.mush.n), 0) : null),
-    say: () => ['Mushrooms grow here', 'The pot wants 🍄 too'], known: () => F.beaten > 1 || !!F.hires.picker,
+    at: () => (growOpen() && currentFight().lines.mush.n > 0 ? down(machinePad('mush', 0, currentFight().lines.mush.n), 0) : null),
+    say: () => ['Mushrooms grow here', 'The pot wants 🍄 too'], known: () => currentFight().beaten > 1 || !!currentFight().hires.picker,
   },
 ];
 
@@ -394,7 +397,7 @@ export function learn(ids: readonly unknown[]) {
     fromDevice = true;
     let mine: unknown = [];
     try { mine = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { /* storage unavailable or garbled */ }
-    if (Array.isArray(mine)) for (const id of mine) if (LESSONS.includes(id)) learnt.add(id as Lesson);
+    if (Array.isArray(mine)) for (const id of mine) if (typeof id === "string" && LESSONS.includes(id as Lesson)) learnt.add(id as Lesson);
   }
   const n = learnt.size;
   for (const id of ids) if (LESSONS.includes(id as Lesson)) learnt.add(id as Lesson);
@@ -410,13 +413,13 @@ const live = (s: Step) => (s.stage ?? 1) === stage.n && !staging() && (s.stage !
 /** The first lesson due whose spot is there. */
 const next = () => STEPS.find(s => live(s) && due(s) && s.at()) ?? null;
 /** The cellar's basics are known: its entry needs only a reminder where to start (stage.ts). */
-export const cellarKnown = () => STEPS.every(s => s.stage !== 3 || s.later || learnt.has(s.id));
+export const cellarKnown = () => STEPS.every(s => s.stage !== 3 || !!s.later || learnt.has(s.id));
 
 /** Seconds left of the banner saying the tutorial's complete. */
 let cheer = 0;
 /** The banner for the last of the basics learnt: only ever by playing, never for a game that knew them already. */
 function complete(n: number) {
-  if (n === 3 && F.beaten === 0) banner('Well done', 'Tutorial complete', `Now take on ${BOSSES[0].name} ${BOSSES[0].face}`);
+  if (n === 3 && currentFight().beaten === 0) banner('Well done', 'Tutorial complete', `Now take on ${BOSSES[0].name} ${BOSSES[0].face}`);
   else if (n === 3) banner('Well done', 'Tutorial complete', 'Four more bosses to go');
   else banner('Well done', 'Tutorial complete', 'The rest is up to you. Go make it big!');
   confetti();
@@ -428,7 +431,7 @@ function complete(n: number) {
 function finish(s: Step) {
   learn([s.id]);
   const n = s.stage ?? 1;
-  if (!s.later && STEPS.every(t => (t.stage ?? 1) !== n || t.later || learnt.has(t.id))) complete(n);
+  if (!s.later && STEPS.every(t => (t.stage ?? 1) !== n || !!t.later || learnt.has(t.id))) complete(n);
 }
 /** A price, in the goal's money (rounded up; what's saved so far, `held`, rounded down). */
 const cost = (g: Goal, v: number, held = false) => (g.inChips ? chips(v, !held) : price(v));
@@ -436,10 +439,10 @@ const cost = (g: Goal, v: number, held = false) => (g.inChips ? chips(v, !held) 
 /** Each tick: learns what's been done, and picks the lesson to show. */
 export function updTutorial(dt: number) {
   if (!fromDevice) learn([]); // reads in what the device knows
-  if (F.practice) practised = true;
+  if (currentFight().practice) practised = true;
   // (the tutorial's fight ending, still to win: lost)
-  if (F.rush) inFight = true;
-  else if (inFight) { inFight = false; lost = !(F.beaten > 0 || (practised && !F.practice)); }
+  if (currentFight().rush) inFight = true;
+  else if (inFight) { inFight = false; lost = !(currentFight().beaten > 0 || (practised && !currentFight().practice)); }
   // (the stage-up has the banner to itself)
   if (cheer > 0 && (cheer -= dt) <= 0 && !staging()) banner(null);
   const s = lesson.now;

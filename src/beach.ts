@@ -17,7 +17,7 @@ import { apart, Build, detail, dice, jitter, K, rbox, seasonLayer } from './kit'
 import { BEACH, beach, level, pushOutOfBox, stage } from './layout';
 import { C } from './palette';
 import { player } from './player';
-import { bakePainted, camK, canvasTex, mesh, painted, scene } from './render';
+import { bakePainted, cameraScale, canvasTex, mesh, painted, scene } from './render';
 import { save } from './save';
 import { current, type Swatch } from './season';
 import { thud, tock } from './sfx';
@@ -243,7 +243,8 @@ function build(): Built {
 
 /** The beach, built the first time it's up (from stage 2, up top: a game that never gets there never pays for it),
  *  off the game's luck, on dice of its own for the scenery's too, so neither moves on for it. */
-export let sands: Built | null = null;
+let sands: Built | null = null;
+export function beachScene() { return sands; }
 
 // ---------- the card ----------
 /** The card at the pad: what's up (the best, the rally so far), and Play, or Hit while the ball's in play. */
@@ -407,7 +408,7 @@ export function updBeach(dt: number) {
 
 export function drawBeach() {
   if (!sands || beachCam.k <= 0) return;
-  const back = camK > 1 ? 1.6 : 1, mx = (HIM.x + PAD.x) / 2, mz = (HIM.z + PAD.z) / 2;
+  const back = cameraScale() > 1 ? 1.6 : 1, mx = (HIM.x + PAD.x) / 2, mz = (HIM.z + PAD.z) / 2;
   beachCam.pos.set(mx + 4.8 * back, 2.1 * back, mz + 0.5 * back);
   beachCam.look.set(mx - 0.3, 1.2, mz - 0.1);
 }

@@ -40,10 +40,10 @@ describe('sound', () => {
     const s = await withSound(undefined, false);
     s.play(2);
     expect(fake.made).toBe(0);
-    expect(s.audio.ac).toBeNull();
+    expect(s.audio.audioContext()).toBeNull();
     window.dispatchEvent(new Event('pointerdown'));
     expect(fake.made).toBe(1);
-    expect(s.audio.ac!.state).toBe('running');
+    expect(s.audio.audioContext()!.state).toBe('running');
     // the sea, its wash, wind (low and high), rain, diners, cicadas, and the ring's crowd (its rumble, and its voices low
     // and high)
     expect(fake.played.filter(p => p.loop)).toHaveLength(10);
@@ -120,7 +120,7 @@ describe('sound', () => {
 
   it('sleeps while the page is hidden, and wakes with it, or with the next tap', async () => {
     const s = await withSound();
-    const ac = s.audio.ac!;
+    const ac = s.audio.audioContext()!;
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
     expect(ac.state).toBe('suspended');
@@ -330,7 +330,7 @@ describe('sound', () => {
     s.audio.setLevel('sfx', 3);
     s.audio.duck(0, 1);
     s.g.press('x');
-    expect(s.audio.ac).not.toBeNull();
+    expect(s.audio.audioContext()).not.toBeNull();
   });
 });
 
@@ -641,7 +641,7 @@ describe('music', () => {
         import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
       ]);
       s.g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
-      fight.F.pantry = { rice: 8, fish: 8, mush: 8 }; fight.F.cookT = 1e9;
+      fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 }; fight.currentFight().cookT = 1e9;
       s.play(2);
       const amb = s.audio.buses.amb.gain.value;
       expect(m.musicMix().stage).toBeGreaterThan(0.9);
@@ -667,7 +667,7 @@ describe('music', () => {
       expect(m.musicMix().stage).toBeGreaterThan(0.9);
       expect(s.audio.buses.amb.gain.value).toBeCloseTo(amb, 2);
       // and the next show starts it again from the top
-      fight.F.bonus = { pct: 0, t: 0 };
+      fight.currentFight().bonus = { pct: 0, t: 0 };
       expect(show.startShow()).toBe(true);
       wait(0.5);
       expect(pot.potState().playing).toBe(true);
@@ -749,7 +749,7 @@ describe('music', () => {
     s.play(2);
     fake.now += 30; // asleep: the audio clock ran on without the game
     expect(music(s.since(() => s.play(1))).length).toBeGreaterThan(0);
-    void s.audio.ac!.suspend();
+    void s.audio.audioContext()!.suspend();
     expect(music(s.since(() => s.play(1)))).toHaveLength(0);
   });
 });

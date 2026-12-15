@@ -8,7 +8,7 @@
 //
 // As with the rest of the music: every note starts over at least 8 ms, nothing is bright above about 4 kHz, the waves
 // are soft (only their first few harmonics, so a note's peak doesn't click), and no kick starts high and drops fast.
-import { ac, buses, dimWorld, hz, noise, type NoiseVoice, onAudio, onTick, prefs, tone, type ToneVoice } from './audio';
+import { audioContext, buses, dimWorld, hz, noise, type NoiseVoice, onAudio, onTick, prefs, tone, type ToneVoice } from './audio';
 
 // ---------- where it plays ----------
 type Part = Partial<ToneVoice & NoiseVoice>;
@@ -21,9 +21,9 @@ const D = () => outs.dry, W = () => outs.wet;
 /** Soft sawtooths, made once for each audio context: a sawtooth's first `n` harmonics. */
 const waves = new WeakMap<BaseAudioContext, Map<number, PeriodicWave>>();
 function saw(n: number) {
-  const c = ac!;
+  const c = audioContext()!;
   let m = waves.get(c);
-  if (!m) waves.set(c, m = new Map());
+  if (!m) waves.set(c, m = new Map<number, PeriodicWave>());
   let w = m.get(n);
   if (!w) {
     const re = new Float32Array(n + 1), im = new Float32Array(n + 1);
@@ -127,7 +127,7 @@ const WORLD = 0.35;
 /** The cue's mix: `level` fades it in and out; the band plays into `dry`, and into `room`, its reverb, as well. */
 let level: GainNode | null = null;
 function mix() {
-  const c = ac!, dry = c.createGain(), room = c.createGain(), send = c.createGain(), verb = c.createConvolver();
+  const c = audioContext()!, dry = c.createGain(), room = c.createGain(), send = c.createGain(), verb = c.createConvolver();
   level = c.createGain(); level.gain.value = 0; level.connect(buses.music);
   const n = Math.floor(c.sampleRate * 1.6), ir = c.createBuffer(2, n, c.sampleRate);
   let seed = 7;
@@ -143,9 +143,10 @@ function mix() {
 const cue = { on: false, step: 0, next: 0, until: Infinity };
 /** Starts the cue from the top, fading in (the show's begun), or fades it out (it's over). */
 export function potMusic(play: boolean) {
-  if (!ac) return;
+  const context = audioContext();
+if (!context) return;
   if (!level) mix();
-  const g = level!.gain, now = ac.currentTime;
+  const g = level!.gain, now = context.currentTime;
   if (play) {
     Object.assign(cue, { on: true, step: 0, next: now + 0.05, until: Infinity });
     g.setTargetAtTime(FULL, now, 0.12);
@@ -162,9 +163,10 @@ export const potPlaying = () => cue.on && cue.until === Infinity;
 export const potFading = () => cue.on && cue.until < Infinity;
 /** Queues the cue's next steps on the audio clock (on the timer: the game holds still while the show's on). */
 function schedule() {
-  if (!ac || !cue.on) return;
-  const now = ac.currentTime;
-  if (now > cue.until || prefs.mute.music || ac.state !== 'running') { if (now > cue.until) cue.on = false; return; }
+  const context = audioContext();
+if (!context || !cue.on) return;
+  const now = context.currentTime;
+  if (now > cue.until || prefs.mute.music || context.state !== 'running') { if (now > cue.until) cue.on = false; return; }
   // (a step whose time has gone by, the page held up, is let go: the cue carries on on its beat)
   while (cue.next < now + 0.2) {
     if (cue.next >= now) playPot(style, cue.step, cue.next - now);

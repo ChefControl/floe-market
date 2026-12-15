@@ -5,7 +5,7 @@
 //
 // It plays into a mix of its own (music.ts fades it in in Mama Moray's restroom and has it to itself in the club), through a
 // small room's reverb, and through the club's doors: a low-pass that muffles it while they're shut, and opens with them.
-import { ac, buses, hz, noise, rnd, tone, type ToneVoice } from './audio';
+import { audioContext, buses, hz, noise, rnd, tone, type ToneVoice } from './audio';
 import { FORM } from './lounge';
 
 export const NOIR = { key: 62, sounds: 65, bpm: 104, swing: 0.6 };
@@ -18,7 +18,7 @@ export const club = { k: 0, muffle: 1, vol: 1 };
 let level: GainNode | null = null, door: BiquadFilterNode, plain: GainNode, room: GainNode, reed: PeriodicWave;
 const harmon: Record<number, PeriodicWave> = {};
 function mix() {
-  const c = ac!;
+  const c = audioContext()!;
   level = c.createGain(); level.gain.value = 0; level.connect(buses.music);
   door = c.createBiquadFilter(); door.type = 'lowpass'; door.frequency.value = 400; door.Q.value = 0.5; door.connect(level);
   plain = c.createGain(); plain.connect(door);
@@ -32,7 +32,7 @@ function mix() {
 }
 /** A room's echo, `secs` long: noise dying away, a little differently in each ear. */
 function impulse(secs: number, decay: number) {
-  const c = ac!, n = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, n, c.sampleRate);
+  const c = audioContext()!, n = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, n, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = b.getChannelData(ch);
     for (let i = 0; i < n; i++) d[i] = (rnd() * 2 - 1) * (1 - i / n) ** decay;
@@ -67,7 +67,7 @@ function muted(m: number, t: number, hold: number, v: number) {
   if (!harmon[n]) {
     const re = new Float32Array(n + 1), im = new Float32Array(n + 1);
     for (let k = 1; k <= n; k++) im[k] = 1 / k ** 0.6;
-    harmon[n] = ac!.createPeriodicWave(re, im);
+    harmon[n] = audioContext()!.createPeriodicWave(re, im);
   }
   const o = wet();
   tone({ ...o, t, f, wave: harmon[n], scoop: 0.98, a: 0.03, hold, d: 0.12, v: v * 0.5, vib: [5.6, f * 0.005], lp: 3000, lp2: 1600, q: 1.4 });
@@ -151,10 +151,11 @@ export const NOIR_STEPS = TUNE.length * 10;
 const FULL = 0.7;
 /** Fades the band's mix to `k` (0 to 1), muffled by `muffle` (1: through the shut doors, 0: in the room with it). */
 export function noirLevel(k: number, muffle: number) {
-  if (!ac) return;
+  const context = audioContext();
+if (!context) return;
   if (!level) mix();
-  level!.gain.setTargetAtTime(k * FULL, ac.currentTime, 0.2);
-  door.frequency.setTargetAtTime(400 * Math.pow(18000 / 400, 1 - muffle), ac.currentTime, 0.12);
+  level!.gain.setTargetAtTime(k * FULL, context.currentTime, 0.2);
+  door.frequency.setTargetAtTime(400 * Math.pow(18000 / 400, 1 - muffle), context.currentTime, 0.12);
 }
 /** How far the band's mix is faded in, 0 to 1, for the tests. */
 export const noirMix = () => (level?.gain.value ?? 0) / FULL;

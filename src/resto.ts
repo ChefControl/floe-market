@@ -31,7 +31,7 @@ import {
 import { belowGround, crowdModel, type Person } from './characters';
 import { stallDoor } from './doorway';
 import { flatten, type Hood, mama, settle } from './family';
-import { F, on, restoLevel } from './fight';
+import { currentFight, on, restoLevel } from './fight';
 import { apart, dice } from './kit';
 import { lineShows, lineToMama, mamaLeg } from './bowlLine';
 import { contactShadows, type Smudge } from './contact';
@@ -674,7 +674,7 @@ function dress(b: Built, n: number, up: boolean) {
 /** The close-up waiting on the arena's: what changed. */
 let spotNext: { on: Object3D[]; t: number; seen: boolean } | null = null;
 /** Not with a boss in, nor while a scene has the player (as for the arena's). */
-const free = () => !F.rush && !player.held && !staging();
+const free = () => !currentFight().rush && !player.held && !staging();
 
 /** Mama Moray's, every frame (stage 3): the belt and its bowls, the diners, Mama, the stall's tape and bulb, and the
  *  look. */
@@ -687,7 +687,7 @@ export function updResto(dt: number) {
   const lv = restoLevel();
   if (lv !== dressed) { dress(b, lv, dressed >= 0 && lv > dressed); dressed = lv; }
   // the bowls onto the bowl line, a few a second (her word, too, once it's in for her)
-  if (stageOf(dressed) >= 2 && !b.opened && F.slide) { b.opened = true; b.says.say(OPENING); }
+  if (stageOf(dressed) >= 2 && !b.opened && currentFight().slide) { b.opened = true; b.says.say(OPENING); }
   sendT -= dt;
   if (sending >= 1 && sendT <= 0) { sending -= 1; sendT = 0.35; lineToMama(() => { due += 1; }); }
   // the bowls up out of the slot and round the counter: one in as there's room behind the last
@@ -742,13 +742,13 @@ export function updResto(dt: number) {
   }
   // the out-of-order stall: taped across till the scene tears it (its door swung wide then), its bulb flickering when
   // southDoor.ts says, and the pink light under its back once the second boss is beaten (not while it's open)
-  const torn = F.den.way || stallDoor.torn;
+  const torn = currentFight().den.way || stallDoor.torn;
   b.tapeWhole.visible = !torn; b.tapeTorn.visible = torn;
   stallTape.up = !torn;
   const swing = torn ? 1.25 : 0.55;
   b.stallB.rotation.y += (swing - b.stallB.rotation.y) * Math.min(1, dt * 5);
   const lit = stallDoor.flicker <= 0 || Math.floor(t * 14) % 3 === 0 || Math.sin(t * 61) > 0.6;
   b.bulb.material = lit ? b.bulbOn : b.bulbOff;
-  b.leak.visible = F.beaten >= 2 && stallDoor.open < 0.5;
+  b.leak.visible = currentFight().beaten >= 2 && stallDoor.open < 0.5;
   (b.leak.material as MeshBasicMaterial).opacity = 0.3 + 0.12 * Math.sin(t * 2.1);
 }

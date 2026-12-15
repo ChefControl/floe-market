@@ -8,7 +8,7 @@
 import { Color, DataTexture, Group, LinearFilter, Mesh, PlaneGeometry, RepeatWrapping, RGBAFormat, ShaderMaterial, Vector2, Vector4 } from 'three';
 import { CY, parts } from './cellar';
 import { CLUB_DOOR } from './cellarPlan';
-import { F } from './fight';
+import { currentFight } from './fight';
 import { DEN, LOANS, VIP } from './layout';
 
 const D = CLUB_DOOR;
@@ -106,7 +106,7 @@ export const fogLeft = () => (fog.visible ? 1 - k : 0);
  *  they've been opened). */
 export function updFog(dt: number) {
   if (lifting) { k = Math.min(1, k + dt / LIFT); if (k >= 1) lifting = false; }
-  else k = F.den.door ? 1 : 0;
+  else k = currentFight().den.door ? 1 : 0;
   fog.visible = k < 1;
   if (!fog.visible) return;
   shared.uTime.value += dt;

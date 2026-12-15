@@ -12,13 +12,13 @@
 // preparation. And the watch spot 👁️ by the ring: stand on it and the camera closes in on the fight (on a boss's fight,
 // the watch button under the strip does it from anywhere).
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, Vector3 } from 'three';
-import { cellar, CY, gongBronze, gongDisc, RING } from './cellar';
+import { cellar, CY, gongMaterial, gongDisc, RING } from './cellar';
 import { GONG, GONG_PAD, WATCH } from './cellarPlan';
 import { decal, drawPad } from './decals';
 import { dustFx } from './fx';
 import { ringCam } from './dohyo';
 import {
-  type Boss, bossOf, BOSSES, BUYOUT, canRing, canShow, type Carry, F, type Forecast, fixOn, forecast, ICON, type Ing, keptHome, NAME, nextBoss, practiceDue, PRACTICE, ringGong,
+  type Boss, bossOf, BOSSES, BUYOUT, canRing, canShow, type Carry, currentFight, type Forecast, fixOn, forecast, ICON, type Ing, keptHome, NAME, nextBoss, practiceDue, PRACTICE, ringGong,
   finish, FINISH, push, ringRate, type Rush, sides, SLAM, slamDown, slamLanded, slamOn, strength, toBeat, worstShort, you,
 } from './fight';
 import { isTouch } from './hint';
@@ -49,7 +49,7 @@ const fitted: HTMLElement[] = [];
 // (each passed alone: forEach would hand fit its index as `least`, the first name shrinking without a floor and the
 // rest not at all)
 const refit = () => fitted.forEach(el => fit(el));
-document.fonts?.ready.then(refit);
+document.fonts?.ready?.then(refit).catch(() => {});
 // (and as any font comes in later: the strip's own, Bungee, only loads once it's first shown, fonts.ts, and the names
 // are fitted only when the strip's words change, not every frame)
 document.fonts?.addEventListener?.('loadingdone', refit);
@@ -118,7 +118,7 @@ interface Row { face?: 'Grin' | 'Grimace'; say: string; v?: Verdict }
 /** What the panel says, so it's only rewritten when something in it changes. */
 let said = '';
 function render() {
-  const b = nextBoss(), R = F.rush, on = R && !R.done ? bossOf(R.boss) : b;
+  const b = nextBoss(), R = currentFight().rush, on = R && !R.done ? bossOf(R.boss) : b;
   // (the sparring partner's practice fight says so, first)
   const practice = R && !R.done ? R.boss < 0 : practiceDue();
   let chips: string[] = [], rows: Row[] = [], button: string | null = 'Ring the gong';
@@ -127,7 +127,7 @@ function render() {
     if (practice) chips.unshift(`${PRACTICE.face} Practice`);
     rows = [{ say: 'Keep the bowls coming!' }];
     button = null;
-  } else if (b && F.called) {
+  } else if (b && currentFight().called) {
     // (rung while a local fight was on: he walks in once it's over)
     chips = [`👥 ${b.crowd}`, `💪 ${toBeat(b)}`, `🔔 ${b.bell} s`, `🐡 ${amount(b.prize)}`];
     rows = [{ say: 'He walks in after this fight' }];
@@ -232,7 +232,8 @@ function endCoin() {
   player.held = false;
   said = '';
   // (or, with a local fight being seen out, when he walks in after it)
-  if (F.rush) banner(F.rush);
+  const rushNow = currentFight().rush;
+if (rushNow) banner(rushNow);
 }
 coinEl.addEventListener('click', () => { if (coinT >= READY) endCoin(); });
 /** The coin, while the world waits on it (game.ts): its sounds as it goes, and a tap (or E) once it's said its piece.
@@ -287,7 +288,7 @@ export function showCard(R: Rush, sting?: () => void) {
   card.className = `${R.win ? 'win' : 'lose'} wait`;
   card.replaceChildren(...kids);
   card.hidden = false;
-  cardIn = landsOf(R, F.bout.finish) + 0.35; cardSting = sting ?? null; cardR = R;
+  cardIn = landsOf(R, currentFight().bout.finish) + 0.35; cardSting = sting ?? null; cardR = R;
 }
 /** The rush the card's for, and its slam's bonus under the prize, as it comes up (a win's is known by then). */
 let cardR: Rush | null = null;
@@ -308,10 +309,10 @@ let barSaid = '', fitSaid = '';
  *  or the other. */
 function renderBout() {
   // (a local's from the watch spot only once the doors are open: before, there's no fight to show)
-  const R = F.rush, show = level.down && stage.n === 3 && !coinUp() && (!!R || (watch > 0.5 && !F.quiet));
+  const R = currentFight().rush, show = level.down && stage.n === 3 && !coinUp() && (!!R || (watch > 0.5 && !currentFight().quiet));
   if (show === rushEl.hidden) { rushEl.hidden = !show; rushEl.classList.toggle('in', show); }
   if (!show) { barSaid = fitSaid = ''; return; }
-  const B = F.bout, boss = R ? bossOf(R.boss) : null, name = boss ? boss.name : 'Local', move = moveOf(R, B.finish), lands = landsOf(R, B.finish);
+  const B = currentFight().bout, boss = R ? bossOf(R.boss) : null, name = boss ? boss.name : 'Local', move = moveOf(R, B.finish), lands = landsOf(R, B.finish);
   const { yours, theirs } = sides();
   let left = `${CHAMP} ${yours}`, right = `${theirs} ${name}`, mid: string, fill = yours + theirs ? yours / (yours + theirs) : 0.5, goal = -1;
   if (R && B.phase === 'prep') {
@@ -419,7 +420,7 @@ const watchGo = $('watchGo') as HTMLButtonElement;
 /** The button's on (for this fight only), and whether V was down last frame. */
 let watchOn = false, vHeld = false;
 /** Whether the watch button's offered: a fight the gong called, its fans sat down. */
-export const watchOffered = () => level.down && stage.n === 3 && !!F.rush && F.bout.phase !== 'prep' && !coinUp();
+export const watchOffered = () => level.down && stage.n === 3 && !!currentFight().rush && currentFight().bout.phase !== 'prep' && !coinUp();
 watchGo.addEventListener('click', () => { if (watchOffered()) watchOn = !watchOn; });
 function updWatchGo() {
   const v = keyHeld('v'), press = v && !vHeld;
@@ -510,7 +511,8 @@ function updStroke(dt: number) {
   const t = since;
   // the disc: thrown back away from the striker, and swinging slow (a heavy pendulum) and shivering as it rings
   gongDisc.rotation.x = 0.2 * Math.exp(-t * 0.9) * Math.sin(t * 4.6) + 0.012 * Math.exp(-t * 3) * Math.sin(t * 70);
-  if (gongBronze) gongBronze.emissiveIntensity = 1 + 2.4 * Math.exp(-t * 3.5);
+  const bronze = gongMaterial();
+if (bronze) bronze.emissiveIntensity = 1 + 2.4 * Math.exp(-t * 3.5);
   for (const [m, at, life, far] of waves) {
     const k = (t - at) / life;
     m.visible = k > 0 && k < 1;
@@ -518,7 +520,7 @@ function updStroke(dt: number) {
     m.scale.setScalar(0.7 + far * ease(k));
     (m.material as MeshBasicMaterial).opacity = (1 - k) ** 1.5 * (m === waves[2][0] ? 0.4 : 0.75);
   }
-  if (t > 6) { since = Infinity; gongDisc.rotation.x = 0; if (gongBronze) gongBronze.emissiveIntensity = 1; }
+  if (t > 6) { since = Infinity; gongDisc.rotation.x = 0; if (bronze) bronze.emissiveIntensity = 1; }
   // the player: knocked back (easing out), leaning away and squashed by the blow, their striking arm flung up
   if (!recoil) return;
   const p = player.g.position, to = KNOCK * ease(Math.min(1, t / 0.3)), step = to - recoil.gone;

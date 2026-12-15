@@ -57,7 +57,7 @@ export function ropeGeometry(r: number, strands?: number) {
 /** Lays the rope `g` (a `ropeGeometry`) from `from` to `to`, hanging as `h` says. */
 export function lay(g: BufferGeometry, from: Vector3, to: Vector3, h: Hang = {}) {
   const pos = g.attributes.position as BufferAttribute, nor = g.attributes.normal as BufferAttribute;
-  const P = pos.array as Float32Array, N = nor.array as Float32Array, r: number = g.userData.r;
+  const P = pos.array as Float32Array, N = nor.array as Float32Array, r = Number(g.userData.r);
   d.subVectors(to, from);
   // the wave swings across the line and, half as far, up and down
   side.crossVectors(d, UP);

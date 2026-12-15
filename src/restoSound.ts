@@ -2,7 +2,7 @@
 // or being cleared, it's all but silent: water dripping somewhere by the counter, and now and then the old boards
 // creaking. Open, the drip's gone and its diners are heard: the casino yacht's dining room recording (roomTone.ts),
 // looped, louder the busier it's been. Fetched the first time the player walks in.
-import { ac, buses, noise, prefs, rnd, tone } from './audio';
+import { audioContext, buses, noise, prefs, rnd, tone } from './audio';
 import { CY } from './cellar';
 import { level, LOO, RESTO, WING } from './layout';
 import { player } from './player';
@@ -18,8 +18,8 @@ let diners: { g: GainNode; src: AudioBufferSourceNode } | null = null, loading =
 
 function load() {
   loading = true;
-  fetch(diningUrl).then(r => r.arrayBuffer()).then(b => ac!.decodeAudioData(b)).then(buf => {
-    const c = ac!, src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain();
+  fetch(diningUrl).then(r => r.arrayBuffer()).then(b => audioContext()!.decodeAudioData(b)).then(buf => {
+    const c = audioContext()!, src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain();
     src.buffer = loopable(buf); src.loop = true;
     lp.type = 'lowpass'; lp.frequency.value = 2400;
     g.gain.value = 0;
@@ -31,10 +31,11 @@ function load() {
 
 /** Every frame, from resto.ts: `open`, whether Mama Moray's is, and `busy`, how busy it's been (0 to 1). */
 export function updRestoSound(dt: number, open: boolean, busy: number) {
-  if (!ac || prefs.mute.amb) return;
+  const context = audioContext();
+if (!context || prefs.mute.amb) return;
   const here = level.down && inside(player.g.position);
   if (here && !loading) load();
-  diners?.g.gain.setTargetAtTime(here && open ? DINERS * (0.35 + 0.65 * busy) : 0, ac.currentTime, 0.6);
+  diners?.g.gain.setTargetAtTime(here && open ? DINERS * (0.35 + 0.65 * busy) : 0, context.currentTime, 0.6);
   if (!here || open) return;
   // shut: a drip, slow and uneven; and the boards, once in a while
   if ((dripT -= dt) <= 0) {

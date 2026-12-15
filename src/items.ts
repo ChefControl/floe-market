@@ -161,7 +161,7 @@ export function newChip(gold = false) {
 
 /** What a carried or stocked item is, so mixed stacks can be sorted at drop-offs. */
 export type Kind = 'fish' | 'rice' | 'box' | 'bowl' | 'rrice' | 'cfish' | 'mush';
-export const kindOf = (m: Object3D): Kind | undefined => m.userData.kind;
+export const kindOf = (m: Object3D): Kind | undefined => m.userData.kind as Kind | undefined;
 
 /** A fish slice (drawn as a block of bluefin tuna fillet), as it comes off the chopping block. */
 export function newFillet() {
@@ -255,7 +255,7 @@ export function newBill(v: number) {
 }
 
 /** Cash value carried by a bill mesh. */
-export const billValue = (b: Object3D): number => b.userData.value;
+export const billValue = (b: Object3D): number => b.userData.value as number;
 export const addBillValue = (b: Object3D, v: number) => { b.userData.value += v; };
 
 const plateGeo = new CylinderGeometry(0.2, 0.16, 0.035, 16);

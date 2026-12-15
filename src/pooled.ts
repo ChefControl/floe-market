@@ -20,7 +20,7 @@ import {
   type ShaderMaterial, Sphere, type WebGLRenderer,
 } from 'three';
 import { dice, quietly } from './kit';
-import { type Placed, placePass, scene as drawnScene } from './render';
+import { type Placed, placementPass, scene as drawnScene } from './render';
 
 /** Instances a pool makes room for at first; it doubles when it fills. */
 const ROOM = 16;
@@ -98,9 +98,9 @@ function heard(this: Object3D) {
   const o = watched.get(this);
   if (!o || !root) return;
   // (one taken out of it earlier, and changed since: no longer its)
-  let p: Object3D | null = this;
+  let p: Object3D | null = this.parent;
   while (p && p !== o) p = p.parent;
-  if (p) changed.add(o); else watched.delete(this);
+  if (this === o || p) changed.add(o); else watched.delete(this);
 }
 const newPiece = (m: Mesh): Piece => ({
   m, pool: null, cast: false, recv: false, order: 0, clear: false, seen: false, cuts: 0, start: 0, count: 0,
@@ -174,7 +174,7 @@ function poolOf(m: Mesh) {
   if (m.onBeforeShadow !== plain.onBeforeShadow || m.userData.shadowFrom !== undefined) return null;
   if (g.drawRange.start || g.drawRange.count !== Infinity || Object.keys(g.morphAttributes).length) return null;
   let byMat = pools.get(g);
-  if (!byMat) pools.set(g, byMat = new Map());
+  if (!byMat) pools.set(g, byMat = new Map<Material, Pool[]>());
   let four = byMat.get(mat);
   if (!four) byMat.set(mat, four = []);
   const k = (m.castShadow ? 2 : 0) + (m.receiveShadow ? 1 : 0);
@@ -236,11 +236,11 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
   // just been placed, as it always is before it's drawn; so nothing done before it's drawn, after that, may hide
   // something pooled or take it out). Not walked: it's hidden, taken away, or in something that places itself its own
   // way, so it's looked at the long way.
-  const fast = walked && placePass !== lastPass && root!.visible;
-  lastPass = placePass;
+  const fast = walked && placementPass() !== lastPass && root!.visible;
+  lastPass = placementPass();
   for (const it of live) {
     const o = it.o, r = fast ? it.placed ??= o.placed : undefined;
-    const v = r && r.walkedAt === placePass ? 1 : inView(o);
+    const v = r && r.walkedAt === placementPass() ? 1 : inView(o);
     if (v < 0) {
       // (in a group that's out of the scene: let go of after a while, so a group thrown away isn't kept for good)
       const n = (strays.get(it) ?? 0) + 1;
@@ -251,7 +251,7 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     if (strays.size) strays.delete(it);
     if (!v) continue;
     for (const c of it.pieces) {
-      const m = c.m, q = fast ? c.placed ??= m.placed : undefined, marked = q !== undefined && q.walkedAt === placePass;
+      const m = c.m, q = fast ? c.placed ??= m.placed : undefined, marked = q !== undefined && q.walkedAt === placementPass();
       if (!marked && !showing(m, o)) continue;
       // (what it does as it's drawn: its look for the graphics, items.ts, and anything put on top of that)
       if (m.onBeforeRender !== plain.onBeforeRender) m.onBeforeRender(renderer, scene, camera, m.geometry, m.material as Material, null!);
@@ -266,7 +266,7 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
       used.add(p);
       if (marked && p.who[k] === m && q.movedAt <= p.at[k]) continue;
       p.mesh.instanceMatrix.array.set(m.matrixWorld.elements, k * 16);
-      p.who[k] = m; p.at[k] = marked ? placePass : -Infinity;
+      p.who[k] = m; p.at[k] = marked ? placementPass() : -Infinity;
       if (k < p.lo) p.lo = k;
       if (k > p.hi) p.hi = k;
     }

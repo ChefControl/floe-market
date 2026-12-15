@@ -8,15 +8,15 @@
 // (unlocks.ts): buying into the ring, and the way down to it. Turning him down leaves the hatch on the dock: stand on
 // it to hear him out again (that night). Either way, the night lifts after.
 import { Vector3 } from 'three';
-import { ac, between, noise, onAudio, onTick, tone } from './audio';
+import { audioContext, between, noise, onAudio, onTick, tone } from './audio';
 import { stage3On } from './flags';
 import { Fugu, Hatch } from './fugu';
 import { HatchFx } from './hatchFx';
 import { HATCH_AT, stage } from './layout';
 import { player } from './player';
 import { pointAt } from './pointers';
-import { rainK } from './rain';
-import { camera, camK, scene } from './render';
+import { rainIntensity } from './rain';
+import { camera, cameraScale, scene } from './render';
 import { save } from './save';
 import { nightK, setNight, staging } from './stage';
 import { toast } from './ui';
@@ -87,8 +87,9 @@ let bass: { next: number; i: number } | null = null;
 const startMusic = () => { bass = { next: -Infinity, i: 0 }; };
 const stopMusic = () => { bass = null; };
 function updBass() {
-  if (!bass || !ac || ac.state !== 'running') return;
-  const now = ac.currentTime;
+  const context = audioContext();
+if (!bass || !context || context.state !== 'running') return;
+  const now = context.currentTime;
   if (bass.next < now - 5) bass.next = now + 0.05;
   while (bass.next < now + 0.25) {
     // (a step whose time has gone by, while the page was held up, is let go: the bass keeps its beat)
@@ -167,7 +168,7 @@ const SHOVES = [0.6, 2.0], BLAST = 3.4, RISE = BLAST + 0.7, REVEAL = BLAST + 2.6
 const at = (dt: number, run: () => void) => { show?.cues.push({ t: show.t + dt, run }); };
 
 /** Can he turn up now? Not in the middle of something else on screen. */
-const free = () => stage.n === 2 && !staging() && rainK === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => $(id).hidden);
+const free = () => stage.n === 2 && !staging() && rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => $(id).hidden);
 
 function blink(on: boolean, slow = false) {
   blinkEl.classList.toggle('slow', slow);
@@ -560,10 +561,10 @@ const toScreen = (p: Vector3) => {
 const near = V(0, 0, 0), ots = V(0, 0, 0);
 /** Puts the camera's view and the "!", speech bubble and spotlight in place for this frame (main.ts). */
 export function drawOffer() {
-  const back = camK > 1 ? 1.35 : 1;
+  const back = cameraScale() > 1 ? 1.35 : 1;
   // (pulling back up and aside more than back, which would put it in the restaurant's front beam)
   offerCam.pos.set(HATCH.x + 1.6 * back, HATCH.y + 2.4 * back, HATCH.z + 4.8 + 0.6 * (back - 1));
-  offerCam.look.set(HATCH.x - 0.6, HATCH.y + (camK > 1 ? 0.2 : 0.6), HATCH.z);
+  offerCam.look.set(HATCH.x - 0.6, HATCH.y + (cameraScale() > 1 ? 0.2 : 0.6), HATCH.z);
   // the peek: a slow move in on the crack, from the same angle (so it still looks into it)
   const c = offerCam.close;
   if (c > 0) {
@@ -575,7 +576,7 @@ export function drawOffer() {
   // middle); then creeping in on him as he talks
   const n = offerCam.near;
   if (n > 0) {
-    const phone = camK > 1;
+    const phone = cameraScale() > 1;
     ots.set(HATCH.x + (phone ? 0.0 : 0.15), HATCH.y + (phone ? 1.5 : 1.4), HATCH.z + (phone ? 4.5 : 4.47));
     near.set(HATCH.x - (phone ? 0.12 : 0.49), HATCH.y + (phone ? 1.12 : 1.23), HATCH.z - 0.07);
     ots.lerp(near, 0.09 * offerCam.creep);

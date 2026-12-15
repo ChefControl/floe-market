@@ -67,13 +67,13 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   const logged = new WeakSet<object>();
   let rangFc = -1, wasCalled = false, waited = false;
   const books: Books = { bowls: 0, prize: 0, resto: 0, spent: {}, shows: 0, showSecs: 0, idle: 0, wait: 0, lines: [], locals: [] };
-  const spend = (kind: string, v: number) => { if (kind === 'buyout' || !ring?.fight.F.boughtOut) books.spent[kind] = (books.spent[kind] ?? 0) + v; };
+  const spend = (kind: string, v: number) => { if (kind === 'buyout' || !ring?.fight.currentFight().boughtOut) books.spent[kind] = (books.spent[kind] ?? 0) + v; };
   if (ring) {
     const was = ring.fight.on.earn;
-    ring.fight.on.earn = (c, why) => { if (!ring.fight.F.boughtOut) books[why] += c; was(c, why); };
+    ring.fight.on.earn = (c, why) => { if (!ring.fight.currentFight().boughtOut) books[why] += c; was(c, why); };
   }
   /** Machines on each line so far (stage 3: a line's tile is bought again and again). */
-  const machines = ring ? { rice: ring.fight.F.lines.rice.n, fish: ring.fight.F.lines.fish.n, mush: ring.fight.F.lines.mush.n } : null;
+  const machines = ring ? { rice: ring.fight.currentFight().lines.rice.n, fish: ring.fight.currentFight().lines.fish.n, mush: ring.fight.currentFight().lines.mush.n } : null;
   /** The best the gong's forecast has said, for each boss (by name), whether rung or not. */
   const best = new Map<string, number>();
   let rushBonus = 0, pushes = 0;
@@ -84,7 +84,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   const takings: { t: number; stall: number; resto: number }[] = [];
   /** What the gong said last, for the samples: the boss, turned of needed. */
   let lastFc = '';
-  let t = 0, earned = 0, lastMoney = wallet.money, nextSample = 0, beaten = ring ? ring.fight.F.beaten : 0;
+  let t = 0, earned = 0, lastMoney = wallet.money, nextSample = 0, beaten = ring ? ring.fight.currentFight().beaten : 0;
   let plan: { path: P[]; until: () => boolean; maxT: number; buy?: boolean } | null = null;
   /** Holding E, to buy the tile it's standing on. */
   let holding = false;
@@ -110,7 +110,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
       }
     }
     if (ring && machines) for (const k of ['rice', 'fish', 'mush'] as const) {
-      const n = ring.fight.F.lines[k].n;
+      const n = ring.fight.currentFight().lines[k].n;
       // (the grow room's first bed is Hakkaku's prize)
       while (machines[k] < n) {
         machines[k]++;
@@ -129,17 +129,17 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
       }
     }
     // (and every boss's rush, once his bell's done)
-    const R = ring?.fight.F.rush;
+    const R = ring?.fight.currentFight().rush;
     // (whether he was called in during a local fight, and walked in after it)
     if (ring && R && !R.done && R.walk === ring.fight.WALK_IN) waited = wasCalled;
-    wasCalled = !!ring?.fight.F.called;
+    wasCalled = !!ring?.fight.currentFight().called;
     if (ring && R?.done && !logged.has(R)) {
       logged.add(R);
       const b = ring.fight.bossOf(R.boss);
       fights.push({ t, boss: b.name, n: R.n, need: ring.fight.toBeat(b, R.n), turned: R.turned, forecast: rangFc, win: R.win, bell: R.t, dry: R.dryT, waited, bonus: rushBonus, slam: R.slam });
     }
     // (the bonus the pot had as a boss walked in)
-    if (ring && R && !R.done && R.walk === ring.fight.WALK_IN) rushBonus = ring.fight.F.bonus.t > 0 ? ring.fight.F.bonus.pct : 0;
+    if (ring && R && !R.done && R.walk === ring.fight.WALK_IN) rushBonus = ring.fight.currentFight().bonus.t > 0 ? ring.fight.currentFight().bonus.pct : 0;
     // a grand win's finish, played well: shoves at five a second, one finger's mashing, all the way (the try-hard's at
     // ten), and the slam a little after his finisher holds (the try-hard's, on it)
     const fin = ring && style.slam ? ring.fight.finish() : null;
@@ -148,16 +148,16 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
       if (ring.fight.slamOn(fin) && fin.held >= (style.tryhard ? 0 : 0.3)) ring.fight.slamDown();
     } else pushes = 0;
     // (down in the cellar, the bosses beaten, as if bought)
-    if (ring && ring.fight.F.beaten > beaten) {
-      beaten = ring.fight.F.beaten;
+    if (ring && ring.fight.currentFight().beaten > beaten) {
+      beaten = ring.fight.currentFight().beaten;
       bought.push({ t, id: `beat ${ring.fight.BOSSES[beaten - 1].name}`, cost: 0, money: wallet.money, rating: g.rating.rating() });
     }
-    if (ring && !ring.fight.F.rush && ring.fight.F.bout.phase === 'sit' && ring.fight.F.bout.crowd > 0 && ring.fight.F.bout.t <= dt + 1e-9 && !ring.fight.F.boughtOut) {
-      const F = ring.fight.F;
+    if (ring && !ring.fight.currentFight().rush && ring.fight.currentFight().bout.phase === 'sit' && ring.fight.currentFight().bout.crowd > 0 && ring.fight.currentFight().bout.t <= dt + 1e-9 && !ring.fight.currentFight().boughtOut) {
+      const F = ring.fight.currentFight();
       lastLocal = { crowd: F.bout.crowd, fed: F.bout.fed };
       books.locals.push({ t, crowd: F.bout.crowd, fed: F.bout.fed, left: F.pot.length + F.counter.length + F.stall.length });
     }
-    else if (ring && !ring.fight.F.rush && ring.fight.F.bout.phase === 'sit' && ring.fight.F.bout.crowd > 0) lastLocal = { crowd: ring.fight.F.bout.crowd, fed: ring.fight.F.bout.fed };
+    else if (ring && !ring.fight.currentFight().rush && ring.fight.currentFight().bout.phase === 'sit' && ring.fight.currentFight().bout.crowd > 0) lastLocal = { crowd: ring.fight.currentFight().bout.crowd, fed: ring.fight.currentFight().bout.fed };
     if (style.tryhard && t >= (takings[takings.length - 1]?.t ?? -1) + 1) {
       takings.push({ t, stall: books.bowls, resto: books.resto });
       while (takings.length > 2 && takings[1].t < t - 120) takings.shift();
@@ -175,7 +175,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   function route(to: P): P[] {
     if (g.layout.level.down && ring) {
       // through the doorways, room by room, and round the furniture (and the ladder's foot) in each
-      const c = ring.cellar, L = c.LADDER_PAD, n = (k: 'rice' | 'fish' | 'mush') => ring.fight.F.lines[k].n;
+      const c = ring.cellar, L = c.LADDER_PAD, n = (k: 'rice' | 'fish' | 'mush') => ring.fight.currentFight().lines[k].n;
       const boxes = [...c.cellarBoxes({ rice: n('rice'), fish: n('fish'), mush: n('mush') }), [L.x, L.z, L.r, L.r] as [number, number, number, number]];
       const out: P[] = [];
       let here: P = { x: p.x, z: p.z };
@@ -255,8 +255,8 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
     // (down in the cellar, the piles of chips: where to walk to scoop each, on the hearth room's floor or by Mama
     // Moray's counter; never in a boss's rush, when the kitchen wants every hand)
     if (g.layout.level.down) {
-      if (!ring || ring.fight.F.rush || ring.fight.F.called) return [];
-      const F = ring.fight.F;
+      if (!ring || ring.fight.currentFight().rush || ring.fight.currentFight().called) return [];
+      const F = ring.fight.currentFight();
       return (['bar', 'mama'] as const).filter(k => F.piles[k] > 0).map(k => ({ pos: PILE_STAND[k], v: F.piles[k] * 1000 })).sort((a, b) => b.v - a.v);
     }
     if (g.restaurant.sushi.built) add(g.restaurant.REGISTER, g.restaurant.register.items);
@@ -276,7 +276,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   /** `read` with `ups` bought, in the cellar as it is but its kitchen stocked (as the kitchen holds the rush, once it's
    *  restocked); then everything put back as it was. */
   function whatIf<T>(f: Ring['fight'], ups: Up[], read: () => T): T {
-    const F = f.F, mods = { ...g.economy.mods };
+    const F = f.currentFight(), mods = { ...g.economy.mods };
     const keep = {
       hires: { ...F.hires }, crew: F.crew.slice(), slide: F.slide, fast: F.fast, pantry: { ...F.pantry }, pot: F.pot.slice(), counter: F.counter.slice(), stall: F.stall.slice(),
       lines: (['rice', 'fish', 'mush'] as const).map(k => ({ k, n: F.lines[k].n, up: F.lines[k].up, m: F.lines[k].m.slice(), items: F.lines[k].m.map(m => m.items) })),
@@ -301,7 +301,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   /** What there is to buy that could help in a boss's rush: the menus' upgrades, every machine still to come on each
    *  line (the next first, as they'd be bought), and the Cellar crew levels open now. */
   function forBoss(f: Ring['fight']): Up[] {
-    const F = f.F, out: Up[] = [];
+    const F = f.currentFight(), out: Up[] = [];
     for (const x of g.unlocks.menuOffer()) {
       if (style.skip?.includes(x.id)) continue;
       if (x.line) {
@@ -335,13 +335,13 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
     }
     // (a line's machines in the order they come, the rest cheapest first)
     ups.sort((a, b) => a.cost - b.cost);
-    if (process.env.SIM_DEBUG) console.log(`${mmss(t)} way to ${need}: ${wins ? 'wins' : "won't"} with ${ups.map(u => u.id).join(', ')}`);
+    if (process.env.SIM_DEBUG) process.stdout.write(`\n${mmss(t)} way to ${need}: ${wins ? 'wins' : "won't"} with ${ups.map(u => u.id).join(', ')}`);
     return { ups, cost: ups.reduce((a, u) => a + u.cost, 0), wins };
   }
   /** What brings in more chips, and how many more a minute: Pricier bowls, Fix up the arena (while every fan's fed),
    *  the venue's next tier, Mama Moray's and her dining hall. */
   function forChips(f: Ring['fight']): Up[] {
-    const F = f.F, r = rates(), out: Up[] = [], E = g.economy, fedAll = lastLocal.fed >= lastLocal.crowd - 1;
+    const F = f.currentFight(), r = rates(), out: Up[] = [], E = g.economy, fedAll = lastLocal.fed >= lastLocal.crowd - 1;
     const crowd = (seats: number, street: number) => Math.round(seats * Math.min(1, 0.45 * E.MOD.street.per ** street));
     const c0 = f.crowdNow(), levelOk = (id: 'bowls' | 'street') => E.modCost(id) !== null && g.shop.modOffered(id) && g.shop.modOpen(id) && !style.skip?.some(k => k === id || (k.startsWith(id) && Number(k.slice(id.length)) <= E.mods[id]));
     if (levelOk('bowls')) out.push({ id: 'bowls', cost: E.modCost('bowls')! / 1000, mod: 'bowls', gain: (r.stall + r.resto) * (E.MOD.bowls.per - 1) / (1 + (E.MOD.bowls.per - 1) * E.mods.bowls) });
@@ -360,7 +360,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   let dbgAt = 0;
   let way: { at: number; key: string; ups: Up[]; cost: number } | null = null;
   function tryWant(f: Ring['fight']): Up | null {
-    const F = f.F, key = `${bought.length}|${F.beaten}`;
+    const F = f.currentFight(), key = `${bought.length}|${F.beaten}`;
     if (F.rush || F.called) return null;
     if (!way || way.key !== key || t >= way.at + 10) way = { at: t, key, ...(f.nextBoss() ? wayToWin(f) : { ups: [], cost: 0 }) };
     // (what's piled up to be scooped counts: it's a walk away)
@@ -383,18 +383,18 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
     // buyout, a minute's takings at a time; of those, the one that pays for itself soonest)
     const left = way.cost + f.BUYOUT, soon = (c: number, more: number) => (c > m ? (c - m) / rate : 0) + (left - Math.max(0, m - c)) / (rate + more);
     const chips = rate > 0 ? forChips(f).map(u => ({ u, at: soon(u.cost, u.gain!) })).filter(x => x.at < (left - m) / rate).sort((a, b) => a.u.cost / a.u.gain! - b.u.cost / b.u.gain!)[0] : undefined;
-    if (process.env.SIM_DEBUG && t >= dbgAt) { dbgAt = t + 30; console.log(`${mmss(t)} m ${m.toFixed(0)} rate ${rate.toFixed(0)} left ${left.toFixed(0)} A ${((left - m) / rate).toFixed(1)} | ${forChips(f).map(u => `${u.id} ${u.cost.toFixed(0)}/${u.gain!.toFixed(0)} → ${soon(u.cost, u.gain!).toFixed(1)}`).join(' ')} | way ${way.ups.map(u => u.id).join(',')} → ${(chips?.u ?? way.ups[0])?.id}`); }
+    if (process.env.SIM_DEBUG && t >= dbgAt) { dbgAt = t + 30; process.stdout.write(`\n${mmss(t)} m ${m.toFixed(0)} rate ${rate.toFixed(0)} left ${left.toFixed(0)} A ${((left - m) / rate).toFixed(1)} | ${forChips(f).map(u => `${u.id} ${u.cost.toFixed(0)}/${u.gain!.toFixed(0)} → ${soon(u.cost, u.gain!).toFixed(1)}`).join(' ')} | way ${way.ups.map(u => u.id).join(',')} → ${(chips?.u ?? way.ups[0])?.id}`); }
     return chips?.u ?? way.ups[0] ?? null;
   }
   /** Down in the cellar, the upgrade to save for at the crafting bench's menus (none while a boss is in): what the next
    *  boss needs first, as a player reads it off the gong (KEY), then the cheapest on sale. */
   const nextMenu = () => {
-    if (!ring || !g.layout.level.down || ring.fight.F.rush) return undefined;
-    const on = g.unlocks.menuOffer().filter(x => !style.skip?.includes(x.id)), keys = KEY[ring.fight.F.beaten] ?? [];
+    if (!ring || !g.layout.level.down || ring.fight.currentFight().rush) return undefined;
+    const on = g.unlocks.menuOffer().filter(x => !style.skip?.includes(x.id)), keys = KEY[ring.fight.currentFight().beaten] ?? [];
     const key = keys.map(k => on.find(x => x.id === k)).find(Boolean);
     // (with all the bosses beaten, the buyout's what's next: it saves for that, not what's left in the shop, past
     // Mama's dining hall, which pays its way towards it)
-    return ring.fight.F.beaten >= ring.fight.BOSSES.length ? key : key ?? on.sort((a, b) => a.cost - b.cost)[0];
+    return ring.fight.currentFight().beaten >= ring.fight.BOSSES.length ? key : key ?? on.sort((a, b) => a.cost - b.cost)[0];
   };
   /** The cheapest repeatable upgrade of this stage that isn't fully upgraded. */
   const nextMod = () => g.economy.MODS.filter(m => m.stage === g.layout.stage.n && g.economy.modCost(m.id) !== null && g.shop.modOffered(m.id) && g.shop.modOpen(m.id) && useful(m.id))
@@ -406,7 +406,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   const useful = (id: string) => {
     if (!ring || !g.layout.level.down) return true;
     if (style.skip?.some(k => k === id || (k.startsWith(id) && Number(k.slice(id.length)) <= g.economy.mods[id as 'street']))) return false;
-    if (id === 'cellarcrew') return ring.fight.F.crew.length > 0;
+    if (id === 'cellarcrew') return ring.fight.currentFight().crew.length > 0;
     if (id === 'street') return lastLocal.fed >= lastLocal.crowd - 1;
     return true;
   };
@@ -440,7 +440,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
       return decide3(ring);
     }
     // (nor a ring level while a boss is in: the shop's across the cellar, and the rush wants the player's hands)
-    const tile = nextTile(), mod = g.stage.staging() || ring?.fight.F.rush ? undefined : nextMod();
+    const tile = nextTile(), mod = g.stage.staging() || ring?.fight.currentFight().rush ? undefined : nextMod();
     const cash = cashSpots(), uncollected = cash.reduce((s, c) => s + c.v, 0);
     // (with a gold tile in sight, it saves up for that rather than buying more levels)
     let modCost = mod && !(tile?.gold) ? g.economy.modCost(mod.id)! : Infinity;
@@ -479,7 +479,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   /** The cellar: the gong when it says the boss is beaten, bowls to the soup bar, ready ones to the pot, the lines that
    *  have no hire, and otherwise waiting by the pot. */
   function decide3({ cellar, plan: P, fight: f }: Ring) {
-    const F = f.F, back = player.back, room = () => back.cap - back.n;
+    const F = f.currentFight(), back = player.back, room = () => back.cap - back.n;
     const READY = { rice: 'rrice', fish: 'cfish', mush: 'mush' } as const, HIRE = { rice: 'washer', fish: 'salter', mush: 'picker' } as const;
     // the try-hard: as soon as the gong says he's beaten with the cooking show aced, the show (with none running) and
     // the gong; with one running, the gong as it is (what's left of the bonus, and of a local fight he'd wait out), and
@@ -592,7 +592,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   }
 
   function decide2() {
-    const r = g.restaurant, rice = g.rice, hands = style.riceHands !== false || !rice.farmer;
+    const r = g.restaurant, rice = g.rice, hands = style.riceHands !== false || !rice.riceFarmer();
     const fish = player.back.count('fish'), bags = player.back.count('rice'), room = player.back.cap - player.back.n;
     // out in the field with room for more: harvest the rest of what's ripe before carrying it in
     const ripeHere = rice.field.cells.filter(c => c.grow >= 1 && !c.taken)
@@ -630,7 +630,7 @@ export function play(g: Game, seconds: number, dt = 0.05, ring?: Ring, style: St
   const end = t + seconds;
   while (t < end) {
     // (in the cellar, done ten seconds after the buyout: nothing after it is reported)
-    if (ring?.fight.F.boughtOut) { const out = bought.find(b => b.id === 'buyout'); if (out && t - out.t > 10) break; }
+    if (ring?.fight.currentFight().boughtOut) { const out = bought.find(b => b.id === 'buyout'); if (out && t - out.t > 10) break; }
     if (!plan) decide();
     if (plan) walk();
     step();

@@ -9,14 +9,14 @@
 //
 // It plays into a mix of its own (music.ts fades it in up the quay): the piano, the sax and the vibes through a small
 // room's reverb, the bass and the brushes dry.
-import { ac, buses, hz, noise, rnd, tone, type ToneVoice } from './audio';
+import { audioContext, buses, hz, noise, rnd, tone, type ToneVoice } from './audio';
 
 export const LOUNGE = { key: 62, sounds: 65, bpm: 132, swing: 0.6 };
 
 /** The lounge's mix: `level` fades it in and out; `room` sends what goes through it to the reverb as well. */
 let level: GainNode | null = null, plain: GainNode, room: GainNode, reed: PeriodicWave;
 function mix() {
-  const c = ac!;
+  const c = audioContext()!;
   level = c.createGain(); level.gain.value = 0; level.connect(buses.music);
   plain = c.createGain(); plain.connect(level);
   room = c.createGain(); room.connect(plain);
@@ -30,7 +30,7 @@ function mix() {
 }
 /** A room's echo, `secs` long: noise dying away, a little differently in each ear. */
 function impulse(secs: number, decay: number) {
-  const c = ac!, n = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, n, c.sampleRate);
+  const c = audioContext()!, n = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, n, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = b.getChannelData(ch);
     for (let i = 0; i < n; i++) d[i] = (rnd() * 2 - 1) * (1 - i / n) ** decay;
@@ -147,9 +147,10 @@ export const LOUNGE_STEPS = FORM.length * 10;
 const FULL = 0.7;
 /** Fades the lounge's mix to `k` (0 to 1). */
 export function loungeLevel(k: number) {
-  if (!ac) return;
+  const context = audioContext();
+if (!context) return;
   if (!level) mix();
-  level!.gain.setTargetAtTime(k * FULL, ac.currentTime, 0.15);
+  level!.gain.setTargetAtTime(k * FULL, context.currentTime, 0.15);
 }
 /** How far the lounge's mix is faded in, 0 to 1, for the tests. */
 export const loungeMix = () => (level?.gain.value ?? 0) / FULL;

@@ -7,10 +7,10 @@
 // Sea, wind and diners are brown noise (the low rumble of the real thing, not white noise's hiss), and they move:
 // the sea comes in as waves with calm between, the wind in gusts. Steady hiss, even quiet, wears on the ear. If the
 // ambience's guard ever finds something gone wrong with them (audio.ts), they're built again.
-import { bed, between, clipBed, clock, ear, glide, onAudio, onBroken, prefs, rnd, tone } from './audio';
+import { bed, between, clipBed, audioTime, ear, glide, onAudio, onBroken, prefs, rnd, tone } from './audio';
 import { level, stage } from './layout';
 import { crowd as ring, ringHears } from './ringSound';
-import { rainK } from './rain';
+import { rainIntensity } from './rain';
 import { sushi } from './restaurant';
 import { current, type Season } from './season';
 import type { XZ } from './util';
@@ -48,9 +48,9 @@ const ease = (k: number) => k * k * (3 - 2 * k);
 /** A wave, `p` (0 to 1) of the way through: it rises, breaks, and runs back out. */
 const wave = (p: number) => (p < 0.3 ? ease(p / 0.3) : (1 - (p - 0.3) / 0.7) ** 2);
 /** How big the sea is now: waves of two lengths, rolling in out of step, with calm between them. */
-const swell = () => 0.2 + 0.8 * Math.max(wave((clock / 7.3) % 1), 0.7 * wave((clock / 11.1 + 0.4) % 1));
+const swell = () => 0.2 + 0.8 * Math.max(wave((audioTime() / 7.3) % 1), 0.7 * wave((audioTime() / 11.1 + 0.4) % 1));
 /** How hard the wind is gusting now, 0 to 1, rising and falling over a quarter of a minute or so. */
-const gust = () => (0.5 + 0.5 * Math.sin(clock * 0.21) * Math.sin(clock * 0.083 + 2)) ** 2;
+const gust = () => (0.5 + 0.5 * Math.sin(audioTime() * 0.21) * Math.sin(audioTime() * 0.083 + 2)) ** 2;
 /** Where the restaurant's diners are heard from: the middle of the bar. */
 const BAR = { x: 0, z: 10 };
 
@@ -87,7 +87,7 @@ let murmur: { g: GainNode } | null = null;
 export function updAmbience() {
   if (!beds || prefs.mute.amb) return;
   // down in the cellar, nothing from up in the world: not the sea, the sky or the restaurant's diners
-  const s = current(), dusk = stage.n >= 2, out = level.down ? 0 : 1, dry = (1 - rainK) * out;
+  const s = current(), dusk = stage.n >= 2, out = level.down ? 0 : 1, dry = (1 - rainIntensity()) * out;
   // the sea, wave after wave, and a soft wash as each one breaks
   const sea = nearSea() * out, w = swell(), g = gust();
   glide(beds.sea.g.gain, 0.22 * sea * w, 0.25);
@@ -97,7 +97,7 @@ export function updAmbience() {
   glide(beds.wind.g.gain, wind * Math.cos(g * Math.PI / 2), 0.8);
   glide(beds.gust.g.gain, wind * Math.sin(g * Math.PI / 2), 0.8);
   // (softer than it was, about 8 dB down, so the song at her house comes through it)
-  glide(beds.rain.g.gain, 0.2 * rainK * out, 0.5);
+  glide(beds.rain.g.gain, 0.2 * rainIntensity() * out, 0.5);
   // the diners: louder with more of them, and closer
   const near = Math.max(0, 1 - Math.hypot(ear.x - BAR.x, ear.z - BAR.z) / 20);
   glide(beds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
@@ -114,16 +114,16 @@ export function updAmbience() {
   glide(beds.shouts.g.gain, voices * Math.sin(up), 0.2);
   glide(beds.cicadas.g.gain, s === 'summer' ? 0.03 * dry : 0, 1.5);
 
-  if (clock > next.gull) {
-    next.gull = clock + between(7, 18);
+  if (audioTime() > next.gull) {
+    next.gull = audioTime() + between(7, 18);
     if (sea > 0.3 && dry > 0.5) gulls();
   }
-  if (clock > next.bird) {
-    next.bird = clock + between(2.5, 7);
+  if (audioTime() > next.bird) {
+    next.bird = audioTime() + between(2.5, 7);
     if (!dusk && (s === 'spring' || s === 'summer') && dry > 0.5) chirps(nearby());
   }
-  if (clock > next.cricket) {
-    next.cricket = clock + between(1.2, 3);
+  if (audioTime() > next.cricket) {
+    next.cricket = audioTime() + between(1.2, 3);
     if (dusk && (s === 'summer' || s === 'fall') && dry > 0.5) cricket(nearby());
   }
 }

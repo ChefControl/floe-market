@@ -173,7 +173,8 @@ interface Farmer extends Walker {
   t: number;
   cell: Cell | null;
 }
-export let farmer: Farmer | null = null;
+let farmer: Farmer | null = null;
+export function riceFarmer() { return farmer; }
 /** Where the farmer waits when nothing's ripe: the south end of the path. */
 export const FARM_HOME = V(PX, 0, TERRACE_Z.z1 + 0.8);
 
@@ -231,7 +232,8 @@ interface Porter extends Walker {
   wait: number;
   path: Vector3[];
 }
-export let porter: Porter | null = null;
+let porter: Porter | null = null;
+export function ricePorter() { return porter; }
 /** Where someone stands to load at the stack (the porter there, the runners lending a hand a step north of them). */
 export const stackStand = (i = 0) => V(STACK_STAND.x, 0, STACK_STAND.z - 0.6 * i);
 /** Bags the porter carries a trip. */
@@ -240,6 +242,7 @@ const STACK_STAND = V(STACK.x, 0, STACK.z - 0.85);
 const DOOR_Z = (FARM_DOOR.z0 + FARM_DOOR.z1) / 2;
 /** From the stack, over the bridge and in through the farm door, then round the kitchen line to the rice. */
 export const TO_POT = [V(PX, 0, DOOR_Z), V(HALL_BOX.x0 + 0.6, 0, DOOR_Z), V(-6.8, 0, 1.45), V(RICE_DROP.x, 0, RICE_DROP.z - 0.1)];
+const TO_STACK = TO_POT.slice(0, -1).reverse().concat(STACK_STAND);
 
 export function hireRicePorter() {
   const g = new Person(0x4E7FBF);
@@ -264,14 +267,14 @@ function updPorter(p: Porter, dt: number) {
       p.t = 0.08 / boost('crew'); p.back.receive(fieldStack.take()!, 0.25, 0.7); p.wait = 0;
     }
     if (!p.back.hasRoom() || (p.back.n > 0 && p.wait > 1.2 && !fieldStack.items.length)) {
-      p.state = 'toPot'; p.path = TO_POT.map(v => v.clone());
+      p.state = 'toPot'; p.path = TO_POT.slice();
     }
   } else {
     p.h = 0; p.t -= dt;
     if (p.t <= 0 && p.back.items.length && ricePot.hasRoom()) {
       p.t = 0.08 / boost('crew'); ricePot.receive(p.back.take()!, 0.25, 0.8);
     }
-    if (p.back.n === 0) { p.state = 'toStack'; p.path = [...TO_POT].reverse().slice(1).concat([STACK_STAND]).map(v => v.clone()); }
+    if (p.back.n === 0) { p.state = 'toStack'; p.path = TO_STACK.slice(); }
   }
   ground(p);
   p.g.rotation.y = p.h;

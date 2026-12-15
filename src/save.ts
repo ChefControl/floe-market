@@ -19,7 +19,7 @@ import {
   fishTray, loadPlates, platePrice, register, repriceSushi, ricePot, STARTER_RICE, sushi, sushiStock,
 } from './restaurant';
 import { field, fieldStack, riceInField } from './rice';
-import { BOSSES, CHIP, F, nextBoss, owedPractice, PRACTICE, saveFight } from './fight';
+import { BOSSES, CHIP, currentFight, nextBoss, owedPractice, PRACTICE, saveFight } from './fight';
 import { loadCellar } from './ring';
 import { runnersLoad, runnersRice } from './runner';
 import { season, SEASON_LEN, SEASONS, setSeason } from './season';
@@ -135,16 +135,15 @@ const num = (v: unknown) => Math.max(0, Math.floor(Number(v))) || 0;
 export function migrate(raw: unknown): SaveData {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('not a save');
   const s = raw as Record<string, unknown>;
-  const listed = (Array.isArray(s.tiles) ? s.tiles : [])
-    .filter((t): t is Record<string, unknown> => typeof t === 'object' && t !== null)
-    .map(t => ({ id: String(t.id), paid: num(t.paid), done: t.done === true, open: t.open === true }));
+  const entries: unknown[] = Array.isArray(s.tiles) ? s.tiles : []; const records = entries
+    .filter((t): t is Record<string, unknown> => typeof t === 'object' && t !== null); const listed = records.map(t => ({ id: String(t.id), paid: num(t.paid), done: t.done === true, open: t.open === true }));
   const done = (id: string) => listed.some(t => t.id === id && t.done);
   const gifts = done('sushi') && MARKET.every(done) ? LATER.filter(id => !done(id)) : [];
   const tileList = [...listed.filter(t => !gifts.includes(t.id)), ...gifts.map(id => ({ id, paid: 0, done: true, open: true }))];
   const saved = (typeof s.mods === 'object' && s.mods ? s.mods : {}) as Record<string, unknown>;
   const modLevels: Partial<Record<ModId, number>> = {};
   // test builds had the price upgrades as tiles with levels
-  const tileLevel = (id: string) => num((Array.isArray(s.tiles) ? s.tiles : []).find((t: { id?: unknown }) => t?.id === id)?.level);
+  const tileLevel = (id: string) => num(records.find(t => t.id === id)?.level);
   saved.fillets ??= tileLevel('steak'); saved.specials ??= tileLevel('menu');
   for (const m of MODS) if (num(saved[m.id])) modLevels[m.id] = Math.min(num(saved[m.id]), m.max ?? Infinity);
   const base = {
@@ -356,7 +355,7 @@ export function load() {
   loadOffer(s.fugu);
   front.till = s.till ?? 0;
   if (stage.n === 3) loadRing(s);
-  if (s.till === null && stage.n === 3 && !F.boughtOut) tillWhatCameDown();
+  if (s.till === null && stage.n === 3 && !currentFight().boughtOut) tillWhatCameDown();
   // the tutorial: this player's lessons, or for a save from before it, what it has done (now it's all in place)
   loadLessons(s.learnt);
   beach.best = s.matkot ?? 0;
@@ -367,7 +366,7 @@ export function load() {
  *  them. What the cellar can have paid it stays, the prizes won so far and the next one (room for the bowls sold
  *  between fights); the rest goes into the till, to come back at the buyout. */
 function tillWhatCameDown() {
-  const won = (F.practice ? 0 : PRACTICE.prize) + BOSSES.slice(0, F.beaten).reduce((a, b) => a + b.prize, 0);
+  const won = (currentFight().practice ? 0 : PRACTICE.prize) + BOSSES.slice(0, currentFight().beaten).reduce((a, b) => a + b.prize, 0);
   const keep = (won + (nextBoss()?.prize ?? 0)) * CHIP;
   if (wallet.money <= keep) return;
   front.till = wallet.money - keep;

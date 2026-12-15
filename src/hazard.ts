@@ -219,7 +219,7 @@ export function hit(run: Run, z: Zombie, dmg: number, taste: Taste | null, fill 
     case 'spicy': z.burnT = 2; z.burnSpreads = true; break;
     case 'bitter': z.poison = Math.min(8, z.poison + 1); z.poisonT = 5; break;
     case 'sour': z.meltT = 4; break;
-    default:
+    case 'salty': case 'sweet': case 'umami':
       z.meter += fill;
       if (z.meter >= 1) { z.meter = 0; goOff(run, z, taste); }
   }

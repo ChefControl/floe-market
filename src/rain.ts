@@ -202,7 +202,8 @@ scene.add(rain);
 const storm = new Color(0x5E6B77);
 
 /** How hard it's raining, 0 (clear) to 1. */
-export let rainK = 0;
+let rainK = 0;
+export function rainIntensity() { return rainK; }
 
 function updRain(dt: number, on: boolean) {
   rainK = on ? Math.min(1, rainK + dt / RAIN_IN) : Math.max(0, rainK - dt / RAIN_OUT);
@@ -239,7 +240,8 @@ const tears = [0, 1, 2, 3].map(i => {
 /** Seconds for a tear to run down a cheek. */
 const TEAR = 0.8;
 let cryT = 0, sobT = 0;
-export let crying = false;
+let crying = false;
+export function isCrying() { return crying; }
 /** In the rain he becomes a heartbroken chef: his whites, a red neckerchief, a toque and a bunch of wilting flowers. */
 const dressAsSinger = singerLook(player.g);
 

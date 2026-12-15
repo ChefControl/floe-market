@@ -18,7 +18,7 @@ import { player } from './player';
 import { updPointers } from './pointers';
 import { drawPooled } from './pooled';
 import { initReports, updReports } from './report';
-import { camera, camK, fog, OFF, renderer, scene, sun, sunOff } from './render';
+import { camera, cameraScale, fog, OFF, renderer, scene, sun, sunOff } from './render';
 import { isStale, load, startAutosave, wipeSave } from './save';
 import { initScores } from './scores';
 import { drawMeet, meetCam } from './meet';
@@ -30,6 +30,7 @@ import { drawTutorial } from './tutorial';
 import { hud, keepInSight } from './ui';
 import { jitter } from './kit';
 import { V } from './util';
+const shakeOffset = V(0, 0, 0);
 import { beachCam, drawBeach } from './beach';
 
 // ---------- save / restart ----------
@@ -97,7 +98,7 @@ function frame(now: number) {
   if (view.snap) { camTarget.copy(player.g.position); view.snap = false; }
   camTarget.lerp(player.g.position, Math.min(1, dt * 6));
   look.copy(camTarget).lerp(view.focus, view.k);
-  const k = camK * view.zoom * view.close, near = closeUp(dt);
+  const k = cameraScale() * view.zoom * view.close, near = closeUp(dt);
   camOff.copy(OFF).multiplyScalar(k).lerp(CLOSE, near);
   camera.position.copy(look).add(camOff);
   // a little over the player's feet; something else in view, at its middle
@@ -110,7 +111,7 @@ function frame(now: number) {
     const b = smooth(offerCam.k), s = offerCam.shake * 0.25;
     camera.position.lerp(offerCam.pos, b);
     aim.lerp(offerCam.look, b);
-    if (s) camera.position.add(V((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, 0));
+    if (s) camera.position.add(shakeOffset.set((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, 0));
   }
   // a win's finish, close and low on the pair at the straw (dohyo.ts)
   if (finishCam.k > 0) { const b = smooth(finishCam.k); camera.position.lerp(finishCam.pos, b); aim.lerp(finishCam.look, b); }
@@ -126,13 +127,13 @@ function frame(now: number) {
   if (showCam.k > 0) {
     const b = smooth(showCam.k), s = reduceMotion.matches ? 0 : showShake();
     camera.position.lerp(showCam.pos, b); aim.lerp(showCam.look, b);
-    if (s) camera.position.add(V(jitter(-s, s), jitter(-s, s), jitter(-s, s)));
+    if (s) camera.position.add(shakeOffset.set(jitter(-s, s), jitter(-s, s), jitter(-s, s)));
   }
   // tipsy: the view sways and rolls (not for players who'd rather less motion)
   const sway = tipsy.t > 0 && !reduceMotion.matches ? tipsyK() : 0;
   if (sway) { aim.x += Math.sin(now / 760) * 0.45 * sway; aim.z += Math.cos(now / 910) * 0.3 * sway; }
   // a big hit in the ring, seen from the watch spot (not for players who'd rather less motion)
-  if (view.shake && !reduceMotion.matches) { const s = view.shake * 0.35; camera.position.add(V(jitter(-s, s), jitter(-s, s), jitter(-s, s))); }
+  if (view.shake && !reduceMotion.matches) { const s = view.shake * 0.35; camera.position.add(shakeOffset.set(jitter(-s, s), jitter(-s, s), jitter(-s, s))); }
   camera.lookAt(aim);
   if (sway) camera.rotateZ(Math.sin(now / 580) * 0.09 * sway);
   fog.near = 34 * view.zoom; fog.far = 70 * view.zoom;

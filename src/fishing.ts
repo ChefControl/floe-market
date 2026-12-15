@@ -10,7 +10,7 @@ import { G, mat, mesh, scene } from './render';
 import { lay, ropeGeometry } from './rope';
 import { cast, chop, flop, splash } from './sfx';
 import { BLADE_HOME, BLADE_Y, blade, CHOP, chopTop, pile } from './stations';
-import { d2xz, FY, rand, V, type XZ } from './util';
+import { d2xz, FY, rand, type XZ } from './util';
 
 export interface Fish {
   g: Group;
@@ -102,7 +102,7 @@ interface Hook {
   origin: () => Vector3;
   src: CatchSource;
   t: number;
-  start: Vector3 | null;
+  start: Vector3; airborne: boolean;
   /** Which way it was heading when it was pulled out, which comes round to the block's as it flies. */
   yaw: number;
   /** Seconds until it next drips. */
@@ -187,7 +187,7 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
     rope.frustumCulled = false; rope.visible = false;
     scene.add(rope);
   }
-  hooks.push({ f: best, rope, line: drawn, origin, src, t: 0, start: null, yaw: 0, drip: 0 });
+  hooks.push({ f: best, rope, line: drawn, origin, src, t: 0, start: new Vector3(), airborne: false, yaw: 0, drip: 0 });
   cast(from, src);
   return best;
 }
@@ -195,6 +195,7 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
 /** The angle `a` as one between -π and π. */
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 
+const chipOrigin = new Vector3();
 export function updHooks(dt: number) {
   for (let i = hooks.length - 1; i >= 0; i--) {
     const k = hooks[i]; k.t += dt;
@@ -205,7 +206,7 @@ export function updHooks(dt: number) {
       if (k.rope && k.line) k.rope.visible = k.line.draw(k.t, from, fp, null);
       continue;
     }
-    if (!k.start) { k.start = fp.clone(); k.yaw = wrap(k.f.g.rotation.y); splash(fp); splashFx(fp); }
+    if (!k.airborne) { k.airborne = true; k.start.copy(fp); k.yaw = wrap(k.f.g.rotation.y); splash(fp); splashFx(fp); }
     const q = Math.min(1, (k.t - reach) / FLIGHT);
     fp.lerpVectors(k.start, chopTop, q); fp.y += 2.4 * 4 * q * (1 - q);
     // Through the air it turns once, head over tail: slowly off the water, fast over the top and slowly onto the block,
@@ -267,7 +268,7 @@ export function updChopper(dt: number) {
   if (chopper.cuts <= i && k >= 0.5) {
     chopper.cuts++;
     chop(CHOP, i);
-    chipsFx(V(x, chopTop.y + 0.05, CHOP.z));
+    chipsFx(chipOrigin.set(x, chopTop.y + 0.05, CHOP.z));
     cut.constant = -x;
     c.g.children.forEach(m => { if (m !== c.body) m.visible = m.position.x > CUTS[i]; });
     const m = newFillet(); m.position.set(x - 0.15, chopTop.y, CHOP.z);

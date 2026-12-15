@@ -18,7 +18,7 @@ const h = vi.hoisted(() => {
     writes: 0,
     offline: false,
     brokenStart: false,
-    signInError: null as { code: string } | null,
+    signInError: null as Error | null,
     cb: null as ((u: User) => void) | null,
   };
   const backend = {
@@ -256,7 +256,7 @@ describe('cloud saves', () => {
       ['auth/popup-closed-by-user', 'Sign-in cancelled'], ['auth/popup-blocked', 'Allow pop-ups to sign in'],
       ['auth/unauthorized-domain', "Sign-in isn't set up for this site yet"], ['auth/network-request-failed', "Couldn't sign in. Try again"],
     ]) {
-      fake.signInError = { code };
+      fake.signInError = Object.assign(new Error(code), { code });
       $('cloud').click();
       await vi.waitFor(() => expect($('toast').textContent).toBe(msg));
     }

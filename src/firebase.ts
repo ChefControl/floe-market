@@ -24,7 +24,7 @@ export function createBackend(): CloudBackend {
   const scoreRef = (uid: string) => doc(db, 'scores', uid);
   const shameRef = (uid: string) => doc(db, 'shame', uid);
   return {
-    onUser: cb => { onAuthStateChanged(auth, u => cb(u && { uid: u.uid, name: u.displayName || u.email || 'you' })); },
+    onUser: cb => { onAuthStateChanged(auth, u => cb(u && { uid: u.uid, name: u.displayName?.trim() ? u.displayName : u.email?.trim() ? u.email : 'you' })); },
     signIn: async () => { await signInWithPopup(auth, new GoogleAuthProvider()); },
     signOut: () => signOut(auth),
     async read(uid) {

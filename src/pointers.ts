@@ -57,10 +57,10 @@ export function onScreen(at: { x: number; y: number; z: number }) {
 }
 
 export function updPointers(dt: number) {
-  for (const m of [...marks]) {
+  for (let i = marks.length - 1; i >= 0; i--) { const m = marks[i];
     if (!m.alive() || m.seen >= SEEN) {
       m.el.remove();
-      marks.splice(marks.indexOf(m), 1);
+      marks.splice(i, 1);
       continue;
     }
     const o = onScreen({ x: m.at.x, y: m.at.y + 0.3, z: m.at.z });

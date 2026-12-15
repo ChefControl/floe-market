@@ -34,14 +34,14 @@ describe('a frame in the cellar', () => {
     expect(fight.ringGong()).toBe(true);
     const w = countReads(window, 'innerWidth'), h = countReads(window, 'innerHeight');
     try {
-      g.runUntil(() => fight.F.bout.t > 10, 60);
+      g.runUntil(() => fight.currentFight().bout.t > 10, 60);
       await overHall();
       let talked = false;
       for (let i = 0; i < 40 && !talked; i++) { g.run(0.25); await overHall(); talked = swarm.said().length > 0; }
       expect(talked).toBe(true);
       frames(2);
       // and into the fight, the rope's knot pulled about
-      g.runUntil(() => fight.F.bout.phase === 'fight', 120);
+      g.runUntil(() => fight.currentFight().bout.phase === 'fight', 120);
       frames(2);
       expect($('rush').hidden).toBe(false);
       expect(w.reads()).toBe(0);
