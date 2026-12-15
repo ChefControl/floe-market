@@ -2,6 +2,8 @@
 
 @AGENTS.md
 
+@TASTE.md
+
 ## Agent skills
 
 ### Issue tracker
