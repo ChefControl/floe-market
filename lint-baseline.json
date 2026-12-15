@@ -4,10 +4,12 @@
  },
  "src/angler.ts": {
   "eslint(max-lines-per-function)": 1,
-  "eslint(max-params)": 1
+  "eslint(max-params)": 1,
+  "typescript(no-unnecessary-type-assertion)": 2
  },
  "src/audio.ts": {
-  "eslint(no-console)": 1
+  "eslint(no-console)": 1,
+  "import(no-mutable-exports)": 2
  },
  "src/backdrop.ts": {
   "eslint(max-lines-per-function)": 1,
@@ -18,11 +20,13 @@
  },
  "src/batch.ts": {
   "eslint(complexity)": 1,
+  "typescript(no-unnecessary-type-assertion)": 4,
   "typescript(no-unsafe-assignment)": 2
  },
  "src/beach.ts": {
   "eslint(complexity)": 1,
-  "eslint(max-params)": 2
+  "eslint(max-params)": 2,
+  "import(no-mutable-exports)": 1
  },
  "src/beachEdge.ts": {
   "eslint(max-lines-per-function)": 1
@@ -34,7 +38,8 @@
   "eslint(max-lines)": 1
  },
  "src/bowlLine.ts": {
-  "eslint(max-params)": 1
+  "eslint(max-params)": 1,
+  "typescript(no-unnecessary-type-assertion)": 1
  },
  "src/casino.ts": {
   "import(no-cycle)": 4
@@ -43,30 +48,38 @@
   "eslint(complexity)": 1,
   "eslint(max-lines)": 1,
   "eslint(max-lines-per-function)": 1,
-  "import(no-cycle)": 1
+  "import(no-cycle)": 1,
+  "typescript(no-unnecessary-type-assertion)": 1
  },
  "src/cellar.ts": {
   "eslint(complexity)": 5,
+  "eslint(max-depth)": 2,
   "eslint(max-lines)": 1,
   "eslint(max-lines-per-function)": 8,
   "eslint(max-params)": 5,
+  "import(no-mutable-exports)": 1,
+  "typescript(no-unnecessary-type-assertion)": 9,
   "typescript(no-unsafe-argument)": 6,
   "typescript(no-unsafe-assignment)": 1,
   "typescript(no-unsafe-member-access)": 1
  },
  "src/cellarHands.ts": {
-  "eslint(complexity)": 1
+  "eslint(complexity)": 1,
+  "typescript(no-unnecessary-type-assertion)": 2
  },
  "src/cellarLooks.ts": {
   "eslint(max-lines)": 1,
   "eslint(max-lines-per-function)": 2,
   "eslint(max-params)": 2,
-  "import(no-cycle)": 2
+  "import(no-cycle)": 2,
+  "typescript(no-unnecessary-type-assertion)": 3
  },
  "src/chanko.ts": {
   "eslint(max-lines)": 1,
   "eslint(max-lines-per-function)": 2,
   "eslint(max-params)": 1,
+  "floe(no-frame-allocation)": 3,
+  "typescript(no-unnecessary-type-assertion)": 1,
   "typescript(no-unsafe-argument)": 8,
   "typescript(no-unsafe-assignment)": 1
  },
@@ -76,13 +89,18 @@
   "eslint(max-params)": 3,
   "typescript(no-unsafe-argument)": 2,
   "typescript(no-unsafe-assignment)": 2,
-  "typescript(no-unsafe-call)": 2
+  "typescript(no-unsafe-call)": 2,
+  "typescript(prefer-nullish-coalescing)": 2
  },
  "src/cloud.ts": {
   "import(no-cycle)": 1
  },
  "src/club.ts": {
-  "eslint(complexity)": 1
+  "eslint(complexity)": 1,
+  "typescript(no-unnecessary-type-assertion)": 2
+ },
+ "src/contact.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
  },
  "src/creatures.ts": {
   "eslint(max-lines-per-function)": 1,
@@ -106,12 +124,31 @@
   "typescript(no-base-to-string)": 1
  },
  "src/family.ts": {
+  "typescript(no-unnecessary-type-assertion)": 4,
   "typescript(no-unsafe-argument)": 1
  },
  "src/fight.ts": {
   "eslint(complexity)": 1,
-  "eslint(max-depth)": 1,
-  "eslint(max-lines)": 1
+  "eslint(max-depth)": 3,
+  "eslint(max-lines)": 1,
+  "import(no-mutable-exports)": 1,
+  "typescript(no-unnecessary-type-assertion)": 1,
+  "typescript(prefer-nullish-coalescing)": 2
+ },
+ "src/finishers/catfish.ts": {
+  "eslint(max-depth)": 1
+ },
+ "src/finishers/push.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
+ "src/firebase.ts": {
+  "typescript(prefer-nullish-coalescing)": 2
+ },
+ "src/fishing.ts": {
+  "floe(no-frame-allocation)": 2
+ },
+ "src/front.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
  },
  "src/fx.ts": {
   "eslint(max-params)": 1
@@ -127,9 +164,19 @@
   "eslint(max-lines-per-function)": 1,
   "eslint(max-params)": 2
  },
+ "src/hatchFx.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
  "src/hazard.ts": {
   "eslint(complexity)": 1,
+  "eslint(max-depth)": 1,
   "typescript(switch-exhaustiveness-check)": 1
+ },
+ "src/holder.ts": {
+  "typescript(prefer-nullish-coalescing)": 1
+ },
+ "src/horizon.ts": {
+  "typescript(no-unnecessary-type-assertion)": 3
  },
  "src/icons.ts": {
   "eslint(max-lines)": 1,
@@ -153,6 +200,9 @@
  "src/machines.ts": {
   "eslint(max-lines-per-function)": 1
  },
+ "src/main.ts": {
+  "floe(no-frame-allocation)": 3
+ },
  "src/meet.ts": {
   "import(no-cycle)": 4
  },
@@ -169,7 +219,8 @@
  },
  "src/playerUpdate.ts": {
   "eslint(complexity)": 1,
-  "eslint(max-lines-per-function)": 1
+  "eslint(max-lines-per-function)": 1,
+  "typescript(prefer-nullish-coalescing)": 1
  },
  "src/pointers.ts": {
   "unicorn(no-useless-spread)": 1
@@ -184,7 +235,8 @@
  },
  "src/presents.ts": {
   "typescript(no-floating-promises)": 1,
-  "typescript(no-misused-promises)": 1
+  "typescript(no-misused-promises)": 1,
+  "typescript(no-unnecessary-type-assertion)": 1
  },
  "src/propsAds.ts": {
   "eslint(max-params)": 2
@@ -204,8 +256,16 @@
  "src/propsWorld.ts": {
   "eslint(max-lines-per-function)": 1
  },
+ "src/rain.ts": {
+  "import(no-mutable-exports)": 2
+ },
  "src/rainTune.ts": {
   "eslint(complexity)": 1
+ },
+ "src/render.ts": {
+  "import(no-mutable-exports)": 2,
+  "typescript(no-unnecessary-type-assertion)": 1,
+  "typescript(prefer-nullish-coalescing)": 1
  },
  "src/restaurant.ts": {
   "eslint(max-lines)": 1,
@@ -216,10 +276,15 @@
   "eslint(max-lines)": 1,
   "eslint(max-lines-per-function)": 2,
   "eslint(max-params)": 6,
-  "import(no-cycle)": 4
+  "import(no-cycle)": 4,
+  "typescript(no-unnecessary-type-assertion)": 3
  },
  "src/restoSound.ts": {
   "import(no-cycle)": 1
+ },
+ "src/rice.ts": {
+  "floe(no-frame-allocation)": 2,
+  "import(no-mutable-exports)": 2
  },
  "src/ring.ts": {
   "import(no-cycle)": 9
@@ -241,6 +306,9 @@
   "import(no-cycle)": 5,
   "typescript(no-unsafe-member-access)": 1
  },
+ "src/shed.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
  "src/shop.ts": {
   "import(no-cycle)": 4
  },
@@ -251,7 +319,9 @@
   "eslint(complexity)": 1,
   "eslint(max-lines-per-function)": 1,
   "eslint(max-params)": 1,
-  "import(no-cycle)": 4
+  "floe(no-frame-allocation)": 2,
+  "import(no-cycle)": 4,
+  "typescript(prefer-nullish-coalescing)": 1
  },
  "src/spotlight.ts": {
   "import(no-cycle)": 1
@@ -262,13 +332,18 @@
  "src/swarm.ts": {
   "eslint(complexity)": 1,
   "eslint(max-lines-per-function)": 1,
+  "typescript(no-unnecessary-type-assertion)": 1,
   "typescript(no-unsafe-argument)": 2,
   "typescript(no-unsafe-assignment)": 1
  },
  "src/tutorial.ts": {
   "eslint(complexity)": 1,
   "import(no-cycle)": 3,
-  "typescript(no-unsafe-argument)": 1
+  "typescript(no-unsafe-argument)": 1,
+  "typescript(prefer-nullish-coalescing)": 2
+ },
+ "src/ui.ts": {
+  "typescript(prefer-nullish-coalescing)": 2
  },
  "src/underBelt.ts": {
   "eslint(max-lines-per-function)": 1,
@@ -280,9 +355,11 @@
  "src/unlocks.ts": {
   "eslint(complexity)": 1,
   "eslint(max-params)": 1,
+  "floe(no-frame-allocation)": 1,
   "import(no-cycle)": 4,
   "typescript(no-floating-promises)": 1,
-  "typescript(no-misused-promises)": 1
+  "typescript(no-misused-promises)": 1,
+  "typescript(prefer-nullish-coalescing)": 3
  },
  "src/village.ts": {
   "eslint(max-params)": 1
@@ -291,7 +368,11 @@
   "import(no-cycle)": 1
  },
  "test/balance.sim.test.ts": {
+  "typescript(prefer-nullish-coalescing)": 2,
   "vitest(expect-expect)": 1
+ },
+ "test/beach.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
  },
  "test/bot.ts": {
   "eslint(complexity)": 3,
@@ -299,16 +380,39 @@
  },
  "test/capacity.sim.test.ts": {
   "eslint(complexity)": 1,
+  "eslint(max-depth)": 1,
+  "typescript(prefer-nullish-coalescing)": 1,
   "vitest(expect-expect)": 1
  },
+ "test/cloud.test.ts": {
+  "typescript(only-throw-error)": 1
+ },
+ "test/fakeAudio.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
  "test/finishers.test.ts": {
-  "eslint(complexity)": 1
+  "eslint(complexity)": 1,
+  "eslint(max-depth)": 1
+ },
+ "test/offer.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 3
  },
  "test/place.test.ts": {
   "vitest(expect-expect)": 2
  },
+ "test/pooled.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 13
+ },
+ "test/rain.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
  "test/report.test.ts": {
-  "typescript(no-base-to-string)": 1
+  "typescript(no-base-to-string)": 1,
+  "typescript(no-unnecessary-type-assertion)": 3,
+  "typescript(only-throw-error)": 1
+ },
+ "test/ringSound.test.ts": {
+  "typescript(prefer-nullish-coalescing)": 1
  },
  "test/rules/reports.test.ts": {
   "vitest(expect-expect)": 9
@@ -319,13 +423,44 @@
  "test/rules/shame.test.ts": {
   "vitest(expect-expect)": 4
  },
+ "test/setup.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
+ "test/shed.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
+ "test/sound.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
+ "test/spring.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
  "test/stage2.sim.test.ts": {
+  "typescript(prefer-nullish-coalescing)": 2,
   "vitest(expect-expect)": 1
+ },
+ "test/stage3.test.ts": {
+  "eslint(max-depth)": 4
+ },
+ "test/stage3Gong.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 3
+ },
+ "test/stage3Tiles.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 2
  },
  "test/sushi.test.ts": {
   "vitest(expect-expect)": 1
  },
+ "test/ui.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 2
+ },
  "test/underBelt.test.ts": {
   "vitest(expect-expect)": 1
+ },
+ "test/undertow.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
+ },
+ "test/wallOfShame.test.ts": {
+  "typescript(no-unnecessary-type-assertion)": 1
  }
 }

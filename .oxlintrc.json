@@ -73,7 +73,7 @@
     ],
     "max-depth": [
       "error",
-      5
+      4
     ],
     "unicorn/no-thenable": "off",
     "typescript/no-restricted-imports": [
@@ -92,6 +92,10 @@
               "!**/vendor/koota/index"
             ],
             "message": "Import Koota through src/vendor/koota/index."
+          },
+          {
+            "message": "Only src/firebase.ts loads Firebase.",
+            "regex": "^firebase(/|$)"
           }
         ]
       }
@@ -107,9 +111,53 @@
     "vitest/valid-expect": "off",
     "vitest/require-to-throw-message": "off",
     "vitest/require-mock-type-parameters": "off",
-    "vitest/no-conditional-expect": "off"
+    "vitest/no-conditional-expect": "off",
+    "no-self-compare": "error",
+    "no-unreachable-loop": "error",
+    "array-callback-return": "error",
+    "default-param-last": "error",
+    "no-constructor-return": "error",
+    "radix": "error",
+    "preserve-caught-error": "error",
+    "no-alert": "error",
+    "no-eval": "error",
+    "unicorn/no-array-fill-with-reference-type": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/return-await": "error",
+    "typescript/prefer-nullish-coalescing": "error",
+    "import/no-mutable-exports": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "floe/no-frame-allocation": "error",
+    "floe/shader-cache-key": "error"
   },
   "overrides": [
+    {
+      "files": [
+        "src/firebase.ts"
+      ],
+      "rules": {
+        "typescript/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/test/**"
+                ],
+                "message": "Game code must not import test code."
+              },
+              {
+                "group": [
+                  "**/vendor/koota/*",
+                  "!**/vendor/koota/index"
+                ],
+                "message": "Import Koota through src/vendor/koota/index."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": [
         "src/ecs/**",
@@ -197,6 +245,16 @@
                 ],
                 "allowTypeImports": true,
                 "message": "Simulation code must not load view or browser modules. Use `import type`, or move the rule into src/ecs."
+              },
+              {
+                "group": [
+                  "**/test/**"
+                ],
+                "message": "Game code must not import test code."
+              },
+              {
+                "message": "Only src/firebase.ts loads Firebase.",
+                "regex": "^firebase(/|$)"
               }
             ]
           }
@@ -217,8 +275,26 @@
         "typescript/no-unsafe-argument": "off",
         "vitest/no-focused-tests": "error",
         "vitest/no-disabled-tests": "error",
-        "vitest/expect-expect": "error"
+        "vitest/expect-expect": "error",
+        "floe/no-frame-allocation": "off",
+        "typescript/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/vendor/koota/*",
+                  "!**/vendor/koota/index"
+                ],
+                "message": "Import Koota through src/vendor/koota/index."
+              }
+            ]
+          }
+        ]
       }
     }
+  ],
+  "jsPlugins": [
+    "./scripts/lintRules.mjs"
   ]
 }
