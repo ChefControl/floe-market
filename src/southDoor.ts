@@ -34,9 +34,9 @@ import { DESK_PAD } from './office';
 import { player } from './player';
 import { pointAt } from './pointers';
 import { camera, cameraScale, canvasTex, EMOJI, G, mesh } from './render';
-import { save } from './save';
+import { requestSave } from './deviceSave';
 import { chime } from './sfx';
-import { staging } from './stage';
+import { staging } from './stageView';
 import { shot } from './swarm';
 import { d2xz, V } from './util';
 import { viewSize } from './viewSize';
@@ -274,7 +274,7 @@ function end(after: () => void) {
   document.body.classList.remove('way');
   root.hidden = true;
   shot.hide = null; shot.quiet = false;
-  save();
+  requestSave();
   after();
 }
 

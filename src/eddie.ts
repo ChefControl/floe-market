@@ -13,7 +13,7 @@ import { CHIP, currentFight, FIX, fixFee, fixOn, keptHome, nextBoss, setFix } fr
 import { apart, dice } from './kit';
 import { found, level } from './layout';
 import { met } from './meet';
-import { save } from './save';
+import { requestSave } from './deviceSave';
 import { coin } from './sfx';
 import { state } from './uiKit';
 import { V } from './util';
@@ -80,7 +80,7 @@ export function payEddie(c = cut, rng: () => number = Math.random) {
   coin();
   say('Done. We never talked.');
   refresh();
-  save();
+  requestSave();
   return true;
 }
 shake.addEventListener('click', () => payEddie());

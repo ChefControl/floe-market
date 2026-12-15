@@ -31,7 +31,7 @@ import { popIn } from './pop';
 import { canvasTex, type CanvasTex, type Draw, FONT, G, MINCHO, mesh } from './render';
 import { dressCrew } from './ringKitchen';
 import { spotlight } from './spotlight';
-import { staging } from './stage';
+import { staging } from './stageView';
 
 /** Everything here, in the cellar from the start (so it's no furniture of the cellar's to bake: cellar.ts), but empty
  *  until stage 3's first wanted. */

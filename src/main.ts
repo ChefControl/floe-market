@@ -24,7 +24,7 @@ import { initScores } from './scores';
 import { drawMeet, meetCam } from './meet';
 import { drawWay, wayCam } from './southDoor';
 import './settings';
-import { view } from './stage';
+import { view } from './stageView';
 import { newBubbleFrame } from './speech';
 import { drawTutorial } from './tutorial';
 import { hud, keepInSight } from './ui';

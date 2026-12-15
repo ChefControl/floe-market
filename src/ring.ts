@@ -21,15 +21,15 @@ import { built, slideParts, updRingKitchen } from './ringKitchen';
 import { headless } from './headless';
 import { updResto } from './resto';
 import { crowd, react } from './ringSound';
-import { save } from './save';
+import { requestSave } from './deviceSave';
 import { meetPlaying } from './meet';
 import { callFugu, dressDoor, updSouthDoor, wayPlaying } from './southDoor';
 import { chime, fanfare, gong, levelUp } from './sfx';
 import { spotlight } from './spotlight';
-import { staging } from './stage';
+import { staging } from './stageView';
 import { inHall, updSwarm } from './swarm';
 import { popText } from './ui';
-import { showProgress, visibleTiles } from './unlocks';
+import { showProgress, visibleTiles } from './upgradeTiles';
 import { FY } from './util';
 import { addMoney } from './wallet';
 
@@ -64,7 +64,7 @@ on.rushEnd = r => {
   showCard(r, () => { if (r.win) { fanfare(3); chime(); } else levelUp(); });
   // a boss beaten: one more on the stage chip, and what he opened on offer (quietly: the card says what's new)
   if (r.win) { showProgress(); visibleTiles(true); }
-  save();
+  requestSave();
 };
 on.grow = () => {
   showGrowRoom(true);

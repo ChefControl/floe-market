@@ -6,7 +6,7 @@
 import { Box3, type Object3D, type Vector3 } from 'three';
 import { level } from './layout';
 import { player } from './player';
-import { view } from './stage';
+import { view } from './stageView';
 import { V } from './util';
 
 /** Seconds easing over and in, holding on it, and easing back out to the player. */

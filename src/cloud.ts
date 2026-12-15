@@ -9,7 +9,8 @@
 import { firebaseConfig } from './cloud.config';
 import type { StageN } from './layout';
 import { publicName } from './publicName';
-import { deviceStore, isStale, replaceSave, type SaveData } from './save';
+import { deviceStore, isStale, replaceSave } from './deviceSave';
+import type { SaveData } from './save';
 import { toast } from './ui';
 import { money } from './util';
 import { worstBet, type Game } from './worstBet';

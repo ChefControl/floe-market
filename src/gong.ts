@@ -31,7 +31,7 @@ import { epicFx } from './epicFx';
 import { showFace } from './portraits';
 import { CHAMP } from './rikishi';
 import { chime, coinDrop, coinEdge, coinPing, lose, sceneIn, shoveSound, slowSound, swooshSound, throwSound, win } from './sfx';
-import { CELLAR_ZOOM, view } from './stage';
+import { CELLAR_ZOOM, view } from './stageView';
 import { d2xz } from './util';
 
 const $ = (id: string) => document.getElementById(id)!;

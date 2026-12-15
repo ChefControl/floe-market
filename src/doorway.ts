@@ -12,7 +12,7 @@ import { club } from './noir';
 import { player } from './player';
 import { G, mesh } from './render';
 import { bubble } from './speech';
-import { staging, view } from './stage';
+import { staging, view } from './stageView';
 import type { Vector3 } from 'three';
 
 /** The doorman's door's middle, on the restroom's west wall. */

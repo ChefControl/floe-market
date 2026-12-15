@@ -1,3 +1,5 @@
+import { SAVE_KEY, deviceStore, isStale, markStale, onSaveRequest } from './deviceSave';
+export { SAVE_KEY, deviceStore, isStale, replaceSave, wipeSave } from './deviceSave';
 // Progress persistence on the device (cloud.ts syncs it with an account, for players who sign in). Saves are
 // versioned so game updates never reset progress, and a second tab can't overwrite newer progress with an older
 // copy of the game.
@@ -29,8 +31,6 @@ import { learntLessons, loadLessons } from './tutorial';
 import { applyUnlock, redrawTile, syncRingTiles, tiles, updStars } from './unlocks';
 import { wallet } from './wallet';
 
-/** Storage key. The name is historical; the format version lives in the data (`v`). */
-export const SAVE_KEY = 'floe-market-v1';
 /** An unreadable save is copied here before starting over, so it can still be recovered by hand. */
 export const BACKUP_KEY = 'floe-market-backup';
 const VERSION = 7;
@@ -102,18 +102,6 @@ function handsFrom(raw: unknown): Hands {
   return Object.fromEntries(HANDS.map(k => [k, num(h[k])])) as Hands;
 }
 
-/** The one place that touches device storage. */
-export const deviceStore = {
-  read(key = SAVE_KEY) {
-    try { return localStorage.getItem(key); } catch { return null; }
-  },
-  write(data: string, key = SAVE_KEY) {
-    try { localStorage.setItem(key, data); return true; } catch { return false; }
-  },
-  remove(key = SAVE_KEY) {
-    try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
-  },
-};
 
 /** The market's upgrades, and v3's restaurant and its upgrades, for migrating old saves. */
 const MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 'net'];
@@ -199,16 +187,6 @@ export function migrate(raw: unknown): SaveData {
 // ---------- one writer at a time ----------
 /** The save exactly as this tab last read or wrote it. Anything else in storage means another tab saved since. */
 let lastSeen: string | null = null;
-let stale = false;
-export const isStale = () => stale;
-
-/** Another tab owns the save now: stop writing and offer to continue here (which reloads the latest save). */
-function markStale() {
-  if (stale) return;
-  stale = true;
-  document.getElementById('stale')?.removeAttribute('hidden');
-  document.querySelector<HTMLElement>('#stale button')?.focus(); // it's a dialog: keyboards and screen readers go there
-}
 
 /** Asks the browser not to evict our storage when space runs low. Some browsers ask the player. */
 let askedPersist = false;
@@ -224,7 +202,7 @@ const cashSum = (cash: Holder) => cash.all().reduce((s, b) => s + billValue(b), 
 const onCounter = (C: Counter) => C.enabled ? C.stock.n + C.queue.reduce((n, c) => n + c.hands.n, 0) : 0;
 
 export function save() {
-  if (stale) return;
+  if (isStale()) return;
   if (deviceStore.read() !== lastSeen) { markStale(); return; }
   // Count everything mid-air too (flying bills and slices, fish being reeled in, workers' loads, what the chefs
   // are holding, diners' plates), so closing the page at any moment loses nothing.
@@ -406,15 +384,5 @@ export function startAutosave() {
   save();
 }
 
-/** Puts another save in this one's place (a game loaded from the cloud), to be played after a reload. Blocks saves so
- * nothing on the way out writes over it. */
-export function replaceSave(raw: string) {
-  stale = true;
-  deviceStore.write(raw);
-}
 
-/** Erases progress for good (the Restart button). Blocks saves so nothing on the way out writes it back. */
-export function wipeSave() {
-  stale = true;
-  deviceStore.remove();
-}
+onSaveRequest(save);

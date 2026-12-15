@@ -1,3 +1,5 @@
+import { offer, pitchScene } from './offerState';
+export { offer, offerPlaying } from './offerState';
 // Mr. Fugu's offer. Once Floe Sushi is fully built (every stage 2 upgrade bought), a hatch turns up in the dock with a
 // "!" over it, knocking, and an arrow at the edge of the screen points the way. Walking up to it, the screen blinks,
 // the lid lifts a crack, and a pair of shades in the dark under it asks the chef to come back at night. Waiting for
@@ -17,10 +19,10 @@ import { player } from './player';
 import { pointAt } from './pointers';
 import { rainIntensity } from './rain';
 import { camera, cameraScale, scene } from './render';
-import { save } from './save';
+import { requestSave } from './deviceSave';
 import { nightK, setNight, staging } from './stage';
 import { toast } from './ui';
-import { stageBuilt, tiles } from './unlocks';
+import { stageBuilt, tiles } from './upgradeTiles';
 import { d2xz, FY, money, V, type XZ } from './util';
 import { viewSize } from './viewSize';
 
@@ -29,7 +31,6 @@ export const HATCH = V(HATCH_AT.x, FY, HATCH_AT.z);
 const STAND = V(HATCH_AT.x - 0.5, FY, HATCH_AT.z + 2.1);
 
 /** The player's answer so far: 0 hasn't met him, 1 not now, 2 in. Saved. */
-export const offer = { answer: 0 as 0 | 1 | 2 };
 /** The camera's view of the meeting, blended in by `k` (main.ts), a shake for the big moments, and how far it's moved
  *  in: on the crack under the lid (`close`, for the peek), round over the chef's shoulder on him (`near`, for the
  *  reveal), and creeping in on him from there as he talks (`creep`). */
@@ -101,7 +102,6 @@ if (!bass || !context || context.state !== 'running') return;
 }
 onAudio(() => onTick(updBass));
 /** True while he's on: the game's music makes room (music.ts). */
-export const offerPlaying = () => !!show;
 
 // ---------- what he says ----------
 type Fx = 'puff' | 'calm' | 'shake' | 'glint';
@@ -140,9 +140,7 @@ function answers(asked: boolean): Choice[] {
 }
 
 // ---------- the scene ----------
-interface Cue { t: number; run: () => void }
 /** The meeting in progress: its clock, what's coming up, and when the hatch burst open (the smoke and light go by it). */
-let show: { t: number; cues: Cue[]; blast: number | null } | null = null;
 /** What the player is doing: watching, reading a line, or picking an answer. */
 let mode: 'watch' | 'line' | 'pick' = 'watch';
 /** He climbs out of the hatch and drops back in: his height over time. */
@@ -165,7 +163,7 @@ const PEEK = V(HATCH_AT.x - 0.095, FY - 1.085, HATCH_AT.z + 0.12);
 /** The scene's beats, from the first shove (the encounter): the shoves, the blast, him rising, the reveal, his line. */
 const SHOVES = [0.6, 2.0], BLAST = 3.4, RISE = BLAST + 0.7, REVEAL = BLAST + 2.6, TALK = BLAST + 5.0;
 
-const at = (dt: number, run: () => void) => { show?.cues.push({ t: show.t + dt, run }); };
+const at = (dt: number, run: () => void) => { pitchScene.show?.cues.push({ t: pitchScene.show.t + dt, run }); };
 
 /** Can he turn up now? Not in the middle of something else on screen. */
 const free = () => stage.n === 2 && !staging() && rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => $(id).hidden);
@@ -221,7 +219,7 @@ function knock(dt: number) {
 /** Starts a scene: the blinks, and behind the last of them the player before the hatch, the camera on it, its lights
  *  on, and him, out of sight under it. */
 function begin(then: () => void) {
-  show = { t: 0, cues: [], blast: null };
+  pitchScene.show = { t: 0, cues: [], blast: null };
   waiting = false;
   mode = 'watch';
   player.held = true; player.moving = false;
@@ -328,7 +326,7 @@ function encounter(again: boolean) {
     offerCam.shake = i ? 0.12 : 0.06;
   });
   at(BLAST, () => {
-    show!.blast = show!.t;
+    pitchScene.show!.blast = pitchScene.show!.t;
     hatch!.openTo = 1;
     fx!.blast();
     flash();
@@ -347,7 +345,7 @@ export function meet(again = false) {
 
 /** The light out of the hole, the shaft of light over it, his colour and the light from above, through the scene. */
 function light(dt: number) {
-  const h = hatch!, t = show!.t, b = show!.blast === null ? -1 : t - show!.blast;
+  const h = hatch!, t = pitchScene.show!.t, b = pitchScene.show!.blast === null ? -1 : t - pitchScene.show!.blast;
   if (shoveAt) shoveAt.t += dt;
   const s = shoveAt ? shoveCurve(shoveAt.t, shoveAt.amp) : 0;
   h.jolt = b < 0 ? s : 0;
@@ -464,7 +462,7 @@ function ask(cs: Choice[]) {
 function finish(answer: 1 | 2) {
   mode = 'watch';
   offer.answer = Math.max(offer.answer, answer) as 1 | 2;
-  save();
+  requestSave();
   stopMusic();
   climb = { from: fugu!.position.y, to: -1.8, t: 0, dur: 0.5 };
   if (answer === 2) {
@@ -480,7 +478,7 @@ function finish(answer: 1 | 2) {
 /** Back to the game. */
 function leave(news: string) {
   closeTo = 0;
-  show = null; mode = 'watch'; climb = null; shoveAt = null;
+  pitchScene.show = null; mode = 'watch'; climb = null; shoveAt = null;
   if (fugu) { scene.remove(fugu); fugu.shade(1); fugu.stare(false); fugu.gaze = 0; fugu.steady = false; }
   if (hatch) {
     hatch.lift.visible = false; hatch.peekTo = 0; hatch.jolt = 0;
@@ -514,7 +512,7 @@ export function updOffer(dt: number) {
     setNight(dusk.from + (dusk.to - dusk.from) * ease(k));
     if (k >= 1) dusk = null;
   }
-  if (!show) {
+  if (!pitchScene.show) {
     offerCam.k = Math.max(0, offerCam.k - dt);
     const d = d2xz(player.g.position, HATCH);
     const clear = offer.answer === 0 ? CLEAR : ON + 0.4;
@@ -532,11 +530,11 @@ export function updOffer(dt: number) {
     } else standT = 0;
     return;
   }
-  show.t += dt;
+  pitchScene.show.t += dt;
   updBass();
-  for (const c of show.cues.filter(c => c.t <= show!.t)) { show.cues.splice(show.cues.indexOf(c), 1); c.run(); }
+  for (const c of pitchScene.show.cues.filter(c => c.t <= pitchScene.show!.t)) { pitchScene.show.cues.splice(pitchScene.show.cues.indexOf(c), 1); c.run(); }
   // (a cue may have ended the scene: "Not now")
-  if (!show || !fugu) return;
+  if (!pitchScene.show || !fugu) return;
   if (climb) {
     climb.t += dt;
     const k = Math.min(1, climb.t / climb.dur);
@@ -611,7 +609,7 @@ export function loadOffer(answer: number) {
 if (stage3On()) placeHatch();
 
 window.addEventListener('keydown', e => {
-  if (!show) return;
+  if (!pitchScene.show) return;
   if (mode === 'line' && [' ', 'Enter', 'z', 'Z'].includes(e.key)) { e.preventDefault(); advance(); }
   if (mode === 'pick' && e.key.startsWith('Arrow')) {
     const bs = [...pickEl.children] as HTMLElement[];
@@ -620,5 +618,5 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('pointerdown', e => {
-  if (show && mode === 'line' && !(e.target as Element).closest?.('button')) advance();
+  if (pitchScene.show && mode === 'line' && !(e.target as Element).closest?.('button')) advance();
 });

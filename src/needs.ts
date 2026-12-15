@@ -6,7 +6,7 @@ import { drawNeed, type OrderIcon } from './bubble';
 import { pileHasRoom } from './fishing';
 import { canvasTex, scene } from './render';
 import { fishTray, ricePot, sushi } from './restaurant';
-import { staging } from './stage';
+import { staging } from './stageView';
 import { PAD } from './stations';
 import { FY } from './util';
 

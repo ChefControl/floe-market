@@ -26,7 +26,7 @@ import { collideRoulette, enableRoulette, updRoulette } from './rouletteTable';
 import { shipHorn } from './sfx';
 import { collideSlots, updSlots } from './slotMachine';
 import { SPOT, spotlight } from './spotlight';
-import { staging } from './stage';
+import { staging } from './stageView';
 import { FY, V, type XZ } from './util';
 import { openQuayGap, planks } from './world';
 

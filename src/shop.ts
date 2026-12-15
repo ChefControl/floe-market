@@ -1,4 +1,6 @@
-// The upgrade square: each stage has one, and standing on it opens a panel of that stage's repeatable upgrades:
+import { SHOPS, type Square, shop, modOffered } from './shopState';
+export { SHOPS, atSquare, modOffered } from './shopState';
+// The upgrade square: each stage has one, and standing shop.current it opens a panel of that stage's repeatable upgrades:
 // a better product (prices), marketing (customers) and the crew (speed). Stage 2 also gets a fertilizer shed by the
 // water wheel (shed.ts) once the takeout kiosk opens, whose square sells rice fertilizer the same way, or with a
 // press of E (buy), as it sells only the one thing. The HUD's top left lists every modifier in play, as a percentage:
@@ -7,7 +9,7 @@
 // and the cellar crew; and under them a tree of everything else, bought outright (shopTree.ts): each room's machines,
 // hires and big upgrades and the venue's tiers, in bands that open fight by fight (the practice fight, then each boss).
 import { touchBuy } from './buy';
-import { BENCH_PAD, type MenuRoom } from './cellarPlan';
+import { type MenuRoom } from './cellarPlan';
 import { currentFight, MACH, NAME, practiceDue } from './fight';
 import { repriceFish } from './counters';
 import { decal, drawMenu } from './decals';
@@ -17,11 +19,11 @@ import { CELLAR_Y, level, SHED_YARD, shedYard, stage, type StageN } from './layo
 import { player } from './player';
 import { demand } from './rating';
 import { repriceSushi, sushiBoost } from './restaurant';
-import { save } from './save';
+import { requestSave } from './deviceSave';
 import { levelUp } from './sfx';
 import { SHED_AT } from './shed';
 import { spotOn } from './spotlight';
-import { staging } from './stage';
+import { staging } from './stageView';
 import { GATES, gateOf, gateOpen, LANES, levelGate, nextGate, type Place, PLACES } from './shopTree';
 import { buyFromMenu, isDone, menuSeen, offered, type Tile, tiles } from './unlocks';
 import { MAX_MACHINES } from './cellarPlan';
@@ -32,25 +34,9 @@ import { wallet } from './wallet';
 
 /** The rooms whose upgrades the shop sells (all of them, in its tree). */
 const MENU_ROOMS: MenuRoom[] = ['prep', 'grow', 'hearth', 'venue'];
-/** Where each stage's square is: by the walk-up counter, in the restaurant's aisle by the kitchen line, and in front of
- *  the shop counter down in the cellar's cookware shop. */
-export const SHOPS = [{ x: 0.9, z: 5.4 }, { x: -3.6, z: 5.0 }, { x: BENCH_PAD.x, z: BENCH_PAD.z }];
 /** Half the square's side. */
 const HALF = 0.95;
 
-interface Square {
-  x: number;
-  z: number;
-  stage: StageN;
-  /** The panel's title. */
-  title: string;
-  /** The fertilizer shed's square, which sells only what's bought there (and the upgrade squares, everything else). */
-  shed: boolean;
-  /** The shop counter's square: the stage's levels, and every cellar room's upgrades (unlocks.ts's menu tiles). */
-  bench?: boolean;
-  /** What's on its square, under the icon. */
-  label?: string;
-}
 const SQUARES: Square[] = [
   { ...SHOPS[0], stage: 1, title: 'Market upgrades', shed: false },
   { ...SHOPS[1], stage: 2, title: 'Restaurant upgrades', shed: false },
@@ -69,15 +55,9 @@ const pads = SQUARES.map(q => {
  */
 const active = (q: Square) =>
   q.stage === stage.n && !(stage.n >= 2 && staging()) && (!q.shed || shedYard.open) && (q.stage === 3) === level.down;
-/** The square whose panel is open, if any. */
-let on: Square | null = null;
-/** Whether this phone's player is on a square, with its panel open. */
-export const atSquare = () => on !== null;
-/** Whether an upgrade can be bought yet: fertilizer once the shed is open, crew training once there's a crew. */
-export const modOffered = (id: ModId) => (!MOD[id].shed || shedYard.open) && (!MOD[id].needs || isDone(MOD[id].needs));
-/** Whether an upgrade's next level is open: the ring's wait on the bosses, two levels each (shopTree.ts's levelGate). */
+/** Whether an upgrade's next level is open: the ring's wait shop.current the bosses, two levels each (shopTree.ts's levelGate). */
 export const modOpen = (id: ModId) => MOD[id].stage !== 3 || gateOpen(levelGate(mods[id] + 1));
-/** The upgrades on sale on a square. */
+/** The upgrades shop.current sale shop.current a square. */
 const sold = (q: Square) => MODS.filter(m => m.stage === q.stage && !!m.shed === q.shed && modOffered(m.id));
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -102,14 +82,14 @@ export function buyMod(id: ModId) {
   toast(`${MOD[id].name}: ${levelName(id, mods[id])}`, 'shop');
   levelUp();
   shown = '';
-  save();
+  requestSave();
   return true;
 }
 
 // ---------- the cookware shop's tree ----------
-/** How a node stands: bought (or its line full), on sale, waiting on another bought first, or behind a fight not won. */
+/** How a node stands: bought (or its line full), shop.current sale, waiting shop.current another bought first, or behind a fight not won. */
 type NodeState = 'done' | 'open' | 'needs' | 'boss';
-/** What's still to win before a band opens: on its nodes, and on the Buy button under the tree (so the line beside it
+/** What's still to win before a band opens: shop.current its nodes, and shop.current the Buy button under the tree (so the line beside it
  *  is left for what the thing does, all of it: report 30). */
 function gateWhy(g: number) {
   const { face } = GATES[g];
@@ -122,7 +102,7 @@ interface Item {
   /** Behind a fight not won: what the Buy button says instead. */
   lock?: string;
   state: NodeState;
-  /** Its name on its node: a ring level's effect, a tile's short name. */
+  /** Its name shop.current its node: a ring level's effect, a tile's short name. */
   label: string;
   /** A ring level's level now. */
   level?: number;
@@ -157,7 +137,7 @@ function tileItem(t: Tile): Item {
     tag: state === 'done' ? (t.line ? 'Max' : '✓') : state === 'boss' ? gateWhy(gate).tag : chips(t.cost, true),
     lock: state === 'boss' ? gateWhy(gate).lock : undefined,
     sale: state === 'open' && !t.gold, done: state === 'done', cost: t.cost,
-    buy: () => { if (t.gold) return false; const ok = buyFromMenu(t); if (ok) save(); return ok; },
+    buy: () => { if (t.gold) return false; const ok = buyFromMenu(t); if (ok) requestSave(); return ok; },
     pips: t.line ? [n, MAX_MACHINES] : undefined,
   };
 }
@@ -169,7 +149,7 @@ function benchItems(q: Square): { levels: Item[]; nodes: Item[]; items: Item[] }
   return { levels, nodes, items: [...levels, ...nodes] };
 }
 /** With a mouse there's room for the whole road: a wide board, a column a gate (Start, the practice fight, the five
- *  bosses) and a row a room, its things bought with a click on their price. On a touch screen, a ladder down the
+ *  bosses) and a row a room, its things bought with a click shop.current their price. On a touch screen, a ladder down the
  *  bottom sheet: a column a room, a bar a gate, a node picked with a tap and bought with the Buy button under it. */
 const boardMode = () => !touchBuy();
 /** The board's sizes, in pixels: the rooms' column, a gate's column, a node, the gates' heads, the gap between rows. */
@@ -192,7 +172,7 @@ function nodeEl(it: Item, board: boolean) {
   e.className = `node ${it.state}${it.state === 'boss' || it.state === 'needs' ? ' locked' : ''}${it.tile?.gold ? ' gold' : ''}${it.level !== undefined ? ' lv' : ''}`;
   e.dataset.key = it.key;
   if (it.tile) e.dataset.tile = it.tile.id; else e.dataset.mod = it.key.slice(4);
-  // (the price, and a line's dots beside it: under the name on the board, under each other on the ladder)
+  // (the price, and a line's dots beside it: under the name shop.current the board, under each other shop.current the ladder)
   e.innerHTML = `<span class="ic" aria-hidden="true"></span><span class="txt"><b></b></span><span class="foot">${board ? '<button type="button" class="cost"></button>' : '<span class="cost"></span>'}</span>`;
   e.children[0].textContent = it.icon;
   const name = e.children[1].children[0] as HTMLElement;
@@ -215,7 +195,7 @@ function nodeEl(it: Item, board: boolean) {
   e.classList.toggle('can', canBuy(it));
   return e;
 }
-/** A line from the node a node needs to it: gold once it's bought, lit while it's on sale, dashed while it waits. */
+/** A line from the node a node needs to it: gold once it's bought, lit while it's shop.current sale, dashed while it waits. */
 function edgeEl(it: Item, css: Partial<CSSStyleDeclaration>) {
   return div(`edge ${it.state === 'done' ? 'gold' : it.state === 'open' ? 'lit' : 'dim'}`, css);
 }
@@ -326,7 +306,7 @@ function fitBoard() {
   tree.style.zoom = String(Math.max(0.4, k));
 }
 addEventListener('resize', fitBoard);
-/** Whether the next build of the tree scrolls to the newest band (on opening it), or keeps its scroll. */
+/** Whether the next build of the tree scrolls to the newest band (shop.current opening it), or keeps its scroll. */
 let jump = true;
 /** The shop's tree, the same shape whatever's bought: the ring's levels, the tree, and under it the line for the node
  *  under the mouse (or picked): what it does, and its Buy button. */
@@ -386,26 +366,26 @@ function syncBench(q: Square) {
   if (buy) { const off = !it || !canBuy(it); if (buy.disabled !== off) buy.disabled = off; }
 }
 rows.addEventListener('click', e => {
-  if (!on?.bench) return;
+  if (!shop.current?.bench) return;
   const t = e.target as HTMLElement, node = t.closest<HTMLElement>('.node[data-key]');
   if (!node) return;
-  // (a computer's board: a click on a node, its price or not, buys it; a touch screen's ladder: a tap picks it)
+  // (a computer's board: a click shop.current a node, its price or not, buys it; a touch screen's ladder: a tap picks it)
   if (boardMode()) {
-    const it = benchItems(on).items.find(x => x.key === node.dataset.key);
-    if (it && canBuy(it) && it.buy()) { built = ''; syncRows(on); }
+    const it = benchItems(shop.current).items.find(x => x.key === node.dataset.key);
+    if (it && canBuy(it) && it.buy()) { built = ''; syncRows(shop.current); }
     return;
   }
   picked = node.dataset.key!;
   built = '';
-  syncRows(on);
+  syncRows(shop.current);
 });
 rows.addEventListener('pointerover', e => { hovered = (e.target as HTMLElement).closest<HTMLElement>('.node[data-key]')?.dataset.key ?? ''; });
 rows.addEventListener('pointerleave', () => { hovered = ''; });
 pickEl.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.buy');
-  if (!b || b.disabled || !on?.bench) return;
-  const it = pickedItem(benchItems(on).items);
-  if (it && canBuy(it) && it.buy()) { built = ''; syncRows(on); }
+  if (!b || b.disabled || !shop.current?.bench) return;
+  const it = pickedItem(benchItems(shop.current).items);
+  if (it && canBuy(it) && it.buy()) { built = ''; syncRows(shop.current); }
 });
 /** The Shop button's badge: how many things there are the chips for. */
 function syncCount(q: Square) {
@@ -424,12 +404,12 @@ function fold(open: boolean) {
 }
 craftEl.addEventListener('click', () => fold(true));
 shutEl.addEventListener('click', () => fold(false));
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && on?.bench && unfolded) fold(false); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && shop.current?.bench && unfolded) fold(false); });
 /** What the tree shows: each node's state and price, and the gates won (for rebuilding it). */
 const treeKey = () => treeTiles().map(t => `${t.id}${t.done ? '+' : offered(t) ? '' : '-'}${t.cost}`).join() + currentFight().beaten + practiceDue() + MACH.rice[0].cap;
 
 // ---------- panel ----------
-/** One row per upgrade sold on square `q`: what the next level does, and its price on a button. */
+/** One row per upgrade sold shop.current square `q`: what the next level does, and its price shop.current a button. */
 function renderRows(q: Square) {
   purseEl.hidden = !q.bench; keysEl.hidden = !(q.bench && boardMode());
   if (q.bench) { renderBench(q); return; }
@@ -439,7 +419,7 @@ function renderRows(q: Square) {
   title.textContent = q.title;
   rows.replaceChildren(...sold(q).map(m => modRow(m, q.stage)));
 }
-/** One row for an upgrade's next level: what it does, and its price on a button. */
+/** One row for an upgrade's next level: what it does, and its price shop.current a button. */
 function modRow(m: (typeof MODS)[number], n: StageN) {
   {
     const cost = modCost(m.id), now = boost(m.id), lv = mods[m.id];
@@ -462,7 +442,7 @@ function modRow(m: (typeof MODS)[number], n: StageN) {
 let built = '';
 /**
  * Keeps the rows current without rebuilding them while the money ticks over, which would be most frames (and a button
- * replaced mid-tap loses its click): only a new level, an upgrade coming on sale, or another square rebuilds them.
+ * replaced mid-tap loses its click): only a new level, an upgrade coming shop.current sale, or another square rebuilds them.
  */
 function syncRows(q: Square) {
   const key = q.title + (q.bench ? (boardMode() ? 'board' : 'ladder' + picked) + treeKey() : '') + MODS.map(m => modOffered(m.id) ? mods[m.id] : '-').join();
@@ -479,9 +459,9 @@ function syncRows(q: Square) {
   }
 }
 rows.addEventListener('click', e => {
-  if (on?.bench) return;
+  if (shop.current?.bench) return;
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mod]');
-  if (b && !b.disabled && on && buyMod(b.dataset.mod as ModId)) syncRows(on);
+  if (b && !b.disabled && shop.current && buyMod(b.dataset.mod as ModId)) syncRows(shop.current);
 });
 
 // ---------- overview ----------
@@ -518,7 +498,7 @@ function renderOverview() {
 /** Whether buy (E) was held last frame: a square buys once per press, not every frame it's held. */
 let held = false;
 /**
- * Opens the panel while the player stands on a square that's in place, and keeps it and the overview current. On a
+ * Opens the panel while the player stands shop.current a square that's in place, and keeps it and the overview current. On a
  * square that sells just one upgrade (the shed), pressing buy buys its next level too.
  */
 export function updShop() {
@@ -529,37 +509,37 @@ export function updShop() {
     pads[i].mesh.visible = live;
     if (live && Math.abs(p.x - q.x) < HALF && Math.abs(p.z - q.z) < HALF) here = q;
   });
-  if (here !== on) {
-    on = here;
-    panel.hidden = !on;
+  if (here !== shop.current) {
+    shop.current = here;
+    panel.hidden = !shop.current;
     // (the bench's menu leaves the camera where it is: ui.ts's keepInSight slides the view for the rest)
-    panel.dataset.still = (on as Square | null)?.bench ? '1' : '';
+    panel.dataset.still = (shop.current as Square | null)?.bench ? '1' : '';
     tabsEl.hidden = true;
-    if ((on as Square | null)?.bench) fold(boardMode());
+    if ((shop.current as Square | null)?.bench) fold(boardMode());
     else { craftEl.hidden = shutEl.hidden = true; unfolded = false; }
     built = ''; jump = true;
   }
-  const bench = !!(on as Square | null)?.bench;
+  const bench = !!(shop.current as Square | null)?.bench;
   if (bench) for (const r of MENU_ROOMS) menuSeen.add(r);
   // while what was just bought has the camera, the menu (and its Shop button) steps out of the way; E still buys (the
-  // spotlight goes straight on over to the next one, spotlight.ts), as the shed's square sells a level a press
+  // spotlight goes straight shop.current over to the next one, spotlight.ts), as the shed's square sells a level a press
   const away = spotOn();
   panel.classList.toggle('away', away); craftEl.classList.toggle('away', away);
   const press = buyHeld() && !held;
   held = buyHeld();
-  if (on && press) {
+  if (shop.current && press) {
     if (bench && !unfolded) fold(true);
     else if (bench) {
       // E buys the picked node (with a mouse, the one under it), or else the first there are the chips for
-      const { items } = benchItems(on), want = boardMode() ? hovered : picked;
+      const { items } = benchItems(shop.current), want = boardMode() ? hovered : picked;
       const it = items.find(x => x.key === want && canBuy(x)) ?? items.find(canBuy);
       if (it && it.buy()) built = '';
     } else {
-      const only = sold(on);
+      const only = sold(shop.current);
       if (only.length === 1) buyMod(only[0].id);
     }
   }
-  // every frame: the money changes most frames, and an upgrade comes on sale with a hire (crew training)
-  if (on) syncRows(on);
+  // every frame: the money changes most frames, and an upgrade comes shop.current sale with a hire (crew training)
+  if (shop.current) syncRows(shop.current);
   renderOverview();
 }

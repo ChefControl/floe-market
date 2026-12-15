@@ -40,7 +40,7 @@ import { player } from './player';
 import { popIn } from './pop';
 import { updRestoSound } from './restoSound';
 import { spotBusy, spotlight } from './spotlight';
-import { staging } from './stage';
+import { staging } from './stageView';
 import { canvasTex, FONT, G, MINCHO, mesh } from './render';
 import { bubble } from './speech';
 import { popText } from './ui';

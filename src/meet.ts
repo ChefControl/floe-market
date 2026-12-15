@@ -13,8 +13,8 @@ import { cardUp } from './gong';
 import { found, level } from './layout';
 import { player } from './player';
 import { camera, cameraScale } from './render';
-import { save } from './save';
-import { staging } from './stage';
+import { requestSave } from './deviceSave';
+import { staging } from './stageView';
 import { wayPlaying } from './southDoor';
 import { d2xz, V } from './util';
 import { viewSize } from './viewSize';
@@ -119,7 +119,7 @@ function end() {
   root.hidden = true;
   document.body.classList.remove('meet');
   family[k].talking = false;
-  save();
+  requestSave();
 }
 /** A tap or a key: the rest of the line at once, or on to the next (or, after the last, back to the game). */
 export function advanceMeet() {

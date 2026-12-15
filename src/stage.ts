@@ -1,3 +1,5 @@
+import { CELLAR_ZOOM, staging, view, transition, type Anim, type Axis } from './stageView';
+export { CELLAR_ZOOM, staging, view } from './stageView';
 // The stage-ups. Stage 2: the moment the fish market becomes Floe Sushi. A banner and confetti, the camera pulls back
 // over the whole map, the stage 1 counters and fences come down, the restaurant and the farm pop up piece by piece,
 // and day turns to dusk with the lanterns lit. Stage 3: the player follows Mr. Fugu down the hatch, the screen goes
@@ -111,7 +113,6 @@ function cellarSky() {
 
 // ---------- the levels ----------
 /** The camera's distance down in the cellar, which is smaller than the restaurant's map. */
-export const CELLAR_ZOOM = 1.1;
 /** Puts the player on a level: the cellar (stage 3) or the world above, with its light, lamps and camera. */
 export function setLevel(down: boolean) {
   level.down = down;
@@ -170,29 +171,16 @@ export function updLadder(dt: number) {
   linger += dt;
   if (linger >= LINGER) { linger = 0; climb(!level.down); }
 }
-// ---------- camera ----------
-/**
- * How far the camera sits back (1 = stage 1), and how much it looks at `focus` instead of the player; `close` brings it
- * in for a moment over a new upgrade (spotlight.ts); `snap` has it go straight to the player (up or down the ladder);
- * `shake` shakes it, for a big hit in the ring seen from the watch spot (gong.ts).
- */
-export const view = { zoom: 1, k: 0, focus: V(-5, 0, 6), close: 1, snap: false, shake: 0 };
 /** Stage 2's map is bigger, so the camera sits a little further back. */
 export const STAGE2_ZOOM = 1.2;
 /** How far back the camera pulls to show the whole map during the stage-up. */
 const OVERVIEW = 2.6;
 
 // ---------- timeline ----------
-type Axis = 'all' | 'y' | 'x';
-interface Anim { o: Object3D; t0: number; out: boolean; axis: Axis }
-interface Cue { t: number; run: () => void }
-let fx: { t: number; anims: Anim[]; cues: Cue[]; kind: 2 | 3 } | null = null;
 const ease = (k: number) => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 const back = (k: number) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
 const clamp01 = (k: number) => Math.min(1, Math.max(0, k));
 const OUT_DUR = 0.45, IN_DUR = 0.55, END = 6.6, END3 = 6.2;
-/** The stage-up is playing. */
-export const staging = () => fx !== null;
 
 function setScale(o: Object3D, s: number, axis: Axis) {
   s = Math.max(0.001, s);
@@ -203,19 +191,19 @@ function setScale(o: Object3D, s: number, axis: Axis) {
 
 /** Advances the stage-up, if one is playing. */
 export function updStage(dt: number) {
-  if (!fx) return;
+  if (!transition.active) return;
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const t = fx.t += reduce ? dt * 3 : dt;
-  for (const a of fx.anims) {
+  const t = transition.active.t += reduce ? dt * 3 : dt;
+  for (const a of transition.active.anims) {
     const k = clamp01((t - a.t0) / (a.out ? OUT_DUR : IN_DUR));
     setScale(a.o, a.out ? 1 - ease(k) : back(k), a.axis);
     if (a.out && k >= 1) a.o.visible = false;
   }
-  const cues = fx.cues.filter(c => t >= c.t);
-  fx.cues = fx.cues.filter(c => t < c.t);
+  const cues = transition.active.cues.filter(c => t >= c.t);
+  transition.active.cues = transition.active.cues.filter(c => t < c.t);
   for (const c of cues) c.run();
-  if (fx.kind === 3) {
-    if (t >= END3) fx = null;
+  if (transition.active.kind === 3) {
+    if (t >= END3) transition.active = null;
     return;
   }
   setMood(ease(clamp01((t - 1.4) / 2.6)));
@@ -223,7 +211,7 @@ export function updStage(dt: number) {
   const pull = t < 4.4 ? ease(clamp01((t - 0.3) / 2.0)) : 1 - ease(clamp01((t - 4.4) / 2.0));
   view.k = pull;
   view.zoom = lerp(t < 2.2 ? 1 : STAGE2_ZOOM, OVERVIEW, pull);
-  if (t >= END) { fx = null; view.k = 0; view.zoom = STAGE2_ZOOM; }
+  if (t >= END) { transition.active = null; view.k = 0; view.zoom = STAGE2_ZOOM; }
 }
 
 /** A wider, sharper shadow map for stage 2's bigger view. */
@@ -287,7 +275,7 @@ export function enterStage2(silent: boolean, onMove = () => {}) {
     anims.push({ o, t0, out: false, axis });
     t0 += step;
   }
-  fx = {
+  transition.active = {
     t: 0, anims, kind: 2,
     cues: [
       { t: 0, run: () => { banner('Stage 1 complete', 'Fish Market'); confetti(); fanfare(1); } },
@@ -295,8 +283,8 @@ export function enterStage2(silent: boolean, onMove = () => {}) {
       {
         t: 1.4, run: () => {
           swap(); move();
-          fx!.anims = fx!.anims.filter(a => !(movers as Object3D[]).includes(a.o));
-          for (const o of movers) { o.visible = true; setScale(o, 0, 'all'); fx!.anims.push({ o, t0: 3.2, out: false, axis: 'all' }); }
+          transition.active!.anims = transition.active!.anims.filter(a => !(movers as Object3D[]).includes(a.o));
+          for (const o of movers) { o.visible = true; setScale(o, 0, 'all'); transition.active!.anims.push({ o, t0: 3.2, out: false, axis: 'all' }); }
         },
       },
       { t: 1.7, run: () => banner(null) },
@@ -321,7 +309,7 @@ export function enterStage3(silent: boolean) {
   wallet.money = 0;
   openCellar();
   player.held = true; player.moving = false;
-  fx = {
+  transition.active = {
     t: 0, anims: [], kind: 3,
     cues: [
       { t: 0, run: () => { banner('Stage 2 complete', 'Floe Sushi'); confetti(); fanfare(2); } },
@@ -369,7 +357,7 @@ export function finishStage3(silent: boolean) {
   const till = front.till;
   if (till) { addMoney(till); front.till = 0; }
   if (silent) return;
-  fx = {
+  transition.active = {
     t: 0, anims: [], kind: 3,
     cues: [
       { t: 0, run: () => { banner('Stage 3 complete', 'The Dohyo Below'); confetti(); fanfare(3); react('upset'); } },

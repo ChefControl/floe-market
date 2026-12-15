@@ -31,13 +31,13 @@ import { eighth as korkiEighth, KORKI_STEPS, KORKI_TUNE, korkiLevel, playKorki }
 import { aboard, casinoBoat, level, SHIP, stage } from './layout';
 import { eighth as loungeEighth, LOUNGE, LOUNGE_STEPS, loungeLevel, loungeMix, playLounge } from './lounge';
 import { club, eighth as noirEighth, NOIR, NOIR_STEPS, noirLevel, noirMix, playNoir } from './noir';
-import { offerPlaying } from './offer';
+import { offerPlaying } from './offerState';
 import { potFading, potPlaying } from './potMusic';
 import { rainSongK } from './rain';
 import { eighth as rainEighth, RAIN_STEPS, RAIN_TUNE, rainLevel, playRain } from './rainTune';
 import { current, type Season } from './season';
-import { staging } from './stage';
-import { stageProgress } from './unlocks';
+import { staging } from './stageView';
+import { stageProgress } from './upgradeTiles';
 import type { XZ } from './util';
 
 // ---------- harmony ----------
