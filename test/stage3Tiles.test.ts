@@ -523,7 +523,7 @@ describe("the workshop's crafting bench", () => {
     for (const key of keys) {
       $('shopRows').querySelector<HTMLElement>(`.node[data-key="${key}"]`)!.dispatchEvent(new Event('pointerover', { bubbles: true }));
       g.run(0.05);
-      const line = $('shopPick').&!.children[1].textContent, buy = $('shopPick').&!.textContent;
+      const line = $('shopPick').querySelector('.what')!.children[1].textContent, buy = $('shopPick').querySelector('.buy')!.textContent;
       expect(words(line), `${key}: ${line}`).toBeLessThanOrEqual(8);
       // (no fight in the line: that's on the button, the boss's face)
       expect(line, key).not.toMatch(/first:|Beat /);
