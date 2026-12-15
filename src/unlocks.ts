@@ -1,3 +1,5 @@
+import { equipPlayer, PADS, visible, offered as available, buyMenu, near, shopPad, SQUARE_HALF } from './ecs/commerce';
+import { gameSession } from './ecs/session';
 import {cellarShop} from './ecs/cellarShop';
 import {system} from './fight';
 import {Gear,gear,gearTurn} from './ecs/fishing';
@@ -26,7 +28,7 @@ import { enableKorki, KORKI } from './korki';
 import { unlockFx } from './fx';
 import { casinoBoat, GAMES, HATCH_AT, stage, TERRACES, type StageN } from './layout';
 import { buildNet, buildTurret, type Turret } from './machines';
-import { player } from './player';
+import { player, playerPosition } from './player';
 import { offer } from './offer';
 import { pointAt } from './pointers';
 import { popIn } from './pop';
@@ -43,7 +45,7 @@ import { enterStage2, enterStage3, finishStage3, staging } from './stage';
 import { showStage, toast, type TipContent } from './ui';
 import { chips, FY, price, V } from './util';
 import { MAX_MACHINES, type MenuRoom, ROOM_MENUS } from './cellarPlan';
-import { debit, wallet } from './wallet';
+
 
 export type UnlockId =
   | 'pack' | 'turret' | 'roulette' | 'runner' | 'boots' | 'sled' | 'runner2' | 'net' | 'runner3' | 'sushi'
@@ -110,17 +112,17 @@ function ring(id: UnlockId, x: number, z: number, icon: string, name: string, de
 // The price list. Upgrades roughly double in price each time, and stage 2 starts about ten times higher than
 // stage 1 (see economy.ts; the repeatable price, marketing and crew upgrades are on the upgrade squares, shop.ts).
 const UNLOCKS: Unlock[] = [
-  { id: 'pack', cost: 30, x: -1.3, z: 6.0, icon: '🎒', name: 'Bigger arms', desc: 'Carry 14 things at once', stage: 1 },
-  { id: 'turret', cost: 90, x: -6.0, z: -3.3, icon: '🎯', name: 'Auto harpoon', desc: 'Keeps catching fish while you are away', stage: 1 },
+  { id: 'pack', cost: 30, ...PADS.pack, icon: '🎒', name: 'Bigger arms', desc: 'Carry 14 things at once', stage: 1 },
+  { id: 'turret', cost: 90, ...PADS.turret, icon: '🎯', name: 'Auto harpoon', desc: 'Keeps catching fish while you are away', stage: 1 },
   // by the gap in the west fence the jetty goes out through, so the jetty builds out from where you stand; a ticket
   // aboard, not the boat: the casino isn't yours, so its takings aren't either (report 24)
-  { id: 'roulette', cost: 150, x: -6.3, z: -1.2, icon: '🎟️', name: 'Casino boat ticket', desc: 'Board Lady Luck and play roulette', stage: 1 },
-  { id: 'runner', cost: 300, x: -4.0, z: 3.6, icon: '🏃', name: 'Hire a runner', desc: 'Carries fish from the pile to your counters', stars: 3.5, stage: 1 },
-  { id: 'boots', cost: 500, x: -6.0, z: 6.2, icon: '🥾', name: 'Snow boots', desc: 'Walk faster', stage: 1 },
-  { id: 'sled', cost: 900, x: 6.55, z: -1.0, icon: '🚗', name: 'Drive-up window', desc: 'Drivers on the road buy fish in bulk, for half as much again', stars: 3.8, stage: 1 },
-  { id: 'runner2', cost: 1200, x: -4.0, z: 3.6, icon: '🏃', name: 'Second runner', desc: 'Another runner carrying fish to your counters', stars: 3.9, needs: 'runner', stage: 1 },
-  { id: 'net', cost: 1600, x: -1.9, z: -4.4, icon: '🥅', name: 'Ice net', desc: 'Hauls in fish nonstop', stars: 4.0, stage: 1 },
-  { id: 'sushi', cost: 12000, x: -1.6, z: 1.4, icon: '🏯', name: 'Open Floe Sushi', desc: 'Stage 2: rebuild the market as a sushi restaurant, with rice terraces to the west', stage: 1, gold: true },
+  { id: 'roulette', cost: 150, ...PADS.roulette, icon: '🎟️', name: 'Casino boat ticket', desc: 'Board Lady Luck and play roulette', stage: 1 },
+  { id: 'runner', cost: 300, ...PADS.runner, icon: '🏃', name: 'Hire a runner', desc: 'Carries fish from the pile to your counters', stars: 3.5, stage: 1 },
+  { id: 'boots', cost: 500, ...PADS.boots, icon: '🥾', name: 'Snow boots', desc: 'Walk faster', stage: 1 },
+  { id: 'sled', cost: 900, ...PADS.sled, icon: '🚗', name: 'Drive-up window', desc: 'Drivers on the road buy fish in bulk, for half as much again', stars: 3.8, stage: 1 },
+  { id: 'runner2', cost: 1200, ...PADS.runner2, icon: '🏃', name: 'Second runner', desc: 'Another runner carrying fish to your counters', stars: 3.9, needs: 'runner', stage: 1 },
+  { id: 'net', cost: 1600, ...PADS.net, icon: '🥅', name: 'Ice net', desc: 'Hauls in fish nonstop', stars: 4.0, stage: 1 },
+  { id: 'sushi', cost: 12000, ...PADS.sushi, icon: '🏯', name: 'Open Floe Sushi', desc: 'Stage 2: rebuild the market as a sushi restaurant, with rice terraces to the west', stage: 1, gold: true },
   // Stage 2's money is ten times stage 1's (a plate sells for $300), so its prices are too. The farmer comes straight
   // after the terrace, so rice is carried by hand only for the first few minutes: from then on the runners carry it in
   // whenever the kitchen line is shorter of rice than fish. More room for diners comes before each terrace, so rice
@@ -129,22 +131,22 @@ const UNLOCKS: Unlock[] = [
   { id: 'paddy', cost: 5000, ...onTerrace(0), z: -1.4 /* north of the starting patch */, icon: '🌾', name: 'Rice terrace', desc: 'Plant the rest of the bottom terrace round your patch: three times the rice', stage: 2 },
   // out on the deck by the west end of the kitchen line, where rice comes in from the farm door: in the open (the
   // restaurant's west wall and roof hide the farm path from most of the room) and passed on every trip for rice
-  { id: 'farmer', cost: 8000, x: -6.4, z: 0.6, icon: '🧑‍🌾', name: 'Hire a farmer', desc: 'Harvests the terraces onto a stack on the path, and your runners carry it in', needs: 'paddy', stage: 2 },
-  { id: 'seats', cost: 15000, x: -8.0, z: 9.0, icon: '🪑', name: 'More seats', desc: 'Eight more seats at the bar', stars: 3.6, stage: 2 },
-  { id: 'chef', cost: 30000, x: 8.0, z: 9.0, icon: '🔪', name: 'Second chef', desc: 'Another chef at the bar', stars: 3.6, shown: true, stage: 2 },
-  { id: 'tables', cost: 80000, x: 6.2, z: 17.7, y: 0.02, icon: '⛱️', name: 'Garden tables', desc: 'Four tables in the front garden, and a waiter to serve them', stars: 4.2, stage: 2 },
+  { id: 'farmer', cost: 8000, ...PADS.farmer, icon: '🧑‍🌾', name: 'Hire a farmer', desc: 'Harvests the terraces onto a stack on the path, and your runners carry it in', needs: 'paddy', stage: 2 },
+  { id: 'seats', cost: 15000, ...PADS.seats, icon: '🪑', name: 'More seats', desc: 'Eight more seats at the bar', stars: 3.6, stage: 2 },
+  { id: 'chef', cost: 30000, ...PADS.chef, icon: '🔪', name: 'Second chef', desc: 'Another chef at the bar', stars: 3.6, shown: true, stage: 2 },
+  { id: 'tables', cost: 80000, ...PADS.tables, icon: '⛱️', name: 'Garden tables', desc: 'Four tables in the front garden, and a waiter to serve them', stars: 4.2, stage: 2 },
   { id: 'plot2', cost: 120000, ...onTerrace(1), icon: '🌱', name: 'Second terrace', desc: 'Plant the middle terrace: rice for more diners', stars: 4.1, needs: 'paddy', stage: 2 },
   // (a market upgrade till the market's runners turned out to have nothing more to carry; out on the deck east of
   // the fish drop-off, where the runners come in)
-  { id: 'runner3', cost: 180000, x: 4.8, z: -0.5, icon: '🏃', name: 'Third runner', desc: 'Another pair of hands carrying fish and rice to the kitchen line', needs: 'runner2', stage: 2 },
-  { id: 'chef3', cost: 250000, x: 8.0, z: 11.8, icon: '🔪', name: 'Third chef', desc: 'A third chef at the bar', stars: 4.3, needs: 'chef', shown: true, stage: 2 },
-  { id: 'tables2', cost: 320000, x: -2.6, z: 21.2, y: 0.02, icon: '⛱️', name: 'More garden tables', desc: 'Four more tables west of the path, and a second waiter', stars: 4.3, needs: 'tables', stage: 2 },
+  { id: 'runner3', cost: 180000, ...PADS.runner3, icon: '🏃', name: 'Third runner', desc: 'Another pair of hands carrying fish and rice to the kitchen line', needs: 'runner2', stage: 2 },
+  { id: 'chef3', cost: 250000, ...PADS.chef3, icon: '🔪', name: 'Third chef', desc: 'A third chef at the bar', stars: 4.3, needs: 'chef', shown: true, stage: 2 },
+  { id: 'tables2', cost: 320000, ...PADS.tables2, icon: '⛱️', name: 'More garden tables', desc: 'Four more tables west of the path, and a second waiter', stars: 4.3, needs: 'tables', stage: 2 },
   { id: 'plot3', cost: 400000, ...onTerrace(2), icon: '🌱', name: 'Third terrace', desc: 'Rice right up to the hot spring, for a full garden', stars: 4.4, needs: 'plot2', stage: 2 },
-  { id: 'kiosk', cost: 500000, x: 8.2, z: 3.6, icon: '🥡', name: 'Takeout kiosk', desc: 'Drivers on the road buy boxes of sushi with the rice to spare; the chefs pack them', stars: 4.4, stage: 2 },
+  { id: 'kiosk', cost: 500000, ...PADS.kiosk, icon: '🥡', name: 'Takeout kiosk', desc: 'Drivers on the road buy boxes of sushi with the rice to spare; the chefs pack them', stars: 4.4, stage: 2 },
   // the porter carries from the farmer's stack, which only the farmer fills; with the fertilizer (the kiosk opens its
   // shed) the terraces grow more than the runners can carry
-  { id: 'porter', cost: 300000, x: -8.2, z: 5.0, icon: '🧺', name: 'Rice porter', desc: 'Carries harvested rice in to the kitchen line, 18 bags a trip', stars: 4.1, needs: 'kiosk', stage: 2 },
-  { id: 'premium', cost: 600000, x: -6.2, z: 13.6, icon: '🏮', name: 'Premium menu', desc: 'Everything sells for 60% more', stars: 4.5, stage: 2 },
+  { id: 'porter', cost: 300000, ...PADS.porter, icon: '🧺', name: 'Rice porter', desc: 'Carries harvested rice in to the kitchen line, 18 bags a trip', stars: 4.1, needs: 'kiosk', stage: 2 },
+  { id: 'premium', cost: 600000, ...PADS.premium, icon: '🏮', name: 'Premium menu', desc: 'Everything sells for 60% more', stars: 4.5, stage: 2 },
   // by Mr. Fugu's hatch, once the player has said yes to him
   // (just in front of his hatch, on the restaurant's side, where the player stands to meet him: any nearer the
   // restaurant and its eaves hide it from the camera)
@@ -230,23 +232,13 @@ const built = (n: StageN) => goal(n).every(t => t.done);
 /** All of a stage's own upgrades are built. */
 export const stageBuilt = built;
 
-export function offered(t: Tile) {
-  // down in the cellar, once the bosses that reveal them are beaten (the buyout too)
-  if (t.stage === 3) return stage.n === 3 && !staging() && F.beaten >= (t.beat ?? 0) && (!t.spar || !practiceDue()) && (!t.needs || isDone(t.needs));
-  // the gold tiles, once their stage is built: stage 2's only once Mr. Fugu's offer has been taken
-  if (t.gold) {
-    if (t.stage !== stage.n || staging() || !built(t.stage)) return false;
-    return t.stage !== 2 || offer.answer === 2;
-  }
-  // a new stage's tiles wait for the stage-up's show to finish
-  if (t.stage !== stage.n || staging()) return false;
-  return !t.needs || isDone(t.needs);
+function conditions() {
+  return { stage: stage.n, staging: staging(), accepted: offer.answer === 2,
+    docked: casinoBoat.docked, beaten: F.beaten, practiceDue: practiceDue() };
 }
-
-/** Upgrades on offer all through the current stage (or every stage), once the stage-up's show is over and what they need is bought
- *  (the casino boat's games: and it's sailed in, as their tiles are on its deck). */
-const always = (t: Tile) => t.always && !staging() && (!t.needs || isDone(t.needs)) && (t.everywhere || t.stage === stage.n)
-  && (t.needs !== 'roulette' || casinoBoat.docked);
+export function offered(t: Tile) {
+  return available(t, tiles, conditions());
+}
 
 /** The tiles on offer last time, to spot new ones; null before the first look (at a fresh start or a loaded save). */
 let before: Set<Tile> | null = null;
@@ -257,8 +249,7 @@ export const onOffer = () => [...before ?? []];
  *  the cellar, every one that's been found: the arena's tiers and the buyout on tiles, the rest in their rooms' menus.) */
 /** `quiet`: point the way to what's new, but say nothing (a boss's win card has said it already: gong.ts). */
 export function visibleTiles(quiet = false) {
-  const next = tiles.filter(t => !t.done && !t.always && !t.shown && t.stage !== 3 && offered(t)).slice(0, 2);
-  const v = tiles.filter(t => !t.done && !t.menu && (always(t) || ((t.shown || t.stage === 3) && offered(t)) || next.includes(t)));
+  const v = visible(tiles, conditions());
   tiles.forEach(t => { t.d.mesh.visible = v.includes(t); });
   // (and what's on the rooms' menus, for saying what's new)
   const all = [...v, ...menuOffer()];
@@ -274,10 +265,9 @@ export const menuTiles = (room: MenuRoom) => tiles.filter(t => t.menu === room);
 export const menuSeen = new Set<MenuRoom>();
 /** Buys a menu's upgrade outright, if it's on sale and there are the chips for it. Returns whether it did. */
 export function buyFromMenu(t: Tile) {
-  if (!t.menu || t.done || !offered(t) || wallet.money < t.cost) return false;
-  debit(t.cost);
-  applyUnlock(t.id);
-  return true;
+  if (player.held || !gameSession().layout.level.down ||
+      !near(playerPosition, shopPad(gameSession(), 3), SQUARE_HALF)) return false;
+  return buyMenu(gameSession(), t, tiles, conditions(), () => applyUnlock(t.id));
 }
 
 /** Says what's newly on offer, and points the way to it until the player has seen it (a room's menu: until they've
@@ -352,25 +342,26 @@ export function applyUnlock(id: UnlockId, silent = false) {
   const t = tiles.find(x => x.id === id)!;
   if(t.done && !t.line)return;
   checkHire(id);
+  // Stage and publish the hire before committing the tile. A rejected
+  // hire leaves the charge free to roll back the installment.
+  const hired = id === 'runner' || id === 'runner2' || id === 'runner3' ? hireRunner().g :
+    id === 'farmer' ? hireFarmer() : id === 'porter' ? hireRicePorter() : null;
+  equipPlayer(player.entity!, id);
   t.done = true; t.d.mesh.visible = false;
   // what it builds first is what the spotlight goes to (the kiosk, not the shed that opens with it)
   const shown: Object3D[] = [];
   const pop = (...os: Object3D[]) => { if (silent) return; os.forEach(popIn); if (!shown.length) shown.push(...os); };
-  if (id === 'pack') player.back.cap = 14;
+  if (hired) pop(hired);
   if (id === 'turret') { turret = { ...buildTurret(), timer:gear(gameWorld(),'turret') }; pop(turret.g); }
   if (id === 'roulette') pop(...enableCasino(silent));
   if (id === 'blackjack') pop(enableBlackjack());
   if (id === 'slots') pop(enableSlots());
-  if (id === 'runner' || id === 'runner2' || id === 'runner3') pop(hireRunner().g);
-  if (id === 'boots') player.speed = 5.8;
   if (id === 'sled') pop(...openSled());
   if (id === 'net') { net = { ...buildNet(), timer:gear(gameWorld(),'net') }; pop(net.g); }
   if (id === 'sushi') enterStage2(silent, moveKorkiTile);
   if (id === 'paddy') pop(...plantTerrace(0));
   if (id === 'plot2') pop(...plantTerrace(1));
   if (id === 'plot3') pop(...plantTerrace(2));
-  if (id === 'farmer') pop(hireFarmer());
-  if (id === 'porter') pop(hireRicePorter());
   if (id === 'seats') pop(...addSeats());
   if (id === 'chef' || id === 'chef3') pop(hireChef());
   // the kiosk eats into the rice, so the fertilizer shed opens with it

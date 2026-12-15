@@ -19,7 +19,7 @@ describe('upgrade looks', () => {
     const adBoards = g.looks.marketAds.map(a => a.g);
     g.run(0.05);
     expect(shown(adBoards)).toBe(0);
-    g.shop.buyMod('marketing'); g.shop.buyMod('marketing');
+    g.buyAtShop('marketing'); g.buyAtShop('marketing');
     g.run(0.05);
     expect(shown(adBoards)).toBe(2);
     expect(adBoards[1].scale.x).toBeLessThan(1); // still popping in
@@ -35,7 +35,7 @@ describe('upgrade looks', () => {
     const v = map!.version;
     g.run(1);
     expect(map!.version).toBe(v); // not bought yet
-    for (let i = 0; i < 8; i++) g.shop.buyMod('marketing');
+    for (let i = 0; i < 8; i++) g.buyAtShop('marketing');
     g.run(3);
     expect(tv.visible).toBe(true);
     expect(map!.version).toBeGreaterThan(v + 10); // a few frames a second, across slides
@@ -48,7 +48,7 @@ describe('upgrade looks', () => {
     const v = tex.version;
     g.run(0.05);
     expect(tex.version).toBe(v); // nothing changed, so no redraw
-    g.shop.buyMod('fillets');
+    g.buyAtShop('fillets');
     g.run(0.05);
     expect(tex.version).toBeGreaterThan(v);
   });
@@ -57,10 +57,10 @@ describe('upgrade looks', () => {
     const g = await loadGame({ tiles: bought('runner'), money: 1e9 });
     g.run(0.05);
     expect(g.player.g.band).toBeUndefined();
-    g.shop.buyMod('training');
+    g.buyAtShop('training');
     g.run(0.05);
     expect(beltColor(g)).toBe(g.looks.BELTS[0]);
-    for (let i = 0; i < 7; i++) g.shop.buyMod('training');
+    for (let i = 0; i < 7; i++) g.buyAtShop('training');
     g.run(0.05);
     expect(beltColor(g)).toBe(0x1E1E1E);
   });
@@ -84,7 +84,7 @@ describe('upgrade looks', () => {
     const g = await loadGame({ tiles: bought('sushi'), money: 1e9 });
     g.run(0.05);
     expect(g.looks.rail.visible).toBe(false);
-    for (let i = 0; i < 3; i++) g.shop.buyMod('specials');
+    for (let i = 0; i < 3; i++) g.buyAtShop('specials');
     g.run(0.05);
     expect(g.looks.rail.visible).toBe(true);
     expect(shown(g.looks.tags)).toBe(3);
@@ -92,7 +92,7 @@ describe('upgrade looks', () => {
 
   it("puts the restaurant's campaigns up along its west aisle", async () => {
     const g = await loadGame({ tiles: bought('sushi'), money: 1e9 });
-    g.shop.buyMod('promo'); g.shop.buyMod('promo');
+    g.buyAtShop('promo'); g.buyAtShop('promo');
     g.run(0.05);
     expect(shown(g.looks.restaurantAds.map(a => a.g))).toBe(2);
   });
@@ -101,7 +101,7 @@ describe('upgrade looks', () => {
     const g = await loadGame({ tiles: bought('sushi'), money: 1e9 });
     g.run(0.05);
     const before = hatTop(g);
-    g.shop.buyMod('crew'); g.shop.buyMod('crew');
+    g.buyAtShop('crew'); g.buyAtShop('crew');
     g.run(0.3);
     const growing = hatTop(g);
     g.run(1);
@@ -115,12 +115,12 @@ describe('upgrade looks', () => {
     const { view } = g.stage, focus = view.focus.clone();
     const { SPOT_WAIT: W } = await import('../src/spotlight');
     g.run(0.05);
-    g.shop.buyMod('marketing');
+    g.buyAtShop('marketing');
     g.run(W + 0.8);
     expect(view.k).toBeCloseTo(1);
     expect(view.close).toBeCloseTo(0.6);
     expect(offFrom(g, [g.looks.marketAds[0].g])).toBeLessThan(0.1); // the posters on the fence
-    g.shop.buyMod('marketing');
+    g.buyAtShop('marketing');
     g.run(W + 1);
     expect(offFrom(g, [g.looks.marketAds[1].g])).toBeLessThan(0.1); // on to the promoter with the flyers
     g.run(3);
@@ -133,7 +133,7 @@ describe('upgrade looks', () => {
     const { SPOT_WAIT: W } = await import('../src/spotlight');
     const looked = (id: Parameters<Game['shop']['buyMod']>[0], at: () => Object3D[]) => {
       g.run(4); // the last one's over
-      g.shop.buyMod(id);
+      g.buyAtShop(id);
       g.run(W + 0.8);
       expect(g.stage.view.close, id).toBeCloseTo(0.6);
       expect(offFrom(g, at()), id).toBeLessThan(0.1);

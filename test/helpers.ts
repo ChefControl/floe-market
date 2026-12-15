@@ -117,6 +117,21 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
   if (!opts.main) saveMod.load();
 
   const { player } = playerMod;
+  // Fixtures visit the actual checkout and restore the player's location without ticking.
+  function atShop(stage: number, fertilizer: boolean, buy: () => boolean) {
+    const { x, y, z } = playerMod.playerPosition;
+    const pad = fertilizer ? shed.SHED_AT : shop.SHOPS[stage - 1];
+    player.teleport(pad.x, stage === 3 ? layout.CELLAR_Y : 0.15, pad.z);
+    try { return buy(); }
+    finally { player.teleport(x, y, z); }
+  }
+  function buyAtShop(id: Parameters<typeof shop.buyMod>[0]) {
+    const m = economy.MOD[id];
+    return atShop(m.stage, !!m.shed, () => shop.buyMod(id));
+  }
+  function buyAtBench(tile: Parameters<typeof unlocks.buyFromMenu>[0]) {
+    return atShop(3, false, () => unlocks.buyFromMenu(tile));
+  }
 
 
   /** Advances the simulation by `seconds` at 60 fps. */
@@ -152,6 +167,6 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     game, saveMod, stations, counters, fishing, runner, unlocks, ui, input, render, items, util,
     rating, rice, restaurant, world, layout, stage, hall, farm, korki, casino, shop, economy, looks, shed,
     player, get wallet() { return walletMod.wallet; }, frame: () => frame,
-    run, runUntil, placePlayer, play, cashAt, press, rate,
+    run, runUntil, placePlayer, play, cashAt, press, rate, buyAtShop, buyAtBench,
   };
 }

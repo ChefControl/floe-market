@@ -17,7 +17,7 @@ async function cellar(save: SaveFixture = {}) {
   g.run(0.1);
   /** The levels the looks shown now start at. */
   const shown = (id: 'street' | 'bowls' | 'cellarcrew') => looks.looksOf(id).filter(l => l.o.visible).map(l => l.from).sort((a, b) => a - b);
-  const buy = (id: 'street' | 'bowls' | 'cellarcrew', n = 1) => { for (let i = 0; i < n; i++) expect(g.shop.buyMod(id)).toBe(true); g.run(0.05); };
+  const buy = (id: 'street' | 'bowls' | 'cellarcrew', n = 1) => { for (let i = 0; i < n; i++) expect(g.buyAtShop(id)).toBe(true); g.run(0.05); };
   return { g, looks, cellar: cellarMod, plan, kitchen, shown, buy, SPOT, SPOT_WAIT };
 }
 const mid = (os: Object3D[]) => os.reduce((m, o) => m.add(new Box3().setFromObject(o).getCenter(new Vector3())), new Vector3()).divideScalar(os.length);
@@ -47,7 +47,7 @@ describe('the cellar upgrades\' looks', () => {
     expect(shown('street')).toEqual([1, 2, 3, 3, 3, 3]);
     buy('street', 5);
     expect(shown('street')).toEqual([1, 4, 5, 5, 6, 6, 7, 8]);
-    expect(g.shop.buyMod('street')).toBe(false); // (that's the last)
+    expect(g.buyAtShop('street')).toBe(false); // (that's the last)
   }, 60_000);
 
   it('swaps the soup square\'s bamboo for its own look, and stops at the fourth level', async () => {

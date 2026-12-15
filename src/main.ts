@@ -84,19 +84,20 @@ const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? 
 const POTATO_MS = 1000 / 30 - 2;
 
 const session = gameSession();
-function leaving(event: PageTransitionEvent) {
-  // A page in the back-forward cache will be resumed in place.
-  if (event.persisted === false) session.stop();
-}
-window.addEventListener('pagehide', leaving);
+// A host can reuse a page after pagehide even without a back-forward cache.
+// Autosave owns the hide event. Only explicit disposal ends this session.
+window.addEventListener('pageshow', resume);
+function resume() { last = performance.now(); }
 session.onStop(() => {
-  window.removeEventListener('pagehide', leaving);
+  window.removeEventListener('pageshow', resume);
   renderer.dispose?.();
   scene.clear();
 });
 function frame(now: number) {
   if (!session.active) return;
-  if (isPotato() && now - last < POTATO_MS) { requestAnimationFrame(frame); return; }
+  // Keep the error observable without losing the next animation callback.
+  requestAnimationFrame(frame);
+  if (isPotato() && now - last < POTATO_MS) return;
   frameDrawn((now - last) / 1000);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // a first frame can be stamped before boot
   last = now;
@@ -168,7 +169,6 @@ function frame(now: number) {
     setTimeout(() => el.remove(), 400); // once it has faded out
     loading = null;
   }
-  requestAnimationFrame(frame);
 }
 /** The loading screen (index.html), until the first frame is drawn. */
 let loading = document.getElementById('loading');

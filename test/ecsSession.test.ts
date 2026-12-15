@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { seedBill } from './seedBill';
 import { expect, it } from 'vitest';
 import { Clock } from '../src/ecs/session';
 import { PlayerControlled } from '../src/ecs/crew';
@@ -9,8 +10,8 @@ it('F01 runs market turns, flights, delivery and settlement in plain Node', asyn
   const { createGame } = await import('../src/game');
   expect(typeof document).toBe('undefined');
   for (const step of [[1 / 30], [1 / 60], [0, 0.05, 1 / 60]]) {
-    const game = createGame({ arrivalDelay:100, fish: 3, runners: 1 });
-    game.collect(31);
+    const game = createGame({ arrivalDelay: 100, fish: 3, runners: 1 });
+    seedBill(game, 31);
     for (let i = 0; i < 540; i++) game.tick(step[i % step.length]);
     expect(occupancy(game.stores.pile)).toBe(0);
     expect(occupancy(game.stores.counter)).toBe(3);
@@ -21,8 +22,8 @@ it('F01 runs market turns, flights, delivery and settlement in plain Node', asyn
 
 it('F02 interleaves, stops mid-flight and restarts without replacing modules', async () => {
   const { createGame } = await import('../src/game');
-  const a = createGame({ arrivalDelay:100, fish: 2, runners: 1, seed: 11 });
-  const b = createGame({ arrivalDelay:100, fish: 5, runners: 1, seed: 17 });
+  const a = createGame({ arrivalDelay: 100, fish: 2, runners: 1, seed: 11 });
+  const b = createGame({ arrivalDelay: 100, fish: 5, runners: 1, seed: 17 });
   const late = a.guard(() => {
     throw Error('late callback');
   });
@@ -30,8 +31,8 @@ it('F02 interleaves, stops mid-flight and restarts without replacing modules', a
   const draws = [a.random(), a.random()];
   expect(b.random()).not.toBe(draws[0]);
   a.intent({ x: 1, z: 0 });
-  a.collect(31);
-  b.collect(17);
+  seedBill(a, 31);
+  seedBill(b, 17);
   a.tick(1 / 30);
   b.tick(1 / 60);
   expect(a.world.get(Transit)!.order.length).toBeGreaterThan(0);
@@ -72,4 +73,24 @@ it('rejects a foreign, retired or incomplete actor before moving or touching eit
   a.stop();
   expect(() => step(b.player)).toThrow();
   b.stop();
+});
+
+it('keeps more than 16 sessions independent, reuses stopped slots, and pauses without advancing clocks', async () => {
+  const { createGame } = await import('../src/game');
+  const games = Array.from({ length: 24 }, (_, i) => createGame({ money: i, seed: i }));
+  try {
+    for (const [i, g] of games.entries()) {
+      expect(g.world.get(Wallet)!.money).toBe(i);
+      expect(g.world.has(games[(i + 1) % games.length].player)).toBe(false);
+      expect(g).not.toHaveProperty('collect');
+      g.paused = true;
+      g.tick(1);
+      expect(g.world.get(Clock)!.frame).toBe(0);
+      g.paused = false;
+      g.tick(1 / 60);
+      expect(g.world.get(Clock)!.frame).toBe(1);
+    }
+  } finally {
+    games.forEach((g) => g.stop());
+  }
 });

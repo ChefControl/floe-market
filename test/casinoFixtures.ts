@@ -16,6 +16,7 @@ export type Game = Awaited<ReturnType<typeof loadGame>>;
 /** Stands the player on a game's pad and presses Play, on a save with the boat (and `more` games) bought. */
 export async function at(game: 'roulette' | 'blackjack' | 'slots', money: number, ...more: string[]) {
   const g = await loadGame({ money, tiles: bought('roulette', ...more) });
+  (await import('../src/ecs/session')).gameSession().useRandomSource(() => Math.random());
   const p = g.layout.GAMES[game];
   g.placePlayer(p.x, p.z);
   g.run(0.05);

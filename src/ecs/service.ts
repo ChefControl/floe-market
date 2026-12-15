@@ -67,7 +67,15 @@ export const Dining = trait(() => ({
 }));
 export const Waiting = trait(() => ({ state: 'home', waited: 0 }));
 export const Lineup = trait(() => ({ customers: [] as Entity[] }));
-export const CounterState = trait(() => ({ price: 0, enabled: false, spawnT: 1, passT: 5, serveT: 0 }));
+export const CounterState = trait(() => ({
+  maxQ: 0,
+  patience: 0,
+  price: 0,
+  enabled: false,
+  spawnT: 1,
+  passT: 5,
+  serveT: 0,
+}));
 export const Order = trait(() => ({
   want: 0,
   got: 0,
@@ -164,7 +172,10 @@ export function finishDish(
     prep.t -= dt;
     return;
   }
-  if (!prep.ingredients.length || prep.ingredients.some((e) => !world.has(e) || !e.has(Cargo) || e.has(Flight)))
+  if (
+    !prep.ingredients.length ||
+    prep.ingredients.some((e) => !world.has(e) || !e.has(Cargo) || e.has(Flight))
+  )
     throw Error('Invalid recipe ingredients');
   const { kind, value } = product();
   if ((kind !== 'box' && kind !== 'plate') || !Number.isFinite(value) || value < 0)
@@ -245,7 +256,9 @@ export function beginDish(world: World, chef: Entity, fish: Entity, rice: Entity
   if (!(quick > 0) || !Number.isFinite(quick) || !startDish(world, chef, fish, rice, serving.portions))
     return false;
   scheduleRecipe(chef, serving.slice / quick);
-  chef.get(Preparation)!.ingredients.forEach((item, i) => launch(world, item, (0.75 + i * 0.08) / quick, 2.2));
+  chef
+    .get(Preparation)!
+    .ingredients.forEach((item, i) => launch(world, item, (0.75 + i * 0.08) / quick, 2.2));
   return true;
 }
 
@@ -368,7 +381,9 @@ function atTable(w: World, e: Entity | undefined) {
 }
 export function nextTable(w: World, pass: Entity, list: Entity[], share: boolean) {
   if (!room(pass)) return;
-  const orders = list.filter((e) => atTable(w, e) && owedPlates(e) > 0).map((e) => ({ e, d: e.get(Dining)! }));
+  const orders = list
+    .filter((e) => atTable(w, e) && owedPlates(e) > 0)
+    .map((e) => ({ e, d: e.get(Dining)! }));
   if (!orders.length) return;
   const k = w.get(Kitchen)!;
   if (

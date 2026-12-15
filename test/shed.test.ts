@@ -16,7 +16,7 @@ describe('the fertilizer shed', () => {
     expect(shed.visible).toBe(false);
     expect(g.player.g.position.z).toBeLessThan(SHED_AT.z - 1); // kept on the path
     expect($('shop').hidden).toBe(true);
-    expect(g.shop.buyMod('fertilizer')).toBe(false);
+    expect(g.buyAtShop('fertilizer')).toBe(false);
     stand(g, g.shop.SHOPS[1]);
     expect(rowsText().some(r => r!.includes('fertilizer'))).toBe(false); // not on the upgrade square either
   });
@@ -64,8 +64,8 @@ describe('the fertilizer shed', () => {
   it('makes the terraces ripen faster, with a sack of each kind in the shed', async () => {
     const g = await loadGame({ tiles: bought('sushi', 'paddy', 'kiosk'), money: 1e9 });
     const c = g.rice.field.cells[0];
-    for (let i = 0; i < 3; i++) expect(g.shop.buyMod('fertilizer')).toBe(true);
-    expect(g.shop.buyMod('fertilizer')).toBe(false); // three kinds, then it's fully upgraded
+    for (let i = 0; i < 3; i++) expect(g.buyAtShop('fertilizer')).toBe(true);
+    expect(g.buyAtShop('fertilizer')).toBe(false); // three kinds, then it's fully upgraded
     expect($('toast').textContent).toBe('Rice fertilizer: Spring minerals');
     c.grow = 0;
     g.run(1);
@@ -75,7 +75,7 @@ describe('the fertilizer shed', () => {
 
   it('is still open after a reload, with its fertilizer and sacks, and in the modifier overview', async () => {
     const g1 = await loadGame({ tiles: bought('sushi', 'paddy', 'kiosk'), money: 1e9 });
-    g1.shop.buyMod('fertilizer'); g1.shop.buyMod('fertilizer');
+    g1.buyAtShop('fertilizer'); g1.buyAtShop('fertilizer');
     const g = await loadGame(localStorage.getItem('floe-market-v1')!);
     g.run(0.05);
     expect(g.shed.shed.visible).toBe(true);

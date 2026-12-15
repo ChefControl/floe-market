@@ -1,4 +1,4 @@
-import {beach as beachLayout, BEACH as beachBounds} from './layout';
+import { gameSession } from './ecs/session';
 // Static scenery: ground, water, the dock, fences, roads, trees. Some of it belongs to one stage only: stage 2
 // shrinks the dock to its north half, takes down the south fence and moves the road east of the restaurant.
 import {
@@ -380,9 +380,10 @@ function road(x: number) {
   return g;
 }
 /** The road past the sled window, and in stage 2 the one past the takeout kiosk, east of the restaurant. */
-export const ROAD1_X = 9.75, ROAD2_X = 14.2;
+import { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/traffic';
+export { ROAD1_X, ROAD2_X, ROAD_HALF };
 /** How far a road runs either side of its centre line: a lane each way. */
-export const ROAD_HALF = 1.3;
+
 const road1 = road(ROAD1_X);
 const road2 = road(ROAD2_X);
 road2.visible = false;
@@ -461,43 +462,11 @@ export function treeGroup(spots: [x: number, z: number, s: number, r?: number][]
   return batchGroup(b);
 }
 
-/** Neither stage has trees on the path to her house or round her yard. */
-const housePath = (x: number, z: number) => x > 8.2 && z > HOUSE_PATH_Z - 4 && z < HOUSE_PATH_Z + 4.5;
-/** Neither stage has trees on the casino harbor's quay along the shore. */
-const quay = (x: number, z: number) => x > QUAY.x0 - 1.5 && x < -7 && z < QUAY.z1 + 1.2;
-/** Stage 1 keeps trees off the deck, the road, the customers' path and the water. */
-function treeOK1(x: number, z: number) {
-  if (x > -8.8 && x < 8.8 && z > -7.2 && z < 8.8) return false;
-  if (quay(x, z)) return false;
-  if (x > 8.2 && x < 11.4) return false;
-  if (housePath(x, z)) return false;
-  if (x > -5 && x < 8.6 && z > 8.4 && z < 20) return false;
-  return z > -6.2;
-}
-/** Stage 2 also keeps them off the restaurant, its garden, the kiosk's road, the diners' path and the farm. */
-function treeOK2(x: number, z: number) {
-  if (x > -8.8 && x < 8.8 && z > -7.2 && z < 2) return false;
-  if (quay(x, z)) return false;
-  if (housePath(x, z)) return false;
-  if (x > -11.6 && x < 13.2 && z > 0.5 && z < 23.4) return false;
-  if (x > 12.6 && x < 15.8) return false;
-  if (x > -3 && x < 3 && z > 20 && z < 46) return false;
-  if (x > -40 && x < -10.2 && z > -7 && z < 13.4) return false;
-  return z > -6.2;
-}
-
 const both = newBatch(), only1 = newBatch(), only2 = newBatch();
-/** Where the trees stand, and in which stages (the paddle beach, beach.ts, keeps the player out of those on its sand). */
-export const treeSpots: { x: number; z: number; one: boolean; two: boolean }[] = [];
-for (let i = 0, placed = 0; i < 900 && placed < 96; i++) {
-  const x = rand(-44, 34), z = rand(-8, 40);
-  const a = treeOK1(x, z), b = treeOK2(x, z);
-  if (!a && !b) continue;
-  addTree(a && b ? both : a ? only1 : only2, x, z, rand(.8, 1.3));
-  treeSpots.push({ x, z, one: a, two: b });
-  if(b&&x>beachBounds.x0&&z<beachBounds.z1)beachLayout.trees.push({x,z});
-  placed++;
-}
+const { treeOK1, treeOK2 } = gameSession().layout;
+export const treeSpots = gameSession().layout.treeSpots;
+for (const { x, z, one, two } of treeSpots)
+  addTree(one && two ? both : one ? only1 : only2, x, z, rand(.8, 1.3));
 for (let i = 0; i < 40; i++) {
   const x = rand(-36, 30), z = rand(-6, 34);
   const a = treeOK1(x, z), b = treeOK2(x, z);

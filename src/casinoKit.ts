@@ -1,4 +1,4 @@
-import {Casino,CHIPS,GRACE} from './ecs/casino';
+import { Casino, CHIPS, GRACE, onPad, stepSeat, seatState, type Game } from './ecs/casino';
 import { Visits, Losses, Tipsy } from './ecs/progress';
 import { gameWorld } from './ecs/session';
 // What the casino boat's games share: a pad that opens the game's controls while you stand on it and brings the
@@ -17,7 +17,7 @@ import type { Moves } from './round';
 import { clack } from './sfx';
 import { besideView, tableRoom, topOfView } from './ui';
 import { info, panel as kitPanel, state, usable, type State } from './uiKit';
-import { d2xz, FY, type XZ } from './util';
+import { FY, type XZ } from './util';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 
@@ -66,7 +66,7 @@ export {GRACE};
 export function gamePad(
   at: XZ & { y?: number }, icon: string, panel: HTMLElement,
   h: {
-    opened(): void; closed(): void; greet(): void; live(): boolean; say(text: string): void; away: string; ask?: HTMLElement;
+    game?: Game; seat?: ReturnType<typeof seatState>; opened(): void; closed?(): void; greet(): void; live?(): boolean; say(text: string): void; away: string; ask?: HTMLElement;
     info?: { who: string; lines: readonly string[] };
   },
   view: Seat, here: () => boolean = () => !level.down, reach = REACH,
@@ -77,11 +77,14 @@ export function gamePad(
   const card = kitPanel(panel, { place: 'card', skin: 'casino' });
   const ask = h.ask ? kitPanel(h.ask, { place: 'card', skin: 'casino' }) : null;
   const about = h.info ? info(panel, `What ${h.info.who} does`, h.info.lines) : null;
-  // wait: seconds left for a player who stepped off mid-round (0 when nobody's being waited for); playing: they've
-  // pressed Play since they stepped on (always, for a pad that doesn't ask)
-  let enabled = false, open = false, greeted = -1, wait = 0, playing = !ask;
+  const casino = gameWorld().get(Casino)!;
+  const seat = h.game ? casino[h.game].seat : h.seat ?? seatState();
+  if (!h.game) casino.pads.set(panel.id,seat);
+  let enabled = false;
   h.ask?.querySelector<HTMLButtonElement>('.k-main')?.addEventListener('click', () => {
-    playing = true; h.ask!.hidden = true;
+    if (!seat.near) return;
+    seat.playing = true;
+    h.ask!.hidden = true;
     clack();
   });
   return {
@@ -90,30 +93,27 @@ export function gamePad(
     enable() { enabled = true; d.mesh.visible = true; },
     upd(dt: number) {
       if (!enabled) return false;
-      const on = here() && d2xz(playerPosition, at) < reach * reach;
-      if (ask) {
-        if (!on) playing = false;
-        else if (wait > 0) playing = true;
-        const asking = ask.near(on && !playing);
-        if (asking !== !h.ask!.hidden) h.ask!.hidden = !asking;
+      // The boat has already stepped all its tables, including any without a view.
+      if (!h.game) {
+        seat.declined = card.shut;
+        stepSeat(seat, here() && onPad(playerPosition,at,reach), h.live?.() ?? false, dt, !!ask);
       }
-      const near = card.near(on && playing);
-      if (near !== open) {
-        open = near;
-        panel.hidden = !open;
-        if (!open) about?.show(false);
-        if (open) takeSeat(view,panel);
-        else leaveSeat(panel);
-        if (open) {
-          const back = wait > 0;
-          wait = 0;
-          h.opened();
-          if (greeted !== visits.n) { greeted = visits.n; h.greet(); }
-          else if (back) h.say('Welcome back!');
-        } else if (h.live()) { wait = GRACE; h.say(h.away); }
-        else h.closed();
-      } else if (wait > 0 && (!h.live() || (wait -= dt) <= 0)) { wait = 0; h.closed(); }
-      return open;
+      if (ask) h.ask!.hidden = !ask.near(seat.near && !seat.playing);
+      card.near(seat.near && seat.playing);
+      seat.declined = card.shut;
+      panel.hidden = !seat.open;
+      if (seat.event === 'open' || seat.event === 'back') {
+        takeSeat(view,panel);
+        h.opened();
+        if (seat.greeted !== visits.n) { seat.greeted = visits.n; h.greet(); }
+        else if (seat.event === 'back') h.say('Welcome back!');
+      } else if (seat.event === 'away' || seat.event === 'closed') {
+        about?.show(false);
+        leaveSeat(panel);
+        if (seat.event === 'away') h.say(h.away);
+        else h.closed?.();
+      }
+      return seat.open;
     },
   };
 }

@@ -6,43 +6,22 @@
 // save from before this counts a vendor met when it shows he's been used (fight.ts's fightFrom).
 import { between, tone } from './audio';
 import { CY } from './cellar';
-import { type Booth, BOOTH_PADS, BOOTHS } from './cellarPlan';
+import { type Booth, BOOTHS } from './cellarPlan';
 import { F } from './fight';
 import { family } from './family';
 import { cardUp } from './gong';
 import { found, level } from './layout';
-import { playerPosition, player } from './player';
+import { player } from './player';
 import { camera, camK } from './render';
 import { save } from './save';
 import { staging } from './stage';
 import { wayPlaying } from './southDoor';
-import { d2xz, V } from './util';
+import { V } from './util';
 import { viewSize } from './viewSize';
 
-/** What each says, a line at a time (a few words each: his panel has the numbers). */
-export const INTRO: Record<Booth, string[]> = {
-  eddie: [
-    "Well, well. Fugu's new chef.",
-    'Slick Eddie. I fix boss fights.',
-    'Pay me, and his fans stay home.',
-    'Bigger fix, bigger chance we get caught.',
-    "Sit. Let's talk business.",
-  ],
-  harry: [
-    'Close the door, kid. Sit.',
-    "Hammerhead Harry. Samehada's my nephew.",
-    'Short on chips? I lend.',
-    'You pay back a quarter more.',
-    "I take 30% of sales till it's paid.",
-  ],
-  tommy: [
-    'Hey, new face! Step right up.',
-    'Three-Card Tommy. Find the queen.',
-    'I shuffle. You point. Simple.',
-    'Find her, I pay half again.',
-    'Three rounds a fight. Ready?',
-  ],
-};
+import { INTRO } from './ecs/access';
+import { access } from './clubAccess';
+export { INTRO };
 const NAME: Record<Booth, string> = { eddie: 'Slick Eddie', harry: 'Hammerhead Harry', tommy: 'Three-Card Tommy' };
 /** How high his face is (each sits: Eddie in his booth, Harry behind his desk, Tommy on his stool), how far over it
  *  his bubble goes, and how high the camera's held (low enough to see under Tommy's cap). */
@@ -95,10 +74,7 @@ const root = $('meet'), sayEl = $('meetSay'), whoEl = $('meetWho'), lineEl = $('
 function begin(k: Booth) {
   scene = { k, t: 0, line: -1, text: '', n: 0, wait: 0 };
   shotOf = k; creep = 0;
-  player.held = true; player.moving = false;
-  // (facing him)
-  const b = BOOTHS[k], p = playerPosition;
-  player.h = Math.atan2(b.x - p.x, b.z - p.z); player.g.rotation.y = player.h;
+  player.g.rotation.y = player.h;
   whoEl.textContent = NAME[k];
   root.hidden = false;
   document.body.classList.add('meet');
@@ -113,8 +89,6 @@ function sayLine(i: number) {
 function end() {
   const k = scene!.k;
   scene = null;
-  F.den.met[k] = true;
-  player.held = false;
   sayEl.classList.remove('on', 'done');
   root.hidden = true;
   document.body.classList.remove('meet');
@@ -126,7 +100,8 @@ export function advanceMeet() {
   const s = scene;
   if (!s || s.line < 0) return;
   if (s.n < s.text.length) { s.n = s.text.length; lineEl.textContent = s.text; lineEl.dataset.rest = ''; sayEl.classList.add('done'); return; }
-  if (s.line + 1 < INTRO[s.k].length) sayLine(s.line + 1);
+  if (!access().advanceMeet()) return;
+  if (access().state.meeting) sayLine(access().state.lines);
   else end();
 }
 
@@ -137,18 +112,15 @@ const free = () => level.down && found.den && !player.held && !staging() && !way
 /** The meetings, every frame (from undertow.ts, while the club's found): starting one on a pad whose host's not been
  *  met, and the one under way. */
 export function updMeet(dt: number) {
+  const host = access().meetTurn(dt, free());
   if (!scene) {
     meetCam.k = Math.max(0, meetCam.k - dt / 0.8);
-    if (!free()) return;
-    const p = playerPosition;
-    for (const k of Object.keys(BOOTHS) as Booth[]) {
-      const pad = BOOTH_PADS[k];
-      if (!met(k) && d2xz(p, pad) < pad.r * pad.r) { begin(k); break; }
-    }
+    if (!host) return;
+    begin(host);
     if (!scene) return;
   }
   const s = scene;
-  s.t += dt;
+  s.t = access().state.elapsed;
   meetCam.k = Math.min(1, meetCam.k + dt / 0.7);
   creep = Math.min(1, creep + dt / 14);
   if (s.line < 0 && s.t >= 0.8) sayLine(0);

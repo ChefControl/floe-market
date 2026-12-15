@@ -1,12 +1,10 @@
-import {trip as waiterTrip,returnTrip} from './ecs/service';
-import {Stack} from './ecs/inventory';
-import {loadTray,tableStops,reassign,deliverTray,Dining} from './ecs/service';
+import {seatDistance as SEAT_D,tableRows as ROWS} from './ecs/dining';
+import {backpack} from './ecs/crew';
+import {Dining} from './ecs/service';
 import {model,showFlight} from './holder';
 import {dinerView} from './restaurant';
 import { Waiting } from './ecs/service';
-import { gameWorld } from './ecs/session';
 import { project } from './ecs/project';
-import { equip } from './ecs/inventory';
 import { bindWalker } from './actorView';
 import { registerSeat } from './restaurant';
 // Tea tables in the restaurant's front garden (the 'tables' and 'tables2' unlocks): a row of four low tables under
@@ -14,31 +12,17 @@ import { registerSeat } from './restaurant';
 // put their plates on a serving counter against the front wall, and each row comes with a waiter who carries them
 // over on a tray, a few at a time. The waiters are only for show: a diner stops waiting once their plate is made.
 import { BoxGeometry, CylinderGeometry, Group, type Object3D, type Vector3 } from 'three';
-import { animPerson, moveEnt, Person, type Walker } from './characters';
-import { boost } from './economy';
+import { animPerson, Person, type Walker } from './characters';
 import { Holder } from './holder';
 import { at, Build, detail, quietly, seasonLayer } from './kit';
 import { servingCounter, stool, teaTable, tray, wagasa } from './propsHall';
-import { groundY, pushOutOfBox } from './layout';
 import { G, mesh, scene } from './render';
-import { PASS, servingPass, sushi, type Diner } from './restaurant';
+import { PASS, servingPass, sushi, dining } from './restaurant';
 import { clink } from './sfx';
 import { fwd, V } from './util';
 
 /** The garden's ground height. */
 const GY = 0.02;
-/**
- * The rows: east of the path first, then west of it, south of Korki's statue. `side` is which end of the bar the
- * row's waiter works from.
- */
-const ROWS = [
-  { side: 1 as const, z: 19.9, xs: [4.5, 5.8, 7.1, 8.4] },
-  { side: -1 as const, z: 21.0, xs: [-4.5, -5.8, -7.1, -8.4] },
-];
-/** How far each table's two seats are from it (one north, one south), and where diners walk past them. */
-const SEAT_D = 0.58, LANE_D = 1.15;
-/** Where diners and waiters turn off the garden path towards a row. */
-const TURN_X = 3.6;
 const TABLE_H = 0.72;
 /** Snow shows in winter and melts away in spring. */
 const SNOWY: [number, number, number, number] = [1, 0, 0, 0];
@@ -114,8 +98,6 @@ interface Waiter extends Walker {
   /** The round tray: carried flat in front with plates on it, or tucked under an arm when empty. */
   board: Object3D;
   state: 'home' | 'out';
-  /** Where to walk next; a stop with a diner is where they set that diner's plates down. */
-  path: { at: Vector3; d?: Diner }[];
   /** Seconds since the first plate went on the tray. */
   waited: number;
 }
@@ -124,7 +106,7 @@ export const waiters: Waiter[] = [];
 /** A waiter's walking speed, before the kitchen crew upgrade. */
 const SPEED = 4.5;
 /** Plates a tray holds, how small they're set on it, and how long a waiter waits for more before setting off. */
-const TRAY = 4, ON_TRAY = 0.6, LINGER = 0.8;
+const TRAY = 4, ON_TRAY = 0.6;
 /** Where each plate sits on the tray, by how many there are, as (sideways, forward) from its centre. */
 const TRAY_SPOTS: [number, number][][] = [
   [], [[0, 0]], [[-0.12, 0], [0.12, 0]], [[-0.12, -0.08], [0.12, -0.08], [0, 0.12]],
@@ -140,9 +122,10 @@ function trayPos(w: Waiter, i: number, n: number) {
 }
 
 function hireWaiter(row: number) {
-  const home = V(PASS.x + (row ? 0.5 : -0.5), 0, PASS.z + PASS.d / 2 + 0.55);
+  const {e:actor,home:point}=dining.waiters[row];
+  const home=project(V(0,0,0),point);
   const g = new Person(0x24476B, 'waiter');
-  g.position.set(home.x, groundY(home), home.z); scene.add(g);
+  scene.add(g);
   // Low: a plain disc. High: a lacquered tray with a rim (propsHall.ts). Both in the group the waiter moves about.
   const plain = mesh(trayGeo, 0x8E2B2B, 0, 0, 0, true);
   const [board, rimmed] = quietly(() => [new Group(), tray().mesh()]);
@@ -150,72 +133,18 @@ function hireWaiter(row: number) {
   detail(plain, rimmed);
   const w: Waiter = {
     g, row, h: Math.PI, speed: SPEED, moving: false, home, board,
-    tray: new Holder(i => trayPos(w, i, w.tray.n), TRAY), state: 'home', path: [], waited: 0,
+    tray: new Holder(i => trayPos(w, i, w.tray.n), TRAY,backpack(actor)), state: 'home', waited: 0,
   };
-  const actor = gameWorld().spawn(Waiting);
+
   project(w, actor.get(Waiting)!);
   bindWalker(w, actor);
-  equip(gameWorld(), actor, w.tray.entity);
+
   waiters.push(w);
   return g;
 }
 
-/** Which row a garden diner sits in. */
-const rowOf = (d: Diner) => (rows[0].xs.includes(d.seat.pos.x) ? 0 : 1);
 
-/**
- * The way from the serving counter to each row, round the stone lanterns (the west row's crosses the path above the
- * menu board). The last point is where the row's lanes start.
- */
-function trip(w:Waiter,stops:Diner[]):Waiter['path']{
- return waiterTrip(w,stops,d=>({row:rowOf(d),via:d.seat.via})).map(({at,d})=>({at:V(at.x,0,at.z),d}));
-}
-function home(w:Waiter,from:Vector3):Waiter['path']{
- return returnTrip(w,from).map(({at})=>({at:V(at.x,0,at.z)}));
-}
-
-function updWaiter(w: Waiter, dt: number) {
-  w.speed = SPEED * Math.min(2, boost('crew')); // the kitchen crew upgrade covers the waiters too
-  if (w.state === 'home') {
-    moveEnt(w, w.home, dt);
-    if (!w.moving) w.h = Math.PI; // facing the counter
-    // picks up what's come out for them once they're standing at the counter
-    if(!w.moving){
-      const other=waiters.some(o=>o!==w&&o.state==='home');
-      for(const e of loadTray(gameWorld(),servingPass.entity,w.tray.entity,w.row,other)){
-        model(e)?.scale.setScalar(ON_TRAY);
-        w.tray.drawArrival(e);
-      }
-    }
-    servingPass.layout();
-    if (w.tray.n) w.waited += dt;
-    // off as soon as the tray's full, or once nothing more for them has come out for a moment
-    if (w.tray.landed && !w.tray.incoming && (!w.tray.hasRoom() || w.waited > LINGER)) {
-      const stops=tableStops(gameWorld(),w.tray.entity).map(dinerView);
-      if(!stops.length)return;
-      w.state = 'out'; w.path = trip(w, stops); w.waited = 0;
-    }
-  } else {
-    const stop = w.path[0];
-    if (moveEnt(w, stop.at, dt)) {
-      w.path.shift();
-      const d = stop.d;
-      if (d) {
-        for(const e of deliverTray(gameWorld(),w.tray.entity,d.entity!)){
-          const p=model(e);
-          if(!p)continue;
-          const eating=d.entity!.get(Dining)!.meal===e;
-          p.scale.setScalar(1);delete p.userData.diner;
-          const at=d.seat.ledge.clone();
-          if(eating)at.y+=d.stack.length*0.04;
-          showFlight(e,()=>at,eating?undefined:()=>clink(at));
-        }
-        if (!w.path.some(x => x.d)) w.path = home(w, stop.at); // last table: head back
-      }
-      if (!w.path.length) w.state = 'home';
-    }
-  }
-  w.position!.y = groundY(w.position!);
+function drawWaiter(w:Waiter,dt:number){
   w.g.rotation.y = w.h;
   const carrying = w.tray.n > 0;
   animPerson(w.g, w.moving, dt, carrying);
@@ -225,43 +154,41 @@ function updWaiter(w: Waiter, dt: number) {
   w.tray.layout(w.h);
 }
 
-/** A plate whose diner has gone (it shouldn't happen: their wait stops once it's made) goes to the next one owed. */
-export function updGarden(dt:number){
- const list=sushi.diners.map(d=>d.entity!);
- function repair(h:Holder){
-   for(const p of h.entity.get(Stack)!.landed)reassign(gameWorld(),p,list);
- }
- repair(servingPass);
- for(const w of waiters){repair(w.tray);updWaiter(w,dt);}
-}
 
+const gardenView:NonNullable<Parameters<typeof dining.garden>[1]>={
+  load(actor,e){
+    const waiter=waiters.find(w=>w.entity===actor);
+    model(e)?.scale.setScalar(ON_TRAY);
+    waiter?.tray.drawArrival(e);
+  },
+  serve(actor,e){
+    const p=model(e),d=dinerView(actor);
+    if(!p||!d)return;
+    const eating=actor.get(Dining)!.meal===e;
+    p.scale.setScalar(1);delete p.userData.diner;
+    const at=d.seat.ledge.clone();
+    if(eating)at.y+=d.stack.length*0.04;
+    showFlight(e,()=>at,eating?undefined:()=>clink(at));
+  },
+};
+export function updGarden(dt:number){
+ dining.garden(dt,gardenView);
+ if(waiters.length)servingPass.layout();
+ for(const w of waiters)drawWaiter(w,dt);
+}
 // ---------- the unlocks ----------
 /** Sets out row `i` of tables (the 'tables' and 'tables2' unlocks) and hires its waiter. Returns them for the pop-in. */
 export function addTables(i: number): Object3D[] {
   const r = rows[i];
   r.built = true; r.g.visible = true;
-  const turn = r.side * TURN_X;
-  for (const x of r.xs) {
-    for (const s of [-1, 1] as const) {
-      const lane = r.z + s * LANE_D;
-      registerSeat({
-        pos: V(x, GY + 0.25, r.z + s * SEAT_D), h: s < 0 ? 0 : Math.PI, q: -1,
-        ledge: V(x, GY + TABLE_H + 0.05, r.z + s * 0.14),
-        via: [V(turn, 0, lane), V(x, 0, lane)], diner: null, garden: true,
-      });
-    }
+  dining.tables(i);
+  while(sushi.seats.length<dining.seats.length){
+    const {x,y,z,h,q,via}=dining.stool(sushi.seats.length);
+    registerSeat({pos:V(x,y,z),h,q,ledge:V(x,GY+TABLE_H+0.05,r.z+Math.sign(z-r.z)*0.14),
+      via:via.map(p=>V(p.x,0,p.z)),diner:null,garden:true});
   }
   if (!i) pass.visible = true;
   return [r.g, ...(i ? [] : [pass]), hireWaiter(i)];
-}
-
-/** Keeps the player out of the tables and the serving counter. */
-export function collideGarden(p: Vector3) {
-  if (rows[0].built) pushOutOfBox(p, PASS.x, PASS.z, PASS.w / 2 + 0.3, PASS.d / 2 + 0.3);
-  for (const r of rows) {
-    if (!r.built) continue;
-    for (const x of r.xs) pushOutOfBox(p, x, r.z, 0.45, SEAT_D + 0.3);
-  }
 }
 
 /** For saving: plates on the waiters' trays. */

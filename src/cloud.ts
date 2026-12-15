@@ -1,3 +1,4 @@
+import { gameSession } from './ecs/session';
 // Cloud saves: sign in with Google and the game follows you to any device. Without signing in nothing changes, and
 // the save stays on this device (save.ts). Signed in, the save syncs with the account every half minute and when
 // the page is hidden. A sync compares both sides with how they were at the last sync: if only one has moved on,
@@ -124,6 +125,17 @@ const describe = (f: Facts) =>
   `Stage ${f.stage} · ${money(f.money)} · ${f.upgrades} upgrades · played ${ago(f.savedAt)}`;
 
 // ---------- the service ----------
+const session = gameSession();
+let generation = 0;
+let busy = false;
+let cancelPicker: (() => void) | undefined;
+function invalidate() {
+  generation++;
+  busy = false;
+  cancelPicker?.();
+  cloud.state = 'idle';
+}
+session.onStop(invalidate);
 let backend: CloudBackend | null = null;
 let loading: Promise<CloudBackend> | null = null;
 /** Fetches Firebase (once), for syncing and the scoreboard. */
@@ -137,54 +149,75 @@ export function connect() {
 }
 
 async function onUser(u: CloudUser | null) {
+  if (!session.active || isStale()) return;
+  invalidate();
   cloud.user = u; cloud.hidden = null;
   const link = readLink();
   if (u) {
     writeLink({ ...(link?.uid === u.uid ? link : { uid: u.uid, base: 0, sum: '' }), on: true });
     await sync();
   } else if (link?.on) writeLink({ ...link, on: false });
-  render();
+  if (session.active && cloud.user === u) render();
 }
 
 // ---------- syncing ----------
-let busy = false;
 /** Brings this device and the account into line. `ask`: may ask the player which game to keep, if it comes to that. */
 export async function sync(ask = true) {
   const u = cloud.user, b = backend, raw = deviceStore.read(), link = readLink();
-  if (!u || !b || busy || isStale() || raw === null || link?.uid !== u.uid) return;
+  if (!session.active || !u || !b || busy || isStale() || raw === null || !link?.on || link.uid !== u.uid) return;
+  const version = generation;
+  let expectedLink = deviceStore.read(LINK_KEY);
+  // A tab can take ownership before its storage event reaches this page.
+  const owns = () => version === generation && session.active && !isStale() &&
+    cloud.user === u && b === backend && deviceStore.read(LINK_KEY) === expectedLink;
+  const fresh = () => owns() && deviceStore.read() === raw;
+  function linkTo(savedAt: number) {
+    writeLink({ ...link!, base: savedAt, sum: digest(raw!) });
+    expectedLink = deviceStore.read(LINK_KEY);
+  }
   busy = true;
   cloud.state = 'syncing'; render();
   try {
     const asked = chose, remote = await b.read(u.uid);
-    // (unless the player switched it while this read was on its way)
+    if (!fresh()) return;
     if (asked === chose) cloud.hidden = !!remote?.hidden;
     const sum = digest(raw), moved = sum !== link.sum;
-    if (!remote || remote.savedAt === link.base) {
-      // nobody else has saved to the account since this device last synced
-      if (moved || !remote) await push(b, u, raw);
-    } else if (digest(remote.data) === sum) writeLink({ ...link, base: remote.savedAt, sum });
-    else {
-      const here = facts(raw), there = facts(remote.data);
-      if (!moved || !here.progress) { adopt(link, remote); return; }
-      if (!there.progress) await push(b, u, raw);
-      else if (!ask) { cloud.state = 'idle'; return; }
-      else if (await pick(here, there) === 'cloud') { adopt(link, remote); return; }
-      else await push(b, u, deviceStore.read() ?? raw);
+    let upload = !remote || moved;
+    if (remote && remote.savedAt !== link.base) {
+      if (digest(remote.data) === sum) {
+        linkTo(remote.savedAt);
+        upload = false;
+      } else {
+        const here = facts(raw), there = facts(remote.data);
+        if (!moved || !here.progress) { adopt(link, remote); return; }
+        if (there.progress) {
+          if (!ask) return;
+          const choice = await pick(here, there);
+          if (!choice || !fresh()) return;
+          if (choice === 'cloud') { adopt(link, remote); return; }
+        }
+      }
     }
+    if (upload) {
+      if (!fresh()) return;
+      const savedAt = facts(raw).savedAt || Date.now();
+      await b.write(u.uid, { data: raw, savedAt });
+      if (!fresh()) return;
+      linkTo(savedAt);
+    }
+    if (!fresh()) return;
     cloud.state = 'saved'; cloud.syncedAt = Date.now();
-    await postScore().catch(() => { /* the scoreboard can wait for the next sync */ });
-    await postShame().catch(() => { /* and so can the wall of shame */ });
+    await postScore().catch(() => {});
+    if (fresh()) await postShame().catch(() => {});
   } catch {
-    cloud.state = 'offline';
+    if (fresh()) cloud.state = 'offline';
   } finally {
-    busy = false; render();
+    if (generation === version) {
+      busy = false;
+      if (cloud.state === 'syncing') cloud.state = 'idle';
+      if (session.active && !isStale()) render();
+    }
   }
-}
-
-async function push(b: CloudBackend, u: CloudUser, raw: string) {
-  const savedAt = facts(raw).savedAt || Date.now();
-  await b.write(u.uid, { data: raw, savedAt });
-  writeLink({ uid: u.uid, on: true, base: savedAt, sum: digest(raw) });
 }
 
 // ---------- the scoreboard ----------
@@ -228,15 +261,18 @@ let chose = 0;
 export async function showOnBoards(on: boolean) {
   const u = cloud.user, b = backend, was = cloud.hidden;
   if (!u || !b) return;
-  chose++;
+  const revision = ++chose, account = generation;
+  const current = () => session.active && account === generation && revision === chose && cloud.user === u;
   // nothing more goes up from the moment they say no
   if (!on) cloud.hidden = true;
   try {
     await b.hide(u.uid, !on);
   } catch (e) {
+    if (!current()) return;
     chose++; cloud.hidden = was; render();
     throw e;
   }
+  if (!current()) return;
   cloud.hidden = !on; posted = shamed = '';
   render();
   if (on) {
@@ -309,12 +345,18 @@ function pick(here: Facts, there: Facts) {
   $('cloudThere').textContent = describe(there);
   chooser.hidden = false;
   chooser.querySelector('button')!.focus();
-  return new Promise<'device' | 'cloud'>(resolve => {
+  return new Promise<'device' | 'cloud' | undefined>(resolve => {
+    function finish(keep?: 'device' | 'cloud') {
+      chooser.hidden = true;
+      chooser.onclick = null;
+      cancelPicker = undefined;
+      resolve(keep);
+    }
+    cancelPicker = () => finish();
     chooser.onclick = e => {
       const keep = (e.target as HTMLElement).closest<HTMLElement>('[data-keep]')?.dataset.keep;
       if (keep !== 'device' && keep !== 'cloud') return;
-      chooser.hidden = true; chooser.onclick = null;
-      resolve(keep);
+      finish(keep);
     };
   });
 }
@@ -340,8 +382,10 @@ async function tap() {
 
 async function signOut() {
   menu.hidden = true;
-  await sync(false);
-  await backend?.signOut();
+  const u = cloud.user;
+  if (busy) invalidate();
+  else await sync(false);
+  if (session.active && cloud.user === u) await backend?.signOut();
 }
 
 /** Shows the sign-in button (when cloud saves are set up) and starts syncing for a device that's signed in. */
@@ -361,13 +405,18 @@ export function initCloud() {
   if (note) { deviceStore.remove(NOTE_KEY); toast(note); }
   if (readLink()?.on) connect().catch(() => { cloud.state = 'offline'; render(); });
   else setTimeout(() => { connect().catch(() => {}); }, 4000);
-  setInterval(() => {
+  const interval = setInterval(() => {
     // nothing changes while the page is hidden (it synced on the way out), so don't spend a cloud read on it
     if (document.hidden) return;
     // a signed-in device that started offline fetches Firebase once it can
     if (!backend && readLink()?.on) connect().catch(() => {});
     else void sync();
   }, SYNC_EVERY * 1000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) void sync(false); });
+  const hidden = () => { if (document.hidden) void sync(false); };
+  document.addEventListener('visibilitychange', hidden);
+  session.onStop(() => {
+    clearInterval(interval);
+    document.removeEventListener('visibilitychange', hidden);
+  });
   render();
 }

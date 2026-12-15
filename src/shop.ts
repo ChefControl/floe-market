@@ -1,3 +1,5 @@
+import { MARKET_SHOP, RESTAURANT_SHOP, SQUARE_HALF, buyLevel, near, shopPad } from './ecs/commerce';
+import { gameSession } from './ecs/session';
 // The upgrade square: each stage has one, and standing on it opens a panel of that stage's repeatable upgrades:
 // a better product (prices), marketing (customers) and the crew (speed). Stage 2 also gets a fertilizer shed by the
 // water wheel (shed.ts) once the takeout kiosk opens, whose square sells rice fertilizer the same way, or with a
@@ -14,7 +16,7 @@ import { decal, drawMenu } from './decals';
 import { boost, MOD, modCost, MODS, mods, type ModId } from './economy';
 import { buyHeld } from './input';
 import { CELLAR_Y, level, SHED_YARD, shedYard, stage, type StageN } from './layout';
-import { playerPosition } from './player';
+import { player, playerPosition } from './player';
 import { demand } from './rating';
 import { repriceSushi, sushiBoost } from './restaurant';
 import { save } from './save';
@@ -28,15 +30,15 @@ import { MAX_MACHINES } from './cellarPlan';
 import { toast } from './ui';
 import { chips, FY, price } from './util';
 import { viewSize } from './viewSize';
-import { debit, wallet } from './wallet';
+import { wallet } from './wallet';
 
 /** The rooms whose upgrades the shop sells (all of them, in its tree). */
 const MENU_ROOMS: MenuRoom[] = ['prep', 'grow', 'hearth', 'venue'];
 /** Where each stage's square is: by the walk-up counter, in the restaurant's aisle by the kitchen line, and in front of
  *  the shop counter down in the cellar's cookware shop. */
-export const SHOPS = [{ x: 0.9, z: 5.4 }, { x: -3.6, z: 5.0 }, { x: BENCH_PAD.x, z: BENCH_PAD.z }];
+export const SHOPS = [MARKET_SHOP, RESTAURANT_SHOP, { x: BENCH_PAD.x, z: BENCH_PAD.z }];
 /** Half the square's side. */
-const HALF = 0.95;
+const HALF = SQUARE_HALF;
 
 interface Square {
   x: number;
@@ -94,10 +96,9 @@ function levelName(id: ModId, n: number) {
 
 /** Buys the next level of an upgrade, if there's money for it. Returns whether it did. */
 export function buyMod(id: ModId) {
-  const cost = modCost(id);
-  if (cost === null || wallet.money < cost || !modOffered(id) || !modOpen(id)) return false;
-  debit(cost);
-  mods[id]++;
+  if (!Object.prototype.hasOwnProperty.call(MOD, id) || player.held || staging() ||
+      !near(playerPosition, shopPad(gameSession(), MOD[id].stage, MOD[id].shed), HALF)) return false;
+  if (!buyLevel(gameSession(), id, F.beaten, key => tiles.some(t => t.id === key && t.done))) return false;
   repriceFish(); repriceSushi();
   toast(`${MOD[id].name}: ${levelName(id, mods[id])}`, 'shop');
   levelUp();

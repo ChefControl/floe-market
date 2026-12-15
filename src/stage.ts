@@ -1,6 +1,7 @@
+import { advanceStage, returnTill, startStage } from './ecs/stageTransition';
 import {personal,ladderTurn} from './ecs/personal';
 import {Cargo,deposit} from './ecs/inventory';
-import {gameWorld} from './ecs/session';
+import {gameSession, gameWorld} from './ecs/session';
 // The stage-ups. Stage 2: the moment the fish market becomes Floe Sushi. A banner and confetti, the camera pulls back
 // over the whole map, the stage 1 counters and fences come down, the restaurant and the farm pop up piece by piece,
 // and day turns to dusk with the lanterns lit. Stage 3: the player follows Mr. Fugu down the hatch, the screen goes
@@ -11,7 +12,6 @@ import { boss, CELLAR_SKY, cellarLights, LADDER_FOOT, LADDER_PAD, showCellar } f
 import { stowCarried } from './cellarHands';
 import { C1, closeMarket, marketLeftovers, shutSledWindow, SLED } from './counters';
 import { farmPieces, showFarm, springLamp } from './farm';
-import { front } from './front';
 import { glowMats, hallPieces, lamps, showHall } from './hall';
 import { nightSky } from './horizon';
 import { korkiStatue, moveKorki } from './korki';
@@ -31,7 +31,6 @@ import { pile } from './stations';
 import { cellarKnown } from './tutorial';
 import { banner, confetti, fade, toast } from './ui';
 import { d2xz, FY, money, V } from './util';
-import { restoreBalance, addMoney, wallet } from './wallet';
 import { closeGap, stage1Only, stage2Only, swapDecks } from './world';
 
 // ---------- light ----------
@@ -168,13 +167,13 @@ const OVERVIEW = 2.6;
 type Axis = 'all' | 'y' | 'x';
 interface Anim { o: Object3D; t0: number; out: boolean; axis: Axis }
 interface Cue { t: number; run: () => void }
-let fx: { t: number; anims: Anim[]; cues: Cue[]; kind: 2 | 3 } | null = null;
+let fx: { anims: Anim[]; cues: Cue[]; kind: 2 | 3 } | null = null;
 const ease = (k: number) => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 const back = (k: number) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
 const clamp01 = (k: number) => Math.min(1, Math.max(0, k));
-const OUT_DUR = 0.45, IN_DUR = 0.55, END = 6.6, END3 = 6.2;
+const OUT_DUR = 0.45, IN_DUR = 0.55;
 /** The stage-up is playing. */
-export const staging = () => fx !== null;
+export const staging = () => personal(gameWorld()).transition.duration > 0;
 
 function setScale(o: Object3D, s: number, axis: Axis) {
   s = Math.max(0.001, s);
@@ -185,9 +184,14 @@ function setScale(o: Object3D, s: number, axis: Axis) {
 
 /** Advances the stage-up, if one is playing. */
 export function updStage(dt: number) {
+  if (!staging()) return;
+  const t = advanceStage(gameSession(), player.entity!, dt, () => handOver(marketLeftovers()), () => {
+    emptyArms();
+    player.teleportTo(FOOT);
+    player.g.rotation.y = 0;
+    setLevel(true);
+  });
   if (!fx) return;
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const t = fx.t += reduce ? dt * 3 : dt;
   for (const a of fx.anims) {
     const k = clamp01((t - a.t0) / (a.out ? OUT_DUR : IN_DUR));
     setScale(a.o, a.out ? 1 - ease(k) : back(k), a.axis);
@@ -197,7 +201,7 @@ export function updStage(dt: number) {
   fx.cues = fx.cues.filter(c => t < c.t);
   for (const c of cues) c.run();
   if (fx.kind === 3) {
-    if (t >= END3) fx = null;
+    if (!staging()) fx = null;
     return;
   }
   setMood(ease(clamp01((t - 1.4) / 2.6)));
@@ -205,7 +209,7 @@ export function updStage(dt: number) {
   const pull = t < 4.4 ? ease(clamp01((t - 0.3) / 2.0)) : 1 - ease(clamp01((t - 4.4) / 2.0));
   view.k = pull;
   view.zoom = lerp(t < 2.2 ? 1 : STAGE2_ZOOM, OVERVIEW, pull);
-  if (t >= END) { fx = null; view.k = 0; view.zoom = STAGE2_ZOOM; }
+  if (!staging()) { fx = null; view.k = 0; view.zoom = STAGE2_ZOOM; }
 }
 
 /** A wider, sharper shadow map for stage 2's bigger view. */
@@ -269,11 +273,11 @@ export function enterStage2(silent: boolean, onMove = () => {}) {
     anims.push({ o, t0, out: false, axis });
     t0 += step;
   }
+  startStage(gameSession(), player.entity!, 'sushi');
   fx = {
-    t: 0, anims, kind: 2,
+    anims, kind: 2,
     cues: [
       { t: 0, run: () => { banner('Stage 1 complete', 'Fish Market'); confetti(); fanfare(1); } },
-      { t: 1.0, run: () => handOver(marketLeftovers()) },
       {
         t: 1.4, run: () => {
           swap(); move();
@@ -299,29 +303,19 @@ export function enterStage3(silent: boolean) {
   showCellar();
   if (silent) return;
   // what stage 2 made stays upstairs, in the till: the ring is played from no chips (it comes back at the buyout)
-  front.till += wallet.money;
-  restoreBalance(0);
+  startStage(gameSession(), player.entity!, 'dohyo');
   openCellar();
-  player.held = true; player.moving = false;
   fx = {
-    t: 0, anims: [], kind: 3,
+    anims: [], kind: 3,
     cues: [
       { t: 0, run: () => { banner('Stage 2 complete', 'Floe Sushi'); confetti(); fanfare(2); } },
       { t: 1.2, run: () => fade(true) },
-      {
-        t: 1.7, run: () => {
-          banner(null);
-          emptyArms();
-          player.teleportTo(FOOT); player.h = 0; player.g.rotation.y = 0;
-          setLevel(true);
-          ladder.armed=false;
-        },
-      },
+      { t: 1.7, run: () => banner(null) },
       { t: 2.0, run: () => fade(false, true) },
       { t: 2.6, run: () => { banner('Stage 3', 'The Dohyo Below'); confetti(); fanfare(3); react('upset'); } },
       {
         t: 5.6, run: () => {
-          banner(null); player.held = false;
+          banner(null);
           // (a player who's not been down here before has the tutorial to show them round instead)
           if (cellarKnown()) toast('Rack the rice, salt the fish, then the pot');
         },
@@ -346,13 +340,12 @@ function emptyArms() {
  */
 export function finishStage3(silent: boolean) {
   buyOut();
-  front.boughtOut = true;
+  const till = returnTill(gameSession());
   boss.visible = false;
-  const till = front.till;
-  if (till) { addMoney(till); front.till = 0; }
   if (silent) return;
+  startStage(gameSession(), player.entity!, 'buyout');
   fx = {
-    t: 0, anims: [], kind: 3,
+    anims: [], kind: 3,
     cues: [
       { t: 0, run: () => { banner('Stage 3 complete', 'The Dohyo Below'); confetti(); fanfare(3); react('upset'); } },
       { t: 3.0, run: () => { banner(null); toast("Mr. Fugu's gone. The ring is yours."); } },

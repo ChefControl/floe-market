@@ -47,6 +47,16 @@ it('boots from a save, renders, autosaves and restarts', async () => {
   g.wallet.money = 9;
   window.dispatchEvent(new Event('pagehide'));
   expect(stored()).toContain('"money":9');
+  for (const persisted of [true, false]) {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted }));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted }));
+    const { gameSession } = await import('../src/ecs/session');
+    const { Clock } = await import('../src/ecs/session');
+    const clock = gameSession().world.get(Clock)!;
+    const before = clock.frame;
+    g.frame()!(performance.now() + 100);
+    expect(clock.frame).toBe(before + 1);
+  }
   g.wallet.money = 11;
   window.dispatchEvent(new Event('beforeunload'));
   expect(stored()).toContain('"money":11');
@@ -70,4 +80,15 @@ it('boots from a save, renders, autosaves and restarts', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {}); // jsdom can't reload; it logs instead
   btn.click();
   expect(stored()).toBe('');
+});
+
+it('requests the next frame even if a renderer callback throws once', async () => {
+  const g = await loadGame({}, { main: true });
+  const next = vi.fn();
+  vi.stubGlobal('requestAnimationFrame', next);
+  vi.spyOn(g.render.renderer, 'render').mockImplementationOnce(() => { throw Error('render failure'); });
+  expect(() => g.frame()!(performance.now() + 65)).toThrow('render failure');
+  expect(next).toHaveBeenCalledTimes(1);
+  next.mock.calls[0][0](performance.now() + 130);
+  expect(next).toHaveBeenCalledTimes(2);
 });

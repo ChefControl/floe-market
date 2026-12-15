@@ -1,7 +1,7 @@
-import {Activity} from './activity';
-import {Casino} from './casino';
-import {Personal} from './personal';
-import {Fishing} from './fishing';
+import { Activity } from './activity';
+import { Casino } from './casino';
+import { Personal } from './personal';
+import { Fishing } from './fishing';
 import { createLayout } from './layout';
 import { Cellar } from './cellar';
 import {
@@ -27,19 +27,38 @@ import { Transit, trackInventory } from './inventory';
 import { createWorld, trait, type Entity, type World } from '../vendor/koota/index';
 
 export const Clock = trait(() => ({ time: 0, frame: 0 }));
-export function startSession(seed = 1) {
+export function startSession(seed = 1, reducedMotion = false) {
   let state = seed >>> 0;
-  let source:(()=>number)|undefined;
+  let source: (() => number) | undefined;
   function random() {
     if (!active) throw Error('Session ended');
-    if(source)return source();
+    if (source) return source();
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     return state / 4294967296;
   }
+  // Independent streams keep incidental activity in one system from moving another's draws.
+  const streams = new Map<string, () => number>();
+  function stream(name: string) {
+    let next = streams.get(name);
+    if (!next) {
+      let value = seed >>> 0;
+      for (const letter of name) value = Math.imul(value ^ letter.charCodeAt(0), 16777619) >>> 0;
+      next = () => {
+        if (!active) throw Error('Session ended');
+        if (source) return source();
+        value = (Math.imul(1664525, value) + 1013904223) >>> 0;
+        return value / 4294967296;
+      };
+      streams.set(name, next);
+    }
+    return next;
+  }
   const world = createWorld();
   world.add(
-    Activity,Clock,
-    Personal,Casino,
+    Activity,
+    Clock,
+    Personal,
+    Casino,
     Stage,
     Level,
     Discovered,
@@ -62,14 +81,19 @@ export function startSession(seed = 1) {
     Transit,
     Cellar,
   );
+  let active = true;
   const cleanup = new Set<() => void>();
   cleanup.add(trackInventory(world));
-  let active = true;
   return {
-    world, random, layout:createLayout(world),
-    useRandomSource(next:()=>number){
-      if(!active)throw Error('Session ended');
-      source=next;
+    world,
+    random,
+    stream,
+    reducedMotion,
+    paused: false,
+    layout: createLayout(world, stream('layout')),
+    useRandomSource(next: () => number) {
+      if (!active) throw Error('Session ended');
+      source = next;
     },
     get active() {
       return active;
@@ -109,9 +133,9 @@ export function onGameStart(fn: (session: Session) => void) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-export function gameSession() {
+export function gameSession(seed?: number) {
   if (!current?.active) {
-    current = startSession();
+    current = startSession(seed);
     for (const ready of listeners) ready(current);
   }
   return current;

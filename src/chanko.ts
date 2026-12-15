@@ -23,7 +23,7 @@ import {
 } from 'three';
 import { cellar, CY, lights, POT_TOP, potMesh } from './cellar';
 import { POT, POT_PAD } from './cellarPlan';
-import { batchBowls, BONUS_S, BONUS_TIERS, canShow, F, growOpen, showResult, type ShowRun } from './fight';
+import { batchBowls, BONUS_S, BONUS_TIERS, canShow, F, growOpen, type ShowRun } from './fight';
 import { chipsFx, pourFx, splashFx, steamFx, updFx } from './fx';
 import { isHigh } from './graphics';
 import { keyHeld } from './input';
@@ -37,19 +37,10 @@ import { V } from './util';
 import { viewSize } from './viewSize';
 
 // ---------- the numbers ----------
-/** Seconds of the stirring (after a moment to get going). */
-const STIR_S = 5, STIR_GRACE = 0.6;
-/** How fast the row slides under the knife (metres a second): a line about every 0.9 s along the fish. */
-const CUT_V = 0.72 / 4.2;
-/** How far off the band's middle the boil can be and still count. */
-const STIR_BAND = 0.15;
 /** The stew's top during the show (just under the pot's rim), and how far from the pot's middle the stew reaches. */
-const STEW_Y = CY + POT_TOP - 0.06, STEW_R = 0.78;
+const STEW_Y = CY + POT_TOP - 0.06;
 /** The prep board's middle, in front of the hearth's ledge. */
 const BOARD = V(POT.x, CY + 0.92, POT.z + 1.3);
-/** How far apart a cut's ends must be from the knife (metres along the board) for a clean cut, a good one, a ragged one. */
-const CLEAN = 0.024, GOOD = 0.05, RAGGED = 0.075;
-
 const add = <T extends Object3D>(p: Object3D, o: T) => { p.add(o); return o; };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -150,34 +141,11 @@ function driedRice() {
   return g;
 }
 // ---------- what's cut ----------
-type Cut = 'cabbage' | 'carrot' | 'tofu' | 'fish';
-/** What's laid on the board, in the order it comes under the knife: what goes in the stew with the fish (a napa
- *  cabbage, a carrot, a block of tofu: the stew's own cabbage, carrot and tofu), then the block of tuna; each `d` across
- *  the board and cut into pieces `lens` long: the vegetables in half, the tuna in thirds. The piece off each one's end
- *  is what's thrown in; the rest waits in the basket, and is tipped in after the throws. */
-const ROW: { k: Cut; lens: number[]; d: number }[] = [
-  { k: 'cabbage', lens: [0.1, 0.1], d: 0.16 }, { k: 'carrot', lens: [0.1, 0.1], d: 0.08 }, { k: 'tofu', lens: [0.1, 0.1], d: 0.13 },
-  { k: 'fish', lens: [0.15, 0.15, 0.15], d: 0.17 },
-];
-/** The gap between one thing and the next along the board. */
-const ROW_GAP = 0.03;
-/** Every piece along the row (its middle, from the row's start, and its length), which thing it's part of, and which
- *  of its pieces it is (0: the end that's cut off and thrown in). */
-const PIECES = (() => {
-  const out: { item: number; n: number; x: number; len: number }[] = [];
-  let x = 0;
-  ROW.forEach((r, item) => { r.lens.forEach((len, n) => { out.push({ item, n, x: x + len / 2, len }); x += len; }); x += ROW_GAP; });
-  return out;
-})();
-/** Every line to cut: one through each thing (`i`: the piece left of it, the end it cuts off), and where it is along
- *  the row. */
-const LINES = PIECES.flatMap((p, i) => (PIECES[i + 1]?.item === p.item ? [{ i, x: p.x + p.len / 2 }] : []));
-/** Where the row's start is from the knife as the cut begins (its first line a little way off), and how long the cut
- *  lasts: till its last line has gone by. */
-const ROW_FROM = 0.22 - LINES[0].x;
-const CUT_S = (ROW_FROM + LINES[LINES.length - 1].x + RAGGED) / CUT_V;
-/** Seconds into the cut each line comes under the knife (for the tests). */
-export const cutTimes = () => LINES.map(l => (ROW_FROM + l.x) / CUT_V);
+import { type Cut, ROW, PIECES, LINES, ROW_FROM, CUT_V, GOOD, STEW_R, STIR_S, STIR_GRACE, STIR_BAND, cooking, newShow } from './ecs/show';
+import { Activity } from './ecs/activity';
+import { gameSession } from './ecs/session';
+import { system } from './fight';
+export { cutTimes } from './ecs/show';
 /** Where piece `i` lies along the row once `got`'s cuts are made: each cut opens its thing a little, pushing the
  *  piece it cut off on away from the knife. */
 const pieceX = (got: number[], i: number) =>
@@ -658,11 +626,8 @@ const shake = { t: 0 };
  *  the basket. Left half way, what's cut stays cut and what's missed stays missed; the row comes back along for the
  *  lines still to come. */
 function cutStep(s: Set, got: number[]): Step {
-  for (let j = got.length; j < LINES.length; j++) got.push(-1);
-  const cuts = LINES.map((_, j) => ({ done: got[j] >= 0, cut: got[j] > 0, score: Math.max(0, got[j]) }));
-  const mark = (j: number, score: number) => { const c = cuts[j]; c.done = true; c.cut = score > 0; c.score = score; got[j] = score; };
   const off = PIECES.map(() => false);
-  let t = 0, chop = 0, end = 0, swept = false;
+  let t = 0, chop = 0, swept = false;
   const knifeX = BOARD.x;
   const rowX = () => BOARD.x + ROW_FROM - CUT_V * t;
   const lineX = (j: number) => rowX() + LINES[j].x;
@@ -671,32 +636,27 @@ function cutStep(s: Set, got: number[]): Step {
    *  line coming in from the right. */
   const SAY = V(knifeX - 0.24, BOARD.y + 0.2, BOARD.z - 0.04);
   function tap() {
-    if (chop > 0.4) return;
-    chop = 1;
-    const open = cuts.map((c, j) => ({ c, j })).filter(x => !x.c.done);
-    if (!open.length) return;
-    let best = open[0], err = Infinity;
-    for (const o of open) { const e = Math.abs(lineX(o.j) - knifeX); if (e < err) { err = e; best = o; } }
-    const at = V(knifeX, BOARD.y + 0.12, BOARD.z);
-    if (err >= RAGGED) { callout('Miss', SAY, 0); return; }
-    const c = best.c;
-    mark(best.j, err < CLEAN ? 1 : err < GOOD ? 0.6 : 0.2);
-    callout(c.score === 1 ? 'Clean!' : c.score > 0.5 ? 'Good' : 'Ragged', SAY, c.score, c.score === 1);
+    const before = got.slice();
+    if (!S!.cook.input({ kind: 'press' })) return;
+    const j = got.findIndex((x, i) => x !== before[i]);
+    if (j < 0) { callout('Miss', SAY, 0); return; }
+    const score = got[j], at = V(knifeX, BOARD.y + 0.12, BOARD.z);
+    callout(score === 1 ? 'Clean!' : score > 0.5 ? 'Good' : 'Ragged', SAY, score, score === 1);
     chipsFx(at);
     shake.t = 0.12;
-    s.guides[best.j].visible = false;
+    s.guides[j].visible = false;
   }
   return {
     name: 'Cut', kanji: '切', cap: 'Tap when a gold line lights up', shot: 'cut', stars: 0, done: false,
     start() {
       s.row.visible = s.knife.visible = true;
       s.pieces.forEach((p, i) => { s.row.add(p); p.visible = true; p.position.set(pieceX(got, i), p.userData.y, 0); p.rotation.set(0, 0, 0); });
-      s.guides.forEach((l, j) => { l.visible = !cuts[j].done; });
+      s.guides.forEach((l, j) => { l.visible = got[j] < 0; });
       s.row.position.set(rowX(), BOARD.y, BOARD.z);
       s.knife.position.set(knifeX, BOARD.y + 0.2, BOARD.z);
     },
     update(dt) {
-      t += dt; chop = Math.max(0, chop - dt * 5.5);
+      t += dt; chop = S!.cook.state.chop;
       s.row.position.x = rowX();
       // (a cut opens its thing there: the piece that's through the knife is pushed on away from it, and what's still to
       // cut stays put, so the next line comes up to the knife just as it was going to; well past it, into the basket)
@@ -707,20 +667,17 @@ function cutStep(s: Set, got: number[]): Step {
       });
       // the knife comes down and goes back up
       s.knife.position.y = BOARD.y + 0.035 + 0.17 * (1 - Math.sin((1 - chop) * Math.PI) * (chop > 0 ? 1 : 0));
-      cuts.forEach((c, j) => { if (!c.done && lineX(j) < knifeX - RAGGED) { mark(j, 0); callout('Missed', SAY, 0); } });
+      s.guides.forEach((l, j) => { if (l.visible && got[j] === 0) { l.visible = false; callout('Missed', SAY, 0); } });
       // a line under the knife, near enough for a good cut, lights up and stands out: tap now
       s.guides.forEach((l, j) => {
-        const lit = !cuts[j].done && Math.abs(lineX(j) - knifeX) < GOOD;
+        const lit = got[j] < 0 && Math.abs(lineX(j) - knifeX) < GOOD;
         (l.userData.paint as MeshBasicMaterial).color.setHex(lit ? 0xFFF8DC : 0xE8B84A);
         l.scale.set(lit ? 1.8 : 1, lit ? 2.5 : 1, 1);
       });
-      if (t > CUT_S + 0.3) cuts.forEach((c, j) => { if (!c.done) mark(j, 0); });
-      // the last line done, what's left on the board is swept into the basket too
-      if (cuts.every(c => c.done)) {
-        if (!swept) { swept = true; PIECES.forEach((_, i) => toBasket(i)); }
-        if ((end += dt) > 0.6) this.done = true;
+      if (!swept && got.every(score => score >= 0)) {
+        swept = true;
+        PIECES.forEach((_, i) => toBasket(i));
       }
-      if (this.done) this.stars = STARS[0](got);
     },
     down: tap,
   };
@@ -805,9 +762,7 @@ function throwStep(s: Set, cut: number[], got: number[]): Step {
   /** What's in the air comes down where it was aimed: in the pot, and the nearer its middle the better. */
   function land() {
     if (!fly) return;
-    const h = hands[i], d = Math.hypot(fly.b.x - POT.x, fly.b.z - POT.z) / STEW_R, inPot = d < 1;
-    const sc = !inPot ? 0 : d < 0.35 ? 1 : 0.6;
-    got.push(sc);
+    const h = hands[i], sc = got[i], inPot = sc > 0;
     callout(sc === 1 ? 'Bullseye!' : sc ? 'In!' : 'Splash!', fly.b.clone().setY(STEW_Y + 0.25), sc, sc === 1);
     if (inPot) {
       // (on High the splash draws its own ring: fx.ts)
@@ -832,7 +787,7 @@ function throwStep(s: Set, cut: number[], got: number[]): Step {
         const k = fly.t;
         arcAt(fly.a, fly.b, k, s.hand.position);
         s.hand.rotation.x += dt * 9; s.hand.rotation.z += dt * 5;
-        if (k >= 1) land();
+        if (!S!.cook.state.flight) land();
       } else if (st === 'wait' && (wait -= dt) <= 0) { i++; next(); }
       else if (st === 'ready' && !drag) s.hand.position.y = REST.y + Math.abs(Math.sin(t * 5)) * 0.03;
       // while it's aimed, the dotted arc it'll fly along, from where it's held to where it'll land
@@ -856,7 +811,7 @@ function throwStep(s: Set, cut: number[], got: number[]): Step {
       // where the drag points, carried on 2.7 times as far
       if (dy > -14) { s.hand.position.copy(REST); callout('Drag it up', REST.clone().setY(REST.y + 0.25), 0.5); return; }
       const b = onStew(from.x + dx * 2.7, from.y + dy * 2.7);
-      if (!b) return;
+      if (!b || !S!.cook.input({ kind: 'aim', x: b.x - POT.x, z: b.z - POT.z })) return;
       fly = { a: s.hand.position.clone(), b, t: 0 };
       st = 'fly';
     },
@@ -872,19 +827,19 @@ interface Season { name: string; color: number; size: number; c: number; level: 
 /** The seasoning: salt, soy and miso, each poured to its line once (`got`: their scores; `lines`: where the lines are,
  *  rolled once a show, both kept by the run). Each turns the stew its colour as it goes in. */
 function seasonStep(s: Set, got: number[], lines: number[]): Step {
-  for (let j = lines.length; j < 3; j++) lines.push(rnd(0.42, 0.78));
+
   // (one poured before, the show left since: it went in about to its line)
   const kinds: Season[] = [['Salt', 0xFFFFFF, 0.014], ['Soy', 0x3A1E14, 0.02], ['Miso', 0xB8772F, 0.03]].map(([name, color, size], j) =>
     ({ name: name as string, color: color as number, size: size as number, c: lines[j], level: j < got.length ? lines[j] : 0, score: got[j] ?? null }));
-  let i = got.length, held = 0, wait = 0, tilt = 0, drip = 0;
+  let i = got.length, wait = 0, tilt = 0, drip = 0;
   let st: 'ready' | 'pour' | 'wait' = 'ready';
   const HANG = V(POT.x + 0.12, CY + 1.95, POT.z + 0.2);
   const show = () => { s.shakers.forEach((m, j) => { m.visible = j === i; m.position.copy(HANG); m.rotation.set(0, 0, 0); }); meter(kinds[i]); };
   function stop() {
     if (st !== 'pour') return;
-    const k = kinds[i], d = Math.abs(k.level - k.c);
-    k.score = d < 0.025 ? 1 : d < 0.07 ? 0.6 : d < 0.13 ? 0.2 : 0;
-    got.push(k.score);
+    S!.cook.input({ kind: 'release' });
+    const k = kinds[i];
+    k.score = got[i];
     callout(k.score === 1 ? 'Perfect!' : k.score > 0.5 ? 'Good' : k.score > 0 ? 'A bit off' : k.level > k.c ? 'Too much!' : 'Too little',
       V(POT.x, STEW_Y + 0.35, POT.z), k.score, k.score === 1);
     st = 'wait'; wait = 0.6;
@@ -897,8 +852,7 @@ function seasonStep(s: Set, got: number[], lines: number[]): Step {
       tilt = lerp(tilt, st === 'pour' ? 1 : 0, Math.min(1, dt * 12));
       m.rotation.z = tilt * 2.3; m.position.y = HANG.y + tilt * 0.08;
       if (st === 'pour') {
-        held += dt;
-        k.level = Math.min(1, k.level + (0.16 + 0.6 * held) * dt);
+        k.level = S!.cook.state.level;
         const mouth = V(0, 0.13, 0).applyEuler(m.rotation).add(m.position);
         pourFx(mouth, k.color, k.name === 'Salt' ? 3 : 2, k.size);
         // (where it goes in, the stew rings and takes its colour, the more the more's poured)
@@ -906,15 +860,15 @@ function seasonStep(s: Set, got: number[], lines: number[]): Step {
         if ((drip -= dt) <= 0) { drip = 0.08; wave(mouth.x - 0.05, mouth.z, 0.007); }
         if (k.level >= 1) stop();
       } else if (st === 'wait' && (wait -= dt) <= 0) {
-        i++; held = 0; tilt = 0;
+        i++; tilt = 0;
         if (i >= kinds.length) { this.stars = STARS[2](got); this.done = true; meter(null); s.shakers.forEach(x => { x.visible = false; }); }
         else { st = 'ready'; show(); }
       }
       if (!this.done) meter(kinds[i]);
     },
     down() {
-      if (st !== 'ready') return;
-      st = 'pour'; held = 0;
+      if (st !== 'ready' || !S!.cook.input({ kind: 'press' })) return;
+      st = 'pour';
       // (the colour spreads out from under the pour: what it was so far is what it is now)
       const mouth = V(0, 0.13, 0).applyEuler(s.shakers[i].rotation).add(s.shakers[i].position);
       if (B.dye) B.was.copy(B.now);
@@ -932,27 +886,18 @@ function seasonStep(s: Set, got: number[], lines: number[]): Step {
  *  seconds of them in the band, kept by the run: carrying on, the ladle's taken up again and the clock goes on). The
  *  stew whirls round with the ladle, and what went in comes back up. */
 function stirStep(s: Set, got: number[]): Step {
-  if (got.length < 2) got.splice(0, got.length, 0, 0);
-  let acc = 0, speed = 0, last: number | null = null, ang = -Math.PI / 2, on = false, idle = 0, spin = 0, wake = 0;
+  let ang = -Math.PI / 2, idle = 0, spin = 0, wake = 0;
   const toScreen = (x: number, z: number) => { const p = V(x, STEW_Y, z).project(camera); return { x: (p.x + 1) / 2 * viewSize.w, y: (1 - p.y) / 2 * viewSize.h }; };
   const centre = () => toScreen(POT.x, POT.z);
   // (the band drifts a little and slowly, and it's wide: a finger's circles are never even)
-  const band = () => 0.5 + Math.sin(got[0] * 0.8) * 0.08;
+  const band = () => S!.cook.band();
   const this_: Step = {
     name: 'Stir', kanji: '混', cap: 'Press the soup, then circle round', shot: 'stir', stars: 0, done: false,
     start() { s.ladle.visible = true; stirring = true; boil(0, band(), ''); },
     update(dt) {
       idle += dt;
-      // (nothing counts till the ladle's been taken up, on the soup)
-      if (on) got[0] += dt;
-      const t = got[0];
-      const inst = acc / Math.max(dt, 1e-3); acc = 0;
-      // (smoothed over about half a second, so an uneven circle or a frame without a move doesn't jolt the boil)
-      speed += (inst - speed) * Math.min(1, dt * 2);
-      speed *= Math.exp(-dt * 0.3);
-      // (full boil at 1.6 turns a second: the band's middle, under one, is a pace a mouse keeps up too)
-      const lv = clamp(speed / (Math.PI * 2 * 1.6), 0, 1.15), c = band(), ok = Math.abs(lv - c) < STIR_BAND;
-      if (on && t > STIR_GRACE && t <= STIR_GRACE + STIR_S && ok) got[1] += dt;
+      const { speed, last, on, boil: lv } = S!.cook.state;
+      const t = got[0], c = band(), ok = Math.abs(lv - c) < STIR_BAND;
       boil(lv, c, !on ? '' : t > STIR_GRACE ? (ok ? 'Nice simmer' : lv < c ? 'Faster!' : 'Boiling over!') : '');
       // the stew goes round with the ladle and dips in the middle, simmering the harder the harder it boils, and what
       // went in comes back up as it's stirred
@@ -971,26 +916,17 @@ function stirStep(s: Set, got: number[]): Step {
       }
     },
     down(x, y) {
-      // (the first press has to be on the soup: that's where the ladle is)
-      if (!on) {
-        const b = onStew(x, y);
-        if (!b || Math.hypot(b.x - POT.x, b.z - POT.z) > STEW_R) { callout('On the soup!', V(POT.x, STEW_Y + 0.3, POT.z), 0.5); return; }
-        on = true;
-        wave(b.x, b.z, 0.02);
+      const c = centre(), b = onStew(x, y), active = S!.cook.state.on;
+      const angle = Math.hypot(x - c.x, y - c.y) > 4 ? Math.atan2(y - c.y, x - c.x) : undefined;
+      if (!b || !S!.cook.input({ kind: 'takeLadle', x: active ? 0 : b.x - POT.x, z: active ? 0 : b.z - POT.z, angle })) {
+        callout('On the soup!', V(POT.x, STEW_Y + 0.3, POT.z), 0.5); return;
       }
-      const c = centre();
-      last = Math.hypot(x - c.x, y - c.y) > 4 ? Math.atan2(y - c.y, x - c.x) : null;
+      if (!active) wave(b.x, b.z, 0.02);
     },
     move(x, y) {
-      if (!on) return;
       const c = centre(), a = Math.atan2(y - c.y, x - c.x);
-      // (right over the middle the angle swings wildly for a tiny move: it doesn't count there)
-      if (Math.hypot(x - c.x, y - c.y) < 24) { last = null; return; }
-      if (last == null) { last = a; return; }
-      let d = a - last;
-      while (d > Math.PI) d -= Math.PI * 2;
-      while (d < -Math.PI) d += Math.PI * 2;
-      acc += Math.min(Math.abs(d), 1); last = a;
+      const angle = Math.hypot(x - c.x, y - c.y) < 24 ? null : a;
+      if (!S!.cook.input({ kind: 'circle', angle }) || angle === null) return;
       // (the screen's y runs down, the world's z towards the camera: the same way round)
       ang = a;
     },
@@ -1048,12 +984,10 @@ function bannerFor(st: Step) {
 const keyWas = V(0, 0, 0);
 type Phase = 'in' | 'intro' | 'banner' | 'play' | 'after' | 'result' | 'out';
 /** The show on screen: where it is, its steps, and the run they keep their scores in (F.show once it's begun). */
-let S: { phase: Phase; t: number; i: number; steps: Step[]; downSent: boolean; run: ShowRun } | null = null;
+let S: { cook: ReturnType<typeof cooking>; phase: Phase; t: number; i: number; steps: Step[]; downSent: boolean; run: ShowRun } | null = null;
 /** Whether the show's on (the game holds still: game.ts), easing out included. */
 export const showing = () => !!S;
 
-/** A run from the start: no step played, no line cut yet. */
-const freshRun = (): ShowRun => ({ step: 0, got: [LINES.map(() => -1), [], [], []], lines: [] });
 /** Starts the show, or carries on the one left half way (F.show): the game holds still, and the camera cuts in to the
  *  pot. It takes nothing: it's played for the bonus alone. */
 export function startShow() {
@@ -1068,14 +1002,16 @@ export function startShow() {
   for (const o of [s.mush, s.rice]) { o.visible = false; o.rotation.set(0, o.userData.ry, 0); o.scale.copy(o.userData.sc); }
   bits.length = 0; waves.length = 0; hops.length = 0;
   drawn.rings.forEach(r => { r.visible = false; });
-  const was = F.show, run = was ?? freshRun(), g = run.got;
+  const was = F.show, run = was ?? newShow(), g = run.got;
+  const session = gameSession();
+  const cook = cooking(session, system, run, session.world.get(Activity)!);
   Object.assign(B, { whirl: 0, swirl: 0, boil: 0.15, dye: null, rise: run.step > 3 ? 1 : clamp((g[3]?.[0] ?? 0) / (STIR_GRACE + STIR_S) * 1.4, 0, 1) });
   seasoned([0, 1, 2].map(j => (j < g[2].length ? run.lines[j] : 0)), B.was); B.now.copy(B.was);
   stirring = false;
   const steps = [cutStep(s, g[0]), throwStep(s, g[0], g[1]), seasonStep(s, g[2], run.lines), stirStep(s, g[3])];
   // (carrying on: the steps already played are done, their stars as they were, the set as they left it)
   steps.forEach((st, j) => { if (j < run.step) { st.done = true; st.stars = STARS[j](g[j]); st.settle?.(); } });
-  S = { phase: 'in', t: 0, i: run.step, steps, downSent: false, run };
+  S = { cook, phase: 'in', t: 0, i: run.step, steps, downSent: false, run };
   aim(SHOTS.wide);
   // the stew is the show's own (the pot's, with what's in it, is put away), its ladle and tag too, the player out of
   // the shot
@@ -1108,8 +1044,8 @@ export function startShow() {
 function begin() {
   if (!S) return;
   // (it's kept from here on: leaving now carries on later from where it was left)
-  F.show = S.run;
-  if (S.i >= S.steps.length) { S.i = S.steps.length - 1; finish(); return; }
+  if (!S.cook.begin()) return;
+  if (S.i >= S.steps.length) { S.i = S.steps.length - 1; finish(S.cook.finish()!); return; }
   const st = S.steps[S.i];
   S.phase = 'banner'; S.t = 0; S.downSent = false;
   aim(SHOTS[st.shot]);
@@ -1117,10 +1053,10 @@ function begin() {
   st.start();
   scoreboard(); bannerFor(st);
 }
-function finish() {
+function finish({ total, tier }: NonNullable<ReturnType<ReturnType<typeof cooking>['finish']>>) {
   if (!S) return;
   S.phase = 'result'; S.t = 0;
-  const total = S.steps.reduce((a, st) => a + st.stars, 0), tier = showResult(total);
+
   aim(SHOTS.wide);
   ui.cap.textContent = `${total} of 12 stars`;
   ui.card.hidden = false;
@@ -1137,11 +1073,8 @@ function finish() {
  *  the air settled, to carry on from at the same step. */
 export function stopShow() {
   if (!S || S.phase === 'out') return;
-  if (S.phase === 'play') {
-    const st = S.steps[S.i];
-    st.leave?.();
-    if (st.done) S.run.step = S.i + 1;
-  }
+  S.cook.leave();
+  if (S.phase === 'play') S.steps[S.i].leave?.();
   S.phase = 'out'; S.t = 0;
   ui.root.hidden = true;
   document.body.classList.remove('show');
@@ -1175,15 +1108,20 @@ export function updShow(dt: number) {
   if (S.phase === 'out') { showCam.k = Math.max(0, 1 - S.t / 0.5); if (S.t >= 0.5) gone(); return; }
   showCam.k = 1;
   const st = S.steps[S.i];
-  if (S.phase === 'banner' && S.t > 0.85) {
+  if (S.phase === 'intro' || S.phase === 'result') return;
+  const result = S.cook.tick(dt), { phase } = S.cook.state;
+  if (S.phase === 'banner' && phase === 'play') {
     S.phase = 'play'; S.t = 0;
     if (pressed && st.hold) { S.downSent = true; st.down?.(viewSize.w / 2, viewSize.h / 2); }
   } else if (S.phase === 'play') {
     st.update(dt);
-    if (st.done) { S.phase = 'after'; S.t = 0; S.run.step = S.i + 1; scoreboard(); }
-  } else if (S.phase === 'after' && S.t > 0.9) {
-    S.i++;
-    if (S.i >= S.steps.length) { S.i = S.steps.length - 1; finish(); } else begin();
+    if (phase === 'after') {
+      st.done = true; st.stars = STARS[S.i](S.run.got[S.i]);
+      S.phase = 'after'; S.t = 0; scoreboard();
+    }
+  } else if (S.phase === 'after') {
+    if (result) finish(result);
+    else if (phase === 'banner') { S.i = S.run.step; begin(); }
   }
 }
 /** The camera's little jolt on a chop (main.ts adds it). */

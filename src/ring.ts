@@ -1,14 +1,13 @@
-import { RingIncome } from './ecs/progress';
 import { gameWorld } from './ecs/session';
 // Fight night in the game (stage 3): runs fight.ts's cellar every frame, draws it (the kitchen, the bouts, the swarm,
 // the gong), and answers what happens down there: chips into the wallet, the gong's crash and the crowd flooding in,
 // the card after a rush, the grow room coming to light, Mr. Fugu's word about the way south to the Undertow, his
 // office lighting up for the buyout.
-import { CY, parts, showDen, showGrowRoom, showVenue, updBarFlap } from './cellar';
+import { CY, parts, showDen, showGrowRoom, showVenue, drawBarFlap } from './cellar';
 import { updPiles } from './chipPiles';
 import { BAR, GONG } from './cellarPlan';
 import { openRing, updDohyo } from './dohyo';
-import { system, F, fightFrom, on, resetFight, step } from './fight';
+import { system, F, fightFrom, on, resetFight } from './fight';
 import { front } from './front';
 import { cardUp, showCard, updGong, walkIn } from './gong';
 import { DOORS, HATCH_AT, level, PREP, stage } from './layout';
@@ -38,7 +37,6 @@ import { FY } from './util';
 /** Chips taken at the soup bar since the last "+🐡" over it (one a second, not one a bowl). */
 
 
-const income = gameWorld().get(RingIncome)!;
 const accounts=revenue(gameWorld(),system);
 on.earn=(chips,why)=>{
  accounts.earn(chips,why);
@@ -123,32 +121,32 @@ export function loadCellar(raw: unknown) {
 /** Chips a second the cellar makes on its own (-1 till it's worked out), what's come in since it was last paid, what's
  *  been paid since the last "+🐡", and when that's next. */
 
-const POP_EVERY = 3, POP_NEAR = 10;
+const POP_NEAR = 10;
 // (and isn't drawn, a boss in or not, unless the stage-up's show is taking the player down)
 cellarAway.now = () => stage.n === 3 && !level.down && !staging();
 /** Whether the cellar's holding still for the player being upstairs. */
-export const restingUp = () => !level.down && !staging() && !F.rush && !F.called;
-function upstairs(dt: number) {
-  accounts.upstairs(dt);
-  if ((income.popT -= dt) > 0) return;
-  income.popT = POP_EVERY;
+export const restingUp = () => accounts.resting(level.down,staging());
+function showIncome(amount: number) {
   const p = playerPosition;
-  if (income.paid >= 1 && Math.hypot(p.x - HATCH_AT.x, p.z - HATCH_AT.z) < POP_NEAR) popText(`+🐡 ${Math.round(income.paid).toLocaleString('en-US')}`, { x: HATCH_AT.x, y: FY + 1.4, z: HATCH_AT.z });
-  income.paid = 0;
+  if (Math.hypot(p.x - HATCH_AT.x, p.z - HATCH_AT.z) < POP_NEAR)
+    popText(`+🐡 ${Math.round(amount).toLocaleString('en-US')}`, { x: HATCH_AT.x, y: FY + 1.4, z: HATCH_AT.z });
+}
+function showTakings(amount: number) {
+  if (level.down) popText(`+🐡 ${amount < 10 ? amount.toFixed(1).replace(/\.0$/, '') : Math.round(amount)}`, { x: BAR.x, y: CY + 2.9, z: BAR.z });
 }
 
 export function updRing(dt: number) {
-  // (the gong's side of the HUD goes on up top: the 💪 chip giving way to the season's, a card or banner timing out)
-  if (restingUp()) { upstairs(dt); updGong(dt); return; }
-  income.idle = -1; income.owed = 0;
+  if (restingUp()) { accounts.advance(dt, true, false, showIncome); updGong(dt); return; }
   // While a scene on the way south has the player (southDoor.ts), the cellar winds down and holds still: nothing goes on
   // in the fight, and so nobody new comes or goes and nobody's turn comes; but whoever's walking somewhere gets there,
   // the soup square's flap settles, and the wrestlers ease into where they were going.
   // (and while one of the Family introduces himself in the Undertow, meet.ts, the club carries on round him)
   const meeting = meetPlaying();
-  if (wayPlaying() || meeting) {
+  const held = wayPlaying() || meeting;
+  accounts.advance(dt, false, held, showTakings);
+  if (held) {
     updRingKitchen(dt);
-    updBarFlap(dt, null);
+    drawBarFlap();
     updDohyo(dt);
     updSwarm(dt);
     if (meeting) updUndertow(dt, true);
@@ -156,19 +154,12 @@ export function updRing(dt: number) {
     updResto(dt);
     return;
   }
-  step(dt);
   // the crowd's as loud as there are fans in the hall to make it: 60 or more is all of it, none is silence
   crowd.size = Math.min(1, inHall() / 60);
-  income.takingsT -= dt;
-  if (income.takingsT <= 0) {
-    income.takingsT = 1;
-    if (income.takings > 0 && level.down) popText(`+🐡 ${income.takings < 10 ? income.takings.toFixed(1).replace(/\.0$/, '') : Math.round(income.takings)}`, { x: BAR.x, y: CY + 2.9, z: BAR.z });
-    income.takings = 0;
-  }
   if (roarT > 0 && (roarT -= dt) <= 0) react('charge');
   // (the balance sims leave out the kitchen, the wrestlers and the crowd as drawn: headless.ts)
   if (!headless.on) updRingKitchen(dt);
-  updBarFlap(dt, level.down ? playerPosition : null);
+  drawBarFlap();
   if (!headless.on) updDohyo(dt);
   updOffice(dt);
   if (denDue && !F.rush && !cardUp() && level.down && !player.held && !staging()) { denDue = false; callFugu(); }

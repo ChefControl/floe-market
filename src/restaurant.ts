@@ -1,12 +1,11 @@
-import {STARTER_RICE} from './ecs/personal';
-import {slotNear,beltPoint} from './ecs/service';
-import {mealTurn,barSeat,diningRoute,street} from './ecs/service';
-import {Table, owedPlates, nextTable,dispatchPlate,boxesNeeded} from './ecs/service';
+import { lateHandover, receiveMarket, starterRice } from './ecs/handover';
+import {createDining, chefSpots, PATIENCE, SPAWN_EVERY, passDesk as PASS} from './ecs/dining';
+import {slotNear,beltPoint,owedPlates} from './ecs/service';
 import { Flight, Cargo } from './ecs/inventory';
-import { gameWorld } from './ecs/session';
+import { gameWorld,gameSession } from './ecs/session';
 import { project } from './ecs/project';
 import type { Entity } from './vendor/koota/index';
-import { kitchenStock, SeatedAt, ClosedSeat, SeatIndex, Kitchen, Preparation, Dining, Seat as DiningSeat, CookTimer, beginDish, finishDish, servePlate, serving, menu, beltStep, sendPlate, takeFromBelt, seatDiner, settleOrder, ForDiner } from './ecs/service';
+import { kitchenStock, SeatedAt, ClosedSeat, SeatIndex, Kitchen, Preparation, Dining, CookTimer, serving, seatDiner, ForDiner } from './ecs/service';
 import { bindWalker } from './actorView';
 import { itemHandle, model, showFlight } from './holder';
 
@@ -21,25 +20,23 @@ import {
   Shape, ShapeGeometry, Sprite, SpriteMaterial, Vector3 as V3, type Object3D, type Path, type Vector3,
 } from 'three';
 import { drawBubble, patienceStep } from './bubble';
-import { animPerson, moveEnt, Person, SUITS, type Walker } from './characters';
-import { TAKEOUT } from './counters';
+import { animPerson, Person, SUITS, type Walker } from './characters';
+import { marketLeftovers, marketStores, TAKEOUT } from './counters';
 import { decal, drawPad } from './decals';
 import { newFish } from './fishModel';
 import { boost, PREMIUM, priced, SUSHI_PRICE } from './economy';
 import { isHigh } from './graphics';
-import { fly, Holder } from './holder';
-import { newBill, newBox, newPlate, newRice } from './items';
+import { Holder } from './holder';
+import { newBox, newPlate, newRice } from './items';
 import { detail, pack, quietly, rbox } from './kit';
 import { steamer } from './fx';
-import { inHall, pushOutOfBox, stage } from './layout';
+import { stage } from './layout';
 import { beltSlat, chefBoard, kitchenLine, pleatToque, registerDesk, stool as roundStool, sushiBar } from './propsKitchen';
-import { demand } from './rating';
-import { frontReview, toTill } from './front';
 import { clink, review, till } from './sfx';
 import { canvasTex, G, mat, mesh, painted, scene, type CanvasTex } from './render';
 import { pile } from './stations';
 import { popStars, popText } from './ui';
-import { FY, money, pick, rand, randi, V } from './util';
+import { FY, money, pick, V } from './util';
 import { crowd, DRESSES } from './wardrobe';
 
 // ---------- layout ----------
@@ -59,33 +56,32 @@ export const DROP_R = 1.0;
 // Between two of the south wall's posts, so that neither they nor the beam over them hides the cash from the camera.
 export const REGISTER = V(5.0, 0, 13.7);
 const DESK = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
-const STREET=V(street.x,0,street.z);
+
 
 /** Plate slots around the belt, and seconds for the belt to move one slot along. */
 export const SLOTS = serving.slots;
 const STEP = 1.0;
 const PERIM = 4 * BAR.L + 2 * Math.PI * BAR.R;
 const SP = PERIM / SLOTS;
-const EAT = serving.seconds;
+
 /** Seconds between diners coming in, before the rating and marketing bring them faster. */
-export const SPAWN_EVERY = 3.5;
+export {SPAWN_EVERY};
 /** A bag of rice makes this many plates. */
 export const PLATES_PER_BAG = serving.portions;
 /** Seconds a seated diner waits for plates, in total, before giving up. */
-export const PATIENCE = 40;
+export {PATIENCE};
 /** Rice delivered with the restaurant, so the first plates can be made before there's money for more. */
-export {STARTER_RICE};
+export { STARTER_RICE } from './ecs/personal';
 
 /** Point on the belt's centre line, `s` metres along it (from the north-west corner, clockwise seen from above). */
 function barPoint(s:number){const p=beltPoint(s);return V(p.x,0,p.z);}
 export {slotNear};
-const axisX = (x: number) => Math.min(BAR.x + BAR.L, Math.max(BAR.x - BAR.L, x));
 
 /**
  * The serving counter out in the garden, against the front wall east of the gate: the chefs put the garden tables'
  * plates there, the way they pack boxes for the kiosk, and the waiters carry them over.
  */
-export const PASS = { x: 5.2, z: 15.95, w: 1.7, d: 0.5, h: 0.9 };
+export {PASS};
 
 // ---------- state ----------
 export interface Seat {
@@ -129,7 +125,6 @@ export interface Diner extends Walker {
   /** Seconds spent waiting for plates. */
   wait: number;
   t: number;
-  path: Vector3[];
   plate: Mesh | null;
   /** Empty plates stacked on the counter. */
   stack: Mesh[];
@@ -156,8 +151,7 @@ export const sushi = project({
 const diners = new Map<Entity, Diner>();
 export function registerSeat(seat: Seat) {
   const world = gameWorld();
-  const target = world.spawn(DiningSeat, SeatIndex({ index: sushi.seats.length }));
-  if(seat.garden)target.add(Table({row:seat.pos.x>0?0:1}));
+  const target=dining.seats[sushi.seats.length];
   const occupants = () => world.query(SeatedAt(target));
   Object.defineProperty(seat, 'diner', {
     get() {
@@ -176,10 +170,10 @@ export function registerSeat(seat: Seat) {
   sushi.seats.push(seat);
 }
 const unavailable = Object.freeze({}) as Diner;
-function occupy(seat: Seat, diner: Diner) {
+function occupy(diner: Diner) {
   const actor = diner.entity!, order = actor.get(Dining)!;
   diners.set(actor, diner);
-  seat.diner = diner;
+
   Object.defineProperties(diner, {
     plate: { get: () => order.meal === null ? null : model(order.meal),
       set: (m: Mesh | null) => { order.meal = m === null ? null : itemHandle(m); } },
@@ -219,8 +213,6 @@ export const sushiBoost = () => boost('specials') * (sushi.premium ? PREMIUM : 1
 export const platePrice = () => priced(SUSHI_PRICE.plate, sushiBoost());
 /** Updates the takeout boxes' price to match. */
 export const repriceSushi = () => { TAKEOUT.price = priced(SUSHI_PRICE.box, sushiBoost()); };
-/** Which belt slot is passing position `q` right now. */
-const slotAt = (q: number) => (((q - sushi.offset) % SLOTS) + SLOTS) % SLOTS;
 function slotPos(j: number) {
   const p = barPoint((j + sushi.offset + sushi.t / STEP) * SP);
   p.y = FY + BAR_H + 0.03;
@@ -376,30 +368,24 @@ function stool(x: number, z: number) {
 
 // ---------- seats ----------
 /** Stools along both sides of the bar; the restaurant opens with the middle ten. */
-const SEAT_X = [-4.2, -3.15, -2.1, -1.05, 0, 1.05, 2.1, 3.15, 4.2];
-type SeatSpec = [x: number, side: -1 | 1];
-const rows = (xs: number[]): SeatSpec[] => xs.flatMap((x): SeatSpec[] => [[x, 1], [x, -1]]);
-const FIRST_SEATS = rows(SEAT_X.slice(2, 7));
-const MORE_SEATS = rows([...SEAT_X.slice(0, 2), ...SEAT_X.slice(7)]);
 
-/** A seat facing the bar (side -1 is the north row), its stool, and the way there from the entrance. */
-function addSeat([x, side]: SeatSpec) {
-  const seat=barSeat(x,side),z=seat.z,via=seat.via.map(p=>V(p.x,0,p.z));
-  registerSeat({
-    pos: V(x, FY + 0.25, z), h: side > 0 ? Math.PI : 0,
-    q: slotNear({ x: axisX(x), z: BAR.z + side * BAR.R }),
-    ledge: V(x, FY + BAR_H + 0.02, BAR.z + side * LEDGE_R),
-    via, diner: null,
-  });
-  return stool(x, z);
+function addStools(){
+  const result: Object3D[]=[];
+  while(sushi.seats.length<dining.seats.length){
+    const {x,y,z,h,q,via}=dining.stool(sushi.seats.length);
+    registerSeat({pos:V(x,y,z),h,q,ledge:V(x,FY+BAR_H+0.02,BAR.z+Math.sign(z-BAR.z)*LEDGE_R),
+      via:via.map(p=>V(p.x,0,p.z)),diner:null});
+    result.push(stool(x,z));
+  }
+  return result;
 }
 
 // ---------- kitchen staff ----------
-/** Chefs stand inside the bar; the first faces the kitchen line, the others the front. */
-const CHEF_SPOTS = [{ x: 0, side: -1 }, { x: -2.4, side: 1 }, { x: 2.4, side: 1 }];
-
+const chefViews=new Map<Entity,Chef>();
 function addChef() {
-  const { x, side } = CHEF_SPOTS[sushi.chefs.length];
+  const index=dining.cooks.length-1;
+  const entity=dining.cooks[index];
+  const {x,side}=chefSpots[index];
   const g = new Person(0xF4F6F8, 'chef');
   g.position.set(x, FY, BAR.z); g.rotation.y = side < 0 ? Math.PI : 0;
   for (const a of g.arms) a.rotation.x = -0.9;
@@ -412,7 +398,7 @@ function addChef() {
   });
   pleatToque(g);
   scene.add(g);
-  const entity = gameWorld().spawn(Preparation);
+
   const prep = entity.get(Preparation)!;
   const chef: Chef = {
     entity, g, q: slotNear({ x, z: BAR.z + side * BAR.R }), board: V(x, FY + BAR_H + 0.07, BAR.z + side * 0.86),
@@ -423,7 +409,7 @@ function addChef() {
     get plate() { return prep.plate === null ? null : model(prep.plate); },
     set plate(m) { prep.plate = m === null ? null : itemHandle(m); },
   };
-  sushi.chefs.push(chef);
+  chefViews.set(entity,chef);sushi.chefs.push(chef);
   return g;
 }
 
@@ -446,164 +432,108 @@ function updCook(c: Cook, dt: number) {
   c.g.arms[0].rotation.x = -0.9;
 }
 
-/**
- * Boxes the kiosk could use: what the snowmobiles queuing there still want, plus a few in stock for the next one,
- * less what's there. Chefs pack boxes (every other order) only while it's short, so plates keep coming for diners.
- */
-function boxesWanted(){return boxesNeeded(TAKEOUT.stock.entity);}
 export const owed=(d:Diner)=>owedPlates(d.entity!);
 export const dinerView=(e:Entity)=>diners.get(e)!;
-function gardenOrder(share:boolean){
- const e=nextTable(gameWorld(),servingPass.entity,sushi.diners.map(d=>d.entity!),share);
- return e===undefined?null:dinerView(e);
-}
 export function assignedDiner(p: Mesh) {
   const actor = itemHandle(p).targetFor(ForDiner);
   return actor === undefined ? undefined : diners.get(actor);
 }
-export function deliverPlate(d: Diner, p: Mesh) {
-  d.entity!.get(Dining)!.delivered.push(itemHandle(p));
-}
-export function assignPlate(p: Mesh, diner?: Diner) {
-  const e = itemHandle(p);
-  if (diner?.entity !== undefined) e.add(ForDiner(diner.entity));
-  else e.remove(ForDiner('*'));
-  if (diner) Object.defineProperty(p.userData, 'diner', { configurable: true, get: () => assignedDiner(p) });
-  else delete p.userData.diner;
-}
-
-function toPass(c:Chef,p:Mesh|undefined,d:Diner){
- const e=dispatchPlate(gameWorld(),c.entity,d.entity!,servingPass.entity);
- if(e!==undefined){
-  if(p)Object.defineProperty(p.userData,'diner',{configurable:true,get:()=>assignedDiner(p)});
-  servingPass.drawArrival(e,m=>clink(m.position));
- }
-}
-
-/** Gets a fish slice and a bag of rice tossed over when both are there, and slices them into a plate (or a box). */
-function updChef(c: Chef, dt: number) {
-  if (c.state === 'idle' && beginDish(gameWorld(), c.entity, fishTray.entity, ricePot.entity, boost('crew'))) {
-    sushi.cooks.forEach(k => { k.t = 0.35; });
-    // the kitchen crew upgrade makes the toss and the slicing quicker
-    for(const item of c.entity.get(Preparation)!.ingredients)showFlight(item,()=>c.board);
-  } else if (c.state === 'slice') {
-    const result = finishDish(gameWorld(), c.entity, dt, () =>
-      menu(gameWorld(),boxesWanted(),platePrice(),TAKEOUT.price));
-    if (result !== undefined) {
-      const { kind, value } = result.get(Cargo)!;
-      if (kind === 'box') {
-        const b = newBox(value!, sushi.premium);
-        itemHandle(b, result);
-        b.position.copy(c.board);
-        TAKEOUT.stock.receive(b, 1.0, 2.6);
-      } else {
-        const p = newPlate(value!, sushi.premium), d = gardenOrder(true);
-        itemHandle(p, result);
-        p.position.copy(c.board);
-        if (d) toPass(c, p, d);
-        else scene.add(p);
-      }
-    }
-  } else if (c.state === 'ready') {
-    // Onto the belt as soon as the slot passing in front is free, or out to the garden if it's wanted there first.
-    const j = slotAt(c.q), d = gardenOrder(false);
-    if (d) toPass(c, c.plate!, d);
-    else {
-      const e=sendPlate(gameWorld(),c.entity,c.q);
-      if(e!==undefined) {
-        const p=model(e);
-        if(p) {
-          p.userData.flying=true;
-          showFlight(e,()=>slotPos(j),()=>{p.userData.flying=false;clink(p.position);});
-        }
-      }
-    }
-  }
-  c.g.arms[1].rotation.x = c.state === 'slice' ? -0.9 - Math.abs(Math.sin(c.t * 18)) * 0.7 : -0.9;
-}
 
 // ---------- diners ----------
-function spawnDiner() {
-  const free = sushi.seats.filter(s => !s.diner);
-  if (!free.length) return;
-  const seat = pick(free);
+function spawnDiner(actor:Entity,target:Entity){
+  const seat=sushi.seats[target.get(SeatIndex)!.index];
+  const want=actor.get(Dining)!.want;
   const who = crowd();
   const g = new Person(pick(who.woman ? DRESSES : SUITS), 'fancy', who);
-  g.position.copy(STREET); scene.add(g);
-  const want = randi(1, 3);
+  scene.add(g);
+
   const bt = canvasTex(128, 128, (c, w, h) => drawBubble(c, w, h, want, 1, 'sushi'));
   const sp = new Sprite(new SpriteMaterial({ map: bt.tex, depthTest: false }));
   sp.scale.set(0.8, 0.8, 1); sp.position.set(0, 1.95, 0); sp.renderOrder = 5; sp.visible = false;
   g.add(sp);
   const d: Diner = {
     g, h: Math.PI, speed: 2.4, moving: false, seat, state: 'walk', want, bill: [], wait: 0, t: 0,
-    path: diningRoute(seat.via,seat.pos,!!seat.garden).map(v=>V(v.x,0,v.z)),
+
     plate: null, stack: [], served: [], coming: 0, bubble: sp, bt, drawn: -1,
   };
-  const actor = gameWorld().spawn(Dining);
-  actor.get(Dining)!.want = want;
+
   project(d, actor.get(Dining)!);
   bindWalker(d, actor);
-  occupy(seat, d);
+  occupy(d);
   sushi.diners.push(d);
 }
 
 const ledgeAt = (d: Diner, i: number) => V(d.seat.ledge.x, d.seat.ledge.y + i * 0.04, d.seat.ledge.z);
 
-function sit(d: Diner) {
-  d.state = 'wait'; d.moving = false;
-  d.position!.copy(d.seat.pos); d.h = d.seat.h;
-}
 
-export function take(d: Diner, p: Mesh) {
-  servePlate(d.entity!, itemHandle(p), EAT);
-  const i = d.stack.length;
-  fly(p, () => ledgeAt(d, i), 0.35, 0.5);
-}
-
-/** Bills for each plate fly from the diner to the register (in stage 3, only what Mr. Fugu's rent leaves of them). */
-function payBills(all: number[], from: Vector3) {
-  const values = toTill(all);
-  if (!values.length) return;
-  const at = from.clone(); at.y = 1.3;
-  values.forEach((v, i) => {
-    const b = newBill(v); b.position.copy(at);
-    register.receiveBill(b, 0.6 + i * 0.05, 1.6, 0.6);
-  });
-  popText('+' + money(values.reduce((a, v) => a + v, 0)), REGISTER);
-  till(REGISTER);
-}
-
-/** Pays for what was eaten, reviews the place and heads home. */
-function leave(d: Diner, stars: number) {
-  const bill = settleOrder(d.entity!);
-  d.seat.diner = null; d.bubble.visible = false;
-  if (bill.length) payBills(bill, d.position!);
-  frontReview(stars); popStars(stars, d.position!); review(stars, d.position!);
-  for(const e of d.entity!.get(Dining)!.empties)e.destroy();
-  d.entity!.get(Dining)!.empties.length = 0;
-  d.path=diningRoute(d.seat.via,d.seat.pos,!!d.seat.garden,true).map(v=>V(v.x,0,v.z));
-
-}
-
-function updDiner(d: Diner, dt: number) {
-  const g = d.g;
-  if (d.state === 'walk' || d.state === 'leave') {
-    if (moveEnt(d, d.path[0], dt)) d.path.shift();
-    d.position!.y = inHall(d.position!) ? FY : 0;
-    g.rotation.y = d.h;
-    animPerson(g, d.moving, dt, false);
-    if (!d.path.length) {
-      if (d.state === 'walk') sit(d);
-      else { scene.remove(g); d.bt.tex.dispose(); d.bubble.material.dispose(); sushi.diners.splice(sushi.diners.indexOf(d), 1); diners.delete(d.entity!); d.entity!.destroy(); }
-    }
-    return;
-  }
-  const verdict=mealTurn(gameWorld(),d.entity!,dt,PATIENCE,plate=>{
+// Koota owns the seat, order, preparation, delivery, departure and settlement.
+// These hooks attach meshes to already committed items and pose the actors.
+export const dining=createDining(gameSession(),{
+  tray:fishTray.entity,pot:ricePot.entity,pass:servingPass.entity,
+  takeout:TAKEOUT.stock.entity,register:register.entity,
+},{
+  spawn:spawnDiner,
+  prepare(actor,items){
+    sushi.cooks.forEach(k=>{k.t=0.35;});
+    const c=chefViews.get(actor);
+    if(c)for(const item of items)showFlight(item,()=>c.board);
+  },
+  prepared(actor,result){
+    const c=chefViews.get(actor);
+    if(!c)return;
+    const {kind,value}=result.get(Cargo)!;
+    const m=kind==='box'?newBox(value!,sushi.premium):newPlate(value!,sushi.premium);
+    itemHandle(m,result);m.position.copy(c.board);
+    if(kind==='box')TAKEOUT.stock.drawArrival(result);
+    else scene.add(m);
+  },
+  pass(e){
+    const p=model(e);
+    if(p)Object.defineProperty(p.userData,'diner',{configurable:true,get:()=>assignedDiner(p)});
+    servingPass.drawArrival(e,m=>clink(m.position));
+  },
+  belt(e,j){
+    const p=model(e);
+    if(!p)return;
+    p.userData.flying=true;
+    showFlight(e,()=>slotPos(j),()=>{p.userData.flying=false;clink(p.position);});
+  },
+  take(actor,plate){
+    const d=diners.get(actor);
+    if(!d)return;
     const i=d.stack.length;
     showFlight(plate,()=>ledgeAt(d,i));
-  },plate=>model(plate)?.clear());
-  if(verdict!==undefined){leave(d,verdict);return;}
+  },
+  eat(plate){model(plate)?.clear();},
+  pay(actor,receipt,stars){
+    const d=diners.get(actor);
+    if(!d)return;
+    d.bubble.visible=false;
+    if(receipt.total){
+      const at=d.position!.clone();at.y=1.3;
+      register.drawBills(receipt,at);
+      popText('+'+money(receipt.total),REGISTER);
+      till(REGISTER);
+    }
+    popStars(stars,d.position!);review(stars,d.position!);
+  },
+  retire(actor){
+    const d=diners.get(actor);
+    if(!d)return;
+    scene.remove(d.g);d.bt.tex.dispose();d.bubble.material.dispose();
+    const i=sushi.diners.indexOf(d);
+    if(i>=0)sushi.diners.splice(i,1);
+    diners.delete(actor);
+  },
+});
+
+function drawDiner(d:Diner,dt:number){
+  const g=d.g;
+  if(d.state==='walk'||d.state==='leave'){
+    g.rotation.y=d.h;
+    animPerson(g,d.moving,dt,false);
+    return;
+  }
   if(d.state==='wait'){
     const left = 1 - d.wait / PATIENCE, key = (d.want - d.bill.length) * 100 + patienceStep(left);
     if (key !== d.drawn) {
@@ -620,32 +550,16 @@ function updDiner(d: Diner, dt: number) {
   g.arms[1].rotation.x = -0.6;
 }
 
-// ---------- belt ----------
-/** Moves the belt one slot; diners take plates passing in front of them. */
-function stepBelt() {
-  for (const d of sushi.diners) {
-    if (d.state !== 'wait' || d.seat.garden) continue;
-    const plate=takeFromBelt(gameWorld(),d.entity!,d.seat.q);
-    if(plate!==undefined) {
-      const i=d.stack.length;
-      showFlight(plate,()=>ledgeAt(d,i));
-    }
-  }
-}
 
-export function updRestaurant(dt: number) {
-  if (!sushi.built) return;
-  sushi.spawnT -= dt;
-  if (sushi.spawnT <= 0) {
-    sushi.spawnT = SPAWN_EVERY * rand(.7, 1.3) / demand() / boost('promo');
-    spawnDiner();
-  }
-  beltStep(gameWorld(),dt,stepBelt);
-  sushi.slots.forEach((p, j) => { if (p && !itemHandle(p).has(Flight)) p.position.copy(slotPos(j)); });
+export function updRestaurant(dt:number){
+  if(!sushi.built)return;
+  lateHandover(gameWorld(), marketStores, finishHandover);
+  sushi.cooks.forEach(c=>updCook(c,dt));
+  dining.restaurant(dt);
+  sushi.slots.forEach((p,j)=>{if(p&&!itemHandle(p).has(Flight))p.position.copy(slotPos(j));});
   moveBelt();
-  sushi.cooks.forEach(c => updCook(c, dt));
-  sushi.chefs.forEach(c => updChef(c, dt));
-  [...sushi.diners].forEach(d => updDiner(d, dt));
+  for(const c of sushi.chefs)c.g.arms[1].rotation.x=c.state==='slice'?-0.9-Math.abs(Math.sin(c.t*18))*0.7:-0.9;
+  for(const d of sushi.diners)drawDiner(d,dt);
 }
 
 // ---------- opening, and upgrades ----------
@@ -657,48 +571,41 @@ export const furniture = [kitchen, bar, desk];
  * opening (not a reload) comes with a delivery of rice. Returns the staff and stools for the pop-in.
  */
 export function openRestaurant(silent: boolean): Object3D[] {
-  sushi.built = true;
+  dining.open();
   furniture.forEach(g => { g.visible = true; });
   pads.forEach(d => { d.mesh.visible = true; });
-  const built = [...FIRST_SEATS.map(addSeat), addChef(), ...addCooks()];
-  if (!silent) {
-    for (let i = 0; i < STARTER_RICE; i++) {
-      const r = newRice(); r.position.set(RICE_DROP.x, 6, KITCHEN.z);
-      ricePot.receive(r, 1.2 + i * 0.1, 0.5);
-    }
-  }
+  const built = [...addStools(), addChef(), ...addCooks()];
+  if (!silent) starterRice(gameWorld(), ricePot.entity, item => {
+    const r = newRice(); r.position.set(RICE_DROP.x, 6, KITCHEN.z);
+    itemHandle(r, item);
+    ricePot.drawArrival(item);
+  });
   return built;
 }
 
-/** Takes over what the stage 1 counters had left: fillets go to the fish tray (or the pile), cash to the register. */
+function finishHandover() { handOver(marketLeftovers()); }
+
+/** The transfer is numeric. Mesh arguments are also supported when seeding stock directly. */
 export function handOver(left: { fillets: (Mesh | Entity)[]; bills: (Mesh | Entity)[] }) {
-  for (const m of left.fillets) (fishTray.hasRoom() ? fishTray : pile).receiveFillet(m, 0.6, 1.6);
-  for (const b of left.bills) register.receiveCommittedBill(b, 0.7, 1.6);
+  const asItem = (m: Mesh | Entity) => typeof m === 'number' ? m : itemHandle(m);
+  receiveMarket(gameWorld(), { tray: fishTray.entity, pile: pile.entity, register: register.entity }, {
+    fillets: left.fillets.map(asItem), bills: left.bills.map(asItem),
+  }, (item, to) => {
+    const holder = to === register.entity ? register : to === fishTray.entity ? fishTray : pile;
+    holder.drawArrival(item);
+  });
 }
 
 /** The 'seats' unlock: eight more seats at the ends of the bar. Returns the stools for the pop-in. */
-export const addSeats = (): Object3D[] => MORE_SEATS.map(addSeat);
+export function addSeats(){ dining.moreSeats(); return addStools(); }
 
 /** The 'chef' and 'chef3' unlocks: another chef inside the bar. */
-export const hireChef = () => addChef();
+export function hireChef(){ dining.addChef();return addChef(); }
 
 /** The 'premium' unlock: new plates and boxes are the premium menu. */
 export function setPremium() {
   sushi.premium = true;
   repriceSushi();
-}
-
-// ---------- player ----------
-/** Keeps the player out of the bar, the kitchen line and the register desk. */
-export function collide(p: Vector3) {
-  if (!sushi.built) return;
-  const ax = axisX(p.x), dx = p.x - ax, dz = p.z - BAR.z, d = Math.hypot(dx, dz), r = BAR_OUT + 0.3;
-  if (d < r) {
-    if (d < 1e-6) p.z = BAR.z + r;
-    else { p.x = ax + dx / d * r; p.z = BAR.z + dz / d * r; }
-  }
-  pushOutOfBox(p, KITCHEN.x, KITCHEN.z, KITCHEN.w / 2 + 0.3, KITCHEN.d / 2 + 0.3);
-  pushOutOfBox(p, DESK.x, DESK.z, DESK.w / 2 + 0.3, DESK.d / 2 + 0.3);
 }
 
 // ---------- saving ----------

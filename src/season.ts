@@ -15,7 +15,8 @@ import { FY, type XZ } from './util';
 export type Season = 'winter' | 'spring' | 'summer' | 'fall';
 export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'fall'];
 /** Seconds of play a season lasts, and how long the scenery takes to change into the next one. */
-export const BLEND=6;
+import { BLEND } from './ecs/season';
+export { BLEND };
 
 /** Which season it is (an index into SEASONS), how far into it, and how far the scenery has blended into it. */
 export const season = gameWorld().get(SeasonState)!;
@@ -190,22 +191,15 @@ export function setSeason(i: number, t = 0, silent = false) {
   paint();
 }
 
-/**
- * Moves the seasons on by `dt` of play; `at` is where the player is, `clear` how much the rain clears the sky.
- * Returns true when a new season starts.
- */
-export function updSeason(dt: number, at: XZ, clear: number) {
-  season.t += dt;
-  const turn = season.t >= SEASON_LEN;
-  if (turn) setSeason((season.i + 1) % SEASONS.length, season.t - SEASON_LEN);
-  if (season.k < 1) {
-    season.k = Math.min(1, season.k + dt / BLEND);
-    paint();
+export function drawSeason(dt: number, at: XZ, clear: number, turn: boolean, blending: boolean) {
+  if (turn) {
+    showChip();
+    swaps.forEach(f => f());
   }
+  if (turn || blending) paint();
   const pct = Math.floor(season.t / SEASON_LEN * 100);
   if (pct !== shownPct) { shownPct = pct; chipBar.style.width = pct + '%'; }
   updWeather(dt, at, clear);
-  return turn;
 }
 
 showChip();

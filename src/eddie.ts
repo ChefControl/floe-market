@@ -1,3 +1,4 @@
+import { casinoRandom } from './casinoSession';
 // Slick Eddie's fixed fights (stage 3, the Undertow): step up to his table and he'll keep some of the next boss's fans
 // home, 10% to 50% of them, for the boss's stake a tenth (fight.ts's fixFee: about a minute of the stall's takings),
 // paid up front, win or lose. The
@@ -72,7 +73,7 @@ export function eddieSays(f: (text: string) => void) { say = f; }
 
 /** Pays Eddie for a fix of `c` tenths (the one picked, by default) on the next boss: the fee goes at once, whether
  *  he's caught is rolled now (`rng`), and it's saved, so a reload changes nothing. */
-export function payEddie(c = cut, rng: () => number = Math.random) {
+export function payEddie(c = cut, rng: () => number = casinoRandom) {
   const b = nextBoss();
   if (!b || F.rush || fixOn() || !afford(c)) return false;
   if (!setFix(c, rng() < FIX.caught[c - 1])) return false;

@@ -104,7 +104,7 @@ it('F11 removes indexes, cancels orphaned flights and retires cargo with a delet
   game.stop();
 });
 
-it('commits in launch order and defers flights created at landing', () => {
+it('advances chained flights in launch order in the same pass', () => {
   const s = startSession(),
     w = s.world;
   const log: number[] = [];
@@ -115,14 +115,14 @@ it('commits in launch order and defers flights created at landing', () => {
     e.add(OnLanding);
     e.get(OnLanding)!.commit = () => {
       log.push(e);
-      if (e === first) launch(w, third, 0.1, 0);
+      if (e === first) launch(w, third, 2, 0);
     };
   }
   launch(w, first, 0.1, 0);
   launch(w, second, 0.1, 0);
   advance(w, 1);
   expect(log).toEqual([first, second]);
-  expect(third.get(Flight)!.elapsed).toBe(0);
+  expect(third.get(Flight)!.elapsed).toBe(1);
   advance(w, 1);
   expect(log).toEqual([first, second, third]);
   s.stop();

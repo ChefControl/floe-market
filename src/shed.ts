@@ -1,3 +1,4 @@
+import { SHED_SHOP } from './ecs/commerce';
 // The fertilizer shed (stage 2): a little storehouse like the farmhouse beside it (cream plaster, dark timber and a
 // thatched roof), on a plank deck off the south end of the path, by the water wheel. It opens with the takeout
 // kiosk, when all three terraces may be planted and the kiosk's drivers eat into the rice: its square sells rice
@@ -17,7 +18,7 @@ import { seasonal } from './season';
 import { planks } from './world';
 
 /** The middle of the shed's square, on the deck in front of it. */
-export const SHED_AT = { x: -13.6, z: 7.25 };
+export const SHED_AT = SHED_SHOP;
 /**
  * The storehouse: open to the east, toward the square and the camera, and clear of the farmhouse's roof and the
  * water wheel. `h` is its walls' height. The deck's walkable part starts east of it and its pallet of sacks.

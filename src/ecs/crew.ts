@@ -38,19 +38,21 @@ export function shirt(key: string, index: number) {
 
 export const PlayerControlled = trait();
 const roles = { Runner, RicePorter, PlayerControlled };
-export function checkSlot(world:World, role:keyof typeof roles,index:number) {
-  if (!Number.isInteger(index) || index < 0 || index >= (role==='Runner'?3:1)) throw Error(role+'.slot');
-  const occupied = role==='Runner'
-    ? world.query(Runner,HireSlot).some(e=>e.get(HireSlot)!.index===index)
-    : world.query(roles[role]).length>0;
-  if(occupied) throw Error(role+'.slot already occupied');
+export function checkSlot(world: World, role: keyof typeof roles, index: number) {
+  if (!Number.isInteger(index) || index < 0 || index >= (role === 'Runner' ? 3 : 1))
+    throw Error(role + '.slot');
+  const occupied =
+    role === 'Runner'
+      ? world.query(Runner, HireSlot).some((e) => e.get(HireSlot)!.index === index)
+      : world.query(roles[role]).length > 0;
+  if (occupied) throw Error(role + '.slot already occupied');
 }
 export function catalog(files: unknown[], complete = false) {
   const definitions = definitionsFor(files, complete);
   return (world: World, id: string, index = 0) => {
     const def = definitions.get(id);
     if (!def) throw Error(id + '.slot');
-    checkSlot(world,def.role,index);
+    checkSlot(world, def.role, index);
     const actor = world.spawn(roles[def.role], Appearance({ key: def.visual }));
     let pack: Entity | undefined;
     try {
@@ -69,12 +71,9 @@ export function catalog(files: unknown[], complete = false) {
     }
   };
 }
-export const spawnActor = catalog(
-  import.meta.env
-    ? Object.values(import.meta.glob('./prefabs/*.json', { eager: true, import: 'default' }))
-    : [player, runner, porter, blue],
-  true,
-);
+export const actorDefinitions = [player, runner, porter, blue];
+export const spawnActor = catalog(actorDefinitions, true);
 export const spawnRunner = (world: World, index: number) => spawnActor(world, 'worker.market-runner', index);
 export const backpack = (actor: Entity) => actor.targetFor(CarriesPack)!;
-export const actorShirt = (actor: Entity) => shirt(actor.get(Appearance)!.key, actor.get(HireSlot)?.index ?? 0);
+export const actorShirt = (actor: Entity) =>
+  shirt(actor.get(Appearance)!.key, actor.get(HireSlot)?.index ?? 0);

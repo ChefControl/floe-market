@@ -89,21 +89,26 @@ it('F01 matches the numeric market every turn from pickup through delivery and r
   const { occupancy, Stack } = await import('../src/ecs/inventory');
   const { Wallet } = await import('../src/ecs/progress');
   const { Pose } = await import('../src/ecs/motion');
-  const sim = createGame({ arrivalDelay:100, fish: 8, runners: 1 });
+  const sim = createGame({ arrivalDelay: 100, fish: 8, runners: 1 });
   const r = g.runner.runners[0],
     other = sim.hires[0];
   const market = g.counters.C1;
   market.spawnT = 100;
   market.cash.put(g.items.newBill(31));
   g.player.teleport(market.cashPos.x, 0.15, market.cashPos.z);
-  sim.collect(31);
+  const { cargo, deposit } = await import('../src/ecs/inventory');
+  deposit(sim.world, cargo(sim.world, 'bill', 31), sim.stores.walkCash);
+  sim.teleport({ x: market.cashPos.x, y: 0.15, z: market.cashPos.z });
   const pack = backpack(other.entity);
   for (let i = 0; i < 330; i++) {
     g.game.tick(1 / 60);
     sim.tick(1 / 60);
     const pose = other.entity.get(Pose)!;
     const balance = sim.world.get(Wallet)!;
-    expect([g.wallet.money, g.wallet.inFlight], 'wallet frame ' + i).toEqual([balance.money, balance.inFlight]);
+    expect([g.wallet.money, g.wallet.inFlight], 'wallet frame ' + i).toEqual([
+      balance.money,
+      balance.inFlight,
+    ]);
     expect(
       [r.state, r.position!.x, r.position!.z, r.back.n, r.back.incoming, market.stock.n],
       'frame ' + i,
@@ -122,12 +127,18 @@ it('F01 matches the numeric market every turn from pickup through delivery and r
   const old = g.wallet;
   gameSession().stop();
   const next = gameSession();
-  expect(next.world.query(PlayerControlled)).toHaveLength(1);
+  // A stopped page cannot silently start a different game when a delayed frame runs.
+  expect(next.world.query(PlayerControlled)).toHaveLength(0);
   expect(g.wallet).not.toBe(old);
   expect(g.wallet).toBe(next.world.get(Wallet));
   g.game.tick(1 / 60);
-  expect(next.world.get(Clock)!.frame).toBe(1);
+  expect(next.world.get(Clock)!.frame).toBe(0);
   next.stop();
+  const replacement = createGame();
+  expect(replacement.world.query(PlayerControlled)).toHaveLength(1);
+  replacement.tick(1 / 60);
+  expect(replacement.world.get(Clock)!.frame).toBe(1);
+  replacement.stop();
 });
 
 it('F04 and F05 allow absent cargo views and keep a refused retirement atomic', async () => {
@@ -294,38 +305,61 @@ it('reserves one actor per live object until replacement', async () => {
   expect(g.player.g.position.toArray()).toEqual(runner.position!.toArray());
 });
 
-it('matches production and settlement at each checkpoint with the same player route and one order',async()=>{
- const g=await loadGame({tiles:bought('sushi')});
- const {createGame}=await import('../src/game');
- const {Wallet}=await import('../src/ecs/progress');
- const {Kitchen,kitchenStock}=await import('../src/ecs/service');
- const {occupancy}=await import('../src/ecs/inventory');
- const {backpack}=await import('../src/ecs/crew');
- const sim=createGame({seed:123}),w=sim.world,s=sim.stores;
- const {sushi,sushiStock}=g.restaurant;
- sim.service.open();
- // Use the same seat and order on the two independent clocks.
- const original=Math.random;
- try{
-  Math.random=()=>0.01;
-  sushi.spawnT=0;
-  g.restaurant.updRestaurant(0);
- }finally{Math.random=original;}
- expect(sushi.diners[0].seat).toBe(sushi.seats[0]);
- expect(sushi.diners[0].want).toBe(1);
- sushi.spawnT=w.get(Kitchen)!.spawnT=100;
- sim.service.diner(1,0);
- const go=(x:number,z:number,ticks:number)=>{
-   g.player.teleport(x,0.15,z);sim.teleport({x,y:0.15,z});
-   for(let i=0;i<ticks;i++){g.game.tick(1/60);sim.tick(1/60);}
-   expect([g.stations.pile.n,g.player.back.n,sushiStock(),g.wallet.money,g.wallet.inFlight],x+' / '+z).toEqual([
-    occupancy(s.pile),occupancy(backpack(sim.player)),kitchenStock(w,s.tray,s.pot,s.pass,s.register),w.get(Wallet)!.money,w.get(Wallet)!.inFlight
-   ]);
- };
- go(-4.5,-5.2,1);go(0,0,115);go(2.1,-4.5,35);
- go(2.6,1.05,40);go(-13.1,1.45,900);go(-2.6,1.05,45);
- go(0,0,100);go(0,0,2600);
- go(5,13.7,45);
- expect(g.wallet.money).toBe(300);
- sim.stop();
+it('matches production and settlement at each checkpoint with the same player route and one order', async () => {
+  const g = await loadGame({ tiles: bought('sushi') });
+  const { createGame } = await import('../src/game');
+  const { Wallet } = await import('../src/ecs/progress');
+  const { Kitchen, kitchenStock } = await import('../src/ecs/service');
+  const { occupancy } = await import('../src/ecs/inventory');
+  const { backpack } = await import('../src/ecs/crew');
+  const sim = createGame({ seed: 123 }),
+    w = sim.world,
+    s = sim.stores;
+  const { sushi, sushiStock } = g.restaurant;
+  sim.service.open();
+  // Use the same seat and order on the two independent clocks.
+  g.restaurant.dining.diner(1, 0);
+  expect(sushi.diners[0].seat).toBe(sushi.seats[0]);
+  expect(sushi.diners[0].want).toBe(1);
+  sushi.spawnT = w.get(Kitchen)!.spawnT = 100;
+  sim.service.diner(1, 0);
+  const go = (x: number, z: number, ticks: number) => {
+    g.player.teleport(x, 0.15, z);
+    sim.teleport({ x, y: 0.15, z });
+    for (let i = 0; i < ticks; i++) {
+      g.game.tick(1 / 60);
+      sim.tick(1 / 60);
+    }
+    expect(
+      [g.stations.pile.n, g.player.back.n, sushiStock(), g.wallet.money, g.wallet.inFlight],
+      x + ' / ' + z,
+    ).toEqual([
+      occupancy(s.pile),
+      occupancy(backpack(sim.player)),
+      kitchenStock(w, s.tray, s.pot, s.pass, s.register),
+      w.get(Wallet)!.money,
+      w.get(Wallet)!.inFlight,
+    ]);
+  };
+  go(-4.5, -5.2, 1);
+  go(0, 0, 115);
+  go(2.1, -4.5, 35);
+  go(2.6, 1.05, 40);
+  go(-13.1, 1.45, 900);
+  go(-2.6, 1.05, 45);
+  go(0, 0, 100);
+  go(0, 0, 2600);
+  go(5, 13.7, 45);
+  expect(g.wallet.money).toBe(300);
+  sim.stop();
+});
+
+it('keeps delivering landed goods while a runner has no displayed walker', async () => {
+  const g = await loadGame({ tiles: bought('runner'), pile: 3 });
+  g.counters.C1.spawnT = 100;
+  const walker = g.runner.runners.pop()!;
+  walker.g.removeFromParent();
+  g.run(12);
+  expect(g.stations.pile.n).toBe(0);
+  expect(g.counters.C1.stock.n).toBe(3);
 });

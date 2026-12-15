@@ -1352,7 +1352,6 @@ later(() => {
 });
 /** The soup square, for walking round: its two counters, a walker's width out all round (the walls are its other sides),
  *  and the flap (not there for the player while it's open). */
-const FLAP_BOX: [number, number, number, number] = [BAR.x0 + BAR.d / 2, (FLAP.z0 + FLAP.z1) / 2, BAR.d / 2 + 0.22, (FLAP.z1 - FLAP.z0) / 2];
 /** The soup square's bamboo poles, the lanterns strung between them and its name board: shown till the first level
  *  of Pricier bowls, which dresses the square its own way (cellarLooks.ts); baked on its own, so it can go. (Made on dice
  *  of its own, so loading draws from the game's luck just what it did before it: see BUILT_WITH.) */
@@ -1364,14 +1363,8 @@ const flap = { k: 0, lid: null as Object3D | null, door: null as Object3D | null
 /** How near the flap opens it: from the arena, a good way out (so it's found by walking past), and along the counter
  *  a little past its end; from inside the square, only right up at it (not whenever the player's serving). */
 export const FLAP_REACH = { out: 1.6, in: 0.8, along: 0.8 };
-/** Whether the player's near enough the flap, inside the square or out, or in it. */
-const atFlap = (p: XZ) => p.x > FLAP_BOX[0] - BAR.d / 2 - FLAP_REACH.out && p.x < FLAP_BOX[0] + BAR.d / 2 + FLAP_REACH.in
-  && p.z > FLAP.z0 - FLAP_REACH.along && p.z < FLAP.z1 + 0.3;
-/** The flap, every frame: opening when the player (at `p`, down here) walks right up to it, quickly, and shutting after
- *  them when they step away, a little slower; its lid lifting from the wall end past upright, its door swinging back. */
-export function updBarFlap(dt: number, p: XZ | null) {
-  flap.k = p && atFlap(p) ? Math.min(1, flap.k + dt / 0.3) : Math.max(0, flap.k - dt / 0.45);
-  cellarSession().layout.gates.flapOpen = flap.k>.7;
+export function drawBarFlap() {
+  flap.k = cellarSession().layout.gates.flap;
   const e = flap.k * flap.k * (3 - 2 * flap.k);
   if (flap.lid) flap.lid.rotation.x = -e * 1.75;
   if (flap.door) flap.door.rotation.y = e * Math.PI / 2;

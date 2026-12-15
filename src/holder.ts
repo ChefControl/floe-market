@@ -1,3 +1,5 @@
+import {admitBill,type Receipt} from './ecs/till';
+import {newBill} from './items';
 import { description } from './goods';
 import { Mesh, Object3D, Vector3 } from 'three';
 import { scene } from './render';
@@ -138,7 +140,9 @@ export function showFlight(e: Entity, toFn:()=>Vector3,done?:()=>void) {
   if(m && e.has(Flight)) arcs.set(e,{m,from:m.position.clone(),toFn,done,transient:false});
 }
 export function updFlights(dt: number) {
-  advance(gameWorld(), dt, (e, k, arc) => {
+  advance(gameWorld(), dt, drawFlight);
+}
+export function drawFlight(e: Entity, k: number, arc: number) {
     const f = arcs.get(e);
     if (!f) return;
     const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -149,7 +153,6 @@ export function updFlights(dt: number) {
       if (f.transient) e.destroy();
       f.done?.();
     }
-  });
 }
 
 export type Slot = (i: number) => Vector3;
@@ -280,27 +283,16 @@ export class Holder {
   receiveBill(m: Mesh, dur: number, arc: number, overflowDuration: number) {
     if (!accepts(m, dur, arc, 'bill') || !Number.isFinite(overflowDuration) || overflowDuration < 0)
       throw Error('Invalid bill transfer');
-    if (this.hasRoom()) {
-      if (!this.receive(m, dur, arc)) throw Error('Rejected bill');
-      return;
+    const e=itemHandle(m);
+    if(admitBill(gameWorld(),this.entity,e,dur,arc,overflowDuration)) this.drawArrival(e);
+  }
+  drawBills(receipt: Receipt, from: Vector3) {
+    for(const e of receipt.arrivals){
+      const mesh=newBill(e.get(Cargo)!.value!);
+      mesh.position.copy(from);
+      itemHandle(mesh,e);
+      this.drawArrival(e);
     }
-    // Only a landed bill can absorb an overflow payment in V7.
-    const top = select(this.entity);
-    if (top === undefined) return this.receiveCommittedBill(m, overflowDuration, arc);
-    const data = top.get(Cargo)!;
-    const existing = handles.get(m);
-    const value = existing === undefined ? description(m)?.value : existing.get(Cargo)!.value;
-    if (
-      data.kind !== 'bill' ||
-      data.value === undefined ||
-      value === undefined ||
-      !Number.isFinite(value) ||
-      !Number.isFinite(data.value + value) ||
-      value < 0
-    )
-      throw Error('Invalid till merge');
-    data.value += value;
-    discard(m);
   }
   put(m: Mesh) {
     return this.receive(m, 0, 0);

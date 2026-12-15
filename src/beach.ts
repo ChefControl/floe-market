@@ -1,5 +1,5 @@
-import {gameWorld} from './ecs/session';
-import {personal,hitWindow,returnBall} from './ecs/personal';
+import {gameWorld,gameSession} from './ecs/session';
+import {personal,hitWindow} from './ecs/personal';
 // The paddle beach, from stage 2 (layout.ts BEACH: in stage 1 the road runs a step from the water): a strip of sand
 // between the sea and the road, along the water north of the dock and east of its fence, through the old drive-up
 // window's gap in it, with a lifeguard's tower at the north end; snow lies on it in winter. In spring and summer
@@ -16,7 +16,7 @@ import { crowdModel, type Person } from './characters';
 import { sandEdge } from './beachEdge';
 import { decal, drawPad } from './decals';
 import { apart, Build, detail, dice, jitter, K, rbox, seasonLayer } from './kit';
-import { BEACH, beach, level, pushOutOfBox, stage } from './layout';
+import { BEACH, beach, level, stage } from './layout';
 import { C } from './palette';
 import { playerPosition, player } from './player';
 import { bakePainted, camK, canvasTex, mesh, painted, scene } from './render';
@@ -25,20 +25,14 @@ import { current, type Swatch } from './season';
 import { thud, tock } from './sfx';
 import { bubble } from './speech';
 import { panel as kitPanel, state } from './uiKit';
-import { d2xz, V, type XZ } from './util';
+import { d2xz, V } from './util';
 import { crowdStyle } from './wardrobe';
-import { gapLogs, treeSpots } from './world';
+import { gapLogs } from './world';
 
 // ---------- the plan ----------
 /** The court: the regular stands at `HIM`, facing south down the beach to the pad (`PAD`), where the player stands. */
-const COURT_X = 10.6;
-export const HIM = { x: COURT_X, z: -15.3 }, PAD = { x: COURT_X, z: -11.3 };
-/** How far from the pad's middle the player can stand and still be at it. */
-const REACH = 0.95;
-/** The umbrellas, by the water (their towels before them, to the east), and who's sitting under them. */
-const UMBRELLAS: XZ[] = [{ x: 8.75, z: -9.3 }, { x: 8.65, z: -16.7 }];
-/** The lifeguard's tower at the north end, and the cool box by the court. */
-const TOWER = { x: 11.0, z: -18.1 }, COOL = { x: 9.35, z: -15.9 };
+import { PAD, HIM, LATE, REACH, rallySystem, UMBRELLAS, TOWER, COOL } from './ecs/rally';
+export { PAD, HIM };
 /** The regular's sun hat and the cool box: a bright blue. */
 const BLUE = 0x0038B8;
 /** The paddle's angle in the arm at its ready pose, so it stands upright there (a paddle held up in front). */
@@ -53,9 +47,9 @@ export const beachSeason = () => current() === 'spring' || current() === 'summer
  *  the player's sends it back. */
 const T0=1.15,T_MIN=0.5;
 /** How early before the ball reaches the player a hit counts (from slow to fast), and how late after. */
-const LATE=0.07;
+
 /** Seconds: his serve after Play, a swing, the ball dropping in the sand after a miss and lying there. */
-const SERVE = 0.8, SWING = 0.25, DROP = 0.6, OVER = 1.4;
+const SWING = 0.25, DROP = 0.6;
 
 
 /** The rally, for tests too: what's happening, the hits so far, how long the ball's flight is and how far into it. */
@@ -288,16 +282,17 @@ function send(toYou: boolean) {
   from.copy(b.ball.position);
   at.updateWorldMatrix(true, false);
   at.localToWorld(to.set(0, 0.2, 0));
-  rally.state = toYou ? 'toYou' : 'toHim';
-  rally.t = 0;
 }
 
+const game = rallySystem(gameSession(), player.entity!, (kind, best) => {
+  if (!sands) return;
+  if (kind === 'release') { idle = 0; sands.yours.visible = false; }
+  else if (kind === 'serve') { theirs = 0; tock(HIM, false); send(true); }
+  else miss(best);
+});
 function start() {
-  if (!sands || rally.state !== 'idle' || !beachSeason()) return;
-  Object.assign(rally, { state: 'serve', n: 0, T: T0, t: 0, over: 0 });
-  player.held = true; player.moving = false;
-  player.teleport(PAD.x, playerPosition.y, PAD.z);
-  player.h = Math.atan2(HIM.x - PAD.x, HIM.z - PAD.z); player.g.rotation.y = player.h;
+  if (!sands || !game.play()) return;
+  player.g.rotation.y = player.h;
   sands.yours.visible = true;
   sands.says.say('Here it comes!');
 }
@@ -306,27 +301,21 @@ function start() {
 function swing() {
   if (!sands || rally.state === 'idle' || rally.state === 'missed') return;
   mine = 0;
-  if (rally.state !== 'toYou') return;
-  if(!returnBall(gameWorld())){miss();return;}
+  if (!game.swing()) return;
   tock(PAD,true);
   send(false);
 }
 
-function miss() {
-  rally.state = 'missed'; rally.t = 0;
+function miss(best: number) {
   // (on the way it was going, a little further, from where it is)
   on.subVectors(to, from).setY(0).setLength(0.7);
   from.copy(sands!.ball.position);
-  const best = beach.best;
-  if (rally.n > best) { beach.best = rally.n; save(); }
+  if (rally.n > best) save();
   sands!.says.say(rally.n > best && best > 0 ? 'New best!' : rally.n >= 15 ? 'What a rally!' : rally.n >= 5 ? 'Nice rally!' : 'Again! Watch the ball.');
 }
 
 /** Ends the rally there and then (Esc), as a miss. */
-function stop() {
-  if (rally.state === 'serve' || rally.state === 'toYou' || rally.state === 'toHim') miss();
-  if (rally.state === 'missed') rally.over = OVER;
-}
+function stop() { game.cancelRally(); }
 
 // ---------- every frame ----------
 /** The camera on the court from the side while they play, in from the road. */
@@ -334,7 +323,7 @@ export const beachCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0) };
 
 export function updBeach(dt: number) {
   const up = stage.n >= 2 && !level.down;
-  beach.open = stage.n >= 2;
+  game.beach(dt);
   // the old drive-up window's gap in the dock's fence, open onto the sand
   if (stage.n >= 2) for (const l of gapLogs) if (l.visible) l.visible = false;
   if (up) lay();
@@ -359,7 +348,7 @@ export function updBeach(dt: number) {
   // their arms: his up with the paddle flat while he bounces it, upright in play; a swing on each hit
   const swingOf = (t: number) => t < SWING ? -0.6 * Math.sin(Math.PI * t / SWING) : 0;
   const bouncing = rally.state === 'idle';
-  rally.t += dt; mine += dt; theirs += dt;
+  mine += dt; theirs += dt;
   b.him.arms[0].rotation.set(bouncing ? -1.25 + 0.05 * Math.sin(idle * 7.2) : READY + swingOf(theirs), 0, 0.1);
   b.his.rotation.x = -READY + (bouncing ? Math.PI / 2 - 0.35 : 0);
   b.him.rotation.y = bouncing ? 0.25 : 0;
@@ -375,24 +364,15 @@ export function updBeach(dt: number) {
   } else if (rally.state === 'serve') {
     b.his.updateWorldMatrix(true, false);
     b.his.localToWorld(ball.set(0, 0.2, 0.08));
-    if (rally.t >= SERVE) { theirs = 0; tock(HIM, false); send(true); }
   } else if (rally.state === 'toYou' || rally.state === 'toHim') {
     const k = Math.min(1.25, rally.t / rally.T), arc = 0.3 + 0.35 * (rally.T - T_MIN) / (T0 - T_MIN);
     ball.lerpVectors(from, to, k);
     ball.y += Math.sin(Math.PI * Math.min(1, k)) * arc - (k > 1 ? (k - 1) * 3 : 0);
-    if (rally.state === 'toHim' && rally.t >= rally.T) { theirs = 0; tock(HIM, false); send(true); }
-    else if (rally.state === 'toYou' && rally.T - rally.t < -LATE) miss();
   } else {
     // missed: it drops in the sand past whoever missed it, and lies there; then back to his bouncing
     const k = Math.min(1, rally.t / DROP);
     ball.set(from.x + on.x * k, from.y + (0.07 - from.y) * k * k, from.z + on.z * k);
     if (k >= 1 && rally.t - dt < DROP) thud(ball);
-    rally.over += dt;
-    if (rally.over >= OVER) {
-      rally.state = 'idle'; idle = 0;
-      player.held = false;
-      b.yours.visible = false;
-    }
   }
   // its shadow on the sand, gold while it's there to be hit
   b.shadow.position.set(ball.x, 0.014, ball.z);
@@ -409,17 +389,4 @@ export function drawBeach() {
   const back = camK > 1 ? 1.6 : 1, mx = (HIM.x + PAD.x) / 2, mz = (HIM.z + PAD.z) / 2;
   beachCam.pos.set(mx + 4.8 * back, 2.1 * back, mz + 0.5 * back);
   beachCam.look.set(mx - 0.3, 1.2, mz - 0.1);
-}
-
-/** Keeps the player out of the tower and any trees standing on the sand, and in season the
- *  regular, the umbrellas' poles, the cool box and the beachgoers. */
-export function collideBeach(p: XZ) {
-  if (!sands || stage.n < 2 || level.down || p.x < BEACH.x0) return;
-  if (beach.fair) {
-    pushOutOfBox(p, HIM.x, HIM.z, 0.45, 0.45);
-    for (const u of UMBRELLAS) { pushOutOfBox(p, u.x, u.z, 0.3, 0.3); pushOutOfBox(p, u.x + 0.75, u.z, 0.6, 0.85); }
-    pushOutOfBox(p, COOL.x, COOL.z, 0.5, 0.42);
-  }
-  pushOutOfBox(p, TOWER.x, TOWER.z, 0.95, 1.2);
-  for (const t of treeSpots) if (t.two && t.x > BEACH.x0 && t.z < BEACH.z1) pushOutOfBox(p, t.x, t.z, 0.45, 0.45);
 }

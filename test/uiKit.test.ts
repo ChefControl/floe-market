@@ -16,6 +16,7 @@ const rig = (n: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.index
 /** Stands the player at the roulette table with `money`. */
 async function atRoulette(money: number) {
   const g = await loadGame({ money, tiles: bought('roulette') });
+  (await import('../src/ecs/session')).gameSession().useRandomSource(() => Math.random());
   const p = g.layout.GAMES.roulette;
   g.placePlayer(p.x, p.z);
   g.run(0.05);

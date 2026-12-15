@@ -144,3 +144,56 @@ export function gearTurn(w: World, e: Entity, dt: number, training: number, cast
   data.t = (data.kind === 'net' ? (caught ? 0.75 : 0.4) : caught ? 2 : 0.5) / training;
   return caught;
 }
+
+import type { Session } from './session';
+import { acceptCommitted } from './inventory';
+import { Upgrades } from './progress';
+
+export interface FishingView {
+  swim?(entity: Entity, time: number): void;
+  reset?(entity: Entity): void;
+  hook?(entity: Entity, dt: number, elapsed: number, fraction: number): void;
+  landed?(dt: number): void;
+  cut?(result: ReturnType<typeof cutFish>): void;
+}
+
+/** The school, hook list and chop queue are ordered by the world, independently of model bindings. */
+export function fishery(session: Session, pile: Entity, view: FishingView = {}) {
+  const { world, layout } = session,
+    state = world.get(Fishing)!;
+  const draw = session.stream('fish');
+  const range = (a: number, b: number) => a + (b - a) * draw();
+  for (let i = 0; i < 16; i++) {
+    const entity = world.spawn(Swimmer, Pose);
+    entity.get(Swimmer)!.sp = range(0.7, 1.3);
+    state.school.push(entity);
+    placeFish(entity, layout.PIER, range);
+  }
+  function fish(dt: number, time: number) {
+    for (const e of state.school) {
+      const f = e.get(Swimmer)!;
+      if (f.state === 'swim') {
+        swim(e, layout.PIER, dt, time);
+        view.swim?.(e, time);
+      } else if (f.state === 'gone' && (f.re -= dt) <= 0) {
+        placeFish(e, layout.PIER, range, true);
+        view.reset?.(e);
+      }
+    }
+  }
+  function hooks(dt: number) {
+    for (let i = state.hooks.length - 1; i >= 0; i--) {
+      const e = state.hooks[i];
+      const { elapsed, fraction } = reel(world, e, dt);
+      view.hook?.(e, dt, elapsed, fraction);
+    }
+    view.landed?.(dt);
+  }
+  function chopper(dt: number) {
+    const cut = cutFish(world, dt, 1.15 ** world.get(Upgrades)!.training);
+    if (cut?.item !== undefined) acceptCommitted(world, cut.item, pile, 0.32, 1.1, 'fish');
+    if (cut?.finished) cut.fish.get(Swimmer)!.re = range(1, 3);
+    view.cut?.(cut);
+  }
+  return { fish, hooks, chopper, school: state.school };
+}

@@ -31,9 +31,10 @@ function createActions(initializer) {
 }
 
 // ../core/src/entity/utils/pack-entity.ts
-var WORLD_ID_BITS = 4;
+// Floe Market uses 6 world bits, 8 generation bits and 18 entity bits.
+var WORLD_ID_BITS = 6;
 var GENERATION_BITS = 8;
-var ENTITY_ID_BITS = 20;
+var ENTITY_ID_BITS = 18;
 var WORLD_ID_MASK = (1 << WORLD_ID_BITS) - 1;
 var GENERATION_MASK = (1 << GENERATION_BITS) - 1;
 var ENTITY_ID_MASK = (1 << ENTITY_ID_BITS) - 1;

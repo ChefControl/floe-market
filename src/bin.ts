@@ -1,4 +1,6 @@
-import {Control} from './ecs/motion';
+import { binReach, surfaceBins, toss as discardLoad } from './ecs/stations';
+import { gameSession } from './ecs/session';
+import { showFlight } from './holder';
 // The bins, beside the places things are picked up: walk up to one with your arms full and press E (or tap Toss, on a
 // touch screen) to throw away everything you're carrying. Up in the world, steel kitchen bins that flip their lids open
 // to take it all, with a clunk; down in the cellar's kitchen, old oil drums, open at the top.
@@ -6,7 +8,7 @@ import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, Toru
 import { cellar, KITCHEN_BINS } from './cellar';
 import { isTouch } from './hint';
 import { keyHeld } from './input';
-import { level, pushOutOfBox, stage, type StageN, TERRACES } from './layout';
+import { level, stage, type StageN, TERRACES } from './layout';
 import { playerPosition, player } from './player';
 import { G, mesh, scene } from './render';
 import { toss as clunk } from './sfx';
@@ -24,9 +26,6 @@ interface Bin {
   open: number;
   hold: number;
 }
-
-/** How close to stand to a bin to use it. */
-const NEAR = 1.1;
 
 const part = (g: Group, geo: Parameters<typeof mesh>[0], c: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
   const m = mesh(geo, c, x, y, z, true); m.scale.set(sx, sy, sz); g.add(m); return m;
@@ -82,35 +81,19 @@ function bin(at: Vector3, s: StageN, down: boolean, make: (g: Group) => Group, t
  *  3), old oil drums by the arena's door and the dumbwaiter's crate. Each far enough from its
  *  station that the station's own tip still shows there. */
 export const BINS: Bin[] = [
-  bin(V(2.65, FY, -5.95), 1, false, pedal, -0.4),
-  bin(V(-11.7, 0.06, -2.6), 2, false, pedal, Math.PI / 2),
-  // (the patch's: on the corner of the bottom terrace by the path, past the patch's last clump, so the path stays clear
-  // to the fertilizer shed's yard)
-  bin(V(-12.65, TERRACES[0].top, 4.7), 2, false, pedal, Math.PI / 2),
+  ...surfaceBins.map(({ x, z, stage }, i) =>
+    bin(V(x, [FY, 0.06, TERRACES[0].top][i], z), stage, false, pedal, i === 0 ? -0.4 : Math.PI / 2)),
   ...KITCHEN_BINS.map((at, i) => bin(at, 3, true, drum, 0.6 + i)),
 ];
 
 /** The bin the player's standing at, if any (on their level, and there in this stage). */
-export const binAt = (p: XZ) => BINS.find(b => b.down === level.down && stage.n >= b.stage && d2xz(p, b.at) < NEAR * NEAR) ?? null;
+export const binAt = (p: XZ) => BINS.find(b => b.down === level.down && stage.n >= b.stage && d2xz(p, b.at) < binReach * binReach) ?? null;
 
-// ---------- no picking straight back up ----------
-// Each bin stands by a place things are picked up (the dock's right by the fish pile), so what's thrown away would come
-// straight back into the player's arms: after a toss, nothing's picked up till the player's stepped out of the place's
-// reach, and back in.
-const pickup=()=>player.entity!.get(Control)!;
-/** Whether the player, `inside` the reach of a place things are picked up, may pick up there: not since a toss, till
- *  they've been out of every such place's reach. */
-export function mayPick(inside: boolean) {
-  if (inside) pickup().inReach = true;
-  return inside && !pickup().tossed;
-}
-
-/** Throws everything the player's carrying into `b`. */
 export function toss(b: Bin) {
-  let i = 0;
-  while (player.back.throwAway(() => V(b.at.x, b.at.y + 0.8, b.at.z), 0.28 + i * 0.015, 0.5)) i++;
-  if (!i) return;
-  pickup().tossed = true;
+  if (b !== binAt(playerPosition)) return;
+  const count = discardLoad(gameSession(), player.entity!,
+    item => showFlight(item, () => V(b.at.x, b.at.y + 0.8, b.at.z)));
+  if (!count) return;
   player.back.layout(player.h);
   b.hold = 0.7;
   clunk(b.at);
@@ -119,11 +102,6 @@ export function toss(b: Bin) {
 const TIP: TipContent = { name: 'Bin', desc: isTouch() ? "Tap Toss to throw away what you're carrying" : "Press E to throw away what you're carrying" };
 /** The bin's tip, when the player's at one with something in their arms. */
 export const binTip = (p: XZ) => (player.back.n && binAt(p) ? TIP : null);
-
-/** Keeps the player out of the bins up in the world (the cellar's is one of cellar.ts's boxes). */
-export function collideBins(p: XZ) {
-  for (const b of BINS) if (!b.down && stage.n >= b.stage) pushOutOfBox(p, b.at.x, b.at.z, 0.6, 0.6);
-}
 
 // ---------- every frame ----------
 const btn = document.getElementById('toss')!;
@@ -137,9 +115,6 @@ btn.addEventListener('contextmenu', e => e.preventDefault());
 let wasE = false;
 
 export function updBins(dt: number) {
-  // (out of every place's reach since the last frame: free to pick up again)
-  if (!pickup().inReach) pickup().tossed = false;
-  pickup().inReach = false;
   for (const b of BINS) {
     b.g.visible = stage.n >= b.stage;
     b.hold = Math.max(0, b.hold - dt);

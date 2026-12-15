@@ -1,6 +1,5 @@
-import {moveMoney,finishSpin,SPIN_SECONDS,dueAt} from './ecs/casino';
+import {Casino,wager,SPIN_SECONDS,dueAt} from './ecs/casino';
 import { casinoSession as owner } from './casinoSession';
-import { trait } from './vendor/koota/index';
 // The casino boat's slot machines: a bank of three along the back of the deck, the middle one yours to play. Standing
 // on its pad brings the camera in on its front and opens the controls: pick a stake and pull. The lever goes down,
 // and the reels on the machine's screen spin and stop left to right; what pays is printed on the cabinet under them.
@@ -8,20 +7,19 @@ import { trait } from './vendor/koota/index';
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { every } from './audio';
 import { cheer, gamePad, greeting, speaker, Stakes } from './casinoKit';
-import { GAMES, pushOutOfBox } from './layout';
+import { GAMES } from './layout';
 import { bake, bakePainted, canvasTex, EMOJI, FONT, G, mesh, painted, rr, scene, type Part } from './render';
 import { clack, jackpot, lose, reelStop, win } from './sfx';
-import type { Moves } from './round';
-import { lineMultiplier, REEL, resultLine, startRound, THREE, TWO_CHERRIES, type SlotsRound } from './slots';
+import { lineMultiplier, REEL, resultLine, THREE, TWO_CHERRIES, type SlotsRound } from './slots';
 import { popText } from './ui';
 import { state } from './uiKit';
-import { money, V, type XZ } from './util';
-import { wallet } from './wallet';
+import { money, V } from './util';
 import { scoreBet } from './worstBet';
 
 const AT = GAMES.slots;
 /** The middle machine; the other two stand either side of it. */
-export const BANK = { x: AT.x, z: AT.z - 2.25, gap: 0.85 };
+import { slotBank } from './ecs/casinoGeometry';
+export const BANK = slotBank(AT);
 /** Seconds until each reel stops. */
 const STOP = [1.0, 1.4, SPIN_SECONDS.slots];
 const N = REEL.length;
@@ -147,11 +145,9 @@ function buildBank() {
 let bank: ReturnType<typeof buildBank> | null = null;
 let pos = [0, 7, 13];
 interface Spin { t: number; from: number[]; to: number[]; round: SlotsRound; stopped: number }
-export const SlotsState = trait(() => ({ spin: null as Spin | null, owed: 0, played: false }));
-owner.world.add(SlotsState);
-const tableState = owner.world.get(SlotsState)!;
-/** What the round in play owes, as counted in the wallet's in-flight cash. */
-
+const tableState = owner.world.get(Casino)!.slots;
+let animation: Spin | null = null;
+let played = false;
 /** The symbols last under the middle of each reel, for the clacks as they go round. */
 let lastSym = [0, 0, 0];
 
@@ -181,19 +177,12 @@ function refresh() {
   pullBtn.textContent = tableState.spin ? 'Spinning…' : `Pull · ${stakes.label}`;
 }
 
-/** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win. */
-function apply(m: Moves) {if(owner.active)moveMoney(owner.world,tableState,m);}
-
 function startSpin() {
-  if(!owner.active)return;
-  if (tableState.spin) return;
-  const started = startRound(stakes.value, wallet.money, owner.random);
-  if (!started) return;
-  const { round } = started;
-  apply(started.moves);
+  if (!wager(owner, 'slots', stakes.value)) return;
+  const {round} = tableState.spin!;
   const from = pos.map(Math.round);
-  tableState.spin = { t: 0, from, to: from.map((f, i) => f + (3 + i) * N + mod(round.stops[i] - f, N)), round, stopped: 0 };
-  tableState.played = true;
+  animation = { t: 0, from, to: from.map((f, i) => f + (3 + i) * N + mod(round.stops[i] - f, N)), round, stopped: 0 };
+  played = true;
   msg.textContent = 'Round and round…';
   refresh();
 }
@@ -202,9 +191,9 @@ pullBtn.addEventListener('click', startSpin);
 /** Whether the player has pulled yet: until then the panel greets them. */
 
 
-function settle(dt=Infinity) {
-  if(!owner.active)return;
-  const s=finishSpin(owner.world,tableState,'slots',dt);
+function showResult() {
+  const s = animation;
+  animation = null;
   if(!s||!bank)return;
   pos = [...s.to];
   const { line: syms, win: won } = s.round;
@@ -223,13 +212,12 @@ function settle(dt=Infinity) {
 
 const pad = gamePad(AT, '🎰', panel, {
   opened() {
-    if (!tableState.played) msg.textContent = greeting('Pick a stake and pull');
+    if (!played) msg.textContent = greeting('Pick a stake and pull');
     redraw();
     refresh();
   },
-  closed() { if (tableState.spin) settle(); },
+  game: 'slots',
   greet() {},
-  live: () => !!tableState.spin,
   say: text => bank!.sign.say(text),
   away: 'Still spinning!',
   ask: $('slotsAsk'),
@@ -249,19 +237,14 @@ export function enableSlots() {
 /** What the machine's sign is calling out, for tests. */
 export const signSays = () => bank?.sign.text ?? '';
 
-/** Keeps the player out of the machines. */
-export function collideSlots(p: XZ) {
-  if (bank) pushOutOfBox(p, BANK.x, BANK.z, BANK.gap + 0.37 + 0.3, 0.3 + 0.3);
-}
-
 export function updSlots(dt: number) {
   if(!owner.active)return;
-  if(!bank){settle(dt);return;}
+  if(!bank)return;
   pad.upd(dt);
   bank.sign.upd(dt);
-  const s = tableState.spin;
+  const s = animation;
   if (!s) return;
-  const elapsed=s.t+dt;
+  const elapsed = tableState.spin?.t ?? SPIN_SECONDS.slots;
   // the lever goes down and comes back up
   bank.lever.rotation.x = Math.sin(Math.min(1, elapsed / 0.4) * Math.PI) * 1.1;
   pos = s.from.map((f, i) => {
@@ -272,5 +255,5 @@ export function updSlots(dt: number) {
   if (syms.some((v, i) => v !== lastSym[i]) && every('reel', 0.05)) clack();
   lastSym = syms;
   while (s.stopped < 3 && dueAt(elapsed, STOP[s.stopped])) { s.stopped++; reelStop(); }
-  settle(dt); if(tableState.spin) redraw();
+  if (!tableState.spin) showResult(); else redraw();
 }

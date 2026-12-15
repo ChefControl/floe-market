@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { it, expect } from 'vitest';
+import { purchase } from './commerceFixture';
 import { createGame } from '../src/game';
+import { Control, Pose } from '../src/ecs/motion';
 import { Wallet } from '../src/ecs/progress';
 import { checkInventory } from '../src/ecs/inventory';
 function start(ring: object = {}, level = 1) {
@@ -199,22 +201,58 @@ it('settles a loan and a chip claim once, enforces table limits and holds the go
   expect(g.fight.F.t).toBeGreaterThan(time);
   g.stop();
 });
-it('resumes a cooking show across saves and applies its tier exactly once', () => {
+import { cutTimes } from '../src/ecs/show';
+
+function playCuts(g: G) {
+  steps(g, 52);
+  let frame = 0;
+  for (const t of cutTimes()) {
+    steps(g, Math.round(t * 60) - frame);
+    frame = Math.round(t * 60);
+    g.activity.cook({ kind: 'press' });
+  }
+  steps(g, 38);
+}
+it('judges cooking inputs over time across saves and applies its tier exactly once', () => {
   const g = start();
   visit(g, cellarPlan(g.layout).POT_PAD);
   expect(g.activity.startShow()).toBe(true);
-  expect(g.activity.submitStep(0, [1, 1, 1, 1, 1])).toBe(true);
-  steps(g, 3);
+  expect('submitStep' in g.activity).toBe(false);
+  expect(g.activity.cook({ kind: 'press' })).toBe(false);
+  expect(g.activity.cook({ kind: 'aim', x: 0, z: 0 })).toBe(false);
+  playCuts(g);
+  expect(g.fight.F.show!.got[0]).toEqual([1, 1, 1, 1, 1]);
   expect(g.fight.F.t).toBe(0);
   const h = createGame({ snapshot: g.snapshot(1) });
   g.stop();
   visit(h, cellarPlan(h.layout).POT_PAD);
   expect(h.activity.startShow()).toBe(true);
-  expect(h.activity.submitStep(1, [1])).toBe(false);
-  expect(h.activity.submitStep(1, [1, 1, 1, 1, 1])).toBe(true);
-  expect(h.activity.submitStep(2, [1, 1, 1])).toBe(true);
-  expect(h.activity.submitStep(3, [0, 0])).toBe(false);
-  expect(h.activity.submitStep(3, [5.6, 4])).toBe(true);
+  const { cook } = h.activity;
+  steps(h, 52);
+  for (let i = 0; i < 5; i++) {
+    expect(cook({ kind: 'aim', x: 0, z: 0 })).toBe(true);
+    expect(cook({ kind: 'aim', x: 0, z: 0 })).toBe(false);
+    steps(h, 76);
+  }
+  function untilPlay(step: number) {
+    for (let i = 0; i < 300 && !(h.fight.F.show!.step === step && h.activity.cookingPhase() === 'play'); i++)
+      steps(h, 1);
+    expect(h.fight.F.show!.step).toBe(step);
+  }
+  untilPlay(2);
+  for (const target of h.fight.F.show!.lines) {
+    expect(cook({ kind: 'press' })).toBe(true);
+    steps(h, Math.round((60 * (Math.sqrt(0.16 ** 2 + 1.2 * target) - 0.16)) / 0.6));
+    expect(cook({ kind: 'release' })).toBe(true);
+    steps(h, 37);
+  }
+  untilPlay(3);
+  expect(cook({ kind: 'takeLadle', x: 2, z: 0 })).toBe(false);
+  expect(cook({ kind: 'takeLadle', x: 0, z: 0 })).toBe(true);
+  for (let i = 0; i < 337; i++) {
+    cook({ kind: 'circle', angle: (i * 0.9 * 2 * Math.PI) / 60 });
+    steps(h, 1);
+  }
   const final = createGame({ snapshot: h.snapshot(2) });
   visit(final, cellarPlan(final.layout).POT_PAD);
   expect(final.activity.startShow()).toBe(true);
@@ -222,7 +260,7 @@ it('resumes a cooking show across saves and applies its tier exactly once', () =
   expect(final.fight.F.bonus.pct).toBe(50);
   final.stop();
   steps(h, 55);
-  expect(h.activity.submitStep(3, [5, 4])).toBe(false);
+  expect(cook({ kind: 'press' })).toBe(false);
   expect(h.fight.F.bonus.pct).toBe(50);
   expect(h.activity.startShow()).toBe(false);
   h.stop();
@@ -259,8 +297,8 @@ it('gates casino access by arrival, distance and passes and prevents repeat char
       ],
     },
   });
-  expect(g.purchase('roulette', 150)).toBe(true);
-  expect(g.purchase('slots', 250)).toBe(false);
+  expect(purchase(g, 'roulette', 150)).toBe(true);
+  expect(purchase(g, 'slots', 250)).toBe(false);
   steps(g, 775);
   expect(g.layout.casinoBoat.docked).toBe(true);
   expect(g.casino.enter('roulette')).toBe(false);
@@ -379,9 +417,9 @@ it('keeps prior scores when resuming cuts and holds purchases', () => {
   const g = start({ show: { step: 0, got: [[0.5, -1, -1, -1, -1], [], [], []], lines: [] } });
   visit(g, cellarPlan(g.layout).POT_PAD);
   expect(g.activity.startShow()).toBe(true);
-  expect(g.activity.submitStep(0, [1, 1, 1, 1, 1])).toBe(false);
-  expect(g.activity.submitStep(0, [0.5, 1, 1, 1, 1])).toBe(true);
-  expect(g.purchase('rack', 100)).toBe(false);
+  playCuts(g);
+  expect(g.fight.F.show!.got[0]).toEqual([0.5, 1, 1, 1, 1]);
+  expect(purchase(g, 'rack', 100)).toBe(false);
   g.activity.stopShow();
   g.stop();
 });
@@ -453,4 +491,83 @@ it('ignores unrelated money while the cash lesson has no till to collect', () =>
   } finally {
     game.stop();
   }
+});
+
+it('centers a beach player and releases a cancelled rally without losing the record', () => {
+  const g = createGame({ snapshot: { v: 7, tiles: [{ id: 'sushi', done: true }], season: 2 } });
+  g.teleport({ x: 10.6, y: 0, z: -10.9 });
+  expect(g.play()).toBe(true);
+  expect(g.player.get(Pose)!.z).toBe(-11.3);
+  expect(g.player.get(Control)!.held).toBe(true);
+  steps(g, 110);
+  expect(g.swing()).toBe(true);
+  expect(g.cancelRally()).toBe(true);
+  steps(g, 1);
+  expect(g.player.get(Control)!.held).toBe(false);
+  expect(g.snapshot(1).matkot).toBe(1);
+  expect(g.cancelRally()).toBe(false);
+  g.stop();
+});
+
+it('interrupts the password, tape and introduction without granting an unfinished milestone', () => {
+  let g = start({ beaten: 2, den: { book: true, door: false, way: false } });
+  const pad = cellarPlan(g.layout);
+  const front = { x: pad.STALL.x1 + 0.25, z: (pad.CLUB_DOOR.z0 + pad.CLUB_DOOR.z1) / 2 };
+  function reload() {
+    const snapshot = g.snapshot(1);
+    g.stop();
+    g = createGame({ snapshot });
+    expect(g.player.get(Control)!.held).toBe(false);
+  }
+  for (const ticks of [35, 315]) {
+    visit(g, front);
+    expect(g.activity.enterClub()).toBe(true);
+    steps(g, ticks);
+    expect(g.layout.gates.torn).toBe(true);
+    expect(g.layout.gates.doorOpen).toBe(false);
+    reload();
+    expect(g.fight.F.den.way).toBe(false);
+    expect(g.fight.F.den.book).toBe(true);
+  }
+  visit(g, front);
+  steps(g, 570);
+  expect(g.fight.F.den.way).toBe(true);
+  visit(g, pad.BOOTH_PADS.harry);
+  steps(g, 55);
+  expect(g.activity.advanceMeet()).toBe(true);
+  reload();
+  expect(g.fight.F.den.met.harry).toBe(false);
+  visit(g, pad.BOOTH_PADS.harry);
+  steps(g, 55);
+  for (let i = 0; i < 5; i++) expect(g.activity.advanceMeet()).toBe(true);
+  expect(g.fight.F.den.met.harry).toBe(true);
+  g.stop();
+});
+
+it('retains the original blackjack hand on return and settles once when changing floors', () => {
+  const g = start({}, 0),
+    pad = g.layout.GAMES.blackjack;
+  const t = g.world.get(Casino)!;
+  g.teleport(pad);
+  expect(g.casino.enter('blackjack')).toBe(true);
+  expect(g.casino.play(500)).toBe(true);
+  const h = t.hand;
+  g.teleport({ ...pad, z: pad.z + 2 });
+  steps(g, 60);
+  expect(t.blackjack.seat.wait).toBeGreaterThan(8.9);
+  g.teleport(pad);
+  steps(g, 1);
+  expect(t.blackjack.seat.wait).toBe(0);
+  expect(t.hand).toBe(h);
+  const saved = g.snapshot(1);
+  g.floor(true);
+  steps(g, 1);
+  expect(t.active).toBeNull();
+  expect(t.blackjack.round?.phase).toBe('done');
+  expect(g.world.get(Wallet)!.money).toBe(saved.money);
+  expect(g.world.get(Wallet)!.inFlight).toBe(0);
+  expect(g.casino.leave()).toBe(false);
+  steps(g, 20);
+  expect(g.world.get(Wallet)!.money).toBe(saved.money);
+  g.stop();
 });

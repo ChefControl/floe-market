@@ -25,7 +25,7 @@ import { allYear, animPerson, Person, SUITS } from './characters';
 import { byTheStall, STALL } from './casinoRestroom';
 import { atTheWall } from './wallOfShame';
 import { K } from './kit';
-import { DECKS, inSalon, pushOutOfBox, SALON, SHIP, stage, UPPER } from './layout';
+import { DECKS, inSalon, SALON, SHIP, stage, UPPER } from './layout';
 import { playerPosition, player } from './player';
 import { bake, bakePainted, canvasTex, FONT, G, mesh, scene, type Part } from './render';
 import { drawReels, REELS_PX, slotRow } from './slotMachine';
@@ -39,17 +39,14 @@ const GOLD = 0xE3B23C, WHITE = 0xFFFFFF, PAPER = 0x6E1A26;
 /** The windows: how far apart, how wide, and their sill and head above the deck. */
 const WIN = { pitch: 1.3, w: 1.2, sill: 0.45, head: 2.0 };
 /** The door at the top of the stairs. */
-const DOOR = DECKS.stairs.half + 0.2;
+import { salonDoor } from './ecs/casinoGeometry';
+const DOOR = salonDoor(DECKS);
 /** The salon's layout, in the ship's own space. The games stand along the back (north) wall (layout.ts). The bar runs
  *  the length of the stern, its counter at `x`, the back bar against the wall and stools out front; a short row of
  *  the guests' slot machines stands against the bow wall beside the door, facing aft; the waiter walks along the
  *  windows. */
-export const BAR = { x: SALON.x0 + 1.1, z0: -2.75, z1: 2.55, stools: [-2.1, -1.05, 0, 1.05, 2.1] };
-const STOOL_X = BAR.x + 0.55;
-export const ROW = { x: SALON.x1 - 0.42, zs: [-2.55, -1.7] };
-/** A little potted palm in the corner by the door on the windows' side, beside the toilet in the restroom stall there
- *  (casinoRestroom.ts). */
-const PALMS = [[SALON.x1 - 0.26, SALON.side - 0.24]];
+import { salonLayout, FAN } from './ecs/casinoGeometry';
+export const { BAR, ROW, STOOL_X, PALMS } = salonLayout(SALON);
 
 /** Draws a guest's or the bartender's dice: their own sequence, so the game's luck is left alone. */
 const dice = rng(0xCA5170);
@@ -445,7 +442,7 @@ function buildCrowd(g: Group) {
 /** The waiter's beat along the windows, short of the restroom's door, and the fan's spot at the roulette table's far
  *  end: both off the player's way from the door to the games. */
 const WAITER = { x0: SALON.x0 + 2.4, x1: STALL.x0 - 1.1, z: SALON.side - 0.9 };
-const FAN = { x: -5.85, z: -1.55 };
+
 /** How far forward the waiter holds the tray arm: level with the shoulder. */
 const TRAY_ARM = 1.6;
 
@@ -752,20 +749,6 @@ function updCrowd(c: ReturnType<typeof buildCrowd>, dt: number, clock: number) {
     c.fan.arms[0].rotation.x = c.fan.arms[1].rotation.x = -1.3;
     c.fan.arms[0].rotation.z = -0.3 - k; c.fan.arms[1].rotation.z = 0.3 + k;
   }
-}
-
-/** Keeps the player out of the bar, the row of machines and the guests at them, the palm and the fan. The waiter
- *  doesn't block: walk up to him for a glass, or past him. */
-export function collideSalon(p: XZ) {
-  if (!salon) return;
-  const x = (v: number) => SHIP.x + v, z = (v: number) => SHIP.z + v;
-  const bar1 = STOOL_X + 0.25, row0 = ROW.x - 1.0, rowZ = [ROW.zs[0] - 0.37, ROW.zs[ROW.zs.length - 1] + 0.37];
-  pushOutOfBox(p, x((SALON.x0 + bar1) / 2), z((BAR.z0 + BAR.z1) / 2), (bar1 - SALON.x0) / 2 + 0.3, (BAR.z1 - BAR.z0) / 2 + 0.3);
-  pushOutOfBox(p, x((row0 + SALON.x1) / 2), z((rowZ[0] + rowZ[1]) / 2), (SALON.x1 - row0) / 2 + 0.3, (rowZ[1] - rowZ[0]) / 2 + 0.3);
-  for (const [px, pz] of PALMS) pushOutOfBox(p, x(px), z(pz), 0.15 + 0.3, 0.15 + 0.3);
-  pushOutOfBox(p, x(FAN.x), z(FAN.z), 0.25 + 0.3, 0.25 + 0.3);
-  // the east wall either side of the door
-  for (const s of [-1, 1]) pushOutOfBox(p, x(SALON.x1), z(s * (DOOR + SALON.side) / 2), 0.08 + 0.3, (SALON.side - DOOR) / 2);
 }
 
 /** For tests: jumps the glass being served to `t` seconds in. */

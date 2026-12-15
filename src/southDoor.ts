@@ -1,4 +1,4 @@
-import {gameSession} from './ecs/session';
+import { access } from './clubAccess';
 // The way in (stage 3). Mama Moray's restroom, out front, has two stalls; the far one's out of order, taped across, its
 // toilet taped up, and its back is a door: the doorman's, tiled over on this side as the stall's own back. Try the stall
 // and it's out of order. Really.
@@ -27,11 +27,10 @@ import { doorman, stallDoor } from './doorway';
 import { F } from './fight';
 import { dustFx } from './fx';
 import { cardUp } from './gong';
-import { moveEnt } from './characters';
 import { apart, dice } from './kit';
 import { DEN, level } from './layout';
 import { club } from './noir';
-import { DESK_PAD } from './office';
+import './office';
 import { playerPosition, player } from './player';
 import { pointAt } from './pointers';
 import { camera, camK, canvasTex, EMOJI, G, mesh } from './render';
@@ -52,7 +51,7 @@ const MID = { x: DX, z: Z0 + W / 2 };
 const by = (v: Vector3, along: number, y: number, out: number) => v.set(DX + out, y, MID.z + along);
 /** Where the player comes to try the stall (just outside its front, while it's taped across), how near, and how far
  *  off to walk before trying it again; and where they step to inside it, in the scene. */
-const FRONT = { x: STALL.x1 + 0.25, z: MID.z }, INSIDE = { x: DX + 0.95, z: MID.z };
+const FRONT = { x: STALL.x1 + 0.25, z: MID.z };
 const KNOCK = 0.7, AWAY = 2.0;
 /** What's said: lines of a few words. */
 export const LINES = {
@@ -203,7 +202,7 @@ const sfx = {
 /** How far open the door is, 0 to 1, and where it's going; whether the player's walked off since the last knock; the
  *  short scene at it when nobody lets you in (seconds into it, and whether he's there to ask); a good evening through
  *  the slot (seconds left), and whether he's said it this visit. */
-let open = 0, want = 0, armed = true, knock: { t: number; ask: boolean } | null = null, evening = 0, greeted = false;
+let open = 0, armed = true, knock: { t: number; ask: boolean } | null = null;
 /** Whether Mr. Fugu's "!" is up: once Yokobashiri's card is away (ring.ts). */
 let calling = false;
 /** A scene, while it plays: which, seconds into it, and what's to happen when. */
@@ -223,7 +222,7 @@ export const wayState = () => ({
 export function dressDoor() {
   build();
   calling = F.beaten >= 2 && !F.den.book;
-  open = want = 0;
+  open = 0;
   southDoor.shut = true;
   if (calling) callFugu();
   else if (F.den.book && !F.den.way) pointDoor();
@@ -264,14 +263,12 @@ const reduce = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').m
 function begin(kind: 'fugu' | 'door') {
   scene = { kind, t: 0, cues: [] };
   shotOf = kind;
-  player.held = true; player.moving = false;
   root.hidden = false;
   document.body.classList.add('way');
-  closeIn = 0; openOut = 0; slotK = 0; walkTo = null;
+  closeIn = 0; openOut = 0; slotK = 0;
 }
 function end(after: () => void) {
   scene = null;
-  player.held = false;
   document.body.classList.remove('way');
   root.hidden = true;
   shot.hide = null; shot.quiet = false;
@@ -313,7 +310,7 @@ function inspect() {
 }
 /** Into the pocket: it drops out of view, and the scene's over. */
 function pocket() {
-  if (!look || look.out >= 0) return;
+  if (!look || look.out >= 0 || !access().pocket()) return;
   look.out = 0;
   lookEl.hidden = true;
   sfx.pocket();
@@ -377,7 +374,6 @@ function updLook(dt: number, b: Built) {
     if (o >= 1) {
       look = null;
       b.book.visible = false; b.book.scale.setScalar(1); b.dim.visible = false;
-      F.den.book = true;
       end(() => { chime(); pointDoor(); });
       return;
     }
@@ -403,8 +399,6 @@ function doormanSays(text: string, cue: boolean) {
   }
 }
 
-/** Where the player's walked to in the scene, if anywhere. */
-let walkTo: { x: number; z: number } | null = null;
 /** At the stall with Mr. Fugu's matchbook: the tape torn away, a step in, the bulb flickering, the knock, the slot, the
  *  password, and the stall's back swinging in on the club. */
 function doorScene() {
@@ -412,8 +406,7 @@ function doorScene() {
   // (the fans and diners standing where it's filmed kept out of the shot, and the crowd hushed)
   shot.hide = (x, z) => x > DX - 0.5 && x < DX + 4 && z > MID.z - 2.6 && z < MID.z + 2.8;
   shot.quiet = true;
-  at(0.4, () => { gameSession().layout.gates.torn=stallDoor.torn = true; sfx.tear(); });
-  at(0.8, () => { walkTo = INSIDE; });
+  at(0.4, () => { stallDoor.torn = true; sfx.tear(); });
   at(1.6, () => { stallDoor.flicker = 1.1; sfx.buzz(true, 1.1); });
   at(2.0, () => sfx.knock(true));
   at(2.7, () => { slotTo = 1; sfx.slide(true); closeIn = 1; });
@@ -423,11 +416,10 @@ function doorScene() {
   at(5.9, () => { showing = false; built!.book.visible = false; built!.book.scale.setScalar(1); slotTo = 0; sfx.slide(true); closeIn = 0; });
   at(6.3, () => { sfx.bolt(true); sfx.bolt(true, 0.18); });
   at(6.7, () => {
-    want = 1; sfx.creak(true);
+    sfx.creak(true);
     if (!reduce()) { flash.style.transition = 'none'; flash.style.opacity = '0.75'; void flash.offsetWidth; flash.style.transition = 'opacity 1.1s ease-out'; flash.style.opacity = '0'; }
     dustFx(V(DX - 0.4, CY + 0.9, MID.z), 14, 1.4, [0x8A7A90, 0xC8A0B8]);
     showDen(true);
-    F.den.way = F.den.door = true;
     liftFog();
     openOut = 1;
   });
@@ -448,15 +440,20 @@ export function updSouthDoor(dt: number) {
   const b = built, p = playerPosition, down = level.down, { says, cover, eyes } = doorman;
   const d = Math.sqrt(d2xz(p, FRONT)), dDoor = Math.sqrt(d2xz(p, MID)), free = down && !player.held && !staging() && !F.rush && !cardUp();
   if (d > AWAY) armed = true;
-  if (!scene && free) {
-    // Mr. Fugu, with his matchbook to hand over
-    if (F.beaten >= 2 && !F.den.book && d2xz(p, DESK_PAD) < DESK_PAD.r * DESK_PAD.r) fuguScene();
-    // the stall: out of order (nobody there, or nobody who'll let you in), the scene, or (once you're in) its back opening
-    else if (!F.den.way && armed && !knock && d < KNOCK) {
-      armed = false;
-      if (F.den.book) doorScene();
-      else { knock = { t: 0, ask: F.beaten >= 2 }; sfx.knock(false); }
+  const timeline = access();
+  timeline.doorTurn(dt, free && !knock, cue => {
+    switch (cue) {
+      case 'fugu': fuguScene(); break;
+      case 'door': doorScene(); break;
+      case 'buzz': stallDoor.flicker = 0.4; sfx.buzz(false, 0.4); break;
+      case 'greet': slotTo = 1; doormanSays(LINES.evening, false); sfx.slide(false); break;
+      case 'bolt': slotTo = 0; sfx.bolt(false); sfx.creak(false); break;
+      case 'close': sfx.creak(false); break;
+      case 'lift': liftFog(); break;
     }
+  });
+  if (!scene && free && !F.den.book && !F.den.way && armed && !knock && d < KNOCK) {
+    armed = false; knock = { t: 0, ask: F.beaten >= 2 }; sfx.knock(false);
   }
   if (knock) {
     const k = knock, was = k.t;
@@ -469,27 +466,12 @@ export function updSouthDoor(dt: number) {
     if (k.ask && past(3.3)) { slotTo = 0; sfx.slam(); }
     if (k.t > 3.6) knock = null;
   }
-  // once the doorman's let you in: the door opens as you come up to it, from either side, and shuts behind you; from the
-  // restroom, the bulb flickering first, and the first time a visit, a good evening through the slot
-  if (F.den.way && !scene && down) {
-    if (dDoor < 1.5 && want === 0 && evening <= 0) {
-      const front = p.x > DX;
-      if (front) { stallDoor.flicker = 0.4; sfx.buzz(false, 0.4); }
-      if (front && !greeted) { greeted = true; evening = 0.9; slotTo = 1; doormanSays(LINES.evening, false); sfx.slide(false); }
-      else { want = 1; sfx.bolt(false); sfx.creak(false); }
-    }
-    if (evening > 0 && (evening -= dt) <= 0) { slotTo = 0; if (want === 0) { want = 1; sfx.bolt(false); sfx.creak(false); } }
-    // (a game let in before the club's smoke rolled back off it the first time: it does now)
-    if (want === 1 && !F.den.door) { F.den.door = true; liftFog(); }
-    if (dDoor > 2.2) { if (want === 1) sfx.creak(false); want = 0; }
-    if (dDoor > 6) greeted = false;
-  }
   stallDoor.flicker = Math.max(0, stallDoor.flicker - dt);
   // with his matchbook, the club's band, just, through the stall's back, close to it
   if (down && F.den.book && !F.den.way && !scene && dDoor < 4) { club.k = Math.max(club.k, 0.2 * (1 - dDoor / 4)); club.muffle = 1; club.vol = 1; }
   // the door and its slot
-  open += (want - open) * Math.min(1, dt * (want ? 4 : 2.5));
-  gameSession().layout.gates.doorOpen=open>=.6; southDoor.shut = open < 0.6; stallDoor.open = open;
+  open = timeline.state.open;
+  southDoor.shut = open < 0.6; stallDoor.open = open;
   b.leaf.rotation.y = -open * Math.PI * 0.47;
   slotK += (slotTo - slotK) * Math.min(1, dt * 14);
   cover.position.z = -slotK * 0.42; eyes.visible = slotK > 0.3;
@@ -521,7 +503,6 @@ export function updSouthDoor(dt: number) {
     // (the club's band through the stall's back, louder and clearer as it swings open); and the step into the stall
     if (s.kind === 'door') {
       club.k = 0.2 + 0.7 * open; club.muffle = 1 - open; club.vol = 1;
-      if (walkTo) { const sp = player.speed; player.speed = 1.6; if (moveEnt(player, walkTo, dt)) walkTo = null; player.speed = sp; }
     }
   }
   // the camera

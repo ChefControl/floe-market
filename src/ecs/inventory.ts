@@ -49,7 +49,8 @@ export function clearStock(world: World, store: Entity) {
   if (!world.has(store) || !store.has(Stack)) throw Error('Unknown store');
   const { landed } = store.get(Stack)!;
   for (const e of landed) {
-    if (!world.has(e) || e.has(Flight) || e.targetFor(LocatedIn) !== store) throw Error('Invalid landed stock');
+    if (!world.has(e) || e.has(Flight) || e.targetFor(LocatedIn) !== store)
+      throw Error('Invalid landed stock');
   }
   for (const e of landed.slice()) {
     withdraw(store, e);
@@ -187,7 +188,9 @@ export function acceptCommitted(
   kind: 'fish' | 'bill',
 ) {
   return (
-    world.has(item) && item.get(Cargo)?.kind === kind && place(world, item, to, duration, arc, undefined, true)
+    world.has(item) &&
+    item.get(Cargo)?.kind === kind &&
+    place(world, item, to, duration, arc, undefined, true)
   );
 }
 function place(
@@ -231,11 +234,13 @@ export function advance(
   const transit = world.get(Transit);
   if (!transit) return;
   const { order } = transit;
-  // Freeze the eligible prefix so a completion cannot advance a newly launched flight.
+  // Include a flight launched by a landing callback in this frame, in insertion order.
+  // Each identity advances at most once even if a handler relaunches itself.
   if (!order.length) return;
-  const before = transit.next;
-  for (const e of order.slice()) {
-    if (!world.has(e) || !e.has(Flight) || e.get(Flight)!.sequence >= before) continue;
+  const queue = order.slice();
+  let last = transit.next;
+  for (const e of queue) {
+    if (!world.has(e) || !e.has(Flight)) continue;
     const f = e.get(Flight)!;
     f.elapsed += dt;
     const k = f.duration ? Math.min(1, f.elapsed / f.duration) : 1;
@@ -258,6 +263,12 @@ export function advance(
       }
     }
     observe?.(e, k, f.arc);
+    if (transit.next > last) {
+      // Handlers append in sequence order. A handler may also retire another pending item.
+      for (const child of order)
+        if (child.get(Flight)!.sequence >= last && !queue.includes(child)) queue.push(child);
+      last = transit.next;
+    }
   }
 }
 

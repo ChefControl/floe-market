@@ -106,6 +106,8 @@ export function kitchenHands(
         while (take && timer.tPick <= 0 && m && f.doneCount(k, m) > 0) {
           const swap = !room(bag),
             raw = select(bag, k);
+          // A worker has first claim on a reserved slot. Keep both items where
+          // they are until a real swap can commit without overfilling either side.
           if (swap && (k === 'mush' || raw === undefined || f.freeCount(k, m) + 1 <= m.coming)) break;
           const e = f.pickIngredient(k, i)!;
           if (swap) send(raw!, k, i);
@@ -136,7 +138,9 @@ export function kitchenHands(
     if (!f.F.slide && pick(at(COUNTER_PAD))) {
       while (timer.tPick <= 0 && f.F.counter.length) {
         if (!room(bag)) {
-          const k = f.ING.find((k) => f.F.pantry[k] >= f.LEDGE_CAP && select(bag, readyKind[k]) !== undefined);
+          const k = f.ING.find(
+            (k) => f.F.pantry[k] >= f.LEDGE_CAP && select(bag, readyKind[k]) !== undefined,
+          );
           if (!k) break;
           send(select(bag, readyKind[k])!, 'discard');
         }

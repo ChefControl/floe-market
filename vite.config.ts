@@ -73,7 +73,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     // The restricted worker builds two quality levels per load. Serialize files in the 8 GiB pod.
-    fileParallelism: !process.env.REPORT_DIR,
+    fileParallelism: process.env.FLOE_SERIAL_TESTS !== "1",
     setupFiles: ['test/environment.ts'],
     // firestore.rules' tests need the Firestore emulator: npm run test:rules
     exclude: [...configDefaults.exclude, 'test/rules/**', 'intake/**'],

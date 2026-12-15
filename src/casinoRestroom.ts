@@ -1,4 +1,5 @@
-import {gameWorld} from './ecs/session';
+import { casinoSession as owner } from './casinoSession';
+import { within, T, DOOR, DOOR_Z, PAD, TOILET, sitting, restroom, byStall, beginCry, cryTurn } from './ecs/restroom';
 import {Casino} from './ecs/casino';
 // The corner of tears: a restroom stall in the salon's corner by the door, for a player who's lost money at the games
 // to go and have a good cry in. Its partitions come up to a little over head height, so the camera sees in over them;
@@ -17,36 +18,20 @@ import { decal, drawPad } from './decals';
 import { drawIcon } from './icons';
 import { inputVec } from './input';
 import { dice, quietly } from './kit';
-import { inSalon, pushOutOfBox, SALON, SHIP, UPPER } from './layout';
+import { SALON, SHIP, UPPER } from './layout';
 import { playerPosition, player } from './player';
 import { bake, canvasTex, G, mesh, scene, type Part } from './render';
 import { lose } from './sfx';
 import { panel as kitPanel } from './uiKit';
-import { d2xz, money, V, type XZ } from './util';
+import { money, V } from './util';
 
 const GOLD = 0xE3B23C, PANEL = 0xF4EFE6, PORCELAIN = 0xFBFBF8;
 /** The stall, in the ship's own space: from its west partition to the salon's east wall, and from its north partition
  *  to the windows (both walls' inner faces), and how tall its partitions are. */
-export const STALL = { x0: 2.0, x1: SALON.x1 - 0.06, z0: 1.45, z1: SALON.side - 0.06, h: 1.7 };
+export const STALL = restroom(SALON);
 /** The door in the west partition, hung at its south end and opening inwards; and the 😢 pad in front of it. */
-const DOOR = { z0: 1.98, z1: 2.7, h: 1.55 };
-const DOOR_Z = (DOOR.z0 + DOOR.z1) / 2;
-/** How far the door swings open: square, flat against the windows' end, out of the way in. */
-const OPEN = 1.5;
-const PAD = { x: STALL.x0 - 0.62, z: DOOR_Z };
-/** The toilet against the east wall, facing the door, and where the player sits on it (how high their feet are); the
- *  sink against the north partition. */
-const TOILET = { z: DOOR_Z, seat: 0.42 };
-const SIT = { x: STALL.x1 - 0.52, y: TOILET.seat - 0.335 };
+const OPEN = 1.5, SIT = sitting(STALL);
 const SINK = { x: 2.6 };
-/** How close to the pad's middle the panel opens. */
-const REACH = 0.6;
-
-/**
- * The cry, in seconds from the button: the door's open, the player's in, sat down, the door's shut, the sobbing's
- * over (moving jumps here), they're up with the door open, out on the pad, and the door's shut behind them.
- */
-const T = { open: 0.35, inside: 1.5, sat: 1.9, shut: 2.1, sobbed: 8.7, up: 9.1, out: 10.3, done: 10.7 };
 /** One sob: hands over the face for the first part, then a wail with the head back and tears squirting. */
 const SOB = { secs: 1.6, hide: 0.65 };
 /** What they say, every so often while they sob (`$` is what they lost). */
@@ -135,7 +120,8 @@ interface Drop { at: Vector3; v: Vector3 }
 let room: ReturnType<typeof build> | null = null;
 /** The cry under way: seconds in, where the player was when it started, what they lost, the lines said, the next
  *  tear, which eye and how many, and the tears in flight. `dry` counts the puddle drying after. */
-const cry = Object.assign(gameWorld().get(Casino)!.cry,{from: V(0, 0, 0), said: 0, tear: 0, eye: 0, n: 0, drops: [] as Drop[], dry: 0 });
+const cry = owner.world.get(Casino)!.cry;
+const effects = { said: 0, tear: 0, eye: 0, n: 0, drops: [] as Drop[], dry: 0 };
 
 const panel = document.getElementById('tears')!, msg = document.getElementById('tearsMsg')!;
 const cryBtn = document.getElementById('cry') as HTMLButtonElement;
@@ -150,18 +136,14 @@ const world = (x: number, y: number, z: number) => V(SHIP.x + x, y, SHIP.z + z);
 
 /** Whether the player's on the pad in front of the door. */
 export function byTheStall() {
-  const p = playerPosition;
-  return !!room && inSalon(p) && d2xz(p, { x: SHIP.x + PAD.x, z: SHIP.z + PAD.z }) < REACH * REACH;
+  return !!room && byStall(owner.layout,playerPosition);
 }
 
 /** Starts a cry, if the player's on the pad and has lost something to cry about. */
 function startCry() {
-  if (!room || cry.on || panel.hidden || losses.down <= 0) return;
-  Object.assign(cry, { on: true, t: 0, lost: losses.down, said: 0, tear: 0, dry: 0 });
+  if (!room || atTable() || !beginCry(owner,player.entity!,cry)) return;
+  Object.assign(effects, { said: 0, tear: 0, dry: 0 });
   Object.assign(pose, { lift: 0, tuck: 0, lean: 0, drop: 0, rock: 0 });
-  cry.from.copy(playerPosition);
-  losses.down = 0;
-  player.held = true;
   lose();
   // the camera comes in from the windows' side, over the near wall (which fades), to see them side on as they sit
   // facing the door
@@ -184,53 +166,33 @@ function refresh() {
   msg.textContent = say; cryBtn.textContent = text;
 }
 
-/** `a` to `b` by `k`. */
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-/** How far through `[a, b]` `t` is, 0 to 1. */
-const within = (t: number, a: number, b: number) => Math.max(0, Math.min(1, (t - a) / (b - a)));
-/** Turns the player's heading towards `h`. */
-function turn(h: number, dt: number, rate = 10) {
-  let d = h - player.h;
-  d = Math.atan2(Math.sin(d), Math.cos(d));
-  player.h += d * Math.min(1, dt * rate);
-}
-/** Walks the player along `path` (ship's own space), `k` of the way. */
-function walk(path: XZ[], k: number, dt: number) {
-  const legs = path.slice(1).map((q, i) => Math.hypot(q.x - path[i].x, q.z - path[i].z));
-  let d = k * legs.reduce((a, b) => a + b, 0), i = 0;
-  while (i < legs.length - 1 && d > legs[i]) d -= legs[i++];
-  const a = path[i], b = path[i + 1], f = Math.min(1, d / (legs[i] || 1));
-  player.teleport(SHIP.x + lerp(a.x, b.x, f), UPPER, SHIP.z + lerp(a.z, b.z, f));
-  if (legs[i] > 0.01) turn(Math.atan2(b.x - a.x, b.z - a.z), dt, 14);
-}
-
 const tmpM = new Matrix4(), tmpS = new Vector3(), tmpF = new Vector3(), tmpE = new Vector3();
 /** Lets a tear go from one eye or the other: a squirt out sideways while wailing, a drip while the hands are over it. */
 function tear(wailing: boolean) {
   const r = room!, p = player.g;
-  cry.eye = 1 - cry.eye; cry.n++;
-  const s = cry.eye ? 1 : -1;
+  effects.eye = 1 - effects.eye; effects.n++;
+  const s = effects.eye ? 1 : -1;
   p.updateMatrixWorld(true);
   const from = p.body.localToWorld(tmpE.set(s * 0.085, 1.05, wailing ? 0.19 : 0.25));
   tmpS.set(Math.cos(player.h), 0, -Math.sin(player.h)).multiplyScalar(s);
   tmpF.set(Math.sin(player.h), 0, Math.cos(player.h));
-  const v = wailing ? tmpS.clone().multiplyScalar(1.1 + (cry.n * 0.618 % 1) * 0.4).addScaledVector(tmpF, 0.35).setY(1.2)
+  const v = wailing ? tmpS.clone().multiplyScalar(1.1 + (effects.n * 0.618 % 1) * 0.4).addScaledVector(tmpF, 0.35).setY(1.2)
     : tmpS.clone().multiplyScalar(0.15).addScaledVector(tmpF, 0.3);
-  if (cry.drops.length >= DROPS) cry.drops.shift();
-  cry.drops.push({ at: from.clone(), v });
-  r.tears.count = cry.drops.length;
+  if (effects.drops.length >= DROPS) effects.drops.shift();
+  effects.drops.push({ at: from.clone(), v });
+  r.tears.count = effects.drops.length;
 }
 
 /** The tears in flight fall, and go into the puddle when they reach the floor. */
 function updTears(dt: number) {
   const r = room!;
-  cry.drops = cry.drops.filter(d => {
+  effects.drops = effects.drops.filter(d => {
     d.v.y -= GRAVITY * dt;
     d.at.addScaledVector(d.v, dt);
     return d.at.y > UPPER + 0.02;
   });
-  cry.drops.forEach((d, i) => r.tears.setMatrixAt(i, tmpM.makeTranslation(d.at.x, d.at.y, d.at.z)));
-  r.tears.count = cry.drops.length;
+  effects.drops.forEach((d, i) => r.tears.setMatrixAt(i, tmpM.makeTranslation(d.at.x, d.at.y, d.at.z)));
+  r.tears.count = effects.drops.length;
   r.tears.instanceMatrix.needsUpdate = true;
 }
 
@@ -275,53 +237,32 @@ function sob(s: number, dt: number) {
   // three heaves while the hands are over the face, the shoulders shaking a little; lifted up in the wail
   const heave = Math.sin(Math.PI * 3 * k / SOB.hide) ** 2 * (1 - w);
   hold(to, -0.02 + 0.03 * heave + 0.03 * w, Math.sin(s * 11) * 0.02 * (1 - w), dt);
-  cry.tear -= dt;
-  while (cry.tear <= 0) { const wailing = w > 0.5; cry.tear += wailing ? WAIL_EVERY : DRIP_EVERY; tear(wailing); }
-  if (s >= cry.said * SAY_EVERY + 0.2) {
-    const line = SOBS[cry.said % SOBS.length];
+  effects.tear -= dt;
+  while (effects.tear <= 0) { const wailing = w > 0.5; effects.tear += wailing ? WAIL_EVERY : DRIP_EVERY; tear(wailing); }
+  if (s >= effects.said * SAY_EVERY + 0.2) {
+    const line = SOBS[effects.said % SOBS.length];
     room!.sobs.say(line.replace('$', money(cry.lost)));
-    cry.said++;
+    effects.said++;
   }
 }
 
 /** Sitting `k` of the way down onto the lid (0 standing): lowers them, and their legs come up. */
 function sit(k: number) {
   const p = player.g;
-  player.teleport(player.position!.x, UPPER + SIT.y * easeInOut(k), player.position!.z);
   for (const l of p.legs) l.rotation.x = -1.45 * easeInOut(k);
 }
 
 /** The cry, `cry.t` seconds in: the player's moved through it here, after their own update (which leaves them be). */
 function updCry(dt: number) {
-  const r = room!, t = (cry.t += dt), p = player.g;
-  // moving gets them up and out
-  if (t > T.shut && t < T.sobbed && inputVec()) cry.t = T.sobbed;
-  const pad: XZ = { x: cry.from.x - SHIP.x, z: cry.from.z - SHIP.z }, out: XZ = { x: PAD.x, z: PAD.z };
-  const doorway: XZ = { x: STALL.x0 + 0.3, z: DOOR_Z }, front: XZ = { x: SIT.x - 0.3, z: TOILET.z };
-  const seat: XZ = { x: SIT.x, z: TOILET.z };
-  player.moving = false;
-  if (t < T.inside) {
-    // the door opens, and in they go
-    if (t < 0.25) turn(Math.PI / 2, dt);
-    else { walk([pad, { x: STALL.x0 - 0.3, z: DOOR_Z }, doorway, front], easeInOut(within(t, 0.25, T.inside)), dt); player.moving = true; }
-  } else if (t < T.sobbed) {
-    // turned round to face the door, sitting down on the lid, and sobbing once it's shut
-    const k = within(t, T.inside, T.sat);
-    player.teleport(SHIP.x + lerp(front.x, seat.x, easeOut(k)), UPPER, SHIP.z + seat.z);
-    turn(-Math.PI / 2, dt, 12);
-    sit(k);
+  const r = room!, t = cryTurn(owner,player.entity!,cry,dt,!!inputVec())!, p = player.g;
+  if (t >= T.inside && t < T.sobbed) {
+    sit(within(t,T.inside,T.sat));
     if (t > T.shut) sob(t - T.shut, dt);
     else hold(REST, 0, 0, dt);
-  } else if (t < T.up) {
-    // up off the lid, the door opening
-    const k = within(t, T.sobbed, T.up);
-    player.teleport(SHIP.x + lerp(seat.x, front.x, easeOut(k)), UPPER, SHIP.z + seat.z);
-    sit(1 - k);
+  } else if (t >= T.sobbed && t < T.up) {
+    sit(1 - within(t,T.sobbed,T.up));
     hold(REST, 0, 0, dt * 1.3);
-  } else if (t < T.out) {
-    walk([front, doorway, { x: STALL.x0 - 0.3, z: DOOR_Z }, out], easeInOut(within(t, T.up, T.out)), dt);
-    player.moving = true;
-  } else player.teleport(SHIP.x + out.x, UPPER, SHIP.z + out.z);
+  }
   p.rotation.y = player.h;
   // the door: open to let them in, shut while they cry, open to let them out, shut behind them
   const open = t < T.shut ? within(t, 0, T.open) * (1 - within(t, T.sat - 0.2, T.shut))
@@ -331,8 +272,7 @@ function updCry(dt: number) {
   const s = Math.max(0, Math.min(t, T.sobbed) - T.shut);
   puddle(easeOut(Math.min(1, s / 5)), easeOut(Math.max(0, Math.min(1, (s - PUDDLE.seepAt) / 3))), 0.6);
   if (t >= T.done) {
-    Object.assign(cry, { on: false, dry: PUDDLE.dry });
-    player.held = false;
+    effects.dry = PUDDLE.dry;
     leaveSeat(panel);
     r.sobs.say('Much better.');
     refresh();
@@ -347,24 +287,17 @@ export function updRestroom(dt: number) {
   if (near) refresh();
   room.sobs.upd(dt);
   if (cry.on) updCry(dt);
-  else if (cry.dry > 0) {
-    cry.dry = Math.max(0, cry.dry - dt);
-    const k = cry.dry / PUDDLE.dry;
+  else if (effects.dry > 0) {
+    effects.dry = Math.max(0, effects.dry - dt);
+    const k = effects.dry / PUDDLE.dry;
     puddle(0.75 + 0.25 * k, 0.6 + 0.4 * k, 0.6 * Math.min(1, k * 3));
   }
-  if (cry.drops.length) updTears(dt);
-}
-
-/** Keeps the player out of the stall (its door's shut, but for a cry). */
-export function collideRestroom(p: XZ) {
-  if (!room || cry.on) return;
-  const { x0, x1, z0, z1 } = STALL;
-  pushOutOfBox(p, SHIP.x + (x0 + x1) / 2, SHIP.z + (z0 + z1) / 2, (x1 - x0) / 2 + 0.3, (z1 - z0) / 2 + 0.3);
+  if (effects.drops.length) updTears(dt);
 }
 
 /** For tests: whether a cry's under way and how far in, what the player's saying, how big the puddle is, how far the
  *  door's open, and how many tears are in the air. */
 export const restroomView = () => ({
   crying: cry.on, t: cry.t, says: room?.sobs.text ?? '', puddle: room?.pool.visible ? room.pool.scale.x : 0,
-  door: room ? -room.door.rotation.y : 0, tears: cry.drops.length, pad: PAD,
+  door: room ? -room.door.rotation.y : 0, tears: effects.drops.length, pad: PAD,
 });

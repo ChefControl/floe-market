@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { seedBill } from './seedBill';
+import { purchase } from './commerceFixture';
 import { expect, it } from 'vitest';
 import { createGame } from '../src/game';
 import { migrate } from '../src/ecs/snapshot';
@@ -62,7 +64,7 @@ it.each([
   expect(b.snapshot(1234)).toEqual(first);
   expect(a.world).not.toBe(b.world);
   for (const g of [a, b]) {
-    g.collect(4);
+    seedBill(g, 4);
     for (let n = 0; n < 25; n++) g.tick(1 / 60);
     expect(g.world.get(Wallet)!.money).toBe(215);
     checkInventory(g.world);
@@ -106,14 +108,14 @@ it('rebuilds new handles and isolates personal records and retired callbacks', (
 });
 it('preserves partial charges and rejects duplicate, stale and failed purchases', () => {
   const g = createGame({ money: 1000 });
-  expect(g.purchase('boots', 500)).toBe(false);
-  expect(g.purchase('pack', 5)).toBe(true);
+  expect(purchase(g, 'boots', 500)).toBe(false);
+  expect(purchase(g, 'pack', 5)).toBe(true);
   const h = createGame({ snapshot: g.snapshot(1) });
   expect(h.snapshot(1).tiles.find((t) => t.id === 'pack')!.paid).toBe(5);
-  expect(h.purchase('pack', 500)).toBe(true);
+  expect(purchase(h, 'pack', 500)).toBe(true);
   const prior = h.snapshot(2);
-  expect(h.purchase('pack', 500)).toBe(false);
-  expect(h.purchase('runner', -1)).toBe(false);
+  expect(purchase(h, 'pack', 500)).toBe(false);
+  expect(purchase(h, 'runner', -1)).toBe(false);
   expect(h.snapshot(2)).toEqual(prior);
   const t = { paid: 0, cost: 10, done: false };
   expect(() =>
@@ -149,8 +151,8 @@ it('uses upgraded prices, delays handover one second and starts a live kitchen w
   };
   const g = createGame({ snapshot: base });
   expect(g.stores.counter.get(CounterState)!.price).toBe(6);
-  expect(g.purchase('sushi', 12000)).toBe(true);
-  expect(g.purchase('sushi', 12000)).toBe(false);
+  expect(purchase(g, 'sushi', 12000)).toBe(true);
+  expect(purchase(g, 'sushi', 12000)).toBe(false);
   expect(occupancy(g.stores.pot)).toBe(6);
   expect(occupancy(g.stores.counter)).toBe(2);
   for (let n = 0; n < 59; n++) g.tick(1 / 60);
@@ -168,11 +170,11 @@ it('crosses all three stages, climbs back and restarts in one module graph', () 
     if (tile.stage === 1 && !tile.always) {
       if (tile.stars) g.world.get(Reviews)!.splice(0, 20, ...Array(20).fill(5));
       g.tick(1 / 60);
-      expect(g.purchase(tile.id, tile.cost), tile.id).toBe(true);
+      expect(purchase(g, tile.id, tile.cost), tile.id).toBe(true);
     }
   }
   expect(g.buyMod('specials')).toBe(false);
-  expect(g.purchase('paddy', 9999999)).toBe(false);
+  expect(purchase(g, 'paddy', 9999999)).toBe(false);
   for (let i = 0; i < 400; i++) g.tick(1 / 60);
   for (const tile of upgrades) {
     if (tile.stage === 2 && !tile.always) {
@@ -196,11 +198,11 @@ it('crosses all three stages, climbs back and restarts in one module graph', () 
         expect(g.answer(true)).toBe(false);
         for (let i = 0; i < 830; i++) g.tick(1 / 60);
         expect(g.answer(true)).toBe(true);
-        expect(g.purchase('dohyo', 1000000)).toBe(false);
+        expect(purchase(g, 'dohyo', 1000000)).toBe(false);
         for (let i = 0; i < 135; i++) g.tick(1 / 60);
       }
       g.tick(1 / 60);
-      expect(g.purchase(tile.id, tile.cost), tile.id).toBe(true);
+      expect(purchase(g, tile.id, tile.cost), tile.id).toBe(true);
     }
   }
   expect(g.snapshot(5).level).toBe(0);
@@ -235,7 +237,12 @@ it('maintains independent beach rally and best scores without a renderer', () =>
 
 it('repairs damaged ring data and retires saved fight commands', () => {
   const a = createGame({
-    snapshot: { ...fixture('sushi', 'dohyo'), level: 1, ring: { counter: 5, den: null }, hands: { mbowl: 1 } },
+    snapshot: {
+      ...fixture('sushi', 'dohyo'),
+      level: 1,
+      ring: { counter: 5, den: null },
+      hands: { mbowl: 1 },
+    },
   });
   const b = createGame({ snapshot: a.snapshot(10) });
   const before = b.snapshot(10);
@@ -271,29 +278,29 @@ it('rebuilds a big cash stack, learns older lessons and finishes a partial prese
 it('requires practice, installs repeatable machines and returns the till once after the last boss', () => {
   const source = { ...fixture('sushi', 'dohyo'), level: 1, money: 10000000, till: 432 };
   const g = createGame({ snapshot: source });
-  expect(g.purchase('washer', 15000)).toBe(false);
-  expect(g.purchase('buyout', 7000000)).toBe(false);
+  expect(purchase(g, 'washer', 15000)).toBe(false);
+  expect(purchase(g, 'buyout', 7000000)).toBe(false);
   expect(g.buyMod('bowls')).toBe(false);
-  expect(g.purchase('rack', 10000)).toBe(true);
-  expect(g.purchase('rack', 10000)).toBe(false);
+  expect(purchase(g, 'rack', 10000)).toBe(true);
+  expect(purchase(g, 'rack', 10000)).toBe(false);
   expect(g.fight.F.lines.rice.n).toBe(2);
   const saved = g.snapshot(2);
   g.stop();
   const h = createGame({ snapshot: { ...saved, ring: { ...(saved.ring as object), beaten: 5 } } });
-  expect(h.purchase('washer', 15000)).toBe(true);
+  expect(purchase(h, 'washer', 15000)).toBe(true);
   expect(h.fight.F.hires.washer).toBe(true);
-  expect(h.purchase('rack', 15000)).toBe(true);
+  expect(purchase(h, 'rack', 15000)).toBe(true);
   expect(h.fight.F.lines.rice.n).toBe(3);
   const prior = h.snapshot(3).money;
-  expect(h.purchase('buyout', 7000000)).toBe(true);
-  expect(h.purchase('buyout', 7000000)).toBe(false);
+  expect(purchase(h, 'buyout', 7000000)).toBe(true);
+  expect(purchase(h, 'buyout', 7000000)).toBe(false);
   expect(h.snapshot(4)).toMatchObject({ till: 0, money: prior - 7000000 + 432, ring: { boughtOut: true } });
   h.stop();
 });
 
 it('keeps a damaged unfinished purchase payable and rejects full rosters before charging', () => {
   const g = createGame({ snapshot: { v: 7, money: 100, tiles: [{ id: 'pack', paid: 45 }] } });
-  expect(g.purchase('pack', 30)).toBe(true);
+  expect(purchase(g, 'pack', 30)).toBe(true);
   expect(g.snapshot(1).money).toBe(99);
   g.stop();
   const h = createGame({
@@ -308,7 +315,7 @@ it('keeps a damaged unfinished purchase payable and rejects full rosters before 
       ],
     },
   });
-  expect(h.purchase('runner', 1)).toBe(false);
+  expect(purchase(h, 'runner', 1)).toBe(false);
   expect(h.snapshot(1).money).toBe(1000);
   h.stop();
 });
@@ -322,11 +329,11 @@ it('collects the restored register and releases restored buyout funds exactly on
   const h = createGame({
     snapshot: { ...fixture('sushi', 'dohyo'), level: 1, till: 5100, money: 7000000, ring: { beaten: 5 } },
   });
-  expect(h.purchase('buyout', 7000000)).toBe(true);
+  expect(purchase(h, 'buyout', 7000000)).toBe(true);
   const bought = h.snapshot(2);
   h.stop();
   const again = createGame({ snapshot: bought });
-  expect(again.purchase('buyout', 7000000)).toBe(false);
+  expect(purchase(again, 'buyout', 7000000)).toBe(false);
   expect(again.snapshot(3)).toMatchObject({ till: 0, money: 5100 });
   again.stop();
 });

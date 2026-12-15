@@ -1,6 +1,6 @@
 // Floe Sushi (stage 2): the kitchen line, chefs making plates from fish and rice, diners, the register, and its
 // upgrades.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { bought, loadGame, type SaveFixture } from './helpers';
 
 /** A stage 2 game; the takeout kiosk is kept out of the way unless a test wants it. */
@@ -124,7 +124,7 @@ describe('restaurant upgrades', () => {
     const g = await open({ tiles: bought('sushi', 'seats'), plates: 30 });
     const { sushi } = g.restaurant;
     const extra = sushi.seats.slice(10);
-    vi.spyOn(Math, 'random').mockReturnValue(0.999); // always pick the last free seat
+    (await import('../src/ecs/session')).gameSession().useRandomSource(()=>0.999); // always pick the last free seat
     const reached = new Set<unknown>();
     g.runUntil(() => {
       for (const s of extra) if (s.diner && s.diner.state !== 'walk' && s.diner.g.position.distanceTo(s.pos) < 0.01) reached.add(s);

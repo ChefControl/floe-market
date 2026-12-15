@@ -1,13 +1,12 @@
-import { Fishing, placeFish as resetFish, swim, nearest, canCatch, hook, reel, cutFish, REACH, FLIGHT } from './ecs/fishing';
+import { fishery, nearest, canCatch, hook, type cutFish, REACH, FLIGHT } from './ecs/fishing';
 import { itemHandle } from './holder';
-import { gameWorld } from './ecs/session';
+import { gameSession, gameWorld } from './ecs/session';
 import { project } from './ecs/project';
 import type { Entity } from './vendor/koota/index';
 import { Swimmer, Chopping } from './ecs/service';
 import { bindPosition } from './actorView';
 // Fish swimming in the water, hooking them, and chopping them into slices.
 import { type BufferGeometry, type Group, type Material, type Mesh, Plane, Vector3 } from 'three';
-import { boost } from './economy';
 import { bodyMat, newFish } from './fishModel';
 import { newFillet } from './items';
 import { chipsFx, dripFx, pourFx, splashFx } from './fx';
@@ -17,7 +16,7 @@ import { G, mat, mesh, scene } from './render';
 import { lay, ropeGeometry } from './rope';
 import { cast, chop, flop, splash } from './sfx';
 import { BLADE_HOME, BLADE_Y, blade, CHOP, chopTop, pile } from './stations';
-import { FY, rand, V, type XZ } from './util';
+import { FY, V, type XZ } from './util';
 
 export interface Fish {
   entity: Entity;
@@ -34,39 +33,34 @@ export interface Fish {
   dive: number;
 }
 
-const fish: Fish[] = [];
 const school = new Map<Entity, Fish>();
-
-function placeFish(f: Fish, far = false) {
-  resetFish(f.entity,PIER,rand,far);
-  f.g.visible = true; f.g.scale.setScalar(1); f.g.rotation.set(0, 0, 0);
-  // whole again, after being chopped
-  f.body.material = bodyMat;
-  f.g.children.forEach(c => { c.visible = true; });
-}
-
-for (let i = 0; i < 16; i++) {
-  const rig = newFish(), entity = gameWorld().spawn(Swimmer);
-  const data = entity.get(Swimmer)!;
-  data.sp = rand(.7, 1.3);
-  const f: Fish = project({ ...rig, entity, position: bindPosition(entity, rig.g) }, data);
+export const fleet = fishery(gameSession(), pile.entity, {
+  reset(entity) {
+    const f = school.get(entity);
+    if (!f) return;
+    f.g.visible = true;
+    f.g.scale.setScalar(1);
+    f.g.rotation.set(0, 0, 0);
+    f.body.material = bodyMat;
+    f.g.children.forEach(c => { c.visible = true; });
+  },
+  swim(entity, time) {
+    const f = school.get(entity);
+    if (!f) return;
+    f.g.rotation.y = -f.h;
+    f.tail.rotation.y = Math.sin(time * 12 + f.sp * 5) * 0.45;
+  },
+  hook: drawHook,
+  landed: drawLandings,
+  cut: drawCut,
+});
+for (const entity of fleet.school) {
+  const rig = newFish();
+  const f: Fish = project({ ...rig, entity, position: bindPosition(entity, rig.g) }, entity.get(Swimmer)!);
   school.set(entity, f);
-  gameWorld().get(Fishing)!.school.push(entity);
-  scene.add(f.g); placeFish(f); fish.push(f);
+  scene.add(f.g);
 }
-
-export function updFish(dt: number, time: number) {
-  for (const f of fish) {
-    if (f.state === 'swim') {
-      swim(f.entity, PIER, dt, time);
-      f.g.rotation.y = -f.h;
-      f.tail.rotation.y = Math.sin(time * 12 + f.sp * 5) * 0.45;
-    } else if (f.state === 'gone') {
-      f.re -= dt;
-      if (f.re <= 0) placeFish(f, true);
-    }
-  }
-}
+export const { fish: updFish, hooks: updHooks, chopper: updChopper } = fleet;
 
 // ---------- catching ----------
 export type CatchSource = 'player' | 'turret' | 'net';
@@ -165,7 +159,13 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
   const from = origin();
   const e=hook(gameWorld(),pile.entity,from,src==='net');
   if(e===undefined) return null;
-  const best=school.get(e)!;
+  return drawCatch(e,origin,src,line);
+}
+
+/** Draw only catches already admitted by the world. */
+export function drawCatch(e:Entity,origin:()=>Vector3,src:CatchSource,line?:Line){
+  const from=origin(),best=school.get(e);
+  if (!best) return null;
   // (a rope's made for each catch, as one always was: three.js names what it makes from the game's luck, so a catch
   // still takes just as much of it, and the same game plays out the same)
   const rope = src === 'net' ? null : mesh(G.rope, GOLD);
@@ -185,17 +185,17 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
 /** The angle `a` as one between -π and π. */
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 
-export function updHooks(dt: number) {
-  for (let i = hooks.length - 1; i >= 0; i--) {
-    const k=hooks[i];
-    const {elapsed,fraction}=reel(gameWorld(),k.f.entity,dt);
+function drawHook(entity: Entity, dt: number, elapsed: number, fraction: number) {
+    const i = hooks.findIndex(k => k.f.entity === entity);
+    if (i < 0) return;
+    const k = hooks[i];
     k.t=elapsed;
     const from = k.origin();
     const fp = k.f.position;
     const reach = k.src === 'net' ? 0 : REACH;
     if (k.t < reach) {
       if (k.rope && k.line) k.rope.visible = k.line.draw(k.t, from, fp, null);
-      continue;
+      return;
     }
     if (!k.start) { k.start = fp.clone(); k.yaw = wrap(k.f.g.rotation.y); splash(fp); splashFx(fp); }
     const q=fraction;
@@ -218,7 +218,8 @@ export function updHooks(dt: number) {
       landed.push({ f: k.f, t: 0 });
       hooks.splice(i, 1);
     }
-  }
+}
+function drawLandings(dt: number) {
   // a fish that's just landed flattens against the block, springs back a little too far, and settles
   for (let i = landed.length - 1; i >= 0; i--) {
     const l = landed[i]; l.t += dt;
@@ -240,10 +241,10 @@ const cut = new Plane(new Vector3(1, 0, 0), Infinity);
 const choppedMat = bodyMat.clone();
 choppedMat.clippingPlanes = [cut];
 
-export function updChopper(dt: number) {
-  const tick=cutFish(gameWorld(),dt,boost('training'));
+function drawCut(tick: ReturnType<typeof cutFish>) {
   if(!tick){blade.position.set(BLADE_HOME.x,BLADE_Y,BLADE_HOME.z);return;}
-  const c=school.get(tick.fish)!;
+  const c = school.get(tick.fish);
+  if (!c) return;
   if(tick.started){
     c.g.rotation.set(0,0,0);
     cut.constant=Infinity;
@@ -260,7 +261,7 @@ export function updChopper(dt: number) {
     cut.constant = -x;
     c.g.children.forEach(m => { if (m !== c.body) m.visible = m.position.x > CUTS[i]; });
     const m = newFillet(); itemHandle(m,item); m.position.set(x - 0.15, chopTop.y, CHOP.z);
-    pile.receiveFillet(m, 0.32, 1.1);
+    pile.drawArrival(item);
   }
-  if (finished) { c.re=rand(1,3); c.g.visible=false; }
+  if (finished) c.g.visible = false;
 }

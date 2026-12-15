@@ -1,5 +1,5 @@
 import { gameSession } from './ecs/session';
-import { createPlayer } from './ecs/market';
+import { createPlayer } from './ecs/workers';
 import { actorShirt, backpack } from './ecs/crew';
 import { Control, teleport } from './ecs/motion';
 import { project } from './ecs/project';

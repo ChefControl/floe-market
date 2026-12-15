@@ -27,7 +27,7 @@ export interface Area {
   y: number;
 }
 
-export function createLayout(world: World) {
+export function createLayout(world: World, random: () => number) {
   // Which stage the game is in, and the ground plan for each: where people can walk and how high the ground is.
   // Stage 1 is the fish market on the dock. Stage 2 (after the gold 'sushi' tile) shrinks the dock to its north
   // half and builds Floe Sushi south of it, with a front garden, and hot-spring rice terraces to the west. Stage 3
@@ -336,7 +336,42 @@ export function createLayout(world: World) {
    */
   const BEACH = { x0: 7.45, x1: 12.6, z0: -19, z1: 1.3, fence: 7.85, shore: -6.25, gap: { z0: -2.4, z1: 0 } };
   /** Whether it's there to walk on, and the player's best paddle rally on it (saved). */
-  const beach = { open: false, best: 0, fair: false,trees:[] as {x:number;z:number}[] };
+  const beach = { open: false, best: 0, fair: false, trees: [] as { x: number; z: number }[] };
+  /** Neither stage has trees on the path to her house or round her yard. */
+  const treeHousePath = (x: number, z: number) => x > 8.2 && z > HOUSE_PATH_Z - 4 && z < HOUSE_PATH_Z + 4.5;
+  /** Neither stage has trees on the casino harbor's quay along the shore. */
+  const quay = (x: number, z: number) => x > QUAY.x0 - 1.5 && x < -7 && z < QUAY.z1 + 1.2;
+  /** Stage 1 keeps trees off the deck, the road, the customers' path and the water. */
+  function treeOK1(x: number, z: number) {
+    if (x > -8.8 && x < 8.8 && z > -7.2 && z < 8.8) return false;
+    if (quay(x, z)) return false;
+    if (x > 8.2 && x < 11.4) return false;
+    if (treeHousePath(x, z)) return false;
+    if (x > -5 && x < 8.6 && z > 8.4 && z < 20) return false;
+    return z > -6.2;
+  }
+  /** Stage 2 also keeps them off the restaurant, its garden, the kiosk's road, the diners' path and the farm. */
+  function treeOK2(x: number, z: number) {
+    if (x > -8.8 && x < 8.8 && z > -7.2 && z < 2) return false;
+    if (quay(x, z)) return false;
+    if (treeHousePath(x, z)) return false;
+    if (x > -11.6 && x < 13.2 && z > 0.5 && z < 23.4) return false;
+    if (x > 12.6 && x < 15.8) return false;
+    if (x > -3 && x < 3 && z > 20 && z < 46) return false;
+    if (x > -40 && x < -10.2 && z > -7 && z < 13.4) return false;
+    return z > -6.2;
+  }
+
+  const treeSpots: { x: number; z: number; one: boolean; two: boolean }[] = [];
+  for (let i = 0; i < 900 && treeSpots.length < 96; i++) {
+    const x = -44 + random() * 78,
+      z = -8 + random() * 48;
+    const one = treeOK1(x, z),
+      two = treeOK2(x, z);
+    if (!one && !two) continue;
+    treeSpots.push({ x, z, one, two });
+    if (two && x > BEACH.x0 && z < BEACH.z1) beach.trees.push({ x, z });
+  }
   const BEACH_AREAS = [
     // along the water, north of the dock
     area(BEACH.x0 + 0.3, BEACH.x1 - 0.3, BEACH.z0 + 0.3, BEACH.shore - 0.2, 0),
@@ -347,7 +382,8 @@ export function createLayout(world: World) {
   ];
   const beachAreas = () => (beach.open && stage.n >= 2 ? BEACH_AREAS : []);
   /** On the beach's sand (or in the gap in the fence onto it). */
-  const onBeach = (p: XZ) => beach.open && stage.n >= 2 && !level.down && BEACH_AREAS.some((a) => inside(a, p));
+  const onBeach = (p: XZ) =>
+    beach.open && stage.n >= 2 && !level.down && BEACH_AREAS.some((a) => inside(a, p));
 
   const DOCK2 = area(-7.4, 7.4, -6.25, 1.9);
   const HALL = area(HALL_BOX.x0 + 0.4, HALL_BOX.x1 - 0.4, 1.8, HALL_BOX.z1 - 0.4);
@@ -444,7 +480,7 @@ export function createLayout(world: World) {
     stage,
     level,
     CELLAR_Y,
-    gates:{torn:false,doorOpen:null as boolean|null,flapOpen:null as boolean|null},
+    gates: { torn: false, doorOpen: false, flap: 0 },
     HATCH_AT,
     ARENA,
     OFFICE_ROOM,
@@ -493,6 +529,9 @@ export function createLayout(world: World) {
     aboard,
     inSalon,
     BEACH,
+    treeSpots,
+    treeOK1,
+    treeOK2,
     beach,
     onBeach,
     walkable,

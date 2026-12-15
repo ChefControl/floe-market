@@ -5,15 +5,14 @@ import { hushWorld, updAudio } from './audio';
 import { updCasino } from './casino';
 import { showing, updCookButton, updShow } from './chanko';
 import { updBakes } from './characters';
-import { COUNTERS, postCustomers, updCounter, updLeaving } from './counters';
+import { traffic, postCustomers } from './counters';
 import { updFarm } from './farm';
-import { updTills } from './front';
 import { updFx } from './fx';
 import { updGarden } from './garden';
 import { headless } from './headless';
 import { updRoof } from './hall';
-import { updChopper, updFish, updHooks } from './fishing';
-import { updFlights } from './holder';
+import { fleet } from './fishing';
+import { drawFlight } from './holder';
 import { updHorizon } from './horizon';
 import { updKorki } from './korki';
 import { level } from './layout';
@@ -30,8 +29,9 @@ import { updRestaurant } from './restaurant';
 import { updRice } from './rice';
 import { updRing } from './ring';
 import { updRingSound } from './ringSound';
-import { updRunners } from './runner';
-import { current, SEASON_INFO, updSeason } from './season';
+import { inputVec } from './input';
+import { crew } from './runner';
+import { current, SEASON_INFO, drawSeason } from './season';
 import { seasonSting } from './sfx';
 import { updShop } from './shop';
 import { wayPlaying } from './southDoor';
@@ -47,11 +47,12 @@ import { updBeach } from './beach';
 import { updFloes } from './world';
 
 import { gameSession } from './ecs/session';
-import { attachSystems, restartOnNextSession, tick } from './game';
-export { tick };
+import { simulate } from './ecs/simulation';
+import { player } from './player';
 
 // The browser owns the view adapters for the lifetime of this page.
-attachSystems(gameSession(), {
+gameSession().reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export const tick = simulate(gameSession(), {
   showing,
   show: updShow,
   paused,
@@ -59,18 +60,17 @@ attachSystems(gameSession(), {
   offerPlaying,
   staging,
   accelerated: () => headless.on,
-  tills: updTills,
+  actor: player.entity!,
   coin: updCoin,
   player: updPlayer,
-  fish: updFish,
-  hooks: updHooks,
+  fleet,
+  input: inputVec,
   casino: updCasino,
   korki: updKorki,
   house: updHouse,
   beach: updBeach,
   auto: updAuto,
-  chopper: updChopper,
-  runners: updRunners,
+  crew,
   rice: updRice,
   restaurant: updRestaurant,
   needs: updNeeds,
@@ -81,13 +81,10 @@ attachSystems(gameSession(), {
     updLadder(dt);
     updCookButton();
   },
-  counters(dt) {
-    COUNTERS.forEach((C) => updCounter(C, dt));
-    updLeaving(dt);
-    postCustomers(dt);
-  },
+  traffic,
+  postCustomers,
   stars: () => updStars(),
-  flights: updFlights,
+  flightView: drawFlight,
   effects(dt) {
     updPops(dt);
     updFx(dt);
@@ -96,8 +93,9 @@ attachSystems(gameSession(), {
     updHorizon(dt);
     updFloes(time, playerPosition);
   },
-  season(dt) {
-    if (updSeason(dt, playerPosition, level.down ? 1 : rainK) && !level.down) {
+  season(dt, turn, blending) {
+    drawSeason(dt, playerPosition, level.down ? 1 : rainK, turn, blending);
+    if (turn && !level.down) {
       toast(SEASON_INFO[current()].news, 'season');
       seasonSting(current());
     }
@@ -125,4 +123,3 @@ attachSystems(gameSession(), {
     updRoomTone();
   },
 });
-restartOnNextSession();

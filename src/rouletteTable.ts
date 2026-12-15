@@ -1,6 +1,5 @@
-import {moveMoney,finishSpin,SPIN_SECONDS} from './ecs/casino';
+import {Casino,wager,SPIN_SECONDS} from './ecs/casino';
 import { casinoSession as owner } from './casinoSession';
-import { trait } from './vendor/koota/index';
 // The casino boat's roulette table: bet on red, black or green, and watch the ball. Standing on its pad brings the
 // camera in over the table and opens the controls. The chips go down on the felt, the wheel spins one way and the
 // ball runs round its rim the other, slows, drops in, rattles about and settles in a pocket as the wheel comes to a
@@ -11,23 +10,22 @@ import {
   MeshLambertMaterial, Object3D, PlaneGeometry, TorusGeometry, Vector2,
 } from 'three';
 import { every } from './audio';
-import { cheer, chipStack, gamePad, greeting, settleTweens, slide, speaker, Stakes, tween } from './casinoKit';
+import { cheer, chipStack, gamePad, greeting, slide, speaker, Stakes, tween } from './casinoKit';
 import { allYear, Person, SUITS } from './characters';
-import { GAMES, pushOutOfBox } from './layout';
+import { GAMES } from './layout';
 import { bake, canvasTex, FONT, G, mat, mesh, rr, scene, type Part } from './render';
-import { colorOf, multiplier, resultLine, startRound, WHEEL, type Bet, type RouletteRound } from './roulette';
-import type { Moves } from './round';
+import { colorOf, multiplier, resultLine, WHEEL, type Bet, type RouletteRound } from './roulette';
 import { lose, tick, win } from './sfx';
 import { popText } from './ui';
 import { state } from './uiKit';
-import { money, V, type XZ } from './util';
-import { wallet } from './wallet';
+import { money, V } from './util';
 import { scoreBet } from './worstBet';
 
 const AT = GAMES.roulette;
-const TABLE = { x: AT.x, y: AT.y + 0.5, z: AT.z - 1.65 };
+import { rouletteTable, HALF } from './ecs/casinoGeometry';
+const TABLE = rouletteTable(AT);
 /** The felt's height, how far it runs each way, and the wheel's middle (towards the croupier). */
-const TOP = 0.68, HALF = { x: 0.78, z: 0.82 }, WHEEL_AT = { z: -0.3 };
+const TOP = 0.68, WHEEL_AT = { z: -0.3 };
 /** Seconds: the whole spin, and when the ball has dropped into its pocket (it rides there while the wheel stops). */
 const SPIN_TIME = SPIN_SECONDS.roulette, LAND = 4.3;
 const TAU = Math.PI * 2;
@@ -173,10 +171,10 @@ let bet: Bet = 'red';
 /** Current wheel rotation (radians). */
 let angle = 0;
 interface Spin { t: number; from: number; to: number; round: RouletteRound }
-export const RouletteState = trait(() => ({ spin: null as Spin | null, owed: 0, lastPocket: 0 }));
-owner.world.add(RouletteState);
-const tableState = owner.world.get(RouletteState)!;
+const tableState = owner.world.get(Casino)!.roulette;
+let animation: Spin | null = null;
 /** The pocket the ball was last over, for its clicks. */
+let lastPocket = 0;
 
 const history: number[] = [];
 /** What the round in play owes, as counted in the wallet's in-flight cash. */
@@ -213,23 +211,16 @@ spinBtn.addEventListener('click', startSpin);
 
 const boxAt = (b: Bet) => V(BETS.find(x => x.bet === b)!.x, TOP, BOX.z);
 
-/** Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win. */
-function apply(m: Moves) {if(owner.active)moveMoney(owner.world,tableState,m);}
-
 function startSpin() {
-  if(!owner.active)return;
-  if (tableState.spin || !table) return;
-  const started = startRound(bet, stakes.value, wallet.money, owner.random);
-  if (!started) return;
-  const { round } = started;
-  apply(started.moves);
+  if (!table || !wager(owner, 'roulette', stakes.value, bet)) return;
+  const {round} = tableState.spin!;
   const k = WHEEL.indexOf(round.pocket as typeof WHEEL[number]);
   // the chips go down on the box first
   const chips = chipStack(round.stake);
   chips.position.copy(boxAt(bet)).setZ(HALF.z + 0.3);
   table.g.add(chips); stacks.add(chips);
   slide(chips, boxAt(bet), 0.35, 0.05);
-  tableState.spin = { t: 0, from: angle, to: angle + 5 * TAU + mod(-k * SEG - angle, TAU), round };
+  animation = { t: 0, from: angle, to: angle + 5 * TAU + mod(-k * SEG - angle, TAU), round };
   activeChips = chips;
   table.ball.visible = true;
   msg.textContent = 'No more bets…';
@@ -254,9 +245,9 @@ function placeBall(s: Spin, t: number) {
   return behind;
 }
 
-function settle(dt=Infinity) {
-  if(!owner.active)return;
-  const s=finishSpin(owner.world,tableState,'roulette',dt);
+function showResult() {
+  const s = animation;
+  animation = null;
   if(!s||!table)return;
   angle = mod(s.to, TAU);
   if (table) { table.face.rotation.y = -angle; placeBall(s, SPIN_TIME); }
@@ -296,9 +287,8 @@ const pad = gamePad(AT, '🎡', panel, {
     if (!history.length) msg.textContent = greeting('Pick a colour and spin');
     refresh();
   },
-  closed() { if (tableState.spin) { settle(); settleTweens(); } }, // still spinning when the wait for the player ran out: pay out now
+  game: 'roulette',
   greet() { table!.voice.say('Welcome aboard!'); },
-  live: () => !!tableState.spin,
   say: text => table!.voice.say(text),
   away: 'Still rolling!',
   ask: $('rouletteAsk'),
@@ -314,26 +304,21 @@ export function enableRoulette() {
   return [table.g, pad.mark];
 }
 
-/** Keeps the player out of the table. */
-export function collideRoulette(p: XZ) {
-  if (table) pushOutOfBox(p, TABLE.x, TABLE.z, HALF.x + 0.06 + 0.3, HALF.z + 0.06 + 0.3);
-}
-
 export function updRoulette(dt: number) {
   if(!owner.active)return;
-  if(!table){settle(dt);return;}
+  if(!table)return;
   pad.upd(dt);
-  if (tableState.spin) {
-    const elapsed=tableState.spin.t+dt;
+  if (animation) {
+    const elapsed = tableState.spin?.t ?? SPIN_SECONDS.roulette;
     const k = Math.min(1, elapsed / SPIN_TIME);
-    angle = tableState.spin.from + (tableState.spin.to - tableState.spin.from) * (1 - Math.pow(1 - k, 3));
+    angle = animation.from + (animation.to - animation.from) * (1 - Math.pow(1 - k, 3));
     table.face.rotation.y = -angle;
     // the ball clatters past the pockets, slower and slower, until it's in
-    const behind = placeBall(tableState.spin, elapsed);
+    const behind = placeBall(animation, elapsed);
     const pocket = Math.floor(behind / SEG);
-    if (elapsed < LAND && pocket !== tableState.lastPocket && every('pocket', 0.035)) tick();
-    tableState.lastPocket = pocket;
-    settle(dt);
+    if (elapsed < LAND && pocket !== lastPocket && every('pocket', 0.035)) tick();
+    lastPocket = pocket;
+    if (!tableState.spin) showResult();
   }
   table.voice.upd(dt);
 }

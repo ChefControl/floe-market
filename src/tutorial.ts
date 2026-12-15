@@ -32,7 +32,7 @@ export type {Lesson} from './ecs/personal';
 import { Group, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { buyButtonShown, touchBuy } from './buy';
 import { BAR_PAD, BENCH_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, MAMA_CHIPS, POT_PAD, type Pad, WATCH } from './cellarPlan';
-import { PILE_REACH, scooped } from './chipPiles';
+import { PILE_REACH } from './chipPiles';
 import { C1 } from './counters';
 import { modCost, MODS, mods } from './economy';
 import {
@@ -83,8 +83,6 @@ interface Step {
   at: () => Spot | null;
   /** The bubble: what to do, and a line more. */
   say: () => [string, string?];
-  /** Done it: learnt. */
-  done?: () => boolean;
   /** Learnt by having it in view this long instead. */
   read?: number;
   /** No arrow: just the bubble, over the player where they stand (`at` follows them). */
@@ -195,7 +193,6 @@ function gongReady() {
   return ready;
 }
 /** The card after a boss's fight is up (gong.ts). */
-const cardUp = () => document.getElementById('fightCard')?.hidden === false;
 /** The cellar's lessons that came later than the rest, which a save from before them counts on their own (loadLessons). */
 const NEWER: Lesson[] = ['arrive', 'fed'];
 /** Standing at the pot. */
@@ -213,7 +210,6 @@ function bowling(): { at: Spot; say: [string, string?] } | null {
 /** The next job filling the stall: bowls to carry out, a batch to cook, or the prep hall's next. */
 const loop = () => bowling() ?? (canCook() ? { at: down(POT_PAD), say: ['Bring it all to the pot', 'Stay here while it cooks'] as [string, string?] } : prepping());
 /** The tutorial's fight is won (the practice fight, or for a game from before it the first boss), once its card's away. */
-const wonFight = () => (F.beaten > 0 || (practised && !F.practice)) && !cardUp();
 /** Its fight was lost (seen as its rush ends with it still to win): the stall's to fill again before another go. */
 let inFight = false, lost = false;
 /** The fight on now: its target, as the strip shows it. */
@@ -226,25 +222,25 @@ const achievements = automaticLessons(
 const STEPS: Step[] = [
   {
     id: 'fish', at: () => at(PAD, PAD.r), say: () => ['Stand here to fish', 'They get chopped into slices'],
-    done: () => achievements.achieved('fish'), known: played,
+    known: played,
   },
   {
     id: 'pick', after: 'fish', at: () => at(PILE, 1.45), say: () => ['Pick up the fish slices'],
-    done: () => achievements.achieved('pick'), known: played,
+    known: played,
   },
   {
     id: 'sell', after: 'pick', at: () => at(C1.dropPos!, 1), say: () => ['Drop them on the counter', 'Customers buy fish here'],
-    done: () => achievements.achieved('sell'), known: played,
+    known: played,
   },
   {
     id: 'cash', after: 'sell', at: () => (C1.cash.n ? at(C1.cashPos, 1.5) : null), say: () => ['Collect the cash', 'Walk over it'],
-    done: () => achievements.achieved('cash'), known: played,
+    known: played,
   },
   {
     // the first upgrade: Bigger arms, the cheapest
     id: 'buy', after: 'cash', stay: true, goal: () => tileGoal(cheapest()), at: () => reached(tileGoal(cheapest())),
     say: () => [`Buy ${cheapest()?.name ?? 'an upgrade'} here`, hold()],
-    done: () => achievements.achieved('buy'), known: played,
+    known: played,
   },
   {
     // a level at the square: learnt by buying it, not just by looking; on the square, the bubble says how
@@ -257,13 +253,13 @@ const STEPS: Step[] = [
     say: () => atSquare()
       ? ['Pick an upgrade', touchBuy() ? 'Tap one in the list to buy it' : 'Click one in the list to buy it']
       : ['Upgrade square', 'Better fish, more customers, a faster crew'],
-    done: () => achievements.achieved('shop'), known: () => stage.n > 1 || MODS.some(m => mods[m.id] > 0),
+    known: () => stage.n > 1 || MODS.some(m => mods[m.id] > 0),
   },
   {
     // a machine that works for the player: the last of the basics
     id: 'harpoon', after: 'shop', stay: true, goal: () => tileGoal(harpoon()), at: () => reached(tileGoal(harpoon())),
     say: () => ['Buy the auto harpoon here', hold()],
-    done: () => achievements.achieved('harpoon'), known: () => played() || harpoon().done,
+    known: () => played() || harpoon().done,
   },
   {
     id: 'stars', after: 'buy', read: READ, later: true,
@@ -281,22 +277,22 @@ const STEPS: Step[] = [
   },
   {
     id: 'bins', stage: 3, after: 'arrive', at: () => down(BIN_PADS.rice), say: () => ['Grab rice from this tray', 'Soup needs rice and fish'],
-    done: () => achievements.achieved('bins'), known: served,
+    known: served,
   },
   {
     // both lines, until there's a batch's worth of each ready: the pot takes rice and fish
     id: 'prep', stage: 3, after: 'bins', stay: true, at: () => prepping()?.at ?? null, say: () => prepping()?.say ?? [''],
-    done: () => achievements.achieved('prep'), known: served,
+    known: served,
   },
   {
     id: 'pot', stage: 3, after: 'prep', stay: true, at: () => down(POT_PAD),
     say: () => ['Bring it all to the pot', 'Stay here while it cooks'],
-    done: () => achievements.achieved('pot'), known: served,
+    known: served,
   },
   {
     // the bowls out of the pot, off the counter, out on the stall (whose first bowl opens the doors)
     id: 'bowls', stage: 3, after: 'pot', at: () => bowling()?.at ?? null, say: () => bowling()?.say ?? [''],
-    done: () => achievements.achieved('bowls'), known: served,
+    known: served,
   },
   {
     // the first fan fed: what fans and 💪 are (and the 💪 by the cash glows)
@@ -309,7 +305,7 @@ const STEPS: Step[] = [
     // has never seen them, so it learns it too.
     id: 'scoop', stage: 3, after: 'fed', later: true,
     at: () => (F.piles.bar > 0 && !F.rush && !F.called ? down({ ...CHIP_SPOT, r: PILE_REACH }) : null),
-    say: () => ['Collect your 🐡 chips', 'Walk over the pile'], done: () => scooped.bar > 0, known: () => false,
+    say: () => ['Collect your 🐡 chips', 'Walk over the pile'], known: () => false,
   },
   {
     id: 'chips', stage: 3, after: 'scoop', read: READ, later: true, at: () => down({ ...CHIP_SPOT, r: 0 }),
@@ -320,7 +316,7 @@ const STEPS: Step[] = [
     // easily missed
     id: 'mamaChips', stage: 3, after: 'scoop', later: true,
     at: () => (F.piles.mama > 0 && !F.rush && !F.called ? down({ ...MAMA_CHIPS, r: PILE_REACH }) : null),
-    say: () => ['Mama pays your cut here', 'Walk over it to collect'], done: () => scooped.mama > 0, known: () => false,
+    say: () => ['Mama pays your cut here', 'Walk over it to collect'], known: () => false,
   },
   {
     // the cooking game at the pot, played through once, just before the fight so its bonus helps: a bonus game, so not
@@ -330,7 +326,7 @@ const STEPS: Step[] = [
     say: () => (!atPot() ? ['Cook a bonus pot first', `Bigger pots for ${BONUS_S} seconds`]
       : F.show ? ['Carry on your cooking game', cookKey()]
       : [touchBuy() ? 'Tap Cook to start' : 'Press E to start', 'Good cooking makes bigger pots']),
-    done: () => achievements.achieved('cook'), known: () => F.bonus.t > 0 || !!F.show,
+    known: () => F.bonus.t > 0 || !!F.show,
   },
   {
     // the first fight (the practice one, or for a game from before it the first boss): the loop's next job till the
@@ -346,7 +342,7 @@ const STEPS: Step[] = [
       if (gongReady()) return ['Ring the gong for a fight', 'A rival brings his own fans'];
       return [lost ? 'Fill the stall, then try again' : 'Fill the stall for a fight', loop()?.say[0]];
     },
-    done: wonFight, known: () => F.beaten > 0,
+    known: () => F.beaten > 0,
   },
   {
     // its prize spent at the shop counter (the hands its card says to hire): the last of the basics
@@ -357,7 +353,7 @@ const STEPS: Step[] = [
       if (document.getElementById('craft')?.hidden === false) return [touchBuy() ? 'Tap Shop' : 'Click Shop', 'Then pick an upgrade'];
       return ['Pick an upgrade', touchBuy() ? 'Tap one, then Buy' : 'Click a lit one to buy it'];
     },
-    done: boughtBelow, known: boughtBelow,
+    known: boughtBelow,
   },
   {
     id: 'grow', stage: 3, after: 'gong', read: READ, later: true,
@@ -429,7 +425,7 @@ function complete(n: number) {
 
 /** Learns a lesson by playing: the last of a stage's basics completes its tutorial. */
 function finish(s: Step) {
-  learn([s.id]);
+  store();
   const n = s.stage ?? 1;
   if (!s.later && STEPS.every(t => (t.stage ?? 1) !== n || t.later || learnt.has(t.id))) complete(n);
 }
@@ -446,9 +442,8 @@ export function updTutorial(dt: number) {
   // (the stage-up has the banner to itself)
   if (cheer > 0 && (cheer -= dt) <= 0 && !staging()) banner(null);
   const s = lesson.now;
-  if (s && (s.done?.() || (s.read && lesson.viewed >= s.read))) finish(s);
-  // anything bought before its turn counts when its turn comes, in order (and anything done in the cellar, down there)
-  for (const t of STEPS) if ((t.goal || (t.stage === 3 && live(t))) && t.done && due(t) && t.done()) finish(t);
+  if (s?.read && lesson.viewed >= s.read && achievements.acknowledge(s.id)) finish(s);
+  achievements.turn(id => finish(STEPS.find(t => t.id === id)!));
   // what's to save up for next: said once as it starts, and shown by the cash
   const g = STEPS.find(t => t.goal && due(t) && live(t)) ?? null;
   lesson.goal = g?.goal!() ?? null;
@@ -462,7 +457,7 @@ export function updTutorial(dt: number) {
   if (n !== lesson.now) {
     lesson.now = n; lesson.viewed = 0;
     from.x = playerPosition.x; from.z = playerPosition.z;
-    achievements.select(n?.id);
+
   }
 }
 

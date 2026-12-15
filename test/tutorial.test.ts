@@ -139,7 +139,7 @@ describe('the tutorial', () => {
     });
     g.run(0.1);
     expect(now()).toBe('shop'); // the harpoon's already bought
-    g.shop.buyMod('fillets');
+    g.buyAtShop('fillets');
     g.run(0.1);
     expect(tut.learntLessons()).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon']);
     expect($('banner').classList.contains('on')).toBe(true);
@@ -176,7 +176,7 @@ describe('the tutorial', () => {
     window.dispatchEvent(touch);
     draw();
     expect(said()).toBe('Pick an upgrade / Tap one in the list to buy it');
-    g.shop.buyMod('marketing');
+    g.buyAtShop('marketing');
     g.run(0.1);
     expect(tut.learntLessons()).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon']); // the rating's a tip for later
     expect($('banner').classList.contains('on')).toBe(true);

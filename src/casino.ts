@@ -1,4 +1,5 @@
-import {Casino} from './ecs/casino';
+import { casinoSession } from './casinoSession';
+import { ARRIVE, EDGE_T, PLANK_T, Casino, stepTables, voyage } from './ecs/casino';
 import {gameWorld} from './ecs/session';
 // The casino harbor: the dock carries on west as a stone-walled quay with bollards, lamp posts and a ticket booth,
 // and a casino yacht is moored along it, bow towards the dock: a navy hull with a raked bow, bulwarks that sweep up
@@ -14,22 +15,22 @@ import {
   MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2,
   type Material, type Object3D, type Vector3,
 } from 'three';
-import { collideBlackjack, updBlackjack } from './blackjackTable';
-import { updTweens, visits } from './casinoKit';
-import { buildRestroom, collideRestroom, updRestroom } from './casinoRestroom';
+import { updBlackjack } from './blackjackTable';
+import { updTweens } from './casinoKit';
+import { buildRestroom, updRestroom } from './casinoRestroom';
 import { buildShame, updShame } from './wallOfShame';
 import { course } from './course';
-import { buildSalon, carpet, collideSalon, JACK, oblong, slab, strut, updSalon } from './casinoSalon';
-import { aboard, casinoBoat, DECKS, hullHalf, pushOutOfBox, QUAY, SHIP, UPPER } from './layout';
+import { buildSalon, carpet, JACK, oblong, slab, strut, updSalon } from './casinoSalon';
+import { casinoBoat, DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
 import { headless } from './headless';
 import { playerPosition, player } from './player';
 import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
-import { collideRoulette, enableRoulette, updRoulette } from './rouletteTable';
+import { enableRoulette, updRoulette } from './rouletteTable';
 import { shipHorn } from './sfx';
-import { collideSlots, updSlots } from './slotMachine';
+import { updSlots } from './slotMachine';
 import { SPOT, spotlight } from './spotlight';
 import { staging } from './stage';
-import { FY, V, type XZ } from './util';
+import { FY, V } from './util';
 import { openQuayGap, planks } from './world';
 
 const GOLD = 0xE3B23C, RED = 0xB0283A, STONE = 0x9AA3AA, IRON = 0x2B2F33;
@@ -58,8 +59,7 @@ const LAMPS_X = [-10.6, -16.4, -22.2];
 /** The bollards along the kerb, every 2.8 m, leaving the gangway's foot clear. */
 const BOLLARDS_X = Array.from({ length: 6 }, (_, i) => QUAY.x0 + 1.0 + i * 2.8)
   .filter(x => Math.abs(x - (SHIP.x + DECKS.gangway)) > 1.0);
-const BOOTH = { x: -12.6, z: -4.35, w: 1.3, d: 0.9 };
-const CRATES = { x: -23.3, z: -4.45, w: 1.9, d: 1.0 };
+import { BOOTH, CRATES } from './ecs/casinoGeometry';
 
 /** The quay: a stone wall into the water, plank-topped like the dock, a kerb with bollards, lamps, a booth and crates. */
 function buildQuay() {
@@ -293,7 +293,7 @@ export const casinoPieces = () => pieces;
 
 // ---------- the ship sailing in ----------
 /** Seconds: sailing in from the open sea, edging sideways onto the quay, and running the gangway out. */
-const ARRIVE = 9, EDGE_T = 3, PLANK_T = 0.8;
+
 /** How far off the quay it lines up before edging onto it. */
 const OFF = 3;
 /** In from the open sea to the north-west: heading south, then round to face the dock, lined up off the quay. */
@@ -337,12 +337,11 @@ function moor() {
   casinoBoat.docked = true;
 }
 
-function sail(dt: number) {
-  const s = passage, t0 = s.sailing;
-  s.sailing+=dt;
+function sail(t0: number) {
+  const s = passage;
   const past = (t: number) => t0 < t && s.sailing >= t;
   // (the stage-up's show finds it moored)
-  if (staging() || s.sailing >= ARRIVE + EDGE_T + PLANK_T) { moor(); return; }
+  if (casinoBoat.docked) { moor(); return; }
   place(s.sailing);
   if (past(HORN_IN * ARRIVE)) shipHorn(ship!.g.position, true);
   if (past(ARRIVE + EDGE_T)) shipHorn(ship!.g.position, false);
@@ -372,25 +371,14 @@ export function enableCasino(silent = false): Object3D[] {
   return [quay];
 }
 
-/** Whether the player was aboard last frame: stepping off starts a new visit, so the games greet them again next time. */
 const passage=gameWorld().get(Casino)!;
-function updVisit() {
-  const on = aboard(playerPosition);
-  if (passage.aboard && !on) visits.n++;
-  passage.aboard = on;
-}
-
-/** Keeps the player out of the games' tables and machines, and the quay's booth and crates. */
-export function collideCasino(p: XZ) {
-  if (!ship) return;
-  collideRoulette(p); collideBlackjack(p); collideSlots(p); collideSalon(p); collideRestroom(p);
-  for (const o of [BOOTH, CRATES]) pushOutOfBox(p, o.x, o.z, o.w / 2 + 0.3, o.d / 2 + 0.3);
-}
 
 export function updCasino(dt: number) {
+  stepTables(casinoSession,playerPosition,dt);
   if(!ship){updRoulette(dt);updBlackjack(dt);updSlots(dt);return;}
-  if (sailing) sail(dt);
-  updVisit();
+  const start = passage.sailing;
+  voyage(casinoSession,playerPosition,dt,staging());
+  if (sailing) sail(start);
   updSalon(dt, playerPosition, staging());
   updRestroom(dt);
   updShame(dt);

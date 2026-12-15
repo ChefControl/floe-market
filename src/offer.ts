@@ -1,5 +1,6 @@
+import { offerVisit } from './ecs/offerVisit';
 import {personal,OFFER} from './ecs/personal';
-import {gameWorld} from './ecs/session';
+import {gameWorld, gameSession} from './ecs/session';
 // Mr. Fugu's offer. Once Floe Sushi is fully built (every stage 2 upgrade bought), a hatch turns up in the dock with a
 // "!" over it, knocking, and an arrow at the edge of the screen points the way. Walking up to it, the screen blinks,
 // the lid lifts a crack, and a pair of shades in the dark under it asks the chef to come back at night. Waiting for
@@ -15,15 +16,15 @@ import { stage3On } from './flags';
 import { Fugu, Hatch } from './fugu';
 import { HatchFx } from './hatchFx';
 import { HATCH_AT, stage } from './layout';
-import { playerPosition, player } from './player';
+import { player } from './player';
 import { pointAt } from './pointers';
 import { rainK } from './rain';
 import { camera, camK, scene } from './render';
 import { save } from './save';
 import { nightK, setNight, staging } from './stage';
 import { toast } from './ui';
-import { stageBuilt, tiles } from './unlocks';
-import { d2xz, FY, money, V, type XZ } from './util';
+import { tiles } from './unlocks';
+import { FY, money, V, type XZ } from './util';
 import { viewSize } from './viewSize';
 
 /** The hatch in the dock planks, and where the player stands to hear him out, facing it: on the restaurant's side. */
@@ -102,7 +103,7 @@ function updBass() {
 }
 onAudio(() => onTick(updBass));
 /** True while he's on: the game's music makes room (music.ts). */
-export const offerPlaying = () => !!show;
+export const offerPlaying = () => encounterState.asking || encounterState.exit > 0;
 
 // ---------- what he says ----------
 type Fx = 'puff' | 'calm' | 'shake' | 'glint';
@@ -153,14 +154,8 @@ let dusk: { from: number; to: number; t: number; dur: number } | null = null;
 /** A shove from under the lid: how hard, and how long ago. */
 let shoveAt: { amp: number; t: number } | null = null;
 const encounterState=personal(gameWorld()).encounter;
-/** The hatch is out with its "!", waiting for the player to come over; and whether coming to it now brings him out:
- *  once a visit (after any answer, the player has to walk off and come back: before he's met, out of `CLEAR`; after
- *  "Not today", off the hatch, which is where he's called up from then). */
-
-
-/** How close the player has to come to the hatch for him to come out, and how far off to walk before he'll come out
- *  again (past where the scene leaves the player standing); after "Not today", standing on the hatch (`ON`) calls him. */
-const RANGE = 1.7, CLEAR = 2.6, ON = 0.6;
+let visitor: ReturnType<typeof offerVisit> | undefined;
+const visit = () => visitor ??= offerVisit(gameSession(), player.entity!);
 /** Where he waits under the lid to peek out: his shades just under the lid's edge, in the middle of the ladder as the camera sees it. */
 const PEEK = V(HATCH_AT.x - 0.095, FY - 1.085, HATCH_AT.z + 0.12);
 /** The scene's beats, from the first shove (the encounter): the shoves, the blast, him rising, the reveal, his line. */
@@ -202,7 +197,6 @@ function placeHatch() {
 
 /** Someone's knocking under the hatch, with a "!" over it and an arrow pointing the way. */
 function summon() {
-  encounterState.waiting = true;
   placeHatch();
   root.hidden = false;
   alertEl.classList.add('on');
@@ -223,9 +217,7 @@ function knock(dt: number) {
  *  on, and him, out of sight under it. */
 function begin(then: () => void) {
   show = { t: 0, cues: [], blast: null };
-  encounterState.waiting = false;
   mode = 'watch';
-  player.held = true; player.moving = false;
   root.hidden = false;
   alertEl.classList.add('on');
   sfx.alert();
@@ -245,8 +237,6 @@ function begin(then: () => void) {
     fugu.visible = false;
     fugu.rotation.y = Math.atan2(STAND.x - HATCH.x, STAND.z - HATCH.z);
     fugu.puff = fugu.puffTo = 0;
-    player.teleportTo(STAND);
-    player.h = Math.atan2(HATCH.x - STAND.x, HATCH.z - STAND.z);
     player.g.rotation.y = player.h;
     offerCam.k = 1; offerCam.near = offerCam.creep = 0;
     document.body.classList.add('offer');
@@ -271,16 +261,16 @@ function peek() {
     hatch!.peekTo = 1; sfx.creak();
     // (the one glint, as he says it)
     at(OFFER.peek, () => say([{ f: 'Psst. Chef.', fx: ['glint'] }, { f: 'Want real money? Come back tonight.' }], () => ask([
-      { icon: '🌙', label: 'Wait for nightfall', main: true, go: () => nightfall(false) },
+      { icon: '🌙', label: 'Wait for nightfall', main: true, go: () => { if (visit().nightfall(true)) nightfall(false); } },
       {
         icon: '🚶', label: 'Not now',
         go: () => say([{ f: "Suit yourself. I ain't going anywhere." }], () => {
+          if (!visit().nightfall(false)) return;
           mode = 'watch';
           duck(0.5);
           at(1.0, () => {
             leave("He'll be under the dock. Walk back over when you're ready");
             // still knocking, with its "!"
-            encounterState.waiting = true;
             root.hidden = false; alertEl.classList.add('on');
           });
         }),
@@ -342,7 +332,7 @@ function encounter(again: boolean) {
 }
 
 /** Standing on his hatch again, after "Not today": night falls, and he comes back up. */
-export function meet(again = false) {
+function meet(again = false) {
   begin(() => nightfall(again));
 }
 
@@ -463,8 +453,8 @@ function ask(cs: Choice[]) {
 
 /** His answer to the player's: into the ring with a bang, or back down the hatch. */
 function finish(answer: 1 | 2) {
+  if (!visit().answer(answer === 2)) return;
   mode = 'watch';
-  offer.answer = Math.max(offer.answer, answer) as 1 | 2;
   save();
   stopMusic();
   climb = { from: fugu!.position.y, to: -1.8, t: 0, dur: 0.5 };
@@ -491,13 +481,9 @@ function leave(news: string) {
   caption(null);
   // and the night lifts
   if (nightK() > 0) dusk = { from: nightK(), to: 0, t: 0, dur: 5 };
-  player.held = false;
   document.body.classList.remove('offer');
   pickEl.hidden = true;
   root.hidden = true;
-  encounterState.standT = 0;
-  // (once a visit: walk off and come back for more)
-  encounterState.armed = false;
   toast(news);
 }
 
@@ -515,27 +501,19 @@ export function updOffer(dt: number) {
     setNight(dusk.from + (dusk.to - dusk.from) * ease(k));
     if (k >= 1) dusk = null;
   }
+  const waiting = encounterState.waiting;
+  const action = visit().tick(dt, !show && free());
   if (!show) {
     offerCam.k = Math.max(0, offerCam.k - dt);
-    const d = d2xz(playerPosition, HATCH);
-    const clear = offer.answer === 0 ? CLEAR : ON + 0.4;
-    if (d > clear * clear) encounterState.armed = true;
-    if (offer.answer === 0) {
-      if (!encounterState.waiting && stage.n === 2 && !staging() && stageBuilt(2)) summon();
-      if (encounterState.waiting) {
-        knock(dt);
-        if (encounterState.armed && free() && d < RANGE * RANGE) peek();
-      }
-    } else if (offer.answer === 1 && encounterState.armed && free() && d < ON * ON) {
-      // standing on the hatch for a moment brings him back up (once he's in, it's the way down to the ring: stage.ts)
-      encounterState.standT += dt;
-      if (encounterState.standT > 0.8) meet(true);
-    } else encounterState.standT = 0;
+    if (!waiting && (encounterState.waiting || action === 'peek')) summon();
+    if (encounterState.waiting || action === 'peek') knock(dt);
+    if (action === 'peek') peek();
+    else if (action === 'meet') meet(true);
     return;
   }
-  show.t += dt;
+  show.t = encounterState.elapsed;
   updBass();
-  for (const c of show.cues.filter(c => c.t <= show!.t)) { show.cues.splice(show.cues.indexOf(c), 1); c.run(); }
+  for (const c of show.cues.filter(c => c.t <= show!.t + 1e-10)) { show.cues.splice(show.cues.indexOf(c), 1); c.run(); }
   // (a cue may have ended the scene: "Not now")
   if (!show || !fugu) return;
   if (climb) {

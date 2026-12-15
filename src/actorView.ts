@@ -37,16 +37,12 @@ session.onStop(
 );
 export function bindPosition(e: Entity, g: Object3D) {
   if (!session.active || !session.world.has(e)) throw Error('Cannot bind an expired actor');
+  if (!e.has(Pose)) throw Error('Actor requires a pose before binding');
   available(g, e);
   const previous = views.get(e);
   if (previous && previous !== g) release(e);
   views.set(e, g);
   owners.set(g, e);
-  if (!e.has(Pose)) {
-    const { x, y, z } = g.position;
-    e.add(Pose);
-    Object.assign(e.get(Pose)!, { x, y, z });
-  }
   const data = e.get(Pose)!;
   for (const key of ['x', 'y', 'z'] as const) {
     Object.defineProperty(g.position, key, {
@@ -60,17 +56,11 @@ export function bindPosition(e: Entity, g: Object3D) {
 }
 export function bindWalker(
   actor: { g: Object3D; h: number; speed: number; moving: boolean },
-  existing?: Entity,
+  e: Entity,
 ) {
-  if (!session.active || (existing !== undefined && !session.world.has(existing)))
-    throw Error('Cannot bind an expired actor');
-  available(actor.g, existing);
-  const e = existing ?? session.world.spawn();
-  if (!e.has(Locomotion)) {
-    const { h, speed, moving } = actor;
-    e.add(Locomotion);
-    Object.assign(e.get(Locomotion)!, { h, speed, moving });
-  }
+  if (!session.active || !session.world.has(e) || !e.has(Pose) || !e.has(Locomotion))
+    throw Error('Cannot bind an expired or incomplete actor');
+  available(actor.g, e);
   project(actor, e.get(Locomotion)!);
   const position = bindPosition(e, actor.g);
   Object.defineProperties(actor, { position: { value: position }, entity: { value: e } });

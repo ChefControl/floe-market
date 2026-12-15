@@ -88,12 +88,17 @@ export function automaticLessons(
     if (id === 'cash' && current !== 'cash') cash0 = wallet.money + wallet.inFlight;
     current = id;
   }
-  function turn() {
+  function turn(completed?: (id: Lesson) => void) {
+    function finish(id: Lesson) {
+      if (learnt.has(id)) return;
+      learnt.add(id);
+      completed?.(id);
+    }
     if (f.F.practice) practised = true;
-    if (current && achieved(current)) learnt.add(current);
+    if (current && achieved(current)) finish(current);
     const down = layout.stage.n === 3 && layout.level.down && !staging();
     const due = (id: Lesson, after: Lesson) => {
-      if (!learnt.has(id) && learnt.has(after) && achieved(id)) learnt.add(id);
+      if (!learnt.has(id) && learnt.has(after) && achieved(id)) finish(id);
     };
     due('buy', 'cash');
     due('shop', 'buy');
@@ -117,7 +122,8 @@ export function automaticLessons(
         : undefined,
     );
   }
-  function acknowledge(id: 'arrive' | 'fed' | 'stars' | 'chips' | 'grow') {
+  function acknowledge(id: Lesson) {
+    if (id !== 'arrive' && id !== 'fed' && id !== 'stars' && id !== 'chips' && id !== 'grow') return false;
     if (!session.active || learnt.has(id) || staging()) return false;
     if (
       id === 'stars' ? layout.stage.n !== 1 || !learnt.has('buy') : layout.stage.n !== 3 || !layout.level.down

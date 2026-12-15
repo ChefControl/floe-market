@@ -78,14 +78,18 @@ for (let n = 1; n <= 3; n++)
       const w = watch(g, 'crew' + n + 'clock' + k),
         steps = tracks[k];
       for (let i = 0; i < 960; i++) {
-        if (i === 30) g.shop.buyMod('training');
+        if (i === 30) g.buyAtShop('training');
         if (i === 110) {
           g.unlocks.applyUnlock('sushi');
           g.unlocks.applyUnlock('paddy');
           g.unlocks.applyUnlock('farmer');
           for (let j = 0; j < 20; j++) g.rice.fieldStack.put(g.items.newRice());
         }
-        if (i === 145) g.shop.buyMod('crew');
+        if (i === 145) {
+          // This replay deliberately injects a level during the stage transition.
+          g.economy.mods.crew++;
+          g.wallet.money -= g.economy.MOD.crew.cost;
+        }
         w.step(steps[i % steps.length]);
       }
       w.done();

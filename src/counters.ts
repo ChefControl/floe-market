@@ -1,10 +1,14 @@
+import { marketLeftovers as drainMarket } from './ecs/handover';
+import {createTraffic, Driver, windows, type WindowId} from './ecs/traffic';
+import {gameSession} from './ecs/session';
+import {backpack} from './ecs/crew';
 import { Calm } from './ecs/progress';
 import { gameWorld } from './ecs/session';
 import { project } from './ecs/project';
 import type { Entity } from './vendor/koota/index';
-import { Order, CounterState, Lineup, tickLine, ahead, queueTurn } from './ecs/service';
+import { Order, CounterState, Lineup } from './ecs/service';
 import { bindWalker } from './actorView';
-import { contents, equip } from './ecs/inventory';
+
 // Counters and the customers who queue at them. Stage 1 has the walk-up fish counter and the sled window, where
 // snowmobiles buy fish in bulk; both close at the stage-up, and the sled window stays up, shut, with a sign for the
 // takeout to come till the takeout kiosk opens. Stage 2 has the takeout kiosk by the restaurant,
@@ -12,26 +16,26 @@ import { contents, equip } from './ecs/inventory';
 // and now and then someone comes the other way up the far lane and drives on by.
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { drawBubble, moodMat, newMoodSprite, patienceStep, type OrderIcon } from './bubble';
-import { animPerson, makeSled, moveEnt, PARKAS, Person, type Walker } from './characters';
+import { animPerson, makeSled, PARKAS, Person } from './characters';
 import { decal, drawPad } from './decals';
 import { drawIcon } from './icons';
-import { boost, FISH_PRICE, mods, priced, SUSHI_PRICE, type ModId } from './economy';
+import { boost, FISH_PRICE, priced } from './economy';
 import { KIOSK } from './hall';
 import { glint } from './fx';
 import { carrySlot, Holder, type Slot } from './holder';
-import { newBill } from './items';
+
 import { detail, quietly } from './kit';
-import { groundY, level } from './layout';
-import { playerPosition, boop as hop, player } from './player';
+import { groundY } from './layout';
+import { playerPosition, player } from './player';
 import { stall } from './props';
-import { demand, starsFor } from './rating';
-import { frontReview, toTill } from './front';
+
+
 import { boop, honk, review, till } from './sfx';
 import { canvasTex, FONT, mesh, rr, scene, type CanvasTex } from './render';
 import { popStars, popText } from './ui';
-import { FY, money, pick, rand, randi, V, type XZ } from './util';
+import { FY, money, pick, V } from './util';
 import { crowd } from './wardrobe';
-import { gapLogs, ROAD1_X, ROAD2_X, ROAD_HALF } from './world';
+import { gapLogs } from './world';
 
 export interface Customer {
   readonly entity?: Entity;
@@ -55,14 +59,12 @@ export interface Customer {
   drawn: number;
   /** Face shown over customers further back once they're getting impatient. */
   mood: Sprite;
-  /** Remaining exit waypoints once served. */
-  path: Vector3[];
+
   hands: Holder;
   /** A driver's seconds held up by the player in the road ahead, and whether it's stopped this frame (for anyone behind). */
   held: number;
   stopped: boolean;
-  /** A driver out of their seat to boop the player off the road. */
-  out: Out | null;
+
 }
 
 interface CounterSpec {
@@ -70,27 +72,14 @@ interface CounterSpec {
   price: number;
   /** Where fish is dropped off for it (the stage 1 counters; the kiosk is stocked by the chefs). */
   dropPos?: Vector3;
-  /** The marketing that brings it more customers, and how many more places in the queue each level adds. */
-  crowd: ModId;
-  qPer: number;
+  key: WindowId;
   maxQ: number;
-  spawnEvery: number;
-  /** Seconds a customer will wait in the queue before giving up. */
   patience: number;
-  want: [min: number, max: number];
   enabled: boolean;
   isSled: boolean;
   icon: OrderIcon;
   cashPos: Vector3;
-  /** Heading the front customer faces. */
-  faceH: number;
   stockSlot: Slot;
-  /** Queue position by index. */
-  slot: Slot;
-  spawn: () => Vector3;
-  exit: () => Vector3[];
-  /** Drivers on the far lane, who come the other way and don't stop: from, and to. */
-  oncoming?: [from: Vector3, to: Vector3];
 }
 
 export interface Counter extends CounterSpec {
@@ -118,7 +107,7 @@ function makeCounter(o: CounterSpec, stockCap: number): Counter {
   const lineup=counter.stock.entity.get(Lineup)!;
   Object.defineProperty(counter,'queue',{get:()=>lineup.customers.map(e=>buyers.get(e)!)});
   const data = counter.stock.entity.get(CounterState)!;
-  data.price = o.price; data.enabled = o.enabled;
+  data.price = o.price; data.maxQ=o.maxQ; data.patience=o.patience; data.enabled = o.enabled;
   return project(counter, data);
 }
 
@@ -148,22 +137,14 @@ function dropPad(at: Vector3, icon: string) {
 
 /** The walk-up fish counter in the gap of the south fence, where the game starts out. */
 export const C1 = makeCounter({
-  price: FISH_PRICE.walk, maxQ: 6, spawnEvery: 2.4, patience: 40, want: [1, 3], enabled: true, isSled: false, icon: 'fish',
-  crowd: 'marketing', qPer: 1,
-  dropPos: V(3, FY, 6.65), cashPos: V(5.3, 0, 6.55), faceH: Math.PI,
+  key:'counter', ...windows.counter, enabled: true, isSled: false, icon: 'fish',
+  dropPos: V(3, FY, 6.65), cashPos: V(5.3, 0, 6.55),
   stockSlot: i => {
     const j = i % 6;
     return V(3 + ((j % 3) - 1) * 0.45, FY + 0.94 + Math.floor(i / 6) * 0.085, 7.95 + (Math.floor(j / 3) - 0.5) * 0.42);
   },
-  // along the fence, then round the corner and down the path, so a long queue stays clear of the road
-  slot: i => (i <= 5 ? V(3 + i * 0.95, 0, 9.3) : V(7.75, 0, 9.3 + (i - 5) * 0.95)),
-  spawn: () => V(6.5, 0, 18),
-  exit: () => [V(2.2, 0, 10.8), V(-3, 0, 19)],
 }, 48);
 place(C1, counterModel(2.2, 0.9, 0x5FA8C8, 3, 7.95, 0), dropPad(C1.dropPos!, '🐟'));
-
-/** The middle of a road's west lane (-1), by the counters, or its east lane (1). */
-const lane = (roadX: number, side: -1 | 1) => roadX + side * ROAD_HALF / 2;
 
 /**
  * The sled window in the east fence (the 'sled' unlock): snowmobiles on the road buy fish in bulk. They come up the
@@ -171,17 +152,12 @@ const lane = (roadX: number, side: -1 | 1) => roadX + side * ROAD_HALF / 2;
  */
 const WIN1 = { x: 7.95, z: -1 };
 export const SLED = makeCounter({
-  price: FISH_PRICE.sled, maxQ: 3, spawnEvery: 7, patience: 55, want: [4, 8], enabled: false, isSled: true, icon: 'fish',
-  crowd: 'marketing', qPer: 0.5,
-  dropPos: V(6.55, FY, -1), cashPos: V(6.55, 0, 1.25), faceH: Math.PI,
+  key:'sled', ...windows.sled, enabled: false, isSled: true, icon: 'fish',
+  dropPos: V(6.55, FY, -1), cashPos: V(6.55, 0, 1.25),
   stockSlot: i => {
     const j = i % 6;
     return V(WIN1.x + ((j % 2) - 0.5) * 0.4, FY + 0.94 + Math.floor(i / 6) * 0.085, WIN1.z + (Math.floor(j / 2) - 1) * 0.42);
   },
-  slot: i => V(lane(ROAD1_X, -1), 0, -0.6 + i * 2.5),
-  spawn: () => V(lane(ROAD1_X, -1), 0, 32),
-  exit: () => [V(lane(ROAD1_X, -1), 0, -40)],
-  oncoming: [V(lane(ROAD1_X, 1), 0, -40), V(lane(ROAD1_X, 1), 0, 32)],
 }, 48);
 place(SLED, counterModel(2.2, 0.9, 0xF2B33D, WIN1.x, WIN1.z, Math.PI / 2), dropPad(SLED.dropPos!, '🚗'));
 
@@ -191,17 +167,12 @@ place(SLED, counterModel(2.2, 0.9, 0xF2B33D, WIN1.x, WIN1.z, Math.PI / 2), dropP
  * lane's traffic comes up it.
  */
 export const TAKEOUT = makeCounter({
-  price: SUSHI_PRICE.box, maxQ: 3, spawnEvery: 7, patience: 55, want: [3, 6], enabled: false, isSled: true, icon: 'box',
-  crowd: 'promo', qPer: 0.5,
-  cashPos: V(8.9, 0, KIOSK.z), faceH: 0,
+  key:'takeout', ...windows.takeout, enabled: false, isSled: true, icon: 'box',
+  cashPos: V(8.9, 0, KIOSK.z),
   stockSlot: i => {
     const j = i % 6;
     return V(KIOSK.x + ((j % 2) - 0.5) * 0.4, FY + 0.94 + Math.floor(i / 6) * 0.105, KIOSK.z + (Math.floor(j / 2) - 1) * 0.42);
   },
-  slot: i => V(lane(ROAD2_X, -1), 0, KIOSK.z - 0.4 - i * 2.5),
-  spawn: () => V(lane(ROAD2_X, -1), 0, -48),
-  exit: () => [V(lane(ROAD2_X, -1), 0, 48)],
-  oncoming: [V(lane(ROAD2_X, 1), 0, 48), V(lane(ROAD2_X, 1), 0, -48)],
 }, 24);
 place(TAKEOUT, counterModel(KIOSK.len, 0.8, 0xF2B33D, KIOSK.x, KIOSK.z, Math.PI / 2));
 
@@ -280,10 +251,11 @@ export const leaving: Customer[] = [];
 
 /** A customer for `C` at `at`, wanting `want` (none, for a driver going by). */
 const buyers=new Map<Entity,Customer>();
-function newCustomer(C: Counter, at: Vector3, want: number) {
+function newCustomer(C: Counter, actor:Entity) {
+  const want=actor.get(Order)!.want;
   const isSled = C.isSled;
   const g = isSled ? makeSled(pick(PARKAS), pick(PARKAS), crowd()) : new Person(pick(PARKAS), 'parka', crowd());
-  g.position.copy(at); scene.add(g);
+  scene.add(g);
   const bt = canvasTex(128, 128, (c, w, h) => drawBubble(c, w, h, want, 1, C.icon));
   const sp = new Sprite(new SpriteMaterial({ map: bt.tex, depthTest: false }));
   sp.scale.set(0.8, 0.8, 1); sp.position.set(0, isSled ? 2.0 : 1.75, 0); sp.renderOrder = 5; sp.visible = false;
@@ -291,35 +263,17 @@ function newCustomer(C: Counter, at: Vector3, want: number) {
   const mood = newMoodSprite(isSled ? 1.75 : 1.55);
   g.add(mood);
   const c: Customer = {
-    g, want, got: 0, h: isSled ? C.faceH : -Math.PI / 2, speed: isSled ? 5 : 2.4, isSled,
-    moving: false, arrived: false, queued: false, wait: 0, payT: 0, bubble: sp, bt, drawn: -1, mood, path: [], held: 0, stopped: false,
-    out: null,
+    g, want, got: 0, h: 0, speed: isSled ? 5 : 2.4, isSled,
+    moving: false, arrived: false, queued: false, wait: 0, payT: 0, bubble: sp, bt, drawn: -1, mood, held: 0, stopped: false,
+
     hands: new Holder(isSled
       // on the seat behind the driver, whichever way the sled is facing
       ? i => { const p = g.position, j = i % 2; return V(p.x + (j - 0.5) * 0.36, 0.66 + Math.floor(i / 2) * 0.105, p.z - Math.cos(c.h) * 0.52); }
-      : i => carrySlot(c, i), 12),
+      : i => carrySlot(c, i), 12, backpack(actor)),
   };
-  const actor = gameWorld().spawn(Order);
-  actor.get(Order)!.want = want;
   project(c, actor.get(Order)!);
   bindWalker(c, actor);
-  equip(gameWorld(), actor, c.hands.entity);
-  return c;
-}
-
-function spawnCustomer(C: Counter) {
-  const c=newCustomer(C,C.spawn(),randi(C.want[0],C.want[1]));
-  buyers.set(c.entity!,c);
-  C.stock.entity.get(Lineup)!.customers.push(c.entity!);
-}
-
-/** Now and then, a driver on the far lane going the other way: they drive on by without stopping at the counter. */
-function passBy(C: Counter, dt: number) {
-  if (!C.oncoming || (C.passT -= dt) > 0) return;
-  C.passT = rand(6, 16);
-  const [from, to] = C.oncoming, c = newCustomer(C, from, 0);
-  c.h = Math.atan2(to.x - from.x, to.z - from.z);
-  c.path = [to.clone()]; leaving.push(c);
+  buyers.set(actor,c);
 }
 
 /** Redraws the order bubble when the count or the patience ring has changed. */
@@ -331,232 +285,78 @@ function showOrder(C: Counter, c: Customer, left: number) {
   c.bt.tex.needsUpdate = true;
 }
 
-/** Bills for what a customer is holding fly onto the counter's cash stack. */
-function pay(C: Counter, c: Customer) {
-  const from = c.position!.clone(); from.y = 1;
-  // (in stage 3, the kiosk's takings are Mr. Fugu's rent, all or most of them)
-  const values = toTill(contents(c.hands.entity).map(item => item.value ?? C.price));
-  values.forEach((v, i) => {
-    const b = newBill(v); b.position.copy(from);
-    C.cash.receiveBill(b, 0.35 + i * 0.04, 1.0, 0.35);
-  });
-  if (values.length) { popText('+' + money(values.reduce((a, v) => a + v, 0)), C.cashPos); till(C.cashPos); glint(V(C.cashPos.x, FY + 0.5, C.cashPos.z)); }
-}
 
-function depart(C: Counter, c: Customer, stars?: number) {
-  if (stars !== undefined) { frontReview(stars); popStars(stars, c.position!); review(stars, c.position!); }
-  c.bubble.visible = false; c.mood.visible = false;
-  c.path = C.exit(); leaving.push(c);
-}
-
-// ---------- on the road ----------
-/**
- * A driver sees this far up the road, and stops for anything this far either side of them: half a sled and half a
- * person, so someone on the centre line stops both lanes, and drivers in the other lane go by.
- */
-const AHEAD=4.2;
-/** Every driver on the road: queuing, or on the way home. */
-const drivers = () => leaving.concat(...COUNTERS.map(C => C.queue)).filter(c => c.isSled);
-
-/**
- * Moves a customer towards `tgt`; returns true once there. Drivers stop for the player in the road ahead (on the
- * zebra crossing to her house, or anywhere else), and behind a driver who's stopped. Kept waiting by the player, a
- * driver beeps, then leans on the horn with an angry face, again and again, until the road's clear. If that doesn't
- * work, they get out and boop the player back onto the pavement.
- */
-function drive(c: Customer, tgt: XZ, dt: number) {
-  if (c.out) { getOut(c, c.out, dt); c.stopped = true; c.moving = false; return false; }
-  const going = c.isSled && Math.hypot(tgt.x - c.position!.x, tgt.z - c.position!.z) > 0.06;
-  // (not the player down in the cellar, under the road)
-  const byPlayer = going && !level.down && ahead(c.position!, tgt, playerPosition, AHEAD);
-  c.stopped = byPlayer || (going && drivers().some(o => o !== c && o.stopped && ahead(c.position!, tgt, o.position!, 2.8)));
-  if (!byPlayer) {
-    if (c.held) c.mood.visible = false;
-    c.held = 0;
-  } else {
-    const was = c.held;
-    c.held += dt;
-    if (was < 0.6 && c.held >= 0.6) honk(c.position!);
-    // past 2.5 seconds, a long angry blast every 2.2
-    const blasts = (t: number) => (t < 2.5 ? 0 : 1 + Math.floor((t - 2.5) / 2.2));
-    if (blasts(c.held) > blasts(was)) honk(c.position!, true);
-    c.mood.visible = c.held > 1.2;
-    if (c.mood.visible) c.mood.material = moodMat(c.held > 2.5 ? 'angry' : 'meh');
-    if (c.held >= BOOP_AT && !booping) c.out = outOfSeat(c);
-  }
-  if (c.stopped) { c.moving = false; return false; }
-  return moveEnt(c, tgt, dt);
-}
-
-// ---------- getting out ----------
-/** Kept waiting this long by the player in the road, a driver gets out to boop them off it. One at a time. */
-const BOOP_AT = 8;
-let booping: Customer | null = null;
-interface Out {
-  /** The driver, and where they are in the world (walked like anyone else). */
-  d: Person;
-  w: Walker;
-  step: 'out' | 'walk' | 'shove' | 'back' | 'in';
-  t: number;
-  /** The spot beside the sled they got out at, and the middle of the road. */
-  door: Vector3;
-  roadX: number;
-}
-
-/** The world spot `x` across and `z` along from the middle of a sled. */
-function onSled(c: Customer, x: number, z: number) {
-  const p = c.position!, cs = Math.cos(c.h), sn = Math.sin(c.h);
-  return V(p.x + x * cs + z * sn, 0, p.z - x * sn + z * cs);
-}
-const SEAT_Y = 0.28, SEAT_Z = 0.1;
-
-function outOfSeat(c: Customer): Out {
-  booping = c;
-  const d = c.g.children.find((o): o is Person => o instanceof Person)!;
-  // out on the side the player's on
-  const p = c.position!, q = playerPosition;
-  const side = (q.x - p.x) * Math.cos(c.h) - (q.z - p.z) * Math.sin(c.h) < 0 ? -1 : 1;
-  const w: Walker = { g: new Object3D(), h: c.h, speed: 3, moving: false };
-  w.g.position.copy(onSled(c, 0, SEAT_Z));
-  bindWalker(w);
-  const roadX = Math.abs(p.x - ROAD1_X) < Math.abs(p.x - ROAD2_X) ? ROAD1_X : ROAD2_X;
-  return { d, w, step: 'out', t: 0, door: onSled(c, side * 0.85, SEAT_Z), roadX };
-}
-
-/** Puts the driver where their walker is, on the ground (or at `y` on the sled), with their angry face over them. */
-function standAt(c: Customer, o: Out, y = groundY(o.w.position!) - c.position!.y) {
-  const p = c.position!, at = o.w.position!, dx = at.x - p.x, dz = at.z - p.z, cs = Math.cos(c.h), sn = Math.sin(c.h);
-  o.d.position.set(dx * cs - dz * sn, y, dx * sn + dz * cs);
-  o.d.rotation.y = o.w.h - c.h;
-  c.mood.position.set(o.d.position.x, o.d.position.y + 1.55 * o.d.style.height, o.d.position.z);
-  c.mood.visible = true; c.mood.material = moodMat('angry');
-}
-
-/** A hop between the seat and the spot beside the sled, `k` 0 to 1 of the way out. */
-function hopOut(c: Customer, o: Out, k: number) {
-  o.w.position!.lerpVectors(onSled(c, 0, SEAT_Z), o.door, k);
-  o.d.scale.setScalar((0.85 + 0.15 * k) * o.d.style.height);
-  const ground = groundY(o.door) - c.position!.y;
-  standAt(c, o, SEAT_Y + (ground - SEAT_Y) * k + Math.sin(Math.PI * k) * 0.25);
-}
-
-/**
- * Out of the sled, over to the player, a shove that hops them back onto the pavement on their side of the road,
- * back to the sled and in again. If the player gets off the road on their own first, the driver goes back.
- */
-function getOut(c: Customer, o: Out, dt: number) {
-  const q = playerPosition;
-  o.t += dt;
-  if (o.step === 'out') {
-    hopOut(c, o, Math.min(1, o.t / 0.3));
-    if (o.t >= 0.3) { o.step = 'walk'; o.t = 0; }
-  } else if (o.step === 'walk') {
-    if (Math.abs(q.x - o.roadX) > ROAD_HALF + 0.2 || player.booped) { o.step = 'back'; return; }
-    const at = o.w.position!, d = Math.max(0.01, Math.hypot(q.x - at.x, q.z - at.z));
-    const near = moveEnt(o.w, { x: q.x + (at.x - q.x) / d * 0.55, z: q.z + (at.z - q.z) / d * 0.55 }, dt);
-    animPerson(o.d, o.w.moving, dt, false);
-    standAt(c, o);
-    if (near) { o.step = 'shove'; o.t = 0; o.w.h = Math.atan2(q.x - at.x, q.z - at.z); standAt(c, o); }
-  } else if (o.step === 'shove') {
-    // arms back, then out
-    const k = o.t / 0.2;
-    o.d.arms.forEach(a => { a.rotation.x = k < 1 ? 0.5 * k : -1.6; });
-    if (k >= 1 && o.t - dt < 0.2) {
-      const side = Math.sign(q.x - o.roadX) || Math.sign(q.x - o.w.position!.x) || -1;
-      player.h = Math.atan2(o.w.position!.x - q.x, o.w.position!.z - q.z);
-      hop({ x: o.roadX + side * (ROAD_HALF + 0.5), z: q.z });
-      boop(q);
-      popText('Boop!', q);
-    }
-    if (o.t >= 0.55) { o.step = 'back'; o.t = 0; }
-  } else if (o.step === 'back') {
-    const there = moveEnt(o.w, o.door, dt);
-    animPerson(o.d, o.w.moving, dt, false);
-    standAt(c, o);
-    if (there) { o.step = 'in'; o.t = 0; }
-  } else {
-    hopOut(c, o, Math.max(0, 1 - o.t / 0.3));
-    if (o.t >= 0.3) {
-      o.d.position.set(0, SEAT_Y, SEAT_Z); o.d.rotation.y = 0;
-      o.d.legs.forEach(l => { l.rotation.x = 0; });
-      o.d.arms.forEach(a => { a.rotation.x = -1.1; });
-      c.mood.position.set(0, 1.75, 0); c.mood.visible = false;
-      o.w.entity!.destroy();
-      c.out = null; c.held = 0; booping = null;
-    }
-  }
-}
-
-/** The heading from one spot to another: queuers face the one ahead of them. */
-const facing = (from: XZ, to: XZ) => Math.atan2(to.x - from.x, to.z - from.z);
-
-/** While a scene holds the world (Mr. Fugu's): those already on their way finish, but nobody new comes, nobody passes
- *  by on the road, and nobody waiting loses patience. */
 export const calm = gameWorld().get(Calm)!;
-
-export function updCounter(C: Counter, dt: number) {
-  if (!C.enabled) return;
-  if (!calm.on) C.spawnT -= dt;
-  // marketing brings customers in faster and lets the queue grow longer
-  if (C.spawnT <= 0 && C.queue.length < C.maxQ + Math.floor(mods[C.crowd] * C.qPer)) {
-    C.spawnT = C.spawnEvery * rand(.7, 1.3) / demand() / boost(C.crowd);
-    spawnCustomer(C);
-  }
-  if (!calm.on) passBy(C, dt);
-  queueTurn(gameWorld(),C.stock.entity,dt,calm.on,
-   (e,i)=>drive(buyers.get(e)!,C.slot(i),dt),(e,i)=>{
+const byKey = { counter:C1, sled:SLED, takeout:TAKEOUT };
+export const traffic = createTraffic(gameSession(),player.entity!,{
+  counter:C1.stock.entity, sled:SLED.stock.entity, takeout:TAKEOUT.stock.entity,
+  walkCash:C1.cash.entity, sledCash:SLED.cash.entity, boxCash:TAKEOUT.cash.entity,
+},{
+  spawned(key,e){newCustomer(byKey[key],e);},
+  queue(key,e,i,left){
     const c=buyers.get(e)!;
-    if (c.arrived) { c.h = i === 0 || C.isSled ? C.faceH : facing(C.slot(i), C.slot(i - 1)); }
-    const left = 1 - c.wait / C.patience;
     c.bubble.visible = i === 0 && c.arrived && c.got < c.want;
-    if (c.bubble.visible) showOrder(C, c, left);
-    if (c.held) return; // held up on the road: drive() shows how they feel about it
+    if (c.bubble.visible) showOrder(byKey[key], c, left);
+    if (c.held) return;
     c.mood.visible = i > 0 && c.queued && left < 0.5;
     if (c.mood.visible) c.mood.material = moodMat(left < 0.25 ? 'angry' : 'meh');
-  });
-  tickLine(gameWorld(),C.stock.entity,dt,C.patience,
-    (item,_pack,actor)=>buyers.get(actor)!.hands.drawArrival(item),
-    (actor,left,expired)=>{
-      const c=buyers.get(actor)!;
-      pay(C,c);
-      buyers.delete(actor);
-      depart(C,c,expired?1:starsFor(left));
-    });
-
-}
-
-/**
- * Closes the stage 1 counters for good (the restaurant is replacing them). Whoever is queuing pays for what they're
- * holding and goes home without a review. Their meshes stay up, for the stage-up to take down.
- */
-export function closeMarket() {
-  for (const C of [C1, SLED]) {
-    C.enabled = false;
-    for(const e of C.stock.entity.get(Lineup)!.customers.splice(0)){
-      const c=buyers.get(e)!;
-      pay(C,c);buyers.delete(e);depart(C,c);
+  },
+  moved(item,e){buyers.get(e)?.hands.drawArrival(item);},
+  blocked(e,was,held){
+    const c=buyers.get(e)!;
+    if(was<0.6&&held>=0.6)honk(c.position!);
+    const blasts = (t: number) => (t < 2.5 ? 0 : 1 + Math.floor((t - 2.5) / 2.2));
+    if(blasts(held)>blasts(was))honk(c.position!,true);
+    c.mood.visible=held>1.2;
+    if(c.mood.visible)c.mood.material=moodMat(held>2.5?'angry':'meh');
+  },
+  driver(e,dt){
+    const c=buyers.get(e)!, driver=e.get(Driver);
+    const d=c.g.children.find((o):o is Person=>o instanceof Person);
+    if(!d)return;
+    if(!driver){
+      d.position.set(0,0.28,0.1);d.rotation.y=0;d.scale.setScalar(0.85*d.style.height);
+      d.legs.forEach(l=>{l.rotation.x=0;});
+      d.arms.forEach(a=>{a.rotation.x=-1.1;});
+      c.mood.position.set(0,1.75,0);c.mood.visible=false;return;
     }
-  }
-}
-
-/** Takes what's left on the closed counters (landed fish and bills) to hand over to the restaurant. */
-export function marketLeftovers() {
-  return {
-    fillets: [...C1.stock.drainEntities(), ...SLED.stock.drainEntities()],
-    bills: [...C1.cash.drainEntities(), ...SLED.cash.drainEntities()],
-  };
-}
-
-export function updLeaving(dt: number) {
-  for (let i = leaving.length - 1; i >= 0; i--) {
-    const c = leaving[i];
-    if (drive(c, c.path[0], dt)) c.path.shift();
-    if (!c.path.length) {
-      scene.remove(c.g); c.hands.retire(); c.entity!.destroy(); c.bt.tex.dispose(); c.bubble.material.dispose();
-      leaving.splice(i, 1);
+    const {at,k,h,step,t}=driver;
+    const p=c.position!,dx=at.x-p.x,dz=at.z-p.z,cs=Math.cos(c.h),sn=Math.sin(c.h);
+    const ground=groundY(at)-p.y;
+    const y=0.28+(ground-0.28)*k+Math.sin(Math.PI*k)*0.25;
+    d.position.set(dx*cs-dz*sn,y,dx*sn+dz*cs);
+    d.rotation.y=h-c.h;
+    d.scale.setScalar((0.85+0.15*k)*d.style.height);
+    if(step==='walk'||step==='back')animPerson(d,driver.moving,dt,false);
+    if(step==='shove')d.arms.forEach(a=>{a.rotation.x=t<0.2?0.5*t/0.2:-1.6;});
+    c.mood.position.set(d.position.x,y+1.55*d.style.height,d.position.z);
+    c.mood.visible=true;c.mood.material=moodMat('angry');
+  },
+  shoved(){boop(playerPosition);popText('Boop!',playerPosition);},
+  leaving(key,e,receipt,stars){
+    const C=byKey[key],c=buyers.get(e)!;
+    if(receipt?.total){
+      const from=c.position!.clone();from.y=1;
+      C.cash.drawBills(receipt,from);
+      popText('+'+money(receipt.total),C.cashPos);till(C.cashPos);glint(V(C.cashPos.x,FY+0.5,C.cashPos.z));
     }
-  }
-}
+    if(stars!==undefined){popStars(stars,c.position!);review(stars,c.position!);}
+    c.bubble.visible=false;c.mood.visible=false;leaving.push(c);
+  },
+  retired(e){
+    const c=buyers.get(e)!;
+    scene.remove(c.g);c.bt.tex.dispose();c.bubble.material.dispose();
+    buyers.delete(e);leaving.splice(leaving.indexOf(c),1);
+  },
+});
+export function updCounter(C:Counter,dt:number){traffic.turn(C.key,dt);}
+export function closeMarket(){traffic.close('counter');traffic.close('sled');}
+export const updLeaving=traffic.leave;
+export const marketStores = {
+  counter: C1.stock.entity, sled: SLED.stock.entity,
+  walkCash: C1.cash.entity, sledCash: SLED.cash.entity,
+};
+export function marketLeftovers() { return drainMarket(marketStores); }
 
 /** Facing, walk animation and carried items for every customer. */
 export function postCustomers(dt: number) {

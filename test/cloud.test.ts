@@ -541,3 +541,43 @@ describe('showing on the scoreboards', () => {
     expect($('boardsNote').textContent).toBe('');
   });
 });
+
+it.each(['takeover', 'local save', 'account change', 'logout', 'stop'])('drops a delayed read after %s', async reason => {
+  const remote = await otherGame(555);
+  const { g, c, reload } = await start({ money: 0 });
+  g.saveMod.startAutosave();
+  let resume!: (save: { data: string; savedAt: number }) => void;
+  vi.spyOn(h.backend, 'read').mockImplementationOnce(() => new Promise(resolve => { resume = resolve; }));
+  await signIn(c);
+  await vi.waitFor(() => expect(resume).toBeDefined());
+  if (reason === 'takeover') {
+    const next = JSON.stringify({ ...JSON.parse(local()), money: 9999 });
+    localStorage.setItem(SAVE_KEY, next);
+    window.dispatchEvent(new StorageEvent('storage', { key: SAVE_KEY, newValue: next }));
+  } else if (reason === 'local save') {
+    g.wallet.money = 9999;
+    g.saveMod.save();
+  } else if (reason === 'account change') fake.cb!({ uid: 'new', name: 'New' });
+  else if (reason === 'logout') fake.cb!(null);
+  else (await import('../src/ecs/session')).gameSession().stop();
+  const expected = local();
+  resume({ data: remote, savedAt: 1000 });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(local()).toEqual(expected);
+  expect(reload).not.toHaveBeenCalled();
+  expect(fake.store.has('u1')).toBe(false);
+  expect(link()?.uid).toBe(reason === 'account change' ? 'new' : 'u1');
+});
+
+it('rechecks the local save after a conflict decision', async () => {
+  fake.store.set('u1', { data: await otherGame(900), savedAt: 1000 });
+  const { g, c, reload } = await start({ money: 800 });
+  await signIn(c);
+  await vi.waitFor(() => expect($('cloudPick').hidden).toBe(false));
+  g.wallet.money = 9999;
+  g.saveMod.save();
+  $('cloudPick').querySelector<HTMLElement>('[data-keep="cloud"]')!.click();
+  await vi.waitFor(() => expect(c.cloud.state).toBe('idle'));
+  expect(JSON.parse(local()).money).toBe(9999);
+  expect(reload).not.toHaveBeenCalled();
+});

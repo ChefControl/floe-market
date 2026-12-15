@@ -756,6 +756,29 @@ describe('the kitchen, by hand', () => {
     expect(F().lines.rice.m[0].items.every(p => p < 0.2)).toBe(true);
   });
 
+  it('does not lose a ready item or overfill a full pack when all replacement slots are reserved', async () => {
+    const { g, plan, fight, at, F } = await ring();
+    const machine = F().lines.rice.m[0];
+    const capacity = fight.MACH.rice[0].cap;
+    machine.items = Array(capacity).fill(1);
+    while (g.player.back.hasRoom()) g.player.back.put(g.items.newRice());
+    const carried = g.player.back.n;
+    machine.coming = 1;
+    at(plan.machinePad('rice', 0));
+    const { cellarWork } = await import('../src/cellarHands');
+    cellarWork(g.player.position!, 1 / 60);
+    expect(g.player.back.count('rice')).toBe(carried);
+    expect(machine.items).toHaveLength(capacity);
+    machine.coming = 0;
+    cellarWork(g.player.position!, 1 / 60);
+    expect(g.player.back.n).toBe(carried);
+    expect(g.player.back.incoming).toBe(1);
+    const { updFlights } = await import('../src/holder');
+    updFlights(0.25);
+    expect(g.player.back.count('rrice')).toBe(1);
+    expect(machine.items).toHaveLength(capacity);
+  });
+
   it('one spot works every rack, moving along to the middle of the row as more are built', async () => {
     const { g, plan, fight, at, F } = await ring();
     const back = g.player.back;

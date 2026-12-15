@@ -102,17 +102,20 @@ export function charge(
   payments(w).debit(amount);
   t.paid += amount;
   try {
-    observed?.();
     if (t.paid === t.cost) {
       complete();
       if (done !== undefined && t.paid === t.cost) t.done = true;
     }
   } catch (error) {
+    // Some adapters finish the unlock before publishing their notifications.
+    // Once committed, an observer failure must not refund an active upgrade.
+    if (t.done && !done) throw error;
     wallet.money = prior;
     t.paid = paid;
     if (done !== undefined) t.done = done;
     throw error;
   }
+  observed?.();
 }
 
 export const hitWindow = (T: number) => 0.12 + ((0.28 - 0.12) * (T - 0.5)) / (1.15 - 0.5);

@@ -299,6 +299,32 @@ describe('the blackjack table', () => {
     g.run(0.8 + STOOD);
     expect($('bjMsg').textContent).toBe('21 beats 18: you win $50!');
   });
+  it('keeps the live hand and pays once even when the panel is hidden or replaced', async () => {
+    const g = await table(100, [c(10), c(9)], [c(10), c(7)]);
+    const { gameWorld } = await import('../src/ecs/session');
+    const { Casino } = await import('../src/ecs/casino');
+    const state = gameWorld().get(Casino)!.blackjack;
+    click('#deal');
+    const panel = $('blackjack');
+    panel.hidden = true;
+    g.run(DEALT);
+    expect(state.seat.open).toBe(true);
+    expect(state.round!.phase).toBe('player');
+    const replacement = panel.cloneNode(true) as HTMLElement;
+    replacement.hidden = true;
+    panel.replaceWith(replacement);
+    g.run(GRACE + 1);
+    expect(state.round!.phase).toBe('player');
+    expect(g.wallet.money).toBe(75);
+    walkAway(g);
+    g.run(GRACE + 1);
+    expect(state.round!.phase).toBe('done');
+    expect(g.wallet.money).toBe(125);
+    replacement.replaceWith(panel);
+    g.run(1);
+    expect(g.wallet.money).toBe(125);
+  });
+
   it('holds the hand for a player who walks away mid-hand, then stands and settles if they stay away', async () => {
     const g = await table(100, [c(10), c(9)], [c(10), c(7)]);
     click('#deal');
