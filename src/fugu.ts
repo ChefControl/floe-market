@@ -15,18 +15,18 @@ const HATCH_THIS_COUNT        = 7;
 const UPDATE_OPEN_THRESHOLD_2 = 0.1;
 
 const COAT       = 0xC49A5A;
-const  COAT_DARK = 0x9C7840;
-const  TROUSERS  = 0x2C3A47;
+const COAT_DARK = 0x9C7840;
+const TROUSERS  = 0x2C3A47;
 const FISH       = 0xEBD38E;
-const  BELLY     = 0xFFF6E0;
-const  SPOT      = 0x8A6A3A;
-const  SPINE     = 0xF6E7B4;
-const  FIN       = 0xD9B866;
-const  LIPS      = 0xF08A7E;
+const BELLY     = 0xFFF6E0;
+const SPOT      = 0x8A6A3A;
+const SPINE     = 0xF6E7B4;
+const FIN       = 0xD9B866;
+const LIPS      = 0xF08A7E;
 const HAT        = 0x2E2B33;
-const  BAND      = 0xA8322D;
-const  GOLD      = 0xF2C14E;
-const  SHADES    = 0x15181D;
+const BAND      = 0xA8322D;
+const GOLD      = 0xF2C14E;
+const SHADES    = 0x15181D;
 
 const HEAD_R = 0.3;
 // How much bigger his head gets when he puffs up.
@@ -198,7 +198,7 @@ this.head.add(ball);
         for (let i = 0; i < FUGU_HEAD_COUNT; i++)
         {
             const lat  = -0.75 + (i % 6) * 0.25;
-            const  lon = (i * 2.399) % (Math.PI * 2) - Math.PI;
+            const lon = (i * 2.399) % (Math.PI * 2) - Math.PI;
 
             if (Math.abs(lon) < FUGU_LON_THRESHOLD && lat > -0.45)
             {
@@ -325,7 +325,7 @@ addChain();
         this.glintT = Math.max(0, this.glintT - dt);
         this.puff += (this.puffTo - this.puff) * Math.min(1, dt * 12);
         const puff2   = this.puff;
-        const  scale2 = 1 + PUFF * puff2;
+        const scale2 = 1 + PUFF * puff2;
         this.head.scale.setScalar(scale2);
 
         const placeVoice = () =>
@@ -363,7 +363,7 @@ const want = this.voice > 0 ? 0.5 - 0.5 * Math.cos(this.jaw) : 0;
         this.pick.rotation.z = 1.25 + Math.sin(this.time * 3) * 0.12 - 0.15 * open2;
         // (peeking from under the lid, he keeps his head still: only the faintest of it)
         const model = this.staring ? 0.15 : 1;
-        const  sway = this.steady ? 0.2 : 1;
+        const sway = this.steady ? 0.2 : 1;
         const tilt  = this.talking ? Math.sin(this.time * 2.6) * 0.09 * model * (this.steady ? 0.5 : 1) : 0;
         this.head.rotation.set((this.nod * 0.12 - 0.04 * puff2) * model + this.gaze, Math.sin(this.time * 1.3) * 0.08 * model * sway, tilt);
         const jitter = this.shakeT > 0 ? Math.sin(this.time * 90) * 0.035 : 0;
@@ -395,7 +395,7 @@ placeWant();
 }
 
 const OPEN   = 1.1;
-const  DEEP  = 2.6;
+const DEEP  = 2.6;
 const boards = canvasTex(128, 256, (context, width, height) =>
 {
     context.fillStyle = '#5A3A24';
@@ -465,7 +465,7 @@ export class Hatch extends Group
         const winner = 1.15;
         // the shaft, and the hole into it (drawn after the world: renderOrder 1 marks it, 2 draws through it)
         const mark   = new Mesh(new PlaneGeometry(OPEN, OPEN), markMat);
-        const  clear = new Mesh(new PlaneGeometry(OPEN, OPEN), clearMat);
+        const clear = new Mesh(new PlaneGeometry(OPEN, OPEN), clearMat);
 
         const addAddShaft = () =>
 {
@@ -539,8 +539,8 @@ addAddShaft();
         this.add(this.lid);
         // (its plank clear of the ladder's top, at the hole's far edge)
         const LW  = winner - 0.12;
-        const  LD = winner - 0.38;
-        const  LZ = 0.12;
+        const LD = winner - 0.38;
+        const LZ = 0.12;
         put(this.lift, mesh({ geo: G.box, material: 0x8A5A36, x: 0, y: -0.03, z: LZ, cast: true })).scale.set(LW, 0.06, LD);
 
         for (const x of [-0.25, 0, 0.25])

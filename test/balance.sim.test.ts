@@ -14,7 +14,7 @@ describe.runIf(process.env.SIM)('balance', () =>
             ring:    { sparred: false, practice: true, quiet: true },
         } : undefined);
         const minutes = Number(process.env.SIM_MINUTES ?? 60);
-        const  env2   = process.env;
+        const env2   = process.env;
 
         // (the cellar's played without its looks, the same game many times faster: headless.ts; SIM_FULL=1 draws it all)
         if (ring && env2.SIM_FULL !== '1')
@@ -66,9 +66,9 @@ describe.runIf(process.env.SIM)('balance', () =>
             for (const end of ends)
             {
                 const to     = at(end.t);
-                const  model = Math.max(1e-6, (to.t - from.t) / 60);
+                const model = Math.max(1e-6, (to.t - from.t) / 60);
                 const ls     = books.locals.filter(local => local.t > from.t && local.t <= to.t);
-                const  avg   = (callback: (left2: typeof ls[0]) => number) => (ls.length ? ls.reduce((total, left2) => total + callback(left2), 0) / ls.length : 0);
+                const avg   = (callback: (left2: typeof ls[0]) => number) => (ls.length ? ls.reduce((total, left2) => total + callback(left2), 0) / ls.length : 0);
                 log(`  ${end.id.replace('beat ', '').padEnd(12)} ${mmss(to.t - from.t).padStart(5)}  ${String(Math.round((to.bowls - from.bowls) / model)).padStart(5)}  ${String(Math.round((to.spent - from.spent) / model)).padStart(5)}  ${String(Math.round(to.money / 1000)).padStart(6)}  ${String(Math.round((to.idle - from.idle) / (model * 60) * 100)).padStart(3)}%` +
           `   ${String(ls.length).padStart(2)} × ${String(Math.round(avg(left2 => left2.crowd))).padStart(3)} fans, ${Math.round(avg(left2 => left2.fed / left2.crowd) * 100)}% fed, ${Math.round(avg(left2 => left2.left))} left`);
                 from = to;
@@ -82,7 +82,7 @@ describe.runIf(process.env.SIM)('balance', () =>
 
         log(`\nEVERY MINUTE: money, earned in that minute, rating, stage${ring ? '; seconds of it stood by the pot, and of those with the pot unable to cook' : ''}`);
         let last   = 0;
-        let  lastS = samples[0];
+        let lastS = samples[0];
 
         for (const sample of samples.filter((_, i) => i % 6 === 5))
         {
@@ -93,8 +93,8 @@ describe.runIf(process.env.SIM)('balance', () =>
         }
 
         const restaurant2 = game.restaurant;
-        const  rc         = game.rice;
-        const  pl         = game.player;
+        const rc         = game.rice;
+        const pl         = game.player;
         log(`\nEND STATE: arms fish ${pl.back.count('fish')} rice ${pl.back.count('rice')} (cap ${pl.back.cap}), pile ${game.stations.pile.count2}, ` +
       `tray ${restaurant2.fishTray.count2}, pot ${restaurant2.ricePot.count2}, stack ${rc.fieldStack.count2}, ripe ${rc.field.cells.filter(cell => cell.grow >= 1 && !cell.taken).length}, ` +
       `register ${restaurant2.register.count2}, chefs ${restaurant2.sushi.chefs.map(chef => chef.state).join('/')}, belt ${restaurant2.sushi.slots.filter(Boolean).length}, ` +

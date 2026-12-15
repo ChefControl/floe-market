@@ -144,7 +144,7 @@ describe('upgrade looks', () =>
     {
         const game                      = await loadGame({ money: 1e9 });
         const { view }                  = game.stage;
-        const  focus                    = view.focus.clone();
+        const focus                    = view.focus.clone();
         const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
         game.run(0.05);
         game.shop.buyMod('marketing');

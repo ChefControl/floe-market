@@ -43,7 +43,7 @@ describe('presents for her', () =>
         g.run(0.3);
         g.placePlayer(0, 0);
         const paid   = presents.PRESENT.paid;
-        const  money = g.wallet.money;
+        const money = g.wallet.money;
         expect(paid).toBeGreaterThan(0);
         g.run(10);
         expect([presents.presents.n, presents.PRESENT.paid, g.wallet.money]).toEqual([2, paid, money]);

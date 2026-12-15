@@ -71,9 +71,9 @@ for (const text2 of scale.plain)
     // the states, side by side: ok, busy (faded), broke (greyed, the price kept), locked (🔒 and what opens it)
     const states  = el('div', 'k-row');
     const ok      = btn('k-plain', '🐡 10');
-    const  busy   = btn('k-plain', '🐡 10');
-    const  broke  = btn('k-plain', '🐡 400');
-    const  locked = btn('k-plain', 'Grill');
+    const busy   = btn('k-plain', '🐡 10');
+    const broke  = btn('k-plain', '🐡 400');
+    const locked = btn('k-plain', 'Grill');
     state(busy, 'busy');
     state(broke, 'broke');
     state(locked, 'locked', 'Beat Dobu');

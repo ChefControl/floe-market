@@ -9,10 +9,10 @@ const KEY = 'floe-market-kofi';
 export const NUDGE_AFTER = 10 * 60;
 
 const WIN_W  = 520;
-const  WIN_H = 760;
+const WIN_H = 760;
 
 const gear     = document.getElementById('gear')!;
-const  menu    = document.getElementById('settings')!;
+const menu    = document.getElementById('settings')!;
 const bannerEl = document.getElementById('banner')!;
 
 // Seconds played so far, or -1 once the nudge is done with (shown, or the link was used).
@@ -58,7 +58,7 @@ link?.addEventListener('click', event =>
     done();
     openSettings({ open: false });
     const left = window.screenX + (window.outerWidth - WIN_W) / 2;
-    const  top = window.screenY + (window.outerHeight - WIN_H) / 2;
+    const top = window.screenY + (window.outerHeight - WIN_H) / 2;
     const win  = window.open(link.href, 'kofi', `popup=yes,width=${WIN_W},height=${WIN_H},left=${Math.round(left)},top=${Math.round(top)}`);
 
     if (win)

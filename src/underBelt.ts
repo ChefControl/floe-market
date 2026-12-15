@@ -7,13 +7,13 @@ const RUBBER_TOP_THRESHOLD = 0.5;
 const SEND_WAITING_LENGTH  = 40;
 
 const STEEL       = 0x5E676E;
-const  STEEL_DARK = 0x33393D;
-const  HOLE       = 0x0B0C0D;
-const  ROLLER     = 0x6C7378;
-const  BRASS      = 0xB8923A;
+const STEEL_DARK = 0x33393D;
+const HOLE       = 0x0B0C0D;
+const ROLLER     = 0x6C7378;
+const BRASS      = 0xB8923A;
 
 const BELT  = { w: 0.48, top: 0.075 };
-const  HOOD = { w: 0.7, h: 0.38, d: 0.62 };
+const HOOD = { w: 0.7, h: 0.38, d: 0.62 };
 
 let cheekGeo: ExtrudeGeometry | null = null;
 const cheek                          = () => cheekGeo ??= (() =>
@@ -31,9 +31,9 @@ const cheek                          = () => cheekGeo ??= (() =>
 })();
 
 const DIP      = 0.18;
-const  TILE    = 1;
-const  CLEAT   = 0.22;
-const  cleatAt = new Matrix4();
+const TILE    = 1;
+const CLEAT   = 0.22;
+const cleatAt = new Matrix4();
 
 export interface Stretch { from: number; to: number; up?: boolean; down?: boolean; rise?: number }
 
@@ -92,9 +92,9 @@ function rubberTex()
 function rubberTop(run: number)
 {
     const boxGeometry = G.box.clone();
-    const  uv         = boxGeometry.getAttribute('uv');
-    const  pos        = boxGeometry.getAttribute('position');
-    const  nor        = boxGeometry.getAttribute('normal');
+    const uv         = boxGeometry.getAttribute('uv');
+    const pos        = boxGeometry.getAttribute('position');
+    const nor        = boxGeometry.getAttribute('normal');
 
     for (let i = 0; i < uv.count; i++)
     {
@@ -135,7 +135,7 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
     const tex = rubberTex().clone();
     tex.needsUpdate = true;
     const rubberMat = new MeshLambertMaterial({ map: tex });
-    const  steelMat = new MeshLambertMaterial({ color: STEEL });
+    const steelMat = new MeshLambertMaterial({ color: STEEL });
 
     const hood = (point: Group, hz: number, back: 1 | -1) =>
     {
@@ -184,7 +184,7 @@ const cleats: { cl: InstancedMesh; len: number; run: number }[] = [];
         {
             // (each going round on its own: out of sight under the rollers between the ends)
             const factor = moved * len / run;
-            const  loop  = cl.count * CLEAT;
+            const loop  = cl.count * CLEAT;
 
             for (let i = 0; i < cl.count; i++)
             {
@@ -199,15 +199,15 @@ const cleats: { cl: InstancedMesh; len: number; run: number }[] = [];
     const parts = stretches.map(stretch =>
     {
         const point   = at(stretch.from);
-        const  run    = stretch.to - stretch.from;
-        const  rise   = stretch.rise ?? 0;
-        const  group2 = new Group();
+        const run    = stretch.to - stretch.from;
+        const rise   = stretch.rise ?? 0;
+        const group2 = new Group();
         group2.position.set(point.x, y, point.z);
         group2.rotation.y = point.ry;
         group.add(group2);
         // (a climbing stretch's belt tilted up along it, its hoods and legs standing level)
         const tilt = new Group();
-        const  len = Math.hypot(run, rise);
+        const len = Math.hypot(run, rise);
         tilt.rotation.x = -Math.atan2(rise, run);
         group2.add(tilt);
 
@@ -290,7 +290,7 @@ for (const z of [0.02, len - 0.02])
     }));
     type Rider = { d: number; mush: boolean; leave: number; off: (mush: boolean) => void };
     const riders: Rider[]   = [];
-    const  waiting: Rider[] = [];
+    const waiting: Rider[] = [];
 
     const dip = (distance: number) =>
     {
@@ -370,7 +370,7 @@ for (const rider2 of riders)
                 }
 
                 const point = at(rider2.d);
-                const  on   = stretches.find(stretch => rider2.d >= stretch.from && rider2.d <= stretch.to);
+                const on   = stretches.find(stretch => rider2.d >= stretch.from && rider2.d <= stretch.to);
                 const up    = on?.rise ? on.rise * (rider2.d - on.from) / (on.to - on.from) : 0;
                 scale3.o.position.set(point.x, y + ride + up - factor * 0.25, point.z);
                 scale3.o.rotation.y = point.ry;

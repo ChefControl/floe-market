@@ -234,8 +234,8 @@ function gongHall()
     }
 
     const audio  = audioContext()!;
-    const  count = Math.floor(audio.sampleRate * 4.5);
-    const  ir    = audio.createBuffer(2, count, audio.sampleRate);
+    const count = Math.floor(audio.sampleRate * 4.5);
+    const ir    = audio.createBuffer(2, count, audio.sampleRate);
 
     for (let ch = 0; ch < 2; ch++)
     {
@@ -271,7 +271,7 @@ const GONG_PARTIALS = [[1, 0.16, 6.5, 0.01], [1.48, 0.1, 5.2, 0.01], [2.02, 0.08
 export function gong(at: XZ & { y: number })
 {
     const sends: [AudioNode, number][] | undefined = audioContext() ? [[gongHall(), 0.55]] : undefined;
-    const  F0                                      = 73;
+    const F0                                      = 73;
 
     for (const [factor, value, distance, first] of GONG_PARTIALS)
     {
@@ -416,7 +416,7 @@ export function shipHorn({ at, long = true }: { at: XZ; long?: boolean })
     }
 
     const sends: [AudioNode, number][] = [[waterEcho(), 0.35]];
-    const  hold                        = long ? 1.4 : 0.35;
+    const hold                        = long ? 1.4 : 0.35;
 
     for (const [item, value] of [[110, 0.08], [130.8, 0.065]])
     {
@@ -431,8 +431,8 @@ let brass: PeriodicWave | null = null;
 onAudio(() =>
 {
     const count = 14;
-    const  re   = new Float32Array(count + 1);
-    const  im   = new Float32Array(count + 1);
+    const re   = new Float32Array(count + 1);
+    const im   = new Float32Array(count + 1);
 
     for (let index = 1; index <= count; index++)
     {
@@ -452,13 +452,13 @@ function waterEcho()
     }
 
     const audio  = audioContext()!;
-    const  count = Math.floor(audio.sampleRate * 2.6);
-    const  ir    = audio.createBuffer(2, count, audio.sampleRate);
+    const count = Math.floor(audio.sampleRate * 2.6);
+    const ir    = audio.createBuffer(2, count, audio.sampleRate);
 
     for (let ch = 0; ch < 2; ch++)
     {
         const values = ir.getChannelData(ch);
-        const  slap  = Math.floor(audio.sampleRate * (0.32 + ch * 0.03));
+        const slap  = Math.floor(audio.sampleRate * (0.32 + ch * 0.03));
         let lp       = 0;
 
         for (let i = 0; i < count; i++)

@@ -95,7 +95,7 @@ async function start({ out = false, save = { money: 50, tiles: bought('pack') } 
     fake.signedIn = false;
     const game    = await loadGame(save);
     const cloud2  = await import('../src/cloud');
-    const  report = await import('../src/report');
+    const report = await import('../src/report');
     cloud2.initCloud();
     report.initReports();
     elementById('gear').click(); // the settings, where the row is
@@ -295,7 +295,7 @@ describe('reporting a bug or an idea', () =>
         {
             const canvas = elementById('game');
 
-            const  lose = () =>
+            const lose = () =>
             {
                 canvas.dispatchEvent(new Event('webglcontextlost'));
                 canvas.dispatchEvent(new Event('webglcontextrestored'));

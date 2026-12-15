@@ -54,7 +54,7 @@ export function startDemo()
     forgetLessons();
     forgetHold();
     const uRLSearchParams = new URLSearchParams(location.search);
-    const  cellar         = uRLSearchParams.has('cellar');
+    const cellar         = uRLSearchParams.has('cellar');
 
     if (uRLSearchParams.has('shame'))
     {
@@ -72,11 +72,11 @@ export function startDemo()
 
     // (&chips=0 is broke, as coming down from the buy-in leaves you)
     const character = uRLSearchParams.get('chips');
-    const  chips    = Math.max(0, character !== null && character !== '' && Number.isFinite(Number(character)) ? Number(character) : 2_000);
-    const  beaten   = Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0));
+    const chips    = Math.max(0, character !== null && character !== '' && Number.isFinite(Number(character)) ? Number(character) : 2_000);
+    const beaten   = Math.max(0, Math.floor(Number(uRLSearchParams.get('beaten')) || 0));
     const south     = uRLSearchParams.has('south');
-    const  full     = cellar && uRLSearchParams.has('full');
-    const  stuck    = cellar && uRLSearchParams.has('stuck');
+    const full     = cellar && uRLSearchParams.has('full');
+    const stuck    = cellar && uRLSearchParams.has('stuck');
 
     // (?upto=ID: Floe Sushi's upgrades after ID still to buy)
     const collectMap = (): string[] =>
@@ -96,7 +96,7 @@ export function startDemo()
 function drawUpto()
 {
 const sushi: string[] = collectMap();
-    const  upto           = cellar ? -1 : sushi.indexOf(uRLSearchParams.get('upto') ?? '');
+    const upto           = cellar ? -1 : sushi.indexOf(uRLSearchParams.get('upto') ?? '');
     const toBuy           = (time: { id: string; stage: number }) => upto >= 0 && time.stage === 2 && sushi.indexOf(time.id) > upto;
 
     const chooseRing = () =>

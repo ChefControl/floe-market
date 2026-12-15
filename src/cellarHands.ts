@@ -26,7 +26,7 @@ const at   = (point: XZ, pad: Pad) => d2xz(point, pad) < pad.r * pad.r;
 function machineHere(point: XZ): { k: Ing; i: number } | null
 {
     let best: { k: Ing; i: number } | null = null;
-    let  bd                                = Infinity;
+    let bd                                = Infinity;
 
     for (const ing2 of inPot())
     {
@@ -35,7 +35,7 @@ function machineHere(point: XZ): { k: Ing; i: number } | null
         for (let i = 0; i < fight; i++)
         {
             const pad       = machinePad(ing2, i, fight);
-            const  distance = d2xz(point, pad);
+            const distance = d2xz(point, pad);
 
             if (distance < pad.r * pad.r && distance < bd)
             {
@@ -53,8 +53,8 @@ const REACH = 1.6;
 function machinesNear(point: XZ, here: { k: Ing; i: number })
 {
     const { k }          = here;
-    const  fight         = currentFight().lines[k].n;
-    const  out: number[] = [];
+    const fight         = currentFight().lines[k].n;
+    const out: number[] = [];
 
     for (let i = 0; i < fight; i++)
     {
@@ -86,7 +86,7 @@ function binSpare()
     }
 
     const mesh    = player.back.takeKind(READY[ing2])!;
-    const  vector = KITCHEN_BINS[0];
+    const vector = KITCHEN_BINS[0];
     fly({ object: mesh, toFn: () => V(vector.x, vector.y + 0.8, vector.z), dur: 0.28, arc: 0.6, done: () => scene.remove(mesh) });
 
     if (clunk <= 0)
@@ -294,10 +294,10 @@ export function cellarTip(point: XZ): TipContent | null
     if (here)
     {
         const { k, i }     = here;
-        const  machineKind = mach(k);
-        const  fight       = currentFight().lines[k].m[i];
+        const machineKind = mach(k);
+        const fight       = currentFight().lines[k].m[i];
         const ready        = fight ? doneCount(k, fight) : 0;
-        const  going       = k === 'mush' ? 0 : (fight?.items.length ?? 0) - ready;
+        const going       = k === 'mush' ? 0 : (fight?.items.length ?? 0) - ready;
 
         return { name: `${machineKind.name} ${i + 1} ${ICON[k]}`, desc: `${ready} ready${k === 'mush' ? '' : ` · ${going} in`} · ${machineKind.cap} per ${machineKind.time} s` };
     }

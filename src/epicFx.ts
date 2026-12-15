@@ -5,8 +5,8 @@ const ON_WATCH_THRESHOLD = 0.5;
 export const epicFx = { watch: 0 };
 const el            = document.getElementById('epic');
 const lines         = el?.querySelector<HTMLElement>('.lines');
-const  flash        = el?.querySelector<HTMLElement>('.flash');
-const  words        = el?.querySelector<HTMLElement>('.words');
+const flash        = el?.querySelector<HTMLElement>('.flash');
+const words        = el?.querySelector<HTMLElement>('.words');
 const lessMotion    = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
 
 const state = { lines: 0, linesT: 0, flash: 0, black: false, impact: 0, text: '', textT: 0, textFor: 0, spin: 0 };
@@ -67,7 +67,7 @@ export function updEpic(dt: number)
     }
 
     const watch2 = epicFx.watch;
-    const  calm  = lessMotion.matches;
+    const calm  = lessMotion.matches;
     state.linesT = Math.max(0, state.linesT - dt);
     const ln = state.linesT > 0 ? state.lines * Math.min(1, state.linesT * 4) : 0;
     state.flash = Math.max(0, state.flash - dt * 5);

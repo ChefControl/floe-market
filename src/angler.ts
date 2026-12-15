@@ -17,7 +17,7 @@ const put = <Item extends Object3D>(parent: Object3D, model: Item) =>
 };
 
 const UP      = new Vector3(0, 1, 0);
-const  FRONT  = new Vector3(0, 0, 1);
+const FRONT  = new Vector3(0, 0, 1);
 const glowing = (color: number, emissive: number, opacity = 1) =>
     new MeshLambertMaterial({ color, emissive, emissiveIntensity: 1, transparent: opacity < 1, opacity });
 
@@ -31,17 +31,17 @@ const smooth = new SphereGeometry(1, 36, 22);
 const DOT = apart(() => new SphereGeometry(1, 6, 4), dice(0xD07));
 
 const SKIN       = 0x667C90;
-const  DARK      = 0x4A5D71;
-const  BELLY     = 0xD3DAD8;
-const  LIP       = 0x56697D;
-const  MOUTH     = 0x231820;
-const  FRECKLE   = 0xB4C6D3;
+const DARK      = 0x4A5D71;
+const BELLY     = 0xD3DAD8;
+const LIP       = 0x56697D;
+const MOUTH     = 0x231820;
+const FRECKLE   = 0xB4C6D3;
 const SHIRT      = 0xF3EFE6;
-const  VEST      = 0x7E2236;
-const  VEST_DARK = 0x5A1726;
-const  BOW       = 0x1D1A22;
-const  GARTER    = 0xB0303F;
-const  GOLD      = 0xE8B94A;
+const VEST      = 0x7E2236;
+const VEST_DARK = 0x5A1726;
+const BOW       = 0x1D1A22;
+const GARTER    = 0xB0303F;
+const GOLD      = 0xE8B94A;
 
 // ---------- his head's shape: a sleek skull, and a broad pale chin jutting a little out under it ----------
 interface Egg { c: Vector3; r: Vector3 }
@@ -58,10 +58,10 @@ function reach(egg: Egg, angle: number, y: number)
     }
 
     const sine     = Math.sin(angle);
-    const  cosine  = Math.cos(angle);
+    const cosine  = Math.cos(angle);
     const start    = (sine / egg.r.x) ** 2 + (cosine / egg.r.z) ** 2;
-    const  end2    = -2 * cosine * egg.c.z / egg.r.z ** 2;
-    const  colors  = (egg.c.z / egg.r.z) ** 2 - right;
+    const end2    = -2 * cosine * egg.c.z / egg.r.z ** 2;
+    const colors  = (egg.c.z / egg.r.z) ** 2 - right;
     const distance = end2 * end2 - 4 * start * colors;
 
     return distance < 0 ? 0 : (-end2 + Math.sqrt(distance)) / (2 * start);
@@ -70,9 +70,9 @@ function reach(egg: Egg, angle: number, y: number)
 function skin(angle: number, y: number, out = 0)
 {
     const t1     = reach(SKULL, angle, y);
-    const  t2    = reach(CHIN, angle, y);
-    const  egg   = t1 >= t2 ? SKULL : CHIN;
-    const  time  = Math.max(t1, t2);
+    const t2    = reach(CHIN, angle, y);
+    const egg   = t1 >= t2 ? SKULL : CHIN;
+    const time  = Math.max(t1, t2);
     const point  = new Vector3(Math.sin(angle) * time, y, Math.cos(angle) * time);
     const vector = new Vector3((point.x - egg.c.x) / egg.r.x ** 2, (point.y - egg.c.y) / egg.r.y ** 2, (point.z - egg.c.z) / egg.r.z ** 2).normalize();
 
@@ -82,10 +82,10 @@ function skin(angle: number, y: number, out = 0)
 function tube({ parent, material: model, pts, r0, r1, seg = 18, radial = 6, cast = false }: { parent: Object3D; material: number | MeshLambertMaterial; pts: Vector3[]; r0: number; r1: number; seg?: number; radial?: number; cast?: boolean })
 {
     const curve    = new CatmullRomCurve3(pts);
-    const  geo     = new TubeGeometry(curve, seg, 1, radial, false);
+    const geo     = new TubeGeometry(curve, seg, 1, radial, false);
     const pos      = geo.attributes.position;
-    const  vector  = new Vector3();
-    const  vector2 = new Vector3();
+    const vector  = new Vector3();
+    const vector2 = new Vector3();
 
     for (let i = 0; i <= seg; i++)
     {
@@ -135,7 +135,7 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
 {
     const hood   = new Hood({ coat: VEST, lapel: VEST_DARK, shirt: SHIRT, hand: SKIN });
     const second = hood.body;
-    const  kids  = second.children;
+    const kids  = second.children;
     // a waistcoat over a shirt: shirt shoulders, a shirt collar, shirt sleeves and cuffs
     (kids[1] as Mesh).material = mat(SHIRT);
     (kids[4] as Mesh).material = mat(SHIRT);
@@ -169,7 +169,7 @@ for (const first of hood.arms)
 
     // the waistcoat's buttons, two welt pockets, and the watch chain draped from a button into the right-hand pocket
     const vz  = (y: number) => (0.22 + (0.9 - y) / 0.6 * 0.08) * 1.05;
-    const  vx = (y: number) => (0.22 + (0.9 - y) / 0.6 * 0.08) * 1.12;
+    const vx = (y: number) => (0.22 + (0.9 - y) / 0.6 * 0.08) * 1.12;
 
     const facet   = (first2: number) => Math.cos(Math.PI / 10) / Math.cos(((first2 % (Math.PI / 5)) + Math.PI / 5) % (Math.PI / 5) - Math.PI / 10);
     const onVest  = (angle: number, y: number, out = 0) => new Vector3(Math.sin(angle) * (vx(y) * facet(angle) + out), y, Math.cos(angle) * (vz(y) * facet(angle) + out));
@@ -224,8 +224,8 @@ const smileY = (first2: number) => 0.205 + 0.05 * Math.abs(first2 / 1.1) ** 2.6 
     for (let i = 0; i < ANGLER_FANGS_COUNT; i++)
     {
         const first2    = -0.74 + 1.48 * i / 8;
-        const  { p, n } = skin(first2, smileY(first2) - 0.02, 0.005);
-        const  len      = 0.026;
+        const { p, n } = skin(first2, smileY(first2) - 0.02, 0.005);
+        const len      = 0.026;
         const dir       = UP.clone().multiplyScalar(0.92).addScaledVector(n, 0.3).normalize();
         fangs.push(aimed({ geo: G.cone, at: p.clone().addScaledVector(dir, len / 2), dir, scale: [0.0068, len, 0.0068] }));
     }
@@ -237,7 +237,7 @@ const smileY = (first2: number) => 0.205 + 0.05 * Math.abs(first2 / 1.1) ** 2.6 
     {
         const pts  = [skin(scale3 * 0.02, 0.268, -0.006).p, skin(scale3 * 0.22, 0.262, 0.008).p, skin(scale3 * 0.5, 0.262, 0.016).p, skin(scale3 * 0.78, 0.275, 0.04).p];
         const end  = pts[3];
-        const  out = new Vector3(scale3, 0, 0.3).normalize();
+        const out = new Vector3(scale3, 0, 0.3).normalize();
         pts.push(end.clone().addScaledVector(out, 0.045).add(new Vector3(0, 0.03, 0)), end.clone().addScaledVector(out, 0.04).add(new Vector3(0, 0.07, -0.005)), end.clone().addScaledVector(out, 0.015).add(new Vector3(0, 0.075, 0.0)));
         tube({ parent: group, material: DARK, pts, r0: 0.022, r1: 0.008, seg: 30, radial: 7 });
         put(group, mesh({ geo: G.sphere, material: DARK, ...positionAt(pts[pts.length - 1].toArray()) })).scale.setScalar(0.0105);
@@ -257,7 +257,7 @@ const smileY = (first2: number) => 0.205 + 0.05 * Math.abs(first2 / 1.1) ** 2.6 
     for (const scale4 of [-1, 1])
     {
         const radius    = 0.072;
-        const  { p, n } = skin(scale4 * 0.38, 0.385, 0);
+        const { p, n } = skin(scale4 * 0.38, 0.385, 0);
         const { e, up } = eye({ object: group, scale: scale4, at: p.addScaledVector(n, -0.45 * radius), radius, lid: scale4 > 0 ? -0.1 : -0.02 });
         lids.push(up);
         // a brow: a ridge laid right along the top of his lid (the right one cocked up a little at its outer end)

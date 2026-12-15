@@ -34,9 +34,9 @@ export interface Fish {
 const FISH_BOX = { x0: -15, x1: 6, z0: -16, z1: -7.6 };
 
 const SWIM_Y    = 0.04;
-const  SWIM_BOB = 0.03;
-const  DIP_Y    = -0.16;
-const  DIP_NEAR = 1.0;
+const SWIM_BOB = 0.03;
+const DIP_Y    = -0.16;
+const DIP_NEAR = 1.0;
 
 function underDeck(vector: Vector3)
 {
@@ -82,12 +82,12 @@ export function updFish(dt: number, time: number)
         {
             fish3.h += Math.sin(time * 0.7 + fish3.sp * 10) * dt * 0.9;
             const point   = fish3.g.position;
-            const  second = FISH_BOX;
+            const second = FISH_BOX;
 
             if (point.x < second.x0 || point.x > second.x1 || point.z < second.z0 || point.z > second.z1)
             {
                 const cx   = (second.x0 + second.x1) / 2;
-                const  cz  = (second.z0 + second.z1) / 2;
+                const cz  = (second.z0 + second.z1) / 2;
                 const want = Math.atan2(cz - point.z, cx - point.x);
                 fish3.h += Math.sin(want - fish3.h) * dt * 3;
             }
@@ -125,7 +125,7 @@ export interface Line {
 }
 
 export const REACH   = 0.22;
-export const  FLIGHT = 0.6;
+export const FLIGHT = 0.6;
 interface Hook {
     f:      Fish;
     rope:   Mesh | null;
@@ -155,7 +155,7 @@ export const pileHasRoom = () => pile.count2 + filletsInProgress() + 3 <= pile.c
 export function nearestFish(from: XZ): Fish | null
 {
     let best: Fish | null = null;
-    let  bd               = 1e9;
+    let bd               = 1e9;
 
     for (const fish3 of fish)
     {
@@ -204,7 +204,7 @@ function rodLine(count: number): Line & { busy: boolean }
             }
 
             const slack  = Math.max(0, (other - 0.3) / 0.4);
-            const  since = other * FLIGHT;
+            const since = other * FLIGHT;
             lay({ geometry: geo, from, to: fp, hang: { sag: 0.5 * slack * slack, wave: 0.05 * Math.exp(-since / 0.07) * Math.cos(since * 70), phase: -Math.PI / 2, floor: lineFloor } });
 
             return true;
@@ -377,7 +377,7 @@ addHook2();
         const left = landed[i];
         left.t += dt;
         const progress = Math.min(1, left.t / 0.26);
-        const  squash  = 1 - 0.3 * (1 - progress) ** 2 * Math.cos(progress * Math.PI * 2.5);
+        const squash  = 1 - 0.3 * (1 - progress) ** 2 * Math.cos(progress * Math.PI * 2.5);
         left.f.g.scale.set(1, squash, 1 + (1 - squash) * 0.6);
 
         if (progress >= 1)
@@ -425,9 +425,9 @@ if (!chopper.cur && chopper.queue.length)
 
     chopper.t += dt;
     const each    = 0.42 / boost('training') / CUTS.length;
-    const  i      = Math.min(CUTS.length - 1, Math.floor(chopper.t / each));
+    const i      = Math.min(CUTS.length - 1, Math.floor(chopper.t / each));
     const x       = chopTop.x + CUTS[i];
-    const  factor = Math.min(1, (chopper.t - i * each) / each);
+    const factor = Math.min(1, (chopper.t - i * each) / each);
     // the cleaver moves over the next cut and comes down through it
     blade.position.set(x, BLADE_Y - Math.sin(factor * Math.PI) * 0.36, CHOP.z);
     cur2.g.position.copy(chopTop);

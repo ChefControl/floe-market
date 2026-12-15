@@ -33,8 +33,8 @@ const ICONS: Record<OrderIcon, { draw: (context: CanvasRenderingContext2D) => vo
 };
 
 const ICON_K = 0.8;
-const  GAP   = 6;
-const  ROOM  = 72;
+const GAP   = 6;
+const ROOM  = 72;
 
 function balloon(context: CanvasRenderingContext2D, width: number, height: number)
 {
@@ -85,9 +85,9 @@ function pair(context: CanvasRenderingContext2D, icon: OrderIcon, label: string)
     context.textBaseline = 'alphabetic';
     const textMetrics = context.measureText(label);
     const iw          = bw * ICON_K;
-    const  tw         = textMetrics.actualBoundingBoxLeft + textMetrics.actualBoundingBoxRight;
+    const tw         = textMetrics.actualBoundingBoxLeft + textMetrics.actualBoundingBoxRight;
     const wide        = iw + GAP + tw;
-    const  factor     = Math.min(1, ROOM / wide);
+    const factor     = Math.min(1, ROOM / wide);
     context.save();
     context.translate(64 - wide * factor / 2, 58);
     context.scale(factor, factor);

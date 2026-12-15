@@ -5,12 +5,12 @@ const STEPS = 64;
 function curve(vector: Vector3[], factor: number)
 {
     const j         = 1 - factor;
-    const  width    = [j * j * j, 3 * factor * j * j, 3 * factor * factor * j, factor * factor * factor];
-    const  distance = [-j * j, j * j - 2 * factor * j, 2 * factor * j - factor * factor, factor * factor];
+    const width    = [j * j * j, 3 * factor * j * j, 3 * factor * factor * j, factor * factor * factor];
+    const distance = [-j * j, j * j - 2 * factor * j, 2 * factor * j - factor * factor, factor * factor];
     let x           = 0;
-    let  z          = 0;
-    let  dx         = 0;
-    let  dz         = 0;
+    let z          = 0;
+    let dx         = 0;
+    let dz         = 0;
     vector.forEach((point, i) =>
     {
         x += width[i] * point.x;

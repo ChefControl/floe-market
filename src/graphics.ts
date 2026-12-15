@@ -12,7 +12,7 @@ export const gfx = { quality: 'high' as Quality, choice: 'auto' as Choice, picke
 try
 {
     const label  = localStorage.getItem(KEY);
-    const  first = localStorage.getItem(AUTO_KEY);
+    const first = localStorage.getItem(AUTO_KEY);
 
     if (isQuality(label))
     {
@@ -105,19 +105,19 @@ export function lowAfterLoss()
 }
 
 const SETTLE = 3;
-const  SPAN  = 2;
+const SPAN  = 2;
 
 const BAR = {
     high: { fps: 50, p95: 0.025, p99: 0.05 },
     low:  { fps: 25, p95: 0.05, p99: Infinity },
 };
 const BAD  = 4;
-const  OF  = 5;
+const OF  = 5;
 let settle = SETTLE;
-let  span  = 0;
+let span  = 0;
 
 const times: number[]   = [];
-const  looks: boolean[] = [];
+const looks: boolean[] = [];
 
 function watchAgain()
 {

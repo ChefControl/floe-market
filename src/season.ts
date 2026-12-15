@@ -13,7 +13,7 @@ export type Season = 'winter' | 'spring' | 'summer' | 'fall';
 export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'fall'];
 
 export const SEASON_LEN = 300;
-export const  BLEND     = 6;
+export const BLEND     = 6;
 
 export const season  = { i: 0, t: 0, k: 1, from: 0 };
 export const current = () => SEASONS[season.i];
@@ -74,7 +74,7 @@ export const onSeason = (callback: () => void) =>
 };
 
 const first   = new Color();
-const  second = new Color();
+const second = new Color();
 
 export function mix(swatch: Swatch, out: Color)
 {
@@ -94,8 +94,8 @@ function paint()
 }
 
 const SPREAD  = 16;
-const  TOP    = 10;
-const  FLAKES = 900;
+const TOP    = 10;
+const FLAKES = 900;
 
 const SKY: Record<Season, { n: number; c: number; size: number; fall: number; sway: number }> = {
     winter: { n: 900, c: 0xFFFFFF, size: 0.16, fall: 1.4, sway: 0.5 },
@@ -147,7 +147,7 @@ function updWeather(dt: number, at: XZ, clear: number)
 {
     time += dt;
     const half   = season.k < HALF_SEASON_K_THRESHOLD;
-    const  scale = SKY[SEASONS[half ? season.from : season.i]];
+    const scale = SKY[SEASONS[half ? season.from : season.i]];
     const factor = (half ? 1 - season.k * 2 : season.k * 2 - 1) * (1 - clear);
     flakeMat.opacity = 0.9 * factor;
     weather.visible = scale.n > 0 && factor > UPD_WEATHER_FACTOR_THRESHOLD;
@@ -163,7 +163,7 @@ function updWeather(dt: number, at: XZ, clear: number)
     const roofs = shelters.filter(shelter2 => shelter2.on());
 
     const indoors    = roofs.find(shelter2 => over(shelter2, at.x, at.z));
-    const  position2 = camera.position;
+    const position2 = camera.position;
     flakeGeo.setDrawRange(0, scale.n);
 
     advancePosition2();
@@ -203,9 +203,9 @@ for (let i = 0; i < scale.n; i++)
 
 // ---------- the HUD chip ----------
 const chip     = document.getElementById('season')!;
-const  chipIc  = document.getElementById('seasonIc')!;
+const chipIc  = document.getElementById('seasonIc')!;
 const chipName = document.getElementById('seasonName')!;
-const  chipBar = document.getElementById('seasonBar')!;
+const chipBar = document.getElementById('seasonBar')!;
 let shownPct   = -1;
 
 function showChip()

@@ -53,13 +53,13 @@ const DUSK = {
 const NIGHT   = { bg: 0x0B1426, sky: 0x4A5A86, grd: 0x14161F, sun: 0xA8BCFF, hemi: 0.4, sunI: 0.36, off: V(-4, 15, -9), glow: 1.0 };
 const lerp    = (first: number, second: number, factor: number) => first + (second - first) * factor;
 const dayC    = new Color();
-const  duskC  = new Color();
-const  nightC = new Color();
+const duskC  = new Color();
+const nightC = new Color();
 
 const tone = ({ day, dusk, factor, out }: { day: Swatch; dusk: Swatch; factor: number; out: Color }) => out.lerpColors(mix(day, dayC), mix(dusk, duskC), factor);
 
 let mood   = 0;
-let  night = 0;
+let night = 0;
 
 function setMood(factor: number)
 {
@@ -182,7 +182,7 @@ export function setLevel(down: boolean)
 }
 
 const FOOT  = LADDER_FOOT;
-const  DOCK = V(HATCH_AT.x, FY, HATCH_AT.z + 1.2);
+const DOCK = V(HATCH_AT.x, FY, HATCH_AT.z + 1.2);
 
 export function goBelow()
 {
@@ -192,10 +192,10 @@ export function goBelow()
 }
 
 const HATCH_R                                                = 0.55;
-const  LINGER                                                = 0.4;
+const LINGER                                                = 0.4;
 let hop: { t: number; down: boolean; moved: boolean } | null = null;
-let  linger                                                  = 0;
-let  armed                                                   = true;
+let linger                                                  = 0;
+let armed                                                   = true;
 
 function climb(down: boolean)
 {
@@ -290,16 +290,16 @@ const ease = (factor: number) => factor < EASE_FACTOR_THRESHOLD ? 2 * factor * f
 const back = (factor: number) =>
 {
     const c1  = 1.70158;
-    const  c3 = c1 + 1;
+    const c3 = c1 + 1;
 
     return 1 + c3 * Math.pow(factor - 1, 3) + c1 * Math.pow(factor - 1, 2);
 };
 
 const clamp01 = (factor: number) => Math.min(1, Math.max(0, factor));
 const OUT_DUR = 0.45;
-const  IN_DUR = 0.55;
-const  END    = 6.6;
-const  END3   = 6.2;
+const IN_DUR = 0.55;
+const END    = 6.6;
+const END3   = 6.2;
 
 function setScale(object: Object3D, scale2: number, axis: Axis)
 {

@@ -13,9 +13,9 @@ import { wallet } from './wallet';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('eddie');
-const  msg        = elementById('eddieMsg');
-const  odds       = elementById('eddieOdds');
-const  shake      = elementById('eddieFix') as HTMLButtonElement;
+const msg        = elementById('eddieMsg');
+const odds       = elementById('eddieOdds');
+const shake      = elementById('eddieFix') as HTMLButtonElement;
 const cuts        = [...panel.querySelectorAll<HTMLButtonElement>('[data-cut]')];
 
 let cut       = 1;
@@ -35,8 +35,8 @@ const riskColour = (color: number) => RISK[color - 1];
 function refresh()
 {
     const boss  = nextBoss();
-    const  on   = fixOn();
-    const  busy = !boss || !!currentFight().rush || !!on;
+    const on   = fixOn();
+    const busy = !boss || !!currentFight().rush || !!on;
     msg.textContent = 'Fix a fight';
     msg.hidden = false;
     odds.hidden = true;

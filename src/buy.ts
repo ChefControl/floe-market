@@ -4,9 +4,9 @@ import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 
 const btn       = document.getElementById('buy')!;
-const  reminder = document.getElementById('buyHint')!;
+const reminder = document.getElementById('buyHint')!;
 const tip       = document.getElementById('tip')!;
-const  cash     = document.getElementById('cash')!;
+const cash     = document.getElementById('cash')!;
 let touch       = false;
 
 export const touchBuy = () => touch;

@@ -16,7 +16,7 @@ describe('opening the restaurant', () =>
     {
         const game                                                    = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
         const { C1, SLED }                                            = game.counters;
-        const  { sushi, ricePot, register, STARTER_RICE, sushiStock } = game.restaurant;
+        const { sushi, ricePot, register, STARTER_RICE, sushiStock } = game.restaurant;
         game.runUntil(() => (C1.queue[0]?.hands.count2 ?? 0) > 0);
         const customer = C1.queue[0];
         expect(sushi.built).toBe(false);
@@ -32,7 +32,7 @@ describe('opening the restaurant', () =>
         expect(ricePot.count2).toBe(STARTER_RICE); // a delivery of rice, on its way
         game.run(2.5);
         const ss     = sushiStock();
-        const  boxes = game.counters.TAKEOUT.stock.count2;
+        const boxes = game.counters.TAKEOUT.stock.count2;
         expect(ss.fish + ss.plates + boxes).toBe(3 - customer.got + 2); // everything left on the counters, as fish or made up
         expect(game.cashAt({ cash: register })).toBe(12 + 6 + customer.got * 4);
         expect(game.rating.reviews).toHaveLength(0); // closing up isn't the customers' fault
@@ -116,7 +116,7 @@ describe('restaurant upgrades', () =>
     {
         const game         = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 2, rice: 2 });
         const { sushi }    = game.restaurant;
-        const  { TAKEOUT } = game.counters;
+        const { TAKEOUT } = game.counters;
         sushi.spawnT = Infinity;
         TAKEOUT.maxQ = 0;
         game.unlocks.applyUnlock({ id: 'seats' });

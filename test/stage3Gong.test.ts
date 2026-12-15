@@ -111,7 +111,7 @@ describe('the gong', () =>
     {
         await ring({ level: 0 });
         const { renderer } = await import('../src/render');
-        const  portraits   = await import('../src/portraits');
+        const portraits   = await import('../src/portraits');
         // (a renderer that can draw off the screen and read it back, as a real one can)
         const shots: number[] = [];
         Object.assign(renderer, {
@@ -165,7 +165,7 @@ describe('the gong', () =>
     {
         const { fight, gong } = await ring({ level: 0 });
         const boss            = fight.BOSSES[0];
-        const  at             = (turned: number, count?: number) => gong.verdict({ boss, forecast2: { boss, turned, worst: null, at: 0 }, crowd2: count });
+        const at             = (turned: number, count?: number) => gong.verdict({ boss, forecast2: { boss, turned, worst: null, at: 0 }, crowd2: count });
         // a crowd of 220: 111 beat him
         expect([134, 133, 111, 110, 95, 94, 67, 66, 0].map(time => at(time, 220))).toEqual(
             ['win', 'likelywin', 'likelywin', 'maybe', 'maybe', 'likelylose', 'likelylose', 'lose', 'lose']);
@@ -333,7 +333,7 @@ describe('the finishers', () =>
     const down = (rikishiModel: import('../src/rikishi').RikishiModel, color: typeof import('../src/cellar')) =>
     {
         const vector = rikishiModel.hips.getWorldPosition(new Vector3());
-        const  rg    = makeRing({ top: color.RING_TOP, half: color.RING_HALF, radius: color.RING_R, steps: color.PIT_STEPS });
+        const rg    = makeRing({ top: color.RING_TOP, half: color.RING_HALF, radius: color.RING_R, steps: color.PIT_STEPS });
 
         return vector.y - color.CY - rg.ground(vector.x - color.RING.x, vector.z - color.RING.z) < 0.45;
     };
@@ -451,7 +451,7 @@ describe('the gong during a local fight', () =>
         const { g, plan, fight, at, F } = await ring();
         g.runUntil(() => F().bout.phase === 'fight' && F().bout.t > 4, 50);
         const count = F().bout.n;
-        const  t0   = F().t;
+        const t0   = F().t;
         at(plan.GONG_PAD);
         g.press('e');
         g.run(0.05);
@@ -470,7 +470,7 @@ describe('the gong during a local fight', () =>
         expect(F().rush).toBeNull();
         g.runUntil(() => !!F().rush, 6);
         const took  = F().t - t0;
-        const  want = fight.LANDS + (fight.BOUT.pay - fight.LANDS) / fight.HURRY;
+        const want = fight.LANDS + (fight.BOUT.pay - fight.LANDS) / fight.HURRY;
         expect(Math.abs(took - want)).toBeLessThan(0.3);
         expect(took).toBeLessThan(fight.BOUT.pay);
         // then he walks in, banner and all, and his rush starts from the top

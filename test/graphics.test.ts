@@ -115,7 +115,7 @@ describe('graphics', () =>
         };
 
         const before = vertices(chef);
-        const  tall  = toque();
+        const tall  = toque();
         expect(tall).toHaveLength(2);
         choose('low');
         expect(vertices(chef)).toBeLessThan(before);
@@ -321,7 +321,7 @@ describe('Potato', () =>
         const sizes = async (other: 'potato' | 'low' | 'high') =>
         {
             const game = await loadWith(other);
-            const  out = new Set<number>();
+            const out = new Set<number>();
             game.render.scene.traverse(object =>
             {
                 const mesh = object as Mesh;
@@ -367,7 +367,7 @@ describe('Potato', () =>
             };
 
             const before  = shapes();
-            const  baking = vi.spyOn(Build.prototype, 'mesh');
+            const baking = vi.spyOn(Build.prototype, 'mesh');
             givePresents({ count: 3, silent: true });
             givePresents({ count: 1 });
             const baked = baking.mock.calls.length;
@@ -377,7 +377,7 @@ describe('Potato', () =>
         };
 
         const high    = await pile('high');
-        const  potato = await pile('potato');
+        const potato = await pile('potato');
         expect(high.kept).toBe(2); // the pile, and the newest popping in
         expect(potato.kept).toBe(0);
         // (baked all the same, so the scenery's dice roll as they would on High)
@@ -391,9 +391,9 @@ describe('Potato', () =>
         const baked = (scene: Object3D) =>
         {
             let all          = 0;
-            let  empty       = 0;
-            let  hooked      = 0;
-            let  emptyHooked = 0;
+            let empty       = 0;
+            let hooked      = 0;
+            let emptyHooked = 0;
             scene.traverse(object =>
             {
                 if (!(object instanceof Mesh && object.userData.baked))
@@ -402,7 +402,7 @@ describe('Potato', () =>
                 }
 
                 const none  = !object.geometry.attributes.position.count;
-                const  hook = object.onBeforeShadow !== Mesh.prototype.onBeforeShadow
+                const hook = object.onBeforeShadow !== Mesh.prototype.onBeforeShadow
           || object.onAfterShadow !== Mesh.prototype.onAfterShadow;
                 all++;
 

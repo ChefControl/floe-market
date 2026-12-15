@@ -82,7 +82,7 @@ function gulls()
 function chirps(at: XZ)
 {
     const count = 2 + Math.floor(rnd() * 3);
-    const  item = between(2600, 3400);
+    const item = between(2600, 3400);
 
     for (let i = 0; i < count; i++)
     {
@@ -113,13 +113,13 @@ export function updAmbience()
 
     // down in the cellar, nothing from up in the world: not the sea, the sky or the restaurant's diners
     const season = current();
-    const  dusk  = stage.n >= 2;
-    const  out   = level.down ? 0 : 1;
-    const  dry   = (1 - rainIntensity()) * out;
+    const dusk  = stage.n >= 2;
+    const out   = level.down ? 0 : 1;
+    const dry   = (1 - rainIntensity()) * out;
     // the sea, wave after wave, and a soft wash as each one breaks
     const sea    = nearSea() * out;
-    const  width = swell();
-    const  group = gust();
+    const width = swell();
+    const group = gust();
     glide(beds.sea.g.gain, 0.22 * sea * width, 0.25);
     glide(beds.wash.g.gain, 0.3 * sea * Math.max(0, width - 0.75), 0.2);
     // the wind, in gusts, a little higher as it blows harder: from the low wind over to the high one, as loud all along
@@ -138,7 +138,7 @@ glide(activeBeds.gust.g.gain, wind * Math.sin(group * Math.PI / 2), 0.8);
     glide(activeBeds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
 
     const entry   = stage.n === ENTRY_STAGE_N_VALUE ? ring.excite : 0;
-    const  factor = ringHears();
+    const factor = ringHears();
 
     // the recorded murmur of the crowd, once it's loaded, louder as they're worked up (and the rumble under it quieter)
     if (stage.n === UPD_AMBIENCE_STAGE_N_VALUE)
@@ -154,7 +154,7 @@ glide(activeBeds.gust.g.gain, wind * Math.sin(group * Math.PI / 2), 0.8);
     glide(activeBeds.ring.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (murmur ? 0.08 + 0.1 * entry : 0.22 + 0.3 * entry) * factor : 0, 0.25);
     // (the synthesised voices, till it is: higher as they're worked up, from the hubbub over to the shouts)
     const voices = stage.n === VOICES_STAGE_N_VALUE && !murmur ? 0.08 * entry * entry * factor : 0;
-    const  up    = Math.min(1, entry) * Math.PI / 2;
+    const up    = Math.min(1, entry) * Math.PI / 2;
     glide(activeBeds.voices.g.gain, voices * Math.cos(up), 0.2);
     glide(activeBeds.shouts.g.gain, voices * Math.sin(up), 0.2);
     glide(activeBeds.cicadas.g.gain, season === 'summer' ? 0.03 * dry : 0, 1.5);

@@ -23,7 +23,7 @@ describe('the crowd', () =>
         const people    = Array.from({ length: 60 }, crowd);
         expect(random).not.toHaveBeenCalled();
         const women = people.filter(point => point.woman);
-        const  men  = people.filter(point => !point.woman);
+        const men  = people.filter(point => !point.woman);
         expect(women.length).toBeGreaterThan(15);
         expect(men.length).toBeGreaterThan(15);
 
@@ -125,9 +125,9 @@ describe('the crowd', () =>
         const { crowd, DRESSES } = await wardrobe();
         const people             = Array.from({ length: 20 }, crowd);
         const woman              = people.find(point => point.woman)!;
-        const  man               = people.find(point => !point.woman)!;
+        const man               = people.find(point => !point.woman)!;
         const her                = new Person(DRESSES[0], 'fancy', woman);
-        const  him               = new Person(SUITS[0], 'fancy', man);
+        const him               = new Person(SUITS[0], 'fancy', man);
         const pearls             = (person: Person) => person.worn().some(piece => piece.geo.type === 'TorusGeometry' && hex(piece) === 0xF8F4EC);
         const shirt              = (person: Person) => person.worn().some(piece => piece.geo.type === 'BoxGeometry' && hex(piece) === 0xFFFFFF);
         expect(pearls(her) && !shirt(her)).toBe(true);

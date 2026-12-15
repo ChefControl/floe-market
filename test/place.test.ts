@@ -23,8 +23,8 @@ const right = (object: Object3D) => expect(near(object.matrixWorld, truth(object
 function tree()
 {
     const root  = new Group();
-    const  mid  = new Group();
-    const  leaf = new Mesh(new BoxGeometry());
+    const mid  = new Group();
+    const leaf = new Mesh(new BoxGeometry());
     root.name = 'root';
     mid.name = 'mid';
     leaf.name = 'leaf';
@@ -86,7 +86,7 @@ describe('placing what shows (render.ts place)', () =>
     {
         const { root, mid, leaf } = fresh();
         const at                  = render.placementPass();
-        const  before             = leaf.matrixWorld.clone();
+        const before             = leaf.matrixWorld.clone();
         let built                 = 0;
         const compose             = Matrix4.prototype.compose;
 
@@ -273,7 +273,7 @@ describe('placing what shows (render.ts place)', () =>
     {
         const { mid } = fresh();
         const object  = new Object3D();
-        const  want   = () => new Matrix4().multiplyMatrices(mid.matrixWorld, object.matrix);
+        const want   = () => new Matrix4().multiplyMatrices(mid.matrixWorld, object.matrix);
         object.matrixAutoUpdate = false;
         object.matrix.makeTranslation(0, 0, 3);
         mid.add(object);

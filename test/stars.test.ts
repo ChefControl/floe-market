@@ -66,7 +66,7 @@ describe('patience', () =>
         const { SLED } = game.counters;
         game.runUntil(() => SLED.queue[0]?.arrived === true);
         const customer = SLED.queue[0];
-        const  first   = customer.drawn;
+        const first   = customer.drawn;
         game.run(5);
         expect(customer.drawn).toBeLessThan(first);
     });

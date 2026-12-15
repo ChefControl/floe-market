@@ -67,8 +67,8 @@ export const priceBoard = board({ width:  2.3, height: 0.58, depth:  0.06, px:  
 function drawPrice(price: number, level: number)
 {
     const { ctx: ctx2, canvas, tex } = priceBoard.t;
-    const  width2                    = canvas.width;
-    const  height2                   = canvas.height;
+    const width2                    = canvas.width;
+    const height2                   = canvas.height;
     ctx2.clearRect(0, 0, width2, height2);
     ctx2.fillStyle = '#23384A';
     ctx2.fillRect(0, 0, width2, height2);
@@ -129,8 +129,8 @@ const tagX = (i: number) => (i % 2 ? 1 : -1) * (0.21 + Math.floor(i / 2) * 0.42)
     const high = quietly(() =>
     {
         const build = new Build();
-        const  wood = 0x4A2418;
-        const  cord = 0x2B1A14;
+        const wood = 0x4A2418;
+        const cord = 0x2B1A14;
         build.add({ geo: tube({ top: 0.034, bottom: 0.034, height: 5.4, sides: 8 }), color: wood, x: 0, y: TAG_Y, z: 0, rot: [0, 0, Math.PI / 2] });
 
         for (const scale4 of [-1, 1])
@@ -185,11 +185,11 @@ export const BELTS = [0xF4F4F0, 0xF7D038, 0xF08A24, 0x3FA34D, 0x2F6FD0, 0x7E4CC2
 
 // ---------- keeping them in step ----------
 let synced    = false;
-let  priceKey = '';
-let  belt     = -1;
-let  hat      = 0;
-let  fillets  = 0;
-let  crew     = 0;
+let priceKey = '';
+let belt     = -1;
+let hat      = 0;
+let fillets  = 0;
+let crew     = 0;
 const groupOf = (ad: Ad) => ad.g;
 
 const fresh: Object3D[] = [];

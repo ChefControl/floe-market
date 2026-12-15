@@ -69,7 +69,7 @@ canvas.addEventListener('webglcontextrestored', () =>
 export const gpu = (() =>
 {
     const gl     = renderer.getContext();
-    const  plain = String(gl.getParameter(gl.RENDERER) ?? '');
+    const plain = String(gl.getParameter(gl.RENDERER) ?? '');
 
     if (plain && plain !== 'WebKit WebGL')
     {
@@ -119,13 +119,13 @@ export function placementPass()
 }
 
 const placeAll     = Object3D.prototype.updateMatrixWorld;
-const  buildMatrix = Object3D.prototype.updateMatrix;
+const buildMatrix = Object3D.prototype.updateMatrix;
 
 const posedAs = (object: Object3D, placed2: Placed) =>
 {
     const first        = object.position;
-    const  quaternion2 = object.quaternion;
-    const  scale2      = object.scale;
+    const quaternion2 = object.quaternion;
+    const scale2      = object.scale;
 
     return placed2.px === first.x && placed2.py === first.y && placed2.pz === first.z && placed2.qx === quaternion2.x && placed2.qy === quaternion2.y && placed2.qz === quaternion2.z && placed2.qw === quaternion2.w
     && placed2.sx === scale2.x && placed2.sy === scale2.y && placed2.sz === scale2.z;
@@ -134,8 +134,8 @@ const posedAs = (object: Object3D, placed2: Placed) =>
 const pose = (object: Object3D, placed2: Placed) =>
 {
     const first        = object.position;
-    const  quaternion2 = object.quaternion;
-    const  scale2      = object.scale;
+    const quaternion2 = object.quaternion;
+    const scale2      = object.scale;
     placed2.px = first.x;
     placed2.py = first.y;
     placed2.pz = first.z;
@@ -183,7 +183,7 @@ function place({ object, force, up }: { object: Object3D; force: boolean; up: Pl
     {
     // a matrix set by hand: placed whenever it's changed, marked or not (as it was when everything was placed)
         const elements2     = object.matrix.elements;
-        const  float64Array = placed2.held ??= new Float64Array(16).fill(NaN);
+        const float64Array = placed2.held ??= new Float64Array(16).fill(NaN);
         placed2.px = NaN;
 
         for (let i = 0; i < PLACE_FLOAT64_ARRAY_COUNT; i++)
@@ -275,7 +275,7 @@ export function cameraScale()
 function resize()
 {
     const width2   = viewSize.w;
-    const  height2 = viewSize.h;
+    const height2 = viewSize.h;
     renderer.setSize(width2, height2, !UPDATE_STYLE);
     camera.aspect = width2 / height2;
     const portrait = camera.aspect < PORTRAIT_CAMERA_ASPECT_THRESHOLD;
@@ -300,7 +300,7 @@ export function slideView(x: number, y: number)
     }
 
     const width2   = viewSize.w;
-    const  height2 = viewSize.h;
+    const height2 = viewSize.h;
     camera.setViewOffset(width2, height2, x, y, width2, height2);
 }
 
@@ -322,8 +322,8 @@ export const shadowSize = { px: 1024 };
 export function fitRenderer()
 {
     const high    = isHigh();
-    const  potato = isPotato();
-    const  px     = high ? shadowSize.px : shadowSize.px / 2;
+    const potato = isPotato();
+    const px     = high ? shadowSize.px : shadowSize.px / 2;
 
     const chooseMin = (): number =>
     {
@@ -427,10 +427,10 @@ export interface Part {
     scale?: [x: number, y: number, z: number];
 }
 const tmpM  = new Matrix4();
-const  tmpQ = new Quaternion();
-const  tmpE = new Euler();
-const  tmpP = new Vector3();
-const  tmpS = new Vector3();
+const tmpQ = new Quaternion();
+const tmpE = new Euler();
+const tmpP = new Vector3();
+const tmpS = new Vector3();
 
 export const copyGeo = (geo: BufferGeometry) =>
     geo instanceof ShapeGeometry || geo instanceof ExtrudeGeometry ? geo.clone() : new BufferGeometry().copy(geo);
@@ -454,7 +454,7 @@ export function paint<Item extends BufferGeometry>(geo: Item, color2: number)
 {
     tmpC.setHex(color2);
     const count2  = geo.attributes.position.count;
-    const  values = new Float32Array(count2 * 3);
+    const values = new Float32Array(count2 * 3);
 
     for (let i = 0; i < count2; i++)
     {

@@ -44,7 +44,7 @@ export function machinePad(ing: Ing, i: number, count = 1): Pad
     }
 
     const first = machineAt(ing, 0);
-    const  x    = first.x + (Math.min(MAX_MACHINES, Math.max(1, count)) - 1) / 2;
+    const x    = first.x + (Math.min(MAX_MACHINES, Math.max(1, count)) - 1) / 2;
 
     return pad(x, ing === 'rice' ? first.z + 1.0 : first.z - 1.0, 0.8);
 }
@@ -68,9 +68,9 @@ export const CHIP_SPOT = { x: KITCHEN.x0 + 0.5, z: KITCHEN.z0 + 2.0 };
 export const BAR = (() =>
 {
     const x0  = 0.2;
-    const  x1 = ARENA.x1 + 0.2;
-    const  z0 = 3.65;
-    const  z1 = ARENA.z1 + 0.04;
+    const x1 = ARENA.x1 + 0.2;
+    const z0 = 3.65;
+    const z1 = ARENA.z1 + 0.04;
 
     return { x0, x1, z0, z1, d: 0.7, top: 0.95, x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
 })();
@@ -88,10 +88,10 @@ export const inSquare = (point: XZ) => point.x > BAR.x0 + BAR.d - 0.1 && point.x
 export const BAR_PLACES: XZ[] = (() =>
 {
     const { x0, x1, z0, d } = BAR;
-    const  ROWS             = 0.17;
-    const  GAP              = 0.4;
-    const  WEST             = 7;
-    const  from             = FLAP.z0 - 0.15;
+    const ROWS             = 0.17;
+    const GAP              = 0.4;
+    const WEST             = 7;
+    const from             = FLAP.z0 - 0.15;
 
     const rows = ({ count, first2, dir, gap, at }: { count: number; first2: number; dir: number; gap: number; at: (time: number, side: number) => XZ }) =>
         Array.from({ length: count * 2 }, (_, i) => at(first2 + dir * (Math.floor(i / 2) * gap + (i % 2) * gap / 2), i % 2 ? 1 : -1));
@@ -106,7 +106,7 @@ export const BAR_SPOTS: XZ[] = (() =>
 {
     // (none on the north side's east end: the sake barrels stand there; and none outside the flap, to keep it clear)
     const { x0, z0 } = BAR;
-    const  OUT       = 0.35;
+    const OUT       = 0.35;
 
     return [
         ...[0.75, 1.45, 2.15].map(x => ({ x, z: z0 - OUT })),
@@ -126,7 +126,7 @@ export const TEPPO  = { x: 2.6, z: -8.5 };
 export const CORNER = { x: 1.0, z: -0.4 };
 
 export const TUNNEL_W  = 1.3;
-export const  TUNNEL_D = 5;
+export const TUNNEL_D = 5;
 
 export const TUNNELS = [
     { side: 'w' as const, at: 6.2, mouth: { x: ARENA.x0 + 0.5, z: 6.2 }, deep: { x: ARENA.x0 - TUNNEL_D + 0.6, z: 6.2 } },
@@ -182,7 +182,7 @@ export const WALL_BOOTHS = [
 ];
 
 export const BOOTH_TABLE = 0.55;
-export const  BOOTH_SEAT = 0.62;
+export const BOOTH_SEAT = 0.62;
 
 export const inBooth = (second: (typeof WALL_BOOTHS)[number], across: number, out: number) =>
     ({ x: second.x + across * Math.cos(second.into) + out * Math.sin(second.into), z: second.z - across * Math.sin(second.into) + out * Math.cos(second.into) });
@@ -213,7 +213,7 @@ export const AUDIENCE = [
 export const AUDIENCE_CHAIRS = AUDIENCE.flatMap(time => (time.seats === 2 ? [-0.95, 0.95] : [-1.15, 0, 1.15]).map(distance =>
 {
     const x  = time.x + Math.sin(time.a + distance) * (time.r + 0.27);
-    const  z = time.z + Math.cos(time.a + distance) * (time.r + 0.27);
+    const z = time.z + Math.cos(time.a + distance) * (time.r + 0.27);
 
     return { x, z, face: Math.atan2(STAGE.x - x, STAGE.z - z) };
 }));
@@ -288,12 +288,12 @@ type Rect = typeof ARENA;
 export function roomAt(point: XZ): CellarRoom
 {
     let best: CellarRoom = 'arena';
-    let  bd              = Infinity;
+    let bd              = Infinity;
 
     for (const [cellarRoom, radius] of Object.entries(ROOMS) as [CellarRoom, Rect][])
     {
         const dx  = Math.max(radius.x0 - point.x, 0, point.x - radius.x1);
-        const  dz = Math.max(radius.z0 - point.z, 0, point.z - radius.z1);
+        const dz = Math.max(radius.z0 - point.z, 0, point.z - radius.z1);
 
         if (dx * dx + dz * dz < bd)
         {
@@ -308,7 +308,7 @@ export function roomAt(point: XZ): CellarRoom
 function mouth(time: (typeof DOORS)[number], room: CellarRoom): XZ
 {
     const radius = ROOMS[room];
-    const  cl    = (value: number, first2: number, second: number) => Math.max(first2 + 0.5, Math.min(second - 0.5, value));
+    const cl    = (value: number, first2: number, second: number) => Math.max(first2 + 0.5, Math.min(second - 0.5, value));
 
     return { x: cl((time.x0 + time.x1) / 2, radius.x0, radius.x1), z: cl((time.z0 + time.z1) / 2, radius.z0, radius.z1) };
 }
@@ -375,9 +375,9 @@ function doorsBetween(from: CellarRoom, to: CellarRoom)
 export function cellarWay(point: XZ, second: XZ): XZ[]
 {
     const inA     = inSquare(point);
-    const  inB    = inSquare(second);
-    const  hearth = mouth(SQUARE_DOOR, 'kitchen');
-    const  square = mouth(SQUARE_DOOR, 'arena');
+    const inB    = inSquare(second);
+    const hearth = mouth(SQUARE_DOOR, 'kitchen');
+    const square = mouth(SQUARE_DOOR, 'arena');
 
     if (inB && !inA)
     {

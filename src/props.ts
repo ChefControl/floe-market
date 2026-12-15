@@ -9,24 +9,24 @@ const ICE_TRAY_BUILD_COUNT  = 28;
 
 export const WOOD = { deck: C.deck, deck2: C.deck2, dark: C.timber, log: C.log, post: C.post, end: C.endGrain };
 const ROPE        = C.rope;
-const  IRON       = C.iron;
-const  SNOW       = C.snow;
+const IRON       = C.iron;
+const SNOW       = C.snow;
 
 export function deckBoards({ width, distance, top, rx, ry }: { width: number; distance: number; top: number; rx: number; ry: number })
 {
     const build   = new Build();
-    const  rows   = 8 * ry;
-    const  rw     = distance / rows;
-    const  span   = width / rx;
-    const  height = 0.08;
+    const rows   = 8 * ry;
+    const rw     = distance / rows;
+    const span   = width / rx;
+    const height = 0.08;
     build.add({ geo: rbox({ width, height: 0.2, depth: distance, radius: 0.02 }), color: WOOD.dark, x: 0, y: top - height - 0.08, z: 0 });
 
     for (let row = 0; row < rows; row++)
     {
     // the painted texture's rows run from the far (-z) edge, and its joint in row i sits (i * 97 + 40) / 256 of the way along
         const z      = -distance / 2 + rw * (row + 0.5);
-        const  i     = row % 8;
-        const  joint = (i * 97 + 40) % 256 / 256 * span;
+        const i     = row % 8;
+        const joint = (i * 97 + 40) % 256 / 256 * span;
         const cuts   = [-width / 2];
 
         for (let x = -width / 2 + joint; x < width / 2 - 0.05; x += span)
@@ -102,7 +102,7 @@ export function lifeRing()
 export function fenceLog(height: number, toNext: number, along: 'x' | 'z')
 {
     const build   = new Build();
-    const  radius = 0.15;
+    const radius = 0.15;
     build.add({ geo: tube({ top: radius * 0.93, bottom: radius * 1.08, height, sides: 8, open: true }), color: shade(WOOD.log, jitter(0.92, 1.06)), x: 0, y: height / 2, z: 0 });
     build.add({ geo: K.dome, color: WOOD.end, x: 0, y: height, z: 0, rot: null, scale: [radius * 0.93, 0.07, radius * 0.93] });
 
@@ -126,12 +126,12 @@ export const logSnow = (height: number) => new Build().add({ geo: K.dome, color:
 export const FLOES = quietly(() => [0, 1, 2].map(() =>
 {
     const shape  = new Shape();
-    const  count = 7 + Math.floor(jitter(0, 3));
+    const count = 7 + Math.floor(jitter(0, 3));
 
     for (let i = 0; i < count; i++)
     {
         const angle   = i / count * Math.PI * 2 + jitter(-0.2, 0.2);
-        const  radius = jitter(0.78, 1.0);
+        const radius = jitter(0.78, 1.0);
 
         if (i)
         {
@@ -154,12 +154,12 @@ export const FLOES = quietly(() => [0, 1, 2].map(() =>
 export function stall(len: number, depth: number, topC: number)
 {
     const build = new Build();
-    const  body = C.enamel;
-    const  y0   = 0.04;
+    const body = C.enamel;
+    const y0   = 0.04;
     build.add({ geo: rbox({ width: len - 0.06, height: 0.1, depth: depth - 0.06, radius: 0.03 }), color: 0xB8C6CF, x: 0, y: y0 + 0.05, z: 0 });
     build.add({ geo: rbox({ width: len, height: 0.76, depth, radius: 0.05 }), color: body, x: 0, y: y0 + 0.1 + 0.38, z: 0 });
     const count = Math.max(3, Math.round(len / 0.32));
-    const  sw   = len / count;
+    const sw   = len / count;
 
     for (let i = 0; i < count; i++)
     {
@@ -190,8 +190,8 @@ export function stall(len: number, depth: number, topC: number)
 export function signFrame({ width, height, y, post }: { width: number; height: number; y: number; post: number })
 {
     const build = new Build();
-    const  wood = C.frame;
-    const  time = 0.07;
+    const wood = C.frame;
+    const time = 0.07;
 
     for (const scale of [-1, 1])
     {
@@ -202,7 +202,7 @@ export function signFrame({ width, height, y, post }: { width: number; height: n
     }
 
     const ry     = y + height / 2 + time + 0.08;
-    const  pitch = 0.42;
+    const pitch = 0.42;
 
     for (const scale2 of [-1, 1])
     {
@@ -222,7 +222,7 @@ export function signFrame({ width, height, y, post }: { width: number; height: n
 export function signSnow(width: number, height: number, y: number)
 {
     const build = new Build();
-    const  ry   = y + height / 2 + 0.07 + 0.08;
+    const ry   = y + height / 2 + 0.07 + 0.08;
 
     for (const scale of [-1, 1])
     {
@@ -235,8 +235,8 @@ export function signSnow(width: number, height: number, y: number)
 export function bench(y: number)
 {
     const build = new Build();
-    const  wood = C.post;
-    const  dark = C.bark;
+    const wood = C.post;
+    const dark = C.bark;
     build.add({ geo: rbox({ width: 1.4, height: 0.1, depth: 1.0, radius: 0.035 }), color: wood, x: 0, y, z: 0 });
 
     for (const [dx, dz] of [[-0.6, -0.42], [0.6, -0.42], [-0.6, 0.42], [0.6, 0.42]])
@@ -270,7 +270,7 @@ export function bench(y: number)
 export function iceTray(width: number)
 {
     const build  = new Build();
-    const  steel = C.steel;
+    const steel = C.steel;
     build.add({ geo: rbox({ width, height: 0.04, depth: width, radius: 0.015 }), color: steel, x: 0, y: 0.02, z: 0 });
 
     for (const scale of [-1, 1])
@@ -282,8 +282,8 @@ export function iceTray(width: number)
     for (let i = 0; i < ICE_TRAY_BUILD_COUNT; i++)
     {
         const side   = i % 4;
-        const  time  = jitter(-width / 2 + 0.1, width / 2 - 0.1);
-        const  entry = width / 2 - jitter(0.07, 0.13);
+        const time  = jitter(-width / 2 + 0.1, width / 2 - 0.1);
+        const entry = width / 2 - jitter(0.07, 0.13);
 
         const chooseZ = () =>
         {
@@ -316,7 +316,7 @@ export function iceTray(width: number)
         };
 
         const x  = chooseX();
-        const  z = chooseZ();
+        const z = chooseZ();
         build.add({ geo: K.dot, color: i % 3 ? 0xF4FAFD : 0xD5ECF5, x, y: 0.045, z, rot: [jitter(0, 3), jitter(0, 3), 0], scale: [jitter(0.04, 0.07), 0.03, jitter(0.04, 0.07)] });
     }
 
@@ -330,7 +330,7 @@ export function scatter({ width, distance, y, count, colors, skip }: { width: nu
     for (let i = 0; i < count; i++)
     {
         const x  = jitter(-width / 2, width / 2);
-        const  z = jitter(-distance / 2, distance / 2);
+        const z = jitter(-distance / 2, distance / 2);
 
         if (skip?.(x, z))
         {

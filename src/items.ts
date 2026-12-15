@@ -12,7 +12,7 @@ const CHIP_FACE_STEP_COUNT   = 8;
 const CHIP_FACE_STEP_COUNT_2 = 12;
 
 const GUTTER = 4;
-const  STRIP = 8;
+const STRIP = 8;
 
 function oneSkin({ geo, top, side, width, height, draw }: { geo: BufferGeometry; top: number[]; side: string; width: number; height: number; draw: Draw })
 {
@@ -29,9 +29,9 @@ function oneSkin({ geo, top, side, width, height, draw }: { geo: BufferGeometry;
     const fit = (geo: BufferGeometry) =>
     {
         const geometry2 = geo.clone();
-        const  uv       = geometry2.attributes.uv;
-        const  factor   = height / height2;
-        const  done     = new Set<number>();
+        const uv       = geometry2.attributes.uv;
+        const factor   = height / height2;
+        const done     = new Set<number>();
 
         for (const grp of geometry2.groups)
         {
@@ -135,13 +135,13 @@ for (let y = -20; y < height + 40; y += 15)
 function asFillet(geo: BufferGeometry, radius = 0.19)
 {
     const geometry2 = geo.clone();
-    const  point    = geometry2.attributes.position;
-    const  normal2  = geometry2.attributes.normal;
+    const point    = geometry2.attributes.position;
+    const normal2  = geometry2.attributes.normal;
 
     for (let i = 0; i < point.count; i++)
     {
         const x      = point.getX(i);
-        const  width = 0.85 * (1 - 0.38 * Math.max(0, x / radius));
+        const width = 0.85 * (1 - 0.38 * Math.max(0, x / radius));
         point.setXYZ(i, x * 1.12, point.getY(i), point.getZ(i) * width);
         normal2.setXYZ(i, normal2.getX(i) / 1.12, normal2.getY(i), normal2.getZ(i) / width);
     }
@@ -179,8 +179,8 @@ const ROUND = quietly(() => ({
 const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasRenderingContext2D, width: number, height: number) =>
 {
     const x      = width / 2;
-    const  y     = height / 2;
-    const  right = width / 2;
+    const y     = height / 2;
+    const right = width / 2;
     context.fillStyle = face;
     context.fillRect(0, 0, width, height);
     context.fillStyle = inlay;
@@ -218,9 +218,9 @@ context.lineWidth = width * 0.035;
     for (let i = 0; i < CHIP_FACE_STEP_COUNT_2; i++)
     {
         const angle     = i * Math.PI / 6;
-        const  r0       = right * 0.26;
-        const  r1       = right * 0.38;
-        const  distance = 0.16;
+        const r0       = right * 0.26;
+        const r1       = right * 0.38;
+        const distance = 0.16;
         context.beginPath();
         context.moveTo(x + 0.04 * right + Math.cos(angle - distance) * r0, y + Math.sin(angle - distance) * r0);
         context.lineTo(x + 0.04 * right + Math.cos(angle) * r1, y + Math.sin(angle) * r1);
@@ -244,7 +244,7 @@ context.lineWidth = width * 0.035;
 };
 
 export const CHIP_R  = 0.11;
-export const  CHIP_H = 0.03;
+export const CHIP_H = 0.03;
 // (made quietly: these come after the scenery's luck is drawn, and mustn't change it)
 const CHIPS = quietly(() =>
 {
@@ -300,7 +300,7 @@ export function newRice()
 }
 
 const boxGeo  = new BoxGeometry(0.34, 0.08, 0.26);
-const  lidGeo = new BoxGeometry(0.35, 0.025, 0.27);
+const lidGeo = new BoxGeometry(0.35, 0.025, 0.27);
 
 const baked = (build: Build): Look => ({ geo: pack(build.pieces), mat: painted });
 const BOX   = quietly(() => ({
@@ -320,9 +320,9 @@ export function newBox({ value, premium }: { value: number; premium: boolean })
 }
 
 const bowlGeo  = new CylinderGeometry(0.17, 0.11, 0.1, 14);
-const  stewGeo = new CylinderGeometry(0.155, 0.155, 0.01, 14);
+const stewGeo = new CylinderGeometry(0.155, 0.155, 0.01, 14);
 const bitGeo   = new BoxGeometry(0.05, 0.03, 0.05);
-const  capGeo  = new CylinderGeometry(0.03, 0.075, 0.05, 9);
+const capGeo  = new CylinderGeometry(0.03, 0.075, 0.05, 9);
 
 export function newBowl({ mush = false }: { mush?: boolean } = {})
 {
@@ -348,7 +348,7 @@ export function newBowl({ mush = false }: { mush?: boolean } = {})
 
 const ballGeo    = new CylinderGeometry(0.1, 0.12, 0.09, 10);
 const stemGeo    = new CylinderGeometry(0.035, 0.04, 0.08, 7);
-const  bigCapGeo = new CylinderGeometry(0.04, 0.13, 0.07, 10);
+const bigCapGeo = new CylinderGeometry(0.04, 0.13, 0.07, 10);
 
 const noriGeo = quietly(() => new BoxGeometry(0.06, 0.092, 0.02), dice(0x2051));
 
@@ -398,9 +398,9 @@ export const addBillValue = (object: Object3D, value2: number) =>
 
 const plateGeo = new CylinderGeometry(0.2, 0.16, 0.035, 16);
 const riceGeo  = new BoxGeometry(0.09, 0.055, 0.15);
-const  fishGeo = new BoxGeometry(0.1, 0.025, 0.17);
+const fishGeo = new BoxGeometry(0.1, 0.025, 0.17);
 const SALMON   = 0xFF8A5C;
-const  TUNA    = 0xD8394B;
+const TUNA    = 0xD8394B;
 
 const nigiri = (tops: number[]) => bakePainted(tops.flatMap((top2, i) =>
 {

@@ -68,7 +68,7 @@ export function readLook(raw: unknown): Choice | null
     }
 
     const record   = raw as Record<string, unknown>;
-    const  record2 = { ...DEFAULT } as Record<Key, unknown>;
+    const record2 = { ...DEFAULT } as Record<Key, unknown>;
 
     for (const factor of Object.keys(OPTIONS) as Key[])
     {
@@ -87,7 +87,7 @@ function dressPlayer()
 {
     // (and done picking, back in summer clothes if they're down in the cellar, where it's hot: stage.ts's setLevel)
     const { top, ...st } = choice;
-    const  trying        = !panel.hidden;
+    const trying        = !panel.hidden;
 
     const chooseSeason = () =>
     {
@@ -131,8 +131,8 @@ export function setLook(partial: Partial<Choice>)
 // ---------- the panel ----------
 const elementById                           = (id: string) => document.getElementById(id)!;
 const panel                                 = elementById('look');
-const  tabsEl                               = elementById('lookTabs');
-const  rowsEl                               = elementById('lookRows');
+const tabsEl                               = elementById('lookTabs');
+const rowsEl                               = elementById('lookRows');
 const TABS: { name: string; rows: Key[] }[] = [
     { name: 'Body', rows: ['woman', 'skin'] },
     { name: 'Face', rows: ['eyes', 'mouth', 'cheeks'] },
@@ -217,7 +217,7 @@ function render()
                 button.setAttribute('role', 'radio');
                 button.setAttribute('aria-checked', String(choice[factor] === value));
                 const word  = WORDS[String(value)];
-                const  icon = icons?.[String(value)];
+                const icon = icons?.[String(value)];
 
                 applyButton();
 
@@ -360,16 +360,16 @@ export function updLook(dt: number)
 }
 
 export const CLOSE      = V(0, 0, 0);
-export const  CLOSE_AIM = 0.6;
+export const CLOSE_AIM = 0.6;
 
 const CLOSE_LOW = V(2.2, 3.1, 5.4);
 
 const CLOSE_HIGH = OFF.clone().setLength(CLOSE_LOW.length());
 CLOSE.copy(CLOSE_LOW);
 const ray    = Object.assign(new Raycaster(), { camera });
-const  face  = V(0, 0, 0);
-const  tryAt = V(0, 0, 0);
-const  want  = V(0, 0, 0);
+const face  = V(0, 0, 0);
+const tryAt = V(0, 0, 0);
+const want  = V(0, 0, 0);
 
 function inTheWay(object2: Object3D | null)
 {
@@ -412,7 +412,7 @@ function clearView(into: Vector3)
 }
 
 let near       = 0;
-let  lookAgain = 0;
+let lookAgain = 0;
 
 export function closeUp(dt: number)
 {

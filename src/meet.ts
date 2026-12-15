@@ -75,15 +75,15 @@ export const meetState = () => ({ who: scene?.k ?? null, says: scene && scene.li
 export const meetCam = { k: 0, pos: V(0, 0, 0), look: V(0, 0, 0) };
 
 let shotOf: Booth = 'eddie';
-let  creep        = 0;
+let creep        = 0;
 
 // ---------- the page ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const root        = elementById('meet');
-const  sayEl      = elementById('meetSay');
-const  whoEl      = elementById('meetWho');
-const  lineEl     = elementById('meetLine');
-const  liveEl     = elementById('meetLive');
+const sayEl      = elementById('meetSay');
+const whoEl      = elementById('meetWho');
+const lineEl     = elementById('meetLine');
+const liveEl     = elementById('meetLive');
 
 function begin(booth: Booth)
 {
@@ -94,7 +94,7 @@ function begin(booth: Booth)
     player.moving = false;
     // (facing him)
     const point      = BOOTHS[booth];
-    const  position2 = player.g.position;
+    const position2 = player.g.position;
     player.h = Math.atan2(point.x - position2.x, point.z - position2.z);
     player.g.rotation.y = player.h;
     whoEl.textContent = NAME[booth];
@@ -208,13 +208,13 @@ function addText()
 if (scale.line >= 0 && scale.n < scale.text.length)
     {
         const value = VOICE[scale.k];
-        const  host = family[scale.k];
+        const host = family[scale.k];
         scale.wait -= dt;
 
         while (scale.wait <= 0 && scale.n < scale.text.length)
         {
             const ch    = scale.text[scale.n++];
-            const  next = scale.text[scale.n];
+            const next = scale.text[scale.n];
             // (the end of a sentence, the last of a "?!": a lower note, and a beat before the next)
             const stop = '.?!'.includes(ch) && !'.?!'.includes(next ?? 'x');
 
@@ -272,11 +272,11 @@ export function drawMeet()
     }
 
     const point = BOOTHS[shotOf];
-    const  back = cameraScale() > 1 ? 1.35 : 1;
-    const  face = CY + FACE[shotOf];
+    const back = cameraScale() > 1 ? 1.35 : 1;
+    const face = CY + FACE[shotOf];
     // (out along the way he faces, and a little to the side)
     const fx  = Math.sin(point.face);
-    const  fz = Math.cos(point.face);
+    const fz = Math.cos(point.face);
     meetCam.pos.set(point.x + fx * 2.7 * back - fz * 0.9 * back, CY + CAM_Y[shotOf] * back, point.z + fz * 2.7 * back + fx * 0.9 * back);
     meetCam.look.set(point.x + fx * 0.15, face - 0.1, point.z + fz * 0.15);
     meetCam.pos.lerp(near.copy(meetCam.look), 0.18 * creep);
@@ -299,9 +299,9 @@ if (!scene || scene.line < 0)
     };
 
     const { x: hx, y: hy } = toScreen(face + OVER);
-    const  item            = toScreen(face);
+    const item            = toScreen(face);
     const offsetWidth2     = sayEl.offsetWidth;
-    const  x               = Math.max(12, Math.min(hx - offsetWidth2 / 2, viewSize.w - offsetWidth2 - 12));
+    const x               = Math.max(12, Math.min(hx - offsetWidth2 / 2, viewSize.w - offsetWidth2 - 12));
     sayEl.style.left = x + 'px';
     sayEl.style.top = Math.max(sayEl.offsetHeight + 16, hy) + 'px';
     sayEl.style.setProperty('--tail', Math.max(22, Math.min(offsetWidth2 - 22, hx - x)) + 'px');

@@ -8,8 +8,8 @@ import { panel as kitPanel } from './uiKit';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const gear        = elementById('gear');
-const  menu       = elementById('settings');
-const  notice     = elementById('privacyDialog');
+const menu       = elementById('settings');
+const notice     = elementById('privacyDialog');
 
 export function openSettings({ open }: { open: boolean })
 {
@@ -104,8 +104,8 @@ notice.addEventListener('click', event =>
 function soundRow(bus: Bus, id: string)
 {
     const input = elementById('vol' + id) as HTMLInputElement;
-    const  out  = elementById('vol' + id + 'N');
-    const  mute = elementById('mute' + id);
+    const out  = elementById('vol' + id + 'N');
+    const mute = elementById('mute' + id);
     const row   = input.closest('.vol')!;
 
     const show = () =>
@@ -153,8 +153,8 @@ soundRow('amb', 'Amb');
 soundRow('music', 'Music');
 
 const gfxButtons                        = [...elementById('gfx').querySelectorAll<HTMLButtonElement>('.seg button')];
-const  gfxNow                           = elementById('gfxNow');
-const  gfxPick                          = elementById('gfxPick');
+const gfxNow                           = elementById('gfxNow');
+const gfxPick                          = elementById('gfxPick');
 const gfxReload                         = elementById('gfxReload') as HTMLButtonElement;
 const GFX_NAMES: Record<Choice, string> = { auto: 'Auto', potato: 'Potato', low: 'Low', high: 'High' };
 let gfxWas                              = gfx.quality;
@@ -190,7 +190,7 @@ showGfx();
 
 // The Buy button on a computer, on or off. A touch screen has no E, so there it's always on and the switch says so.
 const buyToggle = elementById('buyBtnToggle') as HTMLButtonElement;
-const  buyNote  = elementById('buyBtnNote');
+const buyNote  = elementById('buyBtnNote');
 
 function showBuyToggle()
 {

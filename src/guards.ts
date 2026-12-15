@@ -5,10 +5,10 @@ import { bake, G, mesh, type Part } from './render';
 const BRUTE_TEETH_COUNT = 9;
 
 const SUIT    = 0x24272D;
-const  LAPEL  = 0x16181C;
-const  SHIRT  = 0xF2F0EA;
-const  TIE    = 0x111214;
-const  SHADES = 0x0F1114;
+const LAPEL  = 0x16181C;
+const SHIRT  = 0xF2F0EA;
+const TIE    = 0x111214;
+const SHADES = 0x0F1114;
 
 const put = <Item extends Group | ReturnType<typeof mesh>>(parent: Group, model: Item) =>
 {
@@ -24,8 +24,8 @@ const GLINT   = new MeshBasicMaterial({ color: 0xBFD3E0 });
 export function brute(count: 0 | 1)
 {
     const SKIN   = [0x7D90A2, 0x8797A6][count];
-    const  BELLY = 0xE4E9EC;
-    const  DARK  = 0x46535F;
+    const BELLY = 0xE4E9EC;
+    const DARK  = 0x46535F;
     const hood   = new Hood({ coat: SUIT, lapel: LAPEL, shirt: SHIRT, hand: SKIN });
     // big in the shoulder: the body broadened (the head kept its own size), the feet set wider
     hood.body.scale.set(1.16, 1.03, 1.1);
@@ -69,8 +69,8 @@ function addWrap()
 for (let index = 0; index < BRUTE_TEETH_COUNT; index++)
     {
         const angle = -0.95 + 1.9 * index / 8;
-        const  x    = Math.sin(angle) * 0.148;
-        const  z    = 0.11 + Math.cos(angle) * 0.142;
+        const x    = Math.sin(angle) * 0.148;
+        const z    = 0.11 + Math.cos(angle) * 0.142;
         teeth.push({ geo: G.cone, at: [x, 0.16, z], rot: [Math.PI, 0, 0], scale: [0.011, 0.026, 0.011] });
     }
 

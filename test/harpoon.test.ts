@@ -6,7 +6,7 @@ import { bought, loadGame } from './helpers';
 function ring(geometry2: Mesh['geometry'], i: number)
 {
     const point   = geometry2.attributes.position;
-    const  vector = new Vector3();
+    const vector = new Vector3();
 
     for (let j = 0; j < 5; j++)
     {
@@ -29,7 +29,7 @@ describe('a rope', () =>
         expect(ring(geometry2, 7).y).toBeCloseTo(0.5, 5);
         // every ring is as thick as the rope
         const point = geometry2.attributes.position;
-        const  mid  = ring(geometry2, 7);
+        const mid  = ring(geometry2, 7);
         expect(new Vector3(point.getX(35), point.getY(35), point.getZ(35)).distanceTo(mid)).toBeCloseTo(0.02, 5);
         // taut with no slack, and deeper the more of it there is
         expect(sagOf(4, 0)).toBe(0);
@@ -86,9 +86,9 @@ describe('the auto harpoon', () =>
             game2.stations.pile.cap = 9999;
             const { away } = gun(game2);
             let shots      = 0;
-            let  was       = 0;
-            let  far       = 0;
-            let  roped     = 0;
+            let was       = 0;
+            let far       = 0;
+            let roped     = 0;
 
             for (let i = 0; i < 60 * 12; i++)
             {

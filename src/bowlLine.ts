@@ -16,15 +16,15 @@ const LINE_PARTS_STEP_COUNT_2 = 3;
 const WITH_MUSHROOMS = true;
 
 const STEEL       = 0x5E676E;
-const  STEEL_DARK = 0x33393D;
-const  HOLE       = 0x0B0C0D;
-const  BRASS      = 0xB8923A;
-const  HOUSING    = 0x7E8890;
-const  PAINT      = 0x8E2B2B;
+const STEEL_DARK = 0x33393D;
+const HOLE       = 0x0B0C0D;
+const BRASS      = 0xB8923A;
+const HOUSING    = 0x7E8890;
+const PAINT      = 0x8E2B2B;
 
 const START      = { x: COUNTER.x + 0.2, z: KITCHEN.z0 + 0.4 };
-const  WEST      = KITCHEN.x0 + 0.3;
-const  RAMP      = lineRamp.at;
+const WEST      = KITCHEN.x0 + 0.3;
+const RAMP      = lineRamp.at;
 const LINE: XZ[] = [
     START, { x: START.x, z: COUNTER.z }, { x: WEST, z: COUNTER.z }, { x: WEST, z: RAMP.z0 }, { x: RAMP.x, z: RAMP.z0 },
     { x: RAMP.x, z: RAMP.z1 },
@@ -45,17 +45,17 @@ const line = apart(() => underBelt(LINE, CY, {
 const toMama = apart(() => underBelt(TO_MAMA, CY, { speed: 3, stretches: [] }), dice(0xB03720));
 
 const HOPPER      = V(START.x, CY + 0.62, START.z + 0.25);
-const  HOPPER_TOP = 0.24;
+const HOPPER_TOP = 0.24;
 
 let tableUp                                                   = true;
-let  waitBowls: Object3D[]                                    = [];
-let  wheel: Group | null                                      = null;
-let  flights: { b: Object3D; mush: boolean; busy: boolean }[] = [];
+let waitBowls: Object3D[]                                    = [];
+let wheel: Group | null                                      = null;
+let flights: { b: Object3D; mush: boolean; busy: boolean }[] = [];
 
 export const lineParts = apart(() =>
 {
     const group2 = new Group();
-    const  inner = new Group();
+    const inner = new Group();
     cellar.add(group2);
     group2.add(inner);
     group2.position.set(COUNTER.x, CY, COUNTER.z);
@@ -76,7 +76,7 @@ export const lineParts = apart(() =>
     group3.position.copy(HOPPER);
     inner.add(group3);
     const LEAN    = 0.35;
-    const  winner = 0.56;
+    const winner = 0.56;
 
     placeBowlLine();
 

@@ -52,7 +52,7 @@ function factors(): Step[]
     return OPEN.flatMap((omit, index) =>
     {
         const base: Step   = { ...omit, name: 'everything open', crew: 2 * index, head: true };
-        const  out: Step[] = [base];
+        const out: Step[] = [base];
         const vector       = (name: string, partial: Partial<Step>) => out.push({ ...base, head: false, name, ...partial });
 
         if (base.crew > 0)
@@ -140,10 +140,10 @@ describe.runIf(process.env.SIM)('capacity', () =>
     it('measures what the kitchen turns at best', async () =>
     {
         const win     = process.env.SIM_STEPS === 'window';
-        const  fac    = process.env.SIM_STEPS === 'factors' || win;
-        const  bosses = process.env.SIM_STEPS === 'bosses' || fac;
+        const fac    = process.env.SIM_STEPS === 'factors' || win;
+        const bosses = process.env.SIM_STEPS === 'bosses' || fac;
         const BELLS   = (process.env.SIM_BELLS ?? '30,45,60,90').split(',').map(Number);
-        const  BONUS  = (process.env.SIM_BONUS ?? (bosses ? '0,50' : '0,35')).split(',').map(Number);
+        const BONUS  = (process.env.SIM_BONUS ?? (bosses ? '0,50' : '0,35')).split(',').map(Number);
         const out     = bosses
             ? [fac ? `WHAT DECIDES EACH BOSS: fans turned in his bell, from everything open at him, a thing at a time; the cooking show's bonus at ${BONUS.join(' / ')}%`
                 : `EACH BOSS, everything before him bought: fans turned at best in his bell, with the cooking show's bonus at ${BONUS.join(' / ')}%`, '']
@@ -195,7 +195,7 @@ describe.runIf(process.env.SIM)('capacity', () =>
             const plan  = await import('../src/cellarPlan');
             game2.game.tick(0.05);
             const fight2 = fight.currentFight();
-            const  mush  = step.beaten > 0;
+            const mush  = step.beaten > 0;
 
             // (ready for him: everything full, every machine's ready ones waiting)
             if (step.empty !== 'front')
@@ -226,7 +226,7 @@ describe.runIf(process.env.SIM)('capacity', () =>
             game2.player.g.position.x = plan.GONG_PAD.x;
             game2.player.g.position.z = plan.GONG_PAD.z;
             const boss            = fight.BOSSES[step.beaten];
-            const  was            = { crowd: boss.crowd, bell: boss.bell };
+            const was            = { crowd: boss.crowd, bell: boss.bell };
             const cells: string[] = [];
 
             if (bosses && (fac ? step.head : step.crew === 0))

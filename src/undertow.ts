@@ -44,13 +44,13 @@ const WATCH = 4.5;
 const booths = (Object.keys(BOOTHS) as Booth[]).map(booth =>
 {
     const pad   = BOOTH_PADS[booth];
-    const  mark = decal(1.2, (context, width, height) => drawPad({ context, width, height, icon: ICONS[booth] }));
+    const mark = decal(1.2, (context, width, height) => drawPad({ context, width, height, icon: ICONS[booth] }));
     mark.mesh.position.set(pad.x, CY + 0.035, pad.z);
     parts.den.add(mark.mesh);
 
     const point = BOOTHS[booth];
-    const  host = family[booth];
-    const  talk = bubble(parts.den, 2.3);
+    const host = family[booth];
+    const talk = bubble(parts.den, 2.3);
     host.position.set(point.x, CY, point.z);
     host.rotation.y = point.face;
 
@@ -83,9 +83,9 @@ guards.forEach((hood, i) =>
     parts.den.add(hood);
 });
 const guardTalk   = bubble(parts.den, 2.3);
-const  guardVoice = chatter();
+const guardVoice = chatter();
 let inVip         = false;
-let  guardNext    = 0;
+let guardNext    = 0;
 
 // What each is saying now ('' while he's quiet), for tests.
 export const undertowSays = (booth: Booth) => booths.find(second => second.k === booth)!.talk.text;
@@ -124,7 +124,7 @@ export function updUndertow({ dt, held = false }: { dt: number; held?: boolean }
     updBand(dt);
     updCrowd(dt);
     const point = player.g.position;
-    const  here = level.down && inDen(point);
+    const here = level.down && inDen(point);
     // (sat at a host's table, his controls open, his bubble's the only one up: speech.ts)
     advanceBooth();
 

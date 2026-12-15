@@ -1,13 +1,13 @@
 const LETTER = 0.045;
-const  COMMA = 0.16;
-const  STOP  = 0.3;
+const COMMA = 0.16;
+const STOP  = 0.3;
 
 export function chatter()
 {
     let text   = '';
-    let  at    = 0;
-    let  wait  = 0;
-    let  since = 0;
+    let at    = 0;
+    let wait  = 0;
+    let since = 0;
 
     return {
 
@@ -47,7 +47,7 @@ function advanceIncludes()
 while (wait <= 0 && at < text.length)
             {
                 const ch    = text[at++];
-                const  next = text[at];
+                const next = text[at];
 
                 if ('.!?'.includes(ch))
                 {

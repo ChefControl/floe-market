@@ -45,12 +45,12 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     const { player, wallet } = game2;
     const point              = player.g.position;
     const bought: Purchase[] = [];
-    const  samples: Sample[] = [];
-    const  fights: Fought[]  = [];
+    const samples: Sample[] = [];
+    const fights: Fought[]  = [];
     const logged             = new WeakSet<object>();
     let rangFc               = -1;
-    let  wasCalled           = false;
-    let  waited              = false;
+    let wasCalled           = false;
+    let waited              = false;
     const books: Books       = { bowls: 0, prize: 0, resto: 0, spent: {}, shows: 0, showSecs: 0, idle: 0, wait: 0, lines: [], locals: [] };
 
     const spend = (kind: string, value2: number) =>
@@ -81,7 +81,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
     const best    = new Map<string, number>();
     let rushBonus = 0;
-    let  pushes   = 0;
+    let pushes   = 0;
 
     const PILE_STAND = ring ? { bar: ring.plan.CHIP_SPOT, mama: ring.plan.MAMA_CHIPS } : { bar: { x: 0, z: 0 }, mama: { x: 0, z: 0 } };
 
@@ -89,10 +89,10 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
     let lastFc                                                                                = '';
     let time                                                                                  = 0;
-    let  earned                                                                               = 0;
-    let  lastMoney                                                                            = wallet.money;
-    let  nextSample                                                                           = 0;
-    let  beaten                                                                               = ring ? ring.fight.currentFight().beaten : 0;
+    let earned                                                                               = 0;
+    let lastMoney                                                                            = wallet.money;
+    let nextSample                                                                           = 0;
+    let beaten                                                                               = ring ? ring.fight.currentFight().beaten : 0;
     let plan: { path: position2[]; until: () => boolean; maxT: number; buy?: boolean } | null = null;
 
     let holding = false;
@@ -289,8 +289,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         {
             // through the doorways, room by room, and round the furniture (and the ladder's foot) in each
             const cellar2          = ring.cellar;
-            const  lADDER_PAD      = cellar2.LADDER_PAD;
-            const  compute         = (factor: 'rice' | 'fish' | 'mush') => ring.fight.currentFight().lines[factor].n;
+            const lADDER_PAD      = cellar2.LADDER_PAD;
+            const compute         = (factor: 'rice' | 'fish' | 'mush') => ring.fight.currentFight().lines[factor].n;
             const boxes            = [...cellar2.cellarBoxes({ machines: { rice: compute('rice'), fish: compute('fish'), mush: compute('mush') } }), [lADDER_PAD.x, lADDER_PAD.z, lADDER_PAD.r, lADDER_PAD.r] as [number, number, number, number]];
             const out: position2[] = [];
             let here: position2    = { x: point.x, z: point.z };
@@ -310,15 +310,15 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         }
 
         const DOOR_IN          = { x: -9.2, z: 3.2 };
-        const  DOOR_OUT        = { x: -11.7, z: 3.2 };
+        const DOOR_OUT        = { x: -11.7, z: 3.2 };
         const out: position2[] = [];
         let here: position2    = { x: point.x, z: point.z };
         const side             = (other: position2) => (other.x < 0 ? -1 : 1);
         const farmFrom         = inFarm(here);
-        const  farmTo          = inFarm(to);
+        const farmTo          = inFarm(to);
         // the fertilizer shed's deck is reached from the south end of the path
         const PATH_END = { x: -11.7, z: 6.0 };
-        const  yard    = (other: position2) => inFarm(other) && other.z > 5.5;
+        const yard    = (other: position2) => inFarm(other) && other.z > 5.5;
 
         if (yard(here) && !yard(to))
         {
@@ -426,9 +426,9 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         if (width)
         {
             const dx        = width.x - point.x;
-            const  dz       = width.z - point.z;
-            const  distance = Math.hypot(dx, dz);
-            const  scale    = player.speed * dt;
+            const dz       = width.z - point.z;
+            const distance = Math.hypot(dx, dz);
+            const scale    = player.speed * dt;
 
             if (distance < Math.max(0.05, scale))
             {
@@ -523,8 +523,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     const rates = () =>
     {
         const first   = takings[0];
-        const  second = takings[takings.length - 1];
-        const  model  = first && second && second.t > first.t ? (second.t - first.t) / 60 : 0;
+        const second = takings[takings.length - 1];
+        const model  = first && second && second.t > first.t ? (second.t - first.t) / 60 : 0;
 
         return model > 0.25 ? { stall: (second.stall - first.stall) / model, resto: (second.resto - first.resto) / model } : { stall: 0, resto: 0 };
     };
@@ -532,7 +532,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     function whatIf<Item>(item: Ring['fight'], ups: Up[], read: () => Item): Item
     {
         const fight2 = item.currentFight();
-        const  mods  = { ...game2.economy.mods };
+        const mods  = { ...game2.economy.mods };
         const keep   = {
             hires:   { ...fight2.hires }, crew:    fight2.crew.slice(), slide:   fight2.slide, fast:    fight2.fast, pantry:  { ...fight2.pantry }, pot:     fight2.pot.slice(), counter: fight2.counter.slice(), stall:   fight2.stall.slice(),
             lines:   (['rice', 'fish', 'mush'] as const).map(factor => ({ k: factor, n: fight2.lines[factor].n, up: fight2.lines[factor].up, m: fight2.lines[factor].m.slice(), items: fight2.lines[factor].m.map(machine => machine.items) })),
@@ -595,7 +595,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     function forBoss(item: Ring['fight']): Up[]
     {
         const fight2     = item.currentFight();
-        const  out: Up[] = [];
+        const out: Up[] = [];
 
         for (const x of game2.unlocks.menuOffer())
         {
@@ -621,7 +621,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
         // (a level's price and whether it's open go by the levels before it)
         const economy2 = game2.economy;
-        const  lv      = economy2.mods.cellarcrew;
+        const lv      = economy2.mods.cellarcrew;
 
         try
         {
@@ -688,13 +688,13 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     function forChips(item: Ring['fight']): Up[]
     {
         const fight2     = item.currentFight();
-        const  radius    = rates();
-        const  out: Up[] = [];
-        const  economy2  = game2.economy;
-        const  fedAll    = lastLocal.fed >= lastLocal.crowd - 1;
+        const radius    = rates();
+        const out: Up[] = [];
+        const economy2  = game2.economy;
+        const fedAll    = lastLocal.fed >= lastLocal.crowd - 1;
         const crowd      = (seats: number, street: number) => Math.round(seats * Math.min(1, 0.45 * economy2.MOD.street.per ** street));
         const c0         = item.crowdNow();
-        const  levelOk   = (id: 'bowls' | 'street') => economy2.modCost(id) !== null && game2.shop.modOffered(id) && game2.shop.modOpen(id) && !style.skip?.some(key2 => key2 === id || (key2.startsWith(id) && Number(key2.slice(id.length)) <= economy2.mods[id]));
+        const levelOk   = (id: 'bowls' | 'street') => economy2.modCost(id) !== null && game2.shop.modOffered(id) && game2.shop.modOpen(id) && !style.skip?.some(key2 => key2 === id || (key2.startsWith(id) && Number(key2.slice(id.length)) <= economy2.mods[id]));
 
         if (levelOk('bowls'))
         {
@@ -734,7 +734,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     function tryWant(item: Ring['fight']): Up | null
     {
         const fight2 = item.currentFight();
-        const  key   = `${bought.length}|${fight2.beaten}`;
+        const key   = `${bought.length}|${fight2.beaten}`;
 
         if (fight2.rush || fight2.called)
         {
@@ -748,8 +748,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
         // (what's piled up to be scooped counts: it's a walk away)
         const model   = (wallet.money + cashSpots().reduce((total, color) => total + color.v, 0)) / 1000;
-        const  radius = rates();
-        const  rate   = radius.stall + radius.resto;
+        const radius = rates();
+        const rate   = radius.stall + radius.resto;
 
         if (way.ups.length && model >= way.ups[0].cost)
         {
@@ -757,8 +757,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         }
 
         const loan2  = ring!.loan;
-        const  short = way.cost - model;
-        const  max   = way.ups.length && fight2.beaten >= 2 && loan2.owed() <= 0 && short > 0 ? loan2.freezeLimit() : 0;
+        const short = way.cost - model;
+        const max   = way.ups.length && fight2.beaten >= 2 && loan2.owed() <= 0 && short > 0 ? loan2.freezeLimit() : 0;
 
         if (short <= max)
         {
@@ -775,7 +775,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         }
 
         const left  = way.cost + item.BUYOUT;
-        const  soon = (color: number, more: number) => (color > model ? (color - model) / rate : 0) + (left - Math.max(0, model - color)) / (rate + more);
+        const soon = (color: number, more: number) => (color > model ? (color - model) / rate : 0) + (left - Math.max(0, model - color)) / (rate + more);
 
         const collectFilter = () =>
         {
@@ -811,7 +811,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         }
 
         const on    = game2.unlocks.menuOffer().filter(x => !style.skip?.includes(x.id));
-        const  keys = KEY[ring.fight.currentFight().beaten] ?? [];
+        const keys = KEY[ring.fight.currentFight().beaten] ?? [];
         const key   = keys.map(key2 => on.find(x => x.id === key2)).find(Boolean);
 
         return ring.fight.currentFight().beaten >= ring.fight.BOSSES.length ? key : key ?? on.sort((first, second) => first.cost - second.cost)[0];
@@ -853,9 +853,9 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         if (ring && style.tryhard && game2.layout.level.down)
         {
             const want  = tryWant(ring.fight);
-            const  tile = nextTile();
-            const  cash = cashSpots();
-            const  held = cash.reduce((total, color) => total + color.v, 0);
+            const tile = nextTile();
+            const cash = cashSpots();
+            const held = cash.reduce((total, color) => total + color.v, 0);
 
             // (its chips in a pile, when they'd buy what it wants, or there are a lot of them: scooped first)
             const chooseShort = () =>
@@ -895,8 +895,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                 else
                 {
                     const id  = want.mod!;
-                    const  at = game2.shop.SHOPS[game2.layout.stage.n - 1];
-                    const  lv = game2.economy.mods[id];
+                    const at = game2.shop.SHOPS[game2.layout.stage.n - 1];
+                    const lv = game2.economy.mods[id];
                     go({ to: at, until: () => (near(at, 0.6) && (game2.shop.buyMod(id) || true)) || game2.economy.mods[id] > lv, maxT: 25 });
                 }
 
@@ -916,9 +916,9 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
         // (nor a ring level while a boss is in: the shop's across the cellar, and the rush wants the player's hands)
         const tile         = nextTile();
-        const  mod         = game2.stage.staging() || ring?.fight.currentFight().rush ? undefined : nextMod();
+        const mod         = game2.stage.staging() || ring?.fight.currentFight().rush ? undefined : nextMod();
         const cash         = cashSpots();
-        const  uncollected = cash.reduce((total, color2) => total + color2.v, 0);
+        const uncollected = cash.reduce((total, color2) => total + color2.v, 0);
         // (with a gold tile in sight, it saves up for that rather than buying more levels)
         let modCost = mod && !(tile?.gold) ? game2.economy.modCost(mod.id)! : Infinity;
         const menu  = nextMenu();
@@ -939,7 +939,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         if (mod && wallet.money >= modCost && (!tile || modCost < tile.cost - tile.paid))
         {
             const at  = mod.shed ? game2.shed.SHED_AT : game2.shop.SHOPS[game2.layout.stage.n - 1];
-            const  lv = game2.economy.mods[mod.id];
+            const lv = game2.economy.mods[mod.id];
             go({ to: at, until: () => near(at, 0.6) && (game2.shop.buyMod(mod.id) || true) || game2.economy.mods[mod.id] > lv, maxT: 25 });
 
             return;
@@ -981,16 +981,16 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     function decide3({ cellar, plan: plan2, fight: fight2 }: Ring)
     {
         const fight3 = fight2.currentFight();
-        const  back  = player.back;
-        const  room  = () => back.cap - back.count2;
+        const back  = player.back;
+        const room  = () => back.cap - back.count2;
         const READY  = { rice: 'rrice', fish: 'cfish', mush: 'mush' } as const;
-        const  HIRE  = { rice: 'washer', fish: 'salter', mush: 'picker' } as const;
+        const HIRE  = { rice: 'washer', fish: 'salter', mush: 'picker' } as const;
 
         if (style.tryhard && !fight3.rush && !fight3.called && fight2.nextBoss())
         {
             const need     = fight2.toBeat(fight2.nextBoss()!);
-            const  running = fight3.bonus.t > 0;
-            const  fc      = fight2.forecast(0, running ? { need } : { bonus: 50, need });
+            const running = fight3.bonus.t > 0;
+            const fc      = fight2.forecast(0, running ? { need } : { bonus: 50, need });
 
             if (fc)
             {
@@ -1300,11 +1300,11 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     function decide2()
     {
         const restaurant2 = game2.restaurant;
-        const  rice       = game2.rice;
-        const  hands      = style.riceHands !== false || !rice.riceFarmer();
+        const rice       = game2.rice;
+        const hands      = style.riceHands !== false || !rice.riceFarmer();
         const fish        = player.back.count('fish');
-        const  bags       = player.back.count('rice');
-        const  room       = player.back.cap - player.back.count2;
+        const bags       = player.back.count('rice');
+        const room       = player.back.cap - player.back.count2;
         // out in the field with room for more: harvest the rest of what's ripe before carrying it in
         const ripeHere = rice.field.cells.filter(cell => cell.grow >= 1 && !cell.taken)
             .sort((cell, second) => (cell.x - point.x) ** 2 + (cell.z - point.z) ** 2 - ((second.x - point.x) ** 2 + (second.z - point.z) ** 2));
@@ -1332,7 +1332,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         }
 
         const needFish  = restaurant2.fishTray.count2 / restaurant2.fishTray.cap;
-        const  needRice = restaurant2.ricePot.count2 / restaurant2.ricePot.cap;
+        const needRice = restaurant2.ricePot.count2 / restaurant2.ricePot.cap;
 
         if (hands && needRice <= needFish && restaurant2.ricePot.hasRoom())
         {
@@ -1412,15 +1412,15 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 export function cellarRoute({ boxes, first, second, walls }: { boxes: [number, number, number, number][]; first: position2; second: position2; walls?: { x0: number; x1: number; z0: number; z1: number } }): position2[]
 {
     const PAD    = 0.12;
-    const  out   = boxes.map(([cx, cz, hx, hz]) => [cx - hx - PAD, cx + hx + PAD, cz - hz - PAD, cz + hz + PAD]);
+    const out   = boxes.map(([cx, cz, hx, hz]) => [cx - hx - PAD, cx + hx + PAD, cz - hz - PAD, cz + hz + PAD]);
     const inside = (other: position2) => out.some(([x0, x1, z0, z1]) => other.x > x0 + 0.01 && other.x < x1 - 0.01 && other.z > z0 + 0.01 && other.z < z1 - 0.01);
 
     const blocked = (point: position2, other: position2) => out.some(([x0, x1, z0, z1]) =>
     {
         let t0    = 0.001;
-        let  t1   = 0.999;
+        let t1   = 0.999;
         const dx  = other.x - point.x;
-        const  dz = other.z - point.z;
+        const dz = other.z - point.z;
 
         for (const [pp, qq] of [[-dx, point.x - x0], [dx, x1 - point.x], [-dz, point.z - z0], [dz, z1 - point.z]])
         {
@@ -1489,8 +1489,8 @@ export function cellarRoute({ boxes, first, second, walls }: { boxes: [number, n
 
     const nodes: position2[] = [first, second, ...collectFilter4()];
     const dist               = nodes.map(() => Infinity);
-    const  prev              = nodes.map(() => -1);
-    const  done              = nodes.map(() => false);
+    const prev              = nodes.map(() => -1);
+    const done              = nodes.map(() => false);
     dist[0] = 0;
 
     for (;;)

@@ -10,21 +10,21 @@ const SHINE = 'rgba(255,255,255,.4)';
 function gear(context: Ctx)
 {
     const teeth   = 8;
-    const  right  = 44;
-    const  radius = 33;
-    const  hole   = 12;
+    const right  = 44;
+    const radius = 33;
+    const hole   = 12;
 
     const path = () =>
     {
         for (let i = 0; i < teeth; i++)
         {
             const angle                   = (i / teeth) * TAU - Math.PI / 2;
-            const  width                  = 0.2;
+            const width                  = 0.2;
             const pts: [number, number][] = [[radius, angle - 0.36], [right, angle - width], [right, angle + width], [radius, angle + 0.36]];
             pts.forEach(([rad, an], j) =>
             {
                 const x  = Math.cos(an) * rad;
-                const  y = Math.sin(an) * rad;
+                const y = Math.sin(an) * rad;
 
                 if (i === 0 && j === 0)
                 {
@@ -336,9 +336,9 @@ function trolley(context: Ctx)
     context.scale(0.92, 0.92);
     // the basket: its back edge runs along the frame, its floor level with the bottom rail
     const TL   = [-28, -26];
-    const  TR  = [44, -26];
-    const  BR  = [36, 12];
-    const  BL  = [-18, 12];
+    const TR  = [44, -26];
+    const BR  = [36, 12];
+    const BL  = [-18, 12];
     const back = (y: number) => TL[0] + (BL[0] - TL[0]) * (y - TL[1]) / (BL[1] - TL[1]);
     // the frame: the handle's grip, down the basket's back edge, along the bottom rail and up to the basket's front
     bar({ context, color: STEEL, width: 6, path:  () =>
@@ -379,10 +379,10 @@ function trolley(context: Ctx)
 function talk(context: Ctx)
 {
     const loser   = -44;
-    const  right  = 44;
-    const  time   = -36;
-    const  end    = 22;
-    const  radius = 20;
+    const right  = 44;
+    const time   = -36;
+    const end    = 22;
+    const radius = 20;
     solid(context, CREAM, () =>
     {
         context.moveTo(loser + radius, time);

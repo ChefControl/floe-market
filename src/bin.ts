@@ -58,8 +58,8 @@ function pedal(group: Group)
 function drum(group: Group)
 {
     const RUST    = 0x8E4A2E;
-    const  right  = 0.32;
-    const  height = 0.9;
+    const right  = 0.32;
+    const height = 0.9;
     group.add(mesh({ geo: new CylinderGeometry(right, right, height, 18, 1, true), material: new MeshLambertMaterial({ color: RUST, side: FrontSide }), x: 0, y: height / 2, z: 0, cast: true }));
     group.add(mesh({ geo: new CylinderGeometry(right - 0.01, right - 0.01, height - 0.02, 18, 1, true), material: new MeshLambertMaterial({ color: 0x24140E, side: BackSide }), x: 0, y: height / 2, z: 0 }));
     group.add(mesh({ geo: new CylinderGeometry(right - 0.01, right - 0.01, 0.02, 18), material: 0x1A0E0A, x: 0, y: 0.12, z: 0 }));
@@ -109,7 +109,7 @@ export const BINS: Bin[] = [
 export const binAt = (point: XZ) => BINS.find(second => second.down === level.down && stage.n >= second.stage && d2xz(point, second.at) < NEAR * NEAR) ?? null;
 
 let tossed   = false;
-let  inReach = false;
+let inReach = false;
 
 export function mayPick({ inside }: { inside: boolean })
 {
@@ -193,7 +193,7 @@ export function updBins(dt: number)
     }
 
     const at    = player.held ? null : binAt(player.g.position);
-    const  full = player.back.count2 > 0;
+    const full = player.back.count2 > 0;
     btn.hidden = !(touch && at && full);
     // E pressed (not held: a held E is for buying, on a tile)
     const enabled = keyHeld('e');

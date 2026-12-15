@@ -8,10 +8,10 @@ const PATH_STEP_COUNT = 4;
 const SHINE = 'rgba(255,255,255,.4)';
 
 const BAMBOO       = '#E3B87A';
-const  DEEP_BAMBOO = '#C3875D';
+const DEEP_BAMBOO = '#C3875D';
 
 const SMOKE = '#9AA7B0';
-const  IRON = '#55636F';
+const IRON = '#55636F';
 
 const NEWSPRINT = '#E6DDC4';
 
@@ -243,7 +243,7 @@ function tools(context: Ctx)
     context.rotate(-3 * Math.PI / 4);
     context.scale(0.92, 0.92);
     const radius = 13;
-    const  angle = 0.55;
+    const angle = 0.55;
     solid(context, STEEL, () =>
     {
         context.moveTo(-34, -5);

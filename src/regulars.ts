@@ -41,7 +41,7 @@ const GLINT = new MeshBasicMaterial({ color: 0xFFFFFF });
 export function eye({ object, x, y, z, radius, object2 }: { object: Object3D; x: number; y: number; z: number; radius: number; object2: { skin: number; white?: number; iris?: number; lid?: number; tilt?: number; look?: number; bar?: boolean } })
 {
     const scale2 = Math.sign(x) || 1;
-    const  ly    = y + (object2.look ?? 0) * radius;
+    const ly    = y + (object2.look ?? 0) * radius;
     put(object, mesh({ geo: G.sphere, material: object2.white ?? 0xF2EEE2, x, y, z })).scale.setScalar(radius);
 
     if (object2.iris !== undefined)
@@ -64,8 +64,8 @@ function speckle({ object, color, vector, vector2, at, size }: { object: Object3
     for (const [angle, y] of at)
     {
         const root = Math.sqrt(Math.max(0, 1 - ((y - vector.y) / vector2.y) ** 2));
-        const  x   = vector.x + Math.sin(angle) * vector2.x * root;
-        const  z   = vector.z + Math.cos(angle) * vector2.z * root;
+        const x   = vector.x + Math.sin(angle) * vector2.x * root;
+        const z   = vector.z + Math.cos(angle) * vector2.z * root;
         const sp   = put(object, mesh({ geo: G.sphere, material: color, x, y, z }));
         sp.scale.set(size, size, size * 0.3);
         // (turned to face out along the egg's own normal there: lookAt would take its aim in the world's coordinates)
@@ -77,10 +77,10 @@ function blob()
 {
     const hood  = new Hood({ coat: 0x6B5A48, lapel: 0x544636, shirt: 0xC9B8A0, hand: 0xE3A39C });
     const SKIN  = 0xE8A6A0;
-    const  DEEP = 0xD88C86;
-    const  PALE = 0xF4C8C0;
-    const  LIP  = 0xB86A6A;
-    const  HAT  = 0x3A3430;
+    const DEEP = 0xD88C86;
+    const PALE = 0xF4C8C0;
+    const LIP  = 0xB86A6A;
+    const HAT  = 0x3A3430;
     // the tie, pulled loose and askew; a stain; a patch on his left elbow
     const tie = put(hood.body, mesh({ geo: G.sphere, material: 0x3A5A6A, x: 0.025, y: 0.72, z: 0.24 }));
     tie.scale.set(0.03, 0.11, 0.01);
@@ -178,9 +178,9 @@ for (const [y, width] of [[0.335, 0.1], [0.358, 0.07]])
 function sardine(parent: Object3D, at: Vector3, radius: number)
 {
     const SILVER = 0xB8C4CC;
-    const  BACK  = 0x4E7A8E;
-    const  BELLY = 0xE8EEF2;
-    const  group = put(parent, new Group());
+    const BACK  = 0x4E7A8E;
+    const BELLY = 0xE8EEF2;
+    const group = put(parent, new Group());
     group.position.copy(at);
     group.scale.setScalar(radius);
     put(group, mesh({ geo: G.sphere, material: SILVER, x: 0, y: 0, z: 0, cast: true })).scale.set(1, 2.3, 0.92);
@@ -218,9 +218,9 @@ for (const sx of [-1, 1])
 function trenchCoat()
 {
     const SILVER  = 0xB8C4CC;
-    const  COAT   = 0xA88E5E;
-    const  TRIM   = 0x8E7548;
-    const  BUTTON = 0x4A3A26;
+    const COAT   = 0xA88E5E;
+    const TRIM   = 0x8E7548;
+    const BUTTON = 0x4A3A26;
     const hood    = new Hood({ coat: COAT, lapel: TRIM, shirt: 0x5E5A50, hand: SILVER });
     put(hood.body, mesh({ geo: G.cyl, material: COAT, x: 0, y: 0.3, z: 0, cast: true })).scale.set(0.3, 0.42, 0.28);
     put(hood.body, mesh({ geo: new TorusGeometry(0.29, 0.025, 5, 20), material: 0x6B5536, x: 0, y: 0.5, z: 0 })).rotation.x = Math.PI / 2;
@@ -309,7 +309,7 @@ for (const arm of hood.arms)
 function squid()
 {
     const SKIN  = 0xC77FA6;
-    const  SPOT = 0x9E5A80;
+    const SPOT = 0x9E5A80;
     const hood  = new Hood({ coat: 0xD8DDD2, lapel: 0xC2C8BC, shirt: 0x3A6A4A, hand: SKIN });
     const head2 = hood.head;
     put(head2, mesh({ geo: G.cone, material: SKIN, x: 0, y: 0.45, z: -0.01, cast: true })).scale.set(0.17, 0.5, 0.16);
@@ -346,7 +346,7 @@ for (const scale2 of [-1, 1])
     for (let i = 0; i < SQUID_SCALE_COUNT; i++)
     {
         const angle  = (i / 5 - 0.5) * 1.6;
-        const  mesh2 = put(head2, mesh({ geo: G.cone, material: SKIN, x: Math.sin(angle) * 0.1, y: -0.02, z: 0.08 + Math.cos(angle) * 0.04 }));
+        const mesh2 = put(head2, mesh({ geo: G.cone, material: SKIN, x: Math.sin(angle) * 0.1, y: -0.02, z: 0.08 + Math.cos(angle) * 0.04 }));
         mesh2.scale.set(0.025, 0.18, 0.025);
         mesh2.rotation.set(Math.PI + 0.25, 0, angle * 0.3);
     }
@@ -357,11 +357,11 @@ for (const scale2 of [-1, 1])
 function octopus()
 {
     const SKIN       = 0xD9774A;
-    const  SPOT      = 0xEC9A6C;
-    const  SUCKER    = 0xF0C0A0;
-    const  SHIRT     = 0xEDEAE0;
-    const  VEST      = 0x5A3E28;
-    const  VEST_EDGE = 0x4A3220;
+    const SPOT      = 0xEC9A6C;
+    const SUCKER    = 0xF0C0A0;
+    const SHIRT     = 0xEDEAE0;
+    const VEST      = 0x5A3E28;
+    const VEST_EDGE = 0x4A3220;
     const hood       = new Hood({ coat: SHIRT, lapel: SHIRT, shirt: SHIRT, hand: SKIN });
 
     // shirtsleeves, and the garters holding them up
@@ -454,8 +454,8 @@ function addSphere()
 for (let i = 0; i < OCTOPUS_POSITION_COUNT; i++)
     {
         const group   = put(hood.body, new Group());
-        const  scale2 = i % 2 ? 1 : -1;
-        const  factor = Math.floor(i / 2);
+        const scale2 = i % 2 ? 1 : -1;
+        const factor = Math.floor(i / 2);
         group.position.set(scale2 * (0.12 + factor * 0.06), 0.56, 0.24);
         group.rotation.set(-1.2 + factor * 0.12, scale2 * (0.25 + factor * 0.3), 0);
         const curl = put(group, new Group());
@@ -463,9 +463,9 @@ for (let i = 0; i < OCTOPUS_POSITION_COUNT; i++)
         for (let j = 0; j < OCTOPUS_SCALE_COUNT; j++)
         {
             const time    = j / 9;
-            const  radius = 0.042 * (1 - 0.72 * time);
-            const  y      = -0.42 * time;
-            const  z      = 0.07 * Math.sin(Math.PI * time * 0.9) + 0.06 * time * time;
+            const radius = 0.042 * (1 - 0.72 * time);
+            const y      = -0.42 * time;
+            const z      = 0.07 * Math.sin(Math.PI * time * 0.9) + 0.06 * time * time;
             put(curl, mesh({ geo: G.sphere, material: SKIN, x: 0, y, z })).scale.set(radius, radius * 1.4, radius);
 
             if (j % 2 && j < OCTOPUS_SCALE_COUNT_2)
@@ -495,7 +495,7 @@ const RIBBON = glowing(0xFFC8E0, 0xB03070, 0.7);
 function jelly()
 {
     const group = new Group();
-    const  bell = put(group, new Group());
+    const bell = put(group, new Group());
     put(bell, mesh({ geo: halfBall, material: glowing(0xFFB0D2, 0xC23A7A, 0.82), x: 0, y: 0, z: 0 })).scale.set(0.34, 0.3, 0.34);
     put(bell, mesh({ geo: G.sphere, material: glowing(0xFFE0EE, 0xFF7AB8), x: 0, y: 0.08, z: 0 })).scale.set(0.16, 0.12, 0.16);
     const rim = put(bell, mesh({ geo: new TorusGeometry(0.33, 0.035, 6, 28), material: glowing(0xFF9AC8, 0xE0458E), x: 0, y: 0, z: 0 }));
@@ -525,7 +525,7 @@ function addSeg()
 for (let i = 0; i < JELLY_POSITION_COUNT; i++)
     {
         const first   = i / 8 * Math.PI * 2;
-        const  group2 = put(group, new Group());
+        const group2 = put(group, new Group());
         group2.position.set(Math.sin(first) * 0.22, -0.02, Math.cos(first) * 0.22);
 
         for (let index = 0; index < JELLY_SCALE_COUNT; index++)
@@ -544,11 +544,11 @@ for (let i = 0; i < JELLY_POSITION_COUNT; i++)
 
 // ---------- in the room ----------
 const al        = angler();
-const  gus      = blob();
-const  coat     = trenchCoat();
-const  doc      = squid();
-const  velvet   = jelly();
-const  inky     = octopus();
+const gus      = blob();
+const coat     = trenchCoat();
+const doc      = squid();
+const velvet   = jelly();
+const inky     = octopus();
 const STOOL_TOP = 0.85;
 
 const SING_Y = STAGE.h + 1.05;
@@ -621,12 +621,12 @@ export const velvetAt = velvet.g;
 
 // Al's blinks: how long one takes, and the gaps between them (a few seconds, never quite the same, going round).
 const BLINK       = 0.18;
-const  BLINK_GAPS = [3.4, 5.1, 2.6, 6.2, 4.0, 1.1, 4.6];
+const BLINK_GAPS = [3.4, 5.1, 2.6, 6.2, 4.0, 1.1, 4.6];
 
 const lidOpen = al.lids.map(object => object.rotation.x);
 let time      = 0;
-let  blinkIn  = BLINK_GAPS[0];
-let  blinkN   = 0;
+let blinkIn  = BLINK_GAPS[0];
+let blinkN   = 0;
 
 export function updRegulars(dt: number)
 {

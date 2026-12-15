@@ -22,11 +22,11 @@ const AT    = GAMES.roulette;
 const TABLE = { x: AT.x, y: AT.y + 0.5, z: AT.z - 1.65 };
 
 const TOP       = 0.68;
-const  HALF     = { x: 0.78, z: 0.82 };
-const  WHEEL_AT = { z: -0.3 };
+const HALF     = { x: 0.78, z: 0.82 };
+const WHEEL_AT = { z: -0.3 };
 // Seconds: the whole spin, and when the ball has dropped into its pocket (it rides there while the wheel stops).
 const SPIN_TIME = 5.6;
-const  LAND     = 4.3;
+const LAND     = 4.3;
 const TAU       = Math.PI * 2;
 const SEG       = TAU / WHEEL.length;
 const mod       = (x: number, model: number) => ((x % model) + model) % model;
@@ -37,7 +37,7 @@ const POCKET = { red: '#D8394B', black: '#22303C', green: '#2E9E49' };
 function drawWheel(context: CanvasRenderingContext2D, size: number)
 {
     const model  = size / 2;
-    const  right = model - 4;
+    const right = model - 4;
     context.clearRect(0, 0, size, size);
     context.fillStyle = '#6B3E26';
     context.beginPath();
@@ -62,7 +62,7 @@ const line = (first: number, r0: number, r1: number) =>
     WHEEL.forEach((count, i) =>
     {
         const first = i * SEG - Math.PI / 2;
-        const  col  = POCKET[colorOf(count)];
+        const col  = POCKET[colorOf(count)];
         context.fillStyle = col;
         context.beginPath();
         context.moveTo(model, model);
@@ -104,10 +104,10 @@ context.arc(model, model, POCKETS.r0 * right, first + SEG / 2, first - SEG / 2, 
 }
 
 const FACE_R   = 0.4;
-const  POCKETS = { r0: 0.52, r1: 0.76 };
+const POCKETS = { r0: 0.52, r1: 0.76 };
 
 const IN_POCKET = (POCKETS.r0 + POCKETS.r1) / 2;
-const  ON_RIM   = 1.13;
+const ON_RIM   = 1.13;
 
 const BALL = { r: 0.026, rim: 0.045, pocket: 0.03 };
 
@@ -127,7 +127,7 @@ function drawFelt(context: CanvasRenderingContext2D, width: number, height: numb
     for (const second of BETS)
     {
         const x  = (second.x + HALF.x - BOX.w / 2) * factor;
-        const  y = (BOX.z + HALF.z - BOX.d / 2) * factor;
+        const y = (BOX.z + HALF.z - BOX.d / 2) * factor;
         context.fillStyle = POCKET[second.bet];
         rr({ context, x, y, width: BOX.w * factor, height: BOX.d * factor, radius: 14 });
         context.fill();
@@ -176,8 +176,8 @@ function drawBoard(context: CanvasRenderingContext2D, width: number, height: num
         };
 
         const col = colorOf(count);
-        const  y  = 26 + i * 33;
-        const  x  = chooseX();
+        const y  = 26 + i * 33;
+        const x  = chooseX();
         context.font = `800 ${i ? 26 : 34}px ${FONT}`;
         context.textAlign = 'center';
         context.fillStyle = col === 'black' ? '#D8DEE3' : POCKET[col];
@@ -217,18 +217,18 @@ const bowl = new Group();
     face.position.y = 0.09;
     face.receiveShadow = true;
     const up            = 0.015;
-    const  right        = FACE_R * 0.984;
+    const right        = FACE_R * 0.984;
     return finishWall();
 
 function finishWall()
 {
-const  r0           = POCKETS.r0 * right;
-    const  r1           = POCKETS.r1 * right;
-    const  FRET_H       = 0.03;
+const r0           = POCKETS.r0 * right;
+    const r1           = POCKETS.r1 * right;
+    const FRET_H       = 0.03;
     const frets: Part[] = WHEEL.map((_, index) =>
     {
         const second = -(index + 0.5) * SEG;
-        const  rm    = (r0 + r1) / 2;
+        const rm    = (r0 + r1) / 2;
 
         return { geo: G.box, at: [rm * Math.cos(second), up + FRET_H / 2, -rm * Math.sin(second)], rot: [0, second, 0], scale: [r1 - r0, FRET_H, 0.007] };
     });
@@ -296,8 +296,8 @@ const stacks = new Set<Group>();
 // ---------- controls ----------
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('roulette');
-const  msg        = elementById('rouletteMsg');
-const  historyEl  = elementById('history');
+const msg        = elementById('rouletteMsg');
+const historyEl  = elementById('history');
 const spinBtn     = elementById('spin') as HTMLButtonElement;
 
 const LABELS: Record<Bet, string> = { red: 'Red', black: 'Black', green: 'Green' };
@@ -385,7 +385,7 @@ function startSpin()
 function placeBall(spin2: Spin, time: number)
 {
     const second  = table!.ball;
-    const  factor = Math.min(1, time / LAND);
+    const factor = Math.min(1, time / LAND);
     // the winning pocket's place round the bowl, as the wheel turns: it ends up at the pivot's +x
     const pocket = -WHEEL.indexOf(spin2.round.pocket as typeof WHEEL[number]) * SEG - angle;
     const behind = -9 * TAU * Math.pow(1 - factor, 2);
@@ -461,8 +461,8 @@ if (won > 0)
 function payChips(spin2: Spin)
 {
     const group                = table!.g;
-    const  chips               = spin2.chips;
-    const  { win: won, stake } = spin2.round;
+    const chips               = spin2.chips;
+    const { win: won, stake } = spin2.round;
     const away                 = (group2: Group, z: number) => slide({ object: group2, to:     group2.position.clone().setZ(z), dur:    0.45, lift:   0.05, done:   () =>
     {
         group.remove(group2);

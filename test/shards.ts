@@ -43,7 +43,7 @@ export class ShardSequencer extends BaseSequencer
     {
         const { index, count }           = this.ctx.config.shard!;
         const load                       = Array<number>(count).fill(0);
-        const  mine: TestSpecification[] = [];
+        const mine: TestSpecification[] = [];
 
         for (const testSpecification of this.slowestFirst(files))
         {

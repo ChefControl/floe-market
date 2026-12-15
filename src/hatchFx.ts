@@ -22,8 +22,8 @@ function puffTex(seed: number): Texture
         for (let i = 0; i < PUFF_TEX_STEP_COUNT; i++)
         {
             const px             = 64 + (rnd() - 0.5) * 56;
-            const  py            = 64 + (rnd() - 0.5) * 56;
-            const  radius        = 12 + rnd() * 18;
+            const py            = 64 + (rnd() - 0.5) * 56;
+            const radius        = 12 + rnd() * 18;
             const canvasGradient = context.createRadialGradient(px, py, 0, px, py, radius);
             canvasGradient.addColorStop(0, `rgba(255,255,255,${0.22 + rnd() * 0.2})`);
             canvasGradient.addColorStop(0.6, `rgba(255,255,255,${0.08 + rnd() * 0.06})`);
@@ -55,9 +55,9 @@ interface Emit {
 }
 
 const MOON  = new Color(0x2E3440);
-const  FIRE = new Color(0xFF7A36);
-const  DUST = new Color(0x6B5A4A);
-const  tmp  = new Color();
+const FIRE = new Color(0xFF7A36);
+const DUST = new Color(0x6B5A4A);
+const tmp  = new Color();
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 const ease = (factor: number) =>
@@ -138,7 +138,7 @@ export class HatchFx
             }
 
             const angle  = this.rnd() * Math.PI * 2;
-            const  out   = (emit2.out[0] + this.rnd() * (emit2.out[1] - emit2.out[0])) * (Math.sin(angle) > 0 ? emit2.toCam ?? 1 : 1);
+            const out   = (emit2.out[0] + this.rnd() * (emit2.out[1] - emit2.out[0])) * (Math.sin(angle) > 0 ? emit2.toCam ?? 1 : 1);
             const radius = emit2.r * this.rnd();
             this.puffs.push({
                 s:    sprite, t0:   this.time + (emit2.at ?? 0), life: emit2.life[0] + this.rnd() * (emit2.life[1] - emit2.life[0]), rot:  (this.rnd() - 0.5) * 0.6,
@@ -171,15 +171,15 @@ export class HatchFx
     {
         this.time += dt;
         const time2 = this.time;
-        const  at   = this.at;
+        const at   = this.at;
 
         const addPuff = () =>
 {
 for (let i = this.puffs.length - 1; i >= 0; i--)
         {
             const puff            = this.puffs[i];
-            const  first2         = time2 - puff.t0;
-            const  spriteMaterial = puff.s.material;
+            const first2         = time2 - puff.t0;
+            const spriteMaterial = puff.s.material;
 
             if (first2 < 0)
             {

@@ -23,25 +23,25 @@ interface Piece {
 interface Item { o: Object3D; pieces: Piece[]; placed: Placed | undefined }
 
 const items   = new WeakMap<Object3D, Item>();
-const  live   = new Set<Item>();
-const  strays = new Map<Item, number>();
+const live   = new Set<Item>();
+const strays = new Map<Item, number>();
 // Each piece's layers when it draws itself (as they were when it was first pooled).
 const masks = new WeakMap<Mesh, number>();
 
 const changed  = new Set<Object3D>();
-const  watched = new WeakMap<Object3D, Object3D>();
+const watched = new WeakMap<Object3D, Object3D>();
 
 const pools = new Map<BufferGeometry, Map<Material, Pool[]>>();
-const  used = new Set<Pool>();
+const used = new Set<Pool>();
 
 const copies = new Map<Material, Material>();
 // (pools are made as they're first needed, while playing: on dice of their own, so they take nothing from the luck)
 const own                 = dice(0x9001ED);
 const plain               = Mesh.prototype;
 let root: Object3D | null = null;
-let  drawn: Group;
-let  walked   = false;
-let  lastPass = -1;
+let drawn: Group;
+let walked   = false;
+let lastPass = -1;
 
 export function pooled<Item2 extends Object3D>(object: Item2): Item2
 {
@@ -162,7 +162,7 @@ export function drawPooled(scene: Scene)
 function inView(object: Object3D)
 {
     let point = object;
-    let  seen = object.visible;
+    let seen = object.visible;
 
     for (; point.parent; point = point.parent)
     {
@@ -204,9 +204,9 @@ export const lookups = { n: 0 };
 function poolFor({ piece, still }: { piece: Piece; still: boolean })
 {
     const mesh2       = piece.m;
-    const  mat        = mesh2.material as Material;
-    const  geometry2  = mesh2.geometry;
-    const  drawRange2 = geometry2.drawRange;
+    const mat        = mesh2.material as Material;
+    const geometry2  = mesh2.geometry;
+    const drawRange2 = geometry2.drawRange;
 
     if (geometry2 !== piece.geo || mesh2.material !== piece.mat || mesh2.castShadow !== piece.cast || mesh2.receiveShadow !== piece.recv || mesh2.renderOrder !== piece.order
     || mat.transparent !== piece.clear || mat.visible !== piece.seen || (mat.clippingPlanes?.length ?? 0) !== piece.cuts
@@ -256,7 +256,7 @@ function poolOf(mesh2: Mesh)
 {
     lookups.n++;
     const mat        = mesh2.material as Material;
-    const  geometry2 = mesh2.geometry;
+    const geometry2 = mesh2.geometry;
 
     if (Array.isArray(mesh2.material) || mesh2.constructor !== Mesh || mesh2.renderOrder)
     {
@@ -342,7 +342,7 @@ function newPool({ geometry: geometry2, mat, cast, recv, room }: { geometry: Buf
 function grow(point: Pool)
 {
     const old       = point.mesh;
-    const  { mesh } = newPool({ geometry: old.geometry, mat: point.src, cast: old.castShadow, recv: old.receiveShadow, room: old.instanceMatrix.count * 2 });
+    const { mesh } = newPool({ geometry: old.geometry, mat: point.src, cast: old.castShadow, recv: old.receiveShadow, room: old.instanceMatrix.count * 2 });
     mesh.instanceMatrix.array.set(old.instanceMatrix.array);
     drawn.remove(old);
     old.dispose();
@@ -363,8 +363,8 @@ for (const point of used)
     for (const object of changed)
     {
         const it   = items.get(object)!;
-        const  was = new Map(it.pieces.map(piece => [piece.m, piece]));
-        const  now = piecesOf(object).map(mesh2 =>
+        const was = new Map(it.pieces.map(piece => [piece.m, piece]));
+        const now = piecesOf(object).map(mesh2 =>
         {
             const piece = was.get(mesh2);
             was.delete(mesh2);
@@ -395,7 +395,7 @@ return fast;
     for (const it of live)
     {
         const object2  = it.o;
-        const  placed2 = fast ? it.placed ??= object2.placed : undefined;
+        const placed2 = fast ? it.placed ??= object2.placed : undefined;
         const value    = placed2 && placed2.walkedAt === placementPass() ? 1 : inView(object2);
 
         if (value < 0)
@@ -440,8 +440,8 @@ applyStrays();
 for (const piece2 of it.pieces)
         {
             const mesh3    = piece2.m;
-            const  placed3 = fast ? piece2.placed ??= mesh3.placed : undefined;
-            const  marked  = placed3 !== undefined && placed3.walkedAt === placementPass();
+            const placed3 = fast ? piece2.placed ??= mesh3.placed : undefined;
+            const marked  = placed3 !== undefined && placed3.walkedAt === placementPass();
 
             if (!marked && !showing(mesh3, object2))
             {
@@ -514,7 +514,7 @@ function applyPool3()
 for (const pool3 of used)
     {
         const mesh   = pool3.mesh;
-        const  first = mesh.instanceMatrix;
+        const first = mesh.instanceMatrix;
         mesh.count = pool3.n;
         mesh.visible = pool3.n > 0;
 
@@ -522,8 +522,8 @@ for (const pool3 of used)
         if (pool3.hi >= pool3.lo)
         {
             const radius = first.updateRanges[0];
-            const  start = pool3.lo * 16;
-            const  end   = (pool3.hi + 1) * 16;
+            const start = pool3.lo * 16;
+            const end   = (pool3.hi + 1) * 16;
 
             if (radius)
             {

@@ -34,7 +34,7 @@ const UPD_RING_TAKINGS_LIMIT = 10;
 
 // Chips taken at the soup bar since the last "+🐡" over it (one a second, not one a bowl).
 let takings   = 0;
-let  takingsT = 0;
+let takingsT = 0;
 
 on.earn = (chips, why) =>
 {
@@ -68,7 +68,7 @@ on.earn = (chips, why) =>
 };
 
 let roarT   = 0;
-let  rangAt = -Infinity;
+let rangAt = -Infinity;
 
 on.gong = () =>
 {
@@ -191,11 +191,11 @@ export function loadCellar(raw: unknown)
 }
 
 let idle        = -1;
-let  owed       = 0;
-let  paid       = 0;
-let  popT       = 0;
+let owed       = 0;
+let paid       = 0;
+let popT       = 0;
 const POP_EVERY = 3;
-const  POP_NEAR = 10;
+const POP_NEAR = 10;
 // (and isn't drawn, a boss in or not, unless the stage-up's show is taking the player down)
 cellarAway.now = () => stage.n === RING_STAGE_N_VALUE && !level.down && !staging();
 

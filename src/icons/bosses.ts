@@ -55,8 +55,8 @@ function grit({ context, x0, x1, y, height, count, bow = 6 }: { context: Ctx; x0
         for (let i = 1; i < count; i++)
         {
             const x     = x0 + ((x1 - x0) * i) / count;
-            const  time = (x - mid) / ((x1 - x0) / 2);
-            const  top  = y - bow + bow * 2 * time * time;
+            const time = (x - mid) / ((x1 - x0) / 2);
+            const top  = y - bow + bow * 2 * time * time;
             context.moveTo(x, top + 1);
             context.lineTo(x, top + height * 0.85);
         }
@@ -75,13 +75,13 @@ function scar(context: Ctx, [x0, y0, cx, cy, x1, y1]: number[], ts: number[])
         for (const time of ts)
         {
             const progress  = 1 - time;
-            const  x        = progress * progress * x0 + 2 * progress * time * cx + time * time * x1;
-            const  y        = progress * progress * y0 + 2 * progress * time * cy + time * time * y1;
+            const x        = progress * progress * x0 + 2 * progress * time * cx + time * time * x1;
+            const y        = progress * progress * y0 + 2 * progress * time * cy + time * time * y1;
             const dx        = 2 * progress * (cx - x0) + 2 * time * (x1 - cx);
-            const  dy       = 2 * progress * (cy - y0) + 2 * time * (y1 - cy);
-            const  distance = Math.hypot(dx, dy);
+            const dy       = 2 * progress * (cy - y0) + 2 * time * (y1 - cy);
+            const distance = Math.hypot(dx, dy);
             const nx        = (-dy / distance) * 4.5;
-            const  ny       = (dx / distance) * 4.5;
+            const ny       = (dx / distance) * 4.5;
             context.moveTo(x - nx, y - ny);
             context.lineTo(x + nx, y + ny);
         }
@@ -91,18 +91,18 @@ function scar(context: Ctx, [x0, y0, cx, cy, x1, y1]: number[], ts: number[])
 function whisker({ context, color, coordinates: [x0, y0, ax, ay, bx, by, x1, y1], w0, w1, paint = solid }: { context: Ctx; color: string; coordinates: number[]; w0: number; w1: number; paint?: (context: Ctx, color: string, path: () => void) => void })
 {
     const count             = 16;
-    const  left: number[]   = [];
-    const  radius: number[] = [];
+    const left: number[]   = [];
+    const radius: number[] = [];
 
     for (let i = 0; i <= count; i++)
     {
         const time      = i / count;
-        const  progress = 1 - time;
+        const progress = 1 - time;
         const x         = progress * progress * progress * x0 + 3 * progress * progress * time * ax + 3 * progress * time * time * bx + time * time * time * x1;
         const y         = progress * progress * progress * y0 + 3 * progress * progress * time * ay + 3 * progress * time * time * by + time * time * time * y1;
         const dx        = 3 * progress * progress * (ax - x0) + 6 * progress * time * (bx - ax) + 3 * time * time * (x1 - bx);
         const dy        = 3 * progress * progress * (ay - y0) + 6 * progress * time * (by - ay) + 3 * time * time * (y1 - by);
-        const  distance = Math.hypot(dx, dy) || 1;
+        const distance = Math.hypot(dx, dy) || 1;
         const width     = (w0 + (w1 - w0) * time) / 2;
         left.push(x - (dy / distance) * width, y + (dx / distance) * width);
         radius.unshift(x + (dy / distance) * width, y - (dx / distance) * width);
@@ -116,7 +116,7 @@ function whisker({ context, color, coordinates: [x0, y0, ax, ay, bx, by, x1, y1]
 function hakkaku(context: Ctx)
 {
     const SK  = '#C9739F';
-    const  DK = '#9E5079';
+    const DK = '#9E5079';
 
     for (const [x0, cx, x1, factor] of [[-22, -38, -30, -1], [-8, -16, -16, -1], [8, 16, 16, 1], [22, 38, 30, 1]])
     {
@@ -148,10 +148,10 @@ function hakkaku(context: Ctx)
     for (const scale of [-1, 1])
     {
         const x     = 15;
-        const  y    = -3;
-        const  rx   = 10.5;
-        const  ry   = 11;
-        const  ball = () => oval({ context, x: scale * x, y, rx, ry });
+        const y    = -3;
+        const rx   = 10.5;
+        const ry   = 11;
+        const ball = () => oval({ context, x: scale * x, y, rx, ry });
         solid(context, GOLD, ball);
         flat(context, INK, () => box({ context, x: scale * x - rx * 0.62, y: y + ry * 0.22, width: rx * 1.24, height: ry * 0.4, radius: ry * 0.2 }));
         brow({ context, scale, x, y, rx, ry });
@@ -163,7 +163,7 @@ function hakkaku(context: Ctx)
 function yokobashiri(context: Ctx)
 {
     const SH   = DEEP_RED;
-    const  TIP = '#F4E2C8';
+    const TIP = '#F4E2C8';
 
     for (const scale of [-1, 1])
     {
@@ -210,9 +210,9 @@ function yokobashiri(context: Ctx)
     });
 
     const RX  = 34;
-    const  RY = 22;
-    const  CY = 14;
-    const  at = (angle: number) => [Math.cos(angle) * RX, CY + Math.sin(angle) * RY];
+    const RY = 22;
+    const CY = 14;
+    const at = (angle: number) => [Math.cos(angle) * RX, CY + Math.sin(angle) * RY];
     type Bump = [number, number, () => void];
     const bumps: Bump[] = [];
 
@@ -225,10 +225,10 @@ for (const time of [0.5, 0.95, 1.4])
         for (const scale2 of [-1, 1])
         {
             const angle     = -Math.PI / 2 + scale2 * time;
-            const  [px, py] = at(angle);
+            const [px, py] = at(angle);
             const nx        = Math.cos(angle) * RY;
-            const  ny       = Math.sin(angle) * RX;
-            const  nl       = Math.hypot(nx, ny);
+            const ny       = Math.sin(angle) * RX;
+            const nl       = Math.hypot(nx, ny);
             const distance  = 5.5 / Math.hypot(Math.sin(angle) * RX, Math.cos(angle) * RY);
             bumps.push([angle - distance, angle + distance, () => context.lineTo(px + (nx / nl) * 9, py + (ny / nl) * 9)]);
         }
@@ -237,7 +237,7 @@ for (const time of [0.5, 0.95, 1.4])
     for (const scale3 of [-1, 1])
     {
         const x0  = scale3 * 8 - 2.5;
-        const  x1 = scale3 * 8 + 2.5;
+        const x1 = scale3 * 8 + 2.5;
         bumps.push([-Math.acos(x0 / RX), -Math.acos(x1 / RX), () =>
         {
             context.lineTo(x0, -11.5);
@@ -280,8 +280,8 @@ for (const time of [0.5, 0.95, 1.4])
 function dobu(context: Ctx)
 {
     const SK     = '#6B6748';
-    const  DK    = '#4C4931';
-    const  UNDER = '#CFC29C';
+    const DK    = '#4C4931';
+    const UNDER = '#CFC29C';
     // the low fin down his back, behind his head, and his side fins
     solid(context, DK, () =>
     {
@@ -347,8 +347,8 @@ function dobu(context: Ctx)
         for (let i = 0; i < DOBU_STEP_COUNT; i++)
         {
             const x     = -15 + i * 5;
-            const  time = x / 25;
-            const  y    = 4 - 5 * (1 - time * time) + 1;
+            const time = x / 25;
+            const y    = 4 - 5 * (1 - time * time) + 1;
             context.moveTo(x - 2.5, y - 1);
             context.lineTo(x, y + 4);
             context.lineTo(x + 2.5, y - 1);
@@ -371,8 +371,8 @@ function dobu(context: Ctx)
 function samehada(context: Ctx)
 {
     const SK     = '#6F88A0';
-    const  DK    = '#4F6575';
-    const  UNDER = '#EEF0F0';
+    const DK    = '#4F6575';
+    const UNDER = '#EEF0F0';
     // the fin on his back behind his head, a bite out of its edge
     solid(context, DK, () =>
     {
@@ -441,7 +441,7 @@ for (const scale of [-1, 1])
             for (let i = 0; i < SAMEHADA_STEP_COUNT; i++)
             {
                 const x  = -24 + i * 8;
-                const  y = 2 + Math.abs(x) * 0.12 + 1;
+                const y = 2 + Math.abs(x) * 0.12 + 1;
                 context.moveTo(x - 4.5, y);
                 context.lineTo(x, y + 11);
                 context.lineTo(x + 4.5, y);
@@ -451,7 +451,7 @@ for (const scale of [-1, 1])
             for (let i = 0; i < SAMEHADA_STEP_COUNT_2; i++)
             {
                 const x  = -20 + i * 8;
-                const  y = 40 - Math.abs(x) * 0.25;
+                const y = 40 - Math.abs(x) * 0.25;
                 context.moveTo(x - 4, y);
                 context.lineTo(x, y - 10);
                 context.lineTo(x + 4, y);
@@ -480,11 +480,11 @@ for (const scale of [-1, 1])
 function fukure(context: Ctx)
 {
     const SK     = '#8E8358';
-    const  UNDER = '#F2EEE2';
-    const  IRIS  = '#E8C640';
-    const  cy    = 2;
-    const  right = 32;
-    const  count = 12;
+    const UNDER = '#F2EEE2';
+    const IRIS  = '#E8C640';
+    const cy    = 2;
+    const right = 32;
+    const count = 12;
 
     const ball = () =>
     {
@@ -493,8 +493,8 @@ function fukure(context: Ctx)
         for (let i = 0; i < count; i++)
         {
             const angle   = (i / count) * TAU - Math.PI / 2;
-            const  second = 0.2;
-            const  at     = (time: number, radius: number) => [Math.cos(angle + time) * radius, cy + Math.sin(angle + time) * radius];
+            const second = 0.2;
+            const at     = (time: number, radius: number) => [Math.cos(angle + time) * radius, cy + Math.sin(angle + time) * radius];
             poly(context, ...at(-second, right - 3), ...at(0, 46), ...at(second, right - 3));
         }
     };
@@ -515,9 +515,9 @@ function fukure(context: Ctx)
     for (const scale of [-1, 1])
     {
         const x   = 14;
-        const  y  = -3;
-        const  rx = 10.5;
-        const  ry = 9.5;
+        const y  = -3;
+        const rx = 10.5;
+        const ry = 9.5;
         solid(context, IRIS, () => oval({ context, x: scale * x, y, rx, ry }));
         flat(context, INK, () => dot({ context, x: scale * (x - rx * 0.25), y: y + ry * 0.2, radius: ry * 0.5 }));
         solid(context, INK, () => poly(context, scale * 1.5, -10, scale * 27.5, -17.5, scale * 26.5, -14, scale * 2, -7));
@@ -529,9 +529,9 @@ function fukure(context: Ctx)
 function sparring(context: Ctx)
 {
     const PAD    = BLUE;
-    const  SEAM  = '#24447A';
-    const  MOUTH = '#5A1E26';
-    const  cy    = 8;
+    const SEAM  = '#24447A';
+    const MOUTH = '#5A1E26';
+    const cy    = 8;
     const face   = () => oval({ context, x: 0, y: cy, rx: 37, ry: 36 });
     solid(context, SKIN, face);
     inside(context, face, () =>

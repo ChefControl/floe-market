@@ -302,7 +302,7 @@ describe('buying', () =>
     {
         const game  = await loadGame({ money: 35 });
         const buy   = elementById('buy');
-        const  ring = () => Number(buy.style.getPropertyValue('--paid'));
+        const ring = () => Number(buy.style.getPropertyValue('--paid'));
         game.placePlayer(PACK.x, PACK.z);
         game.run(0.1);
         const tile = game.player.onTile!;

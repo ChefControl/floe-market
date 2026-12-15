@@ -38,7 +38,7 @@ type position2 = [x: number, y: number];
 function strut({ first, second, time, width, z = 0 }: { first: position2; second: position2; time: number; width: number; z?: number })
 {
     const dx    = second[0] - first[0];
-    const  dy   = second[1] - first[1];
+    const dy   = second[1] - first[1];
     const mesh2 = part({ geo: new BoxGeometry(Math.hypot(dx, dy), time, width), material: gold, x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2, z });
     mesh2.rotation.z = Math.atan2(dy, dx);
 
@@ -48,7 +48,7 @@ function strut({ first, second, time, width, z = 0 }: { first: position2; second
 function rod({ first, second, radius, z = 0, meshPhongMaterial = gold }: { first: position2; second: position2; radius: number; z?: number; meshPhongMaterial?: MeshPhongMaterial })
 {
     const dx    = second[0] - first[0];
-    const  dy   = second[1] - first[1];
+    const dy   = second[1] - first[1];
     const mesh2 = part({ geo: new CylinderGeometry(radius, radius, Math.hypot(dx, dy), 12), material: meshPhongMaterial, x: (first[0] + second[0]) / 2, y: (first[1] + second[1]) / 2, z });
     mesh2.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
 
@@ -58,8 +58,8 @@ function rod({ first, second, radius, z = 0, meshPhongMaterial = gold }: { first
 function shock(first: position2, second: position2, z = 0)
 {
     const dx    = second[0] - first[0];
-    const  dy   = second[1] - first[1];
-    const  len  = Math.hypot(dx, dy);
+    const dy   = second[1] - first[1];
+    const len  = Math.hypot(dx, dy);
     const group = new Group();
     group.position.set(first[0], first[1], z);
     group.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
@@ -165,7 +165,7 @@ shape.lineTo(0.12, 0.21);
 
     // Steering head and the raked stem (it leans back ~7.5°), with the folding clamp near the bottom.
     const rake                = 0.13;
-    const  up: position2      = [-Math.sin(rake), Math.cos(rake)];
+    const up: position2      = [-Math.sin(rake), Math.cos(rake)];
     addBar();
 
 function addBar()
@@ -174,7 +174,7 @@ const at                  = (from: position2, distance: number): position2 => [f
     const headBase: position2 = [0.43, 0.42];
     group.add(rod({ first: headBase, second: at(headBase, 0.2), radius: 0.045 }));
     const stemBase = at(headBase, 0.2);
-    const  top     = at(stemBase, 0.75);
+    const top     = at(stemBase, 0.75);
     group.add(rod({ first: stemBase, second: top, radius: 0.021 }));
     group.add(rod({ first: at(stemBase, 0.06), second: at(stemBase, 0.13), radius: 0.032 }));
 
@@ -309,7 +309,7 @@ export function enableKorki()
 const LINGER = 3;
 
 const FADE_IN   = 6;
-const  FADE_OUT = 2.5;
+const FADE_OUT = 2.5;
 
 let stood = 0;
 

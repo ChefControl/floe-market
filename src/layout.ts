@@ -172,7 +172,7 @@ export const SALON = { x0: DECKS.stern + 0.05, x1: DECKS.front - 0.05, side: SHI
 
 export const casinoBoat = { open: false, docked: false };
 const along             = (x: number) => SHIP.x + x;
-const  across           = (z: number) => SHIP.z + z;
+const across           = (z: number) => SHIP.z + z;
 
 export const GAMES = {
     roulette:  { x: along(-4.8), y: UPPER, z: across(0) },
@@ -340,13 +340,13 @@ export const inHall = (point: XZ) =>
 export function keepOnFloor(point: XZ, areas: Area[])
 {
     let bx  = point.x;
-    let  bz = point.z;
-    let  bd = Infinity;
+    let bz = point.z;
+    let bd = Infinity;
 
     for (const first of areas)
     {
         const x        = Math.max(first.x0, Math.min(first.x1, point.x));
-        const  z       = Math.max(first.z0, Math.min(first.z1, point.z));
+        const z       = Math.max(first.z0, Math.min(first.z1, point.z));
         const distance = (x - point.x) ** 2 + (z - point.z) ** 2;
 
         if (distance < bd)
@@ -364,7 +364,7 @@ export function keepOnFloor(point: XZ, areas: Area[])
 export function pushOutOfBox({ point, cx, cz, hx, hz }: { point: XZ; cx: number; cz: number; hx: number; hz: number })
 {
     const px  = hx - Math.abs(point.x - cx);
-    const  pz = hz - Math.abs(point.z - cz);
+    const pz = hz - Math.abs(point.z - cz);
 
     if (px <= 0 || pz <= 0)
     {

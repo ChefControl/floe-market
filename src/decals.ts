@@ -167,7 +167,7 @@ export function drawTile(
         };
 
         const left  = Math.max(0, progress.cost - progress.paid);
-        const  text = chooseText();
+        const text = chooseText();
         context.font = '800 58px ' + FONT;
         context.lineJoin = 'round';
         context.lineWidth = 12;

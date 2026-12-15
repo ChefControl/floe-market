@@ -18,7 +18,7 @@ const ROWS = [
 ];
 
 const SEAT_D  = 0.58;
-const  LANE_D = 1.15;
+const LANE_D = 1.15;
 
 const TURN_X  = 3.6;
 const TABLE_H = 0.72;
@@ -71,12 +71,12 @@ const rows = ROWS.map(radius =>
     hiLo(group, () =>
     {
         const hi       = new Group();
-        const  second  = new Build();
-        const  snow    = new Build();
-        const  table   = teaTable(TABLE_H);
-        const  seat    = stool();
+        const second  = new Build();
+        const snow    = new Build();
+        const table   = teaTable(TABLE_H);
+        const seat    = stool();
         const sh       = new Build();
-        const  parasol = wagasa({ height: 2.1, top: 2.15, radius: 0.8, rise: 0.32, snow: sh });
+        const parasol = wagasa({ height: 2.1, top: 2.15, radius: 0.8, rise: 0.32, snow: sh });
 
         for (const x of radius.xs)
         {
@@ -142,8 +142,8 @@ export const waiters: Waiter[] = [];
 const SPEED = 4.5;
 
 const TRAY     = 4;
-const  ON_TRAY = 0.6;
-const  LINGER  = 0.8;
+const ON_TRAY = 0.6;
+const LINGER  = 0.8;
 
 const TRAY_SPOTS: [number, number][][] = [
     [], [[0, 0]], [[-0.12, 0], [0.12, 0]], [[-0.12, -0.08], [0.12, -0.08], [0, 0.12]],
@@ -154,9 +154,9 @@ const trayGeo = new CylinderGeometry(0.32, 0.3, 0.03, 20);
 function trayPos(waiter: Waiter, i: number, count: number)
 {
     const vector    = fwd(waiter.h);
-    const  [sx, sz] = TRAY_SPOTS[Math.min(TRAY, Math.max(1, count))][Math.min(i, TRAY - 1)] ?? [0, 0];
+    const [sx, sz] = TRAY_SPOTS[Math.min(TRAY, Math.max(1, count))][Math.min(i, TRAY - 1)] ?? [0, 0];
     const cx        = waiter.g.position.x + vector.x * (0.55 + sz);
-    const  cz       = waiter.g.position.z + vector.z * (0.55 + sz);
+    const cz       = waiter.g.position.z + vector.z * (0.55 + sz);
 
     return V(cx + vector.z * sx, waiter.g.position.y + 0.84, cz - vector.x * sx);
 }
@@ -192,12 +192,12 @@ function trip(waiter: Waiter, stops: Diner[]): Waiter['path']
     const key                 = (diner2: Diner) => (rowOf(diner2) === waiter.row ? 0 : 1) * 1e4 + diner2.seat.via[1].z * 10 + Math.abs(diner2.seat.via[1].x);
     const out: Waiter['path'] = [];
     let row                   = -1;
-    let  lane: number | null  = null;
+    let lane: number | null  = null;
 
     for (const diner2 of [...stops].sort((first, second) => key(first) - key(second)))
     {
         const [turn, at] = diner2.seat.via;
-        const  radius    = rowOf(diner2);
+        const radius    = rowOf(diner2);
 
         if (radius !== row)
         {
@@ -235,7 +235,7 @@ function trip(waiter: Waiter, stops: Diner[]): Waiter['path']
 function home(waiter: Waiter, from: Vector3): Waiter['path']
 {
     const radius = from.x > 0 ? 0 : 1;
-    const  turn  = V(Math.sign(from.x) * TURN_X, 0, from.z);
+    const turn  = V(Math.sign(from.x) * TURN_X, 0, from.z);
 
     return [turn, ...[...ROW_WAY[radius]].reverse(), waiter.home].map(at => ({ at: at.clone() }));
 }

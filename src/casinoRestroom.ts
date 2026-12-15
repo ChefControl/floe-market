@@ -20,8 +20,8 @@ const WAILING_WIDTH_THRESHOLD  = 0.5;
 const UPD_CRY_TIME_THRESHOLD   = 0.25;
 
 const GOLD       = 0xE3B23C;
-const  PANEL     = 0xF4EFE6;
-const  PORCELAIN = 0xFBFBF8;
+const PANEL     = 0xF4EFE6;
+const PORCELAIN = 0xFBFBF8;
 
 export const STALL = { x0: 2.0, x1: SALON.x1 - 0.06, z0: 1.45, z1: SALON.side - 0.06, h: 1.7 };
 
@@ -47,9 +47,9 @@ const SAY_EVERY = 1.1;
 const PUDDLE = { r: 0.62, seepAt: 2.5, dry: 25 };
 // Tears in flight at most, and how often they come while wailing and while the hands are over the face.
 const DROPS       = 32;
-const  GRAVITY    = 9.8;
-const  WAIL_EVERY = 0.035;
-const  DRIP_EVERY = 0.22;
+const GRAVITY    = 9.8;
+const WAIL_EVERY = 0.035;
+const DRIP_EVERY = 0.22;
 
 function build(group: Group)
 {
@@ -60,7 +60,7 @@ function build(group: Group)
 function drawAcross()
 {
 const panels: Part[] = [];
-    const  trim: Part[]  = [];
+    const trim: Part[]  = [];
     const along          = ({ xa, xb, z, y0, y1 }: { xa: number; xb: number; z: number; y0: number; y1: number }) =>
         panels.push({ geo: G.box, at: [(xa + xb) / 2, UPPER + (y0 + y1) / 2, z], scale: [xb - xa, y1 - y0, 0.06] });
     const across = ({ za, zb, x, y0, y1 }: { za: number; zb: number; x: number; y0: number; y1: number }) =>
@@ -131,7 +131,7 @@ pad.mesh.position.set(PAD.x, UPPER + 0.01, PAD.z);
     const wet   = new MeshLambertMaterial({ color: 0x8FD6F5, transparent: true, opacity: 0, depthWrite: false });
     const disc  = new CircleGeometry(1, 20);
     const pool  = mesh({ geo: disc, material: wet, x: SIT.x - 0.35, y: UPPER + 0.012, z: TOILET.z });
-    const  seep = mesh({ geo: disc, material: wet, x: x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });
+    const seep = mesh({ geo: disc, material: wet, x: x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });
 
     for (const mesh2 of [pool, seep])
     {
@@ -172,7 +172,7 @@ let room: ReturnType<typeof build> | null = null;
 const cry = { on: false, t: 0, from: V(0, 0, 0), lost: 0, said: 0, tear: 0, eye: 0, n: 0, drops: [] as Drop[], dry: 0 };
 
 const panel  = document.getElementById('tears')!;
-const  msg   = document.getElementById('tearsMsg')!;
+const msg   = document.getElementById('tearsMsg')!;
 const cryBtn = document.getElementById('cry') as HTMLButtonElement;
 
 export function buildRestroom(group: Group)
@@ -262,7 +262,7 @@ function walk(path: XZ[], factor: number, dt: number)
 {
     const legs   = path.slice(1).map((point, i) => Math.hypot(point.x - path[i].x, point.z - path[i].z));
     let distance = factor * legs.reduce((total, second) => total + second, 0);
-    let  i       = 0;
+    let i       = 0;
 
     while (i < legs.length - 1 && distance > legs[i])
     {
@@ -270,8 +270,8 @@ function walk(path: XZ[], factor: number, dt: number)
     }
 
     const point   = path[i];
-    const  second = path[i + 1];
-    const  item   = Math.min(1, distance / (legs[i] || 1));
+    const second = path[i + 1];
+    const item   = Math.min(1, distance / (legs[i] || 1));
     player.g.position.set(SHIP.x + lerp(point.x, second.x, item), UPPER, SHIP.z + lerp(point.z, second.z, item));
 
     if (legs[i] > WALK_LEGS_THRESHOLD)
@@ -281,15 +281,15 @@ function walk(path: XZ[], factor: number, dt: number)
 }
 
 const tmpM  = new Matrix4();
-const  tmpS = new Vector3();
-const  tmpF = new Vector3();
-const  tmpE = new Vector3();
+const tmpS = new Vector3();
+const tmpF = new Vector3();
+const tmpE = new Vector3();
 
 // Lets a tear go from one eye or the other: a squirt out sideways while wailing, a drip while the hands are over it.
 function tear(wailing: boolean)
 {
     const radius  = room!;
-    const  person = player.g;
+    const person = player.g;
     cry.eye = 1 - cry.eye;
     cry.n++;
     const scale2 = cry.eye ? 1 : -1;
@@ -345,16 +345,16 @@ const smooth = (first: number, second: number, x: number) =>
 const pose = { lift: 0, tuck: 0, lean: 0, drop: 0, rock: 0 };
 
 const HIDE  = { lift: 2.2, tuck: 0.62, lean: 0.22 };
-const  WAIL = { lift: 0.75, tuck: -0.55, lean: -0.18 };
-const  REST = { lift: 0, tuck: 0, lean: 0 };
+const WAIL = { lift: 0.75, tuck: -0.55, lean: -0.18 };
+const REST = { lift: 0, tuck: 0, lean: 0 };
 
 const EASE = 7;
 
 function hold({ to, drop, rock, dt }: { to: { lift: number; tuck: number; lean: number }; drop: number; rock: number; dt: number })
 {
     const factor  = 1 - Math.exp(-EASE * dt);
-    const  person = player.g;
-    const  second = person.body;
+    const person = player.g;
+    const second = person.body;
     pose.lift += (to.lift - pose.lift) * factor;
     pose.tuck += (to.tuck - pose.tuck) * factor;
     pose.lean += (to.lean - pose.lean) * factor;
@@ -407,8 +407,8 @@ function sit(factor: number)
 function updCry(dt: number)
 {
     const radius  = room!;
-    const  time2  = (cry.t += dt);
-    const  person = player.g;
+    const time2  = (cry.t += dt);
+    const person = player.g;
 
     // moving gets them up and out
     if (time2 > time.shut && time2 < time.sobbed && inputVec())
@@ -417,9 +417,9 @@ function updCry(dt: number)
     }
 
     const pad: XZ     = { x: cry.from.x - SHIP.x, z: cry.from.z - SHIP.z };
-    const  out: XZ    = { x: PAD.x, z: PAD.z };
+    const out: XZ    = { x: PAD.x, z: PAD.z };
     const doorway: XZ = { x: STALL.x0 + 0.3, z: DOOR_Z };
-    const  front: XZ  = { x: SIT.x - 0.3, z: TOILET.z };
+    const front: XZ  = { x: SIT.x - 0.3, z: TOILET.z };
     const seat: XZ    = { x: SIT.x, z: TOILET.z };
     player.moving = false;
 

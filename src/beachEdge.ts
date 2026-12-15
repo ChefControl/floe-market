@@ -19,8 +19,8 @@ const THAW_FACTOR_THRESHOLD       = 0.01;
 const SNOWY: Swatch = [1, 0, 0, 0];
 
 const STEP   = 0.3;
-const  NORTH = BEACH.z0 - 46;
-const  FADE  = 1.1;
+const NORTH = BEACH.z0 - 46;
+const FADE  = 1.1;
 
 const KERB = 14.2 - 1.3 - 0.15;
 
@@ -50,9 +50,9 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
     const wander = (z: number, every: number, from = 0) =>
     {
         const progress = (z - NORTH) / every;
-        const  i       = Math.floor(progress);
-        const  item    = progress - i;
-        const  scale   = item * item * (3 - 2 * item);
+        const i       = Math.floor(progress);
+        const item    = progress - i;
+        const scale   = item * item * (3 - 2 * item);
 
         return wob[(i + from) % 96] * (1 - scale) + wob[(i + 1 + from) % 96] * scale;
     };
@@ -70,7 +70,7 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
 
     // ---- the beach's own sand, cut to that line: where there's less than CUT of it, it's not drawn ----
     const width     = BEACH.x1 - BEACH.x0;
-    const  distance = BEACH.z1 - BEACH.z0;
+    const distance = BEACH.z1 - BEACH.z0;
 
     return finishGeo();
 
@@ -81,15 +81,15 @@ applyCutData();
 function applyCutData()
 {
 const CW       = 64;
-    const  CH      = 256;
-    const  cutData = new Uint8Array(CW * CH * 4);
+    const CH      = 256;
+    const cutData = new Uint8Array(CW * CH * 4);
 
     for (let row = 0; row < CH; row++)
     {
         for (let px = 0; px < CW; px++)
         {
             const first = Math.round(sand(BEACH.x0 + (px + 0.5) / CW * width, BEACH.z1 - (row + 0.5) / CH * distance) * 255);
-            const  i    = (row * CW + px) * 4;
+            const i    = (row * CW + px) * 4;
             cutData[i] = cutData[i + 1] = cutData[i + 2] = first;
             cutData[i + 3] = 255;
         }
@@ -114,8 +114,8 @@ const CW       = 64;
 
     // ---- the soft sand: a grid of little squares, each corner as sandy as the place says, wet by the water ----
     const pos: number[]  = [];
-    const  col: number[] = [];
-    const  uv: number[]  = [];
+    const col: number[] = [];
+    const uv: number[]  = [];
     const inBeach        = (x: number, z: number) => x > BEACH.x0 && x < BEACH.x1 && z > BEACH.z0 && z < BEACH.z1;
 
     addCorner();
@@ -134,7 +134,7 @@ const corner = (x: number, z: number) =>
         for (let x = BAY.x1; x < KERB; x += STEP)
         {
             const x1    = Math.min(KERB, x + STEP);
-            const  z1   = Math.min(BEACH.z1, z + STEP);
+            const z1   = Math.min(BEACH.z1, z + STEP);
             const scale = [sand(x, z), sand(x1, z), sand(x, z1), sand(x1, z1)];
 
             if (Math.max(...scale) < SAND_EDGE_THRESHOLD)
@@ -184,12 +184,12 @@ soft.position.y = 0.0035;
     onQuality(look);
 
     const WET_W   = 2.0;
-    const  wetLen = BEACH.shore - NORTH;
+    const wetLen = BEACH.shore - NORTH;
 
     const lap      = (z: number) => 1.0 + wander(z, 1.9, 60) * 0.6 + Math.abs(Math.sin(z * 0.9 + wander(z, 4.3, 10) * 3)) * 0.3;
     const WW       = 32;
-    const  WH      = 1024;
-    const  wetData = new Uint8Array(WW * WH * 4);
+    const WH      = 1024;
+    const wetData = new Uint8Array(WW * WH * 4);
 
     const { wetMat, wet } = makeWet();
 
@@ -203,12 +203,12 @@ for (let row = 0; row < WH; row++)
     {
     // (rows from the south end up, as above)
         const z      = BEACH.shore - (row + 0.5) / WH * wetLen;
-        const  reach = lap(z);
+        const reach = lap(z);
 
         for (let px = 0; px < WW; px++)
         {
             const out = (px + 0.5) / WW * WET_W;
-            const  i  = (row * WW + px) * 4;
+            const i  = (row * WW + px) * 4;
             // wet through by the water, drying out over the last stretch of its reach; and only where there's sand
             const first2 = (1 - smooth(reach * 0.55, reach, out)) * sand(BAY.x1 + out, z) * smooth(NORTH, NORTH + 4, z);
             wetData[i] = C.wetSand >> 16;
@@ -245,8 +245,8 @@ function addRoll()
 for (let i = 0; highBuilt && i < SAND_EDGE_BLADES_COUNT; i++)
     {
         const z       = NORTH + 4 + roll() * (BEACH.z1 - NORTH - 5);
-        const  x      = edgeX(z) + (roll() - 0.3) * 1.1;
-        const  scale2 = sand(x, z);
+        const x      = edgeX(z) + (roll() - 0.3) * 1.1;
+        const scale2 = sand(x, z);
 
         if (x < BAY.x1 + 0.7 || x > KERB - 0.1 || scale2 < SAND_EDGE_SCALE_THRESHOLD || scale2 > SAND_EDGE_SCALE_THRESHOLD_2)
         {
@@ -256,15 +256,15 @@ for (let i = 0; highBuilt && i < SAND_EDGE_BLADES_COUNT; i++)
         for (let index = 0; index < SAND_EDGE_BLADES_COUNT_2; index++)
         {
             const angle   = roll() * Math.PI * 2;
-            const  lean   = 0.12 + roll() * 0.12;
-            const  height = 0.28 + roll() * 0.22;
-            const  wdt    = 0.035;
+            const lean   = 0.12 + roll() * 0.12;
+            const height = 0.28 + roll() * 0.22;
+            const wdt    = 0.035;
             const bx      = x + Math.cos(angle) * 0.06;
-            const  bz     = z + Math.sin(angle) * 0.06;
-            const  tx     = bx + Math.cos(angle) * lean;
-            const  tz     = bz + Math.sin(angle) * lean;
+            const bz     = z + Math.sin(angle) * 0.06;
+            const tx     = bx + Math.cos(angle) * lean;
+            const tz     = bz + Math.sin(angle) * lean;
             const px      = -Math.sin(angle) * wdt;
-            const  pz     = Math.cos(angle) * wdt;
+            const pz     = Math.cos(angle) * wdt;
             // both faces, so it shows from either side
             blades.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, height, tz, bx + px, 0, bz + pz, bx - px, 0, bz - pz, tx, height, tz);
         }

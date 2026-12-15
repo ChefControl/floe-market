@@ -5,8 +5,8 @@ import { loadGame } from './helpers';
 const colours = (mesh: Mesh) =>
 {
     const first   = mesh.geometry.attributes.color;
-    const  color2 = new Color();
-    const  out    = new Set<number>();
+    const color2 = new Color();
+    const out    = new Set<number>();
 
     for (let i = 0; i < first.count; i++)
     {

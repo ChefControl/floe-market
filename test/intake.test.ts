@@ -16,7 +16,7 @@ function services(reports: StoredReport[], old: { id: string; issue?: number; ke
 {
     const db                 = new Map(reports.map(storedReport => [storedReport.id, { ...storedReport }]));
     const filed              = new Map<string, { issue: number; at: number; until: number }>();
-    const  removed: string[] = [];
+    const removed: string[] = [];
     const store: Store       = {
         async pending()
         {
@@ -42,7 +42,7 @@ function services(reports: StoredReport[], old: { id: string; issue?: number; ke
         },
     };
     const made: { title: string; body: string; labels: string[] }[] = [];
-    const  edits                                                    = new Map<number, string>();
+    const edits                                                    = new Map<number, string>();
     const existing                                                  = new Map<number, string>([[3, 'old issue ' + '![x](u) <!-- shot -->']]);
     const issues: Issues                                            = {
         async find(text)
@@ -66,7 +66,7 @@ function services(reports: StoredReport[], old: { id: string; issue?: number; ke
         },
     };
     const put: string[]  = [];
-    const  log: string[] = [];
+    const log: string[] = [];
     const files: Files   = {
         put(...[id, name, data, until])
         {

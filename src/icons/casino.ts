@@ -16,7 +16,7 @@ function star({ context, x, y, radius }: { context: Ctx; x: number; y: number; r
     for (let i = 0; i < STAR_STEP_COUNT; i++)
     {
         const angle   = -Math.PI / 2 + (i * Math.PI) / 5;
-        const  factor = i % 2 ? radius * 0.45 : radius;
+        const factor = i % 2 ? radius * 0.45 : radius;
 
         if (i)
         {
@@ -68,14 +68,14 @@ function cards(context: Ctx)
 function rouletteWheel(context: Ctx)
 {
     const y   = 0;
-    const  rx = 46;
-    const  ry = 30;
+    const rx = 46;
+    const ry = 30;
     drum({ context, x: 0, top: y, rx, ry, height: 10, side: DARK_WOOD, lid: '#8A5A3B' });
     context.save();
     context.translate(0, y);
     context.scale(1, ry / rx);
     const count = 12;
-    const  seg  = TAU / count;
+    const seg  = TAU / count;
 
     for (let i = 0; i < count; i++)
     {
@@ -155,8 +155,8 @@ function ticket(context: Ctx)
 function gem(context: Ctx)
 {
     const loser     = '#C4ECF8';
-    const  matrix   = '#7FD0EE';
-    const  distance = '#3E9CC4';
+    const matrix   = '#7FD0EE';
+    const distance = '#3E9CC4';
     const shape     = () => poly(context, -22, -32, 22, -32, 44, -10, 0, 38, -44, -10);
     solid(context, matrix, shape);
     inside(context, shape, () =>
@@ -187,7 +187,7 @@ function gem(context: Ctx)
 function moneyBag(context: Ctx)
 {
     const BAG       = '#D8B074';
-    const  BAG_DEEP = '#B08648';
+    const BAG_DEEP = '#B08648';
     solid(context, BAG, () => poly(context, -12, -24, -26, -44, -8, -36, 0, -46, 8, -36, 26, -44, 12, -24));
 
     const body = () =>
@@ -219,7 +219,7 @@ function moneyBag(context: Ctx)
 function shark(context: Ctx)
 {
     const state   = '#6E8798';
-    const  S_DEEP = '#4F6575';
+    const S_DEEP = '#4F6575';
     context.save();
     context.translate(-1, 3);
     context.rotate(-0.1);
@@ -351,7 +351,7 @@ function taiko(context: Ctx)
 function shrineGate(context: Ctx)
 {
     const STONE       = '#A9B4BC';
-    const  STONE_DEEP = '#8996A0';
+    const STONE_DEEP = '#8996A0';
 
     for (const scale2 of [-1, 1])
     {
@@ -383,11 +383,11 @@ function shrineGate(context: Ctx)
 function chequered(context: Ctx)
 {
     const x0      = -30;
-    const  x1     = 44;
-    const  top    = -40;
-    const  height = 40;
-    const  cols   = 6;
-    const  rows   = 4;
+    const x1     = 44;
+    const top    = -40;
+    const height = 40;
+    const cols   = 6;
+    const rows   = 4;
     const wave    = (x: number) => -6 * Math.sin(((x - x0) / (x1 - x0)) * TAU);
     const at      = (x: number, factor: number) => top + wave(x) + factor * height;
 
@@ -430,9 +430,9 @@ function chequered(context: Ctx)
                 }
 
                 const first   = x0 + i * width;
-                const  second = first + width;
-                const  point  = j / rows;
-                const  other  = (j + 1) / rows;
+                const second = first + width;
+                const point  = j / rows;
+                const other  = (j + 1) / rows;
                 poly(context, first, at(first, point), (first + second) / 2, at((first + second) / 2, point), second, at(second, point), second, at(second, other), (first + second) / 2, at((first + second) / 2, other), first, at(first, other));
             }
         }

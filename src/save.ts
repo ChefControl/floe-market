@@ -200,8 +200,8 @@ const base = {
 
     const oldSushi = (time: { id: string }) => OLD_SUSHI.includes(time.id);
     const factor2  = num(record.k);
-    const  kp      = num(record.kp);
-    const  rc      = num(record.rc);
+    const kp      = num(record.kp);
+    const rc      = num(record.rc);
     const empty    = { backRice: 0, c1: 0, c1c: 0, c2: 0, c2c: 0, fish: 0, rice: 0, plates: 0, cash: 0, boxes: 0, tcash: 0, field: 0 };
 
     if (done('sushi') && MARKET.every(done))
@@ -277,7 +277,7 @@ export function save()
     }
 
     const ss       = sushiStock();
-    const  carried = player.back.all();
+    const carried = player.back.all();
     const kinds    = (key2: string) => carried.filter(mesh => kindOf(mesh) === key2);
     // (down in the cellar, everything carried is the cellar's: raw rice and fish from its bins too)
     const hands = Object.fromEntries(HANDS.map(factor => [factor, 0])) as Hands;
@@ -304,7 +304,7 @@ if (level.down)
     }
 
     const rice  = level.down ? 0 : kinds('rice').length;
-    const  back = level.down ? 0 : carried.length - rice;
+    const back = level.down ? 0 : carried.length - rice;
     // In stage 2, anything still on the closed stage 1 counters belongs to the restaurant.
     const left           = sushi.built ? { fillets: C1.stock.count2 + SLED.stock.count2, cash: cashSum(C1.cash) + cashSum(SLED.cash) } : { fillets: 0, cash: 0 };
     const data: SaveData = {

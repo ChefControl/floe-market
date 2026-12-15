@@ -21,7 +21,7 @@ async function game(level: 0 | 1, ring: object, save: SaveFixture = {})
 const chipsOver = ({ g, F }: Awaited<ReturnType<typeof game>>, scale: number) =>
 {
     const held = () => g.wallet.money / 1000 + F().piles.bar + F().piles.mama;
-    const  m0  = held();
+    const m0  = held();
 
     for (let i = 0; i < scale; i++)
     {
@@ -37,10 +37,10 @@ describe('the cellar, with the player upstairs', () =>
     {
         const running       = chipsOver(await game(1, BUSY), 300);
         const up            = await game(0, BUSY);
-        const  { F, fight } = up;
+        const { F, fight } = up;
         const rate          = fight.idleRate();
-        const  time         = F().t;
-        const  crew         = JSON.stringify(F().crew);
+        const time         = F().t;
+        const crew         = JSON.stringify(F().crew);
         expect(rate * 60).toBeGreaterThan(100);
         const paid = chipsOver(up, 300);
         // (nothing moves down there: its clock, its hands)
@@ -85,7 +85,7 @@ describe('the cellar, with the player upstairs', () =>
         const show = levelCull.hideAbove();
         // (for the render: the cellar, its fans' meshes and whatever's wholly down there, and nothing up in the world)
         const gone = was.filter(object => !object.visible);
-        const  box = new Box3();
+        const box = new Box3();
         expect(gone).toContain(cellar.cellar);
         expect(fans.every(object => !object.visible)).toBe(true);
 
@@ -126,7 +126,7 @@ describe('the world up top, with the player down in the cellar', () =>
         const { g } = await game(1, BUSY, { plates: 30 });
         g.run(2);
         const { sushi } = g.restaurant;
-        const  was      = JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(diner => diner.g.position)]);
+        const was      = JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(diner => diner.g.position)]);
         g.run(30);
         expect(JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(diner => diner.g.position)])).toBe(was);
     }, 30_000);
@@ -136,7 +136,7 @@ describe('the world up top, with the player down in the cellar', () =>
     // (a cellar that makes nothing on its own yet: whatever comes in down there is from up top)
         const { g, F }      = await game(0, { beaten: 1, lines: { mush: { n: 1 } } }, { plates: 30 });
         const front         = await import('../src/front');
-        const  { setLevel } = await import('../src/stage');
+        const { setLevel } = await import('../src/stage');
         g.run(120);
         const rate = front.tillRate();
         expect(rate).toBeGreaterThan(0);

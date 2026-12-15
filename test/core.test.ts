@@ -57,8 +57,8 @@ describe('Holder', () =>
     {
         const holder  = new Holder(i => V(i, 0, 0), 2);
         const mesh    = new Mesh();
-        const  second = new Mesh();
-        const  landed = vi.fn();
+        const second = new Mesh();
+        const landed = vi.fn();
         holder.receive({ mesh, dur: 0.3, arc: 0.9, cb: landed });
         holder.receive({ mesh: second });
         expect(holder.count2).toBe(2);
@@ -76,7 +76,7 @@ describe('Holder', () =>
     {
         const holder  = new Holder(i => V(0, i, 0), 5);
         const mesh    = new Mesh();
-        const  second = new Mesh();
+        const second = new Mesh();
         holder.put(mesh);
         holder.put(second);
         second.position.set(9, 9, 9);
@@ -117,7 +117,7 @@ describe('fly', () =>
     it('arcs above the straight line, then lands on the target', () =>
     {
         const mesh  = new Mesh();
-        const  done = vi.fn();
+        const done = vi.fn();
         fly({ object: mesh, toFn: () => V(10, 0, 0), dur: 1, arc: 2, done });
         updFlights(0.5);
         expect(mesh.position.x).toBeCloseTo(5);
@@ -171,7 +171,7 @@ describe('characters', () =>
     {
         const { setSeason } = await import('../src/season');
         const person        = new Person(0x123456);
-        const  second       = new Person(0x123456, 'fancy');
+        const second       = new Person(0x123456, 'fancy');
         scene.add(person, second);
         expect(drawn(person)).toHaveLength(1);
         const [one] = drawn(person);
@@ -233,8 +233,8 @@ describe('characters', () =>
         {
             choose(other2);
             const one    = makeSled(1, 2);
-            const  two   = makeSled(1, 4);
-            const  other = makeSled(3, 4);
+            const two   = makeSled(1, 4);
+            const other = makeSled(3, 4);
             expect(ofSled(one)).toHaveLength(2);
             expect(ofSled(two).map(mesh => mesh.geometry)).toEqual(ofSled(one).map(mesh => mesh.geometry));
 
@@ -328,7 +328,7 @@ describe('characters', () =>
 
         expect(bodies()).toHaveLength(2);
         const winter = bodies().map(mesh => mesh.geometry);
-        const  sizes = () => bodies().map(mesh => mesh.geometry.attributes.position.count);
+        const sizes = () => bodies().map(mesh => mesh.geometry.attributes.position.count);
         const onSkis = sizes();
         setSeason({ index: 2 });
         expect(bodies().map(mesh => mesh.geometry).some(geometry2 => winter.includes(geometry2))).toBe(false);
@@ -343,7 +343,7 @@ describe('characters', () =>
     {
         const entry = { g: new Person(0), h: 0 };
         const s0    = carrySlot(entry, 0);
-        const  s1   = carrySlot(entry, 1);
+        const s1   = carrySlot(entry, 1);
         expect(s0.z).toBeCloseTo(0.42);
         expect(s1.y).toBeGreaterThan(s0.y);
     });

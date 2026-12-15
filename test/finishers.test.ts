@@ -33,7 +33,7 @@ const CASES: Case[] = [
 function pair(who: Who, puffed: number)
 {
     const champ  = new RikishiModel(0xE0552F);
-    const  rival = new RikishiModel(0x2C3A6B);
+    const rival = new RikishiModel(0x2C3A6B);
     champ.setWeight(170);
 
     if (who === 'partner')
@@ -64,18 +64,18 @@ function play(who: Who, mv: FinishMove, cs: Case)
 {
     const { champ, rival } = pair(who, cs.w === 1 ? 1 : 0.3);
     const width            = cs.w;
-    const  left2: 0 | 1    = width ? 0 : 1;
-    const  distance        = 0.5 * (champ.girth + rival.girth) * 1.08 * SIZE;
+    const left2: 0 | 1    = width ? 0 : 1;
+    const distance        = 0.5 * (champ.girth + rival.girth) * 1.08 * SIZE;
     // where the fight leaves them: a tight one with the winner back at his own straw, otherwise the loser at his
     const tug            = (width ? -1 : 1) * (cs.tight ? -0.85 : 1);
-    const  cx            = -tug * PUSHED;
+    const cx            = -tug * PUSHED;
     const C0             = at({ who: 0, x: cx + distance / 2, pose: GRIP });
-    const  O0            = at({ who: 1, x: cx - distance / 2, pose: GRIP });
+    const O0            = at({ who: 1, x: cx - distance / 2, pose: GRIP });
     const rikishiModel   = width ? rival : champ;
-    const  rikishiModel2 = width ? champ : rival;
+    const rikishiModel2 = width ? champ : rival;
     const context: Ctx   = { t: 0, w: width, l: left2, lSide: left2 ? -1 : 1, W0: width ? O0 : C0, L0: width ? C0 : O0, D: distance, kind: who === 'partner' || who === 'local' ? undefined : who, slam: cs.slam ?? 0, ring: rig, W: rikishiModel, L: rikishiModel2, keep: new Map() };
     const bad: string[]  = [];
-    const  into          = { o: 0, t: 0 };
+    const into          = { o: 0, t: 0 };
 
     const say = (time: number, text2: string) =>
     {
@@ -105,7 +105,7 @@ function play(who: Who, mv: FinishMove, cs: Case)
         at: (model, part) =>
         {
             const rikishiModel3 = model === 'W' ? rikishiModel : rikishiModel2;
-            const  group        = { hips: rikishiModel3.hips, belly: rikishiModel3.bellyAt, chest: rikishiModel3.chestAt, head: rikishiModel3.neck, hand0: rikishiModel3.arms[0].hand, hand1: rikishiModel3.arms[1].hand, foot0: rikishiModel3.legs[0].foot, foot1: rikishiModel3.legs[1].foot }[part];
+            const group        = { hips: rikishiModel3.hips, belly: rikishiModel3.bellyAt, chest: rikishiModel3.chestAt, head: rikishiModel3.neck, hand0: rikishiModel3.arms[0].hand, hand1: rikishiModel3.arms[1].hand, foot0: rikishiModel3.legs[0].foot, foot1: rikishiModel3.legs[1].foot }[part];
             const vector        = group.getWorldPosition(new Vector3());
 
             return [vector.x, vector.y, vector.z];
@@ -136,12 +136,12 @@ function play(who: Who, mv: FinishMove, cs: Case)
     }
 
     const epic                                 = cs.slam === 2;
-    const  far                                 = epic ? 6.5 : 5.5;
-    const  high                                = epic ? 9 : 4;
+    const far                                 = epic ? 6.5 : 5.5;
+    const high                                = epic ? 9 : 4;
     let last: [At2, At2] | null                = null;
-    let  got: ReturnType<typeof drive>         = [context.W0, context.L0];
-    let  left: ReturnType<typeof drive> | null = null;
-    let  t0                                    = 0;
+    let got: ReturnType<typeof drive>         = [context.W0, context.L0];
+    let left: ReturnType<typeof drive> | null = null;
+    let t0                                    = 0;
     type At2 = { root: Vector3; hips: Vector3 };
     const world = (object: { getWorldPosition(vector: Vector3): Vector3 }) => object.getWorldPosition(new Vector3());
     const above = (vector: Vector3) => vector.y - rig.ground(vector.x, vector.z);
@@ -181,7 +181,7 @@ function play(who: Who, mv: FinishMove, cs: Case)
         now.forEach((at2, i) =>
         {
             const name           = i ? 'the loser' : 'the winner';
-            const  rikishiModel3 = i ? rikishiModel2 : rikishiModel;
+            const rikishiModel3 = i ? rikishiModel2 : rikishiModel;
 
             if (![at2.root.x, at2.root.y, at2.root.z, at2.hips.x, at2.hips.y, at2.hips.z].every(Number.isFinite))
             {
@@ -194,7 +194,7 @@ function play(who: Who, mv: FinishMove, cs: Case)
             if (time === 0)
             {
                 const want       = hipsAt(i ? context.L0 : context.W0, rig);
-                const  distance3 = Math.hypot(at2.hips.x - want[0], at2.hips.y - want[1], at2.hips.z - want[2]);
+                const distance3 = Math.hypot(at2.hips.x - want[0], at2.hips.y - want[1], at2.hips.z - want[2]);
 
                 if (distance3 > 0.35)
                 {
@@ -253,7 +253,7 @@ function play(who: Who, mv: FinishMove, cs: Case)
                     }
 
                     const vector     = world(arm.hand);
-                    const  distance3 = Math.min(...belt.map(point => point.distanceTo(vector)));
+                    const distance3 = Math.min(...belt.map(point => point.distanceTo(vector)));
 
                     if (distance3 > 0.12)
                     {
@@ -270,7 +270,7 @@ function play(who: Who, mv: FinishMove, cs: Case)
                 }
 
                 const vector     = world((model === 'W' ? rikishiModel : rikishiModel2).arms[i].hand);
-                const  distance3 = Math.hypot(vector.x - v3[0], vector.y - v3[1], vector.z - v3[2]);
+                const distance3 = Math.hypot(vector.x - v3[0], vector.y - v3[1], vector.z - v3[2]);
 
                 if (distance3 > 0.12)
                 {
@@ -295,7 +295,7 @@ function play(who: Who, mv: FinishMove, cs: Case)
         {
             const balls = (rikishiModel3: RikishiModel) => [[rikishiModel3.bellyAt, 0.36 * rikishiModel3.girth], [rikishiModel3.chestAt, 0.36 * rikishiModel3.item], [rikishiModel3.neck, 0.2]].map(([object, rad]) => ({ p: world(object as RikishiModel['neck']), r: (rad as number) * SIZE }));
             const first = balls(rikishiModel);
-            const  b2   = balls(rikishiModel2);
+            const b2   = balls(rikishiModel2);
 
             for (const x of first)
             {

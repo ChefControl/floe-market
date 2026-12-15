@@ -21,7 +21,7 @@ describe('no way to get stuck', () =>
     {
         const game                   = await loadGame({ tiles: bought('pack', 'sushi'), back: 14, fish: 48 });
         const { RICE_DROP, ricePot } = game.restaurant;
-        const  { pile }              = game.stations;
+        const { pile }              = game.stations;
         expect(game.wallet.money).toBe(0);
         game.run(15.1); // the patch ripens
         wade(game);
@@ -67,7 +67,7 @@ describe('no way to get stuck', () =>
     {
         const game        = await loadGame({ tiles: bought('sushi', 'kiosk', 'chef'), fish: 20, rice: 20 });
         const { TAKEOUT } = game.counters;
-        const  { sushi }  = game.restaurant;
+        const { sushi }  = game.restaurant;
         TAKEOUT.maxQ = 0;
         sushi.spawnT = Infinity;
         game.run(30);
@@ -132,7 +132,7 @@ describe('no way to get stuck', () =>
     {
         const { g, plan, at, F } = await ring({ hands: { rrice: 40 }, ring: { pantry: { rice: 10, fish: 15 }, counter: Array(40).fill(false) } });
         const back               = g.player.back;
-        const  count2            = back.count('rrice');
+        const count2            = back.count('rrice');
         at(plan.COUNTER_PAD);
         g.run(2);
         expect(back.count('rrice')).toBe(count2);

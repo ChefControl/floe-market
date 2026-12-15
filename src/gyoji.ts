@@ -6,15 +6,15 @@ const GYOJI_MODEL_ROW_LIMIT = 3;
 const ARMS_STEP_COUNT       = 8;
 
 const ROBE_C   = 0x24325E;
-const  PATTERN = 0xF2EEE2;
-const  GOLD    = 0xF2C14E;
-const  FAN     = 0x15141A;
+const PATTERN = 0xF2EEE2;
+const GOLD    = 0xF2C14E;
+const FAN     = 0x15141A;
 
 const SLEEVE   = 0.4;
 const SKIN     = 0xF0C6A0;
-const  INK     = 0x1B2733;
-const  LACQUER = 0x111014;
-const  WHITE   = 0xF4F1EA;
+const INK     = 0x1B2733;
+const LACQUER = 0x111014;
+const WHITE   = 0xF4F1EA;
 
 const HEAD = { y: 1.03, z: 0.05 };
 
@@ -29,21 +29,21 @@ const ROBE = { y0: 0.42, y1: 0.92, rb: 0.27, rt: 0.235 };
 export function gyojiModel()
 {
     const root      = new Group();
-    const  body     = new Group();
-    const  hakama   = new Group();
+    const body     = new Group();
+    const hakama   = new Group();
     const crownGeo  = new SphereGeometry(0.21, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.3);
-    const  dotGeo   = new SphereGeometry(1, 6, 4);
+    const dotGeo   = new SphereGeometry(1, 6, 4);
     const cordGeo   = new TorusGeometry(0.2, 0.008, 4, 14, Math.PI);
-    const  gourdGeo = new CylinderGeometry(1, 1, 1, 18);
-    const  neckGeo  = new CylinderGeometry(1, 1, 1, 12);
+    const gourdGeo = new CylinderGeometry(1, 1, 1, 18);
+    const neckGeo  = new CylinderGeometry(1, 1, 1, 12);
     root.add(hakama, body);
     const robe    = ROBE_C;
-    const  dark   = shade(robe, 0.72);
-    const  lining = shade(robe, 1.25);
+    const dark   = shade(robe, 0.72);
+    const lining = shade(robe, 1.25);
 
     // ---- the hakama and the tabi ----
     const build  = new Build();
-    const  slope = Math.atan2(HAKAMA.rb - HAKAMA.rt, HAKAMA.top);
+    const slope = Math.atan2(HAKAMA.rb - HAKAMA.rt, HAKAMA.top);
     build.add({ geo: tube({ top: HAKAMA.rt, bottom: HAKAMA.rb, height: HAKAMA.top - 0.02, sides: 14 }), color: robe, x: 0, y: HAKAMA.top / 2 + 0.01, z: 0 });
 
     // (the pleats down its front and back, darker folds, lying on the flare)
@@ -83,7 +83,7 @@ function addHead()
 const front = ({ geo, color, x, y, rz, sx, sy, sz, out = 0.006 }: { geo: BufferGeometry; color: number; x: number; y: number; rz: number; sx: number; sy: number; sz: number; out?: number }) =>
     {
         const radius2 = ROBE.rt + (ROBE.y1 - y) / (ROBE.y1 - ROBE.y0) * (ROBE.rb - ROBE.rt);
-        const  z      = Math.sqrt(Math.max(0, radius2 * radius2 - x * x)) + out;
+        const z      = Math.sqrt(Math.max(0, radius2 * radius2 - x * x)) + out;
         put({ build:  second, geo, color, matrix: new Matrix4().makeTranslation(x, y, z).multiply(new Matrix4().makeRotationY(Math.asin(x / radius2))).multiply(new Matrix4().makeRotationX(-lean))
             .multiply(new Matrix4().makeRotationZ(rz)).multiply(new Matrix4().makeScale(sx, sy, sz)) });
     };
@@ -95,12 +95,12 @@ function addFront()
 for (const scale2 of [-1, 1])
     {
         const x0     = scale2 * 0.11;
-        const  y0    = 0.91;
-        const  x1    = -scale2 * 0.02;
-        const  y1    = 0.6;
-        const  count = 4;
-        const  len   = Math.hypot(x1 - x0, y1 - y0) / count;
-        const  rz    = Math.atan2(x0 - x1, y0 - y1);
+        const y0    = 0.91;
+        const x1    = -scale2 * 0.02;
+        const y1    = 0.6;
+        const count = 4;
+        const len   = Math.hypot(x1 - x0, y1 - y0) / count;
+        const rz    = Math.atan2(x0 - x1, y0 - y1);
 
         for (let i = 0; i < count; i++)
         {

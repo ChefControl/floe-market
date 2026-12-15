@@ -78,7 +78,7 @@ describe('the upgrade square', () =>
     {
         const game          = await loadGame({ money: 50 });
         const [at]          = game.shop.SHOPS;
-        const  { C1, SLED } = game.counters;
+        const { C1, SLED } = game.counters;
         game.placePlayer(at.x, at.z);
         game.run(0.05);
         (elementById('shopRows').children[0] as HTMLButtonElement).click();

@@ -92,7 +92,7 @@ export function placesAfter(swaps: readonly (readonly [number, number])[], count
     for (const [first, second] of swaps.slice(0, count))
     {
         const ca  = at.indexOf(first);
-        const  cb = at.indexOf(second);
+        const cb = at.indexOf(second);
         at[ca] = second;
         at[cb] = first;
     }

@@ -22,13 +22,13 @@ const HOUSE = { x: 26.4, z: HOUSE_PATH_Z, w: 4, d: 5.6, h: 2.5 };
 const FRONT = HOUSE.x - HOUSE.w / 2;
 
 const LAWN_X0  = YARD.x0 - 0.6;
-const  DECK_X1 = 8;
+const DECK_X1 = 8;
 
 export const RAIN_PAD = { x: 21.6, z: HOUSE_PATH_Z, r: 0.95 };
 // The front yard (behind a low picket fence with a gate where the path comes in) and the path are in layout.ts.
 
 const pathMat  = seasonal(PAL.path);
-const  lawnMat = seasonal(PAL.lawn);
+const lawnMat = seasonal(PAL.lawn);
 const roofMat  = seasonal([0xF7FAFC, 0xB0574F, 0xB0574F, 0xB0574F]);
 
 function path(x0: number, roadX: number)
@@ -36,7 +36,7 @@ function path(x0: number, roadX: number)
     const group = new Group();
     scene.add(group);
     const road = { x0: roadX - ROAD_HALF, x1: roadX + ROAD_HALF };
-    const  x1  = LAWN_X0;
+    const x1  = LAWN_X0;
 
     for (const [first, second] of [[x0, road.x0], [road.x1, x1]])
     {
@@ -69,7 +69,7 @@ function path(x0: number, roadX: number)
 }
 
 const path1  = path(DECK_X1, ROAD1_X);
-const  path2 = path(HALL_BOX.x1 + 0.15, ROAD2_X);
+const path2 = path(HALL_BOX.x1 + 0.15, ROAD2_X);
 path2.visible = false;
 
 export function houseStage2()
@@ -88,7 +88,7 @@ function build()
     // Everything but the lawn and the trees, as it's drawn on Low (a High version is built beside it, below).
     const low: Object3D[] = [];
 
-    const  put = (...object: Object3D[]) =>
+    const put = (...object: Object3D[]) =>
     {
         low.push(...object);
     };
@@ -99,16 +99,16 @@ function build()
 function addGable()
 {
 const fx   = YARD.x0 - 0.45;
-    const  fz0 = YARD.z0 - 0.45;
-    const  fz1 = YARD.z1 + 0.45;
+    const fz0 = YARD.z0 - 0.45;
+    const fz1 = YARD.z1 + 0.45;
     // baked: the pickets (which cast shadows) in one mesh, the rails (which don't) in another
     const pickets: Part[] = [];
     addPicket();
 
 function addPicket()
 {
-const  rails: Part[]  = [];
-    const  picketGeo      = new BoxGeometry(0.08, 0.6, 0.08);
+const rails: Part[]  = [];
+    const picketGeo      = new BoxGeometry(0.08, 0.6, 0.08);
     const picket          = (x: number, z: number) => pickets.push({ geo: picketGeo, at: [x, FY + 0.3, z] });
 
     for (let z = fz0; z <= fz1 + 0.01; z += 0.35)
@@ -190,7 +190,7 @@ const porch = mesh({ geo: G.sphere, material: glow, x: FRONT - 0.12, y: FY + 1.9
     put(porch);
     // The street lamp stands just inside the fence, out of the player's way, leaning over toward the circle.
     const lx   = RAIN_PAD.x;
-    const  lz  = fz0 + 0.15;
+    const lz  = fz0 + 0.15;
     const pole = mesh({ geo: G.cyl, material: 0x2C3A47, x: lx, y: FY + 1.3, z: lz, cast: true });
     pole.scale.set(0.06, 2.6, 0.06);
     put(pole);
@@ -200,7 +200,7 @@ const porch = mesh({ geo: G.sphere, material: glow, x: FRONT - 0.12, y: FY + 1.9
     put(bulb);
     // Her red mailbox by the gate, out on the grass well clear of the fence, its door facing the path.
     const mx   = fx - 0.95;
-    const  mz  = HOUSE_PATH_Z + 0.95;
+    const mz  = HOUSE_PATH_Z + 0.95;
     const post = mesh({ geo: G.cyl, material: 0x7A5236, x: mx, y: (FY + 0.8) / 2, z: mz, cast: true });
     post.scale.set(0.05, FY + 0.8, 0.05);
     put(post);
@@ -209,7 +209,7 @@ const porch = mesh({ geo: G.sphere, material: glow, x: FRONT - 0.12, y: FY + 1.9
     quietly(() =>
     {
         const group = new Group();
-        const  lo   = new Group();
+        const lo   = new Group();
         lo.add(...low);
         scene.add(lo);
         // everything the house, fence, lamp and mailbox are made of, put in place, baked into four meshes
@@ -230,7 +230,7 @@ const porch = mesh({ geo: G.sphere, material: glow, x: FRONT - 0.12, y: FY + 1.9
         place(mailbox(FY + 1.03), at({ x: mx, y: 0, z: mz }));
         // the fence: its three stretches (the west one in two either side of the gate), posts at the corners and the gate
         const gate                       = [HOUSE_PATH_Z - 0.55, HOUSE_PATH_Z + 0.55];
-        const  posts: [number, number][] = [[fx, fz0], [fx, fz1], [fx, gate[0]], [fx, gate[1]]];
+        const posts: [number, number][] = [[fx, fz0], [fx, fz1], [fx, gate[0]], [fx, gate[1]]];
         const free                       = ([px, pz]: [number, number]) => posts.every(([qx, qz]) => Math.hypot(px - qx, pz - qz) > FREE_THRESHOLD);
         const along                      = (pts: [number, number][]) => pts.filter(free);
 
@@ -291,15 +291,15 @@ const pad = decal(1.9, (context, width, height) => drawPad({ context, width, hei
 pad.mesh.position.set(RAIN_PAD.x, FY + 0.01, RAIN_PAD.z);
 
 const SPREAD = 15;
-const  TOP   = 12;
-const  FALL  = 13;
-const  DROP  = 0.6;
-const  DROPS = 1800;
+const TOP   = 12;
+const FALL  = 13;
+const DROP  = 0.6;
+const DROPS = 1800;
 
 const wrap = (value: number) => value - 2 * SPREAD * Math.floor((value + SPREAD) / (2 * SPREAD));
 
 const RAIN_IN   = 2.5;
-const  RAIN_OUT = 3;
+const RAIN_OUT = 3;
 const drops     = new Float32Array(DROPS * 3);
 
 // Spread evenly with a low-discrepancy sequence: no Math.random, so the rest of the game's randomness is untouched.
@@ -360,8 +360,8 @@ for (let i = 0; i < DROPS; i++)
 
         drops[i * 3 + 1] = y;
         const x  = point.x + wrap(drops[i * 3] - point.x);
-        const  z = point.z + wrap(drops[i * 3 + 2] - point.z);
-        const  j = i * 6;
+        const z = point.z + wrap(drops[i * 3 + 2] - point.z);
+        const j = i * 6;
         rainPos[j] = x;
         rainPos[j + 1] = y;
         rainPos[j + 2] = z;
@@ -388,7 +388,7 @@ const tears   = [0, 1, 2, 3].map(i =>
 
 const TEAR = 0.8;
 let cryT   = 0;
-let  sobT  = 0;
+let sobT  = 0;
 let crying = false;
 
 export function isCrying()

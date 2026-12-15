@@ -11,8 +11,8 @@ const BEATS_STEP_THRESHOLD     = 0.7;
 const tau = (time: number) => warp(time, [[1.0, 0.39], [1.9, 1]]);
 
 const HEAVE = 1.0;
-const  FALL = 1.35;
-const  DOWN = 1.75;
+const FALL = 1.35;
+const DOWN = 1.75;
 
 const OUT = 1.6;
 
@@ -20,16 +20,16 @@ function frame(context: Ctx): Frame
 {
     // (chest to chest, pressed: the bellies give, so the hands reach the belt)
     const time      = tau(context.t);
-    const  dir      = context.lSide;
-    const  distance = context.D * 0.85;
-    const  width    = context.w;
-    const  left     = context.l;
+    const dir      = context.lSide;
+    const distance = context.D * 0.85;
+    const width    = context.w;
+    const left     = context.l;
     const straw     = dir * (context.ring.r + 0.05);
-    const  land     = dir * (context.ring.half + OUT);
-    const  over     = straw + dir * 0.38;
+    const land     = dir * (context.ring.half + OUT);
+    const over     = straw + dir * 0.38;
     const zk        = 1 - ease(seg(context.t, 0, 0.5));
     const at2       = at({ who: width, x: context.W0.x, pose: DRIVE, partial: { z: context.W0.z * zk } });
-    const  at3      = at({ who: left, x: context.L0.x, pose: BRACE, partial: { z: context.L0.z * zk } });
+    const at3      = at({ who: left, x: context.L0.x, pose: BRACE, partial: { z: context.L0.z * zk } });
     // (a puffer, blown up and winning, can't get his arms round anyone: he pushes him out with his belly and his hands)
     const belly         = context.kind === 'puffer' && width === 1;
     const frame2: Frame = { W: at2, L: at3, grip: belly ? 0 : ease(seg(context.t, 0, 0.15)), hold: belly ? 0 : 0.7 };
@@ -52,7 +52,7 @@ if (time < FRAME_TIME_THRESHOLD)
         const applySink = () =>
 {
 const sink    = Math.sin(Math.PI * seg(time, 0.7, 0.8)) * (time < SINK_TIME_THRESHOLD ? 1 : 0);
-        const  factor = ease(seg(time, 0.78, HEAVE));
+        const factor = ease(seg(time, 0.78, HEAVE));
         at3.x = straw + dir * 0.08 * factor;
         at2.x = at3.x - dir * distance * (1 - 0.05 * factor);
         at2.p = { ...mixPose(DRIVE, LIFT, factor), l0k: lerp(DRIVE.l0k, LIFT.l0k, factor) + 0.35 * sink, l1k: lerp(DRIVE.l1k, LIFT.l1k, factor) + 0.35 * sink };
@@ -81,8 +81,8 @@ applySink();
         const applyAt2 = () =>
 {
 const to   = { ...at3, x: land, p: LIE };
-        const  p0  = hipsAt(from, context.ring);
-        const  p1  = hipsAt(to, context.ring);
+        const p0  = hipsAt(from, context.ring);
+        const p1  = hipsAt(to, context.ring);
         at2.x = straw - dir * distance * 0.95 + dir * 0.38;
         at2.p = SHOVE;
         frame2.grip = 0;
@@ -129,7 +129,7 @@ export const push: FinishMove = {
     beats({ context, fx, t0, t1 })
     {
         const first   = tau(t0);
-        const  second = tau(t1);
+        const second = tau(t1);
 
         // his heels scraping at the straw, the lift's grunt, and the camera in for the heave
         for (let step = 0.1; step < BEATS_STEP_THRESHOLD; step += 0.15)

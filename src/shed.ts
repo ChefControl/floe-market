@@ -23,7 +23,7 @@ const DECK = { x0: SHED.x0 - 0.15, z1: 8.85 };
 const Y0   = SHED_YARD.y;
 
 const XC  = (DECK.x0 + SHED_YARD.x1) / 2;
-const  ZC = (SHED_YARD.z0 + DECK.z1) / 2;
+const ZC = (SHED_YARD.z0 + DECK.z1) / 2;
 // Everything here, hidden until the shed opens.
 export const shed = new Group();
 shed.position.set(XC, 0, ZC);
@@ -31,12 +31,12 @@ shed.visible = false;
 scene.add(shed);
 
 const lx  = (x: number) => x - XC;
-const  lz = (z: number) => z - ZC;
+const lz = (z: number) => z - ZC;
 
 const PLASTER = 0xEDE2CB;
-const  TIMBER = 0x5B3A26;
-const  THATCH = 0xB8894A;
-const  SOIL   = 0x4A3322;
+const TIMBER = 0x5B3A26;
+const THATCH = 0xB8894A;
+const SOIL   = 0x4A3322;
 
 const [lo, hi] = quietly(() => [new Group(), new Group()]);
 shed.add(lo, hi);
@@ -57,9 +57,9 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
 // ---------- the deck ----------
 {
     const width     = SHED_YARD.x1 - DECK.x0;
-    const  distance = DECK.z1 - SHED_YARD.z0;
+    const distance = DECK.z1 - SHED_YARD.z0;
     const side      = mat(0x8E6440);
-    const  top      = new MeshLambertMaterial({ map: planks({ first: '#B98A5C', second: '#AD7F52', rx: 3, ry: 2 }) });
+    const top      = new MeshLambertMaterial({ map: planks({ first: '#B98A5C', second: '#AD7F52', rx: 3, ry: 2 }) });
     const faces     = [side, side, top, side, side, side];
     lo.add(mesh({ geo: new BoxGeometry(width, Y0, distance), material: faces, x: 0, y: Y0 / 2, z: 0, cast: true }));
     // a rim of darker beams along the long sides, standing just proud of the boards
@@ -72,14 +72,14 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
 // ---------- the storehouse ----------
 {
     const { x0, x1, z0, z1, h } = SHED;
-    const  sw                   = x1 - x0;
-    const  sd                   = z1 - z0;
+    const sw                   = x1 - x0;
+    const sd                   = z1 - z0;
     const cx                    = lx((x0 + x1) / 2);
-    const  cz                   = lz((z0 + z1) / 2);
-    const  X0                   = lx(x0);
-    const  X1                   = lx(x1);
-    const  Z0                   = lz(z0);
-    const  Z1                   = lz(z1);
+    const cz                   = lz((z0 + z1) / 2);
+    const X0                   = lx(x0);
+    const X1                   = lx(x1);
+    const Z0                   = lz(z0);
+    const Z1                   = lz(z1);
     // plaster walls on three sides, open to the east
     const walls: Part[] = [
         { geo: G.box, at: [X0 + 0.05, Y0 + h / 2, cz], scale: [0.1, h, sd] },
@@ -117,20 +117,20 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
 
     // a thatched roof, its ridge running north to south, with snow on its upper half in winter
     const rise           = 0.6;
-    const  hd            = sw / 2;
-    const  angle         = Math.atan2(rise, hd);
-    const  distance2     = Math.hypot(hd, rise) + 0.14;
-    const  top           = Y0 + h + rise;
+    const hd            = sw / 2;
+    const angle         = Math.atan2(rise, hd);
+    const distance2     = Math.hypot(hd, rise) + 0.14;
+    const top           = Y0 + h + rise;
     const thatch: Part[] = [];
-    const  snow: Part[]  = [];
+    const snow: Part[]  = [];
 
     for (const scale2 of [-1, 1])
     {
 
         const dx  = scale2 * Math.cos(angle);
-        const  dy = -Math.sin(angle);
-        const  nx = scale2 * Math.sin(angle);
-        const  ny = Math.cos(angle);
+        const dy = -Math.sin(angle);
+        const nx = scale2 * Math.sin(angle);
+        const ny = Math.cos(angle);
         thatch.push({ geo: G.box, at: [cx + dx * distance2 / 2 + nx * 0.08, top + dy * distance2 / 2 + ny * 0.08, cz], rot: [0, 0, -scale2 * angle], scale: [distance2, 0.16, sd + 0.5] });
         snow.push({ geo: G.box, at: [cx + dx * distance2 * 0.27 + nx * 0.17, top + dy * distance2 * 0.27 + ny * 0.17, cz], rot: [0, 0, -scale2 * angle], scale: [distance2 * 0.54, 0.03, sd + 0.52] });
     }
@@ -267,8 +267,8 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
     const paper = new MeshLambertMaterial({ color: 0xE0392B, emissive: 0xB0250F, emissiveIntensity: 0.12 });
     glowMats.push(paper);
     const lX      = X1 + 0.16;
-    const  lY     = Y0 + h - 0.3;
-    const  lZ     = Z1 - 0.12;
+    const lY     = Y0 + h - 0.3;
+    const lZ     = Z1 - 0.12;
     const lantern = mesh({ geo: G.sphere, material: paper, x: lX, y: lY, z: lZ, cast: true });
     lantern.scale.set(0.12, 0.16, 0.12);
     shed.add(lantern);
@@ -298,8 +298,8 @@ const roundBake = (parts: Part[], radius: number) => quietly(() => bake(parts.ma
 {
     // seedlings in planters along the deck's south edge
     const boxes: Part[]   = [];
-    const  soil: Part[]   = [];
-    const  shoots: Part[] = [];
+    const soil: Part[]   = [];
+    const shoots: Part[] = [];
 
     for (const x of [-13.55, -12.35])
     {

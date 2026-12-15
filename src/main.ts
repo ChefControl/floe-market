@@ -73,7 +73,7 @@ if ((import.meta.env.DEV || import.meta.env.MODE === 'demo') && new URLSearchPar
 }
 
 const restartBtn   = document.getElementById('restart')!;
-const  restartText = document.getElementById('restartText')!;
+const restartText = document.getElementById('restartText')!;
 let armT: ReturnType<typeof setTimeout> | undefined;
 let armedAt = 0;
 restartBtn.addEventListener('click', () =>
@@ -106,9 +106,9 @@ restartBtn.addEventListener('click', () =>
 
 // ---------- loop ----------
 const camTarget    = player.g.position.clone();
-const  look        = camTarget.clone();
-const  camOff      = OFF.clone();
-const  aim         = look.clone();
+const look        = camTarget.clone();
+const camOff      = OFF.clone();
+const aim         = look.clone();
 const smooth       = (factor: number) => factor * factor * (3 - 2 * factor);
 let last           = performance.now();
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
@@ -149,7 +149,7 @@ if (!isStale())
     camTarget.lerp(player.g.position, Math.min(1, dt * 6));
     look.copy(camTarget).lerp(view.focus, view.k);
     const factor = cameraScale() * view.zoom * view.close;
-    const  near  = closeUp(dt);
+    const near  = closeUp(dt);
     camOff.copy(OFF).multiplyScalar(factor).lerp(CLOSE, near);
     camera.position.copy(look).add(camOff);
     // a little over the player's feet; something else in view, at its middle
@@ -173,7 +173,7 @@ function addLerp()
 if (offerCam.k > 0)
     {
         const second = smooth(offerCam.k);
-        const  scale = offerCam.shake * 0.25;
+        const scale = offerCam.shake * 0.25;
         camera.position.lerp(offerCam.pos, second);
         aim.lerp(offerCam.look, second);
 
@@ -232,7 +232,7 @@ function addJitter()
 if (showCam.k > 0)
     {
         const second6 = smooth(showCam.k);
-        const  scale2 = reduceMotion.matches ? 0 : showShake();
+        const scale2 = reduceMotion.matches ? 0 : showShake();
         camera.position.lerp(showCam.pos, second6);
         aim.lerp(showCam.look, second6);
 

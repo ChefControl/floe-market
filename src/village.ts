@@ -91,10 +91,10 @@ function house({ at, width, depth: distance, height, look, into }: { at: Matrix4
 
     // the roof: gable ends in the walls' colour, the eaves' fascia, two slopes overhanging, a ridge
     const span   = width / 2 + 0.35;
-    const  rise  = 0.42 * width + 0.2;
-    const  angle = Math.atan2(rise, span);
-    const  slope = Math.hypot(span, rise);
-    const  deep  = distance + 0.5;
+    const rise  = 0.42 * width + 0.2;
+    const angle = Math.atan2(rise, span);
+    const slope = Math.hypot(span, rise);
+    const deep  = distance + 0.5;
     const peak   = rise * (width / 2) / span;
 
     for (const scale of [-1, 1])
@@ -111,9 +111,9 @@ function applyBox()
 for (const scale2 of [-1, 1])
     {
         const nx  = scale2 * Math.sin(angle);
-        const  ny = Math.cos(angle);
-        const  mx = scale2 * span / 2;
-        const  my = height + rise / 2;
+        const ny = Math.cos(angle);
+        const mx = scale2 * span / 2;
+        const my = height + rise / 2;
         body.box({ width: slope + 0.14, height: 0.12, depth: deep + 0.1, colour: look.roof, x: mx + nx * 0.06, y: my + ny * 0.06, z: 0, rz: -scale2 * angle });
 
         // the tiles' rows, as lines across the slope
@@ -129,7 +129,7 @@ for (const scale2 of [-1, 1])
     body.box({ width: 0.16, height: 0.16, depth: deep + 0.16, colour: shade(look.roof, 0.75), x: 0, y: height + rise + 0.1, z: 0 });
     // the chimney: brick, its cap
     const cx  = width * 0.18;
-    const  cz = -distance * 0.25;
+    const cz = -distance * 0.25;
     body.box({ width: 0.48, height: 1.5, depth: 0.48, colour: SHUTTER, x: cx, y: height + rise * (1 - cx / span) + 0.2, z: cz });
     body.box({ width: 0.62, height: 0.08, depth: 0.62, colour: shade(SHUTTER, 0.68), x: cx, y: height + rise * (1 - cx / span) + 0.98, z: cz });
     snow.box({ width: 0.58, height: 0.05, depth: 0.58, colour: C.snow, x: cx, y: height + rise * (1 - cx / span) + 1.04, z: cz });
@@ -152,7 +152,7 @@ for (const scale3 of [-1, 1])
     const pane = ({ x, z, across }: { x: number; z: number; across: boolean }) =>
     {
         const [fx, fz]  = across ? [1.05, 0.06] : [0.06, 1.05];
-        const  [gx, gz] = across ? [0.9, 0.07] : [0.07, 0.9];
+        const [gx, gz] = across ? [0.9, 0.07] : [0.07, 0.9];
         body.box({ width: fx, height: 0.95, depth: fz, colour: TRIM, x, y: 1.35, z });
         glow.box({ width: gx, height: 0.8, depth: gz, colour: 0xFFD98A, x: across ? x : x - 0.01, y: 1.35, z: across ? z + Math.sign(z) * 0.01 : z });
         body.box({ width: across ? 0.05 : 0.08, height: 0.82, depth: across ? 0.08 : 0.05, colour: TRIM, x: across ? x : x - 0.02, y: 1.35, z: across ? z + Math.sign(z) * 0.02 : z });
@@ -177,9 +177,9 @@ for (const scale3 of [-1, 1])
     for (const sgn of [-1, 1])
     {
         const z0   = sgn * 0.55;
-        const  z1  = sgn * (distance / 2 + 0.3);
-        const  len = Math.abs(z1 - z0);
-        const  mid = (z0 + z1) / 2;
+        const z1  = sgn * (distance / 2 + 0.3);
+        const len = Math.abs(z1 - z0);
+        const mid = (z0 + z1) / 2;
         fence.box({ width: 0.05, height: 0.06, depth: len, colour: TRIM, x: fx, y: 0.42, z: mid });
         fence.box({ width: 0.05, height: 0.06, depth: len, colour: TRIM, x: fx, y: 0.2, z: mid });
 
@@ -196,14 +196,14 @@ export function village(pine: (x: number, z: number, size: number) => void)
 {
     // (the fences are painted in with the houses: one mesh for both)
     const body  = new Paint();
-    const  into = { body, glow: new Paint(), snow: new Paint(), fence: body };
+    const into = { body, glow: new Paint(), snow: new Paint(), fence: body };
     const turn  = new Quaternion();
     applyOne();
 
 function applyOne()
 {
-const  up   = new Vector3(0, 1, 0);
-    const  one  = new Vector3(1, 1, 1);
+const up   = new Vector3(0, 1, 0);
+    const one  = new Vector3(1, 1, 1);
     // [z along the lane, which side (-1 west, facing east; 1 east, facing west), w, d, h, look]
     const HOUSES: [number, -1 | 1, number, number, number, number][] = [
         [-11.5, -1, 3.4, 4.6, 2.5, 0], [-5.2, -1, 3.8, 4.2, 2.7, 1], [0.6, -1, 3.2, 4.8, 2.4, 2], [12.2, -1, 3.6, 4.4, 2.6, 3], [18.6, -1, 3.4, 4.0, 2.5, 4], [24.4, -1, 3.8, 4.6, 2.7, 5],
@@ -235,16 +235,16 @@ const  up   = new Vector3(0, 1, 0);
         }
 
         const width2     = 6.2;
-        const  distance2 = 3.8;
-        const  height2   = 3.4;
-        const  rise      = 2.4;
-        const  span      = distance2 / 2 + 0.35;
+        const distance2 = 3.8;
+        const height2   = 3.4;
+        const rise      = 2.4;
+        const span      = distance2 / 2 + 0.35;
         const applyApplySlope = () =>
 {
 const applySlope = () =>
 {
-const  angle     = Math.atan2(rise, span);
-        const  slope     = Math.hypot(span, rise);
+const angle     = Math.atan2(rise, span);
+        const slope     = Math.hypot(span, rise);
         // (the chapel's ridge runs east and west: along its own x)
         body.box({ width: width2, height: height2, depth: distance2, colour: C.paper, x: 0, y: height2 / 2, z: 0 });
         body.box({ width: width2 + 0.08, height: 0.24, depth: distance2 + 0.08, colour: shade(C.paper, 0.78), x: 0, y: 0.12, z: 0 });
@@ -257,7 +257,7 @@ const  angle     = Math.atan2(rise, span);
         for (const scale2 of [-1, 1])
         {
             const nz  = scale2 * Math.sin(angle);
-            const  ny = Math.cos(angle);
+            const ny = Math.cos(angle);
             // (a slope turned about x: built as a box turned about z, then swapped round with a quarter turn)
             const matrix2 = new Matrix4().compose(new Vector3(0, height2 + rise / 2 + ny * 0.06, scale2 * span / 2 + nz * 0.06), new Quaternion().setFromEuler(new Euler(scale2 * angle, 0, 0)), new Vector3(width2 + 0.5, 0.12, slope + 0.14));
 
@@ -286,8 +286,8 @@ applySlope();
 
         // the tower at its west end (towards her path), the door in its foot, a spire
         const tx  = -width2 / 2 - 0.9;
-        const  tw = 1.8;
-        const  th = 6.6;
+        const tw = 1.8;
+        const th = 6.6;
         body.box({ width: tw, height: th, depth: tw, colour: C.paper, x: tx, y: th / 2, z: 0 });
         body.box({ width: tw + 0.3, height: 0.16, depth: tw + 0.3, colour: FASCIA, x: tx, y: th, z: 0 });
         body.box({ width: 0.08, height: 2.0, depth: 1.0, colour: C.timber, x: tx - tw / 2 - 0.03, y: 1.0, z: 0 });
@@ -301,14 +301,14 @@ applySlope();
         glow.box({ width: 0.07, height: 0.65, depth: 0.36, colour: 0xFFD98A, x: tx - tw / 2 - 0.04, y: 4.9, z: 0 });
         // the spire: four faces up to a point
         const sy                     = th + 0.08;
-        const  sh                    = 3.2;
-        const  radius                = tw / 2 + 0.12;
+        const sh                    = 3.2;
+        const radius                = tw / 2 + 0.12;
         const c4: [number, number][] = [[-radius, -radius], [radius, -radius], [radius, radius], [-radius, radius]];
 
         for (let i = 0; i < VILLAGE_STEP_COUNT; i++)
         {
             const [ax, az]  = c4[i];
-            const  [bx, bz] = c4[(i + 1) % 4];
+            const [bx, bz] = c4[(i + 1) % 4];
             body.tri(C.slate, [tx + ax, sy, az], [tx, sy + sh, 0], [tx + bx, sy, bz]);
         }
 };
@@ -324,10 +324,10 @@ applyApplySlope();
         for (let i = 0; i < pts.length - 1; i++)
         {
             const [x0, z0]  = pts[i];
-            const  [x1, z1] = pts[i + 1];
-            const  len      = Math.hypot(x1 - x0, z1 - z0);
-            const  nx       = -(z1 - z0) / len * width3 / 2;
-            const  nz       = (x1 - x0) / len * width3 / 2;
+            const [x1, z1] = pts[i + 1];
+            const len      = Math.hypot(x1 - x0, z1 - z0);
+            const nx       = -(z1 - z0) / len * width3 / 2;
+            const nz       = (x1 - x0) / len * width3 / 2;
             lane.push(x0 - nx, 0, z0 - nz, x0 + nx, 0, z0 + nz, x1 + nx, 0, z1 + nz, x0 - nx, 0, z0 - nz, x1 + nx, 0, z1 + nz, x1 - nx, 0, z1 - nz);
         }
     };

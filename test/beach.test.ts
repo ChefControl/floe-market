@@ -15,8 +15,8 @@ const DAY    = new Date(2026, 6, 15, 12);
 const STAGE2 = bought(...MARKET, 'sushi', ...FLOE_SUSHI);
 
 const WINTER  = 0;
-const  SUMMER = 2;
-const  AUTUMN = 3;
+const SUMMER = 2;
+const AUTUMN = 3;
 
 // Loads a game on `date` (in stage 2 in summer unless the save says otherwise), and runs it a moment.
 async function loadOn(date: Date, save: Parameters<typeof loadGame>[0] = { tiles: STAGE2, season: SUMMER })

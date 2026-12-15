@@ -66,7 +66,7 @@ export const stallDoor = { open: 0, torn: false, flicker: 0 };
 export function updDoorway(dt: number)
 {
     const point = player.g.position;
-    const  down = level.down;
+    const down = level.down;
     updFog(dt);
     // the dark closing in in the out-of-order stall, once there's something behind it (not while it's open on the club)
     const inStall = down && found.den && inside(point, STALL, 0);

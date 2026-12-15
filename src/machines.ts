@@ -13,10 +13,10 @@ const AIM_FLAT_THRESHOLD  = 0.3;
 const BUILD_NET_LOW_COUNT = 7;
 
 const STEEL  = 0x5B6B78;
-const  DARK  = 0x3C4C58;
-const  CORAL = 0xFF6B4A;
-const  WOOD  = 0x8A5A3B;
-const  ROPE  = 0xE3C26B;
+const DARK  = 0x3C4C58;
+const CORAL = 0xFF6B4A;
+const WOOD  = 0x8A5A3B;
+const ROPE  = 0xE3C26B;
 
 const SEAT = V(0, 0.04, 0.77);
 
@@ -36,11 +36,11 @@ export interface Turret {
 }
 
 const vector  = V(0, 0, 1);
-const  muzzle = V(0, 0, 0);
-const  hit    = V(0, 0, 0);
-const  to     = V(0, 0, 0);
-const  tail   = V(0, 0, 0);
-const  let0   = V(0, 0, 0);
+const muzzle = V(0, 0, 0);
+const hit    = V(0, 0, 0);
+const to     = V(0, 0, 0);
+const tail   = V(0, 0, 0);
+const let0   = V(0, 0, 0);
 const aimQ    = new Quaternion();
 const wrap    = (first: number) => first - Math.round(first / (Math.PI * 2)) * Math.PI * 2;
 
@@ -132,7 +132,7 @@ function finishPose(): Turret
 const parts = quietly(() =>
     {
         const high   = turretBase().mesh();
-        const  point = turretHead();
+        const point = turretHead();
 
         shadowsOf(point.dart.pieces[0].geo, point.dart.pieces[2].geo);
         const highHead = point.head.mesh();
@@ -156,7 +156,7 @@ const parts = quietly(() =>
         }
 
         const lo  = new Group();
-        const  hi = new Group();
+        const hi = new Group();
         lo.add(lowDart);
         hi.add(highDart);
         dart.add(lo, hi);
@@ -169,15 +169,15 @@ const parts = quietly(() =>
     scene.add(group);
 
     let yaw    = 0;
-    let  pitch = REST;
-    let  wind  = 0;
-    let  kick  = 0;
-    let  seat  = 0;
+    let pitch = REST;
+    let wind  = 0;
+    let kick  = 0;
+    let seat  = 0;
 
     let out   = false;
-    let  lets = REACH + 0.24;
-    let  back = 0.8;
-    let  held = false;
+    let lets = REACH + 0.24;
+    let back = 0.8;
+    let held = false;
 
     const pose = () =>
     {
@@ -197,8 +197,8 @@ const parts = quietly(() =>
     const aim = (point: Vector3, factor: number) =>
     {
         const dx    = point.x;
-        const  dz   = point.z;
-        const  flat = Math.hypot(dx, dz);
+        const dz   = point.z;
+        const flat = Math.hypot(dx, dz);
 
         if (flat < AIM_FLAT_THRESHOLD)
         {
@@ -248,7 +248,7 @@ if (other === null)
 aim(hit, 1);
                 pose();
                 const scale5 = time / REACH;
-                const  far   = 1 - (1 - scale5) ** 1.6;
+                const far   = 1 - (1 - scale5) ** 1.6;
                 to.subVectors(hit, muzzle);
                 const span = to.length();
                 dart.position.copy(muzzle).addScaledVector(to, far);
@@ -291,7 +291,7 @@ placeSince();
 
             // let go: the fish flies on, and the harpoon's reeled back in, its rope slack at first and tightening as it comes
             const progress = (time - lets) / (back - lets);
-            const  entry   = smooth(progress);
+            const entry   = smooth(progress);
             pitch += (REST - pitch) * entry;
             pose();
             to.subVectors(muzzle, let0);
@@ -366,9 +366,9 @@ export function buildNet()
     const group = new Group();
     group.position.set(-1.2, 0, -10.8);
     const winner  = 3.5;
-    const  TOP    = 1.45;
-    const  BOTTOM = 0.12;
-    const  SAG    = 0.16;
+    const TOP    = 1.45;
+    const BOTTOM = 0.12;
+    const SAG    = 0.16;
 
     const low = quietly(() => new Group());
     group.add(low);
@@ -419,7 +419,7 @@ const netTex = canvasTex(256, 96, (context, width, height) =>
     for (let i = 0; i < pos.count; i++)
     {
         const progress = pos.getX(i) / winner + 0.5;
-        const  value   = pos.getY(i) / (TOP - BOTTOM) + 0.5; // 0..1 across, 0..1 up
+        const value   = pos.getY(i) / (TOP - BOTTOM) + 0.5; // 0..1 across, 0..1 up
         const dip      = Math.sin(progress * Math.PI) * SAG * value;
         pos.setY(i, pos.getY(i) - dip);
         pos.setZ(i, Math.sin(progress * Math.PI) * 0.18 * (1 - value * 0.5));

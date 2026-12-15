@@ -28,7 +28,7 @@ document.fonts?.ready?.then(redrawPresentTile).catch(() =>
 export const onPresentTile = (point: XZ) => Math.abs(point.x - PRESENT.x) < PRESENT.half && Math.abs(point.z - PRESENT.z) < PRESENT.half;
 
 const WALL  = 24.4;
-const  CELL = 0.3;
+const CELL = 0.3;
 const COLS  = [0, 1, 2, 3, 4].map(i => WALL - 0.2 - i * CELL); // against the wall first
 const ROWS  = [0, 1, 2, 3, 4, 5].map(i => HOUSE_PATH_Z + 0.85 + i * CELL);
 
@@ -49,8 +49,8 @@ const covers = { x0: WALL, z0: Infinity, z1: -Infinity };
 function nextGift(i: number): Gift | null
 {
     let color      = -1;
-    let  radius    = -1;
-    let  bestScore = Infinity;
+    let radius    = -1;
+    let bestScore = Infinity;
 
     applyHeart();
 
@@ -61,7 +61,7 @@ for (let ci = 0; ci < COLS.length; ci++)
         for (let ri = 0; ri < ROWS.length; ri++)
         {
             const height = heights[ci][ri];
-            const  score = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
+            const score = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
 
             if (height <= TOP && score < bestScore)
             {
@@ -81,8 +81,8 @@ for (let ci = 0; ci < COLS.length; ci++)
     // Sizes, turns and colours from low-discrepancy sequences: the same pile every load, and no Math.random.
     const apply      = (factor: number) => (i * factor) % 1;
     const width      = 0.22 + apply(0.618034) * 0.12;
-    const  distance  = 0.22 + apply(0.754878) * 0.12;
-    const  height2   = 0.15 + apply(0.569840) * 0.15;
+    const distance  = 0.22 + apply(0.754878) * 0.12;
+    const height2   = 0.15 + apply(0.569840) * 0.15;
     const gift: Gift = {
         x:      COLS[color] + (apply(0.414214) - 0.5) * 0.06, y:      FY + heights[color][radius], z:      ROWS[radius] + (apply(0.302776) - 0.5) * 0.06,
         w:      width, h:      height2, d:      distance, yaw:    (apply(0.7236068) - 0.5) * 0.9, wrap:   WRAPS[i % WRAPS.length], ribbon: RIBBONS[(i * 2 + (i >> 2)) % RIBBONS.length],
@@ -100,9 +100,9 @@ const BOX = new BoxGeometry(1, 1, 1);
 function parts(gift: Gift, object: [number, number, number]): [colour: number, Part][]
 {
     const [x, y, z]                      = object;
-    const  rot: [number, number, number] = [0, gift.yaw, 0];
+    const rot: [number, number, number] = [0, gift.yaw, 0];
     const cosine                         = Math.cos(gift.yaw);
-    const  sine                          = Math.sin(gift.yaw);
+    const sine                          = Math.sin(gift.yaw);
     const bow                            = (factor: number): Part => ({ geo: BOX, at: [x + factor * 0.035 * cosine, y + gift.h + 0.03, z - factor * 0.035 * sine], rot: [0, gift.yaw, factor * 0.6], scale: [0.07, 0.05, 0.035] });
 
     return [
@@ -120,7 +120,7 @@ let newest: Group | null = null;
 const pileHi = quietly(() => new Group());
 scene.add(pileHi);
 let newestLo: Group | null = null;
-let  newestHi: Mesh | null = null;
+let newestHi: Mesh | null = null;
 
 function showPile()
 {

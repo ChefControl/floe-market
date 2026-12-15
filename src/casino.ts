@@ -27,9 +27,9 @@ const RIM_POINTS_STEP_COUNT_2 = 24;
 const BUILD_SHIP_X_THRESHOLD  = 1.6;
 
 const GOLD    = 0xE3B23C;
-const  RED    = 0xB0283A;
-const  STONE  = 0x9AA3AA;
-const  IRON   = 0x2B2F33;
+const RED    = 0xB0283A;
+const STONE  = 0x9AA3AA;
+const IRON   = 0x2B2F33;
 const glowMat = new MeshBasicMaterial({ color: 0xFFD98A });
 
 const UP = UPPER - FY;
@@ -73,14 +73,14 @@ const CRATES = { x: -23.3, z: -4.45, w: 1.9, d: 1.0 };
 function buildQuay()
 {
     const { x0, x1, z0, z1 } = QUAY;
-    const  cx                = (x0 + x1) / 2;
-    const  cz                = (z0 + z1) / 2;
-    const  width             = x1 - x0;
-    const  distance          = z1 - z0;
+    const cx                = (x0 + x1) / 2;
+    const cz                = (z0 + z1) / 2;
+    const width             = x1 - x0;
+    const distance          = z1 - z0;
     const group              = piece(cx, cz);
     put({ group, object: mesh({ geo: new BoxGeometry(width, 0.75, distance + 0.1), material: STONE, x: 0, y: 0, z: 0, cast: true }), x: cx, y: FY - 0.55, z: cz });
     const side = mat(0x9C6644);
-    const  top = new MeshLambertMaterial({ map: planks({ first: '#C3875D', second: '#CF946A', rx: width / 4, ry: distance / 4 }) });
+    const top = new MeshLambertMaterial({ map: planks({ first: '#C3875D', second: '#CF946A', rx: width / 4, ry: distance / 4 }) });
     put({ group, object: new Mesh(new BoxGeometry(width, 0.2, distance), [side, side, top, side, side, side]), x: cx, y: FY - 0.1, z: cz }).receiveShadow = true;
     // the kerb along the water's edge and round the west end, and stone blocks marked in the wall's face
     const kerb: Part[] = [
@@ -110,7 +110,7 @@ for (const x of BOLLARDS_X)
     group.add(mesh({ geo: bake(bollards), material: IRON, x: 0, y: 0, z: 0, cast: true }));
     // lamp posts along the landward side, their lanterns lit
     const posts: Part[]   = [];
-    const  lights: Part[] = [];
+    const lights: Part[] = [];
 
     for (const x of LAMPS_X)
     {
@@ -132,7 +132,7 @@ group.add(mesh({ geo: bake(posts), material: 0x234238, x: 0, y: 0, z: 0, cast: t
     second.add(mesh({ geo: new BoxGeometry(BOOTH.w - 0.3, 0.6, 0.04), material: 0x2A3F4C, x: 0, y: 1.05, z: -BOOTH.d / 2 - 0.01 }));
     second.add(mesh({ geo: new BoxGeometry(BOOTH.w + 0.1, 0.1, 0.4), material: RED, x: 0, y: 0.7, z: -BOOTH.d / 2 - 0.15, cast: true }));
     const red: Part[]    = [];
-    const  white: Part[] = [];
+    const white: Part[] = [];
 
     for (let i = 0; i < BUILD_QUAY_STEP_COUNT; i++)
     {
@@ -162,10 +162,10 @@ group.add(mesh({ geo: bake(posts), material: 0x234238, x: 0, y: 0, z: 0, cast: t
 
 // ---------- the yacht ----------
 const half2  = SHIP.half;
-const  beam2 = SHIP.beam;
-const  BOW   = SHIP.bow;
+const beam2 = SHIP.beam;
+const BOW   = SHIP.bow;
 const NAVY   = 0x1F3D66;
-const  TEAK  = 0xA8693F;
+const TEAK  = 0xA8693F;
 
 const DECK_Y = FY + 0.135;
 const sheer  = (x: number) => FY + 0.85 + 0.5 * Math.max(0, (x - SHIP.sides) / (BOW - SHIP.sides)) ** 2;
@@ -173,7 +173,7 @@ const sheer  = (x: number) => FY + 0.85 + 0.5 * Math.max(0, (x - SHIP.sides) / (
 const GAP = { x0: DECKS.gangway - 0.5, x1: DECKS.gangway + 0.5 };
 
 const CORNER = 0.6;
-const  WALL  = 0.07;
+const WALL  = 0.07;
 
 interface Rim { x: number; z: number; top: number; nx: number; nz: number }
 
@@ -193,12 +193,12 @@ function rimPoints(): Rim[]
 
     xs.sort((first, second) => first - second);
     const near: [number, number, number][] = [];
-    const  far: [number, number, number][] = [];
+    const far: [number, number, number][] = [];
 
     for (const x of xs)
     {
         const height = hullHalf(x);
-        const  top   = sheer(x);
+        const top   = sheer(x);
 
         if (x === GAP.x0)
         {
@@ -231,9 +231,9 @@ function rimPoints(): Rim[]
     return loop.map(([x, z, top], i) =>
     {
         const [px, pz]  = loop[(i + loop.length - 1) % loop.length];
-        const  [qx, qz] = loop[(i + 1) % loop.length];
+        const [qx, qz] = loop[(i + 1) % loop.length];
         let nx          = qz - pz;
-        let  nz         = px - qx;
+        let nz         = px - qx;
         const distance  = Math.hypot(nx, nz) || 1;
         nx /= distance;
         nz /= distance;
@@ -251,8 +251,8 @@ function rimPoints(): Rim[]
 function band({ rings, material, flip = false }: { rings: Vector3[][]; material: Material; flip?: boolean })
 {
     const count          = rings[0].length;
-    const  pos: number[] = [];
-    const  idx: number[] = [];
+    const pos: number[] = [];
+    const idx: number[] = [];
 
     for (const ring of rings)
     {
@@ -267,9 +267,9 @@ function band({ rings, material, flip = false }: { rings: Vector3[][]; material:
         for (let i = 0; i < count; i++)
         {
             const first     = row * count + i;
-            const  second   = row * count + (i + 1) % count;
-            const  color2   = first + count;
-            const  distance = second + count;
+            const second   = row * count + (i + 1) % count;
+            const color2   = first + count;
+            const distance = second + count;
             idx.push(...(flip ? [first, color2, second, second, color2, distance] : [first, second, color2, second, distance, color2]));
         }
     }
@@ -307,7 +307,7 @@ const rim      = rimPoints();
     const at       = (y: number, out = 0) => rim.map(rim2 => V(rim2.x + rim2.nx * out, y, rim2.z + rim2.nz * out));
     const keel     = rim.map(rim2 => V(rim2.x > SHIP.sides ? SHIP.sides + (rim2.x - SHIP.sides) * 0.86 : rim2.x * 0.98, -0.55, rim2.z * 0.84));
     const deckRing = at(DECK_Y);
-    const  tops    = rim.map(rim2 => V(rim2.x, rim2.top, rim2.z));
+    const tops    = rim.map(rim2 => V(rim2.x, rim2.top, rim2.z));
     group.add(band({ rings: [keel, deckRing, tops], material: mat(NAVY) }));
     const inner = (y: (rim2: Rim) => number) => rim.map(rim2 => V(rim2.x - rim2.nx * WALL, y(rim2), rim2.z - rim2.nz * WALL));
     group.add(band({ rings: [inner(() => DECK_Y), inner(rim2 => rim2.top)], material: mat(0xF4EFE6), flip: true }));
@@ -329,7 +329,7 @@ deck.rotation.x = -Math.PI / 2;
     group.add(deck);
     // long hull windows in gold frames along both sides, and the yacht's name in gold on the bow
     const panes: Part[]   = [];
-    const  frames: Part[] = [];
+    const frames: Part[] = [];
 
     for (let x = -7.6; x < BUILD_SHIP_X_THRESHOLD; x += 1.4)
     {
@@ -346,8 +346,8 @@ deck.rotation.x = -Math.PI / 2;
     for (const scale3 of [-1, 1])
     {
         const x      = 5.0;
-        const  time  = (x - SHIP.sides) / (BOW - SHIP.sides);
-        const  slope = -2 * beam2 * time / (BOW - SHIP.sides);
+        const time  = (x - SHIP.sides) / (BOW - SHIP.sides);
+        const slope = -2 * beam2 * time / (BOW - SHIP.sides);
         const name   = new Mesh(new PlaneGeometry(1.3, 0.24), nameMat);
         name.position.set(x, FY + 0.62, scale3 * (hullHalf(x) + 0.03));
         name.rotation.y = Math.atan2(-slope, scale3);
@@ -364,13 +364,13 @@ function addFloor()
 group.add(mesh({ geo: new BoxGeometry(0.6, 0.08, beam2 * 2 - 1.0), material: TEAK, x: -half2 - 0.28, y: 0.1, z: 0, cast: true }));
 
     const c0  = DECKS.stern + 0.15;
-    const  c1 = DECKS.front - 0.1;
-    const  cw = beam2 - 0.38;
+    const c1 = DECKS.front - 0.1;
+    const cw = beam2 - 0.38;
     group.add(slab({ shape: oblong({ x0: c0, x1: c1, half: cw, rb: 0.4, rf: 0.9 }), height: FY + 0.95 - DECK_Y, y: DECK_Y, material: 0xFFFFFF }));
     group.add(slab({ shape: oblong({ x0: c0 + 0.04, x1: c1 - 0.04, half: cw - 0.04, rb: 0.38, rf: 0.86 }), height: 0.78, y: FY + 0.95, material: glassMat }));
     group.add(slab({ shape: oblong({ x0: c0, x1: c1, half: cw, rb: 0.4, rf: 0.9 }), height: UPPER - 0.16 - FY - 1.73, y: FY + 1.73, material: 0xFFFFFF }));
     const len   = DECKS.front - DECKS.stern;
-    const  mid  = (DECKS.front + DECKS.stern) / 2;
+    const mid  = (DECKS.front + DECKS.stern) / 2;
     const white = mat(0xFFFFFF);
     const floor = new Mesh(new BoxGeometry(len, 0.16, beam2 * 2 - 0.1), [white, white, carpet(len, beam2 * 2), white, white, white]);
     floor.position.set(mid, UPPER - 0.08, 0);
@@ -379,8 +379,8 @@ group.add(mesh({ geo: new BoxGeometry(0.6, 0.08, beam2 * 2 - 1.0), material: TEA
     group.add(mesh({ geo: new BoxGeometry(len - 0.08, 0.04, beam2 * 2 - 0.18), material: ledMat, x: mid, y: UPPER - 0.18, z: 0 }));
     // the staircase from the foredeck up to the salon's door, with white sides and gold handrails
     const { x0: tx, x1: bx, half: hw } = DECKS.stairs;
-    const  steps: Part[]               = [];
-    const  count                       = 10;
+    const steps: Part[]               = [];
+    const count                       = 10;
 
     addHand();
 
@@ -394,7 +394,7 @@ for (let i = 0; i < count; i++)
 
     group.add(mesh({ geo: bake(steps), material: TEAK, x: 0, y: 0, z: 0, cast: true }));
     const sides: Part[] = [];
-    const  hand: Part[] = [];
+    const hand: Part[] = [];
 
     for (const scale4 of [-1, 1])
     {
@@ -421,11 +421,11 @@ for (let i = 0; i < count; i++)
 function buildGangway()
 {
     const x      = SHIP.x + DECKS.gangway;
-    const  z0    = SHIP.z + hullHalf(DECKS.gangway) - 0.2;
-    const  z1    = QUAY.z0 + 0.4;
-    const  cz    = (z0 + z1) / 2;
+    const z0    = SHIP.z + hullHalf(DECKS.gangway) - 0.2;
+    const z1    = QUAY.z0 + 0.4;
+    const cz    = (z0 + z1) / 2;
     const group  = piece(x, cz);
-    const  plank = put({ group, object: new Group(), x, y: 0, z: z0 });
+    const plank = put({ group, object: new Group(), x, y: 0, z: z0 });
     plank.add(mesh({ geo: new BoxGeometry(0.9, 0.08, z1 - z0), material: TEAK, x: 0, y: FY + 0.12, z: (z1 - z0) / 2, cast: true }));
     const rails: Part[] = [];
 
@@ -470,8 +470,8 @@ let pieces: Object3D[]                              = [];
 export const casinoPieces = () => pieces;
 
 const ARRIVE   = 9;
-const  EDGE_T  = 3;
-const  PLANK_T = 0.8;
+const EDGE_T  = 3;
+const PLANK_T = 0.8;
 
 const OFF = 3;
 
@@ -487,7 +487,7 @@ let sailing: { t: number; riders: Object3D[] } | null = null;
 function place(time: number)
 {
     const group      = ship!.g;
-    const  { plank } = gangway!;
+    const { plank } = gangway!;
 
     if (time < ARRIVE)
     {
@@ -519,7 +519,7 @@ function moor()
 function sail(dt: number)
 {
     const scale2 = sailing!;
-    const  t0    = scale2.t;
+    const t0    = scale2.t;
     scale2.t += dt;
     const past = (time: number) => t0 < time && scale2.t >= time;
 
@@ -549,7 +549,7 @@ export function enableCasino({ silent = false }: { silent?: boolean } = {}): Obj
     casinoBoat.open = true;
     openQuayGap();
     const quay      = buildQuay();
-    const  roulette = enableRoulette();
+    const roulette = enableRoulette();
     gangway = buildGangway();
     ship = buildShip();
     pieces = [quay, gangway.g, ship.g];

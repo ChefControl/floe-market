@@ -48,16 +48,16 @@ export function paint({ out, base, strokes, ink = INK.bug }: { out: HTMLCanvasEl
 
 const elementById = (id: string) => document.getElementById(id)!;
 const box         = elementById('draw');
-const  cv         = elementById('drawCanvas') as HTMLCanvasElement;
-const  heading    = elementById('drawTitle');
+const cv         = elementById('drawCanvas') as HTMLCanvasElement;
+const heading    = elementById('drawTitle');
 const undo        = elementById('drawUndo') as HTMLButtonElement;
-const  clear      = elementById('drawClear') as HTMLButtonElement;
-const  done       = elementById('drawDone');
+const clear      = elementById('drawClear') as HTMLButtonElement;
+const done       = elementById('drawDone');
 
 let base: HTMLCanvasElement | null                      = null;
-let  lines: Stroke[]                                    = [];
-let  line: Stroke | null                                = null;
-let  ink                                                = INK.bug;
+let lines: Stroke[]                                    = [];
+let line: Stroke | null                                = null;
+let ink                                                = INK.bug;
 let finish: ((stroke2: Stroke[] | null) => void) | null = null;
 
 function redraw()

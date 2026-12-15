@@ -10,13 +10,13 @@ const FACTOR_STEP_COUNT  = 4;
 const FLOWERS_STEP_COUNT = 4;
 
 const SKIN    = 0xE0A97F;
-const  WHITES = 0xF4F6F8;
-const  BUTTON = 0xB8C0C8;
-const  SCARF  = 0xE5484D;
-const  HAIR   = 0x1E1B1A;
+const WHITES = 0xF4F6F8;
+const BUTTON = 0xB8C0C8;
+const SCARF  = 0xE5484D;
+const HAIR   = 0x1E1B1A;
 
 const STEM   = 0x4E7A3A;
-const  LILAC = 0xB07CC6;
+const LILAC = 0xB07CC6;
 
 const BUILD = 1.1;
 
@@ -38,7 +38,7 @@ const [hairGeo, hemGeo] = quietly(() => [
 function onFront({ second, geo, color, x, y, out = 0.004, rz = 0, scale = [1, 1, 1] }: { second: Build; geo: BufferGeometry; color: number; x: number; y: number; out?: number; rz?: number; scale?: [number, number, number] })
 {
     const radius = bodyR(y);
-    const  z     = Math.sqrt(radius * radius - x * x) + out;
+    const z     = Math.sqrt(radius * radius - x * x) + out;
     addTurned({ build: second, geo, color, pos: [x, y, z], rot: [-LEAN, Math.asin(x / radius), rz], order: 'YXZ', scale });
 }
 
@@ -56,9 +56,9 @@ function apart({ second, cast }: { second: Build; cast: boolean })
 }
 
 const STEM_LEN = 0.17;
-const  WRAP    = { r: 0.075, h: 0.22, tip: -0.05 };
+const WRAP    = { r: 0.075, h: 0.22, tip: -0.05 };
 const up       = new Vector3(0, 1, 0);
-const  turn    = new Quaternion();
+const turn    = new Quaternion();
 
 function along({ second, geo, color, at, dir, scale }: { second: Build; geo: BufferGeometry; color: number; at: Vector3; dir: Vector3; scale: [number, number, number] })
 {
@@ -142,10 +142,10 @@ function flowers({ second, hi }: { second: Build; hi: boolean })
     {
     // four round the edge and one in the middle, each stem from inside the cone out past its mouth
         const angle   = i * Math.PI / 2 + Math.PI / 4;
-        const  factor = i < FACTOR_STEP_COUNT ? 0.32 : 0;
+        const factor = i < FACTOR_STEP_COUNT ? 0.32 : 0;
         const dir     = new Vector3(Math.sin(angle) * factor, 1, Math.cos(angle) * factor).normalize();
         const from    = new Vector3(dir.x * 0.02, mouth - 0.08, dir.z * 0.02);
-        const  to     = from.clone().addScaledVector(dir, STEM_LEN);
+        const to     = from.clone().addScaledVector(dir, STEM_LEN);
         along({ second: bunch, geo: K.post, color: STEM, at: from.clone().lerp(to, 0.5), dir, scale: [0.009, STEM_LEN, 0.009] });
         bunch.addAll(bloom({ kind, hi }), new Matrix4().compose(to, turn.setFromUnitVectors(up, dir), new Vector3(1, 1, 1)));
 
@@ -169,7 +169,7 @@ function flowers({ second, hi }: { second: Build; hi: boolean })
 function build({ person, hi }: { person: Person; hi: boolean })
 {
     const shell = new Build();
-    const  trim = new Build();
+    const trim = new Build();
     // the head, with eyebrows raised in the middle, and black hair round the sides and poking out at the front
     trim.add({ geo: G.head, color: SKIN, x: 0, y: HEAD.y, z: HEAD.z });
     trim.add({ geo: hairGeo, color: HAIR, x: 0, y: HEAD.y, z: HEAD.z, rot: [-0.35, 0, 0] });
@@ -271,7 +271,7 @@ export function singerLook(person: Person)
     const side = person.arms.map(group => Math.sign(group.position.x));
     // (their body, head and arms, the hood and the rest of the season's clothes come off with p.disguised)
     const low   = quietly(() => build({ person, hi: false }));
-    const  high = quietly(() => build({ person, hi: true }));
+    const high = quietly(() => build({ person, hi: true }));
     let wearing = false;
 
     const show = () =>

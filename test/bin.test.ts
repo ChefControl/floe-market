@@ -152,7 +152,7 @@ describe('the bins', () =>
             for (const tile of tiles.filter(tile2 => tile2.stage <= 2 && tile2.stage >= bin2.stage && !tile2.menu))
             {
                 const dx  = Math.max(0, Math.abs(bin2.at.x - tile.x) - tile.half);
-                const  dz = Math.max(0, Math.abs(bin2.at.z - tile.z) - tile.half);
+                const dz = Math.max(0, Math.abs(bin2.at.z - tile.z) - tile.half);
                 expect(Math.hypot(dx, dz), tile.id).toBeGreaterThan(1.1);
             }
         }

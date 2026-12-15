@@ -63,8 +63,8 @@ function trumpet()
 function seahorse()
 {
     const SKIN  = 0xE8A03A;
-    const  DEEP = 0xC97E24;
-    const  hood = new Hood({ coat: 0x5A1E2E, lapel: 0x3E1420, shirt: 0xF2EEE2, hand: SKIN });
+    const DEEP = 0xC97E24;
+    const hood = new Hood({ coat: 0x5A1E2E, lapel: 0x3E1420, shirt: 0xF2EEE2, hand: SKIN });
     put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0, y: 0.86, z: 0.225 })).scale.set(0.045, 0.02, 0.02);
     const head2 = hood.head;
     // the head: tall, bent forward over a long tube of a snout, a coronet of knobs on top, ridges down the back of his neck
@@ -139,9 +139,9 @@ function sax()
 function grouper()
 {
     const SKIN   = 0x7A6E44;
-    const  SPOT  = 0x4E4628;
-    const  BELLY = 0xC9BE8A;
-    const  hood  = new Hood({ coat: 0x2E3440, lapel: 0x22272F, shirt: 0xE8E2D4, hand: SKIN });
+    const SPOT  = 0x4E4628;
+    const BELLY = 0xC9BE8A;
+    const hood  = new Hood({ coat: 0x2E3440, lapel: 0x22272F, shirt: 0xE8E2D4, hand: SKIN });
 
     // the pinstripes, and a red pocket square
     for (const x of [-0.17, -0.09, 0.09, 0.17])
@@ -193,9 +193,9 @@ for (const sx of [-1, 1])
 function turtle()
 {
     const SKIN   = 0x7A9A4A;
-    const  DEEP  = 0x5A7A34;
-    const  SHELL = 0x5A4A2A;
-    const  hood  = new Hood({ coat: 0x16161A, lapel: 0x0C0C0E, shirt: 0xF4F1EA, hand: SKIN });
+    const DEEP  = 0x5A7A34;
+    const SHELL = 0x5A4A2A;
+    const hood  = new Hood({ coat: 0x16161A, lapel: 0x0C0C0E, shirt: 0xF4F1EA, hand: SKIN });
     put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0, y: 0.86, z: 0.225 })).scale.set(0.05, 0.022, 0.02);
     // his shell, on his back under the tux
     const shell = put(hood.body, mesh({ geo: halfBall, material: SHELL, x: 0, y: 0.6, z: -0.17, cast: true }));
@@ -247,8 +247,8 @@ for (const [x, y] of [[-0.06, 0.28], [0.07, 0.29], [0, 0.31], [-0.1, 0.22], [0.1
 function upright()
 {
     const group = new Group();
-    const  WOOD = 0x8A3E1A;
-    const  DARK = 0x4A1E0C;
+    const WOOD = 0x8A3E1A;
+    const DARK = 0x4A1E0C;
     put(group, mesh({ geo: G.cyl, material: 0x9A9EA4, x: 0, y: 0.1, z: 0 })).scale.set(0.01, 0.2, 0.01);
     put(group, mesh({ geo: G.sphere, material: WOOD, x: 0, y: 0.48, z: 0, cast: true })).scale.set(0.27, 0.28, 0.12);
     put(group, mesh({ geo: G.sphere, material: WOOD, x: 0, y: 0.84, z: 0, cast: true })).scale.set(0.2, 0.2, 0.11);
@@ -278,8 +278,8 @@ function upright()
 function crab()
 {
     const SHELL = 0xD8542E;
-    const  DEEP = 0xA83A1E;
-    const  hood = new Hood({ coat: 0x2A3A5A, lapel: 0x1E2A44, shirt: 0x1A1A20, hand: SHELL });
+    const DEEP = 0xA83A1E;
+    const hood = new Hood({ coat: 0x2A3A5A, lapel: 0x1E2A44, shirt: 0x1A1A20, hand: SHELL });
     const head2 = hood.head;
     // a wide flat shell for a head, bumps along its front edge, eyes up on stalks, little mouthparts working under it
     put(head2, mesh({ geo: G.sphere, material: SHELL, x: 0, y: 0.16, z: 0, cast: true })).scale.set(0.3, 0.13, 0.22);
@@ -339,7 +339,7 @@ function tentacle(skin: number, len: number, count = 10)
     for (let j = 0; j < count; j++)
     {
         const factor  = j / (count - 1);
-        const  radius = 0.045 * (1 - 0.65 * factor);
+        const radius = 0.045 * (1 - 0.65 * factor);
         put(group, mesh({ geo: G.sphere, material: skin, x: factor * len, y: 0, z: 0 })).scale.set(radius * 1.4, radius, radius);
 
         if (j % 2)
@@ -360,8 +360,8 @@ function mallet(parent: Object3D, x: number)
 function octopus()
 {
     const SKIN  = 0x9A4AA0;
-    const  DEEP = 0x7A3480;
-    const  hood = new Hood({ coat: 0xE8E2D4, lapel: 0xC9C2B4, shirt: 0x1A1A20, hand: SKIN });
+    const DEEP = 0x7A3480;
+    const hood = new Hood({ coat: 0xE8E2D4, lapel: 0xC9C2B4, shirt: 0x1A1A20, hand: SKIN });
 
     // a striped shirt: navy hoops round the coat
     addMantle();
@@ -405,18 +405,18 @@ for (const y of [0.42, 0.56, 0.7])
     hood.sit(0.5);
 
     const drums2  = BAND.drums;
-    const  vibes2 = BAND.vibes;
-    const  face2  = drums2.face;
+    const vibes2 = BAND.vibes;
+    const face2  = drums2.face;
     const reach   = [-0.17, 0.17].map(dz =>
     {
         const wx   = vibes2.x - drums2.x;
-        const  wz  = vibes2.z + dz - drums2.z;
-        const  lx  = wx * Math.cos(face2) - wz * Math.sin(face2);
-        const  lz  = wx * Math.sin(face2) + wz * Math.cos(face2);
+        const wz  = vibes2.z + dz - drums2.z;
+        const lx  = wx * Math.cos(face2) - wz * Math.sin(face2);
+        const lz  = wx * Math.sin(face2) + wz * Math.cos(face2);
         const from = { x: 0.2, y: 0.62, z: 0.12 };
-        const  dx  = lx - 0.02 - from.x;
-        const  dzz = lz - from.z;
-        const  len = Math.hypot(dx, dzz);
+        const dx  = lx - 0.02 - from.x;
+        const dzz = lz - from.z;
+        const len = Math.hypot(dx, dzz);
         const arm  = put(hood, new Group());
         arm.position.set(from.x, from.y, from.z);
         const aim   = Math.atan2(-dzz, dx);
@@ -440,10 +440,10 @@ for (const y of [0.42, 0.56, 0.7])
 
 // ---------- on the stand ----------
 const horn     = seahorse();
-const  tenor   = grouper();
-const  keys    = turtle();
-const  bassist = crab();
-const  drummer = octopus();
+const tenor   = grouper();
+const keys    = turtle();
+const bassist = crab();
+const drummer = octopus();
 // (each drawn in a few meshes: whatever moves on its own kept apart)
 settle({ hood: horn.g, walks: false, keep: [horn.horn, ...horn.cheeks] });
 flatten(horn.horn);
@@ -505,7 +505,7 @@ export function updBand(dt: number)
     const heard = noirHeard();
     own = heard ?? (own + dt / eighth()) % NOIR_STEPS;
     const i   = Math.floor(own) % NOIR_STEPS;
-    const  sc = noirScore(i);
+    const sc = noirScore(i);
     Object.assign(state, { bar: sc.bar, s: sc.s, trumpet: sc.trumpet, sax: sc.sax, bridge: sc.bridge });
     // (the sax comes up a beat before the last A, and the vibes arms reach over a beat before the bridge)
     const soon = noirScore((i + 2) % NOIR_STEPS);
@@ -524,7 +524,7 @@ for (const hood of [horn.g, tenor.g, keys, bassist.g, drummer.g])
 
     // on the beat: lowest on it, up between (a beat's two eighths); once round a bar for the sway
     const beat  = (Math.cos(Math.PI * (own % 2)) + 1) / 2;
-    const  sway = Math.sin(Math.PI * 2 * own / 10);
+    const sway = Math.sin(Math.PI * 2 * own / 10);
     Object.assign(groove, { beat, sway, bar: sc.bar });
 
     const nod = (hood2: Hood, factor: number) =>
@@ -534,10 +534,10 @@ for (const hood of [horn.g, tenor.g, keys, bassist.g, drummer.g])
     };
 
     const note    = struck(since(x => x.trumpet));
-    const  chord  = struck(since(x => x.chord));
-    const  tap    = struck(since(x => x.chick || (x.swirl && x.s === TAP_X_S_VALUE)));
+    const chord  = struck(since(x => x.chord));
+    const tap    = struck(since(x => x.chick || (x.swirl && x.s === TAP_X_S_VALUE)));
     const pluck   = struck(since(x => x.beat));
-    const  mallet = struck(since(x => x.vibes));
+    const mallet = struck(since(x => x.vibes));
 
     // the trumpet: up at his snout, its bell lifting on each note, his cheeks puffed while he blows
     horn.horn.rotation.x = 0.3 - note * 0.12;
@@ -584,7 +584,7 @@ for (const [count, first] of tenor.g.arms.entries())
     for (const [count3, radius2] of drummer.reach.entries())
     {
         const vibes2  = ease.vibes;
-        const  strike = count3 === (i & 1) ? mallet : mallet * 0.3;
+        const strike = count3 === (i & 1) ? mallet : mallet * 0.3;
         radius2.arm.rotation.set(0, radius2.aim * vibes2 + (1 - vibes2) * (0.8 - count3 * 0.3), (1 - vibes2) * -0.9 - strike * 0.25);
         radius2.t.scale.x = 0.35 + 0.65 * vibes2;
     }

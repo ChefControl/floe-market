@@ -41,7 +41,7 @@ quietly(() =>
     sheet({ x0: BAY.x0 - OUT, x1: BAY.x0, z0: BAY.z0 - OUT, z1: BAY.shore - 0.12 });
 
     const ROCK                                        = 0x3F5A58;
-    const  PINE                                       = 0x2F4A40;
+    const PINE                                       = 0x2F4A40;
     const islands: [number, number, number, number][] = [
 
         [-26, -62, 11, 2.0], [-14, -66, 6, 1.2], [-44, -58, 8, 1.6], [-3.5, -68, 13, 2.6], [-60, -50, 9, 1.8],
@@ -66,7 +66,7 @@ function flatPlane(width: number, distance: number)
 {
     const geo = new BufferGeometry();
     const x   = width / 2;
-    const  z  = distance / 2;
+    const z  = distance / 2;
     geo.setAttribute('position', new Float32BufferAttribute([-x, 0, -z, -x, 0, z, x, 0, z, x, 0, -z], 3));
     geo.setAttribute('normal', new Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
     // (the open sea's ripples, at their own size whatever the sheet's)
@@ -139,14 +139,14 @@ group.add(moon);
 const stars = quietly(() =>
 {
     const callback       = rng(0x57A25);
-    const  pos: number[] = [];
+    const pos: number[] = [];
 
     for (let i = 0; i < STARS_POS_COUNT; i++)
     {
     // over the sea and up the sky, thinning out near the horizon's haze
         const yaw    = (callback() - 0.5) * Math.PI * 1.6;
-        const  up    = Math.pow(callback(), 0.7) * 1.2 + 0.03;
-        const  right = 170;
+        const up    = Math.pow(callback(), 0.7) * 1.2 + 0.03;
+        const right = 170;
         pos.push(Math.sin(yaw) * Math.cos(up) * right, Math.sin(up) * right, -Math.cos(yaw) * Math.cos(up) * right - 20);
     }
 
@@ -158,7 +158,7 @@ const stars = quietly(() =>
 group.add(stars);
 
 let clock    = 0;
-let  nightAt = 0;
+let nightAt = 0;
 
 export function nightSky(factor: number)
 {
@@ -174,7 +174,7 @@ export function updHorizon(dt: number)
     updBackdrop(clock);
     // a beam sweeping round once every six seconds: bright as it faces this way, faint the rest of the turn
     const turn  = (clock / 6) % 1;
-    const  face = Math.pow(Math.max(0, Math.cos(turn * Math.PI * 2)), 6);
+    const face = Math.pow(Math.max(0, Math.cos(turn * Math.PI * 2)), 6);
     (lamp.material).opacity = nightAt * (0.25 + 0.75 * face);
     lamp.scale.setScalar(2.4 + 3.5 * face);
 }

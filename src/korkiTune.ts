@@ -56,10 +56,10 @@ function under(chord: Chord, count: number)
 }
 
 let level: GainNode | null = null;
-let  dry: GainNode;
-let  wet: GainNode;
-let  saw: PeriodicWave;
-let  reed: PeriodicWave;
+let dry: GainNode;
+let wet: GainNode;
+let saw: PeriodicWave;
+let reed: PeriodicWave;
 
 function mix()
 {
@@ -77,8 +77,8 @@ function mix()
     wet = audio.createGain();
     wet.connect(dry);
     const room   = audio.createConvolver();
-    const  count = Math.floor(audio.sampleRate * 3);
-    const  ir    = audio.createBuffer(2, count, audio.sampleRate);
+    const count = Math.floor(audio.sampleRate * 3);
+    const ir    = audio.createBuffer(2, count, audio.sampleRate);
 
     applySend();
 
@@ -105,7 +105,7 @@ for (let index = 0; index < 2; index++)
     const wave = (height: number[]) =>
     {
         const re  = new Float32Array(height.length + 1);
-        const  im = new Float32Array(height.length + 1);
+        const im = new Float32Array(height.length + 1);
         height.forEach((value2, index2) =>
         {
             im[index2 + 1] = value2;
@@ -187,10 +187,10 @@ export function playKorki(i: number, time: number)
     }
 
     const bar    = Math.floor(i / 8) % TUNE.length;
-    const  scale = i % 8;
-    const  chord = HARMONY[bar];
-    const  entry = eighth();
-    const  hero  = bar >= HERO_BAR_LIMIT;
+    const scale = i % 8;
+    const chord = HARMONY[bar];
+    const entry = eighth();
+    const hero  = bar >= HERO_BAR_LIMIT;
     const factor = bar >= FACTOR_BAR_LIMIT ? 1.15 : 1;
 
     applyFelt();

@@ -576,9 +576,9 @@ describe("the workshop's crafting bench", () =>
     {
         const { g, cellar, plan, at } = await ring({ money: 10_000_000 });
         const layout2                 = g.layout;
-        const  distance               = layout2.DOORS.find(time => time.b === 'craft')!;
-        const  bENCH_PAD              = plan.BENCH_PAD;
-        const  HALF                   = 0.95;
+        const distance               = layout2.DOORS.find(time => time.b === 'craft')!;
+        const bENCH_PAD              = plan.BENCH_PAD;
+        const HALF                   = 0.95;
         // the doorway's in the west half of the wall, with the bench's square straight ahead through it
         expect(distance.x1).toBeLessThan((layout2.CRAFT.x0 + layout2.CRAFT.x1) / 2);
         expect(bENCH_PAD.x + HALF).toBeGreaterThan(distance.x0 + 0.3);
@@ -668,7 +668,7 @@ describe("the workshop's crafting bench", () =>
             $('shopRows').querySelector<HTMLElement>(`.node[data-key="${key}"]`)!.dispatchEvent(new Event('pointerover', { bubbles: true }));
             g.run(0.05);
             const line = $('shopPick').querySelector('.what')!.children[1].textContent;
-            const  buy = $('shopPick').querySelector('.buy')!.textContent;
+            const buy = $('shopPick').querySelector('.buy')!.textContent;
             expect(words(line), `${key}: ${line}`).toBeLessThanOrEqual(8);
             // (no fight in the line: that's on the button, the boss's face)
             expect(line, key).not.toMatch(/first:|Beat /);
@@ -689,7 +689,7 @@ describe("the workshop's crafting bench", () =>
     {
         const { g, F } = await ring({ money: 100_000_000 });
         const shop     = g.shop;
-        const  eco     = g.economy;
+        const eco     = g.economy;
 
         for (const id of ['bowls', 'street', 'cellarcrew'] as const)
         {
@@ -741,7 +741,7 @@ describe("the workshop's crafting bench", () =>
         const near = g.player.g.position.clone();
         // laid out from the world's middle (its foot's 30 m over the cellar), and only just starting to pop in
         const group = new Group();
-        const  mesh = new Mesh(new BoxGeometry(0.5, 0.5, 0.5), new MeshBasicMaterial());
+        const mesh = new Mesh(new BoxGeometry(0.5, 0.5, 0.5), new MeshBasicMaterial());
         mesh.position.set(near.x + 1.5, near.y, near.z);
         group.add(mesh);
         group.scale.setScalar(0.001);
@@ -768,7 +768,7 @@ describe("the workshop's crafting bench", () =>
         const { Box3, Vector3 }         = await import('three');
         const kitchen                   = await import('../src/ringKitchen');
         const { view }                  = g.stage;
-        const  focus                    = view.focus.clone();
+        const focus                    = view.focus.clone();
         const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
         type SceneObject = import('three').Object3D;
 

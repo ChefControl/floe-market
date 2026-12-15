@@ -20,7 +20,7 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
     const [low, high] = quietly(() => [new Group(), new Group()]);
     scene.add(low, high);
     const wood  = 0x8A5A3B;
-    const  dark = 0x5E3B24;
+    const dark = 0x5E3B24;
     low.add(mesh({ geo: new BoxGeometry(1.4, 0.1, 1.0), material: wood, x: CHOP.x, y: FY + 0.57, z: CHOP.z, cast: true }));
 
     for (const [dx, dz] of [[-0.6, -0.42], [0.6, -0.42], [-0.6, 0.42], [0.6, 0.42]])
@@ -34,9 +34,9 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
     const grain = canvasTex(256, 192, (context, width, height) =>
     {
         const count  = 8;
-        const  model = 6;
-        const  cw    = width / count;
-        const  ch    = height / model;
+        const model = 6;
+        const cw    = width / count;
+        const ch    = height / model;
 
         drawFillStyle();
 

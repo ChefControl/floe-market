@@ -30,7 +30,7 @@ const BREAK = bars(`f4:0.5 g4:0.5 ab4 c5:1.5 db5:0.5 c5 bb4:0.5 ab4:0.5 g4 f4 |
 const up                 = (second: Bar[]): Bar[] => second.map(bar2 => bar2.map(([on, model, len, turn]): Note => [on, model + 1, len, turn]));
 const none               = (second: Bar[]): Bar[] => second.map(() => []);
 const STRINGS_BAR: Bar[] = [[]];
-const  FADE: Bar[]       = [[], []];
+const FADE: Bar[]       = [[], []];
 
 const LEAD: Bar[]   = [...STRINGS_BAR, ...none(THEME), ...VERSE, ...CHORUS, ...none(BREAK), ...up(CHORUS), ...FADE];
 const UNISON: Bar[] = [...STRINGS_BAR, ...THEME, ...none(VERSE), ...none(CHORUS), ...BREAK, ...none(CHORUS), ...FADE];
@@ -59,9 +59,9 @@ const SWELL = [0.7, 1, 0.85, 1.05, 0.95, 1.15, 0.7];
 const RUNS: Record<number, number[]> = { 10: [72, 73, 76, 77], 22: [73, 74, 76, 78] };
 
 let level: GainNode | null = null;
-let  dry: GainNode;
-let  wet: GainNode;
-let  saw: PeriodicWave;
+let dry: GainNode;
+let wet: GainNode;
+let saw: PeriodicWave;
 
 function mix()
 {
@@ -74,8 +74,8 @@ function mix()
     wet = audio.createGain();
     wet.connect(dry);
     const room   = audio.createConvolver();
-    const  count = Math.floor(audio.sampleRate * 3.2);
-    const  ir    = audio.createBuffer(2, count, audio.sampleRate);
+    const count = Math.floor(audio.sampleRate * 3.2);
+    const ir    = audio.createBuffer(2, count, audio.sampleRate);
 
     applySend();
 
@@ -99,8 +99,8 @@ for (let index = 0; index < 2; index++)
     room.connect(output);
     // a soft sawtooth: only its first eight harmonics (a plain one clicks at its peaks)
     const height = [1, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6, 1 / 7, 1 / 8];
-    const  re    = new Float32Array(9);
-    const  im    = new Float32Array(9);
+    const re    = new Float32Array(9);
+    const im    = new Float32Array(9);
     height.forEach((value2, index2) =>
     {
         im[index2 + 1] = value2;
@@ -186,14 +186,14 @@ export function playRain(i: number, time: number)
     }
 
     const bar     = Math.floor(i / 8) % HARMONY.length;
-    const  scale  = i % 8;
-    const  point  = partOf(bar);
-    const  factor = SWELL[point];
-    const  chord  = HARMONY[bar];
-    const  entry  = eighth();
+    const scale  = i % 8;
+    const point  = partOf(bar);
+    const factor = SWELL[point];
+    const chord  = HARMONY[bar];
+    const entry  = eighth();
     const band    = point >= 1 && point <= BAND_POINT_LIMIT;
-    const  big    = point === BIG_POINT_VALUE || point === BIG_POINT_VALUE_2;
-    const  song   = point === 2 || big;
+    const big    = point === BIG_POINT_VALUE || point === BIG_POINT_VALUE_2;
+    const song   = point === 2 || big;
 
     // the strings, held: alone at first, under the song, swelling in the choruses (in the theme and the break they're busy)
     applyApplyChord();
@@ -351,7 +351,7 @@ applyTek();
 
         // the theme: the strings in unison and an octave down, the oud with them
         const at    = time + (on - scale) * entry;
-        const  hold = len * entry - 0.04;
+        const hold = len * entry - 0.04;
         strings({ model: model + 12, time: at, hold, value2: 0.022 * factor, first: 0.03 });
         strings({ model, time: at, hold, value2: 0.018 * factor, first: 0.03 });
         pluck({ model, time: at, value2: 0.03 * factor, distance: Math.max(0.2, len * entry), bright: 3 });

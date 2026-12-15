@@ -9,17 +9,17 @@ export type Who = 'champ' | 'local' | Kind;
 const SIZE = 192;
 
 const ROOM  = 1.05;
-const  LIFT = 0.04;
+const LIFT = 0.04;
 
 const FACE: Partial<Record<Who, [number, number]>> = { shark: [0, 0.8], puffer: [0.25, 0.95] };
 
 const pics                                                                                               = new Map<Who, string | null>();
 let kit: { scene: Scene; cam: PerspectiveCamera; model: RikishiModel; target: WebGLRenderTarget } | null = null;
 const at                                                                                                 = new Vector3();
-const  fwd                                                                                               = new Vector3();
-const  size                                                                                              = new Vector3();
-const  box                                                                                               = new Box3();
-const  part                                                                                              = new Box3();
+const fwd                                                                                               = new Vector3();
+const size                                                                                              = new Vector3();
+const box                                                                                               = new Box3();
+const part                                                                                              = new Box3();
 
 function boxOf(object: Object3D)
 {
@@ -93,15 +93,15 @@ function placeBox()
 {
 boxOf(model.neck);
     const [lo, hi] = FACE[who] ?? [0, 1];
-    const  y0      = box.min.y;
-    const  height2 = box.max.y - y0;
+    const y0      = box.min.y;
+    const height2 = box.max.y - y0;
     box.min.y = y0 + height2 * lo;
     box.max.y = y0 + height2 * hi;
     box.getCenter(at);
     box.getSize(size);
     model.getWorldDirection(fwd);
     const tall = Math.max(size.y, Math.min(size.x, size.y * 1.4)) * ROOM;
-    const  far = tall / 2 / Math.tan((cam.fov / 2) * Math.PI / 180) + size.z / 2;
+    const far = tall / 2 / Math.tan((cam.fov / 2) * Math.PI / 180) + size.z / 2;
     at.y += tall * LIFT;
     cam.position.copy(at).addScaledVector(fwd, far);
 }
@@ -109,8 +109,8 @@ boxOf(model.neck);
     cam.updateProjectionMatrix();
     // (cleared to nothing, so the face sits on whatever colour the UI gives it)
     const was      = renderer.getRenderTarget();
-    const  alpha   = renderer.getClearAlpha();
-    const  shadows = renderer.shadowMap.enabled;
+    const alpha   = renderer.getClearAlpha();
+    const shadows = renderer.shadowMap.enabled;
     renderer.setRenderTarget(target);
     return finishCanvas();
 
@@ -136,7 +136,7 @@ renderer.setClearAlpha(0);
     }
 
     const img  = context.createImageData(SIZE, SIZE);
-    const  row = SIZE * 4;
+    const row = SIZE * 4;
 
     for (let y = 0; y < SIZE; y++)
     {

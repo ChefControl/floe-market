@@ -28,14 +28,14 @@ let shot: Shot | null = null;
 interface Due extends Hold { on: Object3D[][]; t: number; wait: number; close: number; cue: Cue | null; when: (() => boolean) | null; down: boolean }
 let due: Due | null = null;
 const mid           = V(0, 0, 0);
-const  tmp          = V(0, 0, 0);
-const  box          = new Box3();
+const tmp          = V(0, 0, 0);
+const box          = new Box3();
 
 function lit(object: Object3D): Lit
 {
 
     const factor   = object.scale.x;
-    const  popping = factor < 1 && object.scale.y === factor && object.scale.z === factor;
+    const popping = factor < 1 && object.scale.y === factor && object.scale.z === factor;
 
     if (popping)
     {
@@ -44,8 +44,8 @@ function lit(object: Object3D): Lit
     }
 
     const foot   = object.getWorldPosition(V(0, 0, 0));
-    const  empty = box.setFromObject(object).isEmpty();
-    const  up    = empty ? V(0, 0, 0) : box.getCenter(V(0, 0, 0)).sub(foot);
+    const empty = box.setFromObject(object).isEmpty();
+    const up    = empty ? V(0, 0, 0) : box.getCenter(V(0, 0, 0)).sub(foot);
 
     if (popping)
     {
@@ -83,7 +83,7 @@ export function spotlight(on: Object3D[], { close = SPOT_CLOSE, cue, when, wait 
 function together(runs: Object3D[][])
 {
     const all = [...new Set(runs.flat())];
-    const  at = all.map(object => box.setFromObject(object).isEmpty() ? object.getWorldPosition(V(0, 0, 0)) : box.getCenter(V(0, 0, 0)));
+    const at = all.map(object => box.setFromObject(object).isEmpty() ? object.getWorldPosition(V(0, 0, 0)) : box.getCenter(V(0, 0, 0)));
     const far = at.some(vector => at.some(second => Math.hypot(vector.x - second.x, vector.z - second.z) > TOGETHER));
 
     return far ? runs[runs.length - 1] : all;

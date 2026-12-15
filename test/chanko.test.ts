@@ -58,7 +58,7 @@ async function atPot()
     };
 
     const pOT = plan.POT;
-    const  CY = cellar.CY;
+    const CY = cellar.CY;
 
     const open = () =>
     {
@@ -89,7 +89,7 @@ async function atPot()
     // (the next piece hops up onto the board first)
         run(0.45);
         const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38);
-        const  to  = onScreen(pOT.x, CY + 1.37, pOT.z);
+        const to  = onScreen(pOT.x, CY + 1.37, pOT.z);
         ptr({ type: 'pointerdown', x: from.x, y: from.y });
         ptr({ type: 'pointermove', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
         ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
@@ -129,7 +129,7 @@ async function atPot()
     {
         until('Stir');
         const color2 = onScreen(pOT.x, CY + 1.37, pOT.z);
-        const  point = at ?? { x: color2.x + 120, y: color2.y };
+        const point = at ?? { x: color2.x + 120, y: color2.y };
         ptr({ type: 'pointerdown', x: point.x, y: point.y });
         ptr({ type: 'pointerup', x: point.x, y: point.y });
         let angle = 0;
@@ -197,7 +197,7 @@ describe('the cooking show at the pot', () =>
         }
 
         const base     = fight.forecast()!;
-        const  boosted = fight.forecast(0, { bonus: 50 })!;
+        const boosted = fight.forecast(0, { bonus: 50 })!;
         expect(boosted.turned).toBeGreaterThanOrEqual(base.turned);
         // (the real cellar's left as it was)
         expect(F().bonus).toEqual({ pct: 0, t: 0 });
@@ -210,7 +210,7 @@ describe('the cooking show at the pot', () =>
         const [fight, gong] = await Promise.all([import('../src/fight'), import('../src/gong')]);
         // a crowd of 220: 111 beat him (Hakkaku: more than half)
         const boss   = fight.BOSSES[0];
-        const  apply = (turned: number) => ({ boss, turned, worst: null, at: 0 });
+        const apply = (turned: number) => ({ boss, turned, worst: null, at: 0 });
         const vector = (base: number, at35: number, at50: number) => gong.verdict({ boss, forecast2: apply(base), crowd2: 220, cooked: { at35: apply(at35), at50: apply(at50) } });
         expect(vector(134, 140, 150)).toBe('win');
         expect(vector(111, 130, 140)).toBe('likelywin');
@@ -288,9 +288,9 @@ describe('the cooking show at the pot', () =>
         until('Throw');
         run(0.45);
         const pOT   = plan.POT;
-        const  CY   = cellar.CY;
-        const  from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38);
-        const  mid  = onScreen(pOT.x, CY + 1.37, pOT.z);
+        const CY   = cellar.CY;
+        const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38);
+        const mid  = onScreen(pOT.x, CY + 1.37, pOT.z);
         ptr({ type: 'pointerdown', x: from.x, y: from.y });
         expect(show.showState()!.aim.dots).toBe(0);
         // aimed at the pot's middle
@@ -371,8 +371,8 @@ describe('the cooking show at the pot', () =>
         cut();
         until('Throw');
         const state = show.stewParts()!;
-        const  pOT  = plan.POT;
-        const  CY   = cellar.CY;
+        const pOT  = plan.POT;
+        const CY   = cellar.CY;
 
         // no shine on any of it
         for (const mesh of [state.top, ...state.bubbles, ...state.fat])
@@ -382,9 +382,9 @@ describe('the cooking show at the pot', () =>
 
         // the top: under 300 triangles, lit as one level face, out to the pot's own circle
         const geo  = state.top.geometry;
-        const  pos = geo.attributes.position;
-        const  nor = geo.attributes.normal;
-        const  col = geo.attributes.color;
+        const pos = geo.attributes.position;
+        const nor = geo.attributes.normal;
+        const col = geo.attributes.color;
         const tris = pos.count / 3;
         expect(geo.index).toBeNull();
         expect(tris).toBeLessThan(300);
@@ -440,7 +440,7 @@ describe('the cooking show at the pot', () =>
         {
             run(0.45);
             const from = onScreen(pOT.x, CY + 0.99, pOT.z + 1.38);
-            const  to  = onScreen(pOT.x, CY + 1.37, pOT.z);
+            const to  = onScreen(pOT.x, CY + 1.37, pOT.z);
             ptr({ type: 'pointerdown', x: from.x, y: from.y });
             ptr({ type: 'pointermove', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
             ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
@@ -455,7 +455,7 @@ describe('the cooking show at the pot', () =>
         run(0.5);
         expect(rings()).toHaveLength(1);
         const ring = rings()[0];
-        const  was = ring.scale.x;
+        const was = ring.scale.x;
         expect(Math.hypot(ring.position.x - pOT.x, ring.position.z - pOT.z)).toBeLessThan(0.7);
         run(0.2);
         expect(ring.scale.x).toBeGreaterThan(was);
@@ -580,7 +580,7 @@ describe('the cooking show at the pot', () =>
         until('Throw');
         run(0.1);
         const from = onScreen(plan.POT.x, cellar.CY + 0.99, plan.POT.z + 1.38);
-        const  to  = onScreen(plan.POT.x, cellar.CY + 1.37, plan.POT.z);
+        const to  = onScreen(plan.POT.x, cellar.CY + 1.37, plan.POT.z);
         ptr({ type: 'pointerdown', x: from.x, y: from.y });
         ptr({ type: 'pointerup', x: from.x + (to.x - from.x) / 2.7, y: from.y + (to.y - from.y) / 2.7 });
         run(0.1);
@@ -662,7 +662,7 @@ describe('the cooking show at the pot', () =>
         for (const object of put)
         {
             const box     = new Box3().setFromObject(object);
-            const  vector = box.getCenter(new Vector3());
+            const vector = box.getCenter(new Vector3());
             expect(Math.hypot(vector.x - plan.POT.x, vector.z - plan.POT.z)).toBeLessThan(4);
             expect(Math.max(...box.getSize(new Vector3()).toArray())).toBeLessThan(2.7);
         }
@@ -741,7 +741,7 @@ describe('the cooking show at the pot', () =>
         expect(st.phase).toBe('result');
         expect(st.stars[3]).toBeGreaterThanOrEqual(2);
         const total = st.stars.reduce((first, second) => first + second, 0);
-        const  tier = fight.BONUS_TIERS.find(x => total >= x.min)!;
+        const tier = fight.BONUS_TIERS.find(x => total >= x.min)!;
         expect(F().bonus.pct).toBe(tier.pct);
         // nothing off the ledge, nothing cooked: it's played for the bonus alone, and nothing's kept to carry on
         expect(F().pantry).toEqual({ rice: 8, fish: 8, mush: 8 });

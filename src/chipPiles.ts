@@ -21,7 +21,7 @@ export const PILE_AT: Record<Pile, XZ & { y: number }> = {
 export const PILE_REACH = 1.5;
 
 const TOKEN  = 2;
-const  STACK = 8;
+const STACK = 8;
 
 const PITCH  = 0.24;
 const TOWERS = Array.from({ length: 9 }, (_, time): [number, number] =>
@@ -31,7 +31,7 @@ const gold = (time: number) => time % 2 === 1;
 const piles = quietly(() => Object.fromEntries((Object.keys(PILE_AT) as Pile[]).map(pile =>
 {
     const at     = PILE_AT[pile];
-    const  group = new Group();
+    const group = new Group();
     group.position.set(at.x, at.y, at.z);
     // (straight towers, every chip's puffer facing the same way)
     const tokens = TOWERS.flatMap(([x, z], index) => Array.from({ length: STACK }, (_, i) =>
@@ -91,7 +91,7 @@ while (player.tCash <= 0 && currentFight().piles[pile] > 0)
 
             // (a chip off the top, up into their hands)
             const i     = Math.max(0, tokensFor(currentFight().piles[pile] + take) - 1);
-            const  mesh = quietly(() => newChip(gold(Math.floor(i / STACK))));
+            const mesh = quietly(() => newChip(gold(Math.floor(i / STACK))));
             piles[pile].tokens[i].getWorldPosition(mesh.position);
             scene.add(mesh);
             const pos = player.g.position;
@@ -116,7 +116,7 @@ export function updPiles()
     for (const pile of Object.keys(piles) as Pile[])
     {
         const position2 = piles[pile];
-        const  count    = tokensFor(currentFight().piles[pile]);
+        const count    = tokensFor(currentFight().piles[pile]);
 
         if (count === position2.shown)
         {

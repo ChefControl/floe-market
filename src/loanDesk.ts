@@ -18,11 +18,11 @@ const UPD_LOANS_STAGE_N_VALUE = 3;
 
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('loans');
-const  msg        = elementById('loansMsg');
-const  pick       = elementById('loansPick');
-const  amount     = elementById('loansAmount') as HTMLInputElement;
+const msg        = elementById('loansMsg');
+const pick       = elementById('loansPick');
+const amount     = elementById('loansAmount') as HTMLInputElement;
 const borrowBtn   = elementById('loansBorrow') as HTMLButtonElement;
-const  repayBtn   = elementById('loansRepay') as HTMLButtonElement;
+const repayBtn   = elementById('loansRepay') as HTMLButtonElement;
 
 const fmt = (color: number) => `🐡 ${Math.ceil(color - 1e-6).toLocaleString('en-US')}`;
 
@@ -33,7 +33,7 @@ const wanted = () => Number(amount.value);
 function refresh()
 {
     const out  = owed() > 0;
-    const  max = maxLoan();
+    const max = maxLoan();
     pick.hidden = borrowBtn.hidden = out;
     repayBtn.hidden = !out;
 
@@ -129,14 +129,14 @@ pad.mark.removeFromParent();
 
 // ---------- the IOU in the HUD ----------
 const iou      = elementById('iou');
-const  iouN    = elementById('iouN');
-const  iouLeft = elementById('iouLeft');
-const  iouBar  = elementById('iouBar');
+const iouN    = elementById('iouN');
+const iouLeft = elementById('iouLeft');
+const iouBar  = elementById('iouBar');
 
 let shown       = '';
-let  shownPanel = '';
-let  inside     = false;
-let  wasOwed    = 0;
+let shownPanel = '';
+let inside     = false;
+let wasOwed    = 0;
 
 export function updLoans(dt: number)
 {

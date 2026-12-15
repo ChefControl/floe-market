@@ -7,10 +7,10 @@ export const TOP = 20;
 
 const elementById = (id: string) => document.getElementById(id)!;
 const btn         = elementById('board');
-const  panel      = elementById('scores');
-const  list       = elementById('scoresList');
-const  me         = elementById('scoresMe');
-const  join       = elementById('scoresJoin');
+const panel      = elementById('scores');
+const list       = elementById('scoresList');
+const me         = elementById('scoresMe');
+const join       = elementById('scoresJoin');
 
 const STAGES = { 1: 'Fish Market', 2: 'Floe Sushi', 3: 'The Dohyo Below' } as const;
 

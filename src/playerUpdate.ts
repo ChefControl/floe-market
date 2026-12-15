@@ -127,8 +127,8 @@ export function updPlayer(dt: number)
 {
     tipsy.t = Math.max(0, tipsy.t - dt);
     const point   = player.g.position;
-    const  mv     = player.held ? null : inputVec();
-    const  second = player.booped;
+    const mv     = player.held ? null : inputVec();
+    const second = player.booped;
 
     advancePlayer();
 
@@ -158,8 +158,8 @@ if (second)
 if (tipsy.t > 0)
         {
             const sine    = Math.sin(tipsy.clock * 5.5) * 0.9 * tipsyK();
-            const  cosine = Math.cos(sine);
-            const  sine2  = Math.sin(sine);
+            const cosine = Math.cos(sine);
+            const sine2  = Math.sin(sine);
             mv.set(mv.x * cosine - mv.z * sine2, 0, mv.x * sine2 + mv.z * cosine);
         }
 
@@ -289,7 +289,7 @@ for (const scale of cashSpots())
         {
             player.tCash += 0.025;
             const mesh    = scale.cash.take()!;
-            const  value2 = billValue(mesh);
+            const value2 = billValue(mesh);
             wallet.inFlight += value2;
             fly({ object: mesh, toFn:   () => V(point.x, point.y + 0.75, point.z), dur:    0.22, arc:    0.6, done:   () =>
             {

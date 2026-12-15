@@ -4,11 +4,11 @@ import { heldStake, holdStake } from './stake';
 const COLLECT_COMPUTE_OWED_THRESHOLD = 1e-6;
 
 export const INTEREST = 1.25;
-export const  SHARE   = 0.3;
-export const  STAKES  = 5;
+export const SHARE   = 0.3;
+export const STAKES  = 5;
 
 export const LOAN_FLOOR = 10;
-export const  LOAN_STEP = 5;
+export const LOAN_STEP = 5;
 
 const compute = () => currentFight().den.loan;
 // What's owed now, in chips (0: nothing), and what was owed when the loan was made.

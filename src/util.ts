@@ -30,7 +30,7 @@ export function amount({ value, up = false }: { value: number; up?: boolean })
     for (let i = 0; i < UNITS.length; i++)
     {
         const [unit, sym] = UNITS[i];
-        const  step       = value < WHOLE_UNIT_THRESHOLD * unit ? unit / 10 : unit;
+        const step       = value < WHOLE_UNIT_THRESHOLD * unit ? unit / 10 : unit;
         const x           = (up ? Math.ceil(value / step) : Math.floor(value / step)) * step / unit;
 
         // rounding up can carry into the next unit: 999,950 is $1M, not $1,000k
@@ -54,7 +54,7 @@ export const chips = ({ dollars, up = false }: { dollars: number; up?: boolean }
 export const d2xz = (point: XZ, second: XZ) =>
 {
     const dx  = point.x - second.x;
-    const  dz = point.z - second.z;
+    const dz = point.z - second.z;
 
     return dx * dx + dz * dz;
 };

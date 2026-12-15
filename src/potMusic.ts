@@ -24,7 +24,7 @@ export function playInto(dry: AudioNode, wet: AudioNode)
 }
 
 const compute   = () => outs.dry;
-const  compute2 = () => outs.wet;
+const compute2 = () => outs.wet;
 
 const waves = new WeakMap<BaseAudioContext, Map<number, PeriodicWave>>();
 
@@ -43,7 +43,7 @@ function saw(count: number)
     if (!periodicWave)
     {
         const re  = new Float32Array(count + 1);
-        const  im = new Float32Array(count + 1);
+        const im = new Float32Array(count + 1);
 
         for (let index = 1; index <= count; index++)
         {
@@ -76,7 +76,7 @@ const shami = ({ model, time, value2 = 0.05, distance = 0.3 }: { model: number; 
 function gloop({ model, time, distance, value2 = 0.16, slide = -0.7 }: { model: number; time: number; distance: number; value2?: number; slide?: number })
 {
     const item = hz(model);
-    const  f2  = item * 2 ** (slide / 12);
+    const f2  = item * 2 ** (slide / 12);
     tone({ ...compute(), f: item, f2, t: time, wave: saw(24), a: 0.012, d: distance, v: value2 * 0.45, lp: 1100, lp2: 170, q: 6 });
     tone({ ...compute(), f: item, f2, t: time, a: 0.012, d: distance, v: value2 });
 }
@@ -125,10 +125,10 @@ const rush: PotStyle = {
     play(i, time)
     {
         const bar     = Math.floor(i / 16) % 16;
-        const  second = bar % 4;
-        const  scale  = i % 16;
-        const  root   = GLOOP_ROOTS[second];
-        const  low    = 36 + ((root + 4) % 12) - 4;
+        const second = bar % 4;
+        const scale  = i % 16;
+        const root   = GLOOP_ROOTS[second];
+        const low    = 36 + ((root + 4) % 12) - 4;
 
         // the bass, bouncing: C2, A♭1, B♭1, with the cellar's slides into the next chord
         const chooseSlide = (): number | undefined =>
@@ -259,15 +259,15 @@ let level: GainNode | null = null;
 function mix()
 {
     const audio = audioContext()!;
-    const  dry  = audio.createGain();
-    const  room = audio.createGain();
-    const  send = audio.createGain();
-    const  verb = audio.createConvolver();
+    const dry  = audio.createGain();
+    const room = audio.createGain();
+    const send = audio.createGain();
+    const verb = audio.createConvolver();
     const output = level = audio.createGain();
     level.gain.value = 0;
     level.connect(buses.music);
     const count = Math.floor(audio.sampleRate * 1.6);
-    const  ir   = audio.createBuffer(2, count, audio.sampleRate);
+    const ir   = audio.createBuffer(2, count, audio.sampleRate);
     let seed    = 7;
 
     applyConnect();
@@ -314,7 +314,7 @@ export function potMusic({ play }: { play: boolean })
     }
 
     const gain2 = level!.gain;
-    const  now  = context.currentTime;
+    const now  = context.currentTime;
 
     if (play)
     {

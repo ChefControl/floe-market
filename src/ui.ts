@@ -14,13 +14,13 @@ const CONFETTI_BITS_COUNT      = 160;
 const elementById = (id: string) => document.getElementById(id)!;
 
 const cashN                    = elementById('cashN');
-const  cashEl                  = elementById('cash');
-const  cashIc                  = cashEl.querySelector('.ic')!;
+const cashEl                  = elementById('cash');
+const cashIc                  = cashEl.querySelector('.ic')!;
 const starsN                   = elementById('starsN');
-const  starsEl                 = elementById('stars');
+const starsEl                 = elementById('stars');
 let shownMoney                 = -1;
-let  shownStars                = '';
-let  shownDown: boolean | null = null;
+let shownStars                = '';
+let shownDown: boolean | null = null;
 
 export function hud(dt: number)
 {
@@ -66,10 +66,10 @@ export function hud(dt: number)
 
 // ---------- stage ----------
 const stageEl     = elementById('stage');
-const  stageNum   = elementById('stageNum');
-const  stageName  = elementById('stageName');
-const  stageBar   = elementById('stageBar');
-const  stageCount = elementById('stageCount');
+const stageNum   = elementById('stageNum');
+const stageName  = elementById('stageName');
+const stageBar   = elementById('stageBar');
+const stageCount = elementById('stageCount');
 
 const STAGE_NAMES: Record<StageN, string> = { 1: 'Fish Market', 2: 'Floe Sushi', 3: 'The Dohyo Below' };
 
@@ -102,7 +102,7 @@ export function showStage(stageN: StageN, done: number, total: number)
 }
 
 const modsEl   = elementById('mods');
-const  phone   = window.matchMedia?.('(max-width: 720px), (max-height: 500px)');
+const phone   = window.matchMedia?.('(max-width: 720px), (max-height: 500px)');
 let modsPicked = false;
 
 function showMods(open: boolean)
@@ -139,16 +139,16 @@ export const topOfView = (height2: number) => Math.min(document.getElementById('
 export function keepInSight(dt: number, away = 0)
 {
     const width2   = viewSize.w;
-    const  height2 = viewSize.h;
+    const height2 = viewSize.h;
     // (a panel that's stepped out of the spotlight's way, the shop's, leaves the whole screen to it)
     const open = panels().find(element => !element.hidden && !element.classList.contains('away') && (!element.dataset.still || away > 0));
     let x      = 0;
-    let  y     = 0;
+    let y     = 0;
 
     if (open)
     {
         const dOMRect = open.getBoundingClientRect();
-        const  still  = !!open.dataset.still;
+        const still  = !!open.dataset.still;
 
         const to = (player: number, middle: number) => player + (middle - player) * away;
 
@@ -202,7 +202,7 @@ export function banner(kicker: string | null, title = '', line = '')
 }
 
 const confettiEl = elementById('confetti') as HTMLCanvasElement;
-const  cctx      = confettiEl.getContext('2d')!;
+const cctx      = confettiEl.getContext('2d')!;
 const COLORS     = ['#FFC34A', '#FF6B4A', '#49C25B', '#5B8DEF', '#FFFFFF', '#E0392B'];
 interface Bit { x: number; y: number; vx: number; vy: number; r: number; c: string; a: number; va: number }
 let bits: Bit[] = [];
@@ -217,7 +217,7 @@ export function confetti()
     const factor = Math.min(window.devicePixelRatio || 1, 2);
     confettiEl.hidden = false;
     const width2   = confettiEl.width = viewSize.w * factor;
-    const  height2 = confettiEl.height = viewSize.h * factor;
+    const height2 = confettiEl.height = viewSize.h * factor;
 
     for (let i = 0; i < CONFETTI_BITS_COUNT; i++)
     {
@@ -231,7 +231,7 @@ export function confetti()
 function drawConfetti(dt: number)
 {
     const width2   = confettiEl.width;
-    const  height2 = confettiEl.height;
+    const height2 = confettiEl.height;
     cctx.clearRect(0, 0, width2, height2);
 
     for (const bit of bits)
@@ -264,7 +264,7 @@ let toastT: ReturnType<typeof setTimeout> | undefined;
 
 const waiting: { m: string; key?: string; ms: number }[] = [];
 let busy                                                 = false;
-let  showing: string | undefined;
+let showing: string | undefined;
 
 function nextToast()
 {

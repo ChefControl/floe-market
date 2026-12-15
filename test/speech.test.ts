@@ -47,13 +47,13 @@ it('still keeps clear of another bubble up in the same frame', () =>
 {
     const room    = new Group();
     const first2  = bubble(room);
-    const  second = bubble(room);
+    const second = bubble(room);
     first2.say('First.');
     second.say('Second.');
     first2.place({ x: 0, y: 0, z: 0 });
     second.place({ x: 0, y: 0, z: 0 });
     const pa  = onScreen(first2);
-    const  pb = onScreen(second);
+    const pb = onScreen(second);
     expect(Math.abs(pa.y - pb.y)).toBeGreaterThan(0.05);
     // and the next frame, they sit where they did
     newBubbleFrame();

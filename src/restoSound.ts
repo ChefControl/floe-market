@@ -6,15 +6,15 @@ import { loopable } from './roomTone';
 import diningUrl from './sounds/dining.mp3';
 
 const DINERS = 0.11;
-const  DRIP  = { x: -1.6, y: CY + 0.1, z: 10.9 };
-const  CREAK = { x: 6.2, y: CY + 0.2, z: 14.2 };
+const DRIP  = { x: -1.6, y: CY + 0.1, z: 10.9 };
+const CREAK = { x: 6.2, y: CY + 0.2, z: 14.2 };
 const inside = (point: { x: number; z: number }) =>
     [RESTO, WING, LOO].some(radius => point.x > radius.x0 - 0.2 && point.x < radius.x1 + 0.2 && point.z > radius.z0 - 0.2 && point.z < radius.z1 + 0.2);
 
 let diners: { g: GainNode; src: AudioBufferSourceNode } | null = null;
-let  loading                                                   = false;
-let  dripT                                                     = 1;
-let  creakT                                                    = 5;
+let loading                                                   = false;
+let dripT                                                     = 1;
+let creakT                                                    = 5;
 
 function load()
 {
@@ -22,9 +22,9 @@ function load()
     fetch(diningUrl).then(response => response.arrayBuffer()).then(second => audioContext()!.decodeAudioData(second)).then(buf =>
     {
         const audio  = audioContext()!;
-        const  src   = audio.createBufferSource();
-        const  lp    = audio.createBiquadFilter();
-        const  gain2 = audio.createGain();
+        const src   = audio.createBufferSource();
+        const lp    = audio.createBiquadFilter();
+        const gain2 = audio.createGain();
         src.buffer = loopable(buf);
         src.loop = true;
         lp.type = 'lowpass';

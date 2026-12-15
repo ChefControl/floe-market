@@ -17,14 +17,14 @@ const UPD_PORTER_POINT_WAIT_THRESHOLD = 1.2;
 
 const GROW  = 30;
 const CELL  = 1.3;
-const  COLS = 3;
-const  ROWS = 6;
+const COLS = 3;
+const ROWS = 6;
 
 function spot(i: number, radius: number, factor: number)
 {
     const time = TERRACES[i];
-    const  cx  = (time.x0 + time.x1) / 2;
-    const  cz  = (TERRACE_Z.z0 + TERRACE_Z.z1) / 2;
+    const cx  = (time.x0 + time.x1) / 2;
+    const cz  = (TERRACE_Z.z0 + TERRACE_Z.z1) / 2;
 
     return { x: cx + (factor - 1) * CELL, z: cz + (radius - (ROWS - 1) / 2) * CELL, y: time.top };
 }
@@ -78,18 +78,18 @@ scene.add(pallet);
 
 // One clump of rice: six stalks and their seed heads, each baked into a single geometry all clumps share.
 const STALKS: Part[] = [];
-const  HEADS: Part[] = [];
+const HEADS: Part[] = [];
 
 for (let i = 0; i < RICE_STALKSCOUNT; i++)
 {
     const angle   = i / 6 * Math.PI * 2;
-    const  radius = 0.17;
+    const radius = 0.17;
     STALKS.push({ geo: G.cone, at: [Math.cos(angle) * radius, 0.32, Math.sin(angle) * radius], rot: [-Math.sin(angle) * 0.15, 0, Math.cos(angle) * 0.15], scale: [0.05, 0.64, 0.05] });
     HEADS.push({ geo: G.sphere, at: [Math.cos(angle) * radius * 1.3, 0.62, Math.sin(angle) * radius * 1.3], scale: [0.05, 0.09, 0.05] });
 }
 
 const stalksGeo = bake(STALKS);
-const  headsGeo = bake(HEADS);
+const headsGeo = bake(HEADS);
 // On High, every clump draws a finer shape instead (propsFarm.ts), with the same materials.
 const HIGH = quietly(riceClump);
 
@@ -102,8 +102,8 @@ function shape(cell2: Cell)
 
 onQuality(() => field.cells.forEach(shape));
 const green  = mat(0x5E9B3E);
-const  gold  = mat(0xE0B84A);
-const  grain = mat(0xF2C14E);
+const gold  = mat(0xE0B84A);
+const grain = mat(0xF2C14E);
 const ripe   = (cell2: Cell) => cell2.grow >= 1;
 
 function setGrowth(cell2: Cell, grow: number)
@@ -120,7 +120,7 @@ function plant({ options: { x, z, y }, grow, fixed = false }: { options: { x: nu
     group.position.set(x, y, z);
     group.rotation.y = rand(0, 6);
     const stalks = mesh({ geo: stalksGeo, material: green, x: 0, y: 0, z: 0, cast: true });
-    const  heads = mesh({ geo: headsGeo, material: grain });
+    const heads = mesh({ geo: headsGeo, material: grain });
     group.add(stalks, heads);
     scene.add(group);
     const cell2: Cell = { x, z, grow: 0, g: group, stalks, heads, taken: false, fixed };
@@ -149,7 +149,7 @@ export function plantTerrace(i: number)
         for (let index = 0; index < COLS; index++)
         {
             const at   = spot(i, row, index);
-            const  had = field.cells.find(cell2 => cell2.x === at.x && cell2.z === at.z);
+            const had = field.cells.find(cell2 => cell2.x === at.x && cell2.z === at.z);
 
             if (had)
             {
@@ -252,7 +252,7 @@ function updFarmer(farmer2: Farmer, dt: number)
         const advanceBest = () =>
 {
 let best: Cell | null = null;
-        let  bd               = Infinity;
+        let bd               = Infinity;
 
         for (const cell2 of field.cells)
         {

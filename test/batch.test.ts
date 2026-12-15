@@ -50,9 +50,9 @@ afterEach(() =>
 function stand(x = 1000)
 {
     const group   = new Group();
-    const  box    = new BoxGeometry(1, 1, 1);
+    const box    = new BoxGeometry(1, 1, 1);
     const mesh    = new Mesh(box, mat(0xC3875D));
-    const  second = new Mesh(box, mat(0x8A5A3B));
+    const second = new Mesh(box, mat(0x8A5A3B));
     group.position.set(x, 0, 1000);
     second.position.x = 2;
     group.add(mesh, second);
@@ -190,7 +190,7 @@ describe('looking at what is merged (batch.ts sync)', () =>
     it('looks the long way at what `place` does not walk (in a camera), and still drops it out when it moves', () =>
     {
         const cam  = new PerspectiveCamera();
-        const  box = new Mesh(new BoxGeometry(), mat(0xC3875D));
+        const box = new Mesh(new BoxGeometry(), mat(0xC3875D));
         cam.position.set(1000, 0, 1000);
         cam.add(box);
         scene.add(cam);

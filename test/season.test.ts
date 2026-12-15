@@ -154,8 +154,8 @@ describe('seasons', () =>
         const count2 = scale.weather.geometry.drawRange.count;
         const over   = (x: number, z: number) => x > HALL_BOX.x0 && x < HALL_BOX.x1 && z > HALL_BOX.z0 && z < HALL_BOX.z1;
         let inside   = 0;
-        let  inView  = 0;
-        let  outside = 0;
+        let inView  = 0;
+        let outside = 0;
 
         for (let i = 0; i < count2; i++)
         {

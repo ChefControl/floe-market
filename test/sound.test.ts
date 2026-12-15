@@ -84,7 +84,7 @@ describe('sound', () =>
         }, AudioWorkletProcessor);
         const game2 = new Guard();
 
-        const  run = (input: number[] | null) =>
+        const run = (input: number[] | null) =>
         {
             const out = [new Float32Array(5), new Float32Array(5)];
             expect(game2.process([input ? [Float32Array.from(input)] : []], [out])).toBe(true);
@@ -594,7 +594,7 @@ describe('music', () =>
         const held   = (bar: { s: number; m: number }[], pcs: Set<number>) => bar.filter((count, j) =>
         {
             const pc       = count.m % 12;
-            const  passing = count.s % 2 === 1 && bar[j + 1]?.s === count.s + 1;
+            const passing = count.s % 2 === 1 && bar[j + 1]?.s === count.s + 1;
 
             return !passing && !pcs.has(pc) && (pcs.has((pc + 11) % 12) || pcs.has((pc + 1) % 12));
         });
@@ -616,7 +616,7 @@ describe('music', () =>
                     expect(bar.filter((note, j) =>
                     {
                         const pc       = note.m % 12;
-                        const  passing = note.s % 2 === 1 && bar[j + 1]?.s === note.s + 1;
+                        const passing = note.s % 2 === 1 && bar[j + 1]?.s === note.s + 1;
 
                         return !passing && !pcs.has(pc) && pcs.has((pc + 11) % 12);
                     })).toEqual([]);
@@ -657,7 +657,7 @@ describe('music', () =>
         // nothing scheduled in the past, crammed in late
         fake.now += 0.5;
         const count = fake.played.length;
-        const  at   = fake.now;
+        const at   = fake.now;
         scale.g.game.tick(1 / 60);
         expect(music(fake.played.slice(count)).filter(point => point.at < at)).toEqual([]);
     });
@@ -666,7 +666,7 @@ describe('music', () =>
     {
         const scale  = await withSound();
         const music2 = await import('../src/music');
-        const  rt    = await import('../src/rainTune');
+        const rt    = await import('../src/rainTune');
         scale.play(2);
         expect(rt.rainMix()).toBe(0);
         // a second in the circle: coming in, the market's music still under it
@@ -704,7 +704,7 @@ describe('music', () =>
     {
         const scale            = await withSound({ save: { tiles: bought(...MARKET) } });
         const music2           = await import('../src/music');
-        const  { GAMES, SHIP } = scale.g.layout;
+        const { GAMES, SHIP } = scale.g.layout;
         scale.g.placePlayer(0, -3);
         scale.play(2);
         expect(music2.musicMix()).toEqual({ stage: 1, lounge: 0, noir: 0 });
@@ -736,8 +736,8 @@ describe('music', () =>
     {
         const scale      = await withSound({ save: { tiles: bought('korki') } });
         const music2     = await import('../src/music');
-        const  kt        = await import('../src/korkiTune');
-        const  { KORKI } = await import('../src/korki');
+        const kt        = await import('../src/korkiTune');
+        const { KORKI } = await import('../src/korki');
         scale.g.placePlayer(KORKI.x, KORKI.z);
         scale.play(2.5);
         expect(kt.korkiMix()).toBe(0);
@@ -778,12 +778,12 @@ describe('music', () =>
             ring:    { beaten: 2, lines: { mush: { n: 1 } }, den: { door: true } },
         } });
         const music2        = await import('../src/music');
-        const  { CY }       = await import('../src/cellar');
-        const  plan         = await import('../src/cellarPlan');
+        const { CY }       = await import('../src/cellar');
+        const plan         = await import('../src/cellarPlan');
         const { club }      = await import('../src/noir');
-        const  { DEN, LOO } = scale.g.layout;
+        const { DEN, LOO } = scale.g.layout;
         const at            = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z);
-        const  mid          = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
+        const mid          = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
         at(plan.GONG_PAD.x, plan.GONG_PAD.z);
         scale.play(2);
         expect(music2.musicMix().noir).toBe(0);
@@ -820,12 +820,12 @@ describe('music', () =>
             ring:    { beaten: 2, lines: { mush: { n: 1 } }, den: { door: true } },
         } });
         const music2                       = await import('../src/music');
-        const  { CY }                      = await import('../src/cellar');
-        const  plan                        = await import('../src/cellarPlan');
+        const { CY }                      = await import('../src/cellar');
+        const plan                        = await import('../src/cellarPlan');
         const { club, eighth, NOIR_STEPS } = await import('../src/noir');
-        const  { DEN, LOO }                = scale.g.layout;
+        const { DEN, LOO }                = scale.g.layout;
         const at                           = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z);
-        const  mid                         = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
+        const mid                         = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
 
         const drift = (from: number, time: number) =>
         {
@@ -838,7 +838,7 @@ describe('music', () =>
         at(LOO.x0 + 0.3, mid);
         scale.play(2);
         const h0  = music2.noirHeard()!;
-        const  t0 = fake.now;
+        const t0 = fake.now;
         expect(club.k).toBeGreaterThan(0.5);
 
         // through the stall's back a step a frame: heard all the way, and on into the club without starting again
@@ -937,9 +937,9 @@ describe('music', () =>
         vi.stubGlobal('fetch', fetch);
         const scale                = await withSound({ save: { tiles: bought('roulette') } });
         const { roomTones }        = await import('../src/roomTone');
-        const  { BAR, ROW, SPINS } = await import('../src/casinoSalon');
+        const { BAR, ROW, SPINS } = await import('../src/casinoSalon');
         const { GAMES, SHIP }      = scale.g.layout;
-        const  settle              = () => new Promise(callback => setTimeout(callback, 0));
+        const settle              = () => new Promise(callback => setTimeout(callback, 0));
         scale.g.placePlayer(0, -3);
         scale.play(1);
         expect(fetch).not.toHaveBeenCalled(); // nothing downloaded until the player heads out to the yacht
@@ -983,7 +983,7 @@ describe('music', () =>
 
         // if the ambience's guard finds something wrong, each loop plays again from a new source, as loud as before
         const was  = lv();
-        const  old = roomTones.bar!.src as unknown as { stopped: boolean };
+        const old = roomTones.bar!.src as unknown as { stopped: boolean };
         scale.audio.broken('amb');
         expect(old.stopped).toBe(true);
         expect(roomTones.bar!.src).not.toBe(old);
@@ -1012,7 +1012,7 @@ describe('music', () =>
         // Chrome 152 puts the end of this one's loop a hair past its last frame, and sticks there
         expect((4_111_488 / 48_000) * 48_000).toBeGreaterThan(4_111_488);
         const dining = recording(4_111_488, 48_000);
-        const  cut   = loopable(dining).getChannelData(0);
+        const cut   = loopable(dining).getChannelData(0);
         expect(cut).toHaveLength(4_111_487);
         expect([cut[0], cut[1234], cut[4_111_486]]).toEqual([0, 1234 % 997 / 997, 4_111_486 % 997 / 997].map(Math.fround));
 
@@ -1069,8 +1069,8 @@ describe('ambience', () =>
     {
         const scale           = await withSound();
         const sea: number[]   = [];
-        const  wind: number[] = [];
-        const  high: number[] = [];
+        const wind: number[] = [];
+        const high: number[] = [];
 
         for (let i = 0; i < 240; i++)
         {

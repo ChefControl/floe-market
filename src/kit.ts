@@ -87,10 +87,10 @@ export function apart<Item>(callback: () => Item, callback2: () => number): Item
 
 // ---------- shapes ----------
 const boxes     = new Map<string, BufferGeometry>();
-const  bevelled = new WeakMap<BufferGeometry, number[]>();
+const bevelled = new WeakMap<BufferGeometry, number[]>();
 const corner    = new Vector3();
-const  e1       = new Vector3();
-const  e2       = new Vector3();
+const e1       = new Vector3();
+const e2       = new Vector3();
 
 export function rbox({ width, height: height2, depth: distance, radius: radius2 = 0.03 }: { width: number; height: number; depth: number; radius?: number })
 {
@@ -103,15 +103,15 @@ export function rbox({ width, height: height2, depth: distance, radius: radius2 
     }
 
     const half             = [width / 2, height2 / 2, distance / 2];
-    const  rr              = Math.min(radius2, ...half) * 0.999;
+    const rr              = Math.min(radius2, ...half) * 0.999;
     const box              = new BoxGeometry(width, height2, distance);
     const position2        = box.attributes.position;
-    const  normal2         = box.attributes.normal;
-    const  UV              = box.attributes.uv;
+    const normal2         = box.attributes.normal;
+    const UV              = box.attributes.uv;
     const pos: number[]    = [];
-    const  nor: number[]   = [];
-    const  uv: number[]    = [];
-    const  index: number[] = [];
+    const nor: number[]   = [];
+    const uv: number[]    = [];
+    const index: number[] = [];
 
     const geometry2 = new BufferGeometry();
     addAddSetAttribute();
@@ -159,8 +159,8 @@ for (let i = 0; i < position2.count; i++)
     };
 
     const inner = half.map(x => x - rr);
-    const  s2   = Math.SQRT1_2;
-    const  s3   = 1 / Math.sqrt(3);
+    const s2   = Math.SQRT1_2;
+    const s3   = 1 / Math.sqrt(3);
 
     // the strips along the edges: between the faces on axes a and b, running along the third
     addSetAttribute();
@@ -241,7 +241,7 @@ const kitShapes = quietly(() => ({
 export interface Piece { geo: BufferGeometry; c: number; m: Matrix4 }
 
 const nm    = new Matrix3();
-const  tint = new Color();
+const tint = new Color();
 
 function xyz(bufferAttribute: BufferGeometry['attributes'][string]): ArrayLike<number>
 {
@@ -265,7 +265,7 @@ function xyz(bufferAttribute: BufferGeometry['attributes'][string]): ArrayLike<n
 export function pack(pieces: Piece[])
 {
     let verts = 0;
-    let  idx  = 0;
+    let idx  = 0;
 
     for (const piece of pieces)
     {
@@ -275,11 +275,11 @@ export function pack(pieces: Piece[])
     }
 
     const pos   = new Float32Array(verts * 3);
-    const  nor  = new Int8Array(verts * 3);
-    const  col  = new Uint8Array(verts * 3);
+    const nor  = new Int8Array(verts * 3);
+    const col  = new Uint8Array(verts * 3);
     const index = verts > INDEX_VERTS_LIMIT ? new Uint32Array(idx) : new Uint16Array(idx);
     let at      = 0;
-    let  ia     = 0;
+    let ia     = 0;
 
     applyGeo();
 
@@ -288,37 +288,37 @@ function applyGeo()
 for (const point of pieces)
     {
         const position2  = point.geo.attributes.position;
-        const  index2    = point.geo.index;
+        const index2    = point.geo.index;
         const applyElements2 = () =>
 {
-const  ps        = xyz(position2);
-        const  ns        = xyz(point.geo.attributes.normal);
+const ps        = xyz(position2);
+        const ns        = xyz(point.geo.attributes.normal);
         const elements2  = point.m.elements;
-        const  elements3 = nm.getNormalMatrix(point.m).elements;
+        const elements3 = nm.getNormalMatrix(point.m).elements;
         tint.setHex(point.c);
         const radius2 = Math.round(tint.r * 255);
-        const  gr     = Math.round(tint.g * 255);
-        const  second = Math.round(tint.b * 255);
+        const gr     = Math.round(tint.g * 255);
+        const second = Math.round(tint.b * 255);
 
         for (let i = 0; i < position2.count; i++, at++)
         {
             const j       = i * 3;
-            const  object = at * 3;
+            const object = at * 3;
             const applyRound = () =>
 {
 const x       = ps[j];
-            const  y      = ps[j + 1];
-            const  z      = ps[j + 2];
-            const  width  = 1 / (elements2[3] * x + elements2[7] * y + elements2[11] * z + elements2[15]);
+            const y      = ps[j + 1];
+            const z      = ps[j + 2];
+            const width  = 1 / (elements2[3] * x + elements2[7] * y + elements2[11] * z + elements2[15]);
             pos[object] = (elements2[0] * x + elements2[4] * y + elements2[8] * z + elements2[12]) * width;
             pos[object + 1] = (elements2[1] * x + elements2[5] * y + elements2[9] * z + elements2[13]) * width;
             pos[object + 2] = (elements2[2] * x + elements2[6] * y + elements2[10] * z + elements2[14]) * width;
             const first     = ns[j];
-            const  color2   = ns[j + 1];
-            const  distance = ns[j + 2];
+            const color2   = ns[j + 1];
+            const distance = ns[j + 2];
             const nx        = elements3[0] * first + elements3[3] * color2 + elements3[6] * distance;
-            const  ny       = elements3[1] * first + elements3[4] * color2 + elements3[7] * distance;
-            const  nz       = elements3[2] * first + elements3[5] * color2 + elements3[8] * distance;
+            const ny       = elements3[1] * first + elements3[4] * color2 + elements3[7] * distance;
+            const nz       = elements3[2] * first + elements3[5] * color2 + elements3[8] * distance;
             const factor    = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
             nor[object] = Math.round(nx * factor * 127);
             nor[object + 1] = Math.round(ny * factor * 127);
@@ -368,7 +368,7 @@ pack.count = (pieces: Piece[]) => pieces.reduce((total, piece) => total + (piece
 export function compact(geometry2: BufferGeometry)
 {
     const normal2 = geometry2.attributes.normal;
-    const  color2 = geometry2.attributes.color;
+    const color2 = geometry2.attributes.color;
 
     if (!normal2 || !color2 || color2.itemSize !== COMPACT_COLOR2_ITEM_SIZE_VALUE || !(normal2.array instanceof Float32Array) || !(color2.array instanceof Float32Array))
     {
@@ -376,9 +376,9 @@ export function compact(geometry2: BufferGeometry)
     }
 
     const ns   = normal2.array;
-    const  cs  = color2.array;
-    const  nor = new Int8Array(ns.length);
-    const  col = new Uint8Array(cs.length);
+    const cs  = color2.array;
+    const nor = new Int8Array(ns.length);
+    const col = new Uint8Array(cs.length);
 
     for (let i = 0; i < ns.length; i++)
     {
@@ -414,7 +414,7 @@ export const shadowsOf = (...geos: BufferGeometry[]) =>
 function plainerShape(geo: BufferGeometry): BufferGeometry | null
 {
     const record = (geo as BufferGeometry & { parameters?: Record<string, never> }).parameters ?? {};
-    const  box   = bevelled.get(geo);
+    const box   = bevelled.get(geo);
 
     if (box)
     {
@@ -471,7 +471,7 @@ if (geo instanceof TubeGeometry && record.radialSegments > PLAINER_SHAPE_RECORD_
 }
 
 const sizes = new WeakMap<BufferGeometry, Vector3>();
-const  span = new Vector3();
+const span = new Vector3();
 
 function shadowOf(pieces: Piece[])
 {
@@ -512,7 +512,7 @@ export function baked({ pieces, cast, material = painted }: { pieces: Piece[]; c
     }
 
     const geometry2 = pack([...pieces, ...shadowOf(pieces)]);
-    const  own      = pack.count(pieces);
+    const own      = pack.count(pieces);
     geometry2.setDrawRange(0, own);
     const mesh3 = new Mesh(geometry2, material);
     mesh3.castShadow = mesh3.receiveShadow = true;
@@ -526,9 +526,9 @@ export function baked({ pieces, cast, material = painted }: { pieces: Piece[]; c
 
 type V3 = [x: number, y: number, z: number];
 const rotation = new Quaternion();
-const  angles  = new Euler();
-const  p3      = new Vector3();
-const  s3      = new Vector3();
+const angles  = new Euler();
+const p3      = new Vector3();
+const s3      = new Vector3();
 
 export class Build
 {
@@ -620,7 +620,7 @@ const layers = new Map<Material, Map<string, MeshLambertMaterial>>();
 export function seasonLayer(mesh2: Mesh, swatch: Swatch)
 {
     const base   = mesh2.material as MeshLambertMaterial;
-    const  kinds = layers.get(base) ?? new Map<string, MeshLambertMaterial>();
+    const kinds = layers.get(base) ?? new Map<string, MeshLambertMaterial>();
     layers.set(base, kinds);
     let material = kinds.get(`${swatch}`);
 

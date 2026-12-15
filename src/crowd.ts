@@ -22,7 +22,7 @@ const put = <Item extends Object3D>(parent: Object3D, model: Item) =>
 
 const glowing = (color: number, emissive: number) => new MeshLambertMaterial({ color, emissive });
 const DRINK   = glowing(0xE8A83A, 0x5A3200);
-const  WINE   = glowing(0xB8324A, 0x3A0812);
+const WINE   = glowing(0xB8324A, 0x3A0812);
 
 // ---------- their heads ----------
 type Shape = 'round' | 'long' | 'tall' | 'flat' | 'clown' | 'spiky';
@@ -47,7 +47,7 @@ function band({ object, color: color2, at, radius, distance, width, tilt = 0, ar
 function local(fish2: Fish)
 {
     const hood   = new Hood({ coat: fish2.coat, lapel: fish2.lapel, shirt: fish2.shirt, hand: fish2.skin });
-    const  head2 = hood.head;
+    const head2 = hood.head;
 
     const eyes = ({ x, y, z, radius }: { x: number; y: number; z: number; radius: number }) =>
     {
@@ -226,9 +226,9 @@ if (fish2.hat === 'fedora')
 function shrimp()
 {
     const PINK   = 0xF08A6A;
-    const  PALE  = 0xF8C8B0;
-    const  hood  = new Hood({ coat: 0xF2EEE6, lapel: 0xDCD6CA, shirt: 0xF2EEE6, hand: PINK });
-    const  head2 = hood.head;
+    const PALE  = 0xF8C8B0;
+    const hood  = new Hood({ coat: 0xF2EEE6, lapel: 0xDCD6CA, shirt: 0xF2EEE6, hand: PINK });
+    const head2 = hood.head;
     put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: -0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
     put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
 
@@ -285,7 +285,7 @@ const DRESS = {
 const fish = ({ shape, kind, dress, more = {} }: { shape: Shape; kind: keyof typeof KIND; dress: keyof typeof DRESS; more?: Partial<Fish> }): Fish =>
 {
     const [skin, belly, fin]    = KIND[kind];
-    const  [coat, lapel, shirt] = DRESS[dress];
+    const [coat, lapel, shirt] = DRESS[dress];
 
     return { shape, skin, belly, fin, coat, lapel, shirt, ...more };
 };
@@ -401,8 +401,8 @@ waiter.g.position.set(WAITER_ROUND[0].x, CY, WAITER_ROUND[0].z);
 parts.den.add(waiter.g);
 waiter.g.arms[0].rotation.set(-1.45, 0, 0.2);
 let leg    = 0;
-let  next  = 1;
-let  pause = 0;
+let next  = 1;
+let pause = 0;
 
 const collectMap = () =>
 {
@@ -419,9 +419,9 @@ const collectMap = () =>
 export const crowd = { audience: audience.map(sitter2 => sitter2.g), booths: collectMap(), bar: bar.map(sitter2 => sitter2.g), talkers, dancers, waiter: waiter.g };
 
 let time     = 0;
-let  clap    = 0;
-let  lastBar = 0;
-let  turn    = 0;
+let clap    = 0;
+let lastBar = 0;
+let turn    = 0;
 
 export function updCrowd(dt: number)
 {
@@ -442,8 +442,8 @@ export function updCrowd(dt: number)
         const cycle    = sitter2.watch ? 14 : 8;
         const placeSitter2 = () =>
 {
-const  into    = (time + sitter2.turn) % cycle;
-        const  talking = !!sitter2.mate && into < (sitter2.watch ? 2.2 : 3.6);
+const into    = (time + sitter2.turn) % cycle;
+        const talking = !!sitter2.mate && into < (sitter2.watch ? 2.2 : 3.6);
         sitter2.g.watch = talking ? sitter2.mate!.position : sitter2.watch;
         sitter2.g.talking = talking;
 
@@ -466,7 +466,7 @@ const  into    = (time + sitter2.turn) % cycle;
         if (sitter2.claps && clap > 0)
         {
             const factor = Math.min(1, clap / 0.4, (2.6 - clap) / 0.25);
-            const  open  = Math.abs(Math.sin(time * 17));
+            const open  = Math.abs(Math.sin(time * 17));
 
             for (const [i, group] of sitter2.g.arms.entries())
             {
@@ -510,9 +510,9 @@ placeSitter2();
     dancers.forEach((hood, index) =>
     {
         const at     = DANCERS[index >> 1];
-        const  angle = turn * (index >> 1 ? -1 : 1) + (index & 1) * Math.PI;
-        const  x     = at.x + Math.sin(angle) * 0.3;
-        const  z     = at.z + Math.cos(angle) * 0.3;
+        const angle = turn * (index >> 1 ? -1 : 1) + (index & 1) * Math.PI;
+        const x     = at.x + Math.sin(angle) * 0.3;
+        const z     = at.z + Math.cos(angle) * 0.3;
         hood.position.set(x, CY, z);
         hood.rotation.y = angle + Math.PI;
         hood.update(dt);
@@ -531,10 +531,10 @@ placeSitter2();
     });
     // the waiter: from the bar round the tables and the booths, a pause at each
     const hood      = waiter.g;
-    const  to       = WAITER_ROUND[next];
-    const  dx       = to.x - hood.position.x;
-    const  dz       = to.z - hood.position.z;
-    const  distance = Math.hypot(dx, dz);
+    const to       = WAITER_ROUND[next];
+    const dx       = to.x - hood.position.x;
+    const dz       = to.z - hood.position.z;
+    const distance = Math.hypot(dx, dz);
 
     placeHood();
 

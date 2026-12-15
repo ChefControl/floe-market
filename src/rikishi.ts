@@ -9,10 +9,10 @@ const SET_WEIGHT_THRESHOLD      = 1e-6;
 const DRESS_AS_THRESHOLD        = 1e-6;
 
 const SKIN  = 0xF3C9A4;
-const  HAIR = 0x15130F;
+const HAIR = 0x15130F;
 
 export const CHAMP       = 'Chunkos';
-export const  CHAMP_BELT = 0xE0552F;
+export const CHAMP_BELT = 0xE0552F;
 
 export const LOCAL_BELTS = [0x2C3A6B, 0x2F6B4F, 0x6B4A2C, 0x3A6B7A, 0x8A3A6B];
 
@@ -43,8 +43,8 @@ export function mixPose(first: Pose, second: Pose, factor: number): Pose
 }
 
 export const THIGH  = 0.26;
-export const  SHIN  = 0.24;
-export const  ANKLE = 0.07;
+export const SHIN  = 0.24;
+export const ANKLE = 0.07;
 const ROUND         = quietly(() => new SphereGeometry(1, 16, 12));
 
 const add = <Item extends Object3D>(object: Object3D, object2: Item) =>
@@ -118,8 +118,8 @@ export class RikishiModel extends Group
         for (const scale2 of [1, -1])
         {
             const hip   = bone({ object: this.hips, x: 0.19 * scale2, y: 0, z: 0 });
-            const  knee = bone({ object: hip, x: 0, y: -THIGH, z: 0 });
-            const  foot = bone({ object: knee, x: 0, y: -SHIN, z: 0 });
+            const knee = bone({ object: hip, x: 0, y: -THIGH, z: 0 });
+            const foot = bone({ object: knee, x: 0, y: -SHIN, z: 0 });
             // the thigh, and the belt round the top of it, so the belt goes with the leg
             this.part(hip, ({ build, skin: sk, belt: bl, item: item2 }) =>
             {
@@ -208,8 +208,8 @@ for (const scale3 of [-1, 1])
                 for (let i = -2; i <= 2; i++)
                 {
                     const angle = i * 0.11;
-                    const  x    = 0.17 * Math.sin(angle);
-                    const  y    = 0.23 - 0.17 * Math.cos(angle);
+                    const x    = 0.17 * Math.sin(angle);
+                    const y    = 0.23 - 0.17 * Math.cos(angle);
                     const z     = 0.2 * Math.sqrt(Math.max(0, 1 - (x / 0.21) ** 2 - ((y - 0.13) / 0.205) ** 2)) + 0.001;
                     build.add({ geo: K.post, color: 0x7A2E26, x, y, z, rot: [0, -x * 2, angle + Math.PI / 2], scale: [0.0085, 0.021, 0.006] });
                 }
@@ -231,8 +231,8 @@ for (const scale3 of [-1, 1])
 for (const scale3 of [1, -1])
         {
             const sh    = bone({ object: this.spine, x: 0.44 * scale3, y: 0.56, z: 0 });
-            const  el   = bone({ object: sh, x: 0, y: -0.27, z: 0 });
-            const  hand = bone({ object: el, x: 0, y: -0.25, z: 0.01 });
+            const el   = bone({ object: sh, x: 0, y: -0.27, z: 0 });
+            const hand = bone({ object: el, x: 0, y: -0.25, z: 0.01 });
             this.part(sh, ({ build, skin: sk }) => build.add({ geo: ROUND, color: sk, x: 0, y: -0.12, z: 0, rot: null, scale: [0.125, 0.18, 0.125] }));
             this.part(el, ({ build, skin: sk }) =>
             {
@@ -508,14 +508,14 @@ addPart2();
         const placeTilt = () =>
 {
 const tilt  = Math.max(-0.3, Math.min(0.55, point.bend * 0.5));
-        const  lean = point.side * 0.4;
-        const  turn = point.twist * 0.4;
+        const lean = point.side * 0.4;
+        const turn = point.twist * 0.4;
         let drop    = 0;
         this.legs.forEach((leg, i) =>
         {
             const x       = i ? point.l1x : point.l0x;
-            const  z      = i ? point.l1z : point.l0z;
-            const  factor = i ? point.l1k : point.l0k;
+            const z      = i ? point.l1z : point.l0z;
+            const factor = i ? point.l1k : point.l0k;
             leg.hip.rotation.set(-x - tilt, -turn, leg.s * z - lean);
             leg.knee.rotation.x = factor;
             leg.foot.rotation.set(x - factor, 0, -leg.s * z * 0.85);

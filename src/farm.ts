@@ -28,7 +28,7 @@ const FARM_WHEEL_LO_COUNT_2 = 4;
 const FARM_SHEAVES_COUNT    = 6;
 
 const ZC     = (TERRACE_Z.z0 + TERRACE_Z.z1) / 2;
-const  DEPTH = TERRACE_Z.z1 - TERRACE_Z.z0;
+const DEPTH = TERRACE_Z.z1 - TERRACE_Z.z0;
 
 function piece(x: number, z: number)
 {
@@ -92,10 +92,10 @@ function sheet({ width, distance, meshPhongMaterial, cell = 0.4 }: { width: numb
 const terracePieces = TERRACES.map((time, i) =>
 {
     const width  = time.x1 - time.x0;
-    const  cx    = (time.x0 + time.x1) / 2;
-    const  below = i ? TERRACES[i - 1].top : 0;
+    const cx    = (time.x0 + time.x1) / 2;
+    const below = i ? TERRACES[i - 1].top : 0;
     const group  = piece(cx, ZC);
-    const  lo    = lowOf(group);
+    const lo    = lowOf(group);
     put({ group, object: mesh({ geo: new BoxGeometry(width, time.top, DEPTH), material: 0x8B6B47, x: 0, y: 0, z: 0, cast: true }), x: cx, y: time.top / 2, z: ZC, into: lo });
     put({ group, object: mesh({ geo: new BoxGeometry(0.22, time.top + 0.14, DEPTH + 0.2), material: 0x8E979E, x: 0, y: 0, z: 0, cast: true }), x: time.x1, y: (time.top + 0.14) / 2, z: ZC, into: lo });
     const ridges: Part[] = [
@@ -119,7 +119,7 @@ const terracePieces = TERRACES.map((time, i) =>
     high(group, () =>
     {
         const hi     = new Group();
-        const  water = sheet({ width: width - 0.5, distance: DEPTH - 0.5, meshPhongMaterial: pondRipple });
+        const water = sheet({ width: width - 0.5, distance: DEPTH - 0.5, meshPhongMaterial: pondRipple });
         water.position.set(-0.05, time.top + 0.07, 0);
         hi.add(terraceStep(width, time.top, DEPTH).mesh(), water);
 
@@ -137,7 +137,7 @@ const POOL = { rx: 1.85, rz: 1.5 };
 
 const LANTERN = { x: SPRING.x + Math.cos(2.3) * (POOL.rx + 0.8), z: SPRING.z + Math.sin(2.3) * (POOL.rz + 0.75) };
 const hill    = piece((HILL.x0 + HILL.x1) / 2, (HILL.z0 + HILL.z1) / 2);
-const  hillLo = lowOf(hill);
+const hillLo = lowOf(hill);
 
 const steam: { s: Sprite; t: number; a: number; r: number }[] = [];
 const STEAM_LIFE                                              = 4.2;
@@ -149,15 +149,15 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
 
 {
     const cx                  = hill.position.x;
-    const  cz                 = hill.position.z;
-    const  height             = HILL;
-    const  sx                 = SPRING.x - cx;
-    const  sz                 = SPRING.z - cz;
-    const  { rx: RX, rz: RZ } = POOL;
+    const cz                 = hill.position.z;
+    const height             = HILL;
+    const sx                 = SPRING.x - cx;
+    const sz                 = SPRING.z - cz;
+    const { rx: RX, rz: RZ } = POOL;
 
     const wallH    = (z: number) => hillHeight(height, height.x1, z);
-    const  ZA      = height.z0 - 0.4;
-    const  ZB      = height.z1 + 0.95;
+    const ZA      = height.z0 - 0.4;
+    const ZB      = height.z1 + 0.95;
     const callback = dice(0x5912);
 
     // the hillside itself: banks that slope and wander, a top that's never quite flat or one colour
@@ -168,36 +168,36 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
     hillLo.add(mesh({ geo: wallSlab({ z0: ZA, z1: ZB, zc: cz, thick: 0.25, callback: wallH }), material: 0xA9B3BA, x: height.x1 - cx, y: 0, z: 0, cast: true }));
     // Low: fourteen plain rocks along the pool's shore, big and small
     const plain: Part[] = [];
-    const  rock         = new DodecahedronGeometry(0.42);
-    const  ld           = dice(0x5913);
+    const rock         = new DodecahedronGeometry(0.42);
+    const ld           = dice(0x5913);
 
     for (let i = 0; i < FARM_PLAIN_COUNT; i++)
     {
         const angle   = 0.32 + (i + ld() * 0.5) / 14 * (Math.PI * 2 - 0.6);
-        const  factor = 0.65 + ld() * 0.85;
-        const  radius = shore(angle) + 0.07 * factor;
+        const factor = 0.65 + ld() * 0.85;
+        const radius = shore(angle) + 0.07 * factor;
         plain.push({ geo: rock, at: [sx + Math.cos(angle) * RX * radius, height.y + 0.1 * factor, sz + Math.sin(angle) * RZ * radius], rot: [0, ld() * 6, 0], scale: [factor, 0.6 * factor, factor * (0.8 + ld() * 0.3)] });
     }
 
     hillLo.add(mesh({ geo: bake(plain), material: 0x8A949C, x: 0, y: 0, z: 0, cast: true }));
     // the pool: an uneven shore, deep in the middle and pale in the shallows
     const WY     = height.y + 0.04;
-    const  water = poolWater({ rx: RX, rz: RZ, deep: mix(0x5FB1B4, C.sea, 0.4), mid: 0x5FB1B4, rim: mix(0x7FD6D2, 0xFFFFFF, 0.3), callback: dice(0x591B) });
+    const water = poolWater({ rx: RX, rz: RZ, deep: mix(0x5FB1B4, C.sea, 0.4), mid: 0x5FB1B4, rim: mix(0x7FD6D2, 0xFFFFFF, 0.3), callback: dice(0x591B) });
     const still  = mesh({ geo: water, material: new MeshPhongMaterial({ vertexColors: true, specular: mix(0x203038, 0xFFFFFF, 0.24), shininess: 24 }) });
     still.rotation.x = -Math.PI / 2;
     still.position.set(sx, WY, sz);
     hillLo.add(still);
     // a bamboo pipe from the pool's edge out over the wall, tipped down a little toward the top terrace
     const PIPE  = { x0: SPRING.x + RX * 0.9, x1: height.x1 + 0.5, y: height.y + 0.3, r: 0.085 };
-    const  len  = PIPE.x1 - PIPE.x0;
-    const  tilt = Math.atan2(0.14, len);
+    const len  = PIPE.x1 - PIPE.x0;
+    const tilt = Math.atan2(0.14, len);
     const pipe  = mesh({ geo: G.cyl, material: 0x7FA650, x: 0, y: 0, z: 0, cast: true });
     pipe.scale.set(PIPE.r, len, PIPE.r);
     pipe.rotation.z = Math.PI / 2 - tilt;
     put({ group: hill, object: pipe, x: (PIPE.x0 + PIPE.x1) / 2, y: PIPE.y, z: SPRING.z, into: hillLo });
     // and a thread of water falling from its mouth to the paddy
     const paddy  = TERRACES[2].top + 0.07;
-    const  mouth = V(PIPE.x1 - cx, PIPE.y - 0.08, sz);
+    const mouth = V(PIPE.x1 - cx, PIPE.y - 0.08, sz);
     const drop   = Array.from({ length: 7 }, (_, i) => V(mouth.x + 0.34 * i / 6, mouth.y - (mouth.y - paddy) * (i / 6) ** 2, sz));
     hill.add(mesh({ geo: new TubeGeometry(new CatmullRomCurve3(drop), 10, 0.035, 5), material: fallMat }));
     // the pines, at the back of the hill and by the shore
@@ -253,11 +253,11 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
 
         // High: damp ground round the pool
         const hi      = new Group();
-        const  second = new Build();
-        const  green  = new Build();
-        const  glow   = new Build();
-        const  snow   = new Build();
-        const  pool   = rocks();
+        const second = new Build();
+        const green  = new Build();
+        const glow   = new Build();
+        const snow   = new Build();
+        const pool   = rocks();
         const wet     = new Mesh(poolDamp(RX, RZ), new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
         wet.position.set(sx, height.y + 0.014, sz);
         wet.receiveShadow = true;
@@ -271,8 +271,8 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
 function applyFace()
 {
 const face       = at({ x: height.x1 + 0.055 - cx, y: 0, z: -cz });
-        const  wall      = new Build();
-        const  wallGreen = new Build();
+        const wall      = new Build();
+        const wallGreen = new Build();
 
         const behind = (z: number) => z > TERRACE_Z.z0 + 0.25 && z < TERRACE_Z.z1 - 0.25 ? TERRACES[2].top - 0.05 : 0;
         dryWall({ build: wall, green: wallGreen, z0: ZA, z1: ZB, callback: wallH, callback2: dice(0x5916), hidden: behind });
@@ -283,7 +283,7 @@ const face       = at({ x: height.x1 + 0.055 - cx, y: 0, z: -cz });
         for (let i = 0; i < FARM_STEP_COUNT_4; i++)
         {
             const x  = height.x0 + 0.6 + callback() * (height.x1 - height.x0 - 1.2);
-            const  z = height.z0 + 0.8 + callback() * (height.z1 - height.z0 - 1.4);
+            const z = height.z0 + 0.8 + callback() * (height.z1 - height.z0 - 1.4);
 
             if (Math.hypot(x - SPRING.x, z - SPRING.z) < FARM_THRESHOLD)
             {
@@ -301,7 +301,7 @@ function addRippling()
 for (let i = 0; i < FARM_STEP_COUNT; i++)
         {
             const first    = 0.5 + callback() * 5.3;
-            const  factor2 = shore(first) + 0.32 + callback() * 0.35;
+            const factor2 = shore(first) + 0.32 + callback() * 0.35;
             tuft({ build: green, x: sx + Math.cos(first) * RX * factor2, y: height.y - 0.02, z: sz + Math.sin(first) * RZ * factor2, height: 0.3 + callback() * 0.3, callback });
         }
 
@@ -335,7 +335,7 @@ for (let i = 0; i < FARM_STEP_COUNT; i++)
 // ---------- farmhouse, water wheel, drying racks ----------
 const HOUSE    = { x: -18.6, z: 9.8 };
 const house    = piece(HOUSE.x, HOUSE.z);
-const  houseLo = lowOf(house);
+const houseLo = lowOf(house);
 let wheel: Group;
 
 {
@@ -411,11 +411,11 @@ let wheel: Group;
 shelter({ x0: HOUSE.x - 2.2, x1: HOUSE.x + 2.2, z0: HOUSE.z - 1.7, z1: HOUSE.z + 1.7, top: 3.8, on: () => house.visible });
 // the drying racks, south of the stream and clear of the water wheel
 const racks    = piece(-14.5, 12.4);
-const  racksLo = lowOf(racks);
+const racksLo = lowOf(racks);
 
 {
     const wood: Part[]     = [];
-    const  sheaves: Part[] = [];
+    const sheaves: Part[] = [];
 
     for (const z of [-1.4, 0, 1.4])
     {
@@ -438,7 +438,7 @@ const  racksLo = lowOf(racks);
     high(racks, () =>
     {
         const second = new Build();
-        const  xs    = [0, 1, 2, 3, 4, 5].map(i => -0.9 + i * 0.36);
+        const xs    = [0, 1, 2, 3, 4, 5].map(i => -0.9 + i * 0.36);
 
         for (const z of [-1.4, 0, 1.4])
         {
@@ -453,7 +453,7 @@ const  racksLo = lowOf(racks);
 const DOOR_Z   = (FARM_DOOR.z0 + FARM_DOOR.z1) / 2;
 const STREAM_Z = HOUSE.z - 0.4;
 const ways     = piece(CHANNEL_X, DOOR_Z);
-const  waysLo  = lowOf(ways);
+const waysLo  = lowOf(ways);
 // Where the land ends and the sea begins (and the quay's wall, when it's there), along the channel.
 const SHORE_Z = QUAY.z0;
 
@@ -474,8 +474,8 @@ const mouthMat = quietly(() => new MeshLambertMaterial({
             {
                 // the bottom row is the channel's end (the texture's v runs up from it); faded at the sides
                 const progress = x / (width - 1);
-                const  factor2 = 1 - y / (height2 - 1);
-                const  side    = Math.min(1, (1 - Math.abs(2 * progress - 1)) / 0.4);
+                const factor2 = 1 - y / (height2 - 1);
+                const side    = Math.min(1, (1 - Math.abs(2 * progress - 1)) / 0.4);
                 const streak   = 0.8 + 0.2 * Math.cos(progress * Math.PI * 8);
                 context.fillStyle = `rgba(255,255,255,${(0.5 * (1 - factor2) ** 1.25 * streak * side * side * (3 - 2 * side)).toFixed(3)})`;
                 context.fillRect(x, y, 1, 1);
@@ -489,9 +489,9 @@ function mouth()
     return quietly(() =>
     {
         const count          = 8;
-        const  pos: number[] = [];
-        const  uv: number[]  = [];
-        const  idx: number[] = [];
+        const pos: number[] = [];
+        const uv: number[]  = [];
+        const idx: number[] = [];
 
         addMouth();
 
@@ -501,8 +501,8 @@ for (let i = 0; i <= count; i++)
         {
             // it flares like a funnel: slowly at first, then wider
             const factor2 = i / count;
-            const  hw     = (MOUTH.w0 + (MOUTH.w1 - MOUTH.w0) * factor2 ** 1.6) / 2;
-            const  z      = -factor2 * MOUTH.len;
+            const hw     = (MOUTH.w0 + (MOUTH.w1 - MOUTH.w0) * factor2 ** 1.6) / 2;
+            const z      = -factor2 * MOUTH.len;
             pos.push(-hw, 0, z, hw, 0, z);
             uv.push(0, factor2, 1, factor2);
 
@@ -528,9 +528,9 @@ for (let i = 0; i <= count; i++)
 
 {
     const z0   = SHORE_Z;
-    const  z1  = STREAM_Z + 0.3;
-    const  len = z1 - z0;
-    const  zc  = (z0 + z1) / 2;
+    const z1  = STREAM_Z + 0.3;
+    const len = z1 - z0;
+    const zc  = (z0 + z1) / 2;
 
     put({ group: ways, object: mesh({ geo: new BoxGeometry(0.6, 0.06, len), material: streamMat }), x: CHANNEL_X, y: 0.03, z: zc, into: waysLo });
     const edges: Part[] = [];
@@ -543,7 +543,7 @@ for (let i = 0; i <= count; i++)
     waysLo.add(mesh({ geo: bake(edges), material: 0x9AA4AC, x: 0, y: 0, z: 0, cast: true }));
     // the stream from the water wheel to the channel
     const sx0  = HOUSE.x + 2.6;
-    const  sx1 = CHANNEL_X - 0.3;
+    const sx1 = CHANNEL_X - 0.3;
     put({ group: ways, object: mesh({ geo: new BoxGeometry(sx1 - sx0, 0.06, 0.5), material: streamMat }), x: (sx0 + sx1) / 2, y: 0.03, z: STREAM_Z, into: waysLo });
     // stepping stones along the bottom terrace, raised a little off the snow
     const stones: Part[] = [];
@@ -557,9 +557,9 @@ for (let i = 0; i <= count; i++)
     waysLo.add(mesh({ geo: bake(stones), material: 0xB9C2C9, x: 0, y: 0, z: 0, cast: true }));
     // the bridge over the channel to the farm door, level with the restaurant's floor
     const bx0  = PATH_X.x1 - 0.2;
-    const  bx1 = HALL_BOX.x0;
-    const  bw  = bx1 - bx0;
-    const  bd  = FARM_DOOR.z1 - FARM_DOOR.z0;
+    const bx1 = HALL_BOX.x0;
+    const bw  = bx1 - bx0;
+    const bd  = FARM_DOOR.z1 - FARM_DOOR.z0;
     put({ group: ways, object: mesh({ geo: new BoxGeometry(bw, 0.14, bd), material: 0xB0724A, x: 0, y: 0, z: 0, cast: true }), x: (bx0 + bx1) / 2, y: FY - 0.07, z: DOOR_Z, into: waysLo });
     const rails: Part[] = [];
 
@@ -583,8 +583,8 @@ for (let i = 0; i <= count; i++)
     high(ways, () =>
     {
         const hi      = new Group();
-        const  second = new Build();
-        const  small  = new Build();
+        const second = new Build();
+        const small  = new Build();
         const channel = sheet({ width: 0.6, distance: len, meshPhongMaterial: streamRipple, cell: 0.3 });
         channel.position.set(0, 0.055, zc - DOOR_Z);
         const stream = sheet({ width: sx1 - sx0, distance: 0.5, meshPhongMaterial: streamRipple, cell: 0.3 });
@@ -612,7 +612,7 @@ for (let i = 0; i <= count; i++)
     culvert = quietly(() =>
     {
         const group = new Group();
-        const  dark = new MeshLambertMaterial({ color: 0x1B2A31 });
+        const dark = new MeshLambertMaterial({ color: 0x1B2A31 });
         group.add(new Mesh(new BoxGeometry(0.6, 0.075, 0.01), dark), new Mesh(new BoxGeometry(0.6, 0.1, 0.01), dark));
         group.children[0].position.set(0, 0.1, QUAY.z1 + 0.005 - DOOR_Z);
         group.children[1].position.set(0, 0.085, QUAY.z0 - 0.005 - DOOR_Z);
@@ -646,13 +646,13 @@ export function updFarm(dt: number)
     wheel.rotation.z += dt * 0.8;
 
     const thick = amount(STEAMY);
-    const  lit  = springLamp.intensity / 9;
+    const lit  = springLamp.intensity / 9;
 
     for (const point2 of steam)
     {
         point2.t = (point2.t + dt) % STEAM_LIFE;
         const factor2  = point2.t / STEAM_LIFE;
-        const  sprite2 = point2.s;
+        const sprite2 = point2.s;
         sprite2.position.set(SPRING.x - hill.position.x + Math.cos(point2.a) * point2.r * 1.7 + Math.sin(point2.t * 0.9 + point2.a) * 0.25 + factor2 * factor2 * 0.9,
             HILL.y + 0.25 + factor2 * 3.4, SPRING.z - hill.position.z + Math.sin(point2.a) * point2.r * 1.35 + Math.cos(point2.t * 0.7 + point2.a) * 0.2);
         sprite2.scale.setScalar(0.9 + factor2 * 2.4);

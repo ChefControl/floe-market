@@ -68,12 +68,12 @@ export function tick(dt: number)
     time += dt;
 
     const coin  = coinUp();
-    const  held = offerPlaying() || coin;
+    const held = offerPlaying() || coin;
     // (the balance sims leave out what only draws, moves or sounds: headless.ts)
     const live = !headless.on;
 
     const away   = stage.n === AWAY_STAGE_N_VALUE && level.down && !staging();
-    const  world = live && !away;
+    const world = live && !away;
     updTills({ dt, away });
 
     advanceAdvanceUpdFish();

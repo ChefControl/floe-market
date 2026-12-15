@@ -37,26 +37,26 @@ export function isTouch(
 }
 
 const el    = document.getElementById('hint')!;
-const  gear = document.getElementById('gear')!;
+const gear = document.getElementById('gear')!;
 const art   = el.querySelector('.art')!;
-const  text = el.querySelector('p')!;
+const text = el.querySelector('p')!;
 
 const GO = 0.65;
 
 let state: 'off' | 'on' | 'going' = 'off';
 // Seconds the player has walked, and the hint has been up, since it was shown; brought back from the settings?
 let walked  = 0;
-let  upFor  = 0;
-let  again  = false;
+let upFor  = 0;
+let again  = false;
 const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // The hint's transform when it's shrunk down over the gear.
 function overGear()
 {
     const dOMRect   = gear.getBoundingClientRect();
-    const  dOMRect2 = el.getBoundingClientRect();
+    const dOMRect2 = el.getBoundingClientRect();
     const dx        = dOMRect.left + dOMRect.width / 2 - (dOMRect2.left + dOMRect2.width / 2);
-    const  dy       = dOMRect.top + dOMRect.height / 2 - (dOMRect2.top + dOMRect2.height / 2);
+    const dy       = dOMRect.top + dOMRect.height / 2 - (dOMRect2.top + dOMRect2.height / 2);
 
     return `translate(calc(-50% + ${Math.round(dx)}px), ${Math.round(dy)}px) scale(0.1)`;
 }

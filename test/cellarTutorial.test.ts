@@ -88,7 +88,7 @@ describe("the cellar's tutorial", () =>
         g.runUntil(() => now() === 'prep');
         draw();
         const rack    = plan.machinePad('rice', 0, F().lines.rice.n);
-        const  barrel = plan.machinePad('fish', 0, F().lines.fish.n);
+        const barrel = plan.machinePad('fish', 0, F().lines.fish.n);
         expect(tut.guide.position.x).toBe(rack.x);
         expect(said()).toBe('Put the rice on the rack / It dries in 8 seconds');
         g.run(1); // (an armful: as much as the rack has room for)
