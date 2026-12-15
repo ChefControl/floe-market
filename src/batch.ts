@@ -191,41 +191,26 @@ function sync()
     // (`place`'s marks hold only if the scene's just been placed, as it always is before it's drawn, and is showing)
     const fast = walked && placementPass() !== lastPass && root.visible;
     lastPass = placementPass();
-    quietly(() =>
-    {
-        for (const member of members)
-        {
-            if (member.state === 'out' && member.turn !== frame)
-            {
-                member.since += dt;
-                continue;
-            }
-
-            const makeMakeMember = () =>
+function updateMember(member: Member)
 {
-const step   = dt + member.since;
-            const makeMember = () =>
+if (member.state === 'out' && member.turn !== frame)
 {
+member.since += dt;
+return;
+}
+const step = dt + member.since;
 const mesh2 = member.o;
-            member.since = 0;
-            member.strikes = Math.max(0, member.strikes - step / 30);
-return mesh2;
-};
-const mesh2 = makeMember();
-return { step, mesh2 };
-};
-const { step, mesh2 } = makeMakeMember();
+member.since = 0;
+member.strikes = Math.max(0, member.strikes - step / 30);
 
-            let seen: boolean | null = true;
-            let move: boolean;
-            const makePlaced2 = () =>
-{
 const placed2 = fast ? member.placed ??= mesh2.placed : undefined;
-return placed2;
-};
-const placed2 = makePlaced2();
+            return finishPlaced2();
 
-            if (placed2 && placed2.walkedAt === placementPass())
+function finishPlaced2()
+{
+let seen: boolean | null = true;
+let move: boolean;
+if (placed2 && placed2.walkedAt === placementPass())
             {
                 move = changed(member) || (placed2.movedAt > member.pass && moved(member));
             }
@@ -235,70 +220,25 @@ const placed2 = makePlaced2();
 
                 if (seen === null)
                 {
-                    const applyDelete = () =>
-{
 leave(member);
-                    members.delete(member);
-                    known.delete(mesh2);
-};
-applyDelete();
-                    continue;
+members.delete(member);
+known.delete(mesh2);
+return;
                 }
 
                 move = changed(member) || moved(member);
             }
 
             member.pass = placementPass();
-
-            if (!move && seen && (member.o.castShadow !== member.cast || member.o.receiveShadow !== member.recv))
-            {
-                const applyMember = () =>
+updateMembership({ member, move, seen, step });
+}
+}
+quietly(() =>
 {
-if (member.state !== 'out')
-                {
-                    leave(member);
-                    member.strikes--;
-                }
-
-                snap(member);
-                member.still = member.moves ? SETTLED : STILL;
-};
-applyMember();
-                continue;
-            }
-
-            if (move || !seen || (member.mat).transparent || !member.mat.visible)
-            {
-                const applyApplyOut = () =>
+for (const member of members)
 {
-const applyOut = () =>
-{
-if (member.state !== 'out')
-                {
-                    leave(member);
-                }
-
-                if (move)
-                {
-                    snap(member);
-                    member.moves++;
-                }
-};
-applyOut();
-
-                member.still = 0;
-};
-applyApplyOut();
-                continue;
-            }
-
-            if (member.state !== 'out' || (member.still += step) < (member.moves ? SETTLED : STILL) || member.strikes >= RESTLESS)
-            {
-                continue;
-            }
-
-            join(member);
-        }
+updateMember(member);
+}
 
         applyBudget();
 
@@ -334,4 +274,45 @@ export function batchInfo()
     }
 
     return count2;
+}
+function updateMembership({ member, move, seen, step }: { member: Member; move: boolean; seen: boolean; step: number })
+{
+            if (!move && seen && (member.o.castShadow !== member.cast || member.o.receiveShadow !== member.recv))
+            {
+if (member.state !== 'out')
+                {
+                    leave(member);
+                    member.strikes--;
+                }
+
+                snap(member);
+                member.still = member.moves ? SETTLED : STILL;
+return;
+}
+            return finishMember();
+
+function finishMember()
+{
+if (move || !seen || (member.mat).transparent || !member.mat.visible)
+            {
+if (member.state !== 'out')
+                {
+                    leave(member);
+                }
+
+                if (move)
+                {
+                    snap(member);
+                    member.moves++;
+                }
+member.still = 0;
+return;
+}
+            if (member.state !== 'out' || (member.still += step) < (member.moves ? SETTLED : STILL) || member.strikes >= RESTLESS)
+            {
+                return;
+            }
+
+            join(member);
+}
 }

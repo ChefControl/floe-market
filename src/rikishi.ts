@@ -114,26 +114,9 @@ export class RikishiModel extends Group
         this.body = bone({ object: this, x: 0, y: 0, z: 0 });
         this.hips = bone({ object: this.body, x: 0, y: THIGH + SHIN + ANKLE, z: 0 });
 
-        const addLegs = () => {
-        for (const scale2 of [1, -1])
-        {
-            const hip   = bone({ object: this.hips, x: 0.19 * scale2, y: 0, z: 0 });
-            const knee = bone({ object: hip, x: 0, y: -THIGH, z: 0 });
-            const foot = bone({ object: knee, x: 0, y: -SHIN, z: 0 });
-            // the thigh, and the belt round the top of it, so the belt goes with the leg
-            this.part(hip, ({ build, skin: sk, belt: bl, item: item2 }) =>
-            {
-                build.add({ geo: ROUND, color: sk, x: 0, y: -0.12, z: 0, rot: null, scale: [0.19 * item2, 0.2, 0.2 * item2] });
-                build.add({ geo: ROUND, color: bl, x: 0, y: -0.05, z: 0, rot: null, scale: [0.205 * item2, 0.12, 0.215 * item2] });
-            });
-            this.part(knee, ({ build, skin: sk }) => build.add({ geo: ROUND, color: sk, x: 0, y: -0.11, z: 0, rot: null, scale: [0.14, 0.16, 0.15] }));
-            this.part(foot, ({ build, skin: sk }) => build.add({ geo: ROUND, color: sk, x: 0, y: -0.035, z: 0.05, rot: null, scale: [0.1, 0.045, 0.15] }));
-            this.legs.push({ s: scale2, hip, knee, foot });
-        }
-};
-addLegs();
+this.addLegs();
 
-        this.part(this.hips, ({ build, skin: sk, belt: bl, item: item2 }) =>
+this.part(this.hips, ({ build, skin: sk, belt: bl, item: item2 }) =>
         {
             const height = 0.19 + 0.06 * (item2 - 1);
 
@@ -161,15 +144,8 @@ addLegs();
         this.bellyAt = bone({ object: this.spine, x: 0, y: 0.23, z: 0.1 });
         this.part(this.bellyAt, ({ build, skin: sk, item: item2 }) => build.add({ geo: ROUND, color: this.look.under ?? sk, x: 0, y: 0, z: 0, rot: null, scale: [0.42 * item2, 0.31, 0.38 * item2] }));
         this.chestAt = bone({ object: this.spine, x: 0, y: 0.5, z: 0 });
-        const chest = (sk: number) => (this.look.kind === 'crab' || this.look.kind === 'puffer' || this.look.kind === 'shark' ? this.look.under! : sk);
-        this.part(this.chestAt, ({ build, skin: sk, item: item2 }) => build.add({ geo: ROUND, color: chest(sk), x: 0, y: 0, z: 0, rot: null, scale: [0.44 * item2, 0.3, 0.36 * item2] }));
-        this.part(this.spine, ({ build, skin: sk }) =>
-        {
-            for (const scale3 of [-1, 1])
-            {
-                build.add({ geo: ROUND, color: chest(sk), x: scale3 * 0.17, y: 0.5, z: 0.2, rot: null, scale: [0.16, 0.12, 0.12] });
-            }
-        });
+this.addChest();
+
         this.neck = bone({ object: this.spine, x: 0, y: 0.74, z: 0.03 });
         this.part(this.neck, ({ build, skin: sk }) =>
         {
@@ -226,8 +202,24 @@ for (const scale3 of [-1, 1])
             build.add({ geo: K.post, color: champ ? CHAMP_BELT : 0xF2EEE6, x: 0, y: 0.35, z: 0.015, rot: null, scale: [0.03, 0.03, 0.007] });
         });
 
-        const addBone = () =>
+this.addArms();
+
+    }
+private addChest()
 {
+        const chest = (sk: number) => (this.look.kind === 'crab' || this.look.kind === 'puffer' || this.look.kind === 'shark' ? this.look.under! : sk);
+        this.part(this.chestAt, ({ build, skin: sk, item: item2 }) => build.add({ geo: ROUND, color: chest(sk), x: 0, y: 0, z: 0, rot: null, scale: [0.44 * item2, 0.3, 0.36 * item2] }));
+        this.part(this.spine, ({ build, skin: sk }) =>
+        {
+            for (const scale3 of [-1, 1])
+            {
+                build.add({ geo: ROUND, color: chest(sk), x: scale3 * 0.17, y: 0.5, z: 0.2, rot: null, scale: [0.16, 0.12, 0.12] });
+            }
+        });
+}
+private addArms()
+{
+
 for (const scale3 of [1, -1])
         {
             const sh    = bone({ object: this.spine, x: 0.44 * scale3, y: 0.56, z: 0 });
@@ -260,9 +252,28 @@ for (const scale3 of [1, -1])
         this.scale.setScalar(1.05);
         this.setWeight(150);
         this.apply(P0, 0);
-};
-addBone();
-    }
+
+}
+private addLegs()
+{
+
+        for (const scale2 of [1, -1])
+        {
+            const hip   = bone({ object: this.hips, x: 0.19 * scale2, y: 0, z: 0 });
+            const knee = bone({ object: hip, x: 0, y: -THIGH, z: 0 });
+            const foot = bone({ object: knee, x: 0, y: -SHIN, z: 0 });
+            // the thigh, and the belt round the top of it, so the belt goes with the leg
+            this.part(hip, ({ build, skin: sk, belt: bl, item: item2 }) =>
+            {
+                build.add({ geo: ROUND, color: sk, x: 0, y: -0.12, z: 0, rot: null, scale: [0.19 * item2, 0.2, 0.2 * item2] });
+                build.add({ geo: ROUND, color: bl, x: 0, y: -0.05, z: 0, rot: null, scale: [0.205 * item2, 0.12, 0.215 * item2] });
+            });
+            this.part(knee, ({ build, skin: sk }) => build.add({ geo: ROUND, color: sk, x: 0, y: -0.11, z: 0, rot: null, scale: [0.14, 0.16, 0.15] }));
+            this.part(foot, ({ build, skin: sk }) => build.add({ geo: ROUND, color: sk, x: 0, y: -0.035, z: 0.05, rot: null, scale: [0.1, 0.045, 0.15] }));
+            this.legs.push({ s: scale2, hip, knee, foot });
+        }
+
+}
     private part(at: Group, make: Recipe)
     {
         this.parts.push({ at, make });

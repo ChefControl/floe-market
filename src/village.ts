@@ -210,7 +210,11 @@ const up   = new Vector3(0, 1, 0);
         [-12.8, 1, 3.6, 4.4, 2.6, 4], [-6.6, 1, 3.2, 4.0, 2.4, 3], [-0.6, 1, 3.8, 4.8, 2.7, 0], [13.6, 1, 3.4, 4.6, 2.5, 1], [20.2, 1, 3.6, 4.2, 2.6, 2], [26, 1, 3.2, 4.4, 2.4, 5],
     ];
 
-    for (const [z, side, width, distance, height, look] of HOUSES)
+    applyPine();
+
+function applyPine()
+{
+for (const [z, side, width, distance, height, look] of HOUSES)
     {
         const x = laneX(z) + side * (LANE.w / 2 + 2.0 + width / 2);
         // its front (its own -x) to the lane
@@ -223,6 +227,7 @@ const up   = new Vector3(0, 1, 0);
             pine(x + side * (width / 2 + 2.4), z + distance * 0.35, 1.1);
         }
     }
+}
 
     // the chapel, at the junction, facing down her path: white, a slate roof, its tower at the front with a spire
     {

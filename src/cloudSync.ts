@@ -199,115 +199,23 @@ let busy = false;
 // Brings this device and the account into line. `ask`: may ask the player which game to keep, if it comes to that.
 export async function sync({ ask = true }: { ask?: boolean } = {})
 {
-    const { user2, cloudBackend, raw } = makeUser2();
-
-function makeUser2()
-{
 const user2         = cloud.user;
     const cloudBackend = backend;
     const raw          = deviceStore.read();
-return { user2, cloudBackend, raw };
-}
     const link         = readLink();
 
     if (!user2 || !cloudBackend || busy || isStale() || raw === null || link?.uid !== user2.uid)
     {
         return;
     }
-
-    applySyncing();
-
-function applySyncing()
-{
 busy = true;
     cloud.state = 'syncing';
     render();
-}
 
     try
     {
-        const asked   = chose;
-        const remote = await cloudBackend.read(user2.uid);
+await syncAccount({ user2, cloudBackend, raw, link, ask });
 
-        // (unless the player switched it while this read was on its way)
-        const makeSum2 = () =>
-{
-const makeSum = () =>
-{
-const applyHidden = () =>
-{
-if (asked === chose)
-        {
-            cloud.hidden = !!remote?.hidden;
-        }
-};
-applyHidden();
-
-        const sum    = digest(raw);
-return sum;
-};
-const sum = makeSum();
-        const moved = sum !== link.sum;
-return { sum, moved };
-};
-const { sum, moved } = makeSum2();
-
-        if (!remote || remote.savedAt === link.base)
-        {
-            // nobody else has saved to the account since this device last synced
-            if (moved || !remote)
-            {
-                await push(cloudBackend, user2, raw);
-            }
-        }
-        else if (digest(remote.data) === sum)
-        {
-            writeLink({ ...link, base: remote.savedAt, sum });
-        }
-        else
-        {
-            const here   = facts(raw);
-            const there = facts(remote.data);
-
-            if (!moved || !here.progress)
-            {
-                adopt(link, remote);
-
-                return;
-            }
-
-            if (!there.progress)
-            {
-                await push(cloudBackend, user2, raw);
-            }
-            else if (!ask)
-            {
-                cloud.state = 'idle';
-
-                return;
-            }
-            else if (await pick(here, there) === 'cloud')
-            {
-                adopt(link, remote);
-
-                return;
-            }
-            else
-            {
-                await push(cloudBackend, user2, deviceStore.read() ?? raw);
-            }
-        }
-
-        cloud.state = 'saved';
-        cloud.syncedAt = Date.now();
-        await postScore().catch(() =>
-        {
-            // the scoreboard can wait for the next sync
-        });
-        await postShame().catch(() =>
-        {
-            // and so can the wall of shame
-        });
     }
     catch
     {
@@ -535,4 +443,78 @@ function pick(here: Facts, there: Facts)
             resolve(keep);
         };
     });
+}
+async function reconcile({ cloudBackend, user2, link, raw, remote, sum, ask }: {
+cloudBackend: CloudBackend; user2: CloudUser; link: Link; raw: string; remote: CloudAccount | null; sum: string; ask: boolean;
+})
+{
+const moved = sum !== link.sum;
+if (!remote || remote.savedAt === link.base)
+{
+if (moved || !remote)
+{
+await push(cloudBackend, user2, raw);
+}
+return true;
+}
+if (digest(remote.data) === sum)
+{
+writeLink({ ...link, base: remote.savedAt, sum });
+return true;
+}
+return resolveConflict({ user2, cloudBackend, raw, link, remote, ask, moved });
+}
+async function resolveConflict({ user2, cloudBackend, raw, link, remote, ask, moved }: { user2: CloudUser; cloudBackend: CloudBackend; raw: string; link: Link; remote: CloudAccount; ask: boolean; moved: boolean })
+{
+const here = facts(raw);
+const there = facts(remote.data);
+if (!moved || !here.progress)
+{
+adopt(link, remote);
+return false;
+}
+if (!there.progress)
+{
+await push(cloudBackend, user2, raw);
+return true;
+}
+if (!ask)
+{
+cloud.state = 'idle';
+return false;
+}
+if (await pick(here, there) === 'cloud')
+{
+adopt(link, remote);
+return false;
+}
+await push(cloudBackend, user2, deviceStore.read() ?? raw);
+return true;
+}
+async function syncAccount({ user2, cloudBackend, raw, link, ask }: { user2: CloudUser; cloudBackend: CloudBackend; raw: string; link: Link; ask: boolean })
+{
+        const asked   = chose;
+        const remote = await cloudBackend.read(user2.uid);
+
+        // (unless the player switched it while this read was on its way)
+if (asked === chose)
+        {
+            cloud.hidden = !!remote?.hidden;
+        }
+        const sum    = digest(raw);
+if (!await reconcile({ cloudBackend, user2, link, raw, remote, sum, ask }))
+{
+return;
+}
+
+        cloud.state = 'saved';
+        cloud.syncedAt = Date.now();
+        await postScore().catch(() =>
+        {
+            // the scoreboard can wait for the next sync
+        });
+        await postShame().catch(() =>
+        {
+            // and so can the wall of shame
+        });
 }

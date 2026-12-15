@@ -88,7 +88,7 @@ describe('runner', () =>
     {
         const game = await loadGame({ tiles: bought('runner', 'runner2', 'runner3', 'sushi'), pile: 30 });
         expect(game.runner.runners).toHaveLength(3);
-        game.runUntil(() => game.restaurant.fishTray.count2 >= 24, 20);
+        game.runUntil(() => game.restaurant.fishTray.totalCount >= 24, 20);
     });
 
     it('stocks whichever counter is lowest', async () =>
@@ -97,7 +97,7 @@ describe('runner', () =>
         const { C1, SLED } = game.counters;
         game.runner.hireRunner();
         game.runUntil(() => SLED.stock.items.length === 6);
-        expect(C1.stock.count2).toBeLessThanOrEqual(20);
+        expect(C1.stock.totalCount).toBeLessThanOrEqual(20);
     });
 
     it('heads for the kitchen line instead when the counters close under it', async () =>
@@ -108,7 +108,7 @@ describe('runner', () =>
         game.unlocks.applyUnlock({ id: 'sushi' });
         game.run(0.05);
         expect(runner2.state).toBe('toTarget');
-        game.runUntil(() => game.restaurant.fishTray.count2 > 0, 20);
+        game.runUntil(() => game.restaurant.fishTray.totalCount > 0, 20);
     });
 
     it('carries a partial load to the fish tray after waiting at an empty pile', async () =>
@@ -118,7 +118,7 @@ describe('runner', () =>
         const runner2      = game.runner.hireRunner();
         game.runUntil(() => fishTray.items.length === 3);
         game.run(0.1);
-        expect(runner2.back.count2).toBe(0);
+        expect(runner2.back.totalCount).toBe(0);
         expect(runner2.state).toBe('toPile');
         expect(game.stations.pile.items).toHaveLength(0);
     });
@@ -129,8 +129,8 @@ describe('runner', () =>
         const runner2 = game.runner.hireRunner();
         game.runUntil(() => runner2.state === 'load');
         game.run(3);
-        expect(runner2.back.count2).toBe(0);
-        expect(game.stations.pile.count2).toBe(8);
+        expect(runner2.back.totalCount).toBe(0);
+        expect(game.stations.pile.totalCount).toBe(8);
     });
 
     it('with no farmer to carry rice for, waits with its load at a full tray', async () =>
@@ -147,7 +147,7 @@ describe('runner', () =>
 
         game.runUntil(() => runner2.state === 'unload');
         game.run(3);
-        expect(runner2.back.count2).toBe(8);
+        expect(runner2.back.totalCount).toBe(8);
     });
 });
 

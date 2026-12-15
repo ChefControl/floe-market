@@ -198,6 +198,9 @@ describe.runIf(process.env.SIM)('capacity', () =>
             const mush  = step.beaten > 0;
 
             // (ready for him: everything full, every machine's ready ones waiting)
+fillKitchen();
+function fillKitchen()
+{
             if (step.empty !== 'front')
             {
                 fight2.pot = Array(fight.POT_CAP).fill(mush);
@@ -222,6 +225,7 @@ describe.runIf(process.env.SIM)('capacity', () =>
                     }
                 }
             }
+}
 
             game2.player.g.position.x = plan.GONG_PAD.x;
             game2.player.g.position.z = plan.GONG_PAD.z;

@@ -127,6 +127,9 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         track();
         time += dt;
 
+recordPurchases();
+function recordPurchases()
+{
         for (const x of game2.unlocks.tiles)
         {
             if (x.done && !seen.get(x.id) && !(ring && x.line))
@@ -199,8 +202,12 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                 }
             }
         }
+}
 
         // (and every boss's rush, once his bell's done)
+recordRush();
+function recordRush()
+{
         const right = ring?.fight.currentFight().rush;
 
         // (whether he was called in during a local fight, and walked in after it)
@@ -223,7 +230,11 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         {
             rushBonus = ring.fight.currentFight().bonus.t > 0 ? ring.fight.currentFight().bonus.pct : 0;
         }
+}
 
+playFinisher();
+function playFinisher()
+{
         const fin = ring && style.slam ? ring.fight.finish() : null;
 
         if (fin && ring)
@@ -243,6 +254,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         {
             pushes = 0;
         }
+}
 
         // (down in the cellar, the bosses beaten, as if bought)
         if (ring && ring.fight.currentFight().beaten > beaten)
@@ -476,7 +488,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
         for (const counter2 of game2.counters.COUNTERS)
         {
-            if (counter2.enabled || counter2.cash.count2)
+            if (counter2.enabled || counter2.cash.totalCount)
             {
                 add(counter2.cashPos, counter2.cash.items);
             }
@@ -851,7 +863,11 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     {
     // (the try-hard, down in the cellar, buys by its sums: tryWant)
         if (ring && style.tryhard && game2.layout.level.down)
-        {
+{
+return planPurchase(ring);
+}
+function planPurchase(ring: Ring)
+{
             const want  = tryWant(ring.fight);
             const tile = nextTile();
             const cash = cashSpots();
@@ -953,6 +969,9 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
             return;
         }
 
+chooseDestination();
+function chooseDestination()
+{
         const target = Math.min(tile ? tile.cost - tile.paid : Infinity, modCost) - wallet.money;
         // (down in the cellar, a pile's worth the walk at 20 chips, or at 150 whatever's wanted)
         const [low, high] = game2.layout.level.down ? [20_000, 150_000] : [40, 150];
@@ -976,16 +995,24 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         }
 
         decide2();
+}
+
     }
 
     function decide3({ cellar, plan: plan2, fight: fight2 }: Ring)
     {
         const fight3 = fight2.currentFight();
         const back  = player.back;
-        const room  = () => back.cap - back.count2;
+        const room  = () => back.cap - back.totalCount;
         const READY  = { rice: 'rrice', fish: 'cfish', mush: 'mush' } as const;
         const HIRE  = { rice: 'washer', fish: 'salter', mush: 'picker' } as const;
 
+if (tryForecast())
+{
+return;
+}
+function tryForecast()
+{
         if (style.tryhard && !fight3.rush && !fight3.called && fight2.nextBoss())
         {
             const need     = fight2.toBeat(fight2.nextBoss()!);
@@ -1013,7 +1040,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                         go({ to: plan2.GONG_PAD, until: () => near(plan2.GONG_PAD, 0.3), maxT: 20 });
                     }
 
-                    return;
+                    return true;
                 }
 
                 if (fight2.canShow())
@@ -1031,12 +1058,20 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                         go({ to: plan2.POT_PAD, until: () => near(plan2.POT_PAD, 0.3), maxT: 20 });
                     }
 
-                    return;
+                    return true;
                 }
             }
         }
+return false;
+}
 
         // a boss, once the gong says his whole crowd will turn
+if (tryChallenge())
+{
+return;
+}
+function tryChallenge()
+{
         if (!style.tryhard && !fight3.rush && fight2.nextBoss())
         {
             const fc = fight2.forecast(0, { need: fight2.toBeat(fight2.nextBoss()!) });
@@ -1065,7 +1100,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                     go({ to: plan2.GONG_PAD, until: () => near(plan2.GONG_PAD, 0.3), maxT: 20 });
                 }
 
-                return;
+                return true;
             }
 
             // not yet, but the cooking show's bonus would do it: play it at the pot first (the game holds still meanwhile)
@@ -1087,9 +1122,11 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                     go({ to: plan2.POT_PAD, until: () => near(plan2.POT_PAD, 0.3), maxT: 20 });
                 }
 
-                return;
+                return true;
             }
         }
+return false;
+}
 
         if (back.count('bowl') && fight3.stall.length < fight2.STALL_CAP)
         {
@@ -1112,7 +1149,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         const toss = () =>
         {
             const bin = cellar.KITCHEN_BINS[0];
-            go({ to: { x: bin.x + 0.95, z: bin.z }, until: () => back.count2 === 0, maxT: 10, buy: true });
+            go({ to: { x: bin.x + 0.95, z: bin.z }, until: () => back.totalCount === 0, maxT: 10, buy: true });
         };
 
         if ((['rice', 'fish'] as const).some(factor => fight3.hires[HIRE[factor]] && back.count(factor)) && !back.count('bowl') && !carrying())
@@ -1137,6 +1174,12 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
             return;
         }
 
+if (tryRestock())
+{
+return;
+}
+function tryRestock()
+{
         const help = style.help && !back.count('bowl') && !fight3.rush;
 
         for (const ing of [...fight2.inPot()].sort((first, second) => fight3.pantry[first] - fight3.pantry[second]).flatMap(ing2 => (help ? [[ing2, 0], [ing2, 1]] : [[ing2, 0]]) as [typeof ing2, number][])
@@ -1192,7 +1235,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                 const i = ready[0][0];
                 go({ to: plan2.machinePad(ing, i, ms.length), until: () => fight2.doneCount(ing, ms[i]) === 0 || (!back.hasRoom() && !back.count(ing)), maxT: 15 });
 
-                return;
+                return true;
             }
 
             if (ing === 'mush')
@@ -1224,7 +1267,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                 const i = free[0][0];
                 go({ to: plan2.machinePad(ing, i, ms.length), until: () => !back.count(ing) || fight2.freeCount(ing, ms[i]) === 0, maxT: 15 });
 
-                return;
+                return true;
             }
 
             const open = free.reduce((sum, [, count2]) => sum + count2, 0);
@@ -1233,9 +1276,11 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
             {
                 go({ to: plan2.BIN_PADS[ing], until: () => back.count(ing) >= open || !back.hasRoom(), maxT: 10 });
 
-                return;
+                return true;
             }
         }
+return false;
+}
 
         const ready     = () => fight2.inPot().some(ing2 => back.count(READY[ing2]));
         const bowlsWait = !fight3.hires.attendant && fight3.counter.length > 0 && fight3.stall.length < 6;
@@ -1271,13 +1316,13 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
     const fishFrom = () =>
     {
-        if (pile.items.length >= Math.min(6, player.back.cap - player.back.count2) && player.back.hasRoom())
+        if (pile.items.length >= Math.min(6, player.back.cap - player.back.totalCount) && player.back.hasRoom())
         {
             go({ to: { x: PILE.x, z: PILE.z + 1.1 }, until: () => !player.back.hasRoom() || !pile.items.length, maxT: 15 });
         }
         else
         {
-            go({ to: PAD, until: () => pile.items.length >= Math.min(9, pile.cap - pile.count2 + pile.items.length), maxT: 12 });
+            go({ to: PAD, until: () => pile.items.length >= Math.min(9, pile.cap - pile.totalCount + pile.items.length), maxT: 12 });
         }
     };
 
@@ -1288,7 +1333,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
         if (fish && open.length)
         {
-            const counter2 = open.sort((first, second) => first.stock.count2 - second.stock.count2)[0];
+            const counter2 = open.sort((first, second) => first.stock.totalCount - second.stock.totalCount)[0];
             go({ to: counter2.dropPos!, until: () => !player.back.count('fish') || !counter2.stock.hasRoom(), maxT: 20 });
 
             return;
@@ -1304,7 +1349,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         const hands      = style.riceHands !== false || !rice.riceFarmer();
         const fish        = player.back.count('fish');
         const bags       = player.back.count('rice');
-        const room       = player.back.cap - player.back.count2;
+        const room       = player.back.cap - player.back.totalCount;
         // out in the field with room for more: harvest the rest of what's ripe before carrying it in
         const ripeHere = rice.field.cells.filter(cell => cell.grow >= 1 && !cell.taken)
             .sort((cell, second) => (cell.x - point.x) ** 2 + (cell.z - point.z) ** 2 - ((second.x - point.x) ** 2 + (second.z - point.z) ** 2));
@@ -1331,8 +1376,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
             return;
         }
 
-        const needFish  = restaurant2.fishTray.count2 / restaurant2.fishTray.cap;
-        const needRice = restaurant2.ricePot.count2 / restaurant2.ricePot.cap;
+        const needFish  = restaurant2.fishTray.totalCount / restaurant2.fishTray.cap;
+        const needRice = restaurant2.ricePot.totalCount / restaurant2.ricePot.cap;
 
         if (hands && needRice <= needFish && restaurant2.ricePot.hasRoom())
         {
@@ -1349,7 +1394,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
             // fish the kitchen can't take go back to the pile at the rice, making room for it
             const stuck = fish > 0 && !restaurant2.fishTray.hasRoom();
 
-            if ((room || stuck) && ripe.length && (ripe.length >= enough || !restaurant2.ricePot.count2))
+            if ((room || stuck) && ripe.length && (ripe.length >= enough || !restaurant2.ricePot.totalCount))
             {
                 const cell2 = ripe[0];
                 go({ to: { x: cell2.x, z: cell2.z }, until: () => !player.back.hasRoom() || cell2.grow < 1, maxT: 20 });
@@ -1359,7 +1404,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         }
 
         // arms full of fish the kitchen line has no room for, with the rice pot wanting filling: into the bin by the pile
-        if (!room && fish && !restaurant2.fishTray.hasRoom() && restaurant2.ricePot.count2 < restaurant2.ricePot.cap / 2)
+        if (!room && fish && !restaurant2.fishTray.hasRoom() && restaurant2.ricePot.totalCount < restaurant2.ricePot.cap / 2)
         {
             go({ to: DOCK_BIN, until: () => !player.back.count('fish'), maxT: 20, buy: true });
 
@@ -1367,7 +1412,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         }
 
         // the runner keeps the fish tray stocked; only help out when it's running low
-        if (restaurant2.fishTray.cap - restaurant2.fishTray.count2 >= Math.min(8, room) && room)
+        if (restaurant2.fishTray.cap - restaurant2.fishTray.totalCount >= Math.min(8, room) && room)
         {
             fishFrom();
         }

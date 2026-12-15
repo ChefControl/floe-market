@@ -147,7 +147,8 @@ export function updBuy({ onTile, dt, paid = 0 }: { onTile: boolean; dt: number; 
         btn.classList.remove('down');
     }
 
-    const broke = onTile && buyHeld() && wallet.money <= 0;
+const outOfCash = () => onTile && buyHeld() && wallet.money <= 0;
+const broke = outOfCash();
     cash.classList.toggle('broke', broke);
     stood = onTile && !buyHeld() ? stood + dt : 0;
     const how = talking ? TALK : HOW;

@@ -594,7 +594,7 @@ describe('the buyout, and the front', () =>
         const { g } = await ring({ level: 0, plates: 30 });
         g.run(60);
         expect(g.restaurant.sushi.diners.length).toBeGreaterThan(0);
-        expect(g.restaurant.register.count2).toBe(0);
+        expect(g.restaurant.register.totalCount).toBe(0);
     });
 
     it('reads the playtest switch from the address', async () =>

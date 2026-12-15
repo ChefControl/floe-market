@@ -150,7 +150,7 @@ export function filletsInProgress()
     return incomingFish * 3;
 }
 
-export const pileHasRoom = () => pile.count2 + filletsInProgress() + 3 <= pile.cap;
+export const pileHasRoom = () => pile.totalCount + filletsInProgress() + 3 <= pile.cap;
 
 export function nearestFish(from: XZ): Fish | null
 {

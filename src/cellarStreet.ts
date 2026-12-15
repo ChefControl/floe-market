@@ -76,7 +76,11 @@ function drawArena()
         add(group, nails.mesh({ cast: false }));
     }
 
-    {
+    addArena2();
+
+function addArena2()
+{
+{
         const group2            = look({ track: street2, from: 1, to: 99, x: NX, y: CY + 4.4, z: NZ });
         const offsetY          = CY + 4.45;
         const bulbs: Vector3[] = [];
@@ -112,6 +116,7 @@ function drawArena()
 
         add(group2, caps.mesh({ cast: false }));
     }
+}
 }
 
     addRing();
@@ -374,7 +379,9 @@ function addArena()
         const OUT   = RING_HALF + 1.0;
         const mid   = (IN + OUT) / 2;
 
-        for (const [sx, sz, len, alongX] of [[0, -1, OUT * 2, true], [0, 1, OUT * 2, true], [-1, 0, IN * 2, false], [1, 0, IN * 2, false]] as const)
+        const addRing3 = () =>
+{
+for (const [sx, sz, len, alongX] of [[0, -1, OUT * 2, true], [0, 1, OUT * 2, true], [-1, 0, IN * 2, false], [1, 0, IN * 2, false]] as const)
         {
             const x  = RING.x + sx * mid;
             const z = RING.z + sz * mid;
@@ -385,6 +392,8 @@ function addArena()
                 seams.add({ geo: G.box, color: 0x2E1810, x: alongX ? x + angle2 : x, y: CY + 0.03, z: alongX ? z : z + angle2, rot: null, scale: alongX ? [0.012, 0.002, OUT - IN] : [OUT - IN, 0.002, 0.012] });
             }
         }
+};
+addRing3();
 
         add(group7, build3.mesh({ cast: false }));
         detail(null, add(group7, seams.mesh({ cast: false })));

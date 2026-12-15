@@ -61,7 +61,7 @@ describe('Holder', () =>
         const landed = vi.fn();
         holder.receive({ mesh, dur: 0.3, arc: 0.9, cb: landed });
         holder.receive({ mesh: second });
-        expect(holder.count2).toBe(2);
+        expect(holder.totalCount).toBe(2);
         expect(holder.hasRoom()).toBe(false);
         expect(holder.items).toHaveLength(0);
         settle();

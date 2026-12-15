@@ -215,7 +215,9 @@ const { sat, onFeet, cheer } = makeSat2();
         let bounce = 0;
         let turn: number;
 
-        const advanceFan2 = () =>
+        const makeActiveLooks = () =>
+{
+const advanceFan2 = () =>
 {
 if (moving)
         {
@@ -238,7 +240,11 @@ if (moving)
 };
 advanceFan2();
 
-        if (!fanPathsState.looks || shot.hide?.(fan2.x, fan2.z))
+const activeLooks = fanPathsState.looks;
+return activeLooks;
+};
+const activeLooks = makeActiveLooks();
+        if (!activeLooks || shot.hide?.(fan2.x, fan2.z))
         {
             continue;
         }
@@ -261,7 +267,9 @@ advanceUpdSwarm();
             continue;
         }
 
-        const activeLooks = fanPathsState.looks;
+        const applyAdvanceLook3 = () =>
+{
+
 const advanceLook3 = () =>
 {
 const look3    = activeLooks[look2];
@@ -336,6 +344,8 @@ for (const piece of look3.parts.body)
 advanceSwing();
 };
 advanceLook3();
+};
+applyAdvanceLook3();
     }
 }
 
@@ -521,7 +531,9 @@ const height2 = Math.max(0.9, LEAST_PX * viewH / viewSize.h);
 
         { let i = 0;
 
-            for (let  moves = 0; i < up.length && moves < TALK_MOVES_LIMIT; i++)
+            const applyAddKeep = () =>
+{
+for (let  moves = 0; i < up.length && moves < TALK_MOVES_LIMIT; i++)
             {
                 const object = up[i];
 
@@ -534,6 +546,8 @@ const height2 = Math.max(0.9, LEAST_PX * viewH / viewSize.h);
                 i = -1;
                 moves++;
             }
+};
+applyAddKeep();
         }
 
         up.push({ x, y, hx, hy });

@@ -76,15 +76,15 @@ describe('garden tables', () =>
             g.restaurant.ricePot.put(g.items.newRice());
         }
 
-        g.runUntil(() => servingPass.count2 > 0, 30);
+        g.runUntil(() => servingPass.totalCount > 0, 30);
         expect(sushi.slots.filter(Boolean)).toHaveLength(0); // not on the belt
         expect(servingPass.all()[0].userData.diner).toBe(diner2);
-        g.runUntil(() => garden.waiters[0].tray.count2 > 0, 10);
+        g.runUntil(() => garden.waiters[0].tray.totalCount > 0, 10);
         g.runUntil(() => diner2.state === 'leave', 60);
         g.run(1);
         expect(g.cashAt({ cash: register })).toBe(diner2.want * g.restaurant.platePrice()); // paid on the way out
         g.runUntil(() => garden.waiters[0].state === 'home', 20);
-        expect(garden.waiters[0].tray.count2).toBe(0);
+        expect(garden.waiters[0].tray.totalCount).toBe(0);
     });
 
     it('never takes plates off the belt', async () =>
@@ -96,7 +96,7 @@ describe('garden tables', () =>
         spawn(g, 3);
         g.run(15);
         expect(sushi.slots.filter(Boolean)).toHaveLength(30);
-        expect(garden.waiters.every(waiter => waiter.tray.count2 === 0)).toBe(true);
+        expect(garden.waiters.every(waiter => waiter.tray.totalCount === 0)).toBe(true);
     });
 
     it('keeps cooking for the garden when the belt is full', async () =>
@@ -153,8 +153,8 @@ describe('garden tables', () =>
 
         const waiter = garden.waiters[0];
         g.runUntil(() => waiter.state === 'out', 30);
-        expect(waiter.tray.count2).toBeGreaterThan(1);
-        expect(waiter.tray.count2).toBeLessThanOrEqual(4);
+        expect(waiter.tray.totalCount).toBeGreaterThan(1);
+        expect(waiter.tray.totalCount).toBeLessThanOrEqual(4);
     });
 
     it('counts plates on the serving counter and the trays when saving', async () =>
@@ -169,7 +169,7 @@ describe('garden tables', () =>
 
         fillBar(g);
         spawn(g, 3);
-        g.runUntil(() => g.restaurant.servingPass.count2 + garden.waiterPlates() > 0, 30);
+        g.runUntil(() => g.restaurant.servingPass.totalCount + garden.waiterPlates() > 0, 30);
         g.saveMod.save();
         const saved = JSON.parse(localStorage.getItem('floe-market-v1')!);
         expect(saved.plates).toBe(g.restaurant.sushiStock().plates + garden.waiterPlates());

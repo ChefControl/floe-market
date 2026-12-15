@@ -79,7 +79,9 @@ function addAddPine()
             return { at: onHills(first, time2), shade };
         };
 
-        for (let i = 0; i < ROUND; i++)
+        const addCorner = () =>
+{
+for (let i = 0; i < ROUND; i++)
         {
             for (let j = 0; j < ACROSS; j++)
             {
@@ -95,6 +97,8 @@ function addAddPine()
                 }
             }
         }
+};
+addCorner();
 
         const mat = seasonal(PAL.ground);
         mat.vertexColors = true;
@@ -129,7 +133,9 @@ const pine = ({ x, y, z, size, turn, shadeOf }: { x: number; y: number; z: numbe
 
     { let angle = FROM + 8;
 
-        for (let  index2 = 0; angle < TO - 8; angle += 0.16, index2++)
+        const applyRoll = () =>
+{
+for (let  index2 = 0; angle < TO - 8; angle += 0.16, index2++)
         {
             if (roll() > grove(angle) * 0.8)
             {
@@ -160,6 +166,8 @@ const pine = ({ x, y, z, size, turn, shadeOf }: { x: number; y: number; z: numbe
                 }
             }
         }
+};
+applyRoll();
     }
 
     // ---------- the village, east past her house (village.ts) ----------

@@ -87,7 +87,7 @@ describe('farmer', () =>
         ripen(game);
         game.runUntil(() => farmer.state === 'cut', 20);
         game.runUntil(() => farmer.state === 'seek', 2);
-        expect(game.rice.fieldStack.count2).toBeGreaterThanOrEqual(2);
+        expect(game.rice.fieldStack.totalCount).toBeGreaterThanOrEqual(2);
     });
 
     it('waits by the last plant when the stack is full, and goes home when nothing is ripe', async () =>
@@ -135,7 +135,7 @@ describe('rice porter', () =>
         const game   = await loadGame({ tiles: bought('sushi', 'paddy', 'porter'), field: 30 });
         const porter = game.rice.ricePorter()!;
         game.runUntil(() => porter.state === 'toPot', 10);
-        expect(porter.back.count2).toBe(18);
+        expect(porter.back.totalCount).toBe(18);
     });
 
     it('waits with its load while the pot is full', async () =>
@@ -145,6 +145,6 @@ describe('rice porter', () =>
         game.restaurant.sushi.chefs[0].state = 'fetch';
         game.runUntil(() => porter.state === 'unload', 40);
         game.run(2);
-        expect(porter.back.count2).toBe(8);
+        expect(porter.back.totalCount).toBe(8);
     });
 });

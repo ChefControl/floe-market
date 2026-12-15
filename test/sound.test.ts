@@ -181,7 +181,7 @@ describe('sound', () =>
         const { PAD, PILE } = g.stations;
         // catching a fish, and chopping it in three
         g.placePlayer(PAD.x, PAD.z);
-        const fishing = since(() => g.runUntil(() => g.stations.pile.count2 >= 3));
+        const fishing = since(() => g.runUntil(() => g.stations.pile.totalCount >= 3));
         expect(fishing.some(point => point.kind === 'noise' && point.f === 700)).toBe(true); // the line whipping out
         expect(fishing.some(point => point.kind === 'noise' && point.f === 2400)).toBe(true);
         expect(fishing.some(point => point.type === 'sine' && point.f === 240)).toBe(true); // onto the board
@@ -201,7 +201,7 @@ describe('sound', () =>
         expect(collectMap().slice(0, 3)).toEqual([190, 215, 240]);
         // picking slices up climbs the scale
         g.placePlayer(PILE.x, PILE.z);
-        const picks = since(() => g.runUntil(() => g.player.back.count2 >= 3));
+        const picks = since(() => g.runUntil(() => g.player.back.totalCount >= 3));
 
         const collectMap2 = () =>
         {
@@ -220,7 +220,7 @@ describe('sound', () =>
 
         const { C1 } = g.counters;
         g.placePlayer(C1.dropPos!.x, C1.dropPos!.z);
-        const puts = since(() => g.runUntil(() => g.player.back.count2 === 0));
+        const puts = since(() => g.runUntil(() => g.player.back.totalCount === 0));
 
         const collectMap3 = () =>
         {
@@ -1149,7 +1149,7 @@ it("leaves the game's own random numbers alone", async () =>
         scale.g.placePlayer(scale.g.stations.PAD.x, scale.g.stations.PAD.z);
         scale.play(20);
 
-        return [scale.g.stations.pile.count2, scale.g.counters.C1.queue.length, Math.random()];
+        return [scale.g.stations.pile.totalCount, scale.g.counters.C1.queue.length, Math.random()];
     };
 
     expect(await run(true)).toEqual(await run(false));

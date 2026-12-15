@@ -434,7 +434,7 @@ if (!player.moving)
         player.h += dh * Math.min(1, dt * 3);
         player.g.rotation.y = player.h;
 
-        if (!player.back.count2)
+        if (!player.back.totalCount)
         {
             arm.rotation.x = -2.4 + Math.sin(cryT * 9) * 0.08;
             arm.rotation.z = 0.6;

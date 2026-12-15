@@ -26,7 +26,7 @@ describe('the stage-up', () =>
         game.run(4);
         expect(runners).toHaveLength(2);
         expect(second.g.visible).toBe(true);
-        game.runUntil(() => game.restaurant.fishTray.count2 >= 3, 20); // its fish goes to the kitchen line
+        game.runUntil(() => game.restaurant.fishTray.totalCount >= 3, 20); // its fish goes to the kitchen line
     });
 
     it('loads a restaurant with the runners the market had', async () =>

@@ -60,7 +60,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
             const idle   = restaurant2.sushi.chefs.some(chef2 => chef2.state === 'idle');
             x.waiting += waiting;
 
-            if (idle && waiting && restaurant2.ricePot.count2 === 0 && restaurant2.sushi.portions <= 0)
+            if (idle && waiting && restaurant2.ricePot.totalCount === 0 && restaurant2.sushi.portions <= 0)
             {
                 x.rice++;
             }

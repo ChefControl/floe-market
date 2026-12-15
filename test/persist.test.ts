@@ -59,7 +59,7 @@ describe('saving progress', () =>
     {
         const game   = await loadGame({ c1: 2 });
         const { C1 } = game.counters;
-        game.runUntil(() => (C1.queue[0]?.hands.count2 ?? 0) > 0);
+        game.runUntil(() => (C1.queue[0]?.hands.totalCount ?? 0) > 0);
         const got = C1.queue[0].got;
         game.unlocks.applyUnlock({ id: 'sushi' });
         game.saveMod.save();
@@ -92,7 +92,7 @@ describe('saving progress', () =>
         expect(await after({ tiles: bought('sushi', 'runner'), pile: 3 }, game => game.runner.runners[0].back.items.length === 3)).toMatchObject({ pile: 3 });
         expect(await after({ tiles: bought('sushi', 'paddy', 'porter'), field: 2 }, game => game.rice.ricePorter()!.back.items.length === 2)).toMatchObject({ field: 2 });
         expect(await after({ tiles: bought('sushi'), fish: 1, rice: 1 }, game => game.restaurant.sushi.chefs[0].state === 'slice')).toMatchObject({ fish: 1, rice: 1 });
-        expect(await after({ tiles: bought('sushi', 'kiosk'), boxes: 5 }, game => (game.counters.TAKEOUT.queue[0]?.hands.count2 ?? 0) > 0)).toMatchObject({ boxes: 5 });
+        expect(await after({ tiles: bought('sushi', 'kiosk'), boxes: 5 }, game => (game.counters.TAKEOUT.queue[0]?.hands.totalCount ?? 0) > 0)).toMatchObject({ boxes: 5 });
     }, 30_000); // 13.7 s of 15 on CI under coverage
 
     it("loses nothing mid-meal: diners' plates and unpaid bills are saved", async () =>
@@ -110,7 +110,7 @@ describe('saving progress', () =>
         const game                         = await loadGame({ tiles: bought('sushi'), plates: 32 });
         const { sushi, fishTray, ricePot } = game.restaurant;
         expect(sushi.slots.every(Boolean)).toBe(true);
-        expect([fishTray.count2, ricePot.count2]).toEqual([2, 2]);
+        expect([fishTray.totalCount, ricePot.totalCount]).toEqual([2, 2]);
     });
 
     it('remembers the most cash the game has held at once, for the scoreboard', async () =>

@@ -49,7 +49,7 @@ function pickTarget(runner: Runner): Target
         return tray(runner);
     }
 
-    const counter = COUNTERS.filter(counter2 => counter2.enabled && counter2.dropPos).sort((first, second) => first.stock.count2 - second.stock.count2)[0] ?? C1;
+    const counter = COUNTERS.filter(counter2 => counter2.enabled && counter2.dropPos).sort((first, second) => first.stock.totalCount - second.stock.totalCount)[0] ?? C1;
 
     return counter === SLED ? { pos: besideSled(runner, counter.dropPos!), stock: counter.stock, h: Math.PI / 2 } : { pos: beside(runner, counter.dropPos!), stock: counter.stock, h: 0 };
 }
@@ -75,7 +75,7 @@ export const runnersRice = () => runners.reduce((total, runner) => total + runne
 
 const pace = () => Math.min(2, boost(sushi.built ? 'crew' : 'training'));
 
-const riceRoom = () => ricePot.cap - ricePot.count2 - runners.reduce((total, runner) =>
+const riceRoom = () => ricePot.cap - ricePot.totalCount - runners.reduce((total, runner) =>
 {
     const chooseReduce = () =>
     {
@@ -86,7 +86,7 @@ const riceRoom = () => ricePot.cap - ricePot.count2 - runners.reduce((total, run
 
         if (runner.state === 'toRice' || runner.state === 'unloadRice')
         {
-            return runner.back.count2;
+            return runner.back.totalCount;
         }
 
         return runner.bags;
@@ -95,7 +95,7 @@ const riceRoom = () => ricePot.cap - ricePot.count2 - runners.reduce((total, run
     return total + (chooseReduce());
 }, 0);
 
-const fishRoom = (me: Runner) => fishTray.cap - fishTray.count2 - runners.reduce((total, runner) => total + (runner !== me && (runner.state === 'toTarget' || runner.state === 'unload') ? runner.back.count2 : 0), 0);
+const fishRoom = (me: Runner) => fishTray.cap - fishTray.totalCount - runners.reduce((total, runner) => total + (runner !== me && (runner.state === 'toTarget' || runner.state === 'unload') ? runner.back.totalCount : 0), 0);
 
 const riceWanted = (runner: Runner) =>
 {
@@ -185,14 +185,14 @@ runner.h = Math.PI;
             }
         }
 
-        if (!runner.back.count2)
+        if (!runner.back.totalCount)
         {
             runner.bags = 0;
         }
 };
 advanceRunner5();
     }
-    else if (runner.state === 'load' && !runner.back.count2 && riceWanted(runner))
+    else if (runner.state === 'load' && !runner.back.totalCount && riceWanted(runner))
     {
         const advanceRunner9 = () =>
 {
@@ -219,7 +219,12 @@ if (moveEnt(runner, runner.path[0], dt))
 };
 advanceRunner7();
     }
-    else if (runner.state === 'loadRice')
+else
+{
+serveTarget();
+function serveTarget()
+{
+    if (runner.state === 'loadRice')
     {
         const advanceRunner = () =>
 {
@@ -241,16 +246,16 @@ runner.h = 0;
                 scene.remove(runner.back.take()!);
             }
         }
-        else if (runner.t <= 0 && runner.bags > runner.back.count2 && fieldStack.items.length)
+        else if (runner.t <= 0 && runner.bags > runner.back.totalCount && fieldStack.items.length)
         {
             runner.t = 0.08 / factor;
             runner.back.receive({ mesh: fieldStack.take()!, dur: 0.25, arc: 0.7 });
             runner.wait = 0;
         }
 
-        if (runner.bags < 0 ? !runner.back.count2 : runner.back.count2 >= runner.bags || (runner.wait > UPD_RUNNER_RUNNER_WAIT_THRESHOLD && !fieldStack.items.length))
+        if (runner.bags < 0 ? !runner.back.totalCount : runner.back.totalCount >= runner.bags || (runner.wait > UPD_RUNNER_RUNNER_WAIT_THRESHOLD && !fieldStack.items.length))
         {
-            if (runner.back.count2 && runner.bags > 0)
+            if (runner.back.totalCount && runner.bags > 0)
             {
                 runner.state = 'toRice';
                 runner.path = TO_POT.map(vector => ({ x: vector.x + SIDE[runner.i] * 0.5, z: vector.z }));
@@ -279,7 +284,7 @@ runner.h = 0;
             runner.wait = 0;
         }
 
-        if (runner.back.count2 === 0)
+        if (runner.back.totalCount === 0)
         {
             runner.bags = 0;
             runner.state = 'toPile';
@@ -302,7 +307,7 @@ runner.h = Math.PI;
         runner.t -= dt;
         runner.wait += dt;
 
-        const want = !sushi.built || (fishRoom(runner) > runner.back.count2 && (runner.back.count2 > 0 || fishRoom(runner) >= WANT_THRESHOLD_LIMIT));
+        const want = !sushi.built || (fishRoom(runner) > runner.back.totalCount && (runner.back.totalCount > 0 || fishRoom(runner) >= WANT_THRESHOLD_LIMIT));
 
         if (runner.t <= 0 && runner.back.hasRoom() && pile.items.length && want)
         {
@@ -311,7 +316,7 @@ runner.h = Math.PI;
             runner.wait = 0;
         }
 
-        if (!runner.back.hasRoom() || (runner.back.count2 > 0 && runner.wait > UPD_RUNNER_RUNNER_WAIT_THRESHOLD && (!pile.items.length || !want)))
+        if (!runner.back.hasRoom() || (runner.back.totalCount > 0 && runner.wait > UPD_RUNNER_RUNNER_WAIT_THRESHOLD && (!pile.items.length || !want)))
         {
             runner.target = pickTarget(runner);
             runner.state = 'toTarget';
@@ -347,7 +352,7 @@ const tg = runner.target!;
             runner.wait = 0;
         }
 
-        if (runner.back.count2 === 0)
+        if (runner.back.totalCount === 0)
         {
             runner.state = 'toPile';
         }
@@ -360,6 +365,8 @@ const tg = runner.target!;
 };
 advanceRunner3();
     }
+}
+}
 
     placeRunner();
 
@@ -367,7 +374,7 @@ function placeRunner()
 {
 runner.g.position.y = sushi.built ? groundY({ point: runner.g.position }) : FY;
     runner.g.rotation.y = runner.h;
-    animPerson({ person: runner.g, moving: runner.moving, dt, carrying: runner.back.count2 > 0 });
+    animPerson({ person: runner.g, moving: runner.moving, dt, carrying: runner.back.totalCount > 0 });
     runner.back.layout(runner.h);
 }
 }

@@ -140,7 +140,9 @@ for (const sx of [-1, 1])
         build.add({ geo: K.ball, color: PORCELAIN, x: cx, y: cy + 0.11, z: cz, rot: null, scale: [0.1, 0.12, 0.09] });
         build.add({ geo: K.ball, color: PORCELAIN, x: cx, y: cy + 0.29, z: cz + 0.01, rot: null, scale: [0.095, 0.085, 0.085] });
 
-        for (const scale4 of [-1, 1])
+        const addCone = () =>
+{
+for (const scale4 of [-1, 1])
         {
             build2.add({ geo: G.cone, color: PORCELAIN, x: cx + scale4 * 0.06, y: cy + 0.37, z: cz, rot: [0, 0, -scale4 * 0.3], scale: [0.03, 0.06, 0.025] });
         }
@@ -159,6 +161,8 @@ for (const sx of [-1, 1])
         {
             build2.add({ geo: K.dot, color: 0x1E1812, x: cx + scale6 * 0.035, y: cy + 0.3, z: cz + 0.083, rot: null, scale: [0.012, 0.006, 0.006] });
         }
+};
+addCone();
     }
 }
 
@@ -229,6 +233,10 @@ for (const sx of [-1, 1])
 
 function addDonabe()
 {
+addDonabe2();
+
+function addDonabe2()
+{
 for (const [dx, scale7] of [[-0.27, 1], [0.27, 0.88]] as const)
     {
         const x  = DONABE.x + dx;
@@ -245,6 +253,7 @@ for (const [dx, scale7] of [[-0.27, 1], [0.27, 0.88]] as const)
 
         build2.add({ geo: G.box, color: 0xF4F1EA, x: x + 0.1 * scale7, y: y + 0.12 * scale7, z: DONABE.z + 0.22 * scale7, rot: [0, 0, 0.2], scale: [0.06, 0.035, 0.004] });
     }
+}
 
     // shelves of crockery along the east wall: donburi, rice bowls in stacks, plates, teapots and sake flasks
     addAddBox3();
@@ -352,7 +361,9 @@ const state = offsetY + BASE + 0.03;
             build.add({ geo: BOWL, color: LACQUER_RED, x, y: y + 0.045, z, rot: null, scale: [0.13, 0.09, 0.13] });
             build2.add({ geo: G.cyl, color: 0xC98A4A, x, y: y + 0.085, z, rot: null, scale: [0.115, 0.006, 0.115] });
 
-            for (const [dx, dz] of [[-0.04, -0.03], [0, 0.03], [0.04, -0.02]])
+            const addBox4 = () =>
+{
+for (const [dx, dz] of [[-0.04, -0.03], [0, 0.03], [0.04, -0.02]])
             {
                 build2.add({ geo: G.box, color: 0xF1D57A, x: x + dx, y: y + 0.09, z: z + dz, rot: [0, dx * 9, 0], scale: [0.09, 0.008, 0.012] });
             }
@@ -362,10 +373,16 @@ const state = offsetY + BASE + 0.03;
             build2.add({ geo: G.cyl, color: 0x9A5A3A, x: x - 0.05, y: y + 0.093, z: z + 0.04, rot: null, scale: [0.04, 0.008, 0.04] });
             build2.add({ geo: G.cyl, color: 0xF4EDE8, x: x - 0.03, y: y + 0.094, z: z - 0.06, rot: null, scale: [0.025, 0.006, 0.025] });
             build2.add({ geo: G.box, color: 0x1F3A2A, x: x + 0.02, y: y + 0.13, z: z - 0.1, rot: [0.25, 0, 0], scale: [0.07, 0.09, 0.004] });
+};
+addBox4();
         }
 
         // (nigiri on a little wooden board)
         const makeAddBall2 = () =>
+{
+addBox();
+
+function addBox()
 {
 {
             const x  = x0 - 0.18;
@@ -389,6 +406,7 @@ const state = offsetY + BASE + 0.03;
             build.add({ geo: K.ball, color: 0xF6D35A, x, y: y + 0.02, z, rot: null, scale: [0.11, 0.05, 0.065] });
             build2.add({ geo: G.box, color: 0xC0392B, x, y: y + 0.07, z, rot: [0, 0.3, 0], scale: [0.12, 0.006, 0.014] });
         }
+}
 
         // (tempura: two prawns and a leaf on a plate)
         const addBall2 = () =>
@@ -466,6 +484,10 @@ addMakeAddBall2();
 
 function addPot()
 {
+addSteamers();
+
+function addSteamers()
+{
 for (const [dx, count2] of [[-0.3, 5], [0.3, 3]] as const)
     {
         const x  = STEAMERS.x + dx;
@@ -480,6 +502,7 @@ for (const [dx, count2] of [[-0.3, 5], [0.3, 3]] as const)
         build.add({ geo: K.dome, color: BAMBOO, x, y: offsetY + count2 * 0.1, z, rot: null, scale: [0.22, 0.05, 0.22] });
         build2.add({ geo: G.cyl, color: BAMBOO_DARK, x, y: offsetY + count2 * 0.1 + 0.05, z, rot: null, scale: [0.04, 0.02, 0.04] });
     }
+}
 
     {
         const x  = POTS.x;

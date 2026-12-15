@@ -60,7 +60,7 @@ export function spotlight(on: Object3D[], { close = SPOT_CLOSE, cue, when, wait 
     close?: number; cue?: Cue; when?: () => boolean; wait?: number; hold?: number; leave?: () => boolean;
 } = {})
 {
-    if (!on.length || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    if (!on.length || reducedMotion())
     {
         return false;
     }
@@ -160,12 +160,17 @@ export function updSpotlight(dt: number)
     const { over, back } = SPOT;
 
     // sent back early: it eases back out from as far in as it's got (the ease is the same both ways round)
-    if (shot2.leave && shot2.t < over + shot2.hold && shot2.leave())
+advanceShot2(shot2);
+
+function advanceShot2(shot2: Shot)
+{
+if (shot2.leave && shot2.t < over + shot2.hold && shot2.leave())
     {
         shot2.t = over + back * (1 - Math.min(1, shot2.t / over));
         shot2.hold = 0;
         shot2.leave = null;
     }
+}
 
     const cameraShot = shot2;
 addShot2();
@@ -210,4 +215,8 @@ if (cameraShot.cue && cameraShot.t >= cameraShot.cue.at)
         shot = null;
     }
 }
+}
+function reducedMotion()
+{
+return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }

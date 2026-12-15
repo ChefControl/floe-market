@@ -217,12 +217,17 @@ for (const y of [0.52, 0.62])
         };
 
         // (in the trouser's own size: a box 0.13 by 0.3 by 0.15)
-        if (standing)
+        placeFinePiece();
+
+function placeFinePiece()
+{
+if (standing)
         {
             const crease = finePiece({ to: lf, geo: G.box, color: CREASE, x: 0, y: 0.02, z: 0.068 });
             crease.scale.set(0.006, 0.22, 0.004);
             on(crease, leg);
         }
+}
 
         on(finePiece({ to: lf, geo: trouserGeo, color: TROUSERS, x: 0, y: 0, z: 0, cast: true }), leg);
         const cuff = finePiece({ to: lf, geo: cuffRingGeo, color: CUFF, x: 0, y: -0.128, z: 0 });

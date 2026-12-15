@@ -21,7 +21,11 @@ export function forecast(kept = 0, { bonus = 0, need }: { bonus?: number; need?:
     const key   = `${kept}|${bonus}|${need ?? ''}`;
     const was0 = fc.get(key);
 
-    if (was0 && was0.i === fightState.current.beaten && was0.v.boss === boss && fightState.current.t - was0.t < FORECAST_THRESHOLD && fightState.current.t >= was0.t)
+function stillValid()
+{
+return was0 && was0.i === fightState.current.beaten && was0.v.boss === boss && fightState.current.t - was0.t < FORECAST_THRESHOLD && fightState.current.t >= was0.t;
+}
+if (was0 && stillValid())
     {
         return was0.v;
     }
@@ -302,7 +306,47 @@ export function fightFrom(raw: unknown): Fight
 
             return result;
         };
+function savedBonus()
+{
+return BONUS_TIERS.some(x => x.pct && x.pct === partial.bonus?.pct) && num(partial.bonus?.t) > 0 ? { pct: partial.bonus!.pct, t: clamp(num(partial.bonus?.t), 0, BONUS_S) } : second.bonus;
+}
+function savedDen(): Fight['den']
+{
+return {
+                // (a game saved before the doorman's door: the way's open already, if the second boss was beaten)
+                book:  typeof partial.den?.book === 'boolean' ? partial.den.book : num(partial.beaten) >= 2,
+                way:   typeof partial.den?.way === 'boolean' ? partial.den.way : num(partial.beaten) >= 2,
+                door:  partial.den?.door === true, monte: { bout: Math.floor(num(partial.den?.monte?.bout, -1)), played: clamp(Math.floor(num(partial.den?.monte?.played)), 0, 99) },
+eddie: savedEddie(),
+...denRecords(),
+};
+}
+function savedEddie()
+{
+return num(partial.den?.eddie?.cut) >= 1
+                    ? { boss: clamp(Math.floor(num(partial.den?.eddie?.boss, -1)), -1, BOSSES.length - 1), cut: clamp(Math.round(num(partial.den?.eddie?.cut)), 1, 5), caught: partial.den?.eddie?.caught === true }
+                    : second.den.eddie;
+}
+function denRecords()
+{
+return {
+                scandal: { cut: clamp(Math.round(num(partial.den?.scandal?.cut)), 0, 5), bouts: clamp(Math.floor(num(partial.den?.scandal?.bouts)), 0, 3) },
+                loan:    { owed: Math.max(0, num(partial.den?.loan?.owed)), total: Math.max(0, num(partial.den?.loan?.total), num(partial.den?.loan?.owed)) },
 
+met: acquaintances(),
+};
+}
+function acquaintances()
+{
+return partial.den?.met && typeof partial.den.met === 'object'
+                    ? { eddie: partial.den.met.eddie === true, harry: partial.den.met.harry === true, tommy: partial.den.met.tommy === true }
+                    : {
+                        eddie: num(partial.den?.eddie?.cut) >= 1 || num(partial.den?.scandal?.bouts) > 0,
+                        harry: num(partial.den?.loan?.owed) > 0,
+                        tommy: num(partial.den?.monte?.bout, -1) >= 0,
+                    };
+
+}
         const fight3: Fight = {
             ...second,
             t:         Math.max(0, num(partial.t)),
@@ -317,30 +361,13 @@ export function fightFrom(raw: unknown): Fight
             fed:       list<number>(partial.fed, isNum), cooked:    list<number>(partial.cooked, isNum), full:      list<number>(partial.full, isNum),
             fullAcc:   num(partial.fullAcc), earned:    list<[number, number]>(partial.earned, x => Array.isArray(x) && x.every(isNum)),
             seed:      clamp(Math.floor(num(partial.seed, 3)), 1, 2147483646), cookT:     0,
-            bonus:     BONUS_TIERS.some(x => x.pct && x.pct === partial.bonus?.pct) && num(partial.bonus?.t) > 0 ? { pct: partial.bonus!.pct, t: clamp(num(partial.bonus?.t), 0, BONUS_S) } : second.bonus,
+bonus: savedBonus(),
             show:      showFrom(partial.show),
             slide:     partial.slide === true, slideAcc:  0, fast:      partial.slide === true && partial.fast === true, // (a game saved before she was bought had her open with the slide)
             mama:      partial.slide === true && (typeof partial.mama === 'boolean' ? partial.mama : true), hall:      partial.hall === true, resto:     Math.max(0, Math.floor(num(partial.resto))),
             piles:     { bar: Math.max(0, num(partial.piles?.bar)), mama: Math.max(0, num(partial.piles?.mama)) },
-            den:       {
-                // (a game saved before the doorman's door: the way's open already, if the second boss was beaten)
-                book:  typeof partial.den?.book === 'boolean' ? partial.den.book : num(partial.beaten) >= 2,
-                way:   typeof partial.den?.way === 'boolean' ? partial.den.way : num(partial.beaten) >= 2,
-                door:  partial.den?.door === true, monte: { bout: Math.floor(num(partial.den?.monte?.bout, -1)), played: clamp(Math.floor(num(partial.den?.monte?.played)), 0, 99) },
-                eddie: num(partial.den?.eddie?.cut) >= 1
-                    ? { boss: clamp(Math.floor(num(partial.den?.eddie?.boss, -1)), -1, BOSSES.length - 1), cut: clamp(Math.round(num(partial.den?.eddie?.cut)), 1, 5), caught: partial.den?.eddie?.caught === true }
-                    : second.den.eddie,
-                scandal: { cut: clamp(Math.round(num(partial.den?.scandal?.cut)), 0, 5), bouts: clamp(Math.floor(num(partial.den?.scandal?.bouts)), 0, 3) },
-                loan:    { owed: Math.max(0, num(partial.den?.loan?.owed)), total: Math.max(0, num(partial.den?.loan?.total), num(partial.den?.loan?.owed)) },
+den: savedDen(),
 
-                met: partial.den?.met && typeof partial.den.met === 'object'
-                    ? { eddie: partial.den.met.eddie === true, harry: partial.den.met.harry === true, tommy: partial.den.met.tommy === true }
-                    : {
-                        eddie: num(partial.den?.eddie?.cut) >= 1 || num(partial.den?.scandal?.bouts) > 0,
-                        harry: num(partial.den?.loan?.owed) > 0,
-                        tommy: num(partial.den?.monte?.bout, -1) >= 0,
-                    },
-            },
         };
 
         const addBout2 = () =>

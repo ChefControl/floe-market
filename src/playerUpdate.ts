@@ -105,7 +105,7 @@ function cashSpots()
     {
         const result = [];
 
-        for (const counter of COUNTERS.filter(counter => counter.enabled || counter.cash.count2))
+        for (const counter of COUNTERS.filter(counter => counter.enabled || counter.cash.totalCount))
         {
             result.push(({ pos: counter.cashPos as XZ, cash: counter.cash }));
         }
@@ -376,7 +376,7 @@ for (const tile of visibleTiles())
 
     updLook(dt);
     player.g.rotation.y = player.h;
-    animPerson({ person: player.g, moving: player.moving, dt, carrying: player.back.count2 > 0 });
+    animPerson({ person: player.g, moving: player.moving, dt, carrying: player.back.totalCount > 0 });
     footsteps();
     player.back.layout(player.h);
 };

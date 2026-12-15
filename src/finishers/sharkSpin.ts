@@ -71,6 +71,9 @@ return { hands, on, frame2 };
     }
 
     // the swing, about the champion's middle: he turns on his heels, the shark's feet scrambling round him
+return spinShark();
+function spinShark()
+{
     const { Cset, Sset, piv } = makeCset();
 
 function makeCset()
@@ -179,6 +182,8 @@ if (Math.sign(dy) !== Math.sign(wRel))
 
     return frame2;
 }
+}
+
 }
 export const champTight: FinishMove = {
     lands: realOf(fgT, FG.rel + FG.fly), done: realOf(fgT, FG.end), frame: finGrab,

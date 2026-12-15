@@ -321,7 +321,11 @@ mm.position.set(MAMA.x, CY, MAMA.z);
         return { g: group, set };
     });
 
-    for (const x of [0.4, 2.4])
+    return finishStallB();
+
+function finishStallB()
+{
+for (const x of [0.4, 2.4])
     {
         lantern({ object: base, material: matrix.paper, x, y: 2.35, z: (kitShapes.z0 + kitShapes.z1) / 2, cord: 0.5 });
     }
@@ -580,6 +584,7 @@ panel({ x0: CRAFT.x0 - 0.2, x1: 5.6, z0: WING.z0 - 0.233, z1: WING.z0 - 0.233 })
     middle.position.set(3.2, CY, 12.0);
 
     return { middle, says, opened: false, diners, mama: mm, bowls, looks, board, boards, counter, counters, stallB, tapeWhole, tapeTorn, bulb, bulbOn, bulbOff, leak, tables, stools, noren, norens, shopNoren, shopNorens, ruin };
+}
 }
 }
 }

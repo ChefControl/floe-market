@@ -74,7 +74,7 @@ function boxesWanted()
         return 0;
     }
 
-    return TAKEOUT.queue.reduce((total, customer) => total + customer.want - customer.got, 0) + 4 - TAKEOUT.stock.count2;
+    return TAKEOUT.queue.reduce((total, customer) => total + customer.want - customer.got, 0) + 4 - TAKEOUT.stock.totalCount;
 }
 const seated = (diner2: Diner) => diner2.state === 'wait' || diner2.state === 'eat';
 export const owed = (diner2: Diner) => diner2.want - diner2.bill.length - (diner2.plate ? 1 : 0) - diner2.served.length - diner2.coming;

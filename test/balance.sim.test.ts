@@ -95,10 +95,10 @@ describe.runIf(process.env.SIM)('balance', () =>
         const restaurant2 = game.restaurant;
         const rc         = game.rice;
         const pl         = game.player;
-        log(`\nEND STATE: arms fish ${pl.back.count('fish')} rice ${pl.back.count('rice')} (cap ${pl.back.cap}), pile ${game.stations.pile.count2}, ` +
-      `tray ${restaurant2.fishTray.count2}, pot ${restaurant2.ricePot.count2}, stack ${rc.fieldStack.count2}, ripe ${rc.field.cells.filter(cell => cell.grow >= 1 && !cell.taken).length}, ` +
-      `register ${restaurant2.register.count2}, chefs ${restaurant2.sushi.chefs.map(chef => chef.state).join('/')}, belt ${restaurant2.sushi.slots.filter(Boolean).length}, ` +
-      `diners ${restaurant2.sushi.diners.length}, takeout stock ${game.counters.TAKEOUT.stock.count2}, player at ${pl.g.position.x.toFixed(1)},${pl.g.position.z.toFixed(1)}`);
+        log(`\nEND STATE: arms fish ${pl.back.count('fish')} rice ${pl.back.count('rice')} (cap ${pl.back.cap}), pile ${game.stations.pile.totalCount}, ` +
+      `tray ${restaurant2.fishTray.totalCount}, pot ${restaurant2.ricePot.totalCount}, stack ${rc.fieldStack.totalCount}, ripe ${rc.field.cells.filter(cell => cell.grow >= 1 && !cell.taken).length}, ` +
+      `register ${restaurant2.register.totalCount}, chefs ${restaurant2.sushi.chefs.map(chef => chef.state).join('/')}, belt ${restaurant2.sushi.slots.filter(Boolean).length}, ` +
+      `diners ${restaurant2.sushi.diners.length}, takeout stock ${game.counters.TAKEOUT.stock.totalCount}, player at ${pl.g.position.x.toFixed(1)},${pl.g.position.z.toFixed(1)}`);
         log('LAST PLANS\n' + trace.join('\n'));
         expect(out.length).toBeGreaterThan(0);
         writeFileSync(process.env.SIM_OUT ?? `${tmpdir()}/floe-sim.txt`, out.join('\n') + '\n');

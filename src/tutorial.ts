@@ -55,11 +55,16 @@ export function drawTutorial(dt: number)
     const now2  = lesson.now;
     const spot = now2?.at();
 
-    if (now2 !== drawn)
+    applyDrawTutorial();
+
+function applyDrawTutorial()
+{
+if (now2 !== drawn)
     {
         drawn = now2;
         factor = 0;
     }
+}
 
     // standing there doing it, the arrow and the bubble step aside, unless what to do there needs saying
     const there = !!now2 && !!spot && !now2.stay && d2xz(player.g.position, spot) < spot.r * spot.r;
@@ -71,7 +76,11 @@ export function drawTutorial(dt: number)
     stars.classList.toggle('teach', on && now2.id === 'stars');
     power.classList.toggle('teach', on && now2.id === 'fed');
 
-    if (!on)
+    return finishMakePop();
+
+function finishMakePop()
+{
+if (!on)
     {
         return;
     }
@@ -146,5 +155,6 @@ bubble.classList.toggle('edge', !object.inView);
     }
 
     bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, ${object.inView ? '-100%' : '-50%'}) scale(${pop.toFixed(3)})`;
+}
 }
 }

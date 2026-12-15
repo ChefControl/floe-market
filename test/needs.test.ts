@@ -44,7 +44,7 @@ describe("the kitchen's needs", () =>
         const game                     = await loadGame({ pile: 60 });
         const { pileFull, NEED_AFTER } = await import('../src/needs');
         const { PAD, PILE, pile }      = game.stations;
-        expect(pile.count2).toBe(pile.cap);
+        expect(pile.totalCount).toBe(pile.cap);
         game.placePlayer(PILE.x + 3, PILE.z + 3); // off the pad: nothing, however full
         game.run(NEED_AFTER + 0.5);
         expect(pileFull.sprite.visible).toBe(false);

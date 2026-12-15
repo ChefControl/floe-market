@@ -58,7 +58,7 @@ describe('the tutorial', () =>
         expect(said()).toBe('Pick up the fish slices / ');
         expect(elementById('coach').querySelector('small')!.hidden).toBe(true);
 
-        g.runUntil(() => g.stations.pile.count2 >= 3); // the slices land
+        g.runUntil(() => g.stations.pile.totalCount >= 3); // the slices land
         g.placePlayer(PILE.x, PILE.z);
         g.runUntil(() => now() === 'sell');
         draw();

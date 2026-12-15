@@ -146,9 +146,9 @@ export function sushiStock()
     const parts = sushi.chefs.flatMap(chef => chef.parts);
 
     return {
-        fish:   fishTray.count2 + parts.filter(mesh2 => mesh2.userData.kind === 'fish').length,
-        rice:   ricePot.count2 + parts.filter(mesh2 => mesh2.userData.kind === 'rice').length,
-        plates: sushi.slots.filter(Boolean).length + sushi.chefs.filter(chef => chef.plate).length + servingPass.count2 +
+        fish:   fishTray.totalCount + parts.filter(mesh2 => mesh2.userData.kind === 'fish').length,
+        rice:   ricePot.totalCount + parts.filter(mesh2 => mesh2.userData.kind === 'rice').length,
+        plates: sushi.slots.filter(Boolean).length + sushi.chefs.filter(chef => chef.plate).length + servingPass.totalCount +
       sushi.diners.reduce((total, diner2) => total + (diner2.plate ? 1 : 0) + diner2.served.length, 0),
         cash: register.all().reduce((total, second) => total + billValue(second), 0) + sushi.diners.reduce((total, diner2) => total + diner2.bill.reduce((first, value) => first + value, 0), 0),
     };

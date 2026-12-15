@@ -260,7 +260,7 @@ function requestPersistentStorage()
 // ---------- save / load ----------
 const cashSum = (cash: Holder) => cash.all().reduce((total, mesh) => total + billValue(mesh), 0);
 
-const onCounter = (counter: Counter) => counter.enabled ? counter.stock.count2 + counter.queue.reduce((total, customer) => total + customer.hands.count2, 0) : 0;
+const onCounter = (counter: Counter) => counter.enabled ? counter.stock.totalCount + counter.queue.reduce((total, customer) => total + customer.hands.totalCount, 0) : 0;
 
 export function save()
 {
@@ -306,7 +306,7 @@ if (level.down)
     const rice  = level.down ? 0 : kinds('rice').length;
     const back = level.down ? 0 : carried.length - rice;
     // In stage 2, anything still on the closed stage 1 counters belongs to the restaurant.
-    const left           = sushi.built ? { fillets: C1.stock.count2 + SLED.stock.count2, cash: cashSum(C1.cash) + cashSum(SLED.cash) } : { fillets: 0, cash: 0 };
+    const left           = sushi.built ? { fillets: C1.stock.totalCount + SLED.stock.totalCount, cash: cashSum(C1.cash) + cashSum(SLED.cash) } : { fillets: 0, cash: 0 };
     const data: SaveData = {
         v:           VERSION,
         savedAt:     Date.now(),
@@ -315,7 +315,7 @@ if (level.down)
         tiles:       tiles.map(tile => ({ id: tile.id, paid: tile.paid, done: tile.done, open: tile.open })),
         mods:        { ...mods },
         reviews:     [...reviews],
-        pile:        Math.min(pile.cap, pile.count2 + filletsInProgress() + runnersLoad()),
+        pile:        Math.min(pile.cap, pile.totalCount + filletsInProgress() + runnersLoad()),
         back,
         backRice:    rice,
         c1:          onCounter(C1), c1c:         C1.enabled ? cashSum(C1.cash) : 0,
@@ -374,7 +374,7 @@ function fillCash(cash: Holder, unit: number, sum: number)
 
 const fill = (holder: Holder, count: number, make: () => import('three').Mesh) =>
 {
-    const factor = Math.min(count, holder.cap - holder.count2);
+    const factor = Math.min(count, holder.cap - holder.totalCount);
 
     for (let i = 0; i < factor; i++)
     {

@@ -26,11 +26,11 @@ describe('the bins', () =>
 
         expect(collectMap()).toEqual([1]);
 
-        expect(game.player.back.count2).toBe(6);
+        expect(game.player.back.totalCount).toBe(6);
         game.press('e');
         game.run(0.2);
         game.press('e', 'keyup');
-        expect(game.player.back.count2).toBe(6);
+        expect(game.player.back.totalCount).toBe(6);
         // at it, the tip says how, and E empties their arms into it, lid open
         game.placePlayer(market.at.x, market.at.z + 0.95);
         game.run(0.1);
@@ -38,7 +38,7 @@ describe('the bins', () =>
         expect(elementById('tip').textContent).toContain('Bin');
         game.press('e');
         game.run(0.1);
-        expect(game.player.back.count2).toBe(0);
+        expect(game.player.back.totalCount).toBe(0);
         expect(market.open).toBeGreaterThan(0.5);
         game.press('e', 'keyup');
         game.run(1.5);
@@ -58,7 +58,7 @@ describe('the bins', () =>
         game.press('e');
         game.run(0.1);
         game.press('e', 'keyup');
-        expect(game.player.back.count2).toBe(0);
+        expect(game.player.back.totalCount).toBe(0);
 
         const ring  = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, hands: { bowl: 3 } });
         const bins  = await import('../src/bin');
@@ -70,11 +70,11 @@ describe('the bins', () =>
         expect(bins.binAt(below.at)).toBe(below);
         ring.player.g.position.set(below.at.x + 0.95, below.at.y, below.at.z);
         ring.run(0.1);
-        expect(ring.player.back.count2).toBe(3);
+        expect(ring.player.back.totalCount).toBe(3);
         ring.press('e');
         ring.run(0.1);
         ring.press('e', 'keyup');
-        expect(ring.player.back.count2).toBe(0);
+        expect(ring.player.back.totalCount).toBe(0);
     }, 30_000); // 10.8 s of 15 on CI under coverage
 
     it('holding E down at a bin throws away once: what you pick up after stays', async () =>
@@ -86,10 +86,10 @@ describe('the bins', () =>
         game.placePlayer(bin.at.x, bin.at.z + 0.95);
         game.press('e');
         game.run(0.1);
-        expect(game.player.back.count2).toBe(0);
+        expect(game.player.back.totalCount).toBe(0);
         game.player.back.put(items.newFillet());
         game.run(0.5);
-        expect(game.player.back.count2).toBe(1);
+        expect(game.player.back.totalCount).toBe(1);
         game.press('e', 'keyup');
     });
 
@@ -111,17 +111,17 @@ describe('the bins', () =>
         game.press('e');
         game.run(0.1);
         game.press('e', 'keyup');
-        expect(game.player.back.count2).toBe(0);
+        expect(game.player.back.totalCount).toBe(0);
         game.run(1);
-        expect(game.player.back.count2).toBe(0);
+        expect(game.player.back.totalCount).toBe(0);
         expect(pile.items.length).toBe(4);
         // out of the pile's reach, and back
         game.placePlayer(PILE.x, PILE.z + 2.2);
         game.run(0.2);
-        expect(game.player.back.count2).toBe(0);
+        expect(game.player.back.totalCount).toBe(0);
         game.placePlayer(bin.at.x - 0.2, bin.at.z + 0.95);
         game.run(0.5);
-        expect(game.player.back.count2).toBeGreaterThan(0);
+        expect(game.player.back.totalCount).toBeGreaterThan(0);
     });
 
     it('all stand on their own floors, out of the way, and well away from the cellar hatch', async () =>

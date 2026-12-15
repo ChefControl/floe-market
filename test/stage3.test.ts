@@ -33,7 +33,7 @@ describe('buying into the ring', () =>
         expect(layout.level.down).toBe(true);
         expect(game.player.g.position.y).toBe(cellar.CY);
         // the cellar starts with empty hands: what they carried went back up on the dock (the pile and the rice stack)
-        expect(game.player.back.count2).toBe(0);
+        expect(game.player.back.totalCount).toBe(0);
         expect(carried.every(mesh => mesh.parent && mesh.position.y > cellar.CY + 10)).toBe(true);
         expect(cellar.cellar.visible).toBe(true);
         expect(game.hall.lamps.every(pointLight => !pointLight.visible)).toBe(true);
@@ -177,7 +177,7 @@ describe('the ladder', () =>
         const { g, cellar, stage, F } = await ring({ level: 1, hands: { bowl: 2, cfish: 3, rice: 1 } });
         const { level }               = g.layout;
         expect(level.down).toBe(true);
-        expect(g.player.back.count2).toBe(6);
+        expect(g.player.back.totalCount).toBe(6);
         const [bowls, cured] = [F().counter.length, F().pantry.fish];
         expect(g.render.scene.background).toMatchObject({ r: cellar.CELLAR_SKY.bg.r });
         // (just down from a save, standing by the ladder: off it first, then on)
@@ -187,7 +187,7 @@ describe('the ladder', () =>
         expect(level.down).toBe(false);
         expect(g.player.g.position.y).toBeGreaterThan(0);
         // what they carried stays below: bowls back on the counter, cured fish on the ledge, raw rice back in its bin
-        expect(g.player.back.count2).toBe(0);
+        expect(g.player.back.totalCount).toBe(0);
         expect([F().counter.length, F().pantry.fish]).toEqual([bowls + 2, cured + 3]);
         expect(stage.view.zoom).toBe(stage.STAGE2_ZOOM);
         expect(g.hall.lamps.every(pointLight => pointLight.visible)).toBe(true);
@@ -206,7 +206,7 @@ describe('the ladder', () =>
         g.placePlayer(g.layout.HATCH_AT.x, g.layout.HATCH_AT.z);
         g.run(1.2);
         expect(level.down).toBe(true);
-        expect(g.player.back.count2).toBe(0);
+        expect(g.player.back.totalCount).toBe(0);
         expect(stage.view.zoom).toBe(stage.CELLAR_ZOOM);
         // it's hot down there: the player's in summer clothes, whatever the season up top
         const { setSeason, current } = await import('../src/season');
@@ -239,7 +239,7 @@ describe('the ladder', () =>
         const pile = g.stations.PILE;
         g.player.g.position.set(pile.x, cellar.CY, pile.z);
         g.run(1);
-        expect(g.player.back.count2).toBe(0);
+        expect(g.player.back.totalCount).toBe(0);
         // and the kitchen line upstairs doesn't push anyone around down here
         g.player.g.position.set(0, cellar.CY, 2.6);
         g.run(0.1);
@@ -399,6 +399,9 @@ describe('the rooms', () =>
 
                 let here = { x: end.x, z: end.z };
 
+checkRoute();
+function checkRoute()
+{
                 for (const point2 of cellar.cellarWay(here, second))
                 {
                     for (const point3 of cellarRoute({ boxes, first: here, second: point2, walls: g.layout.ROOMS[cellar.roomAt(point2)] }))
@@ -413,6 +416,8 @@ describe('the rooms', () =>
                         here = point3;
                     }
                 }
+}
+
             }
         }
 
@@ -623,12 +628,12 @@ describe('the rooms', () =>
                         let DdN       = dir.x * nx + dir.y * ny + dir.z * nz;
                         let sign: number;
 
-                        if (DdN > 0)
-                        {
-                            if (cull)
-                            {
-                                continue;
-                            }
+if (DdN > 0 && cull)
+{
+continue;
+}
+if (DdN > 0)
+{
 
                             sign = 1;
                         }
@@ -894,6 +899,9 @@ describe('the rooms', () =>
                     cam.updateMatrixWorld();
                     const sees = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
 
+checkFloorVisibility();
+function checkFloorVisibility()
+{
                     for (const [x, z] of floorsOf)
                     {
                         const spot = new Vector3(x, CY + low[0] + 0.02, z);
@@ -912,6 +920,8 @@ describe('the rooms', () =>
                             expect(hit ?? undefined, `from ${px}, ${pz} (${aspect.toFixed(2)}), to ${x}, ${z}: ${mesh3 === ground.rocks ? 'a crag' : 'the rise'}`).toBeUndefined();
                         }
                     }
+}
+
                 }
             }
         }

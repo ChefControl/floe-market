@@ -214,6 +214,9 @@ for (let i = 0; i < IOU_BOARD_STEP_COUNT; i++)
         context.fillText(suit, width2 / 2, height * 0.16);
         context.fillText(suit, width2 / 2, height * 0.72);
     }).tex);
+furnishClub();
+function furnishClub()
+{
     const point     = parts.den;
     const BRASS    = 0xC9A23A;
     const LEATHER  = 0x6B1E22;
@@ -406,10 +409,12 @@ return stool;
 
     buildClubBooths({ LEATHER, IRONS, MAHOGANY, point, BRASS, vipSign, theCard, GOLD_FOIL, PINK, drumHead, AMBER, iouBoard, face });
 
-
 return stool;
 }
 
+buildTommyBooth();
+function buildTommyBooth()
+{
     const tommy2 = DESKS.tommy;
     const TB    = BOOTHS.tommy;
     const right = tommy2.w / 2;
@@ -527,6 +532,7 @@ for (const scale7 of [-1, 1])
     box({ parent: point, color: 0xB8862E, x: (rugX0 + rugX1) / 2, y: CY + 0.01, z: (rugZ0 + rugZ1) / 2, sx: rugX1 - rugX0 + 0.15, sy: 0.02, sz: rugZ1 - rugZ0 + 0.15, cast: false });
 }
 }
+}
 
     // round iron tables, each on a pedestal with an iron rim round its dark top
     const ironTable = (at: XZ, radius2 = 0.38, height = 0.76) =>
@@ -541,8 +547,6 @@ for (const scale7 of [-1, 1])
     const distance3 = DEN_TABLES;
 
     buildDanceFloor({ ironTable, point, BRASS });
-
-
 
     addDanceRim();
 
@@ -583,6 +587,9 @@ const danceRim = add(point, mesh({ geo: new TorusGeometry(DANCE.r, 0.022, 5, 40,
 }
 
     // a poster on an easel inside the doors: who's on tonight
+addClubPoster();
+function addClubPoster()
+{
     const poster = add(point, new Group());
     poster.position.set(DEN.x1 - 0.45, CY, CLUB_DOOR.z0 - 0.55);
     poster.rotation.y = -Math.PI / 2 - 0.35;
@@ -621,4 +628,8 @@ prop.scale.set(0.015, 1.3, 0.015);
         }
     }
 }
+}
+
+}
+
 });

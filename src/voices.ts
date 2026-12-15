@@ -128,8 +128,12 @@ export function tone(toneVoice: ToneVoice)
 
     const audio = audioGraphState.ac!;
     const osc  = audio.createOscillator();
+const activeVoice = entry;
+    applyToneVoice();
 
-    if (toneVoice.wave)
+function applyToneVoice()
+{
+if (toneVoice.wave)
     {
         osc.setPeriodicWave(toneVoice.wave);
     }
@@ -143,21 +147,21 @@ export function tone(toneVoice: ToneVoice)
         osc.detune.value = toneVoice.detune;
     }
 
-    osc.frequency.setValueAtTime(toneVoice.f * (toneVoice.scoop ?? 1), entry.t0);
+    osc.frequency.setValueAtTime(toneVoice.f * (toneVoice.scoop ?? 1), activeVoice.t0);
 
     if (toneVoice.scoop)
     {
-        osc.frequency.linearRampToValueAtTime(toneVoice.f, entry.t0 + 0.07);
+        osc.frequency.linearRampToValueAtTime(toneVoice.f, activeVoice.t0 + 0.07);
     }
 
     if (toneVoice.f2)
     {
-        osc.frequency.exponentialRampToValueAtTime(toneVoice.f2, entry.t1);
+        osc.frequency.exponentialRampToValueAtTime(toneVoice.f2, activeVoice.t1);
     }
+}
 
     let out: AudioNode = osc;
 
-    const activeVoice = entry;
 addToneVoice();
 
 function addToneVoice()

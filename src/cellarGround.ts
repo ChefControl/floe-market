@@ -48,7 +48,11 @@ wall({ radius: KITCHEN, side: 's', off: 0.3 });
     wall({ radius: LIFT_ROOM, side: 'e' });
     wall({ radius: LIFT_ROOM, side: 's', off: 0.3 });
 
-    stoneWall();
+    applyApplyWall();
+
+function applyApplyWall()
+{
+stoneWall();
     wall({ radius: PREP, side: 'n', off: 0.3, parent: parts.grow });
 
     { // the gate, swung open into the grow room
@@ -99,6 +103,7 @@ floor({ radius: GROW, tex: earth(), pad: 0.3, parent: parts.grow });
     {
         denWall(LOANS, side);
     }
+}
 }
 
     // Tommy's card room, through the club's west wall south of the office (the club's wall and the office's between)

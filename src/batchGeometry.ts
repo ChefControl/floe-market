@@ -88,12 +88,19 @@ function plainColour(mat: Material)
         return false;
     }
 
-    const left = mat;
-
+return untextured(mat) && standardSurface(mat);
+}
+function untextured(left: MeshLambertMaterial)
+{
     return !left.map && !left.lightMap && !left.aoMap && !left.emissiveMap && !left.specularMap && !left.alphaMap && !left.envMap && !left.bumpMap
-    && !left.normalMap && !left.displacementMap && left.emissive.getHex() === 0 && left.side === FrontSide && !left.flatShading
+    && !left.normalMap && !left.displacementMap;
+}
+function standardSurface(left: MeshLambertMaterial)
+{
+return left.emissive.getHex() === 0 && left.side === FrontSide && !left.flatShading
     && !left.wireframe && left.fog && left.depthTest && left.depthWrite && left.colorWrite && !left.polygonOffset && !left.alphaTest
     && left.onBeforeCompile === Material.prototype.onBeforeCompile;
+
 }
 export const colourOf = (mat: Material) => (mat as MeshLambertMaterial).color?.getHex() ?? -1;
 function attributes(member: Member)

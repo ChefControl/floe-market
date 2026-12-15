@@ -75,16 +75,20 @@ export function updShow(dt: number)
     {
         return;
     }
-
-    soupSeasonState.state.t += dt;
+const showState = soupSeasonState.state;
+    showState.t += dt;
     updFx(dt);
     updStew(dt);
     updHops(dt);
     shake.t = Math.max(0, shake.t - dt);
 
-    if (soupSeasonState.state.phase === 'in')
+    return finishSoupSeasonState();
+
+function finishSoupSeasonState()
+{
+if (showState.phase === 'in')
     {
-        const showState = soupSeasonState.state;
+
 const advanceState2 = () =>
 {
 showCam.k = Math.min(1, showState.t / 0.5);
@@ -100,11 +104,11 @@ advanceState2();
         return;
     }
 
-    if (soupSeasonState.state.phase === 'out')
+    if (showState.phase === 'out')
     {
-        showCam.k = Math.max(0, 1 - soupSeasonState.state.t / 0.5);
+        showCam.k = Math.max(0, 1 - showState.t / 0.5);
 
-        if (soupSeasonState.state.t >= UPD_SHOW_STATE_T_THRESHOLD)
+        if (showState.t >= UPD_SHOW_STATE_T_THRESHOLD)
         {
             gone();
         }
@@ -113,9 +117,8 @@ advanceState2();
     }
 
     showCam.k = 1;
-    const st = soupSeasonState.state.steps[soupSeasonState.state.i];
+    const st = showState.steps[showState.i];
 
-    const showState = soupSeasonState.state;
 advanceState();
 
 function advanceState()
@@ -157,6 +160,7 @@ if (showState.phase === 'banner' && showState.t > UPD_SHOW_STATE_T_THRESHOLD_2)
             begin();
         }
     }
+}
 }
 }
 export const showShake = () => (shake.t > 0 ? shake.t * 0.08 : 0);

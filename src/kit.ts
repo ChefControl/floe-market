@@ -97,7 +97,11 @@ export function rbox({ width, height: height2, depth: distance, radius: radius2 
     const key     = `${width},${height2},${distance},${radius2}`;
     const cachedBox = boxes.get(key);
 
-    if (cachedBox)
+    return finishBox();
+
+function finishBox()
+{
+if (cachedBox)
     {
         return cachedBox;
     }
@@ -226,6 +230,7 @@ for (const [first, second] of [[0, 1], [0, 2], [1, 2]])
 
     return geometry2;
 }
+}
 
 export const tube = ({ top, bottom, height: height2, sides = 8, open = false }: { top: number; bottom: number; height: number; sides?: number; open?: boolean }) =>
     new CylinderGeometry(top, bottom, height2, sides, 1, open);
@@ -300,7 +305,11 @@ const ps        = xyz(position2);
         const gr     = Math.round(tint.g * 255);
         const second = Math.round(tint.b * 255);
 
-        for (let i = 0; i < position2.count; i++, at++)
+        applyBase();
+
+function applyBase()
+{
+for (let i = 0; i < position2.count; i++, at++)
         {
             const j       = i * 3;
             const object = at * 3;
@@ -349,6 +358,7 @@ applyRound();
                 index[ia++] = base + index4;
             }
         }
+}
 };
 applyElements2();
     }

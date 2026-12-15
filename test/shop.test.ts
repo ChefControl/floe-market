@@ -124,7 +124,7 @@ describe('the upgrade square', () =>
             game.placePlayer(-4.5, -5.2);
             game.run(6);
 
-            return game.stations.pile.count2;
+            return game.stations.pile.totalCount;
         };
 
         expect(await slices(8)).toBeGreaterThan(await slices(0) * 1.5);

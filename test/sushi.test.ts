@@ -17,7 +17,7 @@ describe('opening the restaurant', () =>
         const game                                                    = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
         const { C1, SLED }                                            = game.counters;
         const { sushi, ricePot, register, STARTER_RICE, sushiStock } = game.restaurant;
-        game.runUntil(() => (C1.queue[0]?.hands.count2 ?? 0) > 0);
+        game.runUntil(() => (C1.queue[0]?.hands.totalCount ?? 0) > 0);
         const customer = C1.queue[0];
         expect(sushi.built).toBe(false);
         expect(game.rice.field.cells).toHaveLength(0);
@@ -29,14 +29,14 @@ describe('opening the restaurant', () =>
         expect(sushi.seats).toHaveLength(10);
         expect(sushi.chefs).toHaveLength(1);
         expect(sushi.cooks).toHaveLength(2);
-        expect(ricePot.count2).toBe(STARTER_RICE); // a delivery of rice, on its way
+        expect(ricePot.totalCount).toBe(STARTER_RICE); // a delivery of rice, on its way
         game.run(2.5);
         const ss     = sushiStock();
-        const boxes = game.counters.TAKEOUT.stock.count2;
+        const boxes = game.counters.TAKEOUT.stock.totalCount;
         expect(ss.fish + ss.plates + boxes).toBe(3 - customer.got + 2); // everything left on the counters, as fish or made up
         expect(game.cashAt({ cash: register })).toBe(12 + 6 + customer.got * 4);
         expect(game.rating.reviews).toHaveLength(0); // closing up isn't the customers' fault
-        expect([C1.stock.count2, C1.cash.count2, SLED.stock.count2, SLED.cash.count2]).toEqual([0, 0, 0, 0]);
+        expect([C1.stock.totalCount, C1.cash.totalCount, SLED.stock.totalCount, SLED.cash.totalCount]).toEqual([0, 0, 0, 0]);
     });
 });
 
@@ -53,7 +53,7 @@ describe('the kitchen', () =>
         game.run(5);
         expect(sushi.slots.filter(Boolean)).toHaveLength(2); // a bag of rice makes two plates, then it's out
         expect(sushi.slots.find(Boolean)!.userData.value).toBe(300);
-        expect([fishTray.count2, ricePot.count2, sushi.portions]).toEqual([1, 0, 0]);
+        expect([fishTray.totalCount, ricePot.totalCount, sushi.portions]).toEqual([1, 0, 0]);
         expect(sushi.chefs[0].state).toBe('idle');
         expect(sushi.cooks[0].g.arms[1].rotation.x).toBeCloseTo(-0.9);
     });

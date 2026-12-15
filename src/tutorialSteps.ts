@@ -32,18 +32,18 @@ let lost   = false;
 const STEPS: Step[] = [
     {
         id:    'fish', at:    () => at(PAD, PAD.r), say:   () => ['Stand here to fish', 'They get chopped into slices'],
-        done:  () => filletsInProgress() > 0 || pile.count2 > 0, known: played,
+        done:  () => filletsInProgress() > 0 || pile.totalCount > 0, known: played,
     },
     {
         id:    'pick', after: 'fish', at:    () => at(PILE, 1.45), say:   () => ['Pick up the fish slices'],
-        done:  () => player.back.count2 > 0, known: played,
+        done:  () => player.back.totalCount > 0, known: played,
     },
     {
         id:    'sell', after: 'pick', at:    () => at(C1.dropPos!, 1), say:   () => ['Drop them on the counter', 'Customers buy fish here'],
-        done:  () => C1.stock.count2 > 0 || C1.queue.some(customer => customer.hands.count2 > 0), known: played,
+        done:  () => C1.stock.totalCount > 0 || C1.queue.some(customer => customer.hands.totalCount > 0), known: played,
     },
     {
-        id:    'cash', after: 'sell', at:    () => (C1.cash.count2 ? at(C1.cashPos, 1.5) : null), say:   () => ['Collect the cash', 'Walk over it'],
+        id:    'cash', after: 'sell', at:    () => (C1.cash.totalCount ? at(C1.cashPos, 1.5) : null), say:   () => ['Collect the cash', 'Walk over it'],
         done:  () => wallet.money + wallet.inFlight > cash0, known: played,
     },
     {

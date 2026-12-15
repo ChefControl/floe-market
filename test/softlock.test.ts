@@ -29,11 +29,11 @@ describe('no way to get stuck', () =>
         expect(bags).toBe(6);
         expect(game.player.back.count('fish')).toBe(8); // a slice the kitchen couldn't take for each bag...
         game.run(1);
-        expect(pile.count2).toBe(6); // ...is back on the pile
+        expect(pile.totalCount).toBe(6); // ...is back on the pile
         game.placePlayer(RICE_DROP.x, RICE_DROP.z);
         game.run(1);
         expect(game.player.back.count('rice')).toBe(0);
-        expect(ricePot.count2 + game.restaurant.sushiStock().plates).toBeGreaterThan(bags - 2); // and the chefs are already on it
+        expect(ricePot.totalCount + game.restaurant.sushiStock().plates).toBeGreaterThan(bags - 2); // and the chefs are already on it
         game.runUntil(() => game.cashAt({ cash: game.restaurant.register }) > 0, 90);
     });
 
@@ -43,7 +43,7 @@ describe('no way to get stuck', () =>
         game.run(15.1);
         wade(game);
         expect(game.player.back.count('rice')).toBe(6);
-        expect(game.stations.pile.count2).toBe(game.stations.pile.cap);
+        expect(game.stations.pile.totalCount).toBe(game.stations.pile.cap);
     });
 
     it('keeps fish the kitchen could still take: harvesting fills the room in your arms', async () =>
@@ -71,7 +71,7 @@ describe('no way to get stuck', () =>
         TAKEOUT.maxQ = 0;
         sushi.spawnT = Infinity;
         game.run(30);
-        expect(TAKEOUT.stock.count2).toBe(4);
+        expect(TAKEOUT.stock.totalCount).toBe(4);
         expect(sushi.slots.filter(Boolean).length).toBeGreaterThan(8);
     });
 

@@ -380,7 +380,7 @@ export function postCustomers(dt: number)
 
         if (customer.g instanceof Person)
         {
-            animPerson({ person: customer.g, moving: customer.moving, dt, carrying: customer.hands.count2 > 0 });
+            animPerson({ person: customer.g, moving: customer.moving, dt, carrying: customer.hands.totalCount > 0 });
             customer.hands.layout(customer.h);
         }
         else

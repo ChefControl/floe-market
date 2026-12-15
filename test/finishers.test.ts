@@ -120,6 +120,9 @@ function play(who: Who, mv: FinishMove, cs: Case)
     };
 
     // its timings
+checkTiming();
+function checkTiming()
+{
     if (!(mv.lands > 0 && mv.lands <= mv.done))
     {
         say(0, `lands ${mv.lands} must be after 0 and by done ${mv.done}`);
@@ -134,6 +137,8 @@ function play(who: Who, mv: FinishMove, cs: Case)
     {
         say(0, `nameAt ${mv.nameAt} must be by lands`);
     }
+
+}
 
     const epic                                 = cs.slam === 2;
     const far                                 = epic ? 6.5 : 5.5;
@@ -233,6 +238,9 @@ function play(who: Who, mv: FinishMove, cs: Case)
         });
 
         // a hand that grips a belt is on it
+checkReach();
+function checkReach()
+{
         if (time < mv.done)
         {
             for (const [by, of, factor, what] of [[rikishiModel, rikishiModel2, frame2.grip, "the winner's hand on the loser's belt"], [rikishiModel2, rikishiModel, frame2.hold, "the loser's hand on the winner's belt"]] as const)
@@ -278,6 +286,7 @@ function play(who: Who, mv: FinishMove, cs: Case)
                 }
             }
         }
+}
 
         // the loser's down from when he lands to when the move's done
         if (time >= mv.lands + 1e-6 && time < mv.done)
@@ -291,6 +300,9 @@ function play(who: Who, mv: FinishMove, cs: Case)
         }
 
         // how far the two bodies are into each other (the bellies, the chests, the heads, as balls)
+checkOverlap();
+function checkOverlap()
+{
         if (time < mv.done)
         {
             const balls = (rikishiModel3: RikishiModel) => [[rikishiModel3.bellyAt, 0.36 * rikishiModel3.girth], [rikishiModel3.chestAt, 0.36 * rikishiModel3.item], [rikishiModel3.neck, 0.2]].map(([object, rad]) => ({ p: world(object as RikishiModel['neck']), r: (rad as number) * SIZE }));
@@ -311,6 +323,7 @@ function play(who: Who, mv: FinishMove, cs: Case)
                 }
             }
         }
+}
 
         last = now;
     }

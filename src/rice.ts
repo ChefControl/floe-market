@@ -406,7 +406,7 @@ point.h = 0;
             point.wait = 0;
         }
 
-        if (!point.back.hasRoom() || (point.back.count2 > 0 && point.wait > UPD_PORTER_POINT_WAIT_THRESHOLD && !fieldStack.items.length))
+        if (!point.back.hasRoom() || (point.back.totalCount > 0 && point.wait > UPD_PORTER_POINT_WAIT_THRESHOLD && !fieldStack.items.length))
         {
             point.state = 'toPot';
             point.path = TO_POT.slice();
@@ -425,7 +425,7 @@ advanceBack();
             ricePot.receive({ mesh: point.back.take()!, dur: 0.25, arc: 0.8 });
         }
 
-        if (point.back.count2 === 0)
+        if (point.back.totalCount === 0)
         {
             point.state = 'toStack';
             point.path = TO_STACK.slice();
@@ -435,7 +435,7 @@ advanceBack();
 
     ground(point);
     point.g.rotation.y = point.h;
-    animPerson({ person: point.g, moving: point.moving, dt, carrying: point.back.count2 > 0 });
+    animPerson({ person: point.g, moving: point.moving, dt, carrying: point.back.totalCount > 0 });
     point.back.layout(point.h);
 }
 
@@ -463,4 +463,4 @@ export function updRice(dt: number)
     }
 }
 
-export const riceInField = () => fieldStack.count2 + (porter ? porter.back.count2 : 0);
+export const riceInField = () => fieldStack.totalCount + (porter ? porter.back.totalCount : 0);

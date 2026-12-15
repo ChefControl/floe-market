@@ -238,9 +238,21 @@ export function doAct(worker2: Worker, st: Step): boolean
     const ing = st.k!;
     const ms = st.k ? fightState.current.lines[ing].m : [];
 
-    switch (st.act)
-    {
-        case 'pick': {
+function takeBowls()
+{
+            const count2 = Math.min(worker2.cap ?? ATTENDANT_BOWLS, fightState.current.counter.length, STALL_CAP - fightState.current.stall.length);
+
+            if (!count2)
+            {
+                return false;
+            }
+
+            worker2.carry = { k: 'bowl', bowls: fightState.current.counter.splice(0, count2) };
+
+            return true;
+        }
+function pickIngredients()
+{
             const makeMachine2 = () =>
 {
 const makeMachine = () =>
@@ -282,8 +294,9 @@ if (ing === 'mush')
 applyMush();
 
             return true;
-        }
-        case 'ledge': {
+}
+function stockLedge()
+{
             // (what doesn't fit on the ledge stays in their arms, for when there's room)
             if (!worker2.carry || worker2.carry.k === 'bowl')
             {
@@ -305,12 +318,9 @@ const put = Math.min(carried.n, LEDGE_CAP - fightState.current.pantry[ing]);
 applyPut();
 
             return true;
-        }
-        case 'bin':
-            worker2.carry = { k: ing, ready: false, n: st.n! };
-
-            return true;
-        case 'fill': {
+}
+function fillMachine()
+{
             const machine2 = ms[st.i!];
             machine2.coming = Math.max(0, machine2.coming - st.n!);
 
@@ -339,7 +349,22 @@ const put = Math.min(freeCount(ing, machine2), st.n!, carried.n);
 addPut();
 
             return true;
-        }
+}
+    switch (st.act)
+    {
+        case 'pick':
+return pickIngredients();
+
+        case 'ledge':
+return stockLedge();
+
+        case 'bin':
+            worker2.carry = { k: ing, ready: false, n: st.n! };
+
+            return true;
+        case 'fill':
+return fillMachine();
+
         case 'drop':
             worker2.carry = null;
 
@@ -349,18 +374,9 @@ addPut();
             worker2.cooking = worker2.role === 'cook' || worker2.stay ? Infinity : 3.5;
 
             return true;
-        case 'take': {
-            const count2 = Math.min(worker2.cap ?? ATTENDANT_BOWLS, fightState.current.counter.length, STALL_CAP - fightState.current.stall.length);
+        case 'take':
+return takeBowls();
 
-            if (!count2)
-            {
-                return false;
-            }
-
-            worker2.carry = { k: 'bowl', bowls: fightState.current.counter.splice(0, count2) };
-
-            return true;
-        }
         case 'stall':
             if (worker2.carry?.k === 'bowl')
             {
@@ -520,3 +536,5 @@ export function fightOver()
         on.bout('pay');
     }
 }
+
+

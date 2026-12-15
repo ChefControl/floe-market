@@ -145,7 +145,7 @@ export function toss(second: Bin)
 
 const TIP: TipContent = { name: 'Bin', desc: isTouch() ? "Tap Toss to throw away what you're carrying" : "Press E to throw away what you're carrying" };
 // The bin's tip, when the player's at one with something in their arms.
-export const binTip = (point: XZ) => (player.back.count2 && binAt(point) ? TIP : null);
+export const binTip = (point: XZ) => (player.back.totalCount && binAt(point) ? TIP : null);
 
 export function collideBins(point: XZ)
 {
@@ -193,7 +193,7 @@ export function updBins(dt: number)
     }
 
     const at    = player.held ? null : binAt(player.g.position);
-    const full = player.back.count2 > 0;
+    const full = player.back.totalCount > 0;
     btn.hidden = !(touch && at && full);
     // E pressed (not held: a held E is for buying, on a tile)
     const enabled = keyHeld('e');

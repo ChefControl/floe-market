@@ -330,7 +330,9 @@ export function modRow(mod2: (typeof MODS)[number], stageN: StageN)
         button.dataset.mod = mod2.id;
         button.disabled = cost === null || wallet.money < cost;
 
-        const chooseWhat = () =>
+        const applyMod2 = () =>
+{
+const chooseWhat = () =>
         {
             if (mod2.kind === 'speed')
             {
@@ -370,6 +372,8 @@ export function modRow(mod2: (typeof MODS)[number], stageN: StageN)
         };
 
         button.children[2].textContent = chooseTextContent4();
+};
+applyMod2();
 
         return button;
     }

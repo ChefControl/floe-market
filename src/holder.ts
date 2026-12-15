@@ -66,13 +66,13 @@ export class Holder
     {
         return this.inbound.length;
     }
-    get count2()
+    get totalCount()
     {
         return this.items.length + this.inbound.length;
     }
     hasRoom()
     {
-        return this.count2 < this.cap;
+        return this.totalCount < this.cap;
     }
 
     all()
@@ -82,7 +82,7 @@ export class Holder
 
     receive({ mesh, dur = 0.3, arc = 0.9, cb }: { mesh: Mesh; dur?: number; arc?: number; cb?: (mesh2: Mesh) => void })
     {
-        const idx = this.count2;
+        const idx = this.totalCount;
         this.inbound.push(mesh);
 
         if (!mesh.parent)

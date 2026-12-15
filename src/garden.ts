@@ -175,7 +175,7 @@ function hireWaiter(row: number)
     detail(plain, rimmed);
     const waiter: Waiter = {
         g:      person, row, h:      Math.PI, speed:  SPEED, moving: false, home, board,
-        tray:   new Holder(i => trayPos(waiter, i, waiter.tray.count2), TRAY), state:  'home', path:   [], waited: 0,
+        tray:   new Holder(i => trayPos(waiter, i, waiter.tray.totalCount), TRAY), state:  'home', path:   [], waited: 0,
     };
     waiters.push(waiter);
 
@@ -281,7 +281,7 @@ if (!waiter.moving)
 
         servingPass.layout();
 
-        if (waiter.tray.count2)
+        if (waiter.tray.totalCount)
         {
             waiter.waited += dt;
         }
@@ -347,7 +347,7 @@ addWaiter();
 
     waiter.g.position.y = groundY({ point: waiter.g.position });
     waiter.g.rotation.y = waiter.h;
-    const carrying = waiter.tray.count2 > 0;
+    const carrying = waiter.tray.totalCount > 0;
     animPerson({ person: waiter.g, moving: waiter.moving, dt, carrying });
 
     // the tray in both hands while it has plates on it, otherwise flat against their side
@@ -444,4 +444,4 @@ export function collideGarden(vector: Vector3)
     }
 }
 
-export const waiterPlates = () => waiters.reduce((total, waiter) => total + waiter.tray.count2, 0);
+export const waiterPlates = () => waiters.reduce((total, waiter) => total + waiter.tray.totalCount, 0);

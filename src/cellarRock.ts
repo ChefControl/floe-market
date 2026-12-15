@@ -541,7 +541,9 @@ const chooseEdge = () =>
 
             { let angle = a0;
 
-                for (let  i = 0; angle < a1 - 0.15; i++)
+                const drawRound = () =>
+{
+for (let  i = 0; angle < a1 - 0.15; i++)
                 {
                     const radius3 = hash2(Math.round(angle * 10) + i, Math.round(edge * 10) + 77);
                     const len    = Math.min(a1 - angle, 0.5 + radius3 * 0.4);
@@ -587,6 +589,8 @@ const ht          = 0.16 + radius3 * 0.06;
 };
 drawGeometry3();
                 }
+};
+drawRound();
             }
 };
 drawEdge();
