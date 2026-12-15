@@ -33,7 +33,7 @@ function parkingFee(hours: number)
 
 ## Where it applies
 
-New files follow all of it. The files listed in `layout-later.json` keep their old layout for now: don't restyle them, and don't add to the list. Everything else here holds for new code in every file. **Checked** means `npm run check` fails on it. **Fixed** means `npm run fix` also does it for you.
+All game and test files follow the rules below. Layout also applies to scripts. Vendored libraries stay untouched. **Checked** means `npm run check` fails on it. **Fixed** means `npm run fix` also does it for you.
 
 ## Layout (fixed)
 
