@@ -40,7 +40,11 @@ export function chatter()
             wait -= dt;
             let said = false;
 
-            while (wait <= 0 && at < text.length)
+            advanceIncludes();
+
+function advanceIncludes()
+{
+while (wait <= 0 && at < text.length)
             {
                 const ch    = text[at++];
                 const  next = text[at];
@@ -80,6 +84,7 @@ export function chatter()
                 since = 0;
                 said = true;
             }
+}
 
             return said;
         },

@@ -219,7 +219,11 @@ function render()
                 const word  = WORDS[String(value)];
                 const  icon = icons?.[String(value)];
 
-                if (icon)
+                applyButton();
+
+function applyButton()
+{
+if (icon)
                 {
                     button.className = icon[1] ? 'sw icon' : 'sw none';
                     button.innerHTML = icon[1] && svg(icon[1]);
@@ -241,6 +245,7 @@ function render()
                     button.style.background = hex(value as number);
                     button.setAttribute('aria-label', `${LABELS[factor]} ${i + 1}`);
                 }
+}
 
                 button.addEventListener('click', () => setLook({ [factor]: value }));
                 opts.append(button);

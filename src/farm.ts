@@ -266,7 +266,11 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
         second.addAll(pool.rock, at({ x: sx, y: 0, z: sz }));
         snow.addAll(pool.snow, at({ x: sx, y: 0, z: sz }));
         // a dry-stone wall holding the hill up over the top terrace, long grass on its cap and in its joints
-        const face       = at({ x: height.x1 + 0.055 - cx, y: 0, z: -cz });
+        applyFace();
+
+function applyFace()
+{
+const face       = at({ x: height.x1 + 0.055 - cx, y: 0, z: -cz });
         const  wall      = new Build();
         const  wallGreen = new Build();
 
@@ -288,8 +292,13 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
 
             tuft({ build: green, x: x - cx, y: hillHeight(height, x, z) - 0.02, z: z - cz, height: 0.24 + callback() * 0.2, callback });
         }
+}
 
-        for (let i = 0; i < FARM_STEP_COUNT; i++)
+        addRippling();
+
+function addRippling()
+{
+for (let i = 0; i < FARM_STEP_COUNT; i++)
         {
             const first    = 0.5 + callback() * 5.3;
             const  factor2 = shore(first) + 0.32 + callback() * 0.35;
@@ -319,6 +328,7 @@ const lanternGlow = apart(() => new MeshLambertMaterial({ color: 0xFFD9A0, emiss
         hi.add(wet, rippling, second.mesh(), glow.mesh({ cast: false, material: lanternGlow }), seasonLayer(snow.mesh({ cast: false }), SNOWY), green.mesh({ cast: false, material: grass }));
         hill.add(hi);
         detail(hillLo, hi);
+}
     }, dice(0x5911));
 }
 
@@ -483,7 +493,11 @@ function mouth()
         const  uv: number[]  = [];
         const  idx: number[] = [];
 
-        for (let i = 0; i <= count; i++)
+        addMouth();
+
+function addMouth()
+{
+for (let i = 0; i <= count; i++)
         {
             // it flares like a funnel: slowly at first, then wider
             const factor2 = i / count;
@@ -497,6 +511,7 @@ function mouth()
                 idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
             }
         }
+}
 
         const geo = new BufferGeometry();
         geo.setAttribute('position', new Float32BufferAttribute(pos, 3));

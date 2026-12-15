@@ -127,12 +127,18 @@ export function cellarWork(point: XZ, dt: number)
 
     const here = machineHere(point);
 
-    if (here)
+    placePlayer2();
+
+function placePlayer2()
+{
+if (here)
     {
         const { k } = here;
         const take  = mayPick({ inside: true });
 
-        for (const i of machinesNear(point, here))
+        const placeBack = () =>
+{
+for (const i of machinesNear(point, here))
         {
             const fight = currentFight().lines[k].m[i];
 
@@ -159,6 +165,8 @@ export function cellarWork(point: XZ, dt: number)
                 pick();
             }
         }
+};
+placeBack();
 
         if (k !== 'mush')
         {
@@ -187,8 +195,13 @@ export function cellarWork(point: XZ, dt: number)
 
         playerAtPot(dt);
     }
+}
 
-    if (!currentFight().slide && mayPick({ inside: at(point, COUNTER_PAD) }))
+    placePlayer();
+
+function placePlayer()
+{
+if (!currentFight().slide && mayPick({ inside: at(point, COUNTER_PAD) }))
     {
         while (player.tPick <= 0 && currentFight().counter.length && (back.hasRoom() || binSpare()))
         {
@@ -227,6 +240,7 @@ export function cellarWork(point: XZ, dt: number)
     {
         player.tDrop = 0;
     }
+}
 }
 
 export function stowCarried()
@@ -288,7 +302,11 @@ export function cellarTip(point: XZ): TipContent | null
         return { name: `${machineKind.name} ${i + 1} ${ICON[k]}`, desc: `${ready} ready${k === 'mush' ? '' : ` · ${going} in`} · ${machineKind.cap} per ${machineKind.time} s` };
     }
 
-    if (at(point, POT_PAD))
+    return finishBonus();
+
+function finishBonus()
+{
+if (at(point, POT_PAD))
     {
         const ledge = inPot().map(ing2 => `${ICON[ing2]} ${currentFight().pantry[ing2]}/${PER_BATCH}`).join(' · ');
         const show  = currentFight().bonus.t > 0 ? ` · 🔥 +${currentFight().bonus.pct}%` : '';
@@ -312,4 +330,5 @@ export function cellarTip(point: XZ): TipContent | null
     }
 
     return null;
+}
 }

@@ -180,7 +180,11 @@ function sakuFace(context: CanvasRenderingContext2D, width: number, height: numb
     context.lineWidth = 2.5;
     context.lineCap = 'round';
 
-    for (let x = -20; x < width + 20; x += 16)
+    drawQuadraticCurveTo();
+
+function drawQuadraticCurveTo()
+{
+for (let x = -20; x < width + 20; x += 16)
     {
         context.beginPath();
         context.moveTo(x, height * 0.24);
@@ -188,6 +192,7 @@ function sakuFace(context: CanvasRenderingContext2D, width: number, height: numb
         context.quadraticCurveTo(x + 6, height * 0.8, x - 2, height);
         context.stroke();
     }
+}
 
     context.fillStyle = 'rgba(242,214,178,.8)';
     context.fillRect(0, height * 0.15, width, height * 0.06);
@@ -378,7 +383,11 @@ function cutTop(): TopCut
     const  pts: number[] = [0, 0];
     const  first         = [0];
 
-    for (let row2 = 1; row2 <= CUT_RINGS; row2++)
+    addPts();
+
+function addPts()
+{
+for (let row2 = 1; row2 <= CUT_RINGS; row2++)
     {
         first.push(pts.length / 2);
 
@@ -405,6 +414,7 @@ function cutTop(): TopCut
             pts.push(Math.cos(angle2) * rad, Math.sin(angle2) * rad);
         }
     }
+}
 
     const tri: number[] = [];
 
@@ -444,12 +454,17 @@ function cutTop(): TopCut
     join({ a0: first[CUT_RINGS + 1], model: FOAM_N, b0: first[CUT_RINGS + 2], count: FOAM_N });
     const mid = new Float32Array(tri.length / 3 * 2);
 
-    for (let time = 0; time < tri.length / 3; time++)
+    applyTri();
+
+function applyTri()
+{
+for (let time = 0; time < tri.length / 3; time++)
     {
         const [first2, second, color2] = [tri[time * 3], tri[time * 3 + 1], tri[time * 3 + 2]];
         mid[time * 2] = (pts[first2 * 2] + pts[second * 2] + pts[color2 * 2]) / 3;
         mid[time * 2 + 1] = (pts[first2 * 2 + 1] + pts[second * 2 + 1] + pts[color2 * 2 + 1]) / 3;
     }
+}
 
     return { pts: new Float32Array(pts), tri: new Uint16Array(tri), mid, foamFrom, h: new Float32Array(pts.length / 2) };
 }
@@ -647,7 +662,11 @@ function updStew(dt: number)
         h[index] = stewH(POT.x + pts[index * 2], POT.z + pts[index * 2 + 1]);
     }
 
-    for (let time = 0; time < tri.length / 3; time++)
+    placeEnd22();
+
+function placeEnd22()
+{
+for (let time = 0; time < tri.length / 3; time++)
     {
         let factor = 1;
 
@@ -706,9 +725,14 @@ function updStew(dt: number)
         bit.o.position.set(x, STEW_Y + stewH(x, z) + y, z);
         bit.o.rotation.set(bit.tip * 0.5 * factor2 * (1 - end2.rise), bit.a * 0.6, bit.tip * 0.3 * factor2 * (1 - end2.rise));
     });
+}
 
     // patches of fat on top, drifting, and going round with the stew
-    for (const mesh2 of values.fat)
+    placeProgress();
+
+function placeProgress()
+{
+for (const mesh2 of values.fat)
     {
         const progress = mesh2.userData as { a: number; r: number; v: number };
         progress.a += (end2.whirl * 1.7 * (1.3 - progress.r / BROTH_R) + progress.v) * dt;
@@ -747,6 +771,7 @@ function updStew(dt: number)
         end2.puff = 0.45 - lv * 0.3;
         steamFx(effectOrigin.set(POT.x, STEW_Y + 0.1, POT.z), lv > UPD_STEW_LV_THRESHOLD ? 3 : 1);
     }
+}
 
     if (!stirring)
     {
@@ -857,7 +882,11 @@ function piece({ cut2, index: i, len, distance, fish, at }: { cut2: Cut; index: 
     let y       = 0.066;
     let  top    = 0.104;
 
-    if (cut2 === 'cabbage')
+    addCabbage();
+
+function addCabbage()
+{
+if (cut2 === 'cabbage')
     {
         add(group, mesh({ geo: rbox({ width: len - 0.004, height: 0.06, depth: distance, radius: 0.02 }), material: cabbageRib, x: 0, y: -0.019, z: 0, cast: true }));
         add(group, mesh({ geo: rbox({ width: len - 0.002, height: 0.034, depth: distance * 0.94, radius: 0.015 }), material: cabbageLeaf, x: 0, y: 0.026, z: -0.004, cast: true }));
@@ -888,6 +917,7 @@ function piece({ cut2, index: i, len, distance, fish, at }: { cut2: Cut; index: 
     {
         add(group, mesh({ geo: rbox({ width: len, height: 0.07, depth: distance, radius: 0.012 }), material: fish(at, len), x: 0, y: 0, z: 0, cast: true }));
     }
+}
 
     group.userData = { k: cut2, y, top };
 
@@ -915,7 +945,11 @@ function build(): Set
     // the row: the cabbage, the carrot and the tofu, then the block of tuna, end to end, a gold line over each cut
     const row = add(group, new Group());
 
-    const { tex } = canvasTex(256, 64, sakuFace);
+    return finishFinishPieces();
+
+function finishFinishPieces()
+{
+const { tex } = canvasTex(256, 64, sakuFace);
     const  side   = new MeshLambertMaterial({ color: 0x7A4626 });
     const  front  = new MeshLambertMaterial({ color: 0x8A4E2C });
     const block   = ROW[3].lens.reduce((total2, left2) => total2 + left2, 0);
@@ -930,7 +964,11 @@ function build(): Set
         return [side, side, new MeshLambertMaterial({ map: canvasTexture }), side, front, side];
     };
 
-    const pieces = PIECES.map(point =>
+    return finishPieces();
+
+function finishPieces()
+{
+const pieces = PIECES.map(point =>
     {
         const radius  = ROW[point.item];
         const  group2 = add(row, piece({ cut2: radius.k, index: point.n, len: point.len, distance: radius.d, fish, at: radius.lens.slice(0, point.n).reduce((total2, left2) => total2 + left2, 0) }));
@@ -978,7 +1016,11 @@ function build(): Set
     add(soy, mesh({ geo: new CylinderGeometry(0.055, 0.06, 0.2, 12), material: 0x3A1E14, x: 0, y: 0, z: 0, cast: true }));
     add(soy, mesh({ geo: new CylinderGeometry(0.025, 0.045, 0.06, 10), material: 0x3A1E14, x: 0, y: 0.13, z: 0 }));
     add(soy, mesh({ geo: new CylinderGeometry(0.03, 0.03, 0.04, 10), material: 0xC0392B, x: 0, y: 0.18, z: 0 }));
-    add(soy, mesh({ geo: new CylinderGeometry(0.0565, 0.0605, 0.08, 12), material: 0xF4EEDF, x: 0, y: 0.0, z: 0 }));
+    return finishHandle();
+
+function finishHandle()
+{
+add(soy, mesh({ geo: new CylinderGeometry(0.0565, 0.0605, 0.08, 12), material: 0xF4EEDF, x: 0, y: 0.0, z: 0 }));
     const miso = new Group();
     add(miso, mesh({ geo: new CylinderGeometry(0.1, 0.09, 0.09, 14), material: 0xB5844A, x: 0, y: 0, z: 0, cast: true }));
     add(miso, mesh({ geo: new CylinderGeometry(0.092, 0.092, 0.01, 14), material: 0xC98A3C, x: 0, y: 0.04, z: 0 }));
@@ -1008,7 +1050,11 @@ function build(): Set
     const  patch: number[] = [0, 0, 0];
     const  fan: number[]   = [];
 
-    for (let index2 = 0; index2 < BUILD_PATCH_COUNT; index2++)
+    return finishDisc();
+
+function finishDisc()
+{
+for (let index2 = 0; index2 < BUILD_PATCH_COUNT; index2++)
     {
         const angle   = (index2 + (edge() - 0.5) * 0.5) / 6 * Math.PI * 2;
         const  radius = 0.7 + edge() * 0.5;
@@ -1055,6 +1101,10 @@ function build(): Set
     group.visible = false;
 
     return { g: group, knife, row, pieces, guides, target, shakers, ladle, bubbles, mush, rice, broth, fat, hand, dots };
+}
+}
+}
+}
 }
 
 // ---------- the steps ----------
@@ -1217,7 +1267,11 @@ function cutStep(values: Set, got: number[]): Step
 
         const at = V(knifeX, BOARD.y + 0.12, BOARD.z);
 
-        if (err >= RAGGED)
+        return finishBest();
+
+function finishBest()
+{
+if (err >= RAGGED)
         {
             callout({ text: 'Miss', at: SAY, score: 0 });
 
@@ -1262,6 +1316,7 @@ function cutStep(values: Set, got: number[]): Step
         chipsFx(at);
         shake.t = 0.12;
         values.guides[best.j].visible = false;
+}
     }
 
     return {
@@ -1371,7 +1426,11 @@ function throwStep(values: Set, cut: number[], got: number[]): Step
     // Where it'll land, while it's aimed (anywhere on the stew's level, in the pot or not).
     let aimAt: Vector3 | null = null;
 
-    const REST = V(BOARD.x + 0.32, BOARD.y + 0.031, BOARD.z + 0.04);
+    return finishRest();
+
+function finishRest()
+{
+const REST = V(BOARD.x + 0.32, BOARD.y + 0.031, BOARD.z + 0.04);
 
     function cutPieces(): Hand[]
     {
@@ -1597,7 +1656,11 @@ function throwStep(values: Set, cut: number[], got: number[]): Step
         {
             time += dt;
 
-            if (st === 'hop' && !hops.some(x => hands[i].parts.includes(x.o)))
+            placeFly();
+
+function placeFly()
+{
+if (st === 'hop' && !hops.some(x => hands[i].parts.includes(x.o)))
             {
                 grab();
             }
@@ -1630,6 +1693,7 @@ function throwStep(values: Set, cut: number[], got: number[]): Step
             {
                 values.hand.position.y = REST.y + Math.abs(Math.sin(time * 5)) * 0.03;
             }
+}
 
             // while it's aimed, the dotted arc it'll fly along, from where it's held to where it'll land
             aimArc({ vector: drag && aimAt ? values.hand.position : null, second: drag ? aimAt : null, time, inPot: !!aimAt && Math.hypot(aimAt.x - POT.x, aimAt.z - POT.z) < STEW_R });
@@ -1709,6 +1773,7 @@ function throwStep(values: Set, cut: number[], got: number[]): Step
     };
 
     return this_;
+}
 }
 
 interface Season { name: string; color: number; size: number; c: number; level: number; score: number | null }
@@ -1822,9 +1887,13 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step
             group.rotation.z = tilt * 2.3;
             group.position.y = HANG.y + tilt * 0.08;
 
-            if (st === 'pour')
+            const addPour = () =>
+{
+if (st === 'pour')
             {
-                held += dt;
+                const addMouth = () =>
+{
+held += dt;
                 season2.level = Math.min(1, season2.level + (0.16 + 0.6 * held) * dt);
                 const mouth = effectOrigin.set(0, 0.13, 0).applyEuler(group.rotation).add(group.position);
                 pourFx({ at: mouth, color: season2.color, count: season2.name === 'Salt' ? 3 : 2, size: season2.size });
@@ -1841,6 +1910,8 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step
                 {
                     stop();
                 }
+};
+addMouth();
             }
             else if (st === 'wait' && (wait -= dt) <= 0)
             {
@@ -1864,6 +1935,8 @@ function seasonStep(values: Set, got: number[], lines: number[]): Step
                     show();
                 }
             }
+};
+addPour();
 
             if (!this.done)
             {
@@ -1958,7 +2031,11 @@ function stirStep(values: Set, got: number[]): Step
             const  color2 = band();
             const  ok     = Math.abs(lv - color2) < STIR_BAND;
 
-            if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok)
+            placeEnd2();
+
+function placeEnd2()
+{
+if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok)
             {
                 got[1] += dt;
             }
@@ -2001,6 +2078,7 @@ function stirStep(values: Set, got: number[]): Step
                 wake = 0.12;
                 wave({ x: lx, z: lz, first2: 0.004 + lv * 0.008 });
             }
+}
 
             if (time >= STIR_GRACE + STIR_S)
             {
@@ -2201,7 +2279,11 @@ export function startShow()
         object.rotation.set(0, 0, 0);
     });
 
-    for (const object of [values.mush, values.rice])
+    addRun();
+
+function addRun()
+{
+for (const object of [values.mush, values.rice])
     {
         object.visible = false;
         object.rotation.set(0, Number(object.userData.ry), 0);
@@ -2219,7 +2301,11 @@ export function startShow()
     const  run  = was ?? freshRun();
     const  got2 = run.got;
     Object.assign(end2, { whirl: 0, swirl: 0, boil: 0.15, dye: null, rise: run.step > START_SHOW_RUN_STEP_LIMIT ? 1 : clamp((got2[3]?.[0] ?? 0) / (STIR_GRACE + STIR_S) * 1.4, 0, 1) });
-    seasoned([0, 1, 2].map(j => (j < got2[2].length ? run.lines[j] : 0)), end2.was);
+    addSteps();
+
+function addSteps()
+{
+seasoned([0, 1, 2].map(j => (j < got2[2].length ? run.lines[j] : 0)), end2.was);
     end2.now.copy(end2.was);
     stirring = false;
     const steps = [cutStep(values, got2[0]), throwStep(values, got2[0], got2[1]), seasonStep(values, got2[2], run.lines), stirStep(values, got2[3])];
@@ -2267,7 +2353,11 @@ export function startShow()
     player.g.visible = false;
 
     // (what's in their arms too: it stands in the scene, not on them, right in front of the board)
-    for (const mesh2 of player.back.all())
+    addSofar();
+
+function addSofar()
+{
+for (const mesh2 of player.back.all())
     {
         if (mesh2.visible)
         {
@@ -2294,6 +2384,9 @@ export function startShow()
     boil(null);
     scoreboard();
     potMusic({ play: true });
+}
+}
+}
 
     return true;
 }
@@ -2459,13 +2552,18 @@ export function updShow(dt: number)
 
     if (state.phase === 'in')
     {
-        showCam.k = Math.min(1, state.t / 0.5);
+        const showState = state;
+const advanceState2 = () =>
+{
+showCam.k = Math.min(1, showState.t / 0.5);
 
-        if (state.t >= UPD_SHOW_STATE_T_THRESHOLD)
+        if (showState.t >= UPD_SHOW_STATE_T_THRESHOLD)
         {
-            state.phase = 'intro';
-            state.t = 0;
+            showState.phase = 'intro';
+            showState.t = 0;
         }
+};
+advanceState2();
 
         return;
     }
@@ -2485,36 +2583,41 @@ export function updShow(dt: number)
     showCam.k = 1;
     const st = state.steps[state.i];
 
-    if (state.phase === 'banner' && state.t > UPD_SHOW_STATE_T_THRESHOLD_2)
+    const showState = state;
+advanceState();
+
+function advanceState()
+{
+if (showState.phase === 'banner' && showState.t > UPD_SHOW_STATE_T_THRESHOLD_2)
     {
-        state.phase = 'play';
-        state.t = 0;
+        showState.phase = 'play';
+        showState.t = 0;
 
         if (pressed && st.hold)
         {
-            state.downSent = true;
+            showState.downSent = true;
             st.down?.(viewSize.w / 2, viewSize.h / 2);
         }
     }
-    else if (state.phase === 'play')
+    else if (showState.phase === 'play')
     {
         st.update(dt);
 
         if (st.done)
         {
-            state.phase = 'after';
-            state.t = 0;
-            state.run.step = state.i + 1;
+            showState.phase = 'after';
+            showState.t = 0;
+            showState.run.step = showState.i + 1;
             scoreboard();
         }
     }
-    else if (state.phase === 'after' && state.t > UPD_SHOW_STATE_T_THRESHOLD_3)
+    else if (showState.phase === 'after' && showState.t > UPD_SHOW_STATE_T_THRESHOLD_3)
     {
-        state.i++;
+        showState.i++;
 
-        if (state.i >= state.steps.length)
+        if (showState.i >= showState.steps.length)
         {
-            state.i = state.steps.length - 1;
+            showState.i = showState.steps.length - 1;
             finish();
         }
         else
@@ -2522,6 +2625,7 @@ export function updShow(dt: number)
             begin();
         }
     }
+}
 }
 
 export const showShake = () => (shake.t > 0 ? shake.t * 0.08 : 0);

@@ -172,7 +172,9 @@ export function bubble(parent: Object3D, width = 2.6)
             tip.project(camera);
             const vector = at.clone().project(camera);
 
-            if (vector.z > 1)
+            const finishPlaceEnabled = () =>
+{
+if (vector.z > 1)
             {
                 return;
             }
@@ -186,7 +188,9 @@ export function bubble(parent: Object3D, width = 2.6)
             // (out from under another one already up this frame: above it if there's room, else below)
             placed.delete(self);
 
-            for (const object of hiddenBy(self) || !radius.close ? [] : placed.values())
+            const placeEnabled = () =>
+{
+for (const object of hiddenBy(self) || !radius.close ? [] : placed.values())
             {
                 if (Math.abs(cx - object.x) >= hx + object.hx || Math.abs(cy - object.y) >= hy + object.hy)
                 {
@@ -223,6 +227,10 @@ export function bubble(parent: Object3D, width = 2.6)
                     redraw(this.text);
                 }
             }
+};
+placeEnabled();
+};
+return finishPlaceEnabled();
         },
 
         hush()
@@ -260,7 +268,11 @@ function draw({ context, text, tail = 0, tailUp = false }: { context: CanvasRend
         context.lineTo(x + 18, height2 - 36);
     }
 
-    context.fill();
+    drawLines();
+
+function drawLines()
+{
+context.fill();
     context.font = `800 ${WORDS}px ${FONT}`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -289,4 +301,5 @@ function draw({ context, text, tail = 0, tailUp = false }: { context: CanvasRend
     context.scale(factor, factor);
     lines.forEach((label2, i) => context.fillText(label2, 0, i * 38));
     context.restore();
+}
 }

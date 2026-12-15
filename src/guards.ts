@@ -47,7 +47,11 @@ export function brute(count: 0 | 1)
         first.rotation.set(-0.9, 0, -scale2 * 0.62);
     }
 
-    const head2 = hood.head;
+    addMouth();
+
+function addMouth()
+{
+const head2 = hood.head;
     // the head: long, the snout forward over a wide flat mouth, pale underneath
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.2, z: -0.02, cast: true })).scale.set(0.19, 0.21, 0.21);
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.245, z: 0.15, cast: true })).scale.set(0.125, 0.1, 0.19);
@@ -58,7 +62,11 @@ export function brute(count: 0 | 1)
     mouth.scale.set(1, 0.95, 1);
     const teeth: Part[] = [];
 
-    for (let index = 0; index < BRUTE_TEETH_COUNT; index++)
+    addWrap();
+
+function addWrap()
+{
+for (let index = 0; index < BRUTE_TEETH_COUNT; index++)
     {
         const angle = -0.95 + 1.9 * index / 8;
         const  x    = Math.sin(angle) * 0.148;
@@ -96,6 +104,7 @@ export function brute(count: 0 | 1)
             gill.rotation.z = scale5 * 0.15;
         }
     }
+}
 
     // the dorsal fin, up off the back of the head and swept back
     const fin = put(head2, mesh({ geo: G.cone, material: SKIN, x: 0, y: 0.44, z: -0.1, cast: true }));
@@ -116,6 +125,7 @@ export function brute(count: 0 | 1)
         const wire = new CatmullRomCurve3([new Vector3(0.205, 0.22, 0.01), new Vector3(0.22, 0.13, -0.03), new Vector3(0.2, 0.05, -0.06), new Vector3(0.17, -0.02, -0.08)]);
         put(head2, mesh({ geo: new TubeGeometry(wire, 12, 0.005, 5, false), material: 0xD8DCE0, x: 0, y: 0, z: 0 }));
     }
+}
 
     return hood;
 }

@@ -64,7 +64,7 @@ let  reed: PeriodicWave;
 function mix()
 {
     const audio = audioContext()!;
-    level = audio.createGain();
+    const output = level = audio.createGain();
     level.gain.value = 0;
     const lp = audio.createBiquadFilter();
     lp.type = 'lowpass';
@@ -73,14 +73,18 @@ function mix()
     level.connect(lp);
     lp.connect(buses.music);
     dry = audio.createGain();
-    dry.connect(level);
+    dry.connect(output);
     wet = audio.createGain();
     wet.connect(dry);
     const room   = audio.createConvolver();
     const  count = Math.floor(audio.sampleRate * 3);
     const  ir    = audio.createBuffer(2, count, audio.sampleRate);
 
-    for (let index = 0; index < 2; index++)
+    applySend();
+
+function applySend()
+{
+for (let index = 0; index < 2; index++)
     {
         const values = ir.getChannelData(index);
 
@@ -95,7 +99,7 @@ function mix()
     send.gain.value = 0.4;
     wet.connect(send);
     send.connect(room);
-    room.connect(level);
+    room.connect(output);
 
     // soft waveforms with only their first few harmonics: a plain sawtooth clicks at its peaks
     const wave = (height: number[]) =>
@@ -112,6 +116,7 @@ function mix()
 
     saw = wave([1, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6, 1 / 7, 1 / 8]);
     reed = wave([1, 0.5, 0.33, 0.18, 0.2, 0.08, 0.1, 0.04]);
+}
 }
 
 const into = (room = true): Partial<ToneVoice> => ({ bus: 'music', out: room ? wet : dry });
@@ -188,7 +193,11 @@ export function playKorki(i: number, time: number)
     const  hero  = bar >= HERO_BAR_LIMIT;
     const factor = bar >= FACTOR_BAR_LIMIT ? 1.15 : 1;
 
-    if (!hero)
+    applyFelt();
+
+function applyFelt()
+{
+if (!hero)
     {
     // the felt piano alone: the bass note, the two rocking notes, a soft pad from the second half
         if (scale === 0)
@@ -214,7 +223,9 @@ export function playKorki(i: number, time: number)
     }
     else
     {
-        if (scale === 0)
+        const applyChord = () =>
+{
+if (scale === 0)
         {
             for (const tone3 of chord.tones)
             {
@@ -249,6 +260,8 @@ export function playKorki(i: number, time: number)
         {
             snare(time, 0.022 * factor);
         }
+};
+applyChord();
 
         // a little ruff into the next bar
         if (scale === PLAY_KORKI_SCALE_VALUE_3)
@@ -257,6 +270,7 @@ export function playKorki(i: number, time: number)
             snare(time + entry / 2, 0.014 * factor);
         }
     }
+}
 
     for (const [on, model, len] of TUNE[bar])
     {

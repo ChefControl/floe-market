@@ -263,7 +263,11 @@ export function reach({ rikishiModel, index: i, target, factor }: { rikishiModel
     let  wz: number;
     let  stretch = 1;
 
-    if (want <= UPPER + FORE - 0.02)
+    placeWrap();
+
+function placeWrap()
+{
+if (want <= UPPER + FORE - 0.02)
     {
     // in reach: the elbow from the distance, |w|² = UPPER² + FORE² + 2·UPPER·FORE·cos(e + FORE_D)
         const ce = (want * want - UPPER * UPPER - FORE * FORE) / (2 * UPPER * FORE);
@@ -292,6 +296,7 @@ export function reach({ rikishiModel, index: i, target, factor }: { rikishiModel
     start.sh.rotation.set(x0 + wrap(-ax - x0) * factor, 0, z0 + wrap(z - z0) * factor);
     start.el.rotation.x = e0 + (-entry - e0) * factor;
     start.sh.scale.set(1, 1 + (stretch - 1) * factor, 1);
+}
 }
 
 export const beltPoints = (rikishiModel: RikishiModel) =>
@@ -352,7 +357,11 @@ export function grip(by: RikishiModel, of: RikishiModel, factor: number | [numbe
     const  base = by.spine.rotation.x;
     const below = (object: { at: Vector3; sh: Vector3 }) => by.worldToLocal(object.at.clone()).y < by.worldToLocal(object.sh.clone()).y;
 
-    for (let index = 0; index < GRIP_STEP_COUNT; index++)
+    placeSpine();
+
+function placeSpine()
+{
+for (let index = 0; index < GRIP_STEP_COUNT; index++)
     {
         const short = Math.max(...height.map((object, i) => (ks[i] > 0 && below(object) ? object.d - arm : 0)));
 
@@ -373,6 +382,7 @@ export function grip(by: RikishiModel, of: RikishiModel, factor: number | [numbe
 
         height = h2;
     }
+}
 
     // (and he doesn't straighten in a blink when he needn't lean any more: he comes up over a few frames)
     const lean = by.spine.rotation.x - base;
@@ -532,7 +542,11 @@ export function aftermath({ context, progress, len, We, Le, front = false }: { c
     }
 
     // then back to their marks, the bow, the prize, the corners
-    const value = 1.7 + (progress - UP) * (5.3 / Math.max(0.6, len - UP));
+    applyApplyAt2();
+
+function applyApplyAt2()
+{
+const value = 1.7 + (progress - UP) * (5.3 / Math.max(0.6, len - UP));
     const W1    = { ...at2, p: STAND };
     const  L1   = { ...at3, p: STAND };
     const wm    = (context.w ? -1 : 1) * MARK;
@@ -542,7 +556,11 @@ export function aftermath({ context, progress, len, We, Le, front = false }: { c
     at2.p = STAND;
     at3.p = STAND;
 
-    if (value < AFTERMATH_VALUE_THRESHOLD)
+    applyAt2();
+
+function applyAt2()
+{
+if (value < AFTERMATH_VALUE_THRESHOLD)
     {
         walkTo({ at2, from: W1, x: wm, z: 0, factor: seg(value, 1.7, 2.9), crab: crabW });
         walkTo({ at2: at3, from: L1, x: lm, z: 0, factor: seg(value, 2.0, 3.2), crab: crabL });
@@ -570,7 +588,9 @@ export function aftermath({ context, progress, len, We, Le, front = false }: { c
     }
     else
     {
-        at2.x = wm;
+        const applyChop = () =>
+{
+at2.x = wm;
         at2.z = at3.z = 0;
         at2.yaw = face(context.w);
         const u2     = value - 4.1;
@@ -584,7 +604,11 @@ export function aftermath({ context, progress, len, We, Le, front = false }: { c
         }
 
         walkTo({ at2: at3, from: { ...at3, x: lm, z: 0 }, x: lc, z: 0, factor: clamp01(u2 / 1.4), crab: crabL });
+};
+applyChop();
     }
+}
+}
 
     return [at2, at3];
 }

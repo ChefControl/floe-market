@@ -164,7 +164,11 @@ export function migrate(raw: unknown): SaveData
         return result;
     };
 
-    const base = {
+    return finishRecord();
+
+function finishRecord()
+{
+const base = {
         v:           VERSION,
         savedAt:     num(record.savedAt),
         reviews:     collectFilter().map(Math.round).slice(-WINDOW),
@@ -234,6 +238,7 @@ export function migrate(raw: unknown): SaveData
         c1:    num(record.c1), c1c:   num(record.c1c), c2:    num(record.c2), c2c:   num(record.c2c),
     };
 }
+}
 
 let lastSeen: string | null = null;
 
@@ -277,7 +282,11 @@ export function save()
     // (down in the cellar, everything carried is the cellar's: raw rice and fish from its bins too)
     const hands = Object.fromEntries(HANDS.map(factor => [factor, 0])) as Hands;
 
-    if (level.down)
+    drawRice();
+
+function drawRice()
+{
+if (level.down)
     {
         for (const mesh of carried)
         {
@@ -338,6 +347,7 @@ export function save()
     {
         lastSeen = raw;
     }
+}
 
     if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0))
     {
@@ -403,7 +413,9 @@ export function load()
     wallet.money = saveData.money;
     wallet.best = saveData.best;
 
-    if (saveData.look)
+    const applySaveData2 = () =>
+{
+if (saveData.look)
     {
         setLook(saveData.look);
     }
@@ -415,7 +427,9 @@ export function load()
     saveData.reviews.forEach(addReview);
 
     // In the game's order, so the stage-up is in place before stage 2's upgrades.
-    for (const tile of tiles)
+    const applyApplySaveData = () =>
+{
+for (const tile of tiles)
     {
         const object = saveData.tiles.find(x => x.id === tile.id);
 
@@ -442,7 +456,9 @@ export function load()
     fill(player.back, saveData.backRice, newRice);
     let riceLeft = 0;
 
-    if (sushi.built)
+    const applySaveData = () =>
+{
+if (sushi.built)
     {
 
         const extraPlates = loadPlates(saveData.plates);
@@ -481,14 +497,20 @@ export function load()
     {
         keepStage3();
     }
+};
+applySaveData();
 
     loadOffer(saveData.fugu);
     front.till = saveData.till ?? 0;
+};
+applyApplySaveData();
 
     if (stage.n === LOAD_STAGE_N_VALUE)
     {
         loadRing(saveData);
     }
+};
+applySaveData2();
 
     if (saveData.till === null && stage.n === LOAD_STAGE_N_VALUE && !currentFight().boughtOut)
     {

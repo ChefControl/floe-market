@@ -87,7 +87,11 @@ function draw(who: Who): string | null
     model.apply(pose(), 0);
     scene.updateMatrixWorld(true);
 
-    boxOf(model.neck);
+    placeBox();
+
+function placeBox()
+{
+boxOf(model.neck);
     const [lo, hi] = FACE[who] ?? [0, 1];
     const  y0      = box.min.y;
     const  height2 = box.max.y - y0;
@@ -100,6 +104,7 @@ function draw(who: Who): string | null
     const  far = tall / 2 / Math.tan((cam.fov / 2) * Math.PI / 180) + size.z / 2;
     at.y += tall * LIFT;
     cam.position.copy(at).addScaledVector(fwd, far);
+}
     cam.lookAt(at);
     cam.updateProjectionMatrix();
     // (cleared to nothing, so the face sits on whatever colour the UI gives it)
@@ -107,7 +112,11 @@ function draw(who: Who): string | null
     const  alpha   = renderer.getClearAlpha();
     const  shadows = renderer.shadowMap.enabled;
     renderer.setRenderTarget(target);
-    renderer.setClearAlpha(0);
+    return finishCanvas();
+
+function finishCanvas()
+{
+renderer.setClearAlpha(0);
     renderer.shadowMap.enabled = false;
     renderer.clear();
     renderer.render(scene, cam);
@@ -137,6 +146,7 @@ function draw(who: Who): string | null
     context.putImageData(img, 0, 0);
 
     return canvas.toDataURL('image/png');
+}
 }
 
 export function portrait(who: Who): string | null

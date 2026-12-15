@@ -371,7 +371,9 @@ const looTiles = tiling(256, 256, (context, width2, height) =>
             context.fillStyle = chooseFillStyle();
             context.fillRect(x * time, y * time, time, time);
 
-            if (!gone)
+            const drawHash3 = () =>
+{
+if (!gone)
             {
                 context.fillStyle = 'rgba(70,60,40,.10)';
                 context.fillRect(x * time + time * hash(i + 9) * 0.5, y * time + time * hash(i + 3) * 0.5, time * 0.5, time * 0.4);
@@ -388,6 +390,8 @@ const looTiles = tiling(256, 256, (context, width2, height) =>
                 context.lineTo(x * time + time * hash(i + 5), y * time + time);
                 context.stroke();
             }
+};
+drawHash3();
         }
     }
 
@@ -595,7 +599,11 @@ function stoneWall()
     const edge  = mat(0x3A3530);
 
     // the stone either side of the gate, each under its rail
-    for (const [a0, a1] of [[x0, gx - gw / 2], [gx + gw / 2, x1]])
+    addPrep();
+
+function addPrep()
+{
+for (const [a0, a1] of [[x0, gx - gw / 2], [gx + gw / 2, x1]])
     {
         const tex = stone().tex.clone();
         tex.repeat.set((a1 - a0) / 2, WALL / 2);
@@ -630,6 +638,7 @@ function stoneWall()
         const left = add(point, mesh({ geo: new TorusGeometry(0.05, 0.016, 5, 10), material: 0x8A8F96, x: gx - 0.3 + i * 0.086, y: CY + 1.2 - Math.sin((i / 7) * Math.PI) * 0.08, z: z + 0.14 }));
         left.rotation.y = i % 2 ? Math.PI / 2 : 0;
     }
+}
 
     box({ parent: point, color: 0xC9A23A, x: gx, y: CY + 0.98, z: z + 0.17, sx: 0.22, sy: 0.22, sz: 0.08 });
     box({ parent: point, color: 0x1B1A1E, x: gx, y: CY + 0.95, z: z + 0.215, sx: 0.03, sy: 0.07, sz: 0.01, cast: false });
@@ -703,7 +712,11 @@ function officeWall()
     // the wainscot, its panels, the rail over it, the skirting, and the cornice
     box({ parent: cellar, color: 0x3E2418, x: mid, y: CY + 0.55, z: z + 0.04, sx: len, sy: 1.1, sz: 0.24 });
 
-    for (let x = x0 + 0.45; x < x1 - 0.2; x += 0.9)
+    drawPicture();
+
+function drawPicture()
+{
+for (let x = x0 + 0.45; x < x1 - 0.2; x += 0.9)
     {
         box({ parent: cellar, color: 0x4E2E1E, x, y: CY + 0.55, z: z + 0.17, sx: 0.7, sy: 0.75, sz: 0.02, cast: false });
     }
@@ -742,7 +755,11 @@ function officeWall()
         context.strokeStyle = '#B8862E';
         context.lineWidth = 4;
 
-        for (let i = 0; i < DRAW_STEP_COUNT; i++)
+        drawBeginPath4();
+
+function drawBeginPath4()
+{
+for (let i = 0; i < DRAW_STEP_COUNT; i++)
         {
             const angle = (i / 12) * Math.PI * 2;
             context.beginPath();
@@ -759,6 +776,7 @@ function officeWall()
             context.arc(width2 / 2 + scale2 * width2 * 0.1, height2 * 0.43, 6, 0, Math.PI * 2);
             context.fill();
         }
+}
 
         context.strokeStyle = '#F2D06B';
         context.lineWidth = 5;
@@ -802,6 +820,7 @@ function officeWall()
 
     box({ parent: cellar, color: 0x1B1A1E, x: OFFICE.x - 2.3, y: CY + 2.77, z: z + 0.19, sx: 0.03, sy: 0.18, sz: 0.01, cast: false });
     box({ parent: cellar, color: 0x1B1A1E, x: OFFICE.x - 2.24, y: CY + 2.7, z: z + 0.19, sx: 0.13, sy: 0.03, sz: 0.01, cast: false });
+}
 
     // brass wall lamps, each a glowing shade on a bracket
     for (const x of [OFFICE.x - 1.0, OFFICE.x + 1.0])
@@ -851,7 +870,11 @@ function denWall(radius: Rect, side: Side)
     const  at     = line(radius, side, off);
     stands(radius, side, off);
 
-    for (const [a0, a1] of spans(radius, side))
+    addParts2();
+
+function addParts2()
+{
+for (const [a0, a1] of spans(radius, side))
     {
         const tall    = side === 'n' || ((radius === LOANS || radius === VIP || radius === CARDS) && side === 'w');
         const  height = tall ? DEN_TALL : WALL;
@@ -878,7 +901,9 @@ function denWall(radius: Rect, side: Side)
             }
         }
 
-        if (radius === DEN && side === 's')
+        const addParts = () =>
+{
+if (radius === DEN && side === 's')
         {
             box({ parent: parts.den, color: glow(0xFFA8D0, 0xFF2E86), x: mid, y: CY + WALL + 0.1, z: at, sx: len - 0.5, sy: 0.035, sz: 0.035, cast: false });
         }
@@ -908,7 +933,10 @@ function denWall(radius: Rect, side: Side)
                 add(parts.den, mesh({ geo: G.cyl, material: 0x262E33, x, y: CY + WALL + 0.11, z, cast: false })).scale.set(0.02, 0.06, 0.02);
             }
         }
+};
+addParts();
     }
+}
 }
 
 // The lamps on the club's low walls (made when it's built, not as the game loads).
@@ -929,14 +957,22 @@ later(() =>
     wall({ radius: ARENA, side: 's' });
     officeWall();
     wall({ radius: OFFICE_ROOM, side: 'w', off: 0.3 });
-    wall({ radius: OFFICE_ROOM, side: 'e', off: 0.3 });
+    applyWall3();
+
+function applyWall3()
+{
+wall({ radius: OFFICE_ROOM, side: 'e', off: 0.3 });
     wall({ radius: LANDING, side: 'n', off: 0.3 });
     wall({ radius: LANDING, side: 'w', off: 0.3 });
     wall({ radius: LANDING, side: 'e', off: 0.3 });
     wall({ radius: KITCHEN, side: 'n', off: 0.3 });
     wall({ radius: KITCHEN, side: 'w', off: 0.3 });
     wall({ radius: KITCHEN, side: 'e', off: 0.3 });
-    wall({ radius: KITCHEN, side: 's', off: 0.3 });
+    applyWall2();
+
+function applyWall2()
+{
+wall({ radius: KITCHEN, side: 's', off: 0.3 });
     // the cookware shop, through the hearth room's south wall
     floor({ radius: CRAFT, tex: boards() });
     wall({ radius: CRAFT, side: 'w', off: 0.3 });
@@ -958,7 +994,11 @@ later(() =>
         bars({ object: parts.grow, x: (time.x0 + time.x1) / 2, z: PREP.z0 - 0.4, width: time.x1 - time.x0 + 0.1, height: 1.75, open: Math.PI / 2 - 0.15 });
     }
 
-    floor({ radius: GROW, tex: earth(), pad: 0.3, parent: parts.grow });
+    applyWall();
+
+function applyWall()
+{
+floor({ radius: GROW, tex: earth(), pad: 0.3, parent: parts.grow });
     tallWall(GROW, 'n', parts.grow);
     wall({ radius: GROW, side: 'e', off: 0.1, parent: parts.grow });
 
@@ -988,6 +1028,7 @@ later(() =>
     {
         denWall(DEN, side);
     }
+}
 
     // Harry's office, through the club's west wall (the club's wall between them)
     floor({ radius: LOANS, tex: parquet(), pad: 0.3, parent: parts.den });
@@ -996,6 +1037,7 @@ later(() =>
     {
         denWall(LOANS, side);
     }
+}
 
     // Tommy's card room, through the club's west wall south of the office (the club's wall and the office's between)
     floor({ radius: CARDS, tex: denBoards(), pad: 0.3, parent: parts.den });
@@ -1004,11 +1046,16 @@ later(() =>
     {
         denWall(CARDS, side);
     }
+}
 
     // Eddie's room, through the club's south wall (the club's wall between them)
     floor({ radius: VIP, tex: parquet(), pad: 0.3, parent: parts.den });
 
-    for (const side of ['w', 'e', 's'] as const)
+    applyArena();
+
+function applyArena()
+{
+for (const side of ['w', 'e', 's'] as const)
     {
         denWall(VIP, side);
     }
@@ -1047,6 +1094,7 @@ later(() =>
         put({ object: 0.05, y: FRAME_H, first2: time2.at, so: 0.2, sy: 0.2, sa: winner + 0.4, color: WOOD_DARK, cast: true });
         west ? lantern({ parent: cellar, x: edge + 0.2, y: CY + 2.75, z: time2.at, red: true }) : lantern({ parent: cellar, x: time2.at, y: CY + 2.75, z: edge + 0.2, red: true });
     }
+}
 });
 
 export const GROUND = { cut: WALL + 0.06, bank: TALL - 0.02 };
@@ -1075,7 +1123,11 @@ const dirt = tiling(256, 256, (context, width2, height) =>
         }
     };
 
-    for (let i = 0; i < DIRT_STEP_COUNT; i++)
+    drawHash2();
+
+function drawHash2()
+{
+for (let i = 0; i < DIRT_STEP_COUNT; i++)
     {
         context.fillStyle = i % 3 ? 'rgba(18,13,10,.22)' : 'rgba(120,104,88,.12)';
         const x       = hash(i) * width2;
@@ -1110,6 +1162,7 @@ const dirt = tiling(256, 256, (context, width2, height) =>
             context.stroke();
         });
     }
+}
 
     // chips of stone: angular, lit on top, each with its shadow
     for (let i = 0; i < DIRT_STEP_COUNT_4; i++)
@@ -1239,7 +1292,11 @@ later(() =>
         return distance2;
     };
 
-    const fromRoom = (x: number, z: number) => nearest(holes, x, z);
+    drawOnce();
+
+function drawOnce()
+{
+const fromRoom = (x: number, z: number) => nearest(holes, x, z);
     const fromBank = (x: number, z: number) => nearest(banks, x, z);
 
     const once = (callback: (x: number, z: number) => number) =>
@@ -1325,7 +1382,11 @@ later(() =>
     const  FAN   = [-48, -36, -24, -12, 0, 12, 24, 36, 48].map(first2 => yaw + first2 * Math.PI / 180);
     const seen   = new Map<number, number>();
 
-    const before = (x: number, z: number) =>
+    drawShading();
+
+function drawShading()
+{
+const before = (x: number, z: number) =>
     {
         const key = Math.round(x * 100) * 100003 + Math.round(z * 100);
         let time  = seen.get(key);
@@ -1467,7 +1528,11 @@ later(() =>
 
     const hiddenSheets = new Map(secrets.map(secret2 => [secret2, sheet({ inGrow: true })]));
 
-    const far     = sheet();
+    drawKerb();
+
+function drawKerb()
+{
+const far     = sheet();
     const  lit2   = sheet({ inGrow: false, denFound: true });
     const  dark2  = sheet();
     const nearDen = (x: number, z: number) => nearest(den, x, z) < DARK + 0.5;
@@ -1490,11 +1555,17 @@ later(() =>
         },
     };
 
-    for (let i = 0; i < xs.length - 1; i++)
+    const rocks = makeRocks();
+
+function makeRocks()
+{
+for (let i = 0; i < xs.length - 1; i++)
     {
         for (let j = 0; j < zs.length - 1; j++)
         {
-            const x       = (xs[i] + xs[i + 1]) / 2;
+            const applyOpen = () =>
+{
+const x       = (xs[i] + xs[i + 1]) / 2;
             const  z      = (zs[j] + zs[j + 1]) / 2;
             const  height = top(x, z);
             const  scale2 = height === null ? secretAt(x, z) : null;
@@ -1533,12 +1604,18 @@ later(() =>
                     open.face({ onX, at, a0, a1, y0: 0, y1: h2, scale: -1 });
                 }
             }
+};
+applyOpen();
         }
     }
 
     const stones: BufferGeometry[] = [];
 
-    for (let x = bb.x0 - 4; x <= bb.x1 + 4; x += 0.9)
+    drawRound2();
+
+function drawRound2()
+{
+for (let x = bb.x0 - 4; x <= bb.x1 + 4; x += 0.9)
     {
         for (let z = bb.z0 - 4; z <= bb.z1 + 4; z += 0.9)
         {
@@ -1570,10 +1647,15 @@ later(() =>
         add(cellar, new Mesh(mergeGeometries(stones), new MeshBasicMaterial({ color: 0x5A5047, vertexColors: true })));
         stones.forEach(geometry2 => geometry2.dispose());
     }
+}
 
     const crags: BufferGeometry[] = [];
 
-    for (let x = bb.x0 - 2; x <= bb.x1 + FRONT; x += 1.5)
+    drawRound3();
+
+function drawRound3()
+{
+for (let x = bb.x0 - 2; x <= bb.x1 + FRONT; x += 1.5)
     {
         for (let z = bb.z0; z <= bb.z1 + FRONT; z += 1.5)
         {
@@ -1596,7 +1678,9 @@ later(() =>
                 continue;
             }
 
-            const geometry2 = new IcosahedronGeometry(1, 1);
+            const drawFactor3 = () =>
+{
+const geometry2 = new IcosahedronGeometry(1, 1);
             const point     = geometry2.attributes.position;
 
             for (let i = 0; i < point.count; i++)
@@ -1614,11 +1698,16 @@ later(() =>
             geometry2.setAttribute('color', new Float32BufferAttribute(new Array<number>(point.count * 3).fill(factor3), 3));
             bake(geometry2);
             crags.push(geometry2);
+};
+drawFactor3();
         }
     }
+}
 
     const rocks = add(cellar, new Mesh(mergeGeometries(crags), new MeshBasicMaterial({ map: dirt().tex, vertexColors: true })));
     crags.forEach(geometry3 => geometry3.dispose());
+return rocks;
+}
 
     const kerbs = new Map<Object3D, BufferGeometry[]>([[cellar, []], [parts.grow, []], [parts.den, []], [parts.denHidden, []]]);
 
@@ -1646,7 +1735,9 @@ later(() =>
             const alongX  = side === 'n' || side === 's';
             const  scale3 = side === 'n' || side === 'w' ? -1 : 1;
 
-            const chooseEdge = () =>
+            const drawEdge = () =>
+{
+const chooseEdge = () =>
             {
                 if (side === 'n')
                 {
@@ -1706,7 +1797,9 @@ later(() =>
                         continue;
                     }
 
-                    const ht          = 0.16 + radius3 * 0.06;
+                    const drawGeometry3 = () =>
+{
+const ht          = 0.16 + radius3 * 0.06;
                     const  [cx, cz]   = at((b0 + b1) / 2, (o0 + o1) / 2);
                     const boxGeometry = alongX ? new BoxGeometry(b1 - b0, ht, o1 - o0 - scale3 * 0.03 * radius3) : new BoxGeometry(o1 - o0, ht, b1 - b0);
                     const geometry3   = boxGeometry.toNonIndexed();
@@ -1715,8 +1808,12 @@ later(() =>
                     geometry3.setAttribute('color', new Float32BufferAttribute(new Array<number>(geometry3.attributes.position.count * 3).fill(0.7 + 0.25 * hash2(i, Math.round(edge * 10))), 3));
                     bake(geometry3);
                     into.push(geometry3);
+};
+drawGeometry3();
                 }
             }
+};
+drawEdge();
         }
     }
 
@@ -1730,6 +1827,9 @@ later(() =>
     });
     const [hidden, denHidden] = secrets.map(secret2 => hiddenSheets.get(secret2)!.mesh(secret2.shut));
     Object.assign(ground, { open: far.mesh(cellar), nearDen: lit2.mesh(parts.den), nearDenShut: dark2.mesh(parts.denHidden), hidden, denHidden, rocks, kerb, growKerb, denKerb, shutKerb });
+}
+}
+}
 });
 
 const acrossX = (time: (typeof DOORS)[number]) => !Object.values(ROOMS).some(radius => Math.abs(radius.x1 - time.x0) < ACROSS_X_THRESHOLD || Math.abs(radius.x0 - time.x1) < ACROSS_X_THRESHOLD);
@@ -1880,7 +1980,11 @@ later(() => quietly(() =>
     const  baleGeo = new CylinderGeometry(0.15, 0.15, BALE_LEN, 10);
     const  band    = new TorusGeometry(0.152, 0.022, 4, 12);
 
-    for (let side = 0; side < CELLAR_SIDE_LIMIT; side++)
+    addBeam();
+
+function addBeam()
+{
+for (let side = 0; side < CELLAR_SIDE_LIMIT; side++)
     {
         const angle = (side * Math.PI) / 2;
         const  nx   = Math.cos(angle);
@@ -1909,7 +2013,11 @@ later(() => quietly(() =>
     }
 
     // the hawser: two strands twisted round each other, round the ring
-    for (const ph of [0, Math.PI])
+    addAddPosts();
+
+function addAddPosts()
+{
+for (const ph of [0, Math.PI])
     {
         const pts = Array.from({ length: 480 }, (_, i) =>
         {
@@ -1944,7 +2052,11 @@ later(() => quietly(() =>
 
     const color2 = RING_HALF - 0.55;
     const  lip   = new TorusGeometry(1, 0.1, 5, 16);
-    build.add({ geo: tube({ top: 0.2, bottom: 0.17, height: 0.32, sides: 12 }), color: 0x8A9096, x: color2, y: right + 0.16, z: -color2 });
+    addPosts();
+
+function addPosts()
+{
+build.add({ geo: tube({ top: 0.2, bottom: 0.17, height: 0.32, sides: 12 }), color: 0x8A9096, x: color2, y: right + 0.16, z: -color2 });
     thin.add({ geo: lip, color: 0x9AA0A6, x: color2, y: right + 0.32, z: -color2, rot: [Math.PI / 2, 0, 0], scale: 0.2 });
     thin.add({ geo: tube({ top: 0.185, bottom: 0.185, height: 0.02, sides: 12 }), color: 0xF4F1EA, x: color2, y: right + 0.322, z: -color2 });
     thin.add({ geo: K.dome, color: 0xF4F1EA, x: color2, y: right + 0.33, z: -color2, rot: null, scale: [0.15, 0.05, 0.15] });
@@ -1980,6 +2092,7 @@ later(() => quietly(() =>
         });
         thin.add({ geo: new TubeGeometry(new CatmullRomCurve3(pts), 16, 0.022, 4), color: 0x9AA0A6, x: 0, y: 0, z: 0 });
     }
+}
 
     // the dish lamp, on its chain, over the middle
     build.add({ geo: new ConeGeometry(0.75, 0.45, 24, 1, true), color: 0x3D5A45, x: 0, y: 5.75, z: 0 });
@@ -1987,11 +2100,13 @@ later(() => quietly(() =>
     add(group, build.mesh({ cast: true }));
     add(group, thin.mesh({ cast: false }));
     add(group, mesh({ geo: G.sphere, material: LANTERN_PAPER, x: 0, y: 5.57, z: 0 })).scale.setScalar(0.16);
+}
     // (the dish's inside, dark, so it reads as a dish from below the rim)
     add(group, mesh({ geo: new ConeGeometry(0.74, 0.44, 24, 1, true), material: new MeshLambertMaterial({ color: 0x24302A, side: BackSide }), x: 0, y: 5.75, z: 0 }));
     const beam = add(group, mesh({ geo: new ConeGeometry(3.3, 5.5, 32, 1, true), material: new MeshBasicMaterial({ color: 0xFFE2A0, transparent: true, opacity: 0.045, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }) }));
     beam.position.y = 5.55 - 2.75;
     beam.renderOrder = 2;
+}
     // the dirt on top: Mr. Fugu's name sprayed in a corner, a chalk puffer in another, the tallies, scuffs and stones
     const dirt = canvasTex(512, 512, (cx, width2, height2) =>
     {
@@ -2013,7 +2128,11 @@ later(() => quietly(() =>
 
         cx.fillStyle = 'rgba(30,18,8,.25)';
 
-        for (let i = 0; i < DIRT_STEP_COUNT_5; i++)
+        drawRnd();
+
+function drawRnd()
+{
+for (let i = 0; i < DIRT_STEP_COUNT_5; i++)
         {
             cx.beginPath();
             cx.ellipse(rnd(i * 3) * width2, rnd(i * 7) * height2, 6 + rnd(i) * 14, 4 + rnd(i + 1) * 8, rnd(i + 2) * 3, 0, Math.PI * 2);
@@ -2039,8 +2158,13 @@ later(() => quietly(() =>
         cx.beginPath();
         cx.arc(width2 * 0.16, height2 * 0.16, 22, 0, Math.PI * 2);
         cx.stroke();
+}
 
-        for (let i = 0; i < DIRT_STEP_COUNT_7; i++)
+        drawBeginPath5();
+
+function drawBeginPath5()
+{
+for (let i = 0; i < DIRT_STEP_COUNT_7; i++)
         {
             const angle2 = (i / 8) * Math.PI * 2;
             cx.beginPath();
@@ -2061,6 +2185,7 @@ later(() => quietly(() =>
             cx.lineTo(x + (i % 5 === DIRT_THRESHOLD_VALUE ? -36 : 0), y + 22);
             cx.stroke();
         }
+}
     });
     const top = add(group, new Mesh(new PlaneGeometry(RING_HALF * 2 - 0.24, RING_HALF * 2 - 0.24), new MeshLambertMaterial({ map: dirt.tex })));
     top.rotation.x = -Math.PI / 2;
@@ -2142,7 +2267,9 @@ function stand({ group, part, along, a0, a1, wall, out, from, tiers, gap }: { gr
         const  mid     = (a0 + a1) / 2;
         const [cx, cz] = along === 'x' ? [mid, at] : [at, mid];
 
-        if (group)
+        const applyBenchTop = () =>
+{
+if (group)
         {
             box({ parent: group, color: i % 2 ? 0x6E4A33 : 0x7A5238, x: cx, y: CY + height / 2, z: cz, sx: along === 'x' ? len : 0.85, sy: height, sz: along === 'x' ? 0.85 : len });
             // the boards nailed over the crates: a seam along the top, and one along the face towards the ring
@@ -2158,6 +2285,8 @@ function stand({ group, part, along, a0, a1, wall, out, from, tiers, gap }: { gr
                 box({ parent: group, color: WOOD_DARK, x: bx, y: CY + height / 2, z: bz, sx: along === 'x' ? 0.6 : 0.02, sy: height - 0.02, sz: along === 'x' ? 0.02 : 0.6, cast: false });
             }
         }
+};
+applyBenchTop();
 
         const chooseFace = () =>
         {
@@ -2333,7 +2462,11 @@ const rikishi: Panel = ({ context, x, y, width: width2, height }) =>
     context.fillRect(cx - radius * 0.15, cy - radius * 1.1, radius * 0.08, radius * 0.05);
     context.fillRect(cx + radius * 0.07, cy - radius * 1.1, radius * 0.08, radius * 0.05);
     context.fillStyle = '#2B3A67';
-    context.fillRect(cx - radius, cy + radius * 0.35, radius * 2, radius * 0.32);
+    drawRound();
+
+function drawRound()
+{
+context.fillRect(cx - radius, cy + radius * 0.35, radius * 2, radius * 0.32);
     context.strokeStyle = SKIN;
     context.lineCap = 'round';
     context.lineWidth = radius * 0.36;
@@ -2350,6 +2483,7 @@ const rikishi: Panel = ({ context, x, y, width: width2, height }) =>
         context.lineTo(cx + scale2 * radius * 1.45, cy + radius * 0.25);
         context.stroke();
     }
+}
 };
 
 const puffer: Panel = ({ context, x, y, width: width2, height }) =>
@@ -2360,7 +2494,11 @@ const puffer: Panel = ({ context, x, y, width: width2, height }) =>
     const  SKIN   = '#F2D27A';
     context.fillStyle = SKIN;
 
-    for (let i = 0; i < PUFFER_STEP_COUNT; i++)
+    drawBeginPath3();
+
+function drawBeginPath3()
+{
+for (let i = 0; i < PUFFER_STEP_COUNT; i++)
     {
         const angle = (i / 18) * Math.PI * 2;
         context.beginPath();
@@ -2382,6 +2520,7 @@ const puffer: Panel = ({ context, x, y, width: width2, height }) =>
     context.moveTo(cx + radius * 0.95, cy);
     context.lineTo(cx + radius * 1.55, cy - radius * 0.45);
     context.lineTo(cx + radius * 1.55, cy + radius * 0.45);
+}
     context.fill();
     context.fillStyle = '#1E1612';
     context.fillRect(cx - radius * 0.75, cy - radius * 0.35, radius * 0.6, radius * 0.22);
@@ -2406,7 +2545,11 @@ const steaming: Panel = ({ context, x, y, width: width2, height }) =>
     context.lineWidth = 5;
     context.lineCap = 'round';
 
-    for (const dx of [-0.4, 0, 0.4])
+    drawBeginPath2();
+
+function drawBeginPath2()
+{
+for (const dx of [-0.4, 0, 0.4])
     {
         context.beginPath();
         context.moveTo(cx + dx * radius, cy - radius * 0.55);
@@ -2421,6 +2564,7 @@ const steaming: Panel = ({ context, x, y, width: width2, height }) =>
     context.fillStyle = '#A8322D';
     context.beginPath();
     context.moveTo(cx - radius * 1.2, cy - radius * 0.3);
+}
     context.quadraticCurveTo(cx, cy + radius * 1.2, cx + radius * 1.2, cy - radius * 0.3);
     context.fill();
     context.fillStyle = '#6FAF4F';
@@ -2473,7 +2617,11 @@ later(() =>
 {
     const { x0, x1, z0, z1, d, top: TOP } = BAR;
     const  group                          = add(cellar, new Group());
-    const  plaster                        = mat(0xD9C3A0);
+    addPainted();
+
+function addPainted()
+{
+const  plaster                        = mat(0xD9C3A0);
     const  rim                            = mat(0xC9A97A);
     const painted                         = (panels: Panel[], len: number) => new MeshLambertMaterial({ map: fresco(Math.round(330 * len), 300, panels).tex });
 
@@ -2506,7 +2654,9 @@ later(() =>
     {
         const loser   = z1 - FLAP.z0;
         const  height = TOP - 0.1;
-        const  lid    = add(group, new Group());
+        const addLid = () =>
+{
+const  lid    = add(group, new Group());
         lid.position.set(x0 + d / 2, CY + TOP - 0.065, FLAP.z0);
         const tw    = d + 0.08;
         const  slab = add(lid, new Mesh(new BoxGeometry(tw, 0.07, loser - 0.02), [rim, rim, new MeshLambertMaterial({ map: woodTop({ width: tw, distance2: loser, alongZ: true }).tex }), rim, rim, rim]));
@@ -2536,6 +2686,8 @@ later(() =>
 
         flap.door = door;
         moving.push(lid, door);
+};
+addLid();
     }
 
     // boards on the floor inside, out to the walls
@@ -2550,13 +2702,22 @@ later(() =>
             box({ parent: group, color: i % 2 ? 0x7A5638 : 0x6E4C30, x: Math.min(x + 0.11, ARENA.x1 + 0.09), y: CY + 0.004, z: (fz0 + fz1) / 2, sx: 0.22, sy: 0.004, sz: fz1 - fz0, cast: false }).receiveShadow = true;
         }
     }
+}
 
-    const POLE    = 2.7;
+    drawBar();
+
+function drawBar()
+{
+const POLE    = 2.7;
     const  SEG    = POLE / 3;
     const  vector = [compute(x0 + 0.08, 0, z0 + 0.08), compute(x1 - 0.14, 0, z0 + 0.08), compute(x1 - 0.14, 0, z1 - 0.12), compute(x0 + 0.08, 0, z1 - 0.12)];
     const group2  = add(group, barFrame);
 
-    for (const point of vector)
+    addLit();
+
+function addLit()
+{
+for (const point of vector)
     {
         for (let index2 = 0; index2 < CELLAR_SCALE_COUNT_2; index2++)
         {
@@ -2592,6 +2753,7 @@ later(() =>
     add(group2, new Mesh(mergeGeometries(lit.red), LANTERN_RED));
     add(group2, new Mesh(mergeGeometries(lit.paper), LANTERN_PAPER));
     lit.red.concat(lit.paper).forEach(second => second.dispose());
+}
     const bar = add(group2, mesh({ geo: G.cyl, material: 0x7E9446, x: (x0 + x1) / 2, y: CY + POLE - 0.04, z: z0 + 0.08 }));
     bar.scale.set(0.05, x1 - x0 - 0.1, 0.05);
     bar.rotation.z = Math.PI / 2;
@@ -2615,6 +2777,7 @@ later(() =>
     });
     const edge = mat(WOOD_DARK);
     add(group2, new Mesh(new BoxGeometry(1.1, 0.41, 0.04), [edge, edge, edge, edge, new MeshBasicMaterial({ map: name.tex }), edge])).position.set((x0 + x1) / 2, CY + POLE + 0.2, z0 + 0.1);
+}
     // a short indigo curtain in the doorway from the hearth room, a white crest on its middle strip, like the landing's
     const time  = DOORS.find(object => object.a === 'kitchen' && object.b === 'arena')!;
     const  span = time.z1 - time.z0 + 0.6;
@@ -2837,7 +3000,11 @@ later(() =>
     // the ledge along its front, where each ingredient waits in its own tray
     box({ parent: group, color: 0x5E3B2C, x: 0, y: height.h * 0.75, z: height.d / 2 + 0.3, sx: height.w - 0.2, sy: 0.06, sz: 0.6 });
 
-    for (const dx of [-0.7, 0, 0.7])
+    addEmber();
+
+function addEmber()
+{
+for (const dx of [-0.7, 0, 0.7])
     {
         box({ parent: group, color: 0x3E2A20, x: dx, y: height.h * 0.75 + 0.04, z: height.d / 2 + 0.3, sx: 0.6, sy: 0.03, sz: 0.5, cast: false });
     }
@@ -2863,6 +3030,7 @@ later(() =>
     {
         add(group, mesh({ geo: G.sphere, material: 0x8FC46A, x, y: 1.02, z: back, cast: true })).scale.set(0.15, 0.13, 0.15);
     }
+}
 });
 
 export const potStew = new MeshLambertMaterial({ color: 0xC9803A });
@@ -2878,7 +3046,9 @@ export const potMesh = (() =>
     add(group, mesh({ geo: new CylinderGeometry(0.62, 0.62, 0.02, 20), material: 0x1C1C20, x: 0, y: y + 0.03, z: 0 }));
     add(group, mesh({ geo: new TorusGeometry(0.85, 0.06, 6, 24), material: 0x3E3E44, x: 0, y: y + 0.56, z: 0 })).rotation.x = Math.PI / 2;
 
-    for (const scale2 of [-1, 1])
+    const addLadle = () =>
+{
+for (const scale2 of [-1, 1])
     {
         add(group, mesh({ geo: new TorusGeometry(0.12, 0.035, 5, 10), material: 0x3E3E44, x: scale2 * 0.92, y: y + 0.44, z: 0 })).rotation.y = Math.PI / 2;
     }
@@ -2910,6 +3080,8 @@ export const potMesh = (() =>
     ladle.name = 'potLadle';
     add(ladle, mesh({ geo: G.rope, material: WOOD, x: 0, y: 0.5, z: 0 })).scale.set(1.3, 1.1, 1.3);
     add(ladle, mesh({ geo: G.sphere, material: 0x9AA4AC, x: 0, y: -0.02, z: 0 })).scale.set(0.13, 0.07, 0.13);
+};
+addLadle();
 
     return group;
 })();
@@ -3014,7 +3186,11 @@ function spout(parent: Object3D, x: number, y: number)
 later(() =>
 {
 
-    for (const factor of ['rice', 'fish'] as const)
+    addChute2();
+
+function addChute2()
+{
+for (const factor of ['rice', 'fish'] as const)
     {
         const group = add(cellar, new Group());
         group.position.set(LIFTS[factor].x, CY, LIFTS[factor].z);
@@ -3023,7 +3199,9 @@ later(() =>
         const  distance2 = 0.85;
         const  loser     = LIFT_LOOP;
 
-        for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+        const addLoser = () =>
+{
+for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
         {
             box({ parent: group, color: WOOD_DARK, x: x * winner / 2, y: LIFT_H / 2, z: z * distance2 / 2, sx: 0.12, sy: LIFT_H, sz: 0.12 });
         }
@@ -3063,6 +3241,8 @@ later(() =>
                 wheel.rotation.z = Math.PI / 2;
             }
         }
+};
+addLoser();
 
         // a lamp on its front post, lighting the trays coming down
         lantern({ parent: group, x: winner / 2 + 0.05, y: 2.7, z: distance2 / 2 + 0.05, red: false });
@@ -3074,11 +3254,15 @@ later(() =>
         ch.position.set((CHUTE.from + CHUTE.to) / 2, CY + (CHUTE.y0 + CHUTE.y1) / 2, z);
         ch.rotation.z = Math.atan2(CHUTE.y0 - CHUTE.y1, run);
         // (in its own space: x along it, up the slope; y up off the bed's top; z across)
-        box({ parent: ch, color: WOOD_DARK, x: 0, y: -0.045, z: 0, sx: len, sy: 0.03, sz: 0.46 });
+        const addAddChute = () =>
+{
+box({ parent: ch, color: WOOD_DARK, x: 0, y: -0.045, z: 0, sx: len, sy: 0.03, sz: 0.46 });
         [-0.15, 0, 0.15].forEach((dz, i) => box({ parent: ch, color: i % 2 ? CEDAR_DARK : CEDAR, x: 0, y: -0.015, z: dz, sx: len, sy: 0.03, sz: 0.145 }));
         box({ parent: ch, color: WOOD_DARK, x: len / 2 - 0.02, y: 0.03, z: 0, sx: 0.04, sy: 0.12, sz: 0.44 });
 
-        for (const scale4 of [-1, 1])
+        const addChute = () =>
+{
+for (const scale4 of [-1, 1])
         {
             box({ parent: ch, color: WOOD_DARK, x: 0, y: 0.03, z: scale4 * 0.235, sx: len, sy: 0.12, sz: 0.03 });
             const pole = add(ch, mesh({ geo: G.cyl, material: BAMBOO, x: 0, y: 0.115, z: scale4 * 0.235 }));
@@ -3111,14 +3295,20 @@ later(() =>
             box({ parent: cellar, color: WOOD_DARK, x, y: CY + height - 0.03, z, sx: 0.08, sy: 0.06, sz: 0.52 });
             box({ parent: cellar, color: WOOD, x, y: CY + 0.28, z, sx: 0.04, sy: 0.05, sz: 0.4 });
         }
+};
+addChute();
 
-        const st = add(cellar, new Group());
+        const addRice = () =>
+{
+const st = add(cellar, new Group());
         st.position.set(STORES[factor].x, CY, z);
 
         if (factor === 'rice')
         {
             const R0       = 0.4;
-            const  R1      = 0.44;
+            const addRandom2 = () =>
+{
+const  R1      = 0.44;
             const  Y0      = 0.1;
             const  height2 = 0.72;
             const  random2 = (y: number) => R0 + (R1 - R0) * (y - Y0) / height2;
@@ -3152,6 +3342,8 @@ later(() =>
 
             inkBoard({ parent: st, ch: '米', y: 0.44, z: random2(0.44) + 0.03 });
             spout(st, -random2(0.76), 0.76);
+};
+addRandom2();
         }
         else
         {
@@ -3194,7 +3386,9 @@ later(() =>
                 add(st, mesh({ geo: G.sphere, material: j % 3 ? ICE : SALT, x, y: 0.12, z: zz })).scale.set(0.06 - (j % 2) * 0.015, 0.035, 0.05);
             }
 
-            const end2 = 0.76;
+            const addEnd2 = () =>
+{
+const end2 = 0.76;
             const  Y0  = 0.13;
             box({ parent: st, color: 0x2A1E17, x: 0, y: Y0 + 0.32, z: 0, sx: end2 - 0.06, sy: 0.62, sz: end2 - 0.06, cast: false });
 
@@ -3230,7 +3424,11 @@ later(() =>
 
             inkBoard({ parent: st, ch: '魚', y: 0.42, z: end2 / 2 + 0.03 });
             spout(st, -end2 / 2, 0.72);
+};
+addEnd2();
         }
+};
+addRice();
 
         const tray = add(cellar, new Group());
         tray.position.set(BINS[factor].x, CY, z);
@@ -3260,11 +3458,18 @@ later(() =>
                 add(tray, mesh({ geo: G.sphere, material: scale11 < 0 ? 0x3F7A3A : 0x4E8C45, x: scale11 * 0.1, y: 0.593, z: 0 })).scale.set(0.12, 0.004, 0.32);
             }
         }
+};
+addAddChute();
     }
+}
 
     const group2 = add(cellar, new Group());
     group2.position.set(SACKS.x, CY, SACKS.z);
-    const BALE  = new CylinderGeometry(0.2, 0.2, 0.62, 12);
+    drawChalk();
+
+function drawChalk()
+{
+const BALE  = new CylinderGeometry(0.2, 0.2, 0.62, 12);
     const  BAND = new TorusGeometry(0.205, 0.022, 5, 14);
     const  CAP  = new CylinderGeometry(0.17, 0.17, 0.04, 12);
 
@@ -3291,13 +3496,18 @@ later(() =>
         cx.strokeStyle = 'rgba(236,232,220,.55)';
         cx.lineWidth = 3;
 
-        for (const y of [height3 / 3, (height3 * 2) / 3])
+        drawBeginPath();
+
+function drawBeginPath()
+{
+for (const y of [height3 / 3, (height3 * 2) / 3])
         {
             cx.beginPath();
             cx.moveTo(10, y);
             cx.lineTo(width2 - 10, y);
             cx.stroke();
         }
+}
 
         cx.beginPath();
         cx.moveTo(62, 10);
@@ -3335,6 +3545,7 @@ later(() =>
         box({ parent: cellar, color: WOOD_DARK, x: bx, y: by + scale12 * (bh / 2 + 0.02), z: 2.6, sx: 0.06, sy: 0.04, sz: bw + 0.08, cast: false });
         box({ parent: cellar, color: WOOD_DARK, x: bx, y: by, z: 2.6 + scale12 * (bw / 2 + 0.02), sx: 0.06, sy: bh, sz: 0.04, cast: false });
     }
+}
 });
 
 const TANSU     = { x: CRAFT.x0 + 0.95, z: CRAFT.z0 + 0.25 };
@@ -3376,7 +3587,11 @@ later(() =>
     const  build2  = new Build();
     const  offsetY = CY;
 
-    const stack = ({ x, y, z, count: count2, color: color2, radius = 0.1 }: { x: number; y: number; z: number; count: number; color: number | number[]; radius?: number }) =>
+    drawDrawAddBox();
+
+function drawDrawAddBox()
+{
+const stack = ({ x, y, z, count: count2, color: color2, radius = 0.1 }: { x: number; y: number; z: number; count: number; color: number | number[]; radius?: number }) =>
     {
         for (let i = 0; i < count2; i++)
         {
@@ -3395,12 +3610,20 @@ later(() =>
     const { w: winner, d: distance2 } = BENCH;
     const  TOP                        = 0.85;
     const  offsetX                    = BENCH.x;
-    const  offsetZ                    = BENCH.z;
+    drawAddBox();
+
+function drawAddBox()
+{
+const  offsetZ                    = BENCH.z;
     const  FRONT                      = offsetX + winner / 2;
     build.add({ geo: G.box, color: 0x2A1810, x: offsetX, y: offsetY + 0.04, z: offsetZ, rot: null, scale: [winner - 0.08, 0.08, distance2 - 0.08] });
     build.add({ geo: rbox({ width: winner, height: TOP - 0.13, depth: distance2, radius: 0.02 }), color: 0x4A2416, x: offsetX, y: offsetY + 0.08 + (TOP - 0.13) / 2, z: offsetZ });
 
-    for (const dz of [-0.8, 0, 0.8])
+    addBox();
+
+function addBox()
+{
+for (const dz of [-0.8, 0, 0.8])
     {
         build2.add({ geo: rbox({ width: 0.012, height: TOP - 0.32, depth: 0.66, radius: 0.004 }), color: 0x5E3020, x: FRONT + 0.006, y: offsetY + 0.08 + (TOP - 0.13) / 2, z: offsetZ + dz });
     }
@@ -3436,6 +3659,7 @@ later(() =>
     }
 
     add(cellar, mesh({ geo: G.box, material: SHOP_GLASS, x: offsetX, y: offsetY + TOP + CH / 2, z: CZ })).scale.set(CW, CH, CD);
+}
     // (the abacus: a dark frame, its beam, and a row of beads on each rod)
     const AX  = offsetX + 0.15;
     const  AZ = offsetZ + 0.3;
@@ -3448,7 +3672,11 @@ later(() =>
 
     build2.add({ geo: G.box, color: 0x2A1810, x: AX - 0.035, y: offsetY + TOP + 0.017, z: AZ, rot: null, scale: [0.012, 0.03, 0.44] });
 
-    for (let i = 0; i < CELLAR_BUILD2_COUNT_2; i++)
+    const RX = makeCover();
+
+function makeCover()
+{
+for (let i = 0; i < CELLAR_BUILD2_COUNT_2; i++)
     {
         for (const dx of [-0.058, 0, 0.025, 0.05])
         {
@@ -3495,6 +3723,8 @@ later(() =>
             }
         }
     }
+return RX;
+}
 
     const peg = (y: number, z: number) => build2.add({ geo: G.cyl, color: WOOD_DARK, x: RX + 0.08, y: offsetY + y, z, rot: [0, 0, Math.PI / 2], scale: [0.015, 0.1, 0.015] });
     // (the wok, hung by its handle, the inside of its bowl to the room)
@@ -3502,7 +3732,11 @@ later(() =>
     build.add({ geo: K.dome, color: IRON, x: RX + 0.1, y: offsetY + 1.75, z: offsetZ - 0.8, rot: [0, 0, -Math.PI / 2], scale: [0.23, 0.08, 0.23] });
     build2.add({ geo: G.cyl, color: WOOD_DARK, x: RX + 0.12, y: offsetY + 2.02, z: offsetZ - 0.8, rot: null, scale: [0.016, 0.1, 0.016] });
     // (the zaru: a round bamboo sieve, its rim bound)
-    peg(2.05, offsetZ - 0.25);
+    drawSheet();
+
+function drawSheet()
+{
+peg(2.05, offsetZ - 0.25);
     build.add({ geo: G.cyl, color: BAMBOO, x: RX + 0.1, y: offsetY + 1.82, z: offsetZ - 0.25, rot: [0, 0, Math.PI / 2], scale: [0.18, 0.02, 0.18] });
     build2.add({ geo: K.ring, color: BAMBOO_DARK, x: RX + 0.11, y: offsetY + 1.82, z: offsetZ - 0.25, rot: [0, Math.PI / 2, 0], scale: [0.18, 0.18, 0.25] });
     // (the frying pan, handle up)
@@ -3544,6 +3778,8 @@ later(() =>
     sheet.position.set(RX + 0.012, offsetY + 1.75, offsetZ + 0.3);
     // a lamp over the counter
     lantern({ parent: cellar, x: BENCH.x + 0.5, y: CY + 2.6, z: BENCH.z, red: false });
+}
+}
 
     const time  = door('craft');
     const  span = time.x1 - time.x0 + 0.6;
@@ -3559,7 +3795,11 @@ later(() =>
 
     add(cellar, mesh({ geo: new TorusGeometry(0.075, 0.02, 4, 16), material: PORCELAIN, x, y: ny, z: z + 0.015 }));
 
-    for (const [i, factor] of [[-1, '道'], [1, '具']] as const)
+    drawDrawCrate();
+
+function drawDrawCrate()
+{
+for (const [i, factor] of [[-1, '道'], [1, '具']] as const)
     {
         const letter = canvasTex(64, 64, (context, width2, height) =>
         {
@@ -3587,7 +3827,11 @@ later(() =>
     box({ parent: ch, color: 0x5A2E1C, x: 0, y: 0.06 + TH / 2, z: 0, sx: TW, sy: TH, sz: TD });
     box({ parent: ch, color: 0x4A2416, x: 0, y: 0.08 + TH, z: 0, sx: TW + 0.04, sy: 0.04, sz: TD + 0.04 });
 
-    for (const [dx, y, width2, pulls] of [[0, 0.58, 0.84, [-0.22, 0.22]], [-0.215, 0.38, 0.41, [0]], [0.215, 0.38, 0.41, [0]], [0, 0.17, 0.84, [-0.22, 0.22]]] as const)
+    drawCrate();
+
+function drawCrate()
+{
+for (const [dx, y, width2, pulls] of [[0, 0.58, 0.84, [-0.22, 0.22]], [-0.215, 0.38, 0.41, [0]], [0.215, 0.38, 0.41, [0]], [0, 0.17, 0.84, [-0.22, 0.22]]] as const)
     {
         box({ parent: ch, color: 0x6E3A24, x: dx, y, z: front, sx: width2, sy: 0.17, sz: 0.012 });
 
@@ -3603,7 +3847,11 @@ later(() =>
     box({ parent: ch, color: BLACK_IRON, x: 0, y: 0.58, z: front + 0.008, sx: 0.1, sy: 0.09, sz: 0.008 });
     box({ parent: ch, color: 0xC9A23A, x: 0, y: 0.58, z: front + 0.013, sx: 0.02, sy: 0.035, sz: 0.004, cast: false });
 
-    for (const sx of [-1, 1])
+    addBall();
+
+function addBall()
+{
+for (const sx of [-1, 1])
     {
         for (const y of [0.09, TH + 0.03])
         {
@@ -3644,6 +3892,7 @@ later(() =>
             build2.add({ geo: K.dot, color: 0x1E1812, x: cx + scale6 * 0.035, y: cy + 0.3, z: cz + 0.083, rot: null, scale: [0.012, 0.006, 0.006] });
         }
     }
+}
 
     const brand = canvasTex(128, 48, (context, width3, height) =>
     {
@@ -3706,8 +3955,13 @@ later(() =>
     pictures(new PlaneGeometry(0.6, 0.19), brand.tex, ends);
 
     build.add({ geo: G.box, color: WOOD_DARK, x: DONABE.x, y: offsetY + 0.04, z: DONABE.z, rot: null, scale: [1.0, 0.08, 0.5] });
+}
 
-    for (const [dx, scale7] of [[-0.27, 1], [0.27, 0.88]] as const)
+    addDonabe();
+
+function addDonabe()
+{
+for (const [dx, scale7] of [[-0.27, 1], [0.27, 0.88]] as const)
     {
         const x  = DONABE.x + dx;
         const  y = offsetY + 0.08;
@@ -3725,7 +3979,15 @@ later(() =>
     }
 
     // shelves of crockery along the east wall: donburi, rice bowls in stacks, plates, teapots and sake flasks
-    {
+    addAddBox3();
+
+function addAddBox3()
+{
+addBox3();
+
+function addBox3()
+{
+{
         const sx     = SHELF.x;
         const  sz    = SHELF.z;
         const  loser = 1.74;
@@ -3751,7 +4013,9 @@ later(() =>
         [-0.6, -0.2, 0.2, 0.6].forEach((dz, i) => stack({ x: sx - 0.03, y: on(0), z: sz + dz, count: 3, color: i % 2 ? 0x1E1E22 : LACQUER_RED, radius: 0.14 }));
         [-0.66, -0.33, 0, 0.33, 0.66].forEach((dz, i) => stack({ x: sx - 0.04, y: on(1), z: sz + dz, count: 4, color: [PORCELAIN, INDIGO, 0x8FB8A0][i % 3], radius: 0.1 }));
 
-        for (const dz of [-0.55, 0.05])
+        const addCyl = () =>
+{
+for (const dz of [-0.55, 0.05])
         {
             plates({ x: sx - 0.02, y: on(2), z: sz + dz, count: 6, color: dz < 0 ? PORCELAIN : 0x8FB8A0, radius: 0.15 });
         }
@@ -3782,7 +4046,10 @@ later(() =>
             build2.add({ geo: G.box, color: 0xF4F1EA, x: sx - DEP / 2 - 0.004, y: offsetY + shelves[factor2] - 0.035, z: sz + dz, rot: null, scale: [0.004, 0.05, 0.09] });
             build2.add({ geo: K.dot, color: 0xC0392B, x: sx - DEP / 2 - 0.007, y: offsetY + shelves[factor2] - 0.035, z: sz + dz - 0.025, rot: null, scale: 0.01 });
         }
+};
+addCyl();
     }
+}
 
     {
         const x0      = SHOWCASE.x;
@@ -3801,7 +4068,9 @@ later(() =>
 
         build.add({ geo: rbox({ width: loser2 + 0.04, height: 0.03, depth: DEP + 0.04, radius: 0.01 }), color: HINOKI, x: x0, y: offsetY + BASE + 0.015, z: z0 });
         // (the white steps: a low front one, a higher back one)
-        const state = offsetY + BASE + 0.03;
+        const addMakeAddBall2 = () =>
+{
+const state = offsetY + BASE + 0.03;
         build.add({ geo: G.box, color: 0xF4F4EE, x: x0, y: state + 0.02, z: z0 + 0.1, rot: null, scale: [loser2 - 0.08, 0.04, 0.3] });
         build.add({ geo: G.box, color: 0xF4F4EE, x: x0, y: state + 0.06, z: z0 - 0.14, rot: null, scale: [loser2 - 0.08, 0.12, 0.22] });
         const front = state + 0.04;
@@ -3828,7 +4097,9 @@ later(() =>
         }
 
         // (nigiri on a little wooden board)
-        {
+        const makeAddBall2 = () =>
+{
+{
             const x  = x0 - 0.18;
             const  z = z0 - 0.14;
             const  y = back;
@@ -3852,7 +4123,9 @@ later(() =>
         }
 
         // (tempura: two prawns and a leaf on a plate)
-        {
+        const addBall2 = () =>
+{
+{
             const x  = x0 + 0.5;
             const  z = z0 + 0.1;
             const  y = front;
@@ -3888,28 +4161,44 @@ later(() =>
         {
             build2.add({ geo: G.box, color: 0xFFFDF5, x: x0 + dx, y: front + 0.02, z: z0 + 0.235, rot: [-0.3, 0, 0], scale: [0.08, 0.04, 0.004] });
         }
+};
+addBall2();
 
         // (the glass case on it, in a chrome frame)
         const gy = offsetY + BASE + 0.03;
 
-        for (const ex of [-1, 1])
+        addBox2();
+
+function addBox2()
+{
+for (const ex of [-1, 1])
         {
             for (const ez of [-1, 1])
             {
                 build2.add({ geo: G.box, color: 0xD5DEE5, x: x0 + ex * (loser2 / 2 - 0.01), y: gy + GH / 2, z: z0 + ez * (DEP / 2 - 0.01), rot: null, scale: [0.02, GH, 0.02] });
             }
         }
+}
 
         for (const scale8 of [-1, 1])
         {
             build2.add({ geo: G.box, color: 0xD5DEE5, x: x0, y: gy + GH, z: z0 + scale8 * (DEP / 2 - 0.01), rot: null, scale: [loser2, 0.02, 0.02] });
             build2.add({ geo: G.box, color: 0xD5DEE5, x: x0 + scale8 * (loser2 / 2 - 0.01), y: gy + GH, z: z0, rot: null, scale: [0.02, 0.02, DEP] });
         }
+return gy;
+};
+const gy = makeAddBall2();
 
         add(cellar, mesh({ geo: G.box, material: SHOP_GLASS, x: x0, y: gy + GH / 2, z: z0 })).scale.set(loser2 - 0.02, GH, DEP - 0.02);
+};
+addMakeAddBall2();
     }
 
-    for (const [dx, count2] of [[-0.3, 5], [0.3, 3]] as const)
+    addPot();
+
+function addPot()
+{
+for (const [dx, count2] of [[-0.3, 5], [0.3, 3]] as const)
     {
         const x  = STEAMERS.x + dx;
         const  z = STEAMERS.z;
@@ -3959,6 +4248,8 @@ later(() =>
             build2.add({ geo: G.cyl, color: WOOD, x: x + 0.52 + Math.sin(turn) * (radius2 + 0.09), y: y + 0.02, z: z + Math.cos(turn) * (radius2 + 0.09), rot: [Math.PI / 2, turn, 0], scale: [0.016, 0.18, 0.016] });
         }
     }
+}
+}
 
     {
         const x  = CROCK.x;
@@ -3967,7 +4258,9 @@ later(() =>
         build2.add({ geo: K.ring, color: 0xD8C8A8, x, y: offsetY + 0.36, z, rot: [Math.PI / 2, 0, 0], scale: [0.165, 0.165, 0.4] });
 
         // (standing in it, leaning out a little each: wooden spoons, a ladle, a spatula and a bundle of long chopsticks)
-        for (const [dx, dz, lean, turn, factor3] of [
+        const addSpoon = () =>
+{
+for (const [dx, dz, lean, turn, factor3] of [
             [-0.06, -0.04, 0.12, 0.4, 'spoon'], [0.05, -0.05, 0.1, 2.2, 'spoon'], [0.04, 0.05, 0.16, -0.8, 'ladle'],
             [-0.05, 0.05, 0.14, 3.6, 'spatula'], [0, 0, 0.05, 1.2, 'sticks'],
         ] as const)
@@ -4007,10 +4300,15 @@ later(() =>
                 build.add({ geo: G.box, color: 0xC9A06A, x: tx, y: ty + 0.03, z: tz, rot, scale: [0.08, 0.1, 0.012] });
             }
         }
+};
+addSpoon();
     }
 
     add(cellar, build.mesh());
     add(cellar, build2.mesh({ cast: false }));
+}
+}
+}
 });
 
 // ---------- the grow room: dark earth, damp walls, and glowing toadstools in the corners ----------
@@ -4089,7 +4387,11 @@ later(() =>
 
     const tonight = canvasTex(184, 264, (context, width2, height) =>
     {
-        context.fillStyle = '#1A1218';
+        drawFillStyle();
+
+function drawFillStyle()
+{
+context.fillStyle = '#1A1218';
         context.fillRect(0, 0, width2, height);
         context.strokeStyle = '#C9A23A';
         context.lineWidth = 4;
@@ -4101,6 +4403,7 @@ later(() =>
         context.fillText('TONIGHT', width2 / 2, 38);
         context.fillStyle = '#FF7AB8';
         context.font = `800 34px ${FONT}`;
+}
         context.fillText('VELVET', width2 / 2, 96);
         context.fillStyle = '#F2E2B0';
         context.font = `800 16px ${FONT}`;
@@ -4188,7 +4491,11 @@ later(() =>
             return x - Math.floor(x);
         };
 
-        for (let i = 0; i < IOU_BOARD_STEP_COUNT; i++)
+        drawHash();
+
+function drawHash()
+{
+for (let i = 0; i < IOU_BOARD_STEP_COUNT; i++)
         {
             const x  = 14 + hash(i) * (width2 - 54);
             const  y = 12 + hash(i + 20) * (height - 44);
@@ -4210,6 +4517,7 @@ later(() =>
             context.fill();
             context.restore();
         }
+}
     });
 
     const ladySign = canvasTex(128, 80, (context, width2, height) =>
@@ -4252,11 +4560,19 @@ later(() =>
     const  MAHOGANY = 0x5A2618;
     const face      = line(DEN, 'n', 0.3) + 0.07;
     // a brass plate by the way in from the restroom: members only
-    box({ parent: point, color: BRASS, x: DEN.x1 - 0.12, y: CY + 1.55, z: CLUB_DOOR.z0 - 0.45, sx: 0.02, sy: 0.14, sz: 0.32, cast: false });
+    const stool = makeStool2();
+
+function makeStool2()
+{
+box({ parent: point, color: BRASS, x: DEN.x1 - 0.12, y: CY + 1.55, z: CLUB_DOOR.z0 - 0.45, sx: 0.02, sy: 0.14, sz: 0.32, cast: false });
     // ---- the club's back wall: the columns and the three arches, each with its curtain ----
     const cols = [ARCHES[0] - ARCH_HALF, ...ARCHES.map(x => x + ARCH_HALF)];
 
-    for (const x of cols)
+    addArchSide();
+
+function addArchSide()
+{
+for (const x of cols)
     {
         box({ parent: point, color: IRONS, x, y: CY + DEN_TALL / 2, z: face + 0.05, sx: 0.18, sy: DEN_TALL, sz: 0.1 });
         box({ parent: point, color: IRONS, x, y: CY + 0.15, z: face + 0.08, sx: 0.26, sy: 0.3, sz: 0.16 });
@@ -4292,6 +4608,7 @@ later(() =>
         rose.castShadow = false;
         add(point, new Mesh(new PlaneGeometry(2 * (ARCH_HALF - 0.09), 2.55), curtain)).position.set(x, CY + 1.275, face + 0.02);
     }
+}
 
     const end2 = DEN_BAR;
     const  bw  = end2.x1 - end2.x0;
@@ -4303,7 +4620,11 @@ later(() =>
     box({ parent: point, color: BRASS, x: bx, y: CY + 0.15, z: end2.front + 0.16, sx: bw - 0.1, sy: 0.03, sz: 0.03, cast: false });
     const tubes = Math.round(bw / 0.42);
 
-    for (let i = 0; i < tubes; i++)
+    const stool = makeStool();
+
+function makeStool()
+{
+for (let i = 0; i < tubes; i++)
     {
         box({ parent: point, color: i % 3 === 1 ? PINK : AMBER, x: end2.x0 + (i + 0.5) * bw / tubes, y: CY + end2.h / 2, z: end2.front + 0.015, sx: 0.035, sy: end2.h - 0.3, sz: 0.035, cast: false });
     }
@@ -4315,7 +4636,11 @@ later(() =>
     // (a back-bar mirror behind the bottles, in a gilt frame, and the shelves lit from under, so the bottles glow)
     box({ parent: point, color: new MeshLambertMaterial({ color: 0x5A6A78, emissive: 0x1A2430 }), x: bx, y: CY + 1.55, z: face + 0.012, sx: bw - 0.5, sy: 0.95, sz: 0.01, cast: false });
 
-    for (const y of [1.06, 2.04])
+    addBottles();
+
+function addBottles()
+{
+for (const y of [1.06, 2.04])
     {
         box({ parent: point, color: BRASS, x: bx, y: CY + y, z: face + 0.02, sx: bw - 0.4, sy: 0.035, sz: 0.02, cast: false });
     }
@@ -4353,6 +4678,7 @@ later(() =>
         pipe.scale.set(radius, bw + 0.3, radius);
         pipe.rotation.z = Math.PI / 2;
     }
+}
 
     const drop = end2.x1 - 0.2;
     add(point, mesh({ geo: G.cyl, material: PIPE, x: drop, y: CY + (end2.h + 2.68) / 2, z: face + 0.1 })).scale.set(0.05, 2.68 - end2.h, 0.05);
@@ -4380,7 +4706,11 @@ later(() =>
         add(point, mesh({ geo: G.sphere, material: AMBER, x, y: CY + 2.13, z: end2.front - 0.25 })).scale.setScalar(0.06);
     }
 
-    for (const second of WALL_BOOTHS)
+    addSphere();
+
+function addSphere()
+{
+for (const second of WALL_BOOTHS)
     {
         const group = add(point, new Group());
         group.position.set(second.x, CY, second.z);
@@ -4408,8 +4738,19 @@ later(() =>
         add(group, mesh({ geo: G.sphere, material: BOOTH_LAMP, x: 0, y: 1.22, z: 0.06, cast: false })).scale.set(0.06, 0.08, 0.04);
         box({ parent: group, color: BRASS, x: 0, y: 1.22, z: 0.03, sx: 0.12, sy: 0.03, sz: 0.04, cast: false });
     }
+}
+return stool;
+}
 
-    const banquette = (object: Object3D) =>
+    drawLoser();
+
+function drawLoser()
+{
+addVip2();
+
+function addVip2()
+{
+const banquette = (object: Object3D) =>
     {
         for (let i = 0; i < BANQUETTE_POSITION_COUNT; i++)
         {
@@ -4452,7 +4793,9 @@ later(() =>
         box({ parent: point, color: 0x6A1A1E, x: (VIP.x0 + VIP.x1) / 2, y: CY + 0.012, z: (VIP.z0 + VIP.z1) / 2, sx: VIP.x1 - VIP.x0 - 0.5, sy: 0.02, sz: VIP.z1 - VIP.z0 - 0.5, cast: false });
         box({ parent: point, color: 0xB8862E, x: (VIP.x0 + VIP.x1) / 2, y: CY + 0.01, z: (VIP.z0 + VIP.z1) / 2, sx: VIP.x1 - VIP.x0 - 0.35, sy: 0.02, sz: VIP.z1 - VIP.z0 - 0.35, cast: false });
         // (his table and banquette, turned to face the door)
-        const group2 = add(point, new Group());
+        const addChalk = () =>
+{
+const group2 = add(point, new Group());
         group2.position.set(eddie2.x, CY, eddie2.z);
         group2.rotation.y = EB.face;
         banquette(group2);
@@ -4475,7 +4818,9 @@ later(() =>
         chalk.position.set(west + 0.06, CY + 1.72, eddie2.z);
         chalk.rotation.y = Math.PI / 2;
         // (the champagne: a silver bucket on a stand, a bottle's neck up out of the ice)
-        const bx  = eddie2.x + 0.25;
+        const addVip = () =>
+{
+const bx  = eddie2.x + 0.25;
         const  bz = eddie2.z + eddie2.r + 0.55;
         add(point, mesh({ geo: G.cyl, material: 0x8A8F96, x: bx, y: CY + 0.32, z: bz })).scale.set(0.02, 0.64, 0.02);
         add(point, mesh({ geo: new CylinderGeometry(0.16, 0.18, 0.02, 12), material: 0x8A8F96, x: bx, y: CY + 0.01, z: bz, cast: false }));
@@ -4500,16 +4845,25 @@ later(() =>
         }
 
         add(point, mesh({ geo: G.cyl, material: 0x6E4A2A, x: px, y: CY + 0.6, z: pz })).scale.set(0.035, 0.7, 0.035);
+};
+addVip();
+};
+addChalk();
     }
+}
 
     {
         const end3       = BANDSTAND;
         const  state     = STAGE;
         const  top       = CY + end3.h;
         const  width2    = end3.x1 - end3.x0;
-        const  distance2 = end3.z1 - end3.z0;
+        const addSing = () =>
+{
+const  distance2 = end3.z1 - end3.z0;
         const  mx        = (end3.x0 + end3.x1) / 2;
-        const  mz        = (end3.z0 + end3.z1) / 2;
+        const addState = () =>
+{
+const  mz        = (end3.z0 + end3.z1) / 2;
         box({ parent: point, color: 0x231A18, x: mx, y: CY + end3.h / 2, z: mz, sx: width2, sy: end3.h, sz: distance2 });
         box({ parent: point, color: 0x4A2E22, x: mx, y: top + 0.01, z: mz, sx: width2 - 0.06, sy: 0.02, sz: distance2 - 0.06, cast: false });
 
@@ -4542,13 +4896,17 @@ later(() =>
 
             add(point, mesh({ geo: G.sphere, material: bulb, x, y: top + 0.02, z: end3.z1 - 0.08, cast: false })).scale.set(0.045, 0.03, 0.045);
         }
+};
+addState();
 
         const light = { color: 0xFFD2EA, transparent: true, blending: AdditiveBlending, depthWrite: false };
         const sing  = { x: state.x, z: state.z + 0.3 };
         const pool  = add(point, new Mesh(new CircleGeometry(0.55, 32), new MeshBasicMaterial({ ...light, opacity: 0.22 })));
         pool.position.set(sing.x, top + 0.025, sing.z);
         pool.rotation.x = -Math.PI / 2;
-        const beam = add(point, mesh({ geo: new CylinderGeometry(0.1, 0.55, 2.9, 24, 1, true), material: new MeshBasicMaterial({ ...light, opacity: 0.05, side: DoubleSide }), x: sing.x, y: top + 1.45, z: sing.z, cast: false }));
+        const addMic = () =>
+{
+const beam = add(point, mesh({ geo: new CylinderGeometry(0.1, 0.55, 2.9, 24, 1, true), material: new MeshBasicMaterial({ ...light, opacity: 0.05, side: DoubleSide }), x: sing.x, y: top + 1.45, z: sing.z, cast: false }));
         beam.renderOrder = 2;
         const mic = { x: state.x + 0.32, z: state.z + 0.62 };
         add(point, mesh({ geo: new CylinderGeometry(0.11, 0.11, 0.02, 12), material: IRONS, x: mic.x, y: top + 0.01, z: mic.z, cast: false }));
@@ -4568,7 +4926,9 @@ later(() =>
         tail.scale.x = (len - 0.7) / (wide / 2);
         box({ parent: pg, color: 0x0C0A0E, x: keysX + 0.62, y: cy + 0.125, z: 0, sx: len - 0.12, sy: 0.01, sz: wide - 0.06, cast: false });
 
-        for (const [x, z] of [[keysX + 0.08, -wide / 2 + 0.06], [keysX + 0.08, wide / 2 - 0.06], [keysX + len - 0.15, 0]])
+        const addLid2 = () =>
+{
+for (const [x, z] of [[keysX + 0.08, -wide / 2 + 0.06], [keysX + 0.08, wide / 2 - 0.06], [keysX + len - 0.15, 0]])
         {
             add(pg, mesh({ geo: G.cyl, material: PIANO, x, y: (cy - 0.12) / 2, z })).scale.set(0.035, cy - 0.12, 0.035);
             add(pg, mesh({ geo: G.sphere, material: BRASS, x, y: 0.02, z, cast: false })).scale.setScalar(0.03);
@@ -4600,6 +4960,10 @@ later(() =>
         {
             box({ parent: pg, color: PIANO, x: 0, y: 0.21, z: scale3 * 0.24, sx: 0.26, sy: 0.42, sz: 0.04, cast: false });
         }
+};
+addLid2();
+};
+addMic();
 
         // (the drums, the octopus behind them on his stool, facing out a little turned)
         const D0  = BAND.drums;
@@ -4609,7 +4973,9 @@ later(() =>
         const SHELL   = 0x7A1E2E;
         const  CHROME = 0xC9CDD2;
         const  CYMBAL = 0xD9B45A;
-        add(dg, mesh({ geo: new CylinderGeometry(0.17, 0.2, 0.04, 14), material: IRONS, x: 0, y: 0.47, z: 0 }));
+        const addDrum = () =>
+{
+add(dg, mesh({ geo: new CylinderGeometry(0.17, 0.2, 0.04, 14), material: IRONS, x: 0, y: 0.47, z: 0 }));
         add(dg, mesh({ geo: G.cyl, material: IRONS, x: 0, y: 0.23, z: 0 })).scale.set(0.03, 0.46, 0.03);
         const kick = add(dg, mesh({ geo: new CylinderGeometry(0.27, 0.27, 0.32, 24), material: SHELL, x: 0.05, y: 0.28, z: 0.6 }));
         kick.rotation.x = Math.PI / 2;
@@ -4653,7 +5019,9 @@ later(() =>
         add(dg, mesh({ geo: new CylinderGeometry(0.025, 0.17, 0.015, 24), material: CYMBAL, x: -0.5, y: 0.86, z: 0.3, cast: false }));
         cymbal({ x: 0.55, z: 0.62, height: 1.02, radius: 0.25, tilt: -0.2 });
 
-        const V0  = BAND.vibes;
+        const addVlen = () =>
+{
+const V0  = BAND.vibes;
         const  vg = add(point, new Group());
         vg.position.set(V0.x, top, V0.z);
         vg.rotation.y = V0.face;
@@ -4681,6 +5049,12 @@ later(() =>
                 add(vg, mesh({ geo: G.cyl, material: CHROME, x, y: vy - 0.06 - (0.32 - 0.18 * factor) / 2, z, cast: false })).scale.set(0.017, 0.32 - 0.18 * factor, 0.017);
             }
         }
+};
+addVlen();
+};
+addDrum();
+};
+addSing();
     }
 
     const loser   = LOANS;
@@ -4693,7 +5067,15 @@ later(() =>
     box({ parent: point, color: 0x2E5A44, x: (loser.x0 + loser.x1) / 2, y: CY + 0.014, z: (loser.z0 + loser.z1) / 2, sx: loser.x1 - loser.x0 - 0.55, sy: 0.02, sz: loser.z1 - loser.z0 - 0.55, cast: false });
     box({ parent: point, color: MAHOGANY, x: hx, y: CY + harry2.h, z: hz, sx: harry2.w, sy: 0.06, sz: harry2.d });
 
-    for (const scale5 of [-1, 1])
+    drawBoard();
+
+function drawBoard()
+{
+addHarry2();
+
+function addHarry2()
+{
+for (const scale5 of [-1, 1])
     {
         box({ parent: point, color: 0x6E3220, x: hx, y: CY + harry2.h / 2 - 0.02, z: hz + scale5 * (harry2.d / 2 - 0.22), sx: harry2.w - 0.06, sy: harry2.h - 0.04, sz: 0.42 });
 
@@ -4725,6 +5107,7 @@ later(() =>
     // the lamp hung over the desk: a cord down from the dark, a green enamel shade, its bulb glowing under it
     add(point, mesh({ geo: G.cyl, material: 0x15181D, x: hx, y: CY + 2.6, z: hz, cast: false })).scale.set(0.01, 0.7, 0.01);
     add(point, mesh({ geo: new ConeGeometry(0.26, 0.2, 16, 1, true), material: glow(0x2F7A4A, 0x14402A), x: hx, y: CY + 2.18, z: hz }));
+}
     add(point, mesh({ geo: G.sphere, material: AMBER, x: hx, y: CY + 2.1, z: hz, cast: false })).scale.setScalar(0.06);
     const board = add(point, new Mesh(new PlaneGeometry(1.25, 0.73), new MeshLambertMaterial({ map: iouBoard.tex })));
     board.position.set(lwest + 0.02, CY + 1.85, hz);
@@ -4736,7 +5119,15 @@ later(() =>
     add(clock, mesh({ geo: new CylinderGeometry(0.17, 0.17, 0.04, 20), material: 0x23282C, x: 0, y: 0, z: 0 })).rotation.x = Math.PI / 2;
     add(clock, mesh({ geo: new CylinderGeometry(0.145, 0.145, 0.045, 20), material: 0xF2EEE2, x: 0, y: 0, z: 0.002, cast: false })).rotation.x = Math.PI / 2;
 
-    for (const [len, angle3] of [[0.1, -1.05], [0.07, 0.5]])
+    addCooler2();
+
+function addCooler2()
+{
+addDesk2();
+
+function addDesk2()
+{
+for (const [len, angle3] of [[0.1, -1.05], [0.07, 0.5]])
     {
         const hand = box({ parent: clock, color: 0x15181D, x: Math.sin(angle3) * len / 2, y: Math.cos(angle3) * len / 2, z: 0.028, sx: 0.012, sy: len, sz: 0.006, cast: false });
         hand.rotation.z = -angle3;
@@ -4747,7 +5138,11 @@ later(() =>
     const  fw    = 0.52;
     const  fx1   = files2.x + (files2.n - 1) * (fw + 0.06);
 
-    for (let i = 0; i < files2.n; i++)
+    const SPINES = makeSpines();
+
+function makeSpines()
+{
+for (let i = 0; i < files2.n; i++)
     {
         const x = files2.x + i * (fw + 0.06);
         box({ parent: point, color: 0x4A4F55, x, y: CY + 0.62, z: files2.z, sx: fw, sy: 1.24, sz: 0.5 });
@@ -4761,7 +5156,11 @@ later(() =>
 
     const SPINES = [0x7A1E1E, 0x1F3A5A, 0x2E4A2A, 0x5A3A1E, 0x3A2A4A, 0x6A5A2A];
 
-    for (const [j, y] of [1.5, 1.95].entries())
+    applyFiles2();
+
+function applyFiles2()
+{
+for (const [j, y] of [1.5, 1.95].entries())
     {
         box({ parent: point, color: WOOD_DARK, x: (files2.x + fx1) / 2, y: CY + y, z: face + 0.13, sx: fx1 - files2.x + fw + 0.2, sy: 0.04, sz: 0.26 });
 
@@ -4776,6 +5175,7 @@ later(() =>
             }
         }
     }
+}
 
     // the safe: squat and dark green, its brass dial and handle towards the room
     const safe2 = pieces.safe;
@@ -4783,6 +5183,8 @@ later(() =>
     box({ parent: point, color: 0x24302B, x: safe2.x, y: CY + 0.42, z: safe2.z + 0.31, sx: 0.5, sy: 0.72, sz: 0.02 });
     add(point, mesh({ geo: new CylinderGeometry(0.07, 0.07, 0.03, 16), material: BRASS, x: safe2.x + 0.08, y: CY + 0.52, z: safe2.z + 0.33 })).rotation.x = Math.PI / 2;
     box({ parent: point, color: BRASS, x: safe2.x - 0.14, y: CY + 0.36, z: safe2.z + 0.33, sx: 0.12, sy: 0.03, sz: 0.03, cast: false });
+return SPINES;
+}
     // the bookkeeper's desk: ledgers piled up on it, one open, an adding machine with its paper tape curling to the floor
     const desk2 = pieces.desk;
     const  ct   = CY + desk2.h;
@@ -4805,6 +5207,7 @@ later(() =>
     box({ parent: point, color: 0x2A2A2E, x: desk2.x + 0.05, y: ct + 0.06, z: desk2.z + 0.3, sx: 0.2, sy: 0.08, sz: 0.2 });
     box({ parent: point, color: 0xF4F1EA, x: desk2.x + desk2.w / 2 + 0.01, y: CY + (desk2.h + 0.04) / 2, z: desk2.z + 0.3, sx: 0.005, sy: desk2.h + 0.04, sz: 0.05, cast: false });
     box({ parent: point, color: 0xF4F1EA, x: desk2.x + desk2.w / 2 + 0.14, y: CY + 0.004, z: desk2.z + 0.3, sx: 0.26, sy: 0.005, sz: 0.05, cast: false }).rotation.y = 0.3;
+}
     // the hat stand by the door, a fedora on it
     const stand = add(point, new Group());
     stand.position.set(pieces.hats.x, CY, pieces.hats.z);
@@ -4833,6 +5236,7 @@ later(() =>
         const  leaf  = box({ parent: point, color: 0x3A7A3A, x: Kp.x + Math.sin(angle4) * 0.07, y: CY + 0.36 + 0.5, z: Kp.z + Math.cos(angle4) * 0.07, sx: 0.07, sy: 1.0 - (i % 3) * 0.15, sz: 0.015, cast: false });
         leaf.rotation.set(Math.cos(angle4) * 0.18, angle4, Math.sin(angle4) * 0.18);
     }
+}
 
     // over the doors of the office and the card room, on the club's side: frosted glass, the name in gold
     for (const [to, name] of [['loans', 'H. HAMMERHEAD · LOANS'], ['cards', 'THREE-CARD TOMMY']] as const)
@@ -4854,6 +5258,10 @@ later(() =>
         glass.position.set(line(DEN, 'w', 0.3) + 0.12, CY + FRAME_H + 0.32, (time2.z0 + time2.z1) / 2);
         glass.rotation.y = Math.PI / 2;
     }
+}
+}
+return stool;
+}
 
     const tommy2 = DESKS.tommy;
     const  TB    = BOOTHS.tommy;
@@ -4866,7 +5274,11 @@ later(() =>
     const half = ({ radius: radius2, height, open = false }: { radius: number; height: number; open?: boolean }) => new CylinderGeometry(radius2, radius2, height, 24, 1, open, -Math.PI / 2, Math.PI);
     add(group3, mesh({ geo: new CylinderGeometry(1.08, 1.08, 0.02, 32), material: 0x1E3A2C, x: 0, y: CY + 0.014, z: -0.2, cast: false }));
     add(group3, mesh({ geo: new CylinderGeometry(1.15, 1.15, 0.018, 32), material: 0xB8862E, x: 0, y: CY + 0.012, z: -0.2, cast: false }));
-    add(group3, mesh({ geo: half({ radius: right, height: 0.05 }), material: MAHOGANY, x: 0, y: CY + tommy2.h - 0.025, z: back }));
+    addTommy2();
+
+function addTommy2()
+{
+add(group3, mesh({ geo: half({ radius: right, height: 0.05 }), material: MAHOGANY, x: 0, y: CY + tommy2.h - 0.025, z: back }));
     add(group3, mesh({ geo: half({ radius: right - 0.03, height: 0.1, open: true }), material: MAHOGANY, x: 0, y: CY + tommy2.h - 0.1, z: back }));
     box({ parent: group3, color: MAHOGANY, x: 0, y: CY + tommy2.h - 0.07, z: back + 0.012, sx: tommy2.w - 0.02, sy: 0.1, sz: 0.025 });
     add(group3, mesh({ geo: half({ radius: right - 0.06, height: 0.012 }), material: 0x1F6A3A, x: 0, y: CY + tommy2.h + 0.003, z: back, cast: false }));
@@ -4919,10 +5331,15 @@ later(() =>
             box({ parent: hinge, color: MAHOGANY, x: x + fx, y: 0.03, z: 0, sx: 0.06, sy: 0.06, sz: 0.1, cast: false });
         }
     });
+}
 
     const lx  = -0.95;
     const  lz = him - 0.1;
-    add(group3, mesh({ geo: new CylinderGeometry(0.15, 0.17, 0.04, 14), material: BRASS, x: lx, y: CY + 0.02, z: lz, cast: false }));
+    addArm();
+
+function addArm()
+{
+add(group3, mesh({ geo: new CylinderGeometry(0.15, 0.17, 0.04, 14), material: BRASS, x: lx, y: CY + 0.02, z: lz, cast: false }));
     add(group3, mesh({ geo: G.cyl, material: BRASS, x: lx, y: CY + 0.8, z: lz })).scale.set(0.016, 1.6, 0.016);
     const arm = add(group3, mesh({ geo: G.cyl, material: BRASS, x: lx + 0.14, y: CY + 1.62, z: lz + 0.05, cast: false }));
     arm.scale.set(0.012, 0.32, 0.012);
@@ -4934,7 +5351,11 @@ later(() =>
     easel.position.set(-right - 0.4, CY, 0.15);
     easel.rotation.y = 0.5;
 
-    for (const scale7 of [-1, 1])
+    addDen();
+
+function addDen()
+{
+for (const scale7 of [-1, 1])
     {
         const leg = add(easel, mesh({ geo: G.cyl, material: MAHOGANY, x: scale7 * 0.17, y: 0.42, z: 0.04, cast: false }));
         leg.scale.set(0.014, 0.86, 0.014);
@@ -4957,6 +5378,8 @@ later(() =>
     box({ parent: point, color: 0xB8862E, x: (DEN.x0 + DEN.x1) / 2, y: CY + 0.01, z: (LOUNGE.z + DEN.z1) / 2, sx: DEN.x1 - DEN.x0 - 0.15, sy: 0.02, sz: DEN.z1 - LOUNGE.z - 0.05, cast: false });
     box({ parent: point, color: 0x6A1A1E, x: (rugX0 + rugX1) / 2, y: CY + 0.012, z: (rugZ0 + rugZ1) / 2, sx: rugX1 - rugX0, sy: 0.02, sz: rugZ1 - rugZ0, cast: false });
     box({ parent: point, color: 0xB8862E, x: (rugX0 + rugX1) / 2, y: CY + 0.01, z: (rugZ0 + rugZ1) / 2, sx: rugX1 - rugX0 + 0.15, sy: 0.02, sz: rugZ1 - rugZ0 + 0.15, cast: false });
+}
+}
 
     // round iron tables, each on a pedestal with an iron rim round its dark top
     const ironTable = (at: XZ, radius2 = 0.38, height = 0.76) =>
@@ -4970,7 +5393,11 @@ later(() =>
 
     const distance3 = DEN_TABLES;
 
-    const LAMP      = glow(0xFFC8DC, 0xC0406E);
+    addDance();
+
+function addDance()
+{
+const LAMP      = glow(0xFFC8DC, 0xC0406E);
     const  DRINK    = glow(0xE8A83A, 0x5A3200);
     const  BENTWOOD = 0x3A2418;
     AUDIENCE.forEach((time3, index6) =>
@@ -5020,8 +5447,13 @@ later(() =>
         const half = Math.sqrt(DANCE.r * DANCE.r - index6 * index6);
         box({ parent: point, color: 0x6E4E32, x: DANCE.x + index6, y: CY + 0.035, z: DANCE.z + half / 2, sx: 0.012, sy: 0.002, sz: half - 0.05, cast: false });
     }
+}
 
-    const danceRim = add(point, mesh({ geo: new TorusGeometry(DANCE.r, 0.022, 5, 40, Math.PI), material: BRASS, x: DANCE.x, y: CY + 0.034, z: DANCE.z, cast: false }));
+    addDanceRim();
+
+function addDanceRim()
+{
+const danceRim = add(point, mesh({ geo: new TorusGeometry(DANCE.r, 0.022, 5, 40, Math.PI), material: BRASS, x: DANCE.x, y: CY + 0.034, z: DANCE.z, cast: false }));
     danceRim.rotation.x = Math.PI / 2;
 
     const ends       = [LOUNGE.x0, ...LOUNGE.gaps.flat()];
@@ -5053,6 +5485,7 @@ later(() =>
 
         box({ parent: point, color: 0x2A1A14, x: (first2 + second2) / 2, y: CY + 0.03, z: LOUNGE.z, sx: second2 - first2, sy: 0.06, sz: 0.12, cast: false });
     }
+}
 
     // a poster on an easel inside the doors: who's on tonight
     const poster = add(point, new Group());
@@ -5067,7 +5500,11 @@ later(() =>
     }
 
     const prop = add(poster, mesh({ geo: G.cyl, material: WOOD_DARK, x: 0, y: 0.62, z: -0.3 }));
-    prop.scale.set(0.015, 1.3, 0.015);
+    addBill();
+
+function addBill()
+{
+prop.scale.set(0.015, 1.3, 0.015);
     prop.rotation.x = -0.25;
     box({ parent: poster, color: BRASS, x: 0, y: 1.0, z: 0.0, sx: 0.5, sy: 0.7, sz: 0.02 });
     const bill = add(poster, new Mesh(new PlaneGeometry(0.46, 0.66), new MeshLambertMaterial({ map: tonight.tex })));
@@ -5088,6 +5525,7 @@ later(() =>
             add(point, mesh({ geo: new CylinderGeometry(0.285, 0.285, 0.035, 14), material: IRONS, x: BARRELS.x, y: CY + y, z, cast: false }));
         }
     }
+}
 });
 
 // ---------- the teppo post, where the sparring partner slaps ----------
@@ -5145,7 +5583,11 @@ later(() =>
     const  BRASS   = 0xC9A23A;
     box({ parent: group, color: MAHOGANY, x: 0, y: 0.8, z: 0, sx: 2.5, sy: 0.08, sz: 0.9 });
 
-    for (const scale2 of [-1, 1])
+    addShade();
+
+function addShade()
+{
+for (const scale2 of [-1, 1])
     {
         box({ parent: group, color: DESK, x: scale2 * 0.85, y: 0.38, z: 0, sx: 0.7, sy: 0.76, sz: 0.8 });
 
@@ -5168,8 +5610,13 @@ later(() =>
         box({ parent: group, color: 0x5E9C5A, x: 0.35 + (i % 3) * 0.24, y: 0.88 + Math.floor(i / 3) * 0.07, z: -0.15, sx: 0.22, sy: 0.07, sz: 0.12 });
         box({ parent: group, color: 0xF4F1EA, x: 0.35 + (i % 3) * 0.24, y: 0.88 + Math.floor(i / 3) * 0.07, z: -0.15, sx: 0.05, sy: 0.075, sz: 0.125, cast: false });
     }
+}
 
-    for (let i = 0; i < CELLAR_SCALE_COUNT; i++)
+    addHandset();
+
+function addHandset()
+{
+for (let i = 0; i < CELLAR_SCALE_COUNT; i++)
     {
         add(group, mesh({ geo: G.cyl, material: 0xF2C14E, x: 0.95, y: 0.86 + i * 0.025, z: 0.15 })).scale.set(0.07, 0.02, 0.07);
     }
@@ -5203,9 +5650,14 @@ later(() =>
     {
         add(group2, mesh({ geo: G.sphere, material: BRASS, x, y: 1.62, z: -0.16 })).scale.setScalar(0.03);
     }
+}
 
     // and him, standing behind the desk in front of it, a size bigger than the people who work for him
-    boss.position.set(OFFICE.x, CY + distance2.h, OFFICE.z - 0.8);
+    addSafe();
+
+function addSafe()
+{
+boss.position.set(OFFICE.x, CY + distance2.h, OFFICE.z - 0.8);
     boss.scale.setScalar(1.15);
     cellar.add(boss);
 
@@ -5218,7 +5670,11 @@ later(() =>
     box({ parent: safe, color: 0x3A3F46, x: 0, y: 0.7, z: 0.505, sx: 0.94, sy: 1.24, sz: 0.02, cast: false });
     add(safe, mesh({ geo: new TorusGeometry(0.2, 0.035, 6, 16), material: BRASS, x: 0.1, y: 0.7, z: 0.53 }));
 
-    for (let i = 0; i < CELLAR_STEP_COUNT; i++)
+    addDoor();
+
+function addDoor()
+{
+for (let i = 0; i < CELLAR_STEP_COUNT; i++)
     {
         const spoke = box({ parent: safe, color: BRASS, x: 0.1, y: 0.7, z: 0.53, sx: 0.4, sy: 0.03, sz: 0.02, cast: false });
         spoke.rotation.z = i * Math.PI / 4;
@@ -5252,6 +5708,7 @@ later(() =>
         box({ parent: ch, color: 0xA8322D, x: 0, y: 0.47, z: 0, sx: 0.52, sy: 0.08, sz: 0.5 });
         box({ parent: ch, color: WOOD_DARK, x: 0, y: 0.8, z: -0.23, sx: 0.52, sy: 0.6, sz: 0.06 });
     }
+}
 
     // the filing cabinet, with a lucky cat on it, waving
     const cab = add(cellar, new Group());
@@ -5266,13 +5723,21 @@ later(() =>
     add(cab, mesh({ geo: G.sphere, material: 0xF4F1EA, x: 0, y: 1.55, z: 0 })).scale.set(0.15, 0.16, 0.13);
     add(cab, mesh({ geo: G.sphere, material: 0xF4F1EA, x: 0, y: 1.76, z: 0 })).scale.setScalar(0.12);
 
-    for (const scale4 of [-1, 1])
+    addRack();
+
+function addRack()
+{
+for (const scale4 of [-1, 1])
     {
         add(cab, mesh({ geo: G.cone, material: 0xF4F1EA, x: 0, y: 1.86, z: scale4 * 0.07 })).scale.set(0.04, 0.07, 0.04);
     }
 
     add(cab, mesh({ geo: G.sphere, material: 0xF4F1EA, x: -0.02, y: 1.8, z: 0.14 })).scale.set(0.05, 0.08, 0.05);
-    add(cab, mesh({ geo: G.cyl, material: 0xC0392B, x: 0, y: 1.66, z: 0 })).scale.set(0.12, 0.02, 0.12);
+    addTank();
+
+function addTank()
+{
+add(cab, mesh({ geo: G.cyl, material: 0xC0392B, x: 0, y: 1.66, z: 0 })).scale.set(0.12, 0.02, 0.12);
     add(cab, mesh({ geo: G.cyl, material: 0xF2C14E, x: -0.12, y: 1.55, z: 0 })).scale.set(0.06, 0.02, 0.06);
     // a fish tank on a cabinet against the west wall, with a little puffer in it
     const tank = add(cellar, new Group());
@@ -5302,6 +5767,7 @@ later(() =>
     {
         add(plant, mesh({ geo: G.sphere, material: 0x3E7A3E, x, y, z, cast: true })).scale.setScalar(radius);
     }
+}
 
     const rack = add(cellar, new Group());
     rack.position.set(RACK.x, CY, RACK.z);
@@ -5321,6 +5787,8 @@ later(() =>
     add(spare, mesh({ geo: new CylinderGeometry(0.25, 0.26, 0.17, 18), material: STRAW, x: 0, y: 0.095, z: 0, cast: true }));
     add(spare, mesh({ geo: new CylinderGeometry(0.265, 0.265, 0.06, 18), material: 0x1F3A5F, x: 0, y: 0.045, z: 0 }));
     add(rack, mesh({ geo: G.box, material: 0xC49A5A, x: -0.1, y: 1.35, z: 0, cast: true })).scale.set(0.12, 0.7, 0.3);
+}
+}
 });
 
 // ---------- the ladder up to the dock, in the daylight coming down through the hatch ----------
@@ -5513,7 +5981,11 @@ export function updLamps(at: XZ, dt: number)
     // (all of them at once the first time: just come down, or just switched to Low)
     const first = holds.every(hold => hold.i < 0);
 
-    for (const [count2, height] of holds.entries())
+    placePointLight();
+
+function placePointLight()
+{
+for (const [count2, height] of holds.entries())
     {
     // (a stand-in not shown, on Potato, holds nothing: it'd take the lamp the one shown is waiting for)
         if (count2 >= standing())
@@ -5524,7 +5996,9 @@ export function updLamps(at: XZ, dt: number)
             continue;
         }
 
-        if (height.i >= 0 && want.includes(height.i))
+        const advanceWant = () =>
+{
+if (height.i >= 0 && want.includes(height.i))
         {
             height.k = Math.min(1, height.k + dt / SWAP);
         }
@@ -5537,6 +6011,8 @@ export function updLamps(at: XZ, dt: number)
                 height.k = 1;
             }
         }
+};
+advanceWant();
 
         const pointLight = standIns[count2];
         const  left      = lights[height.i];
@@ -5553,6 +6029,7 @@ export function updLamps(at: XZ, dt: number)
         pointLight.position.copy(left.position);
         pointLight.intensity = left.intensity * height.k;
     }
+}
 }
 
 onQuality(() =>
@@ -5704,7 +6181,9 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
 
         const ends = [LOUNGE.x0, ...LOUNGE.gaps.flat()];
 
-        for (let index2 = 0; index2 + 1 < ends.length; index2 += 2)
+        const addBoxes = () =>
+{
+for (let index2 = 0; index2 + 1 < ends.length; index2 += 2)
         {
             boxes.push([(ends[index2] + ends[index2 + 1]) / 2, LOUNGE.z, (ends[index2 + 1] - ends[index2]) / 2 + 0.05, 0.1]);
         }
@@ -5718,7 +6197,9 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
 
         boxes.push([eddie2.x + 0.25, eddie2.z + eddie2.r + 0.55, 0.25, 0.25], [VIP.x1 - 0.35, VIP.z0 + 0.35, 0.3, 0.3], [VIP.x1 - 0.42, VIP.z1 - 0.42, 0.4, 0.4]);
 
-        const pieces = LEDGER;
+        const addPieces = () =>
+{
+const pieces = LEDGER;
         const  fx1   = pieces.files.x + (pieces.files.n - 1) * 0.58 + 0.26;
         boxes.push([harry2.x, harry2.z, harry2.w / 2 + 0.2, harry2.d / 2 + 0.2], along({ x: LOANS.x0 + 0.5, hx: 0.55, z0: harry2.z - harry2.d / 2 - 0.1, z1: harry2.z + harry2.d / 2 + 0.1 }));
         boxes.push([(LOANS.x0 + fx1) / 2, LOANS.z0 + 0.28, (fx1 - LOANS.x0) / 2 + 0.2, 0.48]);
@@ -5765,6 +6246,8 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
         {
             boxes.push([color3.x, color3.z, 0.22, 0.22]);
         }
+};
+addPieces();
 
         boxes.push([CHAT.x, CHAT.z, 0.3, 0.3], [CHAT.a.x, CHAT.a.z, 0.22, 0.22], [CHAT.b.x, CHAT.b.z, 0.22, 0.22]);
 
@@ -5779,9 +6262,15 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
         {
             boxes.push(along({ x: CLUB_DOOR.x, hx: 0.2, z0: CLUB_DOOR.z0, z1: CLUB_DOOR.z1 }));
         }
+};
+addBoxes();
     }
 
-    for (const factor of ['rice', 'fish', 'mush'] as const)
+    addMush();
+
+function addMush()
+{
+for (const factor of ['rice', 'fish', 'mush'] as const)
     {
         if (factor === 'mush' && !found.grow)
         {
@@ -5812,6 +6301,7 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
             boxes.push([vector.x, vector.z, 0.6, 0.6]);
         }
     }
+}
 
     return boxes;
 }
@@ -5854,7 +6344,11 @@ export function collideCellar(point: XZ, machines?: Record<'rice' | 'fish' | 'mu
         }
     };
 
-    for (const [cx, cz, hx, hz] of hits)
+    applyTryAt();
+
+function applyTryAt()
+{
+for (const [cx, cz, hx, hz] of hits)
     {
         tryAt(cx - hx, point.z);
         tryAt(cx + hx, point.z);
@@ -5875,6 +6369,7 @@ export function collideCellar(point: XZ, machines?: Record<'rice' | 'fish' | 'mu
             }
         }
     }
+}
 
     if (bd < Infinity)
     {
@@ -5948,7 +6443,9 @@ function bakeStill(root: Object3D, keep: Set<Object3D>)
 
             const geometry2 = mesh2.geometry.index ? mesh2.geometry.toNonIndexed() : copyGeo(mesh2.geometry);
 
-            for (const key2 of Object.keys(geometry2.attributes))
+            const applyBufferAttribute = () =>
+{
+for (const key2 of Object.keys(geometry2.attributes))
             {
                 if (key2 !== 'position' && key2 !== 'normal')
                 {
@@ -5975,6 +6472,8 @@ function bakeStill(root: Object3D, keep: Set<Object3D>)
                     }
                 }
             }
+};
+applyBufferAttribute();
 
             paint(geometry2, mesh2.material.color.getHex());
             occlude(geometry2, lift);
@@ -6039,7 +6538,11 @@ function bakeAlike(root: Object3D, keep: Set<Object3D>)
 
     walk(root);
 
-    for (const ms of bins.values())
+    addCastShadow();
+
+function addCastShadow()
+{
+for (const ms of bins.values())
     {
         if (ms.length < 2)
         {
@@ -6100,6 +6603,7 @@ function bakeAlike(root: Object3D, keep: Set<Object3D>)
 
         root.add(mesh2);
     }
+}
 }
 
 const BUILT_WITH = { luck: 15536, scenery: 364 };

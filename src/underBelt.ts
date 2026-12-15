@@ -171,7 +171,11 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
         return group2;
     };
 
-    const cleats: { cl: InstancedMesh; len: number; run: number }[] = [];
+    return finishPlaceCleats();
+
+function finishPlaceCleats(): UnderBelt
+{
+const cleats: { cl: InstancedMesh; len: number; run: number }[] = [];
     let moved                                                       = 0;
 
     const placeCleats = () =>
@@ -217,7 +221,11 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
         };
 
         // the frame either side, the rubber between, and a roller at each end (under a hood, where there's one)
-        for (const factor of [-1, 1])
+        return finishBelt();
+
+function finishBelt()
+{
+for (const factor of [-1, 1])
         {
             box({ group: tilt, color: STEEL_DARK, x: factor * (BELT.w / 2 + 0.03), height: BELT.top / 2 + 0.005, z: len / 2, sx: 0.06, sy: BELT.top + 0.01, sz: len });
         }
@@ -227,7 +235,11 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
         belt.scale.set(BELT.w, 0.02, len);
         tilt.add(belt);
 
-        for (const z of [0.02, len - 0.02])
+        addBelt();
+
+function addBelt()
+{
+for (const z of [0.02, len - 0.02])
         {
             const mesh2 = mesh({ geo: G.cyl, material: ROLLER, x: 0, y: BELT.top - 0.03, z, cast: false });
             mesh2.scale.set(0.05, BELT.w + 0.04, 0.05);
@@ -258,8 +270,10 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
                 }
             }
         }
+}
 
         return { s: stretch, g: group2, belt, up: stretch.up ? hood(group2, 0, -1) : null, down: stretch.down ? hood(group2, run, 1) : null };
+}
     });
     placeCleats();
     // the bowls on show, a few of each kind, given each frame to whichever riders are on a stretch
@@ -335,7 +349,11 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
                 scale2.o.visible = false;
             }
 
-            for (const rider2 of riders)
+            placeRider2();
+
+function placeRider2()
+{
+for (const rider2 of riders)
             {
                 const factor = dip(rider2.d);
 
@@ -358,6 +376,8 @@ export function underBelt(path: XZ[], y: number, { speed = 1.6, gap = 0.3, stret
                 scale3.o.rotation.y = point.ry;
                 scale3.o.visible = true;
             }
+}
         },
     };
+}
 }

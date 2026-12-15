@@ -47,7 +47,11 @@ export function gyojiModel()
     build.add({ geo: tube({ top: HAKAMA.rt, bottom: HAKAMA.rb, height: HAKAMA.top - 0.02, sides: 14 }), color: robe, x: 0, y: HAKAMA.top / 2 + 0.01, z: 0 });
 
     // (the pleats down its front and back, darker folds, lying on the flare)
-    for (const back of [0, Math.PI])
+    addRobe();
+
+function addRobe()
+{
+for (const back of [0, Math.PI])
     {
         for (const first of [-0.5, -0.25, 0, 0.25, 0.5])
         {
@@ -72,7 +76,11 @@ export function gyojiModel()
     second.add({ geo: K.dome, color: robe, x: 0, y: ROBE.y1, z: 0, rot: null, scale: [ROBE.rt, 0.09, ROBE.rt] });
     const lean = Math.atan2(ROBE.rb - ROBE.rt, ROBE.y1 - ROBE.y0);
 
-    const front = ({ geo, color, x, y, rz, sx, sy, sz, out = 0.006 }: { geo: BufferGeometry; color: number; x: number; y: number; rz: number; sx: number; sy: number; sz: number; out?: number }) =>
+    addHead();
+
+function addHead()
+{
+const front = ({ geo, color, x, y, rz, sx, sy, sz, out = 0.006 }: { geo: BufferGeometry; color: number; x: number; y: number; rz: number; sx: number; sy: number; sz: number; out?: number }) =>
     {
         const radius2 = ROBE.rt + (ROBE.y1 - y) / (ROBE.y1 - ROBE.y0) * (ROBE.rb - ROBE.rt);
         const  z      = Math.sqrt(Math.max(0, radius2 * radius2 - x * x)) + out;
@@ -80,7 +88,11 @@ export function gyojiModel()
             .multiply(new Matrix4().makeRotationZ(rz)).multiply(new Matrix4().makeScale(sx, sy, sz)) });
     };
 
-    for (const scale2 of [-1, 1])
+    addFront();
+
+function addFront()
+{
+for (const scale2 of [-1, 1])
     {
         const x0     = scale2 * 0.11;
         const  y0    = 0.91;
@@ -115,6 +127,7 @@ export function gyojiModel()
     {
         front({ geo: dotGeo, color: GOLD, x: scale3 * 0.13, y: 0.72, rz: 0, sx: 0.032, sy: 0.04, sz: 0.03, out: 0.02 });
     }
+}
 
     // Mr. Fugu's crest on the chest: a puffer in a white ring
     front({ geo: new TorusGeometry(0.045, 0.008, 4, 16), color: WHITE, x: 0.12, y: 0.84, rz: 0, sx: 1, sy: 1, sz: 1, out: 0.01 });
@@ -141,6 +154,7 @@ export function gyojiModel()
     put({ build: second, geo: G.box, color: 0x2E2C34, matrix: turned({ x: 0, y: HEAD.y + 0.27, z: HEAD.z - 0.012, ry: 0, rx: -0.36, sx: 0.012, sy: 0.24, sz: 0.01 }) });
     put({ build: second, geo: cordGeo, color: shade(robe, 0.6), matrix: turned({ x: 0, y: HEAD.y - 0.03, z: HEAD.z + 0.02, ry: 0, rx: Math.PI, sx: 1.04, sy: 1.12, sz: 1 }) });
     body.add(second.mesh({ cast: true }));
+}
 
     const fine = quietly(() =>
     {
@@ -158,6 +172,7 @@ export function gyojiModel()
     }, dice(0x6501));
     body.add(fine);
     detail(null, fine);
+}
 
     // ---- the arms: wide square sleeves, hanging behind and under them; a hand out of each ----
     const arms = [1, -1].map(scale5 =>
@@ -174,7 +189,11 @@ export function gyojiModel()
         ab.add({ geo: rbox({ width: 0.074, height: 0.04, depth: 0.315, radius: 0.01 }), color: lining, x: scale5 * (0.02 + loser * 0.05), y: -loser + 0.03, z: -0.06, rot: [0, 0, scale5 * 0.1] });
         ab.add({ geo: dotGeo, color: GOLD, x: scale5 * 0.04, y: -loser + 0.06, z: -0.2, rot: null, scale: [0.025, 0.035, 0.025] });
 
-        for (const [y, z] of [[-0.1, -0.03], [-0.22, -0.13]])
+        addBall();
+
+function addBall()
+{
+for (const [y, z] of [[-0.1, -0.03], [-0.22, -0.13]])
         {
             ab.add({ geo: G.box, color: PATTERN, x: scale5 * 0.037, y, z, rot: [Math.PI / 4, 0, 0], scale: [0.006, 0.03, 0.03] });
         }
@@ -204,6 +223,7 @@ export function gyojiModel()
             ab.add({ geo: tube({ top: 0.005, bottom: 0.005, height: 0.16, sides: 4 }), color: GOLD, x: 0.03, y: -0.62, z: -0.02, rot: [0, 0, 0.25] });
             ab.add({ geo: tube({ top: 0.012, bottom: 0.025, height: 0.07, sides: 6 }), color: GOLD, x: 0.05, y: -0.72, z: -0.02 });
         }
+}
 
         group.add(ab.mesh({ cast: true }));
         // (and on High, a thumb)

@@ -104,7 +104,11 @@ const filletFace = ({ flesh, deep, line, skin, sheen }: { flesh: string; deep: s
     context.lineCap = 'round';
     const mid = width * 0.58;
 
-    for (let y = -20; y < height + 40; y += 15)
+    drawFillStyle();
+
+function drawFillStyle()
+{
+for (let y = -20; y < height + 40; y += 15)
     {
         context.beginPath();
         context.moveTo(width * 0.22, y + 18);
@@ -125,6 +129,7 @@ const filletFace = ({ flesh, deep, line, skin, sheen }: { flesh: string; deep: s
     context.fillStyle = skin;
     context.fillRect(0, 0, width * 0.145, height);
     context.restore();
+}
 };
 
 function asFillet(geo: BufferGeometry, radius = 0.19)
@@ -180,7 +185,11 @@ const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasR
     context.fillRect(0, 0, width, height);
     context.fillStyle = inlay;
 
-    for (let i = 0; i < CHIP_FACE_STEP_COUNT; i++)
+    drawDrawLineTo();
+
+function drawDrawLineTo()
+{
+for (let i = 0; i < CHIP_FACE_STEP_COUNT; i++)
     {
         context.save();
         context.translate(x, y);
@@ -190,7 +199,11 @@ const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasR
     }
 
     context.strokeStyle = inlay;
-    context.lineWidth = width * 0.035;
+    drawLineTo();
+
+function drawLineTo()
+{
+context.lineWidth = width * 0.035;
     context.beginPath();
     context.arc(x, y, right * 0.64, 0, Math.PI * 2);
     context.stroke();
@@ -214,6 +227,8 @@ const chipFace = (face: string, inlay: string, ink: string) => (context: CanvasR
         context.lineTo(x + 0.04 * right + Math.cos(angle + distance) * r0, y + Math.sin(angle + distance) * r0);
         context.fill();
     }
+}
+}
 
     context.beginPath();
     context.arc(x + 0.04 * right, y, right * 0.28, 0, Math.PI * 2);

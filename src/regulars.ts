@@ -92,7 +92,11 @@ function blob()
     // the head, sagging: a blob, its jowls and its chin all slumping down onto his collar
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.2, z: 0.02, cast: true })).scale.set(0.26, 0.19, 0.24);
 
-    for (const sx of [-1, 1])
+    addAddHat2();
+
+function addAddHat2()
+{
+for (const sx of [-1, 1])
     {
         put(head2, mesh({ geo: G.sphere, material: SKIN, x: sx * 0.15, y: 0.07, z: 0.08 })).scale.set(0.13, 0.11, 0.12);
     }
@@ -101,7 +105,15 @@ function blob()
     speckle({ object: head2, color: PALE, vector: new Vector3(0, 0.2, 0.02), vector2: new Vector3(0.26, 0.19, 0.24), at: [[0.75, 0.31], [-0.85, 0.28], [1.35, 0.2], [-1.45, 0.17]], size: 0.013 });
 
     // creases in his brow
-    for (const [y, width] of [[0.335, 0.1], [0.358, 0.07]])
+    addHat2();
+
+function addHat2()
+{
+addSphere4();
+
+function addSphere4()
+{
+for (const [y, width] of [[0.335, 0.1], [0.358, 0.07]])
     {
         const mesh2 = put(head2, mesh({ geo: frown, material: 0xDC9892, x: 0, y, z: 0.2 }));
         mesh2.scale.set(width / 0.07, 0.35, 0.4);
@@ -136,6 +148,7 @@ function blob()
         brow.scale.set(0.045, 0.01, 0.014);
         brow.rotation.z = -sx * 0.35;
     }
+}
 
     // a battered bowler, pushed back on his head, a dent in its crown
     const hat = put(head2, new Group());
@@ -156,6 +169,8 @@ function blob()
     handle.rotation.z = -Math.PI / 2;
     hood.body.rotation.x = 0.2;
     hood.head.rotation.z = 0.12;
+}
+}
 
     return hood;
 }
@@ -172,7 +187,11 @@ function sardine(parent: Object3D, at: Vector3, radius: number)
     put(group, mesh({ geo: G.sphere, material: BACK, x: 0, y: 0.1, z: -0.25 })).scale.set(0.82, 2.05, 0.72);
     put(group, mesh({ geo: G.sphere, material: BELLY, x: 0, y: -0.15, z: 0.4 })).scale.set(0.68, 1.75, 0.55);
 
-    for (const sx of [-1, 1])
+    addSphere3();
+
+function addSphere3()
+{
+for (const sx of [-1, 1])
     {
         put(group, mesh({ geo: G.sphere, material: 0xD8E4EA, x: sx * 0.86, y: -0.1, z: 0.25 })).scale.set(0.05, 1.5, 0.1);
 
@@ -186,6 +205,7 @@ function sardine(parent: Object3D, at: Vector3, radius: number)
         gill.rotation.set(0, sx * 0.9, Math.PI);
         eye({ object: group, x: sx * 0.6, y: 1.25, z: 0.42, radius: 0.38, object2: { skin: SILVER, white: 0xF2F0E8, iris: 0xC9A040, lid: -0.9 } });
     }
+}
 
     put(group, mesh({ geo: G.sphere, material: 0x2A2A30, x: 0, y: 2.2, z: 0.35 })).scale.set(0.38, 0.22, 0.3);
     const lip = put(group, mesh({ geo: new TorusGeometry(0.34, 0.08, 5, 14), material: 0x9AA8B2, x: 0, y: 2.2, z: 0.35 }));
@@ -208,7 +228,11 @@ function trenchCoat()
     put(hood.body, mesh({ geo: G.box, material: 0x6B5536, x: 0.04, y: 0.5, z: 0.308 })).scale.set(0.04, 0.03, 0.01);
 
     // double-breasted: two rows of buttons down the front, on the coat and on down its skirt
-    for (const sx of [-1, 1])
+    addHood2();
+
+function addHood2()
+{
+for (const sx of [-1, 1])
     {
         for (const [y, z] of [[0.78, 0.25], [0.66, 0.262], [0.4, 0.29], [0.24, 0.29]])
         {
@@ -227,12 +251,17 @@ function trenchCoat()
         ep.rotation.z = -sx * 0.15;
         put(hood.body, mesh({ geo: G.sphere, material: BUTTON, x: sx * 0.19, y: 0.92, z: 0.02 })).scale.setScalar(0.012);
     }
+}
 
     // (the collar a ring turned up round his neck, open at the front, flaring out a little at its top)
     put(hood.body, mesh({ geo: new CylinderGeometry(0.16, 0.13, 0.17, 20, 1, true, Math.PI * 0.18, Math.PI * 1.64), material: new MeshLambertMaterial({ color: TRIM, side: DoubleSide }), x: 0, y: 0.99, z: 0.0, cast: true }));
 
     // a cuff round each sleeve, and a sardine looking out of it
-    for (const arm of hood.arms)
+    addHat();
+
+function addHat()
+{
+for (const arm of hood.arms)
     {
         const cuff = put(arm, mesh({ geo: new TorusGeometry(0.062, 0.014, 4, 14), material: TRIM, x: 0, y: -0.3, z: 0 }));
         cuff.rotation.x = Math.PI / 2;
@@ -262,6 +291,7 @@ function trenchCoat()
     hat.add(mesh({ geo: new CylinderGeometry(0.233, 0.233, 0.05, 16), material: 0x6B2A2A, x: 0, y: 0.04, z: 0 }));
     const pinch = put(hat, mesh({ geo: G.sphere, material: 0x2A221A, x: 0, y: 0.2, z: 0.02 }));
     pinch.scale.set(0.12, 0.02, 0.06);
+}
 
     // the tail, forked, out under the hem behind
     for (const sx of [-1, 1])
@@ -285,7 +315,11 @@ function squid()
     put(head2, mesh({ geo: G.cone, material: SKIN, x: 0, y: 0.45, z: -0.01, cast: true })).scale.set(0.17, 0.5, 0.16);
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.17, z: 0.02, cast: true })).scale.set(0.17, 0.16, 0.16);
 
-    for (const scale2 of [-1, 1])
+    addSphere2();
+
+function addSphere2()
+{
+for (const scale2 of [-1, 1])
     {
         const fin = put(head2, mesh({ geo: G.sphere, material: SPOT, x: scale2 * 0.1, y: 0.62, z: -0.01 }));
         fin.scale.set(0.1, 0.05, 0.03);
@@ -305,6 +339,7 @@ function squid()
         rim.castShadow = false;
         put(head2, mesh({ geo: new CylinderGeometry(0.055, 0.055, 0.01, 14), material: glowing(0x9BE8D8, 0x1A4A44, 0.45), x: scale3 * 0.085, y: 0.2, z: 0.165 })).rotation.x = Math.PI / 2;
     }
+}
 
     put(head2, mesh({ geo: G.box, material: 0x5A4A2A, x: 0, y: 0.22, z: -0.05 })).scale.set(0.36, 0.025, 0.2);
 
@@ -330,7 +365,11 @@ function octopus()
     const hood       = new Hood({ coat: SHIRT, lapel: SHIRT, shirt: SHIRT, hand: SKIN });
 
     // shirtsleeves, and the garters holding them up
-    for (const arm of hood.arms)
+    addHood();
+
+function addHood()
+{
+for (const arm of hood.arms)
     {
         const garter = put(arm, mesh({ geo: G.cyl, material: 0x2E3A5A, x: 0, y: -0.1, z: 0 }));
         garter.scale.set(0.066, 0.025, 0.066);
@@ -354,10 +393,15 @@ function octopus()
         point.scale.set(0.07, 0.08, 0.02);
         point.rotation.x = Math.PI;
     }
+}
 
     const front = (y: number) => 0.95 * (0.262 + (0.93 - y) / 0.42 * 0.056);
 
-    for (const y of [0.56, 0.62, 0.68, 0.74])
+    return finishMantle();
+
+function finishMantle()
+{
+for (const y of [0.56, 0.62, 0.68, 0.74])
     {
         put(hood.body, mesh({ geo: G.sphere, material: 0xC9A23A, x: 0, y, z: front(y) + 0.004 })).scale.setScalar(0.012);
     }
@@ -379,7 +423,11 @@ function octopus()
         eye({ object: head2, x: sx * 0.125, y: 0.23, z: 0.165, radius: 0.06, object2: { skin: SKIN, white: 0xF2E8C8, iris: 0xC9A23A, lid: -0.55, tilt: 0.1, bar: true } });
     }
 
-    const siphon = put(head2, mesh({ geo: G.cyl, material: SKIN, x: 0.19, y: 0.12, z: 0.0 }));
+    return finishSiphon();
+
+function finishSiphon()
+{
+const siphon = put(head2, mesh({ geo: G.cyl, material: SKIN, x: 0.19, y: 0.12, z: 0.0 }));
     siphon.scale.set(0.035, 0.09, 0.035);
     siphon.rotation.z = -0.9;
     put(head2, mesh({ geo: G.sphere, material: 0x8A3A22, x: 0.225, y: 0.14, z: 0.0 })).scale.set(0.02, 0.012, 0.02);
@@ -399,7 +447,11 @@ function octopus()
     // the six arms out over his desk: tapering, curling up at their tips, a row of suckers under each
     const arms: Group[] = [];
 
-    for (let i = 0; i < OCTOPUS_POSITION_COUNT; i++)
+    addSphere();
+
+function addSphere()
+{
+for (let i = 0; i < OCTOPUS_POSITION_COUNT; i++)
     {
         const group   = put(hood.body, new Group());
         const  scale2 = i % 2 ? 1 : -1;
@@ -431,8 +483,11 @@ function octopus()
 
         arms.push(group);
     }
+}
 
     return { g: hood, arms };
+}
+}
 }
 
 const RIBBON = glowing(0xFFC8E0, 0xB03070, 0.7);
@@ -463,7 +518,11 @@ function jelly()
     put(bell, mesh({ geo: G.sphere, material: 0xD0203E, x: 0, y: 0.05, z: 0.31 })).scale.set(0.04, 0.018, 0.012);
     const ribbons: Group[] = [];
 
-    for (let i = 0; i < JELLY_POSITION_COUNT; i++)
+    addSeg();
+
+function addSeg()
+{
+for (let i = 0; i < JELLY_POSITION_COUNT; i++)
     {
         const first   = i / 8 * Math.PI * 2;
         const  group2 = put(group, new Group());
@@ -478,6 +537,7 @@ function jelly()
 
         ribbons.push(group2);
     }
+}
 
     return { g: group, bell, ribbons };
 }

@@ -247,7 +247,9 @@ function bar(second: Band, chord: Chord, start: number): { notes: Note[]; end: n
             continue;
         }
 
-        if (notes.length)
+        const applyPassing2 = () =>
+{
+if (notes.length)
         {
             count = Math.max(0, Math.min(8, count + [-2, -1, -1, 1, 1, 2][Math.floor(rnd() * 6)]));
         }
@@ -272,6 +274,8 @@ function bar(second: Band, chord: Chord, start: number): { notes: Note[]; end: n
         {
             count -= 1;
         }
+};
+applyPassing2();
 
         notes.push({ s: step2, m: pitch(count) });
     }
@@ -380,7 +384,9 @@ export function marketTune(): Note[][]
                 count2 = Math.max(-2, Math.min(4, count2 + [-2, -1, -1, 1, 1, 2][Math.floor(rnd() * 6)]));
             }
 
-            if (step2 % 2 === 0)
+            const applyPassing = () =>
+{
+if (step2 % 2 === 0)
             {
                 for (const distance of [0, 1, -1, 2, -2])
                 {
@@ -406,6 +412,8 @@ export function marketTune(): Note[][]
                     count2 += 1;
                 }
             }
+};
+applyPassing();
 
             notes.push({ s: step2, m: pitch(count2) });
         }
@@ -429,7 +437,11 @@ function playMarket(i: number, at: number, parts: number)
         kalimba(pattern[PICK[scale]], at, scale === 0 ? 0.07 : 0.05);
     }
 
-    if (parts >= 2)
+    applyNote();
+
+function applyNote()
+{
+if (parts >= 2)
     {
         if (scale === 0 || scale === PLAY_MARKET_SCALE_VALUE)
         {
@@ -461,6 +473,7 @@ function playMarket(i: number, at: number, parts: number)
             }
         }
     }
+}
 
     if (parts >= PLAY_MARKET_PARTS_LIMIT_2 && (scale === 0 || scale === PLAY_MARKET_SCALE_VALUE_2))
     {
@@ -529,7 +542,11 @@ function cellarRoom()
     const  echo = audio.createDelay(2);
     const  back = audio.createGain();
     const  wet  = audio.createGain();
-    verb.buffer = ir;
+    applyConnect();
+
+function applyConnect()
+{
+verb.buffer = ir;
     rev.connect(verb);
     verb.connect(to);
     echo.delayTime.value = 60 / GLOOP.bpm * 0.75;
@@ -541,6 +558,7 @@ function cellarRoom()
     echo.connect(wet);
     wet.connect(to);
     wet.connect(rev);
+}
 
     return room = { rev, dly, outs: [verb, echo, wet] };
 }
@@ -608,7 +626,11 @@ function playGloop(i: number, at: number, layer: number)
     // the bass, down round C2: C2, A♭1, B♭1
     const low = 36 + ((root + 4) % 12) - 4;
 
-    if (scale === 0)
+    applyGloop();
+
+function applyGloop()
+{
+if (scale === 0)
     {
         gloop({ model: low, time: at, distance: 0.55 });
     }
@@ -643,6 +665,7 @@ function playGloop(i: number, at: number, layer: number)
     {
         blub({ model: 72 + root % 12 + iv[Math.floor(rnd() * 3)] - (root >= PLAY_GLOOP_ROOT_LIMIT ? 12 : 0), time: at, value2: 0.03, x: { pan: rnd() * 1.2 - 0.6, ...wet(0, 0.3) } });
     }
+}
 
     if (layer >= 2)
     {
@@ -667,7 +690,11 @@ function playGloop(i: number, at: number, layer: number)
         }
     }
 
-    if (layer >= PLAY_GLOOP_LAYER_LIMIT && (Math.floor(bar / 2) % 2 === 1 || layer >= PLAY_GLOOP_LAYER_LIMIT_2))
+    applyTriangle();
+
+function applyTriangle()
+{
+if (layer >= PLAY_GLOOP_LAYER_LIMIT && (Math.floor(bar / 2) % 2 === 1 || layer >= PLAY_GLOOP_LAYER_LIMIT_2))
     {
         for (const note of GLOOP_TUNE[bar % 8])
         {
@@ -699,6 +726,7 @@ function playGloop(i: number, at: number, layer: number)
             }
         }
     }
+}
 }
 
 // ---------- playing ----------
@@ -803,7 +831,11 @@ function playCafe(i: number, at: number, parts: number)
     const into   = band.chords[(second + 1) % BARS][0];
     const bassAt = (count: number, distance: number) => tone({ ...partial, t: at, f: hz(36 + ((count % 12) + 12) % 12), type: 'triangle', lp: 700, a: 0.01, d: distance, v: 0.24 });
 
-    if (parts >= 2 && scale % 2 === 0)
+    applyValue2();
+
+function applyValue2()
+{
+if (parts >= 2 && scale % 2 === 0)
     {
         bassAt([chord[0], chord[0] + rotation[chord[1]][1], chord[0] + 7, into + (into > chord[0] ? -1 : 1)][scale / 2] + band.key, 0.3);
     }
@@ -836,6 +868,7 @@ function playCafe(i: number, at: number, parts: number)
             }
         }
     }
+}
 
     // a second voice in the answer, a third below the tune (major or minor, whichever is in the key)
     if (!resting && parts >= PLAY_CAFE_PARTS_LIMIT_2 && second >= PLAY_CAFE_SECOND_LIMIT)
@@ -1105,7 +1138,11 @@ function schedule()
     const  pot    = potPlaying();
     const away    = Math.max(harbor, den, korki, rain);
 
-    stageMix?.gain.setTargetAtTime(pot ? 0 : Math.cos(away * Math.PI / 2), now, potFading() ? 0.5 : 0.15);
+    applyClub();
+
+function applyClub()
+{
+stageMix?.gain.setTargetAtTime(pot ? 0 : Math.cos(away * Math.PI / 2), now, potFading() ? 0.5 : 0.15);
     updLounge(harbor, now);
     updKorkiTune(korki, now);
     updRainTune(rain, now);
@@ -1138,6 +1175,7 @@ function schedule()
             newVerse();
         }
     }
+}
 }
 
 onAudio(() => onTick(schedule));

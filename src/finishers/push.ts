@@ -34,7 +34,11 @@ function frame(context: Ctx): Frame
     const belly         = context.kind === 'puffer' && width === 1;
     const frame2: Frame = { W: at2, L: at3, grip: belly ? 0 : ease(seg(context.t, 0, 0.15)), hold: belly ? 0 : 0.7 };
 
-    if (time < FRAME_TIME_THRESHOLD)
+    applyAt3();
+
+function applyAt3()
+{
+if (time < FRAME_TIME_THRESHOLD)
     {
     // heels on the straw: he gives ground an inch at a time
         at3.x = lerp(context.L0.x, straw, ease(time / 0.7));
@@ -45,7 +49,9 @@ function frame(context: Ctx): Frame
     else if (time < HEAVE)
     {
     // the lift by the belt: he sinks under him first, then drives up through his legs, and the heels leave the straw
-        const sink    = Math.sin(Math.PI * seg(time, 0.7, 0.8)) * (time < SINK_TIME_THRESHOLD ? 1 : 0);
+        const applySink = () =>
+{
+const sink    = Math.sin(Math.PI * seg(time, 0.7, 0.8)) * (time < SINK_TIME_THRESHOLD ? 1 : 0);
         const  factor = ease(seg(time, 0.78, HEAVE));
         at3.x = straw + dir * 0.08 * factor;
         at2.x = at3.x - dir * distance * (1 - 0.05 * factor);
@@ -53,6 +59,8 @@ function frame(context: Ctx): Frame
         at3.air = 0.14 * factor;
         at3.p = mixPose({ ...BRACE, pitch: -0.1, bend: 0.45 }, TIPPED, factor);
         frame2.hold = lerp(0.7, 0.3, factor);
+};
+applySink();
     }
     else if (time < FALL)
     {
@@ -70,7 +78,9 @@ function frame(context: Ctx): Frame
     {
 
         const from = { ...at3, x: over, air: 0, p: { ...TIPPED, pitch: -0.7, bend: 0, l0x: 0.75, a0x: 2.4, a0z: 1.2, a1x: 2.4, a1z: 1.2 } };
-        const to   = { ...at3, x: land, p: LIE };
+        const applyAt2 = () =>
+{
+const to   = { ...at3, x: land, p: LIE };
         const  p0  = hipsAt(from, context.ring);
         const  p1  = hipsAt(to, context.ring);
         at2.x = straw - dir * distance * 0.95 + dir * 0.38;
@@ -96,7 +106,10 @@ function frame(context: Ctx): Frame
             at2.x += dir * 0.12;
             at2.p = teeter(time);
         }
+};
+applyAt2();
     }
+}
 
     if (belly)
     {

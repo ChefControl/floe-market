@@ -125,12 +125,17 @@ export function updAmbience()
     // the wind, in gusts, a little higher as it blows harder: from the low wind over to the high one, as loud all along
     const wind = WIND[season] * dry * (0.3 + 0.7 * group);
     glide(beds.wind.g.gain, wind * Math.cos(group * Math.PI / 2), 0.8);
-    glide(beds.gust.g.gain, wind * Math.sin(group * Math.PI / 2), 0.8);
+    const activeBeds = beds;
+advanceGlide();
+
+function advanceGlide()
+{
+glide(activeBeds.gust.g.gain, wind * Math.sin(group * Math.PI / 2), 0.8);
     // (softer than it was, about 8 dB down, so the song at her house comes through it)
-    glide(beds.rain.g.gain, 0.2 * rainIntensity() * out, 0.5);
+    glide(activeBeds.rain.g.gain, 0.2 * rainIntensity() * out, 0.5);
     // the diners: louder with more of them, and closer
     const near = Math.max(0, 1 - Math.hypot(ear.x - BAR.x, ear.z - BAR.z) / 20);
-    glide(beds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
+    glide(activeBeds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
 
     const entry   = stage.n === ENTRY_STAGE_N_VALUE ? ring.excite : 0;
     const  factor = ringHears();
@@ -146,13 +151,13 @@ export function updAmbience()
         glide(murmur.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (0.15 + 0.5 * entry) * factor : 0, 0.3);
     }
 
-    glide(beds.ring.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (murmur ? 0.08 + 0.1 * entry : 0.22 + 0.3 * entry) * factor : 0, 0.25);
+    glide(activeBeds.ring.g.gain, stage.n === UPD_AMBIENCE_STAGE_N_VALUE ? (murmur ? 0.08 + 0.1 * entry : 0.22 + 0.3 * entry) * factor : 0, 0.25);
     // (the synthesised voices, till it is: higher as they're worked up, from the hubbub over to the shouts)
     const voices = stage.n === VOICES_STAGE_N_VALUE && !murmur ? 0.08 * entry * entry * factor : 0;
     const  up    = Math.min(1, entry) * Math.PI / 2;
-    glide(beds.voices.g.gain, voices * Math.cos(up), 0.2);
-    glide(beds.shouts.g.gain, voices * Math.sin(up), 0.2);
-    glide(beds.cicadas.g.gain, season === 'summer' ? 0.03 * dry : 0, 1.5);
+    glide(activeBeds.voices.g.gain, voices * Math.cos(up), 0.2);
+    glide(activeBeds.shouts.g.gain, voices * Math.sin(up), 0.2);
+    glide(activeBeds.cicadas.g.gain, season === 'summer' ? 0.03 * dry : 0, 1.5);
 
     if (audioTime() > next.gull)
     {
@@ -163,8 +168,13 @@ export function updAmbience()
             gulls();
         }
     }
+}
 
-    if (audioTime() > next.bird)
+    advanceSummer();
+
+function advanceSummer()
+{
+if (audioTime() > next.bird)
     {
         next.bird = audioTime() + between(2.5, 7);
 
@@ -183,4 +193,5 @@ export function updAmbience()
             cricket(nearby());
         }
     }
+}
 }

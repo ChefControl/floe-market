@@ -249,7 +249,11 @@ function buildTable()
     shoe.add(mesh({ geo: new ExtrudeGeometry(side, { depth: 0.24, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.12, 0, 0), material: 0x8E1F2F, x: 0, y: 0, z: 0, cast: true }));
 
     // the next card on the slope, between two rails, its lower end tucked behind the lip at the mouth
-    const along = (object: Object3D, at: Vector3) =>
+    return finishAlong();
+
+function finishAlong()
+{
+const along = (object: Object3D, at: Vector3) =>
     {
         object.position.copy(at);
         object.rotation.x = SLOPE;
@@ -266,7 +270,11 @@ function buildTable()
         along(mesh({ geo: new BoxGeometry(0.024, 0.03, 0.26), material: 0x6E1824, x: 0, y: 0, z: 0, cast: true }), mid.clone().setX(x * 0.108).addScaledVector(OFF_SLOPE, 0.012));
     }
 
-    shoe.add(mesh({ geo: new BoxGeometry(0.24, 0.02, 0.03), material: 0x6E1824, x: 0, y: 0.047, z: 0.147, cast: true }));
+    return finishCutCard();
+
+function finishCutCard()
+{
+shoe.add(mesh({ geo: new BoxGeometry(0.24, 0.02, 0.03), material: 0x6E1824, x: 0, y: 0.047, z: 0.147, cast: true }));
     shoe.add(mesh({ geo: new BoxGeometry(0.17, 0.006, 0.004), material: 0x1F1012, x: 0, y: 0.03, z: 0.161 }));
     // the weight behind the cards, that keeps the next one up at the mouth, with a brass knob to lift it by
     shoe.add(mesh({ geo: new BoxGeometry(0.17, 0.03, 0.05), material: 0x2A1A1C, x: 0, y: 0.165, z: -0.13, cast: true }));
@@ -295,6 +303,8 @@ function buildTable()
     const voice = speaker(group, 2.0, 0.22);
 
     return { g: group, voice, next, pile, cutCard, dealerTotal: badge(group), totals: [badge(group), badge(group)], ring: activeRing(group) };
+}
+}
 }
 
 function activeRing(on: Object3D)
@@ -409,7 +419,9 @@ function refresh()
     {
         const time = table;
 
-        if (blackjackRound)
+        const placeBlackjackRound = () =>
+{
+if (blackjackRound)
         {
             const ds  = blackjackRound.dealer.slice(0, seen.dealer);
             const  up = ds.filter((_, i) => i !== 1 || seen.hole);
@@ -438,6 +450,8 @@ function refresh()
         {
             [time.dealerTotal, ...time.totals].forEach(second => second.set(''));
         }
+};
+placeBlackjackRound();
     }
 
     const hand = playing();
@@ -645,8 +659,13 @@ function deal()
         return;
     }
 
-    const round2 = started.round;
-    apply(started.moves);
+    const activeStarted = started;
+applyRound2();
+
+function applyRound2()
+{
+const round2 = activeStarted.round;
+    apply(activeStarted.moves);
     round = round2;
     queue = [];
     const tidy = felt.dealer.length > 0;
@@ -661,6 +680,7 @@ function deal()
     later(CARD_GAP, show({ index: 'dealer' }), show({ index: 0 }), holeCard);
     later(CARD_GAP, afterDeal);
     refresh();
+}
 }
 
 function afterDeal()
@@ -917,7 +937,11 @@ function payOut()
     scoreBet({ game: 'blackjack', staked, paid: back });
     payChips(blackjackRound);
 
-    if (back > staked)
+    applyTable();
+
+function applyTable()
+{
+if (back > staked)
     {
         popText('+' + money(back), { x: TABLE.x, y: AT.y + 1.2, z: TABLE.z });
         win();
@@ -940,6 +964,7 @@ function payOut()
     {
         table!.voice.say('I bust!');
     }
+}
 
     msg.textContent = resultLine(blackjackRound);
 

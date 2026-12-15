@@ -195,11 +195,20 @@ function build(): Built
     const  distance = BEACH.z1 - BEACH.z0;
     const sandy     = sand(width, distance);
 
-    for (const mesh2 of sandy)
+    return finishSnow();
+
+function finishSnow()
+{
+addBeach();
+
+function addBeach()
+{
+for (const mesh2 of sandy)
     {
         mesh2.position.set(BEACH.x0 + width / 2, 0.004, BEACH.z0 + distance / 2);
         group.add(mesh2);
     }
+}
 
     const wet = mesh({ geo: new PlaneGeometry(0.6, BEACH.shore - BEACH.z0), material: C.wetSand });
     wet.rotation.x = -Math.PI / 2;
@@ -213,7 +222,11 @@ function build(): Built
     // ---- what stands on it: umbrellas and towels and the cool box, in season; and the tower ----
     const props = new Build();
 
-    for (const point of UMBRELLAS)
+    return finishHim();
+
+function finishHim()
+{
+for (const point of UMBRELLAS)
     {
         umbrella({ build2: props, x: point.x, z: point.z, first: C.paper, second: C.rope });
     }
@@ -303,7 +316,11 @@ function build(): Built
     him.wear();
     him.position.set(HIM.x, 0, HIM.z);
     fair.add(him);
-    const his = paddle(C.endGrain, 0.7);
+    return finishBall();
+
+function finishBall()
+{
+const his = paddle(C.endGrain, 0.7);
     him.arms[0].add(his);
     const yours = paddle(C.endGrain, -0.7);
     yours.visible = false;
@@ -325,6 +342,9 @@ function build(): Built
     const says = bubble(scene, 2.0);
 
     return { g: group, fair, snow, him, his, yours, ball, shadow, shadowMat, pad, says };
+}
+}
+}
 }
 
 let sands: Built | null = null;
@@ -538,26 +558,39 @@ export function updBeach(dt: number)
     built.ball.visible = fair;
     built.shadow.visible = fair;
 
-    if (!fair)
+    const activeCourt = court;
+return finishBall2();
+
+function finishBall2()
+{
+if (!fair)
     {
-        court.el.hidden = !court.kit.near(false);
+        activeCourt.el.hidden = !activeCourt.kit.near(false);
 
         return;
     }
 
     built.says.upd(dt);
     built.says.sprite.position.set(HIM.x, 2.45, HIM.z);
-    const point = player.g.position;
+const playing = makePlaying();
+
+function makePlaying()
+{
+const point = player.g.position;
     const  near = d2xz(point, PAD) < REACH * REACH;
     // the card: Play, or Hit while the ball's in play
-    const open = court.kit.near(near || rally.state !== 'idle');
-    court.el.hidden = !open;
+    const open = activeCourt.kit.near(near || rally.state !== 'idle');
+    activeCourt.el.hidden = !open;
     const playing = rally.state !== 'idle';
-    court.play.hidden = playing;
-    court.hit.hidden = !playing;
-    state(court.hit, rally.state === 'missed' ? 'busy' : 'ok');
+    activeCourt.play.hidden = playing;
+    activeCourt.hit.hidden = !playing;
+    state(activeCourt.hit, rally.state === 'missed' ? 'busy' : 'ok');
 
-    const chooseTextContent = (): string | null =>
+placeSwingOf();
+
+function placeSwingOf()
+{
+const chooseTextContent = (): string | null =>
     {
         if (playing)
         {
@@ -572,7 +605,7 @@ export function updBeach(dt: number)
         return 'Keep the ball in the air';
     };
 
-    court.msg.textContent = chooseTextContent();
+    activeCourt.msg.textContent = chooseTextContent();
     // their arms: his up with the paddle flat while he bounces it, upright in play; a swing on each hit
     const swingOf  = (time: number) => time < SWING ? -0.6 * Math.sin(Math.PI * time / SWING) : 0;
     const bouncing = rally.state === 'idle';
@@ -587,11 +620,22 @@ export function updBeach(dt: number)
     {
         player.g.arms[0].rotation.set(READY + swingOf(mine), 0, -0.1);
     }
+}
+return playing;
+}
 
     // the ball
     const ball = built.ball.position;
 
-    if (rally.state === 'idle')
+    const ready = makeReady();
+
+function makeReady()
+{
+applyRally();
+
+function applyRally()
+{
+if (rally.state === 'idle')
     {
     // he bounces it on his paddle, held flat
         idle += dt;
@@ -613,7 +657,9 @@ export function updBeach(dt: number)
     }
     else if (rally.state === 'toYou' || rally.state === 'toHim')
     {
-        const factor = Math.min(1.25, rally.t / rally.T);
+        const advanceRally = () =>
+{
+const factor = Math.min(1.25, rally.t / rally.T);
         const  arc   = 0.3 + 0.35 * (rally.T - T_MIN) / (T0 - T_MIN);
         ball.lerpVectors(from, to, factor);
         ball.y += Math.sin(Math.PI * Math.min(1, factor)) * arc - (factor > 1 ? (factor - 1) * 3 : 0);
@@ -628,11 +674,15 @@ export function updBeach(dt: number)
         {
             miss();
         }
+};
+advanceRally();
     }
     else
     {
     // missed: it drops in the sand past whoever missed it, and lies there; then back to his bouncing
-        const factor2 = Math.min(1, rally.t / DROP);
+        const advanceRally2 = () =>
+{
+const factor2 = Math.min(1, rally.t / DROP);
         ball.set(from.x + on.x * factor2, from.y + (0.07 - from.y) * factor2 * factor2, from.z + on.z * factor2);
 
         if (factor2 >= 1 && rally.t - dt < DROP)
@@ -649,16 +699,22 @@ export function updBeach(dt: number)
             player.held = false;
             built.yours.visible = false;
         }
+};
+advanceRally2();
     }
+}
 
     // its shadow on the sand, gold while it's there to be hit
     built.shadow.position.set(ball.x, 0.014, ball.z);
     const ready = rally.state === 'toYou' && rally.T - rally.t <= early() && rally.T - rally.t >= -LATE;
     built.shadowMat.color.setHex(ready ? C.gold : C.ink);
+return ready;
+}
     built.shadowMat.opacity = ready ? 0.8 : 0.25;
     built.shadow.scale.set(0.06 + 0.04 * Math.max(0, 1.4 - ball.y), 0.002, 0.06 + 0.04 * Math.max(0, 1.4 - ball.y));
     // the camera in on the court while they play
     beachCam.k = Math.max(0, Math.min(1, beachCam.k + (playing ? dt : -dt) / 0.6));
+}
 }
 
 export function drawBeach()

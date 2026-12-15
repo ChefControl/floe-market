@@ -141,7 +141,11 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
     (kids[4] as Mesh).material = mat(SHIRT);
     (kids[7] as Mesh).material = mat(SHIRT);
 
-    for (const arm of hood.arms)
+    addAddOnVest();
+
+function addAddOnVest()
+{
+for (const arm of hood.arms)
     {
         for (let i = 0; i < ANGLER_STEP_COUNT; i++)
         {
@@ -153,7 +157,11 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
     put(second, mesh({ geo: G.sphere, material: SHIRT, x: 0, y: 0.8, z: 0.19 })).scale.set(0.1, 0.13, 0.055);
 
     // sleeve garters round each upper arm
-    for (const first of hood.arms)
+    addOnVest();
+
+function addOnVest()
+{
+for (const first of hood.arms)
     {
         const band = put(first, mesh({ geo: new TorusGeometry(0.062, 0.011, 6, 18), material: GARTER, x: 0, y: -0.1, z: 0 }));
         band.rotation.x = Math.PI / 2;
@@ -181,6 +189,7 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
     // a cinch strap and buckle across the waistcoat's back
     put(second, mesh({ geo: G.sphere, material: VEST_DARK, x: 0, y: 0.48, z: -vz(0.48) + 0.004 })).scale.set(0.11, 0.02, 0.016);
     put(second, mesh({ geo: G.sphere, material: GOLD, x: 0, y: 0.48, z: -vz(0.48) - 0.01 })).scale.set(0.022, 0.024, 0.01);
+}
 
     // the bow tie
     for (const scale2 of [-1, 1])
@@ -189,6 +198,7 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
         wing.scale.set(0.05, 0.03, 0.013);
         wing.rotation.z = scale2 * 0.12;
     }
+}
 
     put(second, mesh({ geo: G.sphere, material: 0x2C2733, x: 0, y: 0.875, z: 0.244 })).scale.set(0.017, 0.021, 0.013);
 
@@ -197,7 +207,15 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
     put(group, mesh({ geo: smooth, material: SKIN, x: SKULL.c.x, y: SKULL.c.y, z: SKULL.c.z, cast: true })).scale.copy(SKULL.r);
     put(group, mesh({ geo: smooth, material: BELLY, x: CHIN.c.x, y: CHIN.c.y, z: CHIN.c.z, cast: true })).scale.copy(CHIN.r);
 
-    const smileY = (first2: number) => 0.205 + 0.05 * Math.abs(first2 / 1.1) ** 2.6 + (first2 > 0 ? 0.012 * (first2 / 1.1) ** 3 : 0);
+    return finishAddAlong();
+
+function finishAddAlong()
+{
+addAlong();
+
+function addAlong()
+{
+const smileY = (first2: number) => 0.205 + 0.05 * Math.abs(first2 / 1.1) ** 2.6 + (first2 > 0 ? 0.012 * (first2 / 1.1) ** 3 : 0);
     const along  = ({ count, a0, a1, callback }: { count: number; a0: number; a1: number; callback: (first2: number) => Vector3 }) => Array.from({ length: count }, (_, i) => callback(a0 + (a1 - a0) * i / (count - 1)));
     tube({ parent: group, material: MOUTH, pts: along({ count: 13, a0: -1.1, a1: 1.1, callback: first2 => skin(first2, smileY(first2), 0.0).p }), r0: 0.0085, r1: 0.0085, seg: 40, radial: 6 });
     tube({ parent: group, material: LIP, pts: along({ count: 13, a0: -1.06, a1: 1.06, callback: first2 => skin(first2, smileY(first2) + 0.017, 0.0).p }), r0: 0.012, r1: 0.012, seg: 40, radial: 6 });
@@ -224,6 +242,7 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
         tube({ parent: group, material: DARK, pts, r0: 0.022, r1: 0.008, seg: 30, radial: 7 });
         put(group, mesh({ geo: G.sphere, material: DARK, ...positionAt(pts[pts.length - 1].toArray()) })).scale.setScalar(0.0105);
     }
+}
 
     // two small nostrils over the moustache
     put(group, mesh({ geo: bake([-1, 1].map(scale4 =>
@@ -264,7 +283,11 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
         }
     }
 
-    for (const [first4, y, z] of [[0.3, 0.47, 0.01], [-0.35, 0.48, 0.009], [0.9, 0.44, 0.011], [-0.95, 0.42, 0.01], [1.6, 0.4, 0.012], [-1.7, 0.43, 0.011], [2.3, 0.42, 0.012], [-2.4, 0.38, 0.011], [3.0, 0.45, 0.012], [2.7, 0.3, 0.01], [-2.8, 0.27, 0.01], [1.9, 0.27, 0.009], [-1.4, 0.3, 0.009], [3.1, 0.22, 0.01]])
+    return finishLure();
+
+function finishLure()
+{
+for (const [first4, y, z] of [[0.3, 0.47, 0.01], [-0.35, 0.48, 0.009], [0.9, 0.44, 0.011], [-0.95, 0.42, 0.01], [1.6, 0.4, 0.012], [-1.7, 0.43, 0.011], [2.3, 0.42, 0.012], [-2.4, 0.38, 0.011], [3.0, 0.45, 0.012], [2.7, 0.3, 0.01], [-2.8, 0.27, 0.01], [1.9, 0.27, 0.009], [-1.4, 0.3, 0.009], [3.1, 0.22, 0.01]])
     {
         spot(first4, y, z);
     }
@@ -293,7 +316,11 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
     lure.position.set(0, SKULL.c.y + SKULL.r.y * Math.sqrt(1 - (0.08 / SKULL.r.z) ** 2) - 0.01, 0.08);
     put(lure, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0, z: 0 })).scale.set(0.028, 0.02, 0.028);
     const tip = new Vector3(0, 0.335, 0.24);
-    tube({ parent: lure, material: SKIN, pts: [new Vector3(0, -0.01, 0), new Vector3(0, 0.15, -0.02), new Vector3(0, 0.3, 0.03), new Vector3(0, 0.385, 0.12), new Vector3(0, 0.375, 0.2), tip], r0: 0.013, r1: 0.007, seg: 30, radial: 6 });
+    drawTip();
+
+function drawTip()
+{
+tube({ parent: lure, material: SKIN, pts: [new Vector3(0, -0.01, 0), new Vector3(0, 0.15, -0.02), new Vector3(0, 0.3, 0.03), new Vector3(0, 0.385, 0.12), new Vector3(0, 0.375, 0.2), tip], r0: 0.013, r1: 0.007, seg: 30, radial: 6 });
     const shade = put(lure, mesh({ geo: halfBall, material: DARK, x: tip.x, y: tip.y - 0.006, z: tip.z }));
     shade.scale.set(0.034, 0.024, 0.034);
     put(lure, mesh({ geo: new CylinderGeometry(0.012, 0.016, 0.014, 10), material: new MeshLambertMaterial({ color: GOLD, emissive: 0x4A3000 }), x: tip.x, y: tip.y - 0.01, z: tip.z }));
@@ -322,8 +349,11 @@ export function angler(): { g: Hood; lure: Object3D; lids: Object3D[] }
     const tail = put(hold, mesh({ geo: G.sphere, material: cloth, x: -0.012, y: -0.06, z: 0.0 }));
     tail.scale.set(0.045, 0.075, 0.016);
     tail.rotation.z = 0.15;
+}
 
     return { g: hood, lure, lids };
+}
+}
 }
 
 function positionAt([x, y, z]: number[])

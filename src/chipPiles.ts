@@ -74,7 +74,9 @@ export function scoop(point: XZ, dt: number)
 
         player.tCash -= dt;
 
-        while (player.tCash <= 0 && currentFight().piles[pile] > 0)
+        const addPiles = () =>
+{
+while (player.tCash <= 0 && currentFight().piles[pile] > 0)
         {
             player.tCash += 0.025;
             const take = Math.min(currentFight().piles[pile], Math.max(TOKEN, currentFight().piles[pile] / tokensFor(currentFight().piles[pile])));
@@ -99,6 +101,8 @@ export function scoop(point: XZ, dt: number)
                 coin();
             } });
         }
+};
+addPiles();
 
         if (player.tCash < 0)
         {

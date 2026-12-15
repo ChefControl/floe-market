@@ -76,14 +76,22 @@ export function tick(dt: number)
     const  world = live && !away;
     updTills({ dt, away });
 
-    if (coin)
+    advanceAdvanceUpdFish();
+
+function advanceAdvanceUpdFish()
+{
+if (coin)
     {
         updCoin(dt);
     }
 
     updPlayer(dt);
 
-    if (world)
+    advanceUpdFish();
+
+function advanceUpdFish()
+{
+if (world)
     {
         updFish(dt, time);
     }
@@ -95,7 +103,9 @@ export function tick(dt: number)
 
     if (!held)
     {
-        if (world)
+        const advanceUpdCasino = () =>
+{
+if (world)
         {
             updCasino(dt);
         }
@@ -144,6 +154,8 @@ export function tick(dt: number)
         {
             updNeeds(dt);
         }
+};
+advanceUpdCasino();
 
         if (world)
         {
@@ -176,8 +188,13 @@ export function tick(dt: number)
     {
         updLeaving(dt);
     }
+}
 
-    if (world)
+    advanceAdvanceSeason();
+
+function advanceAdvanceSeason()
+{
+if (world)
     {
         postCustomers(dt);
     }
@@ -205,7 +222,11 @@ export function tick(dt: number)
         updFloes(time, player.g.position);
     }
 
-    if (!held)
+    advanceSeason();
+
+function advanceSeason()
+{
+if (!held)
     {
 
         if (updSeason(dt, player.g.position, level.down ? 1 : rainIntensity()) && !level.down)
@@ -253,6 +274,7 @@ export function tick(dt: number)
     updOffer(dt);
 
     hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
+}
 
     if (live)
     {
@@ -268,9 +290,11 @@ export function tick(dt: number)
     {
         updMusic(dt);
     }
+}
 
     if (live)
     {
         updRoomTone();
     }
+}
 }

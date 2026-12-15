@@ -26,7 +26,11 @@ const PATH_STEP_COUNT    = 80;
 
 export function fishIcon(context: Ctx)
 {
-    context.fillStyle = BLUE;
+    drawBeginPath();
+
+function drawBeginPath()
+{
+context.fillStyle = BLUE;
     context.beginPath();
     context.moveTo(24, 58);
     context.lineTo(10, 46);
@@ -38,6 +42,7 @@ export function fishIcon(context: Ctx)
     context.fill();
     context.fillStyle = '#E3EAF0';
     context.beginPath();
+}
     context.ellipse(44, 62, 17, 6, 0, 0, Math.PI);
     context.fill();
     context.fillStyle = GOLD;
@@ -323,7 +328,9 @@ function brokenHeart(context: Ctx)
         context.moveTo(side * 70, -70);
         context.lineTo(0, -70);
 
-        for (let i = 0; i < crack.length; i += 2)
+        const drawLineTo = () =>
+{
+for (let i = 0; i < crack.length; i += 2)
         {
             context.lineTo(crack[i], crack[i + 1]);
         }
@@ -341,6 +348,8 @@ function brokenHeart(context: Ctx)
         {
             flat(context, 'rgba(255,255,255,.45)', () => oval({ context, x: -29, y: -24, rx: 8, ry: 5, rot: -0.7 }));
         }
+};
+drawLineTo();
 
         // the outline is cut in half by the clip, so it's stroked twice as wide, round the crack too
         context.lineWidth = OUT * 2;
@@ -1285,7 +1294,11 @@ function mrFugu(context: Ctx)
     } });
 
     // the shades, their tops slanting down to the middle: a glare
-    for (const scale2 of [-1, 1])
+    applySolid();
+
+function applySolid()
+{
+for (const scale2 of [-1, 1])
     {
         solid(context, SHADES, () => poly(context, scale2 * 28, -3, scale2 * 4, 4, scale2 * 5, 13, scale2 * 25, 11));
         line({ context, color: 'rgba(255,255,255,.55)', width: 2.5, path:  () =>
@@ -1317,6 +1330,7 @@ function mrFugu(context: Ctx)
     context.translate(0, -16);
     context.rotate(-0.12);
     solid(context, HAT, () => oval({ context, x: 0, y: 0, rx: 43, ry: 7 }));
+}
 
     const crown = () =>
     {

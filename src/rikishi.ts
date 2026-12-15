@@ -114,6 +114,7 @@ export class RikishiModel extends Group
         this.body = bone({ object: this, x: 0, y: 0, z: 0 });
         this.hips = bone({ object: this.body, x: 0, y: THIGH + SHIN + ANKLE, z: 0 });
 
+        const addLegs = () => {
         for (const scale2 of [1, -1])
         {
             const hip   = bone({ object: this.hips, x: 0.19 * scale2, y: 0, z: 0 });
@@ -129,6 +130,8 @@ export class RikishiModel extends Group
             this.part(foot, ({ build, skin: sk }) => build.add({ geo: ROUND, color: sk, x: 0, y: -0.035, z: 0.05, rot: null, scale: [0.1, 0.045, 0.15] }));
             this.legs.push({ s: scale2, hip, knee, foot });
         }
+};
+addLegs();
 
         this.part(this.hips, ({ build, skin: sk, belt: bl, item: item2 }) =>
         {
@@ -179,7 +182,11 @@ export class RikishiModel extends Group
             build.add({ geo: ROUND, color: sk, x: 0, y: 0.13, z: 0, rot: null, scale: [0.21, 0.205, 0.2] });
             build.add({ geo: ROUND, color: HAIR, x: 0, y: 0.18, z: -0.035, rot: null, scale: [0.212, 0.18, 0.19] });
 
-            for (const scale3 of [-1, 1])
+            addPost();
+
+function addPost()
+{
+for (const scale3 of [-1, 1])
             {
                 build.add({ geo: K.dot, color: 0x1B2733, x: scale3 * 0.07, y: 0.14, z: 0.185, rot: null, scale: [0.026, 0.03, 0.02] });
 
@@ -211,6 +218,7 @@ export class RikishiModel extends Group
             {
                 build.add({ geo: K.post, color: 0x7A2E26, x: 0, y: 0.055, z: 0.19, rot: null, scale: [0.03, 0.014, 0.01] });
             }
+}
 
             // the topknot: a ginkgo leaf folded forward over the crown, and its white tie
             build.add({ geo: K.post, color: HAIR, x: 0, y: 0.345, z: -0.02, rot: null, scale: [0.028, 0.05, 0.04] });
@@ -218,7 +226,9 @@ export class RikishiModel extends Group
             build.add({ geo: K.post, color: champ ? CHAMP_BELT : 0xF2EEE6, x: 0, y: 0.35, z: 0.015, rot: null, scale: [0.03, 0.03, 0.007] });
         });
 
-        for (const scale3 of [1, -1])
+        const addBone = () =>
+{
+for (const scale3 of [1, -1])
         {
             const sh    = bone({ object: this.spine, x: 0.44 * scale3, y: 0.56, z: 0 });
             const  el   = bone({ object: sh, x: 0, y: -0.27, z: 0 });
@@ -250,6 +260,8 @@ export class RikishiModel extends Group
         this.scale.setScalar(1.05);
         this.setWeight(150);
         this.apply(P0, 0);
+};
+addBone();
     }
     private part(at: Group, make: Recipe)
     {
@@ -345,7 +357,9 @@ export class RikishiModel extends Group
             });
             const kind = this.look.kind;
 
-            if (kind)
+            const addPart2 = () =>
+{
+if (kind)
             {
                 const kit: Kit = {
                     r:    this,
@@ -395,6 +409,8 @@ export class RikishiModel extends Group
                     part2.m = add(part2.at, build.mesh({ cast: true }));
                 }
             }
+};
+addPart2();
         });
         // (High's finer things: small, so they cast no shadow)
         quietly(() =>
@@ -489,7 +505,9 @@ export class RikishiModel extends Group
     apply(point: Pose, dt: number)
     {
     // the pelvis takes part of the bend, lean and turn, and the belt with it; the legs are set against it
-        const tilt  = Math.max(-0.3, Math.min(0.55, point.bend * 0.5));
+        const placeTilt = () =>
+{
+const tilt  = Math.max(-0.3, Math.min(0.55, point.bend * 0.5));
         const  lean = point.side * 0.4;
         const  turn = point.twist * 0.4;
         let drop    = 0;
@@ -525,8 +543,12 @@ export class RikishiModel extends Group
         this.fringe.rotation.set(Math.max(-1.2, Math.min(1.2, -(tilt + point.pitch))) + this.jig * 1.5, 0, -lean - point.roll * 0.8);
         // and the creature's own parts: tentacles, whiskers, claws, tails, a puffer's swelling
         this.clock += dt;
+};
+placeTilt();
 
-        if (this.beast)
+        const applyBeast = () =>
+{
+if (this.beast)
         {
             this.beast.anim?.(this.clock, dt, point);
         }
@@ -534,6 +556,8 @@ export class RikishiModel extends Group
         {
             this.idle(this.clock);
         }
+};
+applyBeast();
     }
 
     private idle(time: number)

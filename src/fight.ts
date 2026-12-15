@@ -452,7 +452,9 @@ function updMachines(dt: number)
     {
         const machineKind = mach(ing);
 
-        for (const machine of fight2.lines[ing].m)
+        const advanceMachine = () =>
+{
+for (const machine of fight2.lines[ing].m)
         {
             if (ing === 'mush')
             {
@@ -475,6 +477,8 @@ function updMachines(dt: number)
                 }
             }
         }
+};
+advanceMachine();
     }
 }
 
@@ -805,16 +809,21 @@ function updRush(dt: number)
     right.t += dt;
     const count = Math.min(fight2.stall.length, right.n - right.turned);
 
-    if (count)
+    const rushNow = right;
+advanceFight2();
+
+function advanceFight2()
+{
+if (count)
     {
         sell(count);
-        right.turned += count;
-        right.lastTurn = right.t;
+        rushNow.turned += count;
+        rushNow.lastTurn = rushNow.t;
     }
 
     if (!fight2.stall.length)
     {
-        right.dryT += dt;
+        rushNow.dryT += dt;
 
         if (!canCook())
         {
@@ -822,11 +831,12 @@ function updRush(dt: number)
             {
                 if (fight2.pantry[ing] < PER_BATCH)
                 {
-                    right.short[ing] += dt;
+                    rushNow.short[ing] += dt;
                 }
             }
         }
     }
+}
 
     if (right.turned >= right.n || right.t >= bossOf(right.boss).bell)
     {
@@ -1108,24 +1118,30 @@ function updFinish(dt: number)
 
     fin2.t += dt;
 
-    if (fin2.step === 'push' && bout2.phase === 'fight' && fin2.t > FINISH.settle)
-    {
-        fin2.n = Math.max(0, fin2.n - FINISH.back * Math.min(dt, fin2.t - FINISH.settle));
+    const finisher = fin2;
+advanceFin2();
 
-        if (fin2.t >= FINISH.settle + FINISH.push)
+function advanceFin2()
+{
+if (finisher.step === 'push' && bout2.phase === 'fight' && finisher.t > FINISH.settle)
+    {
+        finisher.n = Math.max(0, finisher.n - FINISH.back * Math.min(dt, finisher.t - FINISH.settle));
+
+        if (finisher.t >= FINISH.settle + FINISH.push)
         {
-            toMove(fin2);
+            toMove(finisher);
         }
     }
-    else if (fin2.step === 'move' && bout2.phase === 'pay' && fin2.holdAt >= 0 && bout2.t >= fin2.holdAt)
+    else if (finisher.step === 'move' && bout2.phase === 'pay' && finisher.holdAt >= 0 && bout2.t >= finisher.holdAt)
     {
-        fin2.held = Math.max(0, fin2.held) + dt;
+        finisher.held = Math.max(0, finisher.held) + dt;
 
-        if (fin2.held > FINISH.holdFor)
+        if (finisher.held > FINISH.holdFor)
         {
-            slamWith(fin2, 0);
+            slamWith(finisher, 0);
         }
     }
+}
 }
 
 export const worstShort = (right: Rush) => ING.filter(ing => right.short[ing] > WORST_SHORT_RIGHT_SHORT_THRESHOLD).sort((ing, second) => right.short[second] - right.short[ing])[0] ?? null;
@@ -1231,7 +1247,9 @@ function rehearse({ boss, kept, bonus, me, atPot }: { boss: Boss; kept: number; 
 
     try
     {
-        if (bonus)
+        const addWorker2 = () =>
+{
+if (bonus)
         {
             fight2.bonus = { pct: bonus, t: BONUS_S };
         }
@@ -1263,6 +1281,8 @@ function rehearse({ boss, kept, bonus, me, atPot }: { boss: Boss; kept: number; 
 
             fight2.crew.push(worker2);
         }
+};
+addWorker2();
 
         if (seeOut())
         {
@@ -1334,9 +1354,15 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
         return null;
     }
 
-    if (fight2.pantry[ing] < LEDGE_CAP * SET_OFF)
+    return finishOrder();
+
+function finishOrder()
+{
+if (fight2.pantry[ing] < LEDGE_CAP * SET_OFF)
     {
-        const collectFilter = () =>
+        const makeOrder = () =>
+{
+const collectFilter = () =>
         {
             const result = [];
 
@@ -1355,13 +1381,22 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
 
         const order = collectFilter().sort((first, second) => second[1] - first[1]);
         const total = order.reduce((total2, [, distance]) => total2 + distance, 0);
+return { order, total };
+};
+const { order, total } = makeOrder();
 
         if (total && (total >= Math.min(cap, ing === 'mush' ? 2 : 3) || fight2.pantry[ing] < PER_BATCH))
         {
-            const steps: Step[] = [];
-            let want            = cap;
+            const makeSteps = () =>
+{
+const steps: Step[] = [];
+            const addAddPick = () =>
+{
+let want            = cap;
 
-            for (const [i] of order)
+            const addPick = () =>
+{
+for (const [i] of order)
             {
                 if (want <= 0)
                 {
@@ -1373,6 +1408,13 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
             }
 
             steps.push({ to: ledgeSpot(ing), act: 'ledge', k: ing });
+};
+addPick();
+};
+addAddPick();
+return steps;
+};
+const steps = makeSteps();
 
             return steps;
         }
@@ -1411,7 +1453,11 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
     const plan: [number, number][] = [];
     let left                       = cap;
 
-    for (const [i, item] of order)
+    addPlan();
+
+function addPlan()
+{
+for (const [i, item] of order)
     {
         if (left <= 0)
         {
@@ -1423,10 +1469,15 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
         ms[i].coming += count;
         left -= count;
     }
+}
 
     const steps: Step[] = [{ to: BIN_PADS[ing], act: 'bin', k: ing, n: cap - left }];
 
-    for (const [i, count2] of plan)
+    return finishFill();
+
+function finishFill()
+{
+for (const [i, count2] of plan)
     {
         steps.push({ to: machinePad(ing, i, ms.length), act: 'fill', k: ing, i, n: count2 });
     }
@@ -1434,6 +1485,8 @@ function planLine(worker2: Worker, ing: Ing): Step[] | null
     steps.push({ to: machinePad(ing, plan[plan.length - 1][0], ms.length), act: 'drop' });
 
     return steps;
+}
+}
 }
 
 const planBowls = (): Step[] => [{ to: COUNTER_PAD, act: 'take' }, { to: BAR_PAD, act: 'stall' }];
@@ -1444,7 +1497,11 @@ function thinkYou(worker2: Worker): Step[] | null
     const stallLow                              = fight2.stall.length < STALL_LOW_STALL_LENGTH;
     const  rush                                 = !!fight2.rush && !fight2.rush.done;
 
-    if (!fight2.hires.attendant && !fight2.slide && fight2.counter.length && fight2.stall.length < STALL_CAP)
+    addFight22();
+
+function addFight22()
+{
+if (!fight2.hires.attendant && !fight2.slide && fight2.counter.length && fight2.stall.length < STALL_CAP)
     {
         opts.push([3 + (stallLow ? 4 : 0) + (rush ? 4 : 0) + fight2.counter.length * 0.2, planBowls]);
     }
@@ -1493,6 +1550,7 @@ function thinkYou(worker2: Worker): Step[] | null
 
         opts.push([2 + (fight2.pantry[ing] < 2 ? 3 : 0) + (choosePush()), () => planLine(worker2, ing)]);
     }
+}
 
     opts.sort((first, second) => second[0] - first[0]);
 
@@ -1548,16 +1606,33 @@ function doAct(worker2: Worker, st: Step): boolean
     switch (st.act)
     {
         case 'pick': {
-            const machine = ms[st.i!];
-            const  have   = worker2.carry && worker2.carry.k !== 'bowl' ? worker2.carry.n : 0;
+            const makeMachine2 = () =>
+{
+const makeMachine = () =>
+{
+const machine = ms[st.i!];
+            const makeHave = () =>
+{
+const  have   = worker2.carry && worker2.carry.k !== 'bowl' ? worker2.carry.n : 0;
+return have;
+};
+const have = makeHave();
+return { machine, have };
+};
+const { machine, have } = makeMachine();
             const count   = Math.min(carryCap(worker2) - have, doneCount(ing, machine));
+return { machine, have, count };
+};
+const { machine, have, count } = makeMachine2();
 
             if (count <= 0)
             {
                 return true;
             }
 
-            if (ing === 'mush')
+            const applyMush = () =>
+{
+if (ing === 'mush')
             {
                 machine.ready -= count;
             }
@@ -1568,6 +1643,8 @@ function doAct(worker2: Worker, st: Step): boolean
             }
 
             worker2.carry = { k: ing, ready: true, n: have + count };
+};
+applyMush();
 
             return true;
         }
@@ -1578,14 +1655,19 @@ function doAct(worker2: Worker, st: Step): boolean
                 return true;
             }
 
-            const put = Math.min(worker2.carry.n, LEDGE_CAP - fight2.pantry[ing]);
+            const carried = worker2.carry;
+const applyPut = () =>
+{
+const put = Math.min(carried.n, LEDGE_CAP - fight2.pantry[ing]);
             fight2.pantry[ing] += put;
-            worker2.carry.n -= put;
+            carried.n -= put;
 
-            if (worker2.carry.n <= 0)
+            if (carried.n <= 0)
             {
                 worker2.carry = null;
             }
+};
+applyPut();
 
             return true;
         }
@@ -1602,19 +1684,24 @@ function doAct(worker2: Worker, st: Step): boolean
                 return true;
             }
 
-            const put = Math.min(freeCount(ing, machine2), st.n!, worker2.carry.n);
+            const carried = worker2.carry;
+const addPut = () =>
+{
+const put = Math.min(freeCount(ing, machine2), st.n!, carried.n);
 
             for (let j = 0; j < put; j++)
             {
                 machine2.items.push(0);
             }
 
-            worker2.carry.n -= put;
+            carried.n -= put;
 
-            if (worker2.carry.n <= 0)
+            if (carried.n <= 0)
             {
                 worker2.carry = null;
             }
+};
+addPut();
 
             return true;
         }
@@ -1642,14 +1729,19 @@ function doAct(worker2: Worker, st: Step): boolean
         case 'stall':
             if (worker2.carry?.k === 'bowl')
             {
-                const room = STALL_CAP - fight2.stall.length;
-                fight2.stall.push(...worker2.carry.bowls.slice(0, room));
-                fight2.counter.unshift(...worker2.carry.bowls.slice(room));
+                const carried = worker2.carry;
+const addRoom = () =>
+{
+const room = STALL_CAP - fight2.stall.length;
+                fight2.stall.push(...carried.bowls.slice(0, room));
+                fight2.counter.unshift(...carried.bowls.slice(room));
 
-                if (room > 0 && worker2.carry.bowls.length)
+                if (room > 0 && carried.bowls.length)
                 {
                     openDoors();
                 }
+};
+addRoom();
             }
 
             worker2.carry = null;
@@ -1705,7 +1797,11 @@ function updWorker(worker2: Worker, dt: number)
         return;
     }
 
-    if (!worker2.path.length)
+    return finishAdvanceWorker22();
+
+function finishAdvanceWorker22()
+{
+if (!worker2.path.length)
     {
         if (worker2.steps.length)
         {
@@ -1714,7 +1810,9 @@ function updWorker(worker2: Worker, dt: number)
             if (step2.done)
             {
                 // (a job called off still sends back what was promised to the machines)
-                const before    = load(worker2);
+                const advanceBefore = () =>
+{
+const before    = load(worker2);
                 const  ledge    = ING.reduce((total2, ing) => total2 + fight2.pantry[ing], 0);
                 const  machines = fight2.lines.rice.m.concat(fight2.lines.fish.m).reduce((total2, machine) => total2 + machine.items.length, 0);
 
@@ -1735,6 +1833,8 @@ function updWorker(worker2: Worker, dt: number)
                 const moved = worker2.role !== 'you' ? 0 : Math.max(Math.abs(load(worker2) - before), Math.abs(ING.reduce((total2, ing) => total2 + fight2.pantry[ing], 0) - ledge),
                     Math.abs(fight2.lines.rice.m.concat(fight2.lines.fish.m).reduce((total2, machine) => total2 + machine.items.length, 0) - machines));
                 worker2.dwell = DWELL + moved * HAND_STEP;
+};
+advanceBefore();
 
                 return;
             }
@@ -1746,7 +1846,9 @@ function updWorker(worker2: Worker, dt: number)
             return;
         }
 
-        const plan = think(worker2);
+        const advanceWorker2 = () =>
+{
+const plan = think(worker2);
 
         if (plan)
         {
@@ -1768,11 +1870,17 @@ function updWorker(worker2: Worker, dt: number)
                 }
             }
         }
+};
+advanceWorker2();
 
         return;
     }
 
-    const point     = worker2.path[0];
+    advanceWorker22();
+
+function advanceWorker22()
+{
+const point     = worker2.path[0];
     const  dx       = point.x - worker2.x;
     const  dz       = point.z - worker2.z;
     const  distance = Math.hypot(dx, dz);
@@ -1791,6 +1899,8 @@ function updWorker(worker2: Worker, dt: number)
         worker2.z += dz / distance * value;
         worker2.h = Math.atan2(dx, dz);
     }
+}
+}
 }
 
 // ---------- the bouts: locals as the free show between boss nights ----------
@@ -1822,7 +1932,11 @@ function updBout(dt: number)
     }
 
     // (a boss's preparation lasts until his bell: updRush)
-    if (bout2.phase === 'prep' && !right && bout2.t >= BOUT.prep)
+    advanceBout22();
+
+function advanceBout22()
+{
+if (bout2.phase === 'prep' && !right && bout2.t >= BOUT.prep)
     {
     // the stall shuts: the hungry go home, and the champion wins the free show
         fight2.queue = [];
@@ -1842,7 +1956,9 @@ function updBout(dt: number)
     else if (bout2.phase === 'fight' && !right?.fin)
     {
 
-        const { yours, theirs } = sides();
+        const advanceBout2 = () =>
+{
+const { yours, theirs } = sides();
         const  all              = Math.max(1, yours + theirs);
         const  line             = all * (right ? bossOf(right.boss).share ?? 0.5 : 0.5);
         const lean              = (yours - line) / all * 0.7;
@@ -1856,11 +1972,15 @@ function updBout(dt: number)
         {
             fightOver();
         }
+};
+advanceBout2();
     }
     else if (bout2.phase === 'pay' && bout2.t >= payLen())
     {
     // the fans go home, and the next ones come in (or the boss the gong called, his crowd)
-        fight2.rush = null;
+        const advanceFight22 = () =>
+{
+fight2.rush = null;
         fight2.queue = [];
         fight2.bout = freshBout(bout2.n);
 
@@ -1873,7 +1993,10 @@ function updBout(dt: number)
         {
             on.bout('prep');
         }
+};
+advanceFight22();
     }
+}
 }
 
 function fightOver()
@@ -1924,7 +2047,11 @@ export function step(dt: number)
     // once a second, note whether the pot sat idle with nowhere to put its bowls
     fight2.fullAcc += dt;
 
-    if (fight2.fullAcc >= 1)
+    addFight2();
+
+function addFight2()
+{
+if (fight2.fullAcc >= 1)
     {
         fight2.fullAcc -= 1;
 
@@ -1948,6 +2075,7 @@ export function step(dt: number)
     {
         fight2.earned.shift();
     }
+}
 
     updBout(dt);
 }
@@ -2209,7 +2337,9 @@ export function fightFrom(raw: unknown): Fight
             },
         };
 
-        for (const ing of ING)
+        const addBout2 = () =>
+{
+for (const ing of ING)
         {
             const partial2 = (partial.lines?.[ing] ?? {}) as Partial<Line>;
             fight3.lines[ing] = {
@@ -2235,6 +2365,8 @@ export function fightFrom(raw: unknown): Fight
             const  at      = worker(role);
             fight3.crew.push(partial3 && isNum(partial3.x) && isNum(partial3.z) ? { ...at, x: partial3.x, z: partial3.z } : at);
         }
+};
+addBout2();
 
         return fight3;
     }

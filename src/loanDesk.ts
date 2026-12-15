@@ -149,7 +149,11 @@ export function updLoans(dt: number)
 
     inside = inNow;
 
-    if (pad.upd(dt) && !panel.hidden)
+    advanceOut();
+
+function advanceOut()
+{
+if (pad.upd(dt) && !panel.hidden)
     {
     // (what's owed goes down as he takes his share, and the wallet changes as the stall sells)
         const key = `${maxLoan()}|${Math.ceil(owed())}|${Math.floor(wallet.money / CHIP)}`;
@@ -176,6 +180,7 @@ export function updLoans(dt: number)
             iouBar.style.width = `${Math.round((1 - owed() / Math.max(1, owedAtFirst())) * 100)}%`;
         }
     }
+}
 
     if (wasOwed > 0 && owed() <= 0 && stage.n === UPD_LOANS_STAGE_N_VALUE)
     {

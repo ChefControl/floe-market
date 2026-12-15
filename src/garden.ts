@@ -260,7 +260,9 @@ function updWaiter(waiter: Waiter, dt: number)
     {
         moveEnt(waiter, waiter.home, dt);
 
-        if (!waiter.moving)
+        const placeWaiter = () =>
+{
+if (!waiter.moving)
         {
             waiter.h = Math.PI;
         }
@@ -292,12 +294,16 @@ function updWaiter(waiter: Waiter, dt: number)
             waiter.path = trip(waiter, stops);
             waiter.waited = 0;
         }
+};
+placeWaiter();
     }
     else
     {
         const stop = waiter.path[0];
 
-        if (moveEnt(waiter, stop.at, dt))
+        const addWaiter = () =>
+{
+if (moveEnt(waiter, stop.at, dt))
         {
             waiter.path.shift();
             const diner2 = stop.d;
@@ -335,6 +341,8 @@ function updWaiter(waiter: Waiter, dt: number)
                 waiter.state = 'home';
             }
         }
+};
+addWaiter();
     }
 
     waiter.g.position.y = groundY({ point: waiter.g.position });

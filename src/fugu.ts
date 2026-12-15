@@ -126,7 +126,9 @@ export class Fugu extends Group
     {
         super();
 
-        for (const scale2 of [-1, 1])
+        const addLeg = () =>
+{
+for (const scale2 of [-1, 1])
         {
             const group = new Group();
             group.position.set(scale2 * 0.1, 0.3, 0);
@@ -147,8 +149,12 @@ export class Fugu extends Group
         this.add(mesh({ geo: skirtGeo, material: COAT, x: 0, y: 0.32, z: 0, cast: true }));
         this.add(mesh({ geo: beltGeo, material: 0x5B4636, x: 0, y: 0.5, z: 0 }));
         put(this, mesh({ geo: G.box, material: GOLD, x: 0, y: 0.5, z: 0.285 })).scale.set(0.07, 0.06, 0.02);
+};
+addLeg();
 
-        for (const scale3 of [-1, 1])
+        const addBox = () =>
+{
+for (const scale3 of [-1, 1])
         {
             const lapel = mesh({ geo: G.box, material: COAT_DARK, x: scale3 * 0.07, y: 0.76, z: 0.235 });
             lapel.scale.set(0.06, 0.24, 0.02);
@@ -158,8 +164,12 @@ export class Fugu extends Group
             collar.rotation.z = scale3 * 0.25;
             this.add(lapel, collar);
         }
+};
+addBox();
 
-        const chain = mesh({ geo: chainGeo, material: GOLD, x: 0, y: 0.74, z: 0.255 });
+        const addChain = () =>
+{
+const chain = mesh({ geo: chainGeo, material: GOLD, x: 0, y: 0.74, z: 0.255 });
         chain.rotation.set(-0.3, 0, Math.PI);
         this.add(chain);
 
@@ -168,7 +178,9 @@ export class Fugu extends Group
         this.add(this.head);
         const ball = mesh({ geo: G.sphere, material: FISH, x: 0, y: 0, z: 0, cast: true });
         ball.scale.setScalar(HEAD_R);
-        this.head.add(ball);
+        const addOnHead = () =>
+{
+this.head.add(ball);
         this.head.add(mesh({ geo: bellyGeo, material: BELLY }));
         const onHead = (lat: number, lon: number, radius = HEAD_R) =>
             new Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)).multiplyScalar(radius);
@@ -200,6 +212,8 @@ export class Fugu extends Group
             this.head.add(sp);
             this.spines.push(sp);
         }
+};
+addOnHead();
 
         for (const scale4 of [-1, 1])
         {
@@ -213,6 +227,8 @@ export class Fugu extends Group
             this.head.add(lens);
             put(this.head, mesh({ geo: G.box, material: SHADES, x: scale4 * 0.22, y: 0.06, z: 0.16 })).scale.set(0.012, 0.012, 0.18);
         }
+};
+addChain();
 
         put(this.head, mesh({ geo: G.box, material: SHADES, x: 0, y: 0.07, z: HEAD_R + 0.005 })).scale.set(0.06, 0.014, 0.014);
         this.lips = mesh({ geo: lipsGeo, material: LIPS, x: 0, y: -0.1, z: HEAD_R - 0.01 });
@@ -312,7 +328,9 @@ export class Fugu extends Group
         const  scale2 = 1 + PUFF * puff2;
         this.head.scale.setScalar(scale2);
 
-        for (const sp of this.spines)
+        const placeVoice = () =>
+{
+for (const sp of this.spines)
         {
             sp.scale.set(1, 1 + 1.4 * puff2, 1);
             const vector = sp.userData.n as Vector3;
@@ -329,8 +347,12 @@ export class Fugu extends Group
         {
             this.jaw = 0;
         }
+};
+placeVoice();
 
-        const want = this.voice > 0 ? 0.5 - 0.5 * Math.cos(this.jaw) : 0;
+        const placeWant = () =>
+{
+const want = this.voice > 0 ? 0.5 - 0.5 * Math.cos(this.jaw) : 0;
         this.open += (want - this.open) * Math.min(1, dt * 16);
         this.nod = Math.max(0, this.nod - dt * 3);
         const open2 = this.open;
@@ -355,6 +377,8 @@ export class Fugu extends Group
         {
             mesh2.rotation.y = Math.sin(this.time * (this.talking ? 16 : 9) + i * Math.PI) * 0.5;
         }
+};
+placeWant();
 
         // a hand comes out of his pocket to talk with; puffed up, he throws both out
         const [left, right] = this.arms;
@@ -443,7 +467,9 @@ export class Hatch extends Group
         const mark   = new Mesh(new PlaneGeometry(OPEN, OPEN), markMat);
         const  clear = new Mesh(new PlaneGeometry(OPEN, OPEN), clearMat);
 
-        for (const [mesh2, order] of [[mark, 1], [clear, 1.5]] as const)
+        const addAddShaft = () =>
+{
+for (const [mesh2, order] of [[mark, 1], [clear, 1.5]] as const)
         {
             mesh2.rotation.x = -Math.PI / 2;
             mesh2.position.y = 0.006;
@@ -451,7 +477,9 @@ export class Hatch extends Group
             this.add(mesh2);
         }
 
-        const shaft = new Group();
+        const addShaft = () =>
+{
+const shaft = new Group();
         const wall  = this.wall;
 
         for (const [x, z, ry] of [[0, -OPEN / 2, 0], [0, OPEN / 2, Math.PI], [-OPEN / 2, 0, Math.PI / 2], [OPEN / 2, 0, -Math.PI / 2]])
@@ -489,6 +517,8 @@ export class Hatch extends Group
         {
             put(this, mesh({ geo: G.box, material: 0x6E4B2E, x: scale2 * 0.3, y: -0.05, z: -winner / 2 + 0.12 })).scale.set(0.045, 0.4, 0.045);
         }
+};
+addShaft();
 
         put(this, mesh({ geo: G.box, material: 0x6E4B2E, x: 0, y: 0.0, z: -winner / 2 + 0.12 })).scale.set(0.6, 0.035, 0.035);
         this.lid.position.set(0, 0.03, winner / 2);
@@ -500,6 +530,8 @@ export class Hatch extends Group
         {
             put(this.lid, mesh({ geo: G.box, material: 0x6E4B2E, x, y: 0.062, z: -winner / 2 })).scale.set(0.025, 0.01, winner - 0.1);
         }
+};
+addAddShaft();
 
         const ring = mesh({ geo: new TorusGeometry(0.08, 0.016, 6, 14), material: 0x3A3F45, x: 0, y: 0.07, z: 0.2 - winner });
         ring.rotation.x = Math.PI / 2;
@@ -516,7 +548,9 @@ export class Hatch extends Group
             put(this.lift, mesh({ geo: G.box, material: 0x6E4B2E, x, y: 0.002, z: LZ })).scale.set(0.02, 0.005, LD - 0.06);
         }
 
-        for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+        const addLift = () =>
+{
+for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
         {
             put(this.lift, mesh({ geo: G.box, material: 0x4A3220, x: x * (LW / 2 - 0.05), y: -0.45, z: LZ + z * (LD / 2 - 0.05) })).scale.set(0.06, 0.8, 0.06);
         }
@@ -545,6 +579,8 @@ export class Hatch extends Group
             this.add(mesh4);
             this.steam.push({ m: mesh4, t: i / 7 * 1.6 });
         }
+};
+addLift();
 
         this.through();
     }

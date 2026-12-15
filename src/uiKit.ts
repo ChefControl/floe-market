@@ -198,7 +198,11 @@ export function info(el: HTMLElement, about: string, lines: readonly string[]): 
     box.append(x, ...lines.map(label => Object.assign(document.createElement('p'), { textContent: label })));
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'k-info';
+    return finishButton();
+
+function finishButton()
+{
+button.className = 'k-info';
     button.setAttribute('aria-label', about);
     button.setAttribute('aria-controls', box.id);
     button.setAttribute('aria-expanded', 'false');
@@ -227,6 +231,7 @@ export function info(el: HTMLElement, about: string, lines: readonly string[]): 
     infos.set(el, i);
 
     return i;
+}
 }
 
 const typing = (event: KeyboardEvent) => !!(event.target as Element | null)?.closest?.('textarea, input:not([type="range"]), select');
@@ -285,7 +290,11 @@ window.addEventListener('keydown', event =>
         return;
     }
 
-    if (event.code === 'KeyE')
+    return finishEvent();
+
+function finishEvent()
+{
+if (event.code === 'KeyE')
     {
         if (event.repeat)
         {
@@ -327,4 +336,5 @@ window.addEventListener('keydown', event =>
             event.preventDefault();
         }
     }
+}
 });

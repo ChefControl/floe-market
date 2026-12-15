@@ -151,7 +151,11 @@ function inkEscape(context: Ctx): Frame
     const  Tland        = INK.LAND;
     const  FLY          = Tland - Ttrip;
 
-    if (time < INK.SQUIRT)
+    applyEaseOut();
+
+function applyEaseOut()
+{
+if (time < INK.SQUIRT)
     {
     // heels on the straw, giving an inch at a time; then he gathers himself: draws in, his head down to the man's face
         const group = ease(seg(time, 0.55, INK.SQUIRT));
@@ -171,7 +175,9 @@ function inkEscape(context: Ctx): Frame
     else
     {
     // boneless: he sags and slides out sideways from under the champion's grip, round to watch him go by
-        const factor2 = ease(seg(time, INK.LET, 1.2));
+        const applyApplyFrom = () =>
+{
+const factor2 = ease(seg(time, INK.LET, 1.2));
         const  up     = ease(seg(time, 1.45, 2.0));
         at2.x = edge - dir * 0.2 * factor2;
         at2.z = -1.0 * factor2;
@@ -189,7 +195,9 @@ function inkEscape(context: Ctx): Frame
             p:   { ...walk(ph, 0.5), bend: lerp(0.65, 0.95, k2), head: -0.9 + 0.3 * k2, pitch: 0.06 + 0.3 * k2, a0x: 2.55 - 0.9 * k2, a0z: -0.4 + 0.9 * k2, a0e: 2.25 - 1.6 * k2, a1x: 1.7 + 0.5 * Math.sin(ph * 1.3), a1z: 0.6, a1e: 0.3 },
         });
 
-        if (time < Ttrip)
+        const applyFrom = () =>
+{
+if (time < Ttrip)
         {
             Object.assign(at3, blind(cx + dir * scale, (scale / 0.5) * Math.PI, scale / run));
             // a tentacle slaps him on, on his back as he goes by
@@ -224,9 +232,14 @@ function inkEscape(context: Ctx): Frame
                 Object.assign(at3, { ...to, p: s2.p, air: s2.air });
             }
         }
+};
+applyFrom();
 
         frame2.hold = time < 1.0 ? frame2.hold : 0;
+};
+applyApplyFrom();
     }
+}
 
     return frame2;
 }
@@ -238,7 +251,11 @@ export const tight: FinishMove = {
         const first   = inkT(t0);
         const  second = inkT(t1);
 
-        for (let step = 0.1; step < BEATS_STEP_THRESHOLD; step += 0.15)
+        applyHead();
+
+function applyHead()
+{
+for (let step = 0.1; step < BEATS_STEP_THRESHOLD; step += 0.15)
         {
             if (crossed(first, second, step))
             {
@@ -258,6 +275,7 @@ export const tight: FinishMove = {
             fx.word('SPLURT!', [v3[0], v3[1] + 0.7, v3[2]], { fill: '#2A1F3D', size: 0.9 });
             fx.react('upset');
         }
+}
 
         // his blind steps, and the dust as he trips over the straw
         if (crossed(first, second, 1.0))
@@ -323,7 +341,11 @@ function eightArm(context: Ctx): Frame
     // the lift's end, where the swing takes over
     const lifted = (x: number, Tn: number): At => ({ x: x - dir * 0.12, z: 0, yaw: face(left), p: hung(Tn, 1), air: 0.42 });
 
-    if (time < WRAP.SINK)
+    applyWrap2();
+
+function applyWrap2()
+{
+if (time < WRAP.SINK)
     {
     // in tight, his arms up from the belt over the champion's shoulders; then he sinks under him
         const factor = ease(seg(time, 0.08, 0.45));
@@ -346,7 +368,9 @@ function eightArm(context: Ctx): Frame
     else
     {
     // the swing: he turns with him about his own feet, faster and faster, half a turn, and the champion's legs fly out
-        const scale   = seg(time, WRAP.SWING, WRAP.GO);
+        const applyApplyRing = () =>
+{
+const scale   = seg(time, WRAP.SWING, WRAP.GO);
         const  Ts     = WRAP.GO - WRAP.SWING;
         const  wEnd   = (2 * Math.PI) / Ts;
         const L1      = lifted(Lx, WRAP.SWING);
@@ -355,7 +379,9 @@ function eightArm(context: Ctx): Frame
         const a0      = Math.atan2(p1[0] - ox, p1[2]);
         const  R0     = Math.hypot(p1[0] - ox, p1[2]);
         const angle   = a0 + Math.PI * Math.min(1, scale * scale);
-        const  om     = wEnd * Math.min(1, scale);
+        const applyRing = () =>
+{
+const  om     = wEnd * Math.min(1, scale);
         const  fling  = (om / wEnd) ** 2;
         const right   = R0 + FLING * fling;
         const  height = p1[1] + 0.12 * fling;
@@ -379,7 +405,9 @@ function eightArm(context: Ctx): Frame
             const vz       = Math.cos(aG + Math.PI / 2);
             const  vx      = Math.sin(aG + Math.PI / 2);
             const land: At = { x: 0, z: 0, yaw: aG + Math.PI / 2 + Math.PI, p: DOWN, air: 0 };
-            const zEnd     = Math.min(5.0, Math.max(context.ring.half + 1.35, Math.abs(pG[2] + vz * value * WRAP.FLY)));
+            const applyWrap = () =>
+{
+const zEnd     = Math.min(5.0, Math.max(context.ring.half + 1.35, Math.abs(pG[2] + vz * value * WRAP.FLY)));
             land.x = pG[0] + vx * value * WRAP.FLY * 0.6;
             land.z = Math.sign(vz || 1) * zEnd;
             const pL        = hipsAt(land, context.ring);
@@ -407,11 +435,18 @@ function eightArm(context: Ctx): Frame
             at2.p = pivot(at2.p, 0.7 * factor4, 0.14);
             frame2.hold = 0;
             frame2.agitate = lerp(1, 0.35, seg(progress, 0.4, 1.2));
+};
+applyWrap();
         }
+};
+applyRing();
 
         at2.x = ox;
         at2.z = 0;
+};
+applyApplyRing();
     }
+}
 
     return frame2;
 }
@@ -487,7 +522,11 @@ function tentacleTwist(context: Ctx): Frame
     const P0         = edge;
     const  Lload: At = { x: P0 - entry * context.D * 0.8, z: 0, yaw: face(left), p: { ...DRIVE, bend: 0.95, pitch: 0.12 }, air: 0 };
 
-    if (time < TWIST.EDGE)
+    applyTwist();
+
+function applyTwist()
+{
+if (time < TWIST.EDGE)
     {
     // driven to the straw, heels on it, his hands working in through the tentacles to the belt
         at2.p = { ...HEELS, pitch: -0.05 - 0.04 * Math.sin(time * 13), a0x: 1.2, a1x: 1.2 };
@@ -508,7 +547,9 @@ function tentacleTwist(context: Ctx): Frame
         const  pA        = hipsAt(Lload, context.ring);
         const  position2 = P0 - entry * 0.25 * ease(scale);
         const a0         = Math.atan2(pA[0] - P0, pA[2]);
-        const  r0        = Math.hypot(pA[0] - P0, pA[2]);
+        const applyOrbit = () =>
+{
+const  r0        = Math.hypot(pA[0] - P0, pA[2]);
         const  turnBy    = 1.6 * spin;
 
         const orbit = (factor2: number, piv: number): { at: V3; a: number } =>
@@ -541,7 +582,9 @@ function tentacleTwist(context: Ctx): Frame
         else
         {
             // let go at the bottom of it: thrown down past the straw, on his back
-            const o1        = orbit(1, position2);
+            const applyQEnd = () =>
+{
+const o1        = orbit(1, position2);
             const  progress = time - TWIST.GO;
             const  FLY      = TWIST.LAND - TWIST.GO;
             const aL        = o1.a;
@@ -569,8 +612,13 @@ function tentacleTwist(context: Ctx): Frame
             frame2.hold = 0;
             // he follows it through, bent over him, and comes up a little
             at2.p = mixPose(OVER, { ...OVER, bend: 0.75, l0k: 0.8, l1k: 0.4 }, ease(seg(progress, 0.2, 0.7)));
+};
+applyQEnd();
         }
+};
+applyOrbit();
     }
+}
 
     return frame2;
 }
@@ -635,7 +683,11 @@ function uwateRun(context: Ctx, time: number, uwate: Uwate)
     const at2: At       = { x: Lx - dir * gap, z: context.W0.z * zk, yaw: face(width), p: steps(DRIVE, time * 15, 0.1), air: 0 };
     const at3: At       = { x: Lx, z: context.L0.z * zk, yaw: face(left), p: BRACE, air: 0 };
     const frame2: Frame = { W: at2, L: at3, grip: ease(seg(time, 0, 0.3)), hold: 0.8, agitate: 1 };
-    const a0            = Math.atan2(straw - P0, 0);
+    return finishUwate();
+
+function finishUwate()
+{
+const a0            = Math.atan2(straw - P0, 0);
     const  r0           = context.D * 0.82;
     const  Ts           = uwate.RUN - uwate.WIND;
     const scale         = seg(time, uwate.WIND, uwate.RUN);
@@ -645,7 +697,11 @@ function uwateRun(context: Ctx, time: number, uwate: Uwate)
     const radius        = lerp(r0, uwate.r1, ease(scale));
     const  dist         = uwate.turnBy * group * lerp(r0, uwate.r1, 0.5);
 
-    if (time < uwate.GRIP)
+    applyAt2();
+
+function applyAt2()
+{
+if (time < uwate.GRIP)
     {
     // pressed in, his hand over onto the far side of the belt
         at2.p = { ...steps(DRIVE, time * 15, 0.1), a1x: 1.6, a1z: 0.1 };
@@ -672,8 +728,10 @@ function uwateRun(context: Ctx, time: number, uwate: Uwate)
         frame2.hold = 0.8 * (1 - ease(seg(scale, 0, 0.25)));
         frame2.grip = [0.5 - 0.2 * scale, 1];
     }
+}
 
     return { f: frame2, W: at2, L: at3, P: position2, a: angle, r: radius, om, s: scale, spin };
+}
 }
 
 const GRAND                         = { FLY: 0.42 };
@@ -706,7 +764,11 @@ function beltThrow(context: Ctx): Frame
     const  qA       = toQ(from.yaw, from.p.pitch, 0);
     const  qB       = toQ(land.yaw, DOWN.pitch, 0);
 
-    if (progress < GRAND.FLY)
+    applyFly2();
+
+function applyFly2()
+{
+if (progress < GRAND.FLY)
     {
         const factor = progress / GRAND.FLY;
         const  other = fromQ(turn(qA, qB, ease(factor)));
@@ -727,6 +789,7 @@ function beltThrow(context: Ctx): Frame
     W.x = end.P;
     W.yaw = end.W.yaw + end.spin * 0.6 * factor2;
     W.p = pivot(mixPose(PIVOT, THREW, factor2), 0.6 * factor2, 0.16);
+}
 
     return f;
 }
@@ -842,7 +905,11 @@ function epicFrame(context: Ctx): Frame
     const  flat = (first: number) => toQ(first + Math.PI, 0.1, 1.35 * spin);
     const p0    = hipsAt(end.L, context.ring);
 
-    if (time < EP.WHIRL)
+    return finishFinishState();
+
+function finishFinishState()
+{
+if (time < EP.WHIRL)
     {
     // whirled round: his feet off the clay, flung out flat, faster and faster
         const tau     = time - UE.RUN;
@@ -863,7 +930,11 @@ function epicFrame(context: Ctx): Frame
     }
 
     // the whirl's end: where he is and how fast he's going
-    const aE       = state.aEnd;
+    return finishState();
+
+function finishState()
+{
+const aE       = state.aEnd;
     const  pW      = ring(aE, UE.r1, state.hW + 0.18 * Math.sin(aE));
     const  vW: V3  = [UE.r1 * EP.OM * Math.cos(aE), 0.18 * EP.OM * Math.cos(aE), -UE.r1 * EP.OM * Math.sin(aE)];
     const vRel: V3 = [(state.pLand[0] - state.pRel[0]) / EP.FLY, (state.pLand[1] - state.pRel[1]) / EP.FLY + 0.5 * 9.8 * EP.FLY, (state.pLand[2] - state.pRel[2]) / EP.FLY];
@@ -888,7 +959,11 @@ function epicFrame(context: Ctx): Frame
     }
 
     // up into the dark, tumbling, and down: a gravity arc, slowed at the top (the move's clock), frozen just before he hits
-    const progress2 = time - EP.REL;
+    applyDown();
+
+function applyDown()
+{
+const progress2 = time - EP.REL;
     const  aR       = Math.atan2(state.pRel[0] - P, state.pRel[2]);
     const qRel      = toQ(aR + Math.PI, -0.3, 0.6 * spin);
     const  qLand    = toQ(state.land.yaw, DOWN.pitch, 0);
@@ -896,7 +971,11 @@ function epicFrame(context: Ctx): Frame
     const  TURNS    = 2 * TAU;
     f.grip = Math.max(0, 1 - progress2 / 0.08) * 0.6;
 
-    if (progress2 < EP.FLY)
+    applyFly();
+
+function applyFly()
+{
+if (progress2 < EP.FLY)
     {
         const factor2 = progress2 / EP.FLY;
         const  qa     = new Quaternion().setFromAxisAngle(axis, TURNS * (1 - factor2));
@@ -936,6 +1015,7 @@ function epicFrame(context: Ctx): Frame
         f.agitate = lerp(1, 0.2, seg(second, 0.3, 0.8));
         f.cam = { wide: 0.45 * (1 - seg(second, 0.3, 0.9)), take: true };
     }
+}
 
     const face2 = Math.atan2(state.land.x - P, state.land.z);
     const  aR2  = aR;
@@ -950,8 +1030,11 @@ function epicFrame(context: Ctx): Frame
     {
         W.p = pivot(W.p, onBy * kT, 0.15);
     }
+}
 
     return f;
+}
+}
 }
 
 export const epic: FinishMove = {
@@ -961,7 +1044,11 @@ export const epic: FinishMove = {
         const first   = epicT(t0);
         const  second = epicT(t1);
 
-        if (crossed(first, second, UE.WIND))
+        applyHips();
+
+function applyHips()
+{
+if (crossed(first, second, UE.WIND))
         {
             fx.dust(fx.at('W', 'foot1'), 6, 0.9);
             fx.react('charge');
@@ -1003,6 +1090,7 @@ export const epic: FinishMove = {
             fx.react('upset');
             fx.burst(fx.at('L', 'hips'), 1.5);
         }
+}
 
         for (let step3 = EP.REL + 0.05; step3 < EP_LAND; step3 += 0.07)
         {
@@ -1019,7 +1107,11 @@ export const epic: FinishMove = {
             fx.hit(0.4, 0, 1.3);
         }
 
-        if (crossed(t0, t1, unwarp(EP_LAND, epicKeys) - 0.01))
+        applyHips2();
+
+function applyHips2()
+{
+if (crossed(t0, t1, unwarp(EP_LAND, epicKeys) - 0.01))
         {
             const at      = fx.at('L', 'hips');
             const  v3: V3 = [at[0], context.ring.top, at[2]];
@@ -1038,5 +1130,6 @@ export const epic: FinishMove = {
 
             fx.dust(fx.at('W', 'foot1'), 10, 1.4);
         }
+}
     },
 };

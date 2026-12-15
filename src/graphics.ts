@@ -158,13 +158,18 @@ export function frameDrawn(sec: number)
     span += sec;
     times.push(sec);
 
-    if (span < SPAN)
+    const qualityNow = gfx.quality;
+return finishBar();
+
+function finishBar()
+{
+if (span < SPAN)
     {
         return;
     }
 
     times.sort((first2, second) => first2 - second);
-    const bar = BAR[gfx.quality];
+    const bar = BAR[qualityNow];
     looks.push(times.length / span < bar.fps || pct(times, 0.95) > bar.p95 || pct(times, 0.99) > bar.p99);
 
     if (looks.length > OF)
@@ -180,5 +185,6 @@ export function frameDrawn(sec: number)
         return;
     }
 
-    drop(gfx.quality === 'high' ? 'low' : 'potato');
+    drop(qualityNow === 'high' ? 'low' : 'potato');
+}
 }

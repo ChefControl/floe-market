@@ -296,7 +296,11 @@ function beltAt(scale2: number, out: { x: number; z: number; ry: number })
 
     scale2 -= 2 * L;
 
-    if (scale2 < Math.PI * R)
+    return finishOut();
+
+function finishOut()
+{
+if (scale2 < Math.PI * R)
     {
         angle = -Math.PI / 2 + scale2 / R;
     }
@@ -321,6 +325,7 @@ function beltAt(scale2: number, out: { x: number; z: number; ry: number })
     out.z = R * Math.sin(angle);
     // running clockwise seen from above: along (-sin a, cos a)
     out.ry = -Math.atan2(Math.cos(angle), -Math.sin(angle));
+}
 }
 
 const SLATS                     = Math.round(PERIM / 0.2);
@@ -638,7 +643,9 @@ function updChef(chef: Chef, dt: number)
     {
         chef.t -= dt;
 
-        if (chef.t <= 0)
+        const addChef2 = () =>
+{
+if (chef.t <= 0)
         {
             chef.parts.forEach(mesh2 => scene.remove(mesh2));
             chef.parts = [];
@@ -668,11 +675,15 @@ function updChef(chef: Chef, dt: number)
                 }
             }
         }
+};
+addChef2();
     }
     else if (chef.state === 'ready')
     {
     // Onto the belt as soon as the slot passing in front is free, or out to the garden if it's wanted there first.
-        const j       = slotAt(chef.q);
+        const advanceDiner3 = () =>
+{
+const j       = slotAt(chef.q);
         const  diner3 = gardenOrder({ share: false });
 
         if (diner3)
@@ -692,6 +703,8 @@ function updChef(chef: Chef, dt: number)
                 clink(mesh2.position);
             } });
         }
+};
+advanceDiner3();
     }
 
     chef.g.arms[1].rotation.x = chef.state === 'slice' ? -0.9 - Math.abs(Math.sin(chef.t * 18)) * 0.7 : -0.9;
@@ -834,7 +847,9 @@ function updDiner(diner2: Diner, dt: number)
 
     if (diner2.state === 'walk' || diner2.state === 'leave')
     {
-        if (moveEnt(diner2, diner2.path[0], dt))
+        const placeDiner2 = () =>
+{
+if (moveEnt(diner2, diner2.path[0], dt))
         {
             diner2.path.shift();
         }
@@ -857,6 +872,8 @@ function updDiner(diner2: Diner, dt: number)
                 sushi.diners.splice(sushi.diners.indexOf(diner2), 1);
             }
         }
+};
+placeDiner2();
 
         return;
     }
@@ -866,7 +883,11 @@ function updDiner(diner2: Diner, dt: number)
         take(diner2, diner2.served.shift()!);
     }
 
-    if (diner2.state === 'wait')
+    return finishDiner2();
+
+function finishDiner2()
+{
+if (diner2.state === 'wait')
     {
     // Once their plates are made, the wait's over as far as they're concerned: the waiter is only bringing them.
         if (!diner2.coming)
@@ -881,7 +902,9 @@ function updDiner(diner2: Diner, dt: number)
             return;
         }
 
-        const left = 1 - diner2.wait / PATIENCE;
+        const advanceDiner2 = () =>
+{
+const left = 1 - diner2.wait / PATIENCE;
         const  key = (diner2.want - diner2.bill.length) * 100 + patienceStep(left);
 
         if (key !== diner2.drawn)
@@ -890,6 +913,8 @@ function updDiner(diner2: Diner, dt: number)
             drawBubble({ context: diner2.bt.ctx, width: 128, height: 128, count: diner2.want - diner2.bill.length, left, icon: 'sushi' });
             diner2.bt.tex.needsUpdate = true;
         }
+};
+advanceDiner2();
     }
     else
     {
@@ -912,6 +937,7 @@ function updDiner(diner2: Diner, dt: number)
 
     person.arms[0].rotation.x = diner2.state === 'eat' ? -1.9 + Math.sin(diner2.t * 14) * 0.35 : -0.6;
     person.arms[1].rotation.x = -0.6;
+}
 }
 
 function stepBelt()

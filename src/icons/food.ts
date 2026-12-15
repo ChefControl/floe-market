@@ -70,7 +70,11 @@ function chili(context: Ctx)
     const  left: number[]  = [];
     const  right: number[] = [];
 
-    for (let i = 0; i <= count; i++)
+    addHypot();
+
+function addHypot()
+{
+for (let i = 0; i <= count; i++)
     {
         const time      = i / count;
         const  [x, y]   = at(time);
@@ -83,6 +87,7 @@ function chili(context: Ctx)
         left.push(x + dy / distance * width, y - dx / distance * width);
         right.push(x - dy / distance * width, y + dx / distance * width);
     }
+}
 
     const tilt = Math.atan2(position[3] - position[1], position[2] - position[0]) - Math.PI / 2;
     solid(context, RED, () =>

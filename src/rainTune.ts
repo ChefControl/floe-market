@@ -66,18 +66,22 @@ let  saw: PeriodicWave;
 function mix()
 {
     const audio = audioContext()!;
-    level = audio.createGain();
+    const output = level = audio.createGain();
     level.gain.value = 0;
     level.connect(buses.music);
     dry = audio.createGain();
-    dry.connect(level);
+    dry.connect(output);
     wet = audio.createGain();
     wet.connect(dry);
     const room   = audio.createConvolver();
     const  count = Math.floor(audio.sampleRate * 3.2);
     const  ir    = audio.createBuffer(2, count, audio.sampleRate);
 
-    for (let index = 0; index < 2; index++)
+    applySend();
+
+function applySend()
+{
+for (let index = 0; index < 2; index++)
     {
         const values = ir.getChannelData(index);
 
@@ -92,7 +96,7 @@ function mix()
     send.gain.value = 0.45;
     wet.connect(send);
     send.connect(room);
-    room.connect(level);
+    room.connect(output);
     // a soft sawtooth: only its first eight harmonics (a plain one clicks at its peaks)
     const height = [1, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6, 1 / 7, 1 / 8];
     const  re    = new Float32Array(9);
@@ -102,6 +106,7 @@ function mix()
         im[index2 + 1] = value2;
     });
     saw = audio.createPeriodicWave(re, im);
+}
 }
 
 const into = (room = true): Partial<ToneVoice> => ({ bus: 'music', out: room ? wet : dry });
@@ -191,7 +196,11 @@ export function playRain(i: number, time: number)
     const  song   = point === 2 || big;
 
     // the strings, held: alone at first, under the song, swelling in the choruses (in the theme and the break they're busy)
-    if (scale === 0 && point !== 1 && point !== PLAY_RAIN_POINT_VALUE)
+    applyApplyChord();
+
+function applyApplyChord()
+{
+if (scale === 0 && point !== 1 && point !== PLAY_RAIN_POINT_VALUE)
     {
         const chooseValue2 = () =>
         {
@@ -222,7 +231,11 @@ export function playRain(i: number, time: number)
         }
     }
 
-    if (song)
+    applyChord();
+
+function applyChord()
+{
+if (song)
     {
         piano({ model: [chord.root + 12, ...chord.tones, chord.tones[0] + 12][BROKEN[scale]], time, value2: (scale === 0 ? 0.03 : 0.022) * factor, distance: 1.1 });
     }
@@ -245,7 +258,9 @@ export function playRain(i: number, time: number)
             bass({ model: chord.root, time, value2: 0.1 * factor, distance: 0.45 });
         }
 
-        if (scale === PLAY_RAIN_SCALE_VALUE_3)
+        const applyTek = () =>
+{
+if (scale === PLAY_RAIN_SCALE_VALUE_3)
         {
             bass({ model: chord.root + 12, time, value2: 0.06 * factor, distance: 0.25 });
         }
@@ -300,6 +315,8 @@ export function playRain(i: number, time: number)
         {
             tambourine(time + j * entry / 2, (chooseTambourine(j)) * factor);
         }
+};
+applyTek();
 
         if (big && (scale === 2 || scale === PLAY_RAIN_SCALE_VALUE_3))
         {
@@ -323,6 +340,7 @@ export function playRain(i: number, time: number)
             pluck({ model: run[(scale - 6) * 2 + j], time: time + j * entry / 2, value2: 0.022 * factor, distance: 0.35, bright: 3.5 });
         }
     }
+}
 
     for (const [on, model, len] of UNISON[bar])
     {
@@ -338,6 +356,7 @@ export function playRain(i: number, time: number)
         strings({ model, time: at, hold, value2: 0.018 * factor, first: 0.03 });
         pluck({ model, time: at, value2: 0.03 * factor, distance: Math.max(0.2, len * entry), bright: 3 });
     }
+}
 
     for (const [on, model2, len] of LEAD[bar])
     {

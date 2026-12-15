@@ -129,7 +129,11 @@ function frame(now: number)
     last = now;
     newBubbleFrame();
 
-    if (!isStale())
+    addTable();
+
+function addTable()
+{
+if (!isStale())
     {
         tick(dt);
         updKofi(dt);
@@ -161,7 +165,12 @@ function frame(now: number)
     // Mr. Fugu's offer cuts to its own view of the hatch, and eases back to the player afterwards.
     drawOffer();
 
-    if (offerCam.k > 0)
+    addLerp();
+}
+
+function addLerp()
+{
+if (offerCam.k > 0)
     {
         const second = smooth(offerCam.k);
         const  scale = offerCam.shake * 0.25;
@@ -199,11 +208,16 @@ function frame(now: number)
         camera.position.lerp(meetCam.pos, second4);
         aim.lerp(meetCam.look, second4);
     }
+}
 
     // playing paddle ball on the beach (beach.ts): in on the court from the side
     drawBeach();
 
-    if (beachCam.k > 0)
+    addAddJitter();
+
+function addAddJitter()
+{
+if (beachCam.k > 0)
     {
         const second5 = smooth(beachCam.k);
         camera.position.lerp(beachCam.pos, second5);
@@ -211,7 +225,11 @@ function frame(now: number)
     }
 
     // the cooking show at the pot: its own camera on the stew (chanko.ts), jolting a little on a chop
-    if (showCam.k > 0)
+    addJitter();
+
+function addJitter()
+{
+if (showCam.k > 0)
     {
         const second6 = smooth(showCam.k);
         const  scale2 = reduceMotion.matches ? 0 : showShake();
@@ -250,6 +268,7 @@ function frame(now: number)
     fog.near = 34 * view.zoom;
     fog.far = 70 * view.zoom;
     sun.position.copy(look).add(sunOff);
+}
     sun.target.position.copy(look);
 
     keepInSight(dt, view.k);
@@ -262,6 +281,7 @@ function frame(now: number)
     renderer.render(scene, camera);
     showAbove();
     drawWay();
+}
 
     if (loading)
     {

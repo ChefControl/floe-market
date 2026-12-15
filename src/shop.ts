@@ -363,7 +363,11 @@ function nodeEl({ it, board }: { it: Item; board: boolean })
     button.className = `node ${it.state}${it.state === 'boss' || it.state === 'needs' ? ' locked' : ''}${it.tile?.gold ? ' gold' : ''}${it.level !== undefined ? ' lv' : ''}`;
     button.dataset.key = it.key;
 
-    if (it.tile)
+    applyApplyName();
+
+function applyApplyName()
+{
+if (it.tile)
     {
         button.dataset.tile = it.tile.id;
     }
@@ -372,7 +376,11 @@ function nodeEl({ it, board }: { it: Item; board: boolean })
         button.dataset.mod = it.key.slice(4);
     }
 
-    button.innerHTML = `<span class="ic" aria-hidden="true"></span><span class="txt"><b></b></span><span class="foot">${board ? '<button type="button" class="cost"></button>' : '<span class="cost"></span>'}</span>`;
+    applyName();
+
+function applyName()
+{
+button.innerHTML = `<span class="ic" aria-hidden="true"></span><span class="txt"><b></b></span><span class="foot">${board ? '<button type="button" class="cost"></button>' : '<span class="cost"></span>'}</span>`;
     button.children[0].textContent = it.icon;
     const name = button.children[1].children[0] as HTMLElement;
     name.textContent = it.label;
@@ -406,6 +414,7 @@ function nodeEl({ it, board }: { it: Item; board: boolean })
 
         button.children[2].append(dots);
     }
+}
 
     if (it.state === 'done' && !it.pips && it.level === undefined)
     {
@@ -415,6 +424,7 @@ function nodeEl({ it, board }: { it: Item; board: boolean })
         tick.setAttribute('aria-hidden', 'true');
         button.append(tick);
     }
+}
 
     const element3 = button.querySelector('.cost')!;
     element3.textContent = it.tag;
@@ -551,7 +561,11 @@ function boardEl(nodes: Item[])
     });
     const at = new Map<string, { x: number; y: number }>();
 
-    for (const it of nodes)
+    applyFrom();
+
+function applyFrom()
+{
+for (const it of nodes)
     {
         const li = it.place?.lane ? LANES.findIndex(left2 => left2.id === it.place!.lane) : 2;
         const x  = end.lane + it.gate! * end.col + (end.col - end.w) / 2;
@@ -581,6 +595,7 @@ function boardEl(nodes: Item[])
         Object.assign(button.style, { left: point.x + 'px', top: point.y + 'px', width: end.w + 'px', height: end.h + 'px' });
         body.append(button);
     }
+}
 
     tree0 = { w: winner, h: end.head + height2 };
 
@@ -721,7 +736,11 @@ function renderBench(square: Square)
     rows.classList.remove('cards');
     const { levels, nodes, items } = benchItems(square);
 
-    if (!board && !items.some(it => it.key === picked))
+    applyTree();
+
+function applyTree()
+{
+if (!board && !items.some(it => it.key === picked))
     {
         picked = (items.find(canBuy) ?? items.find(x => x.state === 'open') ?? items[0])?.key ?? '';
     }
@@ -746,8 +765,13 @@ function renderBench(square: Square)
     {
         drawn.jump(tree);
     }
+}
 
-    jump = false;
+    applyBuy2();
+
+function applyBuy2()
+{
+jump = false;
     pickEl.hidden = false;
     pickEl.replaceChildren();
     const txt = document.createElement('div');
@@ -759,6 +783,7 @@ function renderBench(square: Square)
     pickEl.append(txt, buy);
     shownPick = '';
     syncBench(square);
+}
 }
 
 function pickedItem(items: Item[])
@@ -805,7 +830,11 @@ function syncBench(square: Square)
     const  buy = pickEl.querySelector<HTMLButtonElement>('.buy');
     const key  = it ? `${it.key}|${it.name}|${it.desc}|${it.tag}|${it.lock}|${it.state}` : '';
 
-    if (key !== shownPick && buy)
+    applyBuy();
+
+function applyBuy()
+{
+if (key !== shownPick && buy)
     {
         shownPick = key;
         const what = pickEl.querySelector('.what')!;
@@ -860,6 +889,7 @@ function syncBench(square: Square)
             buy.disabled = off;
         }
     }
+}
 }
 
 rows.addEventListener('click', event =>
@@ -1080,7 +1110,11 @@ function syncRows(square: Square)
 
     const tiles: Tile[] = [];
 
-    for (const button of rows.children as HTMLCollectionOf<HTMLButtonElement>)
+    applyButton();
+
+function applyButton()
+{
+for (const button of rows.children as HTMLCollectionOf<HTMLButtonElement>)
     {
         let off: boolean;
 
@@ -1104,6 +1138,7 @@ function syncRows(square: Square)
             button.disabled = off;
         }
     }
+}
 }
 
 rows.addEventListener('click', event =>
@@ -1230,7 +1265,11 @@ export function updShop()
 
     const bench = !!(shop.current as Square | null)?.bench;
 
-    if (bench)
+    addAway();
+
+function addAway()
+{
+if (bench)
     {
         for (const menuRoom of MENU_ROOMS)
         {
@@ -1272,6 +1311,7 @@ export function updShop()
             }
         }
     }
+}
 
     if (shop.current)
     {

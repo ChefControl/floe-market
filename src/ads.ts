@@ -348,7 +348,11 @@ function socialPhone(): Ad
         const sky = ctx2.createLinearGradient(0, 38, 0, 160);
         sky.addColorStop(0, '#9ED8F0');
         sky.addColorStop(1, '#3A9BC8');
-        ctx2.fillStyle = sky;
+        drawCtx2();
+
+function drawCtx2()
+{
+ctx2.fillStyle = sky;
         ctx2.fillRect(0, 38, width2, 122);
         adIcon({ context: ctx2, icon: '🐟', x: width2 / 2, y: 100, size: 66 });
         adIcon({ context: ctx2, icon: '💗', x: 18, y: 178, size: 18 });
@@ -360,6 +364,7 @@ function socialPhone(): Ad
         ctx2.fillRect(10, 198, width2 - 30, 6);
         ctx2.fillRect(10, 211, width2 - 56, 6);
         post.tex.needsUpdate = true;
+}
     };
 
     draw();
@@ -389,7 +394,11 @@ function billboard(): Ad
     const group      = spot({ x: 13.4, y: 0, z: 8.8 });
     const { m: art } = picture({ width:  2.7, height: 1.35, px:     512, draw:   (context, width2, height2) =>
     {
-        const sky = context.createLinearGradient(0, 0, 0, height2);
+        drawSky();
+
+function drawSky()
+{
+const sky = context.createLinearGradient(0, 0, 0, height2);
         sky.addColorStop(0, '#8FD3F4');
         sky.addColorStop(1, '#3A9BC8');
         context.fillStyle = sky;
@@ -401,6 +410,7 @@ function billboard(): Ad
         context.ellipse(width2 * 0.22, height2 * 0.8, width2 * 0.16, height2 * 0.06, 0, 0, 7);
         context.fill();
         context.save();
+}
         context.translate(width2 * 0.22, height2 * 0.48);
         context.rotate(-0.35);
         adIcon({ context, icon: '🐟', x: 0, y: 0, size: 140 });
@@ -726,7 +736,11 @@ function critic(): Ad
     const person = new Person(SUITS[1], 'fancy');
     person.position.set(-0.52, 0.25, 0);
     person.rotation.y = Math.PI / 2;
-    group.add(person);
+    return finishCard();
+
+function finishCard(): Ad
+{
+group.add(person);
     person.legs.forEach(left =>
     {
         left.rotation.x = -1.45;
@@ -764,6 +778,7 @@ function critic(): Ad
             person.arms[1].rotation.x = -1.15 + Math.sin(time3 * 14) * 0.08;
         },
     };
+}
 }
 
 function magazines(): Ad
@@ -831,7 +846,11 @@ function cookingShow(): Ad
     const on    = new MeshBasicMaterial({ color: 0xFF3B30 });
     const  off  = new MeshBasicMaterial({ color: 0x5A1A16 });
     const tally = part({ object: head, geo: G.sphere, color: on, x: 0.1, y: 0.3, z: 0.2, sx: 0.035, sy: 0.035, sz: 0.035 });
-    part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: -0.75, y: 0.8, z: -0.5, sx: 0.02, sy: 1.6, sz: 0.02 });
+    return finishSign();
+
+function finishSign(): Ad
+{
+part({ object: stand, geo: G.cyl, color: 0x2C3A47, x: -0.75, y: 0.8, z: -0.5, sx: 0.02, sy: 1.6, sz: 0.02 });
     part({ object: group, geo: G.box, color: 0xFFF8EC, x: -0.75, y: 1.65, z: -0.42, sx: 0.5, sy: 0.42, sz: 0.06 }).material = new MeshBasicMaterial({ color: 0xFFF8EC });
     const { m: sign, t: signTex } = picture({ width:  0.5, height: 0.18, px:     128, draw:   () =>
     {}, lit:    true });
@@ -875,6 +894,7 @@ function cookingShow(): Ad
             head.rotation.y = Math.sin(time3 * 0.5) * 0.12;
         },
     };
+}
 }
 
 function gourmetGuide(): Ad
@@ -1086,7 +1106,11 @@ function worldFlags(): Ad
 
     const order: number[] = [];
 
-    for (let x = -offsetX + 0.3; x < offsetX - 0.2; x += 0.44, i++)
+    addStrung();
+
+function addStrung()
+{
+for (let x = -offsetX + 0.3; x < offsetX - 0.2; x += 0.44, i++)
     {
         const item = Math.abs(x) < ITEM_X_THRESHOLD ? ISRAEL : (i * 3) % ROUND;
         order.push(item);
@@ -1106,6 +1130,7 @@ function worldFlags(): Ad
 
         return mesh2;
     });
+}
 
     return { g: group };
 }

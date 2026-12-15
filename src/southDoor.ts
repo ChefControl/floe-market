@@ -93,7 +93,11 @@ function build(): Built
 
         const leaf = new Group();
         leaf.position.set(0, CY, 0);
-        root.add(leaf);
+        addSlot();
+
+function addSlot()
+{
+root.add(leaf);
         const DOOR = new MeshLambertMaterial({ color: 0x3A2418 });
         box({ parent: leaf, color: DOOR, x: winner / 2, y: height / 2, z: 0.01, sx: winner - 0.02, sy: height, sz: 0.07 });
         box({ parent: leaf, color: PAINT, x: winner / 2, y: height / 2, z: -0.03, sx: winner - 0.02, sy: height, sz: 0.012 });
@@ -119,7 +123,11 @@ function build(): Built
         const ledges = [0.3, 0.9, 1.5];
 
         // (shallow, and clear of the hinge side, so the door opens flat against the club's wall)
-        for (const y of ledges)
+        addHypot();
+
+function addHypot()
+{
+for (const y of ledges)
         {
             box({ parent: leaf, color: LEDGE, x: (0.24 + winner - 0.08) / 2, y, z: 0.057, sx: winner - 0.32, sy: 0.13, sz: 0.025 });
         }
@@ -149,6 +157,7 @@ function build(): Built
         {
             box({ parent: leaf, color: IRON, x, y: ledges[1] + 0.18, z: 0.07, sx: 0.03, sy: 0.07, sz: 0.04 });
         }
+}
 
         box({ parent: root, color: IRON, x: winner + 0.03, y: CY + ledges[1] + 0.18, z: 0.08, sx: 0.05, sy: 0.09, sz: 0.05 });
         // the doorman's slot, at his eye height, looking out east, into the stall
@@ -157,6 +166,7 @@ function build(): Built
         slot.rotation.y = Math.PI / 2;
         leaf.add(slot);
         cellar.add(says.sprite);
+}
 
         const book = bookModel();
         book.visible = false;
@@ -542,7 +552,11 @@ function updLook(dt: number, second: Built)
     const left2 = look!;
     left2.t += dt;
 
-    if (!left2.drag)
+    advanceLeft2();
+
+function advanceLeft2()
+{
+if (!left2.drag)
     {
     // (after a flick it carries on, slowing; untouched, it sways a little, to show it turns)
         left2.yaw += left2.vy * dt;
@@ -555,6 +569,7 @@ function updLook(dt: number, second: Built)
             left2.yaw = Math.sin(left2.t * 1.1) * 0.45;
         }
     }
+}
 
     // in front of the camera, as big as about half the view (or its width, on a phone held upright)
     const half      = Math.tan(camera.fov * Math.PI / 360);
@@ -570,7 +585,11 @@ function updLook(dt: number, second: Built)
     second.book.position.copy(fromAt).lerp(at, factor);
     second.book.quaternion.copy(fromQ).slerp(view.q, factor);
 
-    if (left2.out >= 0)
+    return finishLeft2();
+
+function finishLeft2()
+{
+if (left2.out >= 0)
     {
     // into the pocket: down out of the view, quickly
         left2.out += dt;
@@ -601,6 +620,7 @@ function updLook(dt: number, second: Built)
     second.dim.quaternion.copy(camera.quaternion);
     second.dim.scale.set(back * half * 2 * camera.aspect * 1.2, back * half * 2 * 1.2, 1);
     (second.dim.material as MeshBasicMaterial).opacity = LOOK_DIM * Math.min(1, left2.t / 0.4) * (left2.out >= 0 ? 1 - Math.min(1, left2.out / 0.35) : 1);
+}
 }
 
 function doormanSays({ text, cue }: { text: string; cue: boolean })
@@ -731,12 +751,20 @@ export function updSouthDoor(dt: number)
     const  dDoor                 = Math.sqrt(d2xz(position2, MID));
     const  free                  = down && !player.held && !staging() && !currentFight().rush && !cardUp();
 
-    if (root2 > AWAY)
+    placePlaceAdvanceAsk();
+
+function placePlaceAdvanceAsk()
+{
+if (root2 > AWAY)
     {
         armed = true;
     }
 
-    if (!scene && free)
+    placeAdvanceAsk();
+
+function placeAdvanceAsk()
+{
+if (!scene && free)
     {
     // Mr. Fugu, with his matchbook to hand over
         if (currentFight().beaten >= 2 && !currentFight().den.book && d2xz(position2, DESK_PAD) < DESK_PAD.r * DESK_PAD.r)
@@ -760,7 +788,11 @@ export function updSouthDoor(dt: number)
         }
     }
 
-    if (knock)
+    advanceAsk();
+
+function advanceAsk()
+{
+if (knock)
     {
         const factor = knock;
         const  was   = factor.t;
@@ -799,10 +831,17 @@ export function updSouthDoor(dt: number)
             knock = null;
         }
     }
+}
 
-    if (currentFight().den.way && !scene && down)
+    advanceDen();
+
+function advanceDen()
+{
+if (currentFight().den.way && !scene && down)
     {
-        if (dDoor < UPD_SOUTH_DOOR_D_DOOR_THRESHOLD && want === 0 && evening <= 0)
+        const advanceSfx = () =>
+{
+if (dDoor < UPD_SOUTH_DOOR_D_DOOR_THRESHOLD && want === 0 && evening <= 0)
         {
             const front = position2.x > DX;
 
@@ -839,6 +878,8 @@ export function updSouthDoor(dt: number)
                 sfx.creak(false);
             }
         }
+};
+advanceSfx();
 
         // (a game let in before the club's smoke rolled back off it the first time: it does now)
         if (want === 1 && !currentFight().den.door)
@@ -877,6 +918,7 @@ export function updSouthDoor(dt: number)
     open += (want - open) * Math.min(1, dt * (want ? 4 : 2.5));
     southDoor.shut = open < UPD_SOUTH_DOOR_OPEN_THRESHOLD;
     stallDoor.open = open;
+}
     second.leaf.rotation.y = -open * Math.PI * 0.47;
     slotK += (slotTo - slotK) * Math.min(1, dt * 14);
     cover.position.z = -slotK * 0.42;
@@ -887,6 +929,7 @@ export function updSouthDoor(dt: number)
     {
         says.place({ x: DX + 0.1, y: CY + 1.85, z: MID.z });
     }
+}
 
     bookT += dt;
 
@@ -910,7 +953,11 @@ export function updSouthDoor(dt: number)
         second.book.rotation.y = 0.3 - 0.25 * factor2;
     }
 
-    if (!scene)
+    advanceWayCam();
+
+function advanceWayCam()
+{
+if (!scene)
     {
         wayCam.k = Math.max(0, wayCam.k - dt / 0.8);
     }
@@ -953,12 +1000,18 @@ export function updSouthDoor(dt: number)
             }
         }
     }
+}
+}
 
     // the camera
     const back      = cameraScale() > 1 ? 1.35 : 1;
     const  shooting = scene || wayCam.k > 0 ? shotOf : null;
 
-    if (shooting === 'fugu')
+    advanceWayCam2();
+
+function advanceWayCam2()
+{
+if (shooting === 'fugu')
     {
         wayCam.pos.set(OFFICE.x + 1.1 * back, CY + 2.4 * back, OFFICE.z + 4.2 * back);
         wayCam.look.set(OFFICE.x, CY + 1.45, OFFICE.z - 0.2);
@@ -977,9 +1030,14 @@ export function updSouthDoor(dt: number)
         wayCam.pos.lerp(by({ vector: near, along: -0.4 * back, y: CY + 5.0 * back, out: 3.6 * back }), ease(out));
         wayCam.look.lerp(by({ vector: near, along: 0.4, y: CY + 0.2, out: -1.8 }), ease(out));
     }
+}
 
     // the line being said, a letter at a time, his mouth going with it
-    if (sayLine && sayLine.n < sayLine.text.length)
+    addSayLine();
+
+function addSayLine()
+{
+if (sayLine && sayLine.n < sayLine.text.length)
     {
         sayLine.wait -= dt;
 
@@ -1041,6 +1099,7 @@ export function updSouthDoor(dt: number)
         }
     }
 }
+}
 
 export function drawWay()
 {
@@ -1066,7 +1125,11 @@ export function drawWay()
 
     const target = chooseTarget();
 
-    if (alertEl.classList.contains('on') !== !!target)
+    applyAlertEl();
+
+function applyAlertEl()
+{
+if (alertEl.classList.contains('on') !== !!target)
     {
         alertEl.classList.toggle('on', !!target);
     }
@@ -1078,6 +1141,7 @@ export function drawWay()
         alertEl.style.left = (vector.x + 1) / 2 * viewSize.w + 'px';
         alertEl.style.top = (1 - vector.y) / 2 * viewSize.h + 'px';
     }
+}
 
     if (!scene || !sayLine)
     {

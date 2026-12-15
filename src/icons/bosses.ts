@@ -216,7 +216,11 @@ function yokobashiri(context: Ctx)
     type Bump = [number, number, () => void];
     const bumps: Bump[] = [];
 
-    for (const time of [0.5, 0.95, 1.4])
+    drawBumps();
+
+function drawBumps()
+{
+for (const time of [0.5, 0.95, 1.4])
     {
         for (const scale2 of [-1, 1])
         {
@@ -268,6 +272,7 @@ function yokobashiri(context: Ctx)
     {
         glare({ context, scale: scale4, x: 8.5, y: -15, rx: 7, ry: 6.5 });
     }
+}
 
     grit({ context, x0: -14, x1: 14, y: 16, height: 10, count: 4, bow: 3 });
 }
@@ -380,7 +385,11 @@ function samehada(context: Ctx)
     });
 
     // the pectoral fins out to the sides
-    for (const scale of [-1, 1])
+    drawHead();
+
+function drawHead()
+{
+for (const scale of [-1, 1])
     {
         solid(context, DK, () => poly(context, scale * 30, 14, scale * 48, 32, scale * 26, 28));
     }
@@ -412,6 +421,7 @@ function samehada(context: Ctx)
             }
         } });
     }
+}
 
     // the jaws, gaping, a row of teeth top and bottom
     const mouth = () =>
@@ -550,7 +560,11 @@ function sparring(context: Ctx)
     // the head guard: a padded band round his forehead and pads over his ears
     solid(context, PAD, () => box({ context, x: -33, y: cy - 26, width: 66, height: 9, radius: 4.5 }));
 
-    for (const scale of [-1, 1])
+    drawGrin();
+
+function drawGrin()
+{
+for (const scale of [-1, 1])
     {
         solid(context, PAD, () => oval({ context, x: scale * 38, y: cy + 2, rx: 8, ry: 11 }));
     }
@@ -590,6 +604,7 @@ function sparring(context: Ctx)
     context.beginPath();
     grin();
     context.stroke();
+}
 }
 
 export const BOSS: Record<string, Drawing> = {

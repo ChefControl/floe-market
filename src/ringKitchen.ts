@@ -404,7 +404,11 @@ function drawSlot(slot2: Slot, dt: number)
 
         it.position.copy(spots[j]);
 
-        if (slot2.k === 'fish')
+        placeSlot2();
+
+function placeSlot2()
+{
+if (slot2.k === 'fish')
         {
             it.children[0].visible = point < 1;
             it.children[1].visible = point >= 1;
@@ -454,6 +458,7 @@ function drawSlot(slot2: Slot, dt: number)
         {
             it.scale.set(0.15 * factor3, 0.1 * factor3, 0.15 * factor3);
         }
+}
     });
     // the steamers and the smokehouse puff while something's in them
     const busy = up && machine.items.some(item => item < 1);
@@ -670,7 +675,11 @@ function drawBar()
 {
     const kept = onBar.filter(second => second && !second.sold).length;
 
-    if (soldSeen < 0 || sold.n < soldSeen)
+    applySold();
+
+function applySold()
+{
+if (soldSeen < 0 || sold.n < soldSeen)
     {
         soldSeen = sold.n;
     } // (a game just loaded: nothing's owed)
@@ -714,6 +723,7 @@ function drawBar()
 
         onBar[j] = { mush: currentFight().stall[index], sold: false };
     }
+}
 
     // the fans just at the bar: each takes the sold bowl nearest them, and any no one else is coming for
     const owed = () => onBar.reduce((total, second2) => total + (second2?.sold ? 1 : 0), 0);
@@ -857,7 +867,11 @@ function drawTally(count: number)
         return;
     }
 
-    tallyN = count;
+    drawFillStyle();
+
+function drawFillStyle()
+{
+tallyN = count;
     const context = ctx2d(tallyCv);
     context.clearRect(0, 0, 192, 96);
     context.fillStyle = '#3A2616';
@@ -876,6 +890,7 @@ function drawTally(count: number)
     context.font = '900 50px ' + FONT;
     context.fillText(String(count), 128, 52);
     tallyTex.needsUpdate = true;
+}
 }
 
 function drawPot(dt: number)
@@ -990,7 +1005,9 @@ function drawLift(dt: number)
         tray2.pan.rotation.z = over * (Math.PI / 2);
 
         // the load rides down and tips off onto the chute's top end, a hop down; the tray comes back up empty
-        if (tray2.s < DOWN)
+        const addTray2 = () =>
+{
+if (tray2.s < DOWN)
         {
             tray2.load.visible = true;
             tray2.dropped = false;
@@ -1007,6 +1024,8 @@ function drawLift(dt: number)
             const factor4 = tray2.k;
             fly({ object: mesh3, toFn: () => onto, dur: 0.2, arc: 0.06, done: () => sliding.push({ m: mesh3, k: factor4, v: 0.25 }) });
         }
+};
+addTray2();
     }
 
     // the chutes: what's on them slides down, picking up speed, and drops off the lip into the store
@@ -1146,7 +1165,9 @@ function drawCrew(dt: number)
         const  person = hand.p;
         person.position.set(worker.x, CY, worker.z);
 
-        if (worker.moving)
+        const placeKey = () =>
+{
+if (worker.moving)
         {
             person.rotation.y = worker.h;
         }
@@ -1176,6 +1197,8 @@ function drawCrew(dt: number)
         {
             person.arms[1].rotation.x = -1.4 + Math.sin(currentFight().t * 8) * 0.4;
         }
+};
+placeKey();
 
         if (worker.role === 'attendant' && currentFight().slide && !worker.moving && Math.hypot(worker.x - MOTOR_AT.x, worker.z - MOTOR_AT.z) < DRAW_CREW_THRESHOLD)
         {
@@ -1224,7 +1247,11 @@ function bubble(text: string)
     context.moveTo(52, 104);
     context.lineTo(64, 124);
     context.lineTo(76, 104);
-    context.fill();
+    return finishSprite();
+
+function finishSprite()
+{
+context.fill();
     context.font = '800 46px ' + FONT;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -1237,6 +1264,7 @@ function bubble(text: string)
     cellar.add(sprite);
 
     return sprite;
+}
 }
 
 const potAsks: Record<Ing, Sprite> = { rice: bubble('🌾?'), fish: bubble('🐟?'), mush: bubble('🍄?') };

@@ -257,7 +257,11 @@ function glare({ build, scale: scale2, vector2, vector3, er, skin, brow, iris }:
     vector5 = at(er * 0.5);
     build.add({ geo: SPH, color: iris, x: vector5.x, y: vector5.y, z: vector5.z, rot: v3, scale: [er * 0.8, er * 0.56, er * 0.8] });
     vector5 = at(er * 0.72);
-    build.add({ geo: SPH, color: 0x070605, x: vector5.x, y: vector5.y - er * 0.02, z: vector5.z, rot: v3, scale: [er * 0.36, er * 0.38, er * 0.36] });
+    addLid();
+
+function addLid()
+{
+build.add({ geo: SPH, color: 0x070605, x: vector5.x, y: vector5.y - er * 0.02, z: vector5.z, rot: v3, scale: [er * 0.36, er * 0.38, er * 0.36] });
     vector5 = at(er * 0.9);
     build.add({ geo: K.dot, color: 0xFFFFFF, x: vector5.x - scale2 * er * 0.22, y: vector5.y + er * 0.3, z: vector5.z, rot: v3, scale: [er * 0.14, er * 0.12, er * 0.14] });
     const yaw = Math.atan2(vector4.x, vector4.z);
@@ -269,6 +273,7 @@ function glare({ build, scale: scale2, vector2, vector3, er, skin, brow, iris }:
     bw.y += er * 0.72;
     bw.x -= scale2 * er * 0.3;
     build.add({ geo: SMALL, color: brow, x: bw.x, y: bw.y, z: bw.z, rot: [0.3, yaw, scale2 * 0.5], scale: [er * 0.85, er * 0.22, er * 0.55] });
+}
 }
 
 function dots({ build, round2, count, size, color, seed, keep, out = 1 }: { build: Build; round2: Round; count: number; size: number; color: number; seed: number; keep: (vector2: Vector3) => boolean; out?: number })
@@ -513,7 +518,7 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
 
         return {
             hands: true,
-            anim(time, dt)
+            anim(time: number, dt: number)
             {
                 whisk.forEach(winner => winner.js.forEach((j, index) =>
                 {
@@ -671,7 +676,11 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
             }
         });
 
-        const head      = kit.bone({ object: rikishiModel.neck, x: 0, y: -0.06, z: 0.08 });
+        return finishHead();
+
+function finishHead()
+{
+const head      = kit.bone({ object: rikishiModel.neck, x: 0, y: -0.06, z: 0.08 });
         const HD: Round = { at: [0, 0.1, 0], r: [0.6, 0.4, 0.52] };
         kit.part(head, build =>
         {
@@ -757,7 +766,7 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
 
         return {
             hands: true,
-            anim(time, dt)
+            anim(time: number, dt: number)
             {
                 rikishiModel.puff += (rikishiModel.puffTo - rikishiModel.puff) * Math.min(1, dt * (rikishiModel.puffTo > rikishiModel.puff ? 7 : 2.5));
                 const puff2 = rikishiModel.puff;
@@ -770,7 +779,11 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
                 // (and bristling a little while he fights)
                 const group = 0.74 + 0.26 * puff2 + 0.09 * rikishiModel.agitate * (1 - puff2);
                 quills.position.copy(at);
-                quills.scale.set((cur.x / PR.x) * group, (cur.y / PR.y) * group, (cur.z / PR.z) * group);
+                placeRikishiModel();
+
+function placeRikishiModel()
+{
+quills.scale.set((cur.x / PR.x) * group, (cur.y / PR.y) * group, (cur.z / PR.z) * group);
                 quills.visible = puff2 > ANIM_PUFF_THRESHOLD || rikishiModel.agitate > ANIM_RIKISHI_MODEL_AGITATE_THRESHOLD;
                 rikishiModel.chestAt.scale.set(1 + 0.28 * puff2, 1 + 0.6 * puff2, 1 + 0.2 * puff2);
                 rikishiModel.bellyAt.scale.x *= 0.92 + 0.3 * puff2;
@@ -790,7 +803,9 @@ export const BEASTS: Record<Kind, (kit: Kit, look: Look) => Beast> = {
                     pec.fl.rotation.x = 0.35 * Math.sin(time * 11 + i * 1.3) + 0.1;
                 });
                 tail.rotation.y = 0.28 * Math.sin(time * 2.3) * (1 + rikishiModel.agitate);
+}
             },
         };
+}
     },
 };

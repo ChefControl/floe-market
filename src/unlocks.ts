@@ -120,7 +120,11 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
         }
     };
 
-    if (id === 'pack')
+    applyPop();
+
+function applyPop()
+{
+if (id === 'pack')
     {
         player.back.cap = 14;
     }
@@ -166,8 +170,13 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
         net = { ...buildNet(), t: 0.5 };
         pop(net.g);
     }
+}
 
-    if (id === 'sushi')
+    applyPop2();
+
+function applyPop2()
+{
+if (id === 'sushi')
     {
         enterStage2({ silent, onMove: moveKorkiTile });
     }
@@ -213,8 +222,13 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
         pop(...showKiosk(), ...openTakeout());
         pop(...openShed({ silent }));
     }
+}
 
-    if (id === 'tables')
+    applyTables();
+
+function applyTables()
+{
+if (id === 'tables')
     {
         pop(...addTables(0));
     }
@@ -238,6 +252,7 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
     {
         enterStage3({ silent });
     }
+}
 
     // (the cellar's own: loading a save, the cellar's state comes back by itself, ring.ts's loadCellar)
     if (tile.stage === APPLY_UNLOCK_TILE_STAGE_VALUE && !tile.gold)
@@ -255,7 +270,11 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
         }
     }
 
-    if (id === 'buyout')
+    return finishTile();
+
+function finishTile()
+{
+if (id === 'buyout')
     {
         finishStage3({ silent });
     }
@@ -294,6 +313,7 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
 
     toast(tile.stage === 1 ? 'Floe Sushi is ready to open' : 'Floe Sushi is fully built');
 }
+}
 
 function ringUnlock(tile: Tile)
 {
@@ -310,7 +330,11 @@ function ringUnlock(tile: Tile)
         return;
     }
 
-    if (id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant')
+    applySlide();
+
+function applySlide()
+{
+if (id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant')
     {
         hire(id);
         on.built({ role: id });
@@ -338,6 +362,7 @@ function ringUnlock(tile: Tile)
 
         on.built({ slide: true });
     }
+}
 
     if (id === 'mama')
     {

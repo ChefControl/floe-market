@@ -369,7 +369,9 @@ function wear(pos: number[], col: number[], roll: () => number)
             continue;
         }
 
-        if (kind < WEAR_KIND_THRESHOLD)
+        const applyRoll = () =>
+{
+if (kind < WEAR_KIND_THRESHOLD)
         {
             // a mended patch: a rectangle in one lane, not quite square to the road
             const x0    = lane * (0.2 + roll() * 0.15);
@@ -393,6 +395,8 @@ function wear(pos: number[], col: number[], roll: () => number)
                 pz = nz;
             }
         }
+};
+applyRoll();
     }
 }
 
@@ -431,7 +435,15 @@ apart(() =>
     const  vector   = new Vector3();
     const  tmp      = new Color();
 
-    {
+    addAddAddAddPine();
+
+function addAddAddAddPine()
+{
+addAddAddPine();
+
+function addAddAddPine()
+{
+{
         const right          = 150;
         const  geo           = new SphereGeometry(right, 24, 9, 0, Math.PI * 2, 0, Math.PI * 0.58);
         const  at            = geo.attributes.position;
@@ -466,7 +478,11 @@ apart(() =>
         backdrop.sky.add(dome);
     }
 
-    {
+    addAddPine();
+
+function addAddPine()
+{
+{
         const pos: number[]  = [];
         const  col: number[] = [];
 
@@ -507,7 +523,11 @@ apart(() =>
     const tiers                     = [0, 1].map(() => new ConeGeometry(1, 1, 5, 1, true).toNonIndexed());
     const parts: BufferGeometry[][] = [[], []];
 
-    const pine = ({ x, y, z, size, turn, shadeOf }: { x: number; y: number; z: number; size: number; turn: number; shadeOf: number }) =>
+    addPine();
+
+function addPine()
+{
+const pine = ({ x, y, z, size, turn, shadeOf }: { x: number; y: number; z: number; size: number; turn: number; shadeOf: number }) =>
     {
     // (none on a load that starts on Potato, which leaves the far pines out: below)
         if (!highBuilt)
@@ -571,6 +591,9 @@ apart(() =>
             backdrop.pines.add(new Mesh(merge(parts[i]), seasonal(color3)));
         }
     });
+}
+}
+}
 
     {
         const pos: number[]  = [];
@@ -594,12 +617,15 @@ apart(() =>
         pave({ pos, col, line: evenly(ring, DASH), dx: 0, startDir: ringDir(-JOIN), endDir: ringDir(JOIN) });
         backdrop.peaks.add(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })));
     }
+}
 
     {
         const pos: number[]  = [];
         const  col: number[] = [];
 
-        const tri = ({ first2, second2, color: color3, cc }: { first2: number[]; second2: number[]; color: number[]; cc: Color }) =>
+        const addBoat = () =>
+{
+const tri = ({ first2, second2, color: color3, cc }: { first2: number[]; second2: number[]; color: number[]; cc: Color }) =>
         {
             pos.push(...first2, ...second2, ...color3);
 
@@ -658,9 +684,15 @@ apart(() =>
         boat({ x: -80, z: -44, turn: 0.9, factor: 1.2, hc: hulls[0], gaff: true });
         boat({ x: -12, z: -34, turn: 2.2, factor: 0.7, hc: hulls[1] });
         backdrop.boats.add(seasonLayer(new Mesh(facets(pos, col), new MeshLambertMaterial({ vertexColors: true })), SUMMER));
+};
+addBoat();
     }
 
-    {
+    addAddLean();
+
+function addAddLean()
+{
+{
         const roll3    = dice(0x1CEB6);
         const geometry = new IcosahedronGeometry(1, 0);
         const pp       = geometry.attributes.position;
@@ -691,7 +723,11 @@ apart(() =>
         backdrop.bergs.add(bergs);
     }
 
-    if (highBuilt)
+    addLean();
+
+function addLean()
+{
+if (highBuilt)
     {
         const roll4                  = dice(0xC10D5);
         const list: BufferGeometry[] = [];
@@ -713,7 +749,9 @@ apart(() =>
             list.push(geometry2.applyMatrix4(matrix.compose(point.set(x, y, z), rotation.setFromAxisAngle(up, yaw), vector.set(width, height, distance2))));
         };
 
-        for (let i = 0; i < BACKDROP_STEP_COUNT; i++)
+        const addClouds = () =>
+{
+for (let i = 0; i < BACKDROP_STEP_COUNT; i++)
         {
             const angle3  = rad(i * 360 / 11 + roll4() * 16);
             const  right2 = 128 + roll4() * 24;
@@ -745,6 +783,8 @@ apart(() =>
         };
 
         backdrop.clouds.add(clouds);
+};
+addClouds();
     }
 
     {
@@ -767,6 +807,8 @@ apart(() =>
 
     lean();
     onQuality(lean);
+}
+}
 
     const all = new Group();
     all.name = 'backdrop';

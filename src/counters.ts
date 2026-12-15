@@ -493,7 +493,9 @@ function drive(customer: Customer, tgt: XZ, dt: number)
         const was = customer.held;
         customer.held += dt;
 
-        if (was < DRIVE_WAS_THRESHOLD && customer.held >= DRIVE_CUSTOMER_HELD_THRESHOLD)
+        const applyCustomer = () =>
+{
+if (was < DRIVE_WAS_THRESHOLD && customer.held >= DRIVE_CUSTOMER_HELD_THRESHOLD)
         {
             honk({ at: customer.g.position });
         }
@@ -517,6 +519,8 @@ function drive(customer: Customer, tgt: XZ, dt: number)
         {
             customer.out = outOfSeat(customer);
         }
+};
+applyCustomer();
     }
 
     if (customer.stopped)
@@ -601,11 +605,15 @@ function getOut(customer: Customer, out2: Out, dt: number)
     {
         hopOut(customer, out2, Math.min(1, out2.t / 0.3));
 
-        if (out2.t >= GET_OUT_OUT2_T_THRESHOLD)
+        const applyOut2 = () =>
+{
+if (out2.t >= GET_OUT_OUT2_T_THRESHOLD)
         {
             out2.step = 'walk';
             out2.t = 0;
         }
+};
+applyOut2();
     }
     else if (out2.step === 'walk')
     {
@@ -616,7 +624,9 @@ function getOut(customer: Customer, out2: Out, dt: number)
             return;
         }
 
-        const at        = out2.w.g.position;
+        const applyPosition2 = () =>
+{
+const at        = out2.w.g.position;
         const  distance = Math.max(0.01, Math.hypot(position2.x - at.x, position2.z - at.z));
         const near      = moveEnt(out2.w, { x: position2.x + (at.x - position2.x) / distance * 0.55, z: position2.z + (at.z - position2.z) / distance * 0.55 }, dt);
         animPerson({ person: out2.d, moving: out2.w.moving, dt, carrying: false });
@@ -629,11 +639,15 @@ function getOut(customer: Customer, out2: Out, dt: number)
             out2.w.h = Math.atan2(position2.x - at.x, position2.z - at.z);
             standAt(customer, out2);
         }
+};
+applyPosition2();
     }
     else if (out2.step === 'shove')
     {
     // arms back, then out
-        const factor = out2.t / 0.2;
+        const placeOut2 = () =>
+{
+const factor = out2.t / 0.2;
         out2.d.arms.forEach(group =>
         {
             group.rotation.x = factor < 1 ? 0.5 * factor : -1.6;
@@ -653,10 +667,14 @@ function getOut(customer: Customer, out2: Out, dt: number)
             out2.step = 'back';
             out2.t = 0;
         }
+};
+placeOut2();
     }
     else if (out2.step === 'back')
     {
-        const there = moveEnt(out2.w, out2.door, dt);
+        const applyThere = () =>
+{
+const there = moveEnt(out2.w, out2.door, dt);
         animPerson({ person: out2.d, moving: out2.w.moving, dt, carrying: false });
         standAt(customer, out2);
 
@@ -665,10 +683,14 @@ function getOut(customer: Customer, out2: Out, dt: number)
             out2.step = 'in';
             out2.t = 0;
         }
+};
+applyThere();
     }
     else
     {
-        hopOut(customer, out2, Math.max(0, 1 - out2.t / 0.3));
+        const placeOut22 = () =>
+{
+hopOut(customer, out2, Math.max(0, 1 - out2.t / 0.3));
 
         if (out2.t >= GET_OUT_OUT2_T_THRESHOLD)
         {
@@ -688,6 +710,8 @@ function getOut(customer: Customer, out2: Out, dt: number)
             customer.held = 0;
             booping = null;
         }
+};
+placeOut22();
     }
 }
 
@@ -708,7 +732,11 @@ export function updCounter(counter: Counter, dt: number)
     }
 
     // marketing brings customers in faster and lets the queue grow longer
-    if (counter.spawnT <= 0 && counter.queue.length < counter.maxQ + Math.floor(mods[counter.crowd] * counter.qPer))
+    advanceCounter();
+
+function advanceCounter()
+{
+if (counter.spawnT <= 0 && counter.queue.length < counter.maxQ + Math.floor(mods[counter.crowd] * counter.qPer))
     {
         counter.spawnT = counter.spawnEvery * rand(.7, 1.3) / demand() / boost(counter.crowd);
         spawnCustomer(counter);
@@ -767,6 +795,7 @@ export function updCounter(counter: Counter, dt: number)
             depart(counter, customer, 1);
         }
     }
+}
 
     const customer2 = counter.queue[0];
 

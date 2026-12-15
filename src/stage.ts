@@ -73,7 +73,11 @@ function setMood(factor: number)
     }
 
     // the clear-weather sky the rain at her house greys out from
-    tone({ day: DAY.bg, dusk: DUSK.bg, factor, out: sky.bg });
+    applySky2();
+
+function applySky2()
+{
+tone({ day: DAY.bg, dusk: DUSK.bg, factor, out: sky.bg });
     sky.hemi = lerp(DAY.hemi, DUSK.hemi, factor) * Math.PI;
     sky.sun = lerp(DAY.sunI, DUSK.sunI, factor) * Math.PI;
     (scene.background as Color).copy(sky.bg);
@@ -85,7 +89,12 @@ function setMood(factor: number)
     sun.intensity = sky.sun;
     sunOff.lerpVectors(DAY.off, DUSK.off, factor);
 
-    if (night > 0)
+    applySky();
+}
+
+function applySky()
+{
+if (night > 0)
     {
         const count = night;
 
@@ -102,6 +111,7 @@ function setMood(factor: number)
         sun.intensity = sky.sun;
         sunOff.lerp(NIGHT.off, count);
     }
+}
 
     const lit = Math.max(factor, night);
     glowMats.forEach(material =>
@@ -202,12 +212,15 @@ export function updLadder(dt: number)
         hop.t += dt;
 
         // across while the screen's dark
-        if (hop.t >= UPD_LADDER_HOP_T_THRESHOLD && !hop.moved)
+        const activeHop = hop;
+const placeHop = () =>
+{
+if (activeHop.t >= UPD_LADDER_HOP_T_THRESHOLD && !activeHop.moved)
         {
-            hop.moved = true;
+            activeHop.moved = true;
 
             // what's in their arms stays on the level they're leaving
-            if (hop.down)
+            if (activeHop.down)
             {
                 emptyArms();
             }
@@ -216,19 +229,21 @@ export function updLadder(dt: number)
                 stowCarried();
             }
 
-            player.g.position.copy(hop.down ? FOOT : DOCK);
-            player.h = hop.down ? 0 : Math.PI;
+            player.g.position.copy(activeHop.down ? FOOT : DOCK);
+            player.h = activeHop.down ? 0 : Math.PI;
             player.g.rotation.y = player.h;
-            setLevel(hop.down);
+            setLevel(activeHop.down);
             fade({ on: false });
         }
 
-        if (hop.t >= UPD_LADDER_HOP_T_THRESHOLD_2)
+        if (activeHop.t >= UPD_LADDER_HOP_T_THRESHOLD_2)
         {
             hop = null;
             player.held = false;
             armed = false;
         }
+};
+placeHop();
 
         return;
     }
@@ -314,7 +329,12 @@ export function updStage(dt: number)
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const time   = transition.active.t += reduce ? dt * 3 : dt;
 
-    for (const anim of transition.active.anims)
+    const timeline = transition.active;
+advanceCues();
+
+function advanceCues()
+{
+for (const anim of timeline.anims)
     {
         const factor = clamp01((time - anim.t0) / (anim.out ? OUT_DUR : IN_DUR));
         setScale(anim.o, anim.out ? 1 - ease(factor) : back(factor), anim.axis);
@@ -325,13 +345,14 @@ export function updStage(dt: number)
         }
     }
 
-    const cues = transition.active.cues.filter(cue => time >= cue.t);
-    transition.active.cues = transition.active.cues.filter(cue => time < cue.t);
+    const cues = timeline.cues.filter(cue => time >= cue.t);
+    timeline.cues = timeline.cues.filter(cue => time < cue.t);
 
     for (const cue of cues)
     {
         cue.run();
     }
+}
 
     if (transition.active.kind === UPD_STAGE_ACTIVE_KIND_VALUE)
     {
@@ -414,7 +435,11 @@ export function enterStage2({ silent, onMove = () =>
     stage2Only.road.visible = true;
     stage2Only.trees.visible = true;
 
-    if (silent)
+    return finishShell();
+
+function finishShell()
+{
+if (silent)
     {
         outs.forEach(([object]) =>
         {
@@ -495,6 +520,7 @@ export function enterStage2({ silent, onMove = () =>
         ],
     };
     updStage(0);
+}
 }
 
 export function enterStage3({ silent }: { silent: boolean })

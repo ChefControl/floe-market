@@ -74,7 +74,11 @@ function seahorse()
     snout.rotation.x = Math.PI / 2 - 0.15;
     put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.162, z: 0.32 })).scale.set(0.05, 0.045, 0.02);
 
-    for (const [x, y, z] of [[0, 0.42, -0.02], [-0.05, 0.39, -0.06], [0.05, 0.39, -0.06], [0, 0.37, -0.11]])
+    addCone();
+
+function addCone()
+{
+for (const [x, y, z] of [[0, 0.42, -0.02], [-0.05, 0.39, -0.06], [0.05, 0.39, -0.06], [0, 0.37, -0.11]])
     {
         put(head2, mesh({ geo: G.cone, material: DEEP, x, y, z })).scale.set(0.025, 0.07, 0.025);
     }
@@ -88,6 +92,7 @@ function seahorse()
     {
         eye({ object: head2, x: sx * 0.1, y: 0.26, z: 0.1, radius: 0.045, object2: { skin: SKIN, white: 0xF4EEDC, iris: 0x2E5A3A, lid: 0.1, tilt: 0.2 } });
     }
+}
 
     // (his cheeks, puffed out as he blows)
     const cheeks = [-1, 1].map(sx =>
@@ -158,7 +163,11 @@ function grouper()
         put(head2, mesh({ geo: G.sphere, material: SPOT, x: Math.sin(angle) * 0.235, y, z: 0.02 + Math.cos(angle) * 0.22 })).scale.set(0.025, 0.025, 0.02);
     }
 
-    for (const sx of [-1, 1])
+    return finishHat();
+
+function finishHat()
+{
+for (const sx of [-1, 1])
     {
         eye({ object: head2, x: sx * 0.14, y: 0.27, z: 0.15, radius: 0.045, object2: { skin: SKIN, white: 0xEDE3C0, iris: 0xB8862E, lid: 0.15, tilt: -0.2 } });
     }
@@ -177,6 +186,7 @@ function grouper()
     put(hood.body, mesh({ geo: G.cyl, material: 0x111114, x: 0.0, y: 0.94, z: 0.24 })).scale.set(0.006, 0.12, 0.006);
 
     return { g: hood, horn };
+}
 }
 
 // ---------- the piano: a sea turtle ----------
@@ -202,7 +212,11 @@ function turtle()
     put(head2, mesh({ geo: G.sphere, material: DEEP, x: 0, y: 0.12, z: 0.2 })).scale.set(0.08, 0.05, 0.07);
     put(head2, mesh({ geo: G.sphere, material: 0x2E3A1E, x: 0, y: 0.1, z: 0.235 })).scale.set(0.07, 0.008, 0.02);
 
-    for (const [x, y] of [[-0.06, 0.28], [0.07, 0.29], [0, 0.31], [-0.1, 0.22], [0.1, 0.22]])
+    addBridge();
+
+function addBridge()
+{
+for (const [x, y] of [[-0.06, 0.28], [0.07, 0.29], [0, 0.31], [-0.1, 0.22], [0.1, 0.22]])
     {
         put(head2, mesh({ geo: G.sphere, material: DEEP, x, y, z: 0.15 })).scale.set(0.03, 0.025, 0.015);
     }
@@ -223,6 +237,7 @@ function turtle()
         const scale2 = i ? 1 : -1;
         group.rotation.set(-0.8, 0, -scale2 * 0.22);
     }
+}
 
     hood.sit(0.47);
 
@@ -276,7 +291,11 @@ function crab()
 
     put(head2, mesh({ geo: G.sphere, material: 0x8A2A14, x: 0, y: 0.08, z: 0.17 })).scale.set(0.07, 0.03, 0.04);
 
-    for (const sx of [-1, 1])
+    addBeret();
+
+function addBeret()
+{
+for (const sx of [-1, 1])
     {
         const stalk = put(head2, mesh({ geo: G.cyl, material: SHELL, x: sx * 0.07, y: 0.31, z: 0.1 }));
         stalk.scale.set(0.018, 0.14, 0.018);
@@ -302,6 +321,7 @@ function crab()
         low.scale.set(0.02, 0.07, 0.018);
         low.rotation.set(Math.PI, 0, -0.3);
     }
+}
 
     const bass = put(hood, upright());
     bass.position.set(-0.08, 0, 0.32);
@@ -344,7 +364,11 @@ function octopus()
     const  hood = new Hood({ coat: 0xE8E2D4, lapel: 0xC9C2B4, shirt: 0x1A1A20, hand: SKIN });
 
     // a striped shirt: navy hoops round the coat
-    for (const y of [0.42, 0.56, 0.7])
+    addMantle();
+
+function addMantle()
+{
+for (const y of [0.42, 0.56, 0.7])
     {
         put(hood.body, mesh({ geo: new TorusGeometry(0.27 - (y - 0.42) * 0.12, 0.025, 4, 22), material: 0x2A3A6A, x: 0, y, z: 0 })).rotation.x = Math.PI / 2;
     }
@@ -374,6 +398,7 @@ function octopus()
         put(first, mesh({ geo: G.cyl, material: 0x2A2A2E, x: 0, y: -0.44, z: 0.02 })).scale.set(0.008, 0.18, 0.008);
         put(first, mesh({ geo: G.cone, material: 0xB9C2C9, x: 0, y: -0.57, z: 0.02 })).scale.set(0.035, 0.1, 0.012);
     }
+}
 
     hood.arms[0].rotation.set(-0.85, 0, 0.1);
     hood.arms[1].rotation.set(-0.85, 0, -0.75);
@@ -488,7 +513,11 @@ export function updBand(dt: number)
     ease.vibes += ((sc.bridge || soon.bridge ? 1 : 0) - ease.vibes) * Math.min(1, dt * 4);
     ease.blow += ((sc.trumpet ? 1 : 0) - ease.blow) * Math.min(1, dt * 10);
 
-    for (const hood of [horn.g, tenor.g, keys, bassist.g, drummer.g])
+    placeHorn();
+
+function placeHorn()
+{
+for (const hood of [horn.g, tenor.g, keys, bassist.g, drummer.g])
     {
         hood.update(dt);
     }
@@ -524,7 +553,11 @@ export function updBand(dt: number)
     tenor.horn.position.set(0.02, 0.92 + ease.sax * 0.12, 0.28 + ease.sax * 0.04);
     tenor.horn.rotation.set(0.25 * (1 - ease.sax), 0, 0.3);
 
-    for (const [count, first] of tenor.g.arms.entries())
+    placeRound();
+
+function placeRound()
+{
+for (const [count, first] of tenor.g.arms.entries())
     {
         first.rotation.set(-0.5 - ease.sax * 0.55 - (count ? 0 : 0.25), 0, (count ? -1 : 1) * (0.35 + ease.sax * 0.15));
     }
@@ -561,4 +594,6 @@ export function updBand(dt: number)
         group3.rotation.z = -1.1 + Math.sin(Math.PI * 2 * own / 10 + index * 1.3) * 0.15;
     });
     nod(drummer.g, 0.1);
+}
+}
 }

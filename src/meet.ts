@@ -201,7 +201,11 @@ export function updMeet(dt: number)
     }
 
     // the line, a letter at a time, his head bobbing with it
-    if (scale.line >= 0 && scale.n < scale.text.length)
+    addText();
+
+function addText()
+{
+if (scale.line >= 0 && scale.n < scale.text.length)
     {
         const value = VOICE[scale.k];
         const  host = family[scale.k];
@@ -256,6 +260,7 @@ export function updMeet(dt: number)
         }
     }
 }
+}
 
 const near = V(0, 0, 0);
 
@@ -276,7 +281,11 @@ export function drawMeet()
     meetCam.look.set(point.x + fx * 0.15, face - 0.1, point.z + fz * 0.15);
     meetCam.pos.lerp(near.copy(meetCam.look), 0.18 * creep);
 
-    if (!scene || scene.line < 0)
+    return finishToScreen();
+
+function finishToScreen()
+{
+if (!scene || scene.line < 0)
     {
         return;
     }
@@ -299,6 +308,7 @@ export function drawMeet()
     // (the dark round the edges, clear round his face)
     root.style.setProperty('--fx', item.x + 'px');
     root.style.setProperty('--fy', item.y + 'px');
+}
 }
 
 window.addEventListener('keydown', event =>

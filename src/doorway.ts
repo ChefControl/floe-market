@@ -91,7 +91,11 @@ export function updDoorway(dt: number)
     const close = chooseClose();
 
     // (only ever pulling it back out from where it pulled it in: an upgrade's spotlight has it otherwise)
-    if (close && !staging())
+    advanceStride();
+
+function advanceStride()
+{
+if (close && !staging())
     {
         closer = true;
         view.close += (close - view.close) * Math.min(1, dt * 2.5);
@@ -115,6 +119,7 @@ export function updDoorway(dt: number)
     {
         player.stride = stride;
     }
+}
 
     const heard = clubHeard(point);
     club.k = heard.k;
@@ -130,7 +135,11 @@ export function clubHeard(point: { x: number; z: number })
     }
 
     // (the club reaches right up to the stall's back: no step between them where neither hears it)
-    if (point.x > DEN.x0 - 0.5 && point.x < LOO.x0 && point.z > DEN.z0 - 0.5 && point.z < DEN.z1 + 0.5)
+    return finishDen();
+
+function finishDen()
+{
+if (point.x > DEN.x0 - 0.5 && point.x < LOO.x0 && point.z > DEN.z0 - 0.5 && point.z < DEN.z1 + 0.5)
     {
         return { k: 1, muffle: 0, vol: 1 };
     }
@@ -154,4 +163,5 @@ export function clubHeard(point: { x: number; z: number })
     const first = Math.max(0, Math.min(1, 1 - (Math.hypot(point.x - MID.x, point.z - MID.z) - 0.6) / 3.4));
 
     return { k: 0.25 + 0.65 * first * first, muffle: 1 - stallDoor.open, vol: 1 };
+}
 }

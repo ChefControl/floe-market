@@ -127,7 +127,9 @@ export class Hood extends Group
         // (a few thousand triangles of shadow each: cast only while he could be seen, levelCull.ts)
         castsWhenSeen(this);
 
-        for (const scale2 of [-1, 1])
+        const addCoat = () =>
+{
+for (const scale2 of [-1, 1])
         {
             const group = put(this, new Group());
             group.position.set(scale2 * 0.1, 0.3, 0);
@@ -146,7 +148,9 @@ export class Hood extends Group
         put(this.body, mesh({ geo: G.sphere, material: dress.coat, x: 0, y: 0.895, z: 0, cast: true })).scale.set(0.252, 0.085, 0.235);
         put(this.body, mesh({ geo: G.sphere, material: dress.shirt, x: 0, y: 0.77, z: 0.205 })).scale.set(0.07, 0.15, 0.035);
 
-        for (const scale3 of [-1, 1])
+        const addDress = () =>
+{
+for (const scale3 of [-1, 1])
         {
             const lapel = put(this.body, mesh({ geo: G.sphere, material: dress.lapel, x: scale3 * 0.085, y: 0.76, z: 0.232 }));
             lapel.scale.set(0.045, 0.15, 0.014);
@@ -168,6 +172,10 @@ export class Hood extends Group
             finePiece({ to: af, geo: cuffGeo, color: dress.shirt, x: 0, y: -0.335, z: 0 }).rotation.x = Math.PI / 2;
             finePiece({ to: af, geo: G.sphere, color: dress.hand, x: -scale3 * 0.026, y: -0.352, z: 0.04 }).scale.set(0.02, 0.026, 0.02);
         }
+};
+addDress();
+};
+addCoat();
 
         this.head.position.set(0, 0.92, 0);
         this.body.add(this.head);
@@ -175,7 +183,11 @@ export class Hood extends Group
         const bf    = fine(this.body);
         const  trim = dress.lapel;
 
-        for (const y of [0.52, 0.62])
+        placeHem();
+
+function placeHem()
+{
+for (const y of [0.52, 0.62])
         {
             finePiece({ to: bf, geo: G.sphere, color: trim, x: 0, y, z: coatAt(y) + 0.004 }).scale.set(0.017, 0.017, 0.008);
         }
@@ -191,6 +203,7 @@ export class Hood extends Group
             flap.scale.set(0.1, 0.022, 0.012);
             flap.rotation.y = scale4 * 0.6;
         }
+}
 
         const sq = finePiece({ to: bf, geo: G.box, color: POCKET, x: 0.17, y: 0.81, z: coatAt(0.81) * 0.79 });
         sq.scale.set(0.045, 0.022, 0.01);
@@ -300,7 +313,11 @@ function eddie()
     const  BROW   = 0x3B4614;
     const chain   = put(hood.body, mesh({ geo: chainGeo, material: GOLD, x: 0, y: 0.78, z: 0.24 }));
     chain.rotation.set(-0.3, 0, Math.PI);
-    chain.scale.set(0.9, 1.1, 1);
+    addJaw();
+
+function addJaw()
+{
+chain.scale.set(0.9, 1.1, 1);
     put(hood.body, mesh({ geo: G.sphere, material: 0xC8323A, x: -0.11, y: 0.835, z: 0.255 })).scale.setScalar(0.026);
     const group = put(hood.head, new Group());
     group.rotation.z = -0.07;
@@ -311,7 +328,15 @@ function eddie()
     jaw.scale.set(0.12, 0.046, 0.255);
     jaw.rotation.x = 0.04;
 
-    for (const [angle, y] of [[0.4, 0.05], [-0.6, 0.12], [1.2, 0.2], [-1.3, 0.02], [2.2, 0.1], [-2.1, 0.18]])
+    addHat();
+
+function addHat()
+{
+addSmirk();
+
+function addSmirk()
+{
+for (const [angle, y] of [[0.4, 0.05], [-0.6, 0.12], [1.2, 0.2], [-1.3, 0.02], [2.2, 0.1], [-2.1, 0.18]])
     {
         const sp = put(group, mesh({ geo: G.sphere, material: SPOT, x: Math.sin(angle) * 0.14, y, z: Math.cos(angle) * 0.13 }));
         sp.scale.set(0.02, 0.02, 0.006);
@@ -337,6 +362,7 @@ function eddie()
         const brow = put(group, mesh({ geo: browGeo, material: BROW, x, y: scale2 < 0 ? 0.478 : 0.47, z: 0.305 }));
         brow.rotation.set(-0.35, 0, Math.PI * 0.15 + (scale2 < 0 ? 0 : -0.22));
     }
+}
 
     const hat = put(group, new Group());
     hat.position.set(0, 0.513, 0.06);
@@ -348,6 +374,8 @@ function eddie()
     hat.add(mesh({ geo: new CylinderGeometry(0.106, 0.106, 0.024, 20), material: 0x7A4AA0, x: 0, y: 0.02, z: 0 }));
     const pinch = put(hat, mesh({ geo: new TorusGeometry(0.068, 0.011, 6, 20), material: 0x2A2730, x: 0, y: 0.09, z: 0 }));
     pinch.rotation.x = Math.PI / 2;
+}
+}
 
     return hood;
 }
@@ -362,7 +390,11 @@ function harry()
     put(hood.body, mesh({ geo: G.box, material: GOLD, x: 0, y: 0.74, z: 0.245 })).scale.set(0.06, 0.012, 0.01);
     const head2 = hood.head;
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.17, z: 0, cast: true })).scale.set(0.17, 0.27, 0.16);
-    put(head2, mesh({ geo: G.sphere, material: 0x939FA9, x: 0, y: 0.06, z: 0.06 })).scale.set(0.13, 0.14, 0.1);
+    addSphere2();
+
+function addSphere2()
+{
+put(head2, mesh({ geo: G.sphere, material: 0x939FA9, x: 0, y: 0.06, z: 0.06 })).scale.set(0.13, 0.14, 0.1);
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.37, z: 0.02, cast: true })).scale.set(0.4, 0.075, 0.15);
     put(head2, mesh({ geo: G.sphere, material: BELLY, x: 0, y: 0.335, z: 0.05 })).scale.set(0.34, 0.04, 0.12);
 
@@ -389,6 +421,7 @@ function harry()
             gill.rotation.y = scale2 * 0.3;
         }
     }
+}
 
     put(head2, mesh({ geo: G.box, material: SHADES, x: 0, y: 0.39, z: 0.165 })).scale.set(0.58, 0.012, 0.012);
     const frown = put(head2, mesh({ geo: frownGeo, material: 0x24282E, x: 0, y: 0.215, z: 0.168 }));
@@ -437,7 +470,11 @@ function tommy()
     const scarf   = put(hood.body, mesh({ geo: new TorusGeometry(0.13, 0.04, 6, 14), material: 0xA8402F, x: 0, y: 0.9, z: 0.02 }));
     scarf.rotation.x = Math.PI / 2;
     const head2 = hood.head;
-    put(head2, mesh({ geo: G.cyl, material: SKIN, x: 0, y: 0.05, z: 0.02, cast: true })).scale.set(0.15, 0.22, 0.14);
+    addSphere();
+
+function addSphere()
+{
+put(head2, mesh({ geo: G.cyl, material: SKIN, x: 0, y: 0.05, z: 0.02, cast: true })).scale.set(0.15, 0.22, 0.14);
     put(head2, mesh({ geo: G.sphere, material: SKIN, x: 0, y: 0.26, z: 0.03, cast: true })).scale.set(0.27, 0.2, 0.25);
     put(head2, mesh({ geo: G.sphere, material: BELLY, x: 0, y: 0.17, z: 0.07 })).scale.set(0.21, 0.11, 0.2);
     put(head2, mesh({ geo: G.sphere, material: 0x2A1E18, x: 0, y: 0.215, z: 0.235 })).scale.set(0.16, 0.02, 0.05);
@@ -463,8 +500,13 @@ function tommy()
         plaster.scale.set(0.08, 0.022, 0.01);
         plaster.rotation.set(-0.5, -0.6, radius2);
     }
+}
 
-    const cap = put(head2, mesh({ geo: G.sphere, material: 0x4D533E, x: 0, y: 0.44, z: 0, cast: true }));
+    addCap();
+
+function addCap()
+{
+const cap = put(head2, mesh({ geo: G.sphere, material: 0x4D533E, x: 0, y: 0.44, z: 0, cast: true }));
     cap.scale.set(0.28, 0.1, 0.27);
     cap.rotation.x = -0.1;
     const peak = put(head2, mesh({ geo: G.sphere, material: 0x3E4232, x: 0, y: 0.41, z: 0.2 }));
@@ -475,6 +517,7 @@ function tommy()
     band.scale.set(0.272, 0.262, 0.2);
     const card = put(head2, mesh({ geo: new PlaneGeometry(0.1, 0.14), material: new MeshLambertMaterial({ map: QUEEN, side: DoubleSide }), x: 0.15, y: 0.53, z: 0.19 }));
     card.rotation.set(-0.15, 0.45, -0.16);
+}
 
     return hood;
 }
@@ -494,7 +537,11 @@ export function mama()
     apron.scale.set(0.24, 0.3, 0.06);
     put(hood.body, mesh({ geo: G.sphere, material: APRON, x: 0, y: 0.78, z: 0.235 })).scale.set(0.13, 0.12, 0.03);
 
-    for (const scale2 of [-1, 1])
+    addPearl();
+
+function addPearl()
+{
+for (const scale2 of [-1, 1])
     {
         const strap = put(hood.body, mesh({ geo: G.box, material: APRON, x: scale2 * 0.1, y: 0.87, z: 0.2 }));
         strap.scale.set(0.03, 0.12, 0.1);
@@ -510,10 +557,15 @@ export function mama()
         const angle = -1.2 + (2.4 * i) / 10;
         put(hood.body, mesh({ geo: G.sphere, material: PEARL, x: Math.sin(angle) * 0.15, y: 0.9 - Math.cos(angle) * 0.035, z: Math.cos(angle) * 0.15 + 0.03 })).scale.setScalar(0.022);
     }
+}
 
     const group = put(hood.head, new Group());
     put(group, mesh({ geo: G.cyl, material: EEL, x: 0, y: 0.15, z: 0, cast: true })).scale.set(0.17, 0.32, 0.16);
-    put(group, mesh({ geo: G.cyl, material: THROAT, x: 0, y: 0.13, z: 0.05 })).scale.set(0.13, 0.27, 0.12);
+    drawScarf();
+
+function drawScarf()
+{
+put(group, mesh({ geo: G.cyl, material: THROAT, x: 0, y: 0.13, z: 0.05 })).scale.set(0.13, 0.27, 0.12);
     put(group, mesh({ geo: G.sphere, material: EEL, x: 0, y: 0.37, z: 0.07, cast: true })).scale.set(0.19, 0.16, 0.28);
     const jaw = put(group, mesh({ geo: G.sphere, material: THROAT, x: 0, y: 0.3, z: 0.1 }));
     jaw.scale.set(0.15, 0.06, 0.24);
@@ -526,7 +578,11 @@ export function mama()
     }
 
     // a wide smile (a frown's arc the other way up), and rosy cheeks
-    const smile = put(group, mesh({ geo: frownGeo, material: 0x3A1A1A, x: 0, y: 0.33, z: 0.33 }));
+    addSmile();
+
+function addSmile()
+{
+const smile = put(group, mesh({ geo: frownGeo, material: 0x3A1A1A, x: 0, y: 0.33, z: 0.33 }));
     smile.scale.set(1.15, 0.55, 1);
     smile.rotation.set(-0.25, 0, Math.PI);
 
@@ -555,6 +611,7 @@ export function mama()
             lash.rotation.z = -scale4 * 0.4 - factor * 0.3;
         }
     }
+}
 
     // the headscarf: a flowered cloth over the top of her head and down to her neck behind, knotted on top
     const FLOWERS = cloth((context, width, hh) =>
@@ -593,6 +650,7 @@ export function mama()
     }
 
     put(group, mesh({ geo: G.sphere, material: FLOWERS, x: 0, y: 0.6, z: -0.02 })).scale.setScalar(0.04);
+}
 
     return hood;
 }
@@ -861,7 +919,11 @@ export function flatten(root: Object3D, keep: Set<Object3D> = new Set())
 
     walk({ object: root, isFine: false });
 
-    if (flat.length)
+    addFlat();
+
+function addFlat()
+{
+if (flat.length)
     {
         const colour = (mesh2: Mesh) => (mesh2.material as MeshLambertMaterial).color.getHex();
         // Low's: made just as the one mesh was, on the game's luck
@@ -921,8 +983,13 @@ export function flatten(root: Object3D, keep: Set<Object3D> = new Set())
             mesh3.removeFromParent();
         }
     }
+}
 
-    for (const [mat, ms] of alike)
+    addRenderOrder();
+
+function addRenderOrder()
+{
+for (const [mat, ms] of alike)
     {
         if (ms.length < 2)
         {
@@ -949,6 +1016,7 @@ export function flatten(root: Object3D, keep: Set<Object3D> = new Set())
 
         put(root, mesh4);
     }
+}
 }
 
 export function settle({ hood, walks = false, keep = [] }: { hood: Hood; walks?: boolean; keep?: Object3D[] })

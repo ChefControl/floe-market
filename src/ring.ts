@@ -269,7 +269,11 @@ export function updRing(dt: number)
         return;
     }
 
-    step(dt);
+    advanceAdvanceCharge();
+
+function advanceAdvanceCharge()
+{
+step(dt);
     // the crowd's as loud as there are fans in the hall to make it: 60 or more is all of it, none is silence
     crowd.size = Math.min(1, inHall() / 60);
     takingsT -= dt;
@@ -286,7 +290,11 @@ export function updRing(dt: number)
         takings = 0;
     }
 
-    if (roarT > 0 && (roarT -= dt) <= 0)
+    advanceCharge();
+
+function advanceCharge()
+{
+if (roarT > 0 && (roarT -= dt) <= 0)
     {
         react('charge');
     }
@@ -321,6 +329,8 @@ export function updRing(dt: number)
         updSwarm(dt);
         updPiles();
     }
+}
 
     updGong(dt);
+}
 }

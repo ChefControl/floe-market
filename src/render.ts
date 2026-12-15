@@ -199,7 +199,11 @@ function place({ object, force, up }: { object: Object3D; force: boolean; up: Pl
 
     const marked = object.matrixWorldNeedsUpdate;
 
-    if (marked || force || placed2.in !== up || (up && up.movedAt > placed2.movedAt))
+    applyPlaced2();
+
+function applyPlaced2()
+{
+if (marked || force || placed2.in !== up || (up && up.movedAt > placed2.movedAt))
     {
         const point = object.parent;
 
@@ -244,6 +248,7 @@ function place({ object, force, up }: { object: Object3D; force: boolean; up: Pl
             place({ object: object2, force, up: placed2 });
         }
     }
+}
 }
 
 scene.updateMatrixWorld = (force = false) =>

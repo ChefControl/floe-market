@@ -290,7 +290,11 @@ export function updClub(dt: number)
     }
 
     // the trench coat, Velvet and Inky, as you come up to them; Doc and Gus only when spoken to (E, or Talk)
-    for (const factor2 of ['coat', 'velvet', 'inky'] as const)
+    addQuiet();
+
+function addQuiet()
+{
+for (const factor2 of ['coat', 'velvet', 'inky'] as const)
     {
         const at    = where(factor2);
         const  near = inRoom && d2xz(point, at) < NEAR * NEAR;
@@ -337,8 +341,13 @@ export function updClub(dt: number)
             openGus({ open: true });
         }
     }
+}
 
-    if (gusOpen && !(inRoom && d2xz(point, gusFrom) < GUS_OFF * GUS_OFF))
+    advanceVelvet();
+
+function advanceVelvet()
+{
+if (gusOpen && !(inRoom && d2xz(point, gusFrom) < GUS_OFF * GUS_OFF))
     {
         openGus({ open: false });
     }
@@ -375,6 +384,7 @@ export function updClub(dt: number)
         hood.talking = voices[factor3].talking;
         hood.watch = inRoom && d2xz(point, hood.position) < WATCH * WATCH ? point : null;
     }
+}
 
     updRegulars(dt);
 }

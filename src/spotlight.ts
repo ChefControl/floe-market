@@ -167,41 +167,47 @@ export function updSpotlight(dt: number)
         shot2.leave = null;
     }
 
-    if (shot2.cue && shot2.t >= shot2.cue.at)
+    const cameraShot = shot2;
+addShot2();
+
+function addShot2()
+{
+if (cameraShot.cue && cameraShot.t >= cameraShot.cue.at)
     {
-        shot2.cue.run();
-        shot2.cue = null;
+        cameraShot.cue.run();
+        cameraShot.cue = null;
     }
 
     mid.set(0, 0, 0);
 
-    for (const { o, up } of shot2.on)
+    for (const { o, up } of cameraShot.on)
     {
         mid.add(o.getWorldPosition(tmp)).add(up);
     }
 
-    mid.divideScalar(shot2.on.length);
+    mid.divideScalar(cameraShot.on.length);
 
-    if (shot2.snap)
+    if (cameraShot.snap)
     {
         view.focus.copy(mid);
-        shot2.snap = false;
+        cameraShot.snap = false;
     }
     else
     {
         view.focus.lerp(mid, Math.min(1, dt * 6));
     }
 
-    const { hold } = shot2;
-    const factor   = shot2.t < over + hold ? ease(Math.min(1, shot2.t / over)) : 1 - ease(Math.min(1, (shot2.t - over - hold) / back));
+    const { hold } = cameraShot;
+    const factor   = cameraShot.t < over + hold ? ease(Math.min(1, cameraShot.t / over)) : 1 - ease(Math.min(1, (cameraShot.t - over - hold) / back));
     view.k = factor;
-    view.close = 1 - (1 - shot2.close) * factor;
+    view.close = 1 - (1 - cameraShot.close) * factor;
 
-    if (shot2.t >= over + hold + back)
+    if (cameraShot.t >= over + hold + back)
     {
         view.k = 0;
         view.close = 1;
-        view.focus.copy(shot2.was);
+        view.focus.copy(cameraShot.was);
         shot = null;
     }
+}
 }

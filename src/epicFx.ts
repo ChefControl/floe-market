@@ -85,7 +85,11 @@ export function updEpic(dt: number)
     // (the lines flicker: a new turn of them every frame)
     state.spin = (state.spin + 7.3) % 360;
 
-    if (lines)
+    advanceState();
+
+function advanceState()
+{
+if (lines)
     {
         lines.style.opacity = calm ? '0' : String(ln * watch2);
         lines.style.transform = `rotate(${state.spin}deg)`;
@@ -101,4 +105,5 @@ export function updEpic(dt: number)
     {
         words.style.opacity = state.textT < state.textFor ? String(Math.min(1, (state.textFor - state.textT) * 3)) : '0';
     }
+}
 }

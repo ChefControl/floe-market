@@ -81,7 +81,11 @@ export function gamePad(
 
             const on = here() && d2xz(player.g.position, at) < reach * reach;
 
-            if (ask)
+            advanceAsk();
+
+function advanceAsk()
+{
+if (ask)
             {
                 if (!on)
                 {
@@ -99,6 +103,7 @@ export function gamePad(
                     height.ask!.hidden = !asking;
                 }
             }
+}
 
             const near = card.near(on && playing);
 
@@ -107,7 +112,9 @@ export function gamePad(
                 open = near;
                 panel.hidden = !open;
 
-                if (!open)
+                const advanceVisits = () =>
+{
+if (!open)
                 {
                     about?.show(false);
                 }
@@ -146,6 +153,8 @@ export function gamePad(
                 {
                     height.closed();
                 }
+};
+advanceVisits();
             }
             else if (wait > 0 && (!height.live() || (wait -= dt) <= 0))
             {
@@ -481,7 +490,9 @@ export class Stakes
                 const  count = this.all ? 0 : this.pile[Number(value2)];
                 second.textContent = this.rules.chip(amount);
 
-                if (count)
+                const applyAfter = () =>
+{
+if (count)
                 {
                     second.dataset.n = `×${count}`;
                     second.setAttribute('aria-label', `${this.rules.chip(amount)} ×${count}`);
@@ -517,6 +528,8 @@ export class Stakes
 
                 state(second, chooseState2());
                 second.hidden = !!this.rules.hideOver && amount > this.rules.limit();
+};
+applyAfter();
             }
         });
     }
@@ -681,7 +694,11 @@ export function tableView(dt: number)
     const  width2  = viewSize.w;
     const  height2 = viewSize.h;
 
-    if (!seated2.panel.hidden)
+    applySeated2();
+
+function applySeated2()
+{
+if (!seated2.panel.hidden)
     {
         const dOMRect = seated2.panel.getBoundingClientRect();
         const  side   = besideView(dOMRect, width2);
@@ -701,6 +718,7 @@ export function tableView(dt: number)
         tableRoom.x = side ? room / 2 : 0;
         tableRoom.y = side ? 0 : Math.max(0, (room - top) / 2);
     }
+}
 
     out.at.copy(seated2.at);
     out.eye.copy(seated2.from).multiplyScalar(seatD).add(seated2.at);

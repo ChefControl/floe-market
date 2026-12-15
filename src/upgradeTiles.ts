@@ -228,7 +228,11 @@ export function offered(tile: Tile)
     }
 
     // the gold tiles, once their stage is built: stage 2's only once Mr. Fugu's offer has been taken
-    if (tile.gold)
+    return finishTile();
+
+function finishTile()
+{
+if (tile.gold)
     {
         if (tile.stage !== stage.n || staging() || !built(tile.stage))
         {
@@ -245,6 +249,7 @@ export function offered(tile: Tile)
     }
 
     return !tile.needs || isDone(tile.needs);
+}
 }
 
 const always = (tile: Tile) => !!tile.always && !staging() && (!tile.needs || isDone(tile.needs)) && (!!tile.everywhere || tile.stage === stage.n)

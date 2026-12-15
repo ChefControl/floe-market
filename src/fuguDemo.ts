@@ -91,7 +91,11 @@ export function startDemo()
         return result;
     };
 
-    const sushi: string[] = collectMap();
+    drawUpto();
+
+function drawUpto()
+{
+const sushi: string[] = collectMap();
     const  upto           = cellar ? -1 : sushi.indexOf(uRLSearchParams.get('upto') ?? '');
     const toBuy           = (time: { id: string; stage: number }) => upto >= 0 && time.stage === 2 && sushi.indexOf(time.id) > upto;
 
@@ -159,4 +163,5 @@ export function startDemo()
         player.g.position.set(POT_PAD.x, player.g.position.y, POT_PAD.z);
         currentFight().pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP };
     }
+}
 }

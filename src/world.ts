@@ -179,7 +179,11 @@ apart(() =>
     const at            = (i: number, j: number) => grid[Math.min(count2, i) * (count2 + 1) + Math.min(count2, j)];
     const col: number[] = [];
 
-    for (let index = 0; index < pos.count; index++)
+    addPos();
+
+function addPos()
+{
+for (let index = 0; index < pos.count; index++)
     {
         const progress = (pos.getX(index) / 220 + 0.5) * count2;
         const  width   = (pos.getY(index) / 220 + 0.5) * count2;
@@ -193,6 +197,7 @@ apart(() =>
         const second   = 0.93 + factor * 0.07;
         col.push(second, second, second * 0.985);
     }
+}
 
     geo.setAttribute('color', new Float32BufferAttribute(col, 3));
 }, dice(0x6A0E));
@@ -868,7 +873,11 @@ function treeOK2(x: number, z: number)
         return false;
     }
 
-    if (x > -11.6 && x < TREE_OK_X_THRESHOLD_5 && z > TREE_OK_Z_THRESHOLD_3 && z < TREE_OK_Z_THRESHOLD_4)
+    return finishTreeOK2();
+
+function finishTreeOK2()
+{
+if (x > -11.6 && x < TREE_OK_X_THRESHOLD_5 && z > TREE_OK_Z_THRESHOLD_3 && z < TREE_OK_Z_THRESHOLD_4)
     {
         return false;
     }
@@ -889,6 +898,7 @@ function treeOK2(x: number, z: number)
     }
 
     return z > -6.2;
+}
 }
 
 const both   = newBatch();

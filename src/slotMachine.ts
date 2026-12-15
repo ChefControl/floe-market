@@ -49,7 +49,11 @@ export function drawReels(context: CanvasRenderingContext2D, pos: readonly numbe
         context.textBaseline = 'middle';
 
         // symbol i sits (p - i) cells below the middle: as p grows, the strip runs down
-        for (let i = Math.floor(po) - 2; i <= Math.floor(po) + 2; i++)
+        drawFont();
+
+function drawFont()
+{
+for (let i = Math.floor(po) - 2; i <= Math.floor(po) + 2; i++)
         {
             const y    = height / 2 + (po - i) * CELL;
             const  sym = REEL[mod(i, count)];
@@ -67,6 +71,7 @@ export function drawReels(context: CanvasRenderingContext2D, pos: readonly numbe
 
             context.fillText(sym, x + REEL_W / 2, y + 2);
         }
+}
 
         // shading top and bottom, so the reels look round
         const canvasGradient = context.createLinearGradient(0, 0, 0, height);
@@ -110,12 +115,17 @@ export function slotCabinet(screen: MeshBasicMaterial)
     group.add(pays);
     group.add(mesh({ geo: new CylinderGeometry(0.06, 0.06, 0.1, 10), material: 0x8A949C, x: 0.39, y: 1.0, z: 0, cast: true }).rotateZ(Math.PI / 2));
     const lever = new Group();
-    lever.position.set(0.44, 1.0, 0);
+    addKnob();
+
+function addKnob()
+{
+lever.position.set(0.44, 1.0, 0);
     group.add(lever);
     lever.add(mesh({ geo: new CylinderGeometry(0.022, 0.022, 0.42, 8), material: 0xB9C2C9, x: 0, y: 0.21, z: 0, cast: true }));
     const knob = mesh({ geo: G.sphere, material: 0xD8394B, x: 0, y: 0.44, z: 0, cast: true });
     knob.scale.setScalar(0.06);
     lever.add(knob);
+}
 
     return { g: group, lever };
 }

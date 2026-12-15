@@ -97,7 +97,11 @@ function buildQuay()
     // bollards along the kerb
     const bollards: Part[] = [];
 
-    for (const x of BOLLARDS_X)
+    addPosts();
+
+function addPosts()
+{
+for (const x of BOLLARDS_X)
     {
         bollards.push({ geo: G.cyl, at: [x - cx, FY + 0.25, z0 + 0.17 - cz], scale: [0.13, 0.36, 0.13] });
         bollards.push({ geo: G.cyl, at: [x - cx, FY + 0.45, z0 + 0.17 - cz], scale: [0.18, 0.06, 0.18] });
@@ -117,7 +121,11 @@ function buildQuay()
         lights.push({ geo: G.box, at: [x - cx, FY + 2.7, lz], scale: [0.26, 0.32, 0.26] });
     }
 
-    group.add(mesh({ geo: bake(posts), material: 0x234238, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(lights), material: glowMat }));
+    addBooth();
+
+function addBooth()
+{
+group.add(mesh({ geo: bake(posts), material: 0x234238, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(lights), material: glowMat }));
     // the ticket booth: a little white kiosk with a red-and-white striped roof, its window towards the water
     const second = put({ group, object: new Group(), x: BOOTH.x, y: FY, z: BOOTH.z });
     second.add(mesh({ geo: new BoxGeometry(BOOTH.w, 1.5, BOOTH.d), material: 0xF4EFE6, x: 0, y: 0.75, z: 0, cast: true }));
@@ -146,6 +154,8 @@ function buildQuay()
     group.add(mesh({ geo: bake(crates), material: 0xB7834F, x: 0, y: 0, z: 0, cast: true }));
     const barrels: Part[] = [[0.7, -0.15], [0.75, 0.3]].map(([dx, dz]) => ({ geo: G.cyl, at: [CRATES.x + dx - cx, FY + 0.32, CRATES.z + dz - cz], scale: [0.22, 0.64, 0.22] }));
     group.add(mesh({ geo: bake(barrels), material: 0x7A4E2D, x: 0, y: 0, z: 0, cast: true }));
+}
+}
 
     return group;
 }
@@ -289,7 +299,11 @@ function buildShip()
     group.position.set(SHIP.x, 0, SHIP.z);
     scene.add(group);
 
-    const rim      = rimPoints();
+    addInner();
+
+function addInner()
+{
+const rim      = rimPoints();
     const at       = (y: number, out = 0) => rim.map(rim2 => V(rim2.x + rim2.nx * out, y, rim2.z + rim2.nz * out));
     const keel     = rim.map(rim2 => V(rim2.x > SHIP.sides ? SHIP.sides + (rim2.x - SHIP.sides) * 0.86 : rim2.x * 0.98, -0.55, rim2.z * 0.84));
     const deckRing = at(DECK_Y);
@@ -305,7 +319,11 @@ function buildShip()
     // the main deck, teak, inside the bulwarks
     const deckShape = new Shape(inner(() => 0).map(vector => new Vector2(vector.x, -vector.z)));
     const deck      = new Mesh(new ShapeGeometry(deckShape), new MeshLambertMaterial({ map: planks({ first: '#B07A52', second: '#BC8660', rx: 0.35, ry: 0.35 }) }));
-    deck.rotation.x = -Math.PI / 2;
+    addPanes();
+
+function addPanes()
+{
+deck.rotation.x = -Math.PI / 2;
     deck.position.y = DECK_Y;
     deck.receiveShadow = true;
     group.add(deck);
@@ -335,9 +353,15 @@ function buildShip()
         name.rotation.y = Math.atan2(-slope, scale3);
         group.add(name);
     }
+}
+}
 
     // a teak swim platform across the transom
-    group.add(mesh({ geo: new BoxGeometry(0.6, 0.08, beam2 * 2 - 1.0), material: TEAK, x: -half2 - 0.28, y: 0.1, z: 0, cast: true }));
+    addFloor();
+
+function addFloor()
+{
+group.add(mesh({ geo: new BoxGeometry(0.6, 0.08, beam2 * 2 - 1.0), material: TEAK, x: -half2 - 0.28, y: 0.1, z: 0, cast: true }));
 
     const c0  = DECKS.stern + 0.15;
     const  c1 = DECKS.front - 0.1;
@@ -358,7 +382,11 @@ function buildShip()
     const  steps: Part[]               = [];
     const  count                       = 10;
 
-    for (let i = 0; i < count; i++)
+    addHand();
+
+function addHand()
+{
+for (let i = 0; i < count; i++)
     {
         const x = bx - (bx - tx) * (i + 0.5) / count;
         steps.push({ geo: G.box, at: [x, FY + UP * (i + 1) / count - 0.05, 0], scale: [(bx - tx) / count + 0.02, 0.1, hw * 2] });
@@ -384,6 +412,8 @@ function buildShip()
     buildSalon(group);
     buildRestroom(group);
     buildShame(group);
+}
+}
 
     return { g: group };
 }
@@ -412,7 +442,11 @@ function buildGangway()
     plank.add(mesh({ geo: bake(rails), material: GOLD, x: 0, y: 0, z: 0, cast: true }));
     const ropes: Part[] = [];
 
-    for (const dx of [-half2 + 1.3, SHIP.sides - 0.2])
+    addShip();
+
+function addShip()
+{
+for (const dx of [-half2 + 1.3, SHIP.sides - 0.2])
     {
     // each rope runs from its fairlead on the bulwark out to the bollard nearest a little way past it
         const want    = SHIP.x + dx + Math.sign(dx) * 0.9;
@@ -421,6 +455,7 @@ function buildGangway()
         const lead    = V(SHIP.x + dx - x, sheer(dx) - 0.05, SHIP.z + hullHalf(dx) - cz);
         ropes.push(strut(bollard, lead, 0.025));
     }
+}
 
     const tied = mesh({ geo: bake(ropes), material: 0xE3C26B });
     group.add(tied);

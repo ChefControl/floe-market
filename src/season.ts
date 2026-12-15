@@ -166,7 +166,11 @@ function updWeather(dt: number, at: XZ, clear: number)
     const  position2 = camera.position;
     flakeGeo.setDrawRange(0, scale.n);
 
-    for (let i = 0; i < scale.n; i++)
+    advancePosition2();
+
+function advancePosition2()
+{
+for (let i = 0; i < scale.n; i++)
     {
         let y = flakes[i * 3 + 1] - scale.fall * dt * (0.7 + (i % 7) * 0.08);
 
@@ -192,6 +196,7 @@ function updWeather(dt: number, at: XZ, clear: number)
         flakePos[i * 3 + 1] = inside ? -5 : y;
         flakePos[i * 3 + 2] = z;
     }
+}
 
     flakeGeo.attributes.position.needsUpdate = true;
 }

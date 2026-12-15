@@ -404,7 +404,11 @@ function buildStreet()
     const  NZ     = ARENA.z0 - 0.1;
 
     // 1–2: scrap tin patched over the piles, the ARENA board, and bare bulbs on a wire (the bulbs stay)
-    {
+    drawArena();
+
+function drawArena()
+{
+{
         const group                                                    = look({ track: street2, from: 1, to: 3, x: NX, y: CY, z: NZ });
         const patches: [('n' | 'w'), number, number, number, number][] = [
             ['n', -9.9, 1.6, 1.5, 1.9], ['n', -8.0, 2.9, 1.2, 1.5], ['n', -6.6, 1.3, 1.6, 1.4], ['n', -2.8, 1.7, 1.4, 2.0], ['n', -1.0, 3.4, 1.1, 1.3],
@@ -499,8 +503,13 @@ function buildStreet()
 
         add(group2, caps.mesh({ cast: false }));
     }
+}
 
-    {
+    addRing();
+
+function addRing()
+{
+{
         const group3 = look({ track: street2, from: 2, to: 3, x: RING.x - 4.5, y: CY, z: RING.z + 3.5 });
         const dust   = new MeshLambertMaterial({ map: sawdust().tex, transparent: true, depthWrite: false });
         flat({ object: group3, material: dust, list: [[-9.6, -3.2, 2.0, 1.6], [-9.2, 2.6, 2.4, 1.8], [-6.2, 3.6, 2.2, 1.4], [-2.6, 3.4, 1.8, 1.4], [-0.2, -2.0, 1.8, 1.6], [-6.6, -6.2, 2.0, 1.4]], y: CY + 0.006 });
@@ -546,9 +555,18 @@ function buildStreet()
         build.add({ geo: tube({ top: 0.05, bottom: 0.07, height: 0.1, sides: 6 }), color: 0x8A7A52, x: -8.1, y: CY + 0.5, z: -3.5 });
         add(group3, build.mesh({ cast: true }));
     }
+}
 
     // 2–7: the ring's bales mended, a rope tied round them here and there (High: its loose ends)
-    {
+    addAddRing2();
+
+function addAddRing2()
+{
+addRing2();
+
+function addRing2()
+{
+{
         const group4  = look({ track: street2, from: 2, to: 8, x: RING.x, y: CY, z: RING.z });
         const  second = new Build();
         const  ends   = new Build();
@@ -582,6 +600,7 @@ function buildStreet()
         const hi = add(group4, ends.mesh({ cast: false }));
         detail(null, hi);
     }
+}
 
     // 3–7: a wooden salt box over the tin bucket on the ring's north-east corner
     {
@@ -598,6 +617,7 @@ function buildStreet()
 
     // 3: the tin's down for fresh plank walls, and a walkway of planks to the ring's west steps (3–4: then polished, 5–)
     clad(look({ track: street2, from: 3, to: 6, x: NX, y: CY, z: NZ }), planks);
+}
 
     const walkway = (from: number, to: number, color3: number[]) =>
     {
@@ -691,7 +711,11 @@ function buildStreet()
     };
 
     const tex = (field: string, band: string, ink: string) => new MeshLambertMaterial({ map: banner(field, band, ink).tex, side: DoubleSide });
-    banners(4, 6, [tex('#F2EEE4', '#26345E', '#1E1A18'), tex('#26345E', '#F2EEE4', '#F4F1EA')]);
+    drawAddArena();
+
+function drawAddArena()
+{
+banners(4, 6, [tex('#F2EEE4', '#26345E', '#1E1A18'), tex('#26345E', '#F2EEE4', '#F4F1EA')]);
     banners(6, 99, [tex('#4A2266', '#C9A23A', '#F2D06B'), tex('#5B2A86', '#C9A23A', '#F4F1EA')]);
 
     {
@@ -723,7 +747,11 @@ function buildStreet()
     }
 
     // 5: a stone floor, the walkway polished dark, and a deck of it round the ring's foot
-    {
+    addArena();
+
+function addArena()
+{
+{
         const group7    = look({ track: street2, from: 5, to: 99, x: RING.x, y: CY, z: RING.z });
         const  width    = ARENA.x1 - ARENA.x0 + 0.2;
         const  distance = ARENA.z1 - ARENA.z0 + 0.2;
@@ -752,6 +780,7 @@ function buildStreet()
         add(group7, build3.mesh({ cast: false }));
         detail(null, add(group7, seams.mesh({ cast: false })));
     }
+}
 
     walkway(5, 99, [0x4A2A1C, 0x52301F, 0x2E1810]);
     // 6: dark panelling with thin gold trim
@@ -761,14 +790,18 @@ function buildStreet()
 
     {
         const group8  = look({ track: street2, from: 8, to: 99, x: RING.x, y: CY, z: RING.z });
-        const  build4 = new Build();
+        const drawBuild4 = () =>
+{
+const  build4 = new Build();
         const  TOP    = RING_HALF + 0.12;
         const  FOOT   = RING_HALF + 0.32;
         const CLAY    = 0xC98A4E;
         const  STRAW  = 0xE2C064;
         // (the mound's a square frustum: a cylinder of four sides, turned to square up)
         build4.add({ geo: new CylinderGeometry(TOP * Math.SQRT2, FOOT * Math.SQRT2, right + 0.004, 4, 1), color: CLAY, x: RING.x, y: CY + (right + 0.004) / 2, z: RING.z, rot: [0, Math.PI / 4, 0] });
-        const top = canvasTex(512, 512, (context, width2, height) =>
+        const drawRing = () =>
+{
+const top = canvasTex(512, 512, (context, width2, height) =>
         {
             const px       = width2 / (TOP * 2);
             const  cx      = width2 / 2;
@@ -789,12 +822,17 @@ function buildStreet()
             context.strokeStyle = 'rgba(150,110,60,.35)';
             context.lineWidth = 1.5;
 
-            for (let index = 0.18; index < TOP_STEP_COUNT; index += 0.07)
+            drawBeginPath();
+
+function drawBeginPath()
+{
+for (let index = 0.18; index < TOP_STEP_COUNT; index += 0.07)
             {
                 context.beginPath();
                 context.arc(cx, cx, radius2 + index * px, 0, Math.PI * 2);
                 context.stroke();
             }
+}
         });
         const face = add(group8, new Mesh(new PlaneGeometry(TOP * 2, TOP * 2), new MeshLambertMaterial({ map: top.tex })));
         face.rotation.x = -Math.PI / 2;
@@ -829,6 +867,8 @@ function buildStreet()
                 build4.add({ geo: G.cyl, color: STRAW, x: x + sx * 0.23, y: CY + top2 - 0.02, z: RING.z, rot: [Math.PI / 2, 0, 0], scale: [0.045, 1.3, 0.045] });
             }
         }
+};
+drawRing();
 
         // the salt boxes, red lacquer on black stands, over the tin buckets' corners, and the water bucket
         const color3 = RING_HALF - 0.55;
@@ -851,7 +891,10 @@ function buildStreet()
 
         build4.add({ geo: tube({ top: 0.235, bottom: 0.235, height: 0.01, sides: 14 }), color: 0x3C6E8F, x: RING.x - color3, y: CY + right + 0.34, z: RING.z + color3 });
         add(group8, build4.mesh({ cast: true }));
+};
+drawBuild4();
     }
+}
 }
 
 const POST = (() =>
@@ -905,7 +948,11 @@ function buildBowls()
     };
 
     // 1: rags on the frame, bare bulbs in tin-can shades on the strings, and a scrap of cardboard for a sign
-    {
+    drawLook2();
+
+function drawLook2()
+{
+{
         const group2            = look({ track: bowls2, from: 1, to: 2, x: MX, y: CY + POLE, z: z0 });
         const  second           = new Build();
         const  bulbs: Vector3[] = [];
@@ -956,7 +1003,16 @@ function buildBowls()
         sheet({ object: group2, material: card, x: MX, y: CY + POLE + 0.2, z: z0 + 0.13, width: 1.05, height: 0.52, ry: 0, rz: 0.07 });
     }
 
-    const woodSign = () => board(128, 48, (context, width, height) =>
+    drawDrawWoodSign();
+}
+
+function drawDrawWoodSign()
+{
+drawWoodSign();
+
+function drawWoodSign()
+{
+const woodSign = () => board(128, 48, (context, width, height) =>
     {
         context.fillStyle = '#C9A877';
         context.fillRect(0, 0, width, height);
@@ -1008,7 +1064,9 @@ function buildBowls()
             build3.add({ geo: rbox({ width: 0.1, height: POLE, depth: 0.1, radius: 0.015 }), color: 0x3A2116, x: point.x, y: CY + POLE / 2, z: point.z });
         }
 
-        for (const [i, j] of SIDES)
+        const addVector2 = () =>
+{
+for (const [i, j] of SIDES)
         {
             const vector2  = POST[i];
             const  vector3 = POST[j];
@@ -1040,7 +1098,10 @@ function buildBowls()
         const span   = POST[1].x - POST[0].x - 0.16;
         const  width = span / 3;
         sheets(group4, crestCloth(), [0, 1, 2].map(factor => [POST[0].x + 0.08 + width * (factor + 0.5), RAIL - 0.33, z0 + 0.08, width - 0.04, 0.54] as [number, number, number, number, number]));
+};
+addVector2();
     }
+}
 
     {
         const group5  = look({ track: bowls2, from: 4, to: 99, x: MX, y: CY + TOP, z: BAR.z });
@@ -1064,7 +1125,9 @@ function buildBowls()
         line({ ax: x0 + d + 0.01, az: z0 + d + 0.01, bx: x0 + d + 0.01, bz: FLAP.z0 - 0.02 });
         add(group5, build4.mesh({ cast: false }));
         const vector5 = POST[3];
-        const  fx     = vector5.x - 0.46;
+        const addArm = () =>
+{
+const  fx     = vector5.x - 0.46;
         const  fy     = CY + 2.25;
         const  fz     = vector5.z - 0.05;
         const  arm    = new Build();
@@ -1093,7 +1156,10 @@ function buildBowls()
         }
 
         detail(null, add(group5, fins.mesh({ cast: false })));
+};
+addArm();
     }
+}
 }
 
 const WALLS = (() =>
@@ -1140,7 +1206,9 @@ function wainscot({ object, fill, frame, trim, all = false }: { object: Object3D
 
         piece({ first2: (scale2.a0 + scale2.a1) / 2, y: (y0 + y1) / 2, width: len, hh: height, out: 0, depth: 0.02, color: fill });
 
-        for (const y of [y0, y1])
+        const applyWainscot = () =>
+{
+for (const y of [y0, y1])
         {
             piece({ first2: (scale2.a0 + scale2.a1) / 2, y, width: len, hh: 0.06, out: 0.012, depth: 0.03, color: frame });
         }
@@ -1168,6 +1236,8 @@ function wainscot({ object, fill, frame, trim, all = false }: { object: Object3D
                 }
             }
         }
+};
+applyWainscot();
     }
 
     return add(object, build.mesh({ cast: false }));
@@ -1180,7 +1250,11 @@ function buildCrew()
     const cellarcrew2 = tracks.cellarcrew;
     const  NX         = (PREP.x0 + PREP.x1) / 2;
 
-    wainscot({ object: look({ track: cellarcrew2, from: 3, to: 8, x: NX, y: CY, z: PREP.z0 }), fill: 0xEFEBE2, frame: 0x3A2116 });
+    addPrep();
+
+function addPrep()
+{
+wainscot({ object: look({ track: cellarcrew2, from: 3, to: 8, x: NX, y: CY, z: PREP.z0 }), fill: 0xEFEBE2, frame: 0x3A2116 });
     wainscot({ object: look({ track: cellarcrew2, from: 8, to: 99, x: KITCHEN.x1, y: CY, z: KITCHEN.z1 }), fill: 0x4A2618, frame: 0x2E160E, trim: 0xD2AA4A, all: true });
 
     {
@@ -1202,9 +1276,14 @@ function buildCrew()
 
         add(group, build.mesh({ cast: false }));
     }
+}
 
     // 5–: three warm pendant lamps on long cords (High: the light pooled on the floor under each)
-    {
+    drawLook();
+
+function drawLook()
+{
+{
         const group2  = look({ track: cellarcrew2, from: 5, to: 99, x: NX, y: CY + 2.7, z: LAMPS[0].z });
         const  second = new Build();
 
@@ -1238,6 +1317,7 @@ function buildCrew()
 
         detail(null, add(group2, pools));
     }
+}
 
     // 7–: the arena's stone floor (as its level 5 lays), a border of dark wood round it
     {
@@ -1402,7 +1482,9 @@ export function updCellarLooks()
         const up               = track.at >= 0 && count > track.at;
         const  lit: Object3D[] = [];
 
-        for (const left of track.looks)
+        const addTrack = () =>
+{
+for (const left of track.looks)
         {
             const want = left.from <= count && count < left.to;
 
@@ -1434,6 +1516,8 @@ export function updCellarLooks()
                 lit.push(...(here.length ? here : hires));
             }
         }
+};
+addTrack();
 
         track.at = count;
 

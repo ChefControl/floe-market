@@ -41,7 +41,11 @@ function refresh()
     msg.hidden = false;
     odds.hidden = true;
 
-    for (const el of cuts)
+    applySpan();
+
+function applySpan()
+{
+for (const el of cuts)
     {
         const color = Number(el.dataset.cut);
         el.setAttribute('aria-pressed', String(color === cut));
@@ -55,6 +59,7 @@ function refresh()
                 Object.assign(document.createElement('span'), { className: 'fee', textContent: compute(fixFee(boss, color)) }));
         }
     }
+}
 
     if (!boss)
     {
@@ -67,7 +72,12 @@ function refresh()
 
     shake.hidden = false;
 
-    if (currentFight().rush)
+    const activeBoss = boss;
+return finishRisk();
+
+function finishRisk()
+{
+if (currentFight().rush)
     {
         state(shake, 'busy');
         shake.textContent = 'Not during a fight';
@@ -80,7 +90,7 @@ function refresh()
         odds.textContent = "You'll know at the gong.";
         odds.hidden = false;
         state(shake, 'busy');
-        shake.textContent = `Fixed 🤝 ${boss.face} −${compute(keptHome(boss, on.cut))} fans`;
+        shake.textContent = `Fixed 🤝 ${activeBoss.face} −${compute(keptHome(activeBoss, on.cut))} fans`;
 
         return;
     }
@@ -91,7 +101,8 @@ function refresh()
     risk.textContent = `${pct(FIX.caught[cut - 1])} caught`;
     shake.style.setProperty('--risk', riskColour(cut));
     state(shake, afford(cut) ? 'ok' : 'broke');
-    shake.replaceChildren(`Fix ${boss.face} −${compute(keptHome(boss, cut))} fans · `, risk);
+    shake.replaceChildren(`Fix ${activeBoss.face} −${compute(keptHome(activeBoss, cut))} fans · `, risk);
+}
 }
 
 cuts.forEach(el => el.addEventListener('click', () =>

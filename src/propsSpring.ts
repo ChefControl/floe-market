@@ -79,7 +79,9 @@ export function hillside({ hill, cx, cz, flat }: { hill: Hill; cx: number; cz: n
 
     for (let j = 0; j <= nz; j++)
     {
-        for (let i = 0; i <= nx; i++)
+        const addFlat = () =>
+{
+for (let i = 0; i <= nx; i++)
         {
             const x       = xa + (hill.x1 - xa) * i / nx;
             const  z      = za + (zb - za) * j / nz;
@@ -100,6 +102,8 @@ export function hillside({ hill, cx, cz, flat }: { hill: Hill; cx: number; cz: n
                 idx.push(first, color2, first + 1, first + 1, color2, color2 + 1);
             }
         }
+};
+addFlat();
     }
 
     const geometry = new BufferGeometry();
@@ -240,7 +244,11 @@ export function boulder({ into, matrix, scale, callback, moss = 0.75 }: { into: 
     build.add({ geo: K.ball, color: stone, x: 0, y: height * 0.35, z: 0, rot: [0, callback() * 3, 0], scale: [width, height, left] });
     const lumps = 1 + Math.floor(callback() * 2.6);
 
-    for (let i = 0; i < lumps; i++)
+    addCallback();
+
+function addCallback()
+{
+for (let i = 0; i < lumps; i++)
     {
         const angle   = callback() * Math.PI * 2;
         const  radius = 0.45 + callback() * 0.25;
@@ -259,6 +267,7 @@ export function boulder({ into, matrix, scale, callback, moss = 0.75 }: { into: 
             build.add({ geo: K.ball, color: shade(MOSS, 1.1), x: ox + width * 0.3, y: height * 1.25, z: oz - left * 0.1, rot: null, scale: [width * 0.28, height * 0.22, left * 0.26] });
         }
     }
+}
 
     snow.add({ geo: K.ball, color: SNOW, x: 0, y: height * 1.2, z: 0, rot: null, scale: [width * 0.82, height * 0.4, left * 0.8] });
     into.rock.addAll(build, matrix);
@@ -338,7 +347,11 @@ export function dryWall({ build, green, z0, z1, callback, callback2, hidden = ()
     const top   = Math.max(callback(z0), callback((z0 + z1) / 2), callback(z1));
     const  rows = Math.ceil(top / rh);
 
-    for (let row = 0; row < rows; row++)
+    addCallback2();
+
+function addCallback2()
+{
+for (let row = 0; row < rows; row++)
     {
         const y = rh * (row + 0.5);
 
@@ -374,9 +387,14 @@ export function dryWall({ build, green, z0, z1, callback, callback2, hidden = ()
             }
         }
     }
+}
 
     // the capstones, each its own length and thickness, a gap now and then
-    for (let z = z0; z < z1 - 0.2;)
+    addCallback22();
+
+function addCallback22()
+{
+for (let z = z0; z < z1 - 0.2;)
     {
         const left3 = Math.min(0.5 + callback2() * 0.6, z1 - z);
         const  mid  = z + left3 / 2;
@@ -398,6 +416,7 @@ export function dryWall({ build, green, z0, z1, callback, callback2, hidden = ()
             tuft({ build: green, x: -0.16 + callback2() * 0.1, y: y + 0.01, z: mid + (callback2() - 0.5) * left3 * 0.6, height: 0.26 + callback2() * 0.2, callback: callback2 });
         }
     }
+}
 }
 
 export function foam(build: Build, callback: () => number, radius = 0.3)

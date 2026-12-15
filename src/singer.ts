@@ -83,7 +83,11 @@ function bloom({ kind, hi }: { kind: Flower; hi: boolean })
         }
     };
 
-    if (kind === 'rose')
+    return finishRing();
+
+function finishRing()
+{
+if (kind === 'rose')
     {
         if (!hi)
         {
@@ -123,6 +127,7 @@ function bloom({ kind, hi }: { kind: Flower; hi: boolean })
     }
 
     return build2;
+}
 }
 
 function flowers({ second, hi }: { second: Build; hi: boolean })
@@ -169,7 +174,11 @@ function build({ person, hi }: { person: Person; hi: boolean })
     trim.add({ geo: G.head, color: SKIN, x: 0, y: HEAD.y, z: HEAD.z });
     trim.add({ geo: hairGeo, color: HAIR, x: 0, y: HEAD.y, z: HEAD.z, rot: [-0.35, 0, 0] });
 
-    for (const scale2 of [-1, 1])
+    addTrim();
+
+function addTrim()
+{
+for (const scale2 of [-1, 1])
     {
         trim.add({ geo: rbox({ width: 0.08, height: 0.024, depth: 0.02, radius: 0.009 }), color: HAIR, x: scale2 * 0.072, y: HEAD.y + 0.058, z: HEAD.z + 0.19, rot: [0, 0, scale2 * -0.3] });
     }
@@ -206,6 +215,7 @@ function build({ person, hi }: { person: Person; hi: boolean })
     {
         onFront({ second: trim, geo: G.cone, color: SCARF, x: scale4 * 0.03, y: 0.77, out: 0.02, rz: Math.PI + scale4 * 0.35, scale: [0.04, 0.12, 0.012] });
     }
+}
 
     if (hi)
     {

@@ -38,7 +38,11 @@ export function ropeGeometry(radius: number, strands?: number)
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(RINGS * SIDES * 3), 3));
     geometry.setAttribute('normal', new BufferAttribute(new Float32Array(RINGS * SIDES * 3), 3));
 
-    if (strands !== undefined)
+    applyShade();
+
+function applyShade()
+{
+if (strands !== undefined)
     {
         const col   = new Uint8Array(RINGS * SIDES * 3);
         const  dark = shade(strands, 0.78);
@@ -58,6 +62,7 @@ export function ropeGeometry(radius: number, strands?: number)
 
         geometry.setAttribute('color', new BufferAttribute(col, 3, true));
     }
+}
 
     for (let i = 0; i < SEGS; i++)
     {
@@ -88,7 +93,11 @@ export function lay({ geometry, from, to, hang = {} }: { geometry: BufferGeometr
     // the wave swings across the line and, half as far, up and down
     side.crossVectors(vector, UP);
 
-    if (side.lengthSq() < LAY_SIDE_LENGTH_SQ_THRESHOLD)
+    applySag();
+
+function applySag()
+{
+if (side.lengthSq() < LAY_SIDE_LENGTH_SQ_THRESHOLD)
     {
         side.copy(vector3);
     }
@@ -121,6 +130,7 @@ export function lay({ geometry, from, to, hang = {} }: { geometry: BufferGeometr
         line[i * 3 + 1] = y;
         line[i * 3 + 2] = z;
     }
+}
 
     for (let i = 0; i < RINGS; i++)
     {
@@ -130,7 +140,9 @@ export function lay({ geometry, from, to, hang = {} }: { geometry: BufferGeometr
         vector2.set(line[second] - line[first], line[second + 1] - line[first + 1], line[second + 2] - line[first + 2]);
         n1.crossVectors(vector2, UP);
 
-        if (n1.lengthSq() < LAY_N1_LENGTH_SQ_THRESHOLD)
+        const applyNormalize = () =>
+{
+if (n1.lengthSq() < LAY_N1_LENGTH_SQ_THRESHOLD)
         {
             n1.copy(vector3);
         }
@@ -157,6 +169,8 @@ export function lay({ geometry, from, to, hang = {} }: { geometry: BufferGeometr
             values2[value + 1] = ny;
             values2[value + 2] = nz;
         }
+};
+applyNormalize();
     }
 
     pos.needsUpdate = nor.needsUpdate = true;

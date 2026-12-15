@@ -80,7 +80,11 @@ function drawPrice(price: number, level: number)
     ctx2.fillStyle = '#FFF4E6';
     ctx2.beginPath();
     ctx2.arc(70, height2 / 2, 42, 0, 7);
-    ctx2.fill();
+    drawCtx2();
+
+function drawCtx2()
+{
+ctx2.fill();
     drawIcon({ context: ctx2, icon: '🐟', x: 70, y: height2 / 2, size: 70 });
     ctx2.fillStyle = '#FFF4E6';
     ctx2.font = `800 70px ${FONT}`;
@@ -92,6 +96,7 @@ function drawPrice(price: number, level: number)
     ctx2.textAlign = 'right';
     ctx2.fillText('★'.repeat(Math.min(level, 5)) + (level > DRAW_PRICE_LEVEL_LIMIT ? '+' : ''), width2 - 34, height2 / 2 + 4);
     tex.needsUpdate = true;
+}
 }
 
 // ---------- Marketing: the campaigns themselves (ads.ts) ----------
@@ -229,7 +234,11 @@ export function updLooks(dt: number)
     showFirst(tags, mods.specials, quiet);
     showFirst(sacks, mods.fertilizer, quiet);
 
-    if (mods.specials > 0 && !rail.visible)
+    addWear();
+
+function addWear()
+{
+if (mods.specials > 0 && !rail.visible)
     {
         rail.visible = true;
 
@@ -268,6 +277,7 @@ export function updLooks(dt: number)
     {
         fresh.push(...[...sushi.chefs, ...sushi.cooks].map(point => point.g));
     }
+}
 
     crew = mods.crew;
 

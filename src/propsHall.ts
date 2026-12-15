@@ -108,7 +108,11 @@ export function roofSlope({ len, depth, ridge, snow }: { len: number; depth: num
     const  courses = Math.max(1, Math.round(run / 0.42));
     const  cl      = run / courses;
 
-    for (let i = 0; i < rows; i++)
+    addHall();
+
+function addHall()
+{
+for (let i = 0; i < rows; i++)
     {
         const x = -len / 2 + pitch * (i + 0.5);
 
@@ -137,6 +141,7 @@ export function roofSlope({ len, depth, ridge, snow }: { len: number; depth: num
     const sd = depth * 0.62;
     snow.add({ geo: rbox({ width: len - 0.3, height: 0.06, depth: sd, radius: 0.03 }), color: SNOW, x: 0, y: top + 0.09, z: -depth / 2 + 0.25 + sd / 2 });
     snow.add({ geo: tube({ top: 0.1, bottom: 0.1, height: rl - 0.1, sides: 8 }), color: SNOW, x: rm, y: top + 0.2, z: rz, rot: [0, 0, Math.PI / 2], scale: [1, 1, 0.8] });
+}
 
     return build;
 }
@@ -225,7 +230,11 @@ export function shoji({ paper, wood, len, height, time, matrix }: { paper: Build
     const  pw    = len / count2;
     const  sw    = 0.07;
 
-    for (let i = 0; i <= count2; i++)
+    addCols();
+
+function addCols()
+{
+for (let i = 0; i <= count2; i++)
     {
         const x = Math.min(len / 2 - sw / 2, Math.max(-len / 2 + sw / 2, -len / 2 + i * pw));
         build2.add({ geo: rbox({ width: sw, height, depth: time, radius: 0.02 }), color: frame2, x, y: height / 2, z: 0 });
@@ -247,6 +256,7 @@ export function shoji({ paper, wood, len, height, time, matrix }: { paper: Build
     {
         build2.add({ geo: G.box, color: frame2, x: 0, y: rail + row * inner / rows, z: 0, rot: null, scale: [len - 0.04, 0.025, time * 0.5] });
     }
+}
 
     paper.addAll(build, matrix);
     wood.addAll(build2, matrix);
@@ -280,7 +290,11 @@ export function torii(span: number, y0: number, snow: Build)
     const  sl    = width / count2;
     const  lift  = (x: number) => 0.24 * Math.pow(Math.abs(x) / (width / 2), 3);
 
-    for (let i = 0; i < count2; i++)
+    addLift();
+
+function addLift()
+{
+for (let i = 0; i < count2; i++)
     {
         const xa     = -width / 2 + i * sl;
         const  xb    = xa + sl;
@@ -290,6 +304,7 @@ export function torii(span: number, y0: number, snow: Build)
         build.add({ geo: rbox({ width: +(sl + 0.04).toFixed(3), height: 0.16, depth: 0.46, radius: 0.04 }), color: red, x: (xa + xb) / 2, y: y0 + 4.04 + (ya + yb) / 2, z: 0, rot: [0, 0, angle] });
         snow.add({ geo: rbox({ width: +(sl + 0.03).toFixed(3), height: 0.05, depth: 0.4, radius: 0.02 }), color: SNOW, x: (xa + xb) / 2, y: y0 + 4.13 + (ya + yb) / 2, z: 0, rot: [0, 0, angle] });
     }
+}
 
     return build;
 }
@@ -333,7 +348,11 @@ export function toro(glow: Build, snow: Build)
     build.add({ geo: rbox({ width: 0.55, height: 0.05, depth: 0.55, radius: 0.02 }), color: pillar, x: 0, y: 1.015, z: 0 });
     build.add({ geo: rbox({ width: 0.55, height: 0.05, depth: 0.55, radius: 0.02 }), color: pillar, x: 0, y: 1.385, z: 0 });
 
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+    addGlow();
+
+function addGlow()
+{
+for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
     {
         build.add({ geo: rbox({ width: 0.1, height: 0.34, depth: 0.1, radius: 0.02 }), color: pillar, x: dx * 0.225, y: 1.2, z: dz * 0.225 });
     }
@@ -347,6 +366,7 @@ export function toro(glow: Build, snow: Build)
         const angle = i * Math.PI / 3;
         build.add({ geo: K.dot, color: roof, x: Math.sin(angle) * 0.62, y: 1.5, z: Math.cos(angle) * 0.62, rot: null, scale: [0.06, 0.08, 0.06] });
     }
+}
 
     build.add({ geo: tube({ top: 0.06, bottom: 0.08, height: 0.06, sides: 8 }), color: roof, x: 0, y: 1.72, z: 0 });
     build.add({ geo: K.ball, color: roof, x: 0, y: 1.8, z: 0, rot: null, scale: 0.085 });
@@ -439,7 +459,11 @@ export function wagasa({ height, top, radius, rise, snow }: { height: number; to
     const slope     = Math.atan2(rise, radius);
     const  distance = Math.hypot(rise, radius);
 
-    for (let i = 0; i < ribs; i++)
+    addBox();
+
+function addBox()
+{
+for (let i = 0; i < ribs; i++)
     {
         const angle = i * Math.PI * 2 / ribs;
         const  cx   = Math.sin(angle);
@@ -457,6 +481,7 @@ export function wagasa({ height, top, radius, rise, snow }: { height: number; to
             build.add({ geo: G.box, color: wood, x: cx * sr / 2, y: (sy + ry) / 2, z: cz * sr / 2, rot: [0, angle - Math.PI / 2, Math.atan2(sy - ry, sr)], scale: [sl, 0.014, 0.014] });
         }
     }
+}
 
     build.add({ geo: K.ring, color: 0xF7F1E3, x: 0, y: top + rise * 0.22 + 0.01, z: 0, rot: [Math.PI / 2, 0, 0], scale: [radius * 0.28, radius * 0.28, 0.35] });
     build.add({ geo: K.dome, color: shade(red, 0.6), x: 0, y: top + rise / 2 - 0.01, z: 0, rot: null, scale: [0.07, 0.05, 0.07] });
@@ -475,7 +500,11 @@ export function servingCounter({ width, depth: distance, height, bell }: { width
     build.add({ geo: rbox({ width: width - 0.04, height: 0.08, depth: distance - 0.04, radius: 0.02 }), color: shade(wood, 0.7), x: 0, y: 0.04, z: 0 });
     build.add({ geo: rbox({ width, height: bh - 0.08, depth: distance, radius: 0.035 }), color: wood, x: 0, y: 0.08 + (bh - 0.08) / 2, z: 0 });
 
-    for (const scale of [-1, 1])
+    addShade();
+
+function addShade()
+{
+for (const scale of [-1, 1])
     {
         build.add({ geo: rbox({ width: 0.05, height: bh - 0.12, depth: 0.03, radius: 0.012 }), color: shade(wood, 1.15), x: scale * (width / 2 - 0.03), y: 0.08 + (bh - 0.08) / 2, z: distance / 2 + 0.005 });
     }
@@ -492,6 +521,7 @@ export function servingCounter({ width, depth: distance, height, bell }: { width
         build.add({ geo: rbox({ width: +(cw - 0.03).toFixed(3), height: 0.3, depth: 0.02, radius: 0.008 }), color: red, x, y: height - 0.22, z: distance / 2 + 0.011 });
         build.add({ geo: rbox({ width: +(cw - 0.03).toFixed(3), height: 0.04, depth: 0.024, radius: 0.008 }), color: shade(red, 0.72), x, y: height - 0.35, z: distance / 2 + 0.011 });
     }
+}
 
     const [bx, bz] = bell;
     build.add({ geo: tube({ top: 0.06, bottom: 0.06, height: 0.015, sides: 10 }), color: 0x7A5A2A, x: bx, y: height + 0.008, z: bz });

@@ -186,7 +186,11 @@ function escape(context: Ctx): Frame
     const  xSet                    = xCon - object * 0.22;
     const path: [number, number][] = [[xA - object * 0.04, 0.95], [xA - object * 0.4, 1.25], [xSet - object * 0.1, 1.0], [xSet, 0.18]];
 
-    if (time < SLIP0)
+    applyEase();
+
+function applyEase()
+{
+if (time < SLIP0)
     {
     // heels on his straw, giving nothing; the champion's hands slipping on his belt already
         const factor = time / SLIP0;
@@ -210,7 +214,9 @@ function escape(context: Ctx): Frame
     }
     else
     {
-        frame2.grip = 0;
+        const applyApplyApplySeg3 = () =>
+{
+frame2.grip = 0;
         frame2.hold = 0;
         at5.x = lx(time);
 
@@ -231,7 +237,11 @@ function escape(context: Ctx): Frame
         }
 
         // the catfish: round behind him, low and quick on his slime, facing him all the way; set, then the bump
-        if (time < SET)
+        const applyApplySeg3 = () =>
+{
+const applySeg3 = () =>
+{
+if (time < SET)
         {
             const factor4 = seg(time, SLIP1, SET);
             const  [x, z] = bez(path, 0.5 * (factor4 + ease(factor4)));
@@ -263,6 +273,8 @@ function escape(context: Ctx): Frame
 
             frame2.grip = 1 - ease(seg(time, BUMPED, BUMPED + 0.12));
         }
+};
+applySeg3();
 
         if (time < BUMPED + 0.5)
         {
@@ -291,7 +303,9 @@ function escape(context: Ctx): Frame
             else
             {
 
-                const second   = time - DOWN_E;
+                const applyAt5 = () =>
+{
+const second   = time - DOWN_E;
                 const  factor8 = ease(seg(second, ROLL_OVER, ROLL_OVER + 0.5));
                 const  y0      = at5.yaw;
                 at5.x = to.x;
@@ -313,9 +327,16 @@ function escape(context: Ctx): Frame
                         at5.yaw = y0 + Math.PI;
                     }
                 }
+};
+applyAt5();
             }
         }
+};
+applyApplySeg3();
+};
+applyApplyApplySeg3();
     }
+}
 
     return frame2;
 }
@@ -337,7 +358,11 @@ export const tight: FinishMove = {
             }
         }
 
-        if (crossed(first, second, 0.52))
+        applySlime();
+
+function applySlime()
+{
+if (crossed(first, second, 0.52))
         {
             fx.slime(fx.at('L', 'hand0'));
             fx.slime(fx.at('W', 'belly'));
@@ -367,6 +392,7 @@ export const tight: FinishMove = {
                 fx.dust(fx.at('L', 'foot0'), 3, 0.6);
             }
         }
+}
 
         if (crossed(first, second, AT_STRAW))
         {
@@ -417,9 +443,15 @@ function quake(context: Ctx): Frame
     const  xL2          = dir * 4.6;
 
     // the catfish: lets go and steps back, the leg up, the stamp, low as it shakes, then up to watch
-    if (time < OFF)
+    applyAt52();
+
+function applyAt52()
+{
+if (time < OFF)
     {
-        const factor = seg(time, 0, OFF);
+        const applySeg5 = () =>
+{
+const factor = seg(time, 0, OFF);
         at5.x = herm({ p0: context.L0.x - dir * distance, p1: xW1, v0: 0, v1: 0, dur: OFF, factor });
         at5.p = mixPose(DRIVE, { ...walk(-factor * Math.PI * 2, 0.35), bend: 0.3 }, ease(seg(factor, 0, 0.3)));
 
@@ -430,6 +462,8 @@ function quake(context: Ctx): Frame
 
         frame2.grip = 1 - ease(seg(factor, 0, 0.3));
         frame2.hold = 0.7 * (1 - ease(seg(factor, 0, 0.3)));
+};
+applySeg5();
     }
     else if (time < STAMP0)
     {
@@ -459,8 +493,13 @@ function quake(context: Ctx): Frame
 
         frame2.agitate = 1 - 0.7 * seg(time, 1.6, 2.6);
     }
+}
 
-    if (time < OFF)
+    applyAt42();
+
+function applyAt42()
+{
+if (time < OFF)
     {
         const factor3 = seg(time, 0, OFF);
         at4.x = lerp(context.L0.x, xL1, ease(factor3));
@@ -489,7 +528,9 @@ function quake(context: Ctx): Frame
     }
     else
     {
-        const from: At = { ...at4, x: xL2, p: shaken(TOPPLE, 0.7) };
+        const applyFrom = () =>
+{
+const from: At = { ...at4, x: xL2, p: shaken(TOPPLE, 0.7) };
         const  to: At  = { ...at4, x: dir * 4.9, p: LIE };
         const p0       = hipsAt(from, context.ring);
         const  p1      = hipsAt(to, context.ring);
@@ -508,7 +549,10 @@ function quake(context: Ctx): Frame
             at4.p = { ...LIE, sq: squash(second2) };
             at4.air = rebound(second2);
         }
+};
+applyFrom();
     }
+}
 
     return frame2;
 }
@@ -520,7 +564,11 @@ export const heavy: FinishMove = {
         const first   = tauQ(t0);
         const  second = tauQ(t1);
 
-        if (crossed(first, second, 0.05))
+        applyKick();
+
+function applyKick()
+{
+if (crossed(first, second, 0.05))
         {
             fx.kick('W', 2);
             fx.kick('L', 2);
@@ -553,6 +601,7 @@ export const heavy: FinishMove = {
                 fx.dust([Math.cos(angle) * 2.5, context.ring.top + 0.02, Math.sin(angle) * 2.5], 5, 1.3);
             }
         }
+}
 
         // it rumbles on, and the champion lands each hop
         for (const [scale, factor] of [[1.2, 0.4], [1.38, 0.3], [1.56, 0.22], [1.74, 0.15], [1.92, 0.1]])
@@ -618,7 +667,11 @@ function roll(context: Ctx): Frame
     const sideL = (factor: number): Pose => ({ ...mixPose({ ...DRIVE, l0x: 0.4, l1x: 0.2, l0k: 0.4, l1k: 0.3 }, { ...DRIVE, l0x: 0.5, l1x: 0.3, l0k: 0.5, l1k: 0.6, bend: 0.4 }, factor), roll: sL * (Math.PI / 2) * easeIn(factor) });
     const AIR   = 0.5;
 
-    if (time < SINK)
+    applyAt43();
+
+function applyAt43()
+{
+if (time < SINK)
     {
     // the drive: his heels to the straw, the catfish's feet sliding on his own slime
         const factor = time / SINK;
@@ -639,7 +692,9 @@ function roll(context: Ctx): Frame
     else if (time < SIDE)
     {
     // over they go, sideways together, like a felled tree, still locked on the belts
-        const factor3 = seg(time, TOPPLE_R, SIDE);
+        const applyFactor3 = () =>
+{
+const factor3 = seg(time, TOPPLE_R, SIDE);
         // (the champion stays on his feet: he twists his hips and turns him over, low over him)
         at4.x = xW;
         at4.p = mixPose(SUNK, TWIST, ease(factor3));
@@ -648,13 +703,17 @@ function roll(context: Ctx): Frame
         at5.air = AIR * easeIn(factor3);
         frame2.grip = 1;
         frame2.hold = 0.9 * (1 - ease(seg(factor3, 0, 0.3)));
+};
+applyFactor3();
     }
     else
     {
 
         const L1: At   = { ...at5, x: xW - entry * distance * 0.9, p: sideL(1), air: AIR };
         const hL       = hipsAt(L1, context.ring);
-        const rollBy   = 0.5;
+        const applySeg2 = () =>
+{
+const rollBy   = 0.5;
         const  factor4 = ease(seg(time, SIDE, ROLLED));
         // the catfish's middle rolls along the clay, a little lower as he comes onto his back
         const bL: V3 = [hL[0] - entry * rollBy * factor4, lerp(hL[1], context.ring.top + 0.12, factor4), hL[2]];
@@ -681,7 +740,10 @@ function roll(context: Ctx): Frame
             at5.p = { ...mixPose({ ...backL, roll: 0, pitch: -Math.PI / 2 }, LIE, ease(seg(second, 0, 0.4))), sq: squash(second, 0.16, 0.12) };
             at5.yaw = yawL + (sL * Math.PI) / 2;
         }
+};
+applySeg2();
     }
+}
 
     return frame2;
 }
@@ -702,7 +764,11 @@ export const champTight: FinishMove = {
             }
         }
 
-        if (crossed(first, second, SINK + 0.05))
+        applyHips();
+
+function applyHips()
+{
+if (crossed(first, second, SINK + 0.05))
         {
             fx.kick('W', 2);
             fx.kick('L', 2);
@@ -721,6 +787,7 @@ export const champTight: FinishMove = {
             fx.hit(0.3, 0, 0.8);
             fx.word('SPLOP!', [v3[0], v3[1] + 1.1, v3[2]], { fill: '#C9D28A', size: 1.0, life: 0.9 });
         }
+}
 
         for (const scale of [1.1, 1.2, 1.3])
         {
@@ -762,7 +829,11 @@ function bomb(context: Ctx): Frame
     const  xBack        = xHit - dir * 0.62;
 
     // the catfish: let go at his straw, he sags a step forward off it; bombed, launched; down, sliding
-    if (time < HIT_B)
+    applySeg();
+
+function applySeg()
+{
+if (time < HIT_B)
     {
         const factor = seg(time, 0, HIT_B);
         at4.x = lerp(context.L0.x, xL1, ease(seg(factor, 0.1, 0.8)));
@@ -797,8 +868,13 @@ function bomb(context: Ctx): Frame
             at5.p = mixPose({ ...STANDOFF, bend: 0.2 }, { ...STAND, bend: -0.1, head: 0.15 }, ease(seg(time, HIT_B + 0.55, HIT_B + 0.9)));
         }
     }
+}
 
-    if (time >= HIT_B)
+    applyAt4();
+
+function applyAt4()
+{
+if (time >= HIT_B)
     {
         const from: At = { ...at4, x: xL1, p: BOMBED };
         const  to: At  = { ...at4, x: dir * 4.9, p: LIE };
@@ -841,6 +917,7 @@ function bomb(context: Ctx): Frame
             at4.air = rebound(second, 0.06);
         }
     }
+}
 
     return frame2;
 }
@@ -858,7 +935,11 @@ export const champGrand: FinishMove = {
         }
 
         // the run's steps, and the bomb
-        for (const scale of [0.62, 0.73])
+        applyBelly2();
+
+function applyBelly2()
+{
+for (const scale of [0.62, 0.73])
         {
             if (crossed(first, second, scale))
             {
@@ -878,6 +959,7 @@ export const champGrand: FinishMove = {
             fx.word('BOMP!', [v3[0], v3[1] + 1.0, v3[2]], { fill: '#FF8A5A', size: 1.2, life: 0.9 });
             fx.react('upset');
         }
+}
 
         // his slime flying off him as he goes, and the slide
         for (const scale2 of [1.0, 1.2, 1.4])
@@ -928,7 +1010,11 @@ function epicFrame(context: Ctx): Frame
     // where he comes down each time, flat on his back
     const at1: At  = { ...at4, x: dir * 3.0, p: FLAT, air: 0.14 };
     const  at2: At = { ...at4, x: dir * 4.95, p: FLAT, air: 0.14 };
-    const  at3: At = { ...at4, x: dir * 5.55, p: FLAT, air: 0.14 };
+    applyApplySeg4();
+
+function applyApplySeg4()
+{
+const  at3: At = { ...at4, x: dir * 5.55, p: FLAT, air: 0.14 };
     const from: At = { ...at4, x: xL1, p: BOMBED };
     const h0       = hipsAt(from, context.ring);
     const  h1      = hipsAt(at1, context.ring);
@@ -938,7 +1024,11 @@ function epicFrame(context: Ctx): Frame
     const T1 = QUAKE - HIT_X;
 
     // ---- the champion ----
-    if (time < BACKED)
+    applySeg4();
+
+function applySeg4()
+{
+if (time < BACKED)
     {
         const factor = seg(time, 0, BACKED);
         at5.x = herm({ p0: context.L0.x - dir * distance, p1: xBack, v0: 0, v1: 0, dur: BACKED, factor });
@@ -962,7 +1052,9 @@ function epicFrame(context: Ctx): Frame
     else
     {
     // the follow-through: carried on a step, then into his stance, watching him go up; jolted off his feet by the quake
-        const factor4 = seg(time, HIT_X, HIT_X + 0.6);
+        const applyFactor4 = () =>
+{
+const factor4 = seg(time, HIT_X, HIT_X + 0.6);
         at5.x = xHit + dir * 0.35 * easeOut(factor4);
         at5.p = mixPose(BOMB, { ...POSED, head: -0.35 }, ease(factor4));
 
@@ -977,13 +1069,18 @@ function epicFrame(context: Ctx): Frame
         {
             at5.p = mixPose({ ...POSED, head: -0.05 }, { ...POSED, a0x: 1.5, a1x: 1.5, a0z: 1.2, a1z: 1.2, bend: 0.2, head: 0.1 }, ease(seg(time, QUAKE + 0.3, QUAKE + 0.8)));
         }
+};
+applyFactor4();
     }
+}
 
     // ---- the catfish ----
     if (time < HIT_X)
     {
     // let go, he steps forward off his straw after him, and braces for what's coming
-        const factor5 = seg(time, 0, HIT_X);
+        const applyFactor5 = () =>
+{
+const factor5 = seg(time, 0, HIT_X);
         at4.x = lerp(context.L0.x, xL1, ease(seg(factor5, 0.05, 0.6)));
         at4.p = mixPose({ ...BRACE, pitch: -0.1 }, { ...walk(factor5 * 6, 0.3), bend: 0.4, head: -0.15 }, ease(seg(factor5, 0, 0.25)));
 
@@ -993,6 +1090,8 @@ function epicFrame(context: Ctx): Frame
         }
 
         frame2.hold = 0.7 * (1 - ease(seg(time, 0, 0.1)));
+};
+applyFactor5();
     }
     else
     {
@@ -1002,9 +1101,13 @@ function epicFrame(context: Ctx): Frame
         let  point: Pose;
         const spin = (progress: number) => face(left) + progress;
 
-        if (time < QUAKE)
+        const applyApplyAt44 = () =>
+{
+if (time < QUAKE)
         {
-            const progress = time - HIT_X;
+            const applyProgress = () =>
+{
+const progress = time - HIT_X;
             const  factor6 = progress / T1;
             hp = fly({ p0: h0, p1: h1, time: T1, tau: progress });
 
@@ -1026,6 +1129,8 @@ function epicFrame(context: Ctx): Frame
 
             point = choosePoint();
             yaw = spin(9 * easeIn(seg(factor6, 0.15, 1)) * 1.0);
+};
+applyProgress();
         }
         else if (time < SKIP2)
         {
@@ -1046,21 +1151,32 @@ function epicFrame(context: Ctx): Frame
         else
         {
             // sliding to a stop on his slime, the spin running down
-            const progress4 = time - SKIP3;
+            const applyProgress4 = () =>
+{
+const progress4 = time - SKIP3;
             const  value    = flyV({ p0: h2, p1: h3, time: SKIP3 - SKIP2, tau: SKIP3 - SKIP2 })[0];
             const  scale    = Math.min(progress4, 0.5);
             hp = [h3[0] + value * (scale - (scale * scale) / (2 * 0.5)), h3[1], h3[2]];
             point = { ...mixPose(FLAT, { ...FLAT, l0x: 0.9, l1x: 1.1, l0k: 0.5, l1k: 0.7, a0x: 2.2, a1x: 1.9 }, ease(seg(progress4, 0.2, 0.7))), sq: squash(progress4, 0.12, 0.14) };
             yaw = spin(15 + 1.6 * (scale - (scale * scale) / (2 * 0.5)) / 0.25);
+};
+applyProgress4();
         }
 
-        at4.yaw = yaw;
+        const applyAt44 = () =>
+{
+at4.yaw = yaw;
         at4.p = point;
         at4.x = hp[0];
         at4.z = hp[2];
         at4.air = at1.air;
         frame2.lHips = hp;
+};
+applyAt44();
+};
+applyApplyAt44();
     }
+}
 
     // the camera: back and up after him as he climbs, down with him
     const up = ease(seg(time, HIT_X + 0.05, HIT_X + 0.65)) * (1 - ease(seg(time, QUAKE - 0.4, QUAKE)));
@@ -1083,13 +1199,21 @@ export const epic: FinishMove = {
         }
 
         // the run-up: set, then the charge, the screen streaking
-        if (crossed(first, second, BACKED + 0.05))
+        applyApplyBelly();
+
+function applyApplyBelly()
+{
+if (crossed(first, second, BACKED + 0.05))
         {
             fx.dust(fx.at('W', 'foot0'), 5, 0.9);
             fx.react('charge');
         }
 
-        if (crossed(first, second, CHARGE_X))
+        applyBelly();
+
+function applyBelly()
+{
+if (crossed(first, second, CHARGE_X))
         {
             fx.screen({ lines: 0.8, for: 0.4 });
         }
@@ -1125,6 +1249,7 @@ export const epic: FinishMove = {
                 fx.slime(fx.at('L', scale2 < BEATS_SCALE_THRESHOLD_2 ? 'belly' : 'hand0'));
             }
         }
+}
 
         if (crossed(first, second, HIT_X + 0.5))
         {
@@ -1146,6 +1271,7 @@ export const epic: FinishMove = {
             fx.slime(point);
             fx.word('ゴゴゴ', [point[0] * 0.6, context.ring.top + 2.4, point[2]], { size: 1.8, fill: '#C9D28A', life: 1.6 });
         }
+}
 
         for (const [scale3, radius] of [[QUAKE + 0.03, 0.7], [QUAKE + 0.1, 1.4], [QUAKE + 0.18, 2.1], [QUAKE + 0.27, 2.8]] as const)
         {
@@ -1170,7 +1296,11 @@ export const epic: FinishMove = {
         }
 
         // the skips, a splash of slime each
-        for (const scale4 of [SKIP2, SKIP3])
+        applyHips2();
+
+function applyHips2()
+{
+for (const scale4 of [SKIP2, SKIP3])
         {
             if (crossed(first, second, scale4))
             {
@@ -1191,5 +1321,6 @@ export const epic: FinishMove = {
                 fx.slime(fx.at('L', 'hips'));
             }
         }
+}
     },
 };

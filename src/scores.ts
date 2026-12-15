@@ -49,10 +49,15 @@ let asked = 0;
 async function fill()
 {
     const count = ++asked;
-    list.replaceChildren();
+    applyTrue();
+
+function applyTrue()
+{
+list.replaceChildren();
     list.setAttribute('aria-busy', 'true');
     me.textContent = 'Loading…';
     join.hidden = true;
+}
 
     try
     {
@@ -72,7 +77,9 @@ async function fill()
             return;
         }
 
-        const uid = cloud.user?.uid;
+        const applyUid = () =>
+{
+const uid = cloud.user?.uid;
         list.replaceChildren(...top.map((score, i) => row(score, i + 1, score.uid === uid)));
 
         if (!top.length)
@@ -91,6 +98,8 @@ async function fill()
         {
             me.textContent = '';
         }
+};
+applyUid();
     }
     catch
     {

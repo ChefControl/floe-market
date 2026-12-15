@@ -111,7 +111,11 @@ function withShadow(geometry2: BufferGeometry)
     const snap            = (value: number) => Math.round(value / SNAP) * SNAP;
     const point: number[] = [];
 
-    for (let time = 0; time < count2; time += 3)
+    addSame();
+
+function addSame()
+{
+for (let time = 0; time < count2; time += 3)
     {
         const value = [0, 1, 2].map(i => [snap(pos.getX(time + i)), snap(pos.getY(time + i)), snap(pos.getZ(time + i))]);
         const same  = (first2: number[], second: number[]) => first2[0] === second[0] && first2[1] === second[1] && first2[2] === second[2];
@@ -123,6 +127,7 @@ function withShadow(geometry2: BufferGeometry)
 
         point.push(...value[0], ...value[1], ...value[2]);
     }
+}
 
     const model = point.length / 3;
     const  out  = new BufferGeometry();
@@ -257,11 +262,12 @@ function spots(count2: number)
 
     const size = chooseSize();
     const key  = `${size}|${+lineRamp.up}`;
-    let out    = spotCache.get(key);
+    const cachedSpots = spotCache.get(key);
+    let out: XZ[] = [];
 
-    if (out)
+    if (cachedSpots)
     {
-        return out;
+        return cachedSpots;
     }
 
     // (none in the square, or anything else's footprint, or on the gong's pad: the player rings it from there)
@@ -279,7 +285,11 @@ function spots(count2: number)
     };
 
     // (packed a little closer each time until they all fit: the square takes a bite out of the floor)
-    for (let gap = Math.max(STAND_GAP, Math.min(0.9, Math.sqrt(width2 * height2 / size / 0.87) * 0.95)); ; gap *= 0.97)
+    addFloor();
+
+function addFloor()
+{
+for (let gap = Math.max(STAND_GAP, Math.min(0.9, Math.sqrt(width2 * height2 / size / 0.87) * 0.95)); ; gap *= 0.97)
     {
         let seed  = 7;
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -306,6 +316,7 @@ function spots(count2: number)
             break;
         }
     }
+}
 
     out.sort((first2, second) => fromBar(first2) - fromBar(second));
     spotCache.set(key, out);
@@ -339,7 +350,11 @@ function clear({ point, point2, boxes, model = CLEAR }: { point: XZ; point2: XZ;
         const dx  = point2.x - point.x;
         const  dz = point2.z - point.z;
 
-        for (const [pp, qq] of [[-dx, point.x - x0], [dx, x1 - point.x], [-dz, point.z - z0], [dz, z1 - point.z]])
+        return finishClear();
+
+function finishClear()
+{
+for (const [pp, qq] of [[-dx, point.x - x0], [dx, x1 - point.x], [-dz, point.z - z0], [dz, z1 - point.z]])
         {
             if (pp === 0)
             {
@@ -380,6 +395,7 @@ function clear({ point, point2, boxes, model = CLEAR }: { point: XZ; point2: XZ;
         }
 
         return t0 < t1;
+}
     });
 }
 
@@ -445,7 +461,11 @@ function wayAround({ point, second, first = true }: { point: XZ; second: XZ; fir
     const  done  = new Array<boolean>(count2).fill(false);
 
     // (the first and last legs can run closer to things: a fan may be standing nearer one than the map's corners are)
-    for (let i = 0; i < count2; i++)
+    return finishApplyHypot();
+
+function finishApplyHypot()
+{
+for (let i = 0; i < count2; i++)
     {
         if (clear({ point, point2: nodes[i], boxes, model: NEAR }))
         {
@@ -456,7 +476,11 @@ function wayAround({ point, second, first = true }: { point: XZ; second: XZ; fir
     let best   = -1;
     let  bestD = Infinity;
 
-    for (;;)
+    applyHypot();
+
+function applyHypot()
+{
+for (;;)
     {
         let progress = -1;
 
@@ -502,6 +526,7 @@ function wayAround({ point, second, first = true }: { point: XZ; second: XZ; fir
             }
         }
     }
+}
 
     if (best < 0)
     {
@@ -517,6 +542,7 @@ function wayAround({ point, second, first = true }: { point: XZ; second: XZ; fir
 
     return way;
 }
+}
 
 interface Seat { x: number; z: number; y: number; face: number; from: XZ }
 
@@ -525,11 +551,12 @@ const seatCache = new Map<string, Seat[]>();
 function seatsFor(count2: number)
 {
     const key = `${count2}|${venueKey()}`;
-    let out   = seatCache.get(key);
+    const cachedSeats = seatCache.get(key);
+    let out: Seat[] = [];
 
-    if (out)
+    if (cachedSeats)
     {
-        return out;
+        return cachedSeats;
     }
 
     const { boxes } = navMap();
@@ -570,7 +597,11 @@ function seatsFor(count2: number)
     let floor: Seat[] = [];
     const want        = count2 - benches.length;
 
-    for (let gap = 0.9; want > 0 && gap >= SEAT_GAP - 1e-9; gap -= 0.05)
+    addEast();
+
+function addEast()
+{
+for (let gap = 0.9; want > 0 && gap >= SEAT_GAP - 1e-9; gap -= 0.05)
     {
         floor = [];
 
@@ -603,6 +634,7 @@ function seatsFor(count2: number)
     {
         out.push({ x: RING.x, z: RING.z + 5, y: 0, face: Math.PI, from: { x: RING.x, z: RING.z + 5 } });
     }
+}
 
     seatCache.set(key, out);
 
@@ -644,7 +676,11 @@ function sync()
     let seats: Seat[] = [];
     let  floor: XZ[]  = [];
 
-    const crowdOf = (count2: number) =>
+    applyBout2();
+
+function applyBout2()
+{
+const crowdOf = (count2: number) =>
     {
         seats = seatsFor(count2);
         floor = spots(count2);
@@ -714,6 +750,7 @@ function sync()
             place({ key: bout2.n * 10000 + i, index: i, mine, theirsAt: i - bout2.fed, color: mine ? OURS : PALETTE[(i * 7) % PALETTE.length], at: i - bout2.fed, due });
         }
     }
+}
 
     // the last bout's fans go home
     for (const [factor, fan2] of fans)
@@ -737,7 +774,11 @@ function sync()
         }
     }
 
-    for (const [factor2, width2] of want)
+    applyWidth2();
+
+function applyWidth2()
+{
+for (const [factor2, width2] of want)
     {
         let fan3 = fans.get(factor2);
 
@@ -772,6 +813,7 @@ function sync()
             go({ fan2: fan3, seat: width2.seat, spot: width2.spot, delay: width2.seat && !fan3.seat ? hash(factor2, 8) * 0.5 : 0 });
         }
     }
+}
 }
 
 function spotAtBar(fan2: Fan)
@@ -863,7 +905,11 @@ function route(fan2: Fan)
     const  inward = hash(fan2.key, 13) * 0.8;
     const mouth   = time.side === 'w' ? { x: time.mouth.x + inward, z: time.mouth.z + across } : { x: time.mouth.x + across, z: time.mouth.z + inward };
 
-    if (!inArena(start))
+    addFan2();
+
+function addFan2()
+{
+if (!inArena(start))
     {
         way.push(mouth);
         start.x = mouth.x;
@@ -890,6 +936,7 @@ function route(fan2: Fan)
     {
         way.push({ x: fan2.seat.x, z: fan2.seat.z });
     }
+}
 
     fan2.way = way;
     fan2.routed = true;
@@ -939,21 +986,42 @@ export const shot = { hide: null as ((x: number, z: number) => boolean) | null, 
 
 export function updSwarm(dt: number)
 {
-    turned.length = 0;
+    const { on, right } = makeMakeAdvanceFans2();
+
+function makeMakeAdvanceFans2()
+{
+const on = makeAdvanceFans2();
+
+function makeAdvanceFans2()
+{
+turned.length = 0;
     sync();
     const on = level.down;
 
-    if (on && fans.size && !looks)
+    advanceFans2();
+
+function advanceFans2()
+{
+if (on && fans.size && !looks)
     {
         makeLooks();
     }
+}
+return on;
+}
 
     const right   = currentFight().rush;
+return { on, right };
+}
     const  bout2  = currentFight().bout;
     const  counts = Array<number>(LOOKS).fill(0);
 
     // (a boss's crowd floods in, and everyone hurries to their seats when the bout's about to start)
-    const choosePace = () =>
+    const { pace, charge } = makePace();
+
+function makePace()
+{
+const choosePace = () =>
     {
         if (bout2.phase === 'sit')
         {
@@ -971,31 +1039,49 @@ export function updSwarm(dt: number)
     const pace = choosePace();
     // who's on their feet: everyone for the charge, then the side that's ahead the most (and the winners after)
     const charge = bout2.phase === 'fight' && bout2.t < CHARGE_BOUT2_T_THRESHOLD;
+return { pace, charge };
+}
     const  ahead = bout2.phase === 'fight' ? bout2.tug >= 0 : bout2.win;
     let routes   = 0;
 
-    for (const fan2 of fans.values())
+    addFan23();
+
+function addFan23()
+{
+for (const fan2 of fans.values())
     {
-        fan2.t += dt;
+        const advanceFan22 = () =>
+{
+fan2.t += dt;
 
         if (fan2.t > 0 && !fan2.routed && routes < ROUTES_A_FRAME)
         {
             route(fan2);
             routes++;
         }
+};
+advanceFan22();
 
         let moving = false;
 
-        if (fan2.t > 0 && fan2.way.length)
+        const makeSat2 = () =>
+{
+const makeSat = () =>
+{
+if (fan2.t > 0 && fan2.way.length)
         {
             const point     = fan2.way[0];
-            const  dx       = point.x - fan2.x;
+            const addFan22 = () =>
+{
+const  dx       = point.x - fan2.x;
             const  dz       = point.z - fan2.z;
             const  distance = Math.hypot(dx, dz);
 
             let value = (fan2.out ? HOME_PACE : pace) * fan2.speed * dt;
 
-            if (fan2.out)
+            const makeFan2 = () =>
+{
+if (fan2.out)
             {
                 // (at a walk)
             }
@@ -1021,6 +1107,9 @@ export function updSwarm(dt: number)
             {
                 fan2.h = Math.atan2(dx, dz);
             }
+return ty;
+};
+const ty = makeFan2();
 
             if (distance <= value)
             {
@@ -1047,6 +1136,8 @@ export function updSwarm(dt: number)
             moving = true;
             // (a stride the length a walker's is, whatever their pace)
             fan2.step += value * 11 / 1.5;
+};
+addFan22();
         }
         else
         {
@@ -1057,13 +1148,30 @@ export function updSwarm(dt: number)
         const mine    = fan2.c === OURS;
         const  onFeet = sat && (bout2.phase === 'fight' || bout2.phase === 'pay') && (
             (charge && bout2.t > fan2.react) || Math.sin(currentFight().t * (0.7 + fan2.beat * 0.05) + fan2.ph * 5) > (mine === ahead ? -0.3 : 0.75));
-        const cheer = onFeet && Math.sin(currentFight().t * fan2.beat * 0.35 + fan2.ph) > -0.6;
-        fan2.sit += Math.sign((sat && !onFeet ? 1 : 0) - fan2.sit) * Math.min(Math.abs((sat && !onFeet ? 1 : 0) - fan2.sit), dt * SIT_RATE);
+return { sat, onFeet };
+};
+const { sat, onFeet } = makeSat();
+        const makeCheer = () =>
+{
+const cheer = onFeet && Math.sin(currentFight().t * fan2.beat * 0.35 + fan2.ph) > -0.6;
+        const advanceFan23 = () =>
+{
+fan2.sit += Math.sign((sat && !onFeet ? 1 : 0) - fan2.sit) * Math.min(Math.abs((sat && !onFeet ? 1 : 0) - fan2.sit), dt * SIT_RATE);
+};
+advanceFan23();
+return cheer;
+};
+const cheer = makeCheer();
+return { sat, onFeet, cheer };
+};
+const { sat, onFeet, cheer } = makeSat2();
         // how they hold themselves: walking's bob, the queue's shuffle and looking about, sitting still, jumping up
         let bounce = 0;
         let  turn: number;
 
-        if (moving)
+        const advanceFan2 = () =>
+{
+if (moving)
         {
             bounce = Math.abs(Math.sin(fan2.step)) * 0.04;
             turn = fan2.h;
@@ -1081,6 +1189,8 @@ export function updSwarm(dt: number)
             const at = nearBar(fan2);
             turn = Math.atan2(at.x - fan2.x, at.z - fan2.z) + (look > UPD_SWARM_LOOK_THRESHOLD ? (look - 0.6) * 2.2 : 0) * (fan2.ph > UPD_SWARM_FAN2_PH_THRESHOLD ? 1 : -1);
         }
+};
+advanceFan2();
 
         if (!looks || shot.hide?.(fan2.x, fan2.z))
         {
@@ -1091,17 +1201,24 @@ export function updSwarm(dt: number)
         // a look with room for them (a crowd's looks are uneven, so one can fill up)
         let look2 = fan2.look;
 
-        for (let index2 = 0; index2 < LOOKS && counts[look2] >= PER; index2++)
+        const advanceUpdSwarm = () =>
+{
+for (let index2 = 0; index2 < LOOKS && counts[look2] >= PER; index2++)
         {
             look2 = (look2 + 1) % LOOKS;
         }
+};
+advanceUpdSwarm();
 
         if (counts[look2] >= PER)
         {
             continue;
         }
 
-        const look3    = looks[look2];
+        const activeLooks = looks;
+const advanceLook3 = () =>
+{
+const look3    = activeLooks[look2];
         const  j       = counts[look2]++;
         const  height2 = look3.height;
         // (sat down, the hips come down onto the seat)
@@ -1109,7 +1226,9 @@ export function updSwarm(dt: number)
         rotation.setFromAxisAngle(up, turn);
         m4.compose(pos, rotation, scl.setScalar(height2));
 
-        for (const piece of look3.parts.body)
+        const advanceSwing = () =>
+{
+for (const piece of look3.parts.body)
         {
             piece.im.setMatrixAt(j, m4);
 
@@ -1167,9 +1286,18 @@ export function updSwarm(dt: number)
                 }
             }
         }
+};
+advanceSwing();
+};
+advanceLook3();
     }
+}
 
-    looks?.forEach((look4, index3) =>
+    advanceFans();
+
+function advanceFans()
+{
+looks?.forEach((look4, index3) =>
     {
         for (const [part, count2] of [['body', 1], ['arm', 2], ['leg', 2]] as const)
         {
@@ -1202,6 +1330,7 @@ export function updSwarm(dt: number)
         slow = 0;
         setShadows(true);
     }
+}
 }
 
 function setShadows(on: boolean)
@@ -1238,7 +1367,11 @@ function lineFor(fan2: Fan): string
         return bout2.phase === 'sit' ? 'leaving' : 'won';
     }
 
-    if (bout2.phase === 'prep')
+    return finishBoss();
+
+function finishBoss()
+{
+if (bout2.phase === 'prep')
     {
         if (fan2.seat && !fan2.via && mine)
         {
@@ -1276,6 +1409,7 @@ function lineFor(fan2: Fan): string
     }
 
     return mine === bout2.win ? 'won' : 'lost';
+}
 }
 
 let talkSeed = 11;
@@ -1323,7 +1457,11 @@ function draw(sp: Speech, text: string)
     const  x = (width2 - bw) / 2;
     context.fillStyle = '#fff';
     rr({ context, x, y: 6, width: bw, height: 112, radius: 40 });
-    context.fill();
+    drawCenter();
+
+function drawCenter()
+{
+context.fill();
     context.beginPath();
     context.moveTo(width2 / 2 - 16, 116);
     context.lineTo(width2 / 2, 148);
@@ -1336,11 +1474,16 @@ function draw(sp: Speech, text: string)
     sp.tex.needsUpdate = true;
     sp.text = text;
 }
+}
 
 function talk(dt: number)
 {
 
-    const on = level.down && fans.size > 0 && !inUndertow(player.g.position) && !shot.quiet && !finish();
+    const on = makeRushNow();
+
+function makeRushNow()
+{
+const on = level.down && fans.size > 0 && !inUndertow(player.g.position) && !shot.quiet && !finish();
     nextSay -= dt;
     const rushNow = currentFight().rush;
 
@@ -1382,12 +1525,18 @@ function talk(dt: number)
             }
         }
     }
+return on;
+}
 
     const up: { x: number; y: number; hx: number; hy: number }[] = [];
     // (which way the camera looks, worked out for the first bubble up: it's the same for them all)
     let aimed = false;
 
-    for (const sp of speech)
+    addFan3();
+
+function addFan3()
+{
+for (const sp of speech)
     {
         const fan3 = sp.fan;
 
@@ -1416,7 +1565,9 @@ function talk(dt: number)
 
         const depth    = Math.max(0.1, bubbleAt.copy(sp.s.position).sub(camera.position).dot(ahead));
         const viewH    = 2 * depth * Math.tan(camera.fov * Math.PI / 360);
-        const  height2 = Math.max(0.9, LEAST_PX * viewH / viewSize.h);
+        const addKeep = () =>
+{
+const  height2 = Math.max(0.9, LEAST_PX * viewH / viewSize.h);
         const  width2  = height2 * 2.9 / 0.9;
         sp.s.scale.set(width2 * factor, height2 * factor, 1);
 
@@ -1450,7 +1601,10 @@ function talk(dt: number)
         {
             sp.s.position.copy(bubbleAt.set(x, y, bubbleAt.z).unproject(camera));
         }
+};
+addKeep();
     }
+}
 }
 
 export const said = () =>

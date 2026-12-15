@@ -68,9 +68,15 @@ function local(fish2: Fish)
 
     let top = 0.38;
 
-    if (fish2.shape === 'round' || fish2.shape === 'clown')
+    addFish23();
+
+function addFish23()
+{
+if (fish2.shape === 'round' || fish2.shape === 'clown')
     {
-        put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.2, z: 0.02, cast: true })).scale.set(0.2, 0.2, 0.21);
+        const addLip = () =>
+{
+put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.2, z: 0.02, cast: true })).scale.set(0.2, 0.2, 0.21);
         put(head2, mesh({ geo: G.sphere, material: fish2.belly, x: 0, y: 0.12, z: 0.08 })).scale.set(0.15, 0.1, 0.15);
         eyes({ x: 0.1, y: 0.25, z: 0.15, radius: 0.05 });
         const lip = put(head2, mesh({ geo: new TorusGeometry(0.04, 0.018, 6, 12), material: fish2.lips ?? fish2.fin, x: 0, y: 0.14, z: 0.215 }));
@@ -84,10 +90,14 @@ function local(fish2: Fish)
                 band({ object: head2, color: 0xF6F2EA, at: [0, 0.2, 0.02], radius: [0.2, 0.2, 0.21], distance, width: 0.06, tilt: 0.15 });
             }
         }
+};
+addLip();
     }
     else if (fish2.shape === 'long')
     {
-        put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.2, z: 0.06, cast: true })).scale.set(0.15, 0.16, 0.27);
+        const addSnout = () =>
+{
+put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.2, z: 0.06, cast: true })).scale.set(0.15, 0.16, 0.27);
         put(head2, mesh({ geo: G.sphere, material: fish2.belly, x: 0, y: 0.12, z: 0.1 })).scale.set(0.12, 0.07, 0.22);
         const snout = put(head2, mesh({ geo: G.cone, material: fish2.skin, x: 0, y: 0.18, z: 0.36 }));
         snout.scale.set(0.07, 0.14, 0.06);
@@ -102,10 +112,14 @@ function local(fish2: Fish)
         eyes({ x: 0.1, y: 0.24, z: 0.2, radius: 0.04 });
         fin({ x: 0, y: 0.38, z: -0.05, sx: 0.02, sy: 0.12, sz: 0.16, rx: -0.6 });
         top = 0.33;
+};
+addSnout();
     }
     else if (fish2.shape === 'tall' || fish2.shape === 'spiky')
     {
-        put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.22, z: 0.03, cast: true })).scale.set(0.13, 0.24, 0.2);
+        const addFish22 = () =>
+{
+put(head2, mesh({ geo: G.sphere, material: fish2.skin, x: 0, y: 0.22, z: 0.03, cast: true })).scale.set(0.13, 0.24, 0.2);
 
         for (let i = 0; i < (fish2.stripes ?? 0); i++)
         {
@@ -129,6 +143,8 @@ function local(fish2: Fish)
         }
 
         top = 0.44;
+};
+addFish22();
     }
     else
     {
@@ -150,8 +166,17 @@ function local(fish2: Fish)
         mesh2.rotation.z = 0.25;
         top = 0.27;
     }
+}
 
-    if (fish2.hat === 'fedora')
+    addAddFish2();
+
+function addAddFish2()
+{
+addFish2();
+
+function addFish2()
+{
+if (fish2.hat === 'fedora')
     {
         const hat = put(head2, new Group());
         hat.position.set(0, top, -0.01);
@@ -177,6 +202,7 @@ function local(fish2: Fish)
         put(hat, mesh({ geo: G.sphere, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.02, z: -0.02 })).scale.set(0.18, 0.06, 0.2);
         put(hat, mesh({ geo: G.box, material: fish2.hatColor ?? 0x5A4E3A, x: 0, y: 0.0, z: 0.17 })).scale.set(0.2, 0.015, 0.12);
     }
+}
 
     if (fish2.pearls)
     {
@@ -192,6 +218,7 @@ function local(fish2: Fish)
         const mesh3 = put(head2, mesh({ geo: new TorusGeometry(0.05, 0.007, 5, 16), material: 0xC9A23A, x: 0.1, y: fish2.shape === 'long' ? 0.24 : 0.25, z: 0.2 }));
         mesh3.rotation.y = 0.3;
     }
+}
 
     return hood;
 }
@@ -205,7 +232,11 @@ function shrimp()
     put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: -0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
     put(hood.body, mesh({ geo: G.sphere, material: 0x111114, x: 0.04, y: 0.88, z: 0.235 })).scale.set(0.04, 0.025, 0.02);
 
-    for (let i = 0; i < SHRIMP_SCALE_COUNT; i++)
+    addSpike();
+
+function addSpike()
+{
+for (let i = 0; i < SHRIMP_SCALE_COUNT; i++)
     {
         put(head2, mesh({ geo: G.sphere, material: i % 2 ? PINK : PALE, x: 0, y: 0.12 + i * 0.07, z: 0.04 - i * 0.03, cast: true })).scale.set(0.16 - i * 0.015, 0.06, 0.18 - i * 0.02);
     }
@@ -223,6 +254,7 @@ function shrimp()
         feeler.scale.set(0.005, 0.5, 0.005);
         feeler.rotation.set(-0.9, 0, -sx * 0.25);
     }
+}
 
     const tray = put(hood.arms[0], new Group());
     tray.position.set(0, -0.4, 0.02);
@@ -408,7 +440,9 @@ export function updCrowd(dt: number)
     {
     // a word with whoever they're with now and then (the booths, all the time, taking turns)
         const cycle    = sitter2.watch ? 14 : 8;
-        const  into    = (time + sitter2.turn) % cycle;
+        const placeSitter2 = () =>
+{
+const  into    = (time + sitter2.turn) % cycle;
         const  talking = !!sitter2.mate && into < (sitter2.watch ? 2.2 : 3.6);
         sitter2.g.watch = talking ? sitter2.mate!.position : sitter2.watch;
         sitter2.g.talking = talking;
@@ -445,6 +479,8 @@ export function updCrowd(dt: number)
             sitter2.g.arms[0].rotation.set(talking ? -0.9 + Math.sin(time * 3.3) * 0.25 : -0.45, 0, 0.05);
             sitter2.g.arms[1].rotation.set(-0.45 - sip * 1.6, 0, -0.05 - sip * 0.35);
         }
+};
+placeSitter2();
     }
 
     // the two at the high table: one talking a while, hands going, the other nodding, then the other way about
@@ -500,7 +536,11 @@ export function updCrowd(dt: number)
     const  dz       = to.z - hood.position.z;
     const  distance = Math.hypot(dx, dz);
 
-    if (pause > 0)
+    placeHood();
+
+function placeHood()
+{
+if (pause > 0)
     {
         pause -= dt;
         leg *= 0.8;
@@ -527,4 +567,5 @@ export function updCrowd(dt: number)
         left.rotation.x = Math.sin(leg + i * Math.PI) * 0.45 * (pause > 0 ? 0 : 1);
     });
     hood.arms[1].rotation.x = -Math.sin(leg + Math.PI) * 0.3 * (pause > 0 ? 0 : 1);
+}
 }

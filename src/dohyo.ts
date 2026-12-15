@@ -210,7 +210,11 @@ function ritual(time: number, who: number): At
     const count   = Math.floor((tt - 6.5) / BLOCK);
     const  second = (tt - 6.5) % BLOCK;
 
-    if (second < RITUAL_SECOND_THRESHOLD)
+    return finishFinishProgress2();
+
+function finishFinishProgress2()
+{
+if (second < RITUAL_SECOND_THRESHOLD)
     {
     // stamping, facing the crowd (and the camera), and turning back to each other after
         const chooseFrom = () =>
@@ -264,7 +268,11 @@ function ritual(time: number, who: number): At
         return at({ who, x: mark, point, partial: { yaw: lerp(face(who), 0, turn) } });
     }
 
-    if (second < RITUAL_SECOND_THRESHOLD_2)
+    return finishProgress2();
+
+function finishProgress2()
+{
+if (second < RITUAL_SECOND_THRESHOLD_2)
     {
     // slapping the belly, then glaring
         const progress = second - 6.5;
@@ -294,6 +302,8 @@ function ritual(time: number, who: number): At
     }
 
     return at({ who, x: mark, point: pose4 });
+}
+}
 }
 
 // The ritual's stamps: when each wrestler's foot comes down, from the start of the bout.
@@ -501,9 +511,14 @@ function resultAt(time: number, dt: number): [At, At]
 
     const right      = res!;
     const  { mv, c } = right;
-    let frame2: Frame;
+    
 
-    if (time < mv.done)
+    const frame2 = applyFrame2();
+
+function applyFrame2(): Frame
+{
+let frame2: Frame;
+if (time < mv.done)
     {
         frame2 = mv.frame({ ...c, t: time });
     }
@@ -526,6 +541,8 @@ function resultAt(time: number, dt: number): [At, At]
     {
         rival.puffTo = rival.puff = frame2.puff;
     }
+return frame2;
+}
 
     if (frame2.agitate !== undefined)
     {
@@ -605,10 +622,16 @@ function word(text: string, vector: Vector3, object: { fill?: string; size?: num
     context.textAlign = 'center';
     context.textBaseline = 'middle';
 
-    if (object.bubble)
+    drawRound();
+
+function drawRound()
+{
+if (object.bubble)
     {
     // the referee's call, in a speech bubble like the crowd's (swarm.ts)
-        context.font = `800 38px ${FONT}`;
+        const drawFillStyle = () =>
+{
+context.font = `800 38px ${FONT}`;
         const bw = Math.min(width3 - 8, context.measureText(text).width + 40);
         const  x = (width3 - bw) / 2;
         context.fillStyle = '#fff';
@@ -621,6 +644,8 @@ function word(text: string, vector: Vector3, object: { fill?: string; size?: num
         context.fill();
         context.fillStyle = '#173042';
         context.fillText(text, width3 / 2, 52, width3 - 30);
+};
+drawFillStyle();
     }
     else
     {
@@ -632,6 +657,7 @@ function word(text: string, vector: Vector3, object: { fill?: string; size?: num
         context.fillStyle = object.fill ?? '#FFF0A0';
         context.fillText(text, width3 / 2, height2 / 2 + 6, width3 - 16);
     }
+}
 
     width2.tex.needsUpdate = true;
     width2.s.position.copy(vector);
@@ -692,7 +718,11 @@ function burst(vector: Vector3, size = 1)
 
 function updHits(dt: number)
 {
-    for (const word2 of words)
+    placeWord2();
+
+function placeWord2()
+{
+for (const word2 of words)
     {
         if (!word2.s.visible)
         {
@@ -718,6 +748,7 @@ function updHits(dt: number)
         word2.s.scale.set(word2.size * grow * 1.9, word2.size * grow * 0.95, 1);
         word2.s.material.opacity = factor > UPD_HITS_FACTOR_THRESHOLD ? (1 - factor) * 4 : 1;
     }
+}
 
     for (const second of bursts)
     {
@@ -817,7 +848,12 @@ function finishFx(dt: number)
         return;
     }
 
-    if (!pushing)
+    const finisherNow = fin;
+applyVector2();
+
+function applyVector2()
+{
+if (!pushing)
     {
 
         const vector   = where(champ.chestAt);
@@ -826,9 +862,9 @@ function finishFx(dt: number)
 
         const chooseSlow = () =>
         {
-            if (slamOn(fin))
+            if (slamOn(finisherNow))
             {
-                return 1 - Math.max(0, fin.holdAt - currentFight().bout.t) / FINISH.slowFor;
+                return 1 - Math.max(0, finisherNow.holdAt - currentFight().bout.t) / FINISH.slowFor;
             }
 
             if (onHim)
@@ -857,8 +893,13 @@ function finishFx(dt: number)
         finishCam.look.lerp(look, factor);
         finishCam.pos.lerp(pos, factor);
     }
+}
 
-    if (pushing)
+    return finishPlaceFin();
+
+function finishPlaceFin()
+{
+if (pushing)
     {
 
         const vector3  = where(champ.chestAt);
@@ -888,9 +929,13 @@ function finishFx(dt: number)
     }
 
     // his finisher's last moment: a ring closing on him in the slow motion, white as it holds
-    if (slamOn(fin))
+placeFin();
+
+function placeFin()
+{
+if (slamOn(finisherNow))
     {
-        const left = Math.max(0, fin.holdAt - currentFight().bout.t) / FINISH.slowFor;
+        const left = Math.max(0, finisherNow.holdAt - currentFight().bout.t) / FINISH.slowFor;
         mark.visible = true;
         mark.position.copy(where(rival.bellyAt));
         mark.scale.setScalar(1 + 1.6 * left);
@@ -898,19 +943,21 @@ function finishFx(dt: number)
     }
 
     // the slam, as he hits: the boom, the dust, the shake, the word
-    const land = slamLanded(fin);
+    const land = slamLanded(finisherNow);
 
     if (land && !landWas)
     {
         const point = where(rival.chestAt);
-        burst(point, fin.slam > 1 ? 2.2 : 1.6);
+        burst(point, finisherNow.slam > 1 ? 2.2 : 1.6);
         dust(point.clone().setY(CY + RING_TOP), 24, 1.8);
-        hit(fin.slam > 1 ? 0.7 : 0.45, fin.slam > 1 ? 0.9 : 0.5, 1.3);
+        hit(finisherNow.slam > 1 ? 0.7 : 0.45, finisherNow.slam > 1 ? 0.9 : 0.5, 1.3);
         react('edge');
-        word(fin.slam > 1 ? 'SLAM!!' : 'SLAM!', point.setY(point.y + 0.6), { size: fin.slam > 1 ? 1.7 : 1.3, fill: '#FFD34A', life: 1.1, always: true });
+        word(finisherNow.slam > 1 ? 'SLAM!!' : 'SLAM!', point.setY(point.y + 0.6), { size: finisherNow.slam > 1 ? 1.7 : 1.3, fill: '#FFD34A', life: 1.1, always: true });
     }
 
     landWas = land;
+}
+}
 }
 
 function finishPose(pair: [At, At])
@@ -1019,7 +1066,11 @@ function moments(ph: string, time: number)
     const crossed = (first: number) => ph === was.phase && was.t < first && time >= first;
     const bout2   = currentFight().bout;
 
-    if (ph !== was.phase)
+    applyApplyRikishiModel2();
+
+function applyApplyRikishiModel2()
+{
+if (ph !== was.phase)
     {
         if (ph === 'prep')
         {
@@ -1072,7 +1123,11 @@ function moments(ph: string, time: number)
         }
     }
 
-    if (ph === 'prep')
+    applyRikishiModel2();
+
+function applyRikishiModel2()
+{
+if (ph === 'prep')
     {
         if (crossed(2))
         {
@@ -1111,10 +1166,14 @@ function moments(ph: string, time: number)
     {
         call('Hakkeyoi!');
     }
+}
+}
 
     if (ph === 'fight')
     {
-        if (crossed(0.34))
+        const applyBout2 = () =>
+{
+if (crossed(0.34))
         {
             const vector = mid();
             dust(vector, 14, 1.4);
@@ -1151,6 +1210,8 @@ function moments(ph: string, time: number)
         {
             edged = false;
         }
+};
+applyBout2();
 
         if (crossed(9.6))
         {
@@ -1163,7 +1224,11 @@ function moments(ph: string, time: number)
         }
     }
 
-    if (ph === 'pay')
+    applyPay2();
+
+function applyPay2()
+{
+if (ph === 'pay')
     {
         if (!res)
         {
@@ -1182,7 +1247,9 @@ function moments(ph: string, time: number)
         }
 
         // the finisher's name: over the ring, or for the epic across the screen
-        if (right.name && crossed(mv.nameAt ?? 0.6))
+        const applyRikishiModel3 = () =>
+{
+if (right.name && crossed(mv.nameAt ?? 0.6))
         {
             if (right.epic)
             {
@@ -1224,7 +1291,10 @@ function moments(ph: string, time: number)
         {
             react('bow');
         }
+};
+applyRikishiModel3();
     }
+}
 }
 
 const toW  = (point: V3) => new Vector3(RING.x + point[0], CY + point[1], RING.z + point[2]);
@@ -1431,7 +1501,11 @@ function pose2(dt: number)
     dressRival();
     rival.agitate = bout2.phase === 'fight' ? 1 : 0;
 
-    if (rival.kind === 'puffer')
+    placeApplyPay();
+
+function placeApplyPay()
+{
+if (rival.kind === 'puffer')
     {
         rival.puffTo = temper(bout2.phase, time);
 
@@ -1443,9 +1517,14 @@ function pose2(dt: number)
         puffed = rival.puffTo > POSE_RIVAL_PUFF_TO_THRESHOLD_2;
     }
 
-    let pair: [At, At];
+    
 
-    if (bout2.phase === 'prep')
+    const pair = applyPay();
+
+function applyPay(): [At, At]
+{
+let pair: [At, At];
+if (bout2.phase === 'prep')
     {
         pair = [ritual(time, 0), ritual(time, 1)];
     }
@@ -1479,6 +1558,8 @@ function pose2(dt: number)
         ringCam.y = ringCam.wide = 0;
         ringCam.take = false;
     }
+return pair;
+}
 
     shown[0] = pair[0];
     shown[1] = pair[1];
@@ -1486,7 +1567,11 @@ function pose2(dt: number)
     ringCam.at.z = RING.z + (pair[0].z + pair[1].z) / 2;
 
     // the referee follows the pair from behind, crouches with them, and points his fan at the winner
-    const ph      = bout2.phase;
+    placeGyoji();
+
+function placeGyoji()
+{
+const ph      = bout2.phase;
     const  middle = (pair[0].x + pair[1].x) / 2;
 
     const chooseWant2 = () =>
@@ -1578,6 +1663,8 @@ function pose2(dt: number)
         gyoji.root.position.y += Math.abs(Math.sin(currentFight().t * 6)) * 0.03;
     }
 }
+}
+}
 
 const TEPPO_SLAP = pose({ bend: 0.25, l0x: 0.3, l0z: 0.35, l0k: 0.45, l1x: -0.2, l1z: 0.3, l1k: 0.15, head: -0.2 });
 
@@ -1618,7 +1705,11 @@ export function updDohyo(dt: number)
     const  fight2 = currentFight().bout.t;
     const  quiet  = currentFight().quiet && !currentFight().rush;
 
-    if (ph !== was.phase || (shut && !quiet))
+    advanceWas();
+
+function advanceWas()
+{
+if (ph !== was.phase || (shut && !quiet))
     {
         from = was.phase ? [{ ...shown[0] }, { ...shown[1] }] : null;
         since = 0;
@@ -1628,6 +1719,7 @@ export function updDohyo(dt: number)
     {
         since += dt;
     }
+}
 
     shut = quiet;
     moments(ph, fight2);

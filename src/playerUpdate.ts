@@ -130,7 +130,11 @@ export function updPlayer(dt: number)
     const  mv     = player.held ? null : inputVec();
     const  second = player.booped;
 
-    if (second)
+    advancePlayer();
+
+function advancePlayer()
+{
+if (second)
     {
     // booped: a hop backwards, easing out, whatever's pressed
         second.t = Math.min(1, second.t + dt / BOOP_SECS);
@@ -149,7 +153,9 @@ export function updPlayer(dt: number)
     // after too much champagne the player weaves from side to side
         tipsy.clock += dt;
 
-        if (tipsy.t > 0)
+        const advanceTarget = () =>
+{
+if (tipsy.t > 0)
         {
             const sine    = Math.sin(tipsy.clock * 5.5) * 0.9 * tipsyK();
             const  cosine = Math.cos(sine);
@@ -165,15 +171,26 @@ export function updPlayer(dt: number)
         distance = Math.atan2(Math.sin(distance), Math.cos(distance));
         player.h += distance * Math.min(1, dt * 14);
         player.moving = true;
+};
+advanceTarget();
     }
     else if (!player.held)
     {
         player.moving = false;
     }
+}
 
-    keepOnFloor(point, walkable());
+    advanceAdvanceChop();
 
-    if (level.down)
+function advanceAdvanceChop()
+{
+keepOnFloor(point, walkable());
+
+    advanceChop();
+
+function advanceChop()
+{
+if (level.down)
     {
         collideCellar(point, { rice: currentFight().lines.rice.n, fish: currentFight().lines.fish.n, mush: currentFight().lines.mush.n });
     }
@@ -215,6 +232,7 @@ export function updPlayer(dt: number)
     {
         point.y = gy + Math.sin(Math.PI * player.booped.t) * 0.45;
     }
+}
 
     if (level.down)
     {
@@ -254,8 +272,11 @@ export function updPlayer(dt: number)
     {
         scoop(point, dt);
     }
+}
 
-    for (const scale of cashSpots())
+    const placePlayer = () =>
+{
+for (const scale of cashSpots())
     {
         if (d2xz(point, scale.pos) >= 1.5 * 1.5)
         {
@@ -289,7 +310,11 @@ export function updPlayer(dt: number)
     // unlock tiles (the ones on this level)
     let on: Tile | null = null;
 
-    for (const tile of visibleTiles())
+    advanceGift();
+
+function advanceGift()
+{
+for (const tile of visibleTiles())
     {
         if (Math.abs((tile.y ?? FY) - point.y) > 2)
         {
@@ -347,12 +372,15 @@ export function updPlayer(dt: number)
             save();
         } });
     }
+}
 
     updLook(dt);
     player.g.rotation.y = player.h;
     animPerson({ person: player.g, moving: player.moving, dt, carrying: player.back.count2 > 0 });
     footsteps();
     player.back.layout(player.h);
+};
+placePlayer();
 }
 
 function upstairsWork(vector: Vector3, dt: number)
@@ -375,7 +403,11 @@ function upstairsWork(vector: Vector3, dt: number)
     // pick up fish slices
     player.tPick -= dt;
 
-    if (mayPick({ inside: d2xz(vector, PILE) < 1.45 * 1.45 }))
+    applyPlayer();
+
+function applyPlayer()
+{
+if (mayPick({ inside: d2xz(vector, PILE) < 1.45 * 1.45 }))
     {
         while (player.tPick <= 0 && player.back.hasRoom() && pile.items.length)
         {
@@ -400,6 +432,7 @@ function upstairsWork(vector: Vector3, dt: number)
     {
         player.tPick = 0;
     }
+}
 
     if (field.built)
     {
@@ -443,7 +476,11 @@ function payInto({ on, dt, redraw, paidOff }: { on: Payable; dt: number; redraw:
     player.tPay -= dt;
     let paidNow = false;
 
-    while (wallet.money > 0 && player.tPay <= 0 && !on.done)
+    addCost();
+
+function addCost()
+{
+while (wallet.money > 0 && player.tPay <= 0 && !on.done)
     {
         player.tPay += 0.03;
         paidNow = true;
@@ -465,6 +502,7 @@ function payInto({ on, dt, redraw, paidOff }: { on: Payable; dt: number; redraw:
             paidOff();
         }
     }
+}
 
     if (player.tPay < 0)
     {

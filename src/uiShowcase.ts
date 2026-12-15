@@ -61,7 +61,9 @@ function card(scale: (typeof SKINS)[number])
     });
     const plain = el('div', 'k-row k-keys');
 
-    for (const text2 of scale.plain)
+    const applyBusy = () =>
+{
+for (const text2 of scale.plain)
     {
         plain.append(btn('k-plain', text2));
     }
@@ -102,6 +104,8 @@ function card(scale: (typeof SKINS)[number])
     element.append(pick, plain, el('p', 'k-cap', 'Busy · broke · locked'), states, danger, main);
     // the "i" in its corner: what the panel's for (the Family's, in the Undertow)
     info(element, 'What this card does', ['Up to three lines, 8 words each.', 'Tap i again or ✕ to close it.', 'Shut with the panel. Nothing pauses.']);
+};
+applyBusy();
 
     return element;
 }

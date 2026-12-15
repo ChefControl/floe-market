@@ -654,7 +654,11 @@ const garden   = piece(0, GARDEN_Z);
         const  glowing = new Build();
         const  cap     = new Build();
 
-        for (const x of [-3.4, 3.4])
+        applyStone2();
+
+function applyStone2()
+{
+for (const x of [-3.4, 3.4])
         {
             const matrix = at({ x, y: 0, z: 17.8 - GARDEN_Z });
             const  lit   = new Build();
@@ -668,6 +672,7 @@ const garden   = piece(0, GARDEN_Z);
         {
             steppingStone({ build: stone, x: stone2.at[0], z: stone2.at[2], ry: stone2.rot![1], sx: stone2.scale![0], sz: stone2.scale![2], color: 0xB9C2C9 });
         }
+}
 
         const trunk  = new Build();
         const  pads  = new Build();

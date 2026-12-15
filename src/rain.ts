@@ -94,12 +94,20 @@ function build()
     };
 
     // Low picket fence around the yard, open where the path comes in.
-    const fx   = YARD.x0 - 0.45;
+    addGable();
+
+function addGable()
+{
+const fx   = YARD.x0 - 0.45;
     const  fz0 = YARD.z0 - 0.45;
     const  fz1 = YARD.z1 + 0.45;
     // baked: the pickets (which cast shadows) in one mesh, the rails (which don't) in another
     const pickets: Part[] = [];
-    const  rails: Part[]  = [];
+    addPicket();
+
+function addPicket()
+{
+const  rails: Part[]  = [];
     const  picketGeo      = new BoxGeometry(0.08, 0.6, 0.08);
     const picket          = (x: number, z: number) => pickets.push({ geo: picketGeo, at: [x, FY + 0.3, z] });
 
@@ -128,6 +136,7 @@ function build()
     }
 
     put(mesh({ geo: bake(pickets), material: 0xFFFFFF, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(rails), material: 0xFFFFFF }));
+}
 
     // The house: rose walls, a gable roof (snowy in winter), a red door, and her windows, lit.
     const { x, z, w, d, h } = HOUSE;
@@ -141,7 +150,11 @@ function build()
     roofGeo.translate(0, 0, -(d + 0.5) / 2);
     put(mesh({ geo: roofGeo, material: [mat(0xE7B3AC), roofMat], x, y: FY + h, z, cast: true }));
     put(mesh({ geo: new BoxGeometry(w + 0.75, 0.12, d + 0.55), material: 0x8E4B45, x, y: FY + h + 0.02, z, cast: true }));
-    put(mesh({ geo: new BoxGeometry(0.5, 1.1, 0.5), material: 0x9C5A50, x: x + 0.8, y: FY + h + 1.1, z: z - 1.4, cast: true }));
+    addAttic();
+
+function addAttic()
+{
+put(mesh({ geo: new BoxGeometry(0.5, 1.1, 0.5), material: 0x9C5A50, x: x + 0.8, y: FY + h + 1.1, z: z - 1.4, cast: true }));
     put(mesh({ geo: new BoxGeometry(0.08, 1.75, 0.95), material: 0x8E2B2B, x: FRONT - 0.03, y: FY + 0.88, z }));
     const knob = mesh({ geo: G.sphere, material: 0xF2C14E, x: FRONT - 0.09, y: FY + 0.85, z: z - 0.32 });
     knob.scale.setScalar(0.05);
@@ -168,7 +181,11 @@ function build()
     attic.scale.set(0.32, 0.06, 0.32);
     put(attic);
     // Porch lamp by the door, and a street lamp over the circle.
-    const porch = mesh({ geo: G.sphere, material: glow, x: FRONT - 0.12, y: FY + 1.95, z: z + 0.75 });
+    addPorch();
+
+function addPorch()
+{
+const porch = mesh({ geo: G.sphere, material: glow, x: FRONT - 0.12, y: FY + 1.95, z: z + 0.75 });
     porch.scale.setScalar(0.1);
     put(porch);
     // The street lamp stands just inside the fence, out of the player's way, leaning over toward the circle.
@@ -237,7 +254,11 @@ function build()
         const west         = collectFilter();
         const xs: number[] = [];
 
-        for (let px = fx + 0.35; px < FRONT; px += 0.35)
+        addSnow();
+
+function addSnow()
+{
+for (let px = fx + 0.35; px < FRONT; px += 0.35)
         {
             xs.push(px);
         }
@@ -254,9 +275,13 @@ function build()
         group.add(new Mesh(pack(hi.glow.pieces), glow));
         scene.add(group);
         detail(lo, group);
+}
     });
     // A few trees round the back.
     scene.add(treeGroup([[30.5, HOUSE_PATH_Z - 3.8, 1.2, 0], [31.2, HOUSE_PATH_Z + 3.2, 1, 0], [24.5, HOUSE_PATH_Z + 5.2, 0.9, 0]]));
+}
+}
+}
 }
 
 build();
@@ -320,7 +345,11 @@ function updRain(dt: number, on: boolean)
     rainMat.opacity = 0.75 * rainK;
     const point = player.g.position;
 
-    for (let i = 0; i < DROPS; i++)
+    advanceWrap();
+
+function advanceWrap()
+{
+for (let i = 0; i < DROPS; i++)
     {
         let y = drops[i * 3 + 1] - FALL * dt;
 
@@ -340,6 +369,7 @@ function updRain(dt: number, on: boolean)
         rainPos[j + 4] = y + DROP;
         rainPos[j + 5] = z + 0.03;
     }
+}
 
     rainGeo.attributes.position.needsUpdate = true;
 }
@@ -392,7 +422,11 @@ function updCrying(dt: number)
 
     const point = player.g.position;
 
-    if (!player.moving)
+    placePlayer();
+
+function placePlayer()
+{
+if (!player.moving)
     {
     // Turn to face her window, and wipe the tears with one hand, shoulders shaking.
         let dh = Math.atan2(HOUSE.x - point.x, HOUSE.z - point.z) - player.h;
@@ -414,6 +448,7 @@ function updCrying(dt: number)
         sobT = 3;
         popText('😢', { x: point.x, y: 0.4, z: point.z });
     }
+}
 }
 
 const SONG_IN = 2;

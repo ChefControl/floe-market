@@ -81,7 +81,11 @@ function fits(object: Object3D): object is Mesh
     // a shader of its own may work from the mesh's own coordinates (the sea's swell), which merging would move
     const mat = mesh2.material;
 
-    if ((mat as ShaderMaterial).isShaderMaterial || mat.onBeforeCompile !== Material.prototype.onBeforeCompile)
+    return finishCopy();
+
+function finishCopy()
+{
+if ((mat as ShaderMaterial).isShaderMaterial || mat.onBeforeCompile !== Material.prototype.onBeforeCompile)
     {
         return false;
     }
@@ -108,6 +112,7 @@ function fits(object: Object3D): object is Mesh
     }
 
     return true;
+}
 }
 
 function plainColour(mat: Material)
@@ -342,7 +347,11 @@ function placed(member: Member): Placed
 
     geometry2.setIndex(member.geo.index ? member.geo.index.clone() : new BufferAttribute(Uint32Array.from({ length: count2 }, (_, i) => i), 1));
 
-    if (member.batch!.mat === painted && member.mat !== painted)
+    placeTint();
+
+function placeTint()
+{
+if (member.batch!.mat === painted && member.mat !== painted)
     {
     // its colour, a byte a channel (a colour from hex is a whole number of 255ths, so nothing's lost)
         tint.set(colourOf(member.mat));
@@ -361,6 +370,7 @@ function placed(member: Member): Placed
 
         geometry2.setAttribute('color', new BufferAttribute(uint8Array, 3, true));
     }
+}
 
     geometry2.applyMatrix4(member.o.matrixWorld);
 
@@ -401,7 +411,11 @@ function merge({ parts, cast }: { parts: Placed[]; cast: boolean })
 
     const geometry2 = new BufferGeometry();
 
-    for (const [label, a0] of Object.entries(parts[0].g.attributes) as [string, BufferAttribute][])
+    applyAttributes();
+
+function applyAttributes()
+{
+for (const [label, a0] of Object.entries(parts[0].g.attributes) as [string, BufferAttribute][])
     {
         const Typed = a0.array.constructor as new (count2: number) => typeof a0.array;
         const  out  = new Typed(verts * a0.itemSize);
@@ -416,8 +430,13 @@ function merge({ parts, cast }: { parts: Placed[]; cast: boolean })
 
         geometry2.setAttribute(label, new BufferAttribute(out, a0.itemSize, a0.normalized));
     }
+}
 
-    const index = verts > INDEX_VERTS_LIMIT ? new Uint32Array(own + shadow) : new Uint16Array(own + shadow);
+    placePart2();
+
+function placePart2()
+{
+const index = verts > INDEX_VERTS_LIMIT ? new Uint32Array(own + shadow) : new Uint16Array(own + shadow);
     let base    = 0;
     let  i      = 0;
     let  j      = own;
@@ -446,6 +465,7 @@ function merge({ parts, cast }: { parts: Placed[]; cast: boolean })
     }
 
     geometry2.setIndex(new BufferAttribute(index, 1));
+}
 
     return { g: geometry2, own, shadow };
 }
@@ -477,20 +497,25 @@ function rebuild(second: Batch)
     mesh.receiveShadow = second.recv;
     mesh.matrixAutoUpdate = false;
 
-    if (second.cast)
+    addMember();
+
+function addMember()
+{
+if (second.cast)
     {
         geo.setDrawRange(0, own);
         mesh.onBeforeShadow = () => geo.setDrawRange(own, Infinity);
         mesh.onAfterShadow = () => geo.setDrawRange(0, own);
     }
 
-    drawn.add(second.mesh);
+    drawn.add(mesh);
 
     for (const member of second.members)
     {
         member.state = 'in';
         member.o.layers.mask = 0;
     }
+}
 
     return geo.attributes.position.count;
 }
@@ -522,14 +547,29 @@ function sync()
                 continue;
             }
 
-            const step   = dt + member.since;
-            const  mesh2 = member.o;
+            const makeMakeMember = () =>
+{
+const step   = dt + member.since;
+            const makeMember = () =>
+{
+const  mesh2 = member.o;
             member.since = 0;
             member.strikes = Math.max(0, member.strikes - step / 30);
+return mesh2;
+};
+const mesh2 = makeMember();
+return { step, mesh2 };
+};
+const { step, mesh2 } = makeMakeMember();
 
             let seen: boolean | null = true;
             let  move: boolean;
-            const placed2 = fast ? member.placed ??= mesh2.placed : undefined;
+            const makePlaced2 = () =>
+{
+const placed2 = fast ? member.placed ??= mesh2.placed : undefined;
+return placed2;
+};
+const placed2 = makePlaced2();
 
             if (placed2 && placed2.walkedAt === placementPass())
             {
@@ -541,9 +581,13 @@ function sync()
 
                 if (seen === null)
                 {
-                    leave(member);
+                    const applyDelete = () =>
+{
+leave(member);
                     members.delete(member);
                     known.delete(mesh2);
+};
+applyDelete();
                     continue;
                 }
 
@@ -554,7 +598,9 @@ function sync()
 
             if (!move && seen && (member.o.castShadow !== member.cast || member.o.receiveShadow !== member.recv))
             {
-                if (member.state !== 'out')
+                const applyMember = () =>
+{
+if (member.state !== 'out')
                 {
                     leave(member);
                     member.strikes--;
@@ -562,12 +608,18 @@ function sync()
 
                 snap(member);
                 member.still = member.moves ? SETTLED : STILL;
+};
+applyMember();
                 continue;
             }
 
             if (move || !seen || (member.mat).transparent || !member.mat.visible)
             {
-                if (member.state !== 'out')
+                const applyApplyOut = () =>
+{
+const applyOut = () =>
+{
+if (member.state !== 'out')
                 {
                     leave(member);
                 }
@@ -577,8 +629,12 @@ function sync()
                     snap(member);
                     member.moves++;
                 }
+};
+applyOut();
 
                 member.still = 0;
+};
+applyApplyOut();
                 continue;
             }
 
@@ -590,7 +646,11 @@ function sync()
             join(member);
         }
 
-        let budget = BUDGET;
+        applyBudget();
+
+function applyBudget()
+{
+let budget = BUDGET;
 
         for (const second of dirty)
         {
@@ -602,6 +662,7 @@ function sync()
             budget -= rebuild(second);
             dirty.delete(second);
         }
+}
     });
 }
 

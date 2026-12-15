@@ -185,7 +185,9 @@ export function react(moment: Moment)
 {
     if (!someone())
     {
-        if (moment === 'stomp')
+        const applyStomp = () =>
+{
+if (moment === 'stomp')
         {
             thud({ value2: 0.35, dt: 0, item: 62, ring: true });
         }
@@ -194,6 +196,8 @@ export function react(moment: Moment)
         {
             thud({ value2: 0.5, dt: 0, item: 82, ring: true });
         }
+};
+applyStomp();
 
         return;
     }

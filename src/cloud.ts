@@ -219,9 +219,15 @@ let busy = false;
 // Brings this device and the account into line. `ask`: may ask the player which game to keep, if it comes to that.
 export async function sync({ ask = true }: { ask?: boolean } = {})
 {
-    const user2         = cloud.user;
+    const { user2, cloudBackend, raw } = makeUser2();
+
+function makeUser2()
+{
+const user2         = cloud.user;
     const  cloudBackend = backend;
     const  raw          = deviceStore.read();
+return { user2, cloudBackend, raw };
+}
     const  link         = readLink();
 
     if (!user2 || !cloudBackend || busy || isStale() || raw === null || link?.uid !== user2.uid)
@@ -229,9 +235,14 @@ export async function sync({ ask = true }: { ask?: boolean } = {})
         return;
     }
 
-    busy = true;
+    applySyncing();
+
+function applySyncing()
+{
+busy = true;
     cloud.state = 'syncing';
     render();
+}
 
     try
     {
@@ -239,13 +250,27 @@ export async function sync({ ask = true }: { ask?: boolean } = {})
         const  remote = await cloudBackend.read(user2.uid);
 
         // (unless the player switched it while this read was on its way)
-        if (asked === chose)
+        const makeSum2 = () =>
+{
+const makeSum = () =>
+{
+const applyHidden = () =>
+{
+if (asked === chose)
         {
             cloud.hidden = !!remote?.hidden;
         }
+};
+applyHidden();
 
         const sum    = digest(raw);
+return sum;
+};
+const sum = makeSum();
         const  moved = sum !== link.sum;
+return { sum, moved };
+};
+const { sum, moved } = makeSum2();
 
         if (!remote || remote.savedAt === link.base)
         {

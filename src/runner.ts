@@ -121,11 +121,23 @@ export function updRunners(dt: number)
 
 function updRunner(runner: Runner, dt: number)
 {
-    const factor = pace();
-    runner.speed = 3.3 * factor;
+    const factor = makeAdvanceAdvanceRunner6();
+
+function makeAdvanceAdvanceRunner6()
+{
+const factor = pace();
+    advanceAdvanceRunner6();
+
+function advanceAdvanceRunner6()
+{
+runner.speed = 3.3 * factor;
 
     // A counter closing under them (the stage-up) sends them on to the kitchen line.
-    if (runner.target && runner.target.stock !== fishTray && sushi.built)
+    advanceRunner6();
+
+function advanceRunner6()
+{
+if (runner.target && runner.target.stock !== fishTray && sushi.built)
     {
         runner.target = tray(runner);
 
@@ -134,19 +146,29 @@ function updRunner(runner: Runner, dt: number)
             runner.state = 'toTarget';
         }
     }
+}
+}
+return factor;
+}
 
     if (runner.state === 'toPile')
     {
-        if (moveEnt(runner, beside(runner, PILE_STAND), dt))
+        const advanceLoad = () =>
+{
+if (moveEnt(runner, beside(runner, PILE_STAND), dt))
         {
             runner.state = 'load';
             runner.wait = 0;
         }
+};
+advanceLoad();
     }
     else if (runner.state === 'load' && runner.bags < 0)
     {
     // (fish the kitchen line had no room for, back on the pile; with the pile full, into the bin behind it)
-        runner.h = Math.PI;
+        const advanceRunner5 = () =>
+{
+runner.h = Math.PI;
         runner.t -= dt;
 
         if (runner.t <= 0 && runner.back.items.length)
@@ -167,16 +189,24 @@ function updRunner(runner: Runner, dt: number)
         {
             runner.bags = 0;
         }
+};
+advanceRunner5();
     }
     else if (runner.state === 'load' && !runner.back.count2 && riceWanted(runner))
     {
-        runner.bags = Math.min(runner.back.cap, riceRoom());
+        const advanceRunner9 = () =>
+{
+runner.bags = Math.min(runner.back.cap, riceRoom());
         runner.state = 'toStack';
         runner.path = toStack(runner);
+};
+advanceRunner9();
     }
     else if (runner.state === 'toStack' || runner.state === 'toRice')
     {
-        if (moveEnt(runner, runner.path[0], dt))
+        const advanceRunner7 = () =>
+{
+if (moveEnt(runner, runner.path[0], dt))
         {
             runner.path.shift();
         }
@@ -186,10 +216,14 @@ function updRunner(runner: Runner, dt: number)
             runner.state = runner.state === 'toStack' ? 'loadRice' : 'unloadRice';
             runner.wait = 0;
         }
+};
+advanceRunner7();
     }
     else if (runner.state === 'loadRice')
     {
-        runner.h = 0;
+        const advanceRunner = () =>
+{
+runner.h = 0;
         runner.t -= dt;
         runner.wait += dt;
 
@@ -227,10 +261,14 @@ function updRunner(runner: Runner, dt: number)
                 runner.state = 'toPile';
             }
         }
+};
+advanceRunner();
     }
     else if (runner.state === 'unloadRice')
     {
-        runner.h = 0;
+        const advanceRunner4 = () =>
+{
+runner.h = 0;
         runner.t -= dt;
         runner.wait += dt;
 
@@ -253,10 +291,14 @@ function updRunner(runner: Runner, dt: number)
             runner.state = 'toStack';
             runner.path = toStack(runner);
         }
+};
+advanceRunner4();
     }
     else if (runner.state === 'load')
     {
-        runner.h = Math.PI;
+        const advanceRunner2 = () =>
+{
+runner.h = Math.PI;
         runner.t -= dt;
         runner.wait += dt;
 
@@ -274,18 +316,26 @@ function updRunner(runner: Runner, dt: number)
             runner.target = pickTarget(runner);
             runner.state = 'toTarget';
         }
+};
+advanceRunner2();
     }
     else if (runner.state === 'toTarget')
     {
-        if (moveEnt(runner, runner.target!.pos, dt))
+        const advanceRunner8 = () =>
+{
+if (moveEnt(runner, runner.target!.pos, dt))
         {
             runner.state = 'unload';
             runner.wait = 0;
         }
+};
+advanceRunner8();
     }
     else
     {
-        const tg = runner.target!;
+        const advanceRunner3 = () =>
+{
+const tg = runner.target!;
         runner.h = tg.h;
         runner.t -= dt;
         runner.wait += dt;
@@ -307,10 +357,17 @@ function updRunner(runner: Runner, dt: number)
             runner.bags = -1;
             runner.state = 'toPile';
         }
+};
+advanceRunner3();
     }
 
-    runner.g.position.y = sushi.built ? groundY({ point: runner.g.position }) : FY;
+    placeRunner();
+
+function placeRunner()
+{
+runner.g.position.y = sushi.built ? groundY({ point: runner.g.position }) : FY;
     runner.g.rotation.y = runner.h;
     animPerson({ person: runner.g, moving: runner.moving, dt, carrying: runner.back.count2 > 0 });
     runner.back.layout(runner.h);
+}
 }

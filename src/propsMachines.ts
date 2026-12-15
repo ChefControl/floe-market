@@ -132,7 +132,11 @@ export function turretHead()
     // the barrel: banded in coral, a muzzle ring, a cap on the back and a sight on top
     build.add({ geo: tube({ top: 0.075, bottom: 0.085, height: 1.1, sides: 14 }), color: STEEL, x: 0, y: 0.04, z: 0.25, rot: [offsetX, 0, 0] });
 
-    for (const z of [0.78, -0.22])
+    addDart();
+
+function addDart()
+{
+for (const z of [0.78, -0.22])
     {
         build.add({ geo: tube({ top: 0.095, bottom: 0.095, height: 0.07, sides: 14 }), color: CORAL, x: 0, y: 0.04, z, rot: [offsetX, 0, 0] });
 
@@ -162,6 +166,7 @@ export function turretHead()
     {
         dart.add({ geo: new ConeGeometry(0.02, 0.1, 6), color: TIP, x: scale4 * 0.05, y: 0.04, z: 1.17, rot: [-offsetX, 0, scale4 * 0.6] });
     }
+}
 
     // a reel of rope on the side: a drum between two flanges, the rope wound round it, and a crank
     for (const x of [0.17, 0.27])
@@ -171,7 +176,11 @@ export function turretHead()
 
     build.add({ geo: tube({ top: 0.1, bottom: 0.1, height: 0.085, sides: 14 }), color: ROPE, x: 0.22, y: 0.02, z: -0.05, rot: [0, 0, offsetX] });
 
-    for (let i = 0; i < TURRET_HEAD_BUILD_COUNT; i++)
+    addLead();
+
+function addLead()
+{
+for (let i = 0; i < TURRET_HEAD_BUILD_COUNT; i++)
     {
         build.add({ geo: K.ring, color: i % 2 ? shade(ROPE, 0.9) : ROPE, x: 0.188 + i * 0.021, y: 0.02, z: -0.05, rot: [0, offsetX, 0], scale: [0.104, 0.104, 0.16] });
     }
@@ -206,6 +215,7 @@ export function turretHead()
 
         build.add({ geo: rbox({ width: 0.02, height: 0.02, depth: 0.1, radius: 0.006 }), color: STEEL, x: scale5 * 0.06, y: 0.04, z: -0.31, rot: [0, -scale5 * 0.5, 0] });
     }
+}
 
     return { head: build, dart };
 }
@@ -219,7 +229,11 @@ export function netRig({ winner, top, bottom, sag }: { winner: number; top: numb
 {
     const build = new Build();
 
-    for (const scale2 of [-1, 1])
+    addRing();
+
+function addRing()
+{
+for (const scale2 of [-1, 1])
     {
         const x = scale2 * (winner / 2 + 0.05);
         build.add({ geo: tube({ top: 0.085, bottom: 0.1, height: 2.1, sides: 8 }), color: POLE, x, y: 0.55, z: 0 });
@@ -246,6 +260,7 @@ export function netRig({ winner, top, bottom, sag }: { winner: number; top: numb
         const  len = Math.hypot(dx, dz);
         addTurned({ build, geo: K.post, color: ROPE, pos: [(x + bx) / 2, 0.1, 0.1], rot: [Math.PI / 2, Math.atan2(dx, dz), 0], order: 'YXZ', scale: [0.012, len, 0.012] });
     }
+}
 
     // the top rope with its floats, and the bottom (lead) line with its weights, both following the net's shape
     const topRope = new CatmullRomCurve3(Array.from({ length: 9 }, (_, i) =>
@@ -314,7 +329,11 @@ export function rouletteTable()
     build.add({ geo: rbox({ width: 1.55, height: 0.06, depth: 1.25, radius: 0.02 }), color: FELT, x: 0, y: 0.65, z: 0 });
     const rail = 0x3B2416;
 
-    for (const scale3 of [-1, 1])
+    addCells();
+
+function addCells()
+{
+for (const scale3 of [-1, 1])
     {
         build.add({ geo: rbox({ width: 1.55, height: 0.05, depth: 0.08, radius: 0.024 }), color: rail, x: 0, y: 0.7, z: scale3 * 0.585 });
         build.add({ geo: rbox({ width: 0.08, height: 0.05, depth: 1.11, radius: 0.024 }), color: rail, x: scale3 * 0.735, y: 0.7, z: 0 });
@@ -336,6 +355,7 @@ export function rouletteTable()
 
         build.add({ geo: K.ring, color: 0xFFFFFF, x, y: 0.687 + (count2 - 1) * 0.013 + 0.0065, z, rot: [Math.PI / 2, 0, 0], scale: [0.026, 0.026, 0.04] });
     }
+}
 
     // the bowl, with a brass rim and eight diamonds round its slope
     build.add({ geo: tube({ top: 0.46, bottom: 0.4, height: 0.12, sides: 28 }), color: BOWL, x: 0, y: 0.74, z: 0 });
@@ -457,7 +477,11 @@ export const sledParts = (() =>
         trim.add({ geo: rbox({ width: 0.84, height: 0.02, depth: 0.64, radius: 0.01 }), color: shade(SEAT, 0.75), x: 0, y: 0.525, z: -0.52 });
         trim.add({ geo: K.post, color: CHROME, x: 0, y: 0.67, z: -0.79, rot: [0, 0, offsetX], scale: [0.018, 0.78, 0.018] });
 
-        for (const scale2 of [-1, 1])
+        addTrim();
+
+function addTrim()
+{
+for (const scale2 of [-1, 1])
         {
             trim.add({ geo: K.post, color: CHROME, x: scale2 * 0.39, y: 0.6, z: -0.79, rot: null, scale: [0.018, 0.14, 0.018] });
         }
@@ -479,9 +503,14 @@ export const sledParts = (() =>
         {
             trim.add({ geo: rbox({ width: 0.26, height: 0.008, depth: 0.01, radius: 0.003 }), color: CHROME, x: 0, y, z: 1.215 });
         }
+}
 
         // the windscreen's frame, and handlebars for the driver's hands
-        trim.add({ geo: rbox({ width: 0.8, height: 0.03, depth: 0.06, radius: 0.012 }), color: SKI, x: 0, y: 0.53, z: 0.7 });
+        addWheels();
+
+function addWheels()
+{
+trim.add({ geo: rbox({ width: 0.8, height: 0.03, depth: 0.06, radius: 0.012 }), color: SKI, x: 0, y: 0.53, z: 0.7 });
         trim.add({ geo: tube({ top: 0.025, bottom: 0.03, height: 0.32, sides: 8 }), color: SKI, x: 0, y: 0.66, z: 0.45, rot: [-0.35, 0, 0] });
         trim.add({ geo: K.post, color: SKI, x: 0, y: 0.8, z: 0.4, rot: [0, 0, offsetX], scale: [0.018, 0.52, 0.018] });
 
@@ -520,6 +549,7 @@ export const sledParts = (() =>
                 }
             }
         }
+}
 
         return {
             paint:  paint.pieces, trim:   trim.pieces, skis:   skis.pieces, wheels: wheels.pieces,

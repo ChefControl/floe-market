@@ -165,9 +165,14 @@ function wake()
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -12;
     comp.knee.value = 10;
-    comp.ratio.value = 4;
-    comp.connect(ac.destination);
-    master = ac.createGain();
+    const context = ac;
+applyCreateGain();
+
+function applyCreateGain()
+{
+comp.ratio.value = 4;
+    comp.connect(context.destination);
+    master = context.createGain();
 
     if (testSilent())
     {
@@ -176,29 +181,34 @@ function wake()
     }
 
     master.connect(comp);
-    musicVol = ac.createGain();
+    musicVol = context.createGain();
     musicVol.connect(master);
 
     for (const bus2 of BUSES)
     {
-        const gain2 = buses[bus2] = ac.createGain();
+        const gain2 = buses[bus2] = context.createGain();
         gain2.gain.value = bus2 === 'music' ? 1 : worldLevel(bus2);
     }
 
-    buses.cue = ac.createGain();
+    buses.cue = context.createGain();
     buses.cue.gain.value = busLevel('sfx');
     // like the music's own bus, at full: the music's volume (musicVol) sets its level
-    buses.scene = ac.createGain();
-    guard(ac);
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * NOISE_SECS, ac.sampleRate);
+    buses.scene = context.createGain();
+    guard(context);
+    noiseBuf = context.createBuffer(1, context.sampleRate * NOISE_SECS, context.sampleRate);
     const values = noiseBuf.getChannelData(0);
 
     for (let i = 0; i < values.length; i++)
     {
         values[i] = rnd() * 2 - 1;
     }
+}
 
-    softBuf = ac.createBuffer(1, ac.sampleRate * NOISE_SECS, ac.sampleRate);
+applyValues2();
+
+function applyValues2()
+{
+softBuf = context.createBuffer(1, context.sampleRate * NOISE_SECS, context.sampleRate);
     const values2 = softBuf.getChannelData(0);
     const  count  = values2.length;
     let last      = 0;
@@ -216,6 +226,7 @@ function wake()
     {
         values2[i] -= lean * i / (count - 1);
     }
+}
 
     musicVol.gain.value = busLevel('music');
     void ac.resume();
@@ -558,16 +569,21 @@ function envelope(voice: Voice, item: number)
 
     const point = place({ at: voice.at, through: voice.through, flat: voice.flat });
 
-    if (!point)
+    const context = ac;
+return finishGain2();
+
+function finishGain2()
+{
+if (!point)
     {
         return null;
     }
 
-    const t0      = ac.currentTime + 0.01 + (voice.t ?? 0);
+    const t0      = context.currentTime + 0.01 + (voice.t ?? 0);
     const  first  = voice.a ?? 0.004;
     const  top    = t0 + first + (voice.hold ?? 0);
     const  t1     = top + voice.d;
-    const gain2   = ac.createGain();
+    const gain2   = context.createGain();
     const  value3 = (voice.v ?? 0.3) * point.v * forEar(item);
 
     gain2.gain.value = 0;
@@ -575,14 +591,19 @@ function envelope(voice: Voice, item: number)
     gain2.gain.linearRampToValueAtTime(value3, t0 + first);
     gain2.gain.setValueAtTime(value3, top);
     gain2.gain.exponentialRampToValueAtTime(0.0001, t1);
-    const nodes: AudioNode[] = [gain2];
+const activePoint = point;
+return finishPan();
+
+function finishPan()
+{
+const nodes: AudioNode[] = [gain2];
     const into               = voice.out ?? buses[bus];
-    const  pan               = voice.pan ?? point.pan;
+    const  pan               = voice.pan ?? activePoint.pan;
     let last: AudioNode      = gain2;
 
     if (pan)
     {
-        const stereoPannerNode = ac.createStereoPanner();
+        const stereoPannerNode = context.createStereoPanner();
         stereoPannerNode.pan.value = pan;
         stereoPannerNode.connect(into);
         gain2.connect(stereoPannerNode);
@@ -596,7 +617,7 @@ function envelope(voice: Voice, item: number)
 
     for (const [to, factor] of voice.sends ?? [])
     {
-        const gain3 = ac.createGain();
+        const gain3 = context.createGain();
         gain3.gain.value = factor;
         last.connect(gain3);
         gain3.connect(to);
@@ -606,6 +627,8 @@ function envelope(voice: Voice, item: number)
     voices++;
 
     return { g: gain2, t0, top, t1, nodes };
+}
+}
 }
 
 function release(src: AudioScheduledSourceNode, nodes: AudioNode[])
@@ -657,7 +680,12 @@ export function tone(toneVoice: ToneVoice)
 
     let out: AudioNode = osc;
 
-    if (toneVoice.lp)
+    const activeVoice = entry;
+addToneVoice();
+
+function addToneVoice()
+{
+if (toneVoice.lp)
     {
         const biquadFilterNode = audio.createBiquadFilter();
 
@@ -666,16 +694,16 @@ export function tone(toneVoice: ToneVoice)
             biquadFilterNode.Q.value = toneVoice.q;
         }
 
-        biquadFilterNode.frequency.setValueAtTime(toneVoice.lp, entry.t0);
+        biquadFilterNode.frequency.setValueAtTime(toneVoice.lp, activeVoice.t0);
 
         if (toneVoice.lp2)
         {
-            biquadFilterNode.frequency.exponentialRampToValueAtTime(toneVoice.lp2, entry.top + toneVoice.d * 0.5);
+            biquadFilterNode.frequency.exponentialRampToValueAtTime(toneVoice.lp2, activeVoice.top + toneVoice.d * 0.5);
         }
 
         osc.connect(biquadFilterNode);
         out = biquadFilterNode;
-        entry.nodes.push(biquadFilterNode);
+        activeVoice.nodes.push(biquadFilterNode);
     }
 
     if (toneVoice.vib)
@@ -686,12 +714,17 @@ export function tone(toneVoice: ToneVoice)
         depth.gain.value = toneVoice.vib[1];
         lfo.connect(depth);
         depth.connect(osc.frequency);
-        lfo.start(entry.t0);
-        lfo.stop(entry.t1);
-        entry.nodes.push(lfo, depth);
+        lfo.start(activeVoice.t0);
+        lfo.stop(activeVoice.t1);
+        activeVoice.nodes.push(lfo, depth);
     }
+}
 
-    if (toneVoice.trem)
+addToneVoice2();
+
+function addToneVoice2()
+{
+if (toneVoice.trem)
     {
         const lfo      = audio.createOscillator();
         const  depth   = audio.createGain();
@@ -703,16 +736,17 @@ export function tone(toneVoice: ToneVoice)
         depth.connect(shimmer.gain);
         out.connect(shimmer);
         out = shimmer;
-        lfo.start(entry.t0);
-        lfo.stop(entry.t1);
-        entry.nodes.push(lfo, depth, shimmer);
+        lfo.start(activeVoice.t0);
+        lfo.stop(activeVoice.t1);
+        activeVoice.nodes.push(lfo, depth, shimmer);
     }
 
-    out.connect(entry.g);
-    osc.start(entry.t0);
-    osc.stop(entry.t1 + 0.02);
-    entry.nodes.push(osc);
-    release(osc, entry.nodes);
+    out.connect(activeVoice.g);
+    osc.start(activeVoice.t0);
+    osc.stop(activeVoice.t1 + 0.02);
+    activeVoice.nodes.push(osc);
+    release(osc, activeVoice.nodes);
+}
 }
 
 export const VOWELS = {
@@ -763,7 +797,12 @@ export function vocal(vocalVoice: VocalVoice)
     const  osc    = audio.createOscillator();
     const  factor = vocalVoice.throat ?? 1;
 
-    if (folds)
+const activeVoice = entry;
+const sum = makeSum();
+
+function makeSum()
+{
+if (folds)
     {
         osc.setPeriodicWave(folds);
     }
@@ -772,11 +811,11 @@ export function vocal(vocalVoice: VocalVoice)
         osc.type = 'sawtooth';
     }
 
-    osc.frequency.setValueAtTime(vocalVoice.f, entry.t0);
+    osc.frequency.setValueAtTime(vocalVoice.f, activeVoice.t0);
 
     if (vocalVoice.f2)
     {
-        osc.frequency.exponentialRampToValueAtTime(vocalVoice.f2, entry.t1);
+        osc.frequency.exponentialRampToValueAtTime(vocalVoice.f2, activeVoice.t1);
     }
 
     const sum = audio.createGain();
@@ -794,10 +833,16 @@ export function vocal(vocalVoice: VocalVoice)
         osc.connect(bp);
         bp.connect(gain2);
         gain2.connect(sum);
-        entry.nodes.push(bp, gain2);
+        activeVoice.nodes.push(bp, gain2);
     }
+return sum;
+}
 
-    if (vocalVoice.vib)
+addLfo();
+
+function addLfo()
+{
+if (vocalVoice.vib)
     {
         const lfo    = audio.createOscillator();
         const  depth = audio.createGain();
@@ -805,10 +850,11 @@ export function vocal(vocalVoice: VocalVoice)
         depth.gain.value = vocalVoice.vib[1];
         lfo.connect(depth);
         depth.connect(osc.frequency);
-        lfo.start(entry.t0);
-        lfo.stop(entry.t1);
-        entry.nodes.push(lfo, depth);
+        lfo.start(activeVoice.t0);
+        lfo.stop(activeVoice.t1);
+        activeVoice.nodes.push(lfo, depth);
     }
+}
 
     sum.connect(entry.g);
     osc.start(entry.t0);
@@ -877,7 +923,11 @@ export function bed(bed2: Bed)
     src.connect(fl);
     let out: AudioNode = fl;
 
-    if (bed2.smooth)
+    applyLowpass();
+
+function applyLowpass()
+{
+if (bed2.smooth)
     {
         const lp = audio.createBiquadFilter();
         lp.type = 'lowpass';
@@ -885,10 +935,15 @@ export function bed(bed2: Bed)
         out.connect(lp);
         out = lp;
     }
+}
 
     let lfo: OscillatorNode | undefined;
 
-    if (bed2.am)
+    return finishStop();
+
+function finishStop()
+{
+if (bed2.am)
     {
         const throb  = audio.createGain();
         const  depth = audio.createGain();
@@ -915,6 +970,7 @@ export function bed(bed2: Bed)
     };
 
     return { g: gain2, stop };
+}
 }
 
 export const CLIPS = {

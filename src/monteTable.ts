@@ -115,7 +115,11 @@ function drawCards()
     const play2   = play;
     const  round2 = play2.round;
 
-    if (play2.phase === 'gather')
+    applyPlay22();
+
+function applyPlay22()
+{
+if (play2.phase === 'gather')
     {
         const factor = ease(clamp01(play2.t / time.gather));
 
@@ -136,7 +140,9 @@ function drawCards()
     }
     else if (play2.phase === 'shuffle')
     {
-        const i                = Math.min(round2.swaps.length - 1, Math.floor(play2.t / play2.dur));
+        const applyPlay2 = () =>
+{
+const i                = Math.min(round2.swaps.length - 1, Math.floor(play2.t / play2.dur));
         const  factor2         = ease(clamp01(play2.t / play2.dur - i));
         const at               = placesAfter(round2.swaps, i);
         const  [first, second] = round2.swaps[i];
@@ -154,6 +160,8 @@ function drawCards()
             const  side = at[column4] === first ? 1 : -1;
             lay({ color: column4, at: at[column4] + (to - at[column4]) * factor2, lift: 0.01 * Math.sin(Math.PI * factor2), up: 0, dz: side * 0.09 * Math.sin(Math.PI * factor2) });
         }
+};
+applyPlay2();
     }
     else
     {
@@ -167,6 +175,7 @@ function drawCards()
             lay({ color: column5, at: at[column5], lift: play2.phase === 'pick' ? 0.004 : 0, up });
         }
     }
+}
 }
 
 // ---------- panel ----------

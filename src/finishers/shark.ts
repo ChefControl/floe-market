@@ -159,7 +159,11 @@ function deathRoll(context: Ctx): Frame
 
     const frame2: Frame = { W: compute(time), L: compute2(time), grip: ease(seg(time, 0, 0.2)), hold: ease(seg(time, 0.05, 0.25)), agitate: 0.4 * ease(seg(time, 0.3, DR.tip)) };
 
-    if (time < DR.tip)
+    return finishApplyTipped();
+
+function finishApplyTipped()
+{
+if (time < DR.tip)
     {
         return frame2;
     }
@@ -169,7 +173,11 @@ function deathRoll(context: Ctx): Frame
     const  hS            = hipsAt(S1, ring);
     const  hC            = hipsAt(C1, ring);
     const v32: V3        = [0, top + 0.25, -0.2];
-    const tipAt          = (time2: number) => -PI / 2 * tipK(seg(time2, DR.tip, DR.side));
+    applyTipped();
+
+function applyTipped()
+{
+const tipAt          = (time2: number) => -PI / 2 * tipK(seg(time2, DR.tip, DR.side));
     const Q1             = (time2: number) => qAx({ x: 1, y: 0, z: 0, first: tipAt(time2) });
     const tipped         = (v33: V3, time2: number) => add(v32, rot(Q1(time2), sub(v33, v32)));
     const ub             = seg(time, DR.roll, DR.down);
@@ -188,7 +196,11 @@ function deathRoll(context: Ctx): Frame
     const qS      = qAx({ x: 0, y: 0, z: 1, first: sBeta }).multiply(Q1(time)).multiply(qOf(S1));
     const sHips   = add(add(sPiv, rot(qAx({ x: 0, y: 0, z: 1, first: sBeta }), sub(tipped(hS, time), sPiv))), sDrift);
     const qC      = qAx({ x: 0, y: 0, z: 1, first: time < DR.down ? beta : -lSide2 * PI / 2 }).multiply(Q1(time)).multiply(qOf(C1));
-    const cHips   = add(time < DR.down ? piv : pivDown, time < DR.down ? drift : driftDown);
+    applyCDown();
+
+function applyCDown()
+{
+const cHips   = add(time < DR.down ? piv : pivDown, time < DR.down ? drift : driftDown);
     // (as they go: his legs kick up and over, the champion's legs close up)
     const kick     = ease(seg(time, DR.tip, DR.side + 0.2));
     const sP: Pose = { ...S1.p, l0x: lerp(S1.p.l0x, 1.0, kick), l1x: lerp(S1.p.l1x, 0.8, kick), l0z: lerp(S1.p.l0z, 0.2, kick), l1z: lerp(S1.p.l1z, 0.2, kick), twist: lerp(-0.3, 0.15, kick) };
@@ -216,7 +228,11 @@ function deathRoll(context: Ctx): Frame
         frame2.lHips = hips;
     }
 
-    frame2.hold = 1 - ease(seg(time, DR.down - 0.02, DR.down + 0.1));
+    applyFrame2();
+
+function applyFrame2()
+{
+frame2.hold = 1 - ease(seg(time, DR.down - 0.02, DR.down + 0.1));
 
     // the shark: over him and down on his side beyond; his knees under him, and up in a crouch
     const sOver = DR.down + dMore;
@@ -247,10 +263,14 @@ function deathRoll(context: Ctx): Frame
             frame2.W = { ...Sk, p: mixPose(GETUP, { ...STANDOFF, head: 0.15 }, factor3) };
         }
     }
+}
+}
+}
 
     frame2.agitate = 0.4 + 0.6 * (1 - ease(seg(time, DR.down, DR.end)));
 
     return frame2;
+}
 }
 
 export const tight: FinishMove = {
@@ -327,7 +347,11 @@ function sharkRush(context: Ctx): Frame
     };
 
     // the shark: off a step, down to his knuckles, and the charge, head down
-    if (time < RU.hit)
+    return finishSeg();
+
+function finishSeg()
+{
+if (time < RU.hit)
     {
         frame2.L = cPre(time);
 
@@ -356,7 +380,11 @@ function sharkRush(context: Ctx): Frame
     }
 
     // bowled over: off his feet backwards, out over the straw and off the mound, turning onto his back as he goes
-    const Chit  = cPre(RU.hit);
+    applyChit();
+
+function applyChit()
+{
+const Chit  = cPre(RU.hit);
     const  land = at({ who: left, x: lSide2 * 4.95, pose: LIE, partial: { yaw: face(left) } });
     const  p0   = hipsAt(Chit, ring);
     const  p1   = hipsAt(land, ring);
@@ -383,8 +411,10 @@ function sharkRush(context: Ctx): Frame
     const pose2   = scale < POSE_SCALE_THRESHOLD ? mixPose(CHARGE, teeter(time), ease(seg(scale, 0.05, 0.4))) : mixPose(teeter(time), { ...STANDOFF, bend: 0.05, head: 0.3 }, ease(seg(scale, 0.7, 1.15)));
     frame2.W = at({ who: width, x, pose: scale < SHARK_RUSH_SCALE_THRESHOLD ? steps(pose2, scale * 14, 0.15) : pose2 });
     frame2.agitate = 1 - 0.7 * ease(seg(scale, 0.4, 1.2));
+}
 
     return frame2;
+}
 }
 
 export const heavy: FinishMove = {
@@ -438,14 +468,30 @@ const fgT     = (time: number) => warp(time, [[FG.rel, 0.5], [FG.rel + FG.fly / 
 
 function finGrab(context: Ctx): Frame
 {
-    const time    = fgT(context.t);
+    const { time, lSide2, group } = makeLSide2();
+
+function makeLSide2()
+{
+const time    = fgT(context.t);
     const  lSide2 = context.lSide;
     const  group  = context.D * 0.88;
-    const  ring   = context.ring;
+return { time, lSide2, group };
+}
+    const { ring, width, left } = makeRing();
+
+function makeRing()
+{
+const  ring   = context.ring;
     const  width  = context.w;
     const  left   = context.l;
+return { ring, width, left };
+}
     const  sf     = context.L.item;
-    const zk      = 1 - ease(seg(time, 0, 0.4));
+    const { sP, Cst, Sst } = makeCst();
+
+function makeCst()
+{
+const zk      = 1 - ease(seg(time, 0, 0.4));
     const xc      = (time2: number) => context.W0.x - lSide2 * 0.07 * ease(seg(time2, 0, 0.5));
 
     const cP = (time2: number): Pose =>
@@ -459,9 +505,15 @@ function finGrab(context: Ctx): Frame
     const into     = (time2: number) => ease(seg(time2, 0, 0.3));
     const Cst      = (time2: number) => at({ who: width, x: xc(time2), pose: mixPose(GRIP, cP(time2), into(time2)), partial: { z: context.W0.z * zk } });
     const Sst      = (time2: number) => at({ who: left, x: lerp(context.L0.x, xc(time2) + lSide2 * group, into(time2)), pose: steps(mixPose(GRIP, sP, into(time2)), time2 * 14, 0.1), partial: { z: context.L0.z * zk } });
+return { sP, Cst, Sst };
+}
     const reachK   = ease(seg(time, FG.reach0, FG.reach1));
 
-    const hands = (at2: At, factor: number): NonNullable<Frame['reach']> =>
+    const { hands, on, frame2 } = makeHands();
+
+function makeHands()
+{
+const hands = (at2: At, factor: number): NonNullable<Frame['reach']> =>
     {
         const v32   = hipsAt(at2, ring);
         const  back = (x: number) => spinePt(at2, v32, [x, 0.48, -0.45]);
@@ -471,6 +523,8 @@ function finGrab(context: Ctx): Frame
 
     const on            = ease(seg(time, 0.1, 0.3));
     const frame2: Frame = { W: Cst(time), L: Sst(time), grip: 0, hold: [0, ease(seg(time, 0, 0.2)) * (1 - ease(seg(time, 0.36, FG.reach0)))] };
+return { hands, on, frame2 };
+}
 
     if (time < FG.set1)
     {
@@ -480,11 +534,25 @@ function finGrab(context: Ctx): Frame
     }
 
     // the swing, about the champion's middle: he turns on his heels, the shark's feet scrambling round him
-    const Cset  = Cst(FG.set1);
+    const { Cset, Sset, piv } = makeCset();
+
+function makeCset()
+{
+const Cset  = Cst(FG.set1);
     const  Sset = Sst(FG.set1);
     const  piv  = hipsAt(Cset, ring);
-    const  dur  = FG.rel - FG.set1;
-    const th    = (time2: number) => lSide2 * FG_TURN * swingK(seg(time2, FG.set1, FG.rel));
+return { Cset, Sset, piv };
+}
+    const { dur, th, sAt } = makeDur();
+
+function makeDur()
+{
+const  dur  = FG.rel - FG.set1;
+    const { th, sAt } = makeSAt();
+
+function makeSAt()
+{
+const th    = (time2: number) => lSide2 * FG_TURN * swingK(seg(time2, FG.set1, FG.rel));
 
     const sAt = (time2: number): At =>
     {
@@ -494,29 +562,51 @@ function finGrab(context: Ctx): Frame
     };
 
     frame2.hold = 0;
+return { th, sAt };
+}
+return { dur, th, sAt };
+}
 
     if (time < FG.rel)
     {
-        const progress = seg(time, FG.set1, FG.rel);
+        const applyProgress = () =>
+{
+const progress = seg(time, FG.set1, FG.rel);
         const  at2     = spun(Cset, piv, th(time));
         frame2.W = { ...at2, p: steps(Cset.p, th(time) * 5, 0.12) };
         frame2.L = sAt(time);
         frame2.reach = hands(frame2.L, 1);
         frame2.agitate = progress;
+};
+applyProgress();
 
         return frame2;
     }
 
     // let go: the shark flies on out past him, turning on as he was, tipping onto his back, and down on the floor
     const scale = time - FG.rel;
-    const  Srel = sAt(FG.rel);
+    const { Srel, p0, pb } = makeSrel();
+
+function makeSrel()
+{
+const  Srel = sAt(FG.rel);
     const  p0   = hipsAt(Srel, ring);
     const  pb   = hipsAt(sAt(FG.rel - 0.01), ring);
+return { Srel, p0, pb };
+}
     const v32   = sub(p0, pb).map(x => x / 0.01) as V3;
-    const  wRel = lSide2 * FG_TURN * 1.7 / dur;
+    return finishApplyLand();
+
+function finishApplyLand()
+{
+const  wRel = lSide2 * FG_TURN * 1.7 / dur;
     let dy      = wrap(Math.atan2(lSide2, 0) - Srel.yaw);
 
-    if (Math.sign(dy) !== Math.sign(wRel))
+    applyLand();
+
+function applyLand()
+{
+if (Math.sign(dy) !== Math.sign(wRel))
     {
         dy += Math.sign(wRel) * 2 * PI;
     }
@@ -547,9 +637,11 @@ function finGrab(context: Ctx): Frame
     frame2.W = { ...at3, p: scale < FIN_GRAB_SCALE_THRESHOLD ? steps(mixPose(pEnd, { ...teeter(time), a1x: 2.6 }, ease(seg(scale, 0, 0.3))), scale * 12, 0.14) : mixPose({ ...teeter(time), a1x: 2.6 }, STANDOFF, ease(seg(scale, 0.5, 0.95))) };
     const off = 0.94 * (1 - ease(seg(scale, 0, 0.1)));
     frame2.reach = hands(Srel, 1).map(([model, i, point]) => [model, i, point, off] as const);
+}
     frame2.agitate = 1 - ease(seg(scale, 0.5, 1.2));
 
     return frame2;
+}
 }
 
 export const champTight: FinishMove = {
@@ -618,7 +710,11 @@ function spinAt(context: Ctx, time: number, spin2: Spin)
     const  up      = ease(seg(time, spin2.lock + 0.12, spin2.lift));
     const base     = mixPose(GRIP, LIFT, up);
     const cp: Pose = { ...base, l0k: base.l0k + 0.4 * sink, l1k: base.l1k + 0.4 * sink, pitch: -spin2.lean * sp, bend: base.bend + 0.1 * sp };
-    const C0       = at({ who: width, x: cx, pose: time < spin2.lift ? cp : steps(cp, th * 4.5, 0.12), partial: { z: context.W0.z * zk } });
+    return finishSpin2();
+
+function finishSpin2()
+{
+const C0       = at({ who: width, x: cx, pose: time < spin2.lift ? cp : steps(cp, th * 4.5, 0.12), partial: { z: context.W0.z * zk } });
     const piv      = hipsAt(C0, ring);
     const  at2     = spun(C0, piv, th);
     // the shark: braced at his straw, then off his feet, swung round with the champion, swinging out flatter the faster
@@ -645,6 +741,7 @@ function spinAt(context: Ctx, time: number, spin2: Spin)
 
     return { C: at2, C0, piv, S: at3, sH, th, om, sp, wEnd };
 }
+}
 
 // ---------- SPIN THROW (champGrand) ----------
 const SPIN: Spin = { lock: 0.28, lift: 0.58, rel: 1.95, turn: 1.5 * PI, a: 0.15, tilt: 0.95, rise: 0.22, lean: 0.05 };
@@ -658,7 +755,11 @@ function spinThrow(context: Ctx): Frame
     const  ring   = context.ring;
     const  left   = context.l;
 
-    if (time < SPIN.rel)
+    return finishSpin();
+
+function finishSpin()
+{
+if (time < SPIN.rel)
     {
         const scale = spinAt(context, time, SPIN);
 
@@ -678,7 +779,11 @@ function spinThrow(context: Ctx): Frame
     const frame2: Frame = { W: radius.C, L: radius.S, grip: 1 - ease(seg(scale2, 0, 0.06)), hold: 0, agitate: 1 };
     const Srel          = spinAt(context, SPIN.rel, SPIN).S;
 
-    if (scale2 < ST.fly)
+    applyEase();
+
+function applyEase()
+{
+if (scale2 < ST.fly)
     {
         const factor   = scale2 / ST.fly;
         const  hips    = fly({ p0, p1, time: ST.fly, tau: scale2 });
@@ -701,8 +806,10 @@ function spinThrow(context: Ctx): Frame
     const at2 = spun(radius.C0, radius.piv, th);
     frame2.W = { ...at2, p: scale2 < SPIN_THROW_SCALE_THRESHOLD ? steps(mixPose(radius.C.p, teeter(time), ease(seg(scale2, 0, 0.3))), th * 4.5, 0.14) : mixPose(teeter(time), STANDOFF, ease(seg(scale2, 0.55, 1.0))) };
     frame2.agitate = 1 - ease(seg(scale2, 0.5, 1.2));
+}
 
     return frame2;
+}
 }
 
 export const champGrand: FinishMove = {
@@ -767,7 +874,11 @@ function sharknado(context: Ctx): Frame
     const  top    = ring.top;
     const  left   = context.l;
 
-    if (time < NADO.rel)
+    return finishNado();
+
+function finishNado()
+{
+if (time < NADO.rel)
     {
         const scale = spinAt(context, time, NADO);
 
@@ -790,7 +901,11 @@ function sharknado(context: Ctx): Frame
     const p1            = hipsAt({ ...land, air: 0 }, ring);
     const frame2: Frame = { W: radius.C, L: radius.S, grip: 0, hold: 0, agitate: 1 };
 
-    if (scale2 < EP.fly)
+    applyApplyYaw();
+
+function applyApplyYaw()
+{
+if (scale2 < EP.fly)
     {
         const factor   = scale2 / EP.fly;
         const  hips    = fly({ p0, p1, time: EP.fly, tau: scale2, group: EP.g });
@@ -808,7 +923,11 @@ function sharknado(context: Ctx): Frame
         frame2.cam = { y: 0.4 * (1 - ease(seg(second, 0.2, 0.9))), wide: 0.95 - 0.6 * ease(seg(second, 0.1, 0.9)), take: true };
     }
 
-    const C0     = radius.C;
+    applyYaw();
+
+function applyYaw()
+{
+const C0     = radius.C;
     const  look  = yawTo(C0, { x: spot[0], z: spot[2] });
     const  turnK = ease(seg(scale2, 0.35, 0.95));
     const yaw    = C0.yaw + wrap(look - C0.yaw) * turnK;
@@ -836,8 +955,11 @@ function sharknado(context: Ctx): Frame
     }
 
     frame2.W = { ...C0, yaw, p: point };
+}
+}
 
     return frame2;
+}
 }
 
 const EP_REL_REAL = NADO.rel;
@@ -862,7 +984,11 @@ export const epic: FinishMove = {
         }
 
         // the tornado: dust whirled up round them, thicker as he spins faster, and speed lines
-        if (first >= NADO.lift && first < NADO.rel)
+        applyNado();
+
+function applyNado()
+{
+if (first >= NADO.lift && first < NADO.rel)
         {
             for (let step = Math.ceil(first / 0.06) * 0.06; step <= second && step < NADO.rel; step += 0.06)
             {
@@ -895,6 +1021,7 @@ export const epic: FinishMove = {
             fx.dust(fx.at('W', 'foot0'), 20, 2.2);
             fx.kick('L', 8);
         }
+}
 
         if (crossed(first, second, NADO.rel + EP.slow0))
         {
@@ -903,7 +1030,11 @@ export const epic: FinishMove = {
         }
 
         // the impact: a freeze, the picture inverted, a crater, the shockwave
-        if (t0 < hitAt && t1 >= hitAt)
+        applyHips();
+
+function applyHips()
+{
+if (t0 < hitAt && t1 >= hitAt)
         {
             const v33 = fx.at('L', 'hips');
             const  y  = context.ring.top + 0.05;
@@ -923,6 +1054,7 @@ export const epic: FinishMove = {
             fx.dust(fx.at('W', 'foot1'), 10, 1.4);
             fx.react('win');
         }
+}
 
         if (t0 < hitAt + 0.25 && t1 >= hitAt + 0.25)
         {

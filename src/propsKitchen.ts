@@ -67,7 +67,11 @@ export function sushiBar({ loser, rIn, rOut, height, beltR, beltHalf, fy }: { lo
         }
     }
 
-    for (const scale2 of [-1, 1])
+    addShade();
+
+function addShade()
+{
+for (const scale2 of [-1, 1])
     {
         for (const angle of [-Math.PI / 3, 0, Math.PI / 3])
         {
@@ -90,6 +94,7 @@ export function sushiBar({ loser, rIn, rOut, height, beltR, beltHalf, fy }: { lo
         const radius2 = beltR + scale3 * (beltHalf + 0.017);
         add({ r0: radius2 - 0.017, r1: radius2 + 0.017, y0: height - 0.01, y1: height + 0.03, color: CHROME, bevel: 0.007 });
     }
+}
 
     return build;
 }
@@ -116,7 +121,11 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
     const count2 = Math.round(width);
     const  dw    = width / count2;
 
-    for (let i = 0; i < count2; i++)
+    addAddFine();
+
+function addAddFine()
+{
+for (let i = 0; i < count2; i++)
     {
         for (const scale of [-1, 1])
         {
@@ -135,7 +144,11 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
 
     build.add({ geo: rbox({ width: width + 0.06, height: 0.05, depth: distance + 0.06, radius: 0.02 }), color: STEEL_TOP, x: 0, y: fy + height + 0.01, z: 0 });
 
-    for (const scale2 of [-1, 1])
+    addFine();
+
+function addFine()
+{
+for (const scale2 of [-1, 1])
     {
         fine.add({ geo: rbox({ width: width + 0.04, height: 0.012, depth: 0.02, radius: 0.005 }), color: shade(STEEL_TOP, 0.92), x: 0, y: fy + height + 0.038, z: scale2 * (distance / 2 + 0.015) });
     }
@@ -188,7 +201,9 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
     // the rice cookers, their fronts to the cooks
     for (const x of [-5.3, -4.4])
     {
-        const y0    = fy + height + 0.02;
+        const addBody = () =>
+{
+const y0    = fy + height + 0.02;
         const  body = 0x9AA9B4;
         const  lid  = 0x5B6B78;
         build.add({ geo: tube({ top: 0.38, bottom: 0.34, height: 0.5, sides: 16 }), color: body, x, y: y0 + 0.25, z: 0 });
@@ -219,7 +234,10 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
         fine.add({ geo: rbox({ width: 0.12, height: 0.035, depth: 0.01, radius: 0.004 }), color: 0xBFF3E8, x, y: py + 0.03, z: pz + 0.009, rot: [-0.08, 0, 0] });
         fine.add({ geo: K.dot, color: 0x5BC26B, x: x - 0.04, y: py - 0.03, z: pz + 0.012, rot: null, scale: [0.02, 0.02, 0.01] });
         fine.add({ geo: K.dot, color: 0xF2A33D, x: x + 0.04, y: py - 0.03, z: pz + 0.012, rot: null, scale: [0.02, 0.02, 0.01] });
+};
+addBody();
     }
+}
 
     // the chopping board under the tuna, with the end grain darker, and a long knife in front of the fish
     build.add({ geo: rbox({ width: 1.5, height: 0.05, depth: 0.6, radius: 0.018 }), color: HINOKI, x: 4.9, y: fy + height + 0.05, z: 0 });
@@ -228,6 +246,7 @@ export function kitchenLine({ width, depth: distance, height, fy }: { width: num
     {
         fine.add({ geo: rbox({ width: 0.04, height: 0.052, depth: 0.6, radius: 0.012 }), color: shade(HINOKI, 0.88), x: 4.9 + scale4 * 0.73, y: fy + height + 0.05, z: 0 });
     }
+}
 
     fine.add({ geo: rbox({ width: 0.36, height: 0.006, depth: 0.035, radius: 0.003 }), color: CHROME, x: 4.55, y: fy + height + 0.078, z: 0.24, rot: [0, 0.12, 0] });
     fine.add({ geo: rbox({ width: 0.15, height: 0.022, depth: 0.026, radius: 0.009 }), color: KNIFE_GRIP, x: 4.31, y: fy + height + 0.086, z: 0.27, rot: [0, 0.12, 0] });
@@ -266,7 +285,11 @@ export function registerDesk({ width, distance, fy, tx }: { width: number; dista
     build.add({ geo: rbox({ width: 0.08, height: 0.016, depth: 0.014, radius: 0.006 }), color: CHROME, x: tx, y: y + 0.075, z: 0.156 });
     build.add({ geo: rbox({ width: 0.34, height: 0.05, depth: 0.15, radius: 0.015 }), color: shade(till, 1.25), x: tx, y: y + 0.15, z: 0.05, rot: [0.35, 0, 0] });
 
-    for (let i = 0; i < REGISTER_DESK_BUILD_COUNT; i++)
+    addRegisterDesk();
+
+function addRegisterDesk()
+{
+for (let i = 0; i < REGISTER_DESK_BUILD_COUNT; i++)
     {
         for (let j = 0; j < REGISTER_DESK_BUILD_COUNT_2; j++)
         {
@@ -296,6 +319,7 @@ export function registerDesk({ width, distance, fy, tx }: { width: number; dista
     build.add({ geo: rbox({ width: 0.24, height: 0.08, depth: 0.01, radius: 0.005 }), color: 0x7FE0C0, x: tx, y: y + 0.24, z: -0.072, rot: [-0.15, 0, 0] });
     // a roll of receipt paper
     build.add({ geo: tube({ top: 0.03, bottom: 0.03, height: 0.06, sides: 10 }), color: 0xFFFDF5, x: tx - 0.15, y: y + 0.16, z: -0.08, rot: [0, 0, Math.PI / 2] });
+}
 
     return build;
 }
@@ -433,7 +457,11 @@ export function roundSlice({ radius, height, second, seg = 14 }: { radius: numbe
 
     const groups: number[][] = [[], [], []];
 
-    const quad = (group: number, first: number[], b2: number[]) =>
+    addQuad();
+
+function addQuad()
+{
+const quad = (group: number, first: number[], b2: number[]) =>
     {
         for (let j = 0; j < seg; j++)
         {
@@ -460,6 +488,7 @@ export function roundSlice({ radius, height, second, seg = 14 }: { radius: numbe
 
         quad(group, inner, outer);
     }
+}
 
     const index: number[] = [];
     const geo             = new BufferGeometry();

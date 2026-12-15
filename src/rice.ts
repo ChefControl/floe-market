@@ -249,7 +249,9 @@ function updFarmer(farmer2: Farmer, dt: number)
 
     if (farmer2.state === 'seek')
     {
-        let best: Cell | null = null;
+        const advanceBest = () =>
+{
+let best: Cell | null = null;
         let  bd               = Infinity;
 
         for (const cell2 of field.cells)
@@ -278,6 +280,8 @@ function updFarmer(farmer2: Farmer, dt: number)
         {
             moveEnt(farmer2, FARM_HOME, dt);
         }
+};
+advanceBest();
     }
     else if (farmer2.state === 'go')
     {
@@ -292,7 +296,9 @@ function updFarmer(farmer2: Farmer, dt: number)
     {
         farmer2.t -= dt;
 
-        if (farmer2.t <= 0 && fieldStack.hasRoom())
+        const advanceFarmer2 = () =>
+{
+if (farmer2.t <= 0 && fieldStack.hasRoom())
         {
             farmer2.cell!.taken = false;
             harvest(farmer2.cell!, fieldStack);
@@ -309,6 +315,8 @@ function updFarmer(farmer2: Farmer, dt: number)
             farmer2.cell = null;
             farmer2.state = 'seek';
         }
+};
+advanceFarmer2();
     }
 
     ground(farmer2);
@@ -366,7 +374,11 @@ function updPorter(point: Porter, dt: number)
 {
     point.speed = pace(3.3);
 
-    if (point.state === 'toStack' || point.state === 'toPot')
+    advanceState();
+
+function advanceState()
+{
+if (point.state === 'toStack' || point.state === 'toPot')
     {
         if (moveEnt(point, point.path[0], dt))
         {
@@ -381,7 +393,9 @@ function updPorter(point: Porter, dt: number)
     }
     else if (point.state === 'load')
     {
-        point.h = 0;
+        const advanceBack = () =>
+{
+point.h = 0;
         point.t -= dt;
         point.wait += dt;
 
@@ -397,6 +411,8 @@ function updPorter(point: Porter, dt: number)
             point.state = 'toPot';
             point.path = TO_POT.slice();
         }
+};
+advanceBack();
     }
     else
     {
@@ -415,6 +431,7 @@ function updPorter(point: Porter, dt: number)
             point.path = TO_STACK.slice();
         }
     }
+}
 
     ground(point);
     point.g.rotation.y = point.h;

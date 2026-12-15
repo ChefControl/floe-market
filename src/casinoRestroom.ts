@@ -55,7 +55,11 @@ function build(group: Group)
 {
     const { x0, x1, z0, z1, h } = STALL;
     // the partitions: cream panels capped in gold, the west one with a gap for the door and a header over it
-    const panels: Part[] = [];
+    drawAcross();
+
+function drawAcross()
+{
+const panels: Part[] = [];
     const  trim: Part[]  = [];
     const along          = ({ xa, xb, z, y0, y1 }: { xa: number; xb: number; z: number; y0: number; y1: number }) =>
         panels.push({ geo: G.box, at: [(xa + xb) / 2, UPPER + (y0 + y1) / 2, z], scale: [xb - xa, y1 - y0, 0.06] });
@@ -84,6 +88,7 @@ function build(group: Group)
     floor.position.set((x0 + x1) / 2, UPPER + 0.004, (z0 + z1) / 2);
     floor.receiveShadow = true;
     group.add(floor);
+}
 
     const white: Part[] = [
         { geo: G.box, at: [x1 - 0.14, UPPER + 0.66, TOILET.z], scale: [0.2, 0.46, 0.44] },
@@ -116,7 +121,11 @@ function build(group: Group)
     door.add(sign);
     // the pad in front of the door
     const pad = decal(1.15, (context, cw, ch) => drawPad({ context, width: cw, height: ch, icon: '😢' }));
-    pad.mesh.position.set(PAD.x, UPPER + 0.01, PAD.z);
+    return finishTears();
+
+function finishTears()
+{
+pad.mesh.position.set(PAD.x, UPPER + 0.01, PAD.z);
     group.add(pad.mesh);
     // the puddle: on the floor in front of the toilet, and the bit that seeps out under the door
     const wet   = new MeshLambertMaterial({ color: 0x8FD6F5, transparent: true, opacity: 0, depthWrite: false });
@@ -140,6 +149,7 @@ function build(group: Group)
     scene.add(tears);
 
     return { door, pad, wet, pool, seep, tears, sobs: speaker(player.g, 1.75) };
+}
 }
 
 function badge(): CanvasTexture
@@ -413,7 +423,11 @@ function updCry(dt: number)
     const seat: XZ    = { x: SIT.x, z: TOILET.z };
     player.moving = false;
 
-    if (time2 < time.inside)
+    placeShip2();
+
+function placeShip2()
+{
+if (time2 < time.inside)
     {
     // the door opens, and in they go
         if (time2 < UPD_CRY_TIME_THRESHOLD)
@@ -429,7 +443,9 @@ function updCry(dt: number)
     else if (time2 < time.sobbed)
     {
     // turned round to face the door, sitting down on the lid, and sobbing once it's shut
-        const factor = within(time2, time.inside, time.sat);
+        const placeShip = () =>
+{
+const factor = within(time2, time.inside, time.sat);
         person.position.set(SHIP.x + lerp(front.x, seat.x, easeOut(factor)), UPPER, SHIP.z + seat.z);
         turn(-Math.PI / 2, dt, 12);
         sit(factor);
@@ -442,6 +458,8 @@ function updCry(dt: number)
         {
             hold({ to: REST, drop: 0, rock: 0, dt });
         }
+};
+placeShip();
     }
     else if (time2 < time.up)
     {
@@ -460,8 +478,13 @@ function updCry(dt: number)
     {
         person.position.set(SHIP.x + out.x, UPPER, SHIP.z + out.z);
     }
+}
 
-    person.rotation.y = player.h;
+    placeOpen();
+
+function placeOpen()
+{
+person.rotation.y = player.h;
     // the door: open to let them in, shut while they cry, open to let them out, shut behind them
     const open = time2 < time.shut ? within(time2, 0, time.open) * (1 - within(time2, time.sat - 0.2, time.shut))
         : within(time2, time.sobbed, time.up) * (1 - within(time2, time.out, time.done));
@@ -478,6 +501,7 @@ function updCry(dt: number)
         radius.sobs.say('Much better.');
         refresh();
     }
+}
 }
 
 export function updRestroom(dt: number)

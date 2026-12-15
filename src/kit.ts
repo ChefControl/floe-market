@@ -95,11 +95,11 @@ const  e2       = new Vector3();
 export function rbox({ width, height: height2, depth: distance, radius: radius2 = 0.03 }: { width: number; height: number; depth: number; radius?: number })
 {
     const key     = `${width},${height2},${distance},${radius2}`;
-    let geometry2 = boxes.get(key);
+    const cachedBox = boxes.get(key);
 
-    if (geometry2)
+    if (cachedBox)
     {
-        return geometry2;
+        return cachedBox;
     }
 
     const half             = [width / 2, height2 / 2, distance / 2];
@@ -113,7 +113,12 @@ export function rbox({ width, height: height2, depth: distance, radius: radius2 
     const  uv: number[]    = [];
     const  index: number[] = [];
 
-    for (let i = 0; i < position2.count; i++)
+    const geometry2 = new BufferGeometry();
+    addAddSetAttribute();
+
+function addAddSetAttribute()
+{
+for (let i = 0; i < position2.count; i++)
     {
         for (let angle = 0; angle < RBOX_ANGLE_LIMIT; angle++)
         {
@@ -158,7 +163,11 @@ export function rbox({ width, height: height2, depth: distance, radius: radius2 
     const  s3   = 1 / Math.sqrt(3);
 
     // the strips along the edges: between the faces on axes a and b, running along the third
-    for (const [first, second] of [[0, 1], [0, 2], [1, 2]])
+    addSetAttribute();
+
+function addSetAttribute()
+{
+for (const [first, second] of [[0, 1], [0, 2], [1, 2]])
     {
         const color2 = 3 - first - second;
 
@@ -198,7 +207,6 @@ export function rbox({ width, height: height2, depth: distance, radius: radius2 
         }
     }
 
-    geometry2 = new BufferGeometry();
     geometry2.setAttribute('position', new Float32BufferAttribute(pos, 3));
     geometry2.setAttribute('normal', new Float32BufferAttribute(nor, 3));
     geometry2.setAttribute('uv', new Float32BufferAttribute(uv, 2));
@@ -208,6 +216,8 @@ export function rbox({ width, height: height2, depth: distance, radius: radius2 
     {
         geometry2.addGroup(grp.start, grp.count, grp.materialIndex);
     }
+}
+}
 
     geometry2.addGroup(36, index.length - 36, 0);
     boxes.set(key, geometry2);
@@ -271,11 +281,17 @@ export function pack(pieces: Piece[])
     let at      = 0;
     let  ia     = 0;
 
-    for (const point of pieces)
+    applyGeo();
+
+function applyGeo()
+{
+for (const point of pieces)
     {
         const position2  = point.geo.attributes.position;
         const  index2    = point.geo.index;
-        const  ps        = xyz(position2);
+        const applyElements2 = () =>
+{
+const  ps        = xyz(position2);
         const  ns        = xyz(point.geo.attributes.normal);
         const elements2  = point.m.elements;
         const  elements3 = nm.getNormalMatrix(point.m).elements;
@@ -288,7 +304,9 @@ export function pack(pieces: Piece[])
         {
             const j       = i * 3;
             const  object = at * 3;
-            const x       = ps[j];
+            const applyRound = () =>
+{
+const x       = ps[j];
             const  y      = ps[j + 1];
             const  z      = ps[j + 2];
             const  width  = 1 / (elements2[3] * x + elements2[7] * y + elements2[11] * z + elements2[15]);
@@ -308,6 +326,8 @@ export function pack(pieces: Piece[])
             col[object] = radius2;
             col[object + 1] = gr;
             col[object + 2] = second;
+};
+applyRound();
         }
 
         const base = at - position2.count;
@@ -329,7 +349,10 @@ export function pack(pieces: Piece[])
                 index[ia++] = base + index4;
             }
         }
+};
+applyElements2();
     }
+}
 
     const geometry2 = new BufferGeometry();
     geometry2.setAttribute('position', new BufferAttribute(pos, 3));
@@ -418,7 +441,11 @@ function plainerShape(geo: BufferGeometry): BufferGeometry | null
         return new TorusGeometry(record.radius, record.tube, 3, Math.min(record.tubularSegments, 10), record.arc);
     }
 
-    if (geo instanceof TubeGeometry && record.radialSegments > PLAINER_SHAPE_RECORD_RADIAL_SEGMENTS_LIMIT_3)
+    return finishExtrudeGeometryOptions();
+
+function finishExtrudeGeometryOptions()
+{
+if (geo instanceof TubeGeometry && record.radialSegments > PLAINER_SHAPE_RECORD_RADIAL_SEGMENTS_LIMIT_3)
     {
         return new TubeGeometry(record.path, Math.max(2, Math.ceil(record.tubularSegments / 2)), record.radius, 4, record.closed);
     }
@@ -440,6 +467,7 @@ function plainerShape(geo: BufferGeometry): BufferGeometry | null
     }
 
     return null;
+}
 }
 
 const sizes = new WeakMap<BufferGeometry, Vector3>();

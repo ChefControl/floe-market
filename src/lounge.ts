@@ -38,12 +38,17 @@ function mix()
     const  re   = new Float32Array(count);
     const  im   = new Float32Array(count);
 
-    for (let index = 1; index < count; index++)
+    applyAudio();
+
+function applyAudio()
+{
+for (let index = 1; index < count; index++)
     {
         im[index] = (index % 2 ? 1 : 0.7) / index ** 1.1;
     }
 
     reed = audio.createPeriodicWave(re, im);
+}
 }
 
 function impulse(secs: number, decay: number)
@@ -174,7 +179,11 @@ export function playLounge(i: number, time: number, parts: number)
     const at   = scale % 2 ? time + (LOUNGE.swing - 0.5) * 2 * st : time;
     const beat = scale % 2 ? -1 : scale / 2;
 
-    if (beat >= 0)
+    applyKeys();
+
+function applyKeys()
+{
+if (beat >= 0)
     {
         upright({ model: bassLine({bar, bridge})[beat], time: at, distance: st * 1.7, value2: 0.19 });
     }
@@ -219,6 +228,7 @@ export function playLounge(i: number, time: number, parts: number)
     {
         chick(at, 0.012);
     }
+}
 
     for (const [on, model, len] of FORM[bar])
     {

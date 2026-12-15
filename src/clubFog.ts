@@ -34,7 +34,9 @@ function cloudTex(count = 128)
         const group = Array.from({ length: cells * cells }, rnd);
         const  at   = (i: number, j: number) => group[(j % cells) * cells + (i % cells)];
 
-        for (let y = 0; y < count; y++)
+        const applyEase = () =>
+{
+for (let y = 0; y < count; y++)
         {
             for (let x = 0; x < count; x++)
             {
@@ -49,6 +51,8 @@ function cloudTex(count = 128)
                 values[y * count + x] += width * (top + (bottom - top) * ty);
             }
         }
+};
+applyEase();
     }
 
     const data = new Uint8Array(count * count * 4);

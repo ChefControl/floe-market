@@ -111,7 +111,9 @@ class Pool
             }
         }
 
-        for (let i = 0; i < this.bits.length; i++)
+        const advanceWas = () =>
+{
+for (let i = 0; i < this.bits.length; i++)
         {
             const second = this.bits[i];
             second.v.y -= gravity * dt;
@@ -139,6 +141,8 @@ class Pool
         {
             this.mesh.instanceMatrix.needsUpdate = true;
         }
+};
+advanceWas();
     }
     clear()
     {
@@ -445,7 +449,11 @@ export function updFx(dt: number)
     // the wind comes and goes, so a chimney's smoke sways rather than standing in a column
     const gust = Math.sin(clock * 0.5) * 0.12 + Math.sin(clock * 1.3 + 1) * 0.05;
 
-    for (const source of sources)
+    advanceJitter();
+
+function advanceJitter()
+{
+for (const source of sources)
     {
         if (!source.on() || (source.t -= dt) > 0)
         {
@@ -464,6 +472,7 @@ export function updFx(dt: number)
         source.t = source.every * jitter(0.7, 1.3);
         position2.steam.emit({ at: source.at, vx: jitter(-0.05, 0.05), vy: jitter(0.35, 0.5), vz: jitter(-0.05, 0.05), life: jitter(1.0, 1.5), size: jitter(0.06, 0.1), color: 0xFFFFFF });
     }
+}
 
     pools.forEach(pool => pool.update(dt));
 

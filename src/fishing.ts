@@ -253,7 +253,11 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
     const rope  = src === 'net' ? null : mesh({ geo: G.rope, material: GOLD });
     const drawn = rope ? line ?? freeRod() : null;
 
-    if (rope && drawn)
+    addRope();
+
+function addRope()
+{
+if (rope && drawn)
     {
     // a line that's still out on an earlier catch lets go of it
         for (const hook of hooks)
@@ -275,6 +279,7 @@ export function tryCatch(origin: () => Vector3, src: CatchSource, line?: Line): 
         rope.visible = false;
         scene.add(rope);
     }
+}
 
     hooks.push({ f: best, rope, line: drawn, origin, src, t: 0, start: new Vector3(), airborne: false, yaw: 0, drip: 0 });
     cast(from, src);
@@ -288,7 +293,11 @@ const chipOrigin = new Vector3();
 
 export function updHooks(dt: number)
 {
-    for (let i = hooks.length - 1; i >= 0; i--)
+    addHook3();
+
+function addHook3()
+{
+for (let i = hooks.length - 1; i >= 0; i--)
     {
         const hook = hooks[i];
         hook.t += dt;
@@ -306,7 +315,9 @@ export function updHooks(dt: number)
             continue;
         }
 
-        if (!hook.airborne)
+        const addHook2 = () =>
+{
+if (!hook.airborne)
         {
             hook.airborne = true;
             hook.start.copy(fp);
@@ -319,7 +330,9 @@ export function updHooks(dt: number)
         fp.lerpVectors(hook.start, chopTop, other);
         fp.y += 2.4 * 4 * other * (1 - other);
 
-        const turn = other * other * (3 - 2 * other);
+        const addHook = () =>
+{
+const turn = other * other * (3 - 2 * other);
         hook.f.g.rotation.set(0, hook.yaw * (1 - turn), turn * Math.PI * 2);
         hook.f.tail.rotation.y = Math.sin(hook.t * 38) * 0.6 * (1 - other * 0.6);
         hook.drip -= dt;
@@ -351,7 +364,12 @@ export function updHooks(dt: number)
             chopper.queue.push(hook.f);
             hooks.splice(i, 1);
         }
+};
+addHook();
+};
+addHook2();
     }
+}
 
     // a fish that's just landed flattens against the block, springs back a little too far, and settles
     for (let i = landed.length - 1; i >= 0; i--)
@@ -380,7 +398,11 @@ choppedMat.clippingPlanes = [cut];
 
 export function updChopper(dt: number)
 {
-    if (!chopper.cur && chopper.queue.length)
+    placeChopper2();
+
+function placeChopper2()
+{
+if (!chopper.cur && chopper.queue.length)
     {
         const fish3 = chopper.cur = chopper.queue.shift()!;
         chopper.t = 0;
@@ -390,6 +412,7 @@ export function updChopper(dt: number)
         cut.constant = Infinity;
         fish3.body.material = choppedMat;
     }
+}
 
     const cur2 = chopper.cur;
 
@@ -409,15 +432,20 @@ export function updChopper(dt: number)
     blade.position.set(x, BLADE_Y - Math.sin(factor * Math.PI) * 0.36, CHOP.z);
     cur2.g.position.copy(chopTop);
 
-    if (chopper.cuts <= i && factor >= UPD_CHOPPER_FACTOR_THRESHOLD)
+    const catchNow = cur2;
+placeChopper();
+
+function placeChopper()
+{
+if (chopper.cuts <= i && factor >= UPD_CHOPPER_FACTOR_THRESHOLD)
     {
         chopper.cuts++;
         chop(CHOP, i);
         chipsFx(chipOrigin.set(x, chopTop.y + 0.05, CHOP.z));
         cut.constant = -x;
-        cur2.g.children.forEach(object =>
+        catchNow.g.children.forEach(object =>
         {
-            if (object !== cur2.body)
+            if (object !== catchNow.body)
             {
                 object.visible = object.position.x > CUTS[i];
             }
@@ -430,9 +458,10 @@ export function updChopper(dt: number)
     if (chopper.cuts === CUTS.length && chopper.t >= each * CUTS.length)
     {
         incomingFish--;
-        cur2.state = 'gone';
-        cur2.re = rand(1, 3);
-        cur2.g.visible = false;
+        catchNow.state = 'gone';
+        catchNow.re = rand(1, 3);
+        catchNow.g.visible = false;
         chopper.cur = null;
     }
+}
 }

@@ -142,7 +142,11 @@ function buildScooter()
     // Chassis side profile: deck, the swan neck rising to the steering head, and the rear kick-tail.
     const shape = new Shape();
     shape.moveTo(-0.27, 0.21);
-    shape.lineTo(0.12, 0.21);
+    addShape();
+
+function addShape()
+{
+shape.lineTo(0.12, 0.21);
     shape.quadraticCurveTo(0.27, 0.21, 0.37, 0.38);
     shape.lineTo(0.44, 0.44);
     shape.lineTo(0.41, 0.49);
@@ -162,7 +166,11 @@ function buildScooter()
     // Steering head and the raked stem (it leans back ~7.5°), with the folding clamp near the bottom.
     const rake                = 0.13;
     const  up: position2      = [-Math.sin(rake), Math.cos(rake)];
-    const at                  = (from: position2, distance: number): position2 => [from[0] + up[0] * distance, from[1] + up[1] * distance];
+    addBar();
+
+function addBar()
+{
+const at                  = (from: position2, distance: number): position2 => [from[0] + up[0] * distance, from[1] + up[1] * distance];
     const headBase: position2 = [0.43, 0.42];
     group.add(rod({ first: headBase, second: at(headBase, 0.2), radius: 0.045 }));
     const stemBase = at(headBase, 0.2);
@@ -188,6 +196,8 @@ function buildScooter()
     const display = part({ geo: new CylinderGeometry(0.042, 0.042, 0.022, 20), material: gold, x: top[0] - 0.01, y: top[1] + 0.035, z: 0 });
     display.rotation.z = 0.9;
     group.add(display);
+}
+}
 
     // Front suspension: twin arms from under the head to the axle, a shock on each side.
     const frontAxle: position2 = [0.5, right];

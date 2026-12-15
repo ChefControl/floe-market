@@ -223,7 +223,9 @@ function render()
     let  rows: Row[]           = [];
     let  button: string | null = 'Ring the gong';
 
-    if (rush2 && !rush2.done)
+    const applyRush2 = () =>
+{
+if (rush2 && !rush2.done)
     {
         chips = [`👥 ${rush2.n}`, `💪 ${toBeat(on!, rush2.n)}`, `🔔 ${on!.bell} s`, `🐡 ${amount(on!.prize)}`];
 
@@ -249,7 +251,9 @@ function render()
     }
     else
     {
-        chips = [`👥 ${second.crowd}`, `💪 ${toBeat(second)}`, `🔔 ${second.bell} s`, `🐡 ${amount(second.prize)}`];
+        const applyFix = () =>
+{
+chips = [`👥 ${second.crowd}`, `💪 ${toBeat(second)}`, `🔔 ${second.bell} s`, `🐡 ${amount(second.prize)}`];
 
         if (practice)
         {
@@ -275,9 +279,17 @@ function render()
         {
             button = 'Wait for the ring to clear';
         }
+};
+applyFix();
     }
+};
+applyRush2();
 
-    const key = JSON.stringify([on?.name, chips, rows, button]);
+    return finishKey();
+
+function finishKey()
+{
+const key = JSON.stringify([on?.name, chips, rows, button]);
 
     if (key === said)
     {
@@ -335,6 +347,7 @@ function render()
         go.textContent = button;
         go.disabled = !!rush2;
     }
+}
 }
 
 export function ring()
@@ -627,7 +640,11 @@ function renderBout()
         rushEl.classList.toggle('in', show);
     }
 
-    if (!show)
+    return finishBout2();
+
+function finishBout2()
+{
+if (!show)
     {
         barSaid = fitSaid = '';
 
@@ -642,11 +659,16 @@ function renderBout()
     const { yours, theirs } = sides();
     let left                = `${CHAMP} ${yours}`;
     let  right              = `${theirs} ${name}`;
-    let  mid: string;
+    
     let  fill = yours + theirs ? yours / (yours + theirs) : 0.5;
     let  goal = -1;
 
-    if (rush2 && bout2.phase === 'prep')
+    const mid = applyBout2();
+
+function applyBout2(): string
+{
+let mid: string;
+if (rush2 && bout2.phase === 'prep')
     {
     // (his bell waits for his whole crowd to reach the bar)
         left = `${CHAMP} ${rush2.turned}`;
@@ -672,12 +694,18 @@ function renderBout()
     {
         mid = 'VS';
     }
+return mid;
+}
 
     // (the knot waits on the middle until the fight pulls it one way or the other)
     const knot = bout2.phase === 'fight' || bout2.phase === 'pay' ? 50 - bout2.tug * 46 : -1;
     const key  = [name, left, mid, right, Math.round(fill * 200), Math.round(goal * 200), Math.round(knot * 2)].join('|');
 
-    if (key === barSaid)
+    return finishLocal();
+
+function finishLocal()
+{
+if (key === barSaid)
     {
         return;
     }
@@ -711,6 +739,8 @@ function renderBout()
     rushGoal.style.left = Math.round(goal * 1000) / 10 + '%';
     rushKnot.hidden = knot < 0;
     rushKnot.style.left = Math.round(knot * 10) / 10 + '%';
+}
+}
 }
 
 const finEl     = elementById('finish');
@@ -858,7 +888,11 @@ function updFinish()
         slowSound();
     }
 
-    if (land && !landWas)
+    advanceWhat();
+
+function advanceWhat()
+{
+if (land && !landWas)
     {
         throwSound(fin!.slam);
     }
@@ -943,6 +977,7 @@ function updFinish()
         finFill.style.width = `${(fin.n / FINISH.need * 100).toFixed(1)}%`;
         finMeter.classList.toggle('half', fin.n >= FINISH.half);
     }
+}
 }
 
 export const finishSaid = () => sayWas;
@@ -1136,7 +1171,11 @@ function updStroke(dt: number)
         bronze.emissiveIntensity = 1 + 2.4 * Math.exp(-time * 3.5);
     }
 
-    for (const [mesh2, at, life, far] of waves)
+    placeEase();
+
+function placeEase()
+{
+for (const [mesh2, at, life, far] of waves)
     {
         const factor = (time - at) / life;
         mesh2.visible = factor > 0 && factor < 1;
@@ -1160,9 +1199,14 @@ function updStroke(dt: number)
             bronze.emissiveIntensity = 1;
         }
     }
+}
 
     // the player: knocked back (easing out), leaning away and squashed by the blow, their striking arm flung up
-    if (!recoil)
+    return finishArm();
+
+function finishArm()
+{
+if (!recoil)
     {
         return;
     }
@@ -1185,6 +1229,7 @@ function updStroke(dt: number)
     {
         recoil = null;
     }
+}
 }
 
 // ---------- every frame ----------
@@ -1227,7 +1272,11 @@ export function updGong(dt: number)
         view.shake = Math.max(view.shake, 0.45 * (1 - since / 0.6) ** 2);
     }
 
-    if (cardIn > 0 && (cardIn -= dt * ringRate()) <= 0)
+    advanceWait();
+
+function advanceWait()
+{
+if (cardIn > 0 && (cardIn -= dt * ringRate()) <= 0)
     {
         cardIn = 0;
         slamChip();
@@ -1256,4 +1305,5 @@ export function updGong(dt: number)
             bannerEl.classList.remove('on');
         }
     }
+}
 }

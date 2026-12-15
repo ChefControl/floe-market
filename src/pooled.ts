@@ -212,7 +212,9 @@ function poolFor({ piece, still }: { piece: Piece; still: boolean })
     || mat.transparent !== piece.clear || mat.visible !== piece.seen || (mat.clippingPlanes?.length ?? 0) !== piece.cuts
     || mesh2.onBeforeShadow !== piece.shadow || mesh2.userData.shadowFrom !== piece.from || drawRange2.start !== piece.start || drawRange2.count !== piece.count)
     {
-        piece.geo = geometry2;
+        const applyPiece = () =>
+{
+piece.geo = geometry2;
         piece.mat = mesh2.material;
         piece.cast = mesh2.castShadow;
         piece.recv = mesh2.receiveShadow;
@@ -226,9 +228,15 @@ function poolFor({ piece, still }: { piece: Piece; still: boolean })
         piece.count = drawRange2.count;
         piece.pool = poolOf(mesh2);
         still = false;
+};
+applyPiece();
     }
 
-    if (!piece.pool)
+    return finishPiece();
+
+function finishPiece()
+{
+if (!piece.pool)
     {
         return null;
     }
@@ -241,6 +249,7 @@ function poolFor({ piece, still }: { piece: Piece; still: boolean })
     }
 
     return piece.flipped ? null : piece.pool;
+}
 }
 
 function poolOf(mesh2: Mesh)
@@ -260,7 +269,11 @@ function poolOf(mesh2: Mesh)
         return null;
     }
 
-    if (mesh2.onBeforeShadow !== plain.onBeforeShadow || mesh2.userData.shadowFrom !== undefined)
+    return finishByMat();
+
+function finishByMat()
+{
+if (mesh2.onBeforeShadow !== plain.onBeforeShadow || mesh2.userData.shadowFrom !== undefined)
     {
         return null;
     }
@@ -287,6 +300,7 @@ function poolOf(mesh2: Mesh)
     const factor = (mesh2.castShadow ? 2 : 0) + (mesh2.receiveShadow ? 1 : 0);
 
     return four[factor] ??= newPool({ geometry: geometry2, mat, cast: mesh2.castShadow, recv: mesh2.receiveShadow, room: ROOM });
+}
 }
 
 function newPool({ geometry: geometry2, mat, cast, recv, room }: { geometry: BufferGeometry; mat: Material; cast: boolean; recv: boolean; room: number }): Pool
@@ -337,7 +351,11 @@ function grow(point: Pool)
 
 function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
 {
-    for (const point of used)
+    const fast = makeFast();
+
+function makeFast()
+{
+for (const point of used)
     {
         point.n = 0;
     }
@@ -371,6 +389,8 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
 
     const fast = walked && placementPass() !== lastPass && root!.visible;
     lastPass = placementPass();
+return fast;
+}
 
     for (const it of live)
     {
@@ -381,7 +401,9 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
         if (value < 0)
         {
             // (in a group that's out of the scene: let go of after a while, so a group thrown away isn't kept for good)
-            const count2 = (strays.get(it) ?? 0) + 1;
+            const applyStrays = () =>
+{
+const count2 = (strays.get(it) ?? 0) + 1;
 
             if (count2 < STRAY)
             {
@@ -397,6 +419,8 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
                     letGo(piece.m);
                 }
             }
+};
+applyStrays();
 
             continue;
         }
@@ -411,7 +435,9 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
             continue;
         }
 
-        for (const piece2 of it.pieces)
+        const addPool2 = () =>
+{
+for (const piece2 of it.pieces)
         {
             const mesh3    = piece2.m;
             const  placed3 = fast ? piece2.placed ??= mesh3.placed : undefined;
@@ -423,7 +449,9 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
             }
 
             // (what it does as it's drawn: its look for the graphics, items.ts, and anything put on top of that)
-            if (mesh3.onBeforeRender !== plain.onBeforeRender)
+            const makePool2 = () =>
+{
+if (mesh3.onBeforeRender !== plain.onBeforeRender)
             {
                 mesh3.onBeforeRender(renderer, scene, camera, mesh3.geometry, mesh3.material as Material, null!);
             }
@@ -431,6 +459,9 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
             // (its world matrix not worked out since it was last looked at: `place`'s marks hold only for what it walked)
             const pool2 = poolFor({ piece: piece2, still: marked && placed3.movedAt === piece2.moved });
             piece2.moved = marked ? placed3.movedAt : NaN;
+return pool2;
+};
+const pool2 = makePool2();
 
             if (!pool2)
             {
@@ -454,7 +485,9 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
                 continue;
             }
 
-            pool2.mesh.instanceMatrix.array.set(mesh3.matrixWorld.elements, factor * 16);
+            const applyPool2 = () =>
+{
+pool2.mesh.instanceMatrix.array.set(mesh3.matrixWorld.elements, factor * 16);
             pool2.who[factor] = mesh3;
             pool2.at[factor] = marked ? placementPass() : -Infinity;
 
@@ -467,10 +500,18 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
             {
                 pool2.hi = factor;
             }
+};
+applyPool2();
         }
+};
+addPool2();
     }
 
-    for (const pool3 of used)
+    applyPool3();
+
+function applyPool3()
+{
+for (const pool3 of used)
     {
         const mesh   = pool3.mesh;
         const  first = mesh.instanceMatrix;
@@ -508,6 +549,7 @@ function fill(renderer: WebGLRenderer, scene: Scene, camera: Camera)
             used.delete(pool3);
         }
     }
+}
 }
 
 export function poolsNow()

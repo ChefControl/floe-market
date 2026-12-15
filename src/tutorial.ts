@@ -191,7 +191,9 @@ function prepping(): { at: Spot; say: [string, string?] } | null
         }
     }
 
-    for (const factor2 of short)
+    const finishInLine = (): { at: Spot; say: [string, string?] } | null =>
+{
+for (const factor2 of short)
     {
         const left = inLine(factor2);
 
@@ -239,6 +241,8 @@ function prepping(): { at: Spot; say: [string, string?] } | null
     }
 
     return null;
+};
+return finishInLine();
 }
 
 // The practice fight's been due in this game (so its being over means it was won).
@@ -711,7 +715,11 @@ const cost = ({ goal2, value, held = false }: { goal2: Goal; value: number; held
 
 export function updTutorial(dt: number)
 {
-    if (!fromDevice)
+    advanceNow2();
+
+function advanceNow2()
+{
+if (!fromDevice)
     {
         learn([]);
     } // reads in what the device knows
@@ -744,9 +752,14 @@ export function updTutorial(dt: number)
     {
         finish(now2);
     }
+}
 
     // anything bought before its turn counts when its turn comes, in order (and anything done in the cellar, down there)
-    for (const step of STEPS)
+    advanceGoal();
+
+function advanceGoal()
+{
+for (const step of STEPS)
     {
         if ((step.goal || (step.stage === UPD_TUTORIAL_STEP_STAGE_VALUE && live(step))) && step.done && due(step) && step.done())
         {
@@ -767,6 +780,7 @@ export function updTutorial(dt: number)
             toast(`Next goal: ${lesson.goal.name}, ${cost({ goal2: lesson.goal, value: lesson.goal.need })}`, 'goal', 3000);
         }
     }
+}
 
     const step3 = next();
 
@@ -899,37 +913,54 @@ export function drawTutorial(dt: number)
         return;
     }
 
-    const calm = still();
+    const lessonNow = now2;
+const destination = spot;
+const { pop, object } = makePop();
+
+function makePop()
+{
+const calm = still();
     const  bob = calm ? 0 : Math.sin(time2 * 4) * 0.12;
     // easing out with a little overshoot, like the pop-in (pop.ts)
     const pop = 1 + 2.7 * (factor - 1) ** 3 + 1.7 * (factor - 1) ** 2;
-    guide.position.set(spot.x, spot.y, spot.z);
-    const tip = now2.stay ? OVER : TIP;
+    guide.position.set(destination.x, destination.y, destination.z);
+    const tip = lessonNow.stay ? OVER : TIP;
     arrow.position.y = tip + bob;
     arrow.rotation.y = calm ? 0 : time2 * 1.5;
     arrow.scale.setScalar(Math.max(0.01, pop));
-    ring.visible = spot.r > 0;
-    ring.scale.setScalar(spot.r * (calm ? 1 : 1 + Math.sin(time2 * 4) * 0.06));
+    ring.visible = destination.r > 0;
+    ring.scale.setScalar(destination.r * (calm ? 1 : 1 + Math.sin(time2 * 4) * 0.06));
     ringMat.opacity = ringHiMat.opacity = calm ? 0.7 : 0.55 + Math.sin(time2 * 4) * 0.2;
 
-    const [title, line = ''] = now2.say();
+    const [title, line = ''] = lessonNow.say();
 
-    if (title + line !== said)
+    applyTextContent();
+
+function applyTextContent()
+{
+if (title + line !== said)
     {
         said = title + line;
         head.textContent = title;
         more.textContent = line;
         more.hidden = !line;
     }
+}
 
-    const object = onScreen({ x: spot.x, y: spot.y + tip + 1.1, z: spot.z });
+    const object = onScreen({ x: destination.x, y: destination.y + tip + 1.1, z: destination.z });
 
-    if (object.inView && (!now2.moved || d2xz(player.g.position, from) > 0.3 * 0.3))
+    if (object.inView && (!lessonNow.moved || d2xz(player.g.position, from) > 0.3 * 0.3))
     {
         lesson.viewed += dt;
     }
+return { pop, object };
+}
 
-    bubble.classList.toggle('edge', !object.inView);
+    applyBubble();
+
+function applyBubble()
+{
+bubble.classList.toggle('edge', !object.inView);
     // the whole bubble stays on the screen (at the edge, with room for its badge)
     const bw     = bubble.offsetWidth / 2;
     const  bh    = bubble.offsetHeight / 2;
@@ -952,4 +983,5 @@ export function drawTutorial(dt: number)
     }
 
     bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, ${object.inView ? '-100%' : '-50%'}) scale(${pop.toFixed(3)})`;
+}
 }

@@ -173,7 +173,9 @@ export class HatchFx
         const time2 = this.time;
         const  at   = this.at;
 
-        for (let i = this.puffs.length - 1; i >= 0; i--)
+        const addPuff = () =>
+{
+for (let i = this.puffs.length - 1; i >= 0; i--)
         {
             const puff            = this.puffs[i];
             const  first2         = time2 - puff.t0;
@@ -193,7 +195,9 @@ export class HatchFx
                 continue;
             }
 
-            puff.s.visible = true;
+            const placePuff = () =>
+{
+puff.s.visible = true;
             // drag: they burst out, then hang and drift off on the night air (east, and up)
             const distance = (1 - Math.exp(-first2 * 1.6)) / 1.6;
             puff.s.position.set(puff.p.x + puff.v.x * distance + first2 * 0.28, puff.p.y + puff.v.y * distance + first2 * 0.22, puff.p.z + puff.v.z * distance - first2 * 0.05);
@@ -214,7 +218,11 @@ export class HatchFx
             const lit = Math.min(1, this.glow * clamp(1 - (rr - 0.35) / 1.0) * (0.35 + 0.65 * clamp(1 - (puff.s.position.y - at.y) / 4.5)));
             tmp.copy(puff.dust ? DUST : MOON).lerp(FIRE, lit).multiplyScalar(0.7 + 1.3 * lit + (puff.dust ? 0.3 : 0));
             spriteMaterial.color.copy(tmp);
+};
+placePuff();
         }
+};
+addPuff();
 
         this.beamMat.uniforms.uT.value = time2;
         this.beamMat.uniforms.uI.value = this.shine;

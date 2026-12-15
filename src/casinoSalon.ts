@@ -305,7 +305,11 @@ function buildRoof()
     group.add(slab({ shape: oblong({ x0: x0 - 0.3, x1: x1 + 0.9, half: side + 0.16, rb: 0.3, rf: 1.1 }), height: 0.16, y: top, material: white }));
     group.add(slab({ shape: oblong({ x0: x0 - 0.26, x1: x1 + 0.86, half: side + 0.12, rb: 0.28, rf: 1.06 }), height: 0.03, y: top - 0.025, material: glow }));
     const teak = own(new MeshLambertMaterial({ map: planks({ first: '#B07A52', second: '#BC8660', rx: 0.35, ry: 0.35 }) }));
-    const deck = new Mesh(new ShapeGeometry(oblong({ x0: x0 - 0.15, x1: SUNDECK.x1, half: side - 0.02, rb: 0.2, rf: 0.05 }), 8), teak);
+    addDeck();
+
+function addDeck()
+{
+const deck = new Mesh(new ShapeGeometry(oblong({ x0: x0 - 0.15, x1: SUNDECK.x1, half: side - 0.02, rb: 0.2, rf: 0.05 }), 8), teak);
     deck.rotation.x = -Math.PI / 2;
     deck.position.y = deckY + 0.005;
     deck.receiveShadow = true;
@@ -336,9 +340,14 @@ function buildRoof()
     run({ ax: rx0, az: rz, bx: rx1, bz: rz });
     run({ ax: rx0, az: -rz, bx: rx0, bz: rz });
     group.add(mesh({ geo: bake(panes), material: own(new MeshLambertMaterial({ color: 0xCDEBF5, depthWrite: false }), 0.3) }), mesh({ geo: bake(rail), material: gold }));
+}
 
     const { x0: b0, x1: b1, half: bh } = BRIDGE;
-    group.add(slab({ shape: oblong({ x0: b0, x1: b1, half: bh, rb: 0.4, rf: 1.6 }), height: 0.2, y: deckY, material: white }));
+    return finishMast();
+
+function finishMast()
+{
+group.add(slab({ shape: oblong({ x0: b0, x1: b1, half: bh, rb: 0.4, rf: 1.6 }), height: 0.2, y: deckY, material: white }));
     group.add(slab({ shape: oblong({ x0: b0 + 0.05, x1: b1 - 0.05, half: bh - 0.05, rb: 0.36, rf: 1.55 }), height: 0.62, y: deckY + 0.2, material: glass }));
     group.add(slab({ shape: oblong({ x0: b0 - 0.2, x1: b1 + 0.2, half: bh + 0.12, rb: 0.5, rf: 1.75 }), height: 0.1, y: deckY + 0.82, material: white }));
     group.add(slab({ shape: oblong({ x0: b0 - 0.16, x1: b1 + 0.16, half: bh + 0.08, rb: 0.48, rf: 1.71 }), height: 0.03, y: deckY + 0.8, material: glow }));
@@ -361,7 +370,11 @@ function buildRoof()
     group.add(flag);
     flag.add(mesh({ geo: new BoxGeometry(0.6, 0.36, 0.02), material: lam(0xB0283A), x: -0.32, y: -0.15, z: 0 }));
 
-    const right  = TUB.r;
+    return finishTub();
+
+function finishTub()
+{
+const right  = TUB.r;
     const  lip   = deckY + 0.5;
     const  water = lip + 0.03;
     group.add(slab({ shape: oblong({ x0: TUB.x - right - 0.12, x1: TUB.x + right + 0.12, half: right + 0.12, rb: 0.4, rf: 0.4 }), height: 0.5, y: deckY, material: own(new MeshLambertMaterial({ color: 0x8A5A3B })) }));
@@ -410,7 +423,11 @@ function buildRoof()
     // sun loungers along the quay side of the sundeck, their backs up towards the far side, a red towel on each
     const lounge: (Part & { c: number })[] = [];
 
-    for (let x = x0 + 0.6; x < SUNDECK.x1 - 0.3; x += 0.85)
+    return finishStrings();
+
+function finishStrings()
+{
+for (let x = x0 + 0.6; x < SUNDECK.x1 - 0.3; x += 0.85)
     {
         const z = side - 1.0;
         lounge.push({ geo: G.box, at: [x, deckY + 0.1, z + 0.15], scale: [0.56, 0.14, 1.25], c: 0x9A9086 });
@@ -440,6 +457,9 @@ function buildRoof()
 
     return { g: group, mats, base, lights, soakers, steam, foam, radar, flag };
 }
+}
+}
+}
 
 function buildSigns(group: Group)
 {
@@ -454,7 +474,9 @@ function buildSigns(group: Group)
         const face = new Mesh(new PlaneGeometry(SIGN.w, SIGN.h), signMat);
         face.position.set(SIGN.x, SIGN.y, z + side * 0.015);
 
-        if (side < 0)
+        const addSign = () =>
+{
+if (side < 0)
         {
             face.rotation.y = Math.PI;
         }
@@ -476,6 +498,8 @@ function buildSigns(group: Group)
                 bulb(SIGN.x + entry * (SIGN.w / 2 + 0.06), SIGN.y + y);
             }
         }
+};
+addSign();
     }
 
     group.add(mesh({ geo: bake(frames), material: 0x5A1420, x: 0, y: 0, z: 0, cast: true }));
@@ -515,7 +539,11 @@ function buildBar(group: Group)
 
     let count = 0;
 
-    for (const y of [0.9, 1.27, 1.77])
+    addStools();
+
+function addStools()
+{
+for (const y of [0.9, 1.27, 1.77])
     {
         for (let z = z0 + 0.2; z <= z1 - 0.2; z += 0.22)
         {
@@ -551,6 +579,7 @@ function buildBar(group: Group)
     }
 
     group.add(mesh({ geo: bakePainted(palms), material: new MeshLambertMaterial({ vertexColors: true }), x: 0, y: 0, z: 0, cast: true }));
+}
 }
 
 function guest({ index: i, hatless = false }: { index: number; hatless?: boolean })
@@ -623,7 +652,11 @@ function buildCrowd(group: Group)
     });
     // a waiter carrying a tray of champagne up and down along the windows, who stops to serve the player a glass
     const waiter = allYear(new Person(0x24476B, 'waiter'));
-    waiter.position.set(WAITER.x0, UPPER, WAITER.z);
+    return finishTray();
+
+function finishTray()
+{
+waiter.position.set(WAITER.x0, UPPER, WAITER.z);
     // the tray sits flat on the palm of the hand held out in front (the arm's turned to level, so the tray's turned back)
     const tray = new Group();
     tray.position.set(0, -0.33, 0.07);
@@ -644,7 +677,11 @@ function buildCrowd(group: Group)
     const glass = flute();
     const  his  = flute();
 
-    for (const item of [glass, his])
+    return finishFan();
+
+function finishFan()
+{
+for (const item of [glass, his])
     {
         item.g.visible = false;
         item.g.scale.setScalar(0.8 * 1.4);
@@ -669,6 +706,8 @@ function buildCrowd(group: Group)
     });
 
     return crowdState;
+}
+}
 }
 
 const WAITER = { x0: SALON.x0 + 2.4, x1: STALL.x0 - 1.1, z: SALON.side - 0.9 };
@@ -895,7 +934,9 @@ function updPour(color2: ReturnType<typeof buildCrowd>, dt: number)
     // walking off leaves the glasses with the waiter
     if (pour2.t > DRINK.done || Math.hypot(pp.x - vector.x, pp.z - vector.z) > AWAY)
     {
-        for (const group of [color2.glass, color2.his])
+        const placeGlass = () =>
+{
+for (const group of [color2.glass, color2.his])
         {
             group.g.visible = false;
             group.wine.scale.y = 1;
@@ -912,12 +953,18 @@ function updPour(color2: ReturnType<typeof buildCrowd>, dt: number)
         {
             drank(color2);
         }
+};
+placeGlass();
 
         return;
     }
 
     // face each other
-    if (!player.moving)
+    placeHis();
+
+function placeHis()
+{
+if (!player.moving)
     {
         let dh = Math.atan2(vector.x - pp.x, vector.z - pp.z) - player.h;
         dh = Math.atan2(Math.sin(dh), Math.cos(dh));
@@ -937,6 +984,7 @@ function updPour(color2: ReturnType<typeof buildCrowd>, dt: number)
     const  second = along({ color: color2, keys: WAITER_KEYS, time: pour2.t, who: color2.waiter, arm: color2.waiter.arms[1], other: me, level: his });
     holdGlass({ who: me, arm: me.arms[0], glass: color2.glass.g, foot: first.foot, tip: first.tip });
     holdGlass({ who: color2.waiter, arm: color2.waiter.arms[1], glass: color2.his.g, foot: second.foot, tip: second.tip });
+}
 
     if (!pour2.clinked && pour2.t >= DRINK.clink)
     {
@@ -1000,7 +1048,11 @@ export function updSalon(dt: number, point: XZ & { y: number }, all: boolean)
     scale2.clock += dt;
     scale2.roofK += ((inside ? 0 : 1) - scale2.roofK) * Math.min(1, dt * 8);
 
-    if (!inside && scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD)
+    placePoint2();
+
+function placePoint2()
+{
+if (!inside && scale2.roofK > UPD_SALON_SCALE2_ROOF_K_THRESHOLD)
     {
         scale2.roofK = 1;
     }
@@ -1023,6 +1075,7 @@ export function updSalon(dt: number, point: XZ & { y: number }, all: boolean)
         point2.w.scale.setScalar(0.08 + point2.t * 0.16);
         point2.m.opacity = 0.35 * Math.sin(Math.PI * point2.t) * scale2.roofK;
     }
+}
 
     for (const second of scale2.roof.foam)
     {
@@ -1051,7 +1104,11 @@ export function updSalon(dt: number, point: XZ & { y: number }, all: boolean)
 
 function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: number)
 {
-    for (const gm of color2.gamblers)
+    placeMachine22();
+
+function placeMachine22()
+{
+for (const gm of color2.gamblers)
     {
         const person    = gm.p;
         const  machine2 = gm.m;
@@ -1076,7 +1133,9 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
             gm.joy = win ? -1 : 0;
         }
 
-        if (machine2.spin > 0)
+        const placeMachine2 = () =>
+{
+if (machine2.spin > 0)
         {
             gm.t += dt;
             machine2.spin -= dt;
@@ -1109,7 +1168,10 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
         {
             person.arms[0].rotation.x = -0.4;
         }
+};
+placeMachine2();
     }
+}
 
     // one bartender polishes a glass, the other shakes cocktails now and then; the guests at the bar sip now and then
     const [polish, shake] = color2.bartenders;
@@ -1120,7 +1182,11 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
     polish.arms[1].rotation.x = -1.1;
     shake.arms[0].rotation.x = shake.arms[1].rotation.x = -2.0 + Math.sin(clock * 16) * 0.25 * (Math.sin(clock * 0.9) > 0 ? 1 : 0);
 
-    for (const drinker of color2.drinkers)
+    placeDrinker();
+
+function placeDrinker()
+{
+for (const drinker of color2.drinkers)
     {
         animPerson({ person: drinker.p, moving: false, dt, carrying: false });
 
@@ -1139,9 +1205,14 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
         drinker.p.arms[0].rotation.x = drinker.t < 0 ? -2.0 : -0.7;
         drinker.p.arms[1].rotation.x = -0.7;
     }
+}
 
     // the waiter walks up and down with the tray, pausing at each end, and stops for the player to offer a glass
-    const waiter2 = color2.waiter;
+    placeWAt();
+
+function placeWAt()
+{
+const waiter2 = color2.waiter;
     const  walk   = color2.walk;
     const  pp     = player.g.position;
     const  wAt    = waiterAt(color2);
@@ -1165,7 +1236,11 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
     color2.waiterSay.upd(dt);
     color2.hic.upd(dt);
 
-    if (color2.hicT > 0 && (color2.hicT -= dt) <= 0)
+    placeWaiter2();
+
+function placeWaiter2()
+{
+if (color2.hicT > 0 && (color2.hicT -= dt) <= 0)
     {
         color2.hic.say('Hic!');
     }
@@ -1201,6 +1276,7 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
     waiter2.rotation.y += turn * Math.min(1, dt * 6);
     waiter2.arms[0].rotation.x = -TRAY_ARM;
     waiter2.arms[0].rotation.z = 0;
+}
     waiter2.arms[1].rotation.x = -0.4;
 
     if (color2.pour)
@@ -1211,6 +1287,7 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
     // the fan by the tables claps along with a win
     animPerson({ person: color2.fan, moving: false, dt, carrying: false });
     color2.fanSay.upd(dt);
+}
 
     if (color2.clap > 0)
     {

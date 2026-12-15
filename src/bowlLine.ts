@@ -78,7 +78,11 @@ export const lineParts = apart(() =>
     const LEAN    = 0.35;
     const  winner = 0.56;
 
-    for (const scale2 of [-1, 1])
+    placeBowlLine();
+
+function placeBowlLine()
+{
+for (const scale2 of [-1, 1])
     {
         const first = box({ object: group3, color: STEEL, x: scale2 * (winner / 2 - 0.04), y: HOPPER_TOP / 2, z: 0, sx: 0.03, sy: HOPPER_TOP + 0.04, sz: winner });
         first.rotation.z = -scale2 * LEAN;
@@ -88,8 +92,13 @@ export const lineParts = apart(() =>
         box({ object: group3, color: BRASS, x: 0, y: HOPPER_TOP + 0.01, z: scale2 * (winner / 2 + 0.005), sx: winner + 0.04, sy: 0.02, sz: 0.03, shadow: false });
         box({ object: group3, color: STEEL_DARK, x: scale2 * 0.2, y: -0.29, z: 0, sx: 0.04, sy: 0.6, sz: 0.04 });
     }
+}
 
-    box({ object: group3, color: HOLE, x: 0, y: 0.01, z: 0, sx: winner - 0.22, sy: 0.01, sz: winner - 0.22, shadow: false });
+    addAddRim();
+
+function addAddRim()
+{
+box({ object: group3, color: HOLE, x: 0, y: 0.01, z: 0, sx: winner - 0.22, sy: 0.01, sz: winner - 0.22, shadow: false });
     waitBowls = [0, 1, 2].map(i =>
     {
         const mesh2 = newBowl({ mush: false });
@@ -114,7 +123,11 @@ export const lineParts = apart(() =>
 
     box({ object: group4, color: BRASS, x: -0.105, y: 0.42, z: -0.22, sx: 0.012, sy: 0.12, sz: 0.2, shadow: false });
     const lamp = mesh({ geo: G.sphere, material: 0x7CFF8A, x: 0.3, y: 0.73, z: 0.28, cast: false });
-    lamp.scale.setScalar(0.05);
+    addRim();
+
+function addRim()
+{
+lamp.scale.setScalar(0.05);
     group4.add(lamp);
     // (the flywheel painted red, a brass rim and hub, so it reads turning)
     wheel = new Group();
@@ -138,6 +151,7 @@ export const lineParts = apart(() =>
         const sp = box({ object: wheel, color: STEEL_DARK, x: -0.045, y: 0, z: 0, sx: 0.015, sy: 0.56, sz: 0.06, shadow: false });
         sp.rotation.x = (i * Math.PI) / 3;
     }
+}
 
     box({ object: group4, color: 0x1E2022, x: -0.17, y: 0.2, z: -0.12, sx: 0.05, sy: 0.42, sz: 0.07 });
     box({ object: group4, color: HOLE, x: -0.17, y: 0.085, z: -0.12, sx: 0.09, sy: 0.01, sz: 0.16, shadow: false });
@@ -152,6 +166,7 @@ export const lineParts = apart(() =>
         return { b: mesh2, mush, busy: false };
     }));
     group2.visible = false;
+}
 
     return group2;
 }, dice(0xB0371F));

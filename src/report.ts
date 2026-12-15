@@ -399,7 +399,11 @@ export function openReport(note = '')
     shot = world ? jpeg(world) : '';
     ui = '';
 
-    if (!shot)
+    applyOpened();
+
+function applyOpened()
+{
+if (!shot)
     {
         world = null;
     }
@@ -432,6 +436,7 @@ export function openReport(note = '')
         setKind('bug');
         text.value = note.slice(0, TEXT_MAX);
     }
+}
 
     (elementById('reportWhat') as HTMLDetailsElement).open = false; // What's sent starts folded
     win.hidden = false;
@@ -573,9 +578,13 @@ async function send()
 
     if (!note)
     {
-        warn.textContent = 'Write a few words first.';
+        const applyWarn = () =>
+{
+warn.textContent = 'Write a few words first.';
         warn.hidden = false;
         text.focus();
+};
+applyWarn();
 
         return;
     }
@@ -591,16 +600,33 @@ async function send()
     }
 
     const pic            = shotOn.checked && !!shot;
-    const  opened        = opens;
-    const report: Report = {
+    const { opened, report } = makeOpened();
+
+function makeOpened()
+{
+const  opened        = opens;
+    const report = makeReport();
+
+function makeReport()
+{
+const report: Report = {
         id:     newId(), kind, text:   note.slice(0, TEXT_MAX), build:  __BUILD__, device: device(),
         errors: JSON.stringify(recentErrors), keep:   KEEP_DAYS,
         ...(stateOn.checked ? { live: live(), save: saveNow() } : {}),
         ...(pic ? { shot } : {}),
     };
-    text.value = '';
+    applyText();
+
+function applyText()
+{
+text.value = '';
     closeReport();
     celebrate(kind);
+}
+return report;
+}
+return { opened, report };
+}
 
     // the picture as the player saw it may still be being made
     if (pic)
@@ -616,7 +642,11 @@ async function send()
     // sent, the moment above says so; it only needs words when it didn't go
     const how = await sendSpaced(report);
 
-    if (how === 'refused')
+    applyReport();
+
+function applyReport()
+{
+if (how === 'refused')
     {
         toast("Couldn't send it just now. Try again later", 'report', 2600);
     }
@@ -625,6 +655,7 @@ async function send()
         writeQueue([...readQueue(), report]);
         toast("Thanks! It'll send when you're back online", 'report', 2600);
     }
+}
 }
 
 // Call every frame: tells a returning player once that they can report from the menu (when nothing's open over it).
@@ -673,7 +704,11 @@ export function initReports()
         }
     });
 
-    for (const second of kinds)
+    applyClick();
+
+function applyClick()
+{
+for (const second of kinds)
     {
         second.addEventListener('click', () => setKind(second.dataset.kind as Report['kind']));
     }
@@ -720,4 +755,5 @@ export function initReports()
     });
     setKind('bug');
     showRow();
+}
 }

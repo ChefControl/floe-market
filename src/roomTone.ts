@@ -183,13 +183,17 @@ function spin(machine: number, factor: number)
         return;
     }
 
-    const audio              = context;
+    const activeAudio = context;
+applyAudio();
+
+function applyAudio()
+{
     const  { at: from, len } = SPINS[factor];
-    const  currentTime2      = audio.currentTime;
-    const src                = audio.createBufferSource();
-    const  lp                = audio.createBiquadFilter();
-    const  gain2             = audio.createGain();
-    const  pan               = audio.createStereoPanner();
+    const  currentTime2      = activeAudio.currentTime;
+    const src                = activeAudio.createBufferSource();
+    const  lp                = activeAudio.createBiquadFilter();
+    const  gain2             = activeAudio.createGain();
+    const  pan               = activeAudio.createStereoPanner();
     src.buffer = slots;
     lp.type = 'lowpass';
     lp.frequency.value = 6000;
@@ -202,6 +206,7 @@ function spin(machine: number, factor: number)
     pan.connect(buses.amb);
     src.start(currentTime2, from, len + FADE);
     src.onended = () => pan.disconnect();
+}
 }
 
 onGuestPull.push(spin);

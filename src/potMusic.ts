@@ -146,7 +146,11 @@ const rush: PotStyle = {
             return -0.7;
         };
 
-        if (scale === 0)
+        applyGloop();
+
+function applyGloop()
+{
+if (scale === 0)
         {
             gloop({ model: low, time, distance: 0.3 });
         }
@@ -188,8 +192,13 @@ const rush: PotStyle = {
         {
             taiko(time, 0.1);
         }
+}
 
-        if (scale === PLAY_SCALE_VALUE || scale === PLAY_SCALE_VALUE_5)
+        applyGrit();
+
+function applyGrit()
+{
+if (scale === PLAY_SCALE_VALUE || scale === PLAY_SCALE_VALUE_5)
         {
             splat(time);
         }
@@ -218,6 +227,7 @@ const rush: PotStyle = {
                 blub(model + 12, time + 60 / 132 / 4, 0.022);
             }
         }
+}
 
         // bubbles here and there, on the chord's notes
         if (scale % 2 === 0 && hash(i) < PLAY_THRESHOLD)
@@ -253,14 +263,18 @@ function mix()
     const  room = audio.createGain();
     const  send = audio.createGain();
     const  verb = audio.createConvolver();
-    level = audio.createGain();
+    const output = level = audio.createGain();
     level.gain.value = 0;
     level.connect(buses.music);
     const count = Math.floor(audio.sampleRate * 1.6);
     const  ir   = audio.createBuffer(2, count, audio.sampleRate);
     let seed    = 7;
 
-    for (let ch = 0; ch < 2; ch++)
+    applyConnect();
+
+function applyConnect()
+{
+for (let ch = 0; ch < 2; ch++)
     {
         const values = ir.getChannelData(ch);
 
@@ -273,12 +287,13 @@ function mix()
 
     verb.buffer = ir;
     send.gain.value = 0.2;
-    dry.connect(level);
+    dry.connect(output);
     room.connect(dry);
     room.connect(send);
     send.connect(verb);
-    verb.connect(level);
+    verb.connect(output);
     playInto(dry, room);
+}
 }
 
 // Where the cue is: playing (or fading out, till `until`), the step it's on and when the next is due.

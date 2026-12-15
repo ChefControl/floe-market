@@ -104,7 +104,11 @@ function house({ at, width, depth: distance, height, look, into }: { at: Matrix4
 
     body.box({ width: width + 0.75, height: 0.12, depth: distance + 0.55, colour: FASCIA, x: 0, y: height + 0.02, z: 0 });
 
-    for (const scale2 of [-1, 1])
+    applyBox();
+
+function applyBox()
+{
+for (const scale2 of [-1, 1])
     {
         const nx  = scale2 * Math.sin(angle);
         const  ny = Math.cos(angle);
@@ -132,7 +136,11 @@ function house({ at, width, depth: distance, height, look, into }: { at: Matrix4
     // the door, its frame and hood, and the step
     body.box({ width: 0.08, height: 1.75, depth: 0.95, colour: look.door, x: x0 - 0.03, y: 0.88, z: 0 });
 
-    for (const scale3 of [-1, 1])
+    applyPane();
+
+function applyPane()
+{
+for (const scale3 of [-1, 1])
     {
         body.box({ width: 0.09, height: 1.86, depth: 0.09, colour: TRIM, x: x0 - 0.04, y: 0.93, z: scale3 * 0.52 });
     }
@@ -181,6 +189,8 @@ function house({ at, width, depth: distance, height, look, into }: { at: Matrix4
         }
     }
 }
+}
+}
 
 export function village(pine: (x: number, z: number, size: number) => void)
 {
@@ -188,7 +198,11 @@ export function village(pine: (x: number, z: number, size: number) => void)
     const body  = new Paint();
     const  into = { body, glow: new Paint(), snow: new Paint(), fence: body };
     const turn  = new Quaternion();
-    const  up   = new Vector3(0, 1, 0);
+    applyOne();
+
+function applyOne()
+{
+const  up   = new Vector3(0, 1, 0);
     const  one  = new Vector3(1, 1, 1);
     // [z along the lane, which side (-1 west, facing east; 1 east, facing west), w, d, h, look]
     const HOUSES: [number, -1 | 1, number, number, number, number][] = [
@@ -225,7 +239,11 @@ export function village(pine: (x: number, z: number, size: number) => void)
         const  height2   = 3.4;
         const  rise      = 2.4;
         const  span      = distance2 / 2 + 0.35;
-        const  angle     = Math.atan2(rise, span);
+        const applyApplySlope = () =>
+{
+const applySlope = () =>
+{
+const  angle     = Math.atan2(rise, span);
         const  slope     = Math.hypot(span, rise);
         // (the chapel's ridge runs east and west: along its own x)
         body.box({ width: width2, height: height2, depth: distance2, colour: C.paper, x: 0, y: height2 / 2, z: 0 });
@@ -263,6 +281,8 @@ export function village(pine: (x: number, z: number, size: number) => void)
                 glow.box({ width: 0.56, height: 1.5, depth: 0.07, colour: 0xFFD98A, x, y: 1.75, z: scale3 * (distance2 / 2 + 0.035) });
             }
         }
+};
+applySlope();
 
         // the tower at its west end (towards her path), the door in its foot, a spire
         const tx  = -width2 / 2 - 0.9;
@@ -291,7 +311,10 @@ export function village(pine: (x: number, z: number, size: number) => void)
             const  [bx, bz] = c4[(i + 1) % 4];
             body.tri(C.slate, [tx + ax, sy, az], [tx, sy + sh, 0], [tx + bx, sy, bz]);
         }
+};
+applyApplySlope();
     }
+}
 
     // the lane, and her path carried on to it: packed snow, then earth, like her path
     const lane: number[] = [];
@@ -311,7 +334,11 @@ export function village(pine: (x: number, z: number, size: number) => void)
 
     const along: [number, number][] = [];
 
-    for (let z = LANE.z0; z <= LANE.z1; z += 1)
+    return finishLaneGeo();
+
+function finishLaneGeo()
+{
+for (let z = LANE.z0; z <= LANE.z1; z += 1)
     {
         along.push([laneX(z), z]);
     }
@@ -337,4 +364,5 @@ export function village(pine: (x: number, z: number, size: number) => void)
     );
 
     return group;
+}
 }

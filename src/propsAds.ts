@@ -184,7 +184,11 @@ export function radioSet()
         fine.add({ geo: tube({ top: 0.0045, bottom: 0.0045, height: half * 2, sides: 5 }), color: CHROME, x: sx, y: cy + dy, z: 0.136, rot: [0, 0, Math.PI / 2] });
     }
 
-    for (const x of [0.056, 0.179])
+    addPlace();
+
+function addPlace()
+{
+for (const x of [0.056, 0.179])
     {
         knob({ build: fine, color: 0x5B3424, x, y: cy - 0.066, z: fz, radius: 0.032 });
     }
@@ -209,6 +213,7 @@ export function radioSet()
     }
 
     fine.add({ geo: K.ball, color: 0xB8C4CC, ...positionAt(place(0.5)), rot: null, scale: 0.014 });
+}
 
     return { b: build, fine };
 }
@@ -235,7 +240,11 @@ export function bigPhone()
     // the cradle: a tray under the phone with a lip front and back
     build.add({ geo: rbox({ width: 0.42, height: 0.03, depth: 0.1, radius: 0.012 }), color: stand, x: 0, y: 0.56, z: 0 });
 
-    for (const scale2 of [-1, 1])
+    addFine5();
+
+function addFine5()
+{
+for (const scale2 of [-1, 1])
     {
         build.add({ geo: rbox({ width: 0.36, height: 0.06, depth: 0.016, radius: 0.006 }), color: stand, x: 0, y: 0.585, z: scale2 * 0.04 });
     }
@@ -257,6 +266,7 @@ export function bigPhone()
     {
         fine.add({ geo: tube({ top: 0.025, bottom: 0.025, height: 0.012, sides: 12 }), color: RUBBER, x, y, z: -0.047, rot: [Math.PI / 2, 0, 0] });
     }
+}
 
     return { b: build, fine };
 }
@@ -280,7 +290,11 @@ export function billboardFrame()
         }
     }
 
-    for (const y of [cy - 0.4, cy, cy + 0.4])
+    addFine4();
+
+function addFine4()
+{
+for (const y of [cy - 0.4, cy, cy + 0.4])
     {
         for (const x of [-1.38, 1.38])
         {
@@ -304,6 +318,7 @@ export function billboardFrame()
         build.add({ geo: rbox({ width: 0.22, height: 0.07, depth: 0.14, radius: 0.025 }), color: NAVY, x: scale2 * 0.7, y: 2.85, z: 0.22, rot: [0.5, 0, 0] });
         fine.add({ geo: rbox({ width: 0.17, height: 0.01, depth: 0.09, radius: 0.004 }), color: 0xFFF4D0, ...positionAt(moved([0, -0.036, 0], [scale2 * 0.7, 2.85, 0.22], [0.5, 0, 0])), rot: [0.5, 0, 0] });
     }
+}
 
     // a cross of timbers between the posts
     rod({ build, radius: 0.03, color: shade(wood, 0.9), v3: [-1.12, 0.25, -0.13], z: [1.12, 1.2, -0.13] });
@@ -337,7 +352,11 @@ export function newsBox()
     fine.add({ geo: tube({ top: 0.012, bottom: 0.012, height: 0.44, sides: 8 }), color: CHROME, x: 0, y: 0.945, z: 0.245, rot: [0, 0, Math.PI / 2] });
     fine.add({ geo: tube({ top: 0.012, bottom: 0.012, height: 0.16, sides: 8 }), color: CHROME, x: 0, y: 0.36, z: 0.268, rot: [0, 0, Math.PI / 2] });
 
-    for (const scale2 of [-1, 1])
+    addFine3();
+
+function addFine3()
+{
+for (const scale2 of [-1, 1])
     {
         fine.add({ geo: rbox({ width: 0.02, height: 0.02, depth: 0.04, radius: 0.006 }), color: CHROME, x: scale2 * 0.07, y: 0.36, z: 0.25 });
     }
@@ -353,6 +372,7 @@ export function newsBox()
             build.add({ geo: rbox({ width: 0.08, height: 0.015, depth: 0.08, radius: 0.006 }), color: SLATE, x, y: 0.0075, z });
         }
     }
+}
 
     build.add({ geo: rbox({ width: 0.42, height: 0.06, depth: 0.32, radius: 0.02 }), color: CREAM, x: 0, y: 1.03, z: 0.02 });
     fine.add({ geo: rbox({ width: 0.1, height: 0.012, depth: 0.06, radius: 0.004 }), color: CHROME, x: 0.1, y: 1.066, z: 0.05 });
@@ -435,7 +455,11 @@ export function aFrame()
     const  wood  = 0x8A5A3B;
     const  chalk = 0x2D3B36;
 
-    for (const scale2 of [-1, 1])
+    addBoard();
+
+function addBoard()
+{
+for (const scale2 of [-1, 1])
     {
         const board = new Build();
         const  bits = new Build();
@@ -464,6 +488,7 @@ export function aFrame()
         put({ build, sub: board, x: 0, y: 0.52, z: scale2 * 0.14, rx: -scale2 * 0.2 });
         put({ build: fine, sub: bits, x: 0, y: 0.52, z: scale2 * 0.14, rx: -scale2 * 0.2 });
     }
+}
 
     build.add({ geo: tube({ top: 0.022, bottom: 0.022, height: 0.74, sides: 8 }), color: shade(wood, 0.75), x: 0, y: 1.03, z: 0, rot: [0, 0, Math.PI / 2] });
 
@@ -516,7 +541,11 @@ export function ringStand(legs: { at: V3; rot: V3 }[])
     const  fine  = new Build();
     const  metal = SLATE;
 
-    for (const { at, rot } of legs)
+    addFine2();
+
+function addFine2()
+{
+for (const { at, rot } of legs)
     {
         build.add({ geo: tube({ top: 0.013, bottom: 0.016, height: 0.64, sides: 6 }), color: metal, x: at[0], y: at[1], z: at[2], rot });
         fine.add({ geo: K.dome, color: RUBBER, ...positionAt(moved([0, -0.32, 0], at, rot)), rot: null, scale: [0.03, 0.02, 0.03] });
@@ -540,6 +569,7 @@ export function ringStand(legs: { at: V3; rot: V3 }[])
     {
         fine.add({ geo: rbox({ width: 0.15, height: 0.022, depth: 0.03, radius: 0.008 }), color: metal, x: 0, y, z: 0 });
     }
+}
 
     fine.add({ geo: rbox({ width: 0.13, height: 0.24, depth: 0.015, radius: 0.008 }), color: INK, x: 0, y: 1.5, z: 0 });
     fine.add({ geo: rbox({ width: 0.112, height: 0.21, depth: 0.003, radius: 0.0015 }), color: GLASS, x: 0, y: 1.5, z: -0.008 });
@@ -567,7 +597,11 @@ export function criticTable()
     fine.add({ geo: tube({ top: 0.13, bottom: 0.1, height: 0.02, sides: 16 }), color: 0xFFFFFF, x: 0.25, y: 0.775, z: 0.12 });
     fine.add({ geo: RIM, color: 0xD5E2EA, x: 0.25, y: 0.785, z: 0.12, rot: [Math.PI / 2, 0, 0], scale: 0.118 });
 
-    for (const [x, z, color2] of [[0.22, 0.12, 0xFF8A5C], [0.3, 0.13, 0xD8394B]] as const)
+    addFine();
+
+function addFine()
+{
+for (const [x, z, color2] of [[0.22, 0.12, 0xFF8A5C], [0.3, 0.13, 0xD8394B]] as const)
     {
         fine.add({ geo: rbox({ width: 0.06, height: 0.026, depth: 0.04, radius: 0.012 }), color: 0xFFFDF5, x, y: 0.798, z });
         fine.add({ geo: rbox({ width: 0.075, height: 0.014, depth: 0.05, radius: 0.006 }), color: color2, x, y: 0.817, z });
@@ -590,6 +624,7 @@ export function criticTable()
     {
         fine.add({ geo: RIM, color: SLATE, x: 0.045, y: 0.786, z: -0.25 + i * 0.03, rot: [0, Math.PI / 2, 0], scale: 0.012 });
     }
+}
 
     fine.add({ geo: tube({ top: 0.007, bottom: 0.007, height: 0.15, sides: 6 }), color: NAVY, x: 0.24, y: 0.775, z: -0.14, rot: [Math.PI / 2, 0, 0.5] });
 
@@ -762,7 +797,11 @@ export function guidePedestal(star: Shape)
     const  book = new Build();
     const  bits = new Build();
 
-    for (const scale2 of [-1, 1])
+    addEmblem();
+
+function addEmblem()
+{
+for (const scale2 of [-1, 1])
     {
         book.add({ geo: rbox({ width: 0.32, height: 0.014, depth: 0.42, radius: 0.005 }), color: red, x: 0, y: scale2 * 0.028, z: 0 });
     }
@@ -776,6 +815,7 @@ export function guidePedestal(star: Shape)
     bits.add({ geo: rbox({ width: 0.025, height: 0.12, depth: 0.004, radius: 0.002 }), color: GOLD, x: 0.06, y: -0.04, z: 0.213 });
     put({ build, sub: book, x: 0, y: 1.03, z: 0, rx: -0.2 });
     put({ build: fine, sub: bits, x: 0, y: 1.03, z: 0, rx: -0.2 });
+}
 
     return { b: build, fine };
 }
@@ -927,7 +967,11 @@ const OWN: Record<string, (context: Ctx) => void> = {
     // 🎵 A quaver: a round head, its stem and flag, outlined in white so it reads over anything.
     '🎵': context =>
     {
-        const note = () =>
+        drawNote();
+
+function drawNote()
+{
+const note = () =>
         {
             context.moveTo(-6, 26);
             context.ellipse(-18, 26, 16, 11, -0.4, 0, TAU);
@@ -948,6 +992,7 @@ const OWN: Record<string, (context: Ctx) => void> = {
         context.fill();
         context.strokeStyle = '#23384A';
         context.lineWidth = 8;
+}
         context.beginPath();
         context.moveTo(-6, 24);
         context.lineTo(-6, -40);

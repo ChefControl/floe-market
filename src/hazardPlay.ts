@@ -236,25 +236,31 @@ window.addEventListener('keydown', event =>
         return;
     }
 
-    if (dir)
+    const activeRun = run;
+addEvent();
+
+function addEvent()
+{
+if (dir)
     {
         held.add(event.code);
     }
 
     if (slot >= 0)
     {
-        startServe(run, slot);
+        startServe(activeRun, slot);
     }
 
     if (event.code === 'KeyF')
     {
-        shove(run);
+        shove(activeRun);
     }
 
     if (event.code === 'KeyR')
     {
-        reload(run);
+        reload(activeRun);
     }
+}
 });
 window.addEventListener('keyup', event =>
 {
@@ -461,7 +467,11 @@ function draw(run2: Run)
     const { s, ox, oy, cw, ch } = fit();
     const  dpr                  = window.devicePixelRatio || 1;
 
-    if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr))
+    drawCtx3();
+
+function drawCtx3()
+{
+if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr))
     {
         canvas.width = Math.round(cw * dpr);
         canvas.height = Math.round(ch * dpr);
@@ -510,13 +520,22 @@ function draw(run2: Run)
         const color2 = chooseColor2();
         disc({ x: z.x, y: z.y, radius: z.r, fill: color2 });
     }
+}
 
-    for (const garnishe of run2.garnishes)
+    drawDrawCtx4();
+
+function drawDrawCtx4()
+{
+for (const garnishe of run2.garnishes)
     {
         emoji({ label: '🌿', x: garnishe.x, y: garnishe.y, size: 26 });
     }
 
-    for (const z of run2.zombies)
+    drawCtx4();
+
+function drawCtx4()
+{
+for (const z of run2.zombies)
     {
     // shadow, then the coat's ring at the feet (and how full a building taste's ring is)
         ctx.beginPath();
@@ -558,7 +577,9 @@ function draw(run2: Run)
         const body = chooseBody();
         disc({ x: z.x, y: z.y, radius: z.r, fill: body });
 
-        if (z.burnT > 0)
+        const drawCtx = () =>
+{
+if (z.burnT > 0)
         {
             ring({ x: z.x, y: z.y, radius: z.r - 2, stroke: '#e0702a', width: 3 });
         }
@@ -598,7 +619,10 @@ function draw(run2: Run)
             ctx.fillStyle = '#c93f25';
             ctx.fillRect(z.x - z.r, z.y + z.r + 6, z.r * 2 * Math.max(0, z.hp / z.maxHp), 4);
         }
+};
+drawCtx();
     }
+}
 
     for (const sh of run2.shots)
     {
@@ -614,6 +638,7 @@ function draw(run2: Run)
         ring({ x: th.x, y: th.y, radius: DISHES[th.dish].r, stroke: 'rgba(255,195,74,.6)', width: 2 });
         emoji({ label: DISHES[th.dish].emoji, x, y, size: 28 });
     }
+}
 
     const point = run2.player;
     disc({ x: point.x, y: point.y, radius: 20, fill: '#ffffff' });
@@ -624,7 +649,11 @@ function draw(run2: Run)
         serveTicket(run2);
     }
 
-    if (run2.serving?.ready)
+    drawCtx2();
+
+function drawCtx2()
+{
+if (run2.serving?.ready)
     {
         ring({ x: aim.x, y: aim.y, radius: DISHES[run2.loadout.dishes[run2.serving.slot]].r, stroke: '#ffc34a', width: 3 });
         disc({ x: aim.x, y: aim.y, radius: 4, fill: '#ffc34a' });
@@ -649,6 +678,7 @@ function draw(run2: Run)
         ctx.fillText(st.text, 0, 1);
         ctx.restore();
     }
+}
 }
 
 // The recipe ticket over the chef while a dish's code goes in: done steps filled, a slip smudges it.

@@ -162,7 +162,11 @@ export function hideAbove(): () => void
     const  dt = Math.min(0.1, (now - drawnAt) / 1000);
     drawnAt = now;
 
-    for (const callback of beforeDrawing)
+    addKids();
+
+function addKids()
+{
+for (const callback of beforeDrawing)
     {
         callback(dt);
     }
@@ -190,6 +194,7 @@ export function hideAbove(): () => void
             hidden.push(kid);
         }
     }
+}
 
     last = hidden.length;
 
@@ -242,7 +247,11 @@ function fitShadows()
     let  y0 = Infinity;
     let  y1 = -Infinity;
 
-    for (const height of LEVELS)
+    applyRay();
+
+function applyRay()
+{
+for (const height of LEVELS)
     {
         for (const [progress, value] of CORNERS)
         {
@@ -259,6 +268,7 @@ function fitShadows()
             y1 = Math.max(y1, py);
         }
     }
+}
 
     // (in half-metre steps, so it isn't remade every frame as the camera eases)
     const snap   = ({ value2, up }: { value2: number; up: boolean }) => Math.max(-MOST, Math.min(MOST, (up ? Math.ceil : Math.floor)(value2 / STEP) * STEP));

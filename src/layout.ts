@@ -303,7 +303,11 @@ export function groundY({ point, down = false }: { point: XZ; down?: boolean })
 
     const house = inside(housePath(), point) || inside(YARD, point);
 
-    if (stage.n === 1)
+    return finishInside();
+
+function finishInside()
+{
+if (stage.n === 1)
     {
         return inside(DECK, point) || house ? FY : 0;
     }
@@ -327,6 +331,7 @@ export function groundY({ point, down = false }: { point: XZ; down?: boolean })
     }
 
     return inside(PATH, point) ? PATH.y : 0;
+}
 }
 
 export const inHall = (point: XZ) =>

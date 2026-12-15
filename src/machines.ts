@@ -69,7 +69,15 @@ export function buildTurret(): Turret
     head.add(lowHead);
 
     // the yoke, and the barrel between its arms
-    for (const scale2 of [-1, 1])
+    addAddBarrel();
+
+function addAddBarrel()
+{
+addBarrel();
+
+function addBarrel()
+{
+for (const scale2 of [-1, 1])
     {
         lowHead.add(mesh({ geo: new BoxGeometry(0.05, 0.28, 0.22), material: DARK, x: scale2 * 0.13, y: -0.04, z: 0, cast: true }));
     }
@@ -98,6 +106,7 @@ export function buildTurret(): Turret
         barb.rotation.set(-Math.PI / 2, 0, scale3 * 0.6);
         lowDart.add(barb);
     }
+}
 
     // a reel of rope on the side, for reeling the catch in
     const reel = mesh({ geo: new CylinderGeometry(0.13, 0.13, 0.1, 16), material: DARK, x: 0.22, y: 0.02, z: -0.05, cast: true });
@@ -114,8 +123,13 @@ export function buildTurret(): Turret
         grip.rotation.x = 0.5;
         lowHead.add(grip);
     }
+}
 
-    const parts = quietly(() =>
+    return finishPose();
+
+function finishPose(): Turret
+{
+const parts = quietly(() =>
     {
         const high   = turretBase().mesh();
         const  point = turretHead();
@@ -222,10 +236,16 @@ export function buildTurret(): Turret
                 return false;
             }
 
-            if (other === null)
+            return finishDart();
+
+function finishDart(): boolean
+{
+if (other === null)
             {
                 // on its way out, fast at first, the rope whipping after it
-                aim(hit, 1);
+                const placeScale5 = () =>
+{
+aim(hit, 1);
                 pose();
                 const scale5 = time / REACH;
                 const  far   = 1 - (1 - scale5) ** 1.6;
@@ -237,6 +257,8 @@ export function buildTurret(): Turret
                     sag: sagOf(span * far, 0.05 * span * far * (1 - scale5)), wave: 0.11 * (1 - scale5) * Math.min(1, far * 3), waves: 2, phase: time * 55, floor: lineFloor,
                 } });
                 held = false;
+};
+placeScale5();
 
                 return true;
             }
@@ -244,7 +266,9 @@ export function buildTurret(): Turret
             if (time < lets)
             {
                 // struck: the rope's taut, twanging as it takes the fish's weight, and the barrel follows the fish up
-                aim(hit, 0.5);
+                const placeSince = () =>
+{
+aim(hit, 0.5);
                 pose();
                 to.subVectors(hit, muzzle).normalize();
                 dart.position.copy(hit);
@@ -259,6 +283,8 @@ export function buildTurret(): Turret
                 const since = time - REACH;
                 lay({ geometry: rope, from: world(tail.copy(muzzle)), to: world(to.copy(hit)), hang: { wave: 0.08 * Math.exp(-since / 0.07) * Math.cos(since * 75), phase: -Math.PI / 2 } });
                 let0.copy(hit);
+};
+placeSince();
 
                 return true;
             }
@@ -279,6 +305,7 @@ export function buildTurret(): Turret
             } });
 
             return true;
+}
         },
         done()
         {
@@ -332,6 +359,7 @@ export function buildTurret(): Turret
         },
     };
 }
+}
 
 export function buildNet()
 {
@@ -345,7 +373,11 @@ export function buildNet()
     const low = quietly(() => new Group());
     group.add(low);
 
-    for (const scale2 of [-1, 1])
+    addLow();
+
+function addLow()
+{
+for (const scale2 of [-1, 1])
     {
         const pole = mesh({ geo: G.cyl, material: 0x7A5236, x: scale2 * (winner / 2 + 0.05), y: 0.55, z: 0, cast: true });
         pole.scale.set(0.09, 2.1, 0.09);
@@ -356,9 +388,14 @@ export function buildNet()
         buoy.scale.setScalar(0.16);
         low.add(buoy);
     }
+}
 
     // the net: a diamond mesh of rope, sagging in the middle and bellying out a little with the current
-    const netTex = canvasTex(256, 96, (context, width, height) =>
+    drawPos();
+
+function drawPos()
+{
+const netTex = canvasTex(256, 96, (context, width, height) =>
     {
         context.clearRect(0, 0, width, height);
         context.strokeStyle = '#F4F6F8';
@@ -408,6 +445,7 @@ export function buildNet()
         cork.rotation.z = Math.PI / 2;
         low.add(cork);
     }
+}
 
     quietly(() =>
     {

@@ -72,7 +72,15 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
     const width     = BEACH.x1 - BEACH.x0;
     const  distance = BEACH.z1 - BEACH.z0;
 
-    const CW       = 64;
+    return finishGeo();
+
+function finishGeo()
+{
+applyCutData();
+
+function applyCutData()
+{
+const CW       = 64;
     const  CH      = 256;
     const  cutData = new Uint8Array(CW * CH * 4);
 
@@ -97,6 +105,7 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
         mat.alphaTest = CUT;
         mesh.material = mat;
     }
+}
 
     // the beach's High picture carries on north in the soft sand (its ripples and grains at the same size)
     const picture = (hi.material as MeshLambertMaterial).map!;
@@ -109,7 +118,11 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
     const  uv: number[]  = [];
     const inBeach        = (x: number, z: number) => x > BEACH.x0 && x < BEACH.x1 && z > BEACH.z0 && z < BEACH.z1;
 
-    const corner = (x: number, z: number) =>
+    addCorner();
+
+function addCorner()
+{
+const corner = (x: number, z: number) =>
     {
         pos.push(x, 0, z);
         col.push(1, 1, 1, sand(x, z));
@@ -141,6 +154,7 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
             }
         }
     }
+}
 
     const geo = new BufferGeometry();
     geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
@@ -150,7 +164,11 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
     const mat  = new MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
     const soft = new Mesh(geo, mat);
 
-    soft.position.y = 0.0035;
+    return finishLook();
+
+function finishLook()
+{
+soft.position.y = 0.0035;
     soft.renderOrder = -1;
     soft.receiveShadow = true;
 
@@ -173,7 +191,15 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
     const  WH      = 1024;
     const  wetData = new Uint8Array(WW * WH * 4);
 
-    for (let row = 0; row < WH; row++)
+    const { wetMat, wet } = makeWet();
+
+function makeWet()
+{
+applyWetSand();
+
+function applyWetSand()
+{
+for (let row = 0; row < WH; row++)
     {
     // (rows from the south end up, as above)
         const z      = BEACH.shore - (row + 0.5) / WH * wetLen;
@@ -191,6 +217,7 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
             wetData[i + 3] = Math.round(first2 * 255);
         }
     }
+}
 
     const wetTex = smoothed(new DataTexture(wetData, WW, WH, RGBAFormat));
     wetTex.colorSpace = SRGBColorSpace;
@@ -202,10 +229,20 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
     wet.renderOrder = -0.5;
     wet.receiveShadow = true;
     wetStrip.visible = false;
+return { wetMat, wet };
+}
 
-    const blades: number[] = [];
+    return finishGrassGeo();
 
-    for (let i = 0; highBuilt && i < SAND_EDGE_BLADES_COUNT; i++)
+function finishGrassGeo()
+{
+const blades: number[] = [];
+
+    addRoll();
+
+function addRoll()
+{
+for (let i = 0; highBuilt && i < SAND_EDGE_BLADES_COUNT; i++)
     {
         const z       = NORTH + 4 + roll() * (BEACH.z1 - NORTH - 5);
         const  x      = edgeX(z) + (roll() - 0.3) * 1.1;
@@ -232,6 +269,7 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
             blades.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, height, tz, bx + px, 0, bz + pz, bx - px, 0, bz - pz, tx, height, tz);
         }
     }
+}
 
     const grassGeo = new BufferGeometry();
     grassGeo.setAttribute('position', new Float32BufferAttribute(blades, 3));
@@ -269,4 +307,7 @@ export function sandEdge(lo: Mesh, hi: Mesh, wetStrip: Mesh)
     onBlend(thaw);
 
     return group;
+}
+}
+}
 }

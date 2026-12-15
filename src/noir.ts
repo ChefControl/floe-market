@@ -43,7 +43,11 @@ function mix()
     room = audio.createGain();
     room.connect(plain);
     const verb  = audio.createConvolver();
-    const  send = audio.createGain();
+    applySend();
+
+function applySend()
+{
+const  send = audio.createGain();
     verb.buffer = impulse(2.8, 2.2);
     send.gain.value = 0.24;
     room.connect(send);
@@ -59,6 +63,7 @@ function mix()
     }
 
     reed = audio.createPeriodicWave(re, im);
+}
 }
 
 function impulse(secs: number, decay: number)
@@ -193,7 +198,11 @@ export function playNoir(i: number, time: number)
     const at      = scale % 2 ? time + (NOIR.swing - 0.5) * 2 * st : time;
     const beat    = scale % 2 ? -1 : scale / 2;
 
-    if (beat >= 0)
+    applyKeys();
+
+function applyKeys()
+{
+if (beat >= 0)
     {
         upright({ model: bassLine({bar, bridge})[beat], time: at, distance: st * 1.7, value2: 0.19 });
     }
@@ -237,6 +246,7 @@ export function playNoir(i: number, time: number)
         swirl(at, st * 3.5, 0.013);
         brush(at, 0.024);
     }
+}
 
     if (scale === 2 || scale === PLAY_NOIR_SCALE_VALUE)
     {

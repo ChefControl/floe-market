@@ -38,7 +38,11 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
         const  cw    = width / count;
         const  ch    = height / model;
 
-        for (let i = 0; i < count; i++)
+        drawFillStyle();
+
+function drawFillStyle()
+{
+for (let i = 0; i < count; i++)
         {
             for (let j = 0; j < model; j++)
             {
@@ -55,6 +59,7 @@ export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
                 }
             }
         }
+}
 
         context.strokeStyle = 'rgba(90,55,25,.4)';
         context.lineWidth = 2;

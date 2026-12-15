@@ -52,7 +52,11 @@ function nextGift(i: number): Gift | null
     let  radius    = -1;
     let  bestScore = Infinity;
 
-    for (let ci = 0; ci < COLS.length; ci++)
+    applyHeart();
+
+function applyHeart()
+{
+for (let ci = 0; ci < COLS.length; ci++)
     {
         for (let ri = 0; ri < ROWS.length; ri++)
         {
@@ -67,6 +71,7 @@ function nextGift(i: number): Gift | null
             }
         }
     }
+}
 
     if (color < 0)
     {
@@ -229,7 +234,11 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
     }
 
     // a full pile only needs baking again to fold the last one to pop in back into it
-    if (silent || !added)
+    addGifts();
+
+function addGifts()
+{
+if (silent || !added)
     {
         if (silent || folding)
         {
@@ -269,6 +278,7 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
         scene.add(newest);
         popIn(newest);
     }
+}
 
     if (!silent)
     {

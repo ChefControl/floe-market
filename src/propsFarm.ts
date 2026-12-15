@@ -202,7 +202,11 @@ export function farmhouse()
     const rows = 7;
     const  ph  = (height - 0.2) / rows;
 
-    for (let row = 0; row < rows; row++)
+    addFarmhouse();
+
+function addFarmhouse()
+{
+for (let row = 0; row < rows; row++)
     {
         const y = 0.1 + ph * (row + 0.5);
 
@@ -212,9 +216,14 @@ export function farmhouse()
             build.add({ geo: rbox({ width: 0.07, height: ph - 0.025, depth: distance - 0.1, radius: 0.02 }), color: CREAM, x: scale2 * (winner / 2 - 0.035), y, z: 0 });
         }
     }
+}
 
     // the frame
-    for (const [x, z] of [[-2.1, -1.5], [2.1, -1.5], [-2.1, 1.5], [2.1, 1.5]])
+    addWindow();
+
+function addWindow()
+{
+for (const [x, z] of [[-2.1, -1.5], [2.1, -1.5], [-2.1, 1.5], [2.1, 1.5]])
     {
         build.add({ geo: rbox({ width: 0.18, height, depth: 0.18, radius: 0.04 }), color: TIMBER, x, y: height / 2, z });
     }
@@ -253,6 +262,7 @@ export function farmhouse()
     // paper windows: one on the south wall, one on the east
     window({ build, x: -0.15, y: 1.05, z: distance / 2 + 0.035, ry: 0, width: 1.0 });
     window({ build, x: winner / 2 + 0.035, y: 1.05, z: 0.25, ry: Math.PI / 2, width: 0.8 });
+}
     window({ build, x: 1.25, y: 1.05, z: distance / 2 + 0.035, ry: 0, width: 0.6 });
     // the thatch: eaves first, then the tiers up to the top
     const rot: [number, number, number] = [0, Math.PI / 4, 0];
@@ -349,7 +359,11 @@ export function waterWheel()
         }
     }
 
-    for (let i = 0; i < WATER_WHEEL_BUILD_COUNT_2; i++)
+    addShade();
+
+function addShade()
+{
+for (let i = 0; i < WATER_WHEEL_BUILD_COUNT_2; i++)
     {
         const angle   = i / 16 * Math.PI * 2;
         const  cosine = Math.cos(angle);
@@ -368,6 +382,7 @@ export function waterWheel()
     {
         build.add({ geo: K.ring, color: IRON, x: 0, y: 0, z, rot: null, scale: [0.165, 0.165, 0.3] });
     }
+}
 
     build.add({ geo: K.ring, color: IRON, x: 0, y: 0, z: 0, rot: null, scale: [0.165, 0.165, 0.3] });
 
@@ -620,7 +635,11 @@ const ICONS: Record<FarmIcon, (context: CanvasRenderingContext2D) => void> = {
 
     fish(context)
     {
-        context.fillStyle = '#355C9E';
+        drawBeginPath();
+
+function drawBeginPath()
+{
+context.fillStyle = '#355C9E';
         context.beginPath();
         context.moveTo(-14, 0);
         context.lineTo(-28, -12);
@@ -632,6 +651,7 @@ const ICONS: Record<FarmIcon, (context: CanvasRenderingContext2D) => void> = {
         context.fill();
         context.fillStyle = '#E3EAF0';
         context.beginPath();
+}
         context.ellipse(6, 4, 17, 6, 0, 0, Math.PI);
         context.fill();
         context.fillStyle = '#F2C14E';

@@ -47,7 +47,11 @@ function drawWheel(context: CanvasRenderingContext2D, size: number)
     context.textAlign = 'center';
     context.textBaseline = 'middle';
 
-    const line = (first: number, r0: number, r1: number) =>
+    drawLine();
+
+function drawLine()
+{
+const line = (first: number, r0: number, r1: number) =>
     {
         context.beginPath();
         context.moveTo(model + Math.cos(first) * right * r0, model + Math.sin(first) * right * r0);
@@ -69,7 +73,11 @@ function drawWheel(context: CanvasRenderingContext2D, size: number)
         context.fillStyle = 'rgba(0,0,0,.28)';
         context.beginPath();
         context.arc(model, model, POCKETS.r1 * right, first - SEG / 2, first + SEG / 2);
-        context.arc(model, model, POCKETS.r0 * right, first + SEG / 2, first - SEG / 2, COUNTERCLOCKWISE);
+        drawPockets();
+
+function drawPockets()
+{
+context.arc(model, model, POCKETS.r0 * right, first + SEG / 2, first - SEG / 2, COUNTERCLOCKWISE);
         context.closePath();
         context.fill();
         context.strokeStyle = '#E3B23C';
@@ -81,6 +89,7 @@ function drawWheel(context: CanvasRenderingContext2D, size: number)
         context.fillStyle = '#fff';
         context.fillText(String(count), 0, -right * 0.87);
         context.restore();
+}
     });
     context.strokeStyle = '#E3B23C';
     context.lineWidth = size * 0.006;
@@ -91,6 +100,7 @@ function drawWheel(context: CanvasRenderingContext2D, size: number)
     context.beginPath();
     context.arc(model, model, right * POCKETS.r0, 0, TAU);
     context.fill();
+}
 }
 
 const FACE_R   = 0.4;
@@ -187,7 +197,11 @@ function buildTable()
     felt.receiveShadow = true;
     group.add(felt);
 
-    const bowl = new Group();
+    return finishBowl();
+
+function finishBowl()
+{
+const bowl = new Group();
     bowl.position.set(0, TOP, WHEEL_AT.z);
     group.add(bowl);
     bowl.add(mesh({ geo: new CylinderGeometry(0.5, 0.46, 0.08, 36), material: 0x6B3E26, x: 0, y: 0.04, z: 0, cast: true }));
@@ -204,7 +218,11 @@ function buildTable()
     face.receiveShadow = true;
     const up            = 0.015;
     const  right        = FACE_R * 0.984;
-    const  r0           = POCKETS.r0 * right;
+    return finishWall();
+
+function finishWall()
+{
+const  r0           = POCKETS.r0 * right;
     const  r1           = POCKETS.r1 * right;
     const  FRET_H       = 0.03;
     const frets: Part[] = WHEEL.map((_, index) =>
@@ -229,7 +247,11 @@ function buildTable()
     bowl.add(pivot);
     const ball = new Mesh(G.sphere, new MeshLambertMaterial({ color: 0xFFFFFF, emissive: 0x8A8A8A }));
     ball.castShadow = true;
-    ball.scale.setScalar(BALL.r);
+    return finishBoard();
+
+function finishBoard()
+{
+ball.scale.setScalar(BALL.r);
     pivot.add(ball);
     ball.visible = false;
     // the board of last numbers on its post, beside the wheel and low enough to stay in view at the table
@@ -251,6 +273,9 @@ function buildTable()
     const voice = speaker(group, 2.0);
 
     return { g: group, face, pivot, ball, board, boardTex, voice };
+}
+}
+}
 }
 
 // ---------- state ----------
@@ -390,7 +415,11 @@ function settle()
     apply(spin2.round.settle());
     scoreBet({ game: 'roulette', staked: spin2.round.stake, paid: won, on });
 
-    if (won > 0)
+    applyHistory();
+
+function applyHistory()
+{
+if (won > 0)
     {
         popText('+' + money(won), TABLE);
         win();
@@ -423,6 +452,7 @@ function settle()
         drawBoard(table.boardTex.ctx, BOARD.w, BOARD.h);
         table.boardTex.tex.needsUpdate = true;
     }
+}
 
     msg.textContent = resultLine(spin2.round);
     refresh();

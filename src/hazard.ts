@@ -295,7 +295,11 @@ export function hit({ run, z, dmg, taste, fill = dmg / ringNeed(z) }: { run: Run
     z.coat = taste;
     z.coatT = COAT_TIME;
 
-    switch (taste)
+    applySpicy();
+
+function applySpicy()
+{
+switch (taste)
     {
         case 'spicy':
             z.burnT = 2;
@@ -317,6 +321,7 @@ export function hit({ run, z, dmg, taste, fill = dmg / ringNeed(z) }: { run: Run
                 goOff(run, z, taste);
             }
     }
+}
 
     return null;
 }
@@ -699,7 +704,15 @@ export function step(run: Run, dt: number, input: Input)
     const  gun  = GUNS[run.loadout.gun];
 
     // the chef: stands still while a code goes in, otherwise walks and fires (a dish in hand is thrown instead)
-    if (!run.serving || run.serving.ready)
+    applyShot();
+
+function applyShot()
+{
+applyRun();
+
+function applyRun()
+{
+if (!run.serving || run.serving.ready)
     {
         const distance = Math.hypot(input.move.x, input.move.y);
 
@@ -735,6 +748,7 @@ export function step(run: Run, dt: number, input: Input)
     {
         fire(run, input.aim);
     }
+}
 
     // the horde keeps coming, faster and tougher; now and then a special with a ticket
     run.spawnT -= dt;
@@ -768,11 +782,16 @@ export function step(run: Run, dt: number, input: Input)
             hit({ run, z, dmg: shot.dmg, taste: shot.taste });
         }
     }
+}
 
     run.shots = run.shots.filter(shot2 => shot2.life > 0);
 
     // dishes in the air land
-    for (const th of run.thrown)
+    applyRun4();
+
+function applyRun4()
+{
+for (const th of run.thrown)
     {
         th.t -= dt;
 
@@ -795,7 +814,9 @@ export function step(run: Run, dt: number, input: Input)
             continue;
         }
 
-        zn.acc -= 0.5;
+        const applyInside = () =>
+{
+zn.acc -= 0.5;
         const inside = near({ run, at: zn, radius: zn.r });
 
         if (zn.kind === 'smoke')
@@ -831,14 +852,21 @@ export function step(run: Run, dt: number, input: Input)
                 hit({ run, z: zombie4, dmg: 0, taste: 'sweet', fill: 0.4 });
             }
         }
+};
+applyInside();
     }
+}
 
     run.zones = run.zones.filter(zn => zn.t > 0);
 
     // the zombies: their tastes wear off and their burns and poisons tick; then they shamble at the chef, or at the bait
     const baits = run.zombies.filter(z => !z.dead && z.lureT > 0);
 
-    for (const z of run.zombies)
+    applyRun3();
+
+function applyRun3()
+{
+for (const z of run.zombies)
     {
         if (z.dead)
         {
@@ -847,7 +875,9 @@ export function step(run: Run, dt: number, input: Input)
 
         z.coatT -= dt;
 
-        if (z.coatT <= 0 && z.coat)
+        const applyBurnT = () =>
+{
+if (z.coatT <= 0 && z.coat)
         {
             z.coat = null;
             z.meter = 0;
@@ -887,13 +917,17 @@ export function step(run: Run, dt: number, input: Input)
                 z.poison = 0;
             }
         }
+};
+applyBurnT();
 
         if (z.dead)
         {
             continue;
         }
 
-        const bait   = z.lureT > 0 ? null : baits.find(second => !second.dead && second !== z && dist(second, z) < LURE_R);
+        const applyBait = () =>
+{
+const bait   = z.lureT > 0 ? null : baits.find(second => !second.dead && second !== z && dist(second, z) < LURE_R);
         const target = bait ?? point;
         let speed    = z.speed * (z.hasteT > 0 ? 1.6 : 1) * (z.coat === 'sweet' ? 1 - 0.5 * z.meter : 1);
 
@@ -922,12 +956,18 @@ export function step(run: Run, dt: number, input: Input)
                 point.hp -= CONTACT_DPS * dt;
             }
         }
+};
+applyBait();
     }
 
     // (they don't stand in each other)
     const live = run.zombies.filter(z => !z.dead);
 
-    for (let i = 0; i < live.length; i++)
+    applyRun2();
+
+function applyRun2()
+{
+for (let i = 0; i < live.length; i++)
     {
         for (let j = i + 1; j < live.length; j++)
         {
@@ -960,6 +1000,7 @@ export function step(run: Run, dt: number, input: Input)
             run.boost = GARNISH_SHOTS;
         }
     }
+}
 
     run.garnishes = run.garnishes.filter(garnish => garnish.t > 0);
 
@@ -975,6 +1016,7 @@ export function step(run: Run, dt: number, input: Input)
         point.hp = 0;
         run.over = true;
     }
+}
 }
 
 export { fieldWidth as W, height as H };

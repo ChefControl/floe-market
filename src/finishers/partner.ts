@@ -117,7 +117,11 @@ function utchari(context: Ctx): Frame
         wp = steps(wp, 2 * Math.PI * seg(time, upper.LIFT, upper.TURN), 0.14);
     }
 
-    if (time > upper.REL)
+    return finishApplyUpper();
+
+function finishApplyUpper()
+{
+if (time > upper.REL)
     {
         const factor = seg(time, upper.REL, upper.REL + 0.6);
         wp = mixPose(wp, teeter(time), ease(factor));
@@ -144,7 +148,11 @@ function utchari(context: Ctx): Frame
         return ahead({ v3: hipsAt(W2, context.ring), yaw: y2, fwd: UF * context.D, up: UP });
     };
 
-    if (time < upper.REL)
+    applyUpper();
+
+function applyUpper()
+{
+if (time < upper.REL)
     {
         frame2.lHips = ahead({ v3: wh, yaw: yawW, fwd, up });
         // his legs swing out as he's carried round
@@ -160,7 +168,9 @@ function utchari(context: Ctx): Frame
         const landYaw = yr + scale * 0.45;
         // where he comes down: on the way he was flung, kept on the ring's top
         let lx    = p0[0] + value[0] * upper.FLY;
-        let  lz   = p0[2] + value[2] * upper.FLY;
+        const applyLandAt = () =>
+{
+let  lz   = p0[2] + value[2] * upper.FLY;
         const lim = context.ring.half - 0.55;
         lx = Math.max(-lim, Math.min(lim, lx));
         lz = Math.max(-lim, Math.min(lim, lz));
@@ -187,6 +197,8 @@ function utchari(context: Ctx): Frame
             frame2.grip = 0;
             frame2.hold = 0;
         }
+};
+applyLandAt();
 
         // the winner, turned on past it, teeters on the straw and catches himself, and steps back in
         const tt  = seg(time, upper.REL, upper.REL + 1.3);
@@ -201,8 +213,10 @@ function utchari(context: Ctx): Frame
         // (leaning out over the straw, and back)
         at2.p = { ...at2.p, pitch: at2.p.pitch + 0.16 * out };
     }
+}
 
     return frame2;
+}
 }
 
 const uBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t0: number; t1: number }) =>
@@ -281,7 +295,11 @@ function oshidashi(context: Ctx): Frame
     // his body jolts back at each hit, and recovers
     let jolt = 0;
 
-    for (const [height2] of O_HITS)
+    return finishScrape();
+
+function finishScrape()
+{
+for (const [height2] of O_HITS)
     {
         jolt += Math.sin(Math.PI * seg(time, height2, height2 + 0.22));
     }
@@ -302,7 +320,11 @@ function oshidashi(context: Ctx): Frame
     // the pusher: an arm's length off, following him in a step at every thrust
     const gap = context.D;
     const at3 = mk({ x: lxPush - dir * gap, z: context.W0.z * zk, yaw: context.W0.yaw, point: mixPose(context.W0.p, O_PUSH, ease(seg(time, 0, 0.2))) });
-    at3.x = lerp(context.W0.x, at3.x, ease(seg(time, 0, 0.2)));
+    return finishAt3();
+
+function finishAt3()
+{
+at3.x = lerp(context.W0.x, at3.x, ease(seg(time, 0, 0.2)));
     const frame2: Frame = { W: at3, L: at2, grip: 0, hold: 0, reach: [] };
     const ks            = [ease(seg(time, 0.04, 0.2)), ease(seg(time, 0.04, 0.2))];
 
@@ -332,7 +354,11 @@ function oshidashi(context: Ctx): Frame
     at3.p = cock(cock(at3.p, 0, back * 0.7), 1, back * 0.7);
     const off = ease(seg(time, O_LAST + 0.12, O_LAST + 0.24));
 
-    for (const i of [0, 1])
+    addAt2();
+
+function addAt2()
+{
+for (const i of [0, 1])
     {
         ks[i] = Math.min(ks[i], 1 - back * 0.7, 1 - off);
     }
@@ -380,8 +406,11 @@ function oshidashi(context: Ctx): Frame
             frame2.reach!.push(['W', i, tgt(i), ks[i]]);
         }
     }
+}
 
     return frame2;
+}
+}
 }
 
 const arms = (time: number) => ({ a0x: 2.2 + Math.sin(time * 15) * 0.5, a0z: 1.0, a0e: 0.3, a1x: 2.0 + Math.cos(time * 15) * 0.5, a1z: 1.0, a1e: 0.3 });
@@ -463,7 +492,11 @@ function beltThrow(context: Ctx): Frame
     wp = mixPose(wp, T_TURN, ease(seg(time, end.WIND, end.TURN - 0.15)));
     wp = mixPose(wp, T_LOW, ease(seg(time, end.TURN - 0.2, end.TURN + 0.2)));
 
-    if (time > end.WIND && time < end.TURN)
+    applyWind();
+
+function applyWind()
+{
+if (time > end.WIND && time < end.TURN)
     {
         wp = steps(wp, Math.PI * seg(time, end.WIND, end.WIND + 0.4), 0.18);
     }
@@ -475,6 +508,7 @@ function beltThrow(context: Ctx): Frame
     {
         at2.p = mixPose(T_LOW, { ...STAND, bend: 0.2, l0z: 0.35, l1z: 0.35, head: 0.1 }, ease(seg(time, B_LANDS + 0.1, B_LANDS + 0.8)));
     }
+}
 
     const wh = hipsAt(at2, context.ring);
     // the thrown man: in close, then hauled round on the end of the arm, stumbling, and over
@@ -483,7 +517,11 @@ function beltThrow(context: Ctx): Frame
     const d0     = Math.hypot(l0h[0] - w0h[0], l0h[2] - w0h[2]);
     const lag    = 0.25 * Math.sin(Math.PI * seg(time, end.WIND, end.TURN));
     const ly     = yawW + lag + Math.PI;
-    const distAt = (T2: number) => lerp(lerp(d0, 0.84 * context.D, ease(seg(T2, 0, end.SET))), 0.78 * context.D, ease(seg(T2, end.WIND, end.TURN)));
+    return finishTurn();
+
+function finishTurn()
+{
+const distAt = (T2: number) => lerp(lerp(d0, 0.84 * context.D, ease(seg(T2, 0, end.SET))), 0.78 * context.D, ease(seg(T2, end.WIND, end.TURN)));
     const dist   = distAt(time);
     const pulled = ease(seg(time, end.WIND, end.TURN));
     const lift   = 0.16 * ease(seg(time, end.TURN - 0.35, end.TURN));
@@ -523,7 +561,9 @@ function beltThrow(context: Ctx): Frame
         // (where he lands: on round from where he was let go, lying along the way he was going, his head on ahead)
         const yr      = yawW + lag;
         const headDir = yr + Math.PI / 2 * 1.1;
-        const landYaw = headDir + Math.PI;
+        const applyLand = () =>
+{
+const landYaw = headDir + Math.PI;
         const land    = mk({ x: 0, z: 0, yaw: landYaw, point: LIE });
         const hz      = hipsAt(land, context.ring);
         const spot    = ahead({ v3: wh, yaw: yr + 0.5, fwd: 1.15, up: 0 });
@@ -549,9 +589,12 @@ function beltThrow(context: Ctx): Frame
             frame2.grip = 0;
             frame2.hold = 0;
         }
+};
+applyLand();
     }
 
     return frame2;
+}
 }
 
 const bBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t0: number; t1: number }) =>
@@ -684,7 +727,11 @@ function giantSwing(context: Ctx): Frame
         return ahead({ v3: hipsAt(W2, context.ring), yaw: y2, fwd, up });
     };
 
-    const tip           = ease(seg(time, offsetX.LIFT - 0.1, offsetX.PRESS));
+    return finishOffsetX();
+
+function finishOffsetX()
+{
+const tip           = ease(seg(time, offsetX.LIFT - 0.1, offsetX.PRESS));
     const lp            = mixPose(mixPose(context.L0.p, { ...BRACE, bend: 0.4, side: 0.15, twist: 0 }, ease(seg(time, 0, offsetX.SET))), X_FLAG, ease(seg(time, offsetX.LIFT - 0.1, offsetX.PRESS + 0.2)));
     const frame2: Frame = {
         W:    at2, L:    mk({ x: context.L0.x, z: context.L0.z * zk, yaw: yawW + Math.PI, point: lp }),
@@ -702,7 +749,9 @@ function giantSwing(context: Ctx): Frame
     else
     {
     // hurled: up towards the beams, turning over and over, hung at the top; then down into the clay, his back first
-        const p0   = heldAt(offsetX.SWING);
+        const applyLand2 = () =>
+{
+const p0   = heldAt(offsetX.SWING);
         const land = mk({ x: 0, z: 0, yaw: context.W0.yaw + Math.PI / 2, point: LIE });
         const hz   = hipsAt(land, context.ring);
         // (the crater: in the ring's middle, a little to his side of it)
@@ -715,7 +764,9 @@ function giantSwing(context: Ctx): Frame
 
         if (time < X_LAND)
         {
-            const factor = tau / offsetX.FLY;
+            const applyOffsetX = () =>
+{
+const factor = tau / offsetX.FLY;
             // (a true parabola, its gravity what tops him out at the speed he's thrown up at)
             const group = (2 * (offsetX.UPV * offsetX.FLY - (p1[1] - p0[1]))) / (offsetX.FLY * offsetX.FLY);
             frame2.lHips = fly({ p0, p1, time: offsetX.FLY, tau, group });
@@ -730,6 +781,8 @@ function giantSwing(context: Ctx): Frame
             const up = Math.max(0, frame2.lHips[1] - context.ring.top - 1.5);
             cam.y = 1.0 + up * 0.8;
             cam.wide = 0.3 + 0.5 * clamp01(up / 4);
+};
+applyOffsetX();
         }
         else
         {
@@ -743,6 +796,8 @@ function giantSwing(context: Ctx): Frame
             cam.y = 0.5 * (1 - ease(seg(second, 0, 0.8)));
             cam.wide = 0.6 * (1 - ease(seg(second, 0.3, 1.2)));
         }
+};
+applyLand2();
 
         // the champion: follows his throw up, watches him go, and as he comes down stamps the clay, as at the shiko
         if (time > X_LAND - 0.6)
@@ -770,13 +825,18 @@ function giantSwing(context: Ctx): Frame
 
     return frame2;
 }
+}
 
 const xBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t0: number; t1: number }) =>
 {
     const first   = xClock(t0);
     const  second = xClock(t1);
 
-    if (crossed(first, second, offsetX.SET + 0.15))
+    applyCrossed2();
+
+function applyCrossed2()
+{
+if (crossed(first, second, offsetX.SET + 0.15))
     {
         fx.kick('W', 3);
         fx.kick('L', 3);
@@ -795,13 +855,18 @@ const xBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t
     {
         fx.screen({ lines: 0.6, for: 0.8 });
     }
+}
 
     if (crossed(first, second, offsetX.PRESS + 0.8))
     {
         fx.screen({ lines: 1, for: 0.8 });
     }
 
-    for (let step = offsetX.PRESS + 0.2; step < offsetX.SWING; step += 0.25)
+    applyCrossed();
+
+function applyCrossed()
+{
+for (let step = offsetX.PRESS + 0.2; step < offsetX.SWING; step += 0.25)
     {
         if (crossed(first, second, step))
         {
@@ -833,6 +898,7 @@ const xBeats = ({ fx, t0, t1 }: { context: Ctx; fx: import('../finishRig').Fx; t
         fx.kick('W', 4);
         fx.react('win');
     }
+}
 
     if (crossed(t0, t1, X_LANDS + X_FREEZE))
     {

@@ -552,7 +552,12 @@ function nextLine()
         return;
     }
 
-    for (const fx2 of line.fx ?? [])
+    const activeLine = line;
+applyShake();
+
+function applyShake()
+{
+for (const fx2 of activeLine.fx ?? [])
     {
         if (fx2 === 'puff')
         {
@@ -577,6 +582,7 @@ function nextLine()
             fugu!.glint();
         }
     }
+}
 
     mode = 'line';
     typing = { text: line.f, n: 0, wait: 0 };
@@ -601,10 +607,15 @@ function typeOn(dt: number)
 
     typing.wait -= dt;
 
-    while (typing.wait <= 0 && typing.n < typing.text.length)
+    const activeTyping = typing;
+applyTyping();
+
+function applyTyping()
+{
+while (activeTyping.wait <= 0 && activeTyping.n < activeTyping.text.length)
     {
-        const ch    = typing.text[typing.n++];
-        const  next = typing.text[typing.n];
+        const ch    = activeTyping.text[activeTyping.n++];
+        const  next = activeTyping.text[activeTyping.n];
         // the end of a sentence (the last of a "?!"), with more to say after it
         const stop = '.!?'.includes(ch) && !'.!?'.includes(next ?? 'x');
 
@@ -612,11 +623,11 @@ function typeOn(dt: number)
         {
             fugu!.point();
             sfx.stop();
-            typing.wait += next === undefined ? 0 : STOP;
+            activeTyping.wait += next === undefined ? 0 : STOP;
         }
         else
         {
-            typing.wait += ch === ',' || ch === ':' ? COMMA : LETTER;
+            activeTyping.wait += ch === ',' || ch === ':' ? COMMA : LETTER;
 
             if (ch.trim())
             {
@@ -627,12 +638,13 @@ function typeOn(dt: number)
                 fugu!.word();
             }
 
-            if (ch.trim() && typing.n % 2)
+            if (ch.trim() && activeTyping.n % 2)
             {
                 sfx.voice();
             }
         }
     }
+}
 
     shown(typing.text.slice(0, typing.n), typing.text.slice(typing.n));
 
@@ -744,7 +756,11 @@ function leave(news: string)
     climb = null;
     shoveAt = null;
 
-    if (fugu)
+    applyHatch2();
+
+function applyHatch2()
+{
+if (fugu)
     {
         scene.remove(fugu);
         fugu.shade(1);
@@ -761,6 +777,7 @@ function leave(news: string)
         hatch.light.visible = hatch.openTo > 0;
         hatch.spot.visible = false;
     }
+}
 
     if (fx)
     {
@@ -794,7 +811,11 @@ export function updOffer(dt: number)
         return;
     }
 
-    hatch?.update(dt);
+    advanceDusk();
+
+function advanceDusk()
+{
+hatch?.update(dt);
     fx?.update(dt);
     offerCam.shake = Math.max(0, offerCam.shake - dt);
     offerCam.close += (closeTo - offerCam.close) * Math.min(1, dt * 0.9);
@@ -810,6 +831,7 @@ export function updOffer(dt: number)
             dusk = null;
         }
     }
+}
 
     if (!pitchScene.show)
     {
@@ -822,7 +844,9 @@ export function updOffer(dt: number)
             armed = true;
         }
 
-        if (offer.answer === 0)
+        const advanceOffer = () =>
+{
+if (offer.answer === 0)
         {
             if (!waiting && stage.n === 2 && !staging() && stageBuilt(2))
             {
@@ -853,6 +877,8 @@ export function updOffer(dt: number)
         {
             standT = 0;
         }
+};
+advanceOffer();
 
         return;
     }
@@ -860,14 +886,19 @@ export function updOffer(dt: number)
     pitchScene.show.t += dt;
     updBass();
 
-    for (const cue of pitchScene.show.cues.filter(cue2 => cue2.t <= pitchScene.show!.t))
+    const sceneNow = pitchScene.show;
+return finishClimb();
+
+function finishClimb()
+{
+for (const cue of sceneNow.cues.filter(cue2 => cue2.t <= sceneNow!.t))
     {
-        pitchScene.show.cues.splice(pitchScene.show.cues.indexOf(cue), 1);
+        sceneNow.cues.splice(sceneNow.cues.indexOf(cue), 1);
         cue.run();
     }
 
     // (a cue may have ended the scene: "Not now")
-    if (!pitchScene.show || !fugu)
+    if (!sceneNow || !fugu)
     {
         return;
     }
@@ -901,6 +932,7 @@ export function updOffer(dt: number)
     fugu.update(dt);
     typeOn(dt);
 }
+}
 
 const toScreen = (vector: Vector3) =>
 {
@@ -921,7 +953,11 @@ export function drawOffer()
     // the peek: a slow move in on the crack, from the same angle (so it still looks into it)
     const close2 = offerCam.close;
 
-    if (close2 > 0)
+    applyHatch();
+
+function applyHatch()
+{
+if (close2 > 0)
     {
         offerCam.pos.lerp(near.set(HATCH.x + 1.45 * back, HATCH.y + 1.3 * back, HATCH.z + 0.1 + 2.45 * back), close2);
         offerCam.look.lerp(near.set(HATCH.x - 0.1, HATCH.y + 0.1, HATCH.z - 0.1), close2);
@@ -938,6 +974,7 @@ export function drawOffer()
         offerCam.pos.lerp(ots, near2);
         offerCam.look.lerp(near, near2);
     }
+}
 
     if (root.hidden)
     {
@@ -949,7 +986,11 @@ export function drawOffer()
     alertEl.style.left = first.x + 'px';
     alertEl.style.top = first.y + 'px';
 
-    if (!fugu)
+    return finishHead();
+
+function finishHead()
+{
+if (!fugu)
     {
         return;
     }
@@ -963,6 +1004,7 @@ export function drawOffer()
     sayEl.style.left = x + 'px';
     sayEl.style.top = Math.max(sayEl.offsetHeight + 16, head.y - 70) + 'px';
     sayEl.style.setProperty('--tail', Math.max(22, Math.min(offsetWidth2 - 22, head.x - x)) + 'px');
+}
 }
 
 export function loadOffer(answer: number)
