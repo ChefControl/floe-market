@@ -295,9 +295,9 @@ export function hit({ run, z, dmg, taste, fill = dmg / ringNeed(z) }: { run: Run
     z.coat = taste;
     z.coatT = COAT_TIME;
 
-    applySpicy();
+    applyCoating(taste);
 
-function applySpicy()
+function applyCoating(taste: Taste)
 {
 switch (taste)
     {

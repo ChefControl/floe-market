@@ -891,7 +891,7 @@ return finishClimb();
 
 function finishClimb()
 {
-for (const cue of sceneNow.cues.filter(cue2 => cue2.t <= sceneNow!.t))
+for (const cue of sceneNow.cues.filter(cue2 => cue2.t <= sceneNow.t))
     {
         sceneNow.cues.splice(sceneNow.cues.indexOf(cue), 1);
         cue.run();
