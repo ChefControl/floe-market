@@ -2,7 +2,6 @@ import { CY, parts, showDen, showGrowRoom, showVenue, updBarFlap } from './cella
 import { updPiles } from './chipPiles';
 import { BAR, GONG } from './ecs/cellarPlan';
 import { openRing, updDohyo } from './dohyo';
-import { isResting } from './ecs/cellarTurn';
 import { fightFrom } from './ecs/cellarSave';
 import { setFight } from './ecs/cellar';
 import { currentFight, type Ing, type Role } from './fight';
@@ -174,8 +173,6 @@ const POP_EVERY = 3;
 const POP_NEAR  = 10;
 // (and isn't drawn, a boss in or not, unless the stage-up's show is taking the player down)
 cellarAway.now = () => stage.n === CELLAR_STAGE && !level.down && !staging();
-
-export const restingUp = () => isResting(under, simulation.show);
 
 watch.earnedUp = chips =>
 {

@@ -188,6 +188,9 @@ function sendToResto(cellar: Cellar, bowls: number)
     takeIn(cellar, got, 'resto');
 }
 
+// The ingredients are in, and there's room in the pot or somebody at Mama Moray's who wants them.
+export const mayCook = (fight: Fight) => canCook(fight) && (!potFull(fight) || restoWants(fight));
+
 // Somebody's at the pot. True while there's still something to stay for.
 export function tendPot(cellar: Cellar, timer: { cookT: number }, dt: number)
 {
@@ -202,21 +205,21 @@ export function tendPot(cellar: Cellar, timer: { cookT: number }, dt: number)
 
     timer.cookT = TRY_AGAIN;
 
-    if (canCook(fight) && !potFull(fight))
+    if (!mayCook(fight))
+    {
+        return false;
+    }
+
+    if (!potFull(fight))
     {
         cookBatch(cellar, bowls);
 
         return true;
     }
 
-    if (canCook(fight) && restoWants(fight))
-    {
-        sendToResto(cellar, bowls);
+    sendToResto(cellar, bowls);
 
-        return true;
-    }
-
-    return false;
+    return true;
 }
 
 // The pot ladles its bowls out onto the counter, one at a time, while the counter has room.

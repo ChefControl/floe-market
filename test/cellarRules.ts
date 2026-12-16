@@ -37,7 +37,7 @@ export async function cellarRules()
         listPrice:   (mushrooms: boolean) => below.listPrice(cellar, mushrooms),
         restoShare:  () => below.restoShare(cellar.fight),
         restoWants:  () => below.restoWants(cellar.fight),
-        canCookNow:  () => below.canCook(cellar.fight) && (!below.potFull(cellar.fight) || below.restoWants(cellar.fight)),
+        canCookNow:  () => kitchen.mayCook(cellar.fight),
     };
 }
 

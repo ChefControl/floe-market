@@ -114,7 +114,7 @@ cooking game `#show`, and the scenes `#way` and `#meet`). Add any new panel or s
 ### The cooking game and frozen time
 
 While the cooking game is on (chanko.ts `showing()`), `tick()` runs only the show, so `updTutorial` is frozen and
-nothing can be learnt. A lesson learnt by playing it uses `showsDone.n` (fight.ts, counted in `showResult`).
+nothing can be learnt. A lesson learnt by playing it uses `simulation.cellar.counts.shows` (counted in src/ecs/cellar.ts `rewardShow`).
 
 ### Character intros (src/meet.ts)
 - **Saved flag:** `F.den.met[k]`, saved with the cellar. `fightFrom` reads it, and for a save without it, takes it from

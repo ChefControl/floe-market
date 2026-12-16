@@ -1,5 +1,5 @@
 // A boss's night: calling him in, his crowd at the stall, and how it ends. Eddie can fix it.
-import { BOSSES, bossOf, PER_BATCH, PRACTICE, SLAM, STALL_CAP, BATCH, WALK_IN, ING, type Boss } from './cellarNumbers';
+import { BOSSES, bossOf, PER_BATCH, PRACTICE, SLAM, WALK_IN, ING, type Boss } from './cellarNumbers';
 import type { Ing } from './cellarPlan';
 import { canCook, inPot, isPracticeDue, machineKind, nextBoss, type Cellar } from './cellar';
 import { sellBowls } from './cellarKitchen';
@@ -141,9 +141,6 @@ export function worstShort({ short }: Rush): Ing | null
 
     return missing[0] ?? null;
 }
-
-// Pots a minute it takes to beat him, with the stall full to start with.
-export const needRate = (boss: Boss, crowd = boss.crowd) => Math.ceil(Math.max(0, toBeat(boss, crowd) - STALL_CAP) * 60 / boss.bell / BATCH);
 
 // ---------- how it ends ----------
 export function grand({ boss, n: crowd, turned, win }: Rush)
