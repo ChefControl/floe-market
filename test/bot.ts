@@ -1,3 +1,4 @@
+import { FIELD_STACK } from '../src/ecs/marketPlan';
 import type { loadGame } from './helpers';
 
 type Game = Awaited<ReturnType<typeof loadGame>>;
@@ -479,9 +480,9 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     {
         const out: { pos: position2; v: number }[] = [];
 
-        const add = (pos: position2, items: { userData: Record<string, number> }[]) =>
+        const add = (pos: position2, items: readonly import('three').Object3D[]) =>
         {
-            const value2 = items.reduce((total, second) => total + second.userData.value, 0);
+            const value2 = items.reduce((total, second) => total + game2.items.billValue(second), 0);
 
             if (value2 > 0)
             {
@@ -1397,7 +1398,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
             if (room && rice.fieldStack.items.length >= enough)
             {
-                go({ to: rice.STACK_AT, until: () => !player.back.hasRoom() || !rice.fieldStack.items.length, maxT: 25 });
+                go({ to: FIELD_STACK, until: () => !player.back.hasRoom() || !rice.fieldStack.items.length, maxT: 25 });
 
                 return;
             }

@@ -79,7 +79,7 @@ describe('runner', () =>
         const rs   = game.runner.runners;
         expect(rs).toHaveLength(3);
         expect(new Set(rs.map(runner2 => runner2.g.color)).size).toBe(3);
-        game.runUntil(() => rs.every(runner2 => runner2.state === 'unload'), 20);
+        game.runUntil(() => rs.every(runner2 => runner2.job.state === 'unload'), 20);
         const xs = rs.map(runner2 => runner2.g.position.x);
         expect(Math.min(...xs.slice(1).map(x => Math.abs(x - xs[0])))).toBeGreaterThan(0.6); // not on top of each other
     });
@@ -104,10 +104,10 @@ describe('runner', () =>
     {
         const game    = await loadGame({ tiles: bought(...MARKET), pile: 8 });
         const runner2 = game.runner.runners[0];
-        game.runUntil(() => runner2.state === 'unload', 20);
+        game.runUntil(() => runner2.job.state === 'unload', 20);
         game.unlocks.applyUnlock({ id: 'sushi' });
         game.run(0.05);
-        expect(runner2.state).toBe('toTarget');
+        expect(runner2.job.state).toBe('toTarget');
         game.runUntil(() => game.restaurant.fishTray.totalCount > 0, 20);
     });
 
@@ -119,7 +119,7 @@ describe('runner', () =>
         game.runUntil(() => fishTray.items.length === 3);
         game.run(0.1);
         expect(runner2.back.totalCount).toBe(0);
-        expect(runner2.state).toBe('toPile');
+        expect(runner2.job.state).toBe('toPile');
         expect(game.stations.pile.items).toHaveLength(0);
     });
 
@@ -127,7 +127,7 @@ describe('runner', () =>
     {
         const game    = await loadGame({ tiles: bought('sushi'), pile: 8, fish: 46 });
         const runner2 = game.runner.hireRunner();
-        game.runUntil(() => runner2.state === 'load');
+        game.runUntil(() => runner2.job.state === 'load');
         game.run(3);
         expect(runner2.back.totalCount).toBe(0);
         expect(game.stations.pile.totalCount).toBe(8);
@@ -137,7 +137,7 @@ describe('runner', () =>
     {
         const game    = await loadGame({ tiles: bought('sushi'), pile: 8, fish: 40 });
         const runner2 = game.runner.hireRunner();
-        game.runUntil(() => runner2.state === 'toTarget');
+        game.runUntil(() => runner2.job.state === 'toTarget');
         const { fishTray } = game.restaurant;
 
         while (fishTray.hasRoom())
@@ -145,7 +145,7 @@ describe('runner', () =>
             fishTray.put(game.items.newFillet());
         }
 
-        game.runUntil(() => runner2.state === 'unload');
+        game.runUntil(() => runner2.job.state === 'unload');
         game.run(3);
         expect(runner2.back.totalCount).toBe(8);
     });

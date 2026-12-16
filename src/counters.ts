@@ -362,8 +362,8 @@ export function closeMarket()
 export function marketLeftovers()
 {
     return {
-        fillets: [...C1.stock.items.splice(0), ...SLED.stock.items.splice(0)],
-        bills:   [...C1.cash.items.splice(0), ...SLED.cash.items.splice(0)],
+        fillets: [...C1.stock.takeAll(), ...SLED.stock.takeAll()],
+        bills:   [...C1.cash.takeAll(), ...SLED.cash.takeAll()],
     };
 }
 
@@ -381,7 +381,7 @@ export function updLeaving(dt: number)
         if (!customer.path.length)
         {
             scene.remove(customer.g);
-            customer.hands.clear();
+            customer.hands.retire();
             customer.bt.tex.dispose();
             customer.bubble.material.dispose();
             leaving.splice(i, 1);

@@ -14,9 +14,9 @@ describe('opening the restaurant', () =>
 {
     it('replaces the counters: their queue pays up and leaves, their fillets and cash move over, rice is planted', async () =>
     {
-        const game                                                   = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
-        const { C1, SLED }                                           = game.counters;
-        const { sushi, ricePot, register, STARTER_RICE, sushiStock } = game.restaurant;
+        const game                                                              = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
+        const { C1, SLED }                                                      = game.counters;
+        const { sushi, ricePot, register, STARTER_RICE, sushiStock, withChefs } = game.restaurant;
         game.runUntil(() => (C1.queue[0]?.hands.totalCount ?? 0) > 0);
         const customer = C1.queue[0];
         expect(sushi.built).toBe(false);
@@ -33,7 +33,7 @@ describe('opening the restaurant', () =>
         game.run(2.5);
         const ss    = sushiStock();
         const boxes = game.counters.TAKEOUT.stock.totalCount;
-        expect(ss.fish + ss.plates + boxes).toBe(3 - customer.got + 2); // everything left on the counters, as fish or made up
+        expect(game.restaurant.fishTray.totalCount + withChefs().fishWithChefs + ss.plates + boxes).toBe(3 - customer.got + 2); // everything left on the counters, as fish or made up
         expect(game.cashAt({ cash: register })).toBe(12 + 6 + customer.got * 4);
         expect(game.rating.reviews).toHaveLength(0); // closing up isn't the customers' fault
         expect([C1.stock.totalCount, C1.cash.totalCount, SLED.stock.totalCount, SLED.cash.totalCount]).toEqual([0, 0, 0, 0]);
@@ -52,7 +52,7 @@ describe('the kitchen', () =>
         game.runUntil(() => sushi.slots.some(Boolean), 10);
         game.run(5);
         expect(sushi.slots.filter(Boolean)).toHaveLength(2); // a bag of rice makes two plates, then it's out
-        expect(sushi.slots.find(Boolean)!.userData.value).toBe(300);
+        expect(sushi.slots.find(Boolean)!.userData.cargo.value).toBe(300);
         expect([fishTray.totalCount, ricePot.totalCount, sushi.portions]).toEqual([1, 0, 0]);
         expect(sushi.chefs[0].state).toBe('idle');
         expect(sushi.cooks[0].g.arms[1].rotation.x).toBeCloseTo(-0.9);
@@ -128,8 +128,8 @@ describe('restaurant upgrades', () =>
         game.unlocks.applyUnlock({ id: 'premium' });
         expect(TAKEOUT.price).toBe(560);
         game.runUntil(() => sushi.slots.some(Boolean) && TAKEOUT.stock.items.length > 0, 15);
-        expect(sushi.slots.find(Boolean)!.userData.value).toBe(480);
-        expect(TAKEOUT.stock.items[0].userData.value).toBe(560);
+        expect(sushi.slots.find(Boolean)!.userData.cargo.value).toBe(480);
+        expect(TAKEOUT.stock.items[0].userData.cargo.value).toBe(560);
     });
 
     it('diners find their way to the extra seats, round either end of the bar', async () =>

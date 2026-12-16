@@ -11,7 +11,7 @@ import { updGarden } from './garden';
 import { headless } from './headless';
 import { updRoof } from './hall';
 import { updChopper, updFish, updHooks } from './fishing';
-import { updFlights } from './holder';
+import { drawGoods, updArcs } from './holder';
 import { updHorizon } from './horizon';
 import { updKorki } from './korki';
 import { CELLAR_STAGE, level, stage } from './layout';
@@ -28,10 +28,11 @@ import { updRestaurant } from './restaurant';
 import { updRice } from './rice';
 import { updRing } from './ring';
 import { updRingSound } from './ringSound';
-import { updRunners } from './runner';
+import { drawRunners, marketFacts } from './runner';
 import { current, SEASON_INFO, updSeason } from './season';
 import { seasonSting } from './sfx';
 import { updShop } from './shop';
+import { simulation } from './simulation';
 import { wayPlaying } from './southDoor';
 import { player } from './player';
 import { updPops } from './pop';
@@ -43,6 +44,7 @@ import { paused } from './uiKit';
 import { updAuto, updStars } from './unlocks';
 import { updBeach } from './beach';
 import { updFloes } from './world';
+import type { Entity } from './vendor/koota/index';
 
 let time = 0;
 
@@ -74,20 +76,53 @@ function advanceGame(dt: number)
     // (the balance sims leave out what only draws, moves or sounds: headless.ts)
     const live = !headless.on;
 
-    const away  = stage.n === CELLAR_STAGE && level.down && !staging();
-    const world = live && !away;
-    advancePlayer();
+    const away      = stage.n === CELLAR_STAGE && level.down && !staging();
+    const world     = live && !away;
+    const crewWorks = world && !held;
 
-    if (!held)
+    simulation.tick(dt, { crewWorks, market: marketFacts, legacy: { beforeRunners, afterRunners, afterFlights } });
+
+    function beforeRunners()
     {
-        advanceWork();
+        advancePlayer();
+
+        if (!held)
+        {
+            workBeforeRunners();
+        }
     }
 
-    calm.on = held;
-    finishDeliveries();
-    advanceEnvironment();
-    advanceStage();
-    advanceSound();
+    function afterRunners()
+    {
+        if (crewWorks)
+        {
+            drawRunners(dt);
+        }
+
+        if (!held)
+        {
+            workAfterRunners();
+        }
+
+        calm.on = held;
+        serveCustomers();
+    }
+
+    function afterFlights(_: number, landed: readonly Entity[])
+    {
+        drawGoods(landed);
+        updArcs(dt);
+
+        if (live)
+        {
+            updPops(dt);
+            updFx(dt);
+        }
+
+        advanceEnvironment();
+        advanceStage();
+        advanceSound();
+    }
 
     function advancePlayer()
     {
@@ -108,7 +143,7 @@ function advanceGame(dt: number)
 
     }
 
-    function advanceWork()
+    function workBeforeRunners()
     {
         if (world)
         {
@@ -126,7 +161,13 @@ function advanceGame(dt: number)
         if (world)
         {
             updChopper(dt);
-            updRunners(dt);
+        }
+    }
+
+    function workAfterRunners()
+    {
+        if (world)
+        {
             updRice(dt);
             updRestaurant(dt);
             updNeeds(dt);
@@ -147,7 +188,7 @@ function advanceGame(dt: number)
         }
     }
 
-    function finishDeliveries()
+    function serveCustomers()
     {
         if (world)
         {
@@ -157,13 +198,6 @@ function advanceGame(dt: number)
         }
 
         updStars();
-        updFlights(dt);
-
-        if (live)
-        {
-            updPops(dt);
-            updFx(dt);
-        }
     }
 
     function advanceEnvironment()

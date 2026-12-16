@@ -3,6 +3,7 @@ import { Person, type Walker } from './characters';
 import { TAKEOUT } from './counters';
 import { decal, drawPad } from './decals';
 import { newFish } from './fishModel';
+import { FISH_DROP as FISH_AT, RICE_DROP as RICE_AT } from './ecs/marketPlan';
 import { boost, PREMIUM, priced, SUSHI_PRICE } from './economy';
 import { isHigh } from './graphics';
 import { Holder } from './holder';
@@ -11,6 +12,7 @@ import { steamer } from './fx';
 import { stage } from './layout';
 import { beltSlat, chefBoard, kitchenLine, registerDesk, stool as roundStool, sushiBar } from './propsKitchen';
 import { G, mat, mesh, painted, scene, type CanvasTex } from './render';
+import { addStock, simulation } from './simulation';
 import { d2xz, FY, V, type XZ } from './util';
 
 export const COLLIDE_DISTANCE_THRESHOLD = 1e-6;
@@ -23,8 +25,8 @@ const BELT_HALF                         = 0.22;
 const SEAT_R                            = 2.45;
 const LEDGE_R                           = 1.7;
 export const KITCHEN                    = { x: 0, z: 2.6, w: 12, d: 1.0, h: 0.8 };
-export const FISH_DROP                  = V(2.6, FY, 1.05);
-export const RICE_DROP                  = V(-2.6, FY, 1.05);
+export const FISH_DROP                  = V(FISH_AT.x, FY, FISH_AT.z);
+export const RICE_DROP                  = V(RICE_AT.x, FY, RICE_AT.z);
 export const DROP_R                     = 1.0;
 export const REGISTER                   = V(5.0, 0, 13.7);
 export const DESK                       = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
@@ -175,22 +177,22 @@ export const fishTray = new Holder(i =>
     const j = i % 12;
 
     return V(FISH_DROP.x + ((j % 4) - 1.5) * 0.42, FY + KITCHEN.h + 0.04 + Math.floor(i / 12) * 0.085, KITCHEN.z + (Math.floor(j / 4) - 1) * 0.28);
-}, 48);
+}, simulation.stores.fishTray);
 
 export const ricePot = new Holder(i =>
 {
     const j = i % 8;
 
     return V(RICE_DROP.x + ((j % 4) - 1.5) * 0.34, FY + KITCHEN.h + 0.04 + Math.floor(i / 8) * 0.085, KITCHEN.z + (Math.floor(j / 4) - 0.5) * 0.3);
-}, 48);
-export const servingPass = new Holder(i => V(PASS.x + ((i % 5) - 2) * 0.34, 0.02 + PASS.h + 0.035 + Math.floor(i / 5) * 0.05, PASS.z), 15);
+}, simulation.stores.ricePot);
+export const servingPass = new Holder(i => V(PASS.x + ((i % 5) - 2) * 0.34, 0.02 + PASS.h + 0.035 + Math.floor(i / 5) * 0.05, PASS.z), addStock(15));
 
 export const register = new Holder(i =>
 {
     const j = i % 6;
 
     return V(REGISTER.x + ((j % 2) - 0.5) * 0.44, FY + 0.03 + Math.floor(i / 6) * 0.065, REGISTER.z + (Math.floor(j / 2) - 1) * 0.28);
-}, 90);
+}, addStock(90));
 
 export const pads = [
     decal(DROP_R * 2, (context, width, height) => drawPad({ context, width, height, icon: '🐟' })), decal(DROP_R * 2, (context, width, height) => drawPad({ context, width, height, icon: '🍚' })),

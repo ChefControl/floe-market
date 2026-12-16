@@ -34,7 +34,7 @@ async function cellar(save: SaveFixture = {})
     const said = () => elementById('coach').querySelector('b')!.textContent + ' / ' + elementById('coach').querySelector('small')!.textContent;
     const goal = () => (elementById('goal').hidden ? null : elementById('goal').textContent);
 
-    const carrying = (kind: string) => game.player.back.all().filter(mesh => mesh.userData.kind === kind).length;
+    const carrying = (kind: string) => game.player.back.all().filter(mesh => game.items.kindOf(mesh) === kind).length;
 
     return { g: game, tut, plan, fight, stage, CY, at, F: compute, draw, now, said, goal, carrying };
 }

@@ -670,7 +670,7 @@ describe('saving the cellar', () =>
         expect(fight2.counter).toEqual([false, false, true]);
         expect(fight2.beaten).toBe(2);
         expect(r2.g.player.back.count('fish')).toBe(carried);
-        expect(r2.g.player.back.all().filter(mesh => mesh.userData.kind === 'bowl' && mesh.userData.mush)).toHaveLength(1);
+        expect(r2.g.player.back.all().filter(mesh => mesh.userData.cargo.kind === 'bowl' && mesh.userData.cargo.mush)).toHaveLength(1);
         // the tiles follow: the next rack's price, the washer bought, the grow room found
         expect(r2.g.unlocks.tiles.find(tile => tile.id === 'rack')!.cost).toBe(15_000);
         expect(r2.g.unlocks.tiles.find(tile => tile.id === 'washer')!.done).toBe(true);

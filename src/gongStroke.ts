@@ -1,6 +1,7 @@
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, Vector3 } from 'three';
 import { cellar, CY, gongMaterial, gongDisc } from './cellar';
 import { GONG, GONG_PAD, WATCH } from './cellarPlan';
+import { cargoOf } from './cargo';
 import { decal, drawPad } from './decals';
 import { dustFx } from './fx';
 import { type Boss, bossOf, canShow, type Carry, type Forecast, forecast, type Ing, type Rush, toBeat, you } from './fight';
@@ -90,7 +91,7 @@ function carried(): Carry | null
 
     if (bowls.length)
     {
-        return { k: 'bowl', bowls: bowls.map(second => !!second.userData.mush) };
+        return { k: 'bowl', bowls: bowls.map(second => !!cargoOf(second).mush) };
     }
 
     const ready: [Ing, number][] = [['rice', of('rrice').length], ['fish', of('cfish').length], ['mush', of('mush').length]];

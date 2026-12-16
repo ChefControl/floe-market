@@ -1066,7 +1066,7 @@ describe('the rooms', () =>
         const cHUTE               = plan.CHUTE;
         const z                   = plan.LIFTS.fish.z;
 
-        const onChute = () => cellar.cellar.children.filter(object => object.userData.kind === 'fish' && Math.abs(object.position.z - z) < 1e-6
+        const onChute = () => cellar.cellar.children.filter(object => object.userData.cargo?.kind === 'fish' && Math.abs(object.position.z - z) < 1e-6
       && object.position.x > cHUTE.to && object.position.x < cHUTE.from && Math.abs(object.position.y - (cellar.CY + plan.chuteY(object.position.x) + 0.045)) < 1e-6);
         let fish = onChute()[0];
 
@@ -1157,7 +1157,7 @@ describe('the kitchen, by hand', () =>
 
         for (const mesh of back.all())
         {
-            back.takeKind(mesh.userData.kind);
+            back.takeKind(g.items.kindOf(mesh));
             g.render.scene.remove(mesh);
         }
 

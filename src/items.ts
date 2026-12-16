@@ -1,6 +1,7 @@
 import {
     BoxGeometry, type BufferGeometry, CylinderGeometry, type Material, MathUtils, type Mesh, MeshLambertMaterial, Object3D,
 } from 'three';
+import { cargoOf, labelCargo } from './cargo';
 import { isHigh, onQuality } from './graphics';
 import { type Build, dice, pack, quietly, rbox } from './kit';
 import { pooled } from './pooled';
@@ -265,16 +266,13 @@ export function newChip(gold = false)
     return pooled(looks(mesh({ geo: factor.low.geo, material: factor.low.mat }), factor.low, factor.high));
 }
 
-// What a carried or stocked item is, so mixed stacks can be sorted at drop-offs.
-export type Kind = 'fish' | 'rice' | 'box' | 'bowl' | 'rrice' | 'cfish' | 'mush';
-export const kindOf = (object: Object3D): Kind | undefined => object.userData.kind as Kind | undefined;
+export const kindOf = (model: Object3D) => cargoOf(model).kind;
 
 export function newFillet()
 {
     const mesh2 = looks(mesh({ geo: fillet.geo, material: fillet.mat }), fillet, { geo: ROUND.fillet, mat: fillet.mat });
-    mesh2.userData.kind = 'fish';
 
-    return pooled(mesh2);
+    return pooled(labelCargo(mesh2, { kind: 'fish' }));
 }
 
 const sack = oneSkin({ geo:    new BoxGeometry(0.3, 0.08, 0.24), top:    [2], side:   '#E6DBC0', width:  64, height: 64, draw:   context =>
@@ -294,9 +292,8 @@ const roundSack = quietly(() => sack.fit(rbox({ width: 0.3, height: 0.08, depth:
 export function newRice()
 {
     const mesh2 = looks(mesh({ geo: sack.geo, material: sack.mat, x: 0, y: 0, z: 0, cast: true }), sack, { geo: roundSack, mat: sack.mat });
-    mesh2.userData.kind = 'rice';
 
-    return pooled(mesh2);
+    return pooled(labelCargo(mesh2, { kind: 'rice' }));
 }
 
 const boxGeo = new BoxGeometry(0.34, 0.08, 0.26);
@@ -313,10 +310,8 @@ export function newBox({ value, premium }: { value: number; premium: boolean })
     looks(mesh2, { geo: boxGeo, mat: mesh2.material as Material }, BOX.tray);
     const lid = mesh({ geo: lidGeo, material: premium ? 0xF2C14E : 0xC0392B, x: 0, y: 0.045, z: 0 });
     mesh2.add(looks(lid, { geo: lidGeo, mat: lid.material as Material }, premium ? BOX.gold : BOX.lid));
-    mesh2.userData.kind = 'box';
-    mesh2.userData.value = value;
 
-    return pooled(mesh2);
+    return pooled(labelCargo(mesh2, { kind: 'box', value }));
 }
 
 const bowlGeo = new CylinderGeometry(0.17, 0.11, 0.1, 14);
@@ -340,10 +335,7 @@ export function newBowl({ mush = false }: { mush?: boolean } = {})
         mesh2.add(mesh({ geo: capGeo, material: 0x7A5236, x: 0.04, y: 0.075, z: 0.06 }));
     }
 
-    mesh2.userData.kind = 'bowl';
-    mesh2.userData.mush = mush;
-
-    return pooled(mesh2);
+    return pooled(labelCargo(mesh2, { kind: 'bowl', mush }));
 }
 
 const ballGeo   = new CylinderGeometry(0.1, 0.12, 0.09, 10);
@@ -358,42 +350,38 @@ export function newReadyRice()
     // (each used to make its strip's shape afresh, which drew its name from the luck: drawn still, so the luck's the same)
     MathUtils.generateUUID();
     mesh2.add(mesh({ geo: noriGeo, material: 0x2E3A2E, x: 0, y: 0, z: 0.11 }));
-    mesh2.userData.kind = 'rrice';
 
-    return pooled(mesh2);
+    return pooled(labelCargo(mesh2, { kind: 'rrice' }));
 }
 
 export function newCuredFish()
 {
     const mesh2 = looks(mesh({ geo: cured.geo, material: cured.mat, x: 0, y: 0, z: 0, cast: true }), cured, { geo: ROUND.cured, mat: cured.mat });
-    mesh2.userData.kind = 'cfish';
 
-    return pooled(mesh2);
+    return pooled(labelCargo(mesh2, { kind: 'cfish' }));
 }
 
 export function newMushroom()
 {
     const mesh2 = mesh({ geo: stemGeo, material: 0xEDE2CC, x: 0, y: 0, z: 0, cast: true });
     mesh2.add(mesh({ geo: bigCapGeo, material: 0x8C6542, x: 0, y: 0.06, z: 0 }));
-    mesh2.userData.kind = 'mush';
 
-    return pooled(mesh2);
+    return pooled(labelCargo(mesh2, { kind: 'mush' }));
 }
 
 export function newBill(value2: number)
 {
     const mesh2 = looks(mesh({ geo: bill.geo, material: bill.mat }), bill, { geo: ROUND.bill, mat: bill.mat });
-    mesh2.userData.value = value2;
     mesh2.rotation.y = rand(-.15, .15);
 
-    return pooled(mesh2);
+    return pooled(labelCargo(mesh2, { kind: 'bill', value: value2 }));
 }
 
-export const billValue = (object: Object3D): number => object.userData.value as number;
+export const billValue = (model: Object3D) => cargoOf(model).value ?? 0;
 
-export const addBillValue = (object: Object3D, value2: number) =>
+export const addBillValue = (model: Object3D, more: number) =>
 {
-    object.userData.value += value2;
+    cargoOf(model).value = billValue(model) + more;
 };
 
 const plateGeo = new CylinderGeometry(0.2, 0.16, 0.035, 16);
@@ -421,7 +409,6 @@ export function newPlate({ value, premium }: { value: number; premium: boolean }
     looks(point, { geo: plateGeo, mat: point.material as Material }, premium ? PLATE.premium : PLATE.plain);
     const mesh2 = mesh({ geo: premium ? NIGIRI.premium : NIGIRI.plain, material: painted });
     point.add(looks(mesh2, { geo: mesh2.geometry, mat: painted }, premium ? PLATE.premiumNigiri : PLATE.nigiri));
-    point.userData.value = value;
 
-    return pooled(point);
+    return pooled(labelCargo(point, { kind: 'plate', value }));
 }
