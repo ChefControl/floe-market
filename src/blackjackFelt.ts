@@ -7,7 +7,7 @@ import { GAMES } from './layout';
 import { canvasTex, FONT, mesh, rr } from './render';
 import { cardLand, cardSlide, deal as dealSound } from './sfx';
 import { V } from './util';
-import { SLIDE } from './ecs/blackjackTable';
+import { CUT_CARD_OUT, SLIDE, SWEEP } from './ecs/blackjackShuffle';
 import { simulation } from './simulation';
 
 export const blackjackFeltState = {
@@ -19,18 +19,6 @@ export const blackjackFeltState = {
     {
         table = value;
     },
-    get shuffleIn()
-    {
-        return shuffleIn;
-    },
-    set shuffleIn(value)
-    {
-        shuffleIn = value;
-    },
-    get presenting()
-    {
-        return presenting;
-    },
     get prep()
     {
         return prep;
@@ -38,7 +26,6 @@ export const blackjackFeltState = {
     set prep(value)
     {
         prep = value;
-        simulation.casino.blackjack.shuffling = value !== null;
     },
 };
 const LABEL_VALUE2_TOTAL_LIMIT = 21;
@@ -328,11 +315,8 @@ function activeRing(on: Object3D)
 }
 
 // ---------- state ----------
-let table: ReturnType<typeof buildTable> | null = null;
-// Seconds until the dealer starts shuffling, once it's due and the player's at the table with cash to play.
-let shuffleIn                                                                     = 0;
-let presenting                                                                    = false;
-let prep: { phase: 'shuffle' | 'cut' | 'load'; pack: Stack; over?: Stack } | null = null;
+let table: ReturnType<typeof buildTable> | null             = null;
+let prep: { pack: Stack; over?: Stack; top?: Stack } | null = null;
 
 export const felt = { dealer: [] as CardMesh[], hands: [[]] as CardMesh[][], bets: [] as Group[], insurance: null as Group | null, discards: 0 };
 // ---------- controls ----------
@@ -380,7 +364,7 @@ function drawOut({ object, to, yaw = 0, done }: { object: Object3D; to: Vector3;
         tween(PULL, () =>
         {}, () =>
         {
-            time.next.visible = !prep || prep.phase === 'load';
+            time.next.visible = !prep || simulation.casino.blackjack.shuffle?.phase === 'load';
             tween(0.14, factor =>
             {
                 time.next.position.copy(NEXT).addScaledVector(DOWNHILL, -0.05 * (1 - easeOut(factor)));
@@ -443,35 +427,23 @@ export const showPile = () => setCount(table!.pile, felt.discards);
 export function sweep()
 {
     const ms = [...felt.dealer, ...felt.hands.flat()];
-    ms.forEach((cardMesh2, i) => slide({ object: cardMesh2, to: TRAY.clone().setY(TOP + 0.05 + i * 0.002), dur: 0.35 + i * 0.03, lift: 0.06, done: () => table!.g.remove(cardMesh2) }));
+    ms.forEach((cardMesh2, i) => slide({ object: cardMesh2, to: TRAY.clone().setY(TOP + 0.05 + i * 0.002), dur: SWEEP.first + i * SWEEP.each, lift: 0.06, done: () => table!.g.remove(cardMesh2) }));
     felt.discards += ms.length;
-    tween(0.35 + ms.length * 0.03, () =>
+    tween(SWEEP.first + ms.length * SWEEP.each, () =>
     {}, showPile);
     felt.dealer = [];
     felt.hands = [[]];
-
-    return ms.length ? 0.35 + ms.length * 0.03 : 0;
 }
-
-const ACROSS = 1.1;
-const SHOWN  = 1.2;
 
 export function cutCardOut()
 {
     const cutCard2 = table!.cutCard;
-    presenting = true;
     cutCard2.visible = true;
     drawOut({ object: cutCard2, to:     CUT_OUT, yaw:    0, done:   () =>
     {
-        tween(ACROSS, factor => cutCard2.position.lerpVectors(CUT_OUT, TO_PLAYER, easeInOut(factor)), () =>
+        tween(CUT_CARD_OUT.across, factor => cutCard2.position.lerpVectors(CUT_OUT, TO_PLAYER, easeInOut(factor)), () =>
         {
             table!.voice.say('Cut card!');
-            tween(SHOWN, () =>
-            {}, () =>
-            {
-                presenting = false;
-                shuffleIn = 0.4;
-            });
         });
     } });
 }

@@ -36,8 +36,8 @@ export function newCasino({ luck, places, player, wallet }: { luck: Luck; places
         visits:    { n: 0, aboard: false },
         roulette:  { seat: seatAt('roulette', { isLive: () => !!casino.roulette.spin, finish: () => stopWheel(casino, { rushed: true }) }), owed: 0, spin: null, watch: {} },
         blackjack: {
-            seat:      seatAt('blackjack', { isLive: () => isPlaying(casino.blackjack) || casino.blackjack.shuffling, finish: () => playOut(casino) }),
-            owed:      0, shoe:      null, round:     null, queue:     [], waiting:   false, ending:    false, shuffling: false, watch:     {},
+            seat:       seatAt('blackjack', { isLive: () => isPlaying(casino.blackjack) || !!casino.blackjack.shuffle, finish: () => playOut(casino) }),
+            owed:       0, shoe:       new Shoe(luck), round:      null, queue:      [], waiting:    false, ending:     false, shuffle:    null, shuffleIn:  0, cutCardOut: 0, watch:      {},
         },
         slots:     { seat: seatAt('slots', { isLive: () => !!casino.slots.pull, finish: () => stopReels(casino) }), owed: 0, pull: null, watch: {} },
         champagne: newChampagne(),
@@ -45,12 +45,6 @@ export function newCasino({ luck, places, player, wallet }: { luck: Luck; places
     };
 
     return casino;
-}
-
-// Shuffled as it's taken out, so when that happens is the caller's to say: it uses up luck.
-export function takeOutShoe({ luck, blackjack }: Casino)
-{
-    blackjack.shoe = new Shoe(luck);
 }
 
 export function runCasino(casino: Casino, dt: number)
