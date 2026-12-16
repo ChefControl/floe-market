@@ -1,5 +1,5 @@
 // The runners: fish from the pile to the counters or the kitchen line, and rice from the field stack to the pot.
-import { trait, type Entity, type World } from '../vendor/koota/index';
+import type { Entity, World } from '../vendor/koota/index';
 import { addStock, landedIn, lastIn, moveGoods, removeGoods, roomIn, stockOf, total, type Toss } from './goods';
 import { CAPACITY, COUNTER_DROP, FISH_DROP, PILE_STAND, SLED_DROP, STACK_TO_POT, stackStand, type Spot } from './marketPlan';
 import type { Stores } from './stores';
@@ -53,9 +53,8 @@ export interface MarketFacts {
 export type Pose = Spot & Stride;
 
 export interface Runner {
-    entity: Entity;
-    pose:   Pose;
-    job:    RunnerJob;
+    pose: Pose;
+    job:  RunnerJob;
 }
 
 export interface Crew {
@@ -66,10 +65,6 @@ export interface Crew {
     // What the crew needs to know about the parts of the game that haven't moved here yet.
     facts:   MarketFacts;
 }
-
-// Given in full to each worker when they're hired.
-export const PoseOf = trait(() => ({}) as Pose);
-export const JobOf  = trait(() => ({}) as RunnerJob);
 
 export function hireRunner(crew: Crew)
 {
@@ -82,7 +77,7 @@ export function hireRunner(crew: Crew)
 
     const pose: Pose     = { ...besideRow(PILE_STAND, place), h: 0, speed: SPEED, moving: false };
     const job: RunnerJob = { state: 'toPile', place, pack: addStock(crew.world, CAPACITY.runner), target: null, path: [], bags: 0, t: 0, wait: 0 };
-    const runner         = { entity: crew.world.spawn(PoseOf(pose), JobOf(job)), pose, job };
+    const runner         = { pose, job };
     crew.runners.push(runner);
 
     return runner;
