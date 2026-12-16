@@ -42,6 +42,8 @@
   "test/rice.test.ts": 38,
   "test/ringSound.test.ts": 104,
   "test/roulette.test.ts": 0,
+  "test/sameOnOtherGraphics.test.ts": 110,
+  "test/sameOnOtherGraphicsBelow.test.ts": 80,
   "test/sameWithoutGraphics.test.ts": 110,
   "test/season.test.ts": 29,
   "test/shed.test.ts": 18,
