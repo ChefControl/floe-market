@@ -12,7 +12,7 @@ export const SAVED: SavedGoods = { pile: 20, field: 0, c1: 3, c2: 0, fish: 0, ri
 export const RUNNERS           = 3;
 
 export const FACTS: MarketFacts = {
-    restaurantOpen: false, counterOpen: true, sledOpen: true, farmerHired: false, trainingBoost: 1, crewBoost: 1,
+    restaurantOpen: false, counterOpen: true, sledOpen: true, fieldBuilt: false, farmerHired: false, trainingBoost: 1, crewBoost: 1,
 };
 
 const NOTHING_ELSEWHERE = { beingCut: 0, withPorter: 0, atCounter: 0, atSledWindow: 0, fishWithChefs: 0, riceWithChefs: 0 };

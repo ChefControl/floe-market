@@ -1,15 +1,16 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Sprite, SpriteMaterial, Vector3 } from 'three';
+import { tossBills } from './bills';
 import { drawBubble, moodMat, newMoodSprite, patienceStep, type OrderIcon } from './bubble';
 import { makeSled, PARKAS, Person } from './characters';
 import { decal, drawPad } from './decals';
 import { cargoOf } from './cargo';
 import { COUNTER_DROP, SLED_DROP } from './ecs/marketPlan';
+import type { Till } from './ecs/stores';
 import { drawIcon } from './icons';
 import { boost, FISH_PRICE, priced, SUSHI_PRICE, type ModId } from './economy';
 import { KIOSK } from './hall';
 import { glint } from './fx';
 import { carrySlot, Holder, type Slot } from './holder';
-import { addBillValue, newBill } from './items';
 import { detail, quietly } from './kit';
 import { groundY } from './layout';
 import { stall } from './props';
@@ -81,10 +82,8 @@ interface CounterSpec {
 
     patience: number;
     want:     [min: number, max: number];
-    enabled:  boolean;
     isSled:   boolean;
     icon:     OrderIcon;
-    cashPos:  Vector3;
 
     faceH:     number;
     stockSlot: Slot;
@@ -106,10 +105,17 @@ export interface Counter extends CounterSpec {
     meshes: Object3D[];
     stock:  Holder;
     cash:   Holder;
+
+    cashPos:          Vector3;
+    readonly enabled: boolean;
 }
 
-function makeCounter(counterSpec: CounterSpec, stock: Entity): Counter
+const { tills } = simulation;
+
+function makeCounter(counterSpec: CounterSpec, stock: Entity, till: Till): Counter
 {
+    const { at } = till;
+
     return {
         ...counterSpec, queue:  [], spawnT: 1, passT:  5, serveT: 0, meshes: [],
         stock:  new Holder(counterSpec.stockSlot, stock),
@@ -117,8 +123,14 @@ function makeCounter(counterSpec: CounterSpec, stock: Entity): Counter
         {
             const j = i % 6;
 
-            return V(counterSpec.cashPos.x + ((j % 2) - 0.5) * 0.44, FY + 0.03 + Math.floor(i / 6) * 0.065, counterSpec.cashPos.z + (Math.floor(j / 2) - 1) * 0.28);
-        }, addStock(90)),
+            return V(at.x + ((j % 2) - 0.5) * 0.44, FY + 0.03 + Math.floor(i / 6) * 0.065, at.z + (Math.floor(j / 2) - 1) * 0.28);
+        }, till.cash),
+        cashPos: V(at.x, 0, at.z),
+
+        get enabled()
+        {
+            return till.open;
+        },
     };
 }
 
@@ -159,9 +171,9 @@ function dropPad(at: Vector3, icon: string)
 }
 
 export const C1 = makeCounter({
-    price:      FISH_PRICE.walk, maxQ:       6, spawnEvery: 2.4, patience:   40, want:       [1, 3], enabled:    true, isSled:     false, icon:       'fish',
+    price:      FISH_PRICE.walk, maxQ:       6, spawnEvery: 2.4, patience:   40, want:       [1, 3], isSled:     false, icon:       'fish',
     crowd:      'marketing', qPer:       1,
-    dropPos:    V(COUNTER_DROP.x, FY, COUNTER_DROP.z), cashPos:    V(5.3, 0, 6.55), faceH:      Math.PI,
+    dropPos:    V(COUNTER_DROP.x, FY, COUNTER_DROP.z), faceH:      Math.PI,
     stockSlot:  i =>
     {
         const j = i % 6;
@@ -172,15 +184,15 @@ export const C1 = makeCounter({
     slot:  i => (i <= SLOT_STEP_COUNT ? V(3 + i * 0.95, 0, 9.3) : V(7.75, 0, 9.3 + (i - 5) * 0.95)),
     spawn: () => V(6.5, 0, 18),
     exit:  () => [V(2.2, 0, 10.8), V(-3, 0, 19)],
-}, simulation.stores.counter);
+}, simulation.stores.counter, tills.counter);
 place(C1, counterModel({ len: 2.2, depth: 0.9, top: 0x5FA8C8, x: 3, z: 7.95, ry: 0 }), dropPad(C1.dropPos!, '🐟'));
 const lane = (roadX: number, side: -1 | 1) => roadX + side * ROAD_HALF / 2;
 const WIN1 = { x: 7.95, z: -1 };
 
 export const SLED = makeCounter({
-    price:      FISH_PRICE.sled, maxQ:       3, spawnEvery: 7, patience:   55, want:       [4, 8], enabled:    false, isSled:     true, icon:       'fish',
+    price:      FISH_PRICE.sled, maxQ:       3, spawnEvery: 7, patience:   55, want:       [4, 8], isSled:     true, icon:       'fish',
     crowd:      'marketing', qPer:       0.5,
-    dropPos:    V(SLED_DROP.x, FY, SLED_DROP.z), cashPos:    V(6.55, 0, 1.25), faceH:      Math.PI,
+    dropPos:    V(SLED_DROP.x, FY, SLED_DROP.z), faceH:      Math.PI,
     stockSlot:  i =>
     {
         const j = i % 6;
@@ -191,13 +203,13 @@ export const SLED = makeCounter({
     spawn:    () => V(lane(ROAD1_X, -1), 0, 32),
     exit:     () => [V(lane(ROAD1_X, -1), 0, -40)],
     oncoming: [V(lane(ROAD1_X, 1), 0, -40), V(lane(ROAD1_X, 1), 0, 32)],
-}, simulation.stores.sled);
+}, simulation.stores.sled, tills.sled);
 place(SLED, counterModel({ len: 2.2, depth: 0.9, top: 0xF2B33D, x: WIN1.x, z: WIN1.z, ry: Math.PI / 2 }), dropPad(SLED.dropPos!, '🚗'));
 
 export const TAKEOUT = makeCounter({
-    price:      SUSHI_PRICE.box, maxQ:       3, spawnEvery: 7, patience:   55, want:       [3, 6], enabled:    false, isSled:     true, icon:       'box',
+    price:      SUSHI_PRICE.box, maxQ:       3, spawnEvery: 7, patience:   55, want:       [3, 6], isSled:     true, icon:       'box',
     crowd:      'promo', qPer:       0.5,
-    cashPos:    V(8.9, 0, KIOSK.z), faceH:      0,
+    faceH:      0,
     stockSlot:  i =>
     {
         const j = i % 6;
@@ -208,13 +220,13 @@ export const TAKEOUT = makeCounter({
     spawn:    () => V(lane(ROAD2_X, -1), 0, -48),
     exit:     () => [V(lane(ROAD2_X, -1), 0, 48)],
     oncoming: [V(lane(ROAD2_X, 1), 0, 48), V(lane(ROAD2_X, 1), 0, -48)],
-}, addStock(24));
+}, addStock(24), tills.takeout);
 place(TAKEOUT, counterModel({ len: KIOSK.len, depth: 0.8, top: 0xF2B33D, x: KIOSK.x, z: KIOSK.z, ry: Math.PI / 2 }));
 export const COUNTERS = [C1, SLED, TAKEOUT];
 
-function open(counter: Counter)
+function open(counter: Counter, till: Till)
 {
-    counter.enabled = true;
+    till.open = true;
     counter.meshes.forEach(object =>
     {
         object.visible = true;
@@ -236,7 +248,7 @@ export function openSled()
         object.visible = false;
     });
 
-    return open(SLED);
+    return open(SLED, tills.sled);
 }
 
 export function openTakeout()
@@ -247,7 +259,7 @@ export function openTakeout()
         shut = null;
     }
 
-    return open(TAKEOUT);
+    return open(TAKEOUT, tills.takeout);
 }
 
 // The old sled window, stood shut in stage 2 till the takeout kiosk opens (null once it's down, or if never built).
@@ -395,30 +407,7 @@ export function pay(counter: Counter, customer: Customer)
     from.y = 1;
     // (in stage 3, the kiosk's takings are Mr. Fugu's rent, all or most of them)
     const values = toTill(customer.hands.all().map(mesh2 => cargoOf(mesh2).value ?? counter.price));
-    values.forEach((value2, i) =>
-    {
-        const second = newBill(value2);
-        second.position.copy(from);
-
-        if (counter.cash.hasRoom())
-        {
-            counter.cash.receive({ mesh: second, dur: 0.35 + i * 0.04, arc: 1.0 });
-        }
-        else
-        {
-            // Cash stack is full: fold the value into the top bill instead.
-            const top = counter.cash.items[counter.cash.items.length - 1];
-
-            if (top)
-            {
-                addBillValue(top, value2);
-            }
-            else
-            {
-                counter.cash.receive({ mesh: second, dur: 0.35, arc: 1.0 });
-            }
-        }
-    });
+    tossBills({ cash: counter.cash, values, from, toss: { duration: 0.35, height: 1 }, gap: 0.04 });
 
     if (values.length)
     {

@@ -25,7 +25,7 @@ import { updNeeds } from './needs';
 import { inputVec } from './input';
 import { currentFight } from './fight';
 import { blockCellar } from './cellar';
-import { updPlayer } from './playerUpdate';
+import { afterPickUp, afterPutDown, beforeHands, soundPocket, updPlayer } from './playerUpdate';
 import { rainIntensity, updHouse } from './rain';
 import { updRestaurant } from './restaurant';
 import { updRice } from './rice';
@@ -83,7 +83,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { crewWorks, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeRunners, afterRunners, afterFlights } });
+    simulation.tick(dt, { crewWorks, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforeRunners, afterRunners, afterFlights } });
 
     function beforePlayer()
     {
@@ -131,6 +131,7 @@ function advanceGame(dt: number)
     {
         drawGoods(landed);
         updArcs(dt);
+        soundPocket();
 
         if (live)
         {

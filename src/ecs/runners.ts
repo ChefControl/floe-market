@@ -45,6 +45,7 @@ export interface MarketFacts {
     restaurantOpen: boolean;
     counterOpen:    boolean;
     sledOpen:       boolean;
+    fieldBuilt:     boolean;
     farmerHired:    boolean;
     trainingBoost:  number;
     crewBoost:      number;

@@ -11,6 +11,7 @@ import { scene } from './render';
 import { coin } from './sfx';
 import { d2xz, V, type XZ } from './util';
 import { addMoney } from './wallet';
+import { simulation } from './simulation';
 
 const SCOOP_THRESHOLD = 1e-6;
 
@@ -61,6 +62,8 @@ export function pileUp(pile: Pile, chips: number)
     }
 }
 
+const { wait } = simulation.hands;
+
 export function scoop(point: XZ, dt: number)
 {
     for (const pile of Object.keys(PILE_AT) as Pile[])
@@ -72,13 +75,13 @@ export function scoop(point: XZ, dt: number)
             continue;
         }
 
-        player.tCash -= dt;
+        wait.cash -= dt;
 
         const addPiles = () =>
         {
-            while (player.tCash <= 0 && currentFight().piles[pile] > 0)
+            while (wait.cash <= 0 && currentFight().piles[pile] > 0)
             {
-                player.tCash += 0.025;
+                wait.cash += 0.025;
                 const take = Math.min(currentFight().piles[pile], Math.max(TOKEN, currentFight().piles[pile] / tokensFor(currentFight().piles[pile])));
                 currentFight().piles[pile] = currentFight().piles[pile] - take < SCOOP_THRESHOLD ? 0 : currentFight().piles[pile] - take;
                 scooped[pile] += take;
@@ -105,9 +108,9 @@ export function scoop(point: XZ, dt: number)
 
         addPiles();
 
-        if (player.tCash < 0)
+        if (wait.cash < 0)
         {
-            player.tCash = 0;
+            wait.cash = 0;
         }
     }
 }

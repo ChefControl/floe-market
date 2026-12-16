@@ -6,7 +6,7 @@ import type { MarketFacts } from '../../src/ecs/runners';
 import { hopTo, type Player } from '../../src/ecs/player';
 
 const TICK                 = 1 / 60;
-const NO_CREW: MarketFacts = { restaurantOpen: false, counterOpen: false, sledOpen: false, farmerHired: false, trainingBoost: 1, crewBoost: 1 };
+const NO_CREW: MarketFacts = { restaurantOpen: false, counterOpen: false, sledOpen: false, fieldBuilt: false, farmerHired: false, trainingBoost: 1, crewBoost: 1 };
 const EAST                 = { x: 1, z: 0 };
 
 let game: Game;

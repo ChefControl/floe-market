@@ -156,6 +156,14 @@ export class Holder
         }
     }
 
+    // Gives goods that are already on their way here a model to fly as, from where it is now.
+    show(goods: Entity, mesh: Mesh)
+    {
+        mesh.userData.cargo = goods.get(Cargo);
+        models.set(goods, mesh);
+        scene.add(mesh);
+    }
+
     put(mesh: Mesh)
     {
         models.set(addGoods({ world: simulation.world, stock: this.stock, cargo: cargoOf(mesh) }), mesh);
@@ -262,7 +270,11 @@ export function drawGoods(landed: readonly Entity[])
 {
     for (const goods of landed)
     {
-        drawLanding(goods);
+        // a bill that reached the player is spent already
+        if (goods.isAlive())
+        {
+            drawLanding(goods);
+        }
     }
 
     for (const goods of flyingGoods(simulation.world))

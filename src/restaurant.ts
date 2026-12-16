@@ -1,6 +1,6 @@
 import { Mesh, type Object3D } from 'three';
 import { boost } from './economy';
-import { billValue, kindOf, newPlate, newRice } from './items';
+import { kindOf, newPlate, newRice } from './items';
 
 import { demand } from './rating';
 import { scene } from './render';
@@ -77,6 +77,7 @@ export const furniture = [kitchen, bar, desk];
 export function openRestaurant({ silent }: { silent: boolean }): Object3D[]
 {
     sushi.built = true;
+    simulation.tills.register.open = true;
     simulation.obstacles.sushiBar = { x0: BAR.x - BAR.L, x1: BAR.x + BAR.L, z: BAR.z, radius: BAR_OUT + 0.3 };
     simulation.obstacles.boxes.kitchen = [KITCHEN, DESK].map(({ x, z, w, d }) => ({ x, z, hx: w / 2 + 0.3, hz: d / 2 + 0.3 }));
     furniture.forEach(group2 =>
@@ -137,7 +138,8 @@ export function withChefs()
 export const sushiStock = () => ({
     plates: sushi.slots.filter(Boolean).length + sushi.chefs.filter(chef => chef.plate).length + servingPass.totalCount +
       sushi.diners.reduce((total, diner2) => total + (diner2.plate ? 1 : 0) + diner2.served.length, 0),
-    cash: register.all().reduce((total, second) => total + billValue(second), 0) + sushi.diners.reduce((total, diner2) => total + diner2.bill.reduce((first, value) => first + value, 0), 0),
+    // What diners have eaten and not paid for yet.
+    unpaid: sushi.diners.reduce((total, diner2) => total + diner2.bill.reduce((first, value) => first + value, 0), 0),
 });
 
 export function loadPlates(count2: number)
