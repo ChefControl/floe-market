@@ -158,7 +158,6 @@ describe('the paddle beach', () =>
         expect(rally.state).toBe('missed');
         expect(g.layout.beach.best).toBe(3);
         expect(beach.beachScene()!.says.text).not.toBe('');
-        g.saveMod.save();
         expect(JSON.parse(localStorage.getItem('floe-market-v1')!).matkot).toBe(3);
         // the ball lies in the sand a moment, then the player's free and it's Play again, with the best on the card
         g.run(1.6);
