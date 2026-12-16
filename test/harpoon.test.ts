@@ -148,6 +148,18 @@ describe('a caught fish', () =>
         expect(fish.g.scale.toArray()).toEqual([1, 1, 1]);
     });
 
+    it('goes under the cleaver, which is still over the last cut as the fish is gone, and only then goes home', async () =>
+    {
+        const game2                 = await loadGame();
+        const { BLADE_HOME, blade } = game2.stations;
+        castLine(game2.simulation.fishing, { x: -4.5, z: -5.2 }, 'player');
+        game2.runUntil(() => game2.simulation.fishing.block.fish !== null, 2);
+        game2.runUntil(() => game2.simulation.fishing.block.fish === null, 2);
+        expect(blade.position.x).toBeCloseTo(game2.stations.chopTop.x + 0.36, 5);
+        game2.run(1 / 60);
+        expect(blade.position.x).toBe(BLADE_HOME.x);
+    });
+
     it("is on the block as soon as it ever was, and the player's line is gone by then", async () =>
     {
         const game2 = await loadGame();

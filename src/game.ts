@@ -200,7 +200,7 @@ function advanceGame(dt: number)
         if (world)
         {
             updHorizon(dt);
-            updFloes(simulation.fishing.time, player.g.position);
+            updFloes(simulation.clock.time, player.g.position);
         }
 
         if (held)

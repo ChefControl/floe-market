@@ -1,20 +1,15 @@
 // One game. It keeps its own order, so the browser and Node can't put it together differently.
-import { createWorld, type World } from '../vendor/koota/index';
-import { moveFlights, prepareGoods } from './goods';
-import { collectCash, newHands, pickUp, pocketCash, putDown, settleHands, startHands, type Hands } from './hands';
-import { newWallet, type Wallet } from './money';
-import { openTrade, runTrade, type Trade } from './customers';
-import { newMods, type Mods } from './economy';
-import { chopFish, fishFromPad, moveFish, reelIn, startFishing, workMachines, type Fishing } from './fishing';
-import type { Luck } from './luck';
-import { newTakings, updTakings, type Takings } from './takings';
-import { newPlaces, type Places } from './floorPlan';
-import type { Spot } from './marketPlan';
-import { newObstacles, type Obstacles } from './obstacles';
-import { newPlayer, movePlayer, type Player } from './player';
-import { moveRunners, type Crew, type MarketFacts } from './runners';
-import { addStores, addTills, type Stores, type Tills } from './stores';
 import type { Entity } from '../vendor/koota/index';
+import { runTrade } from './customers';
+import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
+import { moveFlights } from './goods';
+import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
+import type { Luck } from './luck';
+import type { Spot } from './marketPlan';
+import { newParts, NOTHING_OPEN, type Parts } from './parts';
+import { movePlayer } from './player';
+import { moveRunners, type MarketFacts } from './runners';
+import { updTakings } from './takings';
 
 type Step = (dt: number) => void;
 
@@ -46,121 +41,96 @@ export interface TickInput {
     legacy?:  LegacySteps;
 }
 
-export interface Game {
-    world:     World;
-    stores:    Stores;
-    tills:     Tills;
-    wallet:    Wallet;
-    hands:     Hands;
-    mods:      Mods;
-    reviews:   number[];
-    takings:   Takings;
-    trade:     Trade;
-    fishing:   Fishing;
-    crew:      Crew;
-    places:    Places;
-    player:    Player;
-    obstacles: Obstacles;
-    tick:      (dt: number, input: TickInput) => void;
-    stop:      () => void;
+export interface Game extends Parts {
+    tick: (dt: number, input: TickInput) => void;
+    stop: () => void;
 }
-
-const NOTHING_OPEN: MarketFacts = { restaurantOpen: false, counterOpen: false, sledOpen: false, fieldBuilt: false, farmerHired: false, trainingBoost: 1, crewBoost: 1 };
 
 export function createGame(luck: Luck): Game
 {
-    const world = createWorld();
-    prepareGoods(world);
-    const stores            = addStores(world);
-    const tills             = addTills(world);
-    const wallet            = newWallet();
-    const hands             = newHands(world);
-    const places            = newPlaces();
-    const obstacles         = newObstacles();
-    const mods              = newMods();
-    const takings           = newTakings();
-    const reviews: number[] = [];
-    const player            = newPlayer();
-    const trade             = openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills });
-    const fishing           = startFishing({ world, luck, mods, pile: stores.pile });
-    const crew: Crew        = { world, stores, runners: [], facts: NOTHING_OPEN };
+    const parts = newParts(luck);
 
-    return { world, mods, reviews, takings, trade, fishing, stores, tills, wallet, hands, crew, places, player, obstacles, tick, stop: () => world.destroy() };
+    return { ...parts, tick: (dt, input) => tick(parts, input, dt), stop: () => parts.world.destroy() };
+}
 
-    function tick(dt: number, { steer, upstairs, away, calm, market, legacy }: TickInput)
+function tick(parts: Parts, input: TickInput, dt: number)
+{
+    const { clock, hands, player, places, obstacles, takings, wallet, trade, world } = parts;
+    const { steer, upstairs, away, calm, legacy }                                    = input;
+    clock.time += dt;
+    startHands(hands);
+    updTakings(takings, { away, stage: places.stage.n, wallet }, dt);
+    legacy?.beforePlayer(dt);
+    movePlayer(player, { steer: steer(), surroundings: { places, obstacles } }, dt);
+    workHands(parts, input, dt);
+    legacy?.afterHands(dt);
+    workFishing(parts, input, dt);
+    legacy?.beforeRunners(dt);
+    workCrew(parts, input, dt);
+    legacy?.afterRunners(dt);
+
+    if (upstairs)
     {
-        fishing.time += dt;
-        startHands(hands);
-        updTakings(takings, { away, stage: places.stage.n, wallet }, dt);
-        legacy?.beforePlayer(dt);
-        movePlayer(player, { steer: steer(), surroundings: { places, obstacles } }, dt);
-        workHands(dt, { market, legacy });
-        legacy?.afterHands(dt);
-        workFishing(dt, { upstairs, away, calm, legacy });
-        legacy?.beforeRunners(dt);
-
-        if (upstairs && !calm)
-        {
-            crew.facts = market();
-            moveRunners(crew, dt);
-        }
-
-        legacy?.afterRunners(dt);
-
-        if (upstairs)
-        {
-            runTrade(trade, calm, dt);
-        }
-
-        legacy?.afterCustomers(dt);
-        const landed = moveFlights(world, dt);
-        pocketCash(hands, wallet);
-        legacy?.afterFlights(dt, landed);
+        runTrade(trade, calm, dt);
     }
 
-    function workFishing(dt: number, { upstairs, away, calm, legacy }: Pick<TickInput, 'upstairs' | 'away' | 'calm' | 'legacy'>)
+    legacy?.afterCustomers(dt);
+    const landed = moveFlights(world, dt);
+    pocketCash(hands, wallet);
+    legacy?.afterFlights(dt, landed);
+}
+
+function workCrew({ crew }: Parts, { upstairs, calm, market }: TickInput, dt: number)
+{
+    if (upstairs && !calm)
     {
-        if (upstairs)
-        {
-            moveFish(fishing, dt);
-            reelIn(fishing, dt);
-        }
+        crew.facts = market();
+        moveRunners(crew, dt);
+    }
+}
 
-        legacy?.afterReeling(dt);
-
-        if (!away && !calm)
-        {
-            workMachines(fishing, dt);
-        }
-
-        if (upstairs && !calm)
-        {
-            chopFish(fishing, dt);
-        }
+function workFishing({ fishing, clock }: Parts, { upstairs, away, calm, legacy }: TickInput, dt: number)
+{
+    if (upstairs)
+    {
+        moveFish(fishing, clock.time, dt);
+        reelIn(fishing, dt);
     }
 
-    // Down in the cellar, what the player does with their hands is still the browser's.
-    function workHands(dt: number, { market, legacy }: Pick<TickInput, 'market' | 'legacy'>)
+    legacy?.afterReeling(dt);
+
+    if (!away && !calm)
     {
-        const { down } = places.level;
-        const around   = { at: player, stores, market: down ? NOTHING_OPEN : market() };
-        legacy?.beforeHands(dt);
-
-        if (!down)
-        {
-            fishFromPad(fishing, player, dt);
-            pickUp(hands, around, dt);
-        }
-
-        legacy?.afterPickUp(dt);
-        putDown(hands, around, dt);
-        legacy?.afterPutDown(dt);
-
-        if (!down)
-        {
-            collectCash(hands, { at: player, tills, wallet }, dt);
-        }
-
-        settleHands(hands);
+        workMachines(fishing, dt);
     }
+
+    if (upstairs && !calm)
+    {
+        chopFish(fishing, dt);
+    }
+}
+
+// Down in the cellar, what the player does with their hands is still the browser's.
+function workHands({ places, player, stores, tills, wallet, hands, fishing }: Parts, { market, legacy }: TickInput, dt: number)
+{
+    const { down } = places.level;
+    const around   = { at: player, stores, market: down ? NOTHING_OPEN : market() };
+    legacy?.beforeHands(dt);
+
+    if (!down)
+    {
+        fishFromPad(fishing, player, dt);
+        pickUp(hands, around, dt);
+    }
+
+    legacy?.afterPickUp(dt);
+    putDown(hands, around, dt);
+    legacy?.afterPutDown(dt);
+
+    if (!down)
+    {
+        collectCash(hands, { at: player, tills, wallet }, dt);
+    }
+
+    settleHands(hands);
 }
