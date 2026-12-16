@@ -122,10 +122,12 @@ describe('no way to get stuck', () =>
 
     it('a whole game never stalls: something new is bought at least every six minutes', async () =>
     {
+        const PLAYED          = 45 * 60;
         const game            = await loadGame();
-        const { bought: got } = play({ game2: game, seconds: 45 * 60 });
+        const { bought: got } = play({ game2: game, seconds: PLAYED });
         expect(got.some(purchase => purchase.id === 'sushi')).toBe(true);
-        const gaps = got.map((purchase, i) => purchase.t - (i ? got[i - 1].t : 0));
+        const times = [0, ...got.map(purchase => purchase.t), PLAYED];
+        const gaps  = times.slice(1).map((time, i) => time - times[i]);
         expect(Math.max(...gaps)).toBeLessThan(6 * 60);
     }, 120_000);
 });

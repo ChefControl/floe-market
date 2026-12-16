@@ -6,7 +6,7 @@ import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total, type Kind, type Stock } from '../../src/ecs/goods';
 import { MARKET_SQUARE } from '../../src/ecs/marketPlan';
 import { buyLevel, give } from '../../src/ecs/purchase';
-import type { UnlockId } from '../../src/ecs/upgradePlan';
+import { KORKI_PAD, KORKI_STATUE, type UnlockId } from '../../src/ecs/upgradePlan';
 import { isBuilt, isOffered, upgradeOf } from '../../src/ecs/upgrades';
 import { IDLE } from './idle';
 
@@ -173,6 +173,21 @@ describe('a stage change', () =>
         expect([total(game.stores.counter), total(game.stores.sled), total(game.stores.fishTray), total(game.tills.register.cash)]).toEqual([0, 0, 7, 2]);
         run(6);
         expect(game.show.now).toBeNull();
+    });
+
+    it("moves Korki's pad to the garden, and his statue only if there is one", () =>
+    {
+        buy('sushi');
+        run(7);
+        expect(find('korki')).toMatchObject(KORKI_PAD.garden);
+        expect(game.obstacles.boxes.statue).toEqual([]);
+
+        game = createGame(() => 0.5);
+        buy('korki');
+        expect(game.obstacles.boxes.statue).toMatchObject([KORKI_STATUE.market]);
+        buy('sushi');
+        run(7);
+        expect(game.obstacles.boxes.statue).toMatchObject([KORKI_STATUE.garden]);
     });
 
     it('keeps them where they are while it plays, whatever they hold down, and puts them down the ladder', () =>

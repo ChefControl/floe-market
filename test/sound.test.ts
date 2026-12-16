@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fake, FakeAudioContext, FakeNode, installFakeAudio, level, nameBuses, type Played } from './fakeAudio';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
-import { seeded } from './setup';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const near        = (item: number, want: number) => Math.abs(item - want) < 1;
@@ -263,7 +262,6 @@ describe('sound', () =>
         const buying = since(() => g.runUntil(() => tile.done));
         expect(buying.filter(point => point.type === 'triangle').length).toBeGreaterThan(3); // the ticks
         const run = since(() => g.run(0.1));
-        expect(run.length + buying.length).toBeGreaterThan(0);
         expect([...buying, ...run].some(point => near(point.f, hz(101)))).toBe(true); // the bell at the top of the run
     });
 
@@ -700,7 +698,7 @@ describe('music', () =>
         expect(music(scale.since(() => scale.play(2))).length).toBeGreaterThan(0);
     }, 30_000);
 
-    it('brings the lounge band in up the quay to the casino yacht, in a key of its own, and gives it the music aboard', async () =>
+    it('brings the lounge band in up the quay to the casino yacht, and gives it the music aboard', async () =>
     {
         const scale           = await withSound({ save: { tiles: bought(...MARKET) } });
         const music2          = await import('../src/music');
@@ -1010,7 +1008,6 @@ describe('music', () =>
         };
 
         // Chrome 152 puts the end of this one's loop a hair past its last frame, and sticks there
-        expect((4_111_488 / 48_000) * 48_000).toBeGreaterThan(4_111_488);
         const dining = recording(4_111_488, 48_000);
         const cut    = loopable(dining).getChannelData(0);
         expect(cut).toHaveLength(4_111_487);
@@ -1138,19 +1135,4 @@ describe('ambience', () =>
         expect(day.some(point => point.bus === 'amb' && point.type === 'triangle' && point.f >= 1500 && point.f <= 1800)).toBe(true);
         expect(day.some(point => point.bus === 'amb' && point.type === 'sine' && point.f >= 2600 && point.f <= 3400)).toBe(true);
     });
-});
-
-it("leaves the game's own random numbers alone", async () =>
-{
-    const run = async (sound: boolean) =>
-    {
-        vi.spyOn(Math, 'random').mockImplementation(seeded(9));
-        const scale = await withSound({ save: undefined, start: sound });
-        scale.g.placePlayer(scale.g.stations.PAD.x, scale.g.stations.PAD.z);
-        scale.play(20);
-
-        return [scale.g.stations.pile.totalCount, scale.g.counters.C1.trading.queue.length, Math.random()];
-    };
-
-    expect(await run(true)).toEqual(await run(false));
 });

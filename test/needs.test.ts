@@ -32,10 +32,11 @@ describe("the kitchen's needs", () =>
 
     it("doesn't ask while the chefs are busy, however low the kitchen runs", async () =>
     {
-        const game     = await loadGame({ tiles: bought('sushi'), fish: 1, rice: 1 });
-        const { asks } = await import('../src/needs');
-        game.run(0.5);
-        expect(game.simulation.restaurant.chefs[0].state).not.toBe('idle');
+        const game                 = await loadGame({ tiles: bought('sushi'), fish: 1, rice: 1, plates: 30 });
+        const { asks, NEED_AFTER } = await import('../src/needs');
+        game.simulation.restaurant.spawnT = Infinity;
+        game.run(NEED_AFTER + 5);
+        expect(game.simulation.restaurant.chefs[0].state).toBe('ready'); // a plate in hand, and no room for it on the belt
         expect(asks.map(need => need.sprite.visible)).toEqual([false, false]);
     });
 

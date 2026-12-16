@@ -1,6 +1,5 @@
 // The garden tables (stage 2): seats out front, and the waiters who bring the plates out to them.
 import { describe, expect, it } from 'vitest';
-import { platesOut } from '../src/ecs/restaurant';
 import { PASS } from '../src/ecs/restaurantPlan';
 import { bought, loadGame } from './helpers';
 
@@ -121,8 +120,9 @@ describe('garden tables', () =>
         spawn(g, 3);
         g.runUntil(() => g.restaurant.servingPass.totalCount + garden.waiters[0].tray.totalCount > 0, 30);
         g.saveMod.save();
-        const saved = JSON.parse(localStorage.getItem('floe-market-v1')!);
-        expect(saved.plates).toBe(platesOut(g.simulation.restaurant));
+        const saved  = JSON.parse(localStorage.getItem('floe-market-v1')!);
+        const onBelt = g.restaurant.beltSlots.filter(slot => slot.totalCount > 0).length;
+        expect(saved.plates).toBe(onBelt + g.restaurant.servingPass.totalCount + garden.waiters[0].tray.totalCount);
     });
 
     it('keeps the player out of the tables and the serving counter', async () =>

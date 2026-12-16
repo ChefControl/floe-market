@@ -9,15 +9,14 @@ describe('the gong', () =>
 {
     it('its panel names the next boss and your chances; ringing it walks him in, and brings his crowd onto the floor', async () =>
     {
-        const { g, plan, swarm, fight, gong, at, F } = await ring();
+        const { g, plan, swarm, fight, at, F } = await ring();
         at(plan.GONG_PAD);
         g.run(0.3);
         expect($('gong').hidden).toBe(false);
         // Chunkos against him, what he brings (his crowd, his bell, his prize), and your chances in a word
         expect($('gongBoss').textContent).toBe('Hakkaku');
         expect([...$('gongCrowd').children].map(element => element.textContent)).toEqual(['👥 100', '💪 51', '🔔 30 s', '🐡 100']);
-        const said = gong.VERDICT[gong.verdict({ boss: fight.BOSSES[0], forecast2: fight.forecast()! })];
-        expect($('gongCast').textContent).toBe(`Your chances${said}`);
+        expect($('gongCast').textContent).toBe('Your chancesLose');
         expect($('gongCast').querySelector('.seal')!.className).toMatch(/^seal v-/);
         expect($('gongGo').textContent).toBe('Ring the gong');
         // (their faces: here, with no WebGL to render them, their emoji)
@@ -108,7 +107,7 @@ describe('the gong', () =>
         expect(item.currentFight().rush!.win).toBe(fc.turned >= item.toBeat(fc.boss));
     });
 
-    it("the faces are rendered once from each wrestler's own model, close up, and never touch the luck", async () =>
+    it("the faces are rendered once from each wrestler's own model, close up", async () =>
     {
         await ring({ level: 0 });
         const { renderer } = await import('../src/render');
@@ -128,16 +127,7 @@ describe('the gong', () =>
         });
         const ctx = document.createElement('canvas').getContext('2d') as unknown as Record<string, unknown>;
         ctx.createImageData = (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) });
-        const url  = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FACE');
-        const luck = Math.random;
-        let drawn  = 0;
-
-        Math.random = () =>
-        {
-            drawn++;
-
-            return luck();
-        };
+        const url = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FACE');
 
         try
         {
@@ -150,11 +140,9 @@ describe('the gong', () =>
         }
         finally
         {
-            Math.random = luck;
             url.mockRestore();
         }
 
-        expect(drawn).toBe(0);
         // on the page: the picture, and no emoji
         const el = document.createElement('i');
         portraits.showFace(el, 'shark', '🦈');

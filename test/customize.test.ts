@@ -267,7 +267,7 @@ describe('your look', () =>
         vi.restoreAllMocks();
     });
 
-    it('reads back only what there is to pick, and older saves keep the device\'s look', async () =>
+    it('reads back only what there is to pick, and finds no look in an older save', async () =>
     {
         await loadGame();
         const { readLook, DEFAULT, OPTIONS } = await customize();

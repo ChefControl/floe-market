@@ -315,7 +315,8 @@ describe("Mr. Fugu's offer", () =>
         expect(tAKEOUT.trading.queue.every(customer => cars.includes(customer))).toBe(true);
         expect(tAKEOUT.trading.spawnT).toBe(spawn);
         tAKEOUT.trading.queue.forEach(customer => expect(customer.wait).toBe(waits[cars.indexOf(customer)]));
-        expect(cars.some((customer, i) => Math.hypot(customer.x - at[i].x, customer.z - at[i].z) > 0.01 || customer.arrived)).toBe(true);
+        expect(cars.some((customer, i) => Math.hypot(customer.x - at[i].x, customer.z - at[i].z) > 0.01)).toBe(true);
+        expect(cars.every(customer => customer.arrived)).toBe(true);
         expect(offer.offerPlaying()).toBe(true);
     });
 

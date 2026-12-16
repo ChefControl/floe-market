@@ -7,7 +7,7 @@ import { markFor, nextGardenOrder, shareWithGarden } from '../../src/ecs/gardenO
 import { addGoods, total, type Stock } from '../../src/ecs/goods';
 import { cashIn } from '../../src/ecs/money';
 import { platesOut, unpaidMeals, type Restaurant } from '../../src/ecs/restaurant';
-import { FIRST_SEATS, PATIENCE, seatAtBar, seatsInRow, SLOTS } from '../../src/ecs/restaurantPlan';
+import { BAR, FIRST_SEATS, PATIENCE, seatAtBar, seatsInRow, SLOTS } from '../../src/ecs/restaurantPlan';
 import { hireWaiter } from '../../src/ecs/waiters';
 import { IDLE } from './idle';
 
@@ -65,6 +65,16 @@ function platesFor(diner: Diner, plates: number)
         markFor(addPlate(restaurant.pass), diner);
     }
 }
+
+it('at the bar the plates go between the belt and the diner', () =>
+{
+    for (const { pos, ledge } of FIRST_SEATS.map(seatAtBar))
+    {
+        const [belt, plate, diner] = [BAR.R, Math.abs(ledge.z - BAR.z), Math.abs(pos.z - BAR.z)];
+        expect(plate).toBeGreaterThan(belt);
+        expect(plate).toBeLessThan(diner);
+    }
+});
 
 it('a diner walks in, eats what they want off the belt, pays, leaves five stars and goes home', () =>
 {

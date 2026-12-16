@@ -146,6 +146,28 @@ it('a driver goes back to their sled when the player has already stepped off the
     expect([driver.out, driver.arrived]).toEqual([null, true]);
 });
 
+it('a driver is held up until they are as good as at their place', () =>
+{
+    const window = open('sled', 0);
+    run(1.1);
+    window.spawnT = NEVER;
+    const [driver] = window.queue;
+    const { x }    = driver;
+    const place    = HOUSE_PATH_Z + 1;
+    window.plan.place = () => ({ x, z: place });
+
+    const isHeldUp = (away: number) =>
+    {
+        Object.assign(driver, { x, z: place + away });
+        Object.assign(game.player, { x, z: HOUSE_PATH_Z });
+        run(TICK, { player: null });
+
+        return driver.stopped;
+    };
+
+    expect([isHeldUp(0.08), isHeldUp(0.04)]).toEqual([true, false]);
+});
+
 it('a driver stops behind one who is held up, and nobody is held up by a player down in the cellar', () =>
 {
     const window = open('sled', 0);

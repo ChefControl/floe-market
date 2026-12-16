@@ -46,7 +46,7 @@ describe("Tommy's monte", () =>
         }
     });
 
-    it('takes the stake as he deals, pays double for finding her, and nothing for a wrong card', () =>
+    it('takes the stake as he deals, pays half as much again for finding her, and nothing for a wrong card', () =>
     {
         const scale = startRound({ stake: 10, cash: 50, limit: 100, luck: swapsOf(1) })!;
         expect(scale.moves).toEqual({ take: 10 });
