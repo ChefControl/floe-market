@@ -7,7 +7,9 @@ import type { Stride } from './walk';
 const START = { x: -1.5, y: FY, z: -2.0 };
 const SPEED = 4.2;
 const TURN  = 14;
-const CLIMB = 14;
+
+const POSE_TURN = 8;
+const CLIMB     = 14;
 
 // A drop or a rise bigger than this is a floor away: they're put there, not walked there.
 const ANOTHER_FLOOR = 5;
@@ -34,6 +36,8 @@ export interface Player extends Stride {
     // How long each step is: shorter in the cellar's small rooms.
     stride: number;
     hop:    Hop | null;
+    // Where they turn to while they stand, to be looked at.
+    posing: number | null;
     // The scenes they're in. They can't walk away while there's one.
     holds:  Set<Hold>;
     tipsy:  { left: number; clock: number };
@@ -45,7 +49,7 @@ export interface Surroundings {
 }
 
 export const newPlayer = (): Player => ({
-    ...START, h: 0, speed: SPEED, stride: 1, moving: false, hop: null, holds: new Set<Hold>(), tipsy: { left: 0, clock: 0 },
+    ...START, h: 0, speed: SPEED, stride: 1, moving: false, hop: null, posing: null, holds: new Set<Hold>(), tipsy: { left: 0, clock: 0 },
 });
 
 export function hopTo(player: Player, to: Spot)
@@ -69,6 +73,11 @@ export function movePlayer(player: Player, { steer, surroundings }: { steer: Spo
     else if (!player.holds.size)
     {
         player.moving = false;
+    }
+
+    if (player.posing !== null && !player.moving)
+    {
+        turnTo(player, { to: player.posing, rate: POSE_TURN }, dt);
     }
 
     keepOnFloor(player, walkable(surroundings.places));
@@ -122,8 +131,13 @@ export function standAt(player: Player, { x, y = player.y, z, h: heading = playe
     Object.assign(player, { x, y, z, h: heading });
 }
 
+export function poseFor(player: Player, heading: number | null)
+{
+    player.posing = heading;
+}
+
 // Eases them round to a heading, the short way.
-export function turnTo(player: Player, { to, rate }: { to: number; rate: number }, dt: number)
+function turnTo(player: Player, { to, rate }: { to: number; rate: number }, dt: number)
 {
     player.h += turnBetween(player.h, to) * Math.min(1, dt * rate);
 }

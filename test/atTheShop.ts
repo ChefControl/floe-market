@@ -1,6 +1,7 @@
 // Buying at an upgrade square: stood on it for the moment it takes, and put back where they were.
 import { MOD, type ModId } from '../src/ecs/economy';
 import { SHOPS } from '../src/ecs/shopPlan';
+import { lookForSale } from '../src/ecs/upgrades';
 import type { loadGame } from './helpers';
 
 type Loaded = Awaited<ReturnType<typeof loadGame>>;
@@ -28,3 +29,5 @@ export function buyAtTheBench(game: Loaded, tile: Loaded['unlocks']['tiles'][num
 {
     return standingAt(game, SHOPS[2], () => game.unlocks.buyFromMenu(tile));
 }
+
+export const tilesOnFloor = ({ simulation }: Loaded) => lookForSale(simulation.upgrades);

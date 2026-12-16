@@ -188,7 +188,7 @@ export function pickMonte(tables: ClubTables, place: number)
 {
     const play = tables.monte;
 
-    if (play?.phase !== 'pick')
+    if (!tables.seats.tommy.taken || play?.phase !== 'pick')
     {
         return false;
     }

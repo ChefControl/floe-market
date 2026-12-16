@@ -24,7 +24,7 @@ import { spotlight } from './spotlight';
 import { staging } from './stageView';
 import { inHall, updSwarm } from './swarm';
 import { popText } from './ui';
-import { showProgress, visibleTiles } from './upgradeTiles';
+import { showProgress } from './upgradeTiles';
 import { FY } from './util';
 
 const UPD_RING_TAKINGS_LIMIT = 10;
@@ -73,7 +73,6 @@ watch.rushEnd = rush2 =>
     if (rush2.win)
     {
         showProgress();
-        visibleTiles(true);
     }
 
     requestSave();

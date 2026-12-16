@@ -1,3 +1,4 @@
+import { tilesOnFloor } from './atTheShop';
 import { cellarRules } from './cellarRules';
 import { BufferGeometry, ExtrudeGeometry, ShapeGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +19,7 @@ describe('buying into the ring', () =>
         const carried                 = game.player.back.all();
         expect(carried).toHaveLength(5);
         const gold = game.unlocks.tiles.find(tile => tile.id === 'dohyo')!;
-        expect(game.unlocks.visibleTiles()).toContain(gold);
+        expect(tilesOnFloor(game)).toContain(gold);
         game.placePlayer(gold.x, gold.z);
         game.press('e');
         game.runUntil(() => layout.stage.n === 3, 10);

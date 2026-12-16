@@ -1,4 +1,5 @@
 // Buying: paying for what lies underfoot or stands on a menu, and what each upgrade does to the game.
+import { isReading } from './resultCard';
 import { shopUnder } from './shopPlan';
 import { shutStall } from './restroom';
 import { blackjackBoxes, harborBoxes, rouletteBoxes, salonBoxes, slotBoxes } from './salonPlan';
@@ -230,9 +231,10 @@ export function buyLevel(parts: Parts, id: ModId)
 }
 
 // ---------- on the floor ----------
-export function lookUnderfoot({ upgrades, presents, places, player }: Parts)
+export function lookUnderfoot({ upgrades, presents, places, player, cellar }: Parts)
 {
-    lookForSale(upgrades);
+    // (a fight's card says itself what's new)
+    lookForSale(upgrades, { quiet: isReading(cellar) });
     standOnTile(upgrades, player);
     presents.under = !upgrades.under && !places.level.down && isOnTile(presents, player);
 }

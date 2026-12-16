@@ -184,7 +184,7 @@ export function startRally(beach: Beach)
 {
     const { rally, player, season } = beach;
 
-    if (isPlaying(rally) || !isBeachOpen(beach) || !isBeachSeason(season))
+    if (isPlaying(rally) || !isBeachOpen(beach) || !isBeachSeason(season) || !isOnCourt(player))
     {
         return;
     }

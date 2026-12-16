@@ -1,3 +1,4 @@
+import { tilesOnFloor } from './atTheShop';
 import { cellarRules } from './cellarRules';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
 
@@ -67,6 +68,6 @@ export async function ring(save: SaveFixture = {})
 }
 
 export const offered = (game: Awaited<ReturnType<typeof loadGame>>) =>
-    [...game.unlocks.visibleTiles().filter(tile => tile.stage === 3), ...game.unlocks.menuOffer()].map(tile => tile.id);
+    [...tilesOnFloor(game).filter(tile => tile.stage === 3), ...game.unlocks.menuOffer()].map(tile => tile.id);
 
 export { elementById as $ };

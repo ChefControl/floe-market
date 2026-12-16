@@ -1,10 +1,11 @@
 // Upgrade tiles and what each upgrade does.
+import { tilesOnFloor } from './atTheShop';
 import { describe, expect, it, vi } from 'vitest';
 import type { UnlockId } from '../src/unlocks';
 import { bought, loadGame, MARKET } from './helpers';
 
 const STAGE2: UnlockId[] = ['paddy', 'farmer', 'seats', 'chef', 'tables', 'plot2', 'runner3', 'chef3', 'tables2', 'plot3', 'kiosk', 'porter', 'premium'];
-const offer              = (game: Awaited<ReturnType<typeof loadGame>>) => game.unlocks.visibleTiles().map(tile => tile.id);
+const offer              = (game: Awaited<ReturnType<typeof loadGame>>) => tilesOnFloor(game).map(tile => tile.id);
 const elementById        = (id: string) => document.getElementById(id)!;
 
 describe('what is on offer', () =>

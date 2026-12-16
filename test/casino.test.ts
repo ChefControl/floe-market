@@ -1,3 +1,4 @@
+import { tilesOnFloor } from './atTheShop';
 import { STALL } from '../src/ecs/yachtPlan';
 import { describe, expect, it, vi } from 'vitest';
 import { rankName, Shoe, type Card, type Suit } from '../src/ecs/blackjack';
@@ -90,7 +91,7 @@ describe('the casino boat', () =>
         {
             const result = [];
 
-            for (const id of game2.unlocks.visibleTiles().map(tile2 => tile2.id))
+            for (const id of tilesOnFloor(game2).map(tile2 => tile2.id))
             {
                 if (id === 'slots' || id === 'blackjack')
                 {

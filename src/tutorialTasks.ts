@@ -1,7 +1,7 @@
 // The lessons of the game being played (src/ecs/lessons.ts), and what this device remembers of them.
 import { BOSSES, currentFight } from './fight';
 import { CELLAR_STAGE } from './layout';
-import { LESSONS, STEPS, type Lesson, type Step } from './ecs/lessonPlan';
+import { STEPS, type Lesson, type Step } from './ecs/lessonPlan';
 import * as rules from './ecs/lessons';
 import { unlock } from './sfx';
 import { simulation } from './simulation';
@@ -72,13 +72,7 @@ export function readDevice()
 
     isRead = true;
 
-    for (const id of keptLessons())
-    {
-        if (LESSONS.includes(id as Lesson))
-        {
-            lessons.learnt.add(id as Lesson);
-        }
-    }
+    rules.learn(lessons, keptLessons());
 }
 
 export const learntLessons = () => rules.learntNow(lessons);

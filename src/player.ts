@@ -1,5 +1,5 @@
 // Draws the player, and keeps what their hands are up to. Where they are is decided in src/ecs/player.ts.
-import { hopTo, standAt, turnTo } from './ecs/player';
+import { hopTo, standAt } from './ecs/player';
 import { Person } from './characters';
 import { Holder, carrySlot } from './holder';
 import { scene } from './render';
@@ -44,8 +44,6 @@ export function placePlayer(spot: XZ & { y?: number; h?: number })
     standAt(walker, spot);
     drawPlayer();
 }
-
-export const turnPlayer = (turn: { to: number; rate: number }, dt: number) => turnTo(walker, turn, dt);
 
 export function drawPlayer()
 {

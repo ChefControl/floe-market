@@ -62,6 +62,12 @@ const deal = (...ranks: number[]) =>
 
 const money = () => [game.wallet.money, game.wallet.inFlight];
 
+it('deals no cards, and takes no bet, from somebody who is not sitting there', () =>
+{
+    deal(10, 9, 8, 7);
+    expect([isPlaying(game.casino.blackjack), ...money()]).toEqual([false, 1000, 0]);
+});
+
 describe('a spin', () =>
 {
     it('takes the stake, owes the win at once, and pays it once when the wheel stops', () =>
