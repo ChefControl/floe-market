@@ -1,3 +1,4 @@
+import { buyMod } from './atTheShop';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
 
@@ -151,7 +152,7 @@ describe('the tutorial', () =>
         });
         g.run(0.1);
         expect(now()).toBe('shop'); // the harpoon's already bought
-        g.shop.buyMod('fillets');
+        buyMod(g, 'fillets');
         g.run(0.1);
         expect(tut.learntLessons()).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon']);
         expect(elementById('banner').classList.contains('on')).toBe(true);
@@ -196,7 +197,7 @@ describe('the tutorial', () =>
         window.dispatchEvent(touch);
         draw();
         expect(said()).toBe('Pick an upgrade / Tap one in the list to buy it');
-        g.shop.buyMod('marketing');
+        buyMod(g, 'marketing');
         g.run(0.1);
         expect(tut.learntLessons()).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'shop', 'harpoon']); // the rating's a tip for later
         expect(elementById('banner').classList.contains('on')).toBe(true);

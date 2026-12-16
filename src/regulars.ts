@@ -1,6 +1,7 @@
+import { GUS } from './ecs/cellarPlan';
 import { CylinderGeometry, DoubleSide, Group, MeshBasicMaterial, MeshLambertMaterial, type Object3D, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { CY } from './cellar';
-import { BAR_STOOLS, BARMAN, COAT_SPOT, DEN_BAR, LEDGER, SNUG, STAGE } from './ecs/cellarPlan';
+import { BARMAN, COAT_SPOT, DEN_BAR, LEDGER, SNUG, STAGE } from './ecs/cellarPlan';
 import { angler } from './angler';
 import { flatten, Hood, settle } from './family';
 import { G, mesh } from './render';
@@ -556,7 +557,7 @@ const SING_Y = STAGE.h + 1.05;
 export const DUCKBOARD = 0.22;
 al.g.position.set(BARMAN.x, CY + DUCKBOARD, BARMAN.z);
 al.g.scale.setScalar(1.1);
-gus.position.set(BAR_STOOLS[3].x, CY, BAR_STOOLS[3].z);
+gus.position.set(GUS.x, CY, GUS.z);
 gus.sit(STOOL_TOP);
 coat.position.set(COAT_SPOT.x, CY, COAT_SPOT.z);
 coat.rotation.y = COAT_SPOT.face;

@@ -1,3 +1,4 @@
+import { buyAtTheBench, buyMod } from './atTheShop';
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/icons/bosses';
 import indexHtml from '../index.html?raw';
@@ -139,8 +140,8 @@ describe("the cellar's tiles", () =>
         expect(offered(g)).not.toContain('smoke');
         expect(offered(g)).not.toContain('cook');
         expect(offered(g)).toContain('attendant');
-        expect(g.unlocks.buyFromMenu(g.unlocks.tiles.find(tile2 => tile2.id === 'washer')!)).toBe(true);
-        expect(g.unlocks.buyFromMenu(g.unlocks.tiles.find(tile2 => tile2.id === 'attendant')!)).toBe(true);
+        expect(buyAtTheBench(g, g.unlocks.tiles.find(tile2 => tile2.id === 'washer')!)).toBe(true);
+        expect(buyAtTheBench(g, g.unlocks.tiles.find(tile2 => tile2.id === 'attendant')!)).toBe(true);
         g.run(0.1);
         expect(offered(g)).toEqual(expect.arrayContaining(['steam', 'cook']));
         expect(offered(g)).not.toContain('smoke');
@@ -208,7 +209,7 @@ describe("the cellar's tiles", () =>
         // (the cook needs the attendant first, in the shop's tree, and so does the bowl slide: it takes over his carrying)
         expect(offered(g)).not.toContain('cook');
         expect(offered(g)).not.toContain('slide');
-        g.unlocks.buyFromMenu(g.unlocks.tiles.find(tile2 => tile2.id === 'attendant')!);
+        buyAtTheBench(g, g.unlocks.tiles.find(tile2 => tile2.id === 'attendant')!);
         g.run(0.1);
         expect(offered(g)).toContain('cook');
         expect(offered(g)).toContain('slide');
@@ -239,7 +240,7 @@ describe("the cellar's tiles", () =>
         g.run(0.1);
         // (the slide first)
         expect(offered(g)).not.toContain('fastslide');
-        g.unlocks.buyFromMenu(g.unlocks.tiles.find(tile2 => tile2.id === 'slide')!);
+        buyAtTheBench(g, g.unlocks.tiles.find(tile2 => tile2.id === 'slide')!);
         g.run(0.1);
         expect(offered(g)).toContain('fastslide');
 
@@ -260,7 +261,7 @@ describe("the cellar's tiles", () =>
 
         F().quiet = true;
         const slow = sent();
-        g.unlocks.buyFromMenu(g.unlocks.tiles.find(tile2 => tile2.id === 'fastslide')!);
+        buyAtTheBench(g, g.unlocks.tiles.find(tile2 => tile2.id === 'fastslide')!);
         expect(F().fast).toBe(true);
         const fast = sent();
         // (give or take the one still on its way)
@@ -279,12 +280,12 @@ describe("the cellar's tiles", () =>
         g.run(0.1);
         // (the slide first: her bowls ride its line)
         expect(offered(g)).not.toContain('mama');
-        g.unlocks.buyFromMenu(g.unlocks.tiles.find(tile2 => tile2.id === 'slide')!);
+        buyAtTheBench(g, g.unlocks.tiles.find(tile2 => tile2.id === 'slide')!);
         g.run(0.1);
         expect(offered(g)).toContain('mama');
         expect(fight.restoOpen()).toBe(false);
         const money = g.wallet.money;
-        g.unlocks.buyFromMenu(g.unlocks.tiles.find(tile2 => tile2.id === 'mama')!);
+        buyAtTheBench(g, g.unlocks.tiles.find(tile2 => tile2.id === 'mama')!);
         expect(g.wallet.money).toBe(money - fight.MAMA_COST * 1000);
         expect(F().mama).toBe(true);
         expect(fight.restoOpen()).toBe(true);
@@ -323,7 +324,7 @@ describe("the cellar's tiles", () =>
         g.run(0.1);
         expect(offered(g)).toContain('hall');
         expect(fight.restoShare()).toBe(fight.RESTO_SHARE);
-        g.unlocks.buyFromMenu(g.unlocks.tiles.find(tile2 => tile2.id === 'hall')!);
+        buyAtTheBench(g, g.unlocks.tiles.find(tile2 => tile2.id === 'hall')!);
         expect(F().hall).toBe(true);
         expect(fight.restoShare()).toBe(fight.HALL_SHARE);
         // (saved and loaded)
@@ -688,32 +689,31 @@ describe("the workshop's crafting bench", () =>
     it("opens the ring's levels two at a time, a boss beaten each, all eight before Fukure; a save past that keeps its levels", async () =>
     {
         const { g, F } = await ring({ money: 100_000_000 });
-        const shop     = g.shop;
         const eco      = g.economy;
 
         for (const id of ['bowls', 'street', 'cellarcrew'] as const)
         {
             // (nothing before Hakkaku)
-            expect(shop.buyMod(id)).toBe(false);
+            expect(buyMod(g, id)).toBe(false);
 
             for (let index = 1; index <= 4; index++)
             {
                 F().beaten = index;
-                expect(shop.buyMod(id)).toBe(true);
-                expect(shop.buyMod(id)).toBe(true);
-                expect(shop.buyMod(id)).toBe(false);
+                expect(buyMod(g, id)).toBe(true);
+                expect(buyMod(g, id)).toBe(true);
+                expect(buyMod(g, id)).toBe(false);
                 expect(eco.mods[id]).toBe(2 * index);
             }
 
             // (eight's the most, Pricier bowls too)
             F().beaten = 5;
-            expect(shop.buyMod(id)).toBe(false);
+            expect(buyMod(g, id)).toBe(false);
             F().beaten = 0;
         }
 
         const old = await ring({ money: 100_000_000, mods: { street: 5 }, ring: { beaten: 1 } });
         expect(old.g.economy.mods.street).toBe(5);
-        expect(old.g.shop.buyMod('street')).toBe(false);
+        expect(buyMod(old.g, 'street')).toBe(false);
         expect(old.g.shop.modOpen('bowls')).toBe(true);
     }, 30_000);
 

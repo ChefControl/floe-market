@@ -1,3 +1,4 @@
+import { buyMod } from './atTheShop';
 import { Box3, Mesh, type Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE, type SaveFixture } from './helpers';
@@ -35,7 +36,7 @@ async function cellar(save: SaveFixture = {})
     {
         for (let i = 0; i < count2; i++)
         {
-            expect(game.shop.buyMod(id)).toBe(true);
+            expect(buyMod(game, id)).toBe(true);
         }
 
         game.run(0.05);
@@ -86,7 +87,7 @@ describe('the cellar upgrades\' looks', () =>
         expect(shown('street')).toEqual([1, 2, 3, 3, 3, 3]);
         buy('street', 5);
         expect(shown('street')).toEqual([1, 4, 5, 5, 6, 6, 7, 8]);
-        expect(g.shop.buyMod('street')).toBe(false); // (that's the last)
+        expect(buyMod(g, 'street')).toBe(false); // (that's the last)
     }, 60_000);
 
     it('swaps the soup square\'s bamboo for its own look, and stops at the fourth level', async () =>

@@ -5,7 +5,7 @@ import { BIN_PADS, LADDER_FOOT } from '../../src/ecs/cellarPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total } from '../../src/ecs/goods';
 import { isComplete, learn, learntNow, loadLessons } from '../../src/ecs/lessons';
-import { COUNTER_DROP, PAD, PILE } from '../../src/ecs/marketPlan';
+import { COUNTER_DROP, MARKET_SQUARE, PAD, PILE } from '../../src/ecs/marketPlan';
 import { buyLevel, give } from '../../src/ecs/purchase';
 import { upgradeOf } from '../../src/ecs/upgrades';
 import { IDLE } from './idle';
@@ -70,6 +70,7 @@ describe('the lessons', () =>
         give(game, pack);
         run(0.1);
         expect(now()).toBe('shop');
+        Object.assign(game.player, MARKET_SQUARE);
         buyLevel(game, 'fillets');
         run(0.1);
         expect(now()).toBe('harpoon');

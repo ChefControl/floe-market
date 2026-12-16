@@ -4,6 +4,7 @@ import { SAIL } from '../../src/ecs/casinoBoat';
 import { CELLAR_Y, type StageN } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total, type Kind, type Stock } from '../../src/ecs/goods';
+import { MARKET_SQUARE } from '../../src/ecs/marketPlan';
 import { buyLevel, give } from '../../src/ecs/purchase';
 import type { UnlockId } from '../../src/ecs/upgradePlan';
 import { isBuilt, isOffered, upgradeOf } from '../../src/ecs/upgrades';
@@ -139,6 +140,8 @@ describe('buying', () =>
     it('a level bought at the square changes what things sell for', () =>
     {
         game.wallet.money = 45;
+        expect(buyLevel(game, 'fillets')).toBe(false); // not at the square yet
+        Object.assign(game.player, MARKET_SQUARE);
         expect([buyLevel(game, 'fillets'), buyLevel(game, 'fillets')]).toEqual([true, false]);
         expect([game.wallet.money, game.mods.fillets, game.trade.counters.counter.price, game.trade.counters.sled.price]).toEqual([5, 1, 5, 8]);
         game.wallet.money = 1e6;

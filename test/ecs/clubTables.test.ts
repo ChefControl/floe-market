@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setFight } from '../../src/ecs/cellar';
 import { BOSSES, CHIP } from '../../src/ecs/cellarNumbers';
-import { BOOTH_PADS, DRINK_PAD, LADDER_FOOT, type Booth, type Pad } from '../../src/ecs/cellarPlan';
+import { BOOTH_PADS, DRINK_PAD, GUS, LADDER_FOOT, type Booth, type Pad } from '../../src/ecs/cellarPlan';
 import { canFix, dealMonte, deskOf, DRINKS, GUS_DRINK, limitOf, orderDrink, payForFix, pickMonte, roundsLeft, treatGus } from '../../src/ecs/clubTables';
 import { blank } from '../../src/ecs/fightRecord';
 import { createGame, type Game } from '../../src/ecs/game';
@@ -48,12 +48,21 @@ function sitAt({ x, z }: Pad)
 
 const goTo = (booth: Booth) => sitAt(BOOTH_PADS[booth]);
 
+function playTommy()
+{
+    goTo('tommy');
+    sitDown(club().seats.tommy);
+    run(0.1);
+}
+
 describe("Tommy's table", () =>
 {
     it('takes the stake, deals, waits for a card to be picked, and pays a find once', () =>
     {
         goTo('tommy');
         const stake = 10 * CHIP;
+        expect(dealMonte(club(), stake)).toBe(false); // asked to play, and no answer yet
+        playTommy();
         expect(dealMonte(club(), stake)).toBe(true);
         expect(chips()).toBe(PURSE - 10);
         expect(pickMonte(club(), 1)).toBe(false);
@@ -77,9 +86,7 @@ describe("Tommy's table", () =>
             ending = how;
         };
 
-        goTo('tommy');
-        sitDown(club().seats.tommy);
-        run(0.1);
+        playTommy();
         dealMonte(club(), 10 * CHIP);
         Object.assign(game.player, LADDER_FOOT);
         run(1);
@@ -92,7 +99,7 @@ describe("Tommy's table", () =>
 
     it('has a limit, and so many rounds to a fight', () =>
     {
-        goTo('tommy');
+        playTommy();
         expect(limitOf(club())).toBe(BOSSES[2].stake * CHIP);
         expect(dealMonte(club(), limitOf(club()) + CHIP)).toBe(false);
 
@@ -129,6 +136,7 @@ describe("Harry's desk", () =>
 
     it('is paid back with his share on top, all at once, before he lends again', () =>
     {
+        expect(borrow(desk(), maxLoan(desk()))).toBe(0); // from across the cellar
         goTo('harry');
         const most = maxLoan(desk());
         expect(borrow(desk(), most + 1)).toBe(0);
@@ -149,8 +157,9 @@ describe("Eddie's room", () =>
 {
     it('takes his fee once for a fight, and settles there and then whether he will be caught', () =>
     {
-        goTo('eddie');
         const fee = fixFee(BOSSES[2], 1);
+        expect(payForFix(club(), 1, () => 0)).toBe(false); // from across the cellar
+        goTo('eddie');
         expect(payForFix(club(), 1, () => 0)).toBe(true);
         expect(chips()).toBe(PURSE - fee);
         expect(game.cellar.fight.den.eddie).toMatchObject({ cut: 1, caught: true });
@@ -183,11 +192,15 @@ describe('the bar', () =>
         expect(game.player.tipsy.left).toBe(0);
     });
 
-    it('serves nobody who cannot pay', () =>
+    it('serves nobody who cannot pay, or who is not there', () =>
     {
+        expect(orderDrink(club(), 'tonic')).toBe(false);
+        expect(treatGus(club())).toBe(false);
+        sitAt(DRINK_PAD);
         game.wallet.money = 0;
         expect(orderDrink(club(), 'tonic')).toBe(false);
         expect(treatGus(club())).toBe(false);
+        Object.assign(game.player, { x: GUS.x, z: GUS.z + 0.6 });
         game.wallet.money = GUS_DRINK * CHIP;
         expect(treatGus(club())).toBe(true);
         expect(chips()).toBe(0);

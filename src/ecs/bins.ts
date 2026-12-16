@@ -3,6 +3,7 @@ import { CELLAR_STAGE, CELLAR_Y, FY, KITCHEN, PREP, TERRACES, type Places, type 
 import { clearLanded } from './goods';
 import type { Hands } from './hands';
 import type { Spot } from './marketPlan';
+import type { Player } from './player';
 
 const REACH = 1.1;
 
@@ -37,9 +38,22 @@ export function binNear({ stage, level }: Places, { x, z }: Spot)
     return null;
 }
 
-// They pick nothing up again until they've stepped away.
-export function throwAway(hands: Hands)
+interface Thrower { hands: Hands; places: Places; player: Player }
+
+// The bin that what's in their arms would go in now.
+export function binToUse({ hands, places, player }: Thrower)
 {
-    clearLanded(hands.arms);
-    hands.tossed = true;
+    return player.holds.size || !hands.arms.landed.length ? null : binNear(places, player);
+}
+
+// They pick nothing up again until they've stepped away.
+export function throwAway(thrower: Thrower)
+{
+    const { hands } = thrower;
+
+    if (binToUse(thrower))
+    {
+        clearLanded(hands.arms);
+        hands.tossed = true;
+    }
 }

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { canRing, ringGong } from '../../src/ecs/bout';
 import { openCellar, setFight } from '../../src/ecs/cellar';
 import { hire } from '../../src/ecs/cellarCrew';
-import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, LADDER_FOOT, LADDER_PAD, machinePad, POT_PAD } from '../../src/ecs/cellarPlan';
+import { BENCH_PAD, BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, LADDER_FOOT, LADDER_PAD, machinePad, POT_PAD } from '../../src/ecs/cellarPlan';
 import { BOSSES, CHIP, CUT, LANDS, LEDGE_CAP, PRACTICE, PRICE, STALL_CAP } from '../../src/ecs/cellarNumbers';
 import { fightFrom, saveFight } from '../../src/ecs/cellarSave';
 import { takeIn } from '../../src/ecs/chips';
@@ -246,6 +246,8 @@ describe('what is bought for it', () =>
         game.wallet.money = 1_000_000;
         const rack     = upgradeOf(game.upgrades, 'rack');
         const { cost } = rack;
+        expect(buyFromMenu(game, rack)).toBe(false); // not at the shop yet
+        Object.assign(game.player, BENCH_PAD);
         expect(buyFromMenu(game, rack)).toBe(true);
         expect([fight().lines.rice.n, rack.done, rack.paid, rack.cost > cost]).toEqual([2, false, 0, true]);
         give(game, upgradeOf(game.upgrades, 'washer'));

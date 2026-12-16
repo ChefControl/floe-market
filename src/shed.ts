@@ -1,3 +1,4 @@
+import { SHOPS } from './ecs/shopPlan';
 import { BoxGeometry, DoubleSide, ExtrudeGeometry, Group, MeshLambertMaterial, PlaneGeometry, Shape, Vector2, type Object3D } from 'three';
 import { glowMats } from './hall';
 import { Build, detail, K, quietly, rbox, tube } from './kit';
@@ -15,7 +16,7 @@ const SHED_HEAD_COUNT    = 6;
 const SHED_SHOOTS_COUNT  = 5;
 const SHED_SLATS_COUNT   = 3;
 
-export const SHED_AT = { x: -13.6, z: 7.25 };
+export const SHED_AT = SHOPS[3];
 
 const SHED = { x0: -16.45, x1: -14.95, z0: 5.85, z1: 7.5, h: 1.2 };
 

@@ -1,10 +1,13 @@
-import { SHOPS, type Square, modOffered } from './shopState';
+import { isShopOpen, SHOP_HALF as HALF, SHOPS } from './ecs/shopPlan';
+import { type Square, modOffered } from './shopState';
+
+export { SHOP_HALF as HALF } from './ecs/shopPlan';
 import { touchBuy } from './buy';
 import type { MenuRoom } from './ecs/cellarPlan';
 import { currentFight, NAME } from './fight';
 import { decal, drawMenu } from './decals';
 import { boost, MOD, modCost, MODS, mods, type ModId } from './economy';
-import { CELLAR_STAGE, CELLAR_Y, level, SHED_YARD, shedYard, stage } from './layout';
+import { CELLAR_STAGE, CELLAR_Y, SHED_YARD, shedYard, stage } from './layout';
 import { demand } from './rating';
 import { buyLevel } from './ecs/purchase';
 import { isModOpen } from './ecs/upgrades';
@@ -12,8 +15,6 @@ import { sushiBoost } from './restaurant';
 import { simulation } from './simulation';
 import { requestSave } from './deviceSave';
 import { levelUp } from './sfx';
-import { SHED_AT } from './shed';
-import { staging } from './stageView';
 import { GATES, gateOf, gateOpen, levelGate, nextGate, type Place, PLACES } from './shopTree';
 import { buyFromMenu, isDone, offered, type Tile, tiles } from './unlocks';
 import { MAX_MACHINES } from './ecs/cellarPlan';
@@ -35,17 +36,16 @@ export const shopItemsState = {
         picked = value;
     },
 };
-export { SHOPS, atSquare, modOffered } from './shopState';
+export { atSquare, modOffered } from './shopState';
 const RENDER_OVERVIEW_FACTOR_THRESHOLD   = 1.0005;
 const RENDER_OVERVIEW_FACTOR_THRESHOLD_2 = 0.9995;
 export const MENU_ROOMS: MenuRoom[]      = ['prep', 'grow', 'hearth', 'venue'];
-export const HALF                        = 0.95;
 
 export const SQUARES: Square[] = [
-    { ...SHOPS[0], stage: 1, title: 'Market upgrades', shed: false },
-    { ...SHOPS[1], stage: 2, title: 'Restaurant upgrades', shed: false },
-    { ...SHED_AT, stage: 2, title: 'Fertilizer shed', shed: true },
-    { ...SHOPS[2], stage: 3, title: 'Cookware shop', shed: false, bench: true, label: 'Shop' },
+    { ...SHOPS[0], title: 'Market upgrades' },
+    { ...SHOPS[1], title: 'Restaurant upgrades' },
+    { ...SHOPS[3], title: 'Fertilizer shed' },
+    { ...SHOPS[2], title: 'Cookware shop', bench: true, label: 'Shop' },
 ];
 
 export const pads = SQUARES.map(square =>
@@ -72,8 +72,7 @@ export const pads = SQUARES.map(square =>
     return decal2;
 });
 
-export const active = (square: Square) =>
-    square.stage === stage.n && !(stage.n >= 2 && staging()) && (!square.shed || shedYard.open) && (square.stage === CELLAR_STAGE) === level.down;
+export const active      = (square: Square) => isShopOpen(simulation, square);
 export const modOpen     = (id: ModId) => isModOpen(simulation.upgrades, mods, id);
 export const sold        = (square: Square) => MODS.filter(mod2 => mod2.stage === square.stage && !!mod2.shed === square.shed && modOffered(mod2.id));
 export const elementById = (id: string) => document.getElementById(id)!;

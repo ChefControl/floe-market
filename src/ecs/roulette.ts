@@ -87,7 +87,7 @@ export interface RouletteTable {
 
 export function spinWheel({ luck, account, roulette }: Casino, { bet, stake }: { bet: Bet; stake: number })
 {
-    const started = roulette.seat.open && !roulette.spin ? startRound({ bet, stake, cash: account.wallet.money, rng: luck }) : null;
+    const started = roulette.seat.taken && !roulette.spin ? startRound({ bet, stake, cash: account.wallet.money, rng: luck }) : null;
 
     if (!started)
     {

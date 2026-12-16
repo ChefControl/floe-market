@@ -82,7 +82,7 @@ export interface SlotMachine {
 
 export function pullLever({ luck, account, slots }: Casino, stake: number)
 {
-    const started = slots.seat.open && !slots.pull ? startRound(stake, account.wallet.money, luck) : null;
+    const started = slots.seat.taken && !slots.pull ? startRound(stake, account.wallet.money, luck) : null;
 
     if (!started)
     {
