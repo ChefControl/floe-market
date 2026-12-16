@@ -1,6 +1,6 @@
 import { Group, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
-import { atTable } from './casinoKit';
 import { isAtTheWall, SHAME_PAD } from './ecs/yachtPlan';
+import { isSeated } from './ecs/yachtSeats';
 import { simulation } from './simulation';
 import { cloud, onCloud, postShame, publicName, topShame, type Shame } from './cloud';
 import { decal, drawPad } from './decals';
@@ -352,7 +352,7 @@ export function updShame(dt: number)
         fetchT = 0;
     }
 
-    const near = card.near(isAtTheWall(simulation.places, simulation.player) && !atTable());
+    const near = card.near(isAtTheWall(simulation.places, simulation.player) && !isSeated(simulation.casino));
 
     if (near !== !cardEl.hidden)
     {

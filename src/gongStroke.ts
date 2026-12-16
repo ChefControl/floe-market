@@ -5,6 +5,7 @@ import { decal, drawPad } from './decals';
 import { dustFx } from './fx';
 import { type Boss, bossOf, canShow, type Forecast, forecast, type Rush, toBeat } from './fight';
 import { level } from './layout';
+import { easeOut } from './ecs/ease';
 import { player } from './player';
 import { chime, lose, win } from './sfx';
 import { d2xz } from './util';
@@ -220,8 +221,6 @@ export function struck()
     isStriker = on(GONG_PAD);
 }
 
-const ease = (factor: number) => 1 - (1 - factor) ** 3;
-
 export function updStroke(dt: number)
 {
     if (since === Infinity)
@@ -257,7 +256,7 @@ export function updStroke(dt: number)
                 continue;
             }
 
-            mesh2.scale.setScalar(0.7 + far * ease(factor));
+            mesh2.scale.setScalar(0.7 + far * easeOut(factor));
             (mesh2.material as MeshBasicMaterial).opacity = (1 - factor) ** 1.5 * (mesh2 === waves[2][0] ? 0.4 : 0.75);
         }
 

@@ -57,6 +57,16 @@ describe('the gong', () =>
         expect(strikeGong(game, { isHurried: false })).toBe(false);
     });
 
+    it('knocks nobody back who strikes it from further off', () =>
+    {
+        goBelow(NOTHING);
+        Object.assign(game.player, { x: GONG_PAD.x + 2, z: GONG_PAD.z + 1 });
+        const { x, z } = game.player;
+        strikeGong(game, { isHurried: false });
+        expect(game.gong.knock).toBe(null);
+        expect(game.player).toMatchObject({ x, z });
+    });
+
     it('tosses a coin over a fix, which stays up till it has been read', () =>
     {
         goBelow(FIXED);

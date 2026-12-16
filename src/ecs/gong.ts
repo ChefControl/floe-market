@@ -2,6 +2,7 @@
 import { canRing, ringGong } from './bout';
 import type { Cellar } from './cellar';
 import { GONG, GONG_PAD } from './cellarPlan';
+import { easeOut } from './ease';
 import type { Player } from './player';
 import { fixOn } from './rush';
 
@@ -87,7 +88,7 @@ export function moveKnocked({ gong, player }: Ringing, dt: number)
 
     knock.t += dt;
     const share = Math.min(1, knock.t / KNOCK_S);
-    const to    = KNOCK * (1 - (1 - share) ** 3);
+    const to    = KNOCK * easeOut(share);
     player.x += knock.x * (to - knock.gone);
     player.z += knock.z * (to - knock.gone);
     knock.gone = to;
