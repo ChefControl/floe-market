@@ -1,6 +1,6 @@
 // Draws the fish, the lines they're caught on and the chopping block. What happens to them is decided in src/ecs/fishing.ts.
 import { type BufferGeometry, type Group, type Material, type Mesh, Plane, Vector3 } from 'three';
-import { CUTS, filletsComing, flownBy, FLIGHT, nearestFish as nearestTo, pileTakesAFish, REACH, type Catch, type CatchSource, type Fish } from './ecs/fishing';
+import { CUTS, filletsComing, flownBy, FLIGHT, pileTakesAFish, REACH, type Catch, type CatchSource, type Fish } from './ecs/fishing';
 import { HARPOON, NET } from './ecs/marketPlan';
 import { bodyMat, newFish } from './fishModel';
 import { newFillet } from './items';
@@ -69,7 +69,6 @@ const { fishing } = simulation;
 
 export const filletsInProgress = () => filletsComing(fishing);
 export const pileHasRoom       = () => pileTakesAFish(fishing);
-export const nearestFish       = (from: XZ) => nearestTo(fishing, from);
 
 const views = new Map<Fish, FishView>();
 
@@ -124,7 +123,7 @@ export function drawFish(dt: number)
         }
         else
         {
-            drawSwimming(view, fishing.time, dt);
+            drawSwimming(view, simulation.clock.time, dt);
         }
     }
 }
@@ -420,11 +419,14 @@ function hide(fish: Fish)
     view.g.visible = false;
 }
 
+let cleaverAtWork = false;
+
 export function drawBlock()
 {
     const { fish, cutting, through } = fishing.block;
 
-    if (fish)
+    // the fish has gone by the time its last cut is drawn
+    if (fish || cleaverAtWork)
     {
         // the cleaver moves over the next cut and comes down through it
         blade.position.set(chopTop.x + CUTS[cutting], BLADE_Y - Math.sin(through * Math.PI) * 0.36, CHOP.z);
@@ -433,4 +435,6 @@ export function drawBlock()
     {
         blade.position.set(BLADE_HOME.x, BLADE_Y, BLADE_HOME.z);
     }
+
+    cleaverAtWork = fish !== null;
 }

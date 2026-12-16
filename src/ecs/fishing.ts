@@ -79,7 +79,6 @@ export interface Fishing {
     luck:    Luck;
     mods:    Mods;
     pile:    Entity;
-    time:    number;
     fish:    Fish[];
     hooks:   Catch[];
     block:   Block;
@@ -93,7 +92,7 @@ export interface Fishing {
 export function startFishing(around: Pick<Fishing, 'world' | 'luck' | 'mods' | 'pile'>): Fishing
 {
     return {
-        ...around, time:    0, fish:    Array.from({ length: FISH }, () => newFish(around.luck)), hooks:   [],
+        ...around, fish:    Array.from({ length: FISH }, () => newFish(around.luck)), hooks:   [],
         block:   { queue: [], fish: null, t: 0, cuts: 0, cutting: 0, through: 0 }, rodRest: 0, harpoon: null, net:     null, watch:   {},
     };
 }
@@ -129,13 +128,13 @@ export const filletsComing = ({ hooks, block }: Fishing) => (hooks.length + bloc
 export const pileTakesAFish = (fishing: Fishing) => roomIn(fishing.pile) >= filletsComing(fishing) + FILLETS;
 
 // ---------- swimming ----------
-export function moveFish(fishing: Fishing, dt: number)
+export function moveFish(fishing: Fishing, time: number, dt: number)
 {
     for (const fish of fishing.fish)
     {
         if (fish.state === 'swim')
         {
-            swim(fish, fishing.time, dt);
+            swim(fish, time, dt);
         }
         else if (fish.state === 'gone')
         {

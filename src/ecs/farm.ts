@@ -5,7 +5,6 @@ import { TERRACE_Z, TERRACES } from './floorPlan';
 import { lastIn, moveGoods, removeGoods, roomIn, tossIn, type Toss } from './goods';
 import { reach, type Hands } from './hands';
 import { FIELD_STACK, PLATES_PER_BAG, SPAWN_EVERY, type Spot } from './marketPlan';
-import type { Player } from './player';
 import type { Porter } from './porter';
 import type { Stores } from './stores';
 import { updWalk, type Stride } from './walk';
@@ -150,7 +149,7 @@ const isInReach = (at: Spot, cell: Cell) => isRipe(cell) && !cell.taken && dista
 
 const ripeNear = ({ cells }: Farm, at: Spot) => cells.some(cell => isInReach(at, cell));
 
-export function harvestByHand(farm: Farm, hands: Hands, player: Player, dt: number)
+export function harvestByHand({ farm, hands, player }: { farm: Farm; hands: Hands; player: Spot }, dt: number)
 {
     if (!farm.built)
     {
