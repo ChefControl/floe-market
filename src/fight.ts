@@ -3,7 +3,6 @@ import * as bout from './ecs/bout';
 import * as cellarOf from './ecs/cellar';
 import * as finishOf from './ecs/finish';
 import * as kitchen from './ecs/cellarKitchen';
-import { forecastNight } from './ecs/forecast';
 import type { Ing } from './ecs/cellarPlan';
 import type { Machine } from './ecs/fightRecord';
 import * as rush from './ecs/rush';
@@ -13,6 +12,7 @@ export type { Ing } from './ecs/cellarPlan';
 export * from './ecs/cellarNumbers';
 export type { Bout, Fight, Finish, Loan, Machine, Phase, Pile, Rush, ShowRun, Worker } from './ecs/fightRecord';
 export type { Forecast } from './ecs/forecast';
+export { forecast } from './forecastCard';
 export { FIX, fixFee, keptHome, toBeat, worstShort } from './ecs/rush';
 
 const { cellar } = simulation;
@@ -25,7 +25,6 @@ export const practiceDue = () => cellarOf.isPracticeDue(cellar.fight);
 export const growOpen    = () => cellarOf.growOpen(cellar.fight);
 export const fixOn       = () => rush.fixOn(cellar.fight);
 export const setFix      = (fix: { cut: number; caught: boolean }) => rush.setFix(cellar.fight, fix);
-export const forecast    = (kept = 0, cooking: { bonus?: number; need?: number } = {}) => forecastNight(cellar, { kept, ...cooking });
 
 // ---------- the ring ----------
 export const canRing    = () => bout.canRing(cellar.fight);

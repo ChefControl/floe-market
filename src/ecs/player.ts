@@ -116,6 +116,18 @@ function swayed({ x, z }: Spot, { left, clock }: Player['tipsy']): Spot
     return { x: x * cosine - z * sine, z: x * sine + z * cosine };
 }
 
+// Puts them straight down somewhere, facing the same way unless told otherwise.
+export function standAt(player: Player, { x, y = player.y, z, h: heading = player.h }: { x: number; y?: number; z: number; h?: number })
+{
+    Object.assign(player, { x, y, z, h: heading });
+}
+
+// Eases them round to a heading, the short way.
+export function turnTo(player: Player, { to, rate }: { to: number; rate: number }, dt: number)
+{
+    player.h += turnBetween(player.h, to) * Math.min(1, dt * rate);
+}
+
 // The short way round from one heading to another.
 export function turnBetween(from: number, to: number)
 {

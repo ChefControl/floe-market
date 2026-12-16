@@ -49,6 +49,12 @@ export interface Offer {
 
 export const newOffer = (): Offer => ({ answer: 0, isOpen: true, isWaiting: false, isArmed: true, isPlaying: false, stoodFor: 0, up: 0, watch: {} });
 
+// Whether there's a hatch to take him up on it at.
+export function setHatch(offer: Offer, { isOpen }: { isOpen: boolean })
+{
+    offer.isOpen = isOpen;
+}
+
 export const isTaken = ({ answer }: Offer) => answer === TAKEN;
 
 interface Scene {

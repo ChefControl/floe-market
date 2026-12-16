@@ -1,6 +1,6 @@
 // Draws the player, and keeps what their hands are up to. Where they are is decided in src/ecs/player.ts.
+import { hopTo, standAt, turnTo } from './ecs/player';
 import { Person } from './characters';
-import { hopTo, turnBetween } from './ecs/player';
 import { Holder, carrySlot } from './holder';
 import { scene } from './render';
 import { simulation } from './simulation';
@@ -39,18 +39,13 @@ export const player = {
     },
 };
 
-// Puts them straight down somewhere, facing the same way unless told otherwise.
-export function placePlayer({ x, y = walker.y, z, h: heading = walker.h }: XZ & { y?: number; h?: number })
+export function placePlayer(spot: XZ & { y?: number; h?: number })
 {
-    Object.assign(walker, { x, y, z, h: heading });
+    standAt(walker, spot);
     drawPlayer();
 }
 
-// Eases them round to a heading, the short way.
-export function turnPlayer({ to, rate }: { to: number; rate: number }, dt: number)
-{
-    walker.h += turnBetween(walker.h, to) * Math.min(1, dt * rate);
-}
+export const turnPlayer = (turn: { to: number; rate: number }, dt: number) => turnTo(walker, turn, dt);
 
 export function drawPlayer()
 {

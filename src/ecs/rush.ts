@@ -72,7 +72,6 @@ export function callIn(cellar: Cellar)
     }
 
     startRush(cellar, fix && !fix.caught ? keptHome(boss, fix.cut) : 0, fix);
-    cellar.forecasts.clear();
 }
 
 // ---------- his crowd ----------

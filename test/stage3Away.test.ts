@@ -146,7 +146,7 @@ describe('the world up top, with the player down in the cellar', () =>
         g.run(30);
         expect(g.wallet.money).toBe(m0);
         F().boughtOut = true;
-        front.front.boughtOut = true;
+        g.simulation.takings.boughtOut = true;
         m0 = g.wallet.money;
         g.run(60);
         expect(g.wallet.money - m0).toBeGreaterThan(rate * 60 - 2);

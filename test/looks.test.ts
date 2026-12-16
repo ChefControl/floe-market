@@ -89,7 +89,7 @@ describe('upgrade looks', () =>
         const game = await loadGame({ money: 1e9, mods: { training: 3 } });
         game.run(0.05);
         expect(game.player.g.band?.visible).toBe(true);
-        game.layout.stage.n = 2;
+        game.simulation.places.stage.n = 2;
         game.run(0.05);
         expect(game.player.g.band?.visible).toBe(false);
     });

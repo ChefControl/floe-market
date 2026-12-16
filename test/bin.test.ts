@@ -65,9 +65,9 @@ describe('the bins', () =>
         const bins  = await import('../src/bin');
         const below = bins.BINS[bins.BINS.length - 1];
         // the cellar's isn't there from up on the dock, right over it
-        ring.layout.level.down = false;
+        ring.simulation.places.level.down = false;
         expect(binNear(ring.simulation.places, below.spot)).toBe(null);
-        ring.layout.level.down = true;
+        ring.simulation.places.level.down = true;
         expect(binNear(ring.simulation.places, below.spot)).toEqual(below.spot);
         ring.standing.set(below.spot.x + 0.95, below.spot.y, below.spot.z);
         ring.run(0.1);
@@ -133,7 +133,7 @@ describe('the bins', () =>
 
         for (const second of BINS)
         {
-            layout2.level.down = second.spot.down;
+            game.simulation.places.level.down = second.spot.down;
             const other = { x: second.spot.x, z: second.spot.z };
             layout2.keepOnFloor(other, layout2.walkable());
             expect([other.x, other.z]).toEqual([second.spot.x, second.spot.z]);
@@ -158,6 +158,6 @@ describe('the bins', () =>
             }
         }
 
-        layout2.level.down = false;
+        game.simulation.places.level.down = false;
     });
 });

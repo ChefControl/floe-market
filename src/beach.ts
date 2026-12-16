@@ -82,7 +82,7 @@ let idle   = 0;
 
 const start = () => startRally(simulation);
 
-rally.watch = {
+Object.assign(rally.watch, {
     started()
     {
         drawPlayer();
@@ -124,7 +124,7 @@ rally.watch = {
         idle = 0;
         sands!.yours.visible = false;
     },
-};
+} satisfies typeof rally.watch);
 
 // Their arm swings whether or not the ball's there.
 function swing()

@@ -161,10 +161,10 @@ describe('a frame in the cellar', () =>
             expect(you.reads()).toBe(changes);
             expect(them.reads()).toBe(changes);
             // hidden and shown again, it's fitted afresh
-            g.layout.level.down = false;
+            g.simulation.places.level.down = false;
             g.run(1 / 60);
             expect($('rush').hidden).toBe(true);
-            g.layout.level.down = true;
+            g.simulation.places.level.down = true;
             g.run(1 / 60);
             expect($('rush').hidden).toBe(false);
             expect(you.reads()).toBe(changes + 1);

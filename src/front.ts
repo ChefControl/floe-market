@@ -6,7 +6,7 @@ import { simulation } from './simulation';
 export { TRICKLE } from './ecs/takings';
 
 export const front = simulation.takings;
-front.mode = readMode();
+rules.setRentMode(front, readMode());
 
 function readMode(): rules.RentMode
 {

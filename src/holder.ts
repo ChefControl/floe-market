@@ -60,7 +60,7 @@ const models = new Map<Goods, Mesh>();
 const tosses = new Map<Goods, { from: Vector3; cb?: (mesh: Mesh) => void }>();
 const views  = new Map<Stock, Holder>();
 
-simulation.air.gone = goods =>
+simulation.air.watch.gone = goods =>
 {
     const mesh = models.get(goods);
 

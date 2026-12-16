@@ -83,7 +83,7 @@ describe('the auto harpoon', () =>
         for (const training of [0, 8])
         {
             const game2 = await loadGame({ tiles: bought('pack', 'turret') });
-            game2.economy.mods.training = training;
+            game2.simulation.mods.training = training;
             game2.stations.pile.cap = 9999;
             const { away } = gun(game2);
             let shots      = 0;

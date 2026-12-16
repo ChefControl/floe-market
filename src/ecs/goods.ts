@@ -43,7 +43,7 @@ export interface Air {
     flying: Goods[];
     landed: Goods[];
     // Told when goods are gone for good.
-    gone?:  (goods: Goods) => void;
+    watch:  { gone?: (goods: Goods) => void };
 }
 
 export interface Toss {
@@ -51,7 +51,7 @@ export interface Toss {
     height:   number;
 }
 
-export const newAir = (): Air => ({ flying: [], landed: [] });
+export const newAir = (): Air => ({ flying: [], landed: [], watch: {} });
 
 export const addStock = (air: Air, cap: number): Stock => ({ air, cap, landed: [], inbound: [], changes: 0, isGone: false });
 
@@ -121,7 +121,7 @@ export function placeIn(goods: Goods, to: Stock)
 export function removeGoods(goods: Goods)
 {
     const { air } = detach(goods);
-    air.gone?.(goods);
+    air.watch.gone?.(goods);
 }
 
 export function clearLanded(stock: Stock)

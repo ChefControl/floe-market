@@ -1,4 +1,5 @@
 // The player's worst bet, for the wall of shame (report 12): the most one round at the boat's games ever lost.
+import type { Wallet } from '../src/ecs/money';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const load = async () =>
@@ -6,7 +7,7 @@ const load = async () =>
     vi.resetModules();
     const [winner, { wallet }] = await Promise.all([import('../src/worstBet'), import('../src/wallet')]);
 
-    return { ...winner, wallet };
+    return { ...winner, wallet: wallet as Wallet };
 };
 
 describe('the worst bet', () =>

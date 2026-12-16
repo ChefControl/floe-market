@@ -379,3 +379,8 @@ export function keepOnFloor(point: Spot, areas: Area[])
     point.x = bx;
     point.z = bz;
 }
+
+export function setLevel({ level }: Places, { down }: { down: boolean })
+{
+    level.down = down;
+}

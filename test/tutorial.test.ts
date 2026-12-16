@@ -213,7 +213,7 @@ describe('the tutorial', () =>
         g.placePlayer(0, 0);
         g.run(0.1);
         expect(now()).toBe('stars');
-        tut.lesson.viewed = 10;
+        g.simulation.lessons.viewed = 10;
         g.run(0.1);
         expect(tut.learntLessons()).toHaveLength(8);
         expect(elementById('banner').classList.contains('on')).toBe(false);

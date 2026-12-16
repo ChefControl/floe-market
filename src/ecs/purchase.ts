@@ -1,5 +1,6 @@
 // Buying: paying for what lies underfoot or stands on a menu, and what each upgrade does to the game.
 import { shopUnder } from './shopPlan';
+import { shutStall } from './restroom';
 import { blackjackBoxes, harborBoxes, rouletteBoxes, salonBoxes, slotBoxes } from './salonPlan';
 import { moor, setSail } from './casinoBoat';
 import type { Cellar } from './cellar';
@@ -71,9 +72,10 @@ const EFFECTS: Partial<Record<UnlockId, (parts: Parts, how: How) => void>> = {
         parts.restaurant.premium = true;
         setPrices(parts);
     },
-    roulette: ({ casino, obstacles: { boxes } }, { silent }) =>
+    roulette: ({ casino, obstacles }, { silent }) =>
     {
-        Object.assign(boxes, { roulette: rouletteBoxes(), salon: salonBoxes(), harbor: harborBoxes() });
+        Object.assign(obstacles.boxes, { roulette: rouletteBoxes(), salon: salonBoxes(), harbor: harborBoxes() });
+        shutStall(obstacles);
         (silent ? moor : setSail)(casino);
         casino.roulette.seat.open = true;
     },

@@ -5,7 +5,6 @@ import { BATCH, BONUS_S, BONUS_TIERS, BOSSES, BOUT, CUT, EPIC_PAY, FINISHER_PAY,
 import { boostOf, type Mods } from './economy';
 import { blank, freshBout, syncMachines, type Bout, type Fight, type Phase, type Pile, type Rush } from './fightRecord';
 import type { Places } from './floorPlan';
-import type { Forecast } from './forecast';
 import type { Hands } from './hands';
 import type { Wallet } from './money';
 import type { Player } from './player';
@@ -52,7 +51,6 @@ export interface Cellar {
     counts:    { poured: number; sold: number; slid: number; shows: number; scooped: Record<Pile, number> };
     // What it makes while the player's up on the dock. The rate is worked out as they get there.
     upstairs:  { rate: number | null; owed: number };
-    forecasts: Map<string, { t: number; beaten: number; forecast: Forecast }>;
     // Played on a copy, to see how a fight would go. Nothing in it is paid, and no boss is beaten.
     rehearsal: boolean;
     // How far up the soup bar's flap is, 0 to 1.
@@ -65,7 +63,7 @@ export interface Cellar {
 export const newCellar = ({ mods, places, player, hands, wallet }: Pick<Cellar, 'mods' | 'places' | 'player' | 'hands' | 'wallet'>): Cellar => ({
     mods, places, player, hands, wallet, fight:     blank(), doing:     'working', made:      0,
     counts:    { poured: 0, sold: 0, slid: 0, shows: 0, scooped: { bar: 0, mama: 0 } },
-    upstairs:  { rate: null, owed: 0 }, forecasts: new Map(), rehearsal: false, flap:      0, result:    null, watch:     {},
+    upstairs:  { rate: null, owed: 0 }, rehearsal: false, flap:      0, result:    null, watch:     {},
 });
 
 export const rehearsalOf = (cellar: Cellar): Cellar => ({
@@ -78,7 +76,6 @@ export function setFight(cellar: Cellar, fight: Fight)
     cellar.places.found.grow = growOpen(fight);
     cellar.places.found.den = fight.den.way && fight.beaten >= 2;
     syncMachines(fight);
-    cellar.forecasts.clear();
 }
 
 // Just come down: the doors are shut till the first soup's out, and there's a practice fight before the first boss.
@@ -132,7 +129,13 @@ export function payLen(bout: Bout, rush: Rush | null)
 // ---------- the kitchen ----------
 export const machineKind = ({ lines }: Fight, ing: Ing) => MACH[ing][lines[ing].up];
 export const inPot       = (fight: Fight) => ING.filter(ing => ing !== 'mush' || growOpen(fight));
-export const canCook     = (fight: Fight) => inPot(fight).every(ing => fight.pantry[ing] >= PER_BATCH);
+
+export function fillLedge(fight: Fight)
+{
+    fight.pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP };
+}
+
+export const canCook = (fight: Fight) => inPot(fight).every(ing => fight.pantry[ing] >= PER_BATCH);
 // Bowls in the player's batch now: more while the cooking show's bonus lasts.
 export const batchBowls = ({ bonus }: Fight) => Math.round(BATCH * (1 + (bonus.t > 0 ? bonus.pct : 0) / 100));
 // Whether the cooking show can start (or carry on from where it was left): not while its bonus lasts.

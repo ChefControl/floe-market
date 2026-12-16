@@ -26,6 +26,11 @@ export interface Takings {
 
 export const newTakings = (): Takings => ({ mode: 'rent', boughtOut: false, till: 0, taken: 0, second: 0, seconds: [], owed: 0 });
 
+export function setRentMode(takings: Takings, mode: RentMode)
+{
+    takings.mode = mode;
+}
+
 export function shareOf({ boughtOut, mode }: Takings, stage: StageN)
 {
     if (stage < CELLAR_STAGE || boughtOut)

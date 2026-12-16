@@ -1,3 +1,4 @@
+import { fillLedge } from './ecs/cellar';
 import { CELLAR_STAGE } from './layout';
 import { forgetHold } from './casinoKit';
 import { GONG_PAD, machinePad, MAX_MACHINES, POT_PAD } from './ecs/cellarPlan';
@@ -159,7 +160,7 @@ export function startDemo()
         else if (uRLSearchParams.has('pot'))
         {
             placePlayer({ x: POT_PAD.x, z: POT_PAD.z });
-            currentFight().pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP };
+            fillLedge(currentFight());
         }
     }
 }

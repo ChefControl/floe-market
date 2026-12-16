@@ -1,6 +1,6 @@
 // The ladder between the dock and the cellar. Standing on either end of it a moment takes the player across.
 import { LADDER_FOOT, LADDER_PAD } from './cellarPlan';
-import { CELLAR_STAGE, FY, HATCH_AT } from './floorPlan';
+import { CELLAR_STAGE, FY, HATCH_AT, setLevel } from './floorPlan';
 import { stowCarried } from './cellarHands';
 import type { Parts } from './parts';
 import { emptyArms } from './stageChange';
@@ -28,7 +28,7 @@ export const newLadder = (): Ladder => ({ climb: null, linger: 0, armed: true, w
 export function startBelow({ player, places, ladder }: Parts)
 {
     Object.assign(player, LADDER_FOOT);
-    places.level.down = true;
+    setLevel(places, { down: true });
     ladder.armed = false;
 }
 
@@ -110,6 +110,6 @@ function cross(parts: Parts, { down }: { down: boolean })
         Object.assign(player, ON_DOCK, { h: Math.PI });
     }
 
-    places.level.down = down;
+    setLevel(places, { down });
     ladder.watch.crossed?.({ down });
 }
