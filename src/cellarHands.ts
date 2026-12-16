@@ -1,5 +1,5 @@
 import { mayPick } from './bin';
-import { BAR_PAD, BIN_PADS, BINS, COUNTER_PAD, type Ing, machineAt, machinePad, type Pad, POT_PAD, WATCH } from './cellarPlan';
+import { BAR_PAD, BIN_PADS, BINS, COUNTER_PAD, type Ing, machineAt, machinePad, type Pad, POT_PAD, WATCH } from './ecs/cellarPlan';
 import { CY, KITCHEN_BINS } from './cellar';
 import {
     batchBowls, bowlPrice, COUNTER_CAP, LEDGE_CAP, PER_BATCH, POT_CAP, currentFight, fillMachine, ICON, inPot, lineRoom, mach, playerAtPot, STALL_CAP, takeBowl, takeReady,

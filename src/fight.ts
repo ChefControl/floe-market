@@ -1,6 +1,6 @@
-export type { Ing } from './cellarPlan';
-import { BAR_PAD, type Ing, MAX_MACHINES, POT_PAD } from './cellarPlan';
-import { BONUS_S, BONUS_TIERS, BOSSES, COUNTER_CAP, FINISHES, FORECAST_THRESHOLD, HIRES, ING, LEDGE_CAP, MACH, MACH_COST, MACH_STEP, POT_CAP, REHEARSE_STEP_COUNT, REHEARSE_STEP_COUNT_2, STALL_CAP, TIERS, blank, doneCount, fc, fightState, freeCount, freshBout, nextBoss, syncMachines, type Boss, type Fight, type Line, type Machine, type Role, type ShowRun, type Worker } from './fightState';
+export type { Ing } from './ecs/cellarPlan';
+import { BAR_PAD, type Ing, MAX_MACHINES, POT_PAD } from './ecs/cellarPlan';
+import { BONUS_S, BONUS_TIERS, BOSSES, COUNTER_CAP, FINISHES, FORECAST_THRESHOLD, HIRES, ING, LEDGE_CAP, MACH, POT_CAP, REHEARSE_STEP_COUNT, REHEARSE_STEP_COUNT_2, STALL_CAP, TIERS, blank, doneCount, fc, fightState, freeCount, freshBout, nextBoss, syncMachines, type Boss, type Fight, type Line, type Machine, type Role, type ShowRun, type Worker } from './fightState';
 
 export { ING, ICON, WANT, NAME, CHIP, type MachineKind, MACH, type Boss, BOSSES, PRACTICE, bossOf, TIERS, WALK_IN, PER_BATCH, BATCH, POT_CAP, COUNTER_CAP, STALL_CAP, LEDGE_CAP, LADLE, SLIDE, SLIDE_COST, SLIDE_BEAT, FAST_SLIDE, FAST_COST, FAST_BEAT, RESTO_SHARE, HALL_SHARE, HALL_COST, MAMA_COST, MAMA_BEAT, BONUS_S, BONUS_TIERS, PRICE, CUT, type Role, type WorkerRole, HIRES, UPS, MACH_COST, MACH_STEP, TIER_COST, TIER_BEAT, BUYOUT, BOUT, LANDS, HURRY, FINISHER_PAY, EPIC_PAY, epic, payLen, SLAM, FINISH, type Fin, REACH, type Machine, type Line, type Carry, type Worker, type Rush, type Phase, type Bout, type Finish, FINISHES, type Fight, type Den, type ShowRun, type Loan, type Pile, blank, currentFight, on, type Built, resetFight, mach, growOpen, inPot, nextBoss, owedPractice, practiceDue, canCook, batchBowls, canShow, showsDone, showResult, potFull, poured, sold, kitchenRate, strength, seats, crowdNow, listPrice, bowlPrice, perMinute, lineCap, potWaits, doneCount, freeCount, lineRoom, sides } from './fightState';
 import { ledgeSpot, openDoors } from './fightPlans';
@@ -205,8 +205,6 @@ export function toStall(enabled: boolean)
 
     return true;
 }
-
-export const machineCost = (ing: Ing) => Math.round(MACH_COST[ing] * MACH_STEP ** Math.max(0, fightState.current.lines[ing].n - 1));
 
 export function addMachine(ing: Ing)
 {

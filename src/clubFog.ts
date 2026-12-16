@@ -1,6 +1,6 @@
 import { Color, DataTexture, Group, LinearFilter, Mesh, PlaneGeometry, RepeatWrapping, RGBAFormat, ShaderMaterial, Vector2, Vector4 } from 'three';
 import { CY, parts } from './cellar';
-import { CLUB_DOOR } from './cellarPlan';
+import { CLUB_DOOR } from './ecs/cellarPlan';
 import { currentFight } from './fight';
 import { DEN, LOANS, VIP } from './layout';
 

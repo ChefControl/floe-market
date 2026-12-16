@@ -1,6 +1,6 @@
 import { gamePad } from './casinoKit';
 import { CY } from './cellar';
-import { BOOTH_PADS, DESKS } from './cellarPlan';
+import { BOOTH_PADS, DESKS } from './ecs/cellarPlan';
 import { apart, dice } from './kit';
 import { CHIP } from './fight';
 import { CELLAR_STAGE, found, inUndertow, level, stage } from './layout';

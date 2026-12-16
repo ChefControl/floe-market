@@ -1,144 +1,92 @@
-import { CELLAR_STAGE } from './layout';
-import { goal, offered, tiles, redrawTile, showProgress, locked, tipOf, type UnlockId, type Tile } from './upgradeTiles';
-
-export * from './upgradeTiles';
-
+// What buying an upgrade builds and says. What it changes is decided in src/ecs/purchase.ts.
 import type { Object3D } from 'three';
 import { enableBlackjack } from './blackjackTable';
 import { enableCasino } from './casino';
 import { showVenue } from './cellar';
-import { openSled, openTakeout } from './counters';
-
-import { addMachine, buyFastSlide, buyHall, buyMama, buySlide, CHIP, currentFight, hire, machineCost, on, setTier, upgradeLine } from './fight';
-import { setUpHarpoon, setUpNet } from './ecs/fishing';
+import { showChef } from './chefs';
+import { showSled, showTakeout } from './counters';
+import { MAX_MACHINES } from './ecs/cellarPlan';
+import { buyFromMenu as buyFrom, give } from './ecs/purchase';
+import { matchCellar, openByRating, upgradeOf } from './ecs/upgrades';
+import { addMachine, buyFastSlide, buyHall, buyMama, buySlide, currentFight, hire, on, setTier, upgradeLine } from './fight';
 import { showHarpoon } from './fishing';
-import { addTables } from './garden';
-import { enableKorki, KORKI } from './korki';
 import { unlockFx } from './fx';
+import { showTables } from './garden';
+import { showKiosk } from './hall';
+import { enableKorki } from './korki';
+import { CELLAR_STAGE } from './layout';
 import { buildNet, buildTurret } from './machines';
 import { player } from './player';
-
 import { popIn } from './pop';
-import { rating } from './rating';
-import { showKiosk } from './hall';
-import { addSeats, hireChef, setPremium } from './restaurant';
-import { hireFarmer, hireRicePorter, plantTerrace } from './rice';
-import { openShed } from './shed';
-import { hireRunner } from './runner';
+import { showMoreSeats } from './restaurant';
+import { showFarmer, showNewRice, showPorter } from './rice';
+import { showRunner } from './runner';
 import { chime, unlock } from './sfx';
+import { openShed } from './shed';
+import { simulation } from './simulation';
 import { enableSlots } from './slotMachine';
 import { spotlight } from './spotlight';
-import { enterStage2, enterStage3, finishStage3 } from './stage';
+import { showBuyout, showRestaurant, showRing } from './stageScenes';
 import { toast } from './ui';
+import { drawTiles, goal, redrawTile, refreshTip, showProgress, tiles, type Tile, type UnlockId } from './upgradeTiles';
 import { FY } from './util';
-import { MAX_MACHINES } from './cellarPlan';
-import { simulation } from './simulation';
-import { wallet } from './wallet';
 
-export function buyFromMenu(tile: Tile)
-{
-    if (!tile.menu || tile.done || !offered(tile) || wallet.money < tile.cost)
+export * from './upgradeTiles';
+
+const { upgrades } = simulation;
+
+// `silent` while a save loads: it's all just there, with no show.
+interface How { silent: boolean }
+
+const BUILDS: Partial<Record<UnlockId, (how: How) => Object3D[]>> = {
+    turret: () =>
     {
-        return false;
-    }
+        const turret = buildTurret();
+        showHarpoon(turret);
 
-    wallet.money -= tile.cost;
-    applyUnlock({ id: tile.id });
+        return [turret.g];
+    },
+    roulette:  enableCasino,
+    blackjack: () => [enableBlackjack()],
+    slots:     () => [enableSlots()],
+    runner:    () => [showRunner().g],
+    runner2:   () => [showRunner().g],
+    runner3:   () => [showRunner().g],
+    sled:      showSled,
+    net:       () => [buildNet()],
+    sushi:     showRestaurant,
+    paddy:     showNewRice,
+    plot2:     showNewRice,
+    plot3:     showNewRice,
+    farmer:    () => [showFarmer()],
+    porter:    () => [showPorter()],
+    seats:     showMoreSeats,
+    chef:      () => [showChef()],
+    chef3:     () => [showChef()],
+    kiosk:     () => [...showKiosk(), ...showTakeout()],
+    tables:    () => showTables(0),
+    tables2:   () => showTables(1),
+    korki:     () => [enableKorki()],
+    dohyo:     showRing,
+    buyout:    showBuyout,
+};
 
-    return true;
-}
+// What opens along with it, off to the side: the spotlight stays on what they bought.
+const COMES_WITH: Partial<Record<UnlockId, (how: How) => Object3D[]>> = { kiosk: openShed };
 
-let shownRating = -1;
+const NEWS: Partial<Record<UnlockId, string>> = {
+    kiosk:  'New: the Fertilizer shed, by the water wheel',
+    runner: 'New at the Upgrade square: Crew training',
+};
 
-export function updStars({ silent = false }: { silent?: boolean } = {})
+upgrades.watch.bought = (tile, how) =>
 {
-    const radius = rating();
-
-    if (radius === shownRating)
-    {
-        return;
-    }
-
-    shownRating = radius;
-
-    for (const tile of tiles)
-    {
-        if (locked(tile) && radius >= tile.stars!)
-        {
-            tile.open = true;
-            redrawTile(tile);
-
-            if (!silent && tile.d.mesh.visible)
-            {
-                toast(`★${tile.stars!.toFixed(1)} reached: ${tile.name} for sale`);
-                chime();
-            }
-        }
-
-        tile.tip = tipOf(tile);
-    }
-}
-
-// ---------- machines ----------
-function addHarpoon()
-{
-    const turret = buildTurret();
-    setUpHarpoon(simulation.fishing);
-    showHarpoon(turret);
-
-    return turret.g;
-}
-
-function addNet()
-{
-    setUpNet(simulation.fishing);
-
-    return buildNet();
-}
-
-function moveKorkiTile()
-{
-    const tile = tiles.find(x => x.id === 'korki')!;
-    tile.x = KORKI.x;
-    tile.z = KORKI.z;
-    tile.y = KORKI.y;
-    tile.d.mesh.position.set(tile.x, tile.y + 0.012, tile.z);
-}
-
-// Applies an upgrade's effect. `silent` skips animations and toasts (used when loading a save).
-export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boolean })
-{
-    const tile = tiles.find(x => x.id === id)!;
-    tile.done = true;
-    tile.d.mesh.visible = false;
-    // what it builds first is what the spotlight goes to (the kiosk, not the shed that opens with it)
-    const shown: Object3D[] = [];
-
-    const pop = (...os: Object3D[]) =>
-    {
-        if (silent)
-        {
-            return;
-        }
-
-        os.forEach(popIn);
-
-        if (!shown.length)
-        {
-            shown.push(...os);
-        }
-    };
-
-    applyPop();
-
-    applyPop2();
-
-    applyTables();
+    drawTiles();
 
     // (the cellar's own: loading a save, the cellar's state comes back by itself, ring.ts's loadCellar)
     if (tile.stage === CELLAR_STAGE && !tile.gold)
     {
-        if (silent)
+        if (how.silent)
         {
             return;
         }
@@ -151,176 +99,72 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
         }
     }
 
-    return finishTile();
+    const built = build(tile, how);
+    showProgress();
 
-    function applyPop()
+    if (!how.silent && !tile.gold)
     {
-        if (id === 'pack')
-        {
-            player.back.cap = 14;
-        }
+        celebrate(tile, built);
+    }
+};
 
-        if (id === 'turret')
-        {
-            pop(addHarpoon());
-        }
+function build(tile: Tile, how: How)
+{
+    const built = BUILDS[tile.id]?.(how) ?? [];
+    growIn(built, how);
+    growIn(COMES_WITH[tile.id]?.(how) ?? [], how);
 
-        if (id === 'roulette')
-        {
-            pop(...enableCasino({ silent }));
-        }
+    return built;
+}
 
-        if (id === 'blackjack')
-        {
-            pop(enableBlackjack());
-        }
+function growIn(built: Object3D[], { silent }: How)
+{
+    if (!silent)
+    {
+        built.forEach(popIn);
+    }
+}
 
-        if (id === 'slots')
-        {
-            pop(enableSlots());
-        }
+function celebrate(tile: Tile, built: Object3D[])
+{
+    const news = NEWS[tile.id];
+    toast(tile.id === 'roulette' ? 'Ticket bought: Lady Luck sails in' : tile.name + ' unlocked');
 
-        if (id === 'runner' || id === 'runner2' || id === 'runner3')
-        {
-            pop(hireRunner().g);
-        }
-
-        if (id === 'boots')
-        {
-            simulation.player.speed = 5.8;
-        }
-
-        if (id === 'sled')
-        {
-            pop(...openSled());
-        }
-
-        if (id === 'net')
-        {
-            pop(addNet());
-        }
+    if (news)
+    {
+        toast(news);
     }
 
-    function applyPop2()
+    unlock();
+    unlockFx(tile, 1.1, (tile.y ?? FY) + 0.05);
+
+    if (tile.id !== 'roulette' && tile.stage !== CELLAR_STAGE)
     {
-        if (id === 'sushi')
-        {
-            enterStage2({ silent, onMove: moveKorkiTile });
-        }
-
-        if (id === 'paddy')
-        {
-            pop(...plantTerrace(0));
-        }
-
-        if (id === 'plot2')
-        {
-            pop(...plantTerrace(1));
-        }
-
-        if (id === 'plot3')
-        {
-            pop(...plantTerrace(2));
-        }
-
-        if (id === 'farmer')
-        {
-            pop(hireFarmer());
-        }
-
-        if (id === 'porter')
-        {
-            pop(hireRicePorter());
-        }
-
-        if (id === 'seats')
-        {
-            pop(...addSeats());
-        }
-
-        if (id === 'chef' || id === 'chef3')
-        {
-            pop(hireChef());
-        }
-
-        // the kiosk eats into the rice, so the fertilizer shed opens with it
-        if (id === 'kiosk')
-        {
-            pop(...showKiosk(), ...openTakeout());
-            pop(...openShed({ silent }));
-        }
+        spotlight(built.length ? built : [player.g]);
     }
 
-    function applyTables()
+    if (!tile.always && goal(tile.stage).every(({ done }) => done))
     {
-        if (id === 'tables')
-        {
-            pop(...addTables(0));
-        }
-
-        if (id === 'tables2')
-        {
-            pop(...addTables(1));
-        }
-
-        if (id === 'premium')
-        {
-            setPremium();
-        }
-
-        if (id === 'korki')
-        {
-            pop(enableKorki());
-        }
-
-        if (id === 'dohyo')
-        {
-            enterStage3({ silent });
-        }
-    }
-
-    function finishTile()
-    {
-        if (id === 'buyout')
-        {
-            finishStage3({ silent });
-        }
-
-        showProgress();
-
-        if (silent || tile.gold)
-        {
-            return;
-        }
-
-        toast(id === 'roulette' ? 'Ticket bought: Lady Luck sails in' : tile.name + ' unlocked');
-
-        if (id === 'kiosk')
-        {
-            toast('New: the Fertilizer shed, by the water wheel');
-        }
-
-        if (id === 'runner')
-        {
-            toast('New at the Upgrade square: Crew training');
-        }
-
-        unlock();
-        unlockFx(tile, 1.1, (tile.y ?? FY) + 0.05);
-
-        if (id !== 'roulette' && tile.stage !== CELLAR_STAGE)
-        {
-            spotlight(shown.length ? shown : [player.g]);
-        }
-
-        if (tile.always || !goal(tile.stage).every(x => x.done))
-        {
-            return;
-        }
-
         toast(tile.stage === 1 ? 'Floe Sushi is ready to open' : 'Floe Sushi is fully built');
     }
 }
+
+upgrades.watch.opened = (tile, { silent }) =>
+{
+    redrawTile(tile);
+
+    if (!silent && upgrades.lying.includes(tile))
+    {
+        toast(`★${tile.stars!.toFixed(1)} reached: ${tile.name} for sale`);
+        chime();
+    }
+};
+
+upgrades.watch.rated = () => tiles.forEach(refreshTip);
+
+export const applyUnlock = ({ id, silent = false }: { id: UnlockId; silent?: boolean }) => give(simulation, upgradeOf(upgrades, id), { silent });
+export const buyFromMenu = (tile: Tile) => buyFrom(simulation, tile);
+export const updStars    = (how?: How) => openByRating(upgrades, how);
 
 function ringUnlock(tile: Tile)
 {
@@ -392,91 +236,8 @@ function ringUnlock(tile: Tile)
 
 function syncRingTile(tile: Tile)
 {
-    if (tile.line)
-    {
-        const full = currentFight().lines[tile.line].n >= MAX_MACHINES;
-        tile.done = full;
-
-        if (!full)
-        {
-            const color = machineCost(tile.line) * CHIP;
-
-            if (color !== tile.cost)
-            {
-                tile.cost = color;
-                tile.paid = Math.min(tile.paid, color - 1);
-            }
-        }
-
-        if (tile.done || tile.paid >= tile.cost)
-        {
-            tile.paid = 0;
-        }
-    }
-    else if (!tile.gold)
-    {
-        const id = tile.id;
-
-        const chooseDone = (): boolean =>
-        {
-            if (id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant')
-            {
-                return !!currentFight().hires[id];
-            }
-
-            if (id === 'steam')
-            {
-                return currentFight().lines.rice.up === 1;
-            }
-
-            if (id === 'smoke')
-            {
-                return currentFight().lines.fish.up === 1;
-            }
-
-            if (id === 'shelves')
-            {
-                return currentFight().lines.mush.up === 1;
-            }
-
-            if (id === 'slide')
-            {
-                return currentFight().slide;
-            }
-
-            if (id === 'fastslide')
-            {
-                return currentFight().fast;
-            }
-
-            if (id === 'mama')
-            {
-                return currentFight().mama;
-            }
-
-            if (id === 'hall')
-            {
-                return currentFight().hall;
-            }
-
-            if (id.startsWith('tier'))
-            {
-                return currentFight().tier >= Number(id.slice(4));
-            }
-
-            return tile.done;
-        };
-
-        tile.done = chooseDone();
-    }
-
-    tile.tip = tipOf(tile);
-
-    if (tile.done)
-    {
-        tile.d.mesh.visible = false;
-    }
-
+    matchCellar(tile, currentFight());
+    refreshTip(tile);
     redrawTile(tile);
 }
 

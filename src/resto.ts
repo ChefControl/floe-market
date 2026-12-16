@@ -1,6 +1,6 @@
 import { Group, MeshBasicMaterial, type Object3D } from 'three';
 import { CY, lights, stallTape } from './cellar';
-import { MAMA, MAMA_COUNTER as kitShapes, TILL } from './cellarPlan';
+import { MAMA, MAMA_COUNTER as kitShapes, TILL } from './ecs/cellarPlan';
 import { stallDoor } from './doorway';
 import { currentFight, on, restoLevel } from './fight';
 import { apart, dice } from './kit';

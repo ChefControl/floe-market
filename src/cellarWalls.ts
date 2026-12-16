@@ -1,5 +1,5 @@
 import { BoxGeometry, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, TorusGeometry } from 'three';
-import { LIFTS, TUNNEL_W, TUNNELS } from './cellarPlan';
+import { LIFTS, TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
 import { ARENA, CARDS, DEN, DOORS, LOANS, OFFICE_ROOM, PREP, VIP } from './layout';
 import { canvasTex, G, mat, mesh, rr } from './render';
 import { CY, DRAW_STEP_COUNT, DRAW_STEP_COUNT_2, DRAW_STEP_COUNT_3, IRON, LANTERN_PAPER, LANTERN_RED, OFFICE, ON_THRESHOLD, PILE, STONE_ROW_LIMIT, STONE_WALL_STEP_COUNT, WOOD, WOOD_DARK, add, box, cellar, glow, log, parts, tiling, type Rect, type Side } from './cellarFloor';

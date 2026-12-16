@@ -4,7 +4,6 @@ import { type OrderIcon } from './bubble';
 import { decal, drawPad } from './decals';
 import { COUNTER_DROP, SLED_DROP } from './ecs/marketPlan';
 import { drawIcon } from './icons';
-import { boost, priced } from './economy';
 import { KIOSK } from './hall';
 import { Holder, type Slot } from './holder';
 import { detail, quietly } from './kit';
@@ -29,7 +28,7 @@ export interface Counter extends CounterSpec {
 
     cashPos:          Vector3;
     readonly enabled: boolean;
-    price:            number;
+    readonly price:   number;
 }
 
 const { counters } = simulation.trade;
@@ -58,11 +57,6 @@ function makeCounter(counterSpec: CounterSpec, trading: Trading): Counter
         get price()
         {
             return trading.price;
-        },
-
-        set price(price: number)
-        {
-            trading.price = price;
         },
     };
 }
@@ -140,34 +134,27 @@ export const TAKEOUT = makeCounter({
 place(TAKEOUT, counterModel({ len: KIOSK.len, depth: 0.8, top: 0xF2B33D, x: KIOSK.x, z: KIOSK.z, ry: Math.PI / 2 }));
 export const COUNTERS = [C1, SLED, TAKEOUT];
 
-function open(counter: Counter)
+function show({ meshes }: Counter)
 {
-    counter.trading.till.open = true;
-    counter.meshes.forEach(object =>
+    for (const object of meshes)
     {
         object.visible = true;
-    });
+    }
 
-    return counter.meshes;
+    return meshes;
 }
 
-export function repriceFish()
-{
-    C1.price = priced(C1.trading.plan.price, boost('fillets'));
-    SLED.price = priced(SLED.trading.plan.price, boost('fillets'));
-}
-
-export function openSled()
+export function showSled()
 {
     gapLogs.forEach(object =>
     {
         object.visible = false;
     });
 
-    return open(SLED);
+    return show(SLED);
 }
 
-export function openTakeout()
+export function showTakeout()
 {
     if (shut)
     {
@@ -175,7 +162,7 @@ export function openTakeout()
         shut = null;
     }
 
-    return open(TAKEOUT);
+    return show(TAKEOUT);
 }
 
 // The old sled window, stood shut in stage 2 till the takeout kiosk opens (null once it's down, or if never built).

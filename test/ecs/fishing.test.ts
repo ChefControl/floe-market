@@ -5,6 +5,7 @@ import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, landedIn, stockOf, total } from '../../src/ecs/goods';
 import { CAPACITY, HARPOON, PAD } from '../../src/ecs/marketPlan';
 import { seeded } from '../setup';
+import { IDLE } from './idle';
 
 const TICK     = 1 / 60;
 const FAR_AWAY = { x: 0, z: 0 };
@@ -22,7 +23,7 @@ function run(seconds: number, { calm = false, upstairs = true, away = false }: {
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { steer: () => null, upstairs, away, calm });
+        game.tick(TICK, { ...IDLE, upstairs, away, calm });
     }
 }
 

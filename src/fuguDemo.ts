@@ -1,6 +1,6 @@
 import { CELLAR_STAGE } from './layout';
 import { forgetHold } from './casinoKit';
-import { GONG_PAD, machinePad, MAX_MACHINES, POT_PAD } from './cellarPlan';
+import { GONG_PAD, machinePad, MAX_MACHINES, POT_PAD } from './ecs/cellarPlan';
 import { currentFight, LEDGE_CAP } from './fight';
 import { placePlayer } from './player';
 import { REGISTER } from './restaurant';

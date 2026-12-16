@@ -1,6 +1,6 @@
 import { CanvasTexture, Mesh, type Object3D, Sprite, SpriteMaterial } from 'three';
 import { cellar, CY, POT_TOP } from './cellar';
-import { BAR, BAR_PLACES, CHUTE, chuteY, COUNTER, type Ing, LEDGE, LIFTS, machineAt, machinePad, MOTOR_AT, POT, STORES } from './cellarPlan';
+import { BAR, BAR_PLACES, CHUTE, chuteY, COUNTER, type Ing, LEDGE, LIFTS, machineAt, machinePad, MOTOR_AT, POT, STORES } from './ecs/cellarPlan';
 import { animPerson, belowGround, Person } from './characters';
 import { currentFight, potWaits, type Role, STALL_CAP, type Worker } from './fight';
 import { fly } from './holder';

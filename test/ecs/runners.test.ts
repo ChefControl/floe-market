@@ -4,6 +4,7 @@ import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, roomIn, stockOf, total, type Kind } from '../../src/ecs/goods';
 import { hireRunner, type RunnerState } from '../../src/ecs/runners';
 import type { Entity } from '../../src/vendor/koota/index';
+import { IDLE } from './idle';
 
 const TICK = 1 / 60;
 
@@ -31,7 +32,7 @@ function run(seconds: number)
 {
     for (let time = 0; time < seconds; time += TICK)
     {
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: false });
+        game.tick(TICK, IDLE);
     }
 }
 
@@ -39,7 +40,7 @@ function runUntil(done: () => boolean)
 {
     for (let i = 0; i < 3000 && !done(); i++)
     {
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: false });
+        game.tick(TICK, IDLE);
     }
 
     expect(done()).toBe(true);
@@ -112,7 +113,7 @@ describe('runners', () =>
 
         for (let i = 0; i < 60; i++)
         {
-            game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: true });
+            game.tick(TICK, { ...IDLE, calm: true });
         }
 
         expect({ ...pose, ...job }).toEqual(before);

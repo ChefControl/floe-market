@@ -1,5 +1,5 @@
 import { CY, RING } from './cellar';
-import { WATCH } from './cellarPlan';
+import { WATCH } from './ecs/cellarPlan';
 import { ringCam } from './dohyo';
 import { type Boss, bossOf, BUYOUT, canRing, currentFight, fixOn, forecast, ICON, keptHome, NAME, nextBoss, practiceDue, PRACTICE, ringGong, finish, type Rush, sides, toBeat, worstShort } from './fight';
 import { buyHeld, keyHeld } from './input';

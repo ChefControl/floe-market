@@ -1,6 +1,6 @@
 import { Group, Mesh, type Object3D, Vector3 } from 'three';
 import { cellar, CY, lights, potMesh } from './cellar';
-import { POT } from './cellarPlan';
+import { POT } from './ecs/cellarPlan';
 import { batchBowls, BONUS_S, BONUS_TIERS, canShow, currentFight, showResult, type ShowRun } from './fight';
 import { pourFx } from './fx';
 import { player } from './player';

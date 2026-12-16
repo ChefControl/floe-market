@@ -1,6 +1,6 @@
-import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, POT_PAD } from '../../src/cellarPlan';
+import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, POT_PAD } from '../../src/ecs/cellarPlan';
 import { CELLAR_Y, HATCH_AT, LANDING } from '../../src/layout';
-import { bought, FLOE_SUSHI, MARKET, type SaveFixture } from '../helpers';
+import { bought, FLOE_SUSHI, MARKET, RING_DONE, type SaveFixture } from '../helpers';
 
 export interface Stop { x: number; z: number; y?: number }
 
@@ -14,6 +14,9 @@ export interface Scenario {
     standStill?: boolean;
     // The stop where Buy is pressed once, such as to ring the gong.
     pressBuyAt?: number;
+    // Also records what's on the screen while a stage changes.
+    withShow?:   boolean;
+    lessMotion?: boolean;
 }
 
 const LADDER = { x: LANDING.x1 - 1.95, z: (LANDING.z0 + LANDING.z1) / 2 };
@@ -35,8 +38,36 @@ const MARKET_FLOOR = { x: 0, z: 0 };
 const inCellar        = (at: Stop) => ({ x: at.x, z: at.z, y: CELLAR_Y });
 const FULL_RESTAURANT = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
+const OPENING: Scenario = {
+    save:     { money: 12_040, tiles: bought(...MARKET, 'korki'), pile: 12, back: 5, c1: 6, c1c: 40, c2: 5, c2c: 60, reviews: Array(20).fill(4.6), learnt: [] },
+    stops:    [AT_PILE, { x: -1.6, z: 1.4 }, FISH_TRAY],
+    ticks:    1800,
+    holdBuy:  true,
+    withShow: true,
+};
+const GOING_DOWN: Scenario = {
+    save:     { money: 1_000_700, tiles: bought(...FULL_RESTAURANT), fugu: 2, pile: 9, back: 6, fish: 12, rice: 12, plates: 4, cash: 600, reviews: Array(20).fill(4.6), learnt: [] },
+    stops:    [AT_PILE, { x: HATCH_AT.x, z: HATCH_AT.z + 1.65 }],
+    ticks:    1800,
+    holdBuy:  true,
+    withShow: true,
+};
+const BUYING_OUT: Scenario = {
+    save:     { money: 7_000_500, tiles: bought(...FULL_RESTAURANT, 'dohyo'), fugu: 2, level: 1, till: 4200, ring: RING_DONE, learnt: [] },
+    stops:    [BIN_PADS.rice, { x: 7.55, z: -5.25 }].map(inCellar),
+    ticks:    1500,
+    holdBuy:  true,
+    withShow: true,
+};
+
 export const SCENARIOS: Record<string, Scenario> = {
-    'fresh market': {
+    'opening the restaurant':                  OPENING,
+    'opening the restaurant with less motion': { ...OPENING, lessMotion: true },
+    'buying into the ring':                    GOING_DOWN,
+    'buying into the ring with less motion':   { ...GOING_DOWN, lessMotion: true },
+    'buying Mr Fugu out':                      BUYING_OUT,
+    'buying Mr Fugu out with less motion':     { ...BUYING_OUT, lessMotion: true },
+    'fresh market':                            {
         save: { learnt: [] }, stops: [ON_PAD, AT_PILE, AT_COUNTER, AT_CASH], ticks: 4800,
     },
     'market with a crew': {

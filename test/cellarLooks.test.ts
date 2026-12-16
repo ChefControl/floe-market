@@ -9,7 +9,7 @@ async function cellar(save: SaveFixture = {})
     const game                = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), money: 1e9, ring: RING_DONE, ...save });
     const looks               = await import('../src/cellarLooks');
     const cellarMod           = await import('../src/cellar');
-    const plan                = await import('../src/cellarPlan');
+    const plan                = await import('../src/ecs/cellarPlan');
     const kitchen             = await import('../src/ringKitchen');
     const { SPOT, SPOT_WAIT } = await import('../src/spotlight');
     game.run(0.1);

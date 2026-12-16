@@ -70,7 +70,7 @@ describe('the cellar, built when stage 3 is reached', () =>
         expect(cellar.ground.open).toBeUndefined();
         const seats = cellar.places.length;
         expect(seats).toBeGreaterThan(50); // (the fans' seats are there from the start: swarm.ts)
-        game.stage.enterStage3({ silent: true });
+        game.unlocks.applyUnlock({ id: 'dohyo', silent: true });
         expect(cellar.cellar.visible).toBe(true);
         expect(cellar.ground.open).toBeDefined();
         expect(cellar.places).toHaveLength(seats);
@@ -80,7 +80,7 @@ describe('the cellar, built when stage 3 is reached', () =>
     {
     // (the modules it needs loaded first, so only its own draws are counted)
         vi.resetModules();
-        await Promise.all([import('../src/kit'), import('../src/render'), import('../src/layout'), import('../src/cellarPlan'), import('../src/fugu')]);
+        await Promise.all([import('../src/kit'), import('../src/render'), import('../src/layout'), import('../src/ecs/cellarPlan'), import('../src/fugu')]);
         const { jitter } = await import('../src/kit');
         const luck       = Math.random;
         let drawn        = 0;

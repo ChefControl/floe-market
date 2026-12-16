@@ -6,6 +6,7 @@ import { addGoods, landedIn, total, totalOf, type Kind } from '../../src/ecs/goo
 import { CAPACITY } from '../../src/ecs/marketPlan';
 import { hirePorter, riceWith } from '../../src/ecs/porter';
 import type { Entity } from '../../src/vendor/koota/index';
+import { IDLE } from './idle';
 
 const TICK = 1 / 60;
 
@@ -26,7 +27,7 @@ function run(seconds: number, { calm = false } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm });
+        game.tick(TICK, { ...IDLE, calm });
     }
 }
 

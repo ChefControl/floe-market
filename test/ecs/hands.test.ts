@@ -6,6 +6,7 @@ import { payPart, restHands, waitToPay } from '../../src/ecs/hands';
 import { CAPACITY, COUNTER_DROP, FISH_DROP, PILE, RICE_DROP, type Spot } from '../../src/ecs/marketPlan';
 import { cashIn, payInto } from '../../src/ecs/money';
 import type { Entity } from '../../src/vendor/koota/index';
+import { IDLE } from './idle';
 
 const TICK       = 1 / 60;
 const MARKET     = { counter: true, restaurant: false };
@@ -38,7 +39,7 @@ function standAt({ x, z }: Spot, seconds: number, open = MARKET)
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
         Object.assign(game.player, { x, z });
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: true });
+        game.tick(TICK, { ...IDLE, calm: true });
     }
 }
 

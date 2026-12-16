@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferGeometry, CatmullRomCurve3, CylinderGeometry, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, TorusGeometry, TubeGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BAR, FLAP } from './cellarPlan';
+import { BAR, FLAP } from './ecs/cellarPlan';
 import { apart, dice } from './kit';
 import { ARENA, DOORS } from './layout';
 import { canvasTex, copyGeo, G, mat, mesh, MINCHO } from './render';

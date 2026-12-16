@@ -1,4 +1,4 @@
-import { POT_PAD } from './cellarPlan';
+import { POT_PAD } from './ecs/cellarPlan';
 import { canShow, currentFight } from './fight';
 import { updFx } from './fx';
 import { keyHeld } from './input';

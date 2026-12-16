@@ -275,7 +275,7 @@ describe('buying', () =>
     it('lays the tiles square with the world, not turned to the camera', async () =>
     {
         const game = await loadGame();
-        expect(game.unlocks.tiles.every(tile => tile.d.mesh.rotation.z === 0 && tile.d.mesh.rotation.x === -Math.PI / 2)).toBe(true);
+        expect(game.unlocks.tiles.every(tile => game.unlocks.viewOf(tile).d.mesh.rotation.z === 0 && game.unlocks.viewOf(tile).d.mesh.rotation.x === -Math.PI / 2)).toBe(true);
     });
 
     it('reminds the player how to buy after two seconds on a tile, until they do', async () =>
@@ -305,7 +305,7 @@ describe('buying', () =>
         const ring = () => Number(buy.style.getPropertyValue('--paid'));
         game.placePlayer(PACK.x, PACK.z);
         game.run(0.1);
-        const tile = game.player.onTile!;
+        const tile = game.simulation.upgrades.under!;
         expect(buy.textContent).toBe('🛒Hold');
         expect(buy.getAttribute('aria-label')).toBe('Hold to buy');
         expect(buy.style.getPropertyValue('--paid')).toBe('0');

@@ -4,7 +4,7 @@ import { showBills } from './bills';
 import { drawBubble, moodMat, newMoodSprite, patienceStep } from './bubble';
 import { animPerson, makeSled, PARKAS, Person } from './characters';
 import { COUNTERS, type Counter } from './counterService';
-import { closeCounters, type Counter as Trading, type Customer, type Payment } from './ecs/customers';
+import { type Counter as Trading, type Customer, type Payment } from './ecs/customers';
 import { howFarOut, SEAT_Z, SHOVE_AT, type GettingOut } from './ecs/traffic';
 import { glint } from './fx';
 import { carrySlot, Holder } from './holder';
@@ -17,7 +17,7 @@ import { popStars, popText } from './ui';
 import { FY, money, pick, V } from './util';
 import { crowd } from './wardrobe';
 
-export { type Counter, C1, SLED, TAKEOUT, COUNTERS, repriceFish, openSled, openTakeout, shutSledWindow } from './counterService';
+export { type Counter, C1, SLED, TAKEOUT, COUNTERS, showSled, showTakeout, shutSledWindow } from './counterService';
 
 const SEAT_Y = 0.28;
 
@@ -287,16 +287,4 @@ function sitDown({ customer, mood }: CustomerView, driver: Person)
         arm.rotation.x = -1.1;
     });
     mood.position.set(0, moodHeight(customer), 0);
-}
-
-export const closeMarket = () => closeCounters(trade);
-
-export function marketLeftovers()
-{
-    const [market, window] = COUNTERS;
-
-    return {
-        fillets: [...market.stock.takeAll(), ...window.stock.takeAll()],
-        bills:   [...market.cash.takeAll(), ...window.cash.takeAll()],
-    };
 }

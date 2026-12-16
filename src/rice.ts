@@ -1,8 +1,8 @@
 // Draws the rice terraces, the farmer and the rice porter. What they do is decided in src/ecs/farm.ts and porter.ts.
 import { BoxGeometry, Group, Mesh } from 'three';
 import { animPerson, Person } from './characters';
-import { hireFarmer as hireOne, isRipe, middleOfPatch, plantPatch as patch, plantTerrace as terrace, type Cell, type Farmer } from './ecs/farm';
-import { hirePorter, riceWith, type Porter } from './ecs/porter';
+import { isRipe, middleOfPatch, type Cell, type Farmer } from './ecs/farm';
+import { riceWith, type Porter } from './ecs/porter';
 import { carrySlot, Holder, holderOf } from './holder';
 import { newRice } from './items';
 import { FIELD_STACK } from './ecs/marketPlan';
@@ -108,8 +108,8 @@ function addClump(cell: Cell)
     return group;
 }
 
-export const plantPatch   = () => patch(farm).map(addClump);
-export const plantTerrace = (i: number) => terrace(farm, i).map(addClump);
+// The rice that has just been planted.
+export const showNewRice = () => farm.cells.slice(views.size).map(addClump);
 
 farm.watch.harvested = (cell, rice, into) =>
 {
@@ -128,9 +128,9 @@ export const riceFarmer     = () => farmer;
 export const ricePorter     = () => porter;
 export const riceWithPorter = () => riceWith(farm);
 
-export function hireFarmer()
+export function showFarmer()
 {
-    const worker = hireOne(farm);
+    const worker = farm.farmer!;
     const person = new Person(0x7A9E3B, 'farmer');
     scene.add(person);
     stand(person, worker);
@@ -140,9 +140,9 @@ export function hireFarmer()
     return person;
 }
 
-export function hireRicePorter()
+export function showPorter()
 {
-    const worker = hirePorter(farm);
+    const worker = farm.porter!;
     const person = new Person(0x4E7FBF);
     scene.add(person);
     stand(person, worker);

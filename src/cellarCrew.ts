@@ -1,6 +1,6 @@
 import { AdditiveBlending, type BufferGeometry, CircleGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, TorusGeometry, Vector3 } from 'three';
 import { CY, WALL } from './cellar';
-import { BAR, FLAP } from './cellarPlan';
+import { BAR, FLAP } from './ecs/cellarPlan';
 import { Person } from './characters';
 import type { Role } from './fight';
 import { Build, detail, K, rbox, tube } from './kit';

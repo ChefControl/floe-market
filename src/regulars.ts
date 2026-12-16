@@ -1,6 +1,6 @@
 import { CylinderGeometry, DoubleSide, Group, MeshBasicMaterial, MeshLambertMaterial, type Object3D, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { CY } from './cellar';
-import { BAR_STOOLS, BARMAN, COAT_SPOT, DEN_BAR, LEDGER, SNUG, STAGE } from './cellarPlan';
+import { BAR_STOOLS, BARMAN, COAT_SPOT, DEN_BAR, LEDGER, SNUG, STAGE } from './ecs/cellarPlan';
 import { angler } from './angler';
 import { flatten, Hood, settle } from './family';
 import { G, mesh } from './render';

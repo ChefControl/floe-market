@@ -1,5 +1,5 @@
 import { MeshBasicMaterial, type Object3D, Vector3 } from 'three';
-import { POT } from './cellarPlan';
+import { POT } from './ecs/cellarPlan';
 import { growOpen } from './fight';
 import { splashFx } from './fx';
 import { isHigh } from './graphics';

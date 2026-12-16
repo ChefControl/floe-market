@@ -47,6 +47,14 @@ function spawn(game: Game, count = 1)
     return floor.diners.slice(-count);
 }
 
+function deliverFish(game: Awaited<ReturnType<typeof loadGame>>, fillets: number)
+{
+    for (let i = 0; i < fillets; i++)
+    {
+        game.restaurant.fishTray.receive({ mesh: game.items.newFillet(), dur: 0.6, arc: 1.6 });
+    }
+}
+
 describe('garden tables', () =>
 {
     it('each row seats eight more diners, with a waiter of its own by the serving counter', async () =>
@@ -75,7 +83,7 @@ describe('garden tables', () =>
         const [diner2] = spawn(g);
         expect(diner2.seat.row).toBe(0);
         g.runUntil(() => diner2.state === 'wait', 30);
-        g.restaurant.handOver({ fillets: [...Array(12)].map(() => g.items.newFillet()), bills: [] });
+        deliverFish(g, 12);
 
         for (let i = 0; i < 6; i++)
         {
@@ -108,7 +116,7 @@ describe('garden tables', () =>
     {
         const { g } = await setup('tables');
         g.restaurant.loadPlates(30);
-        g.restaurant.handOver({ fillets: [...Array(12)].map(() => g.items.newFillet()), bills: [] });
+        deliverFish(g, 12);
 
         for (let i = 0; i < 6; i++)
         {
@@ -124,7 +132,7 @@ describe('garden tables', () =>
     it('a diner stops waiting once their plate is made, so the waiter costs them nothing', async () =>
     {
         const { g, garden } = await setup('tables');
-        g.restaurant.handOver({ fillets: [...Array(12)].map(() => g.items.newFillet()), bills: [] });
+        deliverFish(g, 12);
 
         for (let i = 0; i < 6; i++)
         {
@@ -149,7 +157,7 @@ describe('garden tables', () =>
         const diners = spawn(g, 6);
         // everyone sits down before the kitchen gets anything, so the chefs' plates come out together
         g.runUntil(() => diners.every(diner2 => diner2.state === 'wait'), 30);
-        g.restaurant.handOver({ fillets: [...Array(24)].map(() => g.items.newFillet()), bills: [] });
+        deliverFish(g, 24);
 
         for (let i = 0; i < 12; i++)
         {
@@ -165,7 +173,7 @@ describe('garden tables', () =>
     it('counts plates on the serving counter and the trays when saving', async () =>
     {
         const { g, garden } = await setup('tables');
-        g.restaurant.handOver({ fillets: [...Array(12)].map(() => g.items.newFillet()), bills: [] });
+        deliverFish(g, 12);
 
         for (let i = 0; i < 6; i++)
         {

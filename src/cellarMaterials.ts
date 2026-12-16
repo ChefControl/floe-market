@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, DoubleSide, Group, type Material, Matrix4, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry, TubeGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cellar, CY, type Place, RING_TOP } from './cellar';
-import { TUNNEL_W, TUNNELS } from './cellarPlan';
+import { TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
 import { apart, dice, K } from './kit';
 import { ARENA } from './layout';
 import { canvasTex, type CanvasTex, type Draw, MINCHO, mesh } from './render';

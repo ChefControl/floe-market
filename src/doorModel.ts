@@ -1,7 +1,7 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { between, noise, tone } from './audio';
 import { cellar, CY } from './cellar';
-import { CLUB_DOOR, STALL } from './cellarPlan';
+import { CLUB_DOOR, STALL } from './ecs/cellarPlan';
 import { doorman } from './doorway';
 import { currentFight } from './fight';
 import { apart, dice } from './kit';

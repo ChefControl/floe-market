@@ -1,6 +1,6 @@
 import { CY, parts, showDen, showGrowRoom, showVenue, updBarFlap } from './cellar';
 import { pileUp, updPiles } from './chipPiles';
-import { BAR, GONG } from './cellarPlan';
+import { BAR, GONG } from './ecs/cellarPlan';
 import { openRing, updDohyo } from './dohyo';
 import { CHIP, currentFight, fightFrom, idleRate, on, resetFight, step } from './fight';
 import { front } from './front';

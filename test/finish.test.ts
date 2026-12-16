@@ -8,7 +8,7 @@ async function wonBy(count: number)
 {
     const game                               = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
     const [cellar, plan, fight, gong, dohyo] = await Promise.all([
-        import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/dohyo'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/dohyo'),
     ]);
     game.standing.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
     const compute = () => fight.currentFight();
@@ -44,7 +44,7 @@ async function wonBy(count: number)
 async function lostBy(count: number)
 {
     const game                  = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
-    const [cellar, plan, fight] = await Promise.all([import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight')]);
+    const [cellar, plan, fight] = await Promise.all([import('../src/cellar'), import('../src/ecs/cellarPlan'), import('../src/fight')]);
     game.standing.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
     const compute = () => fight.currentFight();
     expect(fight.ringGong()).toBe(true);

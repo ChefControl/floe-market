@@ -1,5 +1,5 @@
 import { buyButtonShown, touchBuy } from './buy';
-import { BAR_PAD, BIN_PADS, COUNTER_PAD, machinePad, POT_PAD, type Pad } from './cellarPlan';
+import { BAR_PAD, BIN_PADS, COUNTER_PAD, machinePad, POT_PAD, type Pad } from './ecs/cellarPlan';
 import { MODS, mods } from './economy';
 import { bossOf, canCook, doneCount, currentFight, forecast, lineRoom, mach, nextBoss, PER_BATCH, toBeat } from './fight';
 import { kindOf } from './items';

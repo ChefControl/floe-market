@@ -1,3 +1,4 @@
+import { FACE } from '../ecs/cellarNumbers';
 import {
     type Ctx, type Drawing, BLUE, CREAM, DEEP_RED, GOLD, INK, NIGHT, SKIN, TAU,
     bar, blob, box, dot, flat, inside, line, oval, poly, solid,
@@ -9,9 +10,7 @@ const SAMEHADA_STEP_COUNT_2 = 6;
 
 const COUNTERCLOCKWISE = true;
 
-export const FACE = {
-    octopus: '', crab: '', catfish: '', shark: '', puffer: '', practice: '',
-} as const;
+export { FACE };
 
 const SCAR = '#F3D3CB';
 

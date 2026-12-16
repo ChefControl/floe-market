@@ -1,6 +1,6 @@
 import { Box3, BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Ray } from 'three';
 import { cellar, CY, POT_TOP, potMesh } from './cellar';
-import { POT } from './cellarPlan';
+import { POT } from './ecs/cellarPlan';
 import { dice } from './kit';
 import { V } from './util';
 import type { Cut, Set, TopCut } from './soupSeason';

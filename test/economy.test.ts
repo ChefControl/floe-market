@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { castLine } from '../src/ecs/fishing';
+import { hireRunner as hire } from '../src/ecs/runners';
 import { bought, loadGame, MARKET } from './helpers';
+
+function hireRunner(game: Awaited<ReturnType<typeof loadGame>>)
+{
+    hire(game.simulation.crew);
+
+    return game.runner.showRunner();
+}
 
 describe('fishing', () =>
 {
@@ -97,7 +105,7 @@ describe('runner', () =>
     {
         const game         = await loadGame({ tiles: bought('sled'), pile: 6, c1: 20 });
         const { C1, SLED } = game.counters;
-        game.runner.hireRunner();
+        hireRunner(game);
         game.runUntil(() => SLED.stock.items.length === 6);
         expect(C1.stock.totalCount).toBeLessThanOrEqual(20);
     });
@@ -117,7 +125,7 @@ describe('runner', () =>
     {
         const game         = await loadGame({ tiles: bought('sushi'), pile: 3 });
         const { fishTray } = game.restaurant;
-        const runner2      = game.runner.hireRunner();
+        const runner2      = hireRunner(game);
         game.runUntil(() => fishTray.items.length === 3);
         game.run(0.1);
         expect(runner2.back.totalCount).toBe(0);
@@ -128,7 +136,7 @@ describe('runner', () =>
     it('leaves the fish on the pile while the tray has no room for a load', async () =>
     {
         const game    = await loadGame({ tiles: bought('sushi'), pile: 8, fish: 46 });
-        const runner2 = game.runner.hireRunner();
+        const runner2 = hireRunner(game);
         game.runUntil(() => runner2.job.state === 'load');
         game.run(3);
         expect(runner2.back.totalCount).toBe(0);
@@ -138,7 +146,7 @@ describe('runner', () =>
     it('with no farmer to carry rice for, waits with its load at a full tray', async () =>
     {
         const game    = await loadGame({ tiles: bought('sushi'), pile: 8, fish: 40 });
-        const runner2 = game.runner.hireRunner();
+        const runner2 = hireRunner(game);
         game.runUntil(() => runner2.job.state === 'toTarget');
         const { fishTray } = game.restaurant;
 

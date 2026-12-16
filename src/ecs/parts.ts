@@ -11,10 +11,13 @@ import type { Luck } from './luck';
 import { newWallet, type Wallet } from './money';
 import { newObstacles, type Obstacles } from './obstacles';
 import { newPlayer, type Player } from './player';
+import { newPresents, type Presents } from './presents';
 import { newRestaurant, type Restaurant } from './restaurant';
 import type { Crew } from './runners';
 import { addStores, addTills, type Stores, type Tills } from './stores';
+import { newShow, type StageShow } from './stageShow';
 import { newTakings, type Takings } from './takings';
+import { newUpgrades, type Upgrades } from './upgrades';
 
 interface Base {
     // Seconds played since the game was opened.
@@ -39,6 +42,9 @@ export interface Parts extends Base {
     farm:       Farm;
     restaurant: Restaurant;
     crew:       Crew;
+    show:       StageShow;
+    upgrades:   Upgrades;
+    presents:   Presents;
 }
 
 export function newParts(luck: Luck): Parts
@@ -50,10 +56,14 @@ export function newParts(luck: Luck): Parts
     const farm                                 = newFarm({ world, stores, mods });
     const restaurant                           = newRestaurant({ world, luck, mods, reviews, takings, places, stores, register: tills.register, kiosk: trade.counters.takeout });
 
+    const show = newShow();
+
     return {
-        ...base, trade, farm, restaurant,
-        fishing: startFishing({ world, luck, mods, pile: stores.pile }),
-        crew:    { world, stores, runners: [], mods, tills, farm, restaurant },
+        ...base, trade, farm, restaurant, show,
+        upgrades: newUpgrades({ places, reviews, show }),
+        presents: newPresents(),
+        fishing:  startFishing({ world, luck, mods, pile: stores.pile }),
+        crew:     { world, stores, runners: [], mods, tills, farm, restaurant },
     };
 }
 

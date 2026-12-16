@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshBasicMaterial, type Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CLUB_WAY, TUNNEL_D, TUNNEL_W, TUNNELS } from './cellarPlan';
+import { CLUB_WAY, TUNNEL_D, TUNNEL_W, TUNNELS } from './ecs/cellarPlan';
 import { ARENA, CARDS, DEN, GROW, LIFT_ROOM, LOANS, OFFICE_ROOM, ROOMS, VIP } from './layout';
 import { OFF } from './render';
 import { CELLAR_DISTANCE_THRESHOLD, CELLAR_DISTANCE_THRESHOLD_2, CELLAR_HEIGHT_THRESHOLD, CELLAR_RADIUS_THRESHOLD, CELLAR_RADIUS_THRESHOLD_2, CELLAR_THRESHOLD, CELLAR_TIME_THRESHOLD, CLEAR_THRESHOLD, CY, add, cellar, later, parts } from './cellarFloor';

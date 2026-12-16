@@ -1,6 +1,6 @@
 import { between, tone } from './audio';
 import { CY } from './cellar';
-import { type Booth, BOOTH_PADS, BOOTHS } from './cellarPlan';
+import { type Booth, BOOTH_PADS, BOOTHS } from './ecs/cellarPlan';
 import { currentFight } from './fight';
 import { family } from './family';
 import { cardUp } from './gong';

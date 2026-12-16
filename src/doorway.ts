@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
 import { parts } from './cellar';
-import { CLUB_DOOR, CLUB_WAY, STALL } from './cellarPlan';
+import { CLUB_DOOR, CLUB_WAY, STALL } from './ecs/cellarPlan';
 import { updFog } from './clubFog';
 import { CARDS, DEN, found, level, LOANS, LOO, VIP } from './layout';
 import { club } from './noir';

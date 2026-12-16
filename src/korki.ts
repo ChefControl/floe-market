@@ -1,3 +1,4 @@
+import { KORKI_PAD } from './ecs/upgradePlan';
 import {
     BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Group, Material, Mesh, MeshPhongMaterial, Shape, TorusGeometry,
 } from 'three';
@@ -15,9 +16,9 @@ const WHEEL_GROUP_COUNT = 5;
 
 export const STATUE = { x: -3.7, y: FY, z: 10.3, h: CAM_YAW - 0.35 };
 
-export const KORKI = { x: -3.7, y: FY, z: 6.75 };
+export const KORKI = { y: FY, ...KORKI_PAD.market };
 
-export const GARDEN_SPOT = { statue: { x: -6.6, z: 18.7 }, pad: { x: -5.0, z: 17.3 } };
+export const GARDEN_SPOT = { statue: { x: -6.6, z: 18.7 }, pad: KORKI_PAD.garden };
 
 // ---------- materials ----------
 const gold = new MeshPhongMaterial({ color: 0xC99A22, specular: 0xFFE8A0, shininess: 90, emissive: 0x140C00 });
@@ -299,7 +300,7 @@ function blockStatue()
 export function moveKorki()
 {
     Object.assign(STATUE, GARDEN_SPOT.statue, { y: 0 });
-    Object.assign(KORKI, GARDEN_SPOT.pad, { y: 0.02 });
+    Object.assign(KORKI, GARDEN_SPOT.pad);
     pad.mesh.position.set(KORKI.x, KORKI.y + 0.01, KORKI.z);
     statue?.position.set(STATUE.x, STATUE.y, STATUE.z);
     blockStatue();

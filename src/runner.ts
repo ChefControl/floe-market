@@ -1,6 +1,6 @@
 // Draws the runners. What they do is decided in src/ecs/runners.ts.
 import { animPerson, Person } from './characters';
-import { hireRunner as hireOne, type Pose, type RunnerJob } from './ecs/runners';
+import { type Pose, type RunnerJob } from './ecs/runners';
 import { carrySlot, Holder } from './holder';
 import { groundY } from './layout';
 import { scene } from './render';
@@ -18,9 +18,10 @@ interface Runner {
 
 export const runners: Runner[] = [];
 
-export function hireRunner(): Runner
+// The one who has just been hired.
+export function showRunner(): Runner
 {
-    const { pose, job } = hireOne(simulation.crew);
+    const { pose, job } = simulation.crew.runners[runners.length];
     const person        = new Person(SHIRTS[runners.length]);
     person.position.set(pose.x, FY, pose.z);
     scene.add(person);

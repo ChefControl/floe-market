@@ -1,6 +1,6 @@
 import { CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, TorusGeometry, Vector3 } from 'three';
 import { cellar } from './cellar';
-import { POT } from './cellarPlan';
+import { POT } from './ecs/cellarPlan';
 import { chipsFx } from './fx';
 import { newMushroom } from './items';
 import { apart, dice, rbox } from './kit';

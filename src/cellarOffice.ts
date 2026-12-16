@@ -1,6 +1,6 @@
 import { AdditiveBlending, BufferGeometry, Color, ConeGeometry, CylinderGeometry, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PointLight, type Side as Facing, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BENCH, DEN_BAR, DESKS, HEARTH, TEPPO } from './cellarPlan';
+import { BENCH, DEN_BAR, DESKS, HEARTH, TEPPO } from './ecs/cellarPlan';
 import { Fugu } from './fugu';
 import { apart, dice } from './kit';
 import { ARENA, DEN, DOORS, found, GROW, OFFICE_ROOM, PREP, RESTO } from './layout';

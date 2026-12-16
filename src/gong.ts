@@ -1,5 +1,5 @@
 import { cellar, CY } from './cellar';
-import { GONG, GONG_PAD } from './cellarPlan';
+import { GONG, GONG_PAD } from './ecs/cellarPlan';
 import { bossOf, BOSSES, currentFight, finish, FINISH, push, ringRate, type Rush, SLAM, slamDown, slamLanded, slamOn, strength, toBeat } from './fight';
 import { isTouch } from './hint';
 import { buyHeld } from './input';

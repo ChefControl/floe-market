@@ -15,7 +15,7 @@ const BOSS_UP: Record<string, (item: Ring['fight']) => void> = {
 export async function ringModules()
 {
     const [cellar, plan, fight, loan, loanDesk, piles] = await Promise.all([
-        import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/loan'), import('../src/loanDesk'), import('../src/chipPiles'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), import('../src/fight'), import('../src/loan'), import('../src/loanDesk'), import('../src/chipPiles'),
     ]);
 
     return { cellar, plan, fight, loan, loanDesk, piles };

@@ -1,5 +1,5 @@
 import { Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
-import { BENCH } from './cellarPlan';
+import { BENCH } from './ecs/cellarPlan';
 import { Build, K, rbox } from './kit';
 import { CRAFT } from './layout';
 import { canvasTex, FONT, G, mesh } from './render';

@@ -1,6 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { touchBuy } from './buy';
-import { BAR_PAD, BENCH_PAD, BIN_PADS, CHIP_SPOT, GONG_PAD, machinePad, MAMA_CHIPS, POT_PAD, WATCH } from './cellarPlan';
+import { BAR_PAD, BENCH_PAD, BIN_PADS, CHIP_SPOT, GONG_PAD, machinePad, MAMA_CHIPS, POT_PAD, WATCH } from './ecs/cellarPlan';
 import { PILE_REACH, scooped } from './chipPiles';
 import { C1 } from './counters';
 import { modCost, MODS, mods } from './economy';

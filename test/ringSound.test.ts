@@ -335,7 +335,7 @@ describe('the crowd', () =>
     it('carries the crowd by room: all of it at the ringside, half across the arena, low in the kitchen, lower in the prep hall, very low in the office', async () =>
     {
         const scale                  = await ringWithSound();
-        const [cellar, layout, plan] = await Promise.all([import('../src/cellar'), import('../src/layout'), import('../src/cellarPlan')]);
+        const [cellar, layout, plan] = await Promise.all([import('../src/cellar'), import('../src/layout'), import('../src/ecs/cellarPlan')]);
         const hears                  = ({ x, z, down = true }: { x: number; z: number; down?: boolean }) => scale.ringSound.hearsAt({ point: { x, z }, down });
         const ringside               = hears({ x: cellar.RING.x + 1, z: cellar.RING.z + 5 });
         const stands                 = hears({ x: cellar.RING.x, z: layout.ARENA.z0 + 1.5 }); // the back stands
@@ -363,7 +363,7 @@ describe('the crowd', () =>
     it("plays the recorded crowd's layers at that, easing as the player goes through a doorway", async () =>
     {
         const scale          = await ringWithSound();
-        const [cellar, plan] = await Promise.all([import('../src/cellar'), import('../src/cellarPlan')]);
+        const [cellar, plan] = await Promise.all([import('../src/cellar'), import('../src/ecs/cellarPlan')]);
 
         for (const factor of ['murmur', 'chant', 'roar', 'applause', 'cheer1', 'cheer2', 'swell'] as const)
         {

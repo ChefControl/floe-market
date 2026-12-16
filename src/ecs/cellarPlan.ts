@@ -1,25 +1,32 @@
-import { ARENA, CARDS, type CellarRoom, CRAFT, DEN, DOORS, GROW, KITCHEN, LIFT_ROOM, LOANS, LOO, OFFICE_ROOM, PREP, RESTO, ROOMS, VIP, WING } from './layout';
-import type { XZ } from './util';
+// Where everything in the cellar is: the stores, the machines, the pot, the soup bar and the rooms past the ring.
+import { ARENA, CARDS, CELLAR_Y, type CellarRoom, CRAFT, DEN, DOORS, GROW, KITCHEN, LANDING, LIFT_ROOM, LOANS, LOO, OFFICE_ROOM, PREP, RESTO, ROOMS, VIP, WING } from './floorPlan';
+import type { Spot } from './marketPlan';
 
 export type Ing = 'rice' | 'fish' | 'mush';
 
-export interface Pad extends XZ { r: number }
+export interface Pad extends Spot { r: number }
 const pad = (x: number, z: number, radius: number): Pad => ({ x, z, r: radius });
 
 const LINE_Z                                        = { rice: 3.0, fish: 6.8 };
 const each                                          = (x: number) => ({ rice: { x, z: LINE_Z.rice }, fish: { x, z: LINE_Z.fish } });
-export const LIFTS: Record<'rice' | 'fish', XZ>     = each(LIFT_ROOM.x1 - 0.6);
-export const STORES: Record<'rice' | 'fish', XZ>    = each(LIFT_ROOM.x0 + 0.95);
-export const BINS: Record<'rice' | 'fish', XZ>      = each(LIFT_ROOM.x0 + 0.15);
+export const LIFTS: Record<'rice' | 'fish', Spot>   = each(LIFT_ROOM.x1 - 0.6);
+export const STORES: Record<'rice' | 'fish', Spot>  = each(LIFT_ROOM.x0 + 0.95);
+export const BINS: Record<'rice' | 'fish', Spot>    = each(LIFT_ROOM.x0 + 0.15);
 export const BIN_PADS: Record<'rice' | 'fish', Pad> = { rice: pad(PREP.x1 - 0.1, LINE_Z.rice, 0.55), fish: pad(PREP.x1 - 0.1, LINE_Z.fish, 0.55) };
 
 export const CHUTE = { from: LIFTS.rice.x - 0.48, to: STORES.rice.x + 0.17, y0: 1.48, y1: 0.92 };
 
 export const chuteY = (x: number) => CHUTE.y1 + ((x - CHUTE.to) / (CHUTE.from - CHUTE.to)) * (CHUTE.y0 - CHUTE.y1);
 
+// The ladder up to the dock: its middle, the pad that climbs it, and where they stand when they've come down.
+export const LADDER_BEAM = 1.0;
+export const LADDER      = { x: LANDING.x1 - LADDER_BEAM - 0.2, z: (LANDING.z0 + LANDING.z1) / 2 };
+export const LADDER_PAD  = pad(LADDER.x - 0.75, LADDER.z, 0.6);
+export const LADDER_FOOT = { x: LADDER_PAD.x - 0.9, y: CELLAR_Y, z: LADDER_PAD.z + 0.4 };
+
 export const MAX_MACHINES = 6;
 
-export function machineAt(ing: Ing, i: number): XZ
+export function machineAt(ing: Ing, i: number): Spot
 {
     if (ing === 'rice')
     {
@@ -53,7 +60,7 @@ export function machinePad(ing: Ing, i: number, count = 1): Pad
 export const HEARTH = { x: KITCHEN.x0 + 4.2, z: KITCHEN.z0 + 0.8, w: 3.2, d: 1.2, h: 0.75 };
 export const POT    = { x: HEARTH.x, z: HEARTH.z };
 
-export const LEDGE: Record<Ing, XZ> = {
+export const LEDGE: Record<Ing, Spot> = {
     rice: { x: HEARTH.x - 0.7, z: HEARTH.z + 1.0 }, fish: { x: HEARTH.x, z: HEARTH.z + 1.0 }, mush: { x: HEARTH.x + 0.7, z: HEARTH.z + 1.0 },
 };
 
@@ -79,13 +86,13 @@ export const FLAP = { z0: BAR.z1 - 0.9, z1: BAR.z1 };
 
 export const BAR_PAD = pad(2.2, 5.6, 0.8);
 
-export const fromBar = (point: XZ) => Math.hypot(Math.max(BAR.x0 - point.x, 0, point.x - BAR.x1), Math.max(BAR.z0 - point.z, 0, point.z - BAR.z1));
+export const fromBar = (point: Spot) => Math.hypot(Math.max(BAR.x0 - point.x, 0, point.x - BAR.x1), Math.max(BAR.z0 - point.z, 0, point.z - BAR.z1));
 
-export const nearBar = (point: XZ): XZ => ({ x: Math.min(BAR.x1, Math.max(BAR.x0, point.x)), z: Math.min(BAR.z1, Math.max(BAR.z0, point.z)) });
+export const nearBar = (point: Spot): Spot => ({ x: Math.min(BAR.x1, Math.max(BAR.x0, point.x)), z: Math.min(BAR.z1, Math.max(BAR.z0, point.z)) });
 
-export const inSquare = (point: XZ) => point.x > BAR.x0 + BAR.d - 0.1 && point.x < KITCHEN.x0 - 0.05 && point.z > BAR.z0 + BAR.d - 0.1 && point.z < BAR.z1 + 0.1;
+export const inSquare = (point: Spot) => point.x > BAR.x0 + BAR.d - 0.1 && point.x < KITCHEN.x0 - 0.05 && point.z > BAR.z0 + BAR.d - 0.1 && point.z < BAR.z1 + 0.1;
 
-export const BAR_PLACES: XZ[] = (() =>
+export const BAR_PLACES: Spot[] = (() =>
 {
     const { x0, x1, z0, d } = BAR;
     const ROWS              = 0.17;
@@ -93,7 +100,7 @@ export const BAR_PLACES: XZ[] = (() =>
     const WEST              = 7;
     const from              = FLAP.z0 - 0.15;
 
-    const rows = ({ count, first2, dir, gap, at }: { count: number; first2: number; dir: number; gap: number; at: (time: number, side: number) => XZ }) =>
+    const rows = ({ count, first2, dir, gap, at }: { count: number; first2: number; dir: number; gap: number; at: (time: number, side: number) => Spot }) =>
         Array.from({ length: count * 2 }, (_, i) => at(first2 + dir * (Math.floor(i / 2) * gap + (i % 2) * gap / 2), i % 2 ? 1 : -1));
 
     return [
@@ -102,7 +109,7 @@ export const BAR_PLACES: XZ[] = (() =>
     ].filter(point => point.x < x1 - 0.1);
 })();
 
-export const BAR_SPOTS: XZ[] = (() =>
+export const BAR_SPOTS: Spot[] = (() =>
 {
     // (none on the north side's east end: the sake barrels stand there; and none outside the flap, to keep it clear)
     const { x0, z0 } = BAR;
@@ -137,13 +144,13 @@ export const BENCH     = { x: CRAFT.x0 + 0.55, z: (CRAFT.z0 + CRAFT.z1) / 2, w: 
 export const BENCH_PAD = { x: BENCH.x + 1.65, z: BENCH.z };
 // Each room whose upgrades the bench sells (all of them at the bench now, so a room's tiles point there).
 export type MenuRoom = 'prep' | 'grow' | 'hearth' | 'venue';
-export const ROOM_MENUS: Record<MenuRoom, XZ> = { prep: BENCH_PAD, grow: BENCH_PAD, hearth: BENCH_PAD, venue: BENCH_PAD };
+export const ROOM_MENUS: Record<MenuRoom, Spot> = { prep: BENCH_PAD, grow: BENCH_PAD, hearth: BENCH_PAD, venue: BENCH_PAD };
 
 export const ARCH_HALF = 1.0;
 export const ARCHES    = [DEN.x0 + 6.75, DEN.x0 + 8.75, DEN.x0 + 10.75];
 export type Booth = 'eddie' | 'harry' | 'tommy';
 
-export const BOOTHS: Record<Booth, XZ & { face: number }> = {
+export const BOOTHS: Record<Booth, Spot & { face: number }> = {
     eddie: { x: VIP.x0 + 0.72, z: (VIP.z0 + VIP.z1) / 2, face: Math.PI / 2 },
     harry: { x: LOANS.x0 + 0.75, z: LOANS.z0 + 2.1, face: Math.PI / 2 },
     tommy: { x: CARDS.x0 + 0.75, z: (CARDS.z0 + CARDS.z1) / 2, face: Math.PI / 2 },
@@ -172,7 +179,7 @@ export const LEDGER = {
 export const DEN_BAR = { x0: DEN.x0 + 0.25, x1: ARCHES[0] - ARCH_HALF - 0.15, front: DEN.z0 + 1.15, d: 0.55, h: 1.05 };
 export const BARMAN  = { x: (DEN_BAR.x0 + DEN_BAR.x1) / 2 + 0.3, z: DEN.z0 + 0.3 };
 
-export const BAR_STOOLS: XZ[] = [-1.45, -0.9, 0.85, -2.6, 1.35, 1.95].map(dx => ({ x: BARMAN.x + dx, z: DEN_BAR.front + 0.45 }));
+export const BAR_STOOLS: Spot[] = [-1.45, -0.9, 0.85, -2.6, 1.35, 1.95].map(dx => ({ x: BARMAN.x + dx, z: DEN_BAR.front + 0.45 }));
 
 export const DRINK_PAD = pad(BARMAN.x, DEN_BAR.front + 0.95, 0.4);
 
@@ -201,10 +208,10 @@ export const BAND = {
     bass:    { x: BANDSTAND.x1 - 0.6, z: BANDSTAND.z0 + 0.8, face: -0.45 },
     trumpet: { x: STAGE.x - 1.35, z: BANDSTAND.z1 - 0.4, face: 0.3 },
     sax:     { x: STAGE.x + 1.35, z: BANDSTAND.z1 - 0.45, face: -0.3 },
-} satisfies Record<string, XZ & { face: number }>;
+} satisfies Record<string, Spot & { face: number }>;
 
-export const DANCE         = { x: STAGE.x, z: STAGE.z, r: 2.05 };
-export const DANCERS: XZ[] = [{ x: STAGE.x - 1.25, z: STAGE.z + 1.3 }, { x: STAGE.x + 1.3, z: STAGE.z + 1.25 }];
+export const DANCE           = { x: STAGE.x, z: STAGE.z, r: 2.05 };
+export const DANCERS: Spot[] = [{ x: STAGE.x - 1.25, z: STAGE.z + 1.3 }, { x: STAGE.x + 1.3, z: STAGE.z + 1.25 }];
 
 export const AUDIENCE = [
     ...[-0.95, -0.32, 0.3, 0.8].map(first2 => ({ a: first2, d: 3.0, seats: 2 })), ...[-0.62, -0.05, 0.5].map(first2 => ({ a: first2, d: 4.3, seats: 3 })),
@@ -225,7 +232,7 @@ export const LOUNGE = {
 
 export const CHAT = { x: DEN.x0 + 3.0, z: DEN.z0 + 4.5, a: { x: DEN.x0 + 2.5, z: DEN.z0 + 4.5, face: Math.PI / 2 }, b: { x: DEN.x0 + 3.5, z: DEN.z0 + 4.6, face: -Math.PI / 2 } };
 
-export const WAITER_ROUND: (XZ & { stop?: boolean })[] = [
+export const WAITER_ROUND: (Spot & { stop?: boolean })[] = [
     { x: DEN_BAR.x1 - 1.1, z: DEN_BAR.front + 1.25, stop: true }, { x: DEN.x0 + 4.5, z: LOUNGE.z - 0.6 }, { x: VIP.x1 - 1.95, z: LOUNGE.z },
     { x: VIP.x1 - 1.95, z: DEN.z1 - 2.4, stop: true }, { x: DEN.x0 + 4.45, z: DEN.z1 - 1.7, stop: true }, { x: VIP.x1 - 2.4, z: DEN.z1 - 3.0 },
     { x: VIP.x1 - 2.4, z: LOUNGE.z }, { x: DEN.x0 + 4.5, z: LOUNGE.z - 0.6 },
@@ -233,7 +240,7 @@ export const WAITER_ROUND: (XZ & { stop?: boolean })[] = [
 
 export const DEN_TABLES = {
     rail: { x: DEN.x0 + 3.6, z: LOUNGE.z + 0.6 },
-} satisfies Record<string, XZ>;
+} satisfies Record<string, Spot>;
 
 export const COAT_SPOT = { x: DEN.x1 - 1.45, z: DEN.z1 - 0.55, face: Math.PI + 0.6 };
 export const BARRELS   = { x: DEN.x1 - 0.6, z: DEN.z1 - 0.8 };
@@ -251,10 +258,10 @@ export const MAMA         = { x: 0.9, z: 8.3 };
 export const TILL         = { x: 1.75, z: (MAMA_COUNTER.z0 + MAMA_COUNTER.z1) / 2 };
 export const RISE         = { x: 2.75, z: (MAMA_COUNTER.z0 + MAMA_COUNTER.z1) / 2 };
 
-export const MAMA_CHIPS   = { x: RESTO.x0 + 0.5, z: RESTO.z0 + 1.2 };
-export const STOOLS: XZ[] = [0.15, 0.85, 1.55, 2.25, 2.95].map(x => ({ x, z: MAMA_COUNTER.z1 + 0.42 }));
+export const MAMA_CHIPS     = { x: RESTO.x0 + 0.5, z: RESTO.z0 + 1.2 };
+export const STOOLS: Spot[] = [0.15, 0.85, 1.55, 2.25, 2.95].map(x => ({ x, z: MAMA_COUNTER.z1 + 0.42 }));
 
-export const TABLES: XZ[] = [
+export const TABLES: Spot[] = [
     { x: -2.1, z: 10.6 },
     // (none in front of the doorway through to the cookware shop)
     ...[4.5, 8.0, 9.6].map(x => ({ x, z: WING.z0 + 1.0 })),
@@ -267,7 +274,7 @@ export const STALL_DOOR = { z0: (CLUB_DOOR.z0 + CLUB_DOOR.z1) / 2 - 0.4, z1: (CL
 
 export const STALL = { x0: LOO.x0, x1: STALLS.x, z0: STALLS.b.z0, z1: STALLS.b.z1 };
 
-export const BASINS: XZ[] = [{ x: -0.95, z: LOO.z0 + 0.25 }, { x: -0.15, z: LOO.z0 + 0.25 }];
+export const BASINS: Spot[] = [{ x: -0.95, z: LOO.z0 + 0.25 }, { x: -0.15, z: LOO.z0 + 0.25 }];
 
 export const SHOP3       = BENCH_PAD;
 export const OFFICE_DOOR = { x: (OFFICE_ROOM.x0 + OFFICE_ROOM.x1) / 2, z: OFFICE_ROOM.z1 - 1.2 };
@@ -285,7 +292,7 @@ export const homeOf = (role: keyof typeof HOME, slide: boolean) => (role === 'at
 // ---------- getting about ----------
 type Rect = typeof ARENA;
 
-export function roomAt(point: XZ): CellarRoom
+export function roomAt(point: Spot): CellarRoom
 {
     let best: CellarRoom = 'arena';
     let bd               = Infinity;
@@ -305,7 +312,7 @@ export function roomAt(point: XZ): CellarRoom
     return best;
 }
 
-function mouth(time: (typeof DOORS)[number], room: CellarRoom): XZ
+function mouth(time: (typeof DOORS)[number], room: CellarRoom): Spot
 {
     const radius = ROOMS[room];
     const cl     = (value: number, first2: number, second: number) => Math.max(first2 + 0.5, Math.min(second - 0.5, value));
@@ -372,7 +379,7 @@ function doorsBetween(from: CellarRoom, to: CellarRoom)
     return out;
 }
 
-export function cellarWay(point: XZ, second: XZ): XZ[]
+export function cellarWay(point: Spot, second: Spot): Spot[]
 {
     const inA    = inSquare(point);
     const inB    = inSquare(second);
@@ -389,7 +396,7 @@ export function cellarWay(point: XZ, second: XZ): XZ[]
         return [square, hearth, ...cellarWay(hearth, second)];
     }
 
-    const way: XZ[] = [];
+    const way: Spot[] = [];
 
     for (const [r0, r1, distance] of doorsBetween(roomAt(point), roomAt(second)))
     {
