@@ -83,7 +83,7 @@ export function dealHand(casino: Casino, stake: number)
 {
     const { account, blackjack: table } = casino;
 
-    if (isPlaying(table) || table.shuffling || !table.shoe)
+    if (!table.seat.open || isPlaying(table) || table.shuffling || !table.shoe)
     {
         return;
     }
