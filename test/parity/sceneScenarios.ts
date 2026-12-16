@@ -41,6 +41,7 @@ const ANSWER = (which: number) => `#offerPick:not([hidden]) button:nth-child(${w
 
 export const SCENE_SCENARIOS: Record<string, Scenario> = {
     'turning Mr Fugu down, then taking his offer': {
+        readsAlong: true,
         save:       { money: 999_950, tiles: bought(...RESTAURANT), reviews: Array(20).fill(4.6), learnt: [] },
         stops:      [BY_HATCH],
         ticks:      120 * SECOND,
@@ -106,6 +107,7 @@ export const SCENE_SCENARIOS: Record<string, Scenario> = {
 // Played with and without graphics too, for what the others never do. They aren't recorded.
 export const MORE_SCENES: Record<string, Scenario> = {
     'telling Mr Fugu not now': {
+        readsAlong: true,
         save:       { money: 5000, tiles: bought(...RESTAURANT), reviews: Array(20).fill(4.6), learnt: [] },
         stops:      [BY_HATCH],
         ticks:      30 * SECOND,

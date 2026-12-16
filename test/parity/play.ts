@@ -15,6 +15,23 @@ const WALK_FOR     = 12;
 
 export const ALL = { ...SCENARIOS, ...CASINO_SCENARIOS, ...CELLAR_SCENARIOS, ...SCENE_SCENARIOS, ...BEACH_SCENARIOS, ...YACHT_SCENARIOS };
 
+// Whether what's going on now is the player pressing, dragging or walking somewhere.
+export const player = { isActing: false };
+
+function asPlayer(act: () => void)
+{
+    player.isActing = true;
+
+    try
+    {
+        act();
+    }
+    finally
+    {
+        player.isActing = false;
+    }
+}
+
 type Scenes = Awaited<ReturnType<typeof scenesReader>> | undefined;
 
 // Before the first tick.
@@ -27,19 +44,22 @@ export function ready(game: Game, scenario: Scenario)
 
     if (scenario.holdBuy)
     {
-        game.press('e');
+        asPlayer(() => game.press('e'));
     }
 }
 
 export function playTick({ game, scenes, scenario, tick }: { game: Game; scenes: Scenes; scenario: Scenario; tick: number })
 {
-    goToStop(game, scenario, tick);
-    act({ game, scenes, tick, acts: scenario.acts });
-
-    if (!scenario.standStill)
+    asPlayer(() =>
     {
-        walk(game, tick);
-    }
+        goToStop(game, scenario, tick);
+        act({ game, scenes, tick, acts: scenario.acts });
+
+        if (!scenario.standStill)
+        {
+            walk(game, tick);
+        }
+    });
 
     game.game.tick(STEPS[tick % STEPS.length]);
 }
