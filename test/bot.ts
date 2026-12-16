@@ -660,14 +660,14 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
                 out.push({ id:    `cellarcrew${economy2.mods.cellarcrew + 1}`, cost:  color / 1000, mod:   'cellarcrew', apply: () =>
                 {
-                    economy2.mods.cellarcrew++;
+                    game2.simulation.mods.cellarcrew++;
                 } });
-                economy2.mods.cellarcrew++;
+                game2.simulation.mods.cellarcrew++;
             }
         }
         finally
         {
-            economy2.mods.cellarcrew = lv;
+            game2.simulation.mods.cellarcrew = lv;
         }
 
         return out;

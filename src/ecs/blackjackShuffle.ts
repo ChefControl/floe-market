@@ -1,7 +1,8 @@
 // The dealer's shuffle in front of the player: three riffles, the player's cut, and the top card burned.
 import { nextDue, passTime, type Beat } from './beats';
-import type { BlackjackRound, Card, Shoe } from './blackjack';
+import { Shoe, type BlackjackRound, type Card } from './blackjack';
 import type { BlackjackTable } from './blackjackTable';
+import type { Casino } from './casino';
 
 // Seconds for each part, for the drawing to keep to. A card slides out of the shoe in the first.
 export const SLIDE        = 0.4;
@@ -163,4 +164,11 @@ export function finishShuffle(table: BlackjackTable)
             table.watch.hurried?.();
         }
     }
+}
+
+// A shoe that deals these cards first, with this many of a shuffled one under them.
+export function stackCards({ luck, blackjack }: Casino, cards: Card[], under: number)
+{
+    const rest = new Shoe(luck).left.slice(0, under).reverse();
+    blackjack.shoe = Shoe.of([...cards, ...rest], luck);
 }

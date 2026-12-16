@@ -194,7 +194,7 @@ describe.runIf(process.env.SIM)('capacity', () =>
             const fight = await import('../src/fight');
             const plan  = await import('../src/ecs/cellarPlan');
             game2.game.tick(0.05);
-            const fight2 = fight.currentFight();
+            const fight2 = game2.simulation.cellar.fight;
             const mush   = step.beaten > 0;
 
             // (ready for him: everything full, every machine's ready ones waiting)

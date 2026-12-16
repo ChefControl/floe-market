@@ -175,55 +175,87 @@
           "error",
           {
             "name": "window",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "document",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "localStorage",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "sessionStorage",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "navigator",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "requestAnimationFrame",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "setTimeout",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "setInterval",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "performance",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "fetch",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "Audio",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "location",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           },
           {
             "name": "Date",
-            "message": "Simulation code must run without a browser or clock: pass it in from browserGame.ts."
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "globalThis",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "self",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "matchMedia",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "crypto",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "clearTimeout",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "clearInterval",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "cancelAnimationFrame",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
+          },
+          {
+            "name": "queueMicrotask",
+            "message": "Simulation code must run without a browser or clock: pass it in with the tick (TickInput)."
           }
         ],
         "no-restricted-properties": [
@@ -248,6 +280,11 @@
                   "!../ecs/**",
                   "!../runnerEcs"
                 ],
+                "allowTypeImports": true,
+                "message": "Simulation code must not load view or browser modules. Use `import type`, or move the rule into src/ecs."
+              },
+              {
+                "regex": "^\\./(.*/)?\\.\\./",
                 "allowTypeImports": true,
                 "message": "Simulation code must not load view or browser modules. Use `import type`, or move the rule into src/ecs."
               },

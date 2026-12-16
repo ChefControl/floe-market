@@ -996,8 +996,8 @@ describe('the rooms', () =>
     it('keeps a metre clear in front of every doorway, both sides: nothing stands in the way of going through', async () =>
     {
         const { g, cellar } = await ring({ ring: RING_DONE });
-        g.layout.found.grow = true;
-        g.layout.found.den = true;
+        g.simulation.places.found.grow = true;
+        g.simulation.places.found.den = true;
         const six             = { rice: 6, fish: 6, mush: 6 };
         const inWay: string[] = [];
 

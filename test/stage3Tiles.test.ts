@@ -377,10 +377,10 @@ describe("the cellar's tiles", () =>
         // (shut out front till she's bought, however fixed up the arena; then open, however little)
         F().slide = true;
         F().mama = false;
-        g.economy.mods.street = fight.RESTO_OPENS;
+        g.simulation.mods.street = fight.RESTO_OPENS;
         expect(fight.restoWants()).toBe(false);
         F().mama = true;
-        g.economy.mods.street = 0;
+        g.simulation.mods.street = 0;
         expect(fight.restoWants()).toBe(true);
         const was = F().earned.length;
         fight.playerAtPot(0.6);
@@ -409,25 +409,25 @@ describe("the cellar's tiles", () =>
 
         for (const count of [0, 1])
         {
-            g.economy.mods.street = count;
+            g.simulation.mods.street = count;
             g.run(0.2);
             expect(rs.restoShows()).toMatchObject({ stage: 0, mama: false, diners: 0, wreck: true, belt: false });
         }
 
         for (let index = 2; index < fight.RESTO_OPENS; index++)
         {
-            g.economy.mods.street = index;
+            g.simulation.mods.street = index;
             g.run(0.2);
             expect(rs.restoShows()).toMatchObject({ stage: 1, mama: false, diners: 0, wreck: false, belt: false });
         }
 
         // (and no further till she's bought, however fixed up the arena, the slide in or not)
         F().slide = true;
-        g.economy.mods.street = fight.RESTO_OPENS + 1;
+        g.simulation.mods.street = fight.RESTO_OPENS + 1;
         g.run(0.2);
         expect(rs.restoShows()).toMatchObject({ stage: 1, mama: false, diners: 0, wreck: false });
         // bought, she's open for business, however little the arena's fixed up, and the line runs on past the stall to her
-        g.economy.mods.street = 0;
+        g.simulation.mods.street = 0;
         F().mama = true;
         g.run(0.2);
         expect(rs.restoShows()).toMatchObject({ stage: 2, mama: true, says: rs.OPENING, belt: true });

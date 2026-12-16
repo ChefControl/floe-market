@@ -580,12 +580,12 @@ describe('the buyout, and the front', SLOW, () =>
 
     it("in stage 3 the restaurant's takings are Mr. Fugu's rent (or a trickle, for the playtest), and its reviews don't count", async () =>
     {
-        const { front } = await ring();
+        const { g, front } = await ring();
         expect(front.tillShare()).toBe(0);
         expect(takeIn(front.front, [30, 30], CELLAR_STAGE)).toEqual([]);
-        front.front.mode = 'trickle';
+        g.simulation.takings.mode = 'trickle';
         expect(takeIn(front.front, [30, 30], CELLAR_STAGE)).toEqual([6, 6]);
-        front.front.boughtOut = true;
+        g.simulation.takings.boughtOut = true;
         expect(takeIn(front.front, [30, 30], CELLAR_STAGE)).toEqual([30, 30]);
         const { reviews } = await import('../src/rating');
         const count2      = reviews.length;

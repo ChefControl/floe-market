@@ -4,7 +4,7 @@ import type { Obstacles } from './obstacles';
 import { closeCounters } from './customers';
 import { addSeats } from './diners';
 import { plantPatch } from './farm';
-import { CELLAR_STAGE } from './floorPlan';
+import { CELLAR_STAGE, setLevel } from './floorPlan';
 import { moveGoods, placeIn, removeGoods, roomIn, tossIn, type Toss } from './goods';
 import { hireChef } from './kitchen';
 import { openCellar } from './cellar';
@@ -170,7 +170,7 @@ function goDown(parts: Parts)
 {
     emptyArms(parts);
     Object.assign(parts.player, LADDER_FOOT, { h: 0 });
-    parts.places.level.down = true;
+    setLevel(parts.places, { down: true });
     parts.ladder.armed = false;
 }
 

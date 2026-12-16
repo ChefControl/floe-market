@@ -12,7 +12,6 @@ import { forgetFix, startRush, worstShort } from './rush';
 
 const STEP           = 0.05;
 const AN_IDLE_WHILE  = 300;
-const GOOD_FOR       = 0.5;
 const LAST_OUT_STEPS = 400;
 const FIGHT_STEPS    = 4000;
 
@@ -21,31 +20,20 @@ type Ready = Exclude<Carry, { k: 'bowl' }>;
 export interface Forecast { boss: Boss; turned: number; worst: Ing | null; at: number }
 
 // A night to think through: how many Eddie keeps at home, and what the cooking show would add.
-interface Night { kept?: number; bonus?: number; need?: number }
+export interface Night { kept?: number; bonus?: number; need?: number }
 
 // Null when nobody's next, or he's in already.
 export function forecastNight(cellar: Cellar, { kept = 0, bonus = 0, need }: Night): Forecast | null
 {
-    const { fight, forecasts } = cellar;
-    const boss                 = nextBoss(fight);
+    const { fight } = cellar;
+    const boss      = nextBoss(fight);
 
     if (!boss || fight.rush || fight.called)
     {
         return null;
     }
 
-    const key  = `${kept}|${bonus}|${need ?? ''}`;
-    const last = forecasts.get(key);
-
-    if (last && last.beaten === fight.beaten && last.forecast.boss === boss && fight.t - last.t < GOOD_FOR && fight.t >= last.t)
-    {
-        return last.forecast;
-    }
-
-    const forecast = worseOf(cellar, { boss, kept, bonus, need });
-    forecasts.set(key, { t: fight.t, beaten: fight.beaten, forecast });
-
-    return forecast;
+    return worseOf(cellar, { boss, kept, bonus, need });
 }
 
 // With the crew's hands free, the player might just stay at the pot. It promises the worse of the two.

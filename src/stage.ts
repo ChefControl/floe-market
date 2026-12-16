@@ -1,3 +1,4 @@
+import { setLevel as putOnLevel } from './ecs/floorPlan';
 import { simulation } from './simulation';
 import { CELLAR_ZOOM, view } from './stageView';
 
@@ -128,7 +129,7 @@ function cellarSky()
 
 export function setLevel(down: boolean)
 {
-    level.down = down;
+    putOnLevel(simulation.places, { down });
     showLevel();
 }
 

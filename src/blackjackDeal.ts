@@ -1,6 +1,7 @@
 import { Group, Vector3 } from 'three';
 import { blackjackLine } from './casinoWords';
-import { DECKS, isBust, PLAYER_CUT, Shoe, type BlackjackRound, type Card } from './ecs/blackjack';
+import { stackCards } from './ecs/blackjackShuffle';
+import { DECKS, isBust, PLAYER_CUT, type Shoe, type BlackjackRound, type Card } from './ecs/blackjack';
 import { dealHand, FLIP, handInPlay, isPlaying, isTheirs, SLOW_FLIP } from './ecs/blackjackTable';
 import { simulation } from './simulation';
 import { cheer, chipStack, greeting, settleTweens, slide, Stakes, tween } from './casinoKit';
@@ -401,8 +402,7 @@ export const dealNow = () => dealHand(casino, stakes.value);
 
 export function stackShoe(cards: Card[], under = DECKS * 52)
 {
-    const { luck } = casino;
-    table.shoe = Shoe.of([...cards, ...new Shoe(luck).left.slice(0, under).reverse()], luck);
+    stackCards(casino, cards, under);
     msg.textContent = greeting('Put a stake down and deal');
     refresh();
 }

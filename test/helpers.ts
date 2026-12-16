@@ -1,3 +1,5 @@
+import type { Game } from '../src/ecs/game';
+import type { Wallet } from '../src/ecs/money';
 import type { CellarRules } from './cellarRules';
 import { vi } from 'vitest';
 import { resetDom } from './dom';
@@ -208,7 +210,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     return {
         game, saveMod, stations, counters, fishing, chefs, diners, runner, unlocks, ui, input, render, items, util,
         rating, rice, restaurant, world, layout, stage, hall, farm, korki, casino, shop, economy, looks, shed,
-        player, wallet, simulation, standing, frame: () => frame,
+        player, wallet: wallet as Wallet, simulation: simulation as Game, standing, frame: () => frame,
         run, runUntil, placePlayer, play, cashAt, press, rate,
     };
 }

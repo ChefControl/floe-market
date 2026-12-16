@@ -7,7 +7,7 @@ import { decal, drawPad } from './decals';
 import { drawIcon } from './icons';
 import { dice, quietly } from './kit';
 import { easeInOut, easeOut, within } from './ecs/ease';
-import { CRY, shutStall, startCry } from './ecs/restroom';
+import { CRY, startCry } from './ecs/restroom';
 import { CRY_PAD, DOOR, DOOR_Z, SEAT, SIT, STALL } from './ecs/yachtPlan';
 import { SHIP, UPPER } from './layout';
 import { drawPlayer, player } from './player';
@@ -172,7 +172,6 @@ const cryBtn = document.getElementById('cry') as HTMLButtonElement;
 export function buildRestroom(group: Group)
 {
     room = quietly(() => build(group), dice(0x7EA75));
-    shutStall(simulation.obstacles);
 }
 
 const world = (x: number, y: number, z: number) => V(SHIP.x + x, y, SHIP.z + z);

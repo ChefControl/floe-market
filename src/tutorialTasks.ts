@@ -108,10 +108,6 @@ export const lesson = {
     {
         return lessons.viewed;
     },
-    set viewed(seconds)
-    {
-        lessons.viewed = seconds;
-    },
 };
 
 // ---------- the banner for the last of the basics learnt ----------

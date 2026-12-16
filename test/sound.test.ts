@@ -878,13 +878,13 @@ describe('music', () =>
 
         try
         {
-            const scale                                   = await withSound({ save: { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } } });
-            const [plan, cellar, fight, show, model, pot] = await Promise.all([
-                import('../src/ecs/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
+            const scale                            = await withSound({ save: { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } } });
+            const [plan, cellar, show, model, pot] = await Promise.all([
+                import('../src/ecs/cellarPlan'), import('../src/cellar'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
             ]);
             scale.g.standing.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
-            fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 };
-            fight.currentFight().cookT = 1e9;
+            scale.g.simulation.cellar.fight.pantry = { rice: 8, fish: 8, mush: 8 };
+            scale.g.simulation.cellar.fight.cookT = 1e9;
             scale.play(2);
             const amb = scale.audio.buses.amb.gain.value;
             expect(model.musicMix().stage).toBeGreaterThan(0.9);
@@ -919,7 +919,7 @@ describe('music', () =>
             expect(model.musicMix().stage).toBeGreaterThan(0.9);
             expect(scale.audio.buses.amb.gain.value).toBeCloseTo(amb, 2);
             // and the next show starts it again from the top
-            fight.currentFight().bonus = { pct: 0, t: 0 };
+            scale.g.simulation.cellar.fight.bonus = { pct: 0, t: 0 };
             expect(show.startShow()).toBe(true);
             wait(0.5);
             expect(pot.potState().playing).toBe(true);

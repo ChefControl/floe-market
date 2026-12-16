@@ -1,4 +1,5 @@
 export { offer, offerPlaying } from './offerState';
+import { setHatch } from './ecs/offer';
 import { offer, pitchScene } from './offerState';
 import { Vector3 } from 'three';
 import { stage3On } from './flags';
@@ -274,7 +275,7 @@ export function drawOffer()
 // The hatch as a save left it: open once his offer's been taken.
 export function showAnswer()
 {
-    offer.isOpen = stage3On();
+    setHatch(offer, { isOpen: stage3On() });
 
     if (!offer.isOpen)
     {
@@ -287,7 +288,7 @@ export function showAnswer()
     hatch2.update(0);
 }
 
-offer.isOpen = stage3On();
+setHatch(offer, { isOpen: stage3On() });
 
 if (offer.isOpen)
 {

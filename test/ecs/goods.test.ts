@@ -114,7 +114,7 @@ describe('goods that are gone', () =>
     it('are told of once each, however they go', () =>
     {
         const told: Goods[] = [];
-        game.air.gone       = goods => told.push(goods);
+        game.air.watch.gone = goods => told.push(goods);
         const stock   = addStock(game.air, 4);
         const thrown  = add(stock);
         const retired = add(stock);
