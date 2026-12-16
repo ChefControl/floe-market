@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { HATCH_AT } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
-import { answerOffer, endOffer, isTaken, loadAnswer } from '../../src/ecs/offer';
+import { answerOffer, GOES, isTaken, loadAnswer, putOffOffer, STAND_AT } from '../../src/ecs/offer';
 import { give } from '../../src/ecs/purchase';
 import { IDLE } from './idle';
 
@@ -16,7 +16,7 @@ beforeEach(() =>
 {
     game = createGame(() => 0.5);
     told = [];
-    game.offer.watch = { called: () => told.push('called'), comes: how => told.push(how) };
+    game.offer.watch = { called: () => told.push('called'), comes: how => told.push(how), gone: () => told.push('gone') };
     game.places.stage.n = 2;
 });
 
@@ -50,6 +50,13 @@ function meetHim()
     run(0.1);
 }
 
+function tell(answer: 1 | 2)
+{
+    run(STAND_AT);
+    answerOffer(game.offer, answer);
+    run(GOES.deal + TICK);
+}
+
 describe("Mr. Fugu's offer", () =>
 {
     it('waits for the restaurant to be built, then for the player to come near, and holds them', () =>
@@ -78,34 +85,56 @@ describe("Mr. Fugu's offer", () =>
     it('comes up again after a no, once they have walked off and stand right on the hatch', () =>
     {
         meetHim();
-        answerOffer(game.offer, 1);
-        endOffer(game.offer, game.player);
+        tell(1);
+        expect(told).toEqual(['called', 'first', 'gone']);
         expect(game.player.holds.size).toBe(0);
         run(2);
-        expect(told).toEqual(['called', 'first']);
         walkTo(FAR);
         run(0.1);
         walkTo(HATCH_AT);
         run(0.5);
-        expect(told).toHaveLength(2);
+        expect(told).toHaveLength(3);
         run(0.5);
-        expect(told).toEqual(['called', 'first', 'again']);
+        expect(told).toEqual(['called', 'first', 'gone', 'again']);
     });
 
     it('stays made: a deal is not undone by a later no, and opens what it was for', () =>
     {
         expect(game.upgrades.offerTaken()).toBe(false);
         meetHim();
+        run(STAND_AT);
         answerOffer(game.offer, 2);
         answerOffer(game.offer, 1);
-        endOffer(game.offer, game.player);
+        run(GOES.deal);
         expect(isTaken(game.offer)).toBe(true);
         expect(game.upgrades.offerTaken()).toBe(true);
         walkTo(FAR);
         run(0.1);
         walkTo(HATCH_AT);
         run(3);
-        expect(told).toEqual(['called', 'first']);
+        expect(told).toEqual(['called', 'first', 'gone']);
+    });
+
+    it('keeps knocking when he is told not now, and hears nothing while he is not up', () =>
+    {
+        answerOffer(game.offer, 2);
+        expect(game.offer.answer).toBe(0);
+        meetHim();
+        answerOffer(game.offer, 2); // still on his way up
+        expect(game.offer.answer).toBe(0);
+        run(STAND_AT);
+        putOffOffer(game.offer);
+        run(GOES.later + TICK);
+        expect([game.offer.isPlaying, game.offer.isWaiting, game.offer.answer]).toEqual([false, true, 0]);
+    });
+
+    it('holds the world up only until he has gone', () =>
+    {
+        meetHim();
+        tell(2);
+        const { t: time } = game.season;
+        run(1);
+        expect(game.season.t).toBeGreaterThan(time);
     });
 
     it('never comes in a game with no stage 3 to offer', () =>

@@ -1,6 +1,5 @@
-import { answerOffer, endOffer, STAND_AT } from './ecs/offer';
+import { answerOffer, putOffOffer, STAND_AT } from './ecs/offer';
 import { offer, pitchScene } from './offerState';
-import { simulation } from './simulation';
 import { audioContext, onAudio, onTick, tone } from './audio';
 import { Fugu } from './fugu';
 import { drawPlayer, player } from './player';
@@ -211,13 +210,7 @@ function peek()
                 {
                     mode = 'watch';
                     duck(0.5);
-                    at(1.0, () =>
-                    {
-                        leave("He'll be under the dock. Walk back over when you're ready");
-                        // still knocking, with its "!"
-                        root.hidden = false;
-                        alertEl.classList.add('on');
-                    });
+                    putOffOffer(offer);
                 }),
             },
         ])));
@@ -480,7 +473,6 @@ function finish(answer: 1 | 2)
             });
         }
 
-        at(2.2, () => leave(`Deal. Buy into the ring at the hatch: ${money(tiles.find(tile => tile.id === 'dohyo')!.cost)}`));
     }
     else
     {
@@ -489,11 +481,25 @@ function finish(answer: 1 | 2)
             offerStageState.hatch!.openTo = 0;
             sfx.bang();
         });
-        at(1.2, () => leave("Mr. Fugu's hatch stays on the dock. Stand on it to hear him out again"));
     }
 }
 
-function leave(news: string)
+const PARTING: Record<typeof offer.answer, () => string> = {
+    0: () => "He'll be under the dock. Walk back over when you're ready",
+    1: () => "Mr. Fugu's hatch stays on the dock. Stand on it to hear him out again",
+    2: () => `Deal. Buy into the ring at the hatch: ${money(tiles.find(tile => tile.id === 'dohyo')!.cost)}`,
+};
+
+offer.watch.gone = () =>
+{
+    leave();
+    // still knocking, with its "!"
+    root.hidden = !offer.isWaiting;
+    alertEl.classList.toggle('on', offer.isWaiting);
+    toast(PARTING[offer.answer]());
+};
+
+function leave()
 {
     closeTo = 0;
     pitchScene.show = null;
@@ -516,11 +522,8 @@ function leave(news: string)
         dusk = { from: nightK(), to: 0, t: 0, dur: 5 };
     }
 
-    endOffer(offer, simulation.player);
     document.body.classList.remove('offer');
     pickEl.hidden = true;
-    root.hidden = true;
-    toast(news);
 
     function applyHatch2()
     {

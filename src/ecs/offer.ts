@@ -24,12 +24,17 @@ const STEP_OFF = ON_HATCH + 0.4;
 export const STAND    = { x: HATCH_AT.x - 0.5, z: HATCH_AT.z + 2.1 };
 export const STAND_AT = 0.75;
 
+// How long he takes to go back down, in seconds, from the player's last word.
+export const GOES = { later: 1.0, no: 1.2, deal: 2.2 };
+
 export interface OfferWatch {
     called?:   () => void;
     // Every tick he's waiting under the hatch.
     knocking?: (dt: number) => void;
     // He comes up: for a peek the first time, or to say it all again.
     comes?:    (how: 'first' | 'again') => void;
+    // He's gone back down.
+    gone?:     () => void;
 }
 
 export interface Offer {
@@ -44,10 +49,12 @@ export interface Offer {
     stoodFor:  number;
     // Seconds since he came up.
     up:        number;
+    // When he'll be gone, on that same clock, once they've told him.
+    goesAt:    number | null;
     watch:     OfferWatch;
 }
 
-export const newOffer = (): Offer => ({ answer: 0, isOpen: true, isWaiting: false, isArmed: true, isPlaying: false, stoodFor: 0, up: 0, watch: {} });
+export const newOffer = (): Offer => ({ answer: 0, isOpen: true, isWaiting: false, isArmed: true, isPlaying: false, stoodFor: 0, up: 0, goesAt: null, watch: {} });
 
 // Whether there's a hatch to take him up on it at.
 export function setHatch(offer: Offer, { isOpen }: { isOpen: boolean })
@@ -74,9 +81,16 @@ export function runOffer(scene: Scene, listening: () => boolean, dt: number)
     if (offer.isPlaying)
     {
         standBefore(offer, player, dt);
+
+        if (offer.goesAt !== null && offer.up >= offer.goesAt)
+        {
+            endOffer(offer, player);
+        }
+
+        return;
     }
 
-    if (!offer.isOpen || offer.isPlaying)
+    if (!offer.isOpen)
     {
         return;
     }
@@ -121,6 +135,7 @@ function comeUp(offer: Offer, player: Player)
     offer.isWaiting = false;
     offer.isPlaying = true;
     offer.up = 0;
+    offer.goesAt = null;
     player.holds.add('offer');
     player.moving = false;
     offer.watch.comes?.(offer.answer === NOT_YET ? 'first' : 'again');
@@ -137,20 +152,37 @@ function standBefore(offer: Offer, player: Player, dt: number)
     }
 }
 
-// What the player told him. A deal once made stays made.
+// He hears one answer, once he's up.
+const isAsking = ({ isPlaying, up, goesAt }: Offer) => isPlaying && up >= STAND_AT && goesAt === null;
+
 export function answerOffer(offer: Offer, answer: 1 | 2)
 {
-    offer.answer = offer.answer === TAKEN ? TAKEN : answer;
+    if (isAsking(offer))
+    {
+        offer.answer = answer;
+        offer.goesAt = offer.up + (answer === TAKEN ? GOES.deal : GOES.no);
+    }
 }
 
-// He's gone back down. The next stage's show may have started by now, and they can walk about in it.
-export function endOffer(offer: Offer, player: Player)
+// Not now: he keeps knocking.
+export function putOffOffer(offer: Offer)
+{
+    if (isAsking(offer))
+    {
+        offer.goesAt = offer.up + GOES.later;
+    }
+}
+
+// The next stage's show may have started by now, and they can walk about in it.
+function endOffer(offer: Offer, player: Player)
 {
     offer.isPlaying = false;
     offer.isArmed = false;
     offer.stoodFor = 0;
+    offer.goesAt = null;
     offer.isWaiting = offer.answer === NOT_YET;
     player.holds.clear();
+    offer.watch.gone?.();
 }
 
 export function loadAnswer(offer: Offer, answer: number)
