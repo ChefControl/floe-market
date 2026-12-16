@@ -1,6 +1,6 @@
 // Draws stacks of goods (fish, rice, boxes, bills), and whatever flies in an arc.
 import type { Mesh, Object3D, Vector3 } from 'three';
-import { addGoods, Cargo, clearLanded, Flight, flyingGoods, In, landedIn, lastIn, removeGoods, roomIn, stockOf, tossIn, total, totalOf, type Kind } from './ecs/goods';
+import { addGoods, Cargo, clearLanded, Flight, flyingGoods, In, landedIn, lastIn, removeGoods, roomIn, stockOf, tossIn, total, totalOf, type CargoData, type Kind } from './ecs/goods';
 import { cargoOf } from './cargo';
 import { scene } from './render';
 import { simulation } from './simulation';
@@ -269,6 +269,24 @@ export class Holder
             this.changes = changes;
             showModels(landed, this.landed);
             showModels(inbound, this.flying);
+        }
+    }
+}
+
+// Gives everything that lies somewhere without a model one, such as when a save's just been loaded.
+export function showStocked(make: (cargo: CargoData) => Mesh)
+{
+    for (const { stock, slot } of views.values())
+    {
+        for (const [i, goods] of stockOf(stock).landed.entries())
+        {
+            if (!models.has(goods))
+            {
+                const mesh = make(goods.get(Cargo)!);
+                mesh.position.copy(slot(i));
+                models.set(goods, mesh);
+                scene.add(mesh);
+            }
         }
     }
 }

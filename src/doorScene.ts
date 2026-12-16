@@ -2,7 +2,7 @@ import { MeshBasicMaterial } from 'three';
 import { boss, CY, OFFICE, showDen } from './cellar';
 import { liftFog } from './clubFog';
 import { stallDoor } from './doorway';
-import { resetClubWay, takeBook, type ClubScene, type ClubWay } from './ecs/clubWay';
+import { takeBook, type ClubScene, type ClubWay } from './ecs/clubWay';
 import { currentFight } from './fight';
 import { simulation } from './simulation';
 import { dustFx } from './fx';
@@ -94,7 +94,6 @@ export function runCues(seconds: number)
 export function dressDoor()
 {
     build();
-    resetClubWay(simulation);
 
     if (clubWay.isCalling)
     {

@@ -2,11 +2,8 @@ import { CY, parts, showDen, showGrowRoom, showVenue, updBarFlap } from './cella
 import { updPiles } from './chipPiles';
 import { BAR, GONG } from './ecs/cellarPlan';
 import { openRing, updDohyo } from './dohyo';
-import { fightFrom } from './ecs/cellarSave';
-import { setFight } from './ecs/cellar';
 import { currentFight, type Ing, type Role } from './fight';
 import { simulation } from './simulation';
-import { front } from './front';
 import { showCard, updGong, walkIn } from './gong';
 import { CELLAR_STAGE, DOORS, HATCH_AT, level, PREP, stage } from './layout';
 import { cellarAway } from './levelCull';
@@ -150,7 +147,6 @@ function dress()
     showGrowRoom(under.places.found.grow);
     showDen(under.places.found.den);
     dressDoor();
-    front.boughtOut = currentFight().boughtOut;
 }
 
 export function showNewCellar()
@@ -159,9 +155,8 @@ export function showNewCellar()
     openRing();
 }
 
-export function loadCellar(raw: unknown)
+export function showLoadedCellar()
 {
-    setFight(under, fightFrom(raw));
     dress();
     openRing();
 }

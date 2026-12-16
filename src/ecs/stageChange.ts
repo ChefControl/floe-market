@@ -6,6 +6,7 @@ import { CELLAR_STAGE } from './floorPlan';
 import { Cargo, moveGoods, placeIn, removeGoods, roomIn, stockOf, tossIn, type Toss } from './goods';
 import { hireChef } from './kitchen';
 import { openCellar } from './cellar';
+import { resetClubWay } from './clubWay';
 import { LADDER_FOOT } from './cellarPlan';
 import { earn } from './money';
 import type { Parts } from './parts';
@@ -142,6 +143,7 @@ export function buyIntoRing(parts: Parts, { silent }: How)
     }
 
     openCellar(parts.cellar);
+    resetClubWay(parts);
     // what stage 2 made stays upstairs in the till: the ring is played from no chips (it comes back at the buyout)
     takings.till += wallet.money;
     wallet.money = 0;

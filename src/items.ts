@@ -8,7 +8,9 @@ import { pooled } from './pooled';
 import { boxLid, boxTray, nigiri as roundNigiri, plate as roundPlate, roundSlice } from './propsKitchen';
 import { bakePainted, canvasTex, type Draw, G, mesh, painted, scene } from './render';
 import { rand } from './util';
+import type { CargoData } from './ecs/goods';
 import { valueOf } from './ecs/money';
+import { simulation } from './simulation';
 
 const CHIP_FACE_STEP_COUNT   = 8;
 const CHIP_FACE_STEP_COUNT_2 = 12;
@@ -407,4 +409,33 @@ export function newPlate({ value, premium }: { value: number; premium: boolean }
     point.add(looks(mesh2, { geo: mesh2.geometry, mat: painted }, premium ? PLATE.premiumNigiri : PLATE.nigiri));
 
     return pooled(labelCargo(point, { kind: 'plate', value }));
+}
+
+// A model for any goods there are.
+export function newGoods(cargo: CargoData)
+{
+    const { restaurant: { premium } } = simulation;
+    const value                       = valueOf(cargo);
+
+    switch (cargo.kind)
+    {
+        case 'fish':
+            return newFillet();
+        case 'rice':
+            return newRice();
+        case 'rrice':
+            return newReadyRice();
+        case 'cfish':
+            return newCuredFish();
+        case 'mush':
+            return newMushroom();
+        case 'bowl':
+            return newBowl({ mush: cargo.mush });
+        case 'box':
+            return newBox({ value, premium });
+        case 'plate':
+            return newPlate({ value, premium });
+        case 'bill':
+            return newBill(value);
+    }
 }

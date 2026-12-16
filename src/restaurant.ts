@@ -1,9 +1,9 @@
 import type { Object3D } from 'three';
-import { newPlate, newRice } from './items';
-import { KITCHEN, RICE_DROP, bar, beltSlots, desk, drawBelt, kitchen, pads, platePrice, ricePot, stool } from './sushiBar';
+import { newRice } from './items';
+import { KITCHEN, RICE_DROP, bar, desk, drawBelt, kitchen, pads, ricePot, stool } from './sushiBar';
 import { drawDiners } from './diners';
 import { stockOf } from './ecs/goods';
-import { FIRST_SEATS, MORE_SEATS, seatAtBar, SLOTS, type SeatPlan } from './ecs/restaurantPlan';
+import { FIRST_SEATS, MORE_SEATS, seatAtBar, type SeatPlan } from './ecs/restaurantPlan';
 import { showChef, addCooks, drawKitchen } from './chefs';
 import { simulation } from './simulation';
 
@@ -58,15 +58,3 @@ const showStools = (spots: typeof FIRST_SEATS) => spots.map(spot => stoolAt(seat
 const stoolAt = ({ pos }: SeatPlan) => stool(pos.x, pos.z);
 
 export const showMoreSeats = (): Object3D[] => showStools(MORE_SEATS);
-
-export function loadPlates(count2: number)
-{
-    const factor = Math.min(count2, SLOTS);
-
-    for (const slot of beltSlots.slice(0, factor))
-    {
-        slot.put(newPlate({ value: platePrice(), premium: restaurant.premium }));
-    }
-
-    return count2 - factor;
-}

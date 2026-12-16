@@ -8,7 +8,7 @@ import { d2xz, price } from './util';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 
-export { type Lesson, cellarKnown, forgetLessons, type Goal, learntLessons, lesson, loadLessons, readyLessons } from './tutorialTasks';
+export { type Lesson, cellarKnown, forgetLessons, type Goal, learntLessons, lesson, readDevice, readyLessons } from './tutorialTasks';
 export { guide } from './tutorialGuide';
 
 let factor              = 0;

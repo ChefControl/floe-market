@@ -63,7 +63,7 @@ function keptLessons(): unknown[]
 let isRead = false;
 
 // Read on first use, so a save's lessons (loaded before the first tick) add to the device's rather than replace them.
-function readDevice()
+export function readDevice()
 {
     if (isRead)
     {
@@ -79,12 +79,6 @@ function readDevice()
             lessons.learnt.add(id as Lesson);
         }
     }
-}
-
-export function loadLessons(ids: readonly unknown[] | null)
-{
-    readDevice();
-    rules.loadLessons(simulation, ids);
 }
 
 export const learntLessons = () => rules.learntNow(lessons);
