@@ -1,5 +1,6 @@
 // One game. It keeps its own order, so the browser and Node can't put it together differently.
 import type { Entity } from '../vendor/koota/index';
+import { runCasino } from './casino';
 import { runTrade } from './customers';
 import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
@@ -29,6 +30,7 @@ export interface LegacySteps {
     beforePaying:   Step;
     afterHands:     Step;
     afterReeling:   Step;
+    afterCasino:    Step;
     beforeRunners:  Step;
     afterRunners:   Step;
     afterCustomers: Step;
@@ -145,7 +147,7 @@ function workFarm(farm: Farm, dt: number)
     }
 }
 
-function workFishing({ fishing, clock }: Parts, { upstairs, away, calm, legacy }: TickInput, dt: number)
+function workFishing({ fishing, casino, clock }: Parts, { upstairs, away, calm, legacy }: TickInput, dt: number)
 {
     if (upstairs)
     {
@@ -154,6 +156,13 @@ function workFishing({ fishing, clock }: Parts, { upstairs, away, calm, legacy }
     }
 
     legacy?.afterReeling(dt);
+
+    if (upstairs && !calm)
+    {
+        runCasino(casino, dt);
+    }
+
+    legacy?.afterCasino(dt);
 
     if (!away && !calm)
     {

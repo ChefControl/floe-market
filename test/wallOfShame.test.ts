@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { WHEEL } from '../src/roulette';
+import { WHEEL } from '../src/ecs/roulette';
 import { bought, loadGame } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;

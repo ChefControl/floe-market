@@ -1,5 +1,6 @@
 // Everything one game is made of, before it runs. What happens to it each tick is in game.ts.
 import { createWorld, type World } from '../vendor/koota/index';
+import { newCasino, type Casino } from './casino';
 import { openTrade, type Trade } from './customers';
 import { newMods, type Mods } from './economy';
 import { newFarm, type Farm } from './farm';
@@ -43,6 +44,7 @@ export interface Parts extends Base {
     restaurant: Restaurant;
     crew:       Crew;
     show:       StageShow;
+    casino:     Casino;
     upgrades:   Upgrades;
     presents:   Presents;
 }
@@ -62,6 +64,7 @@ export function newParts(luck: Luck): Parts
         ...base, trade, farm, restaurant, show,
         upgrades: newUpgrades({ places, reviews, show }),
         presents: newPresents(),
+        casino:   newCasino({ luck, places, player, wallet: base.wallet }),
         fishing:  startFishing({ world, luck, mods, pile: stores.pile }),
         crew:     { world, stores, runners: [], mods, tills, farm, restaurant },
     };

@@ -1,4 +1,4 @@
-import type { Moves } from './round';
+import type { Moves } from './ecs/rounds';
 
 export const WIN = 1.5;
 

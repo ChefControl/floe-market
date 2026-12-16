@@ -1,4 +1,4 @@
-import { gamePad } from './casinoKit';
+import { boothPad } from './casinoKit';
 import { CY } from './cellar';
 import { BOOTH_PADS, DESKS } from './ecs/cellarPlan';
 import { apart, dice } from './kit';
@@ -104,7 +104,7 @@ export const ABOUT = [
 
 const harry2 = DESKS.harry;
 // (built with dice of its own, so the game's luck, which three.js draws on to name what it makes, is where it was)
-const pad = apart(() => gamePad({ at:     BOOTH_PADS.harry, icon:   '💰', panel, height: {
+const pad = apart(() => boothPad({ at:   BOOTH_PADS.harry, icon: '💰', panel, game: {
     opened()
     {
         refresh();

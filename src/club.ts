@@ -1,5 +1,5 @@
 import { offerTalk } from './buy';
-import { gamePad, leaveSeat, takeSeat } from './casinoKit';
+import { boothPad, leaveSeat, takeSeat } from './casinoKit';
 import { chatter } from './chatter';
 import { CY, parts } from './cellar';
 import { BAR_STOOLS, BARMAN, DEN_BAR, DRINK_PAD } from './ecs/cellarPlan';
@@ -181,7 +181,7 @@ export function buyGus()
 gusBtn.addEventListener('click', () => buyGus());
 
 const here   = () => level.down && found.den;
-const barPad = gamePad({ at:     DRINK_PAD, icon:   '🍸', panel:  barPanel, height: {
+const barPad = boothPad({ at:    DRINK_PAD, icon:  '🍸', panel: barPanel, game:  {
     opened()
     {
         barMsg.textContent = 'Angler Al wipes the counter. "What\'ll it be?"';

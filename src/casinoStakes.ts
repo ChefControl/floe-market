@@ -1,11 +1,11 @@
 import { Vector3 } from 'three';
 import { decal, drawPad } from './decals';
-import { level, stage, type StageN } from './layout';
-import { player } from './player';
-import type { Moves } from './round';
+import { stage, type StageN } from './layout';
+import { simulation } from './simulation';
+import { newSeat, updSeat, type Seat } from './ecs/seats';
 import { clack } from './sfx';
 import { info, panel as kitPanel, state, usable, type State } from './uiKit';
-import { d2xz, FY, type XZ } from './util';
+import { FY, type XZ } from './util';
 import { wallet } from './wallet';
 import type { Seated } from './casinoKit';
 
@@ -21,147 +21,113 @@ export const EASE_IN_OUT_FACTOR_THRESHOLD = 0.5;
 export const SETTLE_TWEENS_STEP_COUNT     = 50;
 export const SIDE_STEP_COUNT              = 6;
 export const CHIP_STACK_KINDS_LENGTH      = 12;
-const REACH                               = 0.95;
-// Visits to the boat: it goes up each time the player steps off it, so each game greets them once a visit.
-export const visits = { n: 0 };
-export const losses = { down: 0 };
+export const { losses }                   = simulation.casino.account;
+export const { visits }                   = simulation.casino;
 
-export function tally(moves: Moves)
-{
-    losses.down = Math.max(0, losses.down + (moves.take ?? 0) - (moves.pay ?? 0));
+// Where the camera sits while they play.
+export interface TableView { at: Vector3; from: Vector3; wide: number; tall: number }
+interface Game {
+    opened(): void;
+    greet(): void;
+    say(text: string): void;
+    away:  string;
+    ask?:  HTMLElement;
+    info?: { who: string; lines: readonly string[] };
 }
 
-export interface Seat { at: Vector3; from: Vector3; wide: number; tall: number }
-// Seconds a round waits for a player who stepped off its pad mid-play, before it's played out without them.
-export const GRACE = 10;
-
-export function gamePad(
-    { at, icon, panel, height, view, here = () => !level.down, reach = REACH }: { at: XZ & { y?: number }; icon: string; panel: HTMLElement; height: {
-        opened(): void; closed(): void; greet(): void; live(): boolean; say(text: string): void; away: string; ask?: HTMLElement;
-        info?: { who: string; lines: readonly string[] };
-    }; view: Seat; here?: () => boolean; reach?: number },
-)
+// The pad and the card of a game. Who sits there, and for how long a round waits, is decided in src/ecs/seats.ts.
+export function gamePad({ seat, at, icon, panel, game, view }: { seat: Seat; at: XZ & { y?: number }; icon: string; panel: HTMLElement; game: Game; view: TableView })
 {
     const decal2 = decal(1.9, (context, width2, ht) => drawPad({ context, width: width2, height: ht, icon }));
     decal2.mesh.position.set(at.x, (at.y ?? FY) + 0.01, at.z);
     decal2.mesh.visible = false;
     const card  = kitPanel(panel, { place: 'card', skin: 'casino' });
-    const ask   = height.ask ? kitPanel(height.ask, { place: 'card', skin: 'casino' }) : null;
-    const about = height.info ? info(panel, `What ${height.info.who} does`, height.info.lines) : null;
+    const about = game.info ? info(panel, `What ${game.info.who} does`, game.info.lines) : null;
+    seat.watch.card = wanted => card.near(wanted);
 
-    let enabled = false;
-    let open    = false;
-    let greeted = -1;
-    let wait    = 0;
-    let playing = !ask;
-    height.ask?.querySelector<HTMLButtonElement>('.k-main')?.addEventListener('click', () =>
+    if (game.ask)
     {
-        playing = true;
-        height.ask!.hidden = true;
-        clack();
-    });
+        askFirst(seat, game.ask);
+    }
+
+    seat.watch.sat = ({ first, back }) =>
+    {
+        panel.hidden = false;
+        seated = { ...view, panel };
+        game.opened();
+
+        if (first)
+        {
+            game.greet();
+        }
+        else if (back)
+        {
+            game.say('Welcome back!');
+        }
+    };
+
+    seat.watch.gotUp = () =>
+    {
+        panel.hidden = true;
+        about?.show(false);
+
+        if (seated?.panel === panel)
+        {
+            seated = null;
+        }
+    };
+
+    seat.watch.missed = () => game.say(game.away);
 
     return {
-
         mark: decal2.mesh,
         enable()
         {
-            enabled = true;
             decal2.mesh.visible = true;
         },
+    };
+}
+
+interface Booth extends Game {
+    closed(): void;
+    live(): boolean;
+}
+
+// The same for the booths and the bar down in the club, whose own work hasn't moved to src/ecs.
+export function boothPad({ at, icon, panel, game, view, here, reach }: { at: XZ; icon: string; panel: HTMLElement; game: Booth; view: TableView; here: () => boolean; reach?: number })
+{
+    const seat = newSeat({ at, reach, here, asks: !!game.ask, isLive: () => game.live(), finish: () => game.closed() });
+    seat.open = true;
+
+    return {
+        ...gamePad({ seat, at, icon, panel, game, view }),
         upd(dt: number)
         {
-            if (!enabled)
-            {
-                return false;
-            }
+            updSeat(seat, { player: simulation.player, visit: visits.n }, dt);
 
-            const on = here() && d2xz(player.g.position, at) < reach * reach;
-
-            advanceAsk();
-
-            const near = card.near(on && playing);
-
-            if (near !== open)
-            {
-                open = near;
-                panel.hidden = !open;
-
-                const advanceVisits = () =>
-                {
-                    if (!open)
-                    {
-                        about?.show(false);
-                    }
-
-                    if (open)
-                    {
-                        seated = { ...view, panel };
-                    }
-                    else if (seated?.panel === panel)
-                    {
-                        seated = null;
-                    }
-
-                    if (open)
-                    {
-                        const back = wait > 0;
-                        wait = 0;
-                        height.opened();
-
-                        if (greeted !== visits.n)
-                        {
-                            greeted = visits.n;
-                            height.greet();
-                        }
-                        else if (back)
-                        {
-                            height.say('Welcome back!');
-                        }
-                    }
-                    else if (height.live())
-                    {
-                        wait = GRACE;
-                        height.say(height.away);
-                    }
-                    else
-                    {
-                        height.closed();
-                    }
-                };
-
-                advanceVisits();
-            }
-            else if (wait > 0 && (!height.live() || (wait -= dt) <= 0))
-            {
-                wait = 0;
-                height.closed();
-            }
-
-            return open;
-
-            function advanceAsk()
-            {
-                if (ask)
-                {
-                    if (!on)
-                    {
-                        playing = false;
-                    }
-                    else if (wait > 0)
-                    {
-                        playing = true;
-                    }
-
-                    const asking = ask.near(on && !playing);
-
-                    if (asking !== !height.ask!.hidden)
-                    {
-                        height.ask!.hidden = !asking;
-                    }
-                }
-            }
+            return seat.taken;
         },
+    };
+}
+
+function askFirst(seat: Seat, ask: HTMLElement)
+{
+    const card = kitPanel(ask, { place: 'card', skin: 'casino' });
+    ask.querySelector<HTMLButtonElement>('.k-main')?.addEventListener('click', () =>
+    {
+        seat.playing = true;
+        ask.hidden = true;
+        clack();
+    });
+
+    seat.watch.question = asking =>
+    {
+        const hidden = !card.near(asking);
+
+        if (hidden !== ask.hidden)
+        {
+            ask.hidden = hidden;
+        }
     };
 }
 
@@ -533,7 +499,7 @@ export class Stakes
 }
 let seated: Seated | null = null;
 
-export function takeSeat(view: Seat, panel: HTMLElement)
+export function takeSeat(view: TableView, panel: HTMLElement)
 {
     seated = { ...view, panel };
 }

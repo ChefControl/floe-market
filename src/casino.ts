@@ -3,19 +3,17 @@ import {
     MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2,
     type Material, type Object3D, type Vector3,
 } from 'three';
-import { updBlackjack } from './blackjackTable';
-import { updTweens, visits } from './casinoKit';
+import { updTweens } from './casinoKit';
 import { buildRestroom, updRestroom } from './casinoRestroom';
 import { buildShame, updShame } from './wallOfShame';
 import { course } from './course';
 import { buildSalon, carpet, JACK, oblong, salonBoxes, slab, strut, updSalon } from './casinoSalon';
-import { aboard, casinoBoat, DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
+import { casinoBoat, DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
 import { headless } from './headless';
 import { player } from './player';
 import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
-import { enableRoulette, updRoulette } from './rouletteTable';
+import { enableRoulette } from './rouletteTable';
 import { shipHorn } from './sfx';
-import { updSlots } from './slotMachine';
 import { SPOT, spotlight } from './spotlight';
 import { staging } from './stageView';
 import { FY, V } from './util';
@@ -547,7 +545,6 @@ function sail(dt: number)
 
 export function enableCasino({ silent = false }: { silent?: boolean } = {}): Object3D[]
 {
-    casinoBoat.open = true;
     openQuayGap();
     const quay     = buildQuay();
     const roulette = enableRoulette();
@@ -577,24 +574,10 @@ export function enableCasino({ silent = false }: { silent?: boolean } = {}): Obj
 
     roulette.forEach(group => ship!.g.attach(group));
     sailing = { t: 0, riders: roulette };
+    casinoBoat.docked = false;
     place(0);
 
     return [quay];
-}
-
-// Whether the player was aboard last frame: stepping off starts a new visit, so the games greet them again next time.
-let wasAboard = false;
-
-function updVisit()
-{
-    const on = aboard(player.g.position);
-
-    if (wasAboard && !on)
-    {
-        visits.n++;
-    }
-
-    wasAboard = on;
 }
 
 export function updCasino(dt: number)
@@ -609,12 +592,8 @@ export function updCasino(dt: number)
         sail(dt);
     }
 
-    updVisit();
     updSalon(dt, player.g.position, staging());
     updRestroom(dt);
     updShame(dt);
     updTweens(dt);
-    updRoulette(dt);
-    updBlackjack(dt);
-    updSlots(dt);
 }

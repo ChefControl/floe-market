@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { rankName, Shoe, type Card, type Suit } from '../src/blackjack';
-import { GRACE } from '../src/casinoKit';
-import { WHEEL } from '../src/roulette';
+import { rankName, Shoe, type Card, type Suit } from '../src/ecs/blackjack';
+import { moveMoney, type Moves } from '../src/ecs/rounds';
+import { GRACE } from '../src/ecs/seats';
+import { WHEEL } from '../src/ecs/roulette';
 import { bought, loadGame, resizeTo } from './helpers';
 
 const UPDATE_ALL = true;
@@ -508,9 +509,11 @@ describe('the casino boat', () =>
 
     it('counts what the player is down since their last cry, which a win takes back off, and moving cuts a cry short', async () =>
     {
-        const game2             = await at('roulette', 1000);
-        const room              = await import('../src/casinoRestroom');
-        const { losses, tally } = await import('../src/casinoKit');
+        const game2       = await at('roulette', 1000);
+        const room        = await import('../src/casinoRestroom');
+        const { account } = game2.simulation.casino;
+        const { losses }  = account;
+        const tally       = (moves: Moves) => moveMoney(account, { owed: 0 }, moves);
         tally({ take: 100 });
         tally({ pay: 40 });
         expect(losses.down).toBe(60);
@@ -969,7 +972,7 @@ describe('the blackjack table', () =>
 
     const cutShoe = (cards: Card[], factor: number) =>
     {
-        const shoe = Shoe.of([...cards].reverse());
+        const shoe = Shoe.of([...cards].reverse(), Math.random);
         shoe.cut(factor);
 
         return shoe.left;
