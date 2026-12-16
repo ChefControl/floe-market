@@ -11,7 +11,7 @@ import { springLamp } from './farm';
 import { glowMats, lamps } from './hall';
 import { nightSky } from './horizon';
 import { CELLAR_STAGE, HATCH_AT, level, stage } from './layout';
-import { player, holdPlayer, placePlayer, releasePlayer } from './player';
+import { drawPlayer, player, holdPlayer, placePlayer, releasePlayer } from './player';
 import { fog, hemi, scene, sky, sun, sunOff } from './render';
 import { mix, onBlend, type Swatch } from './season';
 import { fieldStack } from './rice';
@@ -134,7 +134,12 @@ function cellarSky()
 export function setLevel(down: boolean)
 {
     level.down = down;
+    showLevel();
+}
 
+function showLevel()
+{
+    const { down } = level;
     player.g.season = down ? 'summer' : null;
     player.g.wear();
     cellarLights(down);
@@ -171,6 +176,15 @@ export function goBelow()
 {
     placePlayer(FOOT);
     setLevel(true);
+    armed = false;
+}
+
+// They've been taken down there already.
+export function showBelow()
+{
+    drawPlayer();
+    showDock();
+    showLevel();
     armed = false;
 }
 
@@ -270,6 +284,11 @@ export const STAGE2_ZOOM = 1.2;
 export function leaveOnDock()
 {
     emptyArms(simulation);
+    showDock();
+}
+
+function showDock()
+{
     pile.layout();
     fieldStack.layout();
 }

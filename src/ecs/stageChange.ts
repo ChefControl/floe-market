@@ -19,12 +19,12 @@ export const STARTER_RICE = 6;
 // Seconds into the show: the old market makes way for the new deck, and the player is taken down the ladder.
 export const SWAP_AT    = 1.4;
 export const GO_DOWN_AT = 1.7;
+export const LET_GO_AT  = 5.6;
 
 // How much faster it all goes for players who prefer less motion.
 const HURRY = 3;
 
 const HAND_OVER_AT = 1.0;
-const LET_GO_AT    = 5.6;
 
 const FISH_OVER: Toss  = { duration: 0.6, height: 1.6 };
 const BILLS_OVER: Toss = { duration: 0.7, height: 1.6 };
