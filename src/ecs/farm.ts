@@ -1,8 +1,7 @@
 // The rice terraces: growing, harvesting by hand, and the farmer. Who carries it in is in porter.ts.
-import type { Entity, World } from '../vendor/koota/index';
 import { boostOf, type Mods } from './economy';
 import { TERRACE_Z, TERRACES } from './floorPlan';
-import { lastIn, moveGoods, removeGoods, roomIn, tossIn, type Toss } from './goods';
+import { lastIn, moveGoods, removeGoods, roomIn, tossIn, type Air, type Goods, type Stock, type Toss } from './goods';
 import { reach, type Hands } from './hands';
 import { FIELD_STACK, PLATES_PER_BAG, SPAWN_EVERY, type Spot } from './marketPlan';
 import type { Porter } from './porter';
@@ -53,7 +52,7 @@ export interface Farmer extends Stride, Spot {
 }
 
 export interface Farm {
-    world:    World;
+    air:      Air;
     stores:   Stores;
     mods:     Mods;
     built:    boolean;
@@ -65,10 +64,10 @@ export interface Farm {
     farmer:   Farmer | null;
     porter:   Porter | null;
     // What a view is told as it happens.
-    watch:    { harvested?: (cell: Cell, rice: Entity, into: Entity) => void };
+    watch:    { harvested?: (cell: Cell, rice: Goods, into: Stock) => void };
 }
 
-export const newFarm = (around: Pick<Farm, 'world' | 'stores' | 'mods'>): Farm =>
+export const newFarm = (around: Pick<Farm, 'air' | 'stores' | 'mods'>): Farm =>
     ({ ...around, built: false, planted: [], cells: [], handRest: 0, farmer: null, porter: null, watch: {} });
 
 function cellAt(terrace: number, row: number, column: number)
@@ -179,7 +178,7 @@ export function harvestByHand({ farm, hands, player }: { farm: Farm; hands: Hand
 }
 
 // Arms full of fish the kitchen has no room for: one goes back on the pile, or in the sea if that's full too.
-function makeWayForRice({ world, stores }: Farm, arms: Entity)
+function makeWayForRice({ stores }: Farm, arms: Stock)
 {
     const fish = lastIn(arms, 'fish');
 
@@ -190,7 +189,7 @@ function makeWayForRice({ world, stores }: Farm, arms: Entity)
 
     if (roomIn(stores.pile) > 0)
     {
-        moveGoods({ world, goods: fish, to: stores.pile, toss: BACK_TO_PILE });
+        moveGoods(fish, stores.pile, BACK_TO_PILE);
     }
     else
     {
@@ -198,10 +197,10 @@ function makeWayForRice({ world, stores }: Farm, arms: Entity)
     }
 }
 
-function harvest({ world, watch }: Farm, cell: Cell, into: Entity)
+function harvest({ watch }: Farm, cell: Cell, into: Stock)
 {
     cell.grow = 0;
-    const rice = tossIn({ world, stock: into, cargo: { kind: 'rice' }, toss: INTO_ARMS });
+    const rice = tossIn(into, { kind: 'rice' }, INTO_ARMS);
     watch.harvested?.(cell, rice, into);
 }
 

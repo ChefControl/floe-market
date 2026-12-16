@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { createGame, type Game } from '../../src/ecs/game';
 import { placeGoods, type SavedGoods } from '../../src/ecs/marketSave';
 import { CAPACITY } from '../../src/ecs/marketPlan';
@@ -11,8 +11,6 @@ beforeEach(() =>
 {
     game = createGame(() => 0.5);
 });
-
-afterEach(() => game.stop());
 
 it('puts fish and rice the kitchen has no room for on the pile and the field stack', () =>
 {

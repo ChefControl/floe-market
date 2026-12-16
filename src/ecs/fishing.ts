@@ -1,7 +1,6 @@
 // The fish in the sea, catching them, and the block where each is cut into three fillets.
-import type { Entity, World } from '../vendor/koota/index';
 import { boostOf, type Mods } from './economy';
-import { roomIn, tossIn, type Toss } from './goods';
+import { roomIn, tossIn, type Goods, type Stock, type Toss } from './goods';
 import { between, type Luck } from './luck';
 import { HARPOON, NET, PAD, type Spot } from './marketPlan';
 import type { Player } from './player';
@@ -70,15 +69,14 @@ export interface FishingWatch {
     caught?:   (hooked: Catch) => void;
     fired?:    (fish: Fish, next: number) => void;
     chopping?: (fish: Fish) => void;
-    cut?:      (cut: number, fillet: Entity) => void;
+    cut?:      (cut: number, fillet: Goods) => void;
     chopped?:  (fish: Fish) => void;
 }
 
 export interface Fishing {
-    world:   World;
     luck:    Luck;
     mods:    Mods;
-    pile:    Entity;
+    pile:    Stock;
     fish:    Fish[];
     hooks:   Catch[];
     block:   Block;
@@ -89,7 +87,7 @@ export interface Fishing {
     watch:   FishingWatch;
 }
 
-export function startFishing(around: Pick<Fishing, 'world' | 'luck' | 'mods' | 'pile'>): Fishing
+export function startFishing(around: Pick<Fishing, 'luck' | 'mods' | 'pile'>): Fishing
 {
     return {
         ...around, fish:    Array.from({ length: FISH }, () => newFish(around.luck)), hooks:   [],
@@ -325,9 +323,9 @@ function putNextOnBlock({ block, watch }: Fishing)
     }
 }
 
-function cutFillet({ world, pile, block, watch }: Fishing)
+function cutFillet({ pile, block, watch }: Fishing)
 {
-    const fillet = tossIn({ world, stock: pile, cargo: { kind: 'fish' }, toss: OFF_BLOCK });
+    const fillet = tossIn(pile, { kind: 'fish' }, OFF_BLOCK);
     block.cuts++;
     watch.cut?.(block.cutting, fillet);
 }

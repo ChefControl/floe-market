@@ -1,9 +1,8 @@
 // One delivery, played the same way by the browser's game and by a game with no browser (nodeDelivery.ts).
 import type { Game } from '../../src/ecs/game';
-import { Cargo, stockOf } from '../../src/ecs/goods';
+import type { Goods, Stock } from '../../src/ecs/goods';
 import { saveGoods, saveHands, saveMoney, type SavedGoods } from '../../src/ecs/marketSave';
 import { COUNTER_DROP, PILE_STAND, type Spot } from '../../src/ecs/marketPlan';
-import type { Entity } from '../../src/vendor/koota/index';
 
 const STEPS = [1 / 60, 1 / 30, 0, 1 / 60];
 const TICKS = 2400;
@@ -19,8 +18,8 @@ const ROUTE: { from: number; at: Spot }[] = [
     { from: 0, at: PILE_STAND }, { from: 60, at: COUNTER_DROP }, { from: 160, at: PILE_STAND }, { from: 230, at: COUNTER_DROP }, { from: 400, at: { x: 5.3, z: 6.4 } },
 ];
 
-const contents = (stock: Entity) => [stockOf(stock).landed.map(nameOf), stockOf(stock).inbound.map(nameOf)];
-const nameOf   = (goods: Entity) => goods.get(Cargo)!.kind;
+const contents = (stock: Stock) => [stock.landed.map(nameOf), stock.inbound.map(nameOf)];
+const nameOf   = (goods: Goods) => goods.cargo.kind;
 
 export function watchDelivery(game: Game, tick: (dt: number) => void)
 {

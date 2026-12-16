@@ -1,9 +1,8 @@
 // The customers at the three counters: they come, queue, are served, pay and leave.
-import type { Entity, World } from '../vendor/koota/index';
 import { COUNTER_PLANS, type CounterName, type CounterPlan } from './counterPlan';
 import { boostOf, type Mods } from './economy';
 import type { Places } from './floorPlan';
-import { addStock, Cargo, clearLanded, lastIn, moveGoods, retireStock, stockOf } from './goods';
+import { addStock, clearLanded, lastIn, moveGoods, retireStock, type Air, type Goods, type Stock } from './goods';
 import { between, wholeBetween, type Luck } from './luck';
 import { CAPACITY, type Spot } from './marketPlan';
 import { payInto } from './money';
@@ -31,7 +30,7 @@ export interface Customer extends Stride, Spot {
     drives:  boolean;
     want:    number;
     got:     number;
-    hands:   Entity;
+    hands:   Stock;
     // At their place in the queue right now.
     arrived: boolean;
     // Has reached the queue once. Patience runs from then until they're served.
@@ -47,7 +46,7 @@ export interface Customer extends Stride, Spot {
 
 export interface Counter {
     plan:   CounterPlan;
-    stock:  Entity;
+    stock:  Stock;
     till:   Till;
     price:  number;
     queue:  Customer[];
@@ -62,7 +61,7 @@ export interface Payment {
     counter:  Counter;
     values:   readonly number[];
     // The bill for each value, or nothing where the till's top bill took it.
-    bills:    readonly (Entity | null)[];
+    bills:    readonly (Goods | null)[];
 }
 
 // What a view is told as it happens.
@@ -77,7 +76,7 @@ export interface CustomerWatch {
 }
 
 export interface Trade {
-    world:    World;
+    air:      Air;
     luck:     Luck;
     counters: Record<CounterName, Counter>;
     leaving:  Customer[];
@@ -91,7 +90,7 @@ export interface Trade {
     watch:    CustomerWatch;
 }
 
-export type Around = Pick<Trade, 'world' | 'luck' | 'mods' | 'reviews' | 'takings' | 'places' | 'player'>;
+export type Around = Pick<Trade, 'air' | 'luck' | 'mods' | 'reviews' | 'takings' | 'places' | 'player'>;
 
 export function openTrade(around: Around, { stores, tills }: { stores: Stores; tills: Tills }): Trade
 {
@@ -115,7 +114,7 @@ export function runTrade(trade: Trade, calm: boolean, dt: number)
             letIn(trade, counter, calm ? 0 : dt);
             queueUp({ trade, counter, calm }, dt);
             loseImpatient(trade, counter);
-            serveFirst(trade, counter, dt);
+            serveFirst(counter, dt);
             takePayment(trade, counter, dt);
         }
     }
@@ -161,7 +160,7 @@ function welcome(trade: Trade, counter: Counter, { at, want }: { at: Spot; want:
     const { drivers, faces } = counter.plan;
     const customer: Customer = {
         x:       at.x, z:       at.z, h:       drivers ? faces : -Math.PI / 2, speed:   drivers ? DRIVES : WALKS, moving:  false, drives:  drivers,
-        want, got:     0, hands:   addStock(trade.world, CAPACITY.customer), arrived: false, queued:  false, wait:    0, paying:  0, path:    [],
+        want, got:     0, hands:   addStock(trade.air, CAPACITY.customer), arrived: false, queued:  false, wait:    0, paying:  0, path:    [],
         held:    0, stopped: false, out:     null,
     };
     trade.watch.came?.(customer, counter);
@@ -190,7 +189,7 @@ function queueUp({ trade, counter: { plan, queue }, calm }: { trade: Trade; coun
     }
 }
 
-const isCatching = ({ hands }: Customer) => stockOf(hands).inbound.length > 0;
+const isCatching = ({ hands }: Customer) => hands.inbound.length > 0;
 
 // Out of patience, they pay for what they've got and leave without the rest.
 function loseImpatient(trade: Trade, counter: Counter)
@@ -210,7 +209,7 @@ function loseImpatient(trade: Trade, counter: Counter)
     }
 }
 
-function serveFirst({ world }: Trade, counter: Counter, dt: number)
+function serveFirst(counter: Counter, dt: number)
 {
     const [customer] = counter.queue;
 
@@ -225,7 +224,7 @@ function serveFirst({ world }: Trade, counter: Counter, dt: number)
     if (counter.serveT <= 0 && goods !== null)
     {
         counter.serveT = SERVE_EVERY;
-        moveGoods({ world, goods, to: customer.hands, toss: SERVE });
+        moveGoods(goods, customer.hands, SERVE);
         customer.got++;
     }
 }
@@ -249,12 +248,12 @@ function takePayment(trade: Trade, counter: Counter, dt: number)
     }
 }
 
-function pay({ world, takings, places, watch }: Trade, counter: Counter, customer: Customer)
+function pay({ takings, places, watch }: Trade, counter: Counter, customer: Customer)
 {
-    const { landed, inbound } = stockOf(customer.hands);
-    const prices              = landed.concat(inbound).map(goods => goods.get(Cargo)!.value ?? counter.price);
+    const { landed, inbound } = customer.hands;
+    const prices              = landed.concat(inbound).map(goods => goods.cargo.value ?? counter.price);
     const values              = takeIn(takings, prices, places.stage.n);
-    const bills               = payInto({ world, cash: counter.till.cash, values, toss: PAY, gap: PAY_GAP });
+    const bills               = payInto({ cash: counter.till.cash, values, toss: PAY, gap: PAY_GAP });
     watch.paid?.({ customer, counter, values, bills });
 }
 

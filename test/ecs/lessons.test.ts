@@ -1,5 +1,5 @@
 // The lessons in the simulation alone: which one is up, and when it is learnt.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { openCellar } from '../../src/ecs/cellar';
 import { BIN_PADS, LADDER_FOOT } from '../../src/ecs/cellarPlan';
 import { createGame, type Game } from '../../src/ecs/game';
@@ -22,8 +22,6 @@ beforeEach(() =>
     told = [];
     game.lessons.watch = { completed: stage => told.push(`completed ${stage}`), saving: ({ name }) => told.push(`saving for ${name}`) };
 });
-
-afterEach(() => game.stop());
 
 const now = () => game.lessons.now?.id ?? null;
 
@@ -144,7 +142,7 @@ describe("the cellar's lessons", () =>
 
         for (let i = 0; i < 4; i++)
         {
-            addGoods({ world: game.world, stock: game.hands.arms, cargo: { kind: 'rice', value: 0 } });
+            addGoods(game.hands.arms, { kind: 'rice', value: 0 });
         }
 
         expect(now()).toBe('prep');

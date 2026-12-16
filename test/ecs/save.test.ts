@@ -64,8 +64,6 @@ describe('a save, in the simulation alone', () =>
         const second = load(saved);
         expect(withPractice(savedBy(second))).toEqual(withPractice(saved));
         expect(saved.v).toBe(VERSION);
-        first.stop();
-        second.stop();
     });
 
     it.each(KIND)('%s: can be played on', (_, old) =>
@@ -79,7 +77,6 @@ describe('a save, in the simulation alone', () =>
 
         expect(Number.isFinite(game.wallet.money)).toBe(true);
         expect(migrate(savedBy(game))).toMatchObject({ v: VERSION, fugu: game.offer.answer });
-        game.stop();
     });
 
     it('makes sense of tiles out of order, twice over, or without the ones they need', () =>
@@ -91,8 +88,6 @@ describe('a save, in the simulation alone', () =>
         expect(saved.money + saved.till!).toBe(1e12);
         const again = load(saved);
         expect(withPractice(savedBy(again))).toEqual(withPractice(saved));
-        game.stop();
-        again.stop();
     });
 
     it('saves what is in the air and in their hands, half way through a busy day', () =>
@@ -105,10 +100,8 @@ describe('a save, in the simulation alone', () =>
             const saved = savedBy(game);
             const again = load(saved);
             expect(savedBy(again)).toMatchObject({ money: saved.money, pile: saved.pile, c1: saved.c1, c2: saved.c2, back: saved.back });
-            again.stop();
         }
 
-        game.stop();
     });
 
     it('refuses what was never a save', () =>

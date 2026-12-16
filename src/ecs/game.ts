@@ -1,5 +1,4 @@
 // One game. It keeps its own order, so the browser and Node can't put it together differently.
-import type { Entity } from '../vendor/koota/index';
 import { runCasino } from './casino';
 import { workBelow } from './cellarHands';
 import { runCellar } from './cellarTurn';
@@ -12,7 +11,7 @@ import { runCooking } from './cooking';
 import { runTrade } from './customers';
 import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
-import { moveFlights } from './goods';
+import { moveFlights, type Goods } from './goods';
 import { moveKnocked, runCoin } from './gong';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
 import { cryAtHome } from './home';
@@ -56,7 +55,7 @@ export interface DrawingSteps {
     afterTables:    Step;
     afterClub:      Step;
     afterCustomers: Step;
-    afterFlights:   (dt: number, landed: readonly Entity[]) => void;
+    afterFlights:   (dt: number, landed: readonly Goods[]) => void;
     afterSeasons:   Step;
     afterShow:      Step;
     afterLessons:   Step;
@@ -85,14 +84,13 @@ export interface TickInput {
 
 export interface Game extends Parts {
     tick: (dt: number, input: TickInput) => void;
-    stop: () => void;
 }
 
 export function createGame(luck: Luck): Game
 {
     const parts = newParts(luck);
 
-    return { ...parts, tick: (dt, input) => tick(parts, input, dt), stop: () => parts.world.destroy() };
+    return { ...parts, tick: (dt, input) => tick(parts, input, dt) };
 }
 
 function tick(parts: Parts, input: TickInput, dt: number)
@@ -211,9 +209,9 @@ function workClub(parts: Parts, { reading, drawing }: TickInput, dt: number)
     moveKnocked(parts, dt);
 }
 
-function landGoods({ world, restaurant, hands, wallet, season }: Parts, { calm, drawing }: TickInput, dt: number)
+function landGoods({ air, restaurant, hands, wallet, season }: Parts, { calm, drawing }: TickInput, dt: number)
 {
-    const landed = moveFlights(world, dt);
+    const landed = moveFlights(air, dt);
     startSlicing(restaurant);
     pocketCash(hands, wallet);
     drawing?.afterFlights(dt, landed);

@@ -1,6 +1,5 @@
 // What the player does with their hands: picking up, putting down, collecting cash and paying.
-import type { Entity, World } from '../vendor/koota/index';
-import { addStock, Cargo, lastIn, moveGoods, removeGoods, roomIn, stockOf, total, type Kind, type Toss } from './goods';
+import { addStock, lastIn, moveGoods, removeGoods, roomIn, total, type Air, type Kind, type Stock, type Toss } from './goods';
 import { CAPACITY, COUNTER_DROP, DROP_REACH, FIELD_STACK, FISH_DROP, PILE, RICE_DROP, SLED_DROP, type Spot } from './marketPlan';
 import { earn, valueOf, type Wallet } from './money';
 import type { Farm } from './farm';
@@ -48,10 +47,9 @@ const DROPS: Drop[] = [
 ];
 
 export interface Hands {
-    world:   World;
-    arms:    Entity;
+    arms:    Stock;
     // Bills on their way to the player. They're spent the moment they land.
-    pocket:  Entity;
+    pocket:  Stock;
     // Seconds before each can be done again.
     wait:    { pick: number; drop: number; cash: number; pay: number };
     // After throwing things away they pick nothing up until they've stepped out of everything's reach.
@@ -67,8 +65,8 @@ export interface Price {
     done?: boolean;
 }
 
-export const newHands = (world: World): Hands => ({
-    world, arms:    addStock(world, CAPACITY.arms), pocket:  addStock(world, Infinity),
+export const newHands = (air: Air): Hands => ({
+    arms:    addStock(air, CAPACITY.arms), pocket:  addStock(air, Infinity),
     wait:    { pick: 0, drop: 0, cash: 0, pay: 0 }, tossed:  false, inReach: false,
     did:     { picked: 0, put: 0, pocketed: 0 },
 });
@@ -114,14 +112,14 @@ export function pickUp(hands: Hands, { player, stores, farm }: Market, dt: numbe
     restHands(hands, 'pick');
 }
 
-function pickFrom({ world, arms, wait, did }: Hands, stock: Entity)
+function pickFrom({ arms, wait, did }: Hands, stock: Stock)
 {
     let goods = lastIn(stock);
 
     while (goods !== null && wait.pick <= 0 && roomIn(arms) > 0)
     {
         wait.pick += HANDLING;
-        moveGoods({ world, goods, to: arms, toss: PICK_UP });
+        moveGoods(goods, arms, PICK_UP);
         did.picked++;
         goods = lastIn(stock);
     }
@@ -143,14 +141,14 @@ export function putDown(hands: Hands, market: Market, dt: number)
     restHands(hands, 'drop');
 }
 
-function putIn({ world, arms, wait, did }: Hands, stock: Entity, kind: Kind)
+function putIn({ arms, wait, did }: Hands, stock: Stock, kind: Kind)
 {
     let goods = lastIn(arms, kind);
 
     while (goods !== null && wait.drop <= 0 && roomIn(stock) > 0)
     {
         wait.drop += HANDLING;
-        moveGoods({ world, goods, to: stock, toss: PUT_DOWN });
+        moveGoods(goods, stock, PUT_DOWN);
         did.put++;
         goods = lastIn(arms, kind);
     }
@@ -169,15 +167,15 @@ export function collectCash(hands: Hands, { at, tills, wallet }: { at: Spot; til
     }
 }
 
-function emptyTill({ world, pocket, wait }: Hands, cash: Entity, wallet: Wallet)
+function emptyTill({ pocket, wait }: Hands, cash: Stock, wallet: Wallet)
 {
     let bill = lastIn(cash);
 
     while (bill !== null && wait.cash <= 0)
     {
         wait.cash += COUNTING;
-        wallet.inFlight += valueOf(bill.get(Cargo)!);
-        moveGoods({ world, goods: bill, to: pocket, toss: POCKET });
+        wallet.inFlight += valueOf(bill.cargo);
+        moveGoods(bill, pocket, POCKET);
         bill = lastIn(cash);
     }
 }
@@ -185,9 +183,9 @@ function emptyTill({ world, pocket, wait }: Hands, cash: Entity, wallet: Wallet)
 // Spends the bills that have reached the player, in the order they landed.
 export function pocketCash({ pocket, did }: Hands, wallet: Wallet)
 {
-    for (const bill of stockOf(pocket).landed.slice())
+    for (const bill of pocket.landed.slice())
     {
-        const value = valueOf(bill.get(Cargo)!);
+        const value = valueOf(bill.cargo);
         wallet.inFlight -= value;
         earn(wallet, value);
         removeGoods(bill);

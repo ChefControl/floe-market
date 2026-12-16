@@ -1,5 +1,5 @@
 // Goods, the stocks that hold them, and goods in the air. A thing in the air already belongs to the stock it's going to.
-import { relation, trait, type Entity, type World } from '../vendor/koota/index';
+import type { Diner } from './diners';
 
 export type Kind = 'fish' | 'rice' | 'box' | 'bowl' | 'rrice' | 'cfish' | 'mush' | 'plate' | 'bill';
 
@@ -10,16 +10,7 @@ export interface CargoData {
     mush?:  boolean;
 }
 
-interface StockData {
-    cap:     number;
-    // In order: the last one is taken first.
-    landed:  Entity[];
-    inbound: Entity[];
-    // Goes up with every change, so a view knows when to look again.
-    changes: number;
-}
-
-export interface FlightData {
+export interface Flight {
     elapsed:  number;
     duration: number;
     height:   number;
@@ -27,55 +18,53 @@ export interface FlightData {
     place:    number;
 }
 
-export const Cargo  = trait((): CargoData => ({ kind: 'fish' }));
-export const Stock  = trait((): StockData => ({ cap: 0, landed: [], inbound: [], changes: 0 }));
-export const Flight = trait((): FlightData => ({ elapsed: 0, duration: 0, height: 0, place: 0 }));
-export const In     = relation({ exclusive: true });
+export interface Goods {
+    cargo:  CargoData;
+    // Where it is, or where it's flying to. Nowhere once it's gone.
+    stock:  Stock | null;
+    flight: Flight | null;
+    // The garden diner it was made for, until it's on their table.
+    diner:  Diner | null;
+}
 
-const Air = trait(() => ({ flying: [] as Entity[], landed: [] as Entity[] }));
+export interface Stock {
+    air:     Air;
+    cap:     number;
+    // In order: the last one is taken first.
+    landed:  Goods[];
+    inbound: Goods[];
+    // Goes up with every change, so a view knows when to look again.
+    changes: number;
+    isGone:  boolean;
+}
+
+// What's flying in one game, and what landed this tick.
+export interface Air {
+    flying: Goods[];
+    landed: Goods[];
+    // Told when goods are gone for good.
+    gone?:  (goods: Goods) => void;
+}
 
 export interface Toss {
     duration: number;
     height:   number;
 }
 
-export function prepareGoods(world: World)
-{
-    world.add(Air);
-}
+export const newAir = (): Air => ({ flying: [], landed: [] });
 
-export const addStock = (world: World, cap: number) => world.spawn(Stock({ cap, landed: [], inbound: [], changes: 0 }));
+export const addStock = (air: Air, cap: number): Stock => ({ air, cap, landed: [], inbound: [], changes: 0, isGone: false });
 
-export function stockOf(stock: Entity)
-{
-    // Koota gives a destroyed entity's number to a later one
-    const data = stock.isAlive() ? stock.get(Stock) : undefined;
+export const total  = ({ landed, inbound }: Stock) => landed.length + inbound.length;
+export const roomIn = (stock: Stock) => stock.cap - total(stock);
 
-    if (!data)
-    {
-        throw new Error('Not a stock');
-    }
-
-    return data;
-}
-
-export function total(stock: Entity)
-{
-    const { landed, inbound } = stockOf(stock);
-
-    return landed.length + inbound.length;
-}
-
-export const landedIn = (stock: Entity) => stockOf(stock).landed.length;
-export const roomIn   = (stock: Entity) => stockOf(stock).cap - total(stock);
-
-export function totalOf(stock: Entity, kind: Kind)
+export function totalOf(stock: Stock, kind: Kind)
 {
     let found = 0;
 
-    for (const goods of stockOf(stock).landed)
+    for (const { cargo } of stock.landed)
     {
-        if (goods.get(Cargo)!.kind === kind)
+        if (cargo.kind === kind)
         {
             found++;
         }
@@ -84,13 +73,11 @@ export function totalOf(stock: Entity, kind: Kind)
     return found;
 }
 
-export function lastIn(stock: Entity, kind?: Kind)
+export function lastIn({ landed }: Stock, kind?: Kind)
 {
-    const { landed } = stockOf(stock);
-
     for (let i = landed.length - 1; i >= 0; i--)
     {
-        if (kind === undefined || landed[i].get(Cargo)!.kind === kind)
+        if (kind === undefined || landed[i].cargo.kind === kind)
         {
             return landed[i];
         }
@@ -99,86 +86,78 @@ export function lastIn(stock: Entity, kind?: Kind)
     return null;
 }
 
-export function addGoods({ world, stock, cargo }: { world: World; stock: Entity; cargo: CargoData })
+export function addGoods(stock: Stock, cargo: CargoData)
 {
-    const data  = stockOf(stock);
-    const goods = world.spawn(Cargo(cargo), In(stock));
-    data.landed.push(goods);
-    data.changes++;
+    const goods = newGoods(cargo);
+    putDown(goods, stock);
 
     return goods;
 }
 
 // New goods, tossed in from outside. The caller checks for room: some things have to fit, full or not.
-export function tossIn({ world, stock, cargo, toss }: { world: World; stock: Entity; cargo: CargoData; toss: Toss })
+export function tossIn(stock: Stock, cargo: CargoData, toss: Toss)
 {
-    stockOf(stock);
-    const goods = world.spawn(Cargo(cargo));
-    takeOff({ world, goods, to: stock, toss });
+    const goods = newGoods(cargo);
+    takeOff(goods, stock, toss);
 
     return goods;
 }
 
-export function moveGoods({ world, goods, to, toss }: { world: World; goods: Entity; to: Entity; toss: Toss })
+export function moveGoods(goods: Goods, to: Stock, toss: Toss)
 {
-    stockOf(to);
+    checkStock(to);
     detach(goods);
-    takeOff({ world, goods, to, toss });
+    takeOff(goods, to, toss);
 }
 
 // Puts goods straight into another stock, without a flight.
-export function placeIn(goods: Entity, to: Entity)
+export function placeIn(goods: Goods, to: Stock)
 {
-    const data = stockOf(to);
+    checkStock(to);
     detach(goods);
-    goods.add(In(to));
-    data.landed.push(goods);
-    data.changes++;
+    putDown(goods, to);
 }
 
-export function removeGoods(goods: Entity)
+export function removeGoods(goods: Goods)
 {
-    detach(goods);
-    goods.destroy();
+    const { air } = detach(goods);
+    air.gone?.(goods);
 }
 
-export function clearLanded(stock: Entity)
+export function clearLanded(stock: Stock)
 {
-    for (const goods of stockOf(stock).landed.slice())
+    for (const goods of stock.landed.slice())
     {
         removeGoods(goods);
     }
 }
 
-export function retireStock(stock: Entity)
+export function retireStock(stock: Stock)
 {
-    if (stockOf(stock).inbound.length)
+    if (stock.inbound.length)
     {
         throw new Error('Goods are still on their way to this stock');
     }
 
     clearLanded(stock);
-    stock.destroy();
+    stock.isGone = true;
 }
 
-export const flyingGoods = (world: World): readonly Entity[] => world.get(Air)!.flying;
-
 // Moves everything in the air on, and returns what landed, in order. The list is reused by the next call.
-export function moveFlights(world: World, dt: number): readonly Entity[]
+export function moveFlights({ flying, landed }: Air, dt: number): readonly Goods[]
 {
-    const { flying, landed } = world.get(Air)!;
     landed.length = 0;
 
     for (let i = 0; i < flying.length; i++)
     {
         const goods  = flying[i];
-        const flight = goods.get(Flight)!;
+        const flight = goods.flight!;
         flight.elapsed += dt;
 
         if (flight.elapsed / flight.duration >= 1)
         {
             flying.splice(i--, 1);
-            land(goods);
+            land(goods, goods.stock!);
             landed.push(goods);
         }
     }
@@ -186,35 +165,54 @@ export function moveFlights(world: World, dt: number): readonly Entity[]
     return landed;
 }
 
-function takeOff({ world, goods, to, toss }: { world: World; goods: Entity; to: Entity; toss: Toss })
+const newGoods = (cargo: CargoData): Goods => ({ cargo, stock: null, flight: null, diner: null });
+
+function checkStock({ isGone }: Stock)
 {
-    const data = stockOf(to);
-    goods.add(In(to), Flight({ elapsed: 0, duration: toss.duration, height: toss.height, place: total(to) }));
-    data.inbound.push(goods);
-    data.changes++;
-    world.get(Air)!.flying.push(goods);
+    if (isGone)
+    {
+        throw new Error('That stock is gone');
+    }
 }
 
-function land(goods: Entity)
+function putDown(goods: Goods, stock: Stock)
 {
-    const data = stockOf(goods.targetFor(In)!);
-    data.inbound.splice(data.inbound.indexOf(goods), 1);
-    data.landed.push(goods);
-    data.changes++;
-    goods.remove(Flight);
+    checkStock(stock);
+    goods.stock = stock;
+    stock.landed.push(goods);
+    stock.changes++;
 }
 
-function detach(goods: Entity)
+function takeOff(goods: Goods, to: Stock, { duration, height }: Toss)
 {
-    const stock = goods.isAlive() ? goods.targetFor(In) : undefined;
+    checkStock(to);
+    goods.stock = to;
+    goods.flight = { elapsed: 0, duration, height, place: total(to) };
+    to.inbound.push(goods);
+    to.changes++;
+    to.air.flying.push(goods);
+}
 
-    if (stock === undefined || goods.has(Flight))
+function land(goods: Goods, stock: Stock)
+{
+    stock.inbound.splice(stock.inbound.indexOf(goods), 1);
+    stock.landed.push(goods);
+    stock.changes++;
+    goods.flight = null;
+}
+
+function detach(goods: Goods)
+{
+    const { stock, flight } = goods;
+
+    if (!stock || flight)
     {
         throw new Error('Only goods that have landed in a stock can be taken');
     }
 
-    const data = stockOf(stock);
-    data.landed.splice(data.landed.indexOf(goods), 1);
-    data.changes++;
-    goods.remove(In(stock));
+    stock.landed.splice(stock.landed.indexOf(goods), 1);
+    stock.changes++;
+    goods.stock = null;
+
+    return stock;
 }

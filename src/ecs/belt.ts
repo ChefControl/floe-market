@@ -1,19 +1,18 @@
 // The sushi belt: a ring of places for plates, moving past the diners at the bar.
-import type { Entity, World } from '../vendor/koota/index';
-import { addStock, lastIn, placeIn, total } from './goods';
+import { addStock, lastIn, placeIn, total, type Air, type Stock } from './goods';
 import { startPlate } from './diners';
 import type { Restaurant } from './restaurant';
 import { SLOTS, STEP } from './restaurantPlan';
 
 export interface Belt {
     // Each holds one plate.
-    slots:  Entity[];
+    slots:  Stock[];
     // Places moved so far, round and round, and seconds into the current move.
     offset: number;
     t:      number;
 }
 
-export const newBelt = (world: World): Belt => ({ slots: Array.from({ length: SLOTS }, () => addStock(world, 1)), offset: 0, t: 0 });
+export const newBelt = (air: Air): Belt => ({ slots: Array.from({ length: SLOTS }, () => addStock(air, 1)), offset: 0, t: 0 });
 
 // The one now passing a fixed place at the bar.
 export const slotAt = ({ slots, offset }: Belt, place: number) => slots[(((place - offset) % SLOTS) + SLOTS) % SLOTS];

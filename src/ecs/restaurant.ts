@@ -1,10 +1,9 @@
 // The restaurant: what it's made of, and the order its work is done in.
-import type { Entity, World } from '../vendor/koota/index';
 import { newBelt, platesOn, updBelt, type Belt } from './belt';
 import { serveDiners, welcomeDiners, type Diner, type DinerWatch, type Seat } from './diners';
 import type { Mods } from './economy';
 import type { Places } from './floorPlan';
-import { addStock, total, totalOf } from './goods';
+import { addStock, total, totalOf, type Air, type Stock } from './goods';
 import type { Luck } from './luck';
 import { CAPACITY } from './marketPlan';
 import type { Counter } from './customers';
@@ -14,7 +13,7 @@ import type { Takings } from './takings';
 import { workWaiters, type Waiter } from './waiters';
 
 export interface Restaurant {
-    world:        World;
+    air:          Air;
     luck:         Luck;
     mods:         Mods;
     reviews:      number[];
@@ -28,7 +27,7 @@ export interface Restaurant {
     premium:      boolean;
     belt:         Belt;
     // The serving counter, for plates on their way to the garden.
-    pass:         Entity;
+    pass:         Stock;
     seats:        Seat[];
     diners:       Diner[];
     waiters:      Waiter[];
@@ -45,10 +44,10 @@ export interface Restaurant {
     kitchenWatch: KitchenWatch;
 }
 
-type Around = Pick<Restaurant, 'world' | 'luck' | 'mods' | 'reviews' | 'takings' | 'places' | 'stores' | 'register' | 'kiosk'>;
+type Around = Pick<Restaurant, 'air' | 'luck' | 'mods' | 'reviews' | 'takings' | 'places' | 'stores' | 'register' | 'kiosk'>;
 
 export const newRestaurant = (around: Around): Restaurant => ({
-    ...around, open:         false, premium:      false, belt:         newBelt(around.world), pass:         addStock(around.world, CAPACITY.pass),
+    ...around, open:         false, premium:      false, belt:         newBelt(around.air), pass:         addStock(around.air, CAPACITY.pass),
     seats:        [], diners:       [], waiters:      [], spawnT:       3, passFlip:     false, chefs:        [], portions:     0, flip:         false, watch:        {}, kitchenWatch: {},
 });
 

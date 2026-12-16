@@ -1,5 +1,5 @@
 // The gong, its coin, the bins and the little rooms in the simulation alone, with nothing to draw them.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { BIN_SPOTS, binNear, throwAway } from '../../src/ecs/bins';
 import { setFight } from '../../src/ecs/cellar';
 import { GONG, GONG_PAD } from '../../src/ecs/cellarPlan';
@@ -7,7 +7,7 @@ import { CLOSE } from '../../src/ecs/closeness';
 import { blank } from '../../src/ecs/fightRecord';
 import { CELLAR_Y, DEN, LOO, type StageN } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
-import { addGoods, landedIn } from '../../src/ecs/goods';
+import { addGoods } from '../../src/ecs/goods';
 import { putCoinAway, READY, SAYS, strikeGong } from '../../src/ecs/gong';
 import { IDLE } from './idle';
 
@@ -29,8 +29,6 @@ beforeEach(() =>
 {
     game = createGame(() => 0.5);
 });
-
-afterEach(() => game.stop());
 
 function run(seconds: number, { isBuying = false } = {})
 {
@@ -109,11 +107,11 @@ describe('the bins', () =>
 
     it('take everything, and nothing is picked up again till the player steps away', () =>
     {
-        const { hands, world } = game;
-        addGoods({ world, stock: hands.arms, cargo: { kind: 'fish' } });
-        addGoods({ world, stock: hands.arms, cargo: { kind: 'rice' } });
+        const { hands } = game;
+        addGoods(hands.arms, { kind: 'fish' });
+        addGoods(hands.arms, { kind: 'rice' });
         throwAway(hands);
-        expect(landedIn(hands.arms)).toBe(0);
+        expect(hands.arms.landed.length).toBe(0);
         expect(hands.tossed).toBe(true);
         run(0.1);
         expect(hands.tossed).toBe(false);

@@ -1,11 +1,10 @@
 // The farm in the simulation alone, with nothing to draw it.
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { hireFarmer, isRipe, plantPatch, plantTerrace, type Cell, type Farm } from '../../src/ecs/farm';
 import { createGame, type Game } from '../../src/ecs/game';
-import { addGoods, landedIn, total, totalOf, type Kind } from '../../src/ecs/goods';
+import { addGoods, total, totalOf, type Kind, type Stock } from '../../src/ecs/goods';
 import { CAPACITY } from '../../src/ecs/marketPlan';
 import { hirePorter, riceWith } from '../../src/ecs/porter';
-import type { Entity } from '../../src/vendor/koota/index';
 import { IDLE } from './idle';
 
 const TICK = 1 / 60;
@@ -21,8 +20,6 @@ beforeEach(() =>
     game.places.stage.n = 2;
 });
 
-afterEach(() => game.stop());
-
 function run(seconds: number, { calm = false } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
@@ -31,11 +28,11 @@ function run(seconds: number, { calm = false } = {})
     }
 }
 
-function fill(stock: Entity, kind: Kind, pieces: number)
+function fill(stock: Stock, kind: Kind, pieces: number)
 {
     for (let i = 0; i < pieces; i++)
     {
-        addGoods({ world: game.world, stock, cargo: { kind } });
+        addGoods(stock, { kind });
     }
 }
 
@@ -107,7 +104,7 @@ it("counts the porter's bags that are still in the air, and loses none on the wa
     const porter = hirePorter(farm);
     fill(game.stores.fieldStack, 'rice', 5);
     run(TICK);
-    expect([riceWith(farm), landedIn(porter.back), total(game.stores.fieldStack)]).toEqual([1, 0, 4]);
+    expect([riceWith(farm), porter.back.landed.length, total(game.stores.fieldStack)]).toEqual([1, 0, 4]);
 
     for (let i = 0; i < 20 / TICK; i++)
     {
@@ -115,7 +112,7 @@ it("counts the porter's bags that are still in the air, and loses none on the wa
         expect(total(game.stores.fieldStack) + riceWith(farm) + total(game.stores.ricePot)).toBe(5);
     }
 
-    expect(landedIn(game.stores.ricePot)).toBe(5);
+    expect(game.stores.ricePot.landed.length).toBe(5);
     expect(porter.state).toBe('load');
 });
 

@@ -1,6 +1,5 @@
 // The player's money, and the tills customers pay into.
-import type { Entity, World } from '../vendor/koota/index';
-import { Cargo, type CargoData, lastIn, roomIn, stockOf, tossIn, type Toss } from './goods';
+import { lastIn, roomIn, tossIn, type CargoData, type Goods, type Stock, type Toss } from './goods';
 
 export interface Wallet {
     money:    number;
@@ -23,27 +22,26 @@ export function earn(wallet: Wallet, value: number)
 
 export const valueOf = (cargo: CargoData) => cargo.value ?? 0;
 
-export function cashIn(cash: Entity)
+export function cashIn(cash: Stock)
 {
-    const { landed, inbound } = stockOf(cash);
+    const { landed, inbound } = cash;
     let sum                   = 0;
 
     for (const bill of landed)
     {
-        sum += valueOf(bill.get(Cargo)!);
+        sum += valueOf(bill.cargo);
     }
 
     for (const bill of inbound)
     {
-        sum += valueOf(bill.get(Cargo)!);
+        sum += valueOf(bill.cargo);
     }
 
     return sum;
 }
 
 export interface Payment {
-    world:  World;
-    cash:   Entity;
+    cash:   Stock;
     values: readonly number[];
     toss:   Toss;
     // How much longer each bill flies than the one before.
@@ -51,9 +49,9 @@ export interface Payment {
 }
 
 // Pays a bill for each value. Once the till is full, its top bill takes the money instead, and there's no new one.
-export function payInto({ world, cash, values, toss, gap }: Payment): (Entity | null)[]
+export function payInto({ cash, values, toss, gap }: Payment): (Goods | null)[]
 {
-    const bills: (Entity | null)[] = [];
+    const bills: (Goods | null)[] = [];
 
     for (const [i, value] of values.entries())
     {
@@ -67,14 +65,14 @@ export function payInto({ world, cash, values, toss, gap }: Payment): (Entity | 
         }
 
         const duration = roomIn(cash) > 0 ? toss.duration + i * gap : toss.duration;
-        bills.push(tossIn({ world, stock: cash, cargo: { kind: 'bill', value }, toss: { ...toss, duration } }));
+        bills.push(tossIn(cash, { kind: 'bill', value }, { ...toss, duration }));
     }
 
     return bills;
 }
 
-export function addValue(bill: Entity, more: number)
+export function addValue(bill: Goods, more: number)
 {
-    const cargo = bill.get(Cargo)!;
+    const cargo = bill.cargo;
     cargo.value = valueOf(cargo) + more;
 }

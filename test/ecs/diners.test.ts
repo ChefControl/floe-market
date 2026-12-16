@@ -1,15 +1,14 @@
 // The restaurant's diners, belt and waiters in the simulation alone, with nothing to draw them.
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { platesOn } from '../../src/ecs/belt';
 import { addSeats, owed, type Diner } from '../../src/ecs/diners';
 import { createGame, type Game } from '../../src/ecs/game';
 import { markFor, nextGardenOrder, shareWithGarden } from '../../src/ecs/gardenOrders';
-import { addGoods, landedIn, stockOf, total } from '../../src/ecs/goods';
+import { addGoods, total, type Stock } from '../../src/ecs/goods';
 import { cashIn } from '../../src/ecs/money';
 import { platesOut, unpaidMeals, type Restaurant } from '../../src/ecs/restaurant';
 import { FIRST_SEATS, PATIENCE, seatAtBar, seatsInRow, SLOTS } from '../../src/ecs/restaurantPlan';
 import { hireWaiter } from '../../src/ecs/waiters';
-import type { Entity } from '../../src/vendor/koota/index';
 import { IDLE } from './idle';
 
 const TICK  = 1 / 60;
@@ -31,8 +30,6 @@ beforeEach(() =>
     Object.assign(restaurant.watch, { left: (_: Diner, stars: number) => seen.push(`left ${stars}`), gone: () => seen.push('gone') });
 });
 
-afterEach(() => game.stop());
-
 function run(seconds: number, { calm = false } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
@@ -50,7 +47,7 @@ function welcome()
     return restaurant.diners[restaurant.diners.length - 1];
 }
 
-const addPlate = (stock: Entity) => addGoods({ world: game.world, stock, cargo: { kind: 'plate', value: PRICE } });
+const addPlate = (stock: Stock) => addGoods(stock, { kind: 'plate', value: PRICE });
 
 function fillBelt(plates = SLOTS)
 {
@@ -78,7 +75,7 @@ it('a diner walks in, eats what they want off the belt, pays, leaves five stars 
     expect(diner.want).toBe(2);
     expect(cashIn(game.tills.register.cash)).toBe(2 * PRICE);
     expect([platesOn(restaurant.belt), platesOut(restaurant), unpaidMeals(restaurant)]).toEqual([SLOTS - 2, SLOTS - 2, 0]);
-    expect([restaurant.diners, diner.seat.diner, diner.table.isAlive()]).toEqual([[], null, false]);
+    expect([restaurant.diners, diner.seat.diner, diner.table.isGone]).toEqual([[], null, true]);
     expect(game.reviews).toEqual([5]);
 });
 
@@ -114,13 +111,13 @@ it('a waiter carries both plates of one diner out in one go: one to eat, one nex
     run(TICK);
     expect([waiter.waited > 0, total(waiter.tray), platesOut(restaurant)]).toEqual([true, 2, 2]);
 
-    for (let i = 0; i < 20 / TICK && !landedIn(diner.table); i++)
+    for (let i = 0; i < 20 / TICK && !diner.table.landed.length; i++)
     {
         run(TICK);
     }
 
     expect(diner).toMatchObject({ state: 'eat', coming: 0, wait });
-    expect(stockOf(diner.table).landed).toHaveLength(2);
+    expect(diner.table.landed).toHaveLength(2);
     run(20);
     expect(seen).toEqual(['left 5', 'gone']);
     expect([waiter.state, total(waiter.tray)]).toEqual(['home', 0]);

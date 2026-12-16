@@ -1,5 +1,5 @@
 // The casino's games in the simulation alone, with no table, panel or button.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { Shoe, type Card } from '../../src/ecs/blackjack';
 import { dealHand, hit, isPlaying, stand } from '../../src/ecs/blackjackTable';
 import { GAMES } from '../../src/ecs/floorPlan';
@@ -28,8 +28,6 @@ beforeEach(() =>
         give(game, upgradeOf(game.upgrades, id), { silent: true });
     }
 });
-
-afterEach(() => game.stop());
 
 function run(seconds: number, input: Partial<typeof IDLE> = {})
 {

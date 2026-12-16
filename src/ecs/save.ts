@@ -4,7 +4,7 @@ import { nextBoss, owePractice, setFight, type Cellar } from './cellar';
 import { fightFrom, saveFight } from './cellarSave';
 import { resetClubWay } from './clubWay';
 import { CELLAR_STAGE } from './floorPlan';
-import { addGoods, lastIn, landedIn, roomIn, total, type CargoData } from './goods';
+import { addGoods, lastIn, roomIn, total, type CargoData, type Stock } from './goods';
 import { platePrice } from './kitchen';
 import { learntNow, loadLessons } from './lessons';
 import { CELLAR_GOODS, inCustomersHands, placeGoods, saveGoods, saveHands, saveMoney, type SavedGoods } from './marketSave';
@@ -18,7 +18,6 @@ import { VERSION, type SaveData } from './saveData';
 import { setSeason } from './season';
 import { startBelow } from './ladder';
 import { matchCellar, openByRating } from './upgrades';
-import type { Entity } from '../vendor/koota/index';
 
 // However much a till holds, it's loaded as this many bills at most.
 const MOST_BILLS = 60;
@@ -82,8 +81,8 @@ export function restore(parts: Parts, saved: SaveData)
 {
     restoreProgress(parts, saved);
     restorePurchases(parts, saved);
-    fill(parts, parts.hands.arms, { pieces: saved.back, cargo: { kind: 'fish' } });
-    fill(parts, parts.hands.arms, { pieces: saved.backRice, cargo: { kind: 'rice' } });
+    fill(parts.hands.arms, { pieces: saved.back, cargo: { kind: 'fish' } });
+    fill(parts.hands.arms, { pieces: saved.backRice, cargo: { kind: 'rice' } });
 
     if (parts.restaurant.open)
     {
@@ -142,25 +141,25 @@ function restorePurchases(parts: Parts, { tiles, mods }: SaveData)
 }
 
 // ---------- goods and cash ----------
-function fill({ world }: Parts, stock: Entity, { pieces, cargo }: { pieces: number; cargo: CargoData })
+function fill(stock: Stock, { pieces, cargo }: { pieces: number; cargo: CargoData })
 {
     const count = Math.min(pieces, roomIn(stock));
 
     for (let i = 0; i < count; i++)
     {
-        addGoods({ world, stock, cargo: { ...cargo } });
+        addGoods(stock, { ...cargo });
     }
 }
 
 // In bills of `unit` each. The last one is worth whatever's left.
-function fillTill({ world }: Parts, cash: Entity, { unit, sum }: { unit: number; sum: number })
+function fillTill(cash: Stock, { unit, sum }: { unit: number; sum: number })
 {
     let left = sum;
 
-    while (left > 0 && landedIn(cash) < MOST_BILLS)
+    while (left > 0 && cash.landed.length < MOST_BILLS)
     {
         const value = Math.min(unit, left);
-        addGoods({ world, stock: cash, cargo: { kind: 'bill', value } });
+        addGoods(cash, { kind: 'bill', value });
         left -= value;
     }
 
@@ -182,13 +181,13 @@ function restoreRestaurant(parts: Parts, saved: SaveData)
 
     for (const slot of slots.slice(0, saved.plates))
     {
-        fill(parts, slot, { pieces: 1, cargo: { kind: 'plate', value } });
+        fill(slot, { pieces: 1, cargo: { kind: 'plate', value } });
     }
 
     layOut(parts, { ...saved, fish: saved.fish + extra, rice: saved.rice + extra });
-    fillTill(parts, tills.register.cash, { unit: value, sum: saved.cash });
-    fill(parts, stores.takeout, { pieces: saved.boxes, cargo: { kind: 'box', value: takeout.price } });
-    fillTill(parts, tills.takeout.cash, { unit: takeout.price, sum: saved.tcash });
+    fillTill(tills.register.cash, { unit: value, sum: saved.cash });
+    fill(stores.takeout, { pieces: saved.boxes, cargo: { kind: 'box', value: takeout.price } });
+    fillTill(tills.takeout.cash, { unit: takeout.price, sum: saved.tcash });
 }
 
 // Cash from a window that isn't there goes to the player.
@@ -196,11 +195,11 @@ function restoreMarket(parts: Parts, saved: SaveData)
 {
     const { wallet, tills, trade: { counters: { counter, sled } } } = parts;
     layOut(parts, saved);
-    fillTill(parts, tills.counter.cash, { unit: counter.price, sum: saved.c1c });
+    fillTill(tills.counter.cash, { unit: counter.price, sum: saved.c1c });
 
     if (tills.sled.open)
     {
-        fillTill(parts, tills.sled.cash, { unit: sled.price, sum: saved.c2c });
+        fillTill(tills.sled.cash, { unit: sled.price, sum: saved.c2c });
     }
     else
     {
@@ -218,7 +217,7 @@ function layOut(parts: Parts, saved: SavedGoods)
     for (const name of ['fishTray', 'pile', 'counter', 'sled', 'ricePot', 'fieldStack'] as const)
     {
         const isRice = name === 'ricePot' || name === 'fieldStack';
-        fill(parts, stores[name], { pieces: placing[name], cargo: { kind: isRice ? 'rice' : 'fish' } });
+        fill(stores[name], { pieces: placing[name], cargo: { kind: isRice ? 'rice' : 'fish' } });
     }
 }
 
@@ -241,7 +240,7 @@ function restoreCellar(parts: Parts, saved: SaveData)
 
     for (const name of CELLAR_GOODS)
     {
-        fill(parts, hands.arms, { pieces: saved.hands[name], cargo: cargoBelow(name) });
+        fill(hands.arms, { pieces: saved.hands[name], cargo: cargoBelow(name) });
     }
 
     if (saved.level)

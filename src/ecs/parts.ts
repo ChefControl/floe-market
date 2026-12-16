@@ -1,5 +1,4 @@
 // Everything one game is made of, before it runs. What happens to it each tick is in game.ts.
-import { createWorld, type World } from '../vendor/koota/index';
 import { newCasino, type Casino } from './casino';
 import { newCellar, type Cellar } from './cellar';
 import { newClubTables, type ClubTables } from './clubTables';
@@ -10,7 +9,7 @@ import { newMods, type Mods } from './economy';
 import { newFarm, type Farm } from './farm';
 import { startFishing, type Fishing } from './fishing';
 import { newPlaces, type Places } from './floorPlan';
-import { prepareGoods } from './goods';
+import { newAir, type Air } from './goods';
 import { newGong, type Gong } from './gong';
 import { newHands, type Hands } from './hands';
 import { newHome, type Home } from './home';
@@ -35,7 +34,7 @@ interface Base {
     // Seconds played since the game was opened.
     clock:     { time: number };
     luck:      Luck;
-    world:     World;
+    air:       Air;
     stores:    Stores;
     tills:     Tills;
     wallet:    Wallet;
@@ -74,11 +73,11 @@ export interface Parts extends Base {
 export function newParts(luck: Luck): Parts
 {
     const base                                 = newBase(luck);
-    const { world, stores, tills, mods }       = base;
+    const { air, stores, tills, mods }         = base;
     const { reviews, takings, places, player } = base;
-    const trade                                = openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills });
-    const farm                                 = newFarm({ world, stores, mods });
-    const restaurant                           = newRestaurant({ world, luck, mods, reviews, takings, places, stores, register: tills.register, kiosk: trade.counters.takeout });
+    const trade                                = openTrade({ air, luck, mods, reviews, takings, places, player }, { stores, tills });
+    const farm                                 = newFarm({ air, stores, mods });
+    const restaurant                           = newRestaurant({ air, luck, mods, reviews, takings, places, stores, register: tills.register, kiosk: trade.counters.takeout });
 
     const show   = newShow();
     const offer  = newOffer();
@@ -97,24 +96,23 @@ export function newParts(luck: Luck): Parts
         home:     newHome(),
         rally:    newRally(),
         casino:   newCasino({ luck, places, player, wallet: base.wallet }),
-        fishing:  startFishing({ world, luck, mods, pile: stores.pile }),
-        crew:     { world, stores, runners: [], mods, tills, farm, restaurant },
+        fishing:  startFishing({ luck, mods, pile: stores.pile }),
+        crew:     { air, stores, runners: [], mods, tills, farm, restaurant },
     };
 }
 
 function newBase(luck: Luck): Base
 {
-    const world = createWorld();
-    prepareGoods(world);
+    const air = newAir();
 
     return {
         clock:     { time: 0 },
         luck,
-        world,
-        stores:    addStores(world),
-        tills:     addTills(world),
+        air,
+        stores:    addStores(air),
+        tills:     addTills(air),
         wallet:    newWallet(),
-        hands:     newHands(world),
+        hands:     newHands(air),
         mods:      newMods(),
         reviews:   [],
         takings:   newTakings(),

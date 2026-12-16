@@ -1,7 +1,5 @@
 // The garden tables (stage 2): seats out front, and the waiters who bring the plates out to them.
 import { describe, expect, it } from 'vitest';
-import { For } from '../src/ecs/diners';
-import { stockOf } from '../src/ecs/goods';
 import { platesOut } from '../src/ecs/restaurant';
 import { PASS } from '../src/ecs/restaurantPlan';
 import { bought, loadGame } from './helpers';
@@ -27,9 +25,9 @@ const fillBar = (game: Game) =>
 
 function plateOwner(game: Game)
 {
-    const { landed, inbound } = stockOf(game.simulation.restaurant.pass);
+    const { landed, inbound } = game.simulation.restaurant.pass;
 
-    return landed.concat(inbound)[0].get(For)!.diner;
+    return landed.concat(inbound)[0].diner;
 }
 
 function spawn(game: Game, count = 1)

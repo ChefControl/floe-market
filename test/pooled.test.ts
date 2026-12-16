@@ -121,7 +121,7 @@ describe('pooled drawing', () =>
         const { drawGoods, Holder }         = await import('../src/holder');
         const { moveFlights }               = await import('../src/ecs/goods');
         const { addStock, simulation }      = await import('../src/simulation');
-        const fly                           = (dt: number) => drawGoods(moveFlights(simulation.world, dt));
+        const fly                           = (dt: number) => drawGoods(moveFlights(simulation.air, dt));
         const { choose }                    = await import('../src/graphics');
         const plate                         = g.items.newPlate({ value: 10, premium: false });
         const nigiri                        = plate.children[0] as Mesh;

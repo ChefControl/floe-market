@@ -1,5 +1,5 @@
 // The yacht's waiter and its restroom in the simulation alone, with nothing to draw them.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { buyGlass, GLASS_S, glassPrice } from '../../src/ecs/champagne';
 import { SHIP, UPPER } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
@@ -19,8 +19,6 @@ beforeEach(() =>
     Object.assign(game.places.casinoBoat, { open: true, docked: true });
     game.wallet.money = PURSE;
 });
-
-afterEach(() => game.stop());
 
 const waiter = () => game.casino.champagne.waiter;
 

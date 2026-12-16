@@ -1,5 +1,5 @@
 // The Undertow's tables and its bar in the simulation alone, with nothing to draw them.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { setFight } from '../../src/ecs/cellar';
 import { BOSSES, CHIP } from '../../src/ecs/cellarNumbers';
 import { BOOTH_PADS, DRINK_PAD, LADDER_FOOT, type Booth, type Pad } from '../../src/ecs/cellarPlan';
@@ -28,8 +28,6 @@ beforeEach(() =>
     Object.assign(game.player, LADDER_FOOT);
     game.wallet.money = PURSE * CHIP;
 });
-
-afterEach(() => game.stop());
 
 const club  = () => game.club;
 const chips = () => game.wallet.money / CHIP;

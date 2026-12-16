@@ -1,8 +1,7 @@
 // Which plates the kitchen makes for the garden instead of the belt, and whose they are.
-import type { Entity } from '../vendor/koota/index';
 import { platesOn } from './belt';
-import { For, isSeated, owed, type Diner } from './diners';
-import { roomIn } from './goods';
+import { isSeated, owed, type Diner } from './diners';
+import { roomIn, type Goods } from './goods';
 import type { Restaurant } from './restaurant';
 
 // The garden diner whose plate should be made next: whoever has nothing coming, then whoever has waited longest.
@@ -55,8 +54,8 @@ function barIsShort({ diners, belt }: Restaurant)
     return waiting > platesOn(belt);
 }
 
-export function markFor(plate: Entity, diner: Diner)
+export function markFor(plate: Goods, diner: Diner)
 {
     diner.coming++;
-    plate.add(For({ diner }));
+    plate.diner = diner;
 }

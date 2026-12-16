@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { stockOf, tossIn } from '../../src/ecs/goods';
+import { tossIn } from '../../src/ecs/goods';
 import { bought, loadGame, type SaveFixture } from '../helpers';
 
 const SAVE: SaveFixture = { tiles: bought('runner'), pile: 8, learnt: [] };
@@ -48,18 +48,17 @@ it("a model goes when its goods do, unless it's been taken first", async () =>
 
 it('goods that never had a model are left out, and the ones beside them can still be taken', async () =>
 {
-    const game           = await loadGame({ pile: 2 });
-    const { pile }       = game.stations;
-    const { simulation } = await import('../../src/simulation');
-    const [first, last]  = pile.items;
-    const bare           = tossIn({ world: simulation.world, stock: pile.stock, cargo: { kind: 'fish' }, toss: { duration: 0.2, height: 1 } });
+    const game          = await loadGame({ pile: 2 });
+    const { pile }      = game.stations;
+    const [first, last] = pile.items;
+    const bare          = tossIn(pile.stock, { kind: 'fish' }, { duration: 0.2, height: 1 });
     game.run(0.5);
-    stockOf(pile.stock).landed.sort((one, other) => Number(other === bare) - Number(one === bare));
+    pile.stock.landed.sort((one, other) => Number(other === bare) - Number(one === bare));
     expect(pile.totalCount).toBe(3);
     expect(pile.items).toEqual([first, last]);
     pile.takeThis(first);
-    expect(stockOf(pile.stock).landed).toHaveLength(2);
-    expect(stockOf(pile.stock).landed).toContain(bare);
+    expect(pile.stock.landed).toHaveLength(2);
+    expect(pile.stock.landed).toContain(bare);
     expect(() => pile.takeThis(first)).toThrow("isn't in this stock");
 });
 

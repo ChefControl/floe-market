@@ -1,11 +1,10 @@
 // Draws stacks of goods (fish, rice, boxes, bills), and whatever flies in an arc.
 import type { Mesh, Object3D, Vector3 } from 'three';
-import { addGoods, Cargo, clearLanded, Flight, flyingGoods, In, landedIn, lastIn, removeGoods, roomIn, stockOf, tossIn, total, totalOf, type CargoData, type Kind } from './ecs/goods';
+import { addGoods, clearLanded, lastIn, removeGoods, roomIn, tossIn, total, totalOf, type CargoData, type Goods, type Kind, type Stock } from './ecs/goods';
 import { cargoOf, labelCargo } from './cargo';
 import { scene } from './render';
 import { simulation } from './simulation';
 import { fwd, V } from './util';
-import type { Entity } from './vendor/koota/index';
 
 const ENTRY_FACTOR_THRESHOLD = .5;
 
@@ -57,11 +56,11 @@ function drawArc({ object, from, to, factor, height }: { object: Object3D; from:
 export type Slot = (i: number) => Vector3;
 
 // The goods' models. One goes when its goods go, unless it was taken first: then it's the taker's.
-const models = new Map<Entity, Mesh>();
-const tosses = new Map<Entity, { from: Vector3; cb?: (mesh: Mesh) => void }>();
-const views  = new Map<Entity, Holder>();
+const models = new Map<Goods, Mesh>();
+const tosses = new Map<Goods, { from: Vector3; cb?: (mesh: Mesh) => void }>();
+const views  = new Map<Stock, Holder>();
 
-simulation.world.onRemove(Cargo, goods =>
+simulation.air.gone = goods =>
 {
     const mesh = models.get(goods);
 
@@ -72,14 +71,14 @@ simulation.world.onRemove(Cargo, goods =>
     }
 
     tosses.delete(goods);
-});
+};
 
-export const holderOf = (stock: Entity) => views.get(stock)!;
+export const holderOf = (stock: Stock) => views.get(stock)!;
 
-export const modelOf = (goods: Entity) => models.get(goods)!;
+export const modelOf = (goods: Goods) => models.get(goods)!;
 
 // The goods are about to go, but their model stays with whoever asks for it.
-export function keepModel(goods: Entity)
+export function keepModel(goods: Goods)
 {
     const mesh = modelOf(goods);
     models.delete(goods);
@@ -87,7 +86,7 @@ export function keepModel(goods: Entity)
     return mesh;
 }
 
-function release(goods: Entity)
+function release(goods: Goods)
 {
     const mesh = models.get(goods) ?? null;
     models.delete(goods);
@@ -99,7 +98,7 @@ function release(goods: Entity)
 // Where one stock's goods are drawn, and how the parts of the game that haven't moved to src/ecs reach them.
 export class Holder
 {
-    readonly stock: Entity;
+    readonly stock: Stock;
     readonly slot:  Slot;
     // Told when something lands here.
     onLand?:        (mesh: Mesh) => void;
@@ -108,7 +107,7 @@ export class Holder
     private flying:  Mesh[] = [];
     private changes: number = -1;
 
-    constructor(slot: Slot, stock: Entity)
+    constructor(slot: Slot, stock: Stock)
     {
         this.slot = slot;
         this.stock = stock;
@@ -117,12 +116,12 @@ export class Holder
 
     get cap()
     {
-        return stockOf(this.stock).cap;
+        return this.stock.cap;
     }
 
     set cap(cap: number)
     {
-        stockOf(this.stock).cap = cap;
+        this.stock.cap = cap;
     }
 
     get items(): readonly Mesh[]
@@ -141,7 +140,7 @@ export class Holder
 
     get incoming()
     {
-        return stockOf(this.stock).inbound.length;
+        return this.stock.inbound.length;
     }
 
     get totalCount()
@@ -161,7 +160,7 @@ export class Holder
 
     receive({ mesh, dur = 0.3, arc = 0.9, cb }: { mesh: Mesh; dur?: number; arc?: number; cb?: (mesh2: Mesh) => void })
     {
-        const goods = tossIn({ world: simulation.world, stock: this.stock, cargo: cargoOf(mesh), toss: { duration: dur, height: arc } });
+        const goods = tossIn(this.stock, cargoOf(mesh), { duration: dur, height: arc });
         models.set(goods, mesh);
         tosses.set(goods, { from: mesh.position.clone(), cb });
 
@@ -174,17 +173,17 @@ export class Holder
     }
 
     // Gives goods that are already on their way here a model to fly as, from where it is now.
-    show(goods: Entity, mesh: Mesh)
+    show(goods: Goods, mesh: Mesh)
     {
-        mesh.userData.cargo = goods.get(Cargo);
+        mesh.userData.cargo = goods.cargo;
         models.set(goods, mesh);
         scene.add(mesh);
     }
 
     put(mesh: Mesh)
     {
-        models.set(addGoods({ world: simulation.world, stock: this.stock, cargo: cargoOf(mesh) }), mesh);
-        mesh.position.copy(this.slot(landedIn(this.stock) - 1));
+        models.set(addGoods(this.stock, cargoOf(mesh)), mesh);
+        mesh.position.copy(this.slot(this.stock.landed.length - 1));
         scene.add(mesh);
     }
 
@@ -204,7 +203,7 @@ export class Holder
 
     takeThis(mesh: Mesh)
     {
-        const goods = stockOf(this.stock).landed.find(each => models.get(each) === mesh);
+        const goods = this.stock.landed.find(each => models.get(each) === mesh);
 
         if (goods === undefined)
         {
@@ -257,12 +256,12 @@ export class Holder
 
     private refresh()
     {
-        if (!this.stock.isAlive())
+        if (this.stock.isGone)
         {
             return;
         }
 
-        const { landed, inbound, changes } = stockOf(this.stock);
+        const { landed, inbound, changes } = this.stock;
 
         if (changes !== this.changes)
         {
@@ -278,11 +277,11 @@ export function showStocked(make: (cargo: CargoData) => Mesh)
 {
     for (const { stock, slot } of views.values())
     {
-        for (const [i, goods] of stockOf(stock).landed.entries())
+        for (const [i, goods] of stock.landed.entries())
         {
             if (!models.has(goods))
             {
-                const cargo = goods.get(Cargo)!;
+                const cargo = goods.cargo;
                 const mesh  = labelCargo(make(cargo), cargo);
                 mesh.position.copy(slot(i));
                 models.set(goods, mesh);
@@ -292,7 +291,7 @@ export function showStocked(make: (cargo: CargoData) => Mesh)
     }
 }
 
-function showModels(goods: readonly Entity[], into: Mesh[])
+function showModels(goods: readonly Goods[], into: Mesh[])
 {
     into.length = 0;
 
@@ -308,41 +307,41 @@ function showModels(goods: readonly Entity[], into: Mesh[])
 }
 
 // Draws the goods in the air, and puts down the ones that have just landed.
-export function drawGoods(landed: readonly Entity[])
+export function drawGoods(landed: readonly Goods[])
 {
     for (const goods of landed)
     {
         // a bill that reached the player is spent already
-        if (goods.isAlive())
+        if (goods.stock)
         {
             drawLanding(goods);
         }
     }
 
-    for (const goods of flyingGoods(simulation.world))
+    for (const goods of simulation.air.flying)
     {
         drawFlight(goods);
     }
 }
 
-function drawLanding(goods: Entity)
+function drawLanding(goods: Goods)
 {
-    const view = views.get(goods.targetFor(In)!);
+    const view = views.get(goods.stock!);
     const mesh = models.get(goods);
     const toss = tosses.get(goods);
     tosses.delete(goods);
 
     if (view && mesh)
     {
-        mesh.position.copy(view.slot(stockOf(view.stock).landed.indexOf(goods)));
+        mesh.position.copy(view.slot(view.stock.landed.indexOf(goods)));
         view.onLand?.(mesh);
         toss?.cb?.(mesh);
     }
 }
 
-function drawFlight(goods: Entity)
+function drawFlight(goods: Goods)
 {
-    const view = views.get(goods.targetFor(In)!);
+    const view = views.get(goods.stock!);
     const mesh = models.get(goods);
 
     if (!view || !mesh)
@@ -358,7 +357,7 @@ function drawFlight(goods: Entity)
         tosses.set(goods, toss);
     }
 
-    const { elapsed, duration, height, place } = goods.get(Flight)!;
+    const { elapsed, duration, height, place } = goods.flight!;
     drawArc({ object: mesh, from: toss.from, to: view.slot(place), factor: Math.min(1, elapsed / duration), height });
 }
 

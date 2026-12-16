@@ -1,5 +1,5 @@
 // The customers and drivers in the simulation alone, with nothing to draw them.
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import type { CounterName } from '../../src/ecs/counterPlan';
 import { closeCounters, type Counter } from '../../src/ecs/customers';
 import { HOUSE_PATH_Z } from '../../src/ecs/floorPlan';
@@ -26,8 +26,6 @@ beforeEach(() =>
     });
 });
 
-afterEach(() => game.stop());
-
 function run(seconds: number, { calm = false, player = AT_HOME }: { calm?: boolean; player?: { x: number; z: number } | null } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
@@ -53,7 +51,7 @@ function open(name: CounterName, fish = CAPACITY.counter): Counter
 
     for (let i = 0; i < fish; i++)
     {
-        addGoods({ world: game.world, stock: counters[name].stock, cargo: { kind: 'fish' } });
+        addGoods(counters[name].stock, { kind: 'fish' });
     }
 
     return counters[name];
@@ -71,7 +69,7 @@ it('a customer comes, is served all they want, pays for it, leaves five stars an
     expect(cashIn(counter.till.cash)).toBe(2 * counter.price);
     expect(game.reviews).toEqual([5]);
     expect([counter.queue, game.trade.leaving]).toEqual([[], []]);
-    expect(customer.hands.isAlive()).toBe(false);
+    expect(customer.hands.isGone).toBe(true);
 });
 
 it('out of patience they pay for what they got and leave one star', () =>
