@@ -2,20 +2,21 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { seededLuck } from '../src/ecs/luck';
 import { loadGame } from './helpers';
-import { Bare, forgetCommands, noteCommands } from './parity/mirror';
+import { MORE_CASINO } from './parity/casinoScenarios';
+import { withFixedLuck, WHILE_LOADING } from './parity/luck';
+import { Bare, forgetCommands, noteCommands, unaskedCommands, unusedCommands } from './parity/mirror';
 import { ALL, playTick, ready, STEPS } from './parity/play';
 import { MORE_SCENES } from './parity/sceneScenarios';
 import { scenesReader } from './parity/scenesState';
 import { stateOf } from './parity/state';
 import { seeded } from './setup';
 
-const LOADING    = 0.37;
 const SEEDS      = 2 ** 32;
 const SEED       = 7;
 const LOOK_EVERY = 60;
 const SAVE_KEY   = 'floe-market-v1';
 const TIME_LIMIT = 120_000;
-const PLAYED     = { ...ALL, ...MORE_SCENES };
+const PLAYED     = { ...ALL, ...MORE_CASINO, ...MORE_SCENES };
 
 afterEach(() =>
 {
@@ -33,14 +34,11 @@ it.each(Object.keys(PLAYED))('%s goes the same way without any graphics', async 
     }
 
     noteCommands();
-    const chance = vi.spyOn(Math, 'random').mockReturnValue(LOADING);
-    const drawn  = await loadGame(scenario.save);
-    chance.mockRestore();
-    const bare     = new Bare(drawn.simulation, localStorage.getItem(SAVE_KEY)!, seededLuck(LOADING * SEEDS));
-    const scenes   = scenario.withScenes ? await scenesReader() : undefined;
-    const { luck } = await import('../src/simulation');
-    luck.next = seeded(scenario.seed ?? SEED);
-    bare.next = seeded(scenario.seed ?? SEED);
+    const seed            = scenario.seed ?? SEED;
+    const { game: drawn } = await withFixedLuck(seed, () => loadGame(scenario.save));
+    const bare            = await Bare.beside(drawn.simulation, localStorage.getItem(SAVE_KEY)!, seededLuck(WHILE_LOADING * SEEDS));
+    const scenes          = scenario.withScenes ? await scenesReader() : undefined;
+    bare.next = seeded(seed);
     ready(drawn, scenario);
 
     if (scenario.quietFor)
@@ -58,4 +56,9 @@ it.each(Object.keys(PLAYED))('%s goes the same way without any graphics', async 
             expect(stateOf(bare.game), `tick ${tick}`).toEqual(stateOf(drawn.simulation));
         }
     }
+
+    expect(unaskedCommands(), 'commands the player never gave').toEqual([]);
 }, TIME_LIMIT);
+
+// Goes by the scenes above, so it's the last one here.
+it('gives every command in some scene', () => expect(unusedCommands()).toEqual([]));

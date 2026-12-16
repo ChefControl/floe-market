@@ -4,6 +4,7 @@ import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from '../helpe
 import { seeded } from '../setup';
 import { gameReader } from './gameState';
 import { withFixedLuck } from './luck';
+import { onGraphics } from './otherGraphics';
 
 const SEED = 3;
 const TICK = 1 / 30;
@@ -35,13 +36,7 @@ const PLACES: Record<string, SaveFixture> = {
 // A day there, with everything around the rules drawn from other luck, on another graphics setting.
 async function dayWith(save: SaveFixture, { looks, graphics }: { looks: number; graphics: string })
 {
-    const get  = Storage.prototype.getItem;
-    const kept = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string)
-    {
-        return key === 'floe-market-graphics' ? graphics : get.call(this, key);
-    });
-    const { game, luck } = await withFixedLuck(SEED, () => loadGame(save), looks);
-    kept.mockRestore();
+    const { game, luck }   = await withFixedLuck(SEED, () => onGraphics(graphics, () => loadGame(save)), looks);
     const reader           = await gameReader(game, luck);
     const ticks: unknown[] = [];
 

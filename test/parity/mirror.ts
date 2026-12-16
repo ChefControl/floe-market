@@ -5,6 +5,7 @@ import type { Goods } from '../../src/ecs/goods';
 import { restore } from '../../src/ecs/save';
 import { migrate } from '../../src/ecs/saveData';
 import type { Luck } from '../../src/ecs/luck';
+import { player } from './play';
 import { pathsIn, partAt } from './state';
 
 type Command = (...given: unknown[]) => unknown;
@@ -21,7 +22,6 @@ const COMMANDS: Record<string, string[]> = {
     cooking:          ['cutNow', 'endPour', 'leaveShow', 'openShow', 'startCooking', 'startPour', 'stirRound', 'takeLadle', 'throwNow'],
     finish:           ['push', 'slam'],
     gong:             ['putCoinAway', 'strikeGong'],
-    lessons:          ['learn'],
     loan:             ['borrow', 'repay'],
     offer:            ['answerOffer', 'putOffOffer'],
     player:           ['poseFor', 'standAt'],
@@ -34,15 +34,24 @@ const COMMANDS: Record<string, string[]> = {
     slots:            ['pullLever'],
 };
 
+// The drawing looks once a frame whether E is down for these two. So they're the player's, as long as it is.
+const BY_HELD_KEY = ['strikeGong', 'throwAway'];
+
 const ASKS = ['steer', 'buying', 'hurry', 'sees', 'listening'] as const;
 
 // What the player did since the last look. The rules call some of the same functions themselves: those don't count.
-const noted = { isOn: false, inRules: false, now: [] as Given[] };
+const noted = { isOn: false, inRules: false, now: [] as Given[], unasked: [] as string[], holdsKey: () => false };
+const used  = new Set<string>();
+
+// Commands that no player gave: an animation, a timer or a frame did.
+export const unaskedCommands = () => noted.unasked;
+
+export const unusedCommands = () => Object.values(COMMANDS).flat().filter(command => !used.has(command));
 
 // Before the game is loaded, so the drawing gets the noted ones.
 export function noteCommands()
 {
-    Object.assign(noted, { isOn: false, inRules: false, now: [] });
+    Object.assign(noted, { isOn: false, inRules: false, now: [], unasked: [] });
 
     for (const [name, commands] of Object.entries(COMMANDS))
     {
@@ -50,7 +59,7 @@ export function noteCommands()
         {
             const module = await original<Record<string, Command>>();
 
-            return { ...module, ...Object.fromEntries(commands.map(command => [command, noting(module[command])])) };
+            return { ...module, ...Object.fromEntries(commands.map(command => [command, noting(command, module[command])])) };
         });
     }
 }
@@ -63,7 +72,7 @@ export function forgetCommands()
     }
 }
 
-const noting = (command: Command): Command => (...given) =>
+const noting = (name: string, command: Command): Command => (...given) =>
 {
     if (!noted.isOn || noted.inRules)
     {
@@ -71,6 +80,12 @@ const noting = (command: Command): Command => (...given) =>
     }
 
     noted.now.push({ command, given });
+    used.add(name);
+
+    if (!player.isActing && !(BY_HELD_KEY.includes(name) && noted.holdsKey()))
+    {
+        noted.unasked.push(name);
+    }
 
     return asRules(() => command(...given));
 };
@@ -96,8 +111,16 @@ export class Bare
 
     private readonly drawn: Game;
 
+    static async beside(drawn: Game, save: string, loading: Luck)
+    {
+        const { buyHeld } = await import('../../src/input');
+        noted.holdsKey = buyHeld;
+
+        return new Bare(drawn, save, loading);
+    }
+
     // `luck` is drawn on while it loads, as the drawn one did. After that, set `next`.
-    constructor(drawn: Game, save: string, public next: Luck)
+    private constructor(drawn: Game, save: string, public next: Luck)
     {
         this.drawn = drawn;
         this.game = createGame(() => this.next());

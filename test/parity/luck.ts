@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import { seeded } from '../setup';
 
-const WHILE_LOADING = 0.37;
+export const WHILE_LOADING = 0.37;
 
 // three.js draws random numbers for every object's id. With one object fewer, all luck after it would change.
 const MAKES_IDS = 'generateUUID';
