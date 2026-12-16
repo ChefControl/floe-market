@@ -170,7 +170,7 @@ describe('the paddle beach', () =>
 
     it('misses a ball let go by, ends the rally on Esc, and loads the best from the save', async () =>
     {
-        const { g, beach }   = await loadOn(DAY, { tiles: STAGE2, season: SUMMER, matkot: 12 } as Parameters<typeof loadGame>[0]);
+        const { g, beach }   = await loadOn(DAY, { tiles: STAGE2, season: SUMMER, matkot: 12 });
         const { rally, PAD } = beach;
         expect(g.layout.beach.best).toBe(12);
         g.placePlayer(PAD.x, PAD.z);
