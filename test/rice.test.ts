@@ -118,7 +118,7 @@ describe('rice porter', () =>
         const game        = await loadGame({ tiles: bought('sushi', 'paddy', 'porter'), field: 3 });
         const { ricePot } = game.restaurant;
         game.simulation.restaurant.spawnT = Infinity;
-        game.restaurant.sushi.chefs[0].state = 'fetch'; // keep the chef from using it
+        game.simulation.restaurant.chefs[0].state = 'fetch'; // keep the chef from using it
         const porter = game.rice.ricePorter()!;
         let indoors  = false;
         game.runUntil(() =>
@@ -143,7 +143,7 @@ describe('rice porter', () =>
     {
         const game   = await loadGame({ tiles: bought('sushi', 'paddy', 'porter'), field: 8, rice: 48 });
         const porter = game.rice.ricePorter()!;
-        game.restaurant.sushi.chefs[0].state = 'fetch';
+        game.simulation.restaurant.chefs[0].state = 'fetch';
         game.runUntil(() => porter.worker.state === 'unload', 40);
         game.run(2);
         expect(porter.back.totalCount).toBe(8);

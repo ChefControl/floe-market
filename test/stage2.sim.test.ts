@@ -57,10 +57,10 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
             per.set(model, x);
             x.n++;
             const waiting = game.simulation.restaurant.diners.filter(diner2 => diner2.state === 'wait').length;
-            const idle    = restaurant2.sushi.chefs.some(chef2 => chef2.state === 'idle');
+            const idle    = game.simulation.restaurant.chefs.some(chef2 => chef2.state === 'idle');
             x.waiting += waiting;
 
-            if (idle && waiting && restaurant2.ricePot.totalCount === 0 && restaurant2.sushi.portions <= 0)
+            if (idle && waiting && restaurant2.ricePot.totalCount === 0 && game.simulation.restaurant.portions <= 0)
             {
                 x.rice++;
             }

@@ -1,11 +1,11 @@
-import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshPhongMaterial, Quaternion, Shape, ShapeGeometry, Vector3 as V3, type Object3D, type Path, type Vector3 } from 'three';
-import { Person } from './characters';
+import { platePrice as priceFor, sushiBoost as boostFor } from './ecs/kitchen';
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshPhongMaterial, Quaternion, Shape, ShapeGeometry, Vector3 as V3, type Object3D, type Path } from 'three';
 import { TAKEOUT } from './counters';
 import { decal, drawPad } from './decals';
 import { newFish } from './fishModel';
-import { BAR, BAR_H, barPoint, PASS, PERIM, SP, STEP } from './ecs/restaurantPlan';
+import { BAR, BAR_H, barPoint, GARDEN_Y, PASS, PERIM, SP, STEP } from './ecs/restaurantPlan';
 import { DROP_REACH, FISH_DROP as FISH_AT, RICE_DROP as RICE_AT} from './ecs/marketPlan';
-import { boost, PREMIUM, priced, SUSHI_PRICE } from './economy';
+import { priced } from './economy';
 import { isHigh } from './graphics';
 import { Holder } from './holder';
 import { detail, pack, quietly, rbox } from './kit';
@@ -31,28 +31,6 @@ export const DESK      = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
 // Rice delivered with the restaurant, so the first plates can be made before there's money for more.
 export const STARTER_RICE = 6;
 
-// ---------- state ----------
-export interface Chef {
-    g:     Person;
-    q:     number;
-    board: Vector3;
-    state: 'idle' | 'fetch' | 'slice' | 'ready';
-    t:     number;
-
-    parts:  Mesh[];
-    landed: number;
-    plate:  Mesh | null;
-}
-export interface Cook { g: Person; t: number }
-
-export const sushi = {
-    chefs: [] as Chef[],
-    cooks: [] as Cook[],
-    flip:  false,
-
-    portions: 0,
-};
-
 export const fishTray = new Holder(i =>
 {
     const j = i % 12;
@@ -66,7 +44,7 @@ export const ricePot = new Holder(i =>
 
     return V(RICE_DROP.x + ((j % 4) - 1.5) * 0.34, FY + KITCHEN.h + 0.04 + Math.floor(i / 8) * 0.085, KITCHEN.z + (Math.floor(j / 4) - 0.5) * 0.3);
 }, simulation.stores.ricePot);
-export const servingPass = new Holder(i => V(PASS.x + ((i % 5) - 2) * 0.34, 0.02 + PASS.h + 0.035 + Math.floor(i / 5) * 0.05, PASS.z), restaurant.pass);
+export const servingPass = new Holder(i => V(PASS.x + ((i % 5) - 2) * 0.34, GARDEN_Y + PASS.h + 0.035 + Math.floor(i / 5) * 0.05, PASS.z), restaurant.pass);
 servingPass.onLand = plate => clink(plate.position);
 
 export const register = new Holder(i =>
@@ -85,8 +63,8 @@ pads.forEach((decal2, i) =>
     decal2.mesh.position.set(at.x, FY + 0.01, at.z);
     decal2.mesh.visible = false;
 });
-export const sushiBoost = () => boost('specials') * (restaurant.premium ? PREMIUM : 1);
-export const platePrice = () => priced(SUSHI_PRICE.plate, sushiBoost());
+export const sushiBoost = () => boostFor(restaurant);
+export const platePrice = () => priceFor(restaurant);
 
 export const repriceSushi = () =>
 {
@@ -346,5 +324,3 @@ export function stool(x: number, z: number)
 
     return group2;
 }
-
-export const CHEF_SPOTS = [{ x: 0, side: -1 }, { x: -2.4, side: 1 }, { x: 2.4, side: 1 }];

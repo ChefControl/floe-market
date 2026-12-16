@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { withChefs } from '../src/ecs/marketSave';
+import { platesOut } from '../src/ecs/restaurant';
 import { bought, loadGame, type SaveFixture } from './helpers';
 
 async function open(save: SaveFixture = {})
@@ -14,10 +16,10 @@ describe('opening the restaurant', () =>
 {
     it('replaces the counters: their queue pays up and leaves, their fillets and cash move over, rice is planted', async () =>
     {
-        const game                                                              = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
-        const { C1, SLED }                                                      = game.counters;
-        const { sushi, ricePot, register, STARTER_RICE, sushiStock, withChefs } = game.restaurant;
-        const { restaurant: floor }                                             = game.simulation;
+        const game                                = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
+        const { C1, SLED }                        = game.counters;
+        const { ricePot, register, STARTER_RICE } = game.restaurant;
+        const { restaurant: floor }               = game.simulation;
         game.runUntil(() => C1.trading.queue[0]?.got > 0);
         const customer = C1.trading.queue[0];
         expect(floor.open).toBe(false);
@@ -28,13 +30,12 @@ describe('opening the restaurant', () =>
         expect(floor.open).toBe(true);
         expect(game.simulation.farm.cells).toHaveLength(6); // the starting patch
         expect(floor.seats).toHaveLength(10);
-        expect(sushi.chefs).toHaveLength(1);
-        expect(sushi.cooks).toHaveLength(2);
+        expect(floor.chefs).toHaveLength(1);
+        expect(game.chefs.cooks).toHaveLength(2);
         expect(ricePot.totalCount).toBe(STARTER_RICE); // a delivery of rice, on its way
         game.run(2.5);
-        const ss    = sushiStock();
         const boxes = game.counters.TAKEOUT.stock.totalCount;
-        expect(game.restaurant.fishTray.totalCount + withChefs().fishWithChefs + ss.plates + boxes).toBe(3 - customer.got + 2); // everything left on the counters, as fish or made up
+        expect(game.restaurant.fishTray.totalCount + withChefs(floor, 'fish') + platesOut(floor) + boxes).toBe(3 - customer.got + 2); // everything left on the counters, as fish or made up
         expect(game.cashAt({ cash: register })).toBe(12 + 6 + customer.got * 4);
         expect(game.rating.reviews).toHaveLength(0); // closing up isn't the customers' fault
         expect([C1.stock.totalCount, C1.cash.totalCount, SLED.stock.totalCount, SLED.cash.totalCount]).toEqual([0, 0, 0, 0]);
@@ -45,19 +46,19 @@ describe('the kitchen', () =>
 {
     it('a cook tosses a fish slice and a bag of rice to the chef, who makes plates and puts them on the belt', async () =>
     {
-        const game                         = await open({ fish: 3, rice: 1 });
-        const { sushi, fishTray, ricePot } = game.restaurant;
-        const { restaurant: floor }        = game.simulation;
+        const game                  = await open({ fish: 3, rice: 1 });
+        const { fishTray, ricePot } = game.restaurant;
+        const { restaurant: floor } = game.simulation;
         floor.spawnT = Infinity;
         game.run(0.1);
-        expect(sushi.cooks.some(cook => cook.t > 0)).toBe(true);
+        expect(game.chefs.cooks.some(cook => cook.t > 0)).toBe(true);
         game.runUntil(() => game.restaurant.beltSlots.some(slot => slot.totalCount > 0), 10);
         game.run(5);
         expect(game.restaurant.beltSlots.filter(slot => slot.totalCount > 0)).toHaveLength(2); // a bag of rice makes two plates, then it's out
         expect(game.restaurant.beltSlots.find(slot => slot.totalCount > 0)!.all()[0].userData.cargo.value).toBe(300);
-        expect([fishTray.totalCount, ricePot.totalCount, sushi.portions]).toEqual([1, 0, 0]);
-        expect(sushi.chefs[0].state).toBe('idle');
-        expect(sushi.cooks[0].g.arms[1].rotation.x).toBeCloseTo(-0.9);
+        expect([fishTray.totalCount, ricePot.totalCount, floor.portions]).toEqual([1, 0, 0]);
+        expect(floor.chefs[0].state).toBe('idle');
+        expect(game.chefs.cooks[0].g.arms[1].rotation.x).toBeCloseTo(-0.9);
     });
 });
 
@@ -120,7 +121,6 @@ describe('restaurant upgrades', () =>
     it('more seats, more chefs and the premium menu', async () =>
     {
         const game                  = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 2, rice: 2 });
-        const { sushi }             = game.restaurant;
         const { restaurant: floor } = game.simulation;
         const { TAKEOUT }           = game.counters;
         floor.spawnT = Infinity;
@@ -129,8 +129,8 @@ describe('restaurant upgrades', () =>
         expect(floor.seats).toHaveLength(18);
         game.unlocks.applyUnlock({ id: 'chef' });
         game.unlocks.applyUnlock({ id: 'chef3' });
-        expect(sushi.chefs).toHaveLength(3);
-        expect(new Set(sushi.chefs.map(chef => chef.q)).size).toBe(3); // each puts plates on its own stretch of belt
+        expect(floor.chefs).toHaveLength(3);
+        expect(new Set(floor.chefs.map(chef => chef.q)).size).toBe(3); // each puts plates on its own stretch of belt
         game.unlocks.applyUnlock({ id: 'premium' });
         expect(TAKEOUT.price).toBe(560);
         game.runUntil(() => game.restaurant.beltSlots.some(slot => slot.totalCount > 0) && TAKEOUT.stock.items.length > 0, 15);

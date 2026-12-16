@@ -2,7 +2,10 @@
 import type { Entity, World } from '../vendor/koota/index';
 import { addStock, landedIn, lastIn, moveGoods, removeGoods, roomIn, stockOf, total, type Toss } from './goods';
 import { CAPACITY, COUNTER_DROP, FISH_DROP, PILE_STAND, SLED_DROP, STACK_TO_POT, stackStand, type Spot } from './marketPlan';
-import type { Stores } from './stores';
+import { boostOf, type Mods } from './economy';
+import type { Farm } from './farm';
+import type { Restaurant } from './restaurant';
+import type { Stores, Tills } from './stores';
 import { updWalk, type Stride } from './walk';
 
 const SPEED           = 3.3;
@@ -41,16 +44,6 @@ export interface RunnerJob {
     wait:   number;
 }
 
-export interface MarketFacts {
-    restaurantOpen: boolean;
-    counterOpen:    boolean;
-    sledOpen:       boolean;
-    fieldBuilt:     boolean;
-    farmerHired:    boolean;
-    trainingBoost:  number;
-    crewBoost:      number;
-}
-
 export type Pose = Spot & Stride;
 
 export interface Runner {
@@ -59,12 +52,14 @@ export interface Runner {
 }
 
 export interface Crew {
-    world:   World;
-    stores:  Stores;
+    world:      World;
+    stores:     Stores;
     // In hiring order, which is also whose turn comes first.
-    runners: Runner[];
-    // What the crew needs to know about the parts of the game that haven't moved here yet.
-    facts:   MarketFacts;
+    runners:    Runner[];
+    mods:       Mods;
+    tills:      Tills;
+    farm:       Farm;
+    restaurant: Restaurant;
 }
 
 export function hireRunner(crew: Crew)
@@ -89,8 +84,8 @@ export function moveRunners(crew: Crew, dt: number)
 {
     for (const runner of crew.runners)
     {
-        runner.pose.speed = SPEED * paceOf(crew.facts);
-        goToKitchenInstead(crew.facts, runner.job);
+        runner.pose.speed = SPEED * paceOf(crew);
+        goToKitchenInstead(crew, runner.job);
         moveRunner(crew, runner, dt);
     }
 }
@@ -124,7 +119,7 @@ function moveRunner(crew: Crew, runner: Runner, dt: number)
     }
 }
 
-const paceOf = (facts: MarketFacts) => Math.min(FASTEST, facts.restaurantOpen ? facts.crewBoost : facts.trainingBoost);
+const paceOf = ({ mods, restaurant }: Crew) => Math.min(FASTEST, boostOf(mods, restaurant.open ? 'crew' : 'training'));
 
 const besideRow = (at: Spot, place: number): Spot => ({ x: at.x + SIDE[place], z: at.z });
 
@@ -144,9 +139,9 @@ function standAt(target: Destination, place: number): Spot
 }
 
 // The market's counters close when the restaurant opens, with runners still on their way to them.
-function goToKitchenInstead(facts: MarketFacts, job: RunnerJob)
+function goToKitchenInstead({ restaurant }: Crew, job: RunnerJob)
 {
-    if (!facts.restaurantOpen || job.target === null || job.target === 'fishTray')
+    if (!restaurant.open || job.target === null || job.target === 'fishTray')
     {
         return;
     }
@@ -258,7 +253,7 @@ function loadFish(crew: Crew, job: RunnerJob)
 
 function moreFishIsWanted(crew: Crew, job: RunnerJob)
 {
-    if (!crew.facts.restaurantOpen)
+    if (!crew.restaurant.open)
     {
         return true;
     }
@@ -270,16 +265,16 @@ function moreFishIsWanted(crew: Crew, job: RunnerJob)
 }
 
 // The kitchen line once the restaurant is open. Until then, the open counter with the least fish.
-function pickTarget({ facts, stores }: Crew): Destination
+function pickTarget({ tills, restaurant, stores }: Crew): Destination
 {
-    if (facts.restaurantOpen)
+    if (restaurant.open)
     {
         return 'fishTray';
     }
 
-    const sledIsEmptier = !facts.counterOpen || total(stores.sled) < total(stores.counter);
+    const sledIsEmptier = !tills.counter.open || total(stores.sled) < total(stores.counter);
 
-    return facts.sledOpen && sledIsEmptier ? 'sled' : 'counter';
+    return tills.sled.open && sledIsEmptier ? 'sled' : 'counter';
 }
 
 function unloadFish(crew: Crew, { pose, job }: Runner, dt: number)
@@ -294,7 +289,7 @@ function unloadFish(crew: Crew, { pose, job }: Runner, dt: number)
         job.state = 'toPile';
     }
     // With rice waiting and no room on the tray, the rest of the fish goes back on the pile.
-    else if (crew.facts.restaurantOpen && job.wait > TRAY_STAYS_FULL && roomIn(store) <= 0 && riceIsNeeded(crew, job))
+    else if (crew.restaurant.open && job.wait > TRAY_STAYS_FULL && roomIn(store) <= 0 && riceIsNeeded(crew, job))
     {
         job.bags = -1;
         job.state = 'toPile';
@@ -405,14 +400,14 @@ function putBack(crew: Crew, job: RunnerJob, store: Entity)
     }
     else
     {
-        job.t = SECONDS_A_PIECE / paceOf(crew.facts);
+        job.t = SECONDS_A_PIECE / paceOf(crew);
         removeGoods(lastIn(job.pack)!);
     }
 }
 
 function movePiece(crew: Crew, job: RunnerJob, { from, to, toss }: { from: Entity; to: Entity; toss: Toss })
 {
-    job.t = SECONDS_A_PIECE / paceOf(crew.facts);
+    job.t = SECONDS_A_PIECE / paceOf(crew);
     moveGoods({ world: crew.world, goods: lastIn(from)!, to, toss });
 }
 
@@ -451,9 +446,9 @@ function riceRoom({ runners, stores }: Crew)
 
 function riceIsNeeded(crew: Crew, job: RunnerJob)
 {
-    const { facts, stores } = crew;
+    const { farm, restaurant, stores } = crew;
 
-    if (!facts.restaurantOpen || !facts.farmerHired || landedIn(stores.fieldStack) < SMALLEST_RICE_LOAD)
+    if (!restaurant.open || !farm.farmer || landedIn(stores.fieldStack) < SMALLEST_RICE_LOAD)
     {
         return false;
     }

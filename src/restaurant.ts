@@ -1,29 +1,23 @@
 import { Mesh, type Object3D } from 'three';
-import { kindOf, newPlate, newRice } from './items';
+import { newPlate, newRice } from './items';
 import { pile } from './stations';
-import { BAR_OUT, DESK, KITCHEN, RICE_DROP, STARTER_RICE, bar, beltSlots, desk, drawBelt, fishTray, kitchen, pads, platePrice, register, repriceSushi, ricePot, stool, sushi } from './sushiBar';
+import { BAR_OUT, DESK, KITCHEN, RICE_DROP, STARTER_RICE, bar, beltSlots, desk, drawBelt, fishTray, kitchen, pads, platePrice, register, repriceSushi, ricePot, stool } from './sushiBar';
 import { drawDiners } from './diners';
 import { addSeats as addSeatsTo } from './ecs/diners';
-import { platesOut, unpaidMeals } from './ecs/restaurant';
 import { BAR, FIRST_SEATS, MORE_SEATS, seatAtBar, SLOTS } from './ecs/restaurantPlan';
-import { addChef, addCooks, updChef, updCook } from './sushiService';
+import { addChef, addCooks, drawKitchen } from './chefs';
 import { simulation } from './simulation';
 
-export { KITCHEN, FISH_DROP, RICE_DROP, REGISTER, STARTER_RICE, sushi, beltSlots, fishTray, ricePot, servingPass, register, sushiBoost, platePrice, repriceSushi } from './sushiBar';
+export { KITCHEN, FISH_DROP, RICE_DROP, REGISTER, STARTER_RICE, beltSlots, fishTray, ricePot, servingPass, register, sushiBoost, platePrice, repriceSushi } from './sushiBar';
 
 const { restaurant } = simulation;
-
-export function cook(dt: number)
-{
-    sushi.cooks.forEach(each => updCook(each, dt));
-    sushi.chefs.forEach(chef => updChef(chef, dt));
-}
 
 export function drawRestaurant(dt: number)
 {
     if (restaurant.open)
     {
         drawBelt();
+        drawKitchen(dt);
         drawDiners(dt);
     }
 }
@@ -88,19 +82,6 @@ export function setPremium()
     restaurant.premium = true;
     repriceSushi();
 }
-
-export function withChefs()
-{
-    const parts = sushi.chefs.flatMap(chef => chef.parts);
-
-    return {
-        fishWithChefs: parts.filter(mesh2 => kindOf(mesh2) === 'fish').length,
-        riceWithChefs: parts.filter(mesh2 => kindOf(mesh2) === 'rice').length,
-    };
-}
-
-// Plates made and not eaten yet, and what diners owe for the ones they have eaten.
-export const sushiStock = () => ({ plates: platesOut(restaurant) + sushi.chefs.filter(chef => chef.plate).length, unpaid: unpaidMeals(restaurant) });
 
 export function loadPlates(count2: number)
 {

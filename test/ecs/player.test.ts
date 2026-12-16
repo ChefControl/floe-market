@@ -2,12 +2,10 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { FY } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
-import type { MarketFacts } from '../../src/ecs/runners';
 import { hopTo, type Player } from '../../src/ecs/player';
 
-const TICK                 = 1 / 60;
-const NO_CREW: MarketFacts = { restaurantOpen: false, counterOpen: false, sledOpen: false, fieldBuilt: false, farmerHired: false, trainingBoost: 1, crewBoost: 1 };
-const EAST                 = { x: 1, z: 0 };
+const TICK = 1 / 60;
+const EAST = { x: 1, z: 0 };
 
 let game: Game;
 let player: Player;
@@ -24,7 +22,7 @@ function run(seconds: number, steer: { x: number; z: number } | null = null)
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { steer: () => steer, upstairs: true, away: false, calm: false, market: () => NO_CREW });
+        game.tick(TICK, { steer: () => steer, upstairs: true, away: false, calm: false });
     }
 }
 

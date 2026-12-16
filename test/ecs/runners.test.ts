@@ -1,17 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { hireFarmer } from '../../src/ecs/farm';
 import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, roomIn, stockOf, total, type Kind } from '../../src/ecs/goods';
-import { hireRunner, type MarketFacts, type RunnerState } from '../../src/ecs/runners';
+import { hireRunner, type RunnerState } from '../../src/ecs/runners';
 import type { Entity } from '../../src/vendor/koota/index';
 
-const RESTAURANT: MarketFacts = { restaurantOpen: true, counterOpen: false, sledOpen: false, fieldBuilt: true, farmerHired: true, trainingBoost: 1, crewBoost: 1 };
-const TICK                    = 1 / 60;
+const TICK = 1 / 60;
 
 let game: Game;
 
 beforeEach(() =>
 {
     game = createGame(() => 0.5);
+    game.restaurant.open = game.farm.built = true;
+    game.tills.counter.open = false;
+    hireFarmer(game.farm);
 });
 
 afterEach(() => game.stop());
@@ -28,7 +31,7 @@ function run(seconds: number)
 {
     for (let time = 0; time < seconds; time += TICK)
     {
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: false, market: () => RESTAURANT });
+        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: false });
     }
 }
 
@@ -36,7 +39,7 @@ function runUntil(done: () => boolean)
 {
     for (let i = 0; i < 3000 && !done(); i++)
     {
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: false, market: () => RESTAURANT });
+        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: false });
     }
 
     expect(done()).toBe(true);
@@ -109,7 +112,7 @@ describe('runners', () =>
 
         for (let i = 0; i < 60; i++)
         {
-            game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: true, market: () => RESTAURANT });
+            game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: true });
         }
 
         expect({ ...pose, ...job }).toEqual(before);

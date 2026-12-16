@@ -5,14 +5,13 @@ import { addGoods, landedIn, stockOf, total, type Kind } from '../../src/ecs/goo
 import { payPart, restHands, waitToPay } from '../../src/ecs/hands';
 import { CAPACITY, COUNTER_DROP, FISH_DROP, PILE, RICE_DROP, type Spot } from '../../src/ecs/marketPlan';
 import { cashIn, payInto } from '../../src/ecs/money';
-import type { MarketFacts } from '../../src/ecs/runners';
 import type { Entity } from '../../src/vendor/koota/index';
 
-const TICK                = 1 / 60;
-const MARKET: MarketFacts = { restaurantOpen: false, counterOpen: true, sledOpen: false, fieldBuilt: false, farmerHired: false, trainingBoost: 1, crewBoost: 1 };
-const RESTAURANT          = { ...MARKET, restaurantOpen: true, counterOpen: false };
-const AWAY                = { x: -5, z: 0 };
-const TOSS                = { duration: 0.35, height: 1 };
+const TICK       = 1 / 60;
+const MARKET     = { counter: true, restaurant: false };
+const RESTAURANT = { counter: false, restaurant: true };
+const AWAY       = { x: -5, z: 0 };
+const TOSS       = { duration: 0.35, height: 1 };
 
 let game: Game;
 
@@ -31,12 +30,15 @@ function stock(into: Entity, kind: Kind, count: number)
     }
 }
 
-function standAt({ x, z }: Spot, seconds: number, market = MARKET)
+function standAt({ x, z }: Spot, seconds: number, open = MARKET)
 {
+    game.tills.counter.open = open.counter;
+    game.restaurant.open = open.restaurant;
+
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
         Object.assign(game.player, { x, z });
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: true, market: () => market });
+        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: true });
     }
 }
 
@@ -52,8 +54,8 @@ it('fills the arms from the pile a few at a time, and no further than they hold'
 it('puts fish on an open counter only, and nothing once the restaurant has taken over', () =>
 {
     stock(game.hands.arms, 'fish', 3);
-    standAt(COUNTER_DROP, 1, { ...MARKET, counterOpen: false });
-    standAt(COUNTER_DROP, 1, { ...MARKET, restaurantOpen: true });
+    standAt(COUNTER_DROP, 1, { counter: false, restaurant: false });
+    standAt(COUNTER_DROP, 1, { counter: true, restaurant: true });
     expect(landedIn(game.hands.arms)).toBe(3);
     standAt(COUNTER_DROP, 1);
     expect([landedIn(game.hands.arms), landedIn(game.stores.counter)]).toEqual([0, 3]);

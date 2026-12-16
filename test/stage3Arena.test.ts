@@ -1,3 +1,5 @@
+import { CELLAR_STAGE } from '../src/ecs/floorPlan';
+import { reviewMarket, takeIn } from '../src/ecs/takings';
 import { describe, expect, it } from 'vitest';
 import { fillStall, loadGame, overHall, RING_DONE } from './helpers';
 import { $, ring } from './stage3Ring';
@@ -575,14 +577,14 @@ describe('the buyout, and the front', () =>
     {
         const { front } = await ring();
         expect(front.tillShare()).toBe(0);
-        expect(front.toTill([30, 30])).toEqual([]);
+        expect(takeIn(front.front, [30, 30], CELLAR_STAGE)).toEqual([]);
         front.front.mode = 'trickle';
-        expect(front.toTill([30, 30])).toEqual([6, 6]);
+        expect(takeIn(front.front, [30, 30], CELLAR_STAGE)).toEqual([6, 6]);
         front.front.boughtOut = true;
-        expect(front.toTill([30, 30])).toEqual([30, 30]);
+        expect(takeIn(front.front, [30, 30], CELLAR_STAGE)).toEqual([30, 30]);
         const { reviews } = await import('../src/rating');
         const count2      = reviews.length;
-        front.frontReview(1);
+        reviewMarket(reviews, 1, CELLAR_STAGE);
         expect(reviews).toHaveLength(count2);
     });
 

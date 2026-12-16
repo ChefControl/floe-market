@@ -12,11 +12,9 @@ import { newWallet, type Wallet } from './money';
 import { newObstacles, type Obstacles } from './obstacles';
 import { newPlayer, type Player } from './player';
 import { newRestaurant, type Restaurant } from './restaurant';
-import type { Crew, MarketFacts } from './runners';
+import type { Crew } from './runners';
 import { addStores, addTills, type Stores, type Tills } from './stores';
 import { newTakings, type Takings } from './takings';
-
-export const NOTHING_OPEN: MarketFacts = { restaurantOpen: false, counterOpen: false, sledOpen: false, fieldBuilt: false, farmerHired: false, trainingBoost: 1, crewBoost: 1 };
 
 interface Base {
     // Seconds played since the game was opened.
@@ -48,14 +46,14 @@ export function newParts(luck: Luck): Parts
     const base                                 = newBase(luck);
     const { world, stores, tills, mods }       = base;
     const { reviews, takings, places, player } = base;
+    const trade                                = openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills });
+    const farm                                 = newFarm({ world, stores, mods });
+    const restaurant                           = newRestaurant({ world, luck, mods, reviews, takings, places, stores, register: tills.register, kiosk: trade.counters.takeout });
 
     return {
-        ...base,
-        trade:      openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills }),
-        fishing:    startFishing({ world, luck, mods, pile: stores.pile }),
-        farm:       newFarm({ world, stores, mods }),
-        restaurant: newRestaurant({ world, luck, mods, reviews, takings, places, register: tills.register }),
-        crew:       { world, stores, runners: [], facts: NOTHING_OPEN },
+        ...base, trade, farm, restaurant,
+        fishing: startFishing({ world, luck, mods, pile: stores.pile }),
+        crew:    { world, stores, runners: [], mods, tills, farm, restaurant },
     };
 }
 

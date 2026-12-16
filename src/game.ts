@@ -26,11 +26,11 @@ import { currentFight } from './fight';
 import { blockCellar } from './cellar';
 import { afterPickUp, afterPutDown, beforeHands, soundPocket, updPlayer } from './playerUpdate';
 import { rainIntensity, updHouse } from './rain';
-import { cook, drawRestaurant } from './restaurant';
+import { drawRestaurant } from './restaurant';
 import { drawFarm } from './rice';
 import { updRing } from './ring';
 import { updRingSound } from './ringSound';
-import { drawRunners, marketFacts } from './runner';
+import { drawRunners } from './runner';
 import { current, SEASON_INFO, updSeason } from './season';
 import { seasonSting } from './sfx';
 import { updShop } from './shop';
@@ -79,7 +79,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, afterHands: updPlayer, afterReeling, beforeRunners, cook, afterRunners, afterCustomers, afterFlights } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, afterHands: updPlayer, afterReeling, beforeRunners, afterRunners, afterCustomers, afterFlights } });
 
     function beforePlayer()
     {

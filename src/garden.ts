@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, Group, type Object3D } from 'three';
+import { BoxGeometry, CylinderGeometry, Group, type Mesh, type Object3D } from 'three';
 import { animPerson, Person } from './characters';
 import { Holder } from './holder';
 import { at, Build, detail, quietly, seasonLayer } from './kit';
@@ -184,6 +184,8 @@ export function drawGarden(dt: number)
     }
 }
 
+const shrink = (plate: Mesh) => plate.scale.setScalar(ON_TRAY);
+
 function drawWaiter({ waiter, g: person, tray: holder, board }: WaiterView, dt: number)
 {
     const carrying = holder.totalCount > 0;
@@ -191,10 +193,8 @@ function drawWaiter({ waiter, g: person, tray: holder, board }: WaiterView, dt: 
     person.rotation.y = waiter.h;
     animPerson({ person, moving: waiter.moving, dt, carrying });
 
-    for (const plate of holder.all())
-    {
-        plate.scale.setScalar(ON_TRAY);
-    }
+    holder.items.forEach(shrink);
+    holder.inbound.forEach(shrink);
 
     // the tray in both hands while it has plates on it, otherwise flat against their side
     if (carrying)

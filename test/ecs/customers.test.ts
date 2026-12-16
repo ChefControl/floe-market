@@ -7,7 +7,6 @@ import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total } from '../../src/ecs/goods';
 import { CAPACITY } from '../../src/ecs/marketPlan';
 import { cashIn } from '../../src/ecs/money';
-import { FACTS } from './delivery';
 
 const TICK    = 1 / 60;
 const AT_HOME = { x: 0, z: 0 };
@@ -37,7 +36,7 @@ function run(seconds: number, { calm = false, player = AT_HOME }: { calm?: boole
             Object.assign(game.player, player);
         }
 
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm, market: () => FACTS });
+        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm });
     }
 }
 

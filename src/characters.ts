@@ -4,9 +4,8 @@ import { pack, type Piece as KitPiece } from './kit';
 import { detailMarked, sledParts, sledQuietly } from './propsMachines';
 import { mesh, painted, scene } from './render';
 import { current, onSeason, type Season } from './season';
-import type { XZ } from './util';
 import type { Style } from './wardrobe';
-import { updWalk, type Stride } from './ecs/walk';
+import { type Stride } from './ecs/walk';
 import { NOTHING, bakes, characterMeshesState, type Look } from './characterMeshes';
 
 export { PARKAS, SUITS, type Look, shade, LIMBS, type Piece, updBakes, bakesKept } from './characterMeshes';
@@ -301,5 +300,3 @@ export function makeSled(color: number, driverColor: number, style?: Style)
 export interface Walker extends Stride {
     g: Object3D;
 }
-
-export const moveEnt = (walker: Walker, to: XZ, dt: number) => updWalk(walker, walker.g.position, to, dt);
