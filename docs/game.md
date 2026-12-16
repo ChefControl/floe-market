@@ -299,6 +299,7 @@ TypeScript + [three.js r186](https://threejs.org/), bundled with [Vite](https://
 | `npm run lint` | Lint: fails on problems the code didn't have before ([AGENTS.md](../AGENTS.md)) |
 | `npm run fix` | Tidies the layout of new files ([TASTE.md](../TASTE.md)) |
 | `npm run check` | Type-check and lint |
+| `npm run sim:speed` | How fast the whole game runs in plain Node, with nothing drawn (on a quiet machine) |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve the production build |
 | `npm test` | Unit tests with coverage (fails below the thresholds in `vite.config.ts`) |
