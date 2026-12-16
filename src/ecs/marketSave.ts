@@ -56,7 +56,7 @@ function carried(crew: Crew, kind: Kind)
     return found;
 }
 
-export type Placing = Record<keyof Stores, number>;
+export type Placing = Record<Exclude<keyof Stores, 'takeout'>, number>;
 
 // How many to put where. What doesn't fit on the fish tray goes on the pile, and rice on the field stack.
 export function placeGoods({ stores, saved, facts }: { stores: Stores; saved: SavedGoods; facts: MarketFacts }): Placing

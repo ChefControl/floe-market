@@ -145,8 +145,8 @@ describe('the crowd', () =>
             game.run(0.05);
         }
 
-        const { Person, SUITS } = await characters();
-        const { DRESSES }       = await wardrobe();
+        const { SUITS }   = await characters();
+        const { DRESSES } = await wardrobe();
         expect(new Set(sushi.diners.map(diner => diner.g.style.woman)).size).toBe(2);
 
         for (const diner of sushi.diners)
@@ -155,9 +155,9 @@ describe('the crowd', () =>
         }
 
         const { TAKEOUT } = game.counters;
-        game.runUntil(() => TAKEOUT.queue.length > 0, 60);
+        game.runUntil(() => TAKEOUT.trading.queue.length > 0, 60);
         // the driver's mixed from the crowd too (nobody plain is exactly 1 tall)
-        const driver = TAKEOUT.queue[0].g.children.find((object): object is InstanceType<typeof Person> => object instanceof Person)!;
+        const driver = game.counters.viewOf(TAKEOUT.trading.queue[0]).driver!;
         expect(driver.style.height).not.toBe(1);
         expect(new Set(sushi.diners.map(diner2 => diner2.g.style.skin)).size).toBeGreaterThan(1);
     });

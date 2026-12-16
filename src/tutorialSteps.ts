@@ -20,6 +20,7 @@ import { tiles } from './upgradeTiles';
 import { FY } from './util';
 import { wallet } from './wallet';
 import { CHEER, COMPLETE_COUNT, GLANCE, LESSONS, PREP, READ, SETTLE, at, atPot, boughtBelow, bowling, cardUp, cheapest, cookKey, cost, down, due, firstLocked, from, gongReady, harpoon, hold, holding, learn, learnt, lesson, live, loop, played, prepping, reached, readyOf, served, target, tileGoal, tutorialTasksState, type Lesson, type Spot, type Step } from './tutorialTasks';
+import { total } from './ecs/goods';
 
 let cash0 = 0;
 export type PrepLine = typeof PREP[number];
@@ -40,7 +41,7 @@ const STEPS: Step[]   = [
     },
     {
         id:    'sell', after: 'pick', at:    () => at(C1.dropPos!, 1), say:   () => ['Drop them on the counter', 'Customers buy fish here'],
-        done:  () => C1.stock.totalCount > 0 || C1.queue.some(customer => customer.hands.totalCount > 0), known: played,
+        done:  () => C1.stock.totalCount > 0 || C1.trading.queue.some(customer => total(customer.hands) > 0), known: played,
     },
     {
         id:    'cash', after: 'sell', at:    () => (C1.cash.totalCount ? at(C1.cashPos, 1.5) : null), say:   () => ['Collect the cash', 'Walk over it'],

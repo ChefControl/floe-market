@@ -79,8 +79,8 @@ function counter(shop: Counter)
     return {
         stock:     goods(shop.stock),
         cash:      goods(shop.cash),
-        timers:    [shop.spawnT, shop.passT, shop.serveT],
-        customers: shop.queue.map(customer => [...place(customer), customer.want, customer.got, customer.wait, customer.held]),
+        timers:    [shop.trading.spawnT, shop.trading.passT, shop.trading.serveT],
+        customers: shop.trading.queue.map(customer => [customer.x, 0, customer.z, customer.h, customer.want, customer.got, customer.wait, customer.held]),
     };
 }
 

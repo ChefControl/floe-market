@@ -30,7 +30,7 @@ describe('three runners and the player emptying the pile', () =>
         const game           = await loadGame({ ...SAVED, c1c: CASH, tiles: bought('runner', 'runner2', 'runner3', 'sled') });
         const { simulation } = await import('../../src/simulation');
         const { C1, SLED }   = game.counters;
-        C1.spawnT = SLED.spawnT = Infinity;
+        C1.trading.spawnT = SLED.trading.spawnT = Infinity;
         expect(game.runner.marketFacts()).toEqual(FACTS);
 
         const inBrowser = watchDelivery(simulation, dt => game.game.tick(dt));

@@ -3,6 +3,10 @@ import { createWorld, type World } from '../vendor/koota/index';
 import { moveFlights, prepareGoods } from './goods';
 import { collectCash, newHands, pickUp, pocketCash, putDown, settleHands, startHands, type Hands } from './hands';
 import { newWallet, type Wallet } from './money';
+import { openTrade, runTrade, type Trade } from './customers';
+import { newMods, type Mods } from './economy';
+import type { Luck } from './luck';
+import { newTakings, updTakings, type Takings } from './takings';
 import { newPlaces, type Places } from './floorPlan';
 import type { Spot } from './marketPlan';
 import { newObstacles, type Obstacles } from './obstacles';
@@ -15,23 +19,28 @@ type Step = (dt: number) => void;
 
 // What the browser still works out for itself, in the gaps between the steps that have moved here. Node has none of it.
 export interface LegacySteps {
-    beforePlayer:  Step;
-    beforeHands:   Step;
-    afterPickUp:   Step;
-    afterPutDown:  Step;
-    beforeRunners: Step;
-    afterRunners:  Step;
-    afterFlights:  (dt: number, landed: readonly Entity[]) => void;
+    beforePlayer:   Step;
+    beforeHands:    Step;
+    afterPickUp:    Step;
+    afterPutDown:   Step;
+    beforeRunners:  Step;
+    afterRunners:   Step;
+    afterCustomers: Step;
+    afterFlights:   (dt: number, landed: readonly Entity[]) => void;
 }
 
 export interface TickInput {
     // Which way the player is pressed to go, asked for when their turn comes.
-    steer:     () => Spot | null;
-    // False while a scene plays, and while the player is down in the cellar.
-    crewWorks: boolean;
+    steer:    () => Spot | null;
+    // Whether the market is played out: not while the player is down in the cellar.
+    upstairs: boolean;
+    // In the cellar with no show on: the market earns what it usually does.
+    away:     boolean;
+    // A scene is playing. Nobody works, and nobody new comes.
+    calm:     boolean;
     // Asked for when the runners' turn comes: the steps before them may just have bought something.
-    market:    () => MarketFacts;
-    legacy?:   LegacySteps;
+    market:   () => MarketFacts;
+    legacy?:  LegacySteps;
 }
 
 export interface Game {
@@ -40,6 +49,10 @@ export interface Game {
     tills:     Tills;
     wallet:    Wallet;
     hands:     Hands;
+    mods:      Mods;
+    reviews:   number[];
+    takings:   Takings;
+    trade:     Trade;
     crew:      Crew;
     places:    Places;
     player:    Player;
@@ -50,36 +63,48 @@ export interface Game {
 
 const NOTHING_OPEN: MarketFacts = { restaurantOpen: false, counterOpen: false, sledOpen: false, fieldBuilt: false, farmerHired: false, trainingBoost: 1, crewBoost: 1 };
 
-export function createGame(): Game
+export function createGame(luck: Luck): Game
 {
     const world = createWorld();
     prepareGoods(world);
-    const stores     = addStores(world);
-    const tills      = addTills(world);
-    const wallet     = newWallet();
-    const hands      = newHands(world);
-    const places     = newPlaces();
-    const obstacles  = newObstacles();
-    const player     = newPlayer();
-    const crew: Crew = { world, stores, runners: [], facts: NOTHING_OPEN };
+    const stores            = addStores(world);
+    const tills             = addTills(world);
+    const wallet            = newWallet();
+    const hands             = newHands(world);
+    const places            = newPlaces();
+    const obstacles         = newObstacles();
+    const mods              = newMods();
+    const takings           = newTakings();
+    const reviews: number[] = [];
+    const player            = newPlayer();
+    const trade             = openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills });
+    const crew: Crew        = { world, stores, runners: [], facts: NOTHING_OPEN };
 
-    return { world, stores, tills, wallet, hands, crew, places, player, obstacles, tick, stop: () => world.destroy() };
+    return { world, mods, reviews, takings, trade, stores, tills, wallet, hands, crew, places, player, obstacles, tick, stop: () => world.destroy() };
 
-    function tick(dt: number, { steer, crewWorks, market, legacy }: TickInput)
+    function tick(dt: number, { steer, upstairs, away, calm, market, legacy }: TickInput)
     {
         startHands(hands);
+        updTakings(takings, { away, stage: places.stage.n, wallet }, dt);
         legacy?.beforePlayer(dt);
         movePlayer(player, { steer: steer(), surroundings: { places, obstacles } }, dt);
         workHands(dt, { market, legacy });
         legacy?.beforeRunners(dt);
 
-        if (crewWorks)
+        if (upstairs && !calm)
         {
             crew.facts = market();
             moveRunners(crew, dt);
         }
 
         legacy?.afterRunners(dt);
+
+        if (upstairs)
+        {
+            runTrade(trade, calm, dt);
+        }
+
+        legacy?.afterCustomers(dt);
         const landed = moveFlights(world, dt);
         pocketCash(hands, wallet);
         legacy?.afterFlights(dt, landed);

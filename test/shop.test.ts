@@ -103,11 +103,11 @@ describe('the upgrade square', () =>
 
         expect(game.shop.buyMod('marketing')).toBe(false);
         expect(elementById('toast').textContent).toBe('Marketing: TV ad');
-        C1.patience = 1e9;
-        game.runUntil(() => C1.queue.length === 14, 40);
+        C1.trading.plan.patience = 1e9;
+        game.runUntil(() => C1.trading.queue.length === 14, 40);
         // the long queue turns the corner rather than running out across the road
-        game.runUntil(() => C1.queue.every(customer => customer.arrived), 20);
-        expect(Math.max(...C1.queue.map(customer => customer.g.position.x))).toBeLessThan(8);
+        game.runUntil(() => C1.trading.queue.every(customer => customer.arrived), 20);
+        expect(Math.max(...C1.trading.queue.map(customer => customer.x))).toBeLessThan(8);
     });
 
     it('crew training makes fishing and chopping faster', async () =>

@@ -8,7 +8,7 @@ const KEY               = 'floe-market-v1';
 async function carrying()
 {
     const game = await loadGame(SAVE);
-    game.counters.C1.spawnT = Infinity;
+    game.counters.C1.trading.spawnT = Infinity;
     const [runner] = game.runner.runners;
     game.runUntil(() => runner.back.items.length === 3 && runner.back.incoming > 0);
 

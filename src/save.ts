@@ -10,7 +10,7 @@ import { front } from './front';
 import { loadOffer, offer } from './offer';
 import { filletsInProgress } from './fishing';
 import { waiterPlates } from './garden';
-import { lastIn } from './ecs/goods';
+import { lastIn, total } from './ecs/goods';
 import { placeGoods, saveGoods, type SavedGoods, CELLAR_GOODS, saveHands, saveMoney, type Carried } from './ecs/marketSave';
 import { addValue } from './ecs/money';
 import type { Holder } from './holder';
@@ -258,7 +258,7 @@ function requestPersistentStorage()
 }
 
 // ---------- save / load ----------
-const withCustomers = (counter: Counter) => counter.queue.reduce((total, customer) => total + customer.hands.totalCount, 0);
+const withCustomers = (counter: Counter) => counter.trading.queue.reduce((sum, customer) => sum + total(customer.hands), 0);
 
 const savedGoods = () => saveGoods({
     crew:      simulation.crew,

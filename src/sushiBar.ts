@@ -206,7 +206,7 @@ export const platePrice = () => priced(SUSHI_PRICE.plate, sushiBoost());
 
 export const repriceSushi = () =>
 {
-    TAKEOUT.price = priced(SUSHI_PRICE.box, sushiBoost());
+    TAKEOUT.price = priced(TAKEOUT.trading.plan.price, sushiBoost());
 };
 
 export const slotAt = (other: number) => (((other - sushi.offset) % SLOTS) + SLOTS) % SLOTS;

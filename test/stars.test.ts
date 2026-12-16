@@ -64,24 +64,24 @@ describe('patience', () =>
     {
         const game     = await sledWindow(0);
         const { SLED } = game.counters;
-        game.runUntil(() => SLED.queue[0]?.arrived === true);
-        const customer = SLED.queue[0];
-        const first    = customer.drawn;
+        game.runUntil(() => SLED.trading.queue[0]?.arrived === true);
+        const view  = game.counters.viewOf(SLED.trading.queue[0]);
+        const first = view.drawn;
         game.run(5);
-        expect(customer.drawn).toBeLessThan(first);
+        expect(view.drawn).toBeLessThan(first);
     });
 
     it('a customer who waits too long gives up, pays for what they got and leaves 1★', async () =>
     {
         const game     = await sledWindow(1);
         const { SLED } = game.counters;
-        SLED.patience = 3;
-        game.runUntil(() => SLED.queue.length > 0);
-        const customer = SLED.queue[0];
+        SLED.trading.plan.patience = 3;
+        game.runUntil(() => SLED.trading.queue.length > 0);
+        const customer = SLED.trading.queue[0];
         game.runUntil(() => game.rating.reviews.length > 0, 10);
         expect(game.rating.reviews[0]).toBe(1);
         expect(customer.got).toBe(1);
-        expect(SLED.queue).not.toContain(customer);
+        expect(SLED.trading.queue).not.toContain(customer);
         game.runUntil(() => SLED.cash.items.length > 0);
         expect(game.cashAt(SLED)).toBe(SLED.price);
         // later customers got nothing, so they leave without paying
@@ -94,15 +94,15 @@ describe('patience', () =>
     {
         const game     = await sledWindow(0);
         const { SLED } = game.counters;
-        SLED.patience = 4;
-        game.runUntil(() => SLED.queue.length > 0);
-        SLED.queue[0].wait = -100; // the front customer never runs out
-        game.runUntil(() => SLED.queue[1]?.queued === true);
-        const back = SLED.queue[1];
+        SLED.trading.plan.patience = 4;
+        game.runUntil(() => SLED.trading.queue.length > 0);
+        SLED.trading.queue[0].wait = -100; // the front customer never runs out
+        game.runUntil(() => SLED.trading.queue[1]?.queued === true);
+        const back = game.counters.viewOf(SLED.trading.queue[1]);
         game.runUntil(() => back.mood.visible, 5);
         const meh = back.mood.material;
         game.runUntil(() => back.mood.material !== meh, 5);
-        expect(SLED.queue[0].mood.visible).toBe(false);
+        expect(game.counters.viewOf(SLED.trading.queue[0]).mood.visible).toBe(false);
     });
 });
 

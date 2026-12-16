@@ -69,7 +69,7 @@ describe('no way to get stuck', () =>
         const game        = await loadGame({ tiles: bought('sushi', 'kiosk', 'chef'), fish: 20, rice: 20 });
         const { TAKEOUT } = game.counters;
         const { sushi }   = game.restaurant;
-        TAKEOUT.maxQ = 0;
+        TAKEOUT.trading.plan.maxQueue = 0;
         sushi.spawnT = Infinity;
         game.run(30);
         expect(TAKEOUT.stock.totalCount).toBe(4);

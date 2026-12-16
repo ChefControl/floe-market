@@ -3,9 +3,8 @@ import { hushWorld, updAudio } from './audio';
 import { updCasino } from './casino';
 import { showing, updCookButton, updShow } from './chanko';
 import { updBakes } from './characters';
-import { calm, COUNTERS, postCustomers, updCounter, updLeaving } from './counters';
+import { drawCustomers } from './counters';
 import { updFarm } from './farm';
-import { updTills } from './front';
 import { updFx } from './fx';
 import { updGarden } from './garden';
 import { headless } from './headless';
@@ -83,12 +82,10 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { crewWorks, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforeRunners, afterRunners, afterFlights } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforeRunners, afterRunners, afterCustomers, afterFlights } });
 
     function beforePlayer()
     {
-        updTills({ dt, away });
-
         if (coin)
         {
             updCoin(dt);
@@ -123,8 +120,6 @@ function advanceGame(dt: number)
             workAfterRunners();
         }
 
-        calm.on = held;
-        serveCustomers();
     }
 
     function afterFlights(_: number, landed: readonly Entity[])
@@ -201,13 +196,11 @@ function advanceGame(dt: number)
         }
     }
 
-    function serveCustomers()
+    function afterCustomers()
     {
         if (world)
         {
-            COUNTERS.forEach(counter => updCounter(counter, dt));
-            updLeaving(dt);
-            postCustomers(dt);
+            drawCustomers(dt);
         }
 
         updStars();

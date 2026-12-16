@@ -65,7 +65,7 @@ describe('stations', () =>
     {
         const game   = await loadGame({ back: 5, c1c: 20 });
         const { C1 } = game.counters;
-        C1.maxQ = 0;
+        C1.trading.plan.maxQueue = 0;
         game.placePlayer(C1.dropPos!.x, C1.dropPos!.z);
         game.run(1);
         expect(C1.stock.items).toHaveLength(5);

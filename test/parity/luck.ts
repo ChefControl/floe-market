@@ -3,8 +3,7 @@ import { seeded } from '../setup';
 
 const WHILE_LOADING = 0.37;
 
-// three.js gives every object, shape and material an id made of random numbers. They get luck of their own here: otherwise
-// moving a rule out of a model, which makes one object fewer, would change everything drawn after it.
+// three.js draws random numbers for every object's id. With one object fewer, all luck after it would change.
 const MAKES_IDS = 'generateUUID';
 
 // Above callerOfRandom, the mock and the spy around it.

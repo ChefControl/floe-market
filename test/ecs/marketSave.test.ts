@@ -11,7 +11,7 @@ let game: Game;
 
 beforeEach(() =>
 {
-    game = createGame();
+    game = createGame(() => 0.5);
 });
 
 afterEach(() => game.stop());
