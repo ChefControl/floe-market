@@ -99,7 +99,7 @@ describe('presents for her', () =>
         };
 
         const before = geos();
-        presents.given += 3;
+        (await import('../src/ecs/presents')).leavePresents(g.simulation, presents.given + 3);
         (await import('../src/presents')).showPresents();
         expect(presents.given).toBe(2003);
         const after = geos();
