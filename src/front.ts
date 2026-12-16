@@ -1,7 +1,6 @@
 // The takings of the game being played (src/ecs/takings.ts), for the parts that haven't moved to src/ecs.
 import * as rules from './ecs/takings';
 import { stage } from './layout';
-import { reviews } from './rating';
 import { simulation } from './simulation';
 
 export { TRICKLE } from './ecs/takings';
