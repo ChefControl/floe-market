@@ -1,3 +1,4 @@
+import { between, wholeBetween } from './ecs/luck';
 import { Vector3 } from 'three';
 import { FY } from './ecs/floorPlan';
 import type { Spot } from './ecs/marketPlan';
@@ -10,8 +11,8 @@ const WHOLE_UNIT_THRESHOLD   = 100;
 
 export type XZ = Spot;
 
-export const rand  = (first: number, second: number) => first + Math.random() * (second - first);
-export const randi = (first: number, second: number) => Math.floor(rand(first, second + 1));
+export const rand  = (first: number, second: number) => between(Math.random, first, second);
+export const randi = (first: number, second: number) => wholeBetween(Math.random, first, second);
 export const pick  = <Item>(items: readonly Item[]): Item => items[Math.floor(Math.random() * items.length)];
 const vector       = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export const UP    = vector(0, 1, 0);

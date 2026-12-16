@@ -5,7 +5,7 @@ import { drawBubble, moodMat, newMoodSprite, patienceStep } from './bubble';
 import { animPerson, makeSled, PARKAS, Person } from './characters';
 import { COUNTERS, type Counter } from './counterService';
 import { closeCounters, type Counter as Trading, type Customer, type Payment } from './ecs/customers';
-import { howFarOut, SEAT_Z, type GettingOut } from './ecs/traffic';
+import { howFarOut, SEAT_Z, SHOVE_AT, type GettingOut } from './ecs/traffic';
 import { glint } from './fx';
 import { carrySlot, Holder } from './holder';
 import { groundY } from './layout';
@@ -29,8 +29,6 @@ const ANGRY_AT  = 0.25;
 const HELD_UP_AFTER = 1.2;
 const FUMING_AFTER  = 2.5;
 
-const SHOVE_SECONDS = 0.2;
-
 export interface CustomerView {
     customer: Customer;
     counter:  Counter;
@@ -43,7 +41,8 @@ export interface CustomerView {
     mood:     Sprite;
     // The one in the sled, who may get out.
     driver:   Person | null;
-    outside:  boolean;
+    // What they were doing out there when last drawn.
+    step:     GettingOut['step'] | null;
 }
 
 const { trade } = simulation;
@@ -96,7 +95,7 @@ function newView(customer: Customer, counter: Counter): CustomerView
     group.add(bubble, mood);
     const hands = new Holder(drives ? i => onBackSeat(customer, i) : i => carrySlot(group, customer.h, i), customer.hands);
 
-    return { customer, counter, g: group, hands, bubble, paper, drawn: -1, mood, driver: drives ? driverOf(group) : null, outside: false };
+    return { customer, counter, g: group, hands, bubble, paper, drawn: -1, mood, driver: drives ? driverOf(group) : null, step: null };
 }
 
 const moodHeight = ({ drives }: Customer) => (drives ? 1.75 : 1.55);
@@ -233,15 +232,15 @@ function drawDriver(view: CustomerView, driver: Person, dt: number)
 
     if (out)
     {
-        view.outside = true;
         drawOutside(view, driver, out);
-        moveLimbs(driver, out, dt);
+        updLimbs(view, driver, out, dt);
     }
-    else if (view.outside)
+    else if (view.step)
     {
-        view.outside = false;
         sitDown(view, driver);
     }
+
+    view.step = out && out.step;
 }
 
 // Somewhere beside their sled, measured from it because they're part of its model.
@@ -259,16 +258,17 @@ function drawOutside({ customer, g: group, mood }: CustomerView, driver: Person,
     mood.position.set(driver.position.x, driver.position.y + 1.55 * driver.style.height, driver.position.z);
 }
 
-function moveLimbs(driver: Person, { step, t: seconds, moving }: GettingOut, dt: number)
+function updLimbs({ step: last }: CustomerView, driver: Person, { step, t: seconds, moving }: GettingOut, dt: number)
 {
-    if (step === 'walk' || step === 'back')
+    if (last === 'walk' || last === 'back')
     {
+        // once more as they stop, which puts their legs straight
         animPerson({ person: driver, moving, dt, carrying: false });
     }
     else if (step === 'shove')
     {
         // arms back, then out
-        const share = seconds / SHOVE_SECONDS;
+        const share = seconds / SHOVE_AT;
         driver.arms[0].rotation.x = driver.arms[1].rotation.x = share < 1 ? 0.5 * share : -1.6;
     }
 }
