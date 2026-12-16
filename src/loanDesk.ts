@@ -1,18 +1,18 @@
-import { boothPad } from './casinoKit';
+import { gamePad } from './casinoKit';
 import { CY } from './cellar';
 import { BOOTH_PADS, DESKS } from './ecs/cellarPlan';
 import { apart, dice } from './kit';
 import { CHIP } from './fight';
-import { CELLAR_STAGE, found, inUndertow, level, stage } from './layout';
-import { met } from './meet';
-import { borrow, canBorrow, freezeLimit, INTEREST, LOAN_FLOOR, LOAN_STEP, maxLoan, owed, owedAtFirst, payBack, repay } from './loan';
+import { CELLAR_STAGE, stage } from './layout';
+import { borrow, canRepay, INTEREST, LOAN_FLOOR, LOAN_STEP, maxLoan, owed, owedAtFirst, payBack, repay } from './loan';
+import { simulation } from './simulation';
 import { LOAN_SHARE } from './ecs/chips';
 import { player } from './player';
 import { coin } from './sfx';
 import { popText } from './ui';
 import { state } from './uiKit';
 import { V } from './util';
-import { addMoney, wallet } from './wallet';
+import { wallet } from './wallet';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('loans');
@@ -46,7 +46,7 @@ function refresh()
 
     borrowBtn.textContent = `Borrow ${fmt(wanted())} · Return ${fmt(payBack(wanted()))}`;
     repayBtn.textContent = `Pay off ${fmt(owed())}`;
-    state(repayBtn, wallet.money < owed() * CHIP - 1e-6 ? 'broke' : 'ok');
+    state(repayBtn, canRepay() ? 'ok' : 'broke');
     msg.textContent = `${CUT} of your sales till it's paid`;
 }
 
@@ -54,13 +54,13 @@ amount.addEventListener('input', () => refresh());
 
 export function takeLoan(count = wanted())
 {
-    if (!canBorrow(count))
+    const lent = borrow(count);
+
+    if (!lent)
     {
         return false;
     }
 
-    const lent = borrow(count);
-    addMoney(lent * CHIP);
     coin();
     popText(`+${fmt(lent)}`, { x: DESKS.harry.x, y: CY + 1.4, z: DESKS.harry.z });
     say('Pleasure doing business, kid.');
@@ -71,14 +71,11 @@ export function takeLoan(count = wanted())
 
 export function payLoan()
 {
-    const paid = repay(wallet.money / CHIP);
-
-    if (!paid)
+    if (!repay())
     {
         return false;
     }
 
-    wallet.money -= paid * CHIP;
     coin();
     say('Paid in full. Always a pleasure.');
     refresh();
@@ -103,24 +100,19 @@ export const ABOUT = [
     'No deadline. Pay it off any time.',
 ];
 
-const harry2 = DESKS.harry;
+const harry2          = DESKS.harry;
+const { harry: seat } = simulation.club.seats;
 // (built with dice of its own, so the game's luck, which three.js draws on to name what it makes, is where it was)
-const pad = apart(() => boothPad({ at:   BOOTH_PADS.harry, icon: '💰', panel, game: {
-    opened()
-    {
-        refresh();
-    },
-    closed()
-    {},
+const pad = apart(() => gamePad({ seat, at:   BOOTH_PADS.harry, icon: '💰', panel, game: {
+    opened: refresh,
     greet()
     {},
-    live: () => false,
     say:  text => say(text),
     away: '',
     info: { who: 'Hammerhead Harry', lines: ABOUT },
 }, view: {
     at: V(harry2.x - 0.35, CY + 1.05, harry2.z), from: V(0.75, 0.6, 0).normalize(), wide: 1.7, tall: 1.2,
-}, here: () => level.down && found.den && met('harry') }), dice(0x4A221));
+} }), dice(0x4A221));
 
 pad.enable();
 pad.mark.removeFromParent();
@@ -133,20 +125,10 @@ const iouBar  = elementById('iouBar');
 
 let shown      = '';
 let shownPanel = '';
-let inside     = false;
 let wasOwed    = 0;
 
-export function updLoans(dt: number)
+export function updLoans()
 {
-    const inNow = level.down && found.den && inUndertow(player.g.position);
-
-    if (inNow && !inside)
-    {
-        freezeLimit();
-    }
-
-    inside = inNow;
-
     advanceOut();
 
     if (wasOwed > 0 && owed() <= 0 && stage.n === CELLAR_STAGE)
@@ -159,7 +141,7 @@ export function updLoans(dt: number)
 
     function advanceOut()
     {
-        if (pad.upd(dt) && !panel.hidden)
+        if (seat.taken && !panel.hidden)
         {
             // (what's owed goes down as he takes his share, and the wallet changes as the stall sells)
             const key = `${maxLoan()}|${Math.ceil(owed())}|${Math.floor(wallet.money / CHIP)}`;

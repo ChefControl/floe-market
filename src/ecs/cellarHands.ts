@@ -85,7 +85,7 @@ function fetchRaw(cellar: Cellar)
 }
 
 // With what's still flying into their arms.
-function countCarried(arms: Entity, kind: Kind)
+export function countCarried(arms: Entity, kind: Kind)
 {
     const { landed, inbound } = stockOf(arms);
     let count                 = 0;

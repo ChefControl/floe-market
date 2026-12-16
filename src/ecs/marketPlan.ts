@@ -48,3 +48,7 @@ export const stackStand = (place: number): Spot => ({ x: STACK_STAND.x, z: STACK
 // Seconds between diners at an ordinary time, and the plates a bag of rice makes.
 export const SPAWN_EVERY    = 3.5;
 export const PLATES_PER_BAG = 2;
+
+// The squares where levels are bought, in the market and in the restaurant.
+export const MARKET_SQUARE = { x: 0.9, z: 5.4 };
+export const SUSHI_SQUARE  = { x: -3.6, z: 5.0 };

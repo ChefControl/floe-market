@@ -1,4 +1,5 @@
-import { boss, cellar, CY, OFFICE, swimTank } from './cellar';
+import { boss, cellar, CY, swimTank } from './cellar';
+import { DESK_PAD } from './ecs/cellarPlan';
 import { decal, drawPad } from './decals';
 import { currentFight, nextBoss } from './fight';
 import { level } from './layout';
@@ -6,8 +7,7 @@ import { player } from './player';
 import { bubble } from './speech';
 import { d2xz } from './util';
 
-export const DESK_PAD = { x: OFFICE.x, z: OFFICE.z + 2.35, r: 0.8 };
-const mark            = decal(1.3, (context, width, height) => drawPad({ context, width, height, icon: '💬' }));
+const mark = decal(1.3, (context, width, height) => drawPad({ context, width, height, icon: '💬' }));
 mark.mesh.position.set(DESK_PAD.x, CY + 0.035, DESK_PAD.z);
 cellar.add(mark.mesh);
 

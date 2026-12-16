@@ -63,11 +63,11 @@ export interface Upgrades {
     watch:      UpgradeWatch;
 }
 
-export function newUpgrades(parts: Pick<Upgrades, 'places' | 'reviews' | 'show' | 'cellar'>): Upgrades
+export function newUpgrades(parts: Pick<Upgrades, 'places' | 'reviews' | 'show' | 'cellar' | 'offerTaken'>): Upgrades
 {
     return {
-        ...parts, all:        UPGRADES.map(startOf), lying:      [], under:      null, known:      null, stars:      -1,
-        offerTaken: () => false, watch:      {},
+        ...parts, all:   UPGRADES.map(startOf), lying: [], under: null, known: null, stars: -1,
+        watch: {},
     };
 }
 

@@ -612,11 +612,12 @@ describe("Mr. Fugu's office", () =>
     {
         const { g, F, at } = await ring();
         const office       = await import('../src/office');
+        const { DESK_PAD } = await import('../src/ecs/cellarPlan');
         const lines        = office.fuguLines();
         expect(lines[0]).toContain('30% of every bowl');
         expect(lines.join(' ')).toContain('Hakkaku');
         expect(office.fuguSays()).toBe('');
-        at(office.DESK_PAD);
+        at(DESK_PAD);
         g.run(0.2);
         expect(office.fuguSays()).toBe(lines[0]);
         // (his mouth going as he says it, and shut once it's said)
@@ -625,9 +626,9 @@ describe("Mr. Fugu's office", () =>
         // standing there, he doesn't repeat himself; off and back on, the next line
         g.run(1);
         expect(office.fuguSays()).toBe(lines[0]);
-        at({ x: office.DESK_PAD.x, z: office.DESK_PAD.z + 2 });
+        at({ x: DESK_PAD.x, z: DESK_PAD.z + 2 });
         g.run(0.2);
-        at(office.DESK_PAD);
+        at(DESK_PAD);
         g.run(0.2);
         expect(office.fuguSays()).toBe(lines[1]);
         // and the bubble goes after a while

@@ -2,6 +2,9 @@
 import { createWorld, type World } from '../vendor/koota/index';
 import { newCasino, type Casino } from './casino';
 import { newCellar, type Cellar } from './cellar';
+import { newClubTables, type ClubTables } from './clubTables';
+import { newClubWay, type ClubWay } from './clubWay';
+import { newCooking, type Cooking } from './cooking';
 import { openTrade, type Trade } from './customers';
 import { newMods, type Mods } from './economy';
 import { newFarm, type Farm } from './farm';
@@ -10,9 +13,11 @@ import { newPlaces, type Places } from './floorPlan';
 import { prepareGoods } from './goods';
 import { newHands, type Hands } from './hands';
 import { newLadder, type Ladder } from './ladder';
+import { newLessons, type Lessons } from './lessons';
 import type { Luck } from './luck';
 import { newWallet, type Wallet } from './money';
 import { newObstacles, type Obstacles } from './obstacles';
+import { isTaken, newOffer, type Offer } from './offer';
 import { newPlayer, type Player } from './player';
 import { newPresents, type Presents } from './presents';
 import { newRestaurant, type Restaurant } from './restaurant';
@@ -48,7 +53,12 @@ export interface Parts extends Base {
     show:       StageShow;
     casino:     Casino;
     cellar:     Cellar;
+    cooking:    Cooking;
+    clubWay:    ClubWay;
+    club:       ClubTables;
     ladder:     Ladder;
+    offer:      Offer;
+    lessons:    Lessons;
     upgrades:   Upgrades;
     presents:   Presents;
 }
@@ -63,12 +73,17 @@ export function newParts(luck: Luck): Parts
     const restaurant                           = newRestaurant({ world, luck, mods, reviews, takings, places, stores, register: tills.register, kiosk: trade.counters.takeout });
 
     const show   = newShow();
+    const offer  = newOffer();
     const cellar = newCellar(base);
 
     return {
-        ...base, trade, farm, restaurant, show, cellar,
+        ...base, trade, farm, restaurant, show, cellar, offer,
+        cooking:  newCooking(luck, cellar),
+        clubWay:  newClubWay(),
+        club:     newClubTables(cellar, luck),
+        lessons:  newLessons(),
         ladder:   newLadder(),
-        upgrades: newUpgrades({ places, reviews, show, cellar }),
+        upgrades: newUpgrades({ places, reviews, show, cellar, offerTaken: () => isTaken(offer) }),
         presents: newPresents(),
         casino:   newCasino({ luck, places, player, wallet: base.wallet }),
         fishing:  startFishing({ world, luck, mods, pile: stores.pile }),

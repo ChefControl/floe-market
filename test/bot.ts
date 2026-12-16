@@ -1,6 +1,7 @@
 import { cellarRules } from './cellarRules';
 import { FIELD_STACK } from '../src/ecs/marketPlan';
 import type { loadGame } from './helpers';
+import { holdStake } from '../src/ecs/loan';
 
 type Game = Awaited<ReturnType<typeof loadGame>>;
 
@@ -781,7 +782,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
         const loan2 = ring!.loan;
         const short = way.cost - model;
-        const max   = way.ups.length && fight2.beaten >= 2 && loan2.owed() <= 0 && short > 0 ? loan2.freezeLimit() : 0;
+        holdStake(game2.simulation.club.stake, fight2);
+        const max = way.ups.length && fight2.beaten >= 2 && loan2.owed() <= 0 && short > 0 ? loan2.maxLoan() : 0;
 
         if (short <= max)
         {

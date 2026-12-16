@@ -69,7 +69,7 @@ describe('the Undertow', () =>
     {
         const { g, plan, fight, cellar, at, F } = await ring({ ring: { beaten: 1, lines: { mush: { n: 1 } } } });
         const southDoor                         = await import('../src/southDoor');
-        const { DESK_PAD }                      = await import('../src/office');
+        const { DESK_PAD }                      = await import('../src/ecs/cellarPlan');
         const { fogLeft }                       = await import('../src/clubFog');
         at(plan.GONG_PAD);
         g.run(0.1);
@@ -498,7 +498,7 @@ describe('the Undertow', () =>
         g.play();
         expect(elementById('monte').hidden).toBe(false);
         // his limit's the next boss's stake (Dobu's 🐡 70), and he'll play 3 rounds; the chips over it aren't on his table
-        expect((await import('../src/stake')).heldStake()).toBe(70);
+        expect((await import('../src/loan')).heldStake()).toBe(70);
         expect(monteTable.monteMsg()).toContain('limit 🐡 70');
         expect(monteTable.monteMsg()).toContain('3 rounds left');
         const chip = (i: number) => elementById('monte').querySelector<HTMLButtonElement>(`[data-stake="${i}"]`)!;
@@ -663,7 +663,7 @@ describe('the Undertow', () =>
         expect(max).toBe(350);
         // ...and held while you're in, whatever happens in the arena meanwhile
         fight.currentFight().beaten++;
-        expect((await import('../src/stake')).stakeNow()).toBe(300);
+        expect(fight.nextBoss()!.stake).toBe(300);
         at(plan.BOOTH_PADS.harry);
         g.run(0.2);
         expect(Lo.maxLoan()).toBe(max);

@@ -4,16 +4,22 @@ import { runCasino } from './casino';
 import { workBelow } from './cellarHands';
 import { runCellar } from './cellarTurn';
 import { scoopChips } from './chips';
+import { runClubTables } from './clubTables';
+import { callForBook, meetHosts, runClubWay } from './clubWay';
+import { runCooking } from './cooking';
 import { runTrade } from './customers';
 import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
 import { moveFlights } from './goods';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
 import { moveLadder } from './ladder';
+import { CELLAR_STAGE } from './floorPlan';
+import { runLessons } from './lessons';
 import type { Luck } from './luck';
 import type { Spot } from './marketPlan';
 import { newParts, type Parts } from './parts';
 import { startSlicing } from './kitchen';
+import { runOffer } from './offer';
 import { movePlayer } from './player';
 import { movePorter } from './porter';
 import { lookUnderfoot, payUnderfoot } from './purchase';
@@ -27,6 +33,8 @@ type Step = (dt: number) => void;
 
 // What the browser still works out for itself, in the gaps between the steps that have moved here. Node has none of it.
 export interface LegacySteps {
+    beforeCooking:  Step;
+    afterCooking:   Step;
     beforePlayer:   Step;
     beforeHands:    Step;
     afterPickUp:    Step;
@@ -38,27 +46,33 @@ export interface LegacySteps {
     beforeRunners:  Step;
     afterRunners:   Step;
     afterCellar:    Step;
+    afterTables:    Step;
+    afterClub:      Step;
     afterCustomers: Step;
     afterFlights:   (dt: number, landed: readonly Entity[]) => void;
     afterShow:      Step;
+    afterLessons:   Step;
+    afterOffer:     Step;
 }
 
 export interface TickInput {
     // Which way the player is pressed to go, asked for when their turn comes.
-    steer:    () => Spot | null;
+    steer:     () => Spot | null;
     // Whether the market is played out: not while the player is down in the cellar.
-    upstairs: boolean;
+    upstairs:  boolean;
     // In the cellar with no show on: the market earns what it usually does.
-    away:     boolean;
+    away:      boolean;
     // A scene is playing. Nobody works, and nobody new comes.
-    calm:     boolean;
+    calm:      boolean;
     // Whether they're holding Buy, asked for when it's time to pay.
-    buying:   () => boolean;
+    buying:    () => boolean;
     // Whether they prefer less motion, asked for while a stage changes.
-    hurry:    () => boolean;
-    // Whether a scene in the club holds up the cellar, asked when its turn comes.
-    meeting:  () => boolean;
-    legacy?:  LegacySteps;
+    hurry:     () => boolean;
+    // Whether the player has a card up to read, asked when somebody in the cellar wants them.
+    reading:   () => boolean;
+    // Whether nothing else has the player's attention, asked when somebody wants a word with them.
+    listening: () => boolean;
+    legacy?:   LegacySteps;
 }
 
 export interface Game extends Parts {
@@ -74,6 +88,26 @@ export function createGame(luck: Luck): Game
 }
 
 function tick(parts: Parts, input: TickInput, dt: number)
+{
+    if (parts.cooking.show)
+    {
+        playShow(parts, input, dt);
+    }
+    else
+    {
+        playGame(parts, input, dt);
+    }
+}
+
+// Everything holds still but the cooking game at the pot.
+function playShow({ cooking }: Parts, { legacy }: TickInput, dt: number)
+{
+    legacy?.beforeCooking(dt);
+    runCooking(cooking, dt);
+    legacy?.afterCooking(dt);
+}
+
+function playGame(parts: Parts, input: TickInput, dt: number)
 {
     const { trade, upgrades }        = parts;
     const { upstairs, calm, legacy } = input;
@@ -93,8 +127,24 @@ function tick(parts: Parts, input: TickInput, dt: number)
     legacy?.afterCustomers(dt);
     openByRating(upgrades);
     landGoods(parts, input, dt);
+    playScenes(parts, input, dt);
+}
+
+// The stage changing, the lessons, and Mr. Fugu with his offer.
+function playScenes(parts: Parts, input: TickInput, dt: number)
+{
+    const { calm, legacy } = input;
     moveShow(parts, input.hurry, dt);
     legacy?.afterShow(dt);
+
+    if (!calm)
+    {
+        runLessons(parts, input.reading);
+    }
+
+    legacy?.afterLessons(dt);
+    runOffer(parts, input.listening, dt);
+    legacy?.afterOffer(dt);
 }
 
 function startTick({ clock, hands, takings, places, wallet }: Parts, { away, legacy }: TickInput, dt: number)
@@ -114,14 +164,39 @@ function playPlayer(parts: Parts, input: TickInput, dt: number)
     input.legacy?.afterHands(dt);
 }
 
-function workCellar(parts: Parts, { calm, meeting, legacy }: TickInput, dt: number)
+function workCellar(parts: Parts, input: TickInput, dt: number)
 {
-    if (!calm)
+    if (input.calm)
     {
-        runCellar(parts.cellar, { show: parts.show, meeting }, dt);
-        legacy?.afterCellar(dt);
-        moveLadder(parts, dt);
+        return;
     }
+
+    runCellar(parts.cellar, parts, dt);
+    input.legacy?.afterCellar(dt);
+    workClub(parts, input, dt);
+    moveLadder(parts, dt);
+}
+
+function workClub(parts: Parts, { reading, legacy }: TickInput, dt: number)
+{
+    const { clubWay, club, casino, cellar, places } = parts;
+    const isOn                                      = places.stage.n === CELLAR_STAGE && cellar.doing !== 'resting';
+
+    if (isOn && !clubWay.scene)
+    {
+        callForBook(parts, reading);
+        runClubTables(club, { visit: casino.visits.n, sitsOut: !!clubWay.meeting }, dt);
+        meetHosts(parts, reading);
+    }
+
+    legacy?.afterTables(dt);
+
+    if (isOn)
+    {
+        runClubWay(parts, reading, dt);
+    }
+
+    legacy?.afterClub(dt);
 }
 
 function landGoods({ world, restaurant, hands, wallet }: Parts, { legacy }: TickInput, dt: number)

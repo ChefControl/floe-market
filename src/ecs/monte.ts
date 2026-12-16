@@ -1,4 +1,6 @@
-import type { Moves } from './ecs/rounds';
+// Three-Card Tommy's game: the queen's shown, swapped about and lost. Faster and longer for a bigger stake.
+import type { Luck } from './luck';
+import type { Moves } from './rounds';
 
 export const WIN = 1.5;
 
@@ -28,14 +30,14 @@ export interface MonteRound {
     readonly won: boolean;
 }
 
-export function startRound({ stake, cash, limit, rng = Math.random }: { stake: number; cash: number; limit: number; rng?: () => number }): { round: MonteRound; moves: Moves } | null
+export function startRound({ stake, cash, limit, luck }: { stake: number; cash: number; limit: number; luck: Luck }): { round: MonteRound; moves: Moves } | null
 {
     if (!(stake > 0 && stake <= cash && stake <= limit))
     {
         return null;
     }
 
-    const swaps = Array.from({ length: swapsFor(stake, limit) }, () => PAIRS[Math.min(2, Math.floor(rng() * 3))]);
+    const swaps = Array.from({ length: swapsFor(stake, limit) }, () => PAIRS[Math.min(2, Math.floor(luck() * 3))]);
     let queen   = START;
 
     const chooseQueen = (first: number, second: number): number =>

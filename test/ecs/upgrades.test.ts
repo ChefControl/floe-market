@@ -83,7 +83,7 @@ describe('what is for sale', () =>
         buildStage(2);
         run(7);
         expect(forSale()).not.toContain('dohyo'); // nobody has made an offer yet
-        game.upgrades.offerTaken = () => true;
+        game.offer.answer = 2;
         run(TICK);
         expect(forSale()).toContain('dohyo');
     });

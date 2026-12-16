@@ -6,7 +6,6 @@ import type { UnlockId } from './ecs/upgradePlan';
 import * as rules from './ecs/upgrades';
 import type { Upgrade } from './ecs/upgrades';
 import { CELLAR_STAGE, stage, type StageN } from './layout';
-import { offer } from './offerState';
 import { pointAt } from './pointers';
 import { rating } from './rating';
 import { chime } from './sfx';
@@ -18,8 +17,6 @@ export type { UnlockId } from './ecs/upgradePlan';
 export type Tile = Upgrade;
 
 const { upgrades } = simulation;
-
-upgrades.offerTaken = () => offer.answer === 2;
 
 interface TileView {
     d:   Decal;
@@ -84,13 +81,11 @@ export function drawTiles()
 document.fonts?.ready?.then(() => tiles.forEach(redrawTile)).catch(() =>
 {});
 
-export const isDone     = (id: UnlockId) => rules.isDone(upgrades, id);
-export const goal       = (stageN: StageN) => rules.goalOf(upgrades, stageN);
-export const stageBuilt = (stageN: StageN) => rules.isBuilt(upgrades, stageN);
-export const offered    = (tile: Tile) => rules.isOffered(upgrades, tile);
-export const onOffer    = () => [...upgrades.known ?? []];
-export const menuOffer  = () => rules.menuOffer(upgrades);
-export const menuTiles  = (room: MenuRoom) => rules.menuUpgrades(upgrades, room);
+export const isDone    = (id: UnlockId) => rules.isDone(upgrades, id);
+export const goal      = (stageN: StageN) => rules.goalOf(upgrades, stageN);
+export const offered   = (tile: Tile) => rules.isOffered(upgrades, tile);
+export const menuOffer = () => rules.menuOffer(upgrades);
+export const menuTiles = (room: MenuRoom) => rules.menuUpgrades(upgrades, room);
 
 export function visibleTiles(quiet = false)
 {

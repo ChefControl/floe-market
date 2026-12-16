@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { decal, drawPad } from './decals';
 import { stage, type StageN } from './layout';
 import { simulation } from './simulation';
-import { newSeat, sitDown, updSeat, type Seat } from './ecs/seats';
+import { sitDown, type Seat } from './ecs/seats';
 import { clack } from './sfx';
 import { info, panel as kitPanel, state, usable, type State } from './uiKit';
 import { FY, type XZ } from './util';
@@ -84,28 +84,6 @@ export function gamePad({ seat, at, icon, panel, game, view }: { seat: Seat; at:
         enable()
         {
             decal2.mesh.visible = true;
-        },
-    };
-}
-
-interface Booth extends Game {
-    closed(): void;
-    live(): boolean;
-}
-
-// The same for the booths and the bar down in the club, whose own work hasn't moved to src/ecs.
-export function boothPad({ at, icon, panel, game, view, here, reach }: { at: XZ; icon: string; panel: HTMLElement; game: Booth; view: TableView; here: () => boolean; reach?: number })
-{
-    const seat = newSeat({ at, reach, here, asks: !!game.ask, isLive: () => game.live(), finish: () => game.closed() });
-    seat.open = true;
-
-    return {
-        ...gamePad({ seat, at, icon, panel, game, view }),
-        upd(dt: number)
-        {
-            updSeat(seat, { player: simulation.player, visit: visits.n }, dt);
-
-            return seat.taken;
         },
     };
 }

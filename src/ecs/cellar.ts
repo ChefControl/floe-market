@@ -21,7 +21,6 @@ export interface CellarWatch {
     rushEnd?:   (rush: Rush) => void;
     bout?:      (phase: Phase) => void;
     grow?:      () => void;
-    den?:       () => void;
     // Chips brought in, and how many of them are left once the loan's had its share.
     earned?:    (why: Income, chips: number, kept: number) => void;
     // Chips earned while the player's up on the dock.
@@ -71,6 +70,8 @@ export const rehearsalOf = (cellar: Cellar): Cellar => ({
 export function setFight(cellar: Cellar, fight: Fight)
 {
     cellar.fight = fight;
+    cellar.places.found.grow = growOpen(fight);
+    cellar.places.found.den = fight.den.way && fight.beaten >= 2;
     syncMachines(fight);
     cellar.forecasts.clear();
 }

@@ -7,7 +7,7 @@ import { setFight } from './ecs/cellar';
 import { currentFight, type Ing, type Role } from './fight';
 import { simulation } from './simulation';
 import { front } from './front';
-import { cardUp, showCard, updGong, walkIn } from './gong';
+import { showCard, updGong, walkIn } from './gong';
 import { CELLAR_STAGE, DOORS, HATCH_AT, level, PREP, stage } from './layout';
 import { cellarAway } from './levelCull';
 import { updOffice } from './office';
@@ -21,7 +21,7 @@ import { updResto } from './resto';
 import { crowd, react } from './ringSound';
 import { requestSave } from './deviceSave';
 import { meetPlaying } from './meet';
-import { callFugu, dressDoor, updSouthDoor, wayPlaying } from './southDoor';
+import { dressDoor, updSouthDoor, wayPlaying } from './southDoor';
 import { chime, fanfare, gong, levelUp } from './sfx';
 import { spotlight } from './spotlight';
 import { staging } from './stageView';
@@ -103,13 +103,6 @@ watch.grow = () =>
     pointAt({ x: (door.x0 + door.x1) / 2, y: CY, z: PREP.z0 - 0.3 }, '🍄', () => level.down);
 };
 
-let denDue = false;
-
-watch.den = () =>
-{
-    denDue = true;
-};
-
 export type Built = { line: Ing; all?: boolean } | { role: Role } | { tier: number } | { slide: true };
 
 // What they've just had built drops in, and gets a close-up.
@@ -154,10 +147,9 @@ export function showBuilt(what: Built)
 function dress()
 {
     showVenue(currentFight().tier);
-    showGrowRoom(currentFight().beaten >= 1);
-    showDen(currentFight().beaten >= 2 && currentFight().den.way);
+    showGrowRoom(under.places.found.grow);
+    showDen(under.places.found.den);
     dressDoor();
-    denDue = false;
     front.boughtOut = currentFight().boughtOut;
 }
 
@@ -211,9 +203,23 @@ function popIncome(dt: number)
     paid = 0;
 }
 
+// A scene in the club that was on as this tick got to the cellar. The fight holds still for it.
+let scene: 'way' | 'meeting' | null = null;
+
+const sceneNow = () =>
+{
+    if (wayPlaying())
+    {
+        return 'way';
+    }
+
+    return meetPlaying() ? 'meeting' : null;
+};
+
 export function drawRing(dt: number)
 {
     const resting = under.doing === 'resting';
+    scene = sceneNow();
 
     // (the gong's side of the HUD goes on up top: the 💪 chip giving way to the season's, a card or banner timing out)
     if (resting)
@@ -221,95 +227,96 @@ export function drawRing(dt: number)
         popIncome(dt);
         updGong(dt);
     }
-
-    wasResting = resting;
-
-    if (resting)
-    {
-        return;
-    }
-
-    const meeting = meetPlaying();
-
-    if (wayPlaying() || meeting)
+    else if (scene)
     {
         updRingKitchen(dt);
         updBarFlap(dt, null);
         updDohyo(dt);
         updSwarm(dt);
+    }
+    else
+    {
+        drawFight(dt);
+    }
 
-        if (meeting)
-        {
-            updUndertow({ dt, held: true });
-        }
+    wasResting = resting;
+}
 
-        updSouthDoor(dt);
-        updResto(dt);
+function drawFight(dt: number)
+{
+    // the crowd's as loud as there are fans in the hall to make it: 60 or more is all of it, none is silence
+    crowd.size = Math.min(1, inHall() / 60);
+    popTakings(dt);
 
+    if (roarT > 0 && (roarT -= dt) <= 0)
+    {
+        react('charge');
+    }
+
+    // (the balance sims leave out the kitchen, the wrestlers and the crowd as drawn: headless.ts)
+    if (!headless.on)
+    {
+        updRingKitchen(dt);
+    }
+
+    updBarFlap(dt, level.down ? player.g.position : null);
+
+    if (!headless.on)
+    {
+        updDohyo(dt);
+    }
+
+    updOffice(dt);
+}
+
+function popTakings(dt: number)
+{
+    takingsT -= dt;
+
+    if (takingsT > 0)
+    {
         return;
     }
 
-    advanceFight();
+    takingsT = 1;
 
-    function advanceFight()
+    if (takings > 0 && level.down)
     {
-        // the crowd's as loud as there are fans in the hall to make it: 60 or more is all of it, none is silence
-        crowd.size = Math.min(1, inHall() / 60);
-        takingsT -= dt;
-
-        if (takingsT <= 0)
-        {
-            takingsT = 1;
-
-            if (takings > 0 && level.down)
-            {
-                popText(`+🐡 ${takings < UPD_RING_TAKINGS_LIMIT ? takings.toFixed(1).replace(/\.0$/, '') : Math.round(takings)}`, { x: BAR.x, y: CY + 2.9, z: BAR.z });
-            }
-
-            takings = 0;
-        }
-
-        advanceCharge();
-
-        updGong(dt);
-
-        function advanceCharge()
-        {
-            if (roarT > 0 && (roarT -= dt) <= 0)
-            {
-                react('charge');
-            }
-
-            // (the balance sims leave out the kitchen, the wrestlers and the crowd as drawn: headless.ts)
-            if (!headless.on)
-            {
-                updRingKitchen(dt);
-            }
-
-            updBarFlap(dt, level.down ? player.g.position : null);
-
-            if (!headless.on)
-            {
-                updDohyo(dt);
-            }
-
-            updOffice(dt);
-
-            if (denDue && !currentFight().rush && !cardUp() && level.down && !player.held && !staging())
-            {
-                denDue = false;
-                callFugu();
-            }
-
-            updUndertow({ dt });
-            updSouthDoor(dt);
-            updResto(dt);
-
-            if (!headless.on)
-            {
-                updSwarm(dt);
-                updPiles();
-            }
-        }
+        popText(`+🐡 ${takings < UPD_RING_TAKINGS_LIMIT ? takings.toFixed(1).replace(/\.0$/, '') : Math.round(takings)}`, { x: BAR.x, y: CY + 2.9, z: BAR.z });
     }
+
+    takings = 0;
+}
+
+export function drawClub(dt: number)
+{
+    if (under.doing !== 'resting' && scene !== 'way')
+    {
+        updUndertow({ dt, held: scene === 'meeting' });
+    }
+}
+
+// The door to the club, and the restaurant and the crowd past it.
+export function drawPastClub(dt: number)
+{
+    if (under.doing === 'resting')
+    {
+        return;
+    }
+
+    updSouthDoor(dt);
+    updResto(dt);
+
+    if (scene)
+    {
+        return;
+    }
+
+    if (!headless.on)
+    {
+        updSwarm(dt);
+        updPiles();
+    }
+
+    updGong(dt);
 }

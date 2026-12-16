@@ -1,12 +1,13 @@
 import { isModOffered } from './ecs/upgrades';
 import { simulation } from './simulation';
 import { BENCH_PAD } from './ecs/cellarPlan';
+import { MARKET_SQUARE, SUSHI_SQUARE } from './ecs/marketPlan';
 
 import { type ModId } from './economy';
 
 import { type StageN } from './layout';
 
-export const SHOPS = [{ x: 0.9, z: 5.4 }, { x: -3.6, z: 5.0 }, { x: BENCH_PAD.x, z: BENCH_PAD.z }];
+export const SHOPS = [MARKET_SQUARE, SUSHI_SQUARE, { x: BENCH_PAD.x, z: BENCH_PAD.z }];
 
 export interface Square {
     x:     number;

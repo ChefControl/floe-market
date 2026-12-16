@@ -3,7 +3,7 @@ import { cellar, CY, POT_TOP, potMesh } from './cellar';
 import { POT } from './ecs/cellarPlan';
 import { dice } from './kit';
 import { V } from './util';
-import type { Cut, Set, TopCut } from './soupSeason';
+import type { Set, TopCut } from './soupSeason';
 
 export const soupSurfaceState = {
     get topCut()
@@ -30,18 +30,7 @@ export const UPD_STEW_AGE_THRESHOLD       = 0.55;
 export const UPD_STEW_LV_THRESHOLD        = 0.85;
 export const BUILD_STEP_COUNT             = 6;
 export const BUILD_PATCH_COUNT            = 6;
-const STARS_ITEM_THRESHOLD                = 0.75;
-const STARS_ITEM_THRESHOLD_2              = 0.5;
-const STARS_ITEM_THRESHOLD_3              = 0.25;
-export const TAP_CHOP_THRESHOLD           = 0.4;
 export const TAP_COLOR2_SCORE_THRESHOLD   = 0.5;
-export const UPDATE_THRESHOLD             = 0.6;
-export const SC_DISTANCE_THRESHOLD        = 0.35;
-export const SEASON_STEP_LINES_COUNT      = 3;
-export const STOP_DISTANCE_THRESHOLD      = 0.025;
-export const STOP_DISTANCE_THRESHOLD_2    = 0.07;
-export const STOP_DISTANCE_THRESHOLD_3    = 0.13;
-export const STOP_SEASON2_SCORE_THRESHOLD = 0.5;
 export const UPDATE_LV_THRESHOLD          = 0.05;
 export const UPDATE_THIS__STARS_VALUE     = 3;
 export const DOWN_THRESHOLD_LIMIT         = 4;
@@ -49,21 +38,9 @@ export const MOVE_THRESHOLD_LIMIT         = 24;
 export const START_SHOW_RUN_STEP_LIMIT    = 3;
 export const FINISH_TIER_PCT_LIMIT        = 50;
 export const FINISH_TIER_PCT_LIMIT_2      = 35;
-export const UPD_SHOW_STATE_T_THRESHOLD   = 0.5;
-export const UPD_SHOW_STATE_T_THRESHOLD_2 = 0.85;
-export const UPD_SHOW_STATE_T_THRESHOLD_3 = 0.9;
-export const STIR_S                       = 5;
-export const STIR_GRACE                   = 0.6;
-export const CUT_V                        = 0.72 / 4.2;
-export const STIR_BAND                    = 0.15;
 export const STEW_Y                       = CY + POT_TOP - 0.06;
-export const STEW_R                       = 0.78;
 export const effectOrigin                 = V(0, 0, 0);
 export const BOARD                        = V(POT.x, CY + 0.92, POT.z + 1.3);
-// How far apart a cut's ends must be from the knife (metres along the board) for a clean cut, a good one, a ragged one.
-export const CLEAN  = 0.024;
-export const GOOD   = 0.05;
-export const RAGGED = 0.075;
 
 export const add = <Item extends Object3D>(object: Object3D, object2: Item) =>
 {
@@ -146,29 +123,6 @@ export function clearShot()
     }
 }
 
-export const ROW: { k: Cut; lens: number[]; d: number }[] = [
-    { k: 'cabbage', lens: [0.1, 0.1], d: 0.16 }, { k: 'carrot', lens: [0.1, 0.1], d: 0.08 }, { k: 'tofu', lens: [0.1, 0.1], d: 0.13 },
-    { k: 'fish', lens: [0.15, 0.15, 0.15], d: 0.17 },
-];
-const ROW_GAP = 0.03;
-
-export const PIECES = (() =>
-{
-    const out: { item: number; n: number; x: number; len: number }[] = [];
-    let x                                                            = 0;
-    ROW.forEach((radius, item) =>
-    {
-        radius.lens.forEach((len, index) =>
-        {
-            out.push({ item, n: index, x: x + len / 2, len });
-            x += len;
-        });
-        x += ROW_GAP;
-    });
-
-    return out;
-})();
-export const LINES              = PIECES.flatMap((point, i) => (PIECES[i + 1]?.item === point.item ? [{ i, x: point.x + point.len / 2 }] : []));
 export const BROTH_R            = 0.8;
 const CUT_RINGS                 = 5;
 const FOAM_N                    = 36;
@@ -437,32 +391,3 @@ export const ease    = (factor: number) => factor * factor * (3 - 2 * factor);
 let set: Set | null  = null;
 export const BOARD_L = -1.02;
 export const BOARD_R = 1.62;
-
-export const STARS = [
-    (got: number[]) => Math.round(got.slice(0, LINES.length).reduce((total2, x) => total2 + Math.max(0, x), 0) / LINES.length * 3),
-    (got: number[]) => (got.length ? Math.round(got.reduce((total2, x) => total2 + x, 0) / got.length * 3) : 0),
-    (got: number[]) => Math.round(got.reduce((total2, x) => total2 + x, 0)),
-    (got: number[]) =>
-    {
-        const item2 = (got[1] ?? 0) / STIR_S;
-
-        {
-            if (item2 >= STARS_ITEM_THRESHOLD)
-            {
-                return 3;
-            }
-
-            if (item2 >= STARS_ITEM_THRESHOLD_2)
-            {
-                return 2;
-            }
-
-            if (item2 >= STARS_ITEM_THRESHOLD_3)
-            {
-                return 1;
-            }
-
-            return 0;
-        }
-    },
-];

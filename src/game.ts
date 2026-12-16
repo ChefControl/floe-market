@@ -1,7 +1,7 @@
 import { updAmbience } from './ambience';
 import { hushWorld, updAudio } from './audio';
 import { updCasino } from './casino';
-import { showing, updCookButton, updShow } from './chanko';
+import { afterCooking, beforeCooking, showing, updCookButton } from './chanko';
 import { updBakes } from './characters';
 import { drawCustomers } from './counters';
 import { reduce as prefersLessMotion } from './doorModel';
@@ -17,9 +17,9 @@ import { updKorki } from './korki';
 import { CELLAR_STAGE, level, stage } from './layout';
 import { updLooks } from './looks';
 import { updMusic } from './music';
-import { coinUp, updCoin } from './gong';
+import { cardUp, coinUp, updCoin } from './gong';
 import { meetPlaying } from './meet';
-import { offerPlaying, updOffer } from './offer';
+import { listening, offerPlaying, readyOffer, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
 import { updNeeds } from './needs';
 import { buyHeld, inputVec } from './input';
@@ -30,7 +30,7 @@ import { rainIntensity, updHouse } from './rain';
 import { drawRestaurant } from './restaurant';
 import { updCroupier } from './rouletteTable';
 import { drawFarm } from './rice';
-import { drawRing } from './ring';
+import { drawClub, drawPastClub, drawRing } from './ring';
 import { updRingSound } from './ringSound';
 import { drawRunners } from './runner';
 import { current, SEASON_INFO, updSeason } from './season';
@@ -43,7 +43,7 @@ import { updPops } from './pop';
 import { updSpotlight } from './spotlight';
 import { staging } from './stage';
 import { drawShow } from './stageScenes';
-import { updTutorial } from './tutorial';
+import { readyLessons } from './tutorial';
 import { toast } from './ui';
 import { paused } from './uiKit';
 import { updBeach } from './beach';
@@ -52,16 +52,8 @@ import type { Entity } from './vendor/koota/index';
 
 export function tick(dt: number)
 {
-    // the cooking show at the pot (chanko.ts): everything holds still but the show
-    if (showing())
-    {
-        updShow(dt);
-
-        return;
-    }
-
-    // a dialog of the UI kit over the game, dimming it (uiKit.ts): everything waits for the player
-    if (paused())
+    // a dialog of the UI kit over the game, dimming it (uiKit.ts): everything waits for the player, but the cooking show
+    if (paused() && !showing())
     {
         return;
     }
@@ -81,7 +73,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, meeting: () => wayPlaying() || meetPlaying(), legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, afterCellar, afterCustomers, afterFlights, afterShow } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, reading: cardUp, listening, legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterShow, afterLessons, afterOffer } });
 
     function beforePlayer()
     {
@@ -148,7 +140,6 @@ function advanceGame(dt: number)
     {
         drawShow();
         advanceStage();
-        advanceSound();
     }
 
     function afterReeling()
@@ -186,19 +177,6 @@ function advanceGame(dt: number)
             drawGarden(dt);
         }
 
-    }
-
-    function afterCellar()
-    {
-        if (stage.n === CELLAR_STAGE)
-        {
-            drawRing(dt);
-
-            if (live)
-            {
-                updRingSound(dt);
-            }
-        }
     }
 
     function afterCustomers()
@@ -250,9 +228,12 @@ function advanceGame(dt: number)
 
         if (!held)
         {
-            updTutorial(dt);
+            readyLessons(dt);
         }
+    }
 
+    function afterLessons()
+    {
         if (live)
         {
             updLooks(dt);
@@ -264,19 +245,46 @@ function advanceGame(dt: number)
             updRoof(dt, player.g.position, staging());
         }
 
-        updOffer(dt);
+        readyOffer(dt);
     }
 
-    function advanceSound()
+    function afterOffer()
     {
-        hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
+        updOffer(dt);
+        advanceSound(dt);
+    }
+}
 
-        if (live)
-        {
-            updAudio(dt, player.g.position);
-            updAmbience();
-            updMusic(dt);
-            updRoomTone();
-        }
+function advanceSound(dt: number)
+{
+    hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
+
+    if (!headless.on)
+    {
+        updAudio(dt, player.g.position);
+        updAmbience();
+        updMusic(dt);
+        updRoomTone();
+    }
+}
+
+// The cellar is drawn in three goes, around what the club decides in between.
+const inCellarStage = (draw: (dt: number) => void) => (dt: number) =>
+{
+    if (stage.n === CELLAR_STAGE)
+    {
+        draw(dt);
+    }
+};
+
+const CELLAR_STEPS = { afterCellar: inCellarStage(drawRing), afterTables: inCellarStage(drawClub), afterClub: inCellarStage(finishCellar) };
+
+function finishCellar(dt: number)
+{
+    drawPastClub(dt);
+
+    if (!headless.on)
+    {
+        updRingSound(dt);
     }
 }

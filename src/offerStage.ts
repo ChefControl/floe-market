@@ -24,7 +24,6 @@ export const offerStageState = {
 export { offer, offerPlaying } from './offerState';
 export const GLOW_SECOND_THRESHOLD       = 0.25;
 export const SHOVE_CURVE_FIRST_THRESHOLD = 0.07;
-export const UPD_OFFER_STAND_T_THRESHOLD = 0.8;
 export const ENTRY_FACTOR_THRESHOLD      = 0.5;
 export const HATCH                       = V(HATCH_AT.x, FY, HATCH_AT.z);
 export const STAND                       = V(HATCH_AT.x - 0.5, FY, HATCH_AT.z + 2.1);
