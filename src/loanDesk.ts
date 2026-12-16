@@ -5,7 +5,8 @@ import { apart, dice } from './kit';
 import { CHIP } from './fight';
 import { CELLAR_STAGE, found, inUndertow, level, stage } from './layout';
 import { met } from './meet';
-import { borrow, canBorrow, freezeLimit, INTEREST, LOAN_FLOOR, LOAN_STEP, maxLoan, owed, owedAtFirst, payBack, repay, SHARE } from './loan';
+import { borrow, canBorrow, freezeLimit, INTEREST, LOAN_FLOOR, LOAN_STEP, maxLoan, owed, owedAtFirst, payBack, repay } from './loan';
+import { LOAN_SHARE } from './ecs/chips';
 import { player } from './player';
 import { coin } from './sfx';
 import { popText } from './ui';
@@ -23,7 +24,7 @@ const repayBtn    = elementById('loansRepay') as HTMLButtonElement;
 
 const fmt = (color: number) => `🐡 ${Math.ceil(color - 1e-6).toLocaleString('en-US')}`;
 
-const CUT = `${Math.round(SHARE * 100)}%`;
+const CUT = `${Math.round(LOAN_SHARE * 100)}%`;
 
 const wanted = () => Number(amount.value);
 

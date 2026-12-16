@@ -8,7 +8,8 @@ import { showSled, showTakeout } from './counters';
 import { MAX_MACHINES } from './ecs/cellarPlan';
 import { buyFromMenu as buyFrom, give } from './ecs/purchase';
 import { matchCellar, openByRating, upgradeOf } from './ecs/upgrades';
-import { addMachine, buyFastSlide, buyHall, buyMama, buySlide, currentFight, hire, on, setTier, upgradeLine } from './fight';
+import { currentFight, HIRES, type Role } from './fight';
+import { showBuilt, type Built } from './ring';
 import { showHarpoon } from './fishing';
 import { unlockFx } from './fx';
 import { showTables } from './garden';
@@ -91,7 +92,7 @@ upgrades.watch.bought = (tile, how) =>
             return;
         }
 
-        ringUnlock(tile);
+        showUnlockBelow(tile);
 
         if (!tile.done)
         {
@@ -166,77 +167,66 @@ export const applyUnlock = ({ id, silent = false }: { id: UnlockId; silent?: boo
 export const buyFromMenu = (tile: Tile) => buyFrom(simulation, tile);
 export const updStars    = (how?: How) => openByRating(upgrades, how);
 
-function ringUnlock(tile: Tile)
+const ROLES: string[] = Object.keys(HIRES);
+const BETTER_LINES    = { steam: 'rice', smoke: 'fish', shelves: 'mush' } as const;
+
+function showUnlockBelow(tile: Tile)
 {
-    const id = tile.id;
+    const { id, line } = tile;
 
-    if (tile.line)
+    if (line)
     {
-        addMachine(tile.line);
-        syncRingTile(tile);
-        toast(`${tile.name.replace('Another', 'A new')}: ${currentFight().lines[tile.line].n} of ${MAX_MACHINES}`);
+        redrawRingTile(tile);
+        toast(`${tile.name.replace('Another', 'A new')}: ${currentFight().lines[line].n} of ${MAX_MACHINES}`);
         unlock();
-        on.built({ line: tile.line });
-
-        return;
-    }
-
-    applySlide();
-
-    if (id === 'mama')
-    {
-        buyMama();
-    }
-
-    if (id === 'hall')
-    {
-        buyHall();
     }
 
     if (id === 'tier1' || id === 'tier2' || id === 'tier3')
     {
-        const count = Number(id.slice(4));
-        setTier(count);
-        showVenue(count);
-        on.built({ tier: count });
+        showVenue(currentFight().tier);
     }
 
-    function applySlide()
+    const built = builtBy(tile);
+
+    if (built)
     {
-        if (id === 'washer' || id === 'salter' || id === 'picker' || id === 'cook' || id === 'attendant')
-        {
-            hire(id);
-            on.built({ role: id });
-        }
-
-        // (an upgrade swaps every machine of its line)
-        const up = ({ steam: 'rice', smoke: 'fish', shelves: 'mush' } as const)[id as 'steam' | 'smoke' | 'shelves'];
-
-        if (up)
-        {
-            upgradeLine(up);
-            on.built({ line: up, all: true });
-        }
-
-        if (id === 'slide' || id === 'fastslide')
-        {
-            if (id === 'slide')
-            {
-                buySlide();
-            }
-            else
-            {
-                buyFastSlide();
-            }
-
-            on.built({ slide: true });
-        }
+        showBuilt(built);
     }
+}
+
+function builtBy({ id, line }: Tile): Built | null
+{
+    if (line)
+    {
+        return { line };
+    }
+
+    if (ROLES.includes(id))
+    {
+        return { role: id as Role };
+    }
+
+    if (id in BETTER_LINES)
+    {
+        return { line: BETTER_LINES[id as keyof typeof BETTER_LINES], all: true };
+    }
+
+    if (id === 'slide' || id === 'fastslide')
+    {
+        return { slide: true };
+    }
+
+    return id.startsWith('tier') ? { tier: currentFight().tier } : null;
 }
 
 function syncRingTile(tile: Tile)
 {
     matchCellar(tile, currentFight());
+    redrawRingTile(tile);
+}
+
+function redrawRingTile(tile: Tile)
+{
     refreshTip(tile);
     redrawTile(tile);
 }

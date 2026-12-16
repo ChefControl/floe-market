@@ -5,7 +5,6 @@ import { C1, shutSledWindow, SLED } from './counters';
 import { GO_DOWN_AT, LET_GO_AT, SWAP_AT } from './ecs/stageChange';
 import type { Showing } from './ecs/stageShow';
 import { farmPieces, showFarm } from './farm';
-import { buyOut } from './fight';
 import { hallPieces, showHall } from './hall';
 import { korkiStatue, moveKorki } from './korki';
 import { marketLooks } from './looks';
@@ -14,7 +13,7 @@ import { houseStage2 } from './rain';
 import { fitRenderer, shadowSize, sun } from './render';
 import { furniture, showOpening } from './restaurant';
 import { showNewRice } from './rice';
-import { openCellar } from './ring';
+import { showNewCellar } from './ring';
 import { react } from './ringSound';
 import { fanfare } from './sfx';
 import { simulation } from './simulation';
@@ -288,7 +287,7 @@ export function showRing({ silent }: How): Object3D[]
 
     if (!silent)
     {
-        openCellar();
+        showNewCellar();
         play({ anims: [], cues: ringCues() });
     }
 
@@ -325,7 +324,6 @@ const ringCues = (): Cue[] => [
 // ---------- Mr. Fugu goes ----------
 export function showBuyout({ silent }: How): Object3D[]
 {
-    buyOut();
     boss.visible = false;
 
     if (!silent)

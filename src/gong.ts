@@ -200,7 +200,7 @@ function updFinish()
 {
     const fin  = finish();
     const step = fin?.step ?? '';
-    const slow = slamOn(fin);
+    const slow = slamOn();
 
     // in and out: a blink, and the bars
     if (!!step !== !!stepWas)
@@ -217,7 +217,7 @@ function updFinish()
 
     finEl.classList.toggle('on', !!fin);
     document.body.classList.toggle('cine', !!fin);
-    const land = slamLanded(fin);
+    const land = slamLanded();
 
     if (slow && !slowWas)
     {

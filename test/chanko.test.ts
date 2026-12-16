@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
@@ -9,7 +10,7 @@ async function atPot()
 {
     const game2                               = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } });
     const [plan, cellar, fight, show, render] = await Promise.all([
-        import('../src/ecs/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/render'),
+        import('../src/ecs/cellarPlan'), import('../src/cellar'), cellarRules(), import('../src/chanko'), import('../src/render'),
     ]);
     game2.standing.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
 
@@ -207,7 +208,7 @@ describe('the cooking show at the pot', () =>
     it('the gong\'s verdict goes by what a cooking bonus could do: maybe if +35% wins, likely lost if only +50% does', async () =>
     {
         await atPot();
-        const [fight, gong] = await Promise.all([import('../src/fight'), import('../src/gong')]);
+        const [fight, gong] = await Promise.all([cellarRules(), import('../src/gong')]);
         // a crowd of 220: 111 beat him (Hakkaku: more than half)
         const boss   = fight.BOSSES[0];
         const apply  = (turned: number) => ({ boss, turned, worst: null, at: 0 });

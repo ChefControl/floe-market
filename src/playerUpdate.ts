@@ -1,8 +1,7 @@
 // What the player does where they stand, each frame. How they got there is in src/ecs/player.ts.
 import { binTip, updBins } from './bin';
 import { updBuy } from './buy';
-import { scoop } from './chipPiles';
-import { cellarTip, cellarWork } from './cellarHands';
+import { cellarTip, updClunk } from './cellarHands';
 import { animPerson } from './characters';
 import { updLook } from './customize';
 import { coinsFx } from './fx';
@@ -62,7 +61,7 @@ export function beforeHands(dt: number)
 
     if (level.down)
     {
-        cellarWork(player.g.position, dt);
+        updClunk(dt);
     }
 }
 
@@ -81,11 +80,6 @@ export function afterPutDown(dt: number)
     for (let i = 0; i < did.put; i++)
     {
         put();
-    }
-
-    if (level.down)
-    {
-        scoop(player.g.position, dt);
     }
 }
 

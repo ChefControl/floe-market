@@ -107,7 +107,7 @@ export function finishFx(dt: number)
     const fin     = finish();
     const pushing = fin?.step === 'push';
     // (the slow motion, the hold and the slam's fall: on him alone)
-    const onHim = !!fin && (slamOn(fin) || fin.step === 'slammed');
+    const onHim = !!fin && (slamOn() || fin.step === 'slammed');
 
     // (an epic's own camera, looking up after him, has his flight till then)
     const chooseWant = () =>
@@ -153,7 +153,7 @@ export function finishFx(dt: number)
 
             const chooseSlow = () =>
             {
-                if (slamOn(finisherNow))
+                if (slamOn())
                 {
                     return 1 - Math.max(0, finisherNow.holdAt - currentFight().bout.t) / FINISH.slowFor;
                 }
@@ -222,7 +222,7 @@ export function finishFx(dt: number)
 
         function placeFin()
         {
-            if (slamOn(finisherNow))
+            if (slamOn())
             {
                 const left = Math.max(0, finisherNow.holdAt - currentFight().bout.t) / FINISH.slowFor;
                 mark.visible = true;
@@ -232,7 +232,7 @@ export function finishFx(dt: number)
             }
 
             // the slam, as he hits: the boom, the dust, the shake, the word
-            const land = slamLanded(finisherNow);
+            const land = slamLanded();
 
             if (land && !landWas)
             {

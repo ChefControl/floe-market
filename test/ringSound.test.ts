@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { describe, expect, it } from 'vitest';
 import { fake, type FakeNode, type FakeParam, installFakeAudio, level, nameBuses, type Played } from './fakeAudio';
 import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET, RING_DONE } from './helpers';
@@ -173,7 +174,7 @@ describe('the crowd', () =>
     it('roars down in the cellar, and is only a murmur through the floor from the dock', async () =>
     {
         const scale           = await ringWithSound();
-        const [cellar, fight] = await Promise.all([import('../src/cellar'), import('../src/fight')]);
+        const [cellar, fight] = await Promise.all([import('../src/cellar'), cellarRules()]);
         scale.g.standing.set(cellar.RING.x + 1, cellar.CY, cellar.RING.z + 5); // at the ringside
 
         fillStall(fight);

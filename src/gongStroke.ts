@@ -1,11 +1,9 @@
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, Vector3 } from 'three';
 import { cellar, CY, gongMaterial, gongDisc } from './cellar';
 import { GONG, GONG_PAD, WATCH } from './ecs/cellarPlan';
-import { cargoOf } from './cargo';
 import { decal, drawPad } from './decals';
 import { dustFx } from './fx';
-import { type Boss, bossOf, canShow, type Carry, type Forecast, forecast, type Ing, type Rush, toBeat, you } from './fight';
-import { kindOf } from './items';
+import { type Boss, bossOf, canShow, type Forecast, forecast, type Rush, toBeat } from './fight';
 import { level } from './layout';
 import { player, facePlayer, placePlayer } from './player';
 import { chime, lose, win } from './sfx';
@@ -82,58 +80,6 @@ for (const pad of pads)
 }
 
 export const on = (point: { x: number; z: number; r: number }) => level.down && d2xz(player.g.position, point) < point.r * point.r;
-
-function carried(): Carry | null
-{
-    const all   = player.back.all();
-    const of    = (key2: string) => all.filter(mesh2 => kindOf(mesh2) === key2);
-    const bowls = of('bowl');
-
-    if (bowls.length)
-    {
-        return { k: 'bowl', bowls: bowls.map(second => !!cargoOf(second).mush) };
-    }
-
-    const ready: [Ing, number][] = [['rice', of('rrice').length], ['fish', of('cfish').length], ['mush', of('mush').length]];
-    const [ing, count]           = ready.sort((first, second) => second[1] - first[1])[0];
-
-    return count ? { k: ing, ready: true, n: count } : null;
-}
-
-function room(carry2: Carry | null)
-{
-    const chooseLoad = () =>
-    {
-        if (!carry2)
-        {
-            return 0;
-        }
-
-        if (carry2.k === 'bowl')
-        {
-            return carry2.bowls.length;
-        }
-
-        return carry2.n;
-    };
-
-    const count = player.back.all().length;
-    const load  = chooseLoad();
-
-    return Math.max(1, player.back.cap - (count - load));
-}
-
-you.now = () =>
-{
-    if (!level.down)
-    {
-        return null;
-    }
-
-    const carry2 = carried();
-
-    return { x: player.g.position.x, z: player.g.position.z, speed: player.speed, cap: room(carry2), carry: carry2 };
-};
 
 // ---------- your chances ----------
 export type Verdict = 'win' | 'likelywin' | 'maybe' | 'likelylose' | 'lose';

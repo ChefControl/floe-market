@@ -1,3 +1,4 @@
+import type { CellarRules } from './cellarRules';
 import { vi } from 'vitest';
 import { resetDom } from './dom';
 import { Standing } from './standing';
@@ -194,7 +195,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     };
 }
 
-export function fillStall(fight: typeof import('../src/fight'), target?: number)
+export function fillStall(fight: CellarRules, target?: number)
 {
     const state = fight.currentFight();
 

@@ -22,7 +22,9 @@ import { redrawPresentTile, showPresents } from './presents';
 import { addReview, reviews, WINDOW } from './rating';
 import { fishTray, loadPlates, platePrice, register, ricePot } from './restaurant';
 import { fieldStack } from './rice';
-import { BOSSES, CHIP, currentFight, nextBoss, owedPractice, PRACTICE, saveFight } from './fight';
+import { BOSSES, CHIP, currentFight, nextBoss, PRACTICE } from './fight';
+import { owePractice } from './ecs/cellar';
+import { saveFight } from './ecs/cellarSave';
 import { loadCellar } from './ring';
 import { season, SEASON_LEN, SEASONS, setSeason } from './season';
 import { simulation } from './simulation';
@@ -308,7 +310,7 @@ export function save()
             fugu:        offer.answer,
             level:       level.down ? 1 : 0,
             hands:       carried.hands,
-            ring:        stage.n === CELLAR_STAGE ? saveFight() : null,
+            ring:        stage.n === CELLAR_STAGE ? saveFight(currentFight()) : null,
             till:        front.till,
             presents:    simulation.presents.given,
             presentPaid: simulation.presents.tile.paid,
@@ -516,7 +518,7 @@ function loadRing(saveData: SaveData)
 {
     loadCellar(saveData.ring);
 
-    owedPractice({ won: !!saveData.learnt?.includes('gong') });
+    owePractice(currentFight(), { won: !!saveData.learnt?.includes('gong') });
     syncRingTiles();
     const hands2                                                = saveData.hands;
     const makers: [keyof Carried, () => import('three').Mesh][] = [

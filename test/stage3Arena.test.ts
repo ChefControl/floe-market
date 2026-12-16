@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { CELLAR_STAGE } from '../src/ecs/floorPlan';
 import { reviewMarket, takeIn } from '../src/ecs/takings';
 import { describe, expect, it } from 'vitest';
@@ -257,7 +258,7 @@ describe('the swarm and the watch spot', () =>
         }
 
         // (sold: it stays out on its counter while its fan walks up)
-        g.runUntil(() => fight.sold.n > 0 && swarm.heading() > 0, 20);
+        g.runUntil(() => fight.counts.sold > 0 && swarm.heading() > 0, 20);
         g.run(1 / 60);
         expect(barShows().waiting).toBeGreaterThan(0);
         expect(barShows().out).toBe(F().stall.length);
@@ -695,7 +696,7 @@ describe('saving the cellar', () =>
     it('cleans up a bad cellar in a save, and starts an old design\'s ring over', async () =>
     {
         const game                     = await loadGame();
-        const { fightFrom, LEDGE_CAP } = await import('../src/fight');
+        const { fightFrom, LEDGE_CAP } = await cellarRules();
         const fight2                   = fightFrom({ beaten: 99, tier: -4, lines: { rice: { n: 40, m: [{ items: [5, 'x', -1] }] } }, pantry: { rice: 1e9 }, counter: 'no', hires: { cook: 1, wizard: true } });
         expect(fight2.beaten).toBe(5);
         expect(fight2.tier).toBe(0);
