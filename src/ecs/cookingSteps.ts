@@ -299,12 +299,12 @@ function grabHand(toss: ThrowStep, watch: StepWatch)
     }
 }
 
-export function throwAt(toss: ThrowStep, target: Spot)
+export function throwAt(toss: ThrowStep, { x, z }: Spot)
 {
     if (toss.doing === 'ready')
     {
         toss.doing = 'fly';
-        toss.target = target;
+        toss.target = { x, z };
         toss.t = 0;
     }
 }
