@@ -5,6 +5,7 @@ import { collectCash, newHands, pickUp, pocketCash, putDown, settleHands, startH
 import { newWallet, type Wallet } from './money';
 import { openTrade, runTrade, type Trade } from './customers';
 import { newMods, type Mods } from './economy';
+import { chopFish, fishFromPad, moveFish, reelIn, startFishing, workMachines, type Fishing } from './fishing';
 import type { Luck } from './luck';
 import { newTakings, updTakings, type Takings } from './takings';
 import { newPlaces, type Places } from './floorPlan';
@@ -23,6 +24,8 @@ export interface LegacySteps {
     beforeHands:    Step;
     afterPickUp:    Step;
     afterPutDown:   Step;
+    afterHands:     Step;
+    afterReeling:   Step;
     beforeRunners:  Step;
     afterRunners:   Step;
     afterCustomers: Step;
@@ -53,6 +56,7 @@ export interface Game {
     reviews:   number[];
     takings:   Takings;
     trade:     Trade;
+    fishing:   Fishing;
     crew:      Crew;
     places:    Places;
     player:    Player;
@@ -78,17 +82,21 @@ export function createGame(luck: Luck): Game
     const reviews: number[] = [];
     const player            = newPlayer();
     const trade             = openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills });
+    const fishing           = startFishing({ world, luck, mods, pile: stores.pile });
     const crew: Crew        = { world, stores, runners: [], facts: NOTHING_OPEN };
 
-    return { world, mods, reviews, takings, trade, stores, tills, wallet, hands, crew, places, player, obstacles, tick, stop: () => world.destroy() };
+    return { world, mods, reviews, takings, trade, fishing, stores, tills, wallet, hands, crew, places, player, obstacles, tick, stop: () => world.destroy() };
 
     function tick(dt: number, { steer, upstairs, away, calm, market, legacy }: TickInput)
     {
+        fishing.time += dt;
         startHands(hands);
         updTakings(takings, { away, stage: places.stage.n, wallet }, dt);
         legacy?.beforePlayer(dt);
         movePlayer(player, { steer: steer(), surroundings: { places, obstacles } }, dt);
         workHands(dt, { market, legacy });
+        legacy?.afterHands(dt);
+        workFishing(dt, { upstairs, away, calm, legacy });
         legacy?.beforeRunners(dt);
 
         if (upstairs && !calm)
@@ -110,6 +118,27 @@ export function createGame(luck: Luck): Game
         legacy?.afterFlights(dt, landed);
     }
 
+    function workFishing(dt: number, { upstairs, away, calm, legacy }: Pick<TickInput, 'upstairs' | 'away' | 'calm' | 'legacy'>)
+    {
+        if (upstairs)
+        {
+            moveFish(fishing, dt);
+            reelIn(fishing, dt);
+        }
+
+        legacy?.afterReeling(dt);
+
+        if (!away && !calm)
+        {
+            workMachines(fishing, dt);
+        }
+
+        if (upstairs && !calm)
+        {
+            chopFish(fishing, dt);
+        }
+    }
+
     // Down in the cellar, what the player does with their hands is still the browser's.
     function workHands(dt: number, { market, legacy }: Pick<TickInput, 'market' | 'legacy'>)
     {
@@ -119,6 +148,7 @@ export function createGame(luck: Luck): Game
 
         if (!down)
         {
+            fishFromPad(fishing, player, dt);
             pickUp(hands, around, dt);
         }
 

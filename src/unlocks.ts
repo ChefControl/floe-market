@@ -3,19 +3,19 @@ import { goal, offered, tiles, redrawTile, showProgress, locked, tipOf, type Unl
 
 export * from './upgradeTiles';
 
-import type { Group, Object3D, Vector3 } from 'three';
+import type { Object3D } from 'three';
 import { enableBlackjack } from './blackjackTable';
 import { enableCasino } from './casino';
 import { showVenue } from './cellar';
 import { openSled, openTakeout } from './counters';
 
-import { boost } from './economy';
 import { addMachine, buyFastSlide, buyHall, buyMama, buySlide, CHIP, currentFight, hire, machineCost, on, setTier, upgradeLine } from './fight';
-import { nearestFish, pileHasRoom, tryCatch } from './fishing';
+import { setUpHarpoon, setUpNet } from './ecs/fishing';
+import { showHarpoon } from './fishing';
 import { addTables } from './garden';
 import { enableKorki, KORKI } from './korki';
 import { unlockFx } from './fx';
-import { buildNet, buildTurret, type Turret } from './machines';
+import { buildNet, buildTurret } from './machines';
 import { player } from './player';
 
 import { popIn } from './pop';
@@ -30,7 +30,7 @@ import { enableSlots } from './slotMachine';
 import { spotlight } from './spotlight';
 import { enterStage2, enterStage3, finishStage3 } from './stage';
 import { toast } from './ui';
-import { FY, V } from './util';
+import { FY } from './util';
 import { MAX_MACHINES } from './cellarPlan';
 import { simulation } from './simulation';
 import { wallet } from './wallet';
@@ -80,11 +80,21 @@ export function updStars({ silent = false }: { silent?: boolean } = {})
 }
 
 // ---------- machines ----------
-const turretOrigin                        = V(0, 0, 0);
-let turret: Turret & { t: number } | null = null;
+function addHarpoon()
+{
+    const turret = buildTurret();
+    setUpHarpoon(simulation.fishing);
+    showHarpoon(turret);
 
-const WIND                                            = 0.2;
-let net: { g: Group; t: number; src: Vector3 } | null = null;
+    return turret.g;
+}
+
+function addNet()
+{
+    setUpNet(simulation.fishing);
+
+    return buildNet();
+}
 
 function moveKorkiTile()
 {
@@ -152,8 +162,7 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
 
         if (id === 'turret')
         {
-            turret = { ...buildTurret(), t: 1 };
-            pop(turret.g);
+            pop(addHarpoon());
         }
 
         if (id === 'roulette')
@@ -188,8 +197,7 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
 
         if (id === 'net')
         {
-            net = { ...buildNet(), t: 0.5 };
-            pop(net.g);
+            pop(addNet());
         }
     }
 
@@ -483,41 +491,4 @@ export function syncRingTiles()
     }
 
     showProgress();
-}
-
-export function updAuto(dt: number)
-{
-    if (turret)
-    {
-        const tr = turret;
-        tr.t -= dt;
-
-        if (tr.t <= 0)
-        {
-            const src   = turretOrigin.set(tr.g.position.x, FY + 0.6, tr.g.position.z);
-            const fish2 = tryCatch(() => src, 'turret', tr.line);
-            tr.t = (fish2 ? 2.0 : 0.5) / boost('training');
-
-            if (fish2)
-            {
-                tr.fired(fish2.g.position, tr.t);
-            }
-        }
-
-        // as it waits it turns to the fish it'll go for next, and draws back just before it fires (if there's room for one)
-        const next = pileHasRoom() ? nearestFish(tr.g.position) : null;
-        tr.ready(dt, next ? next.g.position : null, next ? 1 - tr.t / WIND : 0);
-    }
-
-    if (net)
-    {
-        const count = net;
-        count.t -= dt;
-
-        if (count.t <= 0)
-        {
-            const fish3 = tryCatch(() => count.src, 'net');
-            count.t = (fish3 ? 0.75 : 0.4) / boost('training');
-        }
-    }
 }

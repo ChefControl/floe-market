@@ -58,7 +58,9 @@ function nameOf(mesh: Mesh): unknown
 
 function nearestFish(game: Game)
 {
-    return game.fishing.nearestFish(game.stations.PAD)?.g.position.toArray() ?? null;
+    const fish = game.fishing.nearestFish(game.stations.PAD);
+
+    return fish && game.fishing.viewOf(fish).g.position.toArray();
 }
 
 function farm(game: Game)

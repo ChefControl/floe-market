@@ -15,6 +15,11 @@ export const ROAD_HALF = 1.3;
 
 export const CAPACITY = { pile: 54, fishTray: 48, ricePot: 48, fieldStack: 40, counter: 48, sled: 48, runner: 8, arms: 6, till: 90, takeout: 24, customer: 12 };
 
+// Where the player fishes from, and the harpoon and the net.
+export const PAD     = { x: -4.5, z: -5.2, r: 1.05 };
+export const HARPOON = { x: -6.9, z: -5.9 };
+export const NET     = { x: -1.2, z: -10.8 };
+
 export const PILE       = { x: 2.1, z: -5.0 };
 export const PILE_STAND = { x: PILE.x, z: PILE.z + 1.35 };
 

@@ -5,18 +5,17 @@ import { scoop } from './chipPiles';
 import { cellarTip, cellarWork } from './cellarHands';
 import { animPerson } from './characters';
 import { updLook } from './customize';
-import { tryCatch } from './fishing';
 import { coinsFx } from './fx';
 import { fly } from './holder';
 import type { Vector3 } from 'three';
+import { isOnPad } from './ecs/fishing';
 import { DROP_REACH } from './ecs/marketPlan';
 import { payPart, restHands, waitToPay, type Price } from './ecs/hands';
 import { newBill } from './items';
-import { boost } from './economy';
 import { buyHeld } from './input';
 import { updPileFull } from './needs';
 import { level, onHarbor } from './layout';
-import { drawPlayer, facePlayer, player } from './player';
+import { drawPlayer, player } from './player';
 import { givePresents, onPresentTile, PRESENT, redrawPresentTile } from './presents';
 import { scene } from './render';
 import { FISH_DROP, fishTray, RICE_DROP, sushi } from './restaurant';
@@ -24,7 +23,7 @@ import { field, harvestNear, PATCH_AT, ripeNear } from './rice';
 import { save } from './save';
 import { current } from './season';
 import { coin, pay, pick, put, step } from './sfx';
-import { PAD, pile } from './stations';
+import { pile } from './stations';
 import { setTip, type TipContent } from './ui';
 import { applyUnlock, locked, redrawTile, visibleTiles, type Tile } from './unlocks';
 import { d2xz, FY, V, type XZ } from './util';
@@ -69,29 +68,6 @@ export function beforeHands(dt: number)
     {
         cellarWork(player.g.position, dt);
     }
-    else
-    {
-        catchFish(player.g.position, dt);
-    }
-}
-
-// Catches fish on the pad.
-function catchFish(point: Vector3, dt: number)
-{
-    player.tCatch -= dt;
-
-    if (d2xz(point, PAD) >= PAD.r * PAD.r || player.tCatch > 0)
-    {
-        return;
-    }
-
-    const caught = tryCatch(() => V(point.x, FY + 0.85, point.z), 'player');
-
-    if (caught)
-    {
-        player.tCatch = 0.7 / boost('training');
-        facePlayer(Math.atan2(caught.g.position.x - point.x, caught.g.position.z - point.z));
-    }
 }
 
 export function afterPickUp(dt: number)
@@ -108,7 +84,7 @@ export function afterPickUp(dt: number)
         harvestRice(point, dt);
     }
 
-    updPileFull(dt, !level.down && d2xz(point, PAD) < PAD.r * PAD.r);
+    updPileFull(dt, !level.down && isOnPad(point));
 }
 
 // Arms full of fish nobody has room for make way for ripe rice.
