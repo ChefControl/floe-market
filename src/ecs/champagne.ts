@@ -1,5 +1,6 @@
 // The waiter on the yacht: where he walks with his tray, who he offers a glass, and what it does to them.
 import type { Casino } from './casino';
+import { isSeated } from './yachtSeats';
 import { inSalon, SHIP } from './floorPlan';
 import { turnBetween } from './player';
 import { BEAT, CHIPS, isAtTheWall, isByTheStall } from './yachtPlan';
@@ -68,9 +69,6 @@ function isCardOpen(casino: Casino)
 
     return watch.card?.(wanted) ?? wanted;
 }
-
-// Busy with one of the games, or crying.
-const isSeated = ({ roulette, blackjack, slots, restroom }: Casino) => roulette.seat.taken || blackjack.seat.taken || slots.seat.taken || restroom.isCrying;
 
 const distanceTo = ({ champagne: { waiter }, player }: Casino) => Math.hypot(player.x - SHIP.x - waiter.x, player.z - SHIP.z - waiter.z);
 
