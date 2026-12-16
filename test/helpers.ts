@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { resetDom } from './dom';
+import { Standing } from './standing';
 
 export interface SaveFixture {
     money?:    number;
@@ -154,7 +155,9 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
         throw new Error(`condition not met within ${maxSeconds}s`);
     };
 
-    const placePlayer = (x: number, z: number) => player.g.position.set(x, util.FY, z);
+    const { simulation } = await import('../src/simulation');
+    const standing       = new Standing(simulation.player, playerMod.placePlayer);
+    const placePlayer    = (x: number, z: number) => standing.set(x, util.FY, z);
 
     const play = () =>
     {
@@ -184,7 +187,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     return {
         game, saveMod, stations, counters, fishing, runner, unlocks, ui, input, render, items, util,
         rating, rice, restaurant, world, layout, stage, hall, farm, korki, casino, shop, economy, looks, shed,
-        player, wallet, frame: () => frame,
+        player, wallet, simulation, standing, frame: () => frame,
         run, runUntil, placePlayer, play, cashAt, press, rate,
     };
 }

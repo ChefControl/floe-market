@@ -119,7 +119,7 @@ describe("Mr. Fugu's offer", () =>
         // the HUD steps aside behind the blinks, and the player ends up in front of the hatch, on the restaurant's side
         g.run(1);
         expect(document.body.classList.contains('offer')).toBe(true);
-        expect(g.player.g.position.z).toBeGreaterThan(offer.HATCH.z + 1.5);
+        expect(g.standing.z).toBeGreaterThan(offer.HATCH.z + 1.5);
         // ...and comes on behind the blinks, for the lid opening
         expect(lit()).toBe(lights + 1);
     }, 30_000); // 14.7 s of 15 on CI under coverage
@@ -229,6 +229,24 @@ describe("Mr. Fugu's offer", () =>
         g.placePlayer(offer.HATCH.x, offer.HATCH.z);
         g.run(1);
         expect(g.player.held).toBe(true);
+    });
+
+    it('a buy-in paid before he has gone starts the next stage, and the player can walk once he has', async () =>
+    {
+        const { g, answer, pitch } = await setup({ money: 2_000_000 });
+        pitch();
+        answer('Deal me in');
+        g.press('e');
+        const { holds } = g.simulation.player;
+        g.runUntil(() =>
+        {
+            g.press('z');
+
+            return holds.has('stage') && holds.has('offer');
+        }, 6, 1 / 60);
+        g.runUntil(() => !holds.has('offer'), 6, 1 / 60);
+        expect(g.player.held).toBe(false);
+        expect(g.stage.staging()).toBe(true);
     });
 
     it('"Deal me in" puts his price on a gold tile by the hatch, and the hatch stays open', async () =>

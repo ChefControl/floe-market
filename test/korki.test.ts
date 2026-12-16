@@ -57,7 +57,7 @@ describe("Korki's statue", () =>
         const { STATUE } = await import('../src/korki');
         game.placePlayer(STATUE.x, STATUE.z);
         game.run(0.05);
-        expect(game.player.g.position.z).toBe(7.3); // the deck edge stops the player well short of it
+        expect(game.standing.z).toBe(7.3); // the deck edge stops the player well short of it
     });
 
     it('does nothing before it is bought', async () =>

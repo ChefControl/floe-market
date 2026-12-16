@@ -1,12 +1,12 @@
 import { offerTalk } from './buy';
-import { gamePad, leaveSeat, takeSeat, tipsy } from './casinoKit';
+import { gamePad, leaveSeat, takeSeat } from './casinoKit';
 import { chatter } from './chatter';
 import { CY, parts } from './cellar';
 import { BAR_STOOLS, BARMAN, DEN_BAR, DRINK_PAD } from './cellarPlan';
 import { BOSSES, CHIP, currentFight } from './fight';
 import { buyHeld } from './input';
 import { found, inUndertow, level } from './layout';
-import { player } from './player';
+import { player, makeTipsy } from './player';
 import { BUBBLE_Y, glass, type Regular, regularParts, regulars, updRegulars, velvetAt, where } from './regulars';
 import { coin } from './sfx';
 import { bubble, onlyVendor } from './speech';
@@ -147,12 +147,12 @@ function drunk()
 
     if (kind === 'house')
     {
-        tipsy.t = TIPSY;
+        makeTipsy(TIPSY);
         barMsg.textContent = 'Whoa. The floor\'s moving. Or is it you?';
     }
     else
     {
-        tipsy.t = 0;
+        makeTipsy(0);
         barMsg.textContent = 'Clear as the deep.';
     }
 

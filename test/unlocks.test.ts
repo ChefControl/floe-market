@@ -204,7 +204,7 @@ describe('the spotlight on a new upgrade', () =>
     it('has the player in it when there is nothing new to see, like snow boots', async () =>
     {
         const game                      = await loadGame({ tiles: bought('pack', 'turret', 'roulette', 'runner') });
-        const point                     = game.player.g.position;
+        const point                     = game.standing;
         const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
         game.unlocks.applyUnlock({ id: 'boots' });
         game.run(SPOT_WAIT2 + 0.8);

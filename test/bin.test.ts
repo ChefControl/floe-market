@@ -53,7 +53,7 @@ describe('the bins', () =>
         const farm     = BINS.find(second => second.stage === 2)!;
         game.run(0.1);
         expect(farm.g.visible).toBe(true);
-        game.player.g.position.set(farm.at.x, farm.at.y, farm.at.z + 0.95);
+        game.standing.set(farm.at.x, farm.at.y, farm.at.z + 0.95);
         game.run(0.1);
         game.press('e');
         game.run(0.1);
@@ -68,7 +68,7 @@ describe('the bins', () =>
         expect(bins.binAt(below.at)).toBe(null);
         ring.layout.level.down = true;
         expect(bins.binAt(below.at)).toBe(below);
-        ring.player.g.position.set(below.at.x + 0.95, below.at.y, below.at.z);
+        ring.standing.set(below.at.x + 0.95, below.at.y, below.at.z);
         ring.run(0.1);
         expect(ring.player.back.totalCount).toBe(3);
         ring.press('e');

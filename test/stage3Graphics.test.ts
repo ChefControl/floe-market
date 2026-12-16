@@ -48,7 +48,7 @@ async function cellar(other: 'potato' | 'low' | 'high', save: SaveFixture = {})
 
     const draw = () =>
     {
-        const point                = game.player.g.position;
+        const point                = game.standing;
         const { camera, sun, OFF } = render;
         camera.position.copy(point).add(OFF);
         camera.lookAt(point);
@@ -412,7 +412,7 @@ describe('stage 3, Low and High', () =>
     {
         const { levelCull, draw, g, plan, cellar: cellar2 } = await cellar('high');
         const up                                            = levelCull.shadowBox();
-        g.player.g.position.set(plan.BAR_PAD.x, cellar2.CY, plan.BAR_PAD.z);
+        g.standing.set(plan.BAR_PAD.x, cellar2.CY, plan.BAR_PAD.z);
         g.run(1);
         draw();
         const down = levelCull.shadowBox();
@@ -422,7 +422,7 @@ describe('stage 3, Low and High', () =>
         // the Undertow's figures, off screen from the bar, cast no shadow; in the club, the ones in sight do
         const casting = levelCull.figuresCasting();
         const { DEN } = await import('../src/layout');
-        g.player.g.position.set((DEN.x0 + DEN.x1) / 2, cellar2.CY, (DEN.z0 + DEN.z1) / 2 + 2);
+        g.standing.set((DEN.x0 + DEN.x1) / 2, cellar2.CY, (DEN.z0 + DEN.z1) / 2 + 2);
         g.run(2);
         draw();
         expect(levelCull.figuresCasting()).toBeGreaterThan(casting);

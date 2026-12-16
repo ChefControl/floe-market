@@ -4,12 +4,13 @@ import { boost } from './economy';
 import { fly, Holder } from './holder';
 import { at, Build, detail, quietly, seasonLayer } from './kit';
 import { servingCounter, stool, teaTable, tray, wagasa } from './propsHall';
-import { groundY, pushOutOfBox } from './layout';
+import { groundY } from './layout';
 import { G, mesh, scene } from './render';
 import { owed, PASS, servingPass, sushi, take, type Diner } from './restaurant';
 import { clink } from './sfx';
-import { addStock } from './simulation';
+import { addStock, simulation } from './simulation';
 import { fwd, V } from './util';
+import { type Box } from './ecs/obstacles';
 
 const GY = 0.02;
 
@@ -423,28 +424,29 @@ export function addTables(i: number): Object3D[]
         pass.visible = true;
     }
 
+    simulation.obstacles.boxes.garden = gardenBoxes();
+
     return [radius.g, ...(i ? [] : [pass]), hireWaiter(i)];
 }
 
-export function collideGarden(vector: Vector3)
+export const waiterPlates = () => waiters.reduce((total, waiter) => total + waiter.tray.totalCount, 0);
+
+function gardenBoxes()
 {
+    const boxes: Box[] = [];
+
     if (pass.visible)
     {
-        pushOutOfBox({ point: vector, cx: PASS.x, cz: PASS.z, hx: PASS.w / 2 + 0.3, hz: PASS.d / 2 + 0.3 });
+        boxes.push({ x: PASS.x, z: PASS.z, hx: PASS.w / 2 + 0.3, hz: PASS.d / 2 + 0.3 });
     }
 
-    for (const row2 of rows)
+    for (const row of rows)
     {
-        if (!row2.built)
+        if (row.built)
         {
-            continue;
-        }
-
-        for (const x of row2.xs)
-        {
-            pushOutOfBox({ point: vector, cx: x, cz: row2.z, hx: 0.45, hz: SEAT_D + 0.3 });
+            boxes.push(...row.xs.map(x => ({ x, z: row.z, hx: 0.45, hz: SEAT_D + 0.3 })));
         }
     }
-}
 
-export const waiterPlates = () => waiters.reduce((total, waiter) => total + waiter.tray.totalCount, 0);
+    return boxes;
+}

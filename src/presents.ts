@@ -2,12 +2,13 @@ import { BoxGeometry, Group, type Mesh } from 'three';
 import { decal, drawTile } from './decals';
 import { highBuilt, isHigh, onQuality } from './graphics';
 import { at, Build, quietly } from './kit';
-import { HOUSE_PATH_Z, pushOutOfBox } from './layout';
+import { HOUSE_PATH_Z } from './layout';
 import { popIn } from './pop';
 import { present } from './propsWorld';
 import { bake, mesh, scene, type Part } from './render';
 import { toast } from './ui';
 import { FY, type XZ } from './util';
+import { simulation } from './simulation';
 
 export const PRESENT = {
     x:    20.3, z:    7.6, half: 0.7, cost: 100, paid: 0, icon: '🎁',
@@ -235,6 +236,7 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
 
     // a full pile only needs baking again to fold the last one to pop in back into it
     addGifts();
+    blockPile();
 
     if (!silent)
     {
@@ -286,13 +288,8 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
     }
 }
 
-export function collidePresents(point: XZ)
+function blockPile()
 {
-    if (!gifts.length)
-    {
-        return;
-    }
-
     const { x0, z0, z1 } = covers;
-    pushOutOfBox({ point, cx: (x0 + WALL) / 2, cz: (z0 + z1) / 2, hx: (WALL - x0) / 2 + 0.25, hz: (z1 - z0) / 2 + 0.25 });
+    simulation.obstacles.boxes.presents = gifts.length ? [{ x: (x0 + WALL) / 2, z: (z0 + z1) / 2, hx: (WALL - x0) / 2 + 0.25, hz: (z1 - z0) / 2 + 0.25 }] : [];
 }

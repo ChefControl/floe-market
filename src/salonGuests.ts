@@ -1,10 +1,10 @@
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Vector3 } from 'three';
-import { CHIPS, easeInOut, leaveSeat, onCheer, speaker, tipsy } from './casinoKit';
+import { CHIPS, easeInOut, leaveSeat, onCheer, speaker } from './casinoKit';
 import { clink } from './sfx';
 import { allYear, Person } from './characters';
 import { STALL } from './casinoRestroom';
 import { SALON, SHIP, stage, UPPER } from './layout';
-import { player } from './player';
+import { player, makeTipsy, turnPlayer } from './player';
 import { bake, bakePainted, canvasTex, G, mesh, scene, type Part } from './render';
 import { drawReels, REELS_PX, slotRow } from './slotMachine';
 import { panel as kitPanel } from './uiKit';
@@ -376,9 +376,7 @@ export function updPour(color2: ReturnType<typeof buildCrowd>, dt: number)
     {
         if (!player.moving)
         {
-            let dh = Math.atan2(vector.x - pp.x, vector.z - pp.z) - player.h;
-            dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-            player.h += dh * Math.min(1, dt * 8);
+            turnPlayer({ to: Math.atan2(vector.x - pp.x, vector.z - pp.z), rate: 8 }, dt);
             player.g.rotation.y = player.h;
         }
 
@@ -404,7 +402,7 @@ function drank(color2: ReturnType<typeof buildCrowd>)
     if (color2.buzz >= TOO_MANY - 0.5)
     {
         color2.buzz = 1;
-        tipsy.t = TIPSY_SECS;
+        makeTipsy(TIPSY_SECS);
         color2.hic.say('Hic!');
         color2.hicT = 2.2;
     }

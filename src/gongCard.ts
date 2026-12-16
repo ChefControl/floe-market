@@ -4,7 +4,7 @@ import { ringCam } from './dohyo';
 import { type Boss, bossOf, BUYOUT, canRing, currentFight, fixOn, forecast, ICON, keptHome, NAME, nextBoss, practiceDue, PRACTICE, ringGong, finish, type Rush, sides, toBeat, worstShort } from './fight';
 import { buyHeld, keyHeld } from './input';
 import { CELLAR_STAGE, level, stage } from './layout';
-import { player } from './player';
+import { holdPlayer, releasePlayer } from './player';
 import { landsOf, moveOf } from './finishers';
 import { epicFx } from './epicFx';
 import { showFace } from './portraits';
@@ -227,8 +227,7 @@ function toss(boss: Boss, caught: boolean, count: number)
     coinSub.textContent = caught ? `He brings all ${count}` : `${boss.name} brings ${count}, not ${boss.crowd}`;
     coinEl.hidden = false;
     panel.hidden = true;
-    player.held = true;
-    player.moving = false;
+    holdPlayer('coin');
     coinT = 0;
 
     if (lessMotion.matches)
@@ -247,7 +246,7 @@ function endCoin()
     coinEl.hidden = true;
     coinEl.classList.remove('ready');
     coinT = -1;
-    player.held = false;
+    releasePlayer('coin');
     said = '';
     // (or, with a local fight being seen out, when he walks in after it)
     const rushNow = currentFight().rush;

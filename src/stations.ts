@@ -14,6 +14,7 @@ export const PAD = { x: -4.5, z: -5.2, r: 1.05 };
 decal(2.3, (context, width, height) => drawPad({ context, width, height, icon: '🎣' })).mesh.position.set(PAD.x, FY + 0.01, PAD.z);
 
 export const CHOP = { x: 0.5, z: -5.6 };
+simulation.obstacles.chopper = { x: CHOP.x, z: CHOP.z, hx: 1, hz: 0.8 };
 
 export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
 

@@ -2,6 +2,7 @@ import { BufferGeometry, ExtrudeGeometry, ShapeGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, RING_DONE } from './helpers';
 import { $, offered, ring, SUSHI } from './stage3Ring';
+import { clearBelow } from './standing';
 
 const INCLUDE_CHILDREN = true;
 const WITH_MUSHROOMS   = true;
@@ -31,7 +32,7 @@ describe('buying into the ring', () =>
         // dark, and down the hatch
         expect($('fade').classList.contains('on')).toBe(true);
         expect(layout.level.down).toBe(true);
-        expect(game.player.g.position.y).toBe(cellar.CY);
+        expect(game.standing.y).toBe(cellar.CY);
         // the cellar starts with empty hands: what they carried went back up on the dock (the pile and the rice stack)
         expect(game.player.back.totalCount).toBe(0);
         expect(carried.every(mesh => mesh.parent && mesh.position.y > cellar.CY + 10)).toBe(true);
@@ -129,10 +130,10 @@ describe('the ladder', () =>
         setLevel(true);
         const customer = TAKEOUT.queue[0];
         const at       = customer.g.position.clone();
-        g.player.g.position.set(g.world.ROAD2_X, cellar.CY, HOUSE_PATH_Z + 0.4);
+        g.standing.set(g.world.ROAD2_X, cellar.CY, HOUSE_PATH_Z + 0.4);
         g.run(10);
         expect(customer.g.position.equals(at)).toBe(true);
-        expect([customer.held, g.player.booped]).toEqual([0, null]);
+        expect([customer.held, g.simulation.player.hop]).toEqual([0, null]);
     });
 
     it("doesn't draw the world up top while the player's down in the cellar, and puts it all back after", async () =>
@@ -182,10 +183,10 @@ describe('the ladder', () =>
         expect(g.render.scene.background).toMatchObject({ r: cellar.CELLAR_SKY.bg.r });
         // (just down from a save, standing by the ladder: off it first, then on)
         g.run(0.1);
-        g.player.g.position.set(cellar.LADDER_PAD.x, cellar.CY, cellar.LADDER_PAD.z);
+        g.standing.set(cellar.LADDER_PAD.x, cellar.CY, cellar.LADDER_PAD.z);
         g.run(1.2);
         expect(level.down).toBe(false);
-        expect(g.player.g.position.y).toBeGreaterThan(0);
+        expect(g.standing.y).toBeGreaterThan(0);
         // what they carried stays below: bowls back on the counter, cured fish on the ledge, raw rice back in its bin
         expect(g.player.back.totalCount).toBe(0);
         expect([F().counter.length, F().pantry.fish]).toEqual([bowls + 2, cured + 3]);
@@ -221,7 +222,7 @@ describe('the ladder', () =>
         expect(g.render.scene.background).toMatchObject({ r: cellar.CELLAR_SKY.bg.r });
         expect(g.player.g.worn()).toEqual(wearing);
         // ...until they're back up top
-        g.player.g.position.set(cellar.LADDER_PAD.x, cellar.CY, cellar.LADDER_PAD.z);
+        g.standing.set(cellar.LADDER_PAD.x, cellar.CY, cellar.LADDER_PAD.z);
         g.run(1.2);
         expect(level.down).toBe(false);
         expect(dressedFor(current())).toBe(true);
@@ -237,16 +238,16 @@ describe('the ladder', () =>
         const { g, cellar } = await ring({ pile: 6 });
         // right under the fish pile, nothing gets picked up
         const pile = g.stations.PILE;
-        g.player.g.position.set(pile.x, cellar.CY, pile.z);
+        g.standing.set(pile.x, cellar.CY, pile.z);
         g.run(1);
         expect(g.player.back.totalCount).toBe(0);
         // and the kitchen line upstairs doesn't push anyone around down here
-        g.player.g.position.set(0, cellar.CY, 2.6);
+        g.standing.set(0, cellar.CY, 2.6);
         g.run(0.1);
-        expect(g.player.g.position.z).toBeCloseTo(2.6);
+        expect(g.standing.z).toBeCloseTo(2.6);
         // nor do the casino yacht's games open, under its tables
         const { GAMES } = await import('../src/layout');
-        g.player.g.position.set(GAMES.roulette.x, cellar.CY, GAMES.roulette.z);
+        g.standing.set(GAMES.roulette.x, cellar.CY, GAMES.roulette.z);
         g.run(0.1);
 
         for (const id of ['roulette', 'blackjack', 'slots'])
@@ -337,15 +338,15 @@ describe('the rooms', () =>
         const way = cellar.cellarWay(plan.BIN_PADS.rice, plan.BAR_PAD).map(point2 => cellar.roomAt(point2));
         expect(new Set(way)).toEqual(new Set(['prep', 'kitchen', 'arena']));
         // walking into the earth stops at the wall
-        g.player.g.position.set(layout2.ARENA.x1 - 0.2, cellar.CY, 2);
+        g.standing.set(layout2.ARENA.x1 - 0.2, cellar.CY, 2);
 
         for (let i = 0; i < 60; i++)
         {
-            g.player.g.position.x += 0.05;
+            g.standing.x += 0.05;
             g.run(1 / 60);
         }
 
-        expect(g.player.g.position.x).toBeLessThanOrEqual(layout2.ARENA.x1 + 1e-6);
+        expect(g.standing.x).toBeLessThanOrEqual(layout2.ARENA.x1 + 1e-6);
     });
 
     it("stops the player at a wall's face, and pushes them out of the prep hall's corners without a jitter", async () =>
@@ -353,24 +354,24 @@ describe('the rooms', () =>
         const { g, cellar } = await ring();
         const layout2       = g.layout;
         // walking north into the prep hall's back wall: they stop a body's width short of the floor's edge
-        g.player.g.position.set(16, cellar.CY, 3);
+        g.standing.set(16, cellar.CY, 3);
 
         for (let i = 0; i < 90; i++)
         {
-            g.player.g.position.z -= 0.05;
+            g.standing.z -= 0.05;
             g.run(1 / 60);
         }
 
-        expect(g.player.g.position.z).toBeCloseTo(layout2.PREP.z0 + 0.2, 5);
+        expect(g.standing.z).toBeCloseTo(layout2.PREP.z0 + 0.2, 5);
 
         // wedged between the dumbwaiter and the sacks, or between it and the bins: out to one clear spot, and kept there
         for (const at of [{ x: 20.2, z: 2.25 }, { x: 20.2, z: 7.7 }, { x: 20.5, z: 8.8 }])
         {
-            g.player.g.position.set(at.x, cellar.CY, at.z);
+            g.standing.set(at.x, cellar.CY, at.z);
             g.run(1 / 30);
-            const was = g.player.g.position.clone();
+            const was = g.standing.clone();
             g.run(0.3);
-            expect(g.player.g.position.distanceTo(was), `from ${at.x}, ${at.z}`).toBeLessThan(1e-6);
+            expect(g.standing.distanceTo(was), `from ${at.x}, ${at.z}`).toBeLessThan(1e-6);
             const boxes    = cellar.cellarBoxes({ machines: { rice: 1, fish: 1, mush: 0 } });
             const { x, z } = was;
             expect(boxes.some(([cx, cz, hx, hz]) => Math.abs(x - cx) < hx - 1e-6 && Math.abs(z - cz) < hz - 1e-6)).toBe(false);
@@ -442,12 +443,12 @@ describe('the rooms', () =>
 
         for (let i = 0; i < 60; i++)
         {
-            g.player.g.position.x += 0.05;
+            g.standing.x += 0.05;
             g.run(1 / 60);
         }
 
-        expect(g.player.g.position.x).toBeLessThan(plan.COUNTER.x - 0.5);
-        expect(Math.hypot(g.player.g.position.x - cOUNTER_PAD.x, g.player.g.position.z - cOUNTER_PAD.z)).toBeLessThan(cOUNTER_PAD.r);
+        expect(g.standing.x).toBeLessThan(plan.COUNTER.x - 0.5);
+        expect(Math.hypot(g.standing.x - cOUNTER_PAD.x, g.standing.z - cOUNTER_PAD.z)).toBeLessThan(cOUNTER_PAD.r);
         expect(back.count('bowl')).toBeGreaterThan(0);
         // (and the circle's on the hearth room's floor, against the counter, and clear of it)
         expect(cellar.roomAt(cOUNTER_PAD)).toBe('kitchen');
@@ -1011,7 +1012,7 @@ describe('the rooms', () =>
                         ? { x: out < 0 ? distance2.x0 + out : distance2.x1 + out, z: distance2.z0 + (distance2.z1 - distance2.z0) * angle }
                         : { x: distance2.x0 + (distance2.x1 - distance2.x0) * angle, z: out < 0 ? distance2.z0 + out : distance2.z1 + out };
                     const was = { ...other2 };
-                    cellar.collideCellar(other2, six);
+                    clearBelow(other2, { cellar, layout: g.layout, machines: six });
 
                     if (Math.hypot(other2.x - was.x, other2.z - was.z) > 1e-6)
                     {

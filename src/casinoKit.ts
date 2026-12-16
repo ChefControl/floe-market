@@ -116,10 +116,7 @@ let seatD                   = 3;
 let room                    = 0;
 let roomFor                 = '';
 const out                   = { k: 0, eye: new Vector3(), at: new Vector3() };
-export const tipsy          = { t: 0, clock: 0 };
-// How tipsy, 0 to 1: full until the last second, then wearing off.
-export const tipsyK  = () => Math.min(1, tipsy.t);
-export const atTable = () => casinoStakesState.seated !== null;
+export const atTable        = () => casinoStakesState.seated !== null;
 
 export function tableView(dt: number)
 {

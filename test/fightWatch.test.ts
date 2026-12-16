@@ -11,7 +11,7 @@ async function ring()
     const [cellar, plan, fight, gong, stage] = await Promise.all([
         import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/stage'),
     ]);
-    const at      = (point: { x: number; z: number }) => game.player.g.position.set(point.x, cellar.CY, point.z);
+    const at      = (point: { x: number; z: number }) => game.standing.set(point.x, cellar.CY, point.z);
     const compute = () => fight.currentFight();
     at(plan.BAR_PAD);
 

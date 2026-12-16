@@ -3,12 +3,13 @@ import { cellar, KITCHEN_BINS } from './cellar';
 import { isTouch } from './hint';
 import { fly } from './holder';
 import { keyHeld } from './input';
-import { level, pushOutOfBox, stage, type StageN, TERRACES } from './layout';
+import { level, stage, type StageN, TERRACES } from './layout';
 import { player } from './player';
 import { G, mesh, scene } from './render';
 import { toss as clunk } from './sfx';
 import type { TipContent } from './ui';
 import { d2xz, FY, V, type XZ } from './util';
+import { simulation } from './simulation';
 
 interface Bin {
     at: Vector3;
@@ -106,6 +107,14 @@ export const BINS: Bin[] = [
     ...KITCHEN_BINS.map((at, i) => bin({ at, stageN: 3, down: true, make: drum, turn: 0.6 + i })),
 ];
 
+for (const { at, stage: from, down } of BINS)
+{
+    if (!down)
+    {
+        simulation.obstacles.boxes.bins.push({ x: at.x, z: at.z, hx: 0.6, hz: 0.6, stage: from });
+    }
+}
+
 export const binAt = (point: XZ) => BINS.find(second => second.down === level.down && stage.n >= second.stage && d2xz(point, second.at) < NEAR * NEAR) ?? null;
 
 let tossed  = false;
@@ -146,17 +155,6 @@ export function toss(second: Bin)
 const TIP: TipContent = { name: 'Bin', desc: isTouch() ? "Tap Toss to throw away what you're carrying" : "Press E to throw away what you're carrying" };
 // The bin's tip, when the player's at one with something in their arms.
 export const binTip = (point: XZ) => (player.back.totalCount && binAt(point) ? TIP : null);
-
-export function collideBins(point: XZ)
-{
-    for (const second of BINS)
-    {
-        if (!second.down && stage.n >= second.stage)
-        {
-            pushOutOfBox({ point, cx: second.at.x, cz: second.at.z, hx: 0.6, hz: 0.6 });
-        }
-    }
-}
 
 // ---------- every frame ----------
 const btn   = document.getElementById('toss')!;

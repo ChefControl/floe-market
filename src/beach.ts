@@ -1,14 +1,16 @@
 import { apart, dice } from './kit';
-import { BEACH, beach, level, pushOutOfBox, stage } from './layout';
+import { BEACH, beach, level, stage } from './layout';
 import { C } from './palette';
-import { player } from './player';
+import { player, holdPlayer, placePlayer, releasePlayer } from './player';
 import { cameraScale } from './render';
 import { save } from './save';
 import { thud, tock } from './sfx';
 import { panel as kitPanel, state } from './uiKit';
-import { d2xz, type XZ } from './util';
+import { d2xz } from './util';
 import { gapLogs, treeSpots } from './world';
 import { COOL, DROP, FASTER, HIM, LATE, MISS_RALLY_N_LIMIT, MISS_RALLY_N_LIMIT_2, OVER, PAD, REACH, READY, SERVE, SWING, T0, TOWER, T_MIN, UMBRELLAS, beachCam, beachSeason, build, early, from, on, rally, to, type Built } from './beachCourt';
+import { simulation } from './simulation';
+import { type Box } from './ecs/obstacles';
 
 export { HIM, PAD, beachSeason, rally, early, beachCam } from './beachCourt';
 
@@ -94,10 +96,8 @@ function start()
     }
 
     Object.assign(rally, { state: 'serve', n: 0, T: T0, t: 0, over: 0 });
-    player.held = true;
-    player.moving = false;
-    player.g.position.set(PAD.x, player.g.position.y, PAD.z);
-    player.h = Math.atan2(HIM.x - PAD.x, HIM.z - PAD.z);
+    holdPlayer('rally');
+    placePlayer({ x: PAD.x, z: PAD.z, h: Math.atan2(HIM.x - PAD.x, HIM.z - PAD.z) });
     player.g.rotation.y = player.h;
     sands.yours.visible = true;
     sands.says.say('Here it comes!');
@@ -214,9 +214,7 @@ export function updBeach(dt: number)
     built.g.visible = up;
     // the regular's out in spring and summer: a rally under way, and his word on it, play out before he goes
     const fair = up && (beachSeason() || rally.state !== 'idle' || built.says.text !== '');
-    built.fair.visible = fair;
-    built.ball.visible = fair;
-    built.shadow.visible = fair;
+    showFair({ built, fair });
 
     const activeCourt = court;
 
@@ -365,7 +363,7 @@ export function updBeach(dt: number)
                     {
                         rally.state = 'idle';
                         idle = 0;
-                        player.held = false;
+                        releasePlayer('rally');
                         built.yours.visible = false;
                     }
                 };
@@ -390,33 +388,45 @@ export function drawBeach()
     beachCam.look.set(mx - 0.3, 1.2, mz - 0.1);
 }
 
-export function collideBeach(point: XZ)
+function showFair({ built, fair }: { built: NonNullable<typeof sands>; fair: boolean })
 {
-    if (!sands || stage.n < 2 || level.down || point.x < BEACH.x0)
+    const { boxes } = simulation.obstacles;
+
+    if (fair !== built.fair.visible || !boxes.beach.length)
     {
-        return;
+        boxes.beach = beachBoxes({ fair });
     }
 
-    if (sands.fair.visible)
-    {
-        pushOutOfBox({ point, cx: HIM.x, cz: HIM.z, hx: 0.45, hz: 0.45 });
+    built.fair.visible = fair;
+    built.ball.visible = fair;
+    built.shadow.visible = fair;
+}
 
-        for (const point2 of UMBRELLAS)
+function beachBoxes({ fair }: { fair: boolean })
+{
+    const boxes: Box[] = [];
+
+    if (fair)
+    {
+        boxes.push({ x: HIM.x, z: HIM.z, hx: 0.45, hz: 0.45 });
+
+        for (const { x, z } of UMBRELLAS)
         {
-            pushOutOfBox({ point, cx: point2.x, cz: point2.z, hx: 0.3, hz: 0.3 });
-            pushOutOfBox({ point, cx: point2.x + 0.75, cz: point2.z, hx: 0.6, hz: 0.85 });
+            boxes.push({ x, z, hx: 0.3, hz: 0.3 }, { x: x + 0.75, z, hx: 0.6, hz: 0.85 });
         }
 
-        pushOutOfBox({ point, cx: COOL.x, cz: COOL.z, hx: 0.5, hz: 0.42 });
+        boxes.push({ x: COOL.x, z: COOL.z, hx: 0.5, hz: 0.42 });
     }
 
-    pushOutOfBox({ point, cx: TOWER.x, cz: TOWER.z, hx: 0.95, hz: 1.2 });
+    boxes.push({ x: TOWER.x, z: TOWER.z, hx: 0.95, hz: 1.2 });
 
-    for (const treeSpot of treeSpots)
+    for (const { x, z, two } of treeSpots)
     {
-        if (treeSpot.two && treeSpot.x > BEACH.x0 && treeSpot.z < BEACH.z1)
+        if (two && x > BEACH.x0 && z < BEACH.z1)
         {
-            pushOutOfBox({ point, cx: treeSpot.x, cz: treeSpot.z, hx: 0.45, hz: 0.45 });
+            boxes.push({ x, z, hx: 0.45, hz: 0.45 });
         }
     }
+
+    return boxes;
 }

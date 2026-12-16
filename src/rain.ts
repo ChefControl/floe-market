@@ -5,7 +5,7 @@ import {
 import { decal, drawPad } from './decals';
 import { chimney } from './fx';
 import { at, Build, detail, pack, quietly, seasonLayer } from './kit';
-import { player } from './player';
+import { player, turnPlayer } from './player';
 import { HALL_BOX, HOUSE_PATH_Z, YARD } from './layout';
 import { bake, G, hemi, mat, mesh, type Part, scene, sky, sun } from './render';
 import { PAL, seasonal, shelter } from './season';
@@ -429,9 +429,7 @@ function updCrying(dt: number)
         if (!player.moving)
         {
             // Turn to face her window, and wipe the tears with one hand, shoulders shaking.
-            let dh = Math.atan2(HOUSE.x - point.x, HOUSE.z - point.z) - player.h;
-            dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-            player.h += dh * Math.min(1, dt * 3);
+            turnPlayer({ to: Math.atan2(HOUSE.x - point.x, HOUSE.z - point.z), rate: 3 }, dt);
             player.g.rotation.y = player.h;
 
             if (!player.back.totalCount)

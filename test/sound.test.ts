@@ -782,7 +782,7 @@ describe('music', () =>
         const plan         = await import('../src/cellarPlan');
         const { club }     = await import('../src/noir');
         const { DEN, LOO } = scale.g.layout;
-        const at           = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z);
+        const at           = (x: number, z: number) => scale.g.standing.set(x, CY, z);
         const mid          = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
         at(plan.GONG_PAD.x, plan.GONG_PAD.z);
         scale.play(2);
@@ -824,7 +824,7 @@ describe('music', () =>
         const plan                         = await import('../src/cellarPlan');
         const { club, eighth, NOIR_STEPS } = await import('../src/noir');
         const { DEN, LOO }                 = scale.g.layout;
-        const at                           = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z);
+        const at                           = (x: number, z: number) => scale.g.standing.set(x, CY, z);
         const mid                          = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
 
         const drift = (from: number, time: number) =>
@@ -882,7 +882,7 @@ describe('music', () =>
             const [plan, cellar, fight, show, model, pot] = await Promise.all([
                 import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
             ]);
-            scale.g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
+            scale.g.standing.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
             fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 };
             fight.currentFight().cookT = 1e9;
             scale.play(2);

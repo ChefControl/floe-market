@@ -228,8 +228,8 @@ describe.runIf(process.env.SIM)('capacity', () =>
                 }
             }
 
-            game2.player.g.position.x = plan.GONG_PAD.x;
-            game2.player.g.position.z = plan.GONG_PAD.z;
+            game2.standing.x = plan.GONG_PAD.x;
+            game2.standing.z = plan.GONG_PAD.z;
             const boss            = fight.BOSSES[step.beaten];
             const was             = { crowd: boss.crowd, bell: boss.bell };
             const cells: string[] = [];

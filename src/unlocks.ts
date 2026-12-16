@@ -32,6 +32,7 @@ import { enterStage2, enterStage3, finishStage3 } from './stage';
 import { toast } from './ui';
 import { FY, V } from './util';
 import { MAX_MACHINES } from './cellarPlan';
+import { simulation } from './simulation';
 import { wallet } from './wallet';
 
 export function buyFromMenu(tile: Tile)
@@ -177,7 +178,7 @@ export function applyUnlock({ id, silent = false }: { id: UnlockId; silent?: boo
 
         if (id === 'boots')
         {
-            player.speed = 5.8;
+            simulation.player.speed = 5.8;
         }
 
         if (id === 'sled')

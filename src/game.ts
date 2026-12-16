@@ -22,6 +22,9 @@ import { meetPlaying } from './meet';
 import { offerPlaying, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
 import { updNeeds } from './needs';
+import { inputVec } from './input';
+import { currentFight } from './fight';
+import { blockCellar } from './cellar';
 import { updPlayer } from './playerUpdate';
 import { rainIntensity, updHouse } from './rain';
 import { updRestaurant } from './restaurant';
@@ -80,7 +83,23 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { crewWorks, market: marketFacts, legacy: { beforeRunners, afterRunners, afterFlights } });
+    simulation.tick(dt, { crewWorks, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeRunners, afterRunners, afterFlights } });
+
+    function beforePlayer()
+    {
+        updTills({ dt, away });
+
+        if (coin)
+        {
+            updCoin(dt);
+        }
+
+        if (level.down)
+        {
+            const { rice, fish, mush } = currentFight().lines;
+            blockCellar({ rice: rice.n, fish: fish.n, mush: mush.n });
+        }
+    }
 
     function beforeRunners()
     {
@@ -126,13 +145,6 @@ function advanceGame(dt: number)
 
     function advancePlayer()
     {
-        updTills({ dt, away });
-
-        if (coin)
-        {
-            updCoin(dt);
-        }
-
         updPlayer(dt);
 
         if (world)

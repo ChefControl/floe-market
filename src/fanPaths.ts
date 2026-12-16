@@ -1,10 +1,11 @@
 import { BufferGeometry, Color, Float32BufferAttribute, InstancedMesh, type MeshLambertMaterial, Vector3 } from 'three';
 import { cellarBoxes, lineRamp, parts } from './cellar';
 import { BAR, FLOOR, fromBar, GONG_PAD } from './cellarPlan';
+import { pushOutOfBox } from './ecs/obstacles';
 import { crowdModel, SHIRT } from './characters';
 import { isHigh, onQuality } from './graphics';
 import { dice, quietly } from './kit';
-import { ARENA, pushOutOfBox } from './layout';
+import { ARENA } from './layout';
 import { painted, scene } from './render';
 import { crowdStyle } from './wardrobe';
 import type { XZ } from './util';
@@ -443,7 +444,7 @@ export function wayAround({ point, second, first = true }: { point: XZ; second: 
 
         for (const [cx, cz, hx, hz] of boxes)
         {
-            pushOutOfBox({ point: out, cx, cz, hx: hx + NEAR * 2, hz: hz + NEAR * 2 });
+            pushOutOfBox(out, { x: cx, z: cz, hx: hx + NEAR * 2, hz: hz + NEAR * 2 });
         }
 
         return [out, ...wayAround({ point: out, second, first: false })];

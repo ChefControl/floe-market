@@ -1,13 +1,14 @@
 import { Mesh, Vector3 } from 'three';
 import { CUT_CARD, DECKS, PLAYER_CUT, rankName } from './blackjack';
 import { gamePad, greeting, settleTweens, slide, tween } from './casinoKit';
-import { pushOutOfBox } from './layout';
+
 import { scene } from './render';
 import { clack, deal as dealSound } from './sfx';
-import { V, type XZ } from './util';
+import { V } from './util';
 import { wallet } from './wallet';
 import { AT, CARD_T, CUT_SPOT, IN_SHOE, PACK, SHOE, TABLE, TOP, TRAY, apply, backMat, blackjackFeltState, btn, buildTable, cardGeo, dblBtn, dealBtn, elementById, felt, msg, panel, setCount, showPile, splitBtn, sweep, topOf, type CardMesh, type Stack } from './blackjackFelt';
 import { FLICKS, RIFFLE, answer, blackjackDealState, burn, carryOn, cutIn, deal, double, dueMsg, hit, hitBtn, later, live, refresh, split, stackOf, stand, standBtn, turn } from './blackjackDeal';
+import { simulation } from './simulation';
 
 export { stackShoe } from './blackjackDeal';
 
@@ -261,18 +262,11 @@ const pad = gamePad({ at:     AT, icon:   '🃏', panel, height: {
 export function enableBlackjack()
 {
     blackjackFeltState.table = buildTable();
+    simulation.obstacles.boxes.blackjack = [{ x: TABLE.x, z: TABLE.z - 0.2, hx: 1.08 + 0.3, hz: 0.6 + 0.3 }];
     scene.add(blackjackFeltState.table.g);
     pad.enable();
 
     return blackjackFeltState.table.g;
-}
-
-export function collideBlackjack(point: XZ)
-{
-    if (blackjackFeltState.table)
-    {
-        pushOutOfBox({ point, cx: TABLE.x, cz: TABLE.z - 0.2, hx: 1.08 + 0.3, hz: 0.6 + 0.3 });
-    }
 }
 
 export function updBlackjack(dt: number)
