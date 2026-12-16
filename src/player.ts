@@ -95,6 +95,11 @@ export function makeTipsy(seconds: number)
     walker.tipsy.left = seconds;
 }
 
+export function freePlayer()
+{
+    walker.holds.clear();
+}
+
 export const boop = (to: XZ) => hopTo(walker, to);
 
 drawPlayer();

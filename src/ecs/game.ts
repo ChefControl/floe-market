@@ -4,7 +4,7 @@ import { moveFlights, prepareGoods } from './goods';
 import { newPlaces, type Places } from './floorPlan';
 import type { Spot } from './marketPlan';
 import { newObstacles, type Obstacles } from './obstacles';
-import { addPlayer, movePlayer, type Player } from './player';
+import { newPlayer, movePlayer, type Player } from './player';
 import { moveRunners, type Crew, type MarketFacts } from './runners';
 import { addStores, type Stores } from './stores';
 import type { Entity } from '../vendor/koota/index';
@@ -49,7 +49,7 @@ export function createGame(): Game
     const stores     = addStores(world);
     const places     = newPlaces();
     const obstacles  = newObstacles();
-    const player     = addPlayer(world);
+    const player     = newPlayer();
     const crew: Crew = { world, stores, runners: [], facts: NOTHING_OPEN };
 
     return { world, stores, crew, places, player, obstacles, tick, stop: () => world.destroy() };

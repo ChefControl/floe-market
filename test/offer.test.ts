@@ -231,6 +231,24 @@ describe("Mr. Fugu's offer", () =>
         expect(g.player.held).toBe(true);
     });
 
+    it('a buy-in paid before he has gone starts the next stage, and the player can walk once he has', async () =>
+    {
+        const { g, answer, pitch } = await setup({ money: 2_000_000 });
+        pitch();
+        answer('Deal me in');
+        g.press('e');
+        const { holds } = g.simulation.player;
+        g.runUntil(() =>
+        {
+            g.press('z');
+
+            return holds.has('stage') && holds.has('offer');
+        }, 6, 1 / 60);
+        g.runUntil(() => !holds.has('offer'), 6, 1 / 60);
+        expect(g.player.held).toBe(false);
+        expect(g.stage.staging()).toBe(true);
+    });
+
     it('"Deal me in" puts his price on a gold tile by the hatch, and the hatch stays open', async () =>
     {
         const { g, offer, $, answer, pitch } = await setup({ money: 1_000_000 });

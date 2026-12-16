@@ -1,5 +1,4 @@
 // The player: where they are, and how they walk, hop and stand. What they do with their hands is still with the browser.
-import { trait, type Entity, type World } from '../vendor/koota/index';
 import { FY, groundY, keepOnFloor, walkable, type Places } from './floorPlan';
 import type { Spot } from './marketPlan';
 import { keepClear, keepClearBelow, type Obstacles } from './obstacles';
@@ -29,7 +28,6 @@ interface Hop {
 }
 
 export interface Player extends Stride {
-    entity: Entity;
     x:      number;
     y:      number;
     z:      number;
@@ -41,19 +39,14 @@ export interface Player extends Stride {
     tipsy:  { left: number; clock: number };
 }
 
-export const PlayerOf = trait(() => ({}) as Omit<Player, 'entity'>);
-
 export interface Surroundings {
     places:    Places;
     obstacles: Obstacles;
 }
 
-export function addPlayer(world: World): Player
-{
-    const player = { ...START, h: 0, speed: SPEED, stride: 1, moving: false, hop: null, holds: new Set<Hold>(), tipsy: { left: 0, clock: 0 } };
-
-    return Object.assign(player, { entity: world.spawn(PlayerOf(player)) });
-}
+export const newPlayer = (): Player => ({
+    ...START, h: 0, speed: SPEED, stride: 1, moving: false, hop: null, holds: new Set<Hold>(), tipsy: { left: 0, clock: 0 },
+});
 
 export function hopTo(player: Player, to: Spot)
 {
