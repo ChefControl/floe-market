@@ -1,0 +1,189 @@
+// The casino's games in the simulation alone, with no table, panel or button.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Shoe, type Card } from '../../src/ecs/blackjack';
+import { dealHand, hit, isPlaying, stand } from '../../src/ecs/blackjackTable';
+import { GAMES } from '../../src/ecs/floorPlan';
+import { createGame, type Game } from '../../src/ecs/game';
+import { give } from '../../src/ecs/purchase';
+import { spinWheel, SPIN_TIME } from '../../src/ecs/roulette';
+import { GRACE } from '../../src/ecs/seats';
+import { pullLever } from '../../src/ecs/slots';
+import { upgradeOf } from '../../src/ecs/upgrades';
+import { IDLE } from './idle';
+
+const TICK = 1 / 60;
+const FULL = Array.from({ length: 80 }, (): Card => ({ rank: 5, suit: '♣' }));
+
+let game: Game;
+let luck: number;
+
+beforeEach(() =>
+{
+    luck = 0.5;
+    game = createGame(() => luck);
+    game.wallet.money = 1000;
+
+    for (const id of ['roulette', 'blackjack', 'slots'] as const)
+    {
+        give(game, upgradeOf(game.upgrades, id), { silent: true });
+    }
+});
+
+afterEach(() => game.stop());
+
+function run(seconds: number, input: Partial<typeof IDLE> = {})
+{
+    for (let i = 0; i < Math.round(seconds / TICK); i++)
+    {
+        game.tick(TICK, { ...IDLE, ...input });
+    }
+}
+
+function sitAt(name: keyof typeof GAMES)
+{
+    Object.assign(game.player, GAMES[name]);
+    run(TICK);
+    game.casino[name].seat.playing = true;
+    run(TICK);
+    expect(game.casino[name].seat.taken).toBe(true);
+}
+
+function stepOff()
+{
+    game.player.x += 1.4;
+    run(TICK);
+}
+
+const deal = (...ranks: number[]) =>
+{
+    game.casino.blackjack.shoe = Shoe.of([...ranks.map((rank): Card => ({ rank, suit: '♠' })), ...FULL], () => luck);
+    dealHand(game.casino, 100);
+};
+
+const money = () => [game.wallet.money, game.wallet.inFlight];
+
+describe('a spin', () =>
+{
+    it('takes the stake, owes the win at once, and pays it once when the wheel stops', () =>
+    {
+        sitAt('roulette');
+        luck = 1.5 / 37; // 32, red
+        spinWheel(game.casino, { bet: 'red', stake: 100 });
+        expect(money()).toEqual([900, 200]);
+        expect(spinWheel(game.casino, { bet: 'red', stake: 100 })).toBeNull();
+        run(SPIN_TIME - 0.1);
+        expect(money()).toEqual([900, 200]);
+        run(0.2);
+        expect(money()).toEqual([1100, 0]);
+        run(20);
+        expect(money()).toEqual([1100, 0]);
+    });
+
+    it('waits while they are down in the cellar, and still pays only once', () =>
+    {
+        sitAt('roulette');
+        luck = 1.5 / 37;
+        spinWheel(game.casino, { bet: 'red', stake: 100 });
+        run(1);
+        game.places.level.down = true;
+        run(60, { upstairs: false, away: true });
+        expect(money()).toEqual([900, 200]);
+        game.places.level.down = false;
+        run(SPIN_TIME);
+        expect(money()).toEqual([1100, 0]);
+    });
+
+    it('keeps count of what they are down, which a win takes back off', () =>
+    {
+        const { losses } = game.casino.account;
+        sitAt('roulette');
+        luck = 0; // green
+        spinWheel(game.casino, { bet: 'red', stake: 100 });
+        run(6);
+        expect([losses.down, ...money()]).toEqual([100, 900, 0]);
+        luck = 1.5 / 37;
+        spinWheel(game.casino, { bet: 'red', stake: 50 });
+        run(6);
+        expect([losses.down, ...money()]).toEqual([50, 950, 0]);
+    });
+
+    it('three lemons pay ten times the stake, once the last reel has stopped', () =>
+    {
+        sitAt('slots');
+        pullLever(game.casino, 100);
+        run(1.7);
+        expect(money()).toEqual([900, 1000]);
+        run(0.2);
+        expect(money()).toEqual([1900, 0]);
+    });
+});
+
+describe('a hand left on the table', () =>
+{
+    it('waits ten seconds, then stands and pays out, once', () =>
+    {
+        sitAt('blackjack');
+        deal(10, 6, 10, 10, 10); // 20 against 16, which draws a ten
+        run(4);
+        expect(money()).toEqual([900, 200]);
+        stepOff();
+        run(GRACE - 0.2);
+        expect(isPlaying(game.casino.blackjack)).toBe(true);
+        run(0.3);
+        expect([isPlaying(game.casino.blackjack), ...money()]).toEqual([false, 1100, 0]);
+        run(30);
+        expect(money()).toEqual([1100, 0]);
+    });
+
+    it('is theirs to play on when they come back in time, without being asked again', () =>
+    {
+        sitAt('blackjack');
+        deal(5, 10, 5, 9, 10); // 10 against 19
+        run(4);
+        stepOff();
+        run(5);
+        Object.assign(game.player, GAMES.blackjack);
+        run(0.1);
+        expect(game.casino.blackjack.seat.taken).toBe(true);
+        run(2);
+        hit(game.casino);
+        run(1);
+        stand(game.casino);
+        run(5);
+        expect(money()).toEqual([1100, 0]);
+    });
+
+    it('turns down the insurance for them', () =>
+    {
+        sitAt('blackjack');
+        deal(10, 1, 9, 10); // the dealer has blackjack
+        run(4);
+        expect(game.casino.blackjack.round!.phase).toBe('ask');
+        stepOff();
+        run(GRACE + 0.1);
+        expect([game.casino.blackjack.round!.insurance, ...money()]).toEqual([0, 900, 0]);
+    });
+});
+
+it('a game that does not play at its card stops nothing: the round ends by itself', () =>
+{
+    sitAt('blackjack');
+    deal(10, 10, 10, 7);
+    run(4);
+    game.casino.blackjack.seat.watch.card = () => false;
+    run(GRACE + 1);
+    expect([isPlaying(game.casino.blackjack), ...money()]).toEqual([false, 1100, 0]);
+});
+
+it('greets them once a visit', () =>
+{
+    const greeted: boolean[] = [];
+    game.casino.slots.seat.watch.sat = ({ first }) => greeted.push(first);
+    sitAt('slots');
+    stepOff();
+    sitAt('slots');
+    Object.assign(game.player, { x: 0, z: 0 });
+    run(TICK);
+    sitAt('slots');
+    expect(greeted).toEqual([true, false, true]);
+});

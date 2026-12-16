@@ -4,6 +4,9 @@ import { bought, FLOE_SUSHI, MARKET, RING_DONE, type SaveFixture } from '../help
 
 export interface Stop { x: number; z: number; y?: number }
 
+// Something done on one tick: a button clicked, if it's there to click, or somewhere else to stand.
+export interface Act { at: number; click?: string; go?: Stop }
+
 export interface Scenario {
     save:        SaveFixture;
     stops:       Stop[];
@@ -17,6 +20,9 @@ export interface Scenario {
     // Also records what's on the screen while a stage changes.
     withShow?:   boolean;
     lessMotion?: boolean;
+    acts?:       Act[];
+    // Also records the casino's tables.
+    withTables?: boolean;
 }
 
 const LADDER = { x: LANDING.x1 - 1.95, z: (LANDING.z0 + LANDING.z1) / 2 };

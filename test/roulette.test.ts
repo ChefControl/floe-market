@@ -1,6 +1,7 @@
 // A roulette round, played without the table: the wheel, the colours and what each pays, and the money a round moves.
 import { describe, expect, it } from 'vitest';
-import { colorOf, resultLine, startRound, WHEEL, type Bet } from '../src/roulette';
+import { rouletteLine } from '../src/casinoWords';
+import { colorOf, startRound, WHEEL, type Bet } from '../src/ecs/roulette';
 
 const landOn = (count: number) => () => (WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / WHEEL.length;
 
@@ -87,9 +88,9 @@ describe('what the table says once a round is settled', () =>
 {
     it('names the pocket and its colour, and the win or the loss', () =>
     {
-        expect(resultLine(play('red', 25, 32).round)).toBe('32 Red: you win $50!');
-        expect(resultLine(play('green', 25, 0).round)).toBe('0 Green: you win $900!');
-        expect(resultLine(play('red', 60, 15).round)).toBe('15 Black: the house wins.');
-        expect(resultLine(play('black', 25, 0).round)).toBe('0 Green: the house wins.');
+        expect(rouletteLine(play('red', 25, 32).round)).toBe('32 Red: you win $50!');
+        expect(rouletteLine(play('green', 25, 0).round)).toBe('0 Green: you win $900!');
+        expect(rouletteLine(play('red', 60, 15).round)).toBe('15 Black: the house wins.');
+        expect(rouletteLine(play('black', 25, 0).round)).toBe('0 Green: the house wins.');
     });
 });

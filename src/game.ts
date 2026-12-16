@@ -28,6 +28,7 @@ import { blockCellar } from './cellar';
 import { afterPickUp, afterPutDown, beforeHands, beforePaying, soundPocket, updPlayer } from './playerUpdate';
 import { rainIntensity, updHouse } from './rain';
 import { drawRestaurant } from './restaurant';
+import { updCroupier } from './rouletteTable';
 import { drawFarm } from './rice';
 import { updRing } from './ring';
 import { updRingSound } from './ringSound';
@@ -80,7 +81,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, beforeRunners, afterRunners, afterCustomers, afterFlights, afterShow } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, afterCustomers, afterFlights, afterShow } });
 
     function beforePlayer()
     {
@@ -161,6 +162,14 @@ function advanceGame(dt: number)
         if (crewWorks)
         {
             updCasino(dt);
+        }
+    }
+
+    function afterCasino()
+    {
+        if (crewWorks)
+        {
+            updCroupier(dt);
             updKorki(dt);
             updHouse(dt);
             updBeach(dt);

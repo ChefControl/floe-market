@@ -1,4 +1,4 @@
-import { gamePad } from './casinoKit';
+import { boothPad } from './casinoKit';
 import { CY } from './cellar';
 import { BOOTH_PADS, BOOTHS } from './ecs/cellarPlan';
 import { CHIP, currentFight, FIX, fixFee, fixOn, keptHome, nextBoss, setFix } from './fight';
@@ -160,7 +160,7 @@ export const ABOUT = [
     'Caught? No fix, boss fans arrive as usual.',
 ];
 
-const pad = apart(() => gamePad({ at:     BOOTH_PADS.eddie, icon:   '🤝', panel, height: {
+const pad = apart(() => boothPad({ at:   BOOTH_PADS.eddie, icon: '🤝', panel, game: {
     opened()
     {
         refresh();

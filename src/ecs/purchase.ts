@@ -22,7 +22,7 @@ const IN_BOOTS    = 5.8;
 // Loading a save gives them what they had, without the shows and the gifts that come with buying it.
 interface How { silent: boolean }
 
-// What an upgrade changes, apart from the casino's, Korki's and the cellar's own, which haven't moved here yet.
+// What an upgrade changes, apart from Korki's and the cellar's own, which haven't moved here yet.
 const EFFECTS: Partial<Record<UnlockId, (parts: Parts, how: How) => void>> = {
     pack: ({ hands }) =>
     {
@@ -63,6 +63,21 @@ const EFFECTS: Partial<Record<UnlockId, (parts: Parts, how: How) => void>> = {
     {
         parts.restaurant.premium = true;
         setPrices(parts);
+    },
+    roulette: ({ places, casino }) =>
+    {
+        // moored, unless the browser has it sail in first
+        places.casinoBoat.open = true;
+        places.casinoBoat.docked = true;
+        casino.roulette.seat.open = true;
+    },
+    blackjack: ({ casino }) =>
+    {
+        casino.blackjack.seat.open = true;
+    },
+    slots: ({ casino }) =>
+    {
+        casino.slots.seat.open = true;
     },
     dohyo:  buyIntoRing,
     buyout: buyOutFugu,

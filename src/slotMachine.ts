@@ -1,29 +1,24 @@
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { every } from './audio';
-import { cheer, gamePad, greeting, speaker, Stakes, tally } from './casinoKit';
+import { cheer, gamePad, greeting, speaker, Stakes } from './casinoKit';
 import { GAMES } from './layout';
 import { bake, bakePainted, canvasTex, EMOJI, FONT, G, mesh, painted, rr, scene, type Part } from './render';
 import { clack, jackpot, lose, reelStop, win } from './sfx';
-import type { Moves } from './round';
-import { lineMultiplier, REEL, resultLine, startRound, THREE, TWO_CHERRIES, type SlotsRound } from './slots';
+import { slotsLine } from './casinoWords';
+import { lineMultiplier, pullLever, REEL, REELS_STOP, THREE, TWO_CHERRIES, type SlotsRound } from './ecs/slots';
 import { popText } from './ui';
 import { state } from './uiKit';
 import { money, V } from './util';
-import { addMoney, wallet } from './wallet';
 import { scoreBet } from './worstBet';
 import { simulation } from './simulation';
 
-const SIGN_STEP_COUNT               = 16;
-const UPD_SLOTS_SPIN2_STOPPED_LIMIT = 3;
-const UPD_SLOTS_SPIN2_STOPPED_VALUE = 3;
+const SIGN_STEP_COUNT = 16;
 
 const AT = GAMES.slots;
 
 export const BANK = { x: AT.x, z: AT.z - 2.25, gap: 0.85 };
-// Seconds until each reel stops.
-const STOP  = [1.0, 1.4, 1.8];
-const count = REEL.length;
-const mod   = (x: number, model: number) => ((x % model) + model) % model;
+const count       = REEL.length;
+const mod         = (x: number, model: number) => ((x % model) + model) % model;
 
 // ---------- the reels ----------
 const winner = 270;
@@ -234,10 +229,8 @@ function buildBank()
 // ---------- state ----------
 let bank: ReturnType<typeof buildBank> | null = null;
 let pos                                       = [0, 7, 13];
-interface Spin { t: number; from: number[]; to: number[]; round: SlotsRound; stopped: number }
+interface Spin { from: number[]; to: number[]; round: SlotsRound; stopped: number }
 let spin: Spin | null = null;
-
-let owed = 0;
 
 let lastSym = [0, 0, 0];
 
@@ -277,28 +270,6 @@ function refresh()
     pullBtn.textContent = spin ? 'Spinning…' : `Pull · ${stakes.label}`;
 }
 
-// Applies the money a round moves to the wallet. What it owes is in flight, so a save mid-spin keeps a win.
-function apply(moves2: Moves)
-{
-    tally(moves2);
-
-    if (moves2.take)
-    {
-        wallet.money -= moves2.take;
-    }
-
-    if (moves2.owed !== undefined)
-    {
-        wallet.inFlight += moves2.owed - owed;
-        owed = moves2.owed;
-    }
-
-    if (moves2.pay)
-    {
-        addMoney(moves2.pay);
-    }
-}
-
 function startSpin()
 {
     if (spin)
@@ -306,17 +277,15 @@ function startSpin()
         return;
     }
 
-    const started = startRound(stakes.value, wallet.money, Math.random);
+    const round = pullLever(simulation.casino, stakes.value);
 
-    if (!started)
+    if (!round)
     {
         return;
     }
 
-    const { round } = started;
-    apply(started.moves);
     const from = pos.map(Math.round);
-    spin = { t: 0, from, to: from.map((item, i) => item + (3 + i) * count + mod(round.stops[i] - item, count)), round, stopped: 0 };
+    spin = { from, to: from.map((item, i) => item + (3 + i) * count + mod(round.stops[i] - item, count)), round, stopped: 0 };
     played = true;
     msg.textContent = 'Round and round…';
     refresh();
@@ -333,7 +302,6 @@ function settle()
     spin = null;
     pos = [...spin2.to];
     const { line: syms, win: won } = spin2.round;
-    apply(spin2.round.settle());
     scoreBet({ game: 'slots', staked: spin2.round.stake, paid: won });
 
     if (won > 0)
@@ -361,38 +329,35 @@ function settle()
         lose();
     }
 
-    msg.textContent = resultLine(spin2.round);
+    msg.textContent = slotsLine(spin2.round);
     redraw(won > 0);
     refresh();
 }
 
-const pad = gamePad({ at:     AT, icon:   '🎰', panel, height: {
-    opened()
-    {
-        if (!played)
-        {
-            msg.textContent = greeting('Pick a stake and pull');
-        }
+const game = simulation.casino.slots;
 
-        redraw();
-        refresh();
-    },
-    closed()
-    {
-        if (spin)
+const pad = gamePad({
+    seat: game.seat, at:   AT, icon: '🎰', panel,
+    game: {
+        opened()
         {
-            settle();
-        }
+            if (!played)
+            {
+                msg.textContent = greeting('Pick a stake and pull');
+            }
+
+            redraw();
+            refresh();
+        },
+        greet()
+        {},
+        say:  text => bank!.sign.say(text),
+        away: 'Still spinning!',
+        ask:  elementById('slotsAsk'),
     },
-    greet()
-    {},
-    live: () => !!spin,
-    say:  text => bank!.sign.say(text),
-    away: 'Still spinning!',
-    ask:  elementById('slotsAsk'),
-}, view: {
-    at: V(BANK.x + 0.08, AT.y + 1.1, BANK.z + 0.3), from: V(0, 0.4, 1).normalize(), wide: 1.0, tall: 1.35,
-} });
+    view: {
+        at: V(BANK.x + 0.08, AT.y + 1.1, BANK.z + 0.3), from: V(0, 0.4, 1).normalize(), wide: 1.0, tall: 1.35,
+    } });
 
 export function enableSlots()
 {
@@ -407,28 +372,26 @@ export function enableSlots()
 
 export const signSays = () => bank?.sign.text ?? '';
 
-export function updSlots(dt: number)
+game.watch.turning = dt =>
 {
-    if (!bank)
+    bank?.sign.upd(dt);
+
+    if (game.pull)
     {
-        return;
+        drawPull(game.pull.t);
     }
+};
 
-    pad.upd(dt);
-    bank.sign.upd(dt);
-    const spin2 = spin;
+game.watch.stopped = settle;
 
-    if (!spin2)
-    {
-        return;
-    }
-
-    spin2.t += dt;
+function drawPull(time: number)
+{
+    const spin2 = spin!;
     // the lever goes down and comes back up
-    bank.lever.rotation.x = Math.sin(Math.min(1, spin2.t / 0.4) * Math.PI) * 1.1;
+    bank!.lever.rotation.x = Math.sin(Math.min(1, time / 0.4) * Math.PI) * 1.1;
     pos = spin2.from.map((item, i) =>
     {
-        const factor = Math.min(1, spin2.t / STOP[i]);
+        const factor = Math.min(1, time / REELS_STOP[i]);
 
         return item + (spin2.to[i] - item) * (1 - Math.pow(1 - factor, 3));
     });
@@ -441,17 +404,13 @@ export function updSlots(dt: number)
 
     lastSym = syms;
 
-    while (spin2.stopped < UPD_SLOTS_SPIN2_STOPPED_LIMIT && spin2.t >= STOP[spin2.stopped])
+    while (spin2.stopped < REELS_STOP.length && time >= REELS_STOP[spin2.stopped])
     {
         spin2.stopped++;
         reelStop();
     }
 
-    if (spin2.stopped === UPD_SLOTS_SPIN2_STOPPED_VALUE)
-    {
-        settle();
-    }
-    else
+    if (spin2.stopped < REELS_STOP.length)
     {
         redraw();
     }
