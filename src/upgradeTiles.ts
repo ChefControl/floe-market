@@ -6,7 +6,6 @@ import type { UnlockId } from './ecs/upgradePlan';
 import * as rules from './ecs/upgrades';
 import type { Upgrade } from './ecs/upgrades';
 import { CELLAR_STAGE, stage, type StageN } from './layout';
-import { offer } from './offerState';
 import { pointAt } from './pointers';
 import { rating } from './rating';
 import { chime } from './sfx';
@@ -18,8 +17,6 @@ export type { UnlockId } from './ecs/upgradePlan';
 export type Tile = Upgrade;
 
 const { upgrades } = simulation;
-
-upgrades.offerTaken = () => offer.answer === 2;
 
 interface TileView {
     d:   Decal;

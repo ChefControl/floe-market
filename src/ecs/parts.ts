@@ -14,6 +14,7 @@ import { newLadder, type Ladder } from './ladder';
 import type { Luck } from './luck';
 import { newWallet, type Wallet } from './money';
 import { newObstacles, type Obstacles } from './obstacles';
+import { isTaken, newOffer, type Offer } from './offer';
 import { newPlayer, type Player } from './player';
 import { newPresents, type Presents } from './presents';
 import { newRestaurant, type Restaurant } from './restaurant';
@@ -51,6 +52,7 @@ export interface Parts extends Base {
     cellar:     Cellar;
     cooking:    Cooking;
     ladder:     Ladder;
+    offer:      Offer;
     upgrades:   Upgrades;
     presents:   Presents;
 }
@@ -65,13 +67,14 @@ export function newParts(luck: Luck): Parts
     const restaurant                           = newRestaurant({ world, luck, mods, reviews, takings, places, stores, register: tills.register, kiosk: trade.counters.takeout });
 
     const show   = newShow();
+    const offer  = newOffer();
     const cellar = newCellar(base);
 
     return {
-        ...base, trade, farm, restaurant, show, cellar,
+        ...base, trade, farm, restaurant, show, cellar, offer,
         cooking:  newCooking(luck, cellar),
         ladder:   newLadder(),
-        upgrades: newUpgrades({ places, reviews, show, cellar }),
+        upgrades: newUpgrades({ places, reviews, show, cellar, offerTaken: () => isTaken(offer) }),
         presents: newPresents(),
         casino:   newCasino({ luck, places, player, wallet: base.wallet }),
         fishing:  startFishing({ world, luck, mods, pile: stores.pile }),

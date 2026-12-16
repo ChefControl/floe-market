@@ -19,7 +19,7 @@ import { updLooks } from './looks';
 import { updMusic } from './music';
 import { coinUp, updCoin } from './gong';
 import { meetPlaying } from './meet';
-import { offerPlaying, updOffer } from './offer';
+import { listening, offerPlaying, readyOffer, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
 import { updNeeds } from './needs';
 import { buyHeld, inputVec } from './input';
@@ -73,7 +73,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, meeting: () => wayPlaying() || meetPlaying(), legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, afterCellar, afterCustomers, afterFlights, afterShow } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, meeting: () => wayPlaying() || meetPlaying(), listening, legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, afterCellar, afterCustomers, afterFlights, afterShow, afterOffer } });
 
     function beforePlayer()
     {
@@ -140,7 +140,6 @@ function advanceGame(dt: number)
     {
         drawShow();
         advanceStage();
-        advanceSound();
     }
 
     function afterReeling()
@@ -256,19 +255,25 @@ function advanceGame(dt: number)
             updRoof(dt, player.g.position, staging());
         }
 
-        updOffer(dt);
+        readyOffer(dt);
     }
 
-    function advanceSound()
+    function afterOffer()
     {
-        hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
+        updOffer(dt);
+        advanceSound(dt);
+    }
+}
 
-        if (live)
-        {
-            updAudio(dt, player.g.position);
-            updAmbience();
-            updMusic(dt);
-            updRoomTone();
-        }
+function advanceSound(dt: number)
+{
+    hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
+
+    if (!headless.on)
+    {
+        updAudio(dt, player.g.position);
+        updAmbience();
+        updMusic(dt);
+        updRoomTone();
     }
 }

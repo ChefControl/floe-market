@@ -1,0 +1,143 @@
+// Mr. Fugu's offer: when he knocks under the dock, when he comes up to talk, and what the player answered.
+import { HATCH_AT, type Places } from './floorPlan';
+import type { Player } from './player';
+import { isChanging, type StageShow } from './stageShow';
+import { isBuilt, type Upgrades } from './upgrades';
+
+const NOT_YET = 0;
+const TAKEN   = 2;
+
+// Where his restaurant is.
+const STAGE = 2;
+
+// How near the hatch brings him up the first time, and how near when he's been turned down: right on it, for a moment.
+const NEAR     = 1.7;
+const ON_HATCH = 0.6;
+const STAND_S  = 0.8;
+
+// How far they have to walk off before he'll come up again.
+const CLEAR    = 2.6;
+const STEP_OFF = ON_HATCH + 0.4;
+
+export interface OfferWatch {
+    called?:   () => void;
+    // Every tick he's waiting under the hatch.
+    knocking?: (dt: number) => void;
+    // He comes up: for a peek the first time, or to say it all again.
+    comes?:    (how: 'first' | 'again') => void;
+}
+
+export interface Offer {
+    // 0: not answered yet. 1: turned down. 2: taken.
+    answer:    0 | 1 | 2;
+    // Whether this game has a stage 3 to offer.
+    isOpen:    boolean;
+    isWaiting: boolean;
+    // He comes up once a visit: they have to walk off and come back.
+    isArmed:   boolean;
+    isPlaying: boolean;
+    stoodFor:  number;
+    watch:     OfferWatch;
+}
+
+export const newOffer = (): Offer => ({ answer: 0, isOpen: true, isWaiting: false, isArmed: true, isPlaying: false, stoodFor: 0, watch: {} });
+
+export const isTaken = ({ answer }: Offer) => answer === TAKEN;
+
+interface Scene {
+    offer:    Offer;
+    places:   Places;
+    player:   Player;
+    upgrades: Upgrades;
+    show:     StageShow;
+}
+
+// `listening` says whether nothing else has the player's attention.
+export function runOffer(scene: Scene, listening: () => boolean, dt: number)
+{
+    const { offer, player } = scene;
+
+    if (!offer.isOpen || offer.isPlaying)
+    {
+        return;
+    }
+
+    const distance = Math.hypot(player.x - HATCH_AT.x, player.z - HATCH_AT.z);
+    offer.isArmed ||= distance > (offer.answer === NOT_YET ? CLEAR : STEP_OFF);
+
+    if (offer.answer === NOT_YET)
+    {
+        waitForThem(scene, dt);
+    }
+
+    if (!offer.isArmed || !isWithin(offer, distance) || !canMeet(scene) || !listening())
+    {
+        offer.stoodFor = 0;
+
+        return;
+    }
+
+    offer.stoodFor += dt;
+
+    if (offer.answer === NOT_YET || offer.stoodFor > STAND_S)
+    {
+        comeUp(offer, player);
+    }
+}
+
+function isWithin({ answer, isWaiting }: Offer, distance: number)
+{
+    if (answer === NOT_YET)
+    {
+        return isWaiting && distance < NEAR;
+    }
+
+    return answer !== TAKEN && distance < ON_HATCH;
+}
+
+const canMeet = ({ places, show }: Scene) => places.stage.n === STAGE && !isChanging(show);
+
+function comeUp(offer: Offer, player: Player)
+{
+    offer.isWaiting = false;
+    offer.isPlaying = true;
+    player.holds.add('offer');
+    player.moving = false;
+    offer.watch.comes?.(offer.answer === NOT_YET ? 'first' : 'again');
+}
+
+// What the player told him. A deal once made stays made.
+export function answerOffer(offer: Offer, answer: 1 | 2)
+{
+    offer.answer = offer.answer === TAKEN ? TAKEN : answer;
+}
+
+// He's gone back down. The next stage's show may have started by now, and they can walk about in it.
+export function endOffer(offer: Offer, player: Player)
+{
+    offer.isPlaying = false;
+    offer.isArmed = false;
+    offer.stoodFor = 0;
+    offer.isWaiting = offer.answer === NOT_YET;
+    player.holds.clear();
+}
+
+export function loadAnswer(offer: Offer, answer: number)
+{
+    offer.answer = Math.floor(Math.min(TAKEN, Math.max(NOT_YET, answer))) as Offer['answer'];
+}
+
+// He knocks once the restaurant's all built.
+function waitForThem({ offer, places, show, upgrades }: Scene, dt: number)
+{
+    if (!offer.isWaiting && places.stage.n === STAGE && !isChanging(show) && isBuilt(upgrades, STAGE))
+    {
+        offer.isWaiting = true;
+        offer.watch.called?.();
+    }
+
+    if (offer.isWaiting)
+    {
+        offer.watch.knocking?.(dt);
+    }
+}

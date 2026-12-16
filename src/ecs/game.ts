@@ -15,6 +15,7 @@ import type { Luck } from './luck';
 import type { Spot } from './marketPlan';
 import { newParts, type Parts } from './parts';
 import { startSlicing } from './kitchen';
+import { runOffer } from './offer';
 import { movePlayer } from './player';
 import { movePorter } from './porter';
 import { lookUnderfoot, payUnderfoot } from './purchase';
@@ -44,24 +45,27 @@ export interface LegacySteps {
     afterCustomers: Step;
     afterFlights:   (dt: number, landed: readonly Entity[]) => void;
     afterShow:      Step;
+    afterOffer:     Step;
 }
 
 export interface TickInput {
     // Which way the player is pressed to go, asked for when their turn comes.
-    steer:    () => Spot | null;
+    steer:     () => Spot | null;
     // Whether the market is played out: not while the player is down in the cellar.
-    upstairs: boolean;
+    upstairs:  boolean;
     // In the cellar with no show on: the market earns what it usually does.
-    away:     boolean;
+    away:      boolean;
     // A scene is playing. Nobody works, and nobody new comes.
-    calm:     boolean;
+    calm:      boolean;
     // Whether they're holding Buy, asked for when it's time to pay.
-    buying:   () => boolean;
+    buying:    () => boolean;
     // Whether they prefer less motion, asked for while a stage changes.
-    hurry:    () => boolean;
+    hurry:     () => boolean;
     // Whether a scene in the club holds up the cellar, asked when its turn comes.
-    meeting:  () => boolean;
-    legacy?:  LegacySteps;
+    meeting:   () => boolean;
+    // Whether nothing else has the player's attention, asked when somebody wants a word with them.
+    listening: () => boolean;
+    legacy?:   LegacySteps;
 }
 
 export interface Game extends Parts {
@@ -118,6 +122,8 @@ function playGame(parts: Parts, input: TickInput, dt: number)
     landGoods(parts, input, dt);
     moveShow(parts, input.hurry, dt);
     legacy?.afterShow(dt);
+    runOffer(parts, input.listening, dt);
+    legacy?.afterOffer(dt);
 }
 
 function startTick({ clock, hands, takings, places, wallet }: Parts, { away, legacy }: TickInput, dt: number)
