@@ -125,6 +125,9 @@ export function seatAtBar([x, side]: SeatSpot): SeatPlan
     };
 }
 
+// Where the chefs stand inside the bar, and which side of it they face.
+export const CHEF_SPOTS = [{ x: 0, side: -1 }, { x: -2.4, side: 1 }, { x: 2.4, side: 1 }];
+
 // ---------- the garden ----------
 export const ROWS = [
     { side: 1, z: 19.9, xs: [4.5, 5.8, 7.1, 8.4] },

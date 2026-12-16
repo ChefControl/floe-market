@@ -1,4 +1,5 @@
 // Situations a player could get stuck in for good, and the ways out the game guarantees.
+import { platesOut } from '../src/ecs/restaurant';
 import { FIELD_STACK } from '../src/ecs/marketPlan';
 import { describe, expect, it } from 'vitest';
 import { play, ringModules } from './bot';
@@ -34,7 +35,7 @@ describe('no way to get stuck', () =>
         game.placePlayer(RICE_DROP.x, RICE_DROP.z);
         game.run(1);
         expect(game.player.back.count('rice')).toBe(0);
-        expect(ricePot.totalCount + game.restaurant.sushiStock().plates).toBeGreaterThan(bags - 2); // and the chefs are already on it
+        expect(ricePot.totalCount + platesOut(game.simulation.restaurant)).toBeGreaterThan(bags - 2); // and the chefs are already on it
         game.runUntil(() => game.cashAt({ cash: game.restaurant.register }) > 0, 90);
     });
 

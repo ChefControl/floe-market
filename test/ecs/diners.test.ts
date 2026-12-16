@@ -10,7 +10,6 @@ import { platesOut, unpaidMeals, type Restaurant } from '../../src/ecs/restauran
 import { FIRST_SEATS, PATIENCE, seatAtBar, seatsInRow, SLOTS } from '../../src/ecs/restaurantPlan';
 import { hireWaiter } from '../../src/ecs/waiters';
 import type { Entity } from '../../src/vendor/koota/index';
-import { FACTS } from './delivery';
 
 const TICK  = 1 / 60;
 const PRICE = 100;
@@ -37,7 +36,7 @@ function run(seconds: number, { calm = false } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm, market: () => FACTS });
+        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm });
     }
 }
 

@@ -3,7 +3,7 @@ import { Sprite, SpriteMaterial, type Mesh } from 'three';
 import { showBills } from './bills';
 import { drawBubble, patienceStep } from './bubble';
 import { animPerson, Person, SUITS } from './characters';
-import type { Diner } from './ecs/diners';
+import { isSeated, type Diner } from './ecs/diners';
 import { PATIENCE } from './ecs/restaurantPlan';
 import { fly, keepModel, modelOf } from './holder';
 import { inHall } from './layout';
@@ -101,8 +101,6 @@ function takeAway(diner: Diner)
     views.delete(diner);
 }
 
-const isAfoot = ({ state }: Diner) => state === 'walk' || state === 'leave';
-
 export function drawDiners(dt: number)
 {
     for (const diner of restaurant.diners)
@@ -114,7 +112,7 @@ export function drawDiners(dt: number)
 function drawDiner(view: DinerView, dt: number)
 {
     const { diner, g: person } = view;
-    const afoot                = isAfoot(diner);
+    const afoot                = !isSeated(diner);
 
     if (view.afoot)
     {

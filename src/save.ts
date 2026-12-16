@@ -1,16 +1,16 @@
+import { platesOut, unpaidMeals } from './ecs/restaurant';
 import { SAVE_KEY, deviceStore, isStale, markStale, onSaveRequest } from './deviceSave';
 
 export { SAVE_KEY, deviceStore, isStale, replaceSave, wipeSave } from './deviceSave';
 
-import { C1, repriceFish, SLED, TAKEOUT, type Counter } from './counters';
+import { C1, repriceFish, SLED, TAKEOUT } from './counters';
 import { choice, readLook, setLook, type Choice } from './customize';
 import { MODS, mods, type ModId } from './economy';
 import { keepStage3 } from './flags';
 import { front } from './front';
 import { loadOffer, offer } from './offer';
-import { filletsInProgress } from './fishing';
-import { lastIn, total } from './ecs/goods';
-import { placeGoods, saveGoods, type SavedGoods, CELLAR_GOODS, saveHands, saveMoney, type Carried } from './ecs/marketSave';
+import { lastIn } from './ecs/goods';
+import { placeGoods, inCustomersHands, saveGoods, type SavedGoods, CELLAR_GOODS, saveHands, saveMoney, type Carried } from './ecs/marketSave';
 import { addValue } from './ecs/money';
 import type { Holder } from './holder';
 import { newBill, newBowl, newBox, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
@@ -18,11 +18,10 @@ import { CELLAR_STAGE, beach, level, stage } from './layout';
 import { player } from './player';
 import { givePresents, PRESENT, presents, redrawPresentTile } from './presents';
 import { addReview, reviews, WINDOW } from './rating';
-import { fishTray, loadPlates, platePrice, register, repriceSushi, ricePot, STARTER_RICE, sushiStock, withChefs } from './restaurant';
-import { fieldStack, riceWithPorter } from './rice';
+import { fishTray, loadPlates, platePrice, register, repriceSushi, ricePot, STARTER_RICE } from './restaurant';
+import { fieldStack } from './rice';
 import { BOSSES, CHIP, currentFight, nextBoss, owedPractice, PRACTICE, saveFight } from './fight';
 import { loadCellar } from './ring';
-import { marketFacts } from './runner';
 import { season, SEASON_LEN, SEASONS, setSeason } from './season';
 import { simulation } from './simulation';
 import { goBelow } from './stage';
@@ -255,16 +254,6 @@ function requestPersistentStorage()
 }
 
 // ---------- save / load ----------
-const withCustomers = (counter: Counter) => counter.trading.queue.reduce((sum, customer) => sum + total(customer.hands), 0);
-
-const savedGoods = () => saveGoods({
-    crew:      simulation.crew,
-    facts:     marketFacts(),
-    elsewhere: {
-        beingCut: filletsInProgress(), withPorter: riceWithPorter(), atCounter: withCustomers(C1), atSledWindow: withCustomers(SLED), ...withChefs(),
-    },
-});
-
 export function save()
 {
     if (isStale())
@@ -279,7 +268,6 @@ export function save()
         return;
     }
 
-    const ss = sushiStock();
     drawRice();
 
     if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0))
@@ -289,9 +277,9 @@ export function save()
 
     function drawRice()
     {
-        const goods          = savedGoods();
+        const goods          = saveGoods(simulation);
         const carried        = saveHands(simulation.hands, simulation.places);
-        const cash           = saveMoney({ wallet, tills: simulation.tills, restaurantOpen: simulation.restaurant.open });
+        const cash           = saveMoney(simulation);
         const data: SaveData = {
             v:           VERSION,
             savedAt:     Date.now(),
@@ -307,10 +295,10 @@ export function save()
             c2:          goods.c2, c2c:         cash.c2c,
             fish:        goods.fish,
             rice:        goods.rice,
-            plates:      ss.plates,
-            cash:        cash.cash + ss.unpaid,
+            plates:      platesOut(simulation.restaurant),
+            cash:        cash.cash + unpaidMeals(simulation.restaurant),
             // Boxes customers are holding but haven't paid for yet go back on the counter.
-            boxes:       TAKEOUT.enabled ? TAKEOUT.stock.totalCount + withCustomers(TAKEOUT) : 0,
+            boxes:       TAKEOUT.enabled ? TAKEOUT.stock.totalCount + inCustomersHands(TAKEOUT.trading) : 0,
             tcash:       cash.tcash,
             field:       goods.field,
             season:      season.i,
@@ -337,7 +325,7 @@ export function save()
 
 function layOutGoods(saved: SavedGoods)
 {
-    const placing = placeGoods({ stores: simulation.stores, saved, facts: marketFacts() });
+    const placing = placeGoods(simulation, saved);
     fill(fishTray, placing.fishTray, newFillet);
     fill(pile, placing.pile, newFillet);
     fill(C1.stock, placing.counter, newFillet);

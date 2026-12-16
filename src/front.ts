@@ -27,7 +27,5 @@ function readMode(): rules.RentMode
     }
 }
 
-export const tillShare   = () => rules.shareOf(front, stage.n);
-export const tillRate    = () => rules.takingsRate(front);
-export const toTill      = (values: number[]) => rules.takeIn(front, values, stage.n);
-export const frontReview = (stars: number) => rules.reviewMarket(reviews, stars, stage.n);
+export const tillShare = () => rules.shareOf(front, stage.n);
+export const tillRate  = () => rules.takingsRate(front);

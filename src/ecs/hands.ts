@@ -3,7 +3,9 @@ import type { Entity, World } from '../vendor/koota/index';
 import { addStock, Cargo, lastIn, moveGoods, removeGoods, roomIn, stockOf, total, type Kind, type Toss } from './goods';
 import { CAPACITY, COUNTER_DROP, DROP_REACH, FIELD_STACK, FISH_DROP, PILE, RICE_DROP, SLED_DROP, type Spot } from './marketPlan';
 import { earn, valueOf, type Wallet } from './money';
-import type { MarketFacts } from './runners';
+import type { Farm } from './farm';
+import type { Places } from './floorPlan';
+import type { Restaurant } from './restaurant';
 import type { Stores, Tills } from './stores';
 
 const HANDLING = 0.06;
@@ -21,18 +23,28 @@ const PILE_REACH  = 1.45;
 const STACK_REACH = 0.9;
 const CASH_REACH  = 1.5;
 
+// Where they are, and what there is to carry between.
+interface Market {
+    places:     Places;
+    player:     Spot;
+    stores:     Stores;
+    tills:      Tills;
+    farm:       Farm;
+    restaurant: Restaurant;
+}
+
 interface Drop {
     at:     Spot;
     into:   keyof Stores;
     kind:   Kind;
-    isOpen: (market: MarketFacts) => boolean;
+    isOpen: (market: Market) => boolean;
 }
 
 const DROPS: Drop[] = [
-    { at: FISH_DROP, into: 'fishTray', kind: 'fish', isOpen: market => market.restaurantOpen },
-    { at: RICE_DROP, into: 'ricePot', kind: 'rice', isOpen: market => market.restaurantOpen },
-    { at: COUNTER_DROP, into: 'counter', kind: 'fish', isOpen: market => market.counterOpen && !market.restaurantOpen },
-    { at: SLED_DROP, into: 'sled', kind: 'fish', isOpen: market => market.sledOpen && !market.restaurantOpen },
+    { at: FISH_DROP, into: 'fishTray', kind: 'fish', isOpen: ({ restaurant }) => restaurant.open },
+    { at: RICE_DROP, into: 'ricePot', kind: 'rice', isOpen: ({ restaurant }) => restaurant.open },
+    { at: COUNTER_DROP, into: 'counter', kind: 'fish', isOpen: ({ tills, restaurant }) => tills.counter.open && !restaurant.open },
+    { at: SLED_DROP, into: 'sled', kind: 'fish', isOpen: ({ tills, restaurant }) => tills.sled.open && !restaurant.open },
 ];
 
 export interface Hands {
@@ -84,17 +96,17 @@ export function settleHands(hands: Hands)
     hands.inReach = false;
 }
 
-export function pickUp(hands: Hands, { at, stores, market }: { at: Spot; stores: Stores; market: MarketFacts }, dt: number)
+export function pickUp(hands: Hands, { player, stores, farm }: Market, dt: number)
 {
     const { wait } = hands;
     wait.pick -= dt;
 
-    if (reach(hands, isNear(at, PILE, PILE_REACH)))
+    if (reach(hands, isNear(player, PILE, PILE_REACH)))
     {
         pickFrom(hands, stores.pile);
     }
 
-    if (reach(hands, market.fieldBuilt && isNear(at, FIELD_STACK, STACK_REACH)))
+    if (reach(hands, farm.built && isNear(player, FIELD_STACK, STACK_REACH)))
     {
         pickFrom(hands, stores.fieldStack);
     }
@@ -115,13 +127,14 @@ function pickFrom({ world, arms, wait, did }: Hands, stock: Entity)
     }
 }
 
-export function putDown(hands: Hands, { at, stores, market }: { at: Spot; stores: Stores; market: MarketFacts }, dt: number)
+export function putDown(hands: Hands, market: Market, dt: number)
 {
+    const { places, player, stores } = market;
     hands.wait.drop -= dt;
 
     for (const drop of DROPS)
     {
-        if (drop.isOpen(market) && isNear(at, drop.at, DROP_REACH))
+        if (!places.level.down && drop.isOpen(market) && isNear(player, drop.at, DROP_REACH))
         {
             putIn(hands, stores[drop.into], drop.kind);
         }

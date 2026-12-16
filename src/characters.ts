@@ -301,5 +301,3 @@ export function makeSled(color: number, driverColor: number, style?: Style)
 export interface Walker extends Stride {
     g: Object3D;
 }
-
-export const moveEnt = (walker: Walker, to: XZ, dt: number) => updWalk(walker, walker.g.position, to, dt);

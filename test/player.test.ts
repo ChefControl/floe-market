@@ -78,9 +78,9 @@ describe('stations', () =>
 
     it('drops fish and rice off at their own trays, and collects the register', async () =>
     {
-        const game                                                                   = await loadGame({ tiles: bought('sushi'), back: 3, backRice: 2, cash: 20 });
-        const { fishTray, ricePot, FISH_DROP, RICE_DROP, REGISTER, register, sushi } = game.restaurant;
-        sushi.chefs[0].state = 'fetch'; // keep the chef from using them
+        const game                                                            = await loadGame({ tiles: bought('sushi'), back: 3, backRice: 2, cash: 20 });
+        const { fishTray, ricePot, FISH_DROP, RICE_DROP, REGISTER, register } = game.restaurant;
+        game.simulation.restaurant.chefs[0].state = 'fetch'; // keep the chef from using them
         game.placePlayer(RICE_DROP.x - 0.9, RICE_DROP.z);
         game.run(1);
         expect(ricePot.items).toHaveLength(2);

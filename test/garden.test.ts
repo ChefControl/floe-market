@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { For } from '../src/ecs/diners';
 import { stockOf } from '../src/ecs/goods';
+import { platesOut } from '../src/ecs/restaurant';
 import { PASS } from '../src/ecs/restaurantPlan';
 import { bought, loadGame } from './helpers';
 
@@ -176,7 +177,7 @@ describe('garden tables', () =>
         g.runUntil(() => g.restaurant.servingPass.totalCount + garden.waiters[0].tray.totalCount > 0, 30);
         g.saveMod.save();
         const saved = JSON.parse(localStorage.getItem('floe-market-v1')!);
-        expect(saved.plates).toBe(g.restaurant.sushiStock().plates);
+        expect(saved.plates).toBe(platesOut(g.simulation.restaurant));
     });
 
     it('keeps the player out of the tables and the serving counter', async () =>

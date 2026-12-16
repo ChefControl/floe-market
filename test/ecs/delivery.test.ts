@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { build } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { bought, loadGame } from '../helpers';
-import { BILLS, FACTS, SAVED, watchDelivery } from './delivery';
+import { BILLS, SAVED, watchDelivery } from './delivery';
 
 const FOLDER     = mkdtempSync(`${tmpdir()}/floe-node-`);
 const MEGABYTES  = 1024 * 1024;
@@ -31,7 +31,6 @@ describe('three runners and the player emptying the pile', () =>
         const { simulation } = await import('../../src/simulation');
         const { C1, SLED }   = game.counters;
         C1.trading.spawnT = SLED.trading.spawnT = Infinity;
-        expect(game.runner.marketFacts()).toEqual(FACTS);
 
         const inBrowser = watchDelivery(simulation, dt => game.game.tick(dt));
         const inNode    = await playInNode();

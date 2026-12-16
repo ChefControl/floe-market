@@ -7,11 +7,12 @@ import { moveFlights } from './goods';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
 import type { Luck } from './luck';
 import type { Spot } from './marketPlan';
-import { newParts, NOTHING_OPEN, type Parts } from './parts';
+import { newParts, type Parts } from './parts';
+import { startSlicing } from './kitchen';
 import { movePlayer } from './player';
 import { movePorter } from './porter';
 import { runRestaurant } from './restaurant';
-import { moveRunners, type MarketFacts } from './runners';
+import { moveRunners } from './runners';
 import { updTakings } from './takings';
 
 type Step = (dt: number) => void;
@@ -25,7 +26,6 @@ export interface LegacySteps {
     afterHands:     Step;
     afterReeling:   Step;
     beforeRunners:  Step;
-    cook:           Step;
     afterRunners:   Step;
     afterCustomers: Step;
     afterFlights:   (dt: number, landed: readonly Entity[]) => void;
@@ -40,8 +40,6 @@ export interface TickInput {
     away:     boolean;
     // A scene is playing. Nobody works, and nobody new comes.
     calm:     boolean;
-    // Asked for when the runners' turn comes: the steps before them may just have bought something.
-    market:   () => MarketFacts;
     legacy?:  LegacySteps;
 }
 
@@ -59,8 +57,8 @@ export function createGame(luck: Luck): Game
 
 function tick(parts: Parts, input: TickInput, dt: number)
 {
-    const { clock, hands, player, places, obstacles, takings, wallet, trade, world } = parts;
-    const { steer, upstairs, away, calm, legacy }                                    = input;
+    const { clock, hands, player, places, obstacles, takings, wallet, trade, restaurant, world } = parts;
+    const { steer, upstairs, away, calm, legacy }                                                = input;
     clock.time += dt;
     startHands(hands);
     updTakings(takings, { away, stage: places.stage.n, wallet }, dt);
@@ -80,18 +78,18 @@ function tick(parts: Parts, input: TickInput, dt: number)
 
     legacy?.afterCustomers(dt);
     const landed = moveFlights(world, dt);
+    startSlicing(restaurant);
     pocketCash(hands, wallet);
     legacy?.afterFlights(dt, landed);
 }
 
-function workCrew({ crew, farm, restaurant }: Parts, { upstairs, calm, market, legacy }: TickInput, dt: number)
+function workCrew({ crew, farm, restaurant }: Parts, { upstairs, calm }: TickInput, dt: number)
 {
     if (upstairs && !calm)
     {
-        crew.facts = market();
         moveRunners(crew, dt);
         workFarm(farm, dt);
-        runRestaurant(restaurant, legacy?.cook, dt);
+        runRestaurant(restaurant, dt);
     }
 }
 
@@ -133,17 +131,16 @@ function workFishing({ fishing, clock }: Parts, { upstairs, away, calm, legacy }
 }
 
 // Down in the cellar, what the player does with their hands is still the browser's.
-function workHands(parts: Parts, { market, legacy }: TickInput, dt: number)
+function workHands(parts: Parts, { legacy }: TickInput, dt: number)
 {
-    const { places, player, stores, tills, wallet, hands, fishing } = parts;
-    const { down }                                                  = places.level;
-    const around                                                    = { at: player, stores, market: down ? NOTHING_OPEN : market() };
+    const { places, player, tills, wallet, hands, fishing } = parts;
+    const { down }                                          = places.level;
     legacy?.beforeHands(dt);
 
     if (!down)
     {
         fishFromPad(fishing, player, dt);
-        pickUp(hands, around, dt);
+        pickUp(hands, parts, dt);
     }
 
     legacy?.afterPickUp(dt);
@@ -153,7 +150,7 @@ function workHands(parts: Parts, { market, legacy }: TickInput, dt: number)
         harvestByHand(parts, dt);
     }
 
-    putDown(hands, around, dt);
+    putDown(hands, parts, dt);
     legacy?.afterPutDown(dt);
 
     if (!down)

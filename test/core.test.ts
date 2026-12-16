@@ -1,7 +1,8 @@
 // Building blocks: math helpers, item stacks/flights, walking characters.
 import { Mesh, type Object3D, SkinnedMesh } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { animPerson, makeSled, moveEnt, Person } from '../src/characters';
+import { updWalk } from '../src/ecs/walk';
+import { animPerson, makeSled, Person } from '../src/characters';
 import { labelCargo } from '../src/cargo';
 import { moveFlights } from '../src/ecs/goods';
 import { carrySlot, drawGoods, fly, Holder, updArcs } from '../src/holder';
@@ -137,13 +138,13 @@ describe('characters', () =>
 {
     it('walks toward a target at its speed and reports arrival', () =>
     {
-        const entry = { g: new Person(0xff0000), h: 0, speed: 1, moving: false };
-        expect(moveEnt(entry, { x: 3, z: 4 }, 1)).toBe(false);
-        expect(entry.g.position.length()).toBeCloseTo(1);
+        const entry = { x: 0, z: 0, h: 0, speed: 1, moving: false };
+        expect(updWalk(entry, entry, { x: 3, z: 4 }, 1)).toBe(false);
+        expect(Math.hypot(entry.x, entry.z)).toBeCloseTo(1);
         expect(entry.h).toBeCloseTo(Math.atan2(3, 4));
         expect(entry.moving).toBe(true);
-        expect(moveEnt(entry, { x: 3, z: 4 }, 10)).toBe(false);
-        expect(moveEnt(entry, { x: 3, z: 4 }, 1)).toBe(true);
+        expect(updWalk(entry, entry, { x: 3, z: 4 }, 10)).toBe(false);
+        expect(updWalk(entry, entry, { x: 3, z: 4 }, 1)).toBe(true);
         expect(entry.moving).toBe(false);
     });
 

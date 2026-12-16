@@ -1,8 +1,6 @@
 // Draws the runners. What they do is decided in src/ecs/runners.ts.
 import { animPerson, Person } from './characters';
-import { C1, SLED } from './counters';
-import { boost } from './economy';
-import { hireRunner as hireOne, type MarketFacts, type Pose, type RunnerJob } from './ecs/runners';
+import { hireRunner as hireOne, type Pose, type RunnerJob } from './ecs/runners';
 import { carrySlot, Holder } from './holder';
 import { groundY } from './layout';
 import { scene } from './render';
@@ -50,13 +48,3 @@ function drawRunner({ g: person, back, pose }: Runner, dt: number)
     animPerson({ person, moving: pose.moving, dt, carrying: back.totalCount > 0 });
     back.layout(pose.h);
 }
-
-export const marketFacts = (): MarketFacts => ({
-    restaurantOpen: simulation.restaurant.open,
-    counterOpen:    C1.enabled,
-    sledOpen:       SLED.enabled,
-    fieldBuilt:     simulation.farm.built,
-    farmerHired:    simulation.farm.farmer !== null,
-    trainingBoost:  boost('training'),
-    crewBoost:      boost('crew'),
-});

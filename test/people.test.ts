@@ -375,9 +375,8 @@ describe('people', () =>
         const { Person } = await characters();
         const { choose } = await import('../src/graphics');
         const { G }      = game.render;
-        const { sushi }  = game.restaurant;
         const toque      = (person: Person) => [5, 6].map(second => person.worn().find(piece => piece.bone === second)!.geo);
-        const chefs      = [...sushi.chefs.map(chef2 => chef2.g), ...sushi.cooks.map(cook => cook.g)];
+        const chefs      = [...game.chefs.chefs.map(chef2 => chef2.g), ...game.chefs.cooks.map(cook => cook.g)];
         expect(chefs).toHaveLength(3);
         const [band, puff] = toque(chefs[0]);
         expect([band, puff]).not.toContain(G.cyl);
