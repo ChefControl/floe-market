@@ -4,6 +4,7 @@ import { runCasino } from './casino';
 import { workBelow } from './cellarHands';
 import { runCellar } from './cellarTurn';
 import { scoopChips } from './chips';
+import { runCooking } from './cooking';
 import { runTrade } from './customers';
 import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
@@ -27,6 +28,8 @@ type Step = (dt: number) => void;
 
 // What the browser still works out for itself, in the gaps between the steps that have moved here. Node has none of it.
 export interface LegacySteps {
+    beforeCooking:  Step;
+    afterCooking:   Step;
     beforePlayer:   Step;
     beforeHands:    Step;
     afterPickUp:    Step;
@@ -74,6 +77,26 @@ export function createGame(luck: Luck): Game
 }
 
 function tick(parts: Parts, input: TickInput, dt: number)
+{
+    if (parts.cooking.show)
+    {
+        playShow(parts, input, dt);
+    }
+    else
+    {
+        playGame(parts, input, dt);
+    }
+}
+
+// Everything holds still but the cooking game at the pot.
+function playShow({ cooking }: Parts, { legacy }: TickInput, dt: number)
+{
+    legacy?.beforeCooking(dt);
+    runCooking(cooking, dt);
+    legacy?.afterCooking(dt);
+}
+
+function playGame(parts: Parts, input: TickInput, dt: number)
 {
     const { trade, upgrades }        = parts;
     const { upstairs, calm, legacy } = input;

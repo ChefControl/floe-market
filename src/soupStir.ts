@@ -4,7 +4,12 @@ import { steamFx } from './fx';
 import { camera, mesh } from './render';
 import { V } from './util';
 import { viewSize } from './viewSize';
-import { BROTH_R, DOWN_THRESHOLD_LIMIT, DYE_V, FOAM_K, MOVE_THRESHOLD_LIMIT, STARS, STEW_R, STEW_Y, STIR_BAND, STIR_GRACE, STIR_S, UPDATE_LV_THRESHOLD, UPDATE_THIS__STARS_VALUE, UPD_STEW_AGE_THRESHOLD, UPD_STEW_END2_RISE_THRESHOLD, UPD_STEW_LV_THRESHOLD, UPD_STEW_THRESHOLD_LIMIT, add, bits, clamp, cream, ease, effectOrigin, end2, lerp, shadeC, soupSurfaceState, stewH, updDrawn, wave, waves } from './soupSurface';
+import { BROTH_R, DOWN_THRESHOLD_LIMIT, DYE_V, FOAM_K, MOVE_THRESHOLD_LIMIT, STEW_Y, UPDATE_LV_THRESHOLD, UPDATE_THIS__STARS_VALUE, UPD_STEW_AGE_THRESHOLD, UPD_STEW_END2_RISE_THRESHOLD, UPD_STEW_LV_THRESHOLD, UPD_STEW_THRESHOLD_LIMIT, add, bits, clamp, cream, ease, effectOrigin, end2, lerp, shadeC, soupSurfaceState, stewH, updDrawn, wave, waves } from './soupSurface';
+import { stirRound, takeLadle, type Show } from './ecs/cooking';
+import { STEW_R, STIR_BAND, STIR_GRACE, STIR_S } from './ecs/cookingPlan';
+import { boilNow, isScored, simmer, simmers, STARS, type StirStep } from './ecs/cookingSteps';
+import { turnBetween } from './ecs/player';
+import { simulation } from './simulation';
 import type { Set, Step } from './soupSeason';
 
 export const soupStirState = {
@@ -308,18 +313,10 @@ export function callout({ text, at, score, big = false }: { text: string; at: Ve
     setTimeout(() => el.remove(), 1000);
 }
 
-export function stirStep(values: Set, got: number[]): Step
+export function stirStep(values: Set, { stir }: Show): Step
 {
-    if (got.length < 2)
-    {
-        got.splice(0, got.length, 0, 0);
-    }
-
-    let acc                 = 0;
-    let speed               = 0;
     let last: number | null = null;
     let ang                 = -Math.PI / 2;
-    let on                  = false;
     let idle                = 0;
     let spin                = 0;
     let wake                = 0;
@@ -332,159 +329,38 @@ export function stirStep(values: Set, got: number[]): Step
     };
 
     const centre = () => toScreen(POT.x, POT.z);
-    // (the band drifts a little and slowly, and it's wide: a finger's circles are never even)
-    const band        = () => 0.5 + Math.sin(got[0] * 0.8) * 0.08;
-    const this_: Step = {
-        name: 'Stir', kanji: '混', cap: 'Press the soup, then circle round', shot: 'stir', stars: 0, done: false,
+
+    return {
+        kanji: '混', cap: 'Press the soup, then circle round', shot: 'stir',
         start()
         {
             values.ladle.visible = true;
             stirring = true;
-            boil(0, band(), '');
+            boil(0, simmer(stir), '');
         },
-        update(dt)
+        draw(dt)
         {
+            const [time, good] = stir.got;
+            const lv           = boilNow(stir);
             idle += dt;
-
-            // (nothing counts till the ladle's been taken up, on the soup)
-            if (on)
-            {
-                got[0] += dt;
-            }
-
-            const time = got[0];
-            const inst = acc / Math.max(dt, 1e-3);
-            acc = 0;
-            // (smoothed over about half a second, so an uneven circle or a frame without a move doesn't jolt the boil)
-            speed += (inst - speed) * Math.min(1, dt * 2);
-            speed *= Math.exp(-dt * 0.3);
-            // (full boil at 1.6 turns a second: the band's middle, under one, is a pace a mouse keeps up too)
-            const lv     = clamp(speed / (Math.PI * 2 * 1.6), 0, 1.15);
-            const color2 = band();
-            const ok     = Math.abs(lv - color2) < STIR_BAND;
-
-            placeEnd2();
+            boil(lv, simmer(stir), isScored(stir) ? simmerWord(stir) : '');
+            end2.whirl = lv;
+            end2.boil = 0.15 + lv * 0.85;
+            end2.swirl += stir.speed * dt * 0.35;
+            end2.rise = Math.max(end2.rise, clamp(time / (STIR_GRACE + STIR_S) * 1.4, 0, 1));
+            drawLadle(lv, dt);
 
             if (time >= STIR_GRACE + STIR_S)
             {
-                this_.stars = STARS[3](got);
-                callout({ text: `${Math.round(got[1] / STIR_S * 100)}% in the band`, at: effectOrigin.set(POT.x, STEW_Y + 0.4, POT.z), score: this_.stars / 3, big: this_.stars === UPDATE_THIS__STARS_VALUE });
-                this_.done = true;
+                const stars = STARS[3](stir.got);
+                callout({ text: `${Math.round(good / STIR_S * 100)}% in the band`, at: effectOrigin.set(POT.x, STEW_Y + 0.4, POT.z), score: stars / 3, big: stars === UPDATE_THIS__STARS_VALUE });
                 boil(null);
                 stirring = false;
                 end2.rise = 1;
             }
-
-            function placeEnd2()
-            {
-                if (on && time > STIR_GRACE && time <= STIR_GRACE + STIR_S && ok)
-                {
-                    got[1] += dt;
-                }
-
-                const chooseBoil = (): string | undefined =>
-                {
-                    if (ok)
-                    {
-                        return 'Nice simmer';
-                    }
-
-                    if (lv < color2)
-                    {
-                        return 'Faster!';
-                    }
-
-                    return 'Boiling over!';
-                };
-
-                boil(lv, color2, on && time > STIR_GRACE ? chooseBoil() : '');
-
-                end2.whirl = lv;
-                end2.boil = 0.15 + lv * 0.85;
-                end2.swirl += speed * dt * 0.35;
-                end2.rise = Math.max(end2.rise, clamp(time / (STIR_GRACE + STIR_S) * 1.4, 0, 1));
-
-                // the ladle goes round with the finger (and till it's taken up, it bobs where it lies, asking to be), leaving a wake
-                if (last == null)
-                {
-                    ang += speed * dt;
-                }
-
-                const lx = POT.x + Math.cos(ang) * 0.42;
-                const lz = POT.z + Math.sin(ang) * 0.42;
-                values.ladle.position.set(lx, STEW_Y + stewH(lx, lz) + 0.02 + (on ? 0 : Math.abs(Math.sin(idle * 4)) * 0.05), lz);
-                values.ladle.rotation.set(Math.sin(ang) * 0.5, 0, -Math.cos(ang) * 0.5);
-
-                if (lv > UPDATE_LV_THRESHOLD && (wake -= dt) <= 0)
-                {
-                    wake = 0.12;
-                    wave({ x: lx, z: lz, first2: 0.004 + lv * 0.008 });
-                }
-            }
         },
-        down(x, y)
-        {
-            // (the first press has to be on the soup: that's where the ladle is)
-            if (!on)
-            {
-                const vector = onStew(x, y);
-
-                if (!vector || Math.hypot(vector.x - POT.x, vector.z - POT.z) > STEW_R)
-                {
-                    callout({ text: 'On the soup!', at: V(POT.x, STEW_Y + 0.3, POT.z), score: 0.5 });
-
-                    return;
-                }
-
-                on = true;
-                wave({ x: vector.x, z: vector.z, first2: 0.02 });
-            }
-
-            const color2 = centre();
-            last = Math.hypot(x - color2.x, y - color2.y) > DOWN_THRESHOLD_LIMIT ? Math.atan2(y - color2.y, x - color2.x) : null;
-        },
-        move(x, y)
-        {
-            if (!on)
-            {
-                return;
-            }
-
-            const color2 = centre();
-            const angle  = Math.atan2(y - color2.y, x - color2.x);
-
-            // (right over the middle the angle swings wildly for a tiny move: it doesn't count there)
-            if (Math.hypot(x - color2.x, y - color2.y) < MOVE_THRESHOLD_LIMIT)
-            {
-                last = null;
-
-                return;
-            }
-
-            if (last == null)
-            {
-                last = angle;
-
-                return;
-            }
-
-            let distance = angle - last;
-
-            while (distance > Math.PI)
-            {
-                distance -= Math.PI * 2;
-            }
-
-            while (distance < -Math.PI)
-            {
-                distance += Math.PI * 2;
-            }
-
-            acc += Math.min(Math.abs(distance), 1);
-            last = angle;
-            // (the screen's y runs down, the world's z towards the camera: the same way round)
-            ang = angle;
-        },
+        down: press,
+        move: turnTo,
         // (letting go doesn't stop it: the ladle goes on following the mouse; a finger lifted just leaves it there)
         up()
         {
@@ -496,17 +372,96 @@ export function stirStep(values: Set, got: number[]): Step
             const color2 = centre();
             const entry  = toScreen(POT.x + STEW_R / 2, POT.z);
             const radius = Math.max(30, Math.hypot(entry.x - color2.x, entry.y - color2.y));
-            this_.down!(color2.x + Math.cos(spin) * radius, color2.y + Math.sin(spin) * radius);
+            press(color2.x + Math.cos(spin) * radius, color2.y + Math.sin(spin) * radius);
             spin += 1.4;
-            this_.move!(color2.x + Math.cos(spin) * radius, color2.y + Math.sin(spin) * radius);
-        },
-        leave()
-        {
-            stirring = false;
+            turnTo(color2.x + Math.cos(spin) * radius, color2.y + Math.sin(spin) * radius);
         },
     };
 
-    return this_;
+    // The ladle goes round with the finger, leaving a wake. Till it's taken up, it bobs where it lies, asking to be.
+    function drawLadle(lv: number, dt: number)
+    {
+        if (last === null)
+        {
+            ang += stir.speed * dt;
+        }
+
+        const lx = POT.x + Math.cos(ang) * 0.42;
+        const lz = POT.z + Math.sin(ang) * 0.42;
+        values.ladle.position.set(lx, STEW_Y + stewH(lx, lz) + 0.02 + (stir.isOn ? 0 : Math.abs(Math.sin(idle * 4)) * 0.05), lz);
+        values.ladle.rotation.set(Math.sin(ang) * 0.5, 0, -Math.cos(ang) * 0.5);
+
+        if (lv > UPDATE_LV_THRESHOLD && (wake -= dt) <= 0)
+        {
+            wake = 0.12;
+            wave({ x: lx, z: lz, first2: 0.004 + lv * 0.008 });
+        }
+    }
+
+    function press(x: number, y: number)
+    {
+        if (!stir.isOn && !takeUp(x, y))
+        {
+            return;
+        }
+
+        const color2 = centre();
+        last = Math.hypot(x - color2.x, y - color2.y) > DOWN_THRESHOLD_LIMIT ? Math.atan2(y - color2.y, x - color2.x) : null;
+    }
+
+    function takeUp(x: number, y: number)
+    {
+        const vector = onStew(x, y);
+
+        if (!vector || !takeLadle(simulation.cooking, vector))
+        {
+            callout({ text: 'On the soup!', at: V(POT.x, STEW_Y + 0.3, POT.z), score: 0.5 });
+
+            return false;
+        }
+
+        wave({ x: vector.x, z: vector.z, first2: 0.02 });
+
+        return true;
+    }
+
+    function turnTo(x: number, y: number)
+    {
+        if (!stir.isOn)
+        {
+            return;
+        }
+
+        const color2 = centre();
+        const angle  = Math.atan2(y - color2.y, x - color2.x);
+
+        // (right over the middle the angle swings wildly for a tiny move: it doesn't count there)
+        if (Math.hypot(x - color2.x, y - color2.y) < MOVE_THRESHOLD_LIMIT)
+        {
+            last = null;
+
+            return;
+        }
+
+        if (last !== null)
+        {
+            stirRound(simulation.cooking, turnBetween(last, angle));
+            // (the screen's y runs down, the world's z towards the camera: the same way round)
+            ang = angle;
+        }
+
+        last = angle;
+    }
+}
+
+function simmerWord(stir: StirStep)
+{
+    if (simmers(stir))
+    {
+        return 'Nice simmer';
+    }
+
+    return boilNow(stir) < simmer(stir) ? 'Faster!' : 'Boiling over!';
 }
 
 // ---------- the broadcast's frame ----------

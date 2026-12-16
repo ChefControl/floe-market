@@ -1,7 +1,7 @@
 import { updAmbience } from './ambience';
 import { hushWorld, updAudio } from './audio';
 import { updCasino } from './casino';
-import { showing, updCookButton, updShow } from './chanko';
+import { afterCooking, beforeCooking, showing, updCookButton } from './chanko';
 import { updBakes } from './characters';
 import { drawCustomers } from './counters';
 import { reduce as prefersLessMotion } from './doorModel';
@@ -52,16 +52,8 @@ import type { Entity } from './vendor/koota/index';
 
 export function tick(dt: number)
 {
-    // the cooking show at the pot (chanko.ts): everything holds still but the show
-    if (showing())
-    {
-        updShow(dt);
-
-        return;
-    }
-
-    // a dialog of the UI kit over the game, dimming it (uiKit.ts): everything waits for the player
-    if (paused())
+    // a dialog of the UI kit over the game, dimming it (uiKit.ts): everything waits for the player, but the cooking show
+    if (paused() && !showing())
     {
         return;
     }
@@ -81,7 +73,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, meeting: () => wayPlaying() || meetPlaying(), legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, afterCellar, afterCustomers, afterFlights, afterShow } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, meeting: () => wayPlaying() || meetPlaying(), legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, afterCellar, afterCustomers, afterFlights, afterShow } });
 
     function beforePlayer()
     {
