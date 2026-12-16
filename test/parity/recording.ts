@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const FOLDER      = `${process.cwd()}/test/parity/recordings`;
 const HASH_LENGTH = 8;
+const PRECISION   = 1_000_000;
 
 export const recordingNow = process.env.PARITY_RECORD === '1';
 
@@ -33,7 +34,7 @@ export class Recorder
 
     add(state: unknown)
     {
-        const text = JSON.stringify(state);
+        const text = JSON.stringify(state, rounded);
         this.chain = createHash('sha256').update(this.chain + text).digest('hex');
         this.ticks++;
 
@@ -71,6 +72,12 @@ export class Recorder
             noLaterThanTick, ticks: [this.ticks, recorded.ticks], detailTick, now: this.details[detailTick], recorded: recorded.details[detailTick],
         };
     }
+}
+
+// Computers disagree about the last digits of a sine or an angle.
+function rounded(_: string, value: unknown)
+{
+    return typeof value === 'number' ? Math.round(value * PRECISION) / PRECISION : value;
 }
 
 function firstDifferentHash(hashes: string, recorded: string)
