@@ -2,7 +2,7 @@ import { offer, pitchScene } from './offerState';
 import { audioContext, onAudio, onTick, tone } from './audio';
 import { Fugu } from './fugu';
 import { stage } from './layout';
-import { player, holdPlayer, placePlayer, releasePlayer } from './player';
+import { player, holdPlayer, placePlayer, freePlayer } from './player';
 import { pointAt } from './pointers';
 import { rainIntensity } from './rain';
 import { scene } from './render';
@@ -538,7 +538,8 @@ function leave(news: string)
         dusk = { from: nightK(), to: 0, t: 0, dur: 5 };
     }
 
-    releasePlayer('offer');
+    // the next stage's show may have started by now, and they can walk about in it
+    freePlayer();
     document.body.classList.remove('offer');
     pickEl.hidden = true;
     root.hidden = true;
