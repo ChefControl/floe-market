@@ -1,3 +1,4 @@
+import { HITS } from '../src/ecs/cellarNumbers';
 import { Vector3 } from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Kind } from '../src/creatures';
@@ -350,6 +351,18 @@ afterAll(async () =>
         ((await import('node:fs')) as unknown as { writeFileSync(path: string, text2: string): void }).writeFileSync(process.env.PROBE_OUT, OVERLAP.join('\n'));
     }
 });
+describe('every winning finisher', () =>
+{
+    it.each(Object.entries(HITS))('hits %s when the rules say so', (who, { tight, grand, epic }) =>
+    {
+        const { champTight, champGrand } = MOVES.MOVES[who as keyof typeof HITS];
+        const hitOf                      = ({ hits, lands }: FinishMove) => hits ?? lands;
+        expect(hitOf(champTight.anim)).toBeCloseTo(tight, 2);
+        expect(hitOf(champGrand.anim)).toBeCloseTo(grand, 2);
+        expect(hitOf(MOVES.EPIC[who as keyof typeof HITS])).toBeCloseTo(epic, 2);
+    });
+});
+
 describe('the push-out (finishers/push.ts)', () =>
 {
     it('lands at fight.LANDS, and is done in time', async () =>
