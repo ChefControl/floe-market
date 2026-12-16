@@ -5,7 +5,8 @@ import { decal, drawPad } from './decals';
 import { dustFx } from './fx';
 import { type Boss, bossOf, canShow, type Forecast, forecast, type Rush, toBeat } from './fight';
 import { level } from './layout';
-import { player, facePlayer, placePlayer } from './player';
+import { easeOut } from './ecs/ease';
+import { player } from './player';
 import { chime, lose, win } from './sfx';
 import { d2xz } from './util';
 
@@ -177,8 +178,6 @@ export const coinHead = elementById('coinHead');
 export const coinSub  = elementById('coinSub');
 export const EDGE     = 1.4;
 export const DROP     = 3.71;
-export const SAYS     = 4.95;
-export const READY    = 5.3;
 
 export const sting = ({ caught }: { caught: boolean }) =>
 {
@@ -195,11 +194,10 @@ export const sting = ({ caught }: { caught: boolean }) =>
 
 export const lessMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
 let since               = Infinity;
-// The player's stroke: which way they're knocked (away from the gong) and how far they've gone so far.
-let recoil: { x: number; z: number; gone: number } | null = null;
-const KNOCK                                               = 0.3;
-const POSE                                                = 0.9;
-const waveMat                                             = ({ color, add }: { color: number; add: boolean }) => new MeshBasicMaterial({
+// Whether it was the player who struck it, from its pad.
+let isStriker = false;
+const POSE    = 0.9;
+const waveMat = ({ color, add }: { color: number; add: boolean }) => new MeshBasicMaterial({
     color, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, blending: add ? AdditiveBlending : NormalBlending,
 });
 
@@ -220,18 +218,8 @@ export function struck()
         dustFx({ at: feet.setX(GONG.x + scale2 * 0.85), count: 5, big: 0.8 });
     }
 
-    if (!on(GONG_PAD))
-    {
-        return;
-    }
-
-    const point    = player.g.position;
-    const distance = Math.hypot(point.x - GONG.x, point.z - GONG.z) || 1;
-    recoil = { x: (point.x - GONG.x) / distance, z: (point.z - GONG.z) / distance, gone: 0 };
-    facePlayer(Math.atan2(-recoil.x, -recoil.z));
+    isStriker = on(GONG_PAD);
 }
-
-const ease = (factor: number) => 1 - (1 - factor) ** 3;
 
 export function updStroke(dt: number)
 {
@@ -268,7 +256,7 @@ export function updStroke(dt: number)
                 continue;
             }
 
-            mesh2.scale.setScalar(0.7 + far * ease(factor));
+            mesh2.scale.setScalar(0.7 + far * easeOut(factor));
             (mesh2.material as MeshBasicMaterial).opacity = (1 - factor) ** 1.5 * (mesh2 === waves[2][0] ? 0.4 : 0.75);
         }
 
@@ -286,16 +274,11 @@ export function updStroke(dt: number)
 
     function finishArm()
     {
-        if (!recoil)
+        if (!isStriker)
         {
             return;
         }
 
-        const point = player.g.position;
-        const to    = KNOCK * ease(Math.min(1, time / 0.3));
-        const step  = to - recoil.gone;
-        placePlayer({ x: point.x + recoil.x * step, z: point.z + recoil.z * step });
-        recoil.gone = to;
         const second = player.g.body;
         const width2 = Math.max(0, 1 - time / POSE) ** 2;
         second.rotation.x = -0.3 * Math.exp(-time * 5) * Math.cos(time * 9) * (time < UPD_STROKE_TIME_THRESHOLD ? time / 0.08 : 1);
@@ -306,7 +289,7 @@ export function updStroke(dt: number)
 
         if (time >= POSE)
         {
-            recoil = null;
+            isStriker = false;
         }
     }
 }

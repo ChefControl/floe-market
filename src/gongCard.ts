@@ -1,17 +1,19 @@
 import { CY, RING } from './cellar';
 import { WATCH } from './ecs/cellarPlan';
 import { ringCam } from './dohyo';
-import { type Boss, bossOf, BUYOUT, canRing, currentFight, fixOn, forecast, ICON, keptHome, NAME, nextBoss, practiceDue, PRACTICE, ringGong, finish, type Rush, sides, toBeat, worstShort } from './fight';
+import { bossOf, BUYOUT, currentFight, fixOn, forecast, ICON, keptHome, NAME, nextBoss, practiceDue, PRACTICE, finish, type Rush, sides, toBeat, worstShort } from './fight';
 import { buyHeld, keyHeld } from './input';
 import { CELLAR_STAGE, level, stage } from './layout';
-import { holdPlayer, releasePlayer } from './player';
+import { drawPlayer } from './player';
+import { simulation } from './simulation';
+import { putCoinAway, READY, SAYS, strikeGong } from './ecs/gong';
 import { landsOf, moveOf } from './finishers';
 import { epicFx } from './epicFx';
 import { showFace } from './portraits';
 import { CHAMP } from './rikishi';
 import { coinDrop, coinEdge, coinPing } from './sfx';
 import { CELLAR_ZOOM, view } from './stageView';
-import { DROP, EDGE, READY, RENDER_BOUT_BOUT2_T_THRESHOLD, SAYS, SHOW_WATCH_THRESHOLD, UPD_WATCH_THRESHOLD, VERDICT, amount, banner, bossEl, castEl, chipsEl, coinEl, coinHead, coinSub, cookedAt, elementById, fit, fitted, go, lessMotion, mini, on, panel, sting, struck, themP, type Row, updStroke, verdict, vsEl, youP } from './gongStroke';
+import { DROP, EDGE, RENDER_BOUT_BOUT2_T_THRESHOLD, SHOW_WATCH_THRESHOLD, UPD_WATCH_THRESHOLD, VERDICT, amount, banner, bossEl, castEl, chipsEl, coinEl, coinHead, coinSub, cookedAt, elementById, fit, fitted, go, lessMotion, mini, on, panel, sting, struck, themP, type Row, updStroke, verdict, vsEl, youP } from './gongStroke';
 
 export const gongCardState = {
     get said()
@@ -180,21 +182,11 @@ export function render()
 
 export function ring()
 {
-    if (!canRing())
+    if (!strikeGong(simulation, { isHurried: lessMotion.matches }))
     {
         return false;
     }
 
-    const boss  = nextBoss()!;
-    const entry = fixOn();
-
-    // (the coin's up before he's called in, so his banner waits for it)
-    if (entry)
-    {
-        toss(boss, entry.caught, entry.caught ? boss.crowd : boss.crowd - keptHome(boss, entry.cut));
-    }
-
-    ringGong();
     struck();
     said = '';
 
@@ -216,37 +208,40 @@ go.addEventListener('click', () =>
         ring();
     }
 });
-// Seconds since the toss (-1: no coin up); when it comes down on its edge, drops flat, and says what it means.
-let coinT           = -1;
-export const coinUp = () => coinT >= 0;
+const { gong }      = simulation;
+export const coinUp = () => gong.coin !== null;
 
-function toss(boss: Boss, caught: boolean, count: number)
+// How far into the toss it was last drawn: it comes down on its edge, drops flat, and says what it means.
+let drawn = 0;
+
+gong.watch.knocked = drawPlayer;
+
+gong.watch.tossed = () =>
 {
+    const boss            = nextBoss()!;
+    const { caught, cut } = fixOn()!;
+    const count           = caught ? boss.crowd : boss.crowd - keptHome(boss, cut);
     coinEl.className = caught ? 'caught' : 'hold';
     coinHead.textContent = caught ? '🗞️ CAUGHT!' : 'THE FIX HOLDS';
     coinSub.textContent = caught ? `He brings all ${count}` : `${boss.name} brings ${count}, not ${boss.crowd}`;
     coinEl.hidden = false;
     panel.hidden = true;
-    holdPlayer('coin');
-    coinT = 0;
+    drawn = gong.coin!.t;
 
-    if (lessMotion.matches)
+    if (drawn > 0)
     {
-        coinT = SAYS;
         sting({ caught });
     }
     else
     {
         coinPing();
     }
-}
+};
 
-function endCoin()
+gong.watch.putAway = () =>
 {
     coinEl.hidden = true;
     coinEl.classList.remove('ready');
-    coinT = -1;
-    releasePlayer('coin');
     said = '';
     // (or, with a local fight being seen out, when he walks in after it)
     const rushNow = currentFight().rush;
@@ -255,26 +250,24 @@ function endCoin()
     {
         banner(rushNow);
     }
-}
+};
 
-coinEl.addEventListener('click', () =>
-{
-    if (coinT >= READY)
-    {
-        endCoin();
-    }
-});
+coinEl.addEventListener('click', () => putCoinAway(simulation));
 
 export function updCoin(dt: number)
 {
-    if (coinT < 0)
-    {
-        return;
-    }
+    held = buyHeld();
+    updStroke(dt);
 
-    const was = coinT;
-    coinT += dt;
-    const passed = (time: number) => was < time && coinT >= time;
+    if (gong.coin)
+    {
+        drawCoin(gong.coin.t);
+    }
+}
+
+function drawCoin(time: number)
+{
+    const passed = (moment: number) => drawn < moment && time >= moment;
 
     if (passed(EDGE))
     {
@@ -291,20 +284,8 @@ export function updCoin(dt: number)
         sting({ caught: coinEl.classList.contains('caught') });
     }
 
-    if (coinT >= READY)
-    {
-        coinEl.classList.add('ready');
-    }
-
-    const press = buyHeld() && !held;
-    held = buyHeld();
-
-    if (press && coinT >= READY)
-    {
-        endCoin();
-    }
-
-    updStroke(dt);
+    coinEl.classList.toggle('ready', time >= READY);
+    drawn = time;
 }
 
 // ---------- the strip, and the card after a boss ----------

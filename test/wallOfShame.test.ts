@@ -1,3 +1,4 @@
+import { SHAME_PAD } from '../src/ecs/yachtPlan';
 import { describe, expect, it, vi } from 'vitest';
 import { WHEEL } from '../src/ecs/roulette';
 import { bought, loadGame } from './helpers';
@@ -16,7 +17,7 @@ async function aboard(money: number)
 
     const toPad = () =>
     {
-        game2.placePlayer(SHIP.x + wall.SHAME_PAD.x, SHIP.z + wall.SHAME_PAD.z);
+        game2.placePlayer(SHIP.x + SHAME_PAD.x, SHIP.z + SHAME_PAD.z);
         game2.run(0.1);
     };
 

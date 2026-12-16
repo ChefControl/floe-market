@@ -11,6 +11,7 @@ import { newFarm, type Farm } from './farm';
 import { startFishing, type Fishing } from './fishing';
 import { newPlaces, type Places } from './floorPlan';
 import { prepareGoods } from './goods';
+import { newGong, type Gong } from './gong';
 import { newHands, type Hands } from './hands';
 import { newHome, type Home } from './home';
 import { newLadder, type Ladder } from './ladder';
@@ -57,6 +58,7 @@ export interface Parts extends Base {
     show:       StageShow;
     casino:     Casino;
     cellar:     Cellar;
+    gong:       Gong;
     cooking:    Cooking;
     clubWay:    ClubWay;
     club:       ClubTables;
@@ -85,6 +87,7 @@ export function newParts(luck: Luck): Parts
     return {
         ...base, trade, farm, restaurant, show, cellar, offer,
         cooking:  newCooking(luck, cellar),
+        gong:     newGong(),
         clubWay:  newClubWay(),
         club:     newClubTables(cellar, luck),
         lessons:  newLessons(),

@@ -1,4 +1,3 @@
-import { startBelow } from './ecs/ladder';
 import { simulation } from './simulation';
 import { CELLAR_ZOOM, view } from './stageView';
 
@@ -163,13 +162,6 @@ function showLevel()
 
     view.zoom = chooseZoom();
     view.snap = true;
-}
-
-export function goBelow()
-{
-    startBelow(simulation);
-    drawPlayer();
-    showLevel();
 }
 
 // They've been taken down there already.

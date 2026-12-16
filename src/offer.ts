@@ -9,7 +9,6 @@ import { viewSize } from './viewSize';
 import { ENTRY_FACTOR_THRESHOLD, HATCH, alertEl, offerCam, offerStageState, pickEl, placeHatch, root, sayEl, sfx, shown } from './offerStage';
 
 export { HATCH, offerCam } from './offerStage';
-import { loadAnswer } from './ecs/offer';
 import { ease, light, nextLine, offerDialogueState, updBass } from './offerDialogue';
 
 export { listening } from './offerDialogue';
@@ -272,9 +271,9 @@ export function drawOffer()
     }
 }
 
-export function loadOffer(answer: number)
+// The hatch as a save left it: open once his offer's been taken.
+export function showAnswer()
 {
-    loadAnswer(offer, answer);
     offer.isOpen = stage3On();
 
     if (!offer.isOpen)

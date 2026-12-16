@@ -3,7 +3,9 @@ import type { Entity } from '../vendor/koota/index';
 import { runCasino } from './casino';
 import { workBelow } from './cellarHands';
 import { runCellar } from './cellarTurn';
+import { runChampagne } from './champagne';
 import { scoopChips } from './chips';
+import { shortenSteps } from './closeness';
 import { runClubTables } from './clubTables';
 import { callForBook, meetHosts, runClubWay } from './clubWay';
 import { runCooking } from './cooking';
@@ -11,6 +13,7 @@ import { runTrade } from './customers';
 import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
 import { moveFlights } from './goods';
+import { moveKnocked, runCoin } from './gong';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
 import { cryAtHome } from './home';
 import { moveLadder } from './ladder';
@@ -27,6 +30,7 @@ import { movePlayer } from './player';
 import { movePorter } from './porter';
 import { lookUnderfoot, payUnderfoot } from './purchase';
 import { runRestaurant } from './restaurant';
+import { runRestroom } from './restroom';
 import { moveRunners } from './runners';
 import { moveShow } from './stageChange';
 import { updTakings } from './takings';
@@ -34,8 +38,8 @@ import { openByRating } from './upgrades';
 
 type Step = (dt: number) => void;
 
-// What the browser still works out for itself, in the gaps between the steps that have moved here. Node has none of it.
-export interface LegacySteps {
+// What the browser draws between the steps, as each of them has left things. Node has none of it.
+export interface DrawingSteps {
     beforeCooking:  Step;
     afterCooking:   Step;
     beforePlayer:   Step;
@@ -76,7 +80,7 @@ export interface TickInput {
     reading:   () => boolean;
     // Whether nothing else has the player's attention, asked when somebody wants a word with them.
     listening: () => boolean;
-    legacy?:   LegacySteps;
+    drawing?:  DrawingSteps;
 }
 
 export interface Game extends Parts {
@@ -104,23 +108,23 @@ function tick(parts: Parts, input: TickInput, dt: number)
 }
 
 // Everything holds still but the cooking game at the pot.
-function playShow({ cooking }: Parts, { legacy }: TickInput, dt: number)
+function playShow({ cooking }: Parts, { drawing }: TickInput, dt: number)
 {
-    legacy?.beforeCooking(dt);
+    drawing?.beforeCooking(dt);
     runCooking(cooking, dt);
-    legacy?.afterCooking(dt);
+    drawing?.afterCooking(dt);
 }
 
 function playGame(parts: Parts, input: TickInput, dt: number)
 {
-    const { trade, upgrades }        = parts;
-    const { upstairs, calm, legacy } = input;
+    const { trade, upgrades }         = parts;
+    const { upstairs, calm, drawing } = input;
     startTick(parts, input, dt);
     playPlayer(parts, input, dt);
     workFishing(parts, input, dt);
-    legacy?.beforeRunners(dt);
+    drawing?.beforeRunners(dt);
     workCrew(parts, input, dt);
-    legacy?.afterRunners(dt);
+    drawing?.afterRunners(dt);
     workCellar(parts, input, dt);
 
     if (upstairs)
@@ -128,7 +132,7 @@ function playGame(parts: Parts, input: TickInput, dt: number)
         runTrade(trade, calm, dt);
     }
 
-    legacy?.afterCustomers(dt);
+    drawing?.afterCustomers(dt);
     openByRating(upgrades);
     landGoods(parts, input, dt);
     playScenes(parts, input, dt);
@@ -137,26 +141,28 @@ function playGame(parts: Parts, input: TickInput, dt: number)
 // The stage changing, the lessons, and Mr. Fugu with his offer.
 function playScenes(parts: Parts, input: TickInput, dt: number)
 {
-    const { calm, legacy } = input;
+    const { calm, drawing } = input;
     moveShow(parts, input.hurry, dt);
-    legacy?.afterShow(dt);
+    drawing?.afterShow(dt);
 
     if (!calm)
     {
         runLessons(parts, input.reading);
     }
 
-    legacy?.afterLessons(dt);
+    drawing?.afterLessons(dt);
     runOffer(parts, input.listening, dt);
-    legacy?.afterOffer(dt);
+    drawing?.afterOffer(dt);
 }
 
-function startTick({ clock, hands, takings, places, wallet }: Parts, { away, legacy }: TickInput, dt: number)
+function startTick(parts: Parts, { away, buying, drawing }: TickInput, dt: number)
 {
+    const { clock, hands, takings, places, wallet } = parts;
     clock.time += dt;
     startHands(hands);
     updTakings(takings, { away, stage: places.stage.n, wallet }, dt);
-    legacy?.beforePlayer(dt);
+    runCoin(parts, buying, dt);
+    drawing?.beforePlayer(dt);
 }
 
 function playPlayer(parts: Parts, input: TickInput, dt: number)
@@ -165,7 +171,7 @@ function playPlayer(parts: Parts, input: TickInput, dt: number)
     movePlayer(player, { steer: input.steer(), surroundings: { places, obstacles } }, dt);
     workHands(parts, input, dt);
     buyUnderfoot(parts, input, dt);
-    input.legacy?.afterHands(dt);
+    input.drawing?.afterHands(dt);
 }
 
 function workCellar(parts: Parts, input: TickInput, dt: number)
@@ -176,52 +182,54 @@ function workCellar(parts: Parts, input: TickInput, dt: number)
     }
 
     runCellar(parts.cellar, parts, dt);
-    input.legacy?.afterCellar(dt);
+    input.drawing?.afterCellar(dt);
     workClub(parts, input, dt);
     moveLadder(parts, dt);
 }
 
-function workClub(parts: Parts, { reading, legacy }: TickInput, dt: number)
+function workClub(parts: Parts, { reading, drawing }: TickInput, dt: number)
 {
     const { clubWay, club, casino, cellar, places } = parts;
     const isOn                                      = places.stage.n === CELLAR_STAGE && cellar.doing !== 'resting';
 
     if (isOn && !clubWay.scene)
     {
+        shortenSteps(parts, dt);
         callForBook(parts, reading);
         runClubTables(club, { visit: casino.visits.n, sitsOut: !!clubWay.meeting }, dt);
         meetHosts(parts, reading);
     }
 
-    legacy?.afterTables(dt);
+    drawing?.afterTables(dt);
 
     if (isOn)
     {
         runClubWay(parts, reading, dt);
     }
 
-    legacy?.afterClub(dt);
+    drawing?.afterClub(dt);
+    moveKnocked(parts, dt);
 }
 
-function landGoods({ world, restaurant, hands, wallet, season }: Parts, { calm, legacy }: TickInput, dt: number)
+function landGoods({ world, restaurant, hands, wallet, season }: Parts, { calm, drawing }: TickInput, dt: number)
 {
     const landed = moveFlights(world, dt);
     startSlicing(restaurant);
     pocketCash(hands, wallet);
-    legacy?.afterFlights(dt, landed);
+    drawing?.afterFlights(dt, landed);
 
     if (!calm)
     {
         runSeasons(season, dt);
     }
 
-    legacy?.afterSeasons(dt);
+    drawing?.afterSeasons(dt);
 }
 
-function buyUnderfoot(parts: Parts, { buying, legacy }: TickInput, dt: number)
+function buyUnderfoot(parts: Parts, { buying, drawing }: TickInput, dt: number)
 {
     lookUnderfoot(parts);
-    legacy?.beforePaying(dt);
+    drawing?.beforePaying(dt);
     payUnderfoot(parts, buying, dt);
 }
 
@@ -253,8 +261,8 @@ function workFarm(farm: Farm, dt: number)
 
 function workFishing(parts: Parts, input: TickInput, dt: number)
 {
-    const { fishing, clock }               = parts;
-    const { upstairs, away, calm, legacy } = input;
+    const { fishing, clock, places }               = parts;
+    const { upstairs, away, calm, steer, drawing } = input;
 
     if (upstairs)
     {
@@ -262,7 +270,13 @@ function workFishing(parts: Parts, input: TickInput, dt: number)
         reelIn(fishing, dt);
     }
 
-    legacy?.afterReeling(dt);
+    if (upstairs && !calm && places.casinoBoat.open)
+    {
+        runChampagne(parts.casino, dt);
+        runRestroom(parts, steer, dt);
+    }
+
+    drawing?.afterReeling(dt);
 
     passTheTime(parts, input, dt);
 
@@ -278,7 +292,7 @@ function workFishing(parts: Parts, input: TickInput, dt: number)
 }
 
 // The casino, her house and the beach.
-function passTheTime(parts: Parts, { upstairs, calm, legacy }: TickInput, dt: number)
+function passTheTime(parts: Parts, { upstairs, calm, drawing }: TickInput, dt: number)
 {
     const isOn = upstairs && !calm;
 
@@ -289,7 +303,7 @@ function passTheTime(parts: Parts, { upstairs, calm, legacy }: TickInput, dt: nu
         moveRally(parts, dt);
     }
 
-    legacy?.afterCasino(dt);
+    drawing?.afterCasino(dt);
 
     // (the ball's hit from where it was drawn)
     if (isOn)
@@ -298,11 +312,11 @@ function passTheTime(parts: Parts, { upstairs, calm, legacy }: TickInput, dt: nu
     }
 }
 
-function workHands(parts: Parts, { legacy }: TickInput, dt: number)
+function workHands(parts: Parts, { drawing }: TickInput, dt: number)
 {
     const { places, player, tills, wallet, hands, fishing, cellar } = parts;
     const { down }                                                  = places.level;
-    legacy?.beforeHands(dt);
+    drawing?.beforeHands(dt);
 
     if (down)
     {
@@ -314,7 +328,7 @@ function workHands(parts: Parts, { legacy }: TickInput, dt: number)
         pickUp(hands, parts, dt);
     }
 
-    legacy?.afterPickUp(dt);
+    drawing?.afterPickUp(dt);
 
     if (!down)
     {
@@ -322,7 +336,7 @@ function workHands(parts: Parts, { legacy }: TickInput, dt: number)
     }
 
     putDown(hands, parts, dt);
-    legacy?.afterPutDown(dt);
+    drawing?.afterPutDown(dt);
 
     if (down)
     {

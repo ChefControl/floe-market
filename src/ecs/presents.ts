@@ -3,6 +3,8 @@ import { FY } from './floorPlan';
 import type { Price } from './hands';
 import type { Spot } from './marketPlan';
 
+export const GIFT_COST = 100;
+
 export interface Presents {
     // How many have been left so far.
     given: number;
@@ -12,7 +14,7 @@ export interface Presents {
     watch: { given?: () => void };
 }
 
-export const newPresents = (): Presents => ({ given: 0, tile: { x: 20.3, y: FY, z: 7.6, half: 0.7, cost: 100, paid: 0 }, under: false, watch: {} });
+export const newPresents = (): Presents => ({ given: 0, tile: { x: 20.3, y: FY, z: 7.6, half: 0.7, cost: GIFT_COST, paid: 0 }, under: false, watch: {} });
 
 export const isOnTile = ({ tile }: Presents, at: Spot) => Math.abs(at.x - tile.x) < tile.half && Math.abs(at.z - tile.z) < tile.half;
 

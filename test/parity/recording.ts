@@ -75,7 +75,7 @@ export class Recorder
 }
 
 // Computers disagree about the last digits of a sine or an angle.
-function rounded(_: string, value: unknown)
+export function rounded(_: string, value: unknown)
 {
     return typeof value === 'number' ? Math.round(value * PRECISION) / PRECISION : value;
 }

@@ -1,27 +1,10 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { build } from 'vite';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { bought, loadGame } from '../helpers';
 import { BILLS, SAVED, watchDelivery } from './delivery';
+import { runInNode } from './inNode';
 
-const FOLDER     = mkdtempSync(`${tmpdir()}/floe-node-`);
-const MEGABYTES  = 1024 * 1024;
 const TIME_LIMIT = 60_000;
 const CASH       = BILLS.reduce((total, value) => total + value);
-
-afterAll(() => rmSync(FOLDER, { recursive: true }));
-
-async function playInNode(): Promise<ReturnType<typeof watchDelivery> & { browser: boolean }>
-{
-    await build({
-        configFile: false, logLevel:   'silent', ssr:        { noExternal: true },
-        build:      { ssr: 'test/ecs/nodeDelivery.ts', outDir: FOLDER, emptyOutDir: false },
-    });
-
-    return JSON.parse(execFileSync('node', [`${FOLDER}/nodeDelivery.js`], { encoding: 'utf8', maxBuffer: 64 * MEGABYTES }));
-}
 
 describe('three runners and the player emptying the pile', () =>
 {
@@ -33,7 +16,7 @@ describe('three runners and the player emptying the pile', () =>
         C1.trading.spawnT = SLED.trading.spawnT = Infinity;
 
         const inBrowser = watchDelivery(simulation, dt => game.game.tick(dt));
-        const inNode    = await playInNode();
+        const inNode    = await runInNode('nodeDelivery') as ReturnType<typeof watchDelivery> & { browser: boolean };
 
         expect(inNode.browser).toBe(false);
         expect(inNode.ticks.findIndex((tick, i) => tick !== inBrowser.ticks[i])).toBe(-1);

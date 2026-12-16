@@ -1,6 +1,7 @@
+import { CHIPS } from './ecs/yachtPlan';
 import { Vector3 } from 'three';
 import { decal, drawPad } from './decals';
-import { stage, type StageN } from './layout';
+import { stage } from './layout';
 import { simulation } from './simulation';
 import { sitDown, type Seat } from './ecs/seats';
 import { clack } from './sfx';
@@ -15,14 +16,13 @@ export const casinoStakesState = {
         return seated;
     },
 };
-const CHIP_LABEL_VALUE_LIMIT              = 1000;
-export const TABLE_VIEW_SEAT_K_THRESHOLD  = 0.001;
-export const EASE_IN_OUT_FACTOR_THRESHOLD = 0.5;
-export const SETTLE_TWEENS_STEP_COUNT     = 50;
-export const SIDE_STEP_COUNT              = 6;
-export const CHIP_STACK_KINDS_LENGTH      = 12;
-export const { losses }                   = simulation.casino.account;
-export const { visits }                   = simulation.casino;
+const CHIP_LABEL_VALUE_LIMIT             = 1000;
+export const TABLE_VIEW_SEAT_K_THRESHOLD = 0.001;
+export const SETTLE_TWEENS_STEP_COUNT    = 50;
+export const SIDE_STEP_COUNT             = 6;
+export const CHIP_STACK_KINDS_LENGTH     = 12;
+export const { losses }                  = simulation.casino.account;
+export const { visits }                  = simulation.casino;
 
 // Where the camera sits while they play.
 export interface TableView { at: Vector3; from: Vector3; wide: number; tall: number }
@@ -109,9 +109,7 @@ function askFirst(seat: Seat, ask: HTMLElement)
     };
 }
 
-// The chips for each stage: each earns about ten times as much as the one before, so its chips are ten times bigger.
-export const CHIPS: Record<StageN, number[]> = { 1: [5, 25, 100, 500], 2: [50, 250, 1000, 5000], 3: [500, 2500, 10_000, 50_000] };
-const chipLabel                              = (value2: number) => value2 >= CHIP_LABEL_VALUE_LIMIT ? `$${value2 / 1000}k` : `$${value2}`;
+const chipLabel = (value2: number) => value2 >= CHIP_LABEL_VALUE_LIMIT ? `$${value2 / 1000}k` : `$${value2}`;
 
 export interface StakeRules {
     chips(): number[]; limit(): number; chip(value2: number): string; label(value2: number): string;

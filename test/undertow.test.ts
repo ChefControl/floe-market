@@ -1,3 +1,4 @@
+import { CLOSE } from '../src/ecs/closeness';
 import { cellarRules } from './cellarRules';
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/icons/bosses';
@@ -179,7 +180,6 @@ describe('the Undertow', () =>
     it('the way in: the band through the out-of-order stall, louder nearer it; the first time it opens on the club, its smoke rolls back', async () =>
     {
         const { g, plan, cellar, at, F } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } }, den: { door: false } } });
-        const doorway                    = await import('../src/doorway');
         const southDoor                  = await import('../src/southDoor');
         const { club }                   = await import('../src/noir');
         const { fogLeft }                = await import('../src/clubFog');
@@ -197,7 +197,7 @@ describe('the Undertow', () =>
         expect(club.muffle).toBe(1);
         expect(standable(g, cellar, door)).toBe(false);
         g.run(3);
-        expect(g.stage.view.close).toBeCloseTo(doorway.CLOSE.loo, 2);
+        expect(g.stage.view.close).toBeCloseTo(CLOSE.restroom, 2);
         // till it's open, the club behind it is under a bank of smoke
         expect(fogLeft()).toBe(1);
         // into the stall: a good evening through the slot, and its back swings open, the band coming through clear
@@ -232,10 +232,10 @@ describe('the Undertow', () =>
         // and in the club the camera's in closer than in the rest of the cellar (closer than in the restroom)
         at(middle(layout2.DEN));
         g.run(3);
-        expect(g.stage.view.close).toBeCloseTo(doorway.CLOSE.club, 2);
-        expect(doorway.CLOSE.club).toBeLessThan(doorway.CLOSE.loo);
+        expect(g.stage.view.close).toBeCloseTo(CLOSE.club, 2);
+        expect(CLOSE.club).toBeLessThan(CLOSE.restroom);
         // and the player's stride as much shorter, so the club's as big on foot as it looks
-        expect(g.simulation.player.stride).toBeCloseTo(doorway.CLOSE.club, 2);
+        expect(g.simulation.player.stride).toBeCloseTo(CLOSE.club, 2);
         // (back to full out in the cellar)
         at(middle(layout2.ARENA));
         g.run(3);

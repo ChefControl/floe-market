@@ -5,9 +5,11 @@ import { camera, canvasTex, FONT, mesh, rr } from './render';
 import { besideView, tableRoom, topOfView } from './ui';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
-import { CHIPS, CHIP_STACK_KINDS_LENGTH, EASE_IN_OUT_FACTOR_THRESHOLD, SETTLE_TWEENS_STEP_COUNT, SIDE_STEP_COUNT, TABLE_VIEW_SEAT_K_THRESHOLD, casinoStakesState, type TableView } from './casinoStakes';
+import { easeOut } from './ecs/ease';
+import { CHIPS } from './ecs/yachtPlan';
+import { CHIP_STACK_KINDS_LENGTH, SETTLE_TWEENS_STEP_COUNT, SIDE_STEP_COUNT, TABLE_VIEW_SEAT_K_THRESHOLD, casinoStakesState, type TableView } from './casinoStakes';
 
-export { visits, losses, type TableView, gamePad, CHIPS, type StakeRules, HOLD, holdTip, forgetHold, Stakes, takeSeat, leaveSeat } from './casinoStakes';
+export { visits, losses, type TableView, gamePad, type StakeRules, HOLD, holdTip, forgetHold, Stakes, takeSeat, leaveSeat } from './casinoStakes';
 
 export const greeting = (start: string) => wallet.money > 0 ? start : 'Come back with some cash to play';
 // ---------- speech bubbles ----------
@@ -188,9 +190,6 @@ export function tween(dur: number, step: (factor: number) => void, done?: () => 
     step(0);
     tweens.push({ t: 0, dur, step, done });
 }
-
-export const easeOut   = (factor: number) => 1 - Math.pow(1 - factor, 3);
-export const easeInOut = (factor: number) => factor < EASE_IN_OUT_FACTOR_THRESHOLD ? 4 * factor * factor * factor : 1 - Math.pow(-2 * factor + 2, 3) / 2;
 
 export function slide({ object, to, dur, lift = 0.05, done }: { object: Object3D; to: Vector3; dur: number; lift?: number; done?: () => void })
 {

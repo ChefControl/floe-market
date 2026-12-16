@@ -55,6 +55,16 @@ function deliverFish(game: Awaited<ReturnType<typeof loadGame>>, fillets: number
     }
 }
 
+function fillBelt(game: Awaited<ReturnType<typeof loadGame>>)
+{
+    const { beltSlots, platePrice } = game.restaurant;
+
+    for (const slot of beltSlots)
+    {
+        slot.put(game.items.newPlate({ value: platePrice(), premium: false }));
+    }
+}
+
 describe('garden tables', () =>
 {
     it('each row seats eight more diners, with a waiter of its own by the serving counter', async () =>
@@ -105,7 +115,7 @@ describe('garden tables', () =>
     {
         const { g, garden } = await setup('tables', 'tables2');
         fillBar(g);
-        g.restaurant.loadPlates(30);
+        fillBelt(g);
         spawn(g, 3);
         g.run(15);
         expect(g.restaurant.beltSlots.filter(slot => slot.totalCount > 0)).toHaveLength(30);
@@ -115,7 +125,7 @@ describe('garden tables', () =>
     it('keeps cooking for the garden when the belt is full', async () =>
     {
         const { g } = await setup('tables');
-        g.restaurant.loadPlates(30);
+        fillBelt(g);
         deliverFish(g, 12);
 
         for (let i = 0; i < 6; i++)

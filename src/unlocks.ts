@@ -7,7 +7,7 @@ import { showChef } from './chefs';
 import { showSled, showTakeout } from './counters';
 import { MAX_MACHINES } from './ecs/cellarPlan';
 import { buyFromMenu as buyFrom, give } from './ecs/purchase';
-import { matchCellar, openByRating, upgradeOf } from './ecs/upgrades';
+import { upgradeOf } from './ecs/upgrades';
 import { currentFight, HIRES, type Role } from './fight';
 import { showBuilt, type Built } from './ring';
 import { showHarpoon } from './fishing';
@@ -84,7 +84,7 @@ upgrades.watch.bought = (tile, how) =>
 {
     drawTiles();
 
-    // (the cellar's own: loading a save, the cellar's state comes back by itself, ring.ts's loadCellar)
+    // (the cellar's own: loading a save, the cellar's state comes back by itself, src/ecs/save.ts)
     if (tile.stage === CELLAR_STAGE && !tile.gold)
     {
         if (how.silent)
@@ -165,7 +165,6 @@ upgrades.watch.rated = () => tiles.forEach(refreshTip);
 
 export const applyUnlock = ({ id, silent = false }: { id: UnlockId; silent?: boolean }) => give(simulation, upgradeOf(upgrades, id), { silent });
 export const buyFromMenu = (tile: Tile) => buyFrom(simulation, tile);
-export const updStars    = (how?: How) => openByRating(upgrades, how);
 
 const ROLES: string[] = Object.keys(HIRES);
 const BETTER_LINES    = { steam: 'rice', smoke: 'fish', shelves: 'mush' } as const;
@@ -219,25 +218,19 @@ function builtBy({ id, line }: Tile): Built | null
     return id.startsWith('tier') ? { tier: currentFight().tier } : null;
 }
 
-function syncRingTile(tile: Tile)
-{
-    matchCellar(tile, currentFight());
-    redrawRingTile(tile);
-}
-
 function redrawRingTile(tile: Tile)
 {
     refreshTip(tile);
     redrawTile(tile);
 }
 
-export function syncRingTiles()
+export function redrawCellarTiles()
 {
     for (const tile of tiles)
     {
         if (tile.stage === CELLAR_STAGE && !tile.gold)
         {
-            syncRingTile(tile);
+            redrawRingTile(tile);
         }
     }
 
