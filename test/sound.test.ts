@@ -779,10 +779,10 @@ describe('music', () =>
         } });
         const music2       = await import('../src/music');
         const { CY }       = await import('../src/cellar');
-        const plan         = await import('../src/cellarPlan');
+        const plan         = await import('../src/ecs/cellarPlan');
         const { club }     = await import('../src/noir');
         const { DEN, LOO } = scale.g.layout;
-        const at           = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z);
+        const at           = (x: number, z: number) => scale.g.standing.set(x, CY, z);
         const mid          = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
         at(plan.GONG_PAD.x, plan.GONG_PAD.z);
         scale.play(2);
@@ -821,10 +821,10 @@ describe('music', () =>
         } });
         const music2                       = await import('../src/music');
         const { CY }                       = await import('../src/cellar');
-        const plan                         = await import('../src/cellarPlan');
+        const plan                         = await import('../src/ecs/cellarPlan');
         const { club, eighth, NOIR_STEPS } = await import('../src/noir');
         const { DEN, LOO }                 = scale.g.layout;
-        const at                           = (x: number, z: number) => scale.g.player.g.position.set(x, CY, z);
+        const at                           = (x: number, z: number) => scale.g.standing.set(x, CY, z);
         const mid                          = (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2;
 
         const drift = (from: number, time: number) =>
@@ -880,9 +880,9 @@ describe('music', () =>
         {
             const scale                                   = await withSound({ save: { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } } });
             const [plan, cellar, fight, show, model, pot] = await Promise.all([
-                import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
+                import('../src/ecs/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
             ]);
-            scale.g.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
+            scale.g.standing.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
             fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 };
             fight.currentFight().cookT = 1e9;
             scale.play(2);
@@ -1125,7 +1125,7 @@ describe('ambience', () =>
         const scale = await withSound({ save: { tiles: bought('sushi'), plates: 12, season: 2 } });
         scale.g.placePlayer(0, 12);
         const evening = scale.since(() => scale.play(25));
-        expect(scale.g.restaurant.sushi.diners.length).toBeGreaterThan(0);
+        expect(scale.g.simulation.restaurant.diners.length).toBeGreaterThan(0);
         expect(scale.bed(500)).toBeGreaterThan(0);
         expect(evening.some(point => point.bus === 'amb' && point.f === 4400)).toBe(true);
     });
@@ -1149,7 +1149,7 @@ it("leaves the game's own random numbers alone", async () =>
         scale.g.placePlayer(scale.g.stations.PAD.x, scale.g.stations.PAD.z);
         scale.play(20);
 
-        return [scale.g.stations.pile.totalCount, scale.g.counters.C1.queue.length, Math.random()];
+        return [scale.g.stations.pile.totalCount, scale.g.counters.C1.trading.queue.length, Math.random()];
     };
 
     expect(await run(true)).toEqual(await run(false));

@@ -60,10 +60,10 @@ describe('the upgrade square', () =>
     {
         const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBe(3.3);
+        expect(game.runner.runners[0].pose.speed).toBe(3.3);
         game.shop.buyMod('training');
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBeCloseTo(3.3 * 1.15);
+        expect(game.runner.runners[0].pose.speed).toBeCloseTo(3.3 * 1.15);
 
         for (let i = 0; i < 7; i++)
         {
@@ -71,7 +71,7 @@ describe('the upgrade square', () =>
         }
 
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBeCloseTo(6.6);
+        expect(game.runner.runners[0].pose.speed).toBeCloseTo(6.6);
     });
 
     it('buys a level with a tap: better products sell for more', async () =>
@@ -103,11 +103,11 @@ describe('the upgrade square', () =>
 
         expect(game.shop.buyMod('marketing')).toBe(false);
         expect(elementById('toast').textContent).toBe('Marketing: TV ad');
-        C1.patience = 1e9;
-        game.runUntil(() => C1.queue.length === 14, 40);
+        C1.trading.plan.patience = 1e9;
+        game.runUntil(() => C1.trading.queue.length === 14, 40);
         // the long queue turns the corner rather than running out across the road
-        game.runUntil(() => C1.queue.every(customer => customer.arrived), 20);
-        expect(Math.max(...C1.queue.map(customer => customer.g.position.x))).toBeLessThan(8);
+        game.runUntil(() => C1.trading.queue.every(customer => customer.arrived), 20);
+        expect(Math.max(...C1.trading.queue.map(customer => customer.x))).toBeLessThan(8);
     });
 
     it('crew training makes fishing and chopping faster', async () =>
@@ -162,10 +162,10 @@ describe('the upgrade square', () =>
         }
 
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBe(3.3); // not in the market: crew training is the market's
+        expect(game.runner.runners[0].pose.speed).toBe(3.3); // not in the market: crew training is the market's
         game.unlocks.applyUnlock({ id: 'sushi', silent: true });
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBeCloseTo(6.6); // twice as fast, at most
+        expect(game.runner.runners[0].pose.speed).toBeCloseTo(6.6); // twice as fast, at most
     });
 
     it('the kitchen crew makes the chefs faster, but not the rice: more of that takes more terraces', async () =>
@@ -177,10 +177,10 @@ describe('the upgrade square', () =>
             game.shop.buyMod('crew');
         }
 
-        game.restaurant.sushi.spawnT = Infinity;
-        game.runUntil(() => game.restaurant.sushi.slots.some(Boolean), 1.2);
+        game.simulation.restaurant.spawnT = Infinity;
+        game.runUntil(() => game.restaurant.beltSlots.some(slot => slot.totalCount > 0), 1.2);
         game.run(16 / 1.15 ** 8 + 0.1);
-        expect(game.rice.field.cells.every(cell => cell.grow >= 1)).toBe(false);
+        expect(game.simulation.farm.cells.every(cell => cell.grow >= 1)).toBe(false);
     });
 });
 

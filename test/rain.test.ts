@@ -23,15 +23,15 @@ describe('her house', () =>
         {
             g.placePlayer(x, rain.RAIN_PAD.z);
             g.run(0.05);
-            expect(g.player.g.position.x).toBeCloseTo(x);
+            expect(g.standing.x).toBeCloseTo(x);
         }
 
         g.placePlayer(30, rain.RAIN_PAD.z);
         g.run(0.05);
-        expect(g.player.g.position.x).toBeLessThan(24); // the front wall
+        expect(g.standing.x).toBeLessThan(24); // the front wall
         g.placePlayer(12, 3);
         g.run(0.05);
-        expect(g.player.g.position.z).toBeGreaterThan(5.7); // off the path is snow, not floor
+        expect(g.standing.z).toBeGreaterThan(5.7); // off the path is snow, not floor
     });
 
     it('keeps the path open once the sushi restaurant is built', async () =>
@@ -40,7 +40,7 @@ describe('her house', () =>
         const { RAIN_PAD } = await import('../src/rain');
         game.placePlayer(RAIN_PAD.x, RAIN_PAD.z);
         game.run(0.05);
-        expect(game.player.g.position.x).toBeCloseTo(RAIN_PAD.x);
+        expect(game.standing.x).toBeCloseTo(RAIN_PAD.x);
     });
 
     it('rains, greys the sky, and makes the player cry while standing in the circle', async () =>
@@ -73,7 +73,7 @@ describe('her house', () =>
         cam.updateMatrixWorld();
         toPad();
         g.run(1);
-        expect(rain.isCrying()).toBe(true);
+        expect(g.simulation.home.isCrying).toBe(true);
         expect(elementById('rain').hidden).toBe(false);
         expect(rain.rainIntensity()).toBeGreaterThan(0.3);
         expect(rain.rainIntensity()).toBeLessThan(0.5);
@@ -91,7 +91,7 @@ describe('her house', () =>
 
         g.placePlayer(15, rain.RAIN_PAD.z);
         g.run(0.1);
-        expect(rain.isCrying()).toBe(false);
+        expect(g.simulation.home.isCrying).toBe(false);
         expect(elementById('rain').hidden).toBe(true);
         expect(tears.some(object => object.visible)).toBe(false);
         expect(top()).toBe(0xFF6B4A);
@@ -111,7 +111,7 @@ describe('her house', () =>
         const rain   = g.render.scene.children.find(object => object instanceof LineSegments)!;
         const xs     = () => Array.from((rain.geometry.attributes.position.array as Float32Array).filter((_, i) => i % 6 === 0));
         const before = xs();
-        g.placePlayer(g.player.g.position.x - 0.5, g.player.g.position.z);
+        g.placePlayer(g.standing.x - 0.5, g.standing.z);
         g.run(1 / 60);
         const after = xs();
         const moved = after.filter((x, i) => Math.abs(x - before[i]) > 1e-4).length;

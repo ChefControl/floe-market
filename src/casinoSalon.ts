@@ -1,9 +1,7 @@
 import type { Material } from 'three';
-import { atTable, takeSeat } from './casinoKit';
+import { takeSeat } from './casinoKit';
 import { animPerson } from './characters';
-import { byTheStall } from './casinoRestroom';
-import { atTheWall } from './wallOfShame';
-import { inSalon, pushOutOfBox, SALON, SHIP, UPPER } from './layout';
+import { inSalon, SALON, SHIP, UPPER } from './layout';
 import { player } from './player';
 import { drawReels } from './slotMachine';
 import { state } from './uiKit';
@@ -12,49 +10,48 @@ import { wallet } from './wallet';
 import { BAR, DOOR, FADE_FACTOR_THRESHOLD, FADE_STEP_COUNT, PALMS, ROW, STOOL_X, TUB, UPD_CROWD_DICE_THRESHOLD, UPD_CROWD_GM_T_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_2, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_3, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_4, UPD_SALON_WALL_K_THRESHOLD, WIN_DICE_THRESHOLD, bulbsOff, bulbsOn, dice } from './salonWalls';
 
 export { BAR, ROW, carpet, strut, oblong, slab, JACK } from './salonWalls';
-import { FAN, NEAR, SOBER_RATE, SPINS, STOPS, TOO_MANY, TRAY_ARM, WAITER, bubbly, bubblyMsg, buildCrowd, card, onGuestPull, price, salonGuestsState, sipBtn, updPour, waiterAt } from './salonGuests';
+import { FAN, SPINS, STOPS, TRAY_ARM, bubbly, bubblyMsg, buildCrowd, onGuestPull, salonGuestsState, sipBtn, drawGlass, putGlassesBack, champagne, waiterAt } from './salonGuests';
+import { buyGlass, glassPrice } from './ecs/champagne';
+import { type Box } from './ecs/obstacles';
+import { simulation } from './simulation';
 
 export { SPINS, onGuestPull, buildSalon } from './salonGuests';
 
-// Buys the player a glass from the waiter, if they're by him and can pay: the camera comes in close while they drink.
-function buyChampagne()
+// The camera comes in close while they drink, from the side (the windows' side) and a little in front of the player, to see them drink.
+champagne.watch.poured = () =>
 {
-    const crowd2 = salonGuestsState.salon?.crowd;
-
-    if (!crowd2 || crowd2.pour || bubbly.hidden || wallet.money < price())
-    {
-        return;
-    }
-
-    wallet.money -= price();
-    const pp     = player.g.position;
-    const vector = waiterAt(crowd2);
-    crowd2.pour = { t: 0, at: V((pp.x + vector.x) / 2, UPPER + 1.05, (pp.z + vector.z) / 2), clinked: false };
-    // the camera looks in from the side (the windows' side) and a little in front of the player, to see them drink
-    const vector2 = V(vector.x - pp.x, 0, vector.z - pp.z).normalize();
-    const side    = V(-vector2.z, 0, vector2.x);
+    const { crowd } = salonGuestsState.salon!;
+    const pp        = player.g.position;
+    const vector    = waiterAt(crowd);
+    const middle    = V((pp.x + vector.x) / 2, UPPER + 1.05, (pp.z + vector.z) / 2);
+    const vector2   = V(vector.x - pp.x, 0, vector.z - pp.z).normalize();
+    const side      = V(-vector2.z, 0, vector2.x);
+    crowd.clinked = false;
+    crowd.isDrinking = true;
 
     if (side.z < 0)
     {
         side.negate();
     }
 
-    takeSeat({ at: crowd2.pour.at, from: side.addScaledVector(vector2, 0.75).add(V(0, 0.6, 0)).normalize(), wide: 1.9, tall: 1.8 }, bubbly);
+    takeSeat({ at: middle, from: side.addScaledVector(vector2, 0.75).add(V(0, 0.6, 0)).normalize(), wide: 1.9, tall: 1.8 }, bubbly);
     refreshBubbly();
-}
+};
 
-sipBtn.addEventListener('click', buyChampagne);
+const price = () => glassPrice(simulation.casino);
+
+sipBtn.addEventListener('click', () => buyGlass(simulation.casino));
 let shown = '';
 
 // The panel's message and button, set only when they change.
 function refreshBubbly()
 {
-    const crowd2 = salonGuestsState.salon!.crowd;
-    const text   = crowd2.pour ? 'Cheers! 🥂' : `Champagne · ${money(price())}`;
+    const { isDrinking } = salonGuestsState.salon!.crowd;
+    const text           = isDrinking ? 'Cheers! 🥂' : `Champagne · ${money(price())}`;
 
     const chooseSay = () =>
     {
-        if (crowd2.pour)
+        if (isDrinking)
         {
             return 'Bottoms up!';
         }
@@ -64,7 +61,7 @@ function refreshBubbly()
             return `A glass is ${money(price())}`;
         }
 
-        if (crowd2.buzz >= TOO_MANY - 1.5)
+        if (champagne.isOneMore)
         {
             return 'Steady now… 🥂';
         }
@@ -76,7 +73,7 @@ function refreshBubbly()
 
     const chooseState = () =>
     {
-        if (crowd2.pour)
+        if (isDrinking)
         {
             return 'busy';
         }
@@ -296,11 +293,8 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
 
     function placeWAt()
     {
-        const waiter2 = color2.waiter;
-        const walk    = color2.walk;
-        const pp      = player.g.position;
-        const wAt     = waiterAt(color2);
-        const near    = !!color2.pour || card.near(inSalon(pp) && !atTable() && !byTheStall() && !atTheWall() && Math.hypot(pp.x - wAt.x, pp.z - wAt.z) < NEAR);
+        const { waiter: waiter2 } = color2;
+        const near                = champagne.isOffering;
 
         if (near !== !bubbly.hidden)
         {
@@ -324,9 +318,13 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
 
         waiter2.arms[1].rotation.x = -0.4;
 
-        if (color2.pour)
+        if (champagne.glass)
         {
-            updPour(color2, dt);
+            drawGlass(color2, champagne.glass.t);
+        }
+        else if (color2.isDrinking)
+        {
+            putGlassesBack(color2);
         }
 
         // the fan by the tables claps along with a win
@@ -340,32 +338,12 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
                 color2.hic.say('Hic!');
             }
 
-            color2.buzz = Math.max(0, color2.buzz - dt * SOBER_RATE);
-            let face = walk.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-
-            if (near)
-            {
-                animPerson({ person: waiter2, moving: false, dt, carrying: true });
-                face = Math.atan2(pp.x - wAt.x, pp.z - wAt.z);
-            }
-            else if (walk.pause > 0)
-            {
-                walk.pause -= dt;
-                animPerson({ person: waiter2, moving: false, dt, carrying: true });
-            }
-            else
-            {
-                waiter2.position.x += walk.dir * 1.1 * dt;
-
-                if (waiter2.position.x > WAITER.x1 || waiter2.position.x < WAITER.x0)
-                {
-                    waiter2.position.x = Math.max(WAITER.x0, Math.min(WAITER.x1, waiter2.position.x));
-                    walk.dir *= -1;
-                    walk.pause = 2.5;
-                }
-
-                animPerson({ person: waiter2, moving: true, dt, carrying: true });
-            }
+            const { x, direction, isWalking } = champagne.waiter;
+            const pp                          = player.g.position;
+            waiter2.position.x = x;
+            const ahead = direction > 0 ? Math.PI / 2 : -Math.PI / 2;
+            const face  = near ? Math.atan2(pp.x - SHIP.x - x, pp.z - SHIP.z - waiter2.position.z) : ahead;
+            animPerson({ person: waiter2, moving: isWalking, dt, carrying: true });
 
             const turn = ((face - waiter2.rotation.y) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
             waiter2.rotation.y += turn * Math.min(1, dt * 6);
@@ -375,46 +353,29 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
     }
 }
 
-export function collideSalon(point: XZ)
+// The bar with its stools, the card room, the palms, the fan, and the east wall either side of the door.
+export function salonBoxes(): Box[]
 {
-    if (!salonGuestsState.salon)
-    {
-        return;
-    }
-
     const x    = (value: number) => SHIP.x + value;
     const z    = (value: number) => SHIP.z + value;
     const bar1 = STOOL_X + 0.25;
     const row0 = ROW.x - 1.0;
     const rowZ = [ROW.zs[0] - 0.37, ROW.zs[ROW.zs.length - 1] + 0.37];
-    pushOutOfBox({ point, cx: x((SALON.x0 + bar1) / 2), cz: z((BAR.z0 + BAR.z1) / 2), hx: (bar1 - SALON.x0) / 2 + 0.3, hz: (BAR.z1 - BAR.z0) / 2 + 0.3 });
-    pushOutOfBox({ point, cx: x((row0 + SALON.x1) / 2), cz: z((rowZ[0] + rowZ[1]) / 2), hx: (SALON.x1 - row0) / 2 + 0.3, hz: (rowZ[1] - rowZ[0]) / 2 + 0.3 });
+    const wall = { x: x(SALON.x1), hx: 0.08 + 0.3, hz: (SALON.side - DOOR) / 2 };
 
-    for (const [px, pz] of PALMS)
-    {
-        pushOutOfBox({ point, cx: x(px), cz: z(pz), hx: 0.15 + 0.3, hz: 0.15 + 0.3 });
-    }
-
-    pushOutOfBox({ point, cx: x(FAN.x), cz: z(FAN.z), hx: 0.25 + 0.3, hz: 0.25 + 0.3 });
-
-    // the east wall either side of the door
-    for (const scale2 of [-1, 1])
-    {
-        pushOutOfBox({ point, cx: x(SALON.x1), cz: z(scale2 * (DOOR + SALON.side) / 2), hx: 0.08 + 0.3, hz: (SALON.side - DOOR) / 2 });
-    }
+    return [
+        { x: x((SALON.x0 + bar1) / 2), z: z((BAR.z0 + BAR.z1) / 2), hx: (bar1 - SALON.x0) / 2 + 0.3, hz: (BAR.z1 - BAR.z0) / 2 + 0.3 },
+        { x: x((row0 + SALON.x1) / 2), z: z((rowZ[0] + rowZ[1]) / 2), hx: (SALON.x1 - row0) / 2 + 0.3, hz: (rowZ[1] - rowZ[0]) / 2 + 0.3 },
+        ...PALMS.map(([px, pz]) => ({ x: x(px), z: z(pz), hx: 0.15 + 0.3, hz: 0.15 + 0.3 })),
+        { x: x(FAN.x), z: z(FAN.z), hx: 0.25 + 0.3, hz: 0.25 + 0.3 },
+        { ...wall, z: z(-(DOOR + SALON.side) / 2) },
+        { ...wall, z: z((DOOR + SALON.side) / 2) },
+    ];
 }
-
-export const pourTo = (time: number) =>
-{
-    if (salonGuestsState.salon?.crowd.pour)
-    {
-        salonGuestsState.salon.crowd.pour.t = time;
-    }
-};
 
 export const salonView = () => ({
     roof:     salonGuestsState.salon?.roofK ?? 1, fan:      salonGuestsState.salon?.crowd.fanSay.text ?? '', guests:   salonGuestsState.salon ? 2 + 3 + 2 + 1 + 1 + 2 : 0,
-    waiter:   salonGuestsState.salon?.crowd.waiterSay.text ?? '', drinking: !!salonGuestsState.salon?.crowd.pour, says:     salonGuestsState.salon?.crowd.hic.text ?? '',
+    waiter:   salonGuestsState.salon?.crowd.waiterSay.text ?? '', drinking: !!champagne.glass, says:     salonGuestsState.salon?.crowd.hic.text ?? '',
     radar:    salonGuestsState.salon?.roof.radar.rotation.y ?? 0,
     staff:    salonGuestsState.salon ? [salonGuestsState.salon.crowd.fan.position, salonGuestsState.salon.crowd.waiter.position] : [],
 });

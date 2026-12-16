@@ -9,7 +9,8 @@ import { drawIcon } from './icons';
 import { Build, detail, K, quietly, rbox, seasonLayer, shade, tube } from './kit';
 import { popIn } from './pop';
 import { signFrame, signSnow } from './props';
-import { KITCHEN, sushi } from './restaurant';
+import { chefs, cooks } from './chefs';
+import { KITCHEN } from './restaurant';
 import { sacks } from './shed';
 import { spotlight } from './spotlight';
 import { canvasTex, FONT, G, mat, mesh, rr, scene } from './render';
@@ -278,14 +279,14 @@ export function updLooks(dt: number)
         // toques grow up to their new height rather than jumping
         hat = quiet ? mods.crew : Math.min(mods.crew, hat + dt * 2);
 
-        for (const cook of [...sushi.chefs, ...sushi.cooks])
+        for (const cook of [...chefs, ...cooks])
         {
             cook.g.toque({ level: hat });
         }
 
         if (mods.crew > crew && !quiet)
         {
-            fresh.push(...[...sushi.chefs, ...sushi.cooks].map(point => point.g));
+            fresh.push(...[...chefs, ...cooks].map(point => point.g));
         }
     }
 }

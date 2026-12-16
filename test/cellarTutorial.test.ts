@@ -1,3 +1,4 @@
+import { cellarRules, type CellarRules } from './cellarRules';
 import { describe, expect, it } from 'vitest';
 import { PRACTICE } from '../src/fight';
 import { FACE } from '../src/icons/bosses';
@@ -14,16 +15,16 @@ async function cellar(save: SaveFixture = {})
 {
     const game                              = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), learnt: STAGE1, ...save });
     const [tut, plan, fight, layout, stage] = await Promise.all([
-        import('../src/tutorial'), import('../src/cellarPlan'), import('../src/fight'), import('../src/layout'), import('../src/stage'),
+        import('../src/tutorial'), import('../src/ecs/cellarPlan'), cellarRules(), import('../src/layout'), import('../src/stage'),
     ]);
     const CY              = layout.CELLAR_Y;
-    const at              = (point: { x: number; z: number }) => game.player.g.position.set(point.x, CY, point.z);
+    const at              = (point: { x: number; z: number }) => game.standing.set(point.x, CY, point.z);
     const compute         = () => fight.currentFight();
     const { camera, OFF } = game.render;
 
     const draw = (dt = 0.1) =>
     {
-        const point = game.player.g.position;
+        const point = game.standing;
         camera.position.set(point.x + OFF.x, point.y + OFF.y, point.z + OFF.z);
         camera.lookAt(point.x, point.y, point.z);
         camera.updateMatrixWorld();
@@ -34,12 +35,12 @@ async function cellar(save: SaveFixture = {})
     const said = () => elementById('coach').querySelector('b')!.textContent + ' / ' + elementById('coach').querySelector('small')!.textContent;
     const goal = () => (elementById('goal').hidden ? null : elementById('goal').textContent);
 
-    const carrying = (kind: string) => game.player.back.all().filter(mesh => mesh.userData.kind === kind).length;
+    const carrying = (kind: string) => game.player.back.all().filter(mesh => game.items.kindOf(mesh) === kind).length;
 
     return { g: game, tut, plan, fight, stage, CY, at, F: compute, draw, now, said, goal, carrying };
 }
 
-const F_show = (fight: typeof import('../src/fight')) => fight.currentFight().show;
+const F_show = (fight: CellarRules) => fight.currentFight().show;
 
 const JOB = /^(Grab|Now grab|Put|Drying|Salting|Take|Bring|Pick|Bowls|Set)/;
 
@@ -156,7 +157,7 @@ describe("the cellar's tutorial", () =>
         // the first soup's out: the doors open, and the first local fight's fans come in for it
         expect(F().quiet).toBe(false);
         // the first fan fed: what fans and 💪 are, the 💪 glowing, read at the stall
-        g.runUntil(() => fight.sold.n > 0, 30);
+        g.runUntil(() => fight.counts.sold > 0, 30);
         g.run(0.1);
         expect(now()).toBe('fed');
         draw();

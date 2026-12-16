@@ -1,21 +1,30 @@
 import { Mesh, Vector3 } from 'three';
-import { CUT_CARD, DECKS, PLAYER_CUT, rankName } from './blackjack';
+import { CUT_CARD, DECKS, PLAYER_CUT, rankName } from './ecs/blackjack';
 import { gamePad, greeting, settleTweens, slide, tween } from './casinoKit';
-import { pushOutOfBox } from './layout';
+
 import { scene } from './render';
 import { clack, deal as dealSound } from './sfx';
-import { V, type XZ } from './util';
+import { V } from './util';
 import { wallet } from './wallet';
-import { AT, CARD_T, CUT_SPOT, IN_SHOE, PACK, SHOE, TABLE, TOP, TRAY, apply, backMat, blackjackFeltState, btn, buildTable, cardGeo, dblBtn, dealBtn, elementById, felt, msg, panel, setCount, showPile, splitBtn, sweep, topOf, type CardMesh, type Stack } from './blackjackFelt';
-import { FLICKS, RIFFLE, answer, blackjackDealState, burn, carryOn, cutIn, deal, double, dueMsg, hit, hitBtn, later, live, refresh, split, stackOf, stand, standBtn, turn } from './blackjackDeal';
+import { AT, CARD_T, CUT_SPOT, IN_SHOE, PACK, SHOE, TABLE, TOP, TRAY, backMat, blackjackFeltState, btn, buildTable, cardGeo, dblBtn, dealBtn, elementById, felt, msg, panel, setCount, showPile, splitBtn, sweep, topOf, type CardMesh, type Stack } from './blackjackFelt';
+import { answerDealer, double, hit, isPlaying, isTheirs, shuffleShoe, split, stand } from './ecs/blackjackTable';
+import { burn, cutIn, dealNow, dueMsg, FLICKS, hitBtn, refresh, RIFFLE, stackOf, standBtn } from './blackjackDeal';
+import { simulation } from './simulation';
 
 export { stackShoe } from './blackjackDeal';
+
+const { casino }          = simulation;
+const { blackjack: game } = casino;
+
+// The steps of the dealer's shuffle still to come.
+let steps: { wait: number; run: () => void }[] = [];
+
+const later = (gap: number, ...runs: (() => void)[]) => runs.forEach(run => steps.push({ wait: gap, run }));
 
 function startShuffle()
 {
     msg.textContent = dueMsg();
-    blackjackDealState.round = null;
-    blackjackDealState.shoe.shuffle(); // what comes out of the riffles below
+    shuffleShoe(game); // what comes out of the riffles below
     blackjackFeltState.prep = { phase: 'shuffle', pack: stackOf(0, PACK) };
     const cutCard2 = blackjackFeltState.table!.cutCard;
 
@@ -145,7 +154,7 @@ function cutAt(factor: number)
         return;
     }
 
-    factor = blackjackDealState.shoe.cut(factor);
+    factor = game.shoe!.cut(factor);
     cutIn.value = String(factor);
     placeCutCard();
     pr.phase = 'load';
@@ -199,93 +208,88 @@ function cutAt(factor: number)
     refresh();
 }
 
-function finishNow()
+// They've gone for good: the dealer cuts, and the shoe is ready by the time they're back.
+function finishShuffle()
 {
-    while (live() || blackjackFeltState.prep)
+    while (blackjackFeltState.prep)
     {
-        if (!blackjackDealState.waiting && (blackjackDealState.round?.phase === 'ask' || blackjackDealState.round?.phase === 'player'))
+        if (blackjackFeltState.prep.phase === 'cut')
         {
-            apply(blackjackDealState.round.walkAway());
-            carryOn();
+            cutAt(game.shoe!.dealerCut());
         }
 
-        if (blackjackFeltState.prep?.phase === 'cut')
-        {
-            cutAt(blackjackDealState.shoe.dealerCut());
-        }
-
-        const other = blackjackDealState.queue;
-        blackjackDealState.queue = [];
-        other.forEach(scale2 => scale2.run());
+        const rest = steps;
+        steps = [];
+        rest.forEach(({ run }) => run());
         settleTweens();
     }
 }
 
-dealBtn.addEventListener('click', deal);
-hitBtn.addEventListener('click', hit);
-standBtn.addEventListener('click', stand);
-dblBtn.addEventListener('click', double);
-splitBtn.addEventListener('click', split);
-btn('insureYes').addEventListener('click', () => answer(true));
-btn('insureNo').addEventListener('click', () => answer(false));
+dealBtn.addEventListener('click', dealNow);
+hitBtn.addEventListener('click', () => hit(casino));
+standBtn.addEventListener('click', () => stand(casino));
+dblBtn.addEventListener('click', () => double(casino));
+splitBtn.addEventListener('click', () => split(casino));
+btn('insureYes').addEventListener('click', () => answerDealer(casino, { yes: true }));
+btn('insureNo').addEventListener('click', () => answerDealer(casino, { yes: false }));
 cutIn.addEventListener('input', placeCutCard);
 btn('cutBtn').addEventListener('click', () => cutAt(Number(cutIn.value)));
-const pad = gamePad({ at:     AT, icon:   '🃏', panel, height: {
-    opened()
-    {
-        if (blackjackDealState.shoe.due && wallet.money > 0)
+const pad = gamePad({
+    seat: game.seat, at:   AT, icon: '🃏', panel,
+    game: {
+        opened()
         {
-            blackjackFeltState.shuffleIn = 0.4;
-            msg.textContent = dueMsg();
-        }
-        else if (!blackjackDealState.round)
-        {
-            msg.textContent = greeting('Put a stake down and deal');
-        }
+            if (game.shoe!.due && wallet.money > 0)
+            {
+                blackjackFeltState.shuffleIn = 0.4;
+                msg.textContent = dueMsg();
+            }
+            else if (!game.round)
+            {
+                msg.textContent = greeting('Put a stake down and deal');
+            }
 
-        refresh();
+            refresh();
+        },
+        greet()
+        {
+            blackjackFeltState.table!.voice.say('Good luck!');
+        },
+        say:  text => blackjackFeltState.table!.voice.say(text),
+        away: "I'll wait!",
+        ask:  elementById('blackjackAsk'),
     },
-    closed: finishNow,
-    greet()
-    {
-        blackjackFeltState.table!.voice.say('Good luck!');
-    },
-    live: () => live() || !!blackjackFeltState.prep,
-    say:  text => blackjackFeltState.table!.voice.say(text),
-    away: "I'll wait!",
-    ask:  elementById('blackjackAsk'),
-}, view: {
-    at: V(TABLE.x, AT.y + TOP + 0.3, TABLE.z - 0.12), from: V(0, 1.05, 1).normalize(), wide: 1.45, tall: 1.2,
-} });
+    view: {
+        at: V(TABLE.x, AT.y + TOP + 0.3, TABLE.z - 0.12), from: V(0, 1.05, 1).normalize(), wide: 1.45, tall: 1.2,
+    } });
 
 export function enableBlackjack()
 {
     blackjackFeltState.table = buildTable();
+    simulation.obstacles.boxes.blackjack = [{ x: TABLE.x, z: TABLE.z - 0.2, hx: 1.08 + 0.3, hz: 0.6 + 0.3 }];
     scene.add(blackjackFeltState.table.g);
     pad.enable();
 
     return blackjackFeltState.table.g;
 }
 
-export function collideBlackjack(point: XZ)
-{
-    if (blackjackFeltState.table)
-    {
-        pushOutOfBox({ point, cx: TABLE.x, cz: TABLE.z - 0.2, hx: 1.08 + 0.3, hz: 0.6 + 0.3 });
-    }
-}
+game.watch.playedOut = finishShuffle;
 
-export function updBlackjack(dt: number)
+game.watch.turning = dt =>
 {
     if (!blackjackFeltState.table)
     {
         return;
     }
 
-    const open = pad.upd(dt);
     blackjackFeltState.table.voice.upd(dt);
+    shuffleWhenDue(dt);
+    takeSteps(dt);
+};
 
-    if (open && blackjackDealState.shoe.due && !blackjackFeltState.prep && !blackjackFeltState.presenting && !live() && wallet.money > 0)
+function shuffleWhenDue(dt: number)
+{
+    if (game.seat.taken && game.shoe!.due && !blackjackFeltState.prep && !blackjackFeltState.presenting && !isPlaying(game) && wallet.money > 0)
     {
         blackjackFeltState.shuffleIn -= dt;
 
@@ -294,24 +298,27 @@ export function updBlackjack(dt: number)
             startShuffle();
         }
     }
+}
 
-    if (!blackjackDealState.queue.length)
+function takeSteps(dt: number)
+{
+    if (!steps.length)
     {
         return;
     }
 
-    blackjackDealState.queue[0].wait -= dt;
+    steps[0].wait -= dt;
 
-    while (blackjackDealState.queue.length && blackjackDealState.queue[0].wait <= 0)
+    while (steps.length && steps[0].wait <= 0)
     {
-        const scale2 = blackjackDealState.queue.shift()!;
+        const step = steps.shift()!;
 
-        if (blackjackDealState.queue.length)
+        if (steps.length)
         {
-            blackjackDealState.queue[0].wait += scale2.wait;
+            steps[0].wait += step.wait;
         }
 
-        scale2.run();
+        step.run();
     }
 }
 
@@ -331,11 +338,11 @@ export function onFelt()
     return {
         dealer:      felt.dealer.map(name), hands:       felt.hands.map(cardMesh2 => cardMesh2.map(name)),
         dealerTotal: blackjackFeltState.table?.dealerTotal.text ?? '', totals:      collectFilter() ?? [],
-        active:      turn() ? blackjackDealState.round!.active : -1, discards:    felt.discards,
+        active:      isTheirs(game) ? game.round!.active : -1, discards:    felt.discards,
         chips:       felt.bets.length, insurance:   !!felt.insurance,
-        shuffle:     blackjackFeltState.prep?.phase ?? (blackjackDealState.shoe.due ? 'due' : ''), stack:       (blackjackFeltState.prep?.pack.userData.n ?? 0) + (blackjackFeltState.prep?.over?.userData.n ?? 0), cutCard:     !!blackjackFeltState.table?.cutCard.visible,
+        shuffle:     blackjackFeltState.prep?.phase ?? (game.shoe!.due ? 'due' : ''), stack:       (blackjackFeltState.prep?.pack.userData.n ?? 0) + (blackjackFeltState.prep?.over?.userData.n ?? 0), cutCard:     !!blackjackFeltState.table?.cutCard.visible,
         presenting:  blackjackFeltState.presenting,
     };
 }
 
-export const inShoe = () => blackjackDealState.shoe.left;
+export const inShoe = () => game.shoe!.left;

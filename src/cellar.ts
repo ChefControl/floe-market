@@ -1,9 +1,9 @@
-export { cellarWay, roomAt } from './cellarPlan';
-import { AUDIENCE, AUDIENCE_CHAIRS, BAR, CHAT, DANCERS, inBooth, LOUNGE, WALL_BOOTHS, BARRELS, BENCH, BANDSTAND, BOOTHS, CASHIER, COAT_SPOT, GUARDS, CLUB_DOOR, DEN_BAR, DEN_TABLES, DESKS, LEDGER, STAGE, COUNTER, GONG, HEARTH, machineAt, MAX_MACHINES, TEPPO, BASINS, MAMA_COUNTER, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES } from './cellarPlan';
+export { cellarWay, roomAt } from './ecs/cellarPlan';
+import { isShut } from './ecs/clubWay';
+import { AUDIENCE, AUDIENCE_CHAIRS, BAR, CHAT, DANCERS, inBooth, LOUNGE, WALL_BOOTHS, BARRELS, BENCH, BANDSTAND, BOOTHS, CASHIER, COAT_SPOT, GUARDS, CLUB_DOOR, DEN_BAR, DEN_TABLES, DESKS, LEDGER, STAGE, COUNTER, GONG, HEARTH, machineAt, MAX_MACHINES, TEPPO, BASINS, MAMA_COUNTER, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES } from './ecs/cellarPlan';
 import { K, quietly, shadowsOf } from './kit';
-import { DEN, found, keepOnFloor, KITCHEN, LOANS, LOO, pushOutOfBox, RESTO, VIP, walkable } from './layout';
+import { DEN, found, KITCHEN, LOANS, LOO, RESTO, VIP } from './layout';
 import { G, mat } from './render';
-import type { XZ } from './util';
 import { CABINET, DAIS, GUESTS, KITCHEN_BINS, PLANT, RACK, RING, RING_FOOT, RING_HALF, SACKS, TANK, VAULT, WIDE_THRESHOLD, parts } from './cellarFloor';
 
 export { CY, RING, RING_TOP, RING_HALF, RING_R, LADDER, LADDER_PAD, LADDER_FOOT, KITCHEN_BINS, OFFICE, VAULT, LIFT_H, LIFT_LOOP, POT_TOP, WOOD, WOOD_DARK, cellar, parts } from './cellarFloor';
@@ -23,9 +23,10 @@ import './cellarShop';
 import { DEN_STOOLS } from './clubDanceFloor';
 import './clubBooths';
 import './cellarClub';
-import { DRUMS, southDoor, stallTape } from './cellarOffice';
+import { DRUMS, stallTape } from './cellarOffice';
+import { simulation } from './simulation';
 
-export { boss, tankFish, swimTank, DRUMS, showVenue, southDoor, stallTape, showDen, showGrowRoom, lights, CELLAR_SKY } from './cellarOffice';
+export { boss, tankFish, swimTank, DRUMS, showVenue, stallTape, showDen, showGrowRoom, lights, CELLAR_SKY } from './cellarOffice';
 export { showCellar, cellarLights, standIns, updLamps, buildCellar } from './cellarLighting';
 
 export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player = false }: { machines?: Record<'rice' | 'fish' | 'mush', number>; player?: boolean } = {})
@@ -179,7 +180,7 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
 
             boxes.push([STAGE.x, STAGE.z + STAGE.r / 2, STAGE.r + 0.15, STAGE.r / 2 + 0.15], [BARRELS.x, BARRELS.z, 0.5, 0.85]);
 
-            if (southDoor.shut)
+            if (isShut(simulation.clubWay))
             {
                 boxes.push(along({ x: CLUB_DOOR.x, hx: 0.2, z0: CLUB_DOOR.z0, z1: CLUB_DOOR.z1 }));
             }
@@ -228,83 +229,10 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
     }
 }
 
-export function collideCellar(point: XZ, machines?: Record<'rice' | 'fish' | 'mush', number>)
+// What's in the player's way down here right now: they may walk through the bar's flap once it's open.
+export function blockCellar(machines: Record<'rice' | 'fish' | 'mush', number>)
 {
-    const boxes   = cellarBoxes({ machines, player: true });
-    const floors  = walkable();
-    const inside  = ({ x, z, coordinates: [cx, cz, hx, hz], entry = 1e-6 }: { x: number; z: number; coordinates: (typeof boxes)[number]; entry?: number }) => Math.abs(x - cx) < hx - entry && Math.abs(z - cz) < hz - entry;
-    const blocked = (x: number, z: number) => boxes.some(boxe => inside({ x, z, coordinates: boxe }));
-
-    if (!blocked(point.x, point.z))
-    {
-        return;
-    }
-
-    const hits = boxes.filter(boxe => inside({ x: point.x, z: point.z, coordinates: boxe, entry: 0 }));
-    let bx     = 0;
-    let bz     = 0;
-    let bd     = Infinity;
-
-    // Takes (x, z) if it's nearer than the best so far, clear of every box and on the floor.
-    const tryAt = (x: number, z: number) =>
-    {
-        const distance2 = (x - point.x) ** 2 + (z - point.z) ** 2;
-
-        if (distance2 >= bd || blocked(x, z))
-        {
-            return;
-        }
-
-        const other = { x, z };
-        keepOnFloor(other, floors);
-
-        if (other.x === x && other.z === z)
-        {
-            bd = distance2;
-            bx = x;
-            bz = z;
-        }
-    };
-
-    applyTryAt();
-
-    if (bd < Infinity)
-    {
-        point.x = bx;
-        point.z = bz;
-
-        return;
-    }
-
-    for (const [cx, cz, hx, hz] of boxes)
-    {
-        pushOutOfBox({ point, cx, cz, hx, hz });
-    }
-
-    function applyTryAt()
-    {
-        for (const [cx, cz, hx, hz] of hits)
-        {
-            tryAt(cx - hx, point.z);
-            tryAt(cx + hx, point.z);
-            tryAt(point.x, cz - hz);
-            tryAt(point.x, cz + hz);
-        }
-
-        for (const hit2 of hits)
-        {
-            for (const second of hits)
-            {
-                for (let step = -1; step <= 1; step += 2)
-                {
-                    for (let time = -1; time <= 1; time += 2)
-                    {
-                        tryAt(hit2[0] + step * hit2[2], second[1] + time * second[3]);
-                    }
-                }
-            }
-        }
-    }
+    simulation.obstacles.cellar = cellarBoxes({ machines, player: true }).map(([x, z, hx, hz]) => ({ x, z, hx, hz }));
 }
 
 const BUILT_WITH  = { luck: 15536, scenery: 364 };

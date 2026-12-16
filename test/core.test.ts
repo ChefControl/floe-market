@@ -1,18 +1,25 @@
 // Building blocks: math helpers, item stacks/flights, walking characters.
 import { Mesh, type Object3D, SkinnedMesh } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { animPerson, makeSled, moveEnt, Person } from '../src/characters';
-import { carrySlot, fly, Holder, updFlights } from '../src/holder';
+import { updWalk } from '../src/ecs/walk';
+import { animPerson, makeSled, Person } from '../src/characters';
+import { labelCargo } from '../src/cargo';
+import { moveFlights } from '../src/ecs/goods';
+import { carrySlot, drawGoods, fly, Holder, updArcs } from '../src/holder';
 import { painted, scene } from '../src/render';
+import { addStock, simulation } from '../src/simulation';
 import { amount, d2xz, fwd, money, pick, price, rand, randi, V } from '../src/util';
 
 const settle = () =>
 {
     for (let i = 0; i < 120; i++)
     {
-        updFlights(1 / 60);
+        drawGoods(moveFlights(simulation.world, 1 / 60));
+        updArcs(1 / 60);
     }
 };
+
+const someFish = () => labelCargo(new Mesh(), { kind: 'fish' });
 
 describe('util', () =>
 {
@@ -55,9 +62,9 @@ describe('Holder', () =>
 {
     it('counts in-flight items toward capacity and lands them in order', () =>
     {
-        const holder = new Holder(i => V(i, 0, 0), 2);
-        const mesh   = new Mesh();
-        const second = new Mesh();
+        const holder = new Holder(i => V(i, 0, 0), addStock(2));
+        const mesh   = someFish();
+        const second = someFish();
         const landed = vi.fn();
         holder.receive({ mesh, dur: 0.3, arc: 0.9, cb: landed });
         holder.receive({ mesh: second });
@@ -74,9 +81,9 @@ describe('Holder', () =>
 
     it('puts, takes, lays out and clears items', () =>
     {
-        const holder = new Holder(i => V(0, i, 0), 5);
-        const mesh   = new Mesh();
-        const second = new Mesh();
+        const holder = new Holder(i => V(0, i, 0), addStock(5));
+        const mesh   = someFish();
+        const second = someFish();
         holder.put(mesh);
         holder.put(second);
         second.position.set(9, 9, 9);
@@ -95,11 +102,10 @@ describe('mixed stacks', () =>
 {
     it('takes and counts items of one kind out of a mixed stack', () =>
     {
-        const holder = new Holder(i => V(0, i, 0), 5);
-        const kinds  = ['fish', 'rice', 'fish'].map(kind =>
+        const holder = new Holder(i => V(0, i, 0), addStock(5));
+        const kinds  = (['fish', 'rice', 'fish'] as const).map(kind =>
         {
-            const mesh = new Mesh();
-            mesh.userData.kind = kind;
+            const mesh = labelCargo(new Mesh(), { kind });
             holder.put(mesh);
 
             return mesh;
@@ -119,10 +125,10 @@ describe('fly', () =>
         const mesh = new Mesh();
         const done = vi.fn();
         fly({ object: mesh, toFn: () => V(10, 0, 0), dur: 1, arc: 2, done });
-        updFlights(0.5);
+        updArcs(0.5);
         expect(mesh.position.x).toBeCloseTo(5);
         expect(mesh.position.y).toBeCloseTo(2);
-        updFlights(0.5);
+        updArcs(0.5);
         expect(mesh.position.toArray()).toEqual([10, 0, 0]);
         expect(done).toHaveBeenCalledOnce();
     });
@@ -132,13 +138,13 @@ describe('characters', () =>
 {
     it('walks toward a target at its speed and reports arrival', () =>
     {
-        const entry = { g: new Person(0xff0000), h: 0, speed: 1, moving: false };
-        expect(moveEnt(entry, { x: 3, z: 4 }, 1)).toBe(false);
-        expect(entry.g.position.length()).toBeCloseTo(1);
+        const entry = { x: 0, z: 0, h: 0, speed: 1, moving: false };
+        expect(updWalk(entry, entry, { x: 3, z: 4 }, 1)).toBe(false);
+        expect(Math.hypot(entry.x, entry.z)).toBeCloseTo(1);
         expect(entry.h).toBeCloseTo(Math.atan2(3, 4));
         expect(entry.moving).toBe(true);
-        expect(moveEnt(entry, { x: 3, z: 4 }, 10)).toBe(false);
-        expect(moveEnt(entry, { x: 3, z: 4 }, 1)).toBe(true);
+        expect(updWalk(entry, entry, { x: 3, z: 4 }, 10)).toBe(false);
+        expect(updWalk(entry, entry, { x: 3, z: 4 }, 1)).toBe(true);
         expect(entry.moving).toBe(false);
     });
 
@@ -342,8 +348,8 @@ describe('characters', () =>
     it('stacks carried items in front of the carrier', () =>
     {
         const entry = { g: new Person(0), h: 0 };
-        const s0    = carrySlot(entry, 0);
-        const s1    = carrySlot(entry, 1);
+        const s0    = carrySlot(entry.g, entry.h, 0);
+        const s1    = carrySlot(entry.g, entry.h, 1);
         expect(s0.z).toBeCloseTo(0.42);
         expect(s1.y).toBeGreaterThan(s0.y);
     });

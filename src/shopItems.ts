@@ -1,20 +1,22 @@
 import { SHOPS, type Square, modOffered } from './shopState';
 import { touchBuy } from './buy';
-import type { MenuRoom } from './cellarPlan';
+import type { MenuRoom } from './ecs/cellarPlan';
 import { currentFight, NAME } from './fight';
-import { repriceFish } from './counters';
 import { decal, drawMenu } from './decals';
 import { boost, MOD, modCost, MODS, mods, type ModId } from './economy';
 import { CELLAR_STAGE, CELLAR_Y, level, SHED_YARD, shedYard, stage } from './layout';
 import { demand } from './rating';
-import { repriceSushi, sushiBoost } from './restaurant';
+import { buyLevel } from './ecs/purchase';
+import { isModOpen } from './ecs/upgrades';
+import { sushiBoost } from './restaurant';
+import { simulation } from './simulation';
 import { requestSave } from './deviceSave';
 import { levelUp } from './sfx';
 import { SHED_AT } from './shed';
 import { staging } from './stageView';
 import { GATES, gateOf, gateOpen, levelGate, nextGate, type Place, PLACES } from './shopTree';
 import { buyFromMenu, isDone, offered, type Tile, tiles } from './unlocks';
-import { MAX_MACHINES } from './cellarPlan';
+import { MAX_MACHINES } from './ecs/cellarPlan';
 import { toast } from './ui';
 import { chips, FY } from './util';
 import { wallet } from './wallet';
@@ -72,7 +74,7 @@ export const pads = SQUARES.map(square =>
 
 export const active = (square: Square) =>
     square.stage === stage.n && !(stage.n >= 2 && staging()) && (!square.shed || shedYard.open) && (square.stage === CELLAR_STAGE) === level.down;
-export const modOpen     = (id: ModId) => MOD[id].stage !== CELLAR_STAGE || gateOpen(levelGate(mods[id] + 1));
+export const modOpen     = (id: ModId) => isModOpen(simulation.upgrades, mods, id);
 export const sold        = (square: Square) => MODS.filter(mod2 => mod2.stage === square.stage && !!mod2.shed === square.shed && modOffered(mod2.id));
 export const elementById = (id: string) => document.getElementById(id)!;
 export const panel       = elementById('shop');
@@ -92,17 +94,11 @@ export function levelName(id: ModId, count: number)
 
 export function buyMod(id: ModId)
 {
-    const cost = modCost(id);
-
-    if (cost === null || wallet.money < cost || !modOffered(id) || !modOpen(id))
+    if (!buyLevel(simulation, id))
     {
         return false;
     }
 
-    wallet.money -= cost;
-    mods[id]++;
-    repriceFish();
-    repriceSushi();
     toast(`${MOD[id].name}: ${levelName(id, mods[id])}`, 'shop');
     levelUp();
     shown = '';

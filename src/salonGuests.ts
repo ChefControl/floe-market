@@ -1,9 +1,10 @@
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Vector3 } from 'three';
-import { CHIPS, easeInOut, leaveSeat, onCheer, speaker, tipsy } from './casinoKit';
+import { leaveSeat, onCheer, speaker } from './casinoKit';
 import { clink } from './sfx';
 import { allYear, Person } from './characters';
-import { STALL } from './casinoRestroom';
-import { SALON, SHIP, stage, UPPER } from './layout';
+import { easeInOut } from './ecs/ease';
+import { simulation } from './simulation';
+import { SALON, SHIP, UPPER } from './layout';
 import { player } from './player';
 import { bake, bakePainted, canvasTex, G, mesh, scene, type Part } from './render';
 import { drawReels, REELS_PX, slotRow } from './slotMachine';
@@ -150,7 +151,7 @@ export function buildCrowd(group: Group)
 
     function finishTray()
     {
-        waiter.position.set(WAITER.x0, UPPER, WAITER.z);
+        waiter.position.set(champagne.waiter.x, UPPER, champagne.waiter.z);
         // the tray sits flat on the palm of the hand held out in front (the arm's turned to level, so the tray's turned back)
         const tray = new Group();
         tray.position.set(0, -0.33, 0.07);
@@ -189,9 +190,9 @@ export function buildCrowd(group: Group)
             group.add(fan);
             const fanSay     = speaker(fan, 2.1);
             const crowdState = {
-                machines, gamblers, bartenders, drinkers, waiter, tray, trayGlasses, glass, his, fan, fanSay, clap:      0,
-                walk:      { dir: 1, pause: 0 }, waiterSay: speaker(waiter, 1.75), hic:       speaker(player.g, 1.75), hicT:      0,
-                pour:      null as Pour | null, buzz:      0,
+                machines, gamblers, bartenders, drinkers, waiter, tray, trayGlasses, glass, his, fan, fanSay, clap:       0,
+                waiterSay:  speaker(waiter, 1.75), hic:        speaker(player.g, 1.75), hicT:       0,
+                clinked:    false, isDrinking: false, drunk:      null as { isTipsy: boolean } | null,
             };
             onCheer(() =>
             {
@@ -204,7 +205,6 @@ export function buildCrowd(group: Group)
     }
 }
 
-export const WAITER   = { x0: SALON.x0 + 2.4, x1: STALL.x0 - 1.1, z: SALON.side - 0.9 };
 export const FAN      = { x: -5.85, z: -1.55 };
 export const TRAY_ARM = 1.6;
 // ---------- champagne ----------
@@ -225,9 +225,7 @@ function flute()
     return { g: group, wine };
 }
 
-export const price = () => CHIPS[stage.n][1];
-export const NEAR  = 1.2;
-const AWAY         = 2.4;
+export const { champagne } = simulation.casino;
 type Spot = 'tray' | 'held' | 'toast' | 'lips';
 const PLAYER_KEYS: [number, Spot][] = [
     [0, 'tray'], [0.6, 'held'], [0.85, 'held'], [1.2, 'toast'], [1.4, 'toast'], [1.7, 'held'], [2.0, 'lips'], [2.9, 'lips'],
@@ -238,11 +236,7 @@ const WAITER_KEYS: [number, Spot][] = [
     [3.2, 'held'], [4.65, 'held'], [5.1, 'tray'],
 ];
 // When the glasses clink, when each sip is at the lips (and how much of the glass it drinks), and when it's over.
-const DRINK             = { clink: 1.3, sips: [[2.0, 2.9, 0.5], [3.45, 4.35, 0.47]], done: 5.1 };
-export const TOO_MANY   = 3;
-export const SOBER_RATE = 1 / 60;
-const TIPSY_SECS        = 5;
-interface Pour { t: number; at: Vector3; clinked: boolean }
+const DRINK            = { clink: 1.3, sips: [[2.0, 2.9, 0.5], [3.45, 4.35, 0.47]] };
 export const bubbly    = document.getElementById('bubbly')!;
 export const bubblyMsg = document.getElementById('bubblyMsg')!;
 export const sipBtn    = document.getElementById('sip') as HTMLButtonElement;
@@ -252,7 +246,8 @@ const tmpC             = new Vector3();
 const UP               = new Vector3(0, 1, 0);
 export const waiterAt  = (color2: ReturnType<typeof buildCrowd>) => tmpB.set(SHIP.x + color2.waiter.position.x, UPPER, SHIP.z + color2.waiter.position.z);
 // (E pours one too: it's the panel's main button. Esc turns the waiter down till the player steps away.)
-export const card = kitPanel(bubbly, { place: 'card', skin: 'casino', busy: () => !!salon?.crowd.pour });
+export const card = kitPanel(bubbly, { place: 'card', skin: 'casino', busy: () => !!champagne.glass });
+champagne.watch.card = wanted => card.near(wanted);
 
 function spot({ color: color2, who, arm, spot2, other, level }: { color: ReturnType<typeof buildCrowd>; who: Person; arm: Group; spot2: Spot; other: Person; level: number })
 {
@@ -324,49 +319,14 @@ function along({ color: color2, keys, time, who, arm, other, level }: { color: R
 const left = (time: number, sips: number) =>
     1 - DRINK.sips.slice(0, sips).reduce((total, [first, second, much]) => total + much * Math.max(0, Math.min(1, (time - first) / (second - first))), 0);
 
-export function updPour(color2: ReturnType<typeof buildCrowd>, dt: number)
+export function drawGlass(color2: ReturnType<typeof buildCrowd>, time: number)
 {
-    const pour2  = color2.pour!;
-    const vector = waiterAt(color2);
-    const pp     = player.g.position;
-    const me     = player.g;
-    pour2.t += dt;
-
-    // walking off leaves the glasses with the waiter
-    if (pour2.t > DRINK.done || Math.hypot(pp.x - vector.x, pp.z - vector.z) > AWAY)
-    {
-        const placeGlass = () =>
-        {
-            for (const group of [color2.glass, color2.his])
-            {
-                group.g.visible = false;
-                group.wine.scale.y = 1;
-            }
-
-            color2.trayGlasses.forEach(group2 =>
-            {
-                group2.visible = true;
-            });
-            color2.pour = null;
-            leaveSeat(bubbly);
-
-            if (pour2.t > DRINK.done)
-            {
-                drank(color2);
-            }
-        };
-
-        placeGlass();
-
-        return;
-    }
-
-    // face each other
+    const me = player.g;
     placeHis();
 
-    if (!pour2.clinked && pour2.t >= DRINK.clink)
+    if (!color2.clinked && time >= DRINK.clink)
     {
-        pour2.clinked = true;
+        color2.clinked = true;
         clink(color2.glass.g.position);
         color2.waiterSay.say('To Lady Luck!');
         color2.hic.say('Cheers!');
@@ -376,43 +336,61 @@ export function updPour(color2: ReturnType<typeof buildCrowd>, dt: number)
     {
         if (!player.moving)
         {
-            let dh = Math.atan2(vector.x - pp.x, vector.z - pp.z) - player.h;
-            dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-            player.h += dh * Math.min(1, dt * 8);
             player.g.rotation.y = player.h;
         }
 
-        color2.trayGlasses[0].visible = color2.trayGlasses[1].visible = pour2.t < UPD_POUR_POUR2_T_THRESHOLD;
+        color2.trayGlasses[0].visible = color2.trayGlasses[1].visible = time < UPD_POUR_POUR2_T_THRESHOLD;
         color2.glass.g.visible = color2.his.g.visible = true;
         me.updateMatrixWorld(true);
         color2.waiter.updateMatrixWorld(true);
-        const mine = left(pour2.t, 2);
-        const his  = left(pour2.t, 1);
+        const mine = left(time, 2);
+        const his  = left(time, 1);
         color2.glass.wine.scale.y = Math.max(0.05, mine);
         color2.his.wine.scale.y = Math.max(0.05, his);
-        const first  = along({ color: color2, keys: PLAYER_KEYS, time: pour2.t, who: me, arm: me.arms[0], other: color2.waiter, level: mine });
-        const second = along({ color: color2, keys: WAITER_KEYS, time: pour2.t, who: color2.waiter, arm: color2.waiter.arms[1], other: me, level: his });
+        const first  = along({ color: color2, keys: PLAYER_KEYS, time, who: me, arm: me.arms[0], other: color2.waiter, level: mine });
+        const second = along({ color: color2, keys: WAITER_KEYS, time, who: color2.waiter, arm: color2.waiter.arms[1], other: me, level: his });
         holdGlass({ who: me, arm: me.arms[0], glass: color2.glass.g, foot: first.foot, tip: first.tip });
         holdGlass({ who: color2.waiter, arm: color2.waiter.arms[1], glass: color2.his.g, foot: second.foot, tip: second.tip });
     }
 }
 
-function drank(color2: ReturnType<typeof buildCrowd>)
+// It's over: drunk up, or they've walked off and left it with him.
+export function putGlassesBack(crowd: ReturnType<typeof buildCrowd>)
 {
-    color2.buzz += 1;
-
-    if (color2.buzz >= TOO_MANY - 0.5)
+    for (const group of [crowd.glass, crowd.his])
     {
-        color2.buzz = 1;
-        tipsy.t = TIPSY_SECS;
-        color2.hic.say('Hic!');
-        color2.hicT = 2.2;
+        group.g.visible = false;
+        group.wine.scale.y = 1;
     }
-    else
+
+    crowd.trayGlasses.forEach(group =>
     {
-        color2.hicT = 1.2;
+        group.visible = true;
+    });
+    crowd.isDrinking = false;
+    leaveSeat(bubbly);
+
+    if (crowd.drunk)
+    {
+        hiccup(crowd, crowd.drunk);
+        crowd.drunk = null;
     }
 }
+
+function hiccup(crowd: ReturnType<typeof buildCrowd>, { isTipsy }: { isTipsy: boolean })
+{
+    crowd.hicT = isTipsy ? 2.2 : 1.2;
+
+    if (isTipsy)
+    {
+        crowd.hic.say('Hic!');
+    }
+}
+
+champagne.watch.drunk = how =>
+{
+    salon!.crowd.drunk = how;
+};
 
 // ---------- the salon ----------
 let salon: {

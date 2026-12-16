@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial, PointLight, RepeatWrapping, type Object3D } from 'three';
 import { at, Build, detail, quietly, rbox } from './kit';
-import { EAST_DOOR, FARM_DOOR, GATE_W, HALL_BOX, KIOSK_BOOTH } from './layout';
+import { EAST_DOOR, FARM_DOOR, GATE_W, HALL_BOX, KIOSK_BOOTH, KIOSK_Z } from './layout';
 import { beam, bracket, chochin, floorBoards, HALL, kerb as kerbRun, post as hallPost, roofSlope, roofTip, shoji as shojiPanels, upturn } from './propsHall';
 import { bake, canvasTex, FONT, G, mat, mesh, painted, rr, scene, type Part } from './render';
 import { FY, type XZ } from './util';
@@ -22,7 +22,7 @@ export const FADE_FACTOR_THRESHOLD              = 0.95;
 export const FADE_FACTOR_THRESHOLD_2            = 0.01;
 export const { x0: X0, x1: X1, z0: Z0, z1: Z1 } = HALL_BOX;
 export const MID                                = (Z0 + Z1) / 2;
-export const KIOSK                              = { x: 12.2, z: (KIOSK_BOOTH.z0 + KIOSK_BOOTH.z1) / 2, len: KIOSK_BOOTH.z1 - KIOSK_BOOTH.z0 - 0.3 };
+export const KIOSK                              = { x: 12.2, z: KIOSK_Z, len: KIOSK_BOOTH.z1 - KIOSK_BOOTH.z0 - 0.3 };
 export const KERB_H                             = 0.36;
 
 export function piece(x: number, z: number)

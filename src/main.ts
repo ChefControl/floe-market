@@ -1,7 +1,8 @@
 import './errors'; // must stay first: catches errors thrown while the other modules build the scene
 import './noMenus';
 import { batchStill } from './batch';
-import { tableView, tipsy, tipsyK } from './casinoKit';
+import { tableView } from './casinoKit';
+import { tipsiness } from './ecs/player';
 import { initCloud } from './cloud';
 import { CLOSE, CLOSE_AIM, closeUp } from './customize';
 import { DEMO, startDemo } from './fuguDemo';
@@ -33,6 +34,7 @@ import { V } from './util';
 
 const shakeOffset = V(0, 0, 0);
 import { beachCam, drawBeach } from './beach';
+import { simulation } from './simulation';
 
 const MAIN_THRESHOLD_LIMIT = 600;
 
@@ -256,7 +258,7 @@ function frame(now: number)
             }
 
             // tipsy: the view sways and rolls (not for players who'd rather less motion)
-            const sway = tipsy.t > 0 && !reduceMotion.matches ? tipsyK() : 0;
+            const sway = reduceMotion.matches ? 0 : tipsiness(simulation.player);
 
             if (sway)
             {

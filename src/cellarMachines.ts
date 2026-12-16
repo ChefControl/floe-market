@@ -1,6 +1,6 @@
 import { BackSide, BoxGeometry, BufferGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BINS, CHUTE, chuteY, LIFTS, STORES } from './cellarPlan';
+import { BINS, CHUTE, chuteY, LIFTS, STORES } from './ecs/cellarPlan';
 import { CRAFT, PREP } from './layout';
 import { type CanvasTex, canvasTex, copyGeo, G, mat, mesh, MINCHO } from './render';
 import { CELLAR_SCALE_COUNT_4, CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_3, CHALK_THRESHOLD_VALUE, CY, IRON, LIFT_H, LIFT_LOOP, SACKS, STRAW, WOOD, WOOD_DARK, add, box, cellar, later } from './cellarFloor';

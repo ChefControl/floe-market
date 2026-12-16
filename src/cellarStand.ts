@@ -1,5 +1,5 @@
 import { AdditiveBlending, BackSide, BoxGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
-import { DEN_BAR } from './cellarPlan';
+import { DEN_BAR } from './ecs/cellarPlan';
 import { Build, K, quietly, rbox, shade, tube } from './kit';
 import { ARENA, type CellarRoom, CRAFT, DEN, DOORS, GROW, KITCHEN, LANDING, LOANS, PREP, ROOMS } from './layout';
 import { canvasTex, FONT, G, mat, mesh, MINCHO, rr } from './render';

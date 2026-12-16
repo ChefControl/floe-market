@@ -1,13 +1,14 @@
+import { answerOffer, endOffer } from './ecs/offer';
 import { offer, pitchScene } from './offerState';
+import { simulation } from './simulation';
 import { audioContext, onAudio, onTick, tone } from './audio';
 import { Fugu } from './fugu';
-import { stage } from './layout';
-import { player } from './player';
+import { player, placePlayer } from './player';
 import { pointAt } from './pointers';
 import { rainIntensity } from './rain';
 import { scene } from './render';
 import { requestSave } from './deviceSave';
-import { nightK, staging } from './stage';
+import { nightK } from './stage';
 import { toast } from './ui';
 import { tiles } from './upgradeTiles';
 import { FY, money } from './util';
@@ -41,26 +42,6 @@ export const offerDialogueState = {
     set dusk(value)
     {
         dusk = value;
-    },
-    get standT()
-    {
-        return standT;
-    },
-    set standT(value)
-    {
-        standT = value;
-    },
-    get waiting()
-    {
-        return waiting;
-    },
-    get armed()
-    {
-        return armed;
-    },
-    set armed(value)
-    {
-        armed = value;
     },
     get typing()
     {
@@ -135,27 +116,21 @@ let mode: 'watch' | 'line' | 'pick'                                    = 'watch'
 let climb: { from: number; to: number; t: number; dur: number } | null = null;
 let dusk: { from: number; to: number; t: number; dur: number } | null  = null;
 let shoveAt: { amp: number; t: number } | null                         = null;
-let standT                                                             = 0;
-let waiting                                                            = false;
-let armed                                                              = true;
 let knockT                                                             = 0;
-export const RANGE                                                     = 1.7;
-export const CLEAR                                                     = 2.6;
-export const ON                                                        = 0.6;
 const REVEAL                                                           = BLAST + 2.6;
-export const free                                                      = () => stage.n === 2 && !staging() && rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => elementById(id).hidden);
+// Nothing else has their attention: no shop or table open, and no rain to keep out of.
+export const listening = () => rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => elementById(id).hidden);
 
-export function summon()
+offer.watch.called = () =>
 {
-    waiting = true;
     placeHatch();
     root.hidden = false;
     alertEl.classList.add('on');
-    pointAt({ x: HATCH.x, y: HATCH.y + 1, z: HATCH.z }, '❗', () => waiting);
+    pointAt({ x: HATCH.x, y: HATCH.y + 1, z: HATCH.z }, '❗', () => offer.isWaiting);
     toast('Something is knocking under the dock');
-}
+};
 
-export function knock(dt: number)
+offer.watch.knocking = dt =>
 {
     knockT -= dt;
 
@@ -167,15 +142,24 @@ export function knock(dt: number)
     knockT = 2.2;
     offerStageState.hatch!.knock();
     sfx.knock();
-}
+};
+
+offer.watch.comes = how =>
+{
+    if (how === 'first')
+    {
+        peek();
+    }
+    else
+    {
+        begin(() => nightfall(true));
+    }
+};
 
 function begin(then: () => void)
 {
     pitchScene.show = { t: 0, cues: [], blast: null };
-    waiting = false;
     mode = 'watch';
-    player.held = true;
-    player.moving = false;
     root.hidden = false;
     alertEl.classList.add('on');
     sfx.alert();
@@ -196,8 +180,7 @@ function begin(then: () => void)
         fugu.visible = false;
         fugu.rotation.y = Math.atan2(STAND.x - HATCH.x, STAND.z - HATCH.z);
         fugu.puff = fugu.puffTo = 0;
-        player.g.position.copy(STAND);
-        player.h = Math.atan2(HATCH.x - STAND.x, HATCH.z - STAND.z);
+        placePlayer({ x: STAND.x, y: STAND.y, z: STAND.z, h: Math.atan2(HATCH.x - STAND.x, HATCH.z - STAND.z) });
         player.g.rotation.y = player.h;
         offerCam.k = 1;
         offerCam.near = offerCam.creep = 0;
@@ -207,7 +190,7 @@ function begin(then: () => void)
     at(1.2, then);
 }
 
-export function peek()
+function peek()
 {
     begin(() =>
     {
@@ -233,7 +216,6 @@ export function peek()
                     {
                         leave("He'll be under the dock. Walk back over when you're ready");
                         // still knocking, with its "!"
-                        waiting = true;
                         root.hidden = false;
                         alertEl.classList.add('on');
                     });
@@ -322,11 +304,6 @@ function encounter(again: boolean)
         startMusic();
         say(pitch(again), () => ask(answers(false)));
     });
-}
-
-export function meet(again = false)
-{
-    begin(() => nightfall(again));
 }
 
 export function light(dt: number)
@@ -487,7 +464,7 @@ function ask(cs: Choice[])
 function finish(answer: 1 | 2)
 {
     mode = 'watch';
-    offer.answer = Math.max(offer.answer, answer) as 1 | 2;
+    answerOffer(offer, answer);
     requestSave();
     stopMusic();
     climb = { from: fugu!.position.y, to: -1.8, t: 0, dur: 0.5 };
@@ -540,13 +517,10 @@ function leave(news: string)
         dusk = { from: nightK(), to: 0, t: 0, dur: 5 };
     }
 
-    player.held = false;
+    endOffer(offer, simulation.player);
     document.body.classList.remove('offer');
     pickEl.hidden = true;
     root.hidden = true;
-    standT = 0;
-    // (once a visit: walk off and come back for more)
-    armed = false;
     toast(news);
 
     function applyHatch2()

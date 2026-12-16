@@ -1,11 +1,11 @@
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, Vector3 } from 'three';
 import { cellar, CY, gongMaterial, gongDisc } from './cellar';
-import { GONG, GONG_PAD, WATCH } from './cellarPlan';
+import { GONG, GONG_PAD, WATCH } from './ecs/cellarPlan';
 import { decal, drawPad } from './decals';
 import { dustFx } from './fx';
-import { type Boss, bossOf, canShow, type Carry, type Forecast, forecast, type Ing, type Rush, toBeat, you } from './fight';
-import { kindOf } from './items';
+import { type Boss, bossOf, canShow, type Forecast, forecast, type Rush, toBeat } from './fight';
 import { level } from './layout';
+import { easeOut } from './ecs/ease';
 import { player } from './player';
 import { chime, lose, win } from './sfx';
 import { d2xz } from './util';
@@ -81,58 +81,6 @@ for (const pad of pads)
 }
 
 export const on = (point: { x: number; z: number; r: number }) => level.down && d2xz(player.g.position, point) < point.r * point.r;
-
-function carried(): Carry | null
-{
-    const all   = player.back.all();
-    const of    = (key2: string) => all.filter(mesh2 => kindOf(mesh2) === key2);
-    const bowls = of('bowl');
-
-    if (bowls.length)
-    {
-        return { k: 'bowl', bowls: bowls.map(second => !!second.userData.mush) };
-    }
-
-    const ready: [Ing, number][] = [['rice', of('rrice').length], ['fish', of('cfish').length], ['mush', of('mush').length]];
-    const [ing, count]           = ready.sort((first, second) => second[1] - first[1])[0];
-
-    return count ? { k: ing, ready: true, n: count } : null;
-}
-
-function room(carry2: Carry | null)
-{
-    const chooseLoad = () =>
-    {
-        if (!carry2)
-        {
-            return 0;
-        }
-
-        if (carry2.k === 'bowl')
-        {
-            return carry2.bowls.length;
-        }
-
-        return carry2.n;
-    };
-
-    const count = player.back.all().length;
-    const load  = chooseLoad();
-
-    return Math.max(1, player.back.cap - (count - load));
-}
-
-you.now = () =>
-{
-    if (!level.down)
-    {
-        return null;
-    }
-
-    const carry2 = carried();
-
-    return { x: player.g.position.x, z: player.g.position.z, speed: player.speed, cap: room(carry2), carry: carry2 };
-};
 
 // ---------- your chances ----------
 export type Verdict = 'win' | 'likelywin' | 'maybe' | 'likelylose' | 'lose';
@@ -230,8 +178,6 @@ export const coinHead = elementById('coinHead');
 export const coinSub  = elementById('coinSub');
 export const EDGE     = 1.4;
 export const DROP     = 3.71;
-export const SAYS     = 4.95;
-export const READY    = 5.3;
 
 export const sting = ({ caught }: { caught: boolean }) =>
 {
@@ -248,11 +194,10 @@ export const sting = ({ caught }: { caught: boolean }) =>
 
 export const lessMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
 let since               = Infinity;
-// The player's stroke: which way they're knocked (away from the gong) and how far they've gone so far.
-let recoil: { x: number; z: number; gone: number } | null = null;
-const KNOCK                                               = 0.3;
-const POSE                                                = 0.9;
-const waveMat                                             = ({ color, add }: { color: number; add: boolean }) => new MeshBasicMaterial({
+// Whether it was the player who struck it, from its pad.
+let isStriker = false;
+const POSE    = 0.9;
+const waveMat = ({ color, add }: { color: number; add: boolean }) => new MeshBasicMaterial({
     color, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, blending: add ? AdditiveBlending : NormalBlending,
 });
 
@@ -273,18 +218,8 @@ export function struck()
         dustFx({ at: feet.setX(GONG.x + scale2 * 0.85), count: 5, big: 0.8 });
     }
 
-    if (!on(GONG_PAD))
-    {
-        return;
-    }
-
-    const point    = player.g.position;
-    const distance = Math.hypot(point.x - GONG.x, point.z - GONG.z) || 1;
-    recoil = { x: (point.x - GONG.x) / distance, z: (point.z - GONG.z) / distance, gone: 0 };
-    player.h = Math.atan2(-recoil.x, -recoil.z);
+    isStriker = on(GONG_PAD);
 }
-
-const ease = (factor: number) => 1 - (1 - factor) ** 3;
 
 export function updStroke(dt: number)
 {
@@ -321,7 +256,7 @@ export function updStroke(dt: number)
                 continue;
             }
 
-            mesh2.scale.setScalar(0.7 + far * ease(factor));
+            mesh2.scale.setScalar(0.7 + far * easeOut(factor));
             (mesh2.material as MeshBasicMaterial).opacity = (1 - factor) ** 1.5 * (mesh2 === waves[2][0] ? 0.4 : 0.75);
         }
 
@@ -339,17 +274,11 @@ export function updStroke(dt: number)
 
     function finishArm()
     {
-        if (!recoil)
+        if (!isStriker)
         {
             return;
         }
 
-        const point = player.g.position;
-        const to    = KNOCK * ease(Math.min(1, time / 0.3));
-        const step  = to - recoil.gone;
-        point.x += recoil.x * step;
-        point.z += recoil.z * step;
-        recoil.gone = to;
         const second = player.g.body;
         const width2 = Math.max(0, 1 - time / POSE) ** 2;
         second.rotation.x = -0.3 * Math.exp(-time * 5) * Math.cos(time * 9) * (time < UPD_STROKE_TIME_THRESHOLD ? time / 0.08 : 1);
@@ -360,7 +289,7 @@ export function updStroke(dt: number)
 
         if (time >= POSE)
         {
-            recoil = null;
+            isStriker = false;
         }
     }
 }

@@ -6,18 +6,18 @@ describe("the kitchen's needs", () =>
 {
     it('a cook asks for fish or rice once the chefs have waited on it a moment, and stops as it comes', async () =>
     {
-        const game                                      = await loadGame({ tiles: bought('sushi'), back: 2, backRice: 1 });
-        const { asks, NEED_AFTER }                      = await import('../src/needs');
-        const { FISH_DROP, RICE_DROP, REGISTER, sushi } = game.restaurant;
-        const [fish, rice]                              = asks.map(need => need.sprite);
-        const shown                                     = () => [fish.visible, rice.visible];
+        const game                               = await loadGame({ tiles: bought('sushi'), back: 2, backRice: 1 });
+        const { asks, NEED_AFTER }               = await import('../src/needs');
+        const { FISH_DROP, RICE_DROP, REGISTER } = game.restaurant;
+        const [fish, rice]                       = asks.map(need => need.sprite);
+        const shown                              = () => [fish.visible, rice.visible];
         game.placePlayer(REGISTER.x, REGISTER.z); // out of the way, arms full
         game.run(NEED_AFTER - 0.3);
         expect(shown()).toEqual([false, false]); // a moment's gap shows nothing
         game.run(0.5);
         expect(shown()).toEqual([true, true]);
-        expect(fish.parent).toBe(sushi.cooks[0].g); // over the cook at the fish pad
-        expect(rice.parent).toBe(sushi.cooks[1].g);
+        expect(fish.parent).toBe(game.chefs.cooks[0].g); // over the cook at the fish pad
+        expect(rice.parent).toBe(game.chefs.cooks[1].g);
 
         game.placePlayer(FISH_DROP.x, FISH_DROP.z);
         game.run(0.3);
@@ -35,7 +35,7 @@ describe("the kitchen's needs", () =>
         const game     = await loadGame({ tiles: bought('sushi'), fish: 1, rice: 1 });
         const { asks } = await import('../src/needs');
         game.run(0.5);
-        expect(game.restaurant.sushi.chefs[0].state).not.toBe('idle');
+        expect(game.simulation.restaurant.chefs[0].state).not.toBe('idle');
         expect(asks.map(need => need.sprite.visible)).toEqual([false, false]);
     });
 

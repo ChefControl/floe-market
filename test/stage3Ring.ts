@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
 
 export const elementById = (id: string) => document.getElementById(id)!;
@@ -8,10 +9,10 @@ export async function ring(save: SaveFixture = {})
 {
     const game                                                               = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ...save });
     const [cellar, plan, fight, dohyo, gong, swarm, front, stage, ringSound] = await Promise.all([
-        import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/dohyo'), import('../src/gong'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), cellarRules(), import('../src/dohyo'), import('../src/gong'),
         import('../src/swarm'), import('../src/front'), import('../src/stage'), import('../src/ringSound'),
     ]);
-    const at = (point: { x: number; z: number }) => game.player.g.position.set(point.x, cellar.CY, point.z);
+    const at = (point: { x: number; z: number }) => game.standing.set(point.x, cellar.CY, point.z);
     // The cellar now (fight.ts swaps its state object, so always read it fresh).
     const compute = () => fight.currentFight();
 

@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { Box3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
@@ -12,7 +13,7 @@ async function game(level: 0 | 1, ring: object, save: SaveFixture = {})
 {
     const game2                                      = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level, reviews: Array(20).fill(5), ring, ...save } as SaveFixture);
     const [fight, levelCull, render, cellar, layout] = await Promise.all([
-        import('../src/fight'), import('../src/levelCull'), import('../src/render'), import('../src/cellar'), import('../src/layout'),
+        cellarRules(), import('../src/levelCull'), import('../src/render'), import('../src/cellar'), import('../src/layout'),
     ]);
 
     return { g: game2, fight, levelCull, render, cellar, layout, F: () => fight.currentFight() };
@@ -125,10 +126,10 @@ describe('the world up top, with the player down in the cellar', () =>
     {
         const { g } = await game(1, BUSY, { plates: 30 });
         g.run(2);
-        const { sushi } = g.restaurant;
-        const was       = JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(diner => diner.g.position)]);
+        const { restaurant: floor } = g.simulation;
+        const was                   = JSON.stringify([floor.belt.offset, floor.belt.t, floor.diners.map(({ x, z }) => [x, z])]);
         g.run(30);
-        expect(JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(diner => diner.g.position)])).toBe(was);
+        expect(JSON.stringify([floor.belt.offset, floor.belt.t, floor.diners.map(({ x, z }) => [x, z])])).toBe(was);
     }, 30_000);
 
     it("pays the player's share of what its tills were taking: none while it's Mr. Fugu's rent, all once he's bought out", async () =>

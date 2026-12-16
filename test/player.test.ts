@@ -8,7 +8,7 @@ describe('movement', () =>
     it('walks away from the camera on W and stops on release', async () =>
     {
         const game  = await loadGame();
-        const point = game.player.g.position;
+        const point = game.standing;
         const start = point.clone();
         game.press('w');
         game.run(0.5);
@@ -26,8 +26,8 @@ describe('movement', () =>
         const game = await loadGame();
         game.press('w');
         game.run(5);
-        expect(game.player.g.position.x).toBeCloseTo(-7.4);
-        expect(game.player.g.position.z).toBeCloseTo(-6.25);
+        expect(game.standing.x).toBeCloseTo(-7.4);
+        expect(game.standing.z).toBeCloseTo(-6.25);
     });
 
     it('is pushed out of the chopping block', async () =>
@@ -35,10 +35,10 @@ describe('movement', () =>
         const game = await loadGame();
         game.placePlayer(0.5, -5.5);
         game.run(0.02);
-        expect(game.player.g.position.z).toBeCloseTo(-4.8);
+        expect(game.standing.z).toBeCloseTo(-4.8);
         game.placePlayer(-0.3, -5.5);
         game.run(0.02);
-        expect(game.player.g.position.x).toBeCloseTo(-0.5);
+        expect(game.standing.x).toBeCloseTo(-0.5);
     });
 });
 
@@ -65,7 +65,7 @@ describe('stations', () =>
     {
         const game   = await loadGame({ back: 5, c1c: 20 });
         const { C1 } = game.counters;
-        C1.maxQ = 0;
+        C1.trading.plan.maxQueue = 0;
         game.placePlayer(C1.dropPos!.x, C1.dropPos!.z);
         game.run(1);
         expect(C1.stock.items).toHaveLength(5);
@@ -78,9 +78,9 @@ describe('stations', () =>
 
     it('drops fish and rice off at their own trays, and collects the register', async () =>
     {
-        const game                                                                   = await loadGame({ tiles: bought('sushi'), back: 3, backRice: 2, cash: 20 });
-        const { fishTray, ricePot, FISH_DROP, RICE_DROP, REGISTER, register, sushi } = game.restaurant;
-        sushi.chefs[0].state = 'fetch'; // keep the chef from using them
+        const game                                                            = await loadGame({ tiles: bought('sushi'), back: 3, backRice: 2, cash: 20 });
+        const { fishTray, ricePot, FISH_DROP, RICE_DROP, REGISTER, register } = game.restaurant;
+        game.simulation.restaurant.chefs[0].state = 'fetch'; // keep the chef from using them
         game.placePlayer(RICE_DROP.x - 0.9, RICE_DROP.z);
         game.run(1);
         expect(ricePot.items).toHaveLength(2);
@@ -110,7 +110,7 @@ describe('stations', () =>
     it('is kept out of the bar, the kitchen line and the register desk', async () =>
     {
         const game  = await loadGame({ tiles: bought('sushi') });
-        const point = game.player.g.position;
+        const point = game.standing;
 
         const at = (x: number, z: number) =>
         {
@@ -130,7 +130,7 @@ describe('stations', () =>
     it('walks out through the gate to the garden, but not through the walls', async () =>
     {
         const game  = await loadGame({ tiles: bought('sushi') });
-        const point = game.player.g.position;
+        const point = game.standing;
         game.placePlayer(0, 14.5);
         game.press('s');
         game.run(2);
@@ -147,13 +147,13 @@ describe('stations', () =>
     {
         const { HALL_BOX, KIOSK_BOOTH } = await import('../src/layout');
         const shut                      = await loadGame({ tiles: bought('sushi') });
-        const position2                 = shut.player.g.position;
+        const position2                 = shut.standing;
         shut.placePlayer(9.0, 3.2);
         shut.press('d');
         shut.run(1);
         expect(position2.x).toBeCloseTo(HALL_BOX.x1 - 0.4); // no booth yet: the east wall
         const game  = await loadGame({ tiles: bought('sushi', 'kiosk') });
-        const point = game.player.g.position;
+        const point = game.standing;
         game.placePlayer(9.0, 3.2);
         game.press('d');
         game.run(2);
@@ -177,7 +177,7 @@ describe('stations', () =>
     it('steps up the terraces, and over the bridge through the farm door', async () =>
     {
         const game         = await loadGame({ tiles: bought('sushi') });
-        const point        = game.player.g.position;
+        const point        = game.standing;
         const { TERRACES } = game.layout;
         game.placePlayer(-9.0, 3.2);
         game.press('a');
@@ -197,7 +197,7 @@ describe('stations', () =>
         const { STATUE } = game.korki;
         game.placePlayer(STATUE.x, STATUE.z + 0.2);
         game.run(0.02);
-        expect(game.player.g.position.z).toBeCloseTo(STATUE.z + 0.8);
+        expect(game.standing.z).toBeCloseTo(STATUE.z + 0.8);
     });
 
     it('shows the upgrade tip, and pays into the tile while E is held on it', async () =>
@@ -227,7 +227,7 @@ describe('stations', () =>
     it("doesn't take money from someone just walking across a tile", async () =>
     {
         const game  = await loadGame({ money: 35 });
-        const point = game.player.g.position;
+        const point = game.standing;
         game.placePlayer(-2.4, 6.0);
         game.press('d');
         game.runUntil(() => point.x > -0.2, 2); // across the 2m tile at walking speed
@@ -275,7 +275,7 @@ describe('buying', () =>
     it('lays the tiles square with the world, not turned to the camera', async () =>
     {
         const game = await loadGame();
-        expect(game.unlocks.tiles.every(tile => tile.d.mesh.rotation.z === 0 && tile.d.mesh.rotation.x === -Math.PI / 2)).toBe(true);
+        expect(game.unlocks.tiles.every(tile => game.unlocks.viewOf(tile).d.mesh.rotation.z === 0 && game.unlocks.viewOf(tile).d.mesh.rotation.x === -Math.PI / 2)).toBe(true);
     });
 
     it('reminds the player how to buy after two seconds on a tile, until they do', async () =>
@@ -305,7 +305,7 @@ describe('buying', () =>
         const ring = () => Number(buy.style.getPropertyValue('--paid'));
         game.placePlayer(PACK.x, PACK.z);
         game.run(0.1);
-        const tile = game.player.onTile!;
+        const tile = game.simulation.upgrades.under!;
         expect(buy.textContent).toBe('🛒Hold');
         expect(buy.getAttribute('aria-label')).toBe('Hold to buy');
         expect(buy.style.getPropertyValue('--paid')).toBe('0');
@@ -418,12 +418,12 @@ describe('buying', () =>
         game.placePlayer(0, -3);
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ש', code: 'KeyA' })); // A, on a Hebrew keyboard
         game.run(0.2);
-        const x = game.player.g.position.x;
+        const x = game.standing.x;
         expect(x).toBeLessThan(0);
         document.dispatchEvent(new Event('visibilitychange')); // jsdom's page counts as shown: try a blur too
         window.dispatchEvent(new Event('blur'));
         game.run(0.5);
-        expect(game.player.g.position.x).toBeCloseTo(x, 3);
+        expect(game.standing.x).toBeCloseTo(x, 3);
     });
 
     it('brings up the Buy button on a laptop from its first touch, even with it turned off for the mouse', async () =>

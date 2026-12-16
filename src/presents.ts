@@ -2,30 +2,31 @@ import { BoxGeometry, Group, type Mesh } from 'three';
 import { decal, drawTile } from './decals';
 import { highBuilt, isHigh, onQuality } from './graphics';
 import { at, Build, quietly } from './kit';
-import { HOUSE_PATH_Z, pushOutOfBox } from './layout';
+import { HOUSE_PATH_Z } from './layout';
 import { popIn } from './pop';
 import { present } from './propsWorld';
 import { bake, mesh, scene, type Part } from './render';
 import { toast } from './ui';
-import { FY, type XZ } from './util';
+import { FY } from './util';
+import { simulation } from './simulation';
 
-export const PRESENT = {
-    x:    20.3, z:    7.6, half: 0.7, cost: 100, paid: 0, icon: '🎁',
-    tip:  { name: 'A present for her', desc: "Maybe she will take me back (she won't)" },
-};
-const tile = decal(PRESENT.half * 2, (context, width, height) => drawTile({ context, width, height, progress: PRESENT }));
-tile.mesh.position.set(PRESENT.x, FY + 0.012, PRESENT.z);
+export const PRESENT_TIP = { name: 'A present for her', desc: "Maybe she will take me back (she won't)" };
+
+const { presents }   = simulation;
+const { tile: spot } = presents;
+
+const drawOn = (context: CanvasRenderingContext2D, width: number, height: number) => drawTile({ context, width, height, progress: { ...spot, icon: '🎁' } });
+const tile   = decal(spot.half * 2, drawOn);
+tile.mesh.position.set(spot.x, spot.y + 0.012, spot.z);
 
 export function redrawPresentTile()
 {
-    drawTile({ context: tile.ctx, width: 256, height: 256, progress: PRESENT });
+    drawOn(tile.ctx, 256, 256);
     tile.tex.needsUpdate = true;
 }
 
 document.fonts?.ready?.then(redrawPresentTile).catch(() =>
 {});
-
-export const onPresentTile = (point: XZ) => Math.abs(point.x - PRESENT.x) < PRESENT.half && Math.abs(point.z - PRESENT.z) < PRESENT.half;
 
 const WALL = 24.4;
 const CELL = 0.3;
@@ -39,10 +40,10 @@ const WRAPS   = [0xD8394B, 0x2E9E8F, 0xF2C14E, 0xE58FB4, 0x7B5EA7, 0x3D7CC9, 0xF
 const RIBBONS = [0xF2C14E, 0xFFFFFF, 0xD8394B];
 
 interface Gift { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number; wrap: number; ribbon: number }
-// Presents left so far (once the pile's up to the eaves, more are counted but not drawn).
-export const presents = { n: 0 };
-const gifts: Gift[]   = [];
-const heights         = COLS.map(() => ROWS.map(() => 0));
+// How many of the presents left are drawn (once the pile's up to the eaves, the rest only count).
+let drawn           = 0;
+const gifts: Gift[] = [];
+const heights       = COLS.map(() => ROWS.map(() => 0));
 
 const covers = { x0: WALL, z0: Infinity, z1: -Infinity };
 
@@ -202,26 +203,10 @@ const SNUBS = [
     'Another one for the pile',
 ];
 
-export function givePresents({ count = 1, silent = false }: { count?: number; silent?: boolean } = {})
+// Draws the presents left since the last time.
+export function showPresents({ silent = false }: { silent?: boolean } = {})
 {
-    let added = false;
-
-    for (let index = 0; index < count; index++)
-    {
-        presents.n++;
-        const gift = nextGift(presents.n);
-        added = !!gift;
-
-        if (gift)
-        {
-            gifts.push(gift);
-        }
-        else
-        {
-            presents.n += count - index - 1;
-            break;
-        } // the pile's full: the rest are only counted
-    }
+    const added = stackNew();
 
     const folding = !!newest;
 
@@ -235,10 +220,11 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
 
     // a full pile only needs baking again to fold the last one to pop in back into it
     addGifts();
+    blockPile();
 
     if (!silent)
     {
-        toast(presents.n === 1 ? 'You left a present at her door' : SNUBS[(presents.n - 2) % SNUBS.length], 'present');
+        toast(presents.given === 1 ? 'You left a present at her door' : SNUBS[(presents.given - 2) % SNUBS.length], 'present');
     }
 
     function addGifts()
@@ -286,13 +272,32 @@ export function givePresents({ count = 1, silent = false }: { count?: number; si
     }
 }
 
-export function collidePresents(point: XZ)
+// Whether the last of them found a place.
+function stackNew()
 {
-    if (!gifts.length)
+    let found = false;
+
+    while (drawn < presents.given)
     {
-        return;
+        drawn++;
+        const gift = nextGift(drawn);
+        found = gift !== null;
+
+        if (gift === null)
+        {
+            drawn = presents.given;
+        }
+        else
+        {
+            gifts.push(gift);
+        }
     }
 
+    return found;
+}
+
+function blockPile()
+{
     const { x0, z0, z1 } = covers;
-    pushOutOfBox({ point, cx: (x0 + WALL) / 2, cz: (z0 + z1) / 2, hx: (WALL - x0) / 2 + 0.25, hz: (z1 - z0) / 2 + 0.25 });
+    simulation.obstacles.boxes.presents = gifts.length ? [{ x: (x0 + WALL) / 2, z: (z0 + z1) / 2, hx: (WALL - x0) / 2 + 0.25, hz: (z1 - z0) / 2 + 0.25 }] : [];
 }

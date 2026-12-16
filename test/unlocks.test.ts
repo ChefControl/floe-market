@@ -80,7 +80,7 @@ describe('what is on offer', () =>
     {
         const game  = await loadGame({ tiles: bought('sushi', 'paddy') });
         const plot2 = game.unlocks.tiles.find(tile => tile.id === 'plot2')!;
-        expect(plot2.d.mesh.position.y).toBeGreaterThan(game.layout.TERRACES[1].top + 0.07);
+        expect(game.unlocks.viewOf(plot2).d.mesh.position.y).toBeGreaterThan(game.layout.TERRACES[1].top + 0.07);
     });
 });
 
@@ -137,7 +137,7 @@ describe('upgrades', () =>
         const game = await loadGame();
         game.unlocks.applyUnlock({ id: 'roulette' });
         game.run(0.6);
-        expect(game.unlocks.tiles.find(tile => tile.id === 'roulette')!.d.mesh.visible).toBe(false);
+        expect(game.unlocks.viewOf(game.unlocks.tiles.find(tile => tile.id === 'roulette')!).d.mesh.visible).toBe(false);
     });
 
     it('hires a runner', async () =>
@@ -204,7 +204,7 @@ describe('the spotlight on a new upgrade', () =>
     it('has the player in it when there is nothing new to see, like snow boots', async () =>
     {
         const game                      = await loadGame({ tiles: bought('pack', 'turret', 'roulette', 'runner') });
-        const point                     = game.player.g.position;
+        const point                     = game.standing;
         const { SPOT_WAIT: SPOT_WAIT2 } = await import('../src/spotlight');
         game.unlocks.applyUnlock({ id: 'boots' });
         game.run(SPOT_WAIT2 + 0.8);

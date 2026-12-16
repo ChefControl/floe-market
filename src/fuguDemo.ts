@@ -1,8 +1,8 @@
 import { CELLAR_STAGE } from './layout';
 import { forgetHold } from './casinoKit';
-import { GONG_PAD, machinePad, MAX_MACHINES, POT_PAD } from './cellarPlan';
+import { GONG_PAD, machinePad, MAX_MACHINES, POT_PAD } from './ecs/cellarPlan';
 import { currentFight, LEDGE_CAP } from './fight';
-import { player } from './player';
+import { placePlayer } from './player';
 import { REGISTER } from './restaurant';
 import { deviceStore, load } from './save';
 import { forgetLessons } from './tutorial';
@@ -145,20 +145,20 @@ export function startDemo()
 
         if (!cellar)
         {
-            player.g.position.set(REGISTER.x - 1.6, FY, REGISTER.z - 1.4);
+            placePlayer({ x: REGISTER.x - 1.6, y: FY, z: REGISTER.z - 1.4 });
         }
 
         else if (stuck)
         {
-            player.g.position.set(machinePad('fish', 0, 2).x, player.g.position.y, machinePad('fish', 0, 2).z);
+            placePlayer(machinePad('fish', 0, 2));
         }
         else if (uRLSearchParams.has('gong'))
         {
-            player.g.position.set(GONG_PAD.x, player.g.position.y, GONG_PAD.z);
+            placePlayer({ x: GONG_PAD.x, z: GONG_PAD.z });
         }
         else if (uRLSearchParams.has('pot'))
         {
-            player.g.position.set(POT_PAD.x, player.g.position.y, POT_PAD.z);
+            placePlayer({ x: POT_PAD.x, z: POT_PAD.z });
             currentFight().pantry = { rice: LEDGE_CAP, fish: LEDGE_CAP, mush: LEDGE_CAP };
         }
     }

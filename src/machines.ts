@@ -2,7 +2,9 @@ import {
     CatmullRomCurve3, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshLambertMaterial, PlaneGeometry,
     Quaternion, TorusGeometry, TubeGeometry, BoxGeometry, type Vector3,
 } from 'three';
-import { type Line, lineFloor, REACH } from './fishing';
+import { REACH } from './ecs/fishing';
+import { HARPOON, NET } from './ecs/marketPlan';
+import { type Line, lineFloor } from './fishing';
 import { apart, baked, detail, dice, quietly, seasonLayer, shadowsOf } from './kit';
 import { netRig, netSnow, turretBase, turretHead } from './propsMachines';
 import { canvasTex, G, mesh, painted, scene } from './render';
@@ -54,7 +56,7 @@ const smooth = (factor: number) =>
 export function buildTurret(): Turret
 {
     const group = new Group();
-    group.position.set(-6.9, FY, -5.9);
+    group.position.set(HARPOON.x, FY, HARPOON.z);
     const [low, lowHead] = quietly(() => [new Group(), new Group()]);
     // (what's new is built on dice of its own, so neither the game's luck nor the scenery's dice move for it)
     const [lowDart, dart] = apart(() => [new Group(), new Group()], dice(0x4A28));
@@ -366,7 +368,7 @@ export function buildTurret(): Turret
 export function buildNet()
 {
     const group = new Group();
-    group.position.set(-1.2, 0, -10.8);
+    group.position.set(NET.x, 0, NET.z);
     const winner = 3.5;
     const TOP    = 1.45;
     const BOTTOM = 0.12;
@@ -389,7 +391,7 @@ export function buildNet()
     });
     scene.add(group);
 
-    return { g: group, src: V(-1.2, 0.3, -10.8) };
+    return group;
 
     function addLow()
     {

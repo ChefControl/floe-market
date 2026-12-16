@@ -1,4 +1,6 @@
 // Situations a player could get stuck in for good, and the ways out the game guarantees.
+import { platesOut } from '../src/ecs/restaurant';
+import { FIELD_STACK } from '../src/ecs/marketPlan';
 import { describe, expect, it } from 'vitest';
 import { play, ringModules } from './bot';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
@@ -8,7 +10,7 @@ const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
 function wade(game: Awaited<ReturnType<typeof loadGame>>)
 {
-    for (const cell of game.rice.field.cells)
+    for (const cell of game.simulation.farm.cells)
     {
         game.placePlayer(cell.x, cell.z);
         game.run(0.3);
@@ -33,7 +35,7 @@ describe('no way to get stuck', () =>
         game.placePlayer(RICE_DROP.x, RICE_DROP.z);
         game.run(1);
         expect(game.player.back.count('rice')).toBe(0);
-        expect(ricePot.totalCount + game.restaurant.sushiStock().plates).toBeGreaterThan(bags - 2); // and the chefs are already on it
+        expect(ricePot.totalCount + platesOut(game.simulation.restaurant)).toBeGreaterThan(bags - 2); // and the chefs are already on it
         game.runUntil(() => game.cashAt({ cash: game.restaurant.register }) > 0, 90);
     });
 
@@ -58,21 +60,21 @@ describe('no way to get stuck', () =>
     it("can take bags off the farmer's stack before there's a rice porter", async () =>
     {
         const game = await loadGame({ tiles: bought('sushi', 'paddy'), field: 5 });
-        game.placePlayer(game.rice.STACK_AT.x, game.rice.STACK_AT.z);
+        game.placePlayer(FIELD_STACK.x, FIELD_STACK.z);
         game.run(1);
         expect(game.player.back.count('rice')).toBe(5);
     });
 
     it('the chefs pack only a few boxes ahead for the kiosk, so plates keep coming for diners', async () =>
     {
-        const game        = await loadGame({ tiles: bought('sushi', 'kiosk', 'chef'), fish: 20, rice: 20 });
-        const { TAKEOUT } = game.counters;
-        const { sushi }   = game.restaurant;
-        TAKEOUT.maxQ = 0;
-        sushi.spawnT = Infinity;
+        const game                  = await loadGame({ tiles: bought('sushi', 'kiosk', 'chef'), fish: 20, rice: 20 });
+        const { TAKEOUT }           = game.counters;
+        const { restaurant: floor } = game.simulation;
+        TAKEOUT.trading.plan.maxQueue = 0;
+        floor.spawnT = Infinity;
         game.run(30);
         expect(TAKEOUT.stock.totalCount).toBe(4);
-        expect(sushi.slots.filter(Boolean).length).toBeGreaterThan(8);
+        expect(game.restaurant.beltSlots.filter(slot => slot.totalCount > 0).length).toBeGreaterThan(8);
     });
 
     it('a player who has lost everything in stage 2 earns their way back', async () =>

@@ -1,42 +1,91 @@
-import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, POT_PAD } from '../../src/cellarPlan';
+import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, POT_PAD } from '../../src/ecs/cellarPlan';
 import { CELLAR_Y, HATCH_AT, LANDING } from '../../src/layout';
-import { bought, FLOE_SUSHI, MARKET, type SaveFixture } from '../helpers';
+import { bought, FLOE_SUSHI, MARKET, RING_DONE, type SaveFixture } from '../helpers';
 
 export interface Stop { x: number; z: number; y?: number }
+
+// Something done on one tick: a button clicked, if it's there to click, a key held for some ticks, a drag, or somewhere else to stand.
+export interface Act { at: number; click?: string; tap?: string; held?: number; drag?: Drag; go?: Stop }
+
+// A drag over an element, from one place in the game's world some of the way to another.
+export interface Drag { over: string; from: Place; to: Place; share: number }
+export type Place = [x: number, y: number, z: number];
 
 export interface Scenario {
     save:        SaveFixture;
     stops:       Stop[];
     ticks:       number;
+    // Luck that takes it where it's meant to go, where the usual luck doesn't.
+    seed?:       number;
     holdBuy?:    boolean;
     // No new customers for this long, so a run is about the player and the crew.
     quietFor?:   number;
     standStill?: boolean;
     // The stop where Buy is pressed once, such as to ring the gong.
     pressBuyAt?: number;
+    // Also records what's on the screen while a stage changes.
+    withShow?:   boolean;
+    lessMotion?: boolean;
+    acts?:       Act[];
+    // Also records the casino's tables.
+    withTables?: boolean;
+    // Also records the offer, the way into the club, its booths, the cooking show and the lessons.
+    withScenes?: boolean;
+    // Also records the beach game, her house and the season.
+    withBeach?:  boolean;
+    // Also records the waiter and the restroom on the yacht, the coin toss, and what's in the player's arms.
+    withYacht?:  boolean;
 }
 
 const LADDER = { x: LANDING.x1 - 1.95, z: (LANDING.z0 + LANDING.z1) / 2 };
 
-const ON_PAD       = { x: -4.5, z: -5.2 };
-const AT_PILE      = { x: 2.1, z: -3.9 };
-const AT_COUNTER   = { x: 3, z: 6.65 };
-const AT_CASH      = { x: 5.3, z: 6.55 };
-const SLED_TILE    = { x: 6.55, z: -1 };
-const NET_TILE     = { x: -1.9, z: -4.4 };
-const RICE_PATCH   = { x: -14, z: 1 };
-const FISH_TRAY    = { x: 2.6, z: 1.05 };
-const RICE_POT     = { x: -2.6, z: 1.05 };
-const AT_REGISTER  = { x: 5, z: 13.2 };
-const EAST_ROAD    = { x: 10.4, z: 6.05 };
-const BEHIND_BAR   = { x: 0, z: 9 };
-const MARKET_FLOOR = { x: 0, z: 0 };
+export const ON_PAD     = { x: -4.5, z: -5.2 };
+export const AT_PILE    = { x: 2.1, z: -3.9 };
+export const AT_COUNTER = { x: 3, z: 6.65 };
+export const AT_CASH    = { x: 5.3, z: 6.55 };
+const SLED_TILE         = { x: 6.55, z: -1 };
+const NET_TILE          = { x: -1.9, z: -4.4 };
+const RICE_PATCH        = { x: -14, z: 1 };
+const FISH_TRAY         = { x: 2.6, z: 1.05 };
+const RICE_POT          = { x: -2.6, z: 1.05 };
+const AT_REGISTER       = { x: 5, z: 13.2 };
+const EAST_ROAD         = { x: 10.4, z: 6.05 };
+const BEHIND_BAR        = { x: 0, z: 9 };
+const MARKET_FLOOR      = { x: 0, z: 0 };
 
 const inCellar        = (at: Stop) => ({ x: at.x, z: at.z, y: CELLAR_Y });
 const FULL_RESTAURANT = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
+const OPENING: Scenario = {
+    save:     { money: 12_040, tiles: bought(...MARKET, 'korki'), pile: 12, back: 5, c1: 6, c1c: 40, c2: 5, c2c: 60, reviews: Array(20).fill(4.6), learnt: [] },
+    stops:    [AT_PILE, { x: -1.6, z: 1.4 }, FISH_TRAY],
+    ticks:    1800,
+    holdBuy:  true,
+    withShow: true,
+};
+const GOING_DOWN: Scenario = {
+    save:     { money: 1_000_700, tiles: bought(...FULL_RESTAURANT), fugu: 2, pile: 9, back: 6, fish: 12, rice: 12, plates: 4, cash: 600, reviews: Array(20).fill(4.6), learnt: [] },
+    stops:    [AT_PILE, { x: HATCH_AT.x, z: HATCH_AT.z + 1.65 }],
+    ticks:    1800,
+    holdBuy:  true,
+    withShow: true,
+};
+const BUYING_OUT: Scenario = {
+    save:     { money: 7_000_500, tiles: bought(...FULL_RESTAURANT, 'dohyo'), fugu: 2, level: 1, till: 4200, ring: RING_DONE, learnt: [] },
+    stops:    [BIN_PADS.rice, { x: 7.55, z: -5.25 }].map(inCellar),
+    ticks:    1500,
+    holdBuy:  true,
+    withShow: true,
+};
+
 export const SCENARIOS: Record<string, Scenario> = {
-    'fresh market': {
+    'opening the restaurant':                  OPENING,
+    'opening the restaurant with less motion': { ...OPENING, lessMotion: true },
+    'buying into the ring':                    GOING_DOWN,
+    'buying into the ring with less motion':   { ...GOING_DOWN, lessMotion: true },
+    'buying Mr Fugu out':                      BUYING_OUT,
+    'buying Mr Fugu out with less motion':     { ...BUYING_OUT, lessMotion: true },
+    'fresh market':                            {
         save: { learnt: [] }, stops: [ON_PAD, AT_PILE, AT_COUNTER, AT_CASH], ticks: 4800,
     },
     'market with a crew': {

@@ -2,19 +2,16 @@ export { offer, offerPlaying } from './offerState';
 import { offer, pitchScene } from './offerState';
 import { Vector3 } from 'three';
 import { stage3On } from './flags';
-import { stage } from './layout';
-import { player } from './player';
 import { camera, cameraScale } from './render';
-import { setNight, staging } from './stage';
-import { stageBuilt } from './upgradeTiles';
-import { d2xz, V } from './util';
+import { setNight } from './stage';
+import { V } from './util';
 import { viewSize } from './viewSize';
-import { ENTRY_FACTOR_THRESHOLD, HATCH, UPD_OFFER_STAND_T_THRESHOLD, alertEl, offerCam, offerStageState, pickEl, placeHatch, root, sayEl, sfx, shown } from './offerStage';
+import { ENTRY_FACTOR_THRESHOLD, HATCH, alertEl, offerCam, offerStageState, pickEl, placeHatch, root, sayEl, sfx, shown } from './offerStage';
 
 export { HATCH, offerCam } from './offerStage';
-import { CLEAR, ON, RANGE, ease, free, knock, light, meet, nextLine, offerDialogueState, peek, summon, updBass } from './offerDialogue';
+import { ease, light, nextLine, offerDialogueState, updBass } from './offerDialogue';
 
-export { meet } from './offerDialogue';
+export { listening } from './offerDialogue';
 
 // Seconds per letter, and the pauses: only a breath at a comma (a list rattles off), and a beat at a full stop.
 const LETTER = 0.042;
@@ -99,6 +96,40 @@ function advance()
 }
 
 // ---------- every frame ----------
+
+// Whether his scene was on already as this tick got to him.
+let wasUp = false;
+
+// Before he's looked for: the hatch, its smoke, and the night coming and going.
+export function readyOffer(dt: number)
+{
+    if (stage3On())
+    {
+        wasUp = !!pitchScene.show;
+        moveNight(dt);
+    }
+}
+
+function moveNight(dt: number)
+{
+    offerStageState.hatch?.update(dt);
+    offerStageState.fx?.update(dt);
+    offerCam.shake = Math.max(0, offerCam.shake - dt);
+    offerCam.close += (offerDialogueState.closeTo - offerCam.close) * Math.min(1, dt * 0.9);
+
+    if (offerDialogueState.dusk)
+    {
+        offerDialogueState.dusk.t += dt;
+        const factor = Math.min(1, offerDialogueState.dusk.t / offerDialogueState.dusk.dur);
+        setNight(offerDialogueState.dusk.from + (offerDialogueState.dusk.to - offerDialogueState.dusk.from) * ease(factor));
+
+        if (factor >= 1)
+        {
+            offerDialogueState.dusk = null;
+        }
+    }
+}
+
 export function updOffer(dt: number)
 {
     // (stage 3 not open yet: no hatch, and nobody knocks)
@@ -107,55 +138,10 @@ export function updOffer(dt: number)
         return;
     }
 
-    advanceDusk();
-
-    if (!pitchScene.show)
+    // (he's only just come up: his scene starts with the next tick)
+    if (!pitchScene.show || !wasUp)
     {
         offerCam.k = Math.max(0, offerCam.k - dt);
-        const distance = d2xz(player.g.position, HATCH);
-        const clear    = offer.answer === 0 ? CLEAR : ON + 0.4;
-
-        if (distance > clear * clear)
-        {
-            offerDialogueState.armed = true;
-        }
-
-        const advanceOffer = () =>
-        {
-            if (offer.answer === 0)
-            {
-                if (!offerDialogueState.waiting && stage.n === 2 && !staging() && stageBuilt(2))
-                {
-                    summon();
-                }
-
-                if (offerDialogueState.waiting)
-                {
-                    knock(dt);
-
-                    if (offerDialogueState.armed && free() && distance < RANGE * RANGE)
-                    {
-                        peek();
-                    }
-                }
-            }
-            else if (offer.answer === 1 && offerDialogueState.armed && free() && distance < ON * ON)
-            {
-            // standing on the hatch for a moment brings him back up (once he's in, it's the way down to the ring: stage.ts)
-                offerDialogueState.standT += dt;
-
-                if (offerDialogueState.standT > UPD_OFFER_STAND_T_THRESHOLD)
-                {
-                    meet(true);
-                }
-            }
-            else
-            {
-                offerDialogueState.standT = 0;
-            }
-        };
-
-        advanceOffer();
 
         return;
     }
@@ -166,26 +152,6 @@ export function updOffer(dt: number)
     const sceneNow = pitchScene.show;
 
     return finishClimb();
-
-    function advanceDusk()
-    {
-        offerStageState.hatch?.update(dt);
-        offerStageState.fx?.update(dt);
-        offerCam.shake = Math.max(0, offerCam.shake - dt);
-        offerCam.close += (offerDialogueState.closeTo - offerCam.close) * Math.min(1, dt * 0.9);
-
-        if (offerDialogueState.dusk)
-        {
-            offerDialogueState.dusk.t += dt;
-            const factor = Math.min(1, offerDialogueState.dusk.t / offerDialogueState.dusk.dur);
-            setNight(offerDialogueState.dusk.from + (offerDialogueState.dusk.to - offerDialogueState.dusk.from) * ease(factor));
-
-            if (factor >= 1)
-            {
-                offerDialogueState.dusk = null;
-            }
-        }
-    }
 
     function finishClimb()
     {
@@ -305,11 +271,12 @@ export function drawOffer()
     }
 }
 
-export function loadOffer(answer: number)
+// The hatch as a save left it: open once his offer's been taken.
+export function showAnswer()
 {
-    offer.answer = (Math.min(2, Math.max(0, answer)) | 0) as 0 | 1 | 2;
+    offer.isOpen = stage3On();
 
-    if (!stage3On())
+    if (!offer.isOpen)
     {
         return;
     }
@@ -320,7 +287,9 @@ export function loadOffer(answer: number)
     hatch2.update(0);
 }
 
-if (stage3On())
+offer.isOpen = stage3On();
+
+if (offer.isOpen)
 {
     placeHatch();
 }

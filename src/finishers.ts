@@ -1,5 +1,5 @@
 import type { Kind } from './creatures';
-import { bossOf, type Finish, finishers, type Rush } from './fight';
+import { bossOf, type Finish, type Rush } from './fight';
 import type { FinishMove } from './finishRig';
 import * as catfish from './finishers/catfish';
 import * as crab from './finishers/crab';
@@ -8,6 +8,7 @@ import * as partner from './finishers/partner';
 import * as puffer from './finishers/puffer';
 import { push } from './finishers/push';
 import * as shark from './finishers/shark';
+import { simulation } from './simulation';
 
 export interface Move {
 
@@ -69,4 +70,4 @@ export const hitsOf = (rush: Rush | null, finish: Finish) =>
     return finishMove.hits ?? finishMove.lands;
 };
 
-finishers.hitsOf = hitsOf;
+simulation.cellar.hitsAt = hitsOf;

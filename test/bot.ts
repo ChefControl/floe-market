@@ -1,4 +1,7 @@
+import { cellarRules } from './cellarRules';
+import { FIELD_STACK } from '../src/ecs/marketPlan';
 import type { loadGame } from './helpers';
+import { holdStake } from '../src/ecs/loan';
 
 type Game = Awaited<ReturnType<typeof loadGame>>;
 
@@ -8,13 +11,19 @@ const LOAN_WALK = 40;
 
 const BOSS_UP: Record<string, (item: Ring['fight']) => void> = {
     washer:    item => item.hire('washer'), salter:    item => item.hire('salter'), picker:    item => item.hire('picker'), attendant: item => item.hire('attendant'), cook:      item => item.hire('cook'),
-    steam:     item => item.upgradeLine('rice'), smoke:     item => item.upgradeLine('fish'), shelves:   item => item.upgradeLine('mush'), slide:     item => item.buySlide(), fastslide: item => item.buyFastSlide(),
+    steam:     item => item.upgradeLine('rice'), smoke:     item => item.upgradeLine('fish'), shelves:   item => item.upgradeLine('mush'), slide:     ({ currentFight }) =>
+    {
+        currentFight().slide = true;
+    }, fastslide: ({ currentFight }) =>
+    {
+        currentFight().fast = true;
+    },
 };
 
 export async function ringModules()
 {
     const [cellar, plan, fight, loan, loanDesk, piles] = await Promise.all([
-        import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/loan'), import('../src/loanDesk'), import('../src/chipPiles'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), cellarRules(), import('../src/loan'), import('../src/loanDesk'), import('../src/chipPiles'),
     ]);
 
     return { cellar, plan, fight, loan, loanDesk, piles };
@@ -43,7 +52,7 @@ export interface Books { bowls: number; prize: number; resto: number; spent: Rec
 export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }: { game2: Game; seconds: number; dt?: number; ring?: Ring; style?: Style; onTick?: (time: number) => void })
 {
     const { player, wallet } = game2;
-    const point              = player.g.position;
+    const point              = game2.standing;
     const bought: Purchase[] = [];
     const samples: Sample[]  = [];
     const fights: Fought[]   = [];
@@ -63,16 +72,16 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
     if (ring)
     {
-        const was = ring.fight.on.earn;
+        const was = ring.fight.watch.earned;
 
-        ring.fight.on.earn = (color, why) =>
+        ring.fight.watch.earned = (why, chips, kept) =>
         {
             if (!ring.fight.currentFight().boughtOut)
             {
-                books[why] += color;
+                books[why] += chips;
             }
 
-            was(color, why);
+            was?.(why, chips, kept);
         };
     }
 
@@ -248,7 +257,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                     ring.fight.push();
                 }
 
-                if (ring.fight.slamOn(fin) && fin.held >= (style.tryhard ? 0 : 0.3))
+                if (ring.fight.slamOn() && fin.held >= (style.tryhard ? 0 : 0.3))
                 {
                     ring.fight.slamDown();
                 }
@@ -459,7 +468,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
             {
                 point.x += dx / distance * scale;
                 point.z += dz / distance * scale;
-                player.h = Math.atan2(dx, dz);
+                game2.simulation.player.h = Math.atan2(dx, dz);
             }
         }
 
@@ -479,9 +488,9 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     {
         const out: { pos: position2; v: number }[] = [];
 
-        const add = (pos: position2, items: { userData: Record<string, number> }[]) =>
+        const add = (pos: position2, items: readonly import('three').Object3D[]) =>
         {
-            const value2 = items.reduce((total, second) => total + second.userData.value, 0);
+            const value2 = items.reduce((total, second) => total + game2.items.billValue(second), 0);
 
             if (value2 > 0)
             {
@@ -521,7 +530,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
             return collectMap().sort((first, second) => second.v - first.v);
         }
 
-        if (game2.restaurant.sushi.built)
+        if (game2.simulation.restaurant.open)
         {
             add(game2.restaurant.REGISTER, game2.restaurant.register.items);
         }
@@ -773,7 +782,8 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
         const loan2 = ring!.loan;
         const short = way.cost - model;
-        const max   = way.ups.length && fight2.beaten >= 2 && loan2.owed() <= 0 && short > 0 ? loan2.freezeLimit() : 0;
+        holdStake(game2.simulation.club.stake, fight2);
+        const max = way.ups.length && fight2.beaten >= 2 && loan2.owed() <= 0 && short > 0 ? loan2.maxLoan() : 0;
 
         if (short <= max)
         {
@@ -1362,7 +1372,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         const bags        = player.back.count('rice');
         const room        = player.back.cap - player.back.totalCount;
         // out in the field with room for more: harvest the rest of what's ripe before carrying it in
-        const ripeHere = rice.field.cells.filter(cell => cell.grow >= 1 && !cell.taken)
+        const ripeHere = game2.simulation.farm.cells.filter(cell => cell.grow >= 1 && !cell.taken)
             .sort((cell, second) => (cell.x - point.x) ** 2 + (cell.z - point.z) ** 2 - ((second.x - point.x) ** 2 + (second.z - point.z) ** 2));
 
         if (hands && inFarm(point) && room && ripeHere.length && restaurant2.ricePot.hasRoom())
@@ -1392,12 +1402,12 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
         if (hands && needRice <= needFish && restaurant2.ricePot.hasRoom())
         {
-            const ripe   = rice.field.cells.filter(cell2 => cell2.grow >= 1 && !cell2.taken);
+            const ripe   = game2.simulation.farm.cells.filter(cell2 => cell2.grow >= 1 && !cell2.taken);
             const enough = Math.min(room, 6);
 
             if (room && rice.fieldStack.items.length >= enough)
             {
-                go({ to: rice.STACK_AT, until: () => !player.back.hasRoom() || !rice.fieldStack.items.length, maxT: 25 });
+                go({ to: FIELD_STACK, until: () => !player.back.hasRoom() || !rice.fieldStack.items.length, maxT: 25 });
 
                 return;
             }

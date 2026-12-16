@@ -1,5 +1,5 @@
 import { CylinderGeometry, Group, TorusGeometry } from 'three';
-import { AUDIENCE, AUDIENCE_CHAIRS, CHAT, DANCE } from './cellarPlan';
+import { AUDIENCE, AUDIENCE_CHAIRS, CHAT, DANCE } from './ecs/cellarPlan';
 import { GROW } from './layout';
 import { G, mesh } from './render';
 import type { XZ } from './util';

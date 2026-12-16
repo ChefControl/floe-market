@@ -1,43 +1,31 @@
 import { MeshBasicMaterial } from 'three';
-import { boss, CY, OFFICE, showDen, southDoor } from './cellar';
+import { boss, CY, OFFICE, showDen } from './cellar';
 import { liftFog } from './clubFog';
 import { stallDoor } from './doorway';
+import { takeBook, type ClubScene, type ClubWay } from './ecs/clubWay';
 import { currentFight } from './fight';
+import { simulation } from './simulation';
 import { dustFx } from './fx';
 import { DEN, level } from './layout';
-import { player } from './player';
 import { pointAt } from './pointers';
 import { camera } from './render';
 import { requestSave } from './deviceSave';
 import { chime } from './sfx';
 import { shot } from './swarm';
 import { V } from './util';
-import { AX, DX, INSIDE, LINES, LOOK_DIM, MID, build, doorModelState, doormanSays, ease, flash, fromAt, fromQ, lookEl, pointDoor, reduce, root, say, sfx, type Built, view, whoEl } from './doorModel';
+import { AX, DX, LINES, LOOK_DIM, MID, build, doorModelState, doormanSays, ease, flash, fromAt, fromQ, lookEl, pointDoor, reduce, root, say, sfx, type Built, view, whoEl } from './doorModel';
+
+const { clubWay } = simulation;
+const { watch }   = clubWay;
 
 export const doorSceneState = {
-    get open()
+    get ended()
     {
-        return open;
+        return ended;
     },
-    set open(value)
+    set ended(value)
     {
-        open = value;
-    },
-    get want()
-    {
-        return want;
-    },
-    set want(value)
-    {
-        want = value;
-    },
-    get calling()
-    {
-        return calling;
-    },
-    get scene()
-    {
-        return scene;
+        ended = value;
     },
     get shotOf()
     {
@@ -58,14 +46,6 @@ export const doorSceneState = {
     get look()
     {
         return look;
-    },
-    get walkTo()
-    {
-        return walkTo;
-    },
-    set walkTo(value)
-    {
-        walkTo = value;
     },
     get closeIn()
     {
@@ -92,28 +72,32 @@ export const doorSceneState = {
         slotTo = value;
     },
 };
-let open    = 0;
-let want    = 0;
-let calling = false;
-// A scene, while it plays: which, seconds into it, and what's to happen when.
-let scene: { kind: 'fugu' | 'door'; t: number; cues: { t: number; run: () => void }[] } | null = null;
-let shotOf: 'fugu' | 'door'                                                                    = 'door';
+// What happens in the scene that's on, and how many seconds into it.
+let cues: { t: number; run: () => void }[] = [];
+let shotOf: ClubScene                      = 'door';
+let ended: ClubWay['scene']                = null;
 
-const at = (dt: number, run: () => void) =>
+const at = (time: number, run: () => void) =>
 {
-    scene?.cues.push({ t: scene.t + dt, run });
+    cues.push({ t: time, run });
 };
+
+export function runCues(seconds: number)
+{
+    for (const cue of cues.filter(({ t: time }) => time <= seconds))
+    {
+        cues.splice(cues.indexOf(cue), 1);
+        cue.run();
+    }
+}
 
 export function dressDoor()
 {
     build();
-    calling = currentFight().beaten >= 2 && !currentFight().den.book;
-    open = want = 0;
-    southDoor.shut = true;
 
-    if (calling)
+    if (clubWay.isCalling)
     {
-        callFugu();
+        pointFugu();
     }
     else if (currentFight().den.book && !currentFight().den.way)
     {
@@ -121,44 +105,43 @@ export function dressDoor()
     }
 }
 
-export function callFugu()
-{
-    calling = true;
-    pointAt({ x: OFFICE.x, y: CY + 1, z: OFFICE.z }, '❗', () => calling && level.down);
-}
+const pointFugu = () => pointAt({ x: OFFICE.x, y: CY + 1, z: OFFICE.z }, '❗', () => clubWay.isCalling && level.down);
+
+watch.calls = pointFugu;
 
 // ---------- the scenes ----------
-function begin(kind: 'fugu' | 'door')
+watch.scene = kind =>
 {
-    scene = { kind, t: 0, cues: [] };
+    cues = [];
     shotOf = kind;
-    player.held = true;
-    player.moving = false;
     root.hidden = false;
     document.body.classList.add('way');
     closeIn = 0;
     openOut = 0;
     slotK = 0;
-    walkTo = null;
-}
 
-function end(after: () => void)
+    if (kind === 'fugu')
+    {
+        fuguScene();
+    }
+    else
+    {
+        doorScene();
+    }
+};
+
+function end()
 {
-    scene = null;
-    player.held = false;
     document.body.classList.remove('way');
     root.hidden = true;
     shot.hide = null;
     shot.quiet = false;
     requestSave();
-    after();
 }
 
-export function fuguScene()
+function fuguScene()
 {
     const second = build();
-    calling = false;
-    begin('fugu');
     whoEl.textContent = 'Mr. Fugu';
     const head = V(boss.position.x, boss.position.y + 2.5, boss.position.z);
     at(0.8, () => say(LINES.fugu[0], head, () => say(LINES.fugu[1], head, () =>
@@ -243,12 +226,10 @@ export function updLook(dt: number, second: Built)
                 second.book.visible = false;
                 second.book.scale.setScalar(1);
                 second.dim.visible = false;
-                currentFight().den.book = true;
-                end(() =>
-                {
-                    chime();
-                    pointDoor();
-                });
+                takeBook(simulation);
+                end();
+                chime();
+                pointDoor();
 
                 return;
             }
@@ -263,11 +244,8 @@ export function updLook(dt: number, second: Built)
     }
 }
 
-let walkTo: { x: number; z: number } | null = null;
-
-export function doorScene()
+function doorScene()
 {
-    begin('door');
     // (the fans and diners standing where it's filmed kept out of the shot, and the crowd hushed)
     shot.hide = (x, z) => x > DX - 0.5 && x < DX + 4 && z > MID.z - 2.6 && z < MID.z + 2.8;
     shot.quiet = true;
@@ -275,10 +253,6 @@ export function doorScene()
     {
         stallDoor.torn = true;
         sfx.tear();
-    });
-    at(0.8, () =>
-    {
-        walkTo = INSIDE;
     });
     at(1.6, () =>
     {
@@ -315,28 +289,43 @@ export function doorScene()
         sfx.bolt({ cue: true });
         sfx.bolt({ cue: true, time: 0.18 });
     });
-    at(6.7, () =>
-    {
-        want = 1;
-        sfx.creak(true);
-
-        if (!reduce())
-        {
-            flash.style.transition = 'none';
-            flash.style.opacity = '0.75';
-            void flash.offsetWidth;
-            flash.style.transition = 'opacity 1.1s ease-out';
-            flash.style.opacity = '0';
-        }
-
-        dustFx({ at: V(DX - 0.4, CY + 0.9, MID.z), count: 14, big: 1.4, tints: [0x8A7A90, 0xC8A0B8] });
-        showDen(true);
-        currentFight().den.way = currentFight().den.door = true;
-        liftFog();
-        openOut = 1;
-    });
-    at(9.3, () => end(() => pointAt({ x: DEN.x1 - 2.5, y: CY, z: MID.z }, '🃏', () => level.down)));
 }
+
+// The door swings open on the smoke and the light: the first time from his scene, or a while after, for a game from before it.
+watch.found = () =>
+{
+    liftFog();
+
+    if (clubWay.scene)
+    {
+        drawLetIn();
+    }
+};
+
+function drawLetIn()
+{
+    sfx.creak(true);
+
+    if (!reduce())
+    {
+        flash.style.transition = 'none';
+        flash.style.opacity = '0.75';
+        void flash.offsetWidth;
+        flash.style.transition = 'opacity 1.1s ease-out';
+        flash.style.opacity = '0';
+    }
+
+    dustFx({ at: V(DX - 0.4, CY + 0.9, MID.z), count: 14, big: 1.4, tints: [0x8A7A90, 0xC8A0B8] });
+    showDen(true);
+    openOut = 1;
+}
+
+watch.letGo = scene =>
+{
+    ended = scene;
+    end();
+    pointAt({ x: DEN.x1 - 2.5, y: CY, z: MID.z }, '🃏', () => level.down);
+};
 
 let closeIn         = 0;
 let openOut         = 0;

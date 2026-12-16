@@ -3,11 +3,12 @@ import { crowdModel, type Person } from './characters';
 import { sandEdge } from './beachEdge';
 import { decal, drawPad } from './decals';
 import { apart, Build, detail, dice, jitter, K, rbox, seasonLayer } from './kit';
+import { HIM, PAD } from './ecs/rally';
 import { BEACH } from './layout';
 import { C } from './palette';
 import { player } from './player';
 import { bakePainted, canvasTex, mesh, painted, scene } from './render';
-import { current, type Swatch } from './season';
+import { type Swatch } from './season';
 import { bubble } from './speech';
 import { V, type XZ } from './util';
 import { crowdStyle } from './wardrobe';
@@ -19,31 +20,15 @@ const SMALL_TIME_THRESHOLD        = 0.02;
 const BUILD_ROW_LIMIT             = 5;
 export const MISS_RALLY_N_LIMIT   = 15;
 export const MISS_RALLY_N_LIMIT_2 = 5;
-const COURT_X                     = 10.6;
-export const HIM                  = { x: COURT_X, z: -15.3 };
-export const PAD                  = { x: COURT_X, z: -11.3 };
-export const REACH                = 0.95;
 export const UMBRELLAS: XZ[]      = [{ x: 8.75, z: -9.3 }, { x: 8.65, z: -16.7 }];
 export const TOWER                = { x: 11.0, z: -18.1 };
 export const COOL                 = { x: 9.35, z: -15.9 };
 const BLUE                        = 0x0038B8;
 // The paddle's angle in the arm at its ready pose, so it stands upright there (a paddle held up in front).
-export const READY       = -0.9;
-const SNOWY: Swatch      = [1, 0, 0, 0];
-export const beachSeason = () => current() === 'spring' || current() === 'summer';
-export const T0          = 1.15;
-export const T_MIN       = 0.5;
-export const FASTER      = 0.94;
-const EARLY              = [0.28, 0.12];
-export const LATE        = 0.07;
-export const SERVE       = 0.8;
-export const SWING       = 0.25;
-export const DROP        = 0.6;
-export const OVER        = 1.4;
-type Rally = 'idle' | 'serve' | 'toYou' | 'toHim' | 'missed';
-// The rally, for tests too: what's happening, the hits so far, how long the ball's flight is and how far into it.
-export const rally = { state: 'idle' as Rally, n: 0, T: T0, t: 0, over: 0 };
-export const early = (time = rally.T) => EARLY[1] + (EARLY[0] - EARLY[1]) * (time - T_MIN) / (T0 - T_MIN);
+export const READY  = -0.9;
+const SNOWY: Swatch = [1, 0, 0, 0];
+export const SWING  = 0.25;
+export const DROP   = 0.6;
 
 // ---------- the beach ----------
 export interface Built {

@@ -6,7 +6,7 @@ import { bought, loadGame, MARKET } from './helpers';
 type Game = Awaited<ReturnType<typeof loadGame>>;
 const shown     = (os: { visible: boolean }[]) => os.filter(object => object.visible).length;
 const beltColor = (game: Game) => game.player.g.bandOn;
-const hatTop    = (game: Game) => new Box3().setFromObject(game.restaurant.sushi.chefs[0].g).max.y;
+const hatTop    = (game: Game) => new Box3().setFromObject(game.chefs.chefs[0].g).max.y;
 
 const offFrom = (game: Game, os: Object3D[]) =>
 {
@@ -179,7 +179,7 @@ describe('upgrade looks', () =>
         game.unlocks.applyUnlock({ id: 'sushi', silent: true });
         looked('specials', () => [game.looks.tags[0]]);
         looked('promo', () => [game.looks.restaurantAds[0].g]);
-        const { chefs, cooks } = game.restaurant.sushi;
+        const { chefs, cooks } = game.chefs;
         looked('crew', () => [...chefs, ...cooks].map(cook => cook.g));
     });
 

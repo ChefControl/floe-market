@@ -1,8 +1,8 @@
 import { Group, MeshBasicMaterial, type Object3D } from 'three';
 import { CY, lights, stallTape } from './cellar';
-import { MAMA, MAMA_COUNTER as kitShapes, TILL } from './cellarPlan';
+import { MAMA, MAMA_COUNTER as kitShapes, TILL } from './ecs/cellarPlan';
 import { stallDoor } from './doorway';
-import { currentFight, on, restoLevel } from './fight';
+import { currentFight, restoLevel } from './fight';
 import { apart, dice } from './kit';
 import { lineShows, lineToMama, mamaLeg } from './bowlLine';
 import { CELLAR_STAGE, level, RESTO, stage } from './layout';
@@ -17,6 +17,7 @@ import { BELT_V, CHUTE, DRESS_CLEARED_LIMIT, DRESS_ST_LIMIT, EATING_DINER_EAT_TH
 export { resto, OPENING } from './diningRoom';
 import './diningFixtures';
 import { build } from './diningTables';
+import { simulation } from './simulation';
 
 let built: Built | null = null;
 export interface Ruin { wreck: Group; clearing: Group; patched: Group; mended: Group; closed: Group; crates: number[] }
@@ -31,7 +32,7 @@ let chipsT  = 0;
 let busy    = 0;
 let dressed = -1;
 
-on.resto = (bowls, got) =>
+simulation.cellar.watch.resto = (bowls, got) =>
 {
     // (a bowl down the belt for every few sold: ladled across from the pot onto it, under the floor to her counter)
     sending = Math.min(sending + bowls / 4, 12);

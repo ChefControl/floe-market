@@ -1,6 +1,7 @@
 import type { Group, Mesh, Object3D } from 'three';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { castLine, FLIGHT, REACH } from '../src/ecs/fishing';
 import { bought, loadGame } from './helpers';
 
 function ring(geometry2: Mesh['geometry'], i: number)
@@ -136,8 +137,8 @@ describe('a caught fish', () =>
     it('turns once through the air, lands lying flat on the block, and settles', async () =>
     {
         const game2 = await loadGame();
-        const fish  = game2.fishing.tryCatch(() => game2.util.V(-4.5, 1, -5.2), 'player')!;
-        game2.run(game2.fishing.REACH + game2.fishing.FLIGHT * 0.5);
+        const fish  = game2.fishing.viewOf(castLine(game2.simulation.fishing, { x: -4.5, z: -5.2 }, 'player')!);
+        game2.run(REACH + FLIGHT * 0.5);
         expect(Math.abs(fish.g.rotation.z)).toBeGreaterThan(1); // head over tail, halfway
         game2.runUntil(() => fish.g.position.distanceTo(game2.stations.chopTop) < 1e-6 && fish.g.rotation.z === 0, 1);
         expect(fish.g.rotation.x).toBe(0);
@@ -147,10 +148,22 @@ describe('a caught fish', () =>
         expect(fish.g.scale.toArray()).toEqual([1, 1, 1]);
     });
 
+    it('goes under the cleaver, which is still over the last cut as the fish is gone, and only then goes home', async () =>
+    {
+        const game2                 = await loadGame();
+        const { BLADE_HOME, blade } = game2.stations;
+        castLine(game2.simulation.fishing, { x: -4.5, z: -5.2 }, 'player');
+        game2.runUntil(() => game2.simulation.fishing.block.fish !== null, 2);
+        game2.runUntil(() => game2.simulation.fishing.block.fish === null, 2);
+        expect(blade.position.x).toBeCloseTo(game2.stations.chopTop.x + 0.36, 5);
+        game2.run(1 / 60);
+        expect(blade.position.x).toBe(BLADE_HOME.x);
+    });
+
     it("is on the block as soon as it ever was, and the player's line is gone by then", async () =>
     {
         const game2 = await loadGame();
-        const fish  = game2.fishing.tryCatch(() => game2.util.V(-4.5, 1, -5.2), 'player')!;
+        const fish  = game2.fishing.viewOf(castLine(game2.simulation.fishing, { x: -4.5, z: -5.2 }, 'player')!);
         const time  = game2.runUntil(() => fish.g.position.distanceTo(game2.stations.chopTop) < 1e-6, 2);
         expect(time).toBeGreaterThan(0.8);
         expect(time).toBeLessThan(0.86);

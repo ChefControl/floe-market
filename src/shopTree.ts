@@ -1,30 +1,15 @@
-import { BOSSES, currentFight, PRACTICE, practiceDue } from './fight';
-import type { Tile, UnlockId } from './unlocks';
+import { isGateOpen } from './ecs/upgrades';
+import { simulation } from './simulation';
+
+export { gateOf, levelGate } from './ecs/upgrades';
+import { BOSSES, PRACTICE } from './fight';
+import type { UnlockId } from './unlocks';
 
 export interface Gate { face: string; name: string }
 
 export const GATES: Gate[] = [{ face: '🏁', name: 'Start' }, { face: PRACTICE.face, name: 'Practice' }, ...BOSSES.map(boss => ({ face: boss.face, name: boss.name }))];
 
-export const gateOpen = (group: number) => group === 0 || (group === 1 ? !practiceDue() : currentFight().beaten >= group - 1);
-
-export const gateOf = (tile: Tile) =>
-{
-    if (tile.spar)
-    {
-        return 1;
-    }
-
-    if (tile.beat)
-    {
-        return tile.beat + 1;
-    }
-
-    return 0;
-};
-
-export const LEVELS_A_BOSS = 2;
-
-export const levelGate = (count: number) => Math.ceil(count / LEVELS_A_BOSS) + 1;
+export const gateOpen = (group: number) => isGateOpen(simulation.upgrades, group);
 
 export const nextGate = () =>
 {

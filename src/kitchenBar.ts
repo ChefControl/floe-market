@@ -1,7 +1,7 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, Vector3 } from 'three';
 import { cellar, CY, LIFT_LOOP, POT_TOP, potMesh, potStew } from './cellar';
-import { BAR, BAR_PLACES, BINS, CHUTE, COUNTER, HEARTH, type Ing, LEDGE, POT, STORES } from './cellarPlan';
-import { COUNTER_CAP, currentFight, inPot, POT_CAP, poured, slid, sold, STALL_CAP } from './fight';
+import { BAR, BAR_PLACES, BINS, CHUTE, COUNTER, HEARTH, type Ing, LEDGE, POT, STORES } from './ecs/cellarPlan';
+import { COUNTER_CAP, currentFight, inPot, POT_CAP, STALL_CAP } from './fight';
 import { fly } from './holder';
 import { newBowl, newRice, newFillet } from './items';
 import { hopperAt, lineParts, lineShows, lineToStall, updLine } from './bowlLine';
@@ -9,6 +9,9 @@ import { ctx2d, FONT, G, mesh } from './render';
 import { fanAt, heading, turnedAt } from './swarm';
 import { V } from './util';
 import { DRAW_POT_STEW_K_THRESHOLD, HOT_THRESHOLD_LIMIT, MAKE, TRAY, TRAY_TOP, TRAY_Z, add, dimOne, smoke } from './kitchenSlots';
+import { simulation } from './simulation';
+
+const { counts } = simulation.cellar;
 
 export const kitchenBarState = {
     get inAir()
@@ -108,12 +111,12 @@ export function serveBowls()
 {
     const count = currentFight().counter.length;
 
-    if (seen < 0 || poured.n < seen)
+    if (seen < 0 || counts.poured < seen)
     {
-        seen = poured.n;
+        seen = counts.poured;
     } // (a game just loaded, or a new cellar: nothing in the air)
 
-    const fresh = Math.min(poured.n - seen, count);
+    const fresh = Math.min(counts.poured - seen, count);
 
     for (let time = 0; time < fresh; time++)
     {
@@ -138,7 +141,7 @@ export function serveBowls()
         } });
     }
 
-    seen = poured.n;
+    seen = counts.poured;
     inAir = Math.min(inAir, count);
     showBowls(counterBowls, currentFight().slide ? [] : currentFight().counter.slice(0, count - inAir));
 }
@@ -150,13 +153,13 @@ let dropT               = 0;
 
 export function drawSlide(dt: number)
 {
-    if (slidSeen < 0 || slid.n < slidSeen)
+    if (slidSeen < 0 || counts.slid < slidSeen)
     {
-        slidSeen = slid.n;
+        slidSeen = counts.slid;
     } // (a game just loaded: nothing on it)
 
-    const fresh = Math.min(slid.n - slidSeen, currentFight().stall.length);
-    slidSeen = slid.n;
+    const fresh = Math.min(counts.slid - slidSeen, currentFight().stall.length);
+    slidSeen = counts.slid;
     // (more go along it a second, at its best, than there's room to draw: one in a while is shown setting off)
     dropT -= dt;
 
@@ -241,13 +244,13 @@ export function drawBar()
 
     function applySold()
     {
-        if (soldSeen < 0 || sold.n < soldSeen)
+        if (soldSeen < 0 || counts.sold < soldSeen)
         {
-            soldSeen = sold.n;
+            soldSeen = counts.sold;
         } // (a game just loaded: nothing's owed)
 
-        let bought = sold.n - soldSeen;
-        soldSeen = sold.n;
+        let bought = counts.sold - soldSeen;
+        soldSeen = counts.sold;
 
         let gone = kept - currentFight().stall.length;
 

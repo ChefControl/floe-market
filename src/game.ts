@@ -1,68 +1,63 @@
 import { updAmbience } from './ambience';
 import { hushWorld, updAudio } from './audio';
 import { updCasino } from './casino';
-import { showing, updCookButton, updShow } from './chanko';
+import { afterCooking, beforeCooking, showing, updCookButton } from './chanko';
 import { updBakes } from './characters';
-import { calm, COUNTERS, postCustomers, updCounter, updLeaving } from './counters';
+import { drawCustomers } from './counters';
+import { reduce as prefersLessMotion } from './doorModel';
 import { updFarm } from './farm';
-import { updTills } from './front';
 import { updFx } from './fx';
-import { updGarden } from './garden';
+import { drawGarden } from './garden';
 import { headless } from './headless';
 import { updRoof } from './hall';
-import { updChopper, updFish, updHooks } from './fishing';
-import { updFlights } from './holder';
+import { drawBlock, drawFish, drawHarpoon, drawHooks } from './fishing';
+import { drawGoods, updArcs } from './holder';
 import { updHorizon } from './horizon';
 import { updKorki } from './korki';
 import { CELLAR_STAGE, level, stage } from './layout';
 import { updLooks } from './looks';
 import { updMusic } from './music';
-import { coinUp, updCoin } from './gong';
+import { cardUp, coinUp, updCoin } from './gong';
 import { meetPlaying } from './meet';
-import { offerPlaying, updOffer } from './offer';
+import { listening, offerPlaying, readyOffer, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
 import { updNeeds } from './needs';
-import { updPlayer } from './playerUpdate';
+import { buyHeld, inputVec } from './input';
+import { currentFight } from './fight';
+import { blockCellar } from './cellar';
+import { afterPickUp, afterPutDown, beforeHands, beforePaying, soundPocket, updPlayer } from './playerUpdate';
 import { rainIntensity, updHouse } from './rain';
-import { updRestaurant } from './restaurant';
-import { updRice } from './rice';
-import { updRing } from './ring';
+import { drawRestaurant } from './restaurant';
+import { updCroupier } from './rouletteTable';
+import { drawFarm } from './rice';
+import { drawClub, drawPastClub, drawRing } from './ring';
 import { updRingSound } from './ringSound';
-import { updRunners } from './runner';
-import { current, SEASON_INFO, updSeason } from './season';
+import { drawRunners } from './runner';
+import { current, drawSeason, SEASON_INFO } from './season';
 import { seasonSting } from './sfx';
 import { updShop } from './shop';
+import { simulation } from './simulation';
 import { wayPlaying } from './southDoor';
 import { player } from './player';
 import { updPops } from './pop';
 import { updSpotlight } from './spotlight';
-import { staging, updLadder, updStage } from './stage';
-import { updTutorial } from './tutorial';
+import { staging } from './stage';
+import { drawShow } from './stageScenes';
+import { readyLessons } from './tutorial';
 import { toast } from './ui';
 import { paused } from './uiKit';
-import { updAuto, updStars } from './unlocks';
 import { updBeach } from './beach';
 import { updFloes } from './world';
-
-let time = 0;
+import type { Entity } from './vendor/koota/index';
 
 export function tick(dt: number)
 {
-    // the cooking show at the pot (chanko.ts): everything holds still but the show
-    if (showing())
-    {
-        updShow(dt);
-
-        return;
-    }
-
-    // a dialog of the UI kit over the game, dimming it (uiKit.ts): everything waits for the player
-    if (paused())
+    // a dialog of the UI kit over the game, dimming it (uiKit.ts): everything waits for the player, but the cooking show
+    if (paused() && !showing())
     {
         return;
     }
 
-    time += dt;
     advanceGame(dt);
 }
 
@@ -74,116 +69,141 @@ function advanceGame(dt: number)
     // (the balance sims leave out what only draws, moves or sounds: headless.ts)
     const live = !headless.on;
 
-    const away  = stage.n === CELLAR_STAGE && level.down && !staging();
-    const world = live && !away;
-    advancePlayer();
+    const away      = stage.n === CELLAR_STAGE && level.down && !staging();
+    const world     = live && !away;
+    const crewWorks = world && !held;
 
-    if (!held)
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, reading: cardUp, listening, drawing: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterSeasons, afterShow, afterLessons, afterOffer } });
+
+    function beforePlayer()
     {
-        advanceWork();
-    }
-
-    calm.on = held;
-    finishDeliveries();
-    advanceEnvironment();
-    advanceStage();
-    advanceSound();
-
-    function advancePlayer()
-    {
-        updTills({ dt, away });
-
         if (coin)
         {
             updCoin(dt);
         }
 
-        updPlayer(dt);
-
-        if (world)
+        if (level.down)
         {
-            updFish(dt, time);
-            updHooks(dt);
+            const { rice, fish, mush } = currentFight().lines;
+            blockCellar({ rice: rice.n, fish: fish.n, mush: mush.n });
         }
-
     }
 
-    function advanceWork()
+    function beforeRunners()
     {
-        if (world)
+        if (held)
         {
-            updCasino(dt);
-            updKorki(dt);
-            updHouse(dt);
-            updBeach(dt);
+            return;
         }
 
         if (!away)
         {
-            updAuto(dt);
+            drawHarpoon(dt);
         }
 
         if (world)
         {
-            updChopper(dt);
-            updRunners(dt);
-            updRice(dt);
-            updRestaurant(dt);
-            updNeeds(dt);
-            updGarden(dt);
-        }
-
-        if (stage.n === CELLAR_STAGE)
-        {
-            updRing(dt);
-
-            if (live)
-            {
-                updRingSound(dt);
-            }
-
-            updLadder(dt);
-            updCookButton();
+            drawBlock();
         }
     }
 
-    function finishDeliveries()
+    function afterRunners()
     {
-        if (world)
+        if (crewWorks)
         {
-            COUNTERS.forEach(counter => updCounter(counter, dt));
-            updLeaving(dt);
-            postCustomers(dt);
+            drawRunners(dt);
         }
 
-        updStars();
-        updFlights(dt);
+        if (!held)
+        {
+            workAfterRunners();
+        }
+
+    }
+
+    function afterFlights(_: number, landed: readonly Entity[])
+    {
+        drawGoods(landed);
+        updArcs(dt);
+        soundPocket();
 
         if (live)
         {
             updPops(dt);
             updFx(dt);
         }
-    }
 
-    function advanceEnvironment()
-    {
         if (world)
         {
             updHorizon(dt);
-            updFloes(time, player.g.position);
+            updFloes(simulation.clock.time, player.g.position);
+        }
+    }
+
+    function afterShow()
+    {
+        drawShow();
+        advanceStage();
+    }
+
+    function afterReeling()
+    {
+        if (world)
+        {
+            drawFish(dt);
+            drawHooks(dt);
         }
 
+        if (crewWorks)
+        {
+            updCasino(dt);
+        }
+    }
+
+    function afterCasino()
+    {
+        if (crewWorks)
+        {
+            updCroupier(dt);
+            updKorki(dt);
+            updHouse(dt);
+            updBeach(dt);
+        }
+    }
+
+    function workAfterRunners()
+    {
+        if (world)
+        {
+            drawFarm(dt);
+            drawRestaurant(dt);
+            updNeeds(dt);
+            drawGarden(dt);
+        }
+
+    }
+
+    function afterCustomers()
+    {
+        if (stage.n === CELLAR_STAGE && !held)
+        {
+            updCookButton();
+        }
+
+        if (world)
+        {
+            drawCustomers(dt);
+        }
+    }
+
+    function afterSeasons()
+    {
         if (held)
         {
             return;
         }
 
-        if (updSeason(dt, player.g.position, level.down ? 1 : rainIntensity()) && !level.down)
-        {
-            toast(SEASON_INFO[current()].news, 'season');
-            seasonSting(current());
-        }
+        drawSeason(dt, player.g.position, level.down ? 1 : rainIntensity());
 
         if (world)
         {
@@ -193,8 +213,6 @@ function advanceGame(dt: number)
 
     function advanceStage()
     {
-        updStage(dt);
-
         if (live)
         {
             updSpotlight(dt);
@@ -204,9 +222,12 @@ function advanceGame(dt: number)
 
         if (!held)
         {
-            updTutorial(dt);
+            readyLessons(dt);
         }
+    }
 
+    function afterLessons()
+    {
         if (live)
         {
             updLooks(dt);
@@ -218,19 +239,55 @@ function advanceGame(dt: number)
             updRoof(dt, player.g.position, staging());
         }
 
-        updOffer(dt);
+        readyOffer(dt);
     }
 
-    function advanceSound()
+    function afterOffer()
     {
-        hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
+        updOffer(dt);
+        advanceSound(dt);
+    }
+}
 
-        if (live)
-        {
-            updAudio(dt, player.g.position);
-            updAmbience();
-            updMusic(dt);
-            updRoomTone();
-        }
+simulation.season.watch.turned = () =>
+{
+    if (!level.down)
+    {
+        toast(SEASON_INFO[current()].news, 'season');
+        seasonSting(current());
+    }
+};
+
+function advanceSound(dt: number)
+{
+    hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
+
+    if (!headless.on)
+    {
+        updAudio(dt, player.g.position);
+        updAmbience();
+        updMusic(dt);
+        updRoomTone();
+    }
+}
+
+// The cellar is drawn in three goes, around what the club decides in between.
+const inCellarStage = (draw: (dt: number) => void) => (dt: number) =>
+{
+    if (stage.n === CELLAR_STAGE)
+    {
+        draw(dt);
+    }
+};
+
+const CELLAR_STEPS = { afterCellar: inCellarStage(drawRing), afterTables: inCellarStage(drawClub), afterClub: inCellarStage(finishCellar) };
+
+function finishCellar(dt: number)
+{
+    drawPastClub(dt);
+
+    if (!headless.on)
+    {
+        updRingSound(dt);
     }
 }

@@ -1,15 +1,14 @@
 import { gamePad } from './casinoKit';
+import { canFix, payForFix } from './ecs/clubTables';
+import { simulation } from './simulation';
 import { CY } from './cellar';
-import { BOOTH_PADS, BOOTHS } from './cellarPlan';
-import { CHIP, currentFight, FIX, fixFee, fixOn, keptHome, nextBoss, setFix } from './fight';
+import { BOOTH_PADS, BOOTHS } from './ecs/cellarPlan';
+import { currentFight, FIX, fixFee, fixOn, keptHome, nextBoss } from './fight';
 import { apart, dice } from './kit';
-import { found, level } from './layout';
-import { met } from './meet';
 import { requestSave } from './deviceSave';
 import { coin } from './sfx';
 import { state } from './uiKit';
 import { V } from './util';
-import { wallet } from './wallet';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const panel       = elementById('eddie');
@@ -22,12 +21,7 @@ let cut       = 1;
 const pct     = (factor: number) => `${Math.round(factor * 100)}%`;
 const compute = (value: number) => value.toLocaleString('en-US');
 
-const afford = (color: number) =>
-{
-    const boss = nextBoss();
-
-    return !!boss && wallet.money >= fixFee(boss, color) * CHIP;
-};
+const afford = (color: number) => canFix(simulation.club, color);
 
 const RISK       = ['#139A43', '#6B9E00', '#A66A00', '#E8590C', '#D61F2C'];
 const riskColour = (color: number) => RISK[color - 1];
@@ -120,21 +114,13 @@ export function eddieSays(callback: (text: string) => void)
     say = callback;
 }
 
-export function payEddie(color = cut, rng: () => number = Math.random)
+export function payEddie(color = cut, luck?: () => number)
 {
-    const boss = nextBoss();
-
-    if (!boss || currentFight().rush || fixOn() || !afford(color))
+    if (!payForFix(simulation.club, color, luck))
     {
         return false;
     }
 
-    if (!setFix({ cut: color, caught: rng() < FIX.caught[color - 1] }))
-    {
-        return false;
-    }
-
-    wallet.money -= fixFee(boss, color) * CHIP;
     coin();
     say('Done. We never talked.');
     refresh();
@@ -160,22 +146,18 @@ export const ABOUT = [
     'Caught? No fix, boss fans arrive as usual.',
 ];
 
-const pad = apart(() => gamePad({ at:     BOOTH_PADS.eddie, icon:   '🤝', panel, height: {
-    opened()
-    {
-        refresh();
-    },
-    closed()
-    {},
+const { eddie: seat } = simulation.club.seats;
+
+const pad = apart(() => gamePad({ seat, at:   BOOTH_PADS.eddie, icon: '🤝', panel, game: {
+    opened: refresh,
     greet()
     {},
-    live: () => false,
     say:  text => say(text),
     away: '',
     info: { who: 'Slick Eddie', lines: ABOUT },
 }, view: {
     at: V(BOOTHS.eddie.x + 0.45, CY + 0.95, BOOTHS.eddie.z), from: V(0.8, 0.75, 0.25).normalize(), wide: 1.5, tall: 1.2,
-}, here: () => level.down && found.den && met('eddie') }), dice(0xED1E));
+} }), dice(0xED1E));
 
 pad.enable();
 pad.mark.removeFromParent();
@@ -183,9 +165,9 @@ pad.mark.removeFromParent();
 // What the panel was last drawn for, so it's only redrawn when that changes.
 let drawn = '';
 
-export function updEddie(dt: number)
+export function updEddie()
 {
-    if (!pad.upd(dt))
+    if (!seat.taken)
     {
         drawn = '';
 

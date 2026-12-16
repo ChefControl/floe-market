@@ -3,23 +3,22 @@ import {
     MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2,
     type Material, type Object3D, type Vector3,
 } from 'three';
-import { collideBlackjack, updBlackjack } from './blackjackTable';
-import { updTweens, visits } from './casinoKit';
-import { buildRestroom, collideRestroom, updRestroom } from './casinoRestroom';
+import { updTweens } from './casinoKit';
+import { buildRestroom, updRestroom } from './casinoRestroom';
 import { buildShame, updShame } from './wallOfShame';
 import { course } from './course';
-import { buildSalon, carpet, collideSalon, JACK, oblong, slab, strut, updSalon } from './casinoSalon';
-import { aboard, casinoBoat, DECKS, hullHalf, pushOutOfBox, QUAY, SHIP, UPPER } from './layout';
+import { buildSalon, carpet, JACK, oblong, salonBoxes, slab, strut, updSalon } from './casinoSalon';
+import { casinoBoat, DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
 import { headless } from './headless';
 import { player } from './player';
 import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
-import { collideRoulette, enableRoulette, updRoulette } from './rouletteTable';
+import { enableRoulette } from './rouletteTable';
 import { shipHorn } from './sfx';
-import { collideSlots, updSlots } from './slotMachine';
 import { SPOT, spotlight } from './spotlight';
 import { staging } from './stageView';
-import { FY, V, type XZ } from './util';
+import { FY, V } from './util';
 import { openQuayGap, planks } from './world';
+import { simulation } from './simulation';
 
 const BUILD_QUAY_STEP_COUNT   = 6;
 const RIM_POINTS_STEP_COUNT   = 10;
@@ -546,12 +545,13 @@ function sail(dt: number)
 
 export function enableCasino({ silent = false }: { silent?: boolean } = {}): Object3D[]
 {
-    casinoBoat.open = true;
     openQuayGap();
     const quay     = buildQuay();
     const roulette = enableRoulette();
     gangway = buildGangway();
     ship = buildShip();
+    simulation.obstacles.boxes.salon = salonBoxes();
+    simulation.obstacles.boxes.harbor = [BOOTH, CRATES].map(({ x, z, w, d }) => ({ x, z, hx: w / 2 + 0.3, hz: d / 2 + 0.3 }));
     pieces = [quay, gangway.g, ship.g];
 
     if (silent)
@@ -574,43 +574,10 @@ export function enableCasino({ silent = false }: { silent?: boolean } = {}): Obj
 
     roulette.forEach(group => ship!.g.attach(group));
     sailing = { t: 0, riders: roulette };
+    casinoBoat.docked = false;
     place(0);
 
     return [quay];
-}
-
-// Whether the player was aboard last frame: stepping off starts a new visit, so the games greet them again next time.
-let wasAboard = false;
-
-function updVisit()
-{
-    const on = aboard(player.g.position);
-
-    if (wasAboard && !on)
-    {
-        visits.n++;
-    }
-
-    wasAboard = on;
-}
-
-export function collideCasino(point: XZ)
-{
-    if (!ship)
-    {
-        return;
-    }
-
-    collideRoulette(point);
-    collideBlackjack(point);
-    collideSlots(point);
-    collideSalon(point);
-    collideRestroom(point);
-
-    for (const object of [BOOTH, CRATES])
-    {
-        pushOutOfBox({ point, cx: object.x, cz: object.z, hx: object.w / 2 + 0.3, hz: object.d / 2 + 0.3 });
-    }
 }
 
 export function updCasino(dt: number)
@@ -625,12 +592,8 @@ export function updCasino(dt: number)
         sail(dt);
     }
 
-    updVisit();
     updSalon(dt, player.g.position, staging());
     updRestroom(dt);
     updShame(dt);
     updTweens(dt);
-    updRoulette(dt);
-    updBlackjack(dt);
-    updSlots(dt);
 }

@@ -136,29 +136,29 @@ describe('the crowd', () =>
 
     it('sends a mixed crowd to the counter, the road and the sushi bar', async () =>
     {
-        const game      = await loadGame({ tiles: bought('sushi', 'kiosk'), mods: { crew: 8 } });
-        const { sushi } = game.restaurant;
+        const game                  = await loadGame({ tiles: bought('sushi', 'kiosk'), mods: { crew: 8 } });
+        const { restaurant: floor } = game.simulation;
 
         for (let i = 0; i < 10; i++)
         {
-            sushi.spawnT = 0;
+            floor.spawnT = 0;
             game.run(0.05);
         }
 
-        const { Person, SUITS } = await characters();
-        const { DRESSES }       = await wardrobe();
-        expect(new Set(sushi.diners.map(diner => diner.g.style.woman)).size).toBe(2);
+        const { SUITS }   = await characters();
+        const { DRESSES } = await wardrobe();
+        expect(new Set(floor.diners.map(diner => game.diners.viewOf(diner).g.style.woman)).size).toBe(2);
 
-        for (const diner of sushi.diners)
+        for (const diner of floor.diners)
         {
-            expect(diner.g.style.woman ? DRESSES : SUITS).toContain(colourOf(diner.g, game.render.G.body));
+            expect(game.diners.viewOf(diner).g.style.woman ? DRESSES : SUITS).toContain(colourOf(game.diners.viewOf(diner).g, game.render.G.body));
         }
 
         const { TAKEOUT } = game.counters;
-        game.runUntil(() => TAKEOUT.queue.length > 0, 60);
+        game.runUntil(() => TAKEOUT.trading.queue.length > 0, 60);
         // the driver's mixed from the crowd too (nobody plain is exactly 1 tall)
-        const driver = TAKEOUT.queue[0].g.children.find((object): object is InstanceType<typeof Person> => object instanceof Person)!;
+        const driver = game.counters.viewOf(TAKEOUT.trading.queue[0]).driver!;
         expect(driver.style.height).not.toBe(1);
-        expect(new Set(sushi.diners.map(diner2 => diner2.g.style.skin)).size).toBeGreaterThan(1);
+        expect(new Set(floor.diners.map(diner2 => game.diners.viewOf(diner2).g.style.skin)).size).toBeGreaterThan(1);
     });
 });

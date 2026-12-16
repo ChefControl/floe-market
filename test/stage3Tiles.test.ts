@@ -10,7 +10,7 @@ describe("the cellar's tiles", () =>
         const { g, fight, buy, F } = await ring({ money: 10_000_000 });
         const tile2                = g.unlocks.tiles.find(x => x.id === 'rack')!;
         expect(tile2.cost).toBe(fight.MACH_COST.rice * fight.CHIP);
-        expect(tile2.tip.desc).toContain('(1 of 6) · 🐡 10');
+        expect(g.unlocks.viewOf(tile2).tip.desc).toContain('(1 of 6) · 🐡 10');
         buy('rack');
         expect(F().lines.rice.n).toBe(2);
         expect(tile2.done).toBe(false);
@@ -184,7 +184,7 @@ describe("the cellar's tiles", () =>
 
         expect(F().crew.map(worker => worker.role).sort()).toEqual(['attendant', 'cook', 'picker', 'salter', 'washer']);
         g.placePlayer(0, 0);
-        g.player.g.position.y = (await import('../src/cellar')).CY;
+        g.standing.y = (await import('../src/cellar')).CY;
         const money = g.wallet.money;
         g.run(120, 1 / 30);
         expect(F().stall.length + F().fed.length).toBeGreaterThan(0);
@@ -299,9 +299,9 @@ describe("the cellar's tiles", () =>
     {
         const { g, fight, F, at }   = await ring({ money: 0, ring: { beaten: 2 } });
         const { PILE_AT, pilesNow } = await import('../src/chipPiles');
-        fight.on.earn(12, 'bowls');
-        fight.on.earn(5, 'resto');
-        fight.on.earn(100, 'prize');
+        fight.takeIn(12, 'bowls');
+        fight.takeIn(5, 'resto');
+        fight.takeIn(100, 'prize');
         expect(F().piles).toEqual({ bar: 12, mama: 5 });
         expect(g.wallet.money).toBe(100_000);
         expect(pilesNow().tokens).toEqual({ bar: 6, mama: 3 });
@@ -433,7 +433,7 @@ describe("the cellar's tiles", () =>
         expect(rs.restoShows()!.diners).toBeGreaterThan(0);
         // and a batch for her goes along the line, from the hopper by the pot
         F().quiet = false;
-        fight.on.resto(fight.BATCH, 1);
+        fight.watch.resto!(fight.BATCH, 1);
         g.run(1.5);
         expect(rs.restoShows()!.under).toBeGreaterThan(0);
     }, 30_000);
@@ -464,7 +464,7 @@ describe("the cellar's tiles", () =>
         expect(F().stall.length).toBe(0);
         expect(rk.slideParts.visible).toBe(false);
         expect(table()).toBe(true);
-        fight.buySlide();
+        F().slide = true;
         g.run(0.5);
         expect(F().stall.length).toBeGreaterThan(3);
         // (the line laid, the counter gone; bowls on their way, from the hopper by the pot to the soup square)
@@ -594,12 +594,12 @@ describe("the workshop's crafting bench", () =>
 
         for (let i = 0; i < 60; i++)
         {
-            g.player.g.position.z += 0.05;
+            g.standing.z += 0.05;
             g.run(1 / 60);
         }
 
-        expect(g.player.g.position.z).toBeCloseTo(distance.z0 + 2, 5);
-        expect(g.player.g.position.x).toBeCloseTo(x, 5);
+        expect(g.standing.z).toBeCloseTo(distance.z0 + 2, 5);
+        expect(g.standing.x).toBeCloseTo(x, 5);
         expect($('shop').hidden).toBe(false);
     });
 
@@ -738,7 +738,7 @@ describe("the workshop's crafting bench", () =>
         const sp                                                       = await import('../src/spotlight');
         const { view }                                                 = g.stage;
         g.run(0.5);
-        const near = g.player.g.position.clone();
+        const near = g.standing.clone();
         // laid out from the world's middle (its foot's 30 m over the cellar), and only just starting to pop in
         const group = new Group();
         const mesh  = new Mesh(new BoxGeometry(0.5, 0.5, 0.5), new MeshBasicMaterial());

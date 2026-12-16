@@ -1,5 +1,5 @@
 import { BackSide, BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, TorusGeometry } from 'three';
-import { CASHIER, COUNTER, GONG, HEARTH, POT } from './cellarPlan';
+import { CASHIER, COUNTER, GONG, HEARTH, POT } from './ecs/cellarPlan';
 import { KITCHEN } from './layout';
 import { canvasTex, FONT, G, mat, mesh, MINCHO, rr } from './render';
 import { CELLAR_SCALE_COUNT_3, CELLAR_STEP_COUNT, CELLAR_X_THRESHOLD, CY, IRON, POT_TOP, TOFU_COLOR_VALUE, WOOD, WOOD_DARK, add, box, cellar, glow, later } from './cellarFloor';

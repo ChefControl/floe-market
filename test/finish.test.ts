@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { describe, expect, it, vi } from 'vitest';
 import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
@@ -8,9 +9,9 @@ async function wonBy(count: number)
 {
     const game                               = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
     const [cellar, plan, fight, gong, dohyo] = await Promise.all([
-        import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/dohyo'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), cellarRules(), import('../src/gong'), import('../src/dohyo'),
     ]);
-    game.player.g.position.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
+    game.standing.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
     const compute = () => fight.currentFight();
     expect(fight.ringGong()).toBe(true);
     game.runUntil(() =>
@@ -44,8 +45,8 @@ async function wonBy(count: number)
 async function lostBy(count: number)
 {
     const game                  = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
-    const [cellar, plan, fight] = await Promise.all([import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight')]);
-    game.player.g.position.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
+    const [cellar, plan, fight] = await Promise.all([import('../src/cellar'), import('../src/ecs/cellarPlan'), cellarRules()]);
+    game.standing.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z);
     const compute = () => fight.currentFight();
     expect(fight.ringGong()).toBe(true);
     game.runUntil(() =>

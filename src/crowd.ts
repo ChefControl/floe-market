@@ -1,7 +1,7 @@
 import { CylinderGeometry, Group, MeshLambertMaterial, type Object3D, TorusGeometry } from 'three';
 import { groove } from './band';
 import { CY, parts } from './cellar';
-import { AUDIENCE_CHAIRS, BAR_STOOLS, BOOTH_SEATS, CHAT, DANCERS, STAGE, WAITER_ROUND } from './cellarPlan';
+import { AUDIENCE_CHAIRS, BAR_STOOLS, BOOTH_SEATS, CHAT, DANCERS, STAGE, WAITER_ROUND } from './ecs/cellarPlan';
 import { Hood, settle } from './family';
 import { eye } from './regulars';
 import { G, mesh } from './render';

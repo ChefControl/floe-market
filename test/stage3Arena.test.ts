@@ -1,3 +1,6 @@
+import { cellarRules } from './cellarRules';
+import { CELLAR_STAGE } from '../src/ecs/floorPlan';
+import { reviewMarket, takeIn } from '../src/ecs/takings';
 import { describe, expect, it } from 'vitest';
 import { fillStall, loadGame, overHall, RING_DONE } from './helpers';
 import { $, ring } from './stage3Ring';
@@ -32,7 +35,7 @@ describe('a bout', SLOW, () =>
         g.runUntil(() => F().bout.fed > 0, fight.REACH);
         expect(F().bout.fed).toBeGreaterThan(0);
         // (each one served steps up to a spot at the bar for their bowl, in their own colour, and turns yours there)
-        const { BAR_SPOTS } = await import('../src/cellarPlan');
+        const { BAR_SPOTS } = await import('../src/ecs/cellarPlan');
 
         for (let i = 0; i < 200 && swarm.swarm().ours < mine; i++)
         {
@@ -258,7 +261,7 @@ describe('the swarm and the watch spot', SLOW, () =>
         }
 
         // (sold: it stays out on its counter while its fan walks up)
-        g.runUntil(() => fight.sold.n > 0 && swarm.heading() > 0, 20);
+        g.runUntil(() => fight.counts.sold > 0 && swarm.heading() > 0, 20);
         g.run(1 / 60);
         expect(barShows().waiting).toBeGreaterThan(0);
         expect(barShows().out).toBe(F().stall.length);
@@ -362,31 +365,31 @@ describe('the swarm and the watch spot', SLOW, () =>
 
         for (const [dx, dz] of [[-1, 0], [0, -1], [0, 1]])
         {
-            g.player.g.position.set(BAR_PAD.x, cellar.CY, BAR_PAD.z);
+            g.standing.set(BAR_PAD.x, cellar.CY, BAR_PAD.z);
 
             for (let i = 0; i < 90; i++)
             {
-                g.player.g.position.x += dx * 0.05;
-                g.player.g.position.z += dz * 0.05;
+                g.standing.x += dx * 0.05;
+                g.standing.z += dz * 0.05;
                 g.run(1 / 60);
             }
 
-            const position2 = g.player.g.position;
+            const position2 = g.standing;
             expect(position2.x).toBeGreaterThan(BAR.x0 + BAR.d);
             expect(position2.z).toBeGreaterThan(BAR.z0 + BAR.d);
             expect(position2.z).toBeLessThanOrEqual(g.layout.ARENA.z1 + 1e-6);
         }
 
         // and in from the hearth room through its doorway
-        g.player.g.position.set(g.layout.KITCHEN.x0 + 0.6, cellar.CY, 5.5);
+        g.standing.set(g.layout.KITCHEN.x0 + 0.6, cellar.CY, 5.5);
 
-        for (let i = 0; i < 120 && !plan.inSquare({ x: g.player.g.position.x, z: g.player.g.position.z }); i++)
+        for (let i = 0; i < 120 && !plan.inSquare({ x: g.standing.x, z: g.standing.z }); i++)
         {
-            g.player.g.position.x -= 0.05;
+            g.standing.x -= 0.05;
             g.run(1 / 60);
         }
 
-        expect(plan.inSquare({ x: g.player.g.position.x, z: g.player.g.position.z })).toBe(true);
+        expect(plan.inSquare({ x: g.standing.x, z: g.standing.z })).toBe(true);
         // the crew's way from it to the ring's gong goes back through the hearth room and round by the landing
         const way = cellar.cellarWay(BAR_PAD, plan.GONG_PAD).map(point3 => cellar.roomAt(point3));
         expect(way).toContain('kitchen');
@@ -400,7 +403,7 @@ describe('the swarm and the watch spot', SLOW, () =>
     {
         const { g, cellar, plan } = await ring();
         const { BAR, FLAP }       = plan;
-        const point               = g.player.g.position;
+        const point               = g.standing;
         const z                   = (FLAP.z0 + FLAP.z1) / 2 + 0.1;
         const edge                = BAR.x0 - 0.22;
 
@@ -529,7 +532,7 @@ describe('the swarm and the watch spot', SLOW, () =>
         expect(stage.view.zoom).toBeLessThan(stage.CELLAR_ZOOM);
         // aimed as ever, 0.4 m up: main.ts aims a little over the player's feet, and at the middle of anything else
         const { k, focus } = stage.view;
-        const feet         = g.player.g.position.y;
+        const feet         = g.standing.y;
         expect(feet + (focus.y - feet) * k + 0.4 * (1 - k)).toBeCloseTo(cellar.CY + 0.4, 5);
         // (and the strip along the top, the champion against tonight's local)
         expect($('rush').hidden).toBe(false);
@@ -578,14 +581,14 @@ describe('the buyout, and the front', SLOW, () =>
     {
         const { front } = await ring();
         expect(front.tillShare()).toBe(0);
-        expect(front.toTill([30, 30])).toEqual([]);
+        expect(takeIn(front.front, [30, 30], CELLAR_STAGE)).toEqual([]);
         front.front.mode = 'trickle';
-        expect(front.toTill([30, 30])).toEqual([6, 6]);
+        expect(takeIn(front.front, [30, 30], CELLAR_STAGE)).toEqual([6, 6]);
         front.front.boughtOut = true;
-        expect(front.toTill([30, 30])).toEqual([30, 30]);
+        expect(takeIn(front.front, [30, 30], CELLAR_STAGE)).toEqual([30, 30]);
         const { reviews } = await import('../src/rating');
         const count2      = reviews.length;
-        front.frontReview(1);
+        reviewMarket(reviews, 1, CELLAR_STAGE);
         expect(reviews).toHaveLength(count2);
     });
 
@@ -593,7 +596,7 @@ describe('the buyout, and the front', SLOW, () =>
     {
         const { g } = await ring({ level: 0, plates: 30 });
         g.run(60);
-        expect(g.restaurant.sushi.diners.length).toBeGreaterThan(0);
+        expect(g.simulation.restaurant.diners.length).toBeGreaterThan(0);
         expect(g.restaurant.register.totalCount).toBe(0);
     });
 
@@ -612,11 +615,12 @@ describe("Mr. Fugu's office", SLOW, () =>
     {
         const { g, F, at } = await ring();
         const office       = await import('../src/office');
+        const { DESK_PAD } = await import('../src/ecs/cellarPlan');
         const lines        = office.fuguLines();
         expect(lines[0]).toContain('30% of every bowl');
         expect(lines.join(' ')).toContain('Hakkaku');
         expect(office.fuguSays()).toBe('');
-        at(office.DESK_PAD);
+        at(DESK_PAD);
         g.run(0.2);
         expect(office.fuguSays()).toBe(lines[0]);
         // (his mouth going as he says it, and shut once it's said)
@@ -625,9 +629,9 @@ describe("Mr. Fugu's office", SLOW, () =>
         // standing there, he doesn't repeat himself; off and back on, the next line
         g.run(1);
         expect(office.fuguSays()).toBe(lines[0]);
-        at({ x: office.DESK_PAD.x, z: office.DESK_PAD.z + 2 });
+        at({ x: DESK_PAD.x, z: DESK_PAD.z + 2 });
         g.run(0.2);
-        at(office.DESK_PAD);
+        at(DESK_PAD);
         g.run(0.2);
         expect(office.fuguSays()).toBe(lines[1]);
         // and the bubble goes after a while
@@ -673,7 +677,7 @@ describe('saving the cellar', SLOW, () =>
         expect(fight2.counter).toEqual([false, false, true]);
         expect(fight2.beaten).toBe(2);
         expect(r2.g.player.back.count('fish')).toBe(carried);
-        expect(r2.g.player.back.all().filter(mesh => mesh.userData.kind === 'bowl' && mesh.userData.mush)).toHaveLength(1);
+        expect(r2.g.player.back.all().filter(mesh => mesh.userData.cargo.kind === 'bowl' && mesh.userData.cargo.mush)).toHaveLength(1);
         // the tiles follow: the next rack's price, the washer bought, the grow room found
         expect(r2.g.unlocks.tiles.find(tile => tile.id === 'rack')!.cost).toBe(15_000);
         expect(r2.g.unlocks.tiles.find(tile => tile.id === 'washer')!.done).toBe(true);
@@ -696,7 +700,7 @@ describe('saving the cellar', SLOW, () =>
     it('cleans up a bad cellar in a save, and starts an old design\'s ring over', async () =>
     {
         const game                     = await loadGame();
-        const { fightFrom, LEDGE_CAP } = await import('../src/fight');
+        const { fightFrom, LEDGE_CAP } = await cellarRules();
         const fight2                   = fightFrom({ beaten: 99, tier: -4, lines: { rice: { n: 40, m: [{ items: [5, 'x', -1] }] } }, pantry: { rice: 1e9 }, counter: 'no', hires: { cook: 1, wizard: true } });
         expect(fight2.beaten).toBe(5);
         expect(fight2.tier).toBe(0);

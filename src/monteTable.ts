@@ -1,19 +1,18 @@
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
 import { gamePad, type StakeRules, Stakes } from './casinoKit';
 import { CY, parts } from './cellar';
-import { BOOTH_PADS, BOOTHS, DESKS } from './cellarPlan';
+import { BOOTH_PADS, BOOTHS, DESKS } from './ecs/cellarPlan';
 import { QUEEN } from './family';
-import { CHIP, currentFight } from './fight';
-import { found, level } from './layout';
-import { met } from './meet';
-import { type MonteRound, placesAfter, ROUNDS, START, startRound, SWAPS, WIN } from './monte';
+import { CHIP } from './fight';
+import { dealMonte as deal, endPlaces, limitOf, MONTE_S, pickMonte as pick, roundsLeft as leftAt } from './ecs/clubTables';
+import { type MonteRound, placesAfter, ROUNDS, START, WIN } from './ecs/monte';
+import { simulation } from './simulation';
 import { canvasTex, FONT } from './render';
 import { deal as dealSound, lose, win } from './sfx';
-import { heldStake } from './stake';
 import { popText } from './ui';
 import { state } from './uiKit';
 import { chips, V } from './util';
-import { addMoney, wallet } from './wallet';
+import { wallet } from './wallet';
 
 const EASE_FACTOR_THRESHOLD   = 0.5;
 const DRAW_CARDS_COLUMN_LIMIT = 3;
@@ -25,7 +24,10 @@ const TOP  = { x: tommy2.x, y: CY + tommy2.h + 0.02, z: tommy2.z };
 const GAP  = 0.2;
 const CARD = { w: 0.13, d: 0.19, h: 0.004 };
 
-const time = { gather: 0.4, show: 1.6, flip: 0.25, swapSlow: 0.55, swapFast: 0.16, reveal: 1.4 };
+const { club } = simulation;
+
+// Seconds for a card to be turned over.
+const FLIP = 0.25;
 
 // ---------- the cards ----------
 const back = canvasTex(64, 96, (context, width, height) =>
@@ -90,9 +92,10 @@ function lay({ color: color2, at, lift = 0, up = 0, dz = 0 }: { color: number; a
 }
 
 // ---------- a round in play ----------
-type Phase = 'gather' | 'show' | 'shuffle' | 'pick' | 'reveal';
-interface Play { round: MonteRound; phase: Phase; t: number; dur: number; from: number[]; up: number[] }
-let play: Play | null = null;
+
+// How the cards lay as the round began, for them to be gathered from.
+let from = [0, 1, 2];
+let up   = [0, 0, 0];
 
 let lie   = [0, 1, 2];
 let upNow = [0, 0, 0];
@@ -102,7 +105,7 @@ const clamp01 = (factor: number) => Math.max(0, Math.min(1, factor));
 
 function drawCards()
 {
-    if (!play)
+    if (!club.monte)
     {
         for (let column = 0; column < DRAW_CARDS_COLUMN_LIMIT; column++)
         {
@@ -112,7 +115,7 @@ function drawCards()
         return;
     }
 
-    const play2  = play;
+    const play2  = club.monte;
     const round2 = play2.round;
 
     updateTable();
@@ -121,29 +124,29 @@ function drawCards()
     {
         if (play2.phase === 'gather')
         {
-            const factor = ease(clamp01(play2.t / time.gather));
+            const factor = ease(clamp01(play2.t / MONTE_S.gather));
 
             for (let column2 = 0; column2 < DRAW_CARDS_COLUMN_LIMIT; column2++)
             {
-                lay({ color: column2, at: play2.from[column2] + (column2 - play2.from[column2]) * factor, lift: 0, up: play2.up[column2] * (1 - factor) });
+                lay({ color: column2, at: from[column2] + (column2 - from[column2]) * factor, lift: 0, up: up[column2] * (1 - factor) });
             }
         }
         else if (play2.phase === 'show')
         {
             // the queen turns up, stays up a moment, and goes back down
-            const up = clamp01(play2.t / time.flip) - clamp01((play2.t - (time.show - time.flip)) / time.flip);
+            const turned = clamp01(play2.t / FLIP) - clamp01((play2.t - (MONTE_S.show - FLIP)) / FLIP);
 
             for (let column3 = 0; column3 < DRAW_CARDS_COLUMN_LIMIT; column3++)
             {
-                lay({ color: column3, at: column3, lift: 0, up: column3 === QUEEN_CARD ? up : 0 });
+                lay({ color: column3, at: column3, lift: 0, up: column3 === QUEEN_CARD ? turned : 0 });
             }
         }
         else if (play2.phase === 'shuffle')
         {
             const applyPlay2 = () =>
             {
-                const i               = Math.min(round2.swaps.length - 1, Math.floor(play2.t / play2.dur));
-                const factor2         = ease(clamp01(play2.t / play2.dur - i));
+                const i               = Math.min(round2.swaps.length - 1, Math.floor(play2.t / play2.swap));
+                const factor2         = ease(clamp01(play2.t / play2.swap - i));
                 const at              = placesAfter(round2.swaps, i);
                 const [first, second] = round2.swaps[i];
 
@@ -172,8 +175,8 @@ function drawCards()
             {
                 const mine = at[column5] === round2.picked;
                 // in a reveal, the one you picked turns first, then the other two
-                const up = play2.phase === 'reveal' ? clamp01((play2.t - (mine ? 0 : 0.5)) / time.flip) : 0;
-                lay({ color: column5, at: at[column5], lift: play2.phase === 'pick' ? 0.004 : 0, up });
+                const turned = play2.phase === 'reveal' ? clamp01((play2.t - (mine ? 0 : 0.5)) / FLIP) : 0;
+                lay({ color: column5, at: at[column5], lift: play2.phase === 'pick' ? 0.004 : 0, up: turned });
             }
         }
     }
@@ -193,21 +196,21 @@ const RULES: StakeRules = {
     label:    value2 => `🐡 ${(value2 / CHIP).toLocaleString('en-US')}`,
     hideOver: true,
 };
-const stakes = new Stakes({ el: panel.querySelector<HTMLElement>('.stakes')!, busy: () => !!play, picked: () => refresh(), rules: RULES });
+const stakes = new Stakes({ el: panel.querySelector<HTMLElement>('.stakes')!, busy: () => !!club.monte, picked: () => refresh(), rules: RULES });
 
-const limit = () => heldStake() * CHIP;
+const limit = () => limitOf(club);
 
-export const roundsLeft = () => ROUNDS - (currentFight().den.monte.bout === currentFight().bout.n ? currentFight().den.monte.played : 0);
+export const roundsLeft = () => leftAt(club);
 
 function refresh()
 {
-    stakes.refresh(!!play);
+    stakes.refresh(!!club.monte);
     const left = roundsLeft();
-    state(dealBtn, play || left <= 0 ? 'busy' : stakes.play({ busy: false }));
+    state(dealBtn, club.monte || left <= 0 ? 'busy' : stakes.play({ busy: false }));
 
     const chooseTextContent = (): string | null =>
     {
-        if (play)
+        if (club.monte)
         {
             return 'Watch the lady…';
         }
@@ -221,7 +224,7 @@ function refresh()
     };
 
     dealBtn.textContent = chooseTextContent();
-    picks.hidden = play?.phase !== 'pick';
+    picks.hidden = club.monte?.phase !== 'pick';
 }
 
 function idleLine()
@@ -241,34 +244,15 @@ function idleLine()
     return `${left} round${left === 1 ? '' : 's'} left · limit ${chips({ dollars: limit() })}`;
 }
 
-export function dealMonte(rng: () => number = Math.random)
+export function dealMonte(luck?: () => number)
 {
-    if (play || roundsLeft() <= 0 || !stakes.ok)
+    if (!stakes.ok || !deal(club, stakes.value, luck))
     {
         return false;
     }
 
-    const started = startRound({ stake: stakes.value, cash: wallet.money, limit: limit(), rng });
-
-    if (!started)
-    {
-        return false;
-    }
-
-    wallet.money -= started.moves.take!;
-    const monte2 = currentFight().den.monte;
-
-    if (monte2.bout !== currentFight().bout.n)
-    {
-        monte2.bout = currentFight().bout.n;
-        monte2.played = 0;
-    }
-
-    monte2.played++;
-    const round2 = started.round;
-    play = { round: round2, phase: 'gather', t: 0, dur: time.swapSlow, from: [...lie], up: [...upNow] };
-    // quicker the more swaps he makes: 4 slow ones, 10 in a blur
-    play.dur = time.swapSlow + (time.swapFast - time.swapSlow) * (round2.swaps.length - SWAPS.min) / (SWAPS.max - SWAPS.min);
+    from = [...lie];
+    up = [...upNow];
     dealSound();
     msg.textContent = "Here's the lady…";
     refresh();
@@ -278,26 +262,24 @@ export function dealMonte(rng: () => number = Math.random)
 
 dealBtn.addEventListener('click', () => dealMonte());
 
-export function pickMonte(i: number)
+export const pickMonte = (place: number) => pick(club, place);
+
+club.watch.phase = phase =>
 {
-    if (play?.phase !== 'pick')
+    if (phase === 'shuffle')
     {
-        return false;
+        msg.textContent = 'Watch her now…';
+    }
+    else if (phase === 'pick')
+    {
+        msg.textContent = "Where'd she go? Pick a card.";
     }
 
-    const paid = play.round.pick(i).pay ?? 0;
-
-    if (paid > 0)
+    if (phase === 'pick' || phase === 'reveal')
     {
-        addMoney(paid);
+        refresh();
     }
-
-    play.phase = 'reveal';
-    play.t = 0;
-    refresh();
-
-    return true;
-}
+};
 
 picks.addEventListener('click', event =>
 {
@@ -311,34 +293,43 @@ picks.addEventListener('click', event =>
 
 const PLACE = ['left', 'middle', 'right'];
 
-function done({ walked = false }: { walked?: boolean } = {})
+// Walked off before picking: the queen's turned up for them to see.
+club.watch.over = (round, how) =>
 {
-    const round2 = play!.round;
-    const at     = placesAfter(round2.swaps, round2.swaps.length);
-    lie = at;
-    upNow = walked ? at.map((_, index) => (index === QUEEN_CARD ? 1 : 0)) : [1, 1, 1];
-    play = null;
+    const isWalked = how === 'walked';
+    lie = endPlaces(round);
+    upNow = [1, 1, 1];
 
-    if (walked)
+    if (isWalked)
     {
+        upNow = [0, 0, 0];
+        upNow[QUEEN_CARD] = 1;
         msg.textContent = idleLine();
     }
-    else if (round2.won)
+    else
     {
-        msg.textContent = `Sharp eyes! You win ${chips({ dollars: round2.stake * WIN })}.`;
-        popText(`+${chips({ dollars: round2.stake * WIN })}`, { x: TOP.x, y: TOP.y + 0.6, z: TOP.z });
+        tellResult(round);
+    }
+
+    drawCards();
+    refresh();
+};
+
+function tellResult({ won, stake, queen }: MonteRound)
+{
+    if (won)
+    {
+        msg.textContent = `Sharp eyes! You win ${chips({ dollars: stake * WIN })}.`;
+        popText(`+${chips({ dollars: stake * WIN })}`, { x: TOP.x, y: TOP.y + 0.6, z: TOP.z });
         win();
         say('Sharp eyes, kid.');
     }
     else
     {
-        msg.textContent = `She was on the ${PLACE[round2.queen]}.`;
+        msg.textContent = `She was on the ${PLACE[queen]}.`;
         lose();
         say('Better luck next time.');
     }
-
-    drawCards();
-    refresh();
 }
 
 let say: (text: string) => void = () =>
@@ -355,76 +346,37 @@ export const ABOUT = [
     `${ROUNDS} rounds, then wait for the next fight.`,
 ];
 
-const pad = gamePad({ at:     BOOTH_PADS.tommy, icon:   '🃏', panel, height: {
+const { tommy: seat } = club.seats;
+
+const pad = gamePad({ seat, at:   BOOTH_PADS.tommy, icon: '🃏', panel, game: {
     opened()
     {
         msg.textContent = idleLine();
         drawCards();
         refresh();
     },
-    closed()
-    {
-    // walked off before picking: the stake stays on his table, and the queen's turned up for them to see
-        if (play)
-        {
-            play.round.pick(-1);
-            done({ walked: true });
-        }
-    },
     greet()
     {},
-    live: () => !!play,
     say:  text => say(text),
     away: "Hey! The lady's still on the table.",
     ask:  elementById('monteAsk'),
     info: { who: 'Three-Card Tommy', lines: ABOUT },
 }, view: {
     at: V(TOP.x, TOP.y, TOP.z), from: V(Math.sin(FACE) * 0.75, 0.95, Math.cos(FACE) * 0.75).normalize(), wide: 0.8, tall: 0.55,
-}, here: () => level.down && found.den && met('tommy') });
+} });
 
 pad.enable();
 pad.mark.removeFromParent();
 
-export function updMonte(dt: number)
+export function updMonte()
 {
-    const open = pad.upd(dt);
-
-    if (play)
-    {
-        const play2 = play;
-        play2.t += dt;
-
-        if (play2.phase === 'gather' && play2.t >= time.gather)
-        {
-            play2.phase = 'show';
-            play2.t = 0;
-        }
-        else if (play2.phase === 'show' && play2.t >= time.show)
-        {
-            play2.phase = 'shuffle';
-            play2.t = 0;
-            msg.textContent = 'Watch her now…';
-        }
-        else if (play2.phase === 'shuffle' && play2.t >= play2.dur * play2.round.swaps.length)
-        {
-            play2.phase = 'pick';
-            play2.t = 0;
-            msg.textContent = "Where'd she go? Pick a card.";
-            refresh();
-        }
-        else if (play2.phase === 'reveal' && play2.t >= time.reveal)
-        {
-            done();
-        }
-    }
-
-    if (open || play)
+    if (seat.taken || club.monte)
     {
         drawCards();
     }
 }
 
-export const monteNow = () => (play ? { phase: play.phase, round: play.round } : null);
+export const monteNow = () => (club.monte ? { phase: club.monte.phase, round: club.monte.round } : null);
 
 export const monteMsg = () => msg.textContent ?? '';
 

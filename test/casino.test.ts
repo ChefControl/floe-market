@@ -1,8 +1,10 @@
+import { STALL } from '../src/ecs/yachtPlan';
 import { describe, expect, it, vi } from 'vitest';
-import { rankName, Shoe, type Card, type Suit } from '../src/blackjack';
-import { GRACE } from '../src/casinoKit';
-import { WHEEL } from '../src/roulette';
-import { bought, loadGame, resizeTo } from './helpers';
+import { rankName, Shoe, type Card, type Suit } from '../src/ecs/blackjack';
+import { moveMoney, type Moves } from '../src/ecs/rounds';
+import { GRACE } from '../src/ecs/seats';
+import { WHEEL } from '../src/ecs/roulette';
+import { bought, loadGame, resizeTo, rigLuck, rigNext } from './helpers';
 
 const UPDATE_ALL = true;
 
@@ -39,7 +41,7 @@ describe('the casino boat', () =>
     it('comes with the roulette tile: a quay through a gap in the fence, a gangway aboard and stairs up', async () =>
     {
         const game2                  = await loadGame();
-        const point                  = game2.player.g.position;
+        const point                  = game2.standing;
         const { SHIP, DECKS, UPPER } = game2.layout;
         const { FY }                 = game2.util;
         game2.placePlayer(-12, -5.5);
@@ -74,7 +76,7 @@ describe('the casino boat', () =>
     it('has a ticket booth and crates on the quay that the player walks round', async () =>
     {
         const game2 = await loadGame({ tiles: bought('roulette') });
-        const point = game2.player.g.position;
+        const point = game2.standing;
         game2.placePlayer(-12.6, -4.35);
         game2.run(0.05);
         expect(Math.abs(point.x + 12.6) > 0.9 || Math.abs(point.z + 4.85) > 0.7).toBe(true);
@@ -114,7 +116,7 @@ describe('the casino boat', () =>
     it("doesn't let the player walk through the tables and machines", async () =>
     {
         const game2 = await at('roulette', 0, 'blackjack', 'slots');
-        const point = game2.player.g.position;
+        const point = game2.standing;
         // walking straight at each from its pad, the player stops at its front instead of reaching the back wall
         const { SHIP } = game2.layout;
 
@@ -275,7 +277,7 @@ describe('the casino boat', () =>
         // and everything stays up for the stage-up's show
         game2.placePlayer(game2.layout.GAMES.roulette.x, game2.layout.GAMES.roulette.z);
         game2.run(0.05);
-        salon.updSalon(1, game2.player.g.position, UPDATE_ALL);
+        salon.updSalon(1, game2.standing, UPDATE_ALL);
         expect(salon.salonView().roof).toBe(1);
     });
 
@@ -295,7 +297,7 @@ describe('the casino boat', () =>
     {
         const game2           = await at('roulette', 100);
         const { SHIP, SALON } = game2.layout;
-        const point           = game2.player.g.position;
+        const point           = game2.standing;
         // walking aft from the roulette table's end, the player stops at the stools
         game2.placePlayer(SHIP.x - 5.5, SHIP.z + 0.5);
         game2.run(0.05);
@@ -326,7 +328,7 @@ describe('the casino boat', () =>
         const salon    = await import('../src/casinoSalon');
         const kit      = await import('../src/casinoKit');
         const { SHIP } = game2.layout;
-        const point    = game2.player.g.position;
+        const point    = game2.standing;
         const panel    = document.getElementById('bubbly')!;
         const waiter   = () => salon.salonView().staff[1];
         game2.run(0.5);
@@ -375,9 +377,9 @@ describe('the casino boat', () =>
     {
         const game2     = await at('roulette', 1000);
         const salon     = await import('../src/casinoSalon');
-        const { tipsy } = await import('../src/casinoKit');
+        const { tipsy } = game2.simulation.player;
         const { SHIP }  = game2.layout;
-        const point     = game2.player.g.position;
+        const point     = game2.standing;
         const vector    = salon.salonView().staff[1];
         game2.placePlayer(SHIP.x + vector.x + 0.6, SHIP.z + vector.z - 0.5);
         game2.run(0.2);
@@ -388,11 +390,11 @@ describe('the casino boat', () =>
             game2.run(5.5);
         }
 
-        expect(tipsy.t).toBe(0);
+        expect(tipsy.left).toBe(0);
         expect(document.getElementById('bubblyMsg')!.textContent).toBe('Steady now… 🥂');
         click('#sip');
         game2.run(5.3);
-        expect(tipsy.t).toBeGreaterThan(3);
+        expect(tipsy.left).toBeGreaterThan(3);
         expect(salon.salonView().says).toBe('Hic!');
 
         // holding one way, they weave from side to side: how far their heading swings
@@ -418,7 +420,7 @@ describe('the casino boat', () =>
 
         expect(walk()).toBeGreaterThan(0.8);
         game2.run(5);
-        expect(tipsy.t).toBe(0);
+        expect(tipsy.left).toBe(0);
         expect(walk()).toBeLessThan(0.01);
     });
 
@@ -445,7 +447,7 @@ describe('the casino boat', () =>
         const room            = await import('../src/casinoRestroom');
         const kit             = await import('../src/casinoKit');
         const { SHIP, GAMES } = game2.layout;
-        const point           = game2.player.g.position;
+        const point           = game2.standing;
         const { pad }         = room.restroomView();
 
         const toPad = () =>
@@ -475,7 +477,7 @@ describe('the casino boat', () =>
         expect(kit.atTable()).toBe(true);
         expect(button('#cry').disabled).toBe(true);
         game2.run(1.6);
-        expect(point.x).toBeGreaterThan(SHIP.x + room.STALL.x0);
+        expect(point.x).toBeGreaterThan(SHIP.x + STALL.x0);
         const said = new Set<string>();
 
         for (let i = 0; i < 40; i++)
@@ -508,9 +510,11 @@ describe('the casino boat', () =>
 
     it('counts what the player is down since their last cry, which a win takes back off, and moving cuts a cry short', async () =>
     {
-        const game2             = await at('roulette', 1000);
-        const room              = await import('../src/casinoRestroom');
-        const { losses, tally } = await import('../src/casinoKit');
+        const game2       = await at('roulette', 1000);
+        const room        = await import('../src/casinoRestroom');
+        const { account } = game2.simulation.casino;
+        const { losses }  = account;
+        const tally       = (moves: Moves) => moveMoney(account, { owed: 0 }, moves);
         tally({ take: 100 });
         tally({ pay: 40 });
         expect(losses.down).toBe(60);
@@ -519,7 +523,7 @@ describe('the casino boat', () =>
         expect(losses.down).toBe(0);
         tally({ take: 30 });
         const { SHIP } = game2.layout;
-        const point    = game2.player.g.position;
+        const point    = game2.standing;
         const { pad }  = room.restroomView();
         game2.placePlayer(SHIP.x + pad.x, SHIP.z + pad.z);
         game2.run(0.1);
@@ -545,7 +549,7 @@ describe('the casino boat', () =>
         const room     = await import('../src/casinoRestroom');
         const salon    = await import('../src/casinoSalon');
         const { SHIP } = game2.layout;
-        const point    = game2.player.g.position;
+        const point    = game2.standing;
         const { pad }  = room.restroomView();
         game2.placePlayer(SHIP.x + pad.x, SHIP.z + pad.z);
         game2.run(0.05);
@@ -556,7 +560,7 @@ describe('the casino boat', () =>
             game2.run(1 / 60);
         }
 
-        expect(point.x).toBeLessThan(SHIP.x + room.STALL.x0 - 0.2);
+        expect(point.x).toBeLessThan(SHIP.x + STALL.x0 - 0.2);
         // standing on its pad, the waiter comes along to the end of his beat close by, but only the restroom's panel opens
         game2.placePlayer(SHIP.x + pad.x, SHIP.z + pad.z);
         let closest = Infinity;
@@ -567,7 +571,7 @@ describe('the casino boat', () =>
             const vector = salon.salonView().staff[1];
             closest = Math.min(closest, Math.hypot(SHIP.x + vector.x - point.x, SHIP.z + vector.z - point.z));
             expect(elementById('bubbly').hidden).toBe(true);
-            expect(vector.x).toBeLessThan(room.STALL.x0 - 0.5);
+            expect(vector.x).toBeLessThan(STALL.x0 - 0.5);
         }
 
         expect(closest).toBeLessThan(1.2);
@@ -588,7 +592,7 @@ describe('the casino boat', () =>
         const game2                  = await at('roulette', 100, 'blackjack', 'slots');
         const salon                  = await import('../src/casinoSalon');
         const { SHIP, SALON, GAMES } = game2.layout;
-        const point                  = game2.player.g.position;
+        const point                  = game2.standing;
         // walk in at the door and along the aisle past every pad, with time for the waiter to come and go
         game2.placePlayer(SHIP.x + SALON.x1 - 0.4, SHIP.z);
         game2.run(0.05);
@@ -624,7 +628,7 @@ describe('the casino boat', () =>
     });
 });
 
-const rig = (count: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
+const rig = (count: number) => rigLuck((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
 
 describe('the roulette table', () =>
 {
@@ -969,7 +973,7 @@ describe('the blackjack table', () =>
 
     const cutShoe = (cards: Card[], factor: number) =>
     {
-        const shoe = Shoe.of([...cards].reverse());
+        const shoe = Shoe.of([...cards].reverse(), Math.random);
         shoe.cut(factor);
 
         return shoe.left;
@@ -1472,8 +1476,7 @@ describe('the slot machine', () =>
 
     const rigReels = (...stops: number[]) =>
     {
-        const mock = vi.spyOn(Math, 'random');
-        stops.forEach(stop => mock.mockReturnValueOnce((stop + 0.5) / 20));
+        rigNext(...stops.map(stop => (stop + 0.5) / 20));
     };
 
     it('lists what pays, and opens when the player steps on its pad', async () =>

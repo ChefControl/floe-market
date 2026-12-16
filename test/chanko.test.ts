@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
@@ -9,9 +10,9 @@ async function atPot()
 {
     const game2                               = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } });
     const [plan, cellar, fight, show, render] = await Promise.all([
-        import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/render'),
+        import('../src/ecs/cellarPlan'), import('../src/cellar'), cellarRules(), import('../src/chanko'), import('../src/render'),
     ]);
-    game2.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
+    game2.standing.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
 
     fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 };
     fight.currentFight().cookT = 1e9;
@@ -207,7 +208,7 @@ describe('the cooking show at the pot', () =>
     it('the gong\'s verdict goes by what a cooking bonus could do: maybe if +35% wins, likely lost if only +50% does', async () =>
     {
         await atPot();
-        const [fight, gong] = await Promise.all([import('../src/fight'), import('../src/gong')]);
+        const [fight, gong] = await Promise.all([cellarRules(), import('../src/gong')]);
         // a crowd of 220: 111 beat him (Hakkaku: more than half)
         const boss   = fight.BOSSES[0];
         const apply  = (turned: number) => ({ boss, turned, worst: null, at: 0 });
@@ -504,6 +505,24 @@ describe('the cooking show at the pot', () =>
         stir(4);
         run(4);
         expect(state.streaks.visible).toBe(false);
+    }, 60_000);
+
+    it('left in the middle of the stir, the soup calms down while the camera pulls back', async () =>
+    {
+        const { run, until, open, cut, throwAll, season, stir } = await atPot();
+        const { end2 }                                          = await import('../src/soupSurface');
+        open();
+        cut();
+        throwAll();
+        season();
+        until('Stir');
+        run(0.9);
+        stir(3);
+        const whirl = end2.whirl;
+        expect(whirl).toBeGreaterThan(0.2);
+        elementById('showShut').click();
+        run(0.4);
+        expect(end2.whirl).toBeLessThan(whirl * 0.7);
     }, 60_000);
 
     it('the stir starts with the first press on the soup, not anywhere on the screen', async () =>

@@ -19,7 +19,7 @@ describe('the fertilizer shed', () =>
         const { SHED_AT, shed } = game.shed;
         stand(game, SHED_AT);
         expect(shed.visible).toBe(false);
-        expect(game.player.g.position.z).toBeLessThan(SHED_AT.z - 1); // kept on the path
+        expect(game.standing.z).toBeLessThan(SHED_AT.z - 1); // kept on the path
         expect(elementById('shop').hidden).toBe(true);
         expect(game.shop.buyMod('fertilizer')).toBe(false);
         stand(game, game.shop.SHOPS[1]);
@@ -39,9 +39,9 @@ describe('the fertilizer shed', () =>
         expect([...document.querySelectorAll('.ptr')].map(element => element.textContent)).toContain('🌿');
 
         stand(game, SHED_AT);
-        expect(game.player.g.position.x).toBeCloseTo(SHED_AT.x);
-        expect(game.player.g.position.z).toBeCloseTo(SHED_AT.z);
-        expect(game.player.g.position.y).toBeCloseTo(game.layout.SHED_YARD.y, 2); // up on the deck
+        expect(game.standing.x).toBeCloseTo(SHED_AT.x);
+        expect(game.standing.z).toBeCloseTo(SHED_AT.z);
+        expect(game.standing.y).toBeCloseTo(game.layout.SHED_YARD.y, 2); // up on the deck
         expect(elementById('shop').hidden).toBe(false);
         expect(elementById('shopTitle').textContent).toBe('Fertilizer shed');
         expect(rowsText()).toEqual(['🌿Rice fertilizer · next: CompostRice growth +0% → +50%$200k']);
@@ -80,7 +80,7 @@ describe('the fertilizer shed', () =>
     it('makes the terraces ripen faster, with a sack of each kind in the shed', async () =>
     {
         const game = await loadGame({ tiles: bought('sushi', 'paddy', 'kiosk'), money: 1e9 });
-        const cell = game.rice.field.cells[0];
+        const cell = game.simulation.farm.cells[0];
 
         for (let i = 0; i < 3; i++)
         {

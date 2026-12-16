@@ -1,6 +1,9 @@
+import { CLOSE } from '../src/ecs/closeness';
+import { cellarRules } from './cellarRules';
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/icons/bosses';
 import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET, overHall, type SaveFixture } from './helpers';
+import { clearBelow } from './standing';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI       = [...MARKET, 'sushi', ...FLOE_SUSHI];
@@ -9,9 +12,9 @@ async function ring(save: SaveFixture = {})
 {
     const game                                    = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ...save });
     const [cellar, plan, fight, undertow, office] = await Promise.all([
-        import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/undertow'), import('../src/office'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), cellarRules(), import('../src/undertow'), import('../src/office'),
     ]);
-    const at = (point: { x: number; z: number }) => game.player.g.position.set(point.x, cellar.CY, point.z);
+    const at = (point: { x: number; z: number }) => game.standing.set(point.x, cellar.CY, point.z);
 
     return { g: game, cellar, plan, fight, undertow, office, at, F: () => fight.currentFight() };
 }
@@ -20,16 +23,16 @@ const standable = (game: Awaited<ReturnType<typeof loadGame>>, cellar: typeof im
 {
     const other = { ...point };
     game.layout.keepOnFloor(other, game.layout.walkable());
-    cellar.collideCellar(other);
+    clearBelow(other, { cellar, layout: game.layout });
 
     return Math.hypot(other.x - point.x, other.z - point.z) < 1e-6;
 };
 
 const middle = (radius: { x0: number; x1: number; z0: number; z1: number }) => ({ x: (radius.x0 + radius.x1) / 2, z: (radius.z0 + radius.z1) / 2 });
 
-const doorAt = (plan: typeof import('../src/cellarPlan')) => ({ x: plan.CLUB_DOOR.x, z: (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2 });
-const front  = (plan: typeof import('../src/cellarPlan')) => ({ x: plan.STALLS.x + 0.25, z: doorAt(plan).z });
-const inside = (plan: typeof import('../src/cellarPlan')) => ({ x: plan.STALLS.x - 0.5, z: doorAt(plan).z });
+const doorAt = (plan: typeof import('../src/ecs/cellarPlan')) => ({ x: plan.CLUB_DOOR.x, z: (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2 });
+const front  = (plan: typeof import('../src/ecs/cellarPlan')) => ({ x: plan.STALLS.x + 0.25, z: doorAt(plan).z });
+const inside = (plan: typeof import('../src/ecs/cellarPlan')) => ({ x: plan.STALLS.x - 0.5, z: doorAt(plan).z });
 
 describe('the Undertow', () =>
 {
@@ -67,7 +70,7 @@ describe('the Undertow', () =>
     {
         const { g, plan, fight, cellar, at, F } = await ring({ ring: { beaten: 1, lines: { mush: { n: 1 } } } });
         const southDoor                         = await import('../src/southDoor');
-        const { DESK_PAD }                      = await import('../src/office');
+        const { DESK_PAD }                      = await import('../src/ecs/cellarPlan');
         const { fogLeft }                       = await import('../src/clubFog');
         at(plan.GONG_PAD);
         g.run(0.1);
@@ -141,7 +144,7 @@ describe('the Undertow', () =>
         expect(southDoor.wayState().scene).toBe('door');
         expect(g.player.held).toBe(true);
         g.runUntil(() => southDoor.wayState().says === southDoor.LINES.ask, 4);
-        expect(g.player.g.position.x).toBeLessThan(plan.STALLS.x);
+        expect(g.standing.x).toBeLessThan(plan.STALLS.x);
         g.runUntil(() => southDoor.wayState().says === southDoor.LINES.ok, 3);
         g.runUntil(() => g.layout.found.den, 3);
         expect(F().den.way).toBe(true);
@@ -177,7 +180,6 @@ describe('the Undertow', () =>
     it('the way in: the band through the out-of-order stall, louder nearer it; the first time it opens on the club, its smoke rolls back', async () =>
     {
         const { g, plan, cellar, at, F } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } }, den: { door: false } } });
-        const doorway                    = await import('../src/doorway');
         const southDoor                  = await import('../src/southDoor');
         const { club }                   = await import('../src/noir');
         const { fogLeft }                = await import('../src/clubFog');
@@ -195,7 +197,7 @@ describe('the Undertow', () =>
         expect(club.muffle).toBe(1);
         expect(standable(g, cellar, door)).toBe(false);
         g.run(3);
-        expect(g.stage.view.close).toBeCloseTo(doorway.CLOSE.loo, 2);
+        expect(g.stage.view.close).toBeCloseTo(CLOSE.restroom, 2);
         // till it's open, the club behind it is under a bank of smoke
         expect(fogLeft()).toBe(1);
         // into the stall: a good evening through the slot, and its back swings open, the band coming through clear
@@ -230,14 +232,14 @@ describe('the Undertow', () =>
         // and in the club the camera's in closer than in the rest of the cellar (closer than in the restroom)
         at(middle(layout2.DEN));
         g.run(3);
-        expect(g.stage.view.close).toBeCloseTo(doorway.CLOSE.club, 2);
-        expect(doorway.CLOSE.club).toBeLessThan(doorway.CLOSE.loo);
+        expect(g.stage.view.close).toBeCloseTo(CLOSE.club, 2);
+        expect(CLOSE.club).toBeLessThan(CLOSE.restroom);
         // and the player's stride as much shorter, so the club's as big on foot as it looks
-        expect(g.player.stride).toBeCloseTo(doorway.CLOSE.club, 2);
+        expect(g.simulation.player.stride).toBeCloseTo(CLOSE.club, 2);
         // (back to full out in the cellar)
         at(middle(layout2.ARENA));
         g.run(3);
-        expect(g.player.stride).toBe(1);
+        expect(g.simulation.player.stride).toBe(1);
         // the stall's back shuts behind you, and opens as you come up to it again
         at({ x: layout2.LOO.x1 - 0.3, z: layout2.LOO.z0 + 0.5 });
         g.run(2);
@@ -262,7 +264,7 @@ describe('the Undertow', () =>
     it("leaves no marking of the Family's pads up top, on the world over the cellar", async () =>
     {
         await loadGame({ tiles: bought(...MARKET, 'sushi') });
-        const [{ scene }, { BOOTH_PADS }, { CY }] = await Promise.all([import('../src/render'), import('../src/cellarPlan'), import('../src/cellar')]);
+        const [{ scene }, { BOOTH_PADS }, { CY }] = await Promise.all([import('../src/render'), import('../src/ecs/cellarPlan'), import('../src/cellar')]);
         const { Mesh, Vector3 }                   = await import('three');
 
         const shown = (object: import('three').Object3D) =>
@@ -496,7 +498,7 @@ describe('the Undertow', () =>
         g.play();
         expect(elementById('monte').hidden).toBe(false);
         // his limit's the next boss's stake (Dobu's 🐡 70), and he'll play 3 rounds; the chips over it aren't on his table
-        expect((await import('../src/stake')).heldStake()).toBe(70);
+        expect((await import('../src/loan')).heldStake()).toBe(70);
         expect(monteTable.monteMsg()).toContain('limit 🐡 70');
         expect(monteTable.monteMsg()).toContain('3 rounds left');
         const chip = (i: number) => elementById('monte').querySelector<HTMLButtonElement>(`[data-stake="${i}"]`)!;
@@ -577,7 +579,7 @@ describe('the Undertow', () =>
             const point    = { x: -5.1, z: 12.9 };
             const distance = Math.hypot(1, dz);
             layout2.keepOnFloor(point, layout2.walkable());
-            cellar.collideCellar(point);
+            clearBelow(point, { cellar, layout: layout2 });
             let jump = 0;
 
             for (let i = 0; i < 20; i++)
@@ -586,7 +588,7 @@ describe('the Undertow', () =>
                 point.x -= 0.06 / distance;
                 point.z += 0.06 * dz / distance;
                 layout2.keepOnFloor(point, layout2.walkable());
-                cellar.collideCellar(point);
+                clearBelow(point, { cellar, layout: layout2 });
                 jump = Math.max(jump, Math.hypot(point.x - was.x, point.z - was.z));
             }
 
@@ -627,7 +629,7 @@ describe('the Undertow', () =>
     {
         const { g, plan, at } = await ring({ money: 100 * 1000, ring: { beaten: 2, lines: { mush: { n: 1 } } } });
         const club            = await import('../src/club');
-        const { tipsy }       = await import('../src/casinoKit');
+        const { tipsy }       = g.simulation.player;
         at(plan.DRINK_PAD);
         g.run(0.2);
         expect(elementById('denBar').hidden).toBe(false);
@@ -637,10 +639,10 @@ describe('the Undertow', () =>
         // one at a time
         expect(club.buyDrink('tonic')).toBe(false);
         g.run(2);
-        expect(tipsy.t).toBeGreaterThan(9);
+        expect(tipsy.left).toBeGreaterThan(9);
         expect(club.buyDrink('tonic')).toBe(true);
         g.run(2);
-        expect(tipsy.t).toBe(0);
+        expect(tipsy.left).toBe(0);
         expect(g.wallet.money).toBe(88_000);
         // not without the chips
         g.wallet.money = 1000;
@@ -661,7 +663,7 @@ describe('the Undertow', () =>
         expect(max).toBe(350);
         // ...and held while you're in, whatever happens in the arena meanwhile
         fight.currentFight().beaten++;
-        expect((await import('../src/stake')).stakeNow()).toBe(300);
+        expect(fight.nextBoss()!.stake).toBe(300);
         at(plan.BOOTH_PADS.harry);
         g.run(0.2);
         expect(Lo.maxLoan()).toBe(max);
@@ -685,10 +687,10 @@ describe('the Undertow', () =>
         // he takes three chips in ten of what the stall sells, not of a prize
         const due    = Lo.owed();
         const before = fight.currentFight().piles.bar;
-        fight.on.earn(10, 'bowls');
+        fight.takeIn(10, 'bowls');
         expect(fight.currentFight().piles.bar).toBeCloseTo(before + 7);
         expect(Lo.owed()).toBeCloseTo(due - 3);
-        fight.on.earn(10, 'prize');
+        fight.takeIn(10, 'prize');
         expect(Lo.owed()).toBeCloseTo(due - 3);
         // it's still owed after a reload
         expect(fight.fightFrom(fight.saveFight()).den.loan).toEqual(fight.currentFight().den.loan);
@@ -701,7 +703,7 @@ describe('the Undertow', () =>
         expect(loanDesk.takeLoan(10)).toBe(true);
         const owing = Lo.owed();
         const had   = fight.currentFight().piles.bar;
-        fight.on.earn(100, 'bowls');
+        fight.takeIn(100, 'bowls');
         expect(Lo.owed()).toBe(0);
         expect(fight.currentFight().piles.bar).toBeCloseTo(had + 100 - owing);
     });
@@ -710,7 +712,7 @@ describe('the Undertow', () =>
     {
         const { g, plan, at, F } = await ring({ money: 100 * 1000, ring: { beaten: 2, lines: { mush: { n: 1 } } } });
         const club               = await import('../src/club');
-        const fight              = await import('../src/fight');
+        const fight              = await cellarRules();
         // no pad: his panel opens when you speak to him
         const gusAt = { x: plan.BAR_STOOLS[3].x + 0.5, z: plan.DEN_BAR.front + 1.2 };
         at(gusAt);

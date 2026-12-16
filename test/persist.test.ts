@@ -1,5 +1,6 @@
 // Per-device progress: what's saved, migration, damaged saves, and multiple tabs.
 import { describe, expect, it, vi } from 'vitest';
+import { castLine } from '../src/ecs/fishing';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 const KEY    = 'floe-market-v1';
@@ -28,7 +29,7 @@ describe('saving progress', () =>
         expect(g2.player.back.count('rice')).toBe(2);
         expect(restaurant2.fishTray.items).toHaveLength(3);
         expect(restaurant2.ricePot.items).toHaveLength(2);
-        expect(restaurant2.sushi.slots.filter(Boolean)).toHaveLength(4);
+        expect(restaurant2.beltSlots.filter(slot => slot.totalCount > 0)).toHaveLength(4);
         expect(g2.cashAt({ cash: restaurant2.register })).toBe(30);
         expect(TAKEOUT.stock.items).toHaveLength(2);
         expect(g2.cashAt(TAKEOUT)).toBe(18);
@@ -59,8 +60,8 @@ describe('saving progress', () =>
     {
         const game   = await loadGame({ c1: 2 });
         const { C1 } = game.counters;
-        game.runUntil(() => (C1.queue[0]?.hands.totalCount ?? 0) > 0);
-        const got = C1.queue[0].got;
+        game.runUntil(() => C1.trading.queue[0]?.got > 0);
+        const got = C1.trading.queue[0].got;
         game.unlocks.applyUnlock({ id: 'sushi' });
         game.saveMod.save();
         expect(stored()).toMatchObject({ c1: 0, c1c: 0, fish: 2 - got, cash: got * 4 });
@@ -73,7 +74,7 @@ describe('saving progress', () =>
         game.placePlayer(C1.cashPos.x, C1.cashPos.z);
         game.run(0.05); // bills are flying to the player
         expect(game.wallet.money).toBeLessThan(8);
-        game.fishing.tryCatch(() => game.util.V(-4.5, 1, -5.2), 'turret'); // a fish is being reeled in
+        castLine(game.simulation.fishing, { x: -4.5, z: -5.2 }, 'turret'); // a fish is being reeled in
         game.saveMod.save();
         expect(stored()).toMatchObject({ money: 8, pile: 3 });
     });
@@ -91,15 +92,15 @@ describe('saving progress', () =>
 
         expect(await after({ tiles: bought('sushi', 'runner'), pile: 3 }, game => game.runner.runners[0].back.items.length === 3)).toMatchObject({ pile: 3 });
         expect(await after({ tiles: bought('sushi', 'paddy', 'porter'), field: 2 }, game => game.rice.ricePorter()!.back.items.length === 2)).toMatchObject({ field: 2 });
-        expect(await after({ tiles: bought('sushi'), fish: 1, rice: 1 }, game => game.restaurant.sushi.chefs[0].state === 'slice')).toMatchObject({ fish: 1, rice: 1 });
-        expect(await after({ tiles: bought('sushi', 'kiosk'), boxes: 5 }, game => (game.counters.TAKEOUT.queue[0]?.hands.totalCount ?? 0) > 0)).toMatchObject({ boxes: 5 });
+        expect(await after({ tiles: bought('sushi'), fish: 1, rice: 1 }, game => game.simulation.restaurant.chefs[0].state === 'slice')).toMatchObject({ fish: 1, rice: 1 });
+        expect(await after({ tiles: bought('sushi', 'kiosk'), boxes: 5 }, game => game.counters.TAKEOUT.trading.queue[0]?.got > 0)).toMatchObject({ boxes: 5 });
     }, 30_000); // 13.7 s of 15 on CI under coverage
 
     it("loses nothing mid-meal: diners' plates and unpaid bills are saved", async () =>
     {
-        const game      = await loadGame({ tiles: bought('sushi'), plates: 16 });
-        const { sushi } = game.restaurant;
-        game.runUntil(() => sushi.diners.some(diner => diner.bill.length > 0 && diner.plate), 60);
+        const game                  = await loadGame({ tiles: bought('sushi'), plates: 16 });
+        const { restaurant: floor } = game.simulation;
+        game.runUntil(() => floor.diners.some(diner => diner.bill.length > 0 && diner.state === 'eat'), 60);
         game.saveMod.save();
         const scale = stored();
         expect(scale.plates + scale.cash / 300).toBe(16);
@@ -107,9 +108,9 @@ describe('saving progress', () =>
 
     it('turns plates that no longer fit on the belt back into fish and rice', async () =>
     {
-        const game                         = await loadGame({ tiles: bought('sushi'), plates: 32 });
-        const { sushi, fishTray, ricePot } = game.restaurant;
-        expect(sushi.slots.every(Boolean)).toBe(true);
+        const game                  = await loadGame({ tiles: bought('sushi'), plates: 32 });
+        const { fishTray, ricePot } = game.restaurant;
+        expect(game.restaurant.beltSlots.every(slot => slot.totalCount > 0)).toBe(true);
         expect([fishTray.totalCount, ricePot.totalCount]).toEqual([2, 2]);
     });
 
@@ -229,7 +230,7 @@ describe('loading', () =>
         const game = await loadGame(JSON.stringify({ v: 3, money: 5, c1: 4, c1c: 8, k: 2, tiles: [...bought(...MARKET, 'sushi')] }));
         expect(game.wallet.money).toBe(5);
         expect(game.layout.stage.n).toBe(2);
-        expect(game.restaurant.sushi.built).toBe(true);
+        expect(game.simulation.restaurant.open).toBe(true);
         expect(game.restaurant.fishTray.items).toHaveLength(6);
         expect(game.cashAt({ cash: game.restaurant.register })).toBe(8);
         expect(game.counters.C1.enabled).toBe(false);

@@ -5,9 +5,11 @@ import { camera, canvasTex, FONT, mesh, rr } from './render';
 import { besideView, tableRoom, topOfView } from './ui';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
-import { CHIPS, CHIP_STACK_KINDS_LENGTH, EASE_IN_OUT_FACTOR_THRESHOLD, SETTLE_TWEENS_STEP_COUNT, SIDE_STEP_COUNT, TABLE_VIEW_SEAT_K_THRESHOLD, casinoStakesState, type Seat } from './casinoStakes';
+import { easeOut } from './ecs/ease';
+import { CHIPS } from './ecs/yachtPlan';
+import { CHIP_STACK_KINDS_LENGTH, SETTLE_TWEENS_STEP_COUNT, SIDE_STEP_COUNT, TABLE_VIEW_SEAT_K_THRESHOLD, casinoStakesState, type TableView } from './casinoStakes';
 
-export { visits, losses, tally, type Seat, GRACE, gamePad, CHIPS, type StakeRules, HOLD, holdTip, forgetHold, Stakes, takeSeat, leaveSeat } from './casinoStakes';
+export { visits, losses, type TableView, gamePad, type StakeRules, HOLD, holdTip, forgetHold, Stakes, takeSeat, leaveSeat } from './casinoStakes';
 
 export const greeting = (start: string) => wallet.money > 0 ? start : 'Come back with some cash to play';
 // ---------- speech bubbles ----------
@@ -109,17 +111,14 @@ export function speaker(on: Object3D, y: number, near = 0.35)
 }
 
 // ---------- the camera at the table ----------
-export type Seated = Seat & { panel: HTMLElement };
+export type Seated = TableView & { panel: HTMLElement };
 let lastSeat: Seated | null = null;
 let seatK                   = 0;
 let seatD                   = 3;
 let room                    = 0;
 let roomFor                 = '';
 const out                   = { k: 0, eye: new Vector3(), at: new Vector3() };
-export const tipsy          = { t: 0, clock: 0 };
-// How tipsy, 0 to 1: full until the last second, then wearing off.
-export const tipsyK  = () => Math.min(1, tipsy.t);
-export const atTable = () => casinoStakesState.seated !== null;
+export const atTable        = () => casinoStakesState.seated !== null;
 
 export function tableView(dt: number)
 {
@@ -191,9 +190,6 @@ export function tween(dur: number, step: (factor: number) => void, done?: () => 
     step(0);
     tweens.push({ t: 0, dur, step, done });
 }
-
-export const easeOut   = (factor: number) => 1 - Math.pow(1 - factor, 3);
-export const easeInOut = (factor: number) => factor < EASE_IN_OUT_FACTOR_THRESHOLD ? 4 * factor * factor * factor : 1 - Math.pow(-2 * factor + 2, 3) / 2;
 
 export function slide({ object, to, dur, lift = 0.05, done }: { object: Object3D; to: Vector3; dur: number; lift?: number; done?: () => void })
 {

@@ -42,12 +42,12 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
 
         const restaurant2 = game.restaurant;
         const { runners } = game.runner;
-        const point       = game.player.g.position;
+        const point       = game.standing;
         const per         = new Map<number, Minute>();
 
         const onTick = (time: number) =>
         {
-            if (!restaurant2.sushi.built)
+            if (!game.simulation.restaurant.open)
             {
                 return;
             }
@@ -56,11 +56,11 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
             const x     = per.get(model) ?? { n: 0, rice: 0, seats: 0, chef: 0, hands: 0, runN: 0, runIdle: 0, waiting: 0 };
             per.set(model, x);
             x.n++;
-            const waiting = restaurant2.sushi.diners.filter(diner2 => diner2.state === 'wait').length;
-            const idle    = restaurant2.sushi.chefs.some(chef2 => chef2.state === 'idle');
+            const waiting = game.simulation.restaurant.diners.filter(diner2 => diner2.state === 'wait').length;
+            const idle    = game.simulation.restaurant.chefs.some(chef2 => chef2.state === 'idle');
             x.waiting += waiting;
 
-            if (idle && waiting && restaurant2.ricePot.totalCount === 0 && restaurant2.sushi.portions <= 0)
+            if (idle && waiting && restaurant2.ricePot.totalCount === 0 && game.simulation.restaurant.portions <= 0)
             {
                 x.rice++;
             }
@@ -70,7 +70,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
                 x.chef++;
             }
 
-            if (restaurant2.sushi.seats.every(seat => seat.diner))
+            if (game.simulation.restaurant.seats.every(seat => seat.diner))
             {
                 x.seats++;
             }
@@ -84,7 +84,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
             {
                 x.runN++;
 
-                if ((runner2.state === 'unload' && !restaurant2.fishTray.hasRoom()) || (runner2.state === 'load' && runner2.wait > 0.5))
+                if ((runner2.job.state === 'unload' && !restaurant2.fishTray.hasRoom()) || (runner2.job.state === 'load' && runner2.job.wait > 0.5))
                 {
                     x.runIdle++;
                 }

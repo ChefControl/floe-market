@@ -1,41 +1,66 @@
-import { Person, type Walker } from './characters';
+// Draws the player, and keeps what their hands are up to. Where they are is decided in src/ecs/player.ts.
+import { Person } from './characters';
+import { hopTo, turnBetween } from './ecs/player';
 import { Holder, carrySlot } from './holder';
 import { scene } from './render';
-import type { Tile } from './unlocks';
-import { FY, type XZ } from './util';
+import { simulation } from './simulation';
+import { V, type XZ } from './util';
 
-export interface Player extends Walker {
-    g:      Person;
-    back:   Holder;
-    // cooldowns (seconds)
-    tPick:  number;
-    tDrop:  number;
-    tCash:  number;
-    tCatch: number;
-    tPay:   number;
+const walker = simulation.player;
+const person = new Person(0xFF6B4A);
 
-    onTile: Tile | null;
+export const player = {
+    g:    person,
+    back: new Holder(i => carrySlot(person, walker.h, i), simulation.hands.arms),
 
-    booped: { x0: number; z0: number; x1: number; z1: number; t: number } | null;
+    get h()
+    {
+        return walker.h;
+    },
 
-    held: boolean;
+    get speed()
+    {
+        return walker.speed;
+    },
 
-    stride: number;
-}
+    get moving()
+    {
+        return walker.moving;
+    },
 
-export const player: Player = {
-    g:      new Person(0xFF6B4A), h:      0, speed:  4.2, moving: false,
-    tPick:  0, tDrop:  0, tCash:  0, tCatch: 0, tPay:   0,
-    onTile: null, booped: null, held:   false, stride: 1,
-    back:   new Holder(i => carrySlot(player, i), 6),
+    get hopping()
+    {
+        return walker.hop !== null;
+    },
+
+    get held()
+    {
+        return walker.holds.size > 0;
+    },
 };
-player.g.position.set(-1.5, FY, -2.0);
-scene.add(player.g);
 
-export const BOOP_SECS = 0.5;
-
-export function boop(to: XZ)
+// Puts them straight down somewhere, facing the same way unless told otherwise.
+export function placePlayer({ x, y = walker.y, z, h: heading = walker.h }: XZ & { y?: number; h?: number })
 {
-    const point = player.g.position;
-    player.booped = { x0: point.x, z0: point.z, x1: to.x, z1: to.z, t: 0 };
+    Object.assign(walker, { x, y, z, h: heading });
+    drawPlayer();
 }
+
+// Eases them round to a heading, the short way.
+export function turnPlayer({ to, rate }: { to: number; rate: number }, dt: number)
+{
+    walker.h += turnBetween(walker.h, to) * Math.min(1, dt * rate);
+}
+
+export function drawPlayer()
+{
+    person.position.set(walker.x, walker.y, walker.z);
+}
+
+export const boop = (to: XZ) => hopTo(walker, to);
+
+drawPlayer();
+scene.add(person);
+
+// Where bills fly to.
+new Holder(() => V(walker.x, walker.y + 0.75, walker.z), simulation.hands.pocket);
