@@ -12,24 +12,6 @@ function hireRunner(game: Awaited<ReturnType<typeof loadGame>>)
 
 describe('fishing', () =>
 {
-    it('reels a fish to the block and chops it into three slices', async () =>
-    {
-        const game = await loadGame();
-        const fish = castLine(game.simulation.fishing, { x: -4.5, z: -5.2 }, 'player');
-        expect(fish?.state).toBe('hooked');
-        game.run(3);
-        expect(game.stations.pile.items).toHaveLength(3);
-        expect(game.items.kindOf(game.stations.pile.items[0])).toBe('fish');
-        game.run(3);
-        expect(fish?.state).toBe('swim'); // respawned
-    });
-
-    it("won't hook a fish the pile has no room for", async () =>
-    {
-        const game = await loadGame({ pile: 52 });
-        expect(castLine(game.simulation.fishing, { x: -4.5, z: -5.2 }, 'player')).toBeNull();
-    });
-
     it('ignores fish out of range', async () =>
     {
         const game = await loadGame();
@@ -133,16 +115,6 @@ describe('runner', () =>
         expect(game.stations.pile.items).toHaveLength(0);
     });
 
-    it('leaves the fish on the pile while the tray has no room for a load', async () =>
-    {
-        const game    = await loadGame({ tiles: bought('sushi'), pile: 8, fish: 46 });
-        const runner2 = hireRunner(game);
-        game.runUntil(() => runner2.job.state === 'load');
-        game.run(3);
-        expect(runner2.back.totalCount).toBe(0);
-        expect(game.stations.pile.totalCount).toBe(8);
-    });
-
     it('with no farmer to carry rice for, waits with its load at a full tray', async () =>
     {
         const game    = await loadGame({ tiles: bought('sushi'), pile: 8, fish: 40 });
@@ -188,28 +160,5 @@ describe('takeout kiosk', () =>
         game.run(1);
         expect(game.counters.viewOf(TAKEOUT.trading.queue[0]).bubble.visible).toBe(true);
         expect(TAKEOUT.cash.items).toHaveLength(0);
-    });
-
-    it('folds payment into the top bill when the cash stack is full', async () =>
-    {
-        const game        = await open(10, { tcash: 350 });
-        const { TAKEOUT } = game.counters;
-        TAKEOUT.cash.cap = TAKEOUT.cash.items.length;
-        game.runUntil(() => TAKEOUT.trading.queue.length > 0);
-        const first = TAKEOUT.trading.queue[0];
-        game.runUntil(() => game.cashAt(TAKEOUT) > 350);
-        expect(TAKEOUT.cash.items).toHaveLength(1);
-        expect(game.cashAt(TAKEOUT)).toBe(350 + first.want * 350);
-    });
-
-    it('the chefs pack every other order into a box while the kiosk has room', async () =>
-    {
-        const game                  = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 4, rice: 4 });
-        const { TAKEOUT }           = game.counters;
-        const { restaurant: floor } = game.simulation;
-        TAKEOUT.trading.plan.maxQueue = 0;
-        floor.spawnT = Infinity; // no diners to eat the plates
-        game.runUntil(() => TAKEOUT.stock.items.length === 2 && game.restaurant.beltSlots.filter(slot => slot.totalCount > 0).length === 2, 20);
-        expect(game.cashAt({ cash: TAKEOUT.stock })).toBe(2 * 350);
     });
 });

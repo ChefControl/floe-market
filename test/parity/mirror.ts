@@ -46,7 +46,16 @@ const used  = new Set<string>();
 // Commands that no player gave: an animation, a timer or a frame did.
 export const unaskedCommands = () => noted.unasked;
 
-export const unusedCommands = () => Object.values(COMMANDS).flat().filter(command => !used.has(command));
+// Given by the scenes at the tables, on the yacht and on the beach. The ones in the restaurant's and the cellar's scenes give all the others.
+export const AT_SEA = [
+    'answerDealer', 'buyGlass', 'cutShoe', 'dealHand', 'double', 'hit', 'hitBall', 'leaveRally', 'pullLever', 'putCoinAway', 'spinWheel', 'split', 'stand',
+    'startCry', 'startRally', 'throwAway',
+];
+
+export const BELOW = Object.values(COMMANDS).flat().filter(command => !AT_SEA.includes(command));
+
+// The ones of these that no scene in this file gave.
+export const unusedOf = (commands: string[]) => commands.filter(command => !used.has(command));
 
 // Before the game is loaded, so the drawing gets the noted ones.
 export function noteCommands()

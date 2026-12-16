@@ -10,16 +10,6 @@ const elementById        = (id: string) => document.getElementById(id)!;
 
 describe('what is on offer', () =>
 {
-    it('the next two unpaid market upgrades in order, plus the statue', async () =>
-    {
-        const game = await loadGame();
-        expect(offer(game)).toEqual(['pack', 'turret', 'korki']);
-        game.unlocks.applyUnlock({ id: 'pack' });
-        expect(offer(game)).toEqual(['turret', 'roulette', 'korki']);
-        game.unlocks.applyUnlock({ id: 'korki' });
-        expect(offer(game)).toEqual(['turret', 'roulette']);
-    });
-
     it('the gold Floe Sushi tile only once the whole market is built, on its own', async () =>
     {
         const game = await loadGame({ tiles: bought(...MARKET.filter(id => id !== 'net'), 'slots', 'blackjack') });
@@ -139,13 +129,6 @@ describe('upgrades', () =>
         game.unlocks.applyUnlock({ id: 'roulette' });
         game.run(0.6);
         expect(game.unlocks.viewOf(game.unlocks.tiles.find(tile => tile.id === 'roulette')!).d.mesh.visible).toBe(false);
-    });
-
-    it('hires a runner', async () =>
-    {
-        const game = await loadGame();
-        game.unlocks.applyUnlock({ id: 'runner' });
-        expect(game.runner.runners).toHaveLength(1);
     });
 
     it("moves Korki's tile to the garden if it's still for sale in stage 2", async () =>

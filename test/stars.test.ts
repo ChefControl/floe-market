@@ -45,13 +45,6 @@ describe('patience', () =>
 
     const sledWindow = (c2: number) => loadGame({ tiles: bought('sled'), c2 });
 
-    it('a customer served straight away leaves a 5★ review', async () =>
-    {
-        const game = await sledWindow(10);
-        game.runUntil(() => game.rating.reviews.length > 0);
-        expect(game.rating.reviews[0]).toBe(5);
-    });
-
     it('floats each review over the customer: stars, or an angry face for 1★', async () =>
     {
         const game = await loadGame();

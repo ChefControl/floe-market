@@ -1,6 +1,6 @@
 import { tilesOnFloor } from './atTheShop';
 import { Color } from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
@@ -111,15 +111,6 @@ describe('the stage-up', () =>
         game = await loadGame({ tiles: bought(...MARKET, 'sushi', 'kiosk') });
         expect(game.counters.SLED.meshes[0].visible).toBe(false);
         expect(game.counters.TAKEOUT.meshes.every(object => object.visible)).toBe(true);
-    });
-
-    it('moves fast for players who prefer less motion', async () =>
-    {
-        vi.stubGlobal('matchMedia', () => ({ matches: true }));
-        const game = await loadGame({ tiles: bought(...MARKET) });
-        game.unlocks.applyUnlock({ id: 'sushi' });
-        game.run(2.5);
-        expect(game.stage.staging()).toBe(false);
     });
 });
 

@@ -88,6 +88,16 @@ it('with the belt full a chef holds the plate, until the garden wants it', () =>
     expect([chef.state, total(restaurant.pass), restaurant.diners[0].coming]).toEqual(['idle', 1, 1]);
 });
 
+it('a box and a plate take turns from the start, while the kiosk wants boxes', () =>
+{
+    const { kiosk } = restaurant;
+    kiosk.till.open = true;
+    kiosk.spawnT = kiosk.passT = Infinity;
+    stockUp(4, 2);
+    run(20);
+    expect([total(kiosk.stock), platesOn(restaurant.belt)]).toEqual([2, 2]);
+});
+
 it('packs every other one as a box while the kiosk wants them, at the prices of the moment', () =>
 {
     const { kiosk } = restaurant;
