@@ -1,3 +1,4 @@
+import { setFix } from '../src/ecs/rush';
 import { CLOSE } from '../src/ecs/closeness';
 import { cellarRules } from './cellarRules';
 import { describe, expect, it } from 'vitest';
@@ -847,9 +848,8 @@ describe('the Undertow', () =>
     it("rung with a fix on, Eddie's coin is tossed, and the world waits on it till it's tapped away; then the boss walks in", async () =>
     {
         const { g, plan, fight, at, F } = await ring({ money: 5000 * 1000, ring: { beaten: 2, lines: { mush: { n: 1 } } } });
-        const eddie2                    = await import('../src/eddie');
         const gong                      = await import('../src/gong');
-        expect(eddie2.payEddie(3, () => 0.99)).toBe(true);
+        expect(setFix(F(), { cut: 3, caught: false })).toBe(true);
         at(plan.GONG_PAD);
         g.run(0.2);
         const time = F().t;
@@ -881,7 +881,7 @@ describe('the Undertow', () =>
         expect(elementById('rush').hidden).toBe(false);
         // caught, the next time: frowning Eddie, and he brings them all
         g.runUntil(() => !F().rush, 120);
-        expect(eddie2.payEddie(2, () => 0.01)).toBe(true);
+        expect(setFix(F(), { cut: 2, caught: true })).toBe(true);
         expect(gong.ring()).toBe(true);
         expect(elementById('coin').className).toBe('caught');
         g.run(6);
@@ -897,10 +897,9 @@ describe('the Undertow', () =>
     it("if the papers get Eddie's fix, the boss brings them all, and the player's own fans stay away for a bout or more", async () =>
     {
         const { g, plan, fight, at, F } = await ring({ money: 5000 * 1000, ring: { beaten: 2, lines: { mush: { n: 1 } } } });
-        const eddie2                    = await import('../src/eddie');
         at(plan.BOOTH_PADS.eddie);
         g.run(0.2);
-        expect(eddie2.payEddie(4, () => 0.2)).toBe(true); // (under 50%: caught)
+        expect(setFix(F(), { cut: 4, caught: true })).toBe(true); // (under 50%: caught)
         const fans = fight.crowdNow();
         expect(fight.ringGong()).toBe(true);
         expect(F().rush).toMatchObject({ n: 498, kept: 0, fix: { cut: 4, caught: true } });

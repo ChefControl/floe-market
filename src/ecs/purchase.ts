@@ -1,4 +1,5 @@
 // Buying: paying for what lies underfoot or stands on a menu, and what each upgrade does to the game.
+import { shopUnder } from './shopPlan';
 import { blackjackBoxes, harborBoxes, rouletteBoxes, salonBoxes, slotBoxes } from './salonPlan';
 import { moor, setSail } from './casinoBoat';
 import type { Cellar } from './cellar';
@@ -7,7 +8,7 @@ import { addMachine, upgradeLine } from './cellarKitchen';
 import type { Role } from './cellarNumbers';
 import type { Ing } from './cellarPlan';
 import { addSeats } from './diners';
-import { nextCost, priced, boostOf, type ModId } from './economy';
+import { MOD, nextCost, priced, boostOf, type ModId } from './economy';
 import { hireFarmer, plantTerrace } from './farm';
 import { setUpHarpoon, setUpNet } from './fishing';
 import { payPart, restHands, waitToPay, type Price } from './hands';
@@ -189,7 +190,7 @@ export function buyFromMenu(parts: Parts, upgrade: Upgrade)
 {
     const { wallet, upgrades } = parts;
 
-    if (!upgrade.menu || upgrade.done || !isOffered(upgrades, upgrade) || wallet.money < upgrade.cost)
+    if (!upgrade.menu || shopUnder(parts)?.stage !== upgrade.stage || upgrade.done || !isOffered(upgrades, upgrade) || wallet.money < upgrade.cost)
     {
         return false;
     }
@@ -200,13 +201,21 @@ export function buyFromMenu(parts: Parts, upgrade: Upgrade)
     return true;
 }
 
+function isSoldHere(parts: Parts, id: ModId)
+{
+    const { stage, shed = false } = MOD[id];
+    const shop                    = shopUnder(parts);
+
+    return !!shop && shop.stage === stage && shop.shed === shed;
+}
+
 // One more level of something sold at the upgrade squares.
 export function buyLevel(parts: Parts, id: ModId)
 {
     const { wallet, mods, upgrades } = parts;
     const cost                       = nextCost(mods, id);
 
-    if (cost === null || wallet.money < cost || !isModOffered(upgrades, id) || !isModOpen(upgrades, mods, id))
+    if (cost === null || !isSoldHere(parts, id) || wallet.money < cost || !isModOffered(upgrades, id) || !isModOpen(upgrades, mods, id))
     {
         return false;
     }

@@ -1,22 +1,11 @@
+import type { ShopSquare } from './ecs/shopPlan';
 import { isModOffered } from './ecs/upgrades';
 import { simulation } from './simulation';
-import { BENCH_PAD } from './ecs/cellarPlan';
-import { MARKET_SQUARE, SUSHI_SQUARE } from './ecs/marketPlan';
 
 import { type ModId } from './economy';
 
-import { type StageN } from './layout';
-
-export const SHOPS = [MARKET_SQUARE, SUSHI_SQUARE, { x: BENCH_PAD.x, z: BENCH_PAD.z }];
-
-export interface Square {
-    x:     number;
-    z:     number;
-    stage: StageN;
-
+export interface Square extends ShopSquare {
     title: string;
-    // The fertilizer shed's square, which sells only what's bought there (and the upgrade squares, everything else).
-    shed:  boolean;
 
     bench?: boolean;
 

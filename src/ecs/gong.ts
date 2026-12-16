@@ -3,6 +3,7 @@ import { canRing, ringGong } from './bout';
 import type { Cellar } from './cellar';
 import { GONG, GONG_PAD } from './cellarPlan';
 import { easeOut } from './ease';
+import { CELLAR_STAGE } from './floorPlan';
 import type { Player } from './player';
 import { fixOn } from './rush';
 
@@ -40,10 +41,13 @@ export interface Ringing {
     player: Player;
 }
 
+export const isAtGong = ({ places: { stage, level }, player: { x, z } }: Cellar) =>
+    stage.n === CELLAR_STAGE && level.down && (x - GONG_PAD.x) ** 2 + (z - GONG_PAD.z) ** 2 < GONG_PAD.r ** 2;
+
 // True if there was anybody to call in. A player who prefers less motion sees the coin land at once.
 export function strikeGong({ gong, cellar, player }: Ringing, { isHurried }: { isHurried: boolean })
 {
-    if (!canRing(cellar.fight))
+    if (!isAtGong(cellar) || !canRing(cellar.fight))
     {
         return false;
     }
@@ -65,13 +69,6 @@ export function strikeGong({ gong, cellar, player }: Ringing, { isHurried }: { i
 
 function knockBack(gong: Gong, player: Player)
 {
-    const isOnPad = (player.x - GONG_PAD.x) ** 2 + (player.z - GONG_PAD.z) ** 2 < GONG_PAD.r ** 2;
-
-    if (!isOnPad)
-    {
-        return;
-    }
-
     const distance = Math.hypot(player.x - GONG.x, player.z - GONG.z) || 1;
     gong.knock = { x: (player.x - GONG.x) / distance, z: (player.z - GONG.z) / distance, t: 0, gone: 0 };
     player.h = Math.atan2(-gong.knock.x, -gong.knock.z);

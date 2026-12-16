@@ -55,7 +55,7 @@ export function openShow(cooking: Cooking)
 {
     const { cellar: { fight }, luck } = cooking;
 
-    if (cooking.show || !canShow(fight))
+    if (cooking.show || !isAtPot(cooking) || !canShow(fight))
     {
         return false;
     }

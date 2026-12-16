@@ -1,5 +1,6 @@
+import { isAtGong } from './ecs/gong';
 import { cellar, CY } from './cellar';
-import { GONG, GONG_PAD } from './ecs/cellarPlan';
+import { GONG } from './ecs/cellarPlan';
 import { putResultAway } from './ecs/resultCard';
 import { bossOf, BOSSES, finish, FINISH, push, type Rush, SLAM, slamDown, slamLanded, slamOn, strength, toBeat } from './fight';
 import { isTouch } from './hint';
@@ -8,7 +9,7 @@ import { CELLAR_STAGE, level, stage } from './layout';
 import { chime, fanfare, levelUp, sceneIn, shoveSound, slowSound, swooshSound, throwSound } from './sfx';
 import { simulation } from './simulation';
 import { view } from './stageView';
-import { GONG_DY_LIMIT, UPD_GONG_SINCE_THRESHOLD, WATCHING_WATCH_THRESHOLD, amount, bannerEl, elementById, gongStrokeState, on, panel, updStroke, waves } from './gongStroke';
+import { GONG_DY_LIMIT, UPD_GONG_SINCE_THRESHOLD, WATCHING_WATCH_THRESHOLD, amount, bannerEl, elementById, gongStrokeState, panel, updStroke, waves } from './gongStroke';
 
 export { fit, type Verdict, VERDICT, verdict } from './gongStroke';
 import { card, gongCardState, lossReason, render, renderBout, ring, updWatch, updWatchGo } from './gongCard';
@@ -373,7 +374,7 @@ waves.forEach(([mesh2], i) =>
 
 export function updGong(dt: number)
 {
-    const atGong = on(GONG_PAD) && stage.n === CELLAR_STAGE;
+    const atGong = isAtGong(under);
 
     if (atGong !== !panel.hidden)
     {

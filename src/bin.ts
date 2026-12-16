@@ -1,6 +1,6 @@
 import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, TorusGeometry } from 'three';
 import { cellar } from './cellar';
-import { BIN_SPOTS, binNear, throwAway, type BinSpot } from './ecs/bins';
+import { BIN_SPOTS, binNear, binToUse, throwAway, type BinSpot } from './ecs/bins';
 import { reach } from './ecs/hands';
 import { isTouch } from './hint';
 import { fly, keepModel } from './holder';
@@ -115,9 +115,16 @@ function binHere()
 
 export const mayPick = ({ inside }: { inside: boolean }) => reach(simulation.hands, inside);
 
-export function toss(second: Bin)
+export function toss()
 {
-    const { x, y, z } = second.spot;
+    const spot = binToUse(simulation);
+
+    if (!spot)
+    {
+        return;
+    }
+
+    const { x, y, z } = spot;
     const thrown      = simulation.hands.arms.landed.slice().reverse();
 
     for (const [i, goods] of thrown.entries())
@@ -126,15 +133,10 @@ export function toss(second: Bin)
         fly({ object: mesh2, toFn: () => V(x, y + 0.8, z), dur: 0.28 + i * 0.015, arc: 0.5, done: () => scene.remove(mesh2) });
     }
 
-    if (!thrown.length)
-    {
-        return;
-    }
-
-    throwAway(simulation.hands);
+    throwAway(simulation);
     player.back.layout(player.h);
-    second.hold = 0.7;
-    clunk(second.spot);
+    BINS[BIN_SPOTS.indexOf(spot)].hold = 0.7;
+    clunk(spot);
 }
 
 const TIP: TipContent = { name: 'Bin', desc: isTouch() ? "Tap Toss to throw away what you're carrying" : "Press E to throw away what you're carrying" };
@@ -147,12 +149,7 @@ const touch = isTouch();
 btn.addEventListener('pointerdown', event =>
 {
     event.preventDefault();
-    const second = binHere();
-
-    if (second)
-    {
-        toss(second);
-    }
+    toss();
 });
 btn.addEventListener('contextmenu', event => event.preventDefault());
 let wasE = false;
@@ -175,7 +172,7 @@ export function updBins(dt: number)
 
     if (enabled && !wasE && at && full)
     {
-        toss(at);
+        toss();
     }
 
     wasE = enabled;

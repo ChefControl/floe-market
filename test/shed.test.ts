@@ -1,3 +1,4 @@
+import { buyMod } from './atTheShop';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame } from './helpers';
 
@@ -21,7 +22,7 @@ describe('the fertilizer shed', () =>
         expect(shed.visible).toBe(false);
         expect(game.standing.z).toBeLessThan(SHED_AT.z - 1); // kept on the path
         expect(elementById('shop').hidden).toBe(true);
-        expect(game.shop.buyMod('fertilizer')).toBe(false);
+        expect(buyMod(game, 'fertilizer')).toBe(false);
         stand(game, game.shop.SHOPS[1]);
         expect(rowsText().some(label => label.includes('fertilizer'))).toBe(false); // not on the upgrade square either
     });
@@ -84,10 +85,10 @@ describe('the fertilizer shed', () =>
 
         for (let i = 0; i < 3; i++)
         {
-            expect(game.shop.buyMod('fertilizer')).toBe(true);
+            expect(buyMod(game, 'fertilizer')).toBe(true);
         }
 
-        expect(game.shop.buyMod('fertilizer')).toBe(false); // three kinds, then it's fully upgraded
+        expect(buyMod(game, 'fertilizer')).toBe(false); // three kinds, then it's fully upgraded
         expect(elementById('toast').textContent).toBe('Rice fertilizer: Spring minerals');
         cell.grow = 0;
         game.run(1);
@@ -98,8 +99,8 @@ describe('the fertilizer shed', () =>
     it('is still open after a reload, with its fertilizer and sacks, and in the modifier overview', async () =>
     {
         const g1 = await loadGame({ tiles: bought('sushi', 'paddy', 'kiosk'), money: 1e9 });
-        g1.shop.buyMod('fertilizer');
-        g1.shop.buyMod('fertilizer');
+        buyMod(g1, 'fertilizer');
+        buyMod(g1, 'fertilizer');
         const game = await loadGame(localStorage.getItem('floe-market-v1')!);
         game.run(0.05);
         expect(game.shed.shed.visible).toBe(true);

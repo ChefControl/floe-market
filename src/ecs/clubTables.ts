@@ -1,6 +1,6 @@
 // The club's tables: Tommy's card game, Harry's desk, Eddie's room and the bar. Everything there is paid for in chips.
 import { nextBoss, type Cellar } from './cellar';
-import { BOOTH_PADS, DRINK_PAD, type Booth } from './cellarPlan';
+import { BOOTH_PADS, DRINK_PAD, GUS, type Booth } from './cellarPlan';
 import { CHIP } from './cellarNumbers';
 import { inUndertow } from './floorPlan';
 import { holdStake, stakeOf, type Desk, type Stake } from './loan';
@@ -11,6 +11,7 @@ import { FIX, fixFee, fixOn, setFix } from './rush';
 import { newSeat, updSeat, type Seat } from './seats';
 
 const BAR_REACH = 0.6;
+const BY_GUS    = 1.2;
 const DRUNK_S   = 1.6;
 const TIPSY_S   = 12;
 
@@ -47,7 +48,7 @@ export interface ClubTables {
     watch:    TableWatch;
 }
 
-export const deskOf = ({ stake, cellar: { fight, wallet } }: ClubTables): Desk => ({ stake, fight, wallet });
+export const deskOf = ({ stake, cellar: { fight, wallet }, seats: { harry } }: ClubTables): Desk => ({ stake, fight, wallet, isThere: harry.taken });
 
 export function newClubTables(cellar: Cellar, luck: Luck): ClubTables
 {
@@ -119,7 +120,7 @@ function noteStake(tables: ClubTables)
 export function dealMonte(tables: ClubTables, stake: number, luck = tables.luck)
 {
     const { fight: { den: { monte }, bout }, wallet } = tables.cellar;
-    const started                                     = tables.monte || roundsLeft(tables) <= 0 ? null : startRound({ stake, cash: wallet.money, limit: limitOf(tables), luck });
+    const started                                     = !tables.seats.tommy.taken || tables.monte || roundsLeft(tables) <= 0 ? null : startRound({ stake, cash: wallet.money, limit: limitOf(tables), luck });
 
     if (!started)
     {
@@ -233,7 +234,7 @@ export function payForFix(tables: ClubTables, cut: number, luck = tables.luck)
     const { fight, wallet } = tables.cellar;
     const boss              = nextBoss(fight);
 
-    if (!boss || fight.rush || fixOn(fight) || !canFix(tables, cut) || !setFix(fight, { cut, caught: luck() < FIX.caught[cut - 1] }))
+    if (!boss || !tables.seats.eddie.taken || fight.rush || fixOn(fight) || !canFix(tables, cut) || !setFix(fight, { cut, caught: luck() < FIX.caught[cut - 1] }))
     {
         return false;
     }
@@ -250,7 +251,7 @@ export function orderDrink(tables: ClubTables, drink: Drink)
 {
     const { cost } = DRINKS[drink];
 
-    if (tables.pour || !canAfford(tables, cost))
+    if (tables.pour || !tables.seats.bar.taken || !canAfford(tables, cost))
     {
         return false;
     }
@@ -261,9 +262,11 @@ export function orderDrink(tables: ClubTables, drink: Drink)
     return true;
 }
 
+const isByGus = ({ cellar: { player, places } }: ClubTables) => places.level.down && Math.hypot(player.x - GUS.x, player.z - GUS.z) < BY_GUS;
+
 export function treatGus(tables: ClubTables)
 {
-    if (!canAfford(tables, GUS_DRINK))
+    if (!isByGus(tables) || !canAfford(tables, GUS_DRINK))
     {
         return false;
     }

@@ -1,4 +1,5 @@
-export { SHOPS, atSquare, modOffered } from './shopState';
+export { SHOPS } from './ecs/shopPlan';
+export { atSquare, modOffered } from './shopState';
 import { type Square, shop, modOffered } from './shopState';
 import { modCost, MODS, mods, type ModId } from './economy';
 import { buyHeld } from './input';

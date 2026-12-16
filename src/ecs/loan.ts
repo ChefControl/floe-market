@@ -22,7 +22,8 @@ export function holdStake(stake: Stake, fight: Fight)
     return stake.held;
 }
 
-export interface Desk { stake: Stake; fight: Fight; wallet: Wallet }
+// `isThere` is whether the player's at it.
+export interface Desk { stake: Stake; fight: Fight; wallet: Wallet; isThere: boolean }
 
 export const stakeOf = ({ stake, fight }: Desk) => stake.held ?? holdStake(stake, fight);
 export const maxLoan = (desk: Desk) => Math.max(LOAN_FLOOR, Math.floor(STAKES * stakeOf(desk) / LOAN_STEP) * LOAN_STEP);
@@ -34,7 +35,7 @@ export function borrow(desk: Desk, chips: number)
     const { loan } = desk.fight.den;
     const lent     = Math.round(chips);
 
-    if (loan.owed > 0 || chips < LOAN_FLOOR || chips > maxLoan(desk))
+    if (!desk.isThere || loan.owed > 0 || chips < LOAN_FLOOR || chips > maxLoan(desk))
     {
         return 0;
     }
@@ -49,11 +50,11 @@ export function borrow(desk: Desk, chips: number)
 export const canRepay = ({ fight: { den: { loan } }, wallet }: Desk) => wallet.money >= loan.owed * CHIP - PENNY;
 
 // All of it at once. Says how much was paid.
-export function repay({ fight: { den: { loan } }, wallet }: Desk)
+export function repay({ fight: { den: { loan } }, wallet, isThere }: Desk)
 {
     const paid = loan.owed;
 
-    if (paid <= 0 || wallet.money / CHIP < paid)
+    if (!isThere || paid <= 0 || wallet.money / CHIP < paid)
     {
         return 0;
     }

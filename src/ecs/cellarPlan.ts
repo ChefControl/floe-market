@@ -181,6 +181,8 @@ export const BARMAN  = { x: (DEN_BAR.x0 + DEN_BAR.x1) / 2 + 0.3, z: DEN.z0 + 0.3
 
 export const BAR_STOOLS: Spot[] = [-1.45, -0.9, 0.85, -2.6, 1.35, 1.95].map(dx => ({ x: BARMAN.x + dx, z: DEN_BAR.front + 0.45 }));
 
+export const GUS = BAR_STOOLS[3];
+
 export const DRINK_PAD = pad(BARMAN.x, DEN_BAR.front + 0.95, 0.4);
 
 export const WALL_BOOTHS = [

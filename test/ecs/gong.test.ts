@@ -110,9 +110,14 @@ describe('the bins', () =>
         const { hands } = game;
         addGoods(hands.arms, { kind: 'fish' });
         addGoods(hands.arms, { kind: 'rice' });
-        throwAway(hands);
+        throwAway(game);
+        expect(hands.arms.landed.length).toBe(2); // nowhere near one
+        const [bin] = BIN_SPOTS;
+        Object.assign(game.player, { x: bin.x, z: bin.z });
+        throwAway(game);
         expect(hands.arms.landed.length).toBe(0);
         expect(hands.tossed).toBe(true);
+        Object.assign(game.player, { x: 0, z: 0 });
         run(0.1);
         expect(hands.tossed).toBe(false);
     });
