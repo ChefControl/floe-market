@@ -1,7 +1,7 @@
 // Draws stacks of goods (fish, rice, boxes, bills), and whatever flies in an arc.
 import type { Mesh, Object3D, Vector3 } from 'three';
 import { addGoods, Cargo, clearLanded, Flight, flyingGoods, In, landedIn, lastIn, removeGoods, roomIn, stockOf, tossIn, total, totalOf, type CargoData, type Kind } from './ecs/goods';
-import { cargoOf } from './cargo';
+import { cargoOf, labelCargo } from './cargo';
 import { scene } from './render';
 import { simulation } from './simulation';
 import { fwd, V } from './util';
@@ -282,7 +282,8 @@ export function showStocked(make: (cargo: CargoData) => Mesh)
         {
             if (!models.has(goods))
             {
-                const mesh = make(goods.get(Cargo)!);
+                const cargo = goods.get(Cargo)!;
+                const mesh  = labelCargo(make(cargo), cargo);
                 mesh.position.copy(slot(i));
                 models.set(goods, mesh);
                 scene.add(mesh);

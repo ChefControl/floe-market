@@ -7,7 +7,7 @@ import { showChef } from './chefs';
 import { showSled, showTakeout } from './counters';
 import { MAX_MACHINES } from './ecs/cellarPlan';
 import { buyFromMenu as buyFrom, give } from './ecs/purchase';
-import { openByRating, upgradeOf } from './ecs/upgrades';
+import { upgradeOf } from './ecs/upgrades';
 import { currentFight, HIRES, type Role } from './fight';
 import { showBuilt, type Built } from './ring';
 import { showHarpoon } from './fishing';
@@ -165,7 +165,6 @@ upgrades.watch.rated = () => tiles.forEach(refreshTip);
 
 export const applyUnlock = ({ id, silent = false }: { id: UnlockId; silent?: boolean }) => give(simulation, upgradeOf(upgrades, id), { silent });
 export const buyFromMenu = (tile: Tile) => buyFrom(simulation, tile);
-export const updStars    = (how?: How) => openByRating(upgrades, how);
 
 const ROLES: string[] = Object.keys(HIRES);
 const BETTER_LINES    = { steam: 'rice', smoke: 'fish', shelves: 'mush' } as const;

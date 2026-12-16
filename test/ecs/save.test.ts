@@ -82,6 +82,35 @@ describe('a save, in the simulation alone', () =>
         game.stop();
     });
 
+    it('makes sense of tiles out of order, twice over, or without the ones they need', () =>
+    {
+        const tiles = [{ id: 'dohyo', done: true }, { id: 'net', done: true, paid: 1e12 }, { id: 'pack', paid: 5 }, { id: 'pack', done: true }, { id: 'chef', done: true }, { id: 'sushi', done: true }];
+        const game  = load({ v: 7, money: 1e12, cash: -5, plates: 1e9, rice: '7', tiles });
+        const saved = savedBy(game);
+        expect(saved.cash).toBe(0);
+        expect(saved.money + saved.till!).toBe(1e12);
+        const again = load(saved);
+        expect(withPractice(savedBy(again))).toEqual(withPractice(saved));
+        game.stop();
+        again.stop();
+    });
+
+    it('saves what is in the air and in their hands, half way through a busy day', () =>
+    {
+        const game = load(OLD_SAVES['in the middle of the market']);
+
+        for (let i = 0; i < PLAYED; i++)
+        {
+            game.tick(TICK, IDLE);
+            const saved = savedBy(game);
+            const again = load(saved);
+            expect(savedBy(again)).toMatchObject({ money: saved.money, pile: saved.pile, c1: saved.c1, c2: saved.c2, back: saved.back });
+            again.stop();
+        }
+
+        game.stop();
+    });
+
     it('refuses what was never a save', () =>
     {
         for (const raw of [null, [], 'a word', 12])

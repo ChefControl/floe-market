@@ -1,5 +1,6 @@
 // The stall on the yacht, where a player who's lost at the games can go and cry it out.
 import type { Casino } from './casino';
+import { isSeated } from './yachtSeats';
 import { blend, easeInOut, easeOut, within } from './ease';
 import { SHIP, UPPER } from './floorPlan';
 import type { Spot } from './marketPlan';
@@ -70,10 +71,10 @@ export function runRestroom({ casino, obstacles }: Yacht, steer: () => Spot | nu
     }
 }
 
-function isCardOpen({ restroom, champagne, places, player, roulette, blackjack, slots }: Casino)
+function isCardOpen(casino: Casino)
 {
-    const isSeated = roulette.seat.taken || blackjack.seat.taken || slots.seat.taken || !!champagne.glass;
-    const wanted   = isByTheStall(places, player) && !isSeated;
+    const { restroom, places, player } = casino;
+    const wanted                       = isByTheStall(places, player) && !isSeated(casino);
 
     return restroom.watch.card?.(wanted) ?? wanted;
 }
