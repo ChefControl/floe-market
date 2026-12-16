@@ -8,7 +8,7 @@ let game: Game;
 
 beforeEach(() =>
 {
-    game = createGame();
+    game = createGame(() => 0.5);
 });
 
 afterEach(() => game.stop());
@@ -83,7 +83,7 @@ describe('games', () =>
 {
     it("don't share anything", () =>
     {
-        const other = createGame();
+        const other = createGame(() => 0.5);
         add(game.stores.pile);
         tossIn({ world: other.world, stock: other.stores.counter, cargo: { kind: 'rice' }, toss: TOSS });
         fly(1);
@@ -97,7 +97,7 @@ describe('games', () =>
     {
         for (let i = 0; i < 1000; i++)
         {
-            const other = createGame();
+            const other = createGame(() => 0.5);
             addGoods({ world: other.world, stock: other.stores.pile, cargo: { kind: 'fish' } });
             expect(total(other.stores.pile)).toBe(1);
             other.stop();

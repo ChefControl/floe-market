@@ -34,23 +34,24 @@ describe('fillet counter', () =>
     {
         const game   = await loadGame({ c1: 10 });
         const { C1 } = game.counters;
-        game.runUntil(() => C1.queue.length > 0);
-        const first = C1.queue[0];
+        game.runUntil(() => C1.trading.queue.length > 0);
+        const first = C1.trading.queue[0];
+        const view  = game.counters.viewOf(first);
         game.runUntil(() => C1.cash.items.length >= first.want);
         expect(first.got).toBe(first.want);
         expect(game.cashAt(C1)).toBe(first.want * C1.price);
-        expect(first.bubble.visible).toBe(false);
-        game.runUntil(() => first.g.parent === null);
-        expect(first.hands.items).toHaveLength(0);
+        expect(view.bubble.visible).toBe(false);
+        game.runUntil(() => view.g.parent === null);
+        expect(view.hands.items).toHaveLength(0);
     });
 
     it('keeps a customer waiting with an order bubble when out of stock', async () =>
     {
         const game   = await loadGame();
         const { C1 } = game.counters;
-        game.runUntil(() => C1.queue[0]?.arrived === true);
+        game.runUntil(() => C1.trading.queue[0]?.arrived === true);
         game.run(1);
-        expect(C1.queue[0].bubble.visible).toBe(true);
+        expect(game.counters.viewOf(C1.trading.queue[0]).bubble.visible).toBe(true);
         expect(C1.cash.items).toHaveLength(0);
     });
 });
@@ -61,8 +62,8 @@ describe('sled window', () =>
     {
         const game     = await loadGame({ tiles: bought('sled'), c2: 12 });
         const { SLED } = game.counters;
-        game.runUntil(() => SLED.queue.length > 0);
-        const sled = SLED.queue[0];
+        game.runUntil(() => SLED.trading.queue.length > 0);
+        const sled = SLED.trading.queue[0];
         game.runUntil(() => SLED.cash.items.length >= sled.want);
         expect(game.cashAt(SLED)).toBe(sled.want * 6);
         game.placePlayer(SLED.cashPos.x, SLED.cashPos.z);
@@ -160,22 +161,23 @@ describe('takeout kiosk', () =>
         const game        = await open(10);
         const { TAKEOUT } = game.counters;
         game.restaurant.sushi.spawnT = Infinity;
-        game.runUntil(() => TAKEOUT.queue.length > 0);
-        const sled = TAKEOUT.queue[0];
+        game.runUntil(() => TAKEOUT.trading.queue.length > 0);
+        const sled     = TAKEOUT.trading.queue[0];
+        const sledView = game.counters.viewOf(sled);
         game.runUntil(() => TAKEOUT.cash.items.length >= sled.want);
         expect(game.cashAt(TAKEOUT)).toBe(sled.want * TAKEOUT.price);
-        expect(sled.bubble.visible).toBe(false);
-        game.runUntil(() => sled.g.parent === null);
-        expect(sled.hands.items).toHaveLength(0);
+        expect(sledView.bubble.visible).toBe(false);
+        game.runUntil(() => sledView.g.parent === null);
+        expect(sledView.hands.items).toHaveLength(0);
     });
 
     it('keeps a snowmobile waiting with an order bubble when out of boxes', async () =>
     {
         const game        = await open(0);
         const { TAKEOUT } = game.counters;
-        game.runUntil(() => TAKEOUT.queue[0]?.arrived === true);
+        game.runUntil(() => TAKEOUT.trading.queue[0]?.arrived === true);
         game.run(1);
-        expect(TAKEOUT.queue[0].bubble.visible).toBe(true);
+        expect(game.counters.viewOf(TAKEOUT.trading.queue[0]).bubble.visible).toBe(true);
         expect(TAKEOUT.cash.items).toHaveLength(0);
     });
 
@@ -184,8 +186,8 @@ describe('takeout kiosk', () =>
         const game        = await open(10, { tcash: 350 });
         const { TAKEOUT } = game.counters;
         TAKEOUT.cash.cap = TAKEOUT.cash.items.length;
-        game.runUntil(() => TAKEOUT.queue.length > 0);
-        const first = TAKEOUT.queue[0];
+        game.runUntil(() => TAKEOUT.trading.queue.length > 0);
+        const first = TAKEOUT.trading.queue[0];
         game.runUntil(() => game.cashAt(TAKEOUT) > 350);
         expect(TAKEOUT.cash.items).toHaveLength(1);
         expect(game.cashAt(TAKEOUT)).toBe(350 + first.want * 350);
@@ -196,7 +198,7 @@ describe('takeout kiosk', () =>
         const game        = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 4, rice: 4 });
         const { TAKEOUT } = game.counters;
         const { sushi }   = game.restaurant;
-        TAKEOUT.maxQ = 0;
+        TAKEOUT.trading.plan.maxQueue = 0;
         sushi.spawnT = Infinity; // no diners to eat the plates
         game.runUntil(() => TAKEOUT.stock.items.length === 2 && sushi.slots.filter(Boolean).length === 2, 20);
         expect(game.cashAt({ cash: TAKEOUT.stock })).toBe(2 * 350);

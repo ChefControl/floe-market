@@ -1,6 +1,6 @@
 // Draws stacks of goods (fish, rice, boxes, bills), and whatever flies in an arc.
 import type { Mesh, Object3D, Vector3 } from 'three';
-import { addGoods, Cargo, clearLanded, Flight, flyingGoods, In, landedIn, lastIn, removeGoods, retireStock, roomIn, stockOf, tossIn, total, totalOf, type Kind } from './ecs/goods';
+import { addGoods, Cargo, clearLanded, Flight, flyingGoods, In, landedIn, lastIn, removeGoods, roomIn, stockOf, tossIn, total, totalOf, type Kind } from './ecs/goods';
 import { cargoOf } from './cargo';
 import { scene } from './render';
 import { simulation } from './simulation';
@@ -231,10 +231,10 @@ export class Holder
         clearLanded(this.stock);
     }
 
-    retire()
+    // The simulation is done with this stock.
+    forget()
     {
-        retireStock(this.stock);
-        this.landed.length = 0;
+        this.refresh();
         views.delete(this.stock);
     }
 

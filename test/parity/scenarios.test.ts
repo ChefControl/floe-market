@@ -31,7 +31,7 @@ async function play(scenario: Scenario)
 
     if (scenario.quietFor)
     {
-        game.counters.C1.spawnT = game.restaurant.sushi.spawnT = scenario.quietFor;
+        game.counters.C1.trading.spawnT = game.restaurant.sushi.spawnT = scenario.quietFor;
     }
 
     if (scenario.holdBuy)

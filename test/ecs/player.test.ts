@@ -14,7 +14,7 @@ let player: Player;
 
 beforeEach(() =>
 {
-    game = createGame();
+    game = createGame(() => 0.5);
     ({ player } = game);
 });
 
@@ -24,7 +24,7 @@ function run(seconds: number, steer: { x: number; z: number } | null = null)
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { steer: () => steer, crewWorks: true, market: () => NO_CREW });
+        game.tick(TICK, { steer: () => steer, upstairs: true, away: false, calm: false, market: () => NO_CREW });
     }
 }
 

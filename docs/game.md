@@ -329,7 +329,7 @@ Each deploy removes the last one's files, and GitHub Pages lets browsers keep th
 
 [Vitest](https://vitest.dev/) in jsdom. `test/setup.ts` stubs the two things jsdom lacks (the WebGL renderer and 2D canvas drawing) and seeds `Math.random`; everything else, three.js included, runs for real. `loadGame()` in `test/helpers.ts` loads a fresh copy of the whole game, optionally from a save, and steps it with `tick()`, so most tests read as "set up a situation, run a few seconds, check the outcome".
 
-`test/parity` replays ten short scenarios and two long games played by the bot, and compares every tick with a recording of how the game played before: goods, money, crew, customers, kitchen, crops, the cellar and the save. Use it when moving code that should change nothing. A failure names the tick where the two part, and shows both states soon after. Looks and sounds aren't compared. Numbers are compared to a millionth, because computers disagree about the last digits. Luck starts only once the game has loaded, because moving code between files changes the order of the random numbers drawn while loading.
+`test/parity` replays ten short scenarios and two long games played by the bot, and compares every tick with a recording of how the game played before: goods, money, crew, customers, kitchen, crops, the cellar and the save. Use it when moving code that should change nothing. A failure names the tick where the two part, and shows both states soon after. Looks and sounds aren't compared. Numbers are compared to a millionth, because computers disagree about the last digits. The ids three.js gives its objects have luck of their own, so making fewer objects changes nothing. Luck starts only once the game has loaded, because moving code between files changes the order of the random numbers drawn while loading.
 
 `test/ecs` tests the simulation by itself, and plays one delivery in plain Node and in the browser's game side by side.
 
@@ -342,7 +342,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/main.ts` | Entry point: boot, restart button, camera and render loop; takes the loading screen away on the first frame |
 | `src/levelCull.ts` | Leaves the world up top out of each frame's render while the player's down in the cellar (it keeps running) |
 | `src/game.ts` | `tick()`: one simulation step for the whole world. Hands the simulation in `src/ecs` the steps that haven't moved there yet |
-| `src/ecs/` | The simulation: plain data and rules, with no 3D, page, clock or luck of its own, so it also runs in Node. `game.ts` is the order of a tick, `player.ts` where the player is, `floorPlan.ts` where people can walk, `obstacles.ts` what is in their way (each thing puts its own box there when it is built), `hands.ts` what the player picks up, puts down, collects and pays, `money.ts` the wallet and the tills, `goods.ts` the stocks, what's in them and what's in the air, `runners.ts` the runners' work, `marketPlan.ts` the places, `marketSave.ts` the goods in a save. Built on [Koota](https://github.com/pmndrs/koota), used as it comes through `src/vendor/koota` |
+| `src/ecs/` | The simulation: plain data and rules, with no 3D, page, clock or luck of its own, so it also runs in Node. `game.ts` is the order of a tick, `player.ts` where the player is, `floorPlan.ts` where people can walk, `obstacles.ts` what is in their way (each thing puts its own box there when it is built), `hands.ts` what the player picks up, puts down, collects and pays, `money.ts` the wallet and the tills, `goods.ts` the stocks, what's in them and what's in the air, `runners.ts` the runners' work, `customers.ts` the customers at the three counters (each counter is an entry in `counterPlan.ts`), `traffic.ts` the drivers on the roads, `marketPlan.ts` the places, `marketSave.ts` the goods in a save. Built on [Koota](https://github.com/pmndrs/koota), used as it comes through `src/vendor/koota` |
 | `src/simulation.ts` | The one game the browser plays, for the modules that draw it |
 | `src/kit.ts` | Drawing things the way the people are drawn: rounded boxes and posts, baking many shapes into one small mesh (with a plainer copy for its shadow), High and Low versions side by side, layers that come and go with the seasons, building off the game's luck |
 | `src/batch.ts` | Fewer draw calls on either setting: whatever has stood still for a moment is drawn merged with its neighbours, one mesh per material (all the plain colours as one) in each patch of the map, and drops back out the moment it moves, hides or goes |
@@ -365,12 +365,12 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/fishing.ts` | Fish swimming, hooking, chopping into slices (three cuts, the fish clipped at each) |
 | `src/fishModel.ts` | The whole fish's model, shared by the water and the kitchen |
 | `src/machines.ts` | The auto harpoon's and the ice net's models |
-| `src/counters.ts` | The walk-up fish counter, drive-up window and takeout kiosk, and their customers (patience, reviews) |
-| `src/economy.ts` | Sale prices, and the repeatable upgrades (price, marketing, crew) and what they multiply |
+| `src/counterService.ts` / `src/counters.ts` | Draws the walk-up fish counter, drive-up window and takeout kiosk / their customers. What they do is in `src/ecs/customers.ts` |
+| `src/ecs/economy.ts` | Sale prices, and the repeatable upgrades (price, marketing, crew) and what they multiply |
 | `src/shop.ts` | The upgrade squares (and the fertilizer shed's, and the cellar's crafting bench, which sells every room's upgrades too) and their panel, and the modifier list in the HUD |
 | `src/looks.ts` | What each upgrade level looks like: price board, menu tags, headband, toques, fertilizer sacks, and putting up the campaigns |
 | `src/ads.ts` | The marketing campaigns, built for real (TV commercial, radio, lanterns, food critic, ...) and animated |
-| `src/rating.ts` | Reviews and the market rating |
+| `src/ecs/rating.ts` | Reviews and the market rating |
 | `src/bubble.ts` | Order bubbles with patience rings, and mood faces |
 | `src/restaurant.ts` | The sushi bar: kitchen line and cooks, chefs, the plate belt, diners, register |
 | `src/garden.ts` | The garden tables, the serving counter by the gate, and the waiters who carry plates from it |
@@ -413,7 +413,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/swarm.ts` | The fans in the arena: in from their tunnels, crowding round the soup bar and stepping up to it for their bowls, walking round the furniture to their seats on the benches and the floor, each side in its colour, acting each on their own and shouting in speech bubbles (a dozen yakuza and hooligan looks made like the game's people, each body part instanced, with a shadow fallback) |
 | `src/rikishi.ts` | The wrestlers' model |
 | `src/dohyo.ts` | The fights, the champion and his opponent, the referee, and the drummers |
-| `src/front.ts` | The restaurant as the ring's front: its takings as Mr. Fugu's rent (or a trickle, for the playtest), and its reviews |
+| `src/ecs/takings.ts` | The restaurant as the ring's front: its takings as Mr. Fugu's rent (or a trickle, for the playtest), and its reviews |
 | `src/ringSound.ts` | The ring's crowd reacting to each moment of a fight (recorded, with a synthesised stand-in) |
 | `src/casino.ts` / `src/casinoSalon.ts` / `src/casinoKit.ts` | The harbor quay and the yacht's hull / its salon, roof and guests / what its games share (and Tommy's monte, down in the Undertow): the pads that open their controls, the camera at the table, the stake chips (buttons and stacks on the felt; a table can have its own chips and a limit), moves for cards, chips and the ball, total badges and speech bubbles |
 | `src/roulette.ts` / `src/rouletteTable.ts` | Roulette rules / the table, its wheel and ball, the board of last numbers, and the controls |

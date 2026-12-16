@@ -293,12 +293,11 @@ describe("Mr. Fugu's offer", () =>
         const tAKEOUT                               = counters.TAKEOUT;
         // a few cars at the takeout window first, away from the hatch, then up to it
         g.placePlayer(0, -2);
-        g.runUntil(() => tAKEOUT.queue.length > 0, 60);
+        g.runUntil(() => tAKEOUT.trading.queue.length > 0, 60);
         g.run(0.1);
         g.placePlayer(offer.HATCH.x, offer.HATCH.z + 1.2);
         g.runUntil(() => offer.offerPlaying(), 10);
         g.run(0.05);
-        expect(counters.calm.on).toBe(true);
         // a fillet thrown just as he came up lands instead of hanging in the air
         const mesh = items.newFillet();
         scene.add(mesh);
@@ -307,15 +306,15 @@ describe("Mr. Fugu's offer", () =>
         g.run(0.6);
         expect(mesh.position.distanceTo(mesh.position.clone().set(2, 1, 0))).toBeLessThan(1e-6);
         // the cars already there drive on to where they were going; nobody new pulls in or passes, and nobody waiting sulks
-        const cars  = [...tAKEOUT.queue];
+        const cars  = [...tAKEOUT.trading.queue];
         const waits = cars.map(customer => customer.wait);
-        const spawn = tAKEOUT.spawnT;
-        const at    = cars.map(customer => customer.g.position.clone());
+        const spawn = tAKEOUT.trading.spawnT;
+        const at    = cars.map(({ x, z }) => ({ x, z }));
         g.run(20);
-        expect(tAKEOUT.queue.every(customer => cars.includes(customer))).toBe(true);
-        expect(tAKEOUT.spawnT).toBe(spawn);
-        tAKEOUT.queue.forEach(customer => expect(customer.wait).toBe(waits[cars.indexOf(customer)]));
-        expect(cars.some((customer, i) => customer.g.position.distanceTo(at[i]) > 0.01 || customer.arrived)).toBe(true);
+        expect(tAKEOUT.trading.queue.every(customer => cars.includes(customer))).toBe(true);
+        expect(tAKEOUT.trading.spawnT).toBe(spawn);
+        tAKEOUT.trading.queue.forEach(customer => expect(customer.wait).toBe(waits[cars.indexOf(customer)]));
+        expect(cars.some((customer, i) => Math.hypot(customer.x - at[i].x, customer.z - at[i].z) > 0.01 || customer.arrived)).toBe(true);
         expect(offer.offerPlaying()).toBe(true);
     });
 

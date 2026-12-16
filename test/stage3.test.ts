@@ -125,14 +125,14 @@ describe('the ladder', () =>
             TAKEOUT.stock.put(g.items.newBox({ value: 30, premium: false }));
         }
 
-        g.runUntil(() => TAKEOUT.queue[0]?.got > 0, 40);
+        g.runUntil(() => TAKEOUT.trading.queue[0]?.got > 0, 40);
 
         setLevel(true);
-        const customer = TAKEOUT.queue[0];
-        const at       = customer.g.position.clone();
+        const customer = TAKEOUT.trading.queue[0];
+        const at       = { x: customer.x, z: customer.z };
         g.standing.set(g.world.ROAD2_X, cellar.CY, HOUSE_PATH_Z + 0.4);
         g.run(10);
-        expect(customer.g.position.equals(at)).toBe(true);
+        expect(customer).toMatchObject(at);
         expect([customer.held, g.simulation.player.hop]).toEqual([0, null]);
     });
 

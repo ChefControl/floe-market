@@ -18,7 +18,7 @@ let game: Game;
 
 beforeEach(() =>
 {
-    game = createGame();
+    game = createGame(() => 0.5);
 });
 
 afterEach(() => game.stop());
@@ -36,7 +36,7 @@ function standAt({ x, z }: Spot, seconds: number, market = MARKET)
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
         Object.assign(game.player, { x, z });
-        game.tick(TICK, { steer: () => null, crewWorks: false, market: () => market });
+        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: true, market: () => market });
     }
 }
 

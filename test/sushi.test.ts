@@ -5,7 +5,7 @@ async function open(save: SaveFixture = {})
 {
     const game = await loadGame({ tiles: bought('sushi'), ...save });
     game.counters.TAKEOUT.stock.cap = 0;
-    game.counters.TAKEOUT.maxQ = 0;
+    game.counters.TAKEOUT.trading.plan.maxQueue = 0;
 
     return game;
 }
@@ -17,13 +17,13 @@ describe('opening the restaurant', () =>
         const game                                                              = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
         const { C1, SLED }                                                      = game.counters;
         const { sushi, ricePot, register, STARTER_RICE, sushiStock, withChefs } = game.restaurant;
-        game.runUntil(() => (C1.queue[0]?.hands.totalCount ?? 0) > 0);
-        const customer = C1.queue[0];
+        game.runUntil(() => C1.trading.queue[0]?.got > 0);
+        const customer = C1.trading.queue[0];
         expect(sushi.built).toBe(false);
         expect(game.rice.field.cells).toHaveLength(0);
         game.unlocks.applyUnlock({ id: 'sushi' });
         expect([C1.enabled, SLED.enabled]).toEqual([false, false]);
-        expect(C1.queue).toHaveLength(0);
+        expect(C1.trading.queue).toHaveLength(0);
         expect(sushi.built).toBe(true);
         expect(game.rice.field.cells).toHaveLength(6); // the starting patch
         expect(sushi.seats).toHaveLength(10);
@@ -118,7 +118,7 @@ describe('restaurant upgrades', () =>
         const { sushi }   = game.restaurant;
         const { TAKEOUT } = game.counters;
         sushi.spawnT = Infinity;
-        TAKEOUT.maxQ = 0;
+        TAKEOUT.trading.plan.maxQueue = 0;
         game.unlocks.applyUnlock({ id: 'seats' });
         expect(sushi.seats).toHaveLength(18);
         game.unlocks.applyUnlock({ id: 'chef' });

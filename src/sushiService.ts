@@ -4,7 +4,8 @@ import { animPerson, moveEnt, Person, SUITS } from './characters';
 import { TAKEOUT } from './counters';
 import { boost } from './economy';
 import { fly } from './holder';
-import { tossBills } from './bills';
+import { showBills } from './bills';
+import { payInto } from './ecs/money';
 import { billValue, newBox, newPlate } from './items';
 import { detail, quietly } from './kit';
 import { inHall } from './layout';
@@ -17,6 +18,7 @@ import { popStars, popText } from './ui';
 import { FY, money, pick, randi, V } from './util';
 import { crowd, DRESSES } from './wardrobe';
 import { BAR, BAR_H, CHEF_SPOTS, EAT, ENTRANCE, FISH_DROP, GARDEN, GATE, HOME, KITCHEN, PATIENCE, PLATES_PER_BAG, REGISTER, RICE_DROP, ROUND, SLICE, STREET, fishTray, platePrice, register, ricePot, servingPass, slotAt, slotNear, slotPos, sushi, type Chef, type Cook, type Diner } from './sushiBar';
+import { simulation } from './simulation';
 
 export function addChef()
 {
@@ -78,7 +80,7 @@ function boxesWanted()
         return 0;
     }
 
-    return TAKEOUT.queue.reduce((total, customer) => total + customer.want - customer.got, 0) + 4 - TAKEOUT.stock.totalCount;
+    return TAKEOUT.trading.queue.reduce((total, customer) => total + customer.want - customer.got, 0) + 4 - TAKEOUT.stock.totalCount;
 }
 
 const seated      = (diner2: Diner) => diner2.state === 'wait' || diner2.state === 'eat';
@@ -305,7 +307,8 @@ function payBills(all: number[], from: Vector3)
 
     const at = from.clone();
     at.y = 1.3;
-    tossBills({ cash: register, values, from: at, toss: { duration: 0.6, height: 1.6 }, gap: 0.05 });
+    const bills = payInto({ world: simulation.world, cash: register.stock, values, toss: { duration: 0.6, height: 1.6 }, gap: 0.05 });
+    showBills({ cash: register, values, bills, from: at });
     popText('+' + money(values.reduce((total, value) => total + value, 0)), REGISTER);
     till(REGISTER);
 }

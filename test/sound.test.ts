@@ -1149,7 +1149,7 @@ it("leaves the game's own random numbers alone", async () =>
         scale.g.placePlayer(scale.g.stations.PAD.x, scale.g.stations.PAD.z);
         scale.play(20);
 
-        return [scale.g.stations.pile.totalCount, scale.g.counters.C1.queue.length, Math.random()];
+        return [scale.g.stations.pile.totalCount, scale.g.counters.C1.trading.queue.length, Math.random()];
     };
 
     expect(await run(true)).toEqual(await run(false));

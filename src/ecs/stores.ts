@@ -10,6 +10,7 @@ export interface Stores {
     fishTray:   Entity;
     ricePot:    Entity;
     fieldStack: Entity;
+    takeout:    Entity;
 }
 
 export const addStores = (world: World): Stores => ({
@@ -19,6 +20,7 @@ export const addStores = (world: World): Stores => ({
     fishTray:   addStock(world, CAPACITY.fishTray),
     ricePot:    addStock(world, CAPACITY.ricePot),
     fieldStack: addStock(world, CAPACITY.fieldStack),
+    takeout:    addStock(world, CAPACITY.takeout),
 });
 
 // Where one counter's takings pile up.

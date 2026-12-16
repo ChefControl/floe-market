@@ -11,7 +11,7 @@ let game: Game;
 
 beforeEach(() =>
 {
-    game = createGame();
+    game = createGame(() => 0.5);
 });
 
 afterEach(() => game.stop());
@@ -28,7 +28,7 @@ function run(seconds: number)
 {
     for (let time = 0; time < seconds; time += TICK)
     {
-        game.tick(TICK, { steer: () => null, crewWorks: true, market: () => RESTAURANT });
+        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: false, market: () => RESTAURANT });
     }
 }
 
@@ -36,7 +36,7 @@ function runUntil(done: () => boolean)
 {
     for (let i = 0; i < 3000 && !done(); i++)
     {
-        game.tick(TICK, { steer: () => null, crewWorks: true, market: () => RESTAURANT });
+        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: false, market: () => RESTAURANT });
     }
 
     expect(done()).toBe(true);
@@ -109,7 +109,7 @@ describe('runners', () =>
 
         for (let i = 0; i < 60; i++)
         {
-            game.tick(TICK, { steer: () => null, crewWorks: false, market: () => RESTAURANT });
+            game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm: true, market: () => RESTAURANT });
         }
 
         expect({ ...pose, ...job }).toEqual(before);
