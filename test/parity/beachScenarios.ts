@@ -1,6 +1,6 @@
-import { PAD } from '../../src/beachCourt';
+import { PAD } from '../../src/ecs/rally';
 import { FY } from '../../src/ecs/floorPlan';
-import { RAIN_PAD } from '../../src/rain';
+import { RAIN_PAD } from '../../src/ecs/home';
 import { bought, FLOE_SUSHI, MARKET } from '../helpers';
 import type { Act, Scenario } from './scenarios';
 

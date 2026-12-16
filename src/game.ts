@@ -33,7 +33,7 @@ import { drawFarm } from './rice';
 import { drawClub, drawPastClub, drawRing } from './ring';
 import { updRingSound } from './ringSound';
 import { drawRunners } from './runner';
-import { current, SEASON_INFO, updSeason } from './season';
+import { current, drawSeason, SEASON_INFO } from './season';
 import { seasonSting } from './sfx';
 import { updShop } from './shop';
 import { simulation } from './simulation';
@@ -73,7 +73,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, reading: cardUp, listening, legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterShow, afterLessons, afterOffer } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, reading: cardUp, listening, legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterSeasons, afterShow, afterLessons, afterOffer } });
 
     function beforePlayer()
     {
@@ -133,7 +133,11 @@ function advanceGame(dt: number)
             updFx(dt);
         }
 
-        advanceEnvironment();
+        if (world)
+        {
+            updHorizon(dt);
+            updFloes(simulation.clock.time, player.g.position);
+        }
     }
 
     function afterShow()
@@ -192,24 +196,14 @@ function advanceGame(dt: number)
         }
     }
 
-    function advanceEnvironment()
+    function afterSeasons()
     {
-        if (world)
-        {
-            updHorizon(dt);
-            updFloes(simulation.clock.time, player.g.position);
-        }
-
         if (held)
         {
             return;
         }
 
-        if (updSeason(dt, player.g.position, level.down ? 1 : rainIntensity()) && !level.down)
-        {
-            toast(SEASON_INFO[current()].news, 'season');
-            seasonSting(current());
-        }
+        drawSeason(dt, player.g.position, level.down ? 1 : rainIntensity());
 
         if (world)
         {
@@ -254,6 +248,15 @@ function advanceGame(dt: number)
         advanceSound(dt);
     }
 }
+
+simulation.season.watch.turned = () =>
+{
+    if (!level.down)
+    {
+        toast(SEASON_INFO[current()].news, 'season');
+        seasonSting(current());
+    }
+};
 
 function advanceSound(dt: number)
 {

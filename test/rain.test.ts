@@ -73,7 +73,7 @@ describe('her house', () =>
         cam.updateMatrixWorld();
         toPad();
         g.run(1);
-        expect(rain.isCrying()).toBe(true);
+        expect(g.simulation.home.isCrying).toBe(true);
         expect(elementById('rain').hidden).toBe(false);
         expect(rain.rainIntensity()).toBeGreaterThan(0.3);
         expect(rain.rainIntensity()).toBeLessThan(0.5);
@@ -91,7 +91,7 @@ describe('her house', () =>
 
         g.placePlayer(15, rain.RAIN_PAD.z);
         g.run(0.1);
-        expect(rain.isCrying()).toBe(false);
+        expect(g.simulation.home.isCrying).toBe(false);
         expect(elementById('rain').hidden).toBe(true);
         expect(tears.some(object => object.visible)).toBe(false);
         expect(top()).toBe(0xFF6B4A);
