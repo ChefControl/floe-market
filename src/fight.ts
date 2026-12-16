@@ -1,5 +1,3 @@
-import { machineCost as costOfNext } from './ecs/cellarNumbers';
-
 export type { Ing } from './ecs/cellarPlan';
 import { BAR_PAD, type Ing, MAX_MACHINES, POT_PAD } from './ecs/cellarPlan';
 import { BONUS_S, BONUS_TIERS, BOSSES, COUNTER_CAP, FINISHES, FORECAST_THRESHOLD, HIRES, ING, LEDGE_CAP, MACH, POT_CAP, REHEARSE_STEP_COUNT, REHEARSE_STEP_COUNT_2, STALL_CAP, TIERS, blank, doneCount, fc, fightState, freeCount, freshBout, nextBoss, syncMachines, type Boss, type Fight, type Line, type Machine, type Role, type ShowRun, type Worker } from './fightState';
@@ -207,8 +205,6 @@ export function toStall(enabled: boolean)
 
     return true;
 }
-
-export const machineCost = (ing: Ing) => costOfNext(ing, fightState.current.lines[ing].n);
 
 export function addMachine(ing: Ing)
 {

@@ -2,7 +2,7 @@
 import type { Group, Object3D } from 'three';
 import { boss, showCellar } from './cellar';
 import { C1, shutSledWindow, SLED } from './counters';
-import { GO_DOWN_AT, SWAP_AT } from './ecs/stageChange';
+import { GO_DOWN_AT, LET_GO_AT, SWAP_AT } from './ecs/stageChange';
 import type { Showing } from './ecs/stageShow';
 import { farmPieces, showFarm } from './farm';
 import { buyOut } from './fight';
@@ -18,7 +18,7 @@ import { openCellar } from './ring';
 import { react } from './ringSound';
 import { fanfare } from './sfx';
 import { simulation } from './simulation';
-import { goBelow, leaveOnDock, setMood, STAGE2_ZOOM } from './stage';
+import { setMood, showBelow, STAGE2_ZOOM } from './stage';
 import { view } from './stageView';
 import { cellarKnown } from './tutorial';
 import { banner, confetti, fade, toast } from './ui';
@@ -301,8 +301,7 @@ const ringCues = (): Cue[] => [
     { t:   GO_DOWN_AT, run: () =>
     {
         banner(null);
-        leaveOnDock();
-        goBelow();
+        showBelow();
         player.g.rotation.y = 0;
     } },
     { t: 2.0, run: () => fade({ on: false, slow: true }) },
@@ -311,7 +310,7 @@ const ringCues = (): Cue[] => [
         cheer({ kicker: 'Stage 3', title: 'The Dohyo Below', stage: 3 });
         react('upset');
     } },
-    { t:   5.6, run: () =>
+    { t:   LET_GO_AT, run: () =>
     {
         banner(null);
 

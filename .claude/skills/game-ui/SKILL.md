@@ -190,7 +190,7 @@ file.
    It saves the screenshots that `shot.js` posts.
 3. **For each surface** (the lists above):
    - Reach it from page JS: move the player with `placePlayer({ x, y, z })` from player.ts, to the spot from layout.ts or
-     cellarPlan.ts (imported as below).
+     ecs/cellarPlan.ts (imported as below).
    - Check every rule: the place and skin, Esc/E/1–9/Shift, states, the ✕, pausing, sound, words, 44px on touch
      (`resize_window` mobile).
    - Import the game's modules by the URL the page loaded them from, so you reach the running game and not a second
