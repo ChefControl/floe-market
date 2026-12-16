@@ -41,6 +41,11 @@ export const newSeat = ({ reach = REACH, asks = false, ...plan }: SeatPlan): Sea
     ...plan, reach, asks, open: false, playing: !asks, taken: false, wait: 0, greeted: -1, watch: {},
 });
 
+export function sitDown(seat: Seat)
+{
+    seat.playing = true;
+}
+
 const isNear = ({ at, reach }: Seat, { x, z }: Spot) => (x - at.x) ** 2 + (z - at.z) ** 2 < reach * reach;
 
 export function updSeat(seat: Seat, { player, visit }: { player: Spot; visit: number }, dt: number)

@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { decal, drawPad } from './decals';
 import { stage, type StageN } from './layout';
 import { simulation } from './simulation';
-import { newSeat, updSeat, type Seat } from './ecs/seats';
+import { newSeat, sitDown, updSeat, type Seat } from './ecs/seats';
 import { clack } from './sfx';
 import { info, panel as kitPanel, state, usable, type State } from './uiKit';
 import { FY, type XZ } from './util';
@@ -115,7 +115,7 @@ function askFirst(seat: Seat, ask: HTMLElement)
     const card = kitPanel(ask, { place: 'card', skin: 'casino' });
     ask.querySelector<HTMLButtonElement>('.k-main')?.addEventListener('click', () =>
     {
-        seat.playing = true;
+        sitDown(seat);
         ask.hidden = true;
         clack();
     });
