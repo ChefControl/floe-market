@@ -8,7 +8,7 @@ import { canvasTex, G, mesh } from './render';
 import { V } from './util';
 import { BOARD, BOARD_L, BOARD_R, BROTH_R, BUILD_PATCH_COUNT, BUILD_STEP_COUNT, CREAM, RING_N, STEW_Y, TAP_COLOR2_SCORE_THRESHOLD, WHIRL_DIP, add, brothMesh, drawn, soupSurfaceState } from './soupSurface';
 import { cutNow, type Show } from './ecs/cooking';
-import { CUT_V, GOOD, LINES, PIECES, ROW, ROW_FROM, type Cut } from './ecs/cookingPlan';
+import { CUT_V, GOOD, LINES, PIECES, ROW, ROW_FROM, type Cut, HOP_S } from './ecs/cookingPlan';
 import { isCutOver, toKnife } from './ecs/cookingSteps';
 import { simulation } from './simulation';
 import { STEEL, band, callout, driedRice, fit, hops, sakuFace, shape, unlit } from './soupStir';
@@ -66,7 +66,7 @@ export const slot = (i: number) =>
 
 export const AIM_DOTS = 22;
 
-export function hop({ object, to, up = 0.16, options: { dur = 0.34, wait = 0, then } = {} }: { object: Object3D; to: Vector3; up?: number; options?: { dur?: number; wait?: number; then?: () => void } })
+export function hop({ object, to, up = 0.16, options: { dur = HOP_S, wait = 0, then } = {} }: { object: Object3D; to: Vector3; up?: number; options?: { dur?: number; wait?: number; then?: () => void } })
 {
     const vector = object.getWorldPosition(V(0, 0, 0));
     soupSurfaceState.set!.g.add(object);

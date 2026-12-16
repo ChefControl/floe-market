@@ -9,7 +9,7 @@ import { viewSize } from './viewSize';
 import { SHOTS, STEW_Y, bits, cleared, drawn, end2, showCam, soupSurfaceState } from './soupSurface';
 
 export { showCam } from './soupSurface';
-import { boil, elementById, ui, updStew } from './soupStir';
+import { boil, elementById, soupStirState, ui, updStew } from './soupStir';
 import { shake } from './soupCut';
 import { meter } from './soupThrow';
 import { aim, bannerFor, drawResult, gone, scoreboard, showing, startShow, updHops, viewOf, type Step } from './soupSeason';
@@ -81,6 +81,12 @@ function putAway()
     meter(null);
     boil(null);
     potMusic({ play: false });
+
+    // (left in the middle of a step, the soup calms down)
+    if (drawing)
+    {
+        soupStirState.stirring = false;
+    }
 }
 
 // The step being played now, as it's drawn.

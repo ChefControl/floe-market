@@ -275,8 +275,9 @@ export function drawOffer()
 export function loadOffer(answer: number)
 {
     loadAnswer(offer, answer);
+    offer.isOpen = stage3On();
 
-    if (!stage3On())
+    if (!offer.isOpen)
     {
         return;
     }

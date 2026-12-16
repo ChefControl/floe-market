@@ -520,11 +520,18 @@ describe('stage 3 behind its flag (flags.ts)', () =>
             expect(await hatchesIn()).toBe(1);
             expect(down.layout.stage.n).toBe(3);
             expect(localStorage.getItem('floe-market-stage3')).toBe('1');
+            // ...and he comes up again in one that turned him down, on that very visit
+            const refused          = await loadGame({ tiles: bought(...MARKET, ...FLOE_SUSHI), fugu: 1 });
+            const { HATCH_AT }     = await import('../src/ecs/floorPlan');
+            const { offerPlaying } = await import('../src/offer');
+            refused.placePlayer(HATCH_AT.x, HATCH_AT.z);
+            refused.run(3);
+            expect(offerPlaying()).toBe(true);
         }
         finally
         {
             vi.unstubAllEnvs();
             history.replaceState(null, '', '/');
         }
-    }, 45_000); // loads the game four times: right at the 15s default on CI
+    }, 45_000); // loads the game five times: right at the 15s default on CI
 });
