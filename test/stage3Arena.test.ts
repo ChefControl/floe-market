@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fillStall, loadGame, overHall, RING_DONE } from './helpers';
 import { $, ring } from './stage3Ring';
 
 const WITH_MUSHROOMS = true;
+
+// On a slow runner these take up to 22 s, under coverage.
+vi.setConfig({ testTimeout: 60_000 });
 
 describe('a bout', () =>
 {
@@ -68,7 +71,7 @@ describe('a bout', () =>
         expect(swarm.swarm().n).toBe(0);
         g.run(fight.BOUT.fight);
         expect(F().bout.win).toBe(true);
-    }, 30_000);
+    });
 
     it('the fans go home at a walk, the hungry ones and the rest after the bout, never in a jump', async () =>
     {
@@ -107,7 +110,7 @@ describe('a bout', () =>
         // (hungry ones went home when the fans sat down, and everyone after the result)
         expect(leaving).toBeGreaterThan(100);
         expect(fastest).toBeLessThan(3.5);
-    }, 30_000);
+    });
 });
 
 describe('the crowd', () =>
@@ -242,7 +245,7 @@ describe('the swarm and the watch spot', () =>
 
         expect(fastest).toBeGreaterThan(2);
         expect(fastest).toBeLessThan(7); // (swarm.ts RUN, 6 m/s: a person running, not 58 as late ones were)
-    }, 30_000);
+    });
 
     it('a bowl sold waits on the soup square for the fan who bought it, and hops to them when they get there', async () =>
     {
@@ -676,7 +679,7 @@ describe('saving the cellar', () =>
         expect(r2.g.unlocks.tiles.find(tile => tile.id === 'washer')!.done).toBe(true);
         expect(r2.g.layout.found.grow).toBe(true);
         expect($('stageCount').textContent).toBe('2/5');
-    }, 30_000);
+    });
 
     it('a rush cut short by closing the page is called off, no win and no loss', async () =>
     {
@@ -688,7 +691,7 @@ describe('saving the cellar', () =>
         expect(r2.F().rush).toBeNull();
         expect(r2.F().beaten).toBe(0);
         expect(r2.fight.ringGong()).toBe(true);
-    }, 30_000); // (9.4 s of 15 on CI under coverage, and over 15 on a slow runner)
+    });
 
     it('cleans up a bad cellar in a save, and starts an old design\'s ring over', async () =>
     {
