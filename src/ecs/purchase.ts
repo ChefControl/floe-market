@@ -1,4 +1,5 @@
 // Buying: paying for what lies underfoot or stands on a menu, and what each upgrade does to the game.
+import { moor, setSail } from './casinoBoat';
 import type { Cellar } from './cellar';
 import { hire } from './cellarCrew';
 import { addMachine, upgradeLine } from './cellarKitchen';
@@ -68,11 +69,9 @@ const EFFECTS: Partial<Record<UnlockId, (parts: Parts, how: How) => void>> = {
         parts.restaurant.premium = true;
         setPrices(parts);
     },
-    roulette: ({ places, casino }) =>
+    roulette: ({ casino }, { silent }) =>
     {
-        // moored, unless the browser has it sail in first
-        places.casinoBoat.open = true;
-        places.casinoBoat.docked = true;
+        (silent ? moor : setSail)(casino);
         casino.roulette.seat.open = true;
     },
     blackjack: ({ casino }) =>

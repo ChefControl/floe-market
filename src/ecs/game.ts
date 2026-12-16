@@ -1,5 +1,6 @@
 // One game. It keeps its own order, so the browser and Node can't put it together differently.
 import { runCasino } from './casino';
+import { sailIn } from './casinoBoat';
 import { workBelow } from './cellarHands';
 import { runCellar } from './cellarTurn';
 import { runChampagne } from './champagne';
@@ -32,6 +33,7 @@ import { runRestaurant } from './restaurant';
 import { runRestroom } from './restroom';
 import { moveRunners } from './runners';
 import { moveShow } from './stageChange';
+import { isChanging } from './stageShow';
 import { updTakings } from './takings';
 import { openByRating } from './upgrades';
 
@@ -272,6 +274,7 @@ function workFishing(parts: Parts, input: TickInput, dt: number)
     {
         runChampagne(parts.casino, dt);
         runRestroom(parts, steer, dt);
+        bringBoatIn(parts, input, dt);
     }
 
     drawing?.afterReeling(dt);
@@ -287,6 +290,12 @@ function workFishing(parts: Parts, input: TickInput, dt: number)
     {
         chopFish(fishing, dt);
     }
+}
+
+// At once for who'd rather have less motion, or when the stage changes round it.
+function bringBoatIn({ casino, show }: Parts, { hurry }: TickInput, dt: number)
+{
+    sailIn(casino, hurry() || isChanging(show) ? Infinity : dt);
 }
 
 // The casino, her house and the beach.

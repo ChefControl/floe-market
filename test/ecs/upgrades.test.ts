@@ -1,5 +1,6 @@
 // Buying, what's for sale and the stage changes in the simulation alone, with nothing to draw them.
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SAIL } from '../../src/ecs/casinoBoat';
 import { CELLAR_Y, type StageN } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total, type Kind, type Stock } from '../../src/ecs/goods';
@@ -62,7 +63,9 @@ describe('what is for sale', () =>
         expect(forSale()).toEqual(['pack', 'turret', 'korki']);
         ['pack', 'turret', 'roulette'].forEach(id => buy(id as UnlockId));
         run(TICK);
-        // the ticket brings the yacht in, and its two passes with it
+        // the ticket brings the yacht in, and its two passes once it's moored
+        expect(forSale()).toEqual(['runner', 'boots', 'korki']);
+        run(SAIL.in + SAIL.alongside + SAIL.gangway);
         expect(forSale()).toEqual(['runner', 'boots', 'korki', 'slots', 'blackjack']);
         expect(find('runner').open).toBe(false);
         game.reviews.push(...Array(20).fill(4));

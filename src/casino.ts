@@ -8,6 +8,7 @@ import { buildRestroom, updRestroom } from './casinoRestroom';
 import { buildShame, updShame } from './wallOfShame';
 import { course } from './course';
 import { buildSalon, carpet, JACK, oblong, salonBoxes, slab, strut, updSalon } from './casinoSalon';
+import { SAIL } from './ecs/casinoBoat';
 import { casinoBoat, DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
 import { headless } from './headless';
 import { player } from './player';
@@ -468,9 +469,7 @@ let pieces: Object3D[]                              = [];
 
 export const casinoPieces = () => pieces;
 
-const ARRIVE  = 9;
-const EDGE_T  = 3;
-const PLANK_T = 0.8;
+const ALONGSIDE_AT = SAIL.in + SAIL.alongside;
 
 const OFF = 3;
 
@@ -481,6 +480,7 @@ const HORN_IN = 0.6;
 const SHOW   = { close: 1.3 };
 const smooth = (factor: number) => factor * factor * (3 - 2 * factor);
 
+// While it's seen coming in: how far in it was drawn last, and what rides along.
 let sailing: { t: number; riders: Object3D[] } | null = null;
 
 function place(time: number)
@@ -488,56 +488,52 @@ function place(time: number)
     const group     = ship!.g;
     const { plank } = gangway!;
 
-    if (time < ARRIVE)
+    if (time < SAIL.in)
     {
     // in at a steady speed, easing off as it lines up
-        const { x, z, dx, dz } = IN(1 - (1 - time / ARRIVE) ** 2);
+        const { x, z, dx, dz } = IN(1 - (1 - time / SAIL.in) ** 2);
         group.position.set(x, 0, z);
         group.rotation.y = Math.atan2(-dz, dx); // its bow's to the east (+x) as it's built
     }
     else
     {
-        group.position.set(SHIP.x, 0, SHIP.z - OFF * (1 - smooth(Math.min(1, (time - ARRIVE) / EDGE_T))));
+        group.position.set(SHIP.x, 0, SHIP.z - OFF * (1 - smooth(Math.min(1, (time - SAIL.in) / SAIL.alongside))));
         group.rotation.y = 0;
     }
 
-    plank.scale.z = Math.max(0.01, smooth(Math.min(1, Math.max(0, time - ARRIVE - EDGE_T) / PLANK_T)));
-    plank.visible = time > ARRIVE + EDGE_T;
-    gangway!.ropes.visible = time >= ARRIVE + EDGE_T;
+    plank.scale.z = Math.max(0.01, smooth(Math.min(1, Math.max(0, time - ALONGSIDE_AT) / SAIL.gangway)));
+    plank.visible = time > ALONGSIDE_AT;
+    gangway!.ropes.visible = time >= ALONGSIDE_AT;
 }
 
-function moor()
+function showMoored()
 {
     place(Infinity);
     ship!.g.updateMatrixWorld(true);
     sailing?.riders.forEach(object => scene.attach(object));
     sailing = null;
-    casinoBoat.docked = true;
 }
 
-function sail(dt: number)
+function showSailing({ t: before }: { t: number })
 {
-    const scale2 = sailing!;
-    const t0     = scale2.t;
-    scale2.t += dt;
-    const past = (time: number) => t0 < time && scale2.t >= time;
-
-    // (the stage-up's show finds it moored)
-    if (staging() || scale2.t >= ARRIVE + EDGE_T + PLANK_T)
+    if (casinoBoat.docked)
     {
-        moor();
+        showMoored();
 
         return;
     }
 
-    place(scale2.t);
+    const { sailed } = simulation.casino;
+    const past       = (time: number) => before < time && sailed >= time;
+    sailing!.t = sailed;
+    place(sailed);
 
-    if (past(HORN_IN * ARRIVE))
+    if (past(HORN_IN * SAIL.in))
     {
         shipHorn({ at: ship!.g.position, long: true });
     }
 
-    if (past(ARRIVE + EDGE_T))
+    if (past(ALONGSIDE_AT))
     {
         shipHorn({ at: ship!.g.position, long: false });
     }
@@ -556,25 +552,24 @@ export function enableCasino({ silent = false }: { silent?: boolean } = {}): Obj
 
     if (silent)
     {
-        moor();
+        showMoored();
 
         return [];
     }
 
     const show = !headless.on && spotlight([ship.g], {
-        close: SHOW.close, wait: 0, hold: ARRIVE + EDGE_T + PLANK_T - SPOT.over, leave: () => player.moving,
+        close: SHOW.close, wait: 0, hold: ALONGSIDE_AT + SAIL.gangway - SPOT.over, leave: () => player.moving,
     });
 
     if (!show)
     {
-        moor();
+        showMoored();
 
         return [...pieces, ...roulette];
     }
 
     roulette.forEach(group => ship!.g.attach(group));
     sailing = { t: 0, riders: roulette };
-    casinoBoat.docked = false;
     place(0);
 
     return [quay];
@@ -589,7 +584,7 @@ export function updCasino(dt: number)
 
     if (sailing)
     {
-        sail(dt);
+        showSailing(sailing);
     }
 
     updSalon(dt, player.g.position, staging());
