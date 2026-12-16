@@ -1,3 +1,4 @@
+import { ROULETTE_TABLE } from './ecs/salonPlan';
 import {
     BoxGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Mesh, MeshBasicMaterial,
     MeshLambertMaterial, Object3D, PlaneGeometry, TorusGeometry, Vector2,
@@ -19,10 +20,10 @@ import { simulation } from './simulation';
 const COUNTERCLOCKWISE = true;
 
 const AT    = GAMES.roulette;
-const TABLE = { x: AT.x, y: AT.y + 0.5, z: AT.z - 1.65 };
+const TABLE = { ...ROULETTE_TABLE, y: AT.y + 0.5 };
 
 const TOP      = 0.68;
-const HALF     = { x: 0.78, z: 0.82 };
+const HALF     = ROULETTE_TABLE.half;
 const WHEEL_AT = { z: -0.3 };
 // Seconds: the whole spin, and when the ball has dropped into its pocket (it rides there while the wheel stops).
 const LAND = 4.3;
@@ -493,7 +494,6 @@ const pad = gamePad({
 export function enableRoulette()
 {
     table = buildTable();
-    simulation.obstacles.boxes.roulette = [{ x: TABLE.x, z: TABLE.z, hx: HALF.x + 0.06 + 0.3, hz: HALF.z + 0.06 + 0.3 }];
     scene.add(table.g);
     pad.enable();
 

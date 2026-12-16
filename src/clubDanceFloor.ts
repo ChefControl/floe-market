@@ -39,7 +39,6 @@ later(() =>
         add(parts.grow, mesh({ geo: G.cyl, material: 0x3E5A66, x, y: CY + 0.255, z: z + 0.02, cast: false })).scale.set(0.14, 0.01, 0.14);
     }
 });
-export const DEN_STOOLS: XZ[] = [];
 
 export function buildDanceFloor({ ironTable, point, BRASS }: { ironTable: (at: XZ, radius2?: number, height?: number) => void; point: Group; BRASS: number })
 {

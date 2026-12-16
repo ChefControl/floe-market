@@ -1,3 +1,6 @@
+import { FAN } from './ecs/salonPlan';
+
+export { FAN } from './ecs/salonPlan';
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Vector3 } from 'three';
 import { leaveSeat, onCheer, speaker } from './casinoKit';
 import { clink } from './sfx';
@@ -205,7 +208,6 @@ export function buildCrowd(group: Group)
     }
 }
 
-export const FAN      = { x: -5.85, z: -1.55 };
 export const TRAY_ARM = 1.6;
 // ---------- champagne ----------
 const glassMat = new MeshLambertMaterial({ color: 0xE8F4F8, transparent: true, opacity: 0.45, depthWrite: false });

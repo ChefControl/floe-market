@@ -1,7 +1,7 @@
 // Fixed work stations on the deck: fishing pad, chopping block, fish pile.
 import { BoxGeometry, CylinderGeometry, DoubleSide, Group, MeshLambertMaterial, TorusGeometry } from 'three';
 import { decal, drawPad } from './decals';
-import { PAD, PILE } from './ecs/marketPlan';
+import { CHOP, PAD, PILE } from './ecs/marketPlan';
 import { Holder } from './holder';
 import { detail, quietly, rbox } from './kit';
 import { bench, iceTray } from './props';
@@ -10,11 +10,8 @@ import { canvasTex, G, mat, mesh, scene } from './render';
 import { simulation } from './simulation';
 import { FY, V } from './util';
 
-export { PAD };
+export { CHOP, PAD };
 decal(2.3, (context, width, height) => drawPad({ context, width, height, icon: '🎣' })).mesh.position.set(PAD.x, FY + 0.01, PAD.z);
-
-export const CHOP = { x: 0.5, z: -5.6 };
-simulation.obstacles.chopper = { x: CHOP.x, z: CHOP.z, hx: 1, hz: 0.8 };
 
 export const chopTop = V(CHOP.x, FY + 0.82, CHOP.z);
 

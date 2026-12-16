@@ -1,3 +1,6 @@
+import { BLACKJACK_TABLE as TABLE } from './ecs/salonPlan';
+
+export { BLACKJACK_TABLE as TABLE } from './ecs/salonPlan';
 import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshLambertMaterial, PlaneGeometry, Shape, Vector2, Vector3, type Object3D } from 'three';
 import { handValue, isRed, rankName, type Card } from './ecs/blackjack';
 import { badge, slide, speaker, tween } from './casinoKit';
@@ -30,7 +33,6 @@ export const blackjackFeltState = {
 };
 const LABEL_VALUE2_TOTAL_LIMIT = 21;
 export const AT                = GAMES.blackjack;
-export const TABLE             = { x: AT.x, z: AT.z - 1.75 };
 export const TOP               = 0.68;
 const EDGE                     = -0.45;
 const right                    = 0.98;

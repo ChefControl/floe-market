@@ -51,6 +51,11 @@ export const KORKI_PAD = {
     garden: { x: -5.0, z: 17.3, y: 0.02 },
 };
 
+export const KORKI_STATUE = {
+    market: { x: -3.7, z: 10.3 },
+    garden: { x: -6.6, z: 18.7 },
+};
+
 const onTerrace = (i: number) => ({ x: (TERRACES[i].x0 + TERRACES[i].x1) / 2, z: 0.8, y: TERRACES[i].top + 0.08 });
 
 const below = (x: number, z: number) => ({ x, z, y: CELLAR_Y + 0.02 });

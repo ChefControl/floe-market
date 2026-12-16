@@ -1,3 +1,4 @@
+import { COOL_BOX as COOL, TOWER, UMBRELLAS } from './ecs/beachPlan';
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, type Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Vector3 } from 'three';
 import { crowdModel, type Person } from './characters';
 import { sandEdge } from './beachEdge';
@@ -10,18 +11,15 @@ import { player } from './player';
 import { bakePainted, canvasTex, mesh, painted, scene } from './render';
 import { type Swatch } from './season';
 import { bubble } from './speech';
-import { V, type XZ } from './util';
+import { V } from './util';
 import { crowdStyle } from './wardrobe';
 
-const UMBRELLA_BUILD2_COUNT  = 8;
-const TEX_STEP_COUNT         = 1400;
-const TEX_THRESHOLD          = 0.5;
-const SMALL_TIME_THRESHOLD   = 0.02;
-const BUILD_ROW_LIMIT        = 5;
-export const UMBRELLAS: XZ[] = [{ x: 8.75, z: -9.3 }, { x: 8.65, z: -16.7 }];
-export const TOWER           = { x: 11.0, z: -18.1 };
-export const COOL            = { x: 9.35, z: -15.9 };
-const BLUE                   = 0x0038B8;
+const UMBRELLA_BUILD2_COUNT = 8;
+const TEX_STEP_COUNT        = 1400;
+const TEX_THRESHOLD         = 0.5;
+const SMALL_TIME_THRESHOLD  = 0.02;
+const BUILD_ROW_LIMIT       = 5;
+const BLUE                  = 0x0038B8;
 // The paddle's angle in the arm at its ready pose, so it stands upright there (a paddle held up in front).
 export const READY  = -0.9;
 const SNOWY: Swatch = [1, 0, 0, 0];

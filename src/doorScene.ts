@@ -1,3 +1,4 @@
+import { TORN_AT } from './ecs/clubWay';
 import { MeshBasicMaterial } from 'three';
 import { boss, CY, OFFICE, showDen } from './cellar';
 import { liftFog } from './clubFog';
@@ -249,11 +250,7 @@ function doorScene()
     // (the fans and diners standing where it's filmed kept out of the shot, and the crowd hushed)
     shot.hide = (x, z) => x > DX - 0.5 && x < DX + 4 && z > MID.z - 2.6 && z < MID.z + 2.8;
     shot.quiet = true;
-    at(0.4, () =>
-    {
-        stallDoor.torn = true;
-        sfx.tear();
-    });
+    at(TORN_AT, () => sfx.tear());
     at(1.6, () =>
     {
         stallDoor.flicker = 1.1;

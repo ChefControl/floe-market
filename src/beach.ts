@@ -1,16 +1,15 @@
 import { apart, dice } from './kit';
-import { BEACH, beach } from './layout';
+import { beach } from './layout';
 import { C } from './palette';
 import { drawPlayer, player } from './player';
 import { cameraScale } from './render';
 import { save } from './save';
 import { thud, tock } from './sfx';
 import { panel as kitPanel, state } from './uiKit';
-import { gapLogs, treeSpots } from './world';
-import { beachCam, build, COOL, DROP, from, on, READY, SWING, to, TOWER, UMBRELLAS, type Built } from './beachCourt';
+import { gapLogs } from './world';
+import { beachCam, build, DROP, from, on, READY, SWING, to, type Built } from './beachCourt';
 import { canHit, earlyFor, HIM, hitBall, isBeachOpen, isHeOut, isOnCourt, isPlaying, leaveRally, PAD, startRally, T0, T_MIN } from './ecs/rally';
 import { simulation } from './simulation';
-import { type Box } from './ecs/obstacles';
 
 export { beachCam } from './beachCourt';
 export { HIM, PAD } from './ecs/rally';
@@ -304,43 +303,7 @@ export function drawBeach()
 
 function showFair({ built, fair }: { built: NonNullable<typeof sands>; fair: boolean })
 {
-    const { boxes } = simulation.obstacles;
-
-    if (fair !== built.fair.visible || !boxes.beach.length)
-    {
-        boxes.beach = beachBoxes({ fair });
-    }
-
     built.fair.visible = fair;
     built.ball.visible = fair;
     built.shadow.visible = fair;
-}
-
-function beachBoxes({ fair }: { fair: boolean })
-{
-    const boxes: Box[] = [];
-
-    if (fair)
-    {
-        boxes.push({ x: HIM.x, z: HIM.z, hx: 0.45, hz: 0.45 });
-
-        for (const { x, z } of UMBRELLAS)
-        {
-            boxes.push({ x, z, hx: 0.3, hz: 0.3 }, { x: x + 0.75, z, hx: 0.6, hz: 0.85 });
-        }
-
-        boxes.push({ x: COOL.x, z: COOL.z, hx: 0.5, hz: 0.42 });
-    }
-
-    boxes.push({ x: TOWER.x, z: TOWER.z, hx: 0.95, hz: 1.2 });
-
-    for (const { x, z, two } of treeSpots)
-    {
-        if (two && x > BEACH.x0 && z < BEACH.z1)
-        {
-            boxes.push({ x, z, hx: 0.45, hz: 0.45 });
-        }
-    }
-
-    return boxes;
 }

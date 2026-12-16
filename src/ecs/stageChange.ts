@@ -1,4 +1,6 @@
 // Going from one stage to the next: what closes, what opens, and when, while the show plays.
+import type { Spot } from './marketPlan';
+import type { Obstacles } from './obstacles';
 import { closeCounters } from './customers';
 import { addSeats } from './diners';
 import { plantPatch } from './farm';
@@ -12,7 +14,7 @@ import { earn } from './money';
 import type { Parts } from './parts';
 import { BAR, BAR_OUT, DESK, FIRST_SEATS, KITCHEN, ROOM_TO_PASS, seatAtBar } from './restaurantPlan';
 import type { ShowName } from './stageShow';
-import { KORKI_PAD } from './upgradePlan';
+import { KORKI_PAD, KORKI_STATUE } from './upgradePlan';
 import { upgradeOf } from './upgrades';
 
 // Rice delivered with the restaurant, so the first plates can be made before there's money for more.
@@ -126,9 +128,21 @@ function handOver({ stores, tills }: Parts)
     }
 }
 
-function moveKorki({ upgrades }: Parts)
+function moveKorki({ upgrades, obstacles }: Parts)
 {
-    Object.assign(upgradeOf(upgrades, 'korki'), KORKI_PAD.garden);
+    const korki = upgradeOf(upgrades, 'korki');
+    Object.assign(korki, KORKI_PAD.garden);
+
+    if (korki.done)
+    {
+        standKorki(obstacles, KORKI_STATUE.garden);
+    }
+}
+
+// He's in nobody's way in the market.
+export function standKorki({ boxes }: Obstacles, { x, z }: Spot)
+{
+    boxes.statue = [{ x, z, hx: 1.25, hz: 0.8, stage: 2 }];
 }
 
 // ---------- down to the ring ----------

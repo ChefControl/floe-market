@@ -25,8 +25,6 @@ import { listening, offerPlaying, readyOffer, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
 import { updNeeds } from './needs';
 import { buyHeld, inputVec } from './input';
-import { currentFight } from './fight';
-import { blockCellar } from './cellar';
 import { afterPickUp, afterPutDown, beforeHands, beforePaying, soundPocket, updPlayer } from './playerUpdate';
 import { rainIntensity, updHouse } from './rain';
 import { drawRestaurant } from './restaurant';
@@ -81,12 +79,6 @@ function advanceGame(dt: number)
         if (coin)
         {
             updCoin(dt);
-        }
-
-        if (level.down)
-        {
-            const { rice, fish, mush } = currentFight().lines;
-            blockCellar({ rice: rice.n, fish: fish.n, mush: mush.n });
         }
     }
 

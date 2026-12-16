@@ -106,14 +106,6 @@ export const BINS: Bin[] = BIN_SPOTS.map((spot, i) =>
     return { spot, g: group, lid, open: 0, hold: 0 };
 });
 
-for (const { x, z, stage: from, down } of BIN_SPOTS)
-{
-    if (!down)
-    {
-        simulation.obstacles.boxes.bins.push({ x, z, hx: 0.6, hz: 0.6, stage: from });
-    }
-}
-
 function binHere()
 {
     const spot = binNear(simulation.places, simulation.player);

@@ -56,7 +56,7 @@ const shade = document.getElementById('tunnelShade')!;
 
 let closer = false;
 
-export const stallDoor = { open: 0, torn: false, flicker: 0 };
+export const stallDoor = { open: 0, flicker: 0 };
 
 export function updDoorway(dt: number)
 {

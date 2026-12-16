@@ -1,5 +1,6 @@
+import { LINE_RAMP } from './ecs/cellarFurniture';
 import { Group, type Mesh, type Object3D, type Vector3 } from 'three';
-import { bowlTable, cellar, CY, lineRamp, POT_TOP } from './cellar';
+import { bowlTable, cellar, CY, POT_TOP } from './cellar';
 import { BAR, BAR_PLACES, COUNTER, MAMA_COUNTER, POT, RISE } from './ecs/cellarPlan';
 import { currentFight, restoOpen } from './fight';
 import { fly } from './holder';
@@ -24,7 +25,7 @@ const PAINT      = 0x8E2B2B;
 
 const START      = { x: COUNTER.x + 0.2, z: KITCHEN.z0 + 0.4 };
 const WEST       = KITCHEN.x0 + 0.3;
-const RAMP       = lineRamp.at;
+const RAMP       = LINE_RAMP;
 const LINE: XZ[] = [
     START, { x: START.x, z: COUNTER.z }, { x: WEST, z: COUNTER.z }, { x: WEST, z: RAMP.z0 }, { x: RAMP.x, z: RAMP.z0 },
     { x: RAMP.x, z: RAMP.z1 },
@@ -240,8 +241,6 @@ export const mamaLeg  = () => lineParts.visible && restoOpen();
 export function updLine(dt: number)
 {
     lineParts.visible = currentFight().slide;
-    // (and the ramp's in the way once it's there: cellar.ts)
-    lineRamp.up = currentFight().slide;
 
     // (the counter's meshes hidden one by one, not its group: hidden, each drops out of the scenery's merged draws)
     if (bowlTable.g && tableUp !== !currentFight().slide)

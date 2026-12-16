@@ -1,5 +1,6 @@
+import { currentFight } from './fight';
 import { BufferGeometry, Color, Float32BufferAttribute, InstancedMesh, type MeshLambertMaterial, Vector3 } from 'three';
-import { cellarBoxes, lineRamp, parts } from './cellar';
+import { cellarBoxes } from './cellar';
 import { BAR, FLOOR, fromBar, GONG_PAD } from './ecs/cellarPlan';
 import { pushOutOfBox } from './ecs/obstacles';
 import { crowdModel, SHIRT } from './characters';
@@ -261,7 +262,7 @@ export function spots(count2: number)
     };
 
     const size        = chooseSize();
-    const key         = `${size}|${+lineRamp.up}`;
+    const key         = `${size}|${+currentFight().slide}`;
     const cachedSpots = spotCache.get(key);
     let out: XZ[]     = [];
 
@@ -329,7 +330,7 @@ const OUT                                                                     = 
 export const CLEAR                                                            = 0.3;
 const NEAR                                                                    = 0.05;
 let nav: { key: string; boxes: Box[]; nodes: XZ[]; sees: boolean[][] } | null = null;
-export const venueKey                                                         = () => `${+parts.bleachers.visible}${+parts.tier.visible}${+parts.vip.visible}${+parts.drums.visible}${+lineRamp.up}`;
+export const venueKey                                                         = () => `${currentFight().tier}|${+currentFight().slide}`;
 export const inArena                                                          = (point: XZ) => point.x > ARENA.x0 + 0.2 && point.x < ARENA.x1 - 0.2 && point.z > ARENA.z0 + 0.2 && point.z < ARENA.z1 - 0.2;
 
 export function inBox(point: XZ, boxes: Box[], model: number)

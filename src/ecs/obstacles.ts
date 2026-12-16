@@ -1,6 +1,7 @@
 // What nobody can walk through, as boxes on the floor, and how a walker is pushed out of one.
 import { keepOnFloor, type Area, type Places, type StageN } from './floorPlan';
-import type { Spot } from './marketPlan';
+import { BIN_SPOTS } from './bins';
+import { CHOP, type Spot } from './marketPlan';
 
 const ON_TOP_OF_IT = 1e-6;
 
@@ -34,14 +35,31 @@ export interface Obstacles {
     chopper:  Box | null;
     // Everything down in the cellar, where walkers are taken to the nearest free spot instead.
     cellar:   Box[];
+    // What stood down there when that was worked out.
+    cellarAs: string;
 }
 
 export const newObstacles = (): Obstacles => ({
     boxes: {
-        kitchen: [], garden: [], presents: [], beach: [], bins: [], roulette: [], blackjack: [], slots: [], salon: [], restroom: [], harbor: [], statue: [],
+        kitchen: [], garden: [], presents: [], beach: [], bins: binBoxes(), roulette: [], blackjack: [], slots: [], salon: [], restroom: [], harbor: [], statue: [],
     },
-    sushiBar: null, chopper: null, cellar: [],
+    sushiBar: null, chopper: { ...CHOP, hx: 1, hz: 0.8 }, cellar: [], cellarAs: '',
 });
+
+function binBoxes()
+{
+    const boxes: Box[] = [];
+
+    for (const { x, z, stage, down } of BIN_SPOTS)
+    {
+        if (!down)
+        {
+            boxes.push({ x, z, hx: 0.6, hz: 0.6, stage });
+        }
+    }
+
+    return boxes;
+}
 
 export function keepClear(point: Spot, obstacles: Obstacles, places: Places)
 {

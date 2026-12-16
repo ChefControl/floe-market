@@ -1,18 +1,17 @@
 import type { Material } from 'three';
 import { takeSeat } from './casinoKit';
 import { animPerson } from './characters';
-import { inSalon, SALON, SHIP, UPPER } from './layout';
+import { inSalon, SHIP, UPPER } from './layout';
 import { player } from './player';
 import { drawReels } from './slotMachine';
 import { state } from './uiKit';
 import { money, V, type XZ } from './util';
 import { wallet } from './wallet';
-import { BAR, DOOR, FADE_FACTOR_THRESHOLD, FADE_STEP_COUNT, PALMS, ROW, STOOL_X, TUB, UPD_CROWD_DICE_THRESHOLD, UPD_CROWD_GM_T_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_2, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_3, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_4, UPD_SALON_WALL_K_THRESHOLD, WIN_DICE_THRESHOLD, bulbsOff, bulbsOn, dice } from './salonWalls';
+import { FADE_FACTOR_THRESHOLD, FADE_STEP_COUNT, TUB, UPD_CROWD_DICE_THRESHOLD, UPD_CROWD_GM_T_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_2, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_3, UPD_SALON_SCALE2_ROOF_K_THRESHOLD_4, UPD_SALON_WALL_K_THRESHOLD, WIN_DICE_THRESHOLD, bulbsOff, bulbsOn, dice } from './salonWalls';
 
 export { BAR, ROW, carpet, strut, oblong, slab, JACK } from './salonWalls';
-import { FAN, SPINS, STOPS, TRAY_ARM, bubbly, bubblyMsg, buildCrowd, onGuestPull, salonGuestsState, sipBtn, drawGlass, putGlassesBack, champagne, waiterAt } from './salonGuests';
+import { SPINS, STOPS, TRAY_ARM, bubbly, bubblyMsg, buildCrowd, onGuestPull, salonGuestsState, sipBtn, drawGlass, putGlassesBack, champagne, waiterAt } from './salonGuests';
 import { buyGlass, glassPrice } from './ecs/champagne';
-import { type Box } from './ecs/obstacles';
 import { simulation } from './simulation';
 
 export { SPINS, onGuestPull, buildSalon } from './salonGuests';
@@ -351,26 +350,6 @@ function updCrowd(color2: ReturnType<typeof buildCrowd>, dt: number, clock: numb
             waiter2.arms[0].rotation.z = 0;
         }
     }
-}
-
-// The bar with its stools, the card room, the palms, the fan, and the east wall either side of the door.
-export function salonBoxes(): Box[]
-{
-    const x    = (value: number) => SHIP.x + value;
-    const z    = (value: number) => SHIP.z + value;
-    const bar1 = STOOL_X + 0.25;
-    const row0 = ROW.x - 1.0;
-    const rowZ = [ROW.zs[0] - 0.37, ROW.zs[ROW.zs.length - 1] + 0.37];
-    const wall = { x: x(SALON.x1), hx: 0.08 + 0.3, hz: (SALON.side - DOOR) / 2 };
-
-    return [
-        { x: x((SALON.x0 + bar1) / 2), z: z((BAR.z0 + BAR.z1) / 2), hx: (bar1 - SALON.x0) / 2 + 0.3, hz: (BAR.z1 - BAR.z0) / 2 + 0.3 },
-        { x: x((row0 + SALON.x1) / 2), z: z((rowZ[0] + rowZ[1]) / 2), hx: (SALON.x1 - row0) / 2 + 0.3, hz: (rowZ[1] - rowZ[0]) / 2 + 0.3 },
-        ...PALMS.map(([px, pz]) => ({ x: x(px), z: z(pz), hx: 0.15 + 0.3, hz: 0.15 + 0.3 })),
-        { x: x(FAN.x), z: z(FAN.z), hx: 0.25 + 0.3, hz: 0.25 + 0.3 },
-        { ...wall, z: z(-(DOOR + SALON.side) / 2) },
-        { ...wall, z: z((DOOR + SALON.side) / 2) },
-    ];
 }
 
 export const salonView = () => ({

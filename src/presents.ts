@@ -1,13 +1,12 @@
+import type { Gift } from './ecs/giftPile';
 import { BoxGeometry, Group, type Mesh } from 'three';
 import { decal, drawTile } from './decals';
 import { highBuilt, isHigh, onQuality } from './graphics';
 import { at, Build, quietly } from './kit';
-import { HOUSE_PATH_Z } from './layout';
 import { popIn } from './pop';
 import { present } from './propsWorld';
 import { bake, mesh, scene, type Part } from './render';
 import { toast } from './ui';
-import { FY } from './util';
 import { simulation } from './simulation';
 
 export const PRESENT_TIP = { name: 'A present for her', desc: "Maybe she will take me back (she won't)" };
@@ -28,73 +27,15 @@ export function redrawPresentTile()
 document.fonts?.ready?.then(redrawPresentTile).catch(() =>
 {});
 
-const WALL = 24.4;
-const CELL = 0.3;
-const COLS = [0, 1, 2, 3, 4].map(i => WALL - 0.2 - i * CELL); // against the wall first
-const ROWS = [0, 1, 2, 3, 4, 5].map(i => HOUSE_PATH_Z + 0.85 + i * CELL);
-
-const HEART = { c: 1.6, r: 2 };
-
-const TOP     = 2.1;
 const WRAPS   = [0xD8394B, 0x2E9E8F, 0xF2C14E, 0xE58FB4, 0x7B5EA7, 0x3D7CC9, 0xF4F1EA];
 const RIBBONS = [0xF2C14E, 0xFFFFFF, 0xD8394B];
 
-interface Gift { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number; wrap: number; ribbon: number }
-// How many of the presents left are drawn (once the pile's up to the eaves, the rest only count).
-let drawn           = 0;
-const gifts: Gift[] = [];
-const heights       = COLS.map(() => ROWS.map(() => 0));
+const { pile: { gifts } } = presents;
+// How many of them are drawn.
+let drawn = 0;
 
-const covers = { x0: WALL, z0: Infinity, z1: -Infinity };
-
-function nextGift(i: number): Gift | null
-{
-    let color     = -1;
-    let radius    = -1;
-    let bestScore = Infinity;
-
-    applyHeart();
-
-    if (color < 0)
-    {
-        return null;
-    }
-
-    // Sizes, turns and colours from low-discrepancy sequences: the same pile every load, and no Math.random.
-    const apply      = (factor: number) => (i * factor) % 1;
-    const width      = 0.22 + apply(0.618034) * 0.12;
-    const distance   = 0.22 + apply(0.754878) * 0.12;
-    const height2    = 0.15 + apply(0.569840) * 0.15;
-    const gift: Gift = {
-        x:      COLS[color] + (apply(0.414214) - 0.5) * 0.06, y:      FY + heights[color][radius], z:      ROWS[radius] + (apply(0.302776) - 0.5) * 0.06,
-        w:      width, h:      height2, d:      distance, yaw:    (apply(0.7236068) - 0.5) * 0.9, wrap:   WRAPS[i % WRAPS.length], ribbon: RIBBONS[(i * 2 + (i >> 2)) % RIBBONS.length],
-    };
-    heights[color][radius] += height2;
-    covers.x0 = Math.min(covers.x0, COLS[color] - CELL / 2);
-    covers.z0 = Math.min(covers.z0, ROWS[radius] - CELL / 2);
-    covers.z1 = Math.max(covers.z1, ROWS[radius] + CELL / 2);
-
-    return gift;
-
-    function applyHeart()
-    {
-        for (let ci = 0; ci < COLS.length; ci++)
-        {
-            for (let ri = 0; ri < ROWS.length; ri++)
-            {
-                const height = heights[ci][ri];
-                const score  = height + Math.hypot(ci - HEART.c, ri - HEART.r) * 0.16;
-
-                if (height <= TOP && score < bestScore)
-                {
-                    bestScore = score;
-                    color = ci;
-                    radius = ri;
-                }
-            }
-        }
-    }
-}
+const wrapOf   = ({ n }: Gift) => WRAPS[n % WRAPS.length];
+const ribbonOf = ({ n }: Gift) => RIBBONS[(n * 2 + (n >> 2)) % RIBBONS.length];
 
 const BOX = new BoxGeometry(1, 1, 1);
 
@@ -107,10 +48,10 @@ function parts(gift: Gift, object: [number, number, number]): [colour: number, P
     const bow                           = (factor: number): Part => ({ geo: BOX, at: [x + factor * 0.035 * cosine, y + gift.h + 0.03, z - factor * 0.035 * sine], rot: [0, gift.yaw, factor * 0.6], scale: [0.07, 0.05, 0.035] });
 
     return [
-        [gift.wrap, { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [gift.w, gift.h, gift.d] }],
-        [gift.ribbon, { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [gift.w + 0.012, gift.h + 0.012, 0.045] }],
-        [gift.ribbon, { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [0.045, gift.h + 0.012, gift.d + 0.012] }],
-        [gift.ribbon, bow(1)], [gift.ribbon, bow(-1)],
+        [wrapOf(gift), { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [gift.w, gift.h, gift.d] }],
+        [ribbonOf(gift), { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [gift.w + 0.012, gift.h + 0.012, 0.045] }],
+        [ribbonOf(gift), { geo: BOX, at: [x, y + gift.h / 2, z], rot, scale: [0.045, gift.h + 0.012, gift.d + 0.012] }],
+        [ribbonOf(gift), bow(1)], [ribbonOf(gift), bow(-1)],
     ];
 }
 
@@ -149,7 +90,7 @@ function bakeHigh(gs: Gift[], object: [number, number, number])
 
     for (const gift of gs)
     {
-        present({ build, width: gift.w, height: gift.h, depth: gift.d, wrap: gift.wrap, ribbon: gift.ribbon, matrix: at({ x: gift.x - object[0], y: gift.y - object[1], z: gift.z - object[2], ry: gift.yaw }) });
+        present({ build, width: gift.w, height: gift.h, depth: gift.d, wrap: wrapOf(gift), ribbon: ribbonOf(gift), matrix: at({ x: gift.x - object[0], y: gift.y - object[1], z: gift.z - object[2], ry: gift.yaw }) });
     }
 
     return build.mesh();
@@ -206,7 +147,8 @@ const SNUBS = [
 // Draws the presents left since the last time.
 export function showPresents({ silent = false }: { silent?: boolean } = {})
 {
-    const added = stackNew();
+    const added = gifts.length > drawn;
+    drawn = gifts.length;
 
     const folding = !!newest;
 
@@ -220,7 +162,6 @@ export function showPresents({ silent = false }: { silent?: boolean } = {})
 
     // a full pile only needs baking again to fold the last one to pop in back into it
     addGifts();
-    blockPile();
 
     if (!silent)
     {
@@ -270,34 +211,4 @@ export function showPresents({ silent = false }: { silent?: boolean } = {})
             popIn(newest);
         }
     }
-}
-
-// Whether the last of them found a place.
-function stackNew()
-{
-    let found = false;
-
-    while (drawn < presents.given)
-    {
-        drawn++;
-        const gift = nextGift(drawn);
-        found = gift !== null;
-
-        if (gift === null)
-        {
-            drawn = presents.given;
-        }
-        else
-        {
-            gifts.push(gift);
-        }
-    }
-
-    return found;
-}
-
-function blockPile()
-{
-    const { x0, z0, z1 } = covers;
-    simulation.obstacles.boxes.presents = gifts.length ? [{ x: (x0 + WALL) / 2, z: (z0 + z1) / 2, hx: (WALL - x0) / 2 + 0.25, hz: (z1 - z0) / 2 + 0.25 }] : [];
 }

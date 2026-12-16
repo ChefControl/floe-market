@@ -1,5 +1,6 @@
 import { Group, MeshBasicMaterial, type Object3D } from 'three';
-import { CY, lights, stallTape } from './cellar';
+import { CY, lights } from './cellar';
+import { isTapeUp } from './ecs/clubWay';
 import { MAMA, MAMA_COUNTER as kitShapes, TILL } from './ecs/cellarPlan';
 import { stallDoor } from './doorway';
 import { currentFight, restoLevel } from './fight';
@@ -339,10 +340,9 @@ export function updResto(dt: number)
         const count = stageOf(restoLevel()) < 2 ? 0 : Math.min(second.diners.length, 2 + Math.round(busy / 8));
         placeSpotNext();
 
-        const torn = currentFight().den.way || stallDoor.torn;
+        const torn = !isTapeUp(simulation);
         second.tapeWhole.visible = !torn;
         second.tapeTorn.visible = torn;
-        stallTape.up = !torn;
         const swing = torn ? 1.25 : 0.55;
         second.stallB.rotation.y += (swing - second.stallB.rotation.y) * Math.min(1, dt * 5);
         const lit = stallDoor.flicker <= 0 || Math.floor(time * 14) % 3 === 0 || Math.sin(time * 61) > LIT_THRESHOLD;
