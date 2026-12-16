@@ -329,9 +329,8 @@ describe('the Undertow', () =>
     {
         const { g, plan, cellar, at } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
         const swarm                   = await import('../src/swarm');
-        const fight2                  = (await import('../src/fight')).currentFight();
         const layout2                 = g.layout;
-        fight2.stall.length = 0;
+        g.simulation.cellar.fight.stall.length = 0;
 
         // in the club and in Eddie's room, all through the bout's preparation, while the fans go hungry
         for (const point of [{ x: (layout2.DEN.x0 + layout2.DEN.x1) / 2, z: (layout2.DEN.z0 + layout2.DEN.z1) / 2 }, plan.BOOTH_PADS.eddie])
