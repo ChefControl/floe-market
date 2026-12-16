@@ -31,7 +31,6 @@ export const UPD_STEW_LV_THRESHOLD        = 0.85;
 export const BUILD_STEP_COUNT             = 6;
 export const BUILD_PATCH_COUNT            = 6;
 export const TAP_COLOR2_SCORE_THRESHOLD   = 0.5;
-export const STOP_SEASON2_SCORE_THRESHOLD = 0.5;
 export const UPDATE_LV_THRESHOLD          = 0.05;
 export const UPDATE_THIS__STARS_VALUE     = 3;
 export const DOWN_THRESHOLD_LIMIT         = 4;

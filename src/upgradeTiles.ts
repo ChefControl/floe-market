@@ -81,13 +81,11 @@ export function drawTiles()
 document.fonts?.ready?.then(() => tiles.forEach(redrawTile)).catch(() =>
 {});
 
-export const isDone     = (id: UnlockId) => rules.isDone(upgrades, id);
-export const goal       = (stageN: StageN) => rules.goalOf(upgrades, stageN);
-export const stageBuilt = (stageN: StageN) => rules.isBuilt(upgrades, stageN);
-export const offered    = (tile: Tile) => rules.isOffered(upgrades, tile);
-export const onOffer    = () => [...upgrades.known ?? []];
-export const menuOffer  = () => rules.menuOffer(upgrades);
-export const menuTiles  = (room: MenuRoom) => rules.menuUpgrades(upgrades, room);
+export const isDone    = (id: UnlockId) => rules.isDone(upgrades, id);
+export const goal      = (stageN: StageN) => rules.goalOf(upgrades, stageN);
+export const offered   = (tile: Tile) => rules.isOffered(upgrades, tile);
+export const menuOffer = () => rules.menuOffer(upgrades);
+export const menuTiles = (room: MenuRoom) => rules.menuUpgrades(upgrades, room);
 
 export function visibleTiles(quiet = false)
 {

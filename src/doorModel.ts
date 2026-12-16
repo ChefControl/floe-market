@@ -1,7 +1,7 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { between, noise, tone } from './audio';
 import { cellar, CY } from './cellar';
-import { CLUB_DOOR, STALL } from './ecs/cellarPlan';
+import { CLUB_DOOR } from './ecs/cellarPlan';
 import { doorman } from './doorway';
 import { currentFight } from './fight';
 import { apart, dice } from './kit';
@@ -20,27 +20,17 @@ export const doorModelState = {
         return sayLine;
     },
 };
-const BUILD_STEP_COUNT                         = 6;
-const BACK_STEP_COUNT                          = 60;
-const HEADS_STEP_COUNT                         = 10;
-export const LET_GO_DRAG_AT_LIMIT              = 100;
-export const UPD_SOUTH_DOOR_FACTOR_T_THRESHOLD = 3.6;
-export const UPD_SOUTH_DOOR_D_DOOR_THRESHOLD   = 1.5;
-export const UPD_SOUTH_DOOR_D_DOOR_THRESHOLD_2 = 2.2;
-export const UPD_SOUTH_DOOR_D_DOOR_LIMIT       = 6;
-export const UPD_SOUTH_DOOR_D_DOOR_LIMIT_2     = 4;
-export const UPD_SOUTH_DOOR_OPEN_THRESHOLD     = 0.6;
-export const UPD_SOUTH_DOOR_SLOT_K_THRESHOLD   = 0.3;
-export const DX                                = CLUB_DOOR.x;
-const Z0                                       = CLUB_DOOR.z0;
-const winner                                   = CLUB_DOOR.z1 - CLUB_DOOR.z0;
-export const height                            = 1.8;
-export const MID                               = { x: DX, z: Z0 + winner / 2 };
-export const by                                = ({ vector, along, y, out }: { vector: Vector3; along: number; y: number; out: number }) => vector.set(DX + out, y, MID.z + along);
-export const FRONT                             = { x: STALL.x1 + 0.25, z: MID.z };
-export const INSIDE                            = { x: DX + 0.95, z: MID.z };
-export const KNOCK                             = 0.7;
-export const AWAY                              = 2.0;
+const BUILD_STEP_COUNT                       = 6;
+const BACK_STEP_COUNT                        = 60;
+const HEADS_STEP_COUNT                       = 10;
+export const LET_GO_DRAG_AT_LIMIT            = 100;
+export const UPD_SOUTH_DOOR_SLOT_K_THRESHOLD = 0.3;
+export const DX                              = CLUB_DOOR.x;
+const Z0                                     = CLUB_DOOR.z0;
+const winner                                 = CLUB_DOOR.z1 - CLUB_DOOR.z0;
+export const height                          = 1.8;
+export const MID                             = { x: DX, z: Z0 + winner / 2 };
+export const by                              = ({ vector, along, y, out }: { vector: Vector3; along: number; y: number; out: number }) => vector.set(DX + out, y, MID.z + along);
 
 export const LINES = {
     nobody:  'Out of order. Really.', ask:     'Password?', no:      'Beat it.', ok:      "...Fugu's book. Go on in.", evening: 'Evening.',
