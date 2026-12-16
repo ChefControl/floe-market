@@ -4,10 +4,10 @@ import type { Spot } from './marketPlan';
 import type { Player } from './player';
 import { currentSeason, type Seasons } from './season';
 
-const COURT_X      = 10.6;
-export const HIM   = { x: COURT_X, z: -15.3 };
-export const PAD   = { x: COURT_X, z: -11.3 };
-export const REACH = 0.95;
+const COURT_X    = 10.6;
+export const HIM = { x: COURT_X, z: -15.3 };
+export const PAD = { x: COURT_X, z: -11.3 };
+const REACH      = 0.95;
 
 const STAGE = 2;
 
@@ -17,11 +17,11 @@ export const T_MIN = 0.5;
 const FASTER       = 0.94;
 
 // How early it can be hit, at first and at its fastest, and how late.
-const EARLY       = { slow: 0.28, fast: 0.12 };
-export const LATE = 0.07;
+const EARLY = { slow: 0.28, fast: 0.12 };
+const LATE  = 0.07;
 
-const SERVE       = 0.8;
-export const OVER = 1.4;
+const SERVE = 0.8;
+const OVER  = 1.4;
 
 export type RallyState = 'idle' | 'serve' | 'toYou' | 'toHim' | 'missed';
 
@@ -60,7 +60,7 @@ export const earlyFor  = (flight: number) => EARLY.fast + (EARLY.slow - EARLY.fa
 export const canHit    = ({ state, T: flight, t: time }: Rally) => state === 'toYou' && flight - time <= earlyFor(flight) && flight - time >= -LATE;
 export const isOnCourt = (player: Spot) => (player.x - PAD.x) ** 2 + (player.z - PAD.z) ** 2 < REACH ** 2;
 
-export function isBeachSeason(season: Seasons)
+function isBeachSeason(season: Seasons)
 {
     return ['spring', 'summer'].includes(currentSeason(season));
 }

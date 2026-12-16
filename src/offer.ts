@@ -276,7 +276,7 @@ export function showAnswer()
 {
     offer.isOpen = stage3On();
 
-    if (!stage3On())
+    if (!offer.isOpen)
     {
         return;
     }

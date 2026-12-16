@@ -507,6 +507,24 @@ describe('the cooking show at the pot', () =>
         expect(state.streaks.visible).toBe(false);
     }, 60_000);
 
+    it('left in the middle of the stir, the soup calms down while the camera pulls back', async () =>
+    {
+        const { run, until, open, cut, throwAll, season, stir } = await atPot();
+        const { end2 }                                          = await import('../src/soupSurface');
+        open();
+        cut();
+        throwAll();
+        season();
+        until('Stir');
+        run(0.9);
+        stir(3);
+        const whirl = end2.whirl;
+        expect(whirl).toBeGreaterThan(0.2);
+        elementById('showShut').click();
+        run(0.4);
+        expect(end2.whirl).toBeLessThan(whirl * 0.7);
+    }, 60_000);
+
     it('the stir starts with the first press on the soup, not anywhere on the screen', async () =>
     {
         const { show, run, until, open, cut, throwAll, season, stir } = await atPot();
