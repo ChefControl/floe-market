@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { loadGame } from '../helpers';
 import { gameReader, type Game } from './gameState';
+import { showReader } from './showState';
 import { withFixedLuck } from './luck';
 import { Recorder } from './recording';
 import { expectSameAsRecorded } from './sameAsRecorded';
@@ -15,6 +16,12 @@ const WALK_EVERY   = 97;
 const WALK_FOR     = 12;
 const TIME_LIMIT   = 120_000;
 
+afterEach(() =>
+{
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+});
+
 it.each(Object.keys(SCENARIOS))('%s plays as recorded', async name =>
 {
     const recorder = await play(SCENARIOS[name]);
@@ -25,8 +32,14 @@ it.each(Object.keys(SCENARIOS))('%s plays as recorded', async name =>
 
 async function play(scenario: Scenario)
 {
+    if (scenario.lessMotion)
+    {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduced-motion') }));
+    }
+
     const { game, luck } = await withFixedLuck(SEED, () => loadGame(scenario.save));
     const reader         = await gameReader(game, luck);
+    const show           = scenario.withShow ? await showReader(game) : undefined;
     const recorder       = new Recorder({ hashEvery: 1, detailEvery: DETAIL_EVERY });
 
     if (scenario.quietFor)
@@ -49,7 +62,7 @@ async function play(scenario: Scenario)
         }
 
         game.game.tick(STEPS[i % STEPS.length]);
-        recorder.add({ ...reader.now(), saved: i % SAVE_EVERY === 0 && reader.saved() });
+        recorder.add({ ...reader.now(), ...show?.after(STEPS[i % STEPS.length]), saved: i % SAVE_EVERY === 0 && reader.saved() });
     }
 
     return recorder;
