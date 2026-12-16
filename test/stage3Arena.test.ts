@@ -1,13 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fillStall, loadGame, overHall, RING_DONE } from './helpers';
 import { $, ring } from './stage3Ring';
 
 const WITH_MUSHROOMS = true;
 
 // On a slow runner these take up to 22 s, under coverage.
-vi.setConfig({ testTimeout: 60_000 });
+const SLOW = { timeout: 60_000 };
 
-describe('a bout', () =>
+describe('a bout', SLOW, () =>
 {
     it('the fans buy soup and sit down round the ring, the hungry go home, and the champion wins the local', async () =>
     {
@@ -113,7 +113,7 @@ describe('a bout', () =>
     });
 });
 
-describe('the crowd', () =>
+describe('the crowd', SLOW, () =>
 {
     it('shouts in speech bubbles: an empty soup bar gets them asking for their chanko', async () =>
     {
@@ -178,7 +178,7 @@ describe('the crowd', () =>
     });
 });
 
-describe('the swarm and the watch spot', () =>
+describe('the swarm and the watch spot', SLOW, () =>
 {
     it('the waiting fans crowd the floor round the soup square, a step back from its counters and never inside', async () =>
     {
@@ -555,7 +555,7 @@ describe('the swarm and the watch spot', () =>
     });
 });
 
-describe('the buyout, and the front', () =>
+describe('the buyout, and the front', SLOW, () =>
 {
     it("buying Mr. Fugu out: he goes, his share ends, the restaurant's till comes back, and stage 4 is hinted at", async () =>
     {
@@ -606,7 +606,7 @@ describe('the buyout, and the front', () =>
     });
 });
 
-describe("Mr. Fugu's office", () =>
+describe("Mr. Fugu's office", SLOW, () =>
 {
     it('he has a word for whoever steps up to his desk: a new one each time, by how the ring is doing', async () =>
     {
@@ -642,7 +642,7 @@ describe("Mr. Fugu's office", () =>
     });
 });
 
-describe('saving the cellar', () =>
+describe('saving the cellar', SLOW, () =>
 {
     it('round-trips the lines, the crew, the ledge, the bowls, what the player carries, and the level', async () =>
     {
@@ -714,7 +714,7 @@ describe('saving the cellar', () =>
     });
 });
 
-describe('the wrestlers', () =>
+describe('the wrestlers', SLOW, () =>
 {
     it('grip, slap and push without ever standing inside each other; the belt bends with them; the loser goes down off the ring', async () =>
     {
