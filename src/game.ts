@@ -9,7 +9,7 @@ import { updFx } from './fx';
 import { updGarden } from './garden';
 import { headless } from './headless';
 import { updRoof } from './hall';
-import { updChopper, updFish, updHooks } from './fishing';
+import { drawBlock, drawFish, drawHarpoon, drawHooks } from './fishing';
 import { drawGoods, updArcs } from './holder';
 import { updHorizon } from './horizon';
 import { updKorki } from './korki';
@@ -43,12 +43,10 @@ import { staging, updLadder, updStage } from './stage';
 import { updTutorial } from './tutorial';
 import { toast } from './ui';
 import { paused } from './uiKit';
-import { updAuto, updStars } from './unlocks';
+import { updStars } from './unlocks';
 import { updBeach } from './beach';
 import { updFloes } from './world';
 import type { Entity } from './vendor/koota/index';
-
-let time = 0;
 
 export function tick(dt: number)
 {
@@ -66,7 +64,6 @@ export function tick(dt: number)
         return;
     }
 
-    time += dt;
     advanceGame(dt);
 }
 
@@ -82,7 +79,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforeRunners, afterRunners, afterCustomers, afterFlights } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, afterHands: updPlayer, afterReeling, beforeRunners, afterRunners, afterCustomers, afterFlights } });
 
     function beforePlayer()
     {
@@ -100,11 +97,19 @@ function advanceGame(dt: number)
 
     function beforeRunners()
     {
-        advancePlayer();
-
-        if (!held)
+        if (held)
         {
-            workBeforeRunners();
+            return;
+        }
+
+        if (!away)
+        {
+            drawHarpoon(dt);
+        }
+
+        if (world)
+        {
+            drawBlock();
         }
     }
 
@@ -139,36 +144,20 @@ function advanceGame(dt: number)
         advanceSound();
     }
 
-    function advancePlayer()
+    function afterReeling()
     {
-        updPlayer(dt);
-
         if (world)
         {
-            updFish(dt, time);
-            updHooks(dt);
+            drawFish(dt);
+            drawHooks(dt);
         }
 
-    }
-
-    function workBeforeRunners()
-    {
-        if (world)
+        if (crewWorks)
         {
             updCasino(dt);
             updKorki(dt);
             updHouse(dt);
             updBeach(dt);
-        }
-
-        if (!away)
-        {
-            updAuto(dt);
-        }
-
-        if (world)
-        {
-            updChopper(dt);
         }
     }
 
@@ -211,7 +200,7 @@ function advanceGame(dt: number)
         if (world)
         {
             updHorizon(dt);
-            updFloes(time, player.g.position);
+            updFloes(simulation.clock.time, player.g.position);
         }
 
         if (held)

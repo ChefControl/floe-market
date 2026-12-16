@@ -1,5 +1,6 @@
 // Per-device progress: what's saved, migration, damaged saves, and multiple tabs.
 import { describe, expect, it, vi } from 'vitest';
+import { castLine } from '../src/ecs/fishing';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
 
 const KEY    = 'floe-market-v1';
@@ -73,7 +74,7 @@ describe('saving progress', () =>
         game.placePlayer(C1.cashPos.x, C1.cashPos.z);
         game.run(0.05); // bills are flying to the player
         expect(game.wallet.money).toBeLessThan(8);
-        game.fishing.tryCatch(() => game.util.V(-4.5, 1, -5.2), 'turret'); // a fish is being reeled in
+        castLine(game.simulation.fishing, { x: -4.5, z: -5.2 }, 'turret'); // a fish is being reeled in
         game.saveMod.save();
         expect(stored()).toMatchObject({ money: 8, pile: 3 });
     });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { castLine } from '../src/ecs/fishing';
 import { bought, loadGame, MARKET } from './helpers';
 
 describe('fishing', () =>
@@ -6,7 +7,7 @@ describe('fishing', () =>
     it('reels a fish to the block and chops it into three slices', async () =>
     {
         const game = await loadGame();
-        const fish = game.fishing.tryCatch(() => game.util.V(-4.5, 1, -5.2), 'player');
+        const fish = castLine(game.simulation.fishing, { x: -4.5, z: -5.2 }, 'player');
         expect(fish?.state).toBe('hooked');
         game.run(3);
         expect(game.stations.pile.items).toHaveLength(3);
@@ -18,13 +19,13 @@ describe('fishing', () =>
     it("won't hook a fish the pile has no room for", async () =>
     {
         const game = await loadGame({ pile: 52 });
-        expect(game.fishing.tryCatch(() => game.util.V(-4.5, 1, -5.2), 'player')).toBeNull();
+        expect(castLine(game.simulation.fishing, { x: -4.5, z: -5.2 }, 'player')).toBeNull();
     });
 
     it('ignores fish out of range', async () =>
     {
         const game = await loadGame();
-        expect(game.fishing.tryCatch(() => game.util.V(100, 1, 100), 'turret')).toBeNull();
+        expect(castLine(game.simulation.fishing, { x: 100, z: 100 }, 'turret')).toBeNull();
     });
 });
 

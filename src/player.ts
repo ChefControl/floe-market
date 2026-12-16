@@ -14,8 +14,6 @@ const person = new Person(0xFF6B4A);
 export const player = {
     g:      person,
     back:   new Holder(i => carrySlot(person, walker.h, i), simulation.hands.arms),
-    // seconds before they can catch a fish again
-    tCatch: 0,
     onTile: null as Tile | null,
 
     get h()

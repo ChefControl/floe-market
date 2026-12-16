@@ -2,6 +2,7 @@ import type { Mesh, Vector3 } from 'three';
 import { cargoOf } from '../../src/cargo';
 import type { Counter } from '../../src/counters';
 import type { Holder } from '../../src/holder';
+import { nearestFish as nearest } from '../../src/ecs/fishing';
 import type { loadGame } from '../helpers';
 
 const SAVE_KEY = 'floe-market-v1';
@@ -58,7 +59,9 @@ function nameOf(mesh: Mesh): unknown
 
 function nearestFish(game: Game)
 {
-    return game.fishing.nearestFish(game.stations.PAD)?.g.position.toArray() ?? null;
+    const fish = nearest(game.simulation.fishing, game.stations.PAD);
+
+    return fish && game.fishing.viewOf(fish).g.position.toArray();
 }
 
 function farm(game: Game)
