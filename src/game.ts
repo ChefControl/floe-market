@@ -43,7 +43,7 @@ import { updPops } from './pop';
 import { updSpotlight } from './spotlight';
 import { staging } from './stage';
 import { drawShow } from './stageScenes';
-import { updTutorial } from './tutorial';
+import { readyLessons } from './tutorial';
 import { toast } from './ui';
 import { paused } from './uiKit';
 import { updBeach } from './beach';
@@ -73,7 +73,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, reading: cardUp, listening, legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterShow, afterOffer } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, reading: cardUp, listening, legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterShow, afterLessons, afterOffer } });
 
     function beforePlayer()
     {
@@ -228,9 +228,12 @@ function advanceGame(dt: number)
 
         if (!held)
         {
-            updTutorial(dt);
+            readyLessons(dt);
         }
+    }
 
+    function afterLessons()
+    {
         if (live)
         {
             updLooks(dt);

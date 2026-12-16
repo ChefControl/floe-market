@@ -14,6 +14,7 @@ import { moveFlights } from './goods';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
 import { moveLadder } from './ladder';
 import { CELLAR_STAGE } from './floorPlan';
+import { runLessons } from './lessons';
 import type { Luck } from './luck';
 import type { Spot } from './marketPlan';
 import { newParts, type Parts } from './parts';
@@ -50,6 +51,7 @@ export interface LegacySteps {
     afterCustomers: Step;
     afterFlights:   (dt: number, landed: readonly Entity[]) => void;
     afterShow:      Step;
+    afterLessons:   Step;
     afterOffer:     Step;
 }
 
@@ -125,8 +127,22 @@ function playGame(parts: Parts, input: TickInput, dt: number)
     legacy?.afterCustomers(dt);
     openByRating(upgrades);
     landGoods(parts, input, dt);
+    playScenes(parts, input, dt);
+}
+
+// The stage changing, the lessons, and Mr. Fugu with his offer.
+function playScenes(parts: Parts, input: TickInput, dt: number)
+{
+    const { calm, legacy } = input;
     moveShow(parts, input.hurry, dt);
     legacy?.afterShow(dt);
+
+    if (!calm)
+    {
+        runLessons(parts, input.reading);
+    }
+
+    legacy?.afterLessons(dt);
     runOffer(parts, input.listening, dt);
     legacy?.afterOffer(dt);
 }

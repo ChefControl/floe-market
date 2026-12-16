@@ -13,6 +13,7 @@ import { newPlaces, type Places } from './floorPlan';
 import { prepareGoods } from './goods';
 import { newHands, type Hands } from './hands';
 import { newLadder, type Ladder } from './ladder';
+import { newLessons, type Lessons } from './lessons';
 import type { Luck } from './luck';
 import { newWallet, type Wallet } from './money';
 import { newObstacles, type Obstacles } from './obstacles';
@@ -57,6 +58,7 @@ export interface Parts extends Base {
     club:       ClubTables;
     ladder:     Ladder;
     offer:      Offer;
+    lessons:    Lessons;
     upgrades:   Upgrades;
     presents:   Presents;
 }
@@ -79,6 +81,7 @@ export function newParts(luck: Luck): Parts
         cooking:  newCooking(luck, cellar),
         clubWay:  newClubWay(),
         club:     newClubTables(cellar, luck),
+        lessons:  newLessons(),
         ladder:   newLadder(),
         upgrades: newUpgrades({ places, reviews, show, cellar, offerTaken: () => isTaken(offer) }),
         presents: newPresents(),

@@ -1,26 +1,27 @@
+import { seeLesson } from './ecs/lessons';
 import { player } from './player';
 import { onScreen } from './pointers';
-import { d2xz } from './util';
+import { simulation } from './simulation';
+import { OVER, TIP, arrow, bubble, dir, guide, head, more, power, ring, ringHiMat, ringMat, stars } from './tutorialGuide';
+import { lesson, type Shown } from './tutorialTasks';
+import { d2xz, price } from './util';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
-import { cost, from, lesson, type Step } from './tutorialTasks';
 
-export { type Lesson, forgetLessons, type Goal, lesson, learn } from './tutorialTasks';
-import { OVER, TIP, arrow, bubble, dir, guide, head, more, power, ring, ringHiMat, ringMat, stars } from './tutorialSteps';
+export { type Lesson, cellarKnown, forgetLessons, type Goal, learntLessons, lesson, loadLessons, readyLessons } from './tutorialTasks';
+export { guide } from './tutorialGuide';
 
-export { olderGame, loadLessons, learntLessons, cellarKnown, updTutorial, guide } from './tutorialSteps';
-
-let factor             = 0;
-let time2              = 0;
-let drawn: Step | null = null;
-let said               = '';
-const still            = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const goalEl           = document.getElementById('goal')!;
-const goalIc           = document.getElementById('goalIc')!;
-const goalName         = document.getElementById('goalName')!;
-const goalN            = document.getElementById('goalN')!;
-const goalBar          = document.getElementById('goalBar')!;
-let goalShown          = '';
+let factor              = 0;
+let time2               = 0;
+let drawn: Shown | null = null;
+let said                = '';
+const still             = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const goalEl            = document.getElementById('goal')!;
+const goalIc            = document.getElementById('goalIc')!;
+const goalName          = document.getElementById('goalName')!;
+const goalN             = document.getElementById('goalN')!;
+const goalBar           = document.getElementById('goalBar')!;
+let goalShown           = '';
 
 // The goal by the cash: what's being saved up for, how much so far, and a bar filling up; gold once it's there.
 function drawGoal()
@@ -45,10 +46,10 @@ function drawGoal()
     const ready = have >= goal2.need;
     goalIc.textContent = goal2.icon;
     goalName.textContent = goal2.name;
-    goalN.textContent = ready ? `${cost({ goal2, value: goal2.need })} ✓` : `${cost({ goal2, value: have, held: true })} / ${cost({ goal2, value: goal2.need })}`;
+    goalN.textContent = ready ? `${price(goal2.need)} ✓` : `${price(have)} / ${price(goal2.need)}`;
     goalBar.style.width = Math.round(Math.min(1, have / Math.max(1, goal2.need)) * 100) + '%';
     goalEl.classList.toggle('ready', ready);
-    goalEl.setAttribute('aria-label', ready ? `${goal2.name}: you can buy it now` : `Saving up for ${goal2.name}: ${cost({ goal2, value: have, held: true })} of ${cost({ goal2, value: goal2.need })}`);
+    goalEl.setAttribute('aria-label', ready ? `${goal2.name}: you can buy it now` : `Saving up for ${goal2.name}: ${price(have)} of ${price(goal2.need)}`);
 }
 
 const PANELS  = ['gong', 'eddie', 'monte', 'loans', 'coin', 'fightCard', 'show', 'way', 'meet'].map(id => document.getElementById(id));
@@ -58,7 +59,7 @@ export function drawTutorial(dt: number)
 {
     drawGoal();
     const now2 = lesson.now;
-    const spot = now2?.at();
+    const spot = now2?.step.at(simulation, simulation.lessons.progress);
 
     if (now2 !== drawn)
     {
@@ -67,11 +68,11 @@ export function drawTutorial(dt: number)
     }
 
     // standing there doing it, the arrow and the bubble step aside, unless what to do there needs saying
-    const there = !!now2 && !!spot && !now2.stay && d2xz(player.g.position, spot) < spot.r * spot.r;
+    const there = !!now2 && !!spot && !now2.step.stay && d2xz(player.g.position, spot) < spot.r * spot.r;
     const on    = !!now2 && !!spot && !there && !panelUp();
     factor = on ? Math.min(1, factor + dt * 4) : 0;
     time2 += dt;
-    guide.visible = on && !now2.plain;
+    guide.visible = on && !now2.step.plain;
     bubble.hidden = !on;
     stars.classList.toggle('teach', on && now2.id === 'stars');
     power.classList.toggle('teach', on && now2.id === 'fed');
@@ -120,7 +121,7 @@ export function drawTutorial(dt: number)
             // easing out with a little overshoot, like the pop-in (pop.ts)
             const pop = 1 + 2.7 * (factor - 1) ** 3 + 1.7 * (factor - 1) ** 2;
             guide.position.set(destination.x, destination.y, destination.z);
-            const tip = lessonNow.stay ? OVER : TIP;
+            const tip = lessonNow.step.stay ? OVER : TIP;
             arrow.position.y = tip + bob;
             arrow.rotation.y = calm ? 0 : time2 * 1.5;
             arrow.scale.setScalar(Math.max(0.01, pop));
@@ -134,9 +135,9 @@ export function drawTutorial(dt: number)
 
             const object = onScreen({ x: destination.x, y: destination.y + tip + 1.1, z: destination.z });
 
-            if (object.inView && (!lessonNow.moved || d2xz(player.g.position, from) > 0.3 * 0.3))
+            if (object.inView)
             {
-                lesson.viewed += dt;
+                seeLesson(simulation.lessons, simulation.player, dt);
             }
 
             return { pop, object };
