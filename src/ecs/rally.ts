@@ -3,6 +3,7 @@ import type { Places } from './floorPlan';
 import type { Spot } from './marketPlan';
 import type { Player } from './player';
 import { currentSeason, type Seasons } from './season';
+import { readFor } from './speaking';
 
 const COURT_X    = 10.6;
 export const HIM = { x: COURT_X, z: -15.3 };
@@ -20,6 +21,9 @@ const FASTER       = 0.94;
 const EARLY = { slow: 0.28, fast: 0.12 };
 const LATE  = 0.07;
 
+const GOOD_RALLY  = 5;
+const GREAT_RALLY = 15;
+
 const SERVE = 0.8;
 const OVER  = 1.4;
 
@@ -30,22 +34,23 @@ export interface RallyWatch {
     hit?:     (by: 'you' | 'him') => void;
     // It's over. `best` is the best there was before it.
     missed?:  (best: number) => void;
+    says?:    (line: string) => void;
     ended?:   () => void;
 }
 
 export interface Rally {
-    state:     RallyState;
+    state:   RallyState;
     // The hits so far, how long the ball's flight is, how far into it, and how long ago it was missed.
-    n:         number;
-    T:         number;
-    t:         number;
-    over:      number;
-    // Whether the regular's still saying something. He doesn't leave in the middle of it.
-    isTalking: () => boolean;
-    watch:     RallyWatch;
+    n:       number;
+    T:       number;
+    t:       number;
+    over:    number;
+    // Seconds the regular's still talking for. He doesn't leave in the middle of it.
+    talking: number;
+    watch:   RallyWatch;
 }
 
-export const newRally = (): Rally => ({ state: 'idle', n: 0, T: T0, t: 0, over: 0, isTalking: () => false, watch: {} });
+export const newRally = (): Rally => ({ state: 'idle', n: 0, T: T0, t: 0, over: 0, talking: 0, watch: {} });
 
 export interface Beach {
     rally:  Rally;
@@ -68,7 +73,7 @@ function isBeachSeason(season: Seasons)
 export const isBeachOpen = ({ places: { stage, level } }: Beach) => stage.n >= STAGE && !level.down;
 
 // Whether he's out. A rally under way, and his word on it, play out before he goes.
-export const isHeOut = (beach: Beach) => isBeachOpen(beach) && (isBeachSeason(beach.season) || isPlaying(beach.rally) || beach.rally.isTalking());
+export const isHeOut = (beach: Beach) => isBeachOpen(beach) && (isBeachSeason(beach.season) || isPlaying(beach.rally) || beach.rally.talking > 0);
 
 export function moveRally(beach: Beach, dt: number)
 {
@@ -89,6 +94,8 @@ export function settleRally(beach: Beach, dt: number)
     {
         return;
     }
+
+    rally.talking = Math.max(0, rally.talking - dt);
 
     switch (rally.state)
     {
@@ -148,6 +155,28 @@ function miss({ rally, places }: Beach)
     rally.t = 0;
     places.beach.best = Math.max(best, rally.n);
     rally.watch.missed?.(best);
+    say(rally, wordOn(rally.n, best));
+}
+
+function say(rally: Rally, line: string)
+{
+    rally.talking = readFor(line);
+    rally.watch.says?.(line);
+}
+
+function wordOn(hits: number, best: number)
+{
+    if (hits > best && best > 0)
+    {
+        return 'New best!';
+    }
+
+    if (hits >= GREAT_RALLY)
+    {
+        return 'What a rally!';
+    }
+
+    return hits >= GOOD_RALLY ? 'Nice rally!' : 'Again! Watch the ball.';
 }
 
 // ---------- what the player does ----------
@@ -165,6 +194,7 @@ export function startRally(beach: Beach)
     player.moving = false;
     Object.assign(player, { x: PAD.x, z: PAD.z, h: Math.atan2(HIM.x - PAD.x, HIM.z - PAD.z) });
     rally.watch.started?.();
+    say(rally, 'Here it comes!');
 }
 
 // Too early is a miss.

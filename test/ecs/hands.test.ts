@@ -36,7 +36,8 @@ function standAt({ x, z }: Spot, seconds: number, open = MARKET)
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
         Object.assign(game.player, { x, z });
-        game.tick(TICK, { ...IDLE, calm: true });
+        game.offer.isPlaying = true;
+        game.tick(TICK, IDLE);
     }
 }
 

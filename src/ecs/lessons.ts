@@ -4,6 +4,7 @@ import type { Goal, Outlook } from './lessonFacts';
 import { LESSONS, STEPS, type Lesson, type Progress, type Step } from './lessonPlan';
 import type { Spot } from './marketPlan';
 import type { Parts } from './parts';
+import { isReading } from './resultCard';
 import { isChanging } from './stageShow';
 
 // How far they have to have moved for a card that waits for that.
@@ -114,11 +115,18 @@ const isDue = ({ learnt }: Lessons, { id, after }: Step) => !learnt.has(id) && (
 
 const isLive = ({ places, show }: Parts, step: Step) => stageOf(step) === places.stage.n && !isChanging(show) && (!step.stage || places.level.down);
 
-export function runLessons(parts: Parts, reading: () => boolean)
+// `sees` says whether the lesson is where they can see it.
+export function runLessons(parts: Parts, sees: () => boolean, dt: number)
 {
-    const { lessons } = parts;
+    const { lessons, player, cellar } = parts;
+
+    if (sees())
+    {
+        readLesson(lessons, player, dt);
+    }
+
     noteFight(parts);
-    lessons.progress.isReading = reading();
+    lessons.progress.isReading = isReading(cellar);
     finishNow(parts);
     finishEarly(parts);
     saveUp(parts);
@@ -211,8 +219,7 @@ function startLesson({ lessons, player, wallet }: Parts, next: Step | null)
     }
 }
 
-// The lesson's been on the screen for another moment.
-export function seeLesson(lessons: Lessons, { x, z }: Spot, dt: number)
+function readLesson(lessons: Lessons, { x, z }: Spot, dt: number)
 {
     const { now, from } = lessons;
 

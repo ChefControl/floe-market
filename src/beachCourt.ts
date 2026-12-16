@@ -13,17 +13,15 @@ import { bubble } from './speech';
 import { V, type XZ } from './util';
 import { crowdStyle } from './wardrobe';
 
-const UMBRELLA_BUILD2_COUNT       = 8;
-const TEX_STEP_COUNT              = 1400;
-const TEX_THRESHOLD               = 0.5;
-const SMALL_TIME_THRESHOLD        = 0.02;
-const BUILD_ROW_LIMIT             = 5;
-export const MISS_RALLY_N_LIMIT   = 15;
-export const MISS_RALLY_N_LIMIT_2 = 5;
-export const UMBRELLAS: XZ[]      = [{ x: 8.75, z: -9.3 }, { x: 8.65, z: -16.7 }];
-export const TOWER                = { x: 11.0, z: -18.1 };
-export const COOL                 = { x: 9.35, z: -15.9 };
-const BLUE                        = 0x0038B8;
+const UMBRELLA_BUILD2_COUNT  = 8;
+const TEX_STEP_COUNT         = 1400;
+const TEX_THRESHOLD          = 0.5;
+const SMALL_TIME_THRESHOLD   = 0.02;
+const BUILD_ROW_LIMIT        = 5;
+export const UMBRELLAS: XZ[] = [{ x: 8.75, z: -9.3 }, { x: 8.65, z: -16.7 }];
+export const TOWER           = { x: 11.0, z: -18.1 };
+export const COOL            = { x: 9.35, z: -15.9 };
+const BLUE                   = 0x0038B8;
 // The paddle's angle in the arm at its ready pose, so it stands upright there (a paddle held up in front).
 export const READY  = -0.9;
 const SNOWY: Swatch = [1, 0, 0, 0];

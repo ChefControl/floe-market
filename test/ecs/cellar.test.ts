@@ -15,6 +15,7 @@ import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total, type CargoData } from '../../src/ecs/goods';
 import type { Spot } from '../../src/ecs/marketPlan';
 import { buyFromMenu, give } from '../../src/ecs/purchase';
+import { isReading } from '../../src/ecs/resultCard';
 import { upgradeOf } from '../../src/ecs/upgrades';
 import { IDLE } from './idle';
 
@@ -38,7 +39,7 @@ function run(seconds: number, input: Partial<typeof IDLE> = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { ...IDLE, upstairs: false, away: true, ...input });
+        game.tick(TICK, { ...IDLE, ...input });
     }
 }
 
@@ -107,18 +108,18 @@ describe('the ladder', () =>
         carry({ kind: 'bowl', mush: true }, { kind: 'rrice' }, { kind: 'rice' });
         standAt(LADDER_PAD, 0.5);
         expect(game.player.holds.size).toBe(1);
-        run(0.8, { upstairs: true, away: false });
+        run(0.8);
         expect([game.places.level.down, game.player.holds.size, total(game.hands.arms)]).toEqual([false, 0, 0]);
         expect([fight().counter.includes(true), fight().pantry.rice]).toEqual([true, 9]);
         ['washer', 'salter', 'cook'].forEach(role => hire(fight(), role as 'washer'));
         game.cellar.upstairs.rate = null;
         const before = game.wallet.money;
-        run(20, { upstairs: true, away: false });
+        run(20);
         expect(game.wallet.money).toBeGreaterThan(before);
         Object.assign(game.player, { x: 0, z: 0 });
-        run(TICK, { upstairs: true, away: false });
+        run(TICK);
         Object.assign(game.player, HATCH_AT);
-        run(1.2, { upstairs: true, away: false });
+        run(1.2);
         expect(game.places.level.down).toBe(true);
     });
 });
@@ -185,8 +186,11 @@ describe('a boss', () =>
         expect(slam(game.cellar)).toBe(2);
         expect(slam(game.cellar)).toBeNull();
         expect(game.wallet.money).toBeCloseTo(paid * 1.06);
+        expect(isReading(game.cellar)).toBe(true);
         run(12);
         expect([fight().rush, fight().bout.phase, fight().lines.mush.n]).toEqual([null, 'prep', 1]);
+        run(5);
+        expect(isReading(game.cellar)).toBe(false);
         expect(game.wallet.money).toBeCloseTo(paid * 1.06);
     });
 

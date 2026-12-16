@@ -303,8 +303,7 @@ const DROPS  = 1800;
 
 const wrap = (value: number) => value - 2 * SPREAD * Math.floor((value + SPREAD) / (2 * SPREAD));
 
-const RAIN_IN  = 2.5;
-const RAIN_OUT = 3;
+const SONG_OUT = 3;
 const drops    = new Float32Array(DROPS * 3);
 
 // Spread evenly with a low-discrepancy sequence: no Math.random, so the rest of the game's randomness is untouched.
@@ -326,16 +325,11 @@ scene.add(rain);
 
 const storm = new Color(0x5E6B77);
 
-let rainK = 0;
+export const rainIntensity = () => home.rain;
 
-export function rainIntensity()
+function updRain(dt: number)
 {
-    return rainK;
-}
-
-function updRain(dt: number, on: boolean)
-{
-    rainK = on ? Math.min(1, rainK + dt / RAIN_IN) : Math.max(0, rainK - dt / RAIN_OUT);
+    const rainK = home.rain;
     (scene.background as Color).lerpColors(sky.bg, storm, rainK);
     scene.fog!.color.lerpColors(sky.bg, storm, rainK);
     hemi.intensity = sky.hemi * (1 - 0.45 * rainK);
@@ -471,7 +465,7 @@ export function updHouse(dt: number)
         sobT = 0.6;
     }
 
-    updRain(dt, on);
+    updRain(dt);
     updCrying(dt);
-    songK = on ? Math.min(1, songK + dt / SONG_IN) : Math.max(0, songK - dt / RAIN_OUT);
+    songK = on ? Math.min(1, songK + dt / SONG_IN) : Math.max(0, songK - dt / SONG_OUT);
 }

@@ -1,11 +1,10 @@
-import { answerOffer, endOffer } from './ecs/offer';
+import { answerOffer, endOffer, STAND_AT } from './ecs/offer';
 import { offer, pitchScene } from './offerState';
 import { simulation } from './simulation';
 import { audioContext, onAudio, onTick, tone } from './audio';
 import { Fugu } from './fugu';
-import { player, placePlayer } from './player';
+import { drawPlayer, player } from './player';
 import { pointAt } from './pointers';
-import { rainIntensity } from './rain';
 import { scene } from './render';
 import { requestSave } from './deviceSave';
 import { nightK } from './stage';
@@ -118,8 +117,8 @@ let dusk: { from: number; to: number; t: number; dur: number } | null  = null;
 let shoveAt: { amp: number; t: number } | null                         = null;
 let knockT                                                             = 0;
 const REVEAL                                                           = BLAST + 2.6;
-// Nothing else has their attention: no shop or table open, and no rain to keep out of.
-export const listening = () => rainIntensity() === 0 && ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => elementById(id).hidden);
+// Nothing else has their attention: no shop or table open.
+export const listening = () => ['shop', 'roulette', 'blackjack', 'slots', 'look', 'korki'].every(id => elementById(id).hidden);
 
 offer.watch.called = () =>
 {
@@ -168,7 +167,7 @@ function begin(then: () => void)
     at(0.45, () => blink({ on: true }));
     at(0.53, () => blink({ on: false }));
     at(0.6, () => blink({ on: true }));
-    at(0.75, () =>
+    at(STAND_AT, () =>
     {
         alertEl.classList.remove('on');
         const hatch2 = placeHatch();
@@ -180,7 +179,7 @@ function begin(then: () => void)
         fugu.visible = false;
         fugu.rotation.y = Math.atan2(STAND.x - HATCH.x, STAND.z - HATCH.z);
         fugu.puff = fugu.puffTo = 0;
-        placePlayer({ x: STAND.x, y: STAND.y, z: STAND.z, h: Math.atan2(HATCH.x - STAND.x, HATCH.z - STAND.z) });
+        drawPlayer();
         player.g.rotation.y = player.h;
         offerCam.k = 1;
         offerCam.near = offerCam.creep = 0;

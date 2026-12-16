@@ -85,8 +85,9 @@ describe('a spin', () =>
         luck = 1.5 / 37;
         spinWheel(game.casino, { bet: 'red', stake: 100 });
         run(1);
+        game.places.stage.n = 3;
         game.places.level.down = true;
-        run(60, { upstairs: false, away: true });
+        run(60);
         expect(money()).toEqual([900, 200]);
         game.places.level.down = false;
         run(SPIN_TIME);
@@ -198,7 +199,9 @@ describe('the yacht', () =>
     it('waits at sea while they are down in the cellar', () =>
     {
         buyTicket();
-        run(FULL_SAIL + 5, { upstairs: false });
+        game.places.stage.n = 3;
+        game.places.level.down = true;
+        run(FULL_SAIL + 5);
         expect(isMoored()).toBe(false);
     });
 });

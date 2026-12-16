@@ -1,11 +1,12 @@
 import { cellar, CY } from './cellar';
 import { GONG, GONG_PAD } from './ecs/cellarPlan';
-import { bossOf, BOSSES, currentFight, finish, FINISH, push, ringRate, type Rush, SLAM, slamDown, slamLanded, slamOn, strength, toBeat } from './fight';
+import { putResultAway } from './ecs/resultCard';
+import { bossOf, BOSSES, finish, FINISH, push, type Rush, SLAM, slamDown, slamLanded, slamOn, strength, toBeat } from './fight';
 import { isTouch } from './hint';
 import { buyHeld } from './input';
 import { CELLAR_STAGE, level, stage } from './layout';
-import { landsOf } from './finishers';
-import { sceneIn, shoveSound, slowSound, swooshSound, throwSound } from './sfx';
+import { chime, fanfare, levelUp, sceneIn, shoveSound, slowSound, swooshSound, throwSound } from './sfx';
+import { simulation } from './simulation';
 import { view } from './stageView';
 import { GONG_DY_LIMIT, UPD_GONG_SINCE_THRESHOLD, WATCHING_WATCH_THRESHOLD, amount, bannerEl, elementById, gongStrokeState, on, panel, updStroke, waves } from './gongStroke';
 
@@ -14,18 +15,15 @@ import { card, gongCardState, lossReason, render, renderBout, ring, updWatch, up
 
 export { ring, walkIn, coinUp, updCoin, lossReason, watchOffered } from './gongCard';
 
-let cardT                          = 0;
-let cardIn                         = 0;
-let cardSting: (() => void) | null = null;
-export const cardUp                = () => !card.hidden;
+const { cellar: under } = simulation;
+
 card.addEventListener('click', () =>
 {
+    putResultAway(under);
     card.hidden = true;
-    cardIn = 0;
-    cardSting = null;
 });
 
-export function showCard(rush2: Rush, sting?: () => void)
+export function showCard(rush2: Rush)
 {
     const boss = bossOf(rush2.boss);
 
@@ -59,18 +57,28 @@ export function showCard(rush2: Rush, sting?: () => void)
     card.className = `${rush2.win ? 'win' : 'lose'} wait`;
     card.replaceChildren(...kids);
     card.hidden = false;
-    cardIn = landsOf(rush2, currentFight().bout.finish) + 0.35;
-    cardSting = sting ?? null;
-    cardR = rush2;
 }
 
-let cardR: Rush | null = null;
-
-function slamChip()
+// The loser's down, and the card comes up.
+under.watch.result = rush2 =>
 {
-    const rush2 = cardR;
+    slamChip(rush2);
+    card.classList.remove('wait');
 
-    if (!rush2?.win || rush2.slam <= 0 || card.querySelector('.slam'))
+    if (rush2.win)
+    {
+        fanfare(3);
+        chime();
+    }
+    else
+    {
+        levelUp();
+    }
+};
+
+function slamChip(rush2: Rush)
+{
+    if (!rush2.win || rush2.slam <= 0 || card.querySelector('.slam'))
     {
         return;
     }
@@ -404,24 +412,7 @@ export function updGong(dt: number)
 
     function advanceWait()
     {
-        if (cardIn > 0 && (cardIn -= dt * ringRate()) <= 0)
-        {
-            cardIn = 0;
-            slamChip();
-            card.classList.remove('wait');
-            cardT = 10;
-            cardSting?.();
-            cardSting = null;
-        }
-        else if (cardT > 0)
-        {
-            cardT -= dt;
-
-            if (cardT <= 0)
-            {
-                card.hidden = true;
-            }
-        }
+        card.hidden ||= !under.result;
 
         if (gongStrokeState.bannerT > 0)
         {

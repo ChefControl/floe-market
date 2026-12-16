@@ -7,7 +7,7 @@ import { save } from './save';
 import { thud, tock } from './sfx';
 import { panel as kitPanel, state } from './uiKit';
 import { gapLogs, treeSpots } from './world';
-import { beachCam, build, COOL, DROP, from, MISS_RALLY_N_LIMIT, MISS_RALLY_N_LIMIT_2, on, READY, SWING, to, TOWER, UMBRELLAS, type Built } from './beachCourt';
+import { beachCam, build, COOL, DROP, from, on, READY, SWING, to, TOWER, UMBRELLAS, type Built } from './beachCourt';
 import { canHit, earlyFor, HIM, hitBall, isBeachOpen, isHeOut, isOnCourt, isPlaying, leaveRally, PAD, startRally, T0, T_MIN } from './ecs/rally';
 import { simulation } from './simulation';
 import { type Box } from './ecs/obstacles';
@@ -83,15 +83,12 @@ let idle   = 0;
 
 const start = () => startRally(simulation);
 
-rally.isTalking = () => !!sands?.says.text;
-
 rally.watch = {
     started()
     {
         drawPlayer();
         player.g.rotation.y = player.h;
         sands!.yours.visible = true;
-        sands!.says.say('Here it comes!');
     },
     hit(by)
     {
@@ -118,8 +115,10 @@ rally.watch = {
         {
             save();
         }
-
-        sands!.says.say(wordOn(rally.n, best));
+    },
+    says(line)
+    {
+        sands!.says.say(line);
     },
     ended()
     {
@@ -127,21 +126,6 @@ rally.watch = {
         sands!.yours.visible = false;
     },
 };
-
-function wordOn(hits: number, best: number)
-{
-    if (hits > best && best > 0)
-    {
-        return 'New best!';
-    }
-
-    if (hits >= MISS_RALLY_N_LIMIT)
-    {
-        return 'What a rally!';
-    }
-
-    return hits >= MISS_RALLY_N_LIMIT_2 ? 'Nice rally!' : 'Again! Watch the ball.';
-}
 
 // Their arm swings whether or not the ball's there.
 function swing()

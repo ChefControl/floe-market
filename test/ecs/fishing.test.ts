@@ -17,11 +17,12 @@ beforeEach(() =>
     game = createGame(seeded(5));
 });
 
-function run(seconds: number, { calm = false, upstairs = true, away = false }: { calm?: boolean; upstairs?: boolean; away?: boolean } = {})
+function run(seconds: number, { calm = false } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { ...IDLE, upstairs, away, calm });
+        game.offer.isPlaying = calm;
+        game.tick(TICK, IDLE);
     }
 }
 
@@ -99,8 +100,12 @@ it('the harpoon and the net stop during a scene and while the player is away, bu
 {
     setUpHarpoon(game.fishing);
     setUpNet(game.fishing);
-    run(5, { upstairs: false, away: true });
+    game.places.stage.n = 3;
+    game.places.level.down = true;
+    run(5);
     expect(filletsComing(game.fishing)).toBe(0);
+    game.places.stage.n = 1;
+    game.places.level.down = false;
     castLine(game.fishing, HARPOON, 'turret');
     run(5, { calm: true });
     expect([game.fishing.hooks.length, game.fishing.block.queue.length, game.fishing.block.fish]).toEqual([0, 1, null]);

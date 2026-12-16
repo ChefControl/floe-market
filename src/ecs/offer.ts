@@ -1,5 +1,6 @@
 // Mr. Fugu's offer: when he knocks under the dock, when he comes up to talk, and what the player answered.
-import { HATCH_AT, type Places } from './floorPlan';
+import { FY, HATCH_AT, type Places } from './floorPlan';
+import type { Home } from './home';
 import type { Player } from './player';
 import { isChanging, type StageShow } from './stageShow';
 import { isBuilt, type Upgrades } from './upgrades';
@@ -19,6 +20,10 @@ const STAND_S  = 0.8;
 const CLEAR    = 2.6;
 const STEP_OFF = ON_HATCH + 0.4;
 
+// They're stood in front of him once he's up, in seconds.
+export const STAND    = { x: HATCH_AT.x - 0.5, z: HATCH_AT.z + 2.1 };
+export const STAND_AT = 0.75;
+
 export interface OfferWatch {
     called?:   () => void;
     // Every tick he's waiting under the hatch.
@@ -37,10 +42,12 @@ export interface Offer {
     isArmed:   boolean;
     isPlaying: boolean;
     stoodFor:  number;
+    // Seconds since he came up.
+    up:        number;
     watch:     OfferWatch;
 }
 
-export const newOffer = (): Offer => ({ answer: 0, isOpen: true, isWaiting: false, isArmed: true, isPlaying: false, stoodFor: 0, watch: {} });
+export const newOffer = (): Offer => ({ answer: 0, isOpen: true, isWaiting: false, isArmed: true, isPlaying: false, stoodFor: 0, up: 0, watch: {} });
 
 export const isTaken = ({ answer }: Offer) => answer === TAKEN;
 
@@ -50,12 +57,18 @@ interface Scene {
     player:   Player;
     upgrades: Upgrades;
     show:     StageShow;
+    home:     Home;
 }
 
 // `listening` says whether nothing else has the player's attention.
 export function runOffer(scene: Scene, listening: () => boolean, dt: number)
 {
     const { offer, player } = scene;
+
+    if (offer.isPlaying)
+    {
+        standBefore(offer, player, dt);
+    }
 
     if (!offer.isOpen || offer.isPlaying)
     {
@@ -95,15 +108,27 @@ function isWithin({ answer, isWaiting }: Offer, distance: number)
     return answer !== TAKEN && distance < ON_HATCH;
 }
 
-const canMeet = ({ places, show }: Scene) => places.stage.n === STAGE && !isChanging(show);
+const canMeet = ({ places, show, home }: Scene) => places.stage.n === STAGE && !isChanging(show) && home.rain === 0;
 
 function comeUp(offer: Offer, player: Player)
 {
     offer.isWaiting = false;
     offer.isPlaying = true;
+    offer.up = 0;
     player.holds.add('offer');
     player.moving = false;
     offer.watch.comes?.(offer.answer === NOT_YET ? 'first' : 'again');
+}
+
+function standBefore(offer: Offer, player: Player, dt: number)
+{
+    const isUp = offer.up >= STAND_AT;
+    offer.up += dt;
+
+    if (!isUp && offer.up >= STAND_AT)
+    {
+        Object.assign(player, { ...STAND, y: FY, h: Math.atan2(HATCH_AT.x - STAND.x, HATCH_AT.z - STAND.z) });
+    }
 }
 
 // What the player told him. A deal once made stays made.

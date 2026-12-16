@@ -2,6 +2,7 @@
 import type { Cellar } from './cellar';
 import { BOOTH_PADS, BOOTHS, CLUB_DOOR, DESK_PAD, STALL, type Booth, type Pad } from './cellarPlan';
 import type { Spot } from './marketPlan';
+import { isReading } from './resultCard';
 import { isChanging, type StageShow } from './stageShow';
 import { updWalk } from './walk';
 
@@ -91,17 +92,19 @@ export function resetClubWay({ clubWay, cellar }: ClubParts)
     clubWay.open = 0;
 }
 
-// Whether the player could be stopped for a scene now. `reading` is whether they have a card up.
-export function isFree({ cellar: { places, player }, show }: ClubParts, reading: () => boolean)
+// Whether the player could be stopped for a scene now.
+export function isFree({ cellar, show }: ClubParts)
 {
-    return places.level.down && !player.holds.size && !isChanging(show) && !reading();
+    const { places, player } = cellar;
+
+    return places.level.down && !player.holds.size && !isChanging(show) && !isReading(cellar);
 }
 
-export function callForBook(parts: ClubParts, reading: () => boolean)
+export function callForBook(parts: ClubParts)
 {
     const { clubWay, cellar } = parts;
 
-    if (!clubWay.isCalling && isOwedBook(cellar) && !cellar.fight.rush && isFree(parts, reading))
+    if (!clubWay.isCalling && isOwedBook(cellar) && !cellar.fight.rush && isFree(parts))
     {
         clubWay.isCalling = true;
         clubWay.watch.calls?.();
@@ -109,11 +112,11 @@ export function callForBook(parts: ClubParts, reading: () => boolean)
 }
 
 // ---------- the hosts ----------
-export function meetHosts(parts: ClubParts, reading: () => boolean)
+export function meetHosts(parts: ClubParts)
 {
     const { clubWay, cellar } = parts;
 
-    if (clubWay.meeting || clubWay.scene || !cellar.places.found.den || !isFree(parts, reading))
+    if (clubWay.meeting || clubWay.scene || !cellar.places.found.den || !isFree(parts))
     {
         return;
     }
@@ -147,13 +150,13 @@ export function endMeeting({ clubWay, cellar: { fight, player } }: ClubParts)
 }
 
 // ---------- the matchbook and the door ----------
-export function runClubWay(parts: ClubParts, reading: () => boolean, dt: number)
+export function runClubWay(parts: ClubParts, dt: number)
 {
     const { clubWay, cellar } = parts;
     const toDoor              = away(cellar, DOOR);
     clubWay.isArmed ||= away(cellar, FRONT) > AWAY;
 
-    if (!clubWay.scene && !cellar.fight.rush && isFree(parts, reading))
+    if (!clubWay.scene && !cellar.fight.rush && isFree(parts))
     {
         lookForThem(parts);
     }

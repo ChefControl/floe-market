@@ -1,4 +1,5 @@
 import type { Goods } from './ecs/goods';
+import { isBelow, isHeldUp } from './ecs/pauses';
 import { updAmbience } from './ambience';
 import { hushWorld, updAudio } from './audio';
 import { updCasino } from './casino';
@@ -18,7 +19,7 @@ import { updKorki } from './korki';
 import { CELLAR_STAGE, level, stage } from './layout';
 import { updLooks } from './looks';
 import { updMusic } from './music';
-import { cardUp, coinUp, updCoin } from './gong';
+import { coinUp, updCoin } from './gong';
 import { meetPlaying } from './meet';
 import { listening, offerPlaying, readyOffer, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
@@ -44,7 +45,7 @@ import { updPops } from './pop';
 import { updSpotlight } from './spotlight';
 import { staging } from './stage';
 import { drawShow } from './stageScenes';
-import { readyLessons } from './tutorial';
+import { readyLessons, seesLesson } from './tutorial';
 import { toast } from './ui';
 import { paused } from './uiKit';
 import { updBeach } from './beach';
@@ -65,15 +66,15 @@ function advanceGame(dt: number)
 {
 
     const coin = coinUp();
-    const held = offerPlaying() || coin;
+    const held = isHeldUp(simulation);
     // (the balance sims leave out what only draws, moves or sounds: headless.ts)
     const live = !headless.on;
 
-    const away      = stage.n === CELLAR_STAGE && level.down && !staging();
+    const away      = isBelow(simulation);
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, reading: cardUp, listening, drawing: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterSeasons, afterShow, afterLessons, afterOffer } });
+    simulation.tick(dt, { steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, sees: seesLesson, listening, withoutMarket: !live, drawing: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterSeasons, afterShow, afterLessons, afterOffer } });
 
     function beforePlayer()
     {

@@ -19,7 +19,7 @@ import { crowd, react } from './ringSound';
 import { requestSave } from './deviceSave';
 import { meetPlaying } from './meet';
 import { dressDoor, updSouthDoor, wayPlaying } from './southDoor';
-import { chime, fanfare, gong, levelUp } from './sfx';
+import { gong } from './sfx';
 import { spotlight } from './spotlight';
 import { staging } from './stageView';
 import { inHall, updSwarm } from './swarm';
@@ -67,19 +67,7 @@ watch.rush = rush2 =>
 
 watch.rushEnd = rush2 =>
 {
-    // (its fanfare comes with the card, once the loser's down)
-    showCard(rush2, () =>
-    {
-        if (rush2.win)
-        {
-            fanfare(3);
-            chime();
-        }
-        else
-        {
-            levelUp();
-        }
-    });
+    showCard(rush2);
 
     // a boss beaten: one more on the stage chip, and what he opened on offer (quietly: the card says what's new)
     if (rush2.win)

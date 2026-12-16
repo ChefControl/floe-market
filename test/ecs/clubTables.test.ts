@@ -36,7 +36,7 @@ function run(seconds: number)
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { ...IDLE, upstairs: false, away: true });
+        game.tick(TICK, IDLE);
     }
 }
 

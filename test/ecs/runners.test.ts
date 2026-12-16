@@ -110,7 +110,8 @@ describe('runners', () =>
 
         for (let i = 0; i < 60; i++)
         {
-            game.tick(TICK, { ...IDLE, calm: true });
+            game.offer.isPlaying = true;
+            game.tick(TICK, IDLE);
         }
 
         expect({ ...pose, ...job }).toEqual(before);
