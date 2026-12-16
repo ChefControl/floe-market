@@ -109,7 +109,7 @@ export function saveHands({ arms }: Hands, { level }: Places): SavedHands
 
         if (level.down)
         {
-            countBelow(saved.hands, cargo);
+            addBelow(saved.hands, cargo);
         }
         else if (cargo.kind === 'rice')
         {
@@ -124,7 +124,7 @@ export function saveHands({ arms }: Hands, { level }: Places): SavedHands
     return saved;
 }
 
-function countBelow(carried: Carried, { kind, mush }: CargoData)
+function addBelow(carried: Carried, { kind, mush }: CargoData)
 {
     const name = kind === 'bowl' && mush ? 'mbowl' : kind;
 

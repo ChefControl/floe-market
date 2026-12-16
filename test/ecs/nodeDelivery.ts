@@ -3,10 +3,10 @@ import { createGame } from '../../src/ecs/game';
 import { addGoods } from '../../src/ecs/goods';
 import { placeGoods } from '../../src/ecs/marketSave';
 import { hireRunner } from '../../src/ecs/runners';
-import { FACTS, RUNNERS, SAVED, watchDelivery } from './delivery';
+import { BILLS, FACTS, RUNNERS, SAVED, watchDelivery } from './delivery';
 
 const game    = createGame();
-const placing = placeGoods({ stores: game.stores, saved: SAVED, facts: { ...FACTS, fieldBuilt: false } });
+const placing = placeGoods({ stores: game.stores, saved: SAVED, facts: FACTS });
 
 for (const name of ['pile', 'counter', 'sled'] as const)
 {
@@ -15,6 +15,13 @@ for (const name of ['pile', 'counter', 'sled'] as const)
         addGoods({ world: game.world, stock: game.stores[name], cargo: { kind: 'fish' } });
     }
 }
+
+for (const value of BILLS)
+{
+    addGoods({ world: game.world, stock: game.tills.counter.cash, cargo: { kind: 'bill', value } });
+}
+
+game.tills.sled.open = true;
 
 for (let i = 0; i < RUNNERS; i++)
 {
