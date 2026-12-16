@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { loadGame } from '../helpers';
 import { CASINO_SCENARIOS } from './casinoScenarios';
+import { CELLAR_SCENARIOS } from './cellarScenarios';
 import { gameReader, type Game } from './gameState';
 import { showReader } from './showState';
 import { withFixedLuck } from './luck';
@@ -24,7 +25,7 @@ afterEach(() =>
     vi.useRealTimers();
 });
 
-const ALL = { ...SCENARIOS, ...CASINO_SCENARIOS };
+const ALL = { ...SCENARIOS, ...CASINO_SCENARIOS, ...CELLAR_SCENARIOS };
 
 it.each(Object.keys(ALL))('%s plays as recorded', async name =>
 {
@@ -98,7 +99,7 @@ function goToStop(game: Game, { stops, ticks, pressBuyAt }: Scenario, tick: numb
 
 function act(game: Game, { acts = [] }: Scenario, tick: number)
 {
-    for (const { at, click, go } of acts)
+    for (const { at, click, tap, go } of acts)
     {
         if (at === tick && go)
         {
@@ -108,6 +109,12 @@ function act(game: Game, { acts = [] }: Scenario, tick: number)
         if (at === tick && click)
         {
             clickIfThere(click);
+        }
+
+        if (at === tick && tap)
+        {
+            game.press(tap);
+            game.press(tap, 'keyup');
         }
     }
 }

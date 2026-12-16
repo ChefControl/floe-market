@@ -1,10 +1,10 @@
 import { Group, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { touchBuy } from './buy';
 import { BAR_PAD, BENCH_PAD, BIN_PADS, CHIP_SPOT, GONG_PAD, machinePad, MAMA_CHIPS, POT_PAD, WATCH } from './ecs/cellarPlan';
-import { PILE_REACH, scooped } from './chipPiles';
+import { PILE_REACH } from './ecs/chips';
 import { C1 } from './counters';
 import { modCost, MODS, mods } from './economy';
-import { BONUS_S, BOSSES, canShow, currentFight, growOpen, PER_BATCH, showsDone, sold } from './fight';
+import { BONUS_S, BOSSES, canShow, currentFight, growOpen, PER_BATCH } from './fight';
 import { filletsInProgress } from './fishing';
 import { detail, quietly } from './kit';
 import { CELLAR_STAGE, CELLAR_Y, stage } from './layout';
@@ -21,6 +21,9 @@ import { FY } from './util';
 import { wallet } from './wallet';
 import { CHEER, COMPLETE_COUNT, GLANCE, LESSONS, PREP, READ, SETTLE, at, atPot, boughtBelow, bowling, cardUp, cheapest, cookKey, cost, down, due, firstLocked, from, gongReady, harpoon, hold, holding, learn, learnt, lesson, live, loop, played, prepping, reached, readyOf, served, target, tileGoal, tutorialTasksState, type Lesson, type Spot, type Step } from './tutorialTasks';
 import { total } from './ecs/goods';
+import { simulation } from './simulation';
+
+const { counts } = simulation.cellar;
 
 let cash0 = 0;
 export type PrepLine = typeof PREP[number];
@@ -121,18 +124,18 @@ const STEPS: Step[]   = [
     {
     // the bowls out of the pot, off the counter, out on the stall (whose first bowl opens the doors)
         id:    'bowls', stage: 3, after: 'pot', at:    () => bowling()?.at ?? null, say:   () => bowling()?.say ?? [''],
-        done:  () => currentFight().stall.length > 0 || sold.n > 0, known: served,
+        done:  () => currentFight().stall.length > 0 || counts.sold > 0, known: served,
     },
     {
     // the first fan fed: what fans and 💪 are (and the 💪 by the cash glows)
-        id:    'fed', stage: 3, after: 'bowls', read:  GLANCE, at:    () => (sold.n > 0 ? down(BAR_PAD, 0) : null),
+        id:    'fed', stage: 3, after: 'bowls', read:  GLANCE, at:    () => (counts.sold > 0 ? down(BAR_PAD, 0) : null),
         say:   () => ['Fans eat, then cheer your wrestler', '💪 up top counts them'], known: served,
     },
     {
 
         id:    'scoop', stage: 3, after: 'fed', later: true,
         at:    () => (currentFight().piles.bar > 0 && !currentFight().rush && !currentFight().called ? down({ ...CHIP_SPOT, r: PILE_REACH }) : null),
-        say:   () => ['Collect your 🐡 chips', 'Walk over the pile'], done:  () => scooped.bar > 0, known: () => false,
+        say:   () => ['Collect your 🐡 chips', 'Walk over the pile'], done:  () => counts.scooped.bar > 0, known: () => false,
     },
     {
         id:    'chips', stage: 3, after: 'scoop', read:  READ, later: true, at:    () => down({ ...CHIP_SPOT, r: 0 }),
@@ -142,7 +145,7 @@ const STEPS: Step[]   = [
 
         id:    'mamaChips', stage: 3, after: 'scoop', later: true,
         at:    () => (currentFight().piles.mama > 0 && !currentFight().rush && !currentFight().called ? down({ ...MAMA_CHIPS, r: PILE_REACH }) : null),
-        say:   () => ['Mama pays your cut here', 'Walk over it to collect'], done:  () => scooped.mama > 0, known: () => false,
+        say:   () => ['Mama pays your cut here', 'Walk over it to collect'], done:  () => counts.scooped.mama > 0, known: () => false,
     },
     {
 
@@ -167,7 +170,7 @@ const STEPS: Step[]   = [
 
             return (chooseSay2());
         },
-        done: () => showsDone.n > 0, known: () => currentFight().bonus.t > 0 || !!currentFight().show,
+        done: () => counts.shows > 0, known: () => currentFight().bonus.t > 0 || !!currentFight().show,
     },
     {
 

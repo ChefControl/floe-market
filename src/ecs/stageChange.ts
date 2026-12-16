@@ -5,6 +5,7 @@ import { plantPatch } from './farm';
 import { CELLAR_STAGE } from './floorPlan';
 import { Cargo, moveGoods, placeIn, removeGoods, roomIn, stockOf, tossIn, type Toss } from './goods';
 import { hireChef } from './kitchen';
+import { openCellar } from './cellar';
 import { LADDER_FOOT } from './cellarPlan';
 import { earn } from './money';
 import type { Parts } from './parts';
@@ -140,6 +141,7 @@ export function buyIntoRing(parts: Parts, { silent }: How)
         return;
     }
 
+    openCellar(parts.cellar);
     // what stage 2 made stays upstairs in the till: the ring is played from no chips (it comes back at the buyout)
     takings.till += wallet.money;
     wallet.money = 0;
@@ -153,6 +155,7 @@ function goDown(parts: Parts)
     emptyArms(parts);
     Object.assign(parts.player, LADDER_FOOT, { h: 0 });
     parts.places.level.down = true;
+    parts.ladder.armed = false;
 }
 
 function letGo({ player }: Parts)
@@ -181,9 +184,10 @@ export function emptyArms({ hands, stores }: Parts)
 // ---------- Mr. Fugu goes ----------
 export function buyOutFugu(parts: Parts, { silent }: How)
 {
-    const { takings, wallet } = parts;
-    const { till }            = takings;
+    const { takings, wallet, cellar } = parts;
+    const { till }                    = takings;
     takings.boughtOut = true;
+    cellar.fight.boughtOut = true;
 
     if (till)
     {

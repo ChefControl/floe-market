@@ -1,6 +1,7 @@
 // Everything one game is made of, before it runs. What happens to it each tick is in game.ts.
 import { createWorld, type World } from '../vendor/koota/index';
 import { newCasino, type Casino } from './casino';
+import { newCellar, type Cellar } from './cellar';
 import { openTrade, type Trade } from './customers';
 import { newMods, type Mods } from './economy';
 import { newFarm, type Farm } from './farm';
@@ -8,6 +9,7 @@ import { startFishing, type Fishing } from './fishing';
 import { newPlaces, type Places } from './floorPlan';
 import { prepareGoods } from './goods';
 import { newHands, type Hands } from './hands';
+import { newLadder, type Ladder } from './ladder';
 import type { Luck } from './luck';
 import { newWallet, type Wallet } from './money';
 import { newObstacles, type Obstacles } from './obstacles';
@@ -45,6 +47,8 @@ export interface Parts extends Base {
     crew:       Crew;
     show:       StageShow;
     casino:     Casino;
+    cellar:     Cellar;
+    ladder:     Ladder;
     upgrades:   Upgrades;
     presents:   Presents;
 }
@@ -58,11 +62,13 @@ export function newParts(luck: Luck): Parts
     const farm                                 = newFarm({ world, stores, mods });
     const restaurant                           = newRestaurant({ world, luck, mods, reviews, takings, places, stores, register: tills.register, kiosk: trade.counters.takeout });
 
-    const show = newShow();
+    const show   = newShow();
+    const cellar = newCellar(base);
 
     return {
-        ...base, trade, farm, restaurant, show,
-        upgrades: newUpgrades({ places, reviews, show }),
+        ...base, trade, farm, restaurant, show, cellar,
+        ladder:   newLadder(),
+        upgrades: newUpgrades({ places, reviews, show, cellar }),
         presents: newPresents(),
         casino:   newCasino({ luck, places, player, wallet: base.wallet }),
         fishing:  startFishing({ world, luck, mods, pile: stores.pile }),

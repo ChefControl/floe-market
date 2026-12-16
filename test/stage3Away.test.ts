@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { Box3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, FLOE_SUSHI, loadGame, MARKET, type SaveFixture } from './helpers';
@@ -12,7 +13,7 @@ async function game(level: 0 | 1, ring: object, save: SaveFixture = {})
 {
     const game2                                      = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level, reviews: Array(20).fill(5), ring, ...save } as SaveFixture);
     const [fight, levelCull, render, cellar, layout] = await Promise.all([
-        import('../src/fight'), import('../src/levelCull'), import('../src/render'), import('../src/cellar'), import('../src/layout'),
+        cellarRules(), import('../src/levelCull'), import('../src/render'), import('../src/cellar'), import('../src/layout'),
     ]);
 
     return { g: game2, fight, levelCull, render, cellar, layout, F: () => fight.currentFight() };

@@ -30,7 +30,7 @@ import { rainIntensity, updHouse } from './rain';
 import { drawRestaurant } from './restaurant';
 import { updCroupier } from './rouletteTable';
 import { drawFarm } from './rice';
-import { updRing } from './ring';
+import { drawRing } from './ring';
 import { updRingSound } from './ringSound';
 import { drawRunners } from './runner';
 import { current, SEASON_INFO, updSeason } from './season';
@@ -41,7 +41,7 @@ import { wayPlaying } from './southDoor';
 import { player } from './player';
 import { updPops } from './pop';
 import { updSpotlight } from './spotlight';
-import { staging, updLadder } from './stage';
+import { staging } from './stage';
 import { drawShow } from './stageScenes';
 import { updTutorial } from './tutorial';
 import { toast } from './ui';
@@ -81,7 +81,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, afterCustomers, afterFlights, afterShow } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, meeting: () => wayPlaying() || meetPlaying(), legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, afterCellar, afterCustomers, afterFlights, afterShow } });
 
     function beforePlayer()
     {
@@ -186,22 +186,28 @@ function advanceGame(dt: number)
             drawGarden(dt);
         }
 
+    }
+
+    function afterCellar()
+    {
         if (stage.n === CELLAR_STAGE)
         {
-            updRing(dt);
+            drawRing(dt);
 
             if (live)
             {
                 updRingSound(dt);
             }
-
-            updLadder(dt);
-            updCookButton();
         }
     }
 
     function afterCustomers()
     {
+        if (stage.n === CELLAR_STAGE && !held)
+        {
+            updCookButton();
+        }
+
         if (world)
         {
             drawCustomers(dt);

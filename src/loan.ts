@@ -1,10 +1,7 @@
 import { currentFight } from './fight';
 import { heldStake, holdStake } from './stake';
 
-const COLLECT_COMPUTE_OWED_THRESHOLD = 1e-6;
-
 export const INTEREST = 1.25;
-export const SHARE    = 0.3;
 export const STAKES   = 5;
 
 export const LOAN_FLOOR = 10;
@@ -55,23 +52,4 @@ export function repay(have: number)
     compute().owed = compute().total = 0;
 
     return due;
-}
-
-// His share of `chips` the stall's just taken, while something's owed: three in ten, up to what's still owed.
-export function collect(chips: number)
-{
-    if (compute().owed <= 0 || chips <= 0)
-    {
-        return 0;
-    }
-
-    const take = Math.min(compute().owed, chips * SHARE);
-    compute().owed -= take;
-
-    if (compute().owed < COLLECT_COMPUTE_OWED_THRESHOLD)
-    {
-        compute().owed = compute().total = 0;
-    }
-
-    return take;
 }

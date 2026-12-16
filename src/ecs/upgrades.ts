@@ -1,4 +1,5 @@
 // What's for sale: which upgrades wait for a rating, another upgrade or a boss, and which lie on the floor now.
+import { isPracticeDue, type Cellar } from './cellar';
 import { BOSSES, CHIP, machineCost, TIERS, type Role } from './cellarNumbers';
 import { MAX_MACHINES, type Ing, type MenuRoom } from './cellarPlan';
 import { CELLAR_STAGE, FY, type Places, type StageN } from './floorPlan';
@@ -21,13 +22,6 @@ export interface Upgrade extends UpgradePlan {
     // Its stars have been reached.
     open: boolean;
     half: number;
-}
-
-// What the cellar and Mr. Fugu's offer answer, until they've moved here too.
-export interface CellarNews {
-    beaten:      () => number;
-    practiceDue: () => boolean;
-    offerTaken:  () => boolean;
 }
 
 // What has been built down in the cellar.
@@ -53,25 +47,27 @@ export interface UpgradeWatch {
 }
 
 export interface Upgrades {
-    places:  Places;
-    reviews: number[];
-    show:    StageShow;
-    all:     Upgrade[];
-    lying:   Upgrade[];
+    places:     Places;
+    reviews:    number[];
+    show:       StageShow;
+    all:        Upgrade[];
+    lying:      Upgrade[];
     // The one the player is standing on.
-    under:   Upgrade | null;
+    under:      Upgrade | null;
     // All that was for sale at the last look. Null before the first.
-    known:   Set<Upgrade> | null;
-    stars:   number;
-    cellar:  CellarNews;
-    watch:   UpgradeWatch;
+    known:      Set<Upgrade> | null;
+    stars:      number;
+    cellar:     Cellar;
+    // Whether Mr. Fugu's offer to go down has been taken.
+    offerTaken: () => boolean;
+    watch:      UpgradeWatch;
 }
 
-export function newUpgrades({ places, reviews, show }: Pick<Upgrades, 'places' | 'reviews' | 'show'>): Upgrades
+export function newUpgrades(parts: Pick<Upgrades, 'places' | 'reviews' | 'show' | 'cellar'>): Upgrades
 {
     return {
-        places, reviews, show, all:    UPGRADES.map(startOf), lying:  [], under:  null, known:  null, stars:  -1,
-        cellar: { beaten: () => 0, practiceDue: () => false, offerTaken: () => false }, watch:  {},
+        ...parts, all:        UPGRADES.map(startOf), lying:      [], under:      null, known:      null, stars:      -1,
+        offerTaken: () => false, watch:      {},
     };
 }
 
@@ -97,7 +93,7 @@ export function progressOf(upgrades: Upgrades)
 
     if (stage === CELLAR_STAGE)
     {
-        return { done: upgrades.cellar.beaten(), total: BOSSES.length };
+        return { done: upgrades.cellar.fight.beaten, total: BOSSES.length };
     }
 
     const goal = goalOf(upgrades, stage);
@@ -126,15 +122,15 @@ const hasNeeds = (upgrades: Upgrades, { needs }: Upgrade) => !needs || isDone(up
 // Once the bosses that reveal them are beaten, the buyout too.
 function isOfferedBelow(upgrades: Upgrades, upgrade: Upgrade)
 {
-    const { beaten, practiceDue } = upgrades.cellar;
+    const { fight } = upgrades.cellar;
 
-    return beaten() >= (upgrade.beat ?? 0) && (!upgrade.spar || !practiceDue()) && hasNeeds(upgrades, upgrade);
+    return fight.beaten >= (upgrade.beat ?? 0) && (!upgrade.spar || !isPracticeDue(fight)) && hasNeeds(upgrades, upgrade);
 }
 
 // Once their stage is built. Stage 2's only once Mr. Fugu's offer has been taken.
 function isGoldOffered(upgrades: Upgrades, { stage }: Upgrade)
 {
-    return isBuilt(upgrades, stage) && (stage !== 2 || upgrades.cellar.offerTaken());
+    return isBuilt(upgrades, stage) && (stage !== 2 || upgrades.offerTaken());
 }
 
 function isAlwaysOffered(upgrades: Upgrades, upgrade: Upgrade)
@@ -220,14 +216,14 @@ export function gateOf({ spar, beat }: Upgrade)
 
 export const levelGate = (level: number) => Math.ceil(level / LEVELS_A_BOSS) + 1;
 
-export function isGateOpen({ cellar }: Upgrades, gate: number)
+export function isGateOpen({ cellar: { fight } }: Upgrades, gate: number)
 {
     if (gate === 0)
     {
         return true;
     }
 
-    return gate === 1 ? !cellar.practiceDue() : cellar.beaten() >= gate - 1;
+    return gate === 1 ? !isPracticeDue(fight) : fight.beaten >= gate - 1;
 }
 
 export const isModOpen = (upgrades: Upgrades, mods: Mods, id: ModId) => MOD[id].stage !== CELLAR_STAGE || isGateOpen(upgrades, levelGate(mods[id] + 1));

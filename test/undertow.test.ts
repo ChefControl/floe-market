@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/icons/bosses';
 import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET, overHall, type SaveFixture } from './helpers';
@@ -10,7 +11,7 @@ async function ring(save: SaveFixture = {})
 {
     const game                                    = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ...save });
     const [cellar, plan, fight, undertow, office] = await Promise.all([
-        import('../src/cellar'), import('../src/ecs/cellarPlan'), import('../src/fight'), import('../src/undertow'), import('../src/office'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), cellarRules(), import('../src/undertow'), import('../src/office'),
     ]);
     const at = (point: { x: number; z: number }) => game.standing.set(point.x, cellar.CY, point.z);
 
@@ -686,10 +687,10 @@ describe('the Undertow', () =>
         // he takes three chips in ten of what the stall sells, not of a prize
         const due    = Lo.owed();
         const before = fight.currentFight().piles.bar;
-        fight.on.earn(10, 'bowls');
+        fight.takeIn(10, 'bowls');
         expect(fight.currentFight().piles.bar).toBeCloseTo(before + 7);
         expect(Lo.owed()).toBeCloseTo(due - 3);
-        fight.on.earn(10, 'prize');
+        fight.takeIn(10, 'prize');
         expect(Lo.owed()).toBeCloseTo(due - 3);
         // it's still owed after a reload
         expect(fight.fightFrom(fight.saveFight()).den.loan).toEqual(fight.currentFight().den.loan);
@@ -702,7 +703,7 @@ describe('the Undertow', () =>
         expect(loanDesk.takeLoan(10)).toBe(true);
         const owing = Lo.owed();
         const had   = fight.currentFight().piles.bar;
-        fight.on.earn(100, 'bowls');
+        fight.takeIn(100, 'bowls');
         expect(Lo.owed()).toBe(0);
         expect(fight.currentFight().piles.bar).toBeCloseTo(had + 100 - owing);
     });
@@ -711,7 +712,7 @@ describe('the Undertow', () =>
     {
         const { g, plan, at, F } = await ring({ money: 100 * 1000, ring: { beaten: 2, lines: { mush: { n: 1 } } } });
         const club               = await import('../src/club');
-        const fight              = await import('../src/fight');
+        const fight              = await cellarRules();
         // no pad: his panel opens when you speak to him
         const gusAt = { x: plan.BAR_STOOLS[3].x + 0.5, z: plan.DEN_BAR.front + 1.2 };
         at(gusAt);

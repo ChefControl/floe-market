@@ -1,26 +1,22 @@
-import { emptyArms } from './ecs/stageChange';
+import { startBelow } from './ecs/ladder';
 import { simulation } from './simulation';
-import { CELLAR_ZOOM, staging, view } from './stageView';
+import { CELLAR_ZOOM, view } from './stageView';
 
 export { CELLAR_ZOOM, staging, view } from './stageView';
 
 import { Color } from 'three';
-import { CELLAR_SKY, cellarLights, LADDER_FOOT, LADDER_PAD } from './cellar';
-import { stowCarried } from './cellarHands';
+import { CELLAR_SKY, cellarLights } from './cellar';
 import { springLamp } from './farm';
 import { glowMats, lamps } from './hall';
 import { nightSky } from './horizon';
-import { CELLAR_STAGE, HATCH_AT, level, stage } from './layout';
-import { drawPlayer, player, holdPlayer, placePlayer, releasePlayer } from './player';
+import { level, stage } from './layout';
+import { drawPlayer, player } from './player';
 import { fog, hemi, scene, sky, sun, sunOff } from './render';
 import { mix, onBlend, type Swatch } from './season';
 import { fieldStack } from './rice';
 import { pile } from './stations';
 import { fade } from './ui';
-import { d2xz, FY, V } from './util';
-
-const UPD_LADDER_HOP_T_THRESHOLD   = 0.35;
-const UPD_LADDER_HOP_T_THRESHOLD_2 = 0.6;
+import { V } from './util';
 
 const DAY = {
     bg:   [0xCFEAF5, 0xD2EEF0, 0xB4DFF6, 0xE4DECB] as Swatch, sky:  [0xEAF7FF, 0xF2FBEF, 0xFFFBEA, 0xFFF1DC] as Swatch,
@@ -169,14 +165,11 @@ function showLevel()
     view.snap = true;
 }
 
-const FOOT = LADDER_FOOT;
-const DOCK = V(HATCH_AT.x, FY, HATCH_AT.z + 1.2);
-
 export function goBelow()
 {
-    placePlayer(FOOT);
-    setLevel(true);
-    armed = false;
+    startBelow(simulation);
+    drawPlayer();
+    showLevel();
 }
 
 // They've been taken down there already.
@@ -185,107 +178,27 @@ export function showBelow()
     drawPlayer();
     showDock();
     showLevel();
-    armed = false;
 }
 
-const HATCH_R                                                = 0.55;
-const LINGER                                                 = 0.4;
-let hop: { t: number; down: boolean; moved: boolean } | null = null;
-let linger                                                   = 0;
-let armed                                                    = true;
+const { watch: ladder } = simulation.ladder;
 
-function climb(down: boolean)
+ladder.left = () => fade({ on: true });
+
+ladder.crossed = ({ down }) =>
 {
-    hop = { t: 0, down, moved: false };
-    holdPlayer('ladder');
-    fade({ on: true });
-}
-
-export function updLadder(dt: number)
-{
-    if (hop)
+    if (down)
     {
-        hop.t += dt;
-
-        // across while the screen's dark
-        const activeHop = hop;
-
-        const placeHop = () =>
-        {
-            if (activeHop.t >= UPD_LADDER_HOP_T_THRESHOLD && !activeHop.moved)
-            {
-                activeHop.moved = true;
-
-                // what's in their arms stays on the level they're leaving
-                if (activeHop.down)
-                {
-                    leaveOnDock();
-                }
-                else
-                {
-                    stowCarried();
-                }
-
-                const { x, y, z } = activeHop.down ? FOOT : DOCK;
-                placePlayer({ x, y, z, h: activeHop.down ? 0 : Math.PI });
-                player.g.rotation.y = player.h;
-                setLevel(activeHop.down);
-                fade({ on: false });
-            }
-
-            if (activeHop.t >= UPD_LADDER_HOP_T_THRESHOLD_2)
-            {
-                hop = null;
-                releasePlayer('ladder');
-                armed = false;
-            }
-        };
-
-        placeHop();
-
-        return;
+        showDock();
     }
 
-    if (stage.n !== CELLAR_STAGE || staging() || player.held)
-    {
-        return;
-    }
-
-    const point = player.g.position;
-    const on    = level.down ? d2xz(point, LADDER_PAD) < LADDER_PAD.r ** 2 : d2xz(point, HATCH_AT) < HATCH_R ** 2;
-
-    // once off the ladder (or out from under the hatch), stepping back on climbs again
-    if (!on)
-    {
-        armed = true;
-        linger = 0;
-
-        return;
-    }
-
-    if (!armed)
-    {
-        return;
-    }
-
-    linger += dt;
-
-    if (linger >= LINGER)
-    {
-        linger = 0;
-        climb(!level.down);
-    }
-}
+    drawPlayer();
+    player.g.rotation.y = player.h;
+    showLevel();
+    fade({ on: false });
+};
 
 // Stage 2's map is bigger, so the camera sits a little further back.
 export const STAGE2_ZOOM = 1.2;
-
-// What's in their arms stays up there when they go down.
-export function leaveOnDock()
-{
-    emptyArms(simulation);
-    showDock();
-}
 
 function showDock()
 {

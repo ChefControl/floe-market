@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { FIELD_STACK } from '../src/ecs/marketPlan';
 import type { loadGame } from './helpers';
 
@@ -9,13 +10,19 @@ const LOAN_WALK = 40;
 
 const BOSS_UP: Record<string, (item: Ring['fight']) => void> = {
     washer:    item => item.hire('washer'), salter:    item => item.hire('salter'), picker:    item => item.hire('picker'), attendant: item => item.hire('attendant'), cook:      item => item.hire('cook'),
-    steam:     item => item.upgradeLine('rice'), smoke:     item => item.upgradeLine('fish'), shelves:   item => item.upgradeLine('mush'), slide:     item => item.buySlide(), fastslide: item => item.buyFastSlide(),
+    steam:     item => item.upgradeLine('rice'), smoke:     item => item.upgradeLine('fish'), shelves:   item => item.upgradeLine('mush'), slide:     ({ currentFight }) =>
+    {
+        currentFight().slide = true;
+    }, fastslide: ({ currentFight }) =>
+    {
+        currentFight().fast = true;
+    },
 };
 
 export async function ringModules()
 {
     const [cellar, plan, fight, loan, loanDesk, piles] = await Promise.all([
-        import('../src/cellar'), import('../src/ecs/cellarPlan'), import('../src/fight'), import('../src/loan'), import('../src/loanDesk'), import('../src/chipPiles'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), cellarRules(), import('../src/loan'), import('../src/loanDesk'), import('../src/chipPiles'),
     ]);
 
     return { cellar, plan, fight, loan, loanDesk, piles };
@@ -64,16 +71,16 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
     if (ring)
     {
-        const was = ring.fight.on.earn;
+        const was = ring.fight.watch.earned;
 
-        ring.fight.on.earn = (color, why) =>
+        ring.fight.watch.earned = (why, chips, kept) =>
         {
             if (!ring.fight.currentFight().boughtOut)
             {
-                books[why] += color;
+                books[why] += chips;
             }
 
-            was(color, why);
+            was?.(why, chips, kept);
         };
     }
 
@@ -249,7 +256,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
                     ring.fight.push();
                 }
 
-                if (ring.fight.slamOn(fin) && fin.held >= (style.tryhard ? 0 : 0.3))
+                if (ring.fight.slamOn() && fin.held >= (style.tryhard ? 0 : 0.3))
                 {
                     ring.fight.slamDown();
                 }

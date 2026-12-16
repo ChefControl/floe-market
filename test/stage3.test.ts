@@ -1,3 +1,4 @@
+import { cellarRules } from './cellarRules';
 import { BufferGeometry, ExtrudeGeometry, ShapeGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bought, loadGame, RING_DONE } from './helpers';
@@ -13,7 +14,7 @@ describe('buying into the ring', () =>
     {
     // (with fish and rice from upstairs in the player's arms)
         const game                    = await loadGame({ tiles: bought(...SUSHI), fugu: 2, money: 1_100_000, back: 3, backRice: 2 });
-        const [cellar, fight, layout] = [await import('../src/cellar'), await import('../src/fight'), game.layout];
+        const [cellar, fight, layout] = [await import('../src/cellar'), await cellarRules(), game.layout];
         const carried                 = game.player.back.all();
         expect(carried).toHaveLength(5);
         const gold = game.unlocks.tiles.find(tile => tile.id === 'dohyo')!;

@@ -83,7 +83,7 @@ describe('what is for sale', () =>
         buildStage(2);
         run(7);
         expect(forSale()).not.toContain('dohyo'); // nobody has made an offer yet
-        game.upgrades.cellar.offerTaken = () => true;
+        game.upgrades.offerTaken = () => true;
         run(TICK);
         expect(forSale()).toContain('dohyo');
     });
@@ -92,10 +92,10 @@ describe('what is for sale', () =>
     {
         game.places.stage.n = 3;
         expect(isOffered(game.upgrades, find('washer'))).toBe(true);
-        game.upgrades.cellar.practiceDue = () => true;
+        game.cellar.fight.practice = true;
         expect(isOffered(game.upgrades, find('washer'))).toBe(false);
         expect(isOffered(game.upgrades, find('buyout'))).toBe(false);
-        game.upgrades.cellar.beaten = () => 5;
+        game.cellar.fight.beaten = 5;
         expect(isOffered(game.upgrades, find('buyout'))).toBe(true);
     });
 });

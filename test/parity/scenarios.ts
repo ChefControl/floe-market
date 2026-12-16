@@ -4,8 +4,8 @@ import { bought, FLOE_SUSHI, MARKET, RING_DONE, type SaveFixture } from '../help
 
 export interface Stop { x: number; z: number; y?: number }
 
-// Something done on one tick: a button clicked, if it's there to click, or somewhere else to stand.
-export interface Act { at: number; click?: string; go?: Stop }
+// Something done on one tick: a button clicked, if it's there to click, a key tapped, or somewhere else to stand.
+export interface Act { at: number; click?: string; tap?: string; go?: Stop }
 
 export interface Scenario {
     save:        SaveFixture;

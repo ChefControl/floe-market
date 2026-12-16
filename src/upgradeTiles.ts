@@ -1,6 +1,6 @@
 // Draws the upgrades' tiles on the floor, and says what's new. What's for sale is decided in src/ecs/upgrades.ts.
 import { decal, drawTile, type Decal } from './decals';
-import { currentFight, practiceDue } from './fight';
+import { currentFight } from './fight';
 import { MAX_MACHINES, type MenuRoom } from './ecs/cellarPlan';
 import type { UnlockId } from './ecs/upgradePlan';
 import * as rules from './ecs/upgrades';
@@ -19,9 +19,7 @@ export type Tile = Upgrade;
 
 const { upgrades } = simulation;
 
-Object.assign(upgrades.cellar, {
-    beaten: () => currentFight().beaten, practiceDue, offerTaken: () => offer.answer === 2,
-});
+upgrades.offerTaken = () => offer.answer === 2;
 
 interface TileView {
     d:   Decal;

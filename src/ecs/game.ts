@@ -1,11 +1,15 @@
 // One game. It keeps its own order, so the browser and Node can't put it together differently.
 import type { Entity } from '../vendor/koota/index';
 import { runCasino } from './casino';
+import { workBelow } from './cellarHands';
+import { runCellar } from './cellarTurn';
+import { scoopChips } from './chips';
 import { runTrade } from './customers';
 import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
 import { moveFlights } from './goods';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
+import { moveLadder } from './ladder';
 import type { Luck } from './luck';
 import type { Spot } from './marketPlan';
 import { newParts, type Parts } from './parts';
@@ -33,6 +37,7 @@ export interface LegacySteps {
     afterCasino:    Step;
     beforeRunners:  Step;
     afterRunners:   Step;
+    afterCellar:    Step;
     afterCustomers: Step;
     afterFlights:   (dt: number, landed: readonly Entity[]) => void;
     afterShow:      Step;
@@ -51,6 +56,8 @@ export interface TickInput {
     buying:   () => boolean;
     // Whether they prefer less motion, asked for while a stage changes.
     hurry:    () => boolean;
+    // Whether a scene in the club holds up the cellar, asked when its turn comes.
+    meeting:  () => boolean;
     legacy?:  LegacySteps;
 }
 
@@ -76,6 +83,7 @@ function tick(parts: Parts, input: TickInput, dt: number)
     legacy?.beforeRunners(dt);
     workCrew(parts, input, dt);
     legacy?.afterRunners(dt);
+    workCellar(parts, input, dt);
 
     if (upstairs)
     {
@@ -104,6 +112,16 @@ function playPlayer(parts: Parts, input: TickInput, dt: number)
     workHands(parts, input, dt);
     buyUnderfoot(parts, input, dt);
     input.legacy?.afterHands(dt);
+}
+
+function workCellar(parts: Parts, { calm, meeting, legacy }: TickInput, dt: number)
+{
+    if (!calm)
+    {
+        runCellar(parts.cellar, { show: parts.show, meeting }, dt);
+        legacy?.afterCellar(dt);
+        moveLadder(parts, dt);
+    }
 }
 
 function landGoods({ world, restaurant, hands, wallet }: Parts, { legacy }: TickInput, dt: number)
@@ -175,14 +193,17 @@ function workFishing({ fishing, casino, clock }: Parts, { upstairs, away, calm, 
     }
 }
 
-// Down in the cellar, what the player does with their hands is still the browser's.
 function workHands(parts: Parts, { legacy }: TickInput, dt: number)
 {
-    const { places, player, tills, wallet, hands, fishing } = parts;
-    const { down }                                          = places.level;
+    const { places, player, tills, wallet, hands, fishing, cellar } = parts;
+    const { down }                                                  = places.level;
     legacy?.beforeHands(dt);
 
-    if (!down)
+    if (down)
+    {
+        workBelow(cellar, dt);
+    }
+    else
     {
         fishFromPad(fishing, player, dt);
         pickUp(hands, parts, dt);
@@ -198,7 +219,11 @@ function workHands(parts: Parts, { legacy }: TickInput, dt: number)
     putDown(hands, parts, dt);
     legacy?.afterPutDown(dt);
 
-    if (!down)
+    if (down)
+    {
+        scoopChips(cellar, dt);
+    }
+    else
     {
         collectCash(hands, { at: player, tills, wallet }, dt);
     }

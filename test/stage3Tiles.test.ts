@@ -299,9 +299,9 @@ describe("the cellar's tiles", () =>
     {
         const { g, fight, F, at }   = await ring({ money: 0, ring: { beaten: 2 } });
         const { PILE_AT, pilesNow } = await import('../src/chipPiles');
-        fight.on.earn(12, 'bowls');
-        fight.on.earn(5, 'resto');
-        fight.on.earn(100, 'prize');
+        fight.takeIn(12, 'bowls');
+        fight.takeIn(5, 'resto');
+        fight.takeIn(100, 'prize');
         expect(F().piles).toEqual({ bar: 12, mama: 5 });
         expect(g.wallet.money).toBe(100_000);
         expect(pilesNow().tokens).toEqual({ bar: 6, mama: 3 });
@@ -433,7 +433,7 @@ describe("the cellar's tiles", () =>
         expect(rs.restoShows()!.diners).toBeGreaterThan(0);
         // and a batch for her goes along the line, from the hopper by the pot
         F().quiet = false;
-        fight.on.resto(fight.BATCH, 1);
+        fight.watch.resto!(fight.BATCH, 1);
         g.run(1.5);
         expect(rs.restoShows()!.under).toBeGreaterThan(0);
     }, 30_000);
@@ -464,7 +464,7 @@ describe("the cellar's tiles", () =>
         expect(F().stall.length).toBe(0);
         expect(rk.slideParts.visible).toBe(false);
         expect(table()).toBe(true);
-        fight.buySlide();
+        F().slide = true;
         g.run(0.5);
         expect(F().stall.length).toBeGreaterThan(3);
         // (the line laid, the counter gone; bowls on their way, from the hopper by the pot to the soup square)
