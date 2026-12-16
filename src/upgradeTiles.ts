@@ -87,14 +87,6 @@ export const offered   = (tile: Tile) => rules.isOffered(upgrades, tile);
 export const menuOffer = () => rules.menuOffer(upgrades);
 export const menuTiles = (room: MenuRoom) => rules.menuUpgrades(upgrades, room);
 
-export function visibleTiles(quiet = false)
-{
-    rules.lookForSale(upgrades, { quiet });
-    drawTiles();
-
-    return upgrades.lying;
-}
-
 // The menus the player has looked at since something new came on sale in them (till then, an arrow points at it).
 export const menuSeen = new Set<MenuRoom>();
 

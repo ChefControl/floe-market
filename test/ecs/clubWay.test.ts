@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { setFight } from '../../src/ecs/cellar';
 import { BOOTH_PADS, CLUB_DOOR, DESK_PAD, LADDER_FOOT, STALL, type Booth } from '../../src/ecs/cellarPlan';
 import { fightFrom, saveFight } from '../../src/ecs/cellarSave';
-import { endMeeting, isInScene, isShut, resetClubWay, takeBook } from '../../src/ecs/clubWay';
+import { endMeeting, isInScene, isShut, resetClubWay, pocketBook, POCKET_S } from '../../src/ecs/clubWay';
 import { blank, type Rush } from '../../src/ecs/fightRecord';
 import { createGame, type Game } from '../../src/ecs/game';
 import { IDLE } from './idle';
@@ -63,7 +63,8 @@ function reload()
 function getBook()
 {
     standAt(DESK_PAD);
-    takeBook(game);
+    pocketBook(game);
+    run(POCKET_S + 0.02);
 }
 
 function getIn()
@@ -106,6 +107,13 @@ describe('the way into the Undertow', () =>
         expect(game.clubWay.isCalling).toBe(true);
     });
 
+    it('gives no matchbook to somebody he has not handed it to', () =>
+    {
+        pocketBook(game);
+        run(1);
+        expect(den().book).toBe(false);
+    });
+
     it('goes from the matchbook to the open door, and holds them only while each scene is on', () =>
     {
         standAt(DESK_PAD);
@@ -113,7 +121,8 @@ describe('the way into the Undertow', () =>
         expect(game.player.holds.size).toBe(1);
         run(20);
         expect(den().book).toBe(false);
-        takeBook(game);
+        pocketBook(game);
+        run(POCKET_S + 0.02);
         expect(game.player.holds.size).toBe(0);
         expect(den().book).toBe(true);
         standAt(FRONT, 5);

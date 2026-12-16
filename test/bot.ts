@@ -1,3 +1,4 @@
+import { tilesOnFloor } from './atTheShop';
 import { cellarRules } from './cellarRules';
 import { FIELD_STACK } from '../src/ecs/marketPlan';
 import type { loadGame } from './helpers';
@@ -539,7 +540,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
     };
 
     // it doesn't gamble: the casino boat's other games are fun extras, out of the balance (docs/balance.md)
-    const nextTile = () => game2.unlocks.visibleTiles().filter(x => !game2.unlocks.locked(x) && !CASINO_GAMES.includes(x.id) && Math.abs((x.y ?? 0.15) - point.y) < 2)
+    const nextTile = () => tilesOnFloor(game2).filter(x => !game2.unlocks.locked(x) && !CASINO_GAMES.includes(x.id) && Math.abs((x.y ?? 0.15) - point.y) < 2)
         .sort((first, second) => (first.cost - first.paid) - (second.cost - second.paid))[0];
 
     interface Up { id: string; cost: number; tile?: (typeof game2.unlocks.tiles)[number]; mod?: (typeof game2.economy.MODS)[number]['id']; apply?: () => void; gain?: number }

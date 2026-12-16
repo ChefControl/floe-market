@@ -80,7 +80,7 @@ export function dealHand(casino: Casino, stake: number)
 {
     const { account, blackjack: table } = casino;
 
-    if (!table.seat.open || isPlaying(table) || table.shuffle)
+    if (!table.seat.taken || isPlaying(table) || table.shuffle)
     {
         return;
     }
@@ -102,9 +102,9 @@ export function dealHand(casino: Casino, stake: number)
 
 export function answerDealer(casino: Casino, { yes }: { yes: boolean })
 {
-    const { round, watch } = casino.blackjack;
+    const { round, seat, watch } = casino.blackjack;
 
-    if (round?.phase !== 'ask')
+    if (!seat.taken || round?.phase !== 'ask')
     {
         return;
     }
@@ -124,7 +124,7 @@ export function hit(casino: Casino)
 {
     const { blackjack: table } = casino;
 
-    if (handInPlay(table))
+    if (table.seat.taken && handInPlay(table))
     {
         const { active } = table.round!;
         settle(casino, table.round!.hit());
@@ -136,7 +136,7 @@ export function stand(casino: Casino)
 {
     const { blackjack: table } = casino;
 
-    if (handInPlay(table))
+    if (table.seat.taken && handInPlay(table))
     {
         settle(casino, table.round!.stand());
         goOn(casino);
@@ -148,7 +148,7 @@ export function double(casino: Casino)
     const { account, blackjack: table } = casino;
     const hand                          = handInPlay(table);
 
-    if (!hand || !table.round!.canDouble(account.wallet.money))
+    if (!hand || !table.seat.taken || !table.round!.canDouble(account.wallet.money))
     {
         return;
     }
@@ -171,7 +171,7 @@ export function split(casino: Casino)
 {
     const { account, blackjack: table } = casino;
 
-    if (!handInPlay(table) || !table.round!.canSplit(account.wallet.money))
+    if (!table.seat.taken || !handInPlay(table) || !table.round!.canSplit(account.wallet.money))
     {
         return;
     }

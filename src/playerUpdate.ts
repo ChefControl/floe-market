@@ -163,7 +163,7 @@ export function updPlayer(dt: number)
 {
     drawPaid();
     drawTiles();
-    updLook(dt);
+    updLook();
     player.g.rotation.y = player.h;
     animPerson({ person: player.g, moving: player.moving, dt, carrying: player.back.totalCount > 0 });
     footsteps();

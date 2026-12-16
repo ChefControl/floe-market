@@ -2,7 +2,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import { FY } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
-import { hopTo, type Player } from '../../src/ecs/player';
+import { hopTo, type Player, poseFor } from '../../src/ecs/player';
 import { IDLE } from './idle';
 
 const TICK = 1 / 60;
@@ -92,4 +92,15 @@ it('goes round what is in the way', () =>
     game.obstacles.boxes.bins.push({ x: 1, z: -2, hx: 0.5, hz: 0.5 });
     run(1, EAST);
     expect(player.x).toBeCloseTo(0.5, 6);
+});
+
+it('turns to be looked at while they stand, and not once they are told to stop', () =>
+{
+    poseFor(player, 1);
+    run(2);
+    expect(player.h).toBeCloseTo(1, 3);
+    player.h = 0;
+    poseFor(player, null);
+    run(1);
+    expect(player.h).toBe(0);
 });

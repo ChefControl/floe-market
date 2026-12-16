@@ -1,7 +1,9 @@
+import { simulation } from './simulation';
+import { poseFor } from './ecs/player';
 import { isHigh, onQuality } from './graphics';
 import { openSettings } from './settings';
 import { level } from './layout';
-import { player, turnPlayer } from './player';
+import { player } from './player';
 import { Mesh, type Object3D, Raycaster, type Vector3 } from 'three';
 import { CAM_YAW, camera, OFF, scene } from './render';
 import { V } from './util';
@@ -262,6 +264,7 @@ function render()
 export function openLook({ open }: { open: boolean })
 {
     panel.hidden = !open;
+    poseFor(simulation.player, open ? CAM_YAW : null);
     dressPlayer();
 
     if (open)
@@ -340,21 +343,12 @@ elementById('lookDice').addEventListener('click', () =>
     });
 });
 
-export function updLook(dt: number)
+export function updLook()
 {
-    if (panel.hidden)
-    {
-        return;
-    }
-
-    if (player.moving)
+    if (!panel.hidden && player.moving)
     {
         openLook({ open: false });
-
-        return;
     }
-
-    turnPlayer({ to: CAM_YAW, rate: 8 }, dt);
 }
 
 export const CLOSE     = V(0, 0, 0);

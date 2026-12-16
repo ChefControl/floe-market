@@ -1,3 +1,4 @@
+import { tilesOnFloor } from './atTheShop';
 import { buyAtTheBench, buyMod } from './atTheShop';
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/icons/bosses';
@@ -32,7 +33,7 @@ describe("the cellar's tiles", () =>
     {
         const { g, plan, at, F } = await ring({ money: 10_000_000 });
         // no tiles of their own on the rooms' floors, or the arena's
-        expect(g.unlocks.visibleTiles().filter(tile2 => tile2.menu)).toEqual([]);
+        expect(tilesOnFloor(g).filter(tile2 => tile2.menu)).toEqual([]);
         expect(g.unlocks.tiles.filter(tile2 => tile2.id.startsWith('tier')).every(tile2 => tile2.menu === 'venue')).toBe(true);
         at(plan.BENCH_PAD);
         g.run(0.1);

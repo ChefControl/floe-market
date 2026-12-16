@@ -17,6 +17,7 @@ beforeEach(() =>
     game = createGame(() => 0.5);
     game.places.stage.n = 2;
     setSeason(game.season, { index: SUMMER, silent: true });
+    run(0.1); // the beach opens
     Object.assign(game.player, { x: PAD.x, y: 0, z: PAD.z });
     run(0.1);
 });
@@ -50,6 +51,13 @@ function hitBack(times: number)
 
 describe('a rally', () =>
 {
+    it('starts only for somebody on the court', () =>
+    {
+        Object.assign(game.player, HER_DOOR);
+        startRally(game);
+        expect([game.rally.state, game.player.x]).toEqual(['idle', HER_DOOR.x]);
+    });
+
     it('is kept up by hitting the ball as it comes, a little faster each time, never past a limit', () =>
     {
         startRally(game);

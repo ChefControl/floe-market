@@ -1,3 +1,4 @@
+import { tilesOnFloor } from './atTheShop';
 import { Color } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame, MARKET } from './helpers';
@@ -50,7 +51,7 @@ describe('the stage-up', () =>
         expect(staging()).toBe(true);
         expect(elementById('banner').classList.contains('on')).toBe(true);
         expect(elementById('banner').textContent).toBe('Stage 1 completeFish Market');
-        expect(game.unlocks.visibleTiles()).toHaveLength(0); // stage 2's, and the casino boat's games, wait for the show
+        expect(tilesOnFloor(game)).toHaveLength(0); // stage 2's, and the casino boat's games, wait for the show
         game.run(1.6);
         expect(stage1Only.fence.visible).toBe(false);
         expect(game.counters.C1.meshes.every(object => !object.visible)).toBe(true);
@@ -76,7 +77,7 @@ describe('the stage-up', () =>
         expect(game.hall.hallPieces.every(group => group.visible && group.scale.x === 1)).toBe(true);
         expect(statue.visible && statue.scale.x === 1).toBe(true);
         expect(game.hall.lamps[0].intensity).toBeCloseTo(9);
-        expect(game.unlocks.visibleTiles().map(tile => tile.id)).toEqual(['paddy', 'seats', 'chef', 'slots', 'blackjack']);
+        expect(tilesOnFloor(game).map(tile => tile.id)).toEqual(['paddy', 'seats', 'chef', 'slots', 'blackjack']);
         // the casino boat stays where it was all through
         expect(boat.every(object => object.visible && object.scale.x === 1)).toBe(true);
     });
