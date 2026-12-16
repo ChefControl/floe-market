@@ -56,6 +56,7 @@ it('the player on the pad turns to the nearest fish, and it ends up as three fil
     expect(Math.abs(game.player.h)).toBeCloseTo(Math.PI, 2);
     run(2);
     expect([fish.state, game.stores.pile.landed.length, filletsComing(game.fishing)]).toEqual(['gone', 3, 0]);
+    Object.assign(game.player, FAR_AWAY);
     run(3);
     expect(fish.state).not.toBe('gone');
 });

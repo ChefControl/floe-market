@@ -1,11 +1,12 @@
 // A hand of blackjack as it's played out on the table: every card takes its time, and the money follows the cards.
+import { nextDue, passTime, type Beat as Timed } from './beats';
 import { BlackjackRound, type Shoe } from './blackjack';
+import { finishShuffle, runShuffle, showCutCard, SLIDE, type Shuffle, type ShuffleStep } from './blackjackShuffle';
 import type { Casino } from './casino';
 import { moveMoney, type Moves } from './rounds';
 import type { Seat } from './seats';
 
-// Seconds a card slides from the shoe, and turns over. The dealer turns theirs slowly.
-export const SLIDE     = 0.4;
+// Seconds a card takes to turn over. The dealer turns theirs slowly.
 export const FLIP      = 0.3;
 export const SLOW_FLIP = 0.65;
 const CARD_GAP         = SLIDE + FLIP + 0.05;
@@ -36,23 +37,26 @@ export interface BlackjackWatch {
     paidOut?:   (round: BlackjackRound, money: { back: number; staked: number }) => void;
     // They stayed away: everything still to come has just been done at once.
     hurried?:   () => void;
-    // Nothing is left of the round they walked away from.
-    playedOut?: () => void;
+    // The dealer's next move while shuffling.
+    shuffling?: (step: ShuffleStep) => void;
 }
 
 export interface BlackjackTable {
-    seat:      Seat;
-    owed:      number;
-    shoe:      Shoe | null;
+    seat:       Seat;
+    owed:       number;
+    shoe:       Shoe;
     // The last one's cards stay out till the next is dealt, or the shoe is shuffled.
-    round:     BlackjackRound | null;
-    queue:     { wait: number; beat: Beat }[];
+    round:      BlackjackRound | null;
+    queue:      Timed<Beat>[];
     // Cards are on their way, so it's nobody's turn.
-    waiting:   boolean;
-    ending:    boolean;
-    // The dealer is shuffling, so nothing can be dealt.
-    shuffling: boolean;
-    watch:     BlackjackWatch;
+    waiting:    boolean;
+    ending:     boolean;
+    // While the dealer shuffles nothing can be dealt.
+    shuffle:    Shuffle | null;
+    // Seconds until they start, and until they've finished showing that the cut card is out.
+    shuffleIn:  number;
+    cutCardOut: number;
+    watch:      BlackjackWatch;
 }
 
 export const isPlaying = ({ round }: BlackjackTable) => !!round && round.phase !== 'done';
@@ -71,19 +75,12 @@ function later({ queue }: BlackjackTable, wait: number, ...beats: Beat[])
 
 const settle = ({ account, blackjack }: Casino, moves: Moves) => moveMoney(account, blackjack, moves);
 
-// The cards go back in the shoe, shuffled. Nothing is dealt until the dealer is done showing it.
-export function shuffleShoe(table: BlackjackTable)
-{
-    table.round = null;
-    table.shoe!.shuffle();
-}
-
 // ---------- what the player does ----------
 export function dealHand(casino: Casino, stake: number)
 {
     const { account, blackjack: table } = casino;
 
-    if (!table.seat.open || isPlaying(table) || table.shuffling || !table.shoe)
+    if (!table.seat.open || isPlaying(table) || table.shuffle)
     {
         return;
     }
@@ -193,23 +190,11 @@ export function runBlackjack(casino: Casino, dt: number)
 {
     const { blackjack: table } = casino;
     table.watch.turning?.(dt);
+    runShuffle(table, casino.account.wallet.money, dt);
+    passTime(table.queue, dt);
 
-    if (!table.queue.length)
+    for (let beat = nextDue(table.queue); beat; beat = nextDue(table.queue))
     {
-        return;
-    }
-
-    table.queue[0].wait -= dt;
-
-    while (table.queue.length && table.queue[0].wait <= 0)
-    {
-        const { wait, beat } = table.queue.shift()!;
-
-        if (table.queue.length)
-        {
-            table.queue[0].wait += wait;
-        }
-
         play(casino, beat);
     }
 }
@@ -298,6 +283,11 @@ function payOut(casino: Casino)
     const money            = { back: round!.paid, staked: round!.staked };
     settle(casino, round!.settle());
     watch.paidOut?.(round!, money);
+
+    if (casino.blackjack.shoe.due)
+    {
+        showCutCard(casino.blackjack);
+    }
 }
 
 // They stayed away: every hand stands, and the rest happens at once.
@@ -321,7 +311,8 @@ export function playOut(casino: Casino)
         }
 
         table.watch.hurried?.();
+        table.cutCardOut = 0;
     }
 
-    table.watch.playedOut?.();
+    finishShuffle(table);
 }

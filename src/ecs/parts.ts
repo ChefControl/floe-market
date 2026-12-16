@@ -95,8 +95,8 @@ export function newParts(luck: Luck): Parts
         presents: newPresents(),
         home:     newHome(),
         rally:    newRally(),
-        casino:   newCasino({ luck, places, player, wallet: base.wallet }),
         fishing:  startFishing({ luck, mods, pile: stores.pile }),
+        casino:   newCasino({ luck, places, player, wallet: base.wallet }),
         crew:     { air, stores, runners: [], mods, tills, farm, restaurant },
     };
 }

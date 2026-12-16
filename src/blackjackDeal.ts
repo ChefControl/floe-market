@@ -2,7 +2,6 @@ import { Group, Vector3 } from 'three';
 import { blackjackLine } from './casinoWords';
 import { DECKS, isBust, PLAYER_CUT, Shoe, type BlackjackRound, type Card } from './ecs/blackjack';
 import { dealHand, FLIP, handInPlay, isPlaying, isTheirs, SLOW_FLIP } from './ecs/blackjackTable';
-import { takeOutShoe } from './ecs/casino';
 import { simulation } from './simulation';
 import { cheer, chipStack, greeting, settleTweens, slide, Stakes, tween } from './casinoKit';
 import { mesh } from './render';
@@ -16,7 +15,6 @@ import { AT, CARD, CARD_T, DEALER_ROW, RACK, TABLE, TOP, TRAY, acts, ask, betAt,
 
 const { casino }           = simulation;
 const { blackjack: table } = casino;
-takeOutShoe(casino);
 
 let seen              = { dealer: 0, hole: false, hands: [0], down: new Set<number>() };
 export const hitBtn   = btn('hit');
@@ -24,7 +22,7 @@ export const standBtn = btn('stand');
 export const cutIn    = elementById('cutAt') as HTMLInputElement;
 cutIn.min = String(PLAYER_CUT.min);
 cutIn.max = String(PLAYER_CUT.max);
-const busy   = () => table.shuffling || (!!table.shoe!.due && wallet.money > 0);
+const busy   = () => !!table.shuffle || (!!table.shoe.due && wallet.money > 0);
 const stakes = new Stakes({ el: panel.querySelector<HTMLElement>('.stakes')!, busy: () => isPlaying(table), picked: () => refresh() });
 
 export function refresh()
@@ -76,7 +74,7 @@ export function refresh()
     ask.hidden = blackjackRound?.phase !== 'ask';
     dealBtn.hidden = isPlaying(table) || busy();
     stakes.el.hidden = isPlaying(table) || busy();
-    cutEl.hidden = blackjackFeltState.prep?.phase !== 'cut';
+    cutEl.hidden = table.shuffle?.phase !== 'cut';
     stakes.refresh(isPlaying(table));
     state(dealBtn, stakes.play({ busy: false }));
     dealBtn.textContent = `Deal · ${stakes.label}`;
@@ -104,9 +102,8 @@ export function refresh()
     }
 }
 
-export function burn()
+export function burn(card: Card)
 {
-    const card = table.shoe!.draw();
     felt.discards++;
     const cardMesh2 = fromShoe({ card, to:   TRAY.clone().setY(TOP + 0.05 + felt.discards * CARD_T), done: () =>
     {
@@ -352,7 +349,7 @@ function payOut(blackjackRound: BlackjackRound, { back, staked }: { back: number
 
     msg.textContent = blackjackLine(blackjackRound);
 
-    if (table.shoe!.due)
+    if (table.shoe.due)
     {
         cutCardOut();
     }
@@ -387,7 +384,7 @@ function payOut(blackjackRound: BlackjackRound, { back, staked }: { back: number
     }
 }
 
-export const dueMsg = () => table.shoe!.due === 'out' ? "The cut card's out: the dealer shuffles…" : 'A fresh shoe: the dealer shuffles…';
+export const dueMsg = (why: Shoe['due']) => why === 'out' ? "The cut card's out: the dealer shuffles…" : 'A fresh shoe: the dealer shuffles…';
 
 export function stackOf(count: number, at: Vector3)
 {
@@ -398,7 +395,6 @@ export function stackOf(count: number, at: Vector3)
     return stack2;
 }
 
-export const RIFFLE = 0.8;
 export const FLICKS = 12;
 
 export const dealNow = () => dealHand(casino, stakes.value);

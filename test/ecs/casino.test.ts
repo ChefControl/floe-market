@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Shoe, type Card } from '../../src/ecs/blackjack';
 import { dealHand, hit, isPlaying, stand } from '../../src/ecs/blackjackTable';
+import { cutShoe } from '../../src/ecs/blackjackShuffle';
 import { GAMES } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { give } from '../../src/ecs/purchase';
@@ -160,6 +161,69 @@ describe('a hand left on the table', () =>
         stepOff();
         run(GRACE + 0.1);
         expect([game.casino.blackjack.round!.insurance, ...money()]).toEqual([0, 900, 0]);
+    });
+});
+
+describe('the shoe', () =>
+{
+    it('is shuffled for whoever sits down, cut where they say, and then dealt from', () =>
+    {
+        const { blackjack } = game.casino;
+        sitAt('blackjack');
+        dealHand(game.casino, 100);
+        expect(isPlaying(blackjack)).toBe(false);
+        run(7);
+        expect(blackjack.shuffle?.phase).toBe('cut');
+        run(60);
+        expect(blackjack.shuffle?.phase).toBe('cut');
+        const before = blackjack.shoe.left;
+        cutShoe(blackjack, 100);
+        dealHand(game.casino, 100);
+        expect(isPlaying(blackjack)).toBe(false);
+        run(3.5);
+        expect(blackjack.shuffle).toBe(null);
+        expect(blackjack.shoe.left).toEqual([...before.slice(-100), ...before.slice(0, -100)].slice(0, -1));
+        dealHand(game.casino, 100);
+        expect(isPlaying(blackjack)).toBe(true);
+    });
+
+    it('is cut by the dealer and ready when they walk off for good', () =>
+    {
+        const { blackjack } = game.casino;
+        sitAt('blackjack');
+        run(3);
+        stepOff();
+        run(GRACE - 0.5);
+        expect(blackjack.shuffle).not.toBe(null);
+        run(1);
+        expect([blackjack.shuffle, blackjack.shoe.due, blackjack.shoe.left.length]).toEqual([null, null, 311]);
+    });
+
+    it('waits for somebody with money', () =>
+    {
+        sitAt('blackjack');
+        game.wallet.money = 0;
+        run(20);
+        expect(game.casino.blackjack.shuffle).toBe(null);
+        game.wallet.money = 5;
+        run(0.5);
+        expect(game.casino.blackjack.shuffle?.phase).toBe('shuffle');
+    });
+
+    it('is shuffled again once its cut card comes out, after the round and a look at the card', () =>
+    {
+        const { blackjack } = game.casino;
+        sitAt('blackjack');
+        blackjack.shoe = Shoe.of([10, 10, 9, 7].map((rank): Card => ({ rank, suit: '♠' })).concat(FULL.slice(0, 50)), () => luck);
+        dealHand(game.casino, 100);
+        run(4);
+        stand(game.casino);
+        run(0.5);
+        expect([isPlaying(blackjack), blackjack.shuffle]).toEqual([true, null]);
+        run(3.5);
+        expect([isPlaying(blackjack), blackjack.shoe.due, blackjack.shuffle]).toEqual([false, 'out', null]);
+        run(3);
+        expect(blackjack.shuffle?.phase).toBe('shuffle');
     });
 });
 
