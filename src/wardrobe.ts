@@ -1,3 +1,5 @@
+import { seededLuck } from './ecs/luck';
+
 const WOMAN_CALLBACK_THRESHOLD         = 0.5;
 const OLD_CALLBACK_THRESHOLD           = 0.12;
 const CROWD_STYLE_CALLBACK_THRESHOLD   = 0.5;
@@ -123,18 +125,8 @@ export const SKIRTS = WOMEN.skirts;
 
 export const DRESSES = [0x7A1F2B, 0x1B2430, 0x2F4A44, 0x5A2E6B, 0xB8860B, 0x24476B];
 
-// Small seeded PRNG (mulberry32): the crowd is mixed without touching Math.random, so the game's luck is the same.
-export function rng(seed: number)
-{
-    return () =>
-    {
-        seed = seed + 0x6D2B79F5 | 0;
-        let time = Math.imul(seed ^ seed >>> 15, 1 | seed);
-        time = time + Math.imul(time ^ time >>> 7, 61 | time) ^ time;
-
-        return ((time ^ time >>> 14) >>> 0) / 4294967296;
-    };
-}
+// The crowd is mixed with dice of its own.
+export const rng = seededLuck;
 
 let people = 0;
 

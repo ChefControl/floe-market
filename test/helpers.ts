@@ -61,6 +61,22 @@ export async function resizeTo(width: number, height: number)
 
 export const MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 'runner2', 'net'];
 
+let rules: { next: () => number } | null = null;
+
+// The rules of the game loaded last draw this number from now on.
+export function rigLuck(value: number)
+{
+    rules!.next = () => value;
+}
+
+// They draw these numbers next, one each, and then go on as they were.
+export function rigNext(...values: number[])
+{
+    const { next } = rules!;
+    const left     = [...values];
+    rules!.next = () => left.shift() ?? next();
+}
+
 export async function loadGame(save?: SaveFixture | string, opts: { main?: boolean } = {})
 {
     vi.resetModules();
@@ -159,9 +175,10 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
         throw new Error(`condition not met within ${maxSeconds}s`);
     };
 
-    const { simulation } = await import('../src/simulation');
-    const standing       = new Standing(simulation.player, playerMod.placePlayer);
-    const placePlayer    = (x: number, z: number) => standing.set(x, util.FY, z);
+    const { simulation, luck } = await import('../src/simulation');
+    rules = luck;
+    const standing    = new Standing(simulation.player, playerMod.placePlayer);
+    const placePlayer = (x: number, z: number) => standing.set(x, util.FY, z);
 
     const play = () =>
     {

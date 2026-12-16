@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { withChefs } from '../src/ecs/marketSave';
 import { platesOut } from '../src/ecs/restaurant';
 import { STARTER_RICE } from '../src/ecs/stageChange';
-import { bought, loadGame, type SaveFixture } from './helpers';
+import { bought, loadGame, type SaveFixture, rigLuck } from './helpers';
 
 async function open(save: SaveFixture = {})
 {
@@ -144,7 +144,7 @@ describe('restaurant upgrades', () =>
         const game                  = await open({ tiles: bought('sushi', 'seats'), plates: 30 });
         const { restaurant: floor } = game.simulation;
         const extra                 = floor.seats.slice(10);
-        vi.spyOn(Math, 'random').mockReturnValue(0.999); // always pick the last free seat
+        rigLuck(0.999); // always pick the last free seat
         const reached = new Set<unknown>();
         game.runUntil(() =>
         {
