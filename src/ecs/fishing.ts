@@ -65,7 +65,7 @@ export interface Harpoon {
     next: Fish | null;
 }
 
-// What a view is told as it happens, because sounds and splashes come from the same luck.
+// What a view is told as it happens.
 export interface FishingWatch {
     caught?:   (hooked: Catch) => void;
     fired?:    (fish: Fish, next: number) => void;

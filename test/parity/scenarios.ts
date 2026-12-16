@@ -15,6 +15,8 @@ export interface Scenario {
     save:        SaveFixture;
     stops:       Stop[];
     ticks:       number;
+    // Luck that takes it where it's meant to go, where the usual luck doesn't.
+    seed?:       number;
     holdBuy?:    boolean;
     // No new customers for this long, so a run is about the player and the crew.
     quietFor?:   number;
