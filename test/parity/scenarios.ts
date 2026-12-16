@@ -4,8 +4,12 @@ import { bought, FLOE_SUSHI, MARKET, RING_DONE, type SaveFixture } from '../help
 
 export interface Stop { x: number; z: number; y?: number }
 
-// Something done on one tick: a button clicked, if it's there to click, a key tapped, or somewhere else to stand.
-export interface Act { at: number; click?: string; tap?: string; go?: Stop }
+// Something done on one tick: a button clicked, if it's there to click, a key held for some ticks, a drag, or somewhere else to stand.
+export interface Act { at: number; click?: string; tap?: string; held?: number; drag?: Drag; go?: Stop }
+
+// A drag over an element, from one place in the game's world some of the way to another.
+export interface Drag { over: string; from: Place; to: Place; share: number }
+export type Place = [x: number, y: number, z: number];
 
 export interface Scenario {
     save:        SaveFixture;
@@ -23,23 +27,25 @@ export interface Scenario {
     acts?:       Act[];
     // Also records the casino's tables.
     withTables?: boolean;
+    // Also records the offer, the way into the club, its booths, the cooking show and the lessons.
+    withScenes?: boolean;
 }
 
 const LADDER = { x: LANDING.x1 - 1.95, z: (LANDING.z0 + LANDING.z1) / 2 };
 
-const ON_PAD       = { x: -4.5, z: -5.2 };
-const AT_PILE      = { x: 2.1, z: -3.9 };
-const AT_COUNTER   = { x: 3, z: 6.65 };
-const AT_CASH      = { x: 5.3, z: 6.55 };
-const SLED_TILE    = { x: 6.55, z: -1 };
-const NET_TILE     = { x: -1.9, z: -4.4 };
-const RICE_PATCH   = { x: -14, z: 1 };
-const FISH_TRAY    = { x: 2.6, z: 1.05 };
-const RICE_POT     = { x: -2.6, z: 1.05 };
-const AT_REGISTER  = { x: 5, z: 13.2 };
-const EAST_ROAD    = { x: 10.4, z: 6.05 };
-const BEHIND_BAR   = { x: 0, z: 9 };
-const MARKET_FLOOR = { x: 0, z: 0 };
+export const ON_PAD     = { x: -4.5, z: -5.2 };
+export const AT_PILE    = { x: 2.1, z: -3.9 };
+export const AT_COUNTER = { x: 3, z: 6.65 };
+export const AT_CASH    = { x: 5.3, z: 6.55 };
+const SLED_TILE         = { x: 6.55, z: -1 };
+const NET_TILE          = { x: -1.9, z: -4.4 };
+const RICE_PATCH        = { x: -14, z: 1 };
+const FISH_TRAY         = { x: 2.6, z: 1.05 };
+const RICE_POT          = { x: -2.6, z: 1.05 };
+const AT_REGISTER       = { x: 5, z: 13.2 };
+const EAST_ROAD         = { x: 10.4, z: 6.05 };
+const BEHIND_BAR        = { x: 0, z: 9 };
+const MARKET_FLOOR      = { x: 0, z: 0 };
 
 const inCellar        = (at: Stop) => ({ x: at.x, z: at.z, y: CELLAR_Y });
 const FULL_RESTAURANT = [...MARKET, 'sushi', ...FLOE_SUSHI];

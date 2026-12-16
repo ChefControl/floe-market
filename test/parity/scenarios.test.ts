@@ -3,11 +3,13 @@ import { loadGame } from '../helpers';
 import { CASINO_SCENARIOS } from './casinoScenarios';
 import { CELLAR_SCENARIOS } from './cellarScenarios';
 import { gameReader, type Game } from './gameState';
+import { SCENE_SCENARIOS } from './sceneScenarios';
+import { scenesReader } from './scenesState';
 import { showReader } from './showState';
 import { withFixedLuck } from './luck';
 import { Recorder } from './recording';
 import { expectSameAsRecorded } from './sameAsRecorded';
-import { SCENARIOS, type Scenario } from './scenarios';
+import { SCENARIOS, type Act, type Scenario } from './scenarios';
 import { tablesReader } from './tablesState';
 
 const SEED         = 7;
@@ -25,7 +27,7 @@ afterEach(() =>
     vi.useRealTimers();
 });
 
-const ALL = { ...SCENARIOS, ...CASINO_SCENARIOS, ...CELLAR_SCENARIOS };
+const ALL = { ...SCENARIOS, ...CASINO_SCENARIOS, ...CELLAR_SCENARIOS, ...SCENE_SCENARIOS };
 
 it.each(Object.keys(ALL))('%s plays as recorded', async name =>
 {
@@ -46,6 +48,7 @@ async function play(scenario: Scenario)
     const reader         = await gameReader(game, luck);
     const show           = scenario.withShow ? await showReader(game) : undefined;
     const tables         = scenario.withTables ? await tablesReader() : undefined;
+    const scenes         = scenario.withScenes ? await scenesReader() : undefined;
     const recorder       = new Recorder({ hashEvery: 1, detailEvery: DETAIL_EVERY });
 
     if (scenario.quietFor)
@@ -61,7 +64,7 @@ async function play(scenario: Scenario)
     for (let i = 0; i < scenario.ticks; i++)
     {
         goToStop(game, scenario, i);
-        act(game, scenario, i);
+        act({ game, scenes, tick: i, acts: scenario.acts });
 
         if (!scenario.standStill)
         {
@@ -69,7 +72,7 @@ async function play(scenario: Scenario)
         }
 
         game.game.tick(STEPS[i % STEPS.length]);
-        recorder.add({ ...reader.now(), ...show?.after(STEPS[i % STEPS.length]), ...tables?.now(), saved: i % SAVE_EVERY === 0 && reader.saved() });
+        recorder.add({ ...reader.now(), ...show?.after(STEPS[i % STEPS.length]), ...tables?.now(), ...scenes?.after(STEPS[i % STEPS.length]), saved: i % SAVE_EVERY === 0 && reader.saved() });
     }
 
     return recorder;
@@ -97,9 +100,9 @@ function goToStop(game: Game, { stops, ticks, pressBuyAt }: Scenario, tick: numb
     }
 }
 
-function act(game: Game, { acts = [] }: Scenario, tick: number)
+function act({ game, scenes, tick, acts = [] }: { game: Game; scenes: Awaited<ReturnType<typeof scenesReader>> | undefined; tick: number; acts: Act[] | undefined })
 {
-    for (const { at, click, tap, go } of acts)
+    for (const { at, click, tap, held = 0, drag, go } of acts)
     {
         if (at === tick && go)
         {
@@ -111,19 +114,35 @@ function act(game: Game, { acts = [] }: Scenario, tick: number)
             clickIfThere(click);
         }
 
+        if (at === tick && drag)
+        {
+            scenes?.drag(drag);
+        }
+
         if (at === tick && tap)
         {
-            game.press(tap);
-            game.press(tap, 'keyup');
+            press('keydown', tap);
+        }
+
+        if (at + held === tick && tap)
+        {
+            press('keyup', tap);
         }
     }
 }
 
+const CODES: Record<string, string> = { ' ': 'Space', e: 'KeyE' };
+
+function press(type: 'keydown' | 'keyup', key: string)
+{
+    window.dispatchEvent(new KeyboardEvent(type, { key, code: CODES[key] ?? key, cancelable: true }));
+}
+
 function clickIfThere(selector: string)
 {
-    const button = document.querySelector<HTMLButtonElement>(selector)!;
+    const button = document.querySelector<HTMLButtonElement>(selector);
 
-    if (!button.disabled && !button.closest('[hidden]'))
+    if (button && !button.disabled && !button.closest('[hidden]'))
     {
         button.click();
     }
