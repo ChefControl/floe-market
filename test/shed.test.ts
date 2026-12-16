@@ -80,7 +80,7 @@ describe('the fertilizer shed', () =>
     it('makes the terraces ripen faster, with a sack of each kind in the shed', async () =>
     {
         const game = await loadGame({ tiles: bought('sushi', 'paddy', 'kiosk'), money: 1e9 });
-        const cell = game.rice.field.cells[0];
+        const cell = game.simulation.farm.cells[0];
 
         for (let i = 0; i < 3; i++)
         {

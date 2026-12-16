@@ -13,7 +13,7 @@ export const ROAD1_X   = 9.75;
 export const ROAD2_X   = 14.2;
 export const ROAD_HALF = 1.3;
 
-export const CAPACITY = { pile: 54, fishTray: 48, ricePot: 48, fieldStack: 40, counter: 48, sled: 48, runner: 8, arms: 6, till: 90, takeout: 24, customer: 12 };
+export const CAPACITY = { pile: 54, fishTray: 48, ricePot: 48, fieldStack: 40, counter: 48, sled: 48, runner: 8, arms: 6, till: 90, takeout: 24, customer: 12, porter: 18 };
 
 // Where the player fishes from, and the harpoon and the net.
 export const PAD     = { x: -4.5, z: -5.2, r: 1.05 };
@@ -44,3 +44,7 @@ export const STACK_TO_POT = [
 const QUEUE_GAP = 0.6;
 
 export const stackStand = (place: number): Spot => ({ x: STACK_STAND.x, z: STACK_STAND.z - QUEUE_GAP * place });
+
+// Seconds between diners at an ordinary time, and the plates a bag of rice makes.
+export const SPAWN_EVERY    = 3.5;
+export const PLATES_PER_BAG = 2;

@@ -20,12 +20,12 @@ describe('opening the restaurant', () =>
         game.runUntil(() => C1.trading.queue[0]?.got > 0);
         const customer = C1.trading.queue[0];
         expect(sushi.built).toBe(false);
-        expect(game.rice.field.cells).toHaveLength(0);
+        expect(game.simulation.farm.cells).toHaveLength(0);
         game.unlocks.applyUnlock({ id: 'sushi' });
         expect([C1.enabled, SLED.enabled]).toEqual([false, false]);
         expect(C1.trading.queue).toHaveLength(0);
         expect(sushi.built).toBe(true);
-        expect(game.rice.field.cells).toHaveLength(6); // the starting patch
+        expect(game.simulation.farm.cells).toHaveLength(6); // the starting patch
         expect(sushi.seats).toHaveLength(10);
         expect(sushi.chefs).toHaveLength(1);
         expect(sushi.cooks).toHaveLength(2);

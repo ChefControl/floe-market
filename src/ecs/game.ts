@@ -6,7 +6,9 @@ import { newWallet, type Wallet } from './money';
 import { openTrade, runTrade, type Trade } from './customers';
 import { newMods, type Mods } from './economy';
 import { chopFish, fishFromPad, moveFish, reelIn, startFishing, workMachines, type Fishing } from './fishing';
+import { growRice, harvestByHand, moveFarmer, newFarm, type Farm } from './farm';
 import type { Luck } from './luck';
+import { movePorter } from './porter';
 import { newTakings, updTakings, type Takings } from './takings';
 import { newPlaces, type Places } from './floorPlan';
 import type { Spot } from './marketPlan';
@@ -57,6 +59,7 @@ export interface Game {
     takings:   Takings;
     trade:     Trade;
     fishing:   Fishing;
+    farm:      Farm;
     crew:      Crew;
     places:    Places;
     player:    Player;
@@ -83,9 +86,10 @@ export function createGame(luck: Luck): Game
     const player            = newPlayer();
     const trade             = openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills });
     const fishing           = startFishing({ world, luck, mods, pile: stores.pile });
+    const farm              = newFarm({ world, stores, mods });
     const crew: Crew        = { world, stores, runners: [], facts: NOTHING_OPEN };
 
-    return { world, mods, reviews, takings, trade, fishing, stores, tills, wallet, hands, crew, places, player, obstacles, tick, stop: () => world.destroy() };
+    return { world, mods, reviews, takings, trade, fishing, farm, stores, tills, wallet, hands, crew, places, player, obstacles, tick, stop: () => world.destroy() };
 
     function tick(dt: number, { steer, upstairs, away, calm, market, legacy }: TickInput)
     {
@@ -103,6 +107,7 @@ export function createGame(luck: Luck): Game
         {
             crew.facts = market();
             moveRunners(crew, dt);
+            workFarm(dt);
         }
 
         legacy?.afterRunners(dt);
@@ -139,6 +144,22 @@ export function createGame(luck: Luck): Game
         }
     }
 
+    function workFarm(dt: number)
+    {
+        const { farmer, porter } = farm;
+        growRice(farm, dt);
+
+        if (farmer)
+        {
+            moveFarmer(farm, farmer, dt);
+        }
+
+        if (porter)
+        {
+            movePorter(farm, porter, dt);
+        }
+    }
+
     // Down in the cellar, what the player does with their hands is still the browser's.
     function workHands(dt: number, { market, legacy }: Pick<TickInput, 'market' | 'legacy'>)
     {
@@ -153,6 +174,12 @@ export function createGame(luck: Luck): Game
         }
 
         legacy?.afterPickUp(dt);
+
+        if (!down)
+        {
+            harvestByHand(farm, hands, player, dt);
+        }
+
         putDown(hands, around, dt);
         legacy?.afterPutDown(dt);
 
