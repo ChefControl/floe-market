@@ -372,9 +372,6 @@ describe('the push-out (finishers/push.ts)', () =>
     {
         const fight = await import('../src/fight');
         expect(MOVES.PUSH.lands).toBe(fight.LANDS);
-        expect(PAY).toBe(fight.BOUT.pay);
-        expect(FINISHER_PAY).toBe(fight.FINISHER_PAY);
-        expect(EPIC_PAY).toBe(fight.EPIC_PAY);
     });
 
     for (const width of [0, 1] as const)

@@ -212,7 +212,7 @@ describe('the cooking show at the pot', () =>
         // a crowd of 220: 111 beat him (Hakkaku: more than half)
         const boss   = fight.BOSSES[0];
         const apply  = (turned: number) => ({ boss, turned, worst: null, at: 0 });
-        const vector = (base: number, at35: number, at50: number) => gong.verdict({ boss, forecast2: apply(base), crowd2: 220, cooked: { at35: apply(at35), at50: apply(at50) } });
+        const vector = (base: number, hearty: number, perfect: number) => gong.verdict({ boss, forecast2: apply(base), crowd2: 220, cooked: { hearty: apply(hearty), perfect: apply(perfect) } });
         expect(vector(134, 140, 150)).toBe('win');
         expect(vector(111, 130, 140)).toBe('likelywin');
         expect(vector(100, 111, 125)).toBe('maybe');

@@ -1,3 +1,4 @@
+import { LOAN_SHARE } from './ecs/chips';
 import { between, tone } from './audio';
 import { CY } from './cellar';
 import { type Booth, BOOTHS } from './ecs/cellarPlan';
@@ -14,6 +15,7 @@ import { viewSize } from './viewSize';
 const { clubWay } = simulation;
 
 const UPD_MEET_SCALE_T_THRESHOLD = 0.8;
+const PERCENT                    = 100;
 
 export const INTRO: Record<Booth, string[]> = {
     eddie: [
@@ -28,7 +30,7 @@ export const INTRO: Record<Booth, string[]> = {
         "Hammerhead Harry. Samehada's my nephew.",
         'Short on chips? I lend.',
         'You pay back a quarter more.',
-        "I take 30% of sales till it's paid.",
+        `I take ${LOAN_SHARE * PERCENT}% of sales till it's paid.`,
     ],
     tommy: [
         'Hey, new face! Step right up.',

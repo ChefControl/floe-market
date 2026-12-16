@@ -1,3 +1,4 @@
+import { GLASS_S } from './ecs/champagne';
 import { FAN } from './ecs/salonPlan';
 
 export { FAN } from './ecs/salonPlan';
@@ -231,11 +232,11 @@ export const { champagne } = simulation.casino;
 type Spot = 'tray' | 'held' | 'toast' | 'lips';
 const PLAYER_KEYS: [number, Spot][] = [
     [0, 'tray'], [0.6, 'held'], [0.85, 'held'], [1.2, 'toast'], [1.4, 'toast'], [1.7, 'held'], [2.0, 'lips'], [2.9, 'lips'],
-    [3.2, 'held'], [3.45, 'lips'], [4.35, 'lips'], [4.65, 'held'], [5.1, 'tray'],
+    [3.2, 'held'], [3.45, 'lips'], [4.35, 'lips'], [4.65, 'held'], [GLASS_S, 'tray'],
 ];
 const WAITER_KEYS: [number, Spot][] = [
     [0, 'tray'], [0.6, 'held'], [0.85, 'held'], [1.2, 'toast'], [1.4, 'toast'], [1.7, 'held'], [2.0, 'lips'], [2.9, 'lips'],
-    [3.2, 'held'], [4.65, 'held'], [5.1, 'tray'],
+    [3.2, 'held'], [4.65, 'held'], [GLASS_S, 'tray'],
 ];
 // When the glasses clink, when each sip is at the lips (and how much of the glass it drinks), and when it's over.
 const DRINK            = { clink: 1.3, sips: [[2.0, 2.9, 0.5], [3.45, 4.35, 0.47]] };

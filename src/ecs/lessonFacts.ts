@@ -11,6 +11,7 @@ import { forecastNight } from './forecast';
 import { MARKET_SQUARE, type Spot } from './marketPlan';
 import type { Parts } from './parts';
 import { toBeat } from './rush';
+import { SHOP_HALF } from './shopPlan';
 import { isLocked, isModOffered, type Upgrade } from './upgrades';
 
 // A place to point at: how high its floor is, and how big a ring to draw.
@@ -21,8 +22,6 @@ export interface Goal { icon: string; name: string; need: number; spot: Target }
 
 export const up   = ({ x, z }: Spot, radius: number): Target => ({ x, y: FY, z, r: radius });
 export const down = ({ x, z, r: own = 0 }: Spot & { r?: number }, radius = own): Target => ({ x, y: CELLAR_Y, z, r: radius });
-
-const SQUARE_REACH = 0.95;
 
 // ---------- the market ----------
 export const hasPlayed = ({ places, upgrades, mods }: Parts) => places.stage.n > 1 || upgrades.all.some(({ paid }) => paid > 0) || hasLevel({ mods });
@@ -60,7 +59,7 @@ export function levelGoal({ upgrades, mods }: Parts): Goal
         }
     }
 
-    return { icon: '📈', name: 'Market upgrade', need, spot: up(MARKET_SQUARE, SQUARE_REACH) };
+    return { icon: '📈', name: 'Market upgrade', need, spot: up(MARKET_SQUARE, SHOP_HALF) };
 }
 
 // Where to go for it, once there's the money.

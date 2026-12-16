@@ -1,7 +1,10 @@
+import { BOUT } from './ecs/cellarNumbers';
 import { type Object3D, Vector3 } from 'three';
 import type { Kind } from './creatures';
 import { BOW, FIST, GETUP, LIE, SIT, SQUAT, STAND, sideways, walk } from './poses';
 import { ANKLE, mixPose, type Pose, type RikishiModel, SHIN, THIGH } from './rikishi';
+
+export { EPIC_PAY, FINISHER_PAY } from './ecs/cellarNumbers';
 
 const GRIP_STEP_COUNT                = 8;
 const AFTERMATH_PROGRESS_THRESHOLD   = 0.6;
@@ -27,9 +30,7 @@ export const CROUCH_AT = 1.15;
 
 const gravity = 9.8;
 
-export const PAY          = 7;
-export const FINISHER_PAY = 8.5;
-export const EPIC_PAY     = 11;
+export const PAY = BOUT.pay;
 
 export const AFTER_MIN = 4.4;
 
