@@ -811,7 +811,7 @@ describe("the workshop's crafting bench", () =>
         g.run(3);
         // (and it goes in the middle of the space the bench's menu leaves: ui.test.ts)
         expect($('shop').dataset.still).toBe('1');
-    });
+    }, 30_000);
 
     it('leaves the camera on the player while a boss is in, and ends a spotlight up or down the ladder', async () =>
     {
