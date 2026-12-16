@@ -1,0 +1,94 @@
+import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, POT_PAD } from '../../src/cellarPlan';
+import { CELLAR_Y, HATCH_AT, LANDING } from '../../src/layout';
+import { bought, FLOE_SUSHI, MARKET, type SaveFixture } from '../helpers';
+
+export interface Stop { x: number; z: number; y?: number }
+
+export interface Scenario {
+    save:        SaveFixture;
+    stops:       Stop[];
+    ticks:       number;
+    holdBuy?:    boolean;
+    // No new customers for this long, so a run is about the player and the crew.
+    quietFor?:   number;
+    standStill?: boolean;
+    // The stop where Buy is pressed once, such as to ring the gong.
+    pressBuyAt?: number;
+}
+
+const LADDER = { x: LANDING.x1 - 1.95, z: (LANDING.z0 + LANDING.z1) / 2 };
+
+const ON_PAD       = { x: -4.5, z: -5.2 };
+const AT_PILE      = { x: 2.1, z: -3.9 };
+const AT_COUNTER   = { x: 3, z: 6.65 };
+const AT_CASH      = { x: 5.3, z: 6.55 };
+const SLED_TILE    = { x: 6.55, z: -1 };
+const NET_TILE     = { x: -1.9, z: -4.4 };
+const RICE_PATCH   = { x: -14, z: 1 };
+const FISH_TRAY    = { x: 2.6, z: 1.05 };
+const RICE_POT     = { x: -2.6, z: 1.05 };
+const AT_REGISTER  = { x: 5, z: 13.2 };
+const EAST_ROAD    = { x: 10.4, z: 6.05 };
+const BEHIND_BAR   = { x: 0, z: 9 };
+const MARKET_FLOOR = { x: 0, z: 0 };
+
+const inCellar        = (at: Stop) => ({ x: at.x, z: at.z, y: CELLAR_Y });
+const FULL_RESTAURANT = [...MARKET, 'sushi', ...FLOE_SUSHI];
+
+export const SCENARIOS: Record<string, Scenario> = {
+    'fresh market': {
+        save: { learnt: [] }, stops: [ON_PAD, AT_PILE, AT_COUNTER, AT_CASH], ticks: 4800,
+    },
+    'market with a crew': {
+        save:    { money: 1500, tiles: bought('pack', 'turret', 'runner', 'boots'), pile: 12, c1: 4 },
+        stops:   [AT_PILE, AT_COUNTER, AT_CASH, SLED_TILE, NET_TILE],
+        ticks:   4800,
+        holdBuy: true,
+    },
+    'new restaurant': {
+        save:    { money: 900, tiles: bought(...MARKET, 'sushi'), fish: 6, rice: 6, pile: 9 },
+        stops:   [AT_PILE, FISH_TRAY, RICE_PATCH, RICE_POT, AT_REGISTER],
+        ticks:   4800,
+        holdBuy: true,
+    },
+    'full restaurant': {
+        save:  { money: 200, tiles: bought(...FULL_RESTAURANT), reviews: Array(20).fill(5), fish: 30, rice: 30, plates: 6, field: 10, mods: { crew: 2, promo: 3 } },
+        stops: [AT_PILE, FISH_TRAY, AT_REGISTER],
+        ticks: 6000,
+    },
+    'on the road': {
+        save: { tiles: bought('pack', 'sled') }, stops: [EAST_ROAD], ticks: 2400, standStill: true,
+    },
+    'cellar kitchen and fight': {
+        save: {
+            money: 900_000, tiles: bought(...FULL_RESTAURANT, 'dohyo'), fugu:  2, level: 1,
+            ring:  { beaten: 2, tier: 2, hires: { washer: true, salter: true, picker: true }, pantry: { rice: 9, fish: 9, mush: 9 }, counter: [true, false, true], stall: Array(12).fill(false) },
+        },
+        stops:      [BIN_PADS.rice, machinePad('rice', 0, 1), BIN_PADS.fish, machinePad('fish', 0, 1), POT_PAD, COUNTER_PAD, BAR_PAD, GONG_PAD, COUNTER_PAD, BAR_PAD, CHIP_SPOT].map(inCellar),
+        ticks:      6600,
+        standStill: true,
+        pressBuyAt: 7,
+    },
+    'dock above the cellar': {
+        save:  { money: 50_000, tiles: bought(...FULL_RESTAURANT, 'dohyo'), reviews: Array(20).fill(5), fugu: 2, level: 0, fish: 9, rice: 9, ring: { beaten: 3 } },
+        stops: [AT_PILE, AT_REGISTER, BEHIND_BAR],
+        ticks: 4800,
+    },
+    'quiet market route': {
+        save:       { money: 3700, tiles: bought('runner'), pile: 8, learnt: [] },
+        stops:      [{ x: -1.5, z: -2 }, ON_PAD, MARKET_FLOOR, AT_PILE],
+        ticks:      600,
+        quietFor:   120,
+        standStill: true,
+    },
+    'quiet restaurant route': {
+        save: { money: 3700, tiles: bought('sushi'), learnt: [] }, stops: [BEHIND_BAR, ON_PAD, AT_PILE, FISH_TRAY], ticks: 600, quietFor: 120, standStill: true,
+    },
+    'quiet cellar route': {
+        save:       { money: 3700, tiles: bought('sushi', 'dohyo'), fugu: 2, level: 1, ring: { quiet: true }, learnt: [] },
+        stops:      [...[BIN_PADS.rice, machinePad('rice', 0, 1), LADDER].map(inCellar), HATCH_AT],
+        ticks:      600,
+        quietFor:   120,
+        standStill: true,
+    },
+};
