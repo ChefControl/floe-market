@@ -4,7 +4,7 @@ import { rankName, Shoe, type Card, type Suit } from '../src/ecs/blackjack';
 import { moveMoney, type Moves } from '../src/ecs/rounds';
 import { GRACE } from '../src/ecs/seats';
 import { WHEEL } from '../src/ecs/roulette';
-import { bought, loadGame, resizeTo } from './helpers';
+import { bought, loadGame, resizeTo, rigLuck, rigNext } from './helpers';
 
 const UPDATE_ALL = true;
 
@@ -628,7 +628,7 @@ describe('the casino boat', () =>
     });
 });
 
-const rig = (count: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
+const rig = (count: number) => rigLuck((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
 
 describe('the roulette table', () =>
 {
@@ -1476,8 +1476,7 @@ describe('the slot machine', () =>
 
     const rigReels = (...stops: number[]) =>
     {
-        const mock = vi.spyOn(Math, 'random');
-        stops.forEach(stop => mock.mockReturnValueOnce((stop + 0.5) / 20));
+        rigNext(...stops.map(stop => (stop + 0.5) / 20));
     };
 
     it('lists what pays, and opens when the player steps on its pad', async () =>

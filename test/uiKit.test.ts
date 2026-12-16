@@ -1,14 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { GRACE } from '../src/ecs/seats';
 import { WHEEL } from '../src/ecs/roulette';
-import { bought, loadGame } from './helpers';
+import { bought, loadGame, rigLuck } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const button      = (sel: string) => document.querySelector<HTMLButtonElement>(sel)!;
 const key         = ({ code, key2 = code, repeat = false }: { code: string; key2?: string; repeat?: boolean }) => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: key2, repeat, cancelable: true }));
 const esc         = () => key({ code: 'Escape' });
 
-const rig = (count: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
+const rig = (count: number) => rigLuck((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
 
 async function atRoulette(money: number)
 {

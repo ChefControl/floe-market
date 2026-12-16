@@ -29,6 +29,7 @@ export const YACHT_SCENARIOS: Record<string, Scenario> = {
         save:       { money: 5000, tiles: bought('pack', 'roulette', 'blackjack', 'slots') },
         stops:      [BY_WAITER],
         ticks:      150 * SECOND,
+        seed:       14,
         standStill: true,
         withTables: true,
         withYacht:  true,

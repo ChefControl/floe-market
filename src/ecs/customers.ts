@@ -65,7 +65,7 @@ export interface Payment {
     bills:    readonly (Entity | null)[];
 }
 
-// What a view is told as it happens. A customer's looks come from the same luck as the rest, so they're drawn at once.
+// What a view is told as it happens.
 export interface CustomerWatch {
     came?:    (customer: Customer, counter: Counter) => void;
     paid?:    (payment: Payment) => void;

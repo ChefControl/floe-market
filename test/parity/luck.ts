@@ -9,10 +9,10 @@ const MAKES_IDS = 'generateUUID';
 // Above callerOfRandom, the mock and the spy around it.
 const CALLER = 3;
 
-// Loading draws the same numbers in another order when files move, so luck only starts once the game has loaded.
-export async function withFixedLuck<Loaded>(seed: number, load: () => Promise<Loaded>)
+// Luck only starts once the game has loaded. `draws` counts what the rules took, and `looks` is the seed for what's drawn.
+export async function withFixedLuck<Loaded>(seed: number, load: () => Promise<Loaded>, looks = seed + 2)
 {
-    const next   = seeded(seed);
+    const next   = seeded(looks);
     const nextId = seeded(seed + 1);
     const luck   = { draws: 0 };
     let loaded   = false;
@@ -29,12 +29,20 @@ export async function withFixedLuck<Loaded>(seed: number, load: () => Promise<Lo
             return nextId();
         }
 
-        luck.draws++;
-
         return next();
     });
 
-    const game = await load();
+    const game            = await load();
+    const { luck: rules } = await import('../../src/simulation');
+    const ruling          = seeded(seed);
+
+    rules.next = () =>
+    {
+        luck.draws++;
+
+        return ruling();
+    };
+
     loaded = true;
 
     return { game, luck };

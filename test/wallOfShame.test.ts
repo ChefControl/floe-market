@@ -1,11 +1,11 @@
 import { SHAME_PAD } from '../src/ecs/yachtPlan';
 import { describe, expect, it, vi } from 'vitest';
 import { WHEEL } from '../src/ecs/roulette';
-import { bought, loadGame } from './helpers';
+import { bought, loadGame, rigLuck } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 
-const rig  = (count: number) => vi.spyOn(Math, 'random').mockReturnValue((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
+const rig  = (count: number) => rigLuck((WHEEL.indexOf(count as typeof WHEEL[number]) + 0.5) / 37);
 const rows = () => [...elementById('shameList').querySelectorAll('li')].map(li => li.textContent);
 
 async function aboard(money: number)

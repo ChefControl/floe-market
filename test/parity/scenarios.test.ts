@@ -48,7 +48,7 @@ async function play(scenario: Scenario)
         vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduced-motion') }));
     }
 
-    const { game, luck } = await withFixedLuck(SEED, () => loadGame(scenario.save));
+    const { game, luck } = await withFixedLuck(scenario.seed ?? SEED, () => loadGame(scenario.save));
     const reader         = await gameReader(game, luck);
     const show           = scenario.withShow ? await showReader(game) : undefined;
     const tables         = scenario.withTables ? await tablesReader() : undefined;

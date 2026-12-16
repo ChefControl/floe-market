@@ -99,7 +99,6 @@ function welcome({ world, luck, seats, diners, watch }: Restaurant)
     };
     seat.diner = diner;
     diners.push(diner);
-    // their looks come from the same luck, before how much they want
     watch.came?.(diner);
     diner.want = wholeBetween(luck, 1, 3);
 }

@@ -74,6 +74,7 @@ export const SCENE_SCENARIOS: Record<string, Scenario> = {
         save:       { money: 5000, tiles: bought(...RESTAURANT, 'dohyo'), fugu: 2, level: 1, learnt: [], ring: { beaten: 1, tier: 1, sparred: true, hires: CREW, pantry: { rice: 24, fish: 24, mush: 24 } } },
         stops:      [below(POT_PAD)],
         ticks:      100 * SECOND,
+        seed:       14,
         standStill: true,
         withScenes: true,
         acts:       [
