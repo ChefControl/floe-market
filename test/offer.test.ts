@@ -119,7 +119,7 @@ describe("Mr. Fugu's offer", () =>
         // the HUD steps aside behind the blinks, and the player ends up in front of the hatch, on the restaurant's side
         g.run(1);
         expect(document.body.classList.contains('offer')).toBe(true);
-        expect(g.player.g.position.z).toBeGreaterThan(offer.HATCH.z + 1.5);
+        expect(g.standing.z).toBeGreaterThan(offer.HATCH.z + 1.5);
         // ...and comes on behind the blinks, for the lid opening
         expect(lit()).toBe(lights + 1);
     }, 30_000); // 14.7 s of 15 on CI under coverage

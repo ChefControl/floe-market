@@ -63,7 +63,7 @@ function goToStop(game: Game, { stops, ticks, pressBuyAt }: Scenario, tick: numb
 
     if (stop)
     {
-        game.player.g.position.set(stop.x, stop.y ?? game.util.FY, stop.z);
+        game.standing.set(stop.x, stop.y ?? game.util.FY, stop.z);
     }
 
     if (visit === pressBuyAt)

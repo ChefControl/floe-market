@@ -8,6 +8,7 @@ import { player } from './player';
 import { bakeByMaterial } from './propsMachines';
 import { CAM_YAW, canvasTex, FONT, mat, mesh, rr, scene } from './render';
 import { d2xz, FY } from './util';
+import { simulation } from './simulation';
 
 const SHOCK_GROUP_COUNT = 7;
 const WHEEL_GROUP_COUNT = 5;
@@ -290,17 +291,24 @@ document.getElementById('korkiClose')!.addEventListener('click', () =>
 
 export const korkiStatue = () => statue;
 
+function blockStatue()
+{
+    simulation.obstacles.boxes.statue = statue ? [{ x: STATUE.x, z: STATUE.z, hx: 1.25, hz: 0.8, stage: 2 }] : [];
+}
+
 export function moveKorki()
 {
     Object.assign(STATUE, GARDEN_SPOT.statue, { y: 0 });
     Object.assign(KORKI, GARDEN_SPOT.pad, { y: 0.02 });
     pad.mesh.position.set(KORKI.x, KORKI.y + 0.01, KORKI.z);
     statue?.position.set(STATUE.x, STATUE.y, STATUE.z);
+    blockStatue();
 }
 
 export function enableKorki()
 {
     statue = buildStatue();
+    blockStatue();
     pad.mesh.visible = true;
 
     return statue;

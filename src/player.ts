@@ -1,42 +1,101 @@
-import { Person, type Walker } from './characters';
+// Draws the player, and keeps what their hands are up to. Where they are is decided in src/ecs/player.ts.
+import { Person } from './characters';
+import { hopTo, turnBetween, type Hold } from './ecs/player';
+import { updWalk } from './ecs/walk';
 import { Holder, carrySlot } from './holder';
 import { scene } from './render';
-import { addStock } from './simulation';
+import { addStock, simulation } from './simulation';
 import type { Tile } from './unlocks';
-import { FY, type XZ } from './util';
+import type { XZ } from './util';
 
-export interface Player extends Walker {
-    g:      Person;
-    back:   Holder;
+const walker = simulation.player;
+const person = new Person(0xFF6B4A);
+
+export const player = {
+    g:      person,
+    back:   new Holder(i => carrySlot(person, walker.h, i), addStock(6)),
     // cooldowns (seconds)
-    tPick:  number;
-    tDrop:  number;
-    tCash:  number;
-    tCatch: number;
-    tPay:   number;
-
-    onTile: Tile | null;
-
-    booped: { x0: number; z0: number; x1: number; z1: number; t: number } | null;
-
-    held: boolean;
-
-    stride: number;
-}
-
-export const player: Player = {
-    g:      new Person(0xFF6B4A), h:      0, speed:  4.2, moving: false,
     tPick:  0, tDrop:  0, tCash:  0, tCatch: 0, tPay:   0,
-    onTile: null, booped: null, held:   false, stride: 1,
-    back:   new Holder(i => carrySlot(player.g, player.h, i), addStock(6)),
+    onTile: null as Tile | null,
+
+    get h()
+    {
+        return walker.h;
+    },
+
+    get speed()
+    {
+        return walker.speed;
+    },
+
+    get moving()
+    {
+        return walker.moving;
+    },
+
+    get hopping()
+    {
+        return walker.hop !== null;
+    },
+
+    get held()
+    {
+        return walker.holds.size > 0;
+    },
 };
-player.g.position.set(-1.5, FY, -2.0);
-scene.add(player.g);
 
-export const BOOP_SECS = 0.5;
-
-export function boop(to: XZ)
+// Puts them straight down somewhere, facing the same way unless told otherwise.
+export function placePlayer({ x, y = walker.y, z, h: heading = walker.h }: XZ & { y?: number; h?: number })
 {
-    const point = player.g.position;
-    player.booped = { x0: point.x, z0: point.z, x1: to.x, z1: to.z, t: 0 };
+    Object.assign(walker, { x, y, z, h: heading });
+    drawPlayer();
 }
+
+export function facePlayer(heading: number)
+{
+    walker.h = heading;
+}
+
+// Eases them round to a heading, the short way.
+export function turnPlayer({ to, rate }: { to: number; rate: number }, dt: number)
+{
+    walker.h += turnBetween(walker.h, to) * Math.min(1, dt * rate);
+}
+
+// A scene walking them somewhere, at its own pace. True once they're there.
+export function walkPlayer({ to, speed }: { to: XZ; speed: number }, dt: number)
+{
+    const usual = walker.speed;
+    walker.speed = speed;
+    const there = updWalk(walker, walker, to, dt);
+    walker.speed = usual;
+    drawPlayer();
+
+    return there;
+}
+
+export function drawPlayer()
+{
+    person.position.set(walker.x, walker.y, walker.z);
+}
+
+export function holdPlayer(scene2: Hold)
+{
+    walker.holds.add(scene2);
+    walker.moving = false;
+}
+
+export function releasePlayer(scene2: Hold)
+{
+    walker.holds.delete(scene2);
+}
+
+export function makeTipsy(seconds: number)
+{
+    walker.tipsy.left = seconds;
+}
+
+export const boop = (to: XZ) => hopTo(walker, to);
+
+drawPlayer();
+scene.add(person);

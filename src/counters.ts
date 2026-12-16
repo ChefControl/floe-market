@@ -3,7 +3,7 @@ import { moodMat } from './bubble';
 import { animPerson, moveEnt, Person, type Walker } from './characters';
 import { boost, mods } from './economy';
 import { level } from './layout';
-import { boop as hop, player } from './player';
+import { boop as hop, facePlayer, player } from './player';
 import { demand, starsFor } from './rating';
 import { boop, honk } from './sfx';
 import { scene } from './render';
@@ -135,7 +135,7 @@ function getOut(customer: Customer, out2: Out, dt: number)
     }
     else if (out2.step === 'walk')
     {
-        if (Math.abs(position2.x - out2.roadX) > ROAD_HALF + 0.2 || player.booped)
+        if (Math.abs(position2.x - out2.roadX) > ROAD_HALF + 0.2 || player.hopping)
         {
             out2.step = 'back';
 
@@ -175,7 +175,7 @@ function getOut(customer: Customer, out2: Out, dt: number)
             if (factor >= 1 && out2.t - dt < GET_OUT_THRESHOLD)
             {
                 const side = Math.sign(position2.x - out2.roadX) || Math.sign(position2.x - out2.w.g.position.x) || -1;
-                player.h = Math.atan2(out2.w.g.position.x - position2.x, out2.w.g.position.z - position2.z);
+                facePlayer(Math.atan2(out2.w.g.position.x - position2.x, out2.w.g.position.z - position2.z));
                 hop({ x: out2.roadX + side * (ROAD_HALF + 0.5), z: position2.z });
                 boop(position2);
                 popText('Boop!', position2);

@@ -5,7 +5,7 @@ import { stallDoor } from './doorway';
 import { currentFight } from './fight';
 import { dustFx } from './fx';
 import { DEN, level } from './layout';
-import { player } from './player';
+import { holdPlayer, releasePlayer } from './player';
 import { pointAt } from './pointers';
 import { camera } from './render';
 import { requestSave } from './deviceSave';
@@ -132,8 +132,7 @@ function begin(kind: 'fugu' | 'door')
 {
     scene = { kind, t: 0, cues: [] };
     shotOf = kind;
-    player.held = true;
-    player.moving = false;
+    holdPlayer('stall');
     root.hidden = false;
     document.body.classList.add('way');
     closeIn = 0;
@@ -145,7 +144,7 @@ function begin(kind: 'fugu' | 'door')
 function end(after: () => void)
 {
     scene = null;
-    player.held = false;
+    releasePlayer('stall');
     document.body.classList.remove('way');
     root.hidden = true;
     shot.hide = null;

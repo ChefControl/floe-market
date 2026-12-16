@@ -340,7 +340,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/main.ts` | Entry point: boot, restart button, camera and render loop; takes the loading screen away on the first frame |
 | `src/levelCull.ts` | Leaves the world up top out of each frame's render while the player's down in the cellar (it keeps running) |
 | `src/game.ts` | `tick()`: one simulation step for the whole world. Hands the simulation in `src/ecs` the steps that haven't moved there yet |
-| `src/ecs/` | The simulation: plain data and rules, with no 3D, page, clock or luck of its own, so it also runs in Node. `game.ts` is the order of a tick, `goods.ts` the stocks, what's in them and what's in the air, `runners.ts` the runners' work, `marketPlan.ts` the places, `marketSave.ts` the goods in a save. Built on [Koota](https://github.com/pmndrs/koota), used as it comes through `src/vendor/koota` |
+| `src/ecs/` | The simulation: plain data and rules, with no 3D, page, clock or luck of its own, so it also runs in Node. `game.ts` is the order of a tick, `player.ts` where the player is, `floorPlan.ts` where people can walk, `obstacles.ts` what is in their way (each thing puts its own box there when it is built), `goods.ts` the stocks, what's in them and what's in the air, `runners.ts` the runners' work, `marketPlan.ts` the places, `marketSave.ts` the goods in a save. Built on [Koota](https://github.com/pmndrs/koota), used as it comes through `src/vendor/koota` |
 | `src/simulation.ts` | The one game the browser plays, for the modules that draw it |
 | `src/kit.ts` | Drawing things the way the people are drawn: rounded boxes and posts, baking many shapes into one small mesh (with a plainer copy for its shadow), High and Low versions side by side, layers that come and go with the seasons, building off the game's luck |
 | `src/batch.ts` | Fewer draw calls on either setting: whatever has stood still for a moment is drawn merged with its neighbours, one mesh per material (all the plain colours as one) in each patch of the map, and drops back out the moment it moves, hides or goes |
@@ -355,7 +355,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/render.ts` | Renderer, scene, camera, lights, shared materials/geometry, canvas helpers |
 | `src/viewSize.ts` | The window's size, kept as it's resized: read it from here, never from `window.innerWidth`/`innerHeight` (asking the window makes the browser lay the page out) |
 | `src/world.ts` | Static scenery: water, the dock (both stages') and its pier (`PIER` in `src/layout.ts`), fences, roads, trees |
-| `src/layout.ts` | The current stage and level (the world, or the cellar), where people can walk in each (the cellar's rooms and doorways too), and the ground height (terraces, bridge, garden) |
+| `src/layout.ts` | The floor plan in `src/ecs/floorPlan.ts`, for the current game: the stage and level (the world, or the cellar), where people can walk, and how high the ground is |
 | `src/stage.ts` | The stage-up shows (banner, camera pull-back, pieces in and out; down the hatch; the buyout), the ladder between the levels, and the light: each season's sky, by day, at stage 2's dusk and at night (Mr. Fugu's), and the cellar's |
 | `src/hall.ts` | The Floe Sushi building: floor, roof ring (fading when it would hide the player), walls, lanterns, gate, garden, kiosk booth |
 | `src/farm.ts` | The terraces, hillside and hot spring, farmhouse and water wheel, drying racks, channel, path and bridge |
@@ -374,7 +374,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/garden.ts` | The garden tables, the serving counter by the gate, and the waiters who carry plates from it |
 | `src/rice.ts` | The starting rice patch, planting the terraces, the farmer and the rice porter |
 | `src/shed.ts` | The fertilizer shed by the water wheel: its deck, the storehouse, its props and its sacks |
-| `src/player.ts` / `src/playerUpdate.ts` | Player entity / per-frame player logic |
+| `src/player.ts` / `src/playerUpdate.ts` | Draws the player / what they do where they stand, each frame. Where they are, and the scenes holding them, is in `src/ecs/player.ts` |
 | `src/runner.ts` | Draws the runners (what they do is in `src/ecs/runners.ts`) |
 | `src/pointers.ts` | Arrows at the edge of the screen pointing the way to new upgrade tiles, and where on screen something is (the tutorial uses it too) |
 | `src/tutorial.ts` | Stage 1's tutorial: one idea at a time, a gold arrow and ring where to go and a bubble saying what to do, goals to save up for in the HUD, each shown once a player |

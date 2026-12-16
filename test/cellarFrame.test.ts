@@ -66,7 +66,7 @@ describe('a frame in the cellar', () =>
         frames(0.5);
         expect(game.layout.level.down).toBe(true);
         // a boss's crowd on the floor, the strip up, and fans talking over their heads
-        game.player.g.position.set(plan.GONG_PAD.x, game.player.g.position.y, plan.GONG_PAD.z);
+        game.standing.set(plan.GONG_PAD.x, game.standing.y, plan.GONG_PAD.z);
         frames(0.2);
         expect(fight.ringGong()).toBe(true);
         const width  = countReads(window, 'innerWidth');

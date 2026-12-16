@@ -11,7 +11,7 @@ async function atPot()
     const [plan, cellar, fight, show, render] = await Promise.all([
         import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/render'),
     ]);
-    game2.player.g.position.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
+    game2.standing.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
 
     fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 };
     fight.currentFight().cookT = 1e9;

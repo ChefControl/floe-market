@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FACE } from '../src/icons/bosses';
 import { fillStall, bought, FLOE_SUSHI, loadGame, MARKET, overHall, type SaveFixture } from './helpers';
+import { clearBelow } from './standing';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const SUSHI       = [...MARKET, 'sushi', ...FLOE_SUSHI];
@@ -11,7 +12,7 @@ async function ring(save: SaveFixture = {})
     const [cellar, plan, fight, undertow, office] = await Promise.all([
         import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/undertow'), import('../src/office'),
     ]);
-    const at = (point: { x: number; z: number }) => game.player.g.position.set(point.x, cellar.CY, point.z);
+    const at = (point: { x: number; z: number }) => game.standing.set(point.x, cellar.CY, point.z);
 
     return { g: game, cellar, plan, fight, undertow, office, at, F: () => fight.currentFight() };
 }
@@ -20,7 +21,7 @@ const standable = (game: Awaited<ReturnType<typeof loadGame>>, cellar: typeof im
 {
     const other = { ...point };
     game.layout.keepOnFloor(other, game.layout.walkable());
-    cellar.collideCellar(other);
+    clearBelow(other, { cellar, layout: game.layout });
 
     return Math.hypot(other.x - point.x, other.z - point.z) < 1e-6;
 };
@@ -141,7 +142,7 @@ describe('the Undertow', () =>
         expect(southDoor.wayState().scene).toBe('door');
         expect(g.player.held).toBe(true);
         g.runUntil(() => southDoor.wayState().says === southDoor.LINES.ask, 4);
-        expect(g.player.g.position.x).toBeLessThan(plan.STALLS.x);
+        expect(g.standing.x).toBeLessThan(plan.STALLS.x);
         g.runUntil(() => southDoor.wayState().says === southDoor.LINES.ok, 3);
         g.runUntil(() => g.layout.found.den, 3);
         expect(F().den.way).toBe(true);
@@ -233,11 +234,11 @@ describe('the Undertow', () =>
         expect(g.stage.view.close).toBeCloseTo(doorway.CLOSE.club, 2);
         expect(doorway.CLOSE.club).toBeLessThan(doorway.CLOSE.loo);
         // and the player's stride as much shorter, so the club's as big on foot as it looks
-        expect(g.player.stride).toBeCloseTo(doorway.CLOSE.club, 2);
+        expect(g.simulation.player.stride).toBeCloseTo(doorway.CLOSE.club, 2);
         // (back to full out in the cellar)
         at(middle(layout2.ARENA));
         g.run(3);
-        expect(g.player.stride).toBe(1);
+        expect(g.simulation.player.stride).toBe(1);
         // the stall's back shuts behind you, and opens as you come up to it again
         at({ x: layout2.LOO.x1 - 0.3, z: layout2.LOO.z0 + 0.5 });
         g.run(2);
@@ -577,7 +578,7 @@ describe('the Undertow', () =>
             const point    = { x: -5.1, z: 12.9 };
             const distance = Math.hypot(1, dz);
             layout2.keepOnFloor(point, layout2.walkable());
-            cellar.collideCellar(point);
+            clearBelow(point, { cellar, layout: layout2 });
             let jump = 0;
 
             for (let i = 0; i < 20; i++)
@@ -586,7 +587,7 @@ describe('the Undertow', () =>
                 point.x -= 0.06 / distance;
                 point.z += 0.06 * dz / distance;
                 layout2.keepOnFloor(point, layout2.walkable());
-                cellar.collideCellar(point);
+                clearBelow(point, { cellar, layout: layout2 });
                 jump = Math.max(jump, Math.hypot(point.x - was.x, point.z - was.z));
             }
 
@@ -627,7 +628,7 @@ describe('the Undertow', () =>
     {
         const { g, plan, at } = await ring({ money: 100 * 1000, ring: { beaten: 2, lines: { mush: { n: 1 } } } });
         const club            = await import('../src/club');
-        const { tipsy }       = await import('../src/casinoKit');
+        const { tipsy }       = g.simulation.player;
         at(plan.DRINK_PAD);
         g.run(0.2);
         expect(elementById('denBar').hidden).toBe(false);
@@ -637,10 +638,10 @@ describe('the Undertow', () =>
         // one at a time
         expect(club.buyDrink('tonic')).toBe(false);
         g.run(2);
-        expect(tipsy.t).toBeGreaterThan(9);
+        expect(tipsy.left).toBeGreaterThan(9);
         expect(club.buyDrink('tonic')).toBe(true);
         g.run(2);
-        expect(tipsy.t).toBe(0);
+        expect(tipsy.left).toBe(0);
         expect(g.wallet.money).toBe(88_000);
         // not without the chips
         g.wallet.money = 1000;

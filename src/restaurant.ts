@@ -1,15 +1,16 @@
-import { Mesh, type Object3D, type Vector3 } from 'three';
+import { Mesh, type Object3D } from 'three';
 import { boost } from './economy';
 import { billValue, kindOf, newPlate, newRice } from './items';
-import { pushOutOfBox } from './layout';
+
 import { demand } from './rating';
 import { scene } from './render';
 import { pile } from './stations';
 import { rand } from './util';
-import { BAR, BAR_OUT, COLLIDE_DISTANCE_THRESHOLD, DESK, FIRST_SEATS, KITCHEN, MORE_SEATS, RICE_DROP, SLOTS, SPAWN_EVERY, STARTER_RICE, STEP, addSeat, axisX, bar, desk, fishTray, kitchen, moveBelt, pads, platePrice, register, repriceSushi, ricePot, servingPass, slotAt, slotPos, sushi } from './sushiBar';
+import { BAR, BAR_OUT, DESK, FIRST_SEATS, KITCHEN, MORE_SEATS, RICE_DROP, SLOTS, SPAWN_EVERY, STARTER_RICE, STEP, addSeat, bar, desk, fishTray, kitchen, moveBelt, pads, platePrice, register, repriceSushi, ricePot, servingPass, slotAt, slotPos, sushi } from './sushiBar';
 
 export { KITCHEN, FISH_DROP, RICE_DROP, DROP_R, REGISTER, SLOTS, SPAWN_EVERY, PLATES_PER_BAG, PATIENCE, STARTER_RICE, slotNear, PASS, type Seat, type Diner, sushi, fishTray, ricePot, servingPass, register, sushiBoost, platePrice, repriceSushi } from './sushiBar';
 import { addChef, addCooks, spawnDiner, take, updChef, updCook, updDiner } from './sushiService';
+import { simulation } from './simulation';
 
 export { owed, take } from './sushiService';
 
@@ -76,6 +77,8 @@ export const furniture = [kitchen, bar, desk];
 export function openRestaurant({ silent }: { silent: boolean }): Object3D[]
 {
     sushi.built = true;
+    simulation.obstacles.sushiBar = { x0: BAR.x - BAR.L, x1: BAR.x + BAR.L, z: BAR.z, radius: BAR_OUT + 0.3 };
+    simulation.obstacles.boxes.kitchen = [KITCHEN, DESK].map(({ x, z, w, d }) => ({ x, z, hx: w / 2 + 0.3, hz: d / 2 + 0.3 }));
     furniture.forEach(group2 =>
     {
         group2.visible = true;
@@ -119,36 +122,6 @@ export function setPremium()
 {
     sushi.premium = true;
     repriceSushi();
-}
-
-export function collide(vector: Vector3)
-{
-    if (!sushi.built)
-    {
-        return;
-    }
-
-    const ax       = axisX(vector.x);
-    const dx       = vector.x - ax;
-    const dz       = vector.z - BAR.z;
-    const distance = Math.hypot(dx, dz);
-    const radius   = BAR_OUT + 0.3;
-
-    if (distance < radius)
-    {
-        if (distance < COLLIDE_DISTANCE_THRESHOLD)
-        {
-            vector.z = BAR.z + radius;
-        }
-        else
-        {
-            vector.x = ax + dx / distance * radius;
-            vector.z = BAR.z + dz / distance * radius;
-        }
-    }
-
-    pushOutOfBox({ point: vector, cx: KITCHEN.x, cz: KITCHEN.z, hx: KITCHEN.w / 2 + 0.3, hz: KITCHEN.d / 2 + 0.3 });
-    pushOutOfBox({ point: vector, cx: DESK.x, cz: DESK.z, hx: DESK.w / 2 + 0.3, hz: DESK.d / 2 + 0.3 });
 }
 
 export function withChefs()

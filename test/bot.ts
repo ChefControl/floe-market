@@ -44,7 +44,7 @@ export interface Books { bowls: number; prize: number; resto: number; spent: Rec
 export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }: { game2: Game; seconds: number; dt?: number; ring?: Ring; style?: Style; onTick?: (time: number) => void })
 {
     const { player, wallet } = game2;
-    const point              = player.g.position;
+    const point              = game2.standing;
     const bought: Purchase[] = [];
     const samples: Sample[]  = [];
     const fights: Fought[]   = [];
@@ -460,7 +460,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
             {
                 point.x += dx / distance * scale;
                 point.z += dz / distance * scale;
-                player.h = Math.atan2(dx, dz);
+                game2.simulation.player.h = Math.atan2(dx, dz);
             }
         }
 

@@ -5,7 +5,7 @@ import { currentFight } from './fight';
 import { family } from './family';
 import { cardUp } from './gong';
 import { found, level } from './layout';
-import { player } from './player';
+import { player, facePlayer, holdPlayer, releasePlayer } from './player';
 import { camera, cameraScale } from './render';
 import { requestSave } from './deviceSave';
 import { staging } from './stageView';
@@ -90,12 +90,11 @@ function begin(booth: Booth)
     scene = { k: booth, t: 0, line: -1, text: '', n: 0, wait: 0 };
     shotOf = booth;
     creep = 0;
-    player.held = true;
-    player.moving = false;
+    holdPlayer('meet');
     // (facing him)
     const point     = BOOTHS[booth];
     const position2 = player.g.position;
-    player.h = Math.atan2(point.x - position2.x, point.z - position2.z);
+    facePlayer(Math.atan2(point.x - position2.x, point.z - position2.z));
     player.g.rotation.y = player.h;
     whoEl.textContent = NAME[booth];
     root.hidden = false;
@@ -121,7 +120,7 @@ function end()
     const booth = scene!.k;
     scene = null;
     currentFight().den.met[booth] = true;
-    player.held = false;
+    releasePlayer('meet');
     sayEl.classList.remove('on', 'done');
     root.hidden = true;
     document.body.classList.remove('meet');

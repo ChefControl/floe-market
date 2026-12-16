@@ -21,7 +21,7 @@ async function setup(save?: Parameters<typeof loadGame>[0])
 
     const draw = (dt = 0.1) =>
     {
-        const point = game.player.g.position;
+        const point = game.standing;
         look(point.x, point.z);
         tut.drawTutorial(dt);
     };

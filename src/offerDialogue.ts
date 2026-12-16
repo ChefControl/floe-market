@@ -2,7 +2,7 @@ import { offer, pitchScene } from './offerState';
 import { audioContext, onAudio, onTick, tone } from './audio';
 import { Fugu } from './fugu';
 import { stage } from './layout';
-import { player } from './player';
+import { player, holdPlayer, placePlayer, releasePlayer } from './player';
 import { pointAt } from './pointers';
 import { rainIntensity } from './rain';
 import { scene } from './render';
@@ -174,8 +174,7 @@ function begin(then: () => void)
     pitchScene.show = { t: 0, cues: [], blast: null };
     waiting = false;
     mode = 'watch';
-    player.held = true;
-    player.moving = false;
+    holdPlayer('offer');
     root.hidden = false;
     alertEl.classList.add('on');
     sfx.alert();
@@ -196,8 +195,7 @@ function begin(then: () => void)
         fugu.visible = false;
         fugu.rotation.y = Math.atan2(STAND.x - HATCH.x, STAND.z - HATCH.z);
         fugu.puff = fugu.puffTo = 0;
-        player.g.position.copy(STAND);
-        player.h = Math.atan2(HATCH.x - STAND.x, HATCH.z - STAND.z);
+        placePlayer({ x: STAND.x, y: STAND.y, z: STAND.z, h: Math.atan2(HATCH.x - STAND.x, HATCH.z - STAND.z) });
         player.g.rotation.y = player.h;
         offerCam.k = 1;
         offerCam.near = offerCam.creep = 0;
@@ -540,7 +538,7 @@ function leave(news: string)
         dusk = { from: nightK(), to: 0, t: 0, dur: 5 };
     }
 
-    player.held = false;
+    releasePlayer('offer');
     document.body.classList.remove('offer');
     pickEl.hidden = true;
     root.hidden = true;

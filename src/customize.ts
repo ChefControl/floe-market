@@ -1,7 +1,7 @@
 import { isHigh, onQuality } from './graphics';
 import { openSettings } from './settings';
 import { level } from './layout';
-import { player } from './player';
+import { player, turnPlayer } from './player';
 import { Mesh, type Object3D, Raycaster, type Vector3 } from 'three';
 import { CAM_YAW, camera, OFF, scene } from './render';
 import { V } from './util';
@@ -354,9 +354,7 @@ export function updLook(dt: number)
         return;
     }
 
-    let distance = CAM_YAW - player.h;
-    distance = Math.atan2(Math.sin(distance), Math.cos(distance));
-    player.h += distance * Math.min(1, dt * 8);
+    turnPlayer({ to: CAM_YAW, rate: 8 }, dt);
 }
 
 export const CLOSE     = V(0, 0, 0);

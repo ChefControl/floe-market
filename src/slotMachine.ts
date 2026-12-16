@@ -1,16 +1,17 @@
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { every } from './audio';
 import { cheer, gamePad, greeting, speaker, Stakes, tally } from './casinoKit';
-import { GAMES, pushOutOfBox } from './layout';
+import { GAMES } from './layout';
 import { bake, bakePainted, canvasTex, EMOJI, FONT, G, mesh, painted, rr, scene, type Part } from './render';
 import { clack, jackpot, lose, reelStop, win } from './sfx';
 import type { Moves } from './round';
 import { lineMultiplier, REEL, resultLine, startRound, THREE, TWO_CHERRIES, type SlotsRound } from './slots';
 import { popText } from './ui';
 import { state } from './uiKit';
-import { money, V, type XZ } from './util';
+import { money, V } from './util';
 import { addMoney, wallet } from './wallet';
 import { scoreBet } from './worstBet';
+import { simulation } from './simulation';
 
 const SIGN_STEP_COUNT               = 16;
 const UPD_SLOTS_SPIN2_STOPPED_LIMIT = 3;
@@ -396,6 +397,7 @@ const pad = gamePad({ at:     AT, icon:   '🎰', panel, height: {
 export function enableSlots()
 {
     bank = buildBank();
+    simulation.obstacles.boxes.slots = [{ x: BANK.x, z: BANK.z, hx: BANK.gap + 0.37 + 0.3, hz: 0.3 + 0.3 }];
     scene.add(bank.g);
     redraw();
     pad.enable();
@@ -404,14 +406,6 @@ export function enableSlots()
 }
 
 export const signSays = () => bank?.sign.text ?? '';
-
-export function collideSlots(point: XZ)
-{
-    if (bank)
-    {
-        pushOutOfBox({ point, cx: BANK.x, cz: BANK.z, hx: BANK.gap + 0.37 + 0.3, hz: 0.3 + 0.3 });
-    }
-}
 
 export function updSlots(dt: number)
 {

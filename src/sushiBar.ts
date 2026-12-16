@@ -15,35 +15,34 @@ import { G, mat, mesh, painted, scene, type CanvasTex } from './render';
 import { addStock, simulation } from './simulation';
 import { d2xz, FY, V, type XZ } from './util';
 
-export const COLLIDE_DISTANCE_THRESHOLD = 1e-6;
-const CLOCKWISE                         = true;
-export const BAR                        = { x: 0, z: 9.0, L: 4.2, R: 1.25 };
-const BAR_IN                            = 0.7;
-export const BAR_OUT                    = 1.95;
-export const BAR_H                      = 0.85;
-const BELT_HALF                         = 0.22;
-const SEAT_R                            = 2.45;
-const LEDGE_R                           = 1.7;
-export const KITCHEN                    = { x: 0, z: 2.6, w: 12, d: 1.0, h: 0.8 };
-export const FISH_DROP                  = V(FISH_AT.x, FY, FISH_AT.z);
-export const RICE_DROP                  = V(RICE_AT.x, FY, RICE_AT.z);
-export const DROP_R                     = 1.0;
-export const REGISTER                   = V(5.0, 0, 13.7);
-export const DESK                       = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
-export const STREET                     = V(0.5, 0, 34);
-export const GARDEN                     = V(0.4, 0, 18.6);
-export const GATE                       = V(0.2, 0, 15.6);
-export const ENTRANCE                   = V(0, 0, 14.0);
-export const HOME                       = [V(-0.4, 0, 18.6), V(-0.6, 0, 34)];
-export const SLOTS                      = 30;
-export const STEP                       = 1.0;
-const PERIM                             = 4 * BAR.L + 2 * Math.PI * BAR.R;
-const SP                                = PERIM / SLOTS;
-export const SLICE                      = 0.8;
-export const EAT                        = 1.5;
-export const SPAWN_EVERY                = 3.5;
-export const PLATES_PER_BAG             = 2;
-export const PATIENCE                   = 40;
+const CLOCKWISE             = true;
+export const BAR            = { x: 0, z: 9.0, L: 4.2, R: 1.25 };
+const BAR_IN                = 0.7;
+export const BAR_OUT        = 1.95;
+export const BAR_H          = 0.85;
+const BELT_HALF             = 0.22;
+const SEAT_R                = 2.45;
+const LEDGE_R               = 1.7;
+export const KITCHEN        = { x: 0, z: 2.6, w: 12, d: 1.0, h: 0.8 };
+export const FISH_DROP      = V(FISH_AT.x, FY, FISH_AT.z);
+export const RICE_DROP      = V(RICE_AT.x, FY, RICE_AT.z);
+export const DROP_R         = 1.0;
+export const REGISTER       = V(5.0, 0, 13.7);
+export const DESK           = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
+export const STREET         = V(0.5, 0, 34);
+export const GARDEN         = V(0.4, 0, 18.6);
+export const GATE           = V(0.2, 0, 15.6);
+export const ENTRANCE       = V(0, 0, 14.0);
+export const HOME           = [V(-0.4, 0, 18.6), V(-0.6, 0, 34)];
+export const SLOTS          = 30;
+export const STEP           = 1.0;
+const PERIM                 = 4 * BAR.L + 2 * Math.PI * BAR.R;
+const SP                    = PERIM / SLOTS;
+export const SLICE          = 0.8;
+export const EAT            = 1.5;
+export const SPAWN_EVERY    = 3.5;
+export const PLATES_PER_BAG = 2;
+export const PATIENCE       = 40;
 // Rice delivered with the restaurant, so the first plates can be made before there's money for more.
 export const STARTER_RICE = 6;
 
@@ -97,8 +96,8 @@ export function slotNear(point: XZ)
     return best;
 }
 
-export const axisX = (x: number) => Math.min(BAR.x + BAR.L, Math.max(BAR.x - BAR.L, x));
-export const PASS  = { x: 5.2, z: 15.95, w: 1.7, d: 0.5, h: 0.9 };
+const axisX       = (x: number) => Math.min(BAR.x + BAR.L, Math.max(BAR.x - BAR.L, x));
+export const PASS = { x: 5.2, z: 15.95, w: 1.7, d: 0.5, h: 0.9 };
 
 // ---------- state ----------
 export interface Seat {

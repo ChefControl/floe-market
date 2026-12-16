@@ -42,7 +42,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
 
         const restaurant2 = game.restaurant;
         const { runners } = game.runner;
-        const point       = game.player.g.position;
+        const point       = game.standing;
         const per         = new Map<number, Minute>();
 
         const onTick = (time: number) =>

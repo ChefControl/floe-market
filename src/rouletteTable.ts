@@ -5,16 +5,17 @@ import {
 import { every } from './audio';
 import { cheer, chipStack, gamePad, greeting, settleTweens, slide, speaker, Stakes, tally, tween } from './casinoKit';
 import { allYear, Person, SUITS } from './characters';
-import { GAMES, pushOutOfBox } from './layout';
+import { GAMES } from './layout';
 import { bake, canvasTex, FONT, G, mat, mesh, rr, scene, type Part } from './render';
 import { colorOf, multiplier, resultLine, startRound, WHEEL, type Bet, type RouletteRound } from './roulette';
 import type { Moves } from './round';
 import { lose, tick, win } from './sfx';
 import { popText } from './ui';
 import { state } from './uiKit';
-import { money, V, type XZ } from './util';
+import { money, V } from './util';
 import { addMoney, wallet } from './wallet';
 import { scoreBet } from './worstBet';
+import { simulation } from './simulation';
 
 const COUNTERCLOCKWISE = true;
 
@@ -525,18 +526,11 @@ const pad = gamePad({ at:     AT, icon:   '🎡', panel, height: {
 export function enableRoulette()
 {
     table = buildTable();
+    simulation.obstacles.boxes.roulette = [{ x: TABLE.x, z: TABLE.z, hx: HALF.x + 0.06 + 0.3, hz: HALF.z + 0.06 + 0.3 }];
     scene.add(table.g);
     pad.enable();
 
     return [table.g, pad.mark];
-}
-
-export function collideRoulette(point: XZ)
-{
-    if (table)
-    {
-        pushOutOfBox({ point, cx: TABLE.x, cz: TABLE.z, hx: HALF.x + 0.06 + 0.3, hz: HALF.z + 0.06 + 0.3 });
-    }
 }
 
 export function updRoulette(dt: number)

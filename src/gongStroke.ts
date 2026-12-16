@@ -7,7 +7,7 @@ import { dustFx } from './fx';
 import { type Boss, bossOf, canShow, type Carry, type Forecast, forecast, type Ing, type Rush, toBeat, you } from './fight';
 import { kindOf } from './items';
 import { level } from './layout';
-import { player } from './player';
+import { player, facePlayer, placePlayer } from './player';
 import { chime, lose, win } from './sfx';
 import { d2xz } from './util';
 
@@ -282,7 +282,7 @@ export function struck()
     const point    = player.g.position;
     const distance = Math.hypot(point.x - GONG.x, point.z - GONG.z) || 1;
     recoil = { x: (point.x - GONG.x) / distance, z: (point.z - GONG.z) / distance, gone: 0 };
-    player.h = Math.atan2(-recoil.x, -recoil.z);
+    facePlayer(Math.atan2(-recoil.x, -recoil.z));
 }
 
 const ease = (factor: number) => 1 - (1 - factor) ** 3;
@@ -348,8 +348,7 @@ export function updStroke(dt: number)
         const point = player.g.position;
         const to    = KNOCK * ease(Math.min(1, time / 0.3));
         const step  = to - recoil.gone;
-        point.x += recoil.x * step;
-        point.z += recoil.z * step;
+        placePlayer({ x: point.x + recoil.x * step, z: point.z + recoil.z * step });
         recoil.gone = to;
         const second = player.g.body;
         const width2 = Math.max(0, 1 - time / POSE) ** 2;

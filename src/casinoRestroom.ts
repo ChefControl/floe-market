@@ -7,12 +7,13 @@ import { decal, drawPad } from './decals';
 import { drawIcon } from './icons';
 import { inputVec } from './input';
 import { dice, quietly } from './kit';
-import { inSalon, pushOutOfBox, SALON, SHIP, UPPER } from './layout';
-import { player } from './player';
+import { inSalon, SALON, SHIP, UPPER } from './layout';
+import { holdPlayer, placePlayer, player, releasePlayer, turnPlayer } from './player';
 import { bake, canvasTex, G, mesh, scene, type Part } from './render';
 import { lose } from './sfx';
 import { panel as kitPanel } from './uiKit';
 import { d2xz, money, V, type XZ } from './util';
+import { simulation } from './simulation';
 
 const WALK_LEGS_THRESHOLD      = 0.01;
 const PUDDLE_OPACITY_THRESHOLD = 0.01;
@@ -179,6 +180,7 @@ const cryBtn = document.getElementById('cry') as HTMLButtonElement;
 export function buildRestroom(group: Group)
 {
     room = quietly(() => build(group), dice(0x7EA75));
+    blockStall();
 }
 
 const world = (x: number, y: number, z: number) => V(SHIP.x + x, y, SHIP.z + z);
@@ -201,7 +203,8 @@ function startCry()
     Object.assign(pose, { lift: 0, tuck: 0, lean: 0, drop: 0, rock: 0 });
     cry.from.copy(player.g.position);
     losses.down = 0;
-    player.held = true;
+    holdPlayer('cry');
+    simulation.obstacles.boxes.restroom = [];
     lose();
 
     takeSeat({ at: world(STALL.x0 + 0.85, UPPER + 0.75, (STALL.z0 + STALL.z1) / 2), from: V(-0.08, 0.62, 0.78).normalize(), wide: 2.6, tall: 2.2 }, panel);
@@ -252,11 +255,16 @@ const lerp = (first: number, second: number, factor: number) => first + (second 
 
 const within = (time2: number, first: number, second: number) => Math.max(0, Math.min(1, (time2 - first) / (second - first)));
 
+// The stall is in the way, except of somebody crying in it.
+function blockStall()
+{
+    const { x0, x1, z0, z1 } = STALL;
+    simulation.obstacles.boxes.restroom = [{ x: SHIP.x + (x0 + x1) / 2, z: SHIP.z + (z0 + z1) / 2, hx: (x1 - x0) / 2 + 0.3, hz: (z1 - z0) / 2 + 0.3 }];
+}
+
 function turn(height: number, dt: number, rate = 10)
 {
-    let distance = height - player.h;
-    distance = Math.atan2(Math.sin(distance), Math.cos(distance));
-    player.h += distance * Math.min(1, dt * rate);
+    turnPlayer({ to: height, rate }, dt);
 }
 
 function walk(path: XZ[], factor: number, dt: number)
@@ -273,7 +281,7 @@ function walk(path: XZ[], factor: number, dt: number)
     const point  = path[i];
     const second = path[i + 1];
     const item   = Math.min(1, distance / (legs[i] || 1));
-    player.g.position.set(SHIP.x + lerp(point.x, second.x, item), UPPER, SHIP.z + lerp(point.z, second.z, item));
+    placePlayer({ x: SHIP.x + lerp(point.x, second.x, item), y: UPPER, z: SHIP.z + lerp(point.z, second.z, item) });
 
     if (legs[i] > WALK_LEGS_THRESHOLD)
     {
@@ -397,7 +405,7 @@ function sob(scale2: number, dt: number)
 function sit(factor: number)
 {
     const person = player.g;
-    person.position.y = UPPER + SIT.y * easeInOut(factor);
+    placePlayer({ x: person.position.x, y: UPPER + SIT.y * easeInOut(factor), z: person.position.z });
 
     for (const leg of person.legs)
     {
@@ -422,7 +430,7 @@ function updCry(dt: number)
     const doorway: XZ = { x: STALL.x0 + 0.3, z: DOOR_Z };
     const front: XZ   = { x: SIT.x - 0.3, z: TOILET.z };
     const seat: XZ    = { x: SIT.x, z: TOILET.z };
-    player.moving = false;
+    simulation.player.moving = false;
 
     placeShip2();
 
@@ -440,7 +448,7 @@ function updCry(dt: number)
             else
             {
                 walk([pad, { x: STALL.x0 - 0.3, z: DOOR_Z }, doorway, front], easeInOut(within(time2, 0.25, time.inside)), dt);
-                player.moving = true;
+                simulation.player.moving = true;
             }
         }
         else if (time2 < time.sobbed)
@@ -449,7 +457,7 @@ function updCry(dt: number)
             const placeShip = () =>
             {
                 const factor = within(time2, time.inside, time.sat);
-                person.position.set(SHIP.x + lerp(front.x, seat.x, easeOut(factor)), UPPER, SHIP.z + seat.z);
+                placePlayer({ x: SHIP.x + lerp(front.x, seat.x, easeOut(factor)), y: UPPER, z: SHIP.z + seat.z });
                 turn(-Math.PI / 2, dt, 12);
                 sit(factor);
 
@@ -469,18 +477,18 @@ function updCry(dt: number)
         {
             // up off the lid, the door opening
             const factor2 = within(time2, time.sobbed, time.up);
-            person.position.set(SHIP.x + lerp(seat.x, front.x, easeOut(factor2)), UPPER, SHIP.z + seat.z);
+            placePlayer({ x: SHIP.x + lerp(seat.x, front.x, easeOut(factor2)), y: UPPER, z: SHIP.z + seat.z });
             sit(1 - factor2);
             hold({ to: REST, drop: 0, rock: 0, dt: dt * 1.3 });
         }
         else if (time2 < time.out)
         {
             walk([front, doorway, { x: STALL.x0 - 0.3, z: DOOR_Z }, out], easeInOut(within(time2, time.up, time.out)), dt);
-            player.moving = true;
+            simulation.player.moving = true;
         }
         else
         {
-            person.position.set(SHIP.x + out.x, UPPER, SHIP.z + out.z);
+            placePlayer({ x: SHIP.x + out.x, y: UPPER, z: SHIP.z + out.z });
         }
     }
 
@@ -498,7 +506,8 @@ function updCry(dt: number)
         if (time2 >= time.done)
         {
             Object.assign(cry, { on: false, dry: PUDDLE.dry });
-            player.held = false;
+            releasePlayer('cry');
+            blockStall();
             leaveSeat(panel);
             radius.sobs.say('Much better.');
             refresh();
@@ -547,17 +556,6 @@ export function updRestroom(dt: number)
     {
         updTears(dt);
     }
-}
-
-export function collideRestroom(point: XZ)
-{
-    if (!room || cry.on)
-    {
-        return;
-    }
-
-    const { x0, x1, z0, z1 } = STALL;
-    pushOutOfBox({ point, cx: SHIP.x + (x0 + x1) / 2, cz: SHIP.z + (z0 + z1) / 2, hx: (x1 - x0) / 2 + 0.3, hz: (z1 - z0) / 2 + 0.3 });
 }
 
 export const restroomView = () => ({

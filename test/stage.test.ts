@@ -140,7 +140,7 @@ describe('a stage 2 save', () =>
     {
         const game         = await loadGame({ tiles: bought('sushi') });
         const { RAIN_PAD } = await import('../src/rain');
-        const point        = game.player.g.position;
+        const point        = game.standing;
         const bg           = game.render.scene.background as Color;
         const dusk         = bg.clone();
         expect(dusk.equals(new Color(0xCFEAF5))).toBe(false);

@@ -21,6 +21,6 @@ for (let i = 0; i < RUNNERS; i++)
     hireRunner(game.crew);
 }
 
-const watched = watchDelivery(game, dt => game.tick(dt, { crewWorks: true, market: () => FACTS }));
+const watched = watchDelivery(game, dt => game.tick(dt, { steer: () => null, crewWorks: true, market: () => FACTS }));
 game.stop();
 process.stdout.write(JSON.stringify({ browser: 'document' in globalThis, ...watched }));

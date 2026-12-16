@@ -14,7 +14,7 @@ import { kindOf } from './items';
 import { korkiStatue, moveKorki } from './korki';
 import { CELLAR_STAGE, HATCH_AT, level, stage } from './layout';
 import { marketLooks } from './looks';
-import { player } from './player';
+import { player, holdPlayer, placePlayer, releasePlayer } from './player';
 import { fitRenderer, fog, hemi, scene, shadowSize, sky, sun, sunOff } from './render';
 import { buyOut } from './fight';
 import { openCellar } from './ring';
@@ -185,7 +185,7 @@ const DOCK = V(HATCH_AT.x, FY, HATCH_AT.z + 1.2);
 
 export function goBelow()
 {
-    player.g.position.copy(FOOT);
+    placePlayer(FOOT);
     setLevel(true);
     armed = false;
 }
@@ -199,8 +199,7 @@ let armed                                                    = true;
 function climb(down: boolean)
 {
     hop = { t: 0, down, moved: false };
-    player.held = true;
-    player.moving = false;
+    holdPlayer('ladder');
     fade({ on: true });
 }
 
@@ -229,8 +228,8 @@ export function updLadder(dt: number)
                     stowCarried();
                 }
 
-                player.g.position.copy(activeHop.down ? FOOT : DOCK);
-                player.h = activeHop.down ? 0 : Math.PI;
+                const { x, y, z } = activeHop.down ? FOOT : DOCK;
+                placePlayer({ x, y, z, h: activeHop.down ? 0 : Math.PI });
                 player.g.rotation.y = player.h;
                 setLevel(activeHop.down);
                 fade({ on: false });
@@ -239,7 +238,7 @@ export function updLadder(dt: number)
             if (activeHop.t >= UPD_LADDER_HOP_T_THRESHOLD_2)
             {
                 hop = null;
-                player.held = false;
+                releasePlayer('ladder');
                 armed = false;
             }
         };
@@ -538,8 +537,7 @@ export function enterStage3({ silent }: { silent: boolean })
     front.till += wallet.money;
     wallet.money = 0;
     openCellar();
-    player.held = true;
-    player.moving = false;
+    holdPlayer('stage');
     transition.active = {
         t:     0, anims: [], kind:  3,
         cues:  [
@@ -555,8 +553,7 @@ export function enterStage3({ silent }: { silent: boolean })
                 {
                     banner(null);
                     emptyArms();
-                    player.g.position.copy(FOOT);
-                    player.h = 0;
+                    placePlayer({ x: FOOT.x, y: FOOT.y, z: FOOT.z, h: 0 });
                     player.g.rotation.y = 0;
                     setLevel(true);
                     armed = false;
@@ -574,7 +571,7 @@ export function enterStage3({ silent }: { silent: boolean })
                 t:   5.6, run: () =>
                 {
                     banner(null);
-                    player.held = false;
+                    releasePlayer('stage');
 
                     // (a player who's not been down here before has the tutorial to show them round instead)
                     if (cellarKnown())

@@ -5,6 +5,7 @@ import { updFog } from './clubFog';
 import { CARDS, DEN, found, level, LOANS, LOO, VIP } from './layout';
 import { club } from './noir';
 import { player } from './player';
+import { simulation } from './simulation';
 import { G, mesh } from './render';
 import { bubble } from './speech';
 import { staging, view } from './stageView';
@@ -118,11 +119,12 @@ export function updDoorway(dt: number)
 
         // the player's stride shortened as the view comes in (eased alongside it), so a room's as big on foot as it looks
         const stride = close || 1;
-        player.stride += (stride - player.stride) * Math.min(1, dt * 2.5);
+        const walker = simulation.player;
+        walker.stride += (stride - walker.stride) * Math.min(1, dt * 2.5);
 
-        if (Math.abs(player.stride - stride) < UPD_DOORWAY_THRESHOLD)
+        if (Math.abs(walker.stride - stride) < UPD_DOORWAY_THRESHOLD)
         {
-            player.stride = stride;
+            walker.stride = stride;
         }
     }
 }

@@ -17,13 +17,13 @@ async function cellar(save: SaveFixture = {})
         import('../src/tutorial'), import('../src/cellarPlan'), import('../src/fight'), import('../src/layout'), import('../src/stage'),
     ]);
     const CY              = layout.CELLAR_Y;
-    const at              = (point: { x: number; z: number }) => game.player.g.position.set(point.x, CY, point.z);
+    const at              = (point: { x: number; z: number }) => game.standing.set(point.x, CY, point.z);
     const compute         = () => fight.currentFight();
     const { camera, OFF } = game.render;
 
     const draw = (dt = 0.1) =>
     {
-        const point = game.player.g.position;
+        const point = game.standing;
         camera.position.set(point.x + OFF.x, point.y + OFF.y, point.z + OFF.z);
         camera.lookAt(point.x, point.y, point.z);
         camera.updateMatrixWorld();

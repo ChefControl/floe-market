@@ -4,11 +4,11 @@ import { liftFog } from './clubFog';
 import { doorman, stallDoor } from './doorway';
 import { currentFight } from './fight';
 import { cardUp } from './gong';
-import { moveEnt } from './characters';
+
 import { level } from './layout';
 import { club } from './noir';
 import { DESK_PAD } from './office';
-import { player } from './player';
+import { player, walkPlayer } from './player';
 import { camera, cameraScale } from './render';
 import { staging } from './stageView';
 import { d2xz, V } from './util';
@@ -364,15 +364,10 @@ export function updSouthDoor(dt: number)
 
                     if (doorSceneState.walkTo)
                     {
-                        const sp = player.speed;
-                        player.speed = 1.6;
-
-                        if (moveEnt(player, doorSceneState.walkTo, dt))
+                        if (walkPlayer({ to: doorSceneState.walkTo, speed: 1.6 }, dt))
                         {
                             doorSceneState.walkTo = null;
                         }
-
-                        player.speed = sp;
                     }
                 }
             }

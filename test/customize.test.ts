@@ -71,7 +71,7 @@ describe('your look', () =>
     {
         const game         = await loadGame();
         const { openLook } = await customize();
-        game.player.h = 2;
+        game.simulation.player.h = 2;
         openLook({ open: true });
         game.run(1);
         expect(game.player.h).toBeCloseTo(game.render.CAM_YAW, 2);
@@ -181,7 +181,7 @@ describe('your look', () =>
 
         // a wall between the player and the camera, from the floor to well over their head
         const wall  = new Mesh(new BoxGeometry(6, 2.6, 0.2), new MeshBasicMaterial());
-        const point = game.player.g.position;
+        const point = game.standing;
         wall.position.set(point.x + 0.6, point.y + 1.3, point.z + 1.6);
         game.render.scene.add(wall);
         wall.updateMatrixWorld();
