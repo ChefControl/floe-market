@@ -13,6 +13,8 @@ import { Recorder } from './recording';
 import { expectSameAsRecorded } from './sameAsRecorded';
 import { SCENARIOS, type Act, type Scenario } from './scenarios';
 import { tablesReader } from './tablesState';
+import { YACHT_SCENARIOS } from './yachtScenarios';
+import { yachtReader } from './yachtState';
 
 const SEED         = 7;
 const STEPS        = [1 / 60, 1 / 30, 1 / 60, 1 / 60, 0, 1 / 45];
@@ -29,7 +31,7 @@ afterEach(() =>
     vi.useRealTimers();
 });
 
-const ALL = { ...SCENARIOS, ...CASINO_SCENARIOS, ...CELLAR_SCENARIOS, ...SCENE_SCENARIOS, ...BEACH_SCENARIOS };
+const ALL = { ...SCENARIOS, ...CASINO_SCENARIOS, ...CELLAR_SCENARIOS, ...SCENE_SCENARIOS, ...BEACH_SCENARIOS, ...YACHT_SCENARIOS };
 
 it.each(Object.keys(ALL))('%s plays as recorded', async name =>
 {
@@ -52,6 +54,7 @@ async function play(scenario: Scenario)
     const tables         = scenario.withTables ? await tablesReader() : undefined;
     const scenes         = scenario.withScenes ? await scenesReader() : undefined;
     const beach          = scenario.withBeach ? await beachReader() : undefined;
+    const yacht          = scenario.withYacht ? await yachtReader() : undefined;
     const recorder       = new Recorder({ hashEvery: 1, detailEvery: DETAIL_EVERY });
 
     if (scenario.quietFor)
@@ -75,7 +78,7 @@ async function play(scenario: Scenario)
         }
 
         game.game.tick(STEPS[i % STEPS.length]);
-        recorder.add({ ...reader.now(), ...show?.after(STEPS[i % STEPS.length]), ...tables?.now(), ...scenes?.after(STEPS[i % STEPS.length]), ...beach?.now(), saved: i % SAVE_EVERY === 0 && reader.saved() });
+        recorder.add({ ...reader.now(), ...show?.after(STEPS[i % STEPS.length]), ...tables?.now(), ...scenes?.after(STEPS[i % STEPS.length]), ...beach?.now(), ...yacht?.now(), saved: i % SAVE_EVERY === 0 && reader.saved() });
     }
 
     return recorder;
@@ -134,7 +137,7 @@ function act({ game, scenes, tick, acts = [] }: { game: Game; scenes: Awaited<Re
     }
 }
 
-const CODES: Record<string, string> = { ' ': 'Space', e: 'KeyE' };
+const CODES: Record<string, string> = { ' ': 'Space', e: 'KeyE', a: 'KeyA' };
 
 function press(type: 'keydown' | 'keyup', key: string)
 {

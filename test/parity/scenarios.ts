@@ -31,6 +31,8 @@ export interface Scenario {
     withScenes?: boolean;
     // Also records the beach game, her house and the season.
     withBeach?:  boolean;
+    // Also records the waiter and the restroom on the yacht, the coin toss, and what's in the player's arms.
+    withYacht?:  boolean;
 }
 
 const LADDER = { x: LANDING.x1 - 1.95, z: (LANDING.z0 + LANDING.z1) / 2 };
