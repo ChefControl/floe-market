@@ -29,6 +29,8 @@
   "test/needs.test.ts": 5,
   "test/noMenus.test.ts": 0,
   "test/offer.test.ts": 60,
+  "test/parity/longPlay.test.ts": 156,
+  "test/parity/scenarios.test.ts": 91,
   "test/people.test.ts": 18,
   "test/persist.test.ts": 77,
   "test/player.test.ts": 81,
