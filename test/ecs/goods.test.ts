@@ -104,3 +104,25 @@ describe('games', () =>
         }
     });
 });
+
+describe('goods that are gone', () =>
+{
+    it("can't be moved, even once something new has taken their number", () =>
+    {
+        const from = addStock(game.world, 4);
+        const to   = addStock(game.world, 4);
+        const gone = add(from);
+        removeGoods(gone);
+        const next = add(from, 'rice');
+        expect(() => move(gone, to)).toThrow('Only goods that have landed');
+        expect(stockOf(from).landed).toEqual([next]);
+    });
+
+    it('nor can a stock that is gone be read', () =>
+    {
+        const gone = addStock(game.world, 4);
+        retireStock(gone);
+        addStock(game.world, 9);
+        expect(() => stockOf(gone)).toThrow('Not a stock');
+    });
+});

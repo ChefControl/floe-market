@@ -48,7 +48,8 @@ export const addStock = (world: World, cap: number) => world.spawn(Stock({ cap, 
 
 export function stockOf(stock: Entity)
 {
-    const data = stock.get(Stock);
+    // Koota gives a destroyed entity's number to a later one
+    const data = stock.isAlive() ? stock.get(Stock) : undefined;
 
     if (!data)
     {
@@ -195,7 +196,7 @@ function land(goods: Entity)
 
 function detach(goods: Entity)
 {
-    const stock = goods.targetFor(In);
+    const stock = goods.isAlive() ? goods.targetFor(In) : undefined;
 
     if (stock === undefined || goods.has(Flight))
     {
