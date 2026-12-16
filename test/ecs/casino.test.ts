@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Shoe, type Card } from '../../src/ecs/blackjack';
 import { dealHand, hit, isPlaying, stand } from '../../src/ecs/blackjackTable';
 import { cutShoe } from '../../src/ecs/blackjackShuffle';
+import { SAIL } from '../../src/ecs/casinoBoat';
 import { GAMES } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { give } from '../../src/ecs/purchase';
@@ -161,6 +162,44 @@ describe('a hand left on the table', () =>
         stepOff();
         run(GRACE + 0.1);
         expect([game.casino.blackjack.round!.insurance, ...money()]).toEqual([0, 900, 0]);
+    });
+});
+
+describe('the yacht', () =>
+{
+    const FULL_SAIL = SAIL.in + SAIL.alongside + SAIL.gangway;
+
+    function buyTicket(how = { silent: false })
+    {
+        game = createGame(() => luck);
+        give(game, upgradeOf(game.upgrades, 'roulette'), how);
+    }
+
+    const isMoored = () => game.places.casinoBoat.docked;
+
+    it('sails in before anybody can board', () =>
+    {
+        buyTicket();
+        run(FULL_SAIL - 0.1);
+        expect(isMoored()).toBe(false);
+        run(0.2);
+        expect(isMoored()).toBe(true);
+    });
+
+    it('is there at once for who would rather have less motion, and in a loaded game', () =>
+    {
+        buyTicket();
+        run(TICK, { hurry: () => true });
+        expect(isMoored()).toBe(true);
+        buyTicket({ silent: true });
+        expect(isMoored()).toBe(true);
+    });
+
+    it('waits at sea while they are down in the cellar', () =>
+    {
+        buyTicket();
+        run(FULL_SAIL + 5, { upstairs: false });
+        expect(isMoored()).toBe(false);
     });
 });
 

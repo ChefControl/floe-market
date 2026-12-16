@@ -1,9 +1,9 @@
 // The cellar: what it's made of, and what can be read off it. What happens in it each tick is in cellarDay.ts.
 import type { Goods } from './goods';
 import type { Ing } from './cellarPlan';
-import { BATCH, BONUS_S, BONUS_TIERS, BOSSES, BOUT, CUT, EPIC_PAY, FINISHER_PAY, HALL_SHARE, ING, LANDS, LEDGE_CAP, MACH, PER_BATCH, POT_CAP, PRACTICE, PRICE, RESTO_SHARE, TIERS, type Boss } from './cellarNumbers';
+import { BATCH, BONUS_S, BONUS_TIERS, BOSSES, BOUT, CUT, EPIC_PAY, FINISHER_PAY, HALL_SHARE, ING, LEDGE_CAP, MACH, PER_BATCH, POT_CAP, PRACTICE, PRICE, RESTO_SHARE, TIERS, type Boss } from './cellarNumbers';
 import { boostOf, type Mods } from './economy';
-import { blank, freshBout, syncMachines, type Bout, type Fight, type Finish, type Phase, type Pile, type Rush } from './fightRecord';
+import { blank, freshBout, syncMachines, type Bout, type Fight, type Phase, type Pile, type Rush } from './fightRecord';
 import type { Places } from './floorPlan';
 import type { Forecast } from './forecast';
 import type { Hands } from './hands';
@@ -52,15 +52,13 @@ export interface Cellar {
     forecasts: Map<string, { t: number; beaten: number; forecast: Forecast }>;
     // Played on a copy, to see how a fight would go. Nothing in it is paid, and no boss is beaten.
     rehearsal: boolean;
-    // Seconds into a finish before the loser is hit. The browser knows each wrestler's own.
-    hitsAt:    (rush: Rush, finish: Finish) => number;
     watch:     CellarWatch;
 }
 
 export const newCellar = ({ mods, places, player, hands, wallet }: Pick<Cellar, 'mods' | 'places' | 'player' | 'hands' | 'wallet'>): Cellar => ({
     mods, places, player, hands, wallet, fight:     blank(), doing:     'working', made:      0,
     counts:    { poured: 0, sold: 0, slid: 0, shows: 0, scooped: { bar: 0, mama: 0 } },
-    upstairs:  { rate: null, owed: 0 }, forecasts: new Map(), rehearsal: false, hitsAt:    () => LANDS, watch:     {},
+    upstairs:  { rate: null, owed: 0 }, forecasts: new Map(), rehearsal: false, watch:     {},
 });
 
 export const rehearsalOf = (cellar: Cellar): Cellar => ({

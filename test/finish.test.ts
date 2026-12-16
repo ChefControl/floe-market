@@ -164,8 +164,7 @@ describe('the finish', () =>
         radius.g.runUntil(() => !radius.fight.finish(), 3);
         expect(radius.F().bout.phase).toBe('pay');
 
-        const { animOf, hitsOf, landsOf, EPIC } = await import('../src/finishers');
-        expect(hitsOf(null, 'push')).toBe(landsOf(null, 'push'));
+        const { animOf, EPIC } = await import('../src/finishers');
         expect(EPIC.catfish.hits).toBeLessThan(EPIC.catfish.lands - 0.5);
         expect(animOf(radius.F().rush, 'grand').hits).toBeUndefined();
 

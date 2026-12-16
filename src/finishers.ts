@@ -8,7 +8,6 @@ import * as partner from './finishers/partner';
 import * as puffer from './finishers/puffer';
 import { push } from './finishers/push';
 import * as shark from './finishers/shark';
-import { simulation } from './simulation';
 
 export interface Move {
 
@@ -62,12 +61,3 @@ export function moveOf(rush: Rush | null, finish: Finish): Move | null
 export const animOf = (rush: Rush | null, finish: Finish) => moveOf(rush, finish)?.anim ?? push;
 
 export const landsOf = (rush: Rush | null, finish: Finish) => animOf(rush, finish).lands;
-
-export const hitsOf = (rush: Rush | null, finish: Finish) =>
-{
-    const finishMove = animOf(rush, finish);
-
-    return finishMove.hits ?? finishMove.lands;
-};
-
-simulation.cellar.hitsAt = hitsOf;

@@ -19,6 +19,8 @@ export interface Casino {
     account:   Account;
     // How many times they've stepped off, so each game greets them once a visit.
     visits:    { n: number; aboard: boolean };
+    // Seconds the yacht has been on its way in.
+    sailed:    number;
     roulette:  RouletteTable;
     blackjack: BlackjackTable;
     slots:     SlotMachine;
@@ -34,6 +36,7 @@ export function newCasino({ luck, places, player, wallet }: { luck: Luck; places
         luck, places, player,
         account:   { wallet, losses: { down: 0 } },
         visits:    { n: 0, aboard: false },
+        sailed:    0,
         roulette:  { seat: seatAt('roulette', { isLive: () => !!casino.roulette.spin, finish: () => stopWheel(casino, { rushed: true }) }), owed: 0, spin: null, watch: {} },
         blackjack: {
             seat:       seatAt('blackjack', { isLive: () => isPlaying(casino.blackjack) || !!casino.blackjack.shuffle, finish: () => playOut(casino) }),
