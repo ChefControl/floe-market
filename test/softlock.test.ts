@@ -9,7 +9,7 @@ const SUSHI = [...MARKET, 'sushi', ...FLOE_SUSHI];
 
 function wade(game: Awaited<ReturnType<typeof loadGame>>)
 {
-    for (const cell of game.rice.field.cells)
+    for (const cell of game.simulation.farm.cells)
     {
         game.placePlayer(cell.x, cell.z);
         game.run(0.3);

@@ -1,6 +1,7 @@
 // One game. It keeps its own order, so the browser and Node can't put it together differently.
 import type { Entity } from '../vendor/koota/index';
 import { runTrade } from './customers';
+import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
 import { moveFlights } from './goods';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
@@ -8,6 +9,7 @@ import type { Luck } from './luck';
 import type { Spot } from './marketPlan';
 import { newParts, NOTHING_OPEN, type Parts } from './parts';
 import { movePlayer } from './player';
+import { movePorter } from './porter';
 import { moveRunners, type MarketFacts } from './runners';
 import { updTakings } from './takings';
 
@@ -80,12 +82,29 @@ function tick(parts: Parts, input: TickInput, dt: number)
     legacy?.afterFlights(dt, landed);
 }
 
-function workCrew({ crew }: Parts, { upstairs, calm, market }: TickInput, dt: number)
+function workCrew({ crew, farm }: Parts, { upstairs, calm, market }: TickInput, dt: number)
 {
     if (upstairs && !calm)
     {
         crew.facts = market();
         moveRunners(crew, dt);
+        workFarm(farm, dt);
+    }
+}
+
+function workFarm(farm: Farm, dt: number)
+{
+    const { farmer, porter } = farm;
+    growRice(farm, dt);
+
+    if (farmer)
+    {
+        moveFarmer(farm, farmer, dt);
+    }
+
+    if (porter)
+    {
+        movePorter(farm, porter, dt);
     }
 }
 
@@ -111,10 +130,11 @@ function workFishing({ fishing, clock }: Parts, { upstairs, away, calm, legacy }
 }
 
 // Down in the cellar, what the player does with their hands is still the browser's.
-function workHands({ places, player, stores, tills, wallet, hands, fishing }: Parts, { market, legacy }: TickInput, dt: number)
+function workHands(parts: Parts, { market, legacy }: TickInput, dt: number)
 {
-    const { down } = places.level;
-    const around   = { at: player, stores, market: down ? NOTHING_OPEN : market() };
+    const { places, player, stores, tills, wallet, hands, fishing } = parts;
+    const { down }                                                  = places.level;
+    const around                                                    = { at: player, stores, market: down ? NOTHING_OPEN : market() };
     legacy?.beforeHands(dt);
 
     if (!down)
@@ -124,6 +144,12 @@ function workHands({ places, player, stores, tills, wallet, hands, fishing }: Pa
     }
 
     legacy?.afterPickUp(dt);
+
+    if (!down)
+    {
+        harvestByHand(parts, dt);
+    }
+
     putDown(hands, around, dt);
     legacy?.afterPutDown(dt);
 

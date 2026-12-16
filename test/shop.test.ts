@@ -180,7 +180,7 @@ describe('the upgrade square', () =>
         game.restaurant.sushi.spawnT = Infinity;
         game.runUntil(() => game.restaurant.sushi.slots.some(Boolean), 1.2);
         game.run(16 / 1.15 ** 8 + 0.1);
-        expect(game.rice.field.cells.every(cell => cell.grow >= 1)).toBe(false);
+        expect(game.simulation.farm.cells.every(cell => cell.grow >= 1)).toBe(false);
     });
 });
 

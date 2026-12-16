@@ -1,5 +1,5 @@
 // What the player does where they stand, each frame. How they got there is in src/ecs/player.ts.
-import { binTip, mayPick, updBins } from './bin';
+import { binTip, updBins } from './bin';
 import { updBuy } from './buy';
 import { scoop } from './chipPiles';
 import { cellarTip, cellarWork } from './cellarHands';
@@ -7,7 +7,6 @@ import { animPerson } from './characters';
 import { updLook } from './customize';
 import { coinsFx } from './fx';
 import { fly } from './holder';
-import type { Vector3 } from 'three';
 import { isOnPad } from './ecs/fishing';
 import { DROP_REACH } from './ecs/marketPlan';
 import { payPart, restHands, waitToPay, type Price } from './ecs/hands';
@@ -18,12 +17,11 @@ import { level, onHarbor } from './layout';
 import { drawPlayer, player } from './player';
 import { givePresents, onPresentTile, PRESENT, redrawPresentTile } from './presents';
 import { scene } from './render';
-import { FISH_DROP, fishTray, RICE_DROP, sushi } from './restaurant';
-import { field, harvestNear, PATCH_AT, ripeNear } from './rice';
+import { FISH_DROP, RICE_DROP, sushi } from './restaurant';
+import { PATCH_AT } from './rice';
 import { save } from './save';
 import { current } from './season';
 import { coin, pay, pick, put, step } from './sfx';
-import { pile } from './stations';
 import { setTip, type TipContent } from './ui';
 import { applyUnlock, locked, redrawTile, visibleTiles, type Tile } from './unlocks';
 import { d2xz, FY, V, type XZ } from './util';
@@ -70,45 +68,18 @@ export function beforeHands(dt: number)
     }
 }
 
-export function afterPickUp(dt: number)
+export function afterPickUp()
 {
-    const point = player.g.position;
-
     for (let i = 0; i < did.picked; i++)
     {
         pick();
     }
-
-    if (!level.down && field.built)
-    {
-        harvestRice(point, dt);
-    }
-
-    updPileFull(dt, !level.down && isOnPad(point));
-}
-
-// Arms full of fish nobody has room for make way for ripe rice.
-function harvestRice(point: Vector3, dt: number)
-{
-    if (!fishTray.hasRoom() && player.back.count('fish') && ripeNear(point))
-    {
-        const mesh = player.back.takeKind('fish')!;
-
-        if (pile.hasRoom())
-        {
-            pile.receive({ mesh, dur: 0.6, arc: 3 });
-        }
-        else
-        {
-            scene.remove(mesh);
-        }
-    }
-
-    harvestNear({ point, arms: player.back, dt, take: mayPick({ inside: ripeNear(point) }) });
 }
 
 export function afterPutDown(dt: number)
 {
+    updPileFull(dt, !level.down && isOnPad(player.g.position));
+
     for (let i = 0; i < did.put; i++)
     {
         put();

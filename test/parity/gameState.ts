@@ -71,9 +71,9 @@ function farm(game: Game)
 
     return {
         stack:  goods(game.rice.fieldStack),
-        crops:  game.rice.field.cells.map(cell => [cell.grow, cell.taken]),
-        farmer: farmer && [...place(farmer), farmer.state, farmer.t],
-        porter: porter && [...place(porter), porter.state, porter.t, porter.wait, goods(porter.back)],
+        crops:  game.simulation.farm.cells.map(cell => [cell.grow, cell.taken]),
+        farmer: farmer && [...farmer.g.position.toArray(), farmer.worker.h, farmer.worker.state, farmer.worker.t],
+        porter: porter && [...porter.g.position.toArray(), porter.worker.h, porter.worker.state, porter.worker.t, porter.worker.wait, goods(porter.back)],
     };
 }
 

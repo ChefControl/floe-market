@@ -2,6 +2,7 @@
 import { createWorld, type World } from '../vendor/koota/index';
 import { openTrade, type Trade } from './customers';
 import { newMods, type Mods } from './economy';
+import { newFarm, type Farm } from './farm';
 import { startFishing, type Fishing } from './fishing';
 import { newPlaces, type Places } from './floorPlan';
 import { prepareGoods } from './goods';
@@ -36,6 +37,7 @@ interface Base {
 export interface Parts extends Base {
     trade:   Trade;
     fishing: Fishing;
+    farm:    Farm;
     crew:    Crew;
 }
 
@@ -49,6 +51,7 @@ export function newParts(luck: Luck): Parts
         ...base,
         trade:   openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills }),
         fishing: startFishing({ world, luck, mods, pile: stores.pile }),
+        farm:    newFarm({ world, stores, mods }),
         crew:    { world, stores, runners: [], facts: NOTHING_OPEN },
     };
 }

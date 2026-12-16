@@ -7,7 +7,6 @@ import { carrySlot, Holder } from './holder';
 import { groundY } from './layout';
 import { scene } from './render';
 import { sushi } from './restaurant';
-import { field, riceFarmer } from './rice';
 import { simulation } from './simulation';
 import { FY } from './util';
 
@@ -57,8 +56,8 @@ export const marketFacts = (): MarketFacts => ({
     restaurantOpen: sushi.built,
     counterOpen:    C1.enabled,
     sledOpen:       SLED.enabled,
-    fieldBuilt:     field.built,
-    farmerHired:    !!riceFarmer(),
+    fieldBuilt:     simulation.farm.built,
+    farmerHired:    simulation.farm.farmer !== null,
     trainingBoost:  boost('training'),
     crewBoost:      boost('crew'),
 });

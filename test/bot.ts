@@ -1363,7 +1363,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
         const bags        = player.back.count('rice');
         const room        = player.back.cap - player.back.totalCount;
         // out in the field with room for more: harvest the rest of what's ripe before carrying it in
-        const ripeHere = rice.field.cells.filter(cell => cell.grow >= 1 && !cell.taken)
+        const ripeHere = game2.simulation.farm.cells.filter(cell => cell.grow >= 1 && !cell.taken)
             .sort((cell, second) => (cell.x - point.x) ** 2 + (cell.z - point.z) ** 2 - ((second.x - point.x) ** 2 + (second.z - point.z) ** 2));
 
         if (hands && inFarm(point) && room && ripeHere.length && restaurant2.ricePot.hasRoom())
@@ -1393,7 +1393,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
 
         if (hands && needRice <= needFish && restaurant2.ricePot.hasRoom())
         {
-            const ripe   = rice.field.cells.filter(cell2 => cell2.grow >= 1 && !cell2.taken);
+            const ripe   = game2.simulation.farm.cells.filter(cell2 => cell2.grow >= 1 && !cell2.taken);
             const enough = Math.min(room, 6);
 
             if (room && rice.fieldStack.items.length >= enough)

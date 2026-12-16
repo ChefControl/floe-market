@@ -27,7 +27,7 @@ import { blockCellar } from './cellar';
 import { afterPickUp, afterPutDown, beforeHands, soundPocket, updPlayer } from './playerUpdate';
 import { rainIntensity, updHouse } from './rain';
 import { updRestaurant } from './restaurant';
-import { updRice } from './rice';
+import { drawFarm } from './rice';
 import { updRing } from './ring';
 import { updRingSound } from './ringSound';
 import { drawRunners, marketFacts } from './runner';
@@ -165,7 +165,7 @@ function advanceGame(dt: number)
     {
         if (world)
         {
-            updRice(dt);
+            drawFarm(dt);
             updRestaurant(dt);
             updNeeds(dt);
             updGarden(dt);

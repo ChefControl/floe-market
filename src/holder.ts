@@ -74,6 +74,8 @@ simulation.world.onRemove(Cargo, goods =>
     tosses.delete(goods);
 });
 
+export const holderOf = (stock: Entity) => views.get(stock)!;
+
 function release(goods: Entity)
 {
     const mesh = models.get(goods) ?? null;
