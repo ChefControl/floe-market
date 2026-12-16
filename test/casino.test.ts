@@ -1,3 +1,4 @@
+import { STALL } from '../src/ecs/yachtPlan';
 import { describe, expect, it, vi } from 'vitest';
 import { rankName, Shoe, type Card, type Suit } from '../src/ecs/blackjack';
 import { moveMoney, type Moves } from '../src/ecs/rounds';
@@ -476,7 +477,7 @@ describe('the casino boat', () =>
         expect(kit.atTable()).toBe(true);
         expect(button('#cry').disabled).toBe(true);
         game2.run(1.6);
-        expect(point.x).toBeGreaterThan(SHIP.x + room.STALL.x0);
+        expect(point.x).toBeGreaterThan(SHIP.x + STALL.x0);
         const said = new Set<string>();
 
         for (let i = 0; i < 40; i++)
@@ -559,7 +560,7 @@ describe('the casino boat', () =>
             game2.run(1 / 60);
         }
 
-        expect(point.x).toBeLessThan(SHIP.x + room.STALL.x0 - 0.2);
+        expect(point.x).toBeLessThan(SHIP.x + STALL.x0 - 0.2);
         // standing on its pad, the waiter comes along to the end of his beat close by, but only the restroom's panel opens
         game2.placePlayer(SHIP.x + pad.x, SHIP.z + pad.z);
         let closest = Infinity;
@@ -570,7 +571,7 @@ describe('the casino boat', () =>
             const vector = salon.salonView().staff[1];
             closest = Math.min(closest, Math.hypot(SHIP.x + vector.x - point.x, SHIP.z + vector.z - point.z));
             expect(elementById('bubbly').hidden).toBe(true);
-            expect(vector.x).toBeLessThan(room.STALL.x0 - 0.5);
+            expect(vector.x).toBeLessThan(STALL.x0 - 0.5);
         }
 
         expect(closest).toBeLessThan(1.2);

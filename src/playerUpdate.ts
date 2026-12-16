@@ -116,7 +116,7 @@ function tipHere(): TipContent | null
         return PRESENT_TIP;
     }
 
-    return binTip(player.g.position) ?? stationTip(player.g.position);
+    return binTip() ?? stationTip(player.g.position);
 }
 
 // The tile they've paid into this frame, to draw again with more of it filled.

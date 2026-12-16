@@ -1,11 +1,13 @@
 // The casino yacht: its three games, and the visits the player pays it.
 import { Shoe } from './blackjack';
 import { isPlaying, playOut, runBlackjack, type BlackjackTable } from './blackjackTable';
+import { newChampagne, type Champagne } from './champagne';
 import { aboard, GAMES, type Places } from './floorPlan';
 import type { Luck } from './luck';
 import type { Wallet } from './money';
 import type { Player } from './player';
 import { runRoulette, stopWheel, type RouletteTable } from './roulette';
+import { newRestroom, type Restroom } from './restroom';
 import type { Account } from './rounds';
 import { newSeat, updSeat, type Seat } from './seats';
 import { runSlots, stopReels, type SlotMachine } from './slots';
@@ -20,6 +22,8 @@ export interface Casino {
     roulette:  RouletteTable;
     blackjack: BlackjackTable;
     slots:     SlotMachine;
+    champagne: Champagne;
+    restroom:  Restroom;
 }
 
 export function newCasino({ luck, places, player, wallet }: { luck: Luck; places: Places; player: Player; wallet: Wallet }): Casino
@@ -35,7 +39,9 @@ export function newCasino({ luck, places, player, wallet }: { luck: Luck; places
             seat:      seatAt('blackjack', { isLive: () => isPlaying(casino.blackjack) || casino.blackjack.shuffling, finish: () => playOut(casino) }),
             owed:      0, shoe:      null, round:     null, queue:     [], waiting:   false, ending:    false, shuffling: false, watch:     {},
         },
-        slots: { seat: seatAt('slots', { isLive: () => !!casino.slots.pull, finish: () => stopReels(casino) }), owed: 0, pull: null, watch: {} },
+        slots:     { seat: seatAt('slots', { isLive: () => !!casino.slots.pull, finish: () => stopReels(casino) }), owed: 0, pull: null, watch: {} },
+        champagne: newChampagne(),
+        restroom:  newRestroom(),
     };
 
     return casino;

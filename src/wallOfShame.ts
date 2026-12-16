@@ -1,13 +1,14 @@
 import { Group, Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
 import { atTable } from './casinoKit';
-import { byTheStall } from './casinoRestroom';
+import { isAtTheWall, SHAME_PAD } from './ecs/yachtPlan';
+import { simulation } from './simulation';
 import { cloud, onCloud, postShame, publicName, topShame, type Shame } from './cloud';
 import { decal, drawPad } from './decals';
-import { inSalon, SALON, SHIP, UPPER } from './layout';
+import { inSalon, SALON, UPPER } from './layout';
 import { player } from './player';
 import { canvasTex, FONT, G, mesh } from './render';
 import { panel as kitPanel } from './uiKit';
-import { d2xz, money } from './util';
+import { money } from './util';
 import { betOn, onWorse, worstBet } from './worstBet';
 
 export const TOP = 10;
@@ -15,8 +16,6 @@ export const TOP = 10;
 export const SHAME_WALL = { x: SALON.x0 + 0.74, z: 2.5, w: 1.3, h: 0.84, y: 1.66 };
 const CARD              = { w: 390, h: 252 };
 
-export const SHAME_PAD = { x: SALON.x0 + 2.6, z: 2.34 };
-const REACH            = 0.6;
 // Seconds between fetches of the wall while the player's in the salon.
 const FETCH_EVERY = 60;
 const GOLD        = 0xE3B23C;
@@ -317,13 +316,6 @@ join.addEventListener('click', () =>
     elementById('cloud').click();
 });
 
-export function atTheWall()
-{
-    const point = player.g.position;
-
-    return !!board && inSalon(point) && d2xz(point, { x: SHIP.x + SHAME_PAD.x, z: SHIP.z + SHAME_PAD.z }) < REACH * REACH;
-}
-
 function refresh()
 {
     const mine = worstBet();
@@ -360,7 +352,7 @@ export function updShame(dt: number)
         fetchT = 0;
     }
 
-    const near = card.near(atTheWall() && !atTable() && !byTheStall());
+    const near = card.near(isAtTheWall(simulation.places, simulation.player) && !atTable());
 
     if (near !== !cardEl.hidden)
     {

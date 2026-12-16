@@ -3,7 +3,9 @@ import type { Entity } from '../vendor/koota/index';
 import { runCasino } from './casino';
 import { workBelow } from './cellarHands';
 import { runCellar } from './cellarTurn';
+import { runChampagne } from './champagne';
 import { scoopChips } from './chips';
+import { shortenSteps } from './closeness';
 import { runClubTables } from './clubTables';
 import { callForBook, meetHosts, runClubWay } from './clubWay';
 import { runCooking } from './cooking';
@@ -11,6 +13,7 @@ import { runTrade } from './customers';
 import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
 import { moveFlights } from './goods';
+import { moveKnocked, runCoin } from './gong';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
 import { cryAtHome } from './home';
 import { moveLadder } from './ladder';
@@ -27,6 +30,7 @@ import { movePlayer } from './player';
 import { movePorter } from './porter';
 import { lookUnderfoot, payUnderfoot } from './purchase';
 import { runRestaurant } from './restaurant';
+import { runRestroom } from './restroom';
 import { moveRunners } from './runners';
 import { moveShow } from './stageChange';
 import { updTakings } from './takings';
@@ -151,11 +155,13 @@ function playScenes(parts: Parts, input: TickInput, dt: number)
     legacy?.afterOffer(dt);
 }
 
-function startTick({ clock, hands, takings, places, wallet }: Parts, { away, legacy }: TickInput, dt: number)
+function startTick(parts: Parts, { away, buying, legacy }: TickInput, dt: number)
 {
+    const { clock, hands, takings, places, wallet } = parts;
     clock.time += dt;
     startHands(hands);
     updTakings(takings, { away, stage: places.stage.n, wallet }, dt);
+    runCoin(parts, buying, dt);
     legacy?.beforePlayer(dt);
 }
 
@@ -188,6 +194,7 @@ function workClub(parts: Parts, { reading, legacy }: TickInput, dt: number)
 
     if (isOn && !clubWay.scene)
     {
+        shortenSteps(parts, dt);
         callForBook(parts, reading);
         runClubTables(club, { visit: casino.visits.n, sitsOut: !!clubWay.meeting }, dt);
         meetHosts(parts, reading);
@@ -201,6 +208,7 @@ function workClub(parts: Parts, { reading, legacy }: TickInput, dt: number)
     }
 
     legacy?.afterClub(dt);
+    moveKnocked(parts, dt);
 }
 
 function landGoods({ world, restaurant, hands, wallet, season }: Parts, { calm, legacy }: TickInput, dt: number)
@@ -253,13 +261,19 @@ function workFarm(farm: Farm, dt: number)
 
 function workFishing(parts: Parts, input: TickInput, dt: number)
 {
-    const { fishing, clock }               = parts;
-    const { upstairs, away, calm, legacy } = input;
+    const { fishing, clock, places }              = parts;
+    const { upstairs, away, calm, steer, legacy } = input;
 
     if (upstairs)
     {
         moveFish(fishing, clock.time, dt);
         reelIn(fishing, dt);
+    }
+
+    if (upstairs && !calm && places.casinoBoat.open)
+    {
+        runChampagne(parts.casino, dt);
+        runRestroom(parts, steer, dt);
     }
 
     legacy?.afterReeling(dt);

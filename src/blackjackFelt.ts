@@ -1,6 +1,7 @@
 import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshLambertMaterial, PlaneGeometry, Shape, Vector2, Vector3, type Object3D } from 'three';
 import { handValue, isRed, rankName, type Card } from './ecs/blackjack';
-import { badge, easeInOut, easeOut, slide, speaker, tween } from './casinoKit';
+import { badge, slide, speaker, tween } from './casinoKit';
+import { easeInOut, easeOut } from './ecs/ease';
 import { allYear, Person, SUITS } from './characters';
 import { GAMES } from './layout';
 import { canvasTex, FONT, mesh, rr } from './render';

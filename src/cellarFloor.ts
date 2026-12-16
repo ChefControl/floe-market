@@ -1,8 +1,9 @@
+import { CELLAR_BINS } from './ecs/bins';
 import * as floorPlan from './ecs/cellarPlan';
 import { BoxGeometry, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, Vector3 } from 'three';
 import { BIN_PADS, OFFICE_MIDDLE } from './ecs/cellarPlan';
 import { apart, dice } from './kit';
-import { ARENA, CELLAR_Y, KITCHEN, OFFICE_ROOM, PREP } from './layout';
+import { ARENA, CELLAR_Y, OFFICE_ROOM, PREP } from './layout';
 import { type CanvasTex, canvasTex, type Draw, G, mat, mesh, scene } from './render';
 
 const EARTH_STEP_COUNT                   = 260;
@@ -94,7 +95,7 @@ export const RING_FOOT    = 0.6;
 export const RING_R       = 2.6;
 export const BEAM_R       = floorPlan.LADDER_BEAM;
 export const LADDER       = compute(floorPlan.LADDER.x, CY, floorPlan.LADDER.z);
-export const KITCHEN_BINS = [compute(KITCHEN.x0 + 0.5, CY, KITCHEN.z1 - 0.5), compute(PREP.x1 - 0.55, CY, PREP.z1 - 0.55)];
+export const KITCHEN_BINS = CELLAR_BINS.map(({ x, y, z }) => compute(x, y, z));
 export const OFFICE       = compute(OFFICE_MIDDLE.x, CY, OFFICE_MIDDLE.z);
 export const DAIS         = { x0: OFFICE.x - 1.8, x1: OFFICE.x + 1.8, z0: OFFICE_ROOM.z0, z1: OFFICE.z + 0.85, h: 0.18 };
 export const VAULT        = compute(OFFICE_ROOM.x1 - 0.75, CY, OFFICE_ROOM.z0 + 0.65);

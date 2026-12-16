@@ -2,43 +2,31 @@ import {
     CanvasTexture, CircleGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
     PlaneGeometry, RepeatWrapping, SphereGeometry, Vector3,
 } from 'three';
-import { atTable, easeInOut, easeOut, leaveSeat, losses, speaker, takeSeat } from './casinoKit';
+import { leaveSeat, losses, speaker, takeSeat } from './casinoKit';
 import { decal, drawPad } from './decals';
 import { drawIcon } from './icons';
-import { inputVec } from './input';
 import { dice, quietly } from './kit';
-import { inSalon, SALON, SHIP, UPPER } from './layout';
-import { holdPlayer, placePlayer, player, releasePlayer, turnPlayer } from './player';
+import { easeInOut, easeOut, within } from './ecs/ease';
+import { CRY, shutStall, startCry } from './ecs/restroom';
+import { CRY_PAD, DOOR, DOOR_Z, SEAT, SIT, STALL } from './ecs/yachtPlan';
+import { SHIP, UPPER } from './layout';
+import { drawPlayer, player } from './player';
 import { bake, canvasTex, G, mesh, scene, type Part } from './render';
 import { lose } from './sfx';
 import { panel as kitPanel } from './uiKit';
-import { d2xz, money, V, type XZ } from './util';
+import { money, V } from './util';
 import { simulation } from './simulation';
 
-const WALK_LEGS_THRESHOLD      = 0.01;
 const PUDDLE_OPACITY_THRESHOLD = 0.01;
 const WAILING_WIDTH_THRESHOLD  = 0.5;
-const UPD_CRY_TIME_THRESHOLD   = 0.25;
 
 const GOLD      = 0xE3B23C;
 const PANEL     = 0xF4EFE6;
 const PORCELAIN = 0xFBFBF8;
 
-export const STALL = { x0: 2.0, x1: SALON.x1 - 0.06, z0: 1.45, z1: SALON.side - 0.06, h: 1.7 };
-
-const DOOR   = { z0: 1.98, z1: 2.7, h: 1.55 };
-const DOOR_Z = (DOOR.z0 + DOOR.z1) / 2;
-
-const OPEN = 1.5;
-const PAD  = { x: STALL.x0 - 0.62, z: DOOR_Z };
-
-const TOILET = { z: DOOR_Z, seat: 0.42 };
-const SIT    = { x: STALL.x1 - 0.52, y: TOILET.seat - 0.335 };
-const SINK   = { x: 2.6 };
-
-const REACH = 0.6;
-
-const time = { open: 0.35, inside: 1.5, sat: 1.9, shut: 2.1, sobbed: 8.7, up: 9.1, out: 10.3, done: 10.7 };
+const OPEN    = 1.5;
+const OPENING = 0.35;
+const SINK    = { x: 2.6 };
 
 const SOB = { secs: 1.6, hide: 0.65 };
 
@@ -59,20 +47,20 @@ function build(group: Group)
     drawAcross();
 
     const white: Part[] = [
-        { geo: G.box, at: [x1 - 0.14, UPPER + 0.66, TOILET.z], scale: [0.2, 0.46, 0.44] },
-        { geo: G.box, at: [x1 - 0.14, UPPER + 0.9, TOILET.z], scale: [0.24, 0.04, 0.48] },
-        { geo: G.cyl, at: [x1 - 0.45, UPPER + 0.19, TOILET.z], scale: [0.17, 0.38, 0.15] },
-        { geo: G.cyl, at: [x1 - 0.46, UPPER + TOILET.seat - 0.02, TOILET.z], scale: [0.23, 0.04, 0.2] },
+        { geo: G.box, at: [x1 - 0.14, UPPER + 0.66, SIT.z], scale: [0.2, 0.46, 0.44] },
+        { geo: G.box, at: [x1 - 0.14, UPPER + 0.9, SIT.z], scale: [0.24, 0.04, 0.48] },
+        { geo: G.cyl, at: [x1 - 0.45, UPPER + 0.19, SIT.z], scale: [0.17, 0.38, 0.15] },
+        { geo: G.cyl, at: [x1 - 0.46, UPPER + SEAT - 0.02, SIT.z], scale: [0.23, 0.04, 0.2] },
         { geo: G.cyl, at: [SINK.x, UPPER + 0.36, z0 + 0.2], scale: [0.06, 0.72, 0.06] },
         { geo: G.cyl, at: [SINK.x, UPPER + 0.76, z0 + 0.22], scale: [0.2, 0.1, 0.17] },
-        { geo: G.cyl, at: [x1 - 0.07, UPPER + 0.62, TOILET.z - 0.5], rot: [Math.PI / 2, 0, 0], scale: [0.06, 0.11, 0.06] },
+        { geo: G.cyl, at: [x1 - 0.07, UPPER + 0.62, SIT.z - 0.5], rot: [Math.PI / 2, 0, 0], scale: [0.06, 0.11, 0.06] },
     ];
     const gold: Part[] = [
-        { geo: G.box, at: [x1 - 0.25, UPPER + 0.82, TOILET.z - 0.14], scale: [0.03, 0.03, 0.08] },
+        { geo: G.box, at: [x1 - 0.25, UPPER + 0.82, SIT.z - 0.14], scale: [0.03, 0.03, 0.08] },
         { geo: G.cyl, at: [SINK.x, UPPER + 0.88, z0 + 0.1], scale: [0.018, 0.14, 0.018] },
         { geo: G.box, at: [SINK.x, UPPER + 0.94, z0 + 0.16], scale: [0.03, 0.03, 0.12] },
         { geo: G.cyl, at: [SINK.x, UPPER + 1.3, z0 + 0.035], rot: [Math.PI / 2, 0, 0], scale: [0.21, 0.01, 0.21] },
-        { geo: G.box, at: [x1 - 0.03, UPPER + 0.7, TOILET.z - 0.5], scale: [0.04, 0.03, 0.16] },
+        { geo: G.box, at: [x1 - 0.03, UPPER + 0.7, SIT.z - 0.5], scale: [0.04, 0.03, 0.16] },
     ];
     group.add(mesh({ geo: bake(white), material: PORCELAIN, x: 0, y: 0, z: 0, cast: true }), mesh({ geo: bake(gold), material: GOLD }));
     group.add(mesh({ geo: bake([{ geo: G.cyl, at: [SINK.x, UPPER + 1.3, z0 + 0.042], rot: [Math.PI / 2, 0, 0], scale: [0.18, 0.01, 0.18] }]), material: 0xBFD4DC }));
@@ -127,12 +115,12 @@ function build(group: Group)
 
     function finishTears()
     {
-        pad.mesh.position.set(PAD.x, UPPER + 0.01, PAD.z);
+        pad.mesh.position.set(CRY_PAD.x, UPPER + 0.01, CRY_PAD.z);
         group.add(pad.mesh);
         // the puddle: on the floor in front of the toilet, and the bit that seeps out under the door
         const wet  = new MeshLambertMaterial({ color: 0x8FD6F5, transparent: true, opacity: 0, depthWrite: false });
         const disc = new CircleGeometry(1, 20);
-        const pool = mesh({ geo: disc, material: wet, x: SIT.x - 0.35, y: UPPER + 0.012, z: TOILET.z });
+        const pool = mesh({ geo: disc, material: wet, x: SIT.x - 0.35, y: UPPER + 0.012, z: SIT.z });
         const seep = mesh({ geo: disc, material: wet, x: x0 - 0.12, y: UPPER + 0.012, z: DOOR_Z });
 
         for (const mesh2 of [pool, seep])
@@ -171,7 +159,11 @@ function badge(): CanvasTexture
 interface Drop { at: Vector3; v: Vector3 }
 let room: ReturnType<typeof build> | null = null;
 
-const cry = { on: false, t: 0, from: V(0, 0, 0), lost: 0, said: 0, tear: 0, eye: 0, n: 0, drops: [] as Drop[], dry: 0 };
+const { restroom }     = simulation.casino;
+const { watch: stall } = restroom;
+
+// The tears and the puddle: how many lines they've sobbed, and what's in the air and on the floor.
+const cry = { isShown: false, said: 0, tear: 0, eye: 0, n: 0, drops: [] as Drop[], dry: 0 };
 
 const panel  = document.getElementById('tears')!;
 const msg    = document.getElementById('tearsMsg')!;
@@ -180,40 +172,25 @@ const cryBtn = document.getElementById('cry') as HTMLButtonElement;
 export function buildRestroom(group: Group)
 {
     room = quietly(() => build(group), dice(0x7EA75));
-    blockStall();
+    shutStall(simulation.obstacles);
 }
 
 const world = (x: number, y: number, z: number) => V(SHIP.x + x, y, SHIP.z + z);
 
-export function byTheStall()
+stall.started = () =>
 {
-    const point = player.g.position;
-
-    return !!room && inSalon(point) && d2xz(point, { x: SHIP.x + PAD.x, z: SHIP.z + PAD.z }) < REACH * REACH;
-}
-
-function startCry()
-{
-    if (!room || cry.on || panel.hidden || losses.down <= 0)
-    {
-        return;
-    }
-
-    Object.assign(cry, { on: true, t: 0, lost: losses.down, said: 0, tear: 0, dry: 0 });
+    Object.assign(cry, { isShown: true, said: 0, tear: 0, dry: 0 });
     Object.assign(pose, { lift: 0, tuck: 0, lean: 0, drop: 0, rock: 0 });
-    cry.from.copy(player.g.position);
-    losses.down = 0;
-    holdPlayer('cry');
-    simulation.obstacles.boxes.restroom = [];
     lose();
 
     takeSeat({ at: world(STALL.x0 + 0.85, UPPER + 0.75, (STALL.z0 + STALL.z1) / 2), from: V(-0.08, 0.62, 0.78).normalize(), wide: 2.6, tall: 2.2 }, panel);
     refresh();
-}
+};
 
-cryBtn.addEventListener('click', startCry);
+cryBtn.addEventListener('click', () => startCry(simulation));
 // (E cries too: it's the panel's main button. Esc leaves the stall be till the player steps away.)
-const card = kitPanel(panel, { place: 'card', skin: 'casino', busy: () => cry.on });
+const card = kitPanel(panel, { place: 'card', skin: 'casino', busy: () => restroom.isCrying });
+stall.card = wanted => card.near(wanted);
 
 let shown = '';
 
@@ -224,7 +201,7 @@ function refresh()
 
     const chooseSay = () =>
     {
-        if (cry.on)
+        if (cry.isShown)
         {
             return 'Let it all out… 😢';
         }
@@ -238,8 +215,8 @@ function refresh()
     };
 
     const say  = chooseSay();
-    const text = cry.on ? 'Sniff…' : 'Cry it out 😢';
-    cryBtn.disabled = cry.on || down <= 0;
+    const text = cry.isShown ? 'Sniff…' : 'Cry it out 😢';
+    cryBtn.disabled = cry.isShown || down <= 0;
 
     if (shown === say + text + cryBtn.disabled)
     {
@@ -249,44 +226,6 @@ function refresh()
     shown = say + text + cryBtn.disabled;
     msg.textContent = say;
     cryBtn.textContent = text;
-}
-
-const lerp = (first: number, second: number, factor: number) => first + (second - first) * factor;
-
-const within = (time2: number, first: number, second: number) => Math.max(0, Math.min(1, (time2 - first) / (second - first)));
-
-// The stall is in the way, except of somebody crying in it.
-function blockStall()
-{
-    const { x0, x1, z0, z1 } = STALL;
-    simulation.obstacles.boxes.restroom = [{ x: SHIP.x + (x0 + x1) / 2, z: SHIP.z + (z0 + z1) / 2, hx: (x1 - x0) / 2 + 0.3, hz: (z1 - z0) / 2 + 0.3 }];
-}
-
-function turn(height: number, dt: number, rate = 10)
-{
-    turnPlayer({ to: height, rate }, dt);
-}
-
-function walk(path: XZ[], factor: number, dt: number)
-{
-    const legs   = path.slice(1).map((point, i) => Math.hypot(point.x - path[i].x, point.z - path[i].z));
-    let distance = factor * legs.reduce((total, second) => total + second, 0);
-    let i        = 0;
-
-    while (i < legs.length - 1 && distance > legs[i])
-    {
-        distance -= legs[i++];
-    }
-
-    const point  = path[i];
-    const second = path[i + 1];
-    const item   = Math.min(1, distance / (legs[i] || 1));
-    placePlayer({ x: SHIP.x + lerp(point.x, second.x, item), y: UPPER, z: SHIP.z + lerp(point.z, second.z, item) });
-
-    if (legs[i] > WALK_LEGS_THRESHOLD)
-    {
-        turn(Math.atan2(second.x - point.x, second.z - point.z), dt, 14);
-    }
 }
 
 const tmpM = new Matrix4();
@@ -397,122 +336,63 @@ function sob(scale2: number, dt: number)
     if (scale2 >= cry.said * SAY_EVERY + 0.2)
     {
         const line = SOBS[cry.said % SOBS.length];
-        room!.sobs.say(line.replace('$', money(cry.lost)));
+        room!.sobs.say(line.replace('$', money(restroom.lost)));
         cry.said++;
     }
 }
 
-function sit(factor: number)
+// Down on the lid, 1, or on their feet, 0.
+function bendLegs(factor: number)
 {
-    const person = player.g;
-    placePlayer({ x: person.position.x, y: UPPER + SIT.y * easeInOut(factor), z: person.position.z });
-
-    for (const leg of person.legs)
+    for (const leg of player.g.legs)
     {
         leg.rotation.x = -1.45 * easeInOut(factor);
     }
 }
 
-function updCry(dt: number)
+function drawCry(dt: number)
 {
-    const radius = room!;
-    const time2  = (cry.t += dt);
-    const person = player.g;
+    const { t: time } = restroom;
+    drawPlayer();
 
-    // moving gets them up and out
-    if (time2 > time.shut && time2 < time.sobbed && inputVec())
+    if (time >= CRY.shut && time < CRY.sobbed)
     {
-        cry.t = time.sobbed;
+        bendLegs(1);
+        sob(time - CRY.shut, dt);
+    }
+    else if (time >= CRY.inside && time < CRY.shut)
+    {
+        bendLegs(within(time, CRY.inside, CRY.sat));
+        hold({ to: REST, drop: 0, rock: 0, dt });
+    }
+    else if (time >= CRY.sobbed && time < CRY.up)
+    {
+        bendLegs(1 - within(time, CRY.sobbed, CRY.up));
+        hold({ to: REST, drop: 0, rock: 0, dt: dt * 1.3 });
     }
 
-    const pad: XZ     = { x: cry.from.x - SHIP.x, z: cry.from.z - SHIP.z };
-    const out: XZ     = { x: PAD.x, z: PAD.z };
-    const doorway: XZ = { x: STALL.x0 + 0.3, z: DOOR_Z };
-    const front: XZ   = { x: SIT.x - 0.3, z: TOILET.z };
-    const seat: XZ    = { x: SIT.x, z: TOILET.z };
-    simulation.player.moving = false;
+    player.g.rotation.y = player.h;
+    drawStall(time);
+}
 
-    placeShip2();
+// The door: open to let them in, shut while they cry, open to let them out, shut behind them. The puddle grows while they sob.
+function drawStall(time: number)
+{
+    const open = time < CRY.shut ? within(time, 0, OPENING) * (1 - within(time, CRY.sat - 0.2, CRY.shut))
+        : within(time, CRY.sobbed, CRY.up) * (1 - within(time, CRY.out, CRY.done));
+    const sobbed = Math.max(0, Math.min(time, CRY.sobbed) - CRY.shut);
+    room!.door.rotation.y = -OPEN * easeInOut(open);
+    puddle(easeOut(Math.min(1, sobbed / 5)), easeOut(Math.max(0, Math.min(1, (sobbed - PUDDLE.seepAt) / 3))), 0.6);
+}
 
-    placeOpen();
-
-    function placeShip2()
-    {
-        if (time2 < time.inside)
-        {
-            // the door opens, and in they go
-            if (time2 < UPD_CRY_TIME_THRESHOLD)
-            {
-                turn(Math.PI / 2, dt);
-            }
-            else
-            {
-                walk([pad, { x: STALL.x0 - 0.3, z: DOOR_Z }, doorway, front], easeInOut(within(time2, 0.25, time.inside)), dt);
-                simulation.player.moving = true;
-            }
-        }
-        else if (time2 < time.sobbed)
-        {
-            // turned round to face the door, sitting down on the lid, and sobbing once it's shut
-            const placeShip = () =>
-            {
-                const factor = within(time2, time.inside, time.sat);
-                placePlayer({ x: SHIP.x + lerp(front.x, seat.x, easeOut(factor)), y: UPPER, z: SHIP.z + seat.z });
-                turn(-Math.PI / 2, dt, 12);
-                sit(factor);
-
-                if (time2 > time.shut)
-                {
-                    sob(time2 - time.shut, dt);
-                }
-                else
-                {
-                    hold({ to: REST, drop: 0, rock: 0, dt });
-                }
-            };
-
-            placeShip();
-        }
-        else if (time2 < time.up)
-        {
-            // up off the lid, the door opening
-            const factor2 = within(time2, time.sobbed, time.up);
-            placePlayer({ x: SHIP.x + lerp(seat.x, front.x, easeOut(factor2)), y: UPPER, z: SHIP.z + seat.z });
-            sit(1 - factor2);
-            hold({ to: REST, drop: 0, rock: 0, dt: dt * 1.3 });
-        }
-        else if (time2 < time.out)
-        {
-            walk([front, doorway, { x: STALL.x0 - 0.3, z: DOOR_Z }, out], easeInOut(within(time2, time.up, time.out)), dt);
-            simulation.player.moving = true;
-        }
-        else
-        {
-            placePlayer({ x: SHIP.x + out.x, y: UPPER, z: SHIP.z + out.z });
-        }
-    }
-
-    function placeOpen()
-    {
-        person.rotation.y = player.h;
-        // the door: open to let them in, shut while they cry, open to let them out, shut behind them
-        const open = time2 < time.shut ? within(time2, 0, time.open) * (1 - within(time2, time.sat - 0.2, time.shut))
-            : within(time2, time.sobbed, time.up) * (1 - within(time2, time.out, time.done));
-        radius.door.rotation.y = -OPEN * easeInOut(open);
-        // the puddle grows while they sob
-        const scale2 = Math.max(0, Math.min(time2, time.sobbed) - time.shut);
-        puddle(easeOut(Math.min(1, scale2 / 5)), easeOut(Math.max(0, Math.min(1, (scale2 - PUDDLE.seepAt) / 3))), 0.6);
-
-        if (time2 >= time.done)
-        {
-            Object.assign(cry, { on: false, dry: PUDDLE.dry });
-            releasePlayer('cry');
-            blockStall();
-            leaveSeat(panel);
-            radius.sobs.say('Much better.');
-            refresh();
-        }
-    }
+function drawEnd()
+{
+    drawPlayer();
+    drawStall(CRY.done);
+    Object.assign(cry, { isShown: false, dry: PUDDLE.dry });
+    leaveSeat(panel);
+    room!.sobs.say('Much better.');
+    refresh();
 }
 
 export function updRestroom(dt: number)
@@ -522,7 +402,7 @@ export function updRestroom(dt: number)
         return;
     }
 
-    const near = cry.on || card.near(byTheStall() && !atTable());
+    const near = restroom.isOpen;
 
     if (near !== !panel.hidden)
     {
@@ -541,9 +421,13 @@ export function updRestroom(dt: number)
 
     room.sobs.upd(dt);
 
-    if (cry.on)
+    if (restroom.isCrying)
     {
-        updCry(dt);
+        drawCry(dt);
+    }
+    else if (cry.isShown)
+    {
+        drawEnd();
     }
     else if (cry.dry > 0)
     {
@@ -559,6 +443,6 @@ export function updRestroom(dt: number)
 }
 
 export const restroomView = () => ({
-    crying: cry.on, t:      cry.t, says:   room?.sobs.text ?? '', puddle: room?.pool.visible ? room.pool.scale.x : 0,
-    door:   room ? -room.door.rotation.y : 0, tears:  cry.drops.length, pad:    PAD,
+    crying: restroom.isCrying, t:      restroom.t, says:   room?.sobs.text ?? '', puddle: room?.pool.visible ? room.pool.scale.x : 0,
+    door:   room ? -room.door.rotation.y : 0, tears:  cry.drops.length, pad:    CRY_PAD,
 });
