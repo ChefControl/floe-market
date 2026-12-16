@@ -522,7 +522,7 @@ export function play({ game2, seconds, dt = 0.05, ring, style = STYLE, onTick }:
             return collectMap().sort((first, second) => second.v - first.v);
         }
 
-        if (game2.restaurant.sushi.built)
+        if (game2.simulation.restaurant.open)
         {
             add(game2.restaurant.REGISTER, game2.restaurant.register.items);
         }

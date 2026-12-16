@@ -126,6 +126,16 @@ export function moveGoods({ world, goods, to, toss }: { world: World; goods: Ent
     takeOff({ world, goods, to, toss });
 }
 
+// Puts goods straight into another stock, without a flight.
+export function placeIn(goods: Entity, to: Entity)
+{
+    const data = stockOf(to);
+    detach(goods);
+    goods.add(In(to));
+    data.landed.push(goods);
+    data.changes++;
+}
+
 export function removeGoods(goods: Entity)
 {
     detach(goods);

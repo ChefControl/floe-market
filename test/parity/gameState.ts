@@ -3,6 +3,7 @@ import { cargoOf } from '../../src/cargo';
 import type { Counter } from '../../src/counters';
 import type { Holder } from '../../src/holder';
 import { nearestFish as nearest } from '../../src/ecs/fishing';
+import { landedIn } from '../../src/ecs/goods';
 import type { loadGame } from '../helpers';
 
 const SAVE_KEY = 'floe-market-v1';
@@ -28,7 +29,7 @@ export async function gameReader(game: Game, luck: { draws: number })
             stocks:     [game.stations.pile, game.restaurant.fishTray, game.restaurant.ricePot, game.restaurant.servingPass, game.restaurant.register].map(goods),
             counters:   game.counters.COUNTERS.map(counter),
             restaurant: restaurant(game),
-            waiters:    waiters.map(waiter => [...place(waiter), waiter.state, goods(waiter.tray)]),
+            waiters:    waiters.map(waiter => [...waiter.g.position.toArray(), waiter.waiter.h, waiter.waiter.state, goods(waiter.tray)]),
             cellar:     currentFight(),
         }),
         saved: () => savedGame(game),
@@ -89,12 +90,13 @@ function counter(shop: Counter)
 
 function restaurant(game: Game)
 {
-    const { sushi } = game.restaurant;
+    const { sushi }             = game.restaurant;
+    const { restaurant: floor } = game.simulation;
 
     return {
-        belt:   [sushi.offset, sushi.t, sushi.slots.map(Boolean)],
+        belt:   [floor.belt.offset, floor.belt.t, game.restaurant.beltSlots.map(slot => slot.totalCount > 0)],
         chefs:  sushi.chefs.map(chef => [chef.state, chef.t, chef.landed]),
-        diners: sushi.diners.map(diner => [...place(diner), diner.state, diner.want, diner.bill, diner.wait, diner.coming, diner.served.length]),
+        diners: floor.diners.map(diner => [...game.diners.viewOf(diner).g.position.toArray(), diner.h, diner.state, diner.want, diner.bill, diner.wait, diner.coming, landedIn(diner.table) - (diner.state === 'eat' ? 1 : 0)]),
     };
 }
 

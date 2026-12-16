@@ -17,7 +17,7 @@ import { level, onHarbor } from './layout';
 import { drawPlayer, player } from './player';
 import { givePresents, onPresentTile, PRESENT, redrawPresentTile } from './presents';
 import { scene } from './render';
-import { FISH_DROP, RICE_DROP, sushi } from './restaurant';
+import { FISH_DROP, RICE_DROP } from './restaurant';
 import { PATCH_AT } from './rice';
 import { save } from './save';
 import { current } from './season';
@@ -49,7 +49,7 @@ function stationTip(point: XZ): TipContent | null
         return cellarTip(point);
     }
 
-    if (!sushi.built)
+    if (!simulation.restaurant.open)
     {
         return null;
     }

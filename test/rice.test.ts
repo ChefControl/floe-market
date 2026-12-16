@@ -1,5 +1,6 @@
 // The rice side of the chain (stage 2): the terraces, harvesting them, the farmer and the rice porter.
 import { describe, expect, it } from 'vitest';
+import { PLATES_PER_BAG, SPAWN_EVERY } from '../src/ecs/marketPlan';
 import { FARM_HOME } from '../src/ecs/farm';
 import { bought, loadGame } from './helpers';
 
@@ -41,9 +42,8 @@ describe('the starting patch', () =>
 {
     it('grows just fast enough for the first customers, and terraces at a set pace, upgrades or not', async () =>
     {
-        const game                            = await loadGame({ tiles: bought('sushi'), mods: { crew: 8 } });
-        const { farm: field }                 = game.simulation;
-        const { SPAWN_EVERY, PLATES_PER_BAG } = game.restaurant;
+        const game            = await loadGame({ tiles: bought('sushi'), mods: { crew: 8 } });
+        const { farm: field } = game.simulation;
         // six bags of two plates each, ripening as fast as diners eat them at five stars: one every 3.5s / 1.4, two plates each
         const grow = field.cells.length * PLATES_PER_BAG / (2 * 1.4 / SPAWN_EVERY);
         expect(grow).toBeCloseTo(15);
@@ -117,7 +117,7 @@ describe('rice porter', () =>
     {
         const game        = await loadGame({ tiles: bought('sushi', 'paddy', 'porter'), field: 3 });
         const { ricePot } = game.restaurant;
-        game.restaurant.sushi.spawnT = Infinity;
+        game.simulation.restaurant.spawnT = Infinity;
         game.restaurant.sushi.chefs[0].state = 'fetch'; // keep the chef from using it
         const porter = game.rice.ricePorter()!;
         let indoors  = false;

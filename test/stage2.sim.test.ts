@@ -47,7 +47,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
 
         const onTick = (time: number) =>
         {
-            if (!restaurant2.sushi.built)
+            if (!game.simulation.restaurant.open)
             {
                 return;
             }
@@ -56,7 +56,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
             const x     = per.get(model) ?? { n: 0, rice: 0, seats: 0, chef: 0, hands: 0, runN: 0, runIdle: 0, waiting: 0 };
             per.set(model, x);
             x.n++;
-            const waiting = restaurant2.sushi.diners.filter(diner2 => diner2.state === 'wait').length;
+            const waiting = game.simulation.restaurant.diners.filter(diner2 => diner2.state === 'wait').length;
             const idle    = restaurant2.sushi.chefs.some(chef2 => chef2.state === 'idle');
             x.waiting += waiting;
 
@@ -70,7 +70,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
                 x.chef++;
             }
 
-            if (restaurant2.sushi.seats.every(seat => seat.diner))
+            if (game.simulation.restaurant.seats.every(seat => seat.diner))
             {
                 x.seats++;
             }

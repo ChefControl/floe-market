@@ -125,10 +125,10 @@ describe('the world up top, with the player down in the cellar', () =>
     {
         const { g } = await game(1, BUSY, { plates: 30 });
         g.run(2);
-        const { sushi } = g.restaurant;
-        const was       = JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(diner => diner.g.position)]);
+        const { restaurant: floor } = g.simulation;
+        const was                   = JSON.stringify([floor.belt.offset, floor.belt.t, floor.diners.map(({ x, z }) => [x, z])]);
         g.run(30);
-        expect(JSON.stringify([sushi.offset, sushi.t, sushi.diners.map(diner => diner.g.position)])).toBe(was);
+        expect(JSON.stringify([floor.belt.offset, floor.belt.t, floor.diners.map(({ x, z }) => [x, z])])).toBe(was);
     }, 30_000);
 
     it("pays the player's share of what its tills were taking: none while it's Mr. Fugu's rent, all once he's bought out", async () =>

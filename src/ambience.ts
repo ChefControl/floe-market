@@ -2,9 +2,9 @@ import { bed, between, clipBed, audioTime, ear, glide, onAudio, onBroken, prefs,
 import { CELLAR_STAGE, level, stage } from './layout';
 import { crowd as ring, ringHears } from './ringSound';
 import { rainIntensity } from './rain';
-import { sushi } from './restaurant';
 import { current, type Season } from './season';
 import type { XZ } from './util';
+import { simulation } from './simulation';
 
 const WAVE_POINT_THRESHOLD       = 0.3;
 const CRICKET_STEP_COUNT         = 3;
@@ -134,7 +134,7 @@ export function updAmbience()
         glide(activeBeds.rain.g.gain, 0.2 * rainIntensity() * out, 0.5);
         // the diners: louder with more of them, and closer
         const near = Math.max(0, 1 - Math.hypot(ear.x - BAR.x, ear.z - BAR.z) / 20);
-        glide(activeBeds.crowd.g.gain, dusk ? 0.19 * Math.min(1, sushi.diners.length / 14) * near * out : 0, 0.6);
+        glide(activeBeds.crowd.g.gain, dusk ? 0.19 * Math.min(1, simulation.restaurant.diners.length / 14) * near * out : 0, 0.6);
 
         const entry  = stage.n === CELLAR_STAGE ? ring.excite : 0;
         const factor = ringHears();

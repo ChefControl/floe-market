@@ -1,29 +1,22 @@
-import { BoxGeometry, CylinderGeometry, Group, type Mesh, type Object3D, type Vector3 } from 'three';
-import { animPerson, moveEnt, Person, type Walker } from './characters';
-import { boost } from './economy';
-import { fly, Holder } from './holder';
+import { BoxGeometry, CylinderGeometry, Group, type Object3D } from 'three';
+import { animPerson, Person } from './characters';
+import { Holder } from './holder';
 import { at, Build, detail, quietly, seasonLayer } from './kit';
 import { servingCounter, stool, teaTable, tray, wagasa } from './propsHall';
 import { groundY } from './layout';
 import { G, mesh, scene } from './render';
-import { owed, PASS, servingPass, sushi, take, type Diner } from './restaurant';
-import { clink } from './sfx';
-import { addStock, simulation } from './simulation';
-import { fwd, V } from './util';
+import { servingPass } from './restaurant';
+import { addSeats } from './ecs/diners';
+import { hireWaiter as hire, type Waiter } from './ecs/waiters';
+import { CAPACITY } from './ecs/marketPlan';
+import { GARDEN_Y, PASS, ROWS, SEAT_D, seatsInRow, TABLE_H } from './ecs/restaurantPlan';
+import { simulation } from './simulation';
+import { fwd, V, type XZ } from './util';
 import { type Box } from './ecs/obstacles';
 
-const GY = 0.02;
+const { restaurant } = simulation;
 
-const ROWS = [
-    { side: 1 as const, z: 19.9, xs: [4.5, 5.8, 7.1, 8.4] },
-    { side: -1 as const, z: 21.0, xs: [-4.5, -5.8, -7.1, -8.4] },
-];
-
-const SEAT_D = 0.58;
-const LANE_D = 1.15;
-
-const TURN_X  = 3.6;
-const TABLE_H = 0.72;
+const GY = GARDEN_Y;
 
 const SNOWY: [number, number, number, number] = [1, 0, 0, 0];
 
@@ -125,27 +118,16 @@ scene.add(pass);
 }
 
 // ---------- waiters ----------
-interface Waiter extends Walker {
-    g: Person;
-
-    row:   number;
-    home:  Vector3;
-    tray:  Holder;
+interface WaiterView {
+    waiter: Waiter;
+    g:      Person;
+    tray:   Holder;
     // The round tray: carried flat in front with plates on it, or tucked under an arm when empty.
-    board: Object3D;
-    state: 'home' | 'out';
-
-    path:   { at: Vector3; d?: Diner }[];
-    // Seconds since the first plate went on the tray.
-    waited: number;
+    board:  Object3D;
 }
-export const waiters: Waiter[] = [];
+export const waiters: WaiterView[] = [];
 
-const SPEED = 4.5;
-
-const TRAY    = 4;
 const ON_TRAY = 0.6;
-const LINGER  = 0.8;
 
 const TRAY_SPOTS: [number, number][][] = [
     [], [[0, 0]], [[-0.12, 0], [0.12, 0]], [[-0.12, -0.08], [0.12, -0.08], [0, 0.12]],
@@ -153,21 +135,22 @@ const TRAY_SPOTS: [number, number][][] = [
 ];
 const trayGeo = new CylinderGeometry(0.32, 0.3, 0.03, 20);
 
-function trayPos(waiter: Waiter, i: number, count: number)
+function trayPos({ waiter, g: person, tray: holder }: WaiterView, i: number)
 {
     const vector   = fwd(waiter.h);
-    const [sx, sz] = TRAY_SPOTS[Math.min(TRAY, Math.max(1, count))][Math.min(i, TRAY - 1)] ?? [0, 0];
-    const cx       = waiter.g.position.x + vector.x * (0.55 + sz);
-    const cz       = waiter.g.position.z + vector.z * (0.55 + sz);
+    const spots    = TRAY_SPOTS[Math.min(CAPACITY.tray, Math.max(1, holder.totalCount))];
+    const [sx, sz] = spots[Math.min(i, CAPACITY.tray - 1)] ?? [0, 0];
+    const cx       = waiter.x + vector.x * (0.55 + sz);
+    const cz       = waiter.z + vector.z * (0.55 + sz);
 
-    return V(cx + vector.z * sx, waiter.g.position.y + 0.84, cz - vector.x * sx);
+    return V(cx + vector.z * sx, person.position.y + 0.84, cz - vector.x * sx);
 }
 
 function hireWaiter(row: number)
 {
-    const home   = V(PASS.x + (row ? 0.5 : -0.5), 0, PASS.z + PASS.d / 2 + 0.55);
+    const waiter = hire(restaurant, row);
     const person = new Person(0x24476B, 'waiter');
-    person.position.set(home.x, groundY({ point: home }), home.z);
+    stand(person, waiter);
     scene.add(person);
     // Low: a plain disc. High: a lacquered tray with a rim (propsHall.ts). Both in the group the waiter moves about.
     const plain           = mesh({ geo: trayGeo, material: 0x8E2B2B, x: 0, y: 0, z: 0, cast: true });
@@ -175,228 +158,58 @@ function hireWaiter(row: number)
     board.add(plain, rimmed);
     person.add(board);
     detail(plain, rimmed);
-    const waiter: Waiter = {
-        g:      person, row, h:      Math.PI, speed:  SPEED, moving: false, home, board,
-        tray:   new Holder(i => trayPos(waiter, i, waiter.tray.totalCount), addStock(TRAY)), state:  'home', path:   [], waited: 0,
-    };
-    waiters.push(waiter);
+    const view: WaiterView = { waiter, g: person, board, tray: new Holder(i => trayPos(view, i), waiter.tray) };
+    waiters.push(view);
 
     return person;
 }
 
-const rowOf  = (diner2: Diner) => (rows[0].xs.includes(diner2.seat.pos.x) ? 0 : 1);
-const seated = (diner2: Diner) => diner2.state === 'wait' || diner2.state === 'eat';
-
-const ROW_WAY = [[V(4.2, 0, 18.45), V(TURN_X, 0, 18.75)], [V(2.4, 0, PASS.z + 1.0), V(-TURN_X, 0, 18.7)]];
-
-function trip(waiter: Waiter, stops: Diner[]): Waiter['path']
+function stand(person: Person, { x, z }: XZ)
 {
-    const key                 = (diner2: Diner) => (rowOf(diner2) === waiter.row ? 0 : 1) * 1e4 + diner2.seat.via[1].z * 10 + Math.abs(diner2.seat.via[1].x);
-    const out: Waiter['path'] = [];
-    let row                   = -1;
-    let lane: number | null   = null;
-
-    for (const diner2 of [...stops].sort((first, second) => key(first) - key(second)))
-    {
-        const [turn, at] = diner2.seat.via;
-        const radius     = rowOf(diner2);
-
-        if (radius !== row)
-        {
-            // from the counter the whole way round; from the other row, out of its lane and straight across the path
-            if (lane === null)
-            {
-                out.push(...ROW_WAY[radius].map(at => ({ at: at.clone() })));
-            }
-            else
-            {
-                out.push({ at: V(-turn.x, 0, lane) }, { at: ROW_WAY[radius][ROW_WAY[radius].length - 1].clone() });
-            }
-
-            row = radius;
-            lane = null;
-        }
-
-        if (lane !== at.z)
-        {
-            if (lane !== null)
-            {
-                out.push({ at: V(turn.x, 0, lane) });
-            }
-
-            out.push({ at: turn.clone() });
-            lane = at.z;
-        }
-
-        out.push({ at: at.clone(), d: diner2 });
-    }
-
-    return out;
+    person.position.x = x;
+    person.position.z = z;
+    person.position.y = groundY({ point: person.position });
 }
 
-function home(waiter: Waiter, from: Vector3): Waiter['path']
+export function drawGarden(dt: number)
 {
-    const radius = from.x > 0 ? 0 : 1;
-    const turn   = V(Math.sign(from.x) * TURN_X, 0, from.z);
-
-    return [turn, ...[...ROW_WAY[radius]].reverse(), waiter.home].map(at => ({ at: at.clone() }));
-}
-
-function forMe(waiter: Waiter)
-{
-    const other = waiters.find(waiter2 => waiter2 !== waiter);
-
-    return servingPass.items.filter(point =>
+    if (waiters.length)
     {
-        const diner2 = point.userData.diner as Diner;
-
-        return seated(diner2) && (rowOf(diner2) === waiter.row || !other || other.state !== 'home');
-    });
-}
-
-function updWaiter(waiter: Waiter, dt: number)
-{
-    waiter.speed = SPEED * Math.min(2, boost('crew')); // the kitchen crew upgrade covers the waiters too
-
-    if (waiter.state === 'home')
-    {
-        moveEnt(waiter, waiter.home, dt);
-
-        const placeWaiter = () =>
-        {
-            if (!waiter.moving)
-            {
-                waiter.h = Math.PI;
-            }
-
-            for (const point of waiter.moving ? [] : forMe(waiter))
-            {
-                if (!waiter.tray.hasRoom())
-                {
-                    break;
-                }
-
-                servingPass.takeThis(point);
-                point.scale.setScalar(ON_TRAY);
-                waiter.tray.receive({ mesh: point, dur: 0.3, arc: 0.4 });
-            }
-
-            servingPass.layout();
-
-            if (waiter.tray.totalCount)
-            {
-                waiter.waited += dt;
-            }
-
-            // off as soon as the tray's full, or once nothing more for them has come out for a moment
-            if (waiter.tray.items.length && !waiter.tray.incoming && (!waiter.tray.hasRoom() || waiter.waited > LINGER))
-            {
-                const stops = [...new Set(waiter.tray.items.map(mesh2 => mesh2.userData.diner as Diner))].filter(seated);
-                waiter.state = 'out';
-                waiter.path = trip(waiter, stops);
-                waiter.waited = 0;
-            }
-        };
-
-        placeWaiter();
-    }
-    else
-    {
-        const stop = waiter.path[0];
-
-        const addWaiter = () =>
-        {
-            if (moveEnt(waiter, stop.at, dt))
-            {
-                waiter.path.shift();
-                const diner2 = stop.d;
-
-                if (diner2)
-                {
-                    const mine = seated(diner2) ? waiter.tray.items.filter(mesh2 => mesh2.userData.diner === diner2) : [];
-                    mine.forEach((mesh2, i) =>
-                    {
-                        waiter.tray.takeThis(mesh2);
-                        mesh2.scale.setScalar(1);
-                        delete mesh2.userData.diner;
-                        diner2.coming--;
-
-                        // straight to a diner who's waiting; next to one who's still eating
-                        if (diner2.state === 'wait' && !diner2.served.length)
-                        {
-                            take(diner2, mesh2);
-                        }
-                        else
-                        {
-                            diner2.served.push(mesh2);
-                            fly({ object: mesh2, toFn: () => diner2.seat.ledge, dur: 0.3 + i * 0.08, arc: 0.5, done: () => clink(diner2.seat.ledge) });
-                        }
-                    });
-
-                    if (!waiter.path.some(x => x.d))
-                    {
-                        waiter.path = home(waiter, stop.at);
-                    } // last table: head back
-                }
-
-                if (!waiter.path.length)
-                {
-                    waiter.state = 'home';
-                }
-            }
-        };
-
-        addWaiter();
+        servingPass.layout();
     }
 
-    waiter.g.position.y = groundY({ point: waiter.g.position });
-    waiter.g.rotation.y = waiter.h;
-    const carrying = waiter.tray.totalCount > 0;
-    animPerson({ person: waiter.g, moving: waiter.moving, dt, carrying });
+    for (const view of waiters)
+    {
+        drawWaiter(view, dt);
+    }
+}
+
+function drawWaiter({ waiter, g: person, tray: holder, board }: WaiterView, dt: number)
+{
+    const carrying = holder.totalCount > 0;
+    stand(person, waiter);
+    person.rotation.y = waiter.h;
+    animPerson({ person, moving: waiter.moving, dt, carrying });
+
+    for (const plate of holder.all())
+    {
+        plate.scale.setScalar(ON_TRAY);
+    }
 
     // the tray in both hands while it has plates on it, otherwise flat against their side
     if (carrying)
     {
-        waiter.board.position.set(0, 0.82, 0.55);
-        waiter.board.rotation.set(0, 0, 0);
+        board.position.set(0, 0.82, 0.55);
+        board.rotation.set(0, 0, 0);
     }
     else
     {
-        waiter.board.position.set(-0.4, 0.55, 0);
-        waiter.board.rotation.set(0, 0, Math.PI / 2);
-        waiter.g.arms[0].rotation.x = 0;
+        board.position.set(-0.4, 0.55, 0);
+        board.rotation.set(0, 0, Math.PI / 2);
+        person.arms[0].rotation.x = 0;
     }
 
-    waiter.tray.layout(waiter.h);
-}
-
-function rehome(point: Mesh)
-{
-    const diner2 = point.userData.diner as Diner | undefined;
-
-    if (diner2 && seated(diner2))
-    {
-        return;
-    }
-
-    const next = sushi.diners.find(x => x.seat.garden && seated(x) && owed(x) > 0);
-
-    if (next)
-    {
-        next.coming++;
-        point.userData.diner = next;
-    }
-}
-
-export function updGarden(dt: number)
-{
-    servingPass.items.forEach(rehome);
-
-    for (const waiter of waiters)
-    {
-        waiter.tray.items.forEach(rehome);
-        updWaiter(waiter, dt);
-    }
+    holder.layout(waiter.h);
 }
 
 export function addTables(i: number): Object3D[]
@@ -404,20 +217,7 @@ export function addTables(i: number): Object3D[]
     const radius = rows[i];
     radius.built = true;
     radius.g.visible = true;
-    const turn = radius.side * TURN_X;
-
-    for (const x of radius.xs)
-    {
-        for (const scale2 of [-1, 1] as const)
-        {
-            const lane = radius.z + scale2 * LANE_D;
-            sushi.seats.push({
-                pos:    V(x, GY + 0.25, radius.z + scale2 * SEAT_D), h:      scale2 < 0 ? 0 : Math.PI, q:      -1,
-                ledge:  V(x, GY + TABLE_H + 0.05, radius.z + scale2 * 0.14),
-                via:    [V(turn, 0, lane), V(x, 0, lane)], diner:  null, garden: true,
-            });
-        }
-    }
+    addSeats(restaurant, seatsInRow(i));
 
     if (!i)
     {
@@ -428,8 +228,6 @@ export function addTables(i: number): Object3D[]
 
     return [radius.g, ...(i ? [] : [pass]), hireWaiter(i)];
 }
-
-export const waiterPlates = () => waiters.reduce((total, waiter) => total + waiter.tray.totalCount, 0);
 
 function gardenBoxes()
 {

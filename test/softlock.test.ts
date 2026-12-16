@@ -66,14 +66,14 @@ describe('no way to get stuck', () =>
 
     it('the chefs pack only a few boxes ahead for the kiosk, so plates keep coming for diners', async () =>
     {
-        const game        = await loadGame({ tiles: bought('sushi', 'kiosk', 'chef'), fish: 20, rice: 20 });
-        const { TAKEOUT } = game.counters;
-        const { sushi }   = game.restaurant;
+        const game                  = await loadGame({ tiles: bought('sushi', 'kiosk', 'chef'), fish: 20, rice: 20 });
+        const { TAKEOUT }           = game.counters;
+        const { restaurant: floor } = game.simulation;
         TAKEOUT.trading.plan.maxQueue = 0;
-        sushi.spawnT = Infinity;
+        floor.spawnT = Infinity;
         game.run(30);
         expect(TAKEOUT.stock.totalCount).toBe(4);
-        expect(sushi.slots.filter(Boolean).length).toBeGreaterThan(8);
+        expect(game.restaurant.beltSlots.filter(slot => slot.totalCount > 0).length).toBeGreaterThan(8);
     });
 
     it('a player who has lost everything in stage 2 earns their way back', async () =>
