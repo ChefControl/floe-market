@@ -98,6 +98,17 @@ describe('the way into the Undertow', () =>
         expect(told).toEqual(['knocked', 'knocked']);
     });
 
+    it('has Mr. Fugu call for them once, as soon as the second boss is beaten and the fight is over', () =>
+    {
+        open({ ...blank(), beaten: 1, practice: false });
+        run(0.5);
+        expect(told).toEqual([]);
+        game.cellar.fight.beaten = 2;
+        run(0.5);
+        expect(told).toEqual(['calls']);
+        expect(game.clubWay.isCalling).toBe(true);
+    });
+
     it('goes from the matchbook to the open door, and holds them only while each scene is on', () =>
     {
         standAt(DESK_PAD);
