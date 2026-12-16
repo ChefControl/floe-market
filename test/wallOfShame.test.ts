@@ -44,6 +44,7 @@ describe('the wall of shame', () =>
         expect(elementById('shameCardMsg').textContent).toBe('The worst bets ever made here');
         toRoulette();
         expect(elementById('shameCard').hidden).toBe(true);
+        g.play();
         rig(0);
         document.querySelector<HTMLButtonElement>('#spin')!.click();
         g.run(7);
