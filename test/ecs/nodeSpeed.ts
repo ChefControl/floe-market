@@ -7,12 +7,14 @@ import { UPGRADES } from '../../src/ecs/upgradePlan';
 import { IDLE } from './idle';
 
 const TICK     = 1 / 60;
-const WARM_UP  = 600;
+const WARM_UP  = 6000;
 const MEASURED = 36_000;
 const SECOND   = 1000;
 
 const FIVE_STARS = Array(20).fill(5);
 const CREW       = { washer: true, salter: true, picker: true, cook: true, attendant: true };
+
+const MACHINES = { n: 4, up: 1 };
 
 const everythingUpTo = (stage: StageN) =>
 {
@@ -34,7 +36,7 @@ const BELOW: TickInput = { ...IDLE, upstairs: false, away: true };
 const GAMES = {
     'the market':     { input: IDLE, save: { v: 7, tiles: everythingUpTo(1).filter(({ id }) => id !== 'sushi'), reviews: FIVE_STARS } },
     'the restaurant': { input: IDLE, save: { v: 7, tiles: everythingUpTo(2).filter(({ id }) => id !== 'dohyo'), reviews: FIVE_STARS } },
-    'the cellar':     { input: BELOW, save: { v: 7, tiles: everythingUpTo(2), reviews: FIVE_STARS, fugu: 2, level: 1, ring: { beaten: 4, tier: 3, slide: true, fast: true, sparred: true, hires: CREW } } },
+    'the cellar':     { input: BELOW, save: { v: 7, tiles: everythingUpTo(2), reviews: FIVE_STARS, fugu: 2, level: 1, ring: { beaten: 4, tier: 3, slide: true, fast: true, sparred: true, hires: CREW, lines: { rice: MACHINES, fish: MACHINES, mush: MACHINES } } } },
 };
 
 // The same luck in every run, so they all play the same game.
