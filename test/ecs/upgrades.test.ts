@@ -65,7 +65,8 @@ describe('what is for sale', () =>
         expect(forSale()).toEqual(['pack', 'turret', 'korki']);
         ['pack', 'turret', 'roulette'].forEach(id => buy(id as UnlockId));
         run(TICK);
-        expect(forSale()).toEqual(['runner', 'boots', 'korki']);
+        // the ticket brings the yacht in, and its two passes with it
+        expect(forSale()).toEqual(['runner', 'boots', 'korki', 'slots', 'blackjack']);
         expect(find('runner').open).toBe(false);
         game.reviews.push(...Array(20).fill(4));
         run(TICK);
