@@ -10,9 +10,11 @@ import { front } from './front';
 import { loadOffer, offer } from './offer';
 import { filletsInProgress } from './fishing';
 import { waiterPlates } from './garden';
+import { lastIn } from './ecs/goods';
 import { placeGoods, saveGoods, type SavedGoods, CELLAR_GOODS, saveHands, saveMoney, type Carried } from './ecs/marketSave';
+import { addValue } from './ecs/money';
 import type { Holder } from './holder';
-import { addBillValue, newBill, newBowl, newBox, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
+import { newBill, newBowl, newBox, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
 import { CELLAR_STAGE, beach, level, stage } from './layout';
 import { player } from './player';
 import { givePresents, PRESENT, presents, redrawPresentTile } from './presents';
@@ -358,9 +360,11 @@ function fillCash(cash: Holder, unit: number, sum: number)
         left -= value;
     }
 
-    if (left > 0 && cash.items.length)
+    const top = lastIn(cash.stock);
+
+    if (left > 0 && top !== null)
     {
-        addBillValue(cash.items[cash.items.length - 1], left);
+        addValue(top, left);
     }
 }
 

@@ -1,6 +1,6 @@
 import type { Entity, World } from '../vendor/koota/index';
 import { addStock } from './goods';
-import { KIOSK_BOOTH } from './floorPlan';
+import { KIOSK_Z } from './floorPlan';
 import { CAPACITY, type Spot } from './marketPlan';
 
 export interface Stores {
@@ -36,6 +36,6 @@ const addTill = (world: World, at: Spot): Till => ({ at, cash: addStock(world, C
 export const addTills = (world: World): Tills => ({
     counter:  { ...addTill(world, { x: 5.3, z: 6.55 }), open: true },
     sled:     addTill(world, { x: 6.55, z: 1.25 }),
-    takeout:  addTill(world, { x: 8.9, z: (KIOSK_BOOTH.z0 + KIOSK_BOOTH.z1) / 2 }),
+    takeout:  addTill(world, { x: 8.9, z: KIOSK_Z }),
     register: addTill(world, { x: 5, z: 13.7 }),
 });

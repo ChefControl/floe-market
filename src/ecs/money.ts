@@ -1,6 +1,6 @@
 // The player's money, and the tills customers pay into.
 import type { Entity, World } from '../vendor/koota/index';
-import { Cargo, lastIn, roomIn, stockOf, tossIn, type Toss } from './goods';
+import { Cargo, type CargoData, lastIn, roomIn, stockOf, tossIn, type Toss } from './goods';
 
 export interface Wallet {
     money:    number;
@@ -21,7 +21,7 @@ export function earn(wallet: Wallet, value: number)
     wallet.gains++;
 }
 
-export const valueOf = (bill: Entity) => bill.get(Cargo)!.value ?? 0;
+export const valueOf = (cargo: CargoData) => cargo.value ?? 0;
 
 export function cashIn(cash: Entity)
 {
@@ -30,12 +30,12 @@ export function cashIn(cash: Entity)
 
     for (const bill of landed)
     {
-        sum += valueOf(bill);
+        sum += valueOf(bill.get(Cargo)!);
     }
 
     for (const bill of inbound)
     {
-        sum += valueOf(bill);
+        sum += valueOf(bill.get(Cargo)!);
     }
 
     return sum;
@@ -75,5 +75,6 @@ export function payInto({ world, cash, values, toss, gap }: Payment): (Entity | 
 
 export function addValue(bill: Entity, more: number)
 {
-    bill.get(Cargo)!.value = valueOf(bill) + more;
+    const cargo = bill.get(Cargo)!;
+    cargo.value = valueOf(cargo) + more;
 }

@@ -1,6 +1,6 @@
 // What the player does with their hands: picking up, putting down, collecting cash and paying.
 import type { Entity, World } from '../vendor/koota/index';
-import { addStock, lastIn, moveGoods, removeGoods, roomIn, stockOf, total, type Kind, type Toss } from './goods';
+import { addStock, Cargo, lastIn, moveGoods, removeGoods, roomIn, stockOf, total, type Kind, type Toss } from './goods';
 import { CAPACITY, COUNTER_DROP, DROP_REACH, FIELD_STACK, FISH_DROP, PILE, RICE_DROP, SLED_DROP, type Spot } from './marketPlan';
 import { earn, valueOf, type Wallet } from './money';
 import type { MarketFacts } from './runners';
@@ -163,7 +163,7 @@ function emptyTill({ world, pocket, wait }: Hands, cash: Entity, wallet: Wallet)
     while (bill !== null && wait.cash <= 0)
     {
         wait.cash += COUNTING;
-        wallet.inFlight += valueOf(bill);
+        wallet.inFlight += valueOf(bill.get(Cargo)!);
         moveGoods({ world, goods: bill, to: pocket, toss: POCKET });
         bill = lastIn(cash);
     }
@@ -174,7 +174,7 @@ export function pocketCash({ pocket, did }: Hands, wallet: Wallet)
 {
     for (const bill of stockOf(pocket).landed.slice())
     {
-        const value = valueOf(bill);
+        const value = valueOf(bill.get(Cargo)!);
         wallet.inFlight -= value;
         earn(wallet, value);
         removeGoods(bill);

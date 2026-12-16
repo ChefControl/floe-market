@@ -9,6 +9,7 @@ import { tryCatch } from './fishing';
 import { coinsFx } from './fx';
 import { fly } from './holder';
 import type { Vector3 } from 'three';
+import { DROP_REACH } from './ecs/marketPlan';
 import { payPart, restHands, waitToPay, type Price } from './ecs/hands';
 import { newBill } from './items';
 import { boost } from './economy';
@@ -18,7 +19,7 @@ import { level, onHarbor } from './layout';
 import { drawPlayer, facePlayer, player } from './player';
 import { givePresents, onPresentTile, PRESENT, redrawPresentTile } from './presents';
 import { scene } from './render';
-import { DROP_R, FISH_DROP, fishTray, RICE_DROP, sushi } from './restaurant';
+import { FISH_DROP, fishTray, RICE_DROP, sushi } from './restaurant';
 import { field, harvestNear, PATCH_AT, ripeNear } from './rice';
 import { save } from './save';
 import { current } from './season';
@@ -40,8 +41,8 @@ interface Payable extends Price { x: number; y?: number; z: number }
 
 const STATION_TIPS: { pos: XZ; r: number; tip: TipContent }[] = [
     { pos: PATCH_AT, r: 1.6, tip: { name: 'Rice', desc: 'Wade through gold, ripe rice to harvest it, then carry it to the 🍚 pad at the kitchen line' } },
-    { pos: FISH_DROP, r: DROP_R, tip: { name: 'Fish for the chefs', desc: 'Drop fish slices here' } },
-    { pos: RICE_DROP, r: DROP_R, tip: { name: 'Rice for the chefs', desc: 'Drop bags of rice here' } },
+    { pos: FISH_DROP, r: DROP_REACH, tip: { name: 'Fish for the chefs', desc: 'Drop fish slices here' } },
+    { pos: RICE_DROP, r: DROP_REACH, tip: { name: 'Rice for the chefs', desc: 'Drop bags of rice here' } },
 ];
 
 function stationTip(point: XZ): TipContent | null

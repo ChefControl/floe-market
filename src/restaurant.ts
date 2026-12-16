@@ -8,7 +8,7 @@ import { pile } from './stations';
 import { rand } from './util';
 import { BAR, BAR_OUT, DESK, FIRST_SEATS, KITCHEN, MORE_SEATS, RICE_DROP, SLOTS, SPAWN_EVERY, STARTER_RICE, STEP, addSeat, bar, desk, fishTray, kitchen, moveBelt, pads, platePrice, register, repriceSushi, ricePot, servingPass, slotAt, slotPos, sushi } from './sushiBar';
 
-export { KITCHEN, FISH_DROP, RICE_DROP, DROP_R, REGISTER, SLOTS, SPAWN_EVERY, PLATES_PER_BAG, PATIENCE, STARTER_RICE, slotNear, PASS, type Seat, type Diner, sushi, fishTray, ricePot, servingPass, register, sushiBoost, platePrice, repriceSushi } from './sushiBar';
+export { KITCHEN, FISH_DROP, RICE_DROP, REGISTER, SLOTS, SPAWN_EVERY, PLATES_PER_BAG, PATIENCE, STARTER_RICE, slotNear, PASS, type Seat, type Diner, sushi, fishTray, ricePot, servingPass, register, sushiBoost, platePrice, repriceSushi } from './sushiBar';
 import { addChef, addCooks, spawnDiner, take, updChef, updCook, updDiner } from './sushiService';
 import { simulation } from './simulation';
 
