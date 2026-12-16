@@ -1,6 +1,6 @@
 import { CanvasTexture, Sprite, Vector3 } from 'three';
 import { CY } from './cellar';
-import { nearBar } from './cellarPlan';
+import { nearBar } from './ecs/cellarPlan';
 import { bossOf, currentFight, finish } from './fight';
 import { inUndertow, level } from './layout';
 import { player } from './player';

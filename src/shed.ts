@@ -2,7 +2,7 @@ import { BoxGeometry, DoubleSide, ExtrudeGeometry, Group, MeshLambertMaterial, P
 import { glowMats } from './hall';
 import { Build, detail, K, quietly, rbox, tube } from './kit';
 import { farmIcon, type FarmIcon } from './propsFarm';
-import { SHED_YARD, shedYard } from './layout';
+import { SHED_YARD } from './layout';
 import { pointAt } from './pointers';
 import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
 import { seasonal } from './season';
@@ -437,7 +437,6 @@ export const sacks: Object3D[] = SACKS.map(({ color, label }, i) =>
 
 export function openShed({ silent = false }: { silent?: boolean } = {}): Object3D[]
 {
-    shedYard.open = true;
     shed.visible = true;
 
     if (!silent)

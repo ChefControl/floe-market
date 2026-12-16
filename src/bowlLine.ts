@@ -1,6 +1,6 @@
 import { Group, type Mesh, type Object3D, type Vector3 } from 'three';
 import { bowlTable, cellar, CY, lineRamp, POT_TOP } from './cellar';
-import { BAR, BAR_PLACES, COUNTER, MAMA_COUNTER, POT, RISE } from './cellarPlan';
+import { BAR, BAR_PLACES, COUNTER, MAMA_COUNTER, POT, RISE } from './ecs/cellarPlan';
 import { currentFight, restoOpen } from './fight';
 import { fly } from './holder';
 import { newBowl } from './items';

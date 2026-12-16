@@ -9,7 +9,7 @@ async function ring()
 {
     const game                               = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) });
     const [cellar, plan, fight, gong, stage] = await Promise.all([
-        import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/stage'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), import('../src/fight'), import('../src/gong'), import('../src/stage'),
     ]);
     const at      = (point: { x: number; z: number }) => game.standing.set(point.x, cellar.CY, point.z);
     const compute = () => fight.currentFight();

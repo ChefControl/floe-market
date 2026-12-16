@@ -22,7 +22,7 @@ export async function showReader(game: Game)
             vi.advanceTimersByTime(seconds * 1000);
 
             return {
-                tiles:  game.unlocks.tiles.map(tile => [tile.paid, tile.cost, tile.done, tile.open, tile.d.mesh.visible]),
+                tiles:  game.unlocks.tiles.map(tile => [tile.paid, tile.cost, tile.done, tile.open, game.unlocks.viewOf(tile).d.mesh.visible]),
                 till:   [front.till, front.boughtOut],
                 show:   [game.stage.staging(), view.zoom, view.k, view.snap],
                 screen: SHOWN.map(shown),

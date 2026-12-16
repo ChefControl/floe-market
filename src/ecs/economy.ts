@@ -1,6 +1,5 @@
-import type { UnlockId } from '../unlocks';
-
 import type { StageN } from './floorPlan';
+import type { UnlockId } from './upgradePlan';
 
 export const FISH_PRICE  = { walk: 4, sled: 6 };
 export const SUSHI_PRICE = { plate: 300, box: 350 };

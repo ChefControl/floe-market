@@ -10,6 +10,14 @@ export interface Place extends Spot {
 
 export const BAR   = { x: 0, z: 9.0, L: 4.2, R: 1.25 };
 export const BAR_H = 0.85;
+// How far out from its middle line the bar reaches.
+export const BAR_OUT = 1.95;
+// How far walkers keep from the furniture.
+export const ROOM_TO_PASS = 0.3;
+
+// The kitchen line and the cashier's desk.
+export const KITCHEN = { x: 0, z: 2.6, w: 12, d: 1.0, h: 0.8 };
+export const DESK    = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
 
 const SEAT_R  = 2.45;
 const LEDGE_R = 1.7;
@@ -167,3 +175,16 @@ export function seatsInRow(row: number): SeatPlan[]
 }
 
 export const waiterHome = (row: number) => ({ x: PASS.x + (row ? 0.5 : -0.5), z: PASS.z + PASS.d / 2 + 0.55 });
+
+// What's in a walker's way out there, with the first so many rows of tables.
+export function gardenBoxes(rows: number)
+{
+    const boxes = [{ x: PASS.x, z: PASS.z, hx: PASS.w / 2 + ROOM_TO_PASS, hz: PASS.d / 2 + ROOM_TO_PASS }];
+
+    for (const { z, xs } of ROWS.slice(0, rows))
+    {
+        boxes.push(...xs.map(x => ({ x, z, hx: 0.45, hz: SEAT_D + ROOM_TO_PASS })));
+    }
+
+    return boxes;
+}

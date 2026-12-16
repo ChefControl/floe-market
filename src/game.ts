@@ -4,6 +4,7 @@ import { updCasino } from './casino';
 import { showing, updCookButton, updShow } from './chanko';
 import { updBakes } from './characters';
 import { drawCustomers } from './counters';
+import { reduce as prefersLessMotion } from './doorModel';
 import { updFarm } from './farm';
 import { updFx } from './fx';
 import { drawGarden } from './garden';
@@ -21,10 +22,10 @@ import { meetPlaying } from './meet';
 import { offerPlaying, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
 import { updNeeds } from './needs';
-import { inputVec } from './input';
+import { buyHeld, inputVec } from './input';
 import { currentFight } from './fight';
 import { blockCellar } from './cellar';
-import { afterPickUp, afterPutDown, beforeHands, soundPocket, updPlayer } from './playerUpdate';
+import { afterPickUp, afterPutDown, beforeHands, beforePaying, soundPocket, updPlayer } from './playerUpdate';
 import { rainIntensity, updHouse } from './rain';
 import { drawRestaurant } from './restaurant';
 import { drawFarm } from './rice';
@@ -39,11 +40,11 @@ import { wayPlaying } from './southDoor';
 import { player } from './player';
 import { updPops } from './pop';
 import { updSpotlight } from './spotlight';
-import { staging, updLadder, updStage } from './stage';
+import { staging, updLadder } from './stage';
+import { drawShow } from './stageScenes';
 import { updTutorial } from './tutorial';
 import { toast } from './ui';
 import { paused } from './uiKit';
-import { updStars } from './unlocks';
 import { updBeach } from './beach';
 import { updFloes } from './world';
 import type { Entity } from './vendor/koota/index';
@@ -79,7 +80,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, afterHands: updPlayer, afterReeling, beforeRunners, afterRunners, afterCustomers, afterFlights } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, beforeRunners, afterRunners, afterCustomers, afterFlights, afterShow } });
 
     function beforePlayer()
     {
@@ -140,6 +141,11 @@ function advanceGame(dt: number)
         }
 
         advanceEnvironment();
+    }
+
+    function afterShow()
+    {
+        drawShow();
         advanceStage();
         advanceSound();
     }
@@ -191,8 +197,6 @@ function advanceGame(dt: number)
         {
             drawCustomers(dt);
         }
-
-        updStars();
     }
 
     function advanceEnvironment()
@@ -222,8 +226,6 @@ function advanceGame(dt: number)
 
     function advanceStage()
     {
-        updStage(dt);
-
         if (live)
         {
             updSpotlight(dt);

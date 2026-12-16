@@ -9,13 +9,12 @@ import { coinsFx } from './fx';
 import { fly } from './holder';
 import { isOnPad } from './ecs/fishing';
 import { DROP_REACH } from './ecs/marketPlan';
-import { payPart, restHands, waitToPay, type Price } from './ecs/hands';
+import { canPay } from './ecs/purchase';
 import { newBill } from './items';
-import { buyHeld } from './input';
 import { updPileFull } from './needs';
 import { level, onHarbor } from './layout';
 import { drawPlayer, player } from './player';
-import { givePresents, onPresentTile, PRESENT, redrawPresentTile } from './presents';
+import { PRESENT_TIP, redrawPresentTile, showPresents } from './presents';
 import { scene } from './render';
 import { FISH_DROP, RICE_DROP } from './restaurant';
 import { PATCH_AT } from './rice';
@@ -23,18 +22,17 @@ import { save } from './save';
 import { current } from './season';
 import { coin, pay, pick, put, step } from './sfx';
 import { setTip, type TipContent } from './ui';
-import { applyUnlock, locked, redrawTile, visibleTiles, type Tile } from './unlocks';
+import { drawTiles, redrawTile, viewOf } from './upgradeTiles';
 import { d2xz, FY, V, type XZ } from './util';
 import { simulation } from './simulation';
-import { wallet } from './wallet';
 
 const FOOTSTEPS_THRESHOLD = 0.05;
 const BILLS_SHOWN         = 0.5;
 
-const { hands } = simulation;
-const { did }   = hands;
+const { hands, upgrades, presents } = simulation;
+const { did }                       = hands;
 
-interface Payable extends Price { x: number; y?: number; z: number }
+interface Payable { cost: number; paid: number; x: number; y?: number; z: number }
 
 const STATION_TIPS: { pos: XZ; r: number; tip: TipContent }[] = [
     { pos: PATCH_AT, r: 1.6, tip: { name: 'Rice', desc: 'Wade through gold, ripe rice to harvest it, then carry it to the 🍚 pad at the kitchen line' } },
@@ -102,87 +100,80 @@ export function soundPocket()
     }
 }
 
+// What the tip and the Buy button say about what's underfoot.
+export function beforePaying(dt: number)
+{
+    const { under } = upgrades;
+    const forSale   = canPay(under);
+    setTip(tipHere());
+    updBuy({ onTile: forSale, dt, paid: forSale ? under!.paid / under!.cost : 0 });
+    updBins(dt);
+}
+
+function tipHere(): TipContent | null
+{
+    if (upgrades.under)
+    {
+        return viewOf(upgrades.under).tip;
+    }
+
+    if (presents.under)
+    {
+        return PRESENT_TIP;
+    }
+
+    return binTip(player.g.position) ?? stationTip(player.g.position);
+}
+
+// The tile they've paid into this frame, to draw again with more of it filled.
+let paidInto: Payable | null = null;
+
+upgrades.watch.paidPart = on =>
+{
+    paidInto = on;
+    pay(on.paid / on.cost);
+    flyBill(on);
+};
+
+presents.watch.given = () =>
+{
+    showPresents();
+    save();
+};
+
+upgrades.watch.settled = () =>
+{
+    setTip(null);
+    save();
+};
+
+function drawPaid()
+{
+    if (paidInto === presents.tile)
+    {
+        redrawPresentTile();
+    }
+
+    for (const tile of upgrades.lying)
+    {
+        if (tile === paidInto)
+        {
+            redrawTile(tile);
+        }
+    }
+
+    paidInto = null;
+}
+
 export function updPlayer(dt: number)
 {
-    const point = player.g.position;
-
-    const placePlayer = () =>
-    {
-        // unlock tiles (the ones on this level)
-        let on: Tile | null = null;
-
-        advanceGift();
-
-        updLook(dt);
-        player.g.rotation.y = player.h;
-        animPerson({ person: player.g, moving: player.moving, dt, carrying: player.back.totalCount > 0 });
-        footsteps();
-        player.back.layout(player.h);
-
-        function advanceGift()
-        {
-            for (const tile of visibleTiles())
-            {
-                if (Math.abs((tile.y ?? FY) - point.y) > 2)
-                {
-                    continue;
-                }
-
-                if (Math.abs(point.x - tile.x) < tile.half && Math.abs(point.z - tile.z) < tile.half)
-                {
-                    on = tile;
-                    break;
-                }
-            }
-
-            player.onTile = on;
-
-            const gift = !on && !level.down && onPresentTile(point);
-
-            const chooseSetTip = (): TipContent | null =>
-            {
-                if (on)
-                {
-                    return on.tip;
-                }
-
-                if (gift)
-                {
-                    return PRESENT.tip;
-                }
-
-                return binTip(point) ?? stationTip(point);
-            };
-
-            setTip(chooseSetTip());
-            const forSale = !!on && !locked(on) && !on.done;
-            updBuy({ onTile: forSale, dt, paid: forSale ? on!.paid / on!.cost : 0 });
-            updBins(dt);
-
-            if (gift)
-            {
-                payTile({ on:      PRESENT, dt, redraw:  redrawPresentTile, paidOff: () =>
-                {
-                    PRESENT.paid = 0;
-                    givePresents();
-                    save();
-                } });
-            }
-            else if (forSale && buyHeld())
-            {
-                const tile2 = on!;
-                payTile({ on:      tile2, dt, redraw:  () => redrawTile(tile2), paidOff: () =>
-                {
-                    applyUnlock({ id: tile2.id });
-                    player.onTile = null;
-                    setTip(null);
-                    save();
-                } });
-            }
-        }
-    };
-
-    placePlayer();
+    drawPaid();
+    drawTiles();
+    updLook(dt);
+    player.g.rotation.y = player.h;
+    animPerson({ person: player.g, moving: player.moving, dt, carrying: player.back.totalCount > 0 });
+    footsteps();
+    player.back.layout(player.h);
 }
 
 let stepsTaken = 0;
@@ -198,32 +189,6 @@ function footsteps()
     }
 
     stepsTaken = count2;
-}
-
-// Drains money into a tile while the player holds buy on it; `paidOff` runs when it's paid off.
-function payTile({ on, dt, redraw, paidOff }: { on: Payable; dt: number; redraw: () => void; paidOff: () => void })
-{
-    let paidNow = false;
-    waitToPay(hands, dt);
-
-    while (payPart(hands, on, wallet))
-    {
-        paidNow = true;
-        pay(on.paid / on.cost);
-        flyBill(on);
-
-        if (on.paid >= on.cost)
-        {
-            paidOff();
-        }
-    }
-
-    restHands(hands, 'pay');
-
-    if (paidNow && !on.done)
-    {
-        redraw();
-    }
 }
 
 function flyBill(on: Payable)

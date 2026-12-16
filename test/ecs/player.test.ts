@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { FY } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { hopTo, type Player } from '../../src/ecs/player';
+import { IDLE } from './idle';
 
 const TICK = 1 / 60;
 const EAST = { x: 1, z: 0 };
@@ -22,7 +23,7 @@ function run(seconds: number, steer: { x: number; z: number } | null = null)
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { steer: () => steer, upstairs: true, away: false, calm: false });
+        game.tick(TICK, { ...IDLE, steer: () => steer });
     }
 }
 

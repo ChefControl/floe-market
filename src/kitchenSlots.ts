@@ -1,6 +1,6 @@
 import { Color, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, Vector3 } from 'three';
 import { cellar, CY, parts } from './cellar';
-import { BAR_PAD, BIN_PADS, COUNTER_PAD, HEARTH, type Ing, machineAt, machinePad, MAX_MACHINES, POT_PAD } from './cellarPlan';
+import { BAR_PAD, BIN_PADS, COUNTER_PAD, HEARTH, type Ing, machineAt, machinePad, MAX_MACHINES, POT_PAD } from './ecs/cellarPlan';
 import { decal, drawPad } from './decals';
 import { currentFight, type Machine, mach } from './fight';
 import { newCuredFish, newMushroom, newReadyRice, newFillet } from './items';

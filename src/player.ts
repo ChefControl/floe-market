@@ -5,16 +5,14 @@ import { updWalk } from './ecs/walk';
 import { Holder, carrySlot } from './holder';
 import { scene } from './render';
 import { simulation } from './simulation';
-import type { Tile } from './unlocks';
 import { V, type XZ } from './util';
 
 const walker = simulation.player;
 const person = new Person(0xFF6B4A);
 
 export const player = {
-    g:      person,
-    back:   new Holder(i => carrySlot(person, walker.h, i), simulation.hands.arms),
-    onTile: null as Tile | null,
+    g:    person,
+    back: new Holder(i => carrySlot(person, walker.h, i), simulation.hands.arms),
 
     get h()
     {

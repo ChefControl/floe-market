@@ -10,7 +10,7 @@ describe("the cellar's tiles", () =>
         const { g, fight, buy, F } = await ring({ money: 10_000_000 });
         const tile2                = g.unlocks.tiles.find(x => x.id === 'rack')!;
         expect(tile2.cost).toBe(fight.MACH_COST.rice * fight.CHIP);
-        expect(tile2.tip.desc).toContain('(1 of 6) · 🐡 10');
+        expect(g.unlocks.viewOf(tile2).tip.desc).toContain('(1 of 6) · 🐡 10');
         buy('rack');
         expect(F().lines.rice.n).toBe(2);
         expect(tile2.done).toBe(false);

@@ -43,7 +43,7 @@ async function cellar(other: 'potato' | 'low' | 'high', save: SaveFixture = {})
     spy.mockRestore();
     const [cellarMod, graphics, family, levelCull, render, plan] = await Promise.all([
         import('../src/cellar'), import('../src/graphics'), import('../src/family'), import('../src/levelCull'), import('../src/render'),
-        import('../src/cellarPlan'),
+        import('../src/ecs/cellarPlan'),
     ]);
 
     const draw = () =>

@@ -1,11 +1,9 @@
 import { platePrice as priceFor, sushiBoost as boostFor } from './ecs/kitchen';
 import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshPhongMaterial, Quaternion, Shape, ShapeGeometry, Vector3 as V3, type Object3D, type Path } from 'three';
-import { TAKEOUT } from './counters';
 import { decal, drawPad } from './decals';
 import { newFish } from './fishModel';
-import { BAR, BAR_H, barPoint, GARDEN_Y, PASS, PERIM, SP, STEP } from './ecs/restaurantPlan';
+import { BAR, BAR_H, BAR_OUT, barPoint, DESK, GARDEN_Y, KITCHEN, PASS, PERIM, SP, STEP } from './ecs/restaurantPlan';
 import { DROP_REACH, FISH_DROP as FISH_AT, RICE_DROP as RICE_AT} from './ecs/marketPlan';
-import { priced } from './economy';
 import { isHigh } from './graphics';
 import { Holder } from './holder';
 import { detail, pack, quietly, rbox } from './kit';
@@ -17,19 +15,16 @@ import { clink } from './sfx';
 import { simulation } from './simulation';
 import { FY, V } from './util';
 
+export { DESK, KITCHEN };
+
 const { restaurant } = simulation;
 
 const CLOCKWISE        = true;
 const BAR_IN           = 0.7;
-export const BAR_OUT   = 1.95;
 const BELT_HALF        = 0.22;
-export const KITCHEN   = { x: 0, z: 2.6, w: 12, d: 1.0, h: 0.8 };
 export const FISH_DROP = V(FISH_AT.x, FY, FISH_AT.z);
 export const RICE_DROP = V(RICE_AT.x, FY, RICE_AT.z);
 export const REGISTER  = V(simulation.tills.register.at.x, 0, simulation.tills.register.at.z);
-export const DESK      = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
-// Rice delivered with the restaurant, so the first plates can be made before there's money for more.
-export const STARTER_RICE = 6;
 
 export const fishTray = new Holder(i =>
 {
@@ -65,11 +60,6 @@ pads.forEach((decal2, i) =>
 });
 export const sushiBoost = () => boostFor(restaurant);
 export const platePrice = () => priceFor(restaurant);
-
-export const repriceSushi = () =>
-{
-    TAKEOUT.price = priced(TAKEOUT.trading.plan.price, sushiBoost());
-};
 
 function slotPos(j: number)
 {

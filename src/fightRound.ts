@@ -1,5 +1,5 @@
 import { boost } from './economy';
-import { cellarWay, homeOf, type Ing } from './cellarPlan';
+import { cellarWay, homeOf, type Ing } from './ecs/cellarPlan';
 import { ARRIVE, BATCH, BOUT, DWELL, FINISH, HAND_STEP, ING, PER_BATCH, REACH, STALL_CAP, UPD_WORKER_THRESHOLD, UPD_WORKER_WORKER2_IDLE_THRESHOLD, WALK, WORST_SHORT_RIGHT_SHORT_THRESHOLD, batchBowls, bossOf, bowlPrice, canCook, crowdNow, fightState, growOpen, inPot, nextBoss, on, potFull, practiceDue, sold, syncMachines, type Boss, type Carry, type Rush, type Worker, type WorkerRole, updMachines } from './fightState';
 import { IDLE_S, cookBatch, finishOf, ladle, restoShare, restoWants, slideBowls, think, toBeat, toSeats } from './fightPlans';
 import { callIn, clamp, doAct, fightOver, fixOn, load, slamWith, toMove, updBout } from './fightActions';

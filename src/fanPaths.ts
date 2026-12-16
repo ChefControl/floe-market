@@ -1,6 +1,6 @@
 import { BufferGeometry, Color, Float32BufferAttribute, InstancedMesh, type MeshLambertMaterial, Vector3 } from 'three';
 import { cellarBoxes, lineRamp, parts } from './cellar';
-import { BAR, FLOOR, fromBar, GONG_PAD } from './cellarPlan';
+import { BAR, FLOOR, fromBar, GONG_PAD } from './ecs/cellarPlan';
 import { pushOutOfBox } from './ecs/obstacles';
 import { crowdModel, SHIRT } from './characters';
 import { isHigh, onQuality } from './graphics';

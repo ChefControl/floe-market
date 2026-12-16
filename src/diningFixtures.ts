@@ -1,6 +1,6 @@
 import { DoubleSide, Group, type Material, Mesh, MeshLambertMaterial, type Object3D, PlaneGeometry } from 'three';
 import { CY, WALL } from './cellar';
-import { BASINS, MAMA_COUNTER as kitShapes, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES } from './cellarPlan';
+import { BASINS, MAMA_COUNTER as kitShapes, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES } from './ecs/cellarPlan';
 import { contactShadows, type Smudge } from './contact';
 import { LOO, RESTO, WING } from './layout';
 import { canvasTex, FONT, G, mesh } from './render';

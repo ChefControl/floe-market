@@ -1,5 +1,5 @@
 import { mods } from './economy';
-import { BAR_PAD, BIN_PADS, COOK_AT, COUNTER_PAD, type Ing, LEDGE, machinePad, POT_PAD } from './cellarPlan';
+import { BAR_PAD, BIN_PADS, COOK_AT, COUNTER_PAD, type Ing, LEDGE, machinePad, POT_PAD } from './ecs/cellarPlan';
 import type { XZ } from './util';
 import { BATCH, COUNTER_CAP, FAST_SLIDE, HALL_SHARE, HIRES, HIRE_LOAD, HIRE_LOAD_UP, LADLE, LEDGE_CAP, PER_BATCH, PICKER_BASKET, RESTO_SHARE, SET_OFF, SLIDE, STALL_CAP, STALL_LOW_STALL_LENGTH, bossOf, canCook, doneCount, fightState, freeCount, freshBout, growOpen, inPot, on, potFull, poured, type Boss, type Finish, type Rush, type Step, type Worker } from './fightState';
 

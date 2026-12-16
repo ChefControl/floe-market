@@ -1,7 +1,7 @@
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
 import { gamePad, type StakeRules, Stakes } from './casinoKit';
 import { CY, parts } from './cellar';
-import { BOOTH_PADS, BOOTHS, DESKS } from './cellarPlan';
+import { BOOTH_PADS, BOOTHS, DESKS } from './ecs/cellarPlan';
 import { QUEEN } from './family';
 import { CHIP, currentFight } from './fight';
 import { found, level } from './layout';

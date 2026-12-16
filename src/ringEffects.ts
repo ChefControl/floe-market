@@ -1,6 +1,6 @@
 import { CanvasTexture, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { CY, DRUMS, parts, RING, RING_TOP } from './cellar';
-import { TEPPO } from './cellarPlan';
+import { TEPPO } from './ecs/cellarPlan';
 import { belowGround, Person } from './characters';
 import { currentFight, FINISH, finish, slamLanded, slamOn } from './fight';
 import { quietly } from './kit';

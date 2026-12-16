@@ -9,7 +9,7 @@ async function atPot()
 {
     const game2                               = await loadGame({ tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } });
     const [plan, cellar, fight, show, render] = await Promise.all([
-        import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/render'),
+        import('../src/ecs/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/render'),
     ]);
     game2.standing.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
 

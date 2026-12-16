@@ -14,7 +14,7 @@ async function cellar(save: SaveFixture = {})
 {
     const game                              = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), learnt: STAGE1, ...save });
     const [tut, plan, fight, layout, stage] = await Promise.all([
-        import('../src/tutorial'), import('../src/cellarPlan'), import('../src/fight'), import('../src/layout'), import('../src/stage'),
+        import('../src/tutorial'), import('../src/ecs/cellarPlan'), import('../src/fight'), import('../src/layout'), import('../src/stage'),
     ]);
     const CY              = layout.CELLAR_Y;
     const at              = (point: { x: number; z: number }) => game.standing.set(point.x, CY, point.z);

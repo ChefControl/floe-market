@@ -1,6 +1,6 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, Vector3 } from 'three';
 import { cellar, CY, LIFT_LOOP, POT_TOP, potMesh, potStew } from './cellar';
-import { BAR, BAR_PLACES, BINS, CHUTE, COUNTER, HEARTH, type Ing, LEDGE, POT, STORES } from './cellarPlan';
+import { BAR, BAR_PLACES, BINS, CHUTE, COUNTER, HEARTH, type Ing, LEDGE, POT, STORES } from './ecs/cellarPlan';
 import { COUNTER_CAP, currentFight, inPot, POT_CAP, poured, slid, sold, STALL_CAP } from './fight';
 import { fly } from './holder';
 import { newBowl, newRice, newFillet } from './items';

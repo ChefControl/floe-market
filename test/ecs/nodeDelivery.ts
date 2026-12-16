@@ -4,6 +4,7 @@ import { addGoods } from '../../src/ecs/goods';
 import { placeGoods } from '../../src/ecs/marketSave';
 import { hireRunner } from '../../src/ecs/runners';
 import { BILLS, RUNNERS, SAVED, watchDelivery } from './delivery';
+import { IDLE } from './idle';
 
 const game = createGame(() => 0.5);
 game.tills.sled.open = true;
@@ -29,6 +30,6 @@ for (let i = 0; i < RUNNERS; i++)
     hireRunner(game.crew);
 }
 
-const watched = watchDelivery(game, dt => game.tick(dt, { steer: () => null, upstairs: true, away: false, calm: false }));
+const watched = watchDelivery(game, dt => game.tick(dt, IDLE));
 game.stop();
 process.stdout.write(JSON.stringify({ browser: 'document' in globalThis, ...watched }));

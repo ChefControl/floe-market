@@ -1,6 +1,6 @@
 import { Group } from 'three';
 import { cellar, CY } from './cellar';
-import { CHIP_SPOT, MAMA_CHIPS } from './cellarPlan';
+import { CHIP_SPOT, MAMA_CHIPS } from './ecs/cellarPlan';
 import { CHIP, currentFight, type Pile } from './fight';
 import { fly } from './holder';
 import { headless } from './headless';

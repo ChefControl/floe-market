@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { withChefs } from '../src/ecs/marketSave';
 import { platesOut } from '../src/ecs/restaurant';
+import { STARTER_RICE } from '../src/ecs/stageChange';
 import { bought, loadGame, type SaveFixture } from './helpers';
 
 async function open(save: SaveFixture = {})
@@ -16,10 +17,10 @@ describe('opening the restaurant', () =>
 {
     it('replaces the counters: their queue pays up and leaves, their fillets and cash move over, rice is planted', async () =>
     {
-        const game                                = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
-        const { C1, SLED }                        = game.counters;
-        const { ricePot, register, STARTER_RICE } = game.restaurant;
-        const { restaurant: floor }               = game.simulation;
+        const game                  = await loadGame({ tiles: bought('sled'), c1: 3, c1c: 12, c2: 2, c2c: 6 });
+        const { C1, SLED }          = game.counters;
+        const { ricePot, register } = game.restaurant;
+        const { restaurant: floor } = game.simulation;
         game.runUntil(() => C1.trading.queue[0]?.got > 0);
         const customer = C1.trading.queue[0];
         expect(floor.open).toBe(false);

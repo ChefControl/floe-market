@@ -11,9 +11,12 @@ import { newParts, type Parts } from './parts';
 import { startSlicing } from './kitchen';
 import { movePlayer } from './player';
 import { movePorter } from './porter';
+import { lookUnderfoot, payUnderfoot } from './purchase';
 import { runRestaurant } from './restaurant';
 import { moveRunners } from './runners';
+import { moveShow } from './stageChange';
 import { updTakings } from './takings';
+import { openByRating } from './upgrades';
 
 type Step = (dt: number) => void;
 
@@ -23,12 +26,14 @@ export interface LegacySteps {
     beforeHands:    Step;
     afterPickUp:    Step;
     afterPutDown:   Step;
+    beforePaying:   Step;
     afterHands:     Step;
     afterReeling:   Step;
     beforeRunners:  Step;
     afterRunners:   Step;
     afterCustomers: Step;
     afterFlights:   (dt: number, landed: readonly Entity[]) => void;
+    afterShow:      Step;
 }
 
 export interface TickInput {
@@ -40,6 +45,10 @@ export interface TickInput {
     away:     boolean;
     // A scene is playing. Nobody works, and nobody new comes.
     calm:     boolean;
+    // Whether they're holding Buy, asked for when it's time to pay.
+    buying:   () => boolean;
+    // Whether they prefer less motion, asked for while a stage changes.
+    hurry:    () => boolean;
     legacy?:  LegacySteps;
 }
 
@@ -57,15 +66,10 @@ export function createGame(luck: Luck): Game
 
 function tick(parts: Parts, input: TickInput, dt: number)
 {
-    const { clock, hands, player, places, obstacles, takings, wallet, trade, restaurant, world } = parts;
-    const { steer, upstairs, away, calm, legacy }                                                = input;
-    clock.time += dt;
-    startHands(hands);
-    updTakings(takings, { away, stage: places.stage.n, wallet }, dt);
-    legacy?.beforePlayer(dt);
-    movePlayer(player, { steer: steer(), surroundings: { places, obstacles } }, dt);
-    workHands(parts, input, dt);
-    legacy?.afterHands(dt);
+    const { trade, upgrades }        = parts;
+    const { upstairs, calm, legacy } = input;
+    startTick(parts, input, dt);
+    playPlayer(parts, input, dt);
     workFishing(parts, input, dt);
     legacy?.beforeRunners(dt);
     workCrew(parts, input, dt);
@@ -77,10 +81,42 @@ function tick(parts: Parts, input: TickInput, dt: number)
     }
 
     legacy?.afterCustomers(dt);
+    openByRating(upgrades);
+    landGoods(parts, input, dt);
+    moveShow(parts, input.hurry, dt);
+    legacy?.afterShow(dt);
+}
+
+function startTick({ clock, hands, takings, places, wallet }: Parts, { away, legacy }: TickInput, dt: number)
+{
+    clock.time += dt;
+    startHands(hands);
+    updTakings(takings, { away, stage: places.stage.n, wallet }, dt);
+    legacy?.beforePlayer(dt);
+}
+
+function playPlayer(parts: Parts, input: TickInput, dt: number)
+{
+    const { player, places, obstacles } = parts;
+    movePlayer(player, { steer: input.steer(), surroundings: { places, obstacles } }, dt);
+    workHands(parts, input, dt);
+    buyUnderfoot(parts, input, dt);
+    input.legacy?.afterHands(dt);
+}
+
+function landGoods({ world, restaurant, hands, wallet }: Parts, { legacy }: TickInput, dt: number)
+{
     const landed = moveFlights(world, dt);
     startSlicing(restaurant);
     pocketCash(hands, wallet);
     legacy?.afterFlights(dt, landed);
+}
+
+function buyUnderfoot(parts: Parts, { buying, legacy }: TickInput, dt: number)
+{
+    lookUnderfoot(parts);
+    legacy?.beforePaying(dt);
+    payUnderfoot(parts, buying, dt);
 }
 
 function workCrew({ crew, farm, restaurant }: Parts, { upstairs, calm }: TickInput, dt: number)

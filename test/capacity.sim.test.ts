@@ -192,7 +192,7 @@ describe.runIf(process.env.SIM)('capacity', () =>
                 },
             });
             const fight = await import('../src/fight');
-            const plan  = await import('../src/cellarPlan');
+            const plan  = await import('../src/ecs/cellarPlan');
             game2.game.tick(0.05);
             const fight2 = fight.currentFight();
             const mush   = step.beaten > 0;

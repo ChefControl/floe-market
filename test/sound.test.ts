@@ -779,7 +779,7 @@ describe('music', () =>
         } });
         const music2       = await import('../src/music');
         const { CY }       = await import('../src/cellar');
-        const plan         = await import('../src/cellarPlan');
+        const plan         = await import('../src/ecs/cellarPlan');
         const { club }     = await import('../src/noir');
         const { DEN, LOO } = scale.g.layout;
         const at           = (x: number, z: number) => scale.g.standing.set(x, CY, z);
@@ -821,7 +821,7 @@ describe('music', () =>
         } });
         const music2                       = await import('../src/music');
         const { CY }                       = await import('../src/cellar');
-        const plan                         = await import('../src/cellarPlan');
+        const plan                         = await import('../src/ecs/cellarPlan');
         const { club, eighth, NOIR_STEPS } = await import('../src/noir');
         const { DEN, LOO }                 = scale.g.layout;
         const at                           = (x: number, z: number) => scale.g.standing.set(x, CY, z);
@@ -880,7 +880,7 @@ describe('music', () =>
         {
             const scale                                   = await withSound({ save: { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ring: { beaten: 3 } } });
             const [plan, cellar, fight, show, model, pot] = await Promise.all([
-                import('../src/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
+                import('../src/ecs/cellarPlan'), import('../src/cellar'), import('../src/fight'), import('../src/chanko'), import('../src/music'), import('../src/potMusic'),
             ]);
             scale.g.standing.set(plan.POT_PAD.x, cellar.CY, plan.POT_PAD.z);
             fight.currentFight().pantry = { rice: 8, fish: 8, mush: 8 };

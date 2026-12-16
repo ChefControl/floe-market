@@ -1,4 +1,4 @@
-import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, POT_PAD } from '../../src/cellarPlan';
+import { BAR_PAD, BIN_PADS, CHIP_SPOT, COUNTER_PAD, GONG_PAD, machinePad, POT_PAD } from '../../src/ecs/cellarPlan';
 import { CELLAR_Y, HATCH_AT, LANDING } from '../../src/layout';
 import { bought, FLOE_SUSHI, MARKET, RING_DONE, type SaveFixture } from '../helpers';
 

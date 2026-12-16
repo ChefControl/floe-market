@@ -6,13 +6,11 @@ import { servingCounter, stool, teaTable, tray, wagasa } from './propsHall';
 import { groundY } from './layout';
 import { G, mesh, scene } from './render';
 import { servingPass } from './restaurant';
-import { addSeats } from './ecs/diners';
-import { hireWaiter as hire, type Waiter } from './ecs/waiters';
+import { type Waiter } from './ecs/waiters';
 import { CAPACITY } from './ecs/marketPlan';
-import { GARDEN_Y, PASS, ROWS, SEAT_D, seatsInRow, TABLE_H } from './ecs/restaurantPlan';
+import { GARDEN_Y, PASS, ROWS, SEAT_D, TABLE_H } from './ecs/restaurantPlan';
 import { simulation } from './simulation';
 import { fwd, V, type XZ } from './util';
-import { type Box } from './ecs/obstacles';
 
 const { restaurant } = simulation;
 
@@ -146,9 +144,10 @@ function trayPos({ waiter, g: person, tray: holder }: WaiterView, i: number)
     return V(cx + vector.z * sx, person.position.y + 0.84, cz - vector.x * sx);
 }
 
-function hireWaiter(row: number)
+// The one who has just been hired.
+function showWaiter()
 {
-    const waiter = hire(restaurant, row);
+    const waiter = restaurant.waiters[waiters.length];
     const person = new Person(0x24476B, 'waiter');
     stand(person, waiter);
     scene.add(person);
@@ -212,39 +211,11 @@ function drawWaiter({ waiter, g: person, tray: holder, board }: WaiterView, dt: 
     holder.layout(waiter.h);
 }
 
-export function addTables(i: number): Object3D[]
+export function showTables(i: number): Object3D[]
 {
-    const radius = rows[i];
-    radius.built = true;
-    radius.g.visible = true;
-    addSeats(restaurant, seatsInRow(i));
+    const { g: row } = rows[i];
+    row.visible = true;
+    pass.visible = true;
 
-    if (!i)
-    {
-        pass.visible = true;
-    }
-
-    simulation.obstacles.boxes.garden = gardenBoxes();
-
-    return [radius.g, ...(i ? [] : [pass]), hireWaiter(i)];
-}
-
-function gardenBoxes()
-{
-    const boxes: Box[] = [];
-
-    if (pass.visible)
-    {
-        boxes.push({ x: PASS.x, z: PASS.z, hx: PASS.w / 2 + 0.3, hz: PASS.d / 2 + 0.3 });
-    }
-
-    for (const row of rows)
-    {
-        if (row.built)
-        {
-            boxes.push(...row.xs.map(x => ({ x, z: row.z, hx: 0.45, hz: SEAT_D + 0.3 })));
-        }
-    }
-
-    return boxes;
+    return [row, ...(i ? [] : [pass]), showWaiter()];
 }

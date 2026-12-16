@@ -1,5 +1,5 @@
 import { Box3, BufferAttribute, BufferGeometry, Group, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Plane, Raycaster, SphereGeometry, Vector2, Vector3 } from 'three';
-import { POT } from './cellarPlan';
+import { POT } from './ecs/cellarPlan';
 import { steamFx } from './fx';
 import { camera, mesh } from './render';
 import { V } from './util';

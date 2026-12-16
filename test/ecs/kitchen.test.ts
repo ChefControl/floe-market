@@ -9,6 +9,7 @@ import { saveGoods } from '../../src/ecs/marketSave';
 import { platesOut, type Restaurant } from '../../src/ecs/restaurant';
 import { seatsInRow, SLOTS } from '../../src/ecs/restaurantPlan';
 import type { Entity } from '../../src/vendor/koota/index';
+import { IDLE } from './idle';
 
 const TICK = 1 / 60;
 
@@ -32,7 +33,7 @@ function run(seconds: number, { calm = false } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { steer: () => null, upstairs: true, away: false, calm });
+        game.tick(TICK, { ...IDLE, calm });
     }
 }
 

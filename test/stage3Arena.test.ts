@@ -31,7 +31,7 @@ describe('a bout', () =>
         g.runUntil(() => F().bout.fed > 0, fight.REACH);
         expect(F().bout.fed).toBeGreaterThan(0);
         // (each one served steps up to a spot at the bar for their bowl, in their own colour, and turns yours there)
-        const { BAR_SPOTS } = await import('../src/cellarPlan');
+        const { BAR_SPOTS } = await import('../src/ecs/cellarPlan');
 
         for (let i = 0; i < 200 && swarm.swarm().ours < mine; i++)
         {

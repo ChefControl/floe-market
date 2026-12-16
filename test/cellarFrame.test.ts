@@ -51,7 +51,7 @@ describe('a frame in the cellar', () =>
     it("never reads the window's size: viewSize.ts keeps it, from the window's resize", async () =>
     {
         const game                               = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5) }, { main: true });
-        const [plan, fight, swarm, { viewSize }] = await Promise.all([import('../src/cellarPlan'), import('../src/fight'), import('../src/swarm'), import('../src/viewSize')]);
+        const [plan, fight, swarm, { viewSize }] = await Promise.all([import('../src/ecs/cellarPlan'), import('../src/fight'), import('../src/swarm'), import('../src/viewSize')]);
         const frame                              = game.frame()!;
         let now                                  = 0;
 

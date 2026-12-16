@@ -3,7 +3,7 @@ import { SAVE_KEY, deviceStore, isStale, markStale, onSaveRequest } from './devi
 
 export { SAVE_KEY, deviceStore, isStale, replaceSave, wipeSave } from './deviceSave';
 
-import { C1, repriceFish, SLED, TAKEOUT } from './counters';
+import { C1, SLED, TAKEOUT } from './counters';
 import { choice, readLook, setLook, type Choice } from './customize';
 import { MODS, mods, type ModId } from './economy';
 import { keepStage3 } from './flags';
@@ -16,9 +16,11 @@ import type { Holder } from './holder';
 import { newBill, newBowl, newBox, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
 import { CELLAR_STAGE, beach, level, stage } from './layout';
 import { player } from './player';
-import { givePresents, PRESENT, presents, redrawPresentTile } from './presents';
+import { setPrices } from './ecs/purchase';
+import { STARTER_RICE } from './ecs/stageChange';
+import { redrawPresentTile, showPresents } from './presents';
 import { addReview, reviews, WINDOW } from './rating';
-import { fishTray, loadPlates, platePrice, register, repriceSushi, ricePot, STARTER_RICE } from './restaurant';
+import { fishTray, loadPlates, platePrice, register, ricePot } from './restaurant';
 import { fieldStack } from './rice';
 import { BOSSES, CHIP, currentFight, nextBoss, owedPractice, PRACTICE, saveFight } from './fight';
 import { loadCellar } from './ring';
@@ -174,7 +176,7 @@ export function migrate(raw: unknown): SaveData
             fugu:        Math.min(num(record.fugu), 2),
             // (v5's ring was the first design's, the stable and the book: it starts over as fight night's)
             level:       Math.min(num(record.level), 1), hands:       handsFrom(record.hands ?? { bowl: record.backBowls }), ring:        num(record.v) >= BASE_THRESHOLD_LIMIT ? record.ring : null,
-            presents:    num(record.presents), presentPaid: Math.min(num(record.presentPaid), PRESENT.cost - 1),
+            presents:    num(record.presents), presentPaid: Math.min(num(record.presentPaid), simulation.presents.tile.cost - 1),
             look:        readLook(record.look) ?? undefined,
             learnt:      Array.isArray(record.learnt) ? record.learnt.map(String) : null,
             matkot:      num(record.matkot),
@@ -270,7 +272,7 @@ export function save()
 
     drawRice();
 
-    if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0))
+    if (!askedPersist && (tiles.some(tile => tile.paid > 0) || simulation.presents.given > 0))
     {
         requestPersistentStorage();
     }
@@ -308,8 +310,8 @@ export function save()
             hands:       carried.hands,
             ring:        stage.n === CELLAR_STAGE ? saveFight() : null,
             till:        front.till,
-            presents:    presents.n,
-            presentPaid: PRESENT.paid,
+            presents:    simulation.presents.given,
+            presentPaid: simulation.presents.tile.paid,
             look:        { ...choice },
             learnt:      learntLessons(),
             matkot:      beach.best,
@@ -400,8 +402,9 @@ export function load()
         }
 
         setSeason({ index: saveData.season, time: saveData.seasonT, silent: true });
-        givePresents({ count: saveData.presents, silent: true });
-        PRESENT.paid = saveData.presentPaid;
+        simulation.presents.given = saveData.presents;
+        showPresents({ silent: true });
+        simulation.presents.tile.paid = saveData.presentPaid;
         redrawPresentTile();
         saveData.reviews.forEach(addReview);
 
@@ -427,8 +430,7 @@ export function load()
             }
 
             Object.assign(mods, saveData.mods);
-            repriceFish();
-            repriceSushi();
+            setPrices(simulation);
             updStars({ silent: true });
             tiles.forEach(redrawTile);
             fill(player.back, saveData.back, newFillet);

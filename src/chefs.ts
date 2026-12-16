@@ -2,7 +2,7 @@
 import { BoxGeometry } from 'three';
 import { Person } from './characters';
 import { TAKEOUT } from './counters';
-import { hireChef, platePrice, type Chef } from './ecs/kitchen';
+import { platePrice, type Chef } from './ecs/kitchen';
 import { BAR, BAR_H, CHEF_SPOTS } from './ecs/restaurantPlan';
 import { Holder } from './holder';
 import { newBox, newPlate } from './items';
@@ -55,10 +55,11 @@ Object.assign(restaurant.kitchenWatch, {
     },
 } satisfies typeof restaurant.kitchenWatch);
 
-export function addChef()
+// The one who has just been hired.
+export function showChef()
 {
-    const { x, side } = CHEF_SPOTS[restaurant.chefs.length];
-    const chef        = hireChef(restaurant);
+    const { x, side } = CHEF_SPOTS[chefs.length];
+    const chef        = restaurant.chefs[chefs.length];
     const person      = new Person(0xF4F6F8, 'chef');
     person.position.set(x, FY, BAR.z);
     person.rotation.y = side < 0 ? Math.PI : 0;

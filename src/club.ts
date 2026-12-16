@@ -2,7 +2,7 @@ import { offerTalk } from './buy';
 import { gamePad, leaveSeat, takeSeat } from './casinoKit';
 import { chatter } from './chatter';
 import { CY, parts } from './cellar';
-import { BAR_STOOLS, BARMAN, DEN_BAR, DRINK_PAD } from './cellarPlan';
+import { BAR_STOOLS, BARMAN, DEN_BAR, DRINK_PAD } from './ecs/cellarPlan';
 import { BOSSES, CHIP, currentFight } from './fight';
 import { buyHeld } from './input';
 import { found, inUndertow, level } from './layout';

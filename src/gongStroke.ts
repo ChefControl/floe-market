@@ -1,6 +1,6 @@
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, Vector3 } from 'three';
 import { cellar, CY, gongMaterial, gongDisc } from './cellar';
-import { GONG, GONG_PAD, WATCH } from './cellarPlan';
+import { GONG, GONG_PAD, WATCH } from './ecs/cellarPlan';
 import { cargoOf } from './cargo';
 import { decal, drawPad } from './decals';
 import { dustFx } from './fx';

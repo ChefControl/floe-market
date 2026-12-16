@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
-import { ARCH_HALF, ARCHES, BAR_STOOLS, BOOTH_SEAT, BOOTH_TABLE, DANCE, LOUNGE, WALL_BOOTHS, BARRELS, BANDSTAND, BOOTHS, CLUB_DOOR, DEN_BAR, DEN_TABLES, DESKS } from './cellarPlan';
+import { ARCH_HALF, ARCHES, BAR_STOOLS, BOOTH_SEAT, BOOTH_TABLE, DANCE, LOUNGE, WALL_BOOTHS, BARRELS, BANDSTAND, BOOTHS, CLUB_DOOR, DEN_BAR, DEN_TABLES, DESKS } from './ecs/cellarPlan';
 import { DEN } from './layout';
 import { FACE } from './icons/bosses';
 import { canvasTex, FONT, G, mesh, rr } from './render';

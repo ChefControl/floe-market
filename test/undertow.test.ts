@@ -10,7 +10,7 @@ async function ring(save: SaveFixture = {})
 {
     const game                                    = await loadGame({ tiles: bought(...SUSHI, 'dohyo'), fugu: 2, level: 1, reviews: Array(20).fill(5), ...save });
     const [cellar, plan, fight, undertow, office] = await Promise.all([
-        import('../src/cellar'), import('../src/cellarPlan'), import('../src/fight'), import('../src/undertow'), import('../src/office'),
+        import('../src/cellar'), import('../src/ecs/cellarPlan'), import('../src/fight'), import('../src/undertow'), import('../src/office'),
     ]);
     const at = (point: { x: number; z: number }) => game.standing.set(point.x, cellar.CY, point.z);
 
@@ -28,9 +28,9 @@ const standable = (game: Awaited<ReturnType<typeof loadGame>>, cellar: typeof im
 
 const middle = (radius: { x0: number; x1: number; z0: number; z1: number }) => ({ x: (radius.x0 + radius.x1) / 2, z: (radius.z0 + radius.z1) / 2 });
 
-const doorAt = (plan: typeof import('../src/cellarPlan')) => ({ x: plan.CLUB_DOOR.x, z: (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2 });
-const front  = (plan: typeof import('../src/cellarPlan')) => ({ x: plan.STALLS.x + 0.25, z: doorAt(plan).z });
-const inside = (plan: typeof import('../src/cellarPlan')) => ({ x: plan.STALLS.x - 0.5, z: doorAt(plan).z });
+const doorAt = (plan: typeof import('../src/ecs/cellarPlan')) => ({ x: plan.CLUB_DOOR.x, z: (plan.CLUB_DOOR.z0 + plan.CLUB_DOOR.z1) / 2 });
+const front  = (plan: typeof import('../src/ecs/cellarPlan')) => ({ x: plan.STALLS.x + 0.25, z: doorAt(plan).z });
+const inside = (plan: typeof import('../src/ecs/cellarPlan')) => ({ x: plan.STALLS.x - 0.5, z: doorAt(plan).z });
 
 describe('the Undertow', () =>
 {
@@ -263,7 +263,7 @@ describe('the Undertow', () =>
     it("leaves no marking of the Family's pads up top, on the world over the cellar", async () =>
     {
         await loadGame({ tiles: bought(...MARKET, 'sushi') });
-        const [{ scene }, { BOOTH_PADS }, { CY }] = await Promise.all([import('../src/render'), import('../src/cellarPlan'), import('../src/cellar')]);
+        const [{ scene }, { BOOTH_PADS }, { CY }] = await Promise.all([import('../src/render'), import('../src/ecs/cellarPlan'), import('../src/cellar')]);
         const { Mesh, Vector3 }                   = await import('three');
 
         const shown = (object: import('three').Object3D) =>
