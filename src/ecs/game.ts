@@ -1,4 +1,6 @@
 // One game. It keeps its own order, so the browser and Node can't put it together differently.
+import { setUpBeach } from './beachPlan';
+import { blockCellar, swingFlap } from './cellarBoxes';
 import { runCasino } from './casino';
 import { sailIn } from './casinoBoat';
 import { workBelow } from './cellarHands';
@@ -176,6 +178,12 @@ function startTick(parts: Parts, { away, buying, drawing }: Turn, dt: number)
 function playPlayer(parts: Parts, input: Turn, dt: number)
 {
     const { player, places, obstacles } = parts;
+
+    if (places.level.down)
+    {
+        blockCellar(parts);
+    }
+
     movePlayer(player, { steer: input.steer(), surroundings: { places, obstacles } }, dt);
     workHands(parts, input, dt);
     buyUnderfoot(parts, input, dt);
@@ -190,6 +198,7 @@ function workCellar(parts: Parts, input: Turn, dt: number)
     }
 
     runCellar(parts.cellar, parts, dt);
+    swingFlap(parts, dt);
     input.drawing?.afterCellar(dt);
     workClub(parts, input, dt);
     moveLadder(parts, dt);
@@ -322,6 +331,7 @@ function passTheTime(parts: Parts, { upstairs, calm, drawing }: Turn, dt: number
         runCasino(parts.casino, dt);
         cryAtHome(parts.home, parts.player, dt);
         moveRally(parts, dt);
+        setUpBeach(parts);
     }
 
     drawing?.afterCasino(dt);

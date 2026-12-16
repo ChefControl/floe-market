@@ -3,7 +3,7 @@ import { Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, typ
 import { roadOn } from './backdrop';
 import { ROAD1_X, ROAD2_X, ROAD_HALF } from './ecs/marketPlan';
 import { at as atXZ, Build, quietly, seasonLayer } from './kit';
-import { HOUSE_PATH_Z, QUAY } from './layout';
+import { BEACH, HOUSE_PATH_Z, QUAY } from './layout';
 import { fenceLog, logSnow } from './props';
 import { bake, G, mat, mesh, scene, type Part } from './render';
 import { bush, pineTier, pineTrunk, road as roadProp } from './propsWorld';
@@ -376,8 +376,16 @@ function treeOK1(x: number, z: number)
     return z > -6.2;
 }
 
+// In the way on the beach, where the player walks.
+const onTheSand = (x: number, z: number) => x > BEACH.x0 - 0.5 && x < BEACH.x1 + 0.5 && z < BEACH.z1 + 0.5;
+
 function treeOK2(x: number, z: number)
 {
+    if (onTheSand(x, z))
+    {
+        return false;
+    }
+
     if (x > -8.8 && x < TREE_OK_X_THRESHOLD && z > -7.2 && z < 2)
     {
         return false;

@@ -1,4 +1,4 @@
-import { KORKI_PAD } from './ecs/upgradePlan';
+import { KORKI_PAD, KORKI_STATUE } from './ecs/upgradePlan';
 import {
     BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Group, Material, Mesh, MeshPhongMaterial, Shape, TorusGeometry,
 } from 'three';
@@ -9,16 +9,15 @@ import { player } from './player';
 import { bakeByMaterial } from './propsMachines';
 import { CAM_YAW, canvasTex, FONT, mat, mesh, rr, scene } from './render';
 import { d2xz, FY } from './util';
-import { simulation } from './simulation';
 
 const SHOCK_GROUP_COUNT = 7;
 const WHEEL_GROUP_COUNT = 5;
 
-export const STATUE = { x: -3.7, y: FY, z: 10.3, h: CAM_YAW - 0.35 };
+export const STATUE = { ...KORKI_STATUE.market, y: FY, h: CAM_YAW - 0.35 };
 
 export const KORKI = { y: FY, ...KORKI_PAD.market };
 
-export const GARDEN_SPOT = { statue: { x: -6.6, z: 18.7 }, pad: KORKI_PAD.garden };
+export const GARDEN_SPOT = { statue: KORKI_STATUE.garden, pad: KORKI_PAD.garden };
 
 // ---------- materials ----------
 const gold = new MeshPhongMaterial({ color: 0xC99A22, specular: 0xFFE8A0, shininess: 90, emissive: 0x140C00 });
@@ -292,24 +291,17 @@ document.getElementById('korkiClose')!.addEventListener('click', () =>
 
 export const korkiStatue = () => statue;
 
-function blockStatue()
-{
-    simulation.obstacles.boxes.statue = statue ? [{ x: STATUE.x, z: STATUE.z, hx: 1.25, hz: 0.8, stage: 2 }] : [];
-}
-
 export function moveKorki()
 {
     Object.assign(STATUE, GARDEN_SPOT.statue, { y: 0 });
     Object.assign(KORKI, GARDEN_SPOT.pad);
     pad.mesh.position.set(KORKI.x, KORKI.y + 0.01, KORKI.z);
     statue?.position.set(STATUE.x, STATUE.y, STATUE.z);
-    blockStatue();
 }
 
 export function enableKorki()
 {
     statue = buildStatue();
-    blockStatue();
     pad.mesh.visible = true;
 
     return statue;

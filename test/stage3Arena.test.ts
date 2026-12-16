@@ -1,3 +1,4 @@
+import { FLAP_REACH, isFlapOpen } from '../src/ecs/cellarBoxes';
 import { cellarRules } from './cellarRules';
 import { CELLAR_STAGE } from '../src/ecs/floorPlan';
 import { reviewMarket, takeIn } from '../src/ecs/takings';
@@ -419,20 +420,20 @@ describe('the swarm and the watch spot', SLOW, () =>
         }
 
         // a couple of steps away from it, it stays shut
-        point.set(BAR.x0 - cellar.FLAP_REACH.out - 0.3, cellar.CY, z);
+        point.set(BAR.x0 - FLAP_REACH.out - 0.3, cellar.CY, z);
         g.run(1);
-        expect(cellar.flapK()).toBe(0);
+        expect(g.simulation.cellar.flap).toBe(0);
         // but it opens for a player passing well out from it in the arena, so it's found
-        point.set(BAR.x0 - cellar.FLAP_REACH.out + 0.2, cellar.CY, FLAP.z0 - 0.5);
+        point.set(BAR.x0 - FLAP_REACH.out + 0.2, cellar.CY, FLAP.z0 - 0.5);
         g.run(0.5);
-        expect(cellar.flapOpen()).toBe(true);
+        expect(isFlapOpen(g.simulation.cellar)).toBe(true);
         point.set(BAR.x0 - 3, cellar.CY, z);
         g.run(1);
-        expect(cellar.flapK()).toBe(0);
+        expect(g.simulation.cellar.flap).toBe(0);
         // and not for one serving inside the square, at the soup bar's pad
         point.set(plan.BAR_PAD.x, cellar.CY, plan.BAR_PAD.z + plan.BAR_PAD.r * 0.9);
         g.run(1);
-        expect(cellar.flapK()).toBe(0);
+        expect(g.simulation.cellar.flap).toBe(0);
 
         point.set(BAR.x0 - 3, cellar.CY, z);
         g.run(1);
@@ -443,7 +444,7 @@ describe('the swarm and the watch spot', SLOW, () =>
             point.x += 0.05;
             g.run(1 / 60);
 
-            if (!cellar.flapOpen())
+            if (!isFlapOpen(g.simulation.cellar))
             {
                 expect(point.x).toBeLessThanOrEqual(edge + 1e-6);
 
@@ -468,11 +469,11 @@ describe('the swarm and the watch spot', SLOW, () =>
         // even open, it's never a way through for the fans or the crew; and it shuts once the player's away
         point.set(BAR.x0 + BAR.d / 2, cellar.CY, z);
         g.run(0.5);
-        expect(cellar.flapOpen()).toBe(true);
+        expect(isFlapOpen(g.simulation.cellar)).toBe(true);
         expect(cellar.cellarBoxes().some(([cx, cz, hx, hz]) => Math.abs(BAR.x0 + BAR.d / 2 - cx) < hx && Math.abs(z - cz) < hz)).toBe(true);
         point.set(BAR.x0 - 2, cellar.CY, 5);
         g.run(1);
-        expect(cellar.flapK()).toBe(0);
+        expect(g.simulation.cellar.flap).toBe(0);
     });
 
     it('a boss\'s crowd walks round the ring, the stands and the soup bar to its seats, never through them', async () =>

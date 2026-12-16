@@ -1,3 +1,4 @@
+import { BACK_STAND as BACK, VIP_Z, WEST_STAND as WEST } from './ecs/cellarFurniture';
 import { AdditiveBlending, BackSide, BoxGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
 import { DEN_BAR } from './ecs/cellarPlan';
 import { Build, K, quietly, rbox, shade, tube } from './kit';
@@ -482,9 +483,6 @@ function stand({ group, part, along, a0, a1, wall, out, from, tiers, gap }: { gr
     }
 }
 
-export const BACK = { a0: RING.x - 5.6, a1: RING.x + 5.6, wall: ARENA.z0 + 0.1 };
-export const WEST = { a0: RING.z - 3.7, a1: RING.z + 3.7, wall: ARENA.x0 + 0.1 };
-
 const seating = (base: Group | null) =>
 {
     stand({ group: base, part: 'base', along: 'x', a0: BACK.a0, a1: BACK.a1, wall: BACK.wall, out: 1, from: 0, tiers: 2, gap: 0.62 });
@@ -495,7 +493,6 @@ const seating = (base: Group | null) =>
 
 seating(null);
 later(() => seating(add(cellar, new Group())));
-export const VIP_Z = RING.z + RING_HALF + RING_FOOT + 0.7;
 later(() =>
 {
     const height = 0.4;

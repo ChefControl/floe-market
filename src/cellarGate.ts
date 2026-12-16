@@ -1,13 +1,14 @@
+import { KOMO, VIP_Z } from './ecs/cellarFurniture';
+import { simulation } from './simulation';
 import { BoxGeometry, BufferGeometry, CatmullRomCurve3, CylinderGeometry, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, TorusGeometry, TubeGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BAR, FLAP } from './ecs/cellarPlan';
 import { apart, dice } from './kit';
 import { ARENA, DOORS } from './layout';
 import { canvasTex, copyGeo, G, mat, mesh, MINCHO } from './render';
-import type { XZ } from './util';
-import { CELLAR_INDEX_LIMIT, CELLAR_PLACES_COUNT, CELLAR_SCALE_COUNT_2, CELLAR_STEP_COUNT_2, CY, FLAP_OPEN_FLAP_K_THRESHOLD, FRESCO_STEP_COUNT, LANTERN_PAPER, LANTERN_RED, NAME_STEP_COUNT, PUFFER_STEP_COUNT, RING, WOOD_DARK, WOOD_TOP_STEP_COUNT, WRAP_STEP_COUNT, add, box, cellar, compute, later, parts } from './cellarFloor';
+import { CELLAR_INDEX_LIMIT, CELLAR_PLACES_COUNT, CELLAR_SCALE_COUNT_2, CELLAR_STEP_COUNT_2, CY, FRESCO_STEP_COUNT, LANTERN_PAPER, LANTERN_RED, NAME_STEP_COUNT, PUFFER_STEP_COUNT, RING, WOOD_DARK, WOOD_TOP_STEP_COUNT, WRAP_STEP_COUNT, add, box, cellar, compute, later, parts } from './cellarFloor';
 import { FRAME_H } from './cellarWalls';
-import { GOZA, GOZA_EDGE, VIP_Z, places, sag, type Place } from './cellarStand';
+import { GOZA, GOZA_EDGE, places, sag, type Place } from './cellarStand';
 
 for (let i = 0; i < CELLAR_PLACES_COUNT; i++)
 {
@@ -435,28 +436,14 @@ later(() =>
     }
 });
 
-export const BAR_BOXES: [number, number, number, number][] = (() =>
-{
-    const { x0, x1, z0, d } = BAR;
-    const winner            = 0.22;
+export const barFrame           = apart(() => new Group(), dice(0xBA4F));
+export const moving: Object3D[] = [];
+const flap                      = { lid: null as Object3D | null, door: null as Object3D | null };
 
-    return [
-        [(x0 + x1) / 2, z0 + d / 2, (x1 - x0) / 2 + winner, d / 2 + winner],
-        [x0 + d / 2, (z0 + FLAP.z0) / 2, d / 2 + winner, (FLAP.z0 - z0) / 2 + winner],
-    ];
-})();
-export const FLAP_BOX: [number, number, number, number] = [BAR.x0 + BAR.d / 2, (FLAP.z0 + FLAP.z1) / 2, BAR.d / 2 + 0.22, (FLAP.z1 - FLAP.z0) / 2];
-export const barFrame                                   = apart(() => new Group(), dice(0xBA4F));
-export const moving: Object3D[]                         = [];
-const flap                                              = { k: 0, lid: null as Object3D | null, door: null as Object3D | null };
-export const FLAP_REACH                                 = { out: 1.6, in: 0.8, along: 0.8 };
-const atFlap                                            = (point: XZ) => point.x > FLAP_BOX[0] - BAR.d / 2 - FLAP_REACH.out && point.x < FLAP_BOX[0] + BAR.d / 2 + FLAP_REACH.in
-  && point.z > FLAP.z0 - FLAP_REACH.along && point.z < FLAP.z1 + 0.3;
-
-export function updBarFlap(dt: number, point: XZ | null)
+export function drawBarFlap()
 {
-    flap.k = point && atFlap(point) ? Math.min(1, flap.k + dt / 0.3) : Math.max(0, flap.k - dt / 0.45);
-    const entry = flap.k * flap.k * (3 - 2 * flap.k);
+    const { flap: open } = simulation.cellar;
+    const entry          = open * open * (3 - 2 * open);
 
     if (flap.lid)
     {
@@ -469,10 +456,6 @@ export function updBarFlap(dt: number, point: XZ | null)
     }
 }
 
-export const flapOpen = () => flap.k > FLAP_OPEN_FLAP_K_THRESHOLD;
-export const flapK    = () => flap.k;
-export const KOMO     = { x: ARENA.x1 - 0.35, z: -3.75 };
-export const lineRamp = { at: { x: ARENA.x1 - 0.4, z0: BAR.z0 - 2.25, foot: BAR.z0 - 1.75, z1: BAR.z0 + 0.15 }, up: false };
 later(() =>
 {
     // two wraps, each with its crest on the side facing the arena and the one facing the camera

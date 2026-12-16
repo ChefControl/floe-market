@@ -1,3 +1,6 @@
+import { SLOT_BANK as BANK } from './ecs/salonPlan';
+
+export { SLOT_BANK as BANK } from './ecs/salonPlan';
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { every } from './audio';
 import { cheer, gamePad, greeting, speaker, Stakes } from './casinoKit';
@@ -16,9 +19,8 @@ const SIGN_STEP_COUNT = 16;
 
 const AT = GAMES.slots;
 
-export const BANK = { x: AT.x, z: AT.z - 2.25, gap: 0.85 };
-const count       = REEL.length;
-const mod         = (x: number, model: number) => ((x % model) + model) % model;
+const count = REEL.length;
+const mod   = (x: number, model: number) => ((x % model) + model) % model;
 
 // ---------- the reels ----------
 const winner = 270;
@@ -362,7 +364,6 @@ const pad = gamePad({
 export function enableSlots()
 {
     bank = buildBank();
-    simulation.obstacles.boxes.slots = [{ x: BANK.x, z: BANK.z, hx: BANK.gap + 0.37 + 0.3, hz: 0.3 + 0.3 }];
     scene.add(bank.g);
     redraw();
     pad.enable();

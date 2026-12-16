@@ -278,7 +278,6 @@ const pad = gamePad({
 export function enableBlackjack()
 {
     blackjackFeltState.table = buildTable();
-    simulation.obstacles.boxes.blackjack = [{ x: TABLE.x, z: TABLE.z - 0.2, hx: 1.08 + 0.3, hz: 0.6 + 0.3 }];
     scene.add(blackjackFeltState.table.g);
     pad.enable();
 

@@ -1,7 +1,8 @@
+export { CRATES, CROCK, DONABE, POTS, SHELF, SHOWCASE, STEAMERS, TANSU } from './ecs/cellarFurniture';
 import { BackSide, BoxGeometry, BufferGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BINS, CHUTE, chuteY, LIFTS, STORES } from './ecs/cellarPlan';
-import { CRAFT, PREP } from './layout';
+import { PREP } from './layout';
 import { type CanvasTex, canvasTex, copyGeo, G, mat, mesh, MINCHO } from './render';
 import { CELLAR_SCALE_COUNT_4, CELLAR_STEP_COUNT, CELLAR_STEP_COUNT_3, CHALK_THRESHOLD_VALUE, CY, IRON, LIFT_H, LIFT_LOOP, SACKS, STRAW, WOOD, WOOD_DARK, add, box, cellar, later } from './cellarFloor';
 import { WALL, lantern } from './cellarWalls';
@@ -379,14 +380,6 @@ later(() =>
         }
     }
 });
-export const TANSU    = { x: CRAFT.x0 + 0.95, z: CRAFT.z0 + 0.25 };
-export const CRATES   = { x: 8.3, z: CRAFT.z0 + 0.42 };
-export const DONABE   = { x: 9.95, z: CRAFT.z0 + 0.4 };
-export const SHELF    = { x: CRAFT.x1 - 0.45, z: 9.75 };
-export const SHOWCASE = { x: 8.85, z: 10.05 };
-export const STEAMERS = { x: 7.7, z: CRAFT.z1 - 0.4 };
-export const POTS     = { x: 9.3, z: CRAFT.z1 - 0.4 };
-export const CROCK    = { x: CRAFT.x0 + 0.4, z: CRAFT.z1 - 0.3 };
 
 export function pictures(geo: BufferGeometry, map: CanvasTex['tex'], at: Matrix4[])
 {

@@ -1,3 +1,4 @@
+import { DRUMS as DRUM_SPOTS } from './ecs/cellarFurniture';
 import { AdditiveBlending, BufferGeometry, Color, ConeGeometry, CylinderGeometry, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, PointLight, type Side as Facing, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BENCH, DEN_BAR, DESKS, HEARTH, TEPPO } from './ecs/cellarPlan';
@@ -289,7 +290,7 @@ later(() =>
     beam.renderOrder = 2;
 });
 // ---------- the drummers' drums (the Underground Arena's) ----------
-export const DRUMS = [compute(-9.9, CY, RING.z - 2.6), compute(-9.9, CY, RING.z + 2.6)];
+export const DRUMS = DRUM_SPOTS.map(({ x, z }) => compute(x, CY, z));
 later(() =>
 {
     for (const at of DRUMS)
@@ -314,8 +315,6 @@ export function showVenue(time: number)
     parts.tier.visible = parts.drums.visible = time >= 2;
     parts.vip.visible = time >= SHOW_VENUE_TIME_LIMIT;
 }
-
-export const stallTape = { up: true };
 
 export function showDen(on = true)
 {

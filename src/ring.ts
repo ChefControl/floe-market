@@ -1,4 +1,4 @@
-import { CY, parts, showDen, showGrowRoom, showVenue, updBarFlap } from './cellar';
+import { CY, parts, showDen, showGrowRoom, showVenue, drawBarFlap } from './cellar';
 import { updPiles } from './chipPiles';
 import { BAR, GONG } from './ecs/cellarPlan';
 import { openRing, updDohyo } from './dohyo';
@@ -213,7 +213,7 @@ export function drawRing(dt: number)
     else if (scene)
     {
         updRingKitchen(dt);
-        updBarFlap(dt, null);
+        drawBarFlap();
         updDohyo(dt);
         updSwarm(dt);
     }
@@ -242,7 +242,7 @@ function drawFight(dt: number)
         updRingKitchen(dt);
     }
 
-    updBarFlap(dt, level.down ? player.g.position : null);
+    drawBarFlap();
 
     if (!headless.on)
     {

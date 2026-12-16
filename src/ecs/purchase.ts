@@ -1,4 +1,5 @@
 // Buying: paying for what lies underfoot or stands on a menu, and what each upgrade does to the game.
+import { blackjackBoxes, harborBoxes, rouletteBoxes, salonBoxes, slotBoxes } from './salonPlan';
 import { moor, setSail } from './casinoBoat';
 import type { Cellar } from './cellar';
 import { hire } from './cellarCrew';
@@ -16,8 +17,8 @@ import { hirePorter } from './porter';
 import { givePresent, isOnTile } from './presents';
 import { gardenBoxes, MORE_SEATS, seatAtBar, seatsInRow } from './restaurantPlan';
 import { hireRunner } from './runners';
-import { buyIntoRing, buyOutFugu, openRestaurant } from './stageChange';
-import type { UnlockId } from './upgradePlan';
+import { buyIntoRing, buyOutFugu, openRestaurant, standKorki } from './stageChange';
+import { KORKI_STATUE, type UnlockId } from './upgradePlan';
 import { standOnTile, isLocked, isModOffered, isModOpen, isOffered, lookForSale, matchCellar, type Upgrade } from './upgrades';
 import { hireWaiter } from './waiters';
 
@@ -27,7 +28,7 @@ const IN_BOOTS    = 5.8;
 // Loading a save gives them what they had, without the shows and the gifts that come with buying it.
 interface How { silent: boolean }
 
-// What an upgrade changes, apart from Korki's, which hasn't moved here yet.
+// What an upgrade changes.
 const EFFECTS: Partial<Record<UnlockId, (parts: Parts, how: How) => void>> = {
     pack: ({ hands }) =>
     {
@@ -69,19 +70,23 @@ const EFFECTS: Partial<Record<UnlockId, (parts: Parts, how: How) => void>> = {
         parts.restaurant.premium = true;
         setPrices(parts);
     },
-    roulette: ({ casino }, { silent }) =>
+    roulette: ({ casino, obstacles: { boxes } }, { silent }) =>
     {
+        Object.assign(boxes, { roulette: rouletteBoxes(), salon: salonBoxes(), harbor: harborBoxes() });
         (silent ? moor : setSail)(casino);
         casino.roulette.seat.open = true;
     },
-    blackjack: ({ casino }) =>
+    blackjack: ({ casino, obstacles: { boxes } }) =>
     {
+        boxes.blackjack = blackjackBoxes();
         casino.blackjack.seat.open = true;
     },
-    slots: ({ casino }) =>
+    slots: ({ casino, obstacles: { boxes } }) =>
     {
+        boxes.slots = slotBoxes();
         casino.slots.seat.open = true;
     },
+    korki:     ({ obstacles, places: { stage } }) => standKorki(obstacles, stage.n === 1 ? KORKI_STATUE.market : KORKI_STATUE.garden),
     dohyo:     buyIntoRing,
     buyout:    buyOutFugu,
     washer:    hireBelow('washer'),
@@ -231,7 +236,7 @@ export function payUnderfoot(parts: Parts, buying: () => boolean, dt: number)
 
     if (presents.under)
     {
-        payFor(parts, { price: presents.tile, paidOff: () => givePresent(presents) }, dt);
+        payFor(parts, { price: presents.tile, paidOff: () => givePresent(parts) }, dt);
     }
     else if (under && canPay(under) && buying())
     {

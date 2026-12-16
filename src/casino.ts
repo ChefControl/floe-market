@@ -1,3 +1,4 @@
+import { QUAY_CRATES as CRATES, TICKET_BOOTH as BOOTH } from './ecs/salonPlan';
 import {
     BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
     MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2,
@@ -7,7 +8,7 @@ import { updTweens } from './casinoKit';
 import { buildRestroom, updRestroom } from './casinoRestroom';
 import { buildShame, updShame } from './wallOfShame';
 import { course } from './course';
-import { buildSalon, carpet, JACK, oblong, salonBoxes, slab, strut, updSalon } from './casinoSalon';
+import { buildSalon, carpet, JACK, oblong, slab, strut, updSalon } from './casinoSalon';
 import { SAIL } from './ecs/casinoBoat';
 import { casinoBoat, DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
 import { headless } from './headless';
@@ -67,8 +68,6 @@ const LAMPS_X = [-10.6, -16.4, -22.2];
 
 const BOLLARDS_X = Array.from({ length: 6 }, (_, i) => QUAY.x0 + 1.0 + i * 2.8)
     .filter(x => Math.abs(x - (SHIP.x + DECKS.gangway)) > 1.0);
-const BOOTH  = { x: -12.6, z: -4.35, w: 1.3, d: 0.9 };
-const CRATES = { x: -23.3, z: -4.45, w: 1.9, d: 1.0 };
 
 function buildQuay()
 {
@@ -546,8 +545,6 @@ export function enableCasino({ silent = false }: { silent?: boolean } = {}): Obj
     const roulette = enableRoulette();
     gangway = buildGangway();
     ship = buildShip();
-    simulation.obstacles.boxes.salon = salonBoxes();
-    simulation.obstacles.boxes.harbor = [BOOTH, CRATES].map(({ x, z, w, d }) => ({ x, z, hx: w / 2 + 0.3, hz: d / 2 + 0.3 }));
     pieces = [quay, gangway.g, ship.g];
 
     if (silent)

@@ -1,4 +1,5 @@
 // One game into a save, and back out of it. Both the browser and Node restore a game this way.
+import { leavePresents } from './presents';
 import { BOSSES, CHIP, PRACTICE } from './cellarNumbers';
 import { nextBoss, owePractice, setFight, type Cellar } from './cellar';
 import { fightFrom, saveFight } from './cellarSave';
@@ -104,12 +105,13 @@ export function restore(parts: Parts, saved: SaveData)
     loadLessons(parts, saved.learnt);
 }
 
-function restoreProgress({ wallet, season, presents, reviews, offer, places }: Parts, saved: SaveData)
+function restoreProgress(parts: Parts, saved: SaveData)
 {
+    const { wallet, season, presents, reviews, offer, places } = parts;
     wallet.money = saved.money;
     wallet.best = saved.best;
     setSeason(season, { index: saved.season, time: saved.seasonT, silent: true });
-    presents.given = saved.presents;
+    leavePresents(parts, saved.presents);
     presents.tile.paid = saved.presentPaid;
     saved.reviews.forEach(stars => addReview(reviews, stars));
     loadAnswer(offer, saved.fugu);

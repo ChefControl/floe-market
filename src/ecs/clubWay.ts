@@ -28,6 +28,8 @@ const CLOSING  = 2.5;
 const PASSABLE = 0.6;
 
 // The doorman's scene, in seconds: they step into the stall, he opens up, and they're let go.
+export const TORN_AT = 0.4;
+
 const STEP_IN = 0.8;
 const OPEN_UP = 6.7;
 const LET_GO  = 9.3;
@@ -77,6 +79,8 @@ export interface ClubParts {
     show:    StageShow;
 }
 
+// Out of order, till the password's been given: the tape's torn down a moment into the doorman's scene.
+export const isTapeUp  = ({ clubWay: { scene }, cellar }: Pick<ClubParts, 'clubWay' | 'cellar'>) => !cellar.fight.den.way && !(scene?.kind === 'door' && scene.t >= TORN_AT);
 export const isShut    = ({ open }: ClubWay) => open < PASSABLE;
 export const isInScene = ({ scene, meeting }: ClubWay) => !!scene || !!meeting;
 

@@ -55,6 +55,8 @@ export interface Cellar {
     forecasts: Map<string, { t: number; beaten: number; forecast: Forecast }>;
     // Played on a copy, to see how a fight would go. Nothing in it is paid, and no boss is beaten.
     rehearsal: boolean;
+    // How far up the soup bar's flap is, 0 to 1.
+    flap:      number;
     // How the last fight went, while they have it up to read.
     result:    ResultCard | null;
     watch:     CellarWatch;
@@ -63,7 +65,7 @@ export interface Cellar {
 export const newCellar = ({ mods, places, player, hands, wallet }: Pick<Cellar, 'mods' | 'places' | 'player' | 'hands' | 'wallet'>): Cellar => ({
     mods, places, player, hands, wallet, fight:     blank(), doing:     'working', made:      0,
     counts:    { poured: 0, sold: 0, slid: 0, shows: 0, scooped: { bar: 0, mama: 0 } },
-    upstairs:  { rate: null, owed: 0 }, forecasts: new Map(), rehearsal: false, result:    null, watch:     {},
+    upstairs:  { rate: null, owed: 0 }, forecasts: new Map(), rehearsal: false, flap:      0, result:    null, watch:     {},
 });
 
 export const rehearsalOf = (cellar: Cellar): Cellar => ({
