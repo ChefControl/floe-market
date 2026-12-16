@@ -1,6 +1,7 @@
-import { BENCH_PAD, BIN_PADS, BOOTH_PADS, COUNTER_PAD, DRINK_PAD, machinePad, POT_PAD, BAR_PAD, CHIP_SPOT, CLUB_DOOR, POT, STALL } from '../../src/ecs/cellarPlan';
+import { BENCH_PAD, BIN_PADS, BOOTH_PADS, COUNTER_PAD, DRINK_PAD, machinePad, POT_PAD, BAR_PAD, CHIP_SPOT, CLUB_DOOR, POT, STALL, GUS } from '../../src/ecs/cellarPlan';
 import { CELLAR_Y, HATCH_AT, OFFICE_ROOM } from '../../src/ecs/floorPlan';
 import { bought, FLOE_SUSHI, MARKET } from '../helpers';
+import { CELLAR_SCENARIOS } from './cellarScenarios';
 import { AT_CASH, AT_COUNTER, AT_PILE, ON_PAD, type Act, type Place, type Scenario, type Stop } from './scenarios';
 
 // About as many ticks as go by in a second.
@@ -99,5 +100,49 @@ export const SCENE_SCENARIOS: Record<string, Scenario> = {
         ].map(below),
         ticks:      165 * SECOND,
         withScenes: true,
+    },
+};
+
+// Played with and without graphics too, for what the others never do. They aren't recorded.
+export const MORE_SCENES: Record<string, Scenario> = {
+    'telling Mr Fugu not now': {
+        save:       { money: 5000, tiles: bought(...RESTAURANT), reviews: Array(20).fill(4.6), learnt: [] },
+        stops:      [BY_HATCH],
+        ticks:      30 * SECOND,
+        standStill: true,
+        withScenes: true,
+        acts:       [...taps('z', { from: 1, to: 25, every: 11 }), ...clicks(ANSWER(2), { from: 4, to: 12, every: 31 })],
+    },
+    'shopping in the market, and a new look': {
+        save:       { money: 5000, tiles: bought('pack', 'turret') },
+        stops:      [UPGRADE_SQUARE, ON_PAD],
+        ticks:      12 * SECOND,
+        standStill: true,
+        acts:       [
+            ...clicks('#shop [data-mod="fillets"]', { from: 1, to: 3, every: 40 }), ...clicks('#gear', { from: 7, to: 8, every: 40 }), ...clicks('#lookOpen', { from: 8, to: 9, every: 40 }),
+            ...clicks('#lookDone', { from: 10, to: 11, every: 40 }),
+        ],
+    },
+    'shopping in the cellar, and a drink for Gus': {
+        save:       { money: 900_000, tiles: bought(...RESTAURANT, 'dohyo'), fugu: 2, level: 1, ring: { beaten: 2, tier: 2, sparred: true, den: { book: true, way: true, door: true } } },
+        stops:      [below(BENCH_PAD), below({ x: GUS.x, z: GUS.z + 0.8 })],
+        ticks:      12 * SECOND,
+        standStill: true,
+        acts:       [...clicks('#shop [data-key="tile:rack"]', { from: 1, to: 2, every: 40 }), ...clicks('#shop .buy', { from: 2, to: 5, every: 40 }), ...taps('e', { from: 7, to: 9, every: 20, held: 4 }), ...clicks('#buyGus', { from: 9, to: 11, every: 40 })],
+    },
+    'seasoning and stirring a pot left half done': {
+        save: {
+            money: 5000, tiles: bought(...RESTAURANT, 'dohyo'), fugu:  2, level: 1,
+            ring:  { beaten: 1, tier: 1, sparred: true, hires: CREW, pantry: { rice: 24, fish: 24, mush: 24 }, show: { step: 2, got: [[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [], []], lines: [] } },
+        },
+        stops:      [below(POT_PAD)],
+        ticks:      45 * SECOND,
+        standStill: true,
+        withScenes: true,
+        acts:       [...clicks('#cook', { from: 1, to: 2, every: 40 }), ...clicks('#showGo', { from: 3, to: 4, every: 40 }), ...taps(' ', { from: 5, to: 16, every: 90, held: 50 }), ...taps(' ', { from: 18, to: 44, every: 8 })],
+    },
+    'a fight whose card is tapped away': {
+        ...CELLAR_SCENARIOS['a fight won and finished by hand'],
+        acts: [...CELLAR_SCENARIOS['a fight won and finished by hand'].acts!, ...clicks('#fightCard', { from: 30, to: 88, every: 20 })],
     },
 };
