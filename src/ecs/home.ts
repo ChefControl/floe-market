@@ -7,14 +7,21 @@ export const HER_DOOR = { x: 26.4, z: HOUSE_PATH_Z };
 
 const TURN = 3;
 
-export interface Home { isCrying: boolean }
+// Seconds it takes to come down hard, and to stop.
+const RAIN_IN  = 2.5;
+const RAIN_OUT = 3;
 
-export const newHome = (): Home => ({ isCrying: false });
+// `rain` is how hard it's raining, 0 to 1.
+export interface Home { isCrying: boolean; rain: number }
+
+export const newHome = (): Home => ({ isCrying: false, rain: 0 });
 
 // Standing still there, they turn to face her window.
 export function cryAtHome(home: Home, player: Player, dt: number)
 {
     home.isCrying = (player.x - RAIN_PAD.x) ** 2 + (player.z - RAIN_PAD.z) ** 2 < RAIN_PAD.r ** 2;
+
+    home.rain = home.isCrying ? Math.min(1, home.rain + dt / RAIN_IN) : Math.max(0, home.rain - dt / RAIN_OUT);
 
     if (home.isCrying && !player.moving)
     {

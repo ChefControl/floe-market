@@ -24,7 +24,8 @@ function run(seconds: number, { calm = false } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { ...IDLE, calm });
+        game.offer.isPlaying = calm;
+        game.tick(TICK, IDLE);
     }
 }
 

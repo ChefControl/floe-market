@@ -4,6 +4,7 @@ import type { Ing } from './cellarPlan';
 import { canCook, inPot, isPracticeDue, machineKind, nextBoss, type Cellar } from './cellar';
 import { sellBowls } from './cellarKitchen';
 import { takeIn } from './chips';
+import { dealResult } from './resultCard';
 import { freshBout, syncMachines, type Fight, type Finish, type Rush } from './fightRecord';
 
 export const FIX = { caught: [0.05, 0.15, 0.3, 0.5, 0.7], scandal: [1, 1, 2, 2, 3] };
@@ -213,6 +214,7 @@ function settle(cellar: Cellar, rush: Rush)
         winFight(cellar, fight, rush);
     }
 
+    dealResult(cellar, rush);
     watch.rushEnd?.(rush);
 }
 

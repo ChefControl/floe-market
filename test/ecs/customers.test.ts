@@ -35,7 +35,8 @@ function run(seconds: number, { calm = false, player = AT_HOME }: { calm?: boole
             Object.assign(game.player, player);
         }
 
-        game.tick(TICK, { ...IDLE, calm });
+        game.offer.isPlaying = calm;
+        game.tick(TICK, IDLE);
     }
 }
 

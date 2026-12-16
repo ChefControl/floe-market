@@ -34,7 +34,7 @@ function run(seconds: number, { isBuying = false } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { ...IDLE, upstairs: !game.places.level.down, away: game.places.level.down, calm: !!game.gong.coin, buying: () => isBuying });
+        game.tick(TICK, { ...IDLE, buying: () => isBuying });
     }
 }
 

@@ -1,4 +1,3 @@
-import { seeLesson } from './ecs/lessons';
 import { player } from './player';
 import { onScreen } from './pointers';
 import { simulation } from './simulation';
@@ -15,13 +14,15 @@ let factor              = 0;
 let time2               = 0;
 let drawn: Shown | null = null;
 let said                = '';
-const still             = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const goalEl            = document.getElementById('goal')!;
-const goalIc            = document.getElementById('goalIc')!;
-const goalName          = document.getElementById('goalName')!;
-const goalN             = document.getElementById('goalN')!;
-const goalBar           = document.getElementById('goalBar')!;
-let goalShown           = '';
+// Whether the bubble was drawn over its spot, and not at the edge of the screen.
+let seen       = false;
+const still    = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const goalEl   = document.getElementById('goal')!;
+const goalIc   = document.getElementById('goalIc')!;
+const goalName = document.getElementById('goalName')!;
+const goalN    = document.getElementById('goalN')!;
+const goalBar  = document.getElementById('goalBar')!;
+let goalShown  = '';
 
 // The goal by the cash: what's being saved up for, how much so far, and a bar filling up; gold once it's there.
 function drawGoal()
@@ -55,9 +56,12 @@ function drawGoal()
 const PANELS  = ['gong', 'eddie', 'monte', 'loans', 'coin', 'fightCard', 'show', 'way', 'meet'].map(id => document.getElementById(id));
 const panelUp = () => PANELS.some(element => element && !element.hidden);
 
+export const seesLesson = () => seen;
+
 export function drawTutorial(dt: number)
 {
     drawGoal();
+    seen = false;
     const now2 = lesson.now;
     const spot = now2?.step.at(simulation, simulation.lessons.progress);
 
@@ -135,10 +139,7 @@ export function drawTutorial(dt: number)
 
             const object = onScreen({ x: destination.x, y: destination.y + tip + 1.1, z: destination.z });
 
-            if (object.inView)
-            {
-                seeLesson(simulation.lessons, simulation.player, dt);
-            }
+            seen = object.inView;
 
             return { pop, object };
 

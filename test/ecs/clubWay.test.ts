@@ -4,7 +4,7 @@ import { setFight } from '../../src/ecs/cellar';
 import { BOOTH_PADS, CLUB_DOOR, DESK_PAD, LADDER_FOOT, STALL, type Booth } from '../../src/ecs/cellarPlan';
 import { fightFrom, saveFight } from '../../src/ecs/cellarSave';
 import { endMeeting, isInScene, isShut, resetClubWay, takeBook } from '../../src/ecs/clubWay';
-import { blank } from '../../src/ecs/fightRecord';
+import { blank, type Rush } from '../../src/ecs/fightRecord';
 import { createGame, type Game } from '../../src/ecs/game';
 import { IDLE } from './idle';
 
@@ -43,7 +43,7 @@ function run(seconds: number)
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
     {
-        game.tick(TICK, { ...IDLE, upstairs: false, away: true });
+        game.tick(TICK, IDLE);
     }
 }
 
@@ -130,9 +130,10 @@ describe('the way into the Undertow', () =>
     it('is not started while they have a card up to read', () =>
     {
         Object.assign(game.player, DESK_PAD);
-        game.tick(TICK, { ...IDLE, upstairs: false, away: true, reading: () => true });
+        game.cellar.result = { rush: {} as Rush, waits: 0, left: 10 };
+        run(9);
         expect(told).toEqual([]);
-        run(0.1);
+        run(1.5);
         expect(told).toEqual(['fugu']);
     });
 

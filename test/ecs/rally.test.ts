@@ -124,11 +124,9 @@ describe('a rally', () =>
         setSeason(game.season, { index: AUTUMN });
         hitBack(2);
         expect(game.rally.n).toBe(4);
-        let isTalking = true;
-        game.rally.isTalking = () => isTalking;
         runUntil(() => game.rally.state === 'idle');
         expect(isHeOut(game)).toBe(true);
-        isTalking = false;
+        run(5);
         expect(isHeOut(game)).toBe(false);
     });
 });
@@ -155,7 +153,8 @@ describe('the seasons', () =>
     it('stand still while a scene is playing', () =>
     {
         const { t: before } = game.season;
-        run(2, { calm: true });
+        game.offer.isPlaying = true;
+        run(2);
         expect(game.season.t).toBe(before);
     });
 });

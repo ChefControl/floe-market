@@ -94,15 +94,6 @@ export const BUYOUT                                           = 7000;
 export const BOUT                                             = { prep: 20, sit: 5, fight: 15, pay: 7 };
 export const LANDS                                            = 2.3;
 
-// Seconds into each winning finisher that he's hit, by who's beaten: the slam is timed to it, and so is the drawing.
-export const HITS: Record<Monster | 'partner', { tight: number; grand: number; epic: number }> = {
-    octopus: { tight: 1.892, grand: 2.085, epic: 5.505 },
-    crab:    { tight: 1.83, grand: 2.73, epic: 5.397 },
-    catfish: { tight: 1.733, grand: 1.96, epic: 4.23 },
-    shark:   { tight: 2.91, grand: 2.95, epic: 5.433 },
-    puffer:  { tight: 2.07, grand: 3.093, epic: 4.117 },
-    partner: { tight: 2.688, grand: 2.379, epic: 5.463 },
-};
 // How much faster a local fight's result plays out after the fall, while a boss called in by the gong waits on it.
 export const HURRY           = 1.6;
 export const FINISHER_PAY    = 8.5;

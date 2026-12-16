@@ -72,7 +72,7 @@ describe('a save, in the simulation alone', () =>
 
         for (let i = 0; i < PLAYED; i++)
         {
-            game.tick(TICK, { ...IDLE, upstairs: !game.places.level.down, away: game.places.level.down });
+            game.tick(TICK, IDLE);
         }
 
         expect(Number.isFinite(game.wallet.money)).toBe(true);

@@ -29,7 +29,7 @@ function tick(ticks = 1)
 {
     for (let i = 0; i < ticks; i++)
     {
-        game.tick(TICK, { ...IDLE, upstairs: false, away: true });
+        game.tick(TICK, IDLE);
     }
 }
 

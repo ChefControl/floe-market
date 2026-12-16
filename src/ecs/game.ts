@@ -7,11 +7,12 @@ import { runChampagne } from './champagne';
 import { scoopChips } from './chips';
 import { shortenSteps } from './closeness';
 import { runClubTables } from './clubTables';
-import { callForBook, meetHosts, runClubWay } from './clubWay';
+import { callForBook, isInScene, meetHosts, runClubWay } from './clubWay';
 import { runCooking } from './cooking';
 import { runTrade } from './customers';
 import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
+import { ringRate } from './finish';
 import { moveFlights, type Goods } from './goods';
 import { moveKnocked, runCoin } from './gong';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
@@ -26,10 +27,12 @@ import { moveRally, settleRally } from './rally';
 import { runSeasons } from './season';
 import { startSlicing } from './kitchen';
 import { runOffer } from './offer';
+import { isBelow, isHeldUp } from './pauses';
 import { movePlayer } from './player';
 import { movePorter } from './porter';
 import { lookUnderfoot, payUnderfoot } from './purchase';
 import { runRestaurant } from './restaurant';
+import { showResult } from './resultCard';
 import { runRestroom } from './restroom';
 import { moveRunners } from './runners';
 import { moveShow } from './stageChange';
@@ -64,24 +67,28 @@ export interface DrawingSteps {
     afterOffer:     Step;
 }
 
+// What only the player, or their screen, can say.
 export interface TickInput {
     // Which way the player is pressed to go, asked for when their turn comes.
-    steer:     () => Spot | null;
-    // Whether the market is played out: not while the player is down in the cellar.
-    upstairs:  boolean;
-    // In the cellar with no show on: the market earns what it usually does.
-    away:      boolean;
-    // A scene is playing. Nobody works, and nobody new comes.
-    calm:      boolean;
+    steer:          () => Spot | null;
     // Whether they're holding Buy, asked for when it's time to pay.
-    buying:    () => boolean;
-    // Whether they prefer less motion, asked for while a stage changes.
-    hurry:     () => boolean;
-    // Whether the player has a card up to read, asked when somebody in the cellar wants them.
-    reading:   () => boolean;
-    // Whether nothing else has the player's attention, asked when somebody wants a word with them.
-    listening: () => boolean;
-    drawing?:  DrawingSteps;
+    buying:         () => boolean;
+    // Whether they prefer less motion, asked for while something grand plays.
+    hurry:          () => boolean;
+    // Whether the lesson is where they can see it.
+    sees:           () => boolean;
+    // Whether nothing is open in front of them, asked when somebody wants a word with them.
+    listening:      () => boolean;
+    // To measure the cellar alone.
+    withoutMarket?: boolean;
+    drawing?:       DrawingSteps;
+}
+
+interface Turn extends TickInput {
+    // Whether the market is played out: not while the player is down in the cellar.
+    upstairs: boolean;
+    away:     boolean;
+    calm:     boolean;
 }
 
 export interface Game extends Parts {
@@ -103,7 +110,8 @@ function tick(parts: Parts, input: TickInput, dt: number)
     }
     else
     {
-        playGame(parts, input, dt);
+        const away = isBelow(parts);
+        playGame(parts, { ...input, away, upstairs: !away && !input.withoutMarket, calm: isHeldUp(parts) }, dt);
     }
 }
 
@@ -115,7 +123,7 @@ function playShow({ cooking }: Parts, { drawing }: TickInput, dt: number)
     drawing?.afterCooking(dt);
 }
 
-function playGame(parts: Parts, input: TickInput, dt: number)
+function playGame(parts: Parts, input: Turn, dt: number)
 {
     const { trade, upgrades }         = parts;
     const { upstairs, calm, drawing } = input;
@@ -139,7 +147,7 @@ function playGame(parts: Parts, input: TickInput, dt: number)
 }
 
 // The stage changing, the lessons, and Mr. Fugu with his offer.
-function playScenes(parts: Parts, input: TickInput, dt: number)
+function playScenes(parts: Parts, input: Turn, dt: number)
 {
     const { calm, drawing } = input;
     moveShow(parts, input.hurry, dt);
@@ -147,7 +155,7 @@ function playScenes(parts: Parts, input: TickInput, dt: number)
 
     if (!calm)
     {
-        runLessons(parts, input.reading);
+        runLessons(parts, input.sees, dt);
     }
 
     drawing?.afterLessons(dt);
@@ -155,7 +163,7 @@ function playScenes(parts: Parts, input: TickInput, dt: number)
     drawing?.afterOffer(dt);
 }
 
-function startTick(parts: Parts, { away, buying, drawing }: TickInput, dt: number)
+function startTick(parts: Parts, { away, buying, drawing }: Turn, dt: number)
 {
     const { clock, hands, takings, places, wallet } = parts;
     clock.time += dt;
@@ -165,7 +173,7 @@ function startTick(parts: Parts, { away, buying, drawing }: TickInput, dt: numbe
     drawing?.beforePlayer(dt);
 }
 
-function playPlayer(parts: Parts, input: TickInput, dt: number)
+function playPlayer(parts: Parts, input: Turn, dt: number)
 {
     const { player, places, obstacles } = parts;
     movePlayer(player, { steer: input.steer(), surroundings: { places, obstacles } }, dt);
@@ -174,7 +182,7 @@ function playPlayer(parts: Parts, input: TickInput, dt: number)
     input.drawing?.afterHands(dt);
 }
 
-function workCellar(parts: Parts, input: TickInput, dt: number)
+function workCellar(parts: Parts, input: Turn, dt: number)
 {
     if (input.calm)
     {
@@ -187,31 +195,37 @@ function workCellar(parts: Parts, input: TickInput, dt: number)
     moveLadder(parts, dt);
 }
 
-function workClub(parts: Parts, { reading, drawing }: TickInput, dt: number)
+function workClub(parts: Parts, { drawing }: Turn, dt: number)
 {
     const { clubWay, club, casino, cellar, places } = parts;
     const isOn                                      = places.stage.n === CELLAR_STAGE && cellar.doing !== 'resting';
+    const isInTheClub                               = isInScene(clubWay);
 
     if (isOn && !clubWay.scene)
     {
         shortenSteps(parts, dt);
-        callForBook(parts, reading);
+        callForBook(parts);
         runClubTables(club, { visit: casino.visits.n, sitsOut: !!clubWay.meeting }, dt);
-        meetHosts(parts, reading);
+        meetHosts(parts);
     }
 
     drawing?.afterTables(dt);
 
     if (isOn)
     {
-        runClubWay(parts, reading, dt);
+        runClubWay(parts, dt);
+    }
+
+    if (places.stage.n === CELLAR_STAGE && !isInTheClub)
+    {
+        showResult(cellar, dt * ringRate(cellar.fight), dt);
     }
 
     drawing?.afterClub(dt);
     moveKnocked(parts, dt);
 }
 
-function landGoods({ air, restaurant, hands, wallet, season }: Parts, { calm, drawing }: TickInput, dt: number)
+function landGoods({ air, restaurant, hands, wallet, season }: Parts, { calm, drawing }: Turn, dt: number)
 {
     const landed = moveFlights(air, dt);
     startSlicing(restaurant);
@@ -226,14 +240,14 @@ function landGoods({ air, restaurant, hands, wallet, season }: Parts, { calm, dr
     drawing?.afterSeasons(dt);
 }
 
-function buyUnderfoot(parts: Parts, { buying, drawing }: TickInput, dt: number)
+function buyUnderfoot(parts: Parts, { buying, drawing }: Turn, dt: number)
 {
     lookUnderfoot(parts);
     drawing?.beforePaying(dt);
     payUnderfoot(parts, buying, dt);
 }
 
-function workCrew({ crew, farm, restaurant }: Parts, { upstairs, calm }: TickInput, dt: number)
+function workCrew({ crew, farm, restaurant }: Parts, { upstairs, calm }: Turn, dt: number)
 {
     if (upstairs && !calm)
     {
@@ -259,7 +273,7 @@ function workFarm(farm: Farm, dt: number)
     }
 }
 
-function workFishing(parts: Parts, input: TickInput, dt: number)
+function workFishing(parts: Parts, input: Turn, dt: number)
 {
     const { fishing, clock, places }               = parts;
     const { upstairs, away, calm, steer, drawing } = input;
@@ -293,13 +307,13 @@ function workFishing(parts: Parts, input: TickInput, dt: number)
 }
 
 // At once for who'd rather have less motion, or when the stage changes round it.
-function bringBoatIn({ casino, show }: Parts, { hurry }: TickInput, dt: number)
+function bringBoatIn({ casino, show }: Parts, { hurry }: Turn, dt: number)
 {
     sailIn(casino, hurry() || isChanging(show) ? Infinity : dt);
 }
 
 // The casino, her house and the beach.
-function passTheTime(parts: Parts, { upstairs, calm, drawing }: TickInput, dt: number)
+function passTheTime(parts: Parts, { upstairs, calm, drawing }: Turn, dt: number)
 {
     const isOn = upstairs && !calm;
 
@@ -319,7 +333,7 @@ function passTheTime(parts: Parts, { upstairs, calm, drawing }: TickInput, dt: n
     }
 }
 
-function workHands(parts: Parts, { drawing }: TickInput, dt: number)
+function workHands(parts: Parts, { drawing }: Turn, dt: number)
 {
     const { places, player, tills, wallet, hands, fishing, cellar } = parts;
     const { down }                                                  = places.level;

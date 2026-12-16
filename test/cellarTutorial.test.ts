@@ -74,9 +74,9 @@ describe("the cellar's tutorial", () =>
         expect(now()).toBe('arrive');
         // then a few seconds' grace to find their feet
         at({ x: plan.BIN_PADS.rice.x - 2, z: plan.BIN_PADS.rice.z });
-        wait(6);
+        wait(5);
         expect(now()).toBe('arrive');
-        wait(1.5);
+        wait(2);
         // then the dumbwaiter, and the arrow's down on the cellar's floor
         expect(now()).toBe('bins');
         draw();
@@ -163,9 +163,9 @@ describe("the cellar's tutorial", () =>
         draw();
         expect(said()).toBe('Fans eat, then cheer your wrestler / 💪 up top counts them');
         expect(elementById('power').classList.contains('teach')).toBe(true);
-        wait(6);
+        wait(5);
         expect(now()).toBe('fed');
-        wait(1.5);
+        wait(2);
         expect(elementById('power').classList.contains('teach')).toBe(false);
 
         g.runUntil(() => F().piles.bar > 0, 30);

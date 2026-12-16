@@ -1,8 +1,9 @@
 // The finish of a won fight, played by hand: push, then slam while the ring slows down for it.
-import { bossOf, BOUT, FINISH, HITS, LANDS, SLAM } from './cellarNumbers';
+import { bossOf, BOUT, FINISH, SLAM } from './cellarNumbers';
 import type { Cellar } from './cellar';
 import { takeIn } from './chips';
-import type { Fight, Fin, Finish, Rush } from './fightRecord';
+import type { Fight, Fin } from './fightRecord';
+import { hitsAt } from './finishTimes';
 import { endFight } from './rush';
 
 const SLAM_SHOWN = 0.6;
@@ -89,19 +90,7 @@ function startThrow(cellar: Cellar, finish: Fin)
 
     bout.t = BOUT.fight;
     endFight(cellar);
-    finish.holdAt = Math.max(FINISH.slowFor + 0.3, hitsAt(rush!, bout.finish) - FINISH.before);
-}
-
-function hitsAt({ boss, fin }: Rush, finish: Finish)
-{
-    const { tight, grand, epic } = HITS[bossOf(boss).kind ?? 'partner'];
-
-    if (finish === 'grand')
-    {
-        return fin?.pushed === PERFECT ? epic : grand;
-    }
-
-    return finish === 'tight' ? tight : LANDS;
+    finish.holdAt = Math.max(FINISH.slowFor + 0.3, hitsAt(rush!, bout) - FINISH.before);
 }
 
 function howWellPushed({ n: pushes }: Fin)

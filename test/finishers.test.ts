@@ -1,4 +1,4 @@
-import { HITS } from '../src/ecs/cellarNumbers';
+import { BELLY_BOMB, FALLS } from '../src/ecs/finishTimes';
 import { Vector3 } from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Kind } from '../src/creatures';
@@ -351,15 +351,18 @@ afterAll(async () =>
         ((await import('node:fs')) as unknown as { writeFileSync(path: string, text2: string): void }).writeFileSync(process.env.PROBE_OUT, OVERLAP.join('\n'));
     }
 });
-describe('every winning finisher', () =>
+describe('every finisher', () =>
 {
-    it.each(Object.entries(HITS))('hits %s when the rules say so', (who, { tight, grand, epic }) =>
+    it.each(Object.keys(FALLS) as (keyof typeof FALLS)[])('has %s down when the rules say so', who =>
     {
-        const { champTight, champGrand } = MOVES.MOVES[who as keyof typeof HITS];
-        const hitOf                      = ({ hits, lands }: FinishMove) => hits ?? lands;
-        expect(hitOf(champTight.anim)).toBeCloseTo(tight, 2);
-        expect(hitOf(champGrand.anim)).toBeCloseTo(grand, 2);
-        expect(hitOf(MOVES.EPIC[who as keyof typeof HITS])).toBeCloseTo(epic, 2);
+        const { theirs, yours }                        = FALLS[who];
+        const { tight, heavy, champTight, champGrand } = MOVES.MOVES[who];
+        expect(tight.anim.lands).toBeCloseTo(theirs.tight, 2);
+        expect(heavy.anim.lands).toBeCloseTo(theirs.heavy, 2);
+        expect(champTight.anim.lands).toBeCloseTo(yours.tight, 2);
+        expect(champGrand.anim.lands).toBeCloseTo(yours.grand, 2);
+        expect(MOVES.EPIC[who].lands).toBeCloseTo(yours.epic, 2);
+        expect(MOVES.EPIC[who].hits).toBe(who === 'catfish' ? BELLY_BOMB : undefined);
     });
 });
 

@@ -9,6 +9,7 @@ import type { Forecast } from './forecast';
 import type { Hands } from './hands';
 import type { Wallet } from './money';
 import type { Player } from './player';
+import type { ResultCard } from './resultCard';
 
 // Somewhere the player's hands take from or put into.
 export type Place = { at: 'bin'; ing: 'rice' | 'fish' } | { at: 'machine'; ing: Ing; i: number } | { at: 'ledge'; ing: Ing } | { at: 'counter' } | { at: 'bar'; i: number };
@@ -20,6 +21,8 @@ export interface CellarWatch {
     rush?:      (rush: Rush) => void;
     rushEnd?:   (rush: Rush) => void;
     bout?:      (phase: Phase) => void;
+    // The card with the result can be seen now.
+    result?:    (rush: Rush) => void;
     grow?:      () => void;
     // Chips brought in, and how many of them are left once the loan's had its share.
     earned?:    (why: Income, chips: number, kept: number) => void;
@@ -52,13 +55,15 @@ export interface Cellar {
     forecasts: Map<string, { t: number; beaten: number; forecast: Forecast }>;
     // Played on a copy, to see how a fight would go. Nothing in it is paid, and no boss is beaten.
     rehearsal: boolean;
+    // How the last fight went, while they have it up to read.
+    result:    ResultCard | null;
     watch:     CellarWatch;
 }
 
 export const newCellar = ({ mods, places, player, hands, wallet }: Pick<Cellar, 'mods' | 'places' | 'player' | 'hands' | 'wallet'>): Cellar => ({
     mods, places, player, hands, wallet, fight:     blank(), doing:     'working', made:      0,
     counts:    { poured: 0, sold: 0, slid: 0, shows: 0, scooped: { bar: 0, mama: 0 } },
-    upstairs:  { rate: null, owed: 0 }, forecasts: new Map(), rehearsal: false, watch:     {},
+    upstairs:  { rate: null, owed: 0 }, forecasts: new Map(), rehearsal: false, result:    null, watch:     {},
 });
 
 export const rehearsalOf = (cellar: Cellar): Cellar => ({

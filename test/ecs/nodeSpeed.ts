@@ -1,5 +1,5 @@
 // Run by plain Node (scripts/nodeSpeed.mjs builds it): how many ticks a second each part of the game manages with nothing drawn.
-import { createGame, type TickInput } from '../../src/ecs/game';
+import { createGame } from '../../src/ecs/game';
 import { restore } from '../../src/ecs/save';
 import { migrate } from '../../src/ecs/saveData';
 import type { StageN } from '../../src/ecs/floorPlan';
@@ -31,12 +31,10 @@ const everythingUpTo = (stage: StageN) =>
     return tiles;
 };
 
-const BELOW: TickInput = { ...IDLE, upstairs: false, away: true };
-
 const GAMES = {
-    'the market':     { input: IDLE, save: { v: 7, tiles: everythingUpTo(1).filter(({ id }) => id !== 'sushi'), reviews: FIVE_STARS } },
-    'the restaurant': { input: IDLE, save: { v: 7, tiles: everythingUpTo(2).filter(({ id }) => id !== 'dohyo'), reviews: FIVE_STARS } },
-    'the cellar':     { input: BELOW, save: { v: 7, tiles: everythingUpTo(2), reviews: FIVE_STARS, fugu: 2, level: 1, ring: { beaten: 4, tier: 3, slide: true, fast: true, sparred: true, hires: CREW, lines: { rice: MACHINES, fish: MACHINES, mush: MACHINES } } } },
+    'the market':     { save: { v: 7, tiles: everythingUpTo(1).filter(({ id }) => id !== 'sushi'), reviews: FIVE_STARS } },
+    'the restaurant': { save: { v: 7, tiles: everythingUpTo(2).filter(({ id }) => id !== 'dohyo'), reviews: FIVE_STARS } },
+    'the cellar':     { save: { v: 7, tiles: everythingUpTo(2), reviews: FIVE_STARS, fugu: 2, level: 1, ring: { beaten: 4, tier: 3, slide: true, fast: true, sparred: true, hires: CREW, lines: { rice: MACHINES, fish: MACHINES, mush: MACHINES } } } },
 };
 
 // The same luck in every run, so they all play the same game.
@@ -52,21 +50,21 @@ function steadyLuck()
     };
 }
 
-function measure({ input, save }: typeof GAMES[keyof typeof GAMES])
+function measure({ save }: typeof GAMES[keyof typeof GAMES])
 {
     const game = createGame(steadyLuck());
     restore(game, migrate(save));
 
     for (let i = 0; i < WARM_UP; i++)
     {
-        game.tick(TICK, input);
+        game.tick(TICK, IDLE);
     }
 
     const start = performance.now();
 
     for (let i = 0; i < MEASURED; i++)
     {
-        game.tick(TICK, input);
+        game.tick(TICK, IDLE);
     }
 
     const seconds = (performance.now() - start) / SECOND;

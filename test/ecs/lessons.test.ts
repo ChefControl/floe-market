@@ -4,7 +4,7 @@ import { openCellar } from '../../src/ecs/cellar';
 import { BIN_PADS, LADDER_FOOT } from '../../src/ecs/cellarPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total } from '../../src/ecs/goods';
-import { isComplete, learn, learntNow, loadLessons, seeLesson } from '../../src/ecs/lessons';
+import { isComplete, learn, learntNow, loadLessons } from '../../src/ecs/lessons';
 import { COUNTER_DROP, PAD, PILE } from '../../src/ecs/marketPlan';
 import { buyLevel, give } from '../../src/ecs/purchase';
 import { upgradeOf } from '../../src/ecs/upgrades';
@@ -107,28 +107,25 @@ describe("the cellar's lessons", () =>
         Object.assign(game.player, LADDER_FOOT);
     });
 
-    const below = { upstairs: false, away: true };
-
     it('wait till they are down there', () =>
     {
         game.places.level.down = false;
-        run(0.1, below);
+        run(0.1);
         expect(now()).toBe(null);
         game.places.level.down = true;
-        run(0.1, below);
+        run(0.1);
         expect(now()).toBe('arrive');
     });
 
     it('count a card as read only once they have moved and had it in view', () =>
     {
         game.places.level.down = true;
-        run(0.1, below);
-        seeLesson(game.lessons, game.player, 20);
-        run(0.1, below);
+        run(20);
         expect(now()).toBe('arrive');
-        game.player.x += 1;
-        seeLesson(game.lessons, game.player, 20);
-        run(0.1, below);
+        game.player.x -= 1; // (away from the ladder)
+        run(20, { sees: () => false });
+        expect(now()).toBe('arrive');
+        run(10);
         expect(now()).toBe('bins');
     });
 
@@ -136,7 +133,7 @@ describe("the cellar's lessons", () =>
     {
         game.places.level.down = true;
         learn(game.lessons, ['arrive', 'bins']);
-        run(0.1, below);
+        run(0.1);
         const at = () => game.lessons.now!.at(game, game.lessons.progress)!;
         expect(at()).toMatchObject({ x: BIN_PADS.rice.x, z: BIN_PADS.rice.z });
 
