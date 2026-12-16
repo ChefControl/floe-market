@@ -15,7 +15,9 @@ import { coinsFx } from './fx';
 import { fly, type Holder } from './holder';
 import type { Vector3 } from 'three';
 import { currentFight } from './fight';
-import { billValue, newBill, type Kind } from './items';
+import type { Kind } from './ecs/goods';
+import { FIELD_STACK } from './ecs/marketPlan';
+import { billValue, newBill } from './items';
 import { boost } from './economy';
 import { buyHeld, inputVec } from './input';
 import { korkiStatue, STATUE } from './korki';
@@ -25,7 +27,7 @@ import { BOOP_SECS, player } from './player';
 import { collidePresents, givePresents, onPresentTile, PRESENT, redrawPresentTile } from './presents';
 import { scene } from './render';
 import { collide, DROP_R, FISH_DROP, fishTray, register, REGISTER, RICE_DROP, ricePot, sushi } from './restaurant';
-import { field, fieldStack, harvestNear, PATCH_AT, ripeNear, STACK_AT } from './rice';
+import { field, fieldStack, harvestNear, PATCH_AT, ripeNear } from './rice';
 import { save } from './save';
 import { current } from './season';
 import { coin, pay, pick, put, step } from './sfx';
@@ -439,7 +441,7 @@ function upstairsWork(vector: Vector3, dt: number)
         }
 
         // take bags off the farmer's stack on the path
-        if (mayPick({ inside: field.built && d2xz(vector, STACK_AT) < 0.9 * 0.9 }))
+        if (mayPick({ inside: field.built && d2xz(vector, FIELD_STACK) < 0.9 * 0.9 }))
         {
             while (player.tPick <= 0 && player.back.hasRoom() && fieldStack.items.length)
             {

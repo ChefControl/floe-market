@@ -590,7 +590,7 @@ export function enterStage3({ silent }: { silent: boolean })
 
 function emptyArms()
 {
-    for (const mesh of player.back.items.splice(0))
+    for (const mesh of player.back.takeAll())
     {
         const to = kindOf(mesh) === 'rice' ? fieldStack : pile;
 

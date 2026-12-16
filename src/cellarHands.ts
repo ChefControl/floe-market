@@ -5,8 +5,10 @@ import {
     batchBowls, bowlPrice, COUNTER_CAP, LEDGE_CAP, PER_BATCH, POT_CAP, currentFight, fillMachine, ICON, inPot, lineRoom, mach, playerAtPot, STALL_CAP, takeBowl, takeReady,
     toLedge, toStall, doneCount,
 } from './fight';
+import { cargoOf } from './cargo';
+import type { Kind } from './ecs/goods';
 import { fly } from './holder';
-import { type Kind, newBowl, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
+import { kindOf, newBowl, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
 import { player } from './player';
 import { scene } from './render';
 import { barAt, counterAt, ledgeAt, machineSpot } from './ringKitchen';
@@ -115,7 +117,7 @@ export function cellarWork(point: XZ, dt: number)
         }
 
         // (counting what's still flying into their arms)
-        while (player.tPick <= 0 && back.hasRoom() && back.all().filter(mesh => mesh.userData.kind === RAW[factor]).length < lineRoom(factor))
+        while (player.tPick <= 0 && back.hasRoom() && back.all().filter(mesh => kindOf(mesh) === RAW[factor]).length < lineRoom(factor))
         {
             player.tPick += STEP;
             const mesh = factor === 'rice' ? newRice() : newFillet();
@@ -219,9 +221,9 @@ export function cellarWork(point: XZ, dt: number)
         {
             while (player.tDrop <= 0 && back.count('bowl') && currentFight().stall.length < STALL_CAP)
             {
-                const mesh4 = back.items.find(x => x.userData.kind === 'bowl');
+                const mesh4 = back.items.find(x => kindOf(x) === 'bowl');
 
-                if (!mesh4 || !toStall(!!mesh4.userData.mush))
+                if (!mesh4 || !toStall(!!cargoOf(mesh4).mush))
                 {
                     break;
                 }
@@ -246,15 +248,15 @@ export function cellarWork(point: XZ, dt: number)
 
 export function stowCarried()
 {
-    for (const mesh of player.back.items.splice(0))
+    for (const mesh of player.back.takeAll())
     {
-        const kind2 = mesh.userData.kind as Kind;
+        const kind2 = kindOf(mesh);
 
         if (kind2 === 'bowl')
         {
             if (currentFight().counter.length < COUNTER_CAP)
             {
-                currentFight().counter.unshift(!!mesh.userData.mush);
+                currentFight().counter.unshift(!!cargoOf(mesh).mush);
             }
         }
         else

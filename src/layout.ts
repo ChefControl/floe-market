@@ -1,4 +1,7 @@
+import { FARM_DOOR, HALL_BOX, PATH_X } from './ecs/marketPlan';
 import { FY, type XZ } from './util';
+
+export { FARM_DOOR, HALL_BOX, PATH_X };
 
 export const CELLAR_STAGE = 3;
 export type StageN = 1 | 2 | typeof CELLAR_STAGE;
@@ -129,10 +132,7 @@ const pierY = (point: XZ) => FY + (PIER.y - FY) * Math.max(0, Math.min(1, (PIER.
 
 const onPier = (point: XZ) => PIER_AREAS.some(first => inside(first, point)) && point.z < DECK.z0;
 
-export const HALL_BOX = { x0: -10, x1: 10, z0: 1.5, z1: 15.5 };
-
-export const FARM_DOOR = { z0: 2.4, z1: 4.0 };
-export const GATE_W    = 2.2;
+export const GATE_W = 2.2;
 
 export const TERRACES = [
     { x0: -16.5, x1: -12.3, top: 0.35 },
@@ -141,7 +141,6 @@ export const TERRACES = [
 ];
 export const TERRACE_Z = { z0: -3.4, z1: 5.0 };
 
-export const PATH_X    = { x0: -12.3, x1: -11.1 };
 export const CHANNEL_X = -10.65;
 
 export const SHED_YARD = { x0: -14.45, x1: PATH_X.x1, z0: 5.7, z1: 8.5, y: 0.12 };

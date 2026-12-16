@@ -84,7 +84,7 @@ describe.runIf(process.env.SIM)('stage 2 pacing', () =>
             {
                 x.runN++;
 
-                if ((runner2.state === 'unload' && !restaurant2.fishTray.hasRoom()) || (runner2.state === 'load' && runner2.wait > 0.5))
+                if ((runner2.job.state === 'unload' && !restaurant2.fishTray.hasRoom()) || (runner2.job.state === 'load' && runner2.job.wait > 0.5))
                 {
                     x.runIdle++;
                 }

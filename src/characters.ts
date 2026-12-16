@@ -6,7 +6,8 @@ import { mesh, painted, scene } from './render';
 import { current, onSeason, type Season } from './season';
 import type { XZ } from './util';
 import type { Style } from './wardrobe';
-import { MOVE_ENT_DISTANCE_THRESHOLD, NOTHING, bakes, characterMeshesState, type Look } from './characterMeshes';
+import { updWalk, type Stride } from './ecs/walk';
+import { NOTHING, bakes, characterMeshesState, type Look } from './characterMeshes';
 
 export { PARKAS, SUITS, type Look, shade, LIMBS, type Piece, updBakes, bakesKept } from './characterMeshes';
 import './characterDetail';
@@ -297,32 +298,8 @@ export function makeSled(color: number, driverColor: number, style?: Style)
     }
 }
 
-export interface Walker {
-    g:      Object3D;
-    h:      number;
-    speed:  number;
-    moving: boolean;
+export interface Walker extends Stride {
+    g: Object3D;
 }
 
-export function moveEnt(walker: Walker, tgt: XZ, dt: number)
-{
-    const point    = walker.g.position;
-    const dx       = tgt.x - point.x;
-    const dz       = tgt.z - point.z;
-    const distance = Math.hypot(dx, dz);
-
-    if (distance < MOVE_ENT_DISTANCE_THRESHOLD)
-    {
-        walker.moving = false;
-
-        return true;
-    }
-
-    const st = Math.min(distance, walker.speed * dt);
-    point.x += dx / distance * st;
-    point.z += dz / distance * st;
-    walker.h = Math.atan2(dx, dz);
-    walker.moving = true;
-
-    return false;
-}
+export const moveEnt = (walker: Walker, to: XZ, dt: number) => updWalk(walker, walker.g.position, to, dt);

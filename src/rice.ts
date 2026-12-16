@@ -1,15 +1,17 @@
-import { BoxGeometry, Group, Mesh, type Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh } from 'three';
 import { animPerson, moveEnt, Person, type Walker } from './characters';
 import { carrySlot, Holder } from './holder';
 import { newRice } from './items';
-import { FARM_DOOR, groundY, HALL_BOX, PATH_X, TERRACE_Z, TERRACES } from './layout';
+import { FIELD_STACK, STACK_STAND, STACK_TO_POT } from './ecs/marketPlan';
+import { groundY, TERRACE_Z, TERRACES } from './layout';
 import { boost } from './economy';
 import { isHigh, onQuality } from './graphics';
 import { detail, quietly } from './kit';
 import { pallet as palletHigh, riceClump } from './propsFarm';
 import { bake, G, mat, mesh, scene, type Part } from './render';
-import { PLATES_PER_BAG, RICE_DROP, ricePot, SPAWN_EVERY } from './restaurant';
+import { PLATES_PER_BAG, ricePot, SPAWN_EVERY } from './restaurant';
 import { swish } from './sfx';
+import { addStock, simulation } from './simulation';
 import { d2xz, rand, V, type XZ } from './util';
 
 const RICE_STALKSCOUNT                = 6;
@@ -35,10 +37,7 @@ export const PATCH_AT = { x: (PATCH[0].x + PATCH[1].x) / 2, z: PATCH[2].z };
 
 const PATCH_GROW = PATCH.length * PLATES_PER_BAG / (2 * 1.4 / SPAWN_EVERY);
 
-const PX    = (PATH_X.x0 + PATH_X.x1) / 2;
-const STACK = { x: PX, z: -0.6, y: 0.06 };
-
-export const STACK_AT = { x: STACK.x, z: STACK.z };
+const STACK = { ...FIELD_STACK, y: 0.06 };
 
 interface Cell {
     x: number;
@@ -61,7 +60,7 @@ export const fieldStack = new Holder(i =>
     const j = i % 4;
 
     return V(STACK.x + ((j % 2) - 0.5) * 0.34, STACK.y + 0.06 + Math.floor(i / 4) * 0.085, STACK.z + (Math.floor(j / 2) - 0.5) * 0.28);
-}, 40);
+}, simulation.stores.fieldStack);
 // The pallet under the stack, hidden until there's a farmer: a plain board on Low, slats on bearers on High.
 const pallet = quietly(() => new Group());
 
@@ -225,7 +224,7 @@ export function riceFarmer()
 }
 
 // Where the farmer waits when nothing's ripe: the south end of the path.
-export const FARM_HOME = V(PX, 0, TERRACE_Z.z1 + 0.8);
+export const FARM_HOME = V(FIELD_STACK.x, 0, TERRACE_Z.z1 + 0.8);
 
 const SWEEP = 1.5;
 
@@ -339,7 +338,7 @@ interface Porter extends Walker {
     t:     number;
     // Time spent at the stack without picking anything up.
     wait:  number;
-    path:  Vector3[];
+    path:  XZ[];
 }
 let porter: Porter | null = null;
 
@@ -348,23 +347,17 @@ export function ricePorter()
     return porter;
 }
 
-export const stackStand = (i = 0) => V(STACK_STAND.x, 0, STACK_STAND.z - 0.6 * i);
-
 const PORTER_LOAD = 18;
-const STACK_STAND = V(STACK.x, 0, STACK.z - 0.85);
-const DOOR_Z      = (FARM_DOOR.z0 + FARM_DOOR.z1) / 2;
-
-export const TO_POT = [V(PX, 0, DOOR_Z), V(HALL_BOX.x0 + 0.6, 0, DOOR_Z), V(-6.8, 0, 1.45), V(RICE_DROP.x, 0, RICE_DROP.z - 0.1)];
-const TO_STACK      = TO_POT.slice(0, -1).reverse().concat(STACK_STAND);
+const TO_STACK    = STACK_TO_POT.slice(0, -1).reverse().concat(STACK_STAND);
 
 export function hireRicePorter()
 {
     const person = new Person(0x4E7FBF);
-    person.position.copy(STACK_STAND);
+    person.position.set(STACK_STAND.x, 0, STACK_STAND.z);
     scene.add(person);
     const point: Porter = {
         g:      person, h:      0, speed:  3.3, moving: false, state:  'load', t:      0, wait:   0, path:   [],
-        back:   new Holder(i => carrySlot(point, i), PORTER_LOAD),
+        back:   new Holder(i => carrySlot(point.g, point.h, i), addStock(PORTER_LOAD)),
     };
     porter = point;
     ground(point);
@@ -416,7 +409,7 @@ function updPorter(point: Porter, dt: number)
                 if (!point.back.hasRoom() || (point.back.totalCount > 0 && point.wait > UPD_PORTER_POINT_WAIT_THRESHOLD && !fieldStack.items.length))
                 {
                     point.state = 'toPot';
-                    point.path = TO_POT.slice();
+                    point.path = STACK_TO_POT.slice();
                 }
             };
 
@@ -466,4 +459,4 @@ export function updRice(dt: number)
     }
 }
 
-export const riceInField = () => fieldStack.totalCount + (porter ? porter.back.totalCount : 0);
+export const riceWithPorter = () => porter?.back.totalCount ?? 0;

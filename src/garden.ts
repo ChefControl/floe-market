@@ -8,6 +8,7 @@ import { groundY, pushOutOfBox } from './layout';
 import { G, mesh, scene } from './render';
 import { owed, PASS, servingPass, sushi, take, type Diner } from './restaurant';
 import { clink } from './sfx';
+import { addStock } from './simulation';
 import { fwd, V } from './util';
 
 const GY = 0.02;
@@ -175,7 +176,7 @@ function hireWaiter(row: number)
     detail(plain, rimmed);
     const waiter: Waiter = {
         g:      person, row, h:      Math.PI, speed:  SPEED, moving: false, home, board,
-        tray:   new Holder(i => trayPos(waiter, i, waiter.tray.totalCount), TRAY), state:  'home', path:   [], waited: 0,
+        tray:   new Holder(i => trayPos(waiter, i, waiter.tray.totalCount), addStock(TRAY)), state:  'home', path:   [], waited: 0,
     };
     waiters.push(waiter);
 
@@ -274,7 +275,7 @@ function updWaiter(waiter: Waiter, dt: number)
                     break;
                 }
 
-                servingPass.items.splice(servingPass.items.indexOf(point), 1);
+                servingPass.takeThis(point);
                 point.scale.setScalar(ON_TRAY);
                 waiter.tray.receive({ mesh: point, dur: 0.3, arc: 0.4 });
             }
@@ -314,7 +315,7 @@ function updWaiter(waiter: Waiter, dt: number)
                     const mine = seated(diner2) ? waiter.tray.items.filter(mesh2 => mesh2.userData.diner === diner2) : [];
                     mine.forEach((mesh2, i) =>
                     {
-                        waiter.tray.items.splice(waiter.tray.items.indexOf(mesh2), 1);
+                        waiter.tray.takeThis(mesh2);
                         mesh2.scale.setScalar(1);
                         delete mesh2.userData.diner;
                         diner2.coming--;

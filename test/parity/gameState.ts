@@ -1,4 +1,5 @@
 import type { Mesh, Vector3 } from 'three';
+import { cargoOf } from '../../src/cargo';
 import type { Counter } from '../../src/counters';
 import type { Holder } from '../../src/holder';
 import type { loadGame } from '../helpers';
@@ -20,7 +21,7 @@ export async function gameReader(game: Game, luck: { draws: number })
             money:      [game.wallet.money, game.wallet.inFlight, game.wallet.best],
             stage:      [game.layout.stage.n, game.layout.level.down],
             player:     [...place(game.player), game.player.held, goods(game.player.back)],
-            runners:    game.runner.runners.map(runner => [...place(runner), runner.state, runner.bags, runner.t, runner.wait, goods(runner.back)]),
+            runners:    game.runner.runners.map(runner => [...runner.g.position.toArray(), runner.pose.h, runner.job.state, runner.job.bags, runner.job.t, runner.job.wait, goods(runner.back)]),
             farm:       farm(game),
             fishing:    [game.fishing.filletsInProgress(), nearestFish(game)],
             stocks:     [game.stations.pile, game.restaurant.fishTray, game.restaurant.ricePot, game.restaurant.servingPass, game.restaurant.register].map(goods),
@@ -45,9 +46,14 @@ function goods(holder: Holder)
 
 function nameOf(mesh: Mesh): unknown
 {
-    const { kind, value, mush } = mesh.userData;
+    const { kind, value, mush } = cargoOf(mesh);
 
-    return mush ? [kind, value, mush] : kind ?? value ?? 'plate';
+    if (mush)
+    {
+        return [kind, value, mush];
+    }
+
+    return kind === 'plate' || kind === 'bill' ? value : kind;
 }
 
 function nearestFish(game: Game)

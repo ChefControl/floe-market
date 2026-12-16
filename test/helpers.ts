@@ -162,7 +162,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
         run(0.05);
     };
 
-    const cashAt = (colors: { cash: { items: import('three').Object3D[] } }) =>
+    const cashAt = (colors: { cash: { items: readonly import('three').Object3D[] } }) =>
         colors.cash.items.reduce((total, object) => total + items.billValue(object), 0);
 
     const press = (key: string, type: 'keydown' | 'keyup' = 'keydown') =>

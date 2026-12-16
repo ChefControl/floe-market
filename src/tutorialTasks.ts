@@ -2,6 +2,7 @@ import { buyButtonShown, touchBuy } from './buy';
 import { BAR_PAD, BIN_PADS, COUNTER_PAD, machinePad, POT_PAD, type Pad } from './cellarPlan';
 import { MODS, mods } from './economy';
 import { bossOf, canCook, doneCount, currentFight, forecast, lineRoom, mach, nextBoss, PER_BATCH, toBeat } from './fight';
+import { kindOf } from './items';
 import { CELLAR_STAGE, CELLAR_Y, level, stage } from './layout';
 import { player } from './player';
 import { staging } from './stageView';
@@ -104,7 +105,7 @@ export const hold = () =>
 export const from = { x: 0, z: 0 };
 // ---------- stage 3: the cellar ----------
 export const down    = (pad: Pad, radius = pad.r): Spot => ({ x: pad.x, y: CELLAR_Y, z: pad.z, r: radius });
-const carried        = (kind: string) => player.back.all().filter(mesh2 => mesh2.userData.kind === kind).length;
+const carried        = (kind: string) => player.back.all().filter(mesh2 => kindOf(mesh2) === kind).length;
 export const holding = (...kinds: string[]) => kinds.some(key2 => carried(key2) > 0);
 
 export const boughtBelow = () => MODS.some(mod => mod.stage === CELLAR_STAGE && mods[mod.id] > 0) || currentFight().lines.rice.n > 1 || currentFight().lines.fish.n > 1

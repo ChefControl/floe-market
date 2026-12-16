@@ -1,11 +1,13 @@
 // Fixed work stations on the deck: fishing pad, chopping block, fish pile.
 import { BoxGeometry, CylinderGeometry, DoubleSide, Group, MeshLambertMaterial, TorusGeometry } from 'three';
 import { decal, drawPad } from './decals';
+import { PILE } from './ecs/marketPlan';
 import { Holder } from './holder';
 import { detail, quietly, rbox } from './kit';
 import { bench, iceTray } from './props';
 import { cleaver, headBucket } from './propsMachines';
 import { canvasTex, G, mat, mesh, scene } from './render';
+import { simulation } from './simulation';
 import { FY, V } from './util';
 
 export const PAD = { x: -4.5, z: -5.2, r: 1.05 };
@@ -126,14 +128,14 @@ export const blade      = new Group();
 
 scene.add(blade);
 
-export const PILE = { x: 2.1, z: -5.0 };
+export { PILE };
 
 export const pile = new Holder(i =>
 {
     const j = i % 9;
 
     return V(PILE.x + ((j % 3) - 1) * 0.42, FY + 0.05 + Math.floor(i / 9) * 0.085, PILE.z + (Math.floor(j / 3) - 1) * 0.42);
-}, 54);
+}, simulation.stores.pile);
 
 {
     // Low: a steel sheet. High: a tray with a lip, crushed ice round its edges.
@@ -143,5 +145,3 @@ export const pile = new Holder(i =>
     scene.add(low, high);
     detail(low, high);
 }
-
-export const PILE_STAND = V(PILE.x, FY, PILE.z + 1.35);

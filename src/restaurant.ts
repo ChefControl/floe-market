@@ -1,6 +1,6 @@
 import { Mesh, type Object3D, type Vector3 } from 'three';
 import { boost } from './economy';
-import { billValue, newPlate, newRice } from './items';
+import { billValue, kindOf, newPlate, newRice } from './items';
 import { pushOutOfBox } from './layout';
 import { demand } from './rating';
 import { scene } from './render';
@@ -151,18 +151,21 @@ export function collide(vector: Vector3)
     pushOutOfBox({ point: vector, cx: DESK.x, cz: DESK.z, hx: DESK.w / 2 + 0.3, hz: DESK.d / 2 + 0.3 });
 }
 
-export function sushiStock()
+export function withChefs()
 {
     const parts = sushi.chefs.flatMap(chef => chef.parts);
 
     return {
-        fish:   fishTray.totalCount + parts.filter(mesh2 => mesh2.userData.kind === 'fish').length,
-        rice:   ricePot.totalCount + parts.filter(mesh2 => mesh2.userData.kind === 'rice').length,
-        plates: sushi.slots.filter(Boolean).length + sushi.chefs.filter(chef => chef.plate).length + servingPass.totalCount +
-      sushi.diners.reduce((total, diner2) => total + (diner2.plate ? 1 : 0) + diner2.served.length, 0),
-        cash: register.all().reduce((total, second) => total + billValue(second), 0) + sushi.diners.reduce((total, diner2) => total + diner2.bill.reduce((first, value) => first + value, 0), 0),
+        fishWithChefs: parts.filter(mesh2 => kindOf(mesh2) === 'fish').length,
+        riceWithChefs: parts.filter(mesh2 => kindOf(mesh2) === 'rice').length,
     };
 }
+
+export const sushiStock = () => ({
+    plates: sushi.slots.filter(Boolean).length + sushi.chefs.filter(chef => chef.plate).length + servingPass.totalCount +
+      sushi.diners.reduce((total, diner2) => total + (diner2.plate ? 1 : 0) + diner2.served.length, 0),
+    cash: register.all().reduce((total, second) => total + billValue(second), 0) + sushi.diners.reduce((total, diner2) => total + diner2.bill.reduce((first, value) => first + value, 0), 0),
+});
 
 export function loadPlates(count2: number)
 {

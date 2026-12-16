@@ -1,4 +1,5 @@
 // Situations a player could get stuck in for good, and the ways out the game guarantees.
+import { FIELD_STACK } from '../src/ecs/marketPlan';
 import { describe, expect, it } from 'vitest';
 import { play, ringModules } from './bot';
 import { bought, FLOE_SUSHI, loadGame, MARKET } from './helpers';
@@ -58,7 +59,7 @@ describe('no way to get stuck', () =>
     it("can take bags off the farmer's stack before there's a rice porter", async () =>
     {
         const game = await loadGame({ tiles: bought('sushi', 'paddy'), field: 5 });
-        game.placePlayer(game.rice.STACK_AT.x, game.rice.STACK_AT.z);
+        game.placePlayer(FIELD_STACK.x, FIELD_STACK.z);
         game.run(1);
         expect(game.player.back.count('rice')).toBe(5);
     });

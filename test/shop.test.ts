@@ -60,10 +60,10 @@ describe('the upgrade square', () =>
     {
         const game = await loadGame({ tiles: bought('runner'), money: 1e9 });
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBe(3.3);
+        expect(game.runner.runners[0].pose.speed).toBe(3.3);
         game.shop.buyMod('training');
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBeCloseTo(3.3 * 1.15);
+        expect(game.runner.runners[0].pose.speed).toBeCloseTo(3.3 * 1.15);
 
         for (let i = 0; i < 7; i++)
         {
@@ -71,7 +71,7 @@ describe('the upgrade square', () =>
         }
 
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBeCloseTo(6.6);
+        expect(game.runner.runners[0].pose.speed).toBeCloseTo(6.6);
     });
 
     it('buys a level with a tap: better products sell for more', async () =>
@@ -162,10 +162,10 @@ describe('the upgrade square', () =>
         }
 
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBe(3.3); // not in the market: crew training is the market's
+        expect(game.runner.runners[0].pose.speed).toBe(3.3); // not in the market: crew training is the market's
         game.unlocks.applyUnlock({ id: 'sushi', silent: true });
         game.run(0.05);
-        expect(game.runner.runners[0].speed).toBeCloseTo(6.6); // twice as fast, at most
+        expect(game.runner.runners[0].pose.speed).toBeCloseTo(6.6); // twice as fast, at most
     });
 
     it('the kitchen crew makes the chefs faster, but not the rice: more of that takes more terraces', async () =>

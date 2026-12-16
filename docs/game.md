@@ -329,7 +329,7 @@ Each deploy removes the last one's files, and GitHub Pages lets browsers keep th
 
 [Vitest](https://vitest.dev/) in jsdom. `test/setup.ts` stubs the two things jsdom lacks (the WebGL renderer and 2D canvas drawing) and seeds `Math.random`; everything else, three.js included, runs for real. `loadGame()` in `test/helpers.ts` loads a fresh copy of the whole game, optionally from a save, and steps it with `tick()`, so most tests read as "set up a situation, run a few seconds, check the outcome".
 
-`test/parity` replays ten short scenarios and two long games played by the bot, and compares every tick with a recording of how the game played before: goods, money, crew, customers, kitchen, crops, the cellar and the save. Use it when moving code that should change nothing. A failure names the tick where the two part, and shows both states soon after. Looks and sounds aren't compared. Numbers are compared to a millionth, because computers disagree about the last digits. Luck starts only once the game has loaded, because moving code between files changes the order of the random numbers drawn while loading.
+`test/parity` replays ten short scenarios and two long games played by the bot, and compares every tick with a recording of how the game played before: goods, money, crew, customers, kitchen, crops, the cellar and the save. Use it when moving code that should change nothing. `test/ecs` tests the simulation by itself, and plays one delivery in plain Node and in the browser's game side by side. A failure names the tick where the two part, and shows both states soon after. Looks and sounds aren't compared. Numbers are compared to a millionth, because computers disagree about the last digits. Luck starts only once the game has loaded, because moving code between files changes the order of the random numbers drawn while loading.
 
 When a change is meant to alter how the game plays, record again with `PARITY_RECORD=1 npx vitest run test/parity` and say so in the pull request. If a fact moves to another module, change where `test/parity/gameState.ts` reads it, and leave the recordings alone.
 
@@ -339,7 +339,9 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | --- | --- |
 | `src/main.ts` | Entry point: boot, restart button, camera and render loop; takes the loading screen away on the first frame |
 | `src/levelCull.ts` | Leaves the world up top out of each frame's render while the player's down in the cellar (it keeps running) |
-| `src/game.ts` | `tick()`: one simulation step for the whole world |
+| `src/game.ts` | `tick()`: one simulation step for the whole world. Hands the simulation in `src/ecs` the steps that haven't moved there yet |
+| `src/ecs/` | The simulation: plain data and rules, with no 3D, page, clock or luck of its own, so it also runs in Node. `game.ts` is the order of a tick, `goods.ts` the stocks, what's in them and what's in the air, `runners.ts` the runners' work, `marketPlan.ts` the places, `marketSave.ts` the goods in a save. Built on [Koota](https://github.com/pmndrs/koota), used as it comes through `src/vendor/koota` |
+| `src/simulation.ts` | The one game the browser plays, for the modules that draw it |
 | `src/kit.ts` | Drawing things the way the people are drawn: rounded boxes and posts, baking many shapes into one small mesh (with a plainer copy for its shadow), High and Low versions side by side, layers that come and go with the seasons, building off the game's luck |
 | `src/batch.ts` | Fewer draw calls on either setting: whatever has stood still for a moment is drawn merged with its neighbours, one mesh per material (all the plain colours as one) in each patch of the map, and drops back out the moment it moves, hides or goes |
 | `src/pooled.ts` | Fewer draw calls for what comes and goes by the hundred (the items carried and stacked, the chips, the fish): each frame, every piece that's showing is drawn in one instanced mesh for its shape and material, while the piece itself isn't drawn; what draws its own way (the fish being chopped) draws itself meanwhile |
@@ -373,7 +375,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/rice.ts` | The starting rice patch, planting the terraces, the farmer and the rice porter |
 | `src/shed.ts` | The fertilizer shed by the water wheel: its deck, the storehouse, its props and its sacks |
 | `src/player.ts` / `src/playerUpdate.ts` | Player entity / per-frame player logic |
-| `src/runner.ts` | Runner AI, for all three runners |
+| `src/runner.ts` | Draws the runners (what they do is in `src/ecs/runners.ts`) |
 | `src/pointers.ts` | Arrows at the edge of the screen pointing the way to new upgrade tiles, and where on screen something is (the tutorial uses it too) |
 | `src/tutorial.ts` | Stage 1's tutorial: one idea at a time, a gold arrow and ring where to go and a bubble saying what to do, goals to save up for in the HUD, each shown once a player |
 | `src/unlocks.ts` | Upgrade tiles for every stage and the machines they build |
@@ -422,7 +424,7 @@ When a change is meant to alter how the game plays, record again with `PARITY_RE
 | `src/rain.ts` | Her house, the path to it, and the rain, tears and song in the circle out front |
 | `src/beach.ts` | The paddle beach from stage 2 (its game in spring and summer): the sand and what stands on it, the regular, and the rally (its card, its camera, the best saved as `matkot`). Its plan is `BEACH` in `src/layout.ts` |
 | `src/singer.ts` | The heartbroken chef's look (whites, toque and flowers), swapped onto the player in the rain |
-| `src/holder.ts` | Item stacks and arcing item flights |
+| `src/holder.ts` / `src/cargo.ts` | Draws the stacks of goods and whatever flies in an arc / what a model stands for |
 | `src/pop.ts` | The pop-in animation for new things |
 | `src/characters.ts` | People and sleds: their bodies, faces and clothes for each season (the cellar's yakuza and hooligans, and its staff, the same all year), baked into one mesh each for those who move (its arms and legs swung by bones, on the graphics chip) and a few for those who stand still for good; a sled's body in one mesh beside its windscreen; how they walk and breathe |
 | `src/wardrobe.ts` | The men's and women's wardrobes the crowd is mixed from (hair, faces, clothes, colours), with dice of their own |
