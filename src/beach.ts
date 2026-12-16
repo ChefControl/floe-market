@@ -1,18 +1,22 @@
 import { apart, dice } from './kit';
-import { BEACH, beach, level, stage } from './layout';
+import { BEACH, beach } from './layout';
 import { C } from './palette';
-import { player, holdPlayer, placePlayer, releasePlayer } from './player';
+import { drawPlayer, player } from './player';
 import { cameraScale } from './render';
 import { save } from './save';
 import { thud, tock } from './sfx';
 import { panel as kitPanel, state } from './uiKit';
-import { d2xz } from './util';
 import { gapLogs, treeSpots } from './world';
-import { COOL, DROP, FASTER, HIM, LATE, MISS_RALLY_N_LIMIT, MISS_RALLY_N_LIMIT_2, OVER, PAD, REACH, READY, SERVE, SWING, T0, TOWER, T_MIN, UMBRELLAS, beachCam, beachSeason, build, early, from, on, rally, to, type Built } from './beachCourt';
+import { beachCam, build, COOL, DROP, from, MISS_RALLY_N_LIMIT, MISS_RALLY_N_LIMIT_2, on, READY, SWING, to, TOWER, UMBRELLAS, type Built } from './beachCourt';
+import { canHit, earlyFor, HIM, hitBall, isBeachOpen, isHeOut, isOnCourt, isPlaying, leaveRally, PAD, startRally, T0, T_MIN } from './ecs/rally';
 import { simulation } from './simulation';
 import { type Box } from './ecs/obstacles';
 
-export { HIM, PAD, beachSeason, rally, early, beachCam } from './beachCourt';
+export { beachCam } from './beachCourt';
+export { HIM, PAD } from './ecs/rally';
+
+export const { rally } = simulation;
+export const early     = () => earlyFor(rally.T);
 
 let sands: Built | null = null;
 
@@ -52,7 +56,7 @@ function card()
 
     return { el, msg, play, hit, kit: kitPanel(el, { place: 'card', close: () =>
     {
-        stop();
+        leaveRally(simulation);
         court!.kit.shut = true;
     } }) };
 }
@@ -77,119 +81,85 @@ let mine   = SWING;
 let theirs = SWING;
 let idle   = 0;
 
-function send(toYou: boolean)
-{
-    const built = sands!;
-    const at    = toYou ? built.yours : built.his;
-    from.copy(built.ball.position);
-    at.updateWorldMatrix(true, false);
-    at.localToWorld(to.set(0, 0.2, 0));
-    rally.state = toYou ? 'toYou' : 'toHim';
-    rally.t = 0;
-}
+const start = () => startRally(simulation);
 
-function start()
-{
-    if (!sands || rally.state !== 'idle' || !beachSeason())
+rally.isTalking = () => !!sands?.says.text;
+
+rally.watch = {
+    started()
     {
-        return;
+        drawPlayer();
+        player.g.rotation.y = player.h;
+        sands!.yours.visible = true;
+        sands!.says.say('Here it comes!');
+    },
+    hit(by)
+    {
+        const { his, yours, ball } = sands!;
+        const at                   = by === 'him' ? yours : his;
+
+        if (by === 'him')
+        {
+            theirs = 0;
+        }
+
+        tock(by === 'him' ? { at: HIM, yours: false } : { at: PAD, yours: true });
+        from.copy(ball.position);
+        at.updateWorldMatrix(true, false);
+        at.localToWorld(to.set(0, 0.2, 0));
+    },
+    missed(best)
+    {
+        // (on the way it was going, a little further, from where it is)
+        on.subVectors(to, from).setY(0).setLength(0.7);
+        from.copy(sands!.ball.position);
+
+        if (rally.n > best)
+        {
+            save();
+        }
+
+        sands!.says.say(wordOn(rally.n, best));
+    },
+    ended()
+    {
+        idle = 0;
+        sands!.yours.visible = false;
+    },
+};
+
+function wordOn(hits: number, best: number)
+{
+    if (hits > best && best > 0)
+    {
+        return 'New best!';
     }
 
-    Object.assign(rally, { state: 'serve', n: 0, T: T0, t: 0, over: 0 });
-    holdPlayer('rally');
-    placePlayer({ x: PAD.x, z: PAD.z, h: Math.atan2(HIM.x - PAD.x, HIM.z - PAD.z) });
-    player.g.rotation.y = player.h;
-    sands.yours.visible = true;
-    sands.says.say('Here it comes!');
+    if (hits >= MISS_RALLY_N_LIMIT)
+    {
+        return 'What a rally!';
+    }
+
+    return hits >= MISS_RALLY_N_LIMIT_2 ? 'Nice rally!' : 'Again! Watch the ball.';
 }
 
+// Their arm swings whether or not the ball's there.
 function swing()
 {
-    if (!sands || rally.state === 'idle' || rally.state === 'missed')
+    if (isPlaying(rally) && rally.state !== 'missed')
     {
-        return;
+        mine = 0;
     }
 
-    mine = 0;
-
-    if (rally.state !== 'toYou')
-    {
-        return;
-    }
-
-    const left = rally.T - rally.t;
-
-    if (left > early())
-    {
-        miss();
-
-        return;
-    }
-
-    rally.n++;
-    tock({ at: PAD, yours: true });
-    rally.T = Math.max(T_MIN, rally.T * FASTER);
-    send(false);
-}
-
-function miss()
-{
-    rally.state = 'missed';
-    rally.t = 0;
-    // (on the way it was going, a little further, from where it is)
-    on.subVectors(to, from).setY(0).setLength(0.7);
-    from.copy(sands!.ball.position);
-    const best = beach.best;
-
-    if (rally.n > best)
-    {
-        beach.best = rally.n;
-        save();
-    }
-
-    const chooseSay = (): string =>
-    {
-        if (rally.n > best && best > 0)
-        {
-            return 'New best!';
-        }
-
-        if (rally.n >= MISS_RALLY_N_LIMIT)
-        {
-            return 'What a rally!';
-        }
-
-        if (rally.n >= MISS_RALLY_N_LIMIT_2)
-        {
-            return 'Nice rally!';
-        }
-
-        return 'Again! Watch the ball.';
-    };
-
-    sands!.says.say(chooseSay());
-}
-
-function stop()
-{
-    if (rally.state === 'serve' || rally.state === 'toYou' || rally.state === 'toHim')
-    {
-        miss();
-    }
-
-    if (rally.state === 'missed')
-    {
-        rally.over = OVER;
-    }
+    hitBall(simulation);
 }
 
 export function updBeach(dt: number)
 {
-    const up = stage.n >= 2 && !level.down;
-    beach.open = stage.n >= 2;
+    const up = isBeachOpen(simulation);
 
     // the old drive-up window's gap in the dock's fence, open onto the sand
-    if (stage.n >= 2)
+    if (beach.open)
     {
         for (const gapLog of gapLogs)
         {
@@ -213,7 +183,7 @@ export function updBeach(dt: number)
     const built = sands;
     built.g.visible = up;
     // the regular's out in spring and summer: a rally under way, and his word on it, play out before he goes
-    const fair = up && (beachSeason() || rally.state !== 'idle' || built.says.text !== '');
+    const fair = isHeOut(simulation);
     showFair({ built, fair });
 
     const activeCourt = court;
@@ -240,7 +210,7 @@ export function updBeach(dt: number)
 
         // its shadow on the sand, gold while it's there to be hit
         built.shadow.position.set(ball.x, 0.014, ball.z);
-        const ready = rally.state === 'toYou' && rally.T - rally.t <= early() && rally.T - rally.t >= -LATE;
+        const ready = canHit(rally);
         built.shadowMat.color.setHex(ready ? C.gold : C.ink);
 
         built.shadowMat.opacity = ready ? 0.8 : 0.25;
@@ -250,8 +220,7 @@ export function updBeach(dt: number)
 
         function makePlaying()
         {
-            const point = player.g.position;
-            const near  = d2xz(point, PAD) < REACH * REACH;
+            const near = isOnCourt(simulation.player);
             // the card: Play, or Hit while the ball's in play
             const open = activeCourt.kit.near(near || rally.state !== 'idle');
             activeCourt.el.hidden = !open;
@@ -285,7 +254,6 @@ export function updBeach(dt: number)
                 // their arms: his up with the paddle flat while he bounces it, upright in play; a swing on each hit
                 const swingOf  = (time: number) => time < SWING ? -0.6 * Math.sin(Math.PI * time / SWING) : 0;
                 const bouncing = rally.state === 'idle';
-                rally.t += dt;
                 mine += dt;
                 theirs += dt;
                 built.him.arms[0].rotation.set(bouncing ? -1.25 + 0.05 * Math.sin(idle * 7.2) : READY + swingOf(theirs), 0, 0.1);
@@ -313,62 +281,24 @@ export function updBeach(dt: number)
             {
                 built.his.updateWorldMatrix(true, false);
                 built.his.localToWorld(ball.set(0, 0.2, 0.08));
-
-                if (rally.t >= SERVE)
-                {
-                    theirs = 0;
-                    tock({ at: HIM, yours: false });
-                    send(true);
-                }
             }
             else if (rally.state === 'toYou' || rally.state === 'toHim')
             {
-                const advanceRally = () =>
-                {
-                    const factor = Math.min(1.25, rally.t / rally.T);
-                    const arc    = 0.3 + 0.35 * (rally.T - T_MIN) / (T0 - T_MIN);
-                    ball.lerpVectors(from, to, factor);
-                    ball.y += Math.sin(Math.PI * Math.min(1, factor)) * arc - (factor > 1 ? (factor - 1) * 3 : 0);
-
-                    if (rally.state === 'toHim' && rally.t >= rally.T)
-                    {
-                        theirs = 0;
-                        tock({ at: HIM, yours: false });
-                        send(true);
-                    }
-                    else if (rally.state === 'toYou' && rally.T - rally.t < -LATE)
-                    {
-                        miss();
-                    }
-                };
-
-                advanceRally();
+                const factor = Math.min(1.25, rally.t / rally.T);
+                const arc    = 0.3 + 0.35 * (rally.T - T_MIN) / (T0 - T_MIN);
+                ball.lerpVectors(from, to, factor);
+                ball.y += Math.sin(Math.PI * Math.min(1, factor)) * arc - (factor > 1 ? (factor - 1) * 3 : 0);
             }
             else
             {
                 // missed: it drops in the sand past whoever missed it, and lies there; then back to his bouncing
-                const advanceRally2 = () =>
+                const factor2 = Math.min(1, rally.t / DROP);
+                ball.set(from.x + on.x * factor2, from.y + (0.07 - from.y) * factor2 * factor2, from.z + on.z * factor2);
+
+                if (factor2 >= 1 && rally.t - dt < DROP)
                 {
-                    const factor2 = Math.min(1, rally.t / DROP);
-                    ball.set(from.x + on.x * factor2, from.y + (0.07 - from.y) * factor2 * factor2, from.z + on.z * factor2);
-
-                    if (factor2 >= 1 && rally.t - dt < DROP)
-                    {
-                        thud(ball);
-                    }
-
-                    rally.over += dt;
-
-                    if (rally.over >= OVER)
-                    {
-                        rally.state = 'idle';
-                        idle = 0;
-                        releasePlayer('rally');
-                        built.yours.visible = false;
-                    }
-                };
-
-                advanceRally2();
+                    thud(ball);
+                }
             }
         }
     }

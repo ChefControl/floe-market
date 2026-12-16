@@ -29,6 +29,8 @@ export interface Scenario {
     withTables?: boolean;
     // Also records the offer, the way into the club, its booths, the cooking show and the lessons.
     withScenes?: boolean;
+    // Also records the beach game, her house and the season.
+    withBeach?:  boolean;
 }
 
 const LADDER = { x: LANDING.x1 - 1.95, z: (LANDING.z0 + LANDING.z1) / 2 };

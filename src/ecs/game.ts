@@ -12,12 +12,15 @@ import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
 import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing';
 import { moveFlights } from './goods';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
+import { cryAtHome } from './home';
 import { moveLadder } from './ladder';
 import { CELLAR_STAGE } from './floorPlan';
 import { runLessons } from './lessons';
 import type { Luck } from './luck';
 import type { Spot } from './marketPlan';
 import { newParts, type Parts } from './parts';
+import { moveRally, settleRally } from './rally';
+import { runSeasons } from './season';
 import { startSlicing } from './kitchen';
 import { runOffer } from './offer';
 import { movePlayer } from './player';
@@ -50,6 +53,7 @@ export interface LegacySteps {
     afterClub:      Step;
     afterCustomers: Step;
     afterFlights:   (dt: number, landed: readonly Entity[]) => void;
+    afterSeasons:   Step;
     afterShow:      Step;
     afterLessons:   Step;
     afterOffer:     Step;
@@ -199,12 +203,19 @@ function workClub(parts: Parts, { reading, legacy }: TickInput, dt: number)
     legacy?.afterClub(dt);
 }
 
-function landGoods({ world, restaurant, hands, wallet }: Parts, { legacy }: TickInput, dt: number)
+function landGoods({ world, restaurant, hands, wallet, season }: Parts, { calm, legacy }: TickInput, dt: number)
 {
     const landed = moveFlights(world, dt);
     startSlicing(restaurant);
     pocketCash(hands, wallet);
     legacy?.afterFlights(dt, landed);
+
+    if (!calm)
+    {
+        runSeasons(season, dt);
+    }
+
+    legacy?.afterSeasons(dt);
 }
 
 function buyUnderfoot(parts: Parts, { buying, legacy }: TickInput, dt: number)
@@ -240,8 +251,11 @@ function workFarm(farm: Farm, dt: number)
     }
 }
 
-function workFishing({ fishing, casino, clock }: Parts, { upstairs, away, calm, legacy }: TickInput, dt: number)
+function workFishing(parts: Parts, input: TickInput, dt: number)
 {
+    const { fishing, clock }               = parts;
+    const { upstairs, away, calm, legacy } = input;
+
     if (upstairs)
     {
         moveFish(fishing, clock.time, dt);
@@ -250,12 +264,7 @@ function workFishing({ fishing, casino, clock }: Parts, { upstairs, away, calm, 
 
     legacy?.afterReeling(dt);
 
-    if (upstairs && !calm)
-    {
-        runCasino(casino, dt);
-    }
-
-    legacy?.afterCasino(dt);
+    passTheTime(parts, input, dt);
 
     if (!away && !calm)
     {
@@ -265,6 +274,27 @@ function workFishing({ fishing, casino, clock }: Parts, { upstairs, away, calm, 
     if (upstairs && !calm)
     {
         chopFish(fishing, dt);
+    }
+}
+
+// The casino, her house and the beach.
+function passTheTime(parts: Parts, { upstairs, calm, legacy }: TickInput, dt: number)
+{
+    const isOn = upstairs && !calm;
+
+    if (isOn)
+    {
+        runCasino(parts.casino, dt);
+        cryAtHome(parts.home, parts.player, dt);
+        moveRally(parts, dt);
+    }
+
+    legacy?.afterCasino(dt);
+
+    // (the ball's hit from where it was drawn)
+    if (isOn)
+    {
+        settleRally(parts, dt);
     }
 }
 

@@ -24,6 +24,7 @@ export interface SaveFixture {
     mods?:     Record<string, number>;
     season?:   number;
     seasonT?:  number;
+    matkot?:   number;
     fugu?:     number;
 
     level?:       number;

@@ -158,7 +158,6 @@ describe('the paddle beach', () =>
         expect(rally.state).toBe('missed');
         expect(g.layout.beach.best).toBe(3);
         expect(beach.beachScene()!.says.text).not.toBe('');
-        g.saveMod.save();
         expect(JSON.parse(localStorage.getItem('floe-market-v1')!).matkot).toBe(3);
         // the ball lies in the sand a moment, then the player's free and it's Play again, with the best on the card
         g.run(1.6);
@@ -170,7 +169,7 @@ describe('the paddle beach', () =>
 
     it('misses a ball let go by, ends the rally on Esc, and loads the best from the save', async () =>
     {
-        const { g, beach }   = await loadOn(DAY, { tiles: STAGE2, season: SUMMER, matkot: 12 } as Parameters<typeof loadGame>[0]);
+        const { g, beach }   = await loadOn(DAY, { tiles: STAGE2, season: SUMMER, matkot: 12 });
         const { rally, PAD } = beach;
         expect(g.layout.beach.best).toBe(12);
         g.placePlayer(PAD.x, PAD.z);

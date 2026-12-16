@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { loadGame } from '../helpers';
+import { BEACH_SCENARIOS } from './beachScenarios';
+import { beachReader } from './beachState';
 import { CASINO_SCENARIOS } from './casinoScenarios';
 import { CELLAR_SCENARIOS } from './cellarScenarios';
 import { gameReader, type Game } from './gameState';
@@ -27,7 +29,7 @@ afterEach(() =>
     vi.useRealTimers();
 });
 
-const ALL = { ...SCENARIOS, ...CASINO_SCENARIOS, ...CELLAR_SCENARIOS, ...SCENE_SCENARIOS };
+const ALL = { ...SCENARIOS, ...CASINO_SCENARIOS, ...CELLAR_SCENARIOS, ...SCENE_SCENARIOS, ...BEACH_SCENARIOS };
 
 it.each(Object.keys(ALL))('%s plays as recorded', async name =>
 {
@@ -49,6 +51,7 @@ async function play(scenario: Scenario)
     const show           = scenario.withShow ? await showReader(game) : undefined;
     const tables         = scenario.withTables ? await tablesReader() : undefined;
     const scenes         = scenario.withScenes ? await scenesReader() : undefined;
+    const beach          = scenario.withBeach ? await beachReader() : undefined;
     const recorder       = new Recorder({ hashEvery: 1, detailEvery: DETAIL_EVERY });
 
     if (scenario.quietFor)
@@ -72,7 +75,7 @@ async function play(scenario: Scenario)
         }
 
         game.game.tick(STEPS[i % STEPS.length]);
-        recorder.add({ ...reader.now(), ...show?.after(STEPS[i % STEPS.length]), ...tables?.now(), ...scenes?.after(STEPS[i % STEPS.length]), saved: i % SAVE_EVERY === 0 && reader.saved() });
+        recorder.add({ ...reader.now(), ...show?.after(STEPS[i % STEPS.length]), ...tables?.now(), ...scenes?.after(STEPS[i % STEPS.length]), ...beach?.now(), saved: i % SAVE_EVERY === 0 && reader.saved() });
     }
 
     return recorder;

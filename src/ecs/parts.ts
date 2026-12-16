@@ -12,6 +12,7 @@ import { startFishing, type Fishing } from './fishing';
 import { newPlaces, type Places } from './floorPlan';
 import { prepareGoods } from './goods';
 import { newHands, type Hands } from './hands';
+import { newHome, type Home } from './home';
 import { newLadder, type Ladder } from './ladder';
 import { newLessons, type Lessons } from './lessons';
 import type { Luck } from './luck';
@@ -21,7 +22,9 @@ import { isTaken, newOffer, type Offer } from './offer';
 import { newPlayer, type Player } from './player';
 import { newPresents, type Presents } from './presents';
 import { newRestaurant, type Restaurant } from './restaurant';
+import { newRally, type Rally } from './rally';
 import type { Crew } from './runners';
+import { newSeasons, type Seasons } from './season';
 import { addStores, addTills, type Stores, type Tills } from './stores';
 import { newShow, type StageShow } from './stageShow';
 import { newTakings, type Takings } from './takings';
@@ -41,6 +44,7 @@ interface Base {
     takings:   Takings;
     places:    Places;
     player:    Player;
+    season:    Seasons;
     obstacles: Obstacles;
 }
 
@@ -61,6 +65,8 @@ export interface Parts extends Base {
     lessons:    Lessons;
     upgrades:   Upgrades;
     presents:   Presents;
+    home:       Home;
+    rally:      Rally;
 }
 
 export function newParts(luck: Luck): Parts
@@ -85,6 +91,8 @@ export function newParts(luck: Luck): Parts
         ladder:   newLadder(),
         upgrades: newUpgrades({ places, reviews, show, cellar, offerTaken: () => isTaken(offer) }),
         presents: newPresents(),
+        home:     newHome(),
+        rally:    newRally(),
         casino:   newCasino({ luck, places, player, wallet: base.wallet }),
         fishing:  startFishing({ world, luck, mods, pile: stores.pile }),
         crew:     { world, stores, runners: [], mods, tills, farm, restaurant },
@@ -109,6 +117,7 @@ function newBase(luck: Luck): Base
         takings:   newTakings(),
         places:    newPlaces(),
         player:    newPlayer(),
+        season:    newSeasons(),
         obstacles: newObstacles(),
     };
 }
