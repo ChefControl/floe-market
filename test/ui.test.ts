@@ -13,7 +13,7 @@ describe('HUD', () =>
     {
         const game = await loadGame();
         game.wallet.money = 1234;
-        game.wallet.bumpT = 0.1;
+        game.wallet.gains++;
         game.ui.hud(0.016);
         expect(elementById('cashN').textContent).toBe('1,234');
         game.wallet.money = 1_550_000;

@@ -4,7 +4,7 @@ import type { Spot } from './ecs/marketPlan';
 import { simulation } from './simulation';
 
 export {
-    FARM_DOOR, HALL_BOX, PATH_X, CELLAR_STAGE, type StageN, CELLAR_Y, HATCH_AT, ARENA, OFFICE_ROOM, LANDING, KITCHEN, CRAFT, PREP, GROW, LIFT_ROOM, RESTO, WING, LOO, DEN, LOANS, VIP, CARDS, type CellarRoom, ROOMS, DOORS, inUndertow, type Area, PIER, GATE_W, TERRACES, TERRACE_Z, CHANNEL_X, SHED_YARD, HOUSE_PATH_Z, YARD, EAST_DOOR, KIOSK_BOOTH, BAY, QUAY, SHIP, hullHalf, UPPER, DECKS, SALON, GAMES, BEACH, inHall, keepOnFloor,
+    FARM_DOOR, HALL_BOX, PATH_X, CELLAR_STAGE, type StageN, CELLAR_Y, HATCH_AT, ARENA, OFFICE_ROOM, LANDING, KITCHEN, CRAFT, PREP, GROW, LIFT_ROOM, RESTO, WING, LOO, DEN, LOANS, VIP, CARDS, type CellarRoom, ROOMS, DOORS, inUndertow, type Area, PIER, GATE_W, TERRACES, TERRACE_Z, CHANNEL_X, SHED_YARD, HOUSE_PATH_Z, YARD, EAST_DOOR, KIOSK_BOOTH, KIOSK_Z, BAY, QUAY, SHIP, hullHalf, UPPER, DECKS, SALON, GAMES, BEACH, inHall, keepOnFloor,
 } from './ecs/floorPlan';
 
 const { places } = simulation;

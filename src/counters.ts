@@ -11,6 +11,7 @@ import { popText } from './ui';
 import { rand, type XZ } from './util';
 import { ROAD1_X, ROAD2_X, ROAD_HALF } from './world';
 import { AHEAD, BLASTS_TIME_THRESHOLD, BOOP_AT, C1, COUNTERS, DRIVE_CUSTOMER_HELD_THRESHOLD, DRIVE_CUSTOMER_HELD_THRESHOLD_2, DRIVE_CUSTOMER_HELD_THRESHOLD_3, DRIVE_WAS_THRESHOLD, GET_OUT_OUT2_T_THRESHOLD, GET_OUT_OUT2_T_THRESHOLD_2, GET_OUT_THRESHOLD, GOING_THRESHOLD, SEAT_Y, SEAT_Z, SLED, UPD_COUNTER_CUSTOMER2_PAY_T_THRESHOLD, UPD_COUNTER_LEFT_THRESHOLD, UPD_COUNTER_LEFT_THRESHOLD_2, ahead, depart, drivers, hopOut, leaving, onSled, passBy, pay, showOrder, spawnCustomer, standAt, type Counter, type Customer } from './counterService';
+import { simulation } from './simulation';
 
 export { type Customer, type Counter, C1, SLED, TAKEOUT, COUNTERS, repriceFish, openSled, openTakeout, shutSledWindow, leaving } from './counterService';
 
@@ -347,9 +348,9 @@ export function updCounter(counter: Counter, dt: number)
 
 export function closeMarket()
 {
-    for (const counter of [C1, SLED])
+    for (const [counter, till] of [[C1, simulation.tills.counter], [SLED, simulation.tills.sled]] as const)
     {
-        counter.enabled = false;
+        till.open = false;
 
         for (const customer of counter.queue.splice(0))
         {

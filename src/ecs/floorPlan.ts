@@ -174,6 +174,7 @@ export const YARD = area({ x0: 19.2, x1: 23.7, z0: HOUSE_PATH_Z - 2.3, z1: HOUSE
 export const EAST_DOOR = { z0: HOUSE_PATH_Z - 0.6, z1: HOUSE_PATH_Z + 0.6 };
 
 export const KIOSK_BOOTH = { x0: HALL_BOX.x1, x1: 12.8, z0: HALL_BOX.z0, z1: 5.0 };
+export const KIOSK_Z     = (KIOSK_BOOTH.z0 + KIOSK_BOOTH.z1) / 2;
 
 export const BAY = { sea: { x0: -51.05, z0: -40.5 }, x0: -51.05 - 44 * 0.9, x1: 7.45, z0: -40.5 - 24 * 0.9, shore: -6.5 };
 

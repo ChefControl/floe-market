@@ -8,6 +8,7 @@ import { pooled } from './pooled';
 import { boxLid, boxTray, nigiri as roundNigiri, plate as roundPlate, roundSlice } from './propsKitchen';
 import { bakePainted, canvasTex, type Draw, G, mesh, painted, scene } from './render';
 import { rand } from './util';
+import { valueOf } from './ecs/money';
 
 const CHIP_FACE_STEP_COUNT   = 8;
 const CHIP_FACE_STEP_COUNT_2 = 12;
@@ -377,12 +378,7 @@ export function newBill(value2: number)
     return pooled(labelCargo(mesh2, { kind: 'bill', value: value2 }));
 }
 
-export const billValue = (model: Object3D) => cargoOf(model).value ?? 0;
-
-export const addBillValue = (model: Object3D, more: number) =>
-{
-    cargoOf(model).value = billValue(model) + more;
-};
+export const billValue = (model: Object3D) => valueOf(cargoOf(model));
 
 const plateGeo = new CylinderGeometry(0.2, 0.16, 0.035, 16);
 const riceGeo  = new BoxGeometry(0.09, 0.055, 0.15);

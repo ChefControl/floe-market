@@ -1,5 +1,6 @@
 import { BackSide, CylinderGeometry, FrontSide, Group, MeshLambertMaterial, TorusGeometry, type Vector3 } from 'three';
 import { cellar, KITCHEN_BINS } from './cellar';
+import { reach } from './ecs/hands';
 import { isTouch } from './hint';
 import { fly } from './holder';
 import { keyHeld } from './input';
@@ -117,18 +118,7 @@ for (const { at, stage: from, down } of BINS)
 
 export const binAt = (point: XZ) => BINS.find(second => second.down === level.down && stage.n >= second.stage && d2xz(point, second.at) < NEAR * NEAR) ?? null;
 
-let tossed  = false;
-let inReach = false;
-
-export function mayPick({ inside }: { inside: boolean })
-{
-    if (inside)
-    {
-        inReach = true;
-    }
-
-    return inside && !tossed;
-}
+export const mayPick = ({ inside }: { inside: boolean }) => reach(simulation.hands, inside);
 
 export function toss(second: Bin)
 {
@@ -146,7 +136,7 @@ export function toss(second: Bin)
         return;
     }
 
-    tossed = true;
+    simulation.hands.tossed = true;
     player.back.layout(player.h);
     second.hold = 0.7;
     clunk(second.at);
@@ -174,14 +164,6 @@ let wasE = false;
 
 export function updBins(dt: number)
 {
-    // (out of every place's reach since the last frame: free to pick up again)
-    if (!inReach)
-    {
-        tossed = false;
-    }
-
-    inReach = false;
-
     for (const second of BINS)
     {
         second.g.visible = stage.n >= second.stage;

@@ -15,6 +15,7 @@ import { barAt, counterAt, ledgeAt, machineSpot } from './ringKitchen';
 import { pick, put, toss } from './sfx';
 import type { TipContent } from './ui';
 import { d2xz, V, type XZ } from './util';
+import { simulation } from './simulation';
 
 const CHIPS_VALUE_LIMIT = 10;
 
@@ -101,10 +102,12 @@ function binSpare()
     return true;
 }
 
+const { wait } = simulation.hands;
+
 export function cellarWork(point: XZ, dt: number)
 {
-    player.tPick -= dt;
-    player.tDrop -= dt;
+    wait.pick -= dt;
+    wait.drop -= dt;
     clunk -= dt;
     const back = player.back;
 
@@ -117,9 +120,9 @@ export function cellarWork(point: XZ, dt: number)
         }
 
         // (counting what's still flying into their arms)
-        while (player.tPick <= 0 && back.hasRoom() && back.all().filter(mesh => kindOf(mesh) === RAW[factor]).length < lineRoom(factor))
+        while (wait.pick <= 0 && back.hasRoom() && back.all().filter(mesh => kindOf(mesh) === RAW[factor]).length < lineRoom(factor))
         {
-            player.tPick += STEP;
+            wait.pick += STEP;
             const mesh = factor === 'rice' ? newRice() : newFillet();
             mesh.position.set(BINS[factor].x, CY + 0.7, BINS[factor].z);
             back.receive({ mesh, dur: 0.22, arc: 0.7 });
@@ -146,7 +149,7 @@ export function cellarWork(point: XZ, dt: number)
                 {
                     const fight = currentFight().lines[k].m[i];
 
-                    while (take && player.tPick <= 0 && fight && doneCount(k, fight) > 0)
+                    while (take && wait.pick <= 0 && fight && doneCount(k, fight) > 0)
                     {
                         const swap = !back.hasRoom();
 
@@ -162,7 +165,7 @@ export function cellarWork(point: XZ, dt: number)
                             handIn(RAW[k as 'rice' | 'fish'], () => machineSpot(k, i));
                         }
 
-                        player.tPick += STEP;
+                        wait.pick += STEP;
                         const mesh2 = MAKE_READY[k]();
                         mesh2.position.copy(machineSpot(k, i));
                         back.receive({ mesh: mesh2, dur: 0.22, arc: 0.7 });
@@ -177,9 +180,9 @@ export function cellarWork(point: XZ, dt: number)
             {
                 for (const i of machinesNear(point, here))
                 {
-                    while (player.tDrop <= 0 && back.count(RAW[k]) && fillMachine(k, i))
+                    while (wait.drop <= 0 && back.count(RAW[k]) && fillMachine(k, i))
                     {
-                        player.tDrop += STEP;
+                        wait.drop += STEP;
                         handIn(RAW[k], () => machineSpot(k, i));
                     }
                 }
@@ -191,9 +194,9 @@ export function cellarWork(point: XZ, dt: number)
         {
             for (const ing2 of inPot())
             {
-                while (player.tDrop <= 0 && back.count(READY[ing2]) && toLedge(ing2))
+                while (wait.drop <= 0 && back.count(READY[ing2]) && toLedge(ing2))
                 {
-                    player.tDrop += STEP;
+                    wait.drop += STEP;
                     handIn(READY[ing2], () => ledgeAt(ing2));
                 }
             }
@@ -206,9 +209,9 @@ export function cellarWork(point: XZ, dt: number)
     {
         if (!currentFight().slide && mayPick({ inside: at(point, COUNTER_PAD) }))
         {
-            while (player.tPick <= 0 && currentFight().counter.length && (back.hasRoom() || binSpare()))
+            while (wait.pick <= 0 && currentFight().counter.length && (back.hasRoom() || binSpare()))
             {
-                player.tPick += STEP;
+                wait.pick += STEP;
                 const mesh3 = newBowl({ mush: takeBowl()! });
                 mesh3.position.copy(counterAt());
                 back.receive({ mesh: mesh3, dur: 0.22, arc: 0.7 });
@@ -219,7 +222,7 @@ export function cellarWork(point: XZ, dt: number)
         // the soup square: bowls out in the counters' holes for the fans, each flying to its own
         if (at(point, BAR_PAD))
         {
-            while (player.tDrop <= 0 && back.count('bowl') && currentFight().stall.length < STALL_CAP)
+            while (wait.drop <= 0 && back.count('bowl') && currentFight().stall.length < STALL_CAP)
             {
                 const mesh4 = back.items.find(x => kindOf(x) === 'bowl');
 
@@ -228,20 +231,20 @@ export function cellarWork(point: XZ, dt: number)
                     break;
                 }
 
-                player.tDrop += STEP;
+                wait.drop += STEP;
                 const hole = barAt(currentFight().stall.length - 1);
                 handIn('bowl', () => hole);
             }
         }
 
-        if (player.tPick < 0)
+        if (wait.pick < 0)
         {
-            player.tPick = 0;
+            wait.pick = 0;
         }
 
-        if (player.tDrop < 0)
+        if (wait.drop < 0)
         {
-            player.tDrop = 0;
+            wait.drop = 0;
         }
     }
 }

@@ -4,7 +4,8 @@ import { animPerson, moveEnt, Person, SUITS } from './characters';
 import { TAKEOUT } from './counters';
 import { boost } from './economy';
 import { fly } from './holder';
-import { addBillValue, billValue, newBill, newBox, newPlate } from './items';
+import { tossBills } from './bills';
+import { billValue, newBox, newPlate } from './items';
 import { detail, quietly } from './kit';
 import { inHall } from './layout';
 import { pleatToque } from './propsKitchen';
@@ -304,29 +305,7 @@ function payBills(all: number[], from: Vector3)
 
     const at = from.clone();
     at.y = 1.3;
-    values.forEach((value, i) =>
-    {
-        const second = newBill(value);
-        second.position.copy(at);
-
-        if (register.hasRoom())
-        {
-            register.receive({ mesh: second, dur: 0.6 + i * 0.05, arc: 1.6 });
-        }
-        else
-        {
-            const top = register.items[register.items.length - 1];
-
-            if (top)
-            {
-                addBillValue(top, value);
-            }
-            else
-            {
-                register.receive({ mesh: second, dur: 0.6, arc: 1.6 });
-            }
-        }
-    });
+    tossBills({ cash: register, values, from: at, toss: { duration: 0.6, height: 1.6 }, gap: 0.05 });
     popText('+' + money(values.reduce((total, value) => total + value, 0)), REGISTER);
     till(REGISTER);
 }

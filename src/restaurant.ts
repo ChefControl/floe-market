@@ -1,6 +1,6 @@
 import { Mesh, type Object3D } from 'three';
 import { boost } from './economy';
-import { billValue, kindOf, newPlate, newRice } from './items';
+import { kindOf, newPlate, newRice } from './items';
 
 import { demand } from './rating';
 import { scene } from './render';
@@ -8,7 +8,7 @@ import { pile } from './stations';
 import { rand } from './util';
 import { BAR, BAR_OUT, DESK, FIRST_SEATS, KITCHEN, MORE_SEATS, RICE_DROP, SLOTS, SPAWN_EVERY, STARTER_RICE, STEP, addSeat, bar, desk, fishTray, kitchen, moveBelt, pads, platePrice, register, repriceSushi, ricePot, servingPass, slotAt, slotPos, sushi } from './sushiBar';
 
-export { KITCHEN, FISH_DROP, RICE_DROP, DROP_R, REGISTER, SLOTS, SPAWN_EVERY, PLATES_PER_BAG, PATIENCE, STARTER_RICE, slotNear, PASS, type Seat, type Diner, sushi, fishTray, ricePot, servingPass, register, sushiBoost, platePrice, repriceSushi } from './sushiBar';
+export { KITCHEN, FISH_DROP, RICE_DROP, REGISTER, SLOTS, SPAWN_EVERY, PLATES_PER_BAG, PATIENCE, STARTER_RICE, slotNear, PASS, type Seat, type Diner, sushi, fishTray, ricePot, servingPass, register, sushiBoost, platePrice, repriceSushi } from './sushiBar';
 import { addChef, addCooks, spawnDiner, take, updChef, updCook, updDiner } from './sushiService';
 import { simulation } from './simulation';
 
@@ -77,6 +77,7 @@ export const furniture = [kitchen, bar, desk];
 export function openRestaurant({ silent }: { silent: boolean }): Object3D[]
 {
     sushi.built = true;
+    simulation.tills.register.open = true;
     simulation.obstacles.sushiBar = { x0: BAR.x - BAR.L, x1: BAR.x + BAR.L, z: BAR.z, radius: BAR_OUT + 0.3 };
     simulation.obstacles.boxes.kitchen = [KITCHEN, DESK].map(({ x, z, w, d }) => ({ x, z, hx: w / 2 + 0.3, hz: d / 2 + 0.3 }));
     furniture.forEach(group2 =>
@@ -137,7 +138,8 @@ export function withChefs()
 export const sushiStock = () => ({
     plates: sushi.slots.filter(Boolean).length + sushi.chefs.filter(chef => chef.plate).length + servingPass.totalCount +
       sushi.diners.reduce((total, diner2) => total + (diner2.plate ? 1 : 0) + diner2.served.length, 0),
-    cash: register.all().reduce((total, second) => total + billValue(second), 0) + sushi.diners.reduce((total, diner2) => total + diner2.bill.reduce((first, value) => first + value, 0), 0),
+    // What diners have eaten and not paid for yet.
+    unpaid: sushi.diners.reduce((total, diner2) => total + diner2.bill.reduce((first, value) => first + value, 0), 0),
 });
 
 export function loadPlates(count2: number)

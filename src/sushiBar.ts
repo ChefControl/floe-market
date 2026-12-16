@@ -3,7 +3,7 @@ import { Person, type Walker } from './characters';
 import { TAKEOUT } from './counters';
 import { decal, drawPad } from './decals';
 import { newFish } from './fishModel';
-import { FISH_DROP as FISH_AT, RICE_DROP as RICE_AT } from './ecs/marketPlan';
+import { DROP_REACH, FISH_DROP as FISH_AT, RICE_DROP as RICE_AT } from './ecs/marketPlan';
 import { boost, PREMIUM, priced, SUSHI_PRICE } from './economy';
 import { isHigh } from './graphics';
 import { Holder } from './holder';
@@ -26,8 +26,7 @@ const LEDGE_R               = 1.7;
 export const KITCHEN        = { x: 0, z: 2.6, w: 12, d: 1.0, h: 0.8 };
 export const FISH_DROP      = V(FISH_AT.x, FY, FISH_AT.z);
 export const RICE_DROP      = V(RICE_AT.x, FY, RICE_AT.z);
-export const DROP_R         = 1.0;
-export const REGISTER       = V(5.0, 0, 13.7);
+export const REGISTER       = V(simulation.tills.register.at.x, 0, simulation.tills.register.at.z);
 export const DESK           = { x: 6.5, z: 14.3, w: 1.2, d: 0.6 };
 export const STREET         = V(0.5, 0, 34);
 export const GARDEN         = V(0.4, 0, 18.6);
@@ -191,10 +190,10 @@ export const register = new Holder(i =>
     const j = i % 6;
 
     return V(REGISTER.x + ((j % 2) - 0.5) * 0.44, FY + 0.03 + Math.floor(i / 6) * 0.065, REGISTER.z + (Math.floor(j / 2) - 1) * 0.28);
-}, addStock(90));
+}, simulation.tills.register.cash);
 
 export const pads = [
-    decal(DROP_R * 2, (context, width, height) => drawPad({ context, width, height, icon: '🐟' })), decal(DROP_R * 2, (context, width, height) => drawPad({ context, width, height, icon: '🍚' })),
+    decal(DROP_REACH * 2, (context, width, height) => drawPad({ context, width, height, icon: '🐟' })), decal(DROP_REACH * 2, (context, width, height) => drawPad({ context, width, height, icon: '🍚' })),
 ];
 pads.forEach((decal2, i) =>
 {

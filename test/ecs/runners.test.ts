@@ -4,7 +4,7 @@ import { addGoods, roomIn, stockOf, total, type Kind } from '../../src/ecs/goods
 import { hireRunner, type MarketFacts, type RunnerState } from '../../src/ecs/runners';
 import type { Entity } from '../../src/vendor/koota/index';
 
-const RESTAURANT: MarketFacts = { restaurantOpen: true, counterOpen: false, sledOpen: false, farmerHired: true, trainingBoost: 1, crewBoost: 1 };
+const RESTAURANT: MarketFacts = { restaurantOpen: true, counterOpen: false, sledOpen: false, fieldBuilt: true, farmerHired: true, trainingBoost: 1, crewBoost: 1 };
 const TICK                    = 1 / 60;
 
 let game: Game;

@@ -4,18 +4,18 @@ import { hopTo, turnBetween, type Hold } from './ecs/player';
 import { updWalk } from './ecs/walk';
 import { Holder, carrySlot } from './holder';
 import { scene } from './render';
-import { addStock, simulation } from './simulation';
+import { simulation } from './simulation';
 import type { Tile } from './unlocks';
-import type { XZ } from './util';
+import { V, type XZ } from './util';
 
 const walker = simulation.player;
 const person = new Person(0xFF6B4A);
 
 export const player = {
     g:      person,
-    back:   new Holder(i => carrySlot(person, walker.h, i), addStock(6)),
-    // cooldowns (seconds)
-    tPick:  0, tDrop:  0, tCash:  0, tCatch: 0, tPay:   0,
+    back:   new Holder(i => carrySlot(person, walker.h, i), simulation.hands.arms),
+    // seconds before they can catch a fish again
+    tCatch: 0,
     onTile: null as Tile | null,
 
     get h()
@@ -104,3 +104,6 @@ export const boop = (to: XZ) => hopTo(walker, to);
 
 drawPlayer();
 scene.add(person);
+
+// Where bills fly to.
+new Holder(() => V(walker.x, walker.y + 0.75, walker.z), simulation.hands.pocket);

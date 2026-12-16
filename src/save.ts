@@ -2,8 +2,6 @@ import { SAVE_KEY, deviceStore, isStale, markStale, onSaveRequest } from './devi
 
 export { SAVE_KEY, deviceStore, isStale, replaceSave, wipeSave } from './deviceSave';
 
-import type { Mesh } from 'three';
-import { cargoOf } from './cargo';
 import { C1, repriceFish, SLED, TAKEOUT, type Counter } from './counters';
 import { choice, readLook, setLook, type Choice } from './customize';
 import { MODS, mods, type ModId } from './economy';
@@ -12,9 +10,11 @@ import { front } from './front';
 import { loadOffer, offer } from './offer';
 import { filletsInProgress } from './fishing';
 import { waiterPlates } from './garden';
-import { placeGoods, saveGoods, type SavedGoods } from './ecs/marketSave';
+import { lastIn } from './ecs/goods';
+import { placeGoods, saveGoods, type SavedGoods, CELLAR_GOODS, saveHands, saveMoney, type Carried } from './ecs/marketSave';
+import { addValue } from './ecs/money';
 import type { Holder } from './holder';
-import { addBillValue, billValue, kindOf, newBill, newBowl, newBox, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
+import { newBill, newBowl, newBox, newCuredFish, newMushroom, newReadyRice, newRice, newFillet } from './items';
 import { CELLAR_STAGE, beach, level, stage } from './layout';
 import { player } from './player';
 import { givePresents, PRESENT, presents, redrawPresentTile } from './presents';
@@ -22,7 +22,7 @@ import { addReview, reviews, WINDOW } from './rating';
 import {
     fishTray, loadPlates, platePrice, register, repriceSushi, ricePot, STARTER_RICE, sushi, sushiStock, withChefs,
 } from './restaurant';
-import { field, fieldStack, riceWithPorter } from './rice';
+import { fieldStack, riceWithPorter } from './rice';
 import { BOSSES, CHIP, currentFight, nextBoss, owedPractice, PRACTICE, saveFight } from './fight';
 import { loadCellar } from './ring';
 import { marketFacts } from './runner';
@@ -88,7 +88,7 @@ export interface SaveData {
     fugu: number;
 
     level: number;
-    hands: Hands;
+    hands: Carried;
     ring:  unknown;
 
     till:  number | null;
@@ -99,14 +99,12 @@ export interface SaveData {
 
     matkot?: number;
 }
-export type Hands = Record<'rice' | 'fish' | 'rrice' | 'cfish' | 'mush' | 'bowl' | 'mbowl', number>;
-const HANDS: (keyof Hands)[] = ['rice', 'fish', 'rrice', 'cfish', 'mush', 'bowl', 'mbowl'];
 
-function handsFrom(raw: unknown): Hands
+function handsFrom(raw: unknown): Carried
 {
     const record = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>;
 
-    return Object.fromEntries(HANDS.map(factor => [factor, num(record[factor])])) as Hands;
+    return Object.fromEntries(CELLAR_GOODS.map(factor => [factor, num(record[factor])])) as Carried;
 }
 
 const MARKET = ['pack', 'turret', 'roulette', 'runner', 'boots', 'sled', 'net'];
@@ -260,8 +258,6 @@ function requestPersistentStorage()
 }
 
 // ---------- save / load ----------
-const cashSum = (cash: Holder) => cash.all().reduce((total, mesh) => total + billValue(mesh), 0);
-
 const withCustomers = (counter: Counter) => counter.queue.reduce((total, customer) => total + customer.hands.totalCount, 0);
 
 const savedGoods = () => saveGoods({
@@ -271,25 +267,6 @@ const savedGoods = () => saveGoods({
         beingCut: filletsInProgress(), withPorter: riceWithPorter(), atCounter: withCustomers(C1), atSledWindow: withCustomers(SLED), ...withChefs(),
     },
 });
-
-// Down in the cellar, everything carried is the cellar's: raw rice and fish from its bins too.
-function carriedBelow(carried: Mesh[])
-{
-    const hands = Object.fromEntries(HANDS.map(factor => [factor, 0])) as Hands;
-
-    for (const mesh of level.down ? carried : [])
-    {
-        const { kind, mush } = cargoOf(mesh);
-        const name           = kind === 'bowl' && mush ? 'mbowl' : kind;
-
-        if (name in hands)
-        {
-            hands[name as keyof Hands]++;
-        }
-    }
-
-    return hands;
-}
 
 export function save()
 {
@@ -305,9 +282,7 @@ export function save()
         return;
     }
 
-    const ss      = sushiStock();
-    const carried = player.back.all();
-    const kinds   = (key2: string) => carried.filter(mesh => kindOf(mesh) === key2);
+    const ss = sushiStock();
     drawRice();
 
     if (!askedPersist && (tiles.some(tile => tile.paid > 0) || presents.n > 0))
@@ -317,37 +292,35 @@ export function save()
 
     function drawRice()
     {
-        const rice  = level.down ? 0 : kinds('rice').length;
-        const back  = level.down ? 0 : carried.length - rice;
-        const goods = savedGoods();
-        // In stage 2, anything still on the closed stage 1 counters belongs to the restaurant.
-        const cashLeft       = sushi.built ? cashSum(C1.cash) + cashSum(SLED.cash) : 0;
+        const goods          = savedGoods();
+        const carried        = saveHands(simulation.hands, simulation.places);
+        const cash           = saveMoney({ wallet, tills: simulation.tills, restaurantOpen: sushi.built });
         const data: SaveData = {
             v:           VERSION,
             savedAt:     Date.now(),
-            money:       wallet.money + wallet.inFlight,
-            best:        Math.max(wallet.best, wallet.money + wallet.inFlight),
+            money:       cash.money,
+            best:        cash.best,
             tiles:       tiles.map(tile => ({ id: tile.id, paid: tile.paid, done: tile.done, open: tile.open })),
             mods:        { ...mods },
             reviews:     [...reviews],
             pile:        goods.pile,
-            back,
-            backRice:    rice,
-            c1:          goods.c1, c1c:         C1.enabled ? cashSum(C1.cash) : 0,
-            c2:          goods.c2, c2c:         SLED.enabled ? cashSum(SLED.cash) : 0,
+            back:        carried.back,
+            backRice:    carried.backRice,
+            c1:          goods.c1, c1c:         cash.c1c,
+            c2:          goods.c2, c2c:         cash.c2c,
             fish:        goods.fish,
             rice:        goods.rice,
             plates:      ss.plates + waiterPlates(),
-            cash:        ss.cash + cashLeft,
+            cash:        cash.cash + ss.unpaid,
             // Boxes customers are holding but haven't paid for yet go back on the counter.
             boxes:       TAKEOUT.enabled ? TAKEOUT.stock.totalCount + withCustomers(TAKEOUT) : 0,
-            tcash:       cashSum(TAKEOUT.cash),
+            tcash:       cash.tcash,
             field:       goods.field,
             season:      season.i,
             seasonT:     Math.floor(season.t),
             fugu:        offer.answer,
             level:       level.down ? 1 : 0,
-            hands:       carriedBelow(carried),
+            hands:       carried.hands,
             ring:        stage.n === CELLAR_STAGE ? saveFight() : null,
             till:        front.till,
             presents:    presents.n,
@@ -367,7 +340,7 @@ export function save()
 
 function layOutGoods(saved: SavedGoods)
 {
-    const placing = placeGoods({ stores: simulation.stores, saved, facts: { ...marketFacts(), fieldBuilt: field.built } });
+    const placing = placeGoods({ stores: simulation.stores, saved, facts: marketFacts() });
     fill(fishTray, placing.fishTray, newFillet);
     fill(pile, placing.pile, newFillet);
     fill(C1.stock, placing.counter, newFillet);
@@ -387,9 +360,11 @@ function fillCash(cash: Holder, unit: number, sum: number)
         left -= value;
     }
 
-    if (left > 0 && cash.items.length)
+    const top = lastIn(cash.stock);
+
+    if (left > 0 && top !== null)
     {
-        addBillValue(cash.items[cash.items.length - 1], left);
+        addValue(top, left);
     }
 }
 
@@ -556,8 +531,8 @@ function loadRing(saveData: SaveData)
 
     owedPractice({ won: !!saveData.learnt?.includes('gong') });
     syncRingTiles();
-    const hands2                                              = saveData.hands;
-    const makers: [keyof Hands, () => import('three').Mesh][] = [
+    const hands2                                                = saveData.hands;
+    const makers: [keyof Carried, () => import('three').Mesh][] = [
         ['rice', newRice], ['fish', newFillet], ['rrice', newReadyRice], ['cfish', newCuredFish], ['mush', newMushroom],
         ['bowl', () => newBowl({ mush: false })], ['mbowl', () => newBowl({ mush: true })],
     ];

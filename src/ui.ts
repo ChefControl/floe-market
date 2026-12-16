@@ -7,6 +7,8 @@ import { amount, pick, rand, V } from './util';
 import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 
+const BUMP_SECONDS = 0.12;
+
 const CONFETTI_BITS_COUNT = 160;
 
 const elementById = (id: string) => document.getElementById(id)!;
@@ -18,6 +20,8 @@ const starsN                  = elementById('starsN');
 const starsEl                 = elementById('stars');
 let shownMoney                = -1;
 let shownStars                = '';
+let shownGains                = 0;
+let bumping                   = 0;
 let shownDown: boolean | null = null;
 
 export function hud(dt: number)
@@ -46,20 +50,25 @@ export function hud(dt: number)
         starsN.textContent = st;
     }
 
-    if (wallet.bumpT > 0)
-    {
-        wallet.bumpT -= dt;
-        cashEl.classList.add('bump');
-    }
-    else
-    {
-        cashEl.classList.remove('bump');
-    }
+    bumpCash(dt);
 
     if (bits.length)
     {
         drawConfetti(dt);
     }
+}
+
+// The cash jumps a little as money comes in.
+function bumpCash(dt: number)
+{
+    if (shownGains !== wallet.gains)
+    {
+        shownGains = wallet.gains;
+        bumping = BUMP_SECONDS;
+    }
+
+    cashEl.classList.toggle('bump', bumping > 0);
+    bumping = Math.max(0, bumping - dt);
 }
 
 // ---------- stage ----------
