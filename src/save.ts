@@ -9,7 +9,6 @@ import { keepStage3 } from './flags';
 import { front } from './front';
 import { loadOffer, offer } from './offer';
 import { filletsInProgress } from './fishing';
-import { waiterPlates } from './garden';
 import { lastIn, total } from './ecs/goods';
 import { placeGoods, saveGoods, type SavedGoods, CELLAR_GOODS, saveHands, saveMoney, type Carried } from './ecs/marketSave';
 import { addValue } from './ecs/money';
@@ -19,9 +18,7 @@ import { CELLAR_STAGE, beach, level, stage } from './layout';
 import { player } from './player';
 import { givePresents, PRESENT, presents, redrawPresentTile } from './presents';
 import { addReview, reviews, WINDOW } from './rating';
-import {
-    fishTray, loadPlates, platePrice, register, repriceSushi, ricePot, STARTER_RICE, sushi, sushiStock, withChefs,
-} from './restaurant';
+import { fishTray, loadPlates, platePrice, register, repriceSushi, ricePot, STARTER_RICE, sushiStock, withChefs } from './restaurant';
 import { fieldStack, riceWithPorter } from './rice';
 import { BOSSES, CHIP, currentFight, nextBoss, owedPractice, PRACTICE, saveFight } from './fight';
 import { loadCellar } from './ring';
@@ -294,7 +291,7 @@ export function save()
     {
         const goods          = savedGoods();
         const carried        = saveHands(simulation.hands, simulation.places);
-        const cash           = saveMoney({ wallet, tills: simulation.tills, restaurantOpen: sushi.built });
+        const cash           = saveMoney({ wallet, tills: simulation.tills, restaurantOpen: simulation.restaurant.open });
         const data: SaveData = {
             v:           VERSION,
             savedAt:     Date.now(),
@@ -310,7 +307,7 @@ export function save()
             c2:          goods.c2, c2c:         cash.c2c,
             fish:        goods.fish,
             rice:        goods.rice,
-            plates:      ss.plates + waiterPlates(),
+            plates:      ss.plates,
             cash:        cash.cash + ss.unpaid,
             // Boxes customers are holding but haven't paid for yet go back on the counter.
             boxes:       TAKEOUT.enabled ? TAKEOUT.stock.totalCount + withCustomers(TAKEOUT) : 0,
@@ -451,12 +448,12 @@ export function load()
 
             const applySaveData = () =>
             {
-                if (sushi.built)
+                if (simulation.restaurant.open)
                 {
                     const extraPlates = loadPlates(saveData.plates);
                     layOutGoods({ ...saveData, fish: saveData.fish + extraPlates, rice: saveData.rice + extraPlates });
                     fillCash(register, platePrice(), saveData.cash);
-                    fill(TAKEOUT.stock, saveData.boxes, () => newBox({ value: TAKEOUT.price, premium: sushi.premium }));
+                    fill(TAKEOUT.stock, saveData.boxes, () => newBox({ value: TAKEOUT.price, premium: simulation.restaurant.premium }));
                     fillCash(TAKEOUT.cash, TAKEOUT.price, saveData.tcash);
                 }
                 else

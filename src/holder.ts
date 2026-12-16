@@ -76,6 +76,17 @@ simulation.world.onRemove(Cargo, goods =>
 
 export const holderOf = (stock: Entity) => views.get(stock)!;
 
+export const modelOf = (goods: Entity) => models.get(goods)!;
+
+// The goods are about to go, but their model stays with whoever asks for it.
+export function keepModel(goods: Entity)
+{
+    const mesh = modelOf(goods);
+    models.delete(goods);
+
+    return mesh;
+}
+
 function release(goods: Entity)
 {
     const mesh = models.get(goods) ?? null;
@@ -90,6 +101,8 @@ export class Holder
 {
     readonly stock: Entity;
     readonly slot:  Slot;
+    // Told when something lands here.
+    onLand?:        (mesh: Mesh) => void;
 
     private landed:  Mesh[] = [];
     private flying:  Mesh[] = [];
@@ -156,6 +169,8 @@ export class Holder
         {
             scene.add(mesh);
         }
+
+        return goods;
     }
 
     // Gives goods that are already on their way here a model to fly as, from where it is now.
@@ -301,6 +316,7 @@ function drawLanding(goods: Entity)
     if (view && mesh)
     {
         mesh.position.copy(view.slot(stockOf(view.stock).landed.indexOf(goods)));
+        view.onLand?.(mesh);
         toss?.cb?.(mesh);
     }
 }

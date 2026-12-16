@@ -1125,7 +1125,7 @@ describe('ambience', () =>
         const scale = await withSound({ save: { tiles: bought('sushi'), plates: 12, season: 2 } });
         scale.g.placePlayer(0, 12);
         const evening = scale.since(() => scale.play(25));
-        expect(scale.g.restaurant.sushi.diners.length).toBeGreaterThan(0);
+        expect(scale.g.simulation.restaurant.diners.length).toBeGreaterThan(0);
         expect(scale.bed(500)).toBeGreaterThan(0);
         expect(evening.some(point => point.bus === 'amb' && point.f === 4400)).toBe(true);
     });

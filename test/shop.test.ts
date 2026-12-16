@@ -177,8 +177,8 @@ describe('the upgrade square', () =>
             game.shop.buyMod('crew');
         }
 
-        game.restaurant.sushi.spawnT = Infinity;
-        game.runUntil(() => game.restaurant.sushi.slots.some(Boolean), 1.2);
+        game.simulation.restaurant.spawnT = Infinity;
+        game.runUntil(() => game.restaurant.beltSlots.some(slot => slot.totalCount > 0), 1.2);
         game.run(16 / 1.15 ** 8 + 0.1);
         expect(game.simulation.farm.cells.every(cell => cell.grow >= 1)).toBe(false);
     });

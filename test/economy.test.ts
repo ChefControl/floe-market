@@ -161,7 +161,7 @@ describe('takeout kiosk', () =>
     {
         const game        = await open(10);
         const { TAKEOUT } = game.counters;
-        game.restaurant.sushi.spawnT = Infinity;
+        game.simulation.restaurant.spawnT = Infinity;
         game.runUntil(() => TAKEOUT.trading.queue.length > 0);
         const sled     = TAKEOUT.trading.queue[0];
         const sledView = game.counters.viewOf(sled);
@@ -196,12 +196,12 @@ describe('takeout kiosk', () =>
 
     it('the chefs pack every other order into a box while the kiosk has room', async () =>
     {
-        const game        = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 4, rice: 4 });
-        const { TAKEOUT } = game.counters;
-        const { sushi }   = game.restaurant;
+        const game                  = await loadGame({ tiles: bought('sushi', 'kiosk'), fish: 4, rice: 4 });
+        const { TAKEOUT }           = game.counters;
+        const { restaurant: floor } = game.simulation;
         TAKEOUT.trading.plan.maxQueue = 0;
-        sushi.spawnT = Infinity; // no diners to eat the plates
-        game.runUntil(() => TAKEOUT.stock.items.length === 2 && sushi.slots.filter(Boolean).length === 2, 20);
+        floor.spawnT = Infinity; // no diners to eat the plates
+        game.runUntil(() => TAKEOUT.stock.items.length === 2 && game.restaurant.beltSlots.filter(slot => slot.totalCount > 0).length === 2, 20);
         expect(game.cashAt({ cash: TAKEOUT.stock })).toBe(2 * 350);
     });
 });

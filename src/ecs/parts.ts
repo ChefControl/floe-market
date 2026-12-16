@@ -11,6 +11,7 @@ import type { Luck } from './luck';
 import { newWallet, type Wallet } from './money';
 import { newObstacles, type Obstacles } from './obstacles';
 import { newPlayer, type Player } from './player';
+import { newRestaurant, type Restaurant } from './restaurant';
 import type { Crew, MarketFacts } from './runners';
 import { addStores, addTills, type Stores, type Tills } from './stores';
 import { newTakings, type Takings } from './takings';
@@ -35,10 +36,11 @@ interface Base {
 }
 
 export interface Parts extends Base {
-    trade:   Trade;
-    fishing: Fishing;
-    farm:    Farm;
-    crew:    Crew;
+    trade:      Trade;
+    fishing:    Fishing;
+    farm:       Farm;
+    restaurant: Restaurant;
+    crew:       Crew;
 }
 
 export function newParts(luck: Luck): Parts
@@ -49,10 +51,11 @@ export function newParts(luck: Luck): Parts
 
     return {
         ...base,
-        trade:   openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills }),
-        fishing: startFishing({ world, luck, mods, pile: stores.pile }),
-        farm:    newFarm({ world, stores, mods }),
-        crew:    { world, stores, runners: [], facts: NOTHING_OPEN },
+        trade:      openTrade({ world, luck, mods, reviews, takings, places, player }, { stores, tills }),
+        fishing:    startFishing({ world, luck, mods, pile: stores.pile }),
+        farm:       newFarm({ world, stores, mods }),
+        restaurant: newRestaurant({ world, luck, mods, reviews, takings, places, register: tills.register }),
+        crew:       { world, stores, runners: [], facts: NOTHING_OPEN },
     };
 }
 

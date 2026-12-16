@@ -6,6 +6,7 @@ import { fishTray, ricePot, sushi } from './restaurant';
 import { staging } from './stageView';
 import { PAD } from './stations';
 import { FY } from './util';
+import { simulation } from './simulation';
 
 // Seconds something has to stay short before its bubble comes up, so a moment between deliveries shows nothing.
 export const NEED_AFTER = 1.5;
@@ -52,7 +53,7 @@ function show(need: Need, on: boolean, dt: number)
 export function updNeeds(dt: number)
 {
     // chefs only stand idle when there's nothing to make a plate from: a full belt keeps them holding one instead
-    const waiting = !staging() && sushi.built && sushi.chefs.some(chef => chef.state === 'idle');
+    const waiting = !staging() && simulation.restaurant.open && sushi.chefs.some(chef => chef.state === 'idle');
     asks.forEach((need, i) =>
     {
         const cook: Object3D | undefined = sushi.cooks[i]?.g;

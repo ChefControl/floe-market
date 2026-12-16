@@ -100,6 +100,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     const stations   = await import('../src/stations');
     const counters   = await import('../src/counters');
     const fishing    = await import('../src/fishing');
+    const diners     = await import('../src/diners');
     const runner     = await import('../src/runner');
     const unlocks    = await import('../src/unlocks');
     const walletMod  = await import('../src/wallet');
@@ -185,7 +186,7 @@ export async function loadGame(save?: SaveFixture | string, opts: { main?: boole
     };
 
     return {
-        game, saveMod, stations, counters, fishing, runner, unlocks, ui, input, render, items, util,
+        game, saveMod, stations, counters, fishing, diners, runner, unlocks, ui, input, render, items, util,
         rating, rice, restaurant, world, layout, stage, hall, farm, korki, casino, shop, economy, looks, shed,
         player, wallet, simulation, standing, frame: () => frame,
         run, runUntil, placePlayer, play, cashAt, press, rate,

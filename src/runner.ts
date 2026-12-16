@@ -6,7 +6,6 @@ import { hireRunner as hireOne, type MarketFacts, type Pose, type RunnerJob } fr
 import { carrySlot, Holder } from './holder';
 import { groundY } from './layout';
 import { scene } from './render';
-import { sushi } from './restaurant';
 import { simulation } from './simulation';
 import { FY } from './util';
 
@@ -46,14 +45,14 @@ function drawRunner({ g: person, back, pose }: Runner, dt: number)
     const { position } = person;
     position.x = pose.x;
     position.z = pose.z;
-    position.y = sushi.built ? groundY({ point: position }) : FY;
+    position.y = simulation.restaurant.open ? groundY({ point: position }) : FY;
     person.rotation.y = pose.h;
     animPerson({ person, moving: pose.moving, dt, carrying: back.totalCount > 0 });
     back.layout(pose.h);
 }
 
 export const marketFacts = (): MarketFacts => ({
-    restaurantOpen: sushi.built,
+    restaurantOpen: simulation.restaurant.open,
     counterOpen:    C1.enabled,
     sledOpen:       SLED.enabled,
     fieldBuilt:     simulation.farm.built,

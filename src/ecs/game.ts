@@ -10,6 +10,7 @@ import type { Spot } from './marketPlan';
 import { newParts, NOTHING_OPEN, type Parts } from './parts';
 import { movePlayer } from './player';
 import { movePorter } from './porter';
+import { runRestaurant } from './restaurant';
 import { moveRunners, type MarketFacts } from './runners';
 import { updTakings } from './takings';
 
@@ -24,6 +25,7 @@ export interface LegacySteps {
     afterHands:     Step;
     afterReeling:   Step;
     beforeRunners:  Step;
+    cook:           Step;
     afterRunners:   Step;
     afterCustomers: Step;
     afterFlights:   (dt: number, landed: readonly Entity[]) => void;
@@ -82,13 +84,14 @@ function tick(parts: Parts, input: TickInput, dt: number)
     legacy?.afterFlights(dt, landed);
 }
 
-function workCrew({ crew, farm }: Parts, { upstairs, calm, market }: TickInput, dt: number)
+function workCrew({ crew, farm, restaurant }: Parts, { upstairs, calm, market, legacy }: TickInput, dt: number)
 {
     if (upstairs && !calm)
     {
         crew.facts = market();
         moveRunners(crew, dt);
         workFarm(farm, dt);
+        runRestaurant(restaurant, legacy?.cook, dt);
     }
 }
 

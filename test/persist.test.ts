@@ -29,7 +29,7 @@ describe('saving progress', () =>
         expect(g2.player.back.count('rice')).toBe(2);
         expect(restaurant2.fishTray.items).toHaveLength(3);
         expect(restaurant2.ricePot.items).toHaveLength(2);
-        expect(restaurant2.sushi.slots.filter(Boolean)).toHaveLength(4);
+        expect(restaurant2.beltSlots.filter(slot => slot.totalCount > 0)).toHaveLength(4);
         expect(g2.cashAt({ cash: restaurant2.register })).toBe(30);
         expect(TAKEOUT.stock.items).toHaveLength(2);
         expect(g2.cashAt(TAKEOUT)).toBe(18);
@@ -98,9 +98,9 @@ describe('saving progress', () =>
 
     it("loses nothing mid-meal: diners' plates and unpaid bills are saved", async () =>
     {
-        const game      = await loadGame({ tiles: bought('sushi'), plates: 16 });
-        const { sushi } = game.restaurant;
-        game.runUntil(() => sushi.diners.some(diner => diner.bill.length > 0 && diner.plate), 60);
+        const game                  = await loadGame({ tiles: bought('sushi'), plates: 16 });
+        const { restaurant: floor } = game.simulation;
+        game.runUntil(() => floor.diners.some(diner => diner.bill.length > 0 && diner.state === 'eat'), 60);
         game.saveMod.save();
         const scale = stored();
         expect(scale.plates + scale.cash / 300).toBe(16);
@@ -108,9 +108,9 @@ describe('saving progress', () =>
 
     it('turns plates that no longer fit on the belt back into fish and rice', async () =>
     {
-        const game                         = await loadGame({ tiles: bought('sushi'), plates: 32 });
-        const { sushi, fishTray, ricePot } = game.restaurant;
-        expect(sushi.slots.every(Boolean)).toBe(true);
+        const game                  = await loadGame({ tiles: bought('sushi'), plates: 32 });
+        const { fishTray, ricePot } = game.restaurant;
+        expect(game.restaurant.beltSlots.every(slot => slot.totalCount > 0)).toBe(true);
         expect([fishTray.totalCount, ricePot.totalCount]).toEqual([2, 2]);
     });
 
@@ -230,7 +230,7 @@ describe('loading', () =>
         const game = await loadGame(JSON.stringify({ v: 3, money: 5, c1: 4, c1c: 8, k: 2, tiles: [...bought(...MARKET, 'sushi')] }));
         expect(game.wallet.money).toBe(5);
         expect(game.layout.stage.n).toBe(2);
-        expect(game.restaurant.sushi.built).toBe(true);
+        expect(game.simulation.restaurant.open).toBe(true);
         expect(game.restaurant.fishTray.items).toHaveLength(6);
         expect(game.cashAt({ cash: game.restaurant.register })).toBe(8);
         expect(game.counters.C1.enabled).toBe(false);

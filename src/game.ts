@@ -6,7 +6,7 @@ import { updBakes } from './characters';
 import { drawCustomers } from './counters';
 import { updFarm } from './farm';
 import { updFx } from './fx';
-import { updGarden } from './garden';
+import { drawGarden } from './garden';
 import { headless } from './headless';
 import { updRoof } from './hall';
 import { drawBlock, drawFish, drawHarpoon, drawHooks } from './fishing';
@@ -26,7 +26,7 @@ import { currentFight } from './fight';
 import { blockCellar } from './cellar';
 import { afterPickUp, afterPutDown, beforeHands, soundPocket, updPlayer } from './playerUpdate';
 import { rainIntensity, updHouse } from './rain';
-import { updRestaurant } from './restaurant';
+import { cook, drawRestaurant } from './restaurant';
 import { drawFarm } from './rice';
 import { updRing } from './ring';
 import { updRingSound } from './ringSound';
@@ -79,7 +79,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, afterHands: updPlayer, afterReeling, beforeRunners, afterRunners, afterCustomers, afterFlights } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, market: marketFacts, steer: inputVec, legacy: { beforePlayer, beforeHands, afterPickUp, afterPutDown, afterHands: updPlayer, afterReeling, beforeRunners, cook, afterRunners, afterCustomers, afterFlights } });
 
     function beforePlayer()
     {
@@ -166,9 +166,9 @@ function advanceGame(dt: number)
         if (world)
         {
             drawFarm(dt);
-            updRestaurant(dt);
+            drawRestaurant(dt);
             updNeeds(dt);
-            updGarden(dt);
+            drawGarden(dt);
         }
 
         if (stage.n === CELLAR_STAGE)
