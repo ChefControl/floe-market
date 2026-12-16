@@ -36,14 +36,27 @@ const RING: Act = { button: '#gongGo', command: game => strikeGong(game, { isHur
 
 const CELLAR_SAVE: SaveFixture = { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI, 'dohyo'), money: 5000, fugu: 2, level: 1, ring: { ...RING_DONE, beaten: 2 } };
 
-// The last is whether what they did came off.
-const PLAYED: [string, SaveFixture, Stop[], (game: Game) => boolean][] = [
-    ['the first market', { money: 500 }, [{ at: PAD }, { at: PILE }, { at: COUNTER_DROP }, { at: SLED_DROP }], ({ wallet }) => wallet.money > 500],
-    ['Floe Sushi with everything bought', { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI), money: 5000 }, [{ at: PAD }, { at: GAMES.roulette, does: [SIT, SPIN] }], ({ casino }) => casino.roulette.seat.greeted >= 0 && casino.roulette.spin === null],
-    ['the cellar through a fight', CELLAR_SAVE, [{ at: BIN_PADS.rice }, { at: POT_PAD }, { at: GONG_PAD, does: [RING] }, { at: LADDER_FOOT }], ({ cellar }) => cellar.fight.rush !== null],
+interface Played { name: string; save: SaveFixture; stops: Stop[]; came: (game: Game) => boolean }
+
+// `came` is whether what they did came off.
+const PLAYED: Played[] = [
+    {
+        name:  'the first market', save:  { money: 500 }, stops: [{ at: PAD }, { at: PILE }, { at: COUNTER_DROP }, { at: SLED_DROP }],
+        came:  ({ wallet }) => wallet.money > 500,
+    },
+    {
+        name:  'Floe Sushi with everything bought', save:  { tiles: bought(...MARKET, 'sushi', ...FLOE_SUSHI), money: 5000 },
+        stops: [{ at: PAD }, { at: GAMES.roulette, does: [SIT, SPIN] }],
+        came:  ({ casino }) => casino.roulette.seat.greeted >= 0 && casino.roulette.spin === null,
+    },
+    {
+        name:  'the cellar through a fight', save:  CELLAR_SAVE,
+        stops: [{ at: BIN_PADS.rice }, { at: POT_PAD }, { at: GONG_PAD, does: [RING] }, { at: LADDER_FOOT }],
+        came:  ({ cellar }) => cellar.fight.rush !== null,
+    },
 ];
 
-it.each(PLAYED)('%s goes the same way without any graphics', async (_, save, stops, came) =>
+it.each(PLAYED)('$name goes the same way without any graphics', async ({ save, stops, came }) =>
 {
     const chance                             = vi.spyOn(Math, 'random').mockReturnValue(SAME_LUCK);
     const { game, press, simulation: drawn } = await loadGame(save);
