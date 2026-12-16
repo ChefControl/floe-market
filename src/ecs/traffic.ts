@@ -19,9 +19,11 @@ const GETS_OUT    = 8;
 
 const DRIVER_WALKS = 3;
 const HOP_SECONDS  = 0.3;
-const SHOVE_AT     = 0.2;
 const SHOVE_ENDS   = 0.55;
 const ARMS_LENGTH  = 0.55;
+
+// When the arms that went back come out, and the player goes flying.
+export const SHOVE_AT = 0.2;
 
 // Where the driver sits, and where they step out to, from the middle of the sled.
 export const SEAT_Z = 0.1;
@@ -143,7 +145,7 @@ function updShove(trade: Trade, customer: Customer, out: GettingOut, dt: number)
     switch (out.step)
     {
         case 'out':
-            stepOut(customer, out, Math.min(1, out.t / HOP_SECONDS));
+            stepOut(customer, out);
             goOnAfter(HOP_SECONDS, out, 'walk');
             break;
         case 'walk':
@@ -157,7 +159,7 @@ function updShove(trade: Trade, customer: Customer, out: GettingOut, dt: number)
             walkBack(out, dt);
             break;
         case 'in':
-            stepOut(customer, out, Math.max(0, 1 - out.t / HOP_SECONDS));
+            stepOut(customer, out);
             sitDown(trade, customer, out);
             break;
     }
@@ -196,8 +198,9 @@ export const howFarOut = ({ step, t }: GettingOut) =>
     return step === 'in' ? Math.max(0, 1 - t / HOP_SECONDS) : 1;
 };
 
-function stepOut(customer: Customer, out: GettingOut, far: number)
+function stepOut(customer: Customer, out: GettingOut)
 {
+    const far  = howFarOut(out);
     const seat = onSled(customer, 0, SEAT_Z);
     out.x = seat.x + (out.door.x - seat.x) * far;
     out.z = seat.z + (out.door.z - seat.z) * far;
