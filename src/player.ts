@@ -1,6 +1,6 @@
 // Draws the player, and keeps what their hands are up to. Where they are is decided in src/ecs/player.ts.
 import { Person } from './characters';
-import { hopTo, turnBetween, type Hold } from './ecs/player';
+import { hopTo, turnBetween } from './ecs/player';
 import { Holder, carrySlot } from './holder';
 import { scene } from './render';
 import { simulation } from './simulation';
@@ -46,11 +46,6 @@ export function placePlayer({ x, y = walker.y, z, h: heading = walker.h }: XZ & 
     drawPlayer();
 }
 
-export function facePlayer(heading: number)
-{
-    walker.h = heading;
-}
-
 // Eases them round to a heading, the short way.
 export function turnPlayer({ to, rate }: { to: number; rate: number }, dt: number)
 {
@@ -60,22 +55,6 @@ export function turnPlayer({ to, rate }: { to: number; rate: number }, dt: numbe
 export function drawPlayer()
 {
     person.position.set(walker.x, walker.y, walker.z);
-}
-
-export function holdPlayer(scene2: Hold)
-{
-    walker.holds.add(scene2);
-    walker.moving = false;
-}
-
-export function releasePlayer(scene2: Hold)
-{
-    walker.holds.delete(scene2);
-}
-
-export function makeTipsy(seconds: number)
-{
-    walker.tipsy.left = seconds;
 }
 
 export const boop = (to: XZ) => hopTo(walker, to);

@@ -68,7 +68,7 @@ describe('the bins', () =>
         ring.layout.level.down = false;
         expect(binNear(ring.simulation.places, below.spot)).toBe(null);
         ring.layout.level.down = true;
-        expect(binNear(ring.simulation.places, below.spot)).toBe(below.spot);
+        expect(binNear(ring.simulation.places, below.spot)).toEqual(below.spot);
         ring.standing.set(below.spot.x + 0.95, below.spot.y, below.spot.z);
         ring.run(0.1);
         expect(ring.player.back.totalCount).toBe(3);
