@@ -46,7 +46,7 @@ function playerNow({ player, hands, wallet }: Game)
     return [player.x, player.y, player.z, hands.wait, contents(hands.arms), contents(hands.pocket), wallet];
 }
 
-function runnerNow({ pose, job }: Game['crew']['runners'][number])
+export function runnerNow({ pose, job }: Game['crew']['runners'][number])
 {
     return [pose, job.state, job.target, job.t, job.wait, job.bags, contents(job.pack)];
 }

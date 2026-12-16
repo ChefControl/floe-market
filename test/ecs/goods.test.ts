@@ -69,6 +69,7 @@ describe('goods', () =>
         expect(() => move(fish, gone)).toThrow('That stock is gone');
         expect(() => add(gone)).toThrow('That stock is gone');
         expect(() => toss(gone)).toThrow('That stock is gone');
+        expect(() => retireStock(gone)).toThrow('That stock is gone');
         expect(pile.landed[0]).toBe(fish);
         expect(game.air.flying).toHaveLength(0);
     });

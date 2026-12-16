@@ -10,7 +10,7 @@ export interface CargoData {
     mush?:  boolean;
 }
 
-export interface Flight {
+interface Flight {
     elapsed:  number;
     duration: number;
     height:   number;
@@ -134,6 +134,8 @@ export function clearLanded(stock: Stock)
 
 export function retireStock(stock: Stock)
 {
+    checkStock(stock);
+
     if (stock.inbound.length)
     {
         throw new Error('Goods are still on their way to this stock');

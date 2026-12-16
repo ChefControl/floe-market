@@ -118,6 +118,7 @@ it('a waiter carries both plates of one diner out in one go: one to eat, one nex
 
     expect(diner).toMatchObject({ state: 'eat', coming: 0, wait });
     expect(diner.table.landed).toHaveLength(2);
+    expect(diner.table.landed.every(plate => plate.diner === null)).toBe(true);
     run(20);
     expect(seen).toEqual(['left 5', 'gone']);
     expect([waiter.state, total(waiter.tray)]).toEqual(['home', 0]);
@@ -132,9 +133,11 @@ it('a plate whose diner has left goes to another who still wants one', () =>
     platesFor(first, 1);
     first.state = 'leave';
     first.path = [{ x: 0, z: 0 }];
+    const [plate] = restaurant.pass.landed;
     run(TICK);
     expect(second.coming).toBe(1);
     expect(owed(second)).toBe(1);
+    expect(plate.diner === second).toBe(true);
 });
 
 it('the kitchen makes garden plates for whoever has nothing coming first, and takes turns with a bar that is short', () =>

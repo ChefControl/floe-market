@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { tossIn } from '../../src/ecs/goods';
 import { bought, loadGame, type SaveFixture } from '../helpers';
+import { runnerNow } from './delivery';
 
 const SAVE: SaveFixture = { tiles: bought('runner'), pile: 8, learnt: [] };
 const KEY               = 'floe-market-v1';
@@ -20,7 +21,7 @@ async function playOn({ game, runner }: Awaited<ReturnType<typeof carrying>>)
     game.run(12);
     game.saveMod.save();
 
-    return { ...JSON.parse(localStorage.getItem(KEY)!), savedAt: 0, job: JSON.stringify(runner.job), pose: { ...runner.pose } };
+    return { ...JSON.parse(localStorage.getItem(KEY)!), savedAt: 0, now: runnerNow(runner) };
 }
 
 it('goods and their carrier go on without their models', async () =>
