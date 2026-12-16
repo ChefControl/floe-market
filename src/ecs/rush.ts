@@ -239,16 +239,12 @@ function winFight(cellar: Cellar, fight: Fight, rush: Rush)
     {
         openGrowRoom(cellar);
     }
-
-    if (!isPractice && fight.beaten === 2)
-    {
-        cellar.watch.den?.();
-    }
 }
 
 // With a full crop in it, and enough on the ledge for a batch.
-function openGrowRoom({ fight, watch }: Cellar)
+function openGrowRoom({ fight, places, watch }: Cellar)
 {
+    places.found.grow = true;
     const { lines: { mush }, pantry } = fight;
     mush.n = Math.max(mush.n, 1);
     syncMachines(fight);

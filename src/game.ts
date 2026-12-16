@@ -17,7 +17,7 @@ import { updKorki } from './korki';
 import { CELLAR_STAGE, level, stage } from './layout';
 import { updLooks } from './looks';
 import { updMusic } from './music';
-import { coinUp, updCoin } from './gong';
+import { cardUp, coinUp, updCoin } from './gong';
 import { meetPlaying } from './meet';
 import { listening, offerPlaying, readyOffer, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
@@ -30,7 +30,7 @@ import { rainIntensity, updHouse } from './rain';
 import { drawRestaurant } from './restaurant';
 import { updCroupier } from './rouletteTable';
 import { drawFarm } from './rice';
-import { drawRing } from './ring';
+import { drawClub, drawPastClub, drawRing } from './ring';
 import { updRingSound } from './ringSound';
 import { drawRunners } from './runner';
 import { current, SEASON_INFO, updSeason } from './season';
@@ -73,7 +73,7 @@ function advanceGame(dt: number)
     const world     = live && !away;
     const crewWorks = world && !held;
 
-    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, meeting: () => wayPlaying() || meetPlaying(), listening, legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, afterCellar, afterCustomers, afterFlights, afterShow, afterOffer } });
+    simulation.tick(dt, { upstairs: world, away, calm: held, steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, reading: cardUp, listening, legacy: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterShow, afterOffer } });
 
     function beforePlayer()
     {
@@ -179,19 +179,6 @@ function advanceGame(dt: number)
 
     }
 
-    function afterCellar()
-    {
-        if (stage.n === CELLAR_STAGE)
-        {
-            drawRing(dt);
-
-            if (live)
-            {
-                updRingSound(dt);
-            }
-        }
-    }
-
     function afterCustomers()
     {
         if (stage.n === CELLAR_STAGE && !held)
@@ -275,5 +262,26 @@ function advanceSound(dt: number)
         updAmbience();
         updMusic(dt);
         updRoomTone();
+    }
+}
+
+// The cellar is drawn in three goes, around what the club decides in between.
+const inCellarStage = (draw: (dt: number) => void) => (dt: number) =>
+{
+    if (stage.n === CELLAR_STAGE)
+    {
+        draw(dt);
+    }
+};
+
+const CELLAR_STEPS = { afterCellar: inCellarStage(drawRing), afterTables: inCellarStage(drawClub), afterClub: inCellarStage(finishCellar) };
+
+function finishCellar(dt: number)
+{
+    drawPastClub(dt);
+
+    if (!headless.on)
+    {
+        updRingSound(dt);
     }
 }

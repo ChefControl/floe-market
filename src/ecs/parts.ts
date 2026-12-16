@@ -2,6 +2,8 @@
 import { createWorld, type World } from '../vendor/koota/index';
 import { newCasino, type Casino } from './casino';
 import { newCellar, type Cellar } from './cellar';
+import { newClubTables, type ClubTables } from './clubTables';
+import { newClubWay, type ClubWay } from './clubWay';
 import { newCooking, type Cooking } from './cooking';
 import { openTrade, type Trade } from './customers';
 import { newMods, type Mods } from './economy';
@@ -51,6 +53,8 @@ export interface Parts extends Base {
     casino:     Casino;
     cellar:     Cellar;
     cooking:    Cooking;
+    clubWay:    ClubWay;
+    club:       ClubTables;
     ladder:     Ladder;
     offer:      Offer;
     upgrades:   Upgrades;
@@ -73,6 +77,8 @@ export function newParts(luck: Luck): Parts
     return {
         ...base, trade, farm, restaurant, show, cellar, offer,
         cooking:  newCooking(luck, cellar),
+        clubWay:  newClubWay(),
+        club:     newClubTables(cellar, luck),
         ladder:   newLadder(),
         upgrades: newUpgrades({ places, reviews, show, cellar, offerTaken: () => isTaken(offer) }),
         presents: newPresents(),

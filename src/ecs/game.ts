@@ -4,6 +4,8 @@ import { runCasino } from './casino';
 import { workBelow } from './cellarHands';
 import { runCellar } from './cellarTurn';
 import { scoopChips } from './chips';
+import { runClubTables } from './clubTables';
+import { callForBook, meetHosts, runClubWay } from './clubWay';
 import { runCooking } from './cooking';
 import { runTrade } from './customers';
 import { growRice, harvestByHand, moveFarmer, type Farm } from './farm';
@@ -11,6 +13,7 @@ import { chopFish, fishFromPad, moveFish, reelIn, workMachines } from './fishing
 import { moveFlights } from './goods';
 import { collectCash, pickUp, pocketCash, putDown, settleHands, startHands } from './hands';
 import { moveLadder } from './ladder';
+import { CELLAR_STAGE } from './floorPlan';
 import type { Luck } from './luck';
 import type { Spot } from './marketPlan';
 import { newParts, type Parts } from './parts';
@@ -42,6 +45,8 @@ export interface LegacySteps {
     beforeRunners:  Step;
     afterRunners:   Step;
     afterCellar:    Step;
+    afterTables:    Step;
+    afterClub:      Step;
     afterCustomers: Step;
     afterFlights:   (dt: number, landed: readonly Entity[]) => void;
     afterShow:      Step;
@@ -61,8 +66,8 @@ export interface TickInput {
     buying:    () => boolean;
     // Whether they prefer less motion, asked for while a stage changes.
     hurry:     () => boolean;
-    // Whether a scene in the club holds up the cellar, asked when its turn comes.
-    meeting:   () => boolean;
+    // Whether the player has a card up to read, asked when somebody in the cellar wants them.
+    reading:   () => boolean;
     // Whether nothing else has the player's attention, asked when somebody wants a word with them.
     listening: () => boolean;
     legacy?:   LegacySteps;
@@ -143,14 +148,39 @@ function playPlayer(parts: Parts, input: TickInput, dt: number)
     input.legacy?.afterHands(dt);
 }
 
-function workCellar(parts: Parts, { calm, meeting, legacy }: TickInput, dt: number)
+function workCellar(parts: Parts, input: TickInput, dt: number)
 {
-    if (!calm)
+    if (input.calm)
     {
-        runCellar(parts.cellar, { show: parts.show, meeting }, dt);
-        legacy?.afterCellar(dt);
-        moveLadder(parts, dt);
+        return;
     }
+
+    runCellar(parts.cellar, parts, dt);
+    input.legacy?.afterCellar(dt);
+    workClub(parts, input, dt);
+    moveLadder(parts, dt);
+}
+
+function workClub(parts: Parts, { reading, legacy }: TickInput, dt: number)
+{
+    const { clubWay, club, casino, cellar, places } = parts;
+    const isOn                                      = places.stage.n === CELLAR_STAGE && cellar.doing !== 'resting';
+
+    if (isOn && !clubWay.scene)
+    {
+        callForBook(parts, reading);
+        runClubTables(club, { visit: casino.visits.n, sitsOut: !!clubWay.meeting }, dt);
+        meetHosts(parts, reading);
+    }
+
+    legacy?.afterTables(dt);
+
+    if (isOn)
+    {
+        runClubWay(parts, reading, dt);
+    }
+
+    legacy?.afterClub(dt);
 }
 
 function landGoods({ world, restaurant, hands, wallet }: Parts, { legacy }: TickInput, dt: number)

@@ -276,7 +276,11 @@ export const STALL = { x0: LOO.x0, x1: STALLS.x, z0: STALLS.b.z0, z1: STALLS.b.z
 
 export const BASINS: Spot[] = [{ x: -0.95, z: LOO.z0 + 0.25 }, { x: -0.15, z: LOO.z0 + 0.25 }];
 
-export const SHOP3       = BENCH_PAD;
+export const SHOP3 = BENCH_PAD;
+// Mr. Fugu at his desk, and where to stand for a word with him.
+export const OFFICE_MIDDLE = { x: (OFFICE_ROOM.x0 + OFFICE_ROOM.x1) / 2, z: -7.9 };
+export const DESK_PAD      = pad(OFFICE_MIDDLE.x, OFFICE_MIDDLE.z + 2.35, 0.8);
+
 export const OFFICE_DOOR = { x: (OFFICE_ROOM.x0 + OFFICE_ROOM.x1) / 2, z: OFFICE_ROOM.z1 - 1.2 };
 
 // ---------- where the crew stand when there's nothing to do ----------

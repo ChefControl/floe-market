@@ -108,9 +108,9 @@ export function updUndertow({ dt, held = false }: { dt: number; held?: boolean }
 
     if (!held)
     {
-        updMonte(dt);
-        updEddie(dt);
-        updLoans(dt);
+        updMonte();
+        updEddie();
+        updLoans();
     }
 
     updClub(dt);

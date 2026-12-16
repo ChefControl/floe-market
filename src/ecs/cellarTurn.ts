@@ -2,6 +2,7 @@
 import { CELLAR_STAGE } from './floorPlan';
 import type { Cellar } from './cellar';
 import { playCellar } from './cellarDay';
+import { isInScene, type ClubWay } from './clubWay';
 import { CHIP } from './cellarNumbers';
 import { payLoan } from './chips';
 import { usualIncome } from './forecast';
@@ -10,21 +11,20 @@ import type { StageShow } from './stageShow';
 
 export interface Surroundings {
     show:    StageShow;
-    // Whether somebody in the club holds the player up, and the fights with them.
-    meeting: () => boolean;
+    clubWay: ClubWay;
 }
 
 // Up on the dock with no boss in: the cellar isn't played out, it earns what it usually does.
 export const isResting = ({ fight, places }: Cellar, { now }: StageShow) => !places.level.down && !now && !fight.rush && !fight.called;
 
-export function runCellar(cellar: Cellar, { show, meeting }: Surroundings, dt: number)
+export function runCellar(cellar: Cellar, { show, clubWay }: Surroundings, dt: number)
 {
     if (cellar.places.stage.n !== CELLAR_STAGE)
     {
         return;
     }
 
-    cellar.doing = whatNow(cellar, show, meeting);
+    cellar.doing = whatNow(cellar, show, clubWay);
 
     if (cellar.doing === 'resting')
     {
@@ -42,14 +42,15 @@ export function runCellar(cellar: Cellar, { show, meeting }: Surroundings, dt: n
     }
 }
 
-function whatNow(cellar: Cellar, show: StageShow, meeting: () => boolean)
+function whatNow(cellar: Cellar, show: StageShow, clubWay: ClubWay)
 {
     if (isResting(cellar, show))
     {
         return 'resting';
     }
 
-    return meeting() ? 'waiting' : 'working';
+    // (a scene in the club holds everything up, the fights too)
+    return isInScene(clubWay) ? 'waiting' : 'working';
 }
 
 // Paid in whole chips.

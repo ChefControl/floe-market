@@ -1,4 +1,5 @@
 export { cellarWay, roomAt } from './ecs/cellarPlan';
+import { isShut } from './ecs/clubWay';
 import { AUDIENCE, AUDIENCE_CHAIRS, BAR, CHAT, DANCERS, inBooth, LOUNGE, WALL_BOOTHS, BARRELS, BENCH, BANDSTAND, BOOTHS, CASHIER, COAT_SPOT, GUARDS, CLUB_DOOR, DEN_BAR, DEN_TABLES, DESKS, LEDGER, STAGE, COUNTER, GONG, HEARTH, machineAt, MAX_MACHINES, TEPPO, BASINS, MAMA_COUNTER, STALL_DOOR, STALLS, STOOLS, TABLE_SEAT, TABLES } from './ecs/cellarPlan';
 import { K, quietly, shadowsOf } from './kit';
 import { DEN, found, KITCHEN, LOANS, LOO, RESTO, VIP } from './layout';
@@ -22,10 +23,10 @@ import './cellarShop';
 import { DEN_STOOLS } from './clubDanceFloor';
 import './clubBooths';
 import './cellarClub';
-import { DRUMS, southDoor, stallTape } from './cellarOffice';
+import { DRUMS, stallTape } from './cellarOffice';
 import { simulation } from './simulation';
 
-export { boss, tankFish, swimTank, DRUMS, showVenue, southDoor, stallTape, showDen, showGrowRoom, lights, CELLAR_SKY } from './cellarOffice';
+export { boss, tankFish, swimTank, DRUMS, showVenue, stallTape, showDen, showGrowRoom, lights, CELLAR_SKY } from './cellarOffice';
 export { showCellar, cellarLights, standIns, updLamps, buildCellar } from './cellarLighting';
 
 export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player = false }: { machines?: Record<'rice' | 'fish' | 'mush', number>; player?: boolean } = {})
@@ -179,7 +180,7 @@ export function cellarBoxes({ machines = { rice: 0, fish: 0, mush: 0 }, player =
 
             boxes.push([STAGE.x, STAGE.z + STAGE.r / 2, STAGE.r + 0.15, STAGE.r / 2 + 0.15], [BARRELS.x, BARRELS.z, 0.5, 0.85]);
 
-            if (southDoor.shut)
+            if (isShut(simulation.clubWay))
             {
                 boxes.push(along({ x: CLUB_DOOR.x, hx: 0.2, z0: CLUB_DOOR.z0, z1: CLUB_DOOR.z1 }));
             }

@@ -7,7 +7,7 @@ import { viewSize } from './viewSize';
 import { wallet } from './wallet';
 import { CHIPS, CHIP_STACK_KINDS_LENGTH, EASE_IN_OUT_FACTOR_THRESHOLD, SETTLE_TWEENS_STEP_COUNT, SIDE_STEP_COUNT, TABLE_VIEW_SEAT_K_THRESHOLD, casinoStakesState, type TableView } from './casinoStakes';
 
-export { visits, losses, type TableView, boothPad, gamePad, CHIPS, type StakeRules, HOLD, holdTip, forgetHold, Stakes, takeSeat, leaveSeat } from './casinoStakes';
+export { visits, losses, type TableView, gamePad, CHIPS, type StakeRules, HOLD, holdTip, forgetHold, Stakes, takeSeat, leaveSeat } from './casinoStakes';
 
 export const greeting = (start: string) => wallet.money > 0 ? start : 'Come back with some cash to play';
 // ---------- speech bubbles ----------

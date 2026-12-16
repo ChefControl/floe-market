@@ -153,7 +153,7 @@ describe('a forecast', () =>
         const night = forecastNight(game.cellar, {})!;
         game.places.level.down = true;
         ringGong(game.cellar);
-        run(60, { meeting: () => false });
+        run(60);
         expect(fight().beaten).toBe(night.turned >= 51 ? 1 : 0);
     });
 });
