@@ -187,7 +187,14 @@ export class Holder
 
     takeThis(mesh: Mesh)
     {
-        release(stockOf(this.stock).landed[this.items.indexOf(mesh)]);
+        const goods = stockOf(this.stock).landed.find(each => models.get(each) === mesh);
+
+        if (goods === undefined)
+        {
+            throw new Error("That isn't in this stock");
+        }
+
+        release(goods);
     }
 
     takeAll()
@@ -226,9 +233,8 @@ export class Holder
 
     retire()
     {
-        this.clear();
-        this.refresh();
         retireStock(this.stock);
+        this.landed.length = 0;
         views.delete(this.stock);
     }
 
