@@ -1,4 +1,4 @@
-import { endPour, isAtPot, leaveShow, starsOf, startCooking, STEPS, type Show } from './ecs/cooking';
+import { OPEN_S, endPour, isAtPot, leaveShow, starsOf, startCooking, STEPS, type Show } from './ecs/cooking';
 import { simulation } from './simulation';
 import { canShow, currentFight } from './fight';
 import { updFx } from './fx';
@@ -18,7 +18,6 @@ export { cutTimes } from './ecs/cookingPlan';
 export { showing, startShow } from './soupSeason';
 
 // Seconds for the camera to come down to the pot, and to go back.
-const CAMERA_S = 0.5;
 
 const { cooking } = simulation;
 const { watch }   = cooking;
@@ -117,10 +116,10 @@ function closeness({ phase, t: seconds }: Show)
 {
     if (phase === 'in')
     {
-        return Math.min(1, seconds / CAMERA_S);
+        return Math.min(1, seconds / OPEN_S);
     }
 
-    return phase === 'out' ? Math.max(0, 1 - seconds / CAMERA_S) : 1;
+    return phase === 'out' ? Math.max(0, 1 - seconds / OPEN_S) : 1;
 }
 
 export const showShake = () => (shake.t > 0 ? shake.t * 0.08 : 0);

@@ -8,9 +8,10 @@ import { CELLAR_STAGE } from './floorPlan';
 import { between, type Luck } from './luck';
 import type { Spot } from './marketPlan';
 
-const OPEN_S   = 0.5;
-const BANNER_S = 0.85;
-const SCORED_S = 0.9;
+// The game opens and closes in this, and the camera comes and goes with it.
+export const OPEN_S = 0.5;
+const BANNER_S      = 0.85;
+const SCORED_S      = 0.9;
 
 export const STEPS = ['Cut', 'Throw', 'Season', 'Stir'] as const;
 

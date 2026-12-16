@@ -833,7 +833,7 @@ describe('the Undertow', () =>
         // (each as the forecasts have it, a cooking bonus bought at the gong included)
         const gong = await import('../src/gong');
         const dobu = fight.BOSSES[2];
-        const says = (kept: number) => gong.VERDICT[gong.verdict({ boss: dobu, forecast2: fight.forecast(kept)!, crowd2: dobu.crowd - kept, cooked: { at35: fight.forecast(kept, { bonus: 35 })!, at50: fight.forecast(kept, { bonus: 50 })! } })];
+        const says = (kept: number) => gong.VERDICT[gong.verdict({ boss: dobu, forecast2: fight.forecast(kept)!, crowd2: dobu.crowd - kept, cooked: { hearty: fight.forecast(kept, { bonus: 35 })!, perfect: fight.forecast(kept, { bonus: 50 })! } })];
         expect([...elementById('gongCast').children].map(element => element.textContent)).toEqual([`Fix holds${says(149)}`, `Caught${says(0)}`]);
         expect(elementById('gongCast').querySelectorAll('svg.mini use[href="#coinGrin"], svg.mini use[href="#coinGrimace"]')).toHaveLength(2);
         // rung: it held, and he walks in with 149 fewer; the fix is spent

@@ -1,3 +1,4 @@
+import { BONUS_TIERS } from './ecs/cellarNumbers';
 import { AdditiveBlending, DoubleSide, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, Vector3 } from 'three';
 import { cellar, CY, gongMaterial, gongDisc } from './cellar';
 import { GONG, GONG_PAD, WATCH } from './ecs/cellarPlan';
@@ -83,10 +84,12 @@ for (const pad of pads)
 export const on = (point: { x: number; z: number; r: number }) => level.down && d2xz(player.g.position, point) < point.r * point.r;
 
 // ---------- your chances ----------
+const [PERFECT, HEARTY] = BONUS_TIERS;
+
 export type Verdict = 'win' | 'likelywin' | 'maybe' | 'likelylose' | 'lose';
 export const VERDICT: Record<Verdict, string> = { win: 'Win', likelywin: 'Likely win', maybe: 'Maybe', likelylose: 'Likely lose', lose: 'Lose' };
 
-export function verdict({ boss, forecast2, crowd2 = boss.crowd, cooked }: { boss: Boss; forecast2: Forecast; crowd2?: number; cooked?: { at35: Forecast; at50: Forecast } }): Verdict
+export function verdict({ boss, forecast2, crowd2 = boss.crowd, cooked }: { boss: Boss; forecast2: Forecast; crowd2?: number; cooked?: { hearty: Forecast; perfect: Forecast } }): Verdict
 {
     const need   = toBeat(boss, crowd2);
     const radius = forecast2.turned / need;
@@ -98,12 +101,12 @@ export function verdict({ boss, forecast2, crowd2 = boss.crowd, cooked }: { boss
 
     if (cooked)
     {
-        if (cooked.at35.turned >= need)
+        if (cooked.hearty.turned >= need)
         {
             return 'maybe';
         }
 
-        if (cooked.at50.turned >= need)
+        if (cooked.perfect.turned >= need)
         {
             return 'likelylose';
         }
@@ -133,10 +136,10 @@ export function cookedAt(kept = 0)
         return undefined;
     }
 
-    const at35 = forecast(kept, { bonus: 35 });
-    const at50 = forecast(kept, { bonus: 50 });
+    const hearty  = forecast(kept, { bonus: HEARTY.pct });
+    const perfect = forecast(kept, { bonus: PERFECT.pct });
 
-    return at35 && at50 ? { at35, at50 } : undefined;
+    return hearty && perfect ? { hearty, perfect } : undefined;
 }
 
 // ---------- the gong's panel ----------

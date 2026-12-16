@@ -22,7 +22,6 @@ export const WEB_ANGLE_LIMIT                     = 8;
 export const WEB_FIRST_LIMIT                     = 8;
 export const TILES_STEP_COUNT                    = 4;
 export const STAGE_OF_COUNT                      = 6;
-export const STAGE_OF_COUNT_2                    = 5;
 export const LOOK_OF_COUNT                       = 8;
 export const LOOK_OF_COUNT_2                     = 7;
 export const DRESS_ST_LIMIT                      = 3;

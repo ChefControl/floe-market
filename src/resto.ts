@@ -1,3 +1,4 @@
+import { RESTO_OPENS } from './ecs/cellar';
 import { Group, MeshBasicMaterial, type Object3D } from 'three';
 import { CY, lights } from './cellar';
 import { isTapeUp } from './ecs/clubWay';
@@ -13,7 +14,7 @@ import { updRestoSound } from './restoSound';
 import { spotBusy, spotlight } from './spotlight';
 import { staging } from './stageView';
 import { popText } from './ui';
-import { BELT_V, CHUTE, DRESS_CLEARED_LIMIT, DRESS_ST_LIMIT, EATING_DINER_EAT_THRESHOLD, GAP, LAP, LAPS, LIT_THRESHOLD, LOOK_OF_COUNT, LOOK_OF_COUNT_2, LZ1, OPENING, STAGE_OF_COUNT, STAGE_OF_COUNT_2, TAKER_THRESHOLD, TAKER_THRESHOLD_2, UPD_RESTO_CHIPS_LIMIT, UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD, UPD_RESTO_THRESHOLD_LIMIT, along, compute, matrix, type Built } from './diningRoom';
+import { BELT_V, CHUTE, DRESS_CLEARED_LIMIT, DRESS_ST_LIMIT, EATING_DINER_EAT_THRESHOLD, GAP, LAP, LAPS, LIT_THRESHOLD, LOOK_OF_COUNT, LOOK_OF_COUNT_2, LZ1, OPENING, STAGE_OF_COUNT, TAKER_THRESHOLD, TAKER_THRESHOLD_2, UPD_RESTO_CHIPS_LIMIT, UPD_RESTO_STALL_DOOR_OPEN_THRESHOLD, UPD_RESTO_THRESHOLD_LIMIT, along, compute, matrix, type Built } from './diningRoom';
 
 export { resto, OPENING } from './diningRoom';
 import './diningFixtures';
@@ -48,7 +49,7 @@ const stageOf = (count: number) =>
         return 3;
     }
 
-    if (count >= STAGE_OF_COUNT_2)
+    if (count >= RESTO_OPENS)
     {
         return 2;
     }

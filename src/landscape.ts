@@ -1,3 +1,4 @@
+import { ROAD_HALF } from './ecs/marketPlan';
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial } from 'three';
 import { apart, dice, shade } from './kit';
 import { BAY } from './layout';
@@ -145,7 +146,6 @@ export const ringAt = (first: number): [number, number] => [MID.x + Math.cos(rad
 export const JOIN   = 62;
 const ROAD_END      = 65;
 const BEND          = 6;
-const ROAD_HALF     = 1.3;
 const SWEEP         = 98;
 
 function rounded(pts: [number, number][], rounds: number)
