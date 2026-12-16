@@ -14,7 +14,7 @@ const settle = () =>
 {
     for (let i = 0; i < 120; i++)
     {
-        drawGoods(moveFlights(simulation.world, 1 / 60));
+        drawGoods(moveFlights(simulation.air, 1 / 60));
         updArcs(1 / 60);
     }
 };

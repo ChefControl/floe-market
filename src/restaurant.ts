@@ -2,7 +2,6 @@ import type { Object3D } from 'three';
 import { newRice } from './items';
 import { KITCHEN, RICE_DROP, bar, desk, drawBelt, kitchen, pads, ricePot, stool } from './sushiBar';
 import { drawDiners } from './diners';
-import { stockOf } from './ecs/goods';
 import { FIRST_SEATS, MORE_SEATS, seatAtBar, type SeatPlan } from './ecs/restaurantPlan';
 import { showChef, addCooks, drawKitchen } from './chefs';
 import { simulation } from './simulation';
@@ -45,7 +44,7 @@ function show(object: Object3D)
 // The rice that comes with the restaurant falls in from above.
 function dropRice()
 {
-    for (const bag of stockOf(ricePot.stock).inbound)
+    for (const bag of ricePot.stock.inbound)
     {
         const model = newRice();
         model.position.set(RICE_DROP.x, 6, KITCHEN.z);

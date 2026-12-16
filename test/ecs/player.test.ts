@@ -1,5 +1,5 @@
 // The player in the simulation alone: walking, weaving, hopping and being held, with nothing to draw them.
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { FY } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { hopTo, type Player } from '../../src/ecs/player';
@@ -16,8 +16,6 @@ beforeEach(() =>
     game = createGame(() => 0.5);
     ({ player } = game);
 });
-
-afterEach(() => game.stop());
 
 function run(seconds: number, steer: { x: number; z: number } | null = null)
 {

@@ -13,7 +13,6 @@ const saved = saves.map(save =>
     const game = createGame(() => 0.5);
     restore(game, migrate(save));
     const again = saveGame(game, { savedAt: 0, look: null });
-    game.stop();
 
     return again;
 });

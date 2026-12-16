@@ -10,4 +10,4 @@ export const luck = { next: seededLuck(Math.random() * SEEDS) };
 
 export const simulation = createGame(() => luck.next());
 
-export const addStock = (cap: number) => addStockTo(simulation.world, cap);
+export const addStock = (cap: number) => addStockTo(simulation.air, cap);

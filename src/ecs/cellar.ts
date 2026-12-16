@@ -1,11 +1,11 @@
 // The cellar: what it's made of, and what can be read off it. What happens in it each tick is in cellarDay.ts.
+import type { Goods } from './goods';
 import type { Ing } from './cellarPlan';
 import { BATCH, BONUS_S, BONUS_TIERS, BOSSES, BOUT, CUT, EPIC_PAY, FINISHER_PAY, HALL_SHARE, ING, LANDS, LEDGE_CAP, MACH, PER_BATCH, POT_CAP, PRACTICE, PRICE, RESTO_SHARE, TIERS, type Boss } from './cellarNumbers';
 import { boostOf, type Mods } from './economy';
 import { blank, freshBout, syncMachines, type Bout, type Fight, type Finish, type Phase, type Pile, type Rush } from './fightRecord';
 import type { Places } from './floorPlan';
 import type { Forecast } from './forecast';
-import type { Entity } from '../vendor/koota/index';
 import type { Hands } from './hands';
 import type { Wallet } from './money';
 import type { Player } from './player';
@@ -27,9 +27,9 @@ export interface CellarWatch {
     earnedUp?:  (chips: number) => void;
     scooped?:   (pile: Pile, chips: number) => void;
     // The player's hands. Goods handed in are gone right after this.
-    picked?:    (goods: Entity, from: Place) => void;
-    handedIn?:  (goods: Entity, to: Place) => void;
-    thrownOut?: (goods: Entity) => void;
+    picked?:    (goods: Goods, from: Place) => void;
+    handedIn?:  (goods: Goods, to: Place) => void;
+    thrownOut?: (goods: Goods) => void;
 }
 
 export type Income = 'bowls' | 'prize' | 'resto';

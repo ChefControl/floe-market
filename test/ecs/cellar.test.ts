@@ -1,5 +1,5 @@
 // The cellar in the simulation alone: its kitchen by hand, its crew, the fights and the forecast.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { canRing, ringGong } from '../../src/ecs/bout';
 import { openCellar, setFight } from '../../src/ecs/cellar';
 import { hire } from '../../src/ecs/cellarCrew';
@@ -12,7 +12,7 @@ import { canSlam, finishNow, push, slam } from '../../src/ecs/finish';
 import { HATCH_AT } from '../../src/ecs/floorPlan';
 import { forecastNight, usualIncome } from '../../src/ecs/forecast';
 import { createGame, type Game } from '../../src/ecs/game';
-import { addGoods, Cargo, stockOf, total, type CargoData } from '../../src/ecs/goods';
+import { addGoods, total, type CargoData } from '../../src/ecs/goods';
 import type { Spot } from '../../src/ecs/marketPlan';
 import { buyFromMenu, give } from '../../src/ecs/purchase';
 import { upgradeOf } from '../../src/ecs/upgrades';
@@ -32,8 +32,6 @@ beforeEach(() =>
     fight().quiet = true;
 });
 
-afterEach(() => game.stop());
-
 const fight = () => game.cellar.fight;
 
 function run(seconds: number, input: Partial<typeof IDLE> = {})
@@ -52,10 +50,10 @@ function standAt({ x, z }: Spot, seconds: number)
 
 function carry(...cargo: CargoData[])
 {
-    cargo.forEach(each => addGoods({ world: game.world, stock: game.hands.arms, cargo: each }));
+    cargo.forEach(each => addGoods(game.hands.arms, each));
 }
 
-const inArms = () => stockOf(game.hands.arms).landed.map(goods => goods.get(Cargo)!.kind);
+const inArms = () => game.hands.arms.landed.map(goods => goods.cargo.kind);
 
 // A kitchen that can't be emptied by the first boss.
 function stockUp()

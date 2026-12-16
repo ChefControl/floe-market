@@ -1,7 +1,6 @@
 // The restaurant's diners: they come in, sit, take plates, eat, pay at the register and go home.
-import { trait, type Entity } from '../vendor/koota/index';
 import { boostOf } from './economy';
-import { addStock, Cargo, landedIn, removeGoods, retireStock, stockOf } from './goods';
+import { addStock, removeGoods, retireStock, type Goods, type Stock } from './goods';
 import { between, wholeBetween } from './luck';
 import { CAPACITY, type Spot } from './marketPlan';
 import { payInto, valueOf } from './money';
@@ -33,27 +32,24 @@ export interface Diner extends Stride, Spot {
     t:      number;
     path:   Spot[];
     // Their plates: the one they're eating, then any a waiter has put down next to it.
-    table:  Entity;
+    table:  Stock;
     // How many are made for them and on their way out.
     coming: number;
 }
 
-// Whose plate it is, from the chef to the garden table.
-export const For = trait(() => ({ diner: null as Diner | null }));
-
 export interface MealPayment {
     diner:  Diner;
     values: readonly number[];
-    bills:  readonly (Entity | null)[];
+    bills:  readonly (Goods | null)[];
 }
 
 // What a view is told as it happens.
 export interface DinerWatch {
     came?:    (diner: Diner) => void;
-    started?: (diner: Diner, plate: Entity) => void;
+    started?: (diner: Diner, plate: Goods) => void;
     // A plate a waiter has put down next to the one they're eating: the first of this visit, the second...
-    brought?: (diner: Diner, plate: Entity, i: number) => void;
-    ate?:     (diner: Diner, plate: Entity) => void;
+    brought?: (diner: Diner, plate: Goods, i: number) => void;
+    ate?:     (diner: Diner, plate: Goods) => void;
     paid?:    (payment: MealPayment) => void;
     left?:    (diner: Diner, stars: number) => void;
     gone?:    (diner: Diner) => void;
@@ -70,7 +66,7 @@ export function addSeats({ seats }: Restaurant, plans: SeatPlan[])
 export const isSeated = ({ state }: Diner) => state === 'wait' || state === 'eat';
 
 // Plates they still want that nobody has made yet.
-export const owed = ({ want, bill, table, coming }: Diner) => want - bill.length - landedIn(table) - coming;
+export const owed = ({ want, bill, table, coming }: Diner) => want - bill.length - table.landed.length - coming;
 
 export function welcomeDiners(restaurant: Restaurant, dt: number)
 {
@@ -84,7 +80,7 @@ export function welcomeDiners(restaurant: Restaurant, dt: number)
     }
 }
 
-function welcome({ world, luck, seats, diners, watch }: Restaurant)
+function welcome({ air, luck, seats, diners, watch }: Restaurant)
 {
     const free = seats.filter(seat => !seat.diner);
 
@@ -95,7 +91,7 @@ function welcome({ world, luck, seats, diners, watch }: Restaurant)
 
     const seat         = free[wholeBetween(luck, 0, free.length - 1)];
     const diner: Diner = {
-        ...STREET, h: Math.PI, speed: WALKS, moving: false, seat, state: 'walk', want: 0, bill: [], wait: 0, t: 0, path: wayIn(seat), table: addStock(world, CAPACITY.table), coming: 0,
+        ...STREET, h: Math.PI, speed: WALKS, moving: false, seat, state: 'walk', want: 0, bill: [], wait: 0, t: 0, path: wayIn(seat), table: addStock(air, CAPACITY.table), coming: 0,
     };
     seat.diner = diner;
     diners.push(diner);
@@ -123,7 +119,7 @@ function serve(restaurant: Restaurant, diner: Diner, dt: number)
         return;
     }
 
-    const [served] = stockOf(diner.table).landed;
+    const [served] = diner.table.landed;
 
     if (diner.state === 'wait' && served !== undefined)
     {
@@ -193,7 +189,7 @@ function waitForPlate(restaurant: Restaurant, diner: Diner, dt: number)
     }
 }
 
-export function startPlate({ watch }: Restaurant, diner: Diner, plate: Entity)
+export function startPlate({ watch }: Restaurant, diner: Diner, plate: Goods)
 {
     diner.state = 'eat';
     diner.t = EAT;
@@ -209,8 +205,8 @@ function eat(restaurant: Restaurant, diner: Diner, dt: number)
         return;
     }
 
-    const [plate] = stockOf(diner.table).landed;
-    diner.bill.push(valueOf(plate.get(Cargo)!));
+    const [plate] = diner.table.landed;
+    diner.bill.push(valueOf(plate.cargo));
     restaurant.watch.ate?.(diner, plate);
     removeGoods(plate);
 
@@ -237,13 +233,13 @@ function leave(restaurant: Restaurant, diner: Diner, stars: number)
 }
 
 // A bill for each plate (in stage 3, only what Mr. Fugu's rent leaves of them).
-function payBill({ world, takings, places, register, watch }: Restaurant, diner: Diner)
+function payBill({ takings, places, register, watch }: Restaurant, diner: Diner)
 {
     const values = takeIn(takings, diner.bill, places.stage.n);
 
     if (values.length)
     {
-        const bills = payInto({ world, cash: register.cash, values, toss: PAY, gap: PAY_GAP });
+        const bills = payInto({ cash: register.cash, values, toss: PAY, gap: PAY_GAP });
         watch.paid?.({ diner, values, bills });
     }
 }

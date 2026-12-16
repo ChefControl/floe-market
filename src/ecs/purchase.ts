@@ -8,7 +8,6 @@ import { addSeats } from './diners';
 import { nextCost, priced, boostOf, type ModId } from './economy';
 import { hireFarmer, plantTerrace } from './farm';
 import { setUpHarpoon, setUpNet } from './fishing';
-import { stockOf } from './goods';
 import { payPart, restHands, waitToPay, type Price } from './hands';
 import { hireChef, sushiBoost } from './kitchen';
 import type { Parts } from './parts';
@@ -31,7 +30,7 @@ interface How { silent: boolean }
 const EFFECTS: Partial<Record<UnlockId, (parts: Parts, how: How) => void>> = {
     pack: ({ hands }) =>
     {
-        stockOf(hands.arms).cap = BIGGER_ARMS;
+        hands.arms.cap = BIGGER_ARMS;
     },
     boots: ({ player }) =>
     {

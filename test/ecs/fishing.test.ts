@@ -1,8 +1,8 @@
 // Fishing in the simulation alone, with nothing to draw it.
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { castLine, filletsComing, fishWithinReach, setUpHarpoon, setUpNet, type Fish } from '../../src/ecs/fishing';
 import { createGame, type Game } from '../../src/ecs/game';
-import { addGoods, landedIn, stockOf, total } from '../../src/ecs/goods';
+import { addGoods, total } from '../../src/ecs/goods';
 import { CAPACITY, HARPOON, PAD } from '../../src/ecs/marketPlan';
 import { seeded } from '../setup';
 import { IDLE } from './idle';
@@ -17,8 +17,6 @@ beforeEach(() =>
     game = createGame(seeded(5));
 });
 
-afterEach(() => game.stop());
-
 function run(seconds: number, { calm = false, upstairs = true, away = false }: { calm?: boolean; upstairs?: boolean; away?: boolean } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
@@ -31,7 +29,7 @@ function fillPile(fillets: number)
 {
     for (let i = 0; i < fillets; i++)
     {
-        addGoods({ world: game.world, stock: game.stores.pile, cargo: { kind: 'fish' } });
+        addGoods(game.stores.pile, { kind: 'fish' });
     }
 }
 
@@ -57,7 +55,7 @@ it('the player on the pad turns to the nearest fish, and it ends up as three fil
     expect([fish.state, filletsComing(game.fishing)]).toEqual(['hooked', 3]);
     expect(Math.abs(game.player.h)).toBeCloseTo(Math.PI, 2);
     run(2);
-    expect([fish.state, landedIn(game.stores.pile), filletsComing(game.fishing)]).toEqual(['gone', 3, 0]);
+    expect([fish.state, game.stores.pile.landed.length, filletsComing(game.fishing)]).toEqual(['gone', 3, 0]);
     run(3);
     expect(fish.state).not.toBe('gone');
 });
@@ -92,7 +90,7 @@ it('goes on cutting when the pile fills up under the knife', () =>
     fillPile(CAPACITY.pile - total(game.stores.pile));
     run(1);
     expect([game.fishing.block.fish, filletsComing(game.fishing)]).toEqual([null, 0]);
-    expect(total(game.stores.pile)).toBeGreaterThan(stockOf(game.stores.pile).cap);
+    expect(total(game.stores.pile)).toBeGreaterThan(game.stores.pile.cap);
     expect(fishWithinReach(game.fishing, PAD)).toBeNull();
 });
 
@@ -113,7 +111,6 @@ it('crew training makes the rod, the harpoon and the knife faster', () =>
 {
     const filletsAfter = (training: number) =>
     {
-        game.stop();
         game = createGame(seeded(5));
         game.mods.training = training;
         Object.assign(game.player, { x: PAD.x, z: PAD.z });

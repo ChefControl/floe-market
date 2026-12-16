@@ -1,14 +1,13 @@
 // The chefs in the simulation alone, with nothing to draw them.
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { platesOn } from '../../src/ecs/belt';
 import { addSeats } from '../../src/ecs/diners';
 import { createGame, type Game } from '../../src/ecs/game';
-import { addGoods, Cargo, lastIn, stockOf, total, type Kind } from '../../src/ecs/goods';
+import { addGoods, lastIn, total, type Kind, type Stock } from '../../src/ecs/goods';
 import { hireChef, type Chef } from '../../src/ecs/kitchen';
 import { saveGoods } from '../../src/ecs/marketSave';
 import { platesOut, type Restaurant } from '../../src/ecs/restaurant';
 import { seatsInRow, SLOTS } from '../../src/ecs/restaurantPlan';
-import type { Entity } from '../../src/vendor/koota/index';
 import { IDLE } from './idle';
 
 const TICK = 1 / 60;
@@ -27,8 +26,6 @@ beforeEach(() =>
     chef = hireChef(restaurant);
 });
 
-afterEach(() => game.stop());
-
 function run(seconds: number, { calm = false } = {})
 {
     for (let i = 0; i < Math.round(seconds / TICK); i++)
@@ -37,11 +34,11 @@ function run(seconds: number, { calm = false } = {})
     }
 }
 
-function fill(stock: Entity, kind: Kind, pieces: number)
+function fill(stock: Stock, kind: Kind, pieces: number)
 {
     for (let i = 0; i < pieces; i++)
     {
-        addGoods({ world: game.world, stock, cargo: { kind, value: 1 } });
+        addGoods(stock, { kind, value: 1 });
     }
 }
 
@@ -98,11 +95,11 @@ it('packs every other one as a box while the kiosk wants them, at the prices of 
     stockUp(12, 6);
     run(40);
     expect([total(kiosk.stock), platesOn(restaurant.belt)]).toEqual([4, 8]);
-    expect(lastIn(kiosk.stock)!.get(Cargo)!.value).toBe(kiosk.price);
+    expect(lastIn(kiosk.stock)!.cargo.value).toBe(kiosk.price);
     restaurant.premium = true;
     stockUp(1, 1);
     run(6);
-    const prices = restaurant.belt.slots.flatMap(slot => stockOf(slot).landed.map(plate => plate.get(Cargo)!.value));
+    const prices = restaurant.belt.slots.flatMap(slot => slot.landed.map(plate => plate.cargo.value));
     expect(new Set(prices)).toEqual(new Set([300, 480]));
 });
 

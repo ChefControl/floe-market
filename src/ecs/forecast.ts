@@ -6,7 +6,7 @@ import { nextBoss, rehearsalOf, type Cellar } from './cellar';
 import { handsFree, ledgeSpot, newWorker } from './cellarCrew';
 import { playCellar } from './cellarDay';
 import type { Carry, Fight, Step } from './fightRecord';
-import { Cargo, stockOf, total } from './goods';
+import { total, type Stock } from './goods';
 import { seeOut } from './bout';
 import { forgetFix, startRush, worstShort } from './rush';
 
@@ -135,7 +135,7 @@ export function usualIncome(cellar: Cellar)
 // (a little slower than they walk: nobody plays a rush perfectly, and "Ready" has to be a promise the gong keeps)
 function joinCrew({ player, hands }: Cellar, fight: Fight, { atPot }: { atPot: boolean })
 {
-    const carried = carriedBy(stockOf(hands.arms));
+    const carried = carriedBy(hands.arms);
     const steps   = firstSteps(carried);
 
     if (atPot)
@@ -145,7 +145,7 @@ function joinCrew({ player, hands }: Cellar, fight: Fight, { atPot }: { atPot: b
 
     fight.crew.push({
         ...newWorker(fight, 'washer'), role:  'you', x:     player.x, z:     player.z, speed: player.speed,
-        cap:   Math.max(1, stockOf(hands.arms).cap - total(hands.arms) + countIn(carried)), carry: carried, stay:  atPot, steps,
+        cap:   Math.max(1, hands.arms.cap - total(hands.arms) + countIn(carried)), carry: carried, stay:  atPot, steps,
     });
 }
 
@@ -171,9 +171,9 @@ function countIn(carried: Carry | null)
 }
 
 // Bowls before all else, then the ready ones they have most of.
-function carriedBy({ landed, inbound }: ReturnType<typeof stockOf>): Carry | null
+function carriedBy({ landed, inbound }: Stock): Carry | null
 {
-    const cargo            = [...landed, ...inbound].map(goods => goods.get(Cargo)!);
+    const cargo            = [...landed, ...inbound].map(goods => goods.cargo);
     const bowls            = cargo.filter(({ kind }) => kind === 'bowl');
     let most: Ready | null = null;
 

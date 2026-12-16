@@ -70,7 +70,6 @@ function measure({ input, save }: typeof GAMES[keyof typeof GAMES])
     }
 
     const seconds = (performance.now() - start) / SECOND;
-    game.stop();
 
     return Math.round(MEASURED / seconds);
 }

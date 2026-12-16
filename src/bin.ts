@@ -4,7 +4,6 @@ import { BIN_SPOTS, binNear, throwAway, type BinSpot } from './ecs/bins';
 import { reach } from './ecs/hands';
 import { isTouch } from './hint';
 import { fly, keepModel } from './holder';
-import { stockOf } from './ecs/goods';
 import { keyHeld } from './input';
 import { stage } from './layout';
 import { player } from './player';
@@ -127,7 +126,7 @@ export const mayPick = ({ inside }: { inside: boolean }) => reach(simulation.han
 export function toss(second: Bin)
 {
     const { x, y, z } = second.spot;
-    const thrown      = stockOf(simulation.hands.arms).landed.slice().reverse();
+    const thrown      = simulation.hands.arms.landed.slice().reverse();
 
     for (const [i, goods] of thrown.entries())
     {

@@ -1,5 +1,5 @@
 // The way into the Undertow in the simulation alone, saved and loaded at every step of it.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { setFight } from '../../src/ecs/cellar';
 import { BOOTH_PADS, CLUB_DOOR, DESK_PAD, LADDER_FOOT, STALL, type Booth } from '../../src/ecs/cellarPlan';
 import { fightFrom, saveFight } from '../../src/ecs/cellarSave';
@@ -37,8 +37,6 @@ beforeEach(() =>
     open({ ...blank(), beaten: 2, practice: false });
 });
 
-afterEach(() => game.stop());
-
 const den = () => game.cellar.fight.den;
 
 function run(seconds: number)
@@ -59,7 +57,6 @@ function standAt({ x, z }: { x: number; z: number }, seconds = 0.1)
 function reload()
 {
     const saved = JSON.stringify(saveFight(game.cellar.fight));
-    game.stop();
     open(fightFrom(JSON.parse(saved)));
 }
 

@@ -1,4 +1,5 @@
 // Draws the fish, the lines they're caught on and the chopping block. What happens to them is decided in src/ecs/fishing.ts.
+import type { Goods } from './ecs/goods';
 import { type BufferGeometry, type Group, type Material, type Mesh, Plane, Vector3 } from 'three';
 import { CUTS, filletsComing, flownBy, FLIGHT, pileTakesAFish, REACH, type Catch, type CatchSource, type Fish } from './ecs/fishing';
 import { HARPOON, NET } from './ecs/marketPlan';
@@ -15,7 +16,6 @@ import { cast, chop, flop, splash } from './sfx';
 import { simulation } from './simulation';
 import { BLADE_HOME, BLADE_Y, blade, CHOP, chopTop, pile } from './stations';
 import { FY, type XZ } from './util';
-import type { Entity } from './vendor/koota/index';
 
 const LINE_FLOOR_X_THRESHOLD = 7.6;
 const DRAW_OTHER_THRESHOLD   = 0.7;
@@ -393,7 +393,7 @@ function layOnBlock(fish: Fish)
     body.material = choppedMat;
 }
 
-function drawCut(cut: number, fillet: Entity)
+function drawCut(cut: number, fillet: Goods)
 {
     const x                  = chopTop.x + CUTS[cut];
     const { g: group, body } = viewOf(fishing.block.fish!);

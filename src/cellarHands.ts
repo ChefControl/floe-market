@@ -4,7 +4,6 @@ import { BAR_PAD, BIN_PADS, BINS, COUNTER_PAD, type Pad, POT_PAD, WATCH } from '
 import { CY, KITCHEN_BINS } from './cellar';
 import type { Place } from './ecs/cellar';
 import { machineHere } from './ecs/cellarHands';
-import { Cargo } from './ecs/goods';
 import { batchBowls, bowlPrice, COUNTER_CAP, currentFight, doneCount, ICON, inPot, lineRoom, mach, PER_BATCH, POT_CAP, STALL_CAP } from './fight';
 import { fly, keepModel } from './holder';
 import { newBowl, newCuredFish, newFillet, newMushroom, newReadyRice, newRice } from './items';
@@ -43,7 +42,7 @@ function spotOf(place: Place): Vector3
 
 watch.picked = (goods, from) =>
 {
-    const { kind, mush } = goods.get(Cargo)!;
+    const { kind, mush } = goods.cargo;
     const mesh           = kind === 'bowl' ? newBowl({ mush: !!mush }) : MODELS[kind as keyof typeof MODELS]();
     mesh.position.copy(spotOf(from));
     player.back.show(goods, mesh);

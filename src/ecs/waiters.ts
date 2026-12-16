@@ -1,9 +1,8 @@
 // The garden's waiters: from the serving counter to the tables with a tray, and back.
-import type { Entity } from '../vendor/koota/index';
 import { boostOf } from './economy';
-import { For, isSeated, owed, startPlate, type Diner } from './diners';
+import { isSeated, owed, startPlate, type Diner } from './diners';
 import { markFor } from './gardenOrders';
-import { addStock, landedIn, moveGoods, placeIn, roomIn, stockOf, total, type Toss } from './goods';
+import { addStock, moveGoods, placeIn, roomIn, total, type Goods, type Stock, type Toss } from './goods';
 import { CAPACITY, type Spot } from './marketPlan';
 import type { Restaurant } from './restaurant';
 import { ROW_WAY, TURN_X, waiterHome } from './restaurantPlan';
@@ -24,17 +23,17 @@ export interface Waiter extends Stride, Spot {
     // The row of tables that's theirs. They help with the other one while its waiter is out.
     row:    number;
     home:   Spot;
-    tray:   Entity;
+    tray:   Stock;
     state:  'home' | 'out';
     path:   Stop[];
     // Seconds since the first plate went on the tray.
     waited: number;
 }
 
-export function hireWaiter({ world, waiters }: Restaurant, row: number)
+export function hireWaiter({ air, waiters }: Restaurant, row: number)
 {
     const home           = waiterHome(row);
-    const waiter: Waiter = { ...home, row, h: Math.PI, speed: SPEED, moving: false, home, tray: addStock(world, CAPACITY.tray), state: 'home', path: [], waited: 0 };
+    const waiter: Waiter = { ...home, row, h: Math.PI, speed: SPEED, moving: false, home, tray: addStock(air, CAPACITY.tray), state: 'home', path: [], waited: 0 };
     waiters.push(waiter);
 
     return waiter;
@@ -61,18 +60,17 @@ export function workWaiters(restaurant: Restaurant, dt: number)
     }
 }
 
-const ownerOf = (plate: Entity) => plate.get(For)!.diner!;
+const ownerOf = (plate: Goods) => plate.diner!;
 
 // A plate whose diner has left goes to somebody else who still wants one.
-function findNewOwners({ diners }: Restaurant, stock: Entity)
+function findNewOwners({ diners }: Restaurant, stock: Stock)
 {
-    for (const plate of stockOf(stock).landed)
+    for (const plate of stock.landed)
     {
         const next = isSeated(ownerOf(plate)) ? undefined : diners.find(diner => diner.seat.row !== null && isSeated(diner) && owed(diner) > 0);
 
         if (next)
         {
-            plate.remove(For);
             markFor(plate, next);
         }
     }
@@ -95,7 +93,7 @@ function waitAtCounter(restaurant: Restaurant, waiter: Waiter, dt: number)
     }
 
     // off as soon as the tray's full, or once nothing more for them has come out for a moment
-    if (landedIn(tray) && landedIn(tray) === total(tray) && (roomIn(tray) <= 0 || waiter.waited > LINGER))
+    if (tray.landed.length && tray.landed.length === total(tray) && (roomIn(tray) <= 0 || waiter.waited > LINGER))
     {
         waiter.state = 'out';
         waiter.path = planTrip(waiter);
@@ -103,27 +101,27 @@ function waitAtCounter(restaurant: Restaurant, waiter: Waiter, dt: number)
     }
 }
 
-function loadTray({ world, pass, waiters }: Restaurant, waiter: Waiter)
+function loadTray({ pass, waiters }: Restaurant, waiter: Waiter)
 {
     const other = waiters.find(each => each !== waiter);
 
-    for (const plate of stockOf(pass).landed.slice())
+    for (const plate of pass.landed.slice())
     {
         const diner  = ownerOf(plate);
         const isMine = isSeated(diner) && (diner.seat.row === waiter.row || !other || other.state !== 'home');
 
         if (isMine && roomIn(waiter.tray) > 0)
         {
-            moveGoods({ world, goods: plate, to: waiter.tray, toss: ONTO_TRAY });
+            moveGoods(plate, waiter.tray, ONTO_TRAY);
         }
     }
 }
 
-function dinersOn(tray: Entity)
+function dinersOn(tray: Stock)
 {
     const diners = new Set<Diner>();
 
-    for (const plate of stockOf(tray).landed)
+    for (const plate of tray.landed)
     {
         if (isSeated(ownerOf(plate)))
         {
@@ -219,11 +217,11 @@ function servePlates(restaurant: Restaurant, { tray }: Waiter, diner: Diner)
 {
     let i = 0;
 
-    for (const plate of isSeated(diner) ? stockOf(tray).landed.slice() : [])
+    for (const plate of isSeated(diner) ? tray.landed.slice() : [])
     {
         if (ownerOf(plate) === diner)
         {
-            plate.remove(For);
+            plate.diner = null;
             diner.coming--;
             serve(restaurant, { diner, plate, i: i++ });
         }
@@ -231,9 +229,9 @@ function servePlates(restaurant: Restaurant, { tray }: Waiter, diner: Diner)
 }
 
 // Straight to a diner who's waiting. Next to the plate of one who's still eating.
-function serve(restaurant: Restaurant, { diner, plate, i }: { diner: Diner; plate: Entity; i: number })
+function serve(restaurant: Restaurant, { diner, plate, i }: { diner: Diner; plate: Goods; i: number })
 {
-    const isFree = diner.state === 'wait' && !landedIn(diner.table);
+    const isFree = diner.state === 'wait' && !diner.table.landed.length;
     placeIn(plate, diner.table);
 
     if (isFree)

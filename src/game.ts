@@ -1,3 +1,4 @@
+import type { Goods } from './ecs/goods';
 import { updAmbience } from './ambience';
 import { hushWorld, updAudio } from './audio';
 import { updCasino } from './casino';
@@ -48,7 +49,6 @@ import { toast } from './ui';
 import { paused } from './uiKit';
 import { updBeach } from './beach';
 import { updFloes } from './world';
-import type { Entity } from './vendor/koota/index';
 
 export function tick(dt: number)
 {
@@ -121,7 +121,7 @@ function advanceGame(dt: number)
 
     }
 
-    function afterFlights(_: number, landed: readonly Entity[])
+    function afterFlights(_: number, landed: readonly Goods[])
     {
         drawGoods(landed);
         updArcs(dt);

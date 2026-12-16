@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { hireFarmer } from '../../src/ecs/farm';
 import { createGame, type Game } from '../../src/ecs/game';
-import { addGoods, roomIn, stockOf, total, type Kind } from '../../src/ecs/goods';
+import { addGoods, roomIn, total, type Kind, type Stock } from '../../src/ecs/goods';
 import { hireRunner, type RunnerState } from '../../src/ecs/runners';
-import type { Entity } from '../../src/vendor/koota/index';
 import { IDLE } from './idle';
 
 const TICK = 1 / 60;
@@ -18,13 +17,11 @@ beforeEach(() =>
     hireFarmer(game.farm);
 });
 
-afterEach(() => game.stop());
-
-function fill(stock: Entity, count: number, kind: Kind)
+function fill(stock: Stock, count: number, kind: Kind)
 {
     for (let i = 0; i < count; i++)
     {
-        addGoods({ world: game.world, stock, cargo: { kind } });
+        addGoods(stock, { kind });
     }
 }
 
@@ -74,7 +71,7 @@ describe('runners', () =>
         fill(ricePot, roomIn(ricePot), 'rice');
         fill(fieldStack, roomIn(fieldStack), 'rice');
         runUntil(() => total(game.crew.runners[0].job.pack) === 0);
-        expect(total(fieldStack)).toBe(stockOf(fieldStack).cap);
+        expect(total(fieldStack)).toBe(fieldStack.cap);
     });
 
     it('promise the same room in the pot to one of them only', () =>
@@ -107,7 +104,7 @@ describe('runners', () =>
         fill(game.stores.pile, 10, 'fish');
         hireRunner(game.crew);
         const { job, pose } = game.crew.runners[0];
-        runUntil(() => stockOf(job.pack).inbound.length > 0);
+        runUntil(() => job.pack.inbound.length > 0);
         const before = { ...pose, ...job };
         const held   = total(job.pack);
 
@@ -117,7 +114,7 @@ describe('runners', () =>
         }
 
         expect({ ...pose, ...job }).toEqual(before);
-        expect(stockOf(job.pack).landed).toHaveLength(held);
+        expect(job.pack.landed).toHaveLength(held);
     });
 
     it('come three at most', () =>

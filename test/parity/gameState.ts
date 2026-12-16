@@ -3,7 +3,6 @@ import { cargoOf } from '../../src/cargo';
 import type { Counter } from '../../src/counters';
 import type { Holder } from '../../src/holder';
 import { nearestFish as nearest } from '../../src/ecs/fishing';
-import { landedIn } from '../../src/ecs/goods';
 import type { Chef } from '../../src/ecs/kitchen';
 import type { loadGame } from '../helpers';
 
@@ -96,7 +95,7 @@ function restaurant(game: Game)
     return {
         belt:   [floor.belt.offset, floor.belt.t, game.restaurant.beltSlots.map(slot => slot.totalCount > 0)],
         chefs:  floor.chefs.map(chef => [chef.state, chef.t, tossedTo(chef)]),
-        diners: floor.diners.map(diner => [...game.diners.viewOf(diner).g.position.toArray(), diner.h, diner.state, diner.want, diner.bill, diner.wait, diner.coming, landedIn(diner.table) - (diner.state === 'eat' ? 1 : 0)]),
+        diners: floor.diners.map(diner => [...game.diners.viewOf(diner).g.position.toArray(), diner.h, diner.state, diner.want, diner.bill, diner.wait, diner.coming, diner.table.landed.length - (diner.state === 'eat' ? 1 : 0)]),
     };
 }
 
@@ -107,7 +106,7 @@ function tossedTo(chef: Chef)
 {
     if (chef.state === 'fetch' || chef.state === 'slice')
     {
-        onBoard.set(chef, landedIn(chef.board));
+        onBoard.set(chef, chef.board.landed.length);
     }
 
     return onBoard.get(chef) ?? 0;

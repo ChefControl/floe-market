@@ -1,5 +1,5 @@
 // How the market's goods go into a save, and where they go when it's loaded.
-import { Cargo, roomIn, stockOf, total, totalOf, type CargoData, type Kind } from './goods';
+import { roomIn, total, totalOf, type CargoData, type Kind } from './goods';
 import type { Hands } from './hands';
 import type { Places } from './floorPlan';
 import { cashIn } from './money';
@@ -29,7 +29,7 @@ export function saveGoods(parts: Parts): SavedGoods
     const leftBehind = restaurant.open ? onCounter + onSled : 0;
 
     return {
-        pile:  Math.min(stockOf(stores.pile).cap, total(stores.pile) + filletsComing(fishing) + carried(crew, 'fish')),
+        pile:  Math.min(stores.pile.cap, total(stores.pile) + filletsComing(fishing) + carried(crew, 'fish')),
         field: total(stores.fieldStack) + riceWith(farm) + carried(crew, 'rice'),
         c1:    tills.counter.open ? onCounter + inCustomersHands(trade.counters.counter) : 0,
         c2:    tills.sled.open ? onSled + inCustomersHands(trade.counters.sled) : 0,
@@ -58,11 +58,11 @@ export function withChefs({ chefs }: Restaurant, kind: Kind)
 
     for (const { board } of chefs)
     {
-        const { landed, inbound } = stockOf(board);
+        const { landed, inbound } = board;
 
         for (const goods of landed.concat(inbound))
         {
-            found += goods.get(Cargo)!.kind === kind ? 1 : 0;
+            found += goods.cargo.kind === kind ? 1 : 0;
         }
     }
 
@@ -126,12 +126,12 @@ export interface SavedHands {
 // Counts what's still on its way into their arms too. Down in the cellar, all they carry is the cellar's.
 export function saveHands({ arms }: Hands, { level }: Places): SavedHands
 {
-    const { landed, inbound } = stockOf(arms);
+    const { landed, inbound } = arms;
     const saved: SavedHands   = { back: 0, backRice: 0, hands: { rice: 0, fish: 0, rrice: 0, cfish: 0, mush: 0, bowl: 0, mbowl: 0 } };
 
     for (const goods of landed.concat(inbound))
     {
-        const cargo = goods.get(Cargo)!;
+        const cargo = goods.cargo;
 
         if (level.down)
         {

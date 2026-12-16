@@ -3,10 +3,9 @@ import { COUNTER_CAP, ING, LEDGE_CAP } from './cellarNumbers';
 import { BAR_PAD, BIN_PADS, COUNTER_PAD, machineAt, machinePad, POT_PAD, type Ing, type Pad } from './cellarPlan';
 import { inPot, type Cellar, type Place } from './cellar';
 import { countDone, fillMachine, lineRoom, putOnLedge, serveBowl, takeReady, tendPot } from './cellarKitchen';
-import { Cargo, lastIn, removeGoods, roomIn, stockOf, tossIn, totalOf, type CargoData, type Kind, type Toss } from './goods';
+import { lastIn, removeGoods, roomIn, tossIn, totalOf, type CargoData, type Kind, type Stock, type Toss } from './goods';
 import { reach, restHands } from './hands';
 import type { Spot } from './marketPlan';
-import type { Entity } from '../vendor/koota/index';
 
 const HANDLING      = 0.07;
 const IN_REACH      = 1.6;
@@ -52,9 +51,9 @@ export function workBelow(cellar: Cellar, dt: number)
 
 function pick({ hands, watch }: Cellar, cargo: CargoData, from: Place)
 {
-    const { world, arms, wait } = hands;
+    const { arms, wait } = hands;
     wait.pick += HANDLING;
-    const goods = tossIn({ world, stock: arms, cargo, toss: PICK_UP });
+    const goods = tossIn(arms, cargo, PICK_UP);
     watch.picked?.(goods, from);
 }
 
@@ -85,14 +84,14 @@ function fetchRaw(cellar: Cellar)
 }
 
 // With what's still flying into their arms.
-export function countCarried(arms: Entity, kind: Kind)
+export function countCarried(arms: Stock, kind: Kind)
 {
-    const { landed, inbound } = stockOf(arms);
+    const { landed, inbound } = arms;
     let count                 = 0;
 
     for (const goods of [...landed, ...inbound])
     {
-        count += goods.get(Cargo)!.kind === kind ? 1 : 0;
+        count += goods.cargo.kind === kind ? 1 : 0;
     }
 
     return count;
@@ -263,11 +262,11 @@ function serveBowls(cellar: Cellar)
     }
 }
 
-function firstBowl(arms: Entity)
+function firstBowl(arms: Stock)
 {
-    const bowl = stockOf(arms).landed.find(goods => goods.get(Cargo)!.kind === 'bowl');
+    const bowl = arms.landed.find(goods => goods.cargo.kind === 'bowl');
 
-    return bowl && bowl.get(Cargo)!;
+    return bowl && bowl.cargo;
 }
 
 // ---------- going up ----------
@@ -275,9 +274,9 @@ function firstBowl(arms: Entity)
 // What's in their arms stays in the cellar: bowls on the counter, ready ones on the ledge, and the rest is gone.
 export function stowCarried({ fight, hands }: Cellar)
 {
-    for (const goods of stockOf(hands.arms).landed.slice())
+    for (const goods of hands.arms.landed.slice())
     {
-        const { kind, mush } = goods.get(Cargo)!;
+        const { kind, mush } = goods.cargo;
         const ing            = ING.find(each => READY[each] === kind);
 
         if (kind === 'bowl' && fight.counter.length < COUNTER_CAP)

@@ -1,10 +1,9 @@
 // The chefs: they get fish and rice tossed over, slice it, and put plates on the belt, boxes on the kiosk, or orders out for the garden.
-import type { Entity } from '../vendor/koota/index';
 import { slotAt } from './belt';
 import type { Diner } from './diners';
 import { boostOf, PREMIUM, priced, SUSHI_PRICE } from './economy';
 import { markFor, nextGardenOrder, shareWithGarden } from './gardenOrders';
-import { addGoods, addStock, clearLanded, landedIn, lastIn, moveGoods, roomIn, stockOf, tossIn, total, type Toss } from './goods';
+import { addGoods, addStock, clearLanded, lastIn, moveGoods, roomIn, tossIn, total, type Goods, type Stock, type Toss } from './goods';
 import { CAPACITY } from './marketPlan';
 import type { Restaurant } from './restaurant';
 import { BAR, CHEF_SPOTS, PLATES_PER_BAG, SLICE, slotNear } from './restaurantPlan';
@@ -28,20 +27,20 @@ export interface Chef {
     // How much faster than usual, as it was when the fish was tossed.
     quick: number;
     // What's on their board: fish and rice, then the plate.
-    board: Entity;
+    board: Stock;
 }
 
 // What a view is told as it happens.
 export interface KitchenWatch {
     tossed?: () => void;
-    boxed?:  (chef: Chef, box: Entity) => void;
-    plated?: (chef: Chef, plate: Entity) => void;
+    boxed?:  (chef: Chef, box: Goods) => void;
+    plated?: (chef: Chef, plate: Goods) => void;
 }
 
-export function hireChef({ world, chefs }: Restaurant)
+export function hireChef({ air, chefs }: Restaurant)
 {
     const { x, side } = CHEF_SPOTS[chefs.length];
-    const chef: Chef  = { q: slotNear({ x, z: BAR.z + side * BAR.R }), state: 'idle', t: 0, quick: 1, board: addStock(world, CAPACITY.board) };
+    const chef: Chef  = { q: slotNear({ x, z: BAR.z + side * BAR.R }), state: 'idle', t: 0, quick: 1, board: addStock(air, CAPACITY.board) };
     chefs.push(chef);
 
     return chef;
@@ -85,11 +84,11 @@ function fetch(restaurant: Restaurant, chef: Chef)
 
     chef.state = 'fetch';
     chef.quick = boostOf(restaurant.mods, 'crew');
-    tossToChef(restaurant, chef, fish);
+    tossToChef(chef, fish);
 
     if (rice !== null)
     {
-        tossToChef(restaurant, chef, rice);
+        tossToChef(chef, rice);
         restaurant.portions = PLATES_PER_BAG;
     }
 
@@ -97,9 +96,9 @@ function fetch(restaurant: Restaurant, chef: Chef)
     kitchenWatch.tossed?.();
 }
 
-function tossToChef({ world }: Restaurant, { board, quick }: Chef, goods: Entity)
+function tossToChef({ board, quick }: Chef, goods: Goods)
 {
-    moveGoods({ world, goods, to: board, toss: { duration: (TOSS_SECONDS + total(board) * TOSS_GAP) / quick, height: TOSS_HEIGHT } });
+    moveGoods(goods, board, { duration: (TOSS_SECONDS + total(board) * TOSS_GAP) / quick, height: TOSS_HEIGHT });
 }
 
 // Once everything's landed on their board they start slicing, scene or no scene.
@@ -107,7 +106,7 @@ export function startSlicing({ chefs }: Restaurant)
 {
     for (const chef of chefs)
     {
-        if (chef.state === 'fetch' && landedIn(chef.board) && !stockOf(chef.board).inbound.length)
+        if (chef.state === 'fetch' && chef.board.landed.length && !chef.board.inbound.length)
         {
             chef.state = 'slice';
             chef.t = SLICE / chef.quick;
@@ -157,18 +156,18 @@ function takeBoxTurn(restaurant: Restaurant)
     return restaurant.flip;
 }
 
-function makeBox({ world, kiosk, kitchenWatch }: Restaurant, chef: Chef)
+function makeBox({ kiosk, kitchenWatch }: Restaurant, chef: Chef)
 {
     chef.state = 'idle';
-    const box = tossIn({ world, stock: kiosk.stock, cargo: { kind: 'box', value: kiosk.price }, toss: FAR_TOSS });
+    const box = tossIn(kiosk.stock, { kind: 'box', value: kiosk.price }, FAR_TOSS);
     kitchenWatch.boxed?.(chef, box);
 }
 
 function makePlate(restaurant: Restaurant, chef: Chef)
 {
-    const { world, kitchenWatch } = restaurant;
-    const diner                   = shareWithGarden(restaurant);
-    const plate                   = addGoods({ world, stock: chef.board, cargo: { kind: 'plate', value: platePrice(restaurant) } });
+    const { kitchenWatch } = restaurant;
+    const diner            = shareWithGarden(restaurant);
+    const plate            = addGoods(chef.board, { kind: 'plate', value: platePrice(restaurant) });
     chef.state = 'ready';
     kitchenWatch.plated?.(chef, plate);
 
@@ -181,9 +180,9 @@ function makePlate(restaurant: Restaurant, chef: Chef)
 // Onto the belt as soon as the place passing in front is free, or out to the garden if it's wanted there first.
 function putPlateOut(restaurant: Restaurant, chef: Chef)
 {
-    const { world, belt } = restaurant;
-    const slot            = slotAt(belt, chef.q);
-    const diner           = nextGardenOrder(restaurant);
+    const { belt } = restaurant;
+    const slot     = slotAt(belt, chef.q);
+    const diner    = nextGardenOrder(restaurant);
 
     if (diner)
     {
@@ -191,15 +190,15 @@ function putPlateOut(restaurant: Restaurant, chef: Chef)
     }
     else if (roomIn(slot) > 0)
     {
-        moveGoods({ world, goods: lastIn(chef.board)!, to: slot, toss: ONTO_BELT });
+        moveGoods(lastIn(chef.board)!, slot, ONTO_BELT);
         chef.state = 'idle';
     }
 }
 
-function sendToGarden({ world, pass }: Restaurant, chef: Chef, diner: Diner)
+function sendToGarden({ pass }: Restaurant, chef: Chef, diner: Diner)
 {
     const plate = lastIn(chef.board)!;
     markFor(plate, diner);
-    moveGoods({ world, goods: plate, to: pass, toss: FAR_TOSS });
+    moveGoods(plate, pass, FAR_TOSS);
     chef.state = 'idle';
 }

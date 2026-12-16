@@ -1,12 +1,11 @@
 // Buying, what's for sale and the stage changes in the simulation alone, with nothing to draw them.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { CELLAR_Y, type StageN } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
-import { addGoods, stockOf, total, type Kind } from '../../src/ecs/goods';
+import { addGoods, total, type Kind, type Stock } from '../../src/ecs/goods';
 import { buyLevel, give } from '../../src/ecs/purchase';
 import type { UnlockId } from '../../src/ecs/upgradePlan';
 import { isBuilt, isOffered, upgradeOf } from '../../src/ecs/upgrades';
-import type { Entity } from '../../src/vendor/koota/index';
 import { IDLE } from './idle';
 
 const TICK = 1 / 60;
@@ -17,8 +16,6 @@ beforeEach(() =>
 {
     game = createGame(() => 0.5);
 });
-
-afterEach(() => game.stop());
 
 function run(seconds: number, input: Partial<typeof IDLE> = {})
 {
@@ -49,11 +46,11 @@ function standOn(id: UnlockId)
     Object.assign(game.player, { x, y, z });
 }
 
-function fill(stock: Entity, kind: Kind, pieces: number)
+function fill(stock: Stock, kind: Kind, pieces: number)
 {
     for (let i = 0; i < pieces; i++)
     {
-        addGoods({ world: game.world, stock, cargo: { kind, value: 5 } });
+        addGoods(stock, { kind, value: 5 });
     }
 }
 
@@ -114,7 +111,7 @@ describe('buying', () =>
         run(1);
         expect(find('pack').paid).toBe(paid);
         run(2, { buying: () => true });
-        expect([find('pack').done, game.wallet.money, stockOf(game.hands.arms).cap]).toEqual([true, 70, 14]);
+        expect([find('pack').done, game.wallet.money, game.hands.arms.cap]).toEqual([true, 70, 14]);
     });
 
     it('every upgrade stays bought, and does what it does, even when drawing it fails', () =>

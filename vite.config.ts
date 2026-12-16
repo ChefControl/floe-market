@@ -64,8 +64,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['test/setup.ts'],
-    // Loaded afresh with the game: it keeps count of its worlds, and only so many may be open at once.
-    server: { deps: { inline: ['koota'] } },
     // firestore.rules' tests need the Firestore emulator: npm run test:rules
     exclude: [...configDefaults.exclude, 'test/rules/**', 'intake/**'],
     restoreMocks: true,

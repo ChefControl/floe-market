@@ -3,7 +3,7 @@ import { closeCounters } from './customers';
 import { addSeats } from './diners';
 import { plantPatch } from './farm';
 import { CELLAR_STAGE } from './floorPlan';
-import { Cargo, moveGoods, placeIn, removeGoods, roomIn, stockOf, tossIn, type Toss } from './goods';
+import { moveGoods, placeIn, removeGoods, roomIn, tossIn, type Toss } from './goods';
 import { hireChef } from './kitchen';
 import { openCellar } from './cellar';
 import { resetClubWay } from './clubWay';
@@ -104,25 +104,25 @@ function standFurniture({ obstacles }: Parts)
     obstacles.boxes.kitchen = [KITCHEN, DESK].map(({ x, z, w, d }) => ({ x, z, hx: w / 2 + ROOM_TO_PASS, hz: d / 2 + ROOM_TO_PASS }));
 }
 
-function deliverRice({ world, stores }: Parts)
+function deliverRice({ stores }: Parts)
 {
     for (let i = 0; i < STARTER_RICE; i++)
     {
-        tossIn({ world, stock: stores.ricePot, cargo: { kind: 'rice' }, toss: { duration: 1.2 + i * 0.1, height: 0.5 } });
+        tossIn(stores.ricePot, { kind: 'rice' }, { duration: 1.2 + i * 0.1, height: 0.5 });
     }
 }
 
 // What was left on the market's counters, and in their tills.
-function handOver({ world, stores, tills }: Parts)
+function handOver({ stores, tills }: Parts)
 {
-    for (const goods of [...stockOf(stores.counter).landed, ...stockOf(stores.sled).landed])
+    for (const goods of [...stores.counter.landed, ...stores.sled.landed])
     {
-        moveGoods({ world, goods, to: roomIn(stores.fishTray) > 0 ? stores.fishTray : stores.pile, toss: FISH_OVER });
+        moveGoods(goods, roomIn(stores.fishTray) > 0 ? stores.fishTray : stores.pile, FISH_OVER);
     }
 
-    for (const bill of [...stockOf(tills.counter.cash).landed, ...stockOf(tills.sled.cash).landed])
+    for (const bill of [...tills.counter.cash.landed, ...tills.sled.cash.landed])
     {
-        moveGoods({ world, goods: bill, to: tills.register.cash, toss: BILLS_OVER });
+        moveGoods(bill, tills.register.cash, BILLS_OVER);
     }
 }
 
@@ -168,9 +168,9 @@ function letGo({ player }: Parts)
 // What's in their arms stays on the dock.
 export function emptyArms({ hands, stores }: Parts)
 {
-    for (const goods of stockOf(hands.arms).landed.slice())
+    for (const goods of hands.arms.landed.slice())
     {
-        const store = goods.get(Cargo)!.kind === 'rice' ? stores.fieldStack : stores.pile;
+        const store = goods.cargo.kind === 'rice' ? stores.fieldStack : stores.pile;
 
         if (roomIn(store) > 0)
         {

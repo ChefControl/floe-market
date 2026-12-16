@@ -1,5 +1,5 @@
 // The paddle game on the beach, the seasons it goes by, and her house, with nothing to draw them.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createGame, type Game } from '../../src/ecs/game';
 import { HER_DOOR, RAIN_PAD } from '../../src/ecs/home';
 import { canHit, earlyFor, hitBall, isHeOut, leaveRally, PAD, startRally, T0, T_MIN } from '../../src/ecs/rally';
@@ -20,8 +20,6 @@ beforeEach(() =>
     Object.assign(game.player, { x: PAD.x, y: 0, z: PAD.z });
     run(0.1);
 });
-
-afterEach(() => game.stop());
 
 function run(seconds: number, input: Partial<typeof IDLE> = {})
 {

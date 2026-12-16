@@ -1,6 +1,5 @@
 // The runners: fish from the pile to the counters or the kitchen line, and rice from the field stack to the pot.
-import type { Entity, World } from '../vendor/koota/index';
-import { addStock, landedIn, lastIn, moveGoods, removeGoods, roomIn, stockOf, total, type Toss } from './goods';
+import { addStock, lastIn, moveGoods, removeGoods, roomIn, total, type Air, type Stock, type Toss } from './goods';
 import { CAPACITY, COUNTER_DROP, FISH_DROP, PILE_STAND, SLED_DROP, STACK_TO_POT, stackStand, type Spot } from './marketPlan';
 import { boostOf, type Mods } from './economy';
 import type { Farm } from './farm';
@@ -33,7 +32,7 @@ export interface RunnerJob {
     state:  RunnerState;
     // Their place in the hiring order.
     place:  number;
-    pack:   Entity;
+    pack:   Stock;
     target: Destination | null;
     path:   Spot[];
     // Bags of rice they're fetching. Below zero, they're taking a load back because there was no room for it.
@@ -52,7 +51,7 @@ export interface Runner {
 }
 
 export interface Crew {
-    world:      World;
+    air:        Air;
     stores:     Stores;
     // In hiring order, which is also whose turn comes first.
     runners:    Runner[];
@@ -72,7 +71,7 @@ export function hireRunner(crew: Crew)
     }
 
     const pose: Pose     = { ...besideRow(PILE_STAND, place), h: 0, speed: SPEED, moving: false };
-    const job: RunnerJob = { state: 'toPile', place, pack: addStock(crew.world, CAPACITY.runner), target: null, path: [], bags: 0, t: 0, wait: 0 };
+    const job: RunnerJob = { state: 'toPile', place, pack: addStock(crew.air, CAPACITY.runner), target: null, path: [], bags: 0, t: 0, wait: 0 };
     const runner         = { pose, job };
     crew.runners.push(runner);
 
@@ -236,13 +235,13 @@ function loadFish(crew: Crew, job: RunnerJob)
     const { pack } = job;
     const wanted   = moreFishIsWanted(crew, job);
 
-    if (job.t <= 0 && roomIn(pack) > 0 && landedIn(pile) && wanted)
+    if (job.t <= 0 && roomIn(pack) > 0 && pile.landed.length && wanted)
     {
         movePiece(crew, job, { from: pile, to: pack, toss: PICK_UP });
         job.wait = 0;
     }
 
-    const gaveUp = job.wait > NOTHING_MORE_COMING && (!landedIn(pile) || !wanted);
+    const gaveUp = job.wait > NOTHING_MORE_COMING && (!pile.landed.length || !wanted);
 
     if (roomIn(pack) <= 0 || (total(pack) > 0 && gaveUp))
     {
@@ -335,14 +334,14 @@ function loadRice(crew: Crew, job: RunnerJob)
 {
     const { fieldStack } = crew.stores;
 
-    if (job.t <= 0 && job.bags > total(job.pack) && landedIn(fieldStack))
+    if (job.t <= 0 && job.bags > total(job.pack) && fieldStack.landed.length)
     {
         movePiece(crew, job, { from: fieldStack, to: job.pack, toss: PICK_UP });
         job.wait = 0;
     }
 
     const carried = total(job.pack);
-    const gaveUp  = job.wait > NOTHING_MORE_COMING && !landedIn(fieldStack);
+    const gaveUp  = job.wait > NOTHING_MORE_COMING && !fieldStack.landed.length;
 
     if (carried < job.bags && !gaveUp)
     {
@@ -377,9 +376,9 @@ function unloadRice(crew: Crew, { pose, job }: Runner, dt: number)
     }
 }
 
-function putDown(crew: Crew, job: RunnerJob, store: Entity)
+function putDown(crew: Crew, job: RunnerJob, store: Stock)
 {
-    if (job.t <= 0 && landedIn(job.pack) && roomIn(store) > 0)
+    if (job.t <= 0 && job.pack.landed.length && roomIn(store) > 0)
     {
         movePiece(crew, job, { from: job.pack, to: store, toss: PUT_DOWN });
         job.wait = 0;
@@ -387,9 +386,9 @@ function putDown(crew: Crew, job: RunnerJob, store: Entity)
 }
 
 // Back where it came from, or in the bin if that has filled up meanwhile.
-function putBack(crew: Crew, job: RunnerJob, store: Entity)
+function putBack(crew: Crew, job: RunnerJob, store: Stock)
 {
-    if (job.t > 0 || !landedIn(job.pack))
+    if (job.t > 0 || !job.pack.landed.length)
     {
         return;
     }
@@ -405,10 +404,10 @@ function putBack(crew: Crew, job: RunnerJob, store: Entity)
     }
 }
 
-function movePiece(crew: Crew, job: RunnerJob, { from, to, toss }: { from: Entity; to: Entity; toss: Toss })
+function movePiece(crew: Crew, job: RunnerJob, { from, to, toss }: { from: Stock; to: Stock; toss: Toss })
 {
     job.t = SECONDS_A_PIECE / paceOf(crew);
-    moveGoods({ world: crew.world, goods: lastIn(from)!, to, toss });
+    moveGoods(lastIn(from)!, to, toss);
 }
 
 // Room on the tray once the others' loads are on it.
@@ -448,7 +447,7 @@ function riceIsNeeded(crew: Crew, job: RunnerJob)
 {
     const { farm, restaurant, stores } = crew;
 
-    if (!restaurant.open || !farm.farmer || landedIn(stores.fieldStack) < SMALLEST_RICE_LOAD)
+    if (!restaurant.open || !farm.farmer || stores.fieldStack.landed.length < SMALLEST_RICE_LOAD)
     {
         return false;
     }
@@ -461,7 +460,7 @@ function riceIsNeeded(crew: Crew, job: RunnerJob)
     }
 
     const fish         = fishRoom(crew, job);
-    const potIsEmptier = rice / stockOf(stores.ricePot).cap > fish / stockOf(stores.fishTray).cap;
+    const potIsEmptier = rice / stores.ricePot.cap > fish / stores.fishTray.cap;
 
     return fish < CAPACITY.runner || potIsEmptier;
 }

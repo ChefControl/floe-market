@@ -1,5 +1,5 @@
 // The cooking game at the pot in the simulation alone, with nothing to draw it.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { setFight } from '../../src/ecs/cellar';
 import { LADDER_FOOT, POT, POT_PAD } from '../../src/ecs/cellarPlan';
 import { cutNow, endPour, isAtPot, leaveShow, openShow, startCooking, startPour, starsOf, STEPS, stirRound, takeLadle, throwNow, totalStars } from '../../src/ecs/cooking';
@@ -21,8 +21,6 @@ beforeEach(() =>
     setFight(game.cellar, blank());
     Object.assign(game.player, POT_PAD);
 });
-
-afterEach(() => game.stop());
 
 const show = () => game.cooking.show!;
 const step = () => STEPS[show().i];

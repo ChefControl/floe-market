@@ -1,5 +1,5 @@
 // Mr. Fugu's offer in the simulation alone: when he knocks, when he comes up, and what becomes of each answer.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { HATCH_AT } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { answerOffer, endOffer, isTaken, loadAnswer } from '../../src/ecs/offer';
@@ -19,8 +19,6 @@ beforeEach(() =>
     game.offer.watch = { called: () => told.push('called'), comes: how => told.push(how) };
     game.places.stage.n = 2;
 });
-
-afterEach(() => game.stop());
 
 function run(seconds: number, input: Partial<typeof IDLE> = {})
 {
