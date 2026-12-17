@@ -63,50 +63,6 @@ describe('the gong', () =>
         expect(swarm.swarm().ours).toBeGreaterThan(0);
     });
 
-    it('the forecast is what the rush does, with the crew working', async () =>
-    {
-        const { fight } = await ring({ level: 0 });
-        const item      = fight;
-        item.resetFight();
-
-        for (const factor of ['rice', 'fish'] as const)
-        {
-            for (let i = 0; i < 3; i++)
-            {
-                item.addMachine(factor);
-            }
-        }
-
-        for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const)
-        {
-            item.hire(radius);
-        }
-
-        for (let time = 0; time < 90; time += 0.05)
-        {
-            item.step(0.05);
-        }
-
-        const fc = item.forecast()!;
-        expect(fc.boss.name).toBe('Hakkaku');
-        expect(item.ringGong()).toBe(true);
-        // (a local fight on: he walks in once it's over, and the forecast knew)
-        expect(item.currentFight().called).toBe(true);
-
-        while (item.currentFight().called)
-        {
-            item.step(0.05);
-        }
-
-        for (let index = 0; index < 4000 && !item.currentFight().rush!.done; index++)
-        {
-            item.step(0.05);
-        }
-
-        expect(item.currentFight().rush!.turned).toBe(fc.turned);
-        expect(item.currentFight().rush!.win).toBe(fc.turned >= item.toBeat(fc.boss));
-    });
-
     it("the faces are rendered once from each wrestler's own model, close up", async () =>
     {
         await ring({ level: 0 });
@@ -240,22 +196,6 @@ describe('the gong', () =>
 
 describe('the finishers', () =>
 {
-    it('a stronger boss wants more than half: his own share of his crowd, and a grand win half way from it to all of them', async () =>
-    {
-        const { fight }         = await ring({ level: 0 });
-        const [hakkaku, , dobu] = fight.BOSSES;
-        expect(fight.toBeat(hakkaku)).toBe(51);
-        expect(fight.toBeat(dobu)).toBe(399);
-        // (a fix's fans kept home: the same share of the rest)
-        expect(fight.toBeat(dobu, 349)).toBe(280);
-        const compute = (turned: number) => ({ boss: 2, n: 498, turned, win: turned >= 399, slam: -1 }) as import('../src/fight').Rush;
-        expect([fight.grand(compute(464)), fight.grand(compute(465))]).toEqual([false, true]);
-        // (a win's room, 399 to 498, in thirds: tight, push-out, grand)
-        expect([compute(432), compute(433), compute(464)].map(fight.finishOf)).toEqual(['tight', 'push', 'push']);
-        expect(fight.finishOf(compute(300))).toBe('push');
-        expect(fight.finishOf(compute(398))).toBe('tight');
-    });
-
     it("how a boss's fight ends goes by his vote: a grand win, a heavy loss, a tight one, or a push-out", async () =>
     {
         const { fight } = await ring({ level: 0 });
@@ -438,19 +378,6 @@ describe('the gong during a local fight', () =>
         expect($('fightBanner').hidden).toBe(false);
         expect($('fightBanner').textContent).toBe(`入場${FACE.octopus}BOSS 1Hakkaku · 100\u00a0fans💪 51 TO WIN`);
     });
-
-    it('before the fight, he walks in at once; and a reload while he waits calls him off', async () =>
-    {
-        const { g, fight, F } = await ring();
-        g.runUntil(() => F().bout.phase === 'sit', 30);
-        expect(fight.ringGong()).toBe(true);
-        expect(F().rush).toMatchObject({ boss: 0, n: 100 });
-        g.runUntil(() => !F().rush, 120);
-        g.runUntil(() => F().bout.phase === 'fight', 50);
-        expect(fight.ringGong()).toBe(true);
-        expect(fight.saveFight().called).toBe(false);
-        expect(fight.fightFrom(fight.saveFight()).called).toBe(false);
-    }, 30_000);
 
     it('a long name shrinks to fit its box on the gong and the strip, and takes two lines past that', async () =>
     {

@@ -1,18 +1,27 @@
 // Where the player can and can't go in the market and the restaurant.
 import { describe, expect, it } from 'vitest';
 import { BIN_SPOTS } from '../../src/ecs/bins';
-import { groundY, HATCH_AT, keepOnFloor, KIOSK_BOOTH, TERRACES, walkable } from '../../src/ecs/floorPlan';
+import { GAMES, groundY, HATCH_AT, keepOnFloor, KIOSK_BOOTH, SALON, SHIP, TERRACES, walkable } from '../../src/ecs/floorPlan';
 import { RAIN_PAD } from '../../src/ecs/home';
 import { HALL_BOX } from '../../src/ecs/marketPlan';
 import { PASS } from '../../src/ecs/restaurantPlan';
+import { FAN, QUAY_CRATES, TICKET_BOOTH } from '../../src/ecs/salonPlan';
 import { KORKI_STATUE } from '../../src/ecs/upgradePlan';
 import { bought } from '../saves';
 import { Playing, RESTAURANT } from './playing';
 
 const EAST      = { x: 1, z: 0 };
 const WEST      = { x: -1, z: 0 };
+const NORTH     = { x: 0, z: -1 };
 const SOUTH     = { x: 0, z: 1 };
 const NORTHWEST = { x: -1, z: -1 };
+
+function normal({ x, z }: { x: number; z: number })
+{
+    const length = Math.hypot(x, z) || 1;
+
+    return { x: x / length, z: z / length };
+}
 
 // Where somebody who steps in there ends up.
 function from(play: Playing, x: number, z: number)
@@ -84,6 +93,61 @@ describe('the bins', () =>
         {
             const away = { x: Math.max(0, Math.abs(x - tile.x) - tile.half), z: Math.max(0, Math.abs(z - tile.z) - tile.half) };
             expect(Math.hypot(away.x, away.z), tile.id).toBeGreaterThan(1.1);
+        }
+    });
+});
+
+describe('on the quay and the casino yacht', () =>
+{
+    const aboard = () => new Playing({ tiles: bought('roulette', 'blackjack', 'slots') });
+
+    // Pressing on that way for three seconds.
+    function pressOn(play: Playing, start: { x: number; z: number }, way: { x: number; z: number })
+    {
+        play.stand(start);
+        play.walk(way);
+        play.run(3);
+        play.walk(null);
+
+        return play.game.player;
+    }
+
+    it.each([TICKET_BOOTH, QUAY_CRATES])('the player walks round what stands at $x, $z', ({ x, z, w, d }) =>
+    {
+        const spot = from(aboard(), x, z);
+        expect(Math.abs(spot.x - x) > w / 2 || Math.abs(spot.z - z) > d / 2).toBe(true);
+    });
+
+    it.each(['roulette', 'blackjack', 'slots'] as const)('the %s is in the way, and not walked through to the back wall', name =>
+    {
+        expect(pressOn(aboard(), GAMES[name], NORTH).z).toBeGreaterThan(SHIP.z - SHIP.beam + 1.2);
+    });
+
+    it('so are the bar along the stern and the machines by the door', () =>
+    {
+        const play = aboard();
+        expect(pressOn(play, { x: SHIP.x - 5.5, z: SHIP.z + 0.5 }, WEST).x).toBeGreaterThan(SHIP.x + SALON.x0 + 1.4);
+        expect(pressOn(play, { x: SHIP.x + SALON.x1 - 0.7, z: SHIP.z - 0.3 }, NORTH).z).toBeGreaterThan(SHIP.z - 1.2);
+    });
+
+    it('the way from the door past every game is clear, and the waiter and the fan keep off it', () =>
+    {
+        const play                              = aboard();
+        const { player, casino: { champagne } } = play.game;
+        const isOnTheWay                        = ({ x, z }: { x: number; z: number }) => Math.abs(z - (GAMES.roulette.z - SHIP.z)) <= 1.2 && x >= GAMES.roulette.x - SHIP.x - 1.2;
+        expect(isOnTheWay(FAN)).toBe(false);
+
+        for (let lap = 0; lap < 3; lap++)
+        {
+            play.stand({ x: SHIP.x + SALON.x1 - 0.4, z: SHIP.z });
+
+            for (const pad of [GAMES.slots, GAMES.blackjack, GAMES.roulette])
+            {
+                const toPad = () => ({ x: pad.x - player.x, z: pad.z - player.z });
+                play.input.steer = () => normal(toPad());
+                play.runUntil(() => Math.hypot(toPad().x, toPad().z) < 0.1, 5);
+                expect(isOnTheWay(champagne.waiter)).toBe(false);
+            }
         }
     });
 });

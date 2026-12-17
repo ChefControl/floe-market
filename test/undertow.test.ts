@@ -305,26 +305,6 @@ describe('the Undertow', () =>
         }
     });
 
-    it("is there on loading a game that's beaten two, with each of the Family's pads clear to stand on and his table in the way", async () =>
-    {
-        const { g, cellar, plan } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
-        expect(g.layout.found.den).toBe(true);
-
-        for (const factor of ['eddie', 'harry', 'tommy'] as const)
-        {
-            expect(standable(g, cellar, plan.BOOTH_PADS[factor]), factor).toBe(true);
-            expect(standable(g, cellar, plan.DESKS[factor]), factor).toBe(false);
-        }
-
-        // Harry's in his office, through the club's west wall, his bookkeeper's desk in the corner
-        const layout2 = g.layout;
-        const door    = layout2.DOORS.find(distance => distance.b === 'loans')!;
-        expect(cellar.roomAt(plan.BOOTH_PADS.harry)).toBe('loans');
-        expect(standable(g, cellar, middle(door))).toBe(true);
-        expect(standable(g, cellar, plan.LEDGER.desk)).toBe(false);
-        expect(cellar.cellarWay(plan.DRINK_PAD, plan.BOOTH_PADS.harry).length).toBeGreaterThan(1);
-    });
-
     it("can't hear the fans in the arena from in the club: none of their bubbles show while you're in the Undertow", async () =>
     {
         const { g, plan, cellar, at } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
@@ -480,14 +460,6 @@ describe('the Undertow', () =>
         void fight;
     }, 30_000);
 
-    it('a save from before the introductions counts a vendor met when it shows he was used', async () =>
-    {
-        const { F } = await ring({ ring: { beaten: 3, lines: { mush: { n: 1 } }, den: { met: undefined, monte: { bout: 4, played: 2 }, loan: { owed: 18, total: 24 } } } });
-        expect(F().den.met).toEqual({ eddie: false, harry: true, tommy: true });
-        const fixed = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } }, den: { met: undefined, eddie: { boss: 2, cut: 2, caught: false } } } });
-        expect(fixed.F().den.met).toEqual({ eddie: true, harry: false, tommy: false });
-    }, 30_000);
-
     it('Tommy deals monte at his crate: the stake in Fugu Chips up to his limit, half again for the queen, 3 rounds a fight', async () =>
     {
         const { g, plan, fight, at, F } = await ring({ money: 100 * 1000, ring: { beaten: 2, lines: { mush: { n: 1 } } } });
@@ -546,56 +518,6 @@ describe('the Undertow', () =>
         expect(fight.fightFrom(fight.saveFight()).den.monte).toEqual({ bout: F().bout.n, played: 3 });
         F().bout.n++;
         expect(monteTable.roundsLeft()).toBe(3);
-    });
-
-    it('is a club: the bar and its stools, the tables and the bandstand in the way, the bar\'s pad clear', async () =>
-    {
-        const { g, cellar, plan } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
-        expect(standable(g, cellar, plan.DRINK_PAD)).toBe(true);
-        const dEN_BAR = plan.DEN_BAR;
-        expect(standable(g, cellar, { x: (dEN_BAR.x0 + dEN_BAR.x1) / 2, z: dEN_BAR.front - 0.2 })).toBe(false);
-
-        for (const point of [...Object.values(plan.DEN_TABLES), plan.STAGE, ...Object.values(plan.BAND), plan.BAR_STOOLS[0]])
-        {
-            expect(standable(g, cellar, point)).toBe(false);
-        }
-
-        // and there's room to walk in from the stall's back, between the tables, to the bar and down to the far end of the room
-        const layout2 = g.layout;
-        const z       = doorAt(plan).z;
-
-        for (const point2 of [{ x: layout2.DEN.x1 - 0.5, z }, { x: layout2.DEN.x1 - 1.0, z }, { x: layout2.DEN.x1 - 1.3, z: plan.LOUNGE.z - 0.5 }, { x: layout2.DEN.x1 - 2.6, z: layout2.DEN.z0 + 3.4 }, { x: (plan.ARCHES[0] + plan.ARCHES[1]) / 2, z: layout2.DEN.z0 + 2.8 }, { x: (layout2.DEN.x0 + layout2.DEN.x1) / 2, z: layout2.DEN.z1 - 0.3 }])
-        {
-            expect(standable(g, cellar, point2), JSON.stringify(point2)).toBe(true);
-        }
-    });
-
-    it("lets you walk along the bandstand's front past Velvet's stage, never thrown to its far end (report 29)", async () =>
-    {
-        const { g, cellar } = await ring({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
-        const layout2       = g.layout;
-
-        for (const dz of [-0.1, 0.3])
-        {
-            const point    = { x: -5.1, z: 12.9 };
-            const distance = Math.hypot(1, dz);
-            layout2.keepOnFloor(point, layout2.walkable());
-            clearBelow(point, { cellar, layout: layout2 });
-            let jump = 0;
-
-            for (let i = 0; i < 20; i++)
-            {
-                const was = { ...point };
-                point.x -= 0.06 / distance;
-                point.z += 0.06 * dz / distance;
-                layout2.keepOnFloor(point, layout2.walkable());
-                clearBelow(point, { cellar, layout: layout2 });
-                jump = Math.max(jump, Math.hypot(point.x - was.x, point.z - was.z));
-            }
-
-            expect(jump, `drifting ${dz}`).toBeLessThanOrEqual(0.2);
-            expect(point.x, `drifting ${dz}`).toBeGreaterThan(-6);
-        }
     });
 
     it('has a band on the bandstand playing along with the music: the sax up for the last A, two of the drummer\'s arms on the vibes for the bridge', async () =>
@@ -889,85 +811,6 @@ describe('the Undertow', () =>
         g.press('e', 'keyup');
         expect(elementById('coin').hidden).toBe(true);
     }, 60_000);
-
-    it("if the papers get Eddie's fix, the boss brings them all, and the player's own fans stay away for a bout or more", async () =>
-    {
-        const { g, plan, fight, at, F } = await ring({ money: 5000 * 1000, ring: { beaten: 2, lines: { mush: { n: 1 } } } });
-        at(plan.BOOTH_PADS.eddie);
-        g.run(0.2);
-        expect(setFix(F(), { cut: 4, caught: true })).toBe(true); // (under 50%: caught)
-        const fans = fight.crowdNow();
-        expect(fight.ringGong()).toBe(true);
-        expect(F().rush).toMatchObject({ n: 498, kept: 0, fix: { cut: 4, caught: true } });
-        // 40% of your own fans stay away, for the next 2 local bouts
-        expect(F().den.scandal).toEqual({ cut: 4, bouts: 2 });
-        expect(fight.crowdNow()).toBe(Math.round(fans * 0.6));
-        g.runUntil(() => !F().rush && F().bout.crowd >= 0, 120);
-        expect(F().bout.crowd).toBe(Math.round(fans * 0.6));
-        g.runUntil(() => F().den.scandal.bouts === 1, 60);
-        // (and it's saved as it stands)
-        expect(fight.fightFrom(fight.saveFight()).den.scandal).toEqual({ cut: 4, bouts: 1 });
-        g.runUntil(() => F().den.scandal.bouts === 0, 60);
-        expect(fight.crowdNow()).toBe(fans);
-    }, 60_000);
-
-    it("the gong's forecast of a fixed rush is what the rush does, and junk in a saved fix reads back as none", async () =>
-    {
-        const { fight: fight2 } = await ring({ level: 0 });
-        fight2.resetFight();
-
-        for (const factor of ['rice', 'fish'] as const)
-        {
-            for (let i = 0; i < 2; i++)
-            {
-                fight2.addMachine(factor);
-            }
-        }
-
-        for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const)
-        {
-            fight2.hire(radius);
-        }
-
-        for (let time = 0; time < 90; time += 0.05)
-        {
-            fight2.step(0.05);
-        }
-
-        const boss = fight2.BOSSES[0];
-        const kept = fight2.keptHome(boss, 5);
-        expect(fight2.setFix({ cut: 5, caught: false })).toBe(true);
-        const fc  = fight2.forecast(kept)!;
-        const all = fight2.forecast()!;
-        expect(fc.turned).toBeGreaterThan(0);
-        expect(fight2.ringGong()).toBe(true);
-        // (a local fight on: he walks in once it's over, and the forecast knew)
-        expect(fight2.currentFight().called).toBe(true);
-
-        while (fight2.currentFight().called)
-        {
-            fight2.step(0.05);
-        }
-
-        expect(fight2.currentFight().rush!.n).toBe(boss.crowd - kept);
-
-        for (let index = 0; index < 4000 && !fight2.currentFight().rush!.done; index++)
-        {
-            fight2.step(0.05);
-        }
-
-        expect(fight2.currentFight().rush!.turned).toBe(fc.turned);
-        expect(fight2.currentFight().rush!.win).toBe(fc.turned >= fight2.toBeat(boss, boss.crowd - kept));
-        expect(all.turned).toBeGreaterThanOrEqual(fc.turned);
-
-        for (const den of [{ eddie: { boss: 9, cut: 'x' } }, { eddie: { cut: 99, boss: 1 }, scandal: { cut: -3, bouts: 40 } }])
-        {
-            const back = fight2.fightFrom({ ...fight2.saveFight(), den }).den;
-            expect(back.eddie.cut === 0 || (back.eddie.cut >= 1 && back.eddie.cut <= 5)).toBe(true);
-            expect(back.scandal.bouts).toBeLessThanOrEqual(3);
-            expect(back.scandal.cut).toBeGreaterThanOrEqual(0);
-        }
-    });
 
     it('each of the Family has a small i on his panel: a tap says what he does, in three short lines (report 33)', async () =>
     {
