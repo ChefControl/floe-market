@@ -57,6 +57,7 @@ describe('the upgrade square', () =>
         expect(buyMod(game, 'training')).toBe(true);
         // a level with a name of its own says it
         expect(buyMod(game, 'marketing')).toBe(true);
+        vi.advanceTimersByTime(4000);
         expect(elementById('toast').textContent).toBe('Marketing: Posters');
     });
 
