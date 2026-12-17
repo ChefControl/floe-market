@@ -4,7 +4,7 @@ import { rankName, Shoe, type Card, type Suit } from '../src/ecs/blackjack';
 import { moveMoney, type Moves } from '../src/ecs/rounds';
 import { GRACE } from '../src/ecs/seats';
 import { WHEEL } from '../src/ecs/roulette';
-import { bought, loadGame, resizeTo, rigLuck, rigNext } from './helpers';
+import { bought, loadGame, MARKET, resizeTo, rigLuck, rigNext } from './helpers';
 
 const UPDATE_ALL = true;
 
@@ -144,6 +144,19 @@ describe('the casino boat', () =>
         back.run(0.1);
         expect(back.stage.view.k).toBe(0);
 
+    });
+
+    it('is at the quay at once when the restaurant opens while it sails in', async () =>
+    {
+        const game2    = await loadGame({ tiles: bought(...MARKET) });
+        const { SHIP } = game2.layout;
+        game2.unlocks.applyUnlock({ id: 'roulette' });
+        game2.run(3);
+        const boat = game2.casino.casinoPieces()[2];
+        expect(boat.position.x).not.toBeCloseTo(SHIP.x);
+        game2.unlocks.applyUnlock({ id: 'sushi' });
+        game2.run(0.1);
+        expect([boat.position.x, boat.position.z]).toEqual([SHIP.x, SHIP.z]);
     });
 
     it('comes in at once for players who prefer less motion', async () =>

@@ -228,6 +228,14 @@ describe('the chips', () =>
         expect([fight().piles.bar, game.wallet.money, game.cellar.counts.scooped.bar]).toEqual([0, 8 * CHIP, 8]);
     });
 
+    it('from the stall go to Harry for three in ten, while he is owed', () =>
+    {
+        const { loan } = fight().den;
+        Object.assign(loan, { owed: 12, total: 20 });
+        takeIn(game.cellar, 10, 'bowls');
+        expect([fight().piles.bar, loan.owed]).toEqual([7, 9]);
+    });
+
     it('of a prize are all theirs, and Harry never takes more than he is owed', () =>
     {
         const { loan } = fight().den;

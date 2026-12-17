@@ -141,7 +141,8 @@ describe("Mr. Fugu's offer", () =>
         run(TICK);
         expect([holds.has('offer'), holds.has('stage')]).toEqual([true, true]);
         run(GOES.deal + TICK);
-        expect([holds.has('offer'), game.show.now !== null || game.places.level.down]).toEqual([false, true]);
+        // at once, though the stage is still changing round them
+        expect([holds.size, game.show.now !== null || game.places.level.down]).toEqual([0, true]);
         run(6);
         expect(holds.size).toBe(0);
     });

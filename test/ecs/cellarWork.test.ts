@@ -43,10 +43,12 @@ describe('by hand', () =>
         const first           = machineAt('rice', 0);
         expect(machinePad('rice', 0, 1)).toMatchObject({ x: first.x });
 
-        while (rice.n < MAX_MACHINES)
+        for (let i = rice.n; i < MAX_MACHINES; i++)
         {
             addMachine(fight, 'rice');
         }
+
+        expect(rice.n).toBe(MAX_MACHINES);
 
         const spot = machinePad('rice', 0, MAX_MACHINES);
 
@@ -156,10 +158,11 @@ describe("a good pot's bonus", () =>
 
 it('a cooking show left half way is kept in the save, and one that makes no sense starts again', () =>
 {
-    const { fight } = inTheCellar({ ring: { beaten: 3 } });
-    const left      = { step: 2, got: [[1, 1], [1], [], []], lines: [1] };
-    const back      = (show: unknown) => fightFrom({ ...saveFight(fight), show }).show;
-    expect(back(left)).toEqual(left);
+    const { play, fight } = inTheCellar({ ring: { beaten: 3 } });
+    const left            = { step: 2, got: [[1, 0.6, 1, 0.2, 1], [1, 0.5, 1, 0.5, 1, 0.8], [], []], lines: [1] };
+    const back            = (show: unknown) => fightFrom({ ...saveFight(fight), show }).show;
+    fight.show = left;
+    expect(play.reopened().game.cellar.fight.show).toEqual(left);
     expect(back('junk')).toBeNull();
     expect(back({ step: 9, got: [[5], 'x'], lines: [2] })).toEqual({ step: 4, got: [[5], [], [], []], lines: [1] });
 });

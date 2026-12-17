@@ -12,6 +12,7 @@ import { blank, type Rush } from '../../src/ecs/fightRecord';
 import { finishNow, push, slam } from '../../src/ecs/finish';
 import { forecastNight } from '../../src/ecs/forecast';
 import { finishOf, grand, keptHome, setFix, toBeat } from '../../src/ecs/rush';
+import { kitchenFor } from '../reports/kitchens';
 import { inTheCellar } from './playing';
 
 const STEP        = 0.05;
@@ -102,9 +103,20 @@ describe('the forecast', () =>
     it('is the least the player gets by staying at the pot all through it', () =>
     {
         const { play, cellar } = busyKitchen({ machines: 3, hands: HANDS, seconds: 90 });
+        play.game.places.level.down = true;
         play.stand(POT_PAD);
         const night = forecastNight(cellar, {})!;
         expect(playRush(cellar, () => tendPot(cellar, cellar.fight, STEP)).turned).toBeGreaterThanOrEqual(night.turned);
+    });
+
+    it('promises the worse of staying at the pot and helping the crew', () =>
+    {
+        // too few hands to carry it all: here staying at the pot does better
+        const { cellar, player } = kitchenFor({ beaten: 2, crew: 3, lines: [1, 1, 1, 0, 0, 0], hires: ['washer', 'salter', 'picker', 'attendant'] });
+        Object.assign(player, { x: POT_PAD.x, z: POT_PAD.z });
+        const promised = forecastNight(cellar, {})!.turned;
+        expect(promised).toBe(forecastNight(cellar, { need: Infinity })!.turned);
+        expect(playRush(cellar, () => tendPot(cellar, cellar.fight, STEP)).turned).toBeGreaterThan(promised);
     });
 
     it('is better with a bonus, and leaves the cellar as it was', () =>

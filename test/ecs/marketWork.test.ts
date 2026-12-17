@@ -25,6 +25,7 @@ it('the sled window sells in bulk at six a fillet, and the player collects it', 
     const { queue, till, stock } = trade.counters.sled;
     play.runUntil(() => queue.length > 0);
     const [{ want }] = queue;
+    expect(want).toBeGreaterThan(1);
     play.runUntil(() => till.cash.landed.length >= want);
     expect([cashIn(till.cash), total(stock)]).toEqual([want * 6, 12 - want]);
     play.stand(till.at);

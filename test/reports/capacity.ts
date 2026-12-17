@@ -1,6 +1,7 @@
 // npm run sim:capacity: how many fans each kitchen turns at best, by what's bought.
 import { BOSSES } from '../../src/ecs/cellarNumbers';
 import { forecastNight } from '../../src/ecs/forecast';
+import { toBeat } from '../../src/ecs/rush';
 import { kitchenFor, OPEN_FOR, type Kitchen, type Lines } from './kitchens';
 import { report } from './report';
 
@@ -176,7 +177,7 @@ for (const step of chooseIt())
 
     if (bosses && (fac ? step.head : step.crew === 0))
     {
-        out.push('', `${boss.face} ${boss.name}: ${boss.crowd} fans, ${Math.floor(boss.crowd / 2) + 1} to win, ${boss.bell} s bell${fac ? `; open: crew ${step.crew}` : ''}`);
+        out.push('', `${boss.face} ${boss.name}: ${boss.crowd} fans, ${toBeat(boss)} to win, ${boss.bell} s bell${fac ? `; open: crew ${step.crew}` : ''}`);
         out.push('  ' + (fac ? '' : 'crew').padEnd(fac ? 28 : 10) + BONUS.map(second => `+${second}%`.padStart(8)).join(''));
     }
 

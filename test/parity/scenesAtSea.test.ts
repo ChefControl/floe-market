@@ -6,11 +6,18 @@ import { AT_SEA, unusedOf } from './mirror';
 import { expectSameEveryWay, TIME_LIMIT } from './scene';
 import { YACHT_SCENARIOS } from './yachtScenarios';
 
-const PLAYED = { ...CASINO_SCENARIOS, ...MORE_CASINO, ...BEACH_SCENARIOS, ...YACHT_SCENARIOS };
+const RECORDED = { ...CASINO_SCENARIOS, ...BEACH_SCENARIOS, ...YACHT_SCENARIOS };
 
-it.each(Object.keys(PLAYED))('%s plays as recorded, without graphics and on other graphics', async name =>
+it.each(Object.keys(RECORDED))('%s plays as recorded, without graphics and on other graphics', async name =>
 {
-    await expectSameEveryWay(name, PLAYED[name]);
+    await expectSameEveryWay(name, RECORDED[name]);
+    expect.hasAssertions();
+}, TIME_LIMIT);
+
+// Nothing to compare these with but each other.
+it.each(Object.keys(MORE_CASINO))('%s plays the same without graphics and on other graphics', async name =>
+{
+    await expectSameEveryWay(name, MORE_CASINO[name]);
     expect.hasAssertions();
 }, TIME_LIMIT);
 

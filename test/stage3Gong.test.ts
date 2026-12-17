@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { VERDICT } from '../src/gongStroke';
 import { FACE } from '../src/icons/bosses';
 import { makeRing } from '../src/finishRig';
 import { fillStall } from './helpers';
@@ -19,6 +20,7 @@ describe('the gong', () =>
         expect($('gongCast').textContent).toBe('Your chancesLose');
         expect($('gongCast').querySelector('.seal')!.className).toMatch(/^seal v-/);
         expect($('gongGo').textContent).toBe('Ring the gong');
+        expect(Object.values(VERDICT)).toEqual(['Win', 'Likely win', 'Maybe', 'Likely lose', 'Lose']);
         // (their faces: here, with no WebGL to render them, their emoji)
         expect($('gongYouP').textContent).toBe('🍙');
         expect($('gongThemP').textContent).toBe(FACE.octopus);

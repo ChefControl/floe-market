@@ -91,6 +91,9 @@ describe('for sale in the cellar', () =>
             return fight.stall.length;
         };
 
+        fight.beaten = 4;
+        expect(offered(play)).not.toContain('fastslide');
+        fight.beaten = 3;
         buy(play, 'slide');
         expect(offered(play)).not.toContain('fastslide');
         expect(Math.abs(sentInASecond() - SLIDE)).toBeLessThanOrEqual(A_BOWL);

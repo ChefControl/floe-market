@@ -2,7 +2,7 @@
 import { totalOf, total } from '../../src/ecs/goods';
 import { mmss, play, ringOf, STYLE } from '../bot';
 import { bought as tiles, FLOE_SUSHI, MARKET } from '../saves';
-import { gameFrom, report } from './report';
+import { A_MOMENT, everyMinute, gameFrom, report } from './report';
 
 const ring = process.env.SIM_STAGE === '3';
 const game = gameFrom(ring ? {
@@ -14,7 +14,7 @@ const env2    = process.env;
 
 const tryhard                                         = env2.SIM_TRY === '1';
 const style                                           = { show: tryhard ? 12 : Number(env2.SIM_SHOW ?? STYLE.show), showSecs: Number(env2.SIM_SHOW_SECS ?? STYLE.showSecs), slam: env2.SIM_SLAM !== '0', help: env2.SIM_HELP !== '0', skip: env2.SIM_SKIP?.split(','), tryhard, riceHands: env2.SIM_RICE !== '0' };
-const { bought, samples, trace, fights, best, books } = play({ game, seconds: minutes * 60, dt: 0.05, ring: ring ? ringOf(game) : undefined, style });
+const { bought, samples, trace, fights, best, books } = play({ game, seconds: minutes * 60 + A_MOMENT, dt: 0.05, ring: ring ? ringOf(game) : undefined, style });
 const out: string[]                                   = [];
 const log                                             = (label: string) => out.push(label);
 let prev                                              = 0;
@@ -74,7 +74,7 @@ log(`\nEVERY MINUTE: money, earned in that minute, rating, stage${ring ? '; seco
 let last  = 0;
 let lastS = samples[0];
 
-for (const sample of samples.filter((_, i) => i % 6 === 5))
+for (const sample of everyMinute(samples))
 {
     log(`${mmss(sample.t).padStart(6)}  $${String(Math.round(sample.money)).padStart(8)}  +$${String(Math.round(sample.earned - last)).padStart(7)}/min  ★${sample.rating.toFixed(1)}  stage ${sample.stage}` +
 (ring ? `  by pot ${String(Math.round(sample.wait - lastS.wait)).padStart(2)} s, idle ${String(Math.round(sample.idle - lastS.idle)).padStart(2)} s  gong ${sample.fc}` : ''));

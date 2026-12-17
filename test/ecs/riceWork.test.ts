@@ -1,22 +1,25 @@
 // The terraces, the farmer and the rice porter at work, from a save.
 import { describe, expect, it } from 'vitest';
-import { FARM_HOME } from '../../src/ecs/farm';
+import { FARM_HOME, isRipe, type Cell } from '../../src/ecs/farm';
 import { FARM_DOOR, inHall } from '../../src/ecs/floorPlan';
 import { lastIn, removeGoods, total } from '../../src/ecs/goods';
 import { bought } from '../saves';
 import { Playing } from './playing';
 
-const RIPENS     = 30.1;
-const PATCH_GROW = 15;
-const FIELD_GROW = 30;
+const RIPENS       = 30.1;
+const PATCH_GROW   = 15;
+const WITHIN_REACH = 1.4;
+const FIELD_GROW   = 30;
 
 it('the first patch ripens in 15 seconds, and 30 as part of a terrace, however well trained the kitchen is', () =>
 {
     const play   = new Playing({ tiles: bought('sushi'), mods: { crew: 8 } });
     const [cell] = play.game.farm.cells;
     cell.grow = 0;
-    play.run(1);
-    expect(cell.grow).toBeCloseTo(1 / PATCH_GROW, 2);
+    play.run(PATCH_GROW - 0.2);
+    expect(isRipe(cell)).toBe(false);
+    play.run(0.3);
+    expect(isRipe(cell)).toBe(true);
     play.unlock('paddy');
     cell.grow = 0;
     play.run(1);
@@ -27,17 +30,21 @@ describe('the farmer', () =>
 {
     it('sweeps the ripe clumps either side of the one they came for in the same cut', () =>
     {
-        const play                                = new Playing({ tiles: bought('sushi', 'paddy', 'farmer') });
-        const { farm: { cells, farmer }, stores } = play.game;
+        const play                        = new Playing({ tiles: bought('sushi', 'paddy', 'farmer') });
+        const { farm: { cells, farmer } } = play.game;
 
         for (const cell of cells)
         {
             cell.grow = 1;
         }
 
+        // from the middle of a row, with one on either side
+        const beside = (at: Cell) => cells.filter(cell => cell !== at && cell.z === at.z && Math.abs(cell.x - at.x) < WITHIN_REACH);
+        const middle = cells.find(cell => beside(cell).length === 2)!;
+        Object.assign(farmer!, { x: middle.x, z: middle.z });
         play.runUntil(() => farmer!.state === 'cut', 20);
         play.runUntil(() => farmer!.state === 'seek', 2);
-        expect(total(stores.fieldStack)).toBeGreaterThanOrEqual(2);
+        expect([middle, ...beside(middle)].filter(isRipe)).toEqual([]);
     });
 
     it('goes home when nothing is ripe', () =>
