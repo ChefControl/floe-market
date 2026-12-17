@@ -58,6 +58,15 @@ describe('a rally', () =>
         expect([game.rally.state, game.player.x]).toEqual(['idle', HER_DOOR.x]);
     });
 
+    it('opens with his serve, a moment after they ask', () =>
+    {
+        startRally(game);
+        run(0.7);
+        expect(game.rally.state).toBe('serve');
+        run(0.2);
+        expect(game.rally.state).toBe('toYou');
+    });
+
     it('is kept up by hitting the ball as it comes, a little faster each time, never past a limit', () =>
     {
         startRally(game);

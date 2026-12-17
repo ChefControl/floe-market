@@ -145,7 +145,10 @@ describe('the restroom', () =>
         expect(game.player.x).toBeCloseTo(SHIP.x + SIT.x);
         expect(game.player.y).toBeCloseTo(UPPER + SIT.rise);
         expect([...game.player.holds]).toEqual(['cry']);
-        run(CRY.done - CRY.shut - 0.5);
+        // half way out, they're still between the seat and the pad
+        run((CRY.up + CRY.out) / 2 - CRY.shut - 1);
+        expect(Math.hypot(game.player.x - SHIP.x - PAD_X, game.player.z - SHIP.z - PAD_Z)).toBeGreaterThan(0.2);
+        run(CRY.done - (CRY.up + CRY.out) / 2 + 0.5);
         expect(game.casino.restroom.isCrying).toBe(false);
         expect(game.casino.account.losses.down).toBe(0);
         expect(game.player.holds.size).toBe(0);
