@@ -10,7 +10,7 @@ The player picks **Auto**, **🥔 Potato**, **Low** or **High** in the ✨ row o
 
 - **High** draws the world the way the people are drawn: low poly but rounded, with small details, a rolling sea, cloud shadows, seasonal snow, petals and leaves, and the effects.
 - **Low** draws everything exactly as it was before the rework, with a lighter renderer (a half-size shadow map with hard edges, at most 1.5 pixels a point). It's for phones that can't keep up. On a load that starts on Low or Potato, the floor markings (decals.ts, 80-odd of them) are drawn on 128-pixel canvases instead of 256, scaled so the same drawing fits: 5 MB instead of 22.
-- **Potato** draws exactly what Low draws, for the least the renderer can do, on very low-end phones: no shadows (the sun casts none and no shadow map is held), one pixel a point, no smoothing of edges (`antialias`, only set when the 3D view is made), at most 30 frames a second (main.ts), and two stand-in lamps in the cellar instead of four. **High isn't kept on a load that starts on Potato** (`highBuilt` in graphics.ts): it's still made, to keep the luck in step (below), but the kit's baked meshes under a High version give up their shapes as they're made (`letGo`, kit.ts, called by `detail` and `detailMarked`), and the effect pools get no room. So going from Potato to Low or High takes a reload, and so does going into it if the memory's to be freed: a pick into or out of Potato shows a "Reload to apply" button under the choices (`gfx.reload`). Until then, a pick of High on a Potato load draws Low.
+- **Potato** draws exactly what Low draws (but for the far pines, the clouds and the beach's grass: see The backdrop, below), for the least the renderer can do, on very low-end phones: no shadows (the sun casts none and no shadow map is held), one pixel a point, no smoothing of edges (`antialias`, only set when the 3D view is made), at most 30 frames a second (main.ts), and two stand-in lamps in the cellar instead of four. **High isn't kept on a load that starts on Potato** (`highBuilt` in graphics.ts): it's still made, to keep the luck in step (below), but the kit's baked meshes under a High version give up their shapes as they're made (`letGo`, kit.ts, called by `detail` and `detailMarked`), and the effect pools get no room. So going from Potato to Low or High takes a reload, and so does going into it if the memory's to be freed: a pick into or out of Potato shows a "Reload to apply" button under the choices (`gfx.reload`). Until then, a pick of High on a Potato load draws Low.
 - **Auto**, the default, starts on High and watches the frames in two-second looks. A look is bad if it ran under 50 fps, or it stuttered: its p95 frame slower than 25 ms or its p99 slower than 50 ms. When four of the last five looks are bad it drops to Low, and it starts on Low on that device from then on (`localStorage` key `floe-market-graphics-auto`). A hitch counts as a slow frame; only a gap of over a second (the tab hidden, the phone locked) makes it settle and start watching again. On Low it keeps watching, by a lower bar kept for a phone that's still struggling: a look is bad if it ran under 25 fps or its p95 frame was slower than 50 ms (under 20 fps the game itself slows down, main.ts). Four of five drop it to Potato, for good on that device too (the same key, `potato`), and a toast says "🥔 Switched to Potato graphics", once. It never switches back up by itself; choosing Auto in the settings starts it on High again. It also drops a step for good each time the browser takes the 3D view away while the game's on screen (a WebGL context loss: a phone short of graphics memory, or its graphics chip restarting): High to Low, which needs about half the memory, and Low to Potato (`lowAfterLoss`, called by render.ts). If the view isn't back within 3 seconds, or the browser won't make one at all, a dialog (`#glLost`, errors.ts) says so and offers a reload.
 
 The choice is kept on the device (`localStorage` key `floe-market-graphics`), never in the save or the cloud.
@@ -59,12 +59,12 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 
 1. **Low is the old version, exactly.** Don't change Low's shapes, colours, textures or layout. Small props keep their exact old version on Low. Water, sky and effects fall back to the old ones on Low. Big new buildings keep their new shape on Low minus the extras. New things that never had a Low version get a plain one in Low's style (boxes and cylinders in flat colours).
 2. **Keep the layout when adding detail.** High adds detail on top of Low's pattern; it doesn't redesign it. When the deck got real boards, they first went in at random, and that was rejected. The boards now follow the old painted texture exactly: same rows, same joints, same alternating shades. No random variation where Low had a pattern.
-3. **Never touch the game's luck** (below).
+3. **Keep what's drawn off the shared luck** (below).
 4. **Keep it phone-friendly** (below).
 
-### The game's luck
+### Luck
 
-three.js gives every object, geometry and material an id drawn with `Math.random`, and `Math.random` is the game's luck: the orders, the fish, the customers. Creating one extra mesh shifts every order after it. So:
+The orders, the fish and the customers have luck of their own (src/simulation.ts), so nothing drawn can change them. Everything that's drawn shares `Math.random`, and three.js gives every object, geometry and material an id drawn with it: creating one extra mesh shifts the looks after it. The tests hold its order the same on every setting. So:
 
 - **Low objects are created in the same order and number as before.** Don't add, remove or reorder anything created outside `quietly`.
 - **Everything new is created inside `quietly(() => …)`** (kit.ts), which swaps `Math.random` for the scenery's own dice while it runs. The per-file helpers below do this for you.
@@ -89,7 +89,7 @@ three.js gives every object, geometry and material an id drawn with `Math.random
 - **Seasons:** `seasonLayer(mesh, swatch)` fades a mesh in and out with the seasons. A swatch is `[winter, spring, summer, autumn]`: `[1, 0, 0, 0]` is snow, `[0, 1, 0, 0]` petals, `[0, 0, 0, 1]` fallen leaves. Layers with the same material and swatch share one material, so they merge.
 - **Colour names:** `src/palette.ts` (`C`) names the colours that recur.
 
-High props live in `src/props*.ts`, one file per area: `props.ts` (the dock), `propsWorld.ts`, `propsHall.ts`, `propsKitchen.ts`, `propsFarm.ts`, `propsMachines.ts` and `propsAds.ts`. Each function returns a `Build`, built about its own origin; the scene file places it.
+High props live in `src/props*.ts`, one file per area: `props.ts` (the dock), `propsWorld.ts`, `propsHall.ts`, `propsKitchen.ts`, `propsFarm.ts`, `propsSpring.ts` (the hot spring and its hillside, which Low shares), `propsMachines.ts` and `propsAds.ts`. Each function returns a `Build`, built about its own origin; the scene file places it.
 
 ### Wiring the two versions into a scene
 
@@ -126,6 +126,27 @@ high(scene, () => { const m = crate(w).mesh(); m.position.set(x, FY, z); return 
 
 The effects (src/fx.ts) show on High only and are visual only: they never change the game. Each kind is one `InstancedMesh` pool, named `'fx'`, made up front. Nothing is created while playing, and an empty pool isn't drawn. To add a kind, add a pool to `P` with a gravity, drag and `sizeAt(k)` curve, and a function that `emit`s into it. Check `on()` (High) before emitting. Each new effect is shown to the owner for review (a clip they can watch on their phone), and kept, changed or dropped on their word.
 
+### The backdrop: past the playable area
+
+For wide shots (the store's screenshots and trailer, the stage-up's overview) the world carries on past where anyone walks. It's the same on Low and High, built once, at fixed places, on dice of its own (`apart`), with no shadows:
+
+| Where | What |
+|---|---|
+| `src/backdrop.ts` | A sky that deepens overhead (a dome round the camera, in the game's own sky colour), rolling hills round the land side with pines in groves, two rows of far mountains, icebergs (they melt with the floes), sailboats (summer only), clouds (round the camera, gone at night), four gulls over the bay, the wear on the roads, and the roads carried on: each bends east past its end and joins one road behind the hills |
+| `src/village.ts` | The village east past her house: houses like hers along a lane, and a chapel |
+| `src/beachEdge.ts` | The beach's edges: its sand cut to a wandering line (an `alphaMap`), soft sand and lapping wet sand over that, sand on up the coast, beach grass |
+| `src/horizon.ts` | The open sea (with ripples), the islands, the lighthouse on the biggest, the moon and stars |
+| `src/world.ts` | The ground's worn patches and tufts (a tile that repeats every 11 m) and its broad light and dark drifts (vertex colours) |
+
+Rules for adding to it:
+
+- **Keep it cheap.** It costs about 15 draw calls and 35,000 triangles in all. Each part is one merged mesh, with vertex colours where it has several; paint a new far thing into a mesh that's already there if it never needs hiding on its own.
+- **Keep it out of the way.** Nothing over the dock, the restaurant's plot, the terraces, the beach or the quay (test/backdrop.test.ts walks every corner), and clear of the casino yacht's way in. Every mesh's `raycast` is switched off.
+- **The cellar.** Down there the world above is hidden by its bounds (levelCull.ts). The sky and the clouds are drawn round the camera (`onBeforeRender`), so where they're kept is 400 m up: anything else that follows the camera must be parked the same way, or the whole backdrop is drawn in the cellar. The game doesn't call `updHorizon` down there either.
+- **The seasons.** Things take the ground's or the trees' seasonal colours (`seasonal`), and what belongs to one season shows in it only (`seasonLayer`): sailboats in summer, snow on the village's roofs in winter.
+- **Potato** leaves out the far pines, the clouds and the beach's grass, most of the backdrop's triangles: never built on a load that starts there (`highBuilt`), hidden on one that goes there. test/eyecandy.test.ts names them as the one exception to "Potato draws what Low draws".
+- **The game's own fog** (34 to 70 m, 41 to 84 m in stage 2) hides most of it in normal play. A wide shot pushes the fog out (the stage-teaser kit's `fogNear` and `fogFar`).
+
 ### Not in scope of the rework
 
 The DOM interface (the HUD, menus, toasts) isn't drawn in three.js and isn't part of High or Low. Emoji drawn into the 3D world are vector icons (src/icons.ts, `drawIcon`), on both settings, so they look the same on every phone.
@@ -155,8 +176,8 @@ The fans cast their shadow from a copy of themselves snapped to a 4 cm grid (swa
 
 In stage 3 only the level the player's on is drawn and runs; the other holds still, as it was left, and pays by a formula instead:
 
-- **Up top** (the dock, the restaurant, the casino boat), the cellar isn't drawn: levelCull.ts hides what's marked `userData.below` (the cellar's group, the fans' meshes, which are never frustum culled) and whatever's wholly below `CELLAR_Y + 15`, for each frame's render. Each thing's bounds are taken as three.js' `Box3.setFromObject` takes them, a few dozen things a frame, but given up at the first piece that settles it (`bounds`): the cellar's group is thousands of pieces, and its first one down on the floor says it isn't wholly up top. What's marked `below` and the instanced meshes aren't measured at all. With no boss in or called, it doesn't run either (ring.ts `restingUp`). What it makes on its own comes in at a steady rate instead: fight.ts `idleRate()` runs a copy of the cellar 5 minutes ahead with nobody in it, as the gong's forecast runs a rush, and counts what its bowls and Mama Moray's take. It's worked out as the player climbs up (about 11 ms), and paid a chip at a time, Harry taking his share; near the hatch a "+🐡" pops over it every 3 s. With a boss in or called, the cellar runs as it is, undrawn.
-- **Down in the cellar**, the world up top isn't drawn (`hideAbove`), and its fishing, boats, customers, crew, counters, farm, sea and roof don't run (game.ts `away`). Its tills pay the player's share (`tillShare`) of what its customers were paying a second over the last 3 minutes it ran (front.ts `tillRate`, `updTills`): none while it's Mr. Fugu's rent, all of it once he's bought out. Not kept in the save.
+- **Up top** (the dock, the restaurant, the casino boat), the cellar isn't drawn: levelCull.ts hides what's marked `userData.below` (the cellar's group, the fans' meshes, which are never frustum culled) and whatever's wholly below `CELLAR_Y + 15`, for each frame's render. Each thing's bounds are taken as three.js' `Box3.setFromObject` takes them, a few dozen things a frame, but given up at the first piece that settles it (`bounds`): the cellar's group is thousands of pieces, and its first one down on the floor says it isn't wholly up top. What's marked `below` and the instanced meshes aren't measured at all. With no boss in or called, it doesn't run either (src/ecs/cellarTurn.ts `isResting`). What it makes on its own comes in at a steady rate instead: src/ecs/forecast.ts `usualIncome()` runs a copy of the cellar 5 minutes ahead with nobody in it, as the gong's forecast runs a rush, and counts what its bowls and Mama Moray's take. It's worked out as the player climbs up (about 11 ms), and paid a chip at a time, Harry taking his share; near the hatch a "+🐡" pops over it every 3 s. With a boss in or called, the cellar runs as it is, undrawn.
+- **Down in the cellar**, the world up top isn't drawn (`hideAbove`), and its fishing, boats, customers, crew, counters, farm, sea and roof don't run (game.ts `away`). Its tills pay the player's share (`tillShare`) of what its customers were paying a second over the last 3 minutes it ran (src/ecs/takings.ts `takingsRate`, `updTakings`): none while it's Mr. Fugu's rent, all of it once he's bought out. Not kept in the save.
 
 Anything new on one level that has to go on while the player's on the other (a timer, a sound) goes outside those updates. Tests: `test/stage3Away.test.ts`.
 

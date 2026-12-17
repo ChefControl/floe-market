@@ -10,7 +10,7 @@ Read `docs/graphics.md` in full before you start. It's the guide; this skill is 
 ## The five things that break most often
 
 1. **Low must look exactly as before.** Don't change Low's shapes, colours, textures, layout, or the order and number of objects it creates. High adds detail on top of Low's pattern; it never redesigns it (no random variation where Low had a pattern).
-2. **The game's luck.** three.js draws every object's id from `Math.random`, which is the game's luck. Create everything new inside `quietly(() => …)` (src/kit.ts), and use `jitter(a, b)` for randomness, never `Math.random`. Changing how many objects are made inside `quietly` changes the scenery's look after it: keep the count or use `quietly(f, dice(seed))`.
+2. **The shared luck.** three.js draws every object's id from `Math.random`, which everything drawn shares (the rules have luck of their own). Create everything new inside `quietly(() => …)` (src/kit.ts), and use `jitter(a, b)` for randomness, never `Math.random`. Changing how many objects are made inside `quietly` changes the scenery's look after it: keep the count or use `quietly(f, dice(seed))`.
 3. **Bake, don't add meshes.** Build props with `Build` (`add`, `addAll`, then `.mesh(cast)`) from the kit's shapes (`rbox`, `tube`, `K.ball`, `K.dot`…). One mesh per prop or area, never one per board or post. `mesh(false)` for flat and thin things.
 4. **Let still things merge** (src/batch.ts): share materials (`mat(colour)`), don't move static things each frame, and use `userData.noBatch` for things that always move. Transparent materials, custom shaders, `onBeforeRender` and `renderOrder` aren't merged.
 5. **Wire both versions with the file's helper:**

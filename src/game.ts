@@ -1,129 +1,260 @@
-// One simulation step for everything in the world. main.ts adds the camera and rendering on top;
-// tests call tick() directly to drive the game without a render loop.
+import type { Goods } from './ecs/goods';
+import { isBelow, isHeldUp } from './ecs/pauses';
 import { updAmbience } from './ambience';
 import { hushWorld, updAudio } from './audio';
 import { updCasino } from './casino';
-import { showing, updCookButton, updShow } from './chanko';
+import { afterCooking, beforeCooking, showing, updCookButton } from './chanko';
 import { updBakes } from './characters';
-import { calm, COUNTERS, postCustomers, updCounter, updLeaving } from './counters';
+import { drawCustomers } from './counters';
+import { reduce as prefersLessMotion } from './doorModel';
 import { updFarm } from './farm';
-import { updTills } from './front';
 import { updFx } from './fx';
-import { updGarden } from './garden';
-import { headless } from './headless';
+import { drawGarden } from './garden';
 import { updRoof } from './hall';
-import { updChopper, updFish, updHooks } from './fishing';
-import { updFlights } from './holder';
+import { drawBlock, drawFish, drawHarpoon, drawHooks } from './fishing';
+import { drawGoods, updArcs } from './holder';
 import { updHorizon } from './horizon';
 import { updKorki } from './korki';
-import { level, stage } from './layout';
+import { CELLAR_STAGE, level, stage } from './layout';
 import { updLooks } from './looks';
 import { updMusic } from './music';
 import { coinUp, updCoin } from './gong';
 import { meetPlaying } from './meet';
-import { offerPlaying, updOffer } from './offer';
+import { listening, offerPlaying, readyOffer, updOffer } from './offer';
 import { updRoomTone } from './roomTone';
 import { updNeeds } from './needs';
-import { updPlayer } from './playerUpdate';
-import { rainK, updHouse } from './rain';
-import { updRestaurant } from './restaurant';
-import { updRice } from './rice';
-import { updRing } from './ring';
+import { buyHeld, inputVec } from './input';
+import { afterPickUp, afterPutDown, beforeHands, beforePaying, soundPocket, updPlayer } from './playerUpdate';
+import { rainIntensity, updHouse } from './rain';
+import { drawRestaurant } from './restaurant';
+import { updCroupier } from './rouletteTable';
+import { drawFarm } from './rice';
+import { drawClub, drawPastClub, drawRing } from './ring';
 import { updRingSound } from './ringSound';
-import { updRunners } from './runner';
-import { current, SEASON_INFO, updSeason } from './season';
+import { drawRunners } from './runner';
+import { current, drawSeason, SEASON_INFO } from './season';
 import { seasonSting } from './sfx';
 import { updShop } from './shop';
+import { simulation } from './simulation';
 import { wayPlaying } from './southDoor';
 import { player } from './player';
 import { updPops } from './pop';
 import { updSpotlight } from './spotlight';
-import { staging, updLadder, updStage } from './stage';
-import { updTutorial } from './tutorial';
+import { staging } from './stage';
+import { drawShow } from './stageScenes';
+import { readyLessons, seesLesson } from './tutorial';
 import { toast } from './ui';
 import { paused } from './uiKit';
-import { updAuto, updStars } from './unlocks';
-import { updVoting } from './votingBoat';
 import { updBeach } from './beach';
 import { updFloes } from './world';
 
-let time = 0;
-
-export function tick(dt: number) {
-  // the cooking show at the pot (chanko.ts): everything holds still but the show
-  if (showing()) { updShow(dt); return; }
-  // a dialog of the UI kit over the game, dimming it (uiKit.ts): everything waits for the player
-  if (paused()) return;
-  time += dt;
-  // Through Mr. Fugu's scenes (offer.ts) the world holds still around him: nobody hauls, fishes, drives, eats or
-  // grows, and the seasons wait. Only the light, the sea and its fish (and any catch already in the air, which lands),
-  // the sound and the scene itself go on.
-  // (as they do while Slick Eddie's coin is up at the gong, gong.ts: the boss's crowd waits at the door, and his bell)
-  const coin = coinUp(), held = offerPlaying() || coin;
-  // (the balance sims leave out what only draws, moves or sounds: headless.ts)
-  const live = !headless.on;
-  // Down in the cellar in stage 3, the world up top holds still: nobody sees it (levelCull.ts), so its fishing, boats,
-  // customers, crew, counters and farm wait where they are, and what its tills would take comes in at a steady rate
-  // instead (front.ts). As the cellar does while the player's up there (ring.ts).
-  const away = stage.n === 3 && level.down && !staging(), world = live && !away;
-  updTills(dt, away);
-  if (coin) updCoin(dt);
-  updPlayer(dt);
-  if (world) updFish(dt, time);
-  if (world) updHooks(dt);
-  if (!held) {
-    if (world) updCasino(dt);
-    if (world) updKorki(dt);
-    if (world) updHouse(dt);
-    if (world) updVoting(dt);
-    if (world) updBeach(dt);
-    if (!away) updAuto(dt);
-    if (world) updChopper(dt);
-    if (world) updRunners(dt);
-    if (world) updRice(dt);
-    if (world) updRestaurant(dt);
-    if (world) updNeeds(dt);
-    if (world) updGarden(dt);
-    // stage 3: the ring under the dock, and the ladder down to it
-    if (stage.n === 3) {
-      updRing(dt);
-      if (live) updRingSound(dt);
-      updLadder(dt);
-      updCookButton();
+export function tick(dt: number)
+{
+    // a dialog of the UI kit over the game, dimming it (uiKit.ts): everything waits for the player, but the cooking show
+    if (paused() && !showing())
+    {
+        return;
     }
-  }
-  // While he's on, the world winds down rather than stopping dead: what's in the air lands, and the cars finish their
-  // drive (nobody new pulls in, or passes by, and nobody waiting loses patience); everyone else holds still.
-  calm.on = held;
-  if (world) COUNTERS.forEach(C => updCounter(C, dt));
-  if (world) updLeaving(dt);
-  if (world) postCustomers(dt);
-  updStars();
-  updFlights(dt);
-  if (live) updPops(dt);
-  if (live) updFx(dt);
-  if (world) updHorizon(dt);
-  if (world) updFloes(time, player.g.position);
-  if (!held) {
-    // (nothing falls in the cellar)
-    // the seasons turn up in the world; down in the cellar, nobody hears about it
-    if (updSeason(dt, player.g.position, level.down ? 1 : rainK) && !level.down) { toast(SEASON_INFO[current()].news, 'season'); seasonSting(current()); }
-    if (world) updFarm(dt);
-  }
-  updStage(dt);
-  if (live) updSpotlight(dt);
-  updShop();
-  if (!held) updTutorial(dt);
-  // (both levels' upgrades: the cellar's too)
-  if (live) updLooks(dt);
-  if (live) updBakes(dt);
-  if (world) updRoof(dt, player.g.position, staging());
-  updOffer(dt);
-  // (and through his scenes, the scenes on the way south in the cellar (southDoor.ts), and the Family introducing
-  // themselves (meet.ts), the world's own sounds go quiet)
-  hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
-  if (live) updAudio(dt, player.g.position);
-  if (live) updAmbience();
-  if (live) updMusic(dt);
-  if (live) updRoomTone();
+
+    advanceGame(dt);
+}
+
+function advanceGame(dt: number)
+{
+
+    const coin      = coinUp();
+    const held      = isHeldUp(simulation);
+    const world     = !isBelow(simulation);
+    const crewWorks = world && !held;
+
+    simulation.tick(dt, { steer: inputVec, buying: buyHeld, hurry: prefersLessMotion, sees: seesLesson, listening, drawing: { beforeCooking, afterCooking, beforePlayer, beforeHands, afterPickUp, afterPutDown, beforePaying, afterHands: updPlayer, afterReeling, afterCasino, beforeRunners, afterRunners, ...CELLAR_STEPS, afterCustomers, afterFlights, afterSeasons, afterShow, afterLessons, afterOffer } });
+
+    function beforePlayer()
+    {
+        if (coin)
+        {
+            updCoin(dt);
+        }
+    }
+
+    function beforeRunners()
+    {
+        if (held)
+        {
+            return;
+        }
+
+        if (world)
+        {
+            drawHarpoon(dt);
+            drawBlock();
+        }
+    }
+
+    function afterRunners()
+    {
+        if (crewWorks)
+        {
+            drawRunners(dt);
+        }
+
+        if (!held)
+        {
+            workAfterRunners();
+        }
+
+    }
+
+    function afterFlights(_: number, landed: readonly Goods[])
+    {
+        drawGoods(landed);
+        updArcs(dt);
+        soundPocket();
+
+        updPops(dt);
+        updFx(dt);
+
+        if (world)
+        {
+            updHorizon(dt);
+            updFloes(simulation.clock.time, player.g.position);
+        }
+    }
+
+    function afterShow()
+    {
+        drawShow();
+        advanceStage();
+    }
+
+    function afterReeling()
+    {
+        if (world)
+        {
+            drawFish(dt);
+            drawHooks(dt);
+        }
+
+        if (crewWorks)
+        {
+            updCasino(dt);
+        }
+    }
+
+    function afterCasino()
+    {
+        if (crewWorks)
+        {
+            updCroupier(dt);
+            updKorki(dt);
+            updHouse(dt);
+            updBeach(dt);
+        }
+    }
+
+    function workAfterRunners()
+    {
+        if (world)
+        {
+            drawFarm(dt);
+            drawRestaurant(dt);
+            updNeeds(dt);
+            drawGarden(dt);
+        }
+
+    }
+
+    function afterCustomers()
+    {
+        if (stage.n === CELLAR_STAGE && !held)
+        {
+            updCookButton();
+        }
+
+        if (world)
+        {
+            drawCustomers(dt);
+        }
+    }
+
+    function afterSeasons()
+    {
+        if (held)
+        {
+            return;
+        }
+
+        drawSeason(dt, player.g.position, level.down ? 1 : rainIntensity());
+
+        if (world)
+        {
+            updFarm(dt);
+        }
+    }
+
+    function advanceStage()
+    {
+        updSpotlight(dt);
+        updShop();
+
+        if (!held)
+        {
+            readyLessons(dt);
+        }
+    }
+
+    function afterLessons()
+    {
+        updLooks(dt);
+        updBakes(dt);
+
+        if (world)
+        {
+            updRoof(dt, player.g.position, staging());
+        }
+
+        readyOffer(dt);
+    }
+
+    function afterOffer()
+    {
+        updOffer(dt);
+        advanceSound(dt);
+    }
+}
+
+simulation.season.watch.turned = () =>
+{
+    if (!level.down)
+    {
+        toast(SEASON_INFO[current()].news, 'season');
+        seasonSting(current());
+    }
+};
+
+function advanceSound(dt: number)
+{
+    hushWorld(offerPlaying() || wayPlaying() || meetPlaying());
+
+    updAudio(dt, player.g.position);
+    updAmbience();
+    updMusic(dt);
+    updRoomTone();
+}
+
+// The cellar is drawn in three goes, around what the club decides in between.
+const inCellarStage = (draw: (dt: number) => void) => (dt: number) =>
+{
+    if (stage.n === CELLAR_STAGE)
+    {
+        draw(dt);
+    }
+};
+
+const CELLAR_STEPS = { afterCellar: inCellarStage(drawRing), afterTables: inCellarStage(drawClub), afterClub: inCellarStage(finishCellar) };
+
+function finishCellar(dt: number)
+{
+    drawPastClub(dt);
+    updRingSound(dt);
 }

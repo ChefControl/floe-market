@@ -1,0 +1,115 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": [
+    "./scripts/tasteRules.mjs",
+    {
+      "name": "layout",
+      "specifier": "@stylistic/eslint-plugin"
+    }
+  ],
+  "plugins": [],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "curly": [
+      "error",
+      "all"
+    ],
+    "one-var": [
+      "error",
+      "never"
+    ],
+    "taste/align-equals": "error",
+    "layout/arrow-spacing": "error",
+    "layout/brace-style": [
+      "error",
+      "allman"
+    ],
+    "layout/comma-dangle": [
+      "error",
+      "always-multiline"
+    ],
+    "layout/comma-spacing": "error",
+    "layout/eol-last": "error",
+    "layout/indent": [
+      "error",
+      4
+    ],
+    "layout/key-spacing": [
+      "error",
+      {
+        "align": "value"
+      }
+    ],
+    "layout/keyword-spacing": "error",
+    "layout/max-statements-per-line": [
+      "error",
+      {
+        "max": 1
+      }
+    ],
+    "layout/no-multiple-empty-lines": [
+      "error",
+      {
+        "max": 1,
+        "maxBOF": 0,
+        "maxEOF": 0
+      }
+    ],
+    "layout/no-trailing-spaces": "error",
+    "layout/padding-line-between-statements": [
+      "error",
+      {
+        "blankLine": "always",
+        "prev": "*",
+        "next": [
+          "block-like",
+          "return",
+          "function"
+        ]
+      },
+      {
+        "blankLine": "always",
+        "prev": [
+          "block-like",
+          "function"
+        ],
+        "next": "*"
+      },
+      {
+        "blankLine": "always",
+        "prev": "*",
+        "next": "multiline-export"
+      },
+      {
+        "blankLine": "always",
+        "prev": "import",
+        "next": "*"
+      },
+      {
+        "blankLine": "any",
+        "prev": "import",
+        "next": "import"
+      },
+      {
+        "blankLine": "any",
+        "prev": "case",
+        "next": "case"
+      }
+    ],
+    "layout/quotes": [
+      "error",
+      "single",
+      {
+        "avoidEscape": true
+      }
+    ],
+    "layout/semi": [
+      "error",
+      "always"
+    ],
+    "layout/space-before-blocks": "error",
+    "layout/space-infix-ops": "error"
+  }
+}
