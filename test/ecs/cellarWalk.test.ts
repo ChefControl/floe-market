@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cellarBoxes, FLAP_REACH, isFlapOpen } from '../../src/ecs/cellarBoxes';
 import { STALL_CAP } from '../../src/ecs/cellarNumbers';
 import * as plan from '../../src/ecs/cellarPlan';
-import { ARENA, DEN, DOORS, keepOnFloor, KITCHEN, PREP, ROOMS, walkable } from '../../src/ecs/floorPlan';
+import { ARENA, DEN, DOORS, keepOnFloor, KITCHEN, LIFT_ROOM, PREP, ROOMS, walkable } from '../../src/ecs/floorPlan';
 import { totalOf } from '../../src/ecs/goods';
 import { keepClearBelow } from '../../src/ecs/obstacles';
 import { cellarRoute } from '../cellarRoute';
@@ -178,6 +178,67 @@ describe('the kitchen and the prep hall', () =>
                 expect(isInside(spot), `from stop ${i - 1} to ${i}, at ${spot.x.toFixed(2)}, ${spot.z.toFixed(2)}`).toBe(false);
             }
         }
+    });
+});
+
+describe('the rooms', () =>
+{
+    const { play } = inTheCellar();
+
+    const canWalkOn = (spot: Spot) =>
+    {
+        const kept = { x: spot.x, z: spot.z };
+        keepOnFloor(kept, walkable(play.game.places));
+
+        return distance(kept, spot) < 1e-6;
+    };
+
+    it('are apart, but for the doorways, and the ones not opened yet stay shut', () =>
+    {
+        const SHUT = ['grow', 'den', 'loans', 'vip', 'cards'];
+        expect([{ x: (ARENA.x1 + KITCHEN.x0) / 2, z: 2 }, { x: (KITCHEN.x1 + PREP.x0) / 2, z: 2 }, { x: 16, z: -4 }].filter(canWalkOn)).toEqual([]);
+
+        for (const door of DOORS)
+        {
+            expect(canWalkOn(middleOf(door)), `${door.a} to ${door.b}`).toBe(!SHUT.includes(door.b));
+        }
+    });
+
+    it('hold what belongs in them', () =>
+    {
+        const rooms = {
+            arena:   [BAR_PAD, plan.GONG_PAD, plan.WATCH], kitchen: [plan.POT_PAD, COUNTER_PAD],
+            prep:    [plan.BIN_PADS.rice, plan.machinePad('rice', 5), plan.machinePad('fish', 5)], grow:    [plan.machinePad('mush', 5)], landing: [plan.LADDER_PAD],
+        };
+
+        for (const [room, spots] of Object.entries(rooms))
+        {
+            expect(spots.map(roomAt)).toEqual(spots.map(() => room));
+        }
+    });
+
+    it('from the bins to the soup bar the way is through the kitchen, not the landing', () =>
+    {
+        expect(new Set(cellarWay(plan.BIN_PADS.rice, BAR_PAD).map(roomAt))).toEqual(new Set(['prep', 'kitchen', 'arena']));
+    });
+
+    it.each(['rice', 'fish'] as const)('the %s comes down behind the wall, and is reached only right up at it', ing =>
+    {
+        const pad  = plan.BIN_PADS[ing];
+        const edge = { x: PREP.x1, z: pad.z };
+        expect([plan.LIFTS[ing], plan.STORES[ing], plan.BINS[ing]].filter(({ x }) => x <= LIFT_ROOM.x0)).toEqual([]);
+        expect([plan.LIFTS[ing], plan.STORES[ing]].filter(canWalkOn)).toEqual([]);
+        keepOnFloor(edge, walkable(play.game.places));
+        expect(distance(edge, pad)).toBeLessThan(pad.r);
+        expect(pad.x - pad.r).toBeGreaterThan(PREP.x1 - 0.8);
+    });
+
+    it('the chutes run downhill, from the dumbwaiters to the stores', () =>
+    {
+        const { from, to, y0: top, y1: bottom } = plan.CHUTE;
+        expect(top).toBeGreaterThan(bottom);
+        expect([to > LIFT_ROOM.x0, from < plan.LIFTS.rice.x, from < plan.LIFTS.fish.x]).toEqual([true, true, true]);
+        expect(Math.abs(to - plan.STORES.rice.x)).toBeLessThan(0.3);
     });
 });
 

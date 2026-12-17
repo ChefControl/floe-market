@@ -5,7 +5,9 @@ import { createGame, type Game } from '../../src/ecs/game';
 import { answerOffer, GOES, isTaken, loadAnswer, putOffOffer, STAND_AT } from '../../src/ecs/offer';
 import { give } from '../../src/ecs/purchase';
 import { upgradeOf } from '../../src/ecs/upgrades';
+import { bought } from '../saves';
 import { IDLE } from './idle';
+import { Playing, RESTAURANT } from './playing';
 
 const TICK = 1 / 60;
 const FAR  = { x: HATCH_AT.x - 6, z: HATCH_AT.z };
@@ -151,6 +153,18 @@ describe("Mr. Fugu's offer", () =>
         const { t: time } = game.season;
         run(1);
         expect(game.season.t).toBeGreaterThan(time);
+    });
+
+    it('a deal is still made in a game opened again: he stays away, and the way down is for sale', () =>
+    {
+        const play = new Playing({ tiles: bought(...RESTAURANT), fugu: 2 });
+        play.stand(FAR);
+        play.run(0.1);
+        play.stand(HATCH_AT);
+        play.run(3);
+        expect([play.game.player.holds.size, play.forSale().includes('dohyo')]).toEqual([0, true]);
+        const { x, z } = play.tile('dohyo');
+        expect(Math.hypot(x - HATCH_AT.x, z - HATCH_AT.z)).toBeLessThan(3.5);
     });
 
     it('never comes in a game with no stage 3 to offer', () =>

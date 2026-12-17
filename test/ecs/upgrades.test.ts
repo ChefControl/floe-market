@@ -155,6 +155,10 @@ describe('buying', () =>
         Object.assign(game.player, { x: game.presents.tile.x, z: game.presents.tile.z });
         run(10);
         expect([game.presents.given, game.presents.tile.paid, game.wallet.money]).toEqual([2, 50, 0]);
+        game.wallet.money = 100;
+        Object.assign(game.player, { x: 0, z: 0 });
+        run(5);
+        expect([game.presents.given, game.presents.tile.paid, game.wallet.money]).toEqual([2, 50, 100]);
     });
 });
 
@@ -167,6 +171,8 @@ describe('a stage change', () =>
         fill(game.stores.sled, 'fish', 3);
         fill(game.tills.counter.cash, 'bill', 2);
         buy('sushi');
+        expect([game.tills.counter.open, game.tills.sled.open, game.restaurant.open]).toEqual([false, false, true]);
+        expect([game.restaurant.seats.length, game.restaurant.chefs.length, game.farm.cells.length]).toEqual([10, 1, 6]);
         run(0.9);
         expect([total(game.stores.counter), total(game.stores.fishTray), total(game.stores.ricePot)]).toEqual([4, 0, 6]);
         run(0.2);

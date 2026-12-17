@@ -130,6 +130,13 @@ describe("a save from before the cellar's lessons", () =>
 
 describe("the Undertow's people", () =>
 {
+    it('remember who they have met, what is owed and how often they have dealt', () =>
+    {
+        const { play, fight } = inTheCellar({ ring: { beaten: 2, lines: { mush: { n: 1 } } } });
+        Object.assign(fight.den, { met: { eddie: true, harry: false, tommy: true }, loan: { owed: 18, total: 24 }, monte: { bout: fight.bout.n, played: 3 } });
+        expect(play.reopened().game.cellar.fight.den).toEqual(fight.den);
+    });
+
     const metIn = (den: object, beaten: number) => inTheCellar({ ring: { beaten, lines: { mush: { n: 1 } }, den: { met: undefined, ...den } } }).fight.den.met;
 
     it('count as met in a save from before the introductions that has used them', () =>
