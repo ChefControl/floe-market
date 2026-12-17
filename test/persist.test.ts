@@ -77,5 +77,8 @@ describe('storage durability', () =>
         expect(stored().money).toBe(5);
         vi.advanceTimersByTime(1);
         expect(stored().money).toBe(6);
+        game.wallet.money = 7;
+        vi.advanceTimersByTime(AUTOSAVES);
+        expect(stored().money).toBe(7);
     });
 });

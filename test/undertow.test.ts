@@ -35,6 +35,12 @@ const doorAt = (plan: typeof import('../src/ecs/cellarPlan')) => ({ x: plan.CLUB
 const front  = (plan: typeof import('../src/ecs/cellarPlan')) => ({ x: plan.STALLS.x + 0.25, z: doorAt(plan).z });
 const inside = (plan: typeof import('../src/ecs/cellarPlan')) => ({ x: plan.STALLS.x - 0.5, z: doorAt(plan).z });
 
+const SIX         = { n: 6, up: 0 };
+const BEFORE_DOBU = {
+    beaten:  2, quiet:   false, lines:   { rice: SIX, fish: SIX, mush: SIX }, hires:   { washer: true, salter: true, picker: true, attendant: true },
+    pantry:  { rice: 40, fish: 40, mush: 40 }, pot:     Array(30).fill(true), counter: Array(30).fill(true), stall:   Array(30).fill(true),
+};
+
 describe('the Undertow', () =>
 {
     it("is a secret until the second boss is beaten: the out-of-order stall in Mama Moray's restroom, out of order, and nobody can walk in", async () =>
@@ -701,7 +707,8 @@ describe('the Undertow', () =>
 
     it("Slick Eddie fixes the next boss: his fans kept home for the boss's stake a tenth, up front; the gong shows both ways it could go", async () =>
     {
-        const { g, plan, fight, at, F } = await ring({ money: 5000 * 1000, ring: { beaten: 2, lines: { mush: { n: 1 } } } });
+        // (a kitchen that can feed 360: enough with the fix holding, too few without)
+        const { g, plan, fight, at, F } = await ring({ money: 5000 * 1000, mods: { cellarcrew: 4 }, ring: BEFORE_DOBU });
         const eddie2                    = await import('../src/eddie');
         at(plan.BOOTH_PADS.eddie);
         g.run(0.2);
@@ -722,7 +729,7 @@ describe('the Undertow', () =>
         // the gong: your chances if the fix holds (349 fans) and if it's caught (all 498), a word for each face of his coin
         at(plan.GONG_PAD);
         g.run(0.7);
-        expect([...elementById('gongCast').children].map(element => element.textContent)).toEqual(['Fix holdsLose', 'CaughtLose']);
+        expect([...elementById('gongCast').children].map(element => element.textContent)).toEqual(['Fix holdsWin', 'CaughtLose']);
         expect(elementById('gongCast').querySelectorAll('svg.mini use[href="#coinGrin"], svg.mini use[href="#coinGrimace"]')).toHaveLength(2);
         // rung: it held, and he walks in with 149 fewer; the fix is spent
         expect(fight.ringGong()).toBe(true);

@@ -50,10 +50,12 @@ describe('seasons', () =>
         const game2 = await loadGame();
         const scale = await seasonMod();
         game2.run(0.1);
-        expect(scale.weather.visible).toBe(true); // snow
+        const FALLING: Record<number, string> = { 0xFFFFFF: 'snow', 0xFFB7D3: 'petals', 0xE0812E: 'leaves' };
+        const falling                         = () => (scale.weather.visible ? FALLING[scale.weather.material.color.getHex()] : 'nothing');
+        expect(falling()).toBe('snow');
         scale.setSeason({ index: 1 });
         game2.run(scale.BLEND);
-        expect(scale.weather.visible).toBe(true); // petals
+        expect(falling()).toBe('petals');
         scale.setSeason({ index: 2 });
         game2.run(scale.BLEND);
         expect(scale.weather.visible).toBe(false);
@@ -62,7 +64,7 @@ describe('seasons', () =>
         expect(floes.every(object => !object.visible)).toBe(true);
         scale.setSeason({ index: 3 });
         game2.run(scale.BLEND);
-        expect(scale.weather.visible).toBe(true); // leaves
+        expect(falling()).toBe('leaves');
         expect(floes.every(object => object.visible)).toBe(true);
 
         game2.placePlayer(21.6, game2.layout.HOUSE_PATH_Z);

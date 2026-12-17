@@ -93,8 +93,11 @@ it('a box and a plate take turns from the start, while the kiosk wants boxes', (
     const { kiosk } = restaurant;
     kiosk.till.open = true;
     kiosk.spawnT = kiosk.passT = Infinity;
+    const made: string[] = [];
+    Object.assign(restaurant.kitchenWatch, { boxed: () => made.push('box'), plated: () => made.push('plate') });
     stockUp(4, 2);
     run(20);
+    expect(made).toEqual(['box', 'plate', 'box', 'plate']);
     expect([total(kiosk.stock), platesOn(restaurant.belt)]).toEqual([2, 2]);
 });
 

@@ -41,6 +41,12 @@ it('stays on the deck', () =>
     expect(play.game.player.z).toBeCloseTo(-6.25);
 });
 
+it("can't get to Korki's statue, which stands off the deck", () =>
+{
+    const { market: { x, z } } = KORKI_STATUE;
+    expect(from(new Playing(), x, z).z).toBeLessThan(z - 1);
+});
+
 it('is pushed out of the chopping block by the nearest side', () =>
 {
     const play = new Playing();
@@ -50,11 +56,11 @@ it('is pushed out of the chopping block by the nearest side', () =>
 
 describe('at her house', () =>
 {
-    it.each([{ stage: 1, tiles: [] }, { stage: 2, tiles: ['sushi'] }])('the path across the road is open in stage $stage, and the house is not', ({ tiles }) =>
+    it.each([{ stage: 1, tiles: [], from: 7.8 }, { stage: 2, tiles: ['sushi'], from: 9.6 }])('the path across the road is open in stage $stage, and the house is not', ({ tiles, from: start }) =>
     {
         const play = new Playing({ tiles: bought(...tiles) });
 
-        for (const x of [9.6, 15, RAIN_PAD.x])
+        for (const x of [start, 9.6, 15, RAIN_PAD.x])
         {
             expect(from(play, x, RAIN_PAD.z).x).toBeCloseTo(x);
         }

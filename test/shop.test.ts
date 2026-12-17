@@ -2,6 +2,8 @@ import { buyMod } from './atTheShop';
 import { describe, expect, it, vi } from 'vitest';
 import { bought, loadGame } from './helpers';
 
+const LAST_BUT_ONE = 7;
+
 const elementById = (id: string) => document.getElementById(id)!;
 const rowsText    = () => [...elementById('shopRows').children].map(element => element.textContent);
 
@@ -59,6 +61,12 @@ describe('the upgrade square', () =>
         expect(buyMod(game, 'marketing')).toBe(true);
         vi.advanceTimersByTime(4000);
         expect(elementById('toast').textContent).toBe('Marketing: Posters');
+        // up to the last of them
+        game.simulation.mods.marketing = LAST_BUT_ONE;
+        expect(buyMod(game, 'marketing')).toBe(true);
+        vi.advanceTimersByTime(4000);
+        expect(elementById('toast').textContent).toBe('Marketing: TV ad');
+        expect(buyMod(game, 'marketing')).toBe(false);
     });
 
     it('buys a level with a tap: better products sell for more', async () =>

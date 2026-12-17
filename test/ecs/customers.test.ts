@@ -101,12 +101,13 @@ it('with all the marketing there is, fourteen of them queue round the corner, cl
     expect(nextCost(game.mods, 'marketing')).toBeNull();
     run(38);
     expect(counter.queue).toHaveLength(14);
+    expect(counter.queue.every(({ arrived }) => arrived)).toBe(true);
     expect(Math.max(...counter.queue.map(({ x }) => x))).toBeLessThan(8);
 });
 
-it('during a scene nobody new comes and nobody loses patience, but they keep walking up', () =>
+it.each(['counter', 'sled'] as const)('during a scene nobody new comes to the %s and nobody loses patience, but they keep coming up', name =>
 {
-    const counter = open('counter', 0);
+    const counter = open(name, 0);
     run(1.1);
     const [customer] = counter.queue;
     const { x, z }   = customer;
@@ -165,7 +166,7 @@ it('a driver is held up until they are as good as at their place', () =>
     const [driver] = window.queue;
     const { x }    = driver;
     const place    = HOUSE_PATH_Z + 1;
-    window.plan.place = () => ({ x, z: place });
+    window.plan = { ...window.plan, place: () => ({ x, z: place }) };
 
     const isHeldUp = (away: number) =>
     {

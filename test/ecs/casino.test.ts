@@ -10,12 +10,14 @@ import { give } from '../../src/ecs/purchase';
 import { spinWheel, SPIN_TIME } from '../../src/ecs/roulette';
 import { saveGame } from '../../src/ecs/save';
 import { GRACE } from '../../src/ecs/seats';
-import { pullLever } from '../../src/ecs/slots';
+import { pullLever, REEL } from '../../src/ecs/slots';
 import { upgradeOf } from '../../src/ecs/upgrades';
 import { IDLE } from './idle';
 
 const TICK = 1 / 60;
-const FULL = Array.from({ length: 80 }, (): Card => ({ rank: 5, suit: '♣' }));
+// The reels' only seven is the ninth of twenty.
+const THREE_SEVENS = 8.5 / REEL.length;
+const FULL         = Array.from({ length: 80 }, (): Card => ({ rank: 5, suit: '♣' }));
 
 let game: Game;
 let luck: number;
@@ -146,10 +148,10 @@ describe('a save in the middle of a round', () =>
     it('has the jackpot of a machine that is still turning, even for who has stepped off', () =>
     {
         sitAt('slots');
-        luck = 0;
+        luck = THREE_SEVENS;
         pullLever(game.casino, 100);
         const won = savedMoney();
-        expect(won).toBeGreaterThan(1000);
+        expect(won).toBe(10_900);
         stepOff();
         run(0.5);
         expect(savedMoney()).toBe(won);
@@ -183,14 +185,15 @@ it('a pair split in two is pulled apart first, and then each half gets a card', 
         }
     };
 
+    game.casino.blackjack.watch.splitUp = () => dealtTo.push('pulled apart');
     split(game.casino);
     expect(game.wallet.money).toBe(800);
     run(0.45);
-    expect(dealtTo).toEqual([]);
+    expect(dealtTo).toEqual(['pulled apart']);
     run(0.1);
-    expect(dealtTo).toEqual([0]);
+    expect(dealtTo).toEqual(['pulled apart', 0]);
     run(1);
-    expect(dealtTo).toEqual([0, 1]);
+    expect(dealtTo).toEqual(['pulled apart', 0, 1]);
 });
 
 describe('a hand left on the table', () =>

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { cellarBoxes, FLAP_REACH, isFlapOpen } from '../../src/ecs/cellarBoxes';
 import { STALL_CAP } from '../../src/ecs/cellarNumbers';
+import { RING } from '../../src/ecs/cellarFurniture';
 import * as plan from '../../src/ecs/cellarPlan';
 import { ARENA, DEN, DOORS, keepOnFloor, KITCHEN, LIFT_ROOM, PREP, ROOMS, walkable } from '../../src/ecs/floorPlan';
 import { totalOf } from '../../src/ecs/goods';
@@ -18,6 +19,7 @@ const NONE     = { rice: 1, fish: 1, mush: 0 };
 const ALL_SIX  = { rice: 6, fish: 6, mush: 6 };
 const WITH_DEN = { ring: { beaten: 2, lines: { mush: { n: 1 } } } };
 const A_STEP   = 0.05;
+const A_WAY_IN = 1.5;
 
 const blocksOf = ({ game }: Playing, machines = NONE) => cellarBoxes(game, { machines, isPlayer: true });
 
@@ -207,7 +209,7 @@ describe('the rooms', () =>
     it('hold what belongs in them', () =>
     {
         const rooms = {
-            arena:   [BAR_PAD, plan.GONG_PAD, plan.WATCH], kitchen: [plan.POT_PAD, COUNTER_PAD],
+            office:  [plan.DESK_PAD], arena:   [RING, BAR_PAD, plan.GONG_PAD, plan.WATCH], kitchen: [plan.POT_PAD, COUNTER_PAD],
             prep:    [plan.BIN_PADS.rice, plan.machinePad('rice', 5), plan.machinePad('fish', 5)], grow:    [plan.machinePad('mush', 5)], landing: [plan.LADDER_PAD],
         };
 
@@ -258,6 +260,8 @@ describe('the soup bar', () =>
 
         // and no fan steps up to buy at it
         expect(BAR_SPOTS.filter(({ z }) => z >= FLAP.z0)).toEqual([]);
+        // they all keep the same step back from it
+        expect(BAR_SPOTS.map(spot => fromBar(spot).toFixed(2))).toEqual(BAR_SPOTS.map(() => '0.35'));
     });
 
     it.each([{ x: -1, z: 0 }, { x: 0, z: -1 }, { x: 0, z: 1 }])('is served from inside: its counters stop a player going $x, $z', way =>
@@ -337,7 +341,8 @@ describe('the Undertow, for who has beaten two', () =>
     {
         const door = DOORS.find(({ b: to }) => to === 'loans')!;
         expect([roomAt(plan.BOOTH_PADS.harry), isFree(play, middleOf(door)), isFree(play, plan.LEDGER.desk)]).toEqual(['loans', true, false]);
-        expect(cellarWay(plan.DRINK_PAD, plan.BOOTH_PADS.harry).map(roomAt)).toContain('loans');
+        const [onTheWay] = cellarWay(plan.DRINK_PAD, plan.BOOTH_PADS.harry);
+        expect([roomAt(onTheWay), distance(onTheWay, middleOf(door)) < A_WAY_IN]).toEqual(['den', true]);
     });
 
     it('the bar, its stools, the tables and the bandstand are in the way', () =>

@@ -1,8 +1,10 @@
 // Which upgrades are for sale as the player builds, and what the simple ones do.
 import { describe, expect, it } from 'vitest';
+import { GAMES } from '../../src/ecs/floorPlan';
 import { total } from '../../src/ecs/goods';
-import { addReview } from '../../src/ecs/rating';
+import { addReview, ratingOf } from '../../src/ecs/rating';
 import { KORKI_PAD } from '../../src/ecs/upgradePlan';
+import { isLocked } from '../../src/ecs/upgrades';
 import { bought, MARKET } from '../saves';
 import { Playing } from './playing';
 
@@ -26,6 +28,7 @@ describe('for sale', () =>
         expect(play.forSale()).toEqual(['net', 'korki']);
         play.unlock('net');
         expect(play.forSale()).toEqual(['sushi', 'korki']);
+        expect(play.tile('sushi').half).toBeGreaterThan(play.tile('korki').half);
     });
 
     it("the restaurant's two at a time, with the chefs beside them, and each after what it needs", () =>
@@ -43,6 +46,12 @@ describe('for sale', () =>
         expect(play.forSale()).toEqual(['chef3', 'kiosk', 'premium', 'korki']);
         play.unlock('kiosk');
         expect(play.forSale()).toEqual(['chef3', 'porter', 'premium', 'korki']);
+    });
+
+    it('the casino passes at the games they open', () =>
+    {
+        const play = withTiles('roulette');
+        expect([play.tile('blackjack'), play.tile('slots')]).toMatchObject([GAMES.blackjack, GAMES.slots]);
     });
 
     it('the second runner after the first, at their spot, and the third in the restaurant', () =>
@@ -73,7 +82,8 @@ describe('for sale', () =>
         play.run(0.05);
         rate(play, 2);
         const again = play.reopened();
-        expect([again.tile('runner').open, again.tile('premium').open]).toEqual([true, false]);
+        expect(ratingOf(again.game.reviews)).toBeCloseTo(2);
+        expect([again.tile('runner'), again.tile('premium')].map(isLocked)).toEqual([false, true]);
     });
 
     it("Korki's statue from the garden, in a save that opened the restaurant without it", () =>

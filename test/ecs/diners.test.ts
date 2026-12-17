@@ -4,7 +4,7 @@ import { platesOn } from '../../src/ecs/belt';
 import { addSeats, owed, type Diner } from '../../src/ecs/diners';
 import { createGame, type Game } from '../../src/ecs/game';
 import { markFor, nextGardenOrder, shareWithGarden } from '../../src/ecs/gardenOrders';
-import { addGoods, total, type Stock } from '../../src/ecs/goods';
+import { addGoods, roomIn, total, type Stock } from '../../src/ecs/goods';
 import { cashIn } from '../../src/ecs/money';
 import { platesOut, unpaidMeals, type Restaurant } from '../../src/ecs/restaurant';
 import { BAR, FIRST_SEATS, PATIENCE, seatAtBar, seatsInRow, SLOTS } from '../../src/ecs/restaurantPlan';
@@ -70,10 +70,28 @@ it('at the bar the plates go between the belt and the diner', () =>
 {
     for (const { pos, ledge } of FIRST_SEATS.map(seatAtBar))
     {
+        expect(Math.sign(ledge.z - BAR.z)).toBe(Math.sign(pos.z - BAR.z));
         const [belt, plate, diner] = [BAR.R, Math.abs(ledge.z - BAR.z), Math.abs(pos.z - BAR.z)];
         expect(plate).toBeGreaterThan(belt);
         expect(plate).toBeLessThan(diner);
     }
+});
+
+it('a diner still pays when the register has no room for another bill', () =>
+{
+    const { cash } = game.tills.register;
+    addSeats(restaurant, FIRST_SEATS.map(seatAtBar));
+    fillBelt();
+
+    while (roomIn(cash) > 0)
+    {
+        addGoods(cash, { kind: 'bill', value: 1 });
+    }
+
+    const [bills, before] = [total(cash), cashIn(cash)];
+    welcome();
+    run(60);
+    expect([total(cash), cashIn(cash)]).toEqual([bills, before + 2 * PRICE]);
 });
 
 it('a diner walks in, eats what they want off the belt, pays, leaves five stars and goes home', () =>

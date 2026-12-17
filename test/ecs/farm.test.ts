@@ -2,7 +2,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import { hireFarmer, isRipe, plantPatch, plantTerrace, type Cell, type Farm } from '../../src/ecs/farm';
 import { createGame, type Game } from '../../src/ecs/game';
-import { addGoods, total, totalOf, type Kind, type Stock } from '../../src/ecs/goods';
+import { addGoods, lastIn, removeGoods, roomIn, total, totalOf, type Kind, type Stock } from '../../src/ecs/goods';
 import { CAPACITY } from '../../src/ecs/marketPlan';
 import { hirePorter, riceWith } from '../../src/ecs/porter';
 import { IDLE } from './idle';
@@ -69,6 +69,21 @@ it("the player can't harvest the clump the farmer is on their way to, and it's t
     expect(game.player).toMatchObject({ x: cell.x, z: cell.z });
     expect(total(game.hands.arms)).toBe(0);
     expect([cell.taken, total(game.stores.fieldStack)]).toEqual([false, 1]);
+});
+
+it('the farmer goes on as soon as there is room for one', () =>
+{
+    const { fieldStack } = game.stores;
+    ripenOnly(...plantTerrace(farm, 0).slice(0, 1));
+    hireFarmer(farm);
+
+    fill(fieldStack, 'rice', roomIn(fieldStack));
+    const full = total(fieldStack);
+    run(20);
+    expect(farm.farmer!.state).toBe('cut');
+    removeGoods(lastIn(fieldStack)!);
+    run(1);
+    expect([total(fieldStack), farm.farmer!.state]).toEqual([full, 'seek']);
 });
 
 it('the farmer waits with a clump while the stack is full, and goes on once there is room', () =>

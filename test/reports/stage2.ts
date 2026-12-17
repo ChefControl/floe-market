@@ -1,7 +1,7 @@
 // npm run sim:stage2: the bot plays through Floe Sushi, and this says minute by minute what held it up.
 import { roomIn, total, totalOf } from '../../src/ecs/goods';
 import { mmss, play, STYLE } from '../bot';
-import { gameFrom, report } from './report';
+import { A_MOMENT, everyMinute, gameFrom, report } from './report';
 
 interface Minute { n: number; rice: number; seats: number; chef: number; hands: number; runN: number; runIdle: number; waiting: number }
 
@@ -85,7 +85,7 @@ const onTick = (time: number) =>
 };
 
 const minutes             = Number(env2.SIM_MINUTES ?? 50);
-const { bought, samples } = play({ game, seconds: minutes * 60, dt: 0.05, ring: undefined, style: { ...STYLE, riceHands: env2.SIM_RICE !== '0' }, onTick });
+const { bought, samples } = play({ game, seconds: minutes * 60 + A_MOMENT, dt: 0.05, ring: undefined, style: { ...STYLE, riceHands: env2.SIM_RICE !== '0' }, onTick });
 const out: string[]       = [];
 const open                = bought.find(purchase => purchase.id === 'sushi')?.t ?? 0;
 out.push(`TILES: when, since the one before, what, price, rating (Floe Sushi opened at ${mmss(open)})`);
@@ -100,9 +100,9 @@ for (const purchase of bought.filter(second => game.upgrades.all.some(x => x.id 
 out.push('\nEVERY MINUTE: earned, rating; share of it the chefs had no rice, every seat was taken, a chef stood idle, the player carried rice; runners idle; diners waiting; bought');
 let last = 0;
 
-for (const sample of samples.filter((_, i) => i % 6 === 5))
+for (const sample of everyMinute(samples))
 {
-    const model = Math.floor(sample.t / 60);
+    const model = Math.round(sample.t / 60) - 1;
     const x     = per.get(model);
     const pc    = (value: number, count2 = x?.n ?? 1) => `${String(Math.round(100 * value / Math.max(1, count2))).padStart(3)}%`;
 

@@ -1,7 +1,7 @@
 // The lessons in the simulation alone: which one is up, and when it is learnt.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openCellar } from '../../src/ecs/cellar';
-import { MACH } from '../../src/ecs/cellarNumbers';
+import { COUNTER_CAP, MACH, POT_CAP, STALL_CAP } from '../../src/ecs/cellarNumbers';
 import { BIN_PADS, GONG_PAD, LADDER_FOOT } from '../../src/ecs/cellarPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total } from '../../src/ecs/goods';
@@ -106,6 +106,7 @@ describe('the lessons', () =>
         give(game, upgradeOf(game.upgrades, 'pack'));
         game.wallet.money = 100;
         loadLessons(game, ['fish', 'pick', 'sell', 'cash', 'buy']);
+        expect(learntNow(game.lessons)).toEqual(['fish', 'pick', 'sell', 'cash', 'buy']);
         run(0.1);
         expect(now()).toBe('shop');
     });
@@ -184,7 +185,7 @@ describe("the cellar's lessons", () =>
         const at = () => game.lessons.now!.at(game, game.lessons.progress)!;
         expect(now()).toBe('gong');
         expect(at()).not.toMatchObject({ x: GONG_PAD.x, z: GONG_PAD.z });
-        Object.assign(fight, { pot: Array(40).fill(false), counter: Array(40).fill(false), stall: Array(40).fill(false) });
+        Object.assign(fight, { pot: Array(POT_CAP).fill(false), counter: Array(COUNTER_CAP).fill(false), stall: Array(STALL_CAP).fill(false) });
         run(1.1);
         expect(at()).toMatchObject({ x: GONG_PAD.x, z: GONG_PAD.z });
     });
