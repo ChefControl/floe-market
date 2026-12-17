@@ -7,13 +7,14 @@ import { CELLAR_STAGE, level, stage } from './layout';
 import { drawPlayer } from './player';
 import { simulation } from './simulation';
 import { putCoinAway, READY, SAYS, strikeGong } from './ecs/gong';
+import { verdict } from './ecs/verdict';
 import { landsOf, moveOf } from './finishers';
 import { epicFx } from './epicFx';
 import { showFace } from './portraits';
 import { CHAMP } from './rikishi';
 import { coinDrop, coinEdge, coinPing } from './sfx';
 import { CELLAR_ZOOM, view } from './stageView';
-import { DROP, EDGE, RENDER_BOUT_BOUT2_T_THRESHOLD, SHOW_WATCH_THRESHOLD, UPD_WATCH_THRESHOLD, VERDICT, amount, banner, bossEl, castEl, chipsEl, coinEl, coinHead, coinSub, cookedAt, elementById, fit, fitted, go, lessMotion, mini, on, panel, sting, struck, themP, type Row, updStroke, verdict, vsEl, youP } from './gongStroke';
+import { DROP, EDGE, RENDER_BOUT_BOUT2_T_THRESHOLD, SHOW_WATCH_THRESHOLD, UPD_WATCH_THRESHOLD, VERDICT, amount, banner, bossEl, castEl, chipsEl, coinEl, coinHead, coinSub, cookedAt, elementById, fit, fitted, go, lessMotion, mini, on, panel, sting, struck, themP, type Row, updStroke, vsEl, youP } from './gongStroke';
 
 export const gongCardState = {
     get said()
@@ -89,18 +90,18 @@ export function render()
                 }
 
                 // (no forecast while the last boss's crowd is still on the floor: the gong can't be rung until it clears)
-                const forecast2 = rush2 ? null : forecast();
-                const fix       = fixOn();
+                const outlook = rush2 ? null : forecast();
+                const fix     = fixOn();
 
-                if (forecast2 && fix)
+                if (outlook && fix)
                 {
                     // one for each way his coin could land: the fix holding, his boys keeping some home; or caught, all of them
                     const kept = keptHome(second, fix.cut);
-                    rows = [{ face: 'Grin', say: 'Fix holds', v: verdict({ boss: second, forecast2: forecast(kept)!, crowd2: second.crowd - kept, cooked: cookedAt(kept) }) }, { face: 'Grimace', say: 'Caught', v: verdict({ boss: second, forecast2, crowd2: second.crowd, cooked: cookedAt() }) }];
+                    rows = [{ face: 'Grin', say: 'Fix holds', v: verdict({ boss: second, forecast: forecast(kept)!, crowd: second.crowd - kept, cooked: cookedAt(kept) }) }, { face: 'Grimace', say: 'Caught', v: verdict({ boss: second, forecast: outlook, crowd: second.crowd, cooked: cookedAt() }) }];
                 }
-                else if (forecast2)
+                else if (outlook)
                 {
-                    rows = [{ say: 'Your chances', v: verdict({ boss: second, forecast2, crowd2: second.crowd, cooked: cookedAt() }) }];
+                    rows = [{ say: 'Your chances', v: verdict({ boss: second, forecast: outlook, crowd: second.crowd, cooked: cookedAt() }) }];
                 }
 
                 if (rush2)

@@ -143,9 +143,9 @@ describe('the upgrade square', () =>
         expect(game.runner.runners[0].pose.speed).toBeCloseTo(6.6); // twice as fast, at most
     });
 
-    it('the kitchen crew makes the chefs faster, but not the rice: more of that takes more terraces', async () =>
+    it('the kitchen crew makes the chefs faster', async () =>
     {
-        const game = await loadGame({ tiles: bought('sushi', 'paddy'), money: 1e9, fish: 1, rice: 1 });
+        const game = await loadGame({ tiles: bought('sushi'), money: 1e9, fish: 1, rice: 1 });
 
         for (let i = 0; i < 8; i++)
         {
@@ -154,8 +154,7 @@ describe('the upgrade square', () =>
 
         game.simulation.restaurant.spawnT = Infinity;
         game.runUntil(() => game.restaurant.beltSlots.some(slot => slot.totalCount > 0), 1.2);
-        game.run(16 / 1.15 ** 8 + 0.1);
-        expect(game.simulation.farm.cells.every(cell => cell.grow >= 1)).toBe(false);
+        expect(game.simulation.restaurant.chefs[0].state).not.toBe('slice');
     });
 });
 

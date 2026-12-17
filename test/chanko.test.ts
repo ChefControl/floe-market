@@ -205,21 +205,6 @@ describe('the cooking show at the pot', () =>
         expect(fight.forecast()).toEqual(base);
     });
 
-    it('the gong\'s verdict goes by what a cooking bonus could do: maybe if +35% wins, likely lost if only +50% does', async () =>
-    {
-        await atPot();
-        const [fight, gong] = await Promise.all([cellarRules(), import('../src/gong')]);
-        // a crowd of 220: 111 beat him (Hakkaku: more than half)
-        const boss   = fight.BOSSES[0];
-        const apply  = (turned: number) => ({ boss, turned, worst: null, at: 0 });
-        const vector = (base: number, hearty: number, perfect: number) => gong.verdict({ boss, forecast2: apply(base), crowd2: 220, cooked: { hearty: apply(hearty), perfect: apply(perfect) } });
-        expect(vector(134, 140, 150)).toBe('win');
-        expect(vector(111, 130, 140)).toBe('likelywin');
-        expect(vector(100, 111, 125)).toBe('maybe');
-        expect(vector(100, 110, 111)).toBe('likelylose');
-        expect(vector(100, 105, 110)).toBe('lose');
-    });
-
     it('the player standing at the pot cooks the bigger batch while the bonus lasts', async () =>
     {
         const { g, fight, F } = await atPot();

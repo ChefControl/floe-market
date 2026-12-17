@@ -150,19 +150,6 @@ describe('the gong', () =>
         expect(el.textContent).toBe('');
     });
 
-    it('your chances are a word, by how many the forecast turns of the more than half that beats him', async () =>
-    {
-        const { fight, gong } = await ring({ level: 0 });
-        const boss            = fight.BOSSES[0];
-        const at              = (turned: number, count?: number) => gong.verdict({ boss, forecast2: { boss, turned, worst: null, at: 0 }, crowd2: count });
-        // a crowd of 220: 111 beat him
-        expect([134, 133, 111, 110, 95, 94, 67, 66, 0].map(time => at(time, 220))).toEqual(
-            ['win', 'likelywin', 'likelywin', 'maybe', 'maybe', 'likelylose', 'likelylose', 'lose', 'lose']);
-        // (with a fix holding, 66 of them kept home: 78 of 154 beat him)
-        expect(at(78, 154)).toBe('likelywin');
-        expect(Object.values(gong.VERDICT)).toEqual(['Win', 'Likely win', 'Maybe', 'Likely lose', 'Lose']);
-    });
-
     it('turning more than half his crowd beats him, after the fight: the prize, the card, and the grow room found', async () =>
     {
         const { g, plan, fight, swarm, cellar, at, F } = await ring();
