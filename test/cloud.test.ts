@@ -1,6 +1,8 @@
 import type { CloudBackend } from '../src/cloud';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { bought, loadGame, MARKET, type SaveFixture } from './helpers';
+import type { Wallet } from '../src/ecs/money';
+import { resetDom } from './dom';
+import { bought, loadGame, MARKET, saveText, type SaveFixture } from './helpers';
 
 const mocks = vi.hoisted(() =>
 {
@@ -18,6 +20,7 @@ const mocks = vi.hoisted(() =>
         writes:      0,
         offline:     false,
         brokenStart: false,
+        signIns:     0,
         signInError: null as Error | null,
         cb:          null as ((user2: User) => void) | null,
     };
@@ -29,6 +32,8 @@ const mocks = vi.hoisted(() =>
         },
         async signIn()
         {
+            fake.signIns++;
+
             if (fake.signInError)
             {
                 throw fake.signInError;
@@ -132,31 +137,69 @@ const NOTE_KEY    = 'floe-cloud-note';
 const local       = () => localStorage.getItem(SAVE_KEY)!;
 const link        = () => JSON.parse(localStorage.getItem(LINK_KEY)!) as { uid: string; on: boolean; base: number };
 
-async function start({ save, again = false }: { save?: SaveFixture; again?: boolean } = {})
-{
-    const kept = again ? [LINK_KEY, NOTE_KEY].map(key2 => [key2, localStorage.getItem(key2)] as const) : [];
-    const game = await loadGame(again ? local() : save);
+interface Opening { save?: SaveFixture; again?: boolean }
 
-    for (const [key2, value] of kept)
+// The cloud only knows the save on this device, so most of these play the rules alone, with nothing drawn.
+async function start({ save, again = false }: Opening = {})
+{
+    const kept = linkOf(again);
+    const text = again ? local() : save && saveText(save);
+    vi.resetModules();
+    resetDom();
+    localStorage.clear();
+    const { simulation }           = await import('../src/simulation');
+    const { deviceStore, isStale } = await import('../src/deviceSave');
+    const { restore, saveGame }    = await import('../src/ecs/save');
+    const { migrate }              = await import('../src/ecs/saveData');
+
+    if (text)
+    {
+        restore(simulation, migrate(JSON.parse(text)));
+    }
+
+    const saveHere = () =>
+    {
+        if (!isStale())
+        {
+            deviceStore.write(JSON.stringify(saveGame(simulation, { savedAt: Date.now(), look: null })));
+        }
+    };
+
+    return { wallet: simulation.wallet as Wallet, saveHere, ...await openCloud(kept, saveHere) };
+}
+
+async function startWholeGame({ save, again = false }: Opening = {})
+{
+    const kept                                    = linkOf(again);
+    const { wallet, saveMod: { save: saveHere } } = await loadGame(again ? local() : save);
+
+    return { wallet, saveHere, ...await openCloud(kept, saveHere) };
+}
+
+const linkOf = (again: boolean) => (again ? [LINK_KEY, NOTE_KEY].map(key => [key, localStorage.getItem(key)] as const) : []);
+
+async function openCloud(kept: ReturnType<typeof linkOf>, saveHere: () => void)
+{
+    for (const [key, value] of kept)
     {
         if (value !== null)
         {
-            localStorage.setItem(key2, value);
+            localStorage.setItem(key, value);
         }
     }
 
-    game.saveMod.save();
-    const cloud2 = await import('../src/cloud');
+    saveHere();
+    const cloud  = await import('../src/cloud');
     const reload = vi.fn();
-    cloud2.cloud.reload = reload;
+    cloud.cloud.reload = reload;
 
-    return { g: game, c: cloud2, reload };
+    return { c: cloud, reload };
 }
 
+// Somebody's game on another device.
 async function otherGame(money: number)
 {
-    const game = await loadGame({ money, tiles: bought(...MARKET, 'sushi') });
-    game.saveMod.save();
+    await start({ save: { money, tiles: bought(...MARKET, 'sushi') } });
 
     return local();
 }
@@ -170,7 +213,7 @@ const signIn = async (color: Awaited<ReturnType<typeof start>>['c']) =>
 beforeEach(() =>
 {
     Object.assign(fake, {
-        signedIn: false, reads: 0, writes: 0, scoreWrites: 0, offline: false, boardDown: false, brokenStart: false, signInError: null, cb: null,
+        signedIn: false, reads: 0, writes: 0, scoreWrites: 0, offline: false, boardDown: false, brokenStart: false, signInError: null, signIns: 0, cb: null, user: { uid: 'u1', name: 'Pat Smith' },
     });
     fake.store.clear();
     fake.scores.clear();
@@ -206,14 +249,14 @@ describe('cloud saves', () =>
     {
         const theirs = await otherGame(9000);
         fake.store.set('u1', { data: theirs, savedAt: 1000 });
-        const { c, reload } = await start();
+        const { c, reload } = await startWholeGame();
         await signIn(c);
         await vi.waitFor(() => expect(reload).toHaveBeenCalled());
         expect(local()).toBe(theirs);
         expect(elementById('cloudPick').hidden).toBe(true);
 
-        const next = await start({ save: undefined, again: true });
-        expect(next.g.wallet.money).toBe(9000);
+        const next = await startWholeGame({ save: undefined, again: true });
+        expect(next.wallet.money).toBe(9000);
         next.c.initCloud();
         expect(elementById('toast').textContent).toBe('Loaded your game from the cloud');
     });
@@ -250,13 +293,13 @@ describe('cloud saves', () =>
 
     it('once linked, whichever side moved on wins without asking', async () =>
     {
-        const theirs           = await otherGame(9000);
-        const { g, c, reload } = await start({ save: { money: 120, tiles: bought('pack') } });
+        const theirs                          = await otherGame(9000);
+        const { wallet, saveHere, c, reload } = await start({ save: { money: 120, tiles: bought('pack') } });
         await signIn(c);
         await vi.waitFor(() => expect(fake.writes).toBe(1));
         // played on here: the cloud catches up
-        g.wallet.money += 50;
-        g.saveMod.save();
+        wallet.money += 50;
+        saveHere();
         await c.sync();
         expect(fake.writes).toBe(2);
         expect(fake.store.get('u1')!.data).toBe(local());
@@ -282,19 +325,19 @@ describe('cloud saves', () =>
         await vi.waitFor(() => expect(next.c.cloud.user?.uid).toBe('u1'));
         await vi.waitFor(() => expect(next.c.cloud.state).toBe('saved'));
         const writes = fake.writes;
-        next.g.wallet.money += 10;
-        next.g.saveMod.save();
+        next.wallet.money += 10;
+        next.saveHere();
         await vi.advanceTimersByTimeAsync(next.c.SYNC_EVERY * 1000);
         expect(fake.writes).toBe(writes + 1);
     });
 
     it('Restart, signed in, starts the cloud save over too', async () =>
     {
-        const { g, c } = await start({ save: { money: 5000, tiles: bought('pack', 'turret') } });
+        const { c } = await startWholeGame({ save: { money: 5000, tiles: bought('pack', 'turret') } });
         await signIn(c);
         await vi.waitFor(() => expect(fake.writes).toBe(1));
-        g.saveMod.wipeSave();
-        const next = await start({ save: undefined, again: true }); // the reload: a new game, still signed in
+        (await import('../src/deviceSave')).wipeSave();
+        const next = await startWholeGame({ save: undefined, again: true }); // the reload: a new game, still signed in
         next.c.initCloud();
         await vi.waitFor(() => expect(fake.writes).toBe(2));
         expect(JSON.parse(fake.store.get('u1')!.data)).toMatchObject({ money: 0 });
@@ -313,7 +356,7 @@ describe('cloud saves', () =>
 
     it('signing out keeps the game here; signing back in carries on without asking', async () =>
     {
-        const { g, c } = await start({ save: { money: 120 } });
+        const { wallet, saveHere, c } = await start({ save: { money: 120 } });
         await signIn(c);
         await vi.waitFor(() => expect(fake.writes).toBe(1));
         elementById('cloud').click();
@@ -322,8 +365,8 @@ describe('cloud saves', () =>
         expect(elementById('cloudName').textContent).toBe('Sign in');
         expect(elementById('cloudMenu').hidden).toBe(true);
         expect(link()).toMatchObject({ uid: 'u1', on: false });
-        g.wallet.money += 500;
-        g.saveMod.save();
+        wallet.money += 500;
+        saveHere();
         elementById('cloud').click();
         await vi.waitFor(() => expect(fake.writes).toBe(2));
         expect(elementById('cloudPick').hidden).toBe(true);
@@ -343,7 +386,6 @@ describe('cloud saves', () =>
         fake.user = { uid: 'u2', name: 'Sam' };
         elementById('cloud').click();
         await vi.waitFor(() => expect(elementById('cloudPick').hidden).toBe(false));
-        fake.user = { uid: 'u1', name: 'Pat Smith' };
     });
 
     it('shows why signing in failed', async () =>
@@ -364,19 +406,18 @@ describe('cloud saves', () =>
 
     it('when the page is hidden, syncs without stopping to ask', async () =>
     {
-        const theirs   = await otherGame(9000);
-        const { g, c } = await start({ save: { money: 120 } });
+        const theirs                  = await otherGame(9000);
+        const { wallet, saveHere, c } = await start({ save: { money: 120 } });
         await signIn(c);
         await vi.waitFor(() => expect(fake.writes).toBe(1));
         // both sides have moved on since
-        g.wallet.money += 50;
-        g.saveMod.save();
+        wallet.money += 50;
+        saveHere();
         fake.store.set('u1', { data: theirs, savedAt: Date.now() + 5000 });
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
         document.dispatchEvent(new Event('visibilitychange'));
         await vi.waitFor(() => expect(c.cloud.state).toBe('idle'));
         expect(elementById('cloudPick').hidden).toBe(true);
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
     });
 
     it('leaves the cloud alone while the page stays hidden, and syncs again once it is back', async () =>
@@ -385,21 +426,21 @@ describe('cloud saves', () =>
         const { c } = await start({ save: { money: 120 } });
         await signIn(c);
         await vi.waitFor(() => expect(fake.writes).toBe(1));
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-        const reads = fake.reads;
+        const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        const reads  = fake.reads;
         await vi.advanceTimersByTimeAsync(c.SYNC_EVERY * 1000 * 3);
         expect(fake.reads).toBe(reads);
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+        hidden.mockReturnValue(false);
         await vi.advanceTimersByTimeAsync(c.SYNC_EVERY * 1000);
         expect(fake.reads).toBeGreaterThan(reads);
     });
 
     it("a tab that's handed the game to another tab leaves the cloud alone", async () =>
     {
-        const { g, c } = await start({ save: { money: 120 } });
+        const { c } = await start({ save: { money: 120 } });
         await signIn(c);
         await vi.waitFor(() => expect(fake.writes).toBe(1));
-        g.saveMod.replaceSave(local());
+        (await import('../src/deviceSave')).replaceSave(local());
         const reads = fake.reads;
         await c.sync();
         expect(fake.reads).toBe(reads);
@@ -430,7 +471,7 @@ describe('cloud saves', () =>
         fake.brokenStart = false;
         elementById('cloud').click();
         await vi.waitFor(() => expect(elementById('cloudName').textContent).toBe('Pat'));
-        expect(fake.signedIn).toBe(true); // picked back up, without a second sign-in
+        expect(fake.signIns).toBe(0); // picked back up, without a second sign-in
     });
 
     it("fetches Firebase a few seconds into the game, so signing in doesn't wait for it", async () =>
@@ -482,19 +523,19 @@ describe('the scoreboard', () =>
 
     it('a signed-in player goes on it as the game syncs: first name and initial, best cash and stage', async () =>
     {
-        const { g, c } = await board({ money: 300, tiles: bought(...MARKET, 'sushi') });
+        const { wallet, saveHere, c } = await board({ money: 300, tiles: bought(...MARKET, 'sushi') });
         elementById('cloud').click();
         await vi.waitFor(() => expect(fake.scores.get('u1')).toEqual({ uid: 'u1', name: 'Pat S.', best: 300, stage: 2 }));
         // spending doesn't lower it; nothing new, nothing written
-        g.wallet.money = 40;
-        g.saveMod.save();
+        wallet.money = 40;
+        saveHere();
         await c.sync();
         expect(fake.scoreWrites).toBe(1);
         expect(fake.scores.get('u1')!.best).toBe(300);
         // a new best is
         const { addMoney } = await import('../src/wallet');
         addMoney(1000);
-        g.saveMod.save();
+        saveHere();
         await c.sync();
         expect(fake.scores.get('u1')!.best).toBe(1040);
     });
@@ -539,8 +580,8 @@ describe('the scoreboard', () =>
     it("shows a player who isn't signed in their own best, and a way to join", async () =>
     {
         others();
-        const { g } = await board({ money: 2500 });
-        g.wallet.money = 100; // spent since
+        const { wallet } = await board({ money: 2500 });
+        wallet.money = 100; // spent since
         elementById('board').click();
         await vi.waitFor(() => expect(rows()).toEqual(['1Mia KowalskiStage 2$52k', '2OlaStage 1$900']));
         expect(elementById('scoresMe').textContent).toBe('Your best: $2,500 · Stage 1');
@@ -626,7 +667,7 @@ describe('showing on the scoreboards', () =>
 
     it('off takes both entries down and puts nothing new up; on puts them back', async () =>
     {
-        const { g, c } = await onBoth();
+        const { saveHere, c } = await onBoth();
         toggle().click();
         await vi.waitFor(() => expect(toggle().getAttribute('aria-checked')).toBe('false'));
         expect(fake.scores.has('u1')).toBe(false);
@@ -636,7 +677,7 @@ describe('showing on the scoreboards', () =>
         // a new best, synced: still off
         const { addMoney } = await import('../src/wallet');
         addMoney(5000);
-        g.saveMod.save();
+        saveHere();
         await c.sync();
         await c.postScore();
         await c.postShame();

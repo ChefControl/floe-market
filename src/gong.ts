@@ -11,7 +11,7 @@ import { simulation } from './simulation';
 import { view } from './stageView';
 import { GONG_DY_LIMIT, UPD_GONG_SINCE_THRESHOLD, WATCHING_WATCH_THRESHOLD, amount, bannerEl, elementById, gongStrokeState, panel, updStroke, waves } from './gongStroke';
 
-export { fit, type Verdict, VERDICT, verdict } from './gongStroke';
+export { fit, VERDICT } from './gongStroke';
 import { card, gongCardState, lossReason, render, renderBout, ring, updWatch, updWatchGo } from './gongCard';
 
 export { ring, walkIn, coinUp, updCoin, lossReason, watchOffered } from './gongCard';

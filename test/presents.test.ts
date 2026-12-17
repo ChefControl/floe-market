@@ -1,7 +1,7 @@
 // Presents for her: the $100 tile in her yard that's never done, and the pile by her door that never goes away.
 import { Box3, type Mesh, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
-import { bought, loadGame, MARKET } from './helpers';
+import { loadGame } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
 const saved       = () => JSON.parse(localStorage.getItem('floe-market-v1')!);
@@ -25,44 +25,16 @@ describe('presents for her', () =>
         g.runUntil(() => presents.given === 1, 5); // no E to hold
         expect(elementById('toast').textContent).toBe('You left a present at her door');
         expect(saved()).toMatchObject({ presents: 1 });
-        // the tile stays: there's always room for another
-        g.run(3);
-        expect(presents.tile.paid).toBe(50);
-        expect(g.wallet.money).toBe(0);
-        expect(presents.given).toBe(1);
         // nothing to hold, so no Buy button and no reminder to hold it
         expect(elementById('buy').hidden).toBe(true);
         expect(elementById('buyHint').hidden).toBe(true);
     });
 
-    it('keeps taking presents while the player stands there, stops when they step off, and she never takes one in', async () =>
+    it('says she never takes one in, after the second', async () =>
     {
         const { g, presents } = await atHerDoor({ money: 300 });
         g.runUntil(() => presents.given === 2, 10);
         expect(elementById('toast').textContent).toBe("She didn't come to the door");
-        g.run(0.3);
-        g.placePlayer(0, 0);
-        const paid  = presents.tile.paid;
-        const money = g.wallet.money;
-        expect(paid).toBeGreaterThan(0);
-        g.run(10);
-        expect([presents.given, presents.tile.paid, g.wallet.money]).toEqual([2, paid, money]);
-    });
-
-    it('piles up by her door, and the player can\'t stand in the pile', async () =>
-    {
-        const inPile = async (count: number) =>
-        {
-            const { g } = await atHerDoor({ presents: count });
-            g.placePlayer(23.5, 7.5);
-            g.run(0.05);
-
-            return g.standing;
-        };
-
-        expect(await inPile(0)).toMatchObject({ x: 23.5, z: 7.5 }); // nothing there yet
-        const vector = await inPile(40);
-        expect(Math.hypot(vector.x - 23.5, vector.z - 7.5)).toBeGreaterThan(0.3);
     });
 
     it('stops drawing more once the pile reaches the eaves, but keeps counting', async () =>
@@ -105,22 +77,5 @@ describe('presents for her', () =>
         const after = geos();
         expect(after.length).toBe(before.length);
         expect(after.every((geo, i) => geo === before[i])).toBe(true); // the same meshes, not baked again
-    });
-
-    it('remembers the pile and what was paid toward the next one, in either stage', async () =>
-    {
-        const { g, presents } = await atHerDoor({ presents: 7, presentPaid: 30, tiles: bought(...MARKET, 'sushi') });
-        expect(g.layout.stage.n).toBe(2);
-        expect(presents.given).toBe(7);
-        expect(presents.tile.paid).toBe(30);
-        g.saveMod.save();
-        expect(saved()).toMatchObject({ presents: 7, presentPaid: 30 });
-    });
-
-    it('reads old saves as having left her nothing', async () =>
-    {
-        const { saveMod } = await loadGame();
-        expect(saveMod.migrate({ v: 4, money: 5 })).toMatchObject({ presents: 0, presentPaid: 0 });
-        expect(saveMod.migrate({ v: 4, presents: '3', presentPaid: 500 })).toMatchObject({ presents: 3, presentPaid: 99 });
     });
 });

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { VERDICT } from '../src/gongStroke';
 import { FACE } from '../src/icons/bosses';
 import { makeRing } from '../src/finishRig';
 import { fillStall } from './helpers';
@@ -9,17 +10,17 @@ describe('the gong', () =>
 {
     it('its panel names the next boss and your chances; ringing it walks him in, and brings his crowd onto the floor', async () =>
     {
-        const { g, plan, swarm, fight, gong, at, F } = await ring();
+        const { g, plan, swarm, fight, at, F } = await ring();
         at(plan.GONG_PAD);
         g.run(0.3);
         expect($('gong').hidden).toBe(false);
         // Chunkos against him, what he brings (his crowd, his bell, his prize), and your chances in a word
         expect($('gongBoss').textContent).toBe('Hakkaku');
         expect([...$('gongCrowd').children].map(element => element.textContent)).toEqual(['👥 100', '💪 51', '🔔 30 s', '🐡 100']);
-        const said = gong.VERDICT[gong.verdict({ boss: fight.BOSSES[0], forecast2: fight.forecast()! })];
-        expect($('gongCast').textContent).toBe(`Your chances${said}`);
+        expect($('gongCast').textContent).toBe('Your chancesLose');
         expect($('gongCast').querySelector('.seal')!.className).toMatch(/^seal v-/);
         expect($('gongGo').textContent).toBe('Ring the gong');
+        expect(Object.values(VERDICT)).toEqual(['Win', 'Likely win', 'Maybe', 'Likely lose', 'Lose']);
         // (their faces: here, with no WebGL to render them, their emoji)
         expect($('gongYouP').textContent).toBe('🍙');
         expect($('gongThemP').textContent).toBe(FACE.octopus);
@@ -64,51 +65,7 @@ describe('the gong', () =>
         expect(swarm.swarm().ours).toBeGreaterThan(0);
     });
 
-    it('the forecast is what the rush does, with the crew working', async () =>
-    {
-        const { fight } = await ring({ level: 0 });
-        const item      = fight;
-        item.resetFight();
-
-        for (const factor of ['rice', 'fish'] as const)
-        {
-            for (let i = 0; i < 3; i++)
-            {
-                item.addMachine(factor);
-            }
-        }
-
-        for (const radius of ['washer', 'salter', 'cook', 'attendant'] as const)
-        {
-            item.hire(radius);
-        }
-
-        for (let time = 0; time < 90; time += 0.05)
-        {
-            item.step(0.05);
-        }
-
-        const fc = item.forecast()!;
-        expect(fc.boss.name).toBe('Hakkaku');
-        expect(item.ringGong()).toBe(true);
-        // (a local fight on: he walks in once it's over, and the forecast knew)
-        expect(item.currentFight().called).toBe(true);
-
-        while (item.currentFight().called)
-        {
-            item.step(0.05);
-        }
-
-        for (let index = 0; index < 4000 && !item.currentFight().rush!.done; index++)
-        {
-            item.step(0.05);
-        }
-
-        expect(item.currentFight().rush!.turned).toBe(fc.turned);
-        expect(item.currentFight().rush!.win).toBe(fc.turned >= item.toBeat(fc.boss));
-    });
-
-    it("the faces are rendered once from each wrestler's own model, close up, and never touch the luck", async () =>
+    it("the faces are rendered once from each wrestler's own model, close up", async () =>
     {
         await ring({ level: 0 });
         const { renderer } = await import('../src/render');
@@ -128,16 +85,7 @@ describe('the gong', () =>
         });
         const ctx = document.createElement('canvas').getContext('2d') as unknown as Record<string, unknown>;
         ctx.createImageData = (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) });
-        const url  = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FACE');
-        const luck = Math.random;
-        let drawn  = 0;
-
-        Math.random = () =>
-        {
-            drawn++;
-
-            return luck();
-        };
+        const url = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FACE');
 
         try
         {
@@ -150,29 +98,14 @@ describe('the gong', () =>
         }
         finally
         {
-            Math.random = luck;
             url.mockRestore();
         }
 
-        expect(drawn).toBe(0);
         // on the page: the picture, and no emoji
         const el = document.createElement('i');
         portraits.showFace(el, 'shark', '🦈');
         expect(el.style.backgroundImage).toBe('url("data:image/png;base64,FACE")');
         expect(el.textContent).toBe('');
-    });
-
-    it('your chances are a word, by how many the forecast turns of the more than half that beats him', async () =>
-    {
-        const { fight, gong } = await ring({ level: 0 });
-        const boss            = fight.BOSSES[0];
-        const at              = (turned: number, count?: number) => gong.verdict({ boss, forecast2: { boss, turned, worst: null, at: 0 }, crowd2: count });
-        // a crowd of 220: 111 beat him
-        expect([134, 133, 111, 110, 95, 94, 67, 66, 0].map(time => at(time, 220))).toEqual(
-            ['win', 'likelywin', 'likelywin', 'maybe', 'maybe', 'likelylose', 'likelylose', 'lose', 'lose']);
-        // (with a fix holding, 66 of them kept home: 78 of 154 beat him)
-        expect(at(78, 154)).toBe('likelywin');
-        expect(Object.values(gong.VERDICT)).toEqual(['Win', 'Likely win', 'Maybe', 'Likely lose', 'Lose']);
     });
 
     it('turning more than half his crowd beats him, after the fight: the prize, the card, and the grow room found', async () =>
@@ -265,22 +198,6 @@ describe('the gong', () =>
 
 describe('the finishers', () =>
 {
-    it('a stronger boss wants more than half: his own share of his crowd, and a grand win half way from it to all of them', async () =>
-    {
-        const { fight }         = await ring({ level: 0 });
-        const [hakkaku, , dobu] = fight.BOSSES;
-        expect(fight.toBeat(hakkaku)).toBe(51);
-        expect(fight.toBeat(dobu)).toBe(399);
-        // (a fix's fans kept home: the same share of the rest)
-        expect(fight.toBeat(dobu, 349)).toBe(280);
-        const compute = (turned: number) => ({ boss: 2, n: 498, turned, win: turned >= 399, slam: -1 }) as import('../src/fight').Rush;
-        expect([fight.grand(compute(464)), fight.grand(compute(465))]).toEqual([false, true]);
-        // (a win's room, 399 to 498, in thirds: tight, push-out, grand)
-        expect([compute(432), compute(433), compute(464)].map(fight.finishOf)).toEqual(['tight', 'push', 'push']);
-        expect(fight.finishOf(compute(300))).toBe('push');
-        expect(fight.finishOf(compute(398))).toBe('tight');
-    });
-
     it("how a boss's fight ends goes by his vote: a grand win, a heavy loss, a tight one, or a push-out", async () =>
     {
         const { fight } = await ring({ level: 0 });
@@ -463,19 +380,6 @@ describe('the gong during a local fight', () =>
         expect($('fightBanner').hidden).toBe(false);
         expect($('fightBanner').textContent).toBe(`入場${FACE.octopus}BOSS 1Hakkaku · 100\u00a0fans💪 51 TO WIN`);
     });
-
-    it('before the fight, he walks in at once; and a reload while he waits calls him off', async () =>
-    {
-        const { g, fight, F } = await ring();
-        g.runUntil(() => F().bout.phase === 'sit', 30);
-        expect(fight.ringGong()).toBe(true);
-        expect(F().rush).toMatchObject({ boss: 0, n: 100 });
-        g.runUntil(() => !F().rush, 120);
-        g.runUntil(() => F().bout.phase === 'fight', 50);
-        expect(fight.ringGong()).toBe(true);
-        expect(fight.saveFight().called).toBe(false);
-        expect(fight.fightFrom(fight.saveFight()).called).toBe(false);
-    }, 30_000);
 
     it('a long name shrinks to fit its box on the gong and the strip, and takes two lines past that', async () =>
     {

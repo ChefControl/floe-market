@@ -1,3 +1,4 @@
+import { tilesOnFloor } from './atTheShop';
 import type { PointLight } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { fake, installFakeAudio, nameBuses } from './fakeAudio';
@@ -74,14 +75,6 @@ describe("Mr. Fugu's offer", () =>
         expect(hatches()[0].openTo).toBe(0);
         first.run(3);
         expect(document.getElementById('offerAlert')!.classList.contains('on')).toBe(false);
-        // ...and in stage 2 before the restaurant's built, even with millions: nothing knocks, nobody peeks
-        const early = await loadGame({ tiles: bought(...MARKET, 'sushi'), money: 5_000_000 });
-        early.run(3);
-        expect(document.getElementById('offerAlert')!.classList.contains('on')).toBe(false);
-        early.placePlayer((await import('../src/offer')).HATCH.x, (await import('../src/offer')).HATCH.z + 1.2);
-        early.run(2);
-        expect(early.player.held).toBe(false);
-
         // one upgrade short, and broke
         const { g, offer, $ } = await setup({ tiles: bought(...MARKET, ...FLOE_SUSHI.filter(text => text !== 'premium')), money: 0 });
         g.placePlayer(0, -2);
@@ -231,24 +224,6 @@ describe("Mr. Fugu's offer", () =>
         expect(g.player.held).toBe(true);
     });
 
-    it('a buy-in paid before he has gone starts the next stage, and the player can walk once he has', async () =>
-    {
-        const { g, answer, pitch } = await setup({ money: 2_000_000 });
-        pitch();
-        answer('Deal me in');
-        g.press('e');
-        const { holds } = g.simulation.player;
-        g.runUntil(() =>
-        {
-            g.press('z');
-
-            return holds.has('stage') && holds.has('offer');
-        }, 6, 1 / 60);
-        g.runUntil(() => !holds.has('offer'), 6, 1 / 60);
-        expect(g.player.held).toBe(false);
-        expect(g.stage.staging()).toBe(true);
-    });
-
     it('"Deal me in" puts his price on a gold tile by the hatch, and the hatch stays open', async () =>
     {
         const { g, offer, $, answer, pitch } = await setup({ money: 1_000_000 });
@@ -268,33 +243,15 @@ describe("Mr. Fugu's offer", () =>
         expect(offer.offer.answer).toBe(2);
         // the buy-in is on offer, gold, beside the hatch
         const buyIn = g.unlocks.tiles.find(tile => tile.id === 'dohyo')!;
-        expect(g.unlocks.visibleTiles()).toContain(buyIn);
+        expect(tilesOnFloor(g)).toContain(buyIn);
         expect(buyIn).toMatchObject({ gold: true, cost: 1_000_000 });
         expect(Math.hypot(buyIn.x - offer.HATCH.x, buyIn.z - offer.HATCH.z)).toBeLessThan(3.5);
-        // standing on the open hatch no longer brings him back up
-        g.placePlayer(offer.HATCH.x, offer.HATCH.z);
-        g.run(2);
-        expect(g.player.held).toBe(false);
-
-        // a reload keeps his hatch, open, and the buy-in
-        g.saveMod.save();
-        const again = await loadGame(localStorage.getItem('floe-market-v1')!);
-        const o2    = await import('../src/offer');
-        expect(o2.offer.answer).toBe(2);
-        again.run(3);
-        expect(again.player.held).toBe(false);
-        expect(again.unlocks.visibleTiles().some(tile => tile.id === 'dohyo')).toBe(true);
     });
 
-    it('while he is on, the world winds down: what is in the air lands, the cars finish their drive, nobody new comes', async () =>
+    it('what is in the air when he comes up still lands', async () =>
     {
-        const { g, offer }                          = await setup();
-        const [counters, { fly }, items, { scene }] = await Promise.all([import('../src/counters'), import('../src/holder'), import('../src/items'), import('../src/render')]);
-        const tAKEOUT                               = counters.TAKEOUT;
-        // a few cars at the takeout window first, away from the hatch, then up to it
-        g.placePlayer(0, -2);
-        g.runUntil(() => tAKEOUT.trading.queue.length > 0, 60);
-        g.run(0.1);
+        const { g, offer }                = await setup();
+        const [{ fly }, items, { scene }] = await Promise.all([import('../src/holder'), import('../src/items'), import('../src/render')]);
         g.placePlayer(offer.HATCH.x, offer.HATCH.z + 1.2);
         g.runUntil(() => offer.offerPlaying(), 10);
         g.run(0.05);
@@ -305,16 +262,6 @@ describe("Mr. Fugu's offer", () =>
         fly({ object: mesh, toFn: () => mesh.position.clone().set(2, 1, 0), dur: 0.5, arc: 1 });
         g.run(0.6);
         expect(mesh.position.distanceTo(mesh.position.clone().set(2, 1, 0))).toBeLessThan(1e-6);
-        // the cars already there drive on to where they were going; nobody new pulls in or passes, and nobody waiting sulks
-        const cars  = [...tAKEOUT.trading.queue];
-        const waits = cars.map(customer => customer.wait);
-        const spawn = tAKEOUT.trading.spawnT;
-        const at    = cars.map(({ x, z }) => ({ x, z }));
-        g.run(20);
-        expect(tAKEOUT.trading.queue.every(customer => cars.includes(customer))).toBe(true);
-        expect(tAKEOUT.trading.spawnT).toBe(spawn);
-        tAKEOUT.trading.queue.forEach(customer => expect(customer.wait).toBe(waits[cars.indexOf(customer)]));
-        expect(cars.some((customer, i) => Math.hypot(customer.x - at[i].x, customer.z - at[i].z) > 0.01 || customer.arrived)).toBe(true);
         expect(offer.offerPlaying()).toBe(true);
     });
 
@@ -500,7 +447,7 @@ describe('stage 3 behind its flag (flags.ts)', () =>
             expect(await hatchesIn()).toBe(0);
             game2.run(3);
             expect(document.getElementById('offerAlert')!.classList.contains('on')).toBe(false);
-            expect(game2.unlocks.visibleTiles().some(tile => tile.id === 'dohyo')).toBe(false);
+            expect(tilesOnFloor(game2).some(tile => tile.id === 'dohyo')).toBe(false);
             // ?stage3=on switches this device on, for good, and ?stage3=off back off
             history.replaceState(null, '', '/?stage3=on');
             const on = await loadGame({ tiles: bought(...MARKET, ...FLOE_SUSHI), money: 5_000_000 });

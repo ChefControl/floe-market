@@ -1,5 +1,4 @@
 import { boss, CY, RING, RING_TOP } from './cellar';
-import { headless } from './headless';
 import { currentFight, payLen } from './fight';
 import { aftermath, drive as driveRig, type Frame } from './finishRig';
 import { updEpic } from './epicFx';
@@ -277,11 +276,6 @@ export function openRing()
 {
     gyoji.root.visible = champ.visible = rival.visible = partner.visible = true;
     gyoji.root.position.set(RING.x, CY + RING_TOP, RING.z - 1.75);
-
-    if (headless.on)
-    {
-        return;
-    }
 
     pose2(0);
     spar(0);

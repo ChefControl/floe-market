@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { setFight } from '../../src/ecs/cellar';
 import { LADDER_FOOT, POT, POT_PAD } from '../../src/ecs/cellarPlan';
 import { cutNow, endPour, isAtPot, leaveShow, openShow, startCooking, startPour, starsOf, STEPS, stirRound, takeLadle, throwNow, totalStars } from '../../src/ecs/cooking';
-import { LINES } from '../../src/ecs/cookingPlan';
+import { CLEAN, GOOD, LINES } from '../../src/ecs/cookingPlan';
 import { simmer, toKnife } from '../../src/ecs/cookingSteps';
 import { blank } from '../../src/ecs/fightRecord';
 import { createGame, type Game } from '../../src/ecs/game';
@@ -117,6 +117,23 @@ describe('the cooking game', () =>
         playUntil(() => !game.cooking.show);
         // not again while the bonus lasts
         expect(openShow(game.cooking)).toBe(false);
+    });
+
+    it('scores a cut by how near the line it comes down', () =>
+    {
+        // How far past each line they cut.
+        const late = [0, CLEAN + 0.006, GOOD + 0.006, 0, 0];
+        begin();
+        playUntil(() => step() !== 'Cut', () =>
+        {
+            const { cut } = show();
+
+            if (LINES.some((_, line) => cut.got[line] < 0 && toKnife(cut, line) <= -late[line]))
+            {
+                cutNow(game.cooking);
+            }
+        });
+        expect(show().run.got[0]).toEqual([1, 0.6, 0.2, 1, 1]);
     });
 
     it('earns nothing from a step the player lets go by', () =>

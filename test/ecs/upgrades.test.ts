@@ -6,7 +6,7 @@ import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total, type Kind, type Stock } from '../../src/ecs/goods';
 import { MARKET_SQUARE } from '../../src/ecs/marketPlan';
 import { buyLevel, give } from '../../src/ecs/purchase';
-import type { UnlockId } from '../../src/ecs/upgradePlan';
+import { KORKI_PAD, KORKI_STATUE, type UnlockId } from '../../src/ecs/upgradePlan';
 import { isBuilt, isOffered, upgradeOf } from '../../src/ecs/upgrades';
 import { IDLE } from './idle';
 
@@ -155,6 +155,10 @@ describe('buying', () =>
         Object.assign(game.player, { x: game.presents.tile.x, z: game.presents.tile.z });
         run(10);
         expect([game.presents.given, game.presents.tile.paid, game.wallet.money]).toEqual([2, 50, 0]);
+        game.wallet.money = 100;
+        Object.assign(game.player, { x: 0, z: 0 });
+        run(5);
+        expect([game.presents.given, game.presents.tile.paid, game.wallet.money]).toEqual([2, 50, 100]);
     });
 });
 
@@ -167,12 +171,29 @@ describe('a stage change', () =>
         fill(game.stores.sled, 'fish', 3);
         fill(game.tills.counter.cash, 'bill', 2);
         buy('sushi');
+        expect([game.tills.counter.open, game.tills.sled.open, game.restaurant.open]).toEqual([false, false, true]);
+        expect([game.restaurant.seats.length, game.restaurant.chefs.length, game.farm.cells.length]).toEqual([10, 1, 6]);
         run(0.9);
         expect([total(game.stores.counter), total(game.stores.fishTray), total(game.stores.ricePot)]).toEqual([4, 0, 6]);
         run(0.2);
         expect([total(game.stores.counter), total(game.stores.sled), total(game.stores.fishTray), total(game.tills.register.cash)]).toEqual([0, 0, 7, 2]);
         run(6);
         expect(game.show.now).toBeNull();
+    });
+
+    it("moves Korki's pad to the garden, and his statue only if there is one", () =>
+    {
+        buy('sushi');
+        run(7);
+        expect(find('korki')).toMatchObject(KORKI_PAD.garden);
+        expect(game.obstacles.boxes.statue).toEqual([]);
+
+        game = createGame(() => 0.5);
+        buy('korki');
+        expect(game.obstacles.boxes.statue).toMatchObject([KORKI_STATUE.market]);
+        buy('sushi');
+        run(7);
+        expect(game.obstacles.boxes.statue).toMatchObject([KORKI_STATUE.garden]);
     });
 
     it('keeps them where they are while it plays, whatever they hold down, and puts them down the ladder', () =>

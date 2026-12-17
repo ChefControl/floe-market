@@ -1,3 +1,4 @@
+import { pocketBook } from './ecs/clubWay';
 import { MeshBasicMaterial } from 'three';
 import { boss, CY, OFFICE } from './cellar';
 import { doorman, stallDoor } from './doorway';
@@ -70,6 +71,7 @@ function pocket()
     }
 
     doorSceneState.look.out = 0;
+    pocketBook(simulation);
     lookEl.hidden = true;
     sfx.pocket();
 }

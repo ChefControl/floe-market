@@ -5,7 +5,9 @@ import { SHIP, UPPER } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import type { Spot } from '../../src/ecs/marketPlan';
 import { CRY, startCry } from '../../src/ecs/restroom';
-import { BEAT, CRY_PAD, SHAME_PAD, SIT } from '../../src/ecs/yachtPlan';
+import { give } from '../../src/ecs/purchase';
+import { upgradeOf } from '../../src/ecs/upgrades';
+import { BEAT, CRY_PAD, SHAME_PAD, SIT, STALL } from '../../src/ecs/yachtPlan';
 import { IDLE } from './idle';
 
 const TICK  = 1 / 60;
@@ -127,6 +129,14 @@ describe('the restroom', () =>
 {
     const { x: PAD_X, z: PAD_Z } = CRY_PAD;
 
+    it('has its door shut: nobody walks in', () =>
+    {
+        give(game, upgradeOf(game.upgrades, 'roulette'), { silent: true });
+        standAt(CRY_PAD);
+        run(2, { x: 1, z: 0 });
+        expect(game.player.x).toBeLessThan(SHIP.x + STALL.x0 - 0.2);
+    });
+
     it('is only for somebody who has lost', () =>
     {
         standAt(CRY_PAD);
@@ -145,7 +155,11 @@ describe('the restroom', () =>
         expect(game.player.x).toBeCloseTo(SHIP.x + SIT.x);
         expect(game.player.y).toBeCloseTo(UPPER + SIT.rise);
         expect([...game.player.holds]).toEqual(['cry']);
-        run(CRY.done - CRY.shut - 0.5);
+        // half way out, they're still between the seat and the pad
+        run((CRY.up + CRY.out) / 2 - CRY.shut - 1);
+        const isAwayFrom = ({ x, z }: Spot) => Math.hypot(game.player.x - SHIP.x - x, game.player.z - SHIP.z - z) > 0.4;
+        expect([isAwayFrom(CRY_PAD), isAwayFrom(SIT)]).toEqual([true, true]);
+        run(CRY.done - (CRY.up + CRY.out) / 2 + 0.5);
         expect(game.casino.restroom.isCrying).toBe(false);
         expect(game.casino.account.losses.down).toBe(0);
         expect(game.player.holds.size).toBe(0);

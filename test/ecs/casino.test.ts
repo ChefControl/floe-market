@@ -1,20 +1,23 @@
 // The casino's games in the simulation alone, with no table, panel or button.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Shoe, type Card } from '../../src/ecs/blackjack';
-import { dealHand, hit, isPlaying, stand } from '../../src/ecs/blackjackTable';
+import { dealHand, hit, isPlaying, split, stand } from '../../src/ecs/blackjackTable';
 import { cutShoe } from '../../src/ecs/blackjackShuffle';
 import { SAIL } from '../../src/ecs/casinoBoat';
 import { GAMES } from '../../src/ecs/floorPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { give } from '../../src/ecs/purchase';
 import { spinWheel, SPIN_TIME } from '../../src/ecs/roulette';
+import { saveGame } from '../../src/ecs/save';
 import { GRACE } from '../../src/ecs/seats';
-import { pullLever } from '../../src/ecs/slots';
+import { pullLever, REEL } from '../../src/ecs/slots';
 import { upgradeOf } from '../../src/ecs/upgrades';
 import { IDLE } from './idle';
 
 const TICK = 1 / 60;
-const FULL = Array.from({ length: 80 }, (): Card => ({ rank: 5, suit: '♣' }));
+// The reels' only seven is the ninth of twenty.
+const THREE_SEVENS = 8.5 / REEL.length;
+const FULL         = Array.from({ length: 80 }, (): Card => ({ rank: 5, suit: '♣' }));
 
 let game: Game;
 let luck: number;
@@ -61,6 +64,12 @@ const deal = (...ranks: number[]) =>
 };
 
 const money = () => [game.wallet.money, game.wallet.inFlight];
+
+it('deals no cards, and takes no bet, from somebody who is not sitting there', () =>
+{
+    deal(10, 9, 8, 7);
+    expect([isPlaying(game.casino.blackjack), ...money()]).toEqual([false, 1000, 0]);
+});
 
 describe('a spin', () =>
 {
@@ -117,6 +126,74 @@ describe('a spin', () =>
         run(0.2);
         expect(money()).toEqual([1900, 0]);
     });
+});
+
+describe('a save in the middle of a round', () =>
+{
+    const savedMoney = () => saveGame(game, { savedAt: 0, look: null }).money;
+
+    it('has the win of a wheel that is still spinning', () =>
+    {
+        sitAt('roulette');
+        luck = 1.5 / 37; // 32, red
+        spinWheel(game.casino, { bet: 'red', stake: 100 });
+        expect([game.wallet.money, savedMoney()]).toEqual([900, 1100]);
+        stepOff();
+        run(1);
+        expect(savedMoney()).toBe(1100);
+        run(SPIN_TIME);
+        expect(money()).toEqual([1100, 0]);
+    });
+
+    it('has the jackpot of a machine that is still turning, even for who has stepped off', () =>
+    {
+        sitAt('slots');
+        luck = THREE_SEVENS;
+        pullLever(game.casino, 100);
+        const won = savedMoney();
+        expect(won).toBe(10_900);
+        stepOff();
+        run(0.5);
+        expect(savedMoney()).toBe(won);
+        run(5);
+        expect(money()).toEqual([won, 0]);
+    });
+
+    it('has what standing on the hand would win', () =>
+    {
+        sitAt('blackjack');
+        deal(10, 10, 9, 7); // 19 against 17
+        expect([game.wallet.money, savedMoney()]).toEqual([900, 1100]);
+        run(4);
+        stand(game.casino);
+        expect(savedMoney()).toBe(1100);
+    });
+});
+
+it('a pair split in two is pulled apart first, and then each half gets a card', () =>
+{
+    const dealtTo: unknown[] = [];
+    sitAt('blackjack');
+    deal(8, 10, 8, 7, 3, 10);
+    run(4);
+
+    game.casino.blackjack.watch.beat = beat =>
+    {
+        if (beat.does === 'card')
+        {
+            dealtTo.push(beat.hand);
+        }
+    };
+
+    game.casino.blackjack.watch.splitUp = () => dealtTo.push('pulled apart');
+    split(game.casino);
+    expect(game.wallet.money).toBe(800);
+    run(0.45);
+    expect(dealtTo).toEqual(['pulled apart']);
+    run(0.1);
+    expect(dealtTo).toEqual(['pulled apart', 0]);
+    run(1);
+    expect(dealtTo).toEqual(['pulled apart', 0, 1]);
 });
 
 describe('a hand left on the table', () =>
@@ -193,6 +270,16 @@ describe('the yacht', () =>
         run(TICK, { hurry: () => true });
         expect(isMoored()).toBe(true);
         buyTicket({ silent: true });
+        expect(isMoored()).toBe(true);
+    });
+
+    it('is in at once when the stage changes round it', () =>
+    {
+        buyTicket();
+        run(2);
+        expect(isMoored()).toBe(false);
+        give(game, upgradeOf(game.upgrades, 'sushi'));
+        run(0.1);
         expect(isMoored()).toBe(true);
     });
 

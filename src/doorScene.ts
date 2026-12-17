@@ -3,7 +3,7 @@ import { MeshBasicMaterial } from 'three';
 import { boss, CY, OFFICE, showDen } from './cellar';
 import { liftFog } from './clubFog';
 import { stallDoor } from './doorway';
-import { takeBook, type ClubScene, type ClubWay } from './ecs/clubWay';
+import { POCKET_S, type ClubScene, type ClubWay } from './ecs/clubWay';
 import { currentFight } from './fight';
 import { simulation } from './simulation';
 import { dustFx } from './fx';
@@ -131,6 +131,18 @@ watch.scene = kind =>
     }
 };
 
+watch.booked = () =>
+{
+    const { book, dim } = build();
+    look = null;
+    book.visible = false;
+    book.scale.setScalar(1);
+    dim.visible = false;
+    end();
+    chime();
+    pointDoor();
+};
+
 function end()
 {
     document.body.classList.remove('way');
@@ -217,23 +229,9 @@ export function updLook(dt: number, second: Built)
         {
             // into the pocket: down out of the view, quickly
             left2.out += dt;
-            const object = Math.min(1, left2.out / 0.35);
+            const object = Math.min(1, left2.out / POCKET_S);
             second.book.position.addScaledVector(view.offset.set(0, 1, 0).applyQuaternion(camera.quaternion), -object * object * distance);
             second.book.scale.setScalar(1 - 0.5 * object);
-
-            if (object >= 1)
-            {
-                look = null;
-                second.book.visible = false;
-                second.book.scale.setScalar(1);
-                second.dim.visible = false;
-                takeBook(simulation);
-                end();
-                chime();
-                pointDoor();
-
-                return;
-            }
         }
 
         // the view dimmed behind it

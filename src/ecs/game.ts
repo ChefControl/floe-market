@@ -72,18 +72,16 @@ export interface DrawingSteps {
 // What only the player, or their screen, can say.
 export interface TickInput {
     // Which way the player is pressed to go, asked for when their turn comes.
-    steer:          () => Spot | null;
+    steer:     () => Spot | null;
     // Whether they're holding Buy, asked for when it's time to pay.
-    buying:         () => boolean;
+    buying:    () => boolean;
     // Whether they prefer less motion, asked for while something grand plays.
-    hurry:          () => boolean;
+    hurry:     () => boolean;
     // Whether the lesson is where they can see it.
-    sees:           () => boolean;
+    sees:      () => boolean;
     // Whether nothing is open in front of them, asked when somebody wants a word with them.
-    listening:      () => boolean;
-    // To measure the cellar alone.
-    withoutMarket?: boolean;
-    drawing?:       DrawingSteps;
+    listening: () => boolean;
+    drawing?:  DrawingSteps;
 }
 
 interface Turn extends TickInput {
@@ -113,7 +111,7 @@ function tick(parts: Parts, input: TickInput, dt: number)
     else
     {
         const away = isBelow(parts);
-        playGame(parts, { ...input, away, upstairs: !away && !input.withoutMarket, calm: isHeldUp(parts) }, dt);
+        playGame(parts, { ...input, away, upstairs: !away, calm: isHeldUp(parts) }, dt);
     }
 }
 

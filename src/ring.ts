@@ -13,7 +13,6 @@ import { player } from './player';
 import { pointAt } from './pointers';
 import { popIn } from './pop';
 import { built, slideParts, updRingKitchen } from './ringKitchen';
-import { headless } from './headless';
 import { updResto } from './resto';
 import { crowd, react } from './ringSound';
 import { requestSave } from './deviceSave';
@@ -24,7 +23,7 @@ import { spotlight } from './spotlight';
 import { staging } from './stageView';
 import { inHall, updSwarm } from './swarm';
 import { popText } from './ui';
-import { showProgress, visibleTiles } from './upgradeTiles';
+import { showProgress } from './upgradeTiles';
 import { FY } from './util';
 
 const UPD_RING_TAKINGS_LIMIT = 10;
@@ -73,7 +72,6 @@ watch.rushEnd = rush2 =>
     if (rush2.win)
     {
         showProgress();
-        visibleTiles(true);
     }
 
     requestSave();
@@ -236,19 +234,9 @@ function drawFight(dt: number)
         react('charge');
     }
 
-    // (the balance sims leave out the kitchen, the wrestlers and the crowd as drawn: headless.ts)
-    if (!headless.on)
-    {
-        updRingKitchen(dt);
-    }
-
+    updRingKitchen(dt);
     drawBarFlap();
-
-    if (!headless.on)
-    {
-        updDohyo(dt);
-    }
-
+    updDohyo(dt);
     updOffice(dt);
 }
 
@@ -295,11 +283,7 @@ export function drawPastClub(dt: number)
         return;
     }
 
-    if (!headless.on)
-    {
-        updSwarm(dt);
-        updPiles();
-    }
-
+    updSwarm(dt);
+    updPiles();
     updGong(dt);
 }

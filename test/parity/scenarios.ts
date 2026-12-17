@@ -21,6 +21,8 @@ export interface Scenario {
     // No new customers for this long, so a run is about the player and the crew.
     quietFor?:   number;
     standStill?: boolean;
+    // They answer words as they come up. With slower words, the same press would answer something else.
+    readsAlong?: boolean;
     // The stop where Buy is pressed once, such as to ring the gong.
     pressBuyAt?: number;
     // Also records what's on the screen while a stage changes.

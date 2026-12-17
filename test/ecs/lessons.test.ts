@@ -1,9 +1,11 @@
 // The lessons in the simulation alone: which one is up, and when it is learnt.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openCellar } from '../../src/ecs/cellar';
-import { BIN_PADS, LADDER_FOOT } from '../../src/ecs/cellarPlan';
+import { COUNTER_CAP, MACH, POT_CAP, STALL_CAP } from '../../src/ecs/cellarNumbers';
+import { BIN_PADS, GONG_PAD, LADDER_FOOT } from '../../src/ecs/cellarPlan';
 import { createGame, type Game } from '../../src/ecs/game';
 import { addGoods, total } from '../../src/ecs/goods';
+import { prepStep } from '../../src/ecs/lessonFacts';
 import { isComplete, learn, learntNow, loadLessons } from '../../src/ecs/lessons';
 import { COUNTER_DROP, MARKET_SQUARE, PAD, PILE } from '../../src/ecs/marketPlan';
 import { buyLevel, give } from '../../src/ecs/purchase';
@@ -91,6 +93,24 @@ describe('the lessons', () =>
         expect(learntNow(game.lessons)).toEqual(['fish', 'pick', 'sell', 'cash', 'buy', 'harpoon']);
     });
 
+    it('are all known by a game that is in the restaurant already, with nothing to celebrate', () =>
+    {
+        game.places.stage.n = 2;
+        loadLessons(game, null);
+        run(0.1);
+        expect([now(), isComplete(game.lessons, 1), told]).toEqual([null, true, []]);
+    });
+
+    it('go on from where an older save has got to', () =>
+    {
+        give(game, upgradeOf(game.upgrades, 'pack'));
+        game.wallet.money = 100;
+        loadLessons(game, ['fish', 'pick', 'sell', 'cash', 'buy']);
+        expect(learntNow(game.lessons)).toEqual(['fish', 'pick', 'sell', 'cash', 'buy']);
+        run(0.1);
+        expect(now()).toBe('shop');
+    });
+
     it('keep to the ones there are, in their own order, whatever a save says', () =>
     {
         loadLessons(game, ['sell', 'nonsense', 'fish', 7, 'arrive']);
@@ -145,5 +165,28 @@ describe("the cellar's lessons", () =>
 
         expect(now()).toBe('prep');
         expect(at()).not.toMatchObject({ x: BIN_PADS.rice.x, z: BIN_PADS.rice.z });
+    });
+
+    it('say how long the next one will be, once all they need is in the machines', () =>
+    {
+        const { fight } = game.cellar;
+        fight.pantry.rice = 4;
+        fight.lines.fish.m[0].items = [0.75, 0.5, 0.25, 0];
+        expect(prepStep(game)).toMatchObject({ task: 'wait', ing: 'fish', seconds: 0.25 * MACH.fish[0].time });
+    });
+
+    it('send them to the gong once the next fight would be won, and not before', () =>
+    {
+        const { fight } = game.cellar;
+        game.places.level.down = true;
+        learn(game.lessons, ['arrive', 'bins', 'prep', 'pot', 'bowls', 'fed', 'cook']);
+        fight.quiet = false;
+        run(0.1);
+        const at = () => game.lessons.now!.at(game, game.lessons.progress)!;
+        expect(now()).toBe('gong');
+        expect(at()).not.toMatchObject({ x: GONG_PAD.x, z: GONG_PAD.z });
+        Object.assign(fight, { pot: Array(POT_CAP).fill(false), counter: Array(COUNTER_CAP).fill(false), stall: Array(STALL_CAP).fill(false) });
+        run(1.1);
+        expect(at()).toMatchObject({ x: GONG_PAD.x, z: GONG_PAD.z });
     });
 });

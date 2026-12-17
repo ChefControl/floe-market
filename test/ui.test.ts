@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import indexHtml from '../index.html?raw';
 import { withoutKofi } from '../vite.config';
+import { resetDom } from './dom';
 import { loadGame } from './helpers';
 
 const elementById = (id: string) => document.getElementById(id)!;
@@ -207,6 +208,14 @@ describe('controls', () =>
 
 });
 
+// The page as it's opened, with no game on it.
+function openPage()
+{
+    vi.resetModules();
+    resetDom();
+    localStorage.clear();
+}
+
 describe('how to walk', () =>
 {
     const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
@@ -214,7 +223,7 @@ describe('how to walk', () =>
 
     it('tells touch screens from computers by the user agent', async () =>
     {
-        await loadGame();
+        openPage();
         const { isTouch } = await import('../src/hint');
         expect(isTouch({ ua: IPHONE, touchPoints: 5 })).toBe(true);
         expect(isTouch({ ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari', touchPoints: 5 })).toBe(true);
@@ -227,7 +236,7 @@ describe('how to walk', () =>
 
     it('shows once on a first game, then shrinks away into the settings gear once the player has walked a little', async () =>
     {
-        await loadGame();
+        openPage();
         const hint = await import('../src/hint');
         vi.useFakeTimers();
         hint.initHint();
@@ -256,7 +265,7 @@ describe('how to walk', () =>
     it('shows the joystick on a phone', async () =>
     {
         vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
-        await loadGame();
+        openPage();
         (await import('../src/hint')).initHint();
         expect(elementById('hint').textContent).toBe('Drag anywhere to walkOn a tile, hold 🛒 to buyTo throw away what you carry, stand at a bin and tap Toss');
         expect(elementById('hint').querySelector('.stick')).not.toBeNull();
@@ -282,7 +291,7 @@ describe('how to walk', () =>
     {
         vi.stubGlobal('matchMedia', (label: string) => ({ matches: label.includes('reduce'), addEventListener()
         {} }));
-        await loadGame();
+        openPage();
         const hint = await import('../src/hint');
         vi.useFakeTimers();
         hint.showHint({ fromGear: true });
@@ -294,7 +303,7 @@ describe('how to walk', () =>
 
     it('copes with storage being unavailable', async () =>
     {
-        await loadGame();
+        openPage();
         const hint = await import('../src/hint');
         vi.useFakeTimers();
         vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() =>

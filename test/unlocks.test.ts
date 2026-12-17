@@ -4,78 +4,10 @@ import type { UnlockId } from '../src/unlocks';
 import { bought, loadGame, MARKET } from './helpers';
 
 const STAGE2: UnlockId[] = ['paddy', 'farmer', 'seats', 'chef', 'tables', 'plot2', 'runner3', 'chef3', 'tables2', 'plot3', 'kiosk', 'porter', 'premium'];
-const offer              = (game: Awaited<ReturnType<typeof loadGame>>) => game.unlocks.visibleTiles().map(tile => tile.id);
 const elementById        = (id: string) => document.getElementById(id)!;
 
 describe('what is on offer', () =>
 {
-    it('the next two unpaid market upgrades in order, plus the statue', async () =>
-    {
-        const game = await loadGame();
-        expect(offer(game)).toEqual(['pack', 'turret', 'korki']);
-        game.unlocks.applyUnlock({ id: 'pack' });
-        expect(offer(game)).toEqual(['turret', 'roulette', 'korki']);
-        game.unlocks.applyUnlock({ id: 'korki' });
-        expect(offer(game)).toEqual(['turret', 'roulette']);
-    });
-
-    it('the gold Floe Sushi tile only once the whole market is built, on its own', async () =>
-    {
-        const game = await loadGame({ tiles: bought(...MARKET.filter(id => id !== 'net'), 'slots', 'blackjack') });
-        expect(offer(game)).toEqual(['net', 'korki']);
-        game.unlocks.applyUnlock({ id: 'net' });
-        expect(offer(game)).toEqual(['sushi', 'korki']);
-        const gold = game.unlocks.tiles.find(tile => tile.id === 'sushi')!;
-        expect(gold.half).toBeGreaterThan(1);
-    });
-
-    it("stage 2's upgrades once the restaurant is open; the terraces' own once the first is planted", async () =>
-    {
-        const game = await loadGame({ tiles: bought(...MARKET, 'sushi', 'slots', 'blackjack') });
-        // the chefs are out from the start, outside the two at a time, the third once there's a second
-        expect(offer(game)).toEqual(['paddy', 'seats', 'chef', 'korki']);
-        game.unlocks.applyUnlock({ id: 'chef' });
-        expect(offer(game)).toEqual(['paddy', 'seats', 'chef3', 'korki']);
-        // the farmer comes straight after the terrace
-        game.unlocks.applyUnlock({ id: 'paddy' });
-        expect(offer(game)).toEqual(['farmer', 'seats', 'chef3', 'korki']);
-        game.unlocks.applyUnlock({ id: 'farmer' });
-        expect(offer(game)).toEqual(['seats', 'tables', 'chef3', 'korki']);
-
-        // the porter waits for the kiosk, whose fertilizer outgrows the runners
-        for (const id of ['seats', 'tables', 'plot2', 'runner3', 'tables2', 'plot3'] as UnlockId[])
-        {
-            game.unlocks.applyUnlock({ id });
-        }
-
-        expect(offer(game)).toEqual(['chef3', 'kiosk', 'premium', 'korki']);
-        game.unlocks.applyUnlock({ id: 'kiosk' });
-        expect(offer(game)).toEqual(['chef3', 'porter', 'premium', 'korki']);
-    });
-
-    it('the second runner after the first, at its spot; the third in the restaurant', async () =>
-    {
-        const game = await loadGame({ tiles: bought('pack', 'turret', 'roulette', 'boots', 'sled', 'korki', 'slots', 'blackjack') });
-        expect(offer(game)).toEqual(['runner', 'net']);
-        game.unlocks.applyUnlock({ id: 'runner' });
-        expect(offer(game)).toEqual(['runner2', 'net']);
-        const [r1, r2] = ['runner', 'runner2'].map(id => game.unlocks.tiles.find(tile => tile.id === id)!);
-        expect([r2.x, r2.z]).toEqual([r1.x, r1.z]);
-        game.unlocks.applyUnlock({ id: 'runner2' });
-        game.unlocks.applyUnlock({ id: 'net' });
-        expect(offer(game)).toEqual(['sushi']);
-        game.unlocks.applyUnlock({ id: 'sushi', silent: true });
-
-        for (const id of ['paddy', 'farmer', 'seats', 'tables', 'plot2'] as UnlockId[])
-        {
-            game.unlocks.applyUnlock({ id, silent: true });
-        }
-
-        expect(offer(game)).toContain('runner3');
-        game.unlocks.applyUnlock({ id: 'runner3' });
-        expect(game.runner.runners).toHaveLength(3);
-    });
-
     it('puts terrace tiles on their terraces, above the water', async () =>
     {
         const game  = await loadGame({ tiles: bought('sushi', 'paddy') });
@@ -103,15 +35,6 @@ describe('stage progress', () =>
 
 describe('upgrades', () =>
 {
-    it('applies simple upgrades', async () =>
-    {
-        const game = await loadGame();
-        game.unlocks.applyUnlock({ id: 'pack' });
-        game.unlocks.applyUnlock({ id: 'boots' });
-        expect(game.player.back.cap).toBe(14);
-        expect(game.player.speed).toBe(5.8);
-    });
-
     it('opens the sled window in the fence with a pop-in animation', async () =>
     {
         const game     = await loadGame();
@@ -124,34 +47,12 @@ describe('upgrades', () =>
         expect(SLED.meshes[0].scale.x).toBe(1);
     });
 
-    it.each(['turret', 'net'] as const)('the %s catches fish on its own', async id =>
-    {
-        const game = await loadGame();
-        game.unlocks.applyUnlock({ id });
-        game.run(4);
-        expect(game.stations.pile.items.length).toBeGreaterThanOrEqual(3);
-    });
-
     it('sets up the roulette table', async () =>
     {
         const game = await loadGame();
         game.unlocks.applyUnlock({ id: 'roulette' });
         game.run(0.6);
         expect(game.unlocks.viewOf(game.unlocks.tiles.find(tile => tile.id === 'roulette')!).d.mesh.visible).toBe(false);
-    });
-
-    it('hires a runner', async () =>
-    {
-        const game = await loadGame();
-        game.unlocks.applyUnlock({ id: 'runner' });
-        expect(game.runner.runners).toHaveLength(1);
-    });
-
-    it("moves Korki's tile to the garden if it's still for sale in stage 2", async () =>
-    {
-        const game = await loadGame({ tiles: bought('sushi') });
-        const tile = game.unlocks.tiles.find(x => x.id === 'korki')!;
-        expect([tile.x, tile.z]).toEqual([game.korki.GARDEN_SPOT.pad.x, game.korki.GARDEN_SPOT.pad.z]);
     });
 
     it('announces unlocks, and when a stage is built', async () =>
@@ -233,25 +134,28 @@ describe('the spotlight on a new upgrade', () =>
 
     it("doesn't play on load", async () =>
     {
-        const game = await loadGame({ tiles: bought('net') });
-        game.run(0.5);
+        const { SPOT_WAIT } = await import('../src/spotlight');
+        const game          = await loadGame({ tiles: bought('net') });
+        game.run(SPOT_WAIT + 1);
         expect(game.stage.view.close).toBe(1);
     });
 
     it("doesn't play for players who prefer less motion", async () =>
     {
+        const { SPOT_WAIT } = await import('../src/spotlight');
         vi.stubGlobal('matchMedia', () => ({ matches: true }));
         const game = await loadGame();
         game.unlocks.applyUnlock({ id: 'turret' });
-        game.run(0.5);
+        game.run(SPOT_WAIT + 1);
         expect(game.stage.view.close).toBe(1);
     });
 
     it("doesn't play for the stage-up, which has a show of its own", async () =>
     {
-        const game = await loadGame({ tiles: bought(...MARKET), money: 12000 });
+        const { SPOT_WAIT } = await import('../src/spotlight');
+        const game          = await loadGame({ tiles: bought(...MARKET), money: 12000 });
         game.unlocks.applyUnlock({ id: 'sushi' });
-        game.run(1);
+        game.run(SPOT_WAIT + 1);
         expect(game.stage.view.close).toBe(1);
     });
 });

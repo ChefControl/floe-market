@@ -64,3 +64,18 @@ export const CASINO_SCENARIOS: Record<string, Scenario> = {
         ],
     },
 };
+
+// Played with and without graphics too, for what the others never do. It isn't recorded.
+export const MORE_CASINO: Record<string, Scenario> = {
+    'a pair split at the blackjack table': {
+        save:       { money: 5000, tiles: PASSES },
+        stops:      [GAMES.blackjack],
+        ticks:      90 * SECOND,
+        standStill: true,
+        seed:       10,
+        acts:       [
+            ...click(0.5, '#blackjackAsk .k-main'), ...click(1, '#blackjack [data-stake="2"]'), ...click(12, '#cutBtn'),
+            ...[20, 31, 42, 53, 64, 75].flatMap(at => [...click(at, '#deal'), ...click(at + 4, '#insureNo'), ...click(at + 4.5, '#split'), ...click(at + 7, '#stand'), ...click(at + 9, '#stand')]),
+        ],
+    },
+};

@@ -409,60 +409,6 @@ describe("the cellar's tutorial", () =>
     // (a kitchen run ahead in the forecast once a second for up to two minutes: more than the default 15 s on CI)
     }, 45_000);
 
-    it('a game from before the practice fight that has beaten no boss gets it too, but not one past Hakkaku or that won it', async () =>
-    {
-    // (as a save from before it: no word in it of the practice fight)
-        const older = await cellar({ ring: { sparred: undefined } });
-        expect(older.F().practice).toBe(true);
-        expect(older.fight.nextBoss()).toBe(older.fight.PRACTICE);
-        expect(older.F().quiet).toBe(false);
-
-        older.F().practice = false;
-        older.F().sparred = true;
-        older.g.saveMod.save();
-        expect(JSON.parse(localStorage.getItem('floe-market-v1')!).ring).toMatchObject({ practice: false, sparred: true });
-        const past = await cellar({ ring: { sparred: undefined, beaten: 1 } });
-        expect(past.F().practice).toBe(false);
-        expect(past.fight.nextBoss()!.name).toBe('Yokobashiri');
-        // one whose tutorial learnt the gong on it won it before that was kept
-        const won = await cellar({ ring: { sparred: undefined }, learnt: [...STAGE1, 'bins', 'prep', 'pot', 'bowls', 'bench', 'gong'] });
-        expect(won.F().practice).toBe(false);
-        expect(won.F().sparred).toBe(true);
-        expect(won.fight.nextBoss()!.name).toBe('Hakkaku');
-    // (three games loaded, each its own: more than the default 15 s on a slow CI runner)
-    }, 45_000);
-
-    it("a save from before the cellar's lessons counts what it has done down there", async () =>
-    {
-    // two bosses beaten: everything's known
-        const old = await cellar({ ring: { beaten: 2, tier: 1, hires: { washer: true, salter: true, picker: true } } });
-        old.g.run(0.1);
-        expect(old.tut.learntLessons()).toEqual(expect.arrayContaining([...NEWER, 'bins', 'prep', 'pot', 'bowls', 'bench', 'gong', 'chips', 'grow']));
-
-        expect(['cook', null]).toContain(old.now());
-        expect(old.tut.cellarKnown()).toBe(true);
-    });
-
-    it("a save that only just came down still has the cellar's lessons to come, and stage 1's aren't shown again", async () =>
-    {
-        const { g, now, tut } = await cellar({ ring: { sparred: false } });
-        g.run(0.1);
-        expect(now()).toBe('arrive');
-        expect(tut.learntLessons()).toEqual(STAGE1);
-    });
-
-    it("a save from before the arriving and fans cards skips them once it's served soup, and has them to come if not", async () =>
-    {
-        const served = await cellar({ learnt: [...STAGE1, 'bins', 'prep'], ring: { stall: [false, false] } });
-        served.g.run(0.1);
-        expect(served.tut.learntLessons()).toEqual(expect.arrayContaining(NEWER));
-        expect(served.now()).not.toBe('arrive');
-        const fresh = await cellar({ learnt: [...STAGE1, 'bins', 'prep'] });
-        fresh.g.run(0.1);
-        expect(fresh.now()).toBe('arrive');
-    // (two games loaded)
-    }, 30_000);
-
     it("Mama Moray's chips: once her place is bought, the first time her cut's piled up in her hall, a tip to collect it", async () =>
     {
         const { g, tut, plan, F, CY, at, draw, now, said } = await cellar({

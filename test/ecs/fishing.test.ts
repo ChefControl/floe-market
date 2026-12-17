@@ -113,6 +113,23 @@ it('the harpoon and the net stop during a scene and while the player is away, bu
     expect(total(game.stores.pile)).toBeGreaterThan(3);
 });
 
+it('crew training has the player cast more often', () =>
+{
+    const castsAfter = (training: number) =>
+    {
+        let casts = 0;
+        game = createGame(seeded(5));
+        game.mods.training = training;
+        game.fishing.watch.caught = () => casts++;
+        Object.assign(game.player, { x: PAD.x, z: PAD.z });
+        run(4);
+
+        return casts;
+    };
+
+    expect(castsAfter(8)).toBeGreaterThan(castsAfter(0) * 1.4);
+});
+
 it('crew training makes the rod, the harpoon and the knife faster', () =>
 {
     const filletsAfter = (training: number) =>

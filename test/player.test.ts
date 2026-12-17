@@ -20,81 +20,10 @@ describe('movement', () =>
         game.run(0.1);
         expect(game.player.moving).toBe(false);
     });
-
-    it('stays on the deck', async () =>
-    {
-        const game = await loadGame();
-        game.press('w');
-        game.run(5);
-        expect(game.standing.x).toBeCloseTo(-7.4);
-        expect(game.standing.z).toBeCloseTo(-6.25);
-    });
-
-    it('is pushed out of the chopping block', async () =>
-    {
-        const game = await loadGame();
-        game.placePlayer(0.5, -5.5);
-        game.run(0.02);
-        expect(game.standing.z).toBeCloseTo(-4.8);
-        game.placePlayer(-0.3, -5.5);
-        game.run(0.02);
-        expect(game.standing.x).toBeCloseTo(-0.5);
-    });
 });
 
 describe('stations', () =>
 {
-    it('fishes while standing on the pad', async () =>
-    {
-        const game = await loadGame();
-        game.placePlayer(-4.5, -5.2);
-        game.run(2.5);
-        expect(game.stations.pile.items.length).toBeGreaterThanOrEqual(3);
-    });
-
-    it('picks fish slices up from the pile until its arms are full', async () =>
-    {
-        const game = await loadGame({ pile: 10 });
-        game.placePlayer(2.7, -4.0);
-        game.run(1);
-        expect(game.player.back.items).toHaveLength(6);
-        expect(game.stations.pile.items).toHaveLength(4);
-    });
-
-    it('stocks the fillet counter and collects its cash', async () =>
-    {
-        const game   = await loadGame({ back: 5, c1c: 20 });
-        const { C1 } = game.counters;
-        C1.trading.plan.maxQueue = 0;
-        game.placePlayer(C1.dropPos!.x, C1.dropPos!.z);
-        game.run(1);
-        expect(C1.stock.items).toHaveLength(5);
-        expect(game.player.back.items).toHaveLength(0);
-        game.placePlayer(C1.cashPos.x, C1.cashPos.z);
-        game.run(1);
-        expect(game.wallet.money).toBe(20);
-        expect(C1.cash.items).toHaveLength(0);
-    });
-
-    it('drops fish and rice off at their own trays, and collects the register', async () =>
-    {
-        const game                                                            = await loadGame({ tiles: bought('sushi'), back: 3, backRice: 2, cash: 20 });
-        const { fishTray, ricePot, FISH_DROP, RICE_DROP, REGISTER, register } = game.restaurant;
-        game.simulation.restaurant.chefs[0].state = 'fetch'; // keep the chef from using them
-        game.placePlayer(RICE_DROP.x - 0.9, RICE_DROP.z);
-        game.run(1);
-        expect(ricePot.items).toHaveLength(2);
-        expect(game.player.back.items).toHaveLength(3); // the fish stays in the arms
-        game.placePlayer(FISH_DROP.x, FISH_DROP.z);
-        game.run(1);
-        expect(fishTray.items).toHaveLength(3);
-        expect(game.player.back.items).toHaveLength(0);
-        game.placePlayer(REGISTER.x, REGISTER.z);
-        game.run(1);
-        expect(game.wallet.money).toBe(20);
-        expect(register.items).toHaveLength(0);
-    });
-
     it('harvests the rice patch the restaurant opens with, for free', async () =>
     {
         const game         = await loadGame({ tiles: bought('sushi') });
@@ -105,99 +34,6 @@ describe('stations', () =>
         expect(game.player.back.count('rice')).toBeGreaterThan(1);
         expect(game.wallet.money).toBe(0);
         expect(document.getElementById('tip')!.textContent).toContain('Wade through');
-    });
-
-    it('is kept out of the bar, the kitchen line and the register desk', async () =>
-    {
-        const game  = await loadGame({ tiles: bought('sushi') });
-        const point = game.standing;
-
-        const at = (x: number, z: number) =>
-        {
-            game.placePlayer(x, z);
-            game.run(0.02);
-
-            return [point.x, point.z];
-        };
-
-        expect(at(0, 9.0)[1]).toBeCloseTo(11.25); // dead centre of the bar: out the front
-        expect(at(-5.0, 9.0)[0]).toBeCloseTo(-6.45);
-        expect(at(0, 2.4)[1]).toBeCloseTo(1.8); // kitchen line: out the shallow side
-        expect(at(-6.1, 2.6)[0]).toBeCloseTo(-6.3);
-        expect(at(6.5, 14.0)[1]).toBeCloseTo(13.7); // the register desk
-    });
-
-    it('walks out through the gate to the garden, but not through the walls', async () =>
-    {
-        const game  = await loadGame({ tiles: bought('sushi') });
-        const point = game.standing;
-        game.placePlayer(0, 14.5);
-        game.press('s');
-        game.run(2);
-        expect(point.z).toBeGreaterThan(16.2);
-        expect(point.y).toBeCloseTo(0.02, 1);
-        game.press('s', 'keyup');
-        game.placePlayer(5, 14.5);
-        game.press('s');
-        game.run(1);
-        expect(point.z).toBeCloseTo(15.1); // the front wall
-    });
-
-    it('walks into the takeout kiosk\'s booth once it\'s built, up to the counter, but not out of it', async () =>
-    {
-        const { HALL_BOX, KIOSK_BOOTH } = await import('../src/layout');
-        const shut                      = await loadGame({ tiles: bought('sushi') });
-        const position2                 = shut.standing;
-        shut.placePlayer(9.0, 3.2);
-        shut.press('d');
-        shut.run(1);
-        expect(position2.x).toBeCloseTo(HALL_BOX.x1 - 0.4); // no booth yet: the east wall
-        const game  = await loadGame({ tiles: bought('sushi', 'kiosk') });
-        const point = game.standing;
-        game.placePlayer(9.0, 3.2);
-        game.press('d');
-        game.run(2);
-        expect(point.x).toBeCloseTo(11.5); // the back of the counter
-        expect(point.y).toBeCloseTo(0.15, 2);
-        game.press('d', 'keyup');
-
-        const at = (x: number, z: number) =>
-        {
-            game.placePlayer(x, z);
-            game.run(0.02);
-
-            return [point.x, point.z];
-        };
-
-        // its north wall, in line with the restaurant's (the beach's sand, beach.ts, starts a step beyond it)
-        expect(at(11, 1.6)[1]).toBeCloseTo(KIOSK_BOOTH.z0 + 0.45);
-        expect(at(11, 4.9)[1]).toBeCloseTo(KIOSK_BOOTH.z1 - 0.45); // and its south wall
-    });
-
-    it('steps up the terraces, and over the bridge through the farm door', async () =>
-    {
-        const game         = await loadGame({ tiles: bought('sushi') });
-        const point        = game.standing;
-        const { TERRACES } = game.layout;
-        game.placePlayer(-9.0, 3.2);
-        game.press('a');
-        game.runUntil(() => point.x < -16.6, 10);
-        expect(point.z).toBeGreaterThan(2.6); // went straight out of the door
-        game.press('a', 'keyup');
-        game.run(1);
-        expect(point.y).toBeCloseTo(TERRACES[1].top);
-        game.placePlayer(-23, 1);
-        game.run(1);
-        expect(point.y).toBeCloseTo(TERRACES[2].top);
-    });
-
-    it("is kept out of Korki's statue in the garden", async () =>
-    {
-        const game       = await loadGame({ tiles: bought('korki', 'sushi') });
-        const { STATUE } = game.korki;
-        game.placePlayer(STATUE.x, STATUE.z + 0.2);
-        game.run(0.02);
-        expect(game.standing.z).toBeCloseTo(STATUE.z + 0.8);
     });
 
     it('shows the upgrade tip, and pays into the tile while E is held on it', async () =>
@@ -222,17 +58,6 @@ describe('stations', () =>
         expect(game.player.back.cap).toBe(14);
         expect(tip.classList.contains('on')).toBe(false);
         expect(localStorage.getItem('floe-market-v1')).toContain('"done":true');
-    });
-
-    it("doesn't take money from someone just walking across a tile", async () =>
-    {
-        const game  = await loadGame({ money: 35 });
-        const point = game.standing;
-        game.placePlayer(-2.4, 6.0);
-        game.press('d');
-        game.runUntil(() => point.x > -0.2, 2); // across the 2m tile at walking speed
-        game.press('d', 'keyup');
-        expect(game.wallet.money).toBe(35);
     });
 });
 

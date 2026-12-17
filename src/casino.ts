@@ -11,7 +11,6 @@ import { course } from './course';
 import { buildSalon, carpet, JACK, oblong, slab, strut, updSalon } from './casinoSalon';
 import { SAIL } from './ecs/casinoBoat';
 import { casinoBoat, DECKS, hullHalf, QUAY, SHIP, UPPER } from './layout';
-import { headless } from './headless';
 import { player } from './player';
 import { bake, canvasTex, FONT, G, mat, mesh, scene, type Part } from './render';
 import { enableRoulette } from './rouletteTable';
@@ -554,7 +553,7 @@ export function enableCasino({ silent = false }: { silent?: boolean } = {}): Obj
         return [];
     }
 
-    const show = !headless.on && spotlight([ship.g], {
+    const show = spotlight([ship.g], {
         close: SHOW.close, wait: 0, hold: ALONGSIDE_AT + SAIL.gangway - SPOT.over, leave: () => player.moving,
     });
 

@@ -35,6 +35,9 @@ const OPEN_UP = 6.7;
 const LET_GO  = 9.3;
 const STROLL  = 1.6;
 
+// Seconds the matchbook takes to slide into their pocket.
+export const POCKET_S = 0.35;
+
 export type ClubScene = 'fugu' | 'door';
 
 export interface ClubWatch {
@@ -49,6 +52,8 @@ export interface ClubWatch {
     shuts?:    () => void;
     // The club's found: the first time its door opens.
     found?:    () => void;
+    // The matchbook's in their pocket.
+    booked?:   () => void;
     letGo?:    (scene: ClubWay['scene']) => void;
     meets?:    (booth: Booth) => void;
 }
@@ -64,7 +69,8 @@ export interface ClubWay {
     // Whether the door's on its way open, and how far it is, 0 to 1.
     opens:      boolean;
     open:       number;
-    scene:      { kind: ClubScene; t: number; isInside: boolean } | null;
+    // `pocketed` is how long the matchbook has been on its way into their pocket.
+    scene:      { kind: ClubScene; t: number; isInside: boolean; pocketed: number | null } | null;
     meeting:    Booth | null;
     watch:      ClubWatch;
 }
@@ -198,7 +204,7 @@ function lookForThem(parts: ClubParts)
 
 function startScene({ clubWay, cellar: { player } }: ClubParts, kind: ClubScene)
 {
-    clubWay.scene = { kind, t: 0, isInside: false };
+    clubWay.scene = { kind, t: 0, isInside: false, pocketed: null };
     player.holds.add('stall');
     player.moving = false;
     clubWay.watch.scene?.(kind);
@@ -210,11 +216,20 @@ function endScene({ clubWay, cellar: { player } }: ClubParts)
     player.holds.delete('stall');
 }
 
-// They've looked the matchbook over and put it in their pocket.
-export function takeBook(parts: ClubParts)
+// They've looked the matchbook over, and it goes into their pocket.
+export function pocketBook({ clubWay: { scene } }: ClubParts)
+{
+    if (scene?.kind === 'fugu')
+    {
+        scene.pocketed ??= 0;
+    }
+}
+
+function takeBook(parts: ClubParts)
 {
     parts.cellar.fight.den.book = true;
     endScene(parts);
+    parts.clubWay.watch.booked?.();
 }
 
 function waitKnocked(clubWay: ClubWay, dt: number)
@@ -340,6 +355,8 @@ function playScene(parts: ClubParts, dt: number)
 
     if (scene.kind !== 'door')
     {
+        slideIn(parts, scene, dt);
+
         return;
     }
 
@@ -357,6 +374,21 @@ function playScene(parts: ClubParts, dt: number)
     {
         endScene(parts);
         watch.letGo?.(scene);
+    }
+}
+
+function slideIn(parts: ClubParts, scene: NonNullable<ClubWay['scene']>, dt: number)
+{
+    if (scene.pocketed === null)
+    {
+        return;
+    }
+
+    scene.pocketed += dt;
+
+    if (scene.pocketed >= POCKET_S)
+    {
+        takeBook(parts);
     }
 }
 
