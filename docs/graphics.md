@@ -59,12 +59,12 @@ Copy the Graphics row's pattern rather than folding it into Quality:
 
 1. **Low is the old version, exactly.** Don't change Low's shapes, colours, textures or layout. Small props keep their exact old version on Low. Water, sky and effects fall back to the old ones on Low. Big new buildings keep their new shape on Low minus the extras. New things that never had a Low version get a plain one in Low's style (boxes and cylinders in flat colours).
 2. **Keep the layout when adding detail.** High adds detail on top of Low's pattern; it doesn't redesign it. When the deck got real boards, they first went in at random, and that was rejected. The boards now follow the old painted texture exactly: same rows, same joints, same alternating shades. No random variation where Low had a pattern.
-3. **Never touch the game's luck** (below).
+3. **Keep what's drawn off the shared luck** (below).
 4. **Keep it phone-friendly** (below).
 
-### The game's luck
+### Luck
 
-three.js gives every object, geometry and material an id drawn with `Math.random`, and `Math.random` is the game's luck: the orders, the fish, the customers. Creating one extra mesh shifts every order after it. So:
+The orders, the fish and the customers have luck of their own (src/simulation.ts), so nothing drawn can change them. Everything that's drawn shares `Math.random`, and three.js gives every object, geometry and material an id drawn with it: creating one extra mesh shifts the looks after it. The tests hold its order the same on every setting. So:
 
 - **Low objects are created in the same order and number as before.** Don't add, remove or reorder anything created outside `quietly`.
 - **Everything new is created inside `quietly(() => …)`** (kit.ts), which swaps `Math.random` for the scenery's own dice while it runs. The per-file helpers below do this for you.
@@ -176,8 +176,8 @@ The fans cast their shadow from a copy of themselves snapped to a 4 cm grid (swa
 
 In stage 3 only the level the player's on is drawn and runs; the other holds still, as it was left, and pays by a formula instead:
 
-- **Up top** (the dock, the restaurant, the casino boat), the cellar isn't drawn: levelCull.ts hides what's marked `userData.below` (the cellar's group, the fans' meshes, which are never frustum culled) and whatever's wholly below `CELLAR_Y + 15`, for each frame's render. Each thing's bounds are taken as three.js' `Box3.setFromObject` takes them, a few dozen things a frame, but given up at the first piece that settles it (`bounds`): the cellar's group is thousands of pieces, and its first one down on the floor says it isn't wholly up top. What's marked `below` and the instanced meshes aren't measured at all. With no boss in or called, it doesn't run either (ring.ts `restingUp`). What it makes on its own comes in at a steady rate instead: fight.ts `idleRate()` runs a copy of the cellar 5 minutes ahead with nobody in it, as the gong's forecast runs a rush, and counts what its bowls and Mama Moray's take. It's worked out as the player climbs up (about 11 ms), and paid a chip at a time, Harry taking his share; near the hatch a "+🐡" pops over it every 3 s. With a boss in or called, the cellar runs as it is, undrawn.
-- **Down in the cellar**, the world up top isn't drawn (`hideAbove`), and its fishing, boats, customers, crew, counters, farm, sea and roof don't run (game.ts `away`). Its tills pay the player's share (`tillShare`) of what its customers were paying a second over the last 3 minutes it ran (front.ts `tillRate`, `updTills`): none while it's Mr. Fugu's rent, all of it once he's bought out. Not kept in the save.
+- **Up top** (the dock, the restaurant, the casino boat), the cellar isn't drawn: levelCull.ts hides what's marked `userData.below` (the cellar's group, the fans' meshes, which are never frustum culled) and whatever's wholly below `CELLAR_Y + 15`, for each frame's render. Each thing's bounds are taken as three.js' `Box3.setFromObject` takes them, a few dozen things a frame, but given up at the first piece that settles it (`bounds`): the cellar's group is thousands of pieces, and its first one down on the floor says it isn't wholly up top. What's marked `below` and the instanced meshes aren't measured at all. With no boss in or called, it doesn't run either (src/ecs/cellarTurn.ts `isResting`). What it makes on its own comes in at a steady rate instead: src/ecs/forecast.ts `usualIncome()` runs a copy of the cellar 5 minutes ahead with nobody in it, as the gong's forecast runs a rush, and counts what its bowls and Mama Moray's take. It's worked out as the player climbs up (about 11 ms), and paid a chip at a time, Harry taking his share; near the hatch a "+🐡" pops over it every 3 s. With a boss in or called, the cellar runs as it is, undrawn.
+- **Down in the cellar**, the world up top isn't drawn (`hideAbove`), and its fishing, boats, customers, crew, counters, farm, sea and roof don't run (game.ts `away`). Its tills pay the player's share (`tillShare`) of what its customers were paying a second over the last 3 minutes it ran (src/ecs/takings.ts `takingsRate`, `updTakings`): none while it's Mr. Fugu's rent, all of it once he's bought out. Not kept in the save.
 
 Anything new on one level that has to go on while the player's on the other (a timer, a sound) goes outside those updates. Tests: `test/stage3Away.test.ts`.
 

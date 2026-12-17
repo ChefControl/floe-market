@@ -8,14 +8,18 @@ import { tmpdir } from 'node:os';
 import { DRAWINGS } from '../../src/icons.ts';
 import { svgOf } from './svg.ts';
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME          = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const [out, ...named] = process.argv.slice(2);
-const asked = named.map(a => /^U\+[0-9A-F]+$/i.test(a) ? String.fromCodePoint(parseInt(a.slice(2), 16)) : a);
-const list = asked.length ? asked : Object.keys(DRAWINGS).filter(e => e !== 'mrFugu');
-const missing = list.filter(e => !DRAWINGS[e]);
-if (missing.length) console.error('no drawing yet:', missing.join(' '));
+const asked           = named.map(a => /^U\+[0-9A-F]+$/i.test(a) ? String.fromCodePoint(parseInt(a.slice(2), 16)) : a);
+const list            = asked.length ? asked : Object.keys(DRAWINGS).filter(e => e !== 'mrFugu');
+const missing         = list.filter(e => !DRAWINGS[e]);
 
-const img = (e: string, px: number) => `<img width="${px}" height="${px}" src="data:image/svg+xml,${encodeURIComponent(svgOf(e))}">`;
+if (missing.length)
+{
+    console.error('no drawing yet:', missing.join(' '));
+}
+
+const img  = (e: string, px: number) => `<img width="${px}" height="${px}" src="data:image/svg+xml,${encodeURIComponent(svgOf(e))}">`;
 const rows = list.filter(e => DRAWINGS[e]).map(e => `<div class="row"><b>${e}</b>
   <span class="cell light">${img(e, 96)}${img(e, 40)}${img(e, 20)}<span class="pill">${img(e, 18)} 2,000</span></span>
   <span class="cell dark">${img(e, 40)}${img(e, 20)}<span class="pill">${img(e, 18)} 2,000</span></span>
@@ -34,6 +38,6 @@ const dir = mkdtempSync(tmpdir() + '/floe-sheet-');
 writeFileSync(`${dir}/sheet.html`, page);
 const h = 16 + list.length * 116;
 execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${dir}/profile`,
-  `--window-size=720,${h}`, `--screenshot=${out}`, `file://${dir}/sheet.html`], { stdio: 'ignore' });
+    `--window-size=720,${h}`, `--screenshot=${out}`, `file://${dir}/sheet.html`], { stdio: 'ignore' });
 rmSync(dir, { recursive: true, force: true });
 console.log(`${out}: ${list.length - missing.length} drawings`);
