@@ -76,3 +76,45 @@ it('boots from a save, renders, autosaves and restarts', async () =>
     btn.click();
     expect(stored()).toBe('');
 });
+
+it('plays on after a frame that throws, and says so once however often it throws', async () =>
+{
+    const game   = await loadGame({ money: 7 }, { main: true });
+    const frame  = game.frame()!;
+    const errors = await import('../src/errors');
+    const render = vi.spyOn(game.render.renderer, 'render');
+    let queued   = 0;
+    vi.stubGlobal('requestAnimationFrame', () =>
+    {
+        queued++;
+
+        return 1;
+    });
+
+    // once: the next frame is still queued, and draws
+    render.mockImplementationOnce(() =>
+    {
+        throw new Error('boom');
+    });
+    frame(16);
+    expect(queued).toBe(1);
+    expect(elementById('errMsg').textContent).toBe('Something broke: boom');
+    frame(32);
+    expect(render).toHaveBeenCalledTimes(2);
+
+    // every time: one message, and the frames keep coming
+    const kept = errors.recentErrors.length;
+    render.mockImplementation(() =>
+    {
+        throw new Error('again');
+    });
+
+    for (let time = 48; time <= 112; time += 16)
+    {
+        frame(time);
+    }
+
+    expect(queued).toBe(7);
+    expect(errors.recentErrors.length).toBe(kept + 1);
+    expect(errors.recentErrors.slice(-1)[0]).toBe('Something broke: again');
+});
