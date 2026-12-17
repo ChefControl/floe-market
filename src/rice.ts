@@ -1,292 +1,186 @@
-// Rice for the sushi (stage 2). The restaurant opens with a small patch of it on the bottom terrace, west of the
-// restaurant, which the player harvests by wading through and carries to the kitchen line. Later the whole terrace
-// is planted, then the ones above it, a farmer harvests them, and a rice porter carries it in through the farm door.
-import { BoxGeometry, Group, Mesh, type Vector3 } from 'three';
-import { animPerson, moveEnt, Person, type Walker } from './characters';
-import { carrySlot, Holder } from './holder';
+// Draws the rice terraces, the farmer and the rice porter. What they do is decided in src/ecs/farm.ts and porter.ts.
+import { BoxGeometry, Group, Mesh } from 'three';
+import { animPerson, Person } from './characters';
+import { isRipe, middleOfPatch, type Cell, type Farmer } from './ecs/farm';
+import { riceWith, type Porter } from './ecs/porter';
+import { carrySlot, Holder, holderOf } from './holder';
 import { newRice } from './items';
-import { FARM_DOOR, groundY, HALL_BOX, PATH_X, TERRACE_Z, TERRACES } from './layout';
-import { boost } from './economy';
+import { FIELD_STACK } from './ecs/marketPlan';
+import { groundY } from './layout';
 import { isHigh, onQuality } from './graphics';
 import { detail, quietly } from './kit';
 import { pallet as palletHigh, riceClump } from './propsFarm';
 import { bake, G, mat, mesh, scene, type Part } from './render';
-import { PLATES_PER_BAG, RICE_DROP, ricePot, SPAWN_EVERY } from './restaurant';
 import { swish } from './sfx';
-import { d2xz, rand, V, type XZ } from './util';
+import { simulation } from './simulation';
+import { rand, V, type XZ } from './util';
 
-// ---------- terraces ----------
-/**
- * Seconds from sprout to ripe on a planted terrace. A terrace (18 clumps) grows 0.6 bags a second: a bit less than the
- * diners at 18 seats with two chefs eat, so each step of the restaurant (more seats, another chef) needs another terrace.
- * Rice fertilizer, from the shed that opens with the takeout kiosk, makes it ripen faster.
- */
-const GROW = 30;
-const CELL = 1.3, COLS = 3, ROWS = 6;
-/** Where clump (row, column) of terrace `i` grows. Rows run north to south, columns west to east. */
-function spot(i: number, r: number, k: number) {
-  const t = TERRACES[i], cx = (t.x0 + t.x1) / 2, cz = (TERRACE_Z.z0 + TERRACE_Z.z1) / 2;
-  return { x: cx + (k - 1) * CELL, z: cz + (r - (ROWS - 1) / 2) * CELL, y: t.top };
-}
-/** The patch the restaurant opens with: the bottom terrace's six clumps nearest the path and the farm door. */
-const PATCH = [3, 4, 5].flatMap(r => [1, 2].map(k => spot(0, r, k)));
-/** The middle of the patch. */
-export const PATCH_AT = { x: (PATCH[0].x + PATCH[1].x) / 2, z: PATCH[2].z };
-/**
- * Seconds for the patch to ripen. Its six bags make twelve plates: just what the first customers eat in that time
- * with a five-star rating (which brings them in 1.4 times as fast), one every SPAWN_EVERY / 1.4 seconds, eating two
- * plates each on average. It doesn't speed up with upgrades, so it keeps up with the restaurant as it opens and no
- * more: more customers need the rest of the terrace.
- */
-const PATCH_GROW = PATCH.length * PLATES_PER_BAG / (2 * 1.4 / SPAWN_EVERY);
-/** Where harvested bags are stacked for the rice porter: on the path, north of the bridge. */
-const PX = (PATH_X.x0 + PATH_X.x1) / 2;
-const STACK = { x: PX, z: -0.6, y: 0.06 };
-/** Where the player can pick bags up off that stack. */
-export const STACK_AT = { x: STACK.x, z: STACK.z };
+const RICE_STALKSCOUNT = 6;
 
-interface Cell {
-  x: number;
-  z: number;
-  /** 0 = just planted, 1 = ripe. */
-  grow: number;
-  g: Group;
-  stalks: Mesh;
-  heads: Mesh;
-  /** A farmer is on the way to harvest it. */
-  taken: boolean;
-  /** Part of the starting patch, growing at its own fixed pace until the terrace is planted. */
-  fixed: boolean;
-}
+const { farm } = simulation;
 
-/** Planted terraces (by index) and their rice. */
-export const field = { built: false, planted: [] as number[], cells: [] as Cell[] };
-/** Harvested bags waiting on the path for the rice porter. */
-export const fieldStack = new Holder(i => {
-  const j = i % 4;
-  return V(STACK.x + ((j % 2) - 0.5) * 0.34, STACK.y + 0.06 + Math.floor(i / 4) * 0.085, STACK.z + (Math.floor(j / 2) - 0.5) * 0.28);
-}, 40);
-/** The pallet under the stack, hidden until there's a farmer: a plain board on Low, slats on bearers on High. */
-const pallet = quietly(() => new Group());
+export const PATCH_AT = middleOfPatch();
+
+const STACK = { ...FIELD_STACK, y: 0.06 };
+
+export const fieldStack = new Holder(i =>
 {
-  const low = mesh(new BoxGeometry(0.8, 0.06, 0.7), 0x8A5A3B, STACK.x, STACK.y + 0.03, STACK.z, true);
-  const high = quietly(() => palletHigh(0.8, 0.7).mesh());
-  high.position.set(STACK.x, STACK.y, STACK.z);
-  pallet.add(low, high);
-  detail(low, high);
+    const j = i % 4;
+
+    return V(STACK.x + ((j % 2) - 0.5) * 0.34, STACK.y + 0.06 + Math.floor(i / 4) * 0.085, STACK.z + (Math.floor(j / 2) - 0.5) * 0.28);
+}, simulation.stores.fieldStack);
+// The pallet under the stack, hidden until there's a farmer: a plain board on Low, slats on bearers on High.
+const pallet = quietly(() => new Group());
+
+{
+    const low  = mesh({ geo: new BoxGeometry(0.8, 0.06, 0.7), material: 0x8A5A3B, x: STACK.x, y: STACK.y + 0.03, z: STACK.z, cast: true });
+    const high = quietly(() => palletHigh(0.8, 0.7).mesh());
+    high.position.set(STACK.x, STACK.y, STACK.z);
+    pallet.add(low, high);
+    detail(low, high);
 }
+
 pallet.visible = false;
 scene.add(pallet);
 
 // One clump of rice: six stalks and their seed heads, each baked into a single geometry all clumps share.
-const STALKS: Part[] = [], HEADS: Part[] = [];
-for (let i = 0; i < 6; i++) {
-  const a = i / 6 * Math.PI * 2, r = 0.17;
-  STALKS.push({ geo: G.cone, at: [Math.cos(a) * r, 0.32, Math.sin(a) * r], rot: [-Math.sin(a) * 0.15, 0, Math.cos(a) * 0.15], scale: [0.05, 0.64, 0.05] });
-  HEADS.push({ geo: G.sphere, at: [Math.cos(a) * r * 1.3, 0.62, Math.sin(a) * r * 1.3], scale: [0.05, 0.09, 0.05] });
+const STALKS: Part[] = [];
+const HEADS: Part[]  = [];
+
+for (let i = 0; i < RICE_STALKSCOUNT; i++)
+{
+    const angle  = i / 6 * Math.PI * 2;
+    const radius = 0.17;
+    STALKS.push({ geo: G.cone, at: [Math.cos(angle) * radius, 0.32, Math.sin(angle) * radius], rot: [-Math.sin(angle) * 0.15, 0, Math.cos(angle) * 0.15], scale: [0.05, 0.64, 0.05] });
+    HEADS.push({ geo: G.sphere, at: [Math.cos(angle) * radius * 1.3, 0.62, Math.sin(angle) * radius * 1.3], scale: [0.05, 0.09, 0.05] });
 }
-const stalksGeo = bake(STALKS), headsGeo = bake(HEADS);
-/** On High, every clump draws a finer shape instead (propsFarm.ts), with the same materials. */
+
+const stalksGeo = bake(STALKS);
+const headsGeo  = bake(HEADS);
+// On High, every clump draws a finer shape instead (propsFarm.ts), with the same materials.
 const HIGH = quietly(riceClump);
-function shape(c: Cell) {
-  const h = isHigh();
-  c.stalks.geometry = h ? HIGH.stalks : stalksGeo;
-  c.heads.geometry = h ? HIGH.heads : headsGeo;
-}
-onQuality(() => field.cells.forEach(shape));
-const green = mat(0x5E9B3E), gold = mat(0xE0B84A), grain = mat(0xF2C14E);
-const ripe = (c: Cell) => c.grow >= 1;
 
-function setGrowth(c: Cell, grow: number) {
-  c.grow = grow;
-  c.g.scale.y = 0.25 + 0.75 * Math.min(1, grow);
-  c.stalks.material = ripe(c) ? gold : green;
-  c.heads.visible = ripe(c);
+function shape({ stalks, heads }: CellView)
+{
+    const enabled = isHigh();
+    stalks.geometry = enabled ? HIGH.stalks : stalksGeo;
+    heads.geometry = enabled ? HIGH.heads : headsGeo;
 }
 
-function plant({ x, z, y }: { x: number; z: number; y: number }, grow: number, fixed = false) {
-  const g = new Group(); g.position.set(x, y, z); g.rotation.y = rand(0, 6);
-  const stalks = mesh(stalksGeo, green, 0, 0, 0, true), heads = mesh(headsGeo, grain);
-  g.add(stalks, heads);
-  scene.add(g);
-  const c: Cell = { x, z, grow: 0, g, stalks, heads, taken: false, fixed };
-  shape(c);
-  setGrowth(c, grow);
-  field.cells.push(c);
-  return g;
+interface CellView {
+    cell:   Cell;
+    g:      Group;
+    stalks: Mesh;
+    heads:  Mesh;
 }
 
-/** Plants the starting patch (with the restaurant). Returns the clumps for the pop-in. */
-export function plantPatch() {
-  field.built = true;
-  return PATCH.map((at, i) => plant(at, (i % 4) / 4, true));
+const views = new Map<Cell, CellView>();
+
+export const viewOf = (cell: Cell) => views.get(cell)!;
+
+onQuality(() => views.forEach(shape));
+const green = mat(0x5E9B3E);
+const gold  = mat(0xE0B84A);
+const grain = mat(0xF2C14E);
+
+function drawGrowth({ cell, g: group, stalks, heads }: CellView)
+{
+    const ripe = isRipe(cell);
+    group.scale.y = 0.25 + 0.75 * Math.min(1, cell.grow);
+    stalks.material = ripe ? gold : green;
+    heads.visible = ripe;
 }
 
-/**
- * Plants a terrace (the 'paddy', 'plot2' and 'plot3' unlocks): a 3×6 patch of rice at staggered growth. On the
- * bottom terrace that's the rest of it round the starting patch, which then grows with the rest. Returns the
- * clumps for the pop-in.
- */
-export function plantTerrace(i: number) {
-  field.built = true;
-  field.planted.push(i);
-  const out: Group[] = [];
-  for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) {
-    const at = spot(i, r, k), had = field.cells.find(c => c.x === at.x && c.z === at.z);
-    if (had) had.fixed = false;
-    else out.push(plant(at, ((r * COLS + k) % 4) / 4));
-  }
-  return out;
+function addClump(cell: Cell)
+{
+    const group = new Group();
+    group.position.set(cell.x, cell.y, cell.z);
+    group.rotation.y = rand(0, 6);
+    const stalks = mesh({ geo: stalksGeo, material: green, x: 0, y: 0, z: 0, cast: true });
+    const heads  = mesh({ geo: headsGeo, material: grain });
+    group.add(stalks, heads);
+    scene.add(group);
+    const view = { cell, g: group, stalks, heads };
+    views.set(cell, view);
+    shape(view);
+    drawGrowth(view);
+
+    return group;
 }
 
-/** Ripe rice the player can reach from `p`. */
-const reachable = (p: XZ, c: Cell) => ripe(c) && !c.taken && d2xz(p, c) <= 0.9 * 0.9;
-export const ripeNear = (p: XZ) => field.cells.some(c => reachable(p, c));
+// The rice that has just been planted.
+export const showNewRice = () => farm.cells.slice(views.size).map(addClump);
 
-let harvestT = 0;
-/** The player harvests ripe rice within reach into their arms (if they may `take` any now: bin.ts mayPick). */
-export function harvestNear(p: XZ, arms: Holder, dt: number, take = true) {
-  harvestT -= dt;
-  for (const c of field.cells) {
-    if (!take || harvestT > 0 || !arms.hasRoom()) break;
-    if (!reachable(p, c)) continue;
-    harvest(c, arms);
-    harvestT = 0.12;
-  }
-  if (harvestT < 0) harvestT = 0;
+farm.watch.harvested = (cell, rice, into) =>
+{
+    drawGrowth(viewOf(cell));
+    swish(cell);
+    const bag = newRice();
+    bag.position.set(cell.x, cell.y + 0.4, cell.z);
+    holderOf(into).show(rice, bag);
+};
+
+// ---------- the farmer and the porter ----------
+let farmer: { g: Person; worker: Farmer } | null               = null;
+let porter: { g: Person; worker: Porter; back: Holder } | null = null;
+
+export const riceFarmer     = () => farmer;
+export const ricePorter     = () => porter;
+export const riceWithPorter = () => riceWith(farm);
+
+export function showFarmer()
+{
+    const worker = farm.farmer!;
+    const person = new Person(0x7A9E3B, 'farmer');
+    scene.add(person);
+    stand(person, worker);
+    pallet.visible = true; // the farmer stacks what they harvest on it
+    farmer = { g: person, worker };
+
+    return person;
 }
 
-function harvest(c: Cell, to: Holder) {
-  setGrowth(c, 0);
-  swish(c);
-  const s = newRice(); s.position.set(c.x, c.g.position.y + 0.4, c.z);
-  to.receive(s, 0.3, 0.8);
+export function showPorter()
+{
+    const worker = farm.porter!;
+    const person = new Person(0x4E7FBF);
+    scene.add(person);
+    stand(person, worker);
+    porter = { g: person, worker, back: new Holder(i => carrySlot(person, worker.h, i), worker.back) };
+
+    return person;
 }
 
-/** Stands a walker on the ground (or terrace) under them. */
-function ground(w: Walker) { w.g.position.y = groundY(w.g.position); }
-
-// ---------- farmer ----------
-interface Farmer extends Walker {
-  g: Person;
-  state: 'seek' | 'go' | 'cut';
-  t: number;
-  cell: Cell | null;
-}
-export let farmer: Farmer | null = null;
-/** Where the farmer waits when nothing's ripe: the south end of the path. */
-export const FARM_HOME = V(PX, 0, TERRACE_Z.z1 + 0.8);
-
-/** How far the farmer's sickle reaches from where they stand: the clump they came for and its neighbours. */
-const SWEEP = 1.5;
-
-export function hireFarmer() {
-  const g = new Person(0x7A9E3B, 'farmer');
-  g.position.copy(FARM_HOME); scene.add(g);
-  pallet.visible = true; // the farmer stacks what they harvest on it
-  farmer = { g, h: 0, speed: 2.6, moving: false, state: 'seek', t: 0, cell: null };
-  ground(farmer);
-  return g;
+function stand(person: Person, { x, z }: XZ)
+{
+    person.position.x = x;
+    person.position.z = z;
+    person.position.y = groundY({ point: person.position });
 }
 
-/** The kitchen crew upgrade speeds up the farm's workers too (up to twice as fast on their feet). */
-const pace = (base: number) => base * Math.min(2, boost('crew'));
+export function drawFarm(dt: number)
+{
+    views.forEach(drawGrowth);
 
-function updFarmer(f: Farmer, dt: number) {
-  f.speed = pace(2.6);
-  if (f.state === 'seek') {
-    let best: Cell | null = null, bd = Infinity;
-    for (const c of field.cells) {
-      if (!ripe(c) || c.taken) continue;
-      const d = d2xz(f.g.position, c);
-      if (d < bd) { bd = d; best = c; }
+    if (farmer)
+    {
+        const { g: person, worker } = farmer;
+        stand(person, worker);
+        person.rotation.y = worker.h;
+        animPerson({ person, moving: worker.moving, dt, carrying: false });
+
+        if (worker.state === 'cut')
+        {
+            person.arms[1].rotation.x = -0.6 - Math.abs(Math.sin(worker.t * 16)) * 0.9;
+        }
     }
-    if (best) { best.taken = true; f.cell = best; f.state = 'go'; }
-    else moveEnt(f, FARM_HOME, dt);
-  } else if (f.state === 'go') {
-    if (moveEnt(f, { x: f.cell!.x, z: f.cell!.z + 0.55 }, dt)) { f.state = 'cut'; f.t = 0.5 / boost('crew'); f.h = Math.PI; }
-  } else {
-    f.t -= dt;
-    if (f.t <= 0 && fieldStack.hasRoom()) {
-      f.cell!.taken = false;
-      harvest(f.cell!, fieldStack);
-      // one sweep of the sickle takes the ripe clumps round them too, so fertilized terraces don't outgrow the farmer
-      for (const c of field.cells) if (fieldStack.hasRoom() && ripe(c) && !c.taken && d2xz(f.g.position, c) <= SWEEP * SWEEP) harvest(c, fieldStack);
-      f.cell = null; f.state = 'seek';
+
+    if (porter)
+    {
+        const { g: person, worker, back } = porter;
+        stand(person, worker);
+        person.rotation.y = worker.h;
+        animPerson({ person, moving: worker.moving, dt, carrying: back.totalCount > 0 });
+        back.layout(worker.h);
     }
-  }
-  ground(f);
-  f.g.rotation.y = f.h;
-  animPerson(f.g, f.moving, dt, false);
-  if (f.state === 'cut') f.g.arms[1].rotation.x = -0.6 - Math.abs(Math.sin(f.t * 16)) * 0.9;
 }
-
-// ---------- rice porter ----------
-interface Porter extends Walker {
-  g: Person;
-  back: Holder;
-  state: 'toStack' | 'load' | 'toPot' | 'unload';
-  t: number;
-  /** Time spent at the stack without picking anything up. */
-  wait: number;
-  path: Vector3[];
-}
-export let porter: Porter | null = null;
-/** Where someone stands to load at the stack (the porter there, the runners lending a hand a step north of them). */
-export const stackStand = (i = 0) => V(STACK_STAND.x, 0, STACK_STAND.z - 0.6 * i);
-/** Bags the porter carries a trip. */
-const PORTER_LOAD = 18;
-const STACK_STAND = V(STACK.x, 0, STACK.z - 0.85);
-const DOOR_Z = (FARM_DOOR.z0 + FARM_DOOR.z1) / 2;
-/** From the stack, over the bridge and in through the farm door, then round the kitchen line to the rice. */
-export const TO_POT = [V(PX, 0, DOOR_Z), V(HALL_BOX.x0 + 0.6, 0, DOOR_Z), V(-6.8, 0, 1.45), V(RICE_DROP.x, 0, RICE_DROP.z - 0.1)];
-
-export function hireRicePorter() {
-  const g = new Person(0x4E7FBF);
-  g.position.copy(STACK_STAND); scene.add(g);
-  const p: Porter = {
-    g, h: 0, speed: 3.3, moving: false, state: 'load', t: 0, wait: 0, path: [],
-    back: new Holder(i => carrySlot(p, i), PORTER_LOAD),
-  };
-  porter = p;
-  ground(p);
-  return g;
-}
-
-function updPorter(p: Porter, dt: number) {
-  p.speed = pace(3.3);
-  if (p.state === 'toStack' || p.state === 'toPot') {
-    if (moveEnt(p, p.path[0], dt)) p.path.shift();
-    if (!p.path.length) { p.state = p.state === 'toStack' ? 'load' : 'unload'; p.wait = 0; }
-  } else if (p.state === 'load') {
-    p.h = 0; p.t -= dt; p.wait += dt;
-    if (p.t <= 0 && p.back.hasRoom() && fieldStack.items.length) {
-      p.t = 0.08 / boost('crew'); p.back.receive(fieldStack.take()!, 0.25, 0.7); p.wait = 0;
-    }
-    if (!p.back.hasRoom() || (p.back.n > 0 && p.wait > 1.2 && !fieldStack.items.length)) {
-      p.state = 'toPot'; p.path = TO_POT.map(v => v.clone());
-    }
-  } else {
-    p.h = 0; p.t -= dt;
-    if (p.t <= 0 && p.back.items.length && ricePot.hasRoom()) {
-      p.t = 0.08 / boost('crew'); ricePot.receive(p.back.take()!, 0.25, 0.8);
-    }
-    if (p.back.n === 0) { p.state = 'toStack'; p.path = [...TO_POT].reverse().slice(1).concat([STACK_STAND]).map(v => v.clone()); }
-  }
-  ground(p);
-  p.g.rotation.y = p.h;
-  animPerson(p.g, p.moving, dt, p.back.n > 0);
-  p.back.layout(p.h);
-}
-
-export function updRice(dt: number) {
-  // Each terrace grows a set amount: planting more of them is how the restaurant gets more rice, until they're all
-  // planted and fertilizer is the way to more.
-  const fed = boost('fertilizer');
-  for (const c of field.cells) if (!ripe(c)) setGrowth(c, c.grow + dt * (c.fixed ? 1 / PATCH_GROW : fed / GROW));
-  if (farmer) updFarmer(farmer, dt);
-  if (porter) updPorter(porter, dt);
-}
-
-/** For saving: bags harvested and not yet in the rice pot (the stack, and the porter's load). */
-export const riceInField = () => fieldStack.n + (porter ? porter.back.n : 0);

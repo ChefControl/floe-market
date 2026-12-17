@@ -1,15 +1,7 @@
-export const wallet = {
-  money: 0,
-  /** Cash already earned but still on its way to the wallet (flying bills, a spinning bet). Saved as money. */
-  inFlight: 0,
-  /** The most cash this game has held at once (the scoreboard's number). */
-  best: 0,
-  /** Remaining time on the HUD cash "bump" animation. */
-  bumpT: 0,
-};
+// The player's money, for the parts of the game that haven't moved to src/ecs.
+import { earn } from './ecs/money';
+import { simulation } from './simulation';
 
-export function addMoney(v: number) {
-  wallet.money += v;
-  wallet.bumpT = 0.12;
-  if (wallet.money > wallet.best) wallet.best = wallet.money;
-}
+export const { wallet } = simulation;
+
+export const addMoney = (value: number) => earn(wallet, value);

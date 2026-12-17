@@ -6,7 +6,8 @@ description: Use before adding to, rewriting or fixing Floe Market's in-game tut
 # Floe Market tutorials
 
 The tutorial is one system for every stage: a gold arrow and ring where to go, and a coach bubble saying what to do
-there (src/tutorial.ts). A new mechanic gets a step in `STEPS`, never a new system. Characters meeting the player for
+there (drawn by src/tutorial.ts). A new mechanic gets a step in `STEPS` (src/ecs/lessonPlan.ts) and its words in `WORDS`
+(src/tutorialWords.ts), never a new system. Characters meeting the player for
 the first time get a short scene instead (src/meet.ts, built like Mr. Fugu's in src/southDoor.ts and src/offer.ts).
 
 ## What makes it clear (learnt the hard way on stage 3)
@@ -66,15 +67,18 @@ stall → bins, and the gong offered before any soup existed. The rewrite that w
 
 ## The code
 
-### A step (`Step` in src/tutorial.ts)
+### A step (`Step` in src/ecs/lessonPlan.ts)
+
+The rules get the whole game (`parts`) and what's happened since the lesson came up (`progress`), and never the page:
+they also run with nothing drawn (test/ecs/lessons.test.ts).
 
 | Field | Meaning |
 | --- | --- |
 | `id` | A `Lesson` id. Add it to the `Lesson` type and `LESSONS`. Keep a retired id in `LESSONS` if it ever shipped in a save (like `power`). An id that only existed on an unmerged branch can go. |
 | `stage` | `3` for the cellar (stage 1 when absent). |
 | `after` | It's only due once that lesson is learnt. |
-| `at()` | Where it points `{x, y, z, r}`, or `null` for nothing to point at right now (the step is skipped for now). `r` is the ring's radius; `0` means no ring. |
-| `say()` | `[title, sub?]`, worked out each frame, so it can follow the state. |
+| `at(parts, progress)` | Where it points `{x, y, z, r}`, or `null` for nothing to point at right now (the step is skipped for now). `r` is the ring's radius; `0` means no ring. |
+| its entry in `WORDS` | `[title, sub?]`, worked out each frame, so it can follow the state. |
 | `done()` | Learnt by doing. |
 | `read` | Learnt by reading: seconds with the bubble up and its spot in view. |
 | `moved` | With `read`: time only counts once the player has moved from where they stood when it came up. |
@@ -84,21 +88,21 @@ stall → bins, and the gong offered before any soup existed. The rewrite that w
 | `known()` | Evidence in an older save that the player has done it already. |
 | `goal()` | Something to save up for: the HUD goal chip and the "Next goal" toast. |
 
-**How the showing step is picked.** `next()` takes the first step in `STEPS` order that is due, live and has a non-null
+**How the showing step is picked.** `runLessons()` (src/ecs/lessons.ts) takes the first step in `STEPS` order that is due, live and has a non-null
 `at()`, so the list order is the priority. Pointing elsewhere for a while (`at()` returning `null`) lets the next due
 step show.
-- `live`: its stage is being played, not mid stage-change, and in the cellar for stage 3.
-- `updTutorial` learns a step when `done()` turns true or its read time is up. A goal or stage-3 step that's done before
+- `isLive`: its stage is being played, not mid stage-change, and in the cellar for stage 3.
+- `runLessons` learns a step when `done()` turns true or its read time is up. A goal or stage-3 step that's done before
   its turn counts once its turn comes.
 - Read time is counted in `drawTutorial`, so tests must call `draw()`.
-- `complete(n)` raises the banner when the last non-`later` step of a stage is learnt.
+- `watch.completed` raises the banner when the last non-`later` step of a stage is learnt.
 
-**Shared helpers for the cellar.**
-- `prepping()`: the prep hall's next job.
-- `bowling()`: the bowls' next move.
-- `loop()`: the next job that fills the stall.
-- `gongReady()`: the forecast says it's won. It runs at most once a second, because a forecast is heavy.
-- `wonFight()`, and `lost` (set as the tutorial's fight ends still to win).
+**Shared helpers for the cellar** (src/ecs/lessonFacts.ts).
+- `prepStep()`: the prep hall's next job.
+- `bowlStep()`: the bowls' next move.
+- `kitchenStep()`: the next job that fills the stall.
+- `lookAhead()`: whether the next fight would be won. It looks at most once a second, because a forecast is heavy.
+- `hasWon()`, and `lessons.hasLost` (set as the tutorial's fight ends still to win).
 
 **The bubble hides** while any id in `PANELS` is shown (the gong, Eddie, monte, loans, the coin, the fight card, the
 cooking game `#show`, and the scenes `#way` and `#meet`). Add any new panel or scene there.
@@ -106,23 +110,22 @@ cooking game `#show`, and the scenes `#way` and `#meet`). Add any new panel or s
 **The 💪 pill** pulses (`.teach` on `#power`) while the `fed` step is up, as `#stars` does for the rating tip.
 
 ### Older saves (`loadLessons`)
-- **No lessons in the save at all** (from before any tutorial): `olderGame()` learns every step whose `known()` is true.
+- **No lessons in the save at all** (from before any tutorial): every step whose `known()` is true is learnt.
 - **No stage 3 ids:** each stage 3 step is learnt on its own `known()`.
 - **Stage 3 ids, but none of a group added later** (`NEWER`): that group is learnt on `known()`. Add a new group like it
   whenever lessons are added after the tutorial has shipped.
 
 ### The cooking game and frozen time
 
-While the cooking game is on (chanko.ts `showing()`), `tick()` runs only the show, so `updTutorial` is frozen and
-nothing can be learnt. A lesson learnt by playing it uses `showsDone.n` (fight.ts, counted in `showResult`).
+While the cooking game is on (`simulation.cooking.show`), `tick()` runs only the show, so the lessons are frozen and
+nothing can be learnt. A lesson learnt by playing it uses `simulation.cellar.counts.shows` (counted in src/ecs/cellar.ts `rewardShow`).
 
 ### Character intros (src/meet.ts)
 - **Saved flag:** `F.den.met[k]`, saved with the cellar. `fightFrom` reads it, and for a save without it, takes it from
   evidence (a fix waiting or a scandal running, a loan owed, monte played).
-- **The vendor's pad:** his `gamePad` only opens once he's met (`here: () => … && met(k)`). `updMeet` starts the scene
-  when the player stands on the pad.
-- **Holding the world:** `meetPlaying()` holds the cellar in ring.ts's scene branch, which still calls
-  `updUndertow(dt, true)` so the club carries on (no pads, no greetings). game.ts hushes the world's sounds.
+- **The vendor's pad:** his `gamePad` only opens once he's met (`here: () => … && met(k)`). `meetHosts`
+  (src/ecs/clubWay.ts) starts the scene when the player stands on the pad, and src/meet.ts draws it.
+- **Holding the world:** `isInScene()` holds the cellar, while the club carries on (no pads, no greetings). game.ts hushes the world's sounds.
 - **The scene:** the camera `meetCam` is blended in main.ts. The bubble is the `#meet` DOM, which shares `#way`'s CSS.
   Space, E, Enter or a tap advances it.
 - **A new character:** add his `INTRO` lines, `NAME`, `FACE` height, `CAM_Y` and `VOICE`, then gate his pad.
